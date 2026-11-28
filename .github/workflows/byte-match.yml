@@ -363,8 +363,15 @@ jobs:
       - name: No new goto
         if: always() && steps.refs.outcome == 'success'
         run: |
-          if python3 tools/ci/goto_check.py "${{ steps.refs.outputs.base }}" "${{ steps.refs.outputs.head }}" > "$RUNNER_TEMP/goto.txt"; then
+          rc=0
+          python3 tools/ci/goto_check.py "${{ steps.refs.outputs.base }}" "${{ steps.refs.outputs.head }}" > "$RUNNER_TEMP/goto.txt" || rc=$?
+          if [ "$rc" = 0 ]; then
             echo "No goto added." | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ "$rc" != 1 ] || [ ! -s "$RUNNER_TEMP/goto.txt" ]; then
+            # a crash, or the script missing (a base branch older than goto_check.py: rebase onto main)
+            echo "goto_check.py did not run (exit $rc); if tools/ci/goto_check.py is missing, rebase onto main." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
           else
             { echo "These functions are added or changed and still have goto, which is not merged:"
               sed 's/^/    /' "$RUNNER_TEMP/goto.txt"
