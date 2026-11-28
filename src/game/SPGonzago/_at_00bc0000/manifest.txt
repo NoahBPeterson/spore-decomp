@@ -6,8 +6,6 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc23d0@@YIXPAUSoundSlots@@HHMMM@Z  00bc23d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc24c0@@YGIM@Z  00bc24c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc2520@@YAEPAX@Z  00bc2520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bc0000.cpp  ?SetDayLength@cTimeOfDay@@QAEXM@Z  00bc2830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc28c0@cTimeOfDay@@QAEXM@Z  00bc28c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc31c0@cSPTimer@@QAEPAU1@P6A_KXZ@Z  00bc31c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?findValue@Reg@@QAEIH@Z  00bc3db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?isDisabled@Reg@@QAEEH@Z  00bc3df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

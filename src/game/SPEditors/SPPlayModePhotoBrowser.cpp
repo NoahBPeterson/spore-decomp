@@ -21,6 +21,13 @@
 #include "SP/cSPEditorUI.h"
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
+#include "SP/cAppModeEditorBase.h"
+#include "SP/cSPPlayMode.h"
+#include "SP/cSPPlayModeSubModeAction.h"
+#include "SP/cSPPlayModeSubModeBase.h"
+#include "SP/cSPPlayModeSubModeDance.h"
+#include "SP/cSPPlayModeSubModeMovie.h"
+#include "cSPUILayout.h"
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -567,6 +574,7 @@ struct PhotoBrowser {
 };
 // ---- items of slice s00634490 end
 
+
 // @ 0x0062fda0
 void SP::cSPPlayModePhotoBrowser::EnterMoveMode()
 {
@@ -612,6 +620,15 @@ int __stdcall GetHeaderInfo(void* data, int kind)
     }
     if (ok && count > 0)
         return r.Item(0);
+    return 0;
+}
+
+// @ 0x00630060
+cPlayModePhoto* cSPPlayModePhotoBrowser::GetPhotoAt(uint32_t idx, bool relative)
+{
+    const uint32_t photoIndex = relative ? mCurrentFirstPhotoIndex + idx : idx;
+    if (photoIndex < mPhotos.size())
+        return mPhotos.mpBegin[photoIndex].mpObject;
     return 0;
 }
 

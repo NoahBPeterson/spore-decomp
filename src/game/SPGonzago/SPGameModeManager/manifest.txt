@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SPGameModeManager.cpp  ?GetScriptId@cGameModeManager@@QAEIXZ  00b72320  /O2 /MD /Gy /TP /Isrc/game/include

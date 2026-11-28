@@ -9,3 +9,4 @@
 ../src/game/SPMovie/videoencoder_jpeg.cpp  ?Shutdown@VideoEncoder_Jpeg@@QAEXXZ  00fcdaa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPMovie/videoencoder_jpeg.cpp  ?FUN_00fcdb20@VideoEncoder_Jpeg@@QAEXHPAE0H@Z  00fcdb20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPMovie/videoencoder_jpeg.cpp  _FUN_00fcdc10  00fcdc10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/videoencoder_jpeg.cpp  ??0VideoEncoder_Jpeg@movie@rw@@QAE@XZ  00fcde80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

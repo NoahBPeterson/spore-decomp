@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SPGonzagoPhysicsHavok.cpp  ??_GcHavokResource@@UAEPAXI@Z  00b50ef0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -1,0 +1,373 @@
+// src/game/SPGonzago/SPCityTerritory.cpp -- split out of _at_00be0000.cpp. File name from evidence: dev build: cCityTerritory is in SPGonzago/SPCityTerritory.obj (17 of 17 methods).
+// Object file: SPGonzago/_at_00be0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
+// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_1468e0c[];
+extern "C" char g_1468e20[];
+extern "C" char g_1468e90[];
+extern "C" char g_1567e48[];
+
+#include "game/types.h"
+#include "SP/cVehicle.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cPlanetModel.h"
+#include "SP/cSPTimer.h"
+#include <math.h>
+#include <intrin.h>
+#include <stdlib.h>
+#include "SP/cGameData.h"
+#include "SP/cSpatialObject.h"
+#include "SP/cVarListSerializer.h"
+#include "SP/cCityTerritory.h"
+#include "SP/cCityWalls.h"
+#include <stddef.h>
+#include "EA/Variant.h"
+#include "SP/cPropertyList.h"
+#include "SP/cCity.h"
+#include "SP/cCivilization.h"
+#include "SP/cRelationshipManager.h"
+#include "SP/cSPEditorSpeciesManager.h"
+
+// ---- items of slice s00bea930 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s00bea930 end
+
+// ---- items of slice s00beb6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct IObj { virtual void AddRef(); virtual void Release(); };
+struct ISub34 {
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+    virtual Vector3* v2c();                       // 0x2c  position
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+virtual void v40();
+virtual void v44();
+virtual void v48();
+virtual void v4c();
+virtual void v50();
+virtual void v54();
+virtual void v58();
+    virtual void v5c(void* arg);                  // 0x5c
+virtual void v60();
+virtual void v64();
+virtual void v68();
+virtual void v6c();
+    virtual float v70();                          // 0x70
+virtual void v74();
+virtual void v78();
+virtual void v7c();
+virtual void v80();
+virtual void v84();
+virtual void v88();
+virtual void v8c();
+    virtual void v90();
+    virtual void v94(void* arg);                  // 0x94
+};
+void*    __cdecl GonzagoModelWorld();                              // 0x00b3d520
+void*    __cdecl FUN_01029790();                                   // 0x01029790
+bool     __cdecl EAIO_WriteUint32(void* stream, void* v, int a, int b);  // 0x0093aa70
+bool     __cdecl EAIO_ReadInt32(void* stream, void* v, int a, int b);    // 0x0093a780
+bool     __cdecl StreamWrite(void* stream, void* v, int a);              // 0x0093a9a0
+bool     __cdecl ReadBool(void* stream, void* dst);                      // 0x0093ac80
+struct GameDataBase {                       // cGameData
+    void  Ctor();                           // 0x00b18660
+    bool  Write(void* s);                   // 0x00b18590
+    bool  Read(void* s);                    // 0x00b18600
+};
+struct SpatialBase {                        // cSpatialObject
+    void  Ctor();                           // 0x00c89630
+    bool  Write(void* s);                   // 0x00c88a90
+    bool  Read(void* s);                    // 0x00c88b00
+    void* AsInterface(uint32_t id);         // 0x00c884f0
+    void  Teardown();                       // 0x00c8b2e0
+};
+struct VarListSerializer {                  // cVarListSerializer
+    void* Ctor(void* owner, void* n, uint32_t id);   // 0x00692f90
+    bool  SerializeOut(void* s);                     // 0x00692900
+    bool  SerializeIn(void* s);                      // 0x00693e10
+};
+struct ColonyTuning {                       // cSPSpaceColonyTuning
+    float GetTerritoryRadius();             // 0x01029820
+};
+struct PropReg {                            // 0x00695b40
+    void Add(void* ct, void* b, const wchar_t* n);
+};
+struct cCityTerritory {
+    void*   vfptr0;                    // 0x000
+    void*   vfptr1;                    // 0x004
+    uint8_t pad_008[0x2c - 8];
+    void*   vfptr_rc;                  // 0x02c
+    uint8_t pad_030[0x34 - 0x30];
+    uint8_t sub34[1];                  // 0x034  cSpatialObject
+    uint8_t pad_035[0x108 - 0x35];
+    uint8_t m108;                      // 0x108
+    uint8_t pad_109[3];
+    float   m10c;                      // 0x10c
+    uint8_t m110;                      // 0x110
+    uint8_t m111;                      // 0x111
+    uint8_t pad_112[0x274 - 0x112];
+    uint8_t mBuildingLinks[14][14];    // 0x274
+    uint8_t pad_338[0x344 - 0x338];
+    uint32_t mStyle;                   // 0x344
+
+    ISub34* Sub() { return (ISub34*)sub34; }
+
+    cCityTerritory* ctor();                        // 0x00beb950
+    void* AsInterface(uint32_t id);                // 0x00beb9c0
+    bool  InitFromDefinition(void* a);             // 0x00beb9f0
+    void  ApplyTo(void* obj);                      // 0x00beba10
+    void  UpdateRadius();                          // 0x00beba70
+    bool  Write(void* stream);                     // 0x00beba90
+    bool  Read(void* stream);                      // 0x00bebad0
+    void  Shutdown();                              // 0x00bebbd0
+    uint32_t Overlaps(cCityTerritory* other);      // 0x00bebc10
+    void* AsInterface2(uint32_t id);               // 0x00bebd40
+    uint32_t SetPoliticalID(uint32_t id);          // 0x00bebd70
+    void  SetRadius();                             // 0x00bebd90
+    bool  WriteSerializableObjectCheck(void* stream);  // 0x00bebe50
+    bool  PostDataLoad(void* stream);              // 0x00bebf50
+};
+// ---- items of slice s00beb6d0 end
+
+// ---- items of slice s00bec890 begin (TODO(rewrite): local stubs, replace by canonical classes)
+inline void Release(void* o) { if (o) ((void (**)(void*)) (*(void***)o))[1](o); }
+// ---- items of slice s00bec890 end
+
+// ---- items of slice s00bed920 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s00bed920 end
+
+// ---- items of slice s00bee450 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s00bee450 end
+
+// ---- items of slice s00beeb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);   // thunk 0x011e073e
+#pragma function(memset)
+struct Object {
+    void* FUN_00b18460(int type);                // 0x00b18460 dynamic cast for other types
+    void* Cast(int type);                        // 0x00bef670
+};
+// ---- items of slice s00beeb70 end
+
+// ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s00befc40 end
+
+// @ 0x00beb950
+cCityTerritory* cCityTerritory::ctor()
+{
+    ((GameDataBase*)this)->Ctor();
+    ((SpatialBase*)sub34)->Ctor();
+    *(void**)sub34      = (void*)g_1468e90;
+    m110                = 0;
+    m111                = 0;
+    vfptr0              = (void*)g_1468e20;
+    vfptr1              = (void*)g_1468e0c;
+    m108                = 1;
+    m10c                = 100.0f;
+    return this;
+}
+
+// @ 0x00beb9c0
+void* cCityTerritory::AsInterface(uint32_t id)
+{
+    void* r;
+    if (id == 0x2450023) {
+        r = this;
+    } else {
+        r = ((Object*)this)->FUN_00b18460(id);
+        if (r == 0)
+            r = ((SpatialBase*)sub34)->AsInterface(id);
+    }
+    return r;
+}
+
+// @ 0x00beb9f0
+bool cCityTerritory::InitFromDefinition(void* a)
+{
+    ((PropReg*)a)->Add(this, (void*)g_1567e48, L"cGameData");
+    return true;
+}
+
+// @ 0x00beba10
+void cCityTerritory::ApplyTo(void* obj)
+{
+    uint32_t s = *(uint32_t*)sub34;
+    void* v = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)obj + 0x2c))(obj);
+    (*(void (__thiscall*)(void*, void*))*(void**)(s + 0x38))(sub34, v);
+    uint32_t secondTable = *(uint32_t*)sub34;
+    void* w = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)obj + 0x30))(obj);
+    (*(void (__thiscall*)(void*, void*))*(void**)(secondTable + 0x3c))(sub34, w);
+}
+
+// @ 0x00beba70
+void cCityTerritory::UpdateRadius()
+{
+    uint32_t vt = *(uint32_t*)this;
+    float r = ((ColonyTuning*)FUN_01029790())->GetTerritoryRadius();
+    (*(void (__thiscall*)(void*, float))*(void**)(vt + 0x60))(this, r);
+}
+
+// @ 0x00beba90
+bool cCityTerritory::Write(void* stream)
+{
+    bool a = ((GameDataBase*)this)->Write(stream);
+    bool b = ((SpatialBase*)sub34)->Write(stream);
+    if (b && a)
+        return true;
+    return false;
+}
+
+// @ 0x00bebad0
+bool cCityTerritory::Read(void* stream)
+{
+    bool a = ((GameDataBase*)this)->Read(stream);
+    bool b = ((SpatialBase*)sub34)->Read(stream);
+    if (b && a)
+        return true;
+    return false;
+}
+
+// @ 0x00bebbd0
+void cCityTerritory::Shutdown()
+{
+    ((SpatialBase*)sub34)->Teardown();
+    void* p = vfptr_rc;
+    if (p) {
+        vfptr_rc = 0;
+        ((IObj*)p)->Release();
+    }
+}
+
+// @ 0x00bebc10
+uint32_t cCityTerritory::Overlaps(cCityTerritory* other)
+{
+    ISub34* os = (ISub34*)((char*)other + 0x34);
+    Vector3* a = os->v2c();
+    Vector3* b = Sub()->v2c();
+    float dx = b->x - a->x;
+    float dy = b->y - a->y;
+    float dz = b->z - a->z;
+    float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
+    float lim  = os->v70() + m10c;
+    if (dist < lim)
+        return true;
+    return false;
+}
+
+// @ 0x00bebd40
+void* cCityTerritory::AsInterface2(uint32_t id)
+{
+    if (id == 0xed7fc07)
+        return this;
+    void* r = ((Object*)this)->FUN_00b18460(id);
+    if (r == 0)
+        r = ((SpatialBase*)sub34)->AsInterface(id);
+    return r;
+}
+
+// @ 0x00bebd70
+uint32_t cCityTerritory::SetPoliticalID(uint32_t id)
+{
+    (*(void (__thiscall*)(void*, uint32_t))*(void**)(*(uint32_t*)sub34 + 0x5c))(sub34, id);
+    return id;
+}
+
+// @ 0x00bebd90
+void cCityTerritory::SetRadius()
+{
+    void* w = GonzagoModelWorld();
+    (*(void (__thiscall*)(void*, int, int))*(void**)(*(uint32_t*)w + 0x18))(w, 0, 2);
+}
+
+// @ 0x00bebe50
+bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
+{
+    union { char c[0xa20]; double d; } frame;
+    uint8_t* ok = (uint8_t*)&frame;
+    uint8_t* self = (uint8_t*)this;
+    uint8_t* loop = (uint8_t*)this + 0x274;
+    int id = 0xed7fc07;
+    void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
+    void* out = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s + 0x18))(s);
+    EAIO_WriteUint32(out, &id, 1, 0);
+    if (((GameDataBase*)self)->Write(stream)) {
+        *ok = 1;
+        if (!((SpatialBase*)(self + 0x34))->Write(stream)) *ok = 0;
+    } else {
+        *ok = 0;
+    }
+    int rows = 0xe;
+    do {
+        unsigned i = 0;
+        do {
+            void* s2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
+            void* out2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s2 + 0x18))(s2);
+            uint8_t v = loop[i] != 0;
+            uint8_t tmp = v;
+            StreamWrite(out2, &tmp, 1);
+            i++;
+        } while (i < 0xe);
+        loop += 0xe;
+        rows--;
+    } while (rows != 0);
+    ((VarListSerializer*)(frame.c + 0x14))->Ctor(self, (void*)0x0156f588, 0x1a80d26);
+    if (*ok) {
+        if (((VarListSerializer*)(frame.c + 0x14))->SerializeOut(stream))
+            return true;
+    }
+    return false;
+}
+
+// @ 0x00bebf50
+bool cCityTerritory::PostDataLoad(void* stream)
+{
+    union { char c[0xa20]; double d; } frame;
+    uint8_t* ok = (uint8_t*)&frame;
+    uint8_t* self = (uint8_t*)this;
+    uint8_t* loop = (uint8_t*)this + 0x274;
+    int tmp;
+    void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
+    void* in = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s + 0x18))(s);
+    EAIO_ReadInt32(in, &tmp, 1, 0);
+    if (((GameDataBase*)self)->Read(stream)) {
+        *ok = 1;
+        if (!((SpatialBase*)(self + 0x34))->Read(stream)) *ok = 0;
+    } else {
+        *ok = 0;
+    }
+    int rows = 0xe;
+    do {
+        unsigned i = 0;
+        do {
+            void* s2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
+            void* in2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s2 + 0x18))(s2);
+            ReadBool(in2, loop + i);
+            i++;
+        } while (i < 0xe);
+        loop += 0xe;
+        rows--;
+    } while (rows != 0);
+    ((VarListSerializer*)(frame.c + 0x14))->Ctor(self, (void*)0x0156f588, 0x1a80d26);
+    if (*ok) {
+        if (!((VarListSerializer*)(frame.c + 0x14))->SerializeIn(stream)) *ok = 0;
+    }
+    uint32_t old = *(uint32_t*)(self + 0x344);
+    *(uint32_t*)(self + 0x344) = 0;
+    (*(void (__thiscall*)(void*, uint32_t))*(void**)(*(uint32_t*)self + 0x60))(self, old);
+    return *ok != 0;
+}

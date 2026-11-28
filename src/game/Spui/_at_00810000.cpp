@@ -1176,33 +1176,3 @@ ItemWinCtor* ItemWinCtor::Ctor()
   mChildIndex = -1;
   return this;
 }
-
-// @ 0x0081d510
-UTFWin::cSPUIProgressBarWin::cSPUIProgressBarWin()
-{
-  ((S962a10*)this)->f();
-  mIfaceVtbl20c = (void*)g_13ec458;
-  mUnknown210 = 0;
-  mIfaceVtbl214 = (void*)g_140af70;
-  mVtbl0 = (void*)g_1419c70;
-  mVtbl4 = (void*)g_1419b50;
-  mIfaceVtbl20c = (void*)g_1419b3c;
-  mIfaceVtbl214 = (void*)g_1419b34;
-  mValue218 = 100.0f;
-}
-
-// @ 0x0081d5e0
-bool UTFWin::cSPUIProgressBarWin::Draw(RenderCtx* ctx)
-{
-  ProgressBatch_81d5e0* batch = (ProgressBatch_81d5e0*)ctx->f95bc10(0);
-  ProgressImage_81d5e0* obj = ((ProgressWinIface_81d5e0*)&mVtbl4)->GetImage();
-  if (obj != 0) {
-    ImgRect rect = {0.0f, 0.0f, (mX2 - mX1) * mValue218 * 0.01f, mY2 - mY1};
-    ImgColor color = {0, 0, 0, 0xffffffff};
-    obj->Draw(ctx, &rect, &color);
-  } else {
-    batch->FillRect(0.0f, 0.0f, mX2 - mX1, mY2 - mY1);
-  }
-  ctx->f95bb20();
-  return true;
-}

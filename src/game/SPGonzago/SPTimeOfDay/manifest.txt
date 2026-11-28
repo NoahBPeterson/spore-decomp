@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SPTimeOfDay.cpp  ?SetDayLength@cTimeOfDay@@QAEXM@Z  00bc2830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTimeOfDay.cpp  ?FUN_00bc28c0@cTimeOfDay@@QAEXM@Z  00bc28c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

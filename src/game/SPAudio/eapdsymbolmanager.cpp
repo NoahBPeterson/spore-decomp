@@ -12,6 +12,10 @@
 #include "checkerlib/vector_4.h"
 #include <intrin.h>
 #include <string.h>
+extern "C" char g_1403934[];
+extern "C" void FUN_00a64a10();
+extern "C" char g_13f5b98[];
+#include <new>
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void FUN_009c8900();
@@ -674,6 +678,7 @@ public:
 SymbolManager_s00a6_70b0* GetSymbolManager();   // 0xa67cc0
 // ---- items of slice s00a670b0 end
 
+
 // @ 0x009a6dd0
 EapdRange EapdHashTable::equal_range(const uint32& key)
 {
@@ -1271,6 +1276,12 @@ bool EapdSystemOverflow::Init(uint32_t size, uint32_t a3, uint32_t a4)
     mpLimit = (char*)p + size;
     mUsed = 0;
     return p != 0;
+}
+
+// @ 0x00a669b0
+uint32_t SymbolManager::HashCall(uint32_t a)
+{
+    return mHashFunction((const char*)a);
 }
 
 // @ 0x00a669d0

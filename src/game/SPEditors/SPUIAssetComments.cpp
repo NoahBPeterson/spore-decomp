@@ -23,6 +23,13 @@ extern char g_vtbl_cSPUIAssetComments_secondary[];  // 0x013ff9ec
 extern char g_vtbl_cSPUIAssetComments_base[];       // 0x013ec458
 extern char g_vtbl_cEditorResource[];               // 0x013eb938
 #include <intrin.h>
+#include "SP/cPollinator.h"
+#include "SP/cSPUIAssetBrowser.h"
+#include "SP/cSPUIAssetVerbs.h"
+extern "C" void FUN_0093a560();        // EA::Stopwatch::Stopwatch(this, units, running)  @ 0x93a560
+extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
+extern uint32_t g_140042c;             // 0x0140042c: value word written into a fresh FlagKey
+extern void* gEmptyBucketArray;                                                  // 0x154df28 (empty hashtable sentinel)
 
 // ---- items of slice s0064dbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline void** VT(void* p) { return *(void***)p; }
@@ -71,10 +78,21 @@ struct cSPUIAssetComments_s0064_dbd0 : PBase1, PBase2 {
 }
 // ---- items of slice s0064dbd0 end
 
+
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void* __cdecl AuthManager();             // FUN_00607a60
 extern "C" void  __cdecl FUN_4e0850(void*, const wchar_t*, int64_t);
 extern "C" int64_t __cdecl PollenGetURL(uint32_t, void*);    // FUN_006214c0
+
+// @ 0x0064e170
+SP::cSPUIAssetComments_s0064_dbd0::cSPUIAssetComments_s0064_dbd0()
+{
+    ((FrameSet*)((char*)this + 0xc))->Construct((void*)0x623f40);
+    mpContentWin = 0;
+    mpXHTMLWin = 0;
+    _ReadWriteBarrier();
+    ((void(__thiscall*)(void*))VT((char*)this + 0xc)[0])((char*)this + 0xc);
+}
 
 // @ 0x0064e1d0
 void* SP::cSPUIAssetComments_s0064_dbd0::deleting_dtor(unsigned flags)

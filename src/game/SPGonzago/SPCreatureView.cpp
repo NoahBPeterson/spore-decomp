@@ -12,6 +12,12 @@ extern void* g_vtbl_01455648[];   // 0x01455648  view base vftable
 #include "SP/cAnimatingCreature.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
+extern "C" char g_16c45b4[];
+#include <string.h>
+#include <stdlib.h>
+#include "SP/cGonzagoTimer.h"
+extern int* gListSentinel;        // 0x016b44f0
+extern int* gField_15fd918;               // 0x015fd918
 
 // ---- items of slice s00e8b7a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -441,6 +447,19 @@ static __forceinline void AssignEffect(cIVisualEffect*& dst, cIVisualEffect* src
         m.count += 1; \
         (T)->Send(&m); } while (0)
 // ---- items of slice s00e8c120 end
+
+
+// @ 0x00e8bc80
+SP::cCreatureView::cCreatureView()
+{
+    m08 = 0;
+    m04 = 0;
+    mpVtbl = g_vtbl_014863cc;
+    mpCreature = 0;
+    mpOverhead = 0;
+    mb14 = 1;
+    mp18 = 0;
+}
 
 // @ 0x00e8bca0
 void SP::cCreatureView::FUN_00e8bca0(cCreature* p)

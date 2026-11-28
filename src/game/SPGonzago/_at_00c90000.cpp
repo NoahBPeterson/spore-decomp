@@ -378,25 +378,6 @@ struct cTribeToolData {
 extern cTribeToolData* gTribeTools[12];              // 01699a14
 // ---- items of slice s00c9c1b0 end
 
-// @ 0x00c986d0
-void* SP::cTribe_s00c9_82a0::ReserveToolSlot(int weight, int* outIndex, cGameData_s00c9_82a0* gameData)
-{
-    int key = weight;
-    cActionCircle_s00c9_82a0* circle = mActionCircleMap.FindOrAdd(&key);
-    cToolContext* context = &gameData->mToolContext;
-    int score = context->ComputeWeight(circle->mPosition, 0.8f);
-    int index = circle->FindClosestFreeSlotWeighted(score);
-    *outIndex = index;
-    if (index >= 0) {
-        cActionSlot* slot = circle->mpSlotsBegin + index;
-        if (slot) {
-            slot->Reserve(gameData);
-            return &slot->mPlacement;
-        }
-    }
-    return circle->mPosition;
-}
-
 // @ 0x00c9ba80
 cTribeFoodMat::cTribeFoodMat()
     : mFlag108(true)

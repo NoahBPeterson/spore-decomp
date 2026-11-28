@@ -2142,57 +2142,6 @@ void EapdAssetManager_s00a6_3dd0::MakeFloatHandler2(uint8_t v)
 }
 }}}  // namespace EA::Audio::Eapd
 
-// @ 0x00a65f90
-bool InstanceManager::Init(uint32_t size, uint32_t a2, uint32_t a3)
-{    ((FixedPool*)((char*)this + 8))->Init(0x78, size, (void*)a2, (void*)a3);
-    ((void (__thiscall*)(void*, void*, void*, void*))PdInletRelease)((char*)this + 0x3c, (void*)size, (void*)a2, (void*)a3);
-    ((void (__thiscall*)(void*, void*, void*, void*))PdOutletInit)((char*)this + 0x90, (void*)size, (void*)a2, (void*)a3);
-    return true;
-}
-
-// @ 0x00a65fe0
-bool InstanceManager::FlushAll()
-{
-    Hashtable& h = mBindings;
-    HashNode* node = *h.mpBucketArray;
-    if (!node) {
-        HashNode** b = h.mpBucketArray + 1;
-        while (!*b)
-            ++b;
-        node = *b;
-    }
-    while (node != h.mpBucketArray[h.mnBucketCount]) {
-        PdSymRelease(this, node->mKey);
-        node = *h.mpBucketArray;
-        if (!node) {
-            HashNode** b = h.mpBucketArray + 1;
-            while (!*b)
-                ++b;
-            node = *b;
-        }
-    }
-    return true;
-}
-
-// @ 0x00a66070
-void* InstanceManager::InsertParam(void* out, uint32_t* key)
-{
-    Hashtable& h = mBindings;
-    HashFind it = HashTableFind(&h, key);
-    if (it.mpNode == h.mpBucketArray[h.mnBucketCount]) {
-        uint32_t local[6];
-        local[0] = *key;
-        local[1] = 0;
-        local[2] = 0;
-        local[3] = 0;
-        local[4] = 0;
-        local[5] = 0;
-        PdPatchInsert(&it, local, (void*)0);
-    }
-    (void)out;
-    return (char*)it.mpNode + 4;
-}
-
 // @ 0x00a660e0
 void Hashtable::ClearBuckets(HashNode** arr, uint32_t n)
 {
@@ -2341,10 +2290,4 @@ uint32_t EapdHashString(const char* s)
         c = (uint8_t)*s;
     }
     return h;
-}
-
-// @ 0x00a669b0
-uint32_t SymbolManager::HashCall(uint32_t a)
-{
-    return mHashFunction((const char*)a);
 }

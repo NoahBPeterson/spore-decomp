@@ -2973,27 +2973,6 @@ SP_NOINLINE float FUN_00bc2570(float* a, float* b, float* dir)
     return FUN_0069b760(r1, r2, dir);
 }
 
-// @ 0x00bc2830
-void cTimeOfDay::SetDayLength(float len)
-{
-    FUN_00bc2670(len);
-    mDayLength = len;
-    g_dayScale = g_one;
-    g_thr0 = mDayLength * 0.208f;
-    g_thr1 = mDayLength * 0.297f;
-    g_thr2 = mDayLength * 0.708f;
-    g_thr3 = mDayLength * 0.792f;
-}
-
-// @ 0x00bc28c0
-void cTimeOfDay::FUN_00bc28c0(float len)
-{
-    if (len != g_dayScale) {
-        g_dayScale = len;
-        FUN_00bc2670(mDayLength / len);
-    }
-}
-
 // @ 0x00bc31c0
 cSPTimer* cSPTimer::FUN_00bc31c0(SPTimeFn fn)
 {

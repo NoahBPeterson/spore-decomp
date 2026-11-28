@@ -1,6 +1,4 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00e30000.cpp  ?SetCurrent@cSPUISocialRainbow@@QAEXHM@Z  00e319d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e30000.cpp  ?Ratio@cSPUISocialRainbow@@QAENH@Z  00e31a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?F0e31b30@@YAXPAXPAIPAUVariant@@@Z  00e31b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?F0e31b70@@YA_NPAXPAIH@Z  00e31b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?SetSporepediaLargeAssetValue@@YGXPAX@Z  00e33d40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

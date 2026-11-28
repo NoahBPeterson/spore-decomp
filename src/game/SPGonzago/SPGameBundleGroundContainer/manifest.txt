@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SPGameBundleGroundContainer.cpp  ?Ctor@cGameBundleGroundContainer@@QAEPAV1@XZ  00c36510  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameBundleGroundContainer.cpp  ?CastTo@cGameBundleGroundContainer@@QAEPAXI@Z  00c36560  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameBundleGroundContainer.cpp  ?Init@cGameBundleGroundContainer@@QAEXI@Z  00c365a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

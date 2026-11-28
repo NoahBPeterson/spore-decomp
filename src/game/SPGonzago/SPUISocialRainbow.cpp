@@ -12,6 +12,16 @@
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "SP/cSPSwatch.h"
+extern "C" char g_13f6b3c[];
+#include <intrin.h>
+#include <math.h>
+#include "EA/Stopwatch.h"
+#include "SP/cStarManager.h"
+#include "SP/cTerrainSphere.h"
+#define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
+#include <new>
+#include <stddef.h>
+extern const float gRotationAngle;
 
 // ---- items of slice s00e22860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -476,6 +486,7 @@ struct ArcSegment {
 };
 // ---- items of slice s00e33270 end
 
+
 // @ 0x00e232b0
 void* sGetWindowImage(void* window)
 {
@@ -498,6 +509,35 @@ void* sGetWindowImage(void* window)
         }
     }
     return 0;
+}
+
+// @ 0x00e31670
+void cSPUISocialRainbow::F0e31670(void)
+{
+    /* large frame update; not reconstructed */
+}
+
+// @ 0x00e319d0
+void cSPUISocialRainbow::SetCurrent(int i, float t)
+{
+    RainbowInstance& r = mInstances[i];
+    float f = r.mBase;
+    r.mCurrent = (r.mTarget - f) * t + f;
+    mFlag24 = 1;
+}
+
+// @ 0x00e31a30
+double cSPUISocialRainbow::Ratio(int i)
+{
+    float a, b;
+    if (i == 1) {
+        a = mF40;
+        b = mF40 - mInstances[1].mCurrent;
+    } else {
+        a = mF3c;
+        b = mInstances[i].mCurrent + mF3c;
+    }
+    return fabs(a - b) / fabs(mF3c - mF40);
 }
 
 // @ 0x00e31aa0

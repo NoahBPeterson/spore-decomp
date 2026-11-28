@@ -28,3 +28,6 @@
 ../src/game/SPGonzago/SPToolManager.cpp  ?IsDeselectedAfterUse@cSPSpaceToolData_s0104_bcc0@SP@@QAEIXZ  0104cc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?Erase@cEffectTree@@QAEXPAUcEffectNode@@@Z  0104ef30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104cdb0@cSPSpaceToolData_s0104_bcc0@SP@@QAEEPAUcIface@@@Z  0104cdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104bfa0@cSPSpaceToolData_s0104_bcc0@SP@@QAEHXZ  0104bfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104bff0@cSPSpaceToolData_s0104_bcc0@SP@@QAEEXZ  0104bff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104c010@cSPSpaceToolData_s0104_bcc0@SP@@QAEEXZ  0104c010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

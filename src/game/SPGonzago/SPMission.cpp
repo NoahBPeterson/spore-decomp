@@ -63,6 +63,38 @@ extern "C" char g_16e0d08[];
 #include <new>
 #include "SP/cRelationshipManager.h"
 #include "SP/cTerrainSphere.h"
+extern "C" char g_1470320[];
+extern "C" char g_1470330[];
+extern "C" char g_1470530[];
+extern "C" char g_1470540[];
+extern "C" char g_1470748[];
+extern "C" char g_1470758[];
+extern "C" char g_1470b74[];
+extern "C" char g_1470b88[];
+extern "C" char g_1470df0[];
+extern "C" char g_1470eb8[];
+extern "C" char g_1470f20[];
+extern "C" char g_1470fe4[];
+extern "C" char g_1470ff8[];
+extern "C" char g_147112c[];
+extern "C" char g_14716b0[];
+extern "C" char g_1471718[];
+extern "C" char g_1471728[];
+extern "C" char g_1471780[];
+extern "C" char g_1471fdc[];
+extern "C" char g_1472000[];
+extern "C" char g_1472008[];
+extern "C" char g_1578618[];
+#include "SP/cGameNounManager.h"
+#include "SP/cITerrainSphere.h"
+#include "SP/cSPMissionBase.h"
+#include "SP/cCombatant.h"
+#include "SP/cMovableDestructibleOrnament.h"
+#include "SP/cLocomotiveObject.h"
+#include "SP/cSpatialObject.h"
+#include <stdlib.h>
+#include "SP/cHerd.h"
+#include "SP/cCityData.h"
 
 // ---- items of slice s00c44080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -2034,6 +2066,14 @@ public:
 };
 }
 // ---- items of slice s00c44c70 end
+
+// ---- items of slice s00c63a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct MorphCastHelper {
+    void* FUN_00b18460(unsigned id);              // 0x00b18460
+};
+// ---- items of slice s00c63a60 end
 
 // @ 0x00b9c630
 void Clue::Read(GenParams* src, int count, float value)
@@ -4730,4 +4770,17 @@ Simulator::cMissionBalance::cMissionBalance()
     mpVtbl = (void**)g_146d840;
     mpVtbl04 = (void**)g_146dfb4;
     mpVtbl34 = (void**)g_146fbf0;
+}
+
+// @ 0x00c63aa0
+void * SP::cSPMissionBase::AsInterface(EA::COM::InterfaceId id)
+{
+    if (id != 0x7abdd8d) {
+        if (id != 0x1186577) {
+            if (id != 0x7a309fb) return ((MorphCastHelper*)this)->FUN_00b18460(id);
+        } else {
+            return this ? (char*)this + 0x34 : 0;
+        }
+    }
+    return this;
 }

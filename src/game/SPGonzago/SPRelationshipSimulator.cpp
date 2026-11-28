@@ -12,6 +12,25 @@
 #include "SP/cVarListSerializer.h"
 #include "SP/cEmpire.h"
 #include "SP/cTerrainSphere.h"
+extern "C" char g_1468e0c[];
+extern "C" char g_1468e20[];
+extern "C" char g_1468e90[];
+extern "C" char g_1567e48[];
+#include "SP/cVehicle.h"
+#include "SP/cPlanetModel.h"
+#include "SP/cSPTimer.h"
+#include <math.h>
+#include <stdlib.h>
+#include "SP/cGameData.h"
+#include "SP/cSpatialObject.h"
+#include "SP/cCityTerritory.h"
+#include "SP/cCityWalls.h"
+#include <stddef.h>
+#include "EA/Variant.h"
+#include "SP/cPropertyList.h"
+#include "SP/cCity.h"
+#include "SP/cCivilization.h"
+#include "SP/cSPEditorSpeciesManager.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl EaFree(void* p);                                     // 0x00f47380
@@ -502,6 +521,95 @@ struct T {
 };
 extern T g_01581f50, g_01581f8c;
 // ---- items of slice s0135d100 end
+
+// ---- items of slice s00beeb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);   // thunk 0x011e073e
+#pragma function(memset)
+namespace SP {
+struct cSPTimer_s00be_eb70 {
+    char mData[0x48];
+    void Restart();                     // 0x00bc3130
+    uint64_t GetElapsedTime();          // 0x00bc3190
+};
+}
+namespace SP {
+struct cGameNounManager_s00be_eb70;
+}
+namespace SP {
+class cCivilization_s00be_eb70 {
+public:
+    char     pad000[0x89];
+    uint8_t  mUnlimitedMoney;        // +0x89  no-bankruptcy cheat
+    char     pad08a[0x0e];
+    float    mMoney;                 // +0x98
+    char     pad09c[0x6c];
+    cSPTimer_s00be_eb70 mTimer108;              // +0x108
+    char     pad150[0x118];
+    uint32_t mSpeciesKey[0xc];       // +0x268 species/archetype key
+    int      mLevel;                 // +0x298 civ level
+    char     pad29c[0xd4];
+    uint8_t  mFlag370;               // +0x370
+    char     pad371[0x07];
+    cSPTimer_s00be_eb70 mTimer378;              // +0x378
+    uint8_t  mFlag3c0;               // +0x3c0
+    char     pad3c1[0x07];
+    cSPTimer_s00be_eb70 mTimer3c8;              // +0x3c8
+    char     pad410[0x24];
+    int      mState434;              // +0x434
+    int      mId438;                 // +0x438
+    int      mValue43c;              // +0x43c
+    int      mValue440;              // +0x440
+    int      mValue444;              // +0x444
+    float    mValue448;              // +0x448
+    char     pad44c[0x38];
+    uint8_t  mFlags484[0x28];        // +0x484 flag bytes
+    float    mCredit4ac;             // +0x4ac
+    float    mDebt4b0;               // +0x4b0
+
+    float GetMoney();                        // 0x00bef6d0
+    void  SpendMoney(float amount);          // 0x00bef710
+    void  RaiseLevel(int level);             // 0x00bef770
+    bool  IsBelowTopState();                 // 0x00bef7e0
+    void  SetState(int id, int state);       // 0x00bef800
+    void  RestartTimer378();                 // 0x00bef830
+    void  RestartTimer3c8();                 // 0x00bef850
+    bool  IsTimer108Elapsed();               // 0x00bef8a0
+    void  ResetValues();                     // 0x00bef5f0
+    uint8_t GetFlag484(int index);           // 0x00bef970
+    int   CountFlags();                      // 0x00befab0
+    void* GetSpeciesProfile();               // 0x00bef950
+};
+}
+namespace SP {
+struct cGameNounManager_s00be_eb70 {
+    char pad000[0x10];
+    cCivilization_s00be_eb70* GetPlayerCivilization();    // 0x00b25fb0
+};
+}
+namespace SP {
+cGameNounManager_s00be_eb70* NounManager_s00be_eb70();                 // 0x00b3d300
+}
+namespace SP {
+class cCivModeStrategy {
+public:
+    void CheckEvents();                          // 0x00cf9ba0
+    void DoNext(int id, int flag);               // 0x00cfa990
+};
+}
+namespace SP {
+cCivModeStrategy* GetCivModeStrategy();          // 0x00cf74c0
+}
+struct cRelationshipManager_s00be_eb70 {
+    int ClampClassify(void* a, void* b, int c);
+    bool ClassifyIsHigh(void* a, void* b);       // 0x00bef620
+};
+// ---- items of slice s00beeb70 end
+
+// @ 0x00bef620
+bool cRelationshipManager_s00be_eb70::ClassifyIsHigh(void* a, void* b)
+{
+    return ClampClassify(a, b, 1) >= 4;
+}
 
 // @ 0x00d01210
 extern "C" int* __cdecl Fd01210(int* first, int* last, int* value)

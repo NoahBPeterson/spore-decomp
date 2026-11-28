@@ -1263,39 +1263,6 @@ bool FUN_00c364e0(void* a, void* b)
     return true;
 }
 
-// @ 0x00c36510
-cGameBundleGroundContainer* cGameBundleGroundContainer::Ctor()
-{
-    ((BaseGameData*)this)->Ctor();
-    ((GroundBase*)mSpatial)->Ctor();
-    *(void**)mSpatial = g_p146bac0;
-    mpVtbl  = g_p146ba68;
-    mpVtbl2 = g_p146ba58;
-    mField58 = 0.0f;
-    mpField5c = 0;
-    return this;
-}
-
-// @ 0x00c36560
-void* cGameBundleGroundContainer::CastTo(uint32_t key)
-{
-    void* r = this;
-    if (key != 0xeef202b7)
-    {
-        r = ((CallTargetB18460*)this)->Func(key);
-        if (!r)
-            r = ((CallTargetCEE250*)mSpatial)->Func(key);
-    }
-    return r;
-}
-
-// @ 0x00c365a0
-void cGameBundleGroundContainer::Init(uint32_t obj)
-{
-    ((GroundBase*)mSpatial)->InitObj(obj, 1000, g_f13ec5b4, 0.0f, 1);
-    ((BaseGameData*)this)->GetFieldValues(obj);
-}
-
 // @ 0x00c365e0
 void* __stdcall FUN_00c365e0(void* param1, void* param2)
 {
@@ -1844,30 +1811,6 @@ void* cGameplayMarker::Destroy(int bDelete)
     if ((bDelete & 1) != 0)
         operator_delete__(this);
     return this;
-}
-
-// @ 0x00c3f250
-void cInteractableObject::Shutdown()
-{
-    ((FnAc0520*)((uint8_t*)this + 0x210))->f();
-    ((FnBfcd00*)((uint8_t*)this + 0x148))->f();
-    *(uint32_t*)((uint8_t*)this + 0x144) = (int)g_1466c14;
-    ((FnC8a420*)((uint8_t*)this + 0x70))->f();
-    *(uint32_t*)((uint8_t*)this + 0x34) = (int)g_146c56c;
-    _ReadWriteBarrier();
-    IRefCounted* pOwner = *(IRefCounted**)((uint8_t*)this + 0x6c);
-    if (pOwner != nullptr)
-        pOwner->Release();
-    IRefCounted* pRef54 = *(IRefCounted**)((uint8_t*)this + 0x54);
-    if (pRef54 != nullptr)
-        pRef54->Release();
-    IRefCounted* pRef50 = *(IRefCounted**)((uint8_t*)this + 0x50);
-    if (pRef50 != nullptr)
-        pRef50->Release();
-    IRefCounted* pRef4c = *(IRefCounted**)((uint8_t*)this + 0x4c);
-    if (pRef4c != nullptr)
-        pRef4c->Release();
-    ((FnB184c0*)this)->f();
 }
 
 // @ 0x00c3f310

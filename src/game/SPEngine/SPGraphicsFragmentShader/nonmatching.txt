@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+006fcf90 308 SP::cFragmentShader::Write: complete; cShaderBase::Write guard, 16 slot pairs (A@+0x48, B@+0x188, stride 0x14) each with byte index, u32 count, per-element FragRec::Write + leading-byte write, 0xff terminator; difftest UNSUPPORTED (0/400 inputs valid, fake-arity=395; engine IO not modelled) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2

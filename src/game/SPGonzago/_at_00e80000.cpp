@@ -965,18 +965,6 @@ int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float 
     return count;
 }
 
-// @ 0x00e8bc80
-SP::cCreatureView::cCreatureView()
-{
-    m08 = 0;
-    m04 = 0;
-    mpVtbl = g_vtbl_014863cc;
-    mpCreature = 0;
-    mpOverhead = 0;
-    mb14 = 1;
-    mp18 = 0;
-}
-
 // @ 0x00e8ded0
 cNestView::cNestView()
 {

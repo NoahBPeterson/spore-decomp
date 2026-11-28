@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/Swarm/ModelEffect.cpp  ?Shutdown@cModelEffect@@QAEXXZ  00aa2470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ModelEffect.cpp  ?Stop@cModelEffect@@QAEXH@Z  00aa24b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ModelEffect.cpp  ?SetIntParams@cModelEffect@@QAE_NHPAHH@Z  00aa24e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ModelEffect.cpp  ?SetIsVisible@cModelEffect@@QAEXD@Z  00aa2800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ModelEffect.cpp  ?Destroy@cModelEffect@@QAEPAXI@Z  00aa2c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ModelEffect.cpp  ?SetTransforms@cModelEffect@@QAEXABUcTransform@@0@Z  00aa2cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

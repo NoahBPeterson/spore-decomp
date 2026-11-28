@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00835fe0 946 cSPUIVariableWidthDrawable::Draw (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; 1127 B vs retail 1074 B): complete 9-slice implementation - null-image Fill branch, narrower-than-image two-slice centre crop, exact-width single draw, wider-than-image edge slices plus tiled centre strip (tile source uv 0.375..0.625, step imgWidth*0.25); residual differences are pervasive SSE register allocation/scheduling; equiv FAIL (5/5 valid inputs mismatched, first xmm7 clobber, 82.8% coverage 231/279 insns).

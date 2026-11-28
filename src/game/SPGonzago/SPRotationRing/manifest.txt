@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SPRotationRing.cpp  ?GetDefaultVec2@cRotationRing@@QAEPAXXZ  00d1ddb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRotationRing.cpp  ?GetFlagR@cRotationRing@@QAEDXZ  00d1dde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRotationRing.cpp  ?CopyTo@cRotationRing@@QAEXPAUEaString@@@Z  00d1de70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRotationRing.cpp  ?FiniRing@cRotationRing@@QAEXXZ  00d1de10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

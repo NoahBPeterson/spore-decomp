@@ -4,10 +4,6 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf01f0@CStub@@QAEHHE@Z  00bf01f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0260@CStub@@QAEHH@Z  00bf0260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf06d0@CStub@@QAEMH@Z  00bf06d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0be0@cCivilization@@QAEXPAX@Z  00bf0be0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0cf0@cCivilization@@QAEHHHH@Z  00bf0cf0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0db0@cCivilization@@QAE_NPAX@Z  00bf0db0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0f10@cCivilization@@QAEHXZ  00bf0f10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf2660@cGameData@@QAEPAXH@Z  00bf2660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?CallSlot1cForEach@@YA_NPAX0@Z  00bf2670  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?StarAssignForward@@YAXPAX00@Z  00bf28b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -23,8 +19,6 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?HasNoun@cCommunity_s00bf_d9f0@@QAEHXZ  00bfe0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?MapInsert4@StarTreeOps@@QAEPAPAXPAPAXPAXPAHD@Z  00bf1d90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf7730@AI@@QAEHH@Z  00bf7730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?cGameData_func3Ch@cCivilization_s00bf_78d0@@UAEDH@Z  00bf8140  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf8170@cCivilization_s00bf_78d0@@QAEXHDHD@Z  00bf8170  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?ReadPhase@cCommunity_s00bf_d9f0@@QAEME@Z  00bfde50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?GetPhaseRatio@cCommunity_s00bf_d9f0@@QAEMXZ  00bfdea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?ResolveID@cCommunity_s00bf_d9f0@@QAEPAXH@Z  00bfdeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -44,7 +38,6 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?StarMapContainsMap2@cGameData@@QAE_NH@Z  00bf2cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?SetModelTypeKey@@YIXPAXHPAHPBUVec3_s00bf_4170@@@Z  00bf4a60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf4350@Map6C@@QAEPAV1@PAX@Z  00bf4350  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0c60@cCivilization@@QBEHHHH_N@Z  00bf0c60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf7050@AI@@QAEEXZ  00bf7050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0b00@CStub@@QAEXPAURefObj@@@Z  00bf0b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0b70@CStub@@QAEXPAURefObj@@@Z  00bf0b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -19,7 +19,6 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Next@cObjectPool@@QAEPAXPAH@Z  00b72230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Free@cObjectPool@@QAEXI@Z  00b72260  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Fn_00b72290@@YA_NPBM0@Z  00b72290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b70000.cpp  ?GetScriptId@cGameModeManager@@QAEIXZ  00b72320  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Register@cMessageListener@@QAEXXZ  00b72370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Fn_00b72410@@YG_KII@Z  00b72410  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Fn_00b72430@@YAPADPAD0P6AD00@Z@Z  00b72430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
