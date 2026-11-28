@@ -84,7 +84,9 @@ extern "C" void __fastcall FUN_00993490(char* self, int edx_unused, int a4)
     t1006 = (float)(*(float*)((char*)(t1005) + 43188));
     if (!(t1006 != t1003)) {
         t1008 = (float)(*(float*)((char*)(t1005) + 43192));
-        if (t1008 == (float)*(float*)((char*)(t1002) + 4)) goto L99350f;
+        if (t1008 == (float)*(float*)((char*)(t1002) + 4)) {
+            return;
+        }
     }
     t1010 = (int)(*(int*)((char*)(t1005) + 43168));
     *(float*)((char*)(t1005) + 43188) = (float)(t1003);
@@ -99,6 +101,5 @@ extern "C" void __fastcall FUN_00993490(char* self, int edx_unused, int a4)
         ((il2c_vc1*)(t1017))->s9((int)(t1019), (int)((int)0));
     }
     ((il2c_vc2*)((t1005 + (int)(4))))->s36();
-    L99350f:;
     return;
 }

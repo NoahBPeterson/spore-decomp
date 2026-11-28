@@ -42,7 +42,6 @@ extern "C" void __fastcall FUN_00a828a0(char* self, int edx_unused)
 {
     int t1002;
     int t1006;
-    int t1007;
     int t1008;
     int t1009;
     int t1010;
@@ -86,33 +85,31 @@ extern "C" void __fastcall FUN_00a828a0(char* self, int edx_unused)
     t1002 = (int)((int)(self));
     if ((int)*(int*)((char*)(t1002) + 380) != (int)0) {
         t1006 = (int)((int)0);
-        goto La828c0;
-        t1006 = (int)(t1007);
-        La828c0:;
-        t1008 = (int)(*(int*)((char*)(t1002) + 380));
-        if ((unsigned short)*(unsigned short*)((char*)(t1008) + (t1006)*4 + 2) > (unsigned short)0) {
-            t1009 = (int)(*(int*)((char*)(t1002) + 324));
-            if (t1009 != (int)*(int*)((char*)(t1002) + 328)) {
-                do {
-                    t1010 = (int)(*(int*)((char*)(t1009) + 68));
-                    t1011 = (int)((unsigned int)(t1010) >> (int)5);
-                    t4 = (unsigned char)((unsigned char)(t1011) & (unsigned char)1);
-                    if (t4 == (unsigned char)0) {
-                        t1012 = (int)(*(int*)((char*)(t1002) + 380));
-                        t1013 = (int)(*(unsigned short*)((char*)(t1012) + (t1006)*4 + 2));
-                        t1014 = (int)(*(int*)((char*)(t1009) + 56));
-                        t1017 = (int)(*(unsigned short*)((char*)(t1012) + (t1006)*4));
-                        t1018 = (int)(*(int*)((char*)(t1012) + 100));
-                        t6 = (int)(t1017 << (int)2);
-                        t1019 = (int)(t1018 + t6);
-                        ((il2c_vc0*)(t1014))->s7((int)(t1006), (int)(t1019), (int)(t1013));
-                    }
-                    t1009 = (int)(t1009 + (int)92);
-                } while (t1009 != (int)*(int*)((char*)(t1002) + 328));
+        do {
+            t1008 = (int)(*(int*)((char*)(t1002) + 380));
+            if ((unsigned short)*(unsigned short*)((char*)(t1008) + (t1006)*4 + 2) > (unsigned short)0) {
+                t1009 = (int)(*(int*)((char*)(t1002) + 324));
+                if (t1009 != (int)*(int*)((char*)(t1002) + 328)) {
+                    do {
+                        t1010 = (int)(*(int*)((char*)(t1009) + 68));
+                        t1011 = (int)((unsigned int)(t1010) >> (int)5);
+                        t4 = (unsigned char)((unsigned char)(t1011) & (unsigned char)1);
+                        if (t4 == (unsigned char)0) {
+                            t1012 = (int)(*(int*)((char*)(t1002) + 380));
+                            t1013 = (int)(*(unsigned short*)((char*)(t1012) + (t1006)*4 + 2));
+                            t1014 = (int)(*(int*)((char*)(t1009) + 56));
+                            t1017 = (int)(*(unsigned short*)((char*)(t1012) + (t1006)*4));
+                            t1018 = (int)(*(int*)((char*)(t1012) + 100));
+                            t6 = (int)(t1017 << (int)2);
+                            t1019 = (int)(t1018 + t6);
+                            ((il2c_vc0*)(t1014))->s7((int)(t1006), (int)(t1019), (int)(t1013));
+                        }
+                        t1009 = (int)(t1009 + (int)92);
+                    } while (t1009 != (int)*(int*)((char*)(t1002) + 328));
+                }
             }
-        }
-        t1006 = (int)(t1006 + (int)1);
-        if (t1006 < (int)25) goto La828c0;
+            t1006 = (int)(t1006 + (int)1);
+        } while (t1006 < (int)25);
         t1023 = (int)((int)0);
         do {
             t1024 = (int)(*(int*)((char*)(t1002) + 380));

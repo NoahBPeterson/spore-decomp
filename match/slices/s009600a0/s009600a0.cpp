@@ -20,7 +20,9 @@ extern "C" int __fastcall FUN_009600a0(char* self, int edx_unused)
         t3 = (unsigned char)(t1002 & (unsigned char)1);
         if (t3 == (unsigned char)0) {
             t5 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1001) + 40) & (unsigned char)1);
-            if (t5 == (unsigned char)0) goto L9600c5;
+            if (t5 == (unsigned char)0) {
+                return (int)(t1001);
+            }
         }
         t1003 = (int)(*(int*)((char*)(t1001) + 48));
         if (t1003 != (int)0) {
@@ -28,6 +30,5 @@ extern "C" int __fastcall FUN_009600a0(char* self, int edx_unused)
             t1001 = (int)((C_00958820*)(t1003))->FUN_00958820((unsigned int)(t1004));
         }
     }
-    L9600c5:;
     return (int)(t1001);
 }

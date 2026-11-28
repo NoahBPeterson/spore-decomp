@@ -8,11 +8,14 @@ extern "C" int __stdcall FUN_00a46690(int a4, int a8)
     int t1001;
     t1000 = (int)((int)(a4));
     t1001 = (int)((int)0);
-    if (t1000 != (int)0) {
-        if ((unsigned int)((int)(a8)) <= (unsigned int)(t1001)) goto La466ab;
-        *(int*)((char*)(t1000)) = (int)((int)66394258);
-    }
-    t1001 = (int)((int)1);
-    La466ab:;
+    do {
+        if (t1000 != (int)0) {
+            if ((unsigned int)((int)(a8)) <= (unsigned int)(t1001)) {
+                break;
+            }
+            *(int*)((char*)(t1000)) = (int)((int)66394258);
+        }
+        t1001 = (int)((int)1);
+    } while (0);
     return (int)(t1001);
 }

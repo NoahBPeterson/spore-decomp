@@ -32,7 +32,28 @@ extern "C" int __cdecl FUN_009a84f0(int a4, int a8, int a12, int a16)
         t1005 = (int)((int)(a12));
         t1006 = (int)(t1004);
         do {
-            if ((int)*(int*)((char*)(t1006)) == t1005) goto L9a8525;
+            if ((int)*(int*)((char*)(t1006)) == t1005) {
+                t1011 = (int)((int)(a16));
+                if (t1011 != (int)0) {
+                    t6 = (int)(t1002 << (int)3);
+                    t1012 = (int)(t6);
+                    t1013 = (int)((int)0);
+                    t1014 = (int)(t1012 - t1002);
+                    t7 = (int)(t1014 << (int)2);
+                    t8 = (int)(t1004 + t7);
+                    t1015 = (int)(t8 + (int)4);
+                    while ((int)*(int*)((char*)(t1015)) != (int)0 && (t1013 = (int)(t1013 + (int)1), t1015 = (int)(t1015 + (int)4), (unsigned int)(t1013) < (unsigned int)6)) {
+                    }
+                    *(int*)((char*)(t1011)) = (int)(t1013);
+                }
+                t11 = (int)(t1002 << (int)3);
+                t1016 = (int)(t11);
+                t1017 = (int)(t1016 - t1002);
+                t12 = (int)(t1017 << (int)2);
+                t13 = (int)(t1004 + t12);
+                t1018 = (int)(t13 + (int)4);
+                return (int)(t1018);
+            }
             t1002 = (int)(t1002 + (int)1);
             t1006 = (int)(t1006 + (int)28);
         } while ((unsigned int)(t1002) < (unsigned int)(t1000));
@@ -43,29 +64,4 @@ extern "C" int __cdecl FUN_009a84f0(int a4, int a8, int a12, int a16)
     }
     t1009 = (int)((int)0);
     return (int)(t1009);
-    L9a8525:;
-    t1011 = (int)((int)(a16));
-    if (t1011 != (int)0) {
-        t6 = (int)(t1002 << (int)3);
-        t1012 = (int)(t6);
-        t1013 = (int)((int)0);
-        t1014 = (int)(t1012 - t1002);
-        t7 = (int)(t1014 << (int)2);
-        t8 = (int)(t1004 + t7);
-        t1015 = (int)(t8 + (int)4);
-        L9a8540:;
-        if ((int)*(int*)((char*)(t1015)) != (int)0) {
-            t1013 = (int)(t1013 + (int)1);
-            t1015 = (int)(t1015 + (int)4);
-            if ((unsigned int)(t1013) < (unsigned int)6) goto L9a8540;
-        }
-        *(int*)((char*)(t1011)) = (int)(t1013);
-    }
-    t11 = (int)(t1002 << (int)3);
-    t1016 = (int)(t11);
-    t1017 = (int)(t1016 - t1002);
-    t12 = (int)(t1017 << (int)2);
-    t13 = (int)(t1004 + t12);
-    t1018 = (int)(t13 + (int)4);
-    return (int)(t1018);
 }
