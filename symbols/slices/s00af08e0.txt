@@ -1,4 +1,4 @@
-00af08e0 ?NewNode@@YGPAUNode@@PBU1@PAX@Z  # NewNode migrated from s00af08e0 (verbatim, slice spelling)
+00af08e0 ?NewNode@RBTree@@QAEPAUNode@@PBU2@PAX@Z  # RBTree::NewNode (thiscall member: retail passes the tree in ecx) migrated from s00af08e0 (verbatim, slice spelling)
 00af0940 ?FindBounds@RBTree@@QAEXPAUHIter@@PBH@Z  # RBTree::FindBounds migrated from s00af08e0 (verbatim, slice spelling)
 00af09a0 ?Clone@RBTree@@QAEPAUNode@@PAU2@PAX@Z  # RBTree::Clone migrated from s00af08e0 (verbatim, slice spelling)
 00af0a60 ?Lookup@@YA_NPAXIHHPAM@Z  # Lookup migrated from s00af08e0 (verbatim, slice spelling)
