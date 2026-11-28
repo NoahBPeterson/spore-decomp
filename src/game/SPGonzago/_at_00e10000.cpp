@@ -2385,14 +2385,17 @@ void __cdecl FUN_00e1f5c0(void* a, void* b, void* c, void* d)
     FUN_00e1f330(first, middle, cmp);
 }
 
-// 0x00e1f700: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e1f700/s00e1f700.cpp
+// @ 0x00e1f700
 void* __fastcall FUN_00e1f700(void* self, int, void* a, void* b)
 {
+    // eastl vector<12-byte element>::erase(a, b): move the tail down, release what is left past the new end
+    char* oldEnd = *(char**)((char*)self + 4);
+    char* pos = (char*)FUN_00e1e390((char*)b, oldEnd, (char*)a);
     char* end = *(char**)((char*)self + 4);
-    char* pos = (char*)FUN_00e1e390((char*)b, end, (char*)a);
     if (pos < end) {
+        unsigned int bytes = (unsigned int)(end - pos);
         char* p = pos + 8;
-        int n = (int)((end - pos) - 1) / 0xc + 1;
+        unsigned int n = (bytes - 1) / 0xc + 1;
         do {
             RefObj_s00e1_eab0* r = *(RefObj_s00e1_eab0**)p;
             if (r)
@@ -2401,7 +2404,7 @@ void* __fastcall FUN_00e1f700(void* self, int, void* a, void* b)
             --n;
         } while (n != 0);
     }
-    *(char**)((char*)self + 4) = end + (int)(((char*)a - (char*)b) / 0xc) * 0xc;
+    *(char**)((char*)self + 4) -= ((char*)b - (char*)a) / 0xc * 0xc;
     return a;
 }
 
