@@ -166,13 +166,12 @@ void CurMgr::Refresh() {
     if (!info) {
       if (*(uint8_t*)((char*)this + 0x42)) info = *(void**)((char*)this + 0x2c);
       else info = *(void**)((char*)this + 0x34);
-      if (!info) goto set;
     }
+    if (info)
+      *(void**)((char*)this + 0x38) = info;
   } else {
-    info = *(void**)((char*)this + 0x3c);
+    *(void**)((char*)this + 0x38) = *(void**)((char*)this + 0x3c);
   }
-  *(void**)((char*)this + 0x38) = info;
-set:
   info = *(void**)((char*)this + 0x38);
   void* h = 0;
   if (info && (*(void**)((char*)info + 0x18) != 0 ||

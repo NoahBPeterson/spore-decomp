@@ -982,11 +982,12 @@ void* __cdecl FUN_00f40000(uint32_t size);                         // operator n
 }
 namespace SP {
 struct Vec16 {
-    Elem16_s00cd_8e70* mpBegin;                                    // +0x00
-    Elem16_s00cd_8e70* mpEnd;                                      // +0x04
-    Elem16_s00cd_8e70* mpCapacity;                                 // +0x08
-    Elem16_s00cd_8e70* DestroyRange(Elem16_s00cd_8e70* first, Elem16_s00cd_8e70* last); // 0x00cd9440 erase(first, last)
-    void InsertOne(Elem16_s00cd_8e70* pos, Elem16_s00cd_8e70* v);              // 0x00cd9490
+    typedef Elem16_s00cd_8e70 Elem;
+    Elem* mpBegin;                                                 // +0x00
+    Elem* mpEnd;                                                   // +0x04
+    Elem* mpCapacity;                                              // +0x08
+    Elem* DestroyRange(Elem* first, Elem* last);                   // 0x00cd9440 erase(first, last)
+    void InsertOne(Elem* pos, Elem* v);                            // 0x00cd9490
 };
 }
 // ---- items of slice s00cd8e70 end
