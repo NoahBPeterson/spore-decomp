@@ -155,8 +155,9 @@ into the generator's inputs so they are not lost.
 - **No `goto`.** Write control flow as blocks: an early `return`, `break` / `continue`, a loop, `if` / `else`. The
   check fails any pull request that adds or changes a function whose source still has a goto, whatever wrote it, a
   lifter included, and no label overrides it: touching a function means taking its gotos out. If no goto-free source
-  matches, the function stays non-matching. Functions a pull request does not change are not affected, and one that
-  only removes gotos is a cleanup.
+  matches, the function stays non-matching: remove its manifest row and write its note, and the check lets a match
+  go when every source that matched it on `main` has a goto. Functions a pull request does not change are not
+  affected, and one that only removes gotos is a cleanup.
 - **No inline assembly** without a maintainer's approval: no `__asm` / `_asm`, `_emit`, `__declspec(naked)` or raw
   bytes. The check fails any pull request that adds such a line. The exception is the reviewed float helpers in
   `match/include/sse_helpers.h` (`SseRoundToInt`, `SseTruncToInt`, `SseFloorToInt`, `SseCeilToInt`, `SseClamp`,
