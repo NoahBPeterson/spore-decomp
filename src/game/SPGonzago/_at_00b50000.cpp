@@ -6,6 +6,7 @@
 extern "C" char g_13ebb38[];
 extern "C" char g_13f8990[];
 extern "C" char g_167ecd0[];
+extern "C" char g_1569c98[];
 
 #include "game/types.h"
 
@@ -2646,14 +2647,18 @@ int* __cdecl FUN_00b51e30(int* out, unsigned a)
 void __cdecl FUN_00b51e80(unsigned a1, float a2)
 {
     int local[4];
-    int* p = ((Ext*)0x1569c98)->FUN_00b51780(local, a1);
+    int* p = ((Ext*)g_1569c98)->FUN_00b51780(local, a1);
+    int* __restrict p3 = p;
+    int r0 = p[0];
+    int r1 = p[1];
+    int r2 = p[2];
     int s[6];
-    s[0] = p[0];
-    s[1] = p[1];
-    s[2] = p[2];
-    s[3] = p[3];
-    s[4] = s[0];
-    s[5] = s[1];
+    s[0] = r0;
+    s[4] = r0;
+    s[1] = r1;
+    s[2] = r2;
+    s[3] = p3[3];
+    s[5] = r1;
     FUN_00b51040(s, a2);
 }
 
@@ -3938,9 +3943,15 @@ void __stdcall FUN_00b56010(CellUpdateArg* arg)
             obj->mField06++;
 
         SPListEntry_s00b5_5680 entry;
-        entry.mpObj = value;
         entry.mnType = 1;
-        g_167ed44.push_back(entry);
+        entry.mpObj = value;
+        if (g_167ed44.mpEnd < g_167ed44.mpCap) {
+            SPListEntry_s00b5_5680* __restrict p = g_167ed44.mpEnd++;
+            if (p)
+                *p = entry;
+        } else {
+            g_167ed44.Realloc(g_167ed44.mpEnd, &entry);
+        }
     }
 }
 

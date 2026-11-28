@@ -2517,8 +2517,10 @@ Key12* cSPMission_s00c4_5860::GetMessageVector(Key12* out)
         cMissionManager* mgr = (cMissionManager*)GetMissionManager();
         vec = mgr->GetVec();
     }
-    *out = *(Key12*)vec;
-    return out;
+    Key12* __restrict dst = *(Key12* volatile*)&out;
+    const Key12* __restrict src = (const Key12*)vec;
+    *dst = *src;
+    return dst;
 }
 
 // @ 0x00c45d30

@@ -4148,18 +4148,19 @@ COrn* __cdecl FUN_00c68c00(Vec* refVec, Vector3_s00c6_8280* pos, int index)
 // @ 0x00c68d20
 char COrn::Ed20(int* noun)
 {
-    int i = 0;
-    int n = (int)(mVec4.end - mVec4.begin);
-    if (n > 0) {
-        for (; i < n; ++i) {
-            if (mVec4.begin[i] == noun)
-                goto found;
+    struct LocalFind {
+        static inline int Find(int** p, int n, int* noun) {
+            for (int i = 0; i < n; ++i, ++p) {
+                if (*p == noun)
+                    return i;
+            }
+            return 0;
         }
-        i = 0;
-    }
-found:
-    float* p = ((cSpatial*)((char*)noun + 0x34))->GetPositionI(i);
-    FUN_00c68c00(&mVec4, (Vector3_s00c6_8280*)p, i);
+    };
+    int** p = *(int** volatile*)&mVec4.begin;
+    int n = (int)(mVec4.end - p);
+    int idx = LocalFind::Find(p, n, noun);
+    FUN_00c68c00(&mVec4, (Vector3_s00c6_8280*)((cSpatial*)((char*)noun + 0x34))->GetPosition(), idx);
     return 1;
 }
 
