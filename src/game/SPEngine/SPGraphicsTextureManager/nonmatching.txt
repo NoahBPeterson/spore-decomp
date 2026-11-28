@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 007a9680 83 deque range copy loop flags: /O2 /MD /Gy /EHsc /TP /GS-
 007a9730 95 WriteTexture: (tex, extra, async) 3-arg ABI; sync path manager vt[0x20] + packed key, async path cdecl FUN_006b4b60(mJob, extra, 0, &key); equiv: WEAK 211 valid, 19.7% cov flags: /O2 /MD /Gy /EHsc /TP /GS-
-007a9840 44 remove-first-matching in deque; equiv: WEAK 43 valid inputs, 32% coverage (member of DequeOwner, ECX fixed) flags: /O2 /MD /Gy /EHsc /TP /GS-
 007a9880 34 refptr clear (lock xadd release); equiv: PASS (fixed ECX receiver: member of RefPtrSlot) flags: /O2 /MD /Gy /EHsc /TP /GS-
 007a98b0 64 StallUntilLoaded: ten-dword arg list (value is arg10 at E+0x28), returns the out buffer; equiv: PASS 348 valid, 100% cov flags: /O2 /MD /Gy /EHsc /TP /GS-
 007a9a80 89 DequeIterator::operator+=: behaviourally correct, but MSVC relocates `this` ecx->eax so ours clobbers ecx; equiv: FAIL-KEPT (register-ABI non-lever, callers in other objects) flags: /O2 /MD /Gy /EHsc /TP /GS- [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 memory]

@@ -803,8 +803,7 @@ template <typename T, typename Compare> __declspec(noinline) void promote_heap(T
 
 // @ 0x00664a60
 bool cSPUIFeedListCategory::FUN_00664a60(uint32_t id, void* msg)
-{
-    if (id != 0xb3d53f95) return false;
+{    if (id != 0xb3d53f95) return false;
     if (!msg) return false;
     FeedItem* target = *(FeedItem**)((char*)msg + 0x10);
     if (!target) {
@@ -814,13 +813,19 @@ bool cSPUIFeedListCategory::FUN_00664a60(uint32_t id, void* msg)
             target = FUN_00664640(*(int*)((char*)msg + 0xc));
         if (!target) return false;
     }
-    FeedItem** it = m88;
-    FeedItem** end = m8c;
-    for (; it != end; ++it)
-        if (*it == target) break;
-    if (it != end) FUN_00664480(true);
-    return false;
-}
+    struct Local {
+        static FeedItem** begin(cSPUIFeedListCategory* c) { return c->m88; }
+        static FeedItem** end(cSPUIFeedListCategory* c) { return c->m8c; }
+        static FeedItem** find(FeedItem** first, FeedItem** last, FeedItem* val) {
+            for (; first != last; ++first)
+                if (*first == val)
+                    break;
+            return first;
+        }
+    };
+    if (Local::find(Local::begin(this), Local::end(this), target) != Local::end(this))
+        FUN_00664480(true);
+    return false;}
 
 
 // @ 0x00664c90

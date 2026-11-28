@@ -1391,16 +1391,20 @@ void** HashBase::HashBase_Insert(void** ppResult, uint32* pKey, uint32 extra)
 
 // @ 0x008dede0
 void __stdcall Fn8dede0(AutoRefObj* first, AutoRefObj* last)
-{
-    for (; first < last; ++first) {
-        void* o = first->mpObject;
-        if (o) {
-            if (_InterlockedDecrement((volatile long*)((char*)o + 4)) == 0) {
-                _InterlockedExchange((volatile long*)((char*)o + 4), 1);
-                void** vt = *(void***)o;
-                typedef void (__thiscall *Fn)(void*, int);
-                ((Fn)vt[0])(o, 1);
+{    struct Obj {
+        volatile long mRef;
+        virtual ~Obj() {}
+        void Release() {
+            long n = _InterlockedDecrement(&mRef);
+            if (n == 0) {
+                _InterlockedExchange(&mRef, 1);
+                delete this;
             }
+        }
+    };
+    for (; first < last; ++first) {
+        if (first->mpObject != 0) {
+            ((Obj*)first->mpObject)->Release();
         }
     }
 }

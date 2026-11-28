@@ -4,7 +4,6 @@
 0082f410  215 cSPUIShaderProxy ctor body: fixed_vector_map init + inline fixed_wstring buffer/cap + assign(g_defaultMat) + 16 unrolled parameter clears. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv PASS (400 valid, 100% cov) after treating g_defaultMat as the pointer stored at 0x1547250 (not an array at that address); mirrored in src/game/Spui/SPUIShader.cpp
 0082f500  129 cSPUIShaderProxy dtor: per-texture release decrements the +8 refcount, reads it back, and increments when the old value is < 1 (both xadds target the same +8 word); freep the name when cap-begin > 2 and not the inline pool; freep the map block when != pool. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv PASS (240 valid, 100% cov)
 0082f5c0  105 cSPUIShaderProxy::GetParam: lower_bound(begin,end,&key,flag118) then reject when it==end or key<it[0]; stores out4<-it[1], out8<-it[2], outc<-it[3] (the original writes the out8 slot before the outc slot). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv PASS (347 valid, 100% cov); mirrored in src/game/Spui/SPUIShader.cpp
-0082f630  49  AcquireShaderProxy: free-list/AddCore loop layout (cold found block) differs; equiv: WEAK (75% coverage)
 0082f760  199 Init2DSystem: global vector fill + FixedAllocator init schedule differs; equiv: UNSUPPORTED (all inputs fault(write))
 0082f8a0  56  Shutdown2DSystem: --refcount dec/cmp split and tail-call layout differ; equiv: WEAK (9.4% coverage)
 0082f930  49  ParamMap::findInsert: node value (key/0x10/0/-1) store order differs; equiv: PASS

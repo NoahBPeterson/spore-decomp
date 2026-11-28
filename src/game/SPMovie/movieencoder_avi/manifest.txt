@@ -13,3 +13,4 @@
 ../src/game/SPMovie/movieencoder_avi.cpp  ?Init@MovieEncoder_Avi_s00fc_a300@movie@rw@@QAEXPAX@Z  00fca640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieencoder_avi.cpp  ?SetAudioEncoder@MovieEncoder_Avi_s00fc_a300@movie@rw@@QAEXPAVIAudioEncoder_s00fc_a300@23@@Z  00fca6a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieencoder_avi.cpp  ?SetVideoEncoder@MovieEncoder_Avi_s00fc_a300@movie@rw@@QAEXPAVIVideoEncoder_s00fc_a300@23@@Z  00fca6c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieencoder_avi.cpp  ?EndEncoding@MovieEncoder_Avi_s00fc_a300@movie@rw@@QAEXXZ  00fca360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

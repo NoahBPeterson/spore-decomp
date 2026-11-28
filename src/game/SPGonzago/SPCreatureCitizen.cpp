@@ -1759,13 +1759,16 @@ void cSPCreatureBase::FUN_00c22870()
 // @ 0x00c228c0
 void cSPCreatureBase::FUN_00c228c0Write(void* pStream)
 {
+    struct LocalWrite {
+        static inline void WriteU32(void* s, uint32_t value) {
+            EA::IO::WriteUint32(s, &value, 1, 0);
+        }
+    };
     cOutStream* pOuter = (cOutStream*)pStream;
     cSerTarget* pTarget = (cSerTarget*)pOuter->GetSerializationTarget();
-    uint32_t nTag = 0x4f176642;
-    void* pS = pTarget->GetStream();
-    EA::IO::WriteUint32(pS, &nTag, 1, 0);
+    LocalWrite::WriteU32(pTarget->GetStream(), 0x4f176642);
     this->FUN_00c0bc20Write(pStream);
-    cVarListSerializer ser(this, (void*)0x015721f0, 0x1a80d26);
+    cVarListSerializer ser(this, (void*)&g_tbl_15721f0, 0x1a80d26);
     ser.SerializeOut(pStream);
 }
 

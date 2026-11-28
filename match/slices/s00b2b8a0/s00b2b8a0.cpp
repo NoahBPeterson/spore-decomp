@@ -127,7 +127,7 @@ struct S {
   void FUN_00b2bf40(void* key);                   // 0x00b2bf40
   void FUN_00b2bf90(void* out, void* key, void* b); // 0x00b2bf90
   void FUN_00b2bfe0(void* pos, unsigned n, void* val); // 0x00b2bfe0
-  void FUN_00b2c2a0(void* a, void* b);            // 0x00b2c2a0
+  void* FUN_00b2c2a0(void* a, void* b);           // 0x00b2c2a0
   void FUN_00b2c300(void* pos, void* val);        // 0x00b2c300
   void FUN_00b2c830(void* a, int b);              // 0x00b2c830
 };
@@ -494,17 +494,17 @@ insert_into_capacity:
 // 0x00b2c2a0 — erase range [a,b) of 0x24-byte elements
 // ===========================================================================
 // @ 0x00b2c2a0
-void S::FUN_00b2c2a0(void* a, void* b)
-{
-  char* self = (char*)this;
-  char* pos = (char*)FUN_00b2a3b0(b, *(void**)(self + 4), a);
+void* S::FUN_00b2c2a0(void* a, void* b)
+{  char* self = (char*)this;
+  void* oldEnd = *(void**)(self + 4);
+  void* first = FUN_00b2a3b0(b, oldEnd, a);
   char* e = *(char**)(self + 4);
-  for (; pos < e; pos += 0x24) {
-    Obj* v = *(Obj**)pos;
-    ((void(__thiscall*)(Obj*, int))v->vptr[0])(v, 0);
+  for (char* pos = (char*)first; pos < e; pos += 0x24) {
+    ((void(__thiscall*)(void*, int))(*(void***)pos)[0])(pos, 0);
   }
-  long long d = (long long)((char*)b - (char*)a);
-  *(char**)(self + 4) = *(char**)(self + 4) + (int)(d / 0x24) * 0x24;
+  int d = (char*)b - (char*)a;
+  *(char**)(self + 4) = *(char**)(self + 4) - (d / 0x24) * 0x24;
+  return a;
 }
 
 // ===========================================================================

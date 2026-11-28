@@ -24,3 +24,4 @@
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ??0RawStr@@QAE@ABU0@II@Z  008389f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?Find@RawStr@@QAEHPBDI@Z  00838a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?AddDocString@@YAXPAURawStr@@PBDULocalStr@@@Z  008392b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?CopyVec2@@YAPAUVec2@@PAU1@00@Z  00838b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

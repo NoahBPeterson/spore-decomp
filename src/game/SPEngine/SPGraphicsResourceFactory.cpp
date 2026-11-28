@@ -2149,23 +2149,26 @@ uint32_t __cdecl FUN_763cb0(EmbeddedState* hard, RasterThing* raster)
 
 // @ 0x00763df0
 int __cdecl FUN_763df0(void* a, void* b)
-{
+{    struct LocalVec {
+        char pad[0x134];
+        int mCount;
+        int mArr[1];
+        bool FindAndClear(void* key) {
+            int n = mCount;
+            for (int i = 0; i < n; ++i) {
+                if (key == (void*)mArr[i]) {
+                    *(int*)((char*)key + 8) = 0;
+                    return true;
+                }
+            }
+            return false;
+        }
+    };
     void* p = g_sAppProperties;
     int c = *(int*)((char*)p + 0x3c);
     if (*(int*)((char*)c + 0x130) != 0) {
-        int n = *(int*)((char*)b + 0x134);
-        int i = 0;
-        if (n > 0) {
-            int* arr = (int*)((char*)b + 0x138);
-            do {
-                if (a == (void*)*arr) {
-                    *(int*)((char*)a + 8) = 0;
-                    return 1;
-                }
-                i++;
-                arr++;
-            } while (i < n);
-        }
+        if (((LocalVec*)b)->FindAndClear(a))
+            return 1;
     }
     return FUN_011f06c0(a, b);
 }

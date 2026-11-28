@@ -4602,38 +4602,41 @@ bool FeedbackTree_VisitRuns(IResourceKeyVisitor* pVisitor, const char* pName, cF
 
 // @ 0x00baa410
 void cRunInfoVector::Insert(cRunInfo* pPosition, const cRunInfo* pValue)
-{
-    cRunInfo* pEnd = mpEnd;
+{    cRunInfo* pEnd = mpEnd;
     if (pEnd != mpCapacityEnd) {
-        if (pPosition <= pValue && pValue < pEnd)
-            pValue = (const cRunInfo*)((const char*)pValue + 0x10);
+        const cRunInfo* pVal = pValue;
+        if (pVal >= pPosition && pVal < pEnd)
+            ++pVal;
         if (pEnd) {
-            pEnd->mX = (pEnd - 1)->mX;
-            pEnd->mY = (pEnd - 1)->mY;
-            pEnd->mZ = (pEnd - 1)->mZ;
-            pEnd->mExtra = (pEnd - 1)->mExtra;
+            const cRunInfo* pPrev = pEnd - 1;
+            pEnd->mX = pPrev->mX;
+            pEnd->mY = pPrev->mY;
+            pEnd->mZ = pPrev->mZ;
+            pEnd->mExtra = pPrev->mExtra;
         }
         FUN_00edba80(pPosition, mpEnd - 1, mpEnd);
-        *pPosition = *pValue;
+        *pPosition = *pVal;
         mpEnd++;
         return;
     }
-    uint32_t nCount = (uint32_t)((char*)pEnd - (char*)mpBegin) >> 4;
-    int nCapacity = nCount > 0 ? (int)(nCount * 2) : 1;
-    cRunInfo* pNew = nCapacity ? (cRunInfo*)operator_new((uint32_t)(nCapacity * 0x10),
+    uint32_t nCount = pEnd - mpBegin;
+    uint32_t nCapacity = nCount > 0 ? nCount * 2 : 1;
+    cRunInfo* pNew = nCapacity ? (cRunInfo*)operator_new(nCapacity * 0x10,
                                                         gSimulatorName, 0, 0, gAllocatorFile, 0xd1)
                                : 0;
-    cRunInfo* pSlot = (cRunInfo*)FUN_00ba7920(mpBegin, pPosition, pNew);
+    cRunInfo* pOldBegin = mpBegin;
+    cRunInfo* pSlot = (cRunInfo*)FUN_00ba7920(pOldBegin, pPosition, pNew);
     if (pSlot) {
         pSlot->mX = pValue->mX;
         pSlot->mY = pValue->mY;
         pSlot->mZ = pValue->mZ;
         pSlot->mExtra = pValue->mExtra;
     }
-    cRunInfo* pNewEnd = (cRunInfo*)FUN_00ba7920(pPosition, mpEnd, pSlot + 1);
+    cRunInfo* pOldEnd = mpEnd;
+    cRunInfo* pNewEnd = (cRunInfo*)FUN_00ba7920(pPosition, pOldEnd, pSlot + 1);
     if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete_array(mpBegin);
     mpEnd = pNewEnd;
-    mpCapacityEnd = (cRunInfo*)((char*)pNew + (uint32_t)nCapacity * 0x10);
+    mpCapacityEnd = pNew + nCapacity;
     mpBegin = pNew;
 }
 

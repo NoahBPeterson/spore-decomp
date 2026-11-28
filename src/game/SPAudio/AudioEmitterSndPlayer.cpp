@@ -885,7 +885,26 @@ bool EmitterSndPlayer_s00a1_14a0::ParseResource()
 
 // @ 0x00a12260
 bool EmitterSndPlayer_s00a1_2260::q12260()
-{
+{    struct SelfV {
+        virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+        virtual void v10() {} virtual void v14() {} virtual void v18() {} virtual void v1c() {}
+        virtual void v20() {} virtual void v24() {} virtual void v28() {} virtual void v2c() {}
+        virtual void v30() {} virtual void v34() {} virtual void v38() {} virtual void v3c() {}
+        virtual void v40() {} virtual void v44() {} virtual void v48() {}
+        virtual bool f4c() { return false; }
+        virtual bool f50() { return false; }
+        virtual void f54() {}
+        virtual bool f58() { return false; }
+    };
+    struct ResV {
+        virtual void v00() {}
+        virtual void Release() {}
+        virtual void v08() {}
+        virtual void v0c() {}
+        virtual bool IsReady() { return false; }
+        virtual bool LoadInto(void** dst) { return false; }
+    };
+
     if (*(char*)(m + 0xd2a) != 0) return true;   // already primed
 
     uint8_t* res = *(uint8_t**)(m + 0x378);
@@ -899,11 +918,11 @@ bool EmitterSndPlayer_s00a1_2260::q12260()
             {
                 LockGuard_s00a1_2260 guard;
                 ((PlugIn_s00a1_2260*)*(void**)(m + 0xd6c))->Send(1, 0);
-                *(void**)(m + 0xcec) = ((SysGlobal_s00a1_2260*)g_16e61a8)->fE0;
+                *(void**)(m + 0xcec) = hs_cp(((SysGlobal_s00a1_2260*)g_16e61a8)->fE0);
             }
         } else if (((SysGlobal_s00a1_2260*)g_16e61a8)->Check(*(void**)(m + 0xcec))) {
-            if (!((bool(__thiscall*)(void*))Vt()[0x4c / 4])(this))
-                ((void(__thiscall*)(void*))Vt()[0x54 / 4])(this);
+            if (!((SelfV*)this)->f4c())
+                ((SelfV*)this)->f54();
         }
         return false;
     }
@@ -911,59 +930,58 @@ bool EmitterSndPlayer_s00a1_2260::q12260()
     void** p378 = (void**)(m + 0x378);
     bool ok = true;
 
-    if (*(void**)(m + 0x380) != 0) {
-        if (!((bool(__thiscall*)(void*))VtOf(*(void**)(m + 0x380))[0x10 / 4])(
-                *(void**)(m + 0x380))) {
-            ok = false;
-        } else {
-            void* obj380 = *(void**)(m + 0x380);
-            void* r378 = *p378;
-            if (r378 != 0) {
-                *p378 = 0;
-                ((void(__thiscall*)(void*))VtOf(r378)[0x4 / 4])(r378);
-            }
-            if (!((bool(__thiscall*)(void*, void*))VtOf(obj380)[0x14 / 4])(obj380, p378))
-                goto lab_12467;
-            if (*(void**)(m + 0x380) != 0) {
-                void* p = *(void**)(m + 0x380);
-                *(void**)(m + 0x380) = 0;
-                ((void(__thiscall*)(void*))VtOf(p)[0x4 / 4])(p);
+    do {
+        if (*(void**)(m + 0x380) != 0) {
+            if (!((ResV*)*(void**)(m + 0x380))->IsReady()) {
+                ok = false;
+            } else {
+                ResV* obj380 = (ResV*)*(void**)(m + 0x380);
+                ResV* r378 = (ResV*)*p378;
+                if (r378 != 0) {
+                    *p378 = 0;
+                    r378->Release();
+                }
+                if (!obj380->LoadInto(p378))
+                    break;
+                if (*(void**)(m + 0x380) != 0) {
+                    ResV* p = (ResV*)*(void**)(m + 0x380);
+                    *(void**)(m + 0x380) = 0;
+                    p->Release();
+                }
             }
         }
-    }
 
-    if (*(void**)(m + 0x384) != 0) {
-        if (!((bool(__thiscall*)(void*))VtOf(*(void**)(m + 0x384))[0x10 / 4])(
-                *(void**)(m + 0x384)))
-            return false;
-        {
-            void* obj384 = *(void**)(m + 0x384);
-            void** p37c = (void**)(m + 0x37c);
-            void* r37c = *p37c;
-            if (r37c != 0) {
-                *p37c = 0;
-                ((void(__thiscall*)(void*))VtOf(r37c)[0x4 / 4])(r37c);
-            }
-            if (!((bool(__thiscall*)(void*, void*))VtOf(obj384)[0x14 / 4])(obj384, p37c))
-                goto lab_12467;
-        }
         if (*(void**)(m + 0x384) != 0) {
-            void* p = *(void**)(m + 0x384);
-            *(void**)(m + 0x384) = 0;
-            ((void(__thiscall*)(void*))VtOf(p)[0x4 / 4])(p);
+            if (!((ResV*)*(void**)(m + 0x384))->IsReady())
+                return false;
+            {
+                ResV* obj384 = (ResV*)*(void**)(m + 0x384);
+                void** p37c = (void**)(m + 0x37c);
+                ResV* r37c = (ResV*)*p37c;
+                if (r37c != 0) {
+                    *p37c = 0;
+                    r37c->Release();
+                }
+                if (!obj384->LoadInto(p37c))
+                    break;
+            }
+            if (*(void**)(m + 0x384) != 0) {
+                ResV* p = (ResV*)*(void**)(m + 0x384);
+                *(void**)(m + 0x384) = 0;
+                p->Release();
+            }
         }
-    }
 
-    if (!ok) return false;
-    if (!((bool(__thiscall*)(void*))Vt()[0x50 / 4])(this)) return false;
-    if ((*(uint32_t*)(m + 0xd84) & 0x10u) == 0) {
-        if (((bool(__thiscall*)(void*))Vt()[0x58 / 4])(this)) return true;
-        goto lab_12467;
-    }
-    return true;
+        if (!ok) return false;
+        if (!((SelfV*)this)->f50()) return false;
+        if ((*(uint32_t*)(m + 0xd84) & 0x10u) == 0) {
+            if (!((SelfV*)this)->f58())
+                break;
+        }
+        return true;
+    } while (0);
 
-lab_12467:
-    ((void(__thiscall*)(void*))Vt()[0x54 / 4])(this);
+    ((SelfV*)this)->f54();
     return false;
 }
 

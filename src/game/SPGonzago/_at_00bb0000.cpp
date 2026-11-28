@@ -28,6 +28,10 @@ extern "C" void  __cdecl FUN_01043c60(void*, void*);           // cZooMarkerMgr 
 extern "C" void  __cdecl FUN_00f47380(void*);                  // operator_delete_array
 extern "C" void __cdecl FUN_00d52cb0(void*, int, int, int, void*);   // 0xd52cb0  push_heap-ish
 extern "C" void* __cdecl FUN_00b3d3b0();                       // 0xb3d3b0  PlanetModel (0 args)
+extern "C" void  __cdecl FUN_00cd7d10();
+extern "C" void  __cdecl FUN_00d3d420();
+extern "C" void  __cdecl FUN_00ae5ea0();
+extern "C" void  __cdecl FUN_00b1e500();
 extern "C" void  __cdecl FUN_00bbd2a0(void*, float, void*);     // 0xbbd2a0
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 extern uint32_t DAT_0168a488, DAT_0168a48c, DAT_0168a490;
@@ -1767,20 +1771,23 @@ void SimSelf_s00bb_f630::FUN_00bbfe80()
 
 // @ 0x00bbfeb0
 void FUN_00bbfeb0(void* planet)
-{
-    cGameNounManager* nm = SP_NounManager();
-    GameDataVector* dv = (GameDataVector*)nm->GetGameDataVector(
-        (void*)0xcd7d10, (void*)0xd3d420, (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
-    int n = (int)(dv->mpEnd - dv->mpBegin);
+{    cGameNounManager* nm = SP_NounManager();
+    void*** p = &((GameDataVector*)nm->GetGameDataVector(
+        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
+    int n = (int)(p[1] - p[0]);
 
     for (int i = 0; i < n; ++i) {
-        Entry* node = (Entry*)EAAllocate(8, "Simulator/cCommodityNodeData", 0, 0, 0, 0);
-        if (node != 0)
-            node = (Entry*)node->FillPair(dv->mpBegin[i]);
-        ((Entry*)dv->mpBegin[i])->FUN_00bfe220(node);
+        Entry* raw = (Entry*)EAAllocate(8, "Simulator/cCommodityNodeData", 0, 0, 0, 0);
+        Entry* node;
+        if (raw != 0) {
+            void** arr = *p;
+            node = (Entry*)raw->FillPair(arr[i]);
+        } else {
+            node = 0;
+        }
+        ((Entry*)(*p)[i])->FUN_00bfe220(node);
         ((PlanetRecord_s00bb_f630*)planet)->FUN_00c72dd0(node);
-    }
-}
+    }}
 
 // @ 0x00bbff40
 void FUN_00bbff40(void* planet)

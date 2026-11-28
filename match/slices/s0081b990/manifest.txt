@@ -2,3 +2,4 @@
 slices/s0081b990/s0081b990.cpp  ?OnMenuItemSelected@Menu2@@QAEXPAU1@0@Z  0081bef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0081b990/s0081b990.cpp  ?Update@cAutoPropertyBaseLink@@QAEXPAX@Z  0081bfb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0081b990/s0081b990.cpp  ?CreateChildren@PopupMenu@@QAEXXZ  0081c030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s0081b990/s0081b990.cpp  ?GetItemIndexFromChar@PopupMenu@@QAEH_W@Z  0081bbe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

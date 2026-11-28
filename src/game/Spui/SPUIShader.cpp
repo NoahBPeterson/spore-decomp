@@ -984,23 +984,24 @@ bool cSPUIShaderProxy_s0082_ec70::GetParam(uint32_t key, uint32_t *out4, uint32_
 
 // @ 0x0082f630
 void *AcquireShaderProxy()
-{
-    void *a = g_pAllocCore;
-    int *fl = (int *)((char *)a + 0x10);
-    while (*fl == 0) {
-        if (!((H *)a)->SUB_00926650(0, 0))
-            break;
-    }
-    void *node = (void *)*fl;
-    if (node) {
-        *fl = *(int *)node;
-        node = ((cSPUIShaderProxy_s0082_ec70 *)node)->Construct();
-    }
+{    struct AllocHelper {
+        static void *Pop(void *a) {
+            int *fl = (int *)((char *)a + 0x10);
+            do {
+                if (*fl) {
+                    void *node = (void *)*fl;
+                    *fl = *(int *)node;
+                    return ((cSPUIShaderProxy_s0082_ec70 *)node)->Construct();
+                }
+            } while (((H *)a)->SUB_00926650(0, 0));
+            return 0;
+        }
+    };
+    void *node = AllocHelper::Pop(g_pAllocCore);
     uint32_t ecx = *(uint32_t *)((char *)node + 0x178);
     if (ecx <= 0xe)
         ++g_layerVec.mpBegin[ecx];
-    return node;
-}
+    return node;}
 
 // @ 0x0082f6e0
 void *GetShaderProxy()

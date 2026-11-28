@@ -742,16 +742,18 @@ Ent* Ent::CopyFrom(const Ent* src)
 
 // @ 0x00838b90
 Vec2* CopyVec2(Vec2* first, Vec2* last, Vec2* dst)
-{
-    if (first != last) {
-        int off = (int)((char*)first - (char*)dst);
+{    if (first != last) {
+        int i = 0;
+        Vec2* d;
         do {
-            if (dst) *dst = *(Vec2*)(off + (char*)dst);
-            ++dst;
-        } while ((Vec2*)(off + (char*)dst) != last);
+            Vec2* cur = (Vec2*)((char*)dst + i);
+            if (cur) *cur = *(Vec2*)((char*)first + i);
+            i += 8;
+            d = (Vec2*)((char*)dst + i);
+        } while ((Vec2*)((char*)first + i) != last);
+        return d;
     }
-    return dst;
-}
+    return dst;}
 
 // @ 0x00838cd0
 Ent2C* UninitCopyEnts2(Ent2C* first, Ent2C* last, Ent2C* dest)

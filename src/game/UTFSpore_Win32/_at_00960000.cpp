@@ -193,23 +193,28 @@ bool S962da0::f()
 
 // @ 0x00962e80
 unsigned S962e80::f(unsigned a, unsigned b)
-{
+{  struct VDesc {
+    char pad[0xf];
+    unsigned char stride;
+    unsigned char const GetStride() const { return stride; }
+  };
   char* self = (char*)this;
+  *(unsigned*)(self + 0x14) = b;
   *(unsigned*)(self + 0xc) = a;
   unsigned old0 = *(unsigned*)(self + 0x10);
-  *(unsigned*)(self + 0x14) = b;
   if (old0 + b > 0x1000) {
     *(unsigned*)(self + 0x10) = 0;
     if (b > 0x1000) return 0;
   }
   unsigned old = *(unsigned*)(self + 0x10);
   int* p = *(int**)(self + 0x18);
-  unsigned flags = ((old != 0) * 4u + 4u) | 2u;
-  unsigned n = b ? b : (unsigned)p[3];
-  unsigned char stride = *(unsigned char*)((size_t)p[0] + 0xf);
-  return ((S11f36a0*)p)->FUN_011f3620((unsigned char)flags, (unsigned)(p[2] + old) * stride,
-                                     (unsigned)stride * n);
-}
+  unsigned flags = (old != 0 ? 8u : 4u) | 2u;
+  unsigned n = b;
+  if (b == 0)
+    n = (unsigned)p[3];
+  VDesc* desc = (VDesc*)p[0];
+  return ((S11f36a0*)p)->FUN_011f3620((unsigned char)flags, (unsigned)(p[2] + old) * desc->GetStride(),
+                                     (unsigned)desc->GetStride() * n);}
 
 // @ 0x00962f00
 void S962f00::f()
