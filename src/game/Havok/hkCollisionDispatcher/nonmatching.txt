@@ -1,0 +1,3 @@
+# va  diff-bytes  reason
+010ccd60 489 internalRegisterCollisionAgent (/vc71 /O2 /MD /Gy /TP): 553 vs 600 bytes; recursive alternate/primary dispatch and debug-entry construction not fully reproduced. difftest equiv WEAK (210 valid, 59.8% coverage, no mismatch) flags: /vc71 /O2 /MD /Gy /TP
+010cd700 172 init (/vc71 /O2 /MD /Gy /TP): 256 vs 267 bytes; loop counters allocated to edi instead of ecx, epilogue field-store and `push ebp` placement differ, and the argument-cleanup (`ret`) leaves esp +0x8 instead of +0xc. difftest equiv FAIL (esp after return +0xc vs +0x8) flags: /vc71 /O2 /MD /Gy /TP

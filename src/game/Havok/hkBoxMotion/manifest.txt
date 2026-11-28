@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/Havok/hkBoxMotion.cpp  ?setInertiaLocal@hkBoxMotion@@UAEXABVhkMatrix3_s0109_8200@@@Z  01098200  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkBoxMotion.cpp  ?setInertiaInvLocal@hkBoxMotion@@UAEXABVhkMatrix3_s0109_8200@@@Z  010982b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkBoxMotion.cpp  ?setMassInv@hkBoxMotion@@UAEXM@Z  01098410  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkBoxMotion.cpp  ?applyForce@hkBoxMotion@@UAEXMABVhkVector4_s0109_8200@@0@Z  010984c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

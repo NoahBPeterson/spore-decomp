@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkStepInfo.cpp  ??0hkStepInfo_s0109_8e50@@QAE@MM@Z  01099430  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

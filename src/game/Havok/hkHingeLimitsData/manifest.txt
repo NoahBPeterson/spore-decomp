@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkHingeLimitsData.cpp  ?isValid@hkHingeLimitsData@@UBE?AVhkBool_s0109_60e0@@XZ  010964b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

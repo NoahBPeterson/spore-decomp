@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkJacobianPoweredChainSchema.cpp  ?getEnd@hkJacobianPoweredChainSchema@@QAEPAUhkJacobianElement@@PAU2@@Z  010b1d50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

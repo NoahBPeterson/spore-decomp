@@ -3645,12 +3645,6 @@ void f010a9d30(float* a, float* b)
     }
 }
 
-// @ 0x010aa040
-hkJacobianElement* hk1Lin2AngJacobian::next(int i)
-{
-    return (hkJacobianElement*)((char*)this + i * 0x30);
-}
-
 // @ 0x010aa050
 void f010aa050(float s, int body, int* stack, int index)
 {

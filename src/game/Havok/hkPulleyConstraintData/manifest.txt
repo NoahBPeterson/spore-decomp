@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkPulleyConstraintData.cpp  ?isValid@hkPulleyConstraintData@@QBE?AVhkBool_s0109_1a60@@XZ  01091ff0  /O2 /MD /Gy /TP /vc71 /Isrc/game/include

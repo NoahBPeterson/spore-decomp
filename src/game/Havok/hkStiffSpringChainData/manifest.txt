@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkStiffSpringChainData.cpp  ?getRuntimeInfo@hkStiffSpringChainData@@UBEXVhkBool_s0108_eb30@@AAURuntimeInfo@@@Z  0108fae0  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include

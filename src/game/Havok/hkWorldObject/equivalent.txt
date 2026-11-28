@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/Havok/hkWorldObject.cpp  ??0hkWorldObject_s0108_2350@@QAE@H@Z  010826e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

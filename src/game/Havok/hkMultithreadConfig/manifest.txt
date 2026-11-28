@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkMultithreadConfig.cpp  ??0hkMultithreadConfig@@QAE@XZ  01082900  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

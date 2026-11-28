@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkMoppCode.cpp  ??1hkMoppCode@@QAE@XZ  010f0120  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

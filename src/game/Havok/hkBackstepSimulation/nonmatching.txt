@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+01099480 246 hkBackstepSimulation::simulateToi: the two-entity back-step loop, swept-transform fixup, invalidateTims and the three collide dispatch arms are complete, but the 327-byte body is scheduled differently (ours 337 vs 327) and the inlined hkStepInfo ctor / virtual dispatch shape differs; flags /vc71 /O2 /MD /Gy /EHsc /TP; difftest FAIL (5/8 valid, first mismatch: execution fault where the original returns)

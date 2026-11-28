@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+01103670 251 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP

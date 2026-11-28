@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkWorldObject.cpp  ??1hkWorldObject_s0108_2350@@UAE@XZ  01082770  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

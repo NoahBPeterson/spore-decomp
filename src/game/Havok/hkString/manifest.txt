@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkString.cpp  ?sprintf@hkString@@SAXPADPBDZZ  0107f3b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

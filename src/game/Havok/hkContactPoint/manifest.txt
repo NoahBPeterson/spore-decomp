@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkContactPoint.cpp  ?FUN_010d0040@hkContactPoint_s010c_fcf0@@QAEXABVhkVector4_s010c_fcf0@@M@Z  010d0040  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

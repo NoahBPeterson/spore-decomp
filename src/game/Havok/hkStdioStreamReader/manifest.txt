@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/Havok/hkStdioStreamReader.cpp  ?read@hkStdioStreamReader@@UAEHPAXH@Z  0107e770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkStdioStreamReader.cpp  ?isOk@hkStdioStreamReader@@UBE?AVhkBool_s0107_e670@@XZ  0107e7a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkStdioStreamReader.cpp  ?seek@hkStdioStreamReader@@UAE?AW4hkResult@@HW4SeekWhence@hkStreamReader@@@Z  0107e7b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkStdioStreamReader.cpp  ?tell@hkStdioStreamReader@@UBEHXZ  0107e7d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

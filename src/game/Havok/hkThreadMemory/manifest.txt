@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/Havok/hkThreadMemory.cpp  ?setStackArea@hkThreadMemory@@QAEXPAXH@Z  0107d7a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkThreadMemory.cpp  ?replaceInstance@hkThreadMemory@@SAXPAV1@@Z  0107dbd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

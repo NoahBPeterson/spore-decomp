@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/Havok/hkNullContactMgrFactory.cpp  ?createContactMgr@hkNullContactMgrFactory@@UAEPAUhkNullContactMgr@@HHH@Z  01082ce0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkNullContactMgrFactory.cpp  ?deletingDtor@hkNullContactMgrFactory@@QAEPAXI@Z  01082cf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

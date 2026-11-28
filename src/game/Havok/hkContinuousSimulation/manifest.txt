@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkContinuousSimulation.cpp  ?warpTime@hkContinuousSimulation@@UAEXPAVhkWorld_s010e_f580@@M@Z  010f03a0  /O2 /MD /Gy /TP /fp:fast /Isrc/game/include

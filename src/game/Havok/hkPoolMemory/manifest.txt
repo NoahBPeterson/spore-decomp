@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/Havok/hkPoolMemory.cpp  ?getAllocatedSize@hkPoolMemory@@UAEHH@Z  0107f670 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkPoolMemory.cpp  ?printStatistics@hkPoolMemory@@UAEXPAVhkOstream_s0107_e670@@@Z  0107f700 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkPoolMemory.cpp  ?getStatSynopsis@hkPoolMemory@@UAEXPAUhkMemoryStatistics@@@Z  0107f800 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

@@ -1,0 +1,6 @@
+# va  diff-bytes  reason
+01105630  - flags: /vc71 /O2 /MD /Gy /EHsc /TP
+01105940  - flags: /vc71 /O2 /MD /Gy /EHsc /TP
+01105c30  - flags: /vc71 /O2 /MD /Gy /EHsc /TP
+01105e90  - flags: /vc71 /O2 /MD /Gy /EHsc /TP
+01106010  - flags: /vc71 /O2 /MD /Gy /EHsc /TP

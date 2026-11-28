@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkMemory.cpp  ?getAllocatedSize@hkMemory@@QAEHH@Z  0107dcf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

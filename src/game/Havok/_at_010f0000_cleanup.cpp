@@ -43,15 +43,3 @@ public:
 
 typedef char hkMoppCodeSizeCheck[(sizeof(hkMoppCode) == 0x30) ? 1 : -1];
 typedef char hkMoppCodeArrayOffsetCheck[(offsetof(hkMoppCode, m_data) == 0x20) ? 1 : -1];
-
-// @ 0x010f0120
-hkMoppCode::~hkMoppCode()
-{
-    m_vtable = (void*)g_14a59b4;
-    _ReadWriteBarrier();
-    if ((m_data.m_capacityAndFlags & 0x80000000u) == 0) {
-        hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        memory->deallocateChunk(m_data.m_data, m_data.m_capacityAndFlags & 0x3fffffff, 0x14);
-    }
-    m_vtable = (void*)g_13ef094;
-}

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkJacobianBallSocketChainSchema.cpp  ?getEnd@hkJacobianBallSocketChainSchema@@QAEPAUhkJacobianElement@@PAU2@@Z  010b1d30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

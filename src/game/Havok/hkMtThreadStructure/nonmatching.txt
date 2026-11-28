@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+0109c730 126 complete hkMtThreadStructure ctor (world/sim/type fields, 0xb-dword copy from world+0x78, scalar field copies, two x87 products); flags /O2 /MD /Gy /TP /arch:SSE; difftest PASS (1200 inputs, member/thiscall fixed)

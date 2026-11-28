@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkp2Lin2AngJacobian.cpp  ?next@hkp2Lin2AngJacobian@@QAEPAUhkJacobianElement@@H@Z  010b1d00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
