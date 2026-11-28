@@ -123,6 +123,7 @@ struct cEffectFlags {
     uint32_t mBit15_17 : 3;
     uint32_t mBit18    : 1;                                  // "hidden" flag
     uint32_t mBit19_31 : 13;
+    uint32_t Raw() const { return *(const uint32_t*)this; }
 };
 }
 namespace SP {
@@ -266,13 +267,10 @@ class cEffectToggle {
  public:
     uint8_t mbActive;                                        // +0x00
     void Update(int a2, float t, float f2, cEmitter* emitter, cEffectTarget* target); // 0x00e94a10
+    // members that never read `this` (Update passes it in ecx; they return with ret 8)
+    void FUN_00e948b0(cEmitter* self, cEffectTarget* target);  // 0x00e948b0 start the target's emitters
+    void FUN_00e94900(cEmitter* self, cEffectTarget* target);  // 0x00e94900 stop them
 };
-}
-namespace SP {
-void __stdcall FUN_00e948b0(cEmitter* self, cEffectTarget* target);              // 0x00e948b0
-}
-namespace SP {
-void __stdcall FUN_00e94900(cEmitter* self, cEffectTarget* target);              // 0x00e94900
 }
 namespace SP {
 void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i);       // 0x00e94ad0
@@ -956,7 +954,7 @@ static __forceinline float WobbleAngle(uint64_t t)
 
 // @ 0x00e948b0
 namespace SP {
-void __stdcall FUN_00e948b0(cEmitter* self, cEffectTarget* target)
+void cEffectToggle::FUN_00e948b0(cEmitter* self, cEffectTarget* target)
 {
     if (self == 0)
         return;
@@ -970,7 +968,7 @@ void __stdcall FUN_00e948b0(cEmitter* self, cEffectTarget* target)
 
 // @ 0x00e94900
 namespace SP {
-void __stdcall FUN_00e94900(cEmitter* self, cEffectTarget* target)
+void cEffectToggle::FUN_00e94900(cEmitter* self, cEffectTarget* target)
 {
     if (self == 0)
         return;
@@ -1015,16 +1013,17 @@ void cVehicleView::ToggleShowPaths()
 }
 }  // namespace SP
 
-// 0x00e94a10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e94a10/s00e94a10.cpp
+// @ 0x00e94a10
 namespace SP {
 void cEffectToggle::Update(int a2, float t, float f2, cEmitter* emitter, cEffectTarget* target)
 {
     (void)a2;
     if (target == 0)
         return;
-    if (target->mFlags_4.mBit14 == 0)
+    uint32_t flags = target->mFlags_4.Raw();
+    if (((uint8_t)(flags >> 14) & 1) == 0)
         return;
-    if (target->mFlags_4.mBit18 != 0)
+    if (((uint8_t)(flags >> 18) & 1) != 0)
         return;
     if (kZeroPoint1 < t)
     {
@@ -1040,12 +1039,12 @@ void cEffectToggle::Update(int a2, float t, float f2, cEmitter* emitter, cEffect
     {
         FUN_00e94900(emitter, target);
         mbActive = 0;
-        emitter->EmitterScale(target, kExactlyOne);
+        emitter->EmitterScale(target, 1.0f);
     }
 }
 }  // namespace SP
 
-// 0x00e94ad0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e94ad0/s00e94ad0.cpp
+// @ 0x00e94ad0
 namespace SP {
 void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i)
 {
@@ -1053,7 +1052,7 @@ void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i)
         return;
     if (target == 0)
         return;
-    if (target->mFlags_4.mBit14 == 0)
+    if (((uint8_t)(target->mFlags_4.Raw() >> 14) & 1) == 0)   // the shifted word's low byte, not a bit-field test
         return;
     self->EmitterAdd2(target, kEffectId44, 0.0f, i);
     self->EmitterAdd(target, kEffectId44, 0, 0.0f, i);

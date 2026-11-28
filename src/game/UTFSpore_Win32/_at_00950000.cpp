@@ -803,17 +803,26 @@ UIImage* UIImage::Image(void* obj, int a, int b, float c, float d, float e, floa
     return this;
 }
 
-// 0x00957a60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00957a60/s00957a60.cpp
+// a function-local static at 0x0154edf0, built once from (a, b) under the guard bits at 0x0166b138
+struct StaticPair154edf0 {
+    void*  head[3];   // +0x00 (set up elsewhere)
+    int    a;         // +0x0c
+    int    b;         // +0x10
+    int    extra;     // +0x14
+};
+extern unsigned          g_staticGuard_166b138;
+extern StaticPair154edf0 g_staticPair_154edf0;
+
+// @ 0x00957a60
 void** __cdecl Fn00957a60(int a, int b)
 {
-    unsigned* g = (unsigned*)0x166b138;
-    if ((*g & 1) == 0) {
-        *g |= 1;
-        *(int*)0x154edfc = a;
-        *(int*)0x154ee00 = b;
-        *(int*)0x154ee04 = 0;
+    if ((g_staticGuard_166b138 & 1) == 0) {
+        g_staticGuard_166b138 |= 1;
+        g_staticPair_154edf0.a = a;
+        g_staticPair_154edf0.b = b;
+        g_staticPair_154edf0.extra = 0;
     }
-    return (void**)0x154edf0;
+    return g_staticPair_154edf0.head;
 }
 
 // @ 0x00957aa0

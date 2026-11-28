@@ -63,7 +63,6 @@ struct PlanetGlob {
   float f20;           // +0x020
 };
 extern PlanetGlob* g_planetGlob;   // 0x0168df68
-void*  __stdcall FUN_00b18460(u32 key);        // 0x00b18460
 void*  __cdecl FUN_01021300();                 // 0x01021300 (GetPlayerEmpire)
 void*  __cdecl MessageServer();                // 0x0067dcc0
 struct SpaceGameC;
@@ -117,6 +116,7 @@ struct F18Obj {
   float f18;                                 // +0x018
 };
 struct Ufo {
+  void*  FUN_00b18460(u32 key);  // 0x00b18460 (thiscall; ret 4)
   void*  vtbl;                 // +0x000
   u8     pad004[0x30];         // +0x004
   Loco   loco;                 // +0x034
@@ -2169,12 +2169,12 @@ __forceinline float Distance(const Vector3_s0105_c8d0& a, const Vector3_s0105_c8
 }
 // ---- items of slice s0105c8d0 end
 
-// 0x00c36e80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c36e80/s00c36e80.cpp
+// @ 0x00c36e80
 void* __fastcall FUN_00c36e80(Ufo* self, void* dummy, u32 key)
 {
   (void)dummy;
   if (key != 0xb033b403u) {
-    void* r = FUN_00b18460(key);
+    void* r = self->FUN_00b18460(key);
     if (r == 0) {
       r = self->loco.Find(key);
       if (r == 0) r = self->combat.Find2(key);

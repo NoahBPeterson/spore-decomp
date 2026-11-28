@@ -415,16 +415,16 @@ bool cCellFactoryBinary::ReadResource(void* stream, void* p3, void* p4, void* p5
     return r != 0;
 }
 
-// 0x00e4cfc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e4cfc0/s00e4cfc0.cpp
+// @ 0x00e4cfc0
 int __stdcall CellFactory_GetSupportedTypes(unsigned* out, unsigned n)
 {
     if (out) {
-        if (n > 0) {
-            out[0] = 0x5c74d18b;
-            if (n > 1) { out[1] = 0x4805684; return 2; }
+        if (n <= 0)     // not n == 0: that returns n itself (eax) instead of xor eax, eax
+            return 0;
+        out[0] = 0x5c74d18b;
+        if (n <= 1)
             return 1;
-        }
-        return 0;
+        out[1] = 0x4805684;
     }
     return 2;
 }

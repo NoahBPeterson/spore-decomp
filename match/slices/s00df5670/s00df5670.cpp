@@ -369,7 +369,7 @@ cDownloadDialog* __fastcall cDownloadDialog_ctor_5940(cDownloadDialog* self)
     return self;
 }
 // 0x00DF59C0
-// 0x00df59c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00df59c0/s00df59c0.cpp
+// 0x00df59c0: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPGalaxyGameEntry.cpp
 bool cDownloadDialog::FUN_00df59c0(void* p)
 {
     uint key[3];

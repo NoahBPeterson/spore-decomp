@@ -784,14 +784,14 @@ static int sim_singleton(void)
     return g_pSimSingleton;
 }
 
-// 0x00ec08d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ec08d0/s00ec08d0.cpp — behave as an "inspect object" decider: creates the stimulus
+// @ 0x00ec08d0
 // and reports whether one was produced.
 float FUN_00ec08d0(int obj, int a, int b, int d, int stim, char* out)
 {
     if (EXT(obj).i2() != 5 && EXT(obj).i2() != 4)
         return 0.0f;
     {
-        int  src  = (obj == 0) ? 0 : obj + 0x5a8;
+        int  src  = (obj != 0) ? obj + 0x5a8 : 0;
         int  sim  = sim_singleton();
         int  r;
         (void)a; (void)b; (void)d;

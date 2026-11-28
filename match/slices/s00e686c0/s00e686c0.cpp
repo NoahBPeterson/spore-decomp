@@ -468,16 +468,18 @@ void FUN_00e69190(cCell* cell, float param_2, int* outA, int* outB, int* outC,
     }
 }
 
-// 0x00e693f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e693f0/s00e693f0.cpp
+// @ 0x00e693f0
 int FUN_00e693f0(int unused0, int* start, float unused2, float radius, int* out)
 {
     *out = *start;
     int i = 1;
     do {
-        cCell* obj = PoolGet(out[i - 1]);
+        int h = out[i - 1];
+        const ObjectPool* pool = (const ObjectPool*)((char*)gspCellGame + 0x1c);
+        cCell* obj = (cCell*)pool->Get(h);
         int outHandle = 0;
         int outIdx;
-        float outDist;
+        float outDist = radius;
         FUN_00e69000(obj, (char*)obj + 0x4c, radius, &outHandle, &outIdx, &outDist, out, i);
         if (outHandle == 0)
             return i;
