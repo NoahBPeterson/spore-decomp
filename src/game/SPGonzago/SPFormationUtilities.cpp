@@ -1,4 +1,4 @@
-// src/game/SPGonzago/SPFormationUtilities.cpp -- migrated from slice(s) s00afbaf0, s00afab70 by tools/migrate/rewrite.py
+// src/game/SPGonzago/SPFormationUtilities.cpp -- migrated from slice(s) s00afbaf0, s00afab70 (and s00af9aa0, s00afd1c0 parts, moved from _at_00af0000.cpp: retail keeps 0x00af9cf0-0x00afdc00 in this object, between the functions it already had) by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPFormationUtilities.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -13,6 +13,7 @@ extern float g_fNegOne;        // 0x13eb1bc = -1.0f
 extern float g_defCenter[3];   // 0x167aec4
 extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <math.h>
+#include <intrin.h>
 
 // ---- items of slice s00afab70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -180,6 +181,8 @@ struct RandomLinearCongruential_s00af_ab70 {
 // ---- items of slice s00afab70 end
 
 // ---- items of slice s00afbaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const char g_szSimulator[];  // 0x013f09b4
+extern const char g_szAllocFile[];  // ".../EASTL/include/EASTL/allocator.h"
 extern float    g_f2f1c;            // 0x01470f1c
 extern float    g_f8a0;             // 0x013eb8a0
 extern float    g_fSpace;           // 0x0167aec4
@@ -205,6 +208,18 @@ struct tFloat4 {
     ~tFloat4() {}
 };
 void    __stdcall FUN_00afb0d0(void* pOut, const void* pKey);                   // 0x00afb0d0
+void*   __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
+                             const char* pFile, int32_t nLine);                 // 0x00f473a0
+void    __cdecl operator_delete_(void* pBlock);                                 // 0x00f47380
+void    __cdecl FUN_00c83c90(void* pDst, void* pEnd, void* pSrc);               // 0x00c83c90
+void*   __cdecl FUN_00afa430(void* pFirst, void* pLast, void* pOut);            // 0x00afa430
+void*   __cdecl FUN_00afa380(void* pFirst, void* pLast, void* pOut);            // 0x00afa380
+void*   __cdecl FUN_00afa3f0(void* pFirst, void* pLast, void* pOut);            // 0x00afa3f0
+void*   __cdecl FUN_00afa4a0(void* pFirst, void* pLast, void* pOut);            // 0x00afa4a0
+void*   __cdecl FUN_00afb430(void* pA, void* pB, void* pC, tFloat4 v1, tFloat4 v2); // 0x00afb430
+void*   __cdecl FUN_00afb540(void* pFirst, void* pLast, int32_t nPivot);        // 0x00afb540
+void    __cdecl FUN_00afc2a0(void** pFirst, void** pLast, void** pLast2, tFloat4 v); // 0x00afc2a0
+void    __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v); // 0x00afc500
 void    __cdecl FUN_00afb8f0(int32_t* pBase, int32_t nFirst, int32_t nCount, int32_t nRoot,
                              int32_t nKey, tFloat4 v);                          // 0x00afb8f0
 void    __cdecl FUN_00afbf40(int32_t* pBase, int32_t* pLast, tFloat4 v);        // 0x00afbf40
@@ -346,7 +361,674 @@ struct cSearchHost {
     struct tHint { char c; };
     void        FUN_00afb7e0(void* pA, void* pB, tHint hint); // 0x00afb7e0
 };
+class cPtrVec {
+public:
+    void**  mpBegin;                                // +0x00
+    void**  mpEnd;                                  // +0x04
+    void**  mpCap;                                  // +0x08
+
+    void        PushBack(void** ppValue);           // 0x00afc470
+    void        Grow(void* pEnd, void** ppValue);   // 0x00bab900
+};
 // ---- items of slice s00afbaf0 end
+
+// ---- items of slice s00af9aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float g_fOne;          // 0x1485720 = 1.0f
+extern float g_f200;          // 0x1477fbc = 200.0f
+extern float g_fPiOver3;      // 0x1567344 = 1.0471976f
+extern int   g_n16;           // 0x1567338 = 16
+extern float g_fFLTMax;       // 0x145c45c = FLT_MAX
+extern float g_fEps;          // 0x13ec4b8 = 1e-8f
+extern float g_quatIdent[4];  // 0x156737c = {0,0,0,1}
+extern float g_defFacing[4];  // 0x167af08
+extern float g_defCenter[3];  // 0x167aec4
+extern void* g_vftableA;      // 0x145c428
+extern void* g_vftableB;      // 0x145c414
+extern unsigned long g_hkThreadMemoryTls;   // 0x16e4174
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index);
+extern void* SP_PlanetModel(void* out, const float* dir);              // 0xb3d350
+namespace hkArrayUtil {
+void _reserveMore(void* array, int elemSize);                  // 0x107f530
+}
+namespace hkArrayUtil {
+void _reserveExactly(void* array, int count, int elemSize);    // 0x107f4a0
+}
+class hkThreadMemory {
+ public:
+  void deallocateChunk(void* p, int size, int align);          // 0x107db10
+};
+namespace EA {
+template <class T>
+class AutoRefCount_s00af_9aa0 {
+ public:
+  T* mpObject;
+  AutoRefCount_s00af_9aa0() : mpObject(0) {}
+  AutoRefCount_s00af_9aa0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+  AutoRefCount_s00af_9aa0(const AutoRefCount_s00af_9aa0& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+  ~AutoRefCount_s00af_9aa0() { if (mpObject) mpObject->Release(); }
+  AutoRefCount_s00af_9aa0& operator=(T* p) {
+    if (p != mpObject) {
+      T* const old = mpObject;
+      if (p) p->AddRef();
+      mpObject = p;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+  T* operator->() const { return mpObject; }
+  operator T*() const { return mpObject; }
+};
+}
+namespace SP {
+struct cSPVector3_s00af_9aa0 { float mX, mY, mZ; };
+}
+namespace SP {
+struct cSPQuaternion_s00af_9aa0 { float x, y, z, w; };
+}
+namespace SP {
+class cGameData_s00af_9aa0 : public EA::IRefCounted {};
+}
+namespace SP {
+class cInteractionAgent_s00af_9aa0 : public EA::IRefCounted {};
+}
+namespace SP {
+class cActionCircle_s00af_9aa0 {
+ public:
+  class tSlot { public:
+    bool mOccupied;                                 // +0x0
+    char _pad0[3];
+    EA::AutoRefCount_s00af_9aa0<cGameData_s00af_9aa0> mpReservingNoun;    // +0x4
+    unsigned int mReservingId;                      // +0x8
+    cSPVector3_s00af_9aa0 mPos;                                // +0xc
+
+    void Reserve(cGameData_s00af_9aa0* noun);                  // 0xafa030
+    void ReserveId(unsigned int id);                // 0xafa070
+    void Clear();                                   // 0xafa0a0
+    tSlot* CopyConstruct(const tSlot* src);         // 0xafa110
+    tSlot* Assign(const tSlot* src);                // 0xafa230
+  };
+
+  cSPVector3_s00af_9aa0 mFacing;                               // +0x0
+  float mRadius;                                    // +0xc
+  float mSlotRadius;                                // +0x10
+  cSPVector3_s00af_9aa0 mCenter;                               // +0x14
+  float mAltitude;                                  // +0x20
+  int mPacking;                                     // +0x24
+  bool mbRelative;                                  // +0x28
+  char _pad28[3];
+  cSPQuaternion_s00af_9aa0 mOrientation;                       // +0x2c
+  struct SlotVec {                                  // eastl::sp_vector<Agent> at +0x3c
+    EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpBegin;
+    EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpEnd;
+    EA::AutoRefCount_s00af_9aa0<cInteractionAgent_s00af_9aa0>* mpCapacity;
+    int mAllocator[2];
+  } mAgents;
+  struct SlotVector {                               // eastl::sp_vector<tSlot> at +0x50
+    tSlot* mpBegin;
+    tSlot* mpEnd;
+    tSlot* mpCapacity;
+    int mAllocator[2];
+  } mSlots;
+
+  void SetAtCenter(const cSPVector3_s00af_9aa0* center, float radius, const cSPVector3_s00af_9aa0* facing, float altitude);  // 0xaf9cf0
+  void SetRelative(const cSPVector3_s00af_9aa0* center, const cSPQuaternion_s00af_9aa0* orient, float radius);              // 0xaf9d60
+  int IsNonDefault() const;                          // 0xaf9ee0
+  tSlot* FindFreeSlot();                             // 0xaf9f30
+  int CountFreeSlots();                              // 0xaf9f60
+  int CountOccupiedSlots();                          // 0xaf9fa0
+  tSlot* SlotAt(unsigned int index);                 // 0xaf9ff0
+  int FindClosestFreeSlot(const cSPVector3_s00af_9aa0* p);      // 0xafa5d0
+  int FindClosestFreeSlotWeighted(const cSPVector3_s00af_9aa0* p, const cSPVector3_s00af_9aa0* q, float weight);  // 0xafa7c0
+};
+}
+namespace SP {
+struct hkArrayUint {
+  unsigned int* m_data;      // +0x0
+  int m_size;                // +0x4
+  int m_capacityAndFlags;    // +0x8
+
+  int indexOf(unsigned int v) const {
+    for (int i = 0; i < m_size; ++i)
+      if (m_data[i] == v) return i;
+    return -1;
+  }
+  void removeAt(int i) {
+    m_size--;
+    m_data[i] = m_data[m_size];
+  }
+
+  void push_back(unsigned int v) {
+    if (m_size == (m_capacityAndFlags & 0x3fffffff))
+      hkArrayUtil::_reserveMore(this, 4);
+    m_data[m_size] = v;
+    m_size++;
+  }
+};
+}
+namespace SP {
+class cEntityListener {
+ public:
+  bool m0;                    // +0x0
+  char _pad0[3];
+  void* m4;                   // +0x4
+  char _pad8[8];              // +0x8
+  float m10, m14, m18, m1c;   // +0x10
+  float m20, m24, m28, m2c;   // +0x20
+  float m30, m34, m38;        // +0x30
+  bool m3c;                   // +0x3c
+  char _pad3c[3];
+  float m40, m44;             // +0x40
+  char m48, m49, m4a;         // +0x48
+  char _pad4b;
+  int m4c;                    // +0x4c
+  float m50, m54, m58, m5c;   // +0x50
+  void* m_vtbl;               // +0x60
+  cEntityListener* m64;       // +0x64
+  void* m68;                  // +0x68
+  char _pad6c[4];             // +0x6c
+  float m70, m74, m78, m7c;   // +0x70
+  float m80, m84, m88, m8c;   // +0x80
+  float m90, m94, m98;        // +0x90
+  hkArrayUint m9c;            // +0x9c
+  float mac;                  // +0xac
+  int mb0, mb4;               // +0xb0
+
+  void Attach(int, int, int);          // 0xaf8840
+  void AddId(unsigned int id);         // 0xaf9ac0
+  void RemoveId(unsigned int id);      // 0xaf9b00
+  cEntityListener();                   // 0xaf9b50
+  void Destroy();                      // 0xaf9ca0
+};
+}
+namespace SP {
+class cListenerHolder {
+ public:
+  char _pad0[4];
+  cEntityListener* m_pListener;        // +0x4
+  void Detach(int unused);             // 0xaf9aa0
+};
+}
+using SP::cSPVector3_s00af_9aa0;
+using SP::cSPQuaternion_s00af_9aa0;
+using SP::cEntityListener;
+using SP::cActionCircle_s00af_9aa0;
+using SP::cGameData_s00af_9aa0;
+namespace eastl {
+struct AgentDistanceCompare {
+  cSPVector3_s00af_9aa0 mOrigin;
+  bool operator()(SP::cInteractionAgent_s00af_9aa0* a, SP::cInteractionAgent_s00af_9aa0* b) const;
+};  // namespace eastl
+}
+struct cPlanetModel_s00af_9aa0 {
+  float* __thiscall DirectionToSurfacePosition(void* out, const float* dir);  // 0xb815a0
+};
+// ---- items of slice s00af9aa0 end
+
+// ---- items of slice s00afd1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float g_PI;                  // 0x0167af14
+namespace SP {
+struct cSPVector3_s00af_d1c0 { float x, y, z; };
+}
+namespace SP {
+struct cSPQuaternion_s00af_d1c0 { float x, y, z, w; };
+}
+namespace SP {
+class cGameData_s00af_d1c0 {
+ public:
+	virtual void dtor();      // +0
+	virtual int AddRef();     // +4
+	virtual int Release();    // +8
+};
+}
+namespace SP {
+class cGameDataRef {
+ public:
+	cGameData_s00af_d1c0* mpObject;                    // +0
+	void AddRef() { if (mpObject) mpObject->AddRef(); }
+	void Release() { if (mpObject) mpObject->Release(); }
+};
+}
+namespace SP {
+class cActionCircle_s00af_d1c0 {
+ public:
+	struct tSlot {                          // 0x18 bytes
+		bool mOccupied;                     // +0x0
+		char _pad0[3];
+		cGameDataRef mReservingNoun;        // +0x4
+		unsigned int mReservingId;          // +0x8
+		cSPVector3_s00af_d1c0 mPos;                    // +0xc
+	};
+
+	struct SlotVector {
+		tSlot* mpBegin;                     // +0
+		tSlot* mpEnd;                       // +4
+		tSlot* mpCapacity;                  // +8
+
+		void Erase(tSlot* first, tSlot* last);              // 0x00afc0d0
+		void InsertAtEnd(tSlot* where, const tSlot* value); // 0x00afc150
+		void Reserve(int count);                            // 0x00afbe80
+
+		void push_back(const tSlot& value) {
+			tSlot* end = mpEnd;
+			if (end != mpCapacity) {
+				mpEnd = end + 1;
+				if (end) {
+					end->mOccupied = false;
+					end->mReservingNoun.mpObject = 0;
+					end->mReservingId = 0;
+					end->mPos = value.mPos;
+				}
+			}
+			else {
+				InsertAtEnd(end, &value);
+			}
+		}
+	};
+
+	cSPVector3_s00af_d1c0 mFacing;                     // +0x00
+	float mRadius;                          // +0x0c
+	float mSlotRadius;                      // +0x10
+	cSPVector3_s00af_d1c0 mCenter;                     // +0x14
+	float mAltitude;                        // +0x20
+	int mPacking;                           // +0x24
+	bool mbRelative;                        // +0x28
+	char _pad29[0x50 - 0x29];
+	SlotVector mSlots;                      // +0x50
+
+	void SetSpiralSlots(float radius, int count);                    // 0x00afd1c0
+	void SetRingSlots(float radius, float density, int count);       // 0x00afd6d0
+	void SetFanSlots(float radius, float spread, int count);         // 0x00afdc00
+
+	// Appends one slot holding pos (the vector's push_back plus the temporary's release).
+	void AddSlot(const cSPVector3_s00af_d1c0& pos) {
+		tSlot slot;
+		slot.mOccupied = false;
+		slot.mReservingNoun.mpObject = 0;
+		slot.mReservingId = 0;
+		slot.mPos = pos;
+		mSlots.push_back(slot);
+		slot.mReservingNoun.Release();
+	}
+};
+}
+namespace SP {
+class cPlanetModel_s00af_d1c0 {
+ public:
+	cSPVector3_s00af_d1c0 DirectionToSurfacePosition(const cSPVector3_s00af_d1c0& dir);    // 0x00b815a0
+};
+}
+namespace SP {
+cPlanetModel_s00af_d1c0* PlanetModel_s00af_d1c0();                                        // 0x00b3d350
+}
+using SP::cSPVector3_s00af_d1c0;
+using SP::cSPQuaternion_s00af_d1c0;
+using SP::cActionCircle_s00af_d1c0;
+extern cSPVector3_s00af_d1c0 g_defaultCenter;  // 0x0167aec4
+extern cSPVector3_s00af_d1c0 g_defaultAxis;    // 0x0167af18
+extern cSPVector3_s00af_d1c0 g_defaultAxisAlt; // 0x0167af24
+static const float kNormEps = 1.0e-08f;   // 0x013ec4b8
+static const float kTwo = 2.0f;           // 0x01470f1c
+static const float kHalf = 0.5f;          // 0x01471064
+static const float kSpiralStep = 0.41666666f;  // 0x0145c464 = 5/12
+static const float kDenseLimit = 0.95f;   // 0x013f7344
+static cSPVector3_s00af_d1c0 RotateByQuat(const cSPQuaternion_s00af_d1c0& q, const cSPVector3_s00af_d1c0& v)
+{
+	const float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
+	const float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
+	const float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+
+	cSPVector3_s00af_d1c0 r;
+	r.x = ((1.0f - (yy + zz) * kTwo) * v.x + (xy - wz) * kTwo * v.y) + (xz + wy) * kTwo * v.z;
+	r.y = ((xy + wz) * kTwo * v.x + (1.0f - (xx + zz) * kTwo) * v.y) + (yz - wx) * kTwo * v.z;
+	r.z = ((xz - wy) * kTwo * v.x + (yz + wx) * kTwo * v.y) + (1.0f - (xx + yy) * kTwo) * v.z;
+	return r;
+}
+// ---- items of slice s00afd1c0 end
+
+
+// 0x00af9cf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00af9cf0/s00af9cf0.cpp
+void SP::cActionCircle_s00af_9aa0::SetAtCenter(const cSPVector3_s00af_9aa0* center, float radius, const cSPVector3_s00af_9aa0* facing, float altitude)
+{
+  mbRelative = false;
+  mOrientation.x = g_quatIdent[0];
+  mOrientation.y = g_quatIdent[1];
+  mOrientation.z = g_quatIdent[2];
+  mOrientation.w = g_quatIdent[3];
+  mCenter = *center;
+  mRadius = radius;
+  mFacing = *facing;
+  mAltitude = altitude;
+}
+
+// @ 0x00af9d60
+void SP::cActionCircle_s00af_9aa0::SetRelative(const cSPVector3_s00af_9aa0* center, const cSPQuaternion_s00af_9aa0* orient, float radius)
+{
+  mbRelative = true;
+  mOrientation = *orient;
+  mCenter = *center;
+  mRadius = radius;
+  mFacing = *(SP::cSPVector3_s00af_9aa0*)g_defFacing;
+  mAltitude = 0.0f;
+}
+
+// @ 0x00af9dd0
+long double FUN_00af9dd0(float param_1, int param_2)
+{  float f = param_1;
+  float step = param_1 * 2.0f;
+  param_2 = param_2 - 1;
+  if (0 < param_2) {
+    int i = 6;
+    do {
+      param_2 = param_2 - i;
+      f = step + f;
+      i = i + 6;
+    } while (0 < param_2);
+  }
+  return (long double)f;
+}
+
+// @ 0x00af9e20
+long double FUN_00af9e20(float param_1, int param_2)
+{
+  float step = param_1 * 2.0f;
+  float f = step;
+  param_2 = param_2 - 1;
+  int i = 2;
+  while (0 < param_2) {
+    f = f + step;
+    param_2 = param_2 - i;
+    i = i + 1;
+  }
+  return (long double)f;
+}
+
+// @ 0x00af9ee0
+int SP::cActionCircle_s00af_9aa0::IsNonDefault() const
+{
+  if (mCenter.mX == g_defCenter[0] && mCenter.mY == g_defCenter[1] &&
+      mCenter.mZ == g_defCenter[2] && !mbRelative)
+    return 0;
+  return 1;
+}
+
+// @ 0x00af9f30
+SP::cActionCircle_s00af_9aa0::tSlot* SP::cActionCircle_s00af_9aa0::FindFreeSlot()
+{
+  tSlot* e = mSlots.mpEnd;
+  tSlot* p = mSlots.mpBegin;
+  while (p != e && p->mOccupied) p++;
+  return (p != e) ? p : 0;
+}
+
+// @ 0x00af9ff0
+SP::cActionCircle_s00af_9aa0::tSlot* SP::cActionCircle_s00af_9aa0::SlotAt(unsigned int index)
+{
+  unsigned int n = (unsigned int)(mSlots.mpEnd - mSlots.mpBegin);
+  if (index >= n)
+    return 0;
+  _ReadWriteBarrier();
+  return mSlots.mpBegin + index;
+}
+
+// @ 0x00afa030
+void SP::cActionCircle_s00af_9aa0::tSlot::Reserve(cGameData_s00af_9aa0* noun)
+{
+  mOccupied = true;
+  mpReservingNoun = noun;
+}
+
+// @ 0x00afa070
+void SP::cActionCircle_s00af_9aa0::tSlot::ReserveId(unsigned int id)
+{
+  mOccupied = true;
+  mReservingId = id;
+  _ReadWriteBarrier();
+  cGameData_s00af_9aa0* old = mpReservingNoun.mpObject;
+  mpReservingNoun.mpObject = (cGameData_s00af_9aa0*)0;
+  if (old) old->Release();
+}
+
+// @ 0x00afa0a0
+void SP::cActionCircle_s00af_9aa0::tSlot::Clear()
+{
+  mOccupied = false;
+  mReservingId = 0;
+  _ReadWriteBarrier();
+  cGameData_s00af_9aa0* old = mpReservingNoun.mpObject;
+  mpReservingNoun.mpObject = 0;
+  if (old) old->Release();
+}
+
+// @ 0x00afa0c0
+void FUN_00afa0c0(cSPVector3_s00af_9aa0* dst, const cSPVector3_s00af_9aa0* a, const cSPVector3_s00af_9aa0* b, const cSPVector3_s00af_9aa0* c)
+{  cSPVector3_s00af_9aa0* __restrict d = dst;
+  const cSPVector3_s00af_9aa0* __restrict pa = a;
+  const cSPVector3_s00af_9aa0* __restrict pb = b;
+  const cSPVector3_s00af_9aa0* __restrict pc = c;
+  d[0] = *pc;
+  d[1] = *pa;
+  d[2] = *pb;
+}
+
+// @ 0x00afa110
+SP::cActionCircle_s00af_9aa0::tSlot* SP::cActionCircle_s00af_9aa0::tSlot::CopyConstruct(const tSlot* src)
+{
+  mOccupied = src->mOccupied;
+  mpReservingNoun.mpObject = src->mpReservingNoun.mpObject;
+  if (mpReservingNoun.mpObject) mpReservingNoun.mpObject->AddRef();
+  mReservingId = src->mReservingId;
+  mPos.mX = src->mPos.mX;
+  mPos.mY = src->mPos.mY;
+  mPos.mZ = src->mPos.mZ;
+  return this;
+}
+
+// @ 0x00afa230
+SP::cActionCircle_s00af_9aa0::tSlot* SP::cActionCircle_s00af_9aa0::tSlot::Assign(const tSlot* src)
+{
+  mOccupied = src->mOccupied;
+  mpReservingNoun = src->mpReservingNoun.mpObject;
+  mReservingId = src->mReservingId;
+  mPos = src->mPos;
+  return this;
+}
+
+// @ 0x00afa290
+void FUN_00afa290(EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* first, EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* last, eastl::AgentDistanceCompare cmp)
+{
+  for (; first != last; ++first) {
+    SP::cInteractionAgent_s00af_9aa0* cur = first->mpObject;
+    if (cur) cur->AddRef();
+    EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* hole = first;
+    while (cmp(cur, (hole - 1)->mpObject)) {
+      EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>* prev = hole - 1;
+      hole->mpObject = prev->mpObject;
+      prev->mpObject = 0;
+      hole = prev;
+    }
+    hole->mpObject = cur;
+    if (cur) cur->Release();
+  }
+}
+
+// @ 0x00afa380
+SP::cActionCircle_s00af_9aa0::tSlot* FUN_00afa380(SP::cActionCircle_s00af_9aa0::tSlot* first, SP::cActionCircle_s00af_9aa0::tSlot* last, SP::cActionCircle_s00af_9aa0::tSlot* dst)
+{
+  while (first != last) {
+    dst->CopyConstruct(first);
+    first++;
+    dst++;
+  }
+  return dst;
+}
+
+// @ 0x00afa430
+SP::cActionCircle_s00af_9aa0::tSlot* FUN_00afa430(SP::cActionCircle_s00af_9aa0::tSlot* first, SP::cActionCircle_s00af_9aa0::tSlot* last, SP::cActionCircle_s00af_9aa0::tSlot* dst)
+{
+  while (first != last) {
+    dst->Assign(first);
+    first++;
+    dst++;
+  }
+  return dst;
+}
+
+// @ 0x00afa4a0
+SP::cActionCircle_s00af_9aa0::tSlot* FUN_00afa4a0(SP::cActionCircle_s00af_9aa0::tSlot* first, SP::cActionCircle_s00af_9aa0::tSlot* last, SP::cActionCircle_s00af_9aa0::tSlot* dst)
+{
+  while (last != first) {
+    last--;
+    dst--;
+    dst->Assign(last);
+  }
+  return dst;
+}
+
+// @ 0x00afa510
+void FUN_00afa510(float* out, const float* dir, float radius)
+{
+  float dx = dir[0];
+  float dy = dir[1];
+  float dz = dir[2];
+  float inv = 1.0f / (float)sqrt((double)((dx * dx + dy * dy) + dz * dz) + g_fEps);
+  float local[3];
+  cPlanetModel_s00af_9aa0* model = (cPlanetModel_s00af_9aa0*)SP_PlanetModel(local, dir);
+  float* surf = model->DirectionToSurfacePosition(local, dir);
+  out[0] = surf[0] + (dx * inv) * radius;
+  out[1] = surf[1] + (dy * inv) * radius;
+  out[2] = surf[2] + (dz * inv) * radius;
+}
+
+// @ 0x00afa5d0
+int SP::cActionCircle_s00af_9aa0::FindClosestFreeSlot(const cSPVector3_s00af_9aa0* p)
+{
+  float best = g_fFLTMax;
+  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
+  int i = 0;
+  int found = -1;
+  if (3 < n) {
+    tSlot* a = mSlots.mpBegin;
+    tSlot* b = mSlots.mpBegin + 1;
+    tSlot* c = mSlots.mpBegin + 2;
+    tSlot* d = mSlots.mpBegin + 3;
+    do {
+      if (!a->mOccupied) {
+        float dx = p->mX - a->mPos.mX, dy = p->mY - a->mPos.mY, dz = p->mZ - a->mPos.mZ;
+        float dist = (dx * dx + dy * dy) + dz * dz;
+        if (dist < best) { found = i; best = dist; }
+      }
+      if (!b->mOccupied) {
+        float dx = p->mX - b->mPos.mX, dy = p->mY - b->mPos.mY, dz = p->mZ - b->mPos.mZ;
+        float dist = (dx * dx + dy * dy) + dz * dz;
+        if (dist < best) { found = i + 1; best = dist; }
+      }
+      if (!c->mOccupied) {
+        float dx = p->mX - c->mPos.mX, dy = p->mY - c->mPos.mY, dz = p->mZ - c->mPos.mZ;
+        float dist = (dx * dx + dy * dy) + dz * dz;
+        if (dist < best) { found = i + 2; best = dist; }
+      }
+      if (!d->mOccupied) {
+        float dx = p->mX - d->mPos.mX, dy = p->mY - d->mPos.mY, dz = p->mZ - d->mPos.mZ;
+        float dist = (dx * dx + dy * dy) + dz * dz;
+        if (dist < best) { found = i + 3; best = dist; }
+      }
+      i += 4;
+      a += 4;
+      b += 4;
+      c += 4;
+      d += 4;
+    } while (i < n - 3);
+  }
+  for (; i < n; i++) {
+    tSlot* s = mSlots.mpBegin + i;
+    if (!s->mOccupied) {
+      float dx = p->mX - s->mPos.mX, dy = p->mY - s->mPos.mY, dz = p->mZ - s->mPos.mZ;
+      float dist = (dx * dx + dy * dy) + dz * dz;
+      if (dist < best) { found = i; best = dist; }
+    }
+  }
+  return found;
+}
+
+// @ 0x00afa7c0
+int SP::cActionCircle_s00af_9aa0::FindClosestFreeSlotWeighted(const cSPVector3_s00af_9aa0* p, const cSPVector3_s00af_9aa0* q, float weight)
+{
+  float best = g_fFLTMax;
+  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
+  int i = 0;
+  int found = -1;
+  if (3 < n) {
+    tSlot* a = mSlots.mpBegin;
+    tSlot* b = mSlots.mpBegin + 1;
+    tSlot* c = mSlots.mpBegin + 2;
+    tSlot* d = mSlots.mpBegin + 3;
+    do {
+      if (!a->mOccupied) {
+        float px = p->mX - a->mPos.mX, py = p->mY - a->mPos.mY, pz = p->mZ - a->mPos.mZ;
+        float qx = q->mX - a->mPos.mX, qy = q->mY - a->mPos.mY, qz = q->mZ - a->mPos.mZ;
+        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
+        if (dist < best) { found = i; best = dist; }
+      }
+      if (!b->mOccupied) {
+        float px = p->mX - b->mPos.mX, py = p->mY - b->mPos.mY, pz = p->mZ - b->mPos.mZ;
+        float qx = q->mX - b->mPos.mX, qy = q->mY - b->mPos.mY, qz = q->mZ - b->mPos.mZ;
+        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
+        if (dist < best) { found = i + 1; best = dist; }
+      }
+      if (!c->mOccupied) {
+        float px = p->mX - c->mPos.mX, py = p->mY - c->mPos.mY, pz = p->mZ - c->mPos.mZ;
+        float qx = q->mX - c->mPos.mX, qy = q->mY - c->mPos.mY, qz = q->mZ - c->mPos.mZ;
+        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
+        if (dist < best) { found = i + 2; best = dist; }
+      }
+      if (!d->mOccupied) {
+        float px = p->mX - d->mPos.mX, py = p->mY - d->mPos.mY, pz = p->mZ - d->mPos.mZ;
+        float qx = q->mX - d->mPos.mX, qy = q->mY - d->mPos.mY, qz = q->mZ - d->mPos.mZ;
+        float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
+        if (dist < best) { found = i + 3; best = dist; }
+      }
+      i += 4;
+      a += 4;
+      b += 4;
+      c += 4;
+      d += 4;
+    } while (i < n - 3);
+  }
+  for (; i < n; i++) {
+    tSlot* s = mSlots.mpBegin + i;
+    if (!s->mOccupied) {
+      float px = p->mX - s->mPos.mX, py = p->mY - s->mPos.mY, pz = p->mZ - s->mPos.mZ;
+      float qx = q->mX - s->mPos.mX, qy = q->mY - s->mPos.mY, qz = q->mZ - s->mPos.mZ;
+      float dist = ((py * py + px * px + pz * pz) * weight + qz * qz) + qy * qy + qx * qx;
+      if (dist < best) { found = i; best = dist; }
+    }
+  }
+  return found;
+}
+
+// @ 0x00afad30
+int SP::cActionCircle_s00af_ab70::FindSlotByAgent(cGameData_s00af_ab70* agent)
+{
+  int n = mSlots.GetSize();
+  int i = 0;
+  if (0 < n) {
+    tSlot* s = mSlots.mpBegin;
+    do {
+      if (s->mpReservingNoun.mpObject == agent) return i;
+      i++;
+      s++;
+    } while (i < n);
+  }
+  return -1;
+}
+
+// @ 0x00afad70
+SP::cActionCircle_s00af_ab70::tSlot* SP::cActionCircle_s00af_ab70::FindClosestFreeSlotPtr(const cSPVector3_s00af_ab70* p)
+{
+  int index = FindClosestFreeSlot(p);
+  if ((unsigned int)index >= (unsigned int)mSlots.GetSize()) return 0;
+  return &mSlots.mpBegin[index];
+}
 
 // @ 0x00afadb0
 bool DistCtx::IsCloser(int a, int b) const
@@ -789,4 +1471,440 @@ int32_t* cSearchHost::FindAndInsert(const void* pKey)
         FUN_00afb7e0(aSlot, &aValue, hint);
     }
     return (int32_t*)(aSlot[0] + 4);
+}
+
+// @ 0x00afc0d0
+tSlot* cSlotVec::EraseRange(tSlot* pFirst, tSlot* pLast)
+{
+    tSlot* pOldEnd = mpEnd;
+    tSlot* pNewEnd = (tSlot*)FUN_00afa430(pLast, pOldEnd, pFirst);
+    tSlot* pEnd = mpEnd;
+    if (pNewEnd < pEnd) {
+        uint32_t bytes = (uint32_t)((char*)pEnd - (char*)pNewEnd);
+        int32_t* pi = (int32_t*)((char*)pNewEnd + 4);
+        uint32_t n = (bytes - 1) / 0x18 + 1;
+        do {
+            if (*pi != 0) {
+                int32_t pObj = *pi;
+                (*(void(__thiscall**)(int32_t))((char*)*(int32_t*)pObj + 4))(pObj);
+            }
+            pi = pi + 6;
+            n = n - 1;
+        } while (n != 0);
+    }
+    mpEnd -= (pLast - pFirst);
+    return pFirst;
+}
+
+// @ 0x00afc150
+void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
+{
+    tSlot* pOldEnd = mpEnd;
+    if (pOldEnd != mpCap) {
+        tSlot* pIns = pValue;
+        if (pPos <= pValue && pValue < pOldEnd)
+            pIns = (tSlot*)((char*)pValue + 0x18);
+        if (pOldEnd != 0)
+            ((tSlot*)((char*)pOldEnd - 0x18))->CopyConstruct(*(tSlot*)((char*)pOldEnd - 0x18));
+        FUN_00afa4a0(pPos, (char*)pOldEnd - 0x18, pOldEnd);
+        pPos->Assign(*pIns);
+        mpEnd = (tSlot*)((char*)mpEnd + 0x18);
+        return;
+    }
+
+    int32_t nCount = (int32_t)((char*)pOldEnd - (char*)mpBegin) / 0x18;
+    int32_t nNew;
+    tSlot* pNew = 0;
+    if (nCount == 0) {
+        nNew = 1;
+    } else {
+        nNew = nCount * 2;
+        if (nNew == 0)
+            goto alloc_done;
+    }
+    pNew = (tSlot*)operator_new((uint32_t)(nNew * 0x18), g_szSimulator, 0, 0, g_szAllocFile, 0xd1);
+alloc_done:
+    tSlot* pB = mpBegin;
+    tSlot* pMid = (tSlot*)FUN_00afa380(pB, pPos, pNew);
+    FUN_00afa3f0(pB, pPos, pNew);
+    if (pMid != 0)
+        pMid->CopyConstruct(*pValue);
+
+    tSlot* pOldEnd2 = mpEnd;
+    tSlot* pNewEnd = (tSlot*)FUN_00afa380(pPos, pOldEnd2, (char*)pMid + 0x18);
+    FUN_00afa3f0(pPos, pOldEnd2, (char*)pMid + 0x18);
+
+    tSlot* pOldBegin = mpBegin;
+    if (pOldBegin != 0 && *(int32_t*)((char*)pOldBegin - 4) != 0)
+        operator_delete_(pOldBegin);
+
+    mpEnd = pNewEnd;
+    mpBegin = pNew;
+    mpCap = (tSlot*)((char*)pNew + nNew * 0x18);
+}
+
+// @ 0x00afc2a0
+void __cdecl FUN_00afc2a0(void** pFirst, void** pLast, void** pLast2, tFloat4 v)
+{
+    FUN_00afbf40((int32_t*)pFirst, (int32_t*)pLast, v);
+
+    for (void** pp = pFirst; pp < pLast; pp++) {
+        int32_t nSlot = (int32_t)*pp;
+        int32_t nCtx = *(int32_t*)((char*)v.pCtx + 0x50);
+        int32_t nSelf = *(int32_t*)pFirst;
+        float fDx = v.x - *(float*)(nCtx + 0xc + nSlot * 0x18);
+        float fDy = v.y - *(float*)(nCtx + 0x10 + nSlot * 0x18);
+        float fDz = v.z - *(float*)(nCtx + 0x14 + nSlot * 0x18);
+        float fDist = fDx * fDx + fDz * fDz + fDy * fDy;
+
+        float fSx = v.x - *(float*)(nCtx + 0xc + nSelf * 0x18);
+        float fSy = v.y - *(float*)(nCtx + 0x10 + nSelf * 0x18);
+        float fSz = v.z - *(float*)(nCtx + 0x14 + nSelf * 0x18);
+        float fSelfDist = fSx * fSx + fSz * fSz + fSy * fSy;
+
+        if (fSelfDist > fDist) {
+            *pp = (void*)nSelf;
+            FUN_00afb8f0((int32_t*)pFirst, 0,
+                         ((int32_t)((char*)pLast - (char*)pFirst)) >> 2,
+                         0, nSlot, v);
+        }
+    }
+    FUN_00afbfb0((int32_t*)pFirst, (int32_t*)pLast, v);
+}
+
+// @ 0x00afc410
+bool cActionCircle::EraseOne(tSlot* pPos)
+{
+    tSlot* pBegin = mSlots2.mpBegin;
+    tSlot* pEnd = mSlots2.mpEnd;
+    bool bResult = false;
+    if (pBegin != pEnd) {
+        while (pBegin != pPos) {
+            pBegin = (tSlot*)((char*)pBegin + 0x18);
+            if (pBegin == pEnd)
+                return bResult;
+        }
+        if ((tSlot*)((char*)pBegin + 0x18) < pEnd)
+            FUN_00afa430((char*)pBegin + 0x18, pEnd, pBegin);
+        mSlots2.mpEnd = (tSlot*)((char*)mSlots2.mpEnd - 0x18);
+        void** ppField = (void**)((char*)mSlots2.mpEnd + 4);
+        if (*ppField != 0) {
+            void* pObj = *ppField;
+            (*(void(__thiscall**)(void*))((char*)*(void**)pObj + 4))(pObj);
+        }
+        bResult = true;
+    }
+    return bResult;
+}
+
+// @ 0x00afc470
+void cPtrVec::PushBack(void** ppValue)
+{
+    void** p = mpEnd;
+    if (p < mpCap) {
+        mpEnd = p + 1;
+        if (p != 0) {
+            void* pObj = *ppValue;
+            *p = pObj;
+            if (pObj != 0) {
+                (*(void(__thiscall**)(void*))((char*)*(void**)pObj + 0xbc))(pObj);
+                return;
+            }
+        }
+        return;
+    }
+    Grow(p, ppValue);
+}
+
+// @ 0x00afc4b0
+bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey)
+{
+    void** p = (void**)pVec[0];
+    void** pEnd = (void**)pVec[1];
+    if (p != pEnd) {
+        void* pKey = *ppKey;
+        do {
+            if (*p == pKey)
+                goto found;
+            p = p + 1;
+        } while (p != pEnd);
+    }
+    return false;
+
+found:
+    if (p + 1 < pEnd)
+        FUN_00c83c90(p + 1, pEnd, p);
+
+    pVec[1] = (void*)((char*)pVec[1] - 4);
+    void** pLast = (void**)pVec[1];
+    if (*pLast != 0) {
+        void* pObj = *pLast;
+        (*(void(__thiscall**)(void*))((char*)*(void**)pObj + 0xc0))(pObj);
+    }
+    return true;
+}
+
+// @ 0x00afc500
+void __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v)
+{
+    uint32_t nBytes = (uint32_t)((char*)pLast - (char*)pFirst) & 0xFFFFFFFC;
+    while ((int32_t)nBytes > 0x70 && nLimit > 0) {
+        int32_t nMid = (int32_t)(pLast - pFirst);
+        int32_t* pPivot = (int32_t*)FUN_00afb430(
+            pFirst,
+            pFirst + ((nMid >> 2) - (((nMid >> 2) >> 31))) / 2,
+            pLast - 1, v, v);
+        int32_t* pMid = (int32_t*)FUN_00afb540(pFirst, pLast, *pPivot);
+        nLimit = nLimit - 1;
+        FUN_00afc500(pMid, pLast, nLimit, v);
+        nBytes = (uint32_t)((char*)pMid - (char*)pFirst) & 0xFFFFFFFC;
+        pLast = pMid;
+    }
+    if (nLimit == 0) {
+        FUN_00afc2a0((void**)pFirst, (void**)pLast, (void**)pLast, v);
+    }
+}
+
+// @ 0x00afd1c0
+void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
+{
+	mPacking = 7;
+	mSlotRadius = radius;
+	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
+
+	const float twoRadius = radius * kTwo;
+
+	// Axis the facing vector is turned about, and the cross product used for the row step.
+	cSPVector3_s00af_d1c0 axis;
+	if (!mbRelative) {
+		const float inv = 1.0f / sqrtf(((mFacing.x * mFacing.x + mFacing.y * mFacing.y) +
+		                                mFacing.z * mFacing.z) + kNormEps);
+		axis.x = mFacing.x * inv;
+		axis.y = mFacing.y * inv;
+		axis.z = mFacing.z * inv;
+	}
+	else {
+		axis = g_defaultAxis;
+	}
+
+	const float crossX = axis.y * mFacing.z - axis.z * mFacing.y;
+	const float crossY = axis.z * mFacing.x - axis.x * mFacing.z;
+	const float crossZ = axis.x * mFacing.y - axis.y * mFacing.x;
+
+	cSPVector3_s00af_d1c0 first = mbRelative ? g_defaultCenter : mCenter;
+
+	const float sinStep = sinf(g_PI * kSpiralStep);
+	const float cosStep = cosf(g_PI * kSpiralStep);
+
+	cSPVector3_s00af_d1c0 step, tangent;
+	step.x = (mFacing.x * cosStep + crossX * sinStep) * twoRadius;
+	step.y = (mFacing.y * cosStep + crossY * sinStep) * twoRadius;
+	step.z = (mFacing.z * cosStep + crossZ * sinStep) * twoRadius;
+	tangent.x = -crossX * twoRadius;
+	tangent.y = -crossY * twoRadius;
+	tangent.z = -crossZ * twoRadius;
+
+	AddSlot(first);
+
+	int remaining = count - 1;
+	int rowLength = 2;
+	while (remaining > 0) {
+		cSPVector3_s00af_d1c0 rowStart;
+		rowStart.x = first.x + step.x;
+		rowStart.y = first.y + step.y;
+		rowStart.z = first.z + step.z;
+		first = rowStart;
+
+		cSPVector3_s00af_d1c0 p = rowStart;
+		int left = rowLength;
+		if (left > 0) {
+			do {
+				cSPVector3_s00af_d1c0 pos;
+				if (!mbRelative) {
+					const float altitude = mAltitude;
+					const float inv = 1.0f / sqrtf(((p.y * p.y + p.z * p.z) +
+					                                p.x * p.x) + kNormEps);
+					cSPVector3_s00af_d1c0 dir;
+					dir.x = p.x * inv * altitude;
+					dir.y = p.y * inv * altitude;
+					dir.z = p.z * inv * altitude;
+					const cSPVector3_s00af_d1c0 surf = SP::PlanetModel_s00af_d1c0()->DirectionToSurfacePosition(p);
+					pos.x = surf.x + dir.x;
+					pos.y = surf.y + dir.y;
+					pos.z = surf.z + dir.z;
+				}
+				else {
+					pos = p;
+				}
+				AddSlot(pos);
+
+				p.x = p.x + tangent.x;
+				p.y = p.y + tangent.y;
+				p.z = p.z + tangent.z;
+				--left;
+			} while (left != 0);
+		}
+
+		remaining -= rowLength;
+		++rowLength;
+	}
+
+	const cSPVector3_s00af_d1c0& last = (mSlots.mpEnd - 1)->mPos;
+	const float dx = last.x - first.x;
+	const float dy = last.y - first.y;
+	const float dz = last.z - first.z;
+	mRadius = sqrtf((dz * dz + dy * dy) + dx * dx) + radius;
+}
+
+// @ 0x00afd6d0
+void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int count)
+{
+	mPacking = 1;
+	mSlotRadius = radius;
+	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
+
+	const float slots = (count > 0) ? (float)count : 1.0f;
+	float start = 0.0f;
+	float step = 0.0f;
+	if (count > 1) {
+		start = (g_PI * density) * -kHalf;
+		if (density >= kDenseLimit) {
+			step = (1.0f / slots) * g_PI;
+		}
+		else {
+			step = (1.0f / (slots - 1.0f)) * (g_PI * density);
+		}
+	}
+
+	const cSPVector3_s00af_d1c0 center = mbRelative ? g_defaultCenter : mCenter;
+
+	cSPVector3_s00af_d1c0 axis;
+	if (!mbRelative) {
+		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
+		                                mCenter.x * mCenter.x) + kNormEps);
+		axis.x = mCenter.x * inv;
+		axis.y = mCenter.y * inv;
+		axis.z = mCenter.z * inv;
+	}
+	else {
+		axis = g_defaultAxis;
+	}
+
+	float i = 0.0f;
+	while (i < slots) {
+		const float angle = (i * step + start) * kHalf;
+		const float s = sinf(angle);
+		const float c = cosf(angle);
+
+		cSPVector3_s00af_d1c0 negFacing;
+		negFacing.x = -mFacing.x;
+		negFacing.y = -mFacing.y;
+		negFacing.z = -mFacing.z;
+
+		cSPQuaternion_s00af_d1c0 q;
+		q.x = axis.x * s;
+		q.y = axis.y * s;
+		q.z = axis.z * s;
+		q.w = c;
+
+		const cSPVector3_s00af_d1c0 rotated = RotateByQuat(q, negFacing);
+		cSPVector3_s00af_d1c0 p;
+		p.x = rotated.x * mRadius + center.x;
+		p.y = rotated.y * mRadius + center.y;
+		p.z = rotated.z * mRadius + center.z;
+
+		cSPVector3_s00af_d1c0 pos;
+		if (!mbRelative) {
+			const float altitude = mAltitude;
+			const float inv = 1.0f / sqrtf(((p.y * p.y + p.z * p.z) + p.x * p.x) + kNormEps);
+			cSPVector3_s00af_d1c0 dir;
+			dir.x = p.x * inv * altitude;
+			dir.y = p.y * inv * altitude;
+			dir.z = p.z * inv * altitude;
+			const cSPVector3_s00af_d1c0 surf = SP::PlanetModel_s00af_d1c0()->DirectionToSurfacePosition(p);
+			pos.x = surf.x + dir.x;
+			pos.y = surf.y + dir.y;
+			pos.z = surf.z + dir.z;
+		}
+		else {
+			pos = p;
+		}
+		AddSlot(pos);
+
+		i = i + 1.0f;
+	}
+}
+
+// @ 0x00afdc00
+void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int count)
+{
+	const float total = radius + spread;
+	mPacking = 2;
+	mRadius = total;
+	mSlotRadius = radius;
+
+	const float halfAngle = asin(radius / total);
+	const float sides = g_PI / (halfAngle + halfAngle);
+	int numSides = (int)sides;
+	if (sides < (float)numSides) {
+		numSides = numSides - 1;
+	}
+	if (count > 0 && count < numSides) {
+		numSides = count;
+	}
+
+	const float step = g_PI / (float)numSides;
+
+	cSPVector3_s00af_d1c0 axis;
+	if (!mbRelative) {
+		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
+		                                mCenter.x * mCenter.x) + kNormEps);
+		const float cx = mCenter.x * inv;
+		const float cy = mCenter.y * inv;
+		const float cz = mCenter.z * inv;
+		axis.x = mFacing.z * cy - mFacing.y * cz;
+		axis.y = mFacing.x * cz - mFacing.z * cx;
+		axis.z = mFacing.y * cx - mFacing.x * cy;
+	}
+	else {
+		axis = g_defaultAxisAlt;
+	}
+
+	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
+	mSlots.Reserve(numSides);
+
+	float angle = 0.0f;
+	for (int n = numSides; n > 0; --n) {
+		const float s = sinf(angle);
+		const float c = cosf(angle);
+
+		cSPVector3_s00af_d1c0 p;
+		p.x = (mFacing.x * c + axis.x * s) * total;
+		p.y = (mFacing.y * c + axis.y * s) * total;
+		p.z = (mFacing.z * c + axis.z * s) * total;
+
+		cSPVector3_s00af_d1c0 pos;
+		if (!mbRelative) {
+			cSPVector3_s00af_d1c0 q;
+			q.x = mCenter.x + p.x;
+			q.y = mCenter.y + p.y;
+			q.z = mCenter.z + p.z;
+			const float altitude = mAltitude;
+			const float inv = 1.0f / sqrtf(((q.y * q.y + q.z * q.z) + q.x * q.x) + kNormEps);
+			cSPVector3_s00af_d1c0 dir;
+			dir.x = q.x * inv * altitude;
+			dir.y = q.y * inv * altitude;
+			dir.z = q.z * inv * altitude;
+			const cSPVector3_s00af_d1c0 surf = SP::PlanetModel_s00af_d1c0()->DirectionToSurfacePosition(q);
+			pos.x = surf.x + dir.x;
+			pos.y = surf.y + dir.y;
+			pos.z = surf.z + dir.z;
+		}
+		else {
+			pos = p;
+		}
+		AddSlot(pos);
+
+		angle = angle + step;
+	}
 }

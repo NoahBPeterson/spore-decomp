@@ -1,5 +1,5 @@
 // 0x00af9cf0: C++ lifted from retail's machine code by vs2005-cpp lift2il (the lifter alone); byte-exact.
-// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: src/game/SPGonzago/_at_00af0000.cpp, match/slices/s00af9aa0/s00af9aa0.cpp.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: src/game/SPGonzago/SPFormationUtilities.cpp, match/slices/s00af9aa0/s00af9aa0.cpp.
 
 extern "C" unsigned char g_0156737c[];
 extern "C" unsigned char g_01567380[];
