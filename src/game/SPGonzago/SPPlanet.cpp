@@ -2475,7 +2475,7 @@ struct cBigElement {
 struct cBigVector {
     void* mpBegin;                                           // +0x00
     void* mpEnd;                                             // +0x04
-    void Erase(void* first, void* last);
+    void* Erase(void* first, void* last);
 };
 // ---- items of slice s00b06e10 end
 
@@ -7471,16 +7471,21 @@ void ModelList::F06cd0()
 }
 
 void* __cdecl destroy_range_big_s06(void* src, void* end, void* dst); // 0x00b03f10 (slice view: declared only)
-// 0x00b07140: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b07140/s00b07140.cpp
-void cBigVector::Erase(void* first, void* last)
+// @ 0x00b07140
+void* cBigVector::Erase(void* first, void* last)
 {
-    cBigElement* p = (cBigElement*)destroy_range_big_s06(last, mpEnd, first);
+    void* oldEnd = mpEnd;
+    cBigElement* p = (cBigElement*)destroy_range_big_s06(last, oldEnd, first);
     cBigElement* end = (cBigElement*)mpEnd;
-    while (p < end) {
-        ((void (__thiscall*)(cBigElement*, int))((void**)p->mpVtable)[2])(p, 0);
-        p = (cBigElement*)((char*)p + 0x80);
+    cBigElement* cur = p;
+    if (p < end) {
+        do {
+            ((void (__thiscall*)(cBigElement*, int))((void**)cur->mpVtable)[2])(cur, 0);
+            cur = (cBigElement*)((char*)cur + 0x80);
+        } while (cur < end);
     }
     mpEnd = (void*)((char*)mpEnd + (((char*)last - (char*)first) >> 7) * -0x80);
+    return first;
 }
 
 // @ 0x00b072d0
