@@ -76,7 +76,7 @@ void SelIdxObjA::Set(int v)
 // 00ae7e10: swap the object pair for slot `slot`.
 struct Comp {                               // cAnimatingCreature-like
     void Attach(int flag);                  // 0xa02ab0 (__thiscall, 1 arg)
-    bool FUN_00a02b20();                    // 0xa02b20 (__thiscall)
+    bool FUN_00a02b20(void* secondary);     // 0xa02b20 (__thiscall, ret 4)
 };
 
 struct SlotHolder {
@@ -101,32 +101,37 @@ struct RenderObj {                          // object stored in the mpPrimary/mp
     virtual void          Slot24(void* p, float v);          // +0x24
 };
 
-// 0x00ae7e10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ae7e10/s00ae7e10.cpp
+// @ 0x00ae7e10
+extern const float g_minusOne_13eb1bc;   // 0x013eb1bc  -1.0f
+
 void SlotHolder::FUN_00ae7e10(void* a, void* b, int slot, char flag)
 {
-    RenderObj* ro = (RenderObj*)mpCreature[slot];
-    if (!ro)
+    // the creature pointer is read again before every call (the calls may replace it)
+    Comp* creature = (Comp*)mpCreature[slot];
+    if (creature == 0)
         return;
     if (!flag) {
         void* p = mpSecondary[slot];
-        if (p && !((Comp*)p)->FUN_00a02b20())
+        if (p && !creature->FUN_00a02b20(p))
             return;
     }
     ((Comp*)mpCreature[slot])->Attach(0);
     if (a) {
-        void* v = ro->SetModel(a, 0);
+        void* v = ((RenderObj*)mpCreature[slot])->SetModel(a, 0);
+        RenderObj* ro = (RenderObj*)mpCreature[slot];
         mpPrimary[slot] = v;
         ro->SetRef(v, 1);
-        ro->Slot18(mpPrimary[slot]);
+        ((RenderObj*)mpCreature[slot])->Slot18(mpPrimary[slot]);
     }
     if (b) {
-        void* v = ro->SetModel(b, 0);
+        void* v = ((RenderObj*)mpCreature[slot])->SetModel(b, 0);
+        RenderObj* ro = (RenderObj*)mpCreature[slot];
         mpSecondary[slot] = v;
         ro->SetRef(v, 0);
-        ro->Slot10(v, 1);
-        ro->Slot18(mpSecondary[slot]);
-        ro->Slot20(mpSecondary[slot], 1);
-        ro->Slot24(mpSecondary[slot], 0.0f);
+        ((RenderObj*)mpCreature[slot])->Slot10(mpSecondary[slot], 1);
+        ((RenderObj*)mpCreature[slot])->Slot18(mpSecondary[slot]);
+        ((RenderObj*)mpCreature[slot])->Slot20(mpSecondary[slot], 1);
+        ((RenderObj*)mpCreature[slot])->Slot24(mpSecondary[slot], g_minusOne_13eb1bc);
     }
 }
 

@@ -1010,25 +1010,33 @@ void cRenderInstanceSet::GetRange(int* out)
     Range r = { -1, -1 };
     *(Range*)out = r;}
 
-// 0x006f41e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006f41e0/s006f41e0.cpp
+// the first of the two slots holding a non-negative index, or -1 (inlined)
+static inline int FirstUsedSlot(const int* slots)
+{
+    unsigned i = 0;
+    const int* p = slots;
+    for (; i < 2; ++i, ++p)
+        if (*p >= 0)
+            return (int)i;
+    return -1;
+}
+
+// @ 0x006f41e0
 cViewer* cRenderInstanceSet::RenderRange(void* src)
 {
-    int uVar2 = 0;
-    int* piVar3 = mArr1b4;
-    for (; *piVar3 < 0; ++piVar3) {
-        ++uVar2;
-        if (1 < (unsigned int)uVar2) return 0;
+    int slot = FirstUsedSlot(mArr1b4);
+    if (slot >= 0) {
+        int* m = (int*)((void**)mModelArray)[slot];
+        if (*(unsigned short*)((char*)m + 8) == 0xffff) return 0;
+        mViewer174->Copy(src, 0, 0);
+        unsigned short idx = *(unsigned short*)((char*)m + 8);
+        void* base = *(void**)((char*)m + 0x4c);
+        mViewer174->f4be0((char*)base + idx * 8, 1);
+        mViewer174->f3c20(&g_1619530);
+        mViewer174->f3c50(7);
+        return mViewer174;
     }
-    if (uVar2 < 0) return 0;
-    int* m = (int*)((void**)mModelArray)[uVar2];
-    if (*(unsigned short*)((char*)m + 8) == 0xffff) return 0;
-    mViewer174->Copy(src, 0, 0);
-    unsigned short idx = *(unsigned short*)((char*)m + 8);
-    void* base = *(void**)((char*)m + 0x4c);
-    mViewer174->f4be0((char*)base + idx * 8, 1);
-    mViewer174->f3c20(&g_1619530);
-    mViewer174->f3c50(7);
-    return mViewer174;
+    return 0;
 }
 
 // @ 0x006f4280

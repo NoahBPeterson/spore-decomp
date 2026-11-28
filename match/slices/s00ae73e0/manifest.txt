@@ -3,3 +3,4 @@ slices/s00ae73e0/guicomm.cpp  ?FUN_00ae7ce0@@YGHPAUGDVCallbackArg@@II@Z  00ae7ce
 slices/s00ae73e0/guicomm.cpp  ?Reset@SelIdxObjA@@QAEXXZ  00ae7de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ae73e0/guicomm.cpp  ?Set@SelIdxObjA@@QAEXH@Z  00ae7df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ae73e0/guicomm.cpp  ?Init@Gonzago@@QAEPAU1@XZ  00ae7f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00ae73e0/guicomm.cpp  ?FUN_00ae7e10@SlotHolder@@QAEXPAX0HD@Z  00ae7e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

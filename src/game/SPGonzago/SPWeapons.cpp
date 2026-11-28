@@ -4958,7 +4958,7 @@ void cSpaceDefenseMissile::FUN_00cb86a0()
     mBase.Destroy();
 }
 
-// 0x00cb8760: not byte-exact; the byte-exact version is the lifted one in match/slices/s00cb8760/s00cb8760.cpp
+// @ 0x00cb8760
 void cSpaceDefenseMissile::FUN_00cb8760(const Vector3* pos, IVtblObject* target)
 {
     IVtblObject* old = mpTarget;
@@ -4970,7 +4970,7 @@ void cSpaceDefenseMissile::FUN_00cb8760(const Vector3* pos, IVtblObject* target)
             ((VfnV)old->mpVtbl->mSlots[kVt64])(old);
     }
     mProjSuper.mMode = 4;
-    cSpaceDefenseMissileLocomotion* locomotion = 0;
+    cSpaceDefenseMissileLocomotion* locomotion;
     void* mem = operator_new(0x48, "Simulator/cSpaceDefenseMissileLocomotion", 0, 0, 0, 0);
     if (mem) {
         cSPSpaceToolData_s00cb_7e50* tool = mpTool;
@@ -4978,17 +4978,20 @@ void cSpaceDefenseMissile::FUN_00cb8760(const Vector3* pos, IVtblObject* target)
             tool->FUN_0104be50(),
             tool->FUN_00c41d40(),
             (void*)((VfnP)target->mpVtbl->mSlots[kVt08])(target));
+    } else {
+        locomotion = 0;
     }
     mLoco.FUN_00c421b0(locomotion);
-    mProjSuper.mTargetPosX = pos->x;
-    mProjSuper.mTargetPosY = pos->y;
-    mProjSuper.mTargetPosZ = pos->z;
+    *(Vector3*)&mProjSuper.mTargetPosX = *pos;     // copied as a struct (three dwords)
     mLifeTimer.Restart();
     if (cSPLivingUniverse_GetUniverseContext() == 0) {
         cGameNounManager* manager = NounManager();
-        IVtblObject* hitSphere = manager->CreateNoun(0x2e72cae);
-        if (hitSphere)
-            hitSphere = (IVtblObject*)((VfnPU)hitSphere->mpVtbl->mSlots[kVt0C])(hitSphere, 0x2e71a5a);
+        IVtblObject* noun = manager->CreateNoun(0x2e72cae);
+        IVtblObject* hitSphere;
+        if (noun)
+            hitSphere = (IVtblObject*)((VfnPU)noun->mpVtbl->mSlots[kVt0C])(noun, 0x2e71a5a);
+        else
+            hitSphere = 0;
         IVtblObject* prev = mpHitSphere;
         if (hitSphere != prev) {
             if (hitSphere)
@@ -4997,9 +5000,10 @@ void cSpaceDefenseMissile::FUN_00cb8760(const Vector3* pos, IVtblObject* target)
             if (prev)
                 ((VfnV)prev->mpVtbl->mSlots[kVt04])(prev);
         }
+        cInteractableObject* sphere = mpHitSphere;
         float turnRate = ((VfnF0)mLoco.mpVtbl->mSlots[kVt34])(&mLoco) * g0157d350;
         int effect = ((VfnIF)mLoco.mpVtbl->mSlots[kVt2C])(&mLoco, turnRate);
-        mpHitSphere->SetEffectId(effect);
+        sphere->SetEffectId(effect);
         mpHitSphere->FUN_00c3f1b0(g0169a410, g0147515c);
         mpHitSphere->FUN_00c3f2d0(this);
     }
