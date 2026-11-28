@@ -932,10 +932,9 @@ char cTextureManager::WriteTexture(int tex, int extra, char async)
 
 // @ 0x007a9840
 void DequeOwner::RemoveMatching(int* value)
-{
-    int param_1 = (int)this;
+{    int param_1 = (int)this;
     int* cur = *(int**)(param_1 + 0x4c);
-    int* chunk = *(int**)(param_1 + 0x58);
+    int** chunk = *(int***)(param_1 + 0x58);
     int* last = *(int**)(param_1 + 0x54);
     if (cur != *(int**)(param_1 + 0x5c)) {
         while (true) {
@@ -943,15 +942,15 @@ void DequeOwner::RemoveMatching(int* value)
                 *cur = 0;
             ++cur;
             if (cur == last) {
-                cur = *(int**)(chunk + 4);
-                chunk += 4;
+                int** next = chunk + 1;
+                cur = *next;
+                chunk = next;
                 last = cur + 0x40;
             }
             if (cur == *(int**)(param_1 + 0x5c))
                 break;
         }
-    }
-}
+    }}
 
 // @ 0x007a9880
 #include <intrin.h>

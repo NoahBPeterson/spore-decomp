@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00d9af60  65 creature social-animation tick: Play(0x10000)+InterruptAnim/SetTarget chain; the whole body is reconstructed but the register schedule and the two-goal branch shape differ (size 117 vs 106); difftest WEAK (256/400 valid, 43.9% coverage)
 00d9b110  200 cCreatureDisplayStrategy::SocialRainbowDrain (thiscall ret 4): stim-state 1/2 machine with widget Clear and StartFillLeft/Right; body complete, MSVC lays the state switch and the FindSlot branch out differently (size 274 vs 278); difftest WEAK (236/400 valid, 40.9% coverage)
 00d9b230  115 broadcast-stimulus fan-out over a caller-supplied list (callee-cleanup ret 0xc): 0xc-stride entries skipped on null/self/entry[-4]==0, then SetStimulus+Play and mState=3/mId stamp; prologue and the element/count index registers differ (size 122 vs 156); difftest FAIL (5/31, ours faults where the original succeeds)
 00d9b2d0  54 agent-order membership test: BehaviorMgr::At(0) tribe compared against pair[0]->GetTribe plus the +0x1a8 key; body complete, only the mgr/pair register assignment is swapped (size 71 vs 69); difftest FAIL (5/5, execution: fake-arity)

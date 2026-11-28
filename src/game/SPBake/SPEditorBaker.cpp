@@ -21,6 +21,7 @@ extern bool gbLoadExtraResources;  // 0x015D115C
 #include "EA/ArgScript/cArguments.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/Variant.h"
 #include "SP/cDirectPropertyList.h"
@@ -9677,13 +9678,12 @@ void BoundsSampler::Init(BoundsHeader* hdr, float* weights, int nWeights, Vector
 
 // @ 0x00415230
 IntPair* BoundsSampler::CellRange(IntPair* out, int axis, int stride, float t, float* frac)
-{
-    int last;
-    int idx;
-    float scaled;
-    int offset;
-    last = data->dims[axis] - 1;
-    if (last < 1) {
+{    int tmp2;
+    int tmp1;
+    int mn2;
+    float mx2;
+    tmp2 = data->dims[axis] - 1;
+    if (tmp2 < 1) {
         IntPair r;
         r.second = 0;
         r.first = 0;
@@ -9691,20 +9691,20 @@ IntPair* BoundsSampler::CellRange(IntPair* out, int axis, int stride, float t, f
         out->second = r.second;
         return out;
     }
-    scaled = (float)last * t;
-    idx = (int)scaled;
-    *frac = scaled - (float)idx;
-    offset = idx * stride;
-    if (*frac > 0.0f && idx < last) {
-        int nx = offset + stride;
-        out->first = offset;
+    mx2 = (float)tmp2 * t;
+    tmp1 = SseTruncToInt(mx2);
+    *frac = mx2 - (float)tmp1;
+    mn2 = tmp1 * stride;
+    if (*frac > 0.0f && tmp1 < tmp2) {
+        int nx = mn2 + stride;
+        out->first = mn2;
         out->second = nx;
         return out;
     } else {
-        out->first = offset;
-        out->second = offset;
+        out->first = mn2;
+        out->second = mn2;
+        return out;
     }
-    return out;
 }
 
 // @ 0x00415310

@@ -196,15 +196,16 @@ void f_013c3a20() {
 }
 
 // @ 0x013C42D0
-void f_013c42d0() {
+void f_013c42d0() {    int i = 0x5f;
     char* p = g_1699a0c;
-    for (int i = 0x5f; i >= 0; i--) {
+    while (i >= 0) {
         p -= 0xb8;
         void* q = *(void**)p;
         if (q) ((V2*)q)->b();
-        DBGFREE(*(void**)(p - 0x14));
-    }
-}
+        void* d = *(void**)(p - 0x14);
+        DBGFREE(d);
+        i--;
+    }}
 
 // @ 0x013C43B0
 void f_013c43b0() {

@@ -161,6 +161,7 @@ public:
 class cPlanetModel {
 public:
     void FUN_00b83c40(void* model);                                     // 0x00b83c40
+    void FUN_00b83c40(const Vec3* pos, float radius, uint32_t flags, int z); // 0x00b83c40
 };
 struct cSpatialObject {
 virtual void s00();
@@ -220,6 +221,24 @@ virtual void f20();
 virtual void f24();
 virtual void f28();
     virtual void* GetModel(float r);                                    // +0x2c
+    virtual void f30();
+    virtual void f34();
+    virtual void f38();
+    virtual void f3c();
+    virtual void f40();
+    virtual void f44();
+    virtual void f48();
+    virtual void f4c();
+    virtual void f50();
+    virtual void f54();
+    virtual void f58();
+    virtual void f5c();
+    virtual void f60();
+    virtual void f64();
+    virtual void f68();
+    virtual void f6c();
+    virtual void f70();
+    virtual float GetDistance();                                        // +0x74
 };
 class cRock {
 public:
@@ -621,25 +640,28 @@ cRock::cRock()
 
 // @ 0x00c7ce70
 void cRock::UpdateModel()
-{
-    if (!mBoolA5)
+{    if (!mBoolA5)
         return;
 
-    void* noun = ((cGameNounManager*)NounManager())->Find(0x2a8fb3f, mField28);
+    uint32_t id = mField28;
+    void* noun = ((cGameNounManager*)NounManager())->Find(0x2a8fb3f, id);
     if (noun == 0)
         return;
-    if (!FUN_0064f350(*(void**)((char*)noun + 0xc), 0x67364ba, 0))
+    void* obj = *(void**)((char*)noun + 0xc);
+    if (!FUN_0064f350(obj, 0x67364ba, 0))
         return;
-    if (!FUN_0064f350(*(void**)((char*)noun + 0xc), 0x3d08e15, 0))
+    noun = *(void**)((char*)noun + 0xc);
+    if (!FUN_0064f350(noun, 0x3d08e15, 0))
         return;
 
     cSpatialObject* sp = (cSpatialObject*)&mSpatial;
     Vec3* pos = sp->GetPosition();
     float r = sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z) * 0.00390625f;
-    r += sp->GetDistance(0x10000000, 0);
-    void* model = ((cSpatialObjectF*)sp)->GetModel(r);
-    ((cPlanetModel*)FUN_00b3d350())->FUN_00b83c40(model);
-}
+    ((cPlanetModel*)FUN_00b3d350())->FUN_00b83c40(
+        sp->GetPosition(),
+        r + ((cSpatialObjectF*)sp)->GetDistance(),
+        0x10000000,
+        0);}
 
 // @ 0x00c7cf50
 void cRock::FUN_00c7cf50(void* arg)

@@ -23,3 +23,4 @@
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?Shutdown@EmitterSndPlayer@@QAE_NXZ  00a11380  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?DestroyVoice@EmitterSndPlayer_s00a1_2260@@QAE_NXZ  00a124a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?f_00a11310@@YAPAXPBX0PAX@Z  00a11310  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?q12260@EmitterSndPlayer_s00a1_2260@@QAE_NXZ  00a12260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

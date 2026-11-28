@@ -283,8 +283,7 @@ int PopupMenu::GetVisibleIndex(bool up) {
 }
 
 // @ 0x0081bbe0
-int PopupMenu::GetItemIndexFromChar(wchar_t ch) {
-  void* self = (char*)this + 4;
+int PopupMenu::GetItemIndexFromChar(wchar_t ch) {  void* self = (char*)this + 4;
   int last = -1;
   int best = last;
   void* it;
@@ -306,9 +305,9 @@ int PopupMenu::GetItemIndexFromChar(wchar_t ch) {
     }
     it = *(void**)it;
   }
-  if (last != mScroll && (best == -1 || mScroll <= last)) return last;
-  return best;
-}
+  int res = last;
+  if (last == mScroll || (best != -1 && mScroll > last)) res = best;
+  return res;}
 
 // @ 0x0081be20
 bool PopupMenu::OnKeyDown(int a, int b, int c) {

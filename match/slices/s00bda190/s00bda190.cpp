@@ -576,10 +576,13 @@ int32_t GetPropertyInt(uint32_t nInstanceID, uint32_t nGroupID, uint32_t nProper
 
 // @ 0x00bda470
 void SerializeTradePartners(cObjectStream* pStream, const cPtrVec* pPartners)
-{
+{    struct Local {
+        static inline void WriteU32(void* pRaw, int32_t v) {
+            EA_IO_WriteUint32(pRaw, &v, 1, 0);
+        }
+    };
     int32_t nCount = (int32_t)(((char*)pPartners->mpEnd - (char*)pPartners->mpBegin) / 0xc);
-    void* pRaw = pStream->GetWriter()->GetRaw();
-    EA_IO_WriteUint32(pRaw, &nCount, 1, 0);
+    Local::WriteU32(pStream->GetWriter()->GetRaw(), nCount);
     cAutoRef12* pIter = (cAutoRef12*)pPartners->mpBegin;
     cAutoRef12* pEnd = (cAutoRef12*)pPartners->mpEnd;
     for (; pIter != pEnd; ++pIter) {

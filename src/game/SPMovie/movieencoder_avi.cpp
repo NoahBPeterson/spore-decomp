@@ -744,15 +744,18 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::Shutdown()
 
 // @ 0x00fca360
 void rw::movie::MovieEncoder_Avi_s00fc_a300::EndEncoding()
-{
-    Stopwatch_s00fc_a300* sw = mStopwatch;
-    unsigned long long now;
-    if (sw->mUnits == 1)
-        now = __rdtsc();
-    else
-        now = GetStopwatchCycle();
-    sw->mStartHi = (int)(now >> 32);
-    sw->mStartLo = (int)now;
+{    struct SwHelper {
+        static void Start(Stopwatch_s00fc_a300* sw) {
+            unsigned long long now;
+            if (sw->mUnits == 1)
+                now = __rdtsc();
+            else
+                now = GetStopwatchCycle();
+            sw->mStartHi = (int)(now >> 32);
+            sw->mStartLo = (int)now;
+        }
+    };
+    SwHelper::Start(mStopwatch);
 
     if (mAudioEncoder != 0)
         mAudioEncoder->v4();
@@ -765,11 +768,10 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::EndEncoding()
         while (b != 0) {
             if (b->data != 0) {
                 for (uint32_t i = 0; i < b->count; ++i) {
-                    char* base = (char*)(i * 16);
-                    mBufferedWriter.Write32(*(uint32_t*)(base + (uint32_t)b->data + 0));
-                    mBufferedWriter.Write32(*(uint32_t*)(base + (uint32_t)b->data + 4));
-                    mBufferedWriter.Write32(*(uint32_t*)(base + (uint32_t)b->data + 8));
-                    mBufferedWriter.Write32(*(uint32_t*)(base + (uint32_t)b->data + 12));
+                    mBufferedWriter.Write32(b->data[i].dwChunkId);
+                    mBufferedWriter.Write32(b->data[i].dwFlags);
+                    mBufferedWriter.Write32(b->data[i].dwOffset);
+                    mBufferedWriter.Write32(b->data[i].dwSize);
                 }
             }
             b = b->next;
@@ -780,8 +782,7 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::EndEncoding()
         mBufferedWriter.Flush();
         FreeAVIIndexEntries();
     }
-    mStopwatch->Stop();
-}
+    mStopwatch->Stop();}
 
 // @ 0x00fca460
 void rw::movie::EncodeAudioData(const void* data, int size, rw::movie::MovieEncoder_Avi_s00fc_a300* self)
