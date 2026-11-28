@@ -770,7 +770,7 @@ void CreatureBase::NotifySummarizer()
 }
 
 // ===========================================================================
-// 0x00c14e70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c14e70/s00c14e70.cpp
+// 0x00c14e70: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPCreatureBase.cpp
 // ===========================================================================
 void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t* key)
 {

@@ -15,7 +15,7 @@
 00c14cb0 ?DoHitGround@CreatureBase_s00c1_4350@@QAEXXZ  # CreatureBase_s00c1_4350::DoHitGround migrated from s00c14350 (verbatim, slice spelling)
 00c14e10 ?OnStartSwimming@CreatureBase_s00c1_4350@@QAEXXZ  # CreatureBase_s00c1_4350::OnStartSwimming migrated from s00c14350 (verbatim, slice spelling)
 00c14e50 ?NotifySummarizer@CreatureBase_s00c1_4350@@QAEXXZ  # CreatureBase_s00c1_4350::NotifySummarizer migrated from s00c14350 (verbatim, slice spelling)
-00c14e70 ?LookupTextStyle@@YIPAXPAX0PAI@Z  # LookupTextStyle migrated from s00c14350 (verbatim, slice spelling)
+00c14e70 ?LookupTextStyle@@YIPAXPAX0I@Z  # LookupTextStyle (key by value, as retail) migrated from s00c14350 (verbatim, slice spelling)
 00c14ef0 ?WaitForAnimEventOrEnd@CreatureBase_s00c1_4350@@QAEHHPAIHH@Z  # CreatureBase_s00c1_4350::WaitForAnimEventOrEnd migrated from s00c14350 (verbatim, slice spelling)
 00c14f70 ?CreateBodyEffectByIndex@CreatureBase_s00c1_4350@@QAEPAXHII@Z  # CreatureBase_s00c1_4350::CreateBodyEffectByIndex migrated from s00c14350 (verbatim, slice spelling)
 00c15150 ?DetachBodyEffectById@CreatureBase_s00c1_4350@@QAE_NPAX0@Z  # CreatureBase_s00c1_4350::DetachBodyEffectById migrated from s00c14350 (verbatim, slice spelling)

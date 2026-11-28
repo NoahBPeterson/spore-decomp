@@ -130,3 +130,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Alloc@Pool_s00c1_4350@@QAEPAXPAI@Z  00c144e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CreateBodyEffectChecked@cSPCreatureBase_s00c1_7350@@QAEI_NIIII@Z  00c17cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CreateBodyEffectChecked2@cSPCreatureBase_s00c1_7350@@QAEI_NIIII@Z  00c17d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?LookupTextStyle@@YIPAXPAX0I@Z  00c14e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

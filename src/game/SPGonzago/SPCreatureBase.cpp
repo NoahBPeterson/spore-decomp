@@ -11057,25 +11057,29 @@ void CreatureBase_s00c1_4350::NotifySummarizer()
     ((cSpatialObject_s00c1_4350*)((char*)this + 0xc0))->FUN_c421b0(c);
 }
 
-// 0x00c14e70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c14e70/s00c14e70.cpp
-void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t* key)
-{
-    struct Hash {
-        uint32_t pad0;       // +0x00
-        void** mpBuckets;    // +0x04
-        uint32_t mnIndex;    // +0x08
-    };
-    Hash* h1 = (Hash*)((uint8_t*)self + 0xcc8);
-    void* it1 = 0;
-    VtFind(h1, &it1, key);
-    if (it1 != (void*)h1->mpBuckets[h1->mnIndex])
-        return *(void**)((char*)it1 + 4);
+// @ 0x00c14e70
+struct TextStyleIter { void* mpNode; void** mpBucket; };
+struct TextStyleHash {                       // eastl hash_map<uint32_t, void*>
+    uint32_t pad0;                           // +0x00
+    void** mpBuckets;                        // +0x04
+    uint32_t mnIndex;                        // +0x08
+    TextStyleIter* find(TextStyleIter* out, const uint32_t* key);   // 0x00645ed0 (thiscall)
+};
 
-    Hash* h2 = (Hash*)((uint8_t*)self + 0xd68);
-    void* it2 = 0;
-    VtFind(h2, &it2, key);
-    if (it2 != (void*)h2->mpBuckets[h2->mnIndex])
-        return *(void**)((char*)it2 + 4);
+void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t key)
+{
+    TextStyleIter it;
+    TextStyleHash* h1 = (TextStyleHash*)((uint8_t*)self + 0xcc8);
+    h1->find(&it, &key);
+    if (it.mpNode != h1->mpBuckets[h1->mnIndex])
+        return *(void**)((char*)it.mpNode + 4);
+
+    TextStyleHash* h2 = (TextStyleHash*)((uint8_t*)self + 0xd68);
+    TextStyleIter* r = h2->find(&it, &key);
+    void* node = r->mpNode;
+    it.mpBucket = r->mpBucket;   // retail writes the bucket back into `it` (it never reads it again)
+    if (node != h2->mpBuckets[h2->mnIndex])
+        return *(void**)((char*)node + 4);
     return 0;
 }
 
