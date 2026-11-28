@@ -2417,7 +2417,6 @@ void    __cdecl RBTreeInsert(RBNode*, RBNode*, RBNode*, int);              // 0x
 RBNode* __cdecl RBTreeDecrement(const RBNode*);                            // 0x9215c0
 void*   __cdecl EAlloc(unsigned, const char*, int, int, const char*, int);// 0xf473a0
 void    __cdecl EFree(void*);                                              // 0xf47380
-RBNode* __stdcall CreateNodeCopy(const RBNode*, RBNode*);                  // 0x972e30
 RBNode* __stdcall CreateNodeCopy40(const RBNode*, RBNode*);                // 0x972dd0
 struct ComparatorStr { int fn(const wchar_t* s); };   // 0x614950, ecx = CellData.pCellData
 #define EA_ALLOC(sz) EAlloc(sz, "EASTL", 0, 0, \
@@ -2434,6 +2433,7 @@ struct RBTree_s0097_3dd0 {
     void DoInsertValueImpl_40(RBNode** out, RBNode* parent, const V40* value, char force);  // 0x00973e60 (RBTree::DoInsertValueImpl_40)
     void DoInsertValueImpl_0c(RBNode** out, RBNode* parent, const V0c* value, char force);  // 0x00973ef0 (RBTree::DoInsertValueImpl_0c)
     RBNode* AllocateNode40(const RBNode*, RBNode*);                  // 0x972dd0
+    RBNode* CreateNodeCopy(const RBNode* src, RBNode* parent);       // 0x972e30 (thiscall: retail passes the tree in ecx)
     RBNode* DoCopySubtree_40(const RBNode* src, RBNode* parent);  // 0x00973f80 (RBTree::DoCopySubtree_40)
     RBNode* DoCopySubtree_0c(const RBNode* src, RBNode* parent);  // 0x00974050 (RBTree::DoCopySubtree_0c)
 };
@@ -5518,7 +5518,7 @@ EA::UTFWinControls::CellNode* EA::UTFWinControls::CellRbtree::AllocateNode(const
 }
 
 // @ 0x00972e30
-RBNode* __stdcall CreateNodeCopy(const RBNode* src, RBNode* parent)
+RBNode* RBTree_s0097_3dd0::CreateNodeCopy(const RBNode* src, RBNode* parent)
 {
     RBNode* n = (RBNode*)operator_new_ea(0x1c, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
@@ -6057,7 +6057,7 @@ RBNode* RBTree_s0097_3dd0::DoCopySubtree_40(const RBNode* src, RBNode* parent)
     }
     return newRoot;}
 
-// 0x00974050: not byte-exact; the byte-exact version is the lifted one in match/slices/s00974050/s00974050.cpp
+// @ 0x00974050
 RBNode* RBTree_s0097_3dd0::DoCopySubtree_0c(const RBNode* src, RBNode* parent)
 {
     RBNode* newRoot = CreateNodeCopy(src, parent);
@@ -6065,21 +6065,22 @@ RBNode* RBTree_s0097_3dd0::DoCopySubtree_0c(const RBNode* src, RBNode* parent)
         newRoot->right = DoCopySubtree_0c(src->right, newRoot);
     RBNode* dest = newRoot;
     const RBNode* s = src->left;
-    if (!s) return newRoot;
-    do {
-        RBNode* n = (RBNode*)EA_ALLOC(0x1c);
-        V0c* d = (V0c*)((char*)n + 0x10);
-        if (d) memcpy(d, (const char*)s + 0x10, sizeof(V0c));
-        n->right = 0;
-        n->left = 0;
-        n->parent = dest;
-        FLD(char, n, 0xc) = FLD(char, s, 0xc);
-        dest->left = n;
-        if (s->right)
-            n->right = DoCopySubtree_0c(s->right, n);
-        dest = n;
-        s = s->left;
-    } while (s);
+    if (s) {
+        do {
+            RBNode* n = (RBNode*)EA_ALLOC(0x1c);
+            V0c* d = (V0c*)((char*)n + 0x10);
+            if (d) memcpy(d, (const char*)s + 0x10, sizeof(V0c));
+            n->right = 0;
+            n->left = 0;
+            n->parent = dest;
+            FLD(char, n, 0xc) = FLD(char, s, 0xc);
+            dest->left = n;
+            if (s->right)
+                n->right = DoCopySubtree_0c(s->right, n);
+            dest = n;
+            s = s->left;
+        } while (s);
+    }
     return newRoot;
 }
 

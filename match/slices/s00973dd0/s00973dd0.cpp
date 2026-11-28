@@ -245,7 +245,7 @@ RBNode* RBTree::DoCopySubtree_40(const RBNode* src, RBNode* parent)
     return newRoot;
 }
 
-// 0x00974050: not byte-exact; the byte-exact version is the lifted one in match/slices/s00974050/s00974050.cpp
+// 0x00974050: not byte-exact; the byte-exact version is in src/game/UTFSpore_Win32/Grid.cpp
 RBNode* RBTree::DoCopySubtree_0c(const RBNode* src, RBNode* parent)
 {
     RBNode* newRoot = CreateNodeCopy(src, parent);
