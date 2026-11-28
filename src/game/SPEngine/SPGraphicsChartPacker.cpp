@@ -73,6 +73,7 @@ struct IRefObj {                        // vtable[0]=AddRef, vtable[1]=Release
 };
 struct IntrusiveRef {
     IRefObj* mpObject;                  // +0x0
+    void Drop() { if (mpObject) mpObject->Release(); }   // the destructor's body, inlined on &ref
     IntrusiveRef& operator=(const IntrusiveRef& x) {
         IRefObj* src = x.mpObject;
         IRefObj* old = mpObject;
@@ -984,22 +985,17 @@ void ClusterMapAdder::AddCluster(int* rect)
     }
 }
 
-// 0x006dfca0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006dfca0/s006dfca0.cpp
+// @ 0x006dfca0
 int Elem16Vector::Elem16VecEraseRange(int dest, int from)
 {
-    int* self = (int*)this;
-    Elem16* newEnd = CopyElem16((Elem16*)from, *(Elem16**)(self + 1), (Elem16*)dest);
-    uint count = ((uint)*(self + 1) - (uint)newEnd) >> 4;
-    if (newEnd < *(Elem16**)(self + 1)) {
-        Elem16* p = newEnd;
-        uint n = count;
-        do {
-            if (p->ref.mpObject)
-                p->ref.mpObject->Release();
-            ++p;
-        } while (--n);
-    }
-    *(int*)(self + 1) = *(int*)(self + 1) + ((from - dest) >> 4) * -0x10;
+    Elem16* first = (Elem16*)dest;
+    Elem16* last = (Elem16*)from;
+    Elem16* end = mpEnd;
+    Elem16* newEnd = CopyElem16(last, end, first);
+    Elem16* oldEnd = mpEnd;
+    for (Elem16* p = newEnd; p < oldEnd; ++p)
+        p->ref.Drop();
+    mpEnd -= last - first;
     return dest;
 }
 

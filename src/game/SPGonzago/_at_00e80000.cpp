@@ -527,7 +527,7 @@ void ComputeShapeMatchGoals(int n, const Vector3_s00e8_5dc0* restOffsets, const 
     goals[i] = (restOffsets[i] * scale) * T + center;
 }
 
-// 0x00e86880: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e86880/s00e86880.cpp
+// @ 0x00e86880
 Node* FUN_00e86880(SphereTree* tree, const Vector3_s00e8_5dc0* pos, float f, int data)
 {
   SpherePool* pool = tree->pool;
@@ -536,14 +536,20 @@ Node* FUN_00e86880(SphereTree* tree, const Vector3_s00e8_5dc0* pos, float f, int
   if (index == pool->capacity) {
     node = 0;
   } else {
-    if (index == pool->end) {
-      node = (Node*)(pool->base + pool->stride * index);
-      pool->end++;
+    int end = pool->end;
+    int count;
+    Node* slot;
+    if (index == end) {
+      slot = (Node*)(pool->base + pool->stride * index);
+      count = index + 1;
+      pool->end = end + 1;
     } else {
-      node = pool->freeHead;
-      pool->freeHead = node->freeNext;
+      slot = pool->freeHead;
+      pool->freeHead = slot->freeNext;
+      count = index + 1;
     }
-    pool->count = index + 1;
+    pool->count = count;
+    node = slot;
   }
   node->pos = *(const NodePos*)pos;
   node->f = f;

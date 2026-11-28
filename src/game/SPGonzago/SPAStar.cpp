@@ -41,8 +41,8 @@ extern wchar_t gEmptyString16[];       // 0x01667BAC  eastl::gEmptyString16
 extern char    g_bWriteTypeAttribute;  // 0x015D8B51
 void EAFree(void* p);                                                            // 0x00F47380
 void* EAAllocate(unsigned int n, const char* name, int a, int b, const char* file, int line); // 0x00F473A0
-static const char* const kpEditorAllocName = (const char*)0x013EB430;   // ?kEditorAllocName@@3QBDB
-static const char* const kpEastlAllocatorFile = (const char*)0x013EBB38; // ".../EASTL/allocator.h"
+extern "C" const char g_editorAllocName_13eb430[];      // ?kEditorAllocName@@3QBDB
+extern "C" const char g_eastlAllocatorFile_13ebb38[];   // ".../EASTL/allocator.h"
 struct HashInsertResult {
     void* mpNode;     // +0x00
     void* mpBucket;   // +0x04
@@ -177,7 +177,7 @@ void Stopwatch_s0057_18f0::Restart()
 }
 }  // namespace EA
 
-// 0x006758a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006758a0/s006758a0.cpp
+// @ 0x006758a0
 HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const uint32_t* pKey, bool)
 {
     uint32_t nKey         = *pKey;
@@ -186,7 +186,7 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
     uint32_t** ppBucket   = (uint32_t**)mpBucketArray + nIndex;
     uint32_t* pNode       = *ppBucket;
     while (pNode != 0) {
-        if (pNode[0] == nKey) {
+        if (nKey == pNode[0]) {
             pResult->mpNode     = pNode;
             pResult->mpBucket   = ppBucket;
             pResult->mbInserted = 0;
@@ -198,9 +198,9 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
     RehashResult rehashResult;
     ((PrimeRehashPolicy*)(void*)((char*)this + 0x10))->GetNextBucketCount(&rehashResult, nBucketCount, mnElementCount, 1);
 
-    uint32_t* pNew = (uint32_t*)EAAllocate(8, kpEditorAllocName, 0, 0, kpEastlAllocatorFile, 0xd1);
+    uint32_t* pNew = (uint32_t*)EAAllocate(8, g_editorAllocName_13eb430, 0, 0, g_eastlAllocatorFile_13ebb38, 0xd1);
     if (pNew != 0)
-        pNew[0] = nKey;
+        pNew[0] = *pKey;     // read again after the call
     pNew[1] = 0;
 
     if (rehashResult.mbNeedsRehash != 0) {
@@ -208,13 +208,14 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
         rehash(rehashResult.mnNewCount);
     }
 
-    uint32_t** ppBase = (uint32_t**)mpBucketArray;
-    pNew[1]           = (uint32_t)ppBase[nIndex];
-    ppBase[nIndex]    = pNew;
+    uint32_t nOffset = nIndex * sizeof(uint32_t*);   // the bucket array itself is read again each time
+    pNew[1] = *(uint32_t*)((char*)mpBucketArray + nOffset);
+    *(uint32_t**)((char*)mpBucketArray + nOffset) = pNew;
     ++mnElementCount;
+    uint32_t** ppSlot = (uint32_t**)((char*)mpBucketArray + nOffset);
 
     pResult->mpNode     = pNew;
-    pResult->mpBucket   = &ppBase[nIndex];
+    pResult->mpBucket   = ppSlot;
     pResult->mbInserted = 1;
     return pResult;
 }
@@ -290,8 +291,8 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
     unsigned nNewSize = (nSize != 0) ? nSize * 2 : 1;
     Elem16*  pNewBegin = 0;
     if (nNewSize != 0)
-        pNewBegin = (Elem16*)EAAllocate(nNewSize * 0x10, kpEditorAllocName, 0, 0,
-                                        kpEastlAllocatorFile, 0xd1);
+        pNewBegin = (Elem16*)EAAllocate(nNewSize * 0x10, g_editorAllocName_13eb430, 0, 0,
+                                        g_eastlAllocatorFile_13ebb38, 0xd1);
 
     Elem16* pMid = UninitialisedCopy16(mpBegin, pPos, pNewBegin);
     if (pMid != 0)

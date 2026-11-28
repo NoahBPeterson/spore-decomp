@@ -2,3 +2,4 @@
 ../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?UninitCopy@@YAPAUControlDrawable@@PAU1@00@Z  00621cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?UninitCopyBackward@@YAPAUControlDrawable@@PAU1@00@Z  00621d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ??0cXHTMLControlAppearance@@QAE@XZ  00621ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLControlAppearance.cpp  ?erase@vector_s0062_1830@eastl@@QAEPAUControlDrawable@@PAU3@0@Z  00621f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

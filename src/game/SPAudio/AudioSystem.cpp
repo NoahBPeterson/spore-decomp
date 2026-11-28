@@ -582,6 +582,7 @@ struct RBTree {
     u32     mAllocator;                 // +0x2c
     void*  AllocNode2(const void* src);         // 0x00a243e0
     RBNode_s00a2_3360* CloneNode(RBNode_s00a2_3360* src, RBNode_s00a2_3360* parent);   // 0x00a24530
+    RBNode_s00a2_3360* RB_AllocNode(const RBNode_s00a2_3360* src, RBNode_s00a2_3360* parent);  // 0x00a245e0 (does not read this)
 };
 inline ElemList::ElemList()
 {
@@ -682,7 +683,6 @@ struct RDDCtorView : RDDDriverBase {
 };
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-__declspec(noinline) RBNode_s00a2_3360* __stdcall RB_AllocNode(const RBNode_s00a2_3360* src, RBNode_s00a2_3360* parent);   // defined at 0x00a245e0, called earlier in the TU
 
 // ---- items of slice s00a24e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_tid1;      // 0x0166d9f8
@@ -6134,7 +6134,7 @@ void PHTable::FreeBuckets(PHNode** buckets, u32 count)
     }
 }
 
-// 0x00a24530: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a24530/s00a24530.cpp
+// @ 0x00a24530
 RBNode_s00a2_3360* __thiscall RBTree::CloneNode(RBNode_s00a2_3360* src, RBNode_s00a2_3360* parent)
 {
     RBNode_s00a2_3360* dst = RB_AllocNode(src, parent);
@@ -6145,9 +6145,10 @@ RBNode_s00a2_3360* __thiscall RBTree::CloneNode(RBNode_s00a2_3360* src, RBNode_s
         RBNode_s00a2_3360* prev = dst;
         do {
             RBNode_s00a2_3360* n = (RBNode_s00a2_3360*)operator new(0x18, "EASTL", 0, 0, EA_FILE, 0xd1);
-            if ((char*)n + 0x10) {
-                n->key0 = r->key0;
-                n->key1 = r->key1;
+            u32* kv = (u32*)((char*)n + 0x10);   // placement-new of the key/value pair
+            if (kv) {
+                kv[0] = r->key0;
+                kv[1] = r->key1;
             }
             n->left = 0;
             n->right = 0;
@@ -6164,7 +6165,7 @@ RBNode_s00a2_3360* __thiscall RBTree::CloneNode(RBNode_s00a2_3360* src, RBNode_s
 }
 
 // @ 0x00a245e0
-__declspec(noinline) RBNode_s00a2_3360* __stdcall RB_AllocNode(const RBNode_s00a2_3360* src, RBNode_s00a2_3360* parent)
+__declspec(noinline) RBNode_s00a2_3360* RBTree::RB_AllocNode(const RBNode_s00a2_3360* src, RBNode_s00a2_3360* parent)
 {
     RBNode_s00a2_3360* n = (RBNode_s00a2_3360*)operator new(0x18, "EASTL", 0, 0, EA_FILE, 0xd1);
     u32* kv = (u32*)((char*)n + 0x10);
@@ -8612,23 +8613,24 @@ void SmallStubs::DestroyBuckets(int param_2, u32 param_3)
     }
 }
 
-// 0x00a2ae90: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a2ae90/s00a2ae90.cpp
+// @ 0x00a2ae90
+// an element's AutoRefCount member (+0x10) destroyed in place: Release through the member's address
+static inline void ReleaseRef_a2ae90(void** ref)
+{
+    if (*ref != 0)
+        ((void (__thiscall*)(void*))(*(void***)*ref)[1])(*ref);
+}
+
 int SmallStubs::EraseRange(int param_2, int param_3)
 {
-    u32 u = (u32)(size_t)ARCopy((void*)param_3,
-                              *(void**)((char*)this + 4), (void*)param_2);
-    u32 end = *(u32*)((char*)this + 4);
-    if (u < end) {
-        void** p = (void**)(u + 0x10);
-        int n = (int)(((end - u) - 1) / 0x14) + 1;
-        do {
-            if (*p != 0)
-                ((void (__thiscall*)(void*))(*(void***)*p)[1])(*p);
-            p += 5;
-            --n;
-        } while (n);
-    }
-    *(int*)((char*)this + 4) -= ((param_3 - param_2) / 0x14) * 0x14;
+    char* first = (char*)param_2;
+    char* last = (char*)param_3;
+    char* end = *(char**)((char*)this + 4);
+    char* newEnd = (char*)ARCopy(last, end, first);
+    char* oldEnd = *(char**)((char*)this + 4);
+    for (char* p = newEnd; p < oldEnd; p += 0x14)
+        ReleaseRef_a2ae90((void**)(p + 0x10));
+    *(int*)((char*)this + 4) -= ((last - first) / 0x14) * 0x14;
     return param_2;
 }
 

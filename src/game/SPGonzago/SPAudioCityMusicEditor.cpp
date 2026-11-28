@@ -536,7 +536,7 @@ void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music)
     ((Thiscall*)(void*)self->mpLoadSave)->SetMusicLoad(music);
 }
 
-// 0x00ea0010: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ea0010/s00ea0010.cpp
+// @ 0x00ea0010
 void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
 {
     (void)edx;
@@ -556,6 +556,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
                 sys->Slot40(0x34753a7, 0xad57725a);
                 sys->Slot58();
             }
+            v = *(uint32_t*)((char*)gEditorSoundHandles + off);   // read again for the second message
             sys = (AudioSystem*)EA_GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab38);
@@ -577,6 +578,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
                 sys->Slot40(0x34753a7, 0xad57725a);
                 sys->Slot58();
             }
+            v = *(uint32_t*)((char*)gEditorSoundHandles + off);   // read again for the second message
             sys = (AudioSystem*)EA_GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab40);

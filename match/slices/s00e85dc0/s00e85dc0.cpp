@@ -156,7 +156,7 @@ static __forceinline void FreeSphereNode(SphereTree* tree, Node* node)
   pool->freeHead = node;
 }
 
-// 0x00e86880: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e86880/s00e86880.cpp
+// 0x00e86880: not byte-exact; the byte-exact version is in src/game/SPGonzago/_at_00e80000.cpp
 Node* FUN_00e86880(SphereTree* tree, const Vector3* pos, float f, int data)
 {
   SpherePool* pool = tree->pool;

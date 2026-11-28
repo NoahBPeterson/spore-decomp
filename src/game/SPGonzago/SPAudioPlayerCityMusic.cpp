@@ -2865,15 +2865,15 @@ void __fastcall FUN_00eb05a0(void* self_)
     (*(void (__thiscall**)(void*, u32, void*, int))(*(char**)ms + 0x14))(ms, 0x510b72f, self, 0);
 }
 
-// 0x00eb0810: not byte-exact; the byte-exact version is the lifted one in match/slices/s00eb0810/s00eb0810.cpp
+// @ 0x00eb0810
 void* __fastcall FUN_00eb0810(void* vec, int, char* first, char* last)
 {
     char* end    = *(char**)((char*)vec + 4);
     char* newEnd = (char*)FUN_00eaf410(last, end, first);
-    for (char* p = newEnd; p < end; p += 0x6c)
+    char* oldEnd = *(char**)((char*)vec + 4);
+    for (char* p = newEnd; p < oldEnd; p += 0x6c)
         (*(void (__thiscall**)(char*, int))(*(char**)p + 8))(p, 0);
-    s32 delta = (s32)((first - last) / 0x6c) * 0x6c;
-    *(char**)((char*)vec + 4) = end + delta;
+    *(char**)((char*)vec + 4) -= ((last - first) / 0x6c) * 0x6c;
     return first;
 }
 

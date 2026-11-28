@@ -334,7 +334,7 @@ void __cdecl FUN_00675790(IPropWriter* pWriter, UIntHashTable* pMap)
 // ---------------------------------------------------------------------------
 // 0x006758A0 : eastl::hashtable<uint32_t,uint32_t>::DoInsertValue
 // ---------------------------------------------------------------------------
-// 0x006758a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006758a0/s006758a0.cpp
+// 0x006758a0: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPAStar.cpp
 HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const uint32_t* pKey,
                                                bool)
 {
