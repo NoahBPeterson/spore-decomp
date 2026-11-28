@@ -3,7 +3,6 @@
 00720290 393 MeshAdj::AddTri: logic complete; huge /O2 scheduling/register diff vs a differently-sized symbol (likely inlined-helper driven)
 00720590 107 HashVec: complete; FNV hash loop and constant handling differ (addss register reuse)
 00720620 94 cHeap::HeapifyDown: complete; pointer-count subtraction and comiss branch direction differ
-007206b0 40 cHeap::HeapifyUp: complete; float branch ordering differs
 00720700 399 cMeshClusterer::CalcError: complete; original uses inline x87 Sqrt/Dot helpers, ours uses scalar SSE sqrtf
 00720920 492 MinMaxIndices: complete; original is 4x unrolled with min+max fused, ours is a simple loop
 00720b60 97 HashTable::Grow: complete; allocation/placement-new sequence and loop shape differ

@@ -1283,7 +1283,9 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
 
 // @ 0x005a5960
 void cSPColorSwatch_s005a_51c0::MainColorSelected()
-{
+{    struct PickerBase0 { virtual void v0() {} int mnRefCount; };
+    struct PickerMI : PickerBase0, SwatchRC {};
+
     UnkCast* owner = (UnkCast*)mOwner.mpObject;
     if (!owner)
         return;
@@ -1301,8 +1303,9 @@ void cSPColorSwatch_s005a_51c0::MainColorSelected()
     msg->mId = 0x90e08f60;
     msg->mData[0][0] = ColorRGBToU32((const cSPColorRGB_s005a_51c0*)&mDisplayColor);
     _ReadWriteBarrier();
-    msg->SetIRefCount(1, &picker->mRC);
+    msg->SetIRefCount(1, static_cast<SwatchRC*>((PickerMI*)picker));
     msg->mData[2][0] = picker->mField4c;
+    _ReadWriteBarrier();
     msg->mData[3][0] = mIsDefaultColor != 0;
     msg->mData[4][0] = mSwatchIndex;
     MessageServer()->MessageSend(msg->mId, msg, 0);

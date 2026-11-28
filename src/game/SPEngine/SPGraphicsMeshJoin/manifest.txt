@@ -15,3 +15,4 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??1UVGenJobInfoObj@@QAE@XZ  007281d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?SetEntryKey@@YAXPAUMeshEntries@@HHH@Z  0071f040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FillFace28@@YAXPAUcFaceCluster@@IPBU1@@Z  00720d10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?HeapifyUp@cHeap@SP@@QAEXH@Z  007206b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -7,6 +7,12 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ef094[];
 extern "C" char g_13effa8[];
 extern "C" char g_1446894[];
+extern "C" char g_13ebcdc[];
+extern "C" char g_141a37c[];
+extern "C" char g_141a380[];
+extern "C" char g_14468c8[];
+extern "C" char g_14468dc[];
+extern "C" char g_14468e0[];
 
 #include "game/types.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
@@ -329,25 +335,50 @@ void* Obj33::ctor2()
 
 // @ 0x00997f50
 void* Obj34::ctor()
-{
-    char* a = (char*)this;
-    *(void**)(a + 4) = (void*)0x13ef094;
-    *(unsigned*)(a + 8) = 0;
-    *(void**)(a + 0) = (void*)0x141a380;
-    *(void**)(a + 4) = (void*)0x141a37c;
-    *(unsigned*)(a + 0x14) = 0;
-    *(unsigned*)(a + 0x18) = 0;
-    *(unsigned*)(a + 0x1c) = 0;
-    *(void**)(a + 0x28) = (void*)0x13ebcdc;
-    _InterlockedExchange((volatile long*)(a + 0x2c), 0);
-    *(unsigned*)(a + 0x30) = 0;
-    *(unsigned*)(a + 0x34) = 0;
-    *(unsigned*)(a + 0x38) = 0;
-    *(void**)(a + 0) = (void*)0x14468e0;
-    *(void**)(a + 4) = (void*)0x14468dc;
-    *(void**)(a + 0x28) = (void*)0x14468c8;
-    return a;
-}
+{    struct GmeRef {
+        void* vtbl4;
+        unsigned rc;
+        __forceinline GmeRef() : vtbl4((void*)g_13ef094), rc(0) {}
+    };
+    struct RLEVtbl {
+        void* vtbl0;
+        GmeRef ref;
+        __forceinline RLEVtbl() {
+            vtbl0 = (void*)g_141a380;
+            ref.vtbl4 = (void*)g_141a37c;
+        }
+    };
+    struct UShortVecLocal {
+        unsigned short* mpBegin;
+        unsigned short* mpEnd;
+        unsigned short* mpCapacity;
+        __forceinline UShortVecLocal() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    };
+    struct RLEBase : RLEVtbl {
+        unsigned pad0c[2];
+        UShortVecLocal mRuns;
+        unsigned pad20[2];
+    };
+    struct ResBase {
+        void* vtbl28;
+        volatile long rc;
+        unsigned u0, u1, u2;
+        __forceinline ResBase() : vtbl28((void*)g_13ebcdc) {
+            _InterlockedExchange(&rc, 0);
+            u0 = 0;
+            u1 = 0;
+            u2 = 0;
+        }
+    };
+    __assume(this != 0);
+    RLEBase* rle = ::new (this) RLEBase();
+    char* p28 = (char*)this + 0x28;
+    __assume(p28 != 0);
+    ResBase* res = ::new (p28) ResBase();
+    rle->vtbl0 = (void*)g_14468e0;
+    rle->ref.vtbl4 = (void*)g_14468dc;
+    res->vtbl28 = (void*)g_14468c8;
+    return this;}
 
 // @ 0x00998000
 void* Obj34::ScalarDtor(unsigned flags)

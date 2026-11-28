@@ -880,31 +880,30 @@ void Arena::GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount, u
 // --------------------------------------------------------------- atom table singleton
 // @ 0x011e3100
 AtomTableRoot* AtomTableSingleton()
-{
-    unsigned int nState = gnAtomTableState;
-    if ((nState & 1) == 0)
+{    if ((gnAtomTableState & 1) == 0)
     {
-        nState |= 1;
-        gnAtomTableState = nState;
+        gnAtomTableState |= 1;
+        AtomTableEntry* p = gapAtomTable;
         for (unsigned int i = 0; i < 0x400; ++i)
         {
-            gapAtomTable[i].mnKey = 0;
-            gapAtomTable[i].mnValue = 0;
+            p->mnKey = 0;
+            p->mnValue = 0;
+            ++p;
         }
     }
 
-    if ((nState & 2) == 0)
+    if ((gnAtomTableState & 2) == 0)
     {
-        nState |= 2;
-        gnAtomTableState = nState;
-        AtomTableRoot root;
-        AtomTableRoot* pRoot = root.Build(gapAtomTable, 0x400);
-        gAtomTableRoot.mnFirst = pRoot->mnFirst;
-        gAtomTableRoot.mnSecond = pRoot->mnSecond;
+        gnAtomTableState |= 2;
+        AtomTableEntry root;
+        const volatile AtomTableRoot* pRoot = ((AtomTableRoot*)&root)->Build(gapAtomTable, 0x400);
+        unsigned int nFirst = pRoot->mnFirst;
+        unsigned int nSecond = pRoot->mnSecond;
+        *(volatile unsigned int*)&gAtomTableRoot.mnFirst = nFirst;
+        *(volatile unsigned int*)&gAtomTableRoot.mnSecond = nSecond;
         gAtomTableRoot.mnThird = 0;
     }
-    return &gAtomTableRoot;
-}
+    return &gAtomTableRoot;}
 
 // --------------------------------------------------------------- atom-table lookup result
 // The hash lookup at 0x011e2b30 writes the found slot index and the table size.  The

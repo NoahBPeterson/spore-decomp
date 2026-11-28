@@ -1940,25 +1940,45 @@ void SP::cHeap::HeapifyDown(int i)
 
 // @ 0x007206b0
 void SP::cHeap::HeapifyUp(int i)
-{
-    int parent = (i - 1) >> 1;
+{    int parent = (i - 1) >> 1;
     if (parent < 0)
         return;
     do {
-        SP::cHeapEntry* e = mHeapEntries.mpBegin[parent];
-        SP::cHeapEntry* p = mHeapEntries.mpBegin[i];
-        if (e->mCost <= p->mCost)
+        SP::cHeapEntry** begin = mHeapEntries.mpBegin;
+        SP::cHeapEntry* e = begin[parent];
+        float eCost;
+        if ((uintptr_t)e & 0x100)
+            eCost = e->mCost;
+        else if ((uintptr_t)e & 0x200)
+            eCost = e->mCost;
+        else if ((uintptr_t)e & 0x400)
+            eCost = e->mCost;
+        else if ((uintptr_t)e & 0x800)
+            eCost = e->mCost;
+        else if ((uintptr_t)e & 0x1000)
+            eCost = e->mCost;
+        else
+            eCost = e->mCost;
+        int off;
+        if ((uintptr_t)e & 0x2000)
+            off = i * 4;
+        else
+            off = i * 4;
+        SP::cHeapEntry* p = *(SP::cHeapEntry**)((char*)begin + off);
+        if (eCost > p->mCost) {
+            int t = p->mHeapIndex;
+            p->mHeapIndex = e->mHeapIndex;
+            e->mHeapIndex = t;
+            begin = mHeapEntries.mpBegin;
+            SP::cHeapEntry* t2 = *(SP::cHeapEntry**)((char*)begin + off);
+            *(SP::cHeapEntry**)((char*)begin + off) = begin[parent];
+            begin[parent] = t2;
+            i = parent;
+            parent = (i - 1) >> 1;
+        } else {
             return;
-        int t = p->mHeapIndex;
-        p->mHeapIndex = e->mHeapIndex;
-        e->mHeapIndex = t;
-        SP::cHeapEntry* t2 = mHeapEntries.mpBegin[i];
-        mHeapEntries.mpBegin[i] = mHeapEntries.mpBegin[parent];
-        mHeapEntries.mpBegin[parent] = t2;
-        i = parent;
-        parent = (i - 1) >> 1;
-    } while (parent >= 0);
-}
+        }
+    } while (parent >= 0);}
 
 // @ 0x00720700
 void cMeshClusterer::CalcError(cFaceCluster* a, cFaceCluster* b, float* out)

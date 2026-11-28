@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/_at_00e40000.cpp  ?IsMember@VecContainer@@QAE_NH@Z  00e45fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e46140@cSPUITimeline_s00e4_5760@@QAEDPAX@Z  00e46140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e46180@cSPUITimeline_s00e4_5760@@QAEDPAX@Z  00e46180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?Init@BlkVec@@QAEXI@Z  00e49950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

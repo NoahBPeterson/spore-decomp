@@ -3,7 +3,6 @@
 007204c0  159  MeshAdj::Build: complete; register allocation / reload pattern differs
 00720590  125  HashVec: __stdcall (original `ret 4`) + 192.0f add and FNV over 12 key bytes; complete, cdq/idiv and param-home reuse differ. difftest PASS
 00720620  97   cHeap::HeapifyDown: complete; pointer-count subtraction and comiss branch direction differ. difftest PASS
-007206b0  40   cHeap::HeapifyUp: complete; float branch ordering differs
 00720700  479  cMeshClusterer::CalcError: complete; original uses inline x87 Sqrt/Dot helpers, ours uses scalar SSE sqrtf
 00720920  553  MinMaxIndices: complete; original is 4x unrolled with min+max fused, ours is a simple loop
 00720b60  109  HashTable::Grow: complete; allocation/placement-new sequence and loop shape differ

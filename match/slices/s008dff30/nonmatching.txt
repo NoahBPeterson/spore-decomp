@@ -20,4 +20,3 @@
 008e0a30  479  reconstruction (Manager::Fn8e0a30, KeyVec/PtrVec insert); flags as above; difftest WEAK (367 valid, 51.3% coverage) -- equivalent on the covered paths
 008e0c10  263  reconstruction (Manager::Fn8e0c10, KeyVec erase); flags as above; difftest FAIL (5/29 valid inputs mismatched; first: eax) -- not proven equivalent
 008e0d30  201  reconstruction (Manager::RegisterDatabase); flags as above; difftest WEAK (322 valid, 42.4% coverage) -- equivalent on the covered paths
-008e0e10   69  frame: 147-byte build vs 155 retail; repaired 12-byte insert result storage via aggregate return; caller still has stack/tag/string-temporary differences and is not proven equivalent

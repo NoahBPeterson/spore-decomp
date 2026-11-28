@@ -4118,37 +4118,31 @@ void BlkVec::InsertRange(u32_s00e4_8bb0 n, int atEnd)
 
 // @ 0x00e49950
 void BlkVec::Init(u32_s00e4_8bb0 n)
-{
-    int cnt = (int)(n >> 4) + 1;
-    u32_s00e4_8bb0 want = (u32_s00e4_8bb0)cnt + 2;
-    u32_s00e4_8bb0 eight = 8;
-    u32_s00e4_8bb0 capv = maxref(want, eight);
-    *(u32_s00e4_8bb0*)((char*)this + 4) = capv;
-
-    int* buf = (int*)EAAllocate(*(u32_s00e4_8bb0*)((char*)this + 4) * 4, "Simulator", 0, 0,
+{    struct T_12 { char d[12]; };
+    u32_s00e4_8bb0 nn = n / 16 + 1;
+    cap = maxref((u32_s00e4_8bb0)8, nn + 2);
+    u32_s00e4_8bb0 sz = cap * 4;
+    T_12** pa = (T_12**)EAAllocate(sz, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    int* start = (int*)((char*)buf +
-        (((*(u32_s00e4_8bb0*)((char*)this + 4) - (u32_s00e4_8bb0)cnt) >> 1)) * 4);
-    int* end = start + cnt;
-    *(int*)this = (int)buf;
-
-    for (int* p = start; p < end; p++) {
-        *p = (int)EAAllocate(0xc0, "Simulator", 0, 0,
+    T_12** pb = pa + ((cap - nn) / 2);
+    T_12** pe = pb + nn;
+    *(T_12***)this = pa;
+    for (T_12** c = pb; c < pe; ++c) {
+        *c = (T_12*)EAAllocate(0xc0, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
 
-    *(int**)((char*)this + 0x14) = start;
-    int v = *start;
-    *(int*)((char*)this + 0xc) = v;
-    *(int*)((char*)this + 0x10) = v + 0xc0;
-    *(int*)((char*)this + 8) = *(volatile int*)((char*)this + 0xc);
-    *(int**)((char*)this + 0x24) = end - 1;
-    v = end[-1];
-    *(int*)((char*)this + 0x1c) = v;
-    *(int*)((char*)this + 0x20) = v + 0xc0;
-    *(int*)((char*)this + 0x18) =
-        *(volatile int*)((char*)this + 0x1c) + (int)(n & 0xf) * 0xc;
-}
+    *(int* volatile*)((char*)this + 0x14) = (int*)pb;
+    int v = *(int*)pb;
+    *(volatile int*)((char*)this + 0xc) = v;
+    *(volatile int*)((char*)this + 0x10) = v + 0xc0;
+    *(volatile int*)((char*)this + 8) = *(volatile int*)((char*)this + 0xc);
+    *(int* volatile*)((char*)this + 0x24) = (int*)(pe - 1);
+    v = *(int*)(pe - 1);
+    *(volatile int*)((char*)this + 0x1c) = v;
+    *(volatile int*)((char*)this + 0x20) = v + 0xc0;
+    *(volatile int*)((char*)this + 0x18) =
+        *(volatile int*)((char*)this + 0x1c) + (int)(n & 0xf) * 0xc;}
 
 // @ 0x00e49a40
 void cUnlockPanel::FUN_00e49a40(IRefCounted* mission)

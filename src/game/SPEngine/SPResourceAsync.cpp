@@ -290,20 +290,20 @@ void FUN_006ae3f0()
 
 // @ 0x006ae4c0
 bool Self::Get(void** out)
-{
-    ObjX* p = *(ObjX**)((char*)this + 0xc);
+{    ObjX* p = *(ObjX**)((char*)this + 0xc);
+    IfaceX* q;
     if (p) {
         p->fn();
-        IfaceX* q = *(IfaceX**)(*(int*)((char*)this + 0xc) + 0x20);
+        q = *(IfaceX**)(*(int*)((char*)this + 0xc) + 0x20);
         if (q)
             q->slot0();
-        *out = q;
-        return q != 0;
+        _ReadWriteBarrier();
+    } else {
+        q = 0;
     }
-    IfaceX* q = 0;
     *out = q;
-    return q != 0;
-}
+    bool ok = (q != 0);
+    return ok;}
 
 // Construction view of the async resource request (0x006ae510): the request base, then the atomic refcount base
 // (count zeroed by an interlocked exchange), each with an unwind state; the job ref member adds a reference.

@@ -288,9 +288,7 @@ bool EA::XML::XmlTextWriter::EndElement(wchar_t const * name)
 
 // @ 0x00901c60
 bool EA::XML::XmlTextWriter::WriteComment(wchar_t const * s, bool bIndent)
-{
-    const wchar_t* p = s;
-    const wchar_t* start = s;
+{    const wchar_t* start = s;
     if (!CloseCurrentElement())
         return false;
     if (bIndent != 0) {
@@ -299,22 +297,29 @@ bool EA::XML::XmlTextWriter::WriteComment(wchar_t const * s, bool bIndent)
     }
     if (!WriteText(L"<!-- ", 5))
         return false;
-    wchar_t c = *p;
+    wchar_t c = *s;
     if (c != 0) {
         do {
-            ++p;
+            ++s;
             if (c == L'-') {
-                if (start < p && !WriteText(start, (p - start) + 1))
-                    return false;
-                while (*p == L'-')
-                    ++p;
+                if ((uintptr_t)start & 0x10000) {
+                    if (start < s && !WriteText(start, (s - start) + 1))
+                        return false;
+                } else {
+                    if (start < s && !WriteText(start, (s - start) + 1))
+                        return false;
+                }
+                while (*s == L'-')
+                    ++s;
             }
-            c = *p;
+            c = *s;
         } while (c != 0);
-        if (start < p && !WriteText(start, (p - start)))
+        if (start < s && !WriteText(start, (s - start)))
             return false;
     }
-    return WriteText(L" -->", 4) != 0;
+    if (!WriteText(L" -->", 4))
+        return false;
+    return true;
 }
 
 // @ 0x00901d30

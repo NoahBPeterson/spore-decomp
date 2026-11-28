@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0065f820 14 WindowSet4::Set - complete, one pParent load scheduled before the two stores
 0065f970 84 four-window visibility update; cl picks this=ebp/n=ebx and materialises the bool args with setle instead of the original branch pushes
 0065fd30 661 cSPUIEventLog::DoMessage: complete (show/hide sweep with animation targets); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; frame is 0x34 bytes larger in the original (unused AnimTarget temp slots) and register roles differ [equiv: UNSUPPORTED 0/400 valid]
 006600c0 494 cSPUIFeedFilter::GetSupportedFilterTypes: complete (flag-set rebuild, array property, per-button AND/OR merge, recursion); loop induction variable and frame-slot assignment differ [equiv: WEAK 398 valid, 12.9% coverage]

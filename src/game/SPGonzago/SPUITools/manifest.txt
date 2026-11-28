@@ -9,3 +9,4 @@
 ../src/game/SPGonzago/SPUITools.cpp  ?FUN_0107ac20@cToolWindow@@QAEXXZ  0107ac20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITools.cpp  ?FUN_0107af00@cToolWindow@@QAEXXZ  0107af00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITools.cpp  ?FUN_0107ac90@cToolWindow@@QAEXHHHH@Z  0107ac90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITools.cpp  ?FUN_0107b120@SP@@YA_NPAXPAI1@Z  0107b120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -3,6 +3,7 @@
 // animation time-function factories.
 #include "types.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 
 #define VTOBJ(p) (*(void***)(p))
 
@@ -82,6 +83,7 @@ extern const float g_c100;
 extern const float g_c001p;
 extern const float g_c01;
 extern const float g_c1f;
+extern const float g_c0;     // 0x01485378
 
 // Local views of the animated-icon references and embedded frame sequencer.
 struct FrameSequenceControl {
@@ -378,19 +380,17 @@ float Obj::M56E0()
 
 // @ 0x007F5710
 bool Obj::M5710(float v)
-{
-    if (*(char*)((char*)this + 0x34) != 0)
-        return false;
-    int n = *(int*)((char*)this + 0x20);
-    if (n == 0)
-        return false;
-    if (v < 0.0f)
-        return false;
-    if (v > g_c100)
-        return false;
-    int idx = (int)((float)(n - 1) * v * g_c001p);
-    void* sub = (char*)this - 4;
-    return ((bool(__thiscall*)(void*, int))VTOBJ(sub)[0x14 / 4])(sub, idx);
+{    if (*(char*)((char*)this + 0x34) == 0) {
+        int n = *(int*)((char*)this + 0x20);
+        if (n != 0 && v >= g_c0 && g_c100 >= v) {
+            float f = (float)(n - 1) * v;
+            _ReadWriteBarrier();
+            int idx = SseTruncToInt(f * g_c001p);
+            void* sub = (char*)this - 4;
+            return ((bool(__thiscall*)(void*, int))VTOBJ(sub)[0x14 / 4])(sub, idx);
+        }
+    }
+    return false;
 }
 
 // @ 0x007F58E0

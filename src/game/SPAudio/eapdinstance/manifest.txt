@@ -26,3 +26,4 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?AllocNode@HashtableBig@Eapd@Audio@EA@@QAEPAXPBX@Z  00a65c70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?RemoveAllFor@CursorRegistry@@QAEXPAXH@Z  00a663e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?Op1@GroupOwnerL@@QAE_NII@Z  00a68670  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?FUN_006859b0@S2@@QAEPAHPAH0PAPAH@Z  006859b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

@@ -463,18 +463,21 @@ sp_body_static_vector* sp_body_static_vector::Ctor(size_t n, const void* allocat
 // @ 0x009c0c50
 sp_body_static_vector* sp_body_static_vector::CtorCopy(sp_body_static_vector* pSrc)
 {
-    int32_t count = ((int32_t)pSrc->mpEnd - (int32_t)pSrc->mpBegin) / 0x468;
+    sp_body_static_vector* pRangeSource = static_cast<sp_body_static_vector* volatile&>(pSrc);
+    int32_t count = ((int32_t)pRangeSource->mpEnd - (int32_t)pRangeSource->mpBegin) / 0x468;
     creature_body_static_data* pNew = (count != 0)
         ? (creature_body_static_data*)EastlAllocDebug(
               count * 0x468, EASTL_ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, EASTL_ALLOC_LINE)
         : 0;
     int32_t bytes = count * 0x468;
-    mpEndCapacity = (creature_body_static_data*)((int32_t)pNew + bytes);
+    creature_body_static_data* pCapacity = (creature_body_static_data*)((int32_t)pNew + bytes);
     mpBegin = pNew;
     mpEnd = pNew;
-    creature_body_static_data* pEnd;
-    CopyRange(&pEnd, pSrc->mpBegin, pSrc->mpEnd, pNew, (void*)pSrc);
-    mpEnd = pEnd;
+    mpEndCapacity = pCapacity;
+    creature_body_static_data* pLast = pRangeSource->mpEnd;
+    creature_body_static_data* pFirst = pRangeSource->mpBegin;
+    CopyRange(&pSrc, pFirst, pLast, pNew, static_cast<sp_body_static_vector* volatile&>(pSrc));
+    mpEnd = reinterpret_cast<creature_body_static_data*>(pSrc);
     return this;
 }
 

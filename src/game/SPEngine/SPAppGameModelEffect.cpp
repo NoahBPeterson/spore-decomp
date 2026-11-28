@@ -533,6 +533,12 @@ __forceinline void CopyXformInline(cTransform& d, const cTransform& s) {
     for (int k = 0; k < 3; ++k) ((Row*)d.mRotation.m)[k] = r[k];
 }
 char** UninitCopyElem78(char** out, char* first, char* last, char* base, const void* extra);  // 0x7d5aa0
+struct Elem78Iter {
+    char* mIterator;
+    Elem78Iter(char* p) : mIterator(p) {}
+};
+struct Elem78False {};
+Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False);  // 0x007d5aa0
 struct Vec78 {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
     Vec78(const Vec78& x);
@@ -1272,12 +1278,10 @@ void cGameModelEffect::Unload()
 
 // @ 0x007d6320
 Vec78::Vec78(const Vec78& x)
-{
-    Allocate((unsigned)((x.mpEnd - x.mpBegin) / 0x78), &x.mAlloc);
-    char* out;
-    UninitCopyElem78(&out, x.mpBegin, x.mpEnd, mpBegin, &x);
-    mpEnd = out;
-}
+{    Allocate((unsigned)((x.mpEnd - x.mpBegin) / 0x78), &x.mAlloc);
+    Elem78False tag;
+    Elem78Iter out = UninitCopyElem78(Elem78Iter(x.mpBegin), Elem78Iter(x.mpEnd), Elem78Iter(mpBegin), tag);
+    mpEnd = out.mIterator;}
 
 // @ 0x007d6620
 void CtrlVec::DoInsertValue(cSplitController* position, const cSplitController& value)

@@ -1169,6 +1169,8 @@ void __cdecl FUN_00d3d420();           // 0x00d3d420
 void __cdecl FUN_00acdff0();           // 0x00acdff0
 void __cdecl FUN_00ad48b0();           // 0x00ad48b0
 void __cdecl FUN_00b1e500();           // 0x00b1e500
+void __cdecl FUN_00b21080();           // 0x00b21080
+void __cdecl FUN_00b236c0();           // 0x00b236c0
 void __cdecl FUN_00ae7060();           // 0x00ae7060 VecT_clear_cb
 void __cdecl FUN_00ae7080();           // 0x00ae7080 CollectSubsystemA
 void __cdecl FUN_00b1e520();           // 0x00b1e520
@@ -3071,37 +3073,39 @@ void cSPSimPlanetHighLOD_s00ff_8460::SpawnRallyChargeup(void* pTarget, float* pP
 
 // @ 0x00ff9070
 void FUN_00ff9070(void)
-{
-    cGameNounManager_s00ff_8460* mgr = (cGameNounManager_s00ff_8460*)SP_NounManager();
-    GameDataList* v = mgr->GetGameDataVector((void*)0x00b21080, (void*)0x00d3d420,
-                                             (void*)0x00b236c0, (void*)0x00b1e500,
+{    cGameNounManager_s00ff_8460* mgr = (cGameNounManager_s00ff_8460*)SP_NounManager();
+    GameDataList* v = mgr->GetGameDataVector((void*)FUN_00b21080, (void*)FUN_00d3d420,
+                                             (void*)FUN_00b236c0, (void*)FUN_00b1e500,
                                              (void*)0x018c816a);
-    GameDataRange* r = &v->mRange;
-    void** it = r->mpBegin;
-    if (it != r->mpEnd) {
-        do {
+    GameDataRange* r1 = &v->mRange;
+    for (void** it = r1->mpBegin; it != r1->mpEnd; ++it) {
+        if ((uintptr_t)it & 0x10000) {
             void* obj = *it;
             GameDataSlotFn f = *(GameDataSlotFn*)((char*)*(void**)obj + 0x40);
             f(obj);
-            ++it;
-        } while (it != r->mpEnd);
+        } else {
+            void* obj = *it;
+            GameDataSlotFn f = *(GameDataSlotFn*)((char*)*(void**)obj + 0x40);
+            f(obj);
+        }
     }
 
     mgr = (cGameNounManager_s00ff_8460*)SP_NounManager();
-    v = mgr->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
-                               (void*)0x00ad48b0, (void*)0x00b1e500,
+    v = mgr->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                               (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
                                (void*)0x018ebadc);
-    r = &v->mRange;
-    it = r->mpBegin;
-    if (it != r->mpEnd) {
-        do {
+    GameDataRange* r2 = &v->mRange;
+    for (void** it = r2->mpBegin; it != r2->mpEnd; ++it) {
+        if ((uintptr_t)it & 0x10000) {
             void* obj = *it;
             GameDataSlotFn f = *(GameDataSlotFn*)((char*)*(void**)obj + 0x40);
             f(obj);
-            ++it;
-        } while (it != r->mpEnd);
-    }
-}
+        } else {
+            void* obj = *it;
+            GameDataSlotFn f = *(GameDataSlotFn*)((char*)*(void**)obj + 0x40);
+            f(obj);
+        }
+    }}
 
 // @ 0x00ff9100
 void* FUN_00ff9100(int arg0, void* arg1)

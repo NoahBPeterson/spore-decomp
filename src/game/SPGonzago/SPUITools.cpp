@@ -1229,31 +1229,44 @@ struct Key_s0107_b120 {
 bool __cdecl FUN_0107b120(void* pTool, uint32_t* pnTool, uint32_t* pnAvailability)
 {
     void* game = FUN_01002bd0();
-    void* inv = ((void* (__thiscall*)(void*))FUN_00a1ad60)(game);
+    void* invRaw = ((void* (__thiscall*)(void*))FUN_00a1ad60)(game);
     uint32_t player = FUN_00b3d3d0();
-    if (pTool == 0 || inv == 0 || player == 0)
+    if (pTool == 0 || invRaw == 0 || player == 0)
         return false;
 
     *pnAvailability = 0xffffffff;
-    typedef void* (__thiscall* Vt68_s0107)(void*, void*);
-    Vt68_s0107 fn = (Vt68_s0107)(*(void***)inv)[0x68 / 4];
-    Key_s0107_b120 key;
+    _ReadWriteBarrier();
+    struct Key {
+        int a;
+        int b;
+        int c;
+    };
+    struct Inv {
+        virtual void v00() {} virtual void v01() {} virtual void v02() {} virtual void v03() {}
+        virtual void v04() {} virtual void v05() {} virtual void v06() {} virtual void v07() {}
+        virtual void v08() {} virtual void v09() {} virtual void v10() {} virtual void v11() {}
+        virtual void v12() {} virtual void v13() {} virtual void v14() {} virtual void v15() {}
+        virtual void v16() {} virtual void v17() {} virtual void v18() {} virtual void v19() {}
+        virtual void v20() {} virtual void v21() {} virtual void v22() {} virtual void v23() {}
+        virtual void v24() {} virtual void v25() {}
+        virtual void* v26(const Key&) { return 0; }
+    };
+    Inv* __restrict inv = (Inv* __restrict)invRaw;
+    Key key;
     key.a = *((int*)pTool + 2);
     key.b = 0;
     key.c = 0;
-    void* obj = fn(inv, &key);
+    void* obj = inv->v26(key);
     if (obj != 0) {
         *pnTool = 3;
-        if (!((bool (__thiscall*)(void*))FUN_0104cbc0)(obj))
-            goto done_s0107_b120;
-        *pnAvailability = ((uint32_t (__thiscall*)(void*))FUN_00a02d30)(obj);
-        return true;
-    }
-    if (((bool (__thiscall*)(void*, void*))FUN_00ff3d10)(inv, &key)) {
+        if (((bool (__thiscall*)(void*))FUN_0104cbc0)(obj)) {
+            *pnAvailability = ((uint32_t (__thiscall*)(void*))FUN_00a02d30)(obj);
+            return true;
+        }
+    } else if (((bool (__thiscall*)(void*, void*))FUN_00ff3d10)(inv, &key)) {
         *pnTool = 3;
         return true;
-    }
-    if (((bool (__thiscall*)(void*, uint32_t))(*(void***)pTool)[0x1c / 4])(pTool, 0x588ba0e)) {
+    } else if (((bool (__thiscall*)(void*, uint32_t))(*(void***)pTool)[0x1c / 4])(pTool, 0x588ba0e)) {
         bool flag;
         ((void (__cdecl*)(void*, uint32_t, bool*))FUN_00407190)(pTool, 0x588ba0e, &flag);
         if (flag) {
@@ -1261,10 +1274,9 @@ bool __cdecl FUN_0107b120(void* pTool, uint32_t* pnTool, uint32_t* pnAvailabilit
             return true;
         }
     } else {
-        bool r = ((bool (__thiscall*)(uint32_t, Key_s0107_b120))FUN_0103bef0)(player, key);
+        bool r = ((bool (__thiscall*)(uint32_t, Key))FUN_0103bef0)(player, key);
         *pnTool = (r ? 1u : 0u) + 1u;
     }
-done_s0107_b120:
     return true;
 }
 }  // namespace SP

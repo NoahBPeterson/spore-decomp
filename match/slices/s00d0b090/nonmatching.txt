@@ -6,4 +6,3 @@
 00d0ba80  333  equiv FAIL (fake-call: EffectsManager/PlanetModel stubs); orientation-transform staging not reproduced. flags /O2 /MD /Gy /TP /arch:SSE
 00d0bbd0  280  equiv FAIL (faults in BuildSurfaceOrientation stub); same transform staging as 00d0ba80. flags /O2 /MD /Gy /TP /arch:SSE
 00d0bd60  97  equiv FAIL (writes via tree pointers random inputs cannot supply); register allocation differs only. flags /O2 /MD /Gy /TP /arch:SSE
-00d0bf80  134  equiv FAIL (fake call: budget/economy teardown stubs); member teardown staging for refcount chain differs. flags /O2 /MD /Gy /TP /arch:SSE
