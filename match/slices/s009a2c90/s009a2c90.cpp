@@ -85,20 +85,21 @@ struct S9a2c90Obj {
 };
 
 // ---------------------------------------------------------------------------
-// 0x009a3890: not byte-exact; the byte-exact version is the lifted one in match/slices/s009a3890/s009a3890.cpp
+// @ 0x009a3890
 // ---------------------------------------------------------------------------
 __declspec(noinline) void* S9a3890::f(int* param_1) {
   char* n = (char*)operator_new(
       0x1c, "EASTL", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
-  if (n + 0x10) {
+  int* value = (int*)(n + 0x10);   // the node's value, copy-constructed from *param_1
+  if (value) {
     int v = *param_1;
-    *(int*)(n + 0x10) = v;
+    value[0] = v;
     if (v) ((S9b3450*)(size_t)v)->f();
-    *(int*)(n + 0x14) = param_1[1];
+    value[1] = param_1[1];
     int w = param_1[2];
-    *(int*)(n + 0x18) = w;
+    value[2] = w;
     if (w) ((S99c980*)(size_t)w)->f();
   }
   return n;
