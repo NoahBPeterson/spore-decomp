@@ -1,4 +1,3 @@
-0075a900  81  F900: raw vtable +4 virtual 0x24/0x28 calls pass the interpolator element as ECX; equiv: PASS 458/600 valid, 100% cov
 0075b440  119 Fb440: clip/loop weight logic + virtual call complete; x87/SSE schedule differs
 0075b190  230  SP::cMultiBlender::GetResourceDescriptor (static, returns ResourceDescriptor by value): complete; needs /GS- (array of descriptors would otherwise get a cookie); register allocation (ebx/ebp) and constant-store scheduling differ [equiv: PASS 400 valid, 100% coverage with /GS-]
 0075aa30  466  build-one-blend-pose loop: complete (empty/copy fast paths, per-frame blend and additive loops); our cl keeps registers/locals differently (retail: esi=this, ebx=mFirstBlend, ebp pushed inside the frame loop, frame counter/dst spilled) and reloads mFlags.b[1] (+0xd) before each FrameAt call; ours 462B vs 518B. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- [equiv: PASS 921/1500 valid inputs, 84.6% coverage]

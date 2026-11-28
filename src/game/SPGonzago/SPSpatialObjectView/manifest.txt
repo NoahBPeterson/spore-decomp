@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??0cTribeToolView@@QAE@XZ  00e932a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??1cTribeToolView@@QAE@XZ  00e932d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?CreateEffect4@cSpatialObjectView_s00c8_aa60@@QAEXPAX000@Z  00c8b040  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?push_back_default@EffectVec@@QAEXXZ  00c8add0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

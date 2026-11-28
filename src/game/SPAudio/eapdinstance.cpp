@@ -1106,17 +1106,20 @@ struct GroupMapCtorView_a654a0 : GroupMapBase_a651e0 {
 
 // @ 0x006859b0
 int* S2::FUN_006859b0(int* pOut, int* pNode, int** pBucket)
-{
-  int iVar1 = pNode[3];
+{  int iVar1 = pNode[3];
   pOut[1] = (int)pBucket;
   pOut[0] = iVar1;
   while (iVar1 == 0) {
     pOut[1] += 4;
-    iVar1 = *(int*)pOut[1];
+    iVar1 = *(int*)(*(int* volatile*)&pOut[1]);
     pOut[0] = iVar1;
   }
   int* p = *pBucket;
-  if (p != pNode) {
+  if (p == pNode) {
+    _ReadWriteBarrier();
+    *pBucket = (int*)p[3];
+    EAFree(pNode);
+  } else {
     int* q = (int*)p[3];
     while (q != pNode) {
       p = q;
@@ -1124,14 +1127,9 @@ int* S2::FUN_006859b0(int* pOut, int* pNode, int** pBucket)
     }
     p[3] = q[3];
     EAFree(pNode);
-    *(int*)((char*)this + 0xc) -= 1;
-    return pOut;
   }
-  *pBucket = (int*)p[3];
-  EAFree(pNode);
   *(int*)((char*)this + 0xc) -= 1;
-  return pOut;
-}
+  return pOut;}
 
 // @ 0x006861d0
 extern "C" void EraseEntry(void* key)

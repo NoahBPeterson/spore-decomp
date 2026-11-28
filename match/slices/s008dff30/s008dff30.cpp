@@ -123,7 +123,9 @@ struct HashTable {    uint32 mUnk0;               // +0x00
     void  DoFreeNodes20(void** pBucketArray, uint32 n);   // 0x008E0740
 
     void* insertNode3(void* pOut, void* pKey, void* p3);  // 0x008DFCD0
+    struct HashTag1 { unsigned char v; };
     HashInsert18Result insertNode18(void* pKey, void* p3); // 0x008E02B0
+    HashInsert18Result insertNode18(void* pKey, HashTag1 p3); // 0x008E02B0
     void* insertNode20(void* pOut, void* pKey, void* p3); // 0x008E0390
     HashInsert18Result insertNode1c(void* pKey, void* p3); // 0x008E0550
     int   eraseKey(uint32* pKey);                         // 0x008E0630
@@ -983,24 +985,38 @@ char Manager::RegisterDatabase(char bAdd, void* pDatabase, int a3)
 // @ 0x008E0E10
 // ===========================================================================
 void* HashTable::refKey(uint32 nKey)
-{
-    void* it[2];
-    findString(it, (const uint32*)nKey);
-    if (it[0] != mpBucketArray[mnBucketCount])
-        return (char*)it[0] + 4;
+{    extern wchar_t g_EmptyWString[];
+    struct PairBuf {
+        uint32 key;
+        WString str;
+        void* mpAlloc;
+    };
+    union ScratchSlot {
+        void* it[2];
+        struct {
+            WString tmp;
+            void* mpAlloc;
+        } str16;
+        HashInsert18Result out;
+    };
 
-    WString tmp;
-    tmp.mpBegin = (void*)0x1667BAC;
-    tmp.mpEnd = (void*)0x1667BAC;
-    tmp.mpCap = (void*)0x1667BAE;
-    char pairBuf[0x14];
-    void* pPair = ((MapPairProxy*)pairBuf)->makePair(nKey, &tmp);
-    HashInsert18Result out = insertNode18(pPair, (void*)0);
-    void* pResult = (char*)out.node + 4;
+    ScratchSlot slot;
+    findString(slot.it, (const uint32*)nKey);
+    if (slot.it[0] != mpBucketArray[mnBucketCount])
+        return (char*)slot.it[0] + 4;
 
-    void* pBegin = *(void**)((char*)pairBuf + 4);
-    uint32 nBytes = (*(uint32*)((char*)pairBuf + 0xc)) - (uint32)pBegin;
-    nBytes &= 0xfffffffeu;
+    PairBuf pairBuf;
+    slot.str16.tmp.mpBegin = (void*)g_EmptyWString;
+    slot.str16.tmp.mpEnd = (void*)g_EmptyWString;
+    slot.str16.tmp.mpCap = (void*)(g_EmptyWString + 1);
+    void* pPair = ((MapPairProxy*)&pairBuf)->makePair(nKey, &slot.str16.tmp);
+    HashTag1 tag;
+    tag.v = 0;
+    ::new ((void*)&slot.out) HashInsert18Result(insertNode18(pPair, tag));
+    void* pResult = (char*)slot.out.node + 4;
+
+    void* pBegin = pairBuf.str.mpBegin;
+    int nBytes = (int)((uint32)pairBuf.str.mpCap - (uint32)pBegin) & (int)0xfffffffeu;
     if (nBytes > 2 && pBegin)
         operator delete(pBegin);
     return pResult;

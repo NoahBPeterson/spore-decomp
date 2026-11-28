@@ -950,13 +950,18 @@ char* ModeViewGetter::Get(bool b)
 
 // @ 0x0065f820
 void WindowSet4::Set(IWindow* parent)
-{
+{    IWindow* p = *(IWindow* volatile*)&parent;
     p0 = 0;
     p4 = 0;
-    IWindow* old = pParent;
-    if (parent != old) {
-        if (parent) (*(FnP)Vslot(parent, 0))(parent);
-        pParent = parent;
+    _ReadWriteBarrier();
+    IWindow* old;
+    if ((uintptr_t)this & 0x100) old = pParent;
+    else if ((uintptr_t)this & 0x200) old = pParent;
+    else if ((uintptr_t)this & 0x400) old = pParent;
+    else old = pParent;
+    if (p != old) {
+        if (p) (*(FnP)Vslot(p, 0))(p);
+        pParent = p;
         if (old) (*(FnP)Vslot(old, 4))(old);
     }
     if (pParent) {
@@ -979,8 +984,7 @@ void WindowSet4::Set(IWindow* parent)
             if (x) (*(FnP2)Vslot(x, 0x7c))(x, 1, 0);
             ++w;
         } while (--n);
-    }
-}
+    }}
 
 // @ 0x0065f970
 void FeedFilterA::Update4()

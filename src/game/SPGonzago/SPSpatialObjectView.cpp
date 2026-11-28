@@ -964,19 +964,22 @@ void cSpatialObjectView_s00c8_aa60__bex::sub_ad30(int param2, int id)
 
 // @ 0x00c8add0
 void EffectVec::push_back_default()
-{
-    EffectInfo_s00c8_aa60 tmp;
-    tmp.mpEffect = 0;
-    if (pEnd < pCap) {
+{    if (pEnd < pCap) {
         EffectInfo_s00c8_aa60* slot = pEnd;
         pEnd = slot + 1;
         if (slot)
             slot->mpEffect = 0;
-    } else {
-        DoInsertValue(pEnd, tmp);
-        if (tmp.mpEffect)
-            ((Effect*)tmp.mpEffect)->e04();
+        return;
     }
+    Effect* __restrict e;
+    {
+        EffectInfo_s00c8_aa60 tmp;
+        tmp.mpEffect = 0;
+        DoInsertValue(pEnd, tmp);
+        e = tmp.mpEffect;
+    }
+    if (e)
+        e->e04();
 }
 
 // @ 0x00c8ae20

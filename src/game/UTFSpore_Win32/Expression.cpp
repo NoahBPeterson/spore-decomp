@@ -385,8 +385,7 @@ void PairCtorStub::Dtor()
 
 // @ 0x0083d140
 ExprInsertResult ExprHashtable::insert(const eastl::string8_s0083_c900& value, TrueTag)
-{
-    const unsigned char* p = (const unsigned char*)value.mpBegin;
+{    const unsigned char* p = (const unsigned char*)value.mpBegin;
     unsigned c = 0x811c9dc5;
     unsigned ch = *p;
     while (ch != 0) {
@@ -394,7 +393,9 @@ ExprInsertResult ExprHashtable::insert(const eastl::string8_s0083_c900& value, T
         c = c * 0x1000193 ^ ch;
         ch = *p;
     }
-    unsigned n = bucket_index(value, c, (unsigned)mnBucketCount);
+    unsigned nBucketCount = (unsigned)mnBucketCount;
+    _ReadWriteBarrier();
+    unsigned n = bucket_index(value, c, nBucketCount);
     ExprNode_s0083_c900* pNode = mpBucketArray[n];
     ExprNode_s0083_c900** pBucket = mpBucketArray + n;
     for (; pNode; pNode = pNode->mpNext) {
@@ -402,7 +403,9 @@ ExprInsertResult ExprHashtable::insert(const eastl::string8_s0083_c900& value, T
             break;
     }
     if (pNode == 0) {
-        RehashRequest bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        unsigned elemCount = mnElementCount;
+        _ReadWriteBarrier();
+        RehashRequest bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, elemCount, 1);
         ExprNode_s0083_c900* pNodeNew = DoAllocateNode(value);
         if (bRehash.first) {
             n = bucket_index(value, c, bRehash.second);
@@ -413,8 +416,7 @@ ExprInsertResult ExprHashtable::insert(const eastl::string8_s0083_c900& value, T
         ++mnElementCount;
         return ExprInsertResult(pNodeNew, mpBucketArray + n, true);
     }
-    return ExprInsertResult(pNode, pBucket, false);
-}
+    return ExprInsertResult(pNode, pBucket, false);}
 
 // @ 0x0083d240
 void __stdcall EvalExpectCharThrow(const char** p, char c)

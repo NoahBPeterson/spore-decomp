@@ -4,6 +4,5 @@
                100% coverage); same vtable-slot register choice. flags /O2 /MD /Gy /TP /arch:SSE
                object-heavy); the two [esi+0x14] reloads and the NounManager
                tail-call schedule differ. flags /O2 /MD /Gy /TP /arch:SSE
-010052d0   45  id-in-vector test: complete, equivalence PASSes (333 valid, 100%
                coverage); the /0x14 magic division and loop reloads differ.
                flags /O2 /MD /Gy /TP /arch:SSE

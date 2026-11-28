@@ -2352,7 +2352,7 @@ Ent20* DestroyRange(Ent20* first, Ent20* last, Ent20* dest)
 
 // @ 0x00645510
 void UninitFillN(Ent20* dest, uint32_t n, const Ent20* v)
-{
+{    dest = *(Ent20* volatile*)&dest;
     while (n > 0) {
         if (dest) {
             dest->a = v->a; dest->b = v->b; dest->c = v->c;

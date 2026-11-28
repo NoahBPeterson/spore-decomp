@@ -9,6 +9,12 @@ extern "C" char g_1471528[];
 extern "C" char g_1471530[];
 extern "C" char g_1471540[];
 extern "C" char g_1471598[];
+extern "C" char g_146cca0[];
+extern "C" char g_146cc8c[];
+extern "C" char g_146cbc8[];
+extern "C" char g_146cbb8[];
+extern "C" char g_146cb50[];
+extern "C" char g_146c56c[];
 
 #include "game/types.h"
 #include "SP/cGameData.h"
@@ -27,6 +33,7 @@ extern "C" char g_1471598[];
 #include "SP/cLocomotiveObject.h"
 #include <stdlib.h>
 #include <math.h>
+#include <intrin.h>
 #include "SP/cCity.h"
 #include "SP/cCivData.h"
 #include "SP/cPlanet.h"
@@ -256,7 +263,7 @@ struct cInteractableObject_s00c4_04c0 {
     bool LoadModelChecked(void* model);                       // 0x00c3f890
     bool InitFromDefinition(void* p, i32 a, u32 b);           // 0x00c3fc80 (ret 0xc)
     void FUN_00c3f9a0(void* arg);                             // 0x00c3f9a0
-    void Destroy(i32 arg);                                    // 0x00c3fa70
+    void Destroy();                                           // 0x00c3fa70
 };
 struct cCombatant {
     u8   mBytes_00[0xc8];
@@ -331,7 +338,7 @@ struct cInteractiveOrnament_s00c4_04c0 : cInteractableObject_s00c4_04c0 {
     Key*  mKeysCap_254;                                       // +0x254
 
     cInteractiveOrnament_s00c4_04c0();                                   // 0x00c404c0
-    void  Dtor_00c40720(i32 arg);
+    void  Dtor_00c40720();
     bool  LoadModel_00c407d0(void* model);
     void  Attach_00c40800(void* effect);
     void  SetLifetime_00c40830(f32 seconds, u8 keepModel);
@@ -876,18 +883,18 @@ cInteractiveOrnament_s00c4_04c0::cInteractiveOrnament_s00c4_04c0()
 }
 
 // @ 0x00c40720
-void cInteractiveOrnament_s00c4_04c0::Dtor_00c40720(i32 arg)
-{
-    cCombatant* pCombat = &mCombatant_170;
-    mVtbl_00 = (void*)0x146cca0;
-    mVtbl_04 = (void*)0x146cc8c;
-    mSpatial.mVtbl_00 = (void*)0x146cbc8;
-    mVtbl_130 = (void*)0x146cbb8;
-    *(void**)pCombat->mBytes_00 = (void*)0x146cb50;
+void cInteractiveOrnament_s00c4_04c0::Dtor_00c40720()
+{    cCombatant* pCombat = &mCombatant_170;
+    mVtbl_00 = g_146cca0;
+    mVtbl_04 = g_146cc8c;
+    mSpatial.mVtbl_00 = g_146cbc8;
+    mVtbl_130 = g_146cbb8;
+    *(void**)pCombat->mBytes_00 = g_146cb50;
     if (mKeys_24c != 0 && ((u32*)mKeys_24c)[-1] != 0)
         FUN_00f47380(mKeys_24c);
     pCombat->Dtor_00bfcd00();
-    mVtbl_130 = (void*)0x146c56c;
+    mVtbl_130 = g_146c56c;
+    _ReadWriteBarrier();
     if (mpRef_168 != 0)
         mpRef_168->Release();
     if (mpRef_150 != 0)
@@ -896,7 +903,7 @@ void cInteractiveOrnament_s00c4_04c0::Dtor_00c40720(i32 arg)
         mpRef_14c->Release();
     if (mpRef_148 != 0)
         mpRef_148->Release();
-    cInteractableObject_s00c4_04c0::Destroy(arg);
+    cInteractableObject_s00c4_04c0::Destroy();
 }
 
 // @ 0x00c407d0

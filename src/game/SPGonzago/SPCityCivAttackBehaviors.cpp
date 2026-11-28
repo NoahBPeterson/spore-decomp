@@ -29,6 +29,8 @@ extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 // ---- items of slice s00d54ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gInteractionAgentTypeInfo;                         // 0x013f94d4
 extern void* gsAirRaidEffect;                                   // 0x0169ebe0
+extern void* g_vtbl_147b900;                                    // 0x0147b900
+extern void* g_vtbl_147b8ec;                                    // 0x0147b8ec
 class cCombatant {
 public:
     int GetDamageState();                                       // 0x008e7f80
@@ -1355,15 +1357,14 @@ cBehaviorSpaceTurret::~cBehaviorSpaceTurret()
 
 // @ 0x00d54fa0
 cBehaviorSpaceTurret::cBehaviorSpaceTurret()
-{
-    mpVtable = (void*)0x147b900;
-    mpRefCountVtable = (void*)0x147b8ec;
-    // eastl rbtree reset: anchor first cleared, then re-linked to itself.
-    mStateTree.mAnchor.mpNodeLeft = 0;
-    mStateTree.mAnchor.mpNodeParent = 0;
-    mStateTree.mAnchor.mnColor = 0;
-    mStateTree.mAnchor.mpNodeRight = &mStateTree.mAnchor;
-    mStateTree.mAnchor.mpNodeLeft = &mStateTree.mAnchor;
+{    mpVtable = &g_vtbl_147b900;
+    mpRefCountVtable = &g_vtbl_147b8ec;
+    _ReadWriteBarrier();
+    cRBNodeBase* pAnchor = &mStateTree.mAnchor;
+    struct Zero3 { int a, b, c; };
+    *(Zero3*)&pAnchor->mpNodeLeft = Zero3();
+    mStateTree.mAnchor.mpNodeRight = pAnchor;
+    mStateTree.mAnchor.mpNodeLeft = pAnchor;
     mStateTree.mAnchor.mpNodeParent = 0;
     mStateTree.mAnchor.mnColor = 0;
     mStateTree.mnSize = 0;
@@ -1371,8 +1372,7 @@ cBehaviorSpaceTurret::cBehaviorSpaceTurret()
     mnUnkB8 = 0;
     mAirRaidTimer.Construct();
     mbAirRaidDone = 0;
-    mnSdrBeamLifetime = 8;
-}
+    mnSdrBeamLifetime = 8;}
 
 // @ 0x00d55060
 void SpaceTurret_SampleHelix(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)

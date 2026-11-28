@@ -2341,18 +2341,20 @@ bool cTextureClassifier_s0056_d2b0::DescribeTraits(Creature_s0056_d2b0* c, float
 
 // @ 0x0056def0
 bool cClassifierRegistry::Find(uint32_t id, cIClassifier** out)
-{
-    FactoryMap_s0056_d2b0::iterator itEnd;
+{    FactoryMap_s0056_d2b0::iterator it;
     cIClassifier* c;
-    Pair2<FactoryMap_s0056_d2b0::iterator, FactoryMap_s0056_d2b0::iterator> range = mFactories.equal_range(id);
-    FactoryMap_s0056_d2b0::iterator it;
-    ScratchSlots<5>();
-    if (range.first != range.second)
-        it = range.first;
-    else
     {
-        itEnd = mFactories.end();
-        it = itEnd;
+        Pair2<FactoryMap_s0056_d2b0::iterator, FactoryMap_s0056_d2b0::iterator> range = mFactories.equal_range(id);
+        {
+            uint32_t s[5];
+        }
+        if (range.first != range.second)
+            it = range.first;
+        else
+        {
+            FactoryMap_s0056_d2b0::iterator itEnd = mFactories.end();
+            it = itEnd;
+        }
     }
     if (it != mFactories.end())
     {

@@ -466,31 +466,25 @@ void cMultiBlender::F8c0(B4 arg)
 
 // @ 0x0075a900
 int cMultiBlender::F900(void* arg)
-{
+{    int ok = 1;
     int n = mMaxAnims;
-    int ok = 1;
     for (int i = 0; i < n; ++i) {
         char* p = mInterpolators + i * (int)mInterpolatorStride;
+        int stepOk = 1;
         int* slot = *(int**)p;
-        if (slot == 0) {
-            // (*(p+4))->virt24(arg)
-            typedef int (__thiscall *Fn)(void*, void*);
-            Fn f = *(Fn*)(*(int*)(p + 4) + 0x24);
-            if (f(p, arg) != 0) { /* keep ok */ }
-            else ok = 0;
-        } else {
-            if (*slot == 0 || *(int*)(*slot + 8) != *(int*)((char*)arg + 8)) {
+        if (slot != 0) {
+            if (*slot != 0 && (_ReadWriteBarrier(), *(int*)(*slot + 8) == *(int*)((char*)arg + 8))) {
                 *slot = (int)arg;
-                typedef int (__thiscall *Fn2)(void*);
-                Fn2 f = *(Fn2*)(*(int*)(p + 4) + 0x28);
-                if (f(p) == 0) ok = 0;
             } else {
                 *slot = (int)arg;
+                stepOk = (*(int (__thiscall**)(void*))(*(int*)(p + 4) + 0x28))(p);
             }
+        } else {
+            stepOk = (*(int (__thiscall**)(void*, void*))(*(int*)(p + 4) + 0x24))(p, arg);
         }
+        ok = stepOk && ok;
     }
-    return ok;
-}
+    return ok;}
 
 // @ 0x0075a980
 void __cdecl FUN_0075a980(void* dest, unsigned char* layout, int count, int stride)

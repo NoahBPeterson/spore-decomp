@@ -2712,14 +2712,18 @@ void* SimGame::f5180(int param)
 
 // @ 0x010052d0
 char SimGame::f52d0(int id)
-{
-    int n = (*(int*)(raw + 0xe0) - *(int*)(raw + 0xdc)) / 0x14;
+{    struct Elem { int pad[3]; int m0C; int pad2; };
+    struct EmbVecV { Elem* volatile mpBegin; Elem* mpEnd; };
+    EmbVec* v = (EmbVec*)(raw + 0xdc);
+    int i = 0;
+    int n = (int)(v->mpEnd - v->mpBegin);
     if (n > 0) {
-        int* p = (int*)(*(int*)(raw + 0xdc) + 0xc);
-        for (int i = 0; i < n; ++i) {
+        int* p = &((EmbVecV*)(raw + 0xdc))->mpBegin->m0C;
+        do {
             if (*p == id) return 1;
             p += 5;
-        }
+            ++i;
+        } while (i < n);
     }
     return 0;
 }

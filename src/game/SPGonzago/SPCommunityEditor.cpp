@@ -5663,8 +5663,7 @@ void __stdcall PostEditorBehaviorMessage3(uint32_t a, uint32_t msgID)
 
 // @ 0x00d0bf80
 void cCommunityEditor_s00d0_b090::ClearResources()
-{
-    SetManipulatedObject(0);
+{    SetManipulatedObject(0);
     mpSelectedObject = 0;
     if (mpRotationNoun) {
         NounManager_s00d0_b090()->RemoveNoun((void*)mpRotationNoun);
@@ -5675,14 +5674,16 @@ void cCommunityEditor_s00d0_b090::ClearResources()
         cSPEditorBudget* b = mBudget.mpObject;
         if (b) {
             mBudget.mpObject = 0;
-            b->Dtor();
+            ((SP::cSPEditorBudget*)b)->Release();
         }
     }
     if (mEconomy.mpObject) {
         cEditorEconomy* e = mEconomy.mpObject;
         mEconomy.mpObject = 0;
-        if (--e->mnRefCount == 0) {
-            e->mnRefCount = 1;
+        const int n = (*(volatile int*)&e->mnRefCount += -1);
+        if (n == 0) {
+            *(volatile int*)&e->mnRefCount = 1;
+            _ReadWriteBarrier();
             e->Dtor(1);
         }
     }
@@ -5690,8 +5691,7 @@ void cCommunityEditor_s00d0_b090::ClearResources()
     if (c) {
         mpCommunity.mpObject = 0;
         c->Release();
-    }
-}
+    }}
 
 // @ 0x00d0c010
 namespace SP {
