@@ -6997,32 +6997,36 @@ void FUN_01066720(int* key)
     SetWindowImage(w, local, -1);
 }
 
-// 0x01066780: not byte-exact; the byte-exact version is the lifted one in match/slices/s01066780/s01066780.cpp
+// @ 0x01066780
 bool SpaceZoom::FUN_01066780(int unused, InputEvent* ev)
 {
     (void)unused;
-    if (!mp258) return true;
-    if (ev->key == 0x1b) {
-        if (ev->flags != 1) return true;
-        int id = ((EvObj*)ev->obj)->GetId();
-        void* z;
-        if (id == 0x7edb1e8) z = mZoomBegin[0];
-        else if (id == 0x7edb1e9) z = mZoomBegin[1];
-        else if (id == 0x7edb1ea) z = mZoomBegin[2];
-        else return true;
-        if (!z) return true;
-        ((TextZoomName*)z)->Activate(0);
-        return true;
-    }
-    if (ev->key == 0x1c) {
-        if (ev->flags != 1) return true;
-        int id = ((EvObj*)ev->obj)->GetId();
-        void* z;
-        if (id == 0x7edb1e8) z = mZoomBegin[0];
-        else if (id == 0x7edb1e9) z = mZoomBegin[1];
-        else if (id == 0x7edb1ea) z = mZoomBegin[2];
-        else return true;
-        if (z) ((TextZoomName*)z)->Deactivate(0);
+    if (mp258) {
+        if (ev->key == 0x1b) {
+            if (ev->flags == 1) {
+                int id = ((EvObj*)ev->obj)->GetId();
+                if (id == 0x7edb1e8) {
+                    void* z = mZoomBegin[0];
+                    if (z) { ((TextZoomName*)z)->Activate(0); return true; }
+                } else if (id == 0x7edb1e9) {
+                    void* z = mZoomBegin[1];
+                    if (z) { ((TextZoomName*)z)->Activate(0); return true; }
+                } else if (id == 0x7edb1ea) {
+                    void* z = mZoomBegin[2];
+                    if (z) { ((TextZoomName*)z)->Activate(0); return true; }
+                }
+            }
+        } else if (ev->key == 0x1c) {
+            if (ev->flags == 1) {
+                int id = ((EvObj*)ev->obj)->GetId();
+                void* z;
+                if (id == 0x7edb1e8) z = mZoomBegin[0];
+                else if (id == 0x7edb1e9) z = mZoomBegin[1];
+                else if (id == 0x7edb1ea) z = mZoomBegin[2];
+                else return true;
+                if (z) ((TextZoomName*)z)->Deactivate(0);
+            }
+        }
     }
     return true;
 }
