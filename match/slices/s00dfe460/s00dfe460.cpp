@@ -592,7 +592,7 @@ void cUISpaceRes::Destroy() {
 // ===========================================================================
 //  0x00dff130  element-wise assign for the 0x27e8 class (from a fresh object)
 // ===========================================================================
-// 0x00dff130: not byte-exact; the byte-exact version is the lifted one in match/slices/s00dff130/s00dff130.cpp
+// 0x00dff130: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPGalaxyGameEntry.cpp
 void* ElemB::Init(void* o) {
     void* s = this;
     ((Buf3c*)s)->Copy(o);

@@ -3,3 +3,4 @@ slices/s00e686c0/s00e686c0.cpp  ?FUN_00e68870@@YA_NPAUcCell@@0PAUCellFilter@@@Z 
 slices/s00e686c0/s00e686c0.cpp  ?FUN_00e68910@@YA_NPAUcCell@@0PAUCellFilter@@@Z  00e68910  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e686c0/s00e686c0.cpp  ?FUN_00e68cd0@@YA_NPAUcCell@@@Z  00e68cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e686c0/s00e686c0.cpp  ?FUN_00e69580@@YAHPAUcCell@@@Z  00e69580  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e686c0/s00e686c0.cpp  ?FUN_00e693f0@@YAHHPAHMM0@Z  00e693f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

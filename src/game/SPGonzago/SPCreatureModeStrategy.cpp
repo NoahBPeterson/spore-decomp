@@ -2315,7 +2315,6 @@ typedef signed   int     i32;
 typedef unsigned __int64 u64_s00d4_7630;
 typedef float            f32;
 typedef double           f64;
-void FUN_00f473a0(void* p);                 // operator delete (0x00f473a0, pool entry)
 void FUN_00d38f40();                         // 0x00d38f40 (ecx = this)
 struct cNodePool {
     u8      pad_00[4];                          // +0x00
@@ -7357,7 +7356,10 @@ BigC* __fastcall FUN_00d47380(BigC* self, void* dummy, void* p2, void* p3)
   return self;
 }
 
-// 0x00d473e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d473e0/s00d473e0.cpp
+extern const char g_simulatorName_13f09b4[]; // 0x013f09b4 "Simulator"
+extern const char g_allocFile_13ebb38[];     // 0x013ebb38 EASTL allocator.h path
+
+// @ 0x00d473e0
 void* __fastcall FUN_00d473e0(void* self, void* dummy, u32 arg)
 {
   (void)dummy;
@@ -7365,8 +7367,8 @@ void* __fastcall FUN_00d473e0(void* self, void* dummy, u32 arg)
   if (obj != 0) {
     *(void**)((char*)self + 0x1c) = *(void**)obj;
   } else {
-    obj = (BigC*)FUN_00f473a0(*(void**)((char*)self + 0x2c), (const char*)0x13f09b4, 0, 0,
-                               (const char*)0x13ebb38, 0xd1);
+    void* alloc = *(void**)((char*)self + 0x2c); // a named local: Color colours it, the scratch rotation stays put
+    obj = (BigC*)FUN_00f473a0(alloc, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
   }
   if (obj != 0) {
     obj->CopyCtor((void*)arg);
@@ -7509,7 +7511,7 @@ void cContentValidationSummarizer_s00d4_7630::FUN_00d47850()
             mVtbl_00 = (void*)&vtbl_cContentValidationSummarizer_013ec458;
             return;
         }
-        FUN_00f473a0(p);
+        FUN_00f47380(p);
     }
     mVtbl_00 = (void*)&vtbl_cContentValidationSummarizer_013ec458;
 }

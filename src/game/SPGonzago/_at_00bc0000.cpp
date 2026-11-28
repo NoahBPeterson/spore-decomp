@@ -4251,10 +4251,11 @@ void SimClass::Destroy()
     BaseDtor();
 }
 
-// 0x00bc7110: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bc7110/s00bc7110.cpp
+// @ 0x00bc7110
 Sub* SubVec::Erase(Sub* first, Sub* last)
 {
-    Sub* newEnd = ShiftTail(last, e, first);
+    Sub* end = e;
+    Sub* newEnd = ShiftTail(last, end, first);
     Sub* oldEnd = e;
     for (Sub* p = newEnd; p < oldEnd; ++p)
         SubDtor(p);

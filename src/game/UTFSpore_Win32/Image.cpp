@@ -90,21 +90,27 @@ void* __cdecl    GetGlobalImageTable();                  // 0x00957B00
 void  __cdecl    ProcessPendingTextures();               // 0x00957D30
 // ---- items of slice s009579f0 end
 
-// 0x00957b00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00957b00/s00957b00.cpp
+// the function-local static ImageTable (0x0166b140), its guard bits (0x0166b188) and the cached pointer (0x0166b130)
+extern ImageTable  g_imageTable_166b140;
+extern unsigned    g_imageTableGuard_166b188;
+extern ImageTable* g_imageTablePtr_166b130;
+extern "C" void __cdecl ImageTableAtExit();  // 0x013c1110 the table's atexit destructor
+
+// @ 0x00957b00
 void* __cdecl GetGlobalImageTable()
 {
-    void* r = *(void**)0x166b130;
+    ImageTable* r = g_imageTablePtr_166b130;
     if (r == 0) {
-        if ((*(unsigned*)0x166b188 & 1) == 0) {
-            *(unsigned*)0x166b188 |= 1;
-            ((Ext*)0x166b140)->ctor(0, 1);
-            *(int*)0x166b170 = 0;
-            *(int*)0x166b174 = 0;
-            *(int*)0x166b178 = 0;
-            EA_atexit((void*)0x13c1110);
+        if ((g_imageTableGuard_166b188 & 1) == 0) {
+            g_imageTableGuard_166b188 |= 1;
+            ((Ext*)&g_imageTable_166b140)->ctor(0, 1);
+            g_imageTable_166b140.begin = 0;
+            g_imageTable_166b140.end = 0;
+            g_imageTable_166b140.cap = 0;
+            EA_atexit((void*)&ImageTableAtExit);
         }
-        r = (void*)0x166b140;
-        *(void**)0x166b130 = r;
+        r = &g_imageTable_166b140;
+        g_imageTablePtr_166b130 = r;
     }
     return r;
 }

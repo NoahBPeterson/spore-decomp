@@ -7,3 +7,4 @@ slices/s01159630/s01159630.cpp  ?ReaderTable_Init2@core@audio@rw@@YAXXZ  011597d
 slices/s01159630/s01159630.cpp  ?ReaderTable_Init3@core@audio@rw@@YAXXZ  01159810  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01159630/s01159630.cpp  ?InstallDoInsertValue@core@audio@rw@@YAHPAX@Z  01159850  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01159630/s01159630.cpp  ??1HELPER_CEALayer3@core@audio@rw@@QAE@XZ  01159920  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01159630/s01159630.cpp  ?ReaderTable_Init1@core@audio@rw@@YAXXZ  01159760  /O2 /MD /Gy /TP /arch:SSE /fp:fast

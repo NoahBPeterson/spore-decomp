@@ -3233,21 +3233,25 @@ void QuadMgr::Destroy()
     mp208 = 0;
 }
 
-// 0x00f6bc10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f6bc10/s00f6bc10.cpp
+// @ 0x00f6bc10
 namespace TE {
 void cTerrainEditor::ResetEditor()
 {
-    if (mpSphere != 0)
+    if (cTerrainSphere* sphere = mpSphere)
     {
-        mpSphere->OnEnter();
+        sphere->OnEnter();
         if (!mpSphere->IsReady())
             mpSphere->Reset();
     }
     g_gateList.Reset();
     g_gateList.mpNext = &g_gateList;
     g_gateList.mpPrev = &g_gateList;
-    for (int i = 0; i < 6; i++)
-        ClearRect(mRectsE0[i]);
+    ClearRect(mRectsE0[0]);
+    ClearRect(mRectsE0[1]);
+    ClearRect(mRectsE0[2]);
+    ClearRect(mRectsE0[3]);
+    ClearRect(mRectsE0[4]);
+    ClearRect(mRectsE0[5]);
 }
 }  // namespace TE
 

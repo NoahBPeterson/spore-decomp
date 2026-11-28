@@ -688,7 +688,7 @@ void Ctl::SetFrame(u32 handle, float frame)
 }
 
 // 011fdc00 -- clamp the loop length and advance
-// 0x011fdc00: not byte-exact; the byte-exact version is the lifted one in match/slices/s011fdc00/s011fdc00.cpp
+// @ 0x011fdc00
 void Ctl::Advance(float dt)
 {
     u8* s = (u8*)this;
@@ -696,7 +696,7 @@ void Ctl::Advance(float dt)
     {
         float t = *(float*)(s + 0x20) + dt;
         if (t > *(float*)(s + 0x44))
-            *(u32*)(s + 0x44) = 0;
+            *(float*)(s + 0x44) = 0.0f;
     }
     ((Ctl*)s)->Advance2(dt);
 }

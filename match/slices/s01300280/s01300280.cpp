@@ -76,18 +76,31 @@ void init_166aab4()
     *(void**)g_166aab4 = GetDefaultAllocator0();
 }
 
-// 0x01300760: not byte-exact; the byte-exact version is the lifted one in match/slices/s01300760/s01300760.cpp
+// the object at 0x0166b194 (vftable 0x0154df28): count 1, two float weights, an allocator, three zeroed words
+extern "C" char g_vtbl_154df28[];
+struct AllocHolder166b194 {
+    void*  vtbl;      // +0x00
+    int    count;     // +0x04
+    int    used;      // +0x08
+    float  weightA;   // +0x0c
+    float  weightB;   // +0x10
+    int    head;      // +0x14
+    void*  allocator; // +0x18
+    int    tail;      // +0x1c
+};
+extern AllocHolder166b194 g_holder_166b194;
+
+// @ 0x01300760
 void init_166b194()
 {
-    void* a = GetDefaultAllocator0();
-    *(void**)0x166b1ac = a;
-    *(float*)0x166b1a0 = 1.0f;
-    *(float*)0x166b1a4 = 2.0f;
-    *(int*)0x166b1b0 = 0;
-    *(int*)0x166b198 = 1;
-    *(void**)0x166b194 = (void*)0x154df28;
-    *(int*)0x166b19c = 0;
-    *(int*)0x166b1a8 = 0;
+    g_holder_166b194.allocator = GetDefaultAllocator0();
+    g_holder_166b194.weightA = 1.0f;
+    g_holder_166b194.weightB = 2.0f;
+    g_holder_166b194.tail = 0;
+    g_holder_166b194.count = 1;
+    g_holder_166b194.vtbl = g_vtbl_154df28;
+    g_holder_166b194.used = 0;
+    g_holder_166b194.head = 0;
     atexit(&FUN_013c1150);
 }
 

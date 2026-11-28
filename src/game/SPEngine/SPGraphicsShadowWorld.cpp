@@ -744,8 +744,7 @@ void  FUN_0077fa70(void* out, void* first, void* last, void* dst, void* extra);
 void* FUN_00760ba0(void* first, void* last, void* dst);
 void __fastcall FUN_0077f6a0(void* self);
 void  FUN_00777ae0(int a, int b, int c);
-void  FUN_00780810(void* self);
-void  FUN_0077f980(void* self);
+void __fastcall FUN_00780810(void* self);   // the shadow world in ecx
 struct ShadowSub {
     char pad0[4];
     char mUnk4;
@@ -1502,7 +1501,7 @@ void cShadowUpdater::UpdateShadows()
     mLightBias = -(mLightBiasScale * mLightDirScale);
 }
 
-// 0x007819d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007819d0/s007819d0_lifted.cpp
+// @ 0x007819d0
 void ShadowSub::TryApply(int other)
 {
     ShadowSub* self = this;
@@ -1516,7 +1515,7 @@ void ShadowSub::TryApply(int other)
             FUN_00780810((char*)self - 8);
             return;
         }
-        FUN_0077f980((char*)self - 8);
+        FUN_0077f980((cShadowWorld_s0077_f020*)((char*)self - 8));
         return;
     }
     FUN_00777ae0(0x223, 0, 0);

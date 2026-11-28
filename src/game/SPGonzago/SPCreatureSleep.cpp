@@ -196,10 +196,11 @@ void SP::SLEEP_Deactivate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, i
     self->FUN_00c14750(0);
 }
 
-// 0x00d705b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d705b0/s00d705b0.cpp
+// @ 0x00d705b0
 float FUN_00d705b0(SP::cSPCreatureBase_s00d7_0080* self)
 {
-    SP::cSPCreatureBase_s00d7_0080* c = self->GetHomeInfo()->m164;
+    SP::cSPCreatureBase_s00d7_0080** slot = &self->GetHomeInfo()->m164;
+    SP::cSPCreatureBase_s00d7_0080* c = *slot;
     if (c && c->mpBehaviorTree->m1d8 == 0x2d852f4 && (c->mFlags.raw & 0x400))
         return 1.0f;
     return 0.0f;

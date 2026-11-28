@@ -3549,7 +3549,6 @@ void  __cdecl SPUIHelpers_EndModal(void* p, int a, int b);              // 0x008
 void* __cdecl SPUIHelpers_GetMainWindowArea_s00df_5670(Vec4* out);                 // 0x00805ea0 (ret 4)
 Obj*  __cdecl SP_App();                                                 // 0x0067dd10
 Obj*  __cdecl SP_StarManager();                                         // 0x00b3d2a0
-void  __cdecl FUN_00df5610(float f);                                    // 0x00df5610 (ret 4)
 void  __cdecl FUN_00de3c70(void* p, float* a, float* b);                // 0x00de3c70 (ret 0xc)
 void  __cdecl FUN_00e00670(uint a, void* b);                            // 0x00e00670 (ret 8)
 void  __cdecl FUN_00e00650(uint a, void* b);                            // 0x00e00650 (ret 8)
@@ -3603,6 +3602,7 @@ struct cDownloadDialog {
     cSPUILayout_s00df_5670* Layout() { return (cSPUILayout_s00df_5670*)((char*)this + 0x54); }
     cSPUILayout_s00df_5670* LayoutB() { return (cSPUILayout_s00df_5670*)((char*)this + 0x0c); }
 
+    void   FUN_00df5610(float t);       // 0x00df5610 (ret 4)
     void   FUN_00df5670(char b);        // 0x00df5670 (ret 4)
     void   FUN_00df57d0(int b);         // 0x00df57d0 (ret 4)
     bool   FUN_00df5830(void* retaddr); // 0x00df5830 (ret 4)
@@ -15891,7 +15891,7 @@ cDownloadDialog* __fastcall cDownloadDialog_ctor_5940(cDownloadDialog* self)
     return self;
 }
 
-// 0x00df59c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00df59c0/s00df59c0.cpp
+// @ 0x00df59c0
 bool cDownloadDialog::FUN_00df59c0(void* p)
 {
     uint key[3];
@@ -15902,26 +15902,25 @@ bool cDownloadDialog::FUN_00df59c0(void* p)
     if (!lay->Init(key, 1, 0x5b598fa))
         return false;
     IWinNode* w = (IWinNode*)lay->FindWindowByID(0x431e538, 1);
-    if (!w) {
-        lay->Shutdown(1);
-        return false;
+    if (w) {
+        w->v104(this);
+        IWinNode* w2 = (IWinNode*)lay->FindWindowByID(0x5d68ee8, 1);
+        if (w2) {
+            Vec4* r = w2->v34();
+            m_r34 = r->x;
+            m_r38 = r->y;
+            m_r3c = r->z;
+            m_r40 = r->w;
+            ((WinTextRef*)((char*)this + 0x30))->operator=(w2);
+            m_progress = 0.0f;
+            FUN_00df5610(0.0f);
+        }
+        *(void**)((char*)this + 0x48) = p;
+        *(int*)((char*)this + 0x4c) = *(int*)((char*)p + 0x58);
+        return true;
     }
-    w->v104(this);
-    IWinNode* w2 = (IWinNode*)lay->FindWindowByID(0x5d68ee8, 1);
-    if (w2) {
-        Vec4* r = w2->v34();
-        m_r34 = r->x;
-        m_r38 = r->y;
-        m_r3c = r->z;
-        m_r40 = r->w;
-        ((WinTextRef*)((char*)this + 0x30))->operator=(w2);
-        m_progress = 0.0f;
-        FUN_00df5610(0.0f);
-    }
-    *(void**)((char*)this + 0x48) = p;
-    *(int*)((char*)this + 0x4c) = *(int*)((char*)p + 0x58);
-    (void)w2;
-    return true;
+    lay->Shutdown(1);
+    return false;
 }
 
 // @ 0x00df5aa0
@@ -19569,7 +19568,7 @@ void cUISpaceRes::Destroy()
     mpVtbl00 = (void*)g_13eb938;
 }
 
-// 0x00dff130: not byte-exact; the byte-exact version is the lifted one in match/slices/s00dff130/s00dff130.cpp
+// @ 0x00dff130
 void* ElemB::Init(void* o)
 {
     void* s = this;
@@ -19578,11 +19577,13 @@ void* ElemB::Init(void* o)
     *(uint32_t*)((char*)s + 0x78) = *(uint32_t*)((char*)o + 0x78);
     *(uint8_t*)((char*)s + 0x7c) = *(uint8_t*)((char*)o + 0x7c);
     *(uint32_t*)((char*)s + 0x80) = *(uint32_t*)((char*)o + 0x80);
-    *(void**)((char*)s + 0x84) = (char*)s + 0x9c;
-    *(void**)((char*)s + 0x88) = (char*)s + 0x9c;
-    *(void**)((char*)s + 0x98) = 0;
-    *(void**)((char*)s + 0x8c) = (char*)s + 0x534;
-    ((V188*)((char*)s + 0x84))->Assign((V188*)((char*)o + 0x84));
+    V188* v = (V188*)((char*)s + 0x84);
+    char* buf = (char*)v + 0x18;   // inline storage
+    v->b = buf;
+    v->e = buf;
+    *(uint32_t*)((char*)v + 0x14) = 0;
+    v->cap = buf + 0x498;
+    v->Assign((V188*)((char*)o + 0x84));
     return s;
 }
 

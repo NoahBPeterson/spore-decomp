@@ -760,15 +760,16 @@ void* __stdcall f_801100(int unused, void* alloc)
   return 0;
 }
 
-// 0x00802890: not byte-exact; the byte-exact version is the lifted one in match/slices/s00802890/s00802890.cpp
+// @ 0x00802890
 void* C_802890::f(void* want)
 {
   void* w = ((CursorLayout*)((char*)this + 0x10))->FindWindowByID(0x14a4606, 1);
-  if (!w)
-    return 0;
-  if (((void* (__thiscall*)(void*))((*(void***)w)[0x1c / 4]))(w) == want)
-    return w;
-  return ((void* (__thiscall*)(void*, void*, int))((*(void***)w)[0xf0 / 4]))(w, want, 1);
+  if (w) {
+    if (((void* (__thiscall*)(void*))((*(void***)w)[0x1c / 4]))(w) == want)
+      return w;
+    return ((void* (__thiscall*)(void*, void*, int))((*(void***)w)[0xf0 / 4]))(w, want, 1);
+  }
+  return 0;
 }
 
 // @ 0x008028e0
