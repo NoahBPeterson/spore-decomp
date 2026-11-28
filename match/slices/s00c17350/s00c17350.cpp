@@ -215,7 +215,7 @@ uint32_t cSPCreatureBase::CreateBodyEffect(uint32_t kind, uint32_t a, uint32_t b
 // ---------------------------------------------------------------------------
 // 0x00c17cc0  checked body-effect creation (guards on a live effect)
 // ---------------------------------------------------------------------------
-// 0x00c17cc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c17cc0/s00c17cc0.cpp
+// 0x00c17cc0: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPCreatureBase.cpp
 uint32_t cSPCreatureBase::CreateBodyEffectChecked(bool flag, uint32_t kind, uint32_t a,
                                                   uint32_t e, uint32_t b)
 {

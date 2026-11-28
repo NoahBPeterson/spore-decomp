@@ -11976,27 +11976,24 @@ uint32_t cSPCreatureBase_s00c1_7350::CreateBodyEffect(uint32_t kind, uint32_t a,
     return 0;
 }
 
-// 0x00c17cc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c17cc0/s00c17cc0.cpp
+// @ 0x00c17cc0
 uint32_t cSPCreatureBase_s00c1_7350::CreateBodyEffectChecked(bool flag, uint32_t kind, uint32_t a, uint32_t e, uint32_t b)
 {
     if (flag != 0) {
-        if (mBody != 0) {
-            cEffectEntry* found = mBody->mAnim->FindEffect(e);
-            if (found != 0) {
-                cEffectSlot* eff = found->mEffect;
-                if (eff != 0 && eff->IsActive()) {
-                    return 0;
-                }
-            }
+        cBodyAnim* anim;
+        cEffectEntry* found;
+        cEffectSlot* eff;
+        // an effect of this kind already playing: nothing to do
+        if (mBody == 0 || (anim = mBody->mAnim, found = anim->FindEffect(e)) == 0 || (eff = found->mEffect) == 0 ||
+            !eff->IsActive()) {
+            BodyEffectNotify(e, 1);
+            uint32_t part;
+            if (QueryCreatureBodyParts(this, kind, &part, 1) != 0)
+                return MakeBodyEffect(part, a, e);
         }
-        BodyEffectNotify(e, 1);
-        uint32_t part;
-        if (QueryCreatureBodyParts(this, kind, &part, 1) != 0) {
-            return MakeBodyEffect(part, a, e);
-        }
-        return 0;
+    } else {
+        BodyEffectNotify(e, b);
     }
-    BodyEffectNotify(e, b);
     return 0;
 }
 
