@@ -102,14 +102,14 @@ extern "C" int __fastcall FUN_00a98b00(char* self, int edx_unused, int a4)
             if ((unsigned int)(t1030) < (unsigned int)*(int*)((char*)(t1031) + 8)) {
                 t1032 = (int)(t1030 + (int)12);
                 *(int*)((char*)(t1031) + 4) = (int)(t1032);
-                if (t1030 == (int)0) goto La98b87;
-                *(float*)((char*)(t1030)) = (float)(*(float*)((char*)(t1026)));
-                *(float*)((char*)(t1030) + 4) = (float)(*(float*)((char*)(t1026) + 4));
-                *(float*)((char*)(t1030) + 8) = (float)(*(float*)((char*)(t1026) + 8));
-                goto La98b87;
+                if (t1030 != (int)0) {
+                    *(float*)((char*)(t1030)) = (float)(*(float*)((char*)(t1026)));
+                    *(float*)((char*)(t1030) + 4) = (float)(*(float*)((char*)(t1026) + 4));
+                    *(float*)((char*)(t1030) + 8) = (float)(*(float*)((char*)(t1026) + 8));
+                }
+            } else {
+                ((C_007ed1b0*)(t1031))->FUN_007ed1b0((unsigned int)(t1030), (unsigned int)(t1026));
             }
-            ((C_007ed1b0*)(t1031))->FUN_007ed1b0((unsigned int)(t1030), (unsigned int)(t1026));
-            La98b87:;
             t1018 = (int)((int)(a4));
             t1019 = (int)(t1019 + (int)1);
         } while (t1019 < t1018);

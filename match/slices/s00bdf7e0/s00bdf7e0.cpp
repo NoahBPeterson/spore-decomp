@@ -48,16 +48,16 @@ extern "C" void __fastcall FUN_00bdf7e0(char* self, int edx_unused, int a4)
                 if ((unsigned int)(t1022) < (unsigned int)*(int*)((char*)(t1006) + 8)) {
                     t1023 = (int)(t1022 + (int)8);
                     *(int*)((char*)(t1006) + 4) = (int)(t1023);
-                    if (t1022 == (int)0) goto Lbdf858;
-                    *(int*)((char*)(t1022)) = (int)(t1021);
-                    *(int*)((char*)(t1022) + 4) = (int)(t1020);
-                    goto Lbdf858;
+                    if (t1022 != (int)0) {
+                        *(int*)((char*)(t1022)) = (int)(t1021);
+                        *(int*)((char*)(t1022) + 4) = (int)(t1020);
+                    }
+                } else {
+                    t1024 = (int)((int)&v_l8);
+                    t1025 = (int)(t1006);
+                    ((C_00b534c0*)(t1025))->FUN_00b534c0((unsigned int)(t1022), (unsigned int)(t1024));
                 }
-                t1024 = (int)((int)&v_l8);
-                t1025 = (int)(t1006);
-                ((C_00b534c0*)(t1025))->FUN_00b534c0((unsigned int)(t1022), (unsigned int)(t1024));
             }
-            Lbdf858:;
             t1014 = (int)FUN_00921580((unsigned int)(t1017));
             t1017 = (int)(t1014);
         } while (t1017 != t1018);

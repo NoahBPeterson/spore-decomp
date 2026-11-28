@@ -94,16 +94,17 @@ extern "C" void __fastcall FUN_00b04420(char* self, int edx_unused, int a4)
             if (t1029 != t1004) {
                 ((il2c_vc3*)(t1029))->s1();
             }
-            if ((unsigned int)(t1002_r) >= (unsigned int)*(int*)((char*)(t1006) + 32)) {
-                if ((unsigned int)(t1002_r) < (unsigned int)*(int*)((char*)(t1006) + 36)) {
-                    t1034 = (int)(*(int*)((char*)(t1006) + 24));
-                    *(int*)((char*)(t1002_r)) = (int)(t1034);
-                    *(int*)((char*)(t1006) + 24) = (int)(t1002_r);
-                    goto Lb044a4;
+            do {
+                if ((unsigned int)(t1002_r) >= (unsigned int)*(int*)((char*)(t1006) + 32)) {
+                    if ((unsigned int)(t1002_r) < (unsigned int)*(int*)((char*)(t1006) + 36)) {
+                        t1034 = (int)(*(int*)((char*)(t1006) + 24));
+                        *(int*)((char*)(t1002_r)) = (int)(t1034);
+                        *(int*)((char*)(t1006) + 24) = (int)(t1002_r);
+                        break;
+                    }
                 }
-            }
-            FUN_00f47380((unsigned int)(t1002_r));
-            Lb044a4:;
+                FUN_00f47380((unsigned int)(t1002_r));
+            } while (0);
             t1002_r = (int)(t1013);
         } while (t1013 != t1004);
     }
