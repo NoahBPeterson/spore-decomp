@@ -171,7 +171,7 @@ struct ShadowSub {
     void TryApply(int other);
 };
 
-// 0x007819d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007819d0/s007819d0_lifted.cpp
+// 0x007819d0: not byte-exact; the byte-exact version is in src/game/SPEngine/SPGraphicsShadowWorld.cpp
 void ShadowSub::TryApply(int other)
 {
     ShadowSub* self = this;

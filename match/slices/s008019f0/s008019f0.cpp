@@ -261,7 +261,7 @@ bool __fastcall Sub_8028e0(void* self) {
   return true;
 }
 
-// 0x00802890: not byte-exact; the byte-exact version is the lifted one in match/slices/s00802890/s00802890.cpp
+// 0x00802890: not byte-exact; the byte-exact version is in src/game/Spui/_at_00800000.cpp
 struct C_802890 { void* f(void* want); };
 void* C_802890::f(void* want) {
   void* w = ((CursorLayout*)((char*)this + 0x10))->FindWindowByID(0x14a4606, 1);

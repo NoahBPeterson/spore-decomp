@@ -1187,7 +1187,7 @@ const char* cEffectsManager_s00a6_d020::GetStatsString()
 }
 }}  // namespace EA::Swarm
 
-// 0x00a6d730: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a6d730/s00a6d730.cpp
+// @ 0x00a6d730
 namespace EA { namespace Swarm {
 bool cEffectsManager_s00a6_d020::GetEffectInfo(int a, const char* name)
 {
@@ -1198,7 +1198,8 @@ bool cEffectsManager_s00a6_d020::GetEffectInfo(int a, const char* name)
     for (int i = 0; i < n; ++i) {
         ICollection* c = mCollectionsBegin[i];
         if (c != 0) {
-            if (c->v3c(a, mName.mpBegin) != 0)
+            const char* key = mName.mpBegin;   // a named local: its globreg orders the colouring as in retail
+            if (c->v3c(a, key) != 0)
                 return true;
         }
     }
