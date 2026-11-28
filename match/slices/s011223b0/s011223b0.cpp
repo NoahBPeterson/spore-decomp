@@ -42,27 +42,23 @@ extern "C" int __cdecl FUN_011223b0(int a4, int a8, int a12, int a16, int a20, i
     *(int*)&(a8) = (int)(t1007);
     t1018 = (unsigned char)((int)1);
     if (t1004 == t1013) {
-        if (t1007 != t1016) {
-            if (t1007 != t1017) goto L1122406;
+        if (t1007 == t1016 || t1007 == t1017) {
+            t1019 = (int)((int)(a16));
+            if ((unsigned char)*(unsigned char*)((char*)(t1019)) != (unsigned char)0) {
+                t1018 = (unsigned char)((int)0);
+            }
+            *(unsigned char*)((char*)(t1019)) = (unsigned char)((int)1);
+            t1007 = (int)((int)(a8));
         }
-        t1019 = (int)((int)(a16));
-        if ((unsigned char)*(unsigned char*)((char*)(t1019)) != (unsigned char)0) {
-            t1018 = (unsigned char)((int)0);
+        if (t1010 == t1016 || t1010 == t1017) {
+            t1020 = (int)((int)(a20));
+            if ((unsigned char)*(unsigned char*)((char*)(t1020)) != (unsigned char)0) {
+                t1018 = (unsigned char)((int)0);
+            }
+            *(unsigned char*)((char*)(t1020)) = (unsigned char)((int)1);
+            t1007 = (int)((int)(a8));
         }
-        *(unsigned char*)((char*)(t1019)) = (unsigned char)((int)1);
-        t1007 = (int)((int)(a8));
-        L1122406:;
-        if (t1010 != t1016) {
-            if (t1010 != t1017) goto L1122422;
-        }
-        t1020 = (int)((int)(a20));
-        if ((unsigned char)*(unsigned char*)((char*)(t1020)) != (unsigned char)0) {
-            t1018 = (unsigned char)((int)0);
-        }
-        *(unsigned char*)((char*)(t1020)) = (unsigned char)((int)1);
-        t1007 = (int)((int)(a8));
     }
-    L1122422:;
     if (t1004 == t1016) {
         if (t1007 == t1017) {
             t1021 = (int)((int)(a16));
@@ -79,19 +75,13 @@ extern "C" int __cdecl FUN_011223b0(int a4, int a8, int a12, int a16, int a20, i
             *(unsigned char*)((char*)(t1022)) = (unsigned char)((int)1);
         }
     }
-    if (t1007 == t1013) {
-        if (t1010 == t1016) goto L112245e;
-        if (t1010 == t1017) goto L112245e;
+    if (!(t1007 != t1013 || !(t1010 == t1016 || t1010 == t1017)) || !(t1007 != t1016 || t1010 != t1017)) {
+        t1023 = (int)((int)(a24));
+        if ((unsigned char)*(unsigned char*)((char*)(t1023)) != (unsigned char)0) {
+            t1018 = (unsigned char)((int)0);
+        }
+        *(unsigned char*)((char*)(t1023)) = (unsigned char)((int)1);
     }
-    if (t1007 != t1016) goto L112246c;
-    if (t1010 != t1017) goto L112246c;
-    L112245e:;
-    t1023 = (int)((int)(a24));
-    if ((unsigned char)*(unsigned char*)((char*)(t1023)) != (unsigned char)0) {
-        t1018 = (unsigned char)((int)0);
-    }
-    *(unsigned char*)((char*)(t1023)) = (unsigned char)((int)1);
-    L112246c:;
     t1024 = (int)((int)(a4));
     *(unsigned char*)((char*)(t1024)) = (unsigned char)(t1018);
     return (int)(t1024);

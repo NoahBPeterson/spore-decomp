@@ -15,16 +15,13 @@ extern "C" int __fastcall FUN_011037e0(char* self, int edx_unused, int a4)
     *(int*)((char*)(t1001)) = (int)((int)1036831949);
     *(int*)((char*)(t1001) + 4) = (int)((int)1000);
     *(int*)((char*)(t1001) + 8) = (int)((int)10);
-    switch ((unsigned int)(t1003)) { case 0: goto L110381d; case 1: goto L110380d; default: goto L1103823; }
-    goto L110380d;
-    goto L110381d;
-    goto L1103823;
-    L110380d:;
-    *(int*)((char*)(t1001)) = (int)((int)1028443341);
-    *(int*)((char*)(t1001) + 8) = (int)((int)30);
-    return (int)(t1001);
-    L110381d:;
-    *(int*)((char*)(t1001)) = (int)((int)1045220557);
-    L1103823:;
+    switch ((unsigned int)(t1003)) {
+      case 1:
+        *(int*)((char*)(t1001)) = (int)((int)1028443341);
+        *(int*)((char*)(t1001) + 8) = (int)((int)30);
+        return (int)(t1001);
+      case 0:
+        *(int*)((char*)(t1001)) = (int)((int)1045220557);
+    }
     return (int)(t1001);
 }

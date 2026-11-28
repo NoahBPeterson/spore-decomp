@@ -49,22 +49,26 @@ extern "C" int __cdecl FUN_011e5ff0(int a4, int a8)
         t1018 = (int)FUN_011e58f0();
         t1021 = (int)(*(int*)((char*)(t1018)));
         if (t1021 != (int)0) {
-            L11e6033:;
-            t1022 = (int)(*(int*)((char*)(t1021) + 288));
-            if (t1022 != (int)0) {
-                t1023 = (int)((int)&v_l16);
-                t1024 = (int)(t1022 + (int)4);
-                t1025 = (int)FUN_011e8bd0((unsigned int)(t1024), (unsigned int)(t1023));
-                if (t1025 == (int)0) goto L11e6060;
-                t1021 = (int)(*(int*)((char*)(t1021)));
-                if (t1021 != (int)0) goto L11e6033;
+            for (;;) {
+                t1022 = (int)(*(int*)((char*)(t1021) + 288));
+                if (t1022 != (int)0) {
+                    t1023 = (int)((int)&v_l16);
+                    t1024 = (int)(t1022 + (int)4);
+                    t1025 = (int)FUN_011e8bd0((unsigned int)(t1024), (unsigned int)(t1023));
+                    if (t1025 == (int)0) {
+                        t1032 = (int)(t1021);
+                        return (int)(t1032);
+                    }
+                    t1021 = (int)(*(int*)((char*)(t1021)));
+                    if (t1021 != (int)0) {
+                        continue;
+                    }
+                }
+                break;
             }
         }
         t1029 = (int)((int)0);
         return (int)(t1029);
-        L11e6060:;
-        t1032 = (int)(t1021);
-        return (int)(t1032);
     }
     t1034 = (unsigned char)(*(unsigned char*)((char*)(t1002)));
     if (t1034 != (unsigned char)47) {

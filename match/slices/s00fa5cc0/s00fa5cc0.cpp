@@ -32,13 +32,13 @@ extern "C" int __fastcall FUN_00fa5cc0(char* self, int edx_unused, int a4, int a
     int t1005;
     int t1006;
     int t1007;
-    int t1010;
+    int t1008;
     int t1011;
     unsigned char t1012;
-    int t1015;
+    int t1013;
     int t1016;
     unsigned char v_l2;
-    int t1019;
+    int t1017;
     int t1020;
     int t1021;
     unsigned char v_l1;
@@ -63,64 +63,60 @@ extern "C" int __fastcall FUN_00fa5cc0(char* self, int edx_unused, int a4, int a
     t1005 = (int)((int)(*(int*)g_015fd918));
     t1006 = (int)((int)(self));
     t1007 = (int)(t1005);
-    t1010 = (int)((C_006a25a0*)(t1007))->FUN_006a25a0((unsigned int)((int)538594896));
+    t1008 = (int)((C_006a25a0*)(t1007))->FUN_006a25a0((unsigned int)((int)538594896));
     t1011 = (int)(t1005);
-    t1012 = (unsigned char)((unsigned char)(t1010));
-    t1015 = (int)((C_006a25a0*)(t1011))->FUN_006a25a0((unsigned int)((int)(-240577702)));
+    t1012 = (unsigned char)((unsigned char)(t1008));
+    t1013 = (int)((C_006a25a0*)(t1011))->FUN_006a25a0((unsigned int)((int)(-240577702)));
     t1016 = (int)(t1005);
-    v_l2 = (unsigned char)((unsigned char)(t1015));
-    t1019 = (int)((C_006a25a0*)(t1016))->FUN_006a25a0((unsigned int)((int)2038418828));
+    v_l2 = (unsigned char)((unsigned char)(t1013));
+    t1017 = (int)((C_006a25a0*)(t1016))->FUN_006a25a0((unsigned int)((int)2038418828));
     t1020 = (int)((int)(a8));
     t1021 = (int)((int)(a4));
-    v_l1 = (unsigned char)((unsigned char)(t1019));
+    v_l1 = (unsigned char)((unsigned char)(t1017));
     t1022 = (int)((int)(*(int*)g_016f6ee0));
     *(int*)((char*)(t1022)) &= (int)(-3);
     if (t1012 != (unsigned char)0) {
         if ((int)(*(int*)g_016c9e68) == (int)0) {
             FUN_00f96b40();
         }
-        if ((unsigned char)*(unsigned char*)((char*)(t1006) + 272) != (unsigned char)0) goto Lfa5d59;
-        t1026 = (int)(*(int*)((char*)(t1021)));
-        t1027 = (int)(t1006);
-        ((C_00fa3860*)(t1027))->FUN_00fa3860((unsigned int)(t1026), (unsigned int)(t1020));
-        t1031 = (int)((int)(*(int*)g_016f6ee0));
-        *(int*)((char*)(t1031)) |= (int)2;
-        goto Lfa5d59;
+        if ((unsigned char)*(unsigned char*)((char*)(t1006) + 272) == (unsigned char)0) {
+            t1026 = (int)(*(int*)((char*)(t1021)));
+            t1027 = (int)(t1006);
+            ((C_00fa3860*)(t1027))->FUN_00fa3860((unsigned int)(t1026), (unsigned int)(t1020));
+            t1031 = (int)((int)(*(int*)g_016f6ee0));
+            *(int*)((char*)(t1031)) |= (int)2;
+        }
+    } else {
+        if ((int)*(int*)((char*)(t1006) + 2268) != (int)0) {
+            t1032 = (int)(t1006);
+            ((C_00f998f0*)(t1032))->FUN_00f998f0();
+        }
+        if ((int)(*(int*)g_016c9e68) != (int)0) {
+            FUN_00f96c60();
+        }
     }
-    if ((int)*(int*)((char*)(t1006) + 2268) != (int)0) {
-        t1032 = (int)(t1006);
-        ((C_00f998f0*)(t1032))->FUN_00f998f0();
-    }
-    if ((int)(*(int*)g_016c9e68) != (int)0) {
-        FUN_00f96c60();
-    }
-    Lfa5d59:;
     t1039 = (int)((int)(*(int*)g_016f6ee0));
     *(int*)((char*)(t1039)) &= (int)(-9);
     if (v_l2 != (unsigned char)0) {
         if ((int)(*(int*)g_016c9f5c) == (int)0) {
             t1039 = (int)FUN_00f9e280();
         }
-        if ((unsigned char)*(unsigned char*)((char*)(t1006) + 272) != (unsigned char)0) goto Lfa5da2;
-        t1042 = (int)(*(int*)((char*)(t1021)));
-        t1043 = (int)(t1006);
-        ((C_00f9c470*)(t1043))->FUN_00f9c470((unsigned int)(t1042), (unsigned int)(t1020));
-        t1039 = (int)((int)(*(int*)g_016f6ee0));
-        *(int*)((char*)(t1039)) |= (int)8;
-        goto Lfa5da2;
-    }
-    if ((int)(*(int*)g_016c9f5c) != (int)0) {
+        if ((unsigned char)*(unsigned char*)((char*)(t1006) + 272) == (unsigned char)0) {
+            t1042 = (int)(*(int*)((char*)(t1021)));
+            t1043 = (int)(t1006);
+            ((C_00f9c470*)(t1043))->FUN_00f9c470((unsigned int)(t1042), (unsigned int)(t1020));
+            t1039 = (int)((int)(*(int*)g_016f6ee0));
+            *(int*)((char*)(t1039)) |= (int)8;
+        }
+    } else if ((int)(*(int*)g_016c9f5c) != (int)0) {
         t1039 = (int)FUN_00f9e350();
     }
-    Lfa5da2:;
     if ((unsigned char)(*(unsigned char*)g_015b14e8) != (unsigned char)0) {
-        if (v_l2 == (unsigned char)0) {
-            if (t1012 == (unsigned char)0) goto Lfa5dbf;
+        if (v_l2 != (unsigned char)0 || t1012 != (unsigned char)0) {
+            t1049 = (int)(*(int*)((char*)(t1021)));
+            t1039 = (int)((C_007c3c50*)(t1049))->FUN_007c3c50((unsigned int)((int)6));
         }
-        t1049 = (int)(*(int*)((char*)(t1021)));
-        t1039 = (int)((C_007c3c50*)(t1049))->FUN_007c3c50((unsigned int)((int)6));
     }
-    Lfa5dbf:;
     if (v_l1 != (unsigned char)0) {
         t1052 = (int)((int)(*(int*)g_016c9f58));
         t1053 = (int)((int)512);

@@ -38,25 +38,21 @@ extern "C" int __fastcall FUN_01067ef0(char* self, int edx_unused, int a4)
     t1015 = (int)((int)0);
     if (t1014 > (int)0) {
         t1016 = (int)((int)0);
-        goto L1067f20;
-        L1067f20:;
-        t1019 = (int)(*(int*)((char*)(t1002) + 1328));
-        t1020 = (int)(*(int*)((char*)(t1019) + t1016));
-        if (t1020 != (int)0) {
-            t1023 = (int)((il2c_vc0*)(t1020))->s7();
-            if (t1023 == (int)(a4)) goto L1067f4b;
-        }
-        t1015 = (int)(t1015 + (int)1);
-        t1016 = (int)(t1016 + (int)40);
-        if (t1015 < t1014) goto L1067f20;
+        do {
+            t1019 = (int)(*(int*)((char*)(t1002) + 1328));
+            t1020 = (int)(*(int*)((char*)(t1019) + t1016));
+            if (t1020 != (int)0 && (t1023 = (int)((il2c_vc0*)(t1020))->s7(), t1023 == (int)(a4))) {
+                t1031 = (int)(*(int*)((char*)(t1002) + 1328));
+                t6 = (int)(t1015 << (int)2);
+                t1032 = (int)(t1015 + t6);
+                t7 = (int)(t1032 << (int)3);
+                t1036 = (int)(t1031 + t7);
+                return (int)(t1036);
+            }
+            t1015 = (int)(t1015 + (int)1);
+            t1016 = (int)(t1016 + (int)40);
+        } while (t1015 < t1014);
     }
     t1029 = (int)((int)0);
     return (int)(t1029);
-    L1067f4b:;
-    t1031 = (int)(*(int*)((char*)(t1002) + 1328));
-    t6 = (int)(t1015 << (int)2);
-    t1032 = (int)(t1015 + t6);
-    t7 = (int)(t1032 << (int)3);
-    t1036 = (int)(t1031 + t7);
-    return (int)(t1036);
 }
