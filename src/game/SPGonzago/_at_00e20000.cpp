@@ -958,7 +958,6 @@ class cSPUIAssetDiscoveryCard : public IRefCounted {
 public:
     void Init();
     void ApplyFrame(int* pData);
-    cSPUIAssetDiscoveryCard* Clone();
 
     cSPUILayout_s00e2_f6e0* mpLayout;              // 0x00
     IWindow_s00e2_f6e0* mpParentWin;               // 0x04
@@ -1618,27 +1617,43 @@ void cSPUIAssetDiscoveryManager::ReleaseCurrentCard()
     }
 }
 
-// 0x00e2fda0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2fda0/s00e2fda0.cpp
-cSPUIAssetDiscoveryCard* cSPUIAssetDiscoveryCard::Clone()
+// the card map's entries (eastl hash_map<int, frame>): the value, then the bucket chain
+struct AssetCardValue_e2fda0 {
+    int          mAssetId;   // +0x00
+    int          m04;        // +0x04
+    IRefCounted* mpFrame;    // +0x08
+    bool         mbShown;    // +0x0c
+    IRefCounted* mpOwner;    // +0x10
+};
+struct AssetCardEntry_e2fda0 {
+    AssetCardValue_e2fda0  mValue;  // +0x00
+    AssetCardEntry_e2fda0* mpNext;  // +0x14
+};
+struct AssetCardMap_e2fda0 {
+    AssetCardEntry_e2fda0* DoAllocateNode(const AssetCardValue_e2fda0& v);
+};
+extern const char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
+extern const char g_allocFile_13ebb38[];       // 0x013ebb38 EASTL allocator.h path
+
+// @ 0x00e2fda0
+AssetCardEntry_e2fda0* AssetCardMap_e2fda0::DoAllocateNode(const AssetCardValue_e2fda0& v)
 {
-    cSPUIAssetDiscoveryCard* pCopy = (cSPUIAssetDiscoveryCard*)
-        (intptr_t)operator_new(0x18, "Simulator", 0, 0, "EASTL/allocator.h", 0xd1);
-    if (pCopy != nullptr) {
-        pCopy->mpLayout = mpLayout;
-        pCopy->mpParentWin = mpParentWin;
-        if (mpTextWindow != nullptr)
-            mpTextWindow->AddRef();
-        pCopy->mpTextWindow = mpTextWindow;
-        if (mpAssetData != nullptr)
-            mpAssetData->AddRef();
-        pCopy->mpAssetData = mpAssetData;
-        if (mpAssetView != nullptr)
-            mpAssetView->AddRef();
-        pCopy->mpAssetView = mpAssetView;
+    AssetCardEntry_e2fda0* node = (AssetCardEntry_e2fda0*)(intptr_t)operator_new(
+        0x18, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
+    AssetCardValue_e2fda0* value = &node->mValue;
+    if (value != nullptr) {          // copy-construct the value: both references are taken
+        value->mAssetId = v.mAssetId;
+        value->m04 = v.m04;
+        value->mpFrame = v.mpFrame;
+        if (value->mpFrame != nullptr)
+            value->mpFrame->AddRef();
+        value->mbShown = v.mbShown;
+        value->mpOwner = v.mpOwner;
+        if (value->mpOwner != nullptr)
+            value->mpOwner->AddRef();
     }
-    if (pCopy != nullptr)
-        pCopy->mpParentWin = nullptr;
-    return pCopy;
+    node->mpNext = nullptr;
+    return node;
 }
 
 // 0x00e2fe10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2fe10/s00e2fe10.cpp

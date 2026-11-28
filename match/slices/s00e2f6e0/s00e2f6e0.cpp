@@ -433,7 +433,7 @@ void cSPUIAssetDiscoveryManager::ReleaseCurrentCard()
 // ---------------------------------------------------------------------------
 // 0x00e2fda0  cSPUIAssetDiscoveryCard::Clone
 // ---------------------------------------------------------------------------
-// 0x00e2fda0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2fda0/s00e2fda0.cpp
+// 0x00e2fda0: not byte-exact; the byte-exact version is in src/game/SPGonzago/_at_00e20000.cpp
 cSPUIAssetDiscoveryCard* cSPUIAssetDiscoveryCard::Clone()
 {
     cSPUIAssetDiscoveryCard* pCopy = (cSPUIAssetDiscoveryCard*)
