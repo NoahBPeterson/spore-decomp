@@ -1617,6 +1617,7 @@ void cSPUIAssetDiscoveryManager::ReleaseCurrentCard()
     }
 }
 
+// @ 0x00e2fda0
 // the card map's entries (eastl hash_map<int, frame>): the value, then the bucket chain
 struct AssetCardValue_e2fda0 {
     int          mAssetId;   // +0x00
@@ -1634,8 +1635,6 @@ struct AssetCardMap_e2fda0 {
 };
 extern const char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
 extern const char g_allocFile_13ebb38[];       // 0x013ebb38 EASTL allocator.h path
-
-// @ 0x00e2fda0
 AssetCardEntry_e2fda0* AssetCardMap_e2fda0::DoAllocateNode(const AssetCardValue_e2fda0& v)
 {
     AssetCardEntry_e2fda0* node = (AssetCardEntry_e2fda0*)(intptr_t)operator_new(
@@ -1677,6 +1676,7 @@ void cSPUIAssetDiscoveryManager::Init()
     }
 }
 
+// @ 0x00e2feb0
 struct AssetCardNode_e2feb0 {
     int mAssetId;                    // +0x00
     int mFrame[4];                   // +0x04
@@ -1690,8 +1690,6 @@ struct AssetCardHash_e2feb0 {        // eastl hash_map<int, frame>
     void begin(AssetCardIter_e2feb0* out);   // 0x00594410
 };
 extern "C" void __cdecl FUN_00f62def(...);   // the message id equals this address, relocated
-
-// @ 0x00e2feb0
 bool cSPUIAssetDiscoveryManager::HandleAssetMessage(uint32_t nMessage, const void* pMsg)
 {
     if (nMessage == (uint32_t)&FUN_00f62def && *(const int*)((const char*)pMsg + 0x10) == 0x689fa1a) {
