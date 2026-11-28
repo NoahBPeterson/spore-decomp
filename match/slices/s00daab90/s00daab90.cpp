@@ -58,7 +58,7 @@ extern "C" float __cdecl FUN_00daab90(int a4)
 {
     int t1001;
     int t1002;
-    int t1005;
+    int t1003;
     int t1006;
     int t1007;
     int t1008;
@@ -68,30 +68,31 @@ extern "C" float __cdecl FUN_00daab90(int a4)
     int t1015;
     t1001 = (int)((int)(a4));
     t1002 = (int)(*(int*)((char*)(t1001) + 2892));
-    t1005 = (int)((C_00bca2c0*)(t1002))->FUN_00bca2c0();
-    if (t1005 != (int)0) {
-        if ((int)*(int*)((char*)(t1005)) == (int)22) {
-            t1006 = (int)(t1005 + (int)57);
+    t1003 = (int)((C_00bca2c0*)(t1002))->FUN_00bca2c0();
+    if (t1003 != (int)0) {
+        if ((int)*(int*)((char*)(t1003)) == (int)22) {
+            t1006 = (int)(t1003 + (int)57);
             t1007 = (int)(*(unsigned short*)((char*)(t1006) + 18));
-            if ((unsigned short)(t1007) != (unsigned short)10) {
-                if ((unsigned short)(t1007) != (unsigned short)16) {
-                    t1008 = (int)((int)g_015d1164);
-                    goto Ldaabd6;
+            do {
+                if ((unsigned short)(t1007) != (unsigned short)10) {
+                    if ((unsigned short)(t1007) != (unsigned short)16) {
+                        t1008 = (int)((int)g_015d1164);
+                        break;
+                    }
                 }
-            }
-            t6 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1006) + 16) & (unsigned char)48);
-            if (t6 != (unsigned char)0) {
-                t1008 = (int)(*(int*)((char*)(t1006)));
-                goto Ldaabd6;
-            }
-            t1009 = (int)((unsigned short)(t1007));
-            t1008 = (int)(((int)(t1009) != (int)((int)0)) ? (int)(t1006) : (int)((int)0));
-            Ldaabd6:;
+                t6 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1006) + 16) & (unsigned char)48);
+                if (t6 != (unsigned char)0) {
+                    t1008 = (int)(*(int*)((char*)(t1006)));
+                } else {
+                    t1009 = (int)((unsigned short)(t1007));
+                    t1008 = (int)(((int)(t1009) != (int)((int)0)) ? (int)(t1006) : (int)((int)0));
+                }
+            } while (0);
             t1012 = (int)(*(int*)((char*)(t1008)));
             t1015 = (int)(t1001);
-            t1005 = (int)((il2c_vc0*)(t1015))->s45((int)(t1012));
-            if (t1005 != (int)0) {
-                if ((int)*(int*)((char*)(t1005) + 8) == (int)55) {
+            t1003 = (int)((il2c_vc0*)(t1015))->s45((int)(t1012));
+            if (t1003 != (int)0) {
+                if ((int)*(int*)((char*)(t1003) + 8) == (int)55) {
                     return (float)((float)1);
                 }
             }

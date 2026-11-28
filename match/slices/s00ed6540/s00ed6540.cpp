@@ -195,7 +195,6 @@ struct C_00f41270 { int FUN_00f41270(unsigned int); };
 extern "C" void __fastcall FUN_00ed6540(char* self, int edx_unused, int a4)
 {
     int t1001;
-    int t1003;
     int t1005;
     int t1006;
     int t1008;
@@ -213,33 +212,33 @@ extern "C" void __fastcall FUN_00ed6540(char* self, int edx_unused, int a4)
     int t1047;
     int v_l4;
     int t1048;
-    int t1051;
+    int t1049;
     int t1052;
     unsigned char t1053;
-    int t1056;
+    int t1054;
     int t1057;
     int t1058;
-    int t1061;
+    int t1059;
     int t1062;
     int t1065;
-    int t1068;
+    int t1066;
     int t1069;
     unsigned char t1070;
     int t1071;
     int t1074;
     int t1078;
     int t1079;
-    int t1082;
+    int t1080;
     int t1083;
     int t1086;
-    int t1089;
+    int t1087;
     int t1090;
     unsigned char t1091;
     int t1092;
     int t1095;
     int t1099;
     int t1100;
-    int t1103;
+    int t1101;
     int t1105;
     int t1110;
     int t1111;
@@ -247,21 +246,20 @@ extern "C" void __fastcall FUN_00ed6540(char* self, int edx_unused, int a4)
     int t1113;
     int t1114;
     int t1115;
-    int t1118;
+    int t1116;
     int t1120;
-    int t1127;
+    int t1125;
     int t1128;
     t1001 = (int)((int)(*(int*)g_016c7aa4));
-    t1003 = (int)((int)(a4));
     t1005 = (int)((int)(self));
     t1006 = (int)(*(int*)((char*)(t1005) + 40));
     t1008 = (int)(*(int*)((char*)(t1001) + 116));
     if (t1006 != (int)0) {
-        ((il2c_vc0*)(t1006))->s7((int)(t1003));
+        ((il2c_vc0*)(t1006))->s7((int)(a4));
     }
     t1014 = (int)(*(int*)((char*)(t1005) + 24));
     if (t1014 != (int)0) {
-        ((C_00ee3f20*)(t1014))->FUN_00ee3f20((unsigned int)(t1003));
+        ((C_00ee3f20*)(t1014))->FUN_00ee3f20((unsigned int)(a4));
     }
     if ((int)*(int*)((char*)(t1005) + 48) != (int)0) {
         t1018 = (int)(t1008);
@@ -269,7 +267,7 @@ extern "C" void __fastcall FUN_00ed6540(char* self, int edx_unused, int a4)
         t1022 = (int)(*(int*)((char*)(t1005) + 48));
         ((C_005a7410*)(t1022))->FUN_005a7410((float)((t9)));
         t1026 = (int)(*(int*)((char*)(t1005) + 48));
-        ((C_00ed0030*)(t1026))->FUN_00ed0030((unsigned int)(t1003));
+        ((C_00ed0030*)(t1026))->FUN_00ed0030((unsigned int)(a4));
     }
     if ((int)*(int*)((char*)(t1005) + 52) != (int)0) {
         t1030 = (int)((int)(*(int*)g_016c7aa4));
@@ -278,35 +276,25 @@ extern "C" void __fastcall FUN_00ed6540(char* self, int edx_unused, int a4)
         t1035 = (int)(*(int*)((char*)(t1005) + 52));
         ((C_005a7410*)(t1035))->FUN_005a7410((float)((t17)));
         t1039 = (int)(*(int*)((char*)(t1005) + 52));
-        ((C_00ed0030*)(t1039))->FUN_00ed0030((unsigned int)(t1003));
+        ((C_00ed0030*)(t1039))->FUN_00ed0030((unsigned int)(a4));
     }
     t1043 = (int)(t1005);
-    ((C_00ed59e0*)(t1043))->FUN_00ed59e0((unsigned int)(t1003));
+    ((C_00ed59e0*)(t1043))->FUN_00ed59e0((unsigned int)(a4));
     t1047 = (int)((int)&v_l4);
     t1048 = (int)(t1008);
-    t1051 = (int)((C_00f41270*)(t1048))->FUN_00f41270((unsigned int)(t1047));
+    t1049 = (int)((C_00f41270*)(t1048))->FUN_00f41270((unsigned int)(t1047));
     t1052 = (int)(t1008);
-    t1053 = (unsigned char)((unsigned char)(t1051));
-    t1056 = (int)((C_00f3b920*)(t1052))->FUN_00f3b920();
-    if (t1053 == (unsigned char)0) {
-        t1057 = (int)(v_l4);
-        if (t1057 != (int)4) {
-            if (t1057 != (int)2) {
-                if (t1057 != (int)3) goto Led65f6;
-            }
-        }
+    t1053 = (unsigned char)((unsigned char)(t1049));
+    t1054 = (int)((C_00f3b920*)(t1052))->FUN_00f3b920();
+    if (!(t1053 != (unsigned char)0 || (t1057 = (int)(v_l4), !(t1057 != (int)4 && (t1057 != (int)2 && t1057 != (int)3)))) || (*(unsigned char*)&(a4) = (unsigned char)((int)1), (unsigned char)(t1054) == (unsigned char)0)) {
+        *(unsigned char*)&(a4) = (unsigned char)((int)0);
     }
-    *(unsigned char*)&(a4) = (unsigned char)((int)1);
-    if ((unsigned char)(t1056) != (unsigned char)0) goto Led65fb;
-    Led65f6:;
-    *(unsigned char*)&(a4) = (unsigned char)((int)0);
-    Led65fb:;
     t1058 = (int)(*(int*)((char*)(t1005) + 36));
-    t1061 = (int)((C_008105b0*)(t1058))->FUN_008105b0((unsigned int)((int)117225016), (unsigned int)((int)1));
-    t1062 = (int)(t1061);
+    t1059 = (int)((C_008105b0*)(t1058))->FUN_008105b0((unsigned int)((int)117225016), (unsigned int)((int)1));
+    t1062 = (int)(t1059);
     t1065 = (int)(t1062);
-    t1068 = (int)((il2c_vc1*)(t1065))->s10();
-    t1069 = (int)((unsigned int)(t1068) >> (int)1);
+    t1066 = (int)((il2c_vc1*)(t1065))->s10();
+    t1069 = (int)((unsigned int)(t1066) >> (int)1);
     t1070 = (unsigned char)((unsigned char)(t1069) & (unsigned char)1);
     if ((unsigned char)(a4) != t1070) {
         t1071 = (int)((int)(a4));
@@ -316,63 +304,59 @@ extern "C" void __fastcall FUN_00ed6540(char* self, int edx_unused, int a4)
     *(unsigned char*)&(a4) = (unsigned char)(t1053);
     if (t1053 == (unsigned char)0) {
         t1078 = (int)(v_l4);
-        if (t1078 != (int)4) {
-            if (t1078 != (int)2) {
-                if (t1078 != (int)3) {
-                    if (t1078 != (int)5) goto Led6655;
-                }
-            }
+        if (t1078 == (int)4 || !(t1078 != (int)2 && (t1078 != (int)3 && t1078 != (int)5))) {
+            t1053 = (unsigned char)((int)1);
+            *(unsigned char*)&(a4) = (unsigned char)(t1053);
         }
-        t1053 = (unsigned char)((int)1);
-        *(unsigned char*)&(a4) = (unsigned char)(t1053);
     }
-    Led6655:;
     t1079 = (int)(*(int*)((char*)(t1005) + 36));
-    t1082 = (int)((C_008105b0*)(t1079))->FUN_008105b0((unsigned int)((int)(-1145368575)), (unsigned int)((int)1));
-    t1083 = (int)(t1082);
+    t1080 = (int)((C_008105b0*)(t1079))->FUN_008105b0((unsigned int)((int)(-1145368575)), (unsigned int)((int)1));
+    t1083 = (int)(t1080);
     t1086 = (int)(t1083);
-    t1089 = (int)((il2c_vc3*)(t1086))->s10();
-    t1090 = (int)((unsigned int)(t1089) >> (int)1);
+    t1087 = (int)((il2c_vc3*)(t1086))->s10();
+    t1090 = (int)((unsigned int)(t1087) >> (int)1);
     t1091 = (unsigned char)((unsigned char)(t1090) & (unsigned char)1);
     if (t1053 != t1091) {
         t1092 = (int)((int)(a4));
         t1095 = (int)(t1083);
         ((il2c_vc4*)(t1095))->s31((int)((int)2), (int)(t1092));
     }
-    if ((unsigned char)(*(unsigned char*)g_016065f8) != (unsigned char)0) {
-        if ((unsigned int)((int)(*(int*)g_016065ec)) > (unsigned int)0) {
-            t1099 = (int)((int)1);
-            goto Led66a2;
+    do {
+        if ((unsigned char)(*(unsigned char*)g_016065f8) != (unsigned char)0) {
+            if ((unsigned int)((int)(*(int*)g_016065ec)) > (unsigned int)0) {
+                t1099 = (int)((int)1);
+                break;
+            }
         }
-    }
-    t1099 = (int)((int)0);
-    Led66a2:;
+        t1099 = (int)((int)0);
+    } while (0);
     t1100 = (int)(*(int*)((char*)(t1005) + 36));
-    t1103 = (int)((C_008105b0*)(t1100))->FUN_008105b0((unsigned int)((int)(-1341722770)), (unsigned int)((int)1));
-    if (t1103 != (int)0) {
-        t1105 = (int)(t1103);
+    t1101 = (int)((C_008105b0*)(t1100))->FUN_008105b0((unsigned int)((int)(-1341722770)), (unsigned int)((int)1));
+    if (t1101 != (int)0) {
+        t1105 = (int)(t1101);
         ((il2c_vc5*)(t1105))->s31((int)((int)2), (int)(t1099));
     }
-    if ((unsigned char)(*(unsigned char*)g_016065f8) != (unsigned char)0) {
-        t1110 = (int)((int)(*(int*)g_016065dc));
-        t1111 = (int)(t1110 - (int)(*(int*)g_016065d8));
-        t1112 = (int)(t1111 >> (int)2);
-        if ((unsigned int)((int)(*(int*)g_016065ec)) < (unsigned int)(t1112)) {
-            t1113 = (int)((int)1);
-            goto Led66ea;
+    do {
+        if ((unsigned char)(*(unsigned char*)g_016065f8) != (unsigned char)0) {
+            t1110 = (int)((int)(*(int*)g_016065dc));
+            t1111 = (int)(t1110 - (int)(*(int*)g_016065d8));
+            t1112 = (int)(t1111 >> (int)2);
+            if ((unsigned int)((int)(*(int*)g_016065ec)) < (unsigned int)(t1112)) {
+                t1113 = (int)((int)1);
+                break;
+            }
         }
-    }
-    t1113 = (int)((int)0);
-    Led66ea:;
+        t1113 = (int)((int)0);
+    } while (0);
     t1114 = (int)(*(int*)((char*)(t1005) + 36));
     t1115 = (int)(t1114);
-    t1118 = (int)((C_008105b0*)(t1115))->FUN_008105b0((unsigned int)((int)(-267980891)), (unsigned int)((int)1));
-    if (t1118 != (int)0) {
-        t1120 = (int)(t1118);
+    t1116 = (int)((C_008105b0*)(t1115))->FUN_008105b0((unsigned int)((int)(-267980891)), (unsigned int)((int)1));
+    if (t1116 != (int)0) {
+        t1120 = (int)(t1116);
         ((il2c_vc6*)(t1120))->s31((int)((int)2), (int)(t1113));
     }
-    t1127 = (int)FUN_0067cae0();
-    t1128 = (int)(t1127);
+    t1125 = (int)FUN_0067cae0();
+    t1128 = (int)(t1125);
     ((C_005fdf40*)(t1128))->FUN_005fdf40();
     return;
 }

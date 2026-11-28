@@ -97,7 +97,7 @@ extern "C" void __fastcall FUN_00ce9380(char* self, int edx_unused, int a4)
     int t1009;
     int t1012;
     int v_l32[4];
-    int t1015;
+    int t1013;
     float t1016;
     float t1017;
     float t1018;
@@ -118,43 +118,42 @@ extern "C" void __fastcall FUN_00ce9380(char* self, int edx_unused, int a4)
             if ((unsigned char)*(unsigned char*)((char*)(t1009) + 484) != (unsigned char)0) {
                 if (t1005 != (unsigned char)0) {
                     t1012 = (int)((int)&v_l32);
-                    t1015 = (int)((il2c_vc0*)(t1009))->s39((int)(t1012));
+                    t1013 = (int)((il2c_vc0*)(t1009))->s39((int)(t1012));
                     t1016 = (float)(*(float*)((char*)(t1003)));
-                    t1017 = (float)(*(float*)((char*)(t1015)));
+                    t1017 = (float)(*(float*)((char*)(t1013)));
                     if (!(t1017 > t1016)) {
                         t1016 = (float)(t1017);
                     }
                     *(float*)((char*)(t1003)) = (float)(t1016);
                     t1018 = (float)(*(float*)((char*)(t1003) + 4));
-                    t1019 = (float)(*(float*)((char*)(t1015) + 4));
+                    t1019 = (float)(*(float*)((char*)(t1013) + 4));
                     if (!(t1019 > t1018)) {
                         t1018 = (float)(t1019);
                     }
                     *(float*)((char*)(t1003) + 4) = (float)(t1018);
                     t1020 = (float)(*(float*)((char*)(t1003) + 8));
-                    t1021 = (float)(*(float*)((char*)(t1015) + 8));
+                    t1021 = (float)(*(float*)((char*)(t1013) + 8));
                     if (!(t1020 > t1021)) {
                         t1020 = (float)(t1021);
                     }
                     *(float*)((char*)(t1003) + 8) = (float)(t1020);
                     t1022 = (float)(*(float*)((char*)(t1003) + 12));
-                    t1023 = (float)(*(float*)((char*)(t1015) + 12));
+                    t1023 = (float)(*(float*)((char*)(t1013) + 12));
                     if (!(t1022 > t1023)) {
                         t1022 = (float)(t1023);
                     }
                     *(float*)((char*)(t1003) + 12) = (float)(t1022);
-                    goto Lce9441;
+                } else {
+                    t1026 = (int)((int)&v_l16);
+                    t1013 = (int)((il2c_vc1*)(t1009))->s39((int)(t1026));
+                    *(float*)((char*)(t1003)) = (float)(*(float*)((char*)(t1013)));
+                    t1005 = (unsigned char)((int)1);
+                    *(float*)((char*)(t1003) + 4) = (float)(*(float*)((char*)(t1013) + 4));
+                    *(float*)((char*)(t1003) + 8) = (float)(*(float*)((char*)(t1013) + 8));
+                    *(float*)((char*)(t1003) + 12) = (float)(*(float*)((char*)(t1013) + 12));
                 }
-                t1026 = (int)((int)&v_l16);
-                t1015 = (int)((il2c_vc1*)(t1009))->s39((int)(t1026));
-                *(float*)((char*)(t1003)) = (float)(*(float*)((char*)(t1015)));
-                t1005 = (unsigned char)((int)1);
-                *(float*)((char*)(t1003) + 4) = (float)(*(float*)((char*)(t1015) + 4));
-                *(float*)((char*)(t1003) + 8) = (float)(*(float*)((char*)(t1015) + 8));
-                *(float*)((char*)(t1003) + 12) = (float)(*(float*)((char*)(t1015) + 12));
             }
         }
-        Lce9441:;
         t1007 = (int)(t1007 + (int)4);
         t1008 = (int)(t1008 - (int)1);
     } while (t1008 != (int)0);

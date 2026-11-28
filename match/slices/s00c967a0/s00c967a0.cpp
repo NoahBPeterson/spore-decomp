@@ -27,7 +27,7 @@ extern "C" int __fastcall FUN_00c967a0(char* self, int edx_unused)
     int t1012;
     int t1014;
     int t1015;
-    int t1018;
+    int t1016;
     int v_l4;
     int t1021;
     int t1025;
@@ -48,35 +48,38 @@ extern "C" int __fastcall FUN_00c967a0(char* self, int edx_unused)
         do {
             t1014 = (int)(*(int*)((char*)(t1012)));
             t1015 = (int)(t1014);
-            t1018 = (int)((C_00c0b760*)(t1015))->FUN_00c0b760();
-            if (t1018 != (int)0) {
+            t1016 = (int)((C_00c0b760*)(t1015))->FUN_00c0b760();
+            if (t1016 != (int)0) {
                 v_l4 = (int)(t1014);
                 if (t1014 != (int)0) {
                     t1021 = (int)(t1014);
                     ((il2c_vc0*)(t1021))->s0();
                 }
                 t1025 = (int)(*(int*)((char*)(t1007) + 4));
-                if ((unsigned int)(t1025) < (unsigned int)*(int*)((char*)(t1007) + 8)) {
-                    t1026 = (int)(t1025 + (int)4);
-                    *(int*)((char*)(t1007) + 4) = (int)(t1026);
-                    if (t1025 == (int)0) goto Lc96820;
-                    *(int*)((char*)(t1025)) = (int)(t1014);
-                    if (t1014 == (int)0) goto Lc9682d;
-                    t1029 = (int)(t1014);
-                    ((il2c_vc1*)(t1029))->s0();
-                    goto Lc96820;
-                }
-                t1033 = (int)((int)&v_l4);
-                t1034 = (int)(t1007);
-                ((C_00aea5d0*)(t1034))->FUN_00aea5d0((unsigned int)(t1025), (unsigned int)(t1033));
-                t1014 = (int)(v_l4);
-                Lc96820:;
-                if (t1014 != (int)0) {
-                    t1040 = (int)(t1014);
-                    ((il2c_vc2*)(t1040))->s1();
-                }
+                do {
+                    if ((unsigned int)(t1025) < (unsigned int)*(int*)((char*)(t1007) + 8)) {
+                        t1026 = (int)(t1025 + (int)4);
+                        *(int*)((char*)(t1007) + 4) = (int)(t1026);
+                        if (t1025 != (int)0) {
+                            *(int*)((char*)(t1025)) = (int)(t1014);
+                            if (t1014 == (int)0) {
+                                break;
+                            }
+                            t1029 = (int)(t1014);
+                            ((il2c_vc1*)(t1029))->s0();
+                        }
+                    } else {
+                        t1033 = (int)((int)&v_l4);
+                        t1034 = (int)(t1007);
+                        ((C_00aea5d0*)(t1034))->FUN_00aea5d0((unsigned int)(t1025), (unsigned int)(t1033));
+                        t1014 = (int)(v_l4);
+                    }
+                    if (t1014 != (int)0) {
+                        t1040 = (int)(t1014);
+                        ((il2c_vc2*)(t1040))->s1();
+                    }
+                } while (0);
             }
-            Lc9682d:;
             t1012 = (int)(t1012 + (int)4);
         } while (t1012 != (int)*(int*)((char*)(t1003) + 836));
     }

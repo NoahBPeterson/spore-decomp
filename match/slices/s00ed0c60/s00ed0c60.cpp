@@ -35,13 +35,13 @@ extern "C" bool __fastcall FUN_00ed0c60(char* self, int edx_unused, int a4, int 
     t1000 = (int)((int)(a4));
     t1003 = (int)((int)(self));
     if (t1000 != (int)51122631) {
-        if (t1000 != (int)120314641) goto Led0cb7;
-        t1004 = (int)(*(int*)((char*)(t1003) + 16));
-        ((il2c_vc0*)(t1004))->s5();
-        t1010 = false;
-        return (bool)(t1010);
-    }
-    if ((unsigned char)*(unsigned char*)((char*)(t1003) + 4) != (unsigned char)0) {
+        if (t1000 == (int)120314641) {
+            t1004 = (int)(*(int*)((char*)(t1003) + 16));
+            ((il2c_vc0*)(t1004))->s5();
+            t1010 = false;
+            return (bool)(t1010);
+        }
+    } else if ((unsigned char)*(unsigned char*)((char*)(t1003) + 4) != (unsigned char)0) {
         t1013 = (int)(*(int*)((char*)(t1003) + 44));
         t1015 = (int)((int)(a8));
         if (t1015 != t1013) {
@@ -56,7 +56,6 @@ extern "C" bool __fastcall FUN_00ed0c60(char* self, int edx_unused, int a4, int 
             }
         }
     }
-    Led0cb7:;
     t1028 = false;
     return (bool)(t1028);
 }

@@ -109,7 +109,7 @@ extern "C" void __fastcall FUN_00c5a3b0(char* self, int edx_unused, int a4, int 
     int t1012;
     int t1013;
     int t1021;
-    int t1024;
+    int t1022;
     int t1025;
     int t12;
     int t1026;
@@ -141,7 +141,9 @@ extern "C" void __fastcall FUN_00c5a3b0(char* self, int edx_unused, int a4, int 
             t1008 = (int)(t1005);
             t1003 = (int)((il2c_vc0*)(t1008))->s24();
             if (t1003 != (int)3) {
-                if (t1003 != (int)9) goto Lc5a4a9;
+                if (t1003 != (int)9) {
+                    return;
+                }
                 t1011 = (int)((int)(a8));
                 t6 = (int)((int)&v_l60);
                 t1012 = (int)(*(int*)((char*)(t6) + (t1001)*4));
@@ -150,8 +152,8 @@ extern "C" void __fastcall FUN_00c5a3b0(char* self, int edx_unused, int a4, int 
                 return;
             }
             t1021 = (int)(t1005);
-            t1024 = (int)((il2c_vc1*)(t1021))->s62();
-            if ((unsigned char)(t1024) == (unsigned char)0) {
+            t1022 = (int)((il2c_vc1*)(t1021))->s62();
+            if ((unsigned char)(t1022) == (unsigned char)0) {
                 t1025 = (int)((int)(a8));
                 t12 = (int)((int)&v_l60[5]);
                 t1026 = (int)(*(int*)((char*)(t12) + (t1001)*4));
@@ -165,7 +167,6 @@ extern "C" void __fastcall FUN_00c5a3b0(char* self, int edx_unused, int a4, int 
             t1035 = (int)(t1005);
             t1003 = (int)((C_00c487d0*)(t1035))->FUN_00c487d0((unsigned int)(t1034), (unsigned int)(t1033));
         }
-        Lc5a4a9:;
     }
     return;
 }
