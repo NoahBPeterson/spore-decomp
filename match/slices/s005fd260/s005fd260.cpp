@@ -266,36 +266,128 @@ bool AchievementNotifier::TextureReady()
   return true;
 }
 
-// 0x005fdaa0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005fdaa0/s005fdaa0.cpp
+struct IWin_5fdaa0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual IWin_5fdaa0* GetParent(); // +0x10
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual float* GetArea(); // +0x38
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void SetPosition(float x, float y); // +0x70
+    virtual void v74();
+    virtual void v78();
+    virtual void SetFlag(int flag, int on); // +0x7c
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void vdc();
+    virtual void ve0();
+    virtual void ve4();
+    virtual void AttachChild(IWin_5fdaa0* w); // +0xe8
+};
+struct IApp_5fdaa0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual uint32_t GetMode(); // +0x38
+};
+struct IAudioSystem_5fdaa0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void* GetEffects(); // +0x20
+};
+struct Layout_5fdaa0 { IWin_5fdaa0* FUN_008105b0(uint32_t id, int recurse); };   // cSPUILayout::FindWindowByID
+extern "C" void FUN_00dbdba1();   // retail compares the mode with this address (a relocated constant)
+
+// @ 0x005fdaa0
 void AchievementNotifier::ToggleWindow(int on)
 {
   char* t = (char*)this;
-  void* w = FindWindowByID_8105b0(*(void**)(t + 0x44), 0, 0x6244c50u, 1);
-  if (w == 0) return;
-
-  if (on) {
-    void* app = SP_App_67dd10();
-    uint32_t r = ((FnR0)VTSLOT(app, 0x38))(app, 0);
-    void* id;
-    if (r == 0xdbdba1u)       id = &g_66e6b98;
-    else if (r == 0x2ccd1d2u) id = &g_66e6b98;
-    else                      id = &g_66e6b90;
-
-    void* w2 = FindWindowByID_8105b0(*(void**)(t + 0x44), 0, (uint32_t)id, 1);
-    if (id != 0) {
-      float* v = (float*)((FnP0)VTSLOT(w2, 0x38))(w2, 0);
-      ((FnVFF)VTSLOT(w, 0x70))(w, 0, v[0], v[1]);
+  IWin_5fdaa0* w = (*(Layout_5fdaa0**)(t + 0x44))->FUN_008105b0(0x6244c50u, 1);
+  if (w != 0) {
+    if ((char)on) {
+      uint32_t mode = ((IApp_5fdaa0*)SP_App_67dd10())->GetMode();
+      uint32_t id;
+      if (mode == (uint32_t)&FUN_00dbdba1 || mode == 0x2ccd1d2u)
+        id = 0x66e6b98;
+      else
+        id = 0x66e6b90;
+      IWin_5fdaa0* w2 = (*(Layout_5fdaa0**)(t + 0x44))->FUN_008105b0(id, 1);
+      if (id != 0) {
+        float* v = w2->GetArea();
+        w->SetPosition(v[0], v[1]);
+      }
+      if (w->GetParent() != 0)
+        w->GetParent()->AttachChild(w);
+      IAudioSystem_5fdaa0* at = (IAudioSystem_5fdaa0*)GetSystemAT_a206f0();
+      void* a;
+      if (at != 0)
+        a = at->GetEffects();
+      else
+        a = 0;
+      KillSetiEffects_435ed0(0x12e11b1b, a);
     }
-    void* sub = ((FnP0)VTSLOT(w, 0x10))(w, 0);
-    if (sub != 0) {
-      void* d = ((FnP0)VTSLOT(sub, 0x10))(sub, 0);
-      ((FnV1)VTSLOT(d, 0xe8))(d, 0, w);
-    }
-    void* at = GetSystemAT_a206f0();
-    void* a = at ? ((FnP0)VTSLOT(at, 0x20))(at, 0) : 0;
-    KillSetiEffects_435ed0(0x12e11b1b, a);
+    w->SetFlag(1, on);
   }
-  ((FnV2)VTSLOT(w, 0x7c))(w, 0, (void*)1, (uint32_t)on);
 }
 
 // Assign `nw` into a refcounted window slot (AddRef new / Release old), as the original does.
