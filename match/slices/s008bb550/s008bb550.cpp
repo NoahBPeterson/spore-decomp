@@ -22,8 +22,6 @@
 // Layouts are the 2008 dev-PDB structs (tools/pdb_type.py CFFClass, InputStream_t,
 // TopDictInfo, PrivateDictInfo, CFFIndexClass); all offsets used here were checked
 // against the retail disassembly.
-//
-// @ 0x008bb550
 
 typedef unsigned char  uint8;
 typedef signed char    int8;
