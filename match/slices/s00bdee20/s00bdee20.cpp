@@ -504,26 +504,19 @@ uint32_t IdHost::AddUniqueId(uint32_t id)
     uint32_t* e = vec->mpEnd;
     uint32_t result = 0;
     bool found = false;
-    if (p != e) {
-        do {
-            if (found)
-                goto done;
-            found = (*p == id);
-            p++;
-        } while (p != e);
-        if (found)
-            goto done;
+    for (; p != e && !found; ++p)
+        found = (*p == id);
+    if (!found) {
+        if (vec->mpEnd < vec->mpCapacity) {
+            uint32_t* slot = vec->mpEnd;
+            vec->mpEnd = slot + 1;
+            if (slot != 0)
+                *slot = id;
+        } else {
+            SPVector_DoInsertValueI(vec, vec->mpEnd, &id);
+        }
+        result = 1;
     }
-    if (vec->mpEnd < vec->mpCapacity) {
-        uint32_t* slot = vec->mpEnd;
-        vec->mpEnd = slot + 1;
-        if (slot != 0)
-            *slot = id;
-    } else {
-        SPVector_DoInsertValueI(vec, vec->mpEnd, &id);
-    }
-    result = 1;
-done:
     if (*(int*)((char*)this + 0x1d8) < 1)
         *(int*)((char*)this + 0x1d8) = 1;
     return result;
