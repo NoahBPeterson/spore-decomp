@@ -5042,23 +5042,68 @@ int FUN_00747640(int self, int* key)
     return local[0] != *(int*)(b + 0x29c);
 }
 
-// @ 0x00747720
-void FUN_00747720(int* d)
-{
-    int beg = d[2], end = d[4], map = d[5];
-    if (beg != d[6]) {
-        do {
-            RCObj* r = (RCObj*)*(void**)(beg + 4);
-            if (r) (*(void(__thiscall**)(RCObj*, int))(((char*)(*(void**)r) + 4)))(r, 1);
-            beg += 0x1c;
-            if (beg == end) { beg = *(int*)(map + 4); map += 4; end = beg + 0xe0; }
-        } while (beg != d[6]);
+struct LoadQueueDequeEntryView {
+    uint32_t mKey;
+    RCObj* mpReference;
+    uint32_t mData[5];
+};
+struct LoadQueueDequeStorageView {
+    LoadQueueDequeEntryView** mpMap;       // +0x00
+    uint32_t                  mMapSize;    // +0x04
+    LoadQueueDequeEntryView*  mpStartCur;  // +0x08
+    LoadQueueDequeEntryView*  mpStartFirst;// +0x0c
+    LoadQueueDequeEntryView*  mpStartLast; // +0x10
+    LoadQueueDequeEntryView** mpStartNode; // +0x14
+    LoadQueueDequeEntryView*  mpFinishCur; // +0x18
+    LoadQueueDequeEntryView*  mpFinishFirst;// +0x1c
+    LoadQueueDequeEntryView*  mpFinishLast;// +0x20
+    LoadQueueDequeEntryView** mpFinishNode;// +0x24
+    __forceinline ~LoadQueueDequeStorageView()
+    {
+        if (mpMap != 0) {
+            LoadQueueDequeEntryView** last = mpFinishNode + 1;
+            for (LoadQueueDequeEntryView** p = mpStartNode; p < last; ++p) {
+                if (*p)
+                    operator_delete__(*p);
+            }
+        }
+        if (mpMap != 0)
+            operator_delete__(mpMap);
     }
-    if (*d != 0) {
-        int last = d[9];
-        for (int* p = (int*)d[5]; p < (int*)(last + 4); ++p)
-            if (*p) operator_delete_((void*)*p);
-        operator_delete_((void*)*d);
+};
+struct LoadQueueDequeDtorView : LoadQueueDequeStorageView {
+    ~LoadQueueDequeDtorView();
+};
+
+// @ 0x00747720
+LoadQueueDequeDtorView::~LoadQueueDequeDtorView()
+{
+    struct DequeIt {
+        LoadQueueDequeEntryView* mpCur;
+        LoadQueueDequeEntryView* mpFirst;
+        LoadQueueDequeEntryView* mpLast;
+        LoadQueueDequeEntryView** mpNode;
+        __forceinline void SetNode(LoadQueueDequeEntryView** pNewNode)
+        {
+            mpNode = pNewNode;
+            mpFirst = *pNewNode;
+            mpLast = mpFirst + 8;
+        }
+    };
+    DequeIt it;
+    it.mpCur = mpStartCur;
+    it.mpFirst = mpStartFirst;
+    it.mpLast = mpStartLast;
+    it.mpNode = mpStartNode;
+    while (it.mpCur != mpFinishCur) {
+        RCObj* r = it.mpCur->mpReference;
+        if (r)
+            r->s1();
+        ++it.mpCur;
+        if (it.mpCur == it.mpLast) {
+            it.SetNode(it.mpNode + 1);
+            it.mpCur = it.mpFirst;
+        }
     }
 }
 

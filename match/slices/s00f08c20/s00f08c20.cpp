@@ -675,25 +675,27 @@ void SortTasks(int* first, int* last, int depth, void* ctx)
 // ---------------------------------------------------------------------------
 // @ 0x00f09800
 void CopyTaskRange(char* dst, char* end, char* src)
-{
-    if (dst != end) {
-        char* s = src + 4;
+{    if (dst != end) {
+        struct WidePrefix { int begin; int end; };
+        char* s0 = src + 4;
         char* d = dst + 0x18;
         do {
+            char* s = src + 4;
             *(int*)dst = *(int*)src;
-            *(CStr*)(d - 0x14) = *(CStr*)s;
-            if (s + 0x14 != d)
-                ((WStr*)d)->assign(*(int*)(s + 0x14), *(int*)(s + 0x18));
+            *(CStr*)(d - 0x14) = *(CStr*)s0;
+            const WidePrefix& w1 = *(const WidePrefix*)(s + 0x14);
+            if ((const void*)&w1 != d)
+                ((WStr*)d)->assign(w1.begin, w1.end);
             *(int*)(d + 0x10) = *(int*)(s + 0x24);
             *(int*)(d + 0x14) = *(int*)(s + 0x28);
-            if (s + 0x2c != d + 0x18)
-                ((WStr*)(d + 0x18))->assign(*(int*)(s + 0x2c), *(int*)(s + 0x30));
+            const WidePrefix& w2 = *(const WidePrefix*)(s + 0x2c);
+            if ((const void*)&w2 != d + 0x18)
+                ((WStr*)(d + 0x18))->assign(w2.begin, w2.end);
             *(int*)(d + 0x28) = *(int*)(src + 0x40);
             dst += 0x44;
             d += 0x44;
         } while (dst != end);
-    }
-}
+    }}
 
 // ---------------------------------------------------------------------------
 // Copy a run of 0x44-byte task records backwards.

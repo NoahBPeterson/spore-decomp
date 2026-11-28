@@ -233,16 +233,15 @@ int Dac_CmdB(int arg)
 
 // @ 0x0113e280
 int Dac_CmdStart(int arg)
-{
-    Dac* self = *(Dac**)((char*)arg + 4);
+{    Dac* self = *(Dac**)((char*)arg + 4);
     if (g_16e7b9c == 0) {
         g_16e6304 = 1;
         *(int*)((char*)self + 0x5c) = 0;
         System* sys = *(System**)((char*)self + 4);
-        *(unsigned*)((char*)self + 0x58) = 0x447a0000;   // 1000.0f
         *(double*)((char*)self + 0x80) = sys->mSystemTime + 10.0;
-        *(int*)((char*)self + 0x68) = 5;
+        *(float*)((char*)self + 0x58) = 1000.0f;
         *(double*)((char*)self + 0x70) = sys->mSystemTime + 1.0;
+        *(int*)((char*)self + 0x68) = 5;
         self->Func_d9f0();
         g_16e7b9c = 1;
         Sub_1154eb0(g_16e7ba0);

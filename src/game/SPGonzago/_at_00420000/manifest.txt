@@ -83,3 +83,4 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ??AIntMap@@QAEAAHABH@Z  004210f0  /Od /Ob1 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Assign@CopyTarget@@QAEPAU1@PBU1@@Z  00422fd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?reserve@PtrVector@@QAEXI@Z  004207e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?TransformVector3@@YAPAUVector3_s0042_3110@@PAU1@PBU1@PBM@Z  00423160  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

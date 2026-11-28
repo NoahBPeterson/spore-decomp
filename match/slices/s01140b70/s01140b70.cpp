@@ -417,19 +417,15 @@ extern "C" int SNDVOICEI_free(int index)
 // ===========================================================================
 // @ 0x01141150
 extern "C" uint32_t FUN_01141150(uint32_t param_1)
-{
-    int16_t cnt = g_voiceCount;
-    if ((int)param_1 < 0)
-        return 0xfffffff8;
-    uint32_t u = param_1 & 0xff;
-    if ((int)cnt <= (int)u)
-        return 0xfffffff8;
-    SndVoice* v = &g_voices[u];
-    if (v->flag69 == 0)
-        return 0xfffffff8;
-    if (v->handle != (int32_t)param_1)
-        return 0xfffffff8;
-    return u;
+{    if ((int32_t)param_1 >= 0) {
+        int idx = (int)(param_1 & 0xff);
+        if (idx < g_voiceCount) {
+            SndVoice* v = &g_voices[idx];
+            if (v->flag69 != 0 && v->handle == (int32_t)param_1)
+                return (uint32_t)idx;
+        }
+    }
+    return 0xfffffff8;
 }
 
 // ===========================================================================

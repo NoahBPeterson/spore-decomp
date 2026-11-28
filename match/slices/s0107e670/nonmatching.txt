@@ -7,6 +7,4 @@
 0107ee80 56 havok-equivalent ; equiv UNSUPPORTED: symbol not found (operator<< overloads int/uint have identical size and base identifier; lookup cannot tell them apart)
 0107eed0 56 havok-equivalent ; equiv UNSUPPORTED: symbol not found (operator<< overloads int/uint have identical size and base identifier; lookup cannot tell them apart)
 0107ef20 60 havok-equivalent
-0107f050 10 havok-equivalent
 0107f0c0 341 havok-equivalent
-0107f250 40 havok-equivalent

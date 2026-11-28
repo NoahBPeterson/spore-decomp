@@ -497,14 +497,25 @@ void ElemVec::DoDestroyValues(Elem* first, Elem* last) {
   }
 }
 
-// 00828350 destroy-source / advance-dest range helper
+// destroy-source / advance-dest range helper
 // @ 0x00828350
-Elem* ElemDestroyRange(Elem* first, Elem* last, Elem* dst) {
+Elem* ElemDestroyRange(Elem* first, Elem* last, Elem* dst) {  struct LocalAutoRef {
+    IRefThing* p;
+    void Destroy() {
+      if (p) p->Release();
+    }
+  };
+  struct LocalVariant {
+    char data[0x10];
+    unsigned short mFlags;
+    unsigned short mTypeId;
+    void Destroy() {
+      if (mFlags & 4) ((Variant*)this)->Destruct(0);
+    }
+  };
   while (first != last) {
-    Variant* v = &first->mVariant;
-    if (first->mVariant.mFlags & 4) v->Destruct(0);
-    IRefThing* p = (IRefThing*)first->mpObject;
-    if (p) p->Release();
+    ((LocalVariant*)&first->mVariant)->Destroy();
+    ((LocalAutoRef*)&first->mpObject)->Destroy();
     ++first;
     ++dst;
   }

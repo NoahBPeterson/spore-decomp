@@ -347,24 +347,14 @@ void FUN_006de3a0(int* param_1, int* param_2) // @ 0x006de3a0
 
 // @ 0x006de3f0
 void FUN_006de3f0(int* param_1, int* param_2)
-{
-    for (; param_1 != param_2; param_1 = param_1 + 1)
+{    for (int* current = param_1; current != param_2; ++current)
     {
-        int v = *param_1;
-        int prev = param_1[-1];
-        int* ecx = param_1 - 1;
-        int* eax = param_1;
-        if (*(uint32_t*)(v + 4) > *(uint32_t*)(prev + 4))
-        {
-            do
-            {
-                *eax = prev;
-                eax = ecx;
-                prev = eax[-1];
-                ecx = eax - 1;
-            } while (*(uint32_t*)(v + 4) > *(uint32_t*)(prev + 4));
-        }
-        *eax = v;
+        int* end = current;
+        int* prev = current;
+        const int value(*current);
+        for (--prev; *(uint32_t*)(value + 4) > *(uint32_t*)(*prev + 4); --end, --prev)
+            *end = *prev;
+        *end = value;
     }
 }
 
@@ -390,24 +380,14 @@ void FUN_006de440(int* param_1, int* param_2) // @ 0x006de440
 
 // @ 0x006de490
 void FUN_006de490(int* param_1, int* param_2)
-{
-    for (; param_1 != param_2; param_1 = param_1 + 1)
+{    for (int* current = param_1; current != param_2; ++current)
     {
-        int v = *param_1;
-        int prev = param_1[-1];
-        int* ecx = param_1 - 1;
-        int* eax = param_1;
-        if (*(uint32_t*)(v + 4) < *(uint32_t*)(prev + 4))
-        {
-            do
-            {
-                *eax = prev;
-                eax = ecx;
-                prev = eax[-1];
-                ecx = eax - 1;
-            } while (*(uint32_t*)(v + 4) < *(uint32_t*)(prev + 4));
-        }
-        *eax = v;
+        int* end = current;
+        int* prev = current;
+        const int value(*current);
+        for (--prev; *(uint32_t*)(value + 4) < *(uint32_t*)(*prev + 4); --end, --prev)
+            *end = *prev;
+        *end = value;
     }
 }
 

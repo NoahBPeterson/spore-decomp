@@ -1299,10 +1299,11 @@ AnimRaw* SPUICreateObjectAnimation(AnimRaw* p, void* obj, EA_Variant* ctx, uint3
 
 // @ 0x007f7830
 AnimRaw* FUN_007f7830(AnimRaw* p, uint32_t a2, void* obj, EA_Variant* val)
-{
-    p->vf = (void*)g_vtblAnim;
-    p->timerVf = (void*)g_vtblTimer;
-    p->mpTimeFunction = 0;
+{    p->vf = (void*)g_vtblAnim;
+    void** timer = &p->timerVf;
+    *timer = (void*)g_vtblTimer;
+    void** tf = &p->mpTimeFunction;
+    *tf = 0;
     struct TD7830 {
         AutoRefCount<void> mpObject;  // +0
         EA_Variant mValue;            // +4

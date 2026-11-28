@@ -424,13 +424,12 @@ void Server_s0088_3730::AddHandlerRC(void* handler, uint id)
 
 // @ 0x00883a30
 void Server_s0088_3730::AddHandlerFn(void* fn, void* ctx, uint id, char refcounted, int priority)
-{
-    if (fn != 0) {
+{    if (fn != 0) {
         HandlerInfo info;
-        info.mnPriority = priority;
         info.mpHandler = 0;
         info.mpHandlerFunction = fn;
         info.mpHandlerFunctionContext = ctx;
+        info.mnPriority = priority;
         info.mbRefCounted = refcounted;
         if (this->mbRefCountEnabled != 0 && refcounted != 0)
             ((void(*)(int, int, void*))fn)(1, 0, info.mpHandlerFunctionContext);

@@ -14,3 +14,4 @@ slices/s00534cf0/s00534cf0.cpp  ??0cSPSkinPaintFloodDescription@nSPSkinner@@QAE@
 slices/s00534cf0/s00534cf0.cpp  ??1cSPSkinPaintFloodEffectBlockCommand@  00535be0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00534cf0/s00534cf0.cpp  ??0cPaintVarEvalList@nSPSkinner@@QAE@ABU  00535c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00534cf0/s00534cf0.cpp  ?ParseLine@cSPSkinPaintFloodEffectCommand  00535cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00534cf0/s00534cf0.cpp  ?OnRegister@cSPSkinPaintFloodEffectBlockCommand@@QAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  00534cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
