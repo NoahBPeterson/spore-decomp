@@ -440,20 +440,21 @@ void cSPUIAssetView::SetFirstUpdate(int b) {
     if (mThumbBack) vc2(mThumbBack, 0x7c, 1, b);
     if (!mThumb || !mLocked) return;
     float v[4];
-    if (mName && (vcr0(mName, 0x28) & 1)) goto zero;
-    if (mGameplayCont && (vcr0(mGameplayCont, 0x28) & 1)) goto zero;
-    {
-        float* p = vcfp(mThumb, 0x34);
-        v[0] = p[0];
-        v[1] = p[1];
-        v[2] = p[2];
-        v[3] = p[3];
-        float* q = vcfp(mLocked, 0x34);
-        v[3] = -(q[3] - q[1]);
-        vc1p(mThumb, 0x60, v);
-        return;
+    if (!(mName && (vcr0(mName, 0x28) & 1))) {
+        if (!(mGameplayCont && (vcr0(mGameplayCont, 0x28) & 1))) {
+            {
+                float* p = vcfp(mThumb, 0x34);
+                v[0] = p[0];
+                v[1] = p[1];
+                v[2] = p[2];
+                v[3] = p[3];
+                float* q = vcfp(mLocked, 0x34);
+                v[3] = -(q[3] - q[1]);
+                vc1p(mThumb, 0x60, v);
+                return;
+            }
+        }
     }
-zero:
     v[0] = 0.0f;
     v[1] = 0.0f;
     v[2] = 0.0f;

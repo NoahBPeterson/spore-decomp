@@ -1556,7 +1556,7 @@ int& cHashMap16::Subscript(const unsigned short& k)
         cHIter it = find(k);
         if (it.mpNode != mpBucketArray[mnBucketCount]) {
             n = it.mpNode;
-            goto hit;
+            return n->second;
         }
     }
     {
@@ -1568,7 +1568,6 @@ int& cHashMap16::Subscript(const unsigned short& k)
         cHInsertResult r = DoInsertValue(v, tag);
         n = r.first.mpNode;
     }
-hit:
     return n->second;
 }
 

@@ -199,7 +199,14 @@ bool hkSimplexTable_FindRow(hkSimplexTable* pTable, const hkSimplexKey& key)
             continue;
         if (numVertices > 3 && key.m_values[3] != pTable->value(pRow->m_values[3]))
             continue;
-        goto found;
+        if (idx > 0)
+        {
+            hkSimplexRow* pRows = pTable->rows();
+            hkSimplexRow moved = pRows[idx];
+            pRows[idx] = pRows[0];
+            pRows[0] = moved;
+        }
+        return true;
     }
 
     if (key.m_ids[0] == 1 || key.m_ids[1] == 1)
@@ -225,7 +232,6 @@ bool hkSimplexTable_FindRow(hkSimplexTable* pTable, const hkSimplexKey& key)
     }
     return false;
 
-found:
     if (idx > 0)
     {
         hkSimplexRow* pRows = pTable->rows();

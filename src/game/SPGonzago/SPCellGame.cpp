@@ -9233,7 +9233,7 @@ int FUN_00e78230(int a1, int a2, int a3, int count)
     cSpawnCell* cp;
     { ObjectPool_s00e7_77a0& cells = gspCellGame_s00e7_77a0->mCells; cp = (cSpawnCell*)cells.Get(cell); }
     if (count < lvl0)
-        goto done78230;
+        return cell;
     {
         for (int i = 0; i < 10; i++) {
             Vector3_s00e7_77a0 local_18;
@@ -9250,7 +9250,6 @@ int FUN_00e78230(int a1, int a2, int a3, int count)
             }
         }
     }
-done78230:
     return cell;
 }
 

@@ -929,9 +929,9 @@ U32* RBTree::InsertOrFind(const U32* pKey)
 char cTribeGameBehaviorParty::AddAgent(void* pAgent)
 {
     if (((FnD7A010*)this)->f(pAgent) == 0)
-        goto out;
+        return 0;
     if (pAgent == 0)
-        goto out;
+        return 0;
     {
         void* pCitizen = ((VT*)pAgent)->q02(0x4f176642);
         if (pCitizen != 0 && ((FnC232C0*)pCitizen)->f() != 0) {
@@ -943,7 +943,6 @@ char cTribeGameBehaviorParty::AddAgent(void* pAgent)
             ((VT*)pSpatial)->q59();
         }
     }
-out:
     return 0;
 }
 

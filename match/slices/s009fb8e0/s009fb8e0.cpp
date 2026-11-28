@@ -309,8 +309,10 @@ bool EffectsSpawn(void* a, int b, void* c, int d, int e, void** out)
     void* local = 0;
     if (!out)
         out = &local;
-    if (!SP_EffectsManager())
-        goto fail;
+    if (!SP_EffectsManager()) {
+        *out = 0;
+        return false;
+    }
     {
         void* mgr = a;
         if (!mgr) {
@@ -327,7 +329,6 @@ bool EffectsSpawn(void* a, int b, void* c, int d, int e, void** out)
             return true;
         }
     }
-fail:
     *out = 0;
     return false;
 }

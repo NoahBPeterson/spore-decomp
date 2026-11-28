@@ -93,16 +93,27 @@ static __declspec(noinline) int vp6_scan_init(ScanBufs* p)
     p->raw1 = 0;
     p->buf1 = 0;
     p->raw0 = (u8*)FUN_00fd47a0(0xa0, 0);
-    if (p->raw0 == 0) goto fail;
+    if (p->raw0 == 0) {
+        p->raw0 = 0;
+        p->buf0 = 0;
+        if (p->raw1 != 0) FUN_00fd47b0(p->raw1);
+        p->raw1 = 0;
+        p->buf1 = 0;
+        return 0;
+    }
     p->buf0 = (u8*)(((unsigned)p->raw0 + 0x1f) & 0xffffffe0);
     p->raw1 = (u8*)FUN_00fd47a0(0xa0, 0);
     if (p->raw1 == 0) {
         if (p->raw0 != 0) FUN_00fd47b0(p->raw0);
-        goto fail;
+        p->raw0 = 0;
+        p->buf0 = 0;
+        if (p->raw1 != 0) FUN_00fd47b0(p->raw1);
+        p->raw1 = 0;
+        p->buf1 = 0;
+        return 0;
     }
     p->buf1 = (u8*)(((unsigned)p->raw1 + 0x1f) & 0xffffffe0);
     return 1;
-fail:
     p->raw0 = 0;
     p->buf0 = 0;
     if (p->raw1 != 0) FUN_00fd47b0(p->raw1);
