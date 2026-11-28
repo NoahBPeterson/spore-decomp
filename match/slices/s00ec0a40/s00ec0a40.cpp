@@ -487,6 +487,7 @@ double __cdecl FUN_00ec1610(void* self_, void* a2, void* a3, void* a5, void* sti
 }
 
 // ================================================================ 0x00ec1670
+// @ 0x00ec1670
 struct IGroupOwner_ec1670 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
@@ -503,8 +504,6 @@ struct IStimulusTarget_ec1670 {
 };
 struct Emitter_ec1670 { void* FUN_00bc97f0(int a, int b, float f, void* c); };   // thiscall
 extern char g_tag_17f243b[];                                                    // 0x017f243b
-
-// @ 0x00ec1670
 double __cdecl FUN_00ec1670(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));

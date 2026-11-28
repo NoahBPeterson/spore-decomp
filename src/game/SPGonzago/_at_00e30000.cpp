@@ -2145,6 +2145,7 @@ bool cAssetSwatchWidget::HandleMessage()
     return mpAsset != 0;
 }
 
+// @ 0x00e34af0
 // what CreateSwatch calls, as retail calls them
 struct NounTagRes_e34af0 { void FUN_00b7d440(); };
 extern "C" void* __stdcall FUN_00b3d360(ViewRecord key, int a, int b, int c, int d, ViewRecord* outA, ViewRecord* outB);
@@ -2158,8 +2159,6 @@ struct SwatchViewRaw_e34af0 { void* FUN_00e34220(); };           // constructor 
 extern "C" void* __stdcall FUN_00401020(void* p);
 extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);
 extern const char g_uiAllocName_13f6b3c[];                       // 0x013f6b3c
-
-// @ 0x00e34af0
 void cAssetSwatchWidget::CreateSwatch()
 {
     ViewRecord found;

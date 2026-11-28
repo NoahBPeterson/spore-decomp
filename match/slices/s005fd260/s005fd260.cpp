@@ -266,6 +266,7 @@ bool AchievementNotifier::TextureReady()
   return true;
 }
 
+// @ 0x005fdaa0
 struct IWin_5fdaa0 {
     virtual void v00();
     virtual void v04();
@@ -357,8 +358,6 @@ struct IAudioSystem_5fdaa0 {
 };
 struct Layout_5fdaa0 { IWin_5fdaa0* FUN_008105b0(uint32_t id, int recurse); };   // cSPUILayout::FindWindowByID
 extern "C" void FUN_00dbdba1();   // retail compares the mode with this address (a relocated constant)
-
-// @ 0x005fdaa0
 void AchievementNotifier::ToggleWindow(int on)
 {
   char* t = (char*)this;
