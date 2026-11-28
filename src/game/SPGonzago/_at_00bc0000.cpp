@@ -1527,7 +1527,7 @@ struct WE {
     int   FUN_00bc7680(int index);
     void  FUN_00bc77e0(int index);
     void** FUN_00bc7a70(void** out, Rec_s00bc_74d0* at);
-    void  FUN_00bc78d0(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last);   // 0x00bc78d0: destroys [first, last)
+    void  DestroyRange(void* first, void* last);   // 0x00bc78d0: destroys the records in [first, last)
     void  FUN_00bc7b70(uint n);
     __declspec(noinline) int FUN_00bc7c40(int first, int last);
     void  FUN_00bc7ca0(Rec_s00bc_74d0* at, int* val);
@@ -4655,7 +4655,7 @@ void WE::FUN_00bc7b70(uint param_2)
 int WE::FUN_00bc7c40(int first, int last)
 {
     Rec_s00bc_74d0* newEnd = (Rec_s00bc_74d0*)FUN_00bc79f0((void*)last, (void*)end, (void*)first);
-    FUN_00bc78d0(newEnd, end);
+    DestroyRange(newEnd, end);
     end -= (last - first) / (int)sizeof(Rec_s00bc_74d0);
     return first;
 }
