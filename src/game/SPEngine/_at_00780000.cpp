@@ -844,25 +844,37 @@ void FUN_00782c90(__m128* out, const __m128* m, const float* v)
     *out = r;
 }
 
+struct __declspec(align(16)) Vector4_782ce0 {
+    __m128 mV;
+    Vector4_782ce0() {}
+    __forceinline Vector4_782ce0(const Vector4_782ce0& o) : mV(o.mV) {}
+    __forceinline Vector4_782ce0& operator=(const Vector4_782ce0& o) { mV = o.mV; return *this; }
+};
+
 // @ 0x00782ce0
-void FUN_00782ce0(__m128* out, int n, const __m128* m, const float* w)
-{
-    // weighted sum of n 4-vectors: sum over i of m[i] * w[i], one packed __m128 at a time
-    __m128 r = _mm_mul_ps(_mm_set_ps1(w[0]), m[0]);
-    n = n - 1;
-    *out = r;
-    if (0 < n) {
+Vector4_782ce0 FUN_00782ce0(int n, const __m128* m, const float* w)
+{    // weighted sum of n 4-vectors: sum over i of m[i] * w[i], one packed __m128 at a time
+    Vector4_782ce0 out;
+    int remaining = n - 1;
+    __m128 r = m[0];
+    __m128 firstWeight = _mm_set_ps1(w[0]);
+    r = _mm_mul_ps(firstWeight, r);
+    out.mV = r;
+    if (0 < remaining) {
         __m128 acc = r;
+        const __m128* vectors = m;
+        const float* weights = w;
         do {
-            __m128 ws = _mm_set_ps1(w[1]);
-            __m128 c = m[1];
-            w = w + 1;
-            m = m + 1;
-            n = n - 1;
+            ++vectors;
+            ++weights;
+            __m128 ws = _mm_set_ps1(*weights);
+            __m128 c = *vectors;
+            --remaining;
             acc = _mm_add_ps(_mm_mul_ps(ws, c), acc);
-        } while (0 < n);
-        *out = acc;
+        } while (remaining > 0);
+        out.mV = acc;
     }
+    return out;
 }
 
 // @ 0x00782d40

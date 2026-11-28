@@ -445,7 +445,6 @@ struct CollRecv_s00a5_86d0 {
     void  FUN_00a586d0(Atom key);                                // erase one key
     void  FUN_00a587a0();                                        // clear
     bool  FUN_00a58950(int count, void* a, void* b);             // table init
-    void  FUN_00a589e0();                                        // table destroy
     bool  FUN_00a58b00(unsigned a, unsigned b, void* alloc);
     void  FUN_00a58ba0(Atom key, unsigned count, void* data);
     CollRecv_s00a5_86d0* FUN_00a592f0(void* arg);                           // constructor
@@ -590,13 +589,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 void  FnA59250(void* self, const char* name);                   // 0xa59250
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  FnA67d30(void* self);                                     // 0xa67d30
 }
 }
 }
@@ -964,24 +956,47 @@ NOINLINE void CollRecv_s00a5_86d0::FUN_00a587a0()
 }
 }}}  // namespace EA::Audio::Eapd
 
-// @ 0x00a589e0
 namespace EA { namespace Audio { namespace Eapd {
-NOINLINE void CollRecv_s00a5_86d0::FUN_00a589e0()
-{
-    CollTable_s00a5_86d0* t = &mTable;
-    t->FreeList(t->mBuckets, t->mBucketCount);
-    t->mElems = 0;
-    if (t->mBucketCount > 1 && t->mBuckets != (CollNode_s00a5_86d0**)t->mSpecial) {
-        --t->mCount;
-        if (t->mBuckets >= (CollNode_s00a5_86d0**)t->mBegin && t->mBuckets < (CollNode_s00a5_86d0**)t->mEnd) {
-            *(CollNode_s00a5_86d0**)t->mBuckets = t->mFree;
-            t->mFree = (CollNode_s00a5_86d0*)t->mBuckets;
+struct CollTableAllocatorDtorView {
+    char                   pad1c[0xc];  // +0x1c .. +0x27
+    CollIAlloc_s00a5_86d0  mAlloc;      // +0x28
+    char                   pad2c[0xc];  // +0x2c .. +0x37
+    CollNode_s00a5_86d0*   mBegin;      // +0x38
+    CollNode_s00a5_86d0*   mEnd;        // +0x3c
+    CollNode_s00a5_86d0*   mFree;       // +0x40
+    unsigned               mCount;      // +0x44
+    unsigned               mHigh;       // +0x48
+    unsigned               mSize;       // +0x4c
+    CollNode_s00a5_86d0*   mSpecial;    // +0x50
+    ~CollTableAllocatorDtorView();      // 0xa67d30
+};
+struct CollTableDtorView {
+    char                   pad0[4];     // +0x00
+    CollNode_s00a5_86d0**  mBuckets;    // +0x04
+    unsigned               mBucketCount;// +0x08
+    unsigned               mElems;      // +0x0c
+    unsigned               f10;         // +0x10
+    unsigned               f14;         // +0x14
+    unsigned               f18;         // +0x18
+    CollTableAllocatorDtorView mAllocator; // +0x1c .. +0x53
+    void FreeList(CollNode_s00a5_86d0** v, unsigned n); // 0xa57af0
+    ~CollTableDtorView();
+};
+// @ 0x00a589e0
+NOINLINE CollTableDtorView::~CollTableDtorView()
+{    FreeList(mBuckets, mBucketCount);
+    unsigned n = mBucketCount;
+    CollNode_s00a5_86d0** buckets = mBuckets;
+    mElems = 0;
+    if (n > 1 && buckets != (CollNode_s00a5_86d0**)mAllocator.mSpecial) {
+        --mAllocator.mCount;
+        if (buckets >= (CollNode_s00a5_86d0**)mAllocator.mBegin && buckets < (CollNode_s00a5_86d0**)mAllocator.mEnd) {
+            *(CollNode_s00a5_86d0**)buckets = mAllocator.mFree;
+            mAllocator.mFree = (CollNode_s00a5_86d0*)buckets;
         } else {
-            t->mAlloc.Free(t->mBuckets);
+            mAllocator.mAlloc.Free(buckets);
         }
-    }
-    FnA67d30((char*)t + 0x1c);
-}
+    }}
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a58a70

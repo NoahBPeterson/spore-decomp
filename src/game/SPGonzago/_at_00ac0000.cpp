@@ -1370,11 +1370,13 @@ bool FUN_00ac87f0(SerObj* p, int value)
 
 // @ 0x00ac88f0
 bool FUN_00ac88f0(SerObj* p, float* pValue)
-{
+{    struct Helper {
+        static inline void WriteFloat(void* st, float val) {
+            WriteUint32(st, &val, 1, 0);
+        }
+    };
     Stream* s = p->a20();
-    float f = *pValue;
-    void* st = s->s18();
-    WriteUint32(st, &f, 1, 0);
+    Helper::WriteFloat(s->s18(), *pValue);
     return true;
 }
 

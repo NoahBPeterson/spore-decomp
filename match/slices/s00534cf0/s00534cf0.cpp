@@ -307,8 +307,6 @@ class cEffectsParser : public cEffectsParserBase, public EA::ArgScript::cState {
 }}
 using EA::Swarm::cEffectsParser;
 
-namespace {
-
 struct cSPSkinPaintFloodEffectBlockCommand : public cBlockCommandT<cEffectsParser>, public cState {
     enum { kStateID = 0x2c1642d };
     EA::AutoRefCount<cSPSkinPaintFloodDescription> mpDesc;     // +0x38
@@ -328,6 +326,20 @@ template<class T> struct cPaintVariableCommand : public cCommandT<T> {
     cPaintVariableCommand(int varNum) : mVarNum(varNum) {}
     void ParseLine(const cArguments& args);
 };
+struct PaintCompatB : public cICommand {
+    cIParser* mParser;
+    int mRefCount;
+    cSPSkinPaintFloodEffectBlockCommand* mState;
+    PaintCompatB(); // @ 0x0053b1f0
+};
+struct PaintCompatM : public PaintCompatB {
+    PaintCompatM() {}
+};
+struct cPaintVarBumpCommand : public PaintCompatM {
+    int mVarNum;
+    cPaintVarBumpCommand(int varNum) : mVarNum(varNum) {}
+    void ParseLine(const cArguments& args);
+};
 struct cFloodHairFaceCameraCommand : public cCommandT<cSPSkinPaintFloodEffectBlockCommand> {
     void ParseLine(const cArguments& args);
 };
@@ -344,15 +356,14 @@ template<class T> void RegisterPaintEvalCommands(T* block);     // @ 0x535e40
 
 // @ 0x00534cf0
 void cSPSkinPaintFloodEffectBlockCommand::OnRegister(cIParser* parser, cState* state)
-{
-    mState = static_cast<cEffectsParser*>(state);
+{    mState = static_cast<cEffectsParser*>(state);
     cBlockCommandBase::OnRegister(parser, state);
     SetChildState(static_cast<cState*>(this));
     AddCommand("hairFaceCamera", new("Skinner", 0, 0, 0, 0) cFloodHairFaceCameraCommand());
     AddCommand("diffuseColor", new("Skinner", 0, 0, 0, 0) cFloodDiffuseColorCommand());
     AddCommand("diffuseBlend", new("Skinner", 0, 0, 0, 0) cPaintVariableCommand<cSPSkinPaintFloodEffectBlockCommand>(0));
     AddCommand("specularBlend", new("Skinner", 0, 0, 0, 0) cPaintVariableCommand<cSPSkinPaintFloodEffectBlockCommand>(1));
-    AddCommand("bumpBlend", new("Skinner", 0, 0, 0, 0) cPaintVariableCommand<cSPSkinPaintFloodEffectBlockCommand>(2));
+    AddCommand("bumpBlend", new("Skinner", 0, 0, 0, 0) cPaintVarBumpCommand(2));
     RegisterPaintEvalCommands(this);
 }
 
@@ -428,8 +439,6 @@ void cSPSkinPaintFloodEffectCommand::ParseLine(const cArguments& args)
     const char** argv = args.MainArguments(1);
     mState->AddDescription(args, argv[0], 0x27, 0);
 }
-
-} // namespace
 
 // @ 0x00535720
 void SWARM_SPSkinPaintFloodAddCommands(cICommandList* parser, cICommandList* blockParser)

@@ -806,22 +806,34 @@ namespace G7
 
 // @ 0x00ba2170
     void DeserializeList(Owner* owner, List* list)
-    {
-        list->DoClear();
-        list->Init();
+    {        struct IOwner {
+            virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+            virtual void v10() {} virtual void v14() {} virtual void v18() {}
+            virtual void End() {}
+            virtual void* GetA() { return 0; }
+            virtual void v24() {}
+            virtual void ReadItem(int type, Obj** out, int flags) {}
+        };
+        struct IA {
+            virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+            virtual void v10() {} virtual void v14() {}
+            virtual void* GetB() { return 0; }
+        };
 
-        void* fnA = VSlot(owner, 0x20);
-        void* a = ((void* (__thiscall*)(Owner*))fnA)(owner);
+        list->DoClear();
+        list->DoInit();
+
         u32 count = 0;
-        void* fnB = VSlot(a, 0x18);
-        void* b = ((void* (__thiscall*)(void*))fnB)(a);
+        void* a = ((IOwner*)owner)->GetA();
+        void* b = ((IA*)a)->GetB();
         G7ReadInt32(b, &count, 1, 0);
 
         for (u32 i = 0; i < count; ++i) {
             Obj* obj = 0;
-            void* fnC = VSlot(owner, 0x28);
-            ((void (__thiscall*)(Owner*, int, Obj**, int))fnC)(owner, 0x11416b8, &obj, 0);
-            Node* n = (Node*)G7NewNode();
+            ((IOwner*)owner)->ReadItem(0x11416b8, &obj, 0);
+            Node* n = (Node*)operator new(sizeof(Node), "Simulator", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                0xd1);
             if (&n->pObj) {
                 n->pObj = obj;
                 if (obj)
@@ -834,8 +846,7 @@ namespace G7
             if (obj)
                 ObjRelease(obj);
         }
-        ((void (__thiscall*)(Owner*))VSlot(owner, 0x1c))(owner);
-    }
+        ((IOwner*)owner)->End();}
 
 // @ 0x00ba2250
     Owner* Owner::Ctor()

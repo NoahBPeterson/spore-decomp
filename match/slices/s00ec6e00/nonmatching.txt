@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00ec6ea0 52   begin/end register allocation swapped (ecx/eax vs edx/ecx) [equiv PASS]
 00ec6ee0 220  UI virtual-call chain: slot indexing and temp order differ [equiv UNSUPPORTED (0/1200 valid, read faults)]
 00ec6fc0 213  UI transform/temp locals not reproduced [equiv UNSUPPORTED (0/1200 valid, read faults)]
 00ec7320 110  UI virtual-call sequence differs [equiv UNSUPPORTED (0/1200 valid, read faults)]
@@ -11,4 +10,3 @@
 00ec7950 94   unlocked-card update loop reconstructed over the pointer list, FindWindowByID + child text feed into the item builder, count recomputed each iteration.
 00ec7a80 197  credits-tab float layout reconstructed: holder Cast, FindChild(0xcdfb1002 and 0xcdfb1003, flag 1), three slot-0x38 x/x2 pairs and the combined width stored to 0x016c7580 (207 vs 270).
 00ec7b90 197  resource-image menu builder reconstructed: stage record at kind 2, image-from-resource + wide-string name cleanup, else id lookup via 0x00ec6b20 with the kind-derived selector (272 vs 269).
-00ec7ca0 42   eastl vector copy-ctor reconstructed: tag copy, 0x00ac20d0 element allocation with the source allocator, 5-argument eastl_copy and end-pointer store (79 vs 81).

@@ -1711,11 +1711,13 @@ LocaleMessage::LocaleMessage(int userData)
 
 // @ 0x00423160
 Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110* out, const Vector3_s0042_3110* v, const float* m)
-{
+{    struct Helper {
+        static __forceinline float Add3(float a, float b, float c) { return (a + b) + c; }
+    };
     Vector3_s0042_3110 tmp;
-    tmp.x = m[6] * v->z + (m[3] * v->y + m[0] * v->x);
-    tmp.y = m[7] * v->z + (m[4] * v->y + m[1] * v->x);
-    tmp.z = m[8] * v->z + (m[5] * v->y + m[2] * v->x);
+    tmp.x = Helper::Add3(m[0] * v->x, m[3] * v->y, m[6] * v->z);
+    tmp.y = Helper::Add3(m[1] * v->x, m[4] * v->y, m[7] * v->z);
+    tmp.z = Helper::Add3(m[2] * v->x, m[5] * v->y, m[8] * v->z);
     out->x = tmp.x;
     out->y = tmp.y;
     out->z = tmp.z;

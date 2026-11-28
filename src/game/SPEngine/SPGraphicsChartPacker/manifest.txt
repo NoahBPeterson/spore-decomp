@@ -14,3 +14,5 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?ChartUninitCopy_6de850@@YA?AUChartIt_6de850@@U1@00@Z  006de850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?ChartFillN_6de8f0@@YAXUChartIt_6de850@@IABUChartElem_6de850@@@Z  006de8f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?Elem16VecEraseRange@Elem16Vector@@QAEHHH@Z  006dfca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FUN_006de3f0@@YAXPAH0@Z  006de3f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FUN_006de490@@YAXPAH0@Z  006de490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

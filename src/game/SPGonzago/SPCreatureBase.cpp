@@ -7919,16 +7919,15 @@ char __cdecl FUN_00c0ccc0(float* p, float dt)
 
 // @ 0x00c0cdb0
 int __thiscall C_s00c0_bd70::Cdb0()
-{
+{  int result = 0;
   if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
-    void* obj = 0;
-    if (this) obj = (*(void*(__thiscall*)(void*, int))((*(void***)this)[0xc/4]))(this, 0xd0036e08);
+    void* obj = this ? (*(void*(__thiscall*)(void*, int))((*(void***)this)[0xc/4]))(this, 0xd0036e08) : 0;
     GameModeResult* r = (GameModeResult*)((GameModeObject*)obj)->Get();
-    if (r) return (int)r->m490;
+    if (r) return (int)(unsigned int)r->m490;
   }
   CreatureB20* p = (CreatureB20*)((CreatureFields*)this)->mB20;
-  if (p) return p->m544;
-  return 0;
+  if (p) result = p->m544;
+  return result;
 }
 
 // @ 0x00c0ce30

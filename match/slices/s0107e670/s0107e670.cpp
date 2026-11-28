@@ -428,17 +428,17 @@ struct HK_IMAGEHLP_LINE64
 typedef int (__stdcall *SymGetSymFromAddrFn)(void* process, hkUint32 addr, hkUint32* displacement, HK_IMAGEHLP_SYMBOL* sym);
 typedef int (__stdcall *SymGetLineFromAddr64Fn)(void* process, hkUint64 addr, hkUint32* displacement, HK_IMAGEHLP_LINE64* line);
 
-extern SymGetLineFromAddr64Fn g_SymGetLineFromAddr64;  // 0x016E4188
-extern void* g_SymGetModuleBase64;                     // 0x016E418C
-extern void* g_SymFunctionTableAccess64;               // 0x016E4190
-extern void* g_StackWalk64;                            // 0x016E4194
-extern SymGetSymFromAddrFn g_SymGetSymFromAddr;        // 0x016E4198
-extern SymSetOptionsFn g_SymSetOptions;                // 0x016E419C
-extern SymGetOptionsFn g_SymGetOptions;                // 0x016E41A0
-extern SymInitializeFn g_SymInitialize;                // 0x016E41A4
-extern int g_dbghelpRefCount;                          // 0x016E41A8
-extern void* g_dbghelpModule;                          // 0x016E41AC
-extern bool g_stackTracerReportedMissingSymbols;       // 0x016E41B0
+static SymGetLineFromAddr64Fn g_SymGetLineFromAddr64;  // 0x016E4188
+static void* g_SymGetModuleBase64;                     // 0x016E418C
+static void* g_SymFunctionTableAccess64;               // 0x016E4190
+static void* g_StackWalk64;                            // 0x016E4194
+static SymGetSymFromAddrFn g_SymGetSymFromAddr;        // 0x016E4198
+static SymSetOptionsFn g_SymSetOptions;                // 0x016E419C
+static SymGetOptionsFn g_SymGetOptions;                // 0x016E41A0
+static SymInitializeFn g_SymInitialize;                // 0x016E41A4
+static int g_dbghelpRefCount;                          // 0x016E41A8
+static void* g_dbghelpModule;                          // 0x016E41AC
+static bool g_stackTracerReportedMissingSymbols;       // 0x016E41B0
 extern const char* g_dbghelpName;                      // 0x015B9A48 -> "dbghelp.dll"
 
 class hkStackTracer : public hkReferencedObject
@@ -452,8 +452,7 @@ public:
 
 // @ 0x0107f050 (non-deleting dtor)
 hkStackTracer::~hkStackTracer()
-{
-	g_dbghelpRefCount = g_dbghelpRefCount - 1;
+{	--g_dbghelpRefCount;
 	if (g_dbghelpRefCount == 0)
 	{
 		g_SymInitialize = 0;
@@ -535,8 +534,7 @@ void hkStackTracer::dumpStackTrace(const hkUint32* addresses, int numAddresses, 
 
 // @ 0x0107f250
 hkStackTracer::hkStackTracer()
-{
-	if (g_dbghelpModule == 0)
+{	if (g_dbghelpModule == 0)
 	{
 		g_dbghelpModule = LoadLibraryA(g_dbghelpName);
 		g_dbghelpRefCount = 1;
@@ -554,7 +552,7 @@ hkStackTracer::hkStackTracer()
 	}
 	else
 	{
-		g_dbghelpRefCount = g_dbghelpRefCount + 1;
+		++g_dbghelpRefCount;
 	}
 }
 

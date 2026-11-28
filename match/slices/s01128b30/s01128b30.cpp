@@ -163,6 +163,9 @@ public:
 
     // The private 256-bit collision-mask core (sret hkBool* is the first stack argument).
     hkBool isCollisionEnabled_core(uint32_t groupA, uint32_t groupB) const;
+
+    // 0x01129420 (__thiscall constructor helper).
+    hkGroupCollisionFilter* ctor(unsigned int flag);
 };
 
 // The 256-bit group-mask table is the group filter's +0x1c array; the default answer byte is the
@@ -458,10 +461,10 @@ hkGroupCollisionFilter* __fastcall hkGroupCollisionFilter_ctor(hkGroupCollisionF
 
 // @ 0x011294e0
 hkGroupCollisionFilter* hkGroupCollisionFilter_create(unsigned int a)
-{
+{    unsigned int r = 1;
     if (a != 0)
-        return hkGroupCollisionFilter_ctor((hkGroupCollisionFilter*)a, 0, 1);
-    return (hkGroupCollisionFilter*)1;
+        r = (unsigned int)((hkGroupCollisionFilter*)a)->ctor(r);
+    return (hkGroupCollisionFilter*)r;
 }
 
 // @ 0x01129500
@@ -691,11 +694,12 @@ hkBool hkDisableEntityCollisionFilter::removeEntity(void* item)
 // @ 0x01129d20
 void hkEntityListenerSlot::entityRemovedCallback(hkEntity* e)
 {
-    hkDisableEntityCollisionFilter* self =
-        (hkDisableEntityCollisionFilter*)(void*)((char*)this - 0x18);
+    struct B1 { char p[0x18]; };
+    struct B2 { char p[4]; };
+    struct D : B1, B2 {};
     if (e != 0) {
-        self->removeEntity(e);
-        e->removeEntityListener((void*)this);
+        ((hkDisableEntityCollisionFilter*)(void*)((B1*)this - 1))->removeEntity(e);
+        e->removeEntityListener(static_cast<B2*>((D*)(void*)((B1*)this - 1)));
     }
 }
 // --- equivalence checker address annotations

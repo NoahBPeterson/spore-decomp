@@ -118,14 +118,14 @@ extern const float g_1485720;                                 // 0x01485720
 extern void*  g_vt14774c4;                                    // 0x014774c4
 #pragma intrinsic(sqrt)
 #define NOINLINE __declspec(noinline)
-struct cString {                                              // SP::cString (8 bytes)
-    uint32_t mData[2];                                        // +0x00
+struct cString {                                              // SP::cString (20 bytes)
+    uint32_t mData[5];                                        // +0x00
     cString();                                                // 0x006b5060
     ~cString();                                               // 0x006b5240
     char* Load(int a, int b, int c);                          // 0x006b54b0
-    const void* Get(int a, int b);                            // 0x006b55c0
+    const void* GetText();                                    // 0x006b55c0
 };
-void          FUN_00e806de0(void* w);                         // 0x00806de0
+void          FUN_00e806de0(void* w, const void* text, int a, int b); // 0x00806de0
 void*         NounManager();                                  // 0x00b3d300
 void*         GetCameraCtl();                                 // 0x00b3d280
 void*         App();                                          // 0x0067dd10
@@ -5226,18 +5226,14 @@ NOINLINE void FUN_00cd5200()
     }
     cString str;
     char al = (char)(*(int(__thiscall**)(char*))(*(int*)w1 + 0x20))(w1);
-    int key;
     if ((al & 4) != 0) {
         (*(void(__thiscall**)(char*, int, int))(*(int*)w2 + 0x28))(w2, 4, 1);
-        key = 0x615ffa8;
+        str.Load(0xc0152a6d, 0x615ffa8, 0);
     } else {
         (*(void(__thiscall**)(char*, int, int))(*(int*)w2 + 0x28))(w2, 4, 0);
-        key = 0x615ffa7;
+        str.Load(0xc0152a6d, 0x615ffa7, 0);
     }
-    str.Load(0xc0152a6d, key, 0);
-    const void* txt = str.Get(-1, 1);
-    char* w = (char*)(*(void*(__thiscall**)(char*, void*))(*(int*)w1 + 0x10))(w1, (void*)txt);
-    FUN_00e806de0((void*)w);
+    FUN_00e806de0((*(void*(__thiscall**)(char*))(*(int*)w1 + 0x10))(w1), str.GetText(), -1, 1);
 }
 
 // @ 0x00cd52e0

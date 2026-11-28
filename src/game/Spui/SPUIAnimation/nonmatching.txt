@@ -13,7 +13,6 @@
 007f7340 119 complete; reference-slot setup register/frame differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, ret#2 edi]
 007f73e0 118 complete; reference-slot setup register/frame differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, ret#2 ebp]
 007f7480 130 complete; reference-slot setup register/frame differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp]
-007f7830 5 complete; vtable-store / placement-address scheduling differs from original
 007f78c0 47 complete; loop register allocation (ebx/edi vs ebp/esi) differs
 007f7c00 162 complete copy_backward of cAnimationInfo; register schedule differs
 007f7ce0 143 complete fill/copy of cAnimInfo from one source; register schedule differs

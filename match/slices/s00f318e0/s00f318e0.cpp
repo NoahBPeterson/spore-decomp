@@ -411,8 +411,14 @@ float Obj::ratio()
 
 // @ 0x00F31EE0
 int __fastcall FUN_00f31ee0(Cnt* c)
-{
-    return c->count ? c->data[c->count - 1] : 0;
+{    struct Holder {
+        ResourceObject* mp;
+        Holder() {}
+        ~Holder() { if (mp) { ResourceObject* p = mp; mp = 0; p->Release(); } }
+        ResourceObject* get() const { return mp; }
+        static const Holder& Borrow(const Holder& h) { const_cast<Holder&>(h).mp = 0; return h; }
+    };
+    return (int)(c->count ? (const Holder&)((Holder*)c->data)[c->count - 1] : Holder::Borrow(Holder())).get();
 }
 
 struct Variant {
@@ -569,16 +575,26 @@ void Obj::setE4(unsigned v) {
 }
 // @ 0x00F32710
 void Obj::fill(Param3* p)
-{
+{    int key = p->key;
     SrcBase* b = (SrcBase*)p->base;
     int idx = p->idx;
-    V2C* x = (V2C*)FUN_00b18e00(p->key);
+    V2C* x = (V2C*)FUN_00b18e00(key);
     if (b->b68) {
         FillEnt* e = (FillEnt*)(mB4 + idx * 0x38);
-        FillOne(e, x->v2c());
+        int* v = (int*)x->v2c();
+        e->x = v[0];
+        e->y = v[1];
+        e->z = v[2];
+        e->flags |= 4;
+        e->count++;
     } else {
         FillEnt* e = (FillEnt*)(m28 + idx * 0x38);
-        FillOne(e, x->v2c());
+        int* v = (int*)x->v2c();
+        e->x = v[0];
+        e->y = v[1];
+        e->z = v[2];
+        e->flags |= 4;
+        e->count++;
     }
 }
 

@@ -51,6 +51,21 @@ void  __fastcall FUN_0081b650(void* menu, int, int item, int flag);  // 0x0081b6
 void  __cdecl SPUIHelpers_CreateImageFromResource(void*, int*, int, unsigned, unsigned); // 0x00806230
 int*  __fastcall FUN_00ac20d0(int* self, int, int count, void* allocator);  // 0x00ac20d0 (ret 8)
 void  __cdecl eastl_copy(void*, void*, void*, void*, void*);    // 0x0076ffd0 (5 pushes)
+struct VecIterator_00ec7ca0 {
+    void* mIterator;
+    explicit VecIterator_00ec7ca0(void* x) : mIterator(x) {}
+    void* base() const { return mIterator; }
+};
+struct VecCopyTag_00ec7ca0 {};
+VecIterator_00ec7ca0 __cdecl eastl_copy(VecIterator_00ec7ca0 first, VecIterator_00ec7ca0 last, VecIterator_00ec7ca0 dest, VecCopyTag_00ec7ca0);  // 0x0076ffd0
+struct VecCore_00ec7ca0 {
+    void* begin;
+    void* end;
+    void* capacity;
+    void* allocator;
+    int* __thiscall Allocate(int count, void* allocator);  // 0x00ac20d0 (ret 8)
+};
+struct VecObjTyped_00ec7ca0 { int field0; VecCore_00ec7ca0 core; };
 int*  __fastcall FUN_0041ea00(void* self);               // 0x0041ea00 (thiscall: value accessor)
 void  __cdecl FUN_00f47380(void*);                       // 0x00f47380 (operator delete)
 struct ILayout {
@@ -168,22 +183,27 @@ unsigned char FUN_00ec6e70(int i)
 // ---------------------------------------------------------------- 0x00ec6ea0
 // @ 0x00ec6ea0
 int FUN_00ec6ea0(int** param_1, int* param_2)
-{
-    int* piVar3 = (int*)param_1[0];
-    if (piVar3 == (int*)param_1[1])
+{    struct Entry {
+        int first;
+        int second;
+    };
+    const Entry* begin = (const Entry*)param_1[0];
+    const Entry* end = (const Entry*)param_1[1];
+    if (begin == end)
         return -1;
-    int iVar2 = (int)(((char*)param_1[1] - (char*)piVar3) >> 3);
-    int iVar1 = 0;
-    if (iVar2 > 0) {
+    int index = 0;
+    int count = (int)end - (int)begin;
+    count >>= 3;
+    if (index < count) {
+        const Entry* cursor = begin;
         do {
-            if (*piVar3 == param_2[0] && piVar3[1] == param_2[1])
-                return iVar1;
-            ++iVar1;
-            piVar3 += 2;
-        } while (iVar1 < iVar2);
+            if (cursor->first == param_2[0] && cursor->second == param_2[1])
+                return index;
+            ++index;
+            ++cursor;
+        } while (index < count);
     }
-    return 0;
-}
+    return 0;}
 
 // ---------------------------------------------------------------- 0x00ec6ee0
 // @ 0x00ec6ee0
@@ -546,14 +566,17 @@ void FUN_00ec7b90(void* owner, int* desc)
 // ---------------------------------------------------------------- 0x00ec7ca0
 // @ 0x00ec7ca0
 void* __fastcall FUN_00ec7ca0(void* dst_, int, void* src_)
-{
-    VecObj* dst = (VecObj*)dst_;
-    VecObj* src = (VecObj*)src_;
+{    VecObjTyped_00ec7ca0* dst = (VecObjTyped_00ec7ca0*)dst_;
+    const VecObjTyped_00ec7ca0* src = (const VecObjTyped_00ec7ca0*)src_;
     dst->field0 = src->field0;
-    int count = (int)((char*)src->end - (char*)src->begin) >> 3;
-    FUN_00ac20d0((int*)&dst->begin, 0, count, &src->allocator);
-    void* tmp;
-    eastl_copy(&tmp, src->begin, src->end, dst->begin, src);
-    dst->end = tmp;
-    return dst;
-}
+    int count = (int)((char*)src->core.end - (char*)src->core.begin) >> 3;
+    VecCore_00ec7ca0* dstCore = &dst->core;
+    dstCore->Allocate(count, (void*)&src->core.allocator);
+    VecCopyTag_00ec7ca0 tag;
+    const VecIterator_00ec7ca0 endIt(eastl_copy(
+        VecIterator_00ec7ca0(src->core.begin),
+        VecIterator_00ec7ca0(src->core.end),
+        VecIterator_00ec7ca0(dstCore->begin),
+        tag));
+    dstCore->end = endIt.base();
+    return dst;}

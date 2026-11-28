@@ -412,7 +412,18 @@ void __cdecl f_42a50(Action* self, const ActionDesc* desc)
 
 // @ 0x00f42e60
 Vec4e0* Vec4e0::rangeCtor(const Vec4e0& x)
-{
+{    struct FalseType {};
+    struct HasTrivialCopy : public FalseType {};
+    struct IterMut {
+        T4e0* mIterator;
+        explicit IterMut(T4e0* x) : mIterator(x) {}
+    };
+    struct IterConst {
+        const T4e0* mIterator;
+        explicit IterConst(const T4e0* x) : mIterator(x) {}
+    };
+    typedef void (__cdecl *UninitCopyFn)(T4e0**, IterConst, IterConst, IterMut, HasTrivialCopy);
+
     uint32_t n = (uint32_t)(((char*)x.mpEnd - (char*)x.mpBegin) / 0x4e0);
     T4e0* p;
     if (n)
@@ -422,8 +433,14 @@ Vec4e0* Vec4e0::rangeCtor(const Vec4e0& x)
     mpBegin = p;
     mpEnd = p;
     mpCapacity = (T4e0*)((char*)p + n * 0x4e0);
+    HasTrivialCopy tag;
     T4e0* result;
-    uninit_copy4e0(&result, x.mpBegin, x.mpEnd, p, &x);
+    ((UninitCopyFn)&uninit_copy4e0)(
+        &result,
+        IterConst(x.mpBegin),
+        IterConst(x.mpEnd),
+        IterMut(p),
+        tag);
     mpEnd = result;
     return this;
 }

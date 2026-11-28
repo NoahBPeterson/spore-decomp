@@ -140,12 +140,13 @@ void PushHeap(HP* first, int topPosition, int position, HP value, Cmp)
 
 // @ 0x009AA640
 void AdjustHeap(HP* first, int topPosition, int heapSize, int position, HP value, Cmp c)
-{
-    int childPosition = 2 * position + 2;
+{    int childPosition = 2 * position + 2;
     for (; childPosition < heapSize; childPosition = 2 * (childPosition + 1)) {
-        HeapElem* a = first[childPosition].p;
         HeapElem* b = first[childPosition - 1].p;
-        if (a->d->stamp > b->d->stamp)
+        HeapElem* a = first[childPosition].p;
+        RefD* db = b->d;
+        RefD* da = a->d;
+        if (da->stamp > db->stamp)
             --childPosition;
         first[position] = first[childPosition];
         position = childPosition;

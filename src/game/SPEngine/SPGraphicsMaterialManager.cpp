@@ -1526,21 +1526,24 @@ void RebuildResources2(int self)
     }
 }
 
+struct HashNode_0070e6b0 {
+    void* mpKey;
+    RC3c* mpRef;
+    void* mpNext;
+    static void* operator new(size_t, void* mem) { return mem; }
+    static void operator delete(void*, void*) {}
+    HashNode_0070e6b0(void** s) : mpKey(s[0]), mpRef((RC3c*)s[1]) {
+        if (mpRef != 0)
+            mpRef->AddRef();
+    }
+};
+
 // @ 0x0070e6b0
 void** __stdcall MakeHashNode(void** src)
-{
-    void** p = (void**)EAlloc(0xc, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-    if (p != 0)
-    {
-        p[0] = src[0];
-        void* v = src[1];
-        p[1] = v;
-        if (v != 0)
-            ((RC3c*)v)->AddRef();
-    }
+{    void** p = (void**)EAlloc(0xc, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+    new (p) HashNode_0070e6b0(src);
     p[2] = 0;
-    return p;
-}
+    return p;}
 
 // @ 0x0070e890
 void __stdcall RangeWeakRelease(RC14** first, RC14** last)

@@ -378,10 +378,14 @@ void cPropertyUI::PopulateGroupsGrid() {
 // 0081ebe0  cPropertyUI::PopulatePropsGrid (complete; stack-slot order differs)
 // ===========================================================================
 // @ 0x0081ebe0
-void cPropertyUI::PopulatePropsGrid(const void* x) {
+void cPropertyUI::PopulatePropsGrid(const void* x) {  struct Vec20 { Item12* b; Item12* e; Item12* c; uint32_t pad[2]; };
+  struct WStr16 {
+    wchar_t* b; wchar_t* e; wchar_t* cap; uint32_t alloc;
+    WStr16() { b = gEmptyW; e = gEmptyW; cap = gEmptyW + 1; }
+  };
   Svc* ob = GetObjSvc();
   ((Grid*)mPropsGrid.p)->Clear();
-  Vec12 vec;
+  Vec20 vec;
   vec.b = 0;
   vec.e = 0;
   vec.c = 0;
@@ -389,12 +393,13 @@ void cPropertyUI::PopulatePropsGrid(const void* x) {
   filt.vt = vtPropFilter;
   filt.id = 0xb1b104;
   filt.arg = x;
-  int cnt = GetObjSvc()->Query(&vec, &filt, 0);
-  if (cnt > 0) {
+  const int count = GetObjSvc()->Query(&vec, &filt, 0);
+  if (count > 0) {
     int row = 0;
     int idx = 0;
+    int cnt = count;
     do {
-      WStrE s;
+      WStr16 s;
       ob->GetName((char*)vec.b + idx, &s);
       ((Grid*)mPropsGrid.p)->SetCell(0, row, s.b, 0, 1, 0);
       ((Grid*)mPropsGrid.p)->SetCellData(0, row, *(uint32_t*)((char*)vec.b + idx));
@@ -403,7 +408,7 @@ void cPropertyUI::PopulatePropsGrid(const void* x) {
       idx += 12;
     } while (--cnt);
   }
-  *(void* volatile*)&filt.vt = vtIMsgHandler;     // ~PropFilter resets the vptr
+  *(void* volatile*)&filt.vt = vtIMsgHandler;
   if (vec.b && ((int*)vec.b)[-1]) Dealloc(vec.b);
 }
 
