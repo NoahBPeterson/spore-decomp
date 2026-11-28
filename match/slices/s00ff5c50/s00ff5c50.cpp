@@ -81,16 +81,17 @@ extern "C" bool __fastcall FUN_00ff5c50(char* self, int edx_unused, int a4)
     t1028 = (int)((int)&v_l2580);
     t1029 = (unsigned char)((unsigned char)(t1024));
     ((C_00692f90*)(t1028))->FUN_00692f90((unsigned int)(t1027), (unsigned int)((int)g_015b6160), (unsigned int)((int)27790630));
-    if (t1029 != (unsigned char)0) {
-        t1033 = (int)((int)&v_l2580);
-        t1034 = (int)((C_00693e10*)(t1033))->FUN_00693e10((unsigned int)(t1003));
-        if ((unsigned char)(t1034) != (unsigned char)0) {
-            t1037 = true;
-            goto Lff5cc0;
+    do {
+        if (t1029 != (unsigned char)0) {
+            t1033 = (int)((int)&v_l2580);
+            t1034 = (int)((C_00693e10*)(t1033))->FUN_00693e10((unsigned int)(t1003));
+            if ((unsigned char)(t1034) != (unsigned char)0) {
+                t1037 = true;
+                break;
+            }
         }
-    }
-    t1037 = false;
-    Lff5cc0:;
+        t1037 = false;
+    } while (0);
     t1038 = (int)FUN_00f473a0((unsigned int)((int)40), (unsigned int)((int)g_013f09b4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
     if (t1038 != (int)0) {
         t1041 = (int)(t1038);

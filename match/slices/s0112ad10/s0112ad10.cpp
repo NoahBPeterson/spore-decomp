@@ -101,12 +101,11 @@ extern "C" int __fastcall FUN_0112ad10(char* self, int edx_unused, int a4, int a
             }
             t1044 = (int)(t1036);
             if (t1036 < t1035) {
-                goto L112adc0;
-                L112adc0:;
-                t1047 = (int)(*(int*)((char*)(t1037)));
-                *(int*)((char*)(t1047) + (t1044)*4) = (int)((int)0);
-                t1044 = (int)(t1044 + (int)1);
-                if (t1044 < t1035) goto L112adc0;
+                do {
+                    t1047 = (int)(*(int*)((char*)(t1037)));
+                    *(int*)((char*)(t1047) + (t1044)*4) = (int)((int)0);
+                    t1044 = (int)(t1044 + (int)1);
+                } while (t1044 < t1035);
             }
         }
         *(int*)((char*)(t1037) + 4) = (int)(t1035);

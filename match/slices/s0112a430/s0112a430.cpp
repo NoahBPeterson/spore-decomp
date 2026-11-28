@@ -25,7 +25,7 @@ extern "C" int __fastcall FUN_0112a430(char* self, int edx_unused, int a4, int a
     int t1010;
     int t1011;
     int t1013;
-    int t1016;
+    int t1014;
     int t1017;
     int t1021;
     int t1022;
@@ -44,7 +44,7 @@ extern "C" int __fastcall FUN_0112a430(char* self, int edx_unused, int a4, int a
     int t1038;
     int t1039;
     int t1040;
-    int t1044;
+    int t1042;
     int t1045;
     int t1046;
     int t1047;
@@ -69,8 +69,8 @@ extern "C" int __fastcall FUN_0112a430(char* self, int edx_unused, int a4, int a
     if (t1010 != (int)0) {
         t1011 = (int)(t1010 + (int)8);
         t1013 = (int)((int)&a8);
-        t1016 = (int)((il2c_vc0*)(t1011))->s1((int)(t1013), (int)(t1003), (int)(t1006));
-        if ((unsigned char)*(unsigned char*)((char*)(t1016)) == (unsigned char)0) {
+        t1014 = (int)((il2c_vc0*)(t1011))->s1((int)(t1013), (int)(t1003), (int)(t1006));
+        if ((unsigned char)*(unsigned char*)((char*)(t1014)) == (unsigned char)0) {
             t1017 = (int)((int)(a4));
             *(unsigned char*)((char*)(t1017)) = (unsigned char)((int)0);
             return (int)(t1017);
@@ -95,41 +95,32 @@ extern "C" int __fastcall FUN_0112a430(char* self, int edx_unused, int a4, int a
             t1030 = (int)((int)0);
             if (t1029 > t1030) {
                 *(int*)&(a8) = (int)(t1030);
-                goto L112a4d0;
-                L112a4d0:;
-                t1033 = (int)(*(int*)((char*)(t1027) + 116));
-                if (t1030 < t1033) {
-                    t1034 = (int)(*(int*)((char*)(t1027) + 112));
-                    t1035 = (int)((int)(a8));
-                    t1036 = (int)(*(int*)((char*)(t1035) + t1034));
-                } else {
-                    t1037 = (int)(*(int*)((char*)(t1027) + 124));
-                    t1038 = (int)(t1030);
-                    t1039 = (int)(t1038 - t1033);
-                    t1036 = (int)(*(int*)((char*)(t1037) + (t1039)*4));
-                }
-                if (t1036 != (int)0) {
-                    t1040 = (int)(*(int*)((char*)(t1036) + 12));
-                    t1044 = (int)((il2c_vc1*)(t1040))->s3();
-                    if (t1044 != (int)11) {
-                        t1045 = (int)((int)(a12));
-                        if ((int)*(int*)((char*)(t1036) + 16) == t1045) goto L112a52a;
-                        if ((int)*(int*)((char*)(t1036) + 20) == t1045) goto L112a52a;
+                do {
+                    t1033 = (int)(*(int*)((char*)(t1027) + 116));
+                    if (t1030 < t1033) {
+                        t1034 = (int)(*(int*)((char*)(t1027) + 112));
+                        t1035 = (int)((int)(a8));
+                        t1036 = (int)(*(int*)((char*)(t1035) + t1034));
+                    } else {
+                        t1037 = (int)(*(int*)((char*)(t1027) + 124));
+                        t1038 = (int)(t1030);
+                        t1039 = (int)(t1038 - t1033);
+                        t1036 = (int)(*(int*)((char*)(t1037) + (t1039)*4));
                     }
-                }
-                t1046 = (int)((int)(a8));
-                t1030 = (int)(t1030 + (int)1);
-                t1047 = (int)(t1046 + (int)28);
-                *(int*)&(a8) = (int)(t1047);
-                if (t1030 < t1029) goto L112a4d0;
+                    if (t1036 != (int)0 && (t1040 = (int)(*(int*)((char*)(t1036) + 12)), t1042 = (int)((il2c_vc1*)(t1040))->s3(), (t1042 != (int)11 && (t1045 = (int)((int)(a12)), ((int)*(int*)((char*)(t1036) + 16) == t1045 || (int)*(int*)((char*)(t1036) + 20) == t1045))))) {
+                        t1053 = (int)((int)(a4));
+                        *(unsigned char*)((char*)(t1053)) = (unsigned char)((int)0);
+                        return (int)(t1053);
+                    }
+                    t1046 = (int)((int)(a8));
+                    t1030 = (int)(t1030 + (int)1);
+                    t1047 = (int)(t1046 + (int)28);
+                    *(int*)&(a8) = (int)(t1047);
+                } while (t1030 < t1029);
             }
             t1048 = (int)((int)(a4));
             *(unsigned char*)((char*)(t1048)) = (unsigned char)((int)1);
             return (int)(t1048);
-            L112a52a:;
-            t1053 = (int)((int)(a4));
-            *(unsigned char*)((char*)(t1053)) = (unsigned char)((int)0);
-            return (int)(t1053);
         }
     }
     t1058 = (int)((int)(a4));

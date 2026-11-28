@@ -24,6 +24,7 @@ extern "C" int __fastcall FUN_011fd990(char* self, int edx_unused, int a4, int a
     int t1022;
     int t1023;
     int t1025;
+    int il2c_f1;
     t1001 = (int)(*(int*)((char*)((int)(self))));
     t1002 = (int)(*(int*)((char*)(t1001) + 8));
     t1004 = (int)((int)(a8));
@@ -41,35 +42,43 @@ extern "C" int __fastcall FUN_011fd990(char* self, int edx_unused, int a4, int a
     v_l8 = (int)(t1009);
     if ((unsigned int)(t1010) > (unsigned int)0) {
         t1015 = (int)((int)(a4));
-        goto L11fd9e0;
-        L11fd9db:;
-        t1004 = (int)((int)(a8));
-        L11fd9e0:;
-        t1016 = (int)((int)0);
-        if ((unsigned int)(t1013) > (unsigned int)0) {
-            t1017 = (int)(*(int*)((char*)((int)(self))));
-            t1018 = (int)(*(int*)((char*)(t1017)));
-            t1019 = (int)(*(int*)((char*)(t1018) + (t1011)*4));
-            t1020 = (int)(*(int*)((char*)(t1004)));
-            L11fd9f0:;
-            if ((int)*(int*)((char*)(t1020)) != t1019) {
-                t1016 = (int)(t1016 + (int)1);
-                t1020 = (int)(t1020 + (int)4);
-                if ((unsigned int)(t1016) < (unsigned int)(t1013)) goto L11fd9f0;
-                goto L11fda05;
+        for (;;) {
+            t1016 = (int)((int)0);
+            il2c_f1 = 0;
+            if ((unsigned int)(t1013) > (unsigned int)0) {
+                t1017 = (int)(*(int*)((char*)((int)(self))));
+                t1018 = (int)(*(int*)((char*)(t1017)));
+                t1019 = (int)(*(int*)((char*)(t1018) + (t1011)*4));
+                t1020 = (int)(*(int*)((char*)(t1004)));
+                for (;;) {
+                    if ((int)*(int*)((char*)(t1020)) != t1019) {
+                        t1016 = (int)(t1016 + (int)1);
+                        t1020 = (int)(t1020 + (int)4);
+                        if ((unsigned int)(t1016) < (unsigned int)(t1013)) {
+                            continue;
+                        }
+                        il2c_f1 = 1;
+                        break;
+                    }
+                    break;
+                }
+                if (il2c_f1 == 0) {
+                    t1021 = (int)(*(int*)((char*)((int)(self)) + (t1015)*4 + 8));
+                    *(int*)((char*)(t1021) + (t1011)*4) = (int)(t1016);
+                }
             }
-            t1021 = (int)(*(int*)((char*)((int)(self)) + (t1015)*4 + 8));
-            *(int*)((char*)(t1021) + (t1011)*4) = (int)(t1016);
+            if (t1016 == t1013) {
+                t1022 = (int)(*(int*)((char*)((int)(self)) + (t1015)*4 + 8));
+                *(int*)((char*)(t1022) + (t1011)*4) = (int)((int)(-1));
+                v_l8 = (int)((int)0);
+            }
+            t1023 = (int)(v_l4);
+            t1011 = (int)(t1011 + (int)1);
+            if ((unsigned int)(t1011) >= (unsigned int)(t1023)) {
+                break;
+            }
+            t1004 = (int)((int)(a8));
         }
-        L11fda05:;
-        if (t1016 == t1013) {
-            t1022 = (int)(*(int*)((char*)((int)(self)) + (t1015)*4 + 8));
-            *(int*)((char*)(t1022) + (t1011)*4) = (int)((int)(-1));
-            v_l8 = (int)((int)0);
-        }
-        t1023 = (int)(v_l4);
-        t1011 = (int)(t1011 + (int)1);
-        if ((unsigned int)(t1011) < (unsigned int)(t1023)) goto L11fd9db;
     }
     t1025 = (int)(v_l8);
     return (int)(t1025);

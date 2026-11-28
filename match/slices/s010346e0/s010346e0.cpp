@@ -41,11 +41,11 @@ extern "C" void __fastcall FUN_010346e0(char* self, int edx_unused)
     int t1009;
     int t1011;
     int v_l4;
-    int t1015;
+    int t1013;
     int t1016;
     unsigned char t7;
     int t1017;
-    int t1022;
+    int t1020;
     int t11;
     int t1023;
     int t12;
@@ -55,33 +55,28 @@ extern "C" void __fastcall FUN_010346e0(char* self, int edx_unused)
     do {
         t1007 = (int)((int)0);
         t1008 = (int)((int)0);
-        switch ((unsigned int)(t1006)) { case 0: goto L1034700; case 1: goto L103470a; case 2: goto L1034714; case 3: goto L103471e; default: goto L1034726; }
-        goto L1034700;
-        goto L103470a;
-        goto L1034714;
-        goto L103471e;
-        goto L1034726;
-        L1034700:;
-        t1007 = (int)((int)26603522);
-        t1008 = (int)(t1007 + (int)(-1));
-        goto L1034726;
-        L103470a:;
-        t1007 = (int)((int)26603524);
-        t1008 = (int)(t1007 + (int)(-1));
-        goto L1034726;
-        L1034714:;
-        t1007 = (int)((int)26603528);
-        t1008 = (int)(t1007 + (int)(-1));
-        goto L1034726;
-        L103471e:;
-        t1007 = (int)((int)26603526);
-        t1008 = (int)(t1007 + (int)(-1));
-        L1034726:;
+        switch ((unsigned int)(t1006)) {
+          case 0:
+            t1007 = (int)((int)26603522);
+            t1008 = (int)(t1007 + (int)(-1));
+            break;
+          case 1:
+            t1007 = (int)((int)26603524);
+            t1008 = (int)(t1007 + (int)(-1));
+            break;
+          case 2:
+            t1007 = (int)((int)26603528);
+            t1008 = (int)(t1007 + (int)(-1));
+            break;
+          case 3:
+            t1007 = (int)((int)26603526);
+            t1008 = (int)(t1007 + (int)(-1));
+        }
         t1009 = (int)(*(int*)((char*)(t1005) + 316));
         if (t1009 != (int)0) {
             t1011 = (int)((int)&v_l4);
-            t1015 = (int)((il2c_vc0*)(t1009))->s9((int)(t1007), (int)(t1011));
-            if ((unsigned char)(t1015) != (unsigned char)0) {
+            t1013 = (int)((il2c_vc0*)(t1009))->s9((int)(t1007), (int)(t1011));
+            if ((unsigned char)(t1013) != (unsigned char)0) {
                 t1016 = (int)(v_l4);
                 if ((unsigned short)*(unsigned short*)((char*)(t1016) + 18) == (unsigned short)13) {
                     t7 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1016) + 16) & (unsigned char)48);
@@ -93,12 +88,12 @@ extern "C" void __fastcall FUN_010346e0(char* self, int edx_unused)
             }
         }
         t1017 = (int)(*(int*)((char*)(t1005) + 316));
-        t1022 = (int)((il2c_vc1*)(t1017))->s10((int)(t1008));
+        t1020 = (int)((il2c_vc1*)(t1017))->s10((int)(t1008));
         t11 = (int)(t1006 << (int)2);
         t1023 = (int)(t1006 + t11);
         t12 = (int)(t1023 << (int)2);
         t1024 = (int)(t12 + (int)g_016df3d8);
-        ((C_00542b80*)(t1024))->FUN_00542b80((unsigned int)(t1022));
+        ((C_00542b80*)(t1024))->FUN_00542b80((unsigned int)(t1020));
         t1006 = (int)(t1006 + (int)1);
     } while (t1006 < (int)4);
     return;
