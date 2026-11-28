@@ -2952,21 +2952,22 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
     EASTL_allocator_deallocate(url.b);
 }
 
-// 0x0065ded0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0065ded0/s0065ded0.cpp
+// @ 0x0065ded0
 UFOCollisionEffectInfo* VecUFO::erase(UFOCollisionEffectInfo* first, UFOCollisionEffectInfo* last)
 {
-  UFOCollisionEffectInfo* p =
-      (UFOCollisionEffectInfo*)CopyImpl(last, mpEnd, first);
-  if (p < mpEnd) {
-    unsigned int d = (unsigned int)((char*)mpEnd - (char*)p);
-    unsigned int n = ((d - 1) >> 4) + 1;
+  UFOCollisionEffectInfo* oldEnd = mpEnd;
+  UFOCollisionEffectInfo* p = (UFOCollisionEffectInfo*)CopyImpl(last, oldEnd, first);
+  UFOCollisionEffectInfo* end = mpEnd;
+  if (p < end) {
+    unsigned int n = ((unsigned int)((char*)end - (char*)p - 1) >> 4) + 1;
     char* q = (char*)p + 0xc;
+    unsigned int left = n;
     do {
       void* r = *(void**)q;
       if (r)
         ((IRefCounted*)r)->Release();
       q += 0x10;
-    } while (--n);
+    } while (--left);
   }
   mpEnd = (UFOCollisionEffectInfo*)((char*)mpEnd + (((char*)last - (char*)first) >> 4) * -0x10);
   return first;
