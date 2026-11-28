@@ -96,6 +96,7 @@ struct RBTree
     u32 unk18;      // +0x18
 
     void FindBounds(HIter* out, const int* key);
+    Node* NewNode(const Node* src, void* parent);   // 0x00af08e0
     Node* Clone(Node* src, void* parent);
 };
 struct HashTable
@@ -1538,7 +1539,7 @@ public:
 // ---- items of slice s00afef10 end
 
 // @ 0x00af08e0
-__declspec(noinline) Node* __stdcall NewNode(const Node* src, void* parent)
+Node* RBTree::NewNode(const Node* src, void* parent)
 {
     Node* n = (Node*)EAAllocate(0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
     if (&n->key)
@@ -1597,7 +1598,7 @@ void __thiscall RBTree::FindBounds(HIter* out, const int* key)
     }
     *out = res;}
 
-// 0x00af09a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00af09a0/s00af09a0.cpp
+// @ 0x00af09a0
 Node* __thiscall RBTree::Clone(Node* src, void* parent)
 {
     Node* head = NewNode(src, parent);
