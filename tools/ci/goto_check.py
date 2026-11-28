@@ -20,21 +20,36 @@ ALLOWED = ("src/game/", "match/slices/", "match/include/")
 EXTS = (".cpp", ".cc", ".c", ".h", ".hpp", ".inl")
 GOTO = re.compile(r"\bgoto\b")
 _STRIP = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
-_MARKER = re.compile(r"^[ \t]*//[ \t]*@[ \t]*0x([0-9a-fA-F]{6,8})\b", re.M)
+# a function marker, or the comment over a demoted hand-written function (its match lives in another file)
+_MARKER = re.compile(r"^[ \t]*//[ \t]*(?:@[ \t]*0x([0-9a-fA-F]{6,8})\b|0x([0-9a-fA-F]{6,8}): not byte-exact\b)", re.M)
 
 
 def regions(text, path):
-    """{key: code}: each function by address (from its marker to the next) and the file's preamble, as code with
+    """{key: code}: each function by address (from its marker, or its demoted comment, to the next) and the file's preamble, as code with
     comments and strings removed and whitespace collapsed (so a reformatted comment is not a change)."""
     ms = list(_MARKER.finditer(text))
     code = lambda t: " ".join(_STRIP.sub(" ", t).split())
     out = {("preamble", path): code(text[:ms[0].start()] if ms else text)}
     for i, m in enumerate(ms):
         end = ms[i + 1].start() if i + 1 < len(ms) else len(text)
-        k = ("function", int(m.group(1), 16))
+        k = ("function", int(m.group(1) or m.group(2), 16))
         out[k] = (out.get(k, "") + " " + code(text[m.end():end])).strip()
     return out
 
+
+_GOTO_FNS = {}
+
+
+def function_has_goto(path, va):
+    """True when the function at `va` (its `// @` marker) in the file at `path` has a goto in its code."""
+    if path not in _GOTO_FNS:
+        try:
+            text = open(path, encoding="utf-8", errors="replace").read()
+        except OSError:
+            text = ""
+        _GOTO_FNS[path] = {k[1] for k, c in regions(text, path).items() if k[0] == "function" and GOTO.search(c)} \
+            if GOTO.search(text) else set()
+    return va in _GOTO_FNS[path]
 
 def git(*a):
     return subprocess.run(["git", *a], capture_output=True, text=True, errors="replace")

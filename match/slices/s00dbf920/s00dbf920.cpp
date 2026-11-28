@@ -39,47 +39,47 @@ extern "C" float __cdecl FUN_00dbf920(int a4, int a8, int a12, int a16)
     int t1001;
     int t1002;
     unsigned char t1004;
-    int t1009;
+    int t1007;
     int t1010;
-    int t1013;
+    int t1011;
     int t1015;
-    int t1019;
+    int t1017;
     int t1020;
-    int t1023;
+    int t1021;
     int t1024;
-    int t1027;
+    int t1025;
     int t1028;
     int t1029;
     t1001 = (int)((int)(a16));
     t1002 = (int)((unsigned int)(t1001) >> (int)12);
     t1004 = (unsigned char)((unsigned char)(t1002) & (unsigned char)1);
     *(unsigned char*)&(a16) = (unsigned char)(t1004);
-    t1009 = (int)FUN_00ffbe50();
-    t1010 = (int)(t1009);
-    t1013 = (int)((C_00bddd10*)(t1010))->FUN_00bddd10();
-    if (t1013 != (int)0) {
-        t1015 = (int)(t1013);
-        t1019 = (int)((il2c_vc0*)(t1015))->s23((int)((int)(-1338788861)));
-        t1020 = (int)(t1019);
+    t1007 = (int)FUN_00ffbe50();
+    t1010 = (int)(t1007);
+    t1011 = (int)((C_00bddd10*)(t1010))->FUN_00bddd10();
+    if (t1011 != (int)0) {
+        t1015 = (int)(t1011);
+        t1017 = (int)((il2c_vc0*)(t1015))->s23((int)((int)(-1338788861)));
+        t1020 = (int)(t1017);
     } else {
         t1020 = (int)((int)0);
     }
-    t1023 = (int)FUN_00ffbe50();
-    t1024 = (int)(t1023);
-    t1027 = (int)((C_00ffc320*)(t1024))->FUN_00ffc320();
+    t1021 = (int)FUN_00ffbe50();
+    t1024 = (int)(t1021);
+    t1025 = (int)((C_00ffc320*)(t1024))->FUN_00ffc320();
     if (t1020 != (int)0) {
         t1028 = (int)((int)(a16));
         t1029 = (int)((int)(a4));
-        t1027 = (int)FUN_0102aa50((unsigned int)(t1020), (unsigned int)(t1029), (unsigned int)(t1028));
-        if ((unsigned char)(t1027) == (unsigned char)0) goto Ldbf998;
-        if (t1020 == (int)*(int*)((char*)(t1029) + 1676)) goto Ldbf998;
-        return (float)((float)1);
-    }
-    if (t1027 != (int)0) {
+        t1025 = (int)FUN_0102aa50((unsigned int)(t1020), (unsigned int)(t1029), (unsigned int)(t1028));
+        if ((unsigned char)(t1025) != (unsigned char)0) {
+            if (t1020 != (int)*(int*)((char*)(t1029) + 1676)) {
+                return (float)((float)1);
+            }
+        }
+    } else if (t1025 != (int)0) {
         if (t1004 != (unsigned char)0) {
             return (float)((float)1);
         }
     }
-    Ldbf998:;
     return (float)((float)0);
 }

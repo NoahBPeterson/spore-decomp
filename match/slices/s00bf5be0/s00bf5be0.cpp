@@ -24,7 +24,7 @@ extern "C" bool __fastcall FUN_00bf5be0(char* self, int edx_unused, int a4, int 
     int t1008;
     int t1011;
     bool t1016;
-    int t1020;
+    int t1018;
     int t1021;
     int t1024;
     bool t1028;
@@ -35,48 +35,51 @@ extern "C" bool __fastcall FUN_00bf5be0(char* self, int edx_unused, int a4, int 
     t1003 = (int)((int)(self));
     if (t1000 != (int)27271582) {
         if (t1000 != (int)34343068) {
-            if (t1000 != (int)106057615) goto Lbf5c9f;
-            t1004 = (int)(*(int*)((char*)(t1003) + 1132));
-            if (t1004 != (int)0) {
-                t1000 = (int)((C_00bd9bf0*)(t1004))->FUN_00bd9bf0();
-                t1007 = (int)(t1003 + (int)(-56));
-                if (t1000 == t1007) {
-                    if ((unsigned char)*(unsigned char*)((char*)(t1003) + 81) != (unsigned char)0) {
-                        t1000 = (int)(*(int*)((char*)(t1003) + 1136));
-                        if (t1000 != (int)(-1)) {
-                            t1008 = (int)(*(int*)((char*)(t1003) + 1132));
-                            t1000 = (int)((C_00be5be0*)(t1008))->FUN_00be5be0((unsigned int)(t1000), (unsigned int)((int)g_0168c514));
+            if (t1000 == (int)106057615) {
+                t1004 = (int)(*(int*)((char*)(t1003) + 1132));
+                if (t1004 != (int)0) {
+                    t1000 = (int)((C_00bd9bf0*)(t1004))->FUN_00bd9bf0();
+                    t1007 = (int)(t1003 + (int)(-56));
+                    if (t1000 == t1007) {
+                        if ((unsigned char)*(unsigned char*)((char*)(t1003) + 81) != (unsigned char)0) {
+                            t1000 = (int)(*(int*)((char*)(t1003) + 1136));
+                            if (t1000 != (int)(-1)) {
+                                t1008 = (int)(*(int*)((char*)(t1003) + 1132));
+                                t1000 = (int)((C_00be5be0*)(t1008))->FUN_00be5be0((unsigned int)(t1000), (unsigned int)((int)g_0168c514));
+                            }
                         }
                     }
                 }
+                t1011 = (int)(*(int*)((char*)(t1003) + 1132));
+                *(int*)((char*)(t1003) + 1132) = (int)((int)0);
+                if (t1011 != (int)0) {
+                    t1000 = (int)((il2c_vc0*)(t1011))->s1();
+                }
+                *(int*)((char*)(t1003) + 1136) = (int)((int)(-1));
+                t1016 = true;
+                return (bool)(t1016);
             }
-            t1011 = (int)(*(int*)((char*)(t1003) + 1132));
-            *(int*)((char*)(t1003) + 1132) = (int)((int)0);
-            if (t1011 != (int)0) {
-                t1000 = (int)((il2c_vc0*)(t1011))->s1();
+        } else {
+            t1018 = (int)((C_00b3d4a0*)((int)(self)))->FUN_00b3d4a0();
+            t1021 = (int)(t1018);
+            t1000 = (int)((C_00ae9390*)(t1021))->FUN_00ae9390();
+            if ((unsigned char)(t1000) == (unsigned char)0) {
+                t1024 = (int)(t1003 + (int)(-56));
+                ((C_00bf0f90*)(t1024))->FUN_00bf0f90();
+                t1028 = true;
+                return (bool)(t1028);
             }
-            *(int*)((char*)(t1003) + 1136) = (int)((int)(-1));
-            t1016 = true;
-            return (bool)(t1016);
         }
-        t1020 = (int)((C_00b3d4a0*)((int)(self)))->FUN_00b3d4a0();
-        t1021 = (int)(t1020);
-        t1000 = (int)((C_00ae9390*)(t1021))->FUN_00ae9390();
-        if ((unsigned char)(t1000) != (unsigned char)0) goto Lbf5c9f;
-        t1024 = (int)(t1003 + (int)(-56));
-        ((C_00bf0f90*)(t1024))->FUN_00bf0f90();
-        t1028 = true;
-        return (bool)(t1028);
-    }
-    t1030 = (int)((int)(a8));
-    t1000 = (int)(*(int*)((char*)(t1030) + 16));
-    if (t1000 != (int)0) {
-        if ((int)*(int*)((char*)(t1030) + 8) == (int)4) {
-            t1031 = (int)(t1003 + (int)(-56));
-            t1000 = (int)((C_00bf49e0*)(t1031))->FUN_00bf49e0((unsigned int)(t1000));
+    } else {
+        t1030 = (int)((int)(a8));
+        t1000 = (int)(*(int*)((char*)(t1030) + 16));
+        if (t1000 != (int)0) {
+            if ((int)*(int*)((char*)(t1030) + 8) == (int)4) {
+                t1031 = (int)(t1003 + (int)(-56));
+                t1000 = (int)((C_00bf49e0*)(t1031))->FUN_00bf49e0((unsigned int)(t1000));
+            }
         }
     }
-    Lbf5c9f:;
     t1034 = true;
     return (bool)(t1034);
 }

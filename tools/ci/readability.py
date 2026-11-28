@@ -26,8 +26,9 @@ What counts, outside comments and string literals (each is one point):
            `iVar1`, `uStack_8`, `in_ECX`, `extraout_EAX`, `unaff_ESI`.
   protos   functions declared without parameter types: `void FUN_00abcdef(...);`.
 
-A function's source runs from its `// @ 0x<address>` marker to the next marker; what comes before the first marker
-(includes, declarations) is the file's preamble. A pull request is a cleanup when the total over the changed files
+A function's source runs from its `// @ 0x<address>` marker to the next marker or demoted function (`// 0x<address>:
+not byte-exact; ...`, which is counted under its own address); what comes before the first of them (includes,
+declarations) is the file's preamble. A pull request is a cleanup when the total over the changed files
 falls and no function or preamble that existed before rises. Functions are compared with themselves across files, so
 moving a function from a lifted file into its hand-written home and deleting the lifted file is fine.
 Macros and helper functions that hide these are not seen; review catches those, and renaming `t1001` to `x1001` is
@@ -92,16 +93,23 @@ def count_offsets(text):
 
 
 _MARKER = re.compile(r"^[ \t]*//[ \t]*@[ \t]*0x([0-9a-fA-F]{6,8})\b", re.M)
+# A function marker, or the comment over a hand-written function whose match lives in another file (`// 0x<address>:
+# not byte-exact; the byte-exact version is ...`). Both end the function before them, so a function's count does not
+# take in the demoted functions after it.
+_BOUND = re.compile(r"^[ \t]*//[ \t]*(?:(@)[ \t]*0x([0-9a-fA-F]{6,8})\b|0x([0-9a-fA-F]{6,8}): not byte-exact\b)", re.M)
 
 
-def per_function(text, total=True):
+def per_function(text, total=True, demoted=False):
     """{address: count in that function's source} for every function marker in `text` (the preamble before the
-    first marker belongs to no function). total=False gives {address: {category: n}}."""
+    first marker or demoted function belongs to no function). total=False gives {address: {category: n}};
+    demoted=True also counts the demoted hand-written functions, under their own address."""
     out = {}
-    ms = list(_MARKER.finditer(text))
+    ms = list(_BOUND.finditer(text))
     for i, m in enumerate(ms):
+        if not m.group(1) and not demoted:
+            continue
         end = ms[i + 1].start() if i + 1 < len(ms) else len(text)
-        va = int(m.group(1), 16)
+        va = int(m.group(2) or m.group(3), 16)
         c = counts(text[m.end():end])
         prev = out.get(va) or {k: 0 for k in CATEGORIES}
         out[va] = {k: prev[k] + c[k] for k in c}
@@ -110,9 +118,9 @@ def per_function(text, total=True):
 
 def regions(text, path):
     """{key: {category: n}}: each function by address, and this file's preamble."""
-    ms = list(_MARKER.finditer(text))
+    ms = list(_BOUND.finditer(text))
     out = {("pre", path): counts(text[:ms[0].start()] if ms else text)}
-    for va, c in per_function(text, total=False).items():
+    for va, c in per_function(text, total=False, demoted=True).items():
         out[("fn", va)] = c
     return out
 

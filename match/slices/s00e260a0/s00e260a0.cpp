@@ -23,12 +23,15 @@ extern "C" void __fastcall FUN_00e260a0(char* self, int edx_unused, int a4)
             t1004 = (int)(t1004 + (int)16);
             if (t1006 == (unsigned char)0) {
                 t1009 = (int)(*(int*)((char*)(t1008) + 8));
-                if ((unsigned int)(t1009) <= (unsigned int)0) goto Le260da;
-                if ((unsigned int)*(int*)((char*)(t1003) + 180) <= (unsigned int)(t1009)) goto Le260da;
+                if ((unsigned int)(t1009) <= (unsigned int)0) {
+                    continue;
+                }
+                if ((unsigned int)*(int*)((char*)(t1003) + 180) <= (unsigned int)(t1009)) {
+                    continue;
+                }
             }
             t1010 = (int)(t1003);
             t1009 = (int)((C_00e25fa0*)(t1010))->FUN_00e25fa0((unsigned int)(t1007));
-            Le260da:;
         } while (t1004 != (int)*(int*)((char*)(t1003) + 296));
     }
     return;

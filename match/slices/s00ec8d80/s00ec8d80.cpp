@@ -49,16 +49,16 @@ extern "C" int __cdecl FUN_00ec8d80(int a4)
         if ((unsigned int)(t1009) < (unsigned int)*(int*)((char*)(t1003) + 8)) {
             t1011 = (int)(t1009 + (int)8);
             *(int*)((char*)(t1003) + 4) = (int)(t1011);
-            if (t1009 == (int)0) goto Lec8df9;
-            t1012 = (int)((*(int*)&v_l40[0]));
-            *(int*)((char*)(t1009)) = (int)(t1012);
-            *(int*)((char*)(t1009) + 4) = (int)(t1010);
-            goto Lec8df9;
+            if (t1009 != (int)0) {
+                t1012 = (int)((*(int*)&v_l40[0]));
+                *(int*)((char*)(t1009)) = (int)(t1012);
+                *(int*)((char*)(t1009) + 4) = (int)(t1010);
+            }
+        } else {
+            t1013 = (int)((int)&v_l40);
+            t1014 = (int)(t1003);
+            ((C_00b534c0*)(t1014))->FUN_00b534c0((unsigned int)(t1009), (unsigned int)(t1013));
         }
-        t1013 = (int)((int)&v_l40);
-        t1014 = (int)(t1003);
-        ((C_00b534c0*)(t1014))->FUN_00b534c0((unsigned int)(t1009), (unsigned int)(t1013));
-        Lec8df9:;
         t1008 = (int)(t1008 + (int)1);
     } while ((unsigned int)(t1008) < (unsigned int)3);
     (*(int*)&v_l40[0]) = (int)((int)6);
@@ -71,16 +71,16 @@ extern "C" int __cdecl FUN_00ec8d80(int a4)
         if ((unsigned int)(t1019) < (unsigned int)*(int*)((char*)(t1003) + 8)) {
             t1021 = (int)(t1019 + (int)8);
             *(int*)((char*)(t1003) + 4) = (int)(t1021);
-            if (t1019 == (int)0) goto Lec8e3b;
-            t1022 = (int)((*(int*)&v_l40[0]));
-            *(int*)((char*)(t1019)) = (int)(t1022);
-            *(int*)((char*)(t1019) + 4) = (int)(t1020);
-            goto Lec8e3b;
+            if (t1019 != (int)0) {
+                t1022 = (int)((*(int*)&v_l40[0]));
+                *(int*)((char*)(t1019)) = (int)(t1022);
+                *(int*)((char*)(t1019) + 4) = (int)(t1020);
+            }
+        } else {
+            t1023 = (int)((int)&v_l40);
+            t1024 = (int)(t1003);
+            t1019 = (int)((C_00b534c0*)(t1024))->FUN_00b534c0((unsigned int)(t1019), (unsigned int)(t1023));
         }
-        t1023 = (int)((int)&v_l40);
-        t1024 = (int)(t1003);
-        t1019 = (int)((C_00b534c0*)(t1024))->FUN_00b534c0((unsigned int)(t1019), (unsigned int)(t1023));
-        Lec8e3b:;
         t1018 = (int)(t1018 + (int)1);
     } while ((unsigned int)(t1018) < (unsigned int)4);
     return (int)(t1019);

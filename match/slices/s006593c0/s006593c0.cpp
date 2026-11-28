@@ -294,13 +294,13 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
 {
     int t1003;
     int t1004;
-    int t1007;
+    int t1005;
     int t1008;
     int t1013;
     int t1018;
     int t1023;
     int t1028;
-    int t1033;
+    int t1031;
     int t1034;
     int t1037;
     int t1040;
@@ -347,157 +347,157 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
     t1004 = (int)((int)0);
     if ((unsigned char)*(unsigned char*)((char*)(t1003) + 245) != (unsigned char)(t1004)) {
         *(unsigned char*)((char*)(t1003) + 245) = (unsigned char)((unsigned char)(t1004));
-        t1007 = (int)((C_00659340*)((int)(self)))->FUN_00659340();
+        t1005 = (int)((C_00659340*)((int)(self)))->FUN_00659340();
         t1008 = (int)(*(int*)((char*)(t1003) + 136));
         if (t1008 != t1004) {
-            t1007 = (int)((il2c_vc0*)(t1008))->s6();
+            t1005 = (int)((il2c_vc0*)(t1008))->s6();
             t1013 = (int)(*(int*)((char*)(t1003) + 136));
             if (t1013 != t1004) {
                 *(int*)((char*)(t1003) + 136) = (int)(t1004);
-                t1007 = (int)((il2c_vc1*)(t1013))->s1();
+                t1005 = (int)((il2c_vc1*)(t1013))->s1();
             }
         }
         t1018 = (int)(*(int*)((char*)(t1003) + 40));
         if (t1018 != t1004) {
-            t1007 = (int)((il2c_vc2*)(t1018))->s66((int)(t1003));
+            t1005 = (int)((il2c_vc2*)(t1018))->s66((int)(t1003));
         }
         t1023 = (int)(*(int*)((char*)(t1003) + 84));
         if (t1023 != t1004) {
-            t1007 = (int)((il2c_vc3*)(t1023))->s4();
-            if (t1007 != (int)0) {
+            t1005 = (int)((il2c_vc3*)(t1023))->s4();
+            if (t1005 != (int)0) {
                 t1028 = (int)(*(int*)((char*)(t1003) + 84));
-                t1033 = (int)((il2c_vc4*)(t1028))->s4();
+                t1031 = (int)((il2c_vc4*)(t1028))->s4();
                 t1034 = (int)(*(int*)((char*)(t1003) + 84));
-                t1037 = (int)(t1033);
-                t1007 = (int)((il2c_vc5*)(t1037))->s56((int)(t1034));
+                t1037 = (int)(t1031);
+                t1005 = (int)((il2c_vc5*)(t1037))->s56((int)(t1034));
             }
         }
         t1040 = (int)(*(int*)((char*)(t1003) + 40));
         if (t1040 != t1004) {
             *(int*)((char*)(t1003) + 40) = (int)(t1004);
-            t1007 = (int)((il2c_vc6*)(t1040))->s1();
+            t1005 = (int)((il2c_vc6*)(t1040))->s1();
         }
         t1045 = (int)(*(int*)((char*)(t1003) + 48));
         if (t1045 != t1004) {
             *(int*)((char*)(t1003) + 48) = (int)(t1004);
-            t1007 = (int)((il2c_vc7*)(t1045))->s1();
+            t1005 = (int)((il2c_vc7*)(t1045))->s1();
         }
         t1050 = (int)(*(int*)((char*)(t1003) + 52));
         if (t1050 != t1004) {
             *(int*)((char*)(t1003) + 52) = (int)(t1004);
-            t1007 = (int)((il2c_vc8*)(t1050))->s1();
+            t1005 = (int)((il2c_vc8*)(t1050))->s1();
         }
         t1055 = (int)(*(int*)((char*)(t1003) + 56));
         if (t1055 != t1004) {
             *(int*)((char*)(t1003) + 56) = (int)(t1004);
-            t1007 = (int)((il2c_vc9*)(t1055))->s1();
+            t1005 = (int)((il2c_vc9*)(t1055))->s1();
         }
         t1060 = (int)(*(int*)((char*)(t1003) + 60));
         if (t1060 != t1004) {
             *(int*)((char*)(t1003) + 60) = (int)(t1004);
-            t1007 = (int)((il2c_vc10*)(t1060))->s1();
+            t1005 = (int)((il2c_vc10*)(t1060))->s1();
         }
         t1065 = (int)(*(int*)((char*)(t1003) + 64));
         if (t1065 != t1004) {
             *(int*)((char*)(t1003) + 64) = (int)(t1004);
-            t1007 = (int)((il2c_vc11*)(t1065))->s1();
+            t1005 = (int)((il2c_vc11*)(t1065))->s1();
         }
         t1070 = (int)(*(int*)((char*)(t1003) + 68));
         if (t1070 != t1004) {
             *(int*)((char*)(t1003) + 68) = (int)(t1004);
-            t1007 = (int)((il2c_vc12*)(t1070))->s1();
+            t1005 = (int)((il2c_vc12*)(t1070))->s1();
         }
         t1075 = (int)(*(int*)((char*)(t1003) + 72));
         if (t1075 != t1004) {
             *(int*)((char*)(t1003) + 72) = (int)(t1004);
-            t1007 = (int)((il2c_vc13*)(t1075))->s1();
+            t1005 = (int)((il2c_vc13*)(t1075))->s1();
         }
         t1080 = (int)(*(int*)((char*)(t1003) + 76));
         if (t1080 != t1004) {
             *(int*)((char*)(t1003) + 76) = (int)(t1004);
-            t1007 = (int)((il2c_vc14*)(t1080))->s1();
+            t1005 = (int)((il2c_vc14*)(t1080))->s1();
         }
         t1085 = (int)(*(int*)((char*)(t1003) + 80));
         if (t1085 != t1004) {
             *(int*)((char*)(t1003) + 80) = (int)(t1004);
-            t1007 = (int)((il2c_vc15*)(t1085))->s1();
+            t1005 = (int)((il2c_vc15*)(t1085))->s1();
         }
         t1090 = (int)(*(int*)((char*)(t1003) + 84));
         if (t1090 != t1004) {
             *(int*)((char*)(t1003) + 84) = (int)(t1004);
-            t1007 = (int)((il2c_vc16*)(t1090))->s1();
+            t1005 = (int)((il2c_vc16*)(t1090))->s1();
         }
         t1095 = (int)(*(int*)((char*)(t1003) + 88));
         if (t1095 != t1004) {
             *(int*)((char*)(t1003) + 88) = (int)(t1004);
-            t1007 = (int)((il2c_vc17*)(t1095))->s1();
+            t1005 = (int)((il2c_vc17*)(t1095))->s1();
         }
         t1100 = (int)(*(int*)((char*)(t1003) + 92));
         if (t1100 != t1004) {
             *(int*)((char*)(t1003) + 92) = (int)(t1004);
-            t1007 = (int)((il2c_vc18*)(t1100))->s1();
+            t1005 = (int)((il2c_vc18*)(t1100))->s1();
         }
         t1105 = (int)(*(int*)((char*)(t1003) + 100));
         if (t1105 != t1004) {
             *(int*)((char*)(t1003) + 100) = (int)(t1004);
-            t1007 = (int)((il2c_vc19*)(t1105))->s1();
+            t1005 = (int)((il2c_vc19*)(t1105))->s1();
         }
         t1110 = (int)(*(int*)((char*)(t1003) + 104));
         if (t1110 != t1004) {
             *(int*)((char*)(t1003) + 104) = (int)(t1004);
-            t1007 = (int)((il2c_vc20*)(t1110))->s1();
+            t1005 = (int)((il2c_vc20*)(t1110))->s1();
         }
         t1115 = (int)(*(int*)((char*)(t1003) + 108));
         if (t1115 != t1004) {
             *(int*)((char*)(t1003) + 108) = (int)(t1004);
-            t1007 = (int)((il2c_vc21*)(t1115))->s1();
+            t1005 = (int)((il2c_vc21*)(t1115))->s1();
         }
         t1120 = (int)(*(int*)((char*)(t1003) + 112));
         if (t1120 != t1004) {
             *(int*)((char*)(t1003) + 112) = (int)(t1004);
-            t1007 = (int)((il2c_vc22*)(t1120))->s1();
+            t1005 = (int)((il2c_vc22*)(t1120))->s1();
         }
         t1125 = (int)(*(int*)((char*)(t1003) + 116));
         if (t1125 != t1004) {
             *(int*)((char*)(t1003) + 116) = (int)(t1004);
-            t1007 = (int)((il2c_vc23*)(t1125))->s1();
+            t1005 = (int)((il2c_vc23*)(t1125))->s1();
         }
         t1130 = (int)(*(int*)((char*)(t1003) + 120));
         if (t1130 != t1004) {
             *(int*)((char*)(t1003) + 120) = (int)(t1004);
-            t1007 = (int)((il2c_vc24*)(t1130))->s1();
+            t1005 = (int)((il2c_vc24*)(t1130))->s1();
         }
         t1135 = (int)(*(int*)((char*)(t1003) + 124));
         if (t1135 != t1004) {
             *(int*)((char*)(t1003) + 124) = (int)(t1004);
-            t1007 = (int)((il2c_vc25*)(t1135))->s1();
+            t1005 = (int)((il2c_vc25*)(t1135))->s1();
         }
         t1140 = (int)(*(int*)((char*)(t1003) + 128));
         if (t1140 != t1004) {
             *(int*)((char*)(t1003) + 128) = (int)(t1004);
-            t1007 = (int)((il2c_vc26*)(t1140))->s1();
+            t1005 = (int)((il2c_vc26*)(t1140))->s1();
         }
         t1145 = (int)(*(int*)((char*)(t1003) + 132));
         if (t1145 != t1004) {
             *(int*)((char*)(t1003) + 132) = (int)(t1004);
-            t1007 = (int)((il2c_vc27*)(t1145))->s1();
+            t1005 = (int)((il2c_vc27*)(t1145))->s1();
         }
         t1150 = (int)(*(int*)((char*)(t1003) + 136));
         if (t1150 != t1004) {
-            t1007 = (int)((il2c_vc28*)(t1150))->s6();
+            t1005 = (int)((il2c_vc28*)(t1150))->s6();
             t1155 = (int)(*(int*)((char*)(t1003) + 136));
             if (t1155 != t1004) {
                 *(int*)((char*)(t1003) + 136) = (int)(t1004);
-                t1007 = (int)((il2c_vc29*)(t1155))->s1();
+                t1005 = (int)((il2c_vc29*)(t1155))->s1();
             }
         }
         t1160 = (int)(*(int*)((char*)(t1003) + 140));
         if (t1160 != t1004) {
-            t1007 = (int)((il2c_vc30*)(t1160))->s6();
+            t1005 = (int)((il2c_vc30*)(t1160))->s6();
             t1165 = (int)(*(int*)((char*)(t1003) + 140));
             if (t1165 != t1004) {
                 *(int*)((char*)(t1003) + 140) = (int)(t1004);
-                t1007 = (int)((il2c_vc31*)(t1165))->s1();
+                t1005 = (int)((il2c_vc31*)(t1165))->s1();
             }
         }
         t1170 = (int)(*(int*)((char*)(t1003) + 32));
@@ -507,36 +507,39 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
                 t1172 = (int)((int)0);
                 if (t1171 > t1004) {
                     t1174 = (int)((int)(*(int*)g_015fa018));
-                    L659638:;
-                    if ((int)*(int*)((char*)(t1174) + (t1172)*4) != t1170) {
-                        t1172 = (int)(t1172 + (int)1);
-                        if (t1172 < t1171) goto L659638;
-                        goto L65965f;
+                    for (;;) {
+                        if ((int)*(int*)((char*)(t1174) + (t1172)*4) != t1170) {
+                            t1172 = (int)(t1172 + (int)1);
+                            if (t1172 < t1171) {
+                                continue;
+                            }
+                        } else if (t1172 < t1171) {
+                            t74 = (int)(t1171 << (int)2);
+                            t75 = (int)(t1174 + t74);
+                            t1175 = (int)(t75 + (int)(-4));
+                            t76 = (int)(t1172 << (int)2);
+                            t1176 = (int)(t1174 + t76);
+                            FUN_0103a330((unsigned int)(t1176), (unsigned int)(t1175));
+                            t1171 = (int)((int)(*(int*)g_015f9f40));
+                        }
+                        break;
                     }
-                    if (t1172 < t1171) {
-                        t74 = (int)(t1171 << (int)2);
-                        t75 = (int)(t1174 + t74);
-                        t1175 = (int)(t75 + (int)(-4));
-                        t76 = (int)(t1172 << (int)2);
-                        t1176 = (int)(t1174 + t76);
-                        FUN_0103a330((unsigned int)(t1176), (unsigned int)(t1175));
-                        t1171 = (int)((int)(*(int*)g_015f9f40));
-                    }
-                    L65965f:;
                 }
                 t1181 = (int)(t1171 - (int)1);
                 *(int*)g_015f9f40 = (int)(t1181);
                 t1182 = (int)(*(int*)((char*)(t1003) + 32));
                 ((C_008121b0*)(t1182))->FUN_008121b0((unsigned int)(t1004), (unsigned int)(t1004), (unsigned int)((int)95787258));
                 t1186 = (int)(*(int*)((char*)(t1003) + 32));
-                t1007 = (int)((C_00810090*)(t1186))->FUN_00810090((unsigned int)(t1004), (unsigned int)(t1004));
+                t1005 = (int)((C_00810090*)(t1186))->FUN_00810090((unsigned int)(t1004), (unsigned int)(t1004));
                 t1189 = (int)(*(int*)((char*)(t1003) + 32));
-                if (t1189 == t1004) goto L6596ad;
+                if (t1189 == t1004) {
+                    return;
+                }
                 *(int*)((char*)(t1003) + 32) = (int)(t1004);
                 ((il2c_vc32*)(t1189))->s2();
                 return;
             }
-            t1007 = (int)((C_00811ad0*)(t1170))->FUN_00811ad0((unsigned int)((int)1));
+            t1005 = (int)((C_00811ad0*)(t1170))->FUN_00811ad0((unsigned int)((int)1));
             t1196 = (int)(*(int*)((char*)(t1003) + 32));
             if (t1196 != t1004) {
                 *(int*)((char*)(t1003) + 32) = (int)(t1004);
@@ -545,6 +548,5 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
             }
         }
     }
-    L6596ad:;
     return;
 }

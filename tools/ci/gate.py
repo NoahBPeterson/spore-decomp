@@ -68,6 +68,8 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--known", default=os.path.join(ROOT, "tools", "ci", "known_failures.txt"))
     ap.add_argument("--keep")
+    ap.add_argument("--may-drop", help="addresses (one per line) that matched on the base branch only with a goto in"
+                    " their source; dropping them is allowed (no goto lands, so such a function stays non-matching)")
     ap.add_argument("--json")
     ap.add_argument("--summary")
     a = ap.parse_args()
@@ -164,6 +166,10 @@ def main():
     if a.keep:
         now = {r[2] for r in R.read_rows(all_manifests(), "")}
         lost = sorted(v for v in (int(l.split()[0], 16) for l in open(a.keep) if l.strip()) if v not in now)
+        ok_drop = {int(l.split()[0], 16) for l in open(a.may_drop) if l.strip()} if a.may_drop else set()
+        for v in [v for v in lost if v in ok_drop]:
+            print("dropped %08x: allowed, its only matching source on the base branch has a goto" % v)
+        lost = [v for v in lost if v not in ok_drop]
         for v in lost:
             print("DROPPED %08x: byte-exact on the base branch, no manifest lists it now" % v)
     if a.json:
@@ -209,9 +215,11 @@ def equivalent_row(path, src, va, flags, fps):
         ours = FN.our_func(va, " ".join(flags))
     except SystemExit as e:
         return "build failed: %s" % str(e)[-300:]
-    if FN.build_hash(ours) != b.get("build"):
-        return ("our build changed since the proof (rerun tools/contrib/prove.py %#x --record; if the function is "
-                "byte-exact now, delete its equivalent.txt line and proof instead)" % va)
+    h = FN.build_hash(ours)
+    if h != b.get("build"):
+        return ("our build changed since the proof (build %s..., proof %s...; rerun tools/contrib/prove.py %#x "
+                "--record; if the function is byte-exact now, delete its equivalent.txt line and proof instead)"
+                % (h[:16], str(b.get("build"))[:16], va))
     return "EQUIV"
 
 

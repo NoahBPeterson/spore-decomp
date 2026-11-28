@@ -48,14 +48,15 @@ extern "C" bool __fastcall FUN_00c5b210(char* self, int edx_unused, int a4)
     ((C_00692f90*)(t1009))->FUN_00692f90((unsigned int)(t1005), (unsigned int)((int)g_01576bc8), (unsigned int)((int)27790630));
     t1014 = (int)((int)&v_l2580);
     t1015 = (int)((C_00693e10*)(t1014))->FUN_00693e10((unsigned int)(t1003));
-    if ((unsigned char)(t1015) != (unsigned char)0) {
-        if (t1010 != (unsigned char)0) {
-            t1018 = true;
-            goto Lc5b256;
+    do {
+        if ((unsigned char)(t1015) != (unsigned char)0) {
+            if (t1010 != (unsigned char)0) {
+                t1018 = true;
+                break;
+            }
         }
-    }
-    t1018 = false;
-    Lc5b256:;
+        t1018 = false;
+    } while (0);
     t1021 = (int)(t1003);
     t1022 = (int)((il2c_vc0*)(t1021))->s15();
     if ((unsigned int)(t1022) < (unsigned int)2162708) {

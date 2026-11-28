@@ -22,20 +22,19 @@ extern "C" void __fastcall FUN_00bcaa00(char* self, int edx_unused)
     t1002 = (int)((int)(self));
     t1004 = (int)(*(int*)((char*)(t1002)));
     if (t1004 != t1002) {
-        goto Lbcaa10;
-        Lbcaa10:;
-        t1008 = (int)(t1004);
-        t1004 = (int)(*(int*)((char*)(t1004)));
-        *(int*)((char*)(hs_bind(t1008)) + 8) = (int)((int)g_01466998);
-        t1009 = (int)(*(int*)((char*)(t1008) + 424));
-        if (t1009 != (int)0) {
-            ((il2c_vc0*)(t1009))->s1();
-        }
-        *(int*)((char*)(t1008) + 8) = (int)((int)g_013ec458);
-        t1015 = (int)(*(int*)((char*)(t1002) + 24));
-        *(int*)((char*)(t1008)) = (int)(t1015);
-        *(int*)((char*)(t1002) + 24) = (int)(t1008);
-        if (t1004 != t1002) goto Lbcaa10;
+        do {
+            t1008 = (int)(t1004);
+            t1004 = (int)(*(int*)((char*)(t1004)));
+            *(int*)((char*)(hs_bind(t1008)) + 8) = (int)((int)g_01466998);
+            t1009 = (int)(*(int*)((char*)(t1008) + 424));
+            if (t1009 != (int)0) {
+                ((il2c_vc0*)(t1009))->s1();
+            }
+            *(int*)((char*)(t1008) + 8) = (int)((int)g_013ec458);
+            t1015 = (int)(*(int*)((char*)(t1002) + 24));
+            *(int*)((char*)(t1008)) = (int)(t1015);
+            *(int*)((char*)(t1002) + 24) = (int)(t1008);
+        } while (t1004 != t1002);
     }
     return;
 }

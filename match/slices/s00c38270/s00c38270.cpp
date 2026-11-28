@@ -30,27 +30,30 @@ extern "C" bool __fastcall FUN_00c38270(char* self, int edx_unused)
         t1004 = (int)((C_00c70880*)(t1008))->FUN_00c70880();
         if (t1004 != (int)1) {
             t1011 = (int)(*(int*)((char*)(t1007) + 316));
-            if (t1011 != (int)0) {
-                t1004 = (int)((C_00b8d970*)(t1011))->FUN_00b8d970();
-                if ((unsigned char)(t1004) != (unsigned char)0) goto Lc382d7;
-            }
-            if ((unsigned char)*(unsigned char*)((char*)(t1003) + 1868) != (unsigned char)0) {
-                t1015 = (float)((float)0);
-                if (t1015 >= (float)*(float*)((char*)(t1003) + 1344)) {
-                    t1016 = (int)(t1007);
-                    t1017 = (int)((C_00c71e30*)(t1016))->FUN_00c71e30();
-                    t1020 = (int)(t1017);
-                    t1004 = (int)FUN_01021300();
-                    if (t1020 != t1004) goto Lc382d7;
-                    t1004 = (int)FUN_0102adf0((unsigned int)(t1007));
-                    if ((unsigned char)(t1004) != (unsigned char)0) goto Lc382d7;
+            if (t1011 == (int)0 || (t1004 = (int)((C_00b8d970*)(t1011))->FUN_00b8d970(), (unsigned char)(t1004) == (unsigned char)0)) {
+                if ((unsigned char)*(unsigned char*)((char*)(t1003) + 1868) != (unsigned char)0) {
+                    t1015 = (float)((float)0);
+                    if (t1015 >= (float)*(float*)((char*)(t1003) + 1344)) {
+                        t1016 = (int)(t1007);
+                        t1017 = (int)((C_00c71e30*)(t1016))->FUN_00c71e30();
+                        t1020 = (int)(t1017);
+                        t1004 = (int)FUN_01021300();
+                        if (t1020 != t1004) {
+                            t1029 = false;
+                            return (bool)(t1029);
+                        }
+                        t1004 = (int)FUN_0102adf0((unsigned int)(t1007));
+                        if ((unsigned char)(t1004) != (unsigned char)0) {
+                            t1029 = false;
+                            return (bool)(t1029);
+                        }
+                    }
+                    t1026 = true;
+                    return (bool)(t1026);
                 }
-                t1026 = true;
-                return (bool)(t1026);
             }
         }
     }
-    Lc382d7:;
     t1029 = false;
     return (bool)(t1029);
 }

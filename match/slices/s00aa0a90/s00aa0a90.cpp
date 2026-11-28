@@ -37,14 +37,12 @@ extern "C" int __fastcall FUN_00aa0a90(char* self, int edx_unused)
     }
     t1016 = (int)(*(int*)((char*)(t1004)));
     if (t1016 != t1004) {
-        goto Laa0ae0;
-        goto Laa0ae0;
-        Laa0ae0:;
-        t1019 = (int)(*(int*)((char*)(t1016)));
-        *(int*)((char*)(t1016) + 4) = (int)((int)0);
-        *(int*)((char*)(t1016)) = (int)((int)0);
-        t1016 = (int)(t1019);
-        if (t1019 != t1004) goto Laa0ae0;
+        do {
+            t1019 = (int)(*(int*)((char*)(t1016)));
+            *(int*)((char*)(t1016) + 4) = (int)((int)0);
+            *(int*)((char*)(t1016)) = (int)((int)0);
+            t1016 = (int)(t1019);
+        } while (t1019 != t1004);
     }
     *(int*)((char*)(t1004)) = (int)(t1004);
     *(int*)((char*)(t1004) + 4) = (int)(t1004);

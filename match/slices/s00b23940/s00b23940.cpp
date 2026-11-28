@@ -54,7 +54,7 @@ extern "C" int __fastcall FUN_00b23940(char* self, int edx_unused, int a4, int a
     int t1001;
     int t1002;
     int t1005;
-    int t1009;
+    int t1007;
     int t1010;
     int t1011;
     int t1012;
@@ -64,7 +64,7 @@ extern "C" int __fastcall FUN_00b23940(char* self, int edx_unused, int a4, int a
     int t1016;
     unsigned char t1017;
     int t1019;
-    int t1022;
+    int t1020;
     int t1023;
     int t1024;
     int t1027;
@@ -74,15 +74,15 @@ extern "C" int __fastcall FUN_00b23940(char* self, int edx_unused, int a4, int a
     int t1048;
     int t1051;
     int t1057;
-    int t1063;
+    int t1061;
     int t1064;
     t1001 = (int)((int)(a8));
     t1002 = (int)((int)0);
     t1005 = (int)((int)(self));
     if (t1001 != (int)0) {
-        t1009 = (int)((C_00b20c60*)((int)(self)))->FUN_00b20c60((unsigned int)((int)29245838));
+        t1007 = (int)((C_00b20c60*)((int)(self)))->FUN_00b20c60((unsigned int)((int)29245838));
         t1010 = (int)((int)(a20));
-        t1011 = (int)(t1009);
+        t1011 = (int)(t1007);
         t1012 = (int)((int)(a12));
         *(int*)((char*)(t1011) + 244) = (int)(t1012);
         t1013 = (int)((int)(a4));
@@ -98,9 +98,9 @@ extern "C" int __fastcall FUN_00b23940(char* self, int edx_unused, int a4, int a
         *(unsigned char*)((char*)(t1011) + 132) = (unsigned char)(t1017);
         if ((unsigned char)(a24) != (unsigned char)0) {
             t1019 = (int)(t1005);
-            t1022 = (int)((C_00b20e40*)(t1019))->FUN_00b20e40((unsigned int)(t1013), (unsigned int)(t1011));
+            t1020 = (int)((C_00b20e40*)(t1019))->FUN_00b20e40((unsigned int)(t1013), (unsigned int)(t1011));
             t1023 = (int)(*(int*)((char*)(t1011) + 352));
-            t1024 = (int)(t1022);
+            t1024 = (int)(t1020);
             if (t1024 != t1023) {
                 if (t1024 != (int)0) {
                     t1027 = (int)(t1024);
@@ -131,13 +131,11 @@ extern "C" int __fastcall FUN_00b23940(char* self, int edx_unused, int a4, int a
                 }
             }
         }
-        t1063 = (int)FUN_00b5b800();
-        if (t1063 != (int)g_01654c01) {
-            if (t1063 != (int)g_01654c02) goto Lb23a2e;
+        t1061 = (int)FUN_00b5b800();
+        if (t1061 == (int)g_01654c01 || t1061 == (int)g_01654c02) {
+            t1064 = (int)(t1011);
+            ((C_00c6ace0*)(t1064))->FUN_00c6ace0((unsigned int)((int)0));
         }
-        t1064 = (int)(t1011);
-        ((C_00c6ace0*)(t1064))->FUN_00c6ace0((unsigned int)((int)0));
-        Lb23a2e:;
         t1002 = (int)(t1011);
     }
     return (int)(t1002);

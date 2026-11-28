@@ -74,27 +74,25 @@ extern "C" void __fastcall FUN_00b41e20(char* self, int edx_unused, int a4, int 
             t1008 = (int)((int)(a4));
             t1009 = (int)(*(int*)((char*)(t1008) + (t1002)*4));
             if (t1009 != (int)0) {
-                goto Lb41e40;
-                Lb41e40:;
-                t1012 = (int)(t1009);
-                t1009 = (int)(*(int*)((char*)(t1009) + 4));
-                t1013 = (int)(*(int*)((char*)(t1012)));
-                if (t1013 != (int)0) {
-                    t1008 = (int)((il2c_vc0*)(t1013))->s48();
-                }
-                if (t1012 != (int)*(int*)((char*)(t1004) + 48)) {
-                    if ((unsigned int)(t1012) >= (unsigned int)*(int*)((char*)(t1004) + 36)) {
-                        if ((unsigned int)(t1012) < (unsigned int)*(int*)((char*)(t1004) + 40)) {
-                            t1018 = (int)(*(int*)((char*)(t1004) + 28));
-                            *(int*)((char*)(t1012)) = (int)(t1018);
-                            *(int*)((char*)(t1004) + 28) = (int)(t1012);
-                            goto Lb41e77;
-                        }
+                do {
+                    t1012 = (int)(t1009);
+                    t1009 = (int)(*(int*)((char*)(t1009) + 4));
+                    t1013 = (int)(*(int*)((char*)(t1012)));
+                    if (t1013 != (int)0) {
+                        t1008 = (int)((il2c_vc0*)(t1013))->s48();
                     }
-                    t1008 = (int)FUN_00f47380((unsigned int)(t1012));
-                }
-                Lb41e77:;
-                if (t1009 != (int)0) goto Lb41e40;
+                    if (t1012 != (int)*(int*)((char*)(t1004) + 48)) {
+                        if ((unsigned int)(t1012) >= (unsigned int)*(int*)((char*)(t1004) + 36)) {
+                            if ((unsigned int)(t1012) < (unsigned int)*(int*)((char*)(t1004) + 40)) {
+                                t1018 = (int)(*(int*)((char*)(t1004) + 28));
+                                *(int*)((char*)(t1012)) = (int)(t1018);
+                                *(int*)((char*)(t1004) + 28) = (int)(t1012);
+                                continue;
+                            }
+                        }
+                        t1008 = (int)FUN_00f47380((unsigned int)(t1012));
+                    }
+                } while (t1009 != (int)0);
             }
             t1021 = (int)((int)(a4));
             *(int*)((char*)(t1021) + (t1002)*4) = (int)((int)0);

@@ -26,20 +26,19 @@ extern "C" void __cdecl FUN_006de980(int a4, int a8, int a12, int a16, int a20, 
     t1 = (int)(t1000 + t1000);
     t1004 = (int)(t1 + (int)2);
     if (t1004 < t1003) {
-        goto L6de9a0;
-        L6de9a0:;
-        t1007 = (int)(*(int*)((char*)(t1001) + (t1004)*4));
-        t1008 = (int)(*(int*)((char*)(t1001) + (t1004)*4 - 4));
-        t1009 = (int)(*(int*)((char*)(t1007) + 4));
-        if ((unsigned int)(t1009) > (unsigned int)*(int*)((char*)(t1008) + 4)) {
-            t1004 = (int)(t1004 - (int)1);
-        }
-        t1010 = (int)(*(int*)((char*)(t1001) + (t1004)*4));
-        *(int*)((char*)(t1001) + (t1000)*4) = (int)(t1010);
-        t1000 = (int)(t1004);
-        t4 = (int)(t1004 + t1004);
-        t1004 = (int)(t4 + (int)2);
-        if (t1004 < t1003) goto L6de9a0;
+        do {
+            t1007 = (int)(*(int*)((char*)(t1001) + (t1004)*4));
+            t1008 = (int)(*(int*)((char*)(t1001) + (t1004)*4 - 4));
+            t1009 = (int)(*(int*)((char*)(t1007) + 4));
+            if ((unsigned int)(t1009) > (unsigned int)*(int*)((char*)(t1008) + 4)) {
+                t1004 = (int)(t1004 - (int)1);
+            }
+            t1010 = (int)(*(int*)((char*)(t1001) + (t1004)*4));
+            *(int*)((char*)(t1001) + (t1000)*4) = (int)(t1010);
+            t1000 = (int)(t1004);
+            t4 = (int)(t1004 + t1004);
+            t1004 = (int)(t4 + (int)2);
+        } while (t1004 < t1003);
     }
     if (t1004 == t1003) {
         t1013 = (int)(*(int*)((char*)(t1001) + (t1004)*4 - 4));

@@ -23,7 +23,6 @@ extern "C" int __fastcall FUN_00b45b50(char* self, int edx_unused, int a4, int a
     int t1018;
     int v_l8[2];
     int t1019;
-    int t1023;
     int t1024;
     int t1025;
     int t1028;
@@ -53,7 +52,13 @@ extern "C" int __fastcall FUN_00b45b50(char* self, int edx_unused, int a4, int a
     t1016 = (int)(*(int*)((char*)(t1015)));
     if (t1016 != (int)0) {
         do {
-            if (t1002 == (int)*(int*)((char*)(t1016))) goto Lb45bf3;
+            if (t1002 == (int)*(int*)((char*)(t1016))) {
+                t1049 = (int)((int)(a4));
+                *(int*)((char*)(t1049)) = (int)(t1016);
+                *(int*)((char*)(t1049) + 4) = (int)(t1015);
+                *(unsigned char*)((char*)(t1049) + 8) = (unsigned char)((int)0);
+                return (int)(t1049);
+            }
             t1016 = (int)(*(int*)((char*)(t1016) + 4));
         } while (t1016 != (int)0);
     }
@@ -61,9 +66,8 @@ extern "C" int __fastcall FUN_00b45b50(char* self, int edx_unused, int a4, int a
     t1018 = (int)((int)&v_l8);
     t1019 = (int)(t1006 + (int)16);
     ((C_00921440*)(t1019))->FUN_00921440((unsigned int)(t1018), (unsigned int)(t1009), (unsigned int)(t1017), (unsigned int)((int)1));
-    t1023 = (int)((int)(a8));
     t1024 = (int)(t1006);
-    t1025 = (int)((C_00b41dc0*)(t1024))->FUN_00b41dc0((unsigned int)(t1023));
+    t1025 = (int)((C_00b41dc0*)(t1024))->FUN_00b41dc0((unsigned int)(a8));
     t1028 = (int)(t1025);
     if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
         t1029 = (int)((*(int*)&v_l8[1]));
@@ -88,10 +92,4 @@ extern "C" int __fastcall FUN_00b45b50(char* self, int edx_unused, int a4, int a
     *(int*)((char*)(t1044) + 4) = (int)(t1043);
     *(unsigned char*)((char*)(t1044) + 8) = (unsigned char)((int)1);
     return (int)(t1044);
-    Lb45bf3:;
-    t1049 = (int)((int)(a4));
-    *(int*)((char*)(t1049)) = (int)(t1016);
-    *(int*)((char*)(t1049) + 4) = (int)(t1015);
-    *(unsigned char*)((char*)(t1049) + 8) = (unsigned char)((int)0);
-    return (int)(t1049);
 }

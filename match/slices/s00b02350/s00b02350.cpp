@@ -16,7 +16,7 @@ extern "C" void __fastcall FUN_00b02350(char* self, int edx_unused, int a4, int 
     int t1010;
     int t1011;
     int t1012;
-    int t1015;
+    int t1013;
     int t1018;
     int t1019;
     t1001 = (int)((int)(a8));
@@ -30,13 +30,17 @@ extern "C" void __fastcall FUN_00b02350(char* self, int edx_unused, int a4, int 
                 t1005 = (int)((C_00b02120*)(t1007))->FUN_00b02120();
             }
             if ((unsigned char)(a4) != (unsigned char)0) {
-                if ((int)*(int*)((char*)(t1001) + 120) != (int)(-1)) goto Lb023cb;
+                if ((int)*(int*)((char*)(t1001) + 120) != (int)(-1)) {
+                    return;
+                }
                 t1010 = (int)(*(int*)((char*)(t1004) + 91392));
                 t1011 = (int)(*(int*)((char*)(t1010) + 36));
-                if (t1011 == (int)*(int*)((char*)(t1010) + 40)) goto Lb023cb;
+                if (t1011 == (int)*(int*)((char*)(t1010) + 40)) {
+                    return;
+                }
                 t1012 = (int)(t1001 + (int)16);
-                t1015 = (int)((C_00703d50*)(t1010))->FUN_00703d50((float)(*(float*)((char*)(t1001) + 108)), (unsigned int)(t1012), (unsigned int)(t1001));
-                *(int*)((char*)(t1001) + 120) = (int)(t1015);
+                t1013 = (int)((C_00703d50*)(t1010))->FUN_00703d50((float)(*(float*)((char*)(t1001) + 108)), (unsigned int)(t1012), (unsigned int)(t1001));
+                *(int*)((char*)(t1001) + 120) = (int)(t1013);
                 return;
             }
             t1005 = (int)(*(int*)((char*)(t1001) + 120));
@@ -50,6 +54,5 @@ extern "C" void __fastcall FUN_00b02350(char* self, int edx_unused, int a4, int 
             }
         }
     }
-    Lb023cb:;
     return;
 }

@@ -55,7 +55,13 @@ extern "C" int __fastcall FUN_00de5df0(char* self, int edx_unused, int a4, int a
     t1016 = (int)(*(int*)((char*)(t1015)));
     if (t1016 != (int)0) {
         do {
-            if (t1002 == (int)*(int*)((char*)(t1016))) goto Lde5ebb;
+            if (t1002 == (int)*(int*)((char*)(t1016))) {
+                t1049 = (int)((int)(a4));
+                *(int*)((char*)(t1049)) = (int)(t1016);
+                *(int*)((char*)(t1049) + 4) = (int)(t1015);
+                *(unsigned char*)((char*)(t1049) + 8) = (unsigned char)((int)0);
+                return (int)(t1049);
+            }
             t1016 = (int)(*(int*)((char*)(t1016) + 4));
         } while (t1016 != (int)0);
     }
@@ -94,10 +100,4 @@ extern "C" int __fastcall FUN_00de5df0(char* self, int edx_unused, int a4, int a
     *(int*)((char*)(t1044) + 4) = (int)(t1043);
     *(unsigned char*)((char*)(t1044) + 8) = (unsigned char)((int)1);
     return (int)(t1044);
-    Lde5ebb:;
-    t1049 = (int)((int)(a4));
-    *(int*)((char*)(t1049)) = (int)(t1016);
-    *(int*)((char*)(t1049) + 4) = (int)(t1015);
-    *(unsigned char*)((char*)(t1049) + 8) = (unsigned char)((int)0);
-    return (int)(t1049);
 }

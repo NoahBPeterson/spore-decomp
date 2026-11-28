@@ -28,7 +28,7 @@ extern "C" int __cdecl FUN_00f47380(...);
 extern "C" bool __fastcall FUN_006f9cf0(char* self, int edx_unused)
 {
     int t1002;
-    int t1005;
+    int t1003;
     int t1006;
     int t1009;
     int t1014;
@@ -54,29 +54,28 @@ extern "C" bool __fastcall FUN_006f9cf0(char* self, int edx_unused)
     int t1074;
     bool t1080;
     t1002 = (int)((int)(self));
-    t1005 = (int)((C_0067dcc0*)((int)(self)))->FUN_0067dcc0();
+    t1003 = (int)((C_0067dcc0*)((int)(self)))->FUN_0067dcc0();
     if (t1002 != (int)0) {
         t1006 = (int)(t1002 + (int)4);
     } else {
         t1006 = (int)((int)0);
     }
-    t1009 = (int)(t1005);
+    t1009 = (int)(t1003);
     ((il2c_vc0*)(t1009))->s11((int)(t1006), (int)((int)72277404), (int)((int)(-9999)));
     t1014 = (int)((int)0);
-    goto L6f9d20;
-    L6f9d20:;
-    t1018 = (int)(*(int*)((char*)(t1002) + 312));
-    t1019 = (int)(*(int*)((char*)(t1014) + t1018));
-    ((C_006f8190*)(t1019))->FUN_006f8190();
-    t1023 = (int)(*(int*)((char*)(t1002) + 312));
-    t1024 = (int)(*(int*)((char*)(t1014) + t1023));
-    if (t1024 != (int)0) {
-        t1025 = (int)(t1024);
-        ((C_006f51b0*)(t1025))->FUN_006f51b0();
-        FUN_00f47380((unsigned int)(t1024));
-    }
-    t1014 = (int)(t1014 + (int)4);
-    if ((unsigned int)(t1014) < (unsigned int)8) goto L6f9d20;
+    do {
+        t1018 = (int)(*(int*)((char*)(t1002) + 312));
+        t1019 = (int)(*(int*)((char*)(t1014) + t1018));
+        ((C_006f8190*)(t1019))->FUN_006f8190();
+        t1023 = (int)(*(int*)((char*)(t1002) + 312));
+        t1024 = (int)(*(int*)((char*)(t1014) + t1023));
+        if (t1024 != (int)0) {
+            t1025 = (int)(t1024);
+            ((C_006f51b0*)(t1025))->FUN_006f51b0();
+            FUN_00f47380((unsigned int)(t1024));
+        }
+        t1014 = (int)(t1014 + (int)4);
+    } while ((unsigned int)(t1014) < (unsigned int)8);
     t1032 = (int)(*(int*)((char*)(t1002) + 292));
     t1033 = (int)(*(int*)((char*)(t1002) + 288));
     t1034 = (int)(t1002 + (int)288);

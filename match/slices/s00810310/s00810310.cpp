@@ -58,10 +58,10 @@ extern "C" bool __fastcall FUN_00810310(char* self, int edx_unused, int a4)
     int t1004;
     int t1006;
     int t1010;
-    int t1015;
+    int t1013;
     int t1016;
     int t1019;
-    int t1022;
+    int t1020;
     int t1025;
     bool t1035;
     unsigned char t1038;
@@ -71,23 +71,23 @@ extern "C" bool __fastcall FUN_00810310(char* self, int edx_unused, int a4)
         t1004 = (int)((int)(a4));
         t1006 = (int)(*(int*)((char*)(t1002) + 100));
         if (t1006 != (int)*(int*)((char*)(t1002) + 104)) {
-            goto L810330;
-            L810330:;
-            t1010 = (int)(*(int*)((char*)(t1006)));
-            t1006 = (int)(t1006 + (int)4);
-            t1015 = (int)((il2c_vc0*)(t1010))->s3((int)((int)(-286359016)));
-            t1016 = (int)(t1015);
-            if (t1016 != (int)0) {
-                t1019 = (int)(t1016);
-                t1022 = (int)((il2c_vc1*)(t1019))->s4();
-                if (t1022 != (int)*(int*)((char*)(t1002) + 136)) {
-                    if (t1022 != (int)0) goto L810368;
+            do {
+                t1010 = (int)(*(int*)((char*)(t1006)));
+                t1006 = (int)(t1006 + (int)4);
+                t1013 = (int)((il2c_vc0*)(t1010))->s3((int)((int)(-286359016)));
+                t1016 = (int)(t1013);
+                if (t1016 != (int)0) {
+                    t1019 = (int)(t1016);
+                    t1020 = (int)((il2c_vc1*)(t1019))->s4();
+                    if (t1020 != (int)*(int*)((char*)(t1002) + 136)) {
+                        if (t1020 != (int)0) {
+                            continue;
+                        }
+                    }
+                    t1025 = (int)(t1016);
+                    ((il2c_vc2*)(t1025))->s31((int)((int)1), (int)(t1004));
                 }
-                t1025 = (int)(t1016);
-                ((il2c_vc2*)(t1025))->s31((int)((int)1), (int)(t1004));
-            }
-            L810368:;
-            if (t1006 != (int)*(int*)((char*)(t1002) + 104)) goto L810330;
+            } while (t1006 != (int)*(int*)((char*)(t1002) + 104));
         }
         FUN_00804f50((unsigned int)((int)1));
         *(unsigned char*)((char*)(t1002) + 140) = (unsigned char)((unsigned char)(t1004));
