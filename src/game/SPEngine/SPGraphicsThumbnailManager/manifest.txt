@@ -36,3 +36,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1AbilityB@@UAE@XZ  007b6c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run6570@ThumbA@@QAEXHHPAHH@Z  007b6570  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?RefHolder_Reset@@YIXPAURefHolder@@@Z  007b64f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DrawThumbTriangle@@YIXPADHPBUThumbPoint_7b4b10@@11H@Z  007b4b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
