@@ -83,20 +83,20 @@ extern "C" bool __fastcall FUN_00a1b320(char* self, int edx_unused, int a4)
         t1007 = (int)((int)(a4));
         do {
             t1008 = (int)(*(int*)((char*)(t1005)));
-            if (t1008 == t1007) goto La1b355;
+            if (t1008 == t1007) {
+                ((il2c_vc0*)(t1007))->s53((int)((int)0));
+                t1018 = (int)(*(int*)((char*)(t1002) + 3200));
+                t1019 = (int)(*(int*)((char*)(t1018) - 4));
+                *(int*)((char*)(t1005)) = (int)(t1019);
+                *(int*)((char*)(t1002) + 3200) += (int)(-4);
+                t1022 = (int)(t1008);
+                ((il2c_vc1*)(t1022))->s1();
+                t1028 = true;
+                return (bool)(t1028);
+            }
             t1005 = (int)(t1005 + (int)4);
         } while (t1005 != t1003);
     }
     t1011 = false;
     return (bool)(t1011);
-    La1b355:;
-    ((il2c_vc0*)(t1007))->s53((int)((int)0));
-    t1018 = (int)(*(int*)((char*)(t1002) + 3200));
-    t1019 = (int)(*(int*)((char*)(t1018) - 4));
-    *(int*)((char*)(t1005)) = (int)(t1019);
-    *(int*)((char*)(t1002) + 3200) += (int)(-4);
-    t1022 = (int)(t1008);
-    ((il2c_vc1*)(t1022))->s1();
-    t1028 = true;
-    return (bool)(t1028);
 }

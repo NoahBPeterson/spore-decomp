@@ -46,25 +46,22 @@ extern "C" void __cdecl FUN_00a52840(int a4, int a8, int a12, int a16, int a20)
             t1006 = (int)((int)(a20));
             t1007 = (int)(t1003);
             t1008 = (int)(*(int*)((char*)(t1006)));
-            switch ((unsigned int)(t1008)) { case 1: goto La5288a; case 2: goto La52869; default: goto La528a6; }
-            goto La52869;
-            goto La5288a;
-            goto La528a6;
-            La52869:;
-            t1014 = (int)(*(int*)((char*)(t1006) + 8));
-            t1015 = (int)(*(int*)((char*)(t1006) + 4));
-            t1016 = (int)((int)(a12));
-            t1017 = (int)((int)(a8));
-            t1018 = (int)(*(int*)((char*)(t1001) + 48));
-            ((il2c_vc0*)(t1007))->s6((int)(t1018), (int)(t1017), (int)(t1016), (int)(t1015), (int)(t1014));
-            return;
-            La5288a:;
-            t1024 = (int)((int)(a12));
-            t1027 = (int)((int)(a8));
-            t1028 = (int)(*(int*)((char*)(t1001) + 48));
-            ((il2c_vc1*)(t1007))->s7((int)(t1028), (int)(t1027), (int)(t1024), (float)(*(float*)((char*)(t1006) + 4)));
+            switch ((unsigned int)(t1008)) {
+              case 2:
+                t1014 = (int)(*(int*)((char*)(t1006) + 8));
+                t1015 = (int)(*(int*)((char*)(t1006) + 4));
+                t1016 = (int)((int)(a12));
+                t1017 = (int)((int)(a8));
+                t1018 = (int)(*(int*)((char*)(t1001) + 48));
+                ((il2c_vc0*)(t1007))->s6((int)(t1018), (int)(t1017), (int)(t1016), (int)(t1015), (int)(t1014));
+                return;
+              case 1:
+                t1024 = (int)((int)(a12));
+                t1027 = (int)((int)(a8));
+                t1028 = (int)(*(int*)((char*)(t1001) + 48));
+                ((il2c_vc1*)(t1007))->s7((int)(t1028), (int)(t1027), (int)(t1024), (float)(*(float*)((char*)(t1006) + 4)));
+            }
         }
-        La528a6:;
     }
     return;
 }

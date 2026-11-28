@@ -81,20 +81,21 @@ extern "C" int __fastcall FUN_0088a330(char* self, int edx_unused, int a4, int a
     int t1021;
     int t1022;
     int t1023;
-    int t1026;
+    int t1024;
     int t1027;
     int t1028;
     int t1029;
     int t1032;
-    int t1035;
+    int t1033;
     int t1036;
     int t1037;
     int t1040;
     int t1041;
     int t1042;
-    int t1045;
+    int t1043;
     int t1046;
     int t1050;
+    int il2c_f1;
     t1004 = (int)((int)(self));
     t1005 = (int)(t1004 + (int)360);
     v_l4 = (int)(t1005);
@@ -104,6 +105,7 @@ extern "C" int __fastcall FUN_0088a330(char* self, int edx_unused, int a4, int a
     t1012 = (int)((int)0);
     t1013 = (int)(t1011 >> (int)2);
     v_l8 = (int)(t1012);
+    il2c_f1 = 0;
     if ((unsigned int)(t1013) > (unsigned int)(t1012)) {
         do {
             t1015 = (int)(*(int*)((char*)(t1004) + 48));
@@ -114,40 +116,41 @@ extern "C" int __fastcall FUN_0088a330(char* self, int edx_unused, int a4, int a
                 t1021 = (int)((int)(a8));
                 t1022 = (int)((int)(a4));
                 t1023 = (int)(t1004);
-                t1026 = (int)((il2c_vc0*)(t1023))->s22((int)(t1022), (int)(t1021), (int)(t1016), (int)(t1018), (int)(t1017));
-                if ((unsigned char)(t1026) != (unsigned char)0) goto L88a40d;
+                t1024 = (int)((il2c_vc0*)(t1023))->s22((int)(t1022), (int)(t1021), (int)(t1016), (int)(t1018), (int)(t1017));
+                if ((unsigned char)(t1024) != (unsigned char)0) {
+                    il2c_f1 = 1;
+                    break;
+                }
             }
             t1012 = (int)(t1012 + (int)1);
         } while ((unsigned int)(t1012) < (unsigned int)(t1013));
     }
-    if ((unsigned char)*(unsigned char*)((char*)(t1004) + 352) != (unsigned char)0) {
+    if (il2c_f1 != 0) {
+        v_l8 = (int)(t1016);
+    } else if ((unsigned char)*(unsigned char*)((char*)(t1004) + 352) != (unsigned char)0) {
         t1027 = (int)(*(int*)((char*)(t1004) + 52));
         t1028 = (int)(t1027 - (int)*(int*)((char*)(t1004) + 48));
         t1029 = (int)(t1028 >> (int)2);
         if ((unsigned int)(t1029) < (unsigned int)*(int*)((char*)(t1004) + 80)) {
             if ((unsigned char)*(unsigned char*)((char*)(t1004) + 354) == (unsigned char)0) {
                 t1032 = (int)(t1004);
-                t1035 = (int)((il2c_vc1*)(t1032))->s12((int)((int)0), (int)((int)0));
-                if (t1035 != (int)0) {
+                t1033 = (int)((il2c_vc1*)(t1032))->s12((int)((int)0), (int)((int)0));
+                if (t1033 != (int)0) {
                     t1036 = (int)((int)(a16));
                     t1037 = (int)((int)(a12));
                     *(unsigned char*)((char*)(t1004) + 354) += (unsigned char)1;
                     t1040 = (int)((int)(a8));
                     t1041 = (int)((int)(a4));
                     t1042 = (int)(t1004);
-                    t1045 = (int)((il2c_vc2*)(t1042))->s15((int)(t1041), (int)(t1040), (int)(t1037), (int)(t1036));
+                    t1043 = (int)((il2c_vc2*)(t1042))->s15((int)(t1041), (int)(t1040), (int)(t1037), (int)(t1036));
                     *(unsigned char*)((char*)(t1004) + 354) -= (unsigned char)1;
-                    v_l8 = (int)(t1045);
+                    v_l8 = (int)(t1043);
                 }
             }
         }
     }
-    L88a3f4:;
     t1046 = (int)(v_l4);
     ((void (__stdcall*)(unsigned int))(*(int*)g_013cc2dc))((unsigned int)(t1046));
     t1050 = (int)(v_l8);
     return (int)(t1050);
-    L88a40d:;
-    v_l8 = (int)(t1016);
-    goto L88a3f4;
 }

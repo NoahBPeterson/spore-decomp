@@ -18,12 +18,9 @@ extern "C" void __cdecl FUN_00873700(int a4, int a8, int a12)
     t1001 = (int)((int)(a4));
     t1002 = (int)(*(int*)((char*)(t1001) + 104));
     t1 = (unsigned char)((unsigned char)(t1002) & (unsigned char)1);
-    if (t1 != (unsigned char)0) {
-        t3 = (unsigned char)((unsigned char)(t1002) & (unsigned char)4);
-        if (t3 != (unsigned char)0) goto L87371f;
+    if (t1 == (unsigned char)0 || (t3 = (unsigned char)((unsigned char)(t1002) & (unsigned char)4), t3 == (unsigned char)0)) {
+        FUN_0086b250((unsigned int)(t1001), (unsigned int)((int)g_014227c0));
     }
-    FUN_0086b250((unsigned int)(t1001), (unsigned int)((int)g_014227c0));
-    L87371f:;
     t1008 = (int)((int)(a12));
     *(int*)((char*)(t1001) + 104) |= (int)24;
     if (t1008 != (int)0) {

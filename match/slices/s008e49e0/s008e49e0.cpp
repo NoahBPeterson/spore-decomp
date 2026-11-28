@@ -19,9 +19,9 @@ extern "C" int __fastcall FUN_008e49e0(char* self, int edx_unused, int a4)
     int t1007;
     int t1008;
     int t1009;
-    int t1012;
+    int t1010;
     int t1013;
-    int t1021;
+    int t1019;
     int t1022;
     int t1023;
     int t10;
@@ -36,37 +36,37 @@ extern "C" int __fastcall FUN_008e49e0(char* self, int edx_unused, int a4)
         t1006 = (int)((int)0);
     }
     t1007 = (int)((int)(a4));
-    L8e49f8:;
-    if (t1005 != (int)0) {
-        t1008 = (int)(t1005 + (int)(-4));
-    } else {
-        t1008 = (int)((int)0);
-    }
-    if (t1006 != t1008) {
+    for (;;) {
+        if (t1005 != (int)0) {
+            t1008 = (int)(t1005 + (int)(-4));
+        } else {
+            t1008 = (int)((int)0);
+        }
+        if (t1006 == t1008) {
+            break;
+        }
         t1009 = (int)(t1006);
-        t1012 = (int)((C_00fc7e50*)(t1009))->FUN_00fc7e50();
+        t1010 = (int)((C_00fc7e50*)(t1009))->FUN_00fc7e50();
         t1013 = (int)(t1006);
-        if (t1012 == (int)1) {
+        if (t1010 == (int)1) {
             ((il2c_vc0*)(t1013))->s2((int)(t1007));
-            goto L8e4a3b;
+        } else {
+            t1019 = (int)((C_00fc7e50*)(t1013))->FUN_00fc7e50();
+            if (t1019 == (int)2) {
+                t1022 = (int)(*(int*)((char*)(t1006) + 24));
+                t1023 = (int)(*(int*)((char*)(t1006) + 28));
+                t10 = (int)(t1023 << (int)1);
+                t1024 = (int)(t1022 + t10);
+                t1025 = (int)(t1007);
+                ((C_00429580*)(t1025))->FUN_00429580((unsigned int)(t1022), (unsigned int)(t1024));
+            }
         }
-        t1021 = (int)((C_00fc7e50*)(t1013))->FUN_00fc7e50();
-        if (t1021 == (int)2) {
-            t1022 = (int)(*(int*)((char*)(t1006) + 24));
-            t1023 = (int)(*(int*)((char*)(t1006) + 28));
-            t10 = (int)(t1023 << (int)1);
-            t1024 = (int)(t1022 + t10);
-            t1025 = (int)(t1007);
-            ((C_00429580*)(t1025))->FUN_00429580((unsigned int)(t1022), (unsigned int)(t1024));
-        }
-        L8e4a3b:;
         t1029 = (int)(*(int*)((char*)(t1006) + 4));
         if (t1029 != (int)0) {
             t1006 = (int)(t1029 + (int)(-4));
-            goto L8e49f8;
+        } else {
+            t1006 = (int)((int)0);
         }
-        t1006 = (int)((int)0);
-        goto L8e49f8;
     }
     return (int)(t1008);
 }

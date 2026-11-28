@@ -15,14 +15,15 @@ extern "C" int __fastcall FUN_00886db0(char* self, int edx_unused, int a4)
     if ((unsigned int)(t1001) < (unsigned int)*(int*)((char*)((int)(self)) + 8)) {
         t1002 = (int)(t1001 + (int)4);
         *(int*)((char*)((int)(self)) + 4) = (int)(t1002);
-        if (t1001 == (int)0) goto L886dd8;
-        t1003 = (int)((int)(a4));
-        t1004 = (int)(*(int*)((char*)(t1003)));
-        *(int*)((char*)(t1001)) = (int)(t1004);
-        return (int)(t1001);
+        if (t1001 != (int)0) {
+            t1003 = (int)((int)(a4));
+            t1004 = (int)(*(int*)((char*)(t1003)));
+            *(int*)((char*)(t1001)) = (int)(t1004);
+            return (int)(t1001);
+        }
+    } else {
+        t1005 = (int)((int)(a4));
+        t1001 = (int)((C_00899480*)((int)(self)))->FUN_00899480((unsigned int)(t1001), (unsigned int)(t1005));
     }
-    t1005 = (int)((int)(a4));
-    t1001 = (int)((C_00899480*)((int)(self)))->FUN_00899480((unsigned int)(t1001), (unsigned int)(t1005));
-    L886dd8:;
     return (int)(t1001);
 }

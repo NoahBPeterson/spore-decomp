@@ -66,17 +66,18 @@ extern "C" bool __fastcall FUN_00992480(char* self, int edx_unused)
     t1006 = (int)(t1004 + (int)524);
     if (t1005 != (int)0) {
         t1007 = (int)(t1005 + (int)(-4));
-        goto L9924a0;
-    }
-    L99249a:;
-    t1007 = (int)((int)0);
-    L9924a0:;
-    if (t1006 != (int)0) {
-        t1008 = (int)(t1006 + (int)(-4));
     } else {
-        t1008 = (int)((int)0);
+        t1007 = (int)((int)0);
     }
-    if (t1007 != t1008) {
+    for (;;) {
+        if (t1006 != (int)0) {
+            t1008 = (int)(t1006 + (int)(-4));
+        } else {
+            t1008 = (int)((int)0);
+        }
+        if (t1007 == t1008) {
+            break;
+        }
         if ((int)*(int*)((char*)(t1007) + 20) != (int)0) {
             t1011 = (int)(t1007);
             t6 = (double)((il2c_vc0*)(t1011))->s1();
@@ -85,9 +86,11 @@ extern "C" bool __fastcall FUN_00992480(char* self, int edx_unused)
             *(float*)((char*)(t1016) + (t1015)*4) = (float)(t6);
         }
         t1017 = (int)(*(int*)((char*)(t1007) + 4));
-        if (t1017 == (int)0) goto L99249a;
-        t1007 = (int)(t1017 + (int)(-4));
-        goto L9924a0;
+        if (t1017 == (int)0) {
+            t1007 = (int)((int)0);
+        } else {
+            t1007 = (int)(t1017 + (int)(-4));
+        }
     }
     *(int*)((char*)(t1004) + 548) += (int)1;
     t1018 = (int)(*(int*)((char*)(t1004) + 548));
