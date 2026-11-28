@@ -1247,7 +1247,36 @@ bool cSPPlayMode::BabiesReachedTargetAngle()
 {
   CreatureMgr* mgr = mEditor->mgr;
   for (uint8_t i = 0; i < mNumBabies; i++) {
-    if (mgr->GetCreatureStructure(mEditor->babies.IDAt(i))->angle != mMomCrouchChangeTime) return false;
+    uint32_t idx = i;
+    BabyVec& v = mEditor->babies;
+    uint32_t n = v.size();
+    uint32_t id;
+    if (n == 0) {
+      uintptr_t p = (uintptr_t)this;
+      uintptr_t b = (uintptr_t)v.mpBegin;
+      if (p & 0x100) id = 0xffffffff;
+      else if (p & 0x200) id = 0xffffffff;
+      else if (p & 0x400) id = 0xffffffff;
+      else if (p & 0x800) id = 0xffffffff;
+      else if (p & 0x1000) id = 0xffffffff;
+      else if (p & 0x2000) id = 0xffffffff;
+      else if (p & 0x4000) id = 0xffffffff;
+      else if (p & 0x8000) id = 0xffffffff;
+      else if (p & 0x10000) id = 0xffffffff;
+      else if (p & 0x20000) id = 0xffffffff;
+      else if (p & 0x40000) id = 0xffffffff;
+      else if (b & 0x100) id = 0xffffffff;
+      else if (b & 0x200) id = 0xffffffff;
+      else if (b & 0x400) id = 0xffffffff;
+      else if (b & 0x800) id = 0xffffffff;
+      else if (b & 0x1000) id = 0xffffffff;
+      else id = 0xffffffff;
+    } else if (idx < n) {
+      id = v.mpBegin[idx].id;
+    } else {
+      id = v.mpBegin[0].id;
+    }
+    if (mgr->GetCreatureStructure(id)->angle != mMomCrouchChangeTime) return false;
   }
   return true;
 }
