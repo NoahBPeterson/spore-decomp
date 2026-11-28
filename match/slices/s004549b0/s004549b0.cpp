@@ -24,13 +24,8 @@ extern "C" int __cdecl FUN_004549b0(int a4, int a8, int a12)
     int v_l36_i;
     int v_l32;
     v_l16_i = a4;
-    L4549bc:;
-    if (v_l16_i != a8) {
-        v_l12_40 = (int)(int)*(int*)(char*)v_l16_i;
-        if (v_l12_40 != (int)*(int*)(char*)a12) {
-            v_l16_i = v_l16_i + 4;
-            goto L4549bc;
-        }
+    while (v_l16_i != a8 && (v_l12_40 = (int)(int)*(int*)(char*)v_l16_i, v_l12_40 != (int)*(int*)(char*)a12)) {
+        v_l16_i = v_l16_i + 4;
     }
     *(int*)&a4 = v_l16_i;
     if (a4 != a8) {
@@ -57,5 +52,5 @@ extern "C" int __cdecl FUN_004549b0(int a4, int a8, int a12)
         }
         return v_l36_i;
     }
-        return a4;
+    return a4;
 }

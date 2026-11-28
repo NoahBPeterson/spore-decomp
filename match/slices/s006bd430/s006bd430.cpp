@@ -73,26 +73,29 @@ extern "C" bool __fastcall FUN_006bd430(char* self, int edx_unused, int a4)
     t1004 = (int)(*(int*)((char*)(t1003) + 20));
     if (t1004 != (int)0) {
         t2 = (unsigned char)((unsigned char)(t1004) & (unsigned char)2);
-        if (t2 != (unsigned char)0) {
-            t1008 = ((C_006bcd30*)((int)(self)))->FUN_006bcd30();
-            if ((unsigned char)(a4) == (unsigned char)0) goto L6bd46d;
-            if (t1008 == (unsigned char)0) goto L6bd46d;
-            t1011 = (int)(t1003);
-            ((il2c_vc0*)(t1011))->s9();
-            t1015 = (int)(t1003 + (int)48);
-            ((C_00929290*)(t1015))->FUN_00929290();
+        do {
+            if (t2 != (unsigned char)0) {
+                t1008 = ((C_006bcd30*)((int)(self)))->FUN_006bcd30();
+                if ((unsigned char)(a4) != (unsigned char)0) {
+                    if (t1008 != (unsigned char)0) {
+                        t1011 = (int)(t1003);
+                        ((il2c_vc0*)(t1011))->s9();
+                        t1015 = (int)(t1003 + (int)48);
+                        ((C_00929290*)(t1015))->FUN_00929290();
+                        *(int*)((char*)(t1003) + 20) = (int)((int)0);
+                        break;
+                    }
+                }
+            } else {
+                t1008 = true;
+            }
+            t1019 = (int)(t1003 + (int)48);
+            ((C_00929290*)(t1019))->FUN_00929290();
             *(int*)((char*)(t1003) + 20) = (int)((int)0);
-            goto L6bd480;
-        }
+        } while (0);
+    } else {
         t1008 = true;
-        L6bd46d:;
-        t1019 = (int)(t1003 + (int)48);
-        ((C_00929290*)(t1019))->FUN_00929290();
-        *(int*)((char*)(t1003) + 20) = (int)((int)0);
-        goto L6bd480;
     }
-    t1008 = true;
-    L6bd480:;
     t1023 = (int)(*(int*)((char*)(t1003) + 1240));
     t1026 = (int)(t1003);
     ((il2c_vc1*)(t1026))->s32((int)(t1023));

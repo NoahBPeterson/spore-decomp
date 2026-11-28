@@ -14,7 +14,7 @@ extern "C" int __fastcall FUN_007168c0(char* self, int edx_unused, int a4, int a
     int t1012;
     int t1014;
     int t1015;
-    int t1018;
+    int t1016;
     int t1020;
     int t1021;
     int t1022;
@@ -26,27 +26,27 @@ extern "C" int __fastcall FUN_007168c0(char* self, int edx_unused, int a4, int a
     t1012 = (int)((int)(a4));
     t1014 = (int)(t1013 + t1012);
     t1015 = (int)(t1002);
-    t1018 = (int)((C_00473890*)(t1015))->FUN_00473890((unsigned int)(t1014));
+    t1016 = (int)((C_00473890*)(t1015))->FUN_00473890((unsigned int)(t1014));
     if (t1012 > (int)0) {
         t1020 = (int)(t1012);
         t1021 = (int)((int)(a8));
         do {
-            t1018 = (int)(*(int*)((char*)(t1002) + 4));
-            if ((unsigned int)(t1018) < (unsigned int)*(int*)((char*)(t1002) + 8)) {
-                t1022 = (int)(t1018 + (int)12);
+            t1016 = (int)(*(int*)((char*)(t1002) + 4));
+            if ((unsigned int)(t1016) < (unsigned int)*(int*)((char*)(t1002) + 8)) {
+                t1022 = (int)(t1016 + (int)12);
                 *(int*)((char*)(t1002) + 4) = (int)(t1022);
-                if (t1018 == (int)0) goto L716920;
-                *(float*)((char*)(t1018)) = (float)(*(float*)((char*)(t1021)));
-                *(float*)((char*)(t1018) + 4) = (float)(*(float*)((char*)(t1021) + 4));
-                *(float*)((char*)(t1018) + 8) = (float)(*(float*)((char*)(t1021) + 8));
-                goto L716920;
+                if (t1016 != (int)0) {
+                    *(float*)((char*)(t1016)) = (float)(*(float*)((char*)(t1021)));
+                    *(float*)((char*)(t1016) + 4) = (float)(*(float*)((char*)(t1021) + 4));
+                    *(float*)((char*)(t1016) + 8) = (float)(*(float*)((char*)(t1021) + 8));
+                }
+            } else {
+                t1023 = (int)(t1002);
+                t1016 = (int)((C_004b5ad0*)(t1023))->FUN_004b5ad0((unsigned int)(t1016), (unsigned int)(t1021));
             }
-            t1023 = (int)(t1002);
-            t1018 = (int)((C_004b5ad0*)(t1023))->FUN_004b5ad0((unsigned int)(t1018), (unsigned int)(t1021));
-            L716920:;
             t1021 = (int)(t1021 + (int)12);
             t1020 = (int)(t1020 - (int)1);
         } while (t1020 != (int)0);
     }
-    return (int)(t1018);
+    return (int)(t1016);
 }

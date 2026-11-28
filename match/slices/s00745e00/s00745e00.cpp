@@ -27,20 +27,19 @@ extern "C" void __cdecl FUN_00745e00(int a4, int a8, int a12, int a16, int a20, 
     t1 = (int)(t1000 + t1000);
     t1004 = (int)(t1 + (int)2);
     if (t1004 < t1003) {
-        goto L745e20;
-        L745e20:;
-        t1006 = (float)(*(float*)((char*)(t1001) + (t1004)*8 + 4));
-        if (t1006 > (float)*(float*)((char*)(t1001) + (t1004)*8 - 4)) {
-            t1004 = (int)(t1004 - (int)1);
-        }
-        t1007 = (int)(*(int*)((char*)(t1001) + (t1004)*8));
-        *(int*)((char*)(t1001) + (t1000)*8) = (int)(t1007);
-        t1008 = (int)(*(int*)((char*)(t1001) + (t1004)*8 + 4));
-        *(int*)((char*)(t1001) + (t1000)*8 + 4) = (int)(t1008);
-        t1000 = (int)(t1004);
-        t4 = (int)(t1004 + t1004);
-        t1004 = (int)(t4 + (int)2);
-        if (t1004 < t1003) goto L745e20;
+        do {
+            t1006 = (float)(*(float*)((char*)(t1001) + (t1004)*8 + 4));
+            if (t1006 > (float)*(float*)((char*)(t1001) + (t1004)*8 - 4)) {
+                t1004 = (int)(t1004 - (int)1);
+            }
+            t1007 = (int)(*(int*)((char*)(t1001) + (t1004)*8));
+            *(int*)((char*)(t1001) + (t1000)*8) = (int)(t1007);
+            t1008 = (int)(*(int*)((char*)(t1001) + (t1004)*8 + 4));
+            *(int*)((char*)(t1001) + (t1000)*8 + 4) = (int)(t1008);
+            t1000 = (int)(t1004);
+            t4 = (int)(t1004 + t1004);
+            t1004 = (int)(t4 + (int)2);
+        } while (t1004 < t1003);
     }
     if (t1004 == t1003) {
         t1010 = (int)(*(int*)((char*)(t1001) + (t1004)*8 - 8));
