@@ -118,8 +118,19 @@ jobs:
           eq = sorted({("%08x" % r[2], os.path.relpath(m)) for m in gate.all_equivalent() for r in run_all.read_rows([m], "")})
           with open(os.path.join(os.path.dirname(sys.argv[1]), "equiv_base.txt"), "w") as f:   # proven-equivalent rows
               f.write("".join("%s %s\n" % p for p in eq))
+          # A match whose every source has a goto may be dropped: nothing with a goto lands (goto_check.py), so a
+          # pull request that removes the goto and finds no goto-free form that matches records it as non-matching.
+          import goto_check
+          srcs = {}
+          for m in gate.all_manifests():
+              for r in run_all.read_rows([m], ""):
+                  srcs.setdefault(r[2], []).append(os.path.normpath(os.path.join("match", r[0])))   # rows are match/-relative
+          with open(os.path.join(os.path.dirname(sys.argv[1]), "may_drop.txt"), "w") as f:
+              f.write("".join("%08x\n" % v for v, ps in sorted(srcs.items())
+                              if all(goto_check.function_has_goto(p, v) for p in ps)))
           print("\n".join(sorted({v for v, _m in pairs})))
           EOF
+          wc -l < "$RUNNER_TEMP/may_drop.txt"
           wc -l < "$RUNNER_TEMP/keep.txt"
 
       - name: Take the pull request's contribution files
@@ -181,7 +192,7 @@ jobs:
         if: steps.affected.outputs.count != '0'
         run: |
           python3 tools/ci/gate.py $(cat "$RUNNER_TEMP/manifests.txt") --keep "$RUNNER_TEMP/keep.txt" \
-            --jobs 4 --json byte-match.json --summary "$GITHUB_STEP_SUMMARY"
+            --may-drop "$RUNNER_TEMP/may_drop.txt" --jobs 4 --json byte-match.json --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Nothing to compile
         if: steps.affected.outputs.count == '0'
