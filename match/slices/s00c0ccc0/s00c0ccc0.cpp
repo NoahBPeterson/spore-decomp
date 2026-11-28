@@ -85,19 +85,20 @@ extern "C" bool __cdecl FUN_00c0ccc0(int a4, float a8)
                 if (t1018 >= t1017) {
                     t1021 = (int)((int)0);
                     t1022 = (int)(t1002 + (int)64);
-                    if ((int)*(int*)((char*)(t1002) + 64) != t1021) {
-                        t1022 = (int)FUN_00c0c320((unsigned int)(t1022));
-                        t1021 = (int)(t1022);
-                        if (t1021 != (int)0) {
-                            t1027 = (int)(t1021);
-                            t1028 = (int)((il2c_vc2*)(t1027))->s4();
+                    do {
+                        if ((int)*(int*)((char*)(t1002) + 64) != t1021) {
+                            t1022 = (int)FUN_00c0c320((unsigned int)(t1022));
+                            t1021 = (int)(t1022);
+                            if (t1021 != (int)0) {
+                                t1027 = (int)(t1021);
+                                t1028 = (int)((il2c_vc2*)(t1027))->s4();
+                                t1019 = (float)((*(float*)&a4));
+                                break;
+                            }
                             t1019 = (float)((*(float*)&a4));
-                            goto Lc0cd5c;
                         }
-                        t1019 = (float)((*(float*)&a4));
-                    }
-                    t1028 = (int)(t1022 | (int)(-1));
-                    Lc0cd5c:;
+                        t1028 = (int)(t1022 | (int)(-1));
+                    } while (0);
                     t1032 = (float)(t1019 * v_l4);
                     ((il2c_vc3*)((t1010 + (int)(1448))))->s6((float)(t1032), (int)(t1028), (int)((int)7), (int)((int)g_0168d910), (int)(t1021));
                     t1038 = (float)((float)0);

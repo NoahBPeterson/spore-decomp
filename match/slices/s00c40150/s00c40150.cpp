@@ -21,18 +21,18 @@ extern "C" int __fastcall FUN_00c40150(char* self, int edx_unused, int a4)
                 t6 = (int)((C_00c3f850*)((int)(self)))->FUN_00c3f850((unsigned int)((int)(a4)));
                 return (int)(t6);
             }
-            if ((int)(self) == (int)0) goto Lc40191;
-            t1002 = (int)((int)(self) + (int)304);
-            return (int)(t1002);
+            if ((int)(self) != (int)0) {
+                t1002 = (int)((int)(self) + (int)304);
+                return (int)(t1002);
+            }
+        } else {
+            t1003 = (int)((int)(self));
+            return (int)(t1003);
         }
-        t1003 = (int)((int)(self));
-        return (int)(t1003);
-    }
-    if ((int)(self) != (int)0) {
+    } else if ((int)(self) != (int)0) {
         t1004 = (int)((int)(self) + (int)368);
         return (int)(t1004);
     }
-    Lc40191:;
     t1005 = (int)((int)0);
     return (int)(t1005);
 }

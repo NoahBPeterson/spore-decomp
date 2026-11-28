@@ -36,7 +36,7 @@ extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused)
     int t1033;
     int t1034;
     int t1035;
-    int t1038;
+    int t1036;
     int t1039;
     int t1040;
     int t1041;
@@ -76,25 +76,26 @@ extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused)
             t1033 = (int)(t1031 + t1031);
             t1034 = (int)(t1033 + t1033);
             t1035 = (int)(*(int*)((char*)(t1034) + t1032));
-            t1038 = (int)((C_00b8d970*)(t1035))->FUN_00b8d970();
-            if ((unsigned char)(t1038) == (unsigned char)0) {
+            t1036 = (int)((C_00b8d970*)(t1035))->FUN_00b8d970();
+            if ((unsigned char)(t1036) == (unsigned char)0) {
                 t1039 = (int)(*(int*)((char*)(t1002) + 132));
                 t1040 = (int)(*(int*)((char*)(t1015) + 4));
                 t1041 = (int)(t1039 + t1034);
                 if ((unsigned int)(t1040) < (unsigned int)*(int*)((char*)(t1015) + 8)) {
                     t1042 = (int)(t1040 + (int)4);
                     *(int*)((char*)(t1015) + 4) = (int)(t1042);
-                    if (t1040 == (int)0) goto Lbba84d;
-                    t1043 = (int)(*(int*)((char*)(t1041)));
-                    *(int*)((char*)(t1040)) = (int)(t1043);
-                    if (t1043 == (int)0) goto Lbba84d;
-                    ((il2c_vc0*)(t1043))->s0();
-                    goto Lbba84d;
+                    if (t1040 != (int)0) {
+                        t1043 = (int)(*(int*)((char*)(t1041)));
+                        *(int*)((char*)(t1040)) = (int)(t1043);
+                        if (t1043 != (int)0) {
+                            ((il2c_vc0*)(t1043))->s0();
+                        }
+                    }
+                } else {
+                    t1049 = (int)(t1015);
+                    ((C_00aea5d0*)(t1049))->FUN_00aea5d0((unsigned int)(t1040), (unsigned int)(t1041));
                 }
-                t1049 = (int)(t1015);
-                ((C_00aea5d0*)(t1049))->FUN_00aea5d0((unsigned int)(t1040), (unsigned int)(t1041));
             }
-            Lbba84d:;
             t1053 = (int)(v_l4);
             t1054 = (int)(t1053 + (int)1);
             v_l4 = (int)(t1054);

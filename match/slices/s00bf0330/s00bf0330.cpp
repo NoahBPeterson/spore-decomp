@@ -78,16 +78,11 @@ extern "C" void __fastcall FUN_00bf0330(char* self, int edx_unused, int a4)
                 *(int*)((char*)(t1006) + 1076) = (int)((int)0);
                 *(int*)((char*)(t1006) + 1080) = (int)(t1001);
                 t1018 = (int)((C_00bd92d0*)(t1016))->FUN_00bd92d0((unsigned int)(t1006));
-                if (t1018 != (int)0) {
-                    t1022 = (int)(t1018);
-                    t1024 = (int)((il2c_vc1*)(t1022))->s3((int)((int)g_017f243b));
-                    t1027 = (int)(t1024);
-                    if (t1027 != (int)0) goto Lbf03ac;
+                if (t1018 == (int)0 || (t1022 = (int)(t1018), t1024 = (int)((il2c_vc1*)(t1022))->s3((int)((int)g_017f243b)), t1027 = (int)(t1024), t1027 == (int)0)) {
+                    t1030 = (int)(t1006);
+                    t1031 = (int)((il2c_vc2*)(t1030))->s3((int)((int)g_017f243b));
+                    t1027 = (int)(t1031);
                 }
-                t1030 = (int)(t1006);
-                t1031 = (int)((il2c_vc2*)(t1030))->s3((int)((int)g_017f243b));
-                t1027 = (int)(t1031);
-                Lbf03ac:;
                 t1034 = (int)FUN_01021260();
                 t1037 = (int)(*(int*)((char*)(t1034) + 316));
                 t1038 = (int)(t1037);

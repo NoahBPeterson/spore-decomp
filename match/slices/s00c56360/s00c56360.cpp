@@ -111,13 +111,13 @@ extern "C" bool __fastcall FUN_00c56360(char* self, int edx_unused)
     if ((unsigned int)(t1051) < (unsigned int)*(int*)((char*)(t1053) + 8)) {
         t1055 = (int)(t1051 + (int)4);
         *(int*)((char*)(t1053) + 4) = (int)(t1055);
-        if (t1051 == (int)0) goto Lc5644e;
-        *(int*)((char*)(t1051)) = (int)(t1052);
-        goto Lc5644e;
+        if (t1051 != (int)0) {
+            *(int*)((char*)(t1051)) = (int)(t1052);
+        }
+    } else {
+        t1057 = (int)((int)&v_l20);
+        ((C_004558a0*)(t1053))->FUN_004558a0((unsigned int)(t1051), (unsigned int)(t1057));
     }
-    t1057 = (int)((int)&v_l20);
-    ((C_004558a0*)(t1053))->FUN_004558a0((unsigned int)(t1051), (unsigned int)(t1057));
-    Lc5644e:;
     t1061 = (int)(*(int*)((char*)(t1003) + 156));
     ((C_00c71430*)(t1061))->FUN_00c71430((unsigned int)((int)3), (unsigned int)((int)1));
     t1065 = (int)(*(int*)((char*)(t1003) + 156));

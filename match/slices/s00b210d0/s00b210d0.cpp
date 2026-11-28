@@ -25,21 +25,25 @@ extern "C" int __fastcall FUN_00b210d0(char* self, int edx_unused, int a4, int a
     }
     if ((unsigned int)((int)(a8)) > (unsigned int)(t1004)) {
         t1006 = (int)((int)(a4));
-        Lb21100:;
-        t1009 = (int)(*(int*)((char*)((int)(self)) + 24));
-        t1010 = (int)(*(int*)((char*)((int)(self)) + 20));
-        if (t1003 != (int)*(int*)((char*)(t1010) + (t1009)*4)) {
-            t1011 = (int)(*(int*)((char*)(t1003)));
-            *(int*)((char*)(t1006) + (t1004)*4) = (int)(t1011);
-            t1003 = (int)(*(int*)((char*)(t1003) + 8));
-            t1004 = (int)(t1004 + (int)1);
-            if (t1003 == (int)0) {
-                do {
-                    t1003 = (int)(*(int*)((char*)(t1002) + 4));
-                    t1002 = (int)(t1002 + (int)4);
-                } while (t1003 == (int)0);
+        for (;;) {
+            t1009 = (int)(*(int*)((char*)((int)(self)) + 24));
+            t1010 = (int)(*(int*)((char*)((int)(self)) + 20));
+            if (t1003 != (int)*(int*)((char*)(t1010) + (t1009)*4)) {
+                t1011 = (int)(*(int*)((char*)(t1003)));
+                *(int*)((char*)(t1006) + (t1004)*4) = (int)(t1011);
+                t1003 = (int)(*(int*)((char*)(t1003) + 8));
+                t1004 = (int)(t1004 + (int)1);
+                if (t1003 == (int)0) {
+                    do {
+                        t1003 = (int)(*(int*)((char*)(t1002) + 4));
+                        t1002 = (int)(t1002 + (int)4);
+                    } while (t1003 == (int)0);
+                }
+                if ((unsigned int)(t1004) < (unsigned int)((int)(a8))) {
+                    continue;
+                }
             }
-            if ((unsigned int)(t1004) < (unsigned int)((int)(a8))) goto Lb21100;
+            break;
         }
     }
     return (int)(t1004);
