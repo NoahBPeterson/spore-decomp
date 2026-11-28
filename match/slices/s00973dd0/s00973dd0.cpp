@@ -628,7 +628,7 @@ void WinGrid::PlaceAllCellWindows()
     }
 }
 
-// 0x00974c30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00974c30/s00974c30.cpp
+// 0x00974c30: not byte-exact; the byte-exact version is in src/game/UTFSpore_Win32/Grid.cpp
 int __cdecl Comparator(CellData* a, CellData* b)
 {
     int t = a->nCellType;

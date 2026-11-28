@@ -11079,14 +11079,20 @@ end:
     sDoEnd(self, dt, 0, 0);
 }
 
-// 0x00e7e7a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e7e7a0/s00e7e7a0.cpp
+// 0x00e7e6c0 sUpdateInteraction, as its callers see it: retail passes the interaction in eax (a private
+// convention), so from C++ the call takes only dt
+extern "C" void __cdecl FUN_00e7e6c0(float dt);
+
+// @ 0x00e7e7a0
 void FUN_00e7e7a0(float dt)
 {
-    int local = manager()->GetPriority();
-    void* it = manager()->Next(&local);
-    while (it != 0) {
-        sUpdateInteraction(it, dt);
-        it = manager()->Next(&local);
+    int cursor = ((Manager*)(gspCellGame_s00e7_dd90 + 0x54))->GetPriority();
+    Manager* m = (Manager*)(gspCellGame_s00e7_dd90 + 0x54);
+    if (m->Next(&cursor) != 0) {
+        do {
+            FUN_00e7e6c0(dt);
+            m = (Manager*)(gspCellGame_s00e7_dd90 + 0x54);
+        } while (m->Next(&cursor) != 0);
     }
 }
 

@@ -10722,17 +10722,18 @@ cContentValidationSummarizer* GetContentValidationSummarizer()
     p->f();
     return sSingleton;}
 
-// 0x00c144e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c144e0/s00c144e0.cpp
+extern const char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
+extern const char g_allocFile_13ebb38[];       // 0x013ebb38 EASTL allocator.h path
+
+// @ 0x00c144e0
 void* Pool_s00c1_4350::Alloc(uint32_t* out)
 {
     PoolNode* node = mpFree;
-    if (node == 0) {
-        node = (PoolNode*)EAAllocate(
-            mnAllocSize, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    } else {
+    if (node != 0) {
         mpFree = (PoolNode*)node->mNext;
+    } else {
+        int size = mnAllocSize;
+        node = (PoolNode*)EAAllocate(size, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
     }
     if (node != 0) {
         node->mNext = out[0];

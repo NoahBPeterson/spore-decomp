@@ -6380,17 +6380,13 @@ int IWinGrid::GetCellExtraData(int col, int row)
     return 0;
 }
 
-// 0x00974c30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00974c30/s00974c30.cpp
+// @ 0x00974c30
 int __cdecl Comparator(CellData_s0097_3dd0* a, CellData_s0097_3dd0* b)
 {
     int t = a->nCellType;
-    void* pa = a->pCellData;
-    void* pb = b->pCellData;
-    if (t != b->nCellType) return 0;
-    if (!pa) return 0;
-    if (!pb) return 0;
-    if (t != 2) return 0;
-    return ((ComparatorStr*)pa)->fn(*(const wchar_t**)pb);
+    if (t == b->nCellType && a->pCellData != 0 && b->pCellData != 0 && t == 2)
+        return ((ComparatorStr*)a->pCellData)->fn(*(const wchar_t**)b->pCellData);
+    return 0;
 }
 
 // @ 0x00974c60
