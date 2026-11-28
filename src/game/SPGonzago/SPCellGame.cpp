@@ -11079,11 +11079,10 @@ end:
     sDoEnd(self, dt, 0, 0);
 }
 
+// @ 0x00e7e7a0
 // 0x00e7e6c0 sUpdateInteraction, as its callers see it: retail passes the interaction in eax (a private
 // convention), so from C++ the call takes only dt
 extern "C" void __cdecl FUN_00e7e6c0(float dt);
-
-// @ 0x00e7e7a0
 void FUN_00e7e7a0(float dt)
 {
     int cursor = ((Manager*)(gspCellGame_s00e7_dd90 + 0x54))->GetPriority();

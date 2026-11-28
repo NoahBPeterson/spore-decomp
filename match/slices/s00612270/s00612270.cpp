@@ -204,9 +204,9 @@ Elem16* __cdecl CopyElem16(Elem16* first, Elem16* last, Elem16* dest);  // 0x007
 inline void DestructElem16(Elem16* first, Elem16* last) {
     for (; first < last; ++first) first->~Elem16();
 }
+// @ 0x006130e0
 // the copy this erase calls (symbols/ names 0x006df2d0 CopyElem16; retail calls this twin)
 Elem16* __cdecl FUN_007c7e10(Elem16* first, Elem16* last, Elem16* dest);
-// @ 0x006130e0
 Elem16* Elem16Vector::erase(Elem16* first, Elem16* last) {
     Elem16* const pOldEnd = mpEnd;
     Elem16* const pNewEnd = FUN_007c7e10(last, pOldEnd, first);

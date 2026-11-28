@@ -56,7 +56,7 @@ public:
     bool Init(const wchar_t* pName, uint32_t instanceId, bool bFlag, uint32_t resourceId);  // 0x00812160 (cSPUILayout::Init)
     bool Init(const void* pKey, bool bFlag, uint32_t resourceId);  // 0x008120d0 (cSPUILayout::Init)
     IWindow* FindWindowByID(uint32_t windowId, bool bRecursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-    cSPUILayout_s00e1_4a30* FUN_00810000();                        // 0x00810000 (cSPUILayout constructor, on raw memory)
+    void* Construct();                                             // 0x00810000 the constructor, run on raw memory; returns this
 
     // +0x00 vftable, rest opaque.
     void* mvUnused04;
@@ -3555,7 +3555,7 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
         void* raw = operator_new(0x18, (u32)g_13f6b3c, 0, 0, 0, 0);
         cSPUILayout_s00e1_4a30* pNew;
         if (raw != nullptr)
-            pNew = ((cSPUILayout_s00e1_4a30*)raw)->FUN_00810000();
+            pNew = (cSPUILayout_s00e1_4a30*)((cSPUILayout_s00e1_4a30*)raw)->Construct();
         else
             pNew = nullptr;
         cSPUILayout_s00e1_4a30* pOld = mPanelLayout.mpObject;

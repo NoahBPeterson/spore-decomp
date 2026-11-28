@@ -3496,6 +3496,7 @@ void BeamMgr2::UpdateBeams()
     float radius = 20.0f;
     Vec3_s00b0_a590 scratch;
     unsigned mode = GetCurrentGameMode();
+    bool useCamera = false;
     if (mode == 0x1654c05) {
         radius = 25.0f;
         Avatar* av = GetNounManager_s00b0_a590()->GetAvatar();
@@ -3514,27 +3515,27 @@ void BeamMgr2::UpdateBeams()
             target.y = lp->y + n.y;
             second = *loc->GetPosition();
             pSecond = &second;
-            goto done;
         } else {
             SpaceToolData* tool = SpaceGameGet()->GetPlayerInventory()->GetTool();
             if (tool && tool->HasFlag() && tool->GetStrategy() && tool->area) {
                 Vec3_s00b0_a590 end;
                 tool->area->GetEndPoints(&scratch, &end);
                 target = end;
-                goto done;
+            } else {
+                useCamera = true;
             }
         }
-        goto dflt;
     } else if (mode == 0x1654c01) {
-    dflt:
-        target.x = camDir.x * 20.0f + camPos.x;
-        target.y = camDir.y * 20.0f + camPos.y;
-        target.z = camDir.z * 20.0f + camPos.z;
+        useCamera = true;
     } else {
         const Vec3_s00b0_a590* r = GetAimSource()->GetPoint(&scratch, 1, g_zeroVec);
         target = *r;
     }
-done:
+    if (useCamera) {   // a point 20 units along the camera's direction
+        target.x = camDir.x * 20.0f + camPos.x;
+        target.y = camDir.y * 20.0f + camPos.y;
+        target.z = camDir.z * 20.0f + camPos.z;
+    }
 
     PtrVec_s00b0_a590 v;
     v.zero = 0;

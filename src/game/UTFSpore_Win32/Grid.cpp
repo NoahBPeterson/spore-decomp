@@ -5522,7 +5522,7 @@ RBNode* RBTree_s0097_3dd0::CreateNodeCopy(const RBNode* src, RBNode* parent)
 {
     RBNode* n = (RBNode*)operator_new_ea(0x1c, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    int* dst = (int*)n + 4;
+    int* dst = &n->color + 1;                 // the value, right after the node header
     if (dst) {
         dst[0] = FLD(int, src, 0x10);
         dst[1] = FLD(int, src, 0x14);
