@@ -1017,7 +1017,7 @@ static inline int FirstUsedSlot(const int* slots)
     const int* p = slots;
     for (; i < 2; ++i, ++p)
         if (*p >= 0)
-            return (int)i;
+            return i;
     return -1;
 }
 
