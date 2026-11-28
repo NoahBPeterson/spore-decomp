@@ -303,7 +303,7 @@ bool cTextRenderer::FreeDevice(void* obj)
     return false;
 }
 
-// 0x007a8790: not byte-exact; the byte-exact version is the lifted one in match/slices/s007a8790/s007a8790.cpp
+// @ 0x007a8790
 cTextRenderer::~cTextRenderer()
 {
     if (this->mInitialized) {
@@ -313,13 +313,15 @@ cTextRenderer::~cTextRenderer()
     }
     EASTL_allocator_deallocate(this->mBuffer0);
     EASTL_allocator_deallocate(this->mBuffer1);
-    if (this->mRenderImpl) {
-        ((LayoutObj*)((char*)this->mRenderImpl + 0xa000))->dtor_00890560();
-        EASTL_allocator_deallocate(this->mRenderImpl);
+    TextRenderWare* impl = this->mRenderImpl;
+    if (impl) {
+        ((LayoutObj*)((char*)impl + 0xa000))->dtor_00890560();
+        EASTL_allocator_deallocate(impl);
     }
-    if (this->mLayout) {
-        ((LayoutObj*)this->mLayout)->dtor_00890560();
-        EASTL_allocator_deallocate(this->mLayout);
+    void* layout = this->mLayout;
+    if (layout) {
+        ((LayoutObj*)layout)->dtor_00890560();
+        EASTL_allocator_deallocate(layout);
     }
     EASTL_allocator_deallocate(this->mTextStyle);
 }
