@@ -615,7 +615,7 @@ void CityFlatten::Flatten5c0(PairVec* dst)
 // ===========================================================================
 // 0x00bdf880 -- same flatten for tree at +0x5dc.
 // ===========================================================================
-// 0x00bdf880: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bdf880/s00bdf880.cpp
+// 0x00bdf880: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPCity.cpp
 void CityFlatten::Flatten5dc(PairVec* dst)
 {
     dst->reserve(*(uint32_t*)((char*)this + 0x5ec));
