@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkSimpleConstraintOwner.cpp  ?subConstraintInfo@hkSimpleConstraintOwner_s0109_f870@@UAEXPAUhkConstraintInstance_s0109_f870@@AAUhkConstraintInfo_s0109_f870@@@Z  0109f900  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

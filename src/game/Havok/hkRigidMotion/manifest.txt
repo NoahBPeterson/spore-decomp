@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkRigidMotion.cpp  ?getMotionStateAndVelocities@hkRigidMotion@@UAEXPAVhkMotion_s0108_8960@@@Z  01088960  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

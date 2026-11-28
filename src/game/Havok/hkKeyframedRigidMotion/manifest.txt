@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkKeyframedRigidMotion.cpp  ??0hkKeyframedRigidMotion@@QAE@ABVhkVector4_s0109_5320@@PBX@Z  01095b60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

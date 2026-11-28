@@ -4,7 +4,6 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ??1HkOwner@@UAE@XZ  00b50de0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?GetResourceTypes@@YGHPAII@Z  00b50e80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?IsResourceType@@YG_NII@Z  00b50ea0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00b50000.cpp  ??_GcHavokResource@@UAEPAXI@Z  00b50ef0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?RegisterHavokResourceFactory@@YAXXZ  00b50ff0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?LoadPlanetTuning@@YAXPAUPropSet@@@Z  00b51460  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Update@PlanetWatcher@@QAEXXZ  00b515e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

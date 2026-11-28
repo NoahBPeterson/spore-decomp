@@ -388,13 +388,3 @@ void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
     }
     sub_64c280(self);
 }
-
-// @ 0x0064e170
-SP::cSPUIAssetComments_s0064_dbd0::cSPUIAssetComments_s0064_dbd0()
-{
-    ((FrameSet*)((char*)this + 0xc))->Construct((void*)0x623f40);
-    mpContentWin = 0;
-    mpXHTMLWin = 0;
-    _ReadWriteBarrier();
-    ((void(__thiscall*)(void*))VT((char*)this + 0xc)[0])((char*)this + 0xc);
-}

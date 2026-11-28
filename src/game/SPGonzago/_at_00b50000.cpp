@@ -2158,14 +2158,6 @@ bool __stdcall IsResourceType(u32 a, u32 b)
     return false;
 }
 
-// @ 0x00b50ef0
-cHavokResource::~cHavokResource()
-{
-    if (p14) delete p14;
-    if (arr && arr[-1] != 0)
-        ::operator delete(arr);
-}
-
 // @ 0x00b50ff0
 void RegisterHavokResourceFactory()
 {

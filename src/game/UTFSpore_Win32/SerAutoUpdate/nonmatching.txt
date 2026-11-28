@@ -1,0 +1,3 @@
+# va  diff-bytes  reason
+00998ac0 45 SerAutoUpdate::RemoveEntry: complete; schedule not checked flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+00998bd0 302 SerAutoUpdate::ProcessChanges: complete; iterator/register schedule not checked flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

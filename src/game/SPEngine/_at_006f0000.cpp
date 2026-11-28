@@ -2001,67 +2001,6 @@ bool FragRec::Write(IO* io)
   return true;
 }
 
-// @ 0x006fcf90
-bool cFragmentShader::Write(IO* io)
-{
-  if (((int(__thiscall*)(void*, void*))FUN_00777760)(this, io) == 0)
-    return false;
-
-  for (int i = 0; i < 0x10; ++i) {
-    FragRec* aB = mSlotsA[i].mpBegin;
-    FragRec* aE = mSlotsA[i].mpEnd;
-    FragRec* bB = mSlotsB[i].mpBegin;
-    FragRec* bE = mSlotsB[i].mpEnd;
-    if (aB == aE && bB == bE)
-      continue;
-
-    char idx = (char)i;
-    FUN_0093a9a0(io, &idx, 1);
-
-    uint32_t n1 = (uint32_t)(uintptr_t)((char*)aE - (char*)aB) / 0x1c;
-    FUN_0093aa70(io, &n1, 1, 0);
-    for (uint32_t k = 0; k < n1; ++k) {
-      aB[k].Write(io);
-      char b = *(char*)&aB[k];
-      FUN_0093a9a0(io, &b, 1);
-    }
-
-    uint32_t n2 = (uint32_t)(uintptr_t)((char*)bE - (char*)bB) / 0x1c;
-    FUN_0093aa70(io, &n2, 1, 0);
-    for (uint32_t k = 0; k < n2; ++k) {
-      bB[k].Write(io);
-      char b = *(char*)&bB[k];
-      FUN_0093a9a0(io, &b, 1);
-    }
-  }
-
-  char term = (char)0xff;
-  FUN_0093a9a0(io, &term, 1);
-  return true;
-}
-
-// @ 0x006fd1b0
-cFragmentShader::~cFragmentShader()
-{
-}
-
-// @ 0x006fd280
-cFragmentShader::cFragmentShader()
-: mField38(0), mRefCount(0), mField40(0), mField44(0) {
-}
-
-// @ 0x006fd300
-int cFragmentShader::Release()
-{
-  int ref = (int)mRefCount - 1;
-  ((void(__thiscall*)(void*))FUN_011f4200)(this);
-  if (ref == 0) {
-    this->~cFragmentShader();
-    FUN_00f47380(this);
-  }
-  return ref;
-}
-
 // @ 0x006fd330
 void Vec25::insert_moved(void* pos, unsigned n, const void* src)
 {

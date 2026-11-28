@@ -36,6 +36,26 @@ extern "C" int   FUN_00903660(void*);                      // 0x00903660
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
+extern "C" char g_1436da8[];
+extern "C" char g_1437bd8[];
+extern "C" char g_1437bf4[];
+#include "EA/Thread/Mutex.h"
+#include "EA/Allocator/ICoreAllocator.h"
+extern const void* gListStyleDefs[];      // 0x154c490 static definition table (begin)
+extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
+#include <new>
+#include "EA/XHTML/DOM/Document.h"
+#include "EA/Allocator/StackAllocator.h"
+#include <wctype.h>
+#include "EA/XHTML/DOM/IFormControlMgr.h"
+#include "EA/Text/LineLayout.h"
+#include "EA/XHTML/Layout/Page.h"
+#include "EA/Text/Typesetter.h"
+#include <math.h>
+#include "EA/Text/AnalysisInfo.h"
+#include "EA/Text/GlyphLayoutInfo.h"
+#include "EA/Text/TextStyle.h"
+#include "EA/Text/GlyphInfo.h"
 
 // ---- items of slice s008e5320 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short wchar16;
@@ -102,12 +122,39 @@ extern "C" void* Fn8e26e0(wchar16* s, int n, int flag);   // 0x008e26e0 (thiscal
 struct WStr { void push_back(short ch); };   // 0x008e5d10 (thiscall)
 // ---- items of slice s008e5320 end
 
+
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void* Fn8e26e0(wchar16* s, int n, int flag);   // 0x008e26e0 (thiscall on Doc)
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 __declspec(noinline) unsigned short Fn8e5580(int entity);  // 0x008e5580 (stays in the slice: not this object's)
 void Fn8e5980(void* self, short* p, int n);  // 0x008e5980 (stays in the slice: not this object's)
+
+// @ 0x008e5600
+void XmlParser::Fn8e5600(short* p, int n)
+{
+    char* c = (char*)this;
+    if (n <= 0) return;
+    do {
+        short s = *p;
+        if (s == 10 || s == 0xd) {
+            *(char*)(c + 0x438) = 0;
+            *(int*)(c + 0x434) = 0;
+        } else {
+            int idx = *(int*)(c + 0x434);
+            *(short*)(c + 0x22c + idx * 2) = s;
+            idx = idx + 1;
+            *(int*)(c + 0x434) = idx;
+            p++;
+            if ((unsigned int)idx > 0xff) {
+                *(char*)(c + 0x438) = 1;
+                *(int*)(c + 0x434) = 0;
+            }
+        }
+        *(int*)(c + 0x430) = *(int*)(c + 0x430) + 1;
+        n = n - 1;
+    } while (n > 0);
+}
 
 // @ 0x008e5670
 __declspec(noinline) wchar16* XmlParser::Fn8e5670()

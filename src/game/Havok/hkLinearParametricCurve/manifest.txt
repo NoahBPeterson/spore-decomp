@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkLinearParametricCurve.cpp  ?getEnd@hkLinearParametricCurve@@QAEMXZ  01095740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

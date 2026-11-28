@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+00fcd450 1275 rw::movie::VideoDecoder_Vp6::Decode. Reconstructed faithfully from the Ghidra decompile (chunk fetch, _control87 FP mode, vp6_decode_frame, planar YUV copy via util_Copy16, per-format plane geometry). Not byte-exact: MSVC -O2 emitted a larger/differently scheduled body than retail. flags /O2 /MD /Gy /EHsc /TP. difftest: FAIL execution (our build faults at 0x11e6b7f where retail returns) — unmodelled pool/heap state in the harness plus scheduling divergence.

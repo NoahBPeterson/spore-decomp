@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+01099330 202 hkBallAndSocketConstraintData::buildJacobian: pivotA/pivotB world transforms, hkBeginConstraints/hkAddConstraint sequence and the source-type dispatch are all present, but the x87 expression order and the local scratch layout differ (ours 250 vs 248); flags /vc71 /O2 /MD /Gy /EHsc /TP; difftest FAIL (5/5 valid mismatched, first memory pool @4f49000c)

@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+01099690 937 hkDiscreteSimulation::stepIntegrate: the integrate/TOI caller loop, island build and callback firing are reconstructed, but the 1353-byte function is 67 bytes shorter in translation and the x87 scalar scheduling is not reproduced (ours 1420 vs 1353); flags /vc71 /O2 /MD /Gy /EHsc /TP; difftest FAIL (5/5 valid mismatched, first memory pool @40020090)

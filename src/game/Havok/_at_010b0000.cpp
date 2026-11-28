@@ -961,30 +961,6 @@ extern "C" void hkPoweredChainBuildJacobian(const hkPoweredChainBuildJacobianSpe
     out[1] = out[1] + *(hkUint16*)((char*)hdr + 2);
 }
 
-// @ 0x010b1d00
-hkJacobianElement* hkp2Lin2AngJacobian::next(int i)
-{
-    return (hkJacobianElement*)((char*)this + i * 0x40);
-}
-
-// @ 0x010b1d10
-hkJacobianElement* hkJacobianStiffSpringChainSchema::getEnd(hkJacobianElement* start)
-{
-    return (hkJacobianElement*)(((int)start + m_numElements * 0x40 + 0x13) & ~0xf);
-}
-
-// @ 0x010b1d30
-hkJacobianElement* hkJacobianBallSocketChainSchema::getEnd(hkJacobianElement* start)
-{
-    return (hkJacobianElement*)((char*)start + m_numElements * 0x130 + 0x10);
-}
-
-// @ 0x010b1d50
-hkJacobianElement* hkJacobianPoweredChainSchema::getEnd(hkJacobianElement* start)
-{
-    return (hkJacobianElement*)((char*)start + m_numElements * 0x4f0 + 0x20);
-}
-
 // @ 0x010b1d70
 extern "C" int hkPoweredChain_JacobiBuild(int dummy, const hkJacobianStream* jac, int offsetA, int offsetM, int limit, float* out)
 {

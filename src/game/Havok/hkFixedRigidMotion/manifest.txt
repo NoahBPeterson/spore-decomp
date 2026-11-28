@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkFixedRigidMotion.cpp  ??0hkFixedRigidMotion@@QAE@ABVhkVector4_s0109_60e0@@ABVhkQuaternion_s0109_60e0@@@Z  01097110  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -1,0 +1,6 @@
+# va  diff-bytes  reason
+00aa23a0 179 complete; register allocation differs (mDesc/renderer held in different regs, BindModel arg order); equiv UNSUPPORTED (harness cannot build valid fake-state inputs) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00aa25f0 467 complete; codegen diverges (param dispatch block layout and x87 fld/fstp scheduling differ); equiv WEAK 387 valid / 48.1% coverage flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00aa2840 616 complete; large codegen divergence (x87 sqrt/animation-sampling block layout differs, target 790 bytes); equiv FAIL 5/155 (spurious xmm3 clobber) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00aa2b60 151 complete; store scheduling differs (g_one CSE and mAnimationInfo/LOD store order); equiv PASS 400 valid / 100% coverage flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00aa2d80 360 complete; codegen diverges (target x87 clamp idiom for random curve length, different block layout); equiv UNSUPPORTED (unresolved CRandom::RandomDoubleUniform) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

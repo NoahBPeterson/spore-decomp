@@ -1873,35 +1873,6 @@ void CardView::add(uint32_t a, uint32_t b)
     ((TC*)((char*)this + 0x10))->f_e63d60(end, local);
 }
 
-// @ 0x00e31670
-void cSPUISocialRainbow::F0e31670(void)
-{
-    /* large frame update; not reconstructed */
-}
-
-// @ 0x00e319d0
-void cSPUISocialRainbow::SetCurrent(int i, float t)
-{
-    RainbowInstance& r = mInstances[i];
-    float f = r.mBase;
-    r.mCurrent = (r.mTarget - f) * t + f;
-    mFlag24 = 1;
-}
-
-// @ 0x00e31a30
-double cSPUISocialRainbow::Ratio(int i)
-{
-    float a, b;
-    if (i == 1) {
-        a = mF40;
-        b = mF40 - mInstances[1].mCurrent;
-    } else {
-        a = mF3c;
-        b = mInstances[i].mCurrent + mF3c;
-    }
-    return fabs(a - b) / fabs(mF3c - mF40);
-}
-
 // @ 0x00e31b30
 void F0e31b30(void* unused, unsigned int* raw, Variant* out)
 {

@@ -1,0 +1,6 @@
+# source  symbol  va  flags
+../src/game/Havok/hkStdioStreamWriter.cpp  ??0hkStdioStreamWriter@@QAE@PBD@Z  0107e890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkStdioStreamWriter.cpp  ?write@hkStdioStreamWriter@@UAEHPBXH@Z  0107e8d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkStdioStreamWriter.cpp  ?flush@hkStdioStreamWriter@@UAEXXZ  0107e940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkStdioStreamWriter.cpp  ?seek@hkStdioStreamWriter@@UAE?AW4hkResult@@HW4SeekWhence@hkStreamWriter@@@Z  0107e970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Havok/hkStdioStreamWriter.cpp  ?tell@hkStdioStreamWriter@@UBEHXZ  0107e990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

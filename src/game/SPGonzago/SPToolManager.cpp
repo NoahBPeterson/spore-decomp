@@ -29,6 +29,14 @@
 #include <intrin.h>
 #include "EA/COM/IUnknown32.h"
 #include "SP/cPlayer.h"
+#include "SP/cCivData.h"
+#include "SP/cPropertyManager.h"
+#include <math.h>
+extern "C" void _ReadWriteBarrier(void);
+extern float     DAT_014853bc;               // 0x014853bc
+extern float     _HK_REAL_ONE;               // 0x01485720
+extern float     DAT_01473c70;               // 0x01473c70
+#pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s0104bcc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;
@@ -1503,6 +1511,7 @@ extern PropDesc g_015b8850, g_015b888c, g_015b88c8, g_015b8904, g_015b8940, g_01
                 g_015b8b20, g_015b8b5c, g_015b8b98, g_015b8bd4;
 // ---- items of slice s013ac650 end
 
+
 // @ 0x0104bcc0
 u8 SP::cSPSpaceToolData_s0104_bcc0::Write(cOutStream* stream)
 {
@@ -1547,6 +1556,30 @@ i32 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104be00()
 f64 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104be30()
 {
     return (f64)mField1cc * (f64)mField148;
+}
+
+// @ 0x0104bfa0
+i32 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104bfa0()
+{
+    // The original converts the scaled value with the CRT __ftol2 sequence
+    // (`fnstcw`/`or 0xc00`/`fldcw`/`fistp qword`), which is what cl 15 emits for a
+    // float->unsigned conversion; the signed 64-bit form goes to the `_ftol2` helper.
+    unsigned v = (unsigned)(mField1f0 * 1000.0f);
+    return (i32)v;
+}
+
+// @ 0x0104bff0
+u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104bff0()
+{
+    if (mStrategyClassID == 0) return 1;
+    return (u8)((mStrategyClassID >> 8) & 1);
+}
+
+// @ 0x0104c010
+u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104c010()
+{
+    if (mStrategyClassID == 0) return 1;
+    return (u8)((mStrategyClassID >> 7) & 1);
 }
 
 // @ 0x0104c220

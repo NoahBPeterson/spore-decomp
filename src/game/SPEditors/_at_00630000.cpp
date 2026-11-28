@@ -227,15 +227,6 @@ public:
 };
 // ---- items of slice s0063aa90 end
 
-// @ 0x00630060
-cPlayModePhoto* cSPPlayModePhotoBrowser::GetPhotoAt(uint32_t idx, bool relative)
-{
-    const uint32_t photoIndex = relative ? mCurrentFirstPhotoIndex + idx : idx;
-    if (photoIndex < mPhotos.size())
-        return mPhotos.mpBegin[photoIndex].mpObject;
-    return 0;
-}
-
 // @ 0x006345b0
 cPlayModeTokenTranslator::cPlayModeTokenTranslator()
 : cStringTokenTranslator()

@@ -1293,48 +1293,6 @@ void SP::cGameData_s00bd_5ea0::WriteTagged(void* stream)
   s.Write(stream);
 }
 
-// @ 0x00bd6300
-void SP::cCelestialBody_s00bd_5ea0::UpdateOrbit()
-{
-  double range = gOrbitAngle_156def8;
-  double nrange = -range;
-  double angle = ((cRandomLinearCongruential*)0x01601760)->RandomDoubleUniform() * (range - nrange) + nrange;
-  if (angle >= range)
-    angle = range;
-  else if (angle < nrange)
-    angle = nrange;
-  float ca = (float)cos(angle);
-  float denom = (1.0f - mOrbit.e2) * mOrbit.a;
-  float r = denom / (mOrbit.mEccentricity * ca + 1.0f);
-  float rsa = (float)(r * sin(angle));
-  mPosition.x = mOrbit.planeRelativeXAxis.x * (r * ca) + mOrbit.planeRelativeYAxis.x * rsa;
-  mPosition.y = mOrbit.planeRelativeXAxis.y * (r * ca) + mOrbit.planeRelativeYAxis.y * rsa;
-  mPosition.z = mOrbit.planeRelativeXAxis.z * (r * ca) + mOrbit.planeRelativeYAxis.z * rsa;
-}
-
-// @ 0x00bd6410
-SP::cCelestialBody_s00bd_5ea0::cCelestialBody_s00bd_5ea0(cCelestialBody_s00bd_5ea0::eType type)
-{
-  *(void**)this = VT_cCelestialBody0;
-  *(void**)((char*)this + 4) = VT_cCelestialBody1;
-  mType = type;
-  mOrbit.mNullOrbit = true;
-  mPosition.x = gPos_168bc90[0];
-  mPosition.y = gPos_168bc90[1];
-  mPosition.z = gPos_168bc90[2];
-  *(float volatile*)&mRotationRate = 0.0f;
-  *(wchar_t* volatile*)&mNameBegin = gEmptyString16;
-  *(wchar_t* volatile*)&mNameEnd = gEmptyString16;
-  *(wchar_t* volatile*)&mNameCap = gEmptyString16 + 1;
-  *(IRef* volatile*)&mEffect = 0;
-  *(IRef* volatile*)&mHitSphere = 0;
-  *(float volatile*)&mHitSphereSize = 1.0f;
-  if (type == kStar) {
-    mPosition = *(const cSPVector3_s00bd_5ea0*)gPos_168bc90;
-    mOrbit.mNullOrbit = true;
-  }
-}
-
 // @ 0x00bd6530
 void __fastcall cCelestialBody_Dtor(cCelestialBody_s00bd_5ea0* self)
 {
@@ -1352,92 +1310,6 @@ void __fastcall cCelestialBody_Dtor(cCelestialBody_s00bd_5ea0* self)
   if (((diff & ~1) > 2) && nameBegin)
     operator_delete__(nameBegin);
   self->DtorBody();
-}
-
-// @ 0x00bd6590
-void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
-{
-  {
-    cSPVector3_s00bd_5ea0 tmp;
-    cSPVector3_s00bd_5ea0* p = (cSPVector3_s00bd_5ea0*)FUN_00fe8780(&tmp, &mPosition, gPos_168bc90, &mOrbit, dt);
-    mPosition = *p;
-  }
-
-  if (mEffect == 0)
-    return;
-  if (!((char(__thiscall*)(IRef*))VT(mEffect, 0x10))(mEffect))
-    return;
-
-  OrbitFrame frame;
-  frame.mFlags = 0;
-  frame.mSerial = 0;
-  frame.mOrigin.x = gOrbitEye_168bce8[0];
-  frame.mOrigin.y = gOrbitEye_168bce8[1];
-  frame.mOrigin.z = gOrbitEye_168bce8[2];
-  frame.mBasis.m[0] = 1.0f;
-  frame.mBasis.Assign(gOrbitBasis_168bcc4);
-  ((void(__thiscall*)(IRef*, OrbitFrame*))VT(mEffect, 0x20))(mEffect, &frame);
-
-  if (mType == kComet) {
-    cSPVector3_s00bd_5ea0 up;
-    void* n = SP_normalized_safe(&up, &mPosition);
-    Matrix3f tmp2;
-    MatrixFromTwoVectors(&tmp2, gOrbitUp_156defc, n);
-    frame.mBasis = tmp2;
-    frame.mFlags |= 2;
-    frame.mSerial++;
-  } else if (mRotationRate != 0.0f) {
-    frame.mFlags |= 4;
-    frame.mSerial++;
-    frame.mOrigin = *(cSPVector3_s00bd_5ea0*)gPos_168bc90;
-    ((cXform*)&frame)->RotateZ(mRotationRate * dt);
-  }
-
-  frame.mOrigin = mPosition;
-  frame.mFlags |= 4;
-  frame.mSerial++;
-  ((void(__thiscall*)(IRef*, OrbitFrame*))VT(mEffect, 0x18))(mEffect, &frame);
-}
-
-// @ 0x00bd6750
-void SP::cCheatObject::DtorBases()
-{
-  ((cInteractionTarget_s00bd_5ea0*)((char*)this + 0x108))->DtorBody();
-  ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->DtorBody();
-}
-
-// @ 0x00bd6770
-void* SP::cCheatObject::QueryInterface(uint id)
-{
-  if (id == 0x2a37e34)
-    return this;
-  void* r = ((cInteractionTarget_s00bd_5ea0*)((char*)this + 0x108))->QueryInterfaceHere(id);
-  if (r == 0) {
-    r = ((cGameData_s00bd_5ea0*)this)->AsInterfaceQuery(id);
-    if (r == 0)
-      r = ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->AsInterfaceQuery(id);
-  }
-  return r;
-}
-
-// @ 0x00bd67c0
-void SP::cCheatObject::WriteBody(void* stream) const
-{
-  cVarListSerializer_s00bd_5ea0 s;
-  ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->WriteSpatial(stream);
-  ((cGameData_s00bd_5ea0*)this)->WriteData(stream);
-  s.ctor((void*)this, gVarTable_A, 0x1a80d26);
-  s.Write(stream);
-}
-
-// @ 0x00bd6810
-void SP::cCheatObject::ReadBody(void* stream)
-{
-  cVarListSerializer_s00bd_5ea0 s;
-  ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->ReadSpatial(stream);
-  ((cGameData_s00bd_5ea0*)this)->ReadData(stream);
-  s.ctor(this, gVarTable_A, 0x1a80d26);
-  s.Read(stream);
 }
 
 // @ 0x00bd6870
@@ -1470,31 +1342,6 @@ void* __fastcall FUN_00bd6a60(char* self)
   return (*(ushort*)(self + 0x12) != 0) ? (void*)self : 0;
 }
 
-// @ 0x00bd6a80
-SP::cCheatObject::cCheatObject()
-{
-  *(void**)this = VT_cCheatObject0;
-  *(void**)((char*)this + 4) = VT_cCheatObject1;
-  *(void**)((char*)this + 0x34) = VT_cCheatObject2;
-  *(void**)((char*)this + 0x108) = VT_cCheatObject3;
-  *(IRef* volatile*)&mpDataObject = 0;
-  *(bool volatile*)&((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->mbSpatialFlag = false;
-  IRef* p = *(IRef* volatile*)&mpDataObject;
-  if (p) {
-    mpDataObject = 0;
-    ((void(__thiscall*)(IRef*))VT(p, 4))(p);
-  }
-}
-
-// @ 0x00bd6b10
-int SP::cCheatObject::GetFieldValuesAll(void* vec)
-{
-  cVarListSerializer_s00bd_5ea0 s;
-  int n = GetFieldValues(vec);
-  s.ctor((char*)this + 0x34, gVarTable_C, 0x1a80d26);
-  return s.GetFields(vec) + n;
-}
-
 // @ 0x00bd6c10
 void __fastcall cCheatObject_Dtor(cCheatObject* self)
 {
@@ -1511,38 +1358,6 @@ void __fastcall cCheatObject_Dtor(cCheatObject* self)
   FUN_00ac0520(it);
   FUN_00c8a420(sp);
   FUN_00b184c0(self);
-}
-
-// @ 0x00bd6c60
-void SP::cCheatObject::BindCheatHandlers()
-{
-  ICheatSink* gm = (ICheatSink*)SP_GameInputManager();
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f40, gCheatCmd0);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f44, gCheatCmd1);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f41, gCheatCmd2);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f43, gCheatCmd3);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f42, gCheatCmd4);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f46, gCheatCmd5);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f47, gCheatCmd6);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f48, gCheatCmd7);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f49, gCheatCmd8);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f4a, gCheatCmd9);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f4b, gCheatCmdA);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f45, gCheatCmdB);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f4c, gCheatCmdC);
-  ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f4d, gCheatCmdD);
-
-  char* handler = (char*)this - 4;
-  void* ms = SP_MessageServer();
-  *(void**)((char*)this + 0x20) = ms;
-  *(void**)((char*)this + 0x24) = handler;
-  *(void**)((char*)this + 0x28) = (void*)&gCheatHandlerIds;
-  *(uint*)((char*)this + 0x2c) = 3;
-  *(uint*)((char*)this + 0x30) = 0;
-  if (ms != 0 && handler != 0) {
-    for (uint i = 0; i < 3; ++i)
-      ((void(__thiscall*)(void*, char*, uint))VT(ms, 0x24))(ms, handler, gCheatHandlerIds[i]);
-  }
 }
 
 // @ 0x00bd6eb0

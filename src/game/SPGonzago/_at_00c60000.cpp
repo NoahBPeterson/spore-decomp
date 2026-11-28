@@ -2385,19 +2385,6 @@ void* MorphA::QueryInterface(unsigned id)
     return this;
 }
 
-// @ 0x00c63aa0
-void * SP::cSPMissionBase::AsInterface(EA::COM::InterfaceId id)
-{
-    if (id != 0x7abdd8d) {
-        if (id != 0x1186577) {
-            if (id != 0x7a309fb) return ((MorphCastHelper*)this)->FUN_00b18460(id);
-        } else {
-            return this ? (char*)this + 0x34 : 0;
-        }
-    }
-    return this;
-}
-
 // @ 0x00c63ae0
 void HandleThing::Fn()
 {

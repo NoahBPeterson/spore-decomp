@@ -3386,17 +3386,6 @@ bool __cdecl Fn_00b72290(const float* pA, const float* pB)
            (pB[0] * pB[0] + pB[1] * pB[1] + pB[2] * pB[2]);
 }
 
-// @ 0x00b72320
-uint32_t cGameModeManager::GetScriptId()
-{
-    switch (mField88) {
-    case 0:  return 0x3a8be428;
-    case 1:  return 0x029c388a;
-    case 2:  return 0x6d60a1cc;
-    default: return 0;
-    }
-}
-
 // @ 0x00b72370
 void cMessageListener::Register(void)
 {

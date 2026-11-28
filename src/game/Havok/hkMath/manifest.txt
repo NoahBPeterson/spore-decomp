@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkMath.cpp  ??$max2@M@hkMath@@YAMMM@Z  01081500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

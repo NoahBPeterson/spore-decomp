@@ -13,6 +13,64 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
+extern "C" void FUN_013c3880();
+extern "C" char g_1466c14[];
+extern "C" char g_146c56c[];
+extern "C" char g_146c6ec[];
+extern "C" char g_146c774[];
+extern "C" char g_146c790[];
+extern "C" char g_146c7f8[];
+extern "C" char g_146c820[];
+extern "C" char g_146c8e4[];
+extern "C" char g_146c8f0[];
+extern "C" char g_1573a60[];
+extern "C" char g_157a1f8[];
+#include "SP/cEmpire.h"
+#include "SP/cGameBundle.h"
+#include <intrin.h>
+extern float g_Zero15812d0;      // 0x015812d0
+extern float g_Zero15812d4;      // 0x015812d4
+extern float g_Zero15812d8;      // 0x015812d8
+extern float g_Zero15812dc;      // 0x015812dc
+extern float g_Zero15812e0;      // 0x015812e0
+extern float g_kThreeTenths;     // 0x013eb8c8   0.3
+extern float g_kTwoHundredths;   // 0x013ef580   0.02
+extern float g_kSixTenths;       // 0x013ec4b0   0.6
+extern float g_kFive;            // 0x01486110   5.0
+extern float g_kTen;             // 0x01473c70   10.0
+extern float g_kTwentyFive;      // 0x013ebc5c   25.0
+extern float g_kFifty;           // 0x013f1cac   50.0
+extern float g_kOne;             // 0x01485720   1.0
+extern float g_f168df38;         // 0x0168df38
+extern float g_f168df3c;         // 0x0168df3c
+extern float g_f168df40;         // 0x0168df40
+extern float g_f1581338;         // 0x01581338
+extern float g_f15812f4;         // 0x015812f4
+extern float g_f15812f8;         // 0x015812f8
+extern float g_f13ec4b8;         // 0x013ec4b8  (epsilon)
+extern float g_f13ec5b4;         // 0x013ec5b4
+extern void* g_p157a1f8;         // 0x0157a1f8
+extern void* g_p1573038;         // 0x01573038
+extern uint8_t g_p146b998[];     // 0x0146b998  vtbl cGameBundle
+extern uint8_t g_p146b984[];     // 0x0146b984
+extern uint8_t g_p146b8c0[];     // 0x0146b8c0
+extern uint8_t g_p146b8a0[];     // 0x0146b8a0
+extern uint8_t g_p146ba68[];     // 0x0146ba68
+extern uint8_t g_p146ba58[];     // 0x0146ba58
+extern uint8_t g_p146bac0[];     // 0x0146bac0
+extern void* g_p15816b8;         // 0x015816b8
+extern const wchar_t g_wcGameBundleContainer[];  // 0x0146b874
+extern uint8_t g_p16dda8c[];     // 0x016dda8c  background-sim manager global
+extern float g_f168df28;         // 0x0168df28
+extern float g_f168df2c;         // 0x0168df2c
+extern float g_f168df30;         // 0x0168df30
+#include <math.h>
+#include "SP/cBehaviorTreeData.h"
+#include "SP/cCombatant.h"
+#include "SP/cLocomotiveObject.h"
+#include "SP/cPlanetModel.h"
+#include "SP/cSPGameDataUFO.h"
+#include <stdlib.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern const void* sInteractableFields;
@@ -280,6 +338,83 @@ void FreeGameDataMembers();
 void FreeInteractableInherited();
 extern const void* sInteractableFields;
 // ---- items of slice s00c3ee20 end
+
+// ---- items of slice s00c35810 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float g_Zero15812d0;      // 0x015812d0
+extern float g_Zero15812d4;      // 0x015812d4
+extern float g_Zero15812d8;      // 0x015812d8
+extern float g_Zero15812dc;      // 0x015812dc
+extern float g_Zero15812e0;      // 0x015812e0
+extern float g_kThreeTenths;     // 0x013eb8c8   0.3
+extern float g_kTwoHundredths;   // 0x013ef580   0.02
+extern float g_kSixTenths;       // 0x013ec4b0   0.6
+extern float g_kFive;            // 0x01486110   5.0
+extern float g_kTen;             // 0x01473c70   10.0
+extern float g_kTwentyFive;      // 0x013ebc5c   25.0
+extern float g_kFifty;           // 0x013f1cac   50.0
+extern float g_kOne;             // 0x01485720   1.0
+extern float g_f168df38;         // 0x0168df38
+extern float g_f168df3c;         // 0x0168df3c
+extern float g_f168df40;         // 0x0168df40
+extern float g_f1581338;         // 0x01581338
+extern float g_f15812f4;         // 0x015812f4
+extern float g_f15812f8;         // 0x015812f8
+extern float g_f13ec4b8;         // 0x013ec4b8  (epsilon)
+extern float g_f13ec5b4;         // 0x013ec5b4
+extern void* g_p157a1f8;         // 0x0157a1f8
+extern void* g_p1573038;         // 0x01573038
+extern uint8_t g_p146b998[];     // 0x0146b998  vtbl cGameBundle
+extern uint8_t g_p146b984[];     // 0x0146b984
+extern uint8_t g_p146b8c0[];     // 0x0146b8c0
+extern uint8_t g_p146b8a0[];     // 0x0146b8a0
+extern uint8_t g_p146ba68[];     // 0x0146ba68
+extern uint8_t g_p146ba58[];     // 0x0146ba58
+extern uint8_t g_p146bac0[];     // 0x0146bac0
+extern float g_f168df38;         // 0x0168df38
+extern float g_f168df3c;         // 0x0168df3c
+extern float g_f168df40;         // 0x0168df40
+extern void* g_p15816b8;         // 0x015816b8
+extern const wchar_t g_wcGameBundleContainer[];  // 0x0146b874
+extern uint8_t g_p16dda8c[];     // 0x016dda8c  background-sim manager global
+extern float g_f168df28;         // 0x0168df28
+extern float g_f168df2c;         // 0x0168df2c
+extern float g_f168df30;         // 0x0168df30
+// ---- items of slice s00c35810 end
+
+// ---- items of slice s00c368c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- declarations for 0x00c36ae0 (attractor scan) ----
+// ---- items of slice s00c368c0 end
+
+// ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct FnB184c0 { void __thiscall f(); };                      // 0x00b184c0 cGameData::~cGameData
+struct FnBfcd00 { void __thiscall f(); };                      // 0x00bfcd00
+struct FnAc0520 { void __thiscall f(); };                      // 0x00ac0520
+struct FnC8a420 { void __thiscall f(); };                      // 0x00c8a420
+// ---- items of slice s00c3daa0 end
+
+// @ 0x00c3f250
+void cInteractableObject::Shutdown()
+{
+    ((FnAc0520*)((uint8_t*)this + 0x210))->f();
+    ((FnBfcd00*)((uint8_t*)this + 0x148))->f();
+    *(uint32_t*)((uint8_t*)this + 0x144) = (int)g_1466c14;
+    ((FnC8a420*)((uint8_t*)this + 0x70))->f();
+    *(uint32_t*)((uint8_t*)this + 0x34) = (int)g_146c56c;
+    _ReadWriteBarrier();
+    IRefCounted* pOwner = *(IRefCounted**)((uint8_t*)this + 0x6c);
+    if (pOwner != nullptr)
+        pOwner->Release();
+    IRefCounted* pRef54 = *(IRefCounted**)((uint8_t*)this + 0x54);
+    if (pRef54 != nullptr)
+        pRef54->Release();
+    IRefCounted* pRef50 = *(IRefCounted**)((uint8_t*)this + 0x50);
+    if (pRef50 != nullptr)
+        pRef50->Release();
+    IRefCounted* pRef4c = *(IRefCounted**)((uint8_t*)this + 0x4c);
+    if (pRef4c != nullptr)
+        pRef4c->Release();
+    ((FnB184c0*)this)->f();
+}
 
 // @ 0x00c3f850
 void* RetailInteractableObject::cInteractableObject::AsInterface(uint32_t type)

@@ -2,6 +2,12 @@
 // Each function keeps its '// @ 0xVA' marker; the VA is the retail address.
 
 #include "game/types.h"
+#include "EA/Allocator/ICoreAllocator.h"
+#include "EA/Thread/Mutex.h"
+#include <new>
+#include <intrin.h>
+#include <string.h>
+#include <emmintrin.h>
 
 // Callees and globals owned by other translation units (address in the comment).
 extern "C" void DoInsertValue(void* dst, void* src, int count);   // 0x11e0744
@@ -60,6 +66,36 @@ extern "C" void FUN_00fcd9e0(int self);   // 0x00fcd9e0
 
 // Highest quality the caller may ask for; higher values are clamped with an error.
 static const unsigned int kMaxQuality = 10000;
+
+// ---- items of slice s00fcd210 begin (TODO(rewrite): local stubs, replace by canonical classes)
+typedef unsigned char  u8;
+extern "C" char g_1492140[];   // rw::movie::VideoEncoder_Jpeg vtable
+// rw::movie::VideoEncoder_Jpeg (retail member offsets; see SPMovie/videoencoder_jpeg.cpp).
+namespace rw {
+namespace movie {
+struct VideoEncoder_Jpeg {
+    void*        m_vtbl;                                  // +0x00
+    void*        mAllocator;                              // +0x04
+    void*        mEncodedDataCallback;                    // +0x08
+    void*        mEncodingErrorCallback;                  // +0x0c
+    void*        mEncodedDataCallbackData;                // +0x10
+    void*        mEncodingErrorCallbackData;              // +0x14
+    u8*          mEncodeBuffer;                           // +0x18
+    unsigned int mEncodeBufferSize;                       // +0x1c
+    unsigned int mEncodeBufferPos;                        // +0x20
+    unsigned int mWidth;                                  // +0x24
+    unsigned int mHeight;                                 // +0x28
+    float        mFrameRate;                              // +0x2c
+    unsigned int mBitsPerSecond;                          // +0x30
+    unsigned int mQuality;                                // +0x34
+    unsigned int mFrameNumber;                            // +0x38
+
+    VideoEncoder_Jpeg();
+};
+}
+}
+// Partial stream view through the embedded decoder handle; not a complete size claim.
+// ---- items of slice s00fcd210 end
 
 // @ 0x00fcda10
 // Lazily allocates the 0x20-byte callback block at this+0x14 and fills it: three callbacks
@@ -269,4 +305,22 @@ void VideoEncoder_Jpeg::Encode(void* frame)
     } else if (mEncodingErrorCallback) {
         mEncodingErrorCallback(g_14920e0, mEncodingErrorCallbackData);
     }
+}
+
+// @ 0x00fcde80
+rw::movie::VideoEncoder_Jpeg::VideoEncoder_Jpeg()
+{
+    m_vtbl = g_1492140;
+    mAllocator = 0;
+    mEncodedDataCallback = 0;
+    mEncodingErrorCallback = 0;
+    mEncodeBuffer = 0;
+    mEncodeBufferSize = 0;
+    mEncodeBufferPos = 0;
+    mWidth = 0;
+    mHeight = 0;
+    mFrameRate = 0.0f;
+    mBitsPerSecond = 0;
+    mQuality = 0;
+    mFrameNumber = 0;
 }

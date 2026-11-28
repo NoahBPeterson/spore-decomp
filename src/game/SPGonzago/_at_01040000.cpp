@@ -816,27 +816,3 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 	mMoneyFormatString.Load(tableId, kMoneyFormatInstanceId, 0);
 	mUiSpaceName.Load(0x2db6dad3, kUiSpaceNameInstanceId, 0);
 }
-
-// @ 0x0104bfa0
-i32 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104bfa0()
-{
-    // The original converts the scaled value with the CRT __ftol2 sequence
-    // (`fnstcw`/`or 0xc00`/`fldcw`/`fistp qword`), which is what cl 15 emits for a
-    // float->unsigned conversion; the signed 64-bit form goes to the `_ftol2` helper.
-    unsigned v = (unsigned)(mField1f0 * 1000.0f);
-    return (i32)v;
-}
-
-// @ 0x0104bff0
-u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104bff0()
-{
-    if (mStrategyClassID == 0) return 1;
-    return (u8)((mStrategyClassID >> 8) & 1);
-}
-
-// @ 0x0104c010
-u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104c010()
-{
-    if (mStrategyClassID == 0) return 1;
-    return (u8)((mStrategyClassID >> 7) & 1);
-}

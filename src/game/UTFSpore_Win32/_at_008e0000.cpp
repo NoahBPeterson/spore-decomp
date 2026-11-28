@@ -1741,32 +1741,6 @@ void* GuiThing2::Fn8e55d0(int a, int b, int c)
     return this;
 }
 
-// @ 0x008e5600
-void XmlParser::Fn8e5600(short* p, int n)
-{
-    char* c = (char*)this;
-    if (n <= 0) return;
-    do {
-        short s = *p;
-        if (s == 10 || s == 0xd) {
-            *(char*)(c + 0x438) = 0;
-            *(int*)(c + 0x434) = 0;
-        } else {
-            int idx = *(int*)(c + 0x434);
-            *(short*)(c + 0x22c + idx * 2) = s;
-            idx = idx + 1;
-            *(int*)(c + 0x434) = idx;
-            p++;
-            if ((unsigned int)idx > 0xff) {
-                *(char*)(c + 0x438) = 1;
-                *(int*)(c + 0x434) = 0;
-            }
-        }
-        *(int*)(c + 0x430) = *(int*)(c + 0x430) + 1;
-        n = n - 1;
-    } while (n > 0);
-}
-
 // @ 0x008e5980
 void Fn8e5980(void* self, short* p, int n)
 {

@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SPCheatObject.cpp  ?DtorBases@cCheatObject@SP@@QAEXXZ  00bd6750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCheatObject.cpp  ?QueryInterface@cCheatObject@SP@@QAEPAXI@Z  00bd6770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCheatObject.cpp  ?WriteBody@cCheatObject@SP@@QBEXPAX@Z  00bd67c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCheatObject.cpp  ?ReadBody@cCheatObject@SP@@QAEXPAX@Z  00bd6810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCheatObject.cpp  ??0cCheatObject@SP@@QAE@XZ  00bd6a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCheatObject.cpp  ?GetFieldValuesAll@cCheatObject@SP@@QAEHPAX@Z  00bd6b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCheatObject.cpp  ?BindCheatHandlers@cCheatObject@SP@@QAEXXZ  00bd6c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkConstraintAtomBase.cpp  ?scalarDeletingDtor@hkConstraintAtomBase@@QAEPAXE@Z  010921f0  /O2 /MD /Gy /TP /vc71 /Isrc/game/include

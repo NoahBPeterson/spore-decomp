@@ -588,46 +588,6 @@ double cRotationBall::GetRadius()
     return r;
 }
 
-// @ 0x00d1ddb0
-void* cRotationRing::GetDefaultVec2()
-{
-    void* rt = mpRuntime_0d4;
-    if (rt)
-        return (*(VFnR)VSLOT(rt, 0x2c))(rt);
-    return (void*)&gCurrentRot_169dda4;
-}
-
-// @ 0x00d1dde0
-char cRotationRing::GetFlagR()
-{
-    return (char)mpModel_108->mbFlag_6f;
-}
-
-extern char g_147a200[];   // 0x0147a200  cRotationRing vftable (primary)
-extern char g_147a1ec[];   // 0x0147a1ec  cRotationRing vftable (+0x04 subobject)
-extern char g_147a128[];   // 0x0147a128  cSpatialObject vftable (+0x34 member)
-
-// @ 0x00d1de10
-void cRotationRing::FiniRing()
-{
-    cSpatialObject* sp = &mSpatial_34;
-    _ReadWriteBarrier();
-    mpVtbl_00 = g_147a200;
-    mpVtbl_04 = g_147a1ec;
-    sp->mpVtbl_00 = g_147a128;
-    mName_110.FreeIfOwned();
-    if (mpModel_108)
-        (*(VFn0)VSLOT(mpModel_108, 0xc0))(mpModel_108);
-    cSpatialObject_dtor(sp);
-    cGameData_dtor(this);
-}
-
-// @ 0x00d1de70
-void cRotationRing::CopyTo(EaString* dst)
-{
-    dst->assign(mpStr2Begin_dc, mpStr2End_e0);
-}
-
 // @ 0x00d1deb0
 cRefObj* cRefObj::Init(void* o)
 {

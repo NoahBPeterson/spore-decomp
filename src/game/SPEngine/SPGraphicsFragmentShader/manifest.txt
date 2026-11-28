@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsFragmentShader.cpp  ??1cFragmentShader@@QAE@XZ  006fd1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentShader.cpp  ??0cFragmentShader@@QAE@XZ  006fd280  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentShader.cpp  ?Release@cFragmentShader@@QAEHXZ  006fd300  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

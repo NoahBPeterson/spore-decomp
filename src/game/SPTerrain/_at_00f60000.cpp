@@ -825,22 +825,3 @@ struct cTerrainEffectMapNormal {
     int   GetCountSum();                              // 0x00f6f190
 };
 // ---- items of slice s00f6edc0 end
-
-// @ 0x00f6efa0
-int cTerrainEffectMapNormal::GetCountShort()
-{
-    cTerrainMapShort* map = mp0c->mp08;
-    if (map)
-        return map->m0c;
-    return 0;
-}
-
-// @ 0x00f6f190
-int cTerrainEffectMapNormal::GetCountSum()
-{
-    cTerrainMapShort* a = mp0c->mp08;
-    cCubeImage*       b = mp0c->mp10;
-    if (b != 0 && a != 0)
-        return b->m0c + a->m0c;
-    return 0;
-}

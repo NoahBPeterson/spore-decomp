@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/SerAutoUpdate.cpp  ?AddEntry@SerAutoUpdate@@QAEXPAUKey3@@H@Z  00998b60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
