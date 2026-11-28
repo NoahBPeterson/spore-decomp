@@ -15,122 +15,118 @@ extern "C" void __fastcall FUN_00ccfcf0(char* self, int edx_unused, int a4, int 
     int t1006;
     int t1007;
     int t1008;
-    int t1011;
+    int t1009;
     int t1012;
-    int t1017;
-    int t1025;
-    int t1033;
-    int t1041;
-    int t1049;
-    int t1057;
-    int t1065;
-    int t1073;
-    int t1081;
-    int t1089;
-    int t1097;
-    int t1105;
-    int t1113;
-    int t1121;
-    int t1129;
-    int t1137;
-    int t1145;
+    int t1015;
+    int t1023;
+    int t1031;
+    int t1039;
+    int t1047;
+    int t1055;
+    int t1063;
+    int t1071;
+    int t1079;
+    int t1087;
+    int t1095;
+    int t1103;
+    int t1111;
+    int t1119;
+    int t1127;
+    int t1135;
+    int t1143;
     t1000 = (int)((int)(a16));
     t1001 = (int)((int)(a4));
     t1003 = (int)((int)(a8));
     t1006 = (int)((int)(self));
     t1007 = (int)((int)(a12));
     t1008 = (int)(t1006);
-    t1011 = (int)((C_00cce9b0*)(t1008))->FUN_00cce9b0((unsigned int)(t1001), (unsigned int)(t1003), (unsigned int)(t1007), (unsigned int)(t1000));
-    if (t1011 == (int)0) {
+    t1009 = (int)((C_00cce9b0*)(t1008))->FUN_00cce9b0((unsigned int)(t1001), (unsigned int)(t1003), (unsigned int)(t1007), (unsigned int)(t1000));
+    if (t1009 == (int)0) {
         t1012 = (int)(t1006);
-        t1011 = (int)((C_00ccfc20*)(t1012))->FUN_00ccfc20((unsigned int)(t1003));
-        switch ((unsigned int)(t1003)) { case 0: goto Lccfd2f; case 1: goto Lccfd47; case 2: goto Lccfd5f; case 3: case 4: case 6: case 16: case 17: case 18: case 19: case 22: case 23: goto Lccfec2; case 5: goto Lccfd77; case 7: goto Lccfd8f; case 8: case 15: goto Lccfda7; case 9: case 21: goto Lccfdbf; case 10: goto Lccfdd7; case 11: goto Lccfdef; case 12: goto Lccfe07; case 13: goto Lccfe1f; case 14: goto Lccfe37; case 20: goto Lccfe4f; case 24: goto Lccfe67; case 25: goto Lccfe7f; case 26: goto Lccfe97; case 27: goto Lccfeaf; default: goto Lccfec2; }
-        goto Lccfd2f;
-        goto Lccfd47;
-        goto Lccfd5f;
-        goto Lccfd77;
-        goto Lccfd8f;
-        goto Lccfda7;
-        goto Lccfdbf;
-        goto Lccfdd7;
-        goto Lccfdef;
-        goto Lccfe07;
-        goto Lccfe1f;
-        goto Lccfe37;
-        goto Lccfe4f;
-        goto Lccfe67;
-        goto Lccfe7f;
-        goto Lccfe97;
-        goto Lccfeaf;
-        goto Lccfec2;
-        Lccfd2f:;
-        t1017 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)(-1577773532)), (unsigned int)(t1017));
-        return;
-        Lccfd47:;
-        t1025 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)(-808306280)), (unsigned int)(t1025));
-        return;
-        Lccfd5f:;
-        t1033 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)899187767), (unsigned int)(t1033));
-        return;
-        Lccfd77:;
-        t1041 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)213928592), (unsigned int)(t1041));
-        return;
-        Lccfd8f:;
-        t1049 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)185904110), (unsigned int)(t1049));
-        return;
-        Lccfda7:;
-        t1057 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)1407918742), (unsigned int)(t1057));
-        return;
-        Lccfdbf:;
-        t1065 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)789921844), (unsigned int)(t1065));
-        return;
-        Lccfdd7:;
-        t1073 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)(-208071611)), (unsigned int)(t1073));
-        return;
-        Lccfdef:;
-        t1081 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)(-1077894255)), (unsigned int)(t1081));
-        return;
-        Lccfe07:;
-        t1089 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)(-336388930)), (unsigned int)(t1089));
-        return;
-        Lccfe1f:;
-        t1097 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)1016788362), (unsigned int)(t1097));
-        return;
-        Lccfe37:;
-        t1105 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)(-340444390)), (unsigned int)(t1105));
-        return;
-        Lccfe4f:;
-        t1113 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)(-1022589755)), (unsigned int)(t1113));
-        return;
-        Lccfe67:;
-        t1121 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)1987668561), (unsigned int)(t1121));
-        return;
-        Lccfe7f:;
-        t1129 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)(-1833126539)), (unsigned int)(t1129));
-        return;
-        Lccfe97:;
-        t1137 = (int)FUN_00435e90();
-        FUN_00435ed0((unsigned int)((int)(-238282044)), (unsigned int)(t1137));
-        return;
-        Lccfeaf:;
-        t1145 = (int)FUN_00435e90();
-        t1011 = (int)FUN_00435ed0((unsigned int)((int)(-1970403541)), (unsigned int)(t1145));
+        t1009 = (int)((C_00ccfc20*)(t1012))->FUN_00ccfc20((unsigned int)(t1003));
+        switch ((unsigned int)(t1003)) {
+          case 3:
+          case 4:
+          case 6:
+          case 16:
+          case 17:
+          case 18:
+          case 19:
+          case 22:
+          case 23:
+            return;
+          case 0:
+            t1015 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)(-1577773532)), (unsigned int)(t1015));
+            return;
+          case 1:
+            t1023 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)(-808306280)), (unsigned int)(t1023));
+            return;
+          case 2:
+            t1031 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)899187767), (unsigned int)(t1031));
+            return;
+          case 5:
+            t1039 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)213928592), (unsigned int)(t1039));
+            return;
+          case 7:
+            t1047 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)185904110), (unsigned int)(t1047));
+            return;
+          case 8:
+          case 15:
+            t1055 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)1407918742), (unsigned int)(t1055));
+            return;
+          case 9:
+          case 21:
+            t1063 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)789921844), (unsigned int)(t1063));
+            return;
+          case 10:
+            t1071 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)(-208071611)), (unsigned int)(t1071));
+            return;
+          case 11:
+            t1079 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)(-1077894255)), (unsigned int)(t1079));
+            return;
+          case 12:
+            t1087 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)(-336388930)), (unsigned int)(t1087));
+            return;
+          case 13:
+            t1095 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)1016788362), (unsigned int)(t1095));
+            return;
+          case 14:
+            t1103 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)(-340444390)), (unsigned int)(t1103));
+            return;
+          case 20:
+            t1111 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)(-1022589755)), (unsigned int)(t1111));
+            return;
+          case 24:
+            t1119 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)1987668561), (unsigned int)(t1119));
+            return;
+          case 25:
+            t1127 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)(-1833126539)), (unsigned int)(t1127));
+            return;
+          case 26:
+            t1135 = (int)FUN_00435e90();
+            FUN_00435ed0((unsigned int)((int)(-238282044)), (unsigned int)(t1135));
+            return;
+          case 27:
+            t1143 = (int)FUN_00435e90();
+            t1009 = (int)FUN_00435ed0((unsigned int)((int)(-1970403541)), (unsigned int)(t1143));
+          default:
+            break;
+        }
     }
-    Lccfec2:;
     return;
 }

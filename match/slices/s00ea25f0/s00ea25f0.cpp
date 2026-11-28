@@ -54,46 +54,47 @@ struct C_00ea2120 { int FUN_00ea2120(unsigned int); };
 extern "C" void __fastcall FUN_00ea25f0(char* self, int edx_unused)
 {
     int t1002;
-    int t1005;
-    int t1008;
+    int t1003;
+    int t1006;
     int t1009;
     int t1012;
     int t1013;
-    int t1020;
+    int t1018;
     int t1021;
     int t1024;
     int t1027;
-    int t1030;
+    int t1028;
     int t1031;
     t1002 = (int)((int)(self));
     if ((unsigned char)*(unsigned char*)((char*)(t1002) + 38) == (unsigned char)0) {
-        if ((unsigned char)*(unsigned char*)((char*)(t1002) + 37) == (unsigned char)0) goto Lea2664;
+        if ((unsigned char)*(unsigned char*)((char*)(t1002) + 37) == (unsigned char)0) {
+            return;
+        }
     }
-    t1005 = (int)((C_0067dda0*)((int)(self)))->FUN_0067dda0();
-    if (t1005 != (int)0) {
-        t1008 = (int)FUN_0067dda0();
+    t1003 = (int)((C_0067dda0*)((int)(self)))->FUN_0067dda0();
+    if (t1003 != (int)0) {
+        t1006 = (int)FUN_0067dda0();
         t1009 = (int)(*(int*)((char*)(t1002) + 48));
         t1012 = (int)(*(int*)((char*)(t1002) + 44));
-        t1013 = (int)(t1008);
-        t1005 = (int)((il2c_vc0*)(t1013))->s5((int)(t1012), (int)(t1009));
+        t1013 = (int)(t1006);
+        t1003 = (int)((il2c_vc0*)(t1013))->s5((int)(t1012), (int)(t1009));
     }
     if ((unsigned char)*(unsigned char*)((char*)(t1002) + 38) != (unsigned char)0) {
-        t1005 = (int)FUN_0067dd50();
-        if (t1005 != (int)0) {
-            t1020 = (int)FUN_0067dd50();
+        t1003 = (int)FUN_0067dd50();
+        if (t1003 != (int)0) {
+            t1018 = (int)FUN_0067dd50();
             t1021 = (int)(*(int*)((char*)(t1002) + 40));
-            t1024 = (int)(t1020);
-            t1005 = (int)((il2c_vc1*)(t1024))->s31((int)(t1021));
+            t1024 = (int)(t1018);
+            t1003 = (int)((il2c_vc1*)(t1024))->s31((int)(t1021));
         }
     }
     *(unsigned char*)((char*)(t1002) + 38) = (unsigned char)((int)0);
     if ((unsigned char)*(unsigned char*)((char*)(t1002) + 37) != (unsigned char)0) {
         t1027 = (int)(*(int*)((char*)(t1002) + 32));
-        t1030 = (int)((C_008105b0*)(t1027))->FUN_008105b0((unsigned int)((int)84030144), (unsigned int)((int)1));
+        t1028 = (int)((C_008105b0*)(t1027))->FUN_008105b0((unsigned int)((int)84030144), (unsigned int)((int)1));
         t1031 = (int)(t1002);
-        t1005 = (int)((C_00ea2120*)(t1031))->FUN_00ea2120((unsigned int)(t1030));
+        t1003 = (int)((C_00ea2120*)(t1031))->FUN_00ea2120((unsigned int)(t1028));
     }
     *(unsigned char*)((char*)(t1002) + 37) = (unsigned char)((int)0);
-    Lea2664:;
     return;
 }

@@ -19,47 +19,48 @@ extern "C" int __cdecl FUN_00e264b0(int a4, int a8, int a12, int a16, int a20)
     int t1003;
     int t1005;
     int t1006;
-    int t1010;
+    int t1008;
     int t1011;
-    int t1014;
+    int t1012;
     int t1015;
-    int t1018;
-    int t1021;
-    int t1027;
-    int t1033;
+    int t1016;
+    int t1022;
+    int t1028;
+    int t1034;
     t1001 = (int)((int)(a20));
     t1003 = (int)((int)(a8));
     t1005 = (int)((int)(a4));
-    Le264c0:;
-    t1006 = (int)((int)&a12);
-    t1010 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1005), (int)(t1006));
-    if ((unsigned char)(t1010) != (unsigned char)0) {
-        t1005 = (int)(t1005 + (int)8);
-        goto Le264c0;
-    }
-    t1003 = (int)(t1003 - (int)8);
-    t1011 = (int)((int)&a12);
-    t1014 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1011), (int)(t1003));
-    if ((unsigned char)(t1014) != (unsigned char)0) {
-        do {
+    for (;;) {
+        t1006 = (int)((int)&a12);
+        t1008 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1005), (int)(t1006));
+        if ((unsigned char)(t1008) != (unsigned char)0) {
+            t1005 = (int)(t1005 + (int)8);
+        } else {
             t1003 = (int)(t1003 - (int)8);
-            t1015 = (int)((int)&a12);
-            t1018 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1015), (int)(t1003));
-        } while ((unsigned char)(t1018) != (unsigned char)0);
+            t1011 = (int)((int)&a12);
+            t1012 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1011), (int)(t1003));
+            if ((unsigned char)(t1012) != (unsigned char)0) {
+                do {
+                    t1003 = (int)(t1003 - (int)8);
+                    t1015 = (int)((int)&a12);
+                    t1016 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1015), (int)(t1003));
+                } while ((unsigned char)(t1016) != (unsigned char)0);
+            }
+            if ((unsigned int)(t1005) >= (unsigned int)(t1003)) {
+                break;
+            }
+            FUN_00e245c0((unsigned int)(t1005), (unsigned int)(t1003));
+            t1005 = (int)(t1005 + (int)8);
+        }
     }
-    if ((unsigned int)(t1005) < (unsigned int)(t1003)) {
-        FUN_00e245c0((unsigned int)(t1005), (unsigned int)(t1003));
-        t1005 = (int)(t1005 + (int)8);
-        goto Le264c0;
+    t1022 = (int)((int)(a16));
+    if (t1022 != (int)0) {
+        ((il2c_vc0*)(t1022))->s1();
     }
-    t1021 = (int)((int)(a16));
-    if (t1021 != (int)0) {
-        ((il2c_vc0*)(t1021))->s1();
+    t1028 = (int)((int)(a12));
+    if (t1028 != (int)0) {
+        ((il2c_vc1*)(t1028))->s1();
     }
-    t1027 = (int)((int)(a12));
-    if (t1027 != (int)0) {
-        ((il2c_vc1*)(t1027))->s1();
-    }
-    t1033 = (int)(t1005);
-    return (int)(t1033);
+    t1034 = (int)(t1005);
+    return (int)(t1034);
 }

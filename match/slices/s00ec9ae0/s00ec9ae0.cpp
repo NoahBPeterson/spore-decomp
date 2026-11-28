@@ -39,12 +39,13 @@ extern "C" int __cdecl FUN_00ec9ae0(int a4, int a8)
     if (t1014 > (int)0) {
         t1016 = (int)((int)(a8));
         do {
-            if ((int)*(int*)((char*)(t1011)) == t1016) goto Lec9b25;
+            if ((int)*(int*)((char*)(t1011)) == t1016) {
+                return (int)(t1015);
+            }
             t1015 = (int)(t1015 + (int)1);
             t1011 = (int)(t1011 + (int)4);
         } while (t1015 < t1014);
     }
     t1015 = (int)((int)0);
-    Lec9b25:;
     return (int)(t1015);
 }

@@ -44,29 +44,27 @@ extern "C" bool __fastcall FUN_00ea2670(char* self, int edx_unused, int a4, int 
     if (t1002 != (unsigned char)0) {
         t1006 = (int)(*(int*)((char*)(t1000)));
         t1009 = (int)((il2c_vc0*)(t1006))->s7();
-        switch ((unsigned int)(t1009)) { case 84027824: goto Lea26da; case 84027832: goto Lea269f; default: goto Lea2698; }
-        goto Lea2698;
-        goto Lea269f;
-        goto Lea26da;
-        Lea2698:;
-        t1015 = false;
-        return (bool)(t1015);
-        Lea269f:;
-        t1017 = (int)(*(int*)((char*)(t1005) + 20));
-        t1018 = (int)(t1005 + (int)(-12));
-        t1019 = (int)((C_008105b0*)(t1017))->FUN_008105b0((unsigned int)((int)84030144), (unsigned int)((int)1));
-        t1022 = (int)(t1018);
-        ((C_00ea2120*)(t1022))->FUN_00ea2120((unsigned int)(t1019));
-        t1026 = (int)(t1018);
-        ((C_00ea23e0*)(t1026))->FUN_00ea23e0();
-        t1030 = (int)FUN_00675250((unsigned int)((int)530338478), (unsigned int)((int)1));
-        t1033 = (int)(t1030);
-        ((C_00676e90*)(t1033))->FUN_00676e90();
-        t1038 = t1002;
-        return t1038;
-        Lea26da:;
-        t1040 = (int)(t1005 + (int)(-12));
-        t1000 = (int)((C_00ea25f0*)(t1040))->FUN_00ea25f0();
+        switch ((unsigned int)(t1009)) {
+          default:
+            t1015 = false;
+            return (bool)(t1015);
+          case 84027832:
+            t1017 = (int)(*(int*)((char*)(t1005) + 20));
+            t1018 = (int)(t1005 + (int)(-12));
+            t1019 = (int)((C_008105b0*)(t1017))->FUN_008105b0((unsigned int)((int)84030144), (unsigned int)((int)1));
+            t1022 = (int)(t1018);
+            ((C_00ea2120*)(t1022))->FUN_00ea2120((unsigned int)(t1019));
+            t1026 = (int)(t1018);
+            ((C_00ea23e0*)(t1026))->FUN_00ea23e0();
+            t1030 = (int)FUN_00675250((unsigned int)((int)530338478), (unsigned int)((int)1));
+            t1033 = (int)(t1030);
+            ((C_00676e90*)(t1033))->FUN_00676e90();
+            t1038 = t1002;
+            return t1038;
+          case 84027824:
+            t1040 = (int)(t1005 + (int)(-12));
+            t1000 = (int)((C_00ea25f0*)(t1040))->FUN_00ea25f0();
+        }
     }
     t1044 = t1002;
     return t1044;

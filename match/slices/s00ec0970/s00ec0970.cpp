@@ -38,29 +38,29 @@ extern "C" float __cdecl FUN_00ec0970(int a4, int a8, int a12, int a16, int a20,
 {
     int t1001;
     int t1002;
-    int t1005;
+    int t1003;
     int t1010;
     int t1014;
     int t1015;
-    int t1018;
+    int t1016;
     int t1019;
     int t1023;
-    int t1026;
+    int t1024;
     int t1027;
     int t1028;
     int t1029;
     int t1033;
     int t1034;
-    int t1037;
+    int t1035;
     int t1038;
     int t1039;
-    int t1042;
+    int t1040;
     int t1043;
     int t1044;
     t1001 = (int)((int)(a4));
     t1002 = (int)(t1001);
-    t1005 = (int)((C_00c047d0*)(t1002))->FUN_00c047d0();
-    if (t1005 != (int)4) {
+    t1003 = (int)((C_00c047d0*)(t1002))->FUN_00c047d0();
+    if (t1003 != (int)4) {
         return (float)((float)0);
     }
     t1010 = (int)(t1001);
@@ -68,9 +68,9 @@ extern "C" float __cdecl FUN_00ec0970(int a4, int a8, int a12, int a16, int a20,
     t1014 = (int)((int)(*(int*)g_0168d824));
     t1015 = (int)(t1001 + (int)1448);
     if (t1014 == (int)0) {
-        t1018 = (int)FUN_00f473a0((unsigned int)((int)36), (unsigned int)((int)g_0145f924), (unsigned int)(t1014), (unsigned int)(t1014), (unsigned int)(t1014), (unsigned int)(t1014));
-        if (t1018 != (int)0) {
-            t1019 = (int)(t1018);
+        t1016 = (int)FUN_00f473a0((unsigned int)((int)36), (unsigned int)((int)g_0145f924), (unsigned int)(t1014), (unsigned int)(t1014), (unsigned int)(t1014), (unsigned int)(t1014));
+        if (t1016 != (int)0) {
+            t1019 = (int)(t1016);
             t1014 = (int)((C_00f30bc0*)(t1019))->FUN_00f30bc0();
         } else {
             t1014 = (int)((int)0);
@@ -78,8 +78,8 @@ extern "C" float __cdecl FUN_00ec0970(int a4, int a8, int a12, int a16, int a20,
         *(int*)g_0168d824 = (int)(t1014);
     }
     t1023 = (int)(t1014);
-    t1026 = (int)((C_00f30cc0*)(t1023))->FUN_00f30cc0((unsigned int)(t1015), (float)((float)0), (float)((float)0));
-    t1027 = (int)(t1026);
+    t1024 = (int)((C_00f30cc0*)(t1023))->FUN_00f30cc0((unsigned int)(t1015), (float)((float)0), (float)((float)0));
+    t1027 = (int)(t1024);
     if (t1027 != (int)0) {
         t1028 = (int)((int)(a20));
         if (t1028 != (int)0) {
@@ -89,19 +89,20 @@ extern "C" float __cdecl FUN_00ec0970(int a4, int a8, int a12, int a16, int a20,
         t1033 = (int)((int)(a24));
         t1034 = (int)(t1001);
         *(unsigned char*)((char*)(t1033)) = (unsigned char)((int)1);
-        t1037 = (int)((C_00c04590*)(t1034))->FUN_00c04590();
-        t1038 = (int)(t1037 + (int)356);
-        if (t1001 == (int)*(int*)((char*)(t1038))) {
-            t1039 = (int)(t1001);
-            t1042 = (int)((C_00c04590*)(t1039))->FUN_00c04590();
-            t1043 = (int)(t1042 + (int)360);
-            if ((int)*(int*)((char*)(t1043)) != t1043) {
-                t1044 = (int)((int)1);
-                goto Lec0a1f;
+        t1035 = (int)((C_00c04590*)(t1034))->FUN_00c04590();
+        t1038 = (int)(t1035 + (int)356);
+        do {
+            if (t1001 == (int)*(int*)((char*)(t1038))) {
+                t1039 = (int)(t1001);
+                t1040 = (int)((C_00c04590*)(t1039))->FUN_00c04590();
+                t1043 = (int)(t1040 + (int)360);
+                if ((int)*(int*)((char*)(t1043)) != t1043) {
+                    t1044 = (int)((int)1);
+                    break;
+                }
             }
-        }
-        t1044 = (int)((int)0);
-        Lec0a1f:;
+            t1044 = (int)((int)0);
+        } while (0);
         *(int*)((char*)(t1028) + 4) = (int)(t1027);
         *(int*)((char*)(t1028) + 24) = (int)(t1044);
         *(int*)((char*)(t1028) + 8) = (int)((int)0);

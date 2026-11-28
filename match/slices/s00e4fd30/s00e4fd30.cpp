@@ -16,17 +16,25 @@ extern "C" int __cdecl FUN_00e4fd30(int a4)
     t1004 = (int)((int)13);
     do {
         t1005 = (int)(t1003 + t1000);
-        switch ((unsigned int)(t1005)) { case 0: case 2: case 3: case 4: case 5: case 6: case 8: goto Le4fd57; case 1: case 7: goto Le4fd5c; default: goto Le4fd5c; }
-        goto Le4fd57;
-        goto Le4fd5c;
-        Le4fd57:;
-        *(unsigned char*)((char*)(t1000)) = (unsigned char)((int)1);
-        goto Le4fd5f;
-        Le4fd5c:;
-        *(unsigned char*)((char*)(t1000)) = (unsigned char)((int)0);
-        Le4fd5f:;
-        t1000 = (int)(t1000 + (int)1);
-        t1004 = (int)(t1004 - (int)1);
+        switch ((unsigned int)(t1005)) {
+          case 0:
+          case 2:
+          case 3:
+          case 4:
+          case 5:
+          case 6:
+          case 8:
+            *(unsigned char*)((char*)(t1000)) = (unsigned char)((int)1);
+            do {
+                break;
+              case 1:
+              case 7:
+              default:
+                *(unsigned char*)((char*)(t1000)) = (unsigned char)((int)0);
+            } while (0);
+            t1000 = (int)(t1000 + (int)1);
+            t1004 = (int)(t1004 - (int)1);
+        }
     } while (t1004 != (int)0);
     t1007 = (int)(t1004 + (int)13);
     return (int)(t1007);
