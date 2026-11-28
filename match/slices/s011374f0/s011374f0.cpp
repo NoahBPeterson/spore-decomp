@@ -28,30 +28,31 @@ extern "C" int __fastcall FUN_011374f0(char* self, int edx_unused)
     t1001 = (int)(*(int*)((char*)((int)(self)) + 40));
     t1003 = (int)((int)0);
     if (t1001 != t1003) {
-        do {
-            t1006 = (int)(*(int*)((char*)(t1001) + 12));
-            if (t1006 != t1003) {
-                t1007 = (int)(*(int*)((char*)(t1006) + 40));
-                if (t1001 == t1007) {
-                    t1008 = (int)(*(int*)((char*)(t1007)));
-                    *(int*)((char*)(t1006) + 40) = (int)(t1008);
-                }
-                t1009 = (int)(*(int*)((char*)(t1001) + 4));
-                if (t1009 != t1003) {
-                    t1010 = (int)(*(int*)((char*)(t1001)));
-                    *(int*)((char*)(t1009)) = (int)(t1010);
-                }
-                t1011 = (int)(*(int*)((char*)(t1001)));
-                if (t1011 != t1003) {
-                    t1012 = (int)(*(int*)((char*)(t1001) + 4));
-                    *(int*)((char*)(t1011) + 4) = (int)(t1012);
-                }
-                *(int*)((char*)(t1001) + 12) = (int)(t1003);
-                *(int*)((char*)(t1001) + 8) = (int)(t1003);
-                *(unsigned char*)((char*)(t1001) + 16) = (unsigned char)((unsigned char)(t1003));
+        goto L1137500;
+        L1137500:;
+        t1006 = (int)(*(int*)((char*)(t1001) + 12));
+        if (t1006 != t1003) {
+            t1007 = (int)(*(int*)((char*)(t1006) + 40));
+            if (t1001 == t1007) {
+                t1008 = (int)(*(int*)((char*)(t1007)));
+                *(int*)((char*)(t1006) + 40) = (int)(t1008);
             }
-            t1001 = (int)(*(int*)((char*)((int)(self)) + 40));
-        } while (t1001 != t1003);
+            t1009 = (int)(*(int*)((char*)(t1001) + 4));
+            if (t1009 != t1003) {
+                t1010 = (int)(*(int*)((char*)(t1001)));
+                *(int*)((char*)(t1009)) = (int)(t1010);
+            }
+            t1011 = (int)(*(int*)((char*)(t1001)));
+            if (t1011 != t1003) {
+                t1012 = (int)(*(int*)((char*)(t1001) + 4));
+                *(int*)((char*)(t1011) + 4) = (int)(t1012);
+            }
+            *(int*)((char*)(t1001) + 12) = (int)(t1003);
+            *(int*)((char*)(t1001) + 8) = (int)(t1003);
+            *(unsigned char*)((char*)(t1001) + 16) = (unsigned char)((unsigned char)(t1003));
+        }
+        t1001 = (int)(*(int*)((char*)((int)(self)) + 40));
+        if (t1001 != t1003) goto L1137500;
     }
     if ((unsigned char)*(unsigned char*)((char*)((int)(self)) + 142) != (unsigned char)(t1003)) {
         t1013 = (int)((int)(*(int*)g_016e628c));
