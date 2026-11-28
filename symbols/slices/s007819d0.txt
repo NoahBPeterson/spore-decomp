@@ -16,4 +16,4 @@
 00782660 ?FUN_00782660@cSWsub@@QAEXPAXI@Z  # cSWsub::FUN_00782660 migrated from s007819d0 (verbatim, slice spelling)
 00782740 ?FUN_00782740@cSWsub@@QAEXPAXI@Z  # cSWsub::FUN_00782740 migrated from s007819d0 (verbatim, slice spelling)
 007827c0 ?Func_007827C0@@YIXH@Z  # Func_007827C0 migrated from s007819d0 (verbatim, slice spelling)
-00782800 ?Func_00782800@@YAPADPAD00@Z  # Func_00782800 migrated from s007819d0 (verbatim, slice spelling)
+00782800 ?Func_00782800@@YIPADPADH00@Z  # Func_00782800 (fastcall: the vector in ecx, as retail) migrated from s007819d0 (verbatim, slice spelling)

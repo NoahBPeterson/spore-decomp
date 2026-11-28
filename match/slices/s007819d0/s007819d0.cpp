@@ -608,7 +608,7 @@ void __fastcall Func_007827C0(int param_1)
 // ============================================================================
 // 0x00782800 : insert a range of E36 into the vector
 // ============================================================================
-// 0x00782800: not byte-exact; the byte-exact version is the lifted one in match/slices/s00782800/s00782800.cpp
+// 0x00782800: not byte-exact; the byte-exact version is in src/game/SPEngine/_at_00780000.cpp
 char* Func_00782800(char* self, char* first, char* last)
 {
     char* dst = (char*)Func_00782420((E36*)last, *(E36**)(self + 4), (E36*)first);

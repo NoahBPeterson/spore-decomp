@@ -773,15 +773,21 @@ void __fastcall Func_007827C0(int param_1)
     ((ShadowBase*)(param_1 - 8))->Notify();
 }
 
-// 0x00782800: not byte-exact; the byte-exact version is the lifted one in match/slices/s00782800/s00782800.cpp
-char* Func_00782800(char* self, char* first, char* last)
+// @ 0x00782800
+char* __fastcall Func_00782800(char* self, int /*edx*/, char* first, char* last)
 {
-    char* dst = (char*)Func_00782420((E36*)last, *(E36**)(self + 4), (E36*)first);
+    // eastl vector<36-byte element>::erase(first, last)
+    E36* oldEnd = *(E36**)(self + 4);
+    char* dst = (char*)Func_00782420((E36*)last, oldEnd, (E36*)first);
     char* end = *(char**)(self + 4);
-    for (; dst < end; dst += 0x24)
-        ((Vec12*)(dst + 4))->Destroy();
-    int n = (int)((last - first) * -0x38e38e39LL >> 32);
-    *(int*)(self + 4) += ((n >> 3) - (n >> 0x1f)) * 0x24;
+    char* it = dst;
+    if (dst < end) {
+        do {
+            ((Vec12*)(it + 4))->Destroy();
+            it += 0x24;
+        } while (it < end);
+    }
+    *(E36**)(self + 4) -= (E36*)last - (E36*)first;
     return first;
 }
 
