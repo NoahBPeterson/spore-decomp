@@ -8157,14 +8157,18 @@ void Elem1CVec::push_back()
     }
 }
 
-// 0x00d5edc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d5edc0/s00d5edc0.cpp
+// @ 0x00d5edc0
 cActionCircle_s00d5_e730* ActionCircleVec::erase(cActionCircle_s00d5_e730* first, cActionCircle_s00d5_e730* last)
 {
-    cActionCircle_s00d5_e730* newEnd = FUN_00d5d530(last, mEnd, first);
+    cActionCircle_s00d5_e730* oldEnd = mEnd;
+    cActionCircle_s00d5_e730* newEnd = FUN_00d5d530(last, oldEnd, first);
     cActionCircle_s00d5_e730* e = mEnd;
-    while (newEnd < e) {
-        newEnd->~cActionCircle_s00d5_e730();
-        ++newEnd;
+    cActionCircle_s00d5_e730* it = newEnd;
+    if (newEnd < e) {
+        do {
+            it->~cActionCircle_s00d5_e730();
+            ++it;
+        } while (it < e);
     }
     mEnd -= (last - first);
     return first;
