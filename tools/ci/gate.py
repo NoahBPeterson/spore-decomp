@@ -209,9 +209,11 @@ def equivalent_row(path, src, va, flags, fps):
         ours = FN.our_func(va, " ".join(flags))
     except SystemExit as e:
         return "build failed: %s" % str(e)[-300:]
-    if FN.build_hash(ours) != b.get("build"):
-        return ("our build changed since the proof (rerun tools/contrib/prove.py %#x --record; if the function is "
-                "byte-exact now, delete its equivalent.txt line and proof instead)" % va)
+    h = FN.build_hash(ours)
+    if h != b.get("build"):
+        return ("our build changed since the proof (build %s..., proof %s...; rerun tools/contrib/prove.py %#x "
+                "--record; if the function is byte-exact now, delete its equivalent.txt line and proof instead)"
+                % (h[:16], str(b.get("build"))[:16], va))
     return "EQUIV"
 
 
