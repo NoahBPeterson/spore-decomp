@@ -18,3 +18,4 @@
 ../src/game/Spui/_at_00820000.cpp  ?SetFloat@LayerWinProc@@QAEXMI@Z  0082e340  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?GetFloat@LayerWinProc@@QAEMI@Z  0082e360  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?FloatAt@LayerWinProc@@QAEPAMH@Z  0082e3f0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/_at_00820000.cpp  ?BeginRender@@YAPAVcRender2D@@PAVRenderContext@@PAVIProv@@PAPAVcWrap@@@Z  00828e30  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include

@@ -925,25 +925,19 @@ char FUN_00e00c40_impl()
         return 1;
     return 0;}
 
-// 0x00e00d20: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e00d20/s00e00d20.cpp
+extern char g_gameModeTag_1654c00;   // 0x01654c00 game-mode tag
+extern char g_spaceModeTag_1654c05;  // 0x01654c05 SPACE game-mode tag
+
+// @ 0x00e00d20
 char FUN_00e00d20_impl()
 {
-    if (SP_GetCurrentGameMode() == (void*)0x1654c00) {
-        return 0;
+    if (SP_GetCurrentGameMode() != (void*)&g_gameModeTag_1654c00 && !FUN_00e00c40_impl()) {
+        if (((TC*)(uint32_t)g_15fd918)->F_006a25a0(0xd5797c10) ||
+            SP_GetCurrentGameMode() != (void*)&g_spaceModeTag_1654c05 ||
+            !((TC*)FUN_01015df0())->F_00a98020())
+            return 1;
     }
-    if (FUN_00e00c40_impl()) {
-        return 0;
-    }
-    if (((TC*)(uint32_t)g_15fd918)->F_006a25a0(0xd5797c10)) {
-        return 1;
-    }
-    if (SP_GetCurrentGameMode() != (void*)0x1654c05) {
-        return 1;
-    }
-    if (((TC*)FUN_01015df0())->F_00a98020()) {
-        return 0;
-    }
-    return 1;
+    return 0;
 }
 
 // @ 0x00e00d90

@@ -509,6 +509,7 @@ struct ContentValidationSummarizer {
     virtual void b1c();
     // data
     void*    f04;        // +0x04
+    ContentValidationSummarizer() : f04(0) {}
     ~ContentValidationSummarizer();
 };
 struct PatchMgr : ContentValidationSummarizer {
@@ -1177,14 +1178,15 @@ void* PatchElem::Destroy(unsigned flags)
     return this;
 }
 
-// 0x00e20780: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e20780/s00e20780.cpp
+// @ 0x00e20780
 PatchMgr::PatchMgr()
 {
-    *(uint32*)((char*)this + 4) = 0;
-    str44.mpBegin = 0; str44.mpCapacity = 0; str44.mpEnd = 0;
-    str44.RangeInit(gEmptyWString);
-    str2068.mpBegin = 0; str2068.mpCapacity = 0; str2068.mpEnd = 0;
-    str2068.RangeInit(gEmptyWString);
+    WBlob* s = &str44;
+    s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
+    s->RangeInit(gEmptyWString);
+    s = &str2068;
+    s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
+    s->RangeInit(gEmptyWString);
     *(uint32*)((char*)this + 0x08) = 0;
     *(uint32*)((char*)this + 0x0c) = 0;
     *(uint32*)((char*)this + 0x38) = 0;

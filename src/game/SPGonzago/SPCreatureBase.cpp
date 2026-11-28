@@ -13851,17 +13851,18 @@ cVObj* cSPCreatureBase_s00c1_c9f0::FUN_00c1d460(u32 a, u32 b)
     return local;
 }
 
-// 0x00c1d5e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c1d5e0/s00c1d5e0.cpp
+// @ 0x00c1d5e0
 i32 cSPCreatureBase_s00c1_c9f0::FUN_00c1d5e0(char a, u32 b, u32 c)
 {
     if (a != 0) {
         cVObj* p = FUN_00c14e70(c);
-        if (p != 0 && p->v10() != 0)
-            return 0;
+        if (p == 0 || p->v10() == 0) {
+            FUN_00c17350(c, 0);
+            return (i32)FUN_00c1d460(b, c);
+        }
+    } else {
         FUN_00c17350(c, 0);
-        return (i32)FUN_00c1d460(b, c);
     }
-    FUN_00c17350(c, 0);
     return 0;
 }
 
