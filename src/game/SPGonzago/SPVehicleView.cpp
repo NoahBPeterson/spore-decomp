@@ -118,12 +118,17 @@ class cEmitter {
 }
 namespace SP {
 struct cEffectFlags {
-    uint32_t mBit0_13  : 14;
-    uint32_t mBit14    : 1;                                  // visibility / hold flag
-    uint32_t mBit15_17 : 3;
-    uint32_t mBit18    : 1;                                  // "hidden" flag
-    uint32_t mBit19_31 : 13;
-    uint32_t Raw() const { return *(const uint32_t*)this; }
+    union {
+        struct {
+            uint32_t mBit0_13  : 14;
+            uint32_t mBit14    : 1;                          // visibility / hold flag
+            uint32_t mBit15_17 : 3;
+            uint32_t mBit18    : 1;                          // "hidden" flag
+            uint32_t mBit19_31 : 13;
+        };
+        uint32_t mRaw;                                       // the whole word
+    };
+    uint32_t Raw() const { return mRaw; }
 };
 }
 namespace SP {

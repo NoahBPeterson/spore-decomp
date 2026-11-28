@@ -94,7 +94,7 @@ void  __cdecl    ProcessPendingTextures();               // 0x00957D30
 extern ImageTable  g_imageTable_166b140;
 extern unsigned    g_imageTableGuard_166b188;
 extern ImageTable* g_imageTablePtr_166b130;
-extern "C" void __cdecl FUN_013c1110();     // 0x013c1110 the table's atexit destructor
+extern "C" void __cdecl ImageTableAtExit();  // 0x013c1110 the table's atexit destructor
 
 // @ 0x00957b00
 void* __cdecl GetGlobalImageTable()
@@ -107,7 +107,7 @@ void* __cdecl GetGlobalImageTable()
             g_imageTable_166b140.begin = 0;
             g_imageTable_166b140.end = 0;
             g_imageTable_166b140.cap = 0;
-            EA_atexit((void*)&FUN_013c1110);
+            EA_atexit((void*)&ImageTableAtExit);
         }
         r = &g_imageTable_166b140;
         g_imageTablePtr_166b130 = r;
