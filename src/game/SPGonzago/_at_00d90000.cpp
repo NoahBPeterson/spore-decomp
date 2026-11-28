@@ -649,6 +649,7 @@ struct BehaviorMgr {
     void        Activate(int a, int b, void* c, float f, void* d, void* e);        // 0x00bca810 (ret 0x18)
     int         FindSlot(int a, int b, int c, int d);                              // 0x00bca0c0 (ret 0x10)
     Creature*   At(int idx);                                                       // 0x00bc9b10 (ret; [ecx+0x14]+idx)
+    Creature*   At();                                                              // 0x00bc9b10 (0-arg overload)
     bool        IsEmpty();                                                         // 0x00bc9b50 (ret)
     char        pad0[0x1a4];
     int         mKey1a4;                                                           // +0x1a4
@@ -2162,10 +2163,9 @@ void SocialValues::StartFillLeft(float rate, float d)
 bool FUN_00d9b2d0(BehaviorMgr* mgr, int* pair)
 {
     Creature* c0 = *(Creature**)pair;
-    Creature* got = mgr->At(0);
-    int t1 = got->GetTribe();
-    int t2 = c0->GetTribe();
-    if (t2 == t1) return pair[1] == mgr->mKey1a8;
+    int dummy;
+    if (c0->GetTribe() == (dummy = 0, mgr->At()->GetTribe()))
+        return pair[1] == mgr->mKey1a8;
     return false;
 }
 
