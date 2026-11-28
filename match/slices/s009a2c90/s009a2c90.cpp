@@ -183,7 +183,7 @@ __declspec(noinline) S9a34a0* S9a34a0::f() {
 }
 
 // ---------------------------------------------------------------------------
-// 0x009a2cc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009a2cc0/s009a2cc0.cpp  FUN_009a2cc0: animation object init
+// @ 0x009a2cc0
 // ---------------------------------------------------------------------------
 // animation object; only the fields touched here are named.
 struct S9a2cc0Obj {
@@ -209,18 +209,20 @@ __declspec(noinline) bool FUN_009a2cc0(void* self_, int p2) {
   self->fieldAc = 0;
   self->fieldC8.f(0);
   FUN_009a80e0(self);
-  if (self->field00 == 0) return false;
-  self->field0c = p2;
-  self->field10 = g_15504e0;
-  g_15504e0 += 1;
-  *(int*)((char*)self->field00 + 0x12c) = g_166b260;
-  g_166b260 += 1;
-  self->fieldB0 = 0.0;
-  self->fieldC0 += 1;
-  self->fieldAc = 1;
-  self->fieldC4 = 0;
-  (void)FUN_009a1d90((int)(size_t)self, 0.0f, 1, 1);
-  return true;
+  if (self->field00 != 0) {
+    self->field0c = p2;
+    self->field10 = g_15504e0;
+    g_15504e0 += 1;
+    *(int*)((char*)self->field00 + 0x12c) = g_166b260;
+    g_166b260 += 1;
+    self->fieldB0 = 0.0;
+    self->fieldC0 += 1;
+    self->fieldAc = 1;
+    self->fieldC4 = 0;
+    (void)FUN_009a1d90((int)(size_t)self, 0.0f, 1, 1);
+    return true;
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------

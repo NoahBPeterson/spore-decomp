@@ -9637,20 +9637,21 @@ bool AnimMgr::Init(bool flag)
     return true;
 }
 
-// 0x00a0f610: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a0f610/s00a0f610.cpp
+// @ 0x00a0f610
 bool AnimHandler::HandleMessage(u32 id, Msg* m)
 {
-    switch (id) {
-    case 0xf62add: {
-        void* data = m->mData;
-        switch (m->mSel) {
-        case 0x25df0112:
-            Do08ba0();
-            break;
-        case 0x4aeb6bc6:
-            ((AnimMgr*)((char*)this - 4))->ReadAnimList(1);
+    if (id != 0xf62add) {
+        if (id != 0x22d1adc)
             return false;
-        case 0xee17c6ad: {
+        mAppMode = m->mSel;
+        return false;
+    }
+    u32 sel = m->mSel;
+    void* data = m->mData;
+    if (sel != 0x25df0112) {
+        if (sel != 0x4aeb6bc6) {
+            if (sel != 0xee17c6ad)
+                return false;
             void* p = FUN_009a37a0(data);
             if (p) {
                 FUN_009a4020(p, -1);
@@ -9658,12 +9659,9 @@ bool AnimHandler::HandleMessage(u32 id, Msg* m)
             }
             return true;
         }
-        }
-        break;
-    }
-    case 0x22d1adc:
-        mAppMode = m->mSel;
+        ((AnimMgr*)((char*)this - 4))->ReadAnimList(1);
         return false;
     }
+    Do08ba0();
     return false;
 }
