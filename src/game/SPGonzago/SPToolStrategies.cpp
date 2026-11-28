@@ -2587,6 +2587,12 @@ struct Cursor {
 };
 struct GameDataVec { char pad[4]; void** mBegin; void** mEnd; };
 bool __stdcall OnHit(void* self, void* a2, int a3, int zero);          // 0x010593e0 cSPToolStrategy::OnHit
+struct cSPToolStrategy_0105b0f0 {
+    bool OnHit(Strategy* self, void* a2, int a3, int zero);            // 0x010593e0
+};
+struct cSPEnergyRepairToolStrategy_0105b0f0 : cSPToolStrategy_0105b0f0 {
+    bool DoToolAction(Strategy* self, void* a2, int a3, void* a4);     // 0x0105b0f0
+};
 bool __stdcall CanUseToolBase(void* self, Vec3_s0105_aa50* pos, int a3);          // 0x01053980 cSPToolStrategy::CanUseToolAtLocation
 int SetErrorEvent(void* self, int key, int flag);                      // 0x010527f0 cSPToolStrategy::SetErrorEvent
 Planet* PlanetModel_s0105_aa50();                                                 // 0x00b3d350
@@ -5049,21 +5055,22 @@ LAB_aa0e:
 }
 
 // @ 0x0105b0f0
-bool __stdcall EnergyRepairDoToolAction(Strategy* self, void* a2, int a3, void* a4)
-{
-    if (OnHit(self, a2, a3, 0)) {
+bool cSPEnergyRepairToolStrategy_0105b0f0::DoToolAction(Strategy* self, void* a2, int a3, void* a4)
+{    if (OnHit(self, a2, a3, 0)) {
         ItemBase* item = self->item;
         if (item) {
             RepairObj* obj = (RepairObj*)item->FindPlugin(0xb033b403);
             if (obj && !obj->f714) {
                 float v = obj->f7f8;
-                if (v > obj->f7f4) obj->Repair(v * self->GetRate() * 0.01f);
+                if (v > obj->f7f4) {
+                    float x = *(volatile float*)&v;
+                    obj->Repair(x * self->GetRate() * 0.01f);
+                }
                 return true;
             }
         }
     }
-    return false;
-}
+    return false;}
 
 // @ 0x0105b180
 bool __stdcall FUN_0105b180(Strategy* self, void* a2, int a3, void* a4)

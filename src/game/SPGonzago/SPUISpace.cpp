@@ -279,6 +279,11 @@ struct SPUIGlobalUI {                 // the global-UI object (pointer at cSPUIS
 struct SPUIEventLog {
     void SetVisibility();             // 0x00dd8da0
 };
+struct SPUIPos2 {
+    float x, y;
+    SPUIPos2(float a, float b) : x(a), y(b) {}
+    SPUIPos2(const SPUIPos2& o) : x(o.x), y(o.y) {}
+};
 struct SPUIMeter {
     void Shutdown(int v);             // 0x00e06940
     void PullToFront();               // 0x00e06d50
@@ -286,6 +291,7 @@ struct SPUIMeter {
     void Init1(void* a);              // 0x00e066e0
     void SetValue(int a, int b);      // 0x00e06710
     void SetPos(float a, float b);    // 0x00e06730
+    void SetPos(SPUIPos2 p);          // 0x00e06730
 };
 struct SPUIAnimator {
     void AddAnimation(void* target, void* win, int id);  // 0x007f8d10
@@ -357,7 +363,7 @@ public:
     void     UpdateTerraformingBullseye();  // 0x01066f20 (cSPUISpace::UpdateTerraformingBullseye)
     uint32_t UpdateCaptureBarsVisibility(int param);
     int      UpdateCaptureBarsVisibility(CGameNounManager* mgr);
-    void     FUN_01067720(void* p, float f1, float f2, char flag);  // 0x01067720 (cSPUISpace::FUN_01067720)
+    void     FUN_01067720(void* p, SPUIPos2 pos, char flag);  // 0x01067720 (cSPUISpace::FUN_01067720)
     void     FUN_010677b0(CGameNounManager* mgr, float f1, float f2, char flag);  // 0x010677b0 (cSPUISpace::FUN_010677b0)
     void*    FUN_01065ba0(int i);
 };  // namespace SP
@@ -7480,17 +7486,19 @@ LAB_d6_check:
 }
 
 // @ 0x01067720
-void SP::cSPUISpace_s0106_6a40::FUN_01067720(void* p, float f1, float f2, char flag)
-{
-    if (p == 0 || m5b4.mpMeter == 0)
+void SP::cSPUISpace_s0106_6a40::FUN_01067720(void* p, SPUIPos2 pos, char flag)
+{    if (p == 0 || m5b4.mpMeter == 0)
         return;
     int   local = -1;
     float v     = ::FUN_00c8c7f0(p, &local);
     m5b4.mpMeter->SetValue((int)v, local);
     if (flag != 0)
         m5b4.mpMeter->PullToFront();
-    m5b4.mpMeter->SetPos(f1, f2);
-}
+    float y = pos.y;
+    SPUIMeter* meter = m5b4.mpMeter;
+    _ReadWriteBarrier();
+    pos.y = y;
+    meter->SetPos(pos);}
 
 // @ 0x010677b0
 void SP::cSPUISpace_s0106_6a40::FUN_010677b0(CGameNounManager* mgr, float f1, float f2, char flag)

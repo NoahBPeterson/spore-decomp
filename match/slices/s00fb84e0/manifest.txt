@@ -7,3 +7,4 @@ slices/s00fb84e0/s00fb84e0.cpp  ?GetStop2@PlanetColor@@QAEPAXPAXH@Z  00fb92c0  /
 slices/s00fb84e0/s00fb84e0.cpp  ?GetStop3@PlanetColor@@QAEPAXPAXH@Z  00fb9310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fb84e0/s00fb84e0.cpp  ?GetStop0@PlanetColor@@QAEPAXPAXH@Z  00fb9360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fb84e0/s00fb84e0.cpp  ?GetStop1@PlanetColor@@QAEPAXPAXH@Z  00fb93b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00fb84e0/s00fb84e0.cpp  ?SetStop2@PlanetColor@@QAEXMMM@Z  00fb9240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

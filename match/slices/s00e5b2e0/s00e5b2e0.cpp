@@ -287,17 +287,19 @@ LAB:
 // Clamp a point (copy of src) into an axis-aligned box: box = (min0,min1,min2,max0,max1,max2).
 // @ 0x00e5ba10
 void FUN_00e5ba10(float* out, float* box, float* src)
-{
-    out[0] = src[0];
-    out[1] = src[1];
-    out[2] = src[2];
-    if (box[0] > out[0]) out[0] = box[0];
-    else if (out[0] > box[3]) out[0] = box[3];
-    if (box[1] > out[1]) out[1] = box[1];
-    else if (out[1] > box[4]) out[1] = box[4];
-    if (box[2] > out[2]) out[2] = box[2];
-    else if (out[2] > box[5]) out[2] = box[5];
-}
+{    float& ox = out[0];
+    float& oy = out[1];
+    float& oz = out[2];
+    ox = src[0];
+    oy = src[1];
+    oz = src[2];
+    float* __restrict b = box;
+    if (ox < b[0]) ox = b[0];
+    else if (ox > b[3]) ox = b[3];
+    if (oy < b[1]) oy = b[1];
+    else if (oy > b[4]) oy = b[4];
+    if (oz < b[2]) oz = b[2];
+    else if (oz > b[5]) oz = b[5];}
 
 // SSE float update for FUN_00e5ba90. Kept out of line so the reciprocal stays an x87 value while
 // the per-component multiply/add keeps SSE single-precision rounding (the float denormal grid).
