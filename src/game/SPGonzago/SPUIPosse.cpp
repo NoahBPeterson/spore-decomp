@@ -3427,15 +3427,21 @@ void* cSPUIPosseItemTribeGhostShell::ctor()
   return this;
 }
 
-// 0x00e25bd0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e25bd0/s00e25bd0.cpp
+// @ 0x00e25bd0
 void* cVec15::f(void** First, void** Last)
 {
   char* s = (char*)this;
+  void** oldEnd = *(void***)(s + 4);
+  void** p = (void**)FUN_006782c0(Last, oldEnd, First);
   void** end = *(void***)(s + 4);
-  void* newEnd = FUN_006782c0(Last, end, First);
-  for (void** it = (void**)newEnd; it < end; ++it) RefRelease(*it);
-  int n = (int)(((char*)Last - (char*)First) >> 2);
-  *(void***)(s + 4) = (void**)((char*)end - n * 4);
+  void** it = p;
+  if (p < end) {
+    do {
+      RefRelease(*it);
+      ++it;
+    } while (it < end);
+  }
+  *(void***)(s + 4) -= Last - First;
   return First;
 }
 

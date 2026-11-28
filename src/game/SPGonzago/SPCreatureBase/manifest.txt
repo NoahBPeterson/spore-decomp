@@ -126,3 +126,8 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?e000@CCM_s00c0_ddb0@@QAEDHH@Z  00c0e000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?C5b0@@YA_NHHPAH@Z  00c0c5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?C200@C_s00c0_bd70@@QAEXM@Z  00c0c200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1d5e0@cSPCreatureBase_s00c1_c9f0@@QAEHDII@Z  00c1d5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?Alloc@Pool_s00c1_4350@@QAEPAXPAI@Z  00c144e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?CreateBodyEffectChecked@cSPCreatureBase_s00c1_7350@@QAEI_NIIII@Z  00c17cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?CreateBodyEffectChecked2@cSPCreatureBase_s00c1_7350@@QAEI_NIIII@Z  00c17d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?LookupTextStyle@@YIPAXPAX0I@Z  00c14e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -3838,26 +3838,22 @@ void S_s009d_9620::SortGroups(u32)
         SortRange<SortGroupsLarge>(items.b, items.e);
 }
 
-// 0x009da640: not byte-exact; the byte-exact version is the lifted one in match/slices/s009da640/s009da640_lifted.cpp
+// @ 0x009da640
 void Anim_s009d_a640::A640(void* ctx)
 {
-    // The original spills the loop counter into a 4-byte frame slot (its `push ecx` /
-    // `pop ecx` frame), and the slot is only written once the non-empty guard is passed,
-    // so on the empty path `pop ecx` still returns the incoming `this` in ecx.  A
-    // volatile counter in an explicit guard reproduces that frame, so our ecx ends
-    // where the original's does instead of leaking the trailing call's ecx clobber.
     int n = (*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) / 0x104;
-    int off = 0;
     if (n != 0) {
-        volatile int count;
-        for (count = n; count != 0; --count) {
+        int off = 0;
+        int count = n;
+        do {
             char* p = *(char**)((char*)this + 0x10) + off;
             ((Ops*)p)->F000(ctx);
             ((Ops*)p)->F5b0(ctx);
             ((Ops*)p)->F84f0();
             ((Ops*)p)->F1090((char*)this + 0x24);
             off += 0x104;
-        }
+            --count;
+        } while (count != 0);
     }
     ((Ops*)this)->F30b0();
 }

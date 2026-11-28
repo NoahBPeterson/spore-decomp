@@ -384,7 +384,7 @@ void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music)
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x00ea0010: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ea0010/s00ea0010.cpp
+// 0x00ea0010: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPAudioCityMusicEditor.cpp
 // ---------------------------------------------------------------------------------------------
 void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
 {

@@ -324,7 +324,7 @@ struct VecA : RefPtrVecStorage {
 };
 struct VecB : RefPtrVecStorage {
     ~VecB();
-    void Shrink(void** a, void** b);
+    void** Shrink(void** a, void** b);
 };
 struct FVecA {
     VecBase mVec; void** mpAllocName; void** mp16;
@@ -2060,17 +2060,25 @@ void** VecA::Shrink(void** arg1, void** arg2)
     return arg1;
 }
 
-// 0x0070fab0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0070fab0/s0070fab0.cpp
-void VecB::Shrink(void** arg1, void** arg2)
+// @ 0x0070fab0
+void** VecB::Shrink(void** first, void** last)
 {
-    void** p = AssignCopyB(arg1, mpEnd, arg2);
+    // erase [first, last): move the tail down, release what is left past the new end
+    void** oldEnd = mpEnd;
+    void** p = AssignCopyB(last, oldEnd, first);
     void** end = mpEnd;
-    for (; p < end; ++p)
+    void** cur = p;
+    if (p < end)
     {
-        if (*p != 0)
-            ((RC3b_s0070_efa0*)*p)->Release();
+        do
+        {
+            if (*cur != 0)
+                ((RC3b_s0070_efa0*)*cur)->Release();
+            ++cur;
+        } while (cur < end);
     }
-    mpEnd = (void**)((char*)mpEnd + ((char*)arg2 - (char*)arg1));
+    mpEnd -= last - first;
+    return first;
 }
 
 // @ 0x0070fb00

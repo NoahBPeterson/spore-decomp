@@ -976,7 +976,7 @@ bool cTribe::Write(void* pStream)
 // ---------------------------------------------------------------------------
 // 0x00c8fa60
 // ---------------------------------------------------------------------------
-// 0x00c8fa60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8fa60/s00c8fa60.cpp
+// 0x00c8fa60: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPTribe.cpp
 bool cTribe::FUN_00c8fa60()
 {
     cSpeciesManager* pManager = (cSpeciesManager*)GetSetting9();

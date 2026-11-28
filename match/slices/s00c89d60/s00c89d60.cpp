@@ -501,25 +501,28 @@ finish:
 }
 
 // ===========================================================================
-// 0x00c8a890: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8a890/s00c8a890.cpp  eastl::vector<tEffectInfo>::erase
+// @ 0x00c8a890
 // ===========================================================================
 // `this` is the vector member itself (belongs at Spatial+0xc0), not the Spatial.
 // Shifts [last, vecEnd) down to `first`, destroys the vacated tail through the
 // element's vtable slot 1, and moves vecEnd by (last - first).
+// the element's AutoRefCount at +0x38, released in place (through its address)
+static inline void ReleaseRef38(void** ref)
+{
+    if (*ref != 0) {
+        void** vt = *(void***)*ref;
+        ((void (__thiscall*)(void*))vt[1])(*ref);
+    }
+}
+
 EffectElem* __fastcall EraseEffect(EffectVector* v, int, EffectElem* first, EffectElem* last)
 {
-    u8* newEnd = (u8*)FUN_00c88d10(last, v->vecEnd, first);
-    if ((u32)newEnd < (u32)v->vecEnd) {
-        int count = (int)(((u8*)v->vecEnd - newEnd - 1) / sizeof(EffectElem)) + 1;
-        for (EffectElem* p = (EffectElem*)newEnd; count > 0; --count, ++p) {
-            if (p->p38 != 0) {
-                void** vt = *(void***)p->p38;
-                ((void (__thiscall*)(void*))vt[1])(p->p38);
-            }
-        }
-    }
-    v->vecEnd = (EffectElem*)((u8*)v->vecEnd +
-        ((long)((u8*)first - (u8*)last) / (long)sizeof(EffectElem)) * (long)sizeof(EffectElem));
+    EffectElem* end = v->vecEnd;
+    EffectElem* newEnd = (EffectElem*)FUN_00c88d10(last, end, first);
+    EffectElem* oldEnd = v->vecEnd;
+    for (EffectElem* p = newEnd; p < oldEnd; ++p)
+        ReleaseRef38((void**)&p->p38);
+    v->vecEnd -= last - first;
     return first;
 }
 

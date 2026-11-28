@@ -159,13 +159,21 @@ static inline cCellGfx17*  CellGfx17()  { return *(cCellGfx17**)g_16b3c0c; }
 static inline cGfxObj17*   GfxObj17()   { return *(cGfxObj17**)g_16b3c08; }
 
 static void* FindWin(int id) {
-  char* st = g_16b3c0c;
+  char* st = *(char**)g_16b3c0c;
   cSPUILayout17* layout = *(cSPUILayout17**)(st + 0x90);
   return layout->FindWindowByID(id, 1);
 }
+struct IWinCast17 {                      // the window's cast interface (vtable +0xc)
+  virtual void v00(); virtual void v04(); virtual void v08();
+  virtual void* Cast(unsigned id);
+};
 static void* SubWindow(void* w) {
-  if (!w) return 0;
-  return (*(void*(__thiscall**)(void*, int))((char*)Vt(w) + 0xc))(w, 0x8ed27e7a);
+  void* sub;
+  if (w)
+    sub = ((IWinCast17*)w)->Cast(0x8ed27e7a);
+  else
+    sub = 0;
+  return sub;
 }
 static void Vis(void* w, int v) {
   (*(void(__thiscall**)(void*, int, int))((char*)Vt(w) + 0x28))(w, 4, v);
@@ -179,19 +187,23 @@ static void GfxVis(void* o, int v) {
   (*(void(__thiscall**)(void*, int))((char*)Vt(o) + 0xc))(o, v);
 }
 
-// 0x00e530e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e530e0/s00e530e0.cpp
+// @ 0x00e530e0
 int FUN_00e530e0() {
-  char local[16];
-  int n = FUN_00e4fd30(local);
+  // 16 presence bytes, declared as words: a byte array would get a /GS cookie, and retail has none
+  unsigned int presentWords[4];
+  unsigned char* present = (unsigned char*)presentWords;
+  int n = FUN_00e4fd30((char*)present);
   int count = 0;
+  int i = 0;
   if (n > 0) {
-    cSlotData17* d = CellGame17()->mpSlotData_5190;
-    for (int i = 0; i < n; ++i) {
-      if (local[i] != 0) {
-        int v = d->mCounts_34[i];
+    cCellGame17* game = CellGame17();
+    do {
+      if (present[i] != 0) {
+        int v = game->mpSlotData_5190->mCounts_34[i];
         if (v != 1 && v != 2) ++count;
       }
-    }
+      ++i;
+    } while (i < n);
   }
   return count;
 }
@@ -332,20 +344,19 @@ void FUN_00e53340() {
   if (x) { *(char*)((char*)x + 0x17c) = 1; *(char*)((char*)x + 0x17b) = 1; }
 }
 
-// 0x00e53580: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e53580/s00e53580.cpp
+// @ 0x00e53580
 void FUN_00e53580() {
-  void* w = FindWin(0xd305ca84);
-  w = SubWindow(w);
-  (*(void(__thiscall**)(void*, int, int))((char*)Vt(w) + 0x28))(w, 4, 0);
-  (*(void(__thiscall**)(void*, int))((char*)Vt(*(void**)(g_16b3c08 + 0x161bc)) + 0xc))(*(void**)(g_16b3c08 + 0x161bc), 0);
-  (*(void(__thiscall**)(void*, int))((char*)Vt(*(void**)(g_16b3c08 + 0x161b4)) + 0xc))(*(void**)(g_16b3c08 + 0x161b4), 0);
-  (*(void(__thiscall**)(void*, int))((char*)Vt(*(void**)(g_16b3c08 + 0x161c8)) + 0xc))(*(void**)(g_16b3c08 + 0x161c8), 0);
+  void* w = SubWindow(FindWin(0xd305ca84));
+  Vis(w, 0);
+  GfxVis(*(void**)(*(char**)g_16b3c08 + 0x161bc), 0);
+  GfxVis(*(void**)(*(char**)g_16b3c08 + 0x161b4), 0);
+  GfxVis(*(void**)(*(char**)g_16b3c08 + 0x161c8), 0);
   void* srv = EA_Messaging_GetServer();
-  if (*(unsigned char*)(g_16b3c04 + 0x515c) & 2)
+  if (*(unsigned char*)(*(char**)g_16b3c04 + 0x515c) & 2)
     (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(srv) + 0x14))(srv, 0x3867294, 0, 0);
-  if (*(unsigned char*)(g_16b3c04 + 0x515c) & 1)
+  if (*(unsigned char*)(*(char**)g_16b3c04 + 0x515c) & 1)
     (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(srv) + 0x14))(srv, 0x546bbb8, 0, 0);
-  *(int*)(g_16b3c04 + 0x515c) = 0;
+  *(int*)(*(char**)g_16b3c04 + 0x515c) = 0;
 }
 
 // @ 0x00e53860

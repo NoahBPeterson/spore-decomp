@@ -397,7 +397,7 @@ void cRenderInstanceSet::GetRange(int* out) {
     out[1] = -1;
 }
 
-// 0x006f41e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006f41e0/s006f41e0.cpp
+// 0x006f41e0: not byte-exact; the byte-exact version is in src/game/SPEngine/_at_006f0000.cpp
 cViewer* cRenderInstanceSet::RenderRange(void* src) {
     int uVar2 = 0;
     int* piVar3 = mArr1b4;

@@ -108,7 +108,7 @@ struct cUIMissionCardPanel : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandl
     void  ShutdownA();                   // 0x00e18a30
     void  ShutdownB();                   // 0x00e18b50
     void  SetSlotAndMission(u32 slot); // 0x00e18cb0
-    void *InitHints(void *param);        // 0x00e188b0
+    void InitHints(void *param);         // 0x00e188b0
     void  DestroyMembers();              // 0x00e18980
     void *Construct();                   // 0x00e18bb0
     bool  RemoveMissionCard(void *mission); // 0x00e17fb0
@@ -712,13 +712,17 @@ struct cTreeOwner {
 };
 // ---- items of slice s00e18ac0 end
 
-// 0x00e188b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e188b0/s00e188b0.cpp
-void *cUIMissionCardPanel::InitHints(void *param)
+extern const char g_allocName_13f6b3c[];   // 0x013f6b3c allocation name
+
+// @ 0x00e188b0
+void cUIMissionCardPanel::InitHints(void *param)
 {
-    void *raw = operator_new(0x18, 0x13f6b3c, 0, 0, 0, 0);
-    void *obj = 0;
+    void *raw = operator_new(0x18, (u32)g_allocName_13f6b3c, 0, 0, 0, 0);
+    void *obj;
     if (raw != 0) {
         obj = ((void *(__thiscall *)(void *))FUN_00810000)(raw);
+    } else {
+        obj = 0;
     }
     void *old = m_visObj;
     if (obj != old) {
@@ -735,16 +739,18 @@ void *cUIMissionCardPanel::InitHints(void *param)
     key[1] = 0x510a95b;
     key[2] = 0x40464100;
     void *layout = m_visObj;
-    if (((bool (__thiscall *)(void *, u32 *, bool, u32))FUN_008120d0)(layout, key, true, 0x8b96f855)) {
+    bool shown = ((bool (__thiscall *)(void *, u32 *, bool, u32))FUN_008120d0)(layout, key, true, 0x8b96f855);
+    layout = m_visObj;
+    if (shown) {
         ((void (__thiscall *)(void *, int))FUN_00810590)(layout, 0);
         void *w = ((void *(__thiscall *)(void *, int, bool))FUN_008105b0)(m_visObj, -1, true);
-        return ((void *(__thiscall *)(void *, void *))(*(void ***)w)[0x104 / 4])(w, this);
+        ((void *(__thiscall *)(void *, void *))(*(void ***)w)[0x104 / 4])(w, this);
+        return;
     }
     if (m_visObj != 0) {
         m_visObj = 0;
-        return ((void *(__thiscall *)(void *))(*(void ***)layout)[2])(layout);
+        ((void *(__thiscall *)(void *))(*(void ***)layout)[2])(layout);
     }
-    return 0;
 }
 
 // @ 0x00e18980
@@ -2379,14 +2385,17 @@ void __cdecl FUN_00e1f5c0(void* a, void* b, void* c, void* d)
     FUN_00e1f330(first, middle, cmp);
 }
 
-// 0x00e1f700: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e1f700/s00e1f700.cpp
+// @ 0x00e1f700
 void* __fastcall FUN_00e1f700(void* self, int, void* a, void* b)
 {
+    // eastl vector<12-byte element>::erase(a, b): move the tail down, release what is left past the new end
+    char* oldEnd = *(char**)((char*)self + 4);
+    char* pos = (char*)FUN_00e1e390((char*)b, oldEnd, (char*)a);
     char* end = *(char**)((char*)self + 4);
-    char* pos = (char*)FUN_00e1e390((char*)b, end, (char*)a);
     if (pos < end) {
+        unsigned int bytes = (unsigned int)(end - pos);
         char* p = pos + 8;
-        int n = (int)((end - pos) - 1) / 0xc + 1;
+        unsigned int n = (bytes - 1) / 0xc + 1;
         do {
             RefObj_s00e1_eab0* r = *(RefObj_s00e1_eab0**)p;
             if (r)
@@ -2395,7 +2404,7 @@ void* __fastcall FUN_00e1f700(void* self, int, void* a, void* b)
             --n;
         } while (n != 0);
     }
-    *(char**)((char*)self + 4) = end + (int)(((char*)a - (char*)b) / 0xc) * 0xc;
+    *(char**)((char*)self + 4) -= ((char*)b - (char*)a) / 0xc * 0xc;
     return a;
 }
 

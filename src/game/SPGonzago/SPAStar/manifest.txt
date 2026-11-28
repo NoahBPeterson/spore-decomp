@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPAStar.cpp  ?Restart@Stopwatch_s0057_18f0@EA@@QAEXXZ  00571e80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPAStar.cpp  ?DoInsertValue@UIntHashTable@@QAEPAUHashInsertResult@@PAU2@PBI_N@Z  006758a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

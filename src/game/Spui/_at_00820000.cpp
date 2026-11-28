@@ -1050,14 +1050,15 @@ void C25b::Do(int arg)
 // @ 0x00828ea0
 // cWrap scalar deleting destructor (implicit): emitted with the vtable by cWrap::cWrap above
 
-// 0x00828e30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00828e30/s00828e30.cpp
+// @ 0x00828e30
 cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
 {
   ctx->End2D();
   cWrap* w = new (g_wrapAllocName, 0, 0, 0, 0) cWrap(prov, 0);
   *out = w;
   ((IRef*)(*out))->AddRef();
-  (*out)->m14 = ctx->Begin2D((*out)->mC.p);
+  IText* target = (*out)->mC.p;
+  (*out)->m14 = ctx->Begin2D(target);
   return (*out)->m14;
 }
 

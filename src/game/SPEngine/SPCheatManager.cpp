@@ -1048,23 +1048,30 @@ void StrTree::NukeSub(Node* n)
     }
 }
 
-// 0x0067f710: not byte-exact; the byte-exact version is the lifted one in match/slices/s0067f710/s0067f710.cpp
+// @ 0x0067f710
 int CheatMgr::FindMatches(const char* pat, PtrVec* out)
 {
+    NodeHdr* it = mNames.a.left;
     int n = 0;
-    for (NodeHdr* it = mNames.a.left; it != &mNames.a; it = RBTreeIncrement(it)) {
-        const char* val;
-        if (WildcardMatch(((Node*)it)->v.k.b, pat, 0)) {
-            val = ((Node*)it)->v.k.b;
-            const char** p = out->e;
-            if (p < out->c) {
-                out->e = p + 1;
-                if (p) *p = val;
-            } else {
-                out->grow(p, &val);
+    NodeHdr* anchor = &mNames.a;
+    int count = n;
+    if (it != anchor) {
+        do {
+            const char* name = ((Node*)it)->v.k.b;
+            if (WildcardMatch(name, pat, 0)) {
+                const char* val = ((Node*)it)->v.k.b;   // read again after the call, as retail does
+                const char** p = out->e;
+                if (p < out->c) {
+                    out->e = p + 1;
+                    if (p) *p = val;
+                } else {
+                    out->grow(p, &val);
+                }
+                count++;
             }
-            n++;
-        }
+            it = RBTreeIncrement(it);
+        } while (it != anchor);
+        n = count;
     }
     return n;
 }

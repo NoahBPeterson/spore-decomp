@@ -646,7 +646,10 @@ void FUN_00663680(char* p, int layout, char reload)
     ((cSPUIFeedList*)p)->FUN_006634d0();
 }
 
-// 0x00663860: not byte-exact; the byte-exact version is the lifted one in match/slices/s00663860/s00663860.cpp
+extern int      g_feedLayoutType_1527284;      // 0x01527284 layout resource type
+extern unsigned g_feedListMessages_1400188[3]; // 0x01400188 the message ids the list listens for
+
+// @ 0x00663860
 void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
 {
     char* p = (char*)this;
@@ -655,11 +658,12 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
         AssignRef((void**)(p + 0x28), cfg);
     } else {
         void* mem = FUN_009512d0(0x20c, 4, "UI/EA::UTFWin::Window", FUN_009512c0());
-        void* w = 0;
-        if (mem) {
-            void* o = ((ThWin*)mem)->Ctor();
-            if (o) w = (char*)o + 4;
-        }
+        void* o;
+        void* w;
+        if (mem && (o = ((ThWin*)mem)->Ctor()) != 0)
+            w = (char*)o + 4;
+        else
+            w = 0;
         AssignRef((void**)(p + 0x28), w);
         (*(FnThVii)Vslot(*(void**)(p + 0x28), 0x7c))(*(void**)(p + 0x28), 0x40, 1);
         (*(FnThVii)Vslot(*(void**)(p + 0x28), 0x7c))(*(void**)(p + 0x28), 0x10, 1);
@@ -670,19 +674,30 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
     void* old = *(void**)(p + 0x68);
     if (old) { *(void**)(p + 0x68) = 0; (*(FnThV)Vslot(old, 4))(old); }
     (*(void(__thiscall*)(void*, void*, unsigned, void**))Vslot(pm, 0x2c))(
-        pm, *(void**)(p + 0x24), 0x6edc12d4, (void**)(p + 0x68));
-
-    {
-        void* mem = EASTL_allocator_allocate(0x18, "Sporepedia", 0, 0, 0, 0);
-        AssignRef((void**)(p + 0x20), mem ? ((ThDialog*)mem)->Ctor() : 0);
-    }
+        pm, (void*)a, 0x6edc12d4, (void**)(p + 0x68));
     *(char*)(p + 0x12) = (char)b;
     *(char*)(p + 0x10) = 1;
+
+    {
+        // the layout's refcount slots are AddRef +4 / Release +8
+        void* mem = EASTL_allocator_allocate(0x18, "Sporepedia", 0, 0, 0, 0);
+        void* layout;
+        if (mem)
+            layout = ((ThDialog*)mem)->Ctor();
+        else
+            layout = 0;
+        void* oldLayout = *(void**)(p + 0x20);
+        if (layout != oldLayout) {
+            if (layout) (*(FnThV)Vslot(layout, 4))(layout);
+            *(void**)(p + 0x20) = layout;
+            if (oldLayout) (*(FnThV)Vslot(oldLayout, 8))(oldLayout);
+        }
+    }
 
     int key[3];
     key[0] = (int)0x84f7a71d;
     key[1] = (int)0x0510a95b;
-    key[2] = *(int*)0x1527284;
+    key[2] = g_feedLayoutType_1527284;
     ((ThLayout*)*(void**)(p + 0x20))->Init(key, 1, 0x5b598fa);
     ((ThLayout*)*(void**)(p + 0x20))->SetParentWin(*(void**)(p + 0x24), 1, 0x5b598fa);
     ((ThLayout*)*(void**)(p + 0x20))->SetReloadCallback((void*)&FUN_00663680, p);
@@ -693,12 +708,13 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
         void* srv = SP_MessageServer();
         *(void**)(p + 0x54) = srv;
         *(char**)(p + 0x58) = h;
-        *(void**)(p + 0x5c) = (void*)0x1400188;
+        *(void**)(p + 0x5c) = g_feedListMessages_1400188;
         *(int*)(p + 0x60) = 3;
         *(int*)(p + 0x64) = 0;
         if (srv && h) {
-            for (int i = 0; i < 0xc; i += 4)
-                (*(FnThVp)Vslot(srv, 0x24))(srv, *(void**)(0x1400188 + i));
+            for (unsigned i = 0; i < 0xc; i += 4)
+                (*(void(__thiscall*)(void*, void*, unsigned))Vslot(srv, 0x24))(
+                    srv, h, *(unsigned*)((char*)g_feedListMessages_1400188 + i));
         }
     }
 }

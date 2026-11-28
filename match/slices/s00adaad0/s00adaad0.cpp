@@ -342,21 +342,23 @@ void __fastcall FUN_00adb0b0(void* self, int /*edx*/, unsigned int wanted)
     }
 }
 
-// 0x00adb1b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00adb1b0/s00adb1b0.cpp
+// @ 0x00adb1b0
 char __fastcall FUN_00adb1b0(void* self, int /*edx*/, unsigned int key, unsigned int* out)
 {
     char* s = (char*)self;
-    unsigned int local[2];
+    Iter it;
     HTbl* h = (HTbl*)(s + 0x90);
-    h->Find((Iter*)local, &key);
-    if (local[0] != h->arr[h->count]) {
-        *out = *(unsigned int*)(local[0] + 0x10);
+    h->Find(&it, &key);
+    if ((unsigned int)it.node != h->arr[h->count]) {
+        *out = *(unsigned int*)((char*)it.node + 0x10);
         return 1;
     }
     HTbl* h2 = (HTbl*)(s + 0xb0);
-    unsigned int* r = (unsigned int*)h2->Find((Iter*)local, &key);
-    if (r[0] != h2->arr[h2->count]) {
-        *out = *(unsigned int*)(r[0] + 0x10);
+    Iter* r = h2->Find(&it, &key);
+    void* node = r->node;
+    it.bucket = r->bucket;   // retail writes the bucket back into `it` (it never reads it again)
+    if ((unsigned int)node != h2->arr[h2->count]) {
+        *out = *(unsigned int*)((char*)node + 0x10);
         return 1;
     }
     *out = 0;

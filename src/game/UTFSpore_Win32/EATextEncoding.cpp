@@ -484,15 +484,16 @@ int StrncpyUTF8ToUTF16(char* pDest, unsigned int nDestLength, const wchar_t* pSo
 }
 }}  // namespace EA::Text
 
-// 0x0093cf60: not byte-exact; the byte-exact version is the lifted one in match/slices/s0093cf60/s0093cf60.cpp
+// @ 0x0093cf60
 namespace EA { namespace Text {
 unsigned int GetCharacterAsUTF16(wchar_t* pDest, unsigned int nDestLength, const char* pSource, int nSourceLength)
 {
-    unsigned int nCap = nDestLength;
     int nSrc = nSourceLength;
-    if (nSourceLength == -1)
-        nSrc = (int)Strlen(pSource);
-    ConvertEncoding(pSource, (unsigned int)nSrc, 8, pDest, &nDestLength, 0x10);
+    const char* pSrc = pSource;
+    unsigned int nCap = nDestLength;
+    if (nSrc == -1)
+        nSrc = (int)strlen(pSrc);
+    ConvertEncoding(pSrc, (unsigned int)nSrc, 8, pDest, &nDestLength, 0x10);
     if (nCap > nDestLength)
         pDest[nDestLength] = 0;
     return nDestLength;

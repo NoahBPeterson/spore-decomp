@@ -204,10 +204,23 @@ Elem16* __cdecl CopyElem16(Elem16* first, Elem16* last, Elem16* dest);  // 0x007
 inline void DestructElem16(Elem16* first, Elem16* last) {
     for (; first < last; ++first) first->~Elem16();
 }
-// 0x006130e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006130e0/s006130e0.cpp
+// @ 0x006130e0
+// the copy this erase calls (symbols/ names 0x006df2d0 CopyElem16; retail calls this twin)
+Elem16* __cdecl FUN_007c7e10(Elem16* first, Elem16* last, Elem16* dest);
 Elem16* Elem16Vector::erase(Elem16* first, Elem16* last) {
-    Elem16* const pNewEnd = CopyElem16(last, mpEnd, first);
-    DestructElem16(pNewEnd, mpEnd);
+    Elem16* const pOldEnd = mpEnd;
+    Elem16* const pNewEnd = FUN_007c7e10(last, pOldEnd, first);
+    Elem16* const pEnd = mpEnd;
+    if (pNewEnd < pEnd) {
+        unsigned int n = ((unsigned int)((char*)pEnd - (char*)pNewEnd - 1) >> 4) + 1;
+        IRefObj** q = &pNewEnd->p;                 // ~Elem16: release each element's reference
+        unsigned int left = n;
+        do {
+            IRefObj* const pObj = *q;
+            if (pObj) pObj->Release();
+            q = (IRefObj**)((char*)q + sizeof(Elem16));
+        } while (--left);
+    }
     mpEnd -= (last - first);
     return first;
 }

@@ -39,7 +39,7 @@ extern "C" int   __fastcall SP_GetPlayerEmpireOrMinus1(void*);  // 0x00b1f9d0 ec
 extern "C" void* SP_NounManager();
 extern "C" void* SP_RelationshipManager();
 extern "C" void* SP_cTribeModeStrategy_Instance();          // 0x00cd40b0
-extern "C" void* FUN_00c0c1a0();
+struct cSPCreatureBase_c301c0 { void* FUN_00c0c1a0(); };   // 0x00c0c1a0 cSPCreatureBase::GetArchetype
 extern "C" char  SP_GetPropertyAsText(int, int, void*);   // 0x006a1360
 extern "C" float* __fastcall SP_GetPropertyAsFloat(void*); // 0x0041ea70
 extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
@@ -1588,7 +1588,7 @@ char Mission::FUN_00c30150(int param)
     return 1;
 }
 
-// 0x00c301c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c301c0/s00c301c0.cpp
+// @ 0x00c301c0
 void Mission::FUN_00c301c0(int src)
 {
     int* self = (int*)this;
@@ -1596,7 +1596,7 @@ void Mission::FUN_00c301c0(int src)
     self[0x20] = s[0xb28 / 4];
     self[0x21] = s[0xb2c / 4];
     self[0x22] = s[0xb30 / 4];
-    int* o = (int*)FUN_00c0c1a0();
+    int* o = (int*)((cSPCreatureBase_c301c0*)src)->FUN_00c0c1a0();
     if (o != 0) {
         self[0x2b] = o[0x3fc / 4];
         self[0x2c] = o[0x400 / 4];

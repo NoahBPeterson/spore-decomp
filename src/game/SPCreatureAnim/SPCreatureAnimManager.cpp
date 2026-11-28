@@ -5512,16 +5512,18 @@ void* RBTreeHead::FindRaw(void** outNode, uint32_t* key)
     return outNode;
 }
 
-// 0x00a05830: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a05830/s00a05830.cpp
+extern const char g_eastlName_13f2150[];   // 0x013f2150 "EASTL"
+extern const char g_allocFile_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+
+// @ 0x00a05830
 Vec28* Vec28::Construct(int count, int unused)
 {
     (void)unused;
-    void* p = 0;
-    if (count != 0) {
-        p = FUN_00f473a0(count * 0x1c, "EASTL", 0, 0,
-                         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                         0xd1);
-    }
+    void* p;
+    if (count != 0)
+        p = FUN_00f473a0(count * 0x1c, g_eastlName_13f2150, 0, 0, g_allocFile_13ebb38, 0xd1);
+    else
+        p = 0;
     this->begin = p;
     this->end = p;
     this->cap = (char*)p + count * 0x1c;

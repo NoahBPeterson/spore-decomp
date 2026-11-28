@@ -501,7 +501,7 @@ virtual void vac();
     void** mppToolEnd;                                      // 0x370
     uint8_t mPad374[0x1558];                                // 0x374
     void* mpField18CC;                                      // 0x18cc
-    void* mpField18D0[14];                                  // 0x18d0
+    void* mpField18D0[13];                                  // 0x18d0
     cSpeciesKey* mpKeys;                                    // 0x1904
     uint8_t mPad1908[0xbc];                                 // 0x1908
     cRefCountedNode* mpField19C4;                           // 0x19c4
@@ -4777,7 +4777,7 @@ bool cTribe::Write(void* pStream)
     return false;
 }
 
-// 0x00c8fa60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8fa60/s00c8fa60.cpp
+// @ 0x00c8fa60
 bool cTribe::FUN_00c8fa60()
 {
     cSpeciesManager* pManager = (cSpeciesManager*)GetSetting9();
@@ -4785,14 +4785,13 @@ bool cTribe::FUN_00c8fa60()
     if (mpField18CC != nullptr)
         return true;
 
+    cSpeciesKey* pKeys = mpKeys;
     cSpeciesKey aKey;
-    if (!pManager->GetReplacementKey(*mpKeys, 0xbbaaecee, &aKey))
-        return true;
-
     aKey.mnA = 0;
     aKey.mnB = 0;
     aKey.mnC = 0;
-    pManager->GetReplacementKey(*mpKeys, 0xbbaaecee, &aKey);
+    if (!pManager->GetReplacementKey(*pKeys, 0xbbaaecee, &aKey))
+        return true;
 
     FUN_00ba5df0(mpKeys, &aKey);
     *mpKeys = aKey;

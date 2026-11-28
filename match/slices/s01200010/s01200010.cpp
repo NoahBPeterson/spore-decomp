@@ -310,23 +310,31 @@ WorldCtx* FixupToIds(Fixup4* rec, WorldCtx* ctx)
 	return ctx;
 }
 
-// 0x012009c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s012009c0/s012009c0.cpp
+// @ 0x012009c0
 void FixupToPointers(Fixup4* rec, int unknown, ArenaCtx* ctx)
 {
-	rec->mpLink = ctx->mpArena->IdToObject((int)rec->mpLink);
-	rec->mpData8 = ctx->mpArena->IdToObject((int)rec->mpData8);
-	rec->mpDataC = ctx->mpArena->IdToObject((int)rec->mpDataC);
-	rec->mpData10 = ctx->mpArena->IdToObject((int)rec->mpData10);
+	int linkId = (int)rec->mpLink;
+	rec->mpLink = ctx->mpArena->IdToObject(linkId);
+	int data8Id = (int)rec->mpData8;
+	rec->mpData8 = ctx->mpArena->IdToObject(data8Id);
+	int dataCId = (int)rec->mpDataC;
+	rec->mpDataC = ctx->mpArena->IdToObject(dataCId);
+	int data10Id = (int)rec->mpData10;
+	rec->mpData10 = ctx->mpArena->IdToObject(data10Id);
 }
 
-// 0x01200a10: not byte-exact; the byte-exact version is the lifted one in match/slices/s01200a10/s01200a10.cpp
+// @ 0x01200a10
 int InitFixup4(Fixup4* rec, ArenaCtx* ctx)
 {
+	int linkId = (int)rec->mpLink;
 	rec->mpFn = (void*)FixupCallback;
-	rec->mpLink = ctx->mpArena->IdToObject((int)rec->mpLink);
-	rec->mpData8 = ctx->mpArena->IdToObject((int)rec->mpData8);
-	rec->mpDataC = ctx->mpArena->IdToObject((int)rec->mpDataC);
-	rec->mpData10 = ctx->mpArena->IdToObject((int)rec->mpData10);
+	rec->mpLink = ctx->mpArena->IdToObject(linkId);
+	int data8Id = (int)rec->mpData8;
+	rec->mpData8 = ctx->mpArena->IdToObject(data8Id);
+	int dataCId = (int)rec->mpDataC;
+	rec->mpDataC = ctx->mpArena->IdToObject(dataCId);
+	int data10Id = (int)rec->mpData10;
+	rec->mpData10 = ctx->mpArena->IdToObject(data10Id);
 	return 1;
 }
 

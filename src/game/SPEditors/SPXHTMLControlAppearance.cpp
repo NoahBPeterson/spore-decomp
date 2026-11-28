@@ -275,22 +275,21 @@ cXHTMLControlAppearance::~cXHTMLControlAppearance()
   *(const uint32_t**)this = (const uint32_t*)g_13ec458;   // base vtable (inlined base dtor)
 }
 
-// 0x00621f50: not byte-exact; the byte-exact version is the lifted one in match/slices/s00621f50/s00621f50.cpp
+// @ 0x00621f50
+// AutoRefCount<Drawable>'s destructor, inlined on the member's address
+static inline void ReleaseDrawableRef(Drawable** ref)
+{
+  if (*ref) ((void(__thiscall*)(Drawable*))Vt(*ref)[1])(*ref);
+}
+
 ControlDrawable* eastl::vector_s0062_1830::erase(ControlDrawable* first, ControlDrawable* last)
 {
-  void* self = this;
-  ControlDrawable** pEnd = (ControlDrawable**)((char*)self + 4);
-  uint32_t r = FUN_00a35070(last, *pEnd, first);
-  if (r < (uint32_t)*pEnd) {
-    int n = (int)((((uint32_t)*pEnd - r) - 1) >> 3) + 1;
-    uint32_t* p = (uint32_t*)(r + 4);
-    do {
-      if (*p) ((void(__thiscall*)(void*))Vt((void*)*p)[1])((void*)*p);
-      p += 2;
-      --n;
-    } while (n != 0);
-  }
-  *pEnd = (ControlDrawable*)((char*)*pEnd + (((char*)last - (char*)first) >> 3) * -8);
+  ControlDrawable* end = mpEnd;
+  ControlDrawable* newEnd = (ControlDrawable*)FUN_00a35070(last, end, first);
+  ControlDrawable* oldEnd = mpEnd;
+  for (ControlDrawable* p = newEnd; p < oldEnd; ++p)    // ~ControlDrawable: its AutoRefCount member releases
+    ReleaseDrawableRef(&p->mpDrawable);
+  mpEnd -= last - first;
   return first;
 }
 

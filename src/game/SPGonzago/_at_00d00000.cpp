@@ -71,8 +71,9 @@ u32   __cdecl FUN_00458a40(void*);                 // 0x00458a40
 void* __cdecl FUN_0067de30();                      // 0x0067de30  SP::PropertyManager
 struct Ext {
     void* NounMgr(void*);                          // 0x00b3d300
-    void* NounLookup(void*);                       // 0x00b25f40
+    void* NounLookup();                            // 0x00b25f40
     void* DictGet(int, int, int);                  // 0x00bf0c60
+    void* DictGet(int, int, int, int);             // 0x00bf0c60 (FillCounts pushes a fourth argument, 0)
     void* FindWindowByID(unsigned id, int b);      // 0x008105b0
     void* DialogCtor();                            // 0x00810000
     int   LayoutInit(const void*, int, unsigned);  // 0x008120d0
@@ -296,33 +297,39 @@ void __fastcall FUN_00d075d0(void* this_, int unused)
 }
 }  // namespace SP
 
-// 0x00d07770: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d07770/s00d07770_lifted.cpp
+// @ 0x00d07770
+extern "C" char g_countFormat_13f01bc[];    // 0x013f01bc the UTF-16 count format
+
 void C103::FillCounts()
 {
     char* p = (char*)this;
-    u16 buf[32];
+    int buf[16];            // a 64-byte UTF-16 text buffer (int-typed: no /GS cookie, as in retail)
 
-    void* noun = ((Ext*)*(void**)(*(int*)(p + 8) + 0x84))->NounMgr(*(void**)(*(int*)(p + 8) + 0x84));
-    void* obj = ((Ext*)noun)->NounLookup(noun);
+    void* app = *(void**)(*(int*)(p + 8) + 0x84);
+    void* noun = ((Ext*)this)->NounMgr(app);
+    void* obj = ((Ext*)noun)->NounLookup();
     if (obj == 0) return;
 
-    void* a = ((Ext*)obj)->DictGet(2, -1, 0);
-    void* b = ((Ext*)obj)->DictGet(2, -1, 1);
-    void* c = ((Ext*)obj)->DictGet(2, -1, 2);
+    void* a = ((Ext*)obj)->DictGet(2, -1, 0, 0);
+    void* b = ((Ext*)obj)->DictGet(2, -1, 1, 0);
+    void* c = ((Ext*)obj)->DictGet(2, -1, 2, 0);
 
-    void* w = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770ed, 1);
+    Ext* layout = *(Ext**)(p + 4);        // re-read before each lookup
+    void* w = layout->FindWindowByID(0x62770ed, 1);
     if (w != 0) {
-        FUN_009399c0(buf, (void*)0x13f01bc, a);
+        FUN_009399c0(buf, g_countFormat_13f01bc, a);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
-    w = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770ee, 1);
+    layout = *(Ext**)(p + 4);
+    w = layout->FindWindowByID(0x62770ee, 1);
     if (w != 0) {
-        FUN_009399c0(buf, (void*)0x13f01bc, b);
+        FUN_009399c0(buf, g_countFormat_13f01bc, b);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
-    w = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770ef, 1);
+    layout = *(Ext**)(p + 4);
+    w = layout->FindWindowByID(0x62770ef, 1);
     if (w != 0) {
-        FUN_009399c0(buf, (void*)0x13f01bc, c);
+        FUN_009399c0(buf, g_countFormat_13f01bc, c);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
 }

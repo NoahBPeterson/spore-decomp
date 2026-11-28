@@ -70,7 +70,7 @@ namespace audio {
 namespace core {
 struct RevObj {
     int    F_9e0(int, float);        // 0x011399e0
-    bool   F_d60(float*);            // 0x01139d60
+    int    F_d60(float*);            // 0x01139d60 (returns 1 in eax)
     RevObj* F_e10();                 // 0x01139e10
     void   F_eb0();                  // 0x01139eb0
     void   F_f20();                  // 0x01139f20
@@ -163,12 +163,12 @@ int RevObj::F_9e0(int out, float sr)
 }
 }}}  // namespace rw::audio::core
 
-// 0x01139d60: not byte-exact; the byte-exact version is the lifted one in match/slices/s01139d60/s01139d60.cpp
+// @ 0x01139d60
 namespace rw { namespace audio { namespace core {
-bool RevObj::F_d60(float* out)
+int RevObj::F_d60(float* out)
 {
     void* p = this;
-    if (A<float>(p, 0x28) <= 0.366f && A<float>(p, 0x28) != 0.366f)
+    if (0.366f > A<float>(p, 0x28))
         A<float>(p, 0x28) = 0.366f;
     float f = 1.0f - 0.366f / A<float>(p, 0x28);
     out[0] = (1.0f - A<float>(p, 0x1ac)) * f;

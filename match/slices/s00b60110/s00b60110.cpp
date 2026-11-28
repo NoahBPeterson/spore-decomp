@@ -447,29 +447,32 @@ void* App::cStyleFilter::FUN_00b60830(int flags)
 
 // ---------------------------------------------------------------------------
 // adventure look command
-// 0x00b60920: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b60920/s00b60920.cpp
+// @ 0x00b60920
 void App::cAdventureLook::FUN_00b60920(EA::ArgScript::cArguments* args)
 {
     mSpec.Parse(args, mParser);
 
-    uint32_t values[3] = {0, 0, 0};
+    uint32_t values[3];
+    values[1] = 0;
+    values[2] = 0;
+    values[0] = 0;
     PObj* target = (PObj*)g_p016c7aa4->m18;
 
     if (FUN_00b5b800() == 0x01654c10u) {
         uint32_t flags = *(volatile uint32_t*)&mSpec.mFlags;
-        if ((flags >> 6) & 1)
+        if ((uint8_t)(flags >> 6) & 1)
             values[0] = 0;
         else if (flags & 1)
             values[0] = 0x297afb05u;
-        else if ((flags >> 1) & 1)
+        else if ((uint8_t)(flags >> 1) & 1)
             values[0] = 0x3799e2d2u;
-        else if ((flags >> 2) & 1)
+        else if ((uint8_t)(flags >> 2) & 1)
             values[0] = 0xeada7b12u;
-        else if ((flags >> 3) & 1)
+        else if ((uint8_t)(flags >> 3) & 1)
             values[0] = 0xd5ceb45fu;
-        else if ((flags >> 4) & 1)
+        else if ((uint8_t)(flags >> 4) & 1)
             values[0] = 0xb826c751u;
-        else if ((flags >> 5) & 1)
+        else if ((uint8_t)(flags >> 5) & 1)
             values[0] = 0x1fcf4c87u;
 
         if (target)

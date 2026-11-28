@@ -715,7 +715,7 @@ void __stdcall FUN_0065dd30(const wchar_t* s) {
     EASTL_allocator_deallocate(url.b);
 }
 
-// 0x0065ded0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0065ded0/s0065ded0.cpp
+// 0x0065ded0: not byte-exact; the byte-exact version is in src/game/SPEditors/SPUIFeedEdit.cpp
 struct UFOCollisionEffectInfo { int a, b, c; int ref; };
 struct VecUFO {
   char pad[4];

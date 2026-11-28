@@ -3633,6 +3633,7 @@ struct IntMap {
 struct cVarListSerializer {
     cVarListSerializer(void* a, const void* b, int c);               // 0x00692f90
     void Read(void* owner);                                          // 0x00693e10
+    uint32_t pad[0xa14 / 4];                                        // words: a byte array would get a /GS cookie
 };
 struct PtrVec2 {
     int** mpBegin; int** mpEnd; int** mpCap;
@@ -8352,7 +8353,7 @@ void CityFlatten::Flatten5c0(PairVec* dst)
     }
 }
 
-// 0x00bdf880: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bdf880/s00bdf880.cpp
+// @ 0x00bdf880
 void CityFlatten::Flatten5dc(PairVec* dst)
 {
     dst->reserve(*(uint32_t*)((char*)this + 0x5ec));
@@ -8362,17 +8363,19 @@ void CityFlatten::Flatten5dc(PairVec* dst)
     while (node != sentinel) {
         uint32_t val = node->mValue;
         uint32_t key = node->mKey;
+        uint32_t pair[2];
+        pair[0] = key;
+        pair[1] = val;
         if (val != 0) {
-            if (dst->mpEnd < dst->mpCapacity) {
-                uint32_t* slot = (uint32_t*)dst->mpEnd;
-                dst->mpEnd = (char*)dst->mpEnd + 8;
-                if (slot != 0) {
-                    slot[0] = key;
-                    slot[1] = val;
+            char* end = (char*)dst->mpEnd;
+            if (end < (char*)dst->mpCapacity) {
+                dst->mpEnd = end + 8;
+                if (end != 0) {
+                    ((uint32_t*)end)[0] = key;
+                    ((uint32_t*)end)[1] = val;
                 }
             } else {
-                uint32_t tmp[2]; tmp[0] = key; tmp[1] = val;
-                dst->DoInsertValue(dst->mpEnd, tmp);
+                dst->DoInsertValue(end, pair);
             }
         }
         node = (RBNode_s00bd_ee20*)RBTreeIncrement(node);
@@ -8756,7 +8759,7 @@ int* IntMap::GetOrInsert(const int* key)
     return (int*)((char*)out + 0x14);
 }
 
-// 0x00be0b90: not byte-exact; the byte-exact version is the lifted one in match/slices/s00be0b90/s00be0b90.cpp
+// @ 0x00be0b90
 void RebuildAnalysisFromStream(IStreamProvider* owner, AnalysisVec* vec)
 {
     vec->erase(vec->mpBegin, vec->mpEnd);
@@ -8764,11 +8767,22 @@ void RebuildAnalysisFromStream(IStreamProvider* owner, AnalysisVec* vec)
     EA::IO::IStream_s00bd_fd30* s = (EA::IO::IStream_s00bd_fd30*)owner->GetStream()->V18();
     EA::IO::ReadInt32(s, &count, 1, 0);
     vec->resize(count);
-    for (unsigned i = 0; i < count; i++) {
-        AnalysisInfo a;
-        cVarListSerializer ser(a.w, &g_156e880, 0x1a80d26);
-        ser.Read(owner);
-        vec->push_back(a);
+    unsigned i = 0;
+    if (count > 0) {
+        do {
+            AnalysisInfo a;
+            cVarListSerializer ser(a.w, &g_156e880, 0x1a80d26);
+            ser.Read(owner);
+            AnalysisInfo* end = vec->mpEnd;           // eastl push_back
+            if (end < vec->mpCap) {
+                vec->mpEnd = end + 1;
+                if (end)
+                    *end = a;
+            } else {
+                vec->insert(end, a);
+            }
+            ++i;
+        } while (i < count);
     }
     owner->Close();
 }

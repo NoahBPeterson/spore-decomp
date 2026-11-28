@@ -228,19 +228,23 @@ int FUN_00ba6ab0(unsigned* flags) {
   return (f & 8) ? 3 : 0;
 }
 
-// 0x00ba6b40: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ba6b40/s00ba6b40.cpp
+// @ 0x00ba6b40
+struct CivEntry_ba6b40 { void* GetCities(); };   // 0x005c65e0 cCivData::GetCities (thiscall)
+
 int FUN_00ba6b40(int* vec, int start, void* civ, float threshold) {
+  // partitions vec's civ pointers [start, end): those scoring <= threshold move to the front
+  int i = start;
   int n = (vec[1] - vec[0]) >> 2;
   int w = start;
-  for (int i = start; i < n; ++i) {
-    void* cities = FUN_005c65e0((void*)vec[i]);
-    float score = FUN_010434c0(civ, cities);
-    if (score <= threshold) {
+  for (; i < n; ++i) {
+    void* cities = ((CivEntry_ba6b40*)((int*)vec[0])[i])->GetCities();
+    if (threshold >= FUN_010434c0(civ, cities)) {
       if (w != i) {
         int* p = (int*)vec[0];
-        int tmp = p[w];
-        p[w] = p[i];
-        p[i] = tmp;
+        int a = p[i];
+        int b = p[w];
+        p[w] = a;
+        ((int*)vec[0])[i] = b;
       }
       ++w;
     }

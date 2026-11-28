@@ -13,3 +13,4 @@
 ../src/game/SPGonzago/SPTribeTool.cpp  ?GetTimeSinceCreation@cTribeTool_s00c9_c1b0@@QAEMXZ  00c9d160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?GetTimeSinceLastUse@cTribeTool_s00c9_c1b0@@QAEMXZ  00c9d1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?AsInterface@cTribeTool_s00c9_c1b0@@QAEPAXPAX@Z  00c9cee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ?Read@cTribeTool@@QAE_NPAUStream@@@Z  00c9db70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

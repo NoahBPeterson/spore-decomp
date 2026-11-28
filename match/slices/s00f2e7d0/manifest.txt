@@ -1,3 +1,6 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00f2e7d0/s00f2e7d0.cpp  ?set_capacity@V27e8@@QAEXI@Z  00f2ec10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00f2e7d0/s00f2e7d0.cpp  ?set_capacity@V534@@QAEXI@Z  00f2ef10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00f2e7d0/s00f2e7d0.cpp  ?V27e0_Erase@@YIHPAUV27e0@@HPAUE27e0@@1@Z  00f2f2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00f2e7d0/s00f2e7d0.cpp  ?FUN_00f2f4f0@@YAXPAUVObj@@PAUV534@@@Z  00f2f4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00f2e7d0/s00f2e7d0.cpp  ?V27e8_Erase@@YIHPAUV27e8@@HPAUE27e8@@1@Z  00f2f340  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

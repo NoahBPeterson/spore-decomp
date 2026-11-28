@@ -422,17 +422,22 @@ void __fastcall FUN_00bd7900(int* param_1)
 }
 
 // ===========================================================================
-// 0x00bd7a10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bd7a10/s00bd7a10.cpp — Object::Cast (multi-base lookup).
+// @ 0x00bd7a10
 // ===========================================================================
 void* Sim::FUN_00bd7a10(int param_2)
 {
-    char* this_ = (char*)this;
-    if (param_2 == (int)0xee3f516e || param_2 == 0x3d5c477) return this_;
-    void* r = ((Obj*)this_)->m00b18460(param_2);
-    if (r != 0) return r;
-    r = ((Obj*)(this_ + 0x38))->m00bfc380(param_2);
-    if (r != 0) return r;
-    return ((Obj*)(this_ + 0x100))->m00c884f0(param_2);
+    void* r;
+    if (param_2 != (int)0xee3f516e && param_2 != 0x3d5c477) {
+        r = ((Obj*)this)->m00b18460(param_2);
+        if (r == 0) {
+            r = ((Obj*)((char*)this + 0x38))->m00bfc380(param_2);
+            if (r == 0)
+                return ((Obj*)((char*)this + 0x100))->m00c884f0(param_2);
+        }
+    } else {
+        r = this;
+    }
+    return r;
 }
 
 // ===========================================================================
@@ -532,18 +537,22 @@ void __fastcall FUN_00bd7c80(char* this_)
 }
 
 // ===========================================================================
-// 0x00bd7ca0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bd7ca0/s00bd7ca0.cpp — Object cast on the +0x1f4 base.
+// @ 0x00bd7ca0
 // ===========================================================================
 int Sim::FUN_00bd7ca0(int param_2)
 {
-    char* this_ = (char*)this;
-    if (param_2 == (int)0xee3f516e) return (int)this_;
-    if (param_2 == (int)0xee9b2232) return (int)this_;
-    int r = (int)((Obj*)(this_ + 0x1f4))->m00ac0320(param_2);
-    if (r != 0) return r;
-    r = (int)((Obj*)this_)->m00b18460(param_2);
-    if (r != 0) return r;
-    return (int)((Obj*)(this_ + 0x120))->m00c884f0(param_2);
+    int r;
+    if (param_2 != (int)0xee3f516e && param_2 != (int)0xee9b2232) {
+        r = (int)((Obj*)((char*)this + 0x1f4))->m00ac0320(param_2);
+        if (r == 0) {
+            r = (int)((Obj*)this)->m00b18460(param_2);
+            if (r == 0)
+                return (int)((Obj*)((char*)this + 0x120))->m00c884f0(param_2);
+        }
+    } else {
+        r = (int)this;
+    }
+    return r;
 }
 
 // ===========================================================================

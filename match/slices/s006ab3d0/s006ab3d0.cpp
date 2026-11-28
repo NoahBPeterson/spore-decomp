@@ -90,21 +90,24 @@ struct FixedAlloc {
     FixedAlloc* InitDefaults(int unused);                                                     // @ 0x006ac140
 };
 
-// 0x006abe50: not byte-exact; the byte-exact version is the lifted one in match/slices/s006abe50/s006abe50.cpp
+// @ 0x006abe50
 void* FixedAlloc::AllocateChunk(uint32_t size, int flags)
 {
     FixedAlloc* self = this;
-    if (size > 0x14)
-        return EASTL_allocator_allocate(size, "App", flags, 0, ALLOC_FILE, 0xd1);
-    for (;;) {
-        void* c = *(void**)((char*)self + 0x10);
-        if (c) {
+    if (size <= 0x14) {
+        // pop a chunk off the free list, growing the pool until there is one
+        for (;;) {
+            if (*(void**)((char*)self + 0x10) == 0) {
+                if (self->AddCore(0, 0))
+                    continue;
+                return 0;
+            }
+            void* c = *(void**)((char*)self + 0x10);
             *(void**)((char*)self + 0x10) = *(void**)c;
             return c;
         }
-        if (!self->AddCore(0, 0))
-            return 0;
     }
+    return EASTL_allocator_allocate(size, "App", flags, 0, ALLOC_FILE, 0xd1);
 }
 
 // ===========================================================================

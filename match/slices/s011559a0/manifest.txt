@@ -2,3 +2,4 @@
 slices/s011559a0/s011559a0.cpp  ?FUN_011564e0@@YAXH@Z  011564e0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011559a0/s011559a0.cpp  ?FUN_01156940@@YAXH@Z  01156940  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011559a0/s011559a0.cpp  ?FUN_01156380@@YAXXZ  01156380  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011559a0/s011559a0.cpp  ?FUN_01156480@@YAXH@Z  01156480  /vc71 /O2 /MD /Gy /TP /arch:SSE
