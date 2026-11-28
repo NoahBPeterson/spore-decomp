@@ -4240,14 +4240,17 @@ InsertResult* cSpawnTable::Insert(InsertResult* out, const Entry* e)
     return out;
 }
 
-// 0x00b98270 (byte-exact lifted version: match/slices/s00b98270/s00b98270.cpp)
+// @ 0x00b98270
 Node* cSpawnTable::AllocNode(const NodeSource* src)
 {
     Node* node = mpFreeList;
     if (node)
         mpFreeList = node->mpFreeNext;
     else
-        node = (Node*)operator_new(mpAllocator, "Simulator", 0, 0, kAllocFile_s00b9_81a0, 0xd1);
+    {
+        void* allocator = mpAllocator;
+        node = (Node*)operator_new(allocator, "Simulator", 0, 0, kAllocFile_s00b9_81a0, 0xd1);
+    }
 
     if (node)
     {

@@ -8298,7 +8298,7 @@ bool IdHost::AddUniqueId(uint32_t id)
     return result;
 }
 
-// 0x00bdf750 (byte-exact lifted version: match/slices/s00bdf750/s00bdf750.cpp)
+// @ 0x00bdf750
 void CityFlatten::Flatten5a4(PairVec* dst)
 {
     dst->reserve(*(uint32_t*)((char*)this + 0x5b4));
@@ -8306,18 +8306,20 @@ void CityFlatten::Flatten5a4(PairVec* dst)
     RBNode_s00bd_ee20* node = *(RBNode_s00bd_ee20**)((char*)this + 0x5a8);
     RBNode_s00bd_ee20* sentinel = (RBNode_s00bd_ee20*)((char*)this + 0x5a4);
     while (node != sentinel) {
+        char* end = (char*)dst->mpEnd;
         uint32_t key = node->mKey;
         uint32_t val = node->mValue;
-        if (dst->mpEnd < dst->mpCapacity) {
-            uint32_t* slot = (uint32_t*)dst->mpEnd;
-            dst->mpEnd = (char*)dst->mpEnd + 8;
-            if (slot != 0) {
-                slot[0] = key;
-                slot[1] = val;
+        uint32_t pair[2];
+        pair[0] = key;
+        pair[1] = val;
+        if (end < (char*)dst->mpCapacity) {
+            dst->mpEnd = end + 8;
+            if (end != 0) {
+                ((uint32_t*)end)[0] = key;
+                ((uint32_t*)end)[1] = val;
             }
         } else {
-            uint32_t tmp[2]; tmp[0] = key; tmp[1] = val;
-            dst->DoInsertValue(dst->mpEnd, tmp);
+            dst->DoInsertValue(end, pair);
         }
         node = (RBNode_s00bd_ee20*)RBTreeIncrement(node);
     }

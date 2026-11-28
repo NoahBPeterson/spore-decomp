@@ -360,21 +360,35 @@ void MpegList_Unlink(void** head, MpegListNode* node)
 
 // ------------------------------------------------------------------ @ 0x01159760
 
-// 0x01159760 (byte-exact lifted version: match/slices/s01159760/s01159760.cpp)
+// the reader tables' second set: init functions at 0x016e80a0.., record sizes at 0x016e80e8..
+extern ReaderInitFn g_readerInit_16e80a0;
+extern ReaderInitFn g_readerInit_16e80a4;
+extern ReaderInitFn g_readerInit_16e80a8;
+extern ReaderInitFn g_readerInit_16e80ac;
+extern ReaderInitFn g_readerInit_16e80b0;
+extern ReaderInitFn g_readerInit_16e80b4;
+extern unsigned    g_readerSize_16e80e8;
+extern unsigned    g_readerSize_16e80ec;
+extern unsigned    g_readerSize_16e80f0;
+extern unsigned    g_readerSize_16e80f4;
+extern unsigned    g_readerSize_16e80f8;
+extern unsigned    g_readerSize_16e80fc;
+
+// @ 0x01159760
 void ReaderTable_Init1()
 {
-    *(ReaderInitFn*)0x016e80a0 = &Reader_Init_116b7c0;
-    *(unsigned*)0x016e80e8      = 0x2c;
-    *(ReaderInitFn*)0x016e80a8 = &Reader_Init_116b6c0;
-    *(unsigned*)0x016e80f0      = 0x3c;
-    *(ReaderInitFn*)0x016e80a4 = &Reader_Init_116b920;
-    *(unsigned*)0x016e80ec      = 0x30;
-    *(ReaderInitFn*)0x016e80ac = &Reader_Init_116b7c0;
-    *(unsigned*)0x016e80f4      = 0x2c;
-    *(ReaderInitFn*)0x016e80b4 = &Reader_Init_116b6c0;
-    *(unsigned*)0x016e80fc      = 0x3c;
-    *(ReaderInitFn*)0x016e80b0 = &Reader_Init_116b920;
-    *(unsigned*)0x016e80f8      = 0x30;
+    g_readerInit_16e80a0 = &Reader_Init_116b7c0;
+    g_readerSize_16e80e8 = 0x2c;
+    g_readerInit_16e80a8 = &Reader_Init_116b6c0;
+    g_readerSize_16e80f0 = 0x3c;
+    g_readerInit_16e80a4 = &Reader_Init_116b920;
+    g_readerSize_16e80ec = 0x30;
+    g_readerInit_16e80ac = &Reader_Init_116b7c0;
+    g_readerSize_16e80f4 = 0x2c;
+    g_readerInit_16e80b4 = &Reader_Init_116b6c0;
+    g_readerSize_16e80fc = 0x3c;
+    g_readerInit_16e80b0 = &Reader_Init_116b920;
+    g_readerSize_16e80f8 = 0x30;
 }
 
 // ------------------------------------------------------------------ @ 0x011597d0

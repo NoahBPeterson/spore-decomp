@@ -1753,12 +1753,18 @@ void EA::Trace::LogFormatterFancy_s0092_34f0::SetName(const char* name)
     }
 }
 
-// 0x009245b0 (byte-exact lifted version: match/slices/s009245b0/s009245b0_lifted.cpp)
+// @ 0x009245b0
 namespace EA { namespace Trace {
 ILogFormatter_s0092_45b0* LogFormatterFancy_s0092_45b0::Clone()
 {
     void* m = eanew6(0xa58, "EATrace/LogFormatterFancy/LogFormatterFancy", 0, 0, 0, 0);
-    LogFormatterFancy_s0092_45b0* r = m ? new (m) LogFormatterFancy_s0092_45b0(*(const char**)((char*)this + 8)) : 0;
+    LogFormatterFancy_s0092_45b0* r;
+    if (m) {
+        const char* name = *(const char**)((char*)this + 8);
+        r = new (m) LogFormatterFancy_s0092_45b0(name);
+    } else {
+        r = 0;
+    }
     r->mnFlags = mnFlags;
     r->mnFileInfoLevel = mnFileInfoLevel;
     return r;

@@ -8,3 +8,4 @@ slices/s0111c7f0/s0111c7f0.cpp  ?addProperty@MoppAssembler@@QAEXHH@Z  0111cf70  
 slices/s0111c7f0/s0111c7f0.cpp  ?addTerminalReoffset@MoppAssembler@@QAEXI@Z  0111d020  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?needsExtraProperty@MoppAssembler@@QBE?AVhkBool@@PBXPBH@Z  0111ced0  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?hasSpareLevels@@YG?AVhkBool@@PBX00@Z  0111d410  /vc71 /O2 /MD /Gy /TP
+slices/s0111c7f0/s0111c7f0.cpp  ?chooseLevelForProperty@@YGXPBX0PAX@Z  0111cf00  /vc71 /O2 /MD /Gy /TP

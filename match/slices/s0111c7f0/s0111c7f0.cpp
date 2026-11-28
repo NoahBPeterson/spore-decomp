@@ -329,7 +329,7 @@ hkBool MoppAssembler::needsExtraProperty(const void* a, const int* b) const
 	return hkBool(false);
 }
 
-// 0x0111cf00 (byte-exact lifted version: match/slices/s0111cf00/s0111cf00.cpp)
+// @ 0x0111cf00
 // Chooses between the child's own "level" (+0x34 of the parent) and this assembler's (+0x24 of a1) for the
 // property level of a1; the odd condition is a size check on the three operand magnitudes (all unsigned).
 void __stdcall chooseLevelForProperty(const void* a1, const void* a2, void* a3)
@@ -343,24 +343,9 @@ void __stdcall chooseLevelForProperty(const void* a1, const void* a2, void* a3)
 		return;
 	if (!(cur > 2) && delta < 0x100)
 		return;
-	if (cur < 0x20)
-	{
-		if (!(at<uint32_t>(a2, 0x38) >= 0x20))
-			return;
-	}
-	else if (cur < 0x100)
-	{
-		if (!(at<uint32_t>(a2, 0x38) >= 0x100))
-			return;
-	}
-	else
-	{
-		if (cur >= 0x10000)
-			return;
-		if (at<uint32_t>(a2, 0x38) < 0x10000)
-			return;
-	}
-	at<uint32_t>(a3, 0x34) = base;
+	if ((cur < 0x20 && at<uint32_t>(a2, 0x38) >= 0x20) || (cur < 0x100 && at<uint32_t>(a2, 0x38) >= 0x100) ||
+	    (cur < 0x10000 && at<uint32_t>(a2, 0x38) >= 0x10000))
+		at<uint32_t>(a3, 0x34) = base;
 }
 
 // @ 0x0111cf70

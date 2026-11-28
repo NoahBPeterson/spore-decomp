@@ -557,7 +557,7 @@ struct CityFlatten {
     void Flatten5dc(PairVec* dst);
 };
 
-// 0x00bdf750 (byte-exact lifted version: match/slices/s00bdf750/s00bdf750.cpp)
+// 0x00bdf750: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPCity.cpp
 void CityFlatten::Flatten5a4(PairVec* dst)
 {
     dst->reserve(*(uint32_t*)((char*)this + 0x5b4));
