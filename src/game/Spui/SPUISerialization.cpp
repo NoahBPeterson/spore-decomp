@@ -528,20 +528,21 @@ void SerializeHelper::ReadProperty()
 {
 }
 
-// 0x0082b7f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0082b7f0/s0082b7f0.cpp
+// @ 0x0082b7f0
 void* SerAlloc::Allocate(uint32_t align, uint32_t size)
 {
   if (size > 8) {
     return mAlloc.MallocAligned(align, size, 0, 1);
   }
+  TempAlloc* a = &mAlloc;
   uint32_t aligned = (align + 7) & 0xfffffff8u;
-  if ((int)(mAlloc.mLimit - mAlloc.mCur) - (int)aligned < 0) {
-    if (!mAlloc.Grow(aligned)) return 0;
+  if ((int)(a->mLimit - aligned - a->mCur) < 0) {
+    if (!a->Grow(aligned)) return 0;
   }
-  uint32_t p = mAlloc.mCur;
+  uint32_t p = a->mCur;
   uint32_t nxt = p + aligned;
-  mAlloc.mCur = nxt;
-  mAlloc.mCur2 = nxt;
+  a->mCur = nxt;
+  a->mCur2 = nxt;
   return (void*)p;
 }
 

@@ -1381,16 +1381,17 @@ void MapInfo::GetRect(float* out)
     out[5] = v[5];
 }
 
-// 0x00a77020: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a77020/s00a77020.cpp
+// @ 0x00a77020
 bool MapInfo::ContainsPoint(float* p)
 {
-    IValue* v = mp70;
-    if (v && !v->Test(p)) return false;
-    v = mp74;
-    if (v && !v->Test(p)) return false;
-    v = mp78;
-    if (v && !v->Test(p)) return false;
-    return m18 <= p[0] && p[0] < m20 && m1c <= p[1] && p[1] < m24;
+    // every rejection shares one `return false` at the end, as in retail
+    IValue* a = mp70;
+    IValue* b;
+    IValue* c;
+    return (a == 0 || a->Test(p))
+        && ((b = mp74) == 0 || b->Test(p))
+        && ((c = mp78) == 0 || c->Test(p))
+        && m18 <= p[0] && p[0] < m20 && m1c <= p[1] && p[1] < m24;
 }
 
 // @ 0x00a770a0

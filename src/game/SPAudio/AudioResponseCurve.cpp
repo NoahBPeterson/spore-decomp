@@ -285,21 +285,22 @@ void FloatVec::pushBack(const float& value)
     }
 }
 
-// 0x00a1a500: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a1a500/s00a1a500.cpp
+// @ 0x00a1a500
 void RcdVec::resize(unsigned n)
 {
     ResponseCurveData* end = mpEnd;
-    unsigned have = (unsigned)((int)((char*)end - (char*)mpBegin) / 0x14);
-    if (have < n) {
+    ResponseCurveData* begin = mpBegin;
+    unsigned have = (unsigned)(end - begin);
+    if (n > have) {
         ResponseCurveData value;
         int* pz = (int*)&value;
         pz[0] = 0; pz[1] = 0; pz[2] = 0; pz[3] = 0; pz[4] = 0;
         insertN((int)end, n - have, value);
         return;
     }
-    ResponseCurveData* first = mpBegin + n;
+    ResponseCurveData* first = begin + n;
     f_00951bf0(end, end, first);
-    mpEnd = (ResponseCurveData*)((char*)end + ((int)((char*)first - (char*)end) / 0x14) * 0x14);
+    mpEnd -= end - first;
 }
 
 // @ 0x00a1a590

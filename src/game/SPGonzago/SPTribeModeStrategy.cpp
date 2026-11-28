@@ -985,7 +985,7 @@ struct Vec16 {
     Elem16_s00cd_8e70* mpBegin;                                    // +0x00
     Elem16_s00cd_8e70* mpEnd;                                      // +0x04
     Elem16_s00cd_8e70* mpCapacity;                                 // +0x08
-    void DestroyRange(Elem16_s00cd_8e70* first, Elem16_s00cd_8e70* last);      // 0x00cd9440
+    Elem16_s00cd_8e70* DestroyRange(Elem16_s00cd_8e70* first, Elem16_s00cd_8e70* last); // 0x00cd9440 erase(first, last)
     void InsertOne(Elem16_s00cd_8e70* pos, Elem16_s00cd_8e70* v);              // 0x00cd9490
 };
 }
@@ -6577,15 +6577,18 @@ uint8_t __fastcall FUN_00cd92f0(void** self, void* range, const uint32_t* str)
 }
 }  // namespace SP
 
-// 0x00cd9440: not byte-exact; the byte-exact version is the lifted one in match/slices/s00cd9440/s00cd9440.cpp
+// @ 0x00cd9440
 namespace SP {
-void Vec16::DestroyRange(Elem16_s00cd_8e70* first, Elem16_s00cd_8e70* last)
+Elem16_s00cd_8e70* Vec16::DestroyRange(Elem16_s00cd_8e70* first, Elem16_s00cd_8e70* last)
 {
-    Elem16_s00cd_8e70* it = (Elem16_s00cd_8e70*)FUN_00cd5a90(last, mpEnd, first);
-    for (; it < mpEnd; ++it) {
+    Elem16_s00cd_8e70* end = mpEnd;
+    Elem16_s00cd_8e70* newEnd = (Elem16_s00cd_8e70*)FUN_00cd5a90(last, end, first);
+    Elem16_s00cd_8e70* oldEnd = mpEnd;
+    for (Elem16_s00cd_8e70* it = newEnd; it < oldEnd; ++it) {
         ((void (__thiscall*)(Elem16_s00cd_8e70*, int))(*(void***)it)[0])(it, 0);
     }
     mpEnd -= last - first;
+    return first;
 }
 }  // namespace SP
 

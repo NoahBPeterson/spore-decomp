@@ -2972,12 +2972,13 @@ void MeshBuilder8::finish()
     b150 = 0;
 }
 
-// 0x00719330: not byte-exact; the byte-exact version is the lifted one in match/slices/s00719330/s00719330.cpp
+// @ 0x00719330
 u8* MeshVecD0::relocateRange(u8* first, u8* last)
 {
-    u8* r      = (u8*)FUN_00717a90(last, mpEnd, first);
+    u8* end    = mpEnd;
+    u8* newEnd = (u8*)FUN_00717a90(last, end, first);
     u8* oldEnd = mpEnd;
-    for (; r < oldEnd; r += ELEM_D0)
+    for (u8* r = newEnd; r < oldEnd; r += ELEM_D0)
         ((DestroyFn)(void*)FUN_007146c0)(r);
     mpEnd -= ((ptrdiff_t)(last - first) / ELEM_D0) * ELEM_D0;
     return first;

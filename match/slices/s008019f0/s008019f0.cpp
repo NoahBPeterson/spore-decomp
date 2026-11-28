@@ -156,7 +156,7 @@ bool CurMgr::FindGlobal(uint32_t k) {
   return found != 0;
 }
 
-// 0x008027e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008027e0/s008027e0.cpp
+// 0x008027e0: not byte-exact; the byte-exact version is in src/game/Spui/SPUICursorManager.cpp
 void CurMgr::Refresh() {
   if (!*(uint8_t*)((char*)this + 0x40))
     return;

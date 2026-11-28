@@ -1093,19 +1093,20 @@ bool cSPUIRolloverCivCityVehicle_s00e2_b9d0::Initialize()
 }
 }  // namespace civroll
 
-// 0x00e2c290: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2c290/s00e2c290.cpp
+// @ 0x00e2c290
 namespace civroll {
 cString_s00e2_b9d0* cStringVec::Erase(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last)
 {
-    cString_s00e2_b9d0* p = F_e2a6f0(last, mpEnd, first);
+    cString_s00e2_b9d0* oldEnd = mpEnd;
+    cString_s00e2_b9d0* newEnd = F_e2a6f0(last, oldEnd, first);
     cString_s00e2_b9d0* end = mpEnd;
+    cString_s00e2_b9d0* p = newEnd;
     while (p < end)
     {
         p->~cString_s00e2_b9d0();
         p = (cString_s00e2_b9d0*)((char*)p + 0x14);
     }
-    const int count = (int)((char*)last - (char*)first) / 20;
-    mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + count * 20);
+    mpEnd -= last - first;
     return first;
 }
 }  // namespace civroll

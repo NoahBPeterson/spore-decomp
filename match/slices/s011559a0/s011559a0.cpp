@@ -333,14 +333,18 @@ void FUN_011563b0(void) {
     A16(0x16e7cc6) = 0;
 }
 
-// 0x01156480: not byte-exact; the byte-exact version is the lifted one in match/slices/s01156480/s01156480.cpp
+// six words of 0x015c3828.. offset by the argument into 0x016f16d4..
+extern "C" int g_base_15c3828[6];
+extern "C" int g_rebased_16f16d4[6];
+
+// @ 0x01156480
 void FUN_01156480(int param_1) {
-    A32(0x16f16d4) = A32(0x15c3828) + param_1;
-    A32(0x16f16d8) = A32(0x15c382c) + param_1;
-    A32(0x16f16dc) = A32(0x15c3830) + param_1;
-    A32(0x16f16e0) = A32(0x15c3834) + param_1;
-    A32(0x16f16e4) = A32(0x15c3838) + param_1;
-    A32(0x16f16e8) = A32(0x15c383c) + param_1;
+    g_rebased_16f16d4[0] = g_base_15c3828[0] + param_1;
+    g_rebased_16f16d4[1] = g_base_15c3828[1] + param_1;
+    g_rebased_16f16d4[2] = g_base_15c3828[2] + param_1;
+    g_rebased_16f16d4[3] = g_base_15c3828[3] + param_1;
+    g_rebased_16f16d4[4] = g_base_15c3828[4] + param_1;
+    g_rebased_16f16d4[5] = g_base_15c3828[5] + param_1;
 }
 
 // @ 0x011564e0

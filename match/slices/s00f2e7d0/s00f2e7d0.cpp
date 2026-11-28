@@ -21,6 +21,7 @@ extern "C" void H_dfdff0();   // 0x00DFDFE0 element payload copy (this+1 arg)
 extern "C" void H_dff130();   // 0x00DFF130 element copy-construct (this+1 arg)
 extern "C" void H_dff1a0();   // 0x00DFF1A0 element copy-construct (0x27e0)
 extern "C" void H_dff2b0();   // 0x00DFF2B0 move range (3 args cdecl)
+extern "C" void H_dff2f0();   // 0x00DFF2F0 move range for the 0x27e8 element (3 args cdecl)
 extern "C" void H_dfee80();   // 0x00DFEE80 element reset
 extern "C" void H_f2aac0();   // 0x00F2AAC0 element construct
 extern "C" void H_f2d010();   // 0x00F2D010 destroy range (3 args cdecl)
@@ -38,6 +39,7 @@ extern "C" void H_ed29b0();   // 0x00ED29B0 lower_bound
 extern "C" void H_ed3740();   // 0x00ED3740 insert
 extern "C" bool H_93a780();   // 0x0093A780 ReadInt32
 extern "C" void H_692f90();   // 0x00692F90 cVarListSerializer ctor
+extern "C" char g_varList_15af358[];  // 0x015af358 the serializer's field table
 extern "C" void H_693e10();   // 0x00693E10 cVarListSerializer serialize
 extern "C" void H_6a1c40();   // 0x006A1C40 cPropertyList ctor
 
@@ -64,7 +66,7 @@ extern wchar_t g_emptyW2[];
 // VObj: owner/stream object; only the vtable slots the targets use are named.
 struct VObj {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
-    virtual void s10(); virtual void s14(); virtual void s18();
+    virtual void s10(); virtual void s14();
     virtual VObj* V18();                 // +0x18
     virtual void V1c();                  // +0x1c
     virtual VObj* V20();                 // +0x20
@@ -228,31 +230,27 @@ int V238::AssignAt(void* value)
 struct E27e0 { char pad[0x27e0]; };
 struct V27e0 { E27e0* mpBegin; E27e0* mpEnd; E27e0* mpCapacity; };
 
-// 0x00f2f2e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f2f2e0/s00f2f2e0.cpp
+// @ 0x00f2f2e0
 int __fastcall V27e0_Erase(V27e0* self, int edx, E27e0* first, E27e0* last)
 {
-    E27e0* p = (E27e0*)((void*(__cdecl*)(void*, void*, void*))H_dff2b0)(last, self->mpEnd, first);
+    E27e0* end = self->mpEnd;
+    E27e0* newEnd = (E27e0*)((void*(__cdecl*)(void*, void*, void*))H_dff2b0)(last, end, first);
     E27e0* e = self->mpEnd;
-    while (p < e) {
+    for (E27e0* p = newEnd; p < e; p = (E27e0*)((char*)p + 0x27e0))
         ((TC0)H_dfce90)(p);
-        p = (E27e0*)((char*)p + 0x27e0);
-    }
-    self->mpEnd = (E27e0*)((char*)self->mpEnd +
-                           (((char*)last - (char*)first) / 0x27e0) * 0x27e0);
+    self->mpEnd = (E27e0*)((char*)self->mpEnd - (((char*)last - (char*)first) / 0x27e0) * 0x27e0);
     return (int)first;
 }
 
-// 0x00f2f340: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f2f340/s00f2f340.cpp
+// @ 0x00f2f340
 int __fastcall V27e8_Erase(V27e8* self, int edx, E27e8* first, E27e8* last)
 {
-    E27e8* p = (E27e8*)((void*(__cdecl*)(void*, void*, void*))H_dff2b0)(last, self->mpEnd, first);
+    E27e8* end = self->mpEnd;
+    E27e8* newEnd = (E27e8*)((void*(__cdecl*)(void*, void*, void*))H_dff2f0)(last, end, first);
     E27e8* e = self->mpEnd;
-    while (p < e) {
+    for (E27e8* p = newEnd; p < e; p = (E27e8*)((char*)p + 0x27e8))
         ((TC0)H_dfce90)((char*)p + 8);
-        p = (E27e8*)((char*)p + 0x27e8);
-    }
-    self->mpEnd = (E27e8*)((char*)self->mpEnd +
-                           (((char*)last - (char*)first) / 0x27e8) * 0x27e8);
+    self->mpEnd = (E27e8*)((char*)self->mpEnd - (((char*)last - (char*)first) / 0x27e8) * 0x27e8);
     return (int)first;
 }
 
@@ -418,27 +416,29 @@ void FUN_00f2f1b0(VObj* owner, V238* vec)
     owner->V1c();
 }
 
-// 0x00f2f4f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f2f4f0/s00f2f4f0.cpp  V534 deserialize loop
+// @ 0x00f2f4f0
 void FUN_00f2f4f0(VObj* owner, V534* vec)
 {
     ((TC2)H_f2efe0)(vec, vec->mpBegin, vec->mpEnd);
     unsigned count = 0;
     VObj* s = owner->V20();
-    ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(s->V18(), &count, 1, 0);
+    VObj* stream = s->V18();
+    ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(stream, &count, 1, 0);
     vec->set_capacity(count);
     for (unsigned i = 0; i < count; ++i) {
-        char tmp[0x534];
-        ((TC0)H_f2d330)(tmp);
-        ((TC1)H_692f90)(tmp + 0x14, 0);
-        ((TC1)H_693e10)(tmp, owner);
+        char item[0x534];
+        char reader[0xa14];         // cVarListSerializer over the item
+        ((TC0)H_f2d330)(item);
+        ((void (__thiscall*)(void*, void*, void*, unsigned))H_692f90)(reader, item, g_varList_15af358, 0x1a80d26);
+        ((TC1)H_693e10)(reader, owner);
         E534* end = vec->mpEnd;
         if (end < vec->mpCapacity) {
             vec->mpEnd = (E534*)((char*)end + 0x534);
-            if (end) ((TC1)H_dff130)(end, tmp);
+            if (end) ((TC1)H_dff130)(end, item);
         } else {
-            vec->Insert(end, *(E534*)tmp);
+            vec->Insert(end, *(E534*)item);
         }
-        ((TC0)H_dfce40)(tmp);
+        ((TC0)H_dfce40)(item);
     }
     owner->V1c();
 }

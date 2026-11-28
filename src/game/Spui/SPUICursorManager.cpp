@@ -722,28 +722,26 @@ bool CurMgr::DestroyEntry(void* it)
   return r;
 }
 
-// 0x008027e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008027e0/s008027e0.cpp
+// @ 0x008027e0
 void CurMgr::Refresh()
 {
   if (!*(uint8_t*)((char*)this + 0x40))
     return;
-  void* info;
-  if (*(int*)((char*)this + 0x58) < 1) {
-    info = *(void**)((char*)this + 0x30);
-    if (!info) {
-      if (*(uint8_t*)((char*)this + 0x42)) info = *(void**)((char*)this + 0x2c);
-      else info = *(void**)((char*)this + 0x34);
-      if (!info) goto set;
-    }
+  if (*(int*)((char*)this + 0x58) > 0) {
+    *(void**)((char*)this + 0x38) = *(void**)((char*)this + 0x3c);
   } else {
-    info = *(void**)((char*)this + 0x3c);
+    void* pick = *(void**)((char*)this + 0x30);
+    if (!pick) {
+      if (*(uint8_t*)((char*)this + 0x42)) pick = *(void**)((char*)this + 0x2c);
+      else pick = *(void**)((char*)this + 0x34);
+    }
+    if (pick)
+      *(void**)((char*)this + 0x38) = pick;
   }
-  *(void**)((char*)this + 0x38) = info;
-set:
-  info = *(void**)((char*)this + 0x38);
+  void* info = *(void**)((char*)this + 0x38);
   void* h = 0;
   if (info && (*(void**)((char*)info + 0x18) != 0 ||
-               (*(void**)info != *(void**)((char*)info + 4) && Sub_8026e0(info)))) {
+               (*(void**)info != *(void**)((char*)info + 4) && ((CurMgrStub*)(void*)this)->chk_008026e0(info)))) {
     h = *(void**)((char*)(*(void**)((char*)this + 0x38)) + 0x18);
   }
   void* c = SP_Canvas();

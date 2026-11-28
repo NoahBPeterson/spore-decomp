@@ -341,7 +341,6 @@ static inline bool BlockIsOurs(const void *p)
     return p != 0 && ((const u32 *)p)[-1] != 0;
 }
 extern "C" void *memmove(void *d, const void *s, u32 n);                // via [0x13cc480]
-extern "C" void  FUN_00b84e90(void *a, u32 b, void *c);                 // 0x00b84e90
 extern "C" u32   FUN_00921340(u32 n);                                   // 0x00921340
 struct Vec20B {
     u32 m0; u32 m4; u32 m8; u32 mc; u32 m10;
@@ -381,6 +380,8 @@ struct Vertex2DVec {
     Vertex2D *mpCap;     // +0x08
     Vertex2D *Assign(const Vertex2DVec *pSrc);          // 0x00b855e0
     Vertex2D *ReallocAssign(u32 n, const Vertex2D *pSrc, const Vertex2D *pSrcEnd); // 0x00b83be0
+    void      FUN_00b84e90(Vertex2D *pos, u32 n, const Vertex2D *pValue);        // 0x00b84e90 insert n copies
+    void      Resize(u32 n);                                                     // 0x00b85f30
 };
 struct TileMapLookup {
     u8   mPad00[0x0c];
@@ -3637,17 +3638,20 @@ void *SpVector20B::AssignN(u32 n, u32 unused)
     return this;
 }
 
-// 0x00b85f30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b85f30/s00b85f30.cpp
-void Vertex2DVec_Resize(void *pThis, u32 n)
+// @ 0x00b85f30
+void Vertex2DVec::Resize(u32 n)
 {
-    Vertex2DVec *p = (Vertex2DVec *)pThis;
-    u32 size = (u32)(p->mpEnd - p->mpBegin);
-    if (size < n) {
-        FUN_00b84e90(p->mpEnd, n - size, 0);
+    Vertex2D *pEnd = mpEnd;
+    Vertex2D *pBegin = mpBegin;
+    u32 size = (u32)(pEnd - pBegin);
+    if (n > size) {
+        Vertex2D value;     // default-constructed (left uninitialised)
+        FUN_00b84e90(pEnd, n - size, &value);
         return;
     }
-    FUN_720250_CopyVertex3D(p->mpEnd, p->mpEnd, p->mpBegin + n);
-    p->mpEnd = p->mpEnd + (p->mpEnd - (p->mpBegin + n));
+    Vertex2D *pNewEnd = pBegin + n;
+    FUN_720250_CopyVertex3D(pEnd, pEnd, pNewEnd);
+    mpEnd -= pEnd - pNewEnd;
 }
 
 // @ 0x00b85fb0
@@ -4602,24 +4606,27 @@ bool cPlanetModel_s00b8_bb70::FindClosestWater(const SVector3* pOrigin, float fD
     return RayCast(pOrigin, fDirection, pOut, 1.0f, true, 0);
 }
 
-// 0x00b8d2a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b8d2a0/s00b8d2a0.cpp
+// @ 0x00b8d2a0
 bool cPlanetModel_s00b8_d190::HandleMessage(uint32_t id, void* msg)
 {
-    if (id == 0x1b537e5) {
-        int32_t value = 0;
-        if (msg != 0) {
-            value = ((int32_t*)msg)[2];
+    if (id != 0x1b537e5) {
+        if (id != 0x44448ed) {
+            if (id == 0x45fe992) {
+                mField78 = 1;
+                return false;
+            }
+        } else {
+            mFieldEA = 1;
+            mField78 = 1;
         }
-        UpdateMinimap(0, 1, value);
-        return true;
+        return false;
     }
-    if (id == 0x44448ed) {
-        mFieldEA = 1;
-        mField78 = 1;
-    } else if (id == 0x45fe992) {
-        mField78 = 1;
+    int32_t value = 0;
+    if (msg != 0) {
+        value = ((int32_t*)msg)[2];
     }
-    return false;
+    UpdateMinimap(0, 1, value);
+    return true;
 }
 
 // @ 0x00b8d2f0

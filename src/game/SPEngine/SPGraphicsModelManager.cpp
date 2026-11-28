@@ -415,7 +415,7 @@ typedef bool (__cdecl *cOccluderCompare)(const cOccluder_s0074_5ac0&, const cOcc
 struct FloatKeyPair {
     float x, y;
     FloatKeyPair() {}
-    FloatKeyPair(const FloatKeyPair& v) { x = v.x; y = v.y; }
+    // (no user copy constructor: retail copies the pair as two dwords)
     const float& operator[](int i) const { return (&x)[i]; }
 };
 struct FloatKeyLess { bool operator()(const FloatKeyPair& a, const FloatKeyPair& b) const { return a[1] < b[1]; } };
@@ -495,13 +495,13 @@ struct CullModel {
     cSPBoundingBox_s0074_5ac0 mBox;    // +0x78
     unsigned char pad90[0x94 - 0x90];
 };
-struct SlotObj { void F(int idx, void* handle); };
+struct SlotObj { void F(int idx, void* info); };
 struct ObjD8 { void G(void* info); };
 struct MWInternal {
     unsigned char pad0[0x9c];
     SlotObj* mSlots[4];      // +0x9c
     unsigned char padAC[0xd8 - 0xac];
-    ObjD8* mD8;              // +0xd8
+    ObjD8 mD8;               // +0xd8 (embedded)
 };
 struct HullModel {
     unsigned char pad0[0xa8];
@@ -4320,15 +4320,16 @@ void PromotePairGt(FloatKeyPair* first, int topPosition, int heapSize, int posit
     FUN_00743f00(first, topPosition, position, value);
 }
 
-// 0x00745e80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00745e80/s00745e80.cpp
+// @ 0x00745e80
 // adjust_heap for the 8-byte pair with the less comparator.
-void FUN_00743f60(FloatKeyPair* first, int topPosition, int position, FloatKeyPair value); // 0x00743f60
+// promote_heap: the comparator is passed by value too (a 4-byte argument)
+void FUN_00743f60(FloatKeyPair* first, int topPosition, int position, FloatKeyPair value, FloatKeyLess compare); // 0x00743f60
 void PromotePairLt(FloatKeyPair* first, int topPosition, int heapSize, int position,
-                   FloatKeyPair value)
+                   FloatKeyPair value, FloatKeyLess compare)
 {
     int childPosition = (2 * position) + 2;
     for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
-        if (FloatKeyLess()(first[childPosition], first[childPosition - 1]))
+        if (compare(first[childPosition], first[childPosition - 1]))
             --childPosition;
         first[position] = first[childPosition];
         position = childPosition;
@@ -4337,7 +4338,7 @@ void PromotePairLt(FloatKeyPair* first, int topPosition, int heapSize, int posit
         first[position] = first[childPosition - 1];
         position = childPosition - 1;
     }
-    FUN_00743f60(first, topPosition, position, value);
+    FUN_00743f60(first, topPosition, position, value, compare);
 }
 
 // @ 0x00745f90
@@ -4431,18 +4432,18 @@ bool FilterModelFrustum(CullModel* model, void* culler, FrustumFilterArg* arg)
     return 0;
 }
 
-// 0x00746250: not byte-exact; the byte-exact version is the lifted one in match/slices/s00746250/s00746250.cpp
-void cModelWorld_SetMaterialInfo(void* /*this*/, void* handle, void* info, int idx)
+// @ 0x00746250
+void __stdcall cModelWorld_SetMaterialInfo(void* handle, void* info, int idx)
 {
-    MWInternal* p = handle ? (MWInternal*)((char*)handle - 8) : 0;
+    MWInternal* p = handle != 0 ? (MWInternal*)((char*)handle - 8) : 0;
     if (idx < 0) {
-        p->mD8->G(info);
+        p->mD8.G(info);
         return;
     }
     for (int i = 0; i < 4; ++i) {
         if (p->mSlots[i] == 0)
             return;
-        p->mSlots[i]->F(idx, handle);
+        p->mSlots[i]->F(idx, info);
     }
 }
 
