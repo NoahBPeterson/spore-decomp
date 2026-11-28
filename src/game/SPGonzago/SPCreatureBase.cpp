@@ -11997,23 +11997,22 @@ uint32_t cSPCreatureBase_s00c1_7350::CreateBodyEffectChecked(bool flag, uint32_t
     return 0;
 }
 
-// 0x00c17d60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c17d60/s00c17d60.cpp
+// @ 0x00c17d60
 uint32_t cSPCreatureBase_s00c1_7350::CreateBodyEffectChecked2(bool flag, uint32_t kind, uint32_t a, uint32_t e, uint32_t b)
 {
     if (flag != 0) {
-        if (mBody != 0) {
-            cEffectEntry* found = mBody->mAnim->FindEffect(e);
-            if (found != 0) {
-                cEffectSlot* eff = found->mEffect;
-                if (eff != 0 && eff->IsActive()) {
-                    return 0;
-                }
-            }
+        cBodyAnim* anim;
+        cEffectEntry* found;
+        cEffectSlot* eff;
+        // an effect of this kind already playing: nothing to do
+        if (mBody == 0 || (anim = mBody->mAnim, found = anim->FindEffect(e)) == 0 || (eff = found->mEffect) == 0 ||
+            !eff->IsActive()) {
+            BodyEffectNotify(e, 1);
+            return MakeBodyEffect(kind, a, e);
         }
-        BodyEffectNotify(e, 1);
-        return MakeBodyEffect(kind, a, e);
+    } else {
+        BodyEffectNotify(e, b);
     }
-    BodyEffectNotify(e, b);
     return 0;
 }
 
