@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SurfaceDecalManager.cpp  ?FUN_00afedf0@@YIXPAX00@Z  00afedf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
