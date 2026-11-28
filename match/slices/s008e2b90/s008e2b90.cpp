@@ -32,13 +32,12 @@ extern "C" void __fastcall FUN_008e2b90(char* self, int edx_unused)
     t1005 = (int)(t1003 + (int)256);
     *(int*)((char*)(t1003)) = (int)((int)g_01436ddc);
     if ((int)*(int*)((char*)(t1005) + 4) != t1005) {
-        goto L8e2bb0;
-        L8e2bb0:;
-        t1006 = (int)(*(int*)((char*)(t1003) + 52));
-        t1007 = (int)(*(int*)((char*)(t1003) + 260));
-        t1009 = (int)(*(int*)((char*)(t1007) + 20));
-        ((il2c_vc0*)(t1006))->s2((int)(t1009));
-        if ((int)*(int*)((char*)(t1005) + 4) != t1005) goto L8e2bb0;
+        do {
+            t1006 = (int)(*(int*)((char*)(t1003) + 52));
+            t1007 = (int)(*(int*)((char*)(t1003) + 260));
+            t1009 = (int)(*(int*)((char*)(t1007) + 20));
+            ((il2c_vc0*)(t1006))->s2((int)(t1009));
+        } while ((int)*(int*)((char*)(t1005) + 4) != t1005);
     }
     t1014 = (int)(t1003 + (int)8);
     t1015 = (int)(t1014);

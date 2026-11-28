@@ -2475,7 +2475,7 @@ struct cBigElement {
 struct cBigVector {
     void* mpBegin;                                           // +0x00
     void* mpEnd;                                             // +0x04
-    void Erase(void* first, void* last);
+    void* Erase(void* first, void* last);
 };
 // ---- items of slice s00b06e10 end
 
@@ -3496,6 +3496,7 @@ void BeamMgr2::UpdateBeams()
     float radius = 20.0f;
     Vec3_s00b0_a590 scratch;
     unsigned mode = GetCurrentGameMode();
+    bool useCamera = false;
     if (mode == 0x1654c05) {
         radius = 25.0f;
         Avatar* av = GetNounManager_s00b0_a590()->GetAvatar();
@@ -3514,27 +3515,27 @@ void BeamMgr2::UpdateBeams()
             target.y = lp->y + n.y;
             second = *loc->GetPosition();
             pSecond = &second;
-            goto done;
         } else {
             SpaceToolData* tool = SpaceGameGet()->GetPlayerInventory()->GetTool();
             if (tool && tool->HasFlag() && tool->GetStrategy() && tool->area) {
                 Vec3_s00b0_a590 end;
                 tool->area->GetEndPoints(&scratch, &end);
                 target = end;
-                goto done;
+            } else {
+                useCamera = true;
             }
         }
-        goto dflt;
     } else if (mode == 0x1654c01) {
-    dflt:
-        target.x = camDir.x * 20.0f + camPos.x;
-        target.y = camDir.y * 20.0f + camPos.y;
-        target.z = camDir.z * 20.0f + camPos.z;
+        useCamera = true;
     } else {
         const Vec3_s00b0_a590* r = GetAimSource()->GetPoint(&scratch, 1, g_zeroVec);
         target = *r;
     }
-done:
+    if (useCamera) {   // a point 20 units along the camera's direction
+        target.x = camDir.x * 20.0f + camPos.x;
+        target.y = camDir.y * 20.0f + camPos.y;
+        target.z = camDir.z * 20.0f + camPos.z;
+    }
 
     PtrVec_s00b0_a590 v;
     v.zero = 0;
@@ -7471,16 +7472,21 @@ void ModelList::F06cd0()
 }
 
 void* __cdecl destroy_range_big_s06(void* src, void* end, void* dst); // 0x00b03f10 (slice view: declared only)
-// 0x00b07140: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b07140/s00b07140.cpp
-void cBigVector::Erase(void* first, void* last)
+// @ 0x00b07140
+void* cBigVector::Erase(void* first, void* last)
 {
-    cBigElement* p = (cBigElement*)destroy_range_big_s06(last, mpEnd, first);
+    void* oldEnd = mpEnd;
+    cBigElement* p = (cBigElement*)destroy_range_big_s06(last, oldEnd, first);
     cBigElement* end = (cBigElement*)mpEnd;
-    while (p < end) {
-        ((void (__thiscall*)(cBigElement*, int))((void**)p->mpVtable)[2])(p, 0);
-        p = (cBigElement*)((char*)p + 0x80);
+    cBigElement* cur = p;
+    if (p < end) {
+        do {
+            ((void (__thiscall*)(cBigElement*, int))((void**)cur->mpVtable)[2])(cur, 0);
+            cur = (cBigElement*)((char*)cur + 0x80);
+        } while (cur < end);
     }
     mpEnd = (void*)((char*)mpEnd + (((char*)last - (char*)first) >> 7) * -0x80);
+    return first;
 }
 
 // @ 0x00b072d0

@@ -343,7 +343,7 @@ static void ReleaseSkinModel(cMWModel* obj)
         obj->mRefCount = rc - 1;
 }
 
-// 0x007b4b10: not byte-exact; the byte-exact version is the lifted one in match/slices/s007b4b10/s007b4b10.cpp
+// 0x007b4b10: not byte-exact; the byte-exact version is in src/game/SPEngine/SPGraphicsThumbnailManager.cpp
 void cThumbnailManager::SetTerrainFilterRects(Point2* a, Point2* b, Point2* c, int d)
 {
     if (!m10d1)

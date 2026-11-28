@@ -721,12 +721,13 @@ public:
 	hkLinearCastCollisionInput m_shapeInput;             // +0x20
 };
 
-// 0x010cc7d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s010cc7d0/s010cc7d0.cpp
+// @ 0x010cc7d0
 hkReal hkWorldLinearCaster::addBroadPhaseHandle(const hkBroadPhaseHandle* broadPhaseHandle, int castIndex)
 {
 	const hkTypedBroadPhaseHandle* handle = (const hkTypedBroadPhaseHandle*)broadPhaseHandle;
-	const hkCollidable* collB = (const hkCollidable*)((const char*)handle + handle->m_ownerOffset);
-	const hkShape* shapeB = collB->m_shape;
+	int ownerOffset = handle->m_ownerOffset;
+	const hkShape* shapeB = ((const hkCollidable*)((const char*)handle + ownerOffset))->m_shape;
+	const hkCollidable* collB = (const hkCollidable*)((const char*)handle + ownerOffset);
 	if (shapeB != 0 && m_collidableA != collB)
 	{
 		if (m_filter->isCollisionEnabled(*m_collidableA, *collB))
@@ -736,6 +737,7 @@ hkReal hkWorldLinearCaster::addBroadPhaseHandle(const hkBroadPhaseHandle* broadP
 			int agentIndex = d->m_agent2Types[m_typeA][typeB];
 			d->m_agent2Func[agentIndex].m_linearCastFunc(*m_collidableA, *collB, m_shapeInput, *m_castCollector, m_startPointCollector);
 		}
+		return m_castCollector->m_earlyOutDistance;
 	}
 	return m_castCollector->m_earlyOutDistance;
 }

@@ -14,8 +14,6 @@ extern "C" void __fastcall FUN_00a355e0(char* self, int edx_unused, int a4)
     int t1010;
     t1001 = (int)((int)(a4));
     t1002 = (int)(t1001);
-    goto La355f0;
-    La355f0:;
     t1008 = (int)strlen((const char*)(t1002));
     t1009 = (int)(t1008 + t1001);
     t1010 = (int)((int)(self) + (int)16);

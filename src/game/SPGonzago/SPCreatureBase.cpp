@@ -10722,17 +10722,18 @@ cContentValidationSummarizer* GetContentValidationSummarizer()
     p->f();
     return sSingleton;}
 
-// 0x00c144e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c144e0/s00c144e0.cpp
+extern const char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
+extern const char g_allocFile_13ebb38[];       // 0x013ebb38 EASTL allocator.h path
+
+// @ 0x00c144e0
 void* Pool_s00c1_4350::Alloc(uint32_t* out)
 {
     PoolNode* node = mpFree;
-    if (node == 0) {
-        node = (PoolNode*)EAAllocate(
-            mnAllocSize, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    } else {
+    if (node != 0) {
         mpFree = (PoolNode*)node->mNext;
+    } else {
+        int size = mnAllocSize;
+        node = (PoolNode*)EAAllocate(size, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
     }
     if (node != 0) {
         node->mNext = out[0];
@@ -11056,25 +11057,29 @@ void CreatureBase_s00c1_4350::NotifySummarizer()
     ((cSpatialObject_s00c1_4350*)((char*)this + 0xc0))->FUN_c421b0(c);
 }
 
-// 0x00c14e70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c14e70/s00c14e70.cpp
-void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t* key)
-{
-    struct Hash {
-        uint32_t pad0;       // +0x00
-        void** mpBuckets;    // +0x04
-        uint32_t mnIndex;    // +0x08
-    };
-    Hash* h1 = (Hash*)((uint8_t*)self + 0xcc8);
-    void* it1 = 0;
-    VtFind(h1, &it1, key);
-    if (it1 != (void*)h1->mpBuckets[h1->mnIndex])
-        return *(void**)((char*)it1 + 4);
+// @ 0x00c14e70
+struct TextStyleIter { void* mpNode; void** mpBucket; };
+struct TextStyleHash {                       // eastl hash_map<uint32_t, void*>
+    uint32_t pad0;                           // +0x00
+    void** mpBuckets;                        // +0x04
+    uint32_t mnIndex;                        // +0x08
+    TextStyleIter* find(TextStyleIter* out, const uint32_t* key);   // 0x00645ed0 (thiscall)
+};
 
-    Hash* h2 = (Hash*)((uint8_t*)self + 0xd68);
-    void* it2 = 0;
-    VtFind(h2, &it2, key);
-    if (it2 != (void*)h2->mpBuckets[h2->mnIndex])
-        return *(void**)((char*)it2 + 4);
+void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t key)
+{
+    TextStyleIter it;
+    TextStyleHash* h1 = (TextStyleHash*)((uint8_t*)self + 0xcc8);
+    h1->find(&it, &key);
+    if (it.mpNode != h1->mpBuckets[h1->mnIndex])
+        return *(void**)((char*)it.mpNode + 4);
+
+    TextStyleHash* h2 = (TextStyleHash*)((uint8_t*)self + 0xd68);
+    TextStyleIter* r = h2->find(&it, &key);
+    void* node = r->mpNode;
+    it.mpBucket = r->mpBucket;   // retail writes the bucket back into `it` (it never reads it again)
+    if (node != h2->mpBuckets[h2->mnIndex])
+        return *(void**)((char*)node + 4);
     return 0;
 }
 
@@ -11975,47 +11980,43 @@ uint32_t cSPCreatureBase_s00c1_7350::CreateBodyEffect(uint32_t kind, uint32_t a,
     return 0;
 }
 
-// 0x00c17cc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c17cc0/s00c17cc0.cpp
+// @ 0x00c17cc0
 uint32_t cSPCreatureBase_s00c1_7350::CreateBodyEffectChecked(bool flag, uint32_t kind, uint32_t a, uint32_t e, uint32_t b)
 {
     if (flag != 0) {
-        if (mBody != 0) {
-            cEffectEntry* found = mBody->mAnim->FindEffect(e);
-            if (found != 0) {
-                cEffectSlot* eff = found->mEffect;
-                if (eff != 0 && eff->IsActive()) {
-                    return 0;
-                }
-            }
+        cBodyAnim* anim;
+        cEffectEntry* found;
+        cEffectSlot* eff;
+        // an effect of this kind already playing: nothing to do
+        if (mBody == 0 || (anim = mBody->mAnim, found = anim->FindEffect(e)) == 0 || (eff = found->mEffect) == 0 ||
+            !eff->IsActive()) {
+            BodyEffectNotify(e, 1);
+            uint32_t part;
+            if (QueryCreatureBodyParts(this, kind, &part, 1) != 0)
+                return MakeBodyEffect(part, a, e);
         }
-        BodyEffectNotify(e, 1);
-        uint32_t part;
-        if (QueryCreatureBodyParts(this, kind, &part, 1) != 0) {
-            return MakeBodyEffect(part, a, e);
-        }
-        return 0;
+    } else {
+        BodyEffectNotify(e, b);
     }
-    BodyEffectNotify(e, b);
     return 0;
 }
 
-// 0x00c17d60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c17d60/s00c17d60.cpp
+// @ 0x00c17d60
 uint32_t cSPCreatureBase_s00c1_7350::CreateBodyEffectChecked2(bool flag, uint32_t kind, uint32_t a, uint32_t e, uint32_t b)
 {
     if (flag != 0) {
-        if (mBody != 0) {
-            cEffectEntry* found = mBody->mAnim->FindEffect(e);
-            if (found != 0) {
-                cEffectSlot* eff = found->mEffect;
-                if (eff != 0 && eff->IsActive()) {
-                    return 0;
-                }
-            }
+        cBodyAnim* anim;
+        cEffectEntry* found;
+        cEffectSlot* eff;
+        // an effect of this kind already playing: nothing to do
+        if (mBody == 0 || (anim = mBody->mAnim, found = anim->FindEffect(e)) == 0 || (eff = found->mEffect) == 0 ||
+            !eff->IsActive()) {
+            BodyEffectNotify(e, 1);
+            return MakeBodyEffect(kind, a, e);
         }
-        BodyEffectNotify(e, 1);
-        return MakeBodyEffect(kind, a, e);
+    } else {
+        BodyEffectNotify(e, b);
     }
-    BodyEffectNotify(e, b);
     return 0;
 }
 
@@ -13851,17 +13852,18 @@ cVObj* cSPCreatureBase_s00c1_c9f0::FUN_00c1d460(u32 a, u32 b)
     return local;
 }
 
-// 0x00c1d5e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c1d5e0/s00c1d5e0.cpp
+// @ 0x00c1d5e0
 i32 cSPCreatureBase_s00c1_c9f0::FUN_00c1d5e0(char a, u32 b, u32 c)
 {
     if (a != 0) {
         cVObj* p = FUN_00c14e70(c);
-        if (p != 0 && p->v10() != 0)
-            return 0;
+        if (p == 0 || p->v10() == 0) {
+            FUN_00c17350(c, 0);
+            return (i32)FUN_00c1d460(b, c);
+        }
+    } else {
         FUN_00c17350(c, 0);
-        return (i32)FUN_00c1d460(b, c);
     }
-    FUN_00c17350(c, 0);
     return 0;
 }
 

@@ -4241,14 +4241,18 @@ void tRefVec::insert(tAutoRef* pPos, uint32_t n, tAutoRef* pValue)
     }
 }
 
-// 0x00c798a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c798a0/s00c798a0.cpp
+// @ 0x00c798a0
 tPair28* tPairVec::erase(tPair28* pFirst, tPair28* pLast)
 {
-    tPair28* pNewEnd = (tPair28*)FUN_00c771e0(pLast, mpEnd, pFirst);
+    tPair28* pOldEnd = mpEnd;
+    tPair28* pNewEnd = (tPair28*)FUN_00c771e0(pLast, pOldEnd, pFirst);
     tPair28* pEnd = mpEnd;
-    while (pNewEnd < pEnd) {
-        pNewEnd->mTimer.~cGonzagoTimer();
-        ++pNewEnd;
+    tPair28* p = pNewEnd;
+    if (pNewEnd < pEnd) {
+        do {
+            p->mTimer.~cGonzagoTimer();
+            ++p;
+        } while (p < pEnd);
     }
     mpEnd -= pLast - pFirst;
     return pFirst;

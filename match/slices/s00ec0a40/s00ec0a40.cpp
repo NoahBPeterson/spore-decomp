@@ -1,6 +1,7 @@
 // Slice s00ec0a40 -- behavior-tree "stimulus" evaluators over SP::cCombatant / cSPCreatureBase.
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 #include "types.h"
+#include <string.h>
 
 typedef unsigned int  uint;
 typedef unsigned char u8;
@@ -486,35 +487,51 @@ double __cdecl FUN_00ec1610(void* self_, void* a2, void* a3, void* a5, void* sti
 }
 
 // ================================================================ 0x00ec1670
-// 0x00ec1670: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ec1670/s00ec1670.cpp
+// @ 0x00ec1670
+struct IGroupOwner_ec1670 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual u8 IsDisabled();                          // +0x2c
+};
+struct IStimulusTarget_ec1670 {
+#define V_(n) virtual void v##n();
+    V_(00) V_(04) V_(08) V_(0c) V_(10) V_(14) V_(18) V_(1c) V_(20) V_(24) V_(28) V_(2c) V_(30) V_(34) V_(38) V_(3c)
+    V_(40) V_(44) V_(48) V_(4c) V_(50) V_(54) V_(58) V_(5c) V_(60) V_(64) V_(68) V_(6c) V_(70) V_(74) V_(78) V_(7c)
+    V_(80) V_(84) V_(88) V_(8c) V_(90) V_(94) V_(98) V_(9c) V_(a0) V_(a4) V_(a8) V_(ac) V_(b0) V_(b4)
+#undef V_
+    virtual IGroupOwner_ec1670* GetGroup(const void* tag);   // +0xb8
+};
+struct Emitter_ec1670 { void* FUN_00bc97f0(int a, int b, float f, void* c); };   // thiscall
+extern char g_tag_17f243b[];                                                    // 0x017f243b
 double __cdecl FUN_00ec1670(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
     if (!FUN_00ec0d00(s, p)) return 0.0;
-    uint kind = p[1];
+    uint* key = p + 1;
+    uint kind = *key;
     if (kind != 0 && kind != 1 && kind != 2 && kind != 8) {
-        int* d = (int*)(s + 0x688);
-        for (int i = 0; i < 8; ++i) d[i] = (int)p[i];
+        memcpy(s + 0x688, p, 0x20);
         return 1.0;
     }
-    Key2 lk; lk.a = p[1]; lk.b = p[2];
-    {
-        void* v = ((H_00c7d070*)(s + 0x670))->Beg();
-        char** beg = *(char***)v;
-        char** end = *(char***)((char*)v + 4);
-        for (; beg != end; ++beg) {
-            char* cp = *beg;
-            if (cp == 0) continue;
-            char* g = (char*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)cp + 0xb8))(cp, 0x17f243b);
-            if (g == 0) continue;
-            if ((*(u8(__thiscall**)(char*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (!FUN_00c7d090((uint*)&lk, g)) continue;
-            if (*p == 4 && !FUN_00ec0c90(g, p + 1)) continue;
-            FUN_00bc97f0((char*)*(void**)(s + 0xb4c) + 8, 0, 0x10000000, g_f1486110, g);
-            int* d = (int*)(s + 0x688);
-            for (int i = 0; i < 8; ++i) d[i] = (int)p[i];
-            return 1.0;
-        }
+    void* v = ((H_00c7d070*)(s + 0x670))->Beg();
+    char** cur = *(char***)v;
+    char** end = *(char***)((char*)v + 4);
+    Key2 lk; lk.a = key[0]; lk.b = key[1];
+    if (cur != end) {
+        do {
+            char* cp = *cur;
+            if (cp != 0) {
+                IGroupOwner_ec1670* g = ((IStimulusTarget_ec1670*)cp)->GetGroup(g_tag_17f243b);
+                if (g != 0 && !g->IsDisabled() && FUN_00c7d090(g, &lk) &&
+                    (*p != 4 || FUN_00ec0c90(g, key))) {
+                    ((Emitter_ec1670*)((char*)*(void**)(s + 0xb4c) + 8))->FUN_00bc97f0(0, 0x10000000, g_f1486110, g);
+                    memcpy(s + 0x688, p, 0x20);
+                    return 1.0;
+                }
+            }
+            ++cur;
+        } while (cur != end);
     }
     return 0.0;
 }

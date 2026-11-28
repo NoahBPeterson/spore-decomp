@@ -96,6 +96,7 @@ struct RBTree
     u32 unk18;      // +0x18
 
     void FindBounds(HIter* out, const int* key);
+    Node* NewNode(const Node* src, void* parent);   // 0x00af08e0
     Node* Clone(Node* src, void* parent);
 };
 struct HashTable
@@ -1538,7 +1539,7 @@ public:
 // ---- items of slice s00afef10 end
 
 // @ 0x00af08e0
-__declspec(noinline) Node* __stdcall NewNode(const Node* src, void* parent)
+Node* RBTree::NewNode(const Node* src, void* parent)
 {
     Node* n = (Node*)EAAllocate(0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
     if (&n->key)
@@ -1597,7 +1598,7 @@ void __thiscall RBTree::FindBounds(HIter* out, const int* key)
     }
     *out = res;}
 
-// 0x00af09a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00af09a0/s00af09a0.cpp
+// @ 0x00af09a0
 Node* __thiscall RBTree::Clone(Node* src, void* parent)
 {
     Node* head = NewNode(src, parent);
@@ -4642,13 +4643,16 @@ SP::cActionCircle_s00af_ab70::tSlot* SP::cActionCircle_s00af_ab70::FindClosestFr
   return &mSlots.mpBegin[index];
 }
 
-// 0x00afc0d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00afc0d0/s00afc0d0.cpp
+// @ 0x00afc0d0
 tSlot* cSlotVec::EraseRange(tSlot* pFirst, tSlot* pLast)
 {
-    tSlot* pNewEnd = (tSlot*)FUN_00afa430(pLast, mpEnd, pFirst);
-    if (pNewEnd < mpEnd) {
+    tSlot* pOldEnd = mpEnd;
+    tSlot* pNewEnd = (tSlot*)FUN_00afa430(pLast, pOldEnd, pFirst);
+    tSlot* pEnd = mpEnd;
+    if (pNewEnd < pEnd) {
+        uint32_t bytes = (uint32_t)((char*)pEnd - (char*)pNewEnd);
         int32_t* pi = (int32_t*)((char*)pNewEnd + 4);
-        uint32_t n = ((uint32_t)((char*)mpEnd - (char*)pNewEnd) - 1) / 0x18 + 1;
+        uint32_t n = (bytes - 1) / 0x18 + 1;
         do {
             if (*pi != 0) {
                 int32_t pObj = *pi;
@@ -4658,7 +4662,7 @@ tSlot* cSlotVec::EraseRange(tSlot* pFirst, tSlot* pLast)
             n = n - 1;
         } while (n != 0);
     }
-    mpEnd += (pLast - pFirst);
+    mpEnd -= (pLast - pFirst);
     return pFirst;
 }
 

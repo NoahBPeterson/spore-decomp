@@ -632,7 +632,7 @@ extern unsigned long g_hkThreadMemoryTls;     // 0x016e4174
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 #endif
 
-// 0x01103bc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s01103bc0/s01103bc0.cpp  hkAgent1nMachine_Create  (a track starts with one sector that only holds the end marker)
+// @ 0x01103bc0
 void __cdecl hkAgent1nMachine_Create(hkAgent1nTrack& track)
 {
     track.m_sectorsSize = 0;
@@ -641,10 +641,12 @@ void __cdecl hkAgent1nMachine_Create(hkAgent1nTrack& track)
     }
     track.m_sectorsSize++;
     hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-    uint32_t* chunk = (uint32_t*)tm->m_freeListHead;
-    if (chunk) {
+    void** head = (void**)tm->m_freeListHead;
+    uint32_t* chunk;
+    if (head) {
         tm->m_numFreeChunks--;
-        tm->m_freeListHead = *(void***)chunk;
+        tm->m_freeListHead = (void**)*head;
+        chunk = (uint32_t*)head;
     } else {
         chunk = (uint32_t*)hkMemory::s_instance->allocateChunkFromSizeClass(0xc, 0x1c);
     }

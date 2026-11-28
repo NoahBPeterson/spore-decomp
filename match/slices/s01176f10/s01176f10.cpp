@@ -12,9 +12,9 @@ extern "C" int __cdecl FUN_01176f10(int a4)
     int t1001;
     int t1002;
     int t1004;
-    int t1008;
+    int t1006;
     int t1009;
-    int t1012;
+    int t1010;
     int t1013;
     int t1017;
     int t1018;
@@ -24,12 +24,14 @@ extern "C" int __cdecl FUN_01176f10(int a4)
         return (int)(t1002);
     }
     t1004 = (int)(t1001 + (int)44);
-    t1008 = (int)FUN_011815d0((unsigned int)(t1004), (unsigned int)((int)(-1)), (unsigned int)((int)21), (unsigned int)((int)g_014dd6b8), (unsigned int)((int)117));
-    if (t1008 <= (int)0) {
+    t1006 = (int)FUN_011815d0((unsigned int)(t1004), (unsigned int)((int)(-1)), (unsigned int)((int)21), (unsigned int)((int)g_014dd6b8), (unsigned int)((int)117));
+    if (t1006 <= (int)0) {
         t1009 = (int)(*(int*)((char*)(t1001) + 4));
         if (t1009 != (int)0) {
-            t1012 = (int)((int (__cdecl*)(int, int, int, int, int, int))(t1009))((int)(t1001), (int)((int)1), (int)((int)0), (int)((int)0), (int)((int)0), (int)((int)1));
-            if (t1012 <= (int)0) goto L1176f80;
+            t1010 = (int)((int (__cdecl*)(int, int, int, int, int, int))(t1009))((int)(t1001), (int)((int)1), (int)((int)0), (int)((int)0), (int)((int)0), (int)((int)1));
+            if (t1010 <= (int)0) {
+                return (int)(t1010);
+            }
         }
         t1013 = (int)(t1001 + (int)56);
         FUN_011842c0((unsigned int)((int)0), (unsigned int)(t1001), (unsigned int)(t1013));
@@ -42,7 +44,6 @@ extern "C" int __cdecl FUN_01176f10(int a4)
             }
         }
     }
-    t1012 = (int)((int)1);
-    L1176f80:;
-    return (int)(t1012);
+    t1010 = (int)((int)1);
+    return (int)(t1010);
 }

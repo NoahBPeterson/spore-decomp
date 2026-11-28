@@ -30,14 +30,13 @@ extern "C" void __cdecl FUN_0113f940(void)
                     t1007 = (int)(*(int*)((char*)(t1005) + 84));
                     t1008 = (int)(*(int*)((char*)(t1003)));
                     t1005 = (int)((int (__cdecl*)(int, int, int))(t1007))((int)(t1004), (int)(t1008), (int)(t1006));
-                    goto L113f988;
+                } else {
+                    t1011 = (int)(*(int*)((char*)(t1005) + 88));
+                    t1012 = (int)(*(int*)((char*)(t1003)));
+                    t1013 = (int)(*(int*)((char*)(t1005) + 80));
+                    t1005 = (int)((int (__cdecl*)(int, int))(t1013))((int)(t1012), (int)(t1011));
                 }
-                t1011 = (int)(*(int*)((char*)(t1005) + 88));
-                t1012 = (int)(*(int*)((char*)(t1003)));
-                t1013 = (int)(*(int*)((char*)(t1005) + 80));
-                t1005 = (int)((int (__cdecl*)(int, int))(t1013))((int)(t1012), (int)(t1011));
             }
-            L113f988:;
             t1001 = (int)(t1001 + (int)1);
             t1003 = (int)(t1003 + (int)8);
         } while (t1001 < (int)(*(int*)g_016e7cc8));

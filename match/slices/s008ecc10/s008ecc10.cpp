@@ -23,7 +23,7 @@ extern "C" int __stdcall FUN_008ecc10(int a4, int a8, int a12)
     int t1012;
     int t1013;
     int t1015;
-    int t1019;
+    int t1017;
     int t1020;
     int t1021;
     int t1022;
@@ -46,25 +46,22 @@ extern "C" int __stdcall FUN_008ecc10(int a4, int a8, int a12)
             t1011 = (int)(t2);
             t1012 = (int)(*(int*)((char*)(t1011) + t1002));
             t1013 = (int)(*(int*)((char*)(t1012) + 4));
-            if (t1013 != (int)0) {
-                t1015 = (int)((int)(a4));
-                t1019 = (int)((il2c_vc0*)(t1013))->s1((int)(t1015), (int)((int)0));
-                if ((unsigned char)(t1019) == (unsigned char)0) goto L8ecc78;
+            if (t1013 == (int)0 || (t1015 = (int)((int)(a4)), t1017 = (int)((il2c_vc0*)(t1013))->s1((int)(t1015), (int)((int)0)), (unsigned char)(t1017) != (unsigned char)0)) {
+                t1020 = (int)(*(int*)((char*)(t1001)));
+                t1021 = (int)(*(int*)((char*)(t1010) + 4));
+                t1022 = (int)(t1020 + t1011);
+                if ((unsigned int)(t1021) < (unsigned int)*(int*)((char*)(t1010) + 8)) {
+                    t1023 = (int)(t1021 + (int)4);
+                    *(int*)((char*)(t1010) + 4) = (int)(t1023);
+                    if (t1021 != (int)0) {
+                        t1024 = (int)(*(int*)((char*)(t1022)));
+                        *(int*)((char*)(t1021)) = (int)(t1024);
+                    }
+                } else {
+                    t1025 = (int)(t1010);
+                    ((C_00899480*)(t1025))->FUN_00899480((unsigned int)(t1021), (unsigned int)(t1022));
+                }
             }
-            t1020 = (int)(*(int*)((char*)(t1001)));
-            t1021 = (int)(*(int*)((char*)(t1010) + 4));
-            t1022 = (int)(t1020 + t1011);
-            if ((unsigned int)(t1021) < (unsigned int)*(int*)((char*)(t1010) + 8)) {
-                t1023 = (int)(t1021 + (int)4);
-                *(int*)((char*)(t1010) + 4) = (int)(t1023);
-                if (t1021 == (int)0) goto L8ecc78;
-                t1024 = (int)(*(int*)((char*)(t1022)));
-                *(int*)((char*)(t1021)) = (int)(t1024);
-                goto L8ecc78;
-            }
-            t1025 = (int)(t1010);
-            ((C_00899480*)(t1025))->FUN_00899480((unsigned int)(t1021), (unsigned int)(t1022));
-            L8ecc78:;
             t1002 = (int)(*(int*)((char*)(t1001)));
             t1029 = (int)(*(int*)((char*)(t1001) + 4));
             t1030 = (int)(t1029 - t1002);

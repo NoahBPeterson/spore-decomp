@@ -45,27 +45,28 @@ extern "C" void __fastcall FUN_010377f0(char* self, int edx_unused, int a4)
     int t1050;
     t1002 = (int)((int)(self));
     t1003 = (int)((C_01021080*)((int)(self)))->FUN_01021080();
-    switch ((unsigned int)(t1003)) { case 1: goto L1037815; case 2: goto L1037802; default: goto L103781a; }
-    goto L1037802;
-    goto L1037815;
-    goto L103781a;
-    L1037802:;
-    FUN_01037760();
-    t1011 = (int)((int)(a4));
-    t1012 = (int)(t1002);
-    ((C_01034d40*)(t1012))->FUN_01034d40((unsigned int)(t1011));
-    goto L103781a;
-    L1037815:;
-    FUN_01036af0();
-    L103781a:;
+    switch ((unsigned int)(t1003)) {
+      case 2:
+        FUN_01037760();
+        t1011 = (int)((int)(a4));
+        t1012 = (int)(t1002);
+        ((C_01034d40*)(t1012))->FUN_01034d40((unsigned int)(t1011));
+        break;
+      case 1:
+        FUN_01036af0();
+    }
     if ((unsigned char)(*(unsigned char*)g_016e06de) != (unsigned char)0) {
         t1019 = (int)FUN_01021080();
         if (t1019 == (int)0) {
             t1022 = (int)FUN_01021260();
-            if (t1022 == (int)0) goto L10378e9;
+            if (t1022 == (int)0) {
+                return;
+            }
             t1025 = (int)(t1022);
             t1022 = (int)((C_008414c0*)(t1025))->FUN_008414c0();
-            if (t1022 == (int)0) goto L10378e9;
+            if (t1022 == (int)0) {
+                return;
+            }
             t1028 = (int)(t1022);
             ((C_00a6c9f0*)(t1028))->FUN_00a6c9f0((unsigned int)((int)g_016df344), (unsigned int)((int)g_015b77b4), (float)((float)(*(float*)g_0149996c)), (unsigned int)((int)0));
         }
@@ -95,6 +96,5 @@ extern "C" void __fastcall FUN_010377f0(char* self, int edx_unused, int a4)
     *(int*)&(a4) = (int)((int)0);
     ((il2c_vc0*)((t1002 + (int)(200))))->s1((int)((int)(a4)));
     return;
-    L10378e9:;
     return;
 }

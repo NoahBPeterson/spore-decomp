@@ -5070,9 +5070,39 @@ void ItemList::Fn(int a, int b, int c, int d)
 void partial_007b4a50(void)
 {}
 
-// 0x007b4b10: not byte-exact; the byte-exact version is the lifted one in match/slices/s007b4b10/s007b4b10.cpp
-void partial_007b4b10(void)
-{}
+// the thumbnail manager's three outline segments (+0x10d4/+0x10d8/+0x10dc) and their draw call
+struct ThumbPoint_7b4b10 { int x, y; };
+struct ThumbSegment_7b4b10 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual int Draw(int a, int b, const void* style, int arg);  // +0x0c
+    int pad04[3];
+    ThumbPoint_7b4b10 from;   // +0x10
+    int pad18;
+    ThumbPoint_7b4b10 to;     // +0x1c
+};
+
+// @ 0x007b4b10
+// Draws the triangle a-b-c as three segments when the outline is enabled (+0x10d1).
+void __fastcall DrawThumbTriangle(char* mgr, int /*edx*/, const ThumbPoint_7b4b10* a,
+                                  const ThumbPoint_7b4b10* b, const ThumbPoint_7b4b10* c, int arg)
+{
+    if (*(unsigned char*)(mgr + 0x10d1) != 0) {
+        int style[4];
+        style[0] = *(int*)(mgr + 0x10e0);
+        style[1] = 0;
+        style[2] = 0;
+        style[3] = 0;
+        (*(ThumbSegment_7b4b10**)(mgr + 0x10d4))->from = *a;
+        (*(ThumbSegment_7b4b10**)(mgr + 0x10d4))->to = *b;
+        (*(ThumbSegment_7b4b10**)(mgr + 0x10d4))->Draw(0, 0, style, arg);
+        (*(ThumbSegment_7b4b10**)(mgr + 0x10d8))->from = *b;
+        (*(ThumbSegment_7b4b10**)(mgr + 0x10d8))->to = *c;
+        (*(ThumbSegment_7b4b10**)(mgr + 0x10d8))->Draw(0, 0, style, arg);
+        (*(ThumbSegment_7b4b10**)(mgr + 0x10dc))->from = *c;
+        (*(ThumbSegment_7b4b10**)(mgr + 0x10dc))->to = *a;
+        (*(ThumbSegment_7b4b10**)(mgr + 0x10dc))->Draw(0, 0, style, arg);
+    }
+}
 
 // @ 0x007b4c10
 void Bounds6::Expand(const Vector3* p, int n, int stride)

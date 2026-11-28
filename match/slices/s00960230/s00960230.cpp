@@ -91,18 +91,20 @@ extern "C" void __fastcall FUN_00960230(char* self, int edx_unused, int a4)
     int t1027;
     t1000 = (int)((int)(a4));
     t1004 = (int)((int)(self));
-    if (t1000 != (int)0) {
-        t1005 = (int)(t1000 + (int)(-4));
-        if (t1005 == (int)0) goto L960252;
-        t1008 = (int)(t1005);
-        ((il2c_vc0*)(t1008))->s0();
-        t1012 = (int)(t1005 + (int)4);
-        goto L960254;
-    }
-    t1005 = (int)((int)0);
-    L960252:;
-    t1012 = (int)((int)0);
-    L960254:;
+    do {
+        if (t1000 != (int)0) {
+            t1005 = (int)(t1000 + (int)(-4));
+            if (t1005 != (int)0) {
+                t1008 = (int)(t1005);
+                ((il2c_vc0*)(t1008))->s0();
+                t1012 = (int)(t1005 + (int)4);
+                break;
+            }
+        } else {
+            t1005 = (int)((int)0);
+        }
+        t1012 = (int)((int)0);
+    } while (0);
     t1015 = (int)(t1004);
     ((il2c_vc1*)(t1015))->s55((int)(t1012));
     t1021 = (int)(t1005);

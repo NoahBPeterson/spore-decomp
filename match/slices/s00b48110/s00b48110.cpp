@@ -92,7 +92,7 @@ struct cGameVtbl {
     void (*vb4)();
     void (*vb8)();
     void (*AddRef)(void* pThis);                                   // +0xbc
-    void (*Release)(void* pThis);                                  // +0xc0
+    void (__thiscall *Release)(void* pThis);                       // +0xc0
     void (*vc4)();
     void (*vc8)();
     void (*vcc)();
@@ -434,20 +434,25 @@ struct cSpatialVec {
     cGameObject** mpBegin;                                       // +0x00
     cGameObject** mpEnd;                                         // +0x04
     cGameObject** mpCap;                                         // +0x08
-    void erase(cGameObject** pFirst, cGameObject** pLast);       // 0x00b48e40
+    cGameObject** erase(cGameObject** pFirst, cGameObject** pLast); // 0x00b48e40
 };
 
-// 0x00b48e40: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b48e40/s00b48e40.cpp
-void cSpatialVec::erase(cGameObject** pFirst, cGameObject** pLast)
+// @ 0x00b48e40
+cGameObject** cSpatialVec::erase(cGameObject** pFirst, cGameObject** pLast)
 {
-    cGameObject** pLastArg = pLast;
-    cGameObject** p = (cGameObject**)FUN_00c83c90(pLastArg, mpEnd, pFirst);
+    cGameObject** pOldEnd = mpEnd;
+    cGameObject** p = (cGameObject**)FUN_00c83c90(pLast, pOldEnd, pFirst);
     cGameObject** pEnd = mpEnd;
-    for (; p < pEnd; ++p) {
-        if (*p)
-            vtRelease(*p);
+    cGameObject** it = p;
+    if (p < pEnd) {
+        do {
+            if (*it)
+                vtRelease(*it);
+            ++it;
+        } while (it < pEnd);
     }
-    mpEnd -= (pLastArg - pFirst);
+    mpEnd -= (pLast - pFirst);
+    return pFirst;
 }
 
 // ---------------------------------------------------------------------------

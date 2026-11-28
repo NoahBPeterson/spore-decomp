@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00af0000.cpp  ?NewNode@@YGPAUNode@@PBU1@PAX@Z  00af08e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00af0000.cpp  ?NewNode@RBTree@@QAEPAUNode@@PBU2@PAX@Z  00af08e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?ClearBucketChains@LayoutMgr@@QAEXXZ  00af0f30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?Dtor@TimerOwner@@QAEXXZ  00af1430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?Add@TimerOwner@@QAEXPBX@Z  00af1450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -43,3 +43,5 @@
 ../src/game/SPGonzago/_at_00af0000.cpp  ?SlotAt@cActionCircle_s00af_9aa0@SP@@QAEPAVtSlot@12@I@Z  00af9ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?FindBounds@RBTree@@QAEXPAUHIter@@PBH@Z  00af0940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00af0000.cpp  ?FUN_00af9dd0@@YAOMH@Z  00af9dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00af0000.cpp  ?Clone@RBTree@@QAEPAUNode@@PAU2@PAX@Z  00af09a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00af0000.cpp  ?EraseRange@cSlotVec@@QAEPAVtSlot@@PAV2@0@Z  00afc0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

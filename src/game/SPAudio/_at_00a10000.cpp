@@ -394,22 +394,23 @@ bool CmdQueue::Reset(u32 n)
     return true;
 }
 
-// 0x00a102e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a102e0/s00a102e0_lifted.cpp
+// @ 0x00a102e0
 void Serializer::BeginTree(uint32_t id)
 {
-    if (mpMark1 != 0 && mpMark0 != 0) {
-        mpWrite = mpMark0;
-        mpMark0 = 0;
-        mpMark1 = 0;
-        mpCountSlot = 0;
+    Serializer* self = this;
+    if (self->mpMark1 != 0 && self->mpMark0 != 0) {
+        self->mpWrite = self->mpMark0;
+        self->mpMark0 = 0;
+        self->mpMark1 = 0;
+        self->mpCountSlot = 0;
     }
-    mpMark0 = mpWrite;
-    W32(id);
-    mpMark1 = mpWrite;
-    W32(0);
-    mpCountSlot = (uint32_t*)mpWrite;
-    W32(0);
-    mCount = 0;
+    self->mpMark0 = self->mpWrite;
+    self->W32(id);
+    self->mpMark1 = self->mpWrite;
+    self->W32(0);
+    self->mpCountSlot = (uint32_t*)self->mpWrite;
+    self->W32(0);
+    self->mCount = 0;
 }
 
 // @ 0x00a10390

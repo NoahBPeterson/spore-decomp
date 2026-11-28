@@ -13,6 +13,7 @@ extern "C" int __fastcall FUN_0120b960(char* self, int edx_unused, int a4, int a
     int t1005;
     int t1009;
     int t1013;
+    int il2c_f1;
     t1000 = (int)((int)(a12));
     t1003 = (int)((int)(self));
     t1004 = (int)((int)(a4));
@@ -25,18 +26,23 @@ extern "C" int __fastcall FUN_0120b960(char* self, int edx_unused, int a4, int a
     *(int*)((char*)(t1003)) = (int)((int)g_014a6e88);
     *(int*)((char*)(t1003) + 24) = (int)(t1004);
     *(int*)((char*)(t1003) + 28) = (int)(t1005);
-    if (t1005 == (int)0) {
-        if (t1004 == (int)0) goto L120b9b8;
-    } else {
-        if (t1004 == (int)0) goto L120b9ac;
-    }
-    ((C_01082590*)(t1004))->FUN_01082590();
-    L120b9ac:;
-    t1009 = (int)(*(int*)((char*)(t1003) + 28));
-    if (t1009 != (int)0) {
-        ((C_01082590*)(t1009))->FUN_01082590();
-    }
-    L120b9b8:;
+    do {
+        il2c_f1 = 0;
+        if (t1005 == (int)0) {
+            if (t1004 == (int)0) {
+                break;
+            }
+        } else if (t1004 == (int)0) {
+            il2c_f1 = 1;
+        }
+        if (il2c_f1 == 0) {
+            ((C_01082590*)(t1004))->FUN_01082590();
+        }
+        t1009 = (int)(*(int*)((char*)(t1003) + 28));
+        if (t1009 != (int)0) {
+            ((C_01082590*)(t1009))->FUN_01082590();
+        }
+    } while (0);
     t1013 = (int)(t1003);
     return (int)(t1013);
 }

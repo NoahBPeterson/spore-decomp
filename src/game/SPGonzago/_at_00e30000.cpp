@@ -898,8 +898,7 @@ struct cAssetSwatchWidget {
     void*             mpAsset;                              // +0x24
     char              mPad28[0x08];
     cSPSwatchView*    mpView;                               // +0x30
-    ViewRecord*       mpRecordKey;                          // +0x34 -> record triple
-    char              mPad38[0x08];
+    ViewRecord        mRecordKey;                           // +0x34 record triple
     uint32_t          m40;                                  // +0x40
     uint32_t          m44;                                  // +0x44
 
@@ -2146,18 +2145,45 @@ bool cAssetSwatchWidget::HandleMessage()
     return mpAsset != 0;
 }
 
-// 0x00e34af0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e34af0/s00e34af0.cpp
+// @ 0x00e34af0
+// what CreateSwatch calls, as retail calls them
+struct NounTagRes_e34af0 { void FUN_00b7d440(); };
+extern "C" void* __stdcall FUN_00b3d360(ViewRecord key, int a, int b, int c, int d, ViewRecord* outA, ViewRecord* outB);
+struct SwatchView_e34af0 {
+    virtual void AddRef();
+    virtual void Release();
+    void FUN_00e34540(ViewRecord* a, ViewRecord* b, void* asset, uint32_t x, uint32_t y);
+};
+struct SwatchCast_e34af0 { SwatchView_e34af0* FUN_005f0ca0(); };
+struct SwatchViewRaw_e34af0 { void* FUN_00e34220(); };           // constructor on raw memory
+extern "C" void* __stdcall FUN_00401020(void* p);
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);
+extern const char g_uiAllocName_13f6b3c[];                       // 0x013f6b3c
 void cAssetSwatchWidget::CreateSwatch()
 {
-    if (!mpAsset)
-        return;
-    ViewRecord key;
-    key.m00 = mpRecordKey->m00;
-    key.m04 = mpRecordKey->m04;
-    key.m08 = mpRecordKey->m08;
-    cNounTag* pTag = ResolveNounTag(&key);
-    if (!pTag->IsValid())
-        return;
+    ViewRecord found;
+    ViewRecord alt;
+    alt.m00 = 0; alt.m04 = 0; alt.m08 = 0;
+    found.m00 = 0; found.m04 = 0; found.m08 = 0;
+    ((NounTagRes_e34af0*)FUN_00b3d360(mRecordKey, 0, 0, 0, 0, &alt, &found))->FUN_00b7d440();
+    if (alt.m00 != 0 && mpAsset != 0) {
+        void* mem = FUN_00f473a0(0x194, g_uiAllocName_13f6b3c, 0, 0, 0, 0);
+        void* view;
+        if (mem != 0)
+            view = ((SwatchViewRaw_e34af0*)mem)->FUN_00e34220();
+        else
+            view = 0;
+        SwatchView_e34af0* pNew = ((SwatchCast_e34af0*)FUN_00401020(view))->FUN_005f0ca0();
+        SwatchView_e34af0* pOld = (SwatchView_e34af0*)mpView;
+        if (pNew != pOld) {
+            if (pNew != 0)
+                pNew->AddRef();
+            mpView = (cSPSwatchView*)pNew;
+            if (pOld != 0)
+                pOld->Release();
+        }
+        ((SwatchView_e34af0*)mpView)->FUN_00e34540(&alt, &found, mpAsset, m40, m44);
+    }
 }
 
 // @ 0x00e34bd0

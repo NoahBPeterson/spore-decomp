@@ -11,11 +11,9 @@ extern "C" int __cdecl FUN_011cecf0(int a4)
     int t1001;
     int t1002;
     t1000 = (int)((int)(a4));
-    if (t1000 != (int)258) {
-        if (t1000 != (int)266) goto L11ced07;
+    if (t1000 == (int)258 || t1000 == (int)266) {
+        t1000 = (int)(t1000 & (int)(-257));
     }
-    t1000 = (int)(t1000 & (int)(-257));
-    L11ced07:;
     if ((unsigned int)(t1000) <= (unsigned int)30) {
         t1001 = (int)(*(int*)((char*)((t1000)*4) + (int)g_015cf7c0));
         return (int)(t1001);

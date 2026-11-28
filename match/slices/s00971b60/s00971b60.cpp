@@ -114,28 +114,23 @@ extern "C" void __fastcall FUN_00971b60(char* self, int edx_unused, int a4)
         t1005 = (int)(*(int*)((char*)(t1004) + 88));
         t1006 = (int)((int)0);
         t1007 = (int)((int)32768);
-        if (t1005 > t1006) {
-            if (t1005 != (int)(-1)) goto L971b88;
+        if (!(t1005 <= t1006 || t1005 == (int)(-1)) || (t4 = (int)((int)*(int*)((char*)(t1004) + 4) & t1007), t4 == (int)0)) {
+            t6 = (int)((int)*(int*)((char*)(t1004) + 4) & t1007);
+            if (t6 == (int)0) {
+                (*(int*)&v_l16[0]) = (int)(t1006);
+                (*(int*)&v_l16[1]) = (int)(t1006);
+                (*(int*)&v_l16[2]) = (int)(t1006);
+                (*(int*)&v_l16[3]) = (int)(t1006);
+                t1010 = (int)((int)&v_l16);
+                t1011 = (int)(t1004);
+                ((il2c_vc0*)(t1011))->s49((int)(t1010));
+                t1015 = (int)((*(int*)&v_l16[2]));
+                t1005 = (int)(t1015 + (int)1);
+            }
+            if (t1002 >= t1005) {
+                t1002 = (int)(t1005 + (int)(-1));
+            }
         }
-        t4 = (int)((int)*(int*)((char*)(t1004) + 4) & t1007);
-        if (t4 != (int)0) goto L971bba;
-        L971b88:;
-        t6 = (int)((int)*(int*)((char*)(t1004) + 4) & t1007);
-        if (t6 == (int)0) {
-            (*(int*)&v_l16[0]) = (int)(t1006);
-            (*(int*)&v_l16[1]) = (int)(t1006);
-            (*(int*)&v_l16[2]) = (int)(t1006);
-            (*(int*)&v_l16[3]) = (int)(t1006);
-            t1010 = (int)((int)&v_l16);
-            t1011 = (int)(t1004);
-            ((il2c_vc0*)(t1011))->s49((int)(t1010));
-            t1015 = (int)((*(int*)&v_l16[2]));
-            t1005 = (int)(t1015 + (int)1);
-        }
-        if (t1002 >= t1005) {
-            t1002 = (int)(t1005 + (int)(-1));
-        }
-        L971bba:;
         *(int*)((char*)(t1004) + 72) = (int)(t1002);
         ((il2c_vc1*)((t1004 + (int)(-520))))->s36();
     }

@@ -5411,7 +5411,7 @@ void __thiscall SpuEd::Update(void* arg)
     }
 }
 
-// 0x00ee7cb0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ee7cb0/s00ee7cb0.cpp
+// @ 0x00ee7cb0
 int __cdecl FindPlanetSlot(u32 id, int* outA, int* outB)
 {
     u32 key, off;
@@ -5429,7 +5429,8 @@ int __cdecl FindPlanetSlot(u32 id, int* outA, int* outB)
         int walk = 0;
         do
         {
-            XSpecies* sp = (XSpecies*)((XSpecMgr*)mgr)->GetAt(*(u32*)(rec + 0xbc) + walk);
+            u32 first = *(u32*)(rec + 0xbc);
+            XSpecies* sp = (XSpecies*)((XSpecMgr*)mgr)->GetAt(first + walk);
             if (sp->GetID() == key && *(int*)(*(int*)(rec + 0xf8) + i * 4) == (int)off)
             {
                 found = i;

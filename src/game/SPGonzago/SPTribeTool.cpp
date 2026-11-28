@@ -1130,32 +1130,36 @@ bool cTribeTool::Write(Stream* s)
     return false;
 }
 
-// 0x00c9db70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c9db70/s00c9db70.cpp
+extern char g_tribeToolVars_157c5d0[];   // 0x0157c5d0 cTribeTool variable table
+
+// @ 0x00c9db70
+// drops the owner reference, then reads it back from the stream
+static inline bool ReadOwnerRef(DefObj** owner, Stream* s)
+{
+    if (*owner) {
+        DefObj* t = *owner;
+        *owner = 0;
+        t->Release();
+    }
+    return s->vf28(0x4f396a66, owner, 0) != 0;
+}
+
 bool cTribeTool::Read(Stream* s)
 {
     uint32_t tmp;
-    EA_ReadInt32(s->vf20()->vf18(), &tmp, 1, 0);
+    void* io = s->vf20()->vf18();
+    EA_ReadInt32(io, &tmp, 1, 0);
 
-    bool ok;
-    if (gameData.Read(s) && spatial.Read(s) && combatant.Read(s)) {
-        if (combatant.mpOwner) {
-            DefObj* t = combatant.mpOwner;
-            combatant.mpOwner = 0;
-            t->Release();
-        }
-        if (s->vf28(0x4f396a66, &combatant.mpOwner, 0))
-            ok = true;
-        else
-            ok = false;
-    }
-    else
-        ok = false;
+    bool ok = gameData.Read(s) && spatial.Read(s) && combatant.Read(s) && ReadOwnerRef(&combatant.mpOwner, s);
 
-    EA_ReadInt32(s->vf20()->vf18(), &spatial.m98, 1, 0);
-    EA_ReadInt32(s->vf20()->vf18(), &spatial.m90, 1, 0);
-    EA_ReadInt32(s->vf20()->vf18(), &spatial.m94, 1, 0);
+    io = s->vf20()->vf18();
+    EA_ReadInt32(io, &spatial.m98, 1, 0);
+    io = s->vf20()->vf18();
+    EA_ReadInt32(io, &spatial.m90, 1, 0);
+    io = s->vf20()->vf18();
+    EA_ReadInt32(io, &spatial.m94, 1, 0);
 
-    cVarListSerializer ser(this, (void*)0x157c5d0, 0x1a80d26);
+    cVarListSerializer ser(this, g_tribeToolVars_157c5d0, 0x1a80d26);
     if (ok) {
         if (ser.SerializeRead(s))
             return true;

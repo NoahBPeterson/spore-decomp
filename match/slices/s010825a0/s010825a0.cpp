@@ -27,7 +27,9 @@ extern "C" int __fastcall FUN_010825a0(char* self, int edx_unused, int a4, int a
     if (t1001 > (int)0) {
         t1006 = (int)(*(int*)((char*)((int)(self)) + 76));
         do {
-            if ((int)*(int*)((char*)(t1006)) == t1005) goto L10825fb;
+            if ((int)*(int*)((char*)(t1006)) == t1005) {
+                return (int)(t1003);
+            }
             t1003 = (int)(t1003 + (int)1);
             t1006 = (int)(t1006 + (int)16);
         } while (t1003 < t1001);
@@ -51,6 +53,5 @@ extern "C" int __fastcall FUN_010825a0(char* self, int edx_unused, int a4, int a
     *(int*)((char*)(t1003) + 8) = (int)(t1020);
     *(int*)((char*)(t1003) + 12) = (int)(t1018);
     *(int*)((char*)(t1003)) = (int)(t1005);
-    L10825fb:;
     return (int)(t1003);
 }

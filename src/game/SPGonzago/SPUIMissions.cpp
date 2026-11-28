@@ -56,6 +56,7 @@ public:
     bool Init(const wchar_t* pName, uint32_t instanceId, bool bFlag, uint32_t resourceId);  // 0x00812160 (cSPUILayout::Init)
     bool Init(const void* pKey, bool bFlag, uint32_t resourceId);  // 0x008120d0 (cSPUILayout::Init)
     IWindow* FindWindowByID(uint32_t windowId, bool bRecursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
+    void* Construct();                                             // 0x00810000 the constructor, run on raw memory; returns this
 
     // +0x00 vftable, rest opaque.
     void* mvUnused04;
@@ -3543,13 +3544,21 @@ void cUIMissionCardPanel::SetCardsVisibility(bool bVisible)
     }
 }
 
-// 0x00e14c70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e14c70/s00e14c70.cpp
+// @ 0x00e14c70
 cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
 {
     if (mPanelLayout.mpObject == nullptr) {
-        static const uint32_t sLayoutKey[3] = {0x2ac364a7, 0x0510a95b, 0x40464100};
+        uint32_t key[3];
+        key[0] = 0x2ac364a7;
+        key[2] = 0x40464100;
+        key[1] = 0x0510a95b;
+        void* raw = operator_new(0x18, (u32)g_13f6b3c, 0, 0, 0, 0);
+        cSPUILayout_s00e1_4a30* pNew;
+        if (raw != nullptr)
+            pNew = (cSPUILayout_s00e1_4a30*)((cSPUILayout_s00e1_4a30*)raw)->Construct();
+        else
+            pNew = nullptr;
         cSPUILayout_s00e1_4a30* pOld = mPanelLayout.mpObject;
-        cSPUILayout_s00e1_4a30* pNew = new ("Simulator", 0, 0, 0, 0) cSPUILayout_s00e1_4a30();
         if (pNew != pOld) {
             if (pNew != nullptr)
                 pNew->AddRef();
@@ -3557,7 +3566,7 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
             if (pOld != nullptr)
                 pOld->Release();
         }
-        mPanelLayout.mpObject->Init(sLayoutKey, false, 0x5b598fa);
+        mPanelLayout.mpObject->Init(key, false, 0x5b598fa);
     }
     return mPanelLayout.mpObject;
 }

@@ -509,6 +509,7 @@ struct ContentValidationSummarizer {
     virtual void b1c();
     // data
     void*    f04;        // +0x04
+    ContentValidationSummarizer() : f04(0) {}
     ~ContentValidationSummarizer();
 };
 struct PatchMgr : ContentValidationSummarizer {
@@ -957,7 +958,6 @@ class cSPUIAssetDiscoveryCard : public IRefCounted {
 public:
     void Init();
     void ApplyFrame(int* pData);
-    cSPUIAssetDiscoveryCard* Clone();
 
     cSPUILayout_s00e2_f6e0* mpLayout;              // 0x00
     IWindow_s00e2_f6e0* mpParentWin;               // 0x04
@@ -974,7 +974,7 @@ public:
     void Reset();
     void Update(uint nMilliseconds);
     int HandleCardMessage(int nMessage, int nData, int nFlags);
-    int HandleAssetMessage(int nMessage, int nData);
+    bool HandleAssetMessage(uint32_t nMessage, const void* pMsg);   // runs on the listener at +8
     void ReleaseCurrentCard();
     void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
 
@@ -1177,14 +1177,15 @@ void* PatchElem::Destroy(unsigned flags)
     return this;
 }
 
-// 0x00e20780: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e20780/s00e20780.cpp
+// @ 0x00e20780
 PatchMgr::PatchMgr()
 {
-    *(uint32*)((char*)this + 4) = 0;
-    str44.mpBegin = 0; str44.mpCapacity = 0; str44.mpEnd = 0;
-    str44.RangeInit(gEmptyWString);
-    str2068.mpBegin = 0; str2068.mpCapacity = 0; str2068.mpEnd = 0;
-    str2068.RangeInit(gEmptyWString);
+    WBlob* s = &str44;
+    s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
+    s->RangeInit(gEmptyWString);
+    s = &str2068;
+    s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
+    s->RangeInit(gEmptyWString);
     *(uint32*)((char*)this + 0x08) = 0;
     *(uint32*)((char*)this + 0x0c) = 0;
     *(uint32*)((char*)this + 0x38) = 0;
@@ -1616,27 +1617,42 @@ void cSPUIAssetDiscoveryManager::ReleaseCurrentCard()
     }
 }
 
-// 0x00e2fda0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2fda0/s00e2fda0.cpp
-cSPUIAssetDiscoveryCard* cSPUIAssetDiscoveryCard::Clone()
+// @ 0x00e2fda0
+// the card map's entries (eastl hash_map<int, frame>): the value, then the bucket chain
+struct AssetCardValue_e2fda0 {
+    int          mAssetId;   // +0x00
+    int          m04;        // +0x04
+    IRefCounted* mpFrame;    // +0x08
+    bool         mbShown;    // +0x0c
+    IRefCounted* mpOwner;    // +0x10
+};
+struct AssetCardEntry_e2fda0 {
+    AssetCardValue_e2fda0  mValue;  // +0x00
+    AssetCardEntry_e2fda0* mpNext;  // +0x14
+};
+struct AssetCardMap_e2fda0 {
+    AssetCardEntry_e2fda0* DoAllocateNode(const AssetCardValue_e2fda0& v);
+};
+extern const char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
+extern const char g_allocFile_13ebb38[];       // 0x013ebb38 EASTL allocator.h path
+AssetCardEntry_e2fda0* AssetCardMap_e2fda0::DoAllocateNode(const AssetCardValue_e2fda0& v)
 {
-    cSPUIAssetDiscoveryCard* pCopy = (cSPUIAssetDiscoveryCard*)
-        (intptr_t)operator_new(0x18, "Simulator", 0, 0, "EASTL/allocator.h", 0xd1);
-    if (pCopy != nullptr) {
-        pCopy->mpLayout = mpLayout;
-        pCopy->mpParentWin = mpParentWin;
-        if (mpTextWindow != nullptr)
-            mpTextWindow->AddRef();
-        pCopy->mpTextWindow = mpTextWindow;
-        if (mpAssetData != nullptr)
-            mpAssetData->AddRef();
-        pCopy->mpAssetData = mpAssetData;
-        if (mpAssetView != nullptr)
-            mpAssetView->AddRef();
-        pCopy->mpAssetView = mpAssetView;
+    AssetCardEntry_e2fda0* node = (AssetCardEntry_e2fda0*)(intptr_t)operator_new(
+        0x18, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
+    AssetCardValue_e2fda0* value = &node->mValue;
+    if (value != nullptr) {          // copy-construct the value: both references are taken
+        value->mAssetId = v.mAssetId;
+        value->m04 = v.m04;
+        value->mpFrame = v.mpFrame;
+        if (value->mpFrame != nullptr)
+            value->mpFrame->AddRef();
+        value->mbShown = v.mbShown;
+        value->mpOwner = v.mpOwner;
+        if (value->mpOwner != nullptr)
+            value->mpOwner->AddRef();
     }
-    if (pCopy != nullptr)
-        pCopy->mpParentWin = nullptr;
-    return pCopy;
+    node->mpNext = nullptr;
+    return node;
 }
 
 // 0x00e2fe10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2fe10/s00e2fe10.cpp
@@ -1660,22 +1676,42 @@ void cSPUIAssetDiscoveryManager::Init()
     }
 }
 
-// 0x00e2feb0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2feb0/s00e2feb0.cpp
-int cSPUIAssetDiscoveryManager::HandleAssetMessage(int nMessage, int nData)
+// @ 0x00e2feb0
+struct AssetCardNode_e2feb0 {
+    int mAssetId;                    // +0x00
+    int mFrame[4];                   // +0x04
+    AssetCardNode_e2feb0* mpNext;    // +0x14
+};
+struct AssetCardIter_e2feb0 { AssetCardNode_e2feb0* mpNode; AssetCardNode_e2feb0** mpBucket; };
+struct AssetCardHash_e2feb0 {        // eastl hash_map<int, frame>
+    void* pad0;
+    AssetCardNode_e2feb0** mpBuckets;   // +0x04
+    unsigned int mnBucketCount;         // +0x08
+    void begin(AssetCardIter_e2feb0* out);   // 0x00594410
+};
+extern "C" void __cdecl FUN_00f62def(...);   // the message id equals this address, relocated
+bool cSPUIAssetDiscoveryManager::HandleAssetMessage(uint32_t nMessage, const void* pMsg)
 {
-    if (nMessage == 0xf62def && nData == 0x689fa1a) {
-        int nAssetId = 0;
-        cSPUIAssetDiscoveryCard** ppCard = nullptr;
-        GetCardTarget(&ppCard);
-        cSPUIAssetDiscoveryCard** ppEnd = mpCardsBegin + 0;
-        while (ppCard != ppEnd) {
-            if (*(int*)ppCard == nAssetId)
-                (*ppCard)->ApplyFrame((int*)(ppCard + 1));
-            ppCard = (cSPUIAssetDiscoveryCard**)(intptr_t)((void**)ppCard)[5];
-            while (ppCard == nullptr)
-                ppCard = (cSPUIAssetDiscoveryCard**)(intptr_t)((void**)ppCard)[1];
+    if (nMessage == (uint32_t)&FUN_00f62def && *(const int*)((const char*)pMsg + 0x10) == 0x689fa1a) {
+        // apply the frame to every card entry of the asset in the message (hash map at +0x1c)
+        int nAssetId = *(const int*)((const char*)pMsg + 0x18);
+        AssetCardHash_e2feb0* pMap = (AssetCardHash_e2feb0*)((char*)this + 0x1c);
+        AssetCardIter_e2feb0 it;
+        pMap->begin(&it);
+        AssetCardNode_e2feb0* pEnd = pMap->mpBuckets[pMap->mnBucketCount];
+        AssetCardNode_e2feb0* pNode = it.mpNode;
+        if (pNode != pEnd) {
+            AssetCardNode_e2feb0** ppBucket = it.mpBucket;
+            do {
+                if (pNode->mAssetId == nAssetId)
+                    ((cSPUIAssetDiscoveryCard*)((char*)this - 8))->ApplyFrame(pNode->mFrame);
+                pNode = pNode->mpNext;
+                while (pNode == 0)
+                    pNode = *++ppBucket;
+            } while (pNode != pEnd);
+            return true;
         }
-        return 1;
+        return true;
     }
-    return 1;
+    return true;
 }

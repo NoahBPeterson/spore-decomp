@@ -30,22 +30,22 @@ extern "C" int __cdecl FUN_0086b480(int a4, int a8, int a12, int a16, int a20)
                         t1000 = (int)((int)16);
                     }
                     t1004 = (int)((int)(a20));
-                    if (t1004 == (int)0) goto L86b4df;
-                    t1006 = (int)(t1001 + (int)80);
-                    *(int*)((char*)(t1004)) = (int)(t1006);
-                    goto L86b4df;
+                    if (t1004 != (int)0) {
+                        t1006 = (int)(t1001 + (int)80);
+                        *(int*)((char*)(t1004)) = (int)(t1006);
+                    }
+                } else {
+                    t1008 = (int)((int)(a20));
+                    if (t1008 != (int)0) {
+                        t1009 = (int)(t1001 + (int)80);
+                        *(int*)((char*)(t1008)) = (int)(t1009);
+                        t1000 = (int)((int)16);
+                    }
+                    t1010 = (int)((int)(a12));
+                    if (t1010 != (int)0) {
+                        *(int*)((char*)(t1010)) = (int)((int)0);
+                    }
                 }
-                t1008 = (int)((int)(a20));
-                if (t1008 != (int)0) {
-                    t1009 = (int)(t1001 + (int)80);
-                    *(int*)((char*)(t1008)) = (int)(t1009);
-                    t1000 = (int)((int)16);
-                }
-                t1010 = (int)((int)(a12));
-                if (t1010 != (int)0) {
-                    *(int*)((char*)(t1010)) = (int)((int)0);
-                }
-                L86b4df:;
                 t1011 = (int)((int)(a16));
                 if (t1011 != (int)0) {
                     t1012 = (int)(*(unsigned short*)((char*)(t1001) + 22));

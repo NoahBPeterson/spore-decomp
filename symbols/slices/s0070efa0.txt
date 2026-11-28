@@ -10,7 +10,7 @@
 0070f8c0 ?cMaterialManager_HasMaterial@@YA_NPAXHI@Z  # cMaterialManager_HasMaterial migrated from s0070efa0 (verbatim, slice spelling)
 0070fa30 ?Teardown@FVecC@@QAEXXZ  # FVecC::Teardown migrated from s0070efa0 (verbatim, slice spelling)
 0070fa60 ?Shrink@VecA@@QAEXPAPAX0@Z  # VecA::Shrink migrated from s0070efa0 (verbatim, slice spelling)
-0070fab0 ?Shrink@VecB@@QAEXPAPAX0@Z  # VecB::Shrink migrated from s0070efa0 (verbatim, slice spelling)
+0070fab0 ?Shrink@VecB@@QAEPAPAXPAPAX0@Z  # VecB::Shrink (erase: returns first, as retail) migrated from s0070efa0 (verbatim, slice spelling)
 0070fb00 ?InsertA@VecARef@@QAEXPAPAXI0@Z  # VecARef_Insert (member; slice spelling, nonmatching)
 0070fd00 ?HashChainDtorA@@YGXPAPAXI@Z  # HashChainDtorA migrated from s0070efa0 (verbatim, slice spelling)
 0070fd50 ?InsertB@VecARef@@QAEXPAPAXI0@Z  # VecBRef_Insert (member; slice spelling, nonmatching)

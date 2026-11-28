@@ -22,11 +22,12 @@ extern "C" int __fastcall FUN_011eb0a0(char* self, int edx_unused, int a4)
     if (t1002 != t1004) {
         t1005 = (int)((int)(a4));
         do {
-            if ((int)*(int*)((char*)(t1002)) == t1005) goto L11eb0c2;
+            if ((int)*(int*)((char*)(t1002)) == t1005) {
+                return (int)(t1002);
+            }
             t1002 = (int)(t1002 + (int)20);
         } while (t1002 != t1004);
     }
     t1002 = (int)((int)0);
-    L11eb0c2:;
     return (int)(t1002);
 }
