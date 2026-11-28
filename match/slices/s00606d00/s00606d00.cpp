@@ -11,20 +11,26 @@ extern "C" int __fastcall FUN_00606d00(char* self, int edx_unused, int a4)
     int t1003;
     t1001 = (int)((int)(self));
     t1002 = (int)((int)(a4));
-    if (t1002 <= (int)119542881) {
-        if (t1002 != (int)119542881) {
-            if (t1002 != (int)(-297840274)) {
-                if (t1002 != (int)68123886) goto L606d35;
-                return (int)(t1001);
-            }
+    do {
+        if (t1002 <= (int)119542881) {
+            do {
+                if (t1002 != (int)119542881) {
+                    if (t1002 != (int)(-297840274)) {
+                        if (t1002 != (int)68123886) {
+                            break;
+                        }
+                        return (int)(t1001);
+                    }
+                }
+                if (t1001 != (int)0) {
+                    t1003 = (int)(t1001 + (int)28);
+                    return (int)(hs_bind(t1003));
+                }
+            } while (0);
+        } else if (t1002 == (int)788569552) {
+            break;
         }
-        if (t1001 == (int)0) goto L606d35;
-        t1003 = (int)(t1001 + (int)28);
-        return (int)(hs_bind(t1003));
-    }
-    if (t1002 == (int)788569552) goto L606d37;
-    L606d35:;
-    t1001 = (int)((int)0);
-    L606d37:;
+        t1001 = (int)((int)0);
+    } while (0);
     return (int)(t1001);
 }

@@ -11,31 +11,31 @@ extern "C" int __fastcall FUN_00682be0(char* self, int edx_unused, int a4, int a
     int t1006;
     int t1007;
     int v_l4;
-    int t1010;
+    int t1008;
     int t1011;
     int t1012;
     unsigned char t1013;
     int t1014;
     int t1015;
-    int t1018;
+    int t1016;
     int t1019;
     int t1020;
     int t1021;
     int t1022;
-    int t1025;
+    int t1023;
     int t1026;
     unsigned char t1027;
     int t1028;
     int t1029;
-    int t1032;
+    int t1030;
     int t1035;
     t1005 = (int)((int)(a4));
     t1006 = (int)(t1005 + (int)16);
     t1007 = (int)((int)(self));
     v_l4 = (int)(t1007);
-    t1010 = (int)((C_006826c0*)((int)(self)))->FUN_006826c0((unsigned int)(t1006));
+    t1008 = (int)((C_006826c0*)((int)(self)))->FUN_006826c0((unsigned int)(t1006));
     t1011 = (int)((int)(a8));
-    t1012 = (int)(t1010);
+    t1012 = (int)(t1008);
     *(int*)((char*)(t1012)) = (int)((int)0);
     *(int*)((char*)(t1012) + 4) = (int)((int)0);
     *(int*)((char*)(t1012) + 8) = (int)(t1011);
@@ -44,35 +44,36 @@ extern "C" int __fastcall FUN_00682be0(char* self, int edx_unused, int a4, int a
     t1014 = (int)(*(int*)((char*)(t1005)));
     if (t1014 != (int)0) {
         t1015 = (int)(t1007);
-        t1018 = (int)((C_00682be0*)(t1015))->FUN_00682be0((unsigned int)(t1014), (unsigned int)(t1012));
-        *(int*)((char*)(t1012)) = (int)(t1018);
+        t1016 = (int)((C_00682be0*)(t1015))->FUN_00682be0((unsigned int)(t1014), (unsigned int)(t1012));
+        *(int*)((char*)(t1012)) = (int)(t1016);
     }
     t1019 = (int)(*(int*)((char*)(t1005) + 4));
     t1020 = (int)(t1012);
     if (t1019 != (int)0) {
-        goto L682c36;
-        L682c32:;
-        t1007 = (int)(v_l4);
-        L682c36:;
-        t1021 = (int)(t1019 + (int)16);
-        t1022 = (int)(t1007);
-        t1025 = (int)((C_006826c0*)(t1022))->FUN_006826c0((unsigned int)(t1021));
-        t1026 = (int)(t1025);
-        *(int*)((char*)(t1026)) = (int)((int)0);
-        *(int*)((char*)(t1026) + 4) = (int)((int)0);
-        *(int*)((char*)(t1026) + 8) = (int)(t1020);
-        t1027 = (unsigned char)(*(unsigned char*)((char*)(t1019) + 12));
-        *(unsigned char*)((char*)(t1026) + 12) = (unsigned char)(t1027);
-        *(int*)((char*)(t1020) + 4) = (int)(t1026);
-        t1028 = (int)(*(int*)((char*)(t1019)));
-        if (t1028 != (int)0) {
-            t1029 = (int)(v_l4);
-            t1032 = (int)((C_00682be0*)(t1029))->FUN_00682be0((unsigned int)(t1028), (unsigned int)(t1026));
-            *(int*)((char*)(t1026)) = (int)(t1032);
+        for (;;) {
+            t1021 = (int)(t1019 + (int)16);
+            t1022 = (int)(t1007);
+            t1023 = (int)((C_006826c0*)(t1022))->FUN_006826c0((unsigned int)(t1021));
+            t1026 = (int)(t1023);
+            *(int*)((char*)(t1026)) = (int)((int)0);
+            *(int*)((char*)(t1026) + 4) = (int)((int)0);
+            *(int*)((char*)(t1026) + 8) = (int)(t1020);
+            t1027 = (unsigned char)(*(unsigned char*)((char*)(t1019) + 12));
+            *(unsigned char*)((char*)(t1026) + 12) = (unsigned char)(t1027);
+            *(int*)((char*)(t1020) + 4) = (int)(t1026);
+            t1028 = (int)(*(int*)((char*)(t1019)));
+            if (t1028 != (int)0) {
+                t1029 = (int)(v_l4);
+                t1030 = (int)((C_00682be0*)(t1029))->FUN_00682be0((unsigned int)(t1028), (unsigned int)(t1026));
+                *(int*)((char*)(t1026)) = (int)(t1030);
+            }
+            t1019 = (int)(*(int*)((char*)(t1019) + 4));
+            t1020 = (int)(t1026);
+            if (t1019 == (int)0) {
+                break;
+            }
+            t1007 = (int)(v_l4);
         }
-        t1019 = (int)(*(int*)((char*)(t1019) + 4));
-        t1020 = (int)(t1026);
-        if (t1019 != (int)0) goto L682c32;
     }
     t1035 = (int)(t1012);
     return (int)(t1035);

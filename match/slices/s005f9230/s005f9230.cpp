@@ -33,7 +33,10 @@ extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int 
             if ((unsigned int)(t1000) <= (unsigned int)610804372) {
                 if (t1000 != (int)610804372) {
                     if (t1000 != (int)83264676) {
-                        if (t1000 != (int)597278293) goto L5f930b;
+                        if (t1000 != (int)597278293) {
+                            t1037 = true;
+                            return (bool)(t1037);
+                        }
                         t1002 = (int)((int)(self) + (int)292);
                         t1003 = (int)((int)(a8));
                         ((C_0057cb60*)(t1003))->FUN_0057cb60((unsigned int)(t1002));
@@ -52,7 +55,10 @@ extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int 
                 t1019 = true;
                 return (bool)(t1019);
             }
-            if (t1000 != (int)731352134) goto L5f930b;
+            if (t1000 != (int)731352134) {
+                t1037 = true;
+                return (bool)(t1037);
+            }
             t1020 = (int)((int)(self) + (int)276);
             t1021 = (int)((int)(a8));
             ((C_0057cb60*)(t1021))->FUN_0057cb60((unsigned int)(t1020));
@@ -60,11 +66,12 @@ extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int 
             return (bool)(t1025);
         }
         t1000 = (int)((int)(self) + (int)372);
-        goto L5f92f7;
-    }
-    if (t1000 != (int)1033349348) {
+    } else if (t1000 != (int)1033349348) {
         if (t1000 != (int)1133470535) {
-            if (t1000 != (int)1198168263) goto L5f930b;
+            if (t1000 != (int)1198168263) {
+                t1037 = true;
+                return (bool)(t1037);
+            }
             t1026 = (int)((int)(self) + (int)340);
             t1027 = (int)((int)(a8));
             ((C_0057cb60*)(t1027))->FUN_0057cb60((unsigned int)(t1026));
@@ -72,17 +79,15 @@ extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int 
             return (bool)(t1031);
         }
         t1000 = (int)((int)(self) + (int)308);
-        goto L5f92f7;
+    } else {
+        t1000 = (int)((int)(self) + (int)260);
     }
-    t1000 = (int)((int)(self) + (int)260);
-    L5f92f7:;
     t1032 = (int)((int)(a8));
     if (t1000 != t1032) {
         t1033 = (int)(*(int*)((char*)(t1000) + 4));
         t1034 = (int)(*(int*)((char*)(t1000)));
         t1000 = (int)((C_00423650*)(t1032))->FUN_00423650((unsigned int)(t1034), (unsigned int)(t1033));
     }
-    L5f930b:;
     t1037 = true;
     return (bool)(t1037);
 }

@@ -23,21 +23,20 @@ extern "C" int __stdcall FUN_00702660(int a4, int a8)
             t1006 = (int)((int)(a4));
             t1007 = (int)(*(int*)((char*)(t1006) + (t1001)*4));
             if (t1007 != (int)0) {
-                goto L702680;
-                L702680:;
-                t1010 = (int)(t1007);
-                t1007 = (int)(*(int*)((char*)(t1007) + 20));
-                t1011 = (int)(*(int*)((char*)(t1010) + 4));
-                t1012 = (int)(t1010 + (int)4);
-                if (t1011 != t1012) {
-                    do {
-                        t1013 = (int)(t1011);
-                        t1011 = (int)(*(int*)((char*)(t1011)));
-                        FUN_00f47380((unsigned int)(t1013));
-                    } while (t1011 != t1012);
-                }
-                FUN_00f47380((unsigned int)(t1010));
-                if (t1007 != (int)0) goto L702680;
+                do {
+                    t1010 = (int)(t1007);
+                    t1007 = (int)(*(int*)((char*)(t1007) + 20));
+                    t1011 = (int)(*(int*)((char*)(t1010) + 4));
+                    t1012 = (int)(t1010 + (int)4);
+                    if (t1011 != t1012) {
+                        do {
+                            t1013 = (int)(t1011);
+                            t1011 = (int)(*(int*)((char*)(t1011)));
+                            FUN_00f47380((unsigned int)(t1013));
+                        } while (t1011 != t1012);
+                    }
+                    FUN_00f47380((unsigned int)(t1010));
+                } while (t1007 != (int)0);
                 t1001 = (int)(v_l4);
             }
             t1020 = (int)((int)(a4));

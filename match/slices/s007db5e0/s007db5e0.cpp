@@ -25,14 +25,14 @@ extern "C" int __fastcall FUN_007db5e0(char* self, int edx_unused, int a4)
         t1010 = (int)(t1004);
         do {
             t1011 = (int)(*(int*)((char*)(t1010)));
-            if ((int)*(int*)((char*)(t1011)) == t1009) goto L7db616;
+            if ((int)*(int*)((char*)(t1011)) == t1009) {
+                t1016 = (int)(*(int*)((char*)(t1004) + (t1007)*4));
+                return (int)(t1016);
+            }
             t1007 = (int)(t1007 + (int)1);
             t1010 = (int)(t1010 + (int)4);
         } while (t1007 < t1006);
     }
     t1014 = (int)((int)0);
     return (int)(t1014);
-    L7db616:;
-    t1016 = (int)(*(int*)((char*)(t1004) + (t1007)*4));
-    return (int)(t1016);
 }

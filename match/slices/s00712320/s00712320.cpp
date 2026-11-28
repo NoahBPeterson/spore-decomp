@@ -23,23 +23,22 @@ extern "C" void __stdcall FUN_00712320(int a4, int a8)
             t1005 = (int)((int)(a4));
             t1006 = (int)(*(int*)((char*)(t1005) + (t1001)*4));
             if (t1006 != (int)0) {
-                goto L712340;
-                L712340:;
-                t1009 = (int)(t1006);
-                t1010 = (int)(*(int*)((char*)(t1009) + 40));
-                t1011 = (int)(*(int*)((char*)(t1009) + 36));
-                t1006 = (int)(*(int*)((char*)(t1006) + 76));
-                t1012 = (int)(t1009 + (int)36);
-                t1013 = (int)(t1012);
-                ((C_0070f520*)(t1013))->FUN_0070f520((unsigned int)(t1011), (unsigned int)(t1010));
-                t1017 = (int)(*(int*)((char*)(t1012)));
-                if (t1017 != (int)0) {
-                    if (t1017 != (int)*(int*)((char*)(t1012) + 16)) {
-                        FUN_00f47380((unsigned int)(t1017));
+                do {
+                    t1009 = (int)(t1006);
+                    t1010 = (int)(*(int*)((char*)(t1009) + 40));
+                    t1011 = (int)(*(int*)((char*)(t1009) + 36));
+                    t1006 = (int)(*(int*)((char*)(t1006) + 76));
+                    t1012 = (int)(t1009 + (int)36);
+                    t1013 = (int)(t1012);
+                    ((C_0070f520*)(t1013))->FUN_0070f520((unsigned int)(t1011), (unsigned int)(t1010));
+                    t1017 = (int)(*(int*)((char*)(t1012)));
+                    if (t1017 != (int)0) {
+                        if (t1017 != (int)*(int*)((char*)(t1012) + 16)) {
+                            FUN_00f47380((unsigned int)(t1017));
+                        }
                     }
-                }
-                FUN_00f47380((unsigned int)(t1009));
-                if (t1006 != (int)0) goto L712340;
+                    FUN_00f47380((unsigned int)(t1009));
+                } while (t1006 != (int)0);
             }
             t1024 = (int)((int)(a4));
             *(int*)((char*)(t1024) + (t1001)*4) = (int)((int)0);

@@ -81,22 +81,23 @@ extern "C" bool __cdecl FUN_00806230(int a4, int a8, int a12, int a16, int a20)
     (*(int*)&v_l24[0]) = (int)((int)g_014178f4);
     (*(int*)&v_l24[2]) = (int)((int)1);
     *(int*)((char*)(t1003)) = (int)((int)0);
-    if ((*(int*)&v_l36[1]) != (int)0) {
-        if ((*(int*)&v_l36[0]) != (int)0) {
-            t1011 = (int)((int)(a20));
-            t1012 = (int)((int)(a16));
-            t1013 = (int)((int)&v_l36);
-            t1014 = (int)((int)&v_l24);
-            t1015 = (int)((int)&v_l12);
-            t1016 = (int)((C_00833ba0*)(t1015))->FUN_00833ba0((unsigned int)(t1014), (unsigned int)((int)1021), (unsigned int)(t1013), (unsigned int)(t1012), (unsigned int)(t1011));
-            if ((unsigned char)(t1016) != (unsigned char)0) {
-                t1019 = true;
-                goto L8062b4;
+    do {
+        if ((*(int*)&v_l36[1]) != (int)0) {
+            if ((*(int*)&v_l36[0]) != (int)0) {
+                t1011 = (int)((int)(a20));
+                t1012 = (int)((int)(a16));
+                t1013 = (int)((int)&v_l36);
+                t1014 = (int)((int)&v_l24);
+                t1015 = (int)((int)&v_l12);
+                t1016 = (int)((C_00833ba0*)(t1015))->FUN_00833ba0((unsigned int)(t1014), (unsigned int)((int)1021), (unsigned int)(t1013), (unsigned int)(t1012), (unsigned int)(t1011));
+                if ((unsigned char)(t1016) != (unsigned char)0) {
+                    t1019 = true;
+                    break;
+                }
             }
         }
-    }
-    t1019 = false;
-    L8062b4:;
+        t1019 = false;
+    } while (0);
     t1020 = (int)(*(int*)((char*)(t1003)));
     if (t1020 != (int)0) {
         ((il2c_vc0*)(t1020))->s0();
