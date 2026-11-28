@@ -16,7 +16,7 @@
 00e186d0 ?OnNotify@cUIMissionCardPanel@@QAEXIIII@Z  # cUIMissionCardPanel::OnNotify migrated from s00e17c10 (verbatim, slice spelling)
 00e18810 ?ShutdownCard@cUIMissionCardPanel@@QAEXXZ  # cUIMissionCardPanel::ShutdownCard migrated from s00e17c10 (verbatim, slice spelling)
 00e18860 ?SetVisibleSlot@cUIMissionCardPanel@@QAEXH@Z  # cUIMissionCardPanel::SetVisibleSlot migrated from s00e17c10 (verbatim, slice spelling)
-00e188b0 ?InitHints@cUIMissionCardPanel@@QAEXPAX@Z  # cUIMissionCardPanel::InitHints (returns void, as retail) migrated from s00e17c10 (verbatim, slice spelling)
+00e188b0 ?InitHints@cUIMissionCardPanel@@QAEPAXPAX@Z  # cUIMissionCardPanel::InitHints migrated from s00e17c10 (verbatim, slice spelling)
 00e18980 ?DestroyMembers@cUIMissionCardPanel@@QAEXXZ  # cUIMissionCardPanel::DestroyMembers migrated from s00e17c10 (verbatim, slice spelling)
 00e18a30 ?ShutdownA@cUIMissionCardPanel@@QAEXXZ  # cUIMissionCardPanel::ShutdownA migrated from s00e17c10 (verbatim, slice spelling)
 00e18a90 ?ClearTree@cUIMissionCardPanel@@QAEXXZ  # cUIMissionCardPanel::ClearTree migrated from s00e17c10 (verbatim, slice spelling)
