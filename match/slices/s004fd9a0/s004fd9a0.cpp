@@ -6,7 +6,7 @@ struct Vector2 { float x, y; };
 
 struct Vec10 { void FUN_00425990(); };            // 0x00425990
 struct Sub24 { void thunk_00926640(); };          // 0x00926640
-struct Alloc { void* PopChunk(); char AddCore(int b, int c); };
+struct Alloc { void* PopChunk(); bool AddCore(int b, int c); };
 struct WStr {
     void FUN_004feb50();                          // 0x004feb50
     void FUN_00442365(const wchar_t* first, const wchar_t* last); // 0x00423650 (assign)
@@ -37,19 +37,17 @@ int MaxIndex(const float* p)
     }
 }
 
-// 0x004fde40: not byte-exact; the byte-exact version is the lifted one in match/slices/s004fde40/s004fde40.cpp
+// 0x004fde40
 void* Alloc::PopChunk()
 {
-    Alloc* alloc = this;
-    for (;;) {
-        if (*(void**)((char*)alloc + 0x10)) {
-            void* c = *(void**)((char*)alloc + 0x10);
-            *(void**)((char*)alloc + 0x10) = *(void**)c;
+    do {
+        if (*(void**)((char*)this + 0x10)) {
+            void* c = *(void**)((char*)this + 0x10);
+            *(void**)((char*)this + 0x10) = *(void**)c;
             return c;
         }
-        if (!AddCore(0, 0))
-            return 0;
-    }
+    } while (AddCore(0, 0));
+    return 0;
 }
 
 // @ 0x004fe7f0
