@@ -1374,18 +1374,21 @@ bool EA::ResourceMan::DatabasePackedFile::ReadFileSpan(void * dst, long pos, uns
     if (mnAccessFlags != 0) {
         int abs = mnFileStartingOffset + pos;
         if (mpMemoryLocation) {
-            if ((unsigned)abs >= mnMemorySize)
-                goto fail;
+            if ((unsigned)abs >= mnMemorySize) {
+                mFileMutex.Unlock();
+                return false;
+            }
             mnMemoryOffset = abs;
         } else {
-            if (!mpStream.mpObject->SetPosition(abs, (EA::IO::PositionType)0))
-                goto fail;
+            if (!mpStream.mpObject->SetPosition(abs, (EA::IO::PositionType)0)) {
+                mFileMutex.Unlock();
+                return false;
+            }
         }
         r = InternalRead(dst, size) != -1;
         mFileMutex.Unlock();
         return r;
     }
-fail:
     mFileMutex.Unlock();
     return false;
 }

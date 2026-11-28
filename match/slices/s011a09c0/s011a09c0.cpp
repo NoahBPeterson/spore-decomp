@@ -317,13 +317,13 @@ static int do_ssl3_write(SSL *s, int type, const unsigned char *buf,
 			 * together with the actual payload) */
 			prefix_len = do_ssl3_write(s, type, buf, 0, 1);
 			if (prefix_len <= 0)
-				goto err;
+				return -1;
 
 			if (s->s3->wbuf.len < (size_t)prefix_len + SSL3_RT_MAX_PACKET_SIZE)
 				{
 				/* insufficient space */
 				SSLerr(SSL_F_DO_SSL3_WRITE, ERR_R_INTERNAL_ERROR);
-				goto err;
+				return -1;
 				}
 			}
 		
@@ -358,7 +358,7 @@ static int do_ssl3_write(SSL *s, int type, const unsigned char *buf,
 		if (!ssl3_do_compress(s))
 			{
 			SSLerr(SSL_F_DO_SSL3_WRITE,SSL_R_COMPRESSION_FAILURE);
-			goto err;
+			return -1;
 			}
 		}
 	else
@@ -411,7 +411,6 @@ static int do_ssl3_write(SSL *s, int type, const unsigned char *buf,
 
 	/* we now just need to write the buffer */
 	return ssl3_write_pending(s,type,buf,len);
-err:
 	return -1;
 	}
 

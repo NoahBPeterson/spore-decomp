@@ -374,7 +374,14 @@ static __forceinline const C* ReadFormatT(va_list* pArguments, const C* pFormat,
 
     if (c == '%') {
         nType = '%';
-        goto done;
+        pData->mAlignment = nAlignment;
+        pData->mSign = nSign;
+        pData->mbAlternativeForm = bAlternativeForm;
+        pData->mnWidth = nWidth;
+        pData->mnPrecision = nPrecision;
+        pData->mModifier = nModifier;
+        pData->mnType = nType;
+        return p + 1;
     }
 
     // flags
@@ -408,15 +415,31 @@ static __forceinline const C* ReadFormatT(va_list* pArguments, const C* pFormat,
             nAlignment = 0;
         }
         c = FormatChar(*++p);
-        if (nWidth > 0x400)
-            goto done;
+        if (nWidth > 0x400) {
+            pData->mAlignment = nAlignment;
+            pData->mSign = nSign;
+            pData->mbAlternativeForm = bAlternativeForm;
+            pData->mnWidth = nWidth;
+            pData->mnPrecision = nPrecision;
+            pData->mModifier = nModifier;
+            pData->mnType = nType;
+            return p + 1;
+        }
     } else if (c - '0' < 10) {
         do {
             nWidth = nWidth * 10 + (c - '0');
             c = FormatChar(*++p);
         } while (c - '0' < 10);
-        if (nWidth > 0x400)
-            goto done;
+        if (nWidth > 0x400) {
+            pData->mAlignment = nAlignment;
+            pData->mSign = nSign;
+            pData->mbAlternativeForm = bAlternativeForm;
+            pData->mnWidth = nWidth;
+            pData->mnPrecision = nPrecision;
+            pData->mModifier = nModifier;
+            pData->mnType = nType;
+            return p + 1;
+        }
     }
 
     // precision
@@ -434,8 +457,16 @@ static __forceinline const C* ReadFormatT(va_list* pArguments, const C* pFormat,
                 c = FormatChar(*++p);
             }
         }
-        if (nPrecision > 0x400 && nPrecision != 0x7fffffff)
-            goto done;
+        if (nPrecision > 0x400 && nPrecision != 0x7fffffff) {
+            pData->mAlignment = nAlignment;
+            pData->mSign = nSign;
+            pData->mbAlternativeForm = bAlternativeForm;
+            pData->mnWidth = nWidth;
+            pData->mnPrecision = nPrecision;
+            pData->mModifier = nModifier;
+            pData->mnType = nType;
+            return p + 1;
+        }
     }
 
     // length modifier
@@ -458,7 +489,14 @@ static __forceinline const C* ReadFormatT(va_list* pArguments, const C* pFormat,
                 nModifier = 14;
                 p += 3;
             } else {
-                goto done;
+                pData->mAlignment = nAlignment;
+                pData->mSign = nSign;
+                pData->mbAlternativeForm = bAlternativeForm;
+                pData->mnWidth = nWidth;
+                pData->mnPrecision = nPrecision;
+                pData->mModifier = nModifier;
+                pData->mnType = nType;
+                return p + 1;
             }
             c = FormatChar(*++p);
             break;
@@ -540,7 +578,6 @@ static __forceinline const C* ReadFormatT(va_list* pArguments, const C* pFormat,
             break;
     }
 
-done:
     pData->mAlignment = nAlignment;
     pData->mSign = nSign;
     pData->mbAlternativeForm = bAlternativeForm;

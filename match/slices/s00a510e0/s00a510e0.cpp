@@ -246,18 +246,17 @@ static __forceinline int text_shouldvis(t_text* x, t_glist* glist)
     if (!glist->gl_havewindow) {
         if (x->te_g.g_pd != gpCanvasClass) {
             if (x->te_g.g_pd->c_wb != &text_widgetbehavior)
-                goto out;
+                return 1;
         }
         else {
             if (((t_glist*)x)->gl_isgraph)
-                goto out;
+                return 1;
         }
         if (!glist->gl_goprect)
             return 0;
         if (x->te_type == T_OBJECT)
             return 0;
     }
-out:
     return 1;
 }
 

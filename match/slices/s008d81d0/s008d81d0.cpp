@@ -834,18 +834,21 @@ bool DatabasePackedFile::ReadAt(void* dst, int pos, int size)
     if (mnAccessFlags != 0) {
         int abs = mpStream + pos;
         if (mpMemoryBase) {
-            if ((unsigned)abs >= mnMemorySize)
-                goto fail;
+            if ((unsigned)abs >= mnMemorySize) {
+                mFileMutex.Unlock();
+                return false;
+            }
             mnMemoryPosition = abs;
         } else {
-            if (!mpMemoryLocation.p->SetPosition(abs, 0))
-                goto fail;
+            if (!mpMemoryLocation.p->SetPosition(abs, 0)) {
+                mFileMutex.Unlock();
+                return false;
+            }
         }
         r = ReadBytes(dst, size) != -1;
         mFileMutex.Unlock();
         return r;
     }
-fail:
     mFileMutex.Unlock();
     return false;
 }

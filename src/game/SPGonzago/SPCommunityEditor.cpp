@@ -4292,27 +4292,32 @@ u8 C103::PickEventId(int unused)
         char* v3 = (char*)mgr->GetTool(0x137e8e0);
         char* v4 = (char*)mgr->GetTool(0x436f315);
         char* v5 = (char*)mgr->GetTool(0x175cdc9);
-        if (v1 != 0 && !v1->IsActive())
-            goto fallback;
+        if (v1 != 0 && !v1->IsActive()) {
+            ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
+            return 0;
+        }
         bool ok;
         if (v2 != 0)
             ok = ((Checker_s00d07ab0*)(v2 + 0x34))->IsReady();
         else if (v3 != 0) {
-            if (!((Checker_s00d07ab0*)(v3 + 0x34))->IsReady())
-                goto fallback;
+            if (!((Checker_s00d07ab0*)(v3 + 0x34))->IsReady()) {
+                ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
+                return 0;
+            }
             ok = (*(cCommunityEditor_s00d0_91c0**)((char*)this + 8))->FUN_00d09740(v3);
         } else if (v4 != 0)
             ok = ((Checker_s00d07ab0*)(v4 + 0x34))->IsReady();
         else if (v5 != 0)
             ok = ((Checker_s00d07ab0*)(v5 + 0x70))->IsReady();
-        else
-            goto fallback;
+        else {
+            ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
+            return 0;
+        }
         if (ok) {
             ((Ext*)FUN_0067cab0())->FindLocal(0x648fbf1);
             return 0;
         }
     }
-fallback:
     ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
     return 0;
 }

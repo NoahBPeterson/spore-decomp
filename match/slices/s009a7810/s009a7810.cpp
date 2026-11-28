@@ -595,7 +595,8 @@ int FUN_009a85c0(uint32_t* param_1, uint32_t* param_2)
         key = 0x746f6f72;
         break;
     default:
-        goto LAB_009a8613;
+        if (param_2 != 0) *param_2 = 0;
+        return 0;
     }
     {
         uint32_t m = *param_1 & 0x801c00;
@@ -606,7 +607,7 @@ int FUN_009a85c0(uint32_t* param_1, uint32_t* param_2)
         int i = 0;
         do {
             if (*(uint32_t*)((DAT_015507a8) + off) == key) {
-                if (param_2 == 0) goto LAB_009a8650;
+                if (param_2 == 0) return i * 0x1c + 0x15507ac;
                 uint32_t c = 0;
                 int* q = (int*)(i * 0x1c + 0x15507ac);
                 do {
@@ -615,14 +616,12 @@ int FUN_009a85c0(uint32_t* param_1, uint32_t* param_2)
                     q++;
                 } while (c < 6);
                 *param_2 = c;
-LAB_009a8650:
                 return i * 0x1c + 0x15507ac;
             }
             off += 0x1c;
             i++;
         } while (off < 0x230);
     }
-LAB_009a8613:
     if (param_2 != 0) *param_2 = 0;
     return 0;
 }

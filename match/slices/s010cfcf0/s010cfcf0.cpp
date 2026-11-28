@@ -351,8 +351,13 @@ void* hkAgentWrapper::FUN_010cfdb0(unsigned char flags)
 {
     hkRefObject* object = (hkRefObject*)this;
 
-    if ((object->m_flags14 & 0x80000000) != 0)
-        goto after_deallocate;
+    if ((object->m_flags14 & 0x80000000) != 0) {
+        object->m_vtable = (void*)g_13ef094;
+        if ((flags & 1) != 0)
+            ((hkMemory*)g_hkMemoryInstance)->deallocate(object, object->m_size, 0x1c);
+        
+        return this;
+    }
 
     {
         hkThreadMemory* threadMemory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
@@ -360,7 +365,6 @@ void* hkAgentWrapper::FUN_010cfdb0(unsigned char flags)
                                      (object->m_flags14 & 0x3fffffff) << 1, 0x14);
     }
 
-after_deallocate:
     object->m_vtable = (void*)g_13ef094;
     if ((flags & 1) != 0)
         ((hkMemory*)g_hkMemoryInstance)->deallocate(object, object->m_size, 0x1c);
