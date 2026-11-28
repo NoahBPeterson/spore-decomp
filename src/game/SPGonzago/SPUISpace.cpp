@@ -7623,53 +7623,69 @@ u8 cSPUISpace_s0106_78e0::FUN_01067b60()
     return 1;
 }
 
-// 0x01067c50: not byte-exact; the byte-exact version is the lifted one in match/slices/s01067c50/s01067c50.cpp
+extern float g_zero_1477fbc;   // 0x01477fbc 0.0f
+struct IWinArea_01067c50 {     // the window's area rectangle (vtable +0x38)
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual float* GetArea();
+};
+
+// @ 0x01067c50
 void cSPUISpace_s0106_78e0::SetToolTip(void* a1, void* a2, void* a3, void* a4, void* a5)
 {
+    float zero = g_zero_1477fbc;
     cLayoutHolder* h = mpLayoutHolder;
     void* w1 = h->FindWindowByID(0x44ead4f, 1);
+    h = mpLayoutHolder;
     void* w2 = h->FindWindowByID(0x7064a982, 1);
+    h = mpLayoutHolder;
     void* w3 = h->FindWindowByID(0x9064a9b3, 1);
+    h = mpLayoutHolder;
     void* w4 = h->FindWindowByID(0x6550c98, 1);
-    if (w1 == 0 || w2 == 0 || w3 == 0 || w4 == 0) return;
-    if (a5 != 0) {
-        VCallV2(w1, 0x7c, 1, 1);
-        SetImageFromKey(w1, a5);
-    } else {
-        VCallV2(w1, 0x7c, 1, 0);
-    }
-    float gap = 0.0f;
-    if (a2 != 0) {
-        VCallV2(w2, 0x7c, 1, 1);
-        VCallV1(w2, 0x80, (u32)a2);
-        void* x = FUN_005994b0(w2);
-        if (x != 0) {
-            FUN_01066180(x, 0.0f);
-            float* r = (float*)VCallU32(w2, 0x38);
-            float d = r[2] - r[0];
-            if (d > 0.0f) gap = d;
+    if (w1 != 0 && w2 != 0 && w3 != 0 && w4 != 0) {
+        if (a5 != 0) {
+            VCallV2(w1, 0x7c, 1, 1);
+            SetImageFromKey(w1, a5);
+        } else {
+            VCallV2(w1, 0x7c, 1, 0);
         }
-    } else {
-        VCallV2(w2, 0x7c, 1, 0);
+        float gap = g_zero_1477fbc;
+        if (a2 != 0) {
+            VCallV2(w2, 0x7c, 1, 1);
+            VCallV1(w2, 0x80, (u32)a2);
+            void* x = FUN_005994b0(w2);
+            if (x != 0) {
+                FUN_01066180(x, 0.0f);
+                float* r = ((IWinArea_01067c50*)w2)->GetArea();
+                float width = r[2] - r[0];
+                const float* pick = &width;          // max(width, 0), picked by address
+                if (!(width > g_zero_1477fbc))
+                    pick = &zero;
+                gap = *pick;
+            }
+        } else {
+            VCallV2(w2, 0x7c, 1, 0);
+        }
+        if (a3 != 0) {
+            VCallV2(w3, 0x7c, 1, 1);
+            VCallV1(w3, 0x80, (u32)a3);
+            void* x = FUN_005994b0(w3);
+            if (x != 0) FUN_01066180(x, gap);
+        } else {
+            VCallV2(w3, 0x7c, 1, 0);
+        }
+        if (a4 != 0) {
+            VCallV2(w4, 0x7c, 1, 1);
+            VCallV1(w4, 0x80, (u32)a4);
+            void* x = FUN_005994b0(w4);
+            if (x != 0) FUN_01066180(x, gap);
+        } else {
+            VCallV2(w4, 0x7c, 1, 0);
+        }
+        mpLayoutHolder->FUN_00e369f0();
+        mpLayoutHolder->FUN_00e365a0((u32)a1);
     }
-    if (a3 != 0) {
-        VCallV2(w3, 0x7c, 1, 1);
-        VCallV1(w3, 0x80, (u32)a3);
-        void* x = FUN_005994b0(w3);
-        if (x != 0) FUN_01066180(x, gap);
-    } else {
-        VCallV2(w3, 0x7c, 1, 0);
-    }
-    if (a4 != 0) {
-        VCallV2(w4, 0x7c, 1, 1);
-        VCallV1(w4, 0x80, (u32)a4);
-        void* x = FUN_005994b0(w4);
-        if (x != 0) FUN_01066180(x, gap);
-    } else {
-        VCallV2(w4, 0x7c, 1, 0);
-    }
-    h->FUN_00e369f0();
-    h->FUN_00e365a0((u32)a1);
 }
 
 // @ 0x01067e70
