@@ -382,11 +382,18 @@ void PlanetColor::SetStop3(float r, float g, float b)
 
 // @ 0x00fb9240
 void PlanetColor::SetStop2(float r, float g, float b)
-{
-    float tmp[3];
-    float* p = ScaleHSL(tmp, ColorRGB(r, g, b), this->f2cc, this->f2e4);
-    *(Vec3*)&this->stop2 = *(Vec3*)p;
-}
+{    ColorRGB scaled;
+    const volatile u32* words = reinterpret_cast<const volatile u32*>(
+        ScaleHSL(&scaled.r, ColorRGB(r, g, b), this->f2cc, this->f2e4));
+
+    const u32 red = words[0];
+    reinterpret_cast<volatile u32&>(r) = red;
+    const u32 green = words[1];
+    reinterpret_cast<volatile u32&>(g) = green;
+    const u32 blue = words[2];
+    reinterpret_cast<volatile u32&>(this->stop2.r) = red;
+    reinterpret_cast<volatile u32&>(this->stop2.g) = green;
+    reinterpret_cast<volatile u32&>(this->stop2.b) = blue;}
 
 // @ 0x00fb92c0
 void* PlanetColor::GetStop2(void* out, int flag)

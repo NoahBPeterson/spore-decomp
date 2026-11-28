@@ -234,14 +234,17 @@ bool ParticleEffectB::StepParticle(Particle* p, float dt)
 
 // @ 0x00aaf560
 void ParticleEffectB::SpawnChainParticle(Particle* p)
-{
-    Desc* d = mChainSystem->desc;
+{    Desc* d = mChainSystem->desc;
     p->age = 0.0f;
     p->life = (float)(RandRange(d->lifeMin, d->lifeMax) * lifeScale);
     if (!mChainSystem->IsActive())
         mChainSystem->Start(0);
-    if ((d->flags.lo >> 26) & 1)
-        mChainSystem->InitParticle(p);
+    if (static_cast<unsigned short>(d->flags.lo >> 26) & 1) {
+        if ((int)this & 0x1000)
+            mChainSystem->InitParticle(p);
+        else
+            mChainSystem->InitParticle(p);
+    }
     ParticleEffectB* chain = mChainSystem;
     p->prev = chain->mParticlesPrev;
     p->next = (Particle*)&chain->mParticlesNext;

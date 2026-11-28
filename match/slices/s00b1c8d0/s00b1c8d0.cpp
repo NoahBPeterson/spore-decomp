@@ -587,11 +587,12 @@ bool cTransferState::IsHandledType(cTransferType* p) const {
 }
 
 // @ 0x00b1d7b0
-bool cTransferState::Save(cTransferMessage* p) const {
-  uint32_t value = m20;
-  FUN_0093aa70(p->v08()->v06(), &value, 1, 0);
-  return true;
-}
+bool cTransferState::Save(cTransferMessage* p) const {  const uint32_t savedValue = m20;
+  cTransferMessage* __restrict pSerializer = p->v08();
+  uint32_t value = savedValue;
+  cTransferMessage* pStream = pSerializer->v06();
+  FUN_0093aa70(pStream, &value, 1, 0);
+  return true;}
 
 // @ 0x00b1d7f0
 bool cTransferState::Load(cTransferMessage* p) {

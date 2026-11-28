@@ -1365,8 +1365,7 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::IsAnimationPlaying(uint32_
 
 // @ 0x0059cd20
 bool SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::IsPlayingAnimation(uint32_t id)
-{
-    SP::cAnimatingCreature_s0059_c4c0* creature = GetCreature(id);
+{    SP::cAnimatingCreature_s0059_c4c0* __restrict creature = GetCreature(id);
     if (creature) {
         int count = 0;
         creature->GetCurrentAnimation(0, 0, &count, 0);

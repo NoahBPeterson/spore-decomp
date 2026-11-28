@@ -92,3 +92,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?erase@Blk28Vec@@QAEPAUBlk28_s0106_ea40@@PAU2@0@Z  0106eb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01066780@SpaceZoom@@QAE_NHPAUInputEvent@@@Z  01066780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?SetToolTip@cSPUISpace_s0106_78e0@@QAEXPAX0000@Z  01067c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01067720@cSPUISpace_s0106_6a40@SP@@QAEXPAXUSPUIPos2@@D@Z  01067720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
