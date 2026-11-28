@@ -162,8 +162,12 @@ struct LayoutCache {
     MutexLike  mMutex;           // +0x28
 
     ~LayoutCache();                                                               // 0x0094cf40
-    void  Erase(const char* name);                                                 // 0x0094d270
+    unsigned int  Resolve(const char* name);                                       // 0x0094d270
+    unsigned int* FUN_0094d0e0(const char* name);                          // cached address of name, or 0
+    void          FUN_0094cf60(const char* name, unsigned int addr, int flags);  // add to the cache
 };
+unsigned int __cdecl FUN_0094c1b0(const char* name, unsigned timeout);   // EA::Sockets::IPAddress::LookupName
+extern char g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
 void  __cdecl RBTree1_eraseSys(void** out, void* node);      // 0x00812310
 void  __cdecl MapStrFind_Find(void** out, void* key);        // 0x00b20930
 void  __cdecl eastl_DoInsertValue(void* dst, const char* src, unsigned n);  // 0x011e0744
@@ -314,7 +318,7 @@ unsigned int Sockets_ParseAddress(char* s)
 }
 
 // @ 0x0094c190
-bool Sockets_IPIsValid(const char* cp)
+__declspec(noinline) bool Sockets_IPIsValid(const char* cp)   // retail calls it, never inlines it
 {
     return inet_addr(cp) != (unsigned long)-1;
 }
@@ -324,31 +328,24 @@ LayoutCache::~LayoutCache()
 {
 }
 
-// 0x0094d270: not byte-exact; the byte-exact version is the lifted one in match/slices/s0094d270/s0094d270.cpp
-void LayoutCache::Erase(const char* name)
+// @ 0x0094d270
+// a dotted address is parsed directly; a host name is looked up once and then served from the cache
+unsigned int LayoutCache::Resolve(const char* name)
 {
-    mMutex.Lock(0x143f9c4);
-    const char* e = name;
-    while (*e) ++e;
-    unsigned len = (unsigned)(e - name);
-
-    char* dst;
-    if (len + 1 < 2) {
-        dst = g_eastlEmptyString;
-    } else {
-        dst = (char*)operator_new(len + 1);
+    if (Sockets_IPIsValid(name))
+        return Sockets_ParseAddress((char*)name);
+    mMutex.Lock((unsigned)g_mutexTimeout_143f9c4);
+    unsigned int* cached = FUN_0094d0e0(name);
+    if (cached != 0) {
+        unsigned int addr = *cached;
+        mMutex.Unlock();
+        return addr;
     }
-    eastl_DoInsertValue(dst, name, len);
-    char* mid = dst + (e - name);
-    *mid = 0;
-    for (char* p = dst; p < mid; ++p)
-        *p = (char)tolower((unsigned char)*p);
-
-    void* it = 0;
-    MapStrFind_Find(&it, dst);
-    if (it != (void*)((char*)this + 0x10))
-        RBTree1_eraseSys(&it, it);
+    unsigned int addr = FUN_0094c1b0(name, mDefaultTimeout);
+    if (addr != (unsigned int)-1)
+        FUN_0094cf60(name, addr, 0);
     mMutex.Unlock();
+    return addr;
 }
 
 // Retail ISocket subobject prefix. The generated Socket hierarchy has different
