@@ -187,19 +187,23 @@ static void GfxVis(void* o, int v) {
   (*(void(__thiscall**)(void*, int))((char*)Vt(o) + 0xc))(o, v);
 }
 
-// 0x00e530e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e530e0/s00e530e0.cpp
+// @ 0x00e530e0
 int FUN_00e530e0() {
-  char local[16];
-  int n = FUN_00e4fd30(local);
+  // 16 presence bytes, declared as words: a byte array would get a /GS cookie, and retail has none
+  unsigned int presentWords[4];
+  unsigned char* present = (unsigned char*)presentWords;
+  int n = FUN_00e4fd30((char*)present);
   int count = 0;
+  int i = 0;
   if (n > 0) {
-    cSlotData17* d = CellGame17()->mpSlotData_5190;
-    for (int i = 0; i < n; ++i) {
-      if (local[i] != 0) {
-        int v = d->mCounts_34[i];
+    cCellGame17* game = CellGame17();
+    do {
+      if (present[i] != 0) {
+        int v = game->mpSlotData_5190->mCounts_34[i];
         if (v != 1 && v != 2) ++count;
       }
-    }
+      ++i;
+    } while (i < n);
   }
   return count;
 }
