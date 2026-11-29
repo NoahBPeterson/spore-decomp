@@ -423,8 +423,60 @@ struct PalVec {
     }
 };
 void* __cdecl operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
+struct Row {                         // element of Category::rows (+0x34/+0x38 = item pointers)
+    char  pad[0x34];
+    void** itemsBegin;
+    void** itemsEnd;
+    void* GetItem(int i);            // 0x005cae30
+};
+struct RowCell { Row* row; int pad; };
+struct Category : Any {              // cSPPalette
+    char    pad4[0x84];
+    RowCell* rowsBegin;              // +0x88
+    RowCell* rowsEnd;                // +0x8c
+    bool Init(const void* key, int a, int b, int c, int d, int e, int f);   // 0x005c6340 (ret 0x1c)
+    void AddRowLike(int src);        // 0x005c50b0
+    Row* GetRow(int i);              // 0x005c2e50
+};
+struct PaletteUI_s00ed_37c0 : Any {             // cSPPaletteUI (0x6c)
+    PaletteUI_s00ed_37c0();                     // 0x005cb3b0
+    char  pad4[0x30];
+    Category** catBegin;             // +0x34
+    Category** catEnd;               // +0x38
+    void Init(Category* pal, Any* mainWin, int a, Any* b);   // 0x005cb5a0 (ret 0x10)
+    void SetVisible(int v);          // 0x005ca900 (ret 4)
+    int  FindCategoryIndex();        // 0x005ca9c0
+    Category* GetCategory(int i);    // 0x005cae30
+    uint32_t tail[12];
+};
+struct CastPanel : Any { uint32_t pad[15]; CastPanel(); };                    // 0x005c5e30 (0x40)
+struct AvatarUI : Any {
+    uint32_t pad[14];
+    AvatarUI();            // 0x00ed0ab0
+    void Setup(int a);     // 0x00ed1880
+};
 struct MsgServer { void Register(void* listener, unsigned id); };   // vtable slot 9
 MsgServer* __cdecl MessageServer();                          // 0x0067dcc0
+struct CallbackBase {                                        // EA::CallbackSystem::Callback
+    char pad[0x20];
+    CallbackBase(int a, int b, int c, int d, int e, int f, int g);   // 0x00929e70 (ret 0x1c)
+    void Set(void* fn, void* obj, int flag);                 // 0x00929da0 (ret 0xc)
+    virtual ~CallbackBase();
+};
+class Scn;
+struct ScnCallback : CallbackBase {
+    Scn*  owner;     // +0x24
+    void* fn;        // +0x28
+    int   extra;     // +0x2c
+    ScnCallback(Scn* o) : CallbackBase(0, 0, 0x16, 0, 2, 0, 0)
+    {
+        fn = (void*)0x00ed33f0;
+        extra = 0;
+        owner = o;
+        Set((void*)0x00ed1cf0, this, 0);
+    }
+    virtual ~ScnCallback() {}
+};
 struct Globals { char pad[0x74]; struct Sub* sub; };
 struct Sub { char pad[0x10]; char* db; char pad2[0xbc]; Any* doc; };
 extern Globals* g_16c7aa4_s00ed_37c0;                                   // 0x016c7aa4
@@ -445,6 +497,30 @@ char*   __cdecl FUN_00dff1a0(char* dst, char* src);              // 0x00dff1a0 (
 void    __cdecl FUN_00dfce90(void* p);                           // 0x00dfce90 (destroy element)
 int     __cdecl FUN_00eece20(int key);                           // 0x00eece20 (key -> icon)
 Record* __cdecl FUN_00ed1ec0(RecordMap* self);                   // 0x00ed1ec0
+class Scn {
+public:
+    char       pad0[8];
+    char       listener[0x1c];        // +8 .. message listener sub-object
+    MsgServer* server;                // +0x24
+    void*      lstn;                  // +0x28
+    const void* lstnName;             // +0x2c
+    int        lstnFlag;              // +0x30
+    int        lstnZero;              // +0x34
+    Any*       mainWin;               // +0x38
+    CastPanel* castPanel;             // +0x3c
+    PaletteUI_s00ed_37c0* paletteUI;             // +0x40
+    int        pad44[2];
+    AvatarUI*  avatarUI;              // +0x4c
+    Any*       tool;                  // +0x50
+    int        pad54;
+    ScnCallback* callback;            // +0x58
+    PalVec     vecA;                  // +0x5c
+    PalVec     vecB;                  // +0x70
+
+    void Finish();                    // 0x00ed3a00
+    void SelectCategory(Category* cat, int one);   // 0x00ed3120 (ret 8)
+    bool Setup();                     // 0x00ed3c00
+};
 Any*  __cdecl FUN_00ed1d20(Any* mainWin);                        // 0x00ed1d20 (mainWin -> palette UI)
 int   __cdecl FUN_00f46450(int key);                             // 0x00f46450
 int   __cdecl FUN_00f43af0(int key);                             // 0x00f43af0
@@ -502,6 +578,10 @@ namespace UI {
 }
 namespace UI {
     void __cdecl ApplyPlacement(void* self, int alloc);         // 0x00f00790
+}
+void Scn::Finish()
+{
+    ((ScnRecBody*)(void*)this)->Finish();
 }
 // ---- items of slice s00ed37c0 end
 
