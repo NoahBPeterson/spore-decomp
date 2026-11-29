@@ -472,7 +472,7 @@ void __fastcall FUN_00df9a70(GGUI* p)
 // ===========================================================================
 // 00df9be0   commit the current slot / start the frame timer
 // ===========================================================================
-// @ 0x00df9be0
+// 0x00df9be0 (byte-exact lifted version: match/slices/s00df9be0/s00df9be0.cpp)
 void GGUI::FUN_00df9be0()
 {
     ((B3*)FUN_00b3d360())->Fn7dec0();
