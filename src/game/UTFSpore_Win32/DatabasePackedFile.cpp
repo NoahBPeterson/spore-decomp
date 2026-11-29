@@ -2533,23 +2533,20 @@ int* RBTree::insertUnique(int* out, int* parent, int* value, char flag)
 extern "C" void* FUN_008db5e0(int* lo, int* hi, int* pivot)
 {
     for (;;) {
-        int* a = lo;
+        int t = *lo;
         unsigned pv = *(unsigned*)((char*)pivot + 0xc);
-        while (*(unsigned*)((char*)*a + 0xc) < pv)
-            ++a;
-        int* b = hi;
-        unsigned bv = *(unsigned*)((char*)*(b - 1) + 0xc);
-        while (pv < bv) {
-            --b;
-            bv = *(unsigned*)((char*)*(b - 1) + 0xc);
+        if (*(unsigned*)((char*)t + 0xc) < pv) {
+            ++lo;
+            continue;
         }
-        if (a >= b)
-            return a;
-        int t = *a;
-        *a = *b;
-        *b = t;
-        ++a;
-        lo = a;
+        --hi;
+        while (pv < *(unsigned*)((char*)*hi + 0xc))
+            --hi;
+        if (lo >= hi)
+            return lo;
+        *lo = *hi;
+        *hi = t;
+        ++lo;
     }
 }
 
