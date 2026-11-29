@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPVariant.cpp  ?VariantTypeTraits_Key_GetTPTR@@YIPAXPAUVariant@@@Z  00454b10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

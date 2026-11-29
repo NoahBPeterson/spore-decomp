@@ -696,29 +696,18 @@ void FUN_00865450(struct jpeg_decompress_struct_s0086_5150* cinfo)
 void FUN_008654f0(struct jpeg_decompress_struct_s0086_5150* cinfo, u8** input_buf, u8** output_buf, int num_rows)
 {
     struct cquantize_s_s0086_5150* cq = (struct cquantize_s_s0086_5150*)cinfo->cquantize;
-    short** hist = (short**)((char*)cq + 0x18);
-    int width = cinfo->output_width;
-    int row = 0;
+    unsigned short** hist = (unsigned short**)cq->colorindex;
+    unsigned width = cinfo->output_width;
 
-    if (num_rows <= 0)
-        return;
-
-    do {
+    for (int row = 0; row < num_rows; row++) {
         u8* ptr = input_buf[row];
-        int col = width;
-        if (width != 0) {
-            do {
-                int idx = (ptr[1] >> 2) * 0x20 + (ptr[2] >> 3);
-                short* cell = (short*)((char*)hist[ptr[0] >> 3] + idx * 2);
-                (*cell)++;
-                if (*cell == 0)
-                    *cell = -1;
-                ptr += 3;
-                col--;
-            } while (col != 0);
+        for (unsigned col = width; col > 0; col--) {
+            unsigned short* histp = &hist[ptr[0] >> 3][(ptr[1] >> 2) * 32 + (ptr[2] >> 3)];
+            if (++(*histp) <= 0)
+                (*histp)--;
+            ptr += 3;
         }
-        row++;
-    } while (row < num_rows);
+    }
 }
 
 // @ 0x00865570

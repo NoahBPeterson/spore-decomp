@@ -32,3 +32,4 @@
 ../src/game/SPEditors/SPEditorAnimatedCreatureManager.cpp  ?SetCreatureIdle@cSPEditorAnimatedCreatureManager_s0059_c4c0@SP@@QAEXI@Z  0059cbd0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPEditorAnimatedCreatureManager.cpp  ?FUN_0059ace0@cAnimatedData@Simulator@@QAEPAXXZ  0059ace0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPEditorAnimatedCreatureManager.cpp  ?IsPlayingAnimation@cSPEditorAnimatedCreatureManager_s0059_c4c0@SP@@QAE_NI@Z  0059cd20  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPEditorAnimatedCreatureManager.cpp  ?FUN_0059b2f0@cAnimatedData@Simulator@@QAEXMD@Z  0059b2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

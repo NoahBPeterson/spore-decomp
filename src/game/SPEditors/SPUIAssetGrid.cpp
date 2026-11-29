@@ -2267,8 +2267,19 @@ SP::cSPAssetGridEntry_s0064_eb60* UninitCopyEntries(SP::cSPAssetGridEntry_s0064_
 {
     if (first != last) {
         do {
-            if (result)
-                ::new (result) SP::cSPAssetGridEntry_s0064_eb60(*first);
+            if (result) {
+                result->mAssetKey = first->mAssetKey;
+                result->mAssetData.mpObject = first->mAssetData.mpObject;
+                if (result->mAssetData.mpObject)
+                    result->mAssetData.mpObject->AddRef();
+                result->mAssetView.mpObject = first->mAssetView.mpObject;
+                if (result->mAssetView.mpObject)
+                    result->mAssetView.mpObject->AddRef();
+                result->mPosX = first->mPosX;
+                result->mPosY = first->mPosY;
+                result->mFlag1C = first->mFlag1C;
+                result->mFlag1D = first->mFlag1D;
+            }
             ++first;
             ++result;
         } while (first != last);

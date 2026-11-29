@@ -2461,12 +2461,31 @@ void cEffectTree::Erase(cEffectNode* pNode)
 // @ 0x0104f1f0
 void cSPToolManager::ShutdownGonzagoSubsystem()
 {
-    EraseToolStrategies(this);
-    mpHandlerNode = nullptr;
-    if (mpHandlerNode != nullptr) {
-        void* pHandler = mpHandlerNode;
-        mpHandlerNode = nullptr;
-        RemoveMessageHandler(pHandler);
+    struct StrategyTable {
+        uint32_t mAllocator;
+        void* mpBuckets;
+        uint32_t mBucketCount;
+        uint32_t mElementCount;
+        void Clear()
+        {
+            ((void(__thiscall*)(StrategyTable*, void*, uint32_t))FUN_00961d60)(
+                this, mpBuckets, mBucketCount);
+            mElementCount = 0;
+        }
+    };
+
+    CToolManager* pThis = (CToolManager*)this;
+    ((StrategyTable*)&pThis->mu38)->Clear();
+
+    if (pThis->mHandlerID != 0)
+    {
+        uint32_t id = pThis->mHandlerID;
+        uint32_t a = pThis->mh280;
+        uint32_t b = pThis->mh284;
+        uint32_t c = pThis->mh288;
+        uint32_t d = pThis->mh28c;
+        pThis->mHandlerID = 0;
+        FUN_00571db0(id, a, b, c, d);
     }
 }
 
@@ -2771,7 +2790,7 @@ bool __fastcall FUN_0104fc10(CToolManager* pThis, int, CToolObject* pTool)
         pList->vfn00();
 
     if (pTool->mByte_080 != 0 || SP_cSPTimer_IsRunning((char*)pTool + 0xc8))
-        FUN_0104fa90(pThis, 0, pTool);
+        ((tHost*)pThis)->FUN_0104fa90(pTool);
 
     if (pTool->mPtr_118 != 0)
     {

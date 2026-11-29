@@ -4,5 +4,4 @@
 0064f350  90  ParseHelper complete; each unsigned char return arm reproduces retail's 16-bit eax leftover explicitly ((0x15d9c00|b), (p&0xffffff00|b), (q&0xffffff00|b)) because retail materialised the byte pointer in eax where this compiler folds the constant load; 110 B vs 85 B, not byte-exact; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv PASS (1996-1998/2000 valid, 67.6% coverage, seeds 1/7/11)
 0064f630  59  simple insertion sort complete; cl picks an aggregate-copy base pointer at +0xc (ours +0x10) and the loop pointer registers differ, not byte-exact
 0064f730  65  UninitCopyOut complete; the Entry copy ctor is emitted out-of-line and called instead of inlined, and the fourth-arg pointer loses its home-slot spill, not byte-exact
-0064f7c0  48  uninitialized copy complete; the Entry copy ctor is emitted out-of-line and called instead of inlined at this site, not byte-exact
 0064f8d0  80  uninitialized_fill_n complete; cl picks an aggregate-copy base pointer at +0xc (ours +0x10) and register allocation differs, not byte-exact

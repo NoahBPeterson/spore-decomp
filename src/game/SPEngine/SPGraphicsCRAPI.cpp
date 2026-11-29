@@ -312,7 +312,6 @@ void FillRegion(int* box, unsigned char value, int array)
 {
     int i = *box;
     if (i < box[1]) {
-        int row = i << 6;
         do {
             int y = box[2];
             if (y < box[3]) {
@@ -321,7 +320,7 @@ void FillRegion(int* box, unsigned char value, int array)
                     int z = box[4];
                     if (z < zend) {
                         do {
-                            *(unsigned char*)((y + row) * 0x40 + 0x10 + array + z) = value;
+                            *(unsigned char*)((y + i * 0x40) * 0x40 + 0x10 + array + z) = value;
                             zend = box[5];
                             z = z + 1;
                         } while (z < zend);
@@ -330,7 +329,6 @@ void FillRegion(int* box, unsigned char value, int array)
                 } while (y < box[3]);
             }
             i = i + 1;
-            row = row + 0x40;
         } while (i < box[1]);
     }
 }

@@ -273,7 +273,11 @@ void* GetStringKey(void* pString);
 void ShowDialogue(void* pKey);
 void AddInfectedAnimalsToHerd(void* pOwner, void* pHerd, int nCount, int nMissionId,
                               uint32_t nEffect);
-uint32_t RandomUint32Uniform(int32_t nRange);
+class cRandom {
+public:
+    uint32_t RandomUint32Uniform(uint32_t nRange);   // 0x00a68fb0
+};
+extern cRandom gMathRandom;                      // 0x01601760
 void operator_delete__(void* pMemory);
 struct MissionTargetBinding {
     uint32_t ReadTargetPlanetType() const;        // 0x00c45b40
@@ -499,15 +503,21 @@ void cSPMissionFlight101::ValidateHerds()
         }
     }
 
-    int32_t nExpected = (int32_t)(intptr_t)((cDispatchObject*)mpEradicateMission)->Call(0x1b0);
+    typedef int (__thiscall* ExpectedFn)(cSubMission*);
+    int32_t nExpected = ((ExpectedFn)(*(void***)mpEradicateMission)[0x1b0 / 4])(mpEradicateMission);
     if (nInfected >= nExpected)
         return;
-    if (mHerds.mpBegin == mHerds.mpEnd)
+    cHerd** pBegin = mHerds.mpBegin;
+    if (pBegin == mHerds.mpEnd)
         return;
+    _ReadWriteBarrier();
 
-    uint32_t nIndex = RandomUint32Uniform((int32_t)(mHerds.mpEnd - mHerds.mpBegin));
-    cHerd* pHerd = mHerds.mpBegin[nIndex];
-    uint32_t nEffect = mpEradicateMission->GetDiseaseEffectID();
+    int32_t nCount = (int32_t)(mHerds.mpEnd - pBegin);
+    uint32_t nIndex = gMathRandom.RandomUint32Uniform((uint32_t)nCount);
+    cHerd** pBeginNow = mHerds.mpBegin;
+    cSubMission* pMission = mpEradicateMission;
+    cHerd* pHerd = pBeginNow[nIndex];
+    uint32_t nEffect = pMission->GetDiseaseEffectID();
     AddInfectedAnimalsToHerd(mpInfectionTarget, pHerd, 1, mMissionId, nEffect);
 }
 

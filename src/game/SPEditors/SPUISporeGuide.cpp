@@ -476,17 +476,20 @@ bool Detokenizer::detokenize()
 // @ 0x00672b50
 void Detokenizer::token_action_copy(void* a, unsigned short* b)
 {
-  (void)a;
-  unsigned short* local[3];
-  local[0] = (unsigned short*)0x1667bac;
-  local[1] = (unsigned short*)0x1667bac;
-  local[2] = (unsigned short*)0x1667bae;
-  CStringDetokenizer_ProcessString(this, b, local[0]);
-  unsigned short* e = local[0];
-  while (*e) ++e;
-  ((EString*)*(void**)((char*)this + 0x94))->Assign((unsigned short*)local[0], e);
-  if ((((unsigned)((char*)local[2] - (char*)local[0]) & 0xfffffffe) > 2) && local[0])
-    operator_delete_(local[0]);
+    extern wchar_t g_emptyStr;     // 0x1667bac
+    extern wchar_t g_emptyCap;     // 0x1667bae
+    (void)a;
+    unsigned short* local[4];
+    local[0] = (unsigned short*)&g_emptyStr;
+    local[1] = (unsigned short*)&g_emptyStr;
+    local[2] = (unsigned short*)&g_emptyCap;
+    ((DetokSink*)this)->ProcessString(*(unsigned short**)b, local);
+    DetokSink* sink = (DetokSink*)*(void**)((char*)this + 0x94);
+    unsigned short* e = local[0];
+    while (*e) ++e;
+    sink->Assign(local[0], local[0] + (e - local[0]));
+    if ((((int)((char*)local[2] - (char*)local[0]) & ~1) > 2) && local[0])
+        DeleteObj(local[0]);
 }
 
 // @ 0x00672c30

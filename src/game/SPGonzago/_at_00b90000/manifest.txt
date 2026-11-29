@@ -31,3 +31,4 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b9c5c0@TObj@@QAEXXZ  00b9c5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?LowerBound16@@YAPAUElem16@@PAU1@0PBI@Z  00b952e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?AllocNode@cSpawnTable@@QAEPAVNode@@PBUNodeSource@@@Z  00b98270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b9ff80@@YAXPAUStarWorld@@@Z  00b9ff80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

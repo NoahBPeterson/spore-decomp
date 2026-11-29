@@ -376,11 +376,11 @@ EStr* StrConcat3(EStr* out, EStr* pre, const char* mid, const char* suffix)
 {
     (void)suffix;
     u32 nMid = (u32)strlen(mid);
-    u32 nPre = (u32)(pre->mpEnd - pre->mpBegin);
+    u32 total = nMid + (u32)(pre->mpEnd - pre->mpBegin);
     out->mpBegin = 0;
     out->mpEnd = 0;
     out->mpCap = 0;
-    out->StrRangeInit(nMid + nPre + 1);
+    out->StrRangeInit(total + 1);
     *out->mpEnd = 0;
     out->StrAppend(pre->mpBegin, pre->mpEnd);
     out->StrAppend(mid, (char*)mid + nMid);

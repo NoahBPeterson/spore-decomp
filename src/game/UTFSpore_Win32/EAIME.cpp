@@ -542,13 +542,9 @@ WString* UninitializedCopyWStrings(const WString* first, const WString* last, WS
 // @ 0x0084abd0
 IMEServer::~IMEServer()
 {
-    if (mbInitialized) {
-        mbInitialized = false;
-        mpMessageServer = 0;
-        // The dtor prologue stores IMEServer's vtable first, so MSVC devirtualizes
-        // v05(0) into a direct call of the slot-5 target: SetFlag @ 0x0084a600.
-        ((IMEServerWin32*)this)->SetFlag(false);
-    }
+    // The retail dtor body is Shutdown() inlined (identical test/clear/v05(0) sequence): v05 is
+    // resolved through the freshly stored IMEServer vtable slot 5 (0x141cb28+0x14), not devirtualized.
+    Shutdown();
     // mDataPointers, mStringArray and mCompData are destroyed by the compiler
 }
 

@@ -309,9 +309,11 @@ void mul_float(FAtom* x, float f)
 void div_bang(FAtom* x)
 {
     float d = x->mF2;
-    float f = 0.0f;
+    float f;
     if (d != 0.0f)
         f = x->mF1 / d;
+    else
+        f = 0.0f;
     Broadcast(x, f);
 }
 

@@ -5,7 +5,6 @@
 006e1650 275 plane moment sum with fixed coordinate; all three axis branches reproduced, codegen differs
 006e1880 372 maximise variance along an axis; plane-moment calls + variance formula + argmax loop translated; volatile best keeps the loop-carried variance accumulator out of xmm6/xmm7 so the original's untouched xmm6/7 stay untouched; equiv: WEAK
 006e1a30 238 cut box along best axis; three MaximizeVariance calls and the split assignments translated, register/schedule differs
-006e1be0 79 fill a 3D byte region; triple loop translated, loop rotation differs
 006e1c50 129 WUINTERNAL::AllocWuData; both galloc buffers, zeroing and the four contiguous moment pointers reproduced, schedule differs
 006e1d10 34 WU_open; 0x10 context alloc + AllocWuData + tag/version stores translated, store order/schedule differs
 006e1db0 858 WU_close; moment pass, box-cut loop, best-score scan and palette/image output all translated, helper/register schedule differs

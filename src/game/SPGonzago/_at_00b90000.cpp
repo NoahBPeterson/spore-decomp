@@ -1471,7 +1471,7 @@ struct StarVec
 };
 struct RandomLCG_s00b9_f9b0
 {
-    unsigned RandomUint32Uniform(unsigned a, unsigned b = 0);
+    unsigned RandomUint32Uniform(unsigned n);
 };
 struct StarWorld
 {
@@ -5249,8 +5249,7 @@ void FUN_00b9ff80(StarWorld* p)
     if (w->mpBegin != w->mpEnd)
     {
         unsigned cnt = (unsigned)p->count();
-        unsigned r = g_random.RandomUint32Uniform(cnt, (unsigned)p);
-        FUN_00b93750(r, p);
+        FUN_00b93750(g_random.RandomUint32Uniform(cnt), p);
     }
     i = 0;
     n = p->count();

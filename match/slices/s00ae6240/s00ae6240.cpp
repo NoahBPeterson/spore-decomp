@@ -530,11 +530,22 @@ void VecT_clear_cb(void* db)
 void CollectSubsystemA(void* db, IQuery0C* noun)
 {
     IRefA* obj = noun ? (IRefA*)noun->AsInterface(iid_subsystem) : 0;
+    IRefA* tmp = obj;
     if (obj != 0)
         obj->AddRef();
     VecT* const v = (VecT*)((char*)db + 4);
-    IRefA* tmp = obj;
-    v->push_back(tmp);
+    IRefA** p = v->mpEnd;
+    if (p < v->mpCapacity) {
+        v->mpEnd = p + 1;
+        if (p != 0) {
+            *p = obj;
+            if (obj != 0)
+                obj->AddRef();
+        }
+    } else {
+        v->Insert(p, &tmp);
+        obj = tmp;
+    }
     if (obj != 0)
         obj->Release();
 }

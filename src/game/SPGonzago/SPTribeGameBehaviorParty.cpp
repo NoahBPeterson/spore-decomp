@@ -772,7 +772,9 @@ void cTribeGameBehaviorParty::PreAction()
 
     void* pObj;
     if (mFreeChain != 0x3fffffff) {
-        SegEntry* pEntry = (SegEntry*)((char*)mpBlocks[mFreeChain >> 7] + (mFreeChain & 0x7f) * 8);
+        _ReadWriteBarrier();
+        U32 idx = mFreeChain;
+        SegEntry* pEntry = (SegEntry*)((char*)mpBlocks[idx >> 7] + (idx & 0x7f) * 8);
         void* pBuf = pEntry->mpBuffer;
         if (pBuf != 0) {
             pObj = ((VT*)pBuf)->q01(0x116d858);

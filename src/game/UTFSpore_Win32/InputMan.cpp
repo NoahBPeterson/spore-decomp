@@ -603,13 +603,10 @@ bool ApplyThresholds(float v, float noise, float bin, float* out, unsigned short
     if (bin > a) {
         unsigned short cnt = *count;
         if (cnt == 0 || cnt == 0xffff)
-            cnt = 0;
+            *count = 0;
         else
-            cnt = 0xffff;
-        *count = cnt;
-        return found;
-    }
-    if (dt > 200 && *count < 0xfffd) {
+            *count = 0xffff;
+    } else if (dt > 200 && *count < 0xfffd) {
         *count = *count + 1;
         found = true;
     }
