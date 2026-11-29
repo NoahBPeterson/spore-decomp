@@ -3293,13 +3293,11 @@ void cPropertyCommandExec::Execute(void* args)
 
 // @ 0x006aa780
 void cPropertyCommandExec::ExecuteGroupName(void* args)
-{
-    size_t n = 0;
-    const char** av = ((cArguments*)args)->MainArguments(&n, 2, 0x7fffffff);
-
+{    const char** av = ((cArguments*)args)->MainArguments((size_t*)&args, 2, 0x7fffffff);
+    const char* name = av[0];
     void* iface = mIface;
     uint32_t id = ((uint32_t(__thiscall*)(void*, const char*))VFN(iface, 0xa0))(iface, av[1]);
-    mManager->Fun_006aa450(av[0], id);
+    mManager->Fun_006aa450(name, id);
 }
 
 // @ 0x006aa7c0

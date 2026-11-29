@@ -55,3 +55,4 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?Contains@cMapInfo@Swarm@EA@@QAE_NPBM@Z  00a757c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?Next@Halton2@@QAEHXZ  00a7c350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ContainsPoint@MapInfo@@QAE_NPAM@Z  00a77020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?IsEmpty@MapInfo@@QAE_NXZ  00a770a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

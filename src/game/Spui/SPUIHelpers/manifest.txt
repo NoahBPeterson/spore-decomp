@@ -64,3 +64,4 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?FUN_0080a0f0@@YA_NPAUIWin@@PAUIdRange@@@Z  0080a0f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?VisitWindowTreeDepthFirst@@YA_NPAUW_s0080_7840@@P6A_N0PAX@Z1@Z  00807d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?ScreenToWindow@@YAXMMPAM0@Z  00804f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?FindByKey@@YAPAHPAHH@Z  008051b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

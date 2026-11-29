@@ -3757,8 +3757,7 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
 
 // @ 0x00b54a40
 uint32_t* cPairMapInner::Lookup(const SPKeyPair* key)
-{
-    LookupRec it;
+{    LookupRec it;
     LookupRec local;
     ((Big*)this)->M_b51bb0((void**)&local, (int*)key);
     if (local.m00 == mpTable[mnIndex]) {
@@ -3768,9 +3767,9 @@ uint32_t* cPairMapInner::Lookup(const SPKeyPair* key)
         uint32_t extra;
         *(uint8_t*)&extra = 0;
         ((Big*)this)->M_b52120((int**)&it, (int*)&local, (int*)extra);
+        return (uint32_t*)(it.m00 + 8);
     }
-    return (uint32_t*)(it.m00 + 8);
-}
+    return (uint32_t*)(local.m00 + 8);}
 
 // @ 0x00b54b40
 void cPairMap::Insert(uint32_t a, uint32_t b, float c)

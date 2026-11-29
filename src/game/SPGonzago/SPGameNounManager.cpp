@@ -396,6 +396,7 @@ struct FeedbackMgr {
     RBTreeHeader mTree;   // +0xd0
     void* GetFeedback(unsigned id);   // 0xb20750
     int   ClassifyById(unsigned id);  // 0xb20790
+    int   ClassifyB(IRefObject* p);   // 0xb1feb0
 };
 extern cGameData* __cdecl StarManager();               // 0x00b3d2a0
 struct StarMgrObj { cGameData* GetEmpireByID(unsigned id); };  // 0x00ba9370 (thiscall)
@@ -2471,16 +2472,10 @@ void* __thiscall FeedbackMgr::GetFeedback(unsigned id)
 
 // @ 0x00b20790
 int __thiscall FeedbackMgr::ClassifyById(unsigned id)
-{
-    void* found;
-    RBNode* node = (RBNode*)*mTree.Find(&found, &id);
-    if (node != (RBNode*)&mTree.mAnchor) {
-        void* v = *(void**)((char*)node + 0x14);
-        if (v) return ClassifyB((IRefObject*)v);
-    }
+{    void* v = GetFeedback(id);
+    if (v) return ClassifyB((IRefObject*)v);
     unsigned r = (unsigned)((StarMgrObj*)StarManager())->GetEmpireByID(id);
-    return r ? 5 : 0;
-}
+    return r ? 5 : 0;}
 
 // @ 0x00b20930
 void __thiscall MapStrFind::Find(void** out, void* key)

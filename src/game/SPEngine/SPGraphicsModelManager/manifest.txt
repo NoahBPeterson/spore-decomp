@@ -96,3 +96,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PromotePairLt@@YAXPAUFloatKeyPair@@HHHU1@UFloatKeyLess@@@Z  00745e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?cModelWorld_SetMaterialInfo@@YGXPAX0H@Z  00746250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1LoadQueueDequeDtorView@@QAE@XZ  00747720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?AnimAction@cModelWorld@@QAEXPAUModel@@HHMH@Z  00744870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

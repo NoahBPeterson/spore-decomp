@@ -2985,18 +2985,20 @@ void HoleSet_s008d_aff0::MergeFrom(HoleSet_s008d_aff0* other)
     HoleNode* anchor = (HoleNode*)((char*)other + 8);
     for (HoleNode* p = other->mRoot; p != anchor; p = (HoleNode*)RBTreeIncrement(p))
         Release(p->mnPos, p->mnSize);
-    HoleNode* q = other->mTreeRoot;
+    char* b = (char*)other + 4;
+    HoleNode* q = *(HoleNode**)(b + 0xc);
     while (q != 0) {
-        ((RBTreeBase*)((char*)other + 4))->DoNukeSubtree(*(void**)q);
+        ((RBTreeBase*)b)->DoNukeSubtree(*(void**)q);
         HoleNode* n = *(HoleNode**)((char*)q + 4);
         operator_delete__(q);
         q = n;
     }
-    other->mTreeRoot = 0;
-    *(char*)((char*)other + 0x14) = 0;
-    *(void**)((char*)other + 0x18) = 0;
-    *(void**)((char*)other + 0x0c) = anchor;
-    *(void**)((char*)other + 0x08) = anchor;
+    void* p = b + 4;
+    *(void**)(b + 0xc) = 0;
+    *(char*)(b + 0x10) = 0;
+    *(void**)(b + 0x14) = 0;
+    *(void**)(b + 8) = p;
+    *(void**)p = p;
 }
 
 // @ 0x008dc1a0

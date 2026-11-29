@@ -1277,11 +1277,11 @@ void WinB0()
 
 // @ 0x008051b0
 static int* FindByKey(int* self, int key)
-{
-    int* n = (int*)((void*(__thiscall*)(void*, int))VFn(self, 0x10c))(self, 0);
+{    W_s0080_68d0* w = (W_s0080_68d0*)self;
+    W_s0080_68d0* n = (W_s0080_68d0*)w->m10c(0);
     while (n != 0) {
-        if (((int(__thiscall*)(void*, int))VFn(n, 0xc))(n, key) != 0) return n;
-        n = (int*)((void*(__thiscall*)(void*, void*))VFn(self, 0x10c))(self, n);
+        if (n->m0c(key) != 0) return (int*)n;
+        n = (W_s0080_68d0*)w->m10c(n);
     }
     return 0;
 }

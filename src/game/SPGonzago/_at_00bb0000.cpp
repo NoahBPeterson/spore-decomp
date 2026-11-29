@@ -1264,17 +1264,11 @@ void FUN_00bbeb20(RefObj** a, RefObj** end, bool (*cmp)(void*, void*))
 
 // @ 0x00bbeb60
 void FUN_00bbeb60(RefObj** a, RefObj** end, bool (*cmp)(void*, void*))
-{
-    int n = (int)((char*)end - (char*)a) >> 2;
-    if (1 < n) {
+{    for (; (int)(end - a) > 1; --end) {
         RefObj** p = end - 1;
-        do {
-            int v = (int)*p;
-            *p = *a;
-            FUN_00bbd180_s00bb_e5f0(a, 0, n - 1, 0, (void*)v, (void*)cmp);
-            --p;
-            n = (int)((char*)p - (char*)a) >> 2;
-        } while (1 < n);
+        int v = (int)*p;
+        *p = *a;
+        FUN_00bbd180_s00bb_e5f0(a, 0, (int)(end - a) - 1, 0, (void*)v, (void*)cmp);
     }
 }
 

@@ -5220,14 +5220,15 @@ void cAnimatingCreature_s00a0_4d20::GetCurrentAnimation(uint32_t* outIdx, float*
 
 // @ 0x00a051c0
 bool cAnimatingCreature_s00a0_4d20::GetGoalTimes(uint32_t handle, float* outTime, float* outValue)
-{
+{    bool ok = false;
     AnimGoalInfo* g = FUN_009ff6f0_s00a0_4d20(mBlender, handle);
-    if (g == 0) return false;
-    if (g->flag6c != 0) return false;
-    if (outTime != 0) *outTime = (float)g->p0->vB8;
-    if (outValue != 0) *outValue = (float)g->timeA8;
-    return true;
-}
+    if (g != 0 && g->flag6c == 0)
+        ok = true;
+    if (ok) {
+        if (outTime != 0) *outTime = (float)g->p0->vB8;
+        if (outValue != 0) *outValue = (float)g->timeA8;
+    }
+    return ok;}
 
 // @ 0x00a05220
 void cAnimatingCreature_s00a0_4d20::MarkWorldRegion(bool force)

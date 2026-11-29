@@ -1502,18 +1502,16 @@ typedef cPlanTimer* (__cdecl* PlanTimerThunk)(void* pContext, uint32_t uPlanId, 
 // @ 0x00ce1060
 bool FUN_00ce1060(cTribePlannerContext* pContext, int iUnused1, int iUnused2, int iUnused3, int iUnused4,
                   uint32_t* pOut, cPlanRecord* pRecord)
-{
-    uint32_t uId = pRecord->mValue18;
-    pOut[0] = uId;
-    uint32_t uState = pRecord->mValue1c;
-    pOut[1] = uState;
+{    pOut[0] = pRecord->mValue18;
+    pOut[1] = pRecord->mValue1c;
 
-    cTribePlanData* pData = ((GetPlanDataThunk)(RawGetPlanDataFn)FUN_00ce0e60)(pContext->mpTribePlanner, uId, uState);
+    cTribePlanData* pData = ((GetPlanDataThunk)(RawGetPlanDataFn)FUN_00ce0e60)(pContext->mpTribePlanner, pOut[0], pOut[1]);
     if (!pData)
         return false;
 
-    FUN_00e25bd0(&pData->mWorkers, pData->mWorkers.mpBegin, pData->mWorkers.mpEnd);
-    ((PlanTimerThunk)FUN_00ce0ff0)(pContext, uId, uState, 2, pContext->mpTarget);
+    WorkerList* pWorkers = &pData->mWorkers;
+    ((EraseRangeThunk)FUN_00e25bd0)(pWorkers, pWorkers->mpBegin, pWorkers->mpEnd);
+    ((PlanTimerThunk)FUN_00ce0ff0)(pContext, pOut[0], pOut[1], 2, pContext->mpTarget);
     return true;
 }
 

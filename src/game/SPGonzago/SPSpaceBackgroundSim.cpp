@@ -266,18 +266,22 @@ struct PlanetRef {
 
 // @ 0x01021180
 int* FUN_01021180(int* a, int* b, int* c, int (*cmp)(int, int))
-{
-    if (cmp(*a, *b) != 0) {
-        if (cmp(*b, *c) == 0) {
-            if (cmp(*a, *c) != 0) return c;
-            return a;
-        }
-        return b;
+{    if (cmp(*a, *b) != 0) {
+        int vc1 = *c;
+        int vb1 = *b;
+        if (cmp(vb1, vc1) != 0) return b;
+        int vc2 = *c;
+        int va2 = *a;
+        if (cmp(va2, vc2) != 0) return c;
+        return a;
     }
-    if (cmp(*a, *c) != 0) return a;
-    if (cmp(*b, *c) != 0) return c;
-    return b;
-}
+    int vc3 = *c;
+    int va3 = *a;
+    if (cmp(va3, vc3) != 0) return a;
+    int vc4 = *c;
+    int vb4 = *b;
+    if (cmp(vb4, vc4) != 0) return c;
+    return b;}
 
 namespace SP {
 // The cSPLivingUniverse subsystem tick hook; its receiver is unused.

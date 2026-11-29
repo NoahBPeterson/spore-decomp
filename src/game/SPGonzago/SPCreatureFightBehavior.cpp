@@ -1700,22 +1700,19 @@ uint32_t FUN_00d65fe0(int self, uint32_t arg2, int* actor, float lo, float hi)
 
 // @ 0x00d660a0
 int RecordArray::FindNext(int index)
-{
-  uint32_t* p = mpData + index * 6;
-  uint32_t value = *p;
-  if ((value >> 30) & 1)
+{  if ((bool)((mpData[index * 6] >> 30) & 1))
     return 0x3fffffff;
 
-  for (;;) {
-    value = p[6];
+  uint32_t* p = mpData + index * 6;
+  uint32_t value;
+  do {
     p += 6;
+    value = *p;
     ++index;
-    if ((value >> 31) == 0)
+    if (!(bool)((value >> 31) & 1))
       return index;
-    if ((value >> 30) & 1)
-      return 0x3fffffff;
-  }
-}
+  } while (!(bool)((value >> 30) & 1));
+  return 0x3fffffff;}
 
 // @ 0x00d660e0
 Variant* Variant::CopyFrom(const int* src)

@@ -963,17 +963,14 @@ void fnt_FLIPPT(TTExecCtx* c)
 
 // @ 0x008adfa0
 void fnt_FLIPRGON(TTExecCtx* c)
-{
-    int* p = c->mStack;
-    int hi = p[-1];
-    p -= 1;
-    int lo = p[-1];
-    p -= 1;
-    unsigned char* const flags = c->mZp0->mFlags;
+{    int* p = c->mStack;
+    int hi = *--p;
+    unsigned char* flags = c->mZp0->mFlags;
+    int lo = *--p;
+    flags += lo;
     for (short i = (short)(hi - lo); i >= 0; i--)
-        flags[lo++] |= 1;
-    c->mStack = p;
-}
+        *flags++ |= 1;
+    c->mStack = p;}
 
 // @ 0x008adfe0
 void fnt_FLIPRGOFF(TTExecCtx* c)

@@ -7873,14 +7873,12 @@ float __cdecl FUN_00d7aed0(CB* cb, int, int, uint, void* st, char* out)
 
 // @ 0x00d7afb0
 float __cdecl FUN_00d7afb0(CB* cb)
-{
-  unsigned int f = cb->mGeneralFlags;
-  if (((f >> 8) & 1) == 0 && ((f >> 4) & 1) != 0) {
+{  unsigned int f = cb->mGeneralFlags;
+  if (((unsigned char)(f >> 8) & 1) == 0 && ((unsigned char)(f >> 4) & 1) != 0) {
     CB* a = (CB*)FUN_00d99500((void*)FUN_00d99980((void*)BS(cb)->Play(0x800, 0)));
     if (a != 0) return 1.0f;
   }
-  return 0.0f;
-}
+  return 0.0f;}
 
 // @ 0x00d7b000
 float __cdecl FUN_00d7b000(CB* cb)
@@ -8221,8 +8219,7 @@ bool __cdecl FUN_00d7ba00(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
 
 // @ 0x00d7ba20
 bool __cdecl FUN_00d7ba20(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tAnimCtx* pCtx, uint32_t, float fRate)
-{
-    if (pCreature->mbFB8)
+{    if (pCreature->mbFB8)
         pCreature->mCombatant.PartialRepair(pCreature->mCombatant.v58() * g_fRepairRate * fRate);
 
     switch (pCtx->mn00)
@@ -8230,8 +8227,8 @@ bool __cdecl FUN_00d7ba20(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
     case 0:
         if (pCreature->AnimationFinished(0x261fc45))
         {
-            if ((pCreature->mnFlags >> 9) & 1)
-                cCreatureModeStrategy_s00d7_b550::Instance(0x135dd8ba)->SignalCreatureEvent();
+            if ((unsigned char)(pCreature->mnFlags >> 9) & 1)
+                ((cCreatureModeStrategy*)FUN_00d38840())->SignalCreatureEvent(0x135dd8ba);
             pCreature->mbE38 = true;
             pCreature->PlayAnimation(0x261faae, 1, -1);
             pCtx->mn00 = 1;
@@ -8246,8 +8243,7 @@ bool __cdecl FUN_00d7ba20(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
         }
         break;
     }
-    return true;
-}
+    return true;}
 
 // @ 0x00d7baf0
 void __cdecl FUN_00d7baf0(cSPCreatureBase* pCreature)
@@ -8322,16 +8318,18 @@ void __cdecl FUN_00d7bc80(cSPCreatureBase* pCreature)
 
 // @ 0x00d7bcb0
 int32_t __stdcall FUN_00d7bcb0(tFindTable* pTable, int32_t nKey)
-{
+{    int32_t nResult = 0;
     uint32_t nCount = pTable->mnCount;
     for (uint32_t i = 0; i < nCount; ++i)
     {
         tFindEntry* pEntry = &pTable->mEntries[i];
         if (nKey != pEntry->mn08 && pEntry->mb04 && pEntry->mn08 != 0)
-            return pEntry->mn08;
+        {
+            nResult = pEntry->mn08;
+            break;
+        }
     }
-    return 0;
-}
+    return nResult;}
 
 // @ 0x00d7bd00
 void __cdecl FUN_00d7bd00(cSPCreatureBase* pCreature)

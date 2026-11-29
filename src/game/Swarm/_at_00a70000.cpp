@@ -1396,16 +1396,11 @@ bool MapInfo::ContainsPoint(float* p)
 
 // @ 0x00a770a0
 bool MapInfo::IsEmpty()
-{
-    if (mp70 == 0 && mp74 == 0 && mp78 == 0) return false;
-    IValue* v = mp70;
-    if (v && !v->Empty()) return false;
-    v = mp74;
-    if (v && !v->Empty()) return false;
-    v = mp78;
-    if (v && !v->Empty()) return false;
-    return true;
-}
+{    IValue* v;
+    return (mp70 != 0 || mp74 != 0 || mp78 != 0)
+        && ((v = mp70) == 0 || v->Empty())
+        && ((v = mp74) == 0 || v->Empty())
+        && ((v = mp78) == 0 || v->Empty());}
 
 // @ 0x00a77100
 float MapInfo::Eval(float x)

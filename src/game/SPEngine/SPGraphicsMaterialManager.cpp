@@ -1627,24 +1627,26 @@ void FillB(void** first, void** last, void** value)
     }
 }
 
+struct AtomicRef_70ea70 {
+    void* p;
+    AtomicRef_70ea70(const AtomicRef_70ea70& o) : p(o.p) { if (p) _InterlockedIncrement((volatile long*)((char*)p + 8)); }
+    static void* operator new(size_t, void* q) throw() { return q; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct AtomicIt_70ea70 {
+    AtomicRef_70ea70* p;
+    AtomicIt_70ea70(AtomicRef_70ea70* q) : p(q) {}
+    AtomicRef_70ea70& operator*() const { return *p; }
+    AtomicIt_70ea70& operator++() { ++p; return *this; }
+    bool operator!=(const AtomicIt_70ea70& o) const { return p != o.p; }
+};
+
 // @ 0x0070ea70
-void** UninitCopyAtomic8(void** out, void** first, void** last, void** dst)
-{
-    *out = dst;
-    for (; first != last; ++first)
-    {
-        void** cur = (void**)*out;
-        if (cur != 0)
-        {
-            void* p = *first;
-            *cur = p;
-            if (p != 0)
-                ++*(volatile long*)((char*)p + 8);
-        }
-        *out = (void**)((char*)*out + 4);
-    }
-    return out;
-}
+AtomicIt_70ea70 UninitCopyAtomic8(AtomicIt_70ea70 first, AtomicIt_70ea70 last, AtomicIt_70ea70 dest)
+{    AtomicIt_70ea70 result(dest);
+    for (; first != last; ++first, ++result)
+        new (&*result) AtomicRef_70ea70(*first);
+    return result;}
 
 // @ 0x0070eac0
 void FillAtomic8(void** first, void** last, void** value)
@@ -2789,8 +2791,7 @@ void __stdcall DoFreeNodes24(FreeNode24** pArray, uint32_t n)
 
 // @ 0x007123a0
 bool MaterialManagerBig2::Shutdown()
-{
-    RemoveAllRegisteredMaterials();
+{    RemoveAllRegisteredMaterials();
     mFixed.clear();
     if (mpFileParser) {
         mpFileParser->Flush();
@@ -2803,20 +2804,18 @@ bool MaterialManagerBig2::Shutdown()
     if (mpInvalidTexture) {
         volatile long* rc = (volatile long*)(mpInvalidTexture + 8);
         mpInvalidTexture = 0;
-        AtomicAdd(rc, -1);
-        long cur = AtomicAdd(rc, 0);
-        if (cur < 1)
-            AtomicAdd(rc, 1);
+        _InterlockedDecrement(rc);
+        if (_InterlockedExchangeAdd(rc, 0) < 1)
+            _InterlockedExchangeAdd(rc, 1);
         else
-            AtomicAdd(rc, 0);
+            _InterlockedExchangeAdd(rc, 0);
     }
     FUN_006fd7a0();
     for (int i = 1; i < 0x100; ++i)
         FUN_006ff680(i);
     for (int i = 1; i < 0x100; ++i)
         ClearPSFragment(i);
-    return true;
-}
+    return true;}
 
 // @ 0x00712450
 void MaterialManagerBig2::Update()

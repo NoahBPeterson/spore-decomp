@@ -723,28 +723,33 @@ void creature_mesh_instance_data::SetStateInWorld(int, int, void* world)
     }
 }
 
+struct UcopyOutIter {
+    mesh_instance* p;
+    UcopyOutIter& operator++() { p = (mesh_instance*)((char*)p + 0x14); return *this; }
+    bool operator!=(const UcopyOutIter& o) const { return p != o.p; }
+};
+struct UcopyOutResult {
+    mesh_instance* p;
+    UcopyOutResult(mesh_instance* q) : p(q) {}
+};
+
 // @ 0x009c6500
-void UcopyOut(mesh_instance** out, mesh_instance* first, mesh_instance* last, mesh_instance* dest)
-{
-    *out = dest;
-    if (first != last) {
-        do {
-            if (dest != 0) {
-                dest->x = first->x;
-                dest->y = first->y;
-                dest->z = first->z;
-                RefCounted* o = first->object;
-                dest->object = o;
-                if (o != 0)
-                    ++o->refCount;
-                dest->index = first->index;
-            }
-            first = (mesh_instance*)((char*)first + 0x14);
-            dest = (mesh_instance*)((char*)dest + 0x14);
-        } while (first != last);
-        *out = dest;
+UcopyOutResult UcopyOut(UcopyOutIter first, UcopyOutIter last, mesh_instance* dest)
+{    UcopyOutResult r(dest);
+    for (; first != last; ++first, r.p = (mesh_instance*)((char*)r.p + 0x14)) {
+        if (r.p != 0) {
+            mesh_instance* src = first.p;
+            r.p->x = src->x;
+            r.p->y = src->y;
+            r.p->z = src->z;
+            RefCounted* o = src->object;
+            r.p->object = o;
+            if (o != 0)
+                ++o->refCount;
+            r.p->index = src->index;
+        }
     }
-}
+    return r;}
 
 // @ 0x009c6560
 void Ufill(mesh_instance* dstBase, unsigned count, const mesh_instance* src)
