@@ -9,6 +9,11 @@ extern "C" char g_13f6b3c[];
 extern "C" char g_147fe50[];
 extern "C" char g_147fe60[];
 extern "C" char g_16c7aa4[];
+extern "C" char g_13eb394[];
+extern "C" char g_147ffe8[];
+extern "C" char g_147ffe0[];
+extern "C" char g_147ffd0[];
+extern "C" char g_147ffc8[];
 
 #include "game/types.h"
 #include "SP/cGameData.h"
@@ -4266,15 +4271,17 @@ void cMissionPanel::FUN_00e173c0()
 
 // @ 0x00e173d0
 PaintSystem::PaintSystem()
-{
-    ((GonzagoCtor*)this)->Init();      // SP::cGonzagoSubsystem::cGonzagoSubsystem
+{    ((GonzagoCtor*)this)->Init();      // SP::cGonzagoSubsystem::cGonzagoSubsystem
+    float f10 = g_f10;
     mVtbl1c = (void*)&g_13ec458;
+    _ReadWriteBarrier();
     mZero20 = 0;
-    mVtbl24 = (void*)0x13eb394;
-    mVtbl0 = (void*)0x147ffe8;
-    mVtbl4 = (void*)0x147ffe0;
-    mVtbl1c = (void*)0x147ffd0;
-    mVtbl24 = (void*)0x147ffc8;
+    mVtbl24 = (void*)g_13eb394;
+    mVtbl0 = (void*)g_147ffe8;
+    mVtbl4 = (void*)g_147ffe0;
+    mVtbl1c = (void*)g_147ffd0;
+    mVtbl24 = (void*)g_147ffc8;
+    _ReadWriteBarrier();
     mpBegin = 0;
     mpEnd = 0;
     mpCap = 0;
@@ -4285,10 +4292,10 @@ PaintSystem::PaintSystem()
     m4c = 0;
     m50 = 0;
     m54 = 0;
-    m58 = g_f10;
-    m5c = g_f5;
-    m60 = g_f5;
-}
+    m58 = f10;
+    float f5 = g_f5;
+    m5c = f5;
+    m60 = f5;}
 
 // @ 0x00e17470
 void PaintSystem::FUN_00e17470(int id)
@@ -4311,12 +4318,22 @@ void cMissionPanel::FUN_00e17570(void* mission)
 
 // @ 0x00e17c10
 void cUIMissionCard::UpdateDetails(char flag)
-{
-    if (m_mission == 0) {
+{    if (m_mission == 0) {
         return;
     }
     u32 mode = (u32)(unsigned long)SP_GetCurrentGameMode();
     switch (mode) {
+    case 0x1654c05: {
+        void *pc = m_mission;
+        void *sub;
+        if (pc != 0) {
+            sub = ((void *(__thiscall *)(void *, u32))(*(void ***)pc)[0x0c / 4])(pc, 0x2aa5ada);
+        } else {
+            sub = 0;
+        }
+        SetMissionSub(sub);
+        break;
+    }
     case 0x1654c00:
     case 0x1654c01:
     case 0x1654c02:
@@ -4331,34 +4348,28 @@ void cUIMissionCard::UpdateDetails(char flag)
         UpdateFromMission(sub);
         break;
     }
-    case 0x1654c05: {
-        void *pc = m_mission;
-        void *sub;
-        if (pc != 0) {
-            sub = ((void *(__thiscall *)(void *, u32))(*(void ***)pc)[0x0c / 4])(pc, 0x2aa5ada);
-        } else {
-            sub = 0;
-        }
-        SetMissionSub(sub);
-        break;
-    }
     }
     if (flag == 0) {
-        int state;
         if (((bool (__thiscall *)(void *))(*(void ***)m_mission)[0x64 / 4])(m_mission)) {
-            state = 1;
+            if (m_collapsed != 0) {
+                InitForCreature(1, 1);
+            } else {
+                ResizeToContent(1, 1);
+            }
         } else if (((bool (__thiscall *)(void *))(*(void ***)m_mission)[0x68 / 4])(m_mission)) {
-            state = 2;
+            if (m_collapsed != 0) {
+                InitForCreature(1, 2);
+            } else {
+                ResizeToContent(1, 2);
+            }
         } else {
-            state = 0;
+            if (m_collapsed != 0) {
+                InitForCreature(1, 0);
+            } else {
+                ResizeToContent(1, 0);
+            }
         }
-        if (m_collapsed != 0) {
-            InitForCreature(1, state);
-        } else {
-            ResizeToContent(1, state);
-        }
-    }
-}
+    }}
 
 // @ 0x00e17cf0
 void cUIMissionCard::DoExpand()

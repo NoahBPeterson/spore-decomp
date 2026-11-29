@@ -1449,12 +1449,13 @@ bool SymbolManager::ClearClasses()
 
 // @ 0x00a66de0
 bool SymbolManager::FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out)
-{
-    Hashtable* h = &mSymbols;
+{    Hashtable* h = &mSymbols;
     bool found = false;
     HeapIter t = h->find(key);
     if (h->mpBucketArray[h->mnBucketCount] != t.mpNode) {
-        out->mpName = (const char*)t.mpNode->mValue;
+        const char* name = (const char*)t.mpNode->mValue;
+        _ReadWriteBarrier();
+        out->mpName = name;
         out->mHash = key;
         found = true;
     }
@@ -1797,13 +1798,16 @@ EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol* out, const char* na
 
 // @ 0x00a67620
 bool pd_bind(void* x, EA::Audio::Eapd::t_symbol s)
-{
+{    KeyValue kv;
+    *(void* volatile*)&kv.mValue = (void*)s.mpName;
+    uint32_t h = s.mHash;
     SymbolManager_s00a6_70b0* mgr = GetSymbolManager();
-    KeyValue kv;
-    kv.mKey = s.mHash;
     kv.mValue = x;
+    _ReadWriteBarrier();
+    *((uint8_t*)&x) = 0;
+    kv.mKey = h;
     Iterator it;
-    mgr->mBindings.DoInsertValue(&it, &kv, (const uint32_t*)((uint32_t)x & 0xffffff00u));
+    mgr->mBindings.DoInsertValue(&it, &kv, (const uint32_t*)x);
     return true;
 }
 

@@ -8449,9 +8449,9 @@ void* __thiscall CCM::e040()
 
 // @ 0x00c0e070
 bool __thiscall CCM_s00c0_ddb0::e070(int param_2)
-{
-    char* c = *(char**)((char*)this + 0xb54);
+{    char* c = *(char**)((char*)this + 0xb54);
     if (c != 0 && *(int*)(c + 0x184) != 0) {
+        _ReadWriteBarrier();
         char* r = (char*)FUN_009ff6f0(*(void**)(c + 0x184), (void*)param_2);
         if (r != 0) return *(int*)(r + 0xc0) != 0;
         return 0;
@@ -9104,14 +9104,18 @@ uint32_t Simulator_cCreatureBase::FindByCombatant(int nCombatant)
 
 // @ 0x00c0f960
 uint32_t Simulator_cCreatureBase::FindByKey(int nKey)
-{
-    uint32_t result = 0xffffffff;
+{    uint32_t result = 0xffffffff;
+    uint32_t i = 0;
     int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < (uint32_t)nCount; ++i) {
-        if (mpSlotsBegin[i].mKey == nKey) {
-            result = i;
-            break;
-        }
+    if (nCount != 0) {
+        _ReadWriteBarrier();
+        do {
+            if (mpSlotsBegin[i].mKey == nKey) {
+                result = i;
+                break;
+            }
+            ++i;
+        } while (i < (uint32_t)nCount);
     }
     return result;
 }

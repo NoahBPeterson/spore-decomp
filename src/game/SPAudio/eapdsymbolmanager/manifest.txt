@@ -15,3 +15,5 @@
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?ClearBucketsRaw@Hashtable@@QAEXPAPAUHashNode@@I@Z  00a66bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?SendFloat@SymbolManager@@QAEXUt_symbol@Eapd@Audio@EA@@M@Z  00a66fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?HashCall@SymbolManager@@QAEII@Z  00a669b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?FindSym@SymbolManager@@QAE_NIPAUt_symbol@Eapd@Audio@EA@@@Z  00a66de0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?pd_bind@@YA_NPAXUt_symbol@Eapd@Audio@EA@@@Z  00a67620  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include

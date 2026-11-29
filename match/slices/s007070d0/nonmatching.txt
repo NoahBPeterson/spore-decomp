@@ -4,7 +4,6 @@
 00707540 7 SlotVec28::Release: complete; accumulator register for slot state word differs (edi vs edx)
 00707590 7 SlotVec28::ReleaseDestroy: complete; same slot-state accumulator register difference
 007077f0 179 Vec4::operator=(DoAssignFromIterator): complete; register allocation of this/x/locals differs; equiv WEAK (462 valid, 41.8% cov)
-00707a00 51 Vec4::DoInsertValues(position,source): complete; FAIL-KEPT on eax: the original leaves eax = position (arg1) at ret while cl15 hoists the (position-source) delta and leaves the loop cursor / mpEnd in eax; 0 semantic diffs at 100% coverage (default corpus discards every input as fault(pool-limit), --alias 1.0 yields the valid ones)
 00707a50 259 Vec32::DoInsertValue: complete eastl DoInsertValue; 32-byte element copy/realloc schedule diverges
 00707b70 374 Vec4::InsertValuesAt: complete eastl DoInsertValues(position,n,value); fill/copy scheduling diverges
 00707d10 377 Vec8::DoInsertValues: complete reconstruction; helper split and register schedule diverge

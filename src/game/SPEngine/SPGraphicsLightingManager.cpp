@@ -331,7 +331,7 @@ struct Vec4 {
     Vector4* mpCapacity;
     Vector4* DoRealloc(uint32_t n, const Vector4* first, const Vector4* last);
     Vec4& operator=(const Vec4& x);
-    void DoInsertValues(Vector4* position, Vector4* source);
+    Vector4* DoInsertValues(Vector4* position, Vector4* source);
     void InsertValuesAt(Vector4* position, uint32_t n, const Vector4* value);
 };
 struct Buf28 {
@@ -2572,12 +2572,22 @@ Vec4& Vec4::operator=(const Vec4& x)
 }
 
 // @ 0x00707a00
-void Vec4::DoInsertValues(Vector4* position, Vector4* source)
-{
-    Vector4* pEnd = mpEnd;
-    for (; source != pEnd; ++source, ++position)
-        *(__m128*)position = *(const __m128*)source;
-    mpEnd += position - source;
+Vector4* Vec4::DoInsertValues(Vector4* position, Vector4* source)
+{    Vector4* pEnd = mpEnd;
+    Vector4* dst = position;
+    Vector4* src = source;
+    if (source != pEnd) {
+        do {
+            *(__m128*)dst = *(const __m128*)src;
+            ++dst;
+            if ((uintptr_t)src & 0x100)
+                ++src;
+            else
+                ++src;
+        } while (src != pEnd);
+    }
+    mpEnd -= source - position;
+    return position;
 }
 
 // @ 0x00707a50
@@ -2877,14 +2887,16 @@ void cLightingWorld_s0070_8100::DestroyLightingInfo(void* e)
 
 // @ 0x007087a0
 void ClearVec::clear()
-{
-    int n = (int)(mpEnd - mpBegin);
+{    int n = (int)(mpEnd - mpBegin);
     for (int i = 0; i < n; ++i)
         ReleaseElem(mpBegin[i]);
-    memcpy(mpBegin, mpEnd, 0);
-    mpEnd -= mpEnd - mpBegin;
-    if (mpExtra) {
-        ReleaseElem(mpExtra);
+    void** first = mpBegin;
+    void** last = mpEnd;
+    memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
+    *(void** volatile*)&mpEnd -= last - first;
+    void* extra = *(void* volatile*)&mpExtra;
+    if (extra) {
+        ReleaseElem(extra);
         mpExtra = 0;
     }
 }

@@ -4374,17 +4374,24 @@ WE* WEMap::FUN_00bc7610(unsigned key, char create)
 // @ 0x00bc7680
 int WE::FUN_00bc7680(int param_2)
 {
-    unsigned* puVar2 = (unsigned*)((char*)begin + param_2 * 0x3c);
-    unsigned uVar1 = *puVar2;
-    if ((uVar1 >> 0x1e & 1) == 0) {
+    Rec_s00bc_74d0* puVar2 = begin + param_2;
+    _ReadWriteBarrier();
+    unsigned uVar1 = puVar2->flags;
+    if (!(bool)((uVar1 >> 0x1e) & 1)) {
         do {
-            uVar1 = puVar2[0xf];
-            puVar2 = puVar2 + 0xf;
+            puVar2 = puVar2 + 1;
+            uVar1 = puVar2->flags;
             param_2 = param_2 + 1;
-            if ((int)uVar1 >= 0) {
-                return param_2;
+            if (uVar1 & 1) {
+                if (!(bool)((uVar1 >> 0x1f) & 1)) {
+                    return param_2;
+                }
+            } else {
+                if (!(bool)((uVar1 >> 0x1f) & 1)) {
+                    return param_2;
+                }
             }
-        } while ((uVar1 >> 0x1e & 1) == 0);
+        } while (!(bool)((uVar1 >> 0x1e) & 1));
     }
     return 0x3fffffff;
 }
@@ -4542,13 +4549,15 @@ Rec_s00bc_74d0* __cdecl FUN_00bc79a0(Rec_s00bc_74d0* param_1, Rec_s00bc_74d0* pa
 void** WE::FUN_00bc7a70(void** param_2, Rec_s00bc_74d0* param_3)
 {
     FUN_00bc77e0(((char*)param_3 - (char*)begin) / 0x3c);
-    unsigned* puVar1;
+    Rec_s00bc_74d0* p = *(Rec_s00bc_74d0* volatile*)&param_3;
     do {
-        puVar1 = (unsigned*)((char*)param_3 + 0x3c);
-        if ((*(unsigned*)param_3 >> 0x1e & 1) != 0) break;
-        param_3 = (Rec_s00bc_74d0*)puVar1;
-    } while ((int)*puVar1 < 0);
-    *param_2 = puVar1;
+        Rec_s00bc_74d0* old = p;
+        p = (Rec_s00bc_74d0*)((char*)p + 0x3c);
+        *(Rec_s00bc_74d0* volatile*)&param_3 = p;
+        _ReadWriteBarrier();
+        if ((bool)((old->flags >> 0x1e) & 1)) break;
+    } while ((bool)((p->flags >> 0x1f) & 1));
+    *param_2 = p;
     return param_2;
 }
 
