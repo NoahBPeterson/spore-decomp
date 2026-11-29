@@ -44,5 +44,4 @@
 0044f420 582 Split: /Od local frames, inlined eastl::vector<> ctor/dtor and the refcount socket handling not reproduced
 0044f7c0 4633 CloneBlock (flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-): complete; instruction stream matches except /Od slot layout (frame 0x2d8 vs 0x320), inner fixed_vector dtor inlined in original, Matrix3 by-value arg temp order
 00450f70 493 Rebuild: inlined bit-array set/clear and the 9-arg BuildBlock wrapper not reproduced
-00451400 3 SP::cSPEditorBlock::Shutdown2: complete, instruction stream identical (647/647 instrs, 42/42 calls+vcalls in order, size 2592/2592); one inline slot (operator= pTemp of the socket-connector release) sits 8 bytes off (an unexplained 2-dword hole; filled with ScratchSlots)
 00451ef0 187 SetPhysicsObject: addEntity/hkWorld wiring, inlined Vec3/Matrix3 temporaries and /Od frames not reproduced

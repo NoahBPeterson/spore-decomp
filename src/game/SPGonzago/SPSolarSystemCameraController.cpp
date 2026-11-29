@@ -549,7 +549,6 @@ class cDefaultCameraController {
 public:
     uint32_t pad[5];
     IPropertyList* mConfig;   // +0x14
-    // @ 0x0101FB40
     void ReadProperties();
 };
 }
@@ -3378,7 +3377,15 @@ void SP::cDefaultCameraController::ReadProperties()
         SP::GetPropertyAsPairArray(mConfig, 0x3a8dee8, &count2, &pData2);
         unsigned n = (unsigned)(g_016dda28.end - g_016dda28.begin);
         if ((unsigned)count2 > n) g_016dda28.insertN(g_016dda28.end, count2 - n, fill);
-        else g_016dda28.eraseInline(g_016dda28.begin + count2, g_016dda28.end);
+        else {
+            PairIF* const oldEnd = g_016dda28.end;
+            PairIF* first = g_016dda28.begin + count2;
+            PairIF* last = oldEnd;
+            PairIF* dst = first;
+            for (PairIF* src = last; src != oldEnd; ++src, ++dst)
+                *dst = *src;
+            g_016dda28.eraseInline(first, last);
+        }
         for (int i = 0; i < count2; ++i) {
             g_016dda28.begin[i].key = pData2[i].key;
             g_016dda28.begin[i].value = pData2[i].value * 0.017453292f;

@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPMovie/eventlogger.cpp  ?Dump@EventLogger@movie@rw@@QAEXXZ  00fc8660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

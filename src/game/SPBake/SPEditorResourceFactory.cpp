@@ -1323,8 +1323,8 @@ void FixedBufferAllocator_s004b_bfb0::Free(void* p)
 }
 }}  // namespace EA::Allocator
 
-// @ 0x004bcc50
 namespace SP {
+// @ 0x004bcc50
 bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream, int model, int modelTypeHash)
 {
     EditorModelData* data = WriteBinaryEditorModel_s004b_cc50(model);
@@ -1335,9 +1335,9 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
     if (modelTypeHash == 0x1a99b06b) {
         ok = FUN_004bfb20(stream, model);
     } else {
-        FixedWString blockId;
+        __declspec(align(4)) FixedWString blockId;
         ScratchSlots<3>();
-        XmlTextWriter_s004b_cc50 xml(1, 0);
+        __declspec(align(4)) XmlTextWriter_s004b_cc50 xml(1, 0);
         xml.SetOutputStream(stream, 1);
         xml.WriteXmlHeader();
         xml.BeginElement(L"sporemodel");
@@ -1368,7 +1368,7 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
 
         // first[parent] / next[child] index lists (-1 terminated)
         IntFixedVector first(count, -1);
-        IntFixedVector next(count, -1);
+        __declspec(align(4)) IntFixedVector next(count, -1);
         ScratchSlots<8>();
         for (int i = 0; i < count; i++) {
             EditorBlock* block = &data->mBlocks[i];
@@ -1463,6 +1463,7 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
         xml.EndElement(L"blocks");
         ok = xml.EndElement(L"sporemodel");
     }
+    ScratchSlots<3>();
     return ok;
 }
 }  // namespace SP
