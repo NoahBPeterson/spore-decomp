@@ -535,7 +535,7 @@ void RegisterTerrainOverlays()
     *(int*)(0x017006c4) = 0xf95a80;
 }
 
-// @ 0x00f962b0
+// 0x00f962b0 (byte-exact lifted version: match/slices/s00f962b0/s00f962b0.cpp)
 void* cTerrainOverlay::dtor(unsigned flags)
 {
     *(int*)this = 0x14903a0;

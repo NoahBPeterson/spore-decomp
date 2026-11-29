@@ -477,7 +477,7 @@ void FUN_00ec4900(Rec* base, int root, int len, int hole, uint32_t key, uint32_t
     FUN_00ec45f0(base, root, hole, key, value);
 }
 
-// @ 0x00ec4980
+// 0x00ec4980 (byte-exact lifted version: match/slices/s00ec4980/s00ec4980.cpp)
 void FUN_00ec4980(void* self)
 {
     void** p = (void**)self;
