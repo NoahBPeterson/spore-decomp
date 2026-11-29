@@ -9,7 +9,8 @@
 # Passes when every manifest the pull request can affect (tools/ci/affected.py) matches its fingerprints, apart from
 # tools/ci/known_failures.txt, no function that matched on main has been dropped from the manifests, and at least one
 # function is byte-exact, or newly proven equivalent (equivalent.txt), that was not on main (unless the pull request
-# changes only nonmatching.txt / partial.txt notes). Proven-equivalent rows also need the equiv-verified label.
+# changes only nonmatching.txt / partial.txt notes). Proven-equivalent rows also need the equiv-verified label;
+# c2force-equivalent rows (equivalent/<va>.c2force, tools/c2force/c2force.py) are checked in full here and do not.
 name: Byte-match check
 
 on:
@@ -253,8 +254,14 @@ jobs:
           neweq = sorted({v for v, m in eq_added if v in proved and v not in keep and not eq_base[v]})
           reproof = sorted({v for v, m in eq_added if v in keep or eq_base[v]})
           heads = {v for v, m in eq_head}
+          # c2force-equivalent rows (proof kind "c2force"): gate.py rebuilt them with their directives and compared
+          # the bytes with retail's fingerprint, which is the whole proof, so they need no maintainer re-check
+          sys.path.insert(0, "tools/c2force")
+          import c2force as C2F
+          forced = {v for v, m in eq_head if C2F.is_c2force(m, int(v, 16))}
+          newforced = sorted(set(neweq) & forced)
           proof_changed = {os.path.basename(p)[:-5].lower() for p in changed if "/equivalent/" in p and p.endswith(".json")}
-          touched = sorted({v for v, m in eq_added} | (proof_changed & heads))
+          touched = sorted(({v for v, m in eq_added} | (proof_changed & heads)) - forced)
           with open(os.path.join(os.path.dirname(sys.argv[4]), "equiv_touched.txt"), "w") as f:
               f.write("".join(v + "\n" for v in touched))
           if reproof:
@@ -263,8 +270,11 @@ jobs:
                        " and %d more" % (len(reproof) - 20) if len(reproof) > 20 else ""))
           if new:
               print("New byte-exact functions: " + ", ".join("`0x%s`" % v for v in new))
-          if neweq:
-              print("Newly proven-equivalent functions (re-verified by a maintainer before merging): " + ", ".join("`0x%s`" % v for v in neweq))
+          if set(neweq) - forced:
+              print("Newly proven-equivalent functions (re-verified by a maintainer before merging): " + ", ".join("`0x%s`" % v for v in neweq if v not in forced))
+          if newforced:
+              print("Newly c2force-equivalent functions (not byte-exact: rebuilt here with their directive files, the bytes"
+                    " match retail's): " + ", ".join("`0x%s`" % v for v in newforced))
           # Names that claim another address than retail uses at that spot (tools/ci/targets.py, #458): an address in
           # the name, or a mangled name recorded on one address. Fails for this pull request's new matches; older rows
           # in the affected manifests are listed for information.
@@ -319,7 +329,9 @@ jobs:
       # labels). Contributors ask for it with an `asm-override: <why>` line in the pull request body (AGENTS.md).
       # Proven-equivalent rows (equivalent.txt + equivalent/<va>.json, tools/contrib/prove.py, 2026-11-12): CI can only
       # check that the row still builds to the bytes its proof is about; the proof needs the game, so a maintainer
-      # re-runs `prove.py <va> --recheck` and then puts the `equiv-verified` label on the pull request.
+      # re-runs `prove.py <va> --recheck` and then puts the `equiv-verified` label on the pull request. c2force rows
+      # (proof kind c2force) are left out of equiv_touched.txt: gate.py rebuilt them with the forced choices and
+      # compared the bytes, which is their whole check.
       - name: Proven-equivalent rows need a maintainer's re-check
         if: always() && steps.refs.outcome == 'success'
         env:
