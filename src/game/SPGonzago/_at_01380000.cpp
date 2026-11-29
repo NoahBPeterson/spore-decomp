@@ -1335,8 +1335,8 @@ void f0138c5d0()
     g_desc2[5] = d;
 }
 
-// @ 0x0138c850
 namespace Simulator {
+// @ 0x0138c850
 void InitScenarioResourceAttributes()
 {
     Attribute_s0138_c850 a;

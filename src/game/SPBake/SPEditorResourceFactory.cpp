@@ -1323,8 +1323,8 @@ void FixedBufferAllocator_s004b_bfb0::Free(void* p)
 }
 }}  // namespace EA::Allocator
 
-// @ 0x004bcc50
 namespace SP {
+// @ 0x004bcc50
 bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream, int model, int modelTypeHash)
 {
     EditorModelData* data = WriteBinaryEditorModel_s004b_cc50(model);

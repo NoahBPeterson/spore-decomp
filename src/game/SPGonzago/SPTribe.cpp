@@ -8104,8 +8104,8 @@ void cSpatialObject_s00c9_afb0::OnExtentsChanged(void* a, float b)
         ((TribeObj*)r)->Notify(0xc);
 }
 
-// @ 0x013551e0
 namespace Simulator {
+// @ 0x013551e0
 void InitTribeAttributes()
 {
     Attribute a;
