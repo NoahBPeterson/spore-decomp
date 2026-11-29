@@ -359,7 +359,6 @@ extern "C" void   __cdecl FUN_00808b20(void* a, void* b, char c);               
 extern "C" void   __cdecl FUN_005e4560(void* a, void* b);                           // 0x005e4560
 extern "C" void*  __cdecl FUN_005e2cb0(void* a);                                    // 0x005e2cb0
 extern "C" void   __cdecl FUN_005e2ca0(void* a);                                    // 0x005e2ca0
-extern "C" void   __cdecl CPL_ctor(void* self);                                     // 0x008286d0
 extern "C" void   __cdecl FUN_00e3b390(void* evt, int a, int b);                    // 0x00e3b390
 extern uint8_t DAT_015a5a85;                                // 0x015a5a85
 extern float   DAT_015a5a88;                                // 0x015a5a88
@@ -540,7 +539,6 @@ struct VecContainer;                                        // 0x00e45fe0 (membe
 struct VisNode;                                             // 0x00e46020 (member: SetVisibleRecursive)
 void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj);  // 0x00e45e90
 struct PropLayoutCtor;                                     // 0x00e46260 (member: Construct)
-struct Vector3  { float x, y, z; };
 struct VecContainer {
     bool IsMember(int id);                                  // 0x00e45fe0
 };

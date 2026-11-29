@@ -92,12 +92,6 @@ class IAppSystem {
 namespace SP {
 IAppSystem* AppSystem();  // 0x0067dd00
 }
-inline unsigned int WStrLen(const wchar_t* s) {
-  const wchar_t* ps = s + 1;
-  do {
-  } while (*s++);
-  return (unsigned int)(s - ps);
-}
 namespace SP {
 namespace Pollen {
 struct LinkMessage {

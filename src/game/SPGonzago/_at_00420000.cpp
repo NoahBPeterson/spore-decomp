@@ -153,7 +153,6 @@ inline void UnusedTemp() { unsigned int p[14]; }
 void* memcpy(void*, const void*, unsigned int);
 void* AllocateAligned(void* allocator, unsigned int size, unsigned int align, unsigned int offset);  // 0x0042dee0
 inline void FreeBlock(void* p) { EASTL_allocator_deallocate(p); }
-inline void Marker() { const bool b2 = true; }
 struct PtrVector {
     void** mpBegin;
     void** mpEnd;
@@ -163,11 +162,6 @@ struct PtrVector {
     void reserve(unsigned int n);   // 0x004207e0
     void DoFree(void** p, unsigned int n) { if (p && p != mpFixed) { void* q = p; FreeBlock(q); } }
 };
-inline void** MovePointers(void** first, void** last, void** dst)
-{
-    const bool bTrivial = true;
-    return (void**)memcpy(dst, first, (char*)last - (char*)first) + (last - first);
-}
 struct RangeFreeVector {
     char* mpBegin;
     char* mpEnd;

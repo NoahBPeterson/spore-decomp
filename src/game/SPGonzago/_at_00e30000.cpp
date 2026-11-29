@@ -394,65 +394,6 @@ struct CardView {
 // ---- items of slice s00e30790 end
 
 // ---- items of slice s00e31670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" double fabs(double);
-struct cSPUIWindow;
-struct cSPUIAnimator_s00e3_1670;
-struct RainbowInstance {
-    void*   mpBegin;        // +0x00  round-entry array begin
-    void*   mpEnd;          // +0x04  round-entry array end
-    char    mPad08[0x90 - 0x08];
-    float   mBase;          // +0x90
-    float   mCurrent;       // +0x94
-    float   mTarget;        // +0x98
-    char    mFlag;          // +0x9c
-    char    mActive;        // +0x9d
-    char    mPad9e[0x06];   // +0x9e .. +0xa4
-};
-struct cSPUILayout_s00e3_1670 {
-    char    mPad00[0x18];
-    void*   FindWindowByID(unsigned int id, int a);      // 0x008105b0
-};
-struct cSPUIAnimator_s00e3_1670 {
-    char    mPad00[0x20];
-    bool    HasAnimation(void* anim, unsigned int id);    // 0x007f62c0
-};
-struct cSPUIWindow {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void SetMode(int n);      // +0x14
-};
-struct cSPUISocialRainbow {
-    char            mPad00[0x0c];    // +0x00
-    cSPUILayout_s00e3_1670     mLayout;         // +0x0c
-    char            mFlag24;         // +0x24
-    char            mPad25[0x3c - 0x25];
-    float           mF3c;            // +0x3c
-    float           mF40;            // +0x40
-    char            mPad44[0x48 - 0x44];
-    cSPUIAnimator_s00e3_1670   mAnimator;       // +0x48
-    void*           mpAnimRef;       // +0x68
-    char            mPad6c[0xa4 - 0x6c];
-    RainbowInstance mInstances[2];   // +0xa4 (rows 0 and 1)
-    char            mPad1ec[0x1f8 - 0x1ec];
-    cSPUIWindow*    mpF1f8;          // +0x1f8
-    void*           mpF1fc;          // +0x1fc
-
-    void  F0e31670(void);                                   // 0x00e31670
-    void  SetCurrent(int i, float t);                       // 0x00e319d0
-    double Ratio(int i);                                    // 0x00e31a30
-    bool  HasAnim(int i, char flag);                        // 0x00e31aa0
-    void  GetRoundBounds(int a, int b, float* o1, float* o2); // 0x00e31bb0
-    void  Mode(int p);                                      // 0x00e31cb0
-    void  F0e31d60(void);                                   // 0x00e31d60
-    void  Fwd(void);                                        // 0x00e31c90
-    __declspec(noinline) void Helper160(int i);             // 0x00e32160
-    __declspec(noinline) void Helper250(int i, int x, int y);// 0x00e32250
-    void  StartDrain(int i, float t, float v);              // 0x00e32460
-    void  Stop(int i);                                      // 0x00e324f0
-};
 struct Variant {
     void*   mpData;         // +0x00
     char    mPad04[0x10 - 0x04];
@@ -462,7 +403,6 @@ struct Variant {
 
     void SetFloat(const float& v);          // 0x00428060
 };
-void  F0e31d60(cSPUISocialRainbow* self);   // 0x00e31d60
 // ---- items of slice s00e31670 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)

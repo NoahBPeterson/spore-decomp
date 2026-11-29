@@ -135,10 +135,7 @@ inline int RoundUp(float value)
 // ---- items of slice s01033de0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 struct Vec3 { float x, y, z; };
-#define G_FACTOR_TABLE   ((float*)0x016df330)      // +0x000 4 per-behaviour float factors
-#define G_TUNE_VARIANTS  ((TuningVariant*)0x016df3d8)  // +0x000 4 tuning variants, 0x14 bytes each
 #define G_LAST_ANIM_POS  ((float*)g_15b7ca0)      // +0x000 Vec3 of the last animation position
-#define G_REAL_ZERO      ((float*)0x01485378)      // _HK_REAL_ZERO
 #define G_STR_15B79B8    ((void*)g_15b79b8)
 #define G_STR_15B7844    ((void*)g_15b7844)
 #define G_VT_ITRACERBASE ((uint32_t)g_13eb938)
@@ -167,10 +164,6 @@ struct ObjA0 {                                  // object looked up at +0xa0
     PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
     PV(30) PV(31) PV(32)
     virtual void pv33(void* name, uint32_t value);   // +0x84
-};
-struct TuningVariant {                          // EA::Variant, 0x14 bytes
-    uint8_t mPad00[0x14];
-    void Set(uint32_t value);                   // 0x00542b80
 };
 struct TuningSource {                           // object pointed at by +0x13c
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)

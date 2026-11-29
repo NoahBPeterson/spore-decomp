@@ -64,7 +64,6 @@ extern "C" void* FUN_008de1a0(void);   // 0x8de1a0
 
 // ---- items of slice s00997f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00f473a0(unsigned size, const char* cat, int a, int b, int c, int d); // operator new
-extern "C" void FUN_011e0744_(void* a, void* b, int c);
 extern "C" const char g_mutexName_1446a78[];
 extern "C" void __cdecl FUN_00921df0(unsigned* ms);    // EA::Thread::ThreadSleep
 extern "C" void* __cdecl FUN_008de1a0_(void);          // singleton accessor

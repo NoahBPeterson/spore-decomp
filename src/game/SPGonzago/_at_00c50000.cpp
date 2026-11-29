@@ -464,7 +464,6 @@ public:
 // ---- items of slice s00c562b0 end
 
 // ---- items of slice s00c5a580 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef int intptr_t;
 #define nullptr 0
 struct Vec3_s00c5_a580 {
     float mX;
@@ -493,21 +492,6 @@ public:
     virtual IOStream* GetStream();          // 0x20
     virtual void GetStream2();              // 0x24
     virtual void ReadBlock(void* pDest, int nCount);
-};
-class ISerializer {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual bool Serialize(void* pData);
-    virtual int GetFields(int nFlags);
-    virtual IOStream* GetStream();          // 0x20
-    virtual uint32_t GetType();             // 0x3c
 };
 struct MissionArchiveStreamHolder {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
@@ -599,22 +583,10 @@ public:
     void UpdateFromTerrainSphereA();        // 0x00c5b020
     void UpdateFromTerrainSphereB();        // 0x00c5b0b0
 };
-class cTerrainEditor {
-public:
-    void* GetCurrentTerrainSphere();
-};
-cTerrainEditor* NounManager_s00c5_a580();
-Vec3_s00c5_a580* GetTerrainSpherePosition();
-void* GetSpaceTuning();
 int GetUniverseContext();                    // 0x01021080
 SP::cPlanet* GetActivePlanet();              // 0x01021260
 void CreateMissionSteps(void* pOwner);
 void ResetStepSchedule();
-void SetPlanetHighlight(uint32_t planetId);
-void UpdateMissionStepState();
-void ClearMissionUI();
-void RequestMissionRefresh();
-void NotifyMissionEvent(uint32_t id);
 // ---- items of slice s00c5a580 end
 
 // ---- items of slice s00c5b9c0 begin (TODO(rewrite): local stubs, replace by canonical classes)

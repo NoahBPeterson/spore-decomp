@@ -187,17 +187,7 @@ void*    __cdecl NounManager();                                    // 0x00b3d300
 void*    __cdecl GonzagoModelWorld();                              // 0x00b3d520
 void*    __cdecl PlanetModel();                                    // 0x00b3d350
 int      __cdecl FUN_00c9e8e0(int kind, const Vector3* p);         // 0x00c9e8e0
-void*    __cdecl FUN_01029790();                                   // 0x01029790
 void     __cdecl FUN_00c6f770(uint32_t id, int idx, uint32_t val); // 0x00c6f770
-bool     __cdecl EAIO_WriteUint32(void* stream, void* v, int a, int b);  // 0x0093aa70
-bool     __cdecl EAIO_ReadInt32(void* stream, void* v, int a, int b);    // 0x0093a780
-bool     __cdecl StreamWrite(void* stream, void* v, int a);              // 0x0093a9a0
-bool     __cdecl ReadBool(void* stream, void* dst);                      // 0x0093ac80
-struct GameDataBase {                       // cGameData
-    void  Ctor();                           // 0x00b18660
-    bool  Write(void* s);                   // 0x00b18590
-    bool  Read(void* s);                    // 0x00b18600
-};
 struct SpatialBase {                        // cSpatialObject
     void  Ctor();                           // 0x00c89630
     bool  Write(void* s);                   // 0x00c88a90
@@ -205,58 +195,12 @@ struct SpatialBase {                        // cSpatialObject
     void* AsInterface(uint32_t id);         // 0x00c884f0
     void  Teardown();                       // 0x00c8b2e0
 };
-struct VarListSerializer {                  // cVarListSerializer
-    void* Ctor(void* owner, void* n, uint32_t id);   // 0x00692f90
-    bool  SerializeOut(void* s);                     // 0x00692900
-    bool  SerializeIn(void* s);                      // 0x00693e10
-};
 struct NounMgr {                            // cGameNounManager
     void  RemoveNoun(void* noun);           // 0x00b225d0
     void* CreateNoun(void* id);             // 0x00b20c60
 };
-struct ColonyTuning {                       // cSPSpaceColonyTuning
-    float GetTerritoryRadius();             // 0x01029820
-};
 struct PlanetModelT {                       // cPlanetModel
     void Project(Vector3* out, const Vector3* in);   // 0x00b81630
-};
-struct PropReg {                            // 0x00695b40
-    void Add(void* ct, void* b, const wchar_t* n);
-};
-struct cCityTerritory {
-    void*   vfptr0;                    // 0x000
-    void*   vfptr1;                    // 0x004
-    uint8_t pad_008[0x2c - 8];
-    void*   vfptr_rc;                  // 0x02c
-    uint8_t pad_030[0x34 - 0x30];
-    uint8_t sub34[1];                  // 0x034  cSpatialObject
-    uint8_t pad_035[0x108 - 0x35];
-    uint8_t m108;                      // 0x108
-    uint8_t pad_109[3];
-    float   m10c;                      // 0x10c
-    uint8_t m110;                      // 0x110
-    uint8_t m111;                      // 0x111
-    uint8_t pad_112[0x274 - 0x112];
-    uint8_t mBuildingLinks[14][14];    // 0x274
-    uint8_t pad_338[0x344 - 0x338];
-    uint32_t mStyle;                   // 0x344
-
-    ISub34* Sub() { return (ISub34*)sub34; }
-
-    cCityTerritory* ctor();                        // 0x00beb950
-    void* AsInterface(uint32_t id);                // 0x00beb9c0
-    bool  InitFromDefinition(void* a);             // 0x00beb9f0
-    void  ApplyTo(void* obj);                      // 0x00beba10
-    void  UpdateRadius();                          // 0x00beba70
-    bool  Write(void* stream);                     // 0x00beba90
-    bool  Read(void* stream);                      // 0x00bebad0
-    void  Shutdown();                              // 0x00bebbd0
-    uint32_t Overlaps(cCityTerritory* other);      // 0x00bebc10
-    void* AsInterface2(uint32_t id);               // 0x00bebd40
-    uint32_t SetPoliticalID(uint32_t id);          // 0x00bebd70
-    void  SetRadius();                             // 0x00bebd90
-    bool  WriteSerializableObjectCheck(void* stream);  // 0x00bebe50
-    bool  PostDataLoad(void* stream);              // 0x00bebf50
 };
 struct cCityWalls {
     void*    vtbl_a;             // 0x000
@@ -942,16 +886,6 @@ public:
 namespace SP {
 cCivModeStrategy* GetCivModeStrategy();          // 0x00cf74c0
 }
-struct cSPEditorSpeciesManager_s00be_eb70 {
-    const void* GetProfile();                    // 0x004df550
-};
-struct cSpeciesKey {
-    cSPEditorSpeciesManager_s00be_eb70* Lookup(const void* key);   // 0x00401090
-};
-struct cRelationshipManager_s00be_eb70 {
-    int ClampClassify(void* a, void* b, int c);
-    bool ClassifyIsHigh(void* a, void* b);       // 0x00bef620
-};
 struct Object {
     void* FUN_00b18460(int type);                // 0x00b18460 dynamic cast for other types
     void* Cast(int type);                        // 0x00bef670

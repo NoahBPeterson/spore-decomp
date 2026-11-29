@@ -557,11 +557,6 @@ struct cGameNounManager {
     cGameDataVector* GetGameDataVector(void*, void*, void*, void*, uint32_t);  // 0x00b21340
 };
 cGameNounManager* __cdecl SP_NounManager();                              // 0x00b3d300
-struct cGameModeManager {
-    char     mPad00[0x88];
-    uint32_t mField88;               // +0x88
-    uint32_t GetScriptId();          // 0x00b72320
-};
 cOwner::~cOwner()
 {
     FeedbackTree& rTree = mFeedback;
@@ -2102,7 +2097,6 @@ extern "C" int g_01687af0;      // 0x01687af0
 extern "C" int g_01687af4;      // 0x01687af4
 extern "C" int g_01687af8;      // 0x01687af8
 extern "C" void* __cdecl sub_67dd80();      // 0x0067dd80 SP::ModelManager
-extern "C" void __cdecl cSPUIPieMenu_SetItemTextColor(int id, int color);
 extern "C" void* __cdecl SP_PlanetModel();
 typedef unsigned char  u8_s00b7_bd50;
 typedef unsigned short u16_s00b7_bd50;

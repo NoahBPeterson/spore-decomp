@@ -574,7 +574,6 @@ extern float DAT_016ac208, DAT_016ac20c, DAT_016ac210;   // Translation
 extern float DAT_016ac214[9];                            // rotation
 extern float DAT_016a0dd0, DAT_016a0dd4, DAT_016a0dd8;   // offset vector
 extern float DAT_016a0d80;                               // divisor
-extern float DAT_013f4fd0;                               // 2^32
 extern float DAT_0148054c;                               // 2*pi
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -1028,7 +1027,6 @@ void* GetPropertyAsVariant(void* pValue, int a);
 bool QueryProperty(void* pData, uint32_t nKey, void** ppOut);
 void* CreateTimer();
 void ReleaseCardResource(int a);
-void* GetCardTarget(void* pCard);
 // ---- items of slice s00e2f6e0 end
 
 // @ 0x00e20210

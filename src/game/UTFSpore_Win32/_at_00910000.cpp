@@ -128,13 +128,6 @@ struct EStr {
     void StrRangeInit(unsigned n);                    // 0x00475ab0
     void StrAppend(const char* b, const char* e);     // 0x00455d60
 };
-struct DisassemblerX86 {
-    void* vftable;                       // 0x000
-    void* Ctor2();                       // 0x0091b5d0
-    void* Dasm(const u8* start, const u8* end, u32 u3, u32 u4); // 0x0091b6d0
-    void  Dtor();                        // 0x0091b6b0
-    u8*   ScalarDtor(u8 flags);          // 0x0091b810
-};
 int UndecorateName(const char* in, char* out, unsigned outSize, int flags); // 0x0091b840
 struct MapFile {
     u8    mOpened;          // 0x00

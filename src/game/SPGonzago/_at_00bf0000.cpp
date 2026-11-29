@@ -187,13 +187,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 // ---- items of slice s00befc40 end
 
 // ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_civAttributes;                          // 0x0156faa8
-extern int g_civUpdateCounter;                            // 0x0168cb50
-extern float g_civConst1;                                 // 0x01485378
-extern int   g_civSuperweaponMode;                        // 0x01654c04
 struct Vec3 { float x, y, z; };
-struct RandomLCG { uint32_t RandomUint32Uniform(uint32_t limit); };   // 0x00a68fb0
-extern RandomLCG sMathRandom;                                          // 0x01601760
 struct SPTimer
 {
     unsigned __int64 GetElapsedTime();   // 0x00bc3190
@@ -310,129 +304,14 @@ public:
     int       mReligiousCaptureCount;         // +0x4c4
     int       mEconomicCaptureCount;          // +0x4c8
 };
-class CityMusic
-{
-public:
-virtual void u00();
-virtual void u04();
-virtual void u08();
-virtual void u0c();
-virtual void u10();
-virtual void u14();
-virtual void u18();
-virtual void u1c();
-virtual void u20();
-virtual void u24();
-virtual void u28();
-    virtual void v2c(unsigned v);             // +0x2c
-    virtual void v30(void* v);                // +0x30
-};
-class Obj454
-{
-public:
-    void**     mvptr;                        // +0x00
-    uint32_t   pad04[(0x120 - 0x04) / 4];
-    SpatialSub mSpatial120;                  // +0x120
-};
-struct NounList   { cCivilization** begin; cCivilization** end; };// 0x00b25ca0
-struct NounMgr
-{
-    cCivilization*  GetPlayerCivilization();  // 0x00b25fb0
-    void*           GetCurrentTerrainSphere();// 0x00f67d90
-    NounList*       GetCivList();             // 0x00b25ca0 (returns ptr to {begin,end})
-};
-NounMgr* NounManager();                       // 0x00b3d300
-struct RelMgr
-{
-    int   FUN_00ae2e20(int a, int b);                       // 0x00ae2e20
-    void  FUN_00d01b80(int a, int b, int c);                // 0x00d01b80 (ret 0xc)
-    float CalculateRelationshipAbsolute(int a, int b, int c);// 0x00d05a20 (ret 0xc, float in st0)
-};
-RelMgr* RelationshipManager();                            // 0x00b3d2c0
 int GetPlayerEmpireOrMinus1();                            // 0x00b1f9d0
 int GetCurrentGameMode();                                 // 0x00b5b800
 int FUN_00c9fee0(void* e);                                // 0x00c9fee0
-struct PlanetMdl
-{
-    int   GetContinent(const Vec3* p);                    // 0x00b88590
-};
-PlanetMdl* PlanetModel();                                 // 0x00b3d350
-struct CommMgr
-{
-    int  FUN_00ae9390();                                  // 0x00ae9390
-    void ShowCommEvent(int a, void* ctx, int id1, int id2, int e, int f); // 0x00aeb760 (ret 0x18)
-};
-CommMgr* CommManager();                                   // 0x00b3d4a0
-struct cVarListSerializer
-{
-    cVarListSerializer(cCivilization* self, unsigned h, unsigned id);   // 0x00692f90 (ret 0xc)
-    int  Serialize(void* stream);                                       // 0x00692900 (ret 4)
-    uint32_t pad00[0xa18 / 4 - 2];
-};
-class Writer
-{
-public:
-virtual void w00();
-virtual void w04();
-virtual void w08();
-virtual void w0c();
-virtual void w10();
-virtual void w14();
-    virtual void* v18();                     // +0x18
-};
-class Stream
-{
-public:
-virtual void o00();
-virtual void o04();
-virtual void o08();
-virtual void o0c();
-virtual void o10();
-virtual void o14();
-    virtual void o18();
-    virtual void o1c();
-    virtual Writer* v20();                   // +0x20
-};
-class StarCtx
-{
-public:
-    uint32_t pad00[0x184 / 4];
-    void*    mField184;                      // +0x184
-};
-class NounInfo
-{
-public:
-    void*    mpObject;                       // +0x00
-    uint32_t pad04[3];                       // +0x04..0x0f
-    int      mKind;                          // +0x10
-};
-struct SubObject3c { int Serialize(void* stream); };              // 0x00b6e2d0 (ret 4)
-int WriteGameData(void* civ, void* stream);                       // 0x00b18590 (ret 4)
-class Cty2
-{
-public:
-    void**     mvptr;                        // +0x00
-    uint32_t   pad04[(0xb20 - 0x04) / 4];
-    int        mKindB20;                     // +0xb20
-    cCivilization* GetCiv();                 // 0x00bd9bf0
-    cNounEntity*   FUN_00bd84e0();           // 0x00bd84e0
-};
-struct LivingUniverse { StarCtx* mpCtx; };                        // +0x13c
-struct WTextRef   { void* p; };
-LivingUniverse* FUN_01021260();                                   // 0x01021260
-void  AutoRefCountAssignWText(WTextRef* dst, void* p);            // 0x00b5f950
 int   FUN_00c75420(void* sphere);                                 // 0x00c75420
 int   FUN_00ca71d0(void* self);                                   // 0x00ca71d0
-void* GetSystemAT();                                              // 0x00a206f0
-int   EA_IO_WriteUint32(void* s, const void* v, int a, int b);    // 0x0093aa70
 void* FUN_00befee0(cCivilization* civ, const Vec3* pos, int b);   // 0x00befee0 (ret 8)
 typedef void* (__fastcall* VFP)(void*);
-typedef int   (__fastcall* VFI)(void*);
-typedef char  (__fastcall* VFC)(void*);
 static inline const Vec3* GetPos(SpatialSub* s) { return (const Vec3*)((VFP)((*(void***)s)[0x2c / 4]))(s); }
-static inline int         Slot50(SpatialSub* s) { return ((VFC)((*(void***)s)[0x50 / 4]))(s); }
-static inline int         Slot08(SpatialSub* s) { return ((VFI)((*(void***)s)[0x08 / 4]))(s); }
-static inline int         Slot2c(void* o) { return ((VFI)((*(void***)o)[0x2c / 4]))(o); }
 // ---- items of slice s00bf0be0 end
 
 // ---- items of slice s00bf1ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -468,12 +347,10 @@ struct StarTree
 };
 void* __fastcall FUN_041ea70(void* propObj);                 // 0x0041ea70  SP::GetPropertyAsValue
 void* __cdecl FUN_0102f810();                               // 0x0102f810
-int   __fastcall cGameNounManager_CreateNoun(void* self, int edx, int typeKey); // 0x00b20c60
 void* __fastcall cGameNounManager_GetCivilizationList(void* self);       // 0x00b25ca0
 void* __fastcall cTerrainEditor_GetCurrentTerrainSphere(void* self);     // 0x00f67d90
 int   __fastcall cCivilization_CountSpecialty(int self, int edx, int spec, int excl); // 0x00bf01f0
 int   __fastcall cCity_UnknownBef980(void* self, int edx, int id);       // 0x00bef980
-int   __fastcall cGonzagoTimer_Write(void* self, int edx, void* stream); // 0x00b638d0
 int   __fastcall cGameData_Read(void* self, int edx, void* stream);      // 0x00b18600
 int   __fastcall FUN_00b6e340(void* self, int edx, void* stream);        // 0x00b6e340 (this = civ+0x3c)
 void* __fastcall cVarListSerializer_ctor(void* self, int edx, void* host, void* attrs, int id); // 0x00692f90
@@ -934,7 +811,6 @@ void UpdateCommunityCamera(cCommunityEditor* pEditor);        // 0x00e052d0
 void MessageServerPost(uint32_t msgId, void* pMessage);       // inlined message post
 void* SpaceGameGet();                                         // 0x01002bd0
 bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
-void CityVehicleCreateHook(void* pUnused);                    // 0x00be4a10
 // ---- items of slice s00bf4170 end
 
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1351,107 +1227,7 @@ struct Community {
 // ---- items of slice s00bf6cb0 end
 
 // ---- items of slice s00bf78d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char    DAT_01654c04;
-extern char    DAT_01654c05;
-extern int     DAT_0156f898;        // round-robin index into the 0x1c table
-extern char    DAT_0168caf0[];      // table of 0x1c-byte records
 extern char    DAT_0168cb0c[];      // &DAT_0168caf0[1]
-extern wchar_t gEmptyString16[];    // 0x01667bac
-extern wchar_t gEmptyString16b[];   // 0x01667bae
-extern char  DAT_018c43e8;                  // table descriptor handed to GetGameDataVector
-typedef unsigned char    uint8;
-typedef unsigned int     uint32;
-void*  MessageServer();                        // 0x0067dcc0
-void*  GetCurrentGameMode_s00bf_78d0();                   // 0x00b5b800
-int    FUN_00b6e050();                         // 0x00b6e050
-void*  FUN_00b6f0c0(int key);                  // 0x00b6f0c0
-void*  FUN_01021260_s00bf_78d0();                         // 0x01021260  GetActivePlanet
-void*  FUN_01021370();                         // 0x01021370  GetPlayerHomePlanet
-void*  FUN_00b26930_s00bf_78d0();                         // 0x00b26930
-void*  __stdcall FUN_00b3d2a0(int id);         // 0x00b3d2a0  StarManager (callee pops)
-void*  EASTLAlloc(uint32 n, const char* pName, int a, int b, const char* c, int d);  // 0x00f473a0
-void   FUN_00829110(void* dst, void* first, void* last, void* a, void* b);  // 0x00829110
-void   FUN_00cd7d10();                         // table entries handed to GetGameDataVector
-void   FUN_00d3d420();
-void   FUN_00acdff0();
-void   FUN_00b1e500();
-void   FUN_00ae5ea0();
-void   FUN_00bf6d80();
-class cCity_s00bf_78d0;
-class cCivilization_s00bf_78d0;
-class cGameData_s00bf_78d0;
-class cGameNounManager_s00bf_78d0;
-class BaseV { public: virtual void b0(); };
-class ObjectBase {
-public:
-    virtual void AddRef();          // 0x00
-    virtual void Release();         // 0x04
-    virtual void vdtor();           // 0x08
-    virtual void Cast();            // 0x0c
-    virtual void Write();           // 0x10
-    virtual void Read();            // 0x14
-    virtual void func18h();         // 0x18
-    virtual void WriteToXML();      // 0x1c
-    virtual int  GetNounID();       // 0x20
-};
-class cGameData_s00bf_78d0 : public ObjectBase, public BaseV {
-public:
-    virtual void SetDefinitionID();             // 0x24
-    virtual void SetGameDataOwner();            // 0x28
-    virtual bool IsDestroyed();                 // 0x2c
-    virtual void* GetGameDataOwner();           // 0x30
-    virtual void SetGameDataOwner2();           // 0x34
-    virtual void* GetCastID();                  // 0x38
-    virtual char cGameData_func3Ch(int param);  // 0x3c
-    virtual void func40h();                     // 0x40 0x00bf23d0
-    virtual void RemoveOwner();                 // 0x44
-    virtual void SetPoliticalID(int id);        // 0x48 0x00804820
-    virtual int  GetPoliticalID();              // 0x4c
-    virtual void WriteAsText();                 // 0x50
-
-    char FUN_00bd7c60(int owner);    // 0x00bd7c60
-    void FUN_00be10d0();             // 0x00be10d0
-
-    char mPad08[0x34 - 8];
-};
-class cCommunity : public cGameData_s00bf_78d0 {
-public:
-    void FUN_00bff750();             // 0x00bff750
-    void Deactivate();               // 0x00bfe4d0
-    char mPad34[0x214 - 0x34];
-    cGameData_s00bf_78d0* m214;                 // +0x214
-};
-class Base34 { public: virtual void b0(); };
-class IMessageListener {
-public:
-virtual void m00();
-virtual void m04();
-virtual void m08();
-virtual void m0c();
-virtual void m10();
-virtual void m14();
-virtual void m18();
-virtual void m1c();
-virtual void m20();
-virtual void m24();
-virtual void m28();
-virtual void m2c();
-};
-class Base3C {
-public:
-    virtual void b0();
-    void FUN_00c2e4e0();             // 0x00c2e4e0
-    void FUN_00b6ee10();             // 0x00b6ee10
-};
-class cGonzagoTimer {
-public:
-    char mData[0x20];
-    cGonzagoTimer();                                 // 0x00b63890
-    ~cGonzagoTimer();                                // 0x00b638b0
-    void Start();                                    // 0x00bc30f0
-    unsigned __int64 GetElapsedTime();               // 0x00bc3190
-    void Restart();                                  // 0x00bc3130
-};
 class TreeAnchor {
 public:
     TreeAnchor* mpNodeLeft;          // +0x00
@@ -1459,12 +1235,6 @@ public:
     TreeAnchor* mpNodeParent;        // +0x08
     char        mColor;              // +0x0c
     TreeAnchor() : mpNodeRight(0), mpNodeParent(0), mColor(0) { mpNodeLeft = this; }
-};
-class RBTree {
-public:
-    TreeAnchor mAnchor;              // +0x00
-    int        mnSize;               // +0x10
-    RBTree() : mnSize(0) {}
 };
 class Map6C {
 public:
@@ -1475,219 +1245,6 @@ public:
     Map6C() : mnSize(0) {}
     Map6C* FUN_00bf3460(void* p);    // 0x00bf3460; tree assignment, returns this
     Map6C* FUN_00bf4350(void* p);    // 0x00bf4350
-};
-template <class T>
-class Vec {
-public:
-    T* mpBegin;                      // +0x00
-    T* mpEnd;                        // +0x04
-    T* mpCap;                        // +0x08
-    Vec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    T* erase(T* first, T* last);     // 0x00b48e40
-    void resize(int n);
-};
-template <class T>
-class AutoRefCount {
-public:
-    T* mpObject;                     // +0x00
-    AutoRefCount() : mpObject(0) {}
-    void Set(T* p) {
-        T* old = mpObject;
-        if (p != old) {
-            if (p) p->AddRef();
-            mpObject = p;
-            if (old) old->Release();
-        }
-    }
-};
-class cGameDataVector {
-public:
-    char        pad00[4];
-    cGameData_s00bf_78d0** mpBegin;             // +0x04
-    cGameData_s00bf_78d0** mpEnd;               // +0x08
-    cGameData_s00bf_78d0** mpCap;               // +0x0c
-    void*       mpAlloc;             // +0x10
-};
-class cCivList {
-public:
-    cCivilization_s00bf_78d0** mpBegin;         // +0x00
-    cCivilization_s00bf_78d0** mpEnd;           // +0x04
-};
-class cGameNounManager_s00bf_78d0 {
-public:
-    cCivList* GetCivilizationList();                                   // 0x00b25ca0
-    cGameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
-    void RemoveNoun(void* p);                                          // 0x00b225d0
-    void FUN_00b21410(cCivilization_s00bf_78d0* civ);                             // 0x00b21410
-    int  ClassifyById(int id);                                         // 0x00b20790
-    void FUN_00b23560(cCivilization_s00bf_78d0* civ);                             // 0x00b23560
-    void* GetCurrentTerrainSphere();                                   // 0x00f67d90
-};
-class cMessageServer {
-public:
-virtual void m00();
-virtual void m04();
-virtual void m08();
-virtual void m0c();
-virtual void m10();
-virtual void m14();
-virtual void m18();
-virtual void m1c();
-    virtual void m20(void* listener, int msg) {}
-virtual void m24();
-virtual void m28();
-    virtual void m2c(void* listener, int msg, int a) {}
-};
-class StarManager {
-public:
-    int   FUN_00ba6630();                    // 0x00ba6630
-    void* GetEmpireByID();                   // 0x00ba9370
-};
-class Empire {
-public:
-    void* FUN_00bce4c0();                    // 0x00bce4c0
-};
-class SomeAE {
-public:
-    char FUN_00ae3600();                     // 0x00ae3600
-};
-class PlanetStub {
-public:
-    char mPad13C[0x13c];
-    volatile int m13C;                       // +0x13c
-};
-class TerrainSphere {
-public:
-    int FUN_00c75420();                      // 0x00c75420
-};
-class cCity_s00bf_78d0 : public cCommunity {
-public:
-    int  GetContinent(int def);              // 0x00bd8210
-    char mPad218[0x519 - 0x218];             // +0x218
-    char m519;                               // +0x519
-};
-class cRelationshipManager {
-public:
-    int   FUN_00d00a70(int a, int b, int c);              // 0x00d00a70
-    float CalculateRelationshipPersonality(cCivilization_s00bf_78d0* a, cCivilization_s00bf_78d0* b);  // 0x00d02050
-};
-class cCivilization_s00bf_78d0 : public cGameData_s00bf_78d0, public Base34, public IMessageListener, public Base3C {
-public:
-    cCivilization_s00bf_78d0();                                 // 0x00bf78d0
-    char cGameData_func3Ch(int param);               // 0x00bf8140 override
-    void RemoveOwner();                              // 0x00bf7d80 override
-    void FUN_00bf8170(int ownerId, char playerOwned, int key, char flag);  // 0x00bf8170
-    void FUN_00bf8440();                             // 0x00bf8440
-
-    void FUN_00bf23d0();                             // 0x00bf23d0
-    void RebuildToolPages();                         // 0x00bf6ee0
-    void FUN_00bf4eb0();                             // 0x00bf4eb0
-    void FUN_00bf45f0(void* p, int a);               // 0x00bf45f0
-    void FUN_00bf3b50(void* p);                      // 0x00bf3b50
-    int  CommunityScoreSum();                        // 0x00bf7150
-    int  FUN_00bf0f40();                             // 0x00bf0f40
-    char city_on_continent(int continent);           // 0x00bf00a0
-
-    int         m40;                                 // +0x40
-    char        mPad44[0x1c];                        // +0x44
-    Vec3        m60;                                 // +0x60
-    Map6C       m6C;                                 // +0x6c
-    uint8       m88, m89, m8A, m8B, m8C, m8D, m8E, m8F, m90, m91, m92, m93, m94;  // +0x88
-    char        mPad95[3];                           // +0x95
-    float       m98;                                 // +0x98
-    Vec<cCity_s00bf_78d0*> mCities;                             // +0x9c
-    char        mPadA8[8];                           // +0xa8
-    Vec<void*>  mUnits;                              // +0xb0
-    char        mPadBC[8];                           // +0xbc
-    Vec3        mC4;                                 // +0xc4
-    int         mD0;                                 // +0xd0
-    Vec<void*>  mD4Vec;                              // +0xd4
-    char        mPadE0[8];                           // +0xe0
-    cGonzagoTimer mTimers[12];                       // +0xe8
-    int         m268, m26C, m270;                    // +0x268
-    AutoRefCount<cGameData_s00bf_78d0> mp274;                   // +0x274
-    void*       mp278; void* mp27C; void* mp280;     // +0x278  mName
-    char        mPad284[4];                          // +0x284
-    void*       mp288; void* mp28C; void* mp290;     // +0x288  mDescription
-    char        mPad294[4];                          // +0x294
-    int         m298;                                // +0x298
-    int         m29C;                                // +0x29c
-    int         m2A0;                                // +0x2a0
-    int         m2A4, m2A8;                          // +0x2a4
-    AutoRefCount<cGameData_s00bf_78d0> mp2AC;                   // +0x2ac
-    cGonzagoTimer mT1;                               // +0x2b0
-    AutoRefCount<cGameData_s00bf_78d0> mF1; char mPad2D4[4];    // +0x2d0
-    cGonzagoTimer mT2;                               // +0x2d8
-    AutoRefCount<cGameData_s00bf_78d0> mF2; char mPad2FC[4];    // +0x2f8
-    cGonzagoTimer mT3;                               // +0x300
-    uint8       mF3; char mPad321[7];                // +0x320
-    cGonzagoTimer mT4;                               // +0x328
-    uint8       mF4; char mPad349[7];                // +0x348
-    cGonzagoTimer mT5;                               // +0x350
-    uint8       mF5; char mPad371[7];                // +0x370
-    cGonzagoTimer mT6;                               // +0x378
-    uint8       mF6; char mPad399[7];                // +0x398
-    cGonzagoTimer mT7;                               // +0x3a0
-    uint8       mF7; char mPad3C1[7];                // +0x3c0
-    cGonzagoTimer mT8;                               // +0x3c8
-    uint8       mF8; char mPad3E9[7];                // +0x3e8
-    cGonzagoTimer mT9;                               // +0x3f0
-    char        mPad410[4];                          // +0x410
-    RBTree      m414;                                // +0x414  (mnSize at +0x424)
-    char        mPad428[4];                          // +0x428
-    void*       mp42C;                               // +0x42c
-    uint8       m430, m431;                          // +0x430
-    char        mPad432[2];                          // +0x432
-    int         m434, m438, m43C, m440, m444;        // +0x434
-    float       m448;                                // +0x448
-    int         m44C, m450, m454, m458, m45C, m460;  // +0x44c
-    void*       mp464;                               // +0x464
-    void*       mp468;                               // +0x468
-    AutoRefCount<cCivilization_s00bf_78d0> mp46C;               // +0x46c
-    void*       mp470;                               // +0x470
-    void*       mp474;                               // +0x474
-    void*       mp478;                               // +0x478
-    char        mPad47C[8];                          // +0x47c
-    int         m484, m488, m48C;                    // +0x484
-    Vec<cGonzagoTimer> mSuperTimers;                 // +0x490
-    char        mPad49C[8];                          // +0x49c
-    void*       mp4A4;                               // +0x4a4
-    int         m4A8;                                // +0x4a8
-    float       m4AC, m4B0;                          // +0x4ac
-    int         m4B4, m4B8;                          // +0x4b4
-    char        mPad4BC[4];                          // +0x4bc
-    int         m4C0, m4C4, m4C8;                    // +0x4c0
-    uint8       m4CC;                                // +0x4cc
-    char        mPad4CD[3];                          // +0x4cd
-    int         m4D0;                                // +0x4d0
-};
-void* FUN_01062ee0(void* p);                // 0x01062ee0
-class BehaviorManager_s00bf_78d0 {
-public:
-virtual void b00();
-virtual void b04();
-virtual void b08();
-virtual void b0c();
-virtual void b10();
-virtual void b14();
-virtual void b18();
-virtual void b1c();
-virtual void b20();
-virtual void b24();
-virtual void b28();
-virtual void b2c();
-virtual void b30();
-virtual void b34();
-virtual void b38();
-    virtual void b3c(void* p);
-};
-class TempVec {
-public:
-    void* mpBegin;                           // +0x00
-    void* mpEnd;                             // +0x04
-    void* mpCap;                             // +0x08
-    void* mpAlloc;                           // +0x0c
-    void FUN_00b93c60(int count, void* alloc);   // 0x00b93c60
 };
 // ---- items of slice s00bf78d0 end
 

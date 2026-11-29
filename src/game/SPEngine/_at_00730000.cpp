@@ -32,14 +32,6 @@ static inline int32_t ElemU32(EltArray* a, int i)
 // ---- items of slice s00730240 end
 
 // ---- items of slice s00732410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct EltArray_s0073_2410
-{
-    int32_t  mNumElts;    // +0x00
-    uint8_t* mData;       // +0x04
-    uint16_t mEltSize;    // +0x08
-    uint16_t mEltStride;  // +0x0a
-    void*    mRC;         // +0x0c
-};
 int  FUN_0071ddc0(int, int, int, int, int);
 struct RefCnt
 {
@@ -117,8 +109,6 @@ struct VecHolder
     void Insert(void* param_2, void* param_3);
     void FUN_006fa770(int param_2, int param_3);   // 006FA770 DoAllocate (thiscall, ret 8)
 };
-void  FUN_00733070(int, void*);
-void  FUN_006a4600(int, void*);
 void  FUN_007c7a40(int, void*);
 void  FUN_0047cae0(int, int, void*, int);
 int   FUN_00a11310(int, int, int);
@@ -172,7 +162,6 @@ struct ResObj760 : ResIface0, ResRefBase
     int mLast;              // +0x20
 };
 inline void* operator new(size_t, void* p) { return p; }
-inline void operator delete(void*, void*) {}
 struct CtorObj
 {
     void* mVT0;

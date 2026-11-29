@@ -310,7 +310,6 @@ struct MapC0b {
 
 // ---- items of slice s00681f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl WriteByte(void* s, void* p, int n);              // 0x093a9a0
-extern "C" void  __cdecl StringResize(void* s, int n);                   // 0x047bf30
 extern "C" void  __cdecl UninitCopy(void** out, void* first, void* last, void* dst, void* last2); // 0x0681ca0
 extern "C" void* __cdecl CreateNode1(const void* pair);                  // 0x06811d0 (value ObjC30)
 extern "C" void* __cdecl CreateNode2(const void* pair);                  // 0x06826c0 (value Obj1700)
@@ -901,7 +900,6 @@ extern "C" void  Sub68dc00(void* a, void* b, void* c);               // 0x068dc0
 extern "C" char gAllocTag[];         // 0x13ebc58 "App"
 extern "C" char gEASTLFile[];        // 0x13ebb38 allocator.h path
 extern "C" void  FUN_0068d1a0();
-extern "C" void  Nuke_9a9600(void*, void*);
 extern "C" void  MemcpyT2(void*, const void*, unsigned);
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 typedef unsigned int   u32;
@@ -1051,9 +1049,6 @@ struct SerCtx_s0068_d840 {
 extern "C" bool SPKeyFromName(u32* param_1, wch* param_2, u32 param_3, u32 param_4);  // 0x0068d840 (stays in the slice: not this object's)
 
 // ---- items of slice s0068e670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int  AddRef_68F950(void* job);          // 0x068f950  cJob::AddRef
-extern "C" int  Release_690120(void* job);         // 0x0690120  cJob::Release
-extern "C" void AddWeakDependency_6913C0(void* self, void* other); // 0x06913c0
 extern "C" bool Continuation_68F9F0(void* job, void* fn, void* arg);  // 0x068f9f0
 typedef unsigned long long u64;
 extern "C" u32 __cdecl CRC32(const void* data, u32 n, u32 seed, int flag);      // 0x0932da0
@@ -1173,9 +1168,6 @@ struct RefObj : GmeRefCount {
     RefObj();
     virtual ~RefObj();
 };
-typedef int (__thiscall *FnAddRef)(void*);
-typedef int (__thiscall *FnRelease)(void*);
-typedef void (__thiscall *FnAddWeak)(void*, void*);
 struct CJobHolder {
     uint32_t pad0[2];
     Mutex_s0068_e670 mMutex;           // +0x08 (0x30 bytes)
@@ -1752,7 +1744,6 @@ Node2** Map2::InsertHint(Node2** out, Node2* hint, int* key, char flag)
 // @ 0x00682900
 void Map2::InsertUnique(PairOut2* pOut, const int* key, AllocArg)
 {
-    
     
     Node2* pos = (Node2*)&mpAnchor;
     bool bLess = true;

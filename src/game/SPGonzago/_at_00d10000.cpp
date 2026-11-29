@@ -104,7 +104,6 @@ void   __stdcall FUN_010829f0(void* pArg);                  // 0x010829f0
 extern "C" unsigned int __cdecl strlen(const char* s);
 extern char  gEmptyStr16[];      // 0x01667bac  shared eastl empty string
 extern char  gEmptyStr16b[];     // 0x01667bad  &gEmptyStr16 + 1
-extern void* gCurrentRot_169dda4; // 0x0169dda4
 extern float gDefVec_169dd88;    // 0x0169dd88  default (1,0,0)-ish vector
 extern float gDefVec_169dd8c;    // 0x0169dd8c
 extern float gDefVec_169dd90;    // 0x0169dd90

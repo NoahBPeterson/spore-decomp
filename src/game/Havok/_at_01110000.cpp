@@ -487,12 +487,6 @@ static __forceinline void transformPoints(const hkTransform_s0111_2950& t, const
     for (; i < n; ++i)
         HK_XFORM_ONE(out[i], in[i])
 }
-namespace __equiv_ann1 {
-struct hkVector4M {
-    void setRotatedDir();   // 0x010814a0 (equiv t2)
-    void setTransformedPos();   // 0x01081360 (equiv t2)
-};
-}
 // ---- items of slice s01112950 end
 
 // ---- items of slice s01114370 begin (TODO(rewrite): local stubs, replace by canonical classes)

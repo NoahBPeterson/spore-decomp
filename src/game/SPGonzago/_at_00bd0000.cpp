@@ -506,72 +506,11 @@ extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);       
 extern "C" void* NewObj(u32 nSize, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gPos_168bc90[3];      // 0x0168bc90 (0,0,0)
-extern wchar_t gEmptyString16[];   // 0x01667bac
-extern char  gVarTable_A[];        // 0x0156e0c8
 extern char  gVarTable_B[];        // 0x0156df10
-extern char  gVarTable_C[];        // 0x0157a1f8
-extern float gOrbitAngle_156def8;   // 0x0156def8
-extern float gOrbitUp_156defc[3];       // 0x0156defc
-extern float gOrbitBasis_168bcc4[9];    // 0x0168bcc4
-extern float gOrbitEye_168bce8[3];      // 0x0168bce8
 #pragma warning(disable: 4100)
 typedef unsigned int   uint;
 typedef unsigned short ushort;
-typedef void* (__thiscall* Fn_p_v)(void*);
-struct IV {  // pure vtable stub (48 slots covers every call site here)
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-virtual void v39();
-virtual void v40();
-virtual void v41();
-virtual void v42();
-virtual void v43();
-virtual void v44();
-virtual void v45();
-virtual void v46();
-virtual void v47();
-};
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
-void* __cdecl SP_MessageServer();                            // 0x0067dcc0
-void* __cdecl SP_GameInputManager();                         // 0x00b3d250
 void  __cdecl operator_delete__(void* p);                    // 0x00f47380
 struct cVarListSerializer_s00bd_5ea0 {
   uint32_t mData[645];                                   // size 0xa14
@@ -583,13 +522,6 @@ struct cVarListSerializer_s00bd_5ea0 {
 void  __fastcall FUN_00ac0520(void* p);                      // 0x00ac0520
 void  __fastcall FUN_00c8a420(void* p);                      // 0x00c8a420
 void  __fastcall FUN_00b184c0(void* p);                      // 0x00b184c0
-void* __cdecl FUN_00fe8780(void* out, void* a, void* b, void* c, float f); // 0x00fe8780
-void* __cdecl SP_normalized_safe(void* out, void* v);        // 0x00449c20
-void  __cdecl MatrixFromTwoVectors(void* out, const void* up, const void* fwd);  // 0x0069b1c0
-struct cXform { void RotateZ(float a); };                    // 0x007d1ac0 (__thiscall)
-struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
-  double __thiscall RandomDoubleUniform();                   // 0x009360d0
-};
 void  __cdecl FUN_00f924e0_hack(float v);                    // 0x00f924e0
 void  __cdecl FUN_00c0b9d0_hack(float v);                    // 0x00c0b9d0
 struct IOStream {
@@ -785,16 +717,6 @@ using SP::cCheatObject;
 #define VT_cCheatObject2   ((void*)g_1467fe0)
 #define VT_cCheatObject3   ((void*)g_1467fc0)
 #define VT_GB1             ((void*)g_13eb384)
-struct Matrix3f {
-  float m[9];
-  void Assign(const float* src);   // 0x0041cb40  (__thiscall)
-};
-struct OrbitFrame {
-  unsigned short mFlags;    // +0x00
-  unsigned short mSerial;   // +0x02
-  cSPVector3_s00bd_5ea0 mOrigin;       // +0x04
-  Matrix3f mBasis;          // +0x10
-};
 struct IDirty {
 virtual void v0();
 virtual void v1();
@@ -809,40 +731,6 @@ virtual void v7();
   char pad08[0x1c];
   bool mb20;                // +0x20
 };
-struct ICheatSink {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-  virtual void RegPart(uint id, const char* name);   // vtable slot 0x40
-};
-#define gCheatCmd0 ((const char*)g_1468294)
-#define gCheatCmd1 ((const char*)g_1468274)
-#define gCheatCmd2 ((const char*)g_1468258)
-#define gCheatCmd3 ((const char*)g_146823c)
-#define gCheatCmd4 ((const char*)g_1468220)
-#define gCheatCmd5 ((const char*)g_1468208)
-#define gCheatCmd6 ((const char*)g_14681f0)
-#define gCheatCmd7 ((const char*)g_14681d8)
-#define gCheatCmd8 ((const char*)g_14681b8)
-#define gCheatCmd9 ((const char*)g_146819c)
-#define gCheatCmdA ((const char*)g_1468184)
-#define gCheatCmdB ((const char*)g_1468168)
-#define gCheatCmdC ((const char*)g_1468150)
-#define gCheatCmdD ((const char*)g_1468134)
-extern uint gCheatHandlerIds[3];  // 0x01468128
 namespace SP {
 class cGonzagoSubsystem_s00bd_5ea0 {
  public:

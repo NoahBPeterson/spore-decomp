@@ -177,13 +177,6 @@ template <class In, class Out> __forceinline Out copy_impl(In first, In last, Ou
         *result = *first;
     return result;
 }
-template <class In, class Out> __forceinline Out copy(In first, In last, Out result)
-{
-    const bool bIsMove = false;
-    const bool bCanMemmove = false;
-    const bool bIsPod = false;
-    return copy_impl(first, last, result);
-}
 template <class Bi1, class Bi2> __forceinline Bi2 copy_backward_impl(Bi1 first, Bi1 last, Bi2 result)
 {
     while (last != first)

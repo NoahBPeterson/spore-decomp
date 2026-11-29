@@ -631,9 +631,6 @@ extern void* vtbl_MsgDerived[];             // 0x01452a38
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_InterlockedExchange)
 typedef void* HMODULE;
-typedef const char* LPCSTR;
-typedef int BOOL;
-typedef void* FARPROC;
 struct RandomLinearCongruential {
     void SetSeed(int);                       // 0x00936090
     uint32_t RandomUint32Uniform();          // 0x009360b0
@@ -659,47 +656,6 @@ struct ManifestSource {
     void* (*mNext)();      // +0x8
     void Load();
 };
-extern "C" __declspec(dllimport) HMODULE __stdcall LoadLibraryA(LPCSTR);
-extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, LPCSTR);
-extern "C" __declspec(dllimport) BOOL    __stdcall FreeLibrary(HMODULE);
-void* __cdecl OpNewPlugin(void*, int, int);      // 0x011e073e
-void  __cdecl VecDoInsertPlugin(void*, void*, int);  // 0x011e0744
-struct PluginManager {
-    char pad[0x2c];
-    HMODULE mModule;        // +0x2c
-    bool Load(const char* name, int param);
-};
-bool PluginManager::Load(const char* name, int param)
-{
-    if (mModule) {
-        FreeLibrary(mModule);
-        mModule = 0;
-        OpNewPlugin(this, 0, 0x2c);
-    }
-    mModule = LoadLibraryA(name);
-    if (mModule) {
-        OpNewPlugin(this, 0, 0x2c);
-        FARPROC fn = GetProcAddress(mModule, "oaPluginInit");
-        if (fn) {
-            int result;
-            int ret = ((int(__cdecl*)(int, int*, int, int, int, int))fn)
-                          (param, &result, 0, 2, 0, 6);
-            if (ret && result == 0) {
-                int value = *(int*)ret;
-                if (value >= 0x2c)
-                    value = 0x2c;
-                VecDoInsertPlugin(this, (void*)ret, value);
-                return true;
-            }
-        }
-    }
-    if (mModule) {
-        FreeLibrary(mModule);
-        mModule = 0;
-        OpNewPlugin(this, 0, 0x2c);
-    }
-    return false;
-}
 namespace eastl {
 class allocator_s007d_a2d0 { public:
     void deallocate(void* p, unsigned int) { delete[] (char*)p; }

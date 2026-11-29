@@ -1355,7 +1355,6 @@ public:
 // ---- items of slice s00a9bf20 end
 
 // ---- items of slice s00a9ce00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kDegToRad;                           // 0x01678ffc
 extern const float kMaxStep;                            // 0x01458c2c
 extern const float kTwo;                                // 0x01470f1c
 extern const float kOne;                                // 0x01485720
@@ -1363,11 +1362,6 @@ struct Vector3_s00a9_ce00 {
   float x, y, z;
   Vector3_s00a9_ce00() {}
   Vector3_s00a9_ce00(const Vector3_s00a9_ce00& v) : x(v.x), y(v.y), z(v.z) {}
-};
-struct Matrix33_s00a9_ce00 {
-  float m[3][3];
-  Matrix33_s00a9_ce00() {}
-  Matrix33_s00a9_ce00(const Matrix33_s00a9_ce00& o);                          // @ 0x41cb40
 };
 struct Quat {
   float x, y, z, w;
@@ -1408,24 +1402,6 @@ struct SwarmPath {
   uint32_t mUnknown08[5];                             // +0x08
   PathView mAlt;                                      // +0x1c
   uint32_t mUnknown24[3];                             // +0x24
-};
-extern const Vector3_s00a9_ce00 kTransformZero;                    // 0x01678f44
-extern const Matrix33_s00a9_ce00 kTransformIdentity;               // 0x01679010
-struct cTransform_s00a9_ce00 {
-  uint16_t mFlags;                                      // +0x00
-  uint16_t mModCount;                                   // +0x02
-  Vector3_s00a9_ce00 mOffset;                                      // +0x04
-  float mScale;                                         // +0x10
-  Matrix33_s00a9_ce00 mRotation;                                   // +0x14
-  cTransform_s00a9_ce00()
-      : mFlags(0), mModCount(0), mOffset(kTransformZero), mScale(1.0f),
-        mRotation(kTransformIdentity) {}
-  void RotateZ(float angle);                            // @ 0x007d1ac0
-  void PreRotateX(float angle);                         // @ 0x005a2d90
-  void RotateY(float angle);                            // @ 0x006b9050 (mixes rows 0 and 2)
-};
-struct cSPTransform_s00a9_ce00 {
-  void operator=(const cTransform_s00a9_ce00& t);                  // @ 0x00537dc0
 };
 struct cParticlesDescription_s00a9_ce00 {
   uint32_t mFlags00;                                    // +0x000
@@ -1479,36 +1455,6 @@ struct cParticle_s00a9_ce00 {
   float mRotZVary;                                      // +0x94
   float mRotXVary;                                      // +0x98
   float mRotYVary;                                      // +0x9c
-};
-Vector3_s00a9_ce00* __cdecl RotateByQuat(Vector3_s00a9_ce00* out, const Vector3_s00a9_ce00* v, const Quat* q);   // @ 0x0059aed0
-void __cdecl QuatToMatrix(Matrix33_s00a9_ce00* out, const Quat* q);                        // @ 0x004a9b40
-void __cdecl AlignAxisX(const Vector3_s00a9_ce00* dir, Matrix33_s00a9_ce00* out);                     // @ 0x00a81a20
-void __cdecl AlignAxisY(const Vector3_s00a9_ce00* dir, Matrix33_s00a9_ce00* out);                     // @ 0x00a818f0
-void __cdecl AlignAxisZ(const Vector3_s00a9_ce00* dir, Matrix33_s00a9_ce00* out);                     // @ 0x00a81b80
-float __cdecl MatrixAngle(const Matrix33_s00a9_ce00* m);                                   // @ 0x00a9af40
-void __cdecl WigglePoint(float time, const CurveVector<Wiggle>* wiggles, const Vector3_s00a9_ce00* center,
-                         Vector3_s00a9_ce00* pos);                                         // @ 0x00a9aff0
-__forceinline float EvalCurve(const CurveVector<float>& v, float t) {
-  size_t n = v.size() - 1;
-  if (n == 0)
-    return v.mpBegin[0];
-  float f = (float)n * t;
-  int i = (int)f;
-  float frac = f - (float)i;
-  if (frac > 0.0f)
-    return (v.mpBegin[i + 1] - v.mpBegin[i]) * frac + v.mpBegin[i];
-  return v.mpBegin[i];
-}
-struct cParticlesEffect_s00a9_ce00 {
-  uint32_t pad00[3];
-  cParticlesDescription_s00a9_ce00* mDesc;                         // +0x00c
-  uint32_t pad10[(0x34 - 0x10) / 4];
-  Vector3_s00a9_ce00 mCenter;                                      // +0x034
-  uint32_t pad40[(0xa0 - 0x40) / 4];
-  double mOverallTime;                                  // +0x0a0
-
-  void BuildParticleTransform(cParticle_s00a9_ce00* p, float t, float size, Vector3_s00a9_ce00* pos,
-                              cSPTransform_s00a9_ce00* out);       // @ 0x00a9ce00
 };
 struct ParticleEmitter {
   uint32_t pad00[3];

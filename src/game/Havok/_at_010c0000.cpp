@@ -51,13 +51,11 @@ struct hkCollisionDispatcherOps
 
 // ---- items of slice s010c2890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-extern "C" float __cdecl fabsf(float);
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern const char hkMonitorTimerEndTag[];           // 0x0149cc34
-extern const char hkTtrcCapsule[];                  // 0x014a28bc ("TtrcCapsule")
 typedef float hkReal;
 struct __declspec(align(16)) hkVector4_s010c_2890          // 16 bytes, HK_ALIGN16
 {
@@ -67,14 +65,6 @@ struct __declspec(align(16)) hkVector4_s010c_2890          // 16 bytes, HK_ALIGN
 		struct { hkReal x, y, z, w; };
 	};
 };
-class hkBool_s010c_2890
-{
-public:
-	hkBool_s010c_2890() {}
-	hkBool_s010c_2890(bool b) : m_bool(b ? 1 : 0) {}
-	operator bool() const { return m_bool != 0; }
-	char m_bool;
-};
 struct hkShapeRayCastInput
 {
 	hkVector4_s010c_2890 m_from;                    // +0x00
@@ -82,80 +72,6 @@ struct hkShapeRayCastInput
 	unsigned int m_filterInfo;           // +0x20
 	void* m_rayShapeCollectionFilter;    // +0x24
 };
-struct hkShapeRayCastOutput
-{
-	float m_normal[4];                   // +0x00
-	unsigned int m_shapeKey;             // +0x10
-	float m_hitFraction;                 // +0x14
-};
-struct hkMonitorCommand { const char* m_command; unsigned int m_time0; unsigned int m_pad; };
-static __forceinline void hkTimerCommand(const char* name)
-{
-	void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-	if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
-	{
-		hkMonitorCommand* c = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-		c->m_command = name;
-		volatile unsigned int t = (unsigned int)__rdtsc();
-		c->m_time0 = t;
-		TlsSetValue(g_hkMonitorStreamCurrentTls, c + 1);
-	}
-}
-struct hkAabb_s010c_2890             // two vectors
-{
-	hkVector4_s010c_2890 m_min;      // +0x00
-	hkVector4_s010c_2890 m_max;      // +0x10
-};
-struct hkTransform_s010c_2890
-{
-	hkReal    m_rotation[12];   // +0x00
-	hkVector4_s010c_2890 m_translation;    // +0x30
-};
-struct hkShape_s010c_2890
-{
-	unsigned short m_memSizeAndFlags;  // +0x04
-	unsigned short m_referenceCount;   // +0x06
-	void*          m_userData;         // +0x08
-	hkReal         m_radius;           // +0x0c
-
-	hkShape_s010c_2890(hkReal radius) : m_referenceCount(1), m_userData(0), m_radius(radius) {}
-
-	virtual hkReal getMaximumProjection(const hkVector4_s010c_2890& dir) const;   // 0x010c3510
-
-	void setTypeInfo(void* target);                                    // 0x010c3730
-};
-struct hkSphereShape : public hkShape_s010c_2890
-{
-	hkSphereShape(hkReal radius);                                      // 0x010c3770
-
-	virtual void getSupportingVertex(const hkVector4_s010c_2890& dir, hkVector4_s010c_2890& vertex) const;   // 0x010c3790
-	virtual void convertVertexIdsToVertices(const unsigned short* ids, int numIds,
-	                                        hkVector4_s010c_2890* vertices) const;                // 0x010c37b0
-	virtual void getFirstVertex(hkVector4_s010c_2890& v) const;                                   // 0x010c37e0
-	virtual void getAabb(const hkTransform_s010c_2890& t, hkReal tol, hkAabb_s010c_2890& aabb) const;        // 0x010c3800
-	virtual hkBool_s010c_2890 castRay(const hkShapeRayCastInput& input,
-	                       hkShapeRayCastOutput& output) const;                        // 0x010c3880
-};
-struct hkCapsuleShape : public hkSphereShape
-{
-	hkVector4_s010c_2890 m_vertexA;   // +0x10
-	hkVector4_s010c_2890 m_vertexB;   // +0x20
-
-	virtual void getAabb(const hkTransform_s010c_2890& t, hkReal tol, hkAabb_s010c_2890& aabb) const;        // 0x010c2c10
-	virtual hkBool_s010c_2890 castRay(const hkShapeRayCastInput& input,
-	                       hkShapeRayCastOutput& output) const;                        // 0x010c2e30
-
-	// Static __cdecl helpers (HK_CALL): the addresses carry the identical-code-folded
-	// static copies, so the emitted epilogue is a plain `ret`, not thiscall's `ret N`.
-	static void closestInfLineSegInfLineSeg(const hkVector4_s010c_2890& p0, const hkVector4_s010c_2890& d0,
-	                                        const hkVector4_s010c_2890& p1, const hkVector4_s010c_2890& d1,
-	                                        hkReal* outDistance, hkReal* outS, hkReal* outT,
-	                                        hkVector4_s010c_2890* outP0, hkVector4_s010c_2890* outP1);        // 0x010c2890
-	static void closestPointLineSeg(const hkVector4_s010c_2890& p, const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b,
-	                                hkVector4_s010c_2890& out);                                   // 0x010c2ad0
-};
-static const hkReal HK_EPSILON = 9.5367431640625e-07f;
-static const hkReal HK_RAY_EPS = 1.1920929e-07f;
 // ---- items of slice s010c2890 end
 
 // ---- items of slice s010c3860 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -346,15 +262,6 @@ inline void hkReferencedObjectRemoveReference_s010c_44d0(hkReferencedObject_s010
     }
 }
 // hkReferencedObject's own allocated-free tail of the deleting destructor (hkMemory::deallocate)
-inline void hkReferencedObjectDeallocate_s010c_44d0(hkReferencedObject_s010c_44d0* self)
-{
-    // hkReferencedObject::~hkReferencedObject: vptr = base table, then the instance is freed through
-    // hkMemory::deallocate(p, memSizeAndFlags, 0x24)
-    *(void**)self = (void*)0x014a3c78;
-    void** mem = *(void***)0x016e4178;
-    typedef void (__stdcall *FreeFn)(void*, unsigned, int);
-    ((FreeFn)mem[0x14 / 4])(self, (unsigned)*(unsigned short*)((char*)self + 4), 0x24);
-}
 class __declspec(align(16)) hkVector4_s010c_44d0 { public: float x, y, z, w; };
 class hkTransform_s010c_44d0 { public: hkVector4_s010c_44d0 m_rotation[3]; hkVector4_s010c_44d0 m_translation; };   // 0x40
 class hkAabb_s010c_44d0      { public: hkVector4_s010c_44d0 m_min, m_max; };                            // 0x20
@@ -452,57 +359,6 @@ public:
 // ---- items of slice s010c44d0 end
 
 // ---- items of slice s010c90a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_hkSupportScale;       // 0x015ba2d0  scale applied to the supporting-vertex angle
-extern float g_hkAngleStep;          // 0x015ba2d4  (2*pi / 16, the 16-fold angle step)
-extern float g_hkFpuRoundingValue;   // 0x015ba2d8  initialised by the ctor below
-struct hkVector4_s010c_90a0
-{
-    float x, y, z, w;
-};
-struct hkCdVertex
-{
-    float x, y, z, w;
-};
-struct hkAabb_s010c_90a0
-{
-    hkVector4_s010c_90a0 m_min;   // +0x00
-    hkVector4_s010c_90a0 m_max;   // +0x10
-};
-struct hkSphere_s010c_90a0
-{
-    hkVector4_s010c_90a0 m_pos;
-};
-struct hkTransform_s010c_90a0
-{
-    float m[16];   // 3x3 rotation in the leading 12 floats, translation in the last vector
-};
-struct hkCylinderShape
-{
-    virtual void v00();                                                             // slot 0  0x010dd550
-    virtual void v01();                                                             // slot 1  0x010c9030
-    virtual void v02();                                                             // slot 2  0x010c9020
-    virtual void getAabb(const hkTransform_s010c_90a0& transform, float tolerance, hkAabb_s010c_90a0& aabb) const;  // slot 3
-    virtual void v04();                                                             // slot 4  0x010c0f80
-    virtual void v05();                                                             // slot 5  0x010c9c70
-    virtual void v06();                                                             // slot 6  0x010c0fc0
-    virtual void v07();                                                             // slot 7  0x010c9000
-    virtual const hkSphere_s010c_90a0* getCollisionSpheres(hkSphere_s010c_90a0* spheres) const;           // slot 8
-    virtual void getSupportingVertex(const hkVector4_s010c_90a0& direction, hkCdVertex& vertex) const;  // slot 9
-    virtual void convertVertexIdsToVertices(const unsigned short* ids, int numIds,
-                                            hkCdVertex* vertices) const;            // slot 10
-    virtual void getFirstVertex(hkVector4_s010c_90a0& vertex) const;                           // slot 11
-
-    uint16_t m_memSizeAndFlags;   // +0x04
-    uint16_t m_referenceCount;    // +0x06
-    int32_t  m_userData;          // +0x08
-    float    m_radius;            // +0x0c
-    float    m_cylRadius;         // +0x10
-    uint32_t m_pad14[3];          // +0x14
-    hkVector4_s010c_90a0 m_vertexA;          // +0x20
-    hkVector4_s010c_90a0 m_vertexB;          // +0x30
-    hkVector4_s010c_90a0 m_perpendicular1;   // +0x40
-    hkVector4_s010c_90a0 m_perpendicular2;   // +0x50
-};
 // ---- items of slice s010c90a0 end
 
 // ---- items of slice s010caa30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -664,192 +520,6 @@ struct RefObj {
 // ---- items of slice s010caa30 end
 
 // ---- items of slice s010cca60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned char hkBool;
-typedef int hkShapeType;
-class hkStatisticsCollector;
-class hkpContactMgrFactory;
-class hkCollisionDispatcher_s010c_ca60;
-struct hkRefCounted
-{
-	void** m_vptr;                          // 0x000
-	unsigned short m_memSizeAndFlags;       // 0x004
-	unsigned short m_referenceCount;        // 0x006
-
-	typedef void (hkRefCounted::*DeletingDtor)(int);
-
-	void addReference() { if (m_memSizeAndFlags != 0) ++m_referenceCount; }
-	void removeReference()
-	{
-		if (m_memSizeAndFlags != 0)
-		{
-			m_referenceCount = (unsigned short)(m_referenceCount - 1);
-			if (m_referenceCount == 0)
-			{
-				union { void* p; DeletingDtor d; } u;
-				u.p = m_vptr[0];
-				(this->*u.d)(1);
-			}
-		}
-	}
-};
-class hkpContactMgrFactory : public hkRefCounted {};
-class hkStatisticsCollector
-{
-public:
-	virtual void v00();                                                     // +0x00
-	virtual void beginObject(const char* name, int mode, const void* obj);  // +0x04
-	virtual void addArray(const char* name, int elemSize, const void* ptr,
-	                      int usedBytes, int allocBytes);                   // +0x08
-	virtual void v0c();
-	virtual void v10();
-	virtual void v14();
-	virtual void endObject();                                               // +0x18
-};
-struct hkArrayUtil
-{
-	static void _reserveMore(void* arrayBase, int elemSize);    // 0x0107F530
-};
-enum { HK_ARRAY_CAPACITY_MASK = 0x3fffffff };
-template <typename T>
-class hkArray_s010c_ca60
-{
-public:
-	T* m_data;
-	int m_size;
-	int m_capacityAndFlags;
-
-	int getCapacity() const { return m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK; }
-	void pushBack(const T& t)
-	{
-		if (m_size == getCapacity())
-			hkArrayUtil::_reserveMore(this, (int)sizeof(T));
-		T* slot = &m_data[m_size];
-		m_size = m_size + 1;
-		*slot = t;
-	}
-};
-struct hkCollisionQualityInfo_s010c_ca60
-{
-	float m_keepContact;                    // 0x00
-	float m_create4dContact;                // 0x04
-	float m_createContact;                  // 0x08
-	float m_manifoldTimDistance;            // 0x0c
-	hkBool m_useContinuousPhysics;          // 0x10
-	float m_minSeparation;                  // 0x14
-	float m_minExtraSeparation;             // 0x18
-	float m_minSafeDeltaTime;               // 0x1c
-	float m_minAbsoluteSafeDeltaTime;       // 0x20
-	float m_toiSeparation;                  // 0x24
-	float m_toiExtraSeparation;             // 0x28
-	float m_toiAccuracy;                    // 0x2c
-	float m_maxContraintViolation;          // 0x30
-	float m_minToiDeltaTime;                // 0x34
-	unsigned short m_constraintPriority;    // 0x38
-};
-struct AgentFuncs
-{
-	void (*m_createFunc)();             // 0x00
-	void (*m_getPenetrationsFunc)();    // 0x04
-	void (*m_getClosestPointFunc)();    // 0x08
-	void (*m_linearCastFunc)();         // 0x0c
-	hkBool m_isFlipped;                 // 0x10
-	hkBool m_isPredictive;              // 0x11
-};
-struct Agent3Funcs
-{
-	void (*m_createFunc)();             // 0x00
-	void (*m_destroyFunc)();            // 0x04
-	void (*m_cleanupFunc)();            // 0x08
-	void (*m_removePointFunc)();        // 0x0c
-	void (*m_commitPotentialFunc)();    // 0x10
-	void (*m_createZombieFunc)();       // 0x14
-	void (*m_updateFilterFunc)();       // 0x18
-	void (*m_invalidateTimFunc)();      // 0x1c
-	void (*m_warpTimeFunc)();           // 0x20
-	void (*m_sepNormalFunc)();          // 0x24
-	void (*m_processFunc)();            // 0x28
-	hkBool m_isPredictive;              // 0x2c
-	hkBool m_ignoreSymmetricVersion;    // 0x2d
-};
-struct Agent3FuncsIntern : Agent3Funcs
-{
-	int m_symmetric;                    // 0x30
-};
-struct DebugEntry
-{
-	char m_typeA;                       // 0x00
-	char m_typeB;                       // 0x01
-	char m_priority;                    // 0x02
-};
-struct ShapeInheritance
-{
-	hkShapeType m_primaryType;          // 0x00
-	hkShapeType m_alternateType;        // 0x04
-};
-struct InitCollisionQualityInfo
-{
-	float m_gravityLength;                          // 0x00
-	float m_collisionTolerance;                     // 0x04
-	float m_minDeltaTime;                           // 0x08
-	float m_maxLinearVelocity;                      // 0x0c
-	unsigned short m_defaultConstraintPriority;     // 0x10
-	unsigned short m_toiConstraintPriority;         // 0x12
-	unsigned short m_toiHigherConstraintPriority;   // 0x14
-	unsigned short m_toiForcedConstraintPriority;   // 0x16
-	hkBool m_wantContinuousCollisionDetection;      // 0x18
-	hkBool m_enableNegativeManifoldTims;            // 0x19
-	hkBool m_enableNegativeToleranceToCreateNon4dContacts; // 0x1a
-};
-class hkCollisionDispatcher_s010c_ca60
-{
-public:
-	void** m_vptr;                                          // 0x000
-	unsigned short m_memSizeAndFlags;                       // 0x004
-	unsigned short m_referenceCount;                        // 0x006
-	void (*m_defaultCollisionAgent)();                      // 0x008
-	hkpContactMgrFactory* m_contactMgrFactory[8][8];        // 0x00c
-	unsigned int m_hasAlternateType[32];                    // 0x10c
-	int m_numAgent2Types;                                   // 0x18c
-	unsigned char m_agent2Types[32][32];                    // 0x190
-	unsigned char m_agent2TypesPred[32][32];                // 0x590
-	AgentFuncs m_agent2Func[64];                            // 0x990
-	int m_numAgent3Types;                                   // 0xe90
-	unsigned char m_agent3Types[32][32];                    // 0xe94
-	unsigned char m_agent3TypesPred[32][32];                // 0x1294
-	Agent3FuncsIntern m_agent3Func[16];                     // 0x1694
-	char m_collisionQualityTable[8][8];                     // 0x19d4
-	hkCollisionQualityInfo_s010c_ca60 m_collisionQualityInfo[8];       // 0x1a14
-	hkBool m_collisionAgentRegistered;                      // 0x1bf4
-	hkBool m_agent3Registered;                              // 0x1bf5
-	int m_agent3SectorSize;                                 // 0x1bf8
-	int m_agent3AgentSize;                                  // 0x1bfc
-	hkBool m_checkEnabled;                                  // 0x1c00
-	hkArray_s010c_ca60<ShapeInheritance> m_shapeInheritance;           // 0x1c04
-	DebugEntry (*m_debugAgent2Table)[32][32];               // 0x1c10
-	DebugEntry (*m_debugAgent2TablePred)[32][32];           // 0x1c14
-	DebugEntry (*m_debugAgent3Table)[32][32];               // 0x1c18
-	DebugEntry (*m_debugAgent3TablePred)[32][32];           // 0x1c1c
-	float m_expectedMaxLinearVelocity;                      // 0x1c20
-	float m_expectedMinPsiDeltaTime;                        // 0x1c24
-
-	void resetCreationFunctions();
-	void registerContactMgrFactoryWithAll(hkpContactMgrFactory* factory, int responseA);
-	void calcStatistics(hkStatisticsCollector* c) const;
-	void disableDebugging();
-	void internalRegisterCollisionAgent(unsigned char (*agentTypes)[32], int agentType,
-	                                    hkShapeType typeA, hkShapeType typeB,
-	                                    hkShapeType typeAReg, hkShapeType typeBReg,
-	                                    DebugEntry (*debugTable)[32][32], int level);
-	void updateHasAlternateType(hkShapeType typeA, hkShapeType typeB, int level);
-	void initCollisionQualityInfo(InitCollisionQualityInfo& info);
-	void registerCollisionAgent(AgentFuncs& funcs, hkShapeType typeA, hkShapeType typeB);
-	int registerAgent3(Agent3Funcs& funcs, hkShapeType typeA, hkShapeType typeB);
-	void registerAlternateShapeType(hkShapeType typeA, hkShapeType typeB);
-	hkCollisionDispatcher_s010c_ca60* init(hkpContactMgrFactory* factory);
-	~hkCollisionDispatcher_s010c_ca60();
-};
-const char* hkShapeType_toString(int type);                         // 0x010E7E30
-int hkString_snprintf(char* buf, int size, const char* fmt, ...);   // 0x0107F390
 // ---- items of slice s010cca60 end
 
 // ---- items of slice s010cda80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -907,9 +577,6 @@ struct HkThreadMemory {
     void __thiscall deallocateChunk(void* p, int bytes, int align);
 };
 #define THREADMEM(p) ((HkThreadMemory*)(p))
-struct BvAgentApi {
-    void __thiscall processCollision(int a, int b, int c, int* d);   // 0x010cdd30
-};
 struct ContactMgr {
     virtual void v0();
     virtual void v1();
@@ -969,19 +636,6 @@ struct ContactPoint {
     V4 p;   // +0x00
     V4 n;   // +0x10
 };
-static void __fastcall cpSetFlipped(ContactPoint* self, int, const ContactPoint* o)
-{
-    float d = o->n.v[3];
-    self->p = o->p;
-    self->p.v[0] = d * o->n.v[0] + self->p.v[0];
-    self->p.v[1] = d * o->n.v[1] + self->p.v[1];
-    self->p.v[2] = d * o->n.v[2] + self->p.v[2];
-    self->p.v[3] = d * o->n.v[3] + self->p.v[3];
-    self->n.v[0] = -o->n.v[0];
-    self->n.v[1] = -o->n.v[1];
-    self->n.v[2] = -o->n.v[2];
-    *(int*)&self->n.v[3] = *(int*)&o->n.v[3];
-}
 static void monMark(int tag)
 {
     void* end = TlsGetValue(0x016e42a8);
@@ -1502,7 +1156,6 @@ const hkShape_s010c_44d0* hkTriSampledHeightFieldCollection::getChildShape(uint3
     }
     return tri;
 }
-
 
 // @ 0x010c4d90
 hkBool_s010c_44d0 hkTriSampledHeightFieldBvTreeShape::castRay(const hkShapeRayCastInput_s010c_44d0& in, hkShapeRayCastOutput_s010c_44d0& out) const
@@ -2072,7 +1725,6 @@ void* FUN_010ceea0(int a, int b, int* c, int d)
     p->vtbl = (void*)0x14a442c;
     return p;
 }
-
 
 // @ 0x010cf090
 void __fastcall FUN_010cf090(MRayAgent* self, int)

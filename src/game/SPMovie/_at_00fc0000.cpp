@@ -30,67 +30,18 @@ struct ChunkTracker {
 // ---- items of slice s00fc8450 end
 
 // ---- items of slice s00fcd210 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int         vp6_decode_frame(int, int, int, int, int); // 0xfd6bf0
-extern "C" int         vp6_get_info(int, void*);            // 0xfd6a50
 extern "C" void sub_00fd2970(void*);   // 0xfd2970
 extern "C" void sub_00fd5fa0(void);    // 0xfd5fa0
 extern "C" void sub_00fd69c0(void*, int, int); // 0xfd69c0
 struct Vp6DecoderHandle;
 extern "C" int sub_00fd6c10(Vp6DecoderHandle*); // 0x00fd6c10
 typedef unsigned char  u8;
-struct DecodeOptions;
-static unsigned int cw_ctl(unsigned int newv, unsigned int mask)
-{
-    return ((unsigned int (__cdecl*)(unsigned int, unsigned int))0x13cc384)(newv, mask);
-}
-struct VideoDecoder_Vp6 {
-    void*      m_vtbl;        // +0x00
-    void*      m_pad04;
-    void*      mStream;       // +0x08 (rw::core::filesys::Stream*)
-    int        mCount;        // +0x0c
-    int        m_a10;         // +0x10
-    int        m_a14;         // +0x14
-    int        m_a18;         // +0x18
-
-    void Decode(int p2, DecodeOptions* opt);
-};
-struct StreamChunk {
-    char   m_pad00[0x04];
-    int    mSize;    // +0x04
-    int    mData;    // +0x08
-};
-struct DecodeOptions {
-    char   m_pad00[0x04];
-    u8*    mDstY;      // +0x04
-    u8*    mDstU;      // +0x08
-    u8*    mDstV;      // +0x0c
-    int    mOut10;     // +0x10
-    int    mSize14;    // +0x14
-    int    mSize18;    // +0x18
-    int    mStrideY;   // +0x1c
-    int    mStrideU;   // +0x20
-    int    mStrideV;   // +0x24
-    int    mSize28;    // +0x28
-    int    mSize2c;    // +0x2c
-    int    mSize30;    // +0x30
-    int    mFrameIndex; // +0x34
-    int    mFrameNumber; // +0x38
-    char   m_pad3c[0x04];
-    u8     mIsKeyFrame; // +0x40
-    char   m_pad41[0x0f];
-    u8     mFlag50;     // +0x50
-    u8     mFlag51;     // +0x51
-};
-extern "C" StreamChunk* rw_Stream_GetChunk(void* stream);   // 0x11e6b50
-extern "C" void        rw_Chunk_Release(StreamChunk* c);    // 0x11e7c70
-extern "C" void        util_Copy16(u8*, u8*, int);          // 0x11ea910
 extern "C" char g_1491fd8[];
 struct Vp6Ext {
     Vp6Ext* Ctor3c0();
     Vp6Ext* Ctor940(int p2);
     void Ctor3E0(int p2, int p3, int p4);
 };
-extern "C" char g_1492140[];   // rw::movie::VideoEncoder_Jpeg vtable
 // rw::movie::VideoEncoder_Jpeg (retail member offsets; see SPMovie/videoencoder_jpeg.cpp).
 namespace rw {
 namespace movie {

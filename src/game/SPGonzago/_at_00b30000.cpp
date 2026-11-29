@@ -172,7 +172,6 @@ struct Owner {
     bool FindNearest(Vec3* pos, float t, u32 p4, RefObj** out);   // 0xb35d30
     bool Pick(int a, int b, u32 d, RefPtr* r, Vec3* out, u8 e);   // 0xb35ec0
 };
-static inline u8 IsFlagBit(int v) { u8 b = (u8)((u32)v >> 31); b &= 1; return b; }
 float __fastcall SortKey(Obj* o);                        // 0xc887c0 (thiscall, float result)
 void SiftDown_b33ea0(Obj** arr, int first, int hole, u32 v1, u32 v2);   // 0xb33ea0
 struct Iter { Elem* p; Iter(Elem* q) : p(q) {} };

@@ -449,27 +449,9 @@ static void VecAppendKey(KeyVector* v, ResourceKey* k)
 
 // ---- items of slice s00bc2570 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_one;          // 0x1485720   (1.0f)
-extern float g_dayScale;     // 0x156cfc8
-extern float g_thr0;         // 0x156cfb8
-extern float g_thr1;         // 0x156cfbc
-extern float g_thr2;         // 0x156cfc0
-extern float g_thr3;         // 0x156cfc4
 extern "C" float  __cdecl FUN_0069b760(float* a, float* b, float* dir);
-extern "C" void __cdecl FUN_00bc2670(float len);
 #pragma warning(disable: 4100)
 #define SP_NOINLINE __declspec(noinline)
-struct cTimeOfDay {
-    char  pad_0000[0x24];
-    float mDayLength;   // +0x24
-
-    void  SetDayLength(float len);
-    void  FUN_00bc28c0(float len);
-    float FUN_00bc2b30(void* a);
-    float FUN_00bc2b60(void* a);
-    int   FUN_00bc2b80(void* a);
-    void  FUN_00bc2f00(float v, void* a);
-    void  FUN_00bc2f70(int mode, void* a);
-};
 typedef uint64_t (__cdecl* SPTimeFn)();
 struct cSPTimer {
     void*   mVtbl;       // +0x00
@@ -2028,11 +2010,9 @@ struct cSerializer {
     void SaveObject(void* obj, void* desc, void* name);   // @ 0x00695b40
 };
 void  FUN_00bc8fa0(void*);                             // 0x00bc8fa0
-void  FUN_0093db80(void*, int);                        // 0x0093db80 Variant::Destruct
 void  FUN_00542b80(void*, void*);                      // 0x00542b80 Variant::operator=
 int   FUN_0093aa70(void*, unsigned*, int, int);        // 0x0093aa70 EA::IO::WriteUint32
 void  FUN_00926640(void*);                             // 0x00926640 ~FixedAllocatorBase thunk
-char  FUN_00926650(void*, void*, unsigned);            // 0x00926650 FixedAllocatorBase::AddCore
 extern void (*g_0168B54C)(void*);                      // 0x0168b54c Gonzago class callback (FUN_00bca670)
 extern void (*g_0168B550)(void*);                      // 0x0168b550 Gonzago class callback (FUN_00bca6a0)
 void FUN_00bca670(void* p);                            // 0x00bca670

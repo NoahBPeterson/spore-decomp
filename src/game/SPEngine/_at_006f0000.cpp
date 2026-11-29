@@ -632,8 +632,6 @@ void  __cdecl Destroy78(Elem78* first, Elem78* last);                           
 extern "C" void  FUN_00f47380(void* p);                                  // 0x00f47380 operator delete
 extern "C" void* FUN_00f473a0(unsigned int n, const char* name, int flags, unsigned debugFlags,
                               const char* file, int line);               // 0x00f473a0 eastl allocator
-extern "C" void  FUN_011f4200();                                         // 0x011f4200 Shader::Release
-extern "C" int   FUN_00777760();                                         // 0x00777760 cShaderBase::Write
 extern "C" void* FUN_00847ff0(void*, void*, void*);                      // 0x00847ff0 range move
 extern "C" void  FUN_006fd220(void*, unsigned, const void*);             // 0x006fd220 construct range
 extern "C" void  FUN_006fd170(void*, void*, void*, void*, void*);        // 0x006fd170
@@ -675,34 +673,12 @@ static void* AllocGraphics(unsigned int n) {
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
 }
-struct ShaderSlot {          // 0x14 bytes
-  FragRec* mpBegin;          // +0x00
-  FragRec* mpEnd;            // +0x04
-  FragRec* mpCap;            // +0x08
-  uint32_t mField0C;         // +0x0c
-  uint32_t mField10;         // +0x10
-  ShaderSlot();              // 0x006e5790 (zeroes +0x0c and +0x10) - the iterator's ctor argument
-  ~ShaderSlot();             // 0x007a41a0 (empty) - the iterator's dtor argument
-};
 struct Vec25 {
   FragRec* mpBegin;                                        // +0x00
   FragRec* mpEnd;                                          // +0x04
   FragRec* mpCap;                                          // +0x08
   void set_capacity(unsigned n);                           // 0x006fc540
   void insert_moved(void* pos, unsigned n, const void* src); // 0x006fd330
-};
-struct cFragmentShader {
-  cFragmentShader();           // 0x006fd280: zeroes +0x38..+0x44, then constructs both slot arrays
-  ~cFragmentShader();          // 0x006fd1b0: destroys both slot arrays, +0x188 first
-  uint8_t    mPad00[0x38];     // +0x00..+0x37
-  uint32_t   mField38;         // +0x38
-  uint32_t   mRefCount;        // +0x3c
-  uint32_t   mField40;         // +0x40
-  uint32_t   mField44;         // +0x44
-  ShaderSlot mSlotsA[0x10];    // +0x48
-  ShaderSlot mSlotsB[0x10];    // +0x188
-  bool Write(IO* io);          // 0x006fcf90
-  int  Release();              // 0x006fd300
 };
 // ---- items of slice s006fc540 end
 

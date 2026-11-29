@@ -170,11 +170,6 @@ virtual void _v59();
 };
 struct HintObj { void ToggleHint(int a, int b); };
 struct Obj14 { void SetFlag(int key); };   // f_edff50 as a method of this object
-namespace __equiv_ann1 {
-struct HintObj {
-    void ToggleHint();   // 0x00efbbe0 (equiv t2)
-};
-}
 // ---- items of slice s00edfed0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -585,7 +580,6 @@ extern "C" void* FUN_00edca20(void*);                     // cdecl 1
 extern "C" void* SP_NounManager();                        // 0x00b3d300
 extern "C" int   FUN_00efe930();                          // thiscall (0x15ad328, int)
 extern "C" int   FUN_007f54d0();                          // thiscall () -> int
-extern "C" __declspec(dllimport) wchar_t* __cdecl _ltow(long, wchar_t*, int) throw();   // msvcr90 import
 typedef unsigned int   u32;
 struct Mgrs {
     char pad00[0x10];
@@ -715,7 +709,6 @@ struct PaletteItem {
     uint8_t pad11[3];
     uint8_t mFlags14;       // +0x14 (bit 0 = highlighted)
 };
-extern const uint32_t kTypeImageInstance[];                               // 0x0148a544
 // ---- items of slice s00ee2860 end
 
 // ---- items of slice s00ee3800 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1257,18 +1250,11 @@ extern "C" void*  cConnectionDialog_ctor(void* p);                              
 extern "C" bool   cSPUILayout_Init(void* layout, void* key, int a, int b);               // 0x8120d0
 extern "C" void*  FUN_00eeab00(void* p);                                                 // 0xeeab00
 extern "C" void*  FUN_005a5a50();                                                        // 0x5a5a50 (cX ctor)
-extern "C" void*  FUN_00f32330(float* out);                                              // 0xf32330
-extern "C" void*  FUN_00f32390(float* out);                                              // 0xf32390
-extern "C" void*  FUN_00f32360(float* out);                                              // 0xf32360
-extern "C" void*  FUN_00f32300(float* out);                                              // 0xf32300
 extern "C" void   FUN_00e12f80(void* win, int a);                                        // 0xe12f80
 extern "C" void   FUN_00ed1350(void* win, int a);                                        // 0xed1350
 extern "C" void   FUN_00eea860(int a);                                                   // 0xeea860
 extern "C" bool   FUN_00f31e50(void* ctx);                                               // 0xf31e50
 extern "C" void   FUN_00f343a0(void* ctx, int a);                                        // 0xf343a0
-extern "C" void*  FUN_00f0d3e0(void* ctx);                                               // 0xf0d3e0
-extern "C" void*  FUN_00f31e40(void* ctx, void* a);                                      // 0xf31e40
-extern "C" void   FUN_00eeb580(void* p, void* q);                                        // 0xeeb580
 extern "C" void   FUN_00eeb920(void* out, void* ctx, void* p);                           // 0xeeb920
 extern "C" void   FUN_00f344e0(void* ctx, void* a, void* b);                             // 0xf344e0
 extern "C" void   FUN_00f34560(void* ctx);                                               // 0xf34560
@@ -4914,7 +4900,6 @@ void __fastcall FUN_00ee6bd0(Pane* this_)
     PaletteCtx* ctx = (PaletteCtx*)*(void**)((char*)DAT_016c7aa4 + 0x18);
     if (ctx == 0)
         return;
-
 
     r = ctx->PaintColorA(tmp);
     lay = this_->mp18;

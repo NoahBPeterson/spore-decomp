@@ -972,14 +972,7 @@ struct cSPMatrix3_s004c_a6e0 {
 };
 cSPVector3_s004c_a6e0 operator+(const cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);              // 0x0041DC10
 cSPVector3_s004c_a6e0 operator*(const cSPVector3_s004c_a6e0& v, const float& s);                   // 0x0041DCA0
-cSPVector3_s004c_a6e0 RotateVector(const cSPVector3_s004c_a6e0& v, const cSPMatrix3_s004c_a6e0& m);           // 0x0041DAF0
 cSPVector3_s004c_a6e0& operator+=(cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);                  // 0x0041DDB0
-static inline void AssignVector(cSPVector3_s004c_a6e0* pDst, const cSPVector3_s004c_a6e0& src)
-{
-    pDst->x = src.x;
-    pDst->y = src.y;
-    pDst->z = src.z;
-}
 struct cSPTransform_s004c_a6e0 {  // size 0x38
     unsigned short mFlags;              // +0x0
     unsigned short mModificationCount;  // +0x2
@@ -998,22 +991,6 @@ struct cSPTransform_s004c_a6e0 {  // size 0x38
         mTranslation = v;
         mFlags |= 4;
         mModificationCount++;
-    }
-};
-struct IndexMap {
-    int* mpBegin;
-    int* mpEnd;
-    int* mpCapacity;
-    uint32_t mAllocator[3];
-    int mBuffer[64];
-
-    IndexMap(int n, int value);         // 0x00422740
-    void DestroyBase();                 // 0x004C0B80 (VectorBase dtor)
-    ~IndexMap()
-    {
-        for (int* p = mpBegin; p < mpEnd; ++p) {
-        }
-        DestroyBase();
     }
 };
 struct BoneIndexList {  // eastl::fixed_vector<unsigned int, 4>
@@ -1098,15 +1075,7 @@ public:
 // ---- items of slice s004ca6e0 end
 
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*    FUN_00f473a0(uint32_t size, const char* name,
-                                 int, int, int, int);                    // 0x00f473a0 operator new (editor)
 extern const char   kEditorAllocName[];                                  // 0x013eb430 ?kEditorAllocName@@3QBDB
-extern float g_014854c8;                                                 // 0x014854c8
-extern float g_013ec434;                                                 // 0x013ec434
-extern float g_013ef550;                                                 // 0x013ef550
-extern float g_013f059c;                                                 // 0x013f059c
-extern "C" void     FUN_00921df0(const int* pTime);                      // 0x921df0 EA::Thread::ThreadSleep
-extern uint32_t     g_01600778;                                          // 0x1600778 render-thread TEB id
 extern "C" uint32_t FUN_004bb860(uint32_t workid);   // 0x004bb860 ?FUN_004bb860@@YAII@Z
 extern "C" void FUN_0052b340(void* p1, void* p2, void* p3, void* p4, void* vs,
                              uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10);
@@ -1156,14 +1125,6 @@ template <class T> struct VectorT {                  // eastl::vector<T> (0x14 b
 };
 struct Alloc { uint32_t pad[3]; };
 struct Vector3 { float x; float y; float z; };
-extern "C" Vector3* FUN_0041db10(Vector3* out, Vector3* a, Vector3* b);  // 0x0041db10 a - b
-extern "C" float    FUN_0040ae50(Vector3* v);                            // 0x0040ae50 VectorLength
-static inline void RenderThreadYield() {
-    if (g_01600778 != __readfsdword(0x18)) {
-        int zero = 0;
-        FUN_00921df0(&zero);
-    }
-}
 struct VectorU32 {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
     bool empty();                                    // 0x00526430

@@ -133,18 +133,6 @@ struct ShadeColorFull {
 // ---- items of slice s007fed20 end
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define VFN(p, off) (*(void***)(p))[((off) >> 2)]
-void* __cdecl f_7ffa50();
-uint8_t __cdecl f_809700(void* a, void* b, void* c);
-class cSPUIBehaviorPredicateWinState { public:
-  char pad0[0x14];
-  void* mpQueryWindow;        // +0x14
-  uint32_t mWinStateQuery;    // +0x18
-  char pad1c[0x8];
-  uint32_t mQueryHexParam;    // +0x24
-  char pad28[4];
-  uint8_t Evaluate();
-};
 // ---- items of slice s007ffc70 end
 
 // ---- items of slice s007fc880_o2 begin (TODO(rewrite): local stubs, replace by canonical classes)

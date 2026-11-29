@@ -160,14 +160,6 @@ struct VObjF34 {
     virtual void v12();
     virtual float GetValue();  // +0x34
 };
-struct VObj {
-    void  v0();                // vtable slot 0 (addref)
-    void  v4();                // vtable slot 1 (release)
-    float v34();               // vtable slot 0x34, returns float
-    void  v38(void*);
-    void  v3c(void*);
-    void  v40(float);
-};
 struct Ref {
     virtual void v0();     // slot 0 addref
     virtual void v4();     // slot 1 release
@@ -470,69 +462,6 @@ struct cPlacementThing {
 struct cTutorialService {
   int32_t Place(uint32_t handle);                         // 0x00f32790
 };
-bool __cdecl FUN_00efc9c0();                              // 0x00efc9c0
-struct cGridProvider {
-  uint32_t GetCount();                                    // 0x008d3ac0
-  void* GetPath(int32_t mode);                            // 0x00688ed0
-};
-struct FileStream {
-  void* mpVt00;                                           // +0x00
-  uint8_t pad04[0x8c];
-  void Ctor(const wchar_t* pName);                        // 0x00931e10
-  void AddRef();                                          // 0x009317b0
-  bool Open(unsigned f0, unsigned f1, unsigned f2, unsigned f3);  // 0x009318f0
-  bool Close();                                           // 0x00931a70
-  void Dtor();                                            // 0x00931e70
-};
-struct cImportInfo {
-  void* mpVt00;                                           // +0x00
-  uint32_t mAsset;                                        // +0x04
-  uint8_t pad08[0xc];
-  void Ctor();                                            // 0x005f8e00
-  void Dtor();                                            // 0x005f8e40
-};
-struct cImportReader {
-  bool Read();                                            // 0x005fbb00
-};
-void* __stdcall FUN_005f7930(FileStream* pStream, cImportInfo* pInfo, int32_t zero); // 0x005f7930
-bool __stdcall FUN_004bbe20(uint32_t asset, int32_t zero);                 // 0x004bbe20 SetAssetData
-struct V3Vector {                                          // eastl::sp_vector<V3>
-  V3* mpBegin;                                             // +0x00
-  V3* mpEnd;                                               // +0x04
-  V3* mpEndCapacity;                                       // +0x08
-  void Destroy();                                          // 0x00540520
-};
-void* __stdcall FUN_005f7930(V3Vector* pGrid, void* pObj);                 // 0x005f7930 fill helper
-struct cFillResult {
-  void Commit();                                           // 0x005fd260
-};
-int32_t __cdecl FUN_00efe870(const V3* pPoint);           // 0x00efe870 FindSurfacePoint
-struct cIconService {
-  int32_t GetIconCount(int32_t key);                      // 0x00ed20c0
-  void RemoveIcon(int32_t id);                            // 0x00ed38a0
-};
-struct cPointTable {
-  int32_t FindPoint(const V3* pPoint);                    // 0x00f46450
-};
-struct cSPEditorDevUI {
-virtual void g00();
-virtual void g04();
-virtual void g08();
-virtual void g0c();
-virtual void g10();
-virtual void g14();
-virtual void g18();
-virtual void g1c();
-virtual void g20();
-virtual void g24();
-virtual void g28();
-virtual void g2c();
-  virtual void g30();
-  virtual bool RefreshGrid(int32_t id);                    // +0x34
-  uint32_t pad04;                                          // +0x04
-  void* mpTable08;                                         // +0x08
-  bool RefreshGrids(int32_t argUnused, void* pObj);        // 0x00f01f40
-};
 // ---- items of slice s00f015b0 end
 
 // ---- items of slice s00f02160 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -549,8 +478,6 @@ extern "C" void* __cdecl FUN_007dcb00(void*, const void*, const void*); // 0x007
 extern "C" void  __cdecl FUN_00f01140(void*, void*, void*, int, int);   // 0x00f01140
 extern "C" void  __cdecl FUN_00eec940(void*, int);          // 0x00eec940
 extern "C" void  __cdecl SP_QuaternionFromDirections(void*, const void*, const void*); // 0x698180
-extern "C" void f_eff0c0_ext();   // 0x00eff0c0
-extern "C" void f00f80_ext();     // 0x00f00f80
 extern "C" char g_148b708[];   // 0x0148b708  (the PL vtable itself)
 extern "C" char g_148b76c[];   // 0x0148b76c  "Simulator/ScearioMode/UI"
 extern void* g_vtbl_148b788[];   // 0x0148b788  (the ScenarioTutorialsPlacement vtable)

@@ -31,30 +31,9 @@ static inline void** Vtbl(void* o) { return *(void***)o; }
 template <class F> static F VFn(void* o, int byteOff) {
     return (F)(*(void**)((char*)Vtbl(o) + byteOff));
 }
-struct MultiHeapObject {};
 void __cdecl FUN_00835f80(void* obj, void* owner);   // 0x835f80
 struct TooltipHelper {
     void Attach(void* param);
-};
-struct IDrawable { virtual void d0(); };
-struct ISerializable2 { virtual void s0(); };
-struct CustomDrawable : IDrawable, ISerializable2, MultiHeapObject {
-    int mRefCount;
-    CustomDrawable() : mRefCount(0) {}
-};
-struct RenderContext {
-    void* Begin2D(int);   // 0x0095bc10
-    void  End2D();        // 0x0095bb20
-};
-struct DrawableImage {
-    uint32_t pad0[7];   // +0x00
-    int32_t  mWidth;    // +0x1c
-};
-class cSPUIVariableWidthDrawable : public CustomDrawable { public:
-    void* mpImage;       // +0xc
-    uint32_t mFillColor; // +0x10
-    cSPUIVariableWidthDrawable();
-    void Draw(RenderContext* ctx, float* rect, int unused);
 };
 // ---- items of slice s008356e0 end
 

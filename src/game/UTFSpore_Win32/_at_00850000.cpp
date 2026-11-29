@@ -429,7 +429,6 @@ unsigned int __stdcall gwrite(void* context, void* buffer, unsigned int size);
 
 // ---- items of slice s0085ad60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Reader;
-typedef int  (*OpenFn)(Reader*, void*);
 typedef void (*WriteFn)(Reader*, void*, uint32_t*, uint32_t, uint32_t, uint32_t, uint32_t);
 struct Ctx
 {

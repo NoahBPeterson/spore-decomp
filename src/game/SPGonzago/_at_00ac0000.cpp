@@ -382,20 +382,12 @@ public:
 extern "C" void  __cdecl FUN_00401090(void*);              // 0x401090 GetSetting9
 typedef unsigned int  u32;
 typedef unsigned char u8;
-typedef float* (__fastcall* GetVecFn)(void*);
 extern "C" void* __cdecl operator_new(unsigned int, const char*, int, int, const char*, int); // 0xf473a0 (EASTL allocator.h form)
-#define VTBL_01459c04  ((void*)0x1459c04)
-#define VTBL_01459c20  ((void*)0x1459c20)
-#define VTBL_01459c30  ((void*)0x1459c30)
 #define VTBL_01459c6c  ((void*)g_1459c6c)
 #define VTBL_01459c90  ((void*)g_1459c90)
 #define VTBL_01459c98  ((void*)g_1459c98)
 #define VBASE_01459be5 ((void*)0x1459be5)   // "Interaction History:\n"
 #define VBASE_01459bd0 ((void*)0x1459bd0)
-#define G_013eb960  (*(float*)0x13eb960)    // +0.01
-#define G_0140ced4  (*(float*)0x140ced4)    // -0.01
-#define G_01459c48  (*(float*)0x1459c48)    // +1.5258789e-05
-#define G_013f89b8  (*(float*)0x13f89b8)    // -1.5258789e-05
 #define G_1459c44   (*(float*)0x1459c44)    // FLT_MAX
 #define STR_1459d0c ((const char*)0x1459d0c) // "Simulator/cAnimalCargoInfo"
 struct SlotDeque {
@@ -444,9 +436,6 @@ struct ThiscallStub {
     int* FUN_00ac1060(int arg2, int arg3);          // 0xac1060
     void* FUN_00ac10a0(void* arg1);                 // 0xac10a0
     void FUN_00c870b0(void* src);                   // 0xc870b0 operator=
-};
-struct InteractionTargetCtor {
-    InterObj* ctor();                               // 0xac03d0
 };
 struct SlotMap {
     int* FUN_00ac0010(int** out);                   // 0xac0010

@@ -660,10 +660,6 @@ extern int  DAT_0167545c;                 // 0x0167545c  outlet nesting guard
 extern int  DAT_0166ef04;                 // 0x0166ef04  "shuffler" symbol
 extern int  DAT_0166ef34;                 // 0x0166ef34  "rythm" symbol
 extern int  DAT_0166ef2c, DAT_0166ef30;   // 0x0166ef2c / 0x0166ef30 list selector symbols
-extern char DAT_040fdf2f[];               // 0x040fdf2f  debug format
-extern char DAT_040fdfd9[];               // 0x040fdfd9
-extern char DAT_040fe010[];               // 0x040fe010
-extern char DAT_040fdffb[];               // 0x040fdffb
 extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  // 0x011e0744 (memcpy thunk)
 namespace EA {
 namespace Audio {
