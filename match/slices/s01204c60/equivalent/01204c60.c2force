@@ -1,0 +1,3 @@
+# 0x01204c60: c2's choices that make cl 15.00 build retail's bytes from s01204c60.cpp (tools/c2force/c2force.py)
+reg @FUN_01204c60@20 t1019 edx
+order @FUN_01204c60@20 0 20 < 28 < 22 < 29 < 25 < 24

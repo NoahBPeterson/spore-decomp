@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ??1cCulturalConvertCityOrder_s00dc_f2e0@SP@@QAE@XZ  00dd0180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

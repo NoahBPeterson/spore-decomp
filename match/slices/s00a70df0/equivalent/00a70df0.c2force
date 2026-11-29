@@ -1,0 +1,6 @@
+# 0x00a70df0: c2's choices that make cl 15.00 build retail's bytes from s00a70df0.cpp (tools/c2force/c2force.py)
+scratch ?CopyFrom@cEffectParams@@QAEPAV1@PBV1@@Z t239 ecx
+scratch ?CopyFrom@cEffectParams@@QAEPAV1@PBV1@@Z t147 edx
+scratch ?CopyFrom@cEffectParams@@QAEPAV1@PBV1@@Z t70 eax
+scratch ?CopyFrom@cEffectParams@@QAEPAV1@PBV1@@Z t89 eax
+order ?CopyFrom@cEffectParams@@QAEPAV1@PBV1@@Z 0 62 < 57

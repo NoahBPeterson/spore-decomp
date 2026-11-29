@@ -1933,7 +1933,7 @@ void SP::cDirectPropertyList_s006a_22a0::Clear()
   mPropertyMap.mpEnd = mPropertyMap.mpBegin;
 }
 
-// @ 0x006a2c50
+// 0x006a2c50 (byte-exact version: match/slices/s006a2c50/s006a2c50.cpp)
 VariantPair_s006a_22a0* SP::VariantMap::insert(VariantPair_s006a_22a0* out, const VariantPair_s006a_22a0& value)
 {
   VariantPair_s006a_22a0* end = mpEnd;

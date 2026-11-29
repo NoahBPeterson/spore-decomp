@@ -688,7 +688,7 @@ void UIObj::SetPos(int* p)
     *(int*)(self + 0x20) = p[1];
 }
 
-// @ 0x009577b0
+// 0x009577b0 (byte-exact version: match/slices/s009577b0/s009577b0.cpp)
 void UIObj::GetRect(float* out)
 {
     char* self = (char*)this;
