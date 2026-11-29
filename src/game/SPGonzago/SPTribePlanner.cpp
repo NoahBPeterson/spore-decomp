@@ -1357,21 +1357,36 @@ WorkerIter& WorkerIter::Init(WorkerList_s00ce_1390* workers, const WorkerFilter*
 // @ 0x00ce0b60
 bool FUN_00ce0b60(WorkerList* pWorkers, int iPlanId)
 {
-    if (!pWorkers)
-        return false;
-
-    int** pIter = (int**)&pWorkers->mpBegin;
-    if (pWorkers->mpBegin == pWorkers->mpEnd)
-        return false;
-
-    if (!FUN_00cdfea0((cCitizen*)*(int*)pWorkers->mpBegin))
-        FUN_00cdff70((int***)&pWorkers->mpBegin);
-
-    while (pWorkers->mpBegin != pWorkers->mpEnd) {
-        int* pNoun = FUN_00bca2c0();
-        if (pNoun && *pNoun == iPlanId)
-            return true;
-        FUN_00cdff70((int***)&pWorkers->mpBegin);
+    // retail keeps the list bounds in registers across the filter check and re-reads the stored iterator only
+    // after Advance (0xcdff70, ecx = the iterator); each worker's order manager (+0xb4c, thiscall 0xbca2c0)
+    // gives the pending noun
+    typedef bool (__stdcall* PassFn)(cCitizen* pMember);
+    typedef bool (__thiscall* PassThunk)(void* pFilter, cCreature* pWorker);
+    typedef int* (__thiscall* FirstPendingFn)(void* pOrderManager);
+    if (pWorkers) {
+        cTribePlanData* pData = (cTribePlanData*)pWorkers;
+        WorkerIter it;
+        cCreature** pCur = (cCreature**)pData->mWorkers.mpBegin;
+        cCreature** pEnd = (cCreature**)pData->mWorkers.mpEnd;
+        it.mCur = pCur;
+        it.mEnd = pEnd;
+        if (pCur != pEnd) {
+            if (!((PassThunk)(PassFn)FUN_00cdfea0)(&it.mFilter, *pCur)) {
+                FUN_00cdff70((int***)&it);
+                pEnd = it.mEnd;
+                pCur = it.mCur;
+            }
+        }
+        if (pCur != pEnd) {
+            do {
+                cCreature* pWorker = *pCur;
+                int* pNoun = ((FirstPendingFn)FUN_00bca2c0)(pWorker->mpOrderManager);
+                if (pNoun && *pNoun == iPlanId)
+                    return true;
+                FUN_00cdff70((int***)&it);
+                pCur = it.mCur;
+            } while (pCur != it.mEnd);
+        }
     }
     return false;
 }

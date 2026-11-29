@@ -21,3 +21,4 @@
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?GetPosition@Mouse@Input@EA@@QAE_NPAH0@Z  008d32b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?IsButtonDown@Mouse@Input@EA@@QAE_NI@Z  008d32e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/InputMan.cpp  ??0InputMan@Input@EA@@QAE@XZ  008d32f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?ApplyThresholds@@YA_NMMMPAMPAGI@Z  008d1cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

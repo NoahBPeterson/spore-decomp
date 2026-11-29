@@ -16,3 +16,4 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?Elem16VecEraseRange@Elem16Vector@@QAEHHH@Z  006dfca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FUN_006de3f0@@YAXPAH0@Z  006de3f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FUN_006de490@@YAXPAH0@Z  006de490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionCR@@YAPAUcClusterRect_s006d_eee0@SP@@PAU12@0U12@ABUcRectAreaSort@@@Z  006df8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

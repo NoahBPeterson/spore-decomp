@@ -1545,12 +1545,20 @@ __declspec(noinline) void FUN_00729de0(SplitNode* node, const Box* box, Box* con
 // @ 0x0072a080
 __declspec(noinline) SplitNode* __fastcall FUN_0072a080(SplitNode* self)
 {
-    const float kMax =  3.402823466e+38F;
-    const float kMin = -3.402823466e+38F;
-    self->left.mn[0] = kMax; self->left.mn[1] = kMax; self->left.mn[2] = kMax;
-    self->left.mx[0] = kMin; self->left.mx[1] = kMin; self->left.mx[2] = kMin;
-    self->right.mn[0] = kMax; self->right.mn[1] = kMax; self->right.mn[2] = kMax;
-    self->right.mx[0] = kMin; self->right.mx[1] = kMin; self->right.mx[2] = kMin;
+    struct V3 {
+        float x, y, z;
+        V3(float v) : x(v), y(v), z(v) {}
+    };
+    struct BoxReset {
+        static void Reset(Box& b) {
+            const float kMax =  3.402823466e+38F;
+            const float kMin = -3.402823466e+38F;
+            *(V3*)b.mn = V3(kMax);
+            *(V3*)b.mx = V3(kMin);
+        }
+    };
+    BoxReset::Reset(self->left);
+    BoxReset::Reset(self->right);
     return self;
 }
 

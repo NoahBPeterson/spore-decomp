@@ -262,6 +262,7 @@ GameNounManager* NounManager();                          // 0x00b3d300
 
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13f9428;                              // 0.001
+extern float g_01581354;                             // read by SpawnToolIcon (0x00c9cfd0)
 extern float g_14745d8;                              // FLT_MAX
 extern void** g_13f94d4;                             // cCombatant interface id (address)
 struct IRefCounted {
@@ -826,16 +827,15 @@ void cTribeTool_s00c9_c1b0::AddStrikePoint(bool b)
 // @ 0x00c9cfd0
 uint32_t cTribeTool_s00c9_c1b0::SpawnToolIcon()
 {
-    (void)0;
     int type = mDamageMdP2;                          // +0x1fc (tool type)
     cTribeToolData* data;
     if ((unsigned)(type - 1) <= 0xa)
         data = gTribeTools[type];
     else
         data = gTribeTools[0];
-    float t = 1.0f - FUN_00bfc490(mCombatant);
-    float v = t * (float)data->mField38;
-    return FUN_011e0810(v * g_13f9428);
+    float t = 1.0f - ((cCombatant_s00c9_de50*)mCombatant)->GetValue();
+    float v = t * data->mField38;
+    return (int)(v * g_01581354);
 }
 
 // @ 0x00c9d030
@@ -958,6 +958,19 @@ cTribeTool::~cTribeTool()
 // @ 0x00c9d440
 void cTribeTool::Init(DefObj* p)
 {
+    struct SpatialVt {
+        void* pad00[11];
+        void* (__thiscall* f2c)(void* self, void* p);   // +0x2c
+        void* pad30[3];
+        void (__thiscall* f3c)(void* self, void* v);    // +0x3c
+    };
+    struct ToolVt {
+        void* pad00[18];
+        void (__thiscall* f48)(void* self, void* a);    // +0x48
+    };
+
+    extern uint8_t g_01699a84[12];                      // 0x01699a84 (Vector3)
+
     DefObj* old = combatant.mpOwner;
     if (p != old) {
         if (p)
@@ -967,15 +980,16 @@ void cTribeTool::Init(DefObj* p)
             old->Release();
     }
 
-    uint8_t      buf[16];
-    void*        v  = ((cSpatialObjectV2*)&spatial)->vf2c((void*)0x1699a84);
-    cPlanetModel* pm = ((PmBuf*)&buf)->Init(v);
-    void*        r  = pm->BuildSurfaceOrientation2((void*)&buf, v);
-    ((cSpatialObjectV2*)&spatial)->vf3c(r);
+    struct { uint32_t pad; uint8_t buf[12]; } frame;   // retail's out buffer sits 4 bytes above the frame bottom
+    SpatialVt*   svt = *(SpatialVt**)&spatial;
+    void*        v  = svt->f2c(&spatial, (void*)g_01699a84);
+    void*        r  = PlanetModel()->BuildSurfaceOrientation2((void*)frame.buf, v);
+    svt->f3c(&spatial, r);
 
     if (combatant.mpOwner) {
+        ToolVt* tvt = *(ToolVt**)this;
         void* x = combatant.mpOwner->vf4c();
-        ((cTribeToolV*)this)->vf48(x);
+        tvt->f48(this, x);
     }
 }
 

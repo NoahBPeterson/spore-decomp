@@ -1014,12 +1014,11 @@ void Prim::Update10(float dt, u32 id)
     void* av = ((NounManager*)nm)->GetAvatar();
     if (av == 0)
         return;
-    float* p = vt::call0<float*>((char*)av + 0xc0, 0x2c);
-    float y = p[1];
-    float z = p[2];
-    float x = p[0];
-    SetValueDispatch(this, (float)sqrt(((double)y * y + (double)z * z)
-        + (double)x * x));
+    struct V3 { float x, y, z; };
+    V3* p = vt::call0<V3*>((char*)av + 0xc0, 0x2c);
+    V3 v = *p;
+    SetValueDispatch(this, (float)sqrt(((double)v.z * v.z + (double)v.y * v.y)
+        + (double)v.x * v.x));
 }
 
 // @ 0x00ea6340

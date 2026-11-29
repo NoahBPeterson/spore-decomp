@@ -4,7 +4,6 @@
 0084a830  124  ConstructWStrings: inlined ctor/DoInsertValue register schedule differs
 0084a8f0  119  ConstructWStringsN: per-iteration null guard now matches retail (lea/test/je); inlined ctor/DoInsertValue register schedule differs; chk diff 119; equiv PASS 207/500 valid (78.1% cov)
 0084a9a0  141  UninitializedCopyWStrings: inlined ctor register schedule differs
-0084abd0  217  ~IMEServer: restored IHandler (pure h00 + virtual dtor) and devirtualized slot-5 target SetFlag(false); MI vptr at +0xbc resolves to the IHandler vtable; v05(0) inlines as a direct call; chk diff 217; equiv PASS 292/500 valid (100% cov)
 0084ac50  56   IMECompositionStringDataEx::Reset: vector-clear / end-adjust code shape differs
 0084acf0  51   IMEServerWin32 scalar deleting dtor: cleanup block calls SetEnabled(false) (derived slot 5 = 0x0084a230); inlined SetEnabled and shared ??1 outline differ; chk diff 51 (chk binds by ~size, equiv uses symbols); equiv PASS 219/500 valid (100% cov)
 0084ad40  382  WriteCompositionString: inlined Imm/resize/VecFill schedule differs

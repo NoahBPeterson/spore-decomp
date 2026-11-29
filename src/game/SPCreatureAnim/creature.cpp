@@ -2092,8 +2092,8 @@ struct Solver {
     unsigned char pad10[0x3e0 - 0x3d4];
     int mFlaggedCount;              // +0x3e0
 
-    float DistX(int i0, int i1, float k);
-    float DistY(int i0, int i1, float k);
+    float DistX(float k, int i0, int i1);
+    float DistY(float k, int i0, int i1);
     float SqX(float k, int i0, int i1);
     float SqY(float k, int i0, int i1);
     float SegmentLengthSum(Bone* b);
@@ -3502,25 +3502,35 @@ void Solver_UpdateSegment(Solver* self, void* unk, Solver* a)
 }
 
 // @ 0x009b5080
-float nSPCreatureAnim::Solver::DistX(int i0, int i1, float k)
+float nSPCreatureAnim::Solver::DistX(float k, int i0, int i1)
 {
     Solver* self = this;
-    Bone* a = (Bone*)((char*)self->mBones + i0 * 0x468);
-    Bone* b = (Bone*)((char*)self->mBones + i1 * 0x468);
-    float d = a->mOffsetZ - b->mOffsetZ;
-    float dx = a->mOffsetX - b->mOffsetX;
-    return k * (dx * dx * k);
+    const float* pa = &((Bone*)((char*)self->mBones + i0 * 0x468))->mOffsetX;
+    const float* pb = &((Bone*)((char*)self->mBones + i1 * 0x468))->mOffsetX;
+    float ax = pa[0];
+    float bx = pb[0];
+    float az = pa[2];
+    float bz = pb[2];
+    _ReadWriteBarrier();
+    float dx = ax - bx;
+    float dz = az - bz;
+    return k * (dx * dx * k) + dz * dz;
 }
 
 // @ 0x009b5100
-float nSPCreatureAnim::Solver::DistY(int i0, int i1, float k)
+float nSPCreatureAnim::Solver::DistY(float k, int i0, int i1)
 {
     Solver* self = this;
-    Bone* a = (Bone*)((char*)self->mBones + i0 * 0x468);
-    Bone* b = (Bone*)((char*)self->mBones + i1 * 0x468);
-    float d = a->mOffsetZ - b->mOffsetZ;
-    float dy = a->mOffsetY - b->mOffsetY;
-    return k * (dy * dy * k);
+    const float* pa = &((Bone*)((char*)self->mBones + i0 * 0x468))->mOffsetX;
+    const float* pb = &((Bone*)((char*)self->mBones + i1 * 0x468))->mOffsetX;
+    float ay = pa[1];
+    float by = pb[1];
+    float az = pa[2];
+    float bz = pb[2];
+    _ReadWriteBarrier();
+    float dy = ay - by;
+    float dz = az - bz;
+    return k * (dy * dy * k) + dz * dz;
 }
 
 // @ 0x009b5180

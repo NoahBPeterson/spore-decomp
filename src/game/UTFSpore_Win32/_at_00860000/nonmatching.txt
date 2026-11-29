@@ -5,7 +5,6 @@
 00865150 380 flags: /O2 /MD /Gy /EHsc /TP /GS-
 00865300 36 flags: /O2 /MD /Gy /EHsc /TP /GS-
 00865450 8 REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#5 esp] flags: /O2 /MD /Gy /EHsc /TP /GS-
-008654f0 67 flags: /O2 /MD /Gy /EHsc /TP /GS-
 00865570 1024 flags: /O2 /MD /Gy /EHsc /TP /GS-
 00865ad0 346 flags: /O2 /MD /Gy /EHsc /TP /GS-
 00865c50 127 flags: /O2 /MD /Gy /EHsc /TP /GS-

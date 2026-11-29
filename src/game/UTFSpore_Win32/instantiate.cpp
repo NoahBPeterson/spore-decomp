@@ -1868,16 +1868,18 @@ void SortCmp(int* first, int* last, uint8_t cmp)
 void SortDefault(int* first, int* last)
 {
     if (first != last) {
+        int n = (int)(last - first);
         int i = 0;
-        for (int n = (int)(last - first); n != 0; n >>= 1)
-            ++i;
+        for (; n != 0; ++i)
+            n >>= 1;
         QuickSort1E(first, last, i * 2 - 2);
-        if ((int)(last - first) < 0x1d) {
-            InsertionSortC(first, last);
-        } else {
+        if ((int)(last - first) > 0x1c) {
             InsertionSortC(first, first + 0x1c);
             InsertionSortD(first + 0x1c, last);
+        } else {
+            InsertionSortC(first, last);
         }
+        ScratchSlots<15>();
     }
 }
 

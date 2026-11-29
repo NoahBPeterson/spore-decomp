@@ -18,7 +18,6 @@
 #                because a big part of the tail is shared again, ours re-materialises
 #                the goal/table addresses.  equiv UNSUPPORTED: 12 unresolved references
 #                (all the thiscall stubs and the two float/table globals are external).
-00d78f50   79  PreAction(): run the party agent's pre-action step -- walk the agent
 #                tree, ask the tribe object for the "join" pair, and when CanJoin says
 #                the agents match, stamp the block's action byte.  Complete
 #                reconstruction (164 vs 166).  equiv UNSUPPORTED: 4 unresolved

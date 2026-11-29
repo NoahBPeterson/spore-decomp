@@ -728,17 +728,18 @@ void cGonzagoMode::FUN_00b5dbb0(unsigned a1, unsigned a2)
 // @ 0x00b5e050
 int __fastcall FUN_00b5e050(void* self, void* dummy, const int* key)
 {
-    // eastl::hashtable<unsigned, ...>::find() writes its iterator through the first stack
-    // argument (the struct-return buffer); the node pointer is the iterator's first word.
-    int it[2];                                       // find() output: {node, ...}
-    HashtableFind_645ed0(self, dummy, it, key);
+    typedef void* (__thiscall* FindFn)(void*, void*, const int*);
+    typedef void (__thiscall* InsertFn)(void*, void*, void*, const int*);
+    int it[2];
+    ((FindFn)HashtableFind_645ed0)(self, it, key);
 
     if (it[0] != *(int*)(*(int*)((char*)self + 4) + *(int*)((char*)self + 8) * 4))
         return it[0] + 4;
 
     it[0] = *key;
     *(char*)&it[1] = 0;
-    int out;
-    FUN_c15fd0(self, dummy, &out, it, (void*)((unsigned)(size_t)key & 0xffffff00u));
-    return out + 4;
+    *(char*)&key = 0;
+    int out[3];
+    ((InsertFn)FUN_c15fd0)(self, out, it, key);
+    return out[0] + 4;
 }

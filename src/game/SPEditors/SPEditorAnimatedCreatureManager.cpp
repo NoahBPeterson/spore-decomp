@@ -1094,16 +1094,15 @@ bool Simulator::cAnimatedData::FUN_0059ae80()
 // @ 0x0059b2f0
 void Simulator::cAnimatedData::FUN_0059b2f0(float angle, char update)
 {
+    extern float g_015e5a0c, g_015e5a10, g_015e5a14;
     mField44 = angle;
     if (update) {
         Simulator::cAnimatingCreature* p = mpCreature;
         mField48 = angle;
         float s = sinf(angle * 0.5f);
         float c = cosf(angle * 0.5f);
-        *(float*)((char*)p + 0x10) = gAnimVecX * s;
-        *(float*)((char*)p + 0x14) = gAnimVecY * s;
-        *(float*)((char*)p + 0x18) = gAnimVecZ * s;
-        *(float*)((char*)p + 0x1c) = c;
+        SP::cSPVector3 v = SP::cSPVector3(g_015e5a0c, g_015e5a10, g_015e5a14) * s;
+        *(SP::cSPQuaternion*)p->mOrientation = SP::cSPQuaternion(v.x, v.y, v.z, c);
     }
 }
 

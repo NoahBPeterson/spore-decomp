@@ -914,7 +914,19 @@ SP::cClusterRect_s006d_eee0* GetPartitionCR(SP::cClusterRect_s006d_eee0* first, 
             --last;
         if (first >= last)
             return first;
-        pivotValue = *first;
+        pivotValue.mStartIndices = first->mStartIndices;
+        pivotValue.mEndIndices = first->mEndIndices;
+        pivotValue.mArea = first->mArea;
+        pivotValue.mMeshIndex = first->mMeshIndex;
+        pivotValue.mMinUV.x = first->mMinUV.x;
+        pivotValue.mMinUV.y = first->mMinUV.y;
+        pivotValue.mMaxUV.x = first->mMaxUV.x;
+        pivotValue.mMaxUV.y = first->mMaxUV.y;
+        pivotValue.mTexBound.x = first->mTexBound.x;
+        pivotValue.mTexBound.y = first->mTexBound.y;
+        pivotValue.mAreaWeight = first->mAreaWeight;
+        pivotValue.mRectID = first->mRectID;
+        pivotValue.mLinearScale = first->mLinearScale;
         *first = *last;
         *last = pivotValue;
     }

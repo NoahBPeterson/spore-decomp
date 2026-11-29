@@ -565,12 +565,16 @@ int ListOwner20::InsertAt(int idx, RefObject* value)
 // @ 0x00a6ae00
 bool HashKeyMap::HasKey(EString* target, unsigned key)
 {
-    unsigned k = key;
-    unsigned m = key & 0xffffff00;
+    HashTable& t = mSub;
+    unsigned orig = key;
+    *(unsigned char*)&key = 0;
+    unsigned a3 = *(volatile unsigned*)&key;
+    unsigned a2 = *(volatile unsigned*)&key;
+    unsigned k = orig;
     void* out[2];
-    mSub.find_as(out, (const char**)&k, m, m);
+    t.find_as(out, (const char**)&k, a2, a3);
     HTNode* node = (HTNode*)out[0];
-    if (out[0] != (void*)mSub.mpBuckets[mSub.muBucketCount]) {
+    if (out[0] != (void*)t.mpBuckets[t.muBucketCount]) {
         if ((void*)node != (void*)target)
             target->assign(node->mKey.b, node->mKey.e);
         return true;

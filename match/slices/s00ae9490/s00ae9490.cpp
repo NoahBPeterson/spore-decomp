@@ -414,25 +414,27 @@ E12* copy_addref(E12* first, E12* last, E12* dest)
 // @ 0x00ae9870
 E12* move_assign(E12* first, E12* last, E12* dest)
 {
-    if (first == last)
-        return dest;
-    do
+    if (first != last)
     {
-        dest->a = first->a;
-        dest->b = first->b;
-        void* np = first->p;
-        void* op = dest->p;
-        if (np != op)
+        do
         {
-            if (np)
-                addref(np);
-            dest->p = np;
-            if (op)
-                relref(op);
-        }
-        first += 1;
-        dest += 1;
-    } while (first != last);
+            dest->a = first->a;
+            dest->b = first->b;
+            _ReadWriteBarrier();
+            void* np = first->p;
+            void* op = dest->p;
+            if (np != op)
+            {
+                if (np)
+                    addref(np);
+                dest->p = np;
+                if (op)
+                    relref(op);
+            }
+            first += 1;
+            dest += 1;
+        } while (first != last);
+    }
     return dest;
 }
 

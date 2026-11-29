@@ -6,7 +6,7 @@
 #include <math.h>
 
 // ---- items of slice s00454330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl  FUN_006bb640(void* variant);                                           // 0x6bb640
+void* __cdecl  FUN_006bb640();                                                        // 0x6bb640
 struct Variant {
     void* mData;            // 0x00 (heap pointer when the 0x30 flags are set)
     char pad[0x0C];
@@ -18,16 +18,17 @@ struct Variant {
 // @ 0x00454b10
 void* __fastcall VariantTypeTraits_Key_GetTPTR(Variant* v)
 {
-    void* result;
-    if (v->mType == 0x20 || v->mType == 0x10) {
-        if ((v->mFlags & 0x30) == 0) {
-            result = v;
-            if (v->mType == 0) result = 0;
-        } else {
-            result = v->mData;
+    struct Inl {
+        static __forceinline void* Ptr(Variant* v) {
+            if (v->mFlags & 0x30) {
+                return v->mData;
+            } else if (v->mType) {
+                return v;
+            }
+            return 0;
         }
-    } else {
-        result = FUN_006bb640(v);
-    }
-    return result;
+    };
+    if (v->mType == 0x20 || v->mType == 0x10)
+        return Inl::Ptr(v);
+    return FUN_006bb640();
 }

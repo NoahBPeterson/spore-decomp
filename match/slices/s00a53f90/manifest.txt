@@ -14,3 +14,4 @@ slices/s00a53f90/s00a53f90.cpp  ?max_bang@Eapd@Audio@EA@@YAXPAUFAtom@123@@Z  00a
 slices/s00a53f90/s00a53f90.cpp  ?max_float@Eapd@Audio@EA@@YAXPAUFAtom@123@M@Z  00a54ef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a53f90/s00a53f90.cpp  ?min_bang@Eapd@Audio@EA@@YAXPAUFAtom@123@@Z  00a54fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a53f90/s00a53f90.cpp  ?min_float@Eapd@Audio@EA@@YAXPAUFAtom@123@M@Z  00a55020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a53f90/s00a53f90.cpp  ?div_bang@Eapd@Audio@EA@@YAXPAUFAtom@123@@Z  00a54bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

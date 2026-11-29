@@ -13,3 +13,4 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?FUN_0072c100@@YAXPAHHPAX1@Z  0072c100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?FUN_00729430@@YAHH@Z  00729430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@EAArray@@QAEPAU1@HH@Z  0072aa80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?FUN_0072a080@@YIPAUSplitNode@@PAU1@@Z  0072a080  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
