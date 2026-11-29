@@ -2,3 +2,4 @@
 # One hex VA per line; the comment says how it was found.
 00fc9220  # rw::movie::MovieDecoder::VideoDecodeThreadFcn body after the 16-byte setter at 0x00fc9210 (#588)
 00fcdc10  # 41-byte function after the dispatcher at 0x00fcdb20 and its jump table (#588)
+008bdab0  # 192-byte function after 0x008bb550 (FUN_008bdab0, declared in match/slices/s008beca0); 0x008bb550 ends at its jump table, int3 padding at 0x008bdaa8
