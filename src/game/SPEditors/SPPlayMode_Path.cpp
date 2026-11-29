@@ -154,20 +154,13 @@ void cSPCasual_Path::RemoveFromOpenList(PathNode* node)
 // @ 0x0062dc70
 PathNode* cSPCasual_Path::GetBestOpenNode()
 {
-  if (((uint32_t)((char*)mOpenList.mpEnd - (char*)mOpenList.mpBegin) & 0xfffffffcu) != 0) {
-    PathNode** p = mOpenList.mpBegin;
-    PathNode* best = *p;
-    uint32_t i = 1;
-    if (1 < (uint32_t)(mOpenList.mpEnd - p)) {
-      do {
-        p++;
-        if (best->mTotalDistance > (*p)->mTotalDistance) best = *p;
-        i++;
-      } while (i < mOpenList.size());
-    }
-    return best;
+  if (mOpenList.size() == 0) return 0;
+  PathNode* best = mOpenList[0];
+  for (uint32_t i = 1; i < mOpenList.size(); i++) {
+    PathNode* n = mOpenList[i];
+    if (best->mTotalDistance > n->mTotalDistance) best = n;
   }
-  return 0;
+  return best;
 }
 
 // @ 0x0062de70

@@ -154,19 +154,13 @@ struct Float3Cmp {
 // @ 0x4b52b0
 bool Float3Cmp::FUN_004b52b0(float* b)
 {
-    float* a = &x;
-    bool c;
-    if (*a == *b) {
-        if (a[1] == b[1]) {
-            if (a[2] == b[2]) c = false;
-            else c = (a[2] <= b[2]) && (b[2] != a[2]);
-        } else {
-            c = (a[1] <= b[1]) && (b[1] != a[1]);
-        }
-    } else {
-        c = (*a <= *b) && (*b != *a);
-    }
-    return c;
+    if (x != b[0])
+        return b[0] > x;
+    if (y != b[1])
+        return b[1] > y;
+    if (z != b[2])
+        return b[2] > z;
+    return false;
 }
 
 // ---------------------------------------------------------------- 0x4b4930 ExtractRegionPaintData

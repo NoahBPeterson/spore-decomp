@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_1448b30[];
 extern "C" char g_1448b48[];
 extern "C" char g_1448c08[];
 extern "C" char g_1448c20[];
@@ -6753,29 +6754,31 @@ done:
 void* __cdecl FUN_00a08a20(void* param)
 {
     void* result = 0;
-    IStream* handle = 0;
 
     struct { void* p; uint32_t magic; uint32_t pad; } key;
     key.p = param;
     key.magic = 0x25df0112;
     key.pad = 0;
 
+    IStream* handle = 0;
+
     ResMan* m = (ResMan*)GetManager();
     IStream* r = (IStream*)m->m22(&key);
     if (r != 0) {
         if (handle) {
-            handle->s2();
+            IStream* old = handle;
             handle = 0;
+            old->s2();
         }
         if (r->s13((void*)&key, &handle, 1, 6, 1, 0)) {
             IStream* obj = (IStream*)handle->s6();
             if (obj != 0) {
                 struct { void** vtbl; IStream* obj; } w;
-                w.vtbl = (void**)0x1448b30;
+                w.vtbl = (void**)g_1448b30;
                 w.obj = obj;
-                obj->s1();
+                w.obj->s1();
                 result = ReadGaitRecordStaticDataFromStreamWrapper(&w);
-                w.vtbl = (void**)0x1448b30;
+                w.vtbl = (void**)g_1448b30;
                 if (w.obj)
                     w.obj->s2();
             }
@@ -6784,7 +6787,8 @@ void* __cdecl FUN_00a08a20(void* param)
 
     if (handle) {
         handle->s9();
-        handle->s2();
+        if (handle)
+            handle->s2();
     }
     return result;
 }

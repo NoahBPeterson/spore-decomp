@@ -1,5 +1,4 @@
 0062db30  118  FindPassableNeighbor: complete; orig keeps 'exclude' on stack (register allocation differs)
-0062dc70  79  GetBestOpenNode: complete; orig re-reads vector end/begin each loop iteration, mine hoists
 0062dce0  275  BlockCircle: complete; orig mixes SSE subtract with x87 sqrt via stack temps, schedule differs
 0062de30  18  GetNextPathPoint: complete; load/add order of x,y differs
 0062df10  253  ExpandNode: complete; orig loop pointer lives in the param slot, constant 1 held in ebx

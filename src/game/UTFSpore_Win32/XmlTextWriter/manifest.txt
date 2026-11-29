@@ -15,3 +15,4 @@
 ../src/game/UTFSpore_Win32/XmlTextWriter.cpp  ?WriteText@XmlTextWriter@XML@EA@@UAE_NPB_WI@Z  00901d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTextWriter.cpp  ?WriteEscapedString@XmlTextWriter@XML@EA@@QAE_NPB_W@Z  009014c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTextWriter.cpp  ?WriteComment@XmlTextWriter@XML@EA@@UAE_NPB_W_N@Z  00901c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlTextWriter.cpp  ?WriteXmlHeader@XmlTextWriter@XML@EA@@UAE_NXZ  00901960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -540,6 +540,9 @@ struct Pair {                        // 0xc-byte element (vtable, byte, refcount
     char  pad5[3];
     RCObj* mp8;                      // +0x08
 };
+struct PairIter {                    // by-value iterator: cl keeps it in its stack home (as NRefIter, 0x00ac95f0)
+    Pair* mp;
+};
 struct CGVis { void SetCity(int c); };
 struct CT {
     char  pad0[0x20];
@@ -1597,15 +1600,16 @@ RefPtr_s00ac_8d00* RefPtr_s00ac_8d00::assign(RefPtr_s00ac_8d00* src)
 }
 
 // @ 0x00ac94c0
-void* FUN_00ac94c0(void** out, Pair* src, Pair* end, void* base)
+void* FUN_00ac94c0(void** out, PairIter src, PairIter end, void* base)
 {
     *out = base;
-    for (; src != end; src = (Pair*)((char*)src + 0xc)) {
+    for (; src.mp != end.mp; ++src.mp) {
+        Pair* s = src.mp;
         Pair* d = (Pair*)*out;
         if (d) {
-            d->mpVtbl = (void*)0x145a158;
-            d->mb4 = src->mb4;
-            RCObj* p = (RCObj*)src->mp8;
+            d->mpVtbl = (void*)g_145a158;
+            d->mb4 = s->mb4;
+            RCObj* p = (RCObj*)s->mp8;
             d->mp8 = p;
             if (p) p->AddRef();
         }

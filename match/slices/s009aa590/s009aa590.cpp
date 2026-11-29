@@ -92,6 +92,7 @@ struct IterBool { Iter it; bool ok; };
 struct TreeP {
     uint8_t pad0; Node anchor_; // anchor at +4
     int size;
+    TreeP() : pad0(0), anchor_() { anchor_.right = &anchor_; anchor_.left = &anchor_; anchor_.parent = 0; *(uint8_t*)&anchor_.color = 0; size = 0; }
     Iter LowerBound(const S4* k);
     Iter Find(const S4* k);               // 0x009AA500
     bool Less(const S4* a, const S4* b);  // 0x009A9BC0
@@ -528,6 +529,7 @@ void __cdecl BuildBaked(Obj* o, void* p2, Baked* b, float t, float rate)
 struct TreeU {
     uint8_t pad0; Node anchor_;
     int size;
+    TreeU() : anchor_() { anchor_.right = &anchor_; anchor_.left = &anchor_; anchor_.parent = 0; *(uint8_t*)&anchor_.color = 0; size = 0; }
     Iter Find(const uint32_t* k);
 };
 struct ObjX { char pad[0x110]; int f110; };
@@ -590,19 +592,6 @@ RefD* Mgr::Add(RefB* k, ObjX* o, int v)
 // @ 0x009AB430
 Mgr::Mgr()
 {
-    t1.pad0 = 0;
-    t1.anchor_.left = 0; t1.anchor_.parent = 0; t1.anchor_.color = 0;
-    t1.anchor_.right = &t1.anchor_;
-    t1.anchor_.left = &t1.anchor_;
-    t1.anchor_.parent = 0;
-    *(uint8_t*)&t1.anchor_.color = 0;
-    t1.size = 0;
-    t2.anchor_.left = 0; t2.anchor_.parent = 0; t2.anchor_.color = 0;
-    t2.anchor_.right = &t2.anchor_;
-    t2.anchor_.left = &t2.anchor_;
-    t2.anchor_.parent = 0;
-    *(uint8_t*)&t2.anchor_.color = 0;
-    t2.size = 0;
     s4.p = 0; s4.a = 0; s4.b = 0; s4.c = 0;
     S4Ref tmp; tmp.p = 0; tmp.a = 0; tmp.b = 0; tmp.c = 0;
     s4 = tmp;

@@ -130,24 +130,25 @@ calc:
 int util_ShortFracMul(int param_1, short param_2)
 {
     int sign;
+    unsigned short u = (unsigned short)param_2;
     if (param_1 < 0) {
         param_1 = -param_1;
         sign = -1;
-        if (param_2 >= 0)
-            goto calc;
-        sign = 1;
+        if (param_2 < 0) {
+            sign = 1;
+            u = (unsigned short)-param_2;
+        }
     } else {
         sign = 1;
-        if (param_2 >= 0)
-            goto calc;
-        sign = -1;
+        if (param_2 < 0) {
+            sign = -1;
+            u = (unsigned short)-param_2;
+        }
     }
-    param_2 = (short)-param_2;
-calc:
     {
-        unsigned u = (unsigned short)param_2;
-        unsigned hi1 = (param_1 >> 0x10) & 0xffff;
-        return (int)((((param_1 & 0xffff) * u + 0x2000) >> 0xe) + hi1 * u * 4) * sign;
+        unsigned hi1 = (unsigned short)(param_1 >> 0x10);
+        unsigned lo1 = (unsigned short)param_1;
+        return (int)(((lo1 * u + 0x2000) >> 0xe) + hi1 * u * 4) * sign;
     }
 }
 

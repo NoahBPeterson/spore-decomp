@@ -46,3 +46,4 @@
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?FUN_00553b90@Vec16@@QAEXXZ  00553b90  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?DoFreeNodes@HashFreeStub@@QAEXPAPAXI@Z  005687d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?CopyWStrings@@YAPAUWString@@PBU1@0PAU1@@Z  0084ab40  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?AsInterface@cAssetMetadata@Pollen@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  00550740  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

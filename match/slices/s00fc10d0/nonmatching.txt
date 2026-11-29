@@ -3,7 +3,6 @@
                register allocation (edi/esi are swapped) and the vtable-store/load order differ
                typed virtual calls replace the generic helper casts; scheduling and register order differ
                a different register than the original
-00fc1ba0   64  release terrain model: complete; ModelManager vcall chain schedule differs [equiv: UNSUPPORTED unresolved SP_ModelManager]
 00fc1c00   75  cTerrainSystem constructor: complete (two vtables, zeroed members, the sAppProperties global at 0x15fd918 with its vtable[0], tag 0x26b7d69, cPropertyInfo<float>::Set at 0x0075e6d0); [equiv: PASS 400/400]
                the original zeroes mField18 with xorps/movss while ours uses x87 fldz/fstp, and the instruction order differs
 00fc1fd0   75  SP::GetTerraformPlanetType: complete; the comiss compare tree and the [equiv: UNSUPPORTED unresolved kLavaThreshold]
