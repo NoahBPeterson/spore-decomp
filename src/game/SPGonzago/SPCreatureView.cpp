@@ -681,9 +681,12 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
 
     // Squared distance to the reference point and the overhead-effect fade factor.
     const Vec3* pos = mpCreature->GetPosition();
-    float dy = gReferencePos.y - pos->y;
-    float dz = gReferencePos.z - pos->z;
-    float dx = gReferencePos.x - pos->x;
+    float dy = gReferencePos.y;
+    float dz = gReferencePos.z;
+    float dx = gReferencePos.x;
+    dx -= pos->x;
+    dy -= pos->y;
+    dz -= pos->z;
     float distSq = dx * dx + dz * dz + dy * dy;
     mpCreature->mViewDistance = (float)sqrt(distSq);
     float alpha = 1.0f;

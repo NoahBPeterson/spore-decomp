@@ -5,3 +5,4 @@ slices/s00ffe860/s00ffe860_g7.cpp  ?SortInsertionUnguarded@@YAXPAUAutoRef@@0UVec
 slices/s00ffe860/s00ffe860_g7.cpp  ?AdjustHeap@@YAXPAUAutoRef@@HHHU1@UVector3@@@Z  00fff440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00ffe860/s00ffe860_g7.cpp  ?HandleMessage@cSPSimulatorPlayerUFOHandler@@QAE_NHH@Z  00fff5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00ffe860/s00ffe860_g7.cpp  ?OnStarMoveDone@cSPSimulatorPlayerUFO@@QAEXXZ  00fff6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00ffe860/s00ffe860.cpp  ?UpdateUfoKeys@cSPSimulatorPlayerUFO@SP@@QAEXI@Z  00ffe860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

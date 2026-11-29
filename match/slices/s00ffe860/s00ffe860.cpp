@@ -21,17 +21,8 @@
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 
-// SSE clamp helper (inline asm in the original headers: maxss/minss against the memory params)
-__forceinline float Clamp(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
+// SSE clamp (maxss/minss against the memory params): the reviewed sse_helpers.h SseClamp
+#include "sse_helpers.h"
 
 template <typename T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 
@@ -198,16 +189,17 @@ void cSPSimulatorPlayerUFO::UpdateUfoKeys(uint32_t deltaMS)
 
     bool onPlanet = cSPLivingUniverse::GetUniverseContext() == 0;
     cSPSpacePlanetCameraController* planetCam;
-    if (onPlanet) {
-        planetCam = interface_cast_PlanetCam(App()->GetCameraManager()->GetActiveCameraController());
-        if (planetCam)
-            goto haveCamera;
-        return;
-    }
-    planetCam = 0;
-    if (!interface_cast_SolarCam(App()->GetCameraManager()->GetActiveCameraController()))
-        return;
-haveCamera:
+    do {
+        if (onPlanet) {
+            planetCam = interface_cast_PlanetCam(App()->GetCameraManager()->GetActiveCameraController());
+            if (planetCam)
+                break;
+            return;
+        }
+        planetCam = 0;
+        if (!interface_cast_SolarCam(App()->GetCameraManager()->GetActiveCameraController()))
+            return;
+    } while (false);
     cPlanetControl* pControl = g_PlanetInteractor->mpActive;
     if (pControl && !pControl->CanControl())
         return;
@@ -291,8 +283,9 @@ haveCamera:
     float t;
     {
         float minAltitude = PlanetModel()->GetMinAltitude();
-        float altitude = mpPlayerUFO->GetAltitude() - minAltitude;
-        t = 1.0f - Clamp(altitude / (planetCam->GetZoom() - minAltitude), 0.0f, 1.0f);
+        cSPPlayerUFO* ufo = mpPlayerUFO;
+        float altitude = ufo->GetAltitude() - minAltitude;
+        t = 1.0f - SseClamp(altitude / (planetCam->GetZoom() - minAltitude), 0.0f, 1.0f);
     }
 
     int dx = 0;
@@ -330,11 +323,11 @@ haveCamera:
         float minSpeed = UFOTuning()->GetMinSpeed();
         float maxSpeed = UFOTuning()->GetMaxSpeed();
         float minAccel = UFOTuning()->GetMinAccel();
-        maxSpeed = Lerp(minSpeed, maxSpeed, t);
+        float speed = Lerp(minSpeed, maxSpeed, t);
         float accel = (UFOTuning()->GetMaxSpeed() - minAccel) * t;
         mKeyboardVelocity += (accel + minAccel) * dtSec;
-        if (mKeyboardVelocity > maxSpeed)
-            mKeyboardVelocity = maxSpeed;
+        if (mKeyboardVelocity > speed)
+            mKeyboardVelocity = speed;
         float scale = Min(1.0f, mKeyboardVelocity * dtSec);
         bool following;
         if (planetCam->IsFollowing() && !mCameraRotate) {

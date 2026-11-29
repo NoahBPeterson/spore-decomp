@@ -1018,9 +1018,11 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
   mVecA = zero;
   mVecC = zero;
 
-  Property* prop;
-  if (mProps && mProps->GetProperty(0x68c45d1, &prop) && prop->type == 10)
-    mTravelLineValue = *prop->GetUInt();
+  {
+    Property* prop;
+    if (mProps && mProps->GetProperty(0x68c45d1, &prop) && prop->type == 10)
+      mTravelLineValue = *prop->GetUInt();
+  }
   GetPropertyAsVector3(mProps, 0x68c4614, &mTravelLineVec);
   ModelManager();
 }

@@ -11801,6 +11801,10 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
 {
     char* m = (char*)msg;
     switch (msgID) {
+    case 0x62b45bb:
+        KillSetiEffects(0xefaaa0c7, GetRecorderState());
+        Outer()->F106e5e0();
+        return true;
     case 0x38cf2fc:
         Outer()->F106b220(*(uint*)(m + 8));
         return true;
@@ -11903,11 +11907,6 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
             Outer()->F106aab0(b);
         }
         return false;
-    case 0x62b45bb:
-        KillSetiEffects(0xefaaa0c7, GetRecorderState());
-        Outer()->F106e5e0();
-    retTrue:
-        return true;
     case 0x61dae65:
         if (msg == m22c->GetField())
             Outer()->F106aab0(false);
@@ -11963,7 +11962,7 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
         case 9: id = 0xe14ab558; break;
         case 10: id = 0xf89b6cc0; break;
         default:
-            goto retTrue;
+            return true;
         }
         EffectRef& r = mEffect;
         if (r.p && r.p->IsPlaying())
