@@ -290,8 +290,6 @@ void f_013c0ce0() {
     }
 }
 
-void terra05_link_pad_ret() {}
-
 // @ 0x013C0D40
 void f_013c0d40() {
     ((MethodI*)g_1667bc0)->M(1);
@@ -407,29 +405,16 @@ void f_013c1b90() {
     if (g_1679e8c && *(int*)(g_1679e8c - 4) != 0) cdecl_free((void*)g_1679e8c);
 }
 
-// The retail function list has no entry for the 1-byte empty function at 0x013C1BB0, so the
-// 33-byte fingerprint extent of f_013c1b90 runs over the linker's int3 padding (9 bytes, to
-// the next 16-byte boundary) and that function's bare `ret`. This empty function supplies the
-// adjacent `ret` when the row is linked (ltcg/013c1b90.cpp); it must stay directly after
-// f_013c1b90.
-void a07_link_pad_ret() {}
-
 // @ 0x013C1E00
 void f_013c1e00() {
     int d = g_15671b8 - g_15671b0;
     if (((d & ~1) > 2) && g_15671b0 && g_15671b0 != g_15671c0) cdecl_free((void*)g_15671b0);
 }
 
-// The retail fingerprint includes the next empty function after linker alignment.
-void terra07_link_pad_ret() {}
-
 // @ 0x013C1EA0
 void f_013c1ea0() {
     ((Method1*)g_1567e2c)->M((void*)g_1567e38);
 }
-
-// The retail extent includes the separate empty function at 0x013c1ec0.
-void r45_09_link_pad_ret() {}
 
 // @ 0x013C1F50
 void f_013c1f50() {
@@ -464,10 +449,6 @@ void f_013c2140() {
 
 // @ 0x013C21D0
 void f_013c21d0() { ((Method1*)g_1568568)->M(*(void**)&g_1568574); }
-
-// The retail fingerprint includes the next empty function after linker alignment.
-void terra01_link_pad_ret() {}
-void terra01_link_pad_ret2() {}
 
 // @ 0x013C29F0
 void f_013c29f0() {

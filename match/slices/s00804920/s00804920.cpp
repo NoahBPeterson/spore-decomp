@@ -281,7 +281,7 @@ void HelpFF(float a, float b) {
 void UpdateMouseFocus(int v) {
     WMObj()->Hc0(v);
 }
-// 0x00804f80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00804f80/s00804f80.cpp
+// 0x00804f80: not byte-exact; the byte-exact version is ScreenToWindow in src/game/Spui/SPUIHelpers.cpp
 void Help2(void* a, float f, float g, void* b) {
     WMObj()->H40(a, f, g, b);
 }

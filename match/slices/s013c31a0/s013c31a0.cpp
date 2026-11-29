@@ -137,9 +137,6 @@ void f_013c31a0() {
     DBGFREE(h->mBegin);
 }
 
-// The linked retail extent continues into this separate empty function.
-void r45_04_link_pad_ret() {}
-
 // @ 0x013C33A0
 void f_013c33a0() {
     char* end = g_168cb28 + 0x1c;
@@ -163,13 +160,6 @@ void f_013c3550() {
         ((Method*)p)->M();
     }
 }
-
-// The retail link placed a 1-byte empty COMDAT (an ICF-folded `void f(){}`) in the 16-byte
-// slot after f_013c3550's body, so that function's fingerprint extent spans the linker's
-// int3 padding plus the empty function's `ret`. Row 013c3550 is therefore verified from a
-// link (ltcg/013c3550.cpp builds it /GL + link /LTCG); this empty function supplies the
-// adjacent `ret` in that layout and matches nothing on its own.
-void a08_link_pad_ret() {}
 
 // @ 0x013C35B0
 void f_013c35b0() {
@@ -219,8 +209,6 @@ void f_013c4c10() {
     if (g_169d2a8) ((V2*)g_169d2a8)->b();
 }
 
-void terra02_link_pad_ret() {}
-
 // @ 0x013C4F20
 void f_013c4f20() {
     int d = g_15821d4 - g_15821cc;
@@ -247,8 +235,6 @@ void f_013c5790() {
 void f_013c6b00() {
     if (g_16a15f8) ((V2*)g_16a15f8)->b();
 }
-
-void terra04_link_pad_ret() {}
 
 // @ 0x013C6E20
 void f_013c6e20() {
@@ -296,9 +282,6 @@ void f_013c8f60() {
     if (((d & ~1) > 2) && g_15ace38 && g_15ace38 != g_15ace48) cdecl_free((void*)g_15ace38);
 }
 
-// Adjacent empty COMDAT reproduces the linked retail extent after f_013c8f60.
-void terra09_link_pad_ret() {}
-
 // The object g_16c7c14 points at owns one interface pointer, released in its destructor.
 struct Holder_13c9030 {
     V2* mpObj;
@@ -331,9 +314,6 @@ void f_013c9400() {
     int d = g_15ad7d4 - g_15ad7cc;
     if (((d & ~1) > 2) && g_15ad7cc && g_15ad7cc != g_15ad7dc) cdecl_free((void*)g_15ad7cc);
 }
-
-// Adjacent empty COMDAT reproduces the linked retail extent after f_013c9400.
-void terra10_link_pad_ret() {}
 
 // @ 0x013C9910
 void f_013c9910() {
