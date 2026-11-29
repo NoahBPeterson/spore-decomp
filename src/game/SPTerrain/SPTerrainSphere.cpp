@@ -4625,34 +4625,37 @@ void cTerrainOverlay::ToggleFlag()
 }
 
 // @ 0x00f96390
+// The hashed key: the integer form of a terrain description, 0x34 bytes.
+struct TerrainDescKey {
+    int mPos[3];        // +0x00, zero unless flag bit 2
+    int mScale;         // +0x0c, zero when the scale is exactly 1
+    int mCoeffs[9];     // +0x10, zero unless flag bit 1
+};
+
 unsigned HashTerrainDesc(void* desc, void* out)
 {
-    char* d = (char*)desc;
-    int v4, v8, v12;
+    const char* d = (const char*)desc;
+    const float* f = (const float*)(d + 4);
+    TerrainDescKey k;
     if ((d[0] >> 2) & 1) {
-        v4 = (int)*(float*)(d + 4);
-        v8 = (int)*(float*)(d + 8);
-        v12 = (int)*(float*)(d + 0xc);
+        k.mPos[0] = (int)(f[0]);
+        k.mPos[1] = (int)(f[1]);
+        k.mPos[2] = (int)(f[2]);
     } else {
-        v4 = v8 = v12 = 0;
+        k.mPos[2] = k.mPos[1] = k.mPos[0] = 0;
     }
-    int v16;
-    if (*(float*)(d + 0x10) < 1.0f)
-        v16 = (int)(*(float*)(d + 0x10) * SP::K_1div3);
+    if (f[3] != 1.0f)
+        k.mScale = (int)(f[3] * SP::K_1div3);
     else
-        v16 = 0;
-
-    int arr[9];
+        k.mScale = 0;
     if ((d[0] >> 1) & 1) {
         for (int i = 0; i < 9; ++i)
-            arr[i] = (int)(*(float*)(d + 0x14 + i * 4) * SP::K_1div3);
+            k.mCoeffs[i] = (int)(f[4 + i] * SP::K_1div3);
     } else {
         for (int i = 0; i < 9; ++i)
-            arr[i] = 0;
+            k.mCoeffs[i] = 0;
     }
-    (void)v16;
-
-    unsigned h = SP::Sub_932e50(&v4, 0x34, 0x811c9dc5);
+    unsigned h = SP::Sub_932e50(&k, sizeof(k), 0x811c9dc5);
     return SP::Sub_932e50(out, 0x0c, h);
 }
 

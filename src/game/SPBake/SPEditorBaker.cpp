@@ -7465,7 +7465,7 @@ void Baker_s0040_5000::CancelAll()
     mQueued.clear();
 }
 
-// @ 0x00405440
+// @ 0x00405440 ??4BakeEntry@@QAEAAU0@ABU0@@Z
 void AssignBakeEntry(BakeEntry& dst, const BakeEntry& src)
 { dst = src; }
 
