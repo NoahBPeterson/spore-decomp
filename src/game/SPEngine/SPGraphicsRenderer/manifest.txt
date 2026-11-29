@@ -25,3 +25,4 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?UpdateCursorPosition@cRendererCursor_75df60@@QAEXXZ  0075df60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?PaintSystemInit@@YAXXZ  0075d990  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?LayerInfoAtIndex@cRenderer_s0075_de80@@QAEPAXH@Z  0075e3b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?AllocElemArray@@YGPAXIPAX0@Z  0075f770  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

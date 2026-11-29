@@ -1244,18 +1244,17 @@ bool AddPreRenderJob(void* a, void* b, void* c)
 }
 
 // @ 0x0075f770
-void* AllocElemArray(unsigned count, void* dst, void* src)
-{
-    void* mem;
-    if (count == 0)
-        mem = 0;
-    else
+void* __stdcall AllocElemArray(unsigned count, void* dst, void* src)
+{    void* mem;
+    if (count != 0)
         mem = EASTL_allocator_allocate(count * 0x14, "Graphics", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
+    else
+        mem = 0;
+    _ReadWriteBarrier();
     ConstructElemArray(&count, dst, src, mem, count);
-    return mem;
-}
+    return mem;}
 
 // @ 0x0075f7e0
 void* DestroyRenderJobList(void* self)

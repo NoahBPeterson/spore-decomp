@@ -1031,12 +1031,10 @@ void EA::XHTML::Layout::Page_s008e_b250::Render(Text::Typesetter* pTS, const flo
 
 // @ 0x008eb910
 void EA::XHTML::Layout::Page_s008e_b250::SetChildItem(unsigned int index, void* pItem)
-{
-    char* pBase = *(char**)((char*)this + 0x44);
-    int nCount = (int)((char*)*(void**)((char*)this + 0x48) - pBase) >> 2;
+{    int nCount = (int)(*(char**)((char*)this + 0x48) - *(char**)((char*)this + 0x44)) >> 2;
     if (index >= (unsigned int)nCount)
         return;
-    void** pSlot = (void**)(pBase + index * 4);
+    void** pSlot = *(void** volatile*)((char*)this + 0x44) + index;
     void* pOld = *pSlot;
     if (pItem == pOld)
         return;
@@ -1044,7 +1042,7 @@ void EA::XHTML::Layout::Page_s008e_b250::SetChildItem(unsigned int index, void* 
         ((EA::XHTML::Layout::RefItem*)pItem)->vf0();
     *pSlot = pItem;
     if (pOld)
-        ((EA::XHTML::Layout::RefItem*)pOld)->Release(1);
+        ((void (__thiscall*)(void*))(*(void***)pOld)[1])(pOld);
 }
 
 // @ 0x008eb980

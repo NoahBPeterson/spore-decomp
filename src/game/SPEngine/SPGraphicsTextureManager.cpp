@@ -1428,25 +1428,25 @@ extern "C" void* __fastcall FUN_007aa710(HashTable* self, int dummy, int* out, i
 
 // @ 0x007aa800
 Chunk* cNodeAllocator::Create()
-{
-    while (this->mpHeadChunk == 0) {
-        if (!((FixedAllocatorBase*)this)->AddCore(0, 0))
-            return 0;
-    }
-    Chunk* p = this->mpHeadChunk;
-    this->mpHeadChunk = p->mpNext;
-    *(int*)((char*)p + 4) = 0;
-    *(int*)((char*)p + 0) = 0;
-    *(int*)((char*)p + 8) = 0;
-    *(unsigned char*)((char*)p + 0xc) = 0;
-    _InterlockedExchange(&p->mRef, 1);          // retail: xchg [p+0x10], 1 (not add)
-    *(int*)((char*)p + 0x18) = 0;
-    *(int*)((char*)p + 0x1c) = 0;
-    *(int*)((char*)p + 0x20) = 0;
-    *(int*)((char*)p + 0x24) = 0;
-    *(int*)((char*)p + 0x2c) = 0;
-    return p;
-}
+{    do {
+        if (this->mpHeadChunk) {
+            Chunk* p = this->mpHeadChunk;
+            this->mpHeadChunk = p->mpNext;
+            *(int*)((char*)p + 4) = 0;
+            *(int*)((char*)p + 0) = 0;
+            *(int*)((char*)p + 8) = 0;
+            *(unsigned char*)((char*)p + 0xc) = 0;
+            _InterlockedExchange(&p->mRef, 1);
+            *(int*)((char*)p + 0x18) = 0;
+            *(int*)((char*)p + 0x1c) = 0;
+            *(int*)((char*)p + 0x20) = 0;
+            *(int*)((char*)p + 0x24) = 0;
+            _ReadWriteBarrier();
+            *(int*)((char*)p + 0x2c) = 0;
+            return p;
+        }
+    } while (((FixedAllocatorBase*)this)->AddCore(0, 0));
+    return 0;}
 
 // @ 0x007aa850
 void DequeMap::PushBack(int* value)
