@@ -549,7 +549,6 @@ class cDefaultCameraController {
 public:
     uint32_t pad[5];
     IPropertyList* mConfig;   // +0x14
-    // @ 0x0101FB40
     void ReadProperties();
 };
 }

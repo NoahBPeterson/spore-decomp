@@ -13175,8 +13175,8 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int x, float y, float button, un
 bool SP::cAppModeEditorBase::OnMouseMoveUpdate(float x, float y, unsigned int a, unsigned int b)
 { (void)x; (void)y; (void)a; (void)b; return 0; }
 
-// @ 0x0058be50
 namespace SP {
+// @ 0x0058be50
 void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float delta2)
 {
     if (!mIsActive)

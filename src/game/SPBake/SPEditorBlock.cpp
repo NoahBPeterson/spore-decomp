@@ -8718,8 +8718,8 @@ Vec3_s0045_0f70* Block2::GetVec194(Vec3_s0045_0f70* out)
     return out;
 }
 
-// @ 0x00451400
 namespace SP {
+// @ 0x00451400
 void cSPEditorBlock_s0045_0f70::Shutdown2()
 {
     if (mTransformedHull) {
