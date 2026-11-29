@@ -1,2 +1,0 @@
-# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-slices/s009577b0/s009577b0.cpp  @FUN_009577b0@12  009577b0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /fp:fast

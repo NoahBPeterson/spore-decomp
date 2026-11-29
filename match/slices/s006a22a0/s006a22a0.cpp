@@ -236,7 +236,7 @@ VariantPair* SP::VariantMap::insert_pos(VariantPair* position, const VariantPair
   return p + n;
 }
 
-// @ 0x006A2C50
+// 0x006a2c50 (byte-exact version: match/slices/s006a2c50/s006a2c50.cpp)
 VariantPair* SP::VariantMap::insert(VariantPair* out, const VariantPair& value) {
   VariantPair* end = mpEnd;
   VariantPair* it = eastl::lower_bound(mpBegin, end, &value.first, mCompare);
