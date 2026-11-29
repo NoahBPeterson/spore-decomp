@@ -2027,8 +2027,8 @@ void Draw2D_s0095_41d0::FillTriGrad(const Point2D_s0095_41d0& p0, uint32_t color
 }
 }}  // namespace EA::UTFWin
 
-// @ 0x00954a00
 namespace EA { namespace UTFWin {
+// @ 0x00954a00
 void Draw2D_s0095_4a00::FillQuadGrad(const Point2D& p0, uint32_t color0, const Point2D& p1, uint32_t color1, const Point2D& p2, uint32_t color2, const Point2D& p3, uint32_t color3)
 {
   if (!mpRenderable) mpRenderable = &mDefaultRenderable;

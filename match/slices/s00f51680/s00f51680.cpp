@@ -1,4 +1,4 @@
-// Slice s00f51680: SP::cGameCameraController::MoveCamera(yaw, pitch, zoom, deltaTime) @ 0x00F51680.
+// Slice s00f51680: SP::cGameCameraController::MoveCamera(yaw, pitch, zoom, deltaTime) at 0x00F51680.
 // (PDB caller-scored candidate: SP::cTerrainCameraController::MoveCamera; the class layout is the one
 // recovered for cGameCameraController in slice s00f502b0, retail offsets.)
 //

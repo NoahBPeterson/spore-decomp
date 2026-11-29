@@ -757,7 +757,7 @@ class cSPEditorVerbIconTray_s005e_7830 : public EA::UTFWin::IWinProc_s005e_7830,
   void SetVerbIconSize();                                      // 0x5e6030
   void SetLevelText(float level);                              // 0x5e7030
   cSPEditorVerbIcon_s005e_7830* FUN_005e8130(int index, cSPVerbIconLayout* layout);   // 0x5e8130
-  void Init(IWindow_s005e_7830* parent, Key_s005e_7830 trayKey, uint32_t justification, bool animateIcons, int unused);   // @ 0x5e7830
+  void Init(IWindow_s005e_7830* parent, Key_s005e_7830 trayKey, uint32_t justification, bool animateIcons, int unused);   // 0x5e7830
 };
 }
 namespace SP {
@@ -1202,8 +1202,8 @@ void IconVector<AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830> >::Resize(
 }
 }  // namespace SP
 
-// @ 0x005e7830
 namespace SP {
+// @ 0x005e7830
 void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005e_7830 trayKey, uint32_t justification, bool animateIcons, int unused)
 {
   mTrayKey = trayKey;

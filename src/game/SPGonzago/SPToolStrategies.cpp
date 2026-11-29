@@ -2586,7 +2586,7 @@ struct Cursor {
     virtual void* SlotD4();                                           // +0xd4 (slot 53)
 };
 struct GameDataVec { char pad[4]; void** mBegin; void** mEnd; };
-bool __stdcall OnHit(void* self, void* a2, int a3, int zero);          // 0x010593e0 cSPToolStrategy::OnHit
+bool __stdcall OnHit(void* self, void* a2, int a3, int zero);          // cSPToolStrategy::OnHit, 0x010593e0
 struct cSPToolStrategy_0105b0f0 {
     bool OnHit(Strategy* self, void* a2, int a3, int zero);            // 0x010593e0
 };
@@ -4481,8 +4481,8 @@ void CreatePanicBubbleForTool(uint32_t nTool, float fX, float fY, float fZ)
     }
 }
 
-// @ 0x010593e0
 namespace SP {
+// @ 0x010593e0
 bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0& position, int hitType, int)
 {
     if (!pTool || !pTool->mbEnabled)

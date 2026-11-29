@@ -453,7 +453,7 @@ struct cSmoothCameraController_s007d_d880 : cICameraControllerBase, cIHandlerBas
     virtual void v19();
     virtual void ConfigUpdated();   // 0x50  @ 0x007dd880
     virtual void v21();
-    virtual void Reset();                // 0x58  @ 0x007de7d0
+    virtual void Reset();                // 0x58  at 0x007de7d0
     virtual void v23();
     virtual void v24();
     virtual void v25();
@@ -612,7 +612,7 @@ struct cSmoothCameraController_s007d_e7d0 : cICameraControllerBase, cIHandlerBas
     virtual void v19();
     virtual void ConfigUpdated();   // 0x50  @ 0x007dd880
     virtual void v21();
-    virtual void Reset();                // 0x58  @ 0x007de7d0
+    virtual void Reset();                // 0x58  at 0x007de7d0
     virtual void v23();
     virtual void v24();
     virtual void v25();

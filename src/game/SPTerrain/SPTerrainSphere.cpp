@@ -4551,7 +4551,7 @@ struct FaceBuilder {
         BuildElem* b = mpBegin;
         if (b != 0 && ((int*)b)[-1] != 0) FreeArr(b);
     }
-    // 0x00fab2b0: eax = pos[4][3], stack = uv[4][2], alpha[4], info{len, segLen, strand}.
+    // At 0x00fab2b0: eax = pos[4][3], stack = uv[4][2], alpha[4], info{len, segLen, strand}.
     // (The original passes pos in EAX; here it is the first stack argument.)
     void AddQuad(const float* pos, const float* uv, const float* alpha, const float* info);
 };
@@ -10467,8 +10467,8 @@ void cQuadVec::Append()
     }
 }
 
-// @ 0x00fab2b0
 namespace SP {
+// @ 0x00fab2b0
 static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSPVector3_s00fa_b2b0* pos, const cSPTexCoord* tc, const float* alpha, const cRibbonPolyInfo* info)
 {
     cCubeMapCoord_s00fa_b2b0 c0 = ToCubeMapCoord(pos[0]);

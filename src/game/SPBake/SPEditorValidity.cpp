@@ -1098,7 +1098,7 @@ bool HasEnoughBlocks(SP::cEditorModel_s004f_3de0* model, uint32_t minBlocks, int
 void TestComplexity(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);           // @ 0x4f1350
 void TestName(void* name, ValidityBits_s004f_3de0& validity);                              // @ 0x4edf40
 void TestBounds(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);               // @ 0x4ef190
-void TestSize(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);                 // @ 0x4f01f0
+void TestSize(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);                 // 0x4f01f0
 void TestVehicleStatsInRange(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);  // @ 0x4f2610
 void TestBudget(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);               // @ 0x4f2210
 void TestFloatingParts(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);        // @ 0x4f3650
@@ -2494,7 +2494,6 @@ bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f8
     return p13;
 }
 
-// @ 0x004f01f0
 enum {
     kValidityTooSmall = 9,
     kValidityTooSmallX = 22,
@@ -2502,6 +2501,7 @@ enum {
     kValidityTooSmallZ = 24,
     kValidityTooSmallAbsoluteZ = 25
 };
+// @ 0x004f01f0
 bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
 {
     BlockVec_s004f_01f0* blocks = &model->mBlocks;

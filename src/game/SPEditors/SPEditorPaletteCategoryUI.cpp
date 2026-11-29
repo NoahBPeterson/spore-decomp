@@ -2602,8 +2602,8 @@ void PageUIVec::insert(PageUIEntry_s005c_3cb0* position, const PageUIEntry_s005c
 }
 }  // namespace SP
 
-// @ 0x005c4500
 namespace SP {
+// @ 0x005c4500
 void cSPPaletteCategoryUI_s005c_4500::PopulateExpansionPackPane(cSPPaletteCategory_s005c_4500*)
 {
   PackVec* packs = GetPackManager()->GetPacks();

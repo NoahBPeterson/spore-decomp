@@ -1144,8 +1144,8 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
 }
 }}}  // namespace EA::XHTML::Layout
 
-// @ 0x008e8af0
 namespace EA { namespace XHTML { namespace Layout {
+// @ 0x008e8af0
 void Block_s008e_8af0::PlaceOutOfFlow(StackingContext_s008e_8af0& sc, Style::StyleState_s008e_8af0& parentStyle)
 {
     using namespace Style;
