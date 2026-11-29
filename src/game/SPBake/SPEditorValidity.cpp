@@ -864,6 +864,7 @@ inline void GetPropertyFloat(cPropertyList_s004f_01f0* pList, uint32_t id, float
         dst = *prop->GetFloat();
 }
 inline float fabsf(float _X) { return (float)fabs((double)_X); }
+inline float __cdecl fabs(float _X) { return (fabsf(_X)); }   // <math.h> C++ fabs(float) overload (x86)
 // ---- items of slice s004f01f0 end
 
 // ---- items of slice s004f1350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1098,7 +1099,7 @@ bool HasEnoughBlocks(SP::cEditorModel_s004f_3de0* model, uint32_t minBlocks, int
 void TestComplexity(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);           // @ 0x4f1350
 void TestName(void* name, ValidityBits_s004f_3de0& validity);                              // @ 0x4edf40
 void TestBounds(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);               // @ 0x4ef190
-void TestSize(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);                 // @ 0x4f01f0
+void TestSize(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);                 // 0x4f01f0
 void TestVehicleStatsInRange(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);  // @ 0x4f2610
 void TestBudget(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);               // @ 0x4f2210
 void TestFloatingParts(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);        // @ 0x4f3650
@@ -2494,7 +2495,6 @@ bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f8
     return p13;
 }
 
-// @ 0x004f01f0
 enum {
     kValidityTooSmall = 9,
     kValidityTooSmallX = 22,
@@ -2502,11 +2502,12 @@ enum {
     kValidityTooSmallZ = 24,
     kValidityTooSmallAbsoluteZ = 25
 };
+// @ 0x004f01f0
 bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
 {
-    BlockVec_s004f_01f0* blocks = &model->mBlocks;
-    Vector3 minSize = Vector3(kMinSizeDefault, kMinSizeDefault, kMinSizeDefault);
-    float minHeight = kMinSizeDefault;
+    BlockVec_s004f_01f0* list = &model->mBlocks;
+    Vector3 m = Vector3(kMinSizeDefault, kMinSizeDefault, kMinSizeDefault);
+    float hi = kMinSizeDefault;
 
     if (validity) {
         validity->set(kValidityTooSmallX, false);
@@ -2516,24 +2517,24 @@ bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
         validity->set(kValidityTooSmallAbsoluteZ, false);
     }
 
-    uint32_t modelType = model->mModelType;
-    AutoRefCount<cPropertyList_s004f_01f0> config;
-    ((cPropertyManager*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(modelType), kEditorConfigGroup,
-                                       config.AsPPointer());
-    if (!config) {
+    uint32_t src = model->mModelType;
+    AutoRefCount<cPropertyList_s004f_01f0> obj;
+    ((cPropertyManager*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(src), kEditorConfigGroup,
+                                       obj.AsPPointer());
+    if (!obj) {
         if (validity)
             validity->set(kValidityTooSmall, true);
         return false;
     }
 
-    if (config) {
-        GetPropertyFloat(config, 0x538b032, minSize[0]);
-        GetPropertyFloat(config, 0x538b033, minSize[1]);
-        GetPropertyFloat(config, 0x538b031, minSize[2]);
-        GetPropertyFloat(config, 0x538b034, minHeight);
+    if (obj) {
+        GetPropertyFloat(obj, 0x538b032, m[0]);
+        GetPropertyFloat(obj, 0x538b033, m[1]);
+        GetPropertyFloat(obj, 0x538b031, m[2]);
+        GetPropertyFloat(obj, 0x538b034, hi);
     }
 
-    if (blocks->size() == 0) {
+    if (list->size() == 0) {
         if (validity) {
             validity->set(kValidityTooSmallX, true);
             validity->set(kValidityTooSmallY, true);
@@ -2544,10 +2545,10 @@ bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
         return true;
     }
 
-    BoundingBox bbox;
-    bool valid = blocks->size() > 0;
-    for (int i = 0, n = (int)blocks->size(); i < n; i++) {
-        cEditorModelBlock block((*blocks)[i]);
+    BoundingBox base;
+    bool ok = list->size() > 0;
+    for (int i = 0, n = (int)list->size(); i < n; i++) {
+        cEditorModelBlock block((*list)[i]);
         AutoRefCount<cPropertyList_s004f_01f0> blockProps =
             ModelManager()->GetPropertyList(block.mInstanceID, block.mGroupID);
         if (!blockProps) {
@@ -2564,18 +2565,19 @@ bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
                 t.SetOffset(block.mPosition);
                 t.SetRotation(MultiplyMatrix(block.mBaseOrientation, block.mOrientation));
                 t.SetScale(block.mScale);
+                ScratchSlots<36>();
                 blockBox.ApplyTransform(t);
-                bbox.Add(blockBox);
+                base.Add(blockBox);
             } else {
-                valid = false;
+                ok = false;
             }
         }
     }
 
-    if (!valid)
+    if (!ok)
         return true;
 
-    if (minHeight > bbox.mMax[2]) {
+    if (hi > base.mMax[2]) {
         if (validity) {
             validity->set(kValidityTooSmallAbsoluteZ, true);
             validity->set(kValidityTooSmall, true);
@@ -2584,7 +2586,7 @@ bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
     }
 
     for (int axis = 0; axis < 3; axis++) {
-        if (minSize[axis] > fabsf(bbox.mMax[axis] - bbox.mMin[axis])) {
+        if (m[axis] > fabs(base.mMax[axis] - base.mMin[axis])) {
             if (validity) {
                 switch (axis) {
                 case 0: validity->set(kValidityTooSmallX, true); break;

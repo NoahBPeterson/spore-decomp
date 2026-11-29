@@ -1,1 +1,0 @@
-0048d010  729  /Od /Oy; complete. MoveBlockLowAngleStacking: same 22 calls/vslots/constants in order, frame 0x390 equal; diffs: inlined setInterpolate4 lacks the this/t slots, fabs return-slot copy, ToSPVector3 temp slots, uninit shape-ptr copies emulated

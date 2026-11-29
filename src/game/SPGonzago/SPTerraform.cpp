@@ -437,8 +437,8 @@ void cCommandTerraform::Execute(cArguments* args)
 		{
 		case 1:
 			{
-				bool enabled = !gCubemap1;
-				gCubemap1 = enabled;
+				gCubemap1 = !gCubemap1;
+				bool enabled = gCubemap1;
 				CubemapState()->mEnabled = enabled;
 			}
 			break;
@@ -492,16 +492,27 @@ void cCommandTerraform::Execute(cArguments* args)
 			{
 				cHallSub* sub = &hall->sub;
 				const Vec3* p = sub->GetPosition();
-				float inv = (float)(1.0 / sqrt((double)(((p->x * p->x + p->y * p->y) + p->z * p->z) + 1e-8f)));
+				float inv = (float)(1.0 / sqrt((double)((float)((double)p->x * p->x + (double)p->y * p->y + (double)p->z * p->z) + 1e-8f)));
+				const float* comp = &p->y;
 				Vec3 delta;
-				delta.x = (p->x * inv) * 35.0f;
-				delta.y = (p->y * inv) * 35.0f;
-				delta.z = (p->z * inv) * 35.0f;
+				delta.x = comp[-1];
+				delta.y = comp[0];
+				delta.z = comp[1];
+				delta.x *= inv;
+				delta.y *= inv;
+				delta.z *= inv;
+				delta.x *= 35.0f;
+				delta.y *= 35.0f;
+				delta.z *= 35.0f;
 				const Vec3* q = sub->GetPosition();
+				Vec3 pos;
+				pos.x = q->x;
+				pos.y = q->y;
+				pos.z = q->z;
 				Vec3 target;
-				target.x = q->x + delta.x;
-				target.y = q->y + delta.y;
-				target.z = q->z + delta.z;
+				target.x = pos.x + delta.x;
+				target.y = pos.y + delta.y;
+				target.z = pos.z + delta.z;
 				cUfoState* ufo = GetUFOSimulator()->GetPlayerInventory();
 				if (ufo)
 				{
@@ -536,31 +547,30 @@ void cCommandTerraform::Execute(cArguments* args)
 		if (mgr)
 		{
 			Vec3 t1, t2, t3, t4, t5, t6;
-			Vec3* r;
 			switch (kind)
 			{
 			case 1:
-				r = mgr->Eradicate123(&t1, n, 0x6d60a1cc, 0);
-				goto apply123;
+				v = *mgr->Eradicate123(&t1, n, 0x6d60a1cc, 0);
+				mgr->Apply123(&v, 0);
+				break;
 			case 2:
-				r = mgr->Eradicate123(&t2, n, 0x029c388a, 0);
-				goto apply123;
+				v = *mgr->Eradicate123(&t2, n, 0x029c388a, 0);
+				mgr->Apply123(&v, 0);
+				break;
 			case 3:
-				r = mgr->Eradicate123(&t3, n, 0x3a8be428, 0);
-			apply123:
-				v = *r;
+				v = *mgr->Eradicate123(&t3, n, 0x3a8be428, 0);
 				mgr->Apply123(&v, 0);
 				break;
 			case 4:
-				r = mgr->Eradicate45(&t4, n, 0, 0);
-				goto apply456;
+				v = *mgr->Eradicate45(&t4, n, 0, 0);
+				mgr->Apply456(&v, 0);
+				break;
 			case 5:
-				r = mgr->Eradicate45(&t5, n, 1, 0);
-				goto apply456;
+				v = *mgr->Eradicate45(&t5, n, 1, 0);
+				mgr->Apply456(&v, 0);
+				break;
 			case 6:
-				r = mgr->Eradicate6(&t6, n, 0);
-			apply456:
-				v = *r;
+				v = *mgr->Eradicate6(&t6, n, 0);
 				mgr->Apply456(&v, 0);
 				break;
 			default:

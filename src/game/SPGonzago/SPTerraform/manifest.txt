@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTerraform.cpp  ?Execute@cCommandTerraform@@QAEXPAUcArguments@@@Z  01049040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
