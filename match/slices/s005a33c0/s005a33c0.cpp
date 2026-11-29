@@ -2,6 +2,7 @@
 // Module flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast.
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"
 
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
@@ -85,16 +86,7 @@ void Wrapper::FUN_005a4200(bool flag)
 // SP::cEditorCameraController auto-zoom (retail layout; offsets from the disassembly,
 // names from the dev PDB / ModAPI EditorCamera.h).
 // ===========================================================================
-inline float Clamp(float x, float lo, float hi)
-{
-    __asm {
-        movss xmm0, x
-        maxss xmm0, lo
-        minss xmm0, hi
-        movss x, xmm0
-    }
-    return x;
-}
+// Clamp: SseClamp in match/include/sse_helpers.h (the vetted maxss/minss clamp)
 
 struct cSPVector3 {
     float x, y, z;
@@ -268,7 +260,7 @@ void cEditorCameraController::UpdateAutoZoom(cSPEditorModel* model, uint32_t del
     if (mpViewer == 0 || mbFOVisCurrent)
         return;
 
-    float rate = Clamp((float)deltaMs * 0.008f, 0.01f, 1.0f);
+    float rate = SseClamp((float)deltaMs * 0.008f, 0.01f, 1.0f);
 
     float fov = mFieldOfView;
     mpViewer->SetViewAngle(fov);
@@ -282,8 +274,7 @@ void cEditorCameraController::UpdateAutoZoom(cSPEditorModel* model, uint32_t del
     cFrustumCull narrowCull;
     narrowCull.Set(narrow);
 
-    int count = model->GetBlockCount();
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0, count = model->GetBlockCount(); i < count; ++i) {
         cSPEditorBlock* block = model->GetBlock(i);
         if (block == 0 || block->IsFlagSet(2))
             continue;
@@ -316,8 +307,7 @@ void cEditorCameraController::UpdateAutoZoom(cSPEditorModel* model, uint32_t del
     }
 
     bool allOutside = true;
-    count = model->GetBlockCount();
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0, count = model->GetBlockCount(); i < count; ++i) {
         cSPEditorBlock* block = model->GetBlock(i);
         if (block == 0 || block->IsFlagSet(2))
             continue;
@@ -363,7 +353,7 @@ void cEditorCameraController::Update(int nDeltaTime, App::cViewer* pViewer)
     float fDelta = (float)(uint32_t)nDeltaTime;
     mpViewer = pViewer;
 
-    float rate = Clamp(fDelta * 0.008f, 0.01f, 1.0f);
+    float rate = SseClamp(fDelta * 0.008f, 0.01f, 1.0f);
 
     if (mfNearClip > 0.0f)
         pViewer->SetNearClip(mfNearClip);
