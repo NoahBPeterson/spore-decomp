@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCelestialBody.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <intrin.h>
 #include "game/types.h"
 extern "C" char g_13eb384[];
 extern "C" char g_1467e6c[];
@@ -434,15 +435,23 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
   if (!((char(__thiscall*)(IRef*))VT(mEffect, 0x10))(mEffect))
     return;
 
-  OrbitFrame frame;
+  struct TransformFrame {
+    unsigned short mFlags;
+    unsigned short mSerial;
+    cSPVector3_s00bd_5ea0 mOrigin;
+    float mScale;
+    Matrix3f mBasis;
+  };
+
+  TransformFrame frame;
   frame.mFlags = 0;
   frame.mSerial = 0;
   frame.mOrigin.x = gOrbitEye_168bce8[0];
   frame.mOrigin.y = gOrbitEye_168bce8[1];
   frame.mOrigin.z = gOrbitEye_168bce8[2];
-  frame.mBasis.m[0] = 1.0f;
+  frame.mScale = 1.0f;
   frame.mBasis.Assign(gOrbitBasis_168bcc4);
-  ((void(__thiscall*)(IRef*, OrbitFrame*))VT(mEffect, 0x20))(mEffect, &frame);
+  ((void(__thiscall*)(IRef*, TransformFrame*))VT(mEffect, 0x20))(mEffect, &frame);
 
   if (mType == kComet) {
     cSPVector3_s00bd_5ea0 up;
@@ -460,9 +469,11 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
   }
 
   frame.mOrigin = mPosition;
+  IRef* eff = mEffect;
   frame.mFlags |= 4;
   frame.mSerial++;
-  ((void(__thiscall*)(IRef*, OrbitFrame*))VT(mEffect, 0x18))(mEffect, &frame);
+  _ReadWriteBarrier();
+  ((void(__thiscall*)(IRef*, TransformFrame*))VT(eff, 0x18))(eff, &frame);
 }
 
 // @ 0x0132b6b0
