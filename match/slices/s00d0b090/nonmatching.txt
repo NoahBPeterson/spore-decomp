@@ -5,4 +5,3 @@
 00d0b710  877  equiv FAIL (forces/reads pointers random inputs cannot supply); body written from card, inlined snap-point scoring loop not reproduced. flags /O2 /MD /Gy /TP /arch:SSE
 00d0ba80  333  equiv FAIL (fake-call: EffectsManager/PlanetModel stubs); orientation-transform staging not reproduced. flags /O2 /MD /Gy /TP /arch:SSE
 00d0bbd0  280  equiv FAIL (faults in BuildSurfaceOrientation stub); same transform staging as 00d0ba80. flags /O2 /MD /Gy /TP /arch:SSE
-00d0bd60  97  equiv FAIL (writes via tree pointers random inputs cannot supply); register allocation differs only. flags /O2 /MD /Gy /TP /arch:SSE

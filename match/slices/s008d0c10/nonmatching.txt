@@ -1,5 +1,4 @@
 008d1590 101 util_FixMul(a,b): 16.16 fixed multiply via four 16-bit partial products; equal results, register allocation differs. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (400 valid, 100.0% coverage)
-008d1670 72 util_ShortFracMul(a,b): 16.16 x 2.14 fixed multiply; same math, regalloc/imul scheduling differs. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (400 valid, 100.0% coverage)
 008d1890 158 util_ComputeIntersection(...): segment intersection via util_FixDiv/FixMul; same results, regalloc differs. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (400 valid, 73.7% coverage)
 008d0c10 997 FF_New_sfntClass: sfnt class factory (setjmp/alloc/init/variant-dispatch); block layout and regalloc differ. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (90 valid, 5.3% coverage)
 008d10f0 11 tsi_NewCustomSizeMemhandler: alloc handler + slot table + init flag array; error-tail instruction scheduling differs. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid, fault)

@@ -955,30 +955,30 @@ unsigned int __stdcall FUN_0080b170(void* actor, char mode, float a, float b, fl
 }
 
 // @ 0x0080b2d0
-RecC* copyBack(void* unused, RecC* begin, RecC* end, RecC* dst)
+RecC* copyBack(RecC* begin, RecC* end, RecC* dst)
 {
-    (void)unused;
-    if (end == begin)
+    if (end != begin) {
+        do {
+            --end;
+            --dst;
+            *dst = *end;
+        } while (end != begin);
         return dst;
-    do {
-        --end;
-        --dst;
-        *dst = *end;
-    } while (end != begin);
+    }
     return dst;
 }
 
 // @ 0x0080b340
-RecC* copyFwd(void* unused, RecC* begin, RecC* end, RecC* dst)
+RecC* copyFwd(RecC* begin, RecC* end, RecC* dst)
 {
-    (void)unused;
-    if (begin == end)
+    if (begin != end) {
+        do {
+            *dst = *begin;
+            ++begin;
+            ++dst;
+        } while (begin != end);
         return dst;
-    do {
-        *dst = *begin;
-        ++begin;
-        ++dst;
-    } while (begin != end);
+    }
     return dst;
 }
 

@@ -2,3 +2,4 @@
 slices/s004b4930/s004b4930.cpp  ?Release@C70@@  004b4f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s004b4930/s004b4930.cpp  ?Reset@Tree@@  004b5030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s004b4930/s004b4930.cpp  ?Init@C540@@  004b5540  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s004b4930/s004b4930.cpp  ?FUN_004b52b0@Float3Cmp@@QAE_NPAM@Z  004b52b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

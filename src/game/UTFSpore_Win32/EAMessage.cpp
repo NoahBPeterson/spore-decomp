@@ -673,23 +673,26 @@ void Deque_s0088_3730::pushBackAux(const Message_s0088_3730* value)
 // @ 0x00884550
 bool MessageQueue_s0088_3730::GetNextMessage(Message_s0088_3730* out)
 {
+    DequeIter_s0088_3730& it = this->mQueue.itBegin;
     Message_s0088_3730* p = this->mQueue.itBegin.cur;
-    if (p == this->mQueue.itEnd.cur)
-        return false;
-    *out = *p;
-    Message_s0088_3730* next = p + 1;
-    if (next != this->mQueue.itBegin.end) {
-        this->mQueue.itBegin.cur = next;
+    if (p != this->mQueue.itEnd.cur) {
+        *out = *p;
+        Message_s0088_3730* next = this->mQueue.itBegin.cur + 1;
+        if (next != this->mQueue.itBegin.end) {
+            this->mQueue.itBegin.cur = next;
+            return true;
+        }
+        if (this->mQueue.itBegin.beg != 0)
+            e_opdel(this->mQueue.itBegin.beg);
+        void** a = this->mQueue.itBegin.arr + 1;
+        this->mQueue.itBegin.arr = a;
+        Message_s0088_3730* nb = (Message_s0088_3730*)a[0];
+        this->mQueue.itBegin.beg = nb;
+        this->mQueue.itBegin.end = nb + 8;
+        it.cur = it.beg;
         return true;
     }
-    if (this->mQueue.itBegin.beg != 0)
-        e_opdel(this->mQueue.itBegin.beg);
-    ++this->mQueue.itBegin.arr;
-    Message_s0088_3730* nb = (Message_s0088_3730*)this->mQueue.itBegin.arr[0];
-    this->mQueue.itBegin.beg = nb;
-    this->mQueue.itBegin.end = nb + 8;
-    this->mQueue.itBegin.cur = nb;
-    return true;
+    return false;
 }
 
 // @ 0x008845d0
