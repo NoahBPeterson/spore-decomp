@@ -137,15 +137,12 @@ void Ability::Dispose()
 // @ 0x004fd5e0
 void Vec16::push_back(const void* val)
 {
+    struct E16 {
+        uint32_t w[4];
+        static __forceinline void* operator new(unsigned int, void* p) { return p; }
+    };
     if (mpEnd < mpCapacity) {
-        char* p = mpEnd;
-        mpEnd += 0x10;
-        if (p) {
-            *(uint32_t*)(p + 0x0) = *(const uint32_t*)((const char*)val + 0x0);
-            *(uint32_t*)(p + 0x4) = *(const uint32_t*)((const char*)val + 0x4);
-            *(uint32_t*)(p + 0x8) = *(const uint32_t*)((const char*)val + 0x8);
-            *(uint32_t*)(p + 0xc) = *(const uint32_t*)((const char*)val + 0xc);
-        }
+        new ((*(E16**)&mpEnd)++) E16(*(const E16*)val);
     } else {
         f_004fd9a0(mpEnd, val);
     }

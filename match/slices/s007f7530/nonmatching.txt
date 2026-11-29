@@ -1,4 +1,3 @@
-007f78c0 47  complete; loop register allocation (ebx/edi vs ebp/esi) differs
 007f7c00 162  complete copy_backward of cAnimationInfo; register schedule differs
 007f7ce0 143  complete fill/copy of cAnimInfo from one source; register schedule differs
 007f7670 42  complete OscillatingFill wrapper; FUN_007f6170 is (out,total,type,-1.0f,1,1,ratio,0.0f) and the wrapper's floats are (type,duration,from); remaining diff is /O2 SSE scheduling [equiv: PASS 377 valid, 100% cov]

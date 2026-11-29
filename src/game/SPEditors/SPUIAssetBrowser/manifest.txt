@@ -33,3 +33,4 @@
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?SetWebBrowserVisibility@cSPUIAssetBrowser@SP@@QAEX_NI@Z  00644b90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Fn_c50@Browser@@QAEXDII@Z  00644c50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?UninitFillN@@YAXPAUEnt20@@IPBU1@@Z  00645510  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FindOrInsert@MapFindInsert@@QAEPAIPAI@Z  00646f40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

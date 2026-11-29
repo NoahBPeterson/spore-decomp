@@ -58,7 +58,6 @@ extern "C" void* __cdecl QuaternionFromFacingAndUp(float* a, float* b, void* c);
 extern "C" double __cdecl eaftol_floor(double);                     // 0x011e0906 (iat floor)
 
 struct Layout { void* FindWindowByID(unsigned id, char flag); };    // 0x008105b0, ret 8
-namespace SP { int __fastcall sGetSourceLevel(void* unused, int level); } // 0x00e4ee60
 
 static inline int* LevelEntry(int level) {
   if (level == 1000) return gLvlTable1000;
@@ -69,6 +68,11 @@ static inline int* LevelEntry(int level) {
   }
   return &gLvlTableA[i * 7];
 }
+
+// SP::sGetSourceLevel (0x00e4ee60) is a same-TU static in the original: its callers pass only the level, in EDX,
+// and never load ECX. A same-TU static stand-in gets that private convention (codegen.md 6.3), as
+// match/slices/s00e50810 does for its matched 0x00e516c0.
+static __declspec(noinline) int __fastcall SP_sGetSourceLevel(int, int level) { return *LevelEntry(level); } // 0x00e4ee60
 
 static inline float SqrtF(float x) {
   return (float)sqrt((double)x);
@@ -447,30 +451,40 @@ void FUN_00e57260(int* p, int a1, float a2) {
 
 // @ 0x00e57340
 int FUN_00e57340(char* cell) {
+  struct Clamp {
+    static const int& Max(const int& a, const int& b) { return (a < b) ? b : a; }
+    static const int& Min(const int& a, const int& b) { return (b < a) ? b : a; }
+  };
+  char* g = G;
   int src = *(int*)(cell + 0x358);
   if (src == -1) {
-    char* lvlObj = *(char**)(G + 0x5190);
-    src = SP::sGetSourceLevel(lvlObj, *(int*)(lvlObj + 0x1c));
+    char* lvlObj = *(char**)(g + 0x5190);
+    src = SP_sGetSourceLevel(0, *(int*)(lvlObj + 0x1c));
   }
-  int level = *(int*)(*(char**)(G + 0x5190) + 0x1c);
+  int level = *(int*)(*(char**)(g + 0x5190) + 0x1c);
   int v = (src - *LevelEntry(level)) + 2;
-  return v < 1 ? 0 : (v > 4 ? 4 : v);
+  return Clamp::Min(Clamp::Max(0, v), 4);
 }
 
 // @ 0x00e573e0
 int FUN_00e573e0(char* a, char* b) {
+  struct Clamp {
+    static const int& Max(const int& a, const int& b) { return (a < b) ? b : a; }
+    static const int& Min(const int& a, const int& b) { return (b < a) ? b : a; }
+  };
+  char* g = G;
   int la = *(int*)(a + 0x358);
   if (la == -1) {
-    char* lvlObj = *(char**)(G + 0x5190);
-    la = SP::sGetSourceLevel(lvlObj, *(int*)(lvlObj + 0x1c));
+    char* lvlObj = *(char**)(g + 0x5190);
+    la = SP_sGetSourceLevel(0, *(int*)(lvlObj + 0x1c));
   }
   int lb = *(int*)(b + 0x358);
   if (lb == -1) {
-    char* lvlObj = *(char**)(G + 0x5190);
-    lb = SP::sGetSourceLevel(lvlObj, *(int*)(lvlObj + 0x1c));
+    char* lvlObj = *(char**)(g + 0x5190);
+    lb = SP_sGetSourceLevel(0, *(int*)(lvlObj + 0x1c));
   }
   int v = (lb - la) + 2;
-  return v < 1 ? 0 : (v > 4 ? 4 : v);
+  return Clamp::Min(Clamp::Max(0, v), 4);
 }
 
 // @ 0x00e57460
