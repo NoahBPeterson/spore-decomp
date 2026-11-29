@@ -377,7 +377,10 @@ def all_rows():
 
 def record(src, sym, va, flags, directives, fp):
     """Write the equivalent.txt row, equivalent/<va>.json and equivalent/<va>.c2force next to match/<src>."""
-    d = os.path.dirname(os.path.join(ROOT, "match", src))
+    path = os.path.normpath(os.path.join(ROOT, "match", src))
+    d = os.path.dirname(path)
+    if os.path.relpath(path, ROOT).startswith(os.path.join("src", "game") + os.sep):
+        d = os.path.splitext(path)[0]          # a module's lists live in the directory named after its file
     os.makedirs(os.path.join(d, "equivalent"), exist_ok=True)
     rows_file = os.path.join(d, "equivalent.txt")
     dst = directives_path(rows_file, va)
@@ -437,7 +440,9 @@ def main():
     va = int(a.va, 16)
     if va not in fps:
         sys.exit("no fingerprint for %08x" % va)
-    if a.src.startswith(("match/", "/")) or ".." in a.src.split("/"):
+    full = os.path.realpath(os.path.join(ROOT, "match", a.src))
+    if a.src.startswith(("match/", "/")) or not any(full.startswith(os.path.realpath(os.path.join(ROOT, *d)) + os.sep)
+                                                    for d in (("match",), ("src", "game"))):
         sys.exit("SRC is relative to match/ (slices/s00abcdef/s00abcdef.cpp, ../src/game/...)")
     if a.minimize:
         lines = minimize(a.src, a.sym, a.flags, a.directives, fps[va])
