@@ -970,10 +970,9 @@ void* __cdecl FUN_006309e0(void* out, const short* lhs, const WStr* rhs)
   const short* p = lhs;
   while (*p) ++p;
   int n = (int)(p - lhs);
-  int len = (int)(rhs->end - rhs->begin) >> 1;
+  int total = (int)(rhs->end - rhs->begin) + n;
   WStr* o = (WStr*)out;
   o->begin = 0; o->end = 0; o->cap = 0;
-  int total = len + n;
   o->AllocateSelf(total + 1);
   *o->end = 0;
   o->Append(lhs, lhs + n);
