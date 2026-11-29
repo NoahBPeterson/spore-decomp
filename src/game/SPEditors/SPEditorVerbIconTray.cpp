@@ -757,7 +757,7 @@ class cSPEditorVerbIconTray_s005e_7830 : public EA::UTFWin::IWinProc_s005e_7830,
   void SetVerbIconSize();                                      // 0x5e6030
   void SetLevelText(float level);                              // 0x5e7030
   cSPEditorVerbIcon_s005e_7830* FUN_005e8130(int index, cSPVerbIconLayout* layout);   // 0x5e8130
-  void Init(IWindow_s005e_7830* parent, Key_s005e_7830 trayKey, uint32_t justification, bool animateIcons, int unused);   // @ 0x5e7830
+  void Init(IWindow_s005e_7830* parent, Key_s005e_7830 trayKey, uint32_t justification, bool animateIcons, int unused);   // 0x5e7830
 };
 }
 namespace SP {
@@ -1202,8 +1202,8 @@ void IconVector<AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830> >::Resize(
 }
 }  // namespace SP
 
-// @ 0x005e7830
 namespace SP {
+// @ 0x005e7830
 void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005e_7830 trayKey, uint32_t justification, bool animateIcons, int unused)
 {
   mTrayKey = trayKey;
@@ -1310,12 +1310,12 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
   }
 
   Math::Rectangle_s005e_7830 area = mWinRoot->GetArea();
-  mAnimateIcons = animateIcons;
-  float width = area.x2 - area.x1;
-  float height = area.y2 - area.y1;
   mMaxArea.x1 = 0.0f;
+  float width = area.x2 - area.x1;
   mMaxArea.x2 = width;
   mMaxArea.y1 = 0.0f;
+  float height = area.y2 - area.y1;
+  mAnimateIcons = animateIcons;
   mMaxArea.y2 = height;
   mResizeStyle = 0;
   mOriginalHeight = height;
@@ -1354,8 +1354,10 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
 
   mLevelTotal = 0.0f;
   mBaseStat.Init(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-  if (mWinLevel)
-    mBaseTextColor = GetLevelColor(mWinLevel);
+  if (mWinLevel) {
+    IWindow_s005e_7830* const& level = mWinLevel.mpObject;
+    mBaseTextColor = (level ? level->FindChild(0xf15f4bd) : 0)->GetColor();
+  }
   else
     mBaseTextColor = 0xffffffff;
   SetLevelText(mLevelTotal);
