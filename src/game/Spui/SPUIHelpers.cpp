@@ -37,7 +37,7 @@ struct Helper {
     void   H70(void*, void*);
     void   Hf0(float, float);
     void   Hc0(int);
-    void   H40(void*, float, float, void*);
+    void   ScreenToWindow(float, float, float*, float*);   // 0x00813040
     void   Hb0();
     float  H70b();
 };
@@ -1179,10 +1179,10 @@ void UpdateMouseFocus(int v)
     WMObj()->Hc0(v);
 }
 
-// 0x00804f80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00804f80/s00804f80.cpp
-void Help2(void* a, float f, float g, void* b)
+// @ 0x00804f80
+void ScreenToWindow(float x, float y, float* outX, float* outY)
 {
-    WMObj()->H40(a, f, g, b);
+    WMObj()->ScreenToWindow(x, y, outX, outY);
 }
 
 // @ 0x00804fc0
