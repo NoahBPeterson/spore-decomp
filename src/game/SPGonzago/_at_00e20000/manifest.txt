@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/_at_00e20000.cpp  ??0PatchMgr@@QAE@XZ  00e20780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?HandleAssetMessage@cSPUIAssetDiscoveryManager@@QAE_NIPBX@Z  00e2feb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?DoAllocateNode@AssetCardMap_e2fda0@@QAEPAUAssetCardEntry_e2fda0@@ABUAssetCardValue_e2fda0@@@Z  00e2fda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?pop_front@TransactionDeque_e2fd40@@QAEXXZ  00e2fd40  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

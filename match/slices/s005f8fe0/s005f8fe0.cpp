@@ -259,10 +259,15 @@ pair<IterW, bool> SetWStr::DoInsertValue(const WStr& value, true_type) {
   uint32 h = 0x811c9dc5u;
   uint32 ch;
   while ((ch = (uint32)*cp++) != 0) h = (h * 16777619u) ^ ch;
-  uint32 n = h % mnBucketCount;
-  NodeW* const pNode = DoFindNode(mpBucketArray[n], value);
+  const uint32 nBuckets = mnBucketCount;
+  uint32 n = h % nBuckets;
+  __assume(n < nBuckets);
+  NodeW** const pBucket = mpBucketArray + n;
+  NodeW* const pNode = DoFindNode(*pBucket, value);
   if (pNode == 0) {
-    const prime_rehash_policy::RehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+    const uint32 nElems = mnElementCount;
+    __assume(nElems != 0xffffffffu);
+    const prime_rehash_policy::RehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, nElems, 1);
     NodeW* const pNodeNew = DoAllocateNode(value);
     if (bRehash.first) {
       n = h % bRehash.second;
@@ -273,7 +278,7 @@ pair<IterW, bool> SetWStr::DoInsertValue(const WStr& value, true_type) {
     ++mnElementCount;
     return pair<IterW, bool>(IterW(pNodeNew, mpBucketArray + n), true);
   }
-  return pair<IterW, bool>(IterW(pNode, mpBucketArray + n), false);
+  return pair<IterW, bool>(IterW(pNode, pBucket), false);
 }
 
 // =============================================================================================
