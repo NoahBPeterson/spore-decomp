@@ -453,7 +453,7 @@ struct cSmoothCameraController_s007d_d880 : cICameraControllerBase, cIHandlerBas
     virtual void v19();
     virtual void ConfigUpdated();   // 0x50  @ 0x007dd880
     virtual void v21();
-    virtual void Reset();                // 0x58  @ 0x007de7d0
+    virtual void Reset();                // 0x58  at 0x007de7d0
     virtual void v23();
     virtual void v24();
     virtual void v25();
@@ -612,7 +612,7 @@ struct cSmoothCameraController_s007d_e7d0 : cICameraControllerBase, cIHandlerBas
     virtual void v19();
     virtual void ConfigUpdated();   // 0x50  @ 0x007dd880
     virtual void v21();
-    virtual void Reset();                // 0x58  @ 0x007de7d0
+    virtual void Reset();                // 0x58  at 0x007de7d0
     virtual void v23();
     virtual void v24();
     virtual void v25();
@@ -1440,7 +1440,6 @@ void cSmoothCameraController_s007d_e7d0::Reset()
     mViewSlope = 0.7f;
     mStartMouseWheelLevel = 0;
     mDraggedVelocity = g_kVec3Zero3_s007d_e7d0;
-    mBufferedHeading.mTarget = g_kPiOver4;
     mPositionInterpolationSteps = 7;
     mTranslationInputVelocity = 1.0f;
     mReadFromStream = false;
@@ -1449,6 +1448,7 @@ void cSmoothCameraController_s007d_e7d0::Reset()
     mBufferedSubjectPosition.mMinChange = 0.01f;
     mBufferedLookAtPosition.mSteps = 7;
     mBufferedLookAtPosition.mMinChange = 0.01f;
+    mBufferedHeading.mTarget = 0.7853982f;
     mBufferedHeading.mSteps = 8;
     mBufferedHeading.mMinChange = 0.01f;
     mBufferedDistanceAlongCurve.mSteps = 7;
@@ -1476,6 +1476,11 @@ void cSmoothCameraController_s007d_e7d0::Reset()
     mRotationPitchRatioMax = 1.0f;
     mContinuousRotationScaling = 0.003f;
 
+    static const float kZoom[5]     = { 68.0f, 49.0f, 28.0f, 18.3f, 12.0f };
+    static const float kFarClip[5]  = { 500.0f, 500.0f, 500.0f, 500.0f, 500.0f };
+    static const float kMinPitch[5] = { 30.0f, 26.0f, 22.5f, 19.0f, 15.0f };
+    static const float kMaxPitch[5] = { 40.0f, 45.0f, 50.0f, 55.0f, 60.0f };
+
     FloatVec_s007d_e7d0 zoom(5, 0);       // zoom distances
     FloatVec_s007d_e7d0 fov(5, 0);        // FOV levels (radians)
     FloatVec_s007d_e7d0 nearClip(5, 0);
@@ -1483,16 +1488,16 @@ void cSmoothCameraController_s007d_e7d0::Reset()
     FloatVec_s007d_e7d0 minPitch(5, 0);   // degrees
     FloatVec_s007d_e7d0 maxPitch(5, 0);   // degrees
 
-    zoom[0] = 68.0f; fov[0] = 0.56199604f; nearClip[0] = 1.0f; farClip[0] = 500.0f;
-    minPitch[0] = 30.0f; maxPitch[0] = 40.0f;
-    zoom[1] = 49.0f; fov[1] = 0.49916416f; nearClip[1] = 1.0f; farClip[1] = 500.0f;
-    minPitch[1] = 26.0f; maxPitch[1] = 45.0f;
-    zoom[2] = 28.0f; fov[2] = 0.40142572f; nearClip[2] = 1.0f; farClip[2] = 500.0f;
-    minPitch[2] = 22.5f; maxPitch[2] = 50.0f;
-    zoom[3] = 18.3f; fov[3] = 0.3892084f; nearClip[3] = 1.0f; farClip[3] = 500.0f;
-    minPitch[3] = 19.0f; maxPitch[3] = 55.0f;
-    zoom[4] = 12.0f; fov[4] = 0.38048175f; nearClip[4] = 1.0f; farClip[4] = 500.0f;
-    minPitch[4] = 15.0f; maxPitch[4] = 60.0f;
+    zoom[0] = kZoom[0]; fov[0] = 0.56199604f; nearClip[0] = 1.0f; farClip[0] = kFarClip[0];
+    minPitch[0] = kMinPitch[0]; maxPitch[0] = kMaxPitch[0];
+    zoom[1] = kZoom[1]; fov[1] = 0.49916416f; nearClip[1] = 1.0f; farClip[1] = kFarClip[1];
+    minPitch[1] = kMinPitch[1]; maxPitch[1] = kMaxPitch[1];
+    zoom[2] = kZoom[2]; fov[2] = 0.40142572f; nearClip[2] = 1.0f; farClip[2] = kFarClip[2];
+    minPitch[2] = kMinPitch[2]; maxPitch[2] = kMaxPitch[2];
+    zoom[3] = kZoom[3]; fov[3] = 0.3892084f; nearClip[3] = 1.0f; farClip[3] = kFarClip[3];
+    minPitch[3] = kMinPitch[3]; maxPitch[3] = kMaxPitch[3];
+    zoom[4] = kZoom[4]; fov[4] = 0.38048175f; nearClip[4] = 1.0f; farClip[4] = kFarClip[4];
+    minPitch[4] = kMinPitch[4]; maxPitch[4] = kMaxPitch[4];
 
     FloatVec_s007d_e7d0 orient(8, 0);     // discrete orientations (radians)
     orient[0] = 0.17453292f; orient[1] = 0.9599311f; orient[2] = 1.7453293f; orient[3] = 2.5307274f;
