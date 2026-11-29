@@ -440,7 +440,9 @@ def main():
     va = int(a.va, 16)
     if va not in fps:
         sys.exit("no fingerprint for %08x" % va)
-    if a.src.startswith(("match/", "/")) or ".." in a.src.split("/"):
+    full = os.path.realpath(os.path.join(ROOT, "match", a.src))
+    if a.src.startswith(("match/", "/")) or not any(full.startswith(os.path.realpath(os.path.join(ROOT, *d)) + os.sep)
+                                                    for d in (("match",), ("src", "game"))):
         sys.exit("SRC is relative to match/ (slices/s00abcdef/s00abcdef.cpp, ../src/game/...)")
     if a.minimize:
         lines = minimize(a.src, a.sym, a.flags, a.directives, fps[va])
