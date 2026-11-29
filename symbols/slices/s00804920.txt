@@ -7,7 +7,7 @@
 00804ed0 FUN_00804ed0  # WindowManager wrapper -> 0x00812f70
 00804f10 FUN_00804f10  # WindowManager wrapper -> 0x00812ff0
 00804f50 ?UpdateMouseFocus@@YAXH@Z  # UpdateMouseFocus migrated from s00804920 (verbatim, slice spelling)
-00804f80 ?Help2@@YAXPAXMM0@Z  # Help2 migrated from s00804920 (verbatim, slice spelling)
+00804f80 ?ScreenToWindow@@YAXMMPAM0@Z  # ScreenToWindow(float x, float y, float* outX, float* outY): retail loads arguments 1 and 2 as floats (#706)
 00804fc0 ?SetWindowAlpha@SPUIHelpers@@YAXPAVIWindow@UTFWin@EA@@M@Z  # SPUIHelpers::SetWindowAlpha migrated from s00804920
 00805040 ?GetAlpha@@YAMPAH@Z  # GetAlpha migrated from s00804920 (verbatim, slice spelling)
 00805080 ?GetElapsedSeconds@SPUIHelpers@@YAMXZ  # SPUIHelpers::GetElapsedSeconds migrated from s00804920
