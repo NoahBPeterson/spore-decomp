@@ -23,19 +23,8 @@ typedef unsigned int u32;
 typedef unsigned long long u64;
 typedef unsigned char u8;
 
-// float -> int rounding up (the module's asm helper; cvtss2si + cmovb)
-__forceinline int CeilToInt(float f)
-{
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        add      ecx, 1
-        ucomiss  xmm1, xmm0
-        cmovb    eax, ecx
-    }
-}
+// float -> int rounding up: the reviewed SseCeilToInt (cvtss2si + cmovb)
+#include "sse_helpers.h"
 
 struct Vector3 {
     float x, y, z;
@@ -440,12 +429,13 @@ void cHerd::Update(int ms)
             if (arch)
                 adultFrac = arch->mFactor;
         }
-        int wanted = CeilToInt((float)mTargetHerdSize * adultFrac);
+        int wanted = SseCeilToInt((float)mTargetHerdSize * adultFrac);
         if (guardCandidate && mNumGuards > wanted && !TestBit(guardCandidate->mGeneralFlags, 9) &&
             !TestBit(guardCandidate->mGeneralFlags, 8))
             ((void (__thiscall*)(void*, int))(*(void***)guardCandidate)[0xe8 / 4])(guardCandidate, 1);
 
-        if (!FUN_00d99500(mpHerdMom.mpObject) || !FUN_00c6af40(mpHerdMom.mpObject, this)) {
+        cSPCreatureAnimal* curMom = mpHerdMom.mpObject;
+        if (!FUN_00d99500(curMom) || !FUN_00c6af40(mpHerdMom.mpObject, this)) {
             const Vector3* home;
             cSPCreatureAnimal* mom = mpHerdMom.mpObject;
             if (mom && mom->GetFlag135() && mom->GetFlagB5E())
@@ -458,7 +448,8 @@ void cHerd::Update(int ms)
             idx = 0;
             if (0 < mHerd.size()) {
                 do {
-                    cSPCreatureAnimal* c = FUN_00d99500(mHerd.mpBegin[idx].mpObject);
+                    cSPCreatureAnimal* member = mHerd.mpBegin[idx].mpObject;
+                    cSPCreatureAnimal* c = FUN_00d99500(member);
                     if (FUN_00c6af40(c, this) &&
                         (best == 0 || DistSq(c->Spatial()->GetPosition(), &homePos) < bestDist)) {
                         best = c;
@@ -494,23 +485,20 @@ void cHerd::Update(int ms)
             int x;
             {
                 int y = g_maxEggs;
-                x = mTargetHerdSize - mHerd.size();
-                const int* p = (x < y) ? &x : &y;
-                x = *p - (int)(mEggs.mpEnd - mEggs.mpBegin);
+                int room = mTargetHerdSize - mHerd.size();
+                x = *((room < y) ? &room : &y) - (int)(mEggs.mpEnd - mEggs.mpBegin);
             }
             if (x > 0) {
                 cSPTimer* t = &mEggTimer;
-                if (t->IsRunning()) {
-                    u64 el = t->GetElapsedTime();
-                    if (el > (u64)mRespawnRate) {
+                if (t->IsRunning() && t->GetElapsedTime() > (u64)mRespawnRate) {
                         t->Stop();
                         bool bDone = false;
                         if (mpEggLayer.mpObject && mpEggLayer.mpObject->GetValue2c70()) {
                             bDone = true;
                         } else {
+                            float minD = 3.402823466e+38f;
                             AutoRefCount<cSPCreatureAnimal>* it = mHerd.mpBegin;
                             AutoRefCount<cSPCreatureAnimal>* end = mHerd.mpEnd;
-                            float minD = 3.402823466e+38f;
                             for (; it != end; ++it) {
                                 cSPCreatureAnimal* c = it->mpObject;
                                 if (FUN_00c699a0(c, this)) {
@@ -540,15 +528,12 @@ void cHerd::Update(int ms)
                                     mpSpeciesProfile, flag, this, 0, 1);
                             }
                         }
-                        goto afterSpawn;
-                    }
-                }
-                if (!t->IsRunning())
+                } else if (!t->IsRunning()) {
                     t->Restart();
+                }
             }
         }
     }
-afterSpawn:
 
     // eggs
     {

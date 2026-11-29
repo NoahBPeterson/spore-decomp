@@ -340,9 +340,10 @@ float ColorFit::Fit(Vec3_s008a_6430* start, Vec3_s008a_6430* end)
     Vec3_s008a_6430 const half(0.5f);
     a = Floor(grid * a + half) * gridrcp;
     b = Floor(grid * b + half) * gridrcp;
+    Vec3_s008a_6430 const& metric = m_metric;
     Vec3_s008a_6430 e1 = a * a * alpha2_sum + b * b * beta2_sum + m_xxsum
             + 2.0f * (a * b * alphabeta_sum - a * alphax_sum - b * betax_sum);
-    float error = Dot(e1, m_metric);
+    float error = Dot(e1, metric);
     *start = a;
     *end = b;
     return error;

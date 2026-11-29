@@ -5834,9 +5834,9 @@ static __forceinline int ATState()
 struct DeadEnd { void Fn_dde570(); };   // thiscall, no args (0x00dde570)
 struct IEventSource;
 struct GalaxyEvent;
-struct cGalaxyGameEntryUIStateMachine_s00df_3be0 {
-    uint32_t pad00[2];
-    uint32_t mCallback;                        // +0x08 (sub-object, passed by address)
+struct cGGEUIStateBase_s00df_3be0 { uint32_t pad00[2]; };                    // +0x00
+struct cGGEUICallback_s00df_3be0 { uint32_t mCallback; };                   // +0x08, the callback base passed to 0x00de5d00
+struct cGalaxyGameEntryUIStateMachine_s00df_3be0 : cGGEUIStateBase_s00df_3be0, cGGEUICallback_s00df_3be0 {
     uint32_t pad0c[7];
     cSPUILayout_s00df_3be0 mLayout;                       // +0x28
     uint32_t pad34[0xf];
@@ -15423,10 +15423,10 @@ void cGalaxyGameEntryUIStateMachine_s00df_3be0::HandleEvent(uint32_t id)
         mCurrentButton = 0x54045e3;
         if (mpGameInfo->mA8 == 5) {
             mLayout.FindWindowByID(0x5384881, true)->SetFlag(1, false);
-            gpGGE_s00df_3be0->Unk_de5d00(0x9c5c0628, &mCallback, mpGameInfo->mB0, Zero3(), 0, 0, 0);
+            gpGGE_s00df_3be0->Unk_de5d00(0x9c5c0628, static_cast<cGGEUICallback_s00df_3be0*>(this), mpGameInfo->mB0, Zero3(), 0, 0, 0);
         } else {
             mLayout.FindWindowByID(0x5384881, true)->SetFlag(1, false);
-            gpGGE_s00df_3be0->Unk_de5d00(kLevelWindowIDs[mpGameInfo->m90], &mCallback, mpGameInfo->mB0, Zero3(), 0, 0, 0);
+            gpGGE_s00df_3be0->Unk_de5d00(kLevelWindowIDs[mpGameInfo->m90], static_cast<cGGEUICallback_s00df_3be0*>(this), mpGameInfo->mB0, Zero3(), 0, 0, 0);
         }
         UpdateNavigationControls();
         return;
@@ -15469,7 +15469,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_3be0::HandleEvent(uint32_t id)
     case 0x5404617: {
         mCurrentButton = 0x5404617;
         mLayout.FindWindowByID(0x5384881, true)->SetFlag(1, false);
-        gpGGE_s00df_3be0->Unk_de5d00(0x695cbb72, &mCallback, mpGameInfo->mB0, Zero3(), 0, 0, 0);
+        gpGGE_s00df_3be0->Unk_de5d00(0x695cbb72, static_cast<cGGEUICallback_s00df_3be0*>(this), mpGameInfo->mB0, Zero3(), 0, 0, 0);
         UpdateNavigationControls();
         return;
     }
@@ -15582,8 +15582,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_3be0::HandleEvent(uint32_t id)
     case 0x9596477a:
         KillSetiEffects(0xe72fd2be, ATState());
         LoadAsset(id);
-        UpdateNavigationControls();
-        return;
+        break;
     default:
         break;
     }
