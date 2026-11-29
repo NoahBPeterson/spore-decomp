@@ -60,3 +60,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?GetLayout@@YGXHPAE@Z  006e6840  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?SortPairsA@@YAXPAI0@Z  006e6ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?SortPairsB@@YAXPAI0@Z  006e6cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7d40@Host3@@QAEXHPAIM@Z  006e7d40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

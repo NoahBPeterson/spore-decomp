@@ -2707,8 +2707,10 @@ void Host3::Method7d00(float v)
 void Host3::Method7d40(int index, uint32_t* v, float w)
 {
     if (index >= 0) {
-        if (index < (*(int*)((char*)this + 0x4c) - *(int*)((char*)this + 0x48)) / 0x70) {
-            char* e = (char*)(*(int*)((char*)this + 0x48) + index * 0x70);
+        int n = ((char*)m4c - (char*)m48) / 0x70;
+        _ReadWriteBarrier();
+        if (index < n) {
+            char* e = (char*)m48 + index * 0x70;
             *(uint32_t*)(e + 0x4c) = v[0];
             *(uint32_t*)(e + 0x50) = v[1];
             *(uint32_t*)(e + 0x54) = v[2];
