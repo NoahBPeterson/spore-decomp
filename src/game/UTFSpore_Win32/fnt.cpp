@@ -9,7 +9,7 @@ extern "C" int util_FixMul(int a, int b);                     // 0x008d1590
 extern "C" int util_FixDiv(int a, int b);                     // 0x008d16d0
 extern "C" int util_ShortFracMul(int a, int b);               // 0x008d1670
 extern "C" int util_EuclidianDistance(int a, int b);          // 0x008d17d0
-extern "C" void __cdecl longjmp(int* buf, int val);
+extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl longjmp(int* buf, int val);
 extern "C" unsigned int fnt_RoundToGrid(int d, int a, int b);              // 0x008ac040
 extern "C" unsigned int fnt_RoundToHalfGrid(int d, int a, int b);          // 0x008ac070
 extern "C" unsigned int FUN_008ac010(int d, int a, int b);                 // 0x008ac010extern "C" int FUN_008ac360(int d, int a, int b);                          // 0x008ac360
@@ -24,7 +24,7 @@ extern "C" int util_FixMul(int a, int b);                     // 0x008d1590
 extern "C" int util_FixDiv(int a, int b);                     // 0x008d16d0
 extern "C" int util_ShortFracMul(int a, int b);               // 0x008d1670
 extern "C" int util_EuclidianDistance(int a, int b);          // 0x008d17d0
-extern "C" void __cdecl longjmp(int* buf, int val);
+extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl longjmp(int* buf, int val);
 struct blueZone_tag { int minPix; int maxPix; int refPix; };
 struct stemSnap_tag { int minPix; int maxPix; int refPix; };
 struct FFT1HintClass {                  // size 0x378
@@ -269,9 +269,7 @@ static inline void pushInt(TTExecCtx* c, int v) { *c->mStack = v; c->mStack += 1
 
 // @ 0x008abf90
 void* fnt_SuperRound_Err(FFT1HintClass* h)
-{
-    longjmp((int*)((char*)h + 0x5c), 0x1101);
-    return 0;
+{    longjmp((int*)((char*)h + 0x5c), 0x1101);
 }
 
 // @ 0x008abfe0
@@ -1274,14 +1272,16 @@ void fnt_MPS(TTExecCtx* c)
 
 // @ 0x008ae810
 void fnt_GETINFO(TTExecCtx* c)
-{
-    c->mStack -= 1;
+{    c->mStack -= 1;
     unsigned char* slot = (unsigned char*)c->mStack;
     unsigned v = *(unsigned*)slot;
-    unsigned r = (v & 1) != 0;
-    if ((v & 2) != 0 && (GS(c)->mSubpixel & 1) != 0)
+    unsigned r = 0;
+    TTGraphicsState* gs = GS(c);
+    if ((v & 1) != 0)
+        r = 1;
+    if ((v & 2) != 0 && (gs->mSubpixel & 1) != 0)
         r |= 0x100;
-    if ((v & 4) != 0 && (GS(c)->mSubpixel & 2) != 0)
+    if ((v & 4) != 0 && (gs->mSubpixel & 2) != 0)
         r |= 0x200;
     *(unsigned*)slot = r;
     c->mStack += 1;

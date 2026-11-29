@@ -2862,20 +2862,20 @@ char Table_s008e_fad0::PickContent(PickingContext_s008e_fad0* ctx, u32 arg)
     return 0;
 }
 
+struct false_type_008f05f0 {};
+template <typename T>
+struct generic_iterator_008f05f0 {
+    T* mIterator;
+    explicit generic_iterator_008f05f0(T* p) : mIterator(p) {}
+    generic_iterator_008f05f0(const generic_iterator_008f05f0& o) : mIterator(o.mIterator) {}
+};
+
 // @ 0x008f05f0
-void CopyCells(Cell14** out, const Cell14* first, const Cell14* last, Cell14* dst)
-{
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst != 0)
-                *dst = *first;
-            ++first;
-            if (dst != 0)
-                ++dst;
-        } while (first != last);
-        *out = dst;
-    }
+generic_iterator_008f05f0<Cell14> CopyCells(generic_iterator_008f05f0<const Cell14> first, generic_iterator_008f05f0<const Cell14> last, generic_iterator_008f05f0<Cell14> dst, false_type_008f05f0)
+{    generic_iterator_008f05f0<Cell14> currentDest(dst);
+    for (; first.mIterator != last.mIterator; ++first.mIterator, ++currentDest.mIterator)
+        ::new ((void*)currentDest.mIterator) Cell14(*first.mIterator);
+    return currentDest;
 }
 
 // @ 0x008f0640

@@ -1574,25 +1574,24 @@ void __cdecl FUN_00afc2a0(void** pFirst, void** pLast, void** pLast2, tFloat4 v)
 
 // @ 0x00afc410
 bool cActionCircle::EraseOne(tSlot* pPos)
-{
-    tSlot* pBegin = mSlots2.mpBegin;
+{    tSlot* pBegin = mSlots2.mpBegin;
     tSlot* pEnd = mSlots2.mpEnd;
     bool bResult = false;
     if (pBegin != pEnd) {
-        while (pBegin != pPos) {
-            pBegin = (tSlot*)((char*)pBegin + 0x18);
-            if (pBegin == pEnd)
-                return bResult;
+        for (; pBegin != pEnd; pBegin++) {
+            if (pPos == pBegin) {
+                if (pBegin + 1 < pEnd)
+                    FUN_00afa430(pBegin + 1, pEnd, pBegin);
+                mSlots2.mpEnd = mSlots2.mpEnd - 1;
+                void** ppField = (void**)((char*)mSlots2.mpEnd + 4);
+                if (*ppField != 0) {
+                    void* pObj = *ppField;
+                    (*(void(__thiscall**)(void*))((char*)*(void**)pObj + 4))(pObj);
+                }
+                bResult = true;
+                break;
+            }
         }
-        if ((tSlot*)((char*)pBegin + 0x18) < pEnd)
-            FUN_00afa430((char*)pBegin + 0x18, pEnd, pBegin);
-        mSlots2.mpEnd = (tSlot*)((char*)mSlots2.mpEnd - 0x18);
-        void** ppField = (void**)((char*)mSlots2.mpEnd + 4);
-        if (*ppField != 0) {
-            void* pObj = *ppField;
-            (*(void(__thiscall**)(void*))((char*)*(void**)pObj + 4))(pObj);
-        }
-        bResult = true;
     }
     return bResult;
 }

@@ -1100,20 +1100,23 @@ void C25c::Do(int arg)
   }
 }
 
+struct RefIter_00829110 {
+  IRef** mp;
+  RefIter_00829110(IRef** p) : mp(p) {}
+  RefIter_00829110(const RefIter_00829110& o) : mp(o.mp) {}
+};
+
 // @ 0x00829110
-IRef*** __cdecl UninitCopyRefs(IRef*** res, IRef** first, IRef** last, IRef** dest)
-{
-  *res = dest;
-  for (; first != last; ++first) {
-    if (*res) {
-      IRef* p = *first;
-      **res = p;
+RefIter_00829110 __cdecl UninitCopyRefs(RefIter_00829110 first, RefIter_00829110 last, RefIter_00829110 dest)
+{  RefIter_00829110 res(dest.mp);
+  for (; first.mp != last.mp; ++first.mp, ++res.mp) {
+    if (res.mp) {
+      IRef* p = *first.mp;
+      *res.mp = p;
       if (p) p->AddRef();
     }
-    ++*res;
   }
-  return res;
-}
+  return res;}
 
 // @ 0x008294c0
 void cPropLayout::SetRect2(const Rect* in, bool flag)

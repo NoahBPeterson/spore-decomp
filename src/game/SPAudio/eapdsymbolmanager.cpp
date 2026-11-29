@@ -465,7 +465,7 @@ public:
     bool  ClearClasses();                                        // 0xa66d60
     bool  FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out);                  // 0xa66de0
     bool  Unbind(uint32_t key, void* value);                     // 0xa66e30
-    void* BindX(uint32_t key, uint32_t b);                       // 0xa66ec0
+    void* BindX(EA::Audio::Eapd::t_symbol s);                    // 0xa66ec0
     void* FindByClass(uint32_t key, void* a2, void* a3);         // 0xa66f10
     void  SendBang(uint32_t key, uint32_t a2);                   // 0xa66f70
     void  SendFloat(EA::Audio::Eapd::t_symbol s, float f);       // 0xa66fd0
@@ -1482,19 +1482,19 @@ bool SymbolManager::Unbind(uint32_t key, void* value)
 }
 
 // @ 0x00a66ec0
-void* SymbolManager::BindX(uint32_t key, uint32_t b)
-{
-    Hashtable& h = mBindings;
-    HashRange range;
-    range = h.EqualRange(key);
-    if (range.first.mpNode == range.second.mpNode)
-        return 0;
-    void* r = range.first.mpNode->mValue;
-    if (range.first.mpNode->mpNext == 0) {
-        while (!*++range.first.mpBucket)
-            ;
+void* SymbolManager::BindX(EA::Audio::Eapd::t_symbol s)
+{    void* r = 0;
+    uint32_t key = s.mHash;
+    HashRange t = mBindings.EqualRange(key);
+    HashNode* node = t.first.mpNode;
+    if (node != t.second.mpNode) {
+        r = node->mValue;
+        if (!node->mpNext) {
+            HashNode** bucket = t.first.mpBucket;
+            while (!*++bucket)
+                ;
+        }
     }
-    (void)b;
     return r;
 }
 

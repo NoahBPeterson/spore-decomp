@@ -2,5 +2,4 @@
 007ee060 883 cVolumeDescription effect update - interpolation codegen differs (no similar-size symbol)
 007ee480 111 write cVolumeDescription - virtual write calls differ
 007ee540 227 SP::cVolumeDescription::cVolumeDescription - field/vtable store schedule differs
-007ee730 69 VolumeColor command - vector-conv vcall differs [equiv UNSUPPORTED: 0/1200 valid inputs (_CxxThrowException)]
 007ee7f0 512 copy cVolumeDescription - unrolled field copy vs loop

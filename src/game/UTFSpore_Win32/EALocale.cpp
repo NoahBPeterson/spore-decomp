@@ -351,25 +351,25 @@ template <> eastl::fixed_string<wchar_t, 16, true>::~fixed_string()
 
 // @ 0x0087d620
 int FUN_0087d620(int limit, const wchar_t* str, wchar_t* dst, int cap, wchar_t sep)
-{
-    int i = 0;
-    short sVar3;
-    short* psVar4 = (short*)str - 1;
-    short* psVar1 = 0;
+{    int i = 0;
+    const wchar_t* p = str - 1;
+    const wchar_t* start = 0;
     do {
-        sVar3 = psVar4[1];
-        psVar1 = psVar4 + 1;
-        psVar4 = psVar1;
-        while (sVar3 != 0 && sVar3 != (short)sep) {
-            short* psVar2 = psVar4 + 1;
-            psVar4 = psVar4 + 1;
-            sVar3 = *psVar2;
+        wchar_t c = p[1];
+        start = p + 1;
+        p = start;
+        if (c != 0) {
+            wchar_t ch = c;
+            do {
+                if (ch == sep) break;
+                ch = *++p;
+            } while (ch != 0);
         }
         i++;
-    } while (*psVar4 != 0 && i <= limit);
+    } while (*p != 0 && i <= limit);
     i--;
     if (i != limit) return -1;
-    return FUN_0087d5d0(dst, cap, (const wchar_t*)psVar1, (const wchar_t*)psVar4);
+    return FUN_0087d5d0(dst, cap, start, p);
 }
 
 // @ 0x0087d690

@@ -3329,34 +3329,30 @@ void InputStrategy::FUN_00edad00()
 
 // @ 0x00edadd0
 void InputStrategy::FUN_00edadd0()
-{
-    char* self = (char*)this;
+{    char* self = (char*)this;
     Recorder* rg = *(Recorder**)(g_pMagic + 0xd8);
     int n = rg->FUN_00f04060();
     if (n <= 0)
         return;
-    int* p = (int*)(*(int*)(*(int*)(g_pMagic + 0x74) + 0x10) + 0x68);
-    int i = 0;
-    do {
-        if (*p != 0 && *p != 3)
+    char* t = *(char**)(*(char**)(g_pMagic + 0x74) + 0x10);
+    for (int i = 0; i < 4; ++i) {
+        int v = *(int*)(t + 0x68 + i * 4);
+        if (v != 0 && v != 3)
             return;
-        ++i;
-        ++p;
-    } while (i < 4);
+    }
 
-    i = 0;
+    int i = 0;
     char* dst = self + 0x8c;
     uint32_t* idx = (uint32_t*)(self + 0x7c);
     do {
         if (i < n) {
             *idx = (uint32_t)i;
-            FUN_00f03ff0(i, dst, 0);
+            ((cSPGuardMgr*)rg)->FUN_00f03ff0(i, dst, 0);
         }
         ++i;
         ++idx;
         dst += 0xc;
-    } while (i < 4);
-}
+    } while (i < 4);}
 
 // @ 0x00edae50
 int InputStrategy::FUN_00edae50(uint32_t msg, void* data)

@@ -249,7 +249,7 @@ struct JHUFF_TBL* jpeg_alloc_huff_table(void*);                                 
 boolean emit_bits(working_state* state, unsigned int code, int size);             // 0x00852400
 boolean encode_mcu_huff(j_compress_ptr, JCOEF***);                                // 0x00852700
 void  finish_pass_huff(j_compress_ptr);
-void  htest_one_block(JCOEF* block, int last_dc_val, long* dc_counts, long* ac_counts);
+static __declspec(noinline) void  htest_one_block(JCOEF* block, int last_dc_val, long* dc_counts, long* ac_counts);
 boolean encode_mcu_gather(j_compress_ptr, JCOEF***);
 void  jpeg_gen_optimal_table(j_compress_ptr, struct JHUFF_TBL*, long* freq);
 void  finish_pass_gather(j_compress_ptr);
@@ -938,9 +938,8 @@ void finish_pass_huff(j_compress_ptr cinfo)
 }
 
 // @ 0x00852930
-void htest_one_block(JCOEF* block, int last_dc_val, long* dc_counts, long* ac_counts)
-{
-    int temp;
+static __declspec(noinline) void htest_one_block(JCOEF* block, int last_dc_val, long* dc_counts, long* ac_counts)
+{    int temp;
     int nbits;
     int k, r;
 
@@ -957,7 +956,7 @@ void htest_one_block(JCOEF* block, int last_dc_val, long* dc_counts, long* ac_co
     dc_counts[nbits]++;
 
     r = 0;
-    for (k = 1; k < DCTSIZE2; k++) {
+    for (k = 1; k < DCTSIZE2; ++k) {
         if ((temp = block[jpeg_natural_order[k]]) == 0) {
             r++;
         } else {
@@ -978,8 +977,9 @@ void htest_one_block(JCOEF* block, int last_dc_val, long* dc_counts, long* ac_co
         }
     }
 
-    if (r > 0)
+    if (r > 0) {
         ac_counts[0]++;
+    }
 }
 
 // @ 0x008529d0

@@ -475,10 +475,9 @@ void __fastcall FUN_00922d10(void*** p)
 // ---------------------------------------------------------------------------
 // @ 0x00922da0
 void FUN_00922da0(void* p)
-{
-    if ((unsigned)p >= 0x01667c18u && (unsigned)p < 0x01668898u) {
-        unsigned idx = ((unsigned)p - 0x01667c18u) / 100u;
-        ((long*)0x016688a8)[idx] = 0;
+{    if (p >= EA::Thread::g_ThreadDataPool && p < EA::Thread::g_ThreadDataPool + 3200) {
+        int idx = ((char*)p - EA::Thread::g_ThreadDataPool) / 100;
+        _InterlockedExchange(&EA::Thread::g_ThreadDataLocks[idx], 0);
         if (*(HANDLE*)p != 0)
             CloseHandle(*(HANDLE*)p);
         return;

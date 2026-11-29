@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?SlotAt@cActionCircle_s00af_9aa0@SP@@QAEPAVtSlot@12@I@Z  00af9ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00af9dd0@@YAOMH@Z  00af9dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?EraseRange@cSlotVec@@QAEPAVtSlot@@PAV2@0@Z  00afc0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?EraseOne@cActionCircle@@QAE_NPAVtSlot@@@Z  00afc410  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

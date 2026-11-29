@@ -256,12 +256,11 @@ void VolumeCmd::Alpha(EA::ArgScript::cArguments_s007e_e060* args)
 
 // @ 0x007ee730
 void VolumeCmd::Color(EA::ArgScript::cArguments_s007e_e060* args)
-{
+{  void** vt = *(void***)mArgConverter;
   char const* const* p = ((EA::ArgScript::cArguments*)args)->MainArguments(1);
   Vec3f tmp;
-  Vec3f* r = (Vec3f*)ArgToVec3(mArgConverter, &tmp, (void*)const_cast<char*>(*p));
-  mParams->mColor = *r;
-}
+  Vec3f* r = ((Vec3f*(__thiscall*)(void*, Vec3f*, void*))vt[0xb0 / 4])(mArgConverter, &tmp, (void*)const_cast<char*>(*p));
+  mParams->mColor = *r;}
 
 // 0x007ee7b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007ee7b0/s007ee7b0.cpp
 extern "C" void VolumeMaterialCommand(int* self, EA::ArgScript::cArguments_s007e_e060* args)

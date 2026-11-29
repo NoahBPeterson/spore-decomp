@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 009c8460 79 Dispose: cl instruction scheduling differs; difftest PASS (400 valid, 100% cov) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-009c8510 51 Elem28 copy-forward: pure register permutation of the 8-dword block move; difftest FAIL (only eax leftover register differs) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 009c85c0 55 Elem28 copy-back: complete + equivalent in behaviour. The backward 0x28-byte walk (key, idx, f[0..7] with x87 fld/fstp) over [first,last) into dstEnd is exact; residual is the register roles (retail eax=dstEnd/esi=last/edi=first vs ours edx=last/esi=dstEnd/edi=first) and the mid-loop pointer bumps. difftest UNSUPPORTED (0/400 valid inputs; fault(read)=387, fault(write)=13 - the fuzzer's pointer range is not a valid record array). flags /O2 /MD /Gy /EHsc /TP /arch:SSE.
 009c8630 160 MinClearance: original uses loop strength reduction + SSE mulss/addss with x87 fabs; not reproducible; difftest PASS (299 valid, 100% cov) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 009c86e0 170 MinClearanceIdx: same strength-reduction body; difftest FAIL (only eax leftover register differs) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

@@ -3226,18 +3226,21 @@ void __thiscall VecA12::insert(A12* pos, const A12* first, const A12* last, int 
 
 // @ 0x00bc4280
 void __cdecl FUN_00bc4280(Elem98* arr, unsigned n, const Elem98* src)
-{
-    if (n > 0) do {
-        if (arr) {
-            arr->overflow = 0;
-            arr->mpBegin = arr->buf;
-            arr->mpEnd = arr->buf;
-            arr->mpCap = arr->buf + 32;
-            arr->assign(src);
-        }
-        --n;
-        ++arr;
-    } while (n > 0);
+{    if (n > 0) {
+        unsigned i = 0;
+        do {
+            Elem98* e = &arr[i];
+            if (e) {
+                e->overflow = 0;
+                e->mpBegin = e->buf;
+                e->mpEnd = e->buf;
+                e->mpCap = e->buf + 32;
+                e->assign(src);
+            }
+            --n;
+            ++i;
+        } while (n > 0);
+    }
 }
 
 // @ 0x00bc4310
@@ -4431,16 +4434,17 @@ Rec_s00bc_74d0* Rec_s00bc_74d0::FUN_00bc76d0(Rec_s00bc_74d0* param_2)
 
 // @ 0x00bc7780
 int __cdecl FUN_00bc7780(Rec_s00bc_74d0* param_1, Rec_s00bc_74d0* param_2, int param_3)
-{
-    if (param_1 != param_2) {
+{    if (param_1 != param_2) {
+        char* p = (char*)param_1 + 0x24;
         do {
-            if ((param_1->flags >> 0x1f & 1) == 0) {
-                void* piVar1 = *(void**)((char*)param_1 + 0x28);
+            if (!(bool)((param_1->flags >> 31) & 1)) {
+                void* piVar1 = *(void**)(p + 4);
                 if (piVar1 != 0) ((RefObj*)piVar1)->Release();
-                void* piVar2 = *(void**)((char*)param_1 + 0x24);
+                void* piVar2 = *(void**)p;
                 if (piVar2 != 0) ((RefObj*)piVar2)->Release();
             }
             param_1 = (Rec_s00bc_74d0*)((char*)param_1 + 0x3c);
+            p += 0x3c;
             param_3 = param_3 + 0x3c;
         } while (param_1 != param_2);
     }
@@ -4528,20 +4532,16 @@ Rec_s00bc_74d0* Rec_s00bc_74d0::FUN_00bc7920(Rec_s00bc_74d0* param_2)
 
 // @ 0x00bc79a0
 Rec_s00bc_74d0* __cdecl FUN_00bc79a0(Rec_s00bc_74d0* param_1, Rec_s00bc_74d0* param_2, Rec_s00bc_74d0* param_3)
-{
-    if (param_1 == param_2) {
-        return param_3;
-    }
-    do {
+{    while (param_1 != param_2) {
         if (param_3 != 0) {
             param_3->flags = param_1->flags;
-            if ((int)param_1->flags >= 0 && param_3 != (Rec_s00bc_74d0*)0xfffffffc) {
-                (param_3 + 1)->FUN_00bc7850(param_1 + 1);
+            if (!(bool)((param_1->flags >> 31) & 1) && param_3 != (Rec_s00bc_74d0*)0xfffffffc) {
+                ((Rec_s00bc_74d0*)((char*)param_3 + 4))->FUN_00bc7850((Rec_s00bc_74d0*)((char*)param_1 + 4));
             }
         }
         param_1 = (Rec_s00bc_74d0*)((char*)param_1 + 0x3c);
         param_3 = (Rec_s00bc_74d0*)((char*)param_3 + 0x3c);
-    } while (param_1 != param_2);
+    }
     return param_3;
 }
 

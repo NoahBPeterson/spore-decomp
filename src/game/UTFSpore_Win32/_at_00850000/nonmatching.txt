@@ -1,7 +1,6 @@
 # slice s0085d930 nonmatching functions (complete semantics, not byte-exact)
 008502a0 25 jinit_huff_encoder: x87 fld1/fstp and stack-cleanup schedule differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00852860 260 flags: /O2 /MD /Gy /TP /GS-
-00852930 33 flags: /O2 /MD /Gy /TP /GS-
 008529d0 114 flags: /O2 /MD /Gy /TP /GS-
 00853240 102 flags: /O2 /MD /Gy /TP /GS-
 008532b0 111 flags: /O2 /MD /Gy /TP /GS-

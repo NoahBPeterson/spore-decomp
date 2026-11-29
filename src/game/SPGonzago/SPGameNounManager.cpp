@@ -2510,23 +2510,34 @@ void __thiscall MapStrFind::Find(void** out, void* key)
 
 // @ 0x00b209f0
 void* __thiscall String4::ctor(void* a, void* b)
-{
-    void* self = this;
-    *(void**)self = *(void**)a;
-    *(void**)((char*)self + 4) = 0;
-    *(void**)((char*)self + 8) = 0;
-    *(void**)((char*)self + 0xc) = 0;
-    int iVar1 = *(int*)((char*)b + 4);
-    const char* src = *(const char**)b;
-    unsigned size = (unsigned)(iVar1 - (int)src);
-    ((StringBase*)((char*)self + 4))->RangeInitialize(size + 1);
-    char* dst = *(char**)((char*)self + 4);
-    DoInsertValueC(dst, src, size);
-    char* end = dst + size;
-    *(char**)((char*)self + 8) = end;
-    *end = 0;
-    return self;
-}
+{    struct Str {
+        char* mpBegin;
+        char* mpEnd;
+        char* mpCapacity;
+        static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
+            DoInsertValueC(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+            return pDestination + (pSourceEnd - pSource);
+        }
+        void RangeInit(const Str& x) {
+            mpBegin = 0;
+            mpEnd = 0;
+            mpCapacity = 0;
+            const char* pEnd = x.mpEnd;
+            const char* pBegin = x.mpBegin;
+            const unsigned n = (unsigned)(pEnd - pBegin);
+            ((StringBase*)this)->RangeInitialize(n + 1);
+            mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+            *mpEnd = 0;
+        }
+    };
+    struct S4 {
+        void* m0;
+        Str mStr;
+    };
+    S4* self = (S4*)this;
+    self->m0 = *(void**)a;
+    self->mStr.RangeInit(*(const Str*)b);
+    return self;}
 
 // @ 0x00b20a50
 void __stdcall FreeBucketNodes(void** buckets, uint n)

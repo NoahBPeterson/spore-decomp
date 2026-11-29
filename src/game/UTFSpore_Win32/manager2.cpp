@@ -2632,14 +2632,30 @@ u32 __cdecl GetTableEntry(u32 i)
 
 // @ 0x0095ba90
 void __thiscall Chunk::Swap(Chunk* o)
-{
-    Chunk* tn = next; next = o->next; o->next = tn;
-    int tc = count; count = o->count; o->count = tc;
-    u32 n = (u32)o->count;
-    if ((u32)count > n)
-        n = (u32)count;
-    for (int i = (int)n; i > 0; i--) {
-        IRel* a = items[i - 1].obj; items[i - 1].obj = o->items[i - 1].obj; o->items[i - 1].obj = a;
-        u32 b = items[i - 1].b; items[i - 1].b = o->items[i - 1].b; o->items[i - 1].b = b;
+{    Chunk* tn = next;
+    Chunk* on = o->next;
+    o->next = tn;
+    next = on;
+
+    int tc = count;
+    int oc = o->count;
+    o->count = tc;
+    count = oc;
+
+    int n;
+    if ((u32)count > (u32)o->count)
+        n = count;
+    else
+        n = o->count;
+    while (n > 0) {
+        --n;
+        IRel* a = items[n].obj;
+        IRel* ao = o->items[n].obj;
+        u32 bo = o->items[n].b;
+        o->items[n].obj = a;
+        u32 b = items[n].b;
+        o->items[n].b = b;
+        items[n].obj = ao;
+        items[n].b = bo;
     }
 }

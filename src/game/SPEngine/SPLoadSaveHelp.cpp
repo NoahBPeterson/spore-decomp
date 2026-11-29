@@ -1240,20 +1240,24 @@ void FUN_00694270(Elem* first, Elem* mid, Elem* last, int cmp)
 
 // @ 0x006943b0
 extern "C" Obj60* FUN_006943b0(Obj60* first, Obj60* last, Obj60* out)
-{
-    while (last != first)
+{    while (last != first)
     {
         --last;
         --out;
         out->h = last->h;
         out->x = last->x;
         if (&last->s1 != &out->s1)
-            out->s1.assign(last->s1.begin, last->s1.end);
+        {
+            const Str16_s0069_4210* p = &last->s1;
+            out->s1.assign(p->begin, p->end);
+        }
         if (&last->s2 != &out->s2)
-            out->s2.assign(last->s2.begin, last->s2.end);
+        {
+            const Str16_s0069_4210* p = &last->s2;
+            out->s2.assign(p->begin, p->end);
+        }
     }
-    return out;
-}
+    return out;}
 
 // @ 0x00694440
 bool FUN_00694440(VStream* io, Variant* v, int endian)
