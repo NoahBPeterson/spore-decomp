@@ -97,15 +97,44 @@ void promote_heap(AutoRefCountT* first, int topPosition, int position,
 // @ 0x00664ad0
 void adjust_heap(AutoRefCountT* first, int topPosition, int heapSize, int position,
                  AutoRefCountT value, AlphabeticalFeedSort compare) {
+    struct LocalCmp {
+        static bool Less(const FeedItem* a, const FeedItem* b) {
+            if (a && b) {
+                if (a->mGroup == b->mGroup) {
+                    if (a->mName && b->mName) {
+                        if (_wcsicmp(a->mName, b->mName) < 0)
+                            return true;
+                    }
+                    return false;
+                }
+                return a->mGroup < b->mGroup;
+            }
+            return false;
+        }
+    };
     int childPosition = (2 * position) + 2;
     for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
-        if (compare(first[childPosition], first[childPosition - 1]))
+        if (LocalCmp::Less(first[childPosition].mpObject, first[childPosition - 1].mpObject))
             --childPosition;
-        first[position] = first[childPosition];
+        {
+            FeedItem* const next = first[childPosition].mpObject;
+            FeedItem* const prev = first[position].mpObject;
+            if (next != prev) {
+                if (next) next->AddRef();
+                first[position].mpObject = next;
+                if (prev) prev->Release();
+            }
+        }
         position = childPosition;
     }
     if (childPosition == heapSize) {
-        first[position] = first[childPosition - 1];
+        FeedItem* const next = first[childPosition - 1].mpObject;
+        FeedItem* const prev = first[position].mpObject;
+        if (next != prev) {
+            if (next) next->AddRef();
+            first[position].mpObject = next;
+            if (prev) prev->Release();
+        }
         position = childPosition - 1;
     }
     promote_heap(first, topPosition, position, value, compare);

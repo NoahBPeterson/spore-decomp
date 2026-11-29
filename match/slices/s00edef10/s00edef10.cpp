@@ -330,19 +330,22 @@ void __fastcall f00edfec0(int self)
 // @ 0x00edfe10
 void* Ed::FE10(int* p2, int p3, int p4)
 {
+    extern char g_13ec458[];
+    extern char g_148a930[];
+    extern char g_14651ac[];
     void* self = this;
     char* t = (char*)self;
-    *(void**)(t + 4) = (void*)0x13ec458;
+    *(void* volatile*)(t + 4) = (void*)g_13ec458;
     *(int*)(t + 8) = 0;
-    *(void**)(t) = (void*)0x148a930;
-    *(void**)(t + 4) = (void*)0x14651ac;
+    *(void**)(t) = (void*)g_148a930;
+    *(void**)(t + 4) = (void*)g_14651ac;
     *(int*)(t + 0xc) = (int)p2;
     if (p2 != 0)
         VC0((void*)p2, 0xbc);
-    *(int*)(t + 0x14) = p4;
     *(int*)(t + 0x10) = p3;
-    *(float*)(t + 0x1c) = 0.0f;
+    *(int*)(t + 0x14) = p4;
     *(float*)(t + 0x18) = 0.0f;
+    *(float*)(t + 0x1c) = 0.0f;
     ((VHide*)self)->f00edd440((float*)(t + 0x18), (float*)(t + 0x1c));
     return self;
 }

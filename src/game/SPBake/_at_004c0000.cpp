@@ -1977,17 +1977,24 @@ Elem* __cdecl FUN_004c6a70(Elem* first, Elem* last, Elem* dst)
 
 // @ 0x004c6b30
 int* __cdecl FUN_004c6b30(int* out, void* first, void* last, void* dst)
-{
-    void* a = dst;
-    void* b = last;
-    void* c = first;
-    char flag = 1;
-    (void)flag;
-    void* r = (char*)((void*(__cdecl*)(void*, void*, int))H_11e0744)(a, c, (char*)b - (char*)c)
-              + ((char*)b - (char*)c);
+{    struct LocalHelper {
+        static __forceinline void* Copy(void* first, void* last, void* dst) {
+            char flag;
+            {
+                void* c = dst;
+                void* b = last;
+                void* a = first;
+                flag = 1;
+                (void)flag;
+                return ((char*)b - (char*)a)
+                       + (char*)((void*(__cdecl*)(void*, void*, int))H_11e0744)(
+                           c, a, (char*)b - (char*)a);
+            }
+        }
+    };
+    void* r = LocalHelper::Copy(first, last, dst);
     *out = (int)r;
-    return out;
-}
+    return out;}
 
 // @ 0x004c6ba0
 void* __fastcall FUN_004c6ba0(char* self, int edx)

@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00d377f0  335  cScenarioEditModeInputStrategy::CleanUp (/O2 /MD /Gy /TP /arch:SSE): complete reconstruction, but the 376-byte teardown (intrusive_ptr list walk + virtual releases + noun cleanup) diverges structurally; ours is 365 bytes
 00d37970  289  cScenarioEditModeInputStrategy::Construct (/O2 /MD /Gy /TP /arch:SSE): complete reconstruction of the factory (dual list heads, vtable stores, timers, default vectors), but codegen/scheduling differs; ours is 333 bytes vs 407
-00d37b60   58  cScenarioEditModeInputStrategy::Destroy (/O2 /MD /Gy /TP /arch:SSE): complete reconstruction; size now exact (295) but instruction scheduling and inline-helper codegen still differ
 00d37cf0   36  cSPCreatureMissionManager::Init (/O2 /MD /Gy /TP /arch:SSE): true body is 49 bytes; chk n0=69 because the region includes 15 int3 pad bytes and an unrecognized 5-byte `jmp 0x804910` DefaultRefCounted::AddRef thunk, which no C++ constructor can reproduce
 00d37fe0  110  HashTable::Erase (/O2 /MD /Gy /TP /arch:SSE): complete reconstruction, but the eastl hash_map erase (bucket unlink + rehash) is inlined with different codegen; ours is 157 bytes vs 159
 00d38150  568  cSPCreatureMissionManager::OnTick (/O2 /MD /Gy /TP /arch:SSE): complete reconstruction of the 854-byte tick (mission creation, card setup, input loop with many inlined eastl/noun calls); structural codegen divergence; ours is 882 bytes

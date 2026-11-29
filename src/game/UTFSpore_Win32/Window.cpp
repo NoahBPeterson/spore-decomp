@@ -622,13 +622,13 @@ void EA::UTFWin::Window::SetCursor(unsigned int v)
 
 // @ 0x00960050
 void Window_s0095_ff20::Set1E4(void* p)
-{
-    if (p != m1e4) {
-        void* old = m1e4;
+{    void*& field = *(void**)((char*)this + 0x1e4);
+    if (p != field) {
+        void* old = *(void* volatile*)&field;
         if (p != old) {
             if (p != 0)
                 (*(void(__thiscall**)(void*))((char*)*(void**)p))(p);
-            m1e4 = p;
+            field = p;
             if (old != 0)
                 (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
         }

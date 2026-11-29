@@ -658,7 +658,7 @@ struct GridEntryOps {
 };
 struct PairTreeOps {
     void Find(void* out, const u32* key);
-    void FindNode(u32* out, const u32* key);   // 0x00a057f0
+    u32* FindNode(u32* out, const u32* key);   // 0x00a057f0
 };
 struct TreeApplyOps {
     void Apply(void* key, u32 id, u32 arg);
@@ -5327,26 +5327,22 @@ void TreeApplyOps::Apply(void* key, u32 id, u32 arg)
 
 // @ 0x00b02430
 void PairTreeOps::Find(void* out, const u32* key)
-{
-    u8* self = (u8*)this;
+{    u8* self = (u8*)this;
     u8* first = (u8*)(self + 4);
     u8* node = *(u8**)(self + 0xc);
     if (node != 0) {
-        u32 k1 = key[1], k0 = key[0];
+        u64 k = *(const u64*)key;
         do {
-            u32 nk1 = *(u32*)(node + 0x14);
-            u32 nk0 = *(u32*)(node + 0x10);
-            if (k1 > nk1 || (k1 == nk1 && k0 >= nk0)) {
-                node = *(u8**)node;
-            } else {
+            if (k < *(const u64*)(node + 0x10)) {
                 first = node;
                 node = *(u8**)(node + 4);
+            } else {
+                node = *(u8**)node;
             }
         } while (node != 0);
     }
-    u32* tmp = (u32*)&key;
-    FindNode(tmp, key);
-    *(u32*)out = *tmp;
+    *(u32*)out = *FindNode((u32*)&key, key);
+    _ReadWriteBarrier();
     *(u8**)((u8*)out + 4) = first;
 }
 

@@ -26,6 +26,9 @@ extern "C" char g_1471780[];
 extern "C" char g_1471fdc[];
 extern "C" char g_1472000[];
 extern "C" char g_1472008[];
+extern "C" char g_13ec458[];
+extern "C" char g_146a34c[];
+extern "C" char g_1475114[];
 extern "C" char g_1578618[];
 
 #include "game/types.h"
@@ -4200,22 +4203,26 @@ void COrn::F030()
 
 // @ 0x00c69090
 void COrn::F090()
-{
-    cGroundLoco* o = (cGroundLoco*)FUN_00f473a0(0x10, "Simulator/cGroundLocomotion", 0, 0, 0, 0);
-    if (o != 0) {
-        o->mVt8 = (void*)0x13ec458;
-        o->mVtC = 0;
-        o->mVt0 = (void*)0x146a34c;
-        o->mVt8 = (void*)0x1475114;
+{    cGroundLoco* mem = (cGroundLoco*)FUN_00f473a0(0x10, "Simulator/cGroundLocomotion", 0, 0, 0, 0);
+    cGroundLoco* o;
+    if (mem != 0) {
+        *(void* volatile*)&mem->mVt8 = (void*)g_13ec458;
+        mem->mVtC = 0;
+        mem->mVt0 = (void*)g_146a34c;
+        mem->mVt8 = (void*)g_1475114;
+        o = mem;
+    } else {
+        o = 0;
     }
     mSpatial.F_00c421b0(o);
-    void* mgr = FUN_00b3d260();
-    if (mgr != 0) {
-        void* arg = (void*)&mTail.mVt;
-        void* m2 = FUN_00b3d260();
-        ((TFv_p)VTSLOT(m2, 0x38))(m2, arg);
-    }
-}
+    if (FUN_00b3d260() != 0) {
+        struct BehaviorMgr {
+            void Add(void* p) {
+                ((TFv_p)VTSLOT(this, 0x38))(this, p);
+            }
+        };
+        ((BehaviorMgr*)FUN_00b3d260())->Add(this ? (void*)&mTail.mVt : 0);
+    }}
 
 // @ 0x00c69150
 cNanoDrone::cNanoDrone()
