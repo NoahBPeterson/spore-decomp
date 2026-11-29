@@ -6,6 +6,7 @@
 extern "C" char g_1440688[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/Thread/Mutex.h"
 #include <intrin.h>
@@ -810,9 +811,7 @@ void W::x070(float* pt)
 {
     void* o = PTR(this, 0xb8);
     if (o) {
-        int a = _mm_cvtss_si32(_mm_load_ss(&pt[0]));
-        int b = _mm_cvtss_si32(_mm_load_ss(&pt[1]));
-        ((VTab*)o)->v10(a, b);
+        ((VTab*)o)->v10(SseRoundToInt(pt[0]), SseRoundToInt(pt[1]));
     }
 }
 

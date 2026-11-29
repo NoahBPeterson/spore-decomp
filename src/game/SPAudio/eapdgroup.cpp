@@ -218,15 +218,21 @@ void __cdecl FUN_00a52c00(char* obj)
 
 // @ 0x00a52c80
 void __cdecl groupsize_symbol(char* obj, int a, int b)
-{
-  char* g = (char*)((HashStub*)*(void**)(obj + 0x2c))->GetGroup(a, b);
+{  GroupsizeObject* gs = (GroupsizeObject*)obj;
+  char* g = (char*)((HashStub*)gs->mpCanvas)->GetGroup(a, b);
   if (!g)
     return;
-  int n = (int)(*(char**)(g + 4) - *(char**)g) >> 3;
+  unsigned int n = (unsigned int)(*(t_symbol**)(g + 4) - *(t_symbol**)g);
   float f = (float)n;
-  if (n < 0)
-    f += 4294967296.0f;
-  OutletWalk(obj, f);
+  char* outlet = (char*)gs->mpOutlet;
+  if (++gOutletCount < 1000) {
+    char* node = *(char**)(outlet + 8);
+    while (node) {
+      EA::Audio::Eapd::outlet_float(*(void**)(node + 4), f);
+      node = *(char**)node;
+    }
+  }
+  --gOutletCount;
 }
 
 // @ 0x00a52d00

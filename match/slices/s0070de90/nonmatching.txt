@@ -1,7 +1,6 @@
 0070e060  206   regalloc: R49 (2026-11-17): member LConfigVec::Resize with single-dtor LConfigTmp view gives 258/256 B and matching frame; retail keeps ctor result in ebp; tried temp arg, const-ref temp, Init() returning this (manifest symbol must become ?Resize@LConfigVec@@QAEXI@Z) | Earlier note: eastl::vector<SP::cLightingConfig> resize; helper inlining/temp differs
 0070e4e0  198   graphics resource rebuild; vector/call shape differs; equiv WEAK (712 valid, 18.2% cov)
 0070e5e0  91    graphics resource release; fine register/order differences
-0070ea70  61    uninitialized_copy with atomic refcount; returns out in eax; equiv WEAK (78 valid, 30.4% cov)
 0070eac0  89    fill with atomic refcount; deferred-release shape differs
 0070eb30  45    fill_n with atomic refcount; register allocation differs
 0070eea0  200   SP::cMaterialManager::WriteMaterials; stream/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))

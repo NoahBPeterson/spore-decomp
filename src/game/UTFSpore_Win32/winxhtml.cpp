@@ -570,9 +570,10 @@ u8 __fastcall FUN_00993200(char* self, int, i32, i32, i32, i32 lineOffset)
     char* sb = (char*)ld32(self, 0xa8a0);
     if (sb) {
         u32 vt = *(u32*)sb;
-        i32 range = (*(i32(__fastcall**)(char*, int))(vt + 0x28))(sb, 1);
-        i32 v = lineOffset + ((lineOffset >> 31) & 3);
-        (*(void(__fastcall**)(char*, int))(vt + 0x24))(sb, range - (v >> 2));
+        (*(void(__thiscall**)(char*, int, bool))(vt + 0x24))(
+            sb,
+            (*(i32(__thiscall**)(char*))(vt + 0x28))(sb) - lineOffset / 4,
+            true);
     }
     return 1;
 }

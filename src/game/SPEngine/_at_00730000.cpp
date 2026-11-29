@@ -1056,10 +1056,9 @@ void FUN_007345c0(int param_1)
 
 // @ 0x00734660
 int Vec3Vec::Emplace(int param_2, int* param_3)
-{
-    int* param_1 = (int*)this;
-    int* puVar1 = (int*)param_1[1];
+{    int* param_1 = (int*)this;
     int iVar2 = (param_2 - *param_1) / 0xc;
+    int* puVar1 = (int*)param_1[1];
     if ((param_2 == (int)puVar1) && (puVar1 != (int*)param_1[2]))
     {
         param_1[1] = (int)(puVar1 + 3);
@@ -1068,15 +1067,13 @@ int Vec3Vec::Emplace(int param_2, int* param_3)
             puVar1[0] = param_3[0];
             puVar1[1] = param_3[1];
             puVar1[2] = param_3[2];
-            return *param_1 + iVar2 * 0xc;
         }
     }
     else
     {
-        FUN_00733920((void*)param_2, param_3);
+        ((VecHolder*)this)->Insert((void*)param_2, param_3);
     }
-    return *param_1 + iVar2 * 0xc;
-}
+    return *param_1 + iVar2 * 0xc;}
 
 // @ 0x007348a0
 Vec3Vec* Vec3Vec::AssignInts(Vec3Vec* p2)

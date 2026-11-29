@@ -45,3 +45,5 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?DoFreeNodesStr2@@YGXPAPAUFreeNodeStr@@I@Z  00712b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Shrink@VecB@@QAEPAPAXPAPAX0@Z  0070fab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?MakeHashNode@@YGPAPAXPAPAX@Z  0070e6b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?UninitCopyAtomic8@@YA?AUAtomicIt_70ea70@@U1@00@Z  0070ea70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Shutdown@MaterialManagerBig2@@QAE_NXZ  007123a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

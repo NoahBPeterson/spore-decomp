@@ -52,7 +52,7 @@ struct ObjMsgsvr {
     virtual void m_send(void*, int);                        // vtable +0x20
 };
 
-extern "C" void* __cdecl FUN_00bd6eb0(void*);
+extern "C" void* __cdecl FUN_00bd6eb0(void*, int, int);
 extern "C" void* __cdecl FUN_00bd7400();
 extern "C" void  __cdecl FUN_00bd69d0(void*);
 extern "C" void  __cdecl FUN_00bd6940(void*);
@@ -93,17 +93,13 @@ void __fastcall FUN_00bd70b0(int* this_)
 // ===========================================================================
 // @ 0x00bd7110 — dispatch a cheat message to the "factory" subsystem.
 // ===========================================================================
-void __cdecl FUN_00bd7110(int param_1, int param_2)
-{
-    if (param_1 == 0) return;
+void __cdecl FUN_00bd7110(int param_1, int param_2, int param_3)
+{    if (param_1 == 0) return;
     void* obj = *(void**)(param_1 + 0x120);
     if (obj == 0) return;
-    void** vt = *(void***)obj;
-    int* piVar1 = (int*)((Fn_p_vi)vt[0x0c / 4])(obj, 0x4f396a66);
+    int* piVar1 = (int*)((Fn_p_vi)(*(void***)obj)[0x0c / 4])(obj, 0x4f396a66);
     if (piVar1 == 0) return;
-    void** vt2 = *(void***)piVar1;
-    int uVar2 = ((Fn_i_vii)vt2[0x90 / 4])(piVar1, param_1, param_2);
-    FUN_00bd6eb0((void*)uVar2);
+    FUN_00bd6eb0(((Fn_p_v)(*(void***)piVar1)[0x90 / 4])(piVar1), param_2, param_3);
 }
 
 // ===========================================================================

@@ -92,7 +92,7 @@ struct cModelInstance {
     int  GetBoneIDs(void* dst);                          // 0x00740740
     int  GetBoneParents(void* dst);                      // 0x00743030
     bool GetAnimationRange(int a, float& d, int b, float& c);  // 0x0073b6d0
-    bool SetActive(int a, int b, int c, float d, int e);
+    bool SetActive(int a, int b, bool c, float d, bool e);  // 0x0073ac20
     void MoveToTime(int a, int b, float c);
     void SetWeight(int a, int b, float c);
 };
@@ -3517,30 +3517,22 @@ int cModelWorld::GetDeformationAnimationIDs(Model* model, int a, int b)
 
 // @ 0x00744870
 void cModelWorld::AnimAction(Model* model, int arga, int argb, float argc, int argd)
-{
-    cModelInstance** p = static_cast<cMWModelInternal*>(model)->mAnim;
+{    cMWModelInternal* m = model ? static_cast<cMWModelInternal*>(model) : 0;
+    cModelInstance** p = m->mAnim;
     if (*p) {
         bool b = (argb == 2);
-        // Retail writes only the bool *byte* back into the argument slots and then pushes the
-        // whole dword, so the upper three bytes are the caller's residue:
-        //   0x007448aa/0x007448b2  `mov BYTE [esp+0x18],al`   (argument 3, bool)
-        //   0x007448a2             `mov BYTE [esp+8],al`      (frame slot, argument 5)
-        // SetActive is `bool(int,int,bool,float,bool)` and reads a single byte from each, so
-        // reproduce the full pushed dwords to keep the call trace identical.
-        int act = (argb & ~0xff) | (argb == 2 || argb == 0 ? 1 : 0);
+        bool act = b || (argb == 0);
         int i = 0;
         do {
             cModelInstance* inst = *p;
             if (!inst)
                 break;
-            inst->SetActive(arga, argd, act, argc,
-                            (int)(((uint32_t)this & ~(uint32_t)0xff) | (uint32_t)b));
+            inst->SetActive(arga, argd, act, argc, b);
             ++i;
             ++p;
         } while (i < 6);
-        ((cMWModelInternal*)((char*)model - 8))->mFlags138 |= 0x40000000u;
-    }
-}
+        m->mFlags138 |= 0x40000000u;
+    }}
 
 // @ 0x00744900
 void cModelWorld::MoveToTime(Model* model, int a, float b, int c)

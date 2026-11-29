@@ -194,15 +194,15 @@ void DateTime_s0092_e3d0::Add(int unit, int amount)
     case 2: {
         int years = amount / 12;
         int y = GetParameter(1) + years;
-        int m = amount + GetParameter(2) - years * 12;
-        if (m < 1) {
+        amount += GetParameter(2) - years * 12;
+        if (amount < 1) {
             y--;
-            m += 12;
-        } else if (m > 12) {
+            amount += 12;
+        } else if (amount > 12) {
             y++;
-            m -= 12;
+            amount -= 12;
         }
-        SetDate(y, m, -1, -1, -1, -1);
+        SetDate(y, amount, -1, -1, -1, -1);
         break;
     }
     case 5:

@@ -1408,15 +1408,15 @@ cleanup_value:
 
 // @ 0x00b8e760
 void cPropertyList::PurgeEmptyRules()
-{
-    int* a = (int*)this;
+{    int* a = (int*)this;
     int* dst = (int*)a[0x15c / 4];
     if (dst == (int*)a[0x160 / 4])
         return;
     int* src = dst + 1;
     do {
-        int* o = (int*)*dst;
-        if (((o[0x40 / 4] - o[0x3c / 4]) & 0xfffffffc) == 0) {
+        int* r = (int*)*dst;
+        if (((r[0x40 / 4] - r[0x3c / 4]) & 0xfffffffc) == 0) {
+            int* o = (int*)*dst;
             if (o != 0) {
                 ObjDtor(o);
                 operator_delete(o);
@@ -1428,8 +1428,7 @@ void cPropertyList::PurgeEmptyRules()
             dst++;
             src++;
         }
-    } while (dst != (int*)a[0x160 / 4]);
-}
+    } while (dst != (int*)a[0x160 / 4]);}
 
 // @ 0x00b8e7d0
 void cPropertyList::EraseRule(int key)

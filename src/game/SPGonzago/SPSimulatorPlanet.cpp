@@ -2621,18 +2621,12 @@ void __cdecl FUN_00ff69c0(u32* begin, u32* end)
 
 // @ 0x00ff6a00
 void __cdecl FUN_00ff6a00(u32* begin, u32* end)
-{
-    int count = (int)(end - begin);
-    if (count > 1) {
+{    for (; (int)(end - begin) > 1; --end) {
         u32* p = end - 1;
-        do {
-            u32 v = *p;
-            *p = *begin;
-            FUN_00ff6570((int*)begin, 0, --count, 0, (int)v);
-            --p;
-        } while (count > 1);
-    }
-}
+        u32 v = *p;
+        *p = *begin;
+        FUN_00ff6570((int*)begin, 0, (int)(end - begin) - 1, 0, (int)v);
+    }}
 
 // @ 0x00ff6a50
 void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)

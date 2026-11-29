@@ -457,18 +457,16 @@ void FUN_00ba7100(float* pos, int* outx, int* outy) {
 }
 
 // @ 0x00ba71b0
-void* FUN_00ba71b0(void* civ, int* vec) {
+void* __stdcall FUN_00ba71b0(void* civ, int* vec) {  float bestScore = g_1465eb8;
   int* p = (int*)vec[0];
   void* best = 0;
-  float bestScore = g_1465eb8;
   while (p != (int*)vec[1]) {
     void* c = (void*)*p;
-    float score = FUN_010434c0(civ, FUN_005c65e0(c));
-    if (score < bestScore) { best = c; bestScore = score; }
+    float score = FUN_010434c0(((CivEntry_ba6b40*)c)->GetCities(), civ);
+    if (score < bestScore) { bestScore = score; best = c; }
     ++p;
   }
-  return best;
-}
+  return best;}
 
 // 0x00ba7220: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ba7220/s00ba7220.cpp
 struct StarManagerCore {

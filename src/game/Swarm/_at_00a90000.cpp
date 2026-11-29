@@ -924,10 +924,10 @@ extern void Sub_ReadInt8(void* stream, void* out, int n);          // 0x93a6c0
 extern void Sub_ReadByte(void* stream, void* out, int n, int a);   // 0x93a700
 extern void Sub_ReadVec0C(void* stream, void* dst);                // 0x7ed920
 extern void Sub_ReadFVec(void* stream, void* dst);                 // 0x7d27d0
-extern void __stdcall Elem1C_Write1(void* stream, void* elem);   // 0xa79710
-extern void __stdcall Elem1C_Write2(void* stream, void* elem);   // 0xa797a0
+extern void __cdecl Elem1C_Write1(void* stream, void* elem);     // 0xa79710
+extern void __cdecl Elem1C_Write2(void* stream, void* elem);     // 0xa797a0
 extern void __stdcall Elem1C_Dtor(void* first, void* last, void* cap); // 0x6fd250
-int  __stdcall EA_IO_WriteUint32(void* stream, const unsigned int* p, unsigned int n, int a); // 0x93aa70
+int  __cdecl EA_IO_WriteUint32(void* stream, const unsigned int* p, unsigned int n, int a); // 0x93aa70
 struct Elem1C {
     float w[7];
 };
@@ -3161,34 +3161,22 @@ Elem1C* Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v)
 
 // @ 0x00a99290
 void* Elem1C_write_vector(void* stream, Elem1CVec* vec)
-{
-    int n = (int)(((char*)vec->mpEnd - (char*)vec->mpBegin) / 0x1c);
-    EA_IO_WriteUint32(stream, (const unsigned int*)&n, 1, 0);
-    if (n) {
-        int off = 0;
-        int c = n;
-        do {
-            Elem1C_Write1(stream, (char*)vec->mpBegin + off);
-            off += 0x1c;
-            --c;
-        } while (c);
+{    unsigned int n = (unsigned int)(vec->mpEnd - vec->mpBegin);
+    unsigned int tmp = n;
+    EA_IO_WriteUint32(stream, &tmp, 1, 0);
+    for (unsigned int i = 0; i < n; ++i) {
+        Elem1C_Write1(stream, &vec->mpBegin[i]);
     }
-    return stream;
-}
+    return stream;}
 
 // @ 0x00a992f0
 void* Elem1C_write_vector2(void* stream, Elem1CVec* vec)
 {
-    int n = (int)(((char*)vec->mpEnd - (char*)vec->mpBegin) / 0x1c);
-    EA_IO_WriteUint32(stream, (const unsigned int*)&n, 1, 0);
-    if (n) {
-        int off = 0;
-        int c = n;
-        do {
-            Elem1C_Write2(stream, (char*)vec->mpBegin + off);
-            off += 0x1c;
-            --c;
-        } while (c);
+    unsigned int n = (unsigned int)(vec->mpEnd - vec->mpBegin);
+    unsigned int tmp = n;
+    EA_IO_WriteUint32(stream, &tmp, 1, 0);
+    for (unsigned int i = 0; i < n; ++i) {
+        Elem1C_Write2(stream, &vec->mpBegin[i]);
     }
     return stream;
 }

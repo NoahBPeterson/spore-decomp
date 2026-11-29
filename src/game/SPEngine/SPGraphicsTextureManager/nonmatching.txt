@@ -5,7 +5,6 @@
 007a98b0 64 StallUntilLoaded: ten-dword arg list (value is arg10 at E+0x28), returns the out buffer; equiv: PASS 348 valid, 100% cov flags: /O2 /MD /Gy /EHsc /TP /GS-
 007a9a80 89 DequeIterator::operator+=: behaviourally correct, but MSVC relocates `this` ecx->eax so ours clobbers ecx; equiv: FAIL-KEPT (register-ABI non-lever, callers in other objects) flags: /O2 /MD /Gy /EHsc /TP /GS- [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 memory]
 007a9ae0 225 deque map InsertAt: EASTL deque growth schedule differs flags: /O2 /MD /Gy /EHsc /TP
-007a9d70 50 eastl deque copy_backward: three iterator args by value (4 dwords each) + result out; chk diff 50; equiv PASS 1110/2000 valid (66.7% cov); src PASS flags: /O2 /MD /Gy /EHsc /TP
 007a9e10 68 property-list ctor: vtable/EH schedule flags: /O2 /MD /Gy /EHsc /TP
 007a9eb0 34 hashtable DoFreeNodes: EH frame + refcount schedule flags: /O2 /MD /Gy /EHsc /TP
 007a9f30  331  placeholder-texture one-time init (FUN_007a9f30 __fastcall, ecx=self): builds both placeholder textures through the manager's own vtable; chk diff 331 (size 410 vs 402); equiv WEAK 297/400 valid (6.0% cov, need 60%) — the two texture-creation paths are rarely reachable from generated inputs flags: /O2 /MD /Gy /EHsc /TP

@@ -6,8 +6,6 @@
 00a98ea0 155 Copy-construct of LightEffectSub; sub-object vector copies and register allocation differ (mine 168 vs 186). [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#2 ecx]
 00a991f0 74 Elem1C fill loop; x87 copy + register allocation differ (mine 75 vs 77).
 00a99240 74 Elem1C fill (offset 0x14) loop; x87 copy + register allocation differ (mine 75 vs 77).
-00a99290 64 Elem1C write_vector; x87 copy idiom/register allocation differ (mine 91 vs 93).
-00a992f0 64 Elem1C write_vector2; x87 copy idiom/register allocation differ (mine 91 vs 93).
 00a99350 86 Elem1C ctor_range; x87 copy/register allocation differ (mine 69 vs 94).
 00a993b0 86 Elem1C ctor_range (offset 0x14); x87 copy/register allocation differ (mine 69 vs 94).
 00a99410 469 Elem1C insert; x87 7-float rolling copy + register allocation differ (mine 488 vs 554).

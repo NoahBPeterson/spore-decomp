@@ -1045,18 +1045,19 @@ void DequeMap::InsertAt(int count, int zero)
 
 // @ 0x007a9d70
 DequeIterator* FUN_007a9d70(DequeIterator* result, DequeIterator first, DequeIterator last, DequeIterator last2)
-{
-    while (last.mpCurrent != first.mpCurrent) {
+{    while (last.mpCurrent != first.mpCurrent) {
         if (last.mpCurrent == last.mpBegin) {
             --last.mpCurrentArrayPtr;
             last.mpBegin = *last.mpCurrentArrayPtr;
             last.mpEnd = last.mpBegin + 0x40;      // EASTL subarray = 64 ints
+            last.mpCurrent = last.mpEnd;
         }
         --last.mpCurrent;
         if (last2.mpCurrent == last2.mpBegin) {
             --last2.mpCurrentArrayPtr;
             last2.mpBegin = *last2.mpCurrentArrayPtr;
             last2.mpEnd = last2.mpBegin + 0x40;
+            last2.mpCurrent = last2.mpEnd;
         }
         --last2.mpCurrent;
         *last2.mpCurrent = *last.mpCurrent;
@@ -1065,8 +1066,7 @@ DequeIterator* FUN_007a9d70(DequeIterator* result, DequeIterator first, DequeIte
     result->mpBegin = last2.mpBegin;
     result->mpEnd = last2.mpEnd;
     result->mpCurrentArrayPtr = last2.mpCurrentArrayPtr;
-    return result;
-}
+    return result;}
 
 // @ 0x007a9e10
 void* FUN_007a9e10(void* self, int w, int h)
