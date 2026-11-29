@@ -9,6 +9,8 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
+extern "C" char g_13ffea8[], g_13ffe9c[], g_13ffe94[], g_13ffe84[];  // final cSPUIAssetWebBrowser vftables (+0/+4/+8/+0xc)
+extern "C" char g_13ec458[], g_13eb394[], g_13eb938[];                // teardown vftables (+0xc/+8/+0), as in Spui/*.cpp
 extern "C" unsigned int __cdecl strlen(const char* p);
 extern uint32_t g_152685c;
 extern void* g_152657c;
@@ -38,6 +40,16 @@ class cstring {
   char* mpEnd;
   char* mpCapacity;
   allocator_s0065_af90 mAllocator;
+  cstring() { mpBegin = (char*)0x1667bac; mpEnd = (char*)0x1667bac; mpCapacity = (char*)0x1667bad; }
+  __declspec(nothrow) ~cstring() { DeallocateSelf(); }
+  void DeallocateSelf() {
+    if ((mpCapacity - mpBegin) > 1)
+      DoFree(mpBegin);
+  }
+  __declspec(nothrow) void DoFree(char* p) {
+    if (p)
+      EASTL_allocator_deallocate(p);
+  }
   // @ 0x0065b8c0
   unsigned int rfind(const char* p, unsigned int position, unsigned int n) const;
   // @ 0x0065bcb0
@@ -254,7 +266,9 @@ void __fastcall cPollinator_UnsubscribeToFeed_c(void* self, int unused, void* f)
 void* LayoutCtor18();  // 0x810000
 void* FUN_005feff0();
 void FUN_005feea0(void* a, void* b);
-class cSPUIAssetWebBrowser {
+// +0x00..+0x1f. Retail's dtor (0x0065ba20) releases mpLayout and resets the teardown vtables after the members
+// are destroyed, which is the order an inline base-class destructor produces.
+class cSPUIAssetWebBrowserBase {
  public:
   void** vt;         // +0x00
   void** vt4;        // +0x04
@@ -265,8 +279,17 @@ class cSPUIAssetWebBrowser {
   bool m18;          // +0x18
   char pad19[3];
   int mMode;         // +0x1c
+  __declspec(nothrow) ~cSPUIAssetWebBrowserBase() {
+    if (mpLayout) ((ILayoutObj*)mpLayout)->a2();   // vtbl[8]
+    vtc = (void**)g_13ec458;
+    vt8 = (void**)g_13eb394;
+    vt  = (void**)g_13eb938;
+  }
+};
+class cSPUIAssetWebBrowser : public cSPUIAssetWebBrowserBase {
+ public:
   cXHTMLFrameSet mFrameSet;  // +0x20 (size 0x64)
-  eastl::wstring mURL;       // +0x84
+  eastl::cstring mURL;       // +0x84 (char string: SSO capacity 0x1667bad is begin+1 byte; dtor tests cap-begin > 1)
   bool mActive;      // +0x94
   char pad95[3];
   void* mpParentWin; // +0x98
@@ -652,18 +675,14 @@ cSPUIAssetWebBrowser::cSPUIAssetWebBrowser()
 // @ 0x0065ba20
 cSPUIAssetWebBrowser::~cSPUIAssetWebBrowser()
 {
-  vt  = (void**)0x13ffea8;
-  vt4 = (void**)0x13ffe9c;
-  vt8 = (void**)0x13ffe94;
-  vtc = (void**)0x13ffe84;
+  vt  = (void**)g_13ffea8;
+  vt4 = (void**)g_13ffe9c;
+  vt8 = (void**)g_13ffe94;
+  vtc = (void**)g_13ffe84;
+  _ReadWriteBarrier();
   if (mpFeedList)   ((ILayoutObj*)mpFeedList)->a1();
   if (mpContentWin) ((ILayoutObj*)mpContentWin)->a1();
   if (mpParentWin)  ((ILayoutObj*)mpParentWin)->a1();
-  if (mpLayout)     ((ILayoutObj*)mpLayout)->a2();   // vtbl[8]
-  vtc = (void**)0x13ec458;
-  vt8 = (void**)0x13eb394;
-  vt  = (void**)0x13eb938;
-  // mURL (wstring, +0x84) and mFrameSet (+0x20) are destroyed by the compiler-generated epilogue
 }
 
 // @ 0x0065bac0
