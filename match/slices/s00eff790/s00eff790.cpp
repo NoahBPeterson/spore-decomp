@@ -288,7 +288,15 @@ void ScenarioTutorials_BuildChecklist()
 
     arrow = CreateNoun<cArrowMorphHandle>();
     arrow->SetFacing(g_016c7c1c);
-    arrow->SetOrigin(g_016c7c1c * 7.0f);
+    struct Scale {
+        static Vector3 By(const Vector3& v, float s)
+        {
+            Vector3 r(v);
+            r.x *= s; r.y *= s; r.z *= s;
+            return Vector3(r.x, r.y, r.z);
+        }
+    };
+    arrow->SetOrigin(Scale::By(g_016c7c1c, 7.0f));
     arrow->mWindow.SetColor(g_015ad304);
     g_016c7b88->mArrow1 = arrow;
 
@@ -299,7 +307,7 @@ void ScenarioTutorials_BuildChecklist()
 
     arrow = CreateNoun<cArrowMorphHandle>();
     arrow->mWindow.SetColor(g_015ad31c);
-    arrow->SetRange(g_015ad358, g_015ad354 + g_015ad358);
+    arrow->SetRange(g_015ad358, g_015ad358 + g_015ad354);
     arrow->SetOrigin(g_016c7b98);
     arrow->mWindow.SetScale(3.0f);
     GetHandleProps(arrow.mpObject)->mbPickable = false;
@@ -307,7 +315,7 @@ void ScenarioTutorials_BuildChecklist()
 
     arrow = CreateNoun<cArrowMorphHandle>();
     arrow->mWindow.SetColor(g_015ad310);
-    arrow->SetRange(g_015ad350, g_015ad34c + g_015ad350);
+    arrow->SetRange(g_015ad350, g_015ad350 + g_015ad34c);
     arrow->SetFacing(g_016c7c1c);
     arrow->SetOrigin(g_016c7b98);
     arrow->mWindow.SetScale(3.0f);
