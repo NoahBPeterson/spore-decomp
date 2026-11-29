@@ -752,20 +752,25 @@ void __fastcall FUN_00c005b0(void* ecx_this, void* edx, void* stream)
 }
 
 // @ 0x00c00850
-void FUN_00c00850(Elem20* first, Elem20* last, Elem20* dst)
+Elem20* FUN_00c00850(Elem20* first, Elem20* last, Elem20* dst)
 {
-    for (; first != last; ++first, ++dst) {
-        if (dst) {
-            dst->f0 = first->f0;
-            dst->f1 = first->f1;
-            dst->f2 = first->f2;
-            dst->f3 = first->f3;
-            dst->f4 = first->f4;
-            dst->f5 = first->f5;
-            dst->f6 = first->f6;
-            dst->u = first->u;
+    if (first != last) {
+        float* d = &dst->f5;
+        const float* s = &first->f5;
+        for (; first != last; ++first, s += 8, ++dst, d += 8) {
+            if (dst) {
+                dst->f0 = first->f0;
+                d[-4] = s[-4];
+                d[-3] = s[-3];
+                d[-2] = s[-2];
+                d[-1] = s[-1];
+                d[0] = s[0];
+                d[1] = s[1];
+                ((uint32_t*)d)[2] = ((const uint32_t*)s)[2];
+            }
         }
     }
+    return dst;
 }
 
 // @ 0x00c008c0
