@@ -554,11 +554,12 @@ void PdFloat_(void* x, float f)
 // @ 0x00a580d0
 void PdSymbol_(void* x, uint32_t a, uint32_t b)
 {
+
     void* o = pd_findbyclass(*(uint32_t*)((char*)x + 0x28),
                              *(uint32_t*)((char*)x + 0x2c), gCollClass);
     if (o) {
         CollRecv* r = (CollRecv*)((char*)o + 0x30);
-        int outA = 0, outB = 0;
+        int outA, outB;
         if (r->LookupKey(MakeCollKey(2, a, b), &outA, &outB))
             outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash,
                         (uint32_t)gListSymbol.mpName, outA, (void*)outB);

@@ -271,21 +271,14 @@ ScrollbarDrawable* BasicFactory_ScrollbarDrawable::CreateInstance(int unused, vo
 
 // @ 0x9839b0
 IWinScrollbar* WinScrollbar::CreateDefault(int a1, int a2, int a3, int a4) {
-    void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinScrollbar", GetDefaultAllocator());
-    if (!mem) return 0;
-    WinScrollbar* w = new (mem) WinScrollbar();
-    if (!w) return 0;
-    IWinScrollbar* s = w;
+    IWinScrollbar* s = new (AllocAligned(0x2d0, 8, "UTFWin/WinScrollbar", GetDefaultAllocator())) WinScrollbar();
     if (s) {
         s->v14(a1);
         s->v2c(a2, 1);
         s->v34(a3, 1);
         s->v3c(a4, 1);
         s->v24(a2, 0);
-        void* dmem = AllocAligned(0x2c, 4, "UTFWin/ScrollbarDrawable", GetDefaultAllocator());
-        ScrollbarDrawable* d = 0;
-        if (dmem) d = new (dmem) ScrollbarDrawable();
-        s->SetDrawable(d);
+        s->SetDrawable(new (AllocAligned(0x2c, 4, "UTFWin/ScrollbarDrawable", GetDefaultAllocator())) ScrollbarConstruction::ScrollbarDrawableView());
     }
     return s;
 }

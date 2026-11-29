@@ -135,7 +135,8 @@ void cTerrainCameraController::FUN_00b10340(float a, float b, float c)
 // @ 0x00b10470
 void cTerrainCameraController::FUN_00b10470(float v)
 {
-    if (fabsf(m15c - v) > 0.0f && v != m15c)
+    float& cur = m15c;
+    if (fabsf(m15c - v) > 0.0f && v != cur)
     {
         m15c = v;
         m150 = m154;

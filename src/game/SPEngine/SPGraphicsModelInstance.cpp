@@ -712,7 +712,7 @@ struct Vec3A { float x, y, z, w; };
 struct AABB  { Vec3A mn, mx; };
 struct BBoxTest {
     AABB box;
-    bool Test(const AABB* other);   // 0x73f110
+    int Test(const AABB* other);   // 0x73f110
 };
 struct RC {
     virtual void v0(int mode);
@@ -3233,15 +3233,21 @@ PartTransform::PartTransform(int a1, RCObj* obj, const cSPTransform_s0073_e410* 
 }
 
 // @ 0x0073f110
-bool BBoxTest::Test(const AABB* other)
+int BBoxTest::Test(const AABB* other)
 {
-    if (box.mn.x <= other->mx.x)
-        if (other->mn.x <= box.mx.x)
-            if (box.mn.y <= other->mx.y)
-                if (other->mn.y <= box.mx.y)
-                    if (box.mn.z <= other->mx.z)
-                        if (other->mn.z <= box.mx.z)
+    __m128 omx = _mm_load_ps(&other->mx.x);
+    __m128 bmn = _mm_load_ps(&box.mn.x);
+    if (Lane(bmn, 0) <= Lane(omx, 0))
+    {
+        __m128 omn = _mm_load_ps(&other->mn.x);
+        __m128 bmx = _mm_load_ps(&box.mx.x);
+        if (Lane(omn, 0) <= Lane(bmx, 0))
+            if (Lane(bmn, 1) <= Lane(omx, 1))
+                if (Lane(omn, 1) <= Lane(bmx, 1))
+                    if (Lane(bmn, 2) <= Lane(omx, 2))
+                        if (Lane(omn, 2) <= Lane(bmx, 2))
                             return true;
+    }
     return false;
 }
 
