@@ -5345,10 +5345,15 @@ void cMain::f_25e0(void* a, void* b)
 // @ 0x00af9f60
 int SP::cActionCircle_s00af_9aa0::CountFreeSlots()
 {
-  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
   int count = 0;
-  for (int i = 0; i < n; i++) {
-    if (!mSlots.mpBegin[i].mOccupied) count++;
+  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
+  if (n > 0) {
+    tSlot* p = *(tSlot* volatile*)&mSlots.mpBegin;
+    int i = n;
+    do {
+      if (!p->mOccupied) count++;
+      p++;
+    } while (--i);
   }
   return count;
 }
@@ -6419,11 +6424,15 @@ void* __fastcall FUN_00d59630(void* self, void* edx, void* src)
     *(uint8_t*)((char*)self + 4) = *(uint8_t*)((char*)src + 4);
     *(uint8_t*)((char*)self + 5) = *(uint8_t*)((char*)src + 5);
     *(uint8_t*)((char*)self + 6) = *(uint8_t*)((char*)src + 6);
-    ((Thiscall*)((char*)self + 8))->FUN_00b93c60((s[3] - s[2]) >> 2, (void*)((char*)src + 0x14));
+    void** vec = (void**)((char*)self + 8);
+    ((Thiscall*)vec)->FUN_00b93c60((s[3] - s[2]) >> 2, (void*)((char*)src + 0x14));
     void* out;
-    FUN_00829110(&out, (void*)(uintptr_t)s[2], (void*)(uintptr_t)s[3],
-                 *(void**)((char*)self + 8), src);
-    *(void**)((char*)self + 0x0c) = out;
+    void* dst = vec[0];
+    void* end = (void*)(uintptr_t)s[3];
+    void* arg5 = *(void* volatile*)&out;
+    void* begin = *(void* volatile*)(s + 2);
+    FUN_00829110(&out, begin, end, dst, arg5);
+    vec[1] = out;
     return self;
 }
 

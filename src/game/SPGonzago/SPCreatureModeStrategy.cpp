@@ -4045,8 +4045,7 @@ void cSPCreatureMissionManager::SetCardArea(u32 a, u32 b, u32 c)
         mNestFlag78 = 1;
         ((cMission*)mNestMission.mpObj)->FUN_c2ebc0();
     }
-    RectT_M area = { a, b, c };
-    ((cMissionCardPanel*)X_GetCardPanel())->SetPanelArea(area);
+    ((cMissionCardPanel*)X_GetCardPanel())->SetPanelArea(*(RectT_M*)&a);
 }
 
 // @ 0x00d38150

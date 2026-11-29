@@ -83,11 +83,12 @@ struct Range {
 };
 struct Descriptor;
 struct Container {
-  virtual void slot0(Descriptor* out, int b);  // vtable[0]
+  virtual void AddRef();   // vtable[0]
+  virtual void Release();  // vtable[1]
   char pad0[8];
   char* begin;  // +0xc
   char* end;    // +0x10
-  Descriptor* MakeDescriptor(Descriptor* out);
+  Descriptor MakeDescriptor();
 };
 struct Descriptor {
   int count;        // +0
@@ -95,6 +96,18 @@ struct Descriptor {
   uint16_t a;       // +8
   uint16_t b;       // +0xa
   Container* owner; // +0xc
+  Descriptor() {}
+  Descriptor(int c, void* f, uint16_t a_, uint16_t b_, Container* o)
+      : count(c), first(f), a(a_), b(b_), owner(o) {
+    if (owner) owner->AddRef();
+  }
+  Descriptor(const Descriptor& o)
+      : count(o.count), first(o.first), a(o.a), b(o.b), owner(o.owner) {
+    if (owner) owner->AddRef();
+  }
+  ~Descriptor() {
+    if (owner) owner->Release();
+  }
 };
 struct RBNode {
   char pad0[0x10];
@@ -708,17 +721,12 @@ bool FUN_006c3080(float* out, int count, int res, int* data, const Range* vtx, c
 }
 
 // @ 0x006c32f0
-Descriptor* Container::MakeDescriptor(Descriptor* out)
+Descriptor Container::MakeDescriptor()
 {
+  volatile int zero = 0;
   char* begin = this->begin;
   char* end = this->end;
-  out->count = (int)(end - begin) >> 3;
-  out->first = begin;
-  out->a = 8;
-  out->b = 8;
-  out->owner = this;
-  slot0(out, 0);
-  return out;
+  return Descriptor((int)(end - begin) >> 3, begin, 8, 8, this);
 }
 
 // @ 0x006c3330
