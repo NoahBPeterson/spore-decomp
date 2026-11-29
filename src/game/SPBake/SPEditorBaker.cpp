@@ -1145,7 +1145,7 @@ template <class T> struct VectorBase {
 };
 template <class T> struct vector_s0040_3af0 : VectorBase<T> {
     vector_s0040_3af0(const KeyAllocator& a) : VectorBase<T>(a) {}
-    ~vector_s0040_3af0() { destruct(mpBegin, mpEnd); }
+    ~vector_s0040_3af0() { destruct(mpBegin, mpEnd); ScratchSlots<3>(); }
     void reserve(unsigned int n);
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     T& operator[](unsigned int n) { return mpBegin[n]; }
@@ -1195,25 +1195,33 @@ struct IResourceManager_s0040_3af0 {
 IResourceManager_s0040_3af0* ResourceManager_s0040_3af0();  // 0x0067DCD0
 struct BufferPool { void* Alloc(int size, int flags); };
 struct BufferMap { void*& operator[](const unsigned __int64& key); };
-struct PropertyID {
-    unsigned int mIndex : 8;
-    unsigned int mGroup : 8;
-    unsigned int mType : 8;
-    unsigned int mUnused : 6;
-    unsigned int mKind : 2;
-    PropertyID(int type, int group) {
-        *(unsigned int*)this = 0;
-        mKind = 1;
-        mType = type;
-        mGroup = group;
-    }
+union PropertyID {
+    unsigned int mValue;
+    struct {
+        unsigned int mIndex : 8;
+        unsigned int mGroup : 8;
+        unsigned int mType : 8;
+        unsigned int mUnused : 6;
+        unsigned int mKind : 2;
+    };
 };
+// Returns the raw value: retail keeps it in this builder's inline slot (ebp-0x17c in cBaker::Initialize).
+// Returning the union itself adds a hidden-temp copy (ebp-0xd8), evaluated before PropManager().
+__forceinline unsigned int MakePropertyID(int type, int group)
+{
+    PropertyID id;
+    id.mValue = 0;
+    id.mKind = 1;
+    id.mType = type;
+    id.mGroup = group;
+    return id.mValue;
+}
 struct IPropList : IObject {};
 struct IPropManager {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
     virtual void v28();
-    virtual bool GetPropertyListImpl(unsigned int name, PropertyID id, IPropList** ppList);
+    virtual bool GetPropertyListImpl(unsigned int name, unsigned int groupID, IPropList** ppList);
 
 };
 IPropManager* PropManager();  // 0x0067DE30
@@ -7170,6 +7178,7 @@ bool cBaker::Initialize()
     sort(pTable, pTable + kSortTableCount, SortLess());
 
     mSettings = Blob56();
+    ScratchSlots<1>();
 
     mpWindow = WindowManager()->FindWindowByID(0x227d899, 0, 0);
     mpWindow->SetFlag(1, 0, 0);
@@ -7203,6 +7212,7 @@ bool cBaker::Initialize()
                     pStream->Read(pData, size);
                     unsigned __int64 fullID = key.instanceID | ((unsigned __int64)key.groupID << 32);
                     mBuffers[fullID] = pData;
+                    ScratchSlots<17>();
                 }
                 pDB->CloseRecord(pRecord.get());
             }
@@ -7215,7 +7225,7 @@ bool cBaker::Initialize()
     for (int i = 0; i < 6; i++) {
         int type = i + 'a';
         intrusive_ptr_s0040_3af0<IPropList> pList;
-        if (PropManager()->GetPropertyListImpl(HashString("GeomInfo"), PropertyID(type, 1), pList.AsOutParam())) {
+        if (PropManager()->GetPropertyListImpl(HashString("GeomInfo"), MakePropertyID(type, 1), pList.AsOutParam())) {
             int keyCount;
             ResourceKey_s0040_3af0* pKeyList;
             int valueCount;
@@ -7228,6 +7238,7 @@ bool cBaker::Initialize()
             }
         }
     }
+    ScratchSlots<11>();
     return true;
 }
 

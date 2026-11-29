@@ -70,3 +70,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?UpdateRegionSlot@cTribe_s00c9_7220@@QAEXIPAI@Z  00c97d40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8fa60@cTribe@@QAE_NXZ  00c8fa60  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?ReserveToolSlot@cTribe_s00c9_82a0@SP@@QAEPAXHPAHPAUcGameData_s00c9_82a0@2@@Z  00c986d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?InitTribeAttributes@Simulator@@YAXXZ  013551e0  /O2 /MD /Gy /TP /Isrc/game/include

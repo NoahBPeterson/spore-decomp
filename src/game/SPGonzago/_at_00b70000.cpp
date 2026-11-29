@@ -2885,7 +2885,10 @@ void cTuning_b708d0::Load(uint32_t instanceID)
             index = sphere->GetIndex();
     }
     cPropertyManager* pm = PropertyManager();
-    ResetList(g_TuningList);
+    if (index < 0)
+        ResetList(g_TuningList);
+    else
+        ResetList(g_TuningList);
     if (!pm->GetPropertyList(g_TerrainPropIDs[index], instanceID, g_TuningList))
         return;
 

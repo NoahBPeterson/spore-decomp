@@ -8104,21 +8104,30 @@ void cSpatialObject_s00c9_afb0::OnExtentsChanged(void* a, float b)
         ((TribeObj*)r)->Notify(0xc);
 }
 
-// @ 0x013551e0
 namespace Simulator {
+// @ 0x013551e0
 void InitTribeAttributes()
 {
+    // Twins of callbacks the retail linker folded (identical COMDAT) onto the address in each name:
+    void ReadText_00c2e4e0_r33(const string8_s0135_51e0& text, void* pData);   // 0x00c2e4e0, row 33 only
+    void WriteText_00694fa0_r0(char* pBuffer, void* pData);                   // 0x00694fa0, rows 0-2
+    bool Validate_00b1fbf0_r0();                                              // 0x00b1fbf0, rows 0-2
+    bool Write_00572840_r3(ISerializerWriteStream* pStream, void* pData);     // 0x00572840, rows 3-4
+    bool Read_00572810_r3(ISerializerReadStream* pStream, void* pData);       // 0x00572810, row 3 only
+    void ReadText_00693090_r3(const string8_s0135_51e0& text, void* pData);   // 0x00693090, row 3 only
+    void WriteText_00694f00_r3(char* pBuffer, void* pData);                   // 0x00694f00, row 3 only
+    bool Validate_00b1fbf0_r3();                                              // 0x00b1fbf0, row 3 only
     Attribute a;
     ATTR("mbMotiveCheatOn", 0x02fab837, 0x264, DefaultOffset,
-         Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00, 0)
+         Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0_r0, Validate_00b1fbf0_r0, ToXml_0057ce00, 0)
     ATTR("mbRoboTribe", 0x02fab839, 0x334, DefaultOffset,
-         Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00, 1)
+         Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0_r0, Validate_00b1fbf0_r0, ToXml_0057ce00, 1)
     ATTR("mbVisualized", 0x0510d72a, 0x33c, DefaultOffset,
-         Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00, 2)
+         Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0_r0, Validate_00b1fbf0_r0, ToXml_0057ce00, 2)
     ATTR("mUpgradeLevel", 0x02fab83e, 0x32c, DefaultOffset,
-         Read4<uint32_t>, Write_00572840, ReadTextInt<uint32_t>, WriteText_00694f00, AlwaysValid<uint32_t>, ToXml_00675ca0, 3)
+         Read_00572810_r3, Write_00572840_r3, ReadText_00693090_r3, WriteText_00694f00_r3, Validate_00b1fbf0_r3, ToXml_00675ca0, 3)
     ATTR("mRoboPopulationCount", 0x02fab83f, 0x338, DefaultOffset,
-         Read4<uint32_t>, Write_00572840, ReadTextInt<uint32_t>, WriteText_00694f00, AlwaysValid<uint32_t>, ToXml_00675ca0, 4)
+         Read4<uint32_t>, Write_00572840_r3, ReadTextInt<uint32_t>, WriteText_00694f00, AlwaysValid<uint32_t>, ToXml_00675ca0, 4)
     ATTR("mSpeciesKeys", 0x041171cc, 0x1904, DefaultOffset,
          Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<ResourceKeyVector>, ToXml_00c6c4e0, 5)
     ATTR("mpHut", 0x02fab843, 0x368, DefaultOffset,
@@ -8176,7 +8185,7 @@ void InitTribeAttributes()
     ATTR("mGiftRelationshipDecayTimer", 0x95701374, 0x2cc, DefaultOffset,
          Read4<float>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, AlwaysValid<float>, ToXml_00acbb80, 32)
     ATTR("cTribe::sFishHotSpots", 0x06a7f44e, cTribe_sFishHotSpots, StaticOffset,
-         Read_00c9ab30, Write_00c92a90, ReadText_00c2e4e0, WriteText_00694bd0, Validate_00c9ad90, 0, 33)
+         Read_00c9ab30, Write_00c92a90, ReadText_00c2e4e0_r33, WriteText_00694bd0, Validate_00c9ad90, 0, 33)
     ATTR("cTribe::sFishTimer", 0x06c250f5, cTribe_sFishTimer, StaticOffset,
          Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae3310, 0, 34)
     ATTR("cTribe::sFishEndTime", 0x06c25111, cTribe_sFishEndTime, StaticOffset,

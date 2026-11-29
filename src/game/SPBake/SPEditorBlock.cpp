@@ -8718,8 +8718,8 @@ Vec3_s0045_0f70* Block2::GetVec194(Vec3_s0045_0f70* out)
     return out;
 }
 
-// @ 0x00451400
 namespace SP {
+// @ 0x00451400
 void cSPEditorBlock_s0045_0f70::Shutdown2()
 {
     if (mTransformedHull) {
@@ -8764,8 +8764,24 @@ void cSPEditorBlock_s0045_0f70::Shutdown2()
     if (mpSocketConnectorModel) {
         mpSocketConnectorModel->mpOwner = 0;
         mpSocketConnectorModel->RemoveFromWorld();
-        ScratchSlots_s0045_0f70<2>();
-        mpSocketConnectorModel = 0;
+        // Same steps as AutoRefCount_s0045_0f70::operator=; the trailing
+        // reservation keeps two dead dwords between pTemp and the target.
+        struct SocketRef {
+            static __forceinline void Assign(AutoRefCount_s0045_0f70<cMWModel_s0045_0f70>& target,
+                                             cMWModel_s0045_0f70* pObject)
+            {
+                if (pObject != target.mpObject) {
+                    cMWModel_s0045_0f70* const pTemp = target.mpObject;
+                    if (pObject)
+                        pObject->AddRef();
+                    target.mpObject = pObject;
+                    if (pTemp)
+                        pTemp->Release();
+                }
+                ScratchSlots_s0045_0f70<2>();
+            }
+        };
+        SocketRef::Assign(mpSocketConnectorModel, 0);
     }
 
     int n = mMorphHandles.size();

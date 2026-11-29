@@ -208,15 +208,17 @@ void rw::movie::EventLogger::Dump()
                                  (double)mEntriesList[i].timeStop,
                                  (double)(mEntriesList[i].timeStop - mEntriesList[i].timeStart));
                     FUN_00c2e4e0("%s", buffer);
+                    op.Write(handle, buffer, pos, FUN_011e8c40(buffer), 0, 0, 0);
+                    pos += op.GetResultSize();
                 }
                 else
                 {
                     FUN_011ea790(buffer, 0x100, "%04d, %12.4f,\n", mEntriesList[i].eventContext,
                                  (double)mEntriesList[i].timeStamp);
                     FUN_00c2e4e0("%s", buffer);
+                    op.Write(handle, buffer, pos, FUN_011e8c40(buffer), 0, 0, 0);
+                    pos += op.GetResultSize();
                 }
-                op.Write(handle, buffer, pos, FUN_011e8c40(buffer), 0, 0, 0);
-                pos += op.GetResultSize();
             }
         }
 

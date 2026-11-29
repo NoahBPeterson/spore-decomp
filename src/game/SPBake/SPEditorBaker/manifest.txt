@@ -114,3 +114,4 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?Collect@BoundsSampler@@QAEXIHPAUVector3_s0041_4e30@@0@Z  00415310  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Shutdown@Baker_s0040_5000@@QAEXXZ  004055b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?CellRange@BoundsSampler@@QAEPAUIntPair@@PAU2@HHMPAM@Z  00415230  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Initialize@cBaker@@UAE_NXZ  00403af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

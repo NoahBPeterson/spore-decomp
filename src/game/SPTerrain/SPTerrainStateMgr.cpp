@@ -1764,7 +1764,6 @@ void cTerrainStateMgr_s00fc_03c0::Reset(bool updateNow)
 
     m268 = kVector3Zero;
     m274 = kVector3Zero;
-    mColorA0 = Vector3_s00fc_03c0(1.0f, 1.0f, 1.0f);
     m264 = false;
     m2c0[0] = 1.0f;
     m2c0[1] = 1.0f;
@@ -1783,6 +1782,7 @@ void cTerrainStateMgr_s00fc_03c0::Reset(bool updateNow)
     m008 = 0.5f;
     m00c = 0.5f;
     mTimeOfDay = 0.5f;
+    mColorA0 = Vector3_s00fc_03c0(1.0f, 1.0f, 1.0f);
     mColorB0 = Vector3_s00fc_03c0(0.3f, 0.3f, 0.3f);
     mColorA1 = Vector3_s00fc_03c0(1.0f, 0.8f, 0.8f);
     mColorB1 = Vector3_s00fc_03c0(0.3f, 0.1f, 0.1f);
@@ -1792,14 +1792,14 @@ void cTerrainStateMgr_s00fc_03c0::Reset(bool updateNow)
     m0b4 = Vector4_s00fc_03c0(0.6f, 0.6f, 2.0f, 0.0f);
     mSunDir = Vector3_s00fc_03c0(0.0f, 1.0f, 0.0f);
     mSunMatrix = Matrix4();
+    m080 = 0;
+    mLatitude = 0.5f;
     mLightRange[0] = Vector2_s00fc_03c0(0.1f, 0.3f);
     mLightRange[1] = Vector2_s00fc_03c0(0.3f, 0.7f);
     mLightRange[2] = Vector2_s00fc_03c0(0.7f, 1.0f);
     mLightRange[3] = Vector2_s00fc_03c0(0.0f, 0.3f);
     mLightRange[4] = Vector2_s00fc_03c0(0.3f, 0.7f);
     mLightRange[5] = Vector2_s00fc_03c0(0.7f, 1.0f);
-    m080 = 0;
-    mLatitude = 0.5f;
 
     Transform xform;
     xform.SetRotationFromDirs(mSunDir, Vector3_s00fc_03c0(0.0f, 0.0f, 1.0f));
@@ -1869,18 +1869,17 @@ void cTerrainStateMgr_s00fc_03c0::Reset(bool updateNow)
     mpMapSet->SetCliffGradients(minGradient, maxGradient);
 
     float t = mpMapSet->mRadius * 0.002f;
-    float maxAlt;
     if (t >= 1.0f)
-        maxAlt = (mMaxAltHigh - mMaxAltMid) * (t - 1.0f) + mMaxAltMid;
+        mpMapSet->SetMaxHeight((mMaxAltHigh - mMaxAltMid) * (t - 1.0f) + mMaxAltMid);
     else
-        maxAlt = (mMaxAltMid - mMaxAltLow) * t + mMaxAltLow;
-    mpMapSet->SetMaxHeight(maxAlt);
+        mpMapSet->SetMaxHeight((mMaxAltMid - mMaxAltLow) * t + mMaxAltLow);
 
     UpdateWater();
     mAmbient = ComputeAmbient();
     m450 = 0.0f;
-    mMinCliffGradient = mpMapSet->mMinCliffGradient;
-    mMaxCliffGradient = mpMapSet->mMaxCliffGradient;
+    cTerrainMapSet_s00fc_03c0* const& mapSet = mpMapSet;
+    mMinCliffGradient = mapSet->mMinCliffGradient;
+    mMaxCliffGradient = mapSet->mMaxCliffGradient;
     if (updateNow)
         UpdateSeasonsNow();
 
