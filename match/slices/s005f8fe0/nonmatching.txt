@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-005f9100  73  complete; SetWStr::DoInsertValue: register allocation / scheduling only (orig value->ebx, n->ebp, `mov ecx,[esi+8]; div ecx`; ours value->ebp, n->ebx, `div [esi+8]`, bucket addr via [eax+ecx]). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED (unresolved operator new[] 0xf473a0)]
 005f9310 232  complete; SP::Thumbnail::cImportExport::SetupExportFolderPath: frame layout differs (orig `sub esp,0x14` for the cString temp; cl pushes ebx) and the inlined WEnd recomputes end from strlen (`sub/sar/lea`). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED]

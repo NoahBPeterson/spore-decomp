@@ -6,6 +6,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_145c1bc[];
+extern "C" char g_154df28[];   // 0x0154df28 empty EASTL bucket array
 
 #include "game/types.h"
 
@@ -525,27 +526,33 @@ void __cdecl CreateLayoutManager()
     if (cur != 0)
         return;
     LayoutMgr* m = (LayoutMgr*)EAAllocate(0x44, g_allocName, 0, 0, 0, 0);
-    if (m == 0)
-    {
-        g_singleton_167ad74 = 0;
-    }
-    else
+    if (m != 0)
     {
         float one = g_one;
         float two = g_two;
-        m->t1.f10 = one;
-        m->t1.f14 = two;
-        m->t1.size = 0;
-        m->t1.unk18 = 0;
-        m->t1.bucketCount = 1;
-        m->t1.buckets = (HashNode**)0x0154df28;
-        m->t2.f10 = one;
-        m->t2.f14 = two;
-        m->t2.size = 0;
-        m->t2.unk18 = 0;
-        m->t2.bucketCount = 1;
-        m->t2.buckets = (HashNode**)0x0154df28;
+        HashTable* t1 = &m->t1;
+        t1->f10 = one;
+        t1->f14 = two;
+        u32* const t1Size = &t1->size;
+        u32* const t1Unk = &t1->unk18;
+        *t1Size = 0;
+        *t1Unk = 0;
+        t1->bucketCount = 1;
+        t1->buckets = (HashNode**)g_154df28;
+        HashTable* t2 = &m->t2;
+        t2->f10 = one;
+        t2->f14 = two;
+        u32* const t2Size = &t2->size;
+        u32* const t2Unk = &t2->unk18;
+        *t2Size = 0;
+        *t2Unk = 0;
+        t2->bucketCount = 1;
+        t2->buckets = (HashNode**)g_154df28;
         m->mbInit = 0;
-        g_singleton_167ad74 = (u32)m;
     }
+    else
+    {
+        m = cur;
+    }
+    g_singleton_167ad74 = (u32)m;
 }

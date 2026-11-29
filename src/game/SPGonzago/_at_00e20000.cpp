@@ -1595,23 +1595,47 @@ void cSPUIAssetDiscoveryCard::ApplyFrame(int* pData)
     ReleaseCardResource(0);
 }
 
+// This is eastl::deque<AutoRefCount<cITransaction>, 64>::pop_front, not a manager method: retail's `this`
+// is the deque (mItBegin at +0x08..+0x14, 64-element subarrays of 0x100 bytes) and the element release is
+// cITransaction::Release in vtable slot +8. match/slices/s0060ea40 declares the same address as that deque's
+// pop_front. Only the fields this body reads are declared here.
+struct cITransaction_e2fd40 {
+    virtual void v0();      // +0x0
+    virtual void AddRef();  // +0x4
+    virtual void Release(); // +0x8
+};
+
+struct TransactionDeque_e2fd40 {                       // eastl::deque<AutoRefCount<cITransaction>, 64>
+    typedef cITransaction_e2fd40* value_type;          // AutoRefCount<cITransaction>: one pointer
+    value_type**  mpPtrArray;                          // +0x00
+    unsigned int  mnPtrArraySize;                      // +0x04
+    value_type*   mpCurrent;                           // +0x08 mItBegin.mpCurrent
+    value_type*   mpBegin;                             // +0x0c mItBegin.mpBegin
+    value_type*   mpEnd;                               // +0x10 mItBegin.mpEnd
+    value_type**  mpCurrentArrayPtr;                   // +0x14 mItBegin.mpCurrentArrayPtr
+
+    void pop_front();
+};
+
 // @ 0x00e2fd40
-void cSPUIAssetDiscoveryManager::ReleaseCurrentCard()
+void TransactionDeque_e2fd40::pop_front()
 {
-    cSPUIAssetDiscoveryCard** ppCurrent = mpCardsBegin;
-    if (ppCurrent + 1 == mpCardsEnd) {
-        if (*ppCurrent != nullptr)
-            (*ppCurrent)->Release();
-        if (mpCardsCur != nullptr)
-            operator_delete__(mpCardsCur);
-        mpCardsCap = mpCardsEnd + 1;
-        mpCardsEnd = (cSPUIAssetDiscoveryCard**)(intptr_t)*mpCardsCap;
-        mpCardsCur = mpCardsEnd;
-        mpCardsBegin = mpCardsCur;
+    value_type* p = mpCurrent;
+    if (p + 1 != mpEnd) {
+        mpCurrent = p + 1;
+        if (*p != 0)
+            (*p)->Release();
     } else {
-        mpCardsBegin = ppCurrent + 1;
-        if (*ppCurrent != nullptr)
-            (*ppCurrent)->Release();
+        if (*p != 0)
+            (*p)->Release();
+        if (mpBegin != 0)
+            operator_delete__(mpBegin);
+        value_type** pNew = mpCurrentArrayPtr + 1;
+        mpCurrentArrayPtr = pNew;
+        mpBegin = *pNew;
+        value_type** const pEnd = &mpEnd;
+        *pEnd = mpBegin + 64;
+        mpCurrent = mpBegin;
     }
 }
 
