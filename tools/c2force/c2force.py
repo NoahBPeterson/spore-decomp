@@ -377,7 +377,10 @@ def all_rows():
 
 def record(src, sym, va, flags, directives, fp):
     """Write the equivalent.txt row, equivalent/<va>.json and equivalent/<va>.c2force next to match/<src>."""
-    d = os.path.dirname(os.path.join(ROOT, "match", src))
+    path = os.path.normpath(os.path.join(ROOT, "match", src))
+    d = os.path.dirname(path)
+    if os.path.relpath(path, ROOT).startswith(os.path.join("src", "game") + os.sep):
+        d = os.path.splitext(path)[0]          # a module's lists live in the directory named after its file
     os.makedirs(os.path.join(d, "equivalent"), exist_ok=True)
     rows_file = os.path.join(d, "equivalent.txt")
     dst = directives_path(rows_file, va)
