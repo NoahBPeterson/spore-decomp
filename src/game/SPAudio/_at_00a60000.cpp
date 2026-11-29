@@ -723,7 +723,6 @@ extern PgSymbol gEmptySymbol_s00a6_3dd0;      // 0x01675874
 
 // ---- items of slice s00a65f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl tolower(int c);
-extern void* const vtbl_EAPd_SystemOverflow;
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -761,7 +760,6 @@ public:
 };
 struct HashNode { uint32_t mKey; void* mValue; HashNode* mpNext; };
 struct HashIter { HashNode* mpNode; HashNode** mpBucket; HashNode* mpEnd; };
-struct HashFind { HashNode* mpNode; HashNode** mpBucket; };
 class Hashtable {
 public:
     uint32_t   mFunctors;                 // +0x00
@@ -778,52 +776,6 @@ public:
     void      ClearBuckets(HashNode** arr, uint32_t n);               // 0xa660e0
     HashIter  erase(HashIter it);                                     // 0xa66cc0
     void      Rehash(uint32_t n);                                     // 0xa66b40
-};
-HashFind HashTableFind(Hashtable* self, const uint32_t* key);         // 0xa3b2c0
-class SymbolManager {
-public:
-    void*          mpVtbl;                   // +0x00
-    NamedAllocator mAllocA;                  // +0x04
-    NamedAllocator mAllocB;                  // +0x10
-    char           pad1c[0x10];              // +0x1c
-    Hashtable      mSymbols;                 // +0x2c
-    Hashtable      mBindings;                // +0x80
-    uint32_t     (__cdecl *mHashFunction)(const char*);  // +0xd4
-    void* Hash(const char* s);                                   // 0xa66970 (free fn EapdHashString)
-    uint32_t HashCall(uint32_t a);                               // 0xa669b0
-    void  ClearClasses();                                        // 0xa66d60
-    bool  FindSym(uint32_t key, EA::Audio::Eapd::t_symbol_s00a6_5f90* out);                  // 0xa66de0
-    bool  Unbind(uint32_t key, void* value);                     // 0xa66e30
-    void* BindX(uint32_t key, uint32_t b);                       // 0xa66ec0
-    void* FindByClass(uint32_t key, void* a2, void* a3);         // 0xa66f10
-    void  SendBang(uint32_t key, uint32_t a2);                   // 0xa66f70
-    void  SendFloat(uint32_t key, uint32_t a2, float f);         // 0xa66fd0
-    void  SendSymbol(uint32_t key, void* a2, void* a3);          // 0xa67040
-};
-class InstanceManager {
-public:
-    void*          mpObj;                    // +0x00
-    void*          mpVtbl4;                  // +0x04
-    NamedAllocator mAllocA;                  // +0x08
-    NamedAllocator mAllocB;                  // +0x14
-    uint32_t       mField20;                 // +0x20
-    uint32_t       mField24;                 // +0x24
-    uint32_t       mField28;                 // +0x28
-    uint32_t       mField2c;                 // +0x2c
-    uint32_t       mField30;                 // +0x30
-    uint32_t       mField34;                 // +0x34
-    void*          mField38;                 // +0x38
-    Hashtable      mSymbols;                 // +0x3c  (PatchMap)
-    Hashtable      mBindings;                // +0x90  (InstanceMap)
-    uint32_t       mCurId;                   // +0xe4
-    uint32_t       mCurId2;                  // +0xe8
-
-    bool      Init(uint32_t size, uint32_t a2, uint32_t a3);  // 0xa65f90
-    bool      FlushAll();                                     // 0xa65fe0
-    void*     InsertParam(void* out, uint32_t* key);          // 0xa66070
-    uint32_t  AddInstance(uint32_t glist);                    // 0xa66300
-    void      Construct(void* a, void* b);                    // 0xa66780
-    ~InstanceManager();                                       // 0xa66670
 };
 class EapdSystemOverflow {
 public:
@@ -867,11 +819,6 @@ struct CursorTable {
     CursorValue* InsertIfAbsent(const CursorValue* value);           // 0xa66170
 };
 uint32_t EapdHashString(const char* s);                           // 0xa66970
-void  PdInletRelease(void* self, void* a, void* b, void* c);      // 0xa65db0
-void  PdOutletInit(void* self, void* a, void* b, void* c);        // 0xa65e40
-void  PdSymRelease(void* self, uint32_t a);                       // 0xa65cd0
-void  PdPatchInsert(void* out, void* a, void* b);                 // 0xa65bb0
-void  HashtableDtor90(void* self);                                // 0xa538e0
 // ---- items of slice s00a65f90 end
 
 // ---- items of slice s00a61f50 begin (TODO(rewrite): local stubs, replace by canonical classes)

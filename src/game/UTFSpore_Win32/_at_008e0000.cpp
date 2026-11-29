@@ -144,8 +144,6 @@ void  Fn429580(void* wstr, const u16* b, const u16* e);  // 0x00429580  WStr::Ap
 struct Node;
 struct Element;
 struct Attr;
-class WStr256;                // the wide string Fn8e3fa0 fills (0x008e3fa0)
-typedef bool (__thiscall* FnWStrResolve)(WStr256* self, const u16* base, const u16* rel);
 void* Fn8e3fa0(void** a, u16* b, u16* c);                // 0x008e3fa0
 struct Node {                 // sizeof 0x18
     void* vftable;            // 0x00

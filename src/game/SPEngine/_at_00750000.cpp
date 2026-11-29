@@ -106,7 +106,6 @@ extern const char CB24Base_vtbl2;   // 0x013ef094
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
 void* operator new(unsigned int, const char*, int, unsigned int, unsigned int, int);   // 0x00f473a0
-void operator delete(void*, const char*, int, unsigned int, unsigned int, int);   // 0x00f47410
 int   FUN_0071ddc0(void* self, int a, int b, int c, int d);
 void* FUN_0067dd70();                          // SP::MaterialManager
 void  FUN_0067dcd0();                          // EA::ResourceMan::GetManager
@@ -634,8 +633,6 @@ struct Interp : InterpBase {
     void* FrameAt(int frame);   // 0x011fda50
     static ResourceDescriptor GetResourceDescriptor(int n, B4 flags, int x);   // 0x011fe550
 };
-
-
 
 struct cMultiBlender : Controller {
     unsigned m_maxNumQuats;         // +0x1c

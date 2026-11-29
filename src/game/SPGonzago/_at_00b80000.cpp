@@ -24,7 +24,6 @@ struct PlantArchive {
 extern SP::cDataSerializerGeneric gPlantCargoSerializerList[]; // 0x0156bd78
 SP::cSPEditorSpeciesManager* __cdecl SpeciesManager(); // 0x00401090
 
-
 #include "SP/cCity.h"
 #include "SP/cCivilization.h"
 #include "SP/cPlanet.h"
@@ -890,9 +889,6 @@ extern "C" void* __cdecl FUN_00ac0d80(void* first, void* last, void* key);      
 extern "C" void* __cdecl FUN_010212a0(void);                                               // 0x010212a0
 extern "C" void* __cdecl FUN_0093aa70(void* stream, void* data, int n, int a);             // 0x0093aa70
 extern "C" void* __cdecl FUN_0093a780(void* stream, void* data, int n, int a);             // 0x0093a780
-extern "C" void* __cdecl FUN_00692f90(void* self, void* a, void* b, unsigned c);           // 0x00692f90
-extern "C" char  __cdecl FUN_00692900(void* self, void* stream);                           // 0x00692900
-extern "C" char  __cdecl FUN_00693e10(void* self, void* stream);                           // 0x00693e10
 extern "C" void  __cdecl FUN_00b8fc10(void** out, void* pos, void* key, int b);            // 0x00b8fc10 (thiscall-ish; ECX=tree)
 extern "C" void  __cdecl FUN_00b8fc80(void* out, void* key, unsigned b);                   // 0x00b8fc80
 extern "C" void* __cdecl FUN_00b8e180(void);                                               // 0x00b8e180

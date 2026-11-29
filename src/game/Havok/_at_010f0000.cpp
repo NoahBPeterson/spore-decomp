@@ -66,11 +66,6 @@ public:
     uint8_t mPad00[8];
     hkSimulation* mpSimulation;     // +0x08
 };
-class hkContinuousSimulation
-{
-public:
-    virtual void warpTime(hkWorld_s010e_f580* world, float deltaTime);
-};
 class hkEntity_s010e_f580
 {
 public:
@@ -699,83 +694,10 @@ static __forceinline void hkLs_invalidateTims(hkArray_s010f_25f0<hkEntity_s010f_
 // ---- items of slice s010f25f0 end
 
 // ---- items of slice s010f3460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float hkRealOne;      // 0x01485720 (1.0f)
-extern bool g_hkSolverKeycodeValid;                                              // 0x016E5ABD
 #ifndef _WIN64
 #else
 #endif
-#define HK_REAL_MAX 3.40282e+38f      // 0x7f7fffee in this build (not FLT_MAX)
 template <typename T> class hkArray_s010f_3460 { public: T* m_data; int32_t m_size; int32_t m_capacityAndFlags; };
-struct hkMonitorStreamListRecord { const char* m_name; uint32_t m_time; uint32_t m_pad; const char* m_nameOfFirstSplit; };
-static inline void hkMonitorStamp(const char* name)
-{
-    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurTls);
-    if (cur < end) {
-        hkMonitorStreamRecord* r = (hkMonitorStreamRecord*)TlsGetValue(g_hkMonitorStreamCurTls);
-        r->m_name = name;
-        r->m_time = (uint32_t)__rdtsc();
-        TlsSetValue(g_hkMonitorStreamCurTls, r + 1);
-    }
-}
-static inline void hkMonitorStampList(const char* listName, const char* firstSplit)
-{
-    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurTls);
-    if (cur < end) {
-        hkMonitorStreamListRecord* r = (hkMonitorStreamListRecord*)TlsGetValue(g_hkMonitorStreamCurTls);
-        r->m_name = listName;
-        r->m_nameOfFirstSplit = firstSplit;
-        r->m_time = (uint32_t)__rdtsc();
-        TlsSetValue(g_hkMonitorStreamCurTls, r + 1);
-    }
-}
-class hkMemory { public:
-    void** vftable;                    // +0x00
-    int m_memoryState;                 // +0x04 (1 = MEMORY_STATE_OUT_OF_MEMORY)
-    int m_criticalMemoryLimit;         // +0x08
-    int m_referenceCount;              // +0x0c
-    int m_sysAllocs0;                  // +0x10
-    int m_sysAllocsSize;               // +0x14
-    int m_stats8, m_stats0c, m_stats10, m_stats14;   // +0x18..+0x27
-    int m_pageMemoryUsed;              // +0x28
-};
-extern hkMemory* g_hkMemoryInstance;           // 0x016e4178 (hkMemory::s_instance)
-extern unsigned long g_hkThreadMemoryTls_s010f_3460;      // 0x016e4174
-struct hkThreadMemoryRaw {
-    void** vftable;           // +0x00
-    char pad[0x1c];           // +0x04 .. +0x1f
-    char* m_stackCurrent;     // +0x20
-    char* m_stackPrev;        // +0x24
-    char* m_stackBase;        // +0x28
-    char* m_stackEnd;         // +0x2c
-    void deallocateChunk(void* p, int numBytes, int memoryClass);          // 0x0107DB10
-};
-static inline hkThreadMemoryRaw* hkThreadMemoryGet() { return (hkThreadMemoryRaw*)TlsGetValue(g_hkThreadMemoryTls_s010f_3460); }
-static inline char* hkAllocateStackChars(int n)
-{
-    hkThreadMemoryRaw* tm = hkThreadMemoryGet();
-    int size = (n + 0x10) & ~0xf;
-    char* cur = tm->m_stackCurrent;
-    char* next = cur + size;
-    if ((uint32_t)next > (uint32_t)tm->m_stackEnd)
-        return (char*)((void* (__thiscall*)(hkThreadMemoryRaw*, int))((void**)tm->vftable)[3])(tm, size);
-    tm->m_stackCurrent = next;
-    return cur;
-}
-static inline void hkDeallocateStackChars(char* p)
-{
-    hkThreadMemoryRaw* tm = hkThreadMemoryGet();
-    tm->m_stackCurrent = p;
-    if (p == tm->m_stackBase)
-        ((void(__thiscall*)(hkThreadMemoryRaw*, char*))((void**)tm->vftable)[4])(tm, p);
-}
-static inline void hkArrayDeallocate(void* data, int capacityAndFlags, int elemSize)
-{
-    if (capacityAndFlags >= 0)
-        hkThreadMemoryGet()->deallocateChunk(data, (capacityAndFlags & 0x3fffffff) * elemSize, 0x14);
-}
-void hkString_memSet(void* dst, int value, int n);                       // 0x0107F470 (cdecl)
 __declspec(align(16)) struct hkVector4 { float x, y, z, w; };
 class hkStepInfo_s010f_3460 { public:
     float m_startTime;      // +0x0
@@ -806,27 +728,6 @@ struct hkSolverInfo_s010f_3460 {                    // 0x140 bytes
     void setTauAndDamping(float tau, float damping);                     // 0x01082890
 };
 struct hkConstraintSolverResources_s010f_3460 { char m_data[0x30]; };               // layout owned by hkConstraintSolverSetup
-void hkConstraintSolverResources_destruct(hkConstraintSolverResources_s010f_3460*); // 0x00C2E4E0 (empty body, `ret`)
-class hkConstraintQueryIn { public:
-    float m_substepDeltaTime;            // +0x00
-    float m_substepInvDeltaTime;         // +0x04
-    float m_frameDeltaTime;              // +0x08
-    float m_frameInvDeltaTime;           // +0x0c
-    float m_virtualMassFactor;           // +0x10 (solverInfo.m_invNumSteps)
-    float m_rhsFactor;                   // +0x14 (tauDivDamp * invDeltaTime)
-    float m_dampingFactor;               // +0x18 (damping)
-    float m_frictionRhsFactor;           // +0x1c (frictionTauDivDamp * invDeltaTime)
-    void* m_resultsBegin;                // +0x20 (copied from the solver resources)
-    int m_resultsSize;                   // +0x24
-    char pad28[0x38 - 0x28];
-    float m_tau;                         // +0x38
-    float m_damping;                     // +0x3c
-    char pad40[0x48 - 0x40];
-};
-struct hkConstraintSolverSetup_s010f_3460 {
-    static void initializeSolverState(hkStepInfo_s010f_3460& stepInfo, hkSolverInfo_s010f_3460& solverInfo, hkConstraintQueryIn& queryIn,
-                                      char* buffer, int bufferSize, hkConstraintSolverResources_s010f_3460& resources);   // 0x010A48F0
-};
 class hkContactPoint_s010f_3460 { public: hkVector4 m_position; hkVector4 m_separatingNormal; };      // 0x20
 struct hkProcessCdPoint { hkContactPoint_s010f_3460 m_contact; uint16_t m_contactPointId; char pad[14]; };                   // 0x30
 struct hkProcessCollisionOutput {                    // hkProcessCollisionData + m_potentialContacts, 0x3050
@@ -915,14 +816,6 @@ class hkSimulationIsland_s010f_3460 { public:
     char pad00[0x3c];
     hkArray_s010f_3460<hkEntity_s010f_3460*> m_entities;                   // +0x3c (hkInplaceArray<hkEntity*,1>)
 };
-struct hkContactPointRemovedEvent {                  // 0x18
-    uint16_t m_contactPointId;                       // +0x00
-    hkContactPointMaterial* m_contactPointMaterial;  // +0x04
-    hkEntity_s010f_3460* m_entityA;                             // +0x08
-    hkEntity_s010f_3460* m_entityB;                             // +0x0c
-    hkEntity_s010f_3460* m_callbackFiredFrom;                   // +0x10
-    hkContactMgr* m_internalContactMgr;              // +0x14
-};
 struct hkToiEvent_s010f_3460 {                                  // 0x40
     float m_time;                                    // +0x00
     hkEntity_s010f_3460* m_entities[2];                         // +0x04
@@ -948,14 +841,6 @@ struct hkToiResourceMgr_s010f_3460 {
     virtual void cleanupResources(hkToiEvent_s010f_3460& event, hkArray_s010f_3460<hkToiEvent_s010f_3460>& toiEvents, hkToiResources_s010f_3460& resources);           // +0x18
 };
 typedef hkArray_s010f_3460<hkEntity_s010f_3460*> hkEntityArray;
-struct hkWorldCallbackUtil_s010f_3460 {
-    static void firePostCollideCallback(hkWorld_s010f_3460* world, const hkStepInfo_s010f_3460& stepInfo);                                 // 0x0109F6C0
-    static void fireIslandPostCollideCallback(hkWorld_s010f_3460* world, hkSimulationIsland_s010f_3460* island, const hkStepInfo_s010f_3460& stepInfo); // 0x0109F7E0
-    static void fireContactPointRemoved(hkWorld_s010f_3460* world, hkContactPointRemovedEvent& event);                           // 0x0109F160
-};
-struct hkEntityCallbackUtil_s010f_3460 {
-    static void fireContactPointRemovedInternal(hkEntity_s010f_3460* entity, hkContactPointRemovedEvent& event);                 // 0x0109E8E0
-};
 class hkWorld_s010f_3460 { public:
     char pad0[0xc];
     float m_currentTime;                             // +0x0c
@@ -987,64 +872,18 @@ class hkWorld_s010f_3460 { public:
             executePendingOperations();
     }
 };
-struct hkQueuedReintegrateOperation {                // hkWorldOperation::ReintegrateAndRecollideEntities (0x14 bytes)
-    uint8_t m_type;                                  // +0x00 (0x16)
-    hkEntity_s010f_3460** m_entities;                           // +0x04
-    int16_t m_numEntities;                           // +0x08
-    char pad0a[0x14 - 0x0a];
-};
-void hkSweptTransformUtil_backStepMotionState(float time, hkMotionState& ms);   // 0x0120A260 (cdecl)
-bool hkSolverCheckKeycode(int level);                                            // 0x010BFBE0 (cdecl)
 struct hkToiResourceMgr_s010f_3460;
 void hkLs_localizedSolveToi(const hkToiResources_s010f_3460& toiResources, hkConstraintSolverResources_s010f_3460& solverResources,
                             hkToiEvent_s010f_3460& event, hkToiResourceMgr_s010f_3460& mgr, hkWorld_s010f_3460* world,
                             hkEntityArray& entitiesOut, hkFixedArray<unsigned char>& flags);   // 0x010F25F0
-void hkAgentNnMachine_processAgent(hkAgentNnEntry_s010f_3460* entry, hkProcessCollisionInput_s010f_3460& input,
-                                   hkProcessCollisionOutput& output);            // 0x010FC180 (cdecl)
-class hkContinuousSimulation_s010f_3460 {
-public:
-    virtual void vslot0();
-    virtual void vslot1();
-    virtual void vslot2();
-    virtual void vslot3();
-    virtual void vslot4();
-    virtual void vslot5();
-    virtual void vslot6();
-    virtual void vslot7();
-    virtual void vslot8();
-    virtual void vslot9();
-    virtual void vslot10();
-    virtual void vslot11();
-    virtual void resetCollisionInformationForEntities(hkEntity_s010f_3460** entities, int numEntities, hkWorld_s010f_3460* world);   // +0x30 (0x010F1A60)
-    virtual void reintegrateAndRecollideEntities(hkEntity_s010f_3460** entities, int numEntities, hkWorld_s010f_3460* world);       // 0x010F3460
-
-    char pad04[0x18 - 0x04];
-    hkArray_s010f_3460<hkToiEvent_s010f_3460> m_toiEvents;                 // +0x18 .. +0x23
-    hkToiResourceMgr_s010f_3460* m_toiResourceMgr;              // +0x24
-
-    void collideEntitiesBroadPhaseContinuous(hkEntity_s010f_3460** entities, int numEntities, hkWorld_s010f_3460* world, int flag);   // 0x010F1DF0
-    void processAgentsOfEntities(hkEntity_s010f_3460** entities, int numEntities, hkProcessCollisionInput_s010f_3460* input,
-                                 void (hkContinuousSimulation_s010f_3460::*cb)(hkAgentNnEntry_s010f_3460*, const hkProcessCollisionInput_s010f_3460&, hkProcessCollisionOutput&)); // 0x01099BE0
-    void processAgentCollideContinuous(hkAgentNnEntry_s010f_3460* entry, const hkProcessCollisionInput_s010f_3460& input, hkProcessCollisionOutput& output); // 0x010F1CC0
-    void collideIslandNarrowPhaseContinuous(hkSimulationIsland_s010f_3460* island, const hkProcessCollisionInput_s010f_3460& input);   // 0x010F1A90
-    void addToiEvent(const hkProcessCollisionOutput& output, hkAgentNnEntry_s010f_3460& entry);                            // 0x010F0B00
-    void collide(hkWorld_s010f_3460* world, const hkStepInfo_s010f_3460& stepInfo);                      // 0x010F3600
-    void simulateToi(hkWorld_s010f_3460* world, hkToiEvent_s010f_3460& event, hkReal physicsDeltaTime);  // 0x010F3A40
-};
 // ---- items of slice s010f3460 end
 
 // ---- items of slice s010f7100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void FUN_0107f530(int *arr, int size);   /* hkArrayUtil::_reserveMore */
-extern float DAT_015ba360;
-extern float DAT_015ba364;
-extern float DAT_015ba368;
-extern float DAT_015ba36c;
 typedef unsigned short ushort;
 typedef unsigned int   uint;
 typedef unsigned short undefined2;
 typedef unsigned int   undefined4;
-extern void FUN_010f6ea0(int a, int b, int c, int d, uint e, uint f,
-                         int *g, int *h);
 extern void FUN_010f7100(int param_1, int param_2, ushort *param_3, ushort param_4,
                          uint param_5, uint param_6, int *param_7, int *param_8);
 extern void FUN_010f7480(int param_1, int param_2, short *param_3, ushort param_4,
@@ -1053,16 +892,10 @@ extern void FUN_010f7480(int param_1, int param_2, short *param_3, ushort param_
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-struct hk3AxisSweep {
-    void updateAabbs(undefined4 *param_2, float *param_3, int param_4,
-                     int *param_5, int *param_6);
-};
 // ---- items of slice s010f7100 end
 
 // ---- items of slice s010fadd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint32_t hkUint32;
-typedef uint16_t hkUint16;
-typedef hkUint16 BpInt;
 extern unsigned long g_hkThreadMemoryTls_s010f_add0;           // 0x016e4174
 class hkThreadMemory_s010f_add0
 {
@@ -1127,135 +960,7 @@ class hkArray_s010f_add0
 	// Inserts every element of src before index (0x010fbb80 for hkArray<hkClass*>).
 	void insertAt(int index, const hkArray_s010f_add0<T>& src);
 };
-template <typename T>
-struct hkLocalBuffer
-{
-	__forceinline explicit hkLocalBuffer(int n) { m_p = (T*)hkThreadMemory_s010f_add0::getInstance().allocateStack(n * (int)sizeof(T)); }
-	__forceinline ~hkLocalBuffer() { hkThreadMemory_s010f_add0::getInstance().deallocateStack(m_p); }
-	T* begin() { return m_p; }
-	T* m_p;
-};
-__declspec(align(16)) struct hkVector4_s010f_add0
-{
-	hkReal x, y, z, w;
-	__forceinline void setAdd4(const hkVector4_s010f_add0& a, const hkVector4_s010f_add0& b) { x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w; }
-	__forceinline void mul4(const hkVector4_s010f_add0& a) { x *= a.x; y *= a.y; z *= a.z; w *= a.w; }
-	__forceinline void setMin4(const hkVector4_s010f_add0& a, const hkVector4_s010f_add0& b)
-	{
-		x = (a.x < b.x) ? a.x : b.x;
-		y = (a.y < b.y) ? a.y : b.y;
-		z = (a.z < b.z) ? a.z : b.z;
-		w = (a.w < b.w) ? a.w : b.w;
-	}
-	__forceinline void setMax4(const hkVector4_s010f_add0& a, const hkVector4_s010f_add0& b)
-	{
-		x = (a.x > b.x) ? a.x : b.x;
-		y = (a.y > b.y) ? a.y : b.y;
-		z = (a.z > b.z) ? a.z : b.z;
-		w = (a.w > b.w) ? a.w : b.w;
-	}
-	__forceinline void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
-};
-class hkAabb_s010f_add0
-{
-public:
-	hkVector4_s010f_add0 m_min;
-	hkVector4_s010f_add0 m_max;
-};
-class hkBool_s010f_add0
-{
-public:
-	hkBool_s010f_add0() {}
-	hkBool_s010f_add0(bool b) : m_bool(b ? 1 : 0) {}
-	operator bool() const { return m_bool != 0; }
-private:
-	char m_bool;
-};
-class hkBroadPhaseHandle_s010f_add0
-{
-public:
-	hkUint32 m_id;   // +0 (index of the node)
-};
-class hkBroadPhaseHandlePair
-{
-public:
-	hkBroadPhaseHandle_s010f_add0* m_a;
-	hkBroadPhaseHandle_s010f_add0* m_b;
-};
-class hkReferencedObject_s010f_add0
-{
-public:
-	virtual ~hkReferencedObject_s010f_add0();
-	hkUint16 m_memSizeAndFlags;   // +4
-	hkUint16 m_referenceCount;    // +6
-};
-class hkBroadPhase : public hkReferencedObject_s010f_add0
-{
-public:
-	hkUint32 m_type;              // +8 (padding up to the aligned members at +0x10)
-};
-struct hkArrayUtil_s010f_add0
-{
-	static void _reserveExactly(void* arrayBase, int numElem, int elemSize);   // 0x0107f4a0
-	// Shrinks the array into its inplace storage (or a smaller block) once its size halves.
-	static void _reduce(void* arrayBase, int elemSize, void* inplaceStorage, int inplaceCapacity);   // 0x0107f5d0
-};
 class hkClass;
-class hk3AxisSweep_s010f_add0 : public hkBroadPhase
-{
-public:
-	struct hkBpEndPoint
-	{
-		BpInt m_value;       // +0 (bit 0 set = max endpoint)
-		BpInt m_nodeIndex;   // +2
-		bool operator<(const hkBpEndPoint& o) const { return m_value < o.m_value; }
-	};
-	struct hkBpNode
-	{
-		BpInt min_y;                       // +0
-		BpInt min_z;                       // +2
-		BpInt max_y;                       // +4
-		BpInt max_z;                       // +6
-		BpInt min_x;                       // +8
-		BpInt max_x;                       // +a
-		hkBroadPhaseHandle_s010f_add0* m_handle;      // +c (bit 0 set = marker)
-	};
-	struct hkBpMarker
-	{
-		BpInt m_nodeIndex;                         // +0
-		BpInt m_value;                             // +2
-		hkArray_s010f_add0<BpInt> m_overlappingObjects;       // +4
-	};
-	struct hkBpAxis
-	{
-		hkArray_s010f_add0<hkBpEndPoint> m_endPoints;
-		// Merges the sorted batch of numNew new endpoints (at the end of the array) into the sorted old ones.
-		void mergeBatch(hkBpNode* nodes, int oldNumEndPoints, int numNew, int axis, hkBpEndPoint* tmpBuffer);   // 0x010f4f50
-		// Drops every endpoint of a removed node, given the per-node relocation table of removeObjectBatch.
-		void removeBatch(hkBpNode* nodes, int axis, const hkArray_s010f_add0<int>& nodeRelocations);   // 0x010f5620
-	};
-
-	virtual void addObjectBatch(hkArray_s010f_add0<hkBroadPhaseHandle_s010f_add0*>& addObjectList, hkArray_s010f_add0<hkAabb_s010f_add0>& addAabbList,
-	                            hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs);
-	virtual void removeObjectBatch(hkArray_s010f_add0<hkBroadPhaseHandle_s010f_add0*>& removeObjectList,
-	                               hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs);
-	void queryBatchAabbSub(hkUint32* bitField, hkArray_s010f_add0<hkBroadPhaseHandlePair>& pairsOut, hkBool_s010f_add0 addPairs) const;   // 0x010f9ac0
-
-	hkVector4_s010f_add0 m_offsetLow;              // +0x10
-	hkVector4_s010f_add0 m_offsetHigh;             // +0x20
-	hkVector4_s010f_add0 m_scale;                  // +0x30
-	hkArray_s010f_add0<hkBpNode> m_nodes;          // +0x40
-	hkBpAxis m_axis[3];                 // +0x4c
-	int m_numMarkers;                   // +0x70
-	int m_ld2NumMarkers;                // +0x74
-	hkBpMarker* m_markers;              // +0x78
-};
-static __forceinline void hkToggleBit(hkUint32* bitField, int index)
-{
-	int word = index >> 5;
-	int bit = index & 0x1f;
-	bitField[word] ^= (1 << bit);
-}
 // ---- items of slice s010fadd0 end
 
 // ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)

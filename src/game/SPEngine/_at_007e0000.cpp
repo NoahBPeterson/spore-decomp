@@ -61,34 +61,15 @@ struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
 extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
 extern const Matrix33 gIdentity33;   // 0x01639100
-void FUN_00537f40(void);   // 0x00537f40  cTransform::PreTransformBy (__thiscall: ecx=this)
-void FUN_0079a0d0(void);   // 0x0079a0d0  cLabelOps::Propagate (__thiscall: ecx=this)
 typedef void (__thiscall* PreTransformFn)(void* self, void* p);
 typedef void (__thiscall* PropagateFn)(void* self, void* p);
-struct SplitInstanceOps { int mPad; };          // +0x00..+0x03 of the +4 subobject
-struct SplitInstanceRecord {
-    int field00;                                // +0x00
-    SplitInstanceOps ops;                       // +0x04
-    cSPTransform_s007e_06b0 transform;                     // +0x08
-};
 void* FUN_0099efa0(void* begin, void* end, void* dst);   // 0x0099efa0
-void* RBTreeIncrement(void* it);                          // 0x00921480
 struct MyVector8 {
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
     void resize(unsigned n);
     void DoInsertValue(void* pos, void* v);   // 0x007e1340
-};
-typedef void* (__thiscall* AddSplitInstanceFn)(void* self, void* out, int key, cSPTransform_s007e_06b0* t, int flag);
-void* AddSplitInstance(void* out, int key, cSPTransform_s007e_06b0* t, int flag);  // 0x007d7640
-struct SplitInstRef_s007e_15b0 {
-    int mKey;
-    int mIndex;
-    SplitInstRef_s007e_15b0() {}
-};
-struct SplitMgr_s007e_15b0 {
-    SplitInstRef_s007e_15b0 AddSplitInstance(int key, cSPTransform_s007e_06b0* t, int flag);  // 0x007d7640
 };
 struct VtblObj {
 virtual void v0();

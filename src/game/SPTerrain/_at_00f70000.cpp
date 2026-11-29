@@ -91,7 +91,6 @@ struct IEff {
 inline void*  EffGet(void* mgr, unsigned int key, void* p) { return ((void*(*)(void*,unsigned int,void*))(((void**)mgr)[0x8c/4]))(mgr, key, p); }
 inline void   EffAddRef(IEff* e)                           { ((void(*)(IEff*))(e->mpVtbl[0]))(e); }
 inline void   EffRelease(IEff* e)                          { ((void(*)(IEff*))(e->mpVtbl[1]))(e); }
-inline float  EffCall10(IEff* e)                           { return ((float(*)(IEff*))(e->mpVtbl[0x10/4]))(e); }
 inline float  EffCall20(IEff* e, const V4* dir)            { return ((float(*)(IEff*,const V4*))(e->mpVtbl[0x20/4]))(e, dir); }
 void EAFreeOp(void* p);       // 0x00f47380
 float SqrtF(float f);         // 0x006be790 (linker-resolved CRT sqrt helper)

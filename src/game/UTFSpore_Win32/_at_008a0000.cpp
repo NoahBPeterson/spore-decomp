@@ -51,13 +51,6 @@ public:
 private:
     float m_x, m_y, m_z;
 };
-class Sym3x3 {
-public:
-    Sym3x3() {}
-    explicit Sym3x3(float s) { for (int i = 0; i < 6; ++i) m_x[i] = s; }
-private:
-    float m_x[6];
-};
 class ColourSet {
 public:
     ColourSet(unsigned char const* source, int pitch, int count);   // 0x008A5A40
@@ -70,31 +63,6 @@ private:
     float m_weights[16];
     int   m_remap[16];
     unsigned char m_transparent;
-};
-Sym3x3 ComputeWeightedCovariance(int n, Vec3_s008a_5700 const* points, float const* weights);   // 0x008A4A20
-Vec3_s008a_5700 ComputePrincipleComponent(Sym3x3 const& matrix);                                // 0x008A53E0
-class ColourFit {
-public:
-    ColourFit(ColourSet const* colours) : m_colours(colours) {}
-    virtual ~ColourFit() {}
-protected:
-    ColourSet const* m_colours;   // +4
-    int m_pad8[4];                // +8
-};
-class ClusterFit : public ColourFit {
-public:
-    ClusterFit(ColourSet const* colours);                  // 0x008A5BA0
-    virtual ~ClusterFit();
-private:
-    Vec3_s008a_5700  m_weighted[16];        // +0x18   weights[i] * point
-    Vec3_s008a_5700  m_unweighted[16];      // +0xd8   points in sorted order
-    float m_weights[16];         // +0x198
-    Vec3_s008a_5700  m_metric;              // +0x1d8
-    float m_alpha[16];           // +0x1e4
-    float m_beta[16];            // +0x224
-    Vec3_s008a_5700  m_xxsum;               // +0x264
-    float m_besterror;           // +0x270
-    int   m_order[16];           // +0x274
 };
 struct ColorRows
 {

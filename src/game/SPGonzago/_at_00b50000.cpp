@@ -264,26 +264,6 @@ struct HkOwner : hkReferencedObject_s00b5_09b0 {
     AutoRC b;                                                   // 0x3c
     HkOwner();
 };
-struct cResourceBase {
-    virtual int AddRef();
-    virtual int Release();
-    virtual ~cResourceBase() {}
-    long rc;                                                    // 4
-    long f8, fc, f10;
-    cResourceBase() {
-        _InterlockedExchange(&rc, 0);
-        f8 = 0; fc = 0; f10 = 0;
-    }
-};
-struct cHavokResource : cResourceBase {
-    RCObj* p14;                                                 // 0x14 owned, deleted through slot 0
-    int*   arr;                                                 // 0x18 owned array (count cookie at -4)
-    int    f1c, f20, f24, f28;
-    cHavokResource() {
-        p14 = 0; arr = 0; f1c = 0; f20 = 0;
-    }
-    virtual ~cHavokResource();
-};
 void* __cdecl operator_new(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
     return operator_new(n, name, a, b, c, d);
@@ -812,7 +792,6 @@ extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4);  // 0x00b537f0 
 extern "C" uint8_t* DAT_0167ed44;   // list begin (0x0167ed44)
 extern "C" uint8_t* DAT_0167ed48;   // list end   (0x0167ed48)
 extern "C" void* __cdecl FUN_00b3d310(...);                    // 0x00b3d310 (variadic)
-extern "C" void  __cdecl FUN_00b51840(void* a, void* b, uint32_t c);  // 0x00b51840 (ecx=global)
 extern "C" void* __cdecl FUN_00b51780(void* a, void* b);       // 0x00b51780
 extern "C" char  __cdecl SP_GetPropertyAsKey(void* info, uint32_t key, void* out); // 0x006a1250
 extern "C" void  __cdecl FUN_00b4d540(void* dst);              // 0x00b4d540
@@ -1590,15 +1569,12 @@ extern u32 sHutModelLoadFlags;           // 0x01569b64
 // ---- items of slice s00b5b540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00b5b6f0(int);
 extern "C" void FUN_00b5b730();
-extern "C" void  FUN_004cd3c0(void*);
 extern int* g_1686a18;   // vector begin
 extern int* g_1686a1c;   // vector end
 extern int* g_1686a20;   // vector capacity
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011e0744 memmove
 extern int g_1686a24;                                                  // vector allocator
 struct SPVector_00b96600 { void FUN_00b96600(void* pos, const void* key); };  // 0x00B96600
-static inline void* g_vt(void* p) { return *(void**)p; }
-static inline void* g_vfn(void* p, int off) { return *(void**)((char*)g_vt(p) + off); }
 struct EastlIntVector
 {
     int* mpBegin;      // +0x00

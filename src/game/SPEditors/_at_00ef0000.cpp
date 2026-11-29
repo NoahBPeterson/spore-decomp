@@ -667,8 +667,6 @@ struct cSim {
             if (pOld_) VFN(pOld_ + (suboff), (reloff), TC_v)(pOld_ + (suboff));         \
         }                                                                               \
     } while (0)
-extern "C" void  __cdecl CreateBubblePanels(void);                                    // 0xf09580
-extern "C" void  __cdecl CreateMarkerTextDialogs(void);                               // 0xf08ef0
 // ---- items of slice s00ef16a0 end
 
 // ---- items of slice s00ef26c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1816,7 +1814,6 @@ void __cdecl FreeNode(void*);                                // 0x00f47380
 typedef int   (__thiscall *FN0_i)(void*);
 typedef void  (__thiscall *FN1_i)(void*, int);
 typedef void  (__thiscall *FN2_ii)(void*, int, int);
-typedef void* (__thiscall *FN1_p)(void*, void*);
 typedef void* (__thiscall *FN0_p)(void*);
 typedef int   (__thiscall *FN1_pi)(void*, int);
 typedef void  (__thiscall *FN2_ip)(void*, int, void*);
@@ -1868,15 +1865,6 @@ struct CAllocMgr {
 };
 struct CAutoRef {
     void* AsPPTypeParam(int);
-};
-struct CString {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    int   mAllocator;
-    CString(unsigned, void*, int);   // 0x006b5770 (equiv t2)
-    ~CString();   // 0x006b5240 (equiv t2)
-    const char* GetText(int, int);
 };
 struct CMgrResult {
     char pad[0x84];

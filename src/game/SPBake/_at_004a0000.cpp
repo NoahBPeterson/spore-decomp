@@ -45,7 +45,6 @@ struct DequeBase {
     void* PushFront(void* value);         // 0x4ab130
 };
 extern void* EASTL_Allocate(void* alloc, int size, int align, int flags); // 0x42dee0
-extern void  FUN_0040ce80(void* p);
 struct Big34 {
     uint32_t key;
     cSPTransform transform;

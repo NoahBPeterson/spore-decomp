@@ -661,11 +661,9 @@ extern "C" void  FUN_00b3f420(void*);                              // 0x00b3f420
 extern "C" void  FUN_0041cb40(void*, void*);                       // 0x0041cb40 Matrix3::Assign
 extern "C" int   FUN_00b3f6c0(void*);                              // 0x00b3f6c0
 extern "C" int   FUN_00b3fe40(void*, float, void*, void*, int, void*); // 0x00b3fe40 SphereVsBoxContact
-extern "C" void  FUN_00b645ed0(void*, void*, void*);               // 0x00645ed0 hashtable::find
 struct Iter { void* node; void* bucket; };
 extern "C" void  FUN_00bbc330(int, int);                           // 0x00bbc330
 extern "C" void  FUN_00b72260(int);                                // 0x00b72260
-extern "C" void  FUN_01068380(void*, Iter);                        // 0x01068380 deque erase/clear (iterator by value)
 typedef unsigned int  u32;
 struct X {
     void FUN_00b43290();                 // thiscall: compose two bases into this+0xa4 / +0xf8

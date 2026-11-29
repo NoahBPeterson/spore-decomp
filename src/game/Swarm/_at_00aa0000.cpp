@@ -113,11 +113,6 @@ extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
 extern const char g_eastlName[];                                                 // 0x013f2150 "EASTL"
 extern const char g_eastlFile[];                                                 // 0x013ebb38 allocator.h
 extern const float g_one;                                                              // 0x01485720 1.0f
-extern float g_identityMatrix[9];                                                // 0x01679250
-extern char g_vtbl_GmeIComponent[];                                               // 0x013f21d4
-extern char g_vtbl_GmeRefCount[];                                                 // 0x013ef094
-extern char g_vtbl_cModelEffect[];                                                // 0x01458ce8
-extern char g_vtbl_cModelEffectRefCount[];                                        // 0x01458ce4
 struct Vector2 {
     float x, y;
     Vector2() {}
@@ -126,7 +121,6 @@ struct Vector2 {
 struct Vector3 { float x, y, z; };
 void* __cdecl EAAllocate(uint32_t size, const char* name, int flags, int align,
                          const char* file, int line);                            // 0x00f473a0
-extern Vector3 g_defaultTranslation;                                             // 0x016791a4
 struct cAnimationCurve;
 template<class P>
 struct CurveIterator {
@@ -220,7 +214,6 @@ bool __cdecl ReadInt32(IOStream* is, void* dst, int count, int flag);   // 0x009
 bool __cdecl ReadInt64(IOStream* is, void* dst, int count, int flag);   // 0x0093a800
 bool __cdecl ReadByte(IOStream* is, void* dst, int count);              // 0x0093a6c0
 IOStream* __cdecl ReadFloatVector(IOStream* is, sp_float_vector* v); // 0x007d27d0
-long double __cdecl RandomCurveLength(cAnimationCurve* curve);          // 0x007cdb90
 struct cModelDescription {
     void* mpVtbl;                     // 0x00
     uint32_t mPad04;                  // 0x04
@@ -240,121 +233,6 @@ struct cModelDescription {
     };                                // 0x40
     char mOverrideSet;                // 0x48
 };
-struct Matrix3 {
-    float m[9];
-    void* Assign(const void* src);                                 // 0x0041cb40
-};
-struct cTransform {
-    unsigned short mFlags;             // 0x00
-    unsigned short mModCount;          // 0x02
-    Vector3 mTranslation;              // 0x04
-    float mScale;                      // 0x10
-    Matrix3 mRotation;                 // 0x14
-    void PreTransformBy(const cTransform& src);                    // 0x00537f40
-    void* Assign(const void* src);                                 // 0x00537dc0
-};
-struct cSPTransform_s00aa_1f40 : cTransform {
-    cSPTransform_s00aa_1f40(const cTransform& src);                           // 0x00538000
-};
-struct cIRenderer {
-    virtual void AddRef();                                                     // 0x00
-    virtual void Release();                                                    // 0x04
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-    virtual cIRenderer* GetRenderer();                                         // 0x20 (slot 8)
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-    virtual bool BindModel(uint32_t lo, uint32_t hi, int* outID, float size);  // 0x40 (slot 16)
-    virtual void ReleaseModel(int id);                                         // 0x44 (slot 17)
-    virtual void SetVisible(int id, char visible);                             // 0x48 (slot 18)
-    virtual void SetTransform(int id, const cTransform* xform);                // 0x4c (slot 19)
-    virtual void SetColor(int id, const Vector3* colour, float alpha);         // 0x50 (slot 20)
-    virtual void SetAnimParam(int id, int channel, float value);               // 0x54 (slot 21)
-    virtual void SetOverride(int id, uint32_t lo, uint32_t hi);                // 0x58 (slot 22)
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-    virtual bool OverrideX(int a, int id, int b, int c, float* args);          // 0x74 (slot 29)
-};
-struct CRandom { double RandomDoubleUniform(); };                              // 0x009360d0
-extern CRandom g_sRandom_Swarm;                                                // 0x016778dc
-struct cEffectsWorld {
-virtual void w0();
-virtual void w1();
-virtual void w2();
-virtual void w3();
-virtual void w4();
-virtual void w5();
-virtual void w6();
-virtual void w7();
-    virtual cIRenderer* GetRenderer();                                         // slot 8 (+0x20)
-};
-struct cEffectParams {
-    char pad[0x20];
-    int mCounter;                      // 0x20
-};
-struct cLODScales { float v0; float v1; float v2; };
-struct cLODScalesVector {
-    cLODScales* mpBegin; cLODScales* mpEnd; cLODScales* mpCapacity; int mAllocator[2];
-    void resize(uint32_t n);           // 0x00a6f010
-};
-struct cModelEffect {
-    void* mpVtbl;                      // 0x00
-    void* mpRefCountVtbl;              // 0x04
-    int mRefCount;                     // 0x08
-    cModelDescription* mDesc;          // 0x0c
-    char mActive;                      // 0x10
-    char mIsVisible;                   // 0x11
-    char pad12[2];
-    cIRenderer* mRenderer;             // 0x14
-    int mModelID;                      // 0x18
-    char mModelDirty;                  // 0x1c
-    char pad1d[3];
-    Vector3 mModelColor;               // 0x20
-    float mModelAlpha;                 // 0x2c
-    float mModelScale;                 // 0x30
-    cTransform mComponentXform;        // 0x34
-    Vector3 mLastLocation;             // 0x6c
-    char mHasLOD;                      // 0x78
-    char pad79[3];
-    Vector2 mLODSizeScale;             // 0x7c
-    Vector2 mLODAlphaScale;            // 0x84
-    cLODScalesVector mAnimationInfo;   // 0x8c
-    union {
-        struct { uint32_t mModelOverrideLo; uint32_t mModelOverrideHi; };
-        long long mModelOverride;
-    };                                 // 0xa0
-
-    void Init(cEffectsWorld* world, int unused2, int unused3);              // 0x00aa23a0
-    void Shutdown();                                                       // 0x00aa2470
-    void Stop(int unused);                                                 // 0x00aa24b0
-    bool SetIntParams(int flag, int* args, int nargs);                     // 0x00aa24e0
-    bool SetFloatParams(int param, float* args, int unused);               // 0x00aa25f0
-    void SetIsVisible(char visible);                                       // 0x00aa2800
-    void ApplyEffect(float dt, float lerp, cEffectParams* params);         // 0x00aa2840
-    cModelEffect(cModelDescription* desc);                                 // 0x00aa2b60
-    void* Destroy(uint32_t flags);                                         // 0x00aa2c60
-    void SetTransforms(const cTransform& parent, const cTransform& src);   // 0x00aa2cc0
-    void Start(int unused);                                                // 0x00aa2d80
-};
-inline void CallVirtualStop(cModelEffect* self, int x)
-{
-    typedef void (__thiscall* Fn)(cModelEffect*, int);
-    Fn fn = (Fn)(*(void***)self)[3];
-    fn(self, x);
-}
 // ---- items of slice s00aa1f40 end
 
 // @ 0x00aa0030

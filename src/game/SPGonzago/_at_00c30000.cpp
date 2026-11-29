@@ -241,7 +241,6 @@ struct CastTarget {                                     // vtable slot 8 (0x20)
 struct CallTarget0320 { void* Func(uint32_t key); };  // 0x00ac0320
 struct CallTargetB18460 { void* Func(uint32_t key); }; // 0x00b18460
 struct CallTargetC884f0 { void* Func(uint32_t key); }; // 0x00c884f0
-struct CallTargetCEE250 { void* Func(uint32_t key); }; // 0x00cee250
 struct VObj {
     virtual void v0();
     virtual void v1();   // slot 1 (+0x04)
@@ -452,7 +451,6 @@ struct EAHash {
 void __stdcall WaitingList1_Insert(void* pos, void* value);   // 0x00690b80
 void __stdcall FUN_00695b40(void* a, void* b, const wchar_t* c); // 0x00695b40
 // ---- declarations for 0x00c36ae0 (attractor scan) ----
-typedef void*  (__thiscall *TFp0)(void*);
 typedef float* (__thiscall *TFfp0)(void*);
 typedef void   (__thiscall *TFv0)(void*);
 typedef void   (__thiscall *TFv1)(void*, u32);
@@ -500,15 +498,12 @@ extern void* g_168e568;    // 0x0168e568
 extern int   g_168e56c;    // 0x0168e56c
 extern int   g_168e570;    // 0x0168e570
 extern int   g_168e57c;    // 0x0168e57c  (dword guard, tested as byte)
-void  __cdecl FUN_00c41d00(void*, int);                        // 0x00c41d00
-void* __cdecl FUN_00b18460(int);                               // 0x00b18460
 struct FnB184c0 { void __thiscall f(); };                      // 0x00b184c0 cGameData::~cGameData
 struct FnB18420 { int __thiscall f(void* pData); };            // 0x00b18420 cGameData::WriteAsText
 struct FnA05270 { void __thiscall f(); };                      // 0x00a05270 cAnimatingCreature::Release
 struct FnAbfec0 { void __thiscall f(); };                      // 0x00abfec0
 struct FnBfcd00 { void __thiscall f(); };                      // 0x00bfcd00
 struct FnAc0520 { void __thiscall f(); };                      // 0x00ac0520
-struct FnC8a420 { void __thiscall f(); };                      // 0x00c8a420
 struct CVarListSer {                                           // cVarListSerializer stack object
     uint32_t mPad00[0x14 / 4];
     void ctor(void* pOwner, void* pFields, int nFlags);         // 0x00692f90
@@ -521,15 +516,6 @@ void  __cdecl FUN_00c43860(void*);                             // 0x00c43860
 void  __cdecl FUN_00ac03d0(void*);                             // 0x00ac03d0 cInteractionTarget::cInteractionTarget
 void  __cdecl FUN_00bfd4e0(void*);                             // 0x00bfd4e0 cCombatant::cCombatant
 void  __cdecl FUN_00abfe50(void*);                             // 0x00abfe50
-void* __cdecl FUN_00b18420(void*, void*);                      // 0x00b18420 cGameData::WriteAsText
-void  __cdecl FUN_00692f90(void*, void*, void*, int);          // 0x00692f90 cVarListSerializer::cVarListSerializer
-int   __cdecl FUN_00695960(void*, void*);                      // 0x00695960 cVarListSerializer::GetFields
-bool  __cdecl FUN_00693e10(void*, void*);                      // 0x00693e10 Serialize(in)
-bool  __cdecl FUN_00692900(void*, void*);                      // 0x00692900 Serialize(out)
-void* __cdecl FUN_00b18600(void*, void*);                      // 0x00b18600 cGameData::Read
-void* __cdecl FUN_00b18590(void*, void*);                      // 0x00b18590 cGameData::Write
-void* __cdecl FUN_00c88a90(void*, void*);                      // 0x00c88a90 cSpatialObject::Write
-void* __cdecl FUN_00c88b00(void*, void*);                      // 0x00c88b00
 bool  __cdecl FUN_0093a780(void*, void*, int, int);            // 0x0093a780 ReadInt32
 bool  __cdecl FUN_0093aa70(void*, void*, int, int);            // 0x0093aa70 WriteUint32
 void* __cdecl FUN_00401090(void*);                             // 0x00401090 GetSetting
@@ -552,8 +538,6 @@ struct Fn3e8e0 { void __thiscall f(void*); };                  // 0x00c3e8e0
 // ---- items of slice s00c3daa0 end
 
 // ---- items of slice s00c3ee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const void* sHitSphereFields;
-typedef unsigned int uint;
 #define nullptr 0
 struct Vec3 {
     float mX;
@@ -568,37 +552,6 @@ public:
     virtual void* Query(const void* pType);   // 0x0c
     virtual void v10();
 };
-class IOStream {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual IOStream* GetStream();         // 0x20
-    virtual void GetStream2();             // 0x24
-    virtual void ReadBlock(void* pDest, uint nCount);   // 0x34
-};
-class ISerializer {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual bool Serialize(void* pData);
-    virtual int GetFields(int nFlags);
-    virtual IOStream* GetStream();
-    virtual void ReadBlock(void* pDest, int nCount);
-};
-void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cVarListSerializer {
 public:
     cVarListSerializer(void* pOwner, const void* pFields, int nFlags);
@@ -758,30 +711,6 @@ public:
     bool Read(void* pData);
     bool InitFromDefinition(void* pData, int a, int b);
 };
-class cInteractableObject : public cGameData {
-public:
-    uint8_t mPad134[0x50];          // 0x134
-    uint64_t mDefinitionWord;       // 0x184
-    uint32_t mModelId;              // 0x18c
-    uint32_t mOrnamentId;           // 0x190
-    float mScale;                   // 0x194
-    uint8_t mPad198[0x14];          // 0x198
-    IRefCounted* mpOwner;           // 0x1ac
-    uint32_t mEffectState;          // 0x1b0
-    uint8_t mPad1b4[0x08];          // 0x1b4
-
-    cInteractableObject();
-    bool Write(void* pData);
-    bool Read(void* pData);
-    int GetFieldValues(int nFlags);
-    bool LoadModelChecked(void* pModel);
-    void SetModelState(int nState, bool bForce);
-    bool InitFromDefinition(void* pData, int a, uint flags);
-    void Destroy(int bDelete);
-    void Shutdown();
-    void AttachEffect(void* pEffect);
-    void ClearEffectState();
-};
 // Retail interface-query views: these three owners share their primary base.
 // IDs are full-width values; the generated InterfaceId enum has a narrower range.
 namespace RetailSolarHitSphere {
@@ -795,8 +724,6 @@ public:
     void* AsInterface(uint32_t type);
 };
 }
-void RemoveOwnerExtra();
-void* CastOrnamentBase(void* pObject);
 void operator_delete__(void* pMemory);
 // the base sub-object a marker destructor runs over: its own vtable (0x146c56c) and four references
 struct CMarkerBase {
@@ -808,10 +735,6 @@ struct CMarkerBase {
     uint8_t mPad24[0x14];           // 0x24
     IRefCounted* mpRef38;           // 0x38
 };
-void ResetOrnamentList(void* pOwner);
-void ResetInteractableState(void* pOwner);
-void FreeGameDataMembers();
-void FreeInteractableInherited();
 // ---- items of slice s00c3ee20 end
 
 // @ 0x00c35810

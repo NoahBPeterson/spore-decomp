@@ -737,10 +737,6 @@ struct SaveSrc_ba2670 {
   virtual SaveIO_ba2670* GetIO();                              // +0x20
 };
 static inline void WriteU32_ba2670(void* s, uint32_t v) { EA_IO_WriteUint32(s, &v, 1, 0); }
-struct SaveBlob {
-  uint32_t magic;                 // +0x00
-  cVarListSerializer ser;         // +0x04
-};
 struct CGZSub { void __thiscall Dtor(); };
 struct CGZTimer { void __thiscall Dtor(); };
 static inline void Release(void* p) { if (p) (*(void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
@@ -805,7 +801,6 @@ struct CGZSub_s00ba_3860 { void __thiscall Ctor(); };                  // 0x00b5
 void* __fastcall FUN_00c0c1a0(void* o);                     // 0x00c0c1a0
 struct ContObj { void __thiscall AutoTest(uint, int); };    // 0x00676e90
 struct ThingIn  { char pad[0xa4]; int f0a4; void __thiscall Set0x120(); }; // 0x00c6ad30
-struct ThingIn2 { char pad[0x191]; u8 f191; void __thiscall Set(u8); };    // 0x00c6a070
 struct PropObj  { void __thiscall UpdateProperty(uint, const void*); };    // 0x0060d860
 struct AnimCtx  { int f00, f04, f08; };                     // built at +0xb28
 struct GameData_s00ba_3860 { char pad[0xb20]; int f0b20; char pad2[4]; int f0b28, f0b2c, f0b30; };
@@ -1310,7 +1305,6 @@ static const float kfDensityGas = 10.0f;        // 0x1473c70
 static const float kfVolumeScaleRocky = 0.001f; // 0x13f9428
 static const float kfVolumeScaleStar = 1e-6f;   // 0x13f11c8
 typedef void (__thiscall* VCall1)(void*);
-static inline void RefRelease(void* o) { if (o) ((VCall1)(*(void***)o)[1])(o); }
 static inline void StarBody_Release(void* o)
 {
     (*(void (__thiscall**)(void*))((char*)*(void**)o + 4))(o);

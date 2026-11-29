@@ -62,27 +62,10 @@ struct Node
     int t1;        // +0x18
     u32 v;         // +0x1c (float value, copied verbatim)
 };
-struct HashNode
-{
-    u32 key;        // +0x00
-    u32 unk04;      // +0x04
-    u32 unk08;      // +0x08
-    u32 unk0c;      // +0x0c
-    Node* tree;     // +0x10
-    u32 unk14;      // +0x14
-    u32 unk18;      // +0x18
-    u32 unk1c;      // +0x1c
-    HashNode* next; // +0x20
-};
 struct HIter
 {
     void* a;
     void* b;
-};
-struct InnerNode
-{
-    void* val;       // +0x00
-    InnerNode* next; // +0x04
 };
 struct RBTree
 {
@@ -99,52 +82,6 @@ struct RBTree
     Node* NewNode(const Node* src, void* parent);   // 0x00af08e0
     Node* Clone(Node* src, void* parent);
 };
-struct HashTable
-{
-    u32 unk00;           // +0x00
-    HashNode** buckets;  // +0x04
-    u32 bucketCount;     // +0x08
-    u32 size;            // +0x0c
-    float f10;           // +0x10
-    float f14;           // +0x14
-    u32 unk18;           // +0x18
-    u32 pad1c;           // +0x1c (padding: object is 0x20 bytes)
-
-    void __thiscall FreeChains(HashNode** buckets, u32 count);
-    void* __thiscall GetOrCreate(const u32* key);
-};
-struct Block { u32 q[8]; };
-struct Vec3 { float x, y, z; };
-struct World
-{
-    RBTree tree;         // +0x00 .. +0x1b
-    u32 gap1c;           // +0x1c
-    u32 f20;             // +0x20
-    u32 f24;             // +0x24
-    Vec3 p;              // +0x28
-    u32 d34, d38, d3c;   // +0x34
-    u8 flag40;           // +0x40
-    u8 pad41[7];
-    Vec3 q;              // +0x48
-    float f54;           // +0x54
-    u32 pad58[0x1d];     // +0x58 .. +0xcb
-    Vec3 r6;             // +0xcc
-    Vec3 r5;             // +0xd8
-    Vec3 r7;             // +0xe4
-};
-struct Pair { u32 key; World w; };
-struct LayoutMgr
-{
-    HashTable t1;   // +0x00
-    HashTable t2;   // +0x20
-    u8 mbInit;      // +0x40
-
-    void ClearBucketChains();
-    void BuildTables();
-    bool LookupA(void* entity, int key, float* out);
-    bool LookupB(void* entity, int key, float* out);
-    bool LookupC(void* entity, int key, float* out);
-};
 struct ListNode { ListNode* next; ListNode* prev; u8 str[0x10]; };  // 0x18
 struct ListHead { ListNode* next; ListNode* prev; };               // 0x08
 struct TimerOwner
@@ -160,20 +97,6 @@ struct TimerOwner
     void Add(const void* wstr);
     TimerOwner* Ctor();
     TimerOwner* Delete(u32 flags);
-};
-struct XComp
-{
-    u32 __thiscall Get();           // 0xc04590
-    u32 __thiscall GetPosition();   // 0xc6acc0
-    u32 __thiscall GetAlt();        // 0xc23290
-};
-struct XTimeOfDay
-{
-    float __thiscall GetSeconds(u32 pos);   // 0xbc2b30
-};
-struct XSpeciesMgr
-{
-    void* __thiscall GetArchetype();        // 0x4e0050
 };
 struct XGonzago
 {
@@ -202,27 +125,6 @@ struct XWString
 {
     void __thiscall Ctor(const void* src);
 };
-struct XClear
-{
-    void __thiscall ClearValue(void* p);    // 0x9a9600
-};
-struct XHash
-{
-    void __thiscall HashFind(HIter* out, const u32* key);              // 0xafb0d0
-    void __thiscall HashInsert(HIter* result, const void* value, u8 unique);
-};
-struct XTreeCopy
-{
-    void __thiscall CopyFrom(const void* src);              // 0xaf0d40
-};
-struct XTreeNuke
-{
-    void __thiscall Nuke(void* root);                       // 0x9a9600
-};
-struct XHashIns
-{
-    void __thiscall InsertVal(HIter* out, const void* val, u8 unique);  // 0xaf0e40
-};
 extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
 extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
 extern "C" Node* __cdecl RBTreeInc(Node* node);                                             // 0x921580
@@ -249,13 +151,6 @@ extern "C" extern const char g_allocFile[];     // 0x013ebb38 (EASTL/allocator.h
 extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 union LI { struct { u32 lo; int hi; } s; u64 q; };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
-typedef u32 (__thiscall* VCall1)(void* self, void* arg);
-typedef u32 (__thiscall* VCall0)(void* self);
-typedef u8  (__thiscall* VFlag)(void* self);
-bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out);
-struct PropEntry { u32 key; int idx; };
-struct SrcEntry { u32 id; HashTable* tbl; };
-struct VecU32 { u32* begin; u32* end; u32* cap; };
 // ---- items of slice s00af08e0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -271,61 +166,7 @@ extern "C" extern u32 g_default38;              // 0x0167ae28
 extern "C" extern u32 g_default3c;              // 0x0167ae2c
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
 
-
-
-
-
-
-
-
-
-
-
-
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gRadialDensity;            // 0x0167af14
-class cVector3 {
-public:
-    float x;    // +0x00
-    float y;    // +0x04
-    float z;    // +0x08
-    cVector3() {}
-    cVector3(float fValue) : x(fValue), y(fValue), z(fValue) {}
-};
-class cSurfaceDecal {
-public:
-    uint8_t mbUsed;                     // +0x00
-    uint8_t mnPad01[0x0b];              // +0x01
-    float mRadius;                      // +0x0c
-    float mSize;                        // +0x10
-    uint8_t mnPad14[0x04];              // +0x14
-    void Emit(uint32_t nKind, float nSize);                    // 0x00afef10
-    void Generate(float nRadius);                              // 0x00afc640
-    void EmitRadial(float nSize, float nStep, int32_t nCount); // 0x00afd6d0
-    void EmitArc(float nSize, float nMin, int32_t nFlags);     // 0x00afdc00
-    void EmitRing(float nSize);                                // 0x00afdfe0
-    void EmitSweep(float nSize);                               // 0x00afe3a0
-    void EmitGrid(float nSize);                                // 0x00afe670
-};
-class cIntVector {
-public:
-    int32_t* mpBegin;                   // +0x00
-    int32_t* mpEnd;                     // +0x04
-    void Resize(int32_t nCount);        // 0x004cd3c0
-};
-class cSurfaceDecalManager;
-void SortDecalsImpl(cSurfaceDecal* pBegin, cSurfaceDecal* pEnd,
-                    cVector3 vPosition, cSurfaceDecalManager* pManager); // 0x00afee20
-void ShuffleIndices(int32_t* pBegin, int32_t* pEnd, void* pRandom);      // 0x00afb8a0
-void InitStackVector(int32_t nCount);                                    // 0x00454b80
-class cSurfaceDecalManager {
-public:
-    uint8_t mnPad00[0x50];              // +0x00
-    cSurfaceDecal* mpDecalBegin;        // +0x50
-    cSurfaceDecal* mpDecalEnd;          // +0x54
-    void SortDecals(const cVector3* pPosition, cIntVector* pOrder); // 0x00afeff0
-    cSurfaceDecal* FindFreeDecal();                                  // 0x00aff070
-};
 // ---- items of slice s00afef10 end
 
 // @ 0x00af08e0

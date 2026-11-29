@@ -12,28 +12,6 @@ typedef unsigned char hkUint8;
 class hkBool_s010b_0b50 { public:
     char m_bool;
 };
-class __declspec(align(16)) hkVector4_s010b_0b50 {
-public:
-    hkReal x, y, z, w;
-    HK_FORCE_INLINE hkReal& operator()(int i) { return (&x)[i]; }
-    HK_FORCE_INLINE const hkReal& operator()(int i) const { return (&x)[i]; }
-    HK_FORCE_INLINE void setZero4() { x = y = z = w = 0; }
-    HK_FORCE_INLINE void add4(const hkVector4_s010b_0b50& v) { x += v.x; y += v.y; z += v.z; w += v.w; }
-    HK_FORCE_INLINE void setAdd4(const hkVector4_s010b_0b50& a, const hkVector4_s010b_0b50& b) {
-        x = a.x + b.x; y = a.y + b.y; z = a.z + b.z; w = a.w + b.w;
-    }
-    HK_FORCE_INLINE void setSub4(const hkVector4_s010b_0b50& a, const hkVector4_s010b_0b50& b) {
-        x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w;
-    }
-    HK_FORCE_INLINE void mul4(const hkVector4_s010b_0b50& a) { x *= a.x; y *= a.y; z *= a.z; w *= a.w; }
-    HK_FORCE_INLINE void setMul4(const hkVector4_s010b_0b50& a, const hkVector4_s010b_0b50& b) {
-        x = a.x * b.x; y = a.y * b.y; z = a.z * b.z; w = a.w * b.w;
-    }
-    HK_FORCE_INLINE void setMul4(hkReal r, const hkVector4_s010b_0b50& a) {
-        x = r * a.x; y = r * a.y; z = r * a.z; w = r * a.w;
-    }
-    HK_FORCE_INLINE hkReal horizontalAdd3() const { return (z + y) + x; }
-};
 class hkMatrix3_s010b_0b50 {
 public:
     hkVector4_s010b_0b50 m_col0;
@@ -172,41 +150,8 @@ extern "C" void hkPoweredChain_ComputeConstraintMatrixLuDecomposition_ForOneRow(
 // ---- items of slice s010b17a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short hkUint16;
 typedef unsigned int hkUint32;
-class __declspec(align(16)) hkVector4_s010b_17a0 {
-public:
-    hkReal x, y, z, w;
-    __forceinline hkReal& operator()(int i) { return (&x)[i]; }
-    __forceinline const hkReal& operator()(int i) const { return (&x)[i]; }
-    __forceinline hkVector4_s010b_17a0& operator=(const hkVector4_s010b_17a0& o) {
-        x = o.x; y = o.y; z = o.z; w = o.w; return *this;
-    }
-};
 struct hkJacobianElement {
     hkUint32 m_raw[0x40 / 4];
-};
-struct hkp2Lin2AngJacobian {
-    hkVector4_s010b_17a0 m_linear[2];          // +0x00, +0x10
-    hkVector4_s010b_17a0 m_angular[2];         // +0x20, +0x30
-    hkJacobianElement* next(int i); // 0x010b1d00
-};
-struct hkJacobianStiffSpringChainSchema {
-    hkUint32 m_pad0;                // +0x00
-    int m_numElements;              // +0x04
-    hkUint8 m_elements_0x08[0x13 - 0x08];
-    hkJacobianElement* getEnd(hkJacobianElement* start);   // 0x010b1d10
-};
-struct hkJacobianBallSocketChainSchema {
-    hkUint32 m_pad0;                // +0x00
-    int m_numElements;              // +0x04
-    hkUint8 m_elements_0x08[0x10 - 0x08];
-    hkJacobianElement* getEnd(hkJacobianElement* start);   // 0x010b1d30
-};
-struct hkJacobianPoweredChainSchema {
-    hkUint32 m_pad0;                // +0x00
-    hkUint32 m_pad4;                // +0x04
-    int m_numElements;              // +0x08
-    hkUint8 m_elements_0x0c[0x20 - 0x0c];
-    hkJacobianElement* getEnd(hkJacobianElement* start);   // 0x010b1d50
 };
 struct hkPoweredChainMotorInfo_s010b_17a0 {    // 0x4c bytes
     hkUint32 m_raw[0x4c / 4];
@@ -347,10 +292,6 @@ __forceinline void BackRow(int row, float v, float* A, float* B, const float* m,
 // ---- items of slice s010b2890 end
 
 // ---- items of slice s010b3b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class __declspec(align(16)) hkVector4_s010b_3b20 {
-public:
-    hkReal x, y, z, w;
-};
 class hkMatrix3_s010b_3b20 {
 public:
     hkVector4_s010b_3b20 m_col0;
@@ -621,18 +562,6 @@ struct hkJacobianPoweredChainSchema_s010b_48b0 : hkJacobianSchema
     int m_pad04;
     int m_numConstraints;                         // +0x08 (six temps each)
     hkJacobianElement* getEnd(hkJacobianElement* j);     // 0x010b1d50
-};
-enum
-{
-    SCHEMA_END = 0, SCHEMA_HEADER = 1, SCHEMA_GOTO = 3,
-    SCHEMA_SINGLE_CONTACT = 4, SCHEMA_PAIR_CONTACT = 5,
-    SCHEMA_ANGULAR_MOTOR = 6, SCHEMA_LINEAR_MOTOR = 7, SCHEMA_LINEAR_FRICTION = 8,
-    SCHEMA_2D_FRICTION = 9, SCHEMA_3D_FRICTION = 10,
-    SCHEMA_ANGULAR_FRICTION = 0xb, SCHEMA_ANGULAR_LIMIT = 0xc, SCHEMA_LINEAR_LIMIT = 0xd,
-    SCHEMA_ANGULAR_BILATERAL = 0xe, SCHEMA_LINEAR_BILATERAL = 0xf,
-    SCHEMA_LINEAR_BILATERAL_USER_TAU = 0x10, SCHEMA_SET_MASS = 0x11, SCHEMA_ADD_VELOCITY = 0x12,
-    SCHEMA_SET_TAU_AND_DAMPING = 0x13, SCHEMA_RESTORE_TAU_AND_DAMPING = 0x14, SCHEMA_PULLEY = 0x15,
-    SCHEMA_STIFF_SPRING_CHAIN = 0x17, SCHEMA_BALL_SOCKET_CHAIN = 0x18, SCHEMA_POWERED_CHAIN = 0x19
 };
 extern "C" void hkSolveStiffSpringChain(hkSolverInfo_s010b_48b0& info, char* accumulators, hkJacobianStiffSpringChainSchema_s010b_48b0* schema,
                                         hkJacobianElement* jac, float* temp);   // 0x010b22a0

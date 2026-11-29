@@ -261,7 +261,6 @@ struct Fn22470 { char  __thiscall f(int); };              // 0x00c22470
 struct Fn37c0  { char  __thiscall f(void*, int, int); };  // 0x00c037c0
 struct Fn21090 { void  __thiscall f(); };                 // 0x00c21090
 struct Fn42e0  { void  __thiscall f(); };                 // 0x00c042e0
-void* __cdecl GetSetting9(void*);                         // 0x00401090
 void* __cdecl GetProfile(void*);                          // 0x004df550
 struct CB {
     uint8_t  pad0[0xc0];

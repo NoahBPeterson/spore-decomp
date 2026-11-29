@@ -149,38 +149,6 @@ struct OutKey {
 void __fastcall sub_64c0d0(cSPUIAssetBrowserLayout* self);  // 0x0064c0d0 (stays in the slice: not this object's)
 
 // ---- items of slice s0064dbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static inline void** VT(void* p) { return *(void***)p; }
-struct PBase1 {
-    virtual void pv();
-};
-struct PBase2 {
-    virtual void pv();
-    int mRef;
-    PBase2() : mRef(0) {}
-};
-struct FrameSet {
-    void* GetFrame(void* id);                     // FUN_00996d40
-    void  Params(int, int, int, int);             // FUN_00996280
-    bool  LoadFrame(void* win, uint32_t key);     // FUN_009979f0
-    bool  HandleLocationChange(void*, void*, void*, void*); // FUN_00997730
-    bool  HandleFormSubmit(void*, void*);         // FUN_009978b0
-    void  Construct(void* arg);                   // FUN_00996cc0
-    void  Destroy();                              // FUN_009968a0
-};
-namespace SP {
-class cSPUIAssetComments_s0064_dbd0 : public PBase1, public PBase2 { public:
-    char mFrameSet[0x64];     // +0x0c  (retail size)
-    void* mpContentWin;       // +0x70
-    void* mpXHTMLWin;         // +0x74
-
-    cSPUIAssetComments_s0064_dbd0();
-    bool Init(void* win);  // 0x0064e230 (SP::cSPUIAssetComments::Init)
-    void SetVisibility(int visible);  // 0x0064e400 (SP::cSPUIAssetComments::SetVisibility)
-    bool LoadAssetComments(uint64_t id);  // 0x0064e460 (SP::cSPUIAssetComments::LoadAssetComments)
-    bool DoMessage(void* sender, int* msg);  // 0x0064e300 (SP::cSPUIAssetComments::DoMessage)
-    void* deleting_dtor(unsigned flags);  // 0x0064e1d0 (SP::cSPUIAssetComments::deleting_dtor)
-};  // namespace SP
-}
 // ---- items of slice s0064dbd0 end
 
 // @ 0x00648730

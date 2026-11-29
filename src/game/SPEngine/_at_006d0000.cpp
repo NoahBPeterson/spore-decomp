@@ -618,7 +618,6 @@ void FUN_006dea60(int param_1, int param_2, int param_3, int param_4, Rec13 reco
 extern "C" long _InterlockedIncrement(volatile long*);
 extern "C" long _InterlockedDecrement(volatile long*);
 extern "C" void  FreeMem(void* p);                                                  // 0xf47380
-typedef unsigned int uint;
 struct IRefObj {                        // vtable[0]=AddRef, vtable[1]=Release
     virtual void AddRef();
     virtual void Release();
@@ -670,16 +669,6 @@ struct RefPtr {
         }
         return *this;
     }
-};
-struct Elem16Vector {
-    Elem16* mpBegin;    // +0x00
-    Elem16* mpEnd;      // +0x04
-    Elem16* mpCapacity; // +0x08
-    void*   mpPad;      // +0x0c
-    void*   mpInline;   // +0x10
-    void Destroy();
-    int Elem16VecEraseRange(int dest, int from);
-    void Elem16VecInsert(int position, uint n, Elem16* value);
 };
 // ---- items of slice s006deee0 end
 

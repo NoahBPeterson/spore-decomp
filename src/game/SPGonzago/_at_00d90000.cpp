@@ -945,7 +945,6 @@ extern "C" char  __cdecl FUN_00c42e20(void* x);                    // IsNearGoal
 extern "C" void  __cdecl FUN_00c12310(void* creature, int a, int b, int c);   // InterruptAnimation
 extern "C" char  __cdecl FUN_00c123f0(void* creature, int x);      // AnimationFinished
 extern "C" void  __cdecl FUN_00bc98f0(void* tree, int a, int b);   // ClearAll
-extern "C" void  __cdecl FUN_00bcafe0(void* x, int y);             // 0x00bcafe0
 extern "C" void  __fastcall FUN_00bcb430(void* self);               // 0x00bcb430
 extern "C" char  __cdecl FUN_00ac0730(void* a, void* b);           // 0x00ac0730
 extern "C" void  __cdecl FUN_00d9b950(void* arr, void* a, int n, float f1, float f2,
@@ -968,11 +967,6 @@ extern "C" char  __cdecl FUN_00c232d0(void* citizen);              // 0x00c232d0
 extern "C" void  __cdecl FUN_00d9ccc0(float a, float b);            // 0x00d9ccc0
 inline void* VFn(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
 inline void* VCall0(void* o, int off) { return ((void* (*)(void*))VFn(o, off))(o); }
-inline void VCall3(void* o, int off, void* a, void* b, void* c) { ((void (*)(void*, void*, void*, void*))VFn(o, off))(o, a, b, c); }
-inline void Copy8(int* d, int* s) {
-  d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
-  d[4] = s[4]; d[5] = s[5]; d[6] = s[6]; d[7] = s[7];
-}
 struct S {
   void  FUN_00d9cd90();                              // 0x00d9cd90 SWARM tick
   void  FUN_00d9cf70();                              // 0x00d9cf70 AddAgent

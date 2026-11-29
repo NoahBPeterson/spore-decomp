@@ -14,11 +14,6 @@ struct Vec4 {
     float mZ;
     float mW;
 };
-class cOwnerRelease {
-public:
-    virtual void Release();
-    void ReleaseOwnerRef(uint8_t* pFlag, void* pOwnerRef);
-};
 class cTimerThing {
 public:
     void BindAnimation(void* pTarget);
@@ -54,42 +49,6 @@ public:
     Vec4 mVelocity;                             // 0xa0
     float mfScale;                              // 0xb0
 };
-class cPropertyList {
-public:
-    virtual void v00();
-    virtual void Release();
-    virtual void v08();
-    virtual void v0c();
-};
-class cDebugOwner {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2c();
-    virtual void v30();
-    virtual void v34();
-    virtual void v38();
-    virtual void v3c();
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4c();
-    virtual void v50();
-    virtual void v54();
-    virtual void SetPosition(const Vec4* pPosition);
-};
-void DebugBehaviorInit();
-void DebugBehaviorShutdown();
-void DebugBehaviorStopTimers(void* pTimers);
 // ---- items of slice s00aee680 end
 
 // ---- items of slice s00aef610 begin (TODO(rewrite): local stubs, replace by canonical classes)
