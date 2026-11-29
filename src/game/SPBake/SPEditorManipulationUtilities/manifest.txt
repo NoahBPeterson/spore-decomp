@@ -121,3 +121,4 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?PushFront@DequeBase@@QAEXPAX@Z  004ab130  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetHavokTransformFromMatrix@EditorUtils@SP@@YIPAUHavokTransform@@PAU3@@Z  00453250  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a2350@@YA_NPAUcSPEditorBlock_s004a_1a70@@0PAUrwVec3@@PAM@Z  004a2350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveBlockLowAngleStacking@@YAPAUhkRigidBody_s0048_d010@@PAUcSPEditorBlock_s0048_d010@@AAUBlockList@@UcSPVector3_s0048_d010@@2AAU4@UMatrix3_s0048_d010@@_N@Z  0048d010  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /Isrc/game/include

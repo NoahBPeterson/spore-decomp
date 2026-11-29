@@ -7609,6 +7609,7 @@ void BuildPileList(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPEditor
 // @ 0x0048d010
 hkRigidBody_s0048_d010* MoveBlockLowAngleStacking(cSPEditorBlock_s0048_d010* block, BlockList& piles, cSPVector3_s0048_d010 position, cSPVector3_s0048_d010 direction, cSPVector3_s0048_d010& outPosition, Matrix3_s0048_d010 orientation, bool unused)
 {
+
     cSPEditorModel_s0048_d010* model = block->mEditorModel;
     int noParent = 0;
     int filterInfo = 1;
@@ -7662,7 +7663,20 @@ hkRigidBody_s0048_d010* MoveBlockLowAngleStacking(cSPEditorBlock_s0048_d010* blo
         hkReal fraction = contact.getDistance();
         hkVector4_s0048_d010 from = ToHkVector4_s0048_d010(position);
         hkVector4_s0048_d010 newPosition;
-        newPosition.setInterpolate4(from, input.m_to, fraction);
+        struct Interp {
+            // Same computation as hkVector4_s0048_d010::setInterpolate4.
+            static __forceinline void setInterpolate4(hkVector4_s0048_d010& self, const hkVector4_s0048_d010& v0,
+                                                      const hkVector4_s0048_d010& v1, const hkReal& t)
+            {
+                const hkReal s = 1.0f - t;
+                hkVector4_s0048_d010* out = &self;
+                (*out)(0) = s * v0(0) + t * v1(0);
+                (*out)(1) = s * v0(1) + t * v1(1);
+                (*out)(2) = s * v0(2) + t * v1(2);
+                (*out)(3) = s * v0(3) + t * v1(3);
+            }
+        };
+        Interp::setInterpolate4(newPosition, from, input.m_to, +fraction);
 
         const hkShape_s0048_d010* unusedHitShape;
         const hkShape_s0048_d010* hitShape = unusedHitShape;
