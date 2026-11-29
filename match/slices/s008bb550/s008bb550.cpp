@@ -22,8 +22,6 @@
 // Layouts are the 2008 dev-PDB structs (tools/pdb_type.py CFFClass, InputStream_t,
 // TopDictInfo, PrivateDictInfo, CFFIndexClass); all offsets used here were checked
 // against the retail disassembly.
-//
-// @ 0x008bb550
 
 typedef unsigned char  uint8;
 typedef signed char    int8;
@@ -550,7 +548,7 @@ void Type2BuildChar(CFFClass* t, InputStream* in, long byteCount, long recursion
                 {
                     n -= 7;
                     glyph_StartLine(t->glyph, x >> 16, y >> 16);
-                    dx1 = stack[n + 0];
+                    dx1 = stack[n + 0]; dy1 = 0;
                     dx2 = stack[n + 1];
                     dy2 = stack[n + 2];
                     dx3 = stack[n + 3];
