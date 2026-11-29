@@ -22,4 +22,3 @@
                 build. Every store/call of the original is present. Equiv gate: UNSUPPORTED (0/400 valid, 0%
                 coverage - the plus-N register/stack ABI of the vtable calls cannot be faked by the harness).
                 FUN_00782660's slice). Range insert; destroy/relocate split not exact.
-00781b80  131  complete: E36 range copy-construct (p0 + Vec12 copy + a/b/c); differs only by the compiler-generated EH unwind frame and register schedule; equiv WEAK (385 valid, 38.5% cov; write faults)

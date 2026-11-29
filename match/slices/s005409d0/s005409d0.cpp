@@ -189,13 +189,16 @@ void* FUN_00541420(void* a, int b, void* c)
 // @ 0x00541450
 int* FUN_00541450(int* out, int* a, int* b, int* dst)
 {
+    struct Pair {
+        int x, y;
+        static __forceinline void* operator new(size_t, void* p) { void* r = p; return r; }
+    };
+    struct Iter {
+        static __forceinline bool Ne(int* x, int* y) { return x != y; }
+    };
     int* p = dst;
-    for (; a != b; a = a + 2) {
-        if (p != 0) {
-            p[0] = a[0];
-            p[1] = a[1];
-        }
-        p = p + 2;
+    for (; Iter::Ne(a, b); a = a + 2, p = p + 2) {
+        new (p) Pair(*(Pair*)a);
     }
     *out = (int)p;
     return out;

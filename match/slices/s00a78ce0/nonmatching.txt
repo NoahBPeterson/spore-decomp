@@ -21,7 +21,6 @@
 
 00a78d90 57 EA::Swarm::FastAtan2: complete; `t = ((|y|+1e-10) - |x|) / (|x| + (|y|+1e-10))`, `r = (0.9817 - t*t*0.1963)*t`, `x < 0` ? `halfpi*3 - r` : `halfpi + r`, `y < 0` ? `-r`, returned through st0. Differences: the original re-loads x / y from the argument slots inside each sign test and hoists `halfpi` into xmm0 before the branch, our run keeps them in registers (ours 163 B vs original 157 B). difftest verdict PASS (400/400 valid inputs, 100.0% coverage); the name is resolved through symbols/slices/s00a78ce0.txt.
 
-00a78e30 83 CopyRec7: complete; `while (first != last) { if (dst) *dst = *first; ++first; ++dst; } return dst;` over 0x1c-byte records - the original returns the advanced destination in eax (it is the same pattern as EntryCopy). Differences: the original copies the 7 floats one at a time through the x87 stack (fld/fstp, with a +0x14 mid-pointer and a per-iteration null test, 85 B); our run recognises the 28-byte block copy and emits rep movsd (48 B). A 7-field scalar copy was compiled and measured at 81 diff bytes, so the block copy was kept. difftest verdict WEAK (87/400 valid inputs - the rest hit fault(pool-limit)/fault(write) on random pointer arguments - 29.4% coverage, no mismatch).
 
 
 

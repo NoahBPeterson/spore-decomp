@@ -7415,27 +7415,30 @@ void TableB::rehash(unsigned int n)
 {
     NodeB** newBuckets = reserveBuckets(n);
     for (unsigned int i = 0; i < mNumBuckets; ++i) {
+        _ReadWriteBarrier();
         NodeB* node = mBuckets[i];
         while (node) {
+            _ReadWriteBarrier();
             unsigned int h = (node->mHash0 + node->mHash4) % n;
             NodeB* next = node->mNext;
             mBuckets[i] = next;
             node->mNext = newBuckets[h];
             newBuckets[h] = node;
-            node = next;
-            (void)node;
+            node = mBuckets[i];
         }
     }
-    if (mNumBuckets > 1 && mBuckets != (NodeB**)mStatic) {
-        if ((char*)mBuckets < mHeapLo || (char*)mBuckets >= mHeapHi) {
-            ::operator delete[](mBuckets);
+    NodeB** old = mBuckets;
+    if (mNumBuckets > 1 && old != (NodeB**)mStatic) {
+        if ((char*)old < mHeapLo || (char*)old >= mHeapHi) {
+            ::operator delete[](old);
         } else {
-            *(NodeB**)mBuckets = mFreeList;
-            mFreeList = (NodeB*)mBuckets;
+            *(NodeB**)old = mFreeList;
+            mFreeList = (NodeB*)old;
+            _ReadWriteBarrier();
         }
     }
-    mBuckets = newBuckets;
     mNumBuckets = n;
+    mBuckets = newBuckets;
 }
 
 // @ 0x00b4fc80
