@@ -57,3 +57,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3b920@@YAPAPAUcSPVector3_s00d3_b920@@PAPAU1@UcSPVectorRange@@PAU1@@Z  00d3b920  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d473e0@@YIPAXPAX0I@Z  00d473e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SetCardArea@cSPCreatureMissionManager@@QAEXIII@Z  00d37f10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Partition@@YAPAUSortEntry@@PAU1@0PAXHH@Z  00d3b5d0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

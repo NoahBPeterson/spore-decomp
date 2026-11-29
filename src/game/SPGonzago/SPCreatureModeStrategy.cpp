@@ -5133,11 +5133,13 @@ void Shuffle(SortEntry* begin, SortEntry* end, RandomLinearCongruential* rng)
 
 // @ 0x00d3b5d0
 SortEntry* Partition(SortEntry* begin, SortEntry* end, void* value, int key, int cmp)
-{
-    for (;;)
+{    for (;;)
     {
-        while (begin->mnKey > key)
+        if (begin->mnKey > key)
+        {
             ++begin;
+            continue;
+        }
         --end;
         while (key > end->mnKey)
             --end;
@@ -5147,8 +5149,7 @@ SortEntry* Partition(SortEntry* begin, SortEntry* end, void* value, int key, int
         *begin = *end;
         *end = tmp;
         ++begin;
-    }
-}
+    }}
 
 // @ 0x00d3b620
 void QuickSort(SortEntry* begin, SortEntry* mid, SortEntry* end, int cmp)

@@ -900,10 +900,10 @@ void SP::cCivilization_s00be_eb70::SpendMoney(float amount)
 
 // @ 0x00bef770
 void SP::cCivilization_s00be_eb70::RaiseLevel(int level)
-{
-    if (mLevel >= level)
+{    int next = (mLevel < level) ? level : mLevel;
+    if (mLevel == next)
         return;
-    mLevel = level;
+    mLevel = next;
     if (this == SP::NounManager_s00be_eb70()->GetPlayerCivilization())
         SP::GetCivModeStrategy()->CheckEvents();
     if (mLevel < 4)

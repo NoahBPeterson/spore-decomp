@@ -7,14 +7,12 @@
 008de5e0  86  HashBase::DoRehash2; memset/allocation sequence codegen differs
 008de690  85  HashBase::DoRehash3; memset/allocation sequence codegen differs
 008de840  64  AutoRefCount range-assign helper; register allocation differs
-008de890  63  AutoRefCount range-copy helper; register allocation differs
 008de8e0  129 InternalDatabaseList constructor; allocator-ctor codegen differs
 008de940  120 InternalDatabaseList::Add; lock/xchg list-insert codegen differs
 008debf0  95  Manager::DoDatabaseChanged tree walk; codegen differs (equiv WEAK)
 008ded00  151 HashBase_Insert hash-map insert with rehash-on-demand: FIXED this session. The source's uninitialized `dontCare`/`allocObj` local plus the cdecl `Fn921440(&allocObj,...)` call was wrong and FAULTED in the emulator (`Invalid memory read at eip=30000064`); it also made the source return `void`. Replaced with a 12-byte `RehashResult { bool mRequired; uint32 mnNewCount; uint32 mPad; }` local and a typed `HashBase::RehashPolicy` (at +0x10) calling `mRehash.GetRehashRequired(&rehash, mnBucketCount, mnElementCount, 1)` (0x00921440 thiscall), then `if (rehash.mRequired) { idx = hash % rehash.mnNewCount; DoRehash1(rehash.mnNewCount); }`. The retail leaves `ppResult` in eax, so the function now returns `void**` (`return ppResult`). Fault gone; equiv PASS on the frozen replay (first difference: None). chk 196 -> 151 (size 226 vs 221).
 008dee30  31  AutoRefObj::operator=; interlocked sequence codegen differs (equiv WEAK: 83% coverage)
 008dee90  90  rbtree DoInsertValueImpl; payload copy/insert codegen differs (equiv PASS)
-008def80  66  AutoRefCount range release; interlocked sequence codegen differs
 008defe0  101 AutoRefCount range-assign; interlocked sequence codegen differs
 008de9d0  164  Manager::CheckCacheInternal complete; param-slot reuse for the ref and register allocation differ (equiv UNSUPPORTED: fake-arity)
 008dead0  252  Manager::Fn8dead0 complete (vf34 6 args, vf28 4 args, tmp reuses param slot); register allocation differs (equiv FAIL only on ah of char return)

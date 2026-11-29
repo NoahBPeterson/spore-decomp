@@ -300,17 +300,15 @@ unsigned int URL_s0094_9cc0::GetPort()
 
 // @ 0x0094c130
 unsigned int Sockets_ParseAddress(char* s)
-{
-    char c = *s;
-    char* p = s;
-    while (c != 0) {
+{    char* p = s;
+    while (*p != 0) {
+        char c = *p;
         if (c == '.')
             return inet_addr(s);
         if (c < '0')
             return (unsigned int)-1;
         if (c > '9')
             return (unsigned int)-1;
-        c = p[1];
         ++p;
     }
     unsigned int v = (unsigned int)atoi(s);

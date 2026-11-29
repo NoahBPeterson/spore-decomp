@@ -1094,7 +1094,14 @@ struct Elem16 {
     float a, b, c;              // +0x00, +0x04, +0x08
     uint  d;                    // +0x0c
 };
-void RefPromoteHeap(RefObj** self, uint topPosition, uint position, RefObj* value); // 0x00ba6750
+struct RefPtr {
+    RefObj* mp;
+    RefPtr(RefObj* p = 0) : mp(p) { if (mp) mp->AddRef(); }
+    RefPtr(const RefPtr& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    ~RefPtr() { if (mp) mp->Release(); }
+};
+struct RefHeapCompare {};
+void RefPromoteHeap(RefObj** self, int topPosition, int position, RefPtr value, RefHeapCompare comp); // 0x00ba6750
 void ElemCPromoteHeapHelper(ElemC* first, uint topPosition, uint position, ElemC value,
                             bool (*compare)(const ElemC*, const ElemC*)); // 0x00ba6800
 struct HashTableCtl {
@@ -3666,11 +3673,12 @@ ElemC* UninitMove12(ElemC* first, ElemC* last, ElemC* dst)
     return dst;}
 
 // @ 0x00ba79a0
-void RefAdjustHeap(RefObj** first, uint topPosition, uint heapSize, uint position, RefObj* value)
-{
-    uint childPosition = (2 * position) + 2;
+void RefAdjustHeap(RefObj** first, int topPosition, int heapSize, int position, RefPtr value, RefHeapCompare comp)
+{    int childPosition = (2 * position) + 2;
     while (childPosition < heapSize) {
-        if ((*(first + childPosition))->m28 < (*(first + childPosition - 1))->m28)
+        RefObj* left = *(first + childPosition - 1);
+        RefObj* right = *(first + childPosition);
+        if (right->m28 < left->m28)
             --childPosition;
         RefObj* old = *(first + position);
         RefObj* moved = *(first + childPosition);
@@ -3696,10 +3704,7 @@ void RefAdjustHeap(RefObj** first, uint topPosition, uint heapSize, uint positio
         }
         position = childPosition - 1;
     }
-    if (value)
-        ;
-    RefPromoteHeap(first, topPosition, position, value);
-}
+    RefPromoteHeap(first, topPosition, position, value, comp);}
 
 // @ 0x00ba7a80
 void ElemCAdjustHeap(ElemC* first, uint topPosition, int heapSize, int position, ElemC value, bool (*compare)(const ElemC*, const ElemC*))

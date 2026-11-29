@@ -1326,7 +1326,7 @@ struct E7 {
 };
 void __stdcall f990(char* p1, char* p2);             // 0x6eb990
 void f9d0(uint* p1, uint* p2, int extra);            // 0x6eb9d0
-void fbe50(uint* p1, uint* p2, uint v);              // 0x6ebe50
+uint* fbe50(uint* p1, uint* p2, uint v);             // 0x6ebe50
 void fbea0(uint* p1, uint* p2, uint* p3, int p4);    // 0x6ebea0
 extern void f_ac2060(uint*, int, int, int, uint, uint, int);
 extern void f_ac3fa0(uint*, uint*, int);
@@ -4426,24 +4426,20 @@ S7* S7::m6ebb80(void* src)
 }
 
 // @ 0x006ebe50
-void fbe50(uint* p1, uint* p2, uint v)
-{
-    while (1) {
+uint* fbe50(uint* p1, uint* p2, uint v)
+{    struct Elem { uint k, v; };
+    for (;; p1 += 2) {
         while (*p1 > v)
             p1 += 2;
         p2 -= 2;
-        while (*p2 < v)
+        while (v > *p2)
             p2 -= 2;
-        if (p2 <= p1)
-            break;
-        uint a = p1[0], b = p1[1];
-        p1[0] = p2[0];
-        p1[1] = p2[1];
-        p2[0] = a;
-        p2[1] = b;
-        p1 += 2;
-    }
-}
+        if (p1 >= p2)
+            return p1;
+        Elem temp = *(Elem*)p1;
+        *(Elem*)p1 = *(Elem*)p2;
+        *(Elem*)p2 = temp;
+    }}
 
 // @ 0x006ebea0
 void fbea0(uint* p1, uint* p2, uint* p3, int p4)

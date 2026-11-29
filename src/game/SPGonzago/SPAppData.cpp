@@ -1473,23 +1473,19 @@ void* FUN_00e4be50(const char* s)
 
 // @ 0x00e4bf30
 const char* DebugNameFromSPID(int spid)
-{
+{    extern char g_16acf60[];
+    extern IntRbTree g_15a5cf0;
+
     if (spid == 0) {
-        memcpy_((void*)0x16acf60, "<null key>", 0xc);
+        strcpy(g_16acf60, "<null key>");
     }
-    void* out;
-    void* found = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.find(&out, &spid);
-    if (*(void**)found == (void*)((char*)gspAppDataGlobals_s00e4_ba40 + 0x2c)) {
-        memcpy_((void*)0x16acf60, "<unknown key>", 0xe);
-        return (const char*)0x16acf60;
+    if (g_15a5cf0.find(&spid).mpNode == &g_15a5cf0.mAnchor) {
+        strcpy(g_16acf60, "<unknown key>");
+        return g_16acf60;
     }
-    EaString* v = (EaString*)gspAppDataGlobals_s00e4_ba40->mFieldMap_28.at((const EaString*)&spid);
-    char* src = v->mpBegin_00;
-    char* dst = (char*)0x16acf60;
-    char c;
-    do { c = *src; *dst++ = c; ++src; } while (c != 0);
-    return (const char*)0x16acf60;
-}
+    EaString* v = (EaString*)((MapStrInt*)&g_15a5cf0)->at((const EaString*)&spid);
+    strcpy(g_16acf60, v->mpBegin_00);
+    return g_16acf60;}
 
 // @ 0x00e4bff0
 void FUN_00e4bff0(const char* key, int value)

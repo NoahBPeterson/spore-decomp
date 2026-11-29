@@ -1729,15 +1729,14 @@ void creature_mesh_instance_data::Dispose()
 }
 
 // @ 0x009c8510
-void Elem28CopyFwd(Elem28* first, Elem28* last, Elem28* dst)
-{
-    if (first != last) {
+Elem28* Elem28CopyFwd(Elem28* first, Elem28* last, Elem28* dst)
+{    if (first != last) {
         float* d = (float*)((char*)dst + 0x14);
         float* s = (float*)((char*)first + 0x14);
         do {
             if (dst) {
                 dst->key = first->key;
-                dst->idx = first->idx;
+                ((uint*)d)[-4] = ((uint*)s)[-4];
                 d[-3] = s[-3]; d[-2] = s[-2]; d[-1] = s[-1];
                 d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4];
             }
@@ -1745,6 +1744,7 @@ void Elem28CopyFwd(Elem28* first, Elem28* last, Elem28* dst)
             dst   = (Elem28*)((char*)dst + 0x28);   d += 10;
         } while (first != last);
     }
+    return dst;
 }
 
 // @ 0x009c85c0

@@ -8918,23 +8918,16 @@ void cSPUISpace_s0106_a0a0::FUN_0106a970()
 
 // @ 0x0106aa10
 void cSPUISpace_s0106_a0a0::FUN_0106aa10(u32 on)
-{
-    if (m5d0 == 0) {
-        if (m238->FUN_00ff3f00() == 0) {
-            cUIWin_s0106_a0a0* w = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x4359752);
-            cUIWin_s0106_a0a0* p = (w != 0) ? (cUIWin_s0106_a0a0*)w->w0c(0x8ed27e7a) : 0;
-            u32 v = p->w20();
-            if (((v >> 2) & 1) != (u8)on) {
-                p->w28(4, on);
-                ToggleSlotsUI();
-            }
-            m5d1 = (u8)on;
-        } else {
-            m5d1 = (u8)on;
+{    if (m5d0 == 0 && m238->FUN_00ff3f00() == 0) {
+        cUIWin_s0106_a0a0* w = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x4359752);
+        cUIWin_s0106_a0a0* p = (w != 0) ? (cUIWin_s0106_a0a0*)w->w0c(0x8ed27e7a) : 0;
+        u32 v = p->w20();
+        if (((v >> 2) & 1) != (u8)on) {
+            p->w28(4, on);
+            ToggleSlotsUI();
         }
-    } else {
-        m5d1 = (u8)on;
     }
+    m5d1 = (u8)on;
 }
 
 // @ 0x0106aab0
@@ -10078,17 +10071,13 @@ void cSPUISpace_s0106_ea40::FUN_0106f3d0()
 
 // @ 0x0106f540
 void cSPUISpace_s0106_ea40::FUN_0106f540()
-{
-    PtrVec& v = mZoomVec;
+{    PtrVec& v = mZoomVec;
     int n = (int)(v.mpEnd - v.mpBegin);
     for (int i = 0; i < n; ++i) {
-        if (v.mpBegin[i] != 0) {
-            ((cTextZoomName*)v.mpBegin[i])->Shutdown();
-            if (v.mpBegin[i] != 0) {
-                cTextZoomName* p = (cTextZoomName*)v.mpBegin[i];
-                v.mpBegin[i] = 0;
-                p->Release();
-            }
+        cTextZoomName* p = (cTextZoomName*)v.mpBegin[i];
+        if (p != 0) {
+            p->Shutdown();
+            ((EA::AutoRefCount_s0106_91e0<cTextZoomName>*)v.mpBegin)[i].Clear();
         }
     }
     v.eraseB(v.mpBegin, v.mpEnd);
@@ -12110,22 +12099,16 @@ void SP::cSPUISpaceTrading::FUN_010779e0()
 
 // @ 0x01077ae0
 u32 __stdcall FUN_01077ae0(cSPUILayout_s0107_7470* layout)
-{
-    u32 ret = 0;
-    if (layout == 0)
-        return ret;
-    cObjVec* vec = layout->GetObjects();
-    Obj** cur = vec->begin;
-    Obj** end = vec->end;
-    while (cur != end) {
-        u32 v = 0;
-        if (*cur != 0)
-            v = (u32)((Fn_p_pi)VTSLOT(*cur, 0xc))(*cur, 0xeeee8218);
-        if (v != 0) {
-            ret = v;
-            break;
+{    u32 ret = 0;
+    if (layout != 0) {
+        cObjVec* vec = layout->GetObjects();
+        Obj** cur = vec->begin;
+        Obj** end = vec->end;
+        for (; cur != end; ++cur) {
+            ret = (*cur != 0) ? (u32)((Fn_p_pi)VTSLOT(*cur, 0xc))(*cur, 0xeeee8218) : 0;
+            if (ret != 0)
+                break;
         }
-        ++cur;
     }
     return ret;
 }

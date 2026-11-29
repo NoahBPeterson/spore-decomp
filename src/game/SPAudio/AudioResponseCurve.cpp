@@ -126,29 +126,28 @@ Rec20* copy_Rec20(const Rec20* first, const Rec20* last, Rec20* dest)
 
 // @ 0x00a1a110
 float EA::Audio::ResponseCurve::GetOutputValue(float x) const
-{
+{    int lo = 0;
     int count = mnResponseCurveDataArraySize;
     int hi = count - 1;
-    int lo = 0;
     if (hi > 0) {
-        ResponseCurveData* base = mResponseCurveDataArray.mpBegin;
         do {
             int mid = (hi + lo) >> 1;
-            if (base[mid].mfInputValue > x) {
+            if (mResponseCurveDataArray.mpBegin[mid].mfInputValue > x) {
                 hi = mid;
             } else {
                 lo = mid + 1;
             }
         } while (hi > lo);
-        if (lo > 0) {
-            if (lo >= count - 1 && x >= base[count - 1].mfInputValue) {
-                return base[count - 1].mfOutputValue;
-            }
-            return (x - base[lo].mfPreviousInputValue) * base[lo].mfDeltaRatio +
-                   base[lo].mfPreviousOutputValue;
-        }
     }
-    return mResponseCurveDataArray.mpBegin[0].mfOutputValue;
+    if (lo <= 0) {
+        return mResponseCurveDataArray.mpBegin[0].mfOutputValue;
+    }
+    if (lo >= count - 1 && x >= mResponseCurveDataArray.mpBegin[count - 1].mfInputValue) {
+        return mResponseCurveDataArray.mpBegin[count - 1].mfOutputValue;
+    }
+    return (x - mResponseCurveDataArray.mpBegin[lo].mfPreviousInputValue) *
+           mResponseCurveDataArray.mpBegin[lo].mfDeltaRatio +
+           mResponseCurveDataArray.mpBegin[lo].mfPreviousOutputValue;
 }
 
 // @ 0x00a1a1a0

@@ -1662,18 +1662,12 @@ void* __fastcall FUN_00c31a90(void* self, void* dummy, u8 filter)
 
 // @ 0x00c31b10
 bool __fastcall FUN_00c31b10(void* self, void* dummy, s32 id)
-{
-  (void)dummy;
-  int n = (int)((*(int*)((char*)self + 0x60) - *(int*)((char*)self + 0x5c)) >> 2);
-  if (n > 0) {
-    int* p = (int*)*(int*)((char*)self + 0x5c);
-    int i = 0;
-    while (*(s32*)((char*)(void*)*p + 0x84) != id) {
-      i++;
-      p++;
-      if (i >= n) return false;
-    }
-    return true;
+{  (void)dummy;
+  SP::cEmpire* pEmpire = (SP::cEmpire*)self;
+  int n = (int)pEmpire->mEnemies.size();
+  for (int i = 0; i < n; ++i) {
+    if (pEmpire->mEnemies[i]->mPoliticalID == (unsigned int)id)
+      return true;
   }
   return false;
 }
