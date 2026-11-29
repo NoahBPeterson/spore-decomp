@@ -1954,7 +1954,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     case 0x38b:
         if (mp10c)
             EndObjectPlacement(mp10c->GetOwner())->Func_BE1820(0);
-        break;
+        HideUTFMenu(1);
+        return true;
 
     case 0x37e95b9: {
         ObjVec objects;
@@ -1980,7 +1981,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        break;
+        HideUTFMenu(1);
+        return true;
     }
 
     case 0x37e95bb:
@@ -1990,7 +1992,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
                 mp10c->GetPlaced()->Func_BE9250(NounManager()->GetPlayerEmpireOrMinus1()));
             NounManager()->GetCurrentTerrainSphere()->Func_C77BF0(0x52da1f7);
         }
-        break;
+        HideUTFMenu(1);
+        return true;
 
     case 0x37e95ba: {
         ObjVec objects;
@@ -2012,7 +2015,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        break;
+        HideUTFMenu(1);
+        return true;
     }
 
     case 0x37e95bc: {
@@ -2036,7 +2040,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        break;
+        HideUTFMenu(1);
+        return true;
     }
 
     case 0x37e95bd: {
@@ -2052,7 +2057,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        break;
+        HideUTFMenu(1);
+        return true;
     }
 
     case 0x37eaf27: {
@@ -2064,13 +2070,15 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         City* city2 = hall2 ? (City*)hall2->Cast(0xee9b2232) : 0;
         city2->Func_BE33E0(mp10c);
         mp10c = 0;
-        break;
+        HideUTFMenu(1);
+        return true;
     }
 
     case 0x37eaf2b:
         EndObjectPlacement(mp10c->GetOwner())->Func_BE33E0(mp10c);
         mp10c = 0;
-        break;
+        HideUTFMenu(1);
+        return true;
 
     case 0x37eaf2a: {
         City* city = EndObjectPlacement(mp10c->GetOwner());
@@ -2111,7 +2119,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         Planet* pPlanet = GetActivePlanet();
         pComm->ShowCommEvent(mp10c->Func_BCD630(), mp10c->GetPlaced(),
                              pPlanet->GetStar()->GetCommContext(), 0xdbf385bf, 0xee4f8f7f, 0);
-        break;
+        HideUTFMenu(1);
+        return true;
     }
 
     case 0x51b40a4: {
@@ -2135,7 +2144,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        break;
+        HideUTFMenu(1);
+        return true;
     }
 
     case 0x46ee610: {
@@ -2143,7 +2153,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         Planet* pPlanet = GetActivePlanet();
         pComm->ShowCommEvent(mp10c->Func_BCD630(), mp10c->GetPlaced(),
                              pPlanet->GetStar()->GetCommContext(), 0xdbf385bf, 0x942bfb93, 0);
-        break;
+        HideUTFMenu(1);
+        return true;
     }
     }
 
