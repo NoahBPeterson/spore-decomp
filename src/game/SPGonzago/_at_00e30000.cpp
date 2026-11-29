@@ -1797,21 +1797,24 @@ void CardView::hide()
 
 // @ 0x00e315f0
 void CardView::add(uint32_t a, uint32_t b)
-{
-    uint32_t local[2];
-    local[0] = a;
-    local[1] = b;
-    char* end = (char*)vecEnd;
-    if (end < (char*)vecCap) {
-        *(void**)((char*)this + 0x14) = end + 8;
-        if (end) {
-            *(uint32_t*)end = a;
-            *(uint32_t*)(end + 4) = b;
-        }
+{    struct CardPair { float x; float y; };
+    struct CardVec {
+        CardPair* mpBegin;
+        CardPair* mpEnd;
+        CardPair* mpCap;
+    };
+    CardPair local;
+    local.x = *(float*)&a;
+    local.y = *(float*)&b;
+    CardVec* vec = (CardVec*)((char*)this + 0x10);
+    CardPair* __restrict end = vec->mpEnd;
+    if (end < vec->mpCap) {
+        vec->mpEnd = end + 1;
+        if (end)
+            *end = local;
         return;
     }
-    ((TC*)((char*)this + 0x10))->f_e63d60(end, local);
-}
+    ((TC*)vec)->f_e63d60(end, &local);}
 
 // @ 0x00e31b30
 void F0e31b30(void* unused, unsigned int* raw, Variant* out)

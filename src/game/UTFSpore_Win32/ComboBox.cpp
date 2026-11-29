@@ -1221,16 +1221,18 @@ done:
 
 // @ 0x00969870
 bool WinComboBox::SetValue(unsigned idx, const wchar_t* s)
-{
-    char* self = (char*)this;
-    if (idx >= (unsigned)((*(int*)(self + 0x40) - *(int*)(self + 0x3c)) >> 4))
-        return false;
-    void* dst = (char*)*(void**)(self + 0x3c) + idx * 16;
-    const wchar_t* p = s;
-    while (*p) p++;
-    ((WString*)dst)->assign(s, p);
-    return true;
-}
+{    WStringVec* v = (WStringVec*)((char*)this + 0x3c);
+    int diff = (int)v->mpEnd - (int)v->mpBegin;
+    _ReadWriteBarrier();
+    if (idx < (unsigned)(diff >> 4)) {
+        void* dst = (char*)v->mpBegin + idx * 16;
+        _ReadWriteBarrier();
+        const wchar_t* p = s;
+        while (*p) ++p;
+        ((WString*)dst)->assign(s, s + (unsigned)(p - s));
+        return true;
+    }
+    return false;}
 
 // @ 0x00969920
 bool WinComboBox::RemoveValue(unsigned idx)

@@ -1779,8 +1779,7 @@ void ElemVec18::clear()
 
 // @ 0x00ba06f0
 void ElemVec34::push_back_uninitialised()
-{
-    Elem34* p = (Elem34*)mpEnd;
+{    Elem34* p = (Elem34*)mpEnd;
     if ((unsigned)p < (unsigned)mpCap)
     {
         mpEnd = (char*)p + 0x34;
@@ -1793,11 +1792,20 @@ void ElemVec34::push_back_uninitialised()
     else
     {
         Elem34 tmp;
-        tmp.InitTree();
+        void** h = &tmp.mpBegin;
+        *(void* volatile*)&h[2] = 0;
+        *(void* volatile*)&h[3] = 0;
+        *(void* volatile*)&h[0] = 0;
+        h[1] = 0;
+        _ReadWriteBarrier();
+        h[0] = h;
+        tmp.mpEnd = (void*)h;
+        tmp.mpCap = 0;
+        tmp.mFlag = 0;
+        tmp.mVal = 0;
         ((Call2*)this)->f(p, &tmp);
         ((Call1*)((char*)&tmp + 0x18))->f(tmp.mpCap);
-    }
-}
+    }}
 
 // @ 0x00ba0770
 void __cdecl SetupPlanetSpots(u32 planetType, bool bFillRegions)

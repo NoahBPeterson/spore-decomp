@@ -24,3 +24,4 @@
 ../src/game/SPGonzago/_at_00e30000.cpp  ?UpdateTimeoutB@cUITimedTooltip@@QAEXPAVIWin@@@Z  00e365a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?Destroy@MgrCard@@QAEXXZ  00e30dc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?CreateSwatch@cAssetSwatchWidget@@QAEXXZ  00e34af0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?add@CardView@@QAEXII@Z  00e315f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

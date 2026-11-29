@@ -2563,36 +2563,41 @@ void EA::UTFWinControls::WinTreeView_s0099_13d0::SetScrollbarEnabled(int which, 
 
 // @ 0x009919e0
 void* EA::UTFWinControls::BasicFactory_TreeNode::CreateInstance(void* unused, void* alloc)
-{
-    (void)unused;
+{    (void)unused;
     if (!alloc)
         alloc = FUN_009512c0();
     unsigned int* p = (unsigned int*)FUN_009512d0(
         0x50, 4, "UTFWin/EA::UTFWinControls::TreeNode", alloc);
-    if (p == 0)
-        return 0;
-    p[2] = 0;
-    p[1] = (unsigned int)&g_vtbl_13ef094;
-    p[4] = 0;
-    p[3] = 0;
-    p[5] = 0;
-    p[6] = 0;
-    p[0] = (unsigned int)&g_vtbl_1445c58;
-    p[1] = (unsigned int)&g_vtbl_1445c54;
-    p[8] = (unsigned int)(p + 7);
-    p[7] = (unsigned int)(p + 7);
-    p[9] = 0;
-    p[11] = 0;
-    p[12] = 0;
-    p[10] = 2;
-    p[13] = (unsigned int)gEmptyString16;
-    p[14] = (unsigned int)gEmptyString16;
-    p[15] = (unsigned int)&g_rdata_1667bae;
-    p[17] = 0;
-    p[18] = 0;
-    p[19] = 0;
-    return p;
-}
+    if (p != 0)
+    {
+        p[2] = 0;
+        p[1] = (unsigned int)&g_vtbl_13ef094;
+        p[4] = 0;
+        p[3] = 0;
+        p[5] = 0;
+        p[6] = 0;
+        _ReadWriteBarrier();
+        p[0] = (unsigned int)&g_vtbl_1445c58;
+        p[1] = (unsigned int)&g_vtbl_1445c54;
+        _ReadWriteBarrier();
+        unsigned int* list = p + 7;
+        list[1] = (unsigned int)list;
+        list[0] = (unsigned int)list;
+        p[9] = 0;
+        p[11] = 0;
+        p[12] = 0;
+        p[10] = 2;
+        _ReadWriteBarrier();
+        p[13] = (unsigned int)gEmptyString16;
+        p[14] = (unsigned int)gEmptyString16;
+        p[15] = (unsigned int)&g_rdata_1667bae;
+        _ReadWriteBarrier();
+        p[17] = 0;
+        p[18] = 0;
+        p[19] = 0;
+        return p;
+    }
+    return 0;}
 
 // @ 0x00991a70
 EA::UTFWinControls::WinTreeView_s0099_13d0::WinTreeView_s0099_13d0()

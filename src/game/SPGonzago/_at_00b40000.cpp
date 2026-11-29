@@ -6035,16 +6035,20 @@ void __cdecl FUN_00b4be50(char* a, char* b, float f)
 
 // @ 0x00b4c0e0
 void __cdecl FUN_00b4c0e0(float f)
-{
+{    typedef void* (__thiscall* GetNodeFn)(void*, void*);
     uint count = FUN_00bbb110(*(void**)((char*)g_167eb70_s00b4_b590 + 4));
     void* it = FUN_00bbbe20(*(void**)((char*)g_167eb70_s00b4_b590 + 4), &count);
     while (it != 0) {
-        void* e = FUN_00b721d0((char*)g_167eb70_s00b4_b590 + 0x3c, (int)*(void**)it, *(void**)it);
-        void* o = FUN_00b721d0((char*)g_167eb70_s00b4_b590 + 0x3c, (int)*(void**)it, *((void**)it + 1));
+        void* k = *(void**)it;
+        _ReadWriteBarrier();
+        void* ht1 = (char*)g_167eb70_s00b4_b590 + 0x3c;
+        void* e = ((GetNodeFn)FUN_00b721d0)(ht1, k);
+        it = *((void**)it + 1);
+        void* ht2 = (char*)g_167eb70_s00b4_b590 + 0x3c;
+        void* o = ((GetNodeFn)FUN_00b721d0)(ht2, it);
         if (e != 0 && o != 0) FUN_00b4be50((char*)e, (char*)o, f);
         it = FUN_00bbbe20(*(void**)((char*)g_167eb70_s00b4_b590 + 4), &count);
-    }
-}
+    }}
 
 // @ 0x00b4c170
 void __fastcall FUN_00b4c170(void* self, int /*edx*/, int mode)

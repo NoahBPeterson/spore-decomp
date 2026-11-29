@@ -5624,26 +5624,29 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExte
 
 // @ 0x00973200
 void EA::UTFWinControls::WinGrid::ClearSelection()
-{
-    RBNode* head = (RBNode*)((char*)this + 0xa8);
+{    char* self = (char*)this + 0x1f8;
+    RBNode* head = (RBNode*)(self + 0xa8);
     if (head->right != head) {
+        _ReadWriteBarrier();
         RBNode* n = head->right;
         while (n != head) {
             RBNode* cur = n;
             n = n->right;
             operator_delete_ea(cur);
         }
-        VObj* win = (VObj*)((char*)this - 0x208);
+        VObj* win = (VObj*)(self - 0x208);
         head->right = head;
         head->left = head;
         win->s0x90();
-        if (FLD(__int64, this, 0x84) == 0) {
-            FLD(int, this, 0x190) = 0;
-            FLD(int, this, 0x194) = -1;
-            FLD(int, this, 0x198) = -1;
+        if (FLD(__int64, self, 0x84) == 0) {
+            struct HitReset { int type, col, row; };
+            HitReset h;
+            h.type = 0;
+            h.col = -1;
+            h.row = -1;
+            *(HitReset*)(self + 0x190) = h;
         }
-    }
-}
+    }}
 
 // @ 0x00973330
 void WinGrid::DoCellWindowMove(int* msg)
@@ -6324,8 +6327,7 @@ bool IWinGrid::GetCellWindow(int col, int row, void** out)
 
 // @ 0x00974a60
 void EA::UTFWinControls::WinGrid::DoWindowRemoval(int nRow, int nCol, EA::UTFWin::IWindow * pWindow)
-{
-    if (!pWindow) return;
+{    if (!pWindow) return;
     CellData_s0097_3dd0 key;
     key.nCellType = 1;
     key.nColumn = nCol;
@@ -6337,15 +6339,14 @@ void EA::UTFWinControls::WinGrid::DoWindowRemoval(int nRow, int nCol, EA::UTFWin
     RBTree_s0097_3dd0* tree = (RBTree_s0097_3dd0*)((char*)this + 0x380);
     RBNode* node;
     tree->Find(&node, &key);
-    RBNode* end = (RBNode*)((char*)tree + 4);
-    if (node != end) {
+    RBNode* n = *(RBNode* volatile*)&node;
+    if (n != (RBNode*)((char*)this + 0x384)) {
         tree->size--;
-        RBTreeIncrement(node);
-        RBTreeErase(node, end);
-        EFree(node);
+        RBTreeIncrement(n);
+        RBTreeErase(n, (RBNode*)((char*)tree + 4));
+        EFree(n);
         ((VWin*)((char*)this + 4))->s0xe0(pWindow);
-    }
-}
+    }}
 
 // @ 0x00974b00
 void EA::UTFWinControls::WinGrid::PlaceAllCellWindows()

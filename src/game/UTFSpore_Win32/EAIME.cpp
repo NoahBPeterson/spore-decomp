@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s00849f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void* HWND;
@@ -294,7 +296,7 @@ struct IMECompositionStringDataEx_s0084_af40 {
     char       mFlag4c;        // +0x4c
 
     void RebuildCandidates();                                       // 0x0084af40
-    void Reset();                                                   // 0x0084b1a0
+    IMECompositionStringDataEx_s0084_af40* Reset();                 // 0x0084b1a0
     void Clear();                                                   // 0x0084b1f0
     void ResizeCandidates(unsigned nCount);                         // 0x0084b260
     void* InsertCandidates(WString_s0084_af40* pWhere, unsigned nCount, const WString_s0084_af40* pValue);  // 0x0084afc0
@@ -679,23 +681,27 @@ void* IMECompositionStringDataEx_s0084_af40::InsertCandidates(WString_s0084_af40
     return pWhere;
 }
 
-// @ 0x0084b1a0
-void IMECompositionStringDataEx_s0084_af40::Reset()
+// @ 0x0084b1a0 ?Reset@IMECompositionStringDataEx_s0084_af40@@QAEPAU1@XZ
+IMECompositionStringDataEx_s0084_af40* IMECompositionStringDataEx_s0084_af40::Reset()
 {
     mCandidates.mpBegin = 0;
     mCandidates.mpEnd = 0;
     mCandidates.mpCapacity = 0;
+    _ReadWriteBarrier();
+
+    const wchar_t* pSrc = L"en-us";
+    wchar_t* pDst = mLocale;
+
     mPtrs.mpBegin = 0;
     mPtrs.mpEnd = 0;
     mPtrs.mpCapacity = 0;
     mFlag4c = 0;
-    mnSelectionPosition = 0;
 
-    const wchar_t* pSrc = L"en-us";
-    wchar_t* pDst = mLocale;
     while ((*pDst++ = *pSrc++) != 0) {}
 
+    mnSelectionPosition = 0;
     RebuildCandidates();
+    return this;
 }
 
 // @ 0x0084b1f0

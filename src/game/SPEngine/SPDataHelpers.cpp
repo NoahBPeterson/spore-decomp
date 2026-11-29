@@ -728,19 +728,17 @@ extern "C" void Thunk_687590(void* a, void* b, int c)
 
 // @ 0x006875b0
 extern "C" void IteratePackages(void* param)
-{
-    int i = 0;
+{    int i = 0;
     if (g_count >= 0) {
         do {
             char* e = g_array + i * 0x28;
             if (e[0] != 0 && *(int*)(e + 8) != *(int*)(e + 0xc)) {
-                int flag;
+                int flag = 0;
                 switch (i) {
                 case 1: flag = 1; break;
                 case 2: flag = 100; break;
-                default: flag = 0; break;
                 }
-                RegisterPackages(param, *(void**)(e + 8), 0, 0, flag);
+                RegisterPackages(param, *(void* volatile*)(e + 8), 0, 0, flag);
             }
             ++i;
         } while (i <= g_count);

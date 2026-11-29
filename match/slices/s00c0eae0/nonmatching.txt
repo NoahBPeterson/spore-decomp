@@ -12,6 +12,5 @@
 00c0f810  132  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) find next valid; the start-index clamp and byte walk differ from retail; equiv FAIL (first mismatch ecx (untouched by the original))
 00c0f8a0  64  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) get slot combatant; the count division and bounds test are not in the retail order; equiv FAIL (first mismatch eax)
 00c0f8f0  91  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) find slot by combatant; the pointer compare is widened to an integer compare; equiv FAIL (first mismatch ecx (untouched by the original))
-00c0f960  61  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) find slot by key; the walk uses an index rather than the retail raw pointer stride; equiv FAIL (first mismatch eax)
 00c0f9b0  81  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) find slot by key with index out; the out-parameter branch is ordered after the hit rather than inside it; equiv FAIL (first mismatch execution)
 00c0fa10  101  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) find slot by combatant with index out; the compare and out-parameter order differ from retail; equiv FAIL (first mismatch eax)
