@@ -1748,7 +1748,7 @@ typedef void* (__thiscall *Fn_p_pi)(void*, int);
 extern "C" void* DAT_013f94d4 = 0;             // 0x013f94d4  space-tool interface key
 extern "C" void* gRandom = 0;                  // 0x01601760  EA::Random global (this)
 struct Obj_s00cb_a050;
-void*   __cdecl SP_PlanetModel(Vector3* pPos);                  // 0x00b3d350
+void*   __cdecl SP_PlanetModel();                               // 0x00b3d350 (no arguments: 0x00cbad00 pushes nothing)
 void*   __cdecl SP_RelationshipManager();                       // 0x00b3d2c0
 void*   __cdecl SP_EffectsManagerPtr();                         // 0x0067ddd0
 void*   __cdecl SP_NounManager();                               // 0x00b3d300
@@ -5867,23 +5867,21 @@ bool SP::cResourceProjectile_s00cb_a050::Update()
 // @ 0x00cbad00
 bool SP::cICBM::Update()
 {
-    Obj_s00cb_a050* loco = (Obj_s00cb_a050*)((char*)this - 0x4d0);
-
     Obj_s00cb_a050* pGuide = (Obj_s00cb_a050*)((Fn_p_p)VTSLOT(mpGuidance_1c, 0x08))(mpGuidance_1c);
+    Obj_s00cb_a050* loco = (Obj_s00cb_a050*)((char*)this - 0x4d0);
     Vector3* pa = (Vector3*)((Fn_p_p)VTSLOT(loco, 0x2c))(loco);
     Vector3* pb = (Vector3*)((Fn_p_p)VTSLOT(pGuide, 0x2c))(pGuide);
 
     float dx = pb->x - pa->x;
     float dy = pb->y - pa->y;
     float dz = pb->z - pa->z;
-    float dist = sqrtf(dx * dx + (dy * dy + dz * dz));
+    float dist = sqrtf(dy * dy + (dx * dx + dz * dz));
     if (dist < DAT_01486110) {
         ((cProjectileBase*)((char*)this - 0x504))->ExplodeICBM();
         return false;
     }
     Vector3* p2 = (Vector3*)((Fn_p_p)VTSLOT(loco, 0x2c))(loco);
-    Obj_s00cb_a050* planet = (Obj_s00cb_a050*)SP_PlanetModel(p2);
-    if (!planet->m_b81f90(p2))
+    if (!((Obj_s00cb_a050*)SP_PlanetModel())->m_b81f90(p2))
         return true;
     ((cProjectileBase*)((char*)this - 0x504))->ExplodeICBM();
     return false;

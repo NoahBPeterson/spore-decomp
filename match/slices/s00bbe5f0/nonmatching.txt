@@ -7,5 +7,4 @@
 00bbec60 77 UNSUPPORTED /O2 /MD /Gy /TP /arch:SSE /fp:fast unresolved ?find@ViewHash1c@@QAEXPAX0@Z, ?insert@ViewHash1c@@QAEXPBX@Z
 00bbecc0 322 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first ecx untouched by original
 00bbee30 512 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first eax
-00bbf1a0 69 WEAK /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest WEAK 202 valid, 39.5% coverage
 00bbf1f0 114 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first xmm1 untouched by original

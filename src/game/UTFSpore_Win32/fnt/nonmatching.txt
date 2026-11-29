@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-008abf90 14 complete; difftest UNSUPPORTED (all inputs discarded: import:longjmp). BlueShiftPix overflow handler; original tail-calls longjmp(buf,0x1101) so it has no ordinary epilogue (best candidate is a different symbol).
 008ac0b0  77  regalloc: blue-zone rounding mode; fixed the zone half-width to a signed short at p+0x80 (was an int) and the overflow fallback to sign(d)*e (was (e<1)?(d<=0?e:-e):e); body now equivalent, only register use differs. fix1: quick check EQUIVALENT
 008ac100  141  regalloc: fnt_Super45Round; fixed the FixDiv divisor to (p+0x78)>>14 (was p+0x74), the half-width read to a signed short at p+0x80, and the overflow fallback to sign(d)*e; body now equivalent, register differences remain. fix1: quick check EQUIVALENT
 008ac1a0 209 regalloc: fnt_MovePoint; fixed the parameter roles (arg1 = env with the mSingle/mAa vectors, arg2 = zone with the point arrays), made the dy==0x4000 v1 path return marks, and re-read the zone fields per branch (removing an extra spill); emulator finds no mismatch, only instruction scheduling differs. fix1: quick check EQUIVALENT
@@ -23,5 +22,4 @@
 008ae0b0 49 ?fnt_SCFS@@YAXPAUTTExecCtx@@@Z  regalloc: body is equivalent (mask uses sel, gs in ecx in retail); the only difference is the scratch eax left at return (retail keeps c in eax, ours ends with gs). flags=/O2 /MD /Gy /EHsc /TP; difftest FAIL 5/5 (eax). fix1: quick check DIFFERS (eax)
 008ae100 706 ?fnt_AA@@YAXPAUTTExecCtx@@@Z  hand-reconstructed anti-alias handler (axis vectors, mDist, mBackend); large unverified reconstruction. flags=/O2 /MD /Gy /EHsc /TP; difftest FAIL 5/5 (execution)
 008ae6f0 151 ?fnt_MDRP@@YAXPAUTTExecCtx@@@Z  move-direct-relative-point; dual path uses zp0/zp1 mOrgS + mDualFn then mRoundFn; large scheduling delta. flags=/O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (0/400 valid: fault(read)=365 fake-arity=35)
-008ae810 58 ?fnt_GETINFO@@YAXPAUTTExecCtx@@@Z  r = (v&1) | ((v&2)&&(subpixel&1) ? 0x100:0) | ((v&4)&&(subpixel&2)?0x200:0); branch layout differs. flags=/O2 /MD /Gy /EHsc /TP; difftest PASS 400 valid 100.0% coverage
 008ae890 287 ?fnt_Arithmetic@@YAXPAUTTExecCtx@@@Z  arithmetic-opcode dispatcher; structure reproduced, large scheduling/branch-layout delta. flags=/O2 /MD /Gy /EHsc /TP; difftest FAIL 5/337 (memory pool @40020020, unmodelled heap)

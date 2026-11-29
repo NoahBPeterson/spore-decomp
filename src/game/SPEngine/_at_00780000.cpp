@@ -571,14 +571,18 @@ Vec12Obj::~Vec12Obj()
 // @ 0x00781b80
 E36* Func_00781B80(E36* first, E36* last, E36* dst)
 {
-    while (first != last) {
-        if (dst) {
-            dst->p0 = first->p0;
-            dst->v.ConstructRange(first->v);
-            dst->a = first->a;
-            dst->b = first->b;
-            dst->c = first->c;
+    struct E36Copy : E36 {
+        E36Copy(const E36& s)
+        {
+            p0 = s.p0;
+            v.ConstructRange(s.v);
+            a = s.a;
+            b = s.b;
+            c = s.c;
         }
+    };
+    while (first != last) {
+        new (dst) E36Copy(*first);
         first = (E36*)((char*)first + 0x24);
         dst = (E36*)((char*)dst + 0x24);
     }

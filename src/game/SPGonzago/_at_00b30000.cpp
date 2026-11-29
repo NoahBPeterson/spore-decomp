@@ -1340,7 +1340,8 @@ bool CanSelect(Obj* o)
 Elem* FindByKey(Elem* first, Elem* last, Key key)
 {
     while (first != last) {
-        CompA* a = (CompA*)QueryCompP(&first->p->comp, 0x1186577);
+        Comp** pc = &first->p->comp;
+        CompA* a = (CompA*)(*pc ? (*pc)->Query(0x1186577) : 0);
         if (*a->GetKey() == key)
             break;
         ++first;

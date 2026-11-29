@@ -1893,11 +1893,24 @@ __declspec(noinline) long double FastAtan2(float y, float x)
 // @ 0x00a78e30
 __declspec(noinline) Rec7* CopyRec7(Rec7* first, Rec7* last, Rec7* dst)
 {
-    while (first != last) {
-        if (dst)
-            *dst = *first;
-        ++first;
-        ++dst;
+    if (first != last) {
+        float* d = &dst->f[5];
+        const float* s = &first->f[5];
+        do {
+            if (dst) {
+                dst->f[0] = first->f[0];
+                d[-4] = s[-4];
+                d[-3] = s[-3];
+                d[-2] = s[-2];
+                d[-1] = s[-1];
+                d[0] = s[0];
+                d[1] = s[1];
+            }
+            ++first;
+            s += 7;
+            ++dst;
+            d += 7;
+        } while (first != last);
     }
     return dst;
 }

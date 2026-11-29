@@ -42,7 +42,7 @@ extern "C" const char g_mutexName_1446a78[];
 struct Key3 { unsigned a, b, c; };
 struct KV   { Key3 k; unsigned v; };
 struct HNode { KV kv; HNode* next; };            // 0x14
-struct HIter { HNode* node; HNode** bucket; };
+struct HIter { HNode* node; HNode** bucket; HIter() {} HIter(HNode* n, HNode** b) : node(n), bucket(b) {} HIter(const HIter& o) : node(o.node), bucket(o.bucket) {} };
 struct false_type {};   // eastl::false_type (has_unique_keys_type of a multi-hashtable), passed by value as 1 byte
 struct HRange { HNode* first; HNode** fb; HNode* last; HNode** lb; };
 struct RehashRes { char need; unsigned n; };
@@ -124,26 +124,27 @@ struct SerAutoUpdate {
 void SerAutoUpdate::RemoveEntry(Key3* k, int value)
 {
     mMutex.Lock(g_mutexName_1446a78);
-    HRange r;
-    mFiles.equal_range(&r, k);
-    HNode* n = r.first;
-    HNode** bk = r.fb;
-    HNode* end = r.last;
-    if (n != end) {
-        while (n->kv.v != (unsigned)value) {
-            n = n->next;
-            while (n == 0) {
-                n = *++bk;
-            }
-            if (n == end) {
-                mMutex.Unlock();
-                return;
-            }
+    HNode* n;
+    HNode** bk;
+    HNode* end;
+    {
+        HRange r;
+        mFiles.equal_range(&r, k);
+        n = r.first;
+        bk = r.fb;
+        end = r.last;
+    }
+    while (n != end) {
+        if (n->kv.v == (unsigned)value) {
+            HIter pos(n, bk);
+            HIter res;
+            mFiles.erase(&res, pos);
+            break;
         }
-        HIter pos;
-        pos.node = n; pos.bucket = bk;
-        HIter res;
-        mFiles.erase(&res, pos);
+        n = n->next;
+        while (n == 0) {
+            n = *++bk;
+        }
     }
     mMutex.Unlock();
 }

@@ -960,12 +960,12 @@ bool __stdcall SP::cSPEditorTactilityManager::UpdateComponent(SP::cSPEditorTacti
         *pValue = pComponent->mVelocity * deltaTime + currentValue;
         return bArrived;
     }
-    case SP::kTactileLerpOvershoot:
-        *pValue = (pComponent->mFinalValue - pComponent->mHistoryValue) * ((float)sin(pComponent->mOverShootX * t) * pComponent->mOverShootScale) + pComponent->mHistoryValue;
-        return bDone;
     case SP::kTactileLerpLinear:
     case 1:
         *pValue = (pComponent->mFinalValue - pComponent->mHistoryValue) * t + pComponent->mHistoryValue;
+        return bDone;
+    case SP::kTactileLerpOvershoot:
+        *pValue = (pComponent->mFinalValue - pComponent->mHistoryValue) * ((float)sin(pComponent->mOverShootX * t) * pComponent->mOverShootScale) + pComponent->mHistoryValue;
         return bDone;
     default:
         *pValue = (pComponent->mFinalValue - pComponent->mHistoryValue) * t + pComponent->mHistoryValue;

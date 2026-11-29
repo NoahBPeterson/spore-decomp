@@ -334,6 +334,11 @@ struct cSPUILayoutManager_s0081_17f0 {
 };
 struct VecView { void* begin; void* end; };
 struct RBNode1 { RBNode1* left; RBNode1* right; RBNode1* parent; };
+struct RBTreeIter1 {
+    void* mpNode;
+    RBTreeIter1() {}
+    RBTreeIter1(void* node) : mpNode(node) {}
+};
 // The node base sits at +4, not +0: eraseSys passes (this + 4) as the tree to
 // eastl::RBTreeErase and retail decrements the size at [this + 0x14], i.e.
 // +4 + 0x10 (the base is four dwords: parent, left, right, colour).
@@ -342,7 +347,7 @@ struct RBTree1 {
     RBNode1 anchor;         // +4
     void*   mColor;         // +0x10
     i32     count;          // +0x14
-    void* __thiscall eraseSys(void** out, void* node);  // 0x812310
+    RBTreeIter1 __thiscall eraseSys(RBTreeIter1 position);  // 0x812310
     void __thiscall Method12370(void** out, VecView* key);  // 0x812370
 };
 
@@ -1484,18 +1489,15 @@ bool __cdecl FUN_00812210(VecView* a, VecView* b)
 // pointer the increment result is finally stored through), so the residue is modelled by
 // returning it.
 // @ 0x00812310
-void* __thiscall RBTree1::eraseSys(void** out, void* node)
-{
-    u8* n = (u8*)node;
+RBTreeIter1 __thiscall RBTree1::eraseSys(RBTreeIter1 position)
+{    void* node = position.mpNode;
     count--;
-    void* next = eastl_RBTreeIncrement_(node);
+    position.mpNode = eastl_RBTreeIncrement_(node);
     eastl_RBTreeErase(node, (u8*)this + 4);
-    void* data = *(void**)(n + 0x10);
-    if (*(int*)(n + 0x18) - (int)data > 1 && data) operator_delete__(data);
+    void* data = *(void**)((u8*)node + 0x10);
+    if (*(int*)((u8*)node + 0x18) - (int)data > 1 && data) operator_delete__(data);
     operator_delete__(node);
-    *out = next;
-    return out;
-}
+    return position;}
 
 // @ 0x00812370
 void __thiscall RBTree1::Method12370(void** out, VecView* key)

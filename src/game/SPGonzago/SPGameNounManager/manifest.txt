@@ -43,3 +43,4 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b25c30@cGameNounManager_s00b2_5c30@@QAEPAVcGameData_s00b2_5c30@@XZ  00b25c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?FindNounByEmpireID@cGameNounManager_s00b2_5c30@@QAEPAVcGameData_s00b2_5c30@@I@Z  00b25f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?ClassifyById@FeedbackMgr@@QAEHI@Z  00b20790  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?ctor@String4@@QAEPAXPAX0@Z  00b209f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

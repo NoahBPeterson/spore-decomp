@@ -1161,7 +1161,7 @@ class cCommunityEditor_s00d0_b090 { public:
 };
 struct cIntPairTree {
     uint32_t pad[4];          // +0x00
-    uint32_t* lower_bound(int* key, void** out);  // 0x00d0bd60
+    void** lower_bound(void** out, int* key);  // 0x00d0bd60 (iterator returned through out)
 };
 struct cCameraCtl {
     uint32_t pad00[4];
@@ -5046,15 +5046,14 @@ void cCommunityEditor_s00d0_a160::ShowRolloverWindows(u32 idA, u32 idB)
   IWindow* wC = (wB != 0) ? (IWindow*)wB->Slot0c(0xf15f4bd) : 0;
   if (wA != 0 && wB != 0 && wC != 0) {
     wC->Slot14(1);
-    wB->Slot38();
+    Vec4* rB = wB->Slot38();
     Vec4* rA = wA->Slot38();
-    Vec4* rB = (Vec4*)0;      // result of wB->Slot38(), kept local
-    (void)rB;
     Vec4 v;
     v.x = rA->x;
     v.y = rA->y;
     v.z = rA->z;
     v.w = rA->w;
+    v.y = v.w - (rB->w - rB->y);
     wA->Slot6c(&v);
   }
 }
@@ -5125,16 +5124,17 @@ u32 __cdecl GetModelType(ModelType* p)
   u32 result = 0xffffffff;
   if (p == 0)
     return result;
-  IProperty* mgr = (IProperty*)PropertyManager();
   IProperty* inst = 0;
+  IProperty* mgr = (IProperty*)PropertyManager();
   if (inst != 0) {
+    IProperty* old = inst;
     inst = 0;
-    inst->Release();
+    old->Release();
   }
   if (mgr->Slot2c(p->mKeyA_0c, p->mKeyB_14, (void**)&inst) != 0)
-    GetPropertyAsKeyInstance(p, 0x5338876f, (void**)&result);
-  if (p != 0)
-    ((IProperty*)p)->Release();
+    GetPropertyAsKeyInstance(inst, 0x5338876f, (void**)&result);
+  if (inst != 0)
+    inst->Release();
   return result;
 }
 
@@ -5598,15 +5598,14 @@ void cCommunityEditor_s00d0_b090::SetSelectedObject(cSpatialObject_s00d0_b090* o
 }
 
 // @ 0x00d0bd60
-uint32_t* cIntPairTree::lower_bound(int* key, void** out)
+void** cIntPairTree::lower_bound(void** out, int* key)
 {
-    uint32_t* node = *(uint32_t**)((uint8_t*)this + 0xc);
-    uint32_t* head = (uint32_t*)((uint8_t*)this + 4);
-    uint32_t* prev = head;
+    uint32_t* node = (uint32_t*)pad[3];
+    uint32_t* prev = &pad[1];
     if (node) {
         int k0 = key[0];
         do {
-            if ((int)node[4] < k0 || ((int)node[4] <= k0 && (int)node[5] < key[1])) {
+            if (k0 > (int)node[4] || (k0 >= (int)node[4] && (int)node[5] < key[1])) {
                 node = (uint32_t*)node[0];
             } else {
                 prev = node;
@@ -5614,15 +5613,15 @@ uint32_t* cIntPairTree::lower_bound(int* key, void** out)
             }
         } while (node);
     }
-    if (prev != head) {
+    if (prev != &pad[1]) {
         int k0 = key[0];
-        if ((int)prev[4] <= k0 && ((int)prev[4] < k0 || (int)prev[5] <= key[1])) {
+        if ((int)prev[4] <= k0 && ((int)prev[4] < k0 || key[1] >= (int)prev[5])) {
             *out = prev;
-            return prev;
+            return out;
         }
     }
-    *out = head;
-    return head;
+    *out = &pad[1];
+    return out;
 }
 
 // @ 0x00d0bdd0

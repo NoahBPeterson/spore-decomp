@@ -3994,14 +3994,43 @@ cScenarioEditModeInputStrategy* cScenarioEditModeInputStrategy::Construct()
 
 // @ 0x00d37b60
 void cScenarioEditModeInputStrategy::Destroy()
-{
-    mpVtbl = (void*)0x147a8b4;
-    mpSubVtbl3c = (void*)0x147a89c;
-    mpSubVtbl44 = (void*)0x147a880;
-    mpSubVtbl48 = (void*)0x147a870;
-    mpSubVtbl4c = (void*)0x147a860;
+{    void __fastcall FUN_008014b0(void*);
+    extern char g_0147a8b4[];
+    extern char g_0147a89c[];
+    extern char g_0147a880[];
+    extern char g_0147a870[];
+    extern char g_0147a860[];
+    extern char g_013ec458[];
+    extern char g_013eb394[];
+    extern char g_013eb938[];
+    extern char g_014771e0[];
 
-    if (mpObjF4 != 0) ((FnV0)VTBL(mpObjF4)[1])(mpObjF4);
+    struct LocalTree {
+        RBTree mT;
+        void Clear() { mT.DoNukeSubtree(mT.mCount); }
+    };
+    struct LocalTree20 {
+        RBTree mT;
+        void Clear() { mT.FUN_e4b990(mT.mCount); }
+    };
+    struct LocalSub4 {
+        RBTree mT0;
+        u32    mF18;
+        LocalTree20 mT1c;
+        void DestroySub() {
+            mT1c.Clear();
+            mT0.FUN_b1b830(mT0.mCount);
+        }
+    };
+
+    mpVtbl = (void*)g_0147a8b4;
+    mpSubVtbl3c = (void*)g_0147a89c;
+    mpSubVtbl44 = (void*)g_0147a880;
+    mpSubVtbl48 = (void*)g_0147a870;
+    *(void* volatile*)&mpSubVtbl4c = (void*)g_0147a860;
+
+    void* f4 = *(void* volatile*)&mpObjF4;
+    if (f4 != 0) ((FnV0)VTBL(f4)[1])(f4);
     if (mpObjF0 != 0) ((FnV0)VTBL(mpObjF0)[1])(mpObjF0);
     if (mpObjE0 != 0) ((FnV0)VTBL(mpObjE0)[1])(mpObjE0);
     if (mpObjC4 != 0) ((FnV0)VTBL(mpObjC4)[0xc0 / 4])(mpObjC4);
@@ -4015,7 +4044,7 @@ void cScenarioEditModeInputStrategy::Destroy()
         X_RemoveHandler(h, mHandler8c, mHandler90, mHandler94, mHandler98);
     }
 
-    mTree6c.DoNukeSubtree(mTree6c.mCount);
+    ((LocalTree*)&mTree6c)->Clear();
 
     ModelVec* mv = (ModelVec*)((char*)this + 0x58);
     mv->DoDestroyValues(mv->mpBegin, mv->mpEnd);
@@ -4025,13 +4054,13 @@ void cScenarioEditModeInputStrategy::Destroy()
             X_FUN_00f47380(mv->mpBegin);
     }
 
-    mpSubVtbl4c = (void*)0x13ec458;
-    mpSubVtbl48 = (void*)0x13eb394;
-    mpSubVtbl44 = (void*)0x13eb938;
+    mpSubVtbl4c = (void*)g_013ec458;
+    mpSubVtbl48 = (void*)g_013eb394;
+    mpSubVtbl44 = (void*)g_013eb938;
 
-    ((void(__thiscall*)(void*))0x008014b0)((char*)this + 0x3c);
-    mpVtbl = (void*)0x14771e0;
+    FUN_008014b0((char*)this + 0x3c);
+    *(void* volatile*)&mpVtbl = (void*)g_014771e0;
 
-    mTree20.FUN_e4b990(mTree20.mCount);
-    mTree4.FUN_b1b830(mTree4.mCount);
+    LocalSub4* sub = (LocalSub4*)(this ? (char*)this + 4 : 0);
+    sub->DestroySub();
 }

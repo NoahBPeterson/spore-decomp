@@ -172,20 +172,21 @@ bool EA::XML::XmlTextWriter::WriteXmlHeader()
     bool ok = BeginProcessingInstruction(L"<?xml") && AppendAttribute(L"version", L"1.0");
     switch (mOutputEncoding) {
     default:
-        if (ok && !AppendAttribute(L"encoding", L"UTF-8")) return false;
+        ok = ok && AppendAttribute(L"encoding", L"UTF-8");
         break;
     case 3:
-        if (ok && !AppendAttribute(L"encoding", L"US-ASCII")) return false;
+        ok = ok && AppendAttribute(L"encoding", L"US-ASCII");
         break;
     case 2:
-        if (ok && !AppendAttribute(L"encoding", L"ISO-8859-1")) return false;
+        ok = ok && AppendAttribute(L"encoding", L"ISO-8859-1");
         break;
     case 1:
-        if (ok && !AppendAttribute(L"encoding", L"UTF-16")) return false;
+        ok = ok && AppendAttribute(L"encoding", L"UTF-16");
         break;
     }
-    if (!EndProcessingInstruction()) return false;
-    return true;
+    if (ok && EndProcessingInstruction())
+        return true;
+    return false;
 }
 
 // @ 0x00901a10

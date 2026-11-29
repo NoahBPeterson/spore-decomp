@@ -1098,28 +1098,21 @@ double CurveEval::Eval()
 
 // @ 0x00a1b100
 void EA::Audio::Envelope::Update(float dt)
-{
-    if (!mbStarted || mPhase == 0 || mPhase == 4 || mPhase == 6)
+{    if (!mbStarted || mPhase == 0 || mPhase == 4 || mPhase == 6)
         return;
 
-    mElapsedTime = mElapsedTime + dt;
-    if (mPhase >= 6)
-        return;
+    mElapsedTime += dt;
 
-    for (;;) {
-        int32_t p = mPhase;
-        if (p == 4)
+    while (mPhase < 6) {
+        if (mPhase == 4)
             return;
-        if (mEnvelope[p] > mElapsedTime)
+        if (mElapsedTime > mEnvelope[mPhase]) {
+            mbStarted = 1;
+            mElapsedTime = 0.0f;
+            mPhase = mPhase + 1;
+        } else {
             return;
-        if (mElapsedTime == mEnvelope[p])
-            return;
-        p = p + 1;
-        mbStarted = 1;
-        mElapsedTime = 0.0f;
-        mPhase = p;
-        if (p >= 6)
-            return;
+        }
     }
 }
 

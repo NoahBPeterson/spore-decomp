@@ -10,3 +10,4 @@ slices/s00612270/s00612270.cpp  ?WriteResource@cPropertyListWriter@@QAE_NPAX0HI@
 slices/s00612270/s00612270.cpp  ?reserve@PropVector@eastl@@QAEXI@Z  00613020  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s00612270/s00612270.cpp  ??0cPropertyBag@@QAE@II@Z  00612f00  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s00612270/s00612270.cpp  ?erase@Elem16Vector@@QAEPAUElem16@@PAU2@0@Z  006130e0  /O2 /MD /Gy /TP /arch:SSE /GS-
+slices/s00612270/s00612270.cpp  ?UninitializedCopyIter@@YA?AUGenIter@@UCGenIter@@0U1@@Z  00612e00  /O2 /MD /Gy /TP /arch:SSE /GS-

@@ -792,22 +792,21 @@ void TryCreateAlliance(int empireId)
     Obj_s0102_cd90* player = GetPlayerEmpire_s0102_cd90();
     float rel = RelationshipManager_s0102_cd90()->m_d00a10(empireId, ((PlayerObj*)player)->empire_id, 0);
     float threshold = Fn_010407c0()->m_1040820(rel);
-    double r = randomGlobal()->RandomDouble();
-    uint key;
-    Planet_s0102_cd90* pl;
+    extern RandomGlobal g_1601760; // 0x01601760
+    double r = g_1601760.RandomDouble();
     if (threshold < (float)r) {
-        key = 0xb1519e40;
-        pl = GetActivePlanet_s0102_cd90();
+        Obj_s0102_cd90* emp = GetActivePlanet_s0102_cd90()->emp;
+        Fn_00b3d4a0_s0102_cd90()->m_aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
+                                (int)0xb1519e40, 0, 0);
     } else {
         RelationshipManager_s0102_cd90()->m_d06920(empire, player);
         int v = empire->m_c30c80() + 0x504;
         uint id = 0x5ba499af;
         Fn_0067cb30()->m_60d860(id, v);
-        key = 0x12510968;
-        pl = GetActivePlanet_s0102_cd90();
+        Obj_s0102_cd90* emp = GetActivePlanet_s0102_cd90()->emp;
+        Fn_00b3d4a0_s0102_cd90()->m_aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
+                                (int)0x12510968, 0, 0);
     }
-    Fn_00b3d4a0_s0102_cd90()->m_aeb720(empireId, pl->emp->m_ce6950(), (int)0xc8fbf7d7,
-                            (int)key, 0, 0);
 }
 
 // @ 0x0102cf10

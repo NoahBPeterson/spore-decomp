@@ -1444,19 +1444,22 @@ void FUN_00bbf130(RefObj** a, RefObj** mid, RefObj** end, bool (*cmp)(void*, voi
 
 // @ 0x00bbf1a0
 void FUN_00bbf1a0(RefObj2** a, RefObj2** end, bool (*cmp)(void*, void*))
-{
+{    struct Arc {
+        RefObj2* mpObject;
+        Arc(const Arc& o) : mpObject(o.mpObject) {
+            if (mpObject != 0)
+                mpObject->addRef();
+        }
+    };
+    typedef void (*AdjustHeapFn)(RefObj2**, int, int, int, Arc, bool (*)(void*, void*));
     int n = (int)((char*)end - (char*)a) >> 2;
-    if (1 < n) {
+    if (n >= 2) {
         int i = ((n - 2) >> 1) + 1;
         do {
             --i;
-            RefObj2* v = a[i];
-            if (v != 0)
-                v->addRef();
-            FUN_00bbea40(a, i, n, i, v, cmp);
+            ((AdjustHeapFn)FUN_00bbea40)(a, i, n, i, ((Arc*)a)[i], cmp);
         } while (i != 0);
-    }
-}
+    }}
 
 // @ 0x00bbf1f0
 void* SimSaveGame::FUN_00bbf1f0()

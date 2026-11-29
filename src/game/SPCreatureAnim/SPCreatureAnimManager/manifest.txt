@@ -99,3 +99,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?HandleMessage@AnimHandler@@QAE_NIPAUMsg@@@Z  00a0f610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Construct@Vec28@@QAEPAU1@HH@Z  00a05830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetGoalTimes@cAnimatingCreature_s00a0_4d20@@QAE_NIPAM0@Z  00a051c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a08a20@@YAPAXPAX@Z  00a08a20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

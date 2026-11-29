@@ -287,7 +287,7 @@ void PropRecord::destroy()
     freeBuf(mIndices.mpBegin);
 }
 
-// @ 0x00bc54f0
+// 0x00bc54f0 (byte-exact lifted version: match/slices/s00bc54f0/s00bc54f0.cpp)
 void PropRecord::copyFrom(const PropRecord& src)
 {
     mValue0 = src.mValue0;

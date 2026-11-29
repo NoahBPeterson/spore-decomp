@@ -2592,25 +2592,25 @@ void** RBTree::find_or_insert(volatile const uint32* key)
 
 // @ 0x009e1850
 void* __stdcall FindOrCreate(const char* name, uint32 hash)
-{
+{    struct H {
+        static inline RBNode* Find(RBTree* m, uint32 k) {
+            RBNode* out;
+            m->FindNode(&out, &k);
+            return out;
+        }
+        static inline void** Ins(RBTree* m, uint32 k) {
+            return m->find_or_insert(&k);
+        }
+    };
     RBTree* map = (RBTree*)g_name_map;
-    RBNode* out = (RBNode*)((char*)map + 4);
-    RBNode** pout = &out;
-    const char* nm = name;
-    map->FindNode(pout, (const uint32*)&hash);
-    if (out != (RBNode*)((char*)map + 4)) {
-        void* v = out->value;
+    RBNode* out = H::Find(map, hash);
+    void* v;
+    if (out == (RBNode*)((char*)map + 4) || (v = out->value) == 0) {
+        v = CreateByName(hash);
         if (v)
-            return v;
+            *H::Ins((RBTree*)g_name_map, hash) = v;
     }
-    void* obj = CreateByName(hash);
-    if (obj) {
-        void** slot = map->find_or_insert(&hash);
-        *slot = obj;
-        return obj;
-    }
-    return 0;
-}
+    return v;}
 
 // 0x009e18c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009e18c0/s009e18c0.cpp
 bool nSPCreatureAnim::gait_record::LoadGaitFile(char const * name, nSPCreatureAnim::dynamics_phasegroup * a1, int a2)

@@ -314,8 +314,9 @@ void SpaceTool::RemoveByPtr(void* p) {
   void** next = it + 1;
   do {
     if (*it == p && mp20 != p) {
-      if (next < mVec.mpEnd)
-        eastl_copy_impl(next, mVec.mpEnd, it);
+      void** end = *(void** volatile*)&mVec.mpEnd;
+      if (next < end)
+        eastl_copy_impl(next, end, it);
       mVec.mpEnd--;
       relref(*mVec.mpEnd);
     } else {

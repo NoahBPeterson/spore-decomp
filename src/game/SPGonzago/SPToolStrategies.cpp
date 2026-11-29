@@ -1864,14 +1864,17 @@ public:
     virtual void v0();
     AtomicInt mRefCount;                                            // +0x04
 };
-class ToolHitMessage_s0105_93e0 : public BehaviorMessage {
-public:
-    ToolHitMessage_s0105_93e0() : mMessageID(0), mFlags(0) {}
-    ~ToolHitMessage_s0105_93e0();                                              // 0x00421cf0
-    virtual void v0();
+struct ToolHitMessageData_s0105_93e0 {                              // non-polymorphic first base: built first, laid out after BehaviorMessage
     struct Slot { const void* mpData; uint32_t mType; };
     Slot mData[5];                                                  // +0x08
     uint32_t mMessageID;                                            // +0x30
+    ToolHitMessageData_s0105_93e0() : mMessageID(0) {}
+};
+class ToolHitMessage_s0105_93e0 : public ToolHitMessageData_s0105_93e0, public BehaviorMessage {
+public:
+    ToolHitMessage_s0105_93e0() : mFlags(0) {}
+    ~ToolHitMessage_s0105_93e0();                                              // 0x00421cf0
+    virtual void v0();
     uint32_t pad34;
     uint32_t mFlags;                                                // +0x38
     uint32_t pad3c;
@@ -2225,9 +2228,7 @@ public:
     cEmpire_s0105_93e0* GetEmpireByID(uint32_t empireID);                      // 0x00ba9370
 };
 cStarManager_s0105_93e0* StarManager();                                        // 0x00b3d2a0
-struct CommEventSource { uint32_t pad[1]; };
-extern CommEventSource gPlanetConversionComm;                       // 0x016f8fdb4
-void CreateCommEvent(CommEventSource* source, cEmpire_s0105_93e0* empire, const ResourceKey_s0105_93e0& a, const ResourceKey_s0105_93e0& b,
+void CreateCommEvent(uint32_t commID, cEmpire_s0105_93e0* empire, const ResourceKey_s0105_93e0& a, const ResourceKey_s0105_93e0& b,
                      uint32_t starID, int flags, const ResourceKey_s0105_93e0& c, const ResourceKey_s0105_93e0& d);   // 0x00e39ab0
 void ConvertPlanetToEmpire(cPlayerEmpireHolder* holder, uint32_t empireID);        // 0x00c35240
 class cTerrainSphere_s0105_93e0 {
@@ -2586,7 +2587,7 @@ struct Cursor {
     virtual void* SlotD4();                                           // +0xd4 (slot 53)
 };
 struct GameDataVec { char pad[4]; void** mBegin; void** mEnd; };
-bool __stdcall OnHit(void* self, void* a2, int a3, int zero);          // 0x010593e0 cSPToolStrategy::OnHit
+bool __stdcall OnHit(void* self, void* a2, int a3, int zero);          // cSPToolStrategy::OnHit, 0x010593e0
 struct cSPToolStrategy_0105b0f0 {
     bool OnHit(Strategy* self, void* a2, int a3, int zero);            // 0x010593e0
 };
@@ -4481,8 +4482,8 @@ void CreatePanicBubbleForTool(uint32_t nTool, float fX, float fY, float fZ)
     }
 }
 
-// @ 0x010593e0
 namespace SP {
+// @ 0x010593e0
 bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0& position, int hitType, int)
 {
     if (!pTool || !pTool->mbEnabled)
@@ -4558,9 +4559,16 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
             void* pCities = pNouns->GetCityList();
             cCity_s0105_93e0* pCity = FindCityAt(pCities, position);
             if (pCity) {
+                struct CityRadius {
+                    static __forceinline bool IsWithin(cSpaceToolData_s0105_93e0* pTool, cLocatable_s0105_93e0& target, const Vector3_s0105_93e0& position) {
+                        Vector3_s0105_93e0 diff = target.GetPosition() - position;
+                        float radius = pTool->GetDamageRadius();
+                        return diff.x * diff.x + diff.y * diff.y + diff.z * diff.z < radius * radius;
+                    }
+                };
                 uint32_t shipEmpire = pShip->GetPoliticalID();
                 if (pCity->GetPoliticalID() != shipEmpire &&
-                    (pCity->IsPointInside(position) || IsWithinToolRadius(pTool, pCity->mLocation, position))) {
+                    (pCity->IsPointInside(position) || CityRadius::IsWithin(pTool, pCity->mLocation, position))) {
                     if (pTool->GetDamage() > 0.0f && !pCity->IsPointInside(position) &&
                         IsWithinToolRadius(pTool, pCity->mLocation, position))
                         pCity->OnAttacked();
@@ -4627,9 +4635,12 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
             }
         }
     } else if (KeyMatches(pTool->GetToolID(), kToolPlanetConversion)) {
-        CreateCommEvent(&gPlanetConversionComm,
+        ResourceKey_s0105_93e0 keyD;
+        ResourceKey_s0105_93e0 keyC;
+        uint32_t homeStarID = GetPlayerEmpire_s0105_93e0()->mHomeStarID;
+        CreateCommEvent(0x16f8fdb4,
                         StarManager()->GetEmpireByID(GetPlayerEmpire_s0105_93e0()->GetEmpireID()),
-                        ResourceKey_s0105_93e0(), ResourceKey_s0105_93e0(), GetPlayerEmpire_s0105_93e0()->mHomeStarID, 0, ResourceKey_s0105_93e0(), ResourceKey_s0105_93e0());
+                        ResourceKey_s0105_93e0(), ResourceKey_s0105_93e0(), homeStarID, 0, keyC, keyD);
         ConvertPlanetToEmpire(GetPlayerEmpire_s0105_93e0(), GetPlayerEmpireID());
     } else if (pTool->GetToolID() == kToolCallForBackup) {
         PosseList* pPosse = GetUFOSimulator_s0105_93e0()->GetPosse();

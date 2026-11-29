@@ -4,7 +4,6 @@
 007eb720 112 eastl list-node allocate+copy - inlined ctor/AutoRefCount schedule differs
 007eb820 63 eastl::vector<int>::resize - tail erase call shape differs; equiv: PASS (1049 valid inputs)
 007eb870 58 eastl list copy-ctor - inlined range copy schedule differs
-007eb950 119 eastl hashtable::DoFreeNodes - inlined list dtor differs
 007eb9e0 145 eastl hashtable::erase - inlined list dtor/loop differs
 007ebba0 278 SP::cTelemetry::PrepareFlush: complete source, bucket walk plus per-item WriteUint64(system time) / WriteUint32(key, type, element count) serialization then erase()/DoFreeNodes(); loop schedule differs; equiv WEAK 50.4% cov (362 valid) [/O2 /MD /Gy /EHsc /TP /arch:SSE2]
 007ebce0 254 SP::cTelemetry::Flush: complete source, MemoryStream alloc/Init/AutoRefCount swap/SetOption, PrepareFlush + FileDump, MessageBasicRC5 server dispatch, release plus msg dtor; EH/register schedule differs; equiv PASS 99.1% cov (324 valid) [/O2 /MD /Gy /EHsc /TP /arch:SSE2]

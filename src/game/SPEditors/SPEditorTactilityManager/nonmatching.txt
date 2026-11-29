@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /GS-)
-005d87b0 45 UpdateComponent(float): spring/overshoot/linear switch; original tail-merges cases 0/1/default into one block, cl keeps two copies flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 005d8f10 16 UpdateComponent(transform): the two quaternion locals land in swapped stack slots flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 005dae60 191 eastl::map<AutoRefCount<cSPEditorBlock>,ComponentList>::operator[]: complete; retail EASTL inlines DoInsertKey/DoCreateNodeFromKey, the bundled 3.02.01 emits out-of-line helpers, so the lower_bound/insert expansion differs (size 186 vs 169). [equiv: UNSUPPORTED - template mangled name not matched to the operator[] marker] flags: /O2 /MD /Gy /TP /arch:SSE /GS-
 005daf10 143 eastl::map<AutoRefCount<cMWModel>,ComponentList>::operator[]: complete; same newer-EASTL inline DoInsertKey/DoCreateNodeFromKey difference (size 223 vs 217). [equiv: UNSUPPORTED - template mangled name not matched to the operator[] marker] flags: /O2 /MD /Gy /TP /arch:SSE /GS-

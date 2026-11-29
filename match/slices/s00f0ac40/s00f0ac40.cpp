@@ -223,7 +223,8 @@ void RecVec::resize(uint n)
     uint size = (uint)(mpEnd - mpBegin);
     if (n > size) {
         Rec tmp;
-        insert_n(mpEnd, n - (uint)(mpEnd - mpBegin), *tmp.Ctor());
+        const Rec& val = *tmp.Ctor();
+        insert_n(mpEnd, n - (uint)(mpEnd - mpBegin), val);
         tmp.sub.Dtor();
     } else {
         erase(mpBegin + n, mpEnd);
@@ -410,25 +411,19 @@ struct BBox {
 // @ 0x00f0b940
 void SetToolMode(int mode)
 {
-    UIState* g;
-    void* lay;
-    uint id;
+    IWin* w;
     switch (mode) {
-    case 1: lay = g_16c7d90->layout; id = 0xcefa0000; break;
-    case 2: lay = g_16c7d90->layout; id = 0xcefa0001; break;
-    case 3: lay = g_16c7d90->layout; id = 0xcefa0002; break;
-    default: goto after;
+    case 1: w = ((Layout*)g_16c7d90->layout)->FindWindowByID(0xcefa0000, 1); break;
+    case 2: w = ((Layout*)g_16c7d90->layout)->FindWindowByID(0xcefa0001, 1); break;
+    case 3: w = ((Layout*)g_16c7d90->layout)->FindWindowByID(0xcefa0002, 1); break;
+    default: w = 0; break;
     }
-    {
-        IWin* w = ((Layout*)lay)->FindWindowByID(id, 1);
-        if (w) {
-            IWin* q = w->QueryInterface(0x8ed27e7a);
-            if (q)
-                q->SetState(4, 1);
-        }
+    if (w) {
+        IWin* q = w->QueryInterface(0x8ed27e7a);
+        if (q)
+            q->SetState(4, 1);
     }
-after:
-    g = g_16c7d90;
+    UIState* g = g_16c7d90;
     g->mode = mode;
     IWin* cur = 0;
     int i = 0;

@@ -120,6 +120,9 @@ def status(ident, va):
     if any(r[2] == va for r in S.manifest_rows(ident)):
         return "byte-exact", ""
     eq = equivalent().get(va)
+    if eq and eq[1] == "c2force":
+        return ("c2force-equivalent (retail's bytes with a few register / slot / issue-order choices forced: "
+                "equivalent/%08x.c2force), not byte-exact yet" % va, "a byte-exact match still counts; see its note below")
     if eq:
         return "proven equivalent (%s, %s), not byte-exact yet" % eq, "a byte-exact match still counts; see its note below"
     for name, label in (("nonmatching.txt", "complete, not byte-exact yet"), ("partial.txt", "partial")):

@@ -1953,21 +1953,26 @@ void* CPool::FUN_00cca170(void* payload)
 }
 
 // @ 0x00cca1d0
-void FUN_00cca1d0_impl(u8* first, u8* last, u8* dst)
+u8* FUN_00cca1d0_impl(u8* first, u8* last, u8* dst)
 {
     if (first != last) {
+        float* df = (float*)(dst + 0x10);
+        const float* sf = (const float*)(first + 0x10);
         do {
             if (dst != 0) {
                 *(u32*)(dst + 0x00) = *(u32*)(first + 0x00);
                 *(u32*)(dst + 0x04) = *(u32*)(first + 0x04);
-                *(float*)(dst + 0x08) = *(float*)(first + 0x08);
-                *(float*)(dst + 0x0c) = *(float*)(first + 0x0c);
-                *(float*)(dst + 0x10) = *(float*)(first + 0x10);
+                df[-2] = sf[-2];
+                df[-1] = sf[-1];
+                df[0] = sf[0];
             }
             first += 0x18;
+            sf += 6;
             dst   += 0x18;
+            df += 6;
         } while (first != last);
     }
+    return dst;
 }
 
 // @ 0x00cca230

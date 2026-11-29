@@ -462,12 +462,10 @@ bool Socket::SetAddressRaw(const void* a)
 bool Socket::GetPeerNameRaw(void* addr, unsigned* len)
 {
     int local = 0x1c;
-    unsigned h = *(unsigned*)((char*)this + 4);
-    if (getpeername(h, addr, &local) != 0) {
+    if (getpeername(*len, addr, &local) != 0) {
         REPORT_ERROR(this);
         return false;
     }
-    if (len) *len = (unsigned)local;
     return true;
 }
 

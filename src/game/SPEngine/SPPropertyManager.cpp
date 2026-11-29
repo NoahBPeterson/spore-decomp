@@ -1780,17 +1780,15 @@ Vec8* Vec8::Init(unsigned n, const float* value)
 {
     Alloc(n, value);
     char* p = (char*)begin;
-    float a = value[0];
-    float b = value[1];
+    float v[2];
     unsigned cnt = n;
-    while (cnt--) {
+    for (; cnt > 0; --cnt, p += 8) {
         if (p) {
-            *(float*)p = a;
-            *(float*)(p + 4) = b;
+            *(float*)p = v[0];
+            *(float*)(p + 4) = v[1];
         }
-        p = (char*)p + 8;
     }
-    end = p;
+    end = (char*)begin + n * 8;
     return this;
 }
 
@@ -3204,13 +3202,14 @@ void cPropertyManager_s006a_a3f0::Fun_006aa450(const char* name, uint32_t id)
     StrKey* s = mGroupIDToNameMap[id];
     s->assign(name);
 
-    uint32_t* end = mGroupIDs.mpEnd;
-    if (end < mGroupIDs.mpCapacity) {
-        mGroupIDs.mpEnd = end + 1;
+    Vec32* v = &mGroupIDs;
+    uint32_t* end = v->mpEnd;
+    if (end < v->mpCapacity) {
+        v->mpEnd = end + 1;
         if (end)
             *end = id;
     } else {
-        mGroupIDs.DoInsertValue(end, &id);
+        v->DoInsertValue(end, &id);
     }
 }
 

@@ -113,9 +113,26 @@ struct CGenIter {
 // @ 0x00612e00
 GenIter UninitializedCopyIter(CGenIter first, CGenIter last, GenIter dest) {
     GenIter result(dest);
-    for (; first.mIterator != last.mIterator; ++first.mIterator) {
-        ::new (result.mIterator) PropPair(*first.mIterator);
-        ++result.mIterator;
+    for (; first.mIterator != last.mIterator; ) {
+        if (result.mIterator) {
+            PropPair* __restrict const dst = result.mIterator;
+            dst->first = first.mIterator->first;
+            EA::Variant& dstVar = dst->second;
+            const EA::Variant& srcVar = first.mIterator->second;
+            dstVar.mFlags = 0;
+            dstVar.mTypeId = 0;
+            dstVar = srcVar;
+        }
+        if ((uint32_t)first.mIterator & 0x100) {
+            ++result.mIterator;
+            ++first.mIterator;
+        } else if ((uint32_t)first.mIterator & 0x200) {
+            ++result.mIterator;
+            ++first.mIterator;
+        } else {
+            ++result.mIterator;
+            ++first.mIterator;
+        }
     }
     return result;
 }

@@ -2542,17 +2542,21 @@ erase:
 // @ 0x00e1fa90
 void __cdecl FUN_00e1fa90(char* first, char* last, void* cmp)
 {
+    struct Bits {
+        static int Log2(int x) {
+            int i = 0;
+            for (; x; ++i)
+                x >>= 1;
+            return i - 1;
+        }
+    };
     if (first != last) {
-        int n = (int)((last - first) / 0xc);
-        int bits = 0;
-        for (int v = n; v != 0; v >>= 1)
-            ++bits;
-        FUN_00e1f920(first, last, bits * 2 - 2, cmp);
-        if (n > 0x1c) {
-            FUN_00e1e6d0(first, first + 0x150, cmp);
-            FUN_00e1e7d0(first + 0x150, last, cmp);
+        FUN_00e1f920(first, last, 2 * Bits::Log2((int)((last - first) / 0xc)), *(void* volatile*)&cmp);
+        if ((last - first) / 0xc > 0x1c) {
+            FUN_00e1e6d0(first, first + 0x150, *(void* volatile*)&cmp);
+            FUN_00e1e7d0(first + 0x150, last, *(void* volatile*)&cmp);
         } else {
-            FUN_00e1e6d0(first, last, cmp);
+            FUN_00e1e6d0(first, last, *(void* volatile*)&cmp);
         }
     }
 }

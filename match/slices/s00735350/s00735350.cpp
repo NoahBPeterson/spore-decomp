@@ -212,15 +212,18 @@ ret:
 // @ 0x00735f30
 void Vec::resize24(uint32_t param_2, int param_3)
 {
-    uint8_t* begin = (uint8_t*)mBegin;
-    uint8_t* end = (uint8_t*)mEnd;
-    int count = (int)(end - begin) / 0x24;
-    if (param_2 > (uint32_t)count)
+    struct View24 {
+        uint8_t* mB;
+        uint8_t* mE;
+        uint32_t size() const { return (uint32_t)((int)(mE - mB) / 0x24); }
+    };
+    View24* v = (View24*)this;
+    if (param_2 > v->size())
     {
-        FUN_007346d0((int*)end, (int)(param_2 - (uint32_t)count), param_3);
+        FUN_007346d0((int*)v->mE, (int)(param_2 - v->size()), param_3);
         return;
     }
-    FUN_00b85500((int*)(begin + param_2 * 0x24), (int*)end);
+    FUN_00b85500((int*)(v->mB + param_2 * 0x24), (int*)v->mE);
 }
 
 // @ 0x00735dd0

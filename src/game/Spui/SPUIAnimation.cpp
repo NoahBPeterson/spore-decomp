@@ -1320,12 +1320,17 @@ AnimRaw* FUN_007f7830(AnimRaw* p, uint32_t a2, void* obj, EA_Variant* val)
 // @ 0x007f78c0
 void __stdcall FUN_007f78c0(AInfo88* first, AInfo88* last)
 {
-    while (first < last) {
-        first->animVf = (void*)g_vtblAnim;
-        first->timerVf = (void*)g_vtblTimer;
-        if (first->mpTimeFunction) RcRel(first->mpTimeFunction);
-        if (first->mpObject) RcRel(first->mpObject);
-        first += 1;
+    if (first < last) {
+        void** p = &first->mpTimeFunction;
+        do {
+            p[-3] = (void*)g_vtblAnim;
+            p[-1] = (void*)g_vtblTimer;
+            _ReadWriteBarrier();
+            if (*p) RcRel(*p);
+            if (first->mpObject) RcRel(first->mpObject);
+            first += 1;
+            p += sizeof(AInfo88) / sizeof(void*);
+        } while (first < last);
     }
 }
 

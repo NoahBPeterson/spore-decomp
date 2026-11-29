@@ -898,19 +898,22 @@ bool FileWatcher::Start()
 // @ 0x0092fbe0
 uint32_t FileWatcher::Arm(uint32_t)
 {
+    void FUN_00fcc210();
+    const unsigned short* path = m_path;
     uint32_t f = m_flags;
-    uint32_t mode = (f & 3) ? 1 : 0;
+    uint32_t mode = 0;
+    if (f & 3)  mode = 1;
     if (f & 4)  mode |= 2;
     if (f & 8)  mode |= 0x10;
     if (f & 0x10) mode |= 4;
     if (f & 0x20) mode |= 8;
     if (f != 0) {
-        if (g_pfnTable != 0) {
+        if (g_pfnTable != 0 && FUN_00fcc210 != 0) {
             Worker(mode);
             return 0;
         }
-        if (m_path != 0 && m_path[0] != 0) {
-            Watch(mode, m_path);
+        if (path != 0 && path[0] != 0) {
+            Watch(mode, path);
         }
     }
     return 0;

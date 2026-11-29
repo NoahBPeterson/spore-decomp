@@ -15,7 +15,7 @@ kill set and entry registers as retail (tools/equiv/facts.py), and that layer re
 (tools/equiv/mutate.py). A counterexample from any layer makes it REFUTED at that level: the two versions differ in something a caller can
 see at that level (at L2 that can be a scratch register a normal caller ignores; see facts).
 """
-import argparse, hashlib, importlib, json, os, sys, time
+import argparse, hashlib, importlib, json, os, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "tools", "equiv"), os.path.join(ROOT, "tools", "contrib")]
@@ -163,6 +163,11 @@ def main():
     layers = [x if x == "rename" or x.endswith("_layer") else x + "_layer" for x in a.layers.split(",")]
     hints = None
     if a.recheck:
+        sys.path.insert(0, os.path.join(ROOT, "tools", "c2force"))
+        import c2force as C2F
+        if any(r[3] == va for r in C2F.all_rows()):
+            # a c2force-equivalent row, not a proof of this tool's: rebuilt with its directives (CI does the same)
+            return subprocess.call([sys.executable, C2F.__file__, "check", "%08x" % va, "-v"])
         b = find_bundle(va)
         if not b:
             raise SystemExit("0x%08x has no recorded bundle" % va)

@@ -2725,9 +2725,21 @@ void Meta::FUN_005506c0()
 // @ 0x00550740
 void * SP::Pollen::cAssetMetadata::AsInterface(EA::COM::InterfaceId param_2)
 {
-    if (param_2 == 0x30bdee3) return this;
-    if (param_2 == 0x2269ed1) return this;
-    if (param_2 == (int)0xee3f516e) return this;
+    switch ((unsigned int)param_2) {
+    case 0x30bdee3:
+        return this;
+        break;
+    default:
+        {
+            void* r;
+            switch ((unsigned int)param_2) {
+            case 0x2269ed1: r = this; break;
+            case 0xee3f516eu: r = this; break;
+            default: r = 0; break;
+            }
+            return r;
+        }
+    }
     return 0;
 }
 

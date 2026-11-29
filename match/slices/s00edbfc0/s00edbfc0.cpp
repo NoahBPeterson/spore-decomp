@@ -768,14 +768,22 @@ struct ObjCD30 {
 // @ 0x00edcd30
 void ObjCD30::setHandler(int on)
 {
+    struct Reg {
+        MessageServer* server;
+        ObjCD30* owner;
+        unsigned* ids;
+        int count;
+        int extra;
+    };
     sub48.reg(on);
     if ((char)on != 0) {
         MessageServer* server = (MessageServer*)SP_MessageServer();
-        p70 = server;
-        p74 = this;
-        p78 = g_148a7bc;
-        n7c = 3;
-        p80 = 0;
+        Reg* r = (Reg*)&p70;
+        r->server = server;
+        r->owner = this;
+        r->ids = g_148a7bc;
+        r->count = 3;
+        r->extra = 0;
         if (server != 0 && this != 0) {
             for (unsigned i = 0; i < 3; ++i)
                 server->RegisterHandler(this, g_148a7bc[i]);

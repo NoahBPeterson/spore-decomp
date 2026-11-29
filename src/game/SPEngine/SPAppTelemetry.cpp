@@ -1178,10 +1178,18 @@ void SP::TItemMap::DoFreeNodes(TItemMapNode** bucketArray, uint32_t n)
   for (uint32_t i = 0; i < n; ++i) {
     TItemMapNode* pNode = bucketArray[i];
     while (pNode) {
-      TItemMapNode* pNext = pNode->mpNext;
-      pNode->mList.~TItemList();
-      operator delete(pNode);
-      pNode = pNext;
+      TItemMapNode* const pTempNode = pNode;
+      pNode = pNode->mpNext;
+      TItemListNode* pEnd = (TItemListNode*)&pTempNode->mList;
+      TItemListNode* pItem = pTempNode->mList.mpNext;
+      while (pItem != pEnd) {
+        TItemListNode* const pTempItem = pItem;
+        pItem = pItem->mpNext;
+        float* pData = pTempItem->mValue.mData.mpBegin;
+        if (pData && ((uint32_t*)pData)[-1]) operator delete(pData);
+        operator delete(pTempItem);
+      }
+      operator delete(pTempNode);
     }
     bucketArray[i] = 0;
   }

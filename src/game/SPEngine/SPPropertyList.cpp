@@ -1911,13 +1911,8 @@ VariantPair_s006a_22a0* eastl::pvector_s006a_22a0::insert(VariantPair_s006a_22a0
 
 // @ 0x006a2a80
 void SP::cPropertyList_s006a_22a0::Clear()
-{
-  VariantMap* map = &mPropertyMap;
-  PairsCopy(map->mpBegin, map->mpEnd, map->mpEnd);
-  PairsDestroy_s006a_22a0(map->mpBegin, map->mpEnd);
-  map->mpEnd = ShrinkEnd(map->mpBegin, map->mpEnd);
-  mModificationCount++;
-}
+{  mPropertyMap.ClearMapOnly();
+  mModificationCount++;}
 
 // @ 0x006a2ad0
 void SP::cDirectPropertyList_s006a_22a0::Copy(cPropertyList_s006a_22a0* src)

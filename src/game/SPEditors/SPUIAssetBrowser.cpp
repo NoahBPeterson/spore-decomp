@@ -2724,13 +2724,24 @@ bool Owner::Insert15C(uint32_t a, IRef* b)
 // @ 0x00646f40
 uint32_t* MapFindInsert::FindOrInsert(uint32_t* key)
 {
-    InsertResult r;
-    find(&r, key);
-    if ((uint32_t*)r.node != ((uint32_t**)mpBuckets)[mBucketCount])
-        return (uint32_t*)r.node + 1;
-    uint32_t keyCopy = *key;
-    insert(&r, &keyCopy, EmptyTag());
-    return (uint32_t*)r.node + 1;
+    struct FindIter { void* node; void* bucket; };
+    {
+        FindIter r;
+        find((InsertResult*)&r, key);
+        if ((uint32_t*)r.node != ((uint32_t**)mpBuckets)[mBucketCount])
+            return (uint32_t*)r.node + 1;
+    }
+    {
+        RefPair keyCopy;
+        keyCopy.first = *key;
+        keyCopy.second = 0;
+        InsertResult r2;
+        insert(&r2, (const uint32_t*)&keyCopy, EmptyTag());
+        uint32_t* result = (uint32_t*)r2.node + 1;
+        if (keyCopy.second)
+            keyCopy.second->Release();
+        return result;
+    }
 }
 
 // @ 0x00646fc0

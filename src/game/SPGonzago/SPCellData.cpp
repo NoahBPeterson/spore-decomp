@@ -1080,7 +1080,7 @@ void FUN_01374720(void)
   G[0x021] = FUN_00e4a9c0(2);
   G[0x022] = FUN_00e4a9c0(0);
   G[0x023] = 0;
-  G[0x024] = FUN_00e4a9c0(0x3f800000);
+  G[0x024] = SP::PropValF(1.0f);
   G[0x025] = 2;
   G[0x026] = 0;
   G[0x027] = (int)"wanderSpeed";
@@ -1090,7 +1090,7 @@ void FUN_01374720(void)
   G[0x02b] = FUN_00e4a9c0(2);
   G[0x02c] = FUN_00e4a9c0(0);
   G[0x02d] = 0;
-  G[0x02e] = FUN_00e4a9c0(0);
+  G[0x02e] = SP::PropValF(0.0f);
   G[0x02f] = 2;
   G[0x030] = 0;
   G[0x031] = (int)"chaseSpeed";
@@ -1100,7 +1100,7 @@ void FUN_01374720(void)
   G[0x035] = FUN_00e4a9c0(2);
   G[0x036] = FUN_00e4a9c0(0);
   G[0x037] = 0;
-  G[0x038] = FUN_00e4a9c0(0);
+  G[0x038] = SP::PropValF(0.0f);
   G[0x039] = 2;
   G[0x03a] = 0;
   G[0x03b] = (int)"fleeSpeed";
@@ -1110,7 +1110,7 @@ void FUN_01374720(void)
   G[0x03f] = FUN_00e4a9c0(2);
   G[0x040] = FUN_00e4a9c0(0);
   G[0x041] = 0;
-  G[0x042] = FUN_00e4a9c0(0);
+  G[0x042] = SP::PropValF(0.0f);
   G[0x043] = 2;
   G[0x044] = 0;
   G[0x045] = (int)"turnFactor";
@@ -1120,7 +1120,7 @@ void FUN_01374720(void)
   G[0x049] = FUN_00e4a9c0(2);
   G[0x04a] = FUN_00e4a9c0(0);
   G[0x04b] = 0;
-  G[0x04c] = FUN_00e4a9c0(0x3f800000);
+  G[0x04c] = SP::PropValF(1.0f);
   G[0x04d] = 2;
   G[0x04e] = 0;
   G[0x04f] = (int)"axialMovement";
@@ -1140,7 +1140,7 @@ void FUN_01374720(void)
   G[0x05d] = FUN_00e4a9c0(2);
   G[0x05e] = FUN_00e4a9c0(0);
   G[0x05f] = 0;
-  G[0x060] = FUN_00e4a9c0(0);
+  G[0x060] = SP::PropValF(0.0f);
   G[0x061] = 2;
   G[0x062] = 0;
   G[0x063] = (int)"spawnRestTime";
@@ -1150,7 +1150,7 @@ void FUN_01374720(void)
   G[0x067] = FUN_00e4a9c0(2);
   G[0x068] = FUN_00e4a9c0(0);
   G[0x069] = 0;
-  G[0x06a] = FUN_00e4a9c0(0);
+  G[0x06a] = SP::PropValF(0.0f);
   G[0x06b] = 2;
   G[0x06c] = 0;
   G[0x06d] = (int)"spawnOutput";
@@ -1170,7 +1170,7 @@ void FUN_01374720(void)
   G[0x07b] = FUN_00e4a9c0(2);
   G[0x07c] = FUN_00e4a9c0(0);
   G[0x07d] = 0;
-  G[0x07e] = FUN_00e4a9c0(0x40400000);
+  G[0x07e] = SP::PropValF(3.0f);
   G[0x07f] = 2;
   G[0x080] = 0;
   G[0x081] = (int)"arcLengthSecondary";
@@ -1180,7 +1180,7 @@ void FUN_01374720(void)
   G[0x085] = FUN_00e4a9c0(2);
   G[0x086] = FUN_00e4a9c0(0);
   G[0x087] = 0;
-  G[0x088] = FUN_00e4a9c0(0);
+  G[0x088] = SP::PropValF(0.0f);
   G[0x089] = 2;
   G[0x08a] = 0;
   G[0x08b] = (int)"numArcs";
@@ -1200,7 +1200,7 @@ void FUN_01374720(void)
   G[0x099] = FUN_00e4a9c0(2);
   G[0x09a] = FUN_00e4a9c0(0);
   G[0x09b] = 0;
-  G[0x09c] = FUN_00e4a9c0(0x41200000);
+  G[0x09c] = SP::PropValF(10.0f);
   G[0x09d] = 2;
   G[0x09e] = 0;
   G[0x09f] = (int)"awarenessRadiusFood";
@@ -1210,7 +1210,7 @@ void FUN_01374720(void)
   G[0x0a3] = FUN_00e4a9c0(2);
   G[0x0a4] = FUN_00e4a9c0(0);
   G[0x0a5] = 0;
-  G[0x0a6] = FUN_00e4a9c0(0);
+  G[0x0a6] = SP::PropValF(0.0f);
   G[0x0a7] = 2;
   G[0x0a8] = 0;
   G[0x0a9] = (int)"awarenessRadiusPredator";
@@ -1220,7 +1220,7 @@ void FUN_01374720(void)
   G[0x0ad] = FUN_00e4a9c0(2);
   G[0x0ae] = FUN_00e4a9c0(0);
   G[0x0af] = 0;
-  G[0x0b0] = FUN_00e4a9c0(0);
+  G[0x0b0] = SP::PropValF(0.0f);
   G[0x0b1] = 2;
   G[0x0b2] = 0;
   G[0x0b3] = (int)"keyTransformation";
@@ -1280,7 +1280,7 @@ void FUN_01374720(void)
   G[0x0e9] = FUN_00e4a9c0(2);
   G[0x0ea] = FUN_00e4a9c0(0);
   G[0x0eb] = 0;
-  G[0x0ec] = FUN_00e4a9c0(0);
+  G[0x0ec] = SP::PropValF(0.0f);
   G[0x0ed] = 2;
   G[0x0ee] = 0;
   G[0x0ef] = (int)"digestionOutput";
@@ -1300,7 +1300,7 @@ void FUN_01374720(void)
   G[0x0fd] = FUN_00e4a9c0(2);
   G[0x0fe] = FUN_00e4a9c0(0);
   G[0x0ff] = 0;
-  G[0x100] = FUN_00e4a9c0(0x40a00000);
+  G[0x100] = SP::PropValF(5.0f);
   G[0x101] = 2;
   G[0x102] = 0;
   G[0x103] = (int)"fleeRestTime";
@@ -1310,7 +1310,7 @@ void FUN_01374720(void)
   G[0x107] = FUN_00e4a9c0(2);
   G[0x108] = FUN_00e4a9c0(0);
   G[0x109] = 0;
-  G[0x10a] = FUN_00e4a9c0(0);
+  G[0x10a] = SP::PropValF(0.0f);
   G[0x10b] = 2;
   G[0x10c] = 0;
   G[0x10d] = (int)"chaseTime";
@@ -1320,7 +1320,7 @@ void FUN_01374720(void)
   G[0x111] = FUN_00e4a9c0(2);
   G[0x112] = FUN_00e4a9c0(0);
   G[0x113] = 0;
-  G[0x114] = FUN_00e4a9c0(0x461c4000);
+  G[0x114] = SP::PropValF(10000.0f);
   G[0x115] = 2;
   G[0x116] = 0;
   G[0x117] = (int)"chaseRestTime";
@@ -1330,7 +1330,7 @@ void FUN_01374720(void)
   G[0x11b] = FUN_00e4a9c0(2);
   G[0x11c] = FUN_00e4a9c0(0);
   G[0x11d] = 0;
-  G[0x11e] = FUN_00e4a9c0(0);
+  G[0x11e] = SP::PropValF(0.0f);
   G[0x11f] = 2;
   G[0x120] = 0;
   G[0x121] = (int)"chasesDamage";
@@ -1410,7 +1410,7 @@ void FUN_01374720(void)
   G[0x16b] = FUN_00e4a9c0(2);
   G[0x16c] = FUN_00e4a9c0(0);
   G[0x16d] = 0;
-  G[0x16e] = FUN_00e4a9c0(0);
+  G[0x16e] = SP::PropValF(0.0f);
   G[0x16f] = 2;
   G[0x170] = 0;
   G[0x171] = (int)"electricRecharge";
@@ -1420,7 +1420,7 @@ void FUN_01374720(void)
   G[0x175] = FUN_00e4a9c0(2);
   G[0x176] = FUN_00e4a9c0(0);
   G[0x177] = 0;
-  G[0x178] = FUN_00e4a9c0(0xbf800000);
+  G[0x178] = SP::PropValF(-1.0f);
   G[0x179] = 2;
   G[0x17a] = 0;
   G[0x17b] = (int)"electricRechargeVsSmall";
@@ -1430,7 +1430,7 @@ void FUN_01374720(void)
   G[0x17f] = FUN_00e4a9c0(2);
   G[0x180] = FUN_00e4a9c0(0);
   G[0x181] = 0;
-  G[0x182] = FUN_00e4a9c0(0xbf800000);
+  G[0x182] = SP::PropValF(-1.0f);
   G[0x183] = 2;
   G[0x184] = 0;
   G[0x185] = (int)"electricDischarge";
@@ -1440,7 +1440,7 @@ void FUN_01374720(void)
   G[0x189] = FUN_00e4a9c0(2);
   G[0x18a] = FUN_00e4a9c0(0);
   G[0x18b] = 0;
-  G[0x18c] = FUN_00e4a9c0(0);
+  G[0x18c] = SP::PropValF(0.0f);
   G[0x18d] = 2;
   G[0x18e] = 0;
   G[0x18f] = (int)"awakeTime";
@@ -1450,7 +1450,7 @@ void FUN_01374720(void)
   G[0x193] = FUN_00e4a9c0(2);
   G[0x194] = FUN_00e4a9c0(0);
   G[0x195] = 0;
-  G[0x196] = FUN_00e4a9c0(0);
+  G[0x196] = SP::PropValF(0.0f);
   G[0x197] = 2;
   G[0x198] = 0;
   G[0x199] = (int)"sleepTime";
@@ -1460,7 +1460,7 @@ void FUN_01374720(void)
   G[0x19d] = FUN_00e4a9c0(2);
   G[0x19e] = FUN_00e4a9c0(0);
   G[0x19f] = 0;
-  G[0x1a0] = FUN_00e4a9c0(0);
+  G[0x1a0] = SP::PropValF(0.0f);
   G[0x1a1] = 2;
   G[0x1a2] = 0;
   G[0x1a3] = (int)"growAmount";
@@ -1480,7 +1480,7 @@ void FUN_01374720(void)
   G[0x1b1] = FUN_00e4a9c0(2);
   G[0x1b2] = FUN_00e4a9c0(0);
   G[0x1b3] = 0;
-  G[0x1b4] = FUN_00e4a9c0(0x41200000);
+  G[0x1b4] = SP::PropValF(10.0f);
   G[0x1b5] = 2;
   G[0x1b6] = 0;
   G[0x1b7] = (int)"fearsNearbyDamageRadius";
@@ -1490,7 +1490,7 @@ void FUN_01374720(void)
   G[0x1bb] = FUN_00e4a9c0(2);
   G[0x1bc] = FUN_00e4a9c0(0);
   G[0x1bd] = 0;
-  G[0x1be] = FUN_00e4a9c0(0);
+  G[0x1be] = SP::PropValF(0.0f);
   G[0x1bf] = 2;
   G[0x1c0] = 0;
   G[0x1c1] = (int)"fearsNearbyDeathRadius";
@@ -1500,7 +1500,7 @@ void FUN_01374720(void)
   G[0x1c5] = FUN_00e4a9c0(2);
   G[0x1c6] = FUN_00e4a9c0(0);
   G[0x1c7] = 0;
-  G[0x1c8] = FUN_00e4a9c0(0);
+  G[0x1c8] = SP::PropValF(0.0f);
   G[0x1c9] = 2;
   G[0x1ca] = 0;
   G[0x1cb] = (int)"fearsNearbyDamageTime";
@@ -1510,7 +1510,7 @@ void FUN_01374720(void)
   G[0x1cf] = FUN_00e4a9c0(2);
   G[0x1d0] = FUN_00e4a9c0(0);
   G[0x1d1] = 0;
-  G[0x1d2] = FUN_00e4a9c0(0);
+  G[0x1d2] = SP::PropValF(0.0f);
   G[0x1d3] = 2;
   G[0x1d4] = 0;
   G[0x1d5] = (int)"fearsNearbyDeathTime";
@@ -1520,7 +1520,7 @@ void FUN_01374720(void)
   G[0x1d9] = FUN_00e4a9c0(2);
   G[0x1da] = FUN_00e4a9c0(0);
   G[0x1db] = 0;
-  G[0x1dc] = FUN_00e4a9c0(0);
+  G[0x1dc] = SP::PropValF(0.0f);
   G[0x1dd] = 2;
   G[0x1de] = 0;
   G[0x1df] = (int)"protectRadius";
@@ -1530,7 +1530,7 @@ void FUN_01374720(void)
   G[0x1e3] = FUN_00e4a9c0(2);
   G[0x1e4] = FUN_00e4a9c0(0);
   G[0x1e5] = 0;
-  G[0x1e6] = FUN_00e4a9c0(0);
+  G[0x1e6] = SP::PropValF(0.0f);
   G[0x1e7] = 2;
   G[0x1e8] = 0;
   G[0x1e9] = (int)"protectTime";
@@ -1540,7 +1540,7 @@ void FUN_01374720(void)
   G[0x1ed] = FUN_00e4a9c0(2);
   G[0x1ee] = FUN_00e4a9c0(0);
   G[0x1ef] = 0;
-  G[0x1f0] = FUN_00e4a9c0(0);
+  G[0x1f0] = SP::PropValF(0.0f);
   G[0x1f1] = 2;
   G[0x1f2] = 0;
   G[0x1f3] = 0;

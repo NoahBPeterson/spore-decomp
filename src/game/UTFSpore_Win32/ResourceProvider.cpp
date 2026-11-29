@@ -1053,15 +1053,14 @@ PIter* PMap::DoInsertValue(PIter* out, SrcNode* kv, TagT)
             idx = h % r.newCount;
             DoRehash(r.newCount);
         }
-        int off = idx * 4;
-        node->p8 = *(HNode**)((char*)mBuckets + off);
-        *(HNode**)((char*)mBuckets + off) = node;
+        node->p8 = mBuckets[idx];
+        mBuckets[idx] = node;
         mCount++;
-        HNode** bk = mBuckets;
-        out->node = node;
-        out->slot = (HNode**)((char*)bk + off);
-        out->inserted = 1;
-        return out;
+        PIter* __restrict o = out;
+        o->node = node;
+        o->slot = &mBuckets[idx];
+        o->inserted = 1;
+        return o;
     }
     out->node = found;
     out->slot = slot;

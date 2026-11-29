@@ -26,7 +26,6 @@
 009e1690 99 UninitCopyGait: complete construct-range loop; cl unrolls/rotates differently | difftest UNSUPPORTED (0 valid inputs: write/read faults) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009e1760 64 ItemArr::Build: complete reserve+copy; inlined reserve/realloc differs | difftest WEAK (31 valid, 50.0% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009e17d0 75 RBTree::find_or_insert: complete tree descent + insert; branch layout differs | difftest PASS (301 valid, 100% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-009e1850 57 FindOrCreate: complete map lookup + CreateByName fallback; call/lea scheduling differs | difftest PASS (230 valid, 80.6% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009e1b40 294 Select: complete kind selection + _ftol2 float->int id store; indirect-call form + scheduling differ | difftest UNSUPPORTED (unresolved ?MainArguments@CArgs@@QAEPAPAXH@Z) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009e1cd0 159 PushGait: complete flag early-out + gait/vec push + clear; inlined push_back shape differs | difftest FAIL (float-rounding 920.6762 vs 920.6772, 16 ulp; pool addr collision with ?realloc_insert@?$Vec@PAX@@) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009e1df0 205 Inner::Inner(): complete (scalars, 26 tune floats loaded from their global slots, empty item/gait lists, guarded gait-list teardown); only ebx/edi register-role swap plus the erase-argument hoist differ | difftest PASS (400 valid, 100% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -5,7 +5,6 @@
 008feae0 137 ResourceCache::Clear: complete; list pop and release order scheduling differ flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008feba0 18 ResourceCache::Find: complete; edi (node) reloaded after inlined splice stores flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008fec20 277 ResourceCache::Insert: complete; original keeps the bool result in a reused param slot flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
-008fedb0 71 protocol hashtable DoInsertValue: complete; bucket-offset arithmetic and slot spill differ; difftest FAIL is a checker artifact: on the saved input (bucket count 0x80000000, slot offset wraps) the first side to run succeeds and writes its new node into a bucket slot outside the restored state, so whichever side runs second (orig or ours) faults in DoFindNode; replaying ours first makes the original fail identically flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008fefb0 189 protocol hashtable erase(key): complete; loop/register differences flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008ff0b0 67 vector copy ctor: complete; register allocation differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008ff170 104 CreateResource: complete; register choice for mime string temp differs; difftest PASS (gEmptyStr/gDefaultMsg annotated) flags: /O2 /MD /Gy /TP /GS- /arch:SSE2

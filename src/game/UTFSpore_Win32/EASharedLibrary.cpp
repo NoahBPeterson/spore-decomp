@@ -646,14 +646,12 @@ bool EA::SharedLibrary_s0093_6090::SetPath(const wchar_t* path, bool flag)
 // @ 0x00936b70
 bool EA::SharedLibrary_s0093_6090::Unload(int force)
 {
-    if (!IsLoaded())
+    if (!(char)IsLoaded())
         return true;
     char canReload = CanReload();
-    if (force == 0 && canReload == 0)
+    if ((char)force == 0 && canReload == 0)
         return false;
-    if (mHandle == 0) {
-        ((ObjectVector*)&mHandlerBegin)->erase(mHandlerBegin, mHandlerEnd);
-    } else {
+    if (mHandle != 0) {
         int ctx = 0;
         ExecuteCommand("OnSharedLibraryUnload", &ctx, 0, 0, 0);
         ((ObjectVector*)&mHandlerBegin)->erase(mHandlerBegin, mHandlerEnd);
@@ -663,6 +661,8 @@ bool EA::SharedLibrary_s0093_6090::Unload(int force)
             FreeLibrary(h);
             return true;
         }
+    } else {
+        ((ObjectVector*)&mHandlerBegin)->erase(mHandlerBegin, mHandlerEnd);
     }
     return true;
 }

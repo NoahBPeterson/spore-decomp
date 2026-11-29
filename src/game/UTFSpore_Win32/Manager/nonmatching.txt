@@ -5,7 +5,6 @@
 008de5e0 86 HashBase::DoRehash2; memset/allocation sequence codegen differs
 008de690 85 HashBase::DoRehash3; memset/allocation sequence codegen differs
 008de840 64 AutoRefCount range-assign helper; register allocation differs
-008de890 63 AutoRefCount range-copy helper; register allocation differs
 008de8e0 129 InternalDatabaseList constructor; allocator-ctor codegen differs
 008de940 120 InternalDatabaseList::Add; lock/xchg list-insert codegen differs
 008de9d0 153 Manager::CheckCacheInternal complete; param-slot reuse for the ref and register allocation differ (equiv UNSUPPORTED: fake-arity)
@@ -14,7 +13,6 @@
 008ded00 196 hash-map insert; rehash-policy template codegen differs
 008dee30 31 AutoRefObj::operator=; interlocked sequence codegen differs (equiv WEAK: 83% coverage)
 008dee90 96 rbtree DoInsertValueImpl; payload copy/insert codegen differs (equiv PASS)
-008def80 66 AutoRefCount range release; interlocked sequence codegen differs
 008defe0 101 AutoRefCount range-assign; interlocked sequence codegen differs
 008df050 90 AutoRefFactory range move-assign (backward, virtual AddRef/Release); size 96 vs 87, loop/regalloc differs (equiv WEAK, flags /O2 /MD /Gy /TP /GS- /arch:SSE)
 008dfed0 67 AutoRefVec assign-from-range (VecOwner::AssignRange); my size 79 vs 81, callee arg count/regalloc differs (equiv PASS 100%, flags /O2 /MD /Gy /TP /GS- /arch:SSE)

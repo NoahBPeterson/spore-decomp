@@ -1828,13 +1828,17 @@ u8 CStub::FUN_00bf0110(void* a, int city)
 u8 CStub::FUN_00bf0130(CStub* other)
 {
     int nA = cityCount();
-    for (int i = 0; i < nA; ++i) {
-        int contA = ((CityStub*)*(int*)(m9c + i * 4))->FUN_00bd8210();
-        int nB = other->cityCount();
-        for (int j = 0; j < nB; ++j) {
-            if (((CityStub*)*(int*)(other->m9c + j * 4))->FUN_00bd8210() == contA)
-                return 1;
-        }
+    int i = 0;
+    if (nA > 0) {
+        do {
+            int contA = ((CityStub*)*(int*)(m9c + i * 4))->FUN_00bd8210();
+            int nB = other->cityCount();
+            for (int j = 0; j < nB; ++j) {
+                if (((CityStub*)*(int*)(other->m9c + j * 4))->FUN_00bd8210() == contA)
+                    return 1;
+            }
+            ++i;
+        } while (i < nA);
     }
     return 0;
 }

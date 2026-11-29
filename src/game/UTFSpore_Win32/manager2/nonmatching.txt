@@ -18,4 +18,3 @@
 0095b080 494 SetMainWindow complete; large register/flow differences (vtable call scheduling, separate old/old2 paths); difftest WEAK
 0095b290 87 FlushMessageQueue complete; register allocation (this / &mxC / &q1) differs from the original's edi/ebx/esi choice
 0095b310 1254 WM::UpdateVisuals complete (all list splices written via helpers); inlined intrusive-list code and register allocation differ flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-0095ba90 63 Chunk::Swap complete; cl emits cmova for the unsigned max, original uses a branch flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

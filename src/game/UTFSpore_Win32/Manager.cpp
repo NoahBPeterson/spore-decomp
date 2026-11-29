@@ -1140,21 +1140,18 @@ void* Fn8de840(void** ppOut, AutoRefObj* first, AutoRefObj* last, AutoRefObj* de
 
 // @ 0x008de890
 AutoRefObj* Fn8de890(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
-{
-    if (first == last) return dest;
-    do {
+{    for (; first != last; ++first, ++dest) {
         if (dest) {
-            dest->mpObject = first->mpObject;
-            if (first->mpObject) {
-                void** vt = *(void***)first->mpObject;
+            void* obj = first->mpObject;
+            dest->mpObject = obj;
+            if (obj) {
+                void** vt = *(void***)obj;
                 typedef void (__thiscall *Fn)(void*);
-                ((Fn)vt[1])(first->mpObject);
+                ((Fn)vt[1])(obj);
             }
             dest->mField = first->mField;
         }
-        ++first;
-        ++dest;
-    } while (first != last);
+    }
     return dest;
 }
 
@@ -1471,21 +1468,22 @@ void* AutoRefVec::Fn8def20(int n, void* pAllocPair)
 
 // @ 0x008def80
 AutoRefObj* Fn8def80(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
-{
-    if (first == last) return dest;
-    do {
-        void* o = first->mpObject;
-        if (o) {
-            if (_InterlockedDecrement((volatile long*)((char*)o + 4)) == 0) {
-                _InterlockedExchange((volatile long*)((char*)o + 4), 1);
-                void** vt = *(void***)o;
-                typedef void (__thiscall *Fn)(void*, int);
-                ((Fn)vt[0])(o, 1);
+{    struct Obj {
+        volatile long mRef;
+        virtual ~Obj() {}
+        void Release() {
+            long n = _InterlockedDecrement(&mRef);
+            if (n == 0) {
+                _InterlockedExchange(&mRef, 1);
+                delete this;
             }
         }
-        ++first;
-        ++dest;
-    } while (first != last);
+    };
+    for (; first != last; ++first, ++dest) {
+        if (first->mpObject != 0) {
+            ((Obj*)first->mpObject)->Release();
+        }
+    }
     return dest;
 }
 

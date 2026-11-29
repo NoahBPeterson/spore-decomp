@@ -4959,21 +4959,23 @@ void cUIManager::FUN_00e3be20(unsigned int p2, float a, float b, float c, float 
 // @ 0x00e3c100
 float cUIManager::FUN_00e3c100(float x)
 {
-    float local_4 = x;
-    int iVar1 = FUN_00e3b5d0();
-    if (iVar1 == (int)0xa7a9e952)
+    float r = x;
+    switch (FUN_00e3b5d0())
     {
+    case (int)0xa7a9e952:
         if (0.33333334f < x)
-            return x - 1.3333334f;
-        local_4 = x + 0.6666667f;
-    }
-    else if (iVar1 == 0x2500e82c)
-    {
+            r = x - 1.3333334f;
+        else
+            r = x + 0.6666667f;
+        break;
+    case 0x2500e82c:
         if (x < -0.33333334f)
-            return x + 1.3333334f;
-        return x - 0.6666667f;
+            r = x + 1.3333334f;
+        else
+            r = x - 0.6666667f;
+        break;
     }
-    return local_4;
+    return r;
 }
 
 // @ 0x00e3c1a0

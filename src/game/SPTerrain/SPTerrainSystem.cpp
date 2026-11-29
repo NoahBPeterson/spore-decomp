@@ -82,13 +82,14 @@ struct ITerrainModel_s00fc1d0 {
     virtual void v1b4();
     virtual float GetVerticalOffset();    // the model offset the terrain object carries
 };
-// The terrain object at +0x18 of cTerrainSystem: it carries its own vtable and the interface
-// implementation its vtable pointer points at (which holds the model offset it hands out).
+// The terrain object at +0x18 of cTerrainSystem. 0x00fc1ba0 calls its enable test 0x0075e620 directly
+// (ecx = the object) and reads the model offset from its first word.
 struct cTerrainObject_s00fc1d0 {
-    void*  mVtable;                       // +0x00 object vtable
+    float  mVerticalOffset;               // +0x00 the offset 0x00fc1ba0 hands the terrain model
     ITerrainModel_s00fc1d0* mImpl;        // +0x04 the object's interface implementation
     int    mField08;                      // +0x08
     int    mField0c;                      // +0x0c
+    char FUN_0075e620();                  // 0x0075e620 enable test (thiscall)
 };
 // SP::cTerrainSystem: offsets from its constructor 0x00fc1c00.
 struct cTerrainSystem_s00fc1d0 {
@@ -101,9 +102,13 @@ struct cTerrainSystem_s00fc1d0 {
     cTerrainObject_s00fc1d0 mObject18;    // +0x18 the terrain object the model offset belongs to
     SP::cDirectPropertyList* mProps1c;    // +0x1c
     int    mTag20;                        // +0x20 property id of the description
+    void FUN_00fc1ba0(int arg);           // 0x00fc1ba0 (thiscall, one stack argument)
 };
 // SP::cTerrainEditor::Enable(int unused) -- 0x00f67ff0
-void __fastcall FUN_00f67ff0_dummy(void* self, int unused);
+// SP::cTerrainEditor: 0x00fc1ba0 tail-calls Enable with its own stack argument.
+struct cTerrainEditor_s00fc1d0 {
+    void Enable(int unused);              // 0x00f67ff0 SP::cTerrainEditor::Enable
+};
 // ---- items of slice s00fc10d0 end
 
 // @ 0x00fc19a0
@@ -119,18 +124,18 @@ int __cdecl FUN_00fc19a0(void)
 }
 
 // @ 0x00fc1ba0
-void __fastcall FUN_00fc1ba0(int self)
+void cTerrainSystem_s00fc1d0::FUN_00fc1ba0(int arg)
 {
-    cTerrainSystem_s00fc1d0* sys = (cTerrainSystem_s00fc1d0*)self;
-    ITerrainModel_s00fc1d0* obj = sys->mObject18.mImpl;
-    if (obj->IsEnabled()) {
-        IModelMgr_s00fc1d0* mgr = (IModelMgr_s00fc1d0*)SP_ModelManager();
-        IModel_s00fc1d0* model = (IModel_s00fc1d0*)mgr->v1C(0x3fbae24);
-        float offset = obj->GetVerticalOffset();
-        model->v154(offset);
+    cTerrainSystem_s00fc1d0* sys = this;
+    if (sys->mObject18.FUN_0075e620()) {
+        if (SP_ModelManager()) {
+            IModelMgr_s00fc1d0* mgr = (IModelMgr_s00fc1d0*)SP_ModelManager();
+            IModel_s00fc1d0* model = (IModel_s00fc1d0*)mgr->v1C(0x3fbae24);
+            model->v154(sys->mObject18.mVerticalOffset);
+        }
     }
     if (sys->mObj0c)
-        FUN_00f67ff0_dummy(sys->mObj0c, 0);
+        ((cTerrainEditor_s00fc1d0*)sys->mObj0c)->Enable(arg);
 }
 
 // @ 0x00fc1c70

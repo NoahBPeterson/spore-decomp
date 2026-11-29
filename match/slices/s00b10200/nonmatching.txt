@@ -3,7 +3,6 @@
 00b10260    9  same shape as 0x00b10200 for the second anchor vector; equivalence needed the slice's SSE flags (default x87 clobbered ecx), now PASS 400/400, 100% cov; 9 diff bytes are a register rotation (xmm3/xmm1) only. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b102c0  110  camera height update via cDistGrid + cTerrainMapSet; call schedule/selector differs
 00b10340  268  three-block interpolation-target setter; maxss clamp + branch layout differs
-00b10470   69  single yaw setter; cl CSEs the m15c reload the original performs (2-byte frame difference)
 00b104c0   95  distance reset + 0.1 floor; scheduling of the 4 stores differs
 00b10540  482  combined distance/pitch/yaw setter; block layout and clamp schedule differ (size 502 vs 542); equivalence needed the slice's SSE flags (default x87 clobbered ecx), now PASS 400/400, 100% cov. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b10760  309  hard reset of all three interpolation blocks; block layout differs

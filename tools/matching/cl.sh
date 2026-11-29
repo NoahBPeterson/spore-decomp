@@ -13,11 +13,13 @@ for a in "$@"; do
 done
 
 tc="$root/work/toolchain/vc9sp1"
+# CL_VC9_BIN: another copy of VC/bin (tools/c2force/c2force.py: the same compiler with c2.dll patched to load c2trace.dll)
+bin="${CL_VC9_BIN:-$tc/VC/bin}"
 winpath() { printf 'Z:%s' "$1" | tr '/' '\\'; }
 export WINEPREFIX="${CL_WINEPREFIX:-$root/work/toolchain/wineprefix}" WINEDEBUG=-all
 export INCLUDE="$(winpath "$tc/VC/include");$(winpath "$tc/WinSDK/Include")"
 export LIB="$(winpath "$tc/VC/lib");$(winpath "$tc/WinSDK/Lib")"
-export WINEPATH="$(winpath "$tc/VC/bin")"
+export WINEPATH="$(winpath "$bin")"
 
 # Keep-alive. Wine starts its Windows services (services.exe, plugplay, svchost, winedevice) with
 # the first program and stops them ~3 s after the last one exits, so a compile after an idle gap
@@ -39,7 +41,7 @@ fi
 # session inherit cl's stdio, and holding a caller's pipe open made `subprocess.run(capture_output)`
 # wait until the whole session ended (+3.3 s on a cold start; indefinitely while other agents compile).
 tmp=$(mktemp "${TMPDIR:-/tmp}/clsh.XXXXXX")
-wine "$tc/VC/bin/cl.exe" "$@" </dev/null >"$tmp" 2>&1
+wine "$bin/cl.exe" "$@" </dev/null >"$tmp" 2>&1
 rc=$?
 cat "$tmp"; rm -f "$tmp"
 exit $rc

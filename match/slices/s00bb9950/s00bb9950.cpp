@@ -246,6 +246,8 @@ class cStarManager {
 public:
     void*  GetCachedInventoryItem();      // 0xbb9950
     void*  PickBannerForStar(uint32_t key); // 0xbb99e0
+    void   FUN_00bb8b20();                // 0xbb8b20 (LoadStarDatabase, thiscall)
+    void   FUN_00bb6040();                // 0xbb6040 (thiscall)
 
     uint32_t pad_000[0xc8 / 4];
     uint32_t mSquadrons_c8;               // 0xc8 begin
@@ -334,20 +336,20 @@ void* cStarManager::GetCachedInventoryItem()
         return mpCached_1dc;
 
     int n = (int)(mSquadrons_cc - mSquadrons_c8) / 0x14;
-    if (n == 0) {
-        // LoadStarDatabase is a thiscall member of cStarManager at 0xbb8b20
-        ((void(__thiscall*)(cStarManager*))0xbb8b20)(this);
-    }
+    if (n == 0)
+        FUN_00bb8b20();
 
-    // 0xbb6040(this)
-    ((void(__thiscall*)(cStarManager*))0xbb6040)(this);
+    FUN_00bb6040();
 
-    int count = (int)((char*)mItems_e0 - (char*)mItems_dc) >> 2;
-    for (int i = 0; i < count; ++i) {
-        if (!(mItems_dc[i]->GetItemInstanceID() & 2))
-            return mItems_dc[i];
+    unsigned count = (unsigned)(((char*)mItems_e0 - (char*)mItems_dc) >> 2);
+    void* result = 0;
+    for (unsigned i = 0; i < count; ++i) {
+        if (!(mItems_dc[i]->GetItemInstanceID() & 2)) {
+            result = mItems_dc[i];
+            break;
+        }
     }
-    return 0;
+    return result;
 }
 
 // ===========================================================================

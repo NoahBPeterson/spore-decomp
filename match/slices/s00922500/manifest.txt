@@ -23,3 +23,4 @@ slices/s00922500/s00922500.cpp  ?FUN_00923310@@YAXPAPAX@Z  00923310  /O2 /MD /Gy
 slices/s00922500/s00922500.cpp  ??0Semaphore@Thread@EA@@QAE@H_N@Z  00922820  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00922500/s00922500.cpp  ??0Semaphore@Thread@EA@@QAE@H@Z  00922880  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00922500/s00922500.cpp  ?Copy@C22c20@@QAEPAU1@PAPAX@Z  00922c20  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00922500/s00922500.cpp  ?FUN_00922da0@@YAXPAX@Z  00922da0  /O2 /MD /Gy /EHsc /TP /GS-

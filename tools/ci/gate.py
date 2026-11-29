@@ -27,6 +27,8 @@ import asm_audit                # noqa: E402
 import fingerprint as F         # noqa: E402
 import ltcg                     # noqa: E402
 import targets as T             # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "tools", "c2force"))
+import c2force as C2F           # noqa: E402
 
 
 # compiler options a manifest row may use (every option the manifests used on 2026-11-09).  Anything else is refused
@@ -141,8 +143,27 @@ def main():
             print("      target %s" % line)
     neq = 0
     exact = {int(r["va"], 16) for r in out if r["tag"] == "PASS"}
+    # c2force-equivalent rows (proof kind "c2force", tools/c2force/c2force.py): rebuilt here with the forced choices
+    # and compared with the fingerprint, so they need no maintainer re-check; two compiles each, run in parallel
+    forced = [(path, src, sym, va, flags) for path in eqfiles for src, sym, va, flags in R.read_rows([path], "")
+              if va not in exact and C2F.is_c2force(path, va) and not row_problem(src, flags)]
+    fres = {}
+    if forced:
+        C2F.setup()
+        with ThreadPoolExecutor(a.jobs) as ex:
+            for key, st in ex.map(lambda r: ((r[0], r[3]), C2F.check_row(r[0], r[1], r[2], r[3], r[4], fps,
+                                                                       log=lambda s: None)), forced):
+                fres[key] = st
     for path in eqfiles:
         for src, sym, va, flags in R.read_rows([path], ""):
+            if (path, va) in fres:
+                st = fres[(path, va)]
+                neq += st == "EQUIV"
+                tag = "EQUIV" if st == "EQUIV" else "FAIL"
+                out.append({"va": "%08x" % va, "src": src, "result": st, "tag": tag, "kind": "equivalent",
+                            "proof": "c2force"})
+                print("%-5s %08x  %s  (c2force)%s" % (tag, va, src, "" if st == "EQUIV" else "  " + st))
+                continue
             if va in exact:
                 # byte-exact now (a manifest row in this run passes): the proof is about bytes our source no longer
                 # builds and the row only needs deleting; not a failure (PR #499, 0x00c62590)
@@ -161,7 +182,8 @@ def main():
     print("\n%d / %d functions match the retail fingerprints (%d known failures, %d new failures)" % (
         ok, len(rows), nknown, len(fails)))
     if eqfiles:
-        print("%d proven-equivalent rows still build to their proved bytes" % neq)
+        print("%d equivalent rows still build to their proved bytes (or, c2force rows, to retail's with their"
+              " directives)" % neq)
     lost = []
     if a.keep:
         now = {r[2] for r in R.read_rows(all_manifests(), "")}

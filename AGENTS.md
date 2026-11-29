@@ -27,7 +27,7 @@ maintainer updates it.
 
 The check passes when every affected function matches its fingerprint (apart from the long-standing ones in
 `tools/ci/known_failures.txt`), no function that matched before has been dropped, and **at least one function is
-byte-exact, or newly proven equivalent (step 6), that was not before** (a pull request that changes only `nonmatching.txt` / `partial.txt` notes needs
+byte-exact, or newly proven equivalent or c2force-equivalent (step 6), that was not before** (a pull request that changes only `nonmatching.txt` / `partial.txt` notes needs
 no match). You can run the same check locally (below) before you open the pull request.
 
 ## Setup (once)
@@ -103,6 +103,23 @@ no match). You can run the same check locally (below) before you open the pull r
    `REFUTED` means the source computes something different from the original: fix the source, not the proof.
    `UNKNOWN` means no layer could decide; that is not a verdict on your code. Layers that need extra installs
    (angr, Docker for DDEC) are skipped with a message when missing; see `tools/equiv/LAYERS.md`.
+   **c2force-equivalent** (cl 15.00 only) is the third kind. When the only differences left are c2's choices
+   (which register a value gets, a scratch-register pick, the order of independent instructions, a stack slot),
+   c2force (vs2005-cpp's `tools/c2force.py`, doc `docs/c2/c2force.md`; derivation is not in the public c2scope release
+   yet) names those choices in a short directive file: a compile with a patched c2.dll that takes them builds retail's exact bytes. Every directive is
+   checked where c2 makes the choice (a register the value's live range may hold, a slot no live element uses, an
+   order the dependence graph allows), so the forced code is code c2 itself emits for that source. It is **never a
+   byte-exact match**: it counts as equivalent, beside proven ones. The evidence is the source plus the directive file,
+   and the pull request check rebuilds it in full (no game, no maintainer re-check):
+   `.venv/bin/python tools/c2force/c2force.py try SRC SYM VA FLAGS.. --directives F.c2force -v` (SRC relative to
+   `match/`, as manifest rows write it) builds it forced and stock and compares both with the fingerprint; `EQUIV`
+   means the forced build matches and the stock one does not. `--minimize OUT` first drops every directive (and
+   order-chain node) the match does not need. `record` (same arguments) then writes the `equivalent.txt` row,
+   `equivalent/<va>.json` (kind `c2force`) and `equivalent/<va>.c2force` beside SRC; `check [VA..]` re-runs
+   recorded rows, as CI does. A directive c2 refuses fails the check (drop it). Before recording, try the source
+   levers the oracle points at (c2force's directives say exactly what differs: `schedwant` for an issue order often
+   names a store to pin, e.g. `int n = 0; p[n] = v;`); a real byte-exact match always counts more, and when one is
+   found later the check marks the equivalent row stale: delete it with its two `equivalent/` files.
 7. **Stuck?** After six to eight levers from `docs/codegen.md` without a match or a proof, stop and move on to another
    function. **Code changes are merged only when they add at least one new byte-exact or proven-equivalent function**;
    the check fails any other. A closer attempt that still differs stays on your machine. What you learned is welcome as a **notes-only** pull request:
