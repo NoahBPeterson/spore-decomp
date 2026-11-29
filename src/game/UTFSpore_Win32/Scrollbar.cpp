@@ -677,24 +677,21 @@ bool WinScrollbar::OnMouseMove(float x, float y, float z)
         switch (sb.selComp) {
         case 3: {
             int range = sb.maxVal - sb.visibleRange - sb.minVal;
-            float a, b, arg;
+            float a, arg;
             if (sb.orientation == 1) {
-                a = sb.compArea[4].right;
-                b = sb.compArea[3].right;
-                arg = x;
-                a -= sb.compArea[4].left;
-                b -= sb.compArea[3].left;
+                a = sb.compArea[4].right - sb.compArea[4].left;
+                float b = sb.compArea[3].right - sb.compArea[3].left;
+                arg = x - sb.thumbOffset;
+                a -= b;
             } else {
-                a = sb.compArea[4].bottom;
-                b = sb.compArea[3].bottom;
-                arg = y;
-                a -= sb.compArea[4].top;
-                b -= sb.compArea[3].top;
+                a = sb.compArea[4].bottom - sb.compArea[4].top;
+                float b = sb.compArea[3].bottom - sb.compArea[3].top;
+                arg = y - sb.thumbOffset;
+                a -= b;
             }
-            arg -= sb.thumbOffset;
-            a -= b;
             if (a > 0.0f) {
-                int v = (int)((float)range * arg / a) + sb.minVal;
+                float num = (float)range * arg;
+                int v = (int)(num / a) + sb.minVal;
                 VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, v, 1);
             } else {
                 VSLOT(void(__thiscall*)(void*, int, int), &sb, 0x24)(&sb, sb.minVal, 1);
@@ -710,7 +707,7 @@ bool WinScrollbar::OnMouseMove(float x, float y, float z)
     char c = VSLOT(char(__thiscall*)(void*, float, float), this, 0xa0)(this, x, y);
     if (sb.hlComp != (uint8_t)c) {
         sb.hlComp = (uint8_t)c;
-        VSLOT(void(__thiscall*)(void*), (char*)this + 4, 0x90)((char*)this + 4);
+        ((EA::UTFWinControls::ScrollbarWindowInvalidation*)((char*)this + 4))->Invalidate();
     }
     return true;
 }
