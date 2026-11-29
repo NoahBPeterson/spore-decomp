@@ -864,11 +864,24 @@ uint32_t cSPBadgeManager::FUN_00fe4230(uint32_t nBadge) const
 // @ 0x00fe42a0
 int cSPBadgeManager::FUN_00fe42a0() const
 {
+    const tU32Tree* t = &mEventCounts;
     int i;
     for (i = 9; i >= 0; --i) {
-        tPairNode* pFound;
-        mEventCounts.find(&pFound, &g_badgeEventIds[i]);
-        if (pFound != mEventCounts.end() && pFound->mValue <= 1)
+        const uint32_t key = g_badgeEventIds[i];
+        tRBNode* anchor = (tRBNode*)&mEventCounts.mAnchor;
+        tRBNode* node = mEventCounts.mAnchor.mpNodeParent;
+        tRBNode* best = anchor;
+        while (node) {
+            if (((tPairNode*)node)->mKey >= key) {
+                best = node;
+                node = node->mpNodeLeft;
+            } else
+                node = node->mpNodeRight;
+        }
+        if (best == anchor || key < ((tPairNode*)best)->mKey)
+            best = anchor;
+        tPairNode* pFound = (tPairNode*)best;
+        if (pFound != t->end() && pFound->mValue <= 1)
             return i + 1;
     }
     return i + 1;

@@ -1272,17 +1272,19 @@ Elem30** uninit_copy30(Elem30** result, Elem30* first, Elem30* last, Elem30* des
 // @ 0x00770080
 void fill30(Big30* first, Big30* last, const Big30& value)
 {
-    while (first != last) {
-        first->v = value.v;
-        first->b[0] = value.b[0];
-        first->b[1] = value.b[1];
-        first->b[2] = value.b[2];
-        first->b[3] = value.b[3];
-        first->b[4] = value.b[4];
-        first->b[5] = value.b[5];
-        first->b[6] = value.b[6];
-        first->b[7] = value.b[7];
-        ++first;
+    if (first != last) {
+        unsigned int* p = first->b + 3;
+        do {
+            first->v = value.v;
+            p[-3] = value.b[0];
+            p[-2] = value.b[1];
+            p[-1] = value.b[2];
+            p[0] = value.b[3];
+            p[1] = value.b[4];
+            p[2] = value.b[5];
+            ++first;
+            p += 12;
+        } while (first != last);
     }
 }
 

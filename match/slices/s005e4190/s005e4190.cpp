@@ -45,11 +45,12 @@ class allocator { public:
   allocator() {}
 };
 
-class wstring : private allocator {
+class wstring {
  public:
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  allocator mAllocator;
   wstring() { AllocateSelf(); }
   void AllocateSelf() {
     mpBegin = gEmptyString16.mEmpty16;
@@ -351,8 +352,7 @@ class cSPEditorVerbIconData {
   uint32_t pad1c[0xd];        // +0x1c..0x4f
   int mArrayIndex;            // +0x50
   uint32_t pad54[5];          // +0x54..0x67
-  eastl::wstring mHotKeyText; // +0x68
-  uint32_t pad74;             // +0x74
+  eastl::wstring mHotKeyText; // +0x68..+0x77 (allocator at +0x74)
   uint32_t mUnknown78;        // +0x78
   int mUnknown7c;             // +0x7c
   uint32_t pad80[4];          // +0x80..0x8f
@@ -498,9 +498,10 @@ void cIconVerbHelper::SetIndex(int v) {
 
 // @ 0x005e4c90
 void cSPEditorVerbIcon::UpdateLevelDisplay(float value) {
+  extern const wchar_t g_013f01bc[];  // 0x013f01bc
   if (mWinHighlight) {
     eastl::wstring text;
-    WStr_Format(&text, reinterpret_cast<const wchar_t*>(0x13f01bc), (int)value);
+    WStr_Format(&text, g_013f01bc, (unsigned)value);
     mWinHighlight->SetText(text.mpBegin);
   }
 }

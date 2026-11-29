@@ -577,6 +577,7 @@ void CursorAttachment::SetPurposeIcon(int purpose)
 // @ 0x00e2b580
 bool CursorAttachment::HandleUIMessage(IWindow* window, const Message& message)
 {
+
     if (message.eventType == 0x11) {
         if (window->GetControlID() == 0x199a7de) {
             IWindow* found = mLayout.FindWindowByID(0x3058a88, true);
@@ -594,12 +595,11 @@ bool CursorAttachment::HandleUIMessage(IWindow* window, const Message& message)
                 cursorWindow->GetBegin(&begin);
                 cursorWindow->GetEnd(&end);
                 while (begin != end) {
-                    void* next = *(void**)begin;
-                    CursorNode* node = (CursorNode*)((uint8_t*)begin + g_cursorListOffset);
-                    int control = node->GetControlID();
-                    node->SetSelected(1, control == 0x338babf);
+                    void* cur = begin;
+                    begin = *(void**)cur;
+                    CursorNode* node = (CursorNode*)((uint8_t*)cur + g_cursorListOffset);
+                    node->SetSelected(1, node->GetControlID() == 0x338babf);
                     Pollinator(node, value);
-                    begin = next;
                 }
             }
         }

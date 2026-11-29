@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 006a3430 162 Euler-from-matrix: original uses x87 fpatan/fsqrt chains; C atan2f/sqrtf cannot reproduce the exact fpu sequence; equiv: UNSUPPORTED (unresolved ref _atan2f_)
 006a44d0 75 vector<0x208> ctor: cl peels/vectorises the rep-movsd fill loop; equiv: FAIL (fill differs)
-006a4600 75 vector<8> ctor: cl vectorises the 2-float fill loop; equiv: FAIL (fill differs)
 006a46a0 208 vector<0xc> ctor: original reads the value from stack locals; register schedule not reproduced; equiv: FAIL (esp after return differs)
 006a4770 80 vector<0x18> ctor: value-local construction order/frame differs (cl uses x87 vs SSE constant-pool moves); /arch:SSE still not identical
 006a5e10 67 frame: R49 (2026-11-17): retail EH has this-vector dtor (0x554b10) + string16 tmp (0x530670) with no normal-path dtor; tried scoped tmp, guard dismissed, const-ref temporary | Earlier note: vector<basic_string> ctor: helper call/frame schedule differs; equiv PASS (887 valid inputs, 100% coverage)
@@ -16,7 +15,6 @@
 006a9b60 950 cPropertyManager::Init complete; all calls/stores present, register allocation and EH-frame layout differ; difftest WEAK (313 valid, 3.5% coverage, no mismatch)
 006aa0d0 40 bool-vector append: all calls present; 3rd DoInsertValue arg emitted as mov/sub of end-end and the setne result register is edx vs ecx
 006aa130 465 cPropertyManager Factory::WriteResource complete; register allocation / string-slot layout differ
-006aa450 71 group-name register: all calls present; this/name register roles and the inlined strlen prologue differ (this=edi/name=esi vs this=esi/name=edi) flags: /O2 /MD /Gy /EHsc /TP
 006aa4c0 219 rbtree<unsigned,pair<const unsigned,Variant>>::insert: complete source, insertion-tree call/vcall schedule differs; equiv PASS 100.0% cov (356 valid) [/O2 /MD /Gy /EHsc /TP] flags: /O2 /MD /Gy /EHsc /TP
 006aa640 232 cPropertyCommand::Execute: complete source; equiv UNSUPPORTED 0/400 valid (discards: _CxxThrowException=145, fault-read=137, fault=64) [/O2 /MD /Gy /EHsc /TP] flags: /O2 /MD /Gy /EHsc /TP
 006aa7c0 93 cPropertyManager::Shutdown: complete source, teardown call schedule differs; equiv PASS 76.3% cov (318 valid) [/O2 /MD /Gy /EHsc /TP] flags: /O2 /MD /Gy /EHsc /TP

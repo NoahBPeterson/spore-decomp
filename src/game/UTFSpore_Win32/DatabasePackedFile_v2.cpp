@@ -902,13 +902,14 @@ bool DatabasePackedFile::DeleteRecord()
 // @ 0x006bc6f0
 void* DatabasePackedFile::FUN_006bc6f0(uint32 a, uint32 b)
 {
-    EA::Thread::AutoLock lock(mIndexMutex, &g_mutexParam);
-    void* result;
-    if (mnAccessFlags != 0 || FUN_006bc0a0())
-        result = ((void*(__thiscall*)(void*, uint32, uint32))(*(void***)mpIndex)[0x1c / 4])
-            (mpIndex, a, b);
-    else
-        result = 0;
+    void* result = 0;
+    {
+        EA::Thread::AutoLock lock(mIndexMutex, &g_mutexParam);
+        bool ok = mnAccessFlags != 0 || FUN_006bc0a0();
+        if (ok)
+            return ((void*(__thiscall*)(void*, uint32, uint32))(*(void***)mpIndex)[0x1c / 4])
+                (mpIndex, a, b);
+    }
     return result;
 }
 

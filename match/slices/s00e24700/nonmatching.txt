@@ -1,1 +1,0 @@
-00e24b10 80 container teardown: MSVC keeps mFieldA8 in eax across the popped-item read and picks mFieldA8 for both begin/end compares; original reloads mFieldA8 and uses mFieldA4 in the compares (133 vs 139 bytes)

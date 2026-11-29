@@ -503,7 +503,7 @@ bool cEventModifier::Shutdown() {
     ReleasePrimitives();
     cEventModifierPrimitive** begin = mEventModifiers.mpBegin;
     cEventModifierPrimitive** end = mEventModifiers.mpEnd;
-    eastl_VecInsert(begin, end, 0);
+    eastl_VecInsert(begin, end, (unsigned)((char*)mEventModifiers.mpEnd - (char*)end));
     mEventModifiers.mpEnd -= (end - begin);
     mModifierMap.Clear();
     return true;

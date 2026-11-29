@@ -2968,19 +2968,17 @@ char cSPUIPosse_s00e2_4700::FUN_00e24b10()
     g_pMsgRef = 0;
     ((FnVoid0)(((void**)*(void**)pending)[1]))(pending);
   }
-  if (mFieldA8 != mFieldA4) {
-    do {
-      void* item = mFieldA8[-1].mField04;
-      ((FnVoid0)(((void**)*(void**)item)[0xcc / 4]))(item);
-      mFieldA8 -= 1;
-      ItemNode* e = mFieldA8;
-      void* f4 = e->mField04;
-      if (f4)
-        ((FnVoid0)(((void**)*(void**)f4)[1]))(f4);
-      void* f0 = e->mField00;
-      if (f0)
-        ((FnVoid0)(((void**)*(void**)f0)[1]))(f0);
-    } while (mFieldA8 != mFieldA4);
+  while (mFieldA4 != mFieldA8) {
+    void* item = mFieldA8[-1].mField04;
+    ((FnVoid0)(((void**)*(void**)item)[0xcc / 4]))(item);
+    mFieldA8 -= 1;
+    ItemNode* e = mFieldA8;
+    void* f4 = e->mField04;
+    if (f4)
+      ((FnVoid0)(((void**)*(void**)f4)[1]))(f4);
+    void* f0 = e->mField00;
+    if (f0)
+      ((FnVoid0)(((void**)*(void**)f0)[1]))(f0);
   }
   mLayout.Shutdown(1);
   return 1;
