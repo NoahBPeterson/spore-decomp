@@ -1,0 +1,4 @@
+# 0x00a70df0: c2's choices that make cl 15.00 build retail's bytes from s00a70df0.cpp (tools/c2force/c2force.py)
+scratch @FUN_00a70df0@12 t133 eax
+scratch @FUN_00a70df0@12 t93 edx
+scratch @FUN_00a70df0@12 t148 eax

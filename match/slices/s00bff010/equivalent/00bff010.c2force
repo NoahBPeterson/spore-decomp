@@ -1,0 +1,2 @@
+# 0x00bff010: c2's choices that make cl 15.00 build retail's bytes from s00bff010.cpp (tools/c2force/c2force.py)
+order @FUN_00bff010@8 0 19 < 14 < 15 < 16 < 17 < 18 < 20 < 21 < 22 < 23 < 44 < 45 < 46 < 47 < 48 < 49 < 54
