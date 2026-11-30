@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00e9e8f0  -  incomplete reconstruction: eastl vector<AutoRefCount<T> >::DoInsertValue instantiation for a 4-byte refcounted element (329 bytes; the element copy is an addref/release vcall pair, the shift loop uses the 0x662870 element-move helper and the grow path uses memcpy 0x11e0744); not emitted, so 0 bytes are emitted; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e9ea40  -  incomplete reconstruction: 695-byte per-cell tag/scalar update routine (calls SP::PlanetModel 0xb3d350, DirectionToSurfacePosition 0xb815a0, the Vector3Vec erase 0x9e0480 and the 00e9e4f0 insert); not emitted within budget, so 0 bytes are emitted; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

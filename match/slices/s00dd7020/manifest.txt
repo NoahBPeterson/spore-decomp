@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00dd7020/s00dd7020.cpp  ??0cSPUIEventLog@@QAE@XZ  00dd7020  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

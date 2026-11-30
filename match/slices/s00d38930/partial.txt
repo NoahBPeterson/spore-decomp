@@ -1,7 +1,7 @@
 # va  diff-bytes  reason
 00d38a30  216  tutorial-ref magic-hash switch returning float (noun/terrain calls); not emitted
 00d38f40  180  EA::Random shuffle of the 8-byte global locating table (RandomDoubleUniform + swap); not emitted
-00d39000  110  15-byte jmp thunk to 0x00d39010; chk.py bounds span the following non-slice function; not emitted
+00d39000  110  data: the fingerprint size is wrong. The function is 16 bytes (three loads and a tail jmp to 0x0093b6c0, cSPUILayout getter through +0x68, +0x58); 0x00d39010..0x00d3906d is a separate function (registered as a callback at 0x00d39800 and 0x00ef07d0). Needs a 16-byte fingerprint and a start at 0x00d39010.
 00d39070  346  not emitted
 00d39360  780  not emitted
 00d39670  322  SP::cCreatureModeStrategy::AddStat (avatar stat pipeline); not emitted
