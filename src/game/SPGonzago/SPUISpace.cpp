@@ -6813,23 +6813,21 @@ void SPUISpace::ToggleStarmapFilters(int param)
 // @ 0x01066230
 void SPUISpace::FUN_01066230(char param)
 {
-    uint flag = (uint)this;
-    ((char*)&flag)[0] = 0;
     Win* w = ((GlobalUI_s0106_5c30*)mGlobalUI)->FindWindowByID(0x5d646c8);
+    uint flag;
+    ((char*)&flag)[0] = 0;
     void* planet = (void*)GetActivePlanet_s0106_5c30();
     if (planet) {
         bool k2 = ((cPlanet_s0106_5c30*)planet)->GetToolMode() > 1;
-        bool b1;
         int ctx = GetUniverseContext();
-        if (ctx == 2) b1 = true;
-        else {
-            ctx = GetUniverseContext();
-            if (ctx == 1) {
-                void* inv = ((SimSpaceGame*)GetUFOSimulator_s0106_5c30())->GetPlayerInventory();
-                b1 = (*(char*)((char*)inv + 0x74c) == 0);
-            } else b1 = false;
+        bool b1 = ctx == 2 || (GetUniverseContext() == 1 && (*(char*)((char*)((SimSpaceGame*)GetUFOSimulator_s0106_5c30())->GetPlayerInventory() + 0x74c) == 0));
+        if (k2 && !b1) {
+            ((char*)&flag)[0] = 1;
+            if (param != 0)
+                ((char*)&flag)[0] = 0;
+        } else {
+            ((char*)&flag)[0] = 0;
         }
-        if (k2 && !b1 && param == 0) ((char*)&flag)[0] = 1;
     }
     w->SetShown(2, (int)flag);
 }

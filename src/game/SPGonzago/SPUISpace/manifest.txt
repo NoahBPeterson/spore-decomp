@@ -97,3 +97,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106aa10@cSPUISpace_s0106_a0a0@@QAEXI@Z  0106aa10  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106f540@cSPUISpace_s0106_ea40@@QAEXXZ  0106f540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077ae0@@YGIPAUcSPUILayout_s0107_7470@@@Z  01077ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01066230@SPUISpace@@QAEXD@Z  01066230  /O2 /MD /Gy /TP /Isrc/game/include
