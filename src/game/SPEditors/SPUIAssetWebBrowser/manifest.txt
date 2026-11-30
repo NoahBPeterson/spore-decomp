@@ -8,3 +8,4 @@
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ??1cSPUIAssetWebBrowser@@QAE@XZ  0065ba20  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?rfind@cstring@eastl@@QBEIPBDI@Z  0065bcb0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?HandleMessage@cSPUIAssetWebBrowser@@QAE_NHPAX@Z  0065bd80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?FUN_0065b380@cSPUIAssetWebBrowser@@QAEXXZ  0065b380  /O2 /MD /Gy /TP /Isrc/game/include

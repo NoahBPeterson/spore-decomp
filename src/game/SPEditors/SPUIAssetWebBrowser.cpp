@@ -143,6 +143,7 @@ struct cXHTMLFrameSet {
   void* GetFrame(uint32_t id);
   bool HandleLocationChange(void* win, const wchar_t* url, int a, int b);
   void FUN_00997140();
+  bool FUN_009979f0(void* w, uint32_t id);  // 0x009979f0 (thiscall, two stack args, bool in al)
 };
 struct ILayoutObj {
 virtual void a0();
@@ -286,6 +287,10 @@ class cSPUIAssetWebBrowserBase {
     vt  = (void**)g_13eb938;
   }
 };
+struct AutoRefWin {                      // AutoRefCount<T> holding a window (4 bytes)
+  void* p;
+  void Assign(void* v);                  // 0x00b5f950 AutoRefCount<T>::operator=
+};
 class cSPUIAssetWebBrowser : public cSPUIAssetWebBrowserBase {
  public:
   cXHTMLFrameSet mFrameSet;  // +0x20 (size 0x64)
@@ -293,7 +298,10 @@ class cSPUIAssetWebBrowser : public cSPUIAssetWebBrowserBase {
   bool mActive;      // +0x94
   char pad95[3];
   void* mpParentWin; // +0x98
-  void* mpContentWin;  // +0x9c
+  union {
+    void* mpContentWin;        // +0x9c raw window pointer
+    AutoRefWin mContentRef;    // +0x9c the same field as its AutoRefCount holder
+  };
   FeedList* mpFeedList;  // +0xa0
   int mState;        // +0xa4
   int mA8;           // +0xa8
@@ -447,15 +455,10 @@ void cSPUIAssetWebBrowser::FUN_0065b380()
     return;
   ((ILayoutObj*)w)->a65(this);
   SPUIHelpers_SetWindowAreaToParent(w);
-  if (!FUN_009979f0c(&mFrameSet, 0x61c8dc0)) {
-    m18 = true;
-    return;
+  if (mFrameSet.FUN_009979f0(w, 0x61c8dc0)) {
+    void* frame = mFrameSet.GetFrame((uint32_t)g_152657c);
+    mContentRef.Assign(frame ? (char*)frame + 4 : 0);
   }
-  void* frame = mFrameSet.GetFrame((uint32_t)g_152657c);
-  if (frame)
-    AutoRef_assign_0xb5f950(&mpContentWin, (char*)frame + 4);
-  else
-    AutoRef_assign_0xb5f950(&mpContentWin, 0);
   m18 = true;
 }
 
