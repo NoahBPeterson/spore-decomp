@@ -1,0 +1,2 @@
+# 0x00e624b0: c2's choices that make cl 15.00 build retail's bytes from s00e61e20.cpp (tools/c2force/c2force.py)
+reg ?sErasePartsCacheEntry@@YAXH@Z game edi

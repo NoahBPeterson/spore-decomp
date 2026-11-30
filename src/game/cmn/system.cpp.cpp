@@ -110,7 +110,9 @@ struct Node
 {
     Node* pnext;               // +0x0
     u32   m_id;                // +0x4
-    u8    pad1[0x1c];
+    u8    pad1[6];             // +0x8
+    u8    m_tag;               // +0xe
+    u8    pad2[0x15];          // +0xf
 };
 struct System
 {
@@ -538,20 +540,23 @@ Node* NodeList::find(u32 id)
 // @ 0x0112cd60
 Node* NodeList::insert(Node* e)
 {
-    u32 id = *(u32*)((char*)e + 0x28);
-    for (Node* n = m_head; n != 0; n = n->pnext)
+    NodeOwner_s0112cd30* ent = (NodeOwner_s0112cd30*)e;
+    Node* n = m_head;
+    while (n != 0)
     {
-        if (n->m_id == id)
-            return (Node*)((char*)n - 0x24);
+        NodeOwner_s0112cd30* owner = (NodeOwner_s0112cd30*)((char*)n - 0x24);
+        n = n->pnext;
+        if (owner->link.m_id == ent->link.m_id)
+            return (Node*)owner;
     }
 
-    Node* node = (Node*)((char*)e + 0x24);
+    Node* node = &ent->link;
     node->pnext = m_head;
     if (m_tail == 0)
         m_tail = node;
     ++m_count;
     m_head = node;
-    *(u8*)((char*)e + 0x32) = m_tag;
+    ent->link.m_tag = m_tag;
     ++m_tag;
     return e;
 }

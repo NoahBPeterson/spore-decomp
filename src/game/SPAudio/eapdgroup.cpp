@@ -8,6 +8,7 @@
 extern int   gEmptyA;               // 0x16758a0
 extern void* gVtblA52b40;                           // 0x1403934
 #include <math.h>
+#include <intrin.h>
 
 // ---- items of slice s00a52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int   gOutletCount;          // 0x167545c
@@ -190,14 +191,16 @@ int __fastcall FUN_00a52bb0(void* self)
 }
 
 // @ 0x00a52bc0
-void __thiscall IdxVec::Get(t_symbol* out, unsigned idx)
+void __thiscall IdxVec::Get(t_symbol* __restrict out, unsigned idx)
 {
-  out->s_name = gEmptySymbol.s_name;
+  const char* emptyName = *(const char* const*)&gEmptySymbol;
+  out->s_name = emptyName;
+  unsigned count = (unsigned)((end - begin) >> 3);
   out->s_thing = gEmptyA;
-  int n = (int)(end - begin) >> 3;
-  if (idx < (unsigned)n) {
-    out->s_name = *(const char**)(begin + idx * 8);
-    out->s_thing = *(int*)(begin + idx * 8 + 4);
+  if (idx < count) {
+    const t_symbol* e = (const t_symbol*)(begin + idx * 8);
+    out->s_name = e->s_name;
+    out->s_thing = e->s_thing;
   }
 }
 

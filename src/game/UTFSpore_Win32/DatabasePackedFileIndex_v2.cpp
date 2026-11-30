@@ -261,12 +261,15 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() con
     uint32* p = ((uint32 *)mIndex.mpBucketArray);
     uint32 node = *p;
     if (node == 0) {
-        do {
+        ++p;
+        while (*p == 0) {
             ++p;
-            node = *p;
-        } while (node == 0);
+        }
+        node = *p;
     }
-    uint32 end = ((uint32 *)mIndex.mpBucketArray)[mIndex.mnBucketCount];
+    uint32 count = mIndex.mnBucketCount;
+    _ReadWriteBarrier();
+    uint32 end = ((uint32 *)mIndex.mpBucketArray)[count];
     uint64 best = 0;
     while (node != end) {
         uint64 v = *(uint64*)(node + 0x10) + (uint64)*(uint32*)(node + 0x18);
@@ -288,12 +291,15 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetAllocatedBytes() const
     uint32* p = ((uint32 *)mIndex.mpBucketArray);
     uint32 node = *p;
     if (node == 0) {
-        do {
+        ++p;
+        while (*p == 0) {
             ++p;
-            node = *p;
-        } while (node == 0);
+        }
+        node = *p;
     }
-    uint32 end = ((uint32 *)mIndex.mpBucketArray)[mIndex.mnBucketCount];
+    uint32 count = mIndex.mnBucketCount;
+    _ReadWriteBarrier();
+    uint32 end = ((uint32 *)mIndex.mpBucketArray)[count];
     uint64 sum = 0;
     while (node != end) {
         sum += (uint64)*(uint32*)(node + 0x18);
@@ -320,12 +326,15 @@ void EA::ResourceMan::PFIndexModifiable::SetIsSaved()
     uint32* p = ((uint32 *)mIndex.mpBucketArray);
     uint32 node = *p;
     if (node == 0) {
-        do {
+        ++p;
+        while (*p == 0) {
             ++p;
-            node = *p;
-        } while (node == 0);
+        }
+        node = *p;
     }
-    uint32 end = ((uint32 *)mIndex.mpBucketArray)[mIndex.mnBucketCount];
+    uint32 count = mIndex.mnBucketCount;
+    _ReadWriteBarrier();
+    uint32 end = ((uint32 *)mIndex.mpBucketArray)[count];
     if (node != end) {
         do {
             *(uint8*)(node + 0x22) = 1;

@@ -7,6 +7,7 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_1400934[];
 extern "C" char g_1400944[];
+extern "C" void FUN_00623f40();
 
 #include "game/types.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
@@ -64,14 +65,15 @@ struct MissingPage_s0067_1840 {
 // @ 0x006715d0
 MissingPage::MissingPage()
 {
-    *(void**)((char*)this + 4) = (void*)0x13ec458;
+    *(void**)((char*)this + 4) = (void*)g_13ec458;
     m8 = 0;
-    ((FrameSet*)((char*)this + 0xc))->Ctor((void*)0x623f40);
-    *(void**)this = (void*)0x1400944;
-    *(void**)((char*)this + 4) = (void*)0x1400934;
     _ReadWriteBarrier();
+    *(void**)this = (void*)g_1400944;
+    *(void**)((char*)this + 4) = (void*)g_1400934;
+    ((FrameSet*)((char*)this + 0xc))->Ctor((void*)FUN_00623f40);
     mpContentWin = 0;
     mpXHTMLWin = 0;
+    _ReadWriteBarrier();
     ((FnV1)((VObj*)((char*)this + 0xc))->vt[0])((char*)this + 0xc);
 }
 

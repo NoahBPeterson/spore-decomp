@@ -503,15 +503,14 @@ ResCacheEntry_6afa10::~ResCacheEntry_6afa10()
 // @ 0x006afa90
 void* CAfa90::Query(int iid)
 {
-    if (iid == 0x498d9c1)
-        return (char*)this - 4;
-    if (iid == 0xee3f516e) {
-        if (this != (CAfa90*)4 && this != 0)
+    if (iid != 0x498d9c1) {
+        if (iid == 0xee3f516e && (char*)this - 4 != 0 && this != 0)
             return this;
+        int* x = *(int**)((char*)this + 8);
+        void** p = (void**)((char*)x + 4);
+        return ((void*(__thiscall*)(void*, int))(*(void***)p)[3])(p, iid);
     }
-    int* x = *(int**)((char*)this + 8);
-    void** p = (void**)((char*)x + 4);
-    return ((void*(__thiscall*)(void*, int))(*(void***)p)[3])(p, iid);
+    return (char*)this - 4;
 }
 
 // @ 0x006afae0

@@ -2019,9 +2019,9 @@ namespace SP {
 void cResizableObjectPoolT::GetObject(uint32_t id)
 {
     id &= 0xbfffffff;
+    uint32_t idx = (uint32_t)mLastIndex & 0x3fffffffu;
     cTribeFightSlots* s = mpData + id;
-    s->mIndex = mLastIndex;
-    s->mUsed = 1;
+    s->mFlags = (s->mFlags & 0xc0000000u) | idx | 0x80000000u;
     mLastIndex = id;
     if (mFreeIndex == (int)id)
         mFreeIndex = NextFree((int)id);
