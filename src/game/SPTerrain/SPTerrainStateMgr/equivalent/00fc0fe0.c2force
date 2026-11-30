@@ -1,0 +1,2 @@
+# 0x00fc0fe0: c2's choices that make cl 15.00 build retail's bytes from SPTerrainStateMgr.cpp (tools/c2force/c2force.py)
+reg ?ResetTerrainGlobals@@YAXXZ t307 edi

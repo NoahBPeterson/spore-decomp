@@ -1,0 +1,2 @@
+# 0x008b6400: c2's choices that make cl 15.00 build retail's bytes from sniffer.cpp (tools/c2force/c2force.py)
+reg ?IsPFR@@YAHPAUInputStream@@@Z s edi

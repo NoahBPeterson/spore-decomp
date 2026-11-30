@@ -1,0 +1,4 @@
+# 0x00976770: c2's choices that make cl 15.00 build retail's bytes from Grid.cpp (tools/c2force/c2force.py)
+reg ?EraseRow@CellsMatrix@@QAEXPAPAURBN@UTFWinControls@EA@@PAU234@@Z node edi
+scratch ?EraseRow@CellsMatrix@@QAEXPAPAURBN@UTFWinControls@EA@@PAU234@@Z t149 eax
+order ?EraseRow@CellsMatrix@@QAEXPAPAURBN@UTFWinControls@EA@@PAU234@@Z 0 17 < 14

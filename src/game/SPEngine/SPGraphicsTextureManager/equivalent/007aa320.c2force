@@ -1,0 +1,4 @@
+# 0x007aa320: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsTextureManager.cpp (tools/c2force/c2force.py)
+reg ?Clear@JobSlots@@QAEXXZ cur ecx
+scratch ?Clear@JobSlots@@QAEXXZ t248 edx
+order ?Clear@JobSlots@@QAEXXZ 3 4 < 3

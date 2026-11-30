@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s0115b540/s0115b540.cpp  ?LoadBitRegisterB@HELPER_CMpegLayer3B@core@audio@rw@@QAEXXZ  0115b540  /O2 /MD /Gy /EHsc /TP

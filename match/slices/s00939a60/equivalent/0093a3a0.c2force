@@ -1,0 +1,2 @@
+# 0x0093a3a0: c2's choices that make cl 15.00 build retail's bytes from s00939a60.cpp (tools/c2force/c2force.py)
+order ?GetElapsedTimeFloat@Stopwatch@@QAE_JXZ 1 5 < 4

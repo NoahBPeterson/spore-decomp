@@ -1,0 +1,2 @@
+# 0x00a34930: c2's choices that make cl 15.00 build retail's bytes from AudioVoiceContainer.cpp (tools/c2force/c2force.py)
+scratch ?DoInsertValue@BindingVector@Audio@EA@@QAEXPAUtBinding_s00a3_3ee0@23@ABU423@@Z t240 ecx

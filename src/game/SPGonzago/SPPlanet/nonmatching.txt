@@ -102,3 +102,4 @@
 00c704a0 193 WEAK cdecl(SimCivObject* self,int,int,int,float): GetKeyMaybe key match, then drains each city's value by the running amount (AddValue(-min(value,amount))). 368 valid inputs, 17.6% coverage (need 60%); the harness rarely reaches the key-match path.
 00c705c0 196 WEAK cdecl(SimCivObject* self,int): sums every city value into a float total while draining the budget. 202 valid inputs, 34.6% coverage (need 60%); same sparse-vector coverage limit.
 01317d30 833 complete: tree-spawner attribute table, not byte-exact (compiler scheduling and hoisted-constant register choice differ; guards/statics emulated by hand)
+00b00150 18 schedule: c2force-equivalent (schedule directives give retail's bytes); (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cSplitSerializer::Reset: body matches except that this build hoists the mpReader/mpWriter loads above the three zero stores. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -1,0 +1,2 @@
+# 0x00a5ac40: c2's choices that make cl 15.00 build retail's bytes from eapdconnective.cpp (tools/c2force/c2force.py)
+reg ?pack_bang@Eapd@Audio@EA@@YAXPAUPackObj@123@@Z list ebx

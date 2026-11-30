@@ -1,0 +1,2 @@
+# 0x00b6c180: c2's choices that make cl 15.00 build retail's bytes from _at_00b60000.cpp (tools/c2force/c2force.py)
+reg ?CleanupUICtx@@YAXH@Z pCtx edi

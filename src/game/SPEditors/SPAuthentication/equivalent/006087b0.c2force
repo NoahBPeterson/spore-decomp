@@ -1,0 +1,2 @@
+# 0x006087b0: c2's choices that make cl 15.00 build retail's bytes from SPAuthentication.cpp (tools/c2force/c2force.py)
+reg ?Init@cAuthManager_s0060_87b0@Pollen@SP@@UAE_NXZ this edi

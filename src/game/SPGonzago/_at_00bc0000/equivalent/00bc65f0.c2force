@@ -1,0 +1,3 @@
+# 0x00bc65f0: c2's choices that make cl 15.00 build retail's bytes from _at_00bc0000.cpp (tools/c2force/c2force.py)
+reg ?CreateEntryCopy@SimClass@@QAEHPBUSub@@PBUV3_s00bc_6360@@1@Z src edi
+order ?CreateEntryCopy@SimClass@@QAEHPBUSub@@PBUV3_s00bc_6360@@1@Z 0 22 < 17 < 20 < 24 < 25 < 19

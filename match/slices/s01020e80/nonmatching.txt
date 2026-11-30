@@ -11,3 +11,4 @@
                and register reselection differ. flags /O2 /MD /Gy /TP /arch:SSE
                and the FUN_00c8b360 tail differ. flags /O2 /MD /Gy /TP /arch:SSE
                stores schedule differently. flags /O2 /MD /Gy /TP /arch:SSE
+01021420 15 regalloc: c2force-equivalent (regalloc directives give retail's bytes); insertion-heap sort: approximate (difftest timed out); the

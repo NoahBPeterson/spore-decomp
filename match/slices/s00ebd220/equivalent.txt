@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00ebd220/s00ebd220.cpp  ?FUN_00ebd220@cAnimViewer@@QAEXXZ  00ebd220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

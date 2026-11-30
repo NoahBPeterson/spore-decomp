@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00b2a8d0/s00b2a8d0.cpp  ?ConstructTiles@@YAPAUcDistributeTile@@PBU1@0PAU1@@Z  00b2ad40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
