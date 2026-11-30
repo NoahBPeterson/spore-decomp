@@ -2018,18 +2018,15 @@ Vec3* FUN_00d9a4a0(Vec3* out, void* a2, void* obj)
 bool FUN_00d9a9c0(void* a1, void* a2)
 {
     char* p = (char*)a1;
-    if (*(int*)(p + 0x64) == 0) return true;
-    {
-        void* inner = *(void**)(p + 0x64);
+    if (*(int*)(p + 0x64) != 0) {
+        void* inner = *(void* volatile*)(p + 0x64);
         if (inner != 0) {
             void* got = ((IObj*)inner)->Find(0x17f243b);
             if (got != 0) {
                 if (((IObj2*)got)->Query()) return false;
-                if (got == a2) return false;
+                if (a2 == got) return false;
             }
         }
-    }
-    {
         void* q = *(void**)(p + 0x90);
         if (q != 0 && *(int*)((char*)q + 8) == 0x2e81370) return false;
     }
@@ -2573,18 +2570,17 @@ void __cdecl FUN_00d9d800(void* owner)
 // @ 0x00d9d840
 int S::FUN_00d9d840(int idx)
 {
-  unsigned* p = *(unsigned**)this;
-  p += idx * 0x84;
-  bool b30 = ((((unsigned)*p) >> 0x1e) & 1) != 0;
-  if (b30) return 0x3fffffff;
+  unsigned* base = *(unsigned**)this;
+  u8 first = (u8)(base[idx * 0x84] >> 0x1e);
+  if (first & 1) return 0x3fffffff;
+  u8 lo;
   do {
-    p += 0x84;
     ++idx;
-    bool b31 = ((((unsigned)*p) >> 0x1f) & 1) != 0;
-    if (!b31) return idx;
-    _ReadWriteBarrier();
-    b30 = ((((unsigned)*p) >> 0x1e) & 1) != 0;
-  } while (!b30);
+    unsigned v = base[idx * 0x84];
+    u8 hi = (u8)(v >> 0x1f);
+    if (!(hi & 1)) return idx;
+    lo = (u8)(v >> 0x1e);
+  } while ((lo & 1) == 0);
   return 0x3fffffff;
 }
 
@@ -2611,8 +2607,7 @@ void __cdecl FUN_00d9d8d0(int* out, int* src, int* end, int* dst)
     do {
       if (d != 0) {
         d->a = s->a;
-        d->f[0] = s->f[0]; d->f[1] = s->f[1]; d->f[2] = s->f[2]; d->f[3] = s->f[3];
-        d->f[4] = s->f[4]; d->f[5] = s->f[5]; d->f[6] = s->f[6];
+        for (int k = 0; k < 7; ++k) d->f[k] = s->f[k];
       }
       ++s;
       ++d;
@@ -2696,19 +2691,20 @@ void __cdecl FUN_00d9da80(HeapNode_d9da80** first, int top, int n, int i,
 // @ 0x00d9db30
 void __cdecl FUN_00d9db30(void* src, void* end, void* dst)
 {
-  Elem20* s = (Elem20*)src;
-  Elem20* e = (Elem20*)end;
-  Elem20* d = (Elem20*)dst;
-  if (s != e) {
-    do {
-      if (d != 0) {
-        d->a = s->a;
-        d->f[0] = s->f[0]; d->f[1] = s->f[1]; d->f[2] = s->f[2]; d->f[3] = s->f[3];
-        d->f[4] = s->f[4]; d->f[5] = s->f[5]; d->f[6] = s->f[6];
-      }
-      ++s;
-      ++d;
-    } while (s != e);
+  char* s = (char*)src;
+  char* e = (char*)end;
+  char* d = (char*)dst;
+  while (s != e) {
+    if (d) {
+      int a = *(int*)s;
+      *(int*)d = a;
+      float* sf = (float*)(s + 4);
+      float* df = (float*)(d + 4);
+      df[0] = sf[0]; df[1] = sf[1]; df[2] = sf[2]; df[3] = sf[3];
+      df[4] = sf[4]; df[5] = sf[5]; df[6] = sf[6];
+    }
+    s += 0x20;
+    d += 0x20;
   }
 }
 
@@ -2717,7 +2713,8 @@ void __cdecl FUN_00d9dc80(void* self0, int a, int b, int c, int d, void* block)
 {
   char* self = (char*)self0;
   char* blk = (char*)block;
-  if (((*(unsigned*)(self + 0xb58) >> 9) & 1) == 0)
+  bool busy = (((*(unsigned*)(self + 0xb58) >> 9) & 1) != 0);
+  if (!busy)
     ((void (__thiscall*)(void*, void*, void*, void*))VFn(self, 0x84))(self, 0, 0, 0);
   ((void (__thiscall*)(void*, int, int))FUN_00bc98f0)((void*)(*(int*)(self + 0xb4c) + 8), 0x10000000, 0);
   ((void (__thiscall*)(void*))FUN_00c0ba10)(self);
