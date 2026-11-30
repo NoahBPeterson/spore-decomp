@@ -389,8 +389,9 @@ void __fastcall ShaderMsgHandler_Init(ShaderMsgHandler* self)
     self->mCallback = (void*)0x1499ca8;
     self->mMsg = 1;
     self->mUserData = 0;
-    if (server != 0 && self != 0)
-        ((VfnVUI)(*(void***)server)[0x24 / 4])(server, self, 0xf62def);
+    ShaderMsgHandler* pSelf = self;
+    if (server != 0 && pSelf != 0)
+        ((VfnVUI)(*(void***)server)[0x24 / 4])(server, pSelf, 0xf62def);
     RegisterShaderDataInfo((cShaderManager*)self);
 }
 

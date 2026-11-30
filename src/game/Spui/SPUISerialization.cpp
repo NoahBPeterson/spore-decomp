@@ -471,19 +471,18 @@ int __stdcall LookupCode(const unsigned short* key)
 Value20* SerializeHelper::NewArrayValue(int count)
 {
   if (count == 0) return 0;
-  uint32_t size = count * 0x20;
-  uint32_t aligned = (size + 7) & 0xfffffff8u;
-  if ((int)(mTemp.mLimit - mTemp.mCur) - (int)aligned < 0) {
-    if (!mTemp.Grow(aligned)) {
-      memset((void*)0, 0, size);
+  uint32_t size = (count * 0x20 + 7) & 0xfffffff8u;
+  TempAlloc* pAlloc = &mTemp;
+  if ((int)(pAlloc->mLimit - size) - (int)pAlloc->mCur < 0) {
+    if (!pAlloc->Grow(size)) {
+      memset((void*)0, 0, count * 0x20);
       return 0;
     }
   }
-  Value20* p = (Value20*)mTemp.mCur;
-  uint32_t nxt = (uint32_t)p + aligned;
-  mTemp.mCur = nxt;
-  mTemp.mCur2 = nxt;
-  memset(p, 0, size);
+  Value20* p = (Value20*)pAlloc->mCur;
+  pAlloc->mCur = (uint32_t)p + size;
+  pAlloc->mCur2 = (uint32_t)p + size;
+  memset(p, 0, count * 0x20);
   return p;
 }
 
