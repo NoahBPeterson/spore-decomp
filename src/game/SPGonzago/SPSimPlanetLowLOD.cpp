@@ -1616,13 +1616,12 @@ void __fastcall FUN_00c7fab0(void* self, void* dummy, s32 dt)
 void __fastcall FUN_00c7fdd0(void* self, void* dummy)
 {
   (void)dummy;
-  *(void**)self = (void*)0x14733a8;
-  *(void**)((char*)self + 4) = (void*)0x1473398;
-  *(void**)((char*)self + 0x34) = (void*)0x1473388;
   {
     NukeC* tree = (NukeC*)((char*)self + 0x20a0);
-    void* node = ((void**)((char*)self + 0x20a0))[3];
-    tree->DoNukeSubtree(node);
+    *(void**)self = (void*)0x14733a8;
+    *(void**)((char*)self + 4) = (void*)0x1473398;
+    *(void**)((char*)self + 0x34) = (void*)0x1473388;
+    tree->DoNukeSubtree(((void**)((char*)self + 0x20a0))[3]);
   }
   {
     char* ht = (char*)self + 0x2080;

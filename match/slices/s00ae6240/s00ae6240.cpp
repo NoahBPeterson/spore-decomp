@@ -449,45 +449,49 @@ cCitySimulator::~cCitySimulator()
 // @ 0x00ae6bd0
 VecT* VecT::assign(const VecT* src)
 {
-    VecT* const self = this;
-    if (src == self)
-        return self;
+    if (src == this)
+        return this;
     const int n = (int)(src->mpEnd - src->mpBegin);
-    if ((unsigned)n > (unsigned)(self->mpCapacity - self->mpBegin)) {
-        IRefA** const pNew = (IRefA**)self->allocCopy(n, src->mpBegin, src->mpEnd);
-        vec_destroy_range(self->mpBegin, self->mpEnd);
-        if (self->mpBegin != 0 && ((int*)self->mpBegin)[-1] != 0)
-            operator delete[](self->mpBegin);
-        self->mpCapacity = pNew + n;
-        self->mpEnd = pNew + n;
-        self->mpBegin = pNew;
-        return self;
+    if ((unsigned)n > (unsigned)(mpCapacity - mpBegin)) {
+        IRefA** const pNew = (IRefA**)allocCopy(n, src->mpBegin, src->mpEnd);
+        vec_destroy_range(mpBegin, mpEnd);
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        mpCapacity = pNew + n;
+        mpEnd = pNew + n;
+        mpBegin = pNew;
+        return this;
     }
-    const int cap = (int)(self->mpEnd - self->mpBegin);
+    const int cap = (int)(mpEnd - mpBegin);
     if ((unsigned)n > (unsigned)cap) {
-        vec_copy_assign(src->mpBegin, src->mpBegin + cap, self->mpBegin);
-        IRefA** mid = self->mpBegin + cap;
-        vec_copy_construct(&mid, src->mpBegin + cap, src->mpEnd, self->mpEnd);
-        self->mpEnd = self->mpBegin + n;
-        return self;
+        vec_copy_assign(src->mpBegin, src->mpBegin + cap, mpBegin);
+        IRefA** mid = mpBegin + cap;
+        vec_copy_construct(&mid, src->mpBegin + cap, src->mpEnd, mpEnd);
+        mpEnd = mpBegin + n;
+        return this;
     }
-    IRefA** const pEnd = vec_copy_assign(src->mpBegin, src->mpEnd, self->mpBegin);
-    vec_destroy_range(pEnd, self->mpEnd);
-    self->mpEnd = self->mpBegin + n;
-    return self;
+    IRefA** const pEnd = vec_copy_assign(src->mpBegin, src->mpEnd, mpBegin);
+    vec_destroy_range(pEnd, mpEnd);
+    mpEnd = mpBegin + n;
+    return this;
 }
 
 // @ 0x00ae6cc0
 void VecT::erase(IRefA** first, IRefA** last)
 {
-    IRefA** const pLast = last;
     IRefA** const pFirst = first;
-    IRefA** p = vec_copy_assign(pLast, mpEnd, pFirst);
+    IRefA** const pLast = last;
+    IRefA** const copyEnd = vec_copy_assign(pLast, mpEnd, pFirst);
     IRefA** const end = mpEnd;
-    for (; p < end; ++p)
-        if (*p != 0)
-            (*p)->Release();
-    mpEnd += pFirst - pLast;
+    IRefA** p = copyEnd;
+    if (copyEnd < end) {
+        do {
+            if (*p != 0)
+                (*p)->Release();
+            ++p;
+        } while (p < end);
+    }
+    mpEnd -= pLast - pFirst;
 }
 
 // @ 0x00ae6e70
@@ -560,10 +564,9 @@ void CollectSubsystemA(void* db, IQuery0C* noun)
 void cCitySimulator::AddSubsystem(IQuery04* noun)
 {
     if (*((char*)this + 0x3c) != 0) {
-        IRefA* tmp = (IRefA*)noun;
         if (noun != 0)
-            noun->AddRef();
-        mV1.push_back(tmp);
+            ((IRefA*)noun)->AddRef();
+        mV1.push_back((IRefA*)noun);
         if (noun != 0)
             ((IRefA*)noun)->Release();
         return;

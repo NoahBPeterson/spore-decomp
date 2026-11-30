@@ -14,6 +14,7 @@ void MirrorSagittalContextTarget(uint32_t* src, uint32_t* dst);
 // @ 0x009b0280
 void __cdecl nSPCreatureAnim::MirrorSagittalContextTarget(uint32_t* src, uint32_t* dst)
 {
+  
   dst[0] = src[0];
   dst[1] = src[1];
   dst[2] = src[2];
@@ -31,7 +32,7 @@ void __cdecl nSPCreatureAnim::MirrorSagittalContextTarget(uint32_t* src, uint32_
     else if (f == 8)
       f = 4;
   }
-  uint32_t v = (dst[0] & 0xfffdfff3) | f;
+  dst[0] = (dst[0] & 0xfffdfff3) | f;
 
   uint32_t g = src[0] & 0xe000;
   if (g == 0x2000)
@@ -39,5 +40,5 @@ void __cdecl nSPCreatureAnim::MirrorSagittalContextTarget(uint32_t* src, uint32_
   else if (g == 0x4000)
     g = 0x2000;
 
-  dst[0] = (v & 0xffff1fff) | g;
+  dst[0] = (dst[0] & 0xffff1fff) | g;
 }

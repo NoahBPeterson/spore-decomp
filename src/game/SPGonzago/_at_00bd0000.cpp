@@ -1091,8 +1091,9 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
 }
 
 // @ 0x00bd2560
-void __fastcall Fn_00bd2560(cFlattenOuter* pOuter, void* pEdx, cStr8* pStr)
+void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
 {
+    cFlattenOuter* pOuter = (cFlattenOuter*)((char*)pInner - 0x34);
     cPair buffer[64];
     cPairVec vec;
     vec.mpBegin = buffer;
