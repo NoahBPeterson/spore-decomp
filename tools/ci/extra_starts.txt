@@ -61,3 +61,4 @@
 013cb860  # after 0x013cb850: it ends in `jmp 0x11e2080`, int3 padding to the 16-byte boundary (#705)
 013cb8b0  # after 0x013cb8a0: it ends in `jmp 0x11e2080`, int3 padding to the 16-byte boundary (#705)
 013cb960  # after 0x013cb950: it ends in `jmp 0x11e2080`, int3 padding to the 16-byte boundary (#705)
+00d39010  # 94-byte callback after the 16-byte getter at 0x00d39000 (pushed as a function pointer at 0x00d3a7f1 and 0x00ef1056); 0x00d39000 ends at its tail jmp (#805)
