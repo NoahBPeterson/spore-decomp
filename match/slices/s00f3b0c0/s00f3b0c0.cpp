@@ -502,24 +502,25 @@ void FUN_00f3b710(int* key) {
 // @ 0x00f3bc20
 // ---------------------------------------------------------------------------
 void cSim::FUN_00f3bc20(int param) {
-    int n = (*(int*)(*(int*)((char*)this + 0x10) + 0x240) -
-             *(int*)(*(int*)((char*)this + 0x10) + 0x23c)) / 0x534;
+    int* vec = (int*)(*(int*)((char*)this + 0x10) + 0x23c);
+    int n = (vec[1] - vec[0]) / 0x534;
     if (n == 0) return;
     int off = 0;
+    int cnt = n;
     do {
         int base = *(int*)(*(int*)((char*)this + 0x10) + 0x23c);
-        int p = *(int*)(base + 0x84 + off);
-        int end = base + off + 0x88;
-        if (p != end) {
+        int elem = base + off;
+        int p = *(int*)(elem + 0x84);
+        if (p != *(int*)(elem + 0x88)) {
             do {
                 if (*(int*)(p + 4) == param) *(int*)(p + 4) = -1;
                 if (*(int*)(p + 8) == param) *(int*)(p + 8) = -1;
                 p += 0x188;
-            } while (p != end);
+            } while (p != *(int*)(elem + 0x88));
         }
         off += 0x534;
-        n--;
-    } while (n != 0);
+        cnt--;
+    } while (cnt != 0);
 }
 
 // ---------------------------------------------------------------------------
