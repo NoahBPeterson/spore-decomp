@@ -265,13 +265,13 @@ def offsets_removed(sha, done=None):
     return {va for va, n in before.items() if va in after and after[va] < n and (done is None or va in done)}
 
 
-CREDIT_VERSION = "2"   # bump when pr_facts changes what it records; readability.py's hash is part of the key too
+CREDIT_VERSION = "3"   # bump when pr_facts changes what it records; readability.py's hash is part of the key too
 
 
 def pr_facts(sha):
     """What one merge changed, from git alone (so it never changes once merged and is cached by merge sha): the manifest
     and equivalent.txt rows it added and removed, which of them were already byte-exact (or equivalent) in its first
-    parent, which were shape-only rows there, and the functions whose readability counters it lowered that matched
+    parent (and which removed equivalent rows were byte-exact there), which were shape-only rows there, and the functions whose readability counters it lowered that matched
     before it. None when the merge is not in the history."""
     try:
         diff = git("diff", "%s^" % sha, sha, "--unified=0", "--", "match", "src/game")
@@ -293,7 +293,7 @@ def pr_facts(sha):
     except (subprocess.CalledProcessError, ValueError, IndexError):
         readable = set()
     return {"added": added, "removed": removed, "pb": present_before(sha, net), "shaped": shape_before(sha, net),
-            "eadded": eadded, "eremoved": eremoved,
+            "eadded": eadded, "eremoved": eremoved, "ebx": present_before(sha, eremoved - eadded),
             "epb": present_before(sha, enet) | present_before(sha, enet, EQUIV_RE), "readable": readable}
 
 
@@ -324,7 +324,9 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
     # A function is credited to the first merged pull request that added it, until a later merge removes it: a reverted
     # pull request loses its credit, and one that lands the same work again gets it. Equivalent rows (equivalent.txt:
     # proven or c2force-equivalent) are credited the same way, apart from byte-exact ones (decision 2026-11-12): not
-    # when the function was already byte-exact or equivalent before the merge.
+    # when the function was already byte-exact or equivalent before the merge. That credit stays when a later merge
+    # makes the function byte-exact (which also earns that merge its byte-exact credit, and deletes the now stale
+    # equivalent row); only removing the row while the function is not byte-exact, a revert, takes it back.
     owner, named, eowner, readable, rows = {}, {}, {}, {}, []
     for p in sorted(json.load(open(prs_path)), key=lambda p: p.get("mergedAt") or ""):
         sha = (p.get("mergeCommit") or {}).get("oid")
@@ -339,7 +341,7 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
         for v in removed - added:
             owner.pop(v, None)
             named.pop(v, None)
-        for v in f["eremoved"] - f["eadded"]:
+        for v in f["eremoved"] - f["eadded"] - f["added"] - f["ebx"]:
             eowner.pop(v, None)
         # a function that was already byte-exact somewhere before the merge (a migration moving it from its slice's
         # manifest into its module's, rows pushed before contributions opened) is not new work
@@ -358,7 +360,7 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
     for p in rows:
         mine = [v for v, n in owner.items() if n == p["number"]]
         new = [v for v in mine if v not in oss]
-        eq = [v for v, n in eowner.items() if n == p["number"] and v not in done]
+        eq = [v for v, n in eowner.items() if n == p["number"]]
         out.append({"n": p["number"], "who": (p.get("author") or {}).get("login", "?"), "when": (p.get("mergedAt") or "")[:10],
                     "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": len(readable.get(p["number"], set()) | {v for v, n in named.items() if n == p["number"]}),
                     "ef": len(eq), "eb": sum(fps[v] for v in eq), "model": model_field(p.get("body"))[:48]})
@@ -625,7 +627,8 @@ def build(out, prs_path, repo, credit_cache=None):
                  'proven equivalent (a machine-checked proof that its different bytes behave identically) or '
                  'c2force-equivalent (its source builds retail\'s exact bytes once a few of the compiler\'s register '
                  'or ordering choices are forced). They are counted apart from byte-exact functions, and a function '
-                 'that later becomes byte-exact moves to that pull request\'s functions column.</p>')
+                 'that later becomes byte-exact keeps this credit, and also counts as a function for the pull request that '
+                 'made it byte-exact.</p>')
     b.append('<h2>Help</h2><p>Hundreds of functions are only a few bytes from a match. <a href="join.html">Start here</a>.</p>')
 
     join = """<h1>Join</h1><p class="lede">Pick a function whose C++ is already written but compiles a few bytes off,
