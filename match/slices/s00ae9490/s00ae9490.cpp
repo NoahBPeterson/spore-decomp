@@ -8,7 +8,8 @@
 // virtual-dispatch helpers) because the original is VS2008 /O2 code whose register
 // allocation and EASTL inlining are reproduced only approximately.
 //
-// Flags: default VS2008 (/O2 /MD /Gy /EHsc /TP).
+// Flags: default VS2008 (/O2 /MD /Gy /EHsc /TP) plus /arch:SSE, which retail
+// uses for the int-to-float conversions in FUN_00ae9590 (cvtsi2ss).
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb938[];
@@ -245,9 +246,10 @@ struct EntryList50 { void FUN_00aea170(); };      // 0x00aea170 (thiscall)
 // @ 0x00ae9490
 void* SpaceTool::FindBest(int a, int b, int c)
 {
-    int n = *(int*)((char*)this + 0x28) - *(int*)((char*)this + 0x24) >> 2;
+    int n = (int)(mpVecEnd - mpVecBegin);
     int bestPriority = -1;
     void* best = 0;
+    _ReadWriteBarrier();
     for (int i = 0; i < n; ++i)
     {
         void* e = mpVecBegin[i];
@@ -305,16 +307,18 @@ void* SpaceTool::FindBestByPlanet(int a, int b, int c)
 void FUN_00ae9590(int* p)
 {
     int token = p[0xf];
-    if (token == 0x4fc08a9e)
+    if (token != 0x4fc08a9e)
+    {
+        if (token == 0x7fc02fbc)
+        {
+            *(float*)((char*)g_translator + 0x40) =
+                (float)GetSpaceRelationshipTuning()->FUN_010407d0((int)SP_StarManager()->FUN_00ba9370(p[6]));
+        }
+    }
+    else
     {
         TuningObj* t = GetSpaceRelationshipTuning();
         *(float*)((char*)g_translator + 0x40) = (float)t->m90;
-    }
-    else if (token == 0x7fc02fbc)
-    {
-        void* empire = SP_StarManager()->FUN_00ba9370(p[6]);
-        TuningObj* t = GetSpaceRelationshipTuning();
-        *(float*)((char*)g_translator + 0x40) = (float)t->FUN_010407d0((int)empire);
     }
     if (world(2))
     {
@@ -344,9 +348,9 @@ E12* E12::Init(u32 a_, u32 b_, void* p_)
 // @ 0x00ae9680
 bool E12::Write(void* stream)
 {
+    u32 v = a;
     void* inner = vt0(stream, 0x20 / 4);
     void* io = vt0(inner, 0x18 / 4);
-    u32 v = a;
     EA_WriteUint32(io, &v, 1, 0);
     inner = vt0(stream, 0x20 / 4);
     io = vt0(inner, 0x18 / 4);
@@ -361,16 +365,16 @@ bool E12::Read(void* stream)
 {
     void* inner = vt0(stream, 0x20 / 4);
     void* io = vt0(inner, 0x18 / 4);
-    i32 v = 0;
+    i32 v;
     EA_ReadInt32(io, &v, 1, 0);
     a = (u32)v;
     inner = vt0(stream, 0x20 / 4);
     io = vt0(inner, 0x18 / 4);
     EA_ReadInt32(io, &v, 1, 0);
     b = (u32)v;
-    if (p)
+    void* old = p;
+    if (old)
     {
-        void* old = p;
         p = 0;
         vt0(old, 0x4 / 4);
     }

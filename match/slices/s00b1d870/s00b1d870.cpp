@@ -526,6 +526,7 @@ private:
 // message handler base published at +0x1c of the host
 class PaintHandler {
 public:
+    ~PaintHandler();
     virtual void Dispatch(uint32_t id, uint32_t data);
     bool HandleGonzagoMessage(uint32_t id, uint32_t data);   // 0x00b1e020
 
@@ -577,12 +578,16 @@ PaintSystemHost::PaintSystemHost()
 // destroys an array of refcounted members from the last element back
 static void ReleaseRefArray(RCObj** pArray, int nCount)
 {
-    for (int i = nCount - 1; i >= 0; --i) {
-        RCObj* pEffect = pArray[i];
+    RCObj** pEnd = pArray + nCount;
+    int i = nCount - 1;
+    do {
+        RCObj* pEffect = *--pEnd;
         if (pEffect != 0)
             pEffect->Release();
-    }
+    } while (--i >= 0);
 }
+
+PaintHandler::~PaintHandler() {}
 
 // @ 0x00b1d970
 PaintSystemHost::~PaintSystemHost() throw()

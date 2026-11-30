@@ -343,8 +343,9 @@ void W::FUN_00f3c420()
 // @ 0x00F3C500
 bool __cdecl FUN_00f3c500(float* p)
 {
-    if (g_16c87ec == 0)
-        return true;
+    cSpatialObject* obj = g_16c87ec;
+    if (obj != 0)
+    {
     cSPTransform t;
     t.mFlags = 0;
     t.mModificationCount = 0;
@@ -353,18 +354,14 @@ bool __cdecl FUN_00f3c500(float* p)
     t.mTranslation.z = g_16c8800;
     t.mScale = 1.0f;
     t.mRotation.Assign(&g_16c8850);
-    g_16c87ec->LocalToWorldTransform(&t);
+    obj->LocalToWorldTransform(&t);
     float local[3] = { p[0], p[1], p[2] };
     t.BackTransformPoint(local);
     const float* box = g_16c87ec->GetBounds26();
-    if (local[0] <= box[0] - 4.0f)
+    if (!(local[0] > box[0] - 4.0f && box[3] + 4.0f > local[0] &&
+          local[1] > box[1] - 4.0f && box[4] + 4.0f > local[1]))
         return false;
-    if (box[3] + 4.0f <= local[0])
-        return false;
-    if (local[1] <= box[1] - 4.0f)
-        return false;
-    if (box[4] + 4.0f <= local[1])
-        return false;
+    }
     return true;
 }
 
@@ -573,6 +570,17 @@ struct IMessageServer {
 };
 IMessageServer* SP_MessageServer();                        // 0x0067DCC0
 
+// Message payload the game passes by pointer: the object and the map's wide
+// string, with the flag/type words left at zero.
+struct SetNameMsg {
+    void*          src;      // +0x00
+    uint32_t       pad4;     // +0x04
+    const wchar_t* name;     // +0x08
+    uint32_t       pad2;     // +0x0c
+    uint32_t       zero;     // +0x10
+    uint32_t       pad3;     // +0x14
+};
+
 // The authoring/auth manager: slot 16 (+0x40) returns its 64-bit meta id.
 struct AuthManager {
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
@@ -728,11 +736,11 @@ void cContentValidationSummarizer::FUN_00f3cd60(const wchar_t* key)
             ;
     mMap48.assign(key, key + (end - key));
 
-    unsigned payload[3];
-    payload[0] = (unsigned)(uintptr_t)(this != (void*)4 ? this : 0);
-    payload[1] = 0;
-    payload[2] = (unsigned)(uintptr_t)mMap48.mpBegin;
-    SP_MessageServer()->Send(0x7aa519dc, payload, 0);
+    SetNameMsg data;
+    data.zero = 0;
+    data.src = (char*)this - 4 != 0 ? this : 0;
+    data.name = (const wchar_t*)mMap48.mpBegin;
+    SP_MessageServer()->Send(0x7aa519dc, &data, 0);
     mField81 = 1;
 }
 
@@ -748,11 +756,11 @@ void cContentValidationSummarizer::FUN_00f3cdf0(const wchar_t* key)
             ;
     mMap58.assign(key, key + (end - key));
 
-    unsigned payload[3];
-    payload[0] = (unsigned)(uintptr_t)(this != (void*)4 ? this : 0);
-    payload[1] = 0;
-    payload[2] = (unsigned)(uintptr_t)mMap58.mpBegin;
-    SP_MessageServer()->Send(0x14418c3f, payload, 0);
+    SetNameMsg data;
+    data.zero = 0;
+    data.src = (char*)this - 4 != 0 ? this : 0;
+    data.name = (const wchar_t*)mMap58.mpBegin;
+    SP_MessageServer()->Send(0x14418c3f, &data, 0);
     mField81 = 1;
 }
 
@@ -768,10 +776,10 @@ void cContentValidationSummarizer::FUN_00f3ce80(const wchar_t* key)
             ;
     mMap68.assign(key, key + (end - key));
 
-    unsigned payload[3];
-    payload[0] = (unsigned)(uintptr_t)(this != (void*)4 ? this : 0);
-    payload[1] = 0;
-    payload[2] = (unsigned)(uintptr_t)mMap68.mpBegin;
-    SP_MessageServer()->Send(0x73127e6, payload, 0);
+    SetNameMsg data;
+    data.zero = 0;
+    data.src = (char*)this - 4 != 0 ? this : 0;
+    data.name = (const wchar_t*)mMap68.mpBegin;
+    SP_MessageServer()->Send(0x73127e6, &data, 0);
     mField81 = 1;
 }
