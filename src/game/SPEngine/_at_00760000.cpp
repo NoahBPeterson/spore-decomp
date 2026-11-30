@@ -1236,46 +1236,56 @@ int __cdecl FUN_007624c0(float a, float b, float c, int d, int e, int f, float p
     return o;
 }
 
+struct MInsertRet {
+    unsigned char mbRehashed;      // +0
+    unsigned int  mBucketCount;    // +4
+    unsigned int  mNode;           // +c?
+};
+
 // @ 0x00762900
 void Map262900::insert(void* outIter, const unsigned int* payload, TrueType)
 {
-    unsigned int key = payload[0];
-    unsigned int b = key % bucketCount;
-    unsigned int* slot = (unsigned int*)((char*)buckets + b * 4);
-    unsigned int* e = (unsigned int*)*slot;
+    const unsigned int* begin = payload;
+    unsigned int key = begin[0];
+    unsigned int bc = bucketCount;
+    unsigned int b = key % bc;
+    unsigned int** bucketsp = (unsigned int**)buckets;
+    unsigned int** slotp = bucketsp + b;
+    unsigned int* head = *slotp;
+    unsigned int* e = head;
     while (e) {
         if (key == *e) {
             *(unsigned int**)outIter = e;
             *((unsigned char*)outIter + 8) = 0;
-            *(unsigned int**)((char*)outIter + 4) = slot;
+            *((unsigned int***)((char*)outIter + 4)) = slotp;
             return;
         }
         e = (unsigned int*)e[4];
     }
 
     // No existing node: let the policy grow the table if needed, then allocate.
-    unsigned char didRehash = 0;
-    unsigned int newBucketCount = 0;
-    FUN_00921440(&didRehash, bucketCount, count, 1);
+    MInsertRet rehash;
+    FUN_00921440(&rehash, bc, count, 1);
     unsigned int* node = (unsigned int*)FUN_00f473a0(0x14, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     if (node) {
-        node[0] = payload[0];
-        node[1] = payload[1];
-        node[2] = payload[2];
-        node[3] = payload[3];
+        node[0] = begin[0];
+        node[1] = begin[1];
+        node[2] = begin[2];
+        node[3] = begin[3];
     }
     node[4] = 0;
-    if (didRehash) {
-        b = key % newBucketCount;
-        FUN_006f1ab0(newBucketCount);
+    if (rehash.mbRehashed) {
+        FUN_006f1ab0(rehash.mBucketCount);
     }
-    slot = (unsigned int*)((char*)buckets + b * 4);
-    node[4] = *slot;
-    *slot = (unsigned int)node;
+    slotp = bucketsp + b;
+    unsigned int* slot = *slotp;
+    node[4] = (unsigned int)slot;
+    *slotp = node;
     ++count;
-    *(unsigned int**)outIter = node;
+    unsigned int* outNode = (unsigned int*)outIter;
+    outNode[0] = (unsigned int)node;
+    outNode[2] = (unsigned int)slotp;
     *((unsigned char*)outIter + 8) = 1;
-    *(unsigned int**)((char*)outIter + 4) = slot;
 }
 
 // @ 0x00762b00
@@ -1747,15 +1757,16 @@ void* __cdecl QuatFromBasis(void* out, void* src, float w)
 {
     float m[9];
     int* s9 = (int*)src;
-    m[0] = *(float*)&s9[0];
-    m[1] = *(float*)&s9[1];
-    m[2] = *(float*)&s9[2];
-    m[3] = *(float*)&s9[4];
-    m[4] = *(float*)&s9[5];
-    m[5] = *(float*)&s9[6];
-    m[6] = *(float*)&s9[8];
-    m[7] = *(float*)&s9[9];
-    m[8] = *(float*)&s9[10];
+    int* m9 = (int*)m;
+    m9[0] = s9[0];
+    m9[1] = s9[1];
+    m9[2] = s9[2];
+    m9[3] = s9[4];
+    m9[4] = s9[5];
+    m9[5] = s9[6];
+    m9[6] = s9[8];
+    m9[7] = s9[9];
+    m9[8] = s9[10];
     QuatFromMatrix(out, m, w);
     return out;
 }

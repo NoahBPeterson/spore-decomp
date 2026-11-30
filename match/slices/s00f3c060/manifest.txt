@@ -13,3 +13,4 @@ slices/s00f3c060/s00f3c060.cpp  ?FUN_00f3cb60@cContentValidationSummarizer@@QAE_
 slices/s00f3c060/s00f3c060.cpp  ?FUN_00f3c330@W@@QAE_NPAH@Z  00f3c330  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00f3c060/s00f3c060.cpp  ?FUN_00f3c7f0@W@@QAEII@Z  00f3c7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f3c060/s00f3c060.cpp  ?FUN_00f3c610@W@@QAEXPAX@Z  00f3c610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f3c060/s00f3c060.cpp  ?FUN_00f3c500@@YA_NPAM@Z  00f3c500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

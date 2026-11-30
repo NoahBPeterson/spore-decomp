@@ -467,9 +467,7 @@ void App::TranslatorVector::push_back(const intrusive_ptr& v)
 void App::cStringDetokenizer::func18h()
 {
     mTranslators.erase(mTranslators.mpBegin, mTranslators.mpEnd);
-    if (this)
-        this->AddRef();
-    intrusive_ptr self(this, 0);
+    intrusive_ptr self(this);
     mTranslators.push_back(self);
 }
 
@@ -480,11 +478,9 @@ void App::cStringDetokenizer::AddTranslator(App::ITokenTranslator* t)
         return;
     intrusive_ptr* end = mTranslators.mpEnd;
     intrusive_ptr* it = mTranslators.mpBegin;
-    for (; it != end; ++it) {
-        if (it->ptr == t)
-            break;
-    }
-    if (it == end) {
+    while (it != end && it->ptr != t)
+        ++it;
+    if (it == mTranslators.mpEnd) {
         intrusive_ptr tmp(t);
         mTranslators.push_back(tmp);
     } else {

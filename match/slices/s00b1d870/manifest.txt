@@ -22,3 +22,4 @@ slices/s00b1d870/s00b1d870.cpp  ?FUN_b1f960@@YAX_N@Z  00b1f960  /O2 /MD /Gy /EHs
 slices/s00b1d870/s00b1d870.cpp  ?SetTransitionData@PaintSystemHost@@QAEXPAUIEditorData@@@Z  00b1dee0  /O2 /MD /Gy /EHsc /TP
 slices/s00b1d870/s00b1d870.cpp  ?ChangeEnvironmentMode@@YAHHH@Z  00b1e0c0  /O2 /MD /Gy /EHsc /TP
 slices/s00b1d870/s00b1d870.cpp  ?SubsystemReady@InitStateOwner@@QAE_NH@Z  00b1fbb0  /O2 /MD /Gy /EHsc /TP
+slices/s00b1d870/s00b1d870.cpp  ??1PaintSystemHost@@QAE@XZ  00b1d970  /O2 /MD /Gy /EHsc /TP

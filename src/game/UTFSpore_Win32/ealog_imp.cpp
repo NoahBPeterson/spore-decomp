@@ -170,7 +170,6 @@ struct ILogReporter_s0092_34f0 : IUnknown32 {
     virtual void r2() {}
     virtual void r3() {}
     virtual void r4() {}
-    virtual void r5() {}
     virtual const char* GetName() { return 0; }   // +0x1c
 };
 }
@@ -1248,17 +1247,16 @@ bool EA::Trace::Server_s0092_34f0::GetLogReporter(char* name, int* out)
 {
     mMutex.Lock((unsigned*)&g_timeoutP);
     *out = 0;
-    void** it = (void**)mReporters.mpBegin;
-    void** end = (void**)mReporters.mpEnd;
-    while (it != end) {
-        EA::Trace::ILogReporter_s0092_34f0* p = *(EA::Trace::ILogReporter_s0092_34f0**)*it;
-        const char* s = ((const char*(__thiscall*)(void*))(*(void***)p)[7])(p);
-        if (_stricmp(s, name) == 0) {
+    EA::Trace::ILogReporter_s0092_34f0** it = (EA::Trace::ILogReporter_s0092_34f0**)mReporters.mpBegin;
+    EA::Trace::ILogReporter_s0092_34f0** end = (EA::Trace::ILogReporter_s0092_34f0**)mReporters.mpEnd;
+    char* pName = name;
+    for (; it != end; ++it) {
+        EA::Trace::ILogReporter_s0092_34f0* p = *it;
+        if (_stricmp(p->GetName(), pName) == 0) {
             ((void(__thiscall*)(void*))(*(void***)p)[0])(p);
             *out = (int)p;
             break;
         }
-        ++it;
     }
     bool r = *out != 0;
     mMutex.Unlock();
@@ -1313,7 +1311,9 @@ unsigned EA::Trace::ServerTracer::Trace(void* sender, const char* msg)
         m->Lock((unsigned*)&g_timeoutP);
         if (!mbIsReporting) {
             EA::Trace::TraceRecord rec;
-            rec.mnCounter = mLogRecordCounter++;
+            int nPrev = mLogRecordCounter;
+            mLogRecordCounter = nPrev + 1;
+            rec.mnCounter = nPrev;
             mbIsReporting = true;
             rec.mpSender = sender;
             rec.mnZero = 0;
@@ -1484,21 +1484,21 @@ void* FUN_00923dc0(void* out, const char* fmt, ...)
 // @ 0x00923de0
 EA::Trace::RBNode** EA::Trace::RBTreeMap::DoInsertValueImpl(EA::Trace::RBNode** out, EA::Trace::RBNode* parent, const void* value, char hasParent)
 {
-    int color = 0;
-    if (!hasParent && parent != (EA::Trace::RBNode*)&mAnchor) {
-        const char* k = *(const char**)value;
-        if (_stricmp(k, parent->mpKey) >= 0)
-            color = 1;
-    }
+    int color;
+    if (!hasParent && parent != (EA::Trace::RBNode*)&mAnchor && _stricmp(*(const char**)value, parent->mpKey) >= 0)
+        color = 1;
+    else
+        color = 0;
     EA::Trace::RBNode* node = (EA::Trace::RBNode*)((void*(__thiscall*)(void*, int, int, int))(*(void***)mpAllocator)[2])(mpAllocator, 0x18, 0, (int)mpAllocator2);
     const char** pKey = &node->mpKey;
     if (pKey) {
-        node->mpKey = *(const char**)value;
-        node->mnValue = *(int*)((char*)value + 4);
+        pKey[0] = *(const char**)value;
+        *(int*)(pKey + 1) = *(int*)((char*)value + 4);
     }
     eastl_RBTreeInsert(node, parent, &mAnchor, color);
+    EA::Trace::RBNode** pOut = out;
     mnSize++;
-    *out = node;
+    *pOut = node;
     return out;
 }
 
@@ -1604,10 +1604,11 @@ EA::Trace::LogReporter::LogReporter(char const * name)
     mFormatter.mpObject = 0;
     mIsEnabled = true;
     mnRefCount = 0;
-    mName.mpBegin = (char*)&DAT_01667bac;
-    mName.mpEnd = (char*)&DAT_01667bac;
-    mName.mpCapacity = (char*)&DAT_01667bac + 1;
-    ((EaStringOps*)&mName)->assign(name, name + strlen(name));
+    eastl::basic_string<char>* s = &mName;
+    s->mpBegin = (char*)&DAT_01667bac;
+    s->mpEnd = (char*)&DAT_01667bac;
+    s->mpCapacity = (char*)&DAT_01667bac + 1;
+    mName.assign(name, name + strlen(name));
     if (mFilter.mpObject)
         ((void(__thiscall*)(void*, const char*))(*(void***)mFilter.mpObject)[6])(mFilter.mpObject, name);
     if (mFormatter.mpObject)
@@ -1678,14 +1679,14 @@ EA::Trace::LogFormatterSimple_s0092_34f0::LogFormatterSimple_s0092_34f0(const ch
     b->mpPool = b->buffer;
     b->mpEnd = b->buffer;
     b->mpBegin = b->buffer;
-    b->mpCapacity = b->buffer + 0x800;
+    b->mpCapacity = b->mpBegin + 0x800;
     b->buffer[0] = 0;
     ((SimpleStringOps*)&mName)->assign(name, name + strlen(name));
     EA::Trace::FixedString2048* l = &mLine;
     l->mpPool = l->buffer;
     l->mpEnd = l->buffer;
     l->mpBegin = l->buffer;
-    l->mpCapacity = l->buffer + 0x800;
+    l->mpCapacity = l->mpBegin + 0x800;
     l->buffer[0] = 0;
 }
 
@@ -1720,7 +1721,7 @@ EA::Trace::LogFormatterFancy_s0092_34f0::LogFormatterFancy_s0092_34f0(const char
     b->mpPool = b->buffer;
     b->mpEnd = b->buffer;
     b->mpBegin = b->buffer;
-    b->mpCapacity = b->buffer + 0x200;
+    b->mpCapacity = b->mpBegin + 0x200;
     b->buffer[0] = 0;
     ((FancyStringOps*)&mName)->assign(name, name + strlen(name));
     mnFlags = 0;
@@ -1730,7 +1731,7 @@ EA::Trace::LogFormatterFancy_s0092_34f0::LogFormatterFancy_s0092_34f0(const char
     l->mpPool = l->buffer;
     l->mpEnd = l->buffer;
     l->mpBegin = l->buffer;
-    l->mpCapacity = l->buffer + 0x800;
+    l->mpCapacity = l->mpBegin + 0x800;
     l->buffer[0] = 0;
 }
 

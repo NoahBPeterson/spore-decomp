@@ -20,6 +20,8 @@ void* EAAllocate(unsigned int n, const char* name, int a, int b, const char* fil
 static const char* const kpEditorAllocName = (const char*)0x013EB430;   // ?kEditorAllocName@@3QBDB
 static const char* const kpEastlAllocatorFile = (const char*)0x013EBB38; // ".../EASTL/allocator.h"
 
+// Tag saying whether the insert checks for duplicates (unused by the map).
+struct BoolHint { uint8_t mValue; };
 // Result of eastl::hashtable::DoInsertValue.
 struct HashInsertResult {
     void* mpNode;     // +0x00
@@ -55,7 +57,7 @@ struct UIntHashTable {
     void DoFreeNodes(void** pNodeArray, uint32_t n);   // 0x006B6570
     void rehash(uint32_t nNewBucketCount);             // 0x00675650
     // Returns pResult (the original leaves it in eax) - 0x006758A0
-    HashInsertResult* DoInsertValue(HashInsertResult* pResult, const uint32_t* pKey, bool bHint);
+    HashInsertResult* DoInsertValue(HashInsertResult* pResult, const uint32_t* pKey, BoolHint hint);
 
     // eastl::hashtable default construction (the allocator member is left as-is).
     void init()
@@ -336,7 +338,7 @@ void __cdecl FUN_00675790(IPropWriter* pWriter, UIntHashTable* pMap)
 // ---------------------------------------------------------------------------
 // 0x006758a0: not byte-exact; the byte-exact version is in src/game/SPGonzago/SPAStar.cpp
 HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const uint32_t* pKey,
-                                               bool)
+                                               BoolHint)
 {
     uint32_t nKey         = *pKey;
     uint32_t nBucketCount = mnBucketCount;
@@ -655,13 +657,15 @@ void __cdecl FUN_00676140(IPropWriter* pWriter, UIntHashTable* pMap)
     pMap->clear();
 
     uint32_t nCount = 0;
-    EA_IO_ReadInt32(pWriter->GetWriter()->GetStream(), &nCount, 1, 0);
+    void* stream = pWriter->GetWriter()->GetStream();
+    EA_IO_ReadInt32(stream, &nCount, 1, 0);
     for (uint32_t i = 0; i < nCount; ++i) {
-        uint32_t nValue = 0;
-        EA_IO_ReadInt32(pWriter->GetWriter()->GetStream(), &nValue, 1, 0);
+        uint32_t nValue;
+        void* s = pWriter->GetWriter()->GetStream();
+        EA_IO_ReadInt32(s, &nValue, 1, 0);
         pWriter->NextEntry();
         HashInsertResult result;
-        pMap->DoInsertValue(&result, &nValue, false);
+        pMap->DoInsertValue(&result, &nValue, BoolHint());
     }
     pWriter->NextEntry();
 }

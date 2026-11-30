@@ -43,3 +43,4 @@
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?IsFiltered2@LogFilterGroupLevels_s0092_34f0@Trace@EA@@QAE_NPAX@Z  00923c90  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?RemoveLogReporter@Server_s0092_34f0@Trace@EA@@QAE_NPAUILogReporter_s0092_34f0@23@@Z  009241f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?Clone@LogFormatterFancy_s0092_45b0@Trace@EA@@UAEPAVILogFormatter_s0092_45b0@23@XZ  009245b0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ?GetLogReporter@Server_s0092_34f0@Trace@EA@@QAE_NPADPAH@Z  009237c0  /O2 /MD /Gy /TP /Isrc/game/include

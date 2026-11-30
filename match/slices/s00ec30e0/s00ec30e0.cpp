@@ -205,24 +205,11 @@ State* State::Init() {
     p14 = 0;
     b18 = true;
     f1c = 0.0f;
-    p20 = 0;
-    b24 = false;
     double d = ((RandObj*)&g_1601760)->Next() + 1.0;
-    double r;
-    if (d < 2.0) {
-        if (d < 1.0)
-            r = 1.0;
-        else
-            r = d;
-    } else {
-        r = 2.0;
-    }
-    p2c = 0;
-    f28 = (float)r;
+    double r; if (d >= 2.0) r = 2.0; else r = (d > 1.0) ? d : 1.0; p2c = 0; f28 = (float)r; b24 = false;
     return this;
 }
 
-// ---------------------------------------------------------------- 0x00ec3580
 // @ 0x00EC3580
 void __cdecl FUN_00ec3580(int, int, int, int, int, void** pp) {
     if (pp != 0 && *pp != 0 && ((unsigned int*)*pp)[-1] != 0) {

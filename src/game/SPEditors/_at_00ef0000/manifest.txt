@@ -102,3 +102,10 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  _FUN_00efc8c0  00efc8c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?sub_ef7a00@CScenarioTutorialsChecklistUI@@QAEXXZ  00ef7a00  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?sub_ef7a80@CScenarioTutorialsChecklistUI@@QAEXXZ  00ef7a80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe5d0@@YA_NH@Z  00efe5d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe8d0@Scene@@QAEXHH@Z  00efe8d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc660@@YI_NPADHH@Z  00efc660  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef8440@@YA_NXZ  00ef8440  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef84b0@CEditor_s00ef_7d90@@QAE_NXZ  00ef84b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FillPending@PlanetFlow@@QAEXXZ  00ef2940  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff030@UI_s00ef_ee60@@QAEXXZ  00eff030  /O2 /MD /Gy /TP /Isrc/game/include

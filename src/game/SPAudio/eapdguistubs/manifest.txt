@@ -2,3 +2,8 @@
 ../src/game/SPAudio/eapdguistubs.cpp  ?g_toggle_setup@Eapd@@YAEXZ  00a60ef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdguistubs.cpp  ?g_hslider_setup@Eapd@@YAEXZ  00a61250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdguistubs.cpp  ?slider_setfloat@Eapd@@YAXPAUTX@1@M@Z  00a61200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdguistubs.cpp  ?toggle_bang@Eapd@Audio@EA@@YAXPAD@Z  00a60e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdguistubs.cpp  ?toggle_float@Eapd@Audio@EA@@YAXPADM@Z  00a60e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdguistubs.cpp  ?toggle_loadbang@Eapd@Audio@EA@@YAXPAD@Z  00a60ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdguistubs.cpp  ?bng_new@Eapd@Audio@EA@@YAPAXPAX0HPAUt_atom@123@@Z  00a60aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdguistubs.cpp  ?toggle_new@Eapd@Audio@EA@@YAPAXPAX0HPAUt_atom@123@@Z  00a60ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

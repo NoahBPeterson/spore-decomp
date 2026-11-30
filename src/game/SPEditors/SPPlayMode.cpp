@@ -1227,15 +1227,18 @@ void cSPPlayMode::FUN_00629960(int dt)
     if (b->b1a != 0) {
       if (v[i].t20 > 0.0f) v[i].t20 = v[i].t20 - (float)(uint32_t)dt * gMs;
       if (v[i].t20 < 0.0f) {
-        Creature* c = mEditor->mgr->GetCreature(v[i].id);
+        CreatureMgr* mgr = mEditor->mgr;
+        Creature* c = mgr->GetCreature(v[i].id);
         uint32_t anim;
         c->F(&anim, 0, 0, 0);
         if (!c->IsOrientIdleAnim(anim) &&
-            !((DanceSub*)((char*)this + 0x11b0))->IsDancingAnim(anim, 1) &&
-            !mEditor->mgr->IsPlayingAnimation(v[i].id)) {
-          v[i].b1a = 0;
-          v[i].b18 = 0;
-          v[i].spawned = 0;
+            !((DanceSub*)((char*)this + 0x11b0))->IsDancingAnim(anim, 1)) {
+          CreatureMgr* playMgr = mEditor->mgr;
+          if (!playMgr->IsPlayingAnimation(v[i].id)) {
+            v[i].b1a = 0;
+            v[i].b18 = 0;
+            v[i].spawned = 0;
+          }
         }
       }
     }
@@ -1398,7 +1401,7 @@ void FUN_0062a550(cSPPlayMode_s0062_9c50* m)
 { (void)m; }
 
 // @ 0x0062a760
-void WakeupCreature(cSPPlayMode_s0062_9c50* m)
+static __forceinline void WakeupCreatureInl(cSPPlayMode_s0062_9c50* m)
 {
   if (*(char*)((char*)m + 0x1f0) != 0) {
     void* ui = *(void**)((char*)m + 0x1f8);
@@ -1422,6 +1425,8 @@ void WakeupCreature(cSPPlayMode_s0062_9c50* m)
     SetAllBabySitUp(m);
   }
 }
+
+void WakeupCreature(cSPPlayMode_s0062_9c50* m) { WakeupCreatureInl(m); }
 
 // @ 0x0062a7f0
 uint8_t cSPPlayMode_s0062_9c50::OnMouseDown(void* a, void* b, void* c, void* d)

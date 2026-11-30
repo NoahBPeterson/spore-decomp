@@ -3280,7 +3280,7 @@ public:
     void*        mpFixed;    // +0x0c
 
     void  PushBackDefault();                                          // 0x00c1f650
-    void  InsertValue(cCurvePoint* pos, const cCurvePoint* value);    // 0x00c1b990
+    void  InsertValue(cCurvePoint* pos, const cCurvePoint& value);    // 0x00c1b990
     cCurvePoint* erase(cCurvePoint* first, cCurvePoint* last);        // 0x00ac4570
     void* FUN_00c144b0(void* a, void* b);                             // 0x00c144b0
     void  fn(void* a, void* b, void* c, int count);                   // 0x00b96360
@@ -6002,7 +6002,6 @@ void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
     *(float*)r = f;
     r[4] = b1;
     r[5] = b2;
-    (void)local_8; (void)local_4;
     return r;
 }
 
@@ -6019,9 +6018,11 @@ void* __cdecl FUN_00c06750(char* c, P value, float f, uint8_t b1, uint8_t b2)
         *(int*)(c + 0x18) = iVar2 + 0x14;
         if (iVar2 != 0) { *(int*)(iVar2 + 0xc) = 0; *(int*)(iVar2 + 0x10) = 0; }
     }
-    iVar2 = *(int*)(c + 0x18);
-    if (iVar2 == *(int*)(c + 0x1c)) iVar2 = *(int*)(*(int*)(c + 0x24) - 4) + 0xa0;
-    char* r = (char*)(iVar2 - 0x14);
+    int at = *(int*)(c + 0x18);
+    int end = *(int*)(c + 0x1c);
+    int base = *(int*)(c + 0x24);
+    if (at == end) at = *(int*)(base - 4) + 0xa0;
+    char* r = (char*)(at - 0x14);
     *(void**)(r + 8) = value;
     *(float*)r = f;
     r[4] = b1;
@@ -6032,7 +6033,6 @@ void* __cdecl FUN_00c06750(char* c, P value, float f, uint8_t b1, uint8_t b2)
         *(void**)(r + 0x10) = value;
         if (old) ((VObj*)old)->v1();
     }
-    (void)local_8; (void)local_4;
     return r;
 }
 
@@ -10067,14 +10067,11 @@ done:
 // @ 0x00c12410
 uint32_t cSPCreatureBase_s00c1_2310::FUN_00c12410(const uint32_t* pMask, float range, char a3, char a4, char a5, char a6, char a7)
 {
-    uint32_t offset;
     float    scale;
     float    bestDist;
     uint32_t bestIndex;
-    bool     flags;
     float    limit;
     float    dist;
-    float    zero;
     uint32_t count;
     float    bestScore;
 
@@ -10089,77 +10086,64 @@ uint32_t cSPCreatureBase_s00c1_2310::FUN_00c12410(const uint32_t* pMask, float r
     bestDist = gFLTMax;
 
     if (count > 0) {
-        offset = 0;
+        uint32_t offset = 0;
         uint32_t i = 0;
         do {
             TargetSlot* slot = (TargetSlot*)((char*)mTargetSlots + offset);
             cTarget* target = ((cTarget* (__thiscall*)(cSPCreatureBase_s00c1_2310*, uint32_t))
                                ((*(void***)(void*)this)[0xb4 / 4]))(this, i);
 
+            bool consider = true;
             if (pMask) {
                 uint32_t type = (uint32_t)target->mType;
-                if (type >= 0x58)
-                    goto next;
-                bool hit = (pMask[type >> 5] & (1u << (type & 31))) != 0;
-                if (!hit)
-                    goto next;
+                consider = type < 0x58 && (pMask[type >> 5] & (1u << (type & 31))) != 0;
             }
-            if (target->mState != 1)
-                goto next;
-            if (target->mFlag114)
-                goto next;
-            if (0.0f >= target->mMaxRange)
-                goto maxRangePass;
-            if (!(mMaxDistance >= target->mMaxRange))
-                goto next;
-        maxRangePass:
-            if (a3 != 0)
-                goto a3Pass;
-            if (!(slot->mValue >= gOne))
-                goto next;
-        a3Pass:
-            if (a6 != 0)
-                goto a6Pass;
-            if (!((target->mRadiusB + target->mRadiusA) * scale >= range))
-                goto next;
-        a6Pass:
-
-            if (a5 == 0) {
+            if (consider && target->mState != 1)
+                consider = false;
+            if (consider && target->mFlag114)
+                consider = false;
+            if (consider && !(0.0f >= target->mMaxRange) && !(mMaxDistance >= target->mMaxRange))
+                consider = false;
+            if (consider && a3 == 0 && !(slot->mValue >= gOne))
+                consider = false;
+            if (consider && a6 == 0 && !((target->mRadiusB + target->mRadiusA) * scale >= range))
+                consider = false;
+            if (consider && a5 == 0) {
                 limit = gZeroPointTwo;
                 limit += range;
-                flags = ((mFlags >> 9) & 1) != 0;
+                bool flags = ((mFlags >> 9) & 1) != 0;
                 float reach = target->GetTimeToReach(flags);
                 if (limit < reach)
-                    goto next;
+                    consider = false;
             }
 
-            float score = target->mScore;
-            if (score > 0.0f || target->mType == 0x20) {
-                zero = 0.0f;
-                dist = range - (target->mRadiusB + target->mRadiusA) * scale;
-                float* pClamped = &zero;
-                if (!(zero > dist))
-                    pClamped = &dist;
-                float clamped = *pClamped;
+            if (consider) {
+                float score = target->mScore;
+                if (score > 0.0f || target->mType == 0x20) {
+                    float zero = 0.0f;
+                    dist = range - (target->mRadiusB + target->mRadiusA) * scale;
+                    float* pClamped = &zero;
+                    if (!(zero > dist))
+                        pClamped = &dist;
+                    float clamped = *pClamped;
 
-                if (a7 != 0) {
-                    if (bestDist > clamped)
-                        goto update;
-                    if (!(gEpsilon > clamped - bestDist))
-                        goto next;
-                    if (!(score > bestScore))
-                        goto next;
-                } else {
-                    if (!(score > bestScore))
-                        goto next;
+                    bool update = false;
+                    if (a7 != 0) {
+                        if (bestDist > clamped)
+                            update = true;
+                        else if (gEpsilon > clamped - bestDist && score > bestScore)
+                            update = true;
+                    } else if (score > bestScore) {
+                        update = true;
+                    }
+                    if (update) {
+                        bestDist = clamped;
+                        bestIndex = i;
+                        bestScore = score;
+                    }
                 }
-            update:
-                bestDist = clamped;
-                bestIndex = i;
-                bestScore = score;
             }
 
-        next:
             offset += 0x10;
             i++;
         } while (i < count);
@@ -14478,13 +14462,29 @@ void cCurvePointVector::PushBackDefault()
     if (p < mpCapacity) {
         mpEnd = p + 1;
         if (p != 0) {
-            new (p) cCurvePoint;
+            p->mIndex = -1;
+            _ReadWriteBarrier();
+            p->mField04 = 0;
+            p->mField08 = 0;
+            p->mField0c = 0;
+            p->mField10 = 0;
+            p->mByte18 = 0;
+            p->mField1c = 0;
+            p->mpRef20 = 0;
         }
         return;
     }
-
     cCurvePoint value;
-    InsertValue(p, &value);
+    value.mIndex = -1;
+    value.mField04 = 0;
+    value.mField08 = 0;
+    value.mField0c = 0;
+    value.mField10 = 0;
+    value.mField14 = 0.0f;
+    value.mByte18 = 0;
+    value.mField1c = 0;
+    value.mpRef20 = 0;
+    InsertValue(p, value);
 }
 
 class cUIntVector_s00c1_f580 {

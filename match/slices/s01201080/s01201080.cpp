@@ -395,12 +395,14 @@ void SegVolume::ApplyAll(int flip, const __m128 *v)
 // ---- 0x01201980 ---------------------------------------------------------------
 // Identity frame + volume-class init.  The retail body keeps `this` in eax throughout and
 // returns it (equiv run: the only observable mismatch of a void form was the return eax).
+extern "C" int g_171e598[];   // 0x0171e598: 4-byte table entries indexed by idx
+
 // @ 0x01201980
 SegVolume *SegVolume::Init(int idx)
 {
     char *base = (char *)m;
     union { float f[4]; __m128 v; } u;
-    int t = ((int *)0x171e598)[idx];
+    int t = g_171e598[idx];
     u.f[0] = 1.0f; u.f[1] = 0.0f; u.f[2] = 0.0f; u.f[3] = 0.0f;
     __m128 r0 = u.v;
     u.f[1] = 1.0f; u.f[0] = 0.0f; u.f[2] = 0.0f; u.f[3] = 0.0f;

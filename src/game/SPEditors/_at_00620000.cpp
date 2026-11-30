@@ -849,14 +849,16 @@ void __fastcall FUN_0062cb90(void* self)
 bool PlayModeCreature::AtFirstTarget(const Vec3* p)
 {
   PathT* t = mPathList.mpBegin[0].p;
-  float d[2];
-  d[0] = t->mTarget.x - p->x;
-  d[1] = t->mTarget.y - p->y;
+  const Vec3* target = &t->mTarget;
+  float d[3];
+  d[1] = target->y - p->y;
+  d[0] = target->x - p->x;
+  d[2] = 0.0f;
   if (fabsf(d[0]) < kAtTargetEps &&
       fabsf(d[1]) < kAtTargetEps) {
-    return true;
+    return d[2] == 0.0f;
   }
-  return false;
+  return d[2] != 0.0f;
 }
 
 // @ 0x0062cd30

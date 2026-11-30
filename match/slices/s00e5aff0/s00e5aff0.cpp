@@ -1,6 +1,7 @@
 // Slice s00e5aff0 -- SPGonzago cell-game direction helper (float, cdecl).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
+#include <intrin.h>
 
 extern "C" double __cdecl sin(double);
 extern "C" double __cdecl sqrt(double);

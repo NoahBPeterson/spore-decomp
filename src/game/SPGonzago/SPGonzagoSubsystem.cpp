@@ -29,7 +29,7 @@ struct cGonzagoSubsystem
     cGonzagoSubsystem();                        // @ 0x00b5b960
     ~cGonzagoSubsystem();                       // @ 0x00b5b9a0
     void* ScalarDeletingDtor(char);             // @ 0x00b5b9b0
-    bool  CheckGonzagoSubsystemInitState(int);  // @ 0x00b5b840
+    bool  CheckGonzagoSubsystemInitState(SP::eGameMode);  // @ 0x00b5b840
     void  PostGameModeTransition(int, int);     // @ 0x00b5b900
     void  PreGameModeTransition(int, int);      // @ 0x00b5b930
     void  SetTransitionState1(int);             // @ 0x00b5b880
@@ -66,12 +66,11 @@ int FUN_00b5b820()
 }
 
 // @ 0x00b5b840
-bool cGonzagoSubsystem::CheckGonzagoSubsystemInitState(int param)
+bool cGonzagoSubsystem::CheckGonzagoSubsystemInitState(SP::eGameMode mode)
 {
-    if (param != ((int(__thiscall*)(void*))vt0[0x1c / 4])(this)) return false;
-    if (param != ((int(__thiscall*)(void*))vt0[0x20 / 4])(this)) return false;
-    if (mCurrent != -1) return false;
-    return true;
+    return mode == ((SP::eGameMode(__thiscall*)(void*))vt0[0x1c / 4])(this) &&
+           mode == ((SP::eGameMode(__thiscall*)(void*))vt0[0x20 / 4])(this) &&
+           mCurrent == SP::kNoActiveGameMode;
 }
 
 // @ 0x00b5b880

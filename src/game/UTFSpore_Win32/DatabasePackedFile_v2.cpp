@@ -939,8 +939,8 @@ bool DatabasePackedFile::FUN_006bc7a0()
 // @ 0x006bc870
 bool DatabasePackedFile::FUN_006bc870(const char* h)
 {
-    int64_t fileSize = mFile.FUN_00928fc0();
     bool valid = false;
+    int64_t fileSize = mFile.FUN_00928fc0();
     if (*(const uint32*)h == 0x46424244 && *(const uint32*)(h + 4) <= 2 &&
         *(const uint32*)(h + 0x24) < 0x7ffffff) {
         uint64 indexOffset = *(const uint64*)(h + 0x38);
@@ -1015,11 +1015,12 @@ void DatabasePackedFile::FUN_006bca70()
 bool DatabasePackedFile::ReadFileSpan(uint32 a, uint32 b, uint32 c, uint32 d)
 {
     EA::Thread::AutoLock lock(mReadWriteMutex, &g_mutexParam);
-    if (mnAccessFlags == 0)
-        return false;
-    if (!mFile.FUN_00929900(b, c, 0))
-        return false;
-    return mFile.FUN_00929100((const void*)a, d) != -1;
+    if (mnAccessFlags != 0) {
+        if (mFile.FUN_00929900(b, c, 0)) {
+            return mFile.FUN_00929100((const void*)a, d) != -1;
+        }
+    }
+    return false;
 }
 
 // @ 0x006bcb50
@@ -1168,7 +1169,7 @@ bool DatabasePackedFile::FUN_006bcea0()
 // @ 0x006bd070
 void DatabasePackedFile::FUN_006bd070()
 {
-    int64_t pos = mFile.FUN_00928fc0();
+    uint64 pos = mFile.FUN_00928fc0();
     uint32 lo = (uint32)pos;
     uint32 hi = (uint32)(pos >> 32);
     mHoleTable0.FUN_006bef70(lo, hi);

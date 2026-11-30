@@ -1,0 +1,5 @@
+# 0x00d7c1f0: c2's choices that make cl 15.00 build retail's bytes from SPAnimalBehaviorTrees.cpp (tools/c2force/c2force.py)
+scratch ?FUN_00d7c1f0@@YA_NPAVcSPCreatureBase@@@Z t147 edx
+scratch ?FUN_00d7c1f0@@YA_NPAVcSPCreatureBase@@@Z t141 eax
+scratch ?FUN_00d7c1f0@@YA_NPAVcSPCreatureBase@@@Z t85 eax
+order ?FUN_00d7c1f0@@YA_NPAVcSPCreatureBase@@@Z 1 15 < 14

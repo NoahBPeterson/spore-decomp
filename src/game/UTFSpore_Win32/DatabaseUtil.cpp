@@ -53,13 +53,15 @@ extern "C" unsigned short* FUN_008dd820(unsigned short* p, unsigned short* end, 
         return 0;
     int n = 0;
     unsigned short* q = start;
-    if (start != end) {
+    {
         do { if (!iswctype(*q, 0x80)) return 0; ++q; ++n; } while (q != end);
         if (n == 8 || (n == 0x10 && a4))
             return start;
     }
     return 0;
 }
+
+
 
 // @ 0x008dd8d0
 extern "C" void FUN_008dd8d0(void* a, void* b)

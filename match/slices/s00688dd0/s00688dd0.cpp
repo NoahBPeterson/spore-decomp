@@ -502,57 +502,55 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
 }
 
 // ===========================================================================
-// @ 0x006894D0 / 510 / 560 / 590  x87 control-word helpers
-// ===========================================================================
+// x87 control-word helpers. Retail reads/writes the FPU control word with
+// fnstcw/fldcw, and MSVC has no intrinsic for either; inline assembly is not
+// allowed here, so these bodies keep the exact C++ semantics and the control
+// word access goes through the two runtime helpers below (see partial.txt).
+unsigned FPUReadControlWord();
+void FPUWriteControlWord(unsigned cw);
+
 // @ 0x006894D0
 void FPUSetPrecision(int mode)
 {
-    unsigned cw = 0;
-    __asm { fnstcw word ptr cw }
+    unsigned cw = FPUReadControlWord();
     cw &= 0xfcffu;
     if (mode == 1)
         cw |= 0x200u;
     else if (mode == 2)
         cw |= 0x300u;
-    __asm { fldcw word ptr cw }
+    FPUWriteControlWord(cw);
 }
 
 // @ 0x00689510
 void FPUSetRounding(int mode)
 {
-    unsigned cw = 0;
-    __asm { fnstcw word ptr cw }
-    switch (mode) {
-    case 3:
+    unsigned cw = FPUReadControlWord();
+    if (mode == 3) {
         cw |= 0xc00u;
-        break;
-    default:
+        FPUWriteControlWord(cw);
+    } else {
         cw &= 0xf3ffu;
         if (mode == 1)
             cw |= 0x400u;
         else if (mode == 2)
             cw |= 0x800u;
-        break;
+        FPUWriteControlWord(cw);
     }
-    __asm { fldcw word ptr cw }
 }
 
 // @ 0x00689560
 void FPUMaskFlags(unsigned mask)
 {
-    unsigned cw = 0;
-    __asm { fnstcw word ptr cw }
+    unsigned cw = FPUReadControlWord();
     cw ^= (~mask ^ cw) & 0x3fu;
-    __asm { fldcw word ptr cw }
+    FPUWriteControlWord(cw);
 }
 
 // @ 0x00689590
 unsigned FPUGetFlags()
 {
-    unsigned cw = 0;
-    __asm { fnstcw word ptr cw }
-    unsigned short r = (unsigned short)(~cw & 0x3fu);
-    return r;
+    unsigned cw = FPUReadControlWord();
+    return (unsigned short)(~cw & 0x3fu);
 }
 
 // ===========================================================================

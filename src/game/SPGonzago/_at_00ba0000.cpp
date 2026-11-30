@@ -908,6 +908,12 @@ struct HashTable {
     int bucketCount;                      // +0x08
     void Find(MapNode** out, uint* key);  // 0x00db4780
 };
+struct ImageCursor {                      // 0x10 bytes, the value stored in a hash node
+    int   mFlags;                         // +0x00 (not touched by UpdateEntry)
+    int   mX;                             // +0x04
+    int   mY;                             // +0x08
+    void* mpImage;                        // +0x0c
+};
 struct CursorProvider {
     char pad00[0xc];
     HashTable table;                      // +0x0c
@@ -1001,7 +1007,7 @@ struct GameObj {
   void OnBan();                     // 0xbba2a0
   int  Pop(int a, int b);           // 0xbb9b00
   int  Kind2(int a);                // 0xbbaa60
-  int  Match(void* arg);            // 0xbbaa80
+  bool Match(void* arg);            // 0xbbaa80
 };
 struct Rng {
   double Next();        // 0x9360d0 RandomDoubleUniform
@@ -1039,11 +1045,17 @@ struct StarSearchCriteria {
   StarSearchCriteria();
 };
 struct BannerList {
-  char pad000[0xc8];
+  char pad000[0x64];
+  uint8_t mb64;   // +0x64  busy flag
+  char pad065[0xc8 - 0x65];
   void* mC8;   // +0xc8 vector begin (stride 0x14)
   void* mCC;   // +0xcc vector end
-  char padD0[0x14c - 0xd0];
+  char padD0[0xdc - 0xd0];
+  void** mDC;  // +0xdc  list begin
+  void** mE0;  // +0xe0  list end
+  char padE4[0x14c - 0xe4];
   void* m14C;  // +0x14c
+  bool Match(void* arg);   // 0x00ba6e00
 };
 struct GMStub {
   void M50(int a, int b);   // 0xb5b800-dispatch: vt[3]
@@ -2560,16 +2572,23 @@ void* __fastcall FUN_00ba3ef0(void* self_)
     *(void**)s = &g_vtbl_GB1b;
     *(void**)(s + 4) = &g_vtbl_GB1c;
     *(void**)(s + 8) = &g_vtbl_GB1d;
+    _ReadWriteBarrier();
     *(float*)(s + 0x30) = one;
     *(float*)(s + 0x34) = two;
+    _ReadWriteBarrier();
     *(int*)(s + 0x2c) = 0;
     *(int*)(s + 0x38) = 0;
+    _ReadWriteBarrier();
     *(int*)(s + 0x28) = 1;
+    _ReadWriteBarrier();
     *(void**)(s + 0x24) = &g_154df28;
+    _ReadWriteBarrier();
     *(float*)(s + 0x50) = one;
     *(float*)(s + 0x54) = two;
+    _ReadWriteBarrier();
     *(int*)(s + 0x4c) = 0;
     *(int*)(s + 0x58) = 0;
+    _ReadWriteBarrier();
     *(int*)(s + 0x48) = 1;
     *(void**)(s + 0x44) = &g_154df28;
     return s;
@@ -3208,11 +3227,11 @@ void CursorProvider::UpdateEntry(uint key, int a, int b, int c, int d, int e, in
     if (found[0] != buckets[t->bucketCount]) {
         MapNode* head = (MapNode*)((char*)found[0] + 4);
         for (MapNode* n = head->next; n != head; n = n->next) {
-            int* v = (int*)n->value;
-            if (v[2] == a && v[1] == b && v[3] == c) {
-                v[1] = d;
-                v[2] = e;
-                v[3] = f;
+            ImageCursor* v = (ImageCursor*)n->value;
+            if (v->mY == a && v->mX == b && v->mpImage == (void*)c) {
+                v->mX = e;
+                v->mY = d;
+                v->mpImage = (void*)f;
             }
         }
     }
@@ -3311,17 +3330,19 @@ int FUN_00ba6d80(BannerList* self, unsigned id)
 }
 
 // @ 0x00ba6e00
-int FUN_00ba6e00(BannerList* self, void* arg)
+bool BannerList::Match(void* arg)
 {
-  if (*(char*)((char*)self + 0x64) != 0) return 1;
-  if (g_1689df8 != 0) return 1;
-  int cnt = (int)(*(int*)((char*)self + 0xe0) - *(int*)((char*)self + 0xdc)) >> 2;
+  if (mb64 != 0) return true;
+  if (g_1689df8 != 0) return true;
+  int cnt = (int)((char*)mE0 - (char*)mDC) >> 2;
   g_1689df8 = 1;
-  int all = 1;
-  for (int i = 0; i < cnt; ++i) {
-    void** elems = *(void***)((char*)self + 0xdc);
-    if (!((GameObj*)elems[i])->Match(arg) || !all) all = 0;
-    else all = 1;
+  bool all = true;
+  for (unsigned i = 0; i < (unsigned)cnt; ++i) {
+    void** elems = mDC;
+    GameObj* e = (GameObj*)elems[i];
+    bool m = e->Match(arg);
+    if (!m || !all) all = false;
+    else all = true;
   }
   g_1689df8 = 0;
   return all;

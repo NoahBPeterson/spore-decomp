@@ -1,6 +1,7 @@
 // Simulator content-validation summarizer (cContentValidationSummarizer) and its Timer helper.
 // Unoptimized module: /Od /Ob1 /MD /Gy /TP (no EH).
 #include "types.h"
+#include <intrin.h>
 
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t*);
 
@@ -16,8 +17,7 @@ struct Timer {
 void Timer::StartIfUnset() {
     if (start == 0) {
         if (mode == 1) {
-            uint64_t t;
-            __asm { rdtsc } __asm { mov dword ptr [t+4], edx } __asm { mov dword ptr [t], eax }
+            uint64_t t = __rdtsc();
             start = t;
         } else {
             int64_t t;

@@ -148,6 +148,7 @@ Vertex28* FillElems28(Vertex28* dst, uint32 count, const Vertex28* src)
     return (Vertex28*)((char*)dst + 0x14);
 }
 
+
 // @ 0x00fb06b0
 Vertex28* CopyElems28(Vertex28* first, Vertex28* last, Vertex28* dst)
 {

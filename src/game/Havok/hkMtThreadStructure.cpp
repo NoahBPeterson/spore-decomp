@@ -70,14 +70,14 @@ struct hkMtThreadStructure { void* ctor(char* world, int sim, int type); };
 void* hkMtThreadStructure::ctor(char* world, int sim, int type)
 {
     char* s = (char*)this;
+    *(int*)(s + 0) = (int)world;
     *(int*)(s + 0x58) = 0;
     *(int*)(s + 0x5c) = 0;
     *(int*)(s + 4) = sim;
     *(int*)(s + 8) = type;
-    *(int*)(s + 0) = (int)world;
     int* src = *(int**)(world + 0x78);
     int* dst = (int*)(s + 0xc);
-    for (int i = 0xb; i != 0; --i) *dst++ = *src++;
+    memcpy(dst, src, 0x2c);
     *(int*)(s + 0x38) = *(int*)(world + 0x2a4);
     *(int*)(s + 0x3c) = *(int*)(world + 0x2a8);
     *(int*)(s + 0x48) = *(int*)(world + 0x2b0);

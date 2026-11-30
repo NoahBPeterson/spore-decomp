@@ -36,9 +36,10 @@ class Mutex_s008d_7220
 public:
     Mutex_s008d_7220() {}
     Mutex_s008d_7220(int nSpinCount, int nType);
-    ~Mutex_s008d_7220();
+    ~Mutex_s008d_7220();   // 0x00922130
     int Lock(void* pCaller);  // 0x009221b0 (EA::Thread::Mutex::Lock)
     int Unlock();  // 0x00922270 (EA::Thread::Mutex::Unlock)
+    void mnUnlock();  // same body as ~Mutex_s008d_7220 (0x00922130)
 private:
     uint32_t mpImpl[0x2c / 4];
 };  // namespace Thread
@@ -665,7 +666,7 @@ namespace EA {
 namespace ResourceMan {
 struct DDFRecordListData_s008d_62f0
 {
-    String16_s008d_62f0   mName;         // +0x00
+    String16_s008d_62f0 mName;    // +0x00
     uint32_t   mnUnknown0c;   // +0x0c
     uint32_t   mnValue10;     // +0x10
     uint32_t   mnValue14;     // +0x14

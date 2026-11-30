@@ -362,21 +362,20 @@ namespace EA { namespace Audio { namespace Eapd {
 void* bng_new(void* a, void* b, int argc, t_atom* argv)
 {
     char* x = (char*)pd_new(spBngClass);
-    if (x == 0)
-        return x;
+    if (x != 0) {
+        outlet_new(x, gBangSymbol);
+        *(char*)(x + 0x28) = 0;
+        *(t_symbol*)(x + 0x2c) = sGuiEmptySymbol;
+        *(t_symbol*)(x + 0x34) = sGuiEmptySymbol;
 
-    outlet_new(x, gBangSymbol);
-    *(char*)(x + 0x28) = 0;
-    *(t_symbol*)(x + 0x2c) = sGuiEmptySymbol;
-    *(t_symbol*)(x + 0x34) = sGuiEmptySymbol;
-
-    if (argc == 0xe) {
-        t_symbol  tmp;
-        *(bool*)(x + 0x28) = 0.0f != atom_getfloat_at(3, 0xe, argv);
-        t_symbol* ts = atom_getsymbol_at(&tmp, 4, 0xe, argv);
-        *(t_symbol*)(x + 0x2c) = *ts;
-        ts = atom_getsymbol_at(&tmp, 5, 0xe, argv);
-        *(t_symbol*)(x + 0x34) = *ts;
+        if (argc == 0xe) {
+            t_symbol  tmp;
+            *(bool*)(x + 0x28) = 0.0f != atom_getfloat_at(3, 0xe, argv);
+            t_symbol* ts = atom_getsymbol_at(&tmp, 4, 0xe, argv);
+            *(t_symbol*)(x + 0x2c) = *ts;
+            ts = atom_getsymbol_at(&tmp, 5, 0xe, argv);
+            *(t_symbol*)(x + 0x34) = *ts;
+        }
     }
     return x;
 }
@@ -438,25 +437,24 @@ namespace EA { namespace Audio { namespace Eapd {
 void* toggle_new(void* a, void* b, int argc, t_atom* argv)
 {
     char* x = (char*)pd_new(spToggleClass);
-    if (x == 0)
-        return x;
+    if (x != 0) {
+        outlet_new(x, gFloatSymbol);
+        *(char*)(x + 0x28) = 0;
+        *(t_symbol*)(x + 0x2c) = sGuiEmptySymbol;
+        *(t_symbol*)(x + 0x34) = sGuiEmptySymbol;
+        *(char*)(x + 0x3c)  = 0;
+        *(float*)(x + 0x40) = 1.0f;
 
-    outlet_new(x, gFloatSymbol);
-    *(char*)(x + 0x28) = 0;
-    *(t_symbol*)(x + 0x2c) = sGuiEmptySymbol;
-    *(t_symbol*)(x + 0x34) = sGuiEmptySymbol;
-    *(char*)(x + 0x3c)  = 0;
-    *(float*)(x + 0x40) = 1.0f;
-
-    if (argc == 0xe) {
-        t_symbol  tmp;
-        *(bool*)(x + 0x28) = 0.0f != atom_getfloat_at(1, 0xe, argv);
-        t_symbol* ts = atom_getsymbol_at(&tmp, 2, 0xe, argv);
-        *(t_symbol*)(x + 0x2c) = *ts;
-        ts = atom_getsymbol_at(&tmp, 3, 0xe, argv);
-        *(t_symbol*)(x + 0x34) = *ts;
-        *(bool*)(x + 0x3c) = 0.0f != atom_getfloat_at(0xc, 0xe, argv);
-        *(float*)(x + 0x40) = atom_getfloat_at(0xd, 0xe, argv);
+        if (argc == 0xe) {
+            t_symbol  tmp;
+            *(bool*)(x + 0x28) = 0.0f != atom_getfloat_at(1, 0xe, argv);
+            t_symbol* ts = atom_getsymbol_at(&tmp, 2, 0xe, argv);
+            *(t_symbol*)(x + 0x2c) = *ts;
+            ts = atom_getsymbol_at(&tmp, 3, 0xe, argv);
+            *(t_symbol*)(x + 0x34) = *ts;
+            *(bool*)(x + 0x3c) = 0.0f != atom_getfloat_at(0xc, 0xe, argv);
+            *(float*)(x + 0x40) = atom_getfloat_at(0xd, 0xe, argv);
+        }
     }
     return x;
 }
@@ -464,20 +462,20 @@ void* toggle_new(void* a, void* b, int argc, t_atom* argv)
 
 // @ 0x00a60df0
 namespace EA { namespace Audio { namespace Eapd {
-void toggle_output(Toggle* x)
+static void toggle_output(Toggle* x)
 {
     float v = x->mState ? x->mValue : 0.0f;
+    t_outlet* o = x->mpOutlet;
 
     if (++gOutletCount < 1000) {
-        t_outlet* o = x->mpOutlet;
         for (t_outconnect* oc = o->o_connections; oc != 0; oc = oc->oc_next)
             outlet_float(oc->oc_to, v);
     }
     gOutletCount--;
 
-    int sym = x->mSym.mHash;
+    uint sym = x->mSym.mHash;
     if (sym != sGuiEmptySymbol.mHash && sym != x->mSymTo.mHash)
-        pd_send_float(sym, (int)x->mSym.mpName, v);
+        pd_send_float(sym, (uint)x->mSym.mpName, v);
 }
 }}}  // namespace EA::Audio::Eapd
 

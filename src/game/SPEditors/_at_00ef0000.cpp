@@ -2807,7 +2807,9 @@ void* __cdecl SP_GameInputManager();
 void* __cdecl FUN_00b18e00_s00ef_c270(void*);
 void* __cdecl FUN_00b3d280();
 void* __cdecl FUN_00eebf80(void*);
-void* __cdecl FUN_00f40ea0(void*, int);
+struct StubF40E {
+    bool IsTimerBelowOneSecond(void* a);   // 0x00f40ea0 (thiscall)
+};
 void* __cdecl FUN_00f46410(void*, void*, void*);
 struct TutorialsTarget {
     void Update();        // 0x00f35f70  (tail-jumped from 0x00efc850)
@@ -3284,7 +3286,6 @@ struct UI_s00ef_ee60 {
     void* pC;          // +0x0c
     void* p10;         // +0x10
 
-    void SetSelectedObject();      // 0x00efe260
     void FwdC6E0(void*);           // 0x00efc6e0 ret 4
     char f_efc930();               // 0x00efc930
     char f_efc7d0(void*, void*);   // 0x00efc7d0 ret 8
@@ -4734,13 +4735,14 @@ void PlanetFlow::FillPending()
         v->insertFill(end, 0x1c - (uint32_t)(end - begin), &value);
     } else {
         uint8_t* pos = begin + 0x1c;
-        FUN_011e0744(pos, end, 0);
-        v->mpEnd = end + (pos - end);
+        FUN_011e0744(pos, end, (char*)v->mpEnd - (char*)end);
+        v->mpEnd += pos - end;
     }
     for (int i = 0; i <= 0x1b; ++i) {
         void* o = FUN_0067dd50();
+        uint8_t* dst = v->mpBegin + i;
         uint8_t r = ((uint8_t (__thiscall*)(void*, int, int))*(void**)(*(char**)o + 0x60))(o, i, 1);
-        begin[i] = (uint8_t)(r & 1);
+        *dst = (uint8_t)(r & 1);
     }
     this->mFlag1 = 1;
 }
@@ -6457,13 +6459,16 @@ int __fastcall FUN_00ef7780(char* p)
     CSpaceGame* sg = *(CSpaceGame**)((char*)sim + 0x14);
     CPlayerInventory* inv = *(CPlayerInventory**)((char*)sg + 0x14);
     if (inv != 0) {
-        int k = *(int*)(p + 0x44);
-        if (k == -1)
-            k = 5;
-        CPlayerInventory* a = inv->GetPlayerInventory3(0, 0, k);
+        int arg = *(int*)(p + 0x44);
+        if (arg == -1)
+            arg = 5;
+        CPlayerInventory* a = inv->GetPlayerInventory3(0, 0, arg);
         CPlayerInventory* b = a->f5cae30();
         CPlayerInventory* c = b->f5c2e50();
-        return (int)c->f5cae30();
+        int result = (int)c->f5cae30();
+        // Retail returns after the call rather than tail-jumping to it.
+        _ReadWriteBarrier();
+        return result;
     }
     return 0;
 }
@@ -6762,7 +6767,7 @@ bool FUN_00ef8440()
 {
     void* g = *(void**)((char*)(*(void**)(char*)&g_simMgr) + 0x14);
     g = *(void**)((char*)g + 0x14);
-    void* x = 0;
+    void* x;
     if (g) {
         void* p1 = ((Stub*)g)->GetPlayerInventory(0, 0, 0);
         void* p2 = ((Stub*)p1)->FUN_005cae30();
@@ -6770,6 +6775,10 @@ bool FUN_00ef8440()
         void* p4 = ((Stub*)p3)->FUN_005cae30();
         if (p4)
             x = ((VObj*)((char*)p4 + 0xc))->s3(0x722de63);
+        else
+            x = 0;
+    } else {
+        x = 0;
     }
     void* holder = *(void**)((char*)(*(void**)(char*)&g_simMgr) + 0x74);
     return ((Stub*)holder)->FUN_00f3e8a0(((Stub*)x)->GetAllocator()) == 0;
@@ -6780,7 +6789,7 @@ bool CEditor_s00ef_7d90::FUN_00ef84b0()
 {
     void* g = *(void**)((char*)(*(void**)(char*)&g_simMgr) + 0x14);
     g = *(void**)((char*)g + 0x14);
-    void* x = 0;
+    void* x;
     if (g) {
         int idx = *(int*)((char*)this + 0x44);
         if (idx == -1)
@@ -6791,6 +6800,10 @@ bool CEditor_s00ef_7d90::FUN_00ef84b0()
         void* p4 = ((Stub*)p3)->FUN_005cae30();
         if (p4)
             x = ((VObj*)((char*)p4 + 0xc))->s3(0x722de63);
+        else
+            x = 0;
+    } else {
+        x = 0;
     }
     void* holder = *(void**)((char*)(*(void**)(char*)&g_simMgr) + 0x74);
     return ((Stub*)holder)->FUN_00f3e8a0(((Stub*)x)->GetAllocator()) == 0;
@@ -7547,8 +7560,8 @@ void CUI::f_efbbe0(int param_2, int param_3)
 void CUI::f_efbc90(int param_2, int param_3)
 {
     char* self = (char*)this;
-    int local[2];
     int key = param_2;
+    int local[2];
     ((CMap*)(self + 0x5c))->f_00a23ef0(local, &key);
     if (local[0] == *(int*)(*(int*)(self + 0x60) + *(int*)(self + 100) * 4))
         f_efa0b0(key, param_3);
@@ -7798,15 +7811,20 @@ bool __fastcall FUN_00efc660(char* p, int pad, int a)
 {
     if (a == 0)
         return false;
+    bool r;
     char* o = (char*)FUN_00b18e00_s00ef_c270((void*)a);
-    if (o == 0 || *(char*)(o + 0x6e) != 0)
-        return false;
-    char r = (char)FUN_00f40ea0(*(void**)(p + 8), a);
-    if (r == 0) {
-        void* ms = SP_MessageServer();
-        ((FN2_ii)((*(void***)ms)[5]))(ms, 0x78c406b, 0);
+    if (o == 0)
+        r = false;
+    else if (*(char*)(o + 0x6e) != 0)
+        r = false;
+    else {
+        r = ((StubF40E*)*(void**)(p + 8))->IsTimerBelowOneSecond((void*)a);
+        if (!r) {
+            void* ms = SP_MessageServer();
+            ((FN3_iii)((*(void***)ms)[5]))(ms, 0x78c406b, 0, 0);
+        }
     }
-    return r != 0;
+    return r;
 }
 
 // @ 0x00efc6c0
@@ -7946,7 +7964,10 @@ int __cdecl FUN_00efc910()
 }
 
 // @ 0x00efc930
-bool __cdecl FUN_00efc930(Vec3* out)
+// static on purpose: retail passes `out` in ESI (c2's convention for an internal-linkage
+// function with one pointer parameter), which its callers rely on: 0x00eff030 saves ESI and
+// does `lea esi,[esp+8]` before the call.
+static bool __cdecl FUN_00efc930(Vec3* out)
 {
     int a3, a2;
     void* app = FUN_0067dd10();
@@ -8694,13 +8715,10 @@ __declspec(noinline) bool __cdecl FUN_00efe5d0(int v)
 {
     char* g = (char*)g_016c7b88_s00ef_dee0;
     int n = (*(int*)(g + 0x90) - *(int*)(g + 0x8c)) >> 5;
-    if (n > 0) {
-        int* p = *(int**)(g + 0x8c);
-        for (int i = 0; i < n; i++) {
-            if (*p == v)
-                return true;
-            p += 8;
-        }
+    int** pp = (int**)(g + 0x8c);
+    for (int i = 0; i < n; i++) {
+        if ((*pp)[i * 8] == v)
+            return true;
     }
     return false;
 }
@@ -8813,11 +8831,16 @@ int __cdecl FUN_00efe870(int* key)
 // @ 0x00efe8d0
 void Scene::FUN_00efe8d0(int a, int b)
 {
-    ((FN1_i)((*(void***)this)[6]))(this, b == 1);
+    typedef void (__thiscall *FB)(void*, bool);
+    bool first = (b == 1);
+    ((FB)((*(void***)this)[6]))(this, first);
     if (b != 2)
-        ((FN1_i)((*(void***)this)[8]))(this, (b != 0) ? a : 0);
-    if (b == 1 && *(int*)((char*)g_016c7b88_s00ef_dee0 + 4) != 0)
-        FUN_00efd970(*(void**)((char*)g_016c7b88_s00ef_dee0 + 4));
+        ((FN1_i)((*(void***)this)[8]))(this, b ? a : 0);
+    if (first) {
+        void* p = *(void**)((char*)g_016c7b88_s00ef_dee0 + 4);
+        if (p != 0)
+            FUN_00efd970(p);
+    }
 }
 
 // @ 0x00efe930
@@ -9048,21 +9071,24 @@ void Scene::FUN_00efec90(void* arg)
 // @ 0x00efee60
 void UI_s00ef_ee60::f_efee60(void* p)
 {
-    GObj* g = pGame;
     void* q = *(void**)((char*)g_mgr + 0xc);
-    void* e = p;
-    if (q) e = q;
+    bool none = true;
+    void* e = q;
+    if (q != 0)
+        none = false;
+    else
+        e = p;
     if (b5) {
         b5 = 0;
-        SetSelectedObject();
+        FUN_00efe260();
         FwdC6E0(e);
         return;
     }
-    if (q == 0) {
-        g->F45970();
-        SetSelectedObject();
+    if (none) {
+        pGame->F45970();
+        FUN_00efe260();
         if (e) {
-            void* r = ((Handle*)e)->v0c(0x74e0069);
+            void* r = (void*)((FN1_pi)((*(void***)e)[3]))(e, 0x74e0069);
             if (r) *(uint8_t*)((char*)r + 0x12b) = 0;
         }
     }
@@ -9114,14 +9140,13 @@ void UI_s00ef_ee60::f_eff030()
     int* pc = (int*)pC;
     if (pc[0] == 0) return;
     if (!f_efc7d0((void*)pc[0], (void*)pc[1])) return;
-    if (!f_efc930()) return;
+    Vec3 local;
+    if (!FUN_00efc930(&local)) return;
     pGame->F33BF0();
     void* r = pGame->F336A0(pC);
-    if (r == 0) return;
-    VObj_s00ef_ee60* o = (VObj_s00ef_ee60*)FUN_00b18e00_s00ef_ee60(r);
-    int local;
-    o->v38(&local);
-    pGame->F36450(0, 0, r);
+    void* o = FUN_00b18e00_s00ef_ee60(r);
+    ((TC_vp)Vt(o)[0x38 / 4])(o, &local);
+    pGame->F36450((int)r, 0, pC);
     pGame->F38330(1);
     pGame->F34560();
 }
@@ -9260,7 +9285,7 @@ void UI_s00ef_ee60::f_eff360(void* p)
         return;
     }
     pGame->F33BF0();
-    pGame->F36450(0, 0, (void*)p);
+    pGame->F36450((int)p, 0, 0);
     f_eff230(p);
 }
 

@@ -250,8 +250,10 @@ void FUN_00778f50(unsigned reg, unsigned p2, int isVS) {
     int* p = g_shConstE;
     if (p) {
         float v[4];
-        v[1] = *(unsigned char*)((char*)p + 4) ? g_one : 0.0f;
-        v[0] = (float)p[0];
+        float f1 = *(unsigned char*)((char*)p + 4) ? g_one : 0.0f;
+        float f0 = (float)p[0];
+        v[0] = f0;
+        v[1] = f1;
         v[2] = 0.0f;
         v[3] = 0.0f;
         if (isVS)

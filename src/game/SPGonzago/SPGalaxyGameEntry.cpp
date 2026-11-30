@@ -131,7 +131,7 @@ int RoundToInt(float fValue);
 // ---- items of slice s00ddf990 end
 
 // ---- items of slice s00de0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*    __cdecl FUN_00f473a0(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0 operator_new
+extern "C" void*    __cdecl FUN_00f473a0(uint32_t size, const char* name, int a, int b, const char* c, int d); // 0x00f473a0 operator_new
 extern "C" void*    __cdecl FUN_00a206f0(void);            // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void*    __cdecl FUN_00df5f40(void);            // 0x00df5f40
 extern "C" void      __cdecl FUN_00de5d00(uint32_t a1, void* a2, int a3, int a4, int a5, void* a6, void* a7); // 0x00de5d00
@@ -3848,7 +3848,7 @@ struct IWindow_s00df_9650 {                          // a cSPUIWindow / cSPUILay
     PV
     virtual void  Slot68();                        // +0x68
     PV4
-    virtual void  Slot7C(int a, int b);            // +0x7c  SetVisible/flag
+    virtual void  Slot7C(int a, unsigned char b);   // +0x7c  SetVisible/flag
     virtual void  Slot80(void* p);                 // +0x80  SetText
 };
 struct SPUILayout_s00df_9650 {
@@ -5161,6 +5161,8 @@ public:
     bool __thiscall FUN_00df5420();                     // 0x00df5420
     cDownloadDialog_s00de_41b0* __thiscall ctor5c80();             // 0x00df5c80
     cDownloadDialog_s00de_41b0* __thiscall ctor5940();             // 0x00df5940
+    void __thiscall AddRef();                           // vtable slot 0
+    void __thiscall Release();                          // vtable slot 1
 };
 class tFileStream {
 public:
@@ -11080,9 +11082,12 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4a70()
 {
     cDownloadDialog_s00de_41b0* pObj = (cDownloadDialog_s00de_41b0*)FUN_009512d0(0x28, 4, "UI/cDownloadDialog", FUN_009512c0());
     cDownloadDialog_s00de_41b0* pDlg = pObj ? pObj->ctor5c80() : 0;
+    if (pDlg == g_pDownloadDialogA)
+        g_pDownloadDialogA->FUN_00df58f0();
     AssignRef_s00de_41b0((void**)&g_pDownloadDialogA, pDlg, 0, 4);
-    if (g_pDownloadDialogA->FUN_00df5830(&mf0->mObj44))
-        g_pDownloadDialogA->FUN_00df5540();
+    bool bHit = g_pDownloadDialogA->FUN_00df5830(&mf0->mObj44);
+    g_pDownloadDialogA->FUN_00df5540();
+    (void)bHit;
 }
 
 // @ 0x00de4b00
@@ -11103,9 +11108,18 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4b30()
 {
     cDownloadDialog_s00de_41b0* pObj = (cDownloadDialog_s00de_41b0*)FUN_009512d0(0x6c, 4, "UI/cDownloadDialog", FUN_009512c0());
     cDownloadDialog_s00de_41b0* pDlg = pObj ? pObj->ctor5940() : 0;
-    AssignRef_s00de_41b0((void**)&g_pDownloadDialogB, pDlg, 0, 4);
-    if (g_pDownloadDialogB->FUN_00df59c0(mf0))
-        g_pDownloadDialogB->FUN_00df55b0(0);
+    void** pp = (void**)&g_pDownloadDialogB;
+    cDownloadDialog_s00de_41b0* pOld = g_pDownloadDialogB;
+    if (pDlg != pOld) {
+        if (pDlg != 0)
+            ((void(__thiscall*)(void*))VFN(pDlg, 0))(pDlg);
+        *pp = pDlg;
+        if (pOld != 0)
+            ((void(__thiscall*)(void*))VFN(pOld, 4))(pOld);
+    }
+    bool bFlag = g_pDownloadDialogB->FUN_00df59c0(mf0);
+    g_pDownloadDialogB->FUN_00df55b0(0);
+    (void)bFlag;
 }
 
 // @ 0x00de4bc0
@@ -11175,12 +11189,12 @@ void __cdecl FUN_00de4d90(tArchive* pSer, tRBTree* pTree)
 }
 
 // @ 0x00de4e20
+extern char g_13ebb38[];
 void __stdcall FUN_00de4e20(const tSimData* pSrc)
 {
-    tSimAlloc* pAlloc = (tSimAlloc*)FUN_00f473a0(0x28, "Simulator", 0, 0, 0x13ebb38, 0xd1);
-    tSimData* pData = &pAlloc->mData;
-    if (pData != 0)
-        *pData = *pSrc;
+    tSimAlloc* pAlloc = (tSimAlloc*)FUN_00f473a0(0x28, "Simulator", 0, 0, g_13ebb38, 0xd1);
+    if (&pAlloc->mData)
+        pAlloc->mData = *pSrc;
 }
 
 // @ 0x00de4e70
@@ -12682,15 +12696,19 @@ void __fastcall FUN_00deb5d0(void* self)
         return;
     case 1:
         ((cTriggerReceiver*)FUN_00b3d410(1, (int*)&DAT_01654c01, 1))->PostTriggerSimple();
+        _ReadWriteBarrier();
         return;
     case 2:
         ((cTriggerReceiver*)FUN_00b3d410(1, (int*)&DAT_01654c02, 1))->PostTriggerSimple();
+        _ReadWriteBarrier();
         return;
     case 4:
         ((cTriggerReceiver*)FUN_00b3d410(1, (int*)&DAT_01654c04, 1))->PostTriggerSimple();
+        _ReadWriteBarrier();
         return;
     case 5:
         ((cTriggerReceiver*)FUN_00b3d410(1, (int*)&DAT_01654c05, 1))->PostTriggerSimple();
+        _ReadWriteBarrier();
         return;
     default:
         return;
@@ -13451,17 +13469,19 @@ bool SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0::FUN_00ded0b0(Key* pKey)
         return true;
 
     cNewGameModePanel* pPanel = &maModePanels[mpModel->mnFieldA4];
-    int32_t nExpected = 0;
+    uint32_t nExpected = 0;
     switch (mnPendingAssetAction) {
     case 0x54045ce:
-        nExpected = (int32_t)pPanel->mnCreatureKey;
+        nExpected = pPanel->mnCreatureKey;
         break;
     case 0x54045e3:
-        return pPanel->mnVehicleKey == pKey->mnB;
+        nExpected = pPanel->mnVehicleKey;
+        break;
     case 0x5404617:
-        return pPanel->mnBuildingKey == pKey->mnB;
+        nExpected = pPanel->mnBuildingKey;
+        break;
     }
-    return pKey->mnB == (uint32_t)nExpected;
+    return pKey->mnB == nExpected;
 }
 
 // @ 0x00ded140
@@ -17226,7 +17246,7 @@ void GGUI::FUN_00df9dc0(unsigned index, int v)
     }
     IWindow_s00df_9650* w2 = mLayout.FindWindowByID((unsigned)kIDs[3][index], 1);
     if (w2) {
-        bool ok = ((char)v == 0);
+        uint8_t ok = ((char)v == 0);
         w2->Slot7C(2, ok);
     }
 }
@@ -18156,24 +18176,25 @@ void Big::Destroy()
 {
   char* self = (char*)this;
   wchar_t* p = *(wchar_t**)(self + 0x168);
-  if ((int)((char*)*(wchar_t**)(self + 0x170) - (char*)p) > 2 && p) EA_Free(p);
+  if (2 < (int)((*(int*)(self + 0x170) - *(int*)(self + 0x168)) & 0xfffffffeU) && p) EA_Free(p);
   void* q = *(void**)(self + 0x88);
   if (q) ((void(__thiscall*)(void*))Vt(q)[1])(q);
   q = *(void**)(self + 0x84);
   if (q) ((void(__thiscall*)(void*))Vt(q)[1])(q);
-  FUN_00811fe0(self + 0x48);
+  ((void(__thiscall*)(void*))FUN_00811fe0)(self + 0x48);
   {
     wchar_t* a = *(wchar_t**)(self + 0x38);
-    if ((int)((char*)*(wchar_t**)(self + 0x40) - (char*)a) > 2 && a) EA_Free(a);
+    if (2 < (int)((*(int*)(self + 0x40) - *(int*)(self + 0x38)) & 0xfffffffeU) && a) EA_Free(a);
   }
   {
-    TypeA* b0 = *(TypeA**)(self + 0x0c);
-    TypeA* e0 = *(TypeA**)(self + 0x10);
-    for (TypeA* t = b0; t < e0; ++t) t->Dtor();
-
-    if (b0 && *(int*)((char*)b0 - 4) != 0) EA_Free(b0);
+    char* vec = self + 0x0c;
+    char* b0 = *(char**)vec;
+    char* e0 = *(char**)(vec + 4);
+    ((void(__thiscall*)(void*, char*, char*))F_dfb240)(vec, b0, e0);
+    b0 = *(char**)vec;
+    if (b0 && *(int*)(b0 - 4) != 0) EA_Free(b0);
   }
-  *(void**)self = (void*)0x147dba8;
+  *(void**)self = (void*)g_147dba8;
 }
 
 // @ 0x00dfbb60
@@ -19023,9 +19044,8 @@ void Simulator::cEditorModeUI::Setup2()
 // @ 0x00dfde90
 void UI2::F_de90()
 {
-    char* base = (char*)this + 0xe0;
     for (unsigned int i = 0; i < 3; ++i) {
-        if (base[i * 0x38] == 0) {
+        if (((char*)this)[0xe0 + i * 0x38] == 0) {
             *(int*)((char*)this + 0x34) = i;
             M_d8a0();
         }
@@ -19034,14 +19054,15 @@ void UI2::F_de90()
     // The "was any slot empty" flag: retail keeps it in a single byte (mov byte
     // [esp+0x10],0 / ,1) and pushes that byte's stack dword to the window.
     bool local = false;
-    if (*(int*)((char*)this + 0x30) != 0) {
-        char* p = base;
-        int n = *(int*)((char*)this + 0x30);
+    // Retail tests the slot count in memory for the guard and then reloads it
+    // for the countdown; the volatile read keeps the two loads apart.
+    if (*(unsigned int*)((char*)this + 0x30) > 0) {
+        unsigned int n = *(volatile unsigned int*)((char*)this + 0x30);
+        char* p = (char*)this + 0xe0;
         do {
             if (*p == 0) local = true;
             p += 0x38;
-            --n;
-        } while (n != 0);
+        } while (--n != 0);
     }
     void* w = ((Lay*)((char*)this + 0x48))->FindWindowByID(0x7ccc115, 1);
     if (w != 0)
@@ -19374,20 +19395,18 @@ Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
 // @ 0x00dfeaa0
 void** UninitCopy238(void** dstp, int* first, int* last, int val)
 {
+    char* cur = (char*)*dstp;
     *dstp = (void*)val;
     while (first != last) {
-        char* d = (char*)*dstp;
-        if (d != 0) {
-            *(int*)d = *first;
-            if (*first >= 0) {
-                d += 4;
-                if (d != 0) {
-                    FUN_00dfdfe0(first + 1);
-                }
-            }
+        if (cur != 0) {
+            int nTag = *first;
+            *(int*)cur = nTag;
+            if (((uint32_t)nTag & 0x80000000u) == 0 && cur + 4 != 0)
+                FUN_00dfdfe0(first + 1);
         }
-        *dstp = (char*)*dstp + 0x238;
+        cur += 0x238;
         first = (int*)((char*)first + 0x238);
+        *dstp = cur;
     }
     return dstp;
 }

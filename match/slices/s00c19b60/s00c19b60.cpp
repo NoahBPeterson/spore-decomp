@@ -367,11 +367,11 @@ bool __cdecl SpawnAnimEffect(CAnimOwner* self)
     if (node) {
         CBodyRef* ref = (CBodyRef*)node->v0c(0xce9f6639);
         if (ref) {
-            // The original re-tests the pointer here even though it was dereferenced above (retail:
-            // `test esi,esi / je`); cl15 folds that test away because the dereference proves self != 0.
-            // Reading the parameter slot through a volatile pointer keeps the test (and so the original's
-            // behaviour when the dereference itself did not fault, e.g. a null self with page 0 mapped).
-            if (*(CAnimOwner* volatile*)&self && ref->mState >= 2) {
+            // Retail tests the parameter again after the mpRef lookup (`test esi,esi / je`, although the
+            // dereference above proved it non-null), which matters for a null self when page 0 is mapped.
+            // cl15 folds a plain `self` test away, so the value is re-read from the parameter slot.
+            volatile CAnimOwner* pw = self;
+            if (pw && ref->mState >= 2) {
                 char* base = g_pAnimBase;
                 CBodyEffect* eff = ref->CreateBodyEffect(0, base, base + (int)self);
                 if (eff) {

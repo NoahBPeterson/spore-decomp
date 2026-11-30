@@ -1,0 +1,2 @@
+# 0x00595230: c2's choices that make cl 15.00 build retail's bytes from s00593840.cpp (tools/c2force/c2force.py)
+reg ?FindBestItem@cCollectableItems@SP@@QAE_NPA_K@Z t168 edi

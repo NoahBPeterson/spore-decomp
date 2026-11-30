@@ -552,7 +552,6 @@ void cSPGameDataUFO::SetNPCToolIndexed(void* pTool, int index)
 {
     IRefObject** ppSlot = &this->mp790;
     IRefObject* pOld = *ppSlot;
-
     if (pOld != 0)
         vcall_addref4(pOld);                    // vtable +0x4
 
@@ -561,24 +560,30 @@ void cSPGameDataUFO::SetNPCToolIndexed(void* pTool, int index)
         vcall_5c((IRefObject*)pTool, kPropMineState01);
         vcall_5c((IRefObject*)pTool, kPropMineState02);
 
-        if (index == 1)
-            ((Fn005766e0*)&this->mp790)->f(&this->mp798);
-        else if (index == 2)
-            ((Fn005766e0*)&this->mp790)->f(&this->mp79c);
-        else if (index == 3)
-            ((Fn005766e0*)&this->mp790)->f(&this->mp7a0);
+        switch (index)
+        {
+        case 1:
+            ((Fn005766e0*)ppSlot)->f(&this->mp798);
+            break;
+        case 2:
+            ((Fn005766e0*)ppSlot)->f(&this->mp79c);
+            break;
+        case 3:
+            ((Fn005766e0*)ppSlot)->f(&this->mp7a0);
+            break;
+        }
     }
 
     if (pOld != 0 && ((Fn0104bd50*)pOld)->f() && pOld != *ppSlot)
     {
-        EraseToolEntry(pOld, 0);
-        UseToolStop(pOld);
+        void* pMgr = EraseToolEntry(pOld, 0);
+        ((Fn104E340*)pMgr)->f();
     }
 
-    ((Fn00bfc860*)((U8*)this + 0x508))->f(pTool);   // WriteAsText
+    ((Fn00bfc860*)((U8*)this + 0x508))->f(pTool);
 
     if (pOld != 0)
-        vcall_release8(pOld);                   // vtable +0x8
+        vcall_release8(pOld);
 }
 
 // =============================================================================================

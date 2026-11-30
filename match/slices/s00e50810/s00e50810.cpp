@@ -12,6 +12,7 @@ extern SP::cDataSerializerGeneric gObjectSerializerList[]; // 0x015a7e38
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 static inline void** Vt(void* p) { return *(void***)p; }
 
@@ -251,11 +252,12 @@ float FUN_00e50c50(float a) {
 
 // @ 0x00e50cb0
 float FUN_00e50cb0(float a, float b, float* out) {
-  b = b - a;
-  for (; b <= -gHalf_15a7c24; b = gPeriod_16b3dd0 + b) {}
-  for (; gHalf_15a7c24 < b; b = b - gPeriod_16b3dd0) {}
-  *out = fabsf(b);
-  return b >= 0.0f ? 1.0f : -1.0f;
+  float d = b - a;
+  float half = gHalf_15a7c24;
+  for (; d <= -half; d = gPeriod_16b3dd0 + d) {}
+  for (; half < d; d = d - gPeriod_16b3dd0) {}
+  *out = fabsf(d);
+  return d < 0.0f ? -1.0f : 1.0f;
 }
 
 // @ 0x00e50d50
@@ -440,13 +442,7 @@ __declspec(noinline) float FUN_00e513d0(float a, float b, float c, float lo, flo
 // @ 0x00e513d0
 float FUN_00e513d0(float a, float b, float c, float lo, float hi) {
   float t = FUN_01041cd0(a, b, c);
-  float one = 1.0f;
-  __asm {
-    xorps xmm0, xmm0
-    maxss xmm0, t
-    minss xmm0, one
-    movss t, xmm0
-  }
+  t = SseClamp01(t);
   return (hi - lo) * t + lo;
 }
 

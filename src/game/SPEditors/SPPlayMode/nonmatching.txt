@@ -1,11 +1,10 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00628ca0 128 cAppModeEditorBase::SendButtonEventToBabies; complete, original keeps the vector base pointer in esi and recomputes element addresses
+00628ca0 128 regalloc: SendButtonEventToBabies complete. Retail moves -1 (esi) into ebp only inside the loop test and keeps the vector base in esi; cl puts the element pointer in esi and the loop count in edi, and hoists the arg reload to ebp - and the loop index/count never take ebp without leaving a push ebp at entry. Tried: char* p walk, tElem48* p, end pointer local, n-- / n-1 / while(n), index*0x30 form, local eid.
 00628f10 142 SetMomToFaceBaby: complete; V3 temp/stack layout differs (orig frame 0x48, mine 0x3c) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 esp]
 006292b0 18 SetAllOtherBabiesToIdle: complete; ebx/edi register swap for id vs vector ptr
 006294e0 113 SetBabyCelebrationAnim: complete; orig keeps float result slot on stack and recomputes end-begin
-00629960 85 UpdateBabyButtonEventState: complete; reg alloc/evaluation order of mgr vs id
 0062a360 101 HasActivePath: complete; ss/vector loop and the float/byte flag tests are scheduled differently; equiv: FAIL (5/5 mismatched, now a member; source layout differs: reads this+0x3610 vs orig this+0x7c)
-0062a7f0 88 OnMouseDown: complete; virtual slot-6 dispatch loop over the 4 sub-modes differs; equiv: FAIL (5/5 mismatched at first call; now a member)
+0062a7f0 88 regalloc: OnMouseDown complete; retail keeps `this` in esi with the pointer walking in esi too (field cleared via bl, xor bl,bl before the call), cl picks edi+esi pair and spills. float args to slot 6 (xorps/movss/x87 fld/fstp and sub esp,8) never form because the -1f/-20 clears stay in bl and the arg temps never share a stack slot; WakeupCreature must stay out of line. Tried: inline wakeup, walk pointer p, do-while, size_t count, out-of-line call span.
 0062ace0 83 FUN_0062ace0: complete; original copies the two Vec3 corners into stack slots before the SSE subtractions
 0062b000 177 FUN_0062b000: complete; virtual-call register scheduling / loop shape differs (no similar-size symbol)
 0062bdb0 196 FUN_0062bdb0: complete; vector<bool>-ish DoInsertValue erase loop and pointer/register scheduling differ

@@ -1,6 +1,6 @@
 0109e8e0 130 havok-equivalent
 0109e970 130 havok-equivalent
-0109ea00 146 havok-equivalent
+0109ea00   3  schedule: fireEntityRemoved is complete (149 vs 146): entity listener list at +0xb4/+0xb8 down to 0 with slot +8, then the actions (+0x70/+0x74) and constraints (+0x7c/+0x80) arrays re-reading their size and calling slot +0xc on element 0, then the extended listeners (+0xc0/+0xc4). Left: cl15 writes `sub edi,1` where retail has `dec edi` (and drops retail's `nop` loop alignment), makes the callback an indirect `call eax` (retail `call dword ptr [edx+8]` with the slot loaded only as a memory operand) and tests `cmp dword [mem],0` where retail keeps the size in eax with `test eax,eax`; the same three shapes repeat in every loop. Wrappers/`(void*)` casts tried; difftest 1 of N inputs differ only in the array-flags sweep (FAIL-KEPT)
 0109eaa0 129 havok-equivalent
 0109eb30 129 havok-equivalent
 0109ebc0 129 havok-equivalent

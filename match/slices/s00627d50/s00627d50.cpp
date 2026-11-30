@@ -672,15 +672,16 @@ int cSPPlayMode::GetMouthPartIdx()
         int outIndex;   // +0x10, written by QueryPart
     };
     char buf[0x3fc];
-    PartQuery q;
     ICreatureT* creature = mpState->mpManager->GetCreature(mpState->mCreatureId);
+    int outIndex = -1;
+    PartQuery q;
     q.a = 0;
     *(unsigned int*)&q.name[0] = 0x74756f6d;
     *(unsigned int*)&q.name[4] = 0;
     q.c = 0;
     if (creature->QueryPart(buf, 0xff, *creature->mp17c, &q, 0))
-        return q.outIndex;
-    return -1;
+        outIndex = q.outIndex;
+    return outIndex;
 }
 
 // @ 0x00628af0

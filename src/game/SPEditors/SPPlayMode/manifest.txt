@@ -34,3 +34,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetAllBabySitState@cSPPlayMode_s0062_9c50@@QAEXXZ  0062ab80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetAllBabySitUp@cSPPlayMode@@QAEXXZ  00629220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?BabiesReachedTargetAngle@cSPPlayMode@@QAE_NXZ  00629a90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?FUN_00629960@cSPPlayMode@@QAEXH@Z  00629960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

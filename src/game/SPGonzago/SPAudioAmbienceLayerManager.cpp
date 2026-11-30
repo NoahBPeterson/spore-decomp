@@ -1047,7 +1047,8 @@ bool cAmbLayer::FUN_00e9ed00(cAmbienceTag* p)
     if (p == 0) {
         return false;
     }
-    int idx = FUN_00e9db10(&p->mKey8);
+    cAmbienceTag* q = p;
+    int idx = FUN_00e9db10(&q->mKey8);
     InnerVec* v = mMapBegin[idx];
     void** end = v->mpEnd;
     void** it = v->mpBegin;
@@ -1304,7 +1305,9 @@ void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
     DestroyCubeMap();
     int nFaces = mnCubeMapSize * mnCubeMapSize * 6;
     mCubeMapFaces.resize(nFaces);
-    for (int i = 0; i < nFaces; ++i)
+    int i = 0;
+    uint8_t** slot = mCubeMapFaces.mpBegin;
+    while (i < nFaces)
     {
         PtrVec100* pList = (PtrVec100*)operator new(0x14, "Audio", 0, 0, 0, 0);
         if (pList != 0)
@@ -1328,7 +1331,9 @@ void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
             pList->mpEnd = pNew + (pList->mpEnd - pOldBegin);
             pList->mpCapacity = pNew + 100;
         }
-        mCubeMapFaces.mpBegin[i] = (uint8_t*)pList;
+        *slot = (uint8_t*)pList;
+        ++i;
+        ++slot;
     }
 }
 

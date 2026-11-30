@@ -173,6 +173,8 @@ extern "C" void* __fastcall FUN_00f67d90(void*);
 extern "C" int   __fastcall FUN_00c02c70(void*);
 typedef unsigned int uint;
 struct Stimuli {
+  uint mtmp00;
+  void* mpTarget04;                         // +0x04 target stimulus
   void __thiscall GetAny();                 // 0x00d997e0
 };
 struct LayoutMgr {
@@ -590,8 +592,8 @@ class tIdleCtx {
 public:
     int32_t mn00;               // +0x00 animation id
     float   mf04;               // +0x04 idle hold time
-    bool    mb08;               // +0x08 startled
-    bool    mb09;               // +0x09 has valid offspring
+    uint8_t mb08;               // +0x08 startled
+    uint8_t mb09;               // +0x09 has valid offspring
     uint8_t mPad0a[0x02];       // +0x0a
     float   mf0c;               // +0x0c idle hold reset
 };
@@ -7706,8 +7708,8 @@ float __cdecl FUN_00d7aa50(CB* cb)
     float d1 = FUN_00d38a30(1, cb);
     float d2 = FUN_00d38a30(2, cb);
     CB* t2 = (CB*)cb->GetTargetAsCreature();
-    if (!cb->Prox(t2, d2, 0.0f) &&
-        !((bool (__thiscall*)(CB*, void*, float, float))(*(void***)cb)[0xc0 / 4])(cb, t2, d2, 0.0f))
+    if (!cb->Prox(t2, d1, 0.0f) &&
+        !((bool (__thiscall*)(CB*, void*, float, float))(*(void***)cb)[0xc0 / 4])(cb, t2, d1, 0.0f))
       return 1.0f;
     return 0.0f;
   }
@@ -7896,15 +7898,18 @@ float __cdecl FUN_00d7b000(CB* cb)
 namespace SP {
 float __cdecl CURIOUS_Deactivate(CB* cb, int, int, uint, void* st, char* out)
 {
-  CB* o = (CB*)FUN_00d99980((void*)BS(cb)->Play(0x800, 0));
-  if (o != 0) {
-    if (o->GetSpeciesProfile() != cb->GetSpeciesProfile()) {
-      if (cb->Prox(o, 1.0f, 0.0f) && cb->CheckA(o)) {
-        if (st != 0) ((Stimuli*)st)->GetAny();
-        *out = 1;
-        *(void**)((char*)st + 4) = &o->mStim5a8;
-        BS(cb)->ClearAll(0x800, 0);
-        return 1.0f;
+  int nStim = BS(cb)->Play(0x800, 0);
+  if (nStim != 0) {
+    CB* o = (CB*)FUN_00d99980((void*)nStim);
+    if (o != 0) {
+      if (o->GetSpeciesProfile() != cb->GetSpeciesProfile()) {
+        if (cb->Prox(o, 1.0f, 0.0f) && cb->CheckA(o)) {
+          if (st != 0) ((Stimuli*)st)->GetAny();
+          *out = 1;
+          ((Stimuli*)st)->mpTarget04 = &o->mStim5a8;
+          BS(cb)->ClearAll(0x800, 0);
+          return 1.0f;
+        }
       }
     }
   }
@@ -7916,15 +7921,18 @@ float __cdecl CURIOUS_Deactivate(CB* cb, int, int, uint, void* st, char* out)
 namespace SP {
 float __cdecl FRIENDLY_Deactivate(CB* cb, int, int, uint, void* st, char* out)
 {
-  CB* o = (CB*)FUN_00d99980((void*)BS(cb)->Play(0x800, 0));
-  if (o != 0) {
-    if (o->GetSpeciesProfile() != cb->GetSpeciesProfile()) {
-      if (cb->CheckB(o)) {
-        if (st != 0) ((Stimuli*)st)->GetAny();
-        *out = 1;
-        *(void**)((char*)st + 4) = &o->mStim5a8;
-        BS(cb)->ClearAll(0x800, 0);
-        return 1.0f;
+  int nStim = BS(cb)->Play(0x800, 0);
+  if (nStim != 0) {
+    CB* o = (CB*)FUN_00d99980((void*)nStim);
+    if (o != 0) {
+      if (o->GetSpeciesProfile() != cb->GetSpeciesProfile()) {
+        if (cb->CheckB(o)) {
+          if (st != 0) ((Stimuli*)st)->GetAny();
+          *out = 1;
+          ((Stimuli*)st)->mpTarget04 = &o->mStim5a8;
+          BS(cb)->ClearAll(0x800, 0);
+          return 1.0f;
+        }
       }
     }
   }
@@ -8074,14 +8082,15 @@ bool __cdecl FUN_00d7b570(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
     if (pStim != 0)
     {
         pCtx->mn00 = pStim->mn0c;
-        int32_t nStartled = ((pCreature->mnFlags >> 9) & 1) != 0 && !pCreature->FUN_00c0c130();
-        pCtx->mb08 = nStartled != 0;
-        pCtx->mb09 = nStartled != 0 && pCreature->CountValid() > 0;
+        bool bStartled = (pCreature->mnFlags >> 9) & 1 && !pCreature->FUN_00c0c130();
+        pCtx->mb08 = (uint8_t)bStartled;
+        pCtx->mb09 = (uint8_t)(bStartled && pCreature->CountValid() > 0);
         pCtx->mf0c = g_fIdleHold;
 
         pCreature->mnFlags |= 0x2000;
         pCreature->mCombatant.FUN_00bfc430(1);
-        ((cCreatureNotify*)pCreature)->v84((void*)pCreature->FUN_00c0ee60(1, 1));
+        cCreatureNotify* pNotify = (cCreatureNotify*)pCreature;
+        pNotify->v84((void*)pCreature->FUN_00c0ee60(1, 1));
         return true;
     }
     return false;
@@ -8506,10 +8515,12 @@ bool __cdecl FUN_00d7c1f0(cSPCreatureBase* pCreature)
     cSPCreatureBase* pAvatar = ((cGameNounManager_s00d7_b550*)NounManager())->GetAvatar();
     if (pAvatar != 0)
     {
-        ((cAnimRequests*)pCreature->mp1624)->FUN_00bc9d40(0x80, g_kSixty, pAvatar, 0);
+        float fDur = g_kSixty;
         pCreature->mbFB9 = false;
-        pCreature->v84(&pAvatar->mCombatant, 1, 0);
-        pCreature->PlayAnimationWithTarget(0x5295983c, &pAvatar->mLoco, -1, -1);
+        ((cAnimRequests*)pCreature->mp1624)->FUN_00bc9d40(0x80, fDur, pAvatar, 0);
+        pCreature->v84((void*)&pAvatar->mCombatant, 1, 0);
+        int32_t nA = -1;
+        pCreature->PlayAnimationWithTarget(0x5295983c, &pAvatar->mLoco, nA, nA);
         return true;
     }
     return false;
@@ -8911,19 +8922,22 @@ bool FUN_00d7cd80(cCreatureBase* pCreature, int32_t nArg2, int32_t nArg3, int32_
 void FUN_00d7cdd0(cCreatureBase* pCreature, uint32_t* pState)
 {
     if (pCreature->Flag388()) {
+        int32_t nId = 0x7c7a30d;
         pState[1] = 2;
-        *pState = (uint32_t)pCreature->InterruptAnimation(0x7c7a30d, -1, 0);
+        *pState = (uint32_t)pCreature->InterruptAnimation(nId, -1, 0);
         return;
     }
 
     if (!pCreature->FUN_00c0b770()) {
+        int32_t nId = 0x7c7a30c;
         pState[1] = 0;
-        *pState = (uint32_t)pCreature->InterruptAnimation(0x7c7a30c, -1, 0);
+        *pState = (uint32_t)pCreature->InterruptAnimation(nId, -1, 0);
         return;
     }
 
+    int32_t nId = 0x7c7a30b;
     pState[1] = 1;
-    *pState = (uint32_t)pCreature->InterruptAnimation(0x7c7a30b, -1, 0);
+    *pState = (uint32_t)pCreature->InterruptAnimation(nId, -1, 0);
 }
 
 // @ 0x00d7ce70
@@ -8989,8 +9003,10 @@ bool FindForageDestination(cCreatureBase* pCreature, cSPVector3_s00d7_c3e0* pOut
 
     cForageList* pList = (cForageList*)pCreature->Get();
     if (pList != nullptr) {
-        if (pList->mnIndex < (uint32_t)((int32_t)(pList->mpEnd - pList->mpBegin) / 12)) {
-            uint8_t* pElement = pList->mpBegin + pList->mnIndex * 12;
+        int32_t nCount = (int32_t)(pList->mpEnd - pList->mpBegin) / 12;
+        uint32_t nIndex = pList->mnIndex;
+        if (nIndex < (uint32_t)nCount) {
+            uint8_t* pElement = pList->mpBegin + nIndex * 12;
             cPlanetModel_s00d7_c3e0* pModel = (cPlanetModel_s00d7_c3e0*)PlanetModel(aLocal, pElement);
             *pOut = *pModel->GetPosition();
             return true;
@@ -11168,12 +11184,12 @@ bool __cdecl FRIENDLY_Tick(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint
 // @ 0x00d84d70
 bool __cdecl EPIC_BITE_HELD_CREATURE_Activate(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tEpicCtx* pCtx)
 {
-    uint32_t nIdx = pCreature->FUN_00c0f780();
-    pCtx->mn08 = (int32_t)nIdx;
+    uint32_t nAnim = 0xffffffffu;
+    int32_t nIdx = (int32_t)pCreature->FUN_00c0f780();
+    pCtx->mn08 = nIdx;
 
-    int32_t nAnim = -1;
-    if (nIdx != 0xffffffffu)
-        nAnim = *(int32_t*)((char*)pCreature->mpArrayE40 + nIdx * 36);
+    if (nIdx != -1)
+        nAnim = (uint32_t)((int32_t*)pCreature->mpArrayE40)[nIdx * 9];
 
     pCtx->mn00 = pCreature->PlayAnimation(0x4bc0476, 1, nAnim);
     pCtx->mb04 = false;
@@ -12800,7 +12816,6 @@ u8 __cdecl FUN_00d885a0(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, PosseNode* nod
 // @ 0x00d888b0
 u8 __cdecl FUN_00d888b0(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AlertNode* node, void* ctx)
 {
-    u8 result = 0;
     if (node != 0)
         node->mpTarget = 0;
     void* creature = *(void**)((u8*)ctx + 4);
@@ -12816,16 +12831,16 @@ u8 __cdecl FUN_00d888b0(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AlertNode* nod
             }
             Vec3_s00d8_85a0* pos = (Vec3_s00d8_85a0*)((Vec3_s00d8_85a0* (__thiscall*)(void*))VT((u8*)target + 0xc0)[0x2c / 4])((u8*)target + 0xc0);
             node->mU_08 = *(u32*)&pos->x;
+            node->mF_00 = gF_013eb95c;
             node->mU_0c = *(u32*)&pos->y;
             node->mU_10 = *(u32*)&pos->z;
-            node->mF_00 = gF_013eb95c;
             node->mF_04 = gF_01486110;
             node->mU_18 = 0;
             ((void (__thiscall*)(void*))VT((u8*)p1 + 0xc0)[0xec / 4])((u8*)p1 + 0xc0);
-            result = 1;
+            return 1;
         }
     }
-    return result;
+    return 0;
 }
 
 // @ 0x00d88970

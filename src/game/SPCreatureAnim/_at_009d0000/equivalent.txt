@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?DoInsertValue@VecU32@@QAEXPAIABI@Z  009d6ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A270@Anim_s009d_a640@@QAEXXZ  009db270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

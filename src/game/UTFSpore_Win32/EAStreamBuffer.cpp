@@ -27,7 +27,7 @@ namespace EA {
 namespace IO {
 struct CoreAllocator {
     void* Alloc(size_type size, int a, int b, int c, int d, int e);   // 0x009289f0 (equiv t2)
-    void* Realloc(void* p, size_type size);
+    void* Realloc(void* p, size_type size, int a);
     void  Free(void* p);
 };
 }
@@ -164,19 +164,21 @@ int StreamBuffer::GetAvailable() const
 namespace EA { namespace IO {
 bool StreamBuffer::FlushWriteBuffer()
 {
+    bool bResult = true;
     if (mnWriteBufferUsed != 0) {
-        if (mpStream->Write(mpWriteBuffer, mnWriteBufferUsed) == 0) {
+        if (mpStream->Write(mpWriteBuffer, mnWriteBufferUsed) != 0) {
+            mnPositionInternal += mnWriteBufferUsed;
+            mnWriteBufferStartPosition = mnPositionInternal;
+            mnWriteBufferUsed = 0;
+        } else {
             size_type pos = mpStream->GetPosition(0);
             mnPositionInternal = pos;
             mnWriteBufferStartPosition = pos;
             mnWriteBufferUsed = 0;
-            return false;
+            bResult = false;
         }
-        mnPositionInternal += mnWriteBufferUsed;
-        mnWriteBufferStartPosition = mnPositionInternal;
-        mnWriteBufferUsed = 0;
     }
-    return true;
+    return bResult;
 }
 }}  // namespace EA::IO
 
@@ -187,7 +189,7 @@ bool StreamBuffer::SetBufferSizes(size_type readSize, size_type writeSize)
     if (readSize == -1)
         readSize = 2000;
     readSize &= 0xfffffffe;
-    if (readSize - 1 < 3)
+    if (readSize - 1 <= 2)
         readSize = 4;
     else if (readSize > 16000000)
         readSize = 16000000;
@@ -197,17 +199,17 @@ bool StreamBuffer::SetBufferSizes(size_type readSize, size_type writeSize)
     }
     char* oldRead = mpReadBuffer;
     char* newRead = oldRead == 0 ? (char*)gpCoreAllocator->Alloc(readSize, 0, 0, 0, 0, 0)
-                                 : (char*)gpCoreAllocator->Realloc(oldRead, readSize);
+                                 : (char*)gpCoreAllocator->Realloc(oldRead, readSize, 0);
     mpReadBuffer = newRead;
-    if (newRead == 0)
-        mpReadBuffer = oldRead;
-    else
+    if (newRead != 0)
         mnReadBufferSize = readSize;
+    else
+        mpReadBuffer = oldRead;
 
     if (writeSize == -1)
         writeSize = 2000;
     writeSize &= 0xfffffffe;
-    if (writeSize - 1 < 3)
+    if (writeSize - 1 <= 2)
         writeSize = 4;
     else if (writeSize > 16000000)
         writeSize = 16000000;
@@ -215,7 +217,7 @@ bool StreamBuffer::SetBufferSizes(size_type readSize, size_type writeSize)
         FlushWriteBuffer();
     char* oldWrite = mpWriteBuffer;
     char* newWrite = oldWrite == 0 ? (char*)gpCoreAllocator->Alloc(writeSize, 0, 0, 0, 0, 0)
-                                   : (char*)gpCoreAllocator->Realloc(oldWrite, writeSize);
+                                   : (char*)gpCoreAllocator->Realloc(oldWrite, writeSize, 0);
     mpWriteBuffer = newWrite;
     if (newWrite != 0)
         mnWriteBufferSize = writeSize;
