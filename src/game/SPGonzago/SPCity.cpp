@@ -3504,8 +3504,9 @@ struct AnalysisVec {                                 // eastl::vector<AnalysisIn
     void erase(AnalysisInfo* first, AnalysisInfo* last);     // 0x00899420
     void resize(unsigned n);                                 // 0x00f281f0
     __forceinline void push_back(const AnalysisInfo& v) {
-        if (mpEnd < mpCap) { *mpEnd = v; ++mpEnd; }
-        else insert(mpEnd, v);
+        AnalysisInfo* p = mpEnd;
+        if (p < mpCap) { mpEnd = p + 1; if (p) *p = v; }
+        else insert(p, v);
     }
 };
 struct GTClock {
@@ -6675,7 +6676,7 @@ cCity_s00bd_a190* cCity_s00bd_a190::FindTradePartnerCity(int32_t nNounID)
 }
 
 // @ 0x00bdb3b0
-void CStub::FUN_00bdb3b0(int a, int b)
+void CStub::FUN_00bdb3b0(int b, int a)
 {
     m648 = 1;
     m640 = a;
@@ -6690,7 +6691,7 @@ void CStub::FUN_00bdb3b0(int a, int b)
                     civ->FUN_00bef830();
             }
         } else {
-            if ((**(u8(__thiscall**)(void*))(vpt(m120) + 0x58))((char*)this + 0x120) != 0) {
+            if ((**(u8(__thiscall**)(void*))(vpt((char*)this + 0x120) + 0x58))((char*)this + 0x120) != 0) {
                 void* p = (**(void*(__thiscall**)(void*))(vpt((void*)(b + 0x508)) + 0x10))((char*)b + 0x508);
                 void* r = ((NounMgrStub*)nounMgr())->FUN_00b25f40((int)p);
                 if (a == 0 && r != 0)
@@ -6849,16 +6850,15 @@ void CStub::FUN_00bdb7f0(int obj, int kind)
     case 0x1a55e4d: model = 0x72c49181; break;
     case 0xecade42: model = 0x47c10953; break;
     case 0x1007ae63: model = 0x99e92f05; break;
+    case 0xff10521: model = 0x4e3f7777; break;
     default: model = 0x4e3f7777; break;
     }
-have:
     CivStub* civ = m590;
     if (civ != 0) {
         if (*civ->FUN_00bf9770(model) == 0)
             civ->FUN_00bf9780(model);
-        void* v = *(void**)(obj + 0x34);
-        void* base = (char*)obj + 0x34;
-        (**(void(__thiscall**)(void*, int*))(vpt(v) + 0x94))(base, civ->FUN_00bf9770(model));
+        void* child = *(void**)(obj + 0x34);
+        (*(void(__thiscall**)(void*, int*))((char*)child + 0x94))((char*)obj + 0x34, civ->FUN_00bf9770(model));
     }
 }
 
@@ -8704,10 +8704,9 @@ void cCombatLinks::BuildLinks()
 // @ 0x00be06c0
 void cAnalysisOwner::AddAnalysis(const AnalysisInfo& a, long long delta)
 {
-    GTClock* g = GameTimeManager_s00bd_fd30();
-    long long now = g->Now();
+    delta += GameTimeManager_s00bd_fd30()->Now();
     m7f8.push_back(a);
-    *(long long*)((char*)m7f8.mpEnd - 0x18) = now + delta;
+    *(long long*)((char*)m7f8.mpEnd - 0x18) = delta;
 }
 
 // @ 0x00be0730
