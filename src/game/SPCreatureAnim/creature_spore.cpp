@@ -1713,17 +1713,16 @@ struct body_clear_t {
 // @ 0x009c8460
 void creature_mesh_instance_data::Dispose()
 {
-    void* sfx = (void*)*(void**)((char*)this + 0x94);
-    if (sfx) {
+    if (*(void**)((char*)this + 0x94)) {
         if (!*(char*)((char*)this + 0x30) ||
             (*(ulong*)((char*)this + 0x34) & 0x800020) != 0x800000) {
             char flag = 1;
             if (*(char*)((char*)this + 0x30) &&
                 (*(unsigned char*)((char*)this + 0x34) & 0x10))
                 flag = 0;
-            AudioSetListener2(sfx, flag);
+            AudioSetListener2(*(void**)((char*)this + 0x94), flag);
         }
-        AudioQueryB(sfx);
+        AudioQueryB(*(void**)((char*)this + 0x94));
         *(void**)((char*)this + 0x94) = 0;
     }
 }
@@ -1891,15 +1890,15 @@ void Elem28FillN(Elem28* dst, ulong n, const Elem28* src)
         return;
     float* d = (float*)((char*)dst + 0x14);
     do {
-        if (dst) {
-            dst->key = src->key;
-            dst->idx = src->idx;
-            const float* s = (const float*)((const char*)src + 0x8);
+        Elem28* p = (Elem28*)(d - 5);
+        if (p) {
+            p->key = src->key;
+            p->idx = src->idx;
+            const float* s = src->f;
             d[-3] = s[0]; d[-2] = s[1]; d[-1] = s[2];
             d[0] = s[3]; d[1] = s[4]; d[2] = s[5]; d[3] = s[6]; d[4] = s[7];
         }
         --n;
-        dst = (Elem28*)((char*)dst + 0x28);
         d += 10;
     } while (n);
 }

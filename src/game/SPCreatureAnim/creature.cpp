@@ -3822,15 +3822,15 @@ void nSPCreatureAnim::Solver::SortFlaggedRuns()
 void nSPCreatureAnim::Solver::ShutdownAnims()
 {
     Solver* self = this;
+    // Both destructors are __thiscall in retail (the object arrives in ecx, nothing is pushed).
+    ((void(__thiscall*)(void*))(void(__cdecl*)(int*))FUN_009dfc40)((int*)((char*)self + 0x1220));
     int* p = (int*)((char*)self + 0x1220);
-    FUN_009dfc40(p);
-    p = (int*)((char*)self + 0x1220);
     int i = 0x17;
     do {
         p = (int*)((char*)p - 0xb4);
-        FUN_009dfd30(p);
+        ((void(__thiscall*)(void*))(void(__cdecl*)(int*))FUN_009dfd30)(p);
         --i;
-    } while (-1 < i);
+    } while (i >= 0);
 }
 
 // 0x009b5a00: not byte-exact; the byte-exact version is the lifted one in match/slices/s009b5a00/s009b5a00.cpp
@@ -8038,9 +8038,10 @@ dynamics_walking_s009c_4a30::~dynamics_walking_s009c_4a30()
         operator delete[](vert);
     if (feet && ((int*)feet)[-1] != 0)
         operator delete[](feet);
-    groups.DoDestroyValues(groups.mpBegin, groups.mpEnd);
-    if (groups.mpBegin && ((int*)groups.mpBegin)[-1] != 0)
-        operator delete[](groups.mpBegin);
+    phasegroup_vec& g = groups;
+    g.DoDestroyValues(g.mpBegin, g.mpEnd);
+    if (g.mpBegin && ((int*)g.mpBegin)[-1] != 0)
+        operator delete[](g.mpBegin);
 }
 }  // namespace nSPCreatureAnim
 
