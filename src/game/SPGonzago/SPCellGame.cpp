@@ -4044,15 +4044,17 @@ void sDropsWhichParts(unsigned int param_1, bool *const param_2)
   int lvl = FUN_00e4ee60(gspCellGame, *(void**)((char*)mode + 0x1c));
   int local[3];
   local[0] = 0;
-  local[1] = lvl - 1;
   local[2] = 0x13;
+  int cut = 0x13;
+  lvl--; (void)lvl;
+  local[1] = lvl;
   int* pi = local;
-  if (lvl - 1 >= 0) pi = local + 1;
-  if (*pi > 0x13) pi = local + 2;
+  if (lvl >= 0) pi = local + 1;
+  if (*pi > cut) pi = local + 2;
   if (*(int*)(p + 0x358) != *pi) {
     char local2[4];
     ((ObjHolder*)local2)->Init();
-    char* q = (char*)FUN_00e823a0(*(int*)(p + 0x108), local2);
+    char* q = (char*)FUN_00e823a0_s00e5_9640(*(int*)(p + 0x108), local2);
     int s = *(int*)(q + 0xd4);
     if (s != 0) FUN_00e50680(s, param_2);
     ((ObjHolder*)local2)->Cleanup();
@@ -4923,7 +4925,8 @@ int FUN_00e59d90(int id)
       ((ObjHolder*)obj)->Cleanup();
       return v;
     }
-    switch (*(int*)(r + 0xb4)) {
+    int mode = *(int*)(r + 0xb4);
+    switch (mode) {
       case 1: result = 3; break;
       case 2: result = 1; break;
       case 3: result = 2; break;
@@ -6291,7 +6294,6 @@ int FUN_00e679e0(CellKey key)
   char out[4];
   int local = key.a;
   void* it = ((MapTree*)(base + 0x70))->Find(out, &local);
-  local = key.a;
   if (*(int*)it != (int)(base + 0x74)) {
     return ((RbTree_s00e6_7890*)(base + 0x70))->Insert(&local);
   }
