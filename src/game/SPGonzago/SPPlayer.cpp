@@ -3441,7 +3441,8 @@ bool SP::cPlayer_s00c7_7380::IsSpace()
 // @ 0x00c77450
 void SP::cPlayer_s00c7_7380::RemoveEmbassyFromPlanet(void* pStarRecordRef)
 {
-    uint32_t nKey = ((cStarRecordRef*)pStarRecordRef)->GetCommContext();
+    uint32_t& nKey = (uint32_t&)pStarRecordRef;
+    nKey = ((cStarRecordRef*)pStarRecordRef)->GetCommContext();
     cPlayerTree* pTree = &mEmbassyTree;
     cTreeNode* pNode;
     pTree->Find(&pNode, &nKey);
@@ -3573,16 +3574,21 @@ void** cHashtableHeader::Insert3(void** ppOut, const uint32_t* pKey, bool bFlag)
 void __cdecl Read_00c777e0(ISerializerStream_s00c7_7380* pStream, cHashtableHeader* pData)
 {
     pData->DoFreeNodes(pData->mpBuckets, pData->mnBucketCount);
-    pData->mnElementCount = 0;
+    uint32_t nZero = 0;
+    pData->mnElementCount = nZero;
 
-    uint32_t nCount = 0;
-    ReadInt32(GetIOStream(pStream), &nCount, 1, 0);
-    for (uint32_t i = 0; i < nCount; ++i) {
-        uint32_t nKey = 0;
-        ReadInt32(GetIOStream(pStream), &nKey, 1, 0);
+    uint32_t nCount = nZero;
+    void* io = GetIOStream(pStream);
+    ReadInt32(io, &nCount, 1, 0);
+    uint32_t nKey;
+    int i = 0;
+    for (; i < (int)nCount; ++i) {
+        void* io = GetIOStream(pStream);
+        ReadInt32(io, &nKey, 1, 0);
         pStream->v1c();
         cInsertResult res;
-        pData->InsertU32(&res, &nKey, 0);
+        bool bFlag = false;
+        pData->InsertU32(&res, &nKey, bFlag);
     }
     pStream->v1c();
 }
@@ -4541,12 +4547,12 @@ void cPlayer::FUN_00c7a160(cPlayerInner* pObj)
     if (pObj->AddRef() != 2)
         return;
 
-    tUintVec* pVec = &mVec11ac;
-    uint32_t* p = pVec->mpBegin;
-    uint32_t* pEnd = pVec->mpEnd;
+    uint32_t* pEnd = mVec11ac.mpEnd;
+    uint32_t* p = mVec11ac.mpBegin;
     uint32_t v = pObj->mn70;
     while (p != pEnd && *p != v)
         ++p;
+    tUintVec* pVec = &mVec11ac;
     if (p == pEnd) {
         if (pVec->mpEnd < pVec->mpCap) {
             uint32_t* q = pVec->mpEnd;
@@ -4684,14 +4690,16 @@ void cPlayer_s00c7_a1f0::NatOp(uint32_t index, void* arg)
 namespace SP {
 void cPlayer_s00c7_a1f0::FUN_00c7ae80(cStarRecordRefView* star)
 {
-    uint32_t ctx = (uint32_t)star->GetCommContext();
+    cStarRecordRefView* p = star;
+    uint32_t& ctx = (uint32_t&)star;
+    ctx = (uint32_t)p->GetCommContext();
     cMapNode* probe;
     cMapNode** iter = mCMap.Find(&probe, &ctx);
     if ((char*)*iter == (char*)&mCMap.mEnd) {
-        uint32_t key2 = (uint32_t)star->GetCommContext();
-        uint32_t* entry = mCMap.MapEntry(key2);
+        ctx = (uint32_t)p->GetCommContext();
+        uint32_t* entry = mCMap.MapEntry(ctx);
         entry[1] = 0;
-        *entry = (uint32_t)((cAvatarHost*)star->SortBanners())->GetAvatar();
+        *entry = (uint32_t)((cAvatarHost*)p->SortBanners())->GetAvatar();
     }
 }
 }  // namespace SP
@@ -4788,9 +4796,7 @@ void cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
     FUN_00c7ad40(this, starRecord);
     int enemyEmpire = *(int*)(starRecord + 0x70);
 
-    // Build a cGonzagoTimer, copy its timer state into a standalone cSPTimer, then start it
-    // and push the record (key = enemyEmpire, timer) onto the war-timer vector at 0x1214.
-    cGonzagoTimer_s00c7_b120 gonzago;                                  // local_48
+    cGonzagoTimer_s00c7_b120 gonzago;
     cSPTimer_s00c7_b120 local;
     local.mpVftblBase = 0;
     local.mRefCount = 0;
@@ -4814,6 +4820,7 @@ void cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
         FUN_00c7aa40((void*)end, &key);
     }
 }
+
 }  // namespace SP
 
 // @ 0x00c7bb60
