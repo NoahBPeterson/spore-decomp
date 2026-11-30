@@ -377,6 +377,7 @@ void cSec3::FUN_00f3d7e0(int) {
     }
     char** bkt = it.bucket;
     char* n = it.node;
+    _ReadWriteBarrier();
     char* end = ((char**)F(0xb4))[F(0xb8)];
     while (n != end) {
         void* o = *(void**)(n + 4);

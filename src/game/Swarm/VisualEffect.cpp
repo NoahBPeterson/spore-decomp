@@ -527,7 +527,7 @@ void cVisualEffect::SelectDescriptionState(int idx)
     for (char* e = p144; e != end; e += 0x5c) {
         if (!*(void**)(e + 0x38))
             continue;
-        if (!(*(u32*)(e + 0x44) & 8))
+        if (!((*(u32*)(e + 0x44) >> 3) & 0x1))
             continue;
         if (idx < 0)
             continue;
