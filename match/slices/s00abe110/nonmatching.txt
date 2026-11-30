@@ -6,5 +6,4 @@
 00abee20 135 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); begin/end cmov + register allocation
 00abeeb0 135 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); begin/end cmov + register allocation
 00abef40 126 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); virtual call/iterator layout
-00abefd0 53 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); cmov vs branch, extra callee-saved pushes
 00abf010 125 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); inline range setup/register allocation
