@@ -35,7 +35,7 @@ extern "C" void FUN_011e0744_(void* a, void* b, int c);
 extern "C" unsigned g_rwTypes[];      // 0x14469c4
 
 struct Inner { void f11eff60(); };
-struct Mgr   { void f276c0(void* p); };
+struct Mgr   { void f_009276c0(void* p); };
 
 // ---------------------------------------------------------------- 009980d0 bit-smear hash finalizer
 // @ 0x009980d0
@@ -80,7 +80,7 @@ void Misc34::f98140()
     void* p = *(void**)((char*)self + 4);
     if (p) {
         ((Inner*)p)->f11eff60();
-        ((Mgr*)g_16c8b44)->f276c0(p);
+        ((Mgr*)g_16c8b44)->f_009276c0(p);
         *(void**)((char*)self + 4) = 0;
     }
 }

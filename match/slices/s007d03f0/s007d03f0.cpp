@@ -292,7 +292,7 @@ struct RBTreeFind {
 };
 
 // @ 0x007d0c10
-void ReadC10(void* stream, RBTreeFind* tree)
+void Read_007d0c10(void* stream, RBTreeFind* tree)
 {
     unsigned int count;
     RI32(stream, &count, 1, 0);
@@ -316,7 +316,7 @@ void ReadC80(void* stream, char* p)
     RI32(stream, q + 0x10, 1, 0);
     ((IByteStream*)stream)->ReadAt(q + 0x14, 0x24);
     ((IByteStream*)stream)->ReadAt(q + 4, 0xc);
-    ReadC10(stream, (RBTreeFind*)(p + 0x4c));
+    Read_007d0c10(stream, (RBTreeFind*)(p + 0x4c));
     ((IByteStream*)stream)->ReadAt(p + 0x40, 0xc);
 }
 

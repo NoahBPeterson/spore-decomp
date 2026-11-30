@@ -4,7 +4,7 @@
 ../src/game/SPEngine/_at_007d0000.cpp  ?Ser360@@YAXPAUIStream@@PAD@Z  007d0360  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?SerTree@@YAXPAXPAD@Z  007d03f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?CloneTree@CloneTreeOwner@@QAEPAXPAHPAX@Z  007d0920  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/_at_007d0000.cpp  ?ReadC10@@YAXPAXPAURBTreeFind@@@Z  007d0c10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?Read_007d0c10@@YAXPAXPAURBTreeFind@@@Z  007d0c10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ??1CtrlVec@@QAE@XZ  007d5a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ??1cGameModelEffect@@UAE@XZ  007d5c50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ??0cMapResA@@QAE@ABURbMap@@@Z  007d6380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

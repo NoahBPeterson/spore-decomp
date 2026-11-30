@@ -725,7 +725,7 @@ extern Vec3_s0107 g_15b9768;                         // 0x015b9768 tool fill col
 void  __cdecl    FUN_00e36b30(); // 0x00e36b30
 extern "C" void  FUN_00662920();                     // 0x00662920
 extern "C" void  FUN_006b54b0();                     // 0x006b54b0 cString::Load
-void  __fastcall FUN_006b54c0(void* str);            // 0x006b54c0 cString::c_str
+void  __fastcall FUN_006b5240(void* str);            // 0x006b54c0 cString::c_str
 void  __fastcall FUN_006b54d0(void* str);            // 0x006b54d0 cString ctor
 void  __fastcall FUN_006b5060(void* str);            // 0x006b5060 cString ctor
 extern "C" void* FUN_00663040();                     // 0x00663040 cSPUIFeedList ctor
@@ -1126,7 +1126,7 @@ void cToolWindow::FUN_0107af00()
         FUN_00571db0(h, state->mHandlerArg1, state->mHandlerArg2,
                     state->mHandlerArg3, state->mHandlerArg4);
     }
-    FUN_006b54c0(CStr());
+    FUN_006b5240(CStr());
     FUN_00e364d0(Tooltip());
     FUN_00e0a400(Sub());
     FUN_00e18980(this);

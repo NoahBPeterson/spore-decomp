@@ -23,7 +23,7 @@ extern char*  g_1790a0;   // 0x16f6de8
 extern float* g_179130;   // 0x16f6e94
 extern float* g_179560;   // 0x16f6e0c
 extern float* g_179670;   // 0x16f6dbc
-extern float* g_179670b;  // 0x16f6ec8
+extern float* g_16f6ec8;  // 0x16f6ec8
 extern float* g_179b60;   // 0x16f6e34
 extern int    g_flag_1632f44;          // 0x1632f44
 extern unsigned char g_buf_1632ea0[];  // 0x1632ea0
@@ -116,7 +116,7 @@ void FUN_00779560(unsigned reg, unsigned count, int isVS) {
 void FUN_00779670(unsigned reg, unsigned p2, int isVS) {
     float* p = g_179670;
     if (p) {
-        float v[4] = { p[4] * g_179670b[0], 0.0f, 0.0f, 0.0f };
+        float v[4] = { p[4] * g_16f6ec8[0], 0.0f, 0.0f, 0.0f };
         if (isVS) {
             SETVS(g_pDevice, reg, p, 1);
             SETVS(g_pDevice, reg + 1, v, 1);

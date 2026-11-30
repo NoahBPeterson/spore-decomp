@@ -35,7 +35,7 @@ extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void* FUN_00f473a0(unsigned size, const char* cat, int a, int b, int c, int d); // operator new
 extern "C" void* g_16c8b44;
 struct Inner { void f11eff60(); };
-struct Mgr   { void f276c0(void* p); };
+struct Mgr   { void f_009276c0(void* p); };
 struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
     void f98140();                 // 0x998140
@@ -143,7 +143,7 @@ void Misc34::f98140()
     void* p = *(void**)((char*)self + 4);
     if (p) {
         ((Inner*)p)->f11eff60();
-        ((Mgr*)g_16c8b44)->f276c0(p);
+        ((Mgr*)g_16c8b44)->f_009276c0(p);
         *(void**)((char*)self + 4) = 0;
     }
 }

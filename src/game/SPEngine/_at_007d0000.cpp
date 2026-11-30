@@ -1123,7 +1123,7 @@ void* CloneTreeOwner::CloneTree(int* src, void* parent)
 }
 
 // @ 0x007d0c10
-void ReadC10(void* stream, RBTreeFind* tree)
+void Read_007d0c10(void* stream, RBTreeFind* tree)
 {
     unsigned int count;
     RI32(stream, &count, 1, 0);

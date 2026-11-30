@@ -16,6 +16,7 @@ extern "C" void FUN_00acdff0();
 extern "C" void FUN_00ae7060();
 extern "C" void FUN_00ae7080();
 extern "C" void FUN_00b1e520();
+extern "C" void FUN_00b1e500();
 extern "C" void FUN_00cd7d10();
 extern "C" void FUN_00d3d420();
 
@@ -180,6 +181,11 @@ struct cGameNounManager {
 inline int* GDV(void* gdm, void* key, void* fn1, void* fn2, void* extra)
 {
     return ((cGameNounManager*)gdm)->GetGameDataVector(key, fn1, fn2, (void*)&FUN_00b1e520, extra);
+}
+// GDV with another key filter (0x00ae6500 passes 0x00b1e500)
+inline int* GDVKeyed(void* gdm, void* key, void* fn1, void* fn2, void* keyFilter, void* extra)
+{
+    return ((cGameNounManager*)gdm)->GetGameDataVector(key, fn1, fn2, keyFilter, extra);
 }
 inline int* GDV(void* gdm, void* key, void* fn1, void* fn2)
 {
@@ -366,8 +372,8 @@ const wchar_t* cCitySimulator::GetName(int kind)
 {
     if (kind == 2)
         return str_city_simulator;
-    int* const data = GDV(NounManager(), (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                          (void*)FUN_00acdff0, (void*)0x18c43e8);
+    int* const data = GDVKeyed(NounManager(), (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                               (void*)FUN_00acdff0, (void*)&FUN_00b1e500, (void*)0x18c43e8);
     int* const begin = data + 1;
     const int n = (begin[1] - begin[0]) >> 2;
     WStr_Format(&mpName, str_cities_fmt, n, (int)(unsigned int)mSimClock.GetElapsedTime());

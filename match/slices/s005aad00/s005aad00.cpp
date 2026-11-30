@@ -28,7 +28,7 @@ eastl::sp_vector<EA::AutoRefCount<cSPEditorBlock> > cSPEditorManipulationCellPin
 bool cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int) {
   if (mBlock && mBlock->mSocketConnector) {
     uint32_t key[3];
-    mBlock->F40b90(key);
+    mBlock->F_00440b90(key);
     if (key[2] == 0xdfad9f51 && key[0] == 0x3c2a2452 && mBlock->mOrientation != kIdentity)
       FindUIHint(0x44f89e14)->Show();
   }

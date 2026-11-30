@@ -8,7 +8,7 @@ struct Vec3 { float x, y, z; };
 Vec3* __cdecl Vec3Sub(Vec3* out, const Vec3* a, const Vec3* b);                       // 41db10
 Vec3* __cdecl Vec3SubScaled(Vec3* out, const Vec3* a, const Vec3* b, const float* s); // 41db10 (4-arg call site)
 Vec3* __cdecl Vec3Unary(Vec3* out, const Vec3* v);                                    // 41dca0
-Vec3* __cdecl Vec3Add(Vec3* out, const Vec3* a, const Vec3* b);                       // 41dc10
+Vec3* __cdecl AddVec3(Vec3* out, const Vec3* a, const Vec3* b);                       // 41dc10
 Vec3* __cdecl Vec3Mul(Vec3* out, const Vec3* a, const Vec3* b);                       // 41db10-like (scale)
 void  __cdecl Vec3Normalize(Vec3* v, const Vec3* ref);                                // 41ddb0
 float __cdecl Vec3Length(const Vec3* v);                                              // 413d60
@@ -92,7 +92,7 @@ int Builder::BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t 
                 float w3 = base_w * 3.0f, w27 = base_w * 2.7f, w2 = base_w * 2.0f;
                 float half = 0.5f;
                 Vec3 t1, t2, t3;
-                Vec3 mid = *Vec3Add(&t3, &base, Vec3Unary(&t2, Vec3SubScaled(&t1, &dir, &base, &half)));
+                Vec3 mid = *AddVec3(&t3, &base, Vec3Unary(&t2, Vec3SubScaled(&t1, &dir, &base, &half)));
                 if (prev == -1) prev = path->AddPoint(&base, kOne, w3, colA | 0x80000000);
                 int pm = path->AddPoint(&mid, kOne, w27, colMid);
                 int pe = path->AddPoint(&dir, kOne, w2, colB | 0x80000000);
@@ -128,7 +128,7 @@ int Builder::BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t 
                             float a0 = *(float*)(wA + i * 4);
                             float mixed = a0 + (*(float*)(wB + i * 4) - a0) * tt;
                             Vec3 t1, t2, t3, t4, t5;
-                            Vec3 p = *Vec3Add(&t3, &base, Vec3Unary(&t2, Vec3SubScaled(&t1, &dir, &base, &mixed)));
+                            Vec3 p = *AddVec3(&t3, &base, Vec3Unary(&t2, Vec3SubScaled(&t1, &dir, &base, &mixed)));
                             Vec3 d0 = *Vec3Sub(&t4, &p, &base);
                             float f0 = 1.0f - Vec3Length2(&d0) / radius;
                             Vec3 d1v = *Vec3Sub(&t5, &p, &dir);
@@ -169,7 +169,7 @@ int Builder::BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t 
             if (a < minWidth) a = minWidth;
             if (b < minWidth) b = minWidth;
             float half = 0.5f; Vec3 t1, t2, t3;
-            Vec3 mid = *Vec3Add(&t3, &base, Vec3Unary(&t2, Vec3SubScaled(&t1, &dir, &base, &half)));
+            Vec3 mid = *AddVec3(&t3, &base, Vec3Unary(&t2, Vec3SubScaled(&t1, &dir, &base, &half)));
             (void)mid;
             if (prev == -1) prev = path->AddPoint(&base, kOne, a, colA | 0x80000000);
             bool degenerate = !(1.1754944e-38f <= (pA.x < 0 ? -pA.x : pA.x) || 1.1754944e-38f <= (pB.x < 0 ? -pB.x : pB.x));

@@ -145,7 +145,14 @@ void __cdecl fx_decal_update(FXTableBase* self, float v)
 // @ 0x00a62a10
 void* __cdecl fx_alloc_insert2(uint32 a, uint32 b)
 {
-    return fx_alloc_insert(a, b);
+    void* obj = FUN_00a49390((void*)g_fxCmptMeta3_1675850);
+    if (obj != 0) {
+        *(uint32*)((char*)obj + 0x28) = a;
+        _ReadWriteBarrier();
+        *(uint32*)((char*)obj + 0x2c) = b;
+        FUN_00a49d30(obj, g_eapdC_16758c4, g_eapdD_16758c8);
+    }
+    return obj;
 }
 
 // @ 0x00a62a50

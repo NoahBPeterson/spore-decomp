@@ -83,7 +83,7 @@ namespace SP {
 class cSPEditorBlock {
 public:
     ResKey3 GetMirroredKey(int type, int sub);    // 0x00438f20 (thiscall, hidden return, ret 0xc)
-    void* F40b90(void* out);                      // 0x440b90 (copies 12 bytes at +0x5f8)
+    void* F_00440b90(void* out);                      // 0x440b90 (copies 12 bytes at +0x5f8)
 };
 }
 using SP::cSPEditorBlock;
@@ -246,7 +246,7 @@ void cAppModeEditorBase::SetSoundBlockAdded(cSPEditorBlock* param)
     if (Ref<char>(this, 0x20e) != 0) {
         if (p != 0) {
             int local[3];
-            param->F40b90(local);
+            param->F_00440b90(local);
             int n = g_soundBlockCounter + 1;
             g_soundBlockCounter = n;
             SP::EditorUtils::PlayEditorSound(0x1d6253c0, 0xc8b0416e, (float)n, 0);
@@ -269,7 +269,7 @@ void cAppModeEditorBase::SetSoundBlockRemoved(cSPEditorBlock* param)
     if (Ref<char>(this, 0x20e) != 0) {
         if (p != 0) {
             int local[3];
-            param->F40b90(local);
+            param->F_00440b90(local);
             SP::EditorUtils::PlayEditorSound(0x1d6253c0, 0xbb98bc04, (float)g_soundBlockCounter, 0);
         }
         if (Ref<char>(this, 0x20e) != 0) {

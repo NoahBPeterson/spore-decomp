@@ -181,7 +181,7 @@ class cSPEditorBlock : public EA::RefCountVTemplate<int> {
   char pad_340[0xdc8 - 0x340];
   eastl::bitset60 mFlags;   // +0xdc8 (bitset<60>)
 
-  cSPVector3* F40b90(uint32_t* out);                    // 0x00440b90
+  cSPVector3* F_00440b90(uint32_t* out);                    // 0x00440b90
   void SetUserOrientation(cSPMatrix3 m);                // 0x0043ffa0
   void SetOrientation(const cSPMatrix3& m, bool b);     // 0x00449420
 };

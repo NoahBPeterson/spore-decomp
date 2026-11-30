@@ -68,7 +68,7 @@ struct cSPBoundingBox { cSPVector3 mMin, mMax; };
 
 // out-of-line math helpers (cdecl, results returned through a hidden pointer)
 Vector3T Vec3Scale(const Vector3T& v, const float& s);       // @ 0x41dca0
-Vector3T Vec3Add(const Vector3T& a, const Vector3T& b);      // @ 0x41dc10
+Vector3T AddVec3(const Vector3T& a, const Vector3T& b);      // @ 0x41dc10
 Vector3T Vec3Sub(const Vector3T& a, const Vector3T& b);      // @ 0x41db10
 Vector3T Vec3MulMat(const Vector3T& v, const Matrix33T& m);  // @ 0x41daf0
 Vector3T Vec3MulMatA(const cSPVector3& v, const MatrixArgA& m);  // @ 0x41daf0
@@ -332,13 +332,13 @@ bool cSPEditorHandleDeform::RecordHandlePosition(bool pickGeometry)
             bool hit = RayPlaneIntersect(mPickOrigin, mPickDirection, trianglePlane, &rayT);
             cSPVector3 baryCoords = EditorUtils::CalculateBarycentricCoordinates(
                 vertexData[0].mPosition, vertexData[1].mPosition, vertexData[2].mPosition, contactPoint);
-            cSPVector3 computedPoint = Vec3Add(Vec3Add(Vec3Scale(vertexData[0].mPosition, baryCoords[0]),
+            cSPVector3 computedPoint = AddVec3(AddVec3(Vec3Scale(vertexData[0].mPosition, baryCoords[0]),
                                                        Vec3Scale(vertexData[1].mPosition, baryCoords[1])),
                                                Vec3Scale(vertexData[2].mPosition, baryCoords[2]));
             mTriangleInfo.mBarycentricCoordinate = baryCoords;
         }
 
-        contactPoint = Vec3Add(Vec3Add(Vec3Scale(vertexData[0].mPosition, mTriangleInfo.mBarycentricCoordinate[0]),
+        contactPoint = AddVec3(AddVec3(Vec3Scale(vertexData[0].mPosition, mTriangleInfo.mBarycentricCoordinate[0]),
                                        Vec3Scale(vertexData[1].mPosition, mTriangleInfo.mBarycentricCoordinate[1])),
                                Vec3Scale(vertexData[2].mPosition, mTriangleInfo.mBarycentricCoordinate[2]));
 
@@ -360,7 +360,7 @@ bool cSPEditorHandleDeform::RecordHandlePosition(bool pickGeometry)
         mOriginalTriangleDirection = Vec3Normalize(startDir);
         ScratchSlots<5>();
         mTriangleHitPoint = anchorPoint;
-        Vec3C handleEndWorld(Vec3Add(Vec3MulMat(mHandleEndLocal, rotMatrix), anchorPoint));
+        Vec3C handleEndWorld(AddVec3(Vec3MulMat(mHandleEndLocal, rotMatrix), anchorPoint));
 
         mBlock->GetModel()->mTransform = oldTransform;
         return true;

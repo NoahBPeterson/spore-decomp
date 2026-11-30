@@ -40,34 +40,34 @@ extern "C" { g_016763b4_t g_016763b4; }
 void FUN_007ef270() { g_016763b4.a = (void*)FUN_007ef120; g_016763b4.c = (void*)FUN_007ee630; g_016763b4.d = (void*)FUN_007ee480; g_016763b4.e = 1; g_016763b4.f = 1; }
 
 // @ 0x00a859f0
-struct g_01675f98_t { void* a; int p0; void* c; void* d; int p1; int e; int f; };
-extern "C" { g_01675f98_t g_01675f98; }
-void FUN_00a859f0() { g_01675f98.a = (void*)FUN_00a85760; g_01675f98.c = (void*)FUN_00a859a0; g_01675f98.d = (void*)FUN_00a85090; g_01675f98.e = 1; g_01675f98.f = 1; }
+struct g_01675f94_t { int p0; void* a; void* c; int p1; void* d; int e; int f; };
+extern "C" { g_01675f94_t g_01675f94; }
+void FUN_00a859f0() { g_01675f94.a = (void*)FUN_00a85760; g_01675f94.c = (void*)FUN_00a859a0; g_01675f94.d = (void*)FUN_00a85090; g_01675f94.e = 1; g_01675f94.f = 1; }
 
 // @ 0x00a871b0
-struct g_01675f18_t { void* a; int p0; void* c; void* d; int p1; int e; int f; };
-extern "C" { g_01675f18_t g_01675f18; }
-void FUN_00a871b0() { g_01675f18.a = (void*)FUN_00a87080; g_01675f18.c = (void*)FUN_00a87160; g_01675f18.d = (void*)FUN_00a85f30; g_01675f18.e = 1; g_01675f18.f = 1; }
+struct g_01675f14_t { int p0; void* a; void* c; int p1; void* d; int e; int f; };
+extern "C" { g_01675f14_t g_01675f14; }
+void FUN_00a871b0() { g_01675f14.a = (void*)FUN_00a87080; g_01675f14.c = (void*)FUN_00a87160; g_01675f14.d = (void*)FUN_00a85f30; g_01675f14.e = 1; g_01675f14.f = 1; }
 
 // @ 0x00aa2fa0
-struct g_01675fb8_t { void* a; int p0; void* c; void* d; int p1; int e; int f; };
-extern "C" { g_01675fb8_t g_01675fb8; }
-void FUN_00aa2fa0() { g_01675fb8.a = (void*)FUN_00aa2d50; g_01675fb8.c = (void*)FUN_00aa2f00; g_01675fb8.d = (void*)FUN_00aa2340; g_01675fb8.e = 1; g_01675fb8.f = 1; }
+struct g_01675fb4_t { int p0; void* a; void* c; int p1; void* d; int e; int f; };
+extern "C" { g_01675fb4_t g_01675fb4; }
+void FUN_00aa2fa0() { g_01675fb4.a = (void*)FUN_00aa2d50; g_01675fb4.c = (void*)FUN_00aa2f00; g_01675fb4.d = (void*)FUN_00aa2340; g_01675fb4.e = 1; g_01675fb4.f = 1; }
 
 // @ 0x00abcdf0
-struct g_01675fd8_t { void* a; int p0; void* c; void* d; int p1; int e; int f; };
-extern "C" { g_01675fd8_t g_01675fd8; }
-void FUN_00abcdf0() { g_01675fd8.a = (void*)FUN_00abcd70; g_01675fd8.c = (void*)FUN_00abcda0; g_01675fd8.d = (void*)FUN_00abca30; g_01675fd8.e = 1; g_01675fd8.f = 1; }
+struct g_01675fd4_t { int p0; void* a; void* c; int p1; void* d; int e; int f; };
+extern "C" { g_01675fd4_t g_01675fd4; }
+void FUN_00abcdf0() { g_01675fd4.a = (void*)FUN_00abcd70; g_01675fd4.c = (void*)FUN_00abcda0; g_01675fd4.d = (void*)FUN_00abca30; g_01675fd4.e = 1; g_01675fd4.f = 1; }
 
 // @ 0x00abd940
-struct g_01675f38_t { void* a; int p0; void* c; void* d; int p1; int e; int f; };
-extern "C" { g_01675f38_t g_01675f38; }
-void FUN_00abd940() { g_01675f38.a = (void*)FUN_00abd500; g_01675f38.c = (void*)FUN_00abd8d0; g_01675f38.d = (void*)FUN_00abd300; g_01675f38.e = 1; g_01675f38.f = 1; }
+struct g_01675f34_t { int p0; void* a; void* c; int p1; void* d; int e; int f; };
+extern "C" { g_01675f34_t g_01675f34; }
+void FUN_00abd940() { g_01675f34.a = (void*)FUN_00abd500; g_01675f34.c = (void*)FUN_00abd8d0; g_01675f34.d = (void*)FUN_00abd300; g_01675f34.e = 1; g_01675f34.f = 1; }
 
 // @ 0x00abe7d0
-struct g_01675f58_t { void* a; int p0; void* c; void* d; int p1; int e; int f; };
-extern "C" { g_01675f58_t g_01675f58; }
-void FUN_00abe7d0() { g_01675f58.a = (void*)FUN_00abe700; g_01675f58.c = (void*)FUN_00abe770; g_01675f58.d = (void*)FUN_00abe440; g_01675f58.e = 1; g_01675f58.f = 1; }
+struct g_01675f54_t { int p0; void* a; void* c; int p1; void* d; int e; int f; };
+extern "C" { g_01675f54_t g_01675f54; }
+void FUN_00abe7d0() { g_01675f54.a = (void*)FUN_00abe700; g_01675f54.c = (void*)FUN_00abe770; g_01675f54.d = (void*)FUN_00abe440; g_01675f54.e = 1; g_01675f54.f = 1; }
 
 // @ 0x00f580f0
 struct g_01676414_t { void* a; int p0; void* c; void* d; int p1; int e; int f; };

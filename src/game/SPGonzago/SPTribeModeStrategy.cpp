@@ -105,7 +105,7 @@ struct CActor_s00cd_45c0 {                                               // SP::
     void   FUN_00b16270();                                    // 0x00b16270
 };
 extern void*  g_appProps;                                     // 0x015fd918
-extern void*  g_propList881288;                               // 0x01581288
+extern void*  g_propList1581288;                               // 0x01581288
 extern void*  g_testSystem;                                   // 0x015fd928
 extern uint32_t g_arr157f528[];                               // 0x0157f528
 extern uint32_t g_arr14774d8[];                               // 0x014774d8
@@ -3015,11 +3015,11 @@ struct CActTarget_s00cd_3480 {
 struct CTerrain_s00cd_3480 {
     char pad[0x1150];
     int mCityHallPos[3];                                         // +0x1150
-    unsigned char F772c0(int key);       // 0x00c772c0
-    void F77300(int a);                  // 0x00c77300
-    void F77380(int key, int* out);      // 0x00c77380
-    void F77bf0(int a);                  // 0x00c77bf0
-    void F79f00(int key, int v);         // 0x00c79f00
+    unsigned char F_00c772c0(int key);       // 0x00c772c0
+    void F_00c77300(int a);                  // 0x00c77300
+    void F_00c77380(int key, int* out);      // 0x00c77380
+    void F_00c77bf0(int a);                  // 0x00c77bf0
+    void F_00c79f00(int key, int v);         // 0x00c79f00
 };
 struct CMgr_s00cd_3480 {
     CTerrain_s00cd_3480* GetCurrentTerrainSphere(); // 0x00f67d90
@@ -3034,10 +3034,10 @@ struct CTerrain {
     char pad[0x1150];
     int mCityHallPos[3];                                         // +0x1150
     unsigned char HasFlag(int key);       // 0x00c772c0
-    void F77300(int a);                  // 0x00c77300
-    void F77380(int key, int* out);      // 0x00c77380
-    void F77bf0(int a);                  // 0x00c77bf0
-    void F79f00(int key, int v);         // 0x00c79f00
+    void F_00c77300(int a);                  // 0x00c77300
+    void F_00c77380(int key, int* out);      // 0x00c77380
+    void F_00c77bf0(int a);                  // 0x00c77bf0
+    void F_00c79f00(int key, int v);         // 0x00c79f00
 };
 struct CMgr {
     CTerrain* GetCurrentTerrainSphere(); // 0x00f67d90
@@ -4588,8 +4588,8 @@ void F_cd3f20(uint32_t idx)
         CTerrain_s00cd_3480* te = ((CMgr_s00cd_3480*)NounManager())->GetCurrentTerrainSphere();
         int v = *(int*)(local_8 + (int)idx * 4);
         int local_4 = 0;
-        te->F77380(0x055d6335, &local_4);
-        te->F79f00(0x055d6335, local_4 + v);
+        te->F_00c77380(0x055d6335, &local_4);
+        te->F_00c79f00(0x055d6335, local_4 + v);
     }
 }
 
@@ -4598,7 +4598,7 @@ void F_cd3fb0(int a)
 {
     CTerrain_s00cd_3480* s = ((CMgr_s00cd_3480*)NounManager())->GetCurrentTerrainSphere();
     if (s != 0) {
-        s->F77bf0(a);
+        s->F_00c77bf0(a);
         return;
     }
 }
@@ -4608,7 +4608,7 @@ void F_cd3fd0(int a)
 {
     CTerrain_s00cd_3480* s = ((CMgr_s00cd_3480*)NounManager())->GetCurrentTerrainSphere();
     if (s != 0) {
-        s->F77300(a);
+        s->F_00c77300(a);
         return;
     }
 }
@@ -5087,16 +5087,16 @@ NOINLINE void FUN_00cd4e10()
     if (!tribe)
         return;
     float f1 = 0.0f, f2 = 0.0f;
-    if (g_propList881288) {
+    if (g_propList1581288) {
         int st = 0;
-        if ((*(char(__fastcall**)(void*, int, int*))(*(int*)g_propList881288 + 0x24))(g_propList881288, 0xc899522, &st)) {
+        if ((*(char(__fastcall**)(void*, int, int*))(*(int*)g_propList1581288 + 0x24))(g_propList1581288, 0xc899522, &st)) {
             if (*(short*)(st + 0x12) == 0xd)
                 f1 = *(float*)FUN_0041ea70((void*)st);
         }
     }
-    if (g_propList881288) {
+    if (g_propList1581288) {
         int st = 0;
-        if ((*(char(__fastcall**)(void*, int, int*))(*(int*)g_propList881288 + 0x24))(g_propList881288, 0x91d15b, &st)) {
+        if ((*(char(__fastcall**)(void*, int, int*))(*(int*)g_propList1581288 + 0x24))(g_propList1581288, 0x91d15b, &st)) {
             if (*(short*)(st + 0x12) == 0xd)
                 f2 = *(float*)FUN_0041ea70((void*)st);
         }
@@ -5277,7 +5277,7 @@ NOINLINE void CTribeMode::FUN_00cd53e0()
             if (old)
                 (*(void(__fastcall**)(void*))(*(int*)old + 4))(old);
         }
-        ((CTexPreload*)*(void**)(self + 0x254))->preloadListVoid(g_propList881288);
+        ((CTexPreload*)*(void**)(self + 0x254))->preloadListVoid(g_propList1581288);
         uint32_t keybuf[3];
         keybuf[1] = 0xefbda3ff;
         keybuf[2] = 0x40464100;

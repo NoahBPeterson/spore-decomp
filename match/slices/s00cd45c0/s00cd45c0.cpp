@@ -15,7 +15,7 @@ extern "C" double __cdecl sqrt(double);
 // ---------------------------------------------------------------------------------------------
 extern void*  g_crew;                                         // 0x0169b2c8  _spInstance_cTribeModeStrategy
 extern void*  g_appProps;                                     // 0x015fd918
-extern void*  g_propList881288;                               // 0x01581288
+extern void*  g_propList1581288;                               // 0x01581288
 extern void*  g_testSystem;                                   // 0x015fd928
 extern uint32_t g_arr157f528[];                               // 0x0157f528
 extern uint32_t g_arr14774d8[];                               // 0x014774d8
@@ -694,16 +694,16 @@ NOINLINE void FUN_00cd4e10()
     if (!tribe)
         return;
     float f1 = 0.0f, f2 = 0.0f;
-    if (g_propList881288) {
+    if (g_propList1581288) {
         int st = 0;
-        if ((*(char(__fastcall**)(void*, int, int*))(*(int*)g_propList881288 + 0x24))(g_propList881288, 0xc899522, &st)) {
+        if ((*(char(__fastcall**)(void*, int, int*))(*(int*)g_propList1581288 + 0x24))(g_propList1581288, 0xc899522, &st)) {
             if (*(short*)(st + 0x12) == 0xd)
                 f1 = *(float*)FUN_0041ea70((void*)st);
         }
     }
-    if (g_propList881288) {
+    if (g_propList1581288) {
         int st = 0;
-        if ((*(char(__fastcall**)(void*, int, int*))(*(int*)g_propList881288 + 0x24))(g_propList881288, 0x91d15b, &st)) {
+        if ((*(char(__fastcall**)(void*, int, int*))(*(int*)g_propList1581288 + 0x24))(g_propList1581288, 0x91d15b, &st)) {
             if (*(short*)(st + 0x12) == 0xd)
                 f2 = *(float*)FUN_0041ea70((void*)st);
         }
@@ -794,7 +794,7 @@ NOINLINE void CTribeMode::FUN_00cd53e0()
             if (old)
                 (*(void(__fastcall**)(void*))(*(int*)old + 4))(old);
         }
-        ((CTexPreload*)*(void**)(self + 0x254))->preloadListVoid(g_propList881288);
+        ((CTexPreload*)*(void**)(self + 0x254))->preloadListVoid(g_propList1581288);
         uint32_t keybuf[3];
         keybuf[1] = 0xefbda3ff;
         keybuf[2] = 0x40464100;

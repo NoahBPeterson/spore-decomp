@@ -25,7 +25,7 @@
 0057c590 231 skin->mpMesh is reloaded instead of kept in eax; model pointer lands in ecx instead of edi flags: /O2 /MD /Gy /TP /GS-
 0057ce80 1256 complete (all 317 stores, same size 2149); store order of a few members (0x19c/0x198, 0x2dc..0x2e4, rbtree zero stores) and float-constant hoisting differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0057d710 2112 complete, not byte-exact (register allocation/stack layout of the camera-plane math and ray hit; needs /O2 /MD /Gy /TP /arch:SSE /fp:fast, no /EHsc) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-0057e340 202 complete but not byte-exact (loop shape / register scheduling of the two effect-mask update loops); F3cfc0 is a thiscall member of cSPEditorBlock (ecx=mD4), not a free cdecl call; equiv replay PASS + fuzz PASS 227/227 (seed 3) + 236/236 (seed 7), 69.3% coverage flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+0057e340 202 complete but not byte-exact (loop shape / register scheduling of the two effect-mask update loops); F_0043cfc0 is a thiscall member of cSPEditorBlock (ecx=mD4), not a free cdecl call; equiv replay PASS + fuzz PASS 227/227 (seed 3) + 236/236 (seed 7), 69.3% coverage flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0057e480 591 complete UpdateIdleAnimations; register/ordering differences (queued kept in edi, event ref in memory), no-EHsc /arch:SSE
 0057e8a0 86 complete UpdateBaker; only one register differs (esi vs edi for the last baker pointer)
 0057ea30 386 complete SaveMetadata; else-arm of the meta ternary laid out inline instead of after the ret

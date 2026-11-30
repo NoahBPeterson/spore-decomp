@@ -4,7 +4,7 @@
 007d05b0 ?Insert@RBTreeW@@QAEPAXPAX0PAHD@Z  # RBTreeW::Insert migrated from s007d03f0 (verbatim, slice spelling)
 007d06f0 ?Ser6F0@@YAXPAXPAD@Z  # Ser6F0 migrated from s007d03f0 (verbatim, slice spelling)
 007d0920 ?CloneTree@CloneTreeOwner@@QAEPAXPAHPAX@Z  # CloneTreeOwner::CloneTree migrated from s007d03f0 (verbatim, slice spelling)
-007d0c10 ?ReadC10@@YAXPAXPAURBTreeFind@@@Z  # ReadC10 migrated from s007d03f0 (verbatim, slice spelling)
+007d0c10 ?Read_007d0c10@@YAXPAXPAURBTreeFind@@@Z  # Read_007d0c10 migrated from s007d03f0 (verbatim, slice spelling)
 007d0c80 ?ReadC80@@YAXPAXPAD@Z  # ReadC80 migrated from s007d03f0 (verbatim, slice spelling)
 007d0f60 SP::cGameModelDescription::~cGameModelDescription  # PDB (callee-single)
 007d1010 ??0cGameModelDescription@@QAE@XZ  # cGameModelDescription::cGameModelDescription migrated from s007d03f0 (verbatim, slice spelling)

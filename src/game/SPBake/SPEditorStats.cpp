@@ -266,7 +266,7 @@ struct VerbSink {
     virtual void v04();
     virtual void Deliver(RefVec* v); // vtable +0x14
 };
-void FillRefVec6a10(void* owner, RefVec* out); // 0x004e6a10
+void FillRefVec_004e6a10(void* owner, RefVec* out); // 0x004e6a10
 void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 // ---- items of slice s004e5d00 end
 
@@ -820,7 +820,7 @@ void BuildDispatch6c10(void* owner, VerbSink* sink)
 {
     if (owner != 0) {
         RefVec vec;
-        FillRefVec6a10(owner, &vec);
+        FillRefVec_004e6a10(owner, &vec);
         sink->Deliver(&vec);
         // Preserve the unused inline-helper frame storage.
         ScratchSlots<6>();
