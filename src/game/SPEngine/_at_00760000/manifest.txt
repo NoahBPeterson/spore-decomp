@@ -14,3 +14,4 @@
 ../src/game/SPEngine/_at_00760000.cpp  ?ReleaseViewer76b8@@YIXPAX@Z  0076b840  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?RenderViewer76b8@@YIXPAXH0000@Z  0076b890  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?SetSize@RectThing@@QAEXGGGG@Z  0076d7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?QuatFromBasis@@YAPAXPAX0M@Z  0076b930  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

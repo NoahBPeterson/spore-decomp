@@ -125,7 +125,8 @@ __forceinline void setRotatedDir(hkVector4_s0109_60e0& d, const hkRotation_s0109
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);   // kernel32, IAT 0x013cc2dc
 extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs);  // kernel32, IAT 0x013cc2d4
 extern void* g_hkThreadMemoryTls;    // 0x016e4174
-extern void* g_13ef094;              // vtable
+extern "C" char g_13ef094[];         // vtable
+extern int vtbl_014a1fe0;             // vtable
 extern void* g_imp_InitCrit;              // 0x013cc1c0
 struct CritSec {                                       // hkCriticalSection, __thiscall (this = the CS)
     void enter();                                      // 0x0107f820, no stack arguments, returns via ret
@@ -181,7 +182,7 @@ hkMultiThreadedSimulation* hkMultiThreadedSimulation::ctor(char* owner)
 {
     char* s = (char*)this;
     FUN_010f19b0(0);
-    *(int*)(s) = 0x14a1fe0;
+    *(int*)(s) = (int)&vtbl_014a1fe0;
     *(int*)(s + 0x38) = 0;
     *(int*)(s + 0x30) = 0x14a1f9c;
     *(unsigned short*)(s + 0x36) = 1;
@@ -228,23 +229,24 @@ hkMultiThreadedSimulation* hkMultiThreadedSimulation::ctor(char* owner)
 void hkMultiThreadedSimulation::dtor()
 {
     char* s = (char*)this;
-    *(int*)(s) = 0x14a1fe0;
+    *(int*)(s) = (int)&vtbl_014a1fe0;
     DeleteCriticalSection(s + 0x200);
     DeleteCriticalSection(s + 0x1c0);
     DeleteCriticalSection(s + 0x180);
     ((SimSub*)(s + 0x100))->FUN_010a65e0();
     DeleteCriticalSection(s + 0x98);
-    if (*(int*)(s + 0x90) >= 0) {
+    if ((*(int*)(s + 0x90) >> 31) == 0) {
         SimSub* tm = (SimSub*)TlsGetValue((uint)(int)g_hkThreadMemoryTls);
-        tm->FUN_0107db10(*(int*)(s + 0x88), (*(int*)(s + 0x90) & 0x3fffffff) << 3, 0x14);
+        tm->FUN_0107db10(*(int*)(s + 0x88), (*(int*)(s + 0x90) & 0x3fffffff) * 8, 0x14);
     }
     DeleteCriticalSection(s + 0x68);
-    if (*(int*)(s + 0x60) >= 0) {
+    if ((*(int*)(s + 0x60) >> 31) == 0) {
         SimSub* tm = (SimSub*)TlsGetValue((uint)(int)g_hkThreadMemoryTls);
-        tm->FUN_0107db10(*(int*)(s + 0x58), (*(int*)(s + 0x60) & 0x3fffffff) << 3, 0x14);
+        tm->FUN_0107db10(*(int*)(s + 0x58), (*(int*)(s + 0x60) & 0x3fffffff) * 8, 0x14);
     }
-    *(int*)(s + 0x48) = (int)g_13ef094;
-    *(int*)(s + 0x3c) = (int)g_13ef094;
-    *(int*)(s + 0x30) = (int)g_13ef094;
+    void* const v = g_13ef094;
+    *(int volatile*)(s + 0x48) = (int)v;
+    *(int volatile*)(s + 0x3c) = (int)v;
+    *(int volatile*)(s + 0x30) = (int)v;
     FUN_010f1a10();
 }

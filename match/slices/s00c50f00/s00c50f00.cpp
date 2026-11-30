@@ -584,7 +584,8 @@ void __cdecl FUN_00c51630(IArchiver* stream, tCityVisitInfoVector* vector)
     vector->mpEnd -= end - begin;                     // erase(begin, end)
 
     uint32_t count = 0;
-    EA_ReadInt32(stream->GetWriter()->GetStream(), &count, 1, 0);
+    void* pStream = stream->GetWriter()->GetStream();
+    EA_ReadInt32(pStream, &count, 1, 0);
     vector->Reserve(count);
 
     for (uint32_t i = 0; i < count; i++) {
@@ -594,11 +595,13 @@ void __cdecl FUN_00c51630(IArchiver* stream, tCityVisitInfoVector* vector)
         FUN_00c50b10(stream, &record);
         if (vector->mpEnd < vector->mpCapacity) {
             tCityVisitInfo* slot = vector->mpEnd++;
-            slot->mPosition.x = record.mPosition.x;
-            slot->mPosition.y = record.mPosition.y;
-            slot->mPosition.z = record.mPosition.z;
-            slot->mbVisited = record.mbVisited;
-            slot->mEffectHeight = record.mEffectHeight;
+            if (slot) {
+                slot->mPosition.x = record.mPosition.x;
+                slot->mPosition.y = record.mPosition.y;
+                slot->mPosition.z = record.mPosition.z;
+                slot->mbVisited = record.mbVisited;
+                slot->mEffectHeight = record.mEffectHeight;
+            }
         } else {
             vector->InsertAtEnd(vector->mpEnd, &record);
         }
