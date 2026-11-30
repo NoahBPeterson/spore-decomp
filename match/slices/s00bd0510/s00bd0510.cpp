@@ -786,16 +786,15 @@ void deque7027Clear(Deque64* pDeque);                         // 0x00996460
 // Total element count of the deque<...,64> (the (nodes-1)*64 + partial sums).
 static int Deque64Size(Deque64* pDeque)
 {
-    int nHeadSlots = (int)((char*)pDeque->mBeginNodeEnd - (char*)pDeque->mBeginCurrent) >> 2;
-    int nTailSlots = (int)((char*)pDeque->mEndCurrent - (char*)pDeque->mEndFirst) >> 2;
-    int nMidNodes = (((int)((char*)pDeque->mEndNode - (char*)pDeque->mBeginNode) >> 2) - 1);
-    return nMidNodes * 64 + nTailSlots + nHeadSlots;
+    int nTailSlots = pDeque->mEndCurrent - pDeque->mEndFirst;
+    int nHeadSlots = pDeque->mBeginNodeEnd - pDeque->mBeginCurrent;
+    int nMidNodes = pDeque->mEndNode - pDeque->mBeginNode;
+    return (nTailSlots + (nMidNodes - 1) * 64) + nHeadSlots;
 }
 
 // @ 0x00bd0bb0
 // Write the deque of cStarRecord_* to the save stream (count then elements).
-void __fastcall WriteStarRecordDeque(SaveWriter* pWriter, void* /*edx*/,
-                                     Deque64* pDeque)
+void __cdecl WriteStarRecordDeque(SaveWriter* pWriter, Deque64* pDeque)
 {
     int nCount = Deque64Size(pDeque);
 

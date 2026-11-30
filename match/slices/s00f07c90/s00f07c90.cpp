@@ -395,15 +395,15 @@ float ScoreFacing(Wnd* a, Wnd* b)
 {
     float tmp[3];
     float* dir = b->Slot5c(tmp);
-    float inv = (float)(1.0 / sqrt((double)(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2])));
+    float len = dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2];
+    float inv = (float)(1.0 / sqrt((double)len));
     float nx = dir[0] * inv;
     float ny = dir[1] * inv;
     float nz = dir[2] * inv;
     float* pa = a->GetArea();
-    float* pb = b->GetArea();
-    float dx = pb[0] - pa[0];
-    float dy = pb[1] - pa[1];
-    float dz = pb[2] - pa[2];
+    float dx = b->GetArea()[0] - pa[0];
+    float dy = b->GetArea()[1] - pa[1];
+    float dz = b->GetArea()[2] - pa[2];
     float dot = dz * nz + dx * nx + dy * ny;
     if (dot >= 0.0f && a->Flag48()) {
         float d2 = dx * dx + dy * dy + dz * dz;
@@ -415,24 +415,25 @@ float ScoreFacing(Wnd* a, Wnd* b)
     return -1e7f;
 }
 
-// ---------------------------------------------------------------------------
 // 0x00f084b0: is the counter inside the valid day/entry range, and flagged?
 // ---------------------------------------------------------------------------
 // @ 0x00f084b0
 bool IsCounterValid(RecDB* a, int counter)
 {
     int dayNo = counter / 1000 - 1;
-    if (dayNo < (int)((a->daysEnd - a->days) / 0x4e0)) {
+    int slots = (a->daysEnd - a->days) / 0x4e0;
+    if (slots > dayNo) {
+        int slot = counter % 1000;
         Day* day = (Day*)(a->days + dayNo * 0x4e0);
-        if (counter % 1000 < (int)((day->alt.end - day->alt.begin) / 0x44)) {
-            Rec* r = (Rec*)(day->alt.begin + (counter % 1000) * 0x44);
+        if ((day->alt.end - day->alt.begin) / 0x44 > slot) {
+            Rec* r = (Rec*)(day->alt.begin + slot * 0x44);
             return r->sub.Flags() != 0;
         }
     }
     return false;
 }
 
-// ---------------------------------------------------------------------------
+
 // 0x00f08550: do days i and j have the same first five entry names?
 // ---------------------------------------------------------------------------
 // @ 0x00f08550
@@ -613,20 +614,25 @@ void MovePanel(Wnd* self, float* p)
 // @ 0x00f08920
 void ResetPanels(void)
 {
-    UIState* g = g_16c7d90;
-    Wnd* lw = g->listWin;
+    Wnd* lw = g_16c7d90->listWin;
     if (lw != 0) {
         QIface* q = (QIface*)lw->QueryInterface(0x8ed27e7a);
         if (q != 0)
             q->SetVisible(4, 0);
         g_16c7d90->listWin = 0;
     }
-    Wnd* w1 = ((Layout*)g->layout)->FindWindowByID(0x1742be59, 1);
+    Wnd* w1 = ((Layout*)g_16c7d90->layout)->FindWindowByID(0x1742be59, 1);
     w1->SetVisible(1, 0);
     Wnd* w2 = ((Layout*)g_16c7d90->layout)->FindWindowByID(0x1742be58, 1);
     w2->SetVisible(1, 0);
     g_16c7d90->field70 = 0;
 }
+
+
+
+
+
+
 
 // ---------------------------------------------------------------------------
 // 0x00f089a0: drag the list panels with the cursor.
