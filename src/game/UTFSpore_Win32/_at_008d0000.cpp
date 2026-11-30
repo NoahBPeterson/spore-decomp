@@ -1743,19 +1743,25 @@ void Rect20Vec::push_back(int* out, int* value)
 int SortedTable::lookupFlags(int* key, uint* outFlags, int* outExtra)
 {
     if (dirty != 0) {
-        FUN_008d4730(begin, end, key);
+        int* sortKey = *(int* volatile*)&key;
+        FUN_008d4730(begin, end, sortKey);
         dirty = 0;
     }
     int* last = (int*)end;
-    int* e = (int*)FUN_00e23ee0(begin, end, (char*)key + 0xc, key);
+    int* keyArg = *(int* volatile*)&key;
+    int* keyLoop = *(int* volatile*)&key;
+    int* keyEnd = keyLoop + 3;
+    int* e = (int*)FUN_00e23ee0(begin, last, keyEnd, keyArg);
     if (e != last) {
         do {
-            if (*e != *(int*)((char*)key + 0xc))
+            if (*e != *keyEnd)
                 return 0;
-            if ((((*(uint16*)((char*)e + 0xa) & *(uint16*)((char*)key + 0x16)) ==
-                  *(uint16*)((char*)e + 8)) ||
-                 (*(uint16*)((char*)e + 0xa) == 0x3ff)) &&
-                ((*(uint16*)((char*)key + 0x16) & 0x2000) == 0)) {
+            uint16 kMask = *(uint16*)((char*)keyLoop + 0x16);
+            uint16 eMask = *(uint16*)((char*)e + 0xa);
+            uint16 masked = eMask & kMask;
+            if (((masked == *(uint16*)((char*)e + 8)) ||
+                 (eMask == 0x3ff)) &&
+                ((kMask & 0x2000) == 0)) {
                 *outFlags = *(uint16*)((char*)e + 8);
                 *outExtra = *(int*)((char*)e + 0xc);
                 return *(int*)((char*)e + 4);
@@ -1773,11 +1779,15 @@ int SortedTable::lookup400(int* key, uint* outFlags)
         FUN_008d4730(begin, end, key);
         dirty = 0;
     }
+    _ReadWriteBarrier();
     int* last = (int*)end;
-    int* e = (int*)FUN_00e23ee0(begin, end, (char*)key + 0xc, key);
+    int* keyArg = *(int* volatile*)&key;
+    int* keyLoop = *(int* volatile*)&key;
+    int* keyEnd = keyLoop + 3;
+    int* e = (int*)FUN_00e23ee0(begin, last, keyEnd, keyArg);
     if (e != last) {
         do {
-            if (*e != *(int*)((char*)key + 0xc))
+            if (*e != *keyEnd)
                 return 0;
             if ((*(uint16*)((char*)e + 8) & 0x400) != 0) {
                 *outFlags = *(uint16*)((char*)e + 8);

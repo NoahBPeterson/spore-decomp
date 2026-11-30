@@ -197,9 +197,7 @@ Rec48* FUN_00680270(Rec48* first, Rec48* last, Rec48* out) {
 // @ 0x00680300
 Rec48* FUN_00680300(Rec48* first, Rec48* last, Rec48* out) {
   while (last != first) {
-    --last;
-    --out;
-    Copy48(out, last);
+    Copy48(--out, --last);
   }
   return out;
 }
@@ -344,10 +342,11 @@ void __stdcall FUN_00680560(unsigned* pBits, IOStream* pStream) {
 // ================================================================ vector serializers
 // @ 0x00680390
 void __stdcall FUN_00680390(unsigned** pVec, IOStream* pStream) {
-  int count = (int)((char*)pVec[1] - (char*)pVec[0]) >> 2;
+  int count = (int)(pVec[1] - pVec[0]);
   pStream->Write(&count, 4);
   unsigned* p = pVec[0];
-  for (; p != pVec[1]; ++p) {
+  unsigned* pEnd = pVec[1];
+  for (; p != pEnd; ++p) {
     unsigned tmp = *p;
     WriteUint32(pStream, &tmp, 1, 0);
   }
@@ -415,7 +414,7 @@ VecOps* VecOps::CopyCtor(const Vec48* src) {
 }
 
 // ================================================================ cheat name map
-extern "C" int   _stricmp(const char*, const char*);
+extern "C" __declspec(dllimport) int _stricmp(const char*, const char*);
 extern "C" void  CopyBytes(char* dst, const char* src, unsigned n);        // 0x011e0744 (cdecl)
 extern "C" void  FUN_0067f0c0_dummy();
 extern unsigned short gEmptyString;                                        // 0x01667bac
@@ -470,13 +469,10 @@ struct CheatCmdMap {
 
 // @ 0x0067fb80
 ICheatCmd** CheatCmdMap::AddCheat(const CheatName* k) {
-  CheatMapNode* it;
-  LowerBound(&it, k);
-  CheatMapNode* pos = it;
-  if (pos != (CheatMapNode*)((char*)this + 4)) {
-    if (_stricmp(k->b, pos->key.b) >= 0)
-      return &pos->val;
-  }
+  CheatMapNode* pos;
+  LowerBound(&pos, k);
+  if (pos != (CheatMapNode*)((char*)this + 4) && _stricmp(k->b, pos->key.b) >= 0)
+    return &pos->val;
   ICheatCmd* zero = 0;
   CheatNamePair pair;
   bool tag = false;

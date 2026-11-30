@@ -262,16 +262,17 @@ struct cStateNameMap {
     int* mpBuckets;      // +0x4
     int  mnBucketCount;  // +0x8
     int  mnElementCount; // +0xc
+    void find(void* out, const eastl::EString* key);   // 0x007e2ea0
 };
 struct cAppStateManagerX {
     char pad00[0xf8];
     cStateNameMap mMap;         // +0xf8
-    char pad104[0x60];
+    char pad104[0x5c];
     eastl::EString mName;       // +0x164
     int StateIDFromName(const char* name);
     cAppStateManagerX* CopyCtor(char* src);      // 0x007e2ae0
 };
-void hashtablefind(void* out, void* table, eastl::EString* key);  // 0x007e2ea0
+
 struct cStateNameTable {
     char  pad0[4];
     int*  mpBuckets;      // +0x4
@@ -747,7 +748,7 @@ extern void* gVtbl_13eb384; extern void* gVtbl_13ef094; extern void* gVtbl_14136
 extern void* gVtbl_1413614; extern void* gVtbl_1413610; extern void* gVtbl_154df28;
 extern char  gEmptyStringData[];      // 0x01667bac (empty string byte)
 extern char  gEmptyStringObj[];       // 0x013ec47c (empty eastl::string)
-void FUN_007e5a30(void* p);
+void __fastcall FUN_007e5a30(void* p);
 void* FUN_007e30f0(void* p);
 void* FUN_007e3e20(void* first, void* end, void* last);
 void StringAssign(void* self, const void* s);
@@ -854,7 +855,7 @@ void cForwarder::Forward(int a, int b)
     p160->v6(a, b);
 }
 
-AutoRef* FUN_007e17a0(AutoRef** out, const AutoRef* first, const AutoRef* last, AutoRef* dst);   // 0x007e17a0 (callers' view)
+AutoRef* FUN_007e17a0(AutoRef** out, const AutoRef* first, const AutoRef* last, AutoRef* dst, AutoRef* keep);   // 0x007e17a0 (callers' view)
 // Uninitialized copy of 8-byte ref entries (0x007e17a0), EASTL style: iterator objects and a placement copy per entry
 // (the ref's AddRef is vtable slot 1).
 struct RefIface_7e17a0 { virtual void s0(); virtual void AddRef(); };
@@ -1191,15 +1192,15 @@ void cTransitionListCommand::Execute(EA::ArgScript::cArguments_s007e_17a0& args)
     int a = mParser->v39(av[0]);
     char b = mParser->v37(av[1]);
     AutoRef tmp;
-    tmp.p = (RefObj*)a;
+    tmp.field4 = a;
     ((char*)&tmp.field4)[0] = b;
     char* vec = (char*)mpState + 0x54;
     AutoRef* end = *(AutoRef**)(vec + 4);
     if (end < *(AutoRef**)(vec + 8)) {
         *(AutoRef**)(vec + 4) = end + 1;
         if (end) {
-            *(uint32_t*)end = *(uint32_t*)&tmp.p;
-            *(uint32_t*)((char*)end + 4) = *(uint32_t*)&tmp.field4;
+            end->field4 = tmp.field4;
+            end->p = (RefObj*)a;
         }
     } else {
         ((AutoRefVal*)vec)->DoInsertValue(end, &tmp);
@@ -1209,13 +1210,12 @@ void cTransitionListCommand::Execute(EA::ArgScript::cArguments_s007e_17a0& args)
 // @ 0x007e3030
 int cAppStateManagerX::StateIDFromName(const char* name)
 {
-    const char* e = name;
-    while (*e) ++e;
-    mName.assign(name, e);
+    mName.assign(name, name + strlen(name));
     EA::ArgScript::MakeCaseInsensitive(&mName);
     int it[2];
-    hashtablefind(it, &mMap, &mName);
-    if (it[0] != mMap.mpBuckets[mMap.mnBucketCount])
+    cStateNameMap* map = &mMap;
+    map->find(it, &mName);
+    if (it[0] != map->mpBuckets[map->mnBucketCount])
         return *(int*)((char*)it[0] + 0x10);
     return -1;
 }
@@ -1239,10 +1239,10 @@ AutoRef* AVec::assign(const AVec* o)
 {
     AVec* self = this;
     if (o == self)
-        return self->mpBegin;
+        return (AutoRef*)self;
     unsigned n = (unsigned)((o->mpEnd - o->mpBegin));
     unsigned cap = (unsigned)((self->mpCapacity - self->mpBegin));
-    if (cap < n) {
+    if (n > cap) {
         AutoRef* p = self->grow(n, o->mpBegin, o->mpEnd);
         self->destroy(self->mpBegin, self->mpEnd);
         if (self->mpBegin && *(int*)((char*)self->mpBegin - 4))
@@ -1253,10 +1253,10 @@ AutoRef* AVec::assign(const AVec* o)
         return (AutoRef*)self;
     }
     unsigned have = (unsigned)(self->mpEnd - self->mpBegin);
-    if (have < n) {
+    if (n > have) {
         FUN_007e1b00(o->mpBegin, o->mpBegin + have, self->mpBegin);
         AutoRef* out = self->mpEnd;
-        FUN_007e17a0(&out, o->mpBegin + have, o->mpEnd, self->mpEnd);
+        FUN_007e17a0(&out, o->mpBegin + (self->mpEnd - self->mpBegin), o->mpEnd, self->mpEnd, out);
         self->mpEnd = self->mpBegin + n;
         return (AutoRef*)self;
     }
@@ -1689,16 +1689,22 @@ void cAppStateManagerInit(void* self)
 }
 
 // @ 0x007e5830
-void* cActionsEraseHelper(void* vec, void* first, void* last)
+struct cActionsVecErase {
+    cActions* mpBegin;   // +0x00
+    cActions* mpEnd;     // +0x04
+    cActions* mpCap;     // +0x08
+    cActions* erase(cActions* first, cActions* last);
+};
+
+cActions* cActionsVecErase::erase(cActions* first, cActions* last)
 {
-    char* v = (char*)vec;
-    char* dst = (char*)FUN_007e3e20(last, *(void**)(v + 4), first);
-    char* end = *(char**)(v + 4);
+    cActions* dst = FUN_007e3e20(last, mpEnd, first);
+    cActions* end = mpEnd;
     while (dst < end) {
         FUN_007e5a30(dst);        // ~cActions
-        dst += 0x50;
+        ++dst;
     }
-    *(int*)(v + 4) += (int)(((char*)last - (char*)first) / 0x50) * 0x50;
+    mpEnd -= last - first;
     return first;
 }
 
