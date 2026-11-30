@@ -7,6 +7,8 @@ extern "C" char g_13ebb38[];
 extern "C" char g_13f8990[];
 extern "C" char g_167ecd0[];
 extern "C" char g_1569c98[];
+extern "C" char g_146144c[];
+extern "C" char g_13ef534[];
 
 #include "game/types.h"
 
@@ -3261,12 +3263,14 @@ void** RBTree::InsertNode(void** __restrict out, void* parent, const u32* key, u
 // @ 0x00b53790
 void* CollectorOps::Destroy(u8 flags)
 {
-    *(void**)this = (void*)0x0146144c;
-    if (mnCapacity >= 0) {
+    *(void**)this = (void*)g_146144c;
+    _ReadWriteBarrier();
+    if (((u32)mnCapacity & 0x80000000u) == 0) {
+        int cap = (int)((u32)mnCapacity & 0x3fffffffu);
         void* tls = g_TlsGetValue(g_tlsIndex);
-        ((HKThreadMemory*)tls)->deallocateBlock(mpBegin, capacity() << 4, 0x14);
+        ((HKThreadMemory*)tls)->deallocateBlock(mpBegin, cap << 4, 0x14);
     }
-    *(void**)this = (void*)0x013ef534;
+    *(void**)this = (void*)g_13ef534;
     if (flags & 1) {
         hkMemory_s00b5_2690* mem = hkMemory_s00b5_2690::s_instance;
         mem->freeChunk(this, 8, 0x1c);

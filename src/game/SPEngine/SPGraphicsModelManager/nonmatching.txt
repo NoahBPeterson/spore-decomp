@@ -25,7 +25,6 @@
 007477d0 215 deque< cLoadQueueEntry >::clear shape differs
 00747b70 179 uninitialized_copy of refcounted 0x3c elements shape differs
 00747c90 128 uninitialized_fill_n shape differs
-00747eb0 61 make_heap<cOccluder*> schedule/copy flavour differs
 00747f30 150 sort_heap<cOccluder*> shape differs
 00748170 127 uninitialized_copy of plain 0x3c elements shape differs
 00748280 121 deque uninitialized_copy shape differs
