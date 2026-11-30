@@ -3294,9 +3294,8 @@ Item* __stdcall AllocCopyItems(u32 n, Item* first, Item* last)
 ItemVec* ItemVec::CopyInit(ItemVec* src)
 {
     DoAllocateN(src->e - src->b, &src->alloc);
-    ItemVec* slot = src;
-    UninitCopyOut((Item**)&slot, src->b, src->e, b, (u32)slot);
-    e = (Item*)slot;
+    UninitCopyOut((Item**)&src, src->b, src->e, b, (u32)src);
+    e = (Item*)src;
     return this;
 }
 
@@ -4047,8 +4046,8 @@ void Anim_s009d_a640::A270()
     Elem* end = v->mpEnd;
     void* r = FUN_009d9ce0(end, end, begin);
     v->DoDestroyValues((Elem*)r, v->mpEnd);
-    long x = (long)((char*)begin - (char*)end);
-    v->mpEnd = (Elem*)((char*)end + x / 0x104 * 0x104);
+    long x = (long)((char*)end - (char*)begin);
+    v->mpEnd = (Elem*)((char*)v->mpEnd - x / 0x104 * 0x104);
 }
 
 // @ 0x009db330
@@ -4356,7 +4355,8 @@ void __thiscall Track2_s009d_d6a0::Grids(void* dstp)
         Block* b = (Block*)((u8*)mBlocks + bi * 0xa4);
         u8*  tmp = cur;
 
-        if (b->mHitTest == -1) goto next;
+        bool skip = b->mHitTest == -1;
+        if (!skip) {
 
         // header copy: 0x1c words
         {
@@ -4419,7 +4419,7 @@ void __thiscall Track2_s009d_d6a0::Grids(void* dstp)
             *(i32*)(cur + 0x78) = ngroups;
             u32 gi = 0;
             u8* out = tmp;
-            if (ngroups == 0) goto after_groups;
+            if (ngroups != 0) {
 
             for (;;) {
                 u8* g = (u8*)(*(i32*)((u8*)b + 0x24) + gi * 0x40);
@@ -4502,12 +4502,11 @@ void __thiscall Track2_s009d_d6a0::Grids(void* dstp)
                 if (++gi >= (u32)ngroups) break;
             }
             tmp = out;
+            }
         }
 
-    after_groups:
         cur = tmp;
-
-    next:
+        }
         if (++bi >= mCount) break;
     }
     return;
