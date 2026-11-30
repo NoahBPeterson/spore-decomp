@@ -45,3 +45,4 @@
 0044f7c0 4633 CloneBlock (flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-): complete; instruction stream matches except /Od slot layout (frame 0x2d8 vs 0x320), inner fixed_vector dtor inlined in original, Matrix3 by-value arg temp order
 00450f70 493 Rebuild: inlined bit-array set/clear and the 9-arg BuildBlock wrapper not reproduced
 00451ef0 187 SetPhysicsObject: addEntity/hkWorld wiring, inlined Vec3/Matrix3 temporaries and /Od frames not reproduced
+0043bc70 137 frame: F_43bc70 is complete and now uses match/include/sse_helpers.h (SseClamp) instead of inline asm; retail uses `fld/fabs/fstp` twice plus maxss/minss with the float constants, and the helper adds a spill slot so the /Od frame (0x18 in retail) shifts, 137 vs 127 bytes. flags /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

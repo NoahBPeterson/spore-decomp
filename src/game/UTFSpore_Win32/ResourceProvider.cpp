@@ -113,6 +113,14 @@ struct RCObjN {
     virtual void v1();
     virtual void v2();
     int mRef;       // +4
+    void AddRef() { ++mRef; }
+    void Release() {
+        int n = (*(volatile int*)&mRef += -1);
+        if (n == 0) {
+            mRef = 1;
+            v0(1);
+        }
+    }
 };
 struct SrcNode {
     void* p0;
@@ -346,7 +354,7 @@ struct UPair {
     unsigned first;
     void* second;
 };
-UPair* __cdecl LowerBound(UPair* b, UPair* e, unsigned* key, uint8_t flag);  // 0x00d01260
+UPair* __cdecl LowerBound(const UPair* b, const UPair* e, unsigned* key, uint8_t flag);  // 0x00d01260
 struct UMap {
     char pad[0x124];
     UPair* mpBegin;  // +0x124
@@ -898,14 +906,10 @@ RCObjN* SetGlobalProvider(RCObjN* p)
     RCObjN* old = *slot;
     if (p != old) {
         if (p)
-            p->mRef++;
+            p->AddRef();
         *slot = p;
-        if (old) {
-            if (--old->mRef == 0) {
-                old->mRef = 1;
-                old->v0(1);
-            }
-        }
+        if (old)
+            old->Release();
     }
     return old;
 }
@@ -978,10 +982,11 @@ IUnk* ResourceCache::Find(const uint16_t* key)
     mMap.find(&it, &key);
     if (it.node == mMap.mBucketArray[64])
         return 0;
+    CacheEntry* node = it.node;
     void* pos;
-    FindInl(&mLRUList, &pos, it.node->mpListEntry);
+    FindInl(&mLRUList, &pos, node->mpListEntry);
     SpliceInl(mLRUList.mpNext, pos);
-    return it.node->mpData.mp;
+    return node->mpData.mp;
 }
 
 // @ 0x008fec20
@@ -1166,12 +1171,13 @@ int ResourceProvider::CreateResource(unsigned a, unsigned b, CreateCtx* c)
             return r;
     }
     if (c->log) {
+        const char* mime = c->mime;
         WS s;
         s.b = gEmptyStr;
         s.e = gEmptyStr;
         s.c = gEmptyStr + 1;
-        if (c->mime != c->mimeEnd) {
-            WStr_Format(&s, L"MIME Type: %hs\n", c->mime);
+        if (mime != c->mimeEnd) {
+            WStr_Format(&s, L"MIME Type: %hs\n", mime);
         } else {
             const uint16_t* q = gDefaultMsg;
             do {
@@ -1217,9 +1223,9 @@ void* UMap::Find(unsigned key)
     UPair* e = mpEnd;
     UPair* it = LowerBound(mpBegin, e, &key, mFlag);
     if (it == e || key < it->first)
-        it = e;
+        it = mpEnd;
     else if (it == it + 1)
-        it = e;
+        it = mpEnd;
     if (it != e)
         return it->second;
     return 0;
@@ -1567,29 +1573,15 @@ flagdone:
 // @ 0x008ffd50
 void ResourceProvider_s008f_f610::SetFactory(RCObjN_s008f_f610* f, bool add)
 {
-    RCObjN_s008f_f610** end = mFactories.mpEnd;
-    RCObjN_s008f_f610** p = mFactories.mpBegin;
-    for (; p != end && *p != f; ++p) {
-    }
+    RCObjN_s008f_f610** p = mFactories.find(f);
     if (add) {
-        if (p == end) {
+        if (p == mFactories.mpEnd) {
             RCObjN_s008f_f610* tmp = f;
-            if (tmp)
-                tmp->mRef += 1;
-            RCObjN_s008f_f610** slot = mFactories.mpEnd;
-            if (slot < mFactories.mpCap) {
-                mFactories.mpEnd = slot + 1;
-                if (slot) {
-                    *slot = f;
-                    if (f)
-                        f->mRef += 1;
-                }
-            } else {
-                mFactories.InsertValue(slot, &tmp);
-            }
+            tmp->mRef += 1;
+            mFactories.push_back(f);
             ReleaseRC(tmp);
         }
-    } else if (p != end) {
+    } else if (p != mFactories.mpEnd) {
         mFactories.erase(p);
     }
 }

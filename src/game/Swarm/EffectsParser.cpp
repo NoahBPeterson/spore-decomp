@@ -632,7 +632,8 @@ void DescInstaller::InstallB(const char* name, int index, int arg)
     MakeCaseInsensitive(&mName);
 
     HashTable* table = &mTablesB[index];
-    if (table->find(mName) == table->end()) {
+    HashTable::iterator it = table->find(mName);
+    if (it.mpNode == table->mpBucketArray[table->mnBucketCount]) {
         int value = PV2<int>(mFactory, 0x24, index, arg);
         *table->FindOrInsert(mName) = (void*)value;
     }

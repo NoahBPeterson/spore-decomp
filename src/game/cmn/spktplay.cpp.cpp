@@ -230,25 +230,25 @@ int F_0113f9b0(int index)
 {
     if (g_16e7c1c == 0) return -10;
     int* o = (int*)((unsigned*)0x16e7fcc)[index];
-    if (o != 0) {
-        Sub_11432a0(*o);
-        F_0113f940();
-        if (*o >= 0) {
-            int i = 0;
-            *o = -1;
-            if (*(unsigned char*)((char*)o + 0x5e) != 0) {
-                int* p = o + 0x18;
-                do {
-                    if (*p != 0) {
-                        Sys16_Free(Ap(0x16e61a8), 0, (void*)*p, 0);
-                        *p = 0;
-                    }
-                    i++;
-                    p++;
-                } while (i < (int)*(unsigned char*)((char*)o + 0x5e));
-            }
+    if (o == 0)
+        return -1;
+    Sub_11432a0(*o);
+    F_0113f940();
+    int v = *o;
+    if (v >= 0) {
+        int i = 0;
+        *o = -1;
+        if (*(unsigned char*)((char*)o + 0x5e) != 0) {
+            int* p = o + 0x18;
+            do {
+                if (*p != 0) {
+                    Sys16_Free(Ap(0x16e61a8), v, (void*)*p, 0);
+                    *p = 0;
+                }
+                i++;
+                p++;
+            } while (i < (int)*(unsigned char*)((char*)o + 0x5e));
         }
-        return 0;
     }
-    return -1;
+    return 0;
 }
