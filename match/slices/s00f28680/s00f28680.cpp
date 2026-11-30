@@ -4,6 +4,7 @@ typedef unsigned int uint;
 typedef unsigned int size_t;
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 
+extern "C" char g_13ebb38[];   // 0x013ebb38  allocator tag
 extern "C" char A_01667bac;   // eastl::gEmptyString16  (empty wide buffer)
 extern "C" char B_01667bae;   // gEmptyString16 + 2 bytes
 
@@ -397,7 +398,7 @@ void Vec38::insert(char* pos, uint count, char* value) {
     E38* buf;
     if (want == 0) buf = 0;
     else buf = (E38*)FUN_00f473a0(want * 0x38, "Simulator", 0, 0,
-                                  (const char*)0x13ebb38, 0xd1);
+                                  (const char*)g_13ebb38, 0xd1);
     E38* p = (E38*)FUN_00f25ea0(b, pos, buf);
     FUN_00f28040(p, count, value);
     E38* p2 = (E38*)FUN_00f25ea0(pos, e, p + count);
@@ -429,26 +430,29 @@ void Vec38::insert(char* pos, uint count, char* value) {
 void Vec38::insertOne(char* pos, char* value) {
   E38* stop = e;
   if (stop != c) {
-    if (pos <= value && value < (char*)stop) value += 0x38;
+    char* v = value;
+    if (v >= pos && v < (char*)stop) v += 0x38;
     if (stop != 0) *stop = *(E38*)((char*)stop - 0x38);
-    E38* p = stop;
-    for (;;) {
-      *p = *(E38*)((char*)p - 0x38);
-      if ((char*)p - 0x38 == pos) break;
+    E38* p = e;
+    E38* q = (E38*)((char*)p - 0x38);
+    while ((char*)q != pos) {
+      q = (E38*)((char*)q - 0x38);
       p = (E38*)((char*)p - 0x38);
+      *p = *q;
     }
-    *(E38*)pos = *(E38*)value;
+    *(E38*)pos = *(E38*)v;
     e = (E38*)((char*)e + 0x38);
     return;
   }
   uint used = (uint)(((char*)e - (char*)b) / 0x38);
-  uint want;
-  if (used == 0) want = 1;
-  else { want = used * 2; if (want == 0) want = 0; }
+  uint want = used ? used * 2 : 1;
   E38* buf;
-  if (want == 0) buf = 0;
-  else buf = (E38*)FUN_00f473a0(want * 0x38, "Simulator", 0, 0,
-                                (const char*)0x13ebb38, 0xd1);
+  if (want != 0) {
+    buf = (E38*)FUN_00f473a0(want * 0x38, "Simulator", 0, 0,
+                             (const char*)g_13ebb38, 0xd1);
+  } else {
+    buf = 0;
+  }
   E38* p = (E38*)FUN_00f25ea0(b, pos, buf);
   if (p != 0) *p = *(E38*)value;
   E38* p2 = (E38*)FUN_00f25ea0(pos, e, p + 1);
@@ -484,7 +488,7 @@ void Vec18::DoInsertSlow(char* pos, char* value) {
   E18* buf;
   if (want == 0) buf = 0;
   else buf = (E18*)FUN_00f473a0(want * 0x18, "Simulator", 0, 0,
-                                (const char*)0x13ebb38, 0xd1);
+                                (const char*)g_13ebb38, 0xd1);
   E18* p = (E18*)FUN_00720200(b, pos, buf);
   if (p != 0) *p = *(E18*)value;
   E18* p2 = (E18*)FUN_00720200(pos, e, p + 1);

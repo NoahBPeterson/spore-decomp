@@ -1,14 +1,13 @@
 # va        diff-bytes  reason
-00f28b30  50  complete; constructor store scheduling / this-register choice differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
 00f28680  207  complete; serialize wrapper around FUN_00f26770 (L"cScenarioGoal"); size 188 vs 256; equiv FAIL (eax upper bits, byte return)
 00f28780  207  complete; serialize wrapper around FUN_00f26810 (L"cScenarioClassAct"); size 188 vs 256; equiv FAIL (eax upper bits, byte return)
 00f28880  278  complete; cString group writer (BeginGroup/SetValue/EndGroup); size 272 vs 327; equiv FAIL (eax upper bits)
 00f289d0  292  complete; cScenarioDialog wrapper around 00f28880; size 292 vs 338; equiv FAIL (eax upper bits)
 00f28b80  95  complete; BigObj::fn28b80 cString get-vs-assign; size 132 vs 137; equiv FAIL (eax upper bits)
 00f28ce0  209  complete; cVarListSerializer over 0x238-stride array; size 249 vs 226; equiv UNSUPPORTED (0 valid inputs)
-00f28dd0  89  complete; Vec38::erase (0x38-stride); size 112 vs 110; equiv WEAK (126 valid, no mismatch)
+00f28dd0  89  regalloc: retail's copy loop keeps two pointers (`mov esi,eax/mov edi,edx`, both `+= 0x38`) and compares the source pointer to e, with `first`/`this` re-read from their home slots after the rep-movsd and last parked in ebx; c2 always strength-reduces ours to one pointer plus a precomputed `first-last` stride (`sub ebp,edx`/`lea edi,[eax+ebp]`), so the loop and the `(last-first)` tail differ. for/while/do-while, d/s copies and `e = stop - (last-first)` vs `e -= last-first` all give the stride form; c2force's reg directives (last=ebx, stop=ebp, this=ecx, order 3<1<2) are applied but the forced build still differs. size 112 vs 110. equiv WEAK (126 valid, no mismatch)
 00f28e40  477  complete; Vec38::insert (0x38-stride); size 522 vs 494; equiv WEAK (no mismatch)
-00f29030  280  complete; Vec38::insertOne (0x38-stride); size 324 vs 320; equiv WEAK (no mismatch)
+00f29030  280  regalloc: Vec38::insertOne (0x38-stride); now size 320 = retail, code matches instruction for instruction; recorded c2force-equivalent with two directives (recolour `want` esi->edi, scratch t252 ->eax). Source shape that got there: `char* v = value;` local for the insert value (retail keeps it in the param slot), source/dest copy pointers decremented as `q` then `p`, `want = used ? used*2 : 1` and an if/else for the alloc.
 00f29170  208  complete; Vec18::DoInsertSlow (0x18-stride); size 334 vs 329; equiv WEAK (no mismatch)
-00f29330  101  complete; E34 0x34-stride copy (7 floats + vector + dword); size 115 vs 116; equiv UNSUPPORTED (0 valid inputs)
+00f29330  101  schedule: E34 0x34-stride copy (7 floats + vector + dword); size 115 vs 116. The code is instruction-for-instruction identical except retail has one 1-byte alignment nop (`npad 1`) before the copy body and c2 force-counts a relocation there; c2 chose not to pad ours tonight. Shape: `if (first == last) return out;` then `do { ... } while (s != last)` with s/d advanced by 0x34 (an `if (s != last) { do ... }` guard variant gives 114 and moves the args into eax/ebp/edi), the float run copies f00..f18 then `v.ctor(v)` then f30. c2force derives reg first=ebp plus four order directives and every order is refused. equiv UNSUPPORTED (0 valid inputs)
 00f29410  283  complete; cScenarioDialog list serializer; size 257 vs 326; equiv FAIL (eax upper bits)
