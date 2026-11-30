@@ -6,7 +6,8 @@
 Numbers follow tools/ci/progress.py exactly: a function is byte-exact when a manifest row lists it and it is not in
 tools/ci/known_failures.txt; totals are every retail function with a fingerprint. History is recomputed from git
 (the last commit on main of each day), so it needs the full history (actions/checkout fetch-depth: 0). Merged pull
-requests come from --prs (gh pr list --state merged --json number,author,mergedAt,mergeCommit,body).
+requests come from --prs (gh pr list --state merged --json number,author,mergedAt,mergeCommit,body); --credit-cache
+keeps what each merge changed between builds, since that never changes once it is merged.
 
 Public-site rules: byte-exact is the headline count. Functions proven behaviourally equivalent (equivalent.txt, proved by
 tools/contrib/prove.py and re-checked by a maintainer) are shown stacked on top, never mixed into it (decision
@@ -184,10 +185,10 @@ def model_field(body):
     return k.group(1) if k else ""
 
 
-_ROWS = {}   # manifest blob sha -> its addresses, shared by every present_before call
+_ROWS = {}   # manifest / equivalent.txt blob sha -> its addresses, shared by every present_before call
 
 
-def present_before(sha, vas):
+def present_before(sha, vas, pattern=MANIFEST_RE):
     """The addresses of `vas` that already had byte-exact source in the merge's first parent: a manifest row of a slice
     or a src/game module.  Rows of the generated manifests (match/synth/*, match/clones.txt) do not count: replacing a
     template or clone match with written C++ is new work.  Reads only the manifests, each blob once (a `git grep` of
@@ -197,7 +198,7 @@ def present_before(sha, vas):
     blobs = []
     for line in git("ls-tree", "-r", "%s^" % sha, "--", "match/slices", "src/game").splitlines():
         meta, path = line.split("\t", 1)
-        if MANIFEST_RE.match(path):
+        if pattern.match(path):
             blobs.append(meta.split()[2])
     need = [s for s in set(blobs) if s not in _ROWS]
     if need:
@@ -212,6 +213,8 @@ def present_before(sha, vas):
     found = set()
     for s in blobs:
         found |= _ROWS[s] & vas
+    if pattern is not MANIFEST_RE:
+        return found
     try:   # rows listed but failing the fingerprint check (tools/ci/known_failures.txt) were not byte-exact yet
         found -= known_vas(git("show", "%s^:tools/ci/known_failures.txt" % sha))
     except subprocess.CalledProcessError:
@@ -230,7 +233,7 @@ def shape_before(sha, vas):
     return {int(l.split()[0], 16) for l in text.splitlines() if l.strip() and not l.startswith("#")} & vas
 
 
-def offsets_removed(sha, done):
+def offsets_removed(sha, done=None):
     """Functions byte-exact now whose readability counters (tools/ci/readability.py: byte offsets, casts, placeholder
     names, machine variable names, untyped declarations) the merge
     `sha` lowered, summed over the files it changed so that a function moved between files is compared with itself.
@@ -259,57 +262,108 @@ def offsets_removed(sha, done):
         pos = hdr_end + 1 + size + 1
         (before if i < len(files) else after).update(offsets.per_function(text))
     # the function must still have source after the merge: deleting or reverting code is not making it readable
-    return {va for va, n in before.items() if va in after and after[va] < n and va in done}
+    return {va for va, n in before.items() if va in after and after[va] < n and (done is None or va in done)}
 
 
-def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset()):
+CREDIT_VERSION = "3"   # bump when pr_facts changes what it records; readability.py's hash is part of the key too
+
+
+def pr_facts(sha):
+    """What one merge changed, from git alone (so it never changes once merged and is cached by merge sha): the manifest
+    and equivalent.txt rows it added and removed, which of them were already byte-exact (or equivalent) in its first
+    parent (and which removed equivalent rows were byte-exact there), which were shape-only rows there, and the functions whose readability counters it lowered that matched
+    before it. None when the merge is not in the history."""
+    try:
+        diff = git("diff", "%s^" % sha, sha, "--unified=0", "--", "match", "src/game")
+    except subprocess.CalledProcessError:
+        return None
+    added, removed, eadded, eremoved, path = set(), set(), set(), set(), ""
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            path = line[6:] if line.startswith("+++ b/") else ""
+        elif line.startswith(("+", "-")) and not line.startswith(("+++", "---")):
+            if MANIFEST_RE.match(path or ""):
+                (added if line[0] == "+" else removed).update(rows_vas(line[1:]))
+            elif EQUIV_RE.match(path or ""):
+                (eadded if line[0] == "+" else eremoved).update(rows_vas(line[1:]))
+    net, enet = added - removed, eadded - eremoved
+    try:
+        cand = offsets_removed(sha)
+        readable = present_before(sha, cand) if cand else set()     # it matched before this merge
+    except (subprocess.CalledProcessError, ValueError, IndexError):
+        readable = set()
+    return {"added": added, "removed": removed, "pb": present_before(sha, net), "shaped": shape_before(sha, net),
+            "eadded": eadded, "eremoved": eremoved, "ebx": present_before(sha, eremoved - eadded),
+            "epb": present_before(sha, enet) | present_before(sha, enet, EQUIV_RE), "readable": readable}
+
+
+def load_facts(path):
+    import hashlib
+    key = CREDIT_VERSION + ":" + hashlib.sha256(open(os.path.join(ROOT, "tools", "ci", "readability.py"), "rb").read()).hexdigest()
+    facts = {}
+    if path and os.path.exists(path):
+        try:
+            d = json.load(open(path))
+            if d.get("key") == key:
+                facts = {sha: (None if f is None else {k: set(v) for k, v in f.items()}) for sha, f in d["prs"].items()}
+        except (ValueError, KeyError, AttributeError):
+            facts = {}
+    return key, facts
+
+
+def save_facts(path, key, facts):
+    if path:
+        json.dump({"key": key, "prs": {sha: (None if f is None else {k: sorted(v) for k, v in f.items()})
+                                       for sha, f in facts.items()}}, open(path, "w"))
+
+
+def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
     if not prs_path or not os.path.exists(prs_path):
         return []
+    key, facts = load_facts(cache)
     # A function is credited to the first merged pull request that added it, until a later merge removes it: a reverted
-    # pull request loses its credit, and one that lands the same work again gets it.
-    owner, named, readable, rows = {}, {}, {}, []
+    # pull request loses its credit, and one that lands the same work again gets it. Equivalent rows (equivalent.txt:
+    # proven or c2force-equivalent) are credited the same way, apart from byte-exact ones (decision 2026-11-12): not
+    # when the function was already byte-exact or equivalent before the merge. That credit stays when a later merge
+    # makes the function byte-exact (which also earns that merge its byte-exact credit, and deletes the now stale
+    # equivalent row); only removing the row while the function is not byte-exact, a revert, takes it back.
+    owner, named, eowner, readable, rows = {}, {}, {}, {}, []
     for p in sorted(json.load(open(prs_path)), key=lambda p: p.get("mergedAt") or ""):
         sha = (p.get("mergeCommit") or {}).get("oid")
         if not sha:
             continue
-        try:
-            diff = git("diff", "%s^" % sha, sha, "--unified=0", "--", "match", "src/game")
-        except subprocess.CalledProcessError:
+        if sha not in facts:
+            facts[sha] = pr_facts(sha)
+        f = facts[sha]
+        if f is None:
             continue
-        added, removed, path = set(), set(), ""
-        for line in diff.splitlines():
-            if line.startswith("+++ "):
-                path = line[6:] if line.startswith("+++ b/") else ""
-            elif MANIFEST_RE.match(path or ""):
-                if line.startswith("+") and not line.startswith("+++"):
-                    added |= rows_vas(line[1:])
-                elif line.startswith("-") and not line.startswith("---"):
-                    removed |= rows_vas(line[1:])
+        added, removed = f["added"], f["removed"]
         for v in removed - added:
             owner.pop(v, None)
             named.pop(v, None)
-        new = (added - removed) & (set(fps) | oss)
+        for v in f["eremoved"] - f["eadded"] - f["added"] - f["ebx"]:
+            eowner.pop(v, None)
         # a function that was already byte-exact somewhere before the merge (a migration moving it from its slice's
         # manifest into its module's, rows pushed before contributions opened) is not new work
-        new -= present_before(sha, new)
-        shaped = shape_before(sha, new)
+        new = ((added - removed) & (set(fps) | oss)) - f["pb"]
+        shaped = f["shaped"] & new
         for v in shaped:
             named.setdefault(v, p["number"])
         for v in new - shaped:
             owner.setdefault(v, p["number"])
-        try:
-            cand = offsets_removed(sha, done)
-            readable[p["number"]] = present_before(sha, cand) if cand else set()   # it matched before this merge
-        except (subprocess.CalledProcessError, ValueError, IndexError):
-            readable[p["number"]] = set()
+        for v in ((f["eadded"] - f["eremoved"]) & set(fps)) - f["epb"]:
+            eowner.setdefault(v, p["number"])
+        readable[p["number"]] = f["readable"] & done
         rows.append(p)
+    save_facts(cache, key, facts)
     out = []
     for p in rows:
         mine = [v for v, n in owner.items() if n == p["number"]]
         new = [v for v in mine if v not in oss]
+        eq = [v for v, n in eowner.items() if n == p["number"]]
         out.append({"n": p["number"], "who": (p.get("author") or {}).get("login", "?"), "when": (p.get("mergedAt") or "")[:10],
                     "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": len(readable.get(p["number"], set()) | {v for v, n in named.items() if n == p["number"]}),
-                    "model": model_field(p.get("body"))[:48]})
+                    "ef": len(eq), "eb": sum(fps[v] for v in eq), "model": model_field(p.get("body"))[:48]})
     return sorted(out, key=lambda r: -r["n"])
 
 
@@ -463,7 +517,7 @@ def hover(pts, sf, sb, se, st, x, y, W, H, L, R, T, B):
     return "".join(out)
 
 
-def build(out, prs_path, repo):
+def build(out, prs_path, repo, credit_cache=None):
     fps_all = {int(d["va"], 16): d["size"] for d in map(json.loads, open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl"), "rt"))}
     modof = module_of(fps_all)
     oss = frozenset(va for va, m in modof.items() if m == LIBS)
@@ -485,7 +539,7 @@ def build(out, prs_path, repo):
         r = mods[m]; r[0] += 1; r[1] += fps_all[va]
         if va in done or va in oss_done:
             r[2] += 1; r[3] += fps_all[va]
-    prs = pr_credits(prs_path, fps, oss, done)
+    prs = pr_credits(prs_path, fps, oss, done, credit_cache)
 
     # --- progress page
     b = ['<h1>Spore, rebuilt byte for byte</h1><p class="lede">Every function of Spore\'s <code>SporeApp.exe</code> (2008, PC) '
@@ -543,31 +597,38 @@ def build(out, prs_path, repo):
              'with Galactic Adventures after the development build the module map comes from.</p>')
     # Only pull requests that are credited with functions are listed and counted: tools, notes-only and reverted pull
     # requests (and ones whose work a later merge removed) add nothing to the totals.
-    prs = [p for p in prs if p["f"] or p["b"] or p.get("r")]
+    prs = [p for p in prs if p["f"] or p["b"] or p.get("r") or p.get("ef")]
     if prs:
-        who = collections.defaultdict(lambda: [0, 0, 0, 0])
+        who = collections.defaultdict(lambda: [0, 0, 0, 0, 0, 0])
         for p in prs:
             w = who[p["who"]]; w[0] += 1; w[1] += p["f"]; w[2] += p["b"]; w[3] += p.get("r", 0)
+            w[4] += p.get("ef", 0); w[5] += p.get("eb", 0)
         b.append('<h2>Contributors</h2><div class="panel scroll"><table><tr><th>contributor</th><th>pull requests</th>'
-                 '<th>functions</th><th>bytes</th><th>made readable*</th></tr>')
-        for k, (n, f, by, nf) in sorted(who.items(), key=lambda kv: (-kv[1][2], -kv[1][3], kv[0])):
+                 '<th>functions</th><th>bytes</th><th>equivalent&dagger;</th><th>equivalent bytes</th>'
+                 '<th>made readable*</th></tr>')
+        for k, (n, f, by, nf, ef, eb) in sorted(who.items(), key=lambda kv: (-kv[1][2], -kv[1][5], -kv[1][3], kv[0])):
             b.append('<tr><td><a href="https://github.com/%s">%s</a></td><td>%d</td><td>%s</td><td>%s</td><td>%s</td>'
-                     '</tr>' % (E(k), E(k), n, fmt(f), fmt(by), fmt(nf)))
+                     '<td>%s</td><td>%s</td></tr>' % (E(k), E(k), n, fmt(f), fmt(by), fmt(ef), fmt(eb), fmt(nf)))
         b.append('</table></div><h2>Recent pull requests</h2><div class="panel scroll"><table><tr><th>pull request</th>'
-                 '<th>merged</th><th>by</th><th>functions</th><th>bytes</th><th>made readable*</th>'
-                 '<th>model or tool</th></tr>')
+                 '<th>merged</th><th>by</th><th>functions</th><th>bytes</th><th>equivalent&dagger;</th>'
+                 '<th>equivalent bytes</th><th>made readable*</th><th>model or tool</th></tr>')
         for p in prs[:25]:
             b.append('<tr><td><a href="https://github.com/%s/pull/%d">#%d</a></td><td>%s</td><td>%s</td><td>%s</td>'
-                     '<td>%s</td><td>%s</td><td style="text-align:left">%s</td></tr>' % (
-                         E(repo), p["n"], p["n"], p["when"], E(p["who"]), fmt(p["f"]), fmt(p["b"]), fmt(p.get("r", 0)),
-                         E(p["model"] or "")))
+                     '<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td style="text-align:left">%s</td></tr>' % (
+                         E(repo), p["n"], p["n"], p["when"], E(p["who"]), fmt(p["f"]), fmt(p["b"]),
+                         fmt(p.get("ef", 0)), fmt(p.get("eb", 0)), fmt(p.get("r", 0)), E(p["model"] or "")))
         b.append('</table></div><p class="note">Counted from pull requests merged since contributions opened '
                  '(November 2026). Most earlier work was done by the maintainer\'s own agent runs. *"Made readable": '
                  'byte-exact functions a pull request made easier to read without changing their bytes: it removed '
                  'byte offsets (pointer casts plus a number, such as <code>*(int*)(p + 8)</code>, where the code '
                  'should name a member), or it gave a function whose bytes a generated match already reproduced with '
                  'another function\'s source its own source, with the right calls and globals. More measures may be '
-                 'added. These count here, not as new functions.</p>')
+                 'added. These count here, not as new functions. &dagger;"Equivalent": functions a pull request made '
+                 'proven equivalent (a machine-checked proof that its different bytes behave identically) or '
+                 'c2force-equivalent (its source builds retail\'s exact bytes once a few of the compiler\'s register '
+                 'or ordering choices are forced). They are counted apart from byte-exact functions, and a function '
+                 'that later becomes byte-exact keeps this credit, and also counts as a function for the pull request that '
+                 'made it byte-exact.</p>')
     b.append('<h2>Help</h2><p>Hundreds of functions are only a few bytes from a match. <a href="join.html">Start here</a>.</p>')
 
     join = """<h1>Join</h1><p class="lede">Pick a function whose C++ is already written but compiles a few bytes off,
@@ -635,8 +696,10 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "_site"))
     ap.add_argument("--prs")
     ap.add_argument("--repo", default="NoahBPeterson/spore-decomp")
+    ap.add_argument("--credit-cache", help="JSON file of per-merge credit facts, read and rewritten (CI keeps it in "
+                    "actions/cache): a merged pull request's facts never change, so only new merges are computed")
     a = ap.parse_args()
-    build(a.out, a.prs, a.repo)
+    build(a.out, a.prs, a.repo, a.credit_cache)
 
 
 if __name__ == "__main__":
