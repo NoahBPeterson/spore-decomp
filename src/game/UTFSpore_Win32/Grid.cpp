@@ -5358,8 +5358,8 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBar(bool bHorizontal, b
 
     if (bHorizontal && mpScrollBarA) {
         EA::UTFWinControls::WindowBase* pWin = Window();
-        pWin->RemoveChild((EA::UTFWinControls::ICellWindow*)mpScrollBarA->GetWindow());
         bChanged = true;
+        pWin->RemoveChild((EA::UTFWinControls::ICellWindow*)mpScrollBarA->GetWindow());
         if (mpScrollBarA) {
             EA::UTFWinControls::ScrollBarBase* pBar = mpScrollBarA;
             mpScrollBarA = 0;
@@ -5380,11 +5380,8 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBar(bool bHorizontal, b
         return true;
     }
 
-    {
-        EA::UTFWinControls::WindowBase* pWin = Window();
-        mbPendingUpdate = 1;
-        pWin->SetFlag(8, 1);
-    }
+    mbPendingUpdate = 1;
+    mWindow.SetFlag(8, 1);
     return true;
 }
 

@@ -2770,22 +2770,36 @@ char CbProc::Invoke(void* a, void* b)
 void FUN_008085d0(W_s0080_7840* w, void* fn, void* ctx, void* a, void* b)
 {
     if (w == 0 || fn == 0) return;
+    struct LocalBase {
+        void* vt0;
+        void* vt1;
+        int f8;
+        LocalBase() {
+            *(void* volatile*)&vt1 = &SYM_13fa72c;
+            _ReadWriteBarrier();
+            f8 = 0;
+        }
+    };
+    struct LocalCb : LocalBase {
+        void* fC;
+        void* f10;
+        void* f14;
+        int f18;
+        LocalCb() {
+            vt0 = &SYM_1417a68;
+            vt1 = &SYM_1417a4c;
+            fC = 0;
+            f10 = 0;
+            f14 = 0;
+            f18 = -1;
+        }
+    };
     void* alloc = FUN_009512c0();
-    CbWinProc* p = (CbWinProc*)FUN_009512d0(0x1c, 4, "UI/cCallbackWinProc ", alloc);
-    if (p == 0) p = 0;
-    else {
-        p->vt1 = &SYM_13fa72c;
-        p->f8 = 0;
-        p->vt0 = &SYM_1417a68;
-        p->vt1 = &SYM_1417a4c;
-        p->fC = 0;
-        p->f10 = 0;
-        p->f14 = 0;
-        p->f18 = -1;
-    }
+    void* mem = FUN_009512d0(0x1c, 4, "UI/cCallbackWinProc ", alloc);
+    CbWinProc* p = (CbWinProc*)(new (mem) LocalCb());
     p->f14 = a;
-    p->f10 = b;
     p->f18 = (int)ctx;
+    p->f10 = b;
     p->fC = fn;
     w->m104(p);
 }

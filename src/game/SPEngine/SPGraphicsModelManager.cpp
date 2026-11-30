@@ -5292,13 +5292,19 @@ void* FUN_00747c90(E3C* dst, int n, E3C* value)
 // @ 0x00747eb0
 void MakeHeapOccluder(Occluder* first, Occluder* last, OccluderCmp compare)
 {
+    struct OccluderF {
+        float a, b, c, d, e, f;
+        OccluderF() {}
+        OccluderF(const OccluderF& o) { a = o.a; b = o.b; c = o.c; d = o.d; e = o.e; f = o.f; }
+    };
+    typedef void (__cdecl* AdjustHeapOccluderFn)(Occluder* first, int top, int size, int pos, OccluderF value, OccluderCmp cmp);
     int heapSize = (int)(last - first);
     if (heapSize >= 2) {
         int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
             --parentPosition;
-            AdjustHeapOccluder(first, parentPosition, heapSize, parentPosition,
-                               *(first + parentPosition), compare);
+            ((AdjustHeapOccluderFn)&AdjustHeapOccluder)(first, parentPosition, heapSize, parentPosition,
+                                                      *(const OccluderF*)(first + parentPosition), compare);
         } while (parentPosition != 0);
     }
 }

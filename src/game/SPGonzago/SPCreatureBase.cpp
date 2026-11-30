@@ -4731,11 +4731,12 @@ struct cAnimatedCreature {
     uint32_t pad00[0x5f];
     cCreatureInstanceData* mpInstanceData;           // +0x17c
 
+    PV2                                              // 0x00..0x08
     virtual void* V08(uint32_t layerID, int b);      // +0x08
     virtual void V0C(void* handle, bool b);          // +0x0c
     PV2                                              // 0x10..0x18
     virtual void V18(void* handle);                  // +0x18
-    PV8 PV8 PV8 PV8 PV8 PV8 PV8                      // 0x1c..0x3c
+    PV8                                              // 0x1c..0x3c
     virtual void V3C(void* handle, int a);           // +0x3c
     virtual void V40(void* handle, uint32_t id);     // +0x40
     virtual void V44(void* handle, float f);         // +0x44
@@ -9991,8 +9992,10 @@ int CreatureBase::PlayAnimation(uint32_t id, bool arg2, int arg3)
 void CreatureBase::PlayAnimationRange(uint32_t id, float a, float b)
 {
     int handle = PlayAnimation(id, true, -1);
-    if (handle)
-        mpAnimatedCreature->V44((void*)handle, RandomFloatRange(b, a));
+    if (handle) {
+        float r = RandomFloatRange(b, a);
+        mpAnimatedCreature->V44((void*)handle, r);
+    }
 }
 
 // @ 0x00c12310
