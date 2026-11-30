@@ -14,3 +14,11 @@
 ../src/game/Spui/SPUIStdDrawable.cpp  ?EnsureImageInfo0@Drawable_s0083_0c00@@QAEXXZ  00831650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStdDrawable.cpp  ?init_1547690@@YAXXZ  012fdfe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPUIStdDrawable.cpp  ?init_15476e4@@YAXXZ  012fe300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?SetImageColor@Drawable_s0083_0c00@@QAEXHH@Z  00831170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?SetField18At@Drawable_s0083_0c00@@QAEXHH@Z  008311f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?SetField20At@Drawable_s0083_0c00@@QAEXHH@Z  00831270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?SetPair38At@Drawable_s0083_0c00@@QAEXHPAM@Z  008312f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?SetPair40At@Drawable_s0083_0c00@@QAEXHPAM@Z  00831380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?SetImage@DSub@@QAEXHPAX@Z  008316b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?Destroy@Drawable@@QAEXXZ  00830b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?FUN_008306e0@@YAPAMPIAMPAM11@Z  008306e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
