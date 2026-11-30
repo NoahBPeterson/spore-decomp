@@ -121,13 +121,12 @@ void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, uint32_t tag)
     uint32_t n = newsize;
     if (n < 1)
         n = 1;
-    EapdAllocator* a = System_GetAllocator();
-    newp = a->Alloc(n, tag);
+    newp = System_GetAllocator()->Alloc(n, tag);
     if (!newp)
-        return 0;
+        return newp;
     memset(newp, 0, n);
     if (!newp)
-        return 0;
+        return newp;
     if (newsize > oldsize) {
         memcpy(newp, ptr, oldsize);
         memset((char*)newp + oldsize, 0, newsize - oldsize);

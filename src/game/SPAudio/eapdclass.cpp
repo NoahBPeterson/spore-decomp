@@ -290,6 +290,7 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 void  pd_vmess(t_pd* x, t_symbol s, const char* fmt, ...);                // 0x00a487f0
+void  pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom* argv);         // 0x00a47d70
 }
 }
 }
@@ -851,7 +852,7 @@ void class_addfloat(void* x, float f)
     t_atom_s00a4_88d0 atoms[1];
     atoms[0].a_type = 1;
     atoms[0].a_w = f;
-    if (c->c_listmethod != (void*)0x00a47d70) {
+    if (c->c_listmethod != (void*)pd_defaultlist) {
         typedef void (*ListFn)(void*, void*, void*, int, void*);
         ((ListFn)c->c_listmethod)(x, gListSym2.s_name, gListSym2.s_thing, 1, atoms);
     } else {
@@ -1002,7 +1003,7 @@ t_class_s00a4_88d0* class_new(t_symbol_s00a4_88d0 name, void* newmethod, void* f
         c->c_bangmethod = (void*)0x00a47cb0;
         c->c_floatmethod = (void*)0x00a48910;
         c->c_symbolmethod = (void*)0x00a47d00;
-        c->c_listmethod = (void*)0x00a47d70;
+        c->c_listmethod = (void*)pd_defaultlist;
         c->c_anymethod = (void*)0x00c2e4e0;
         c->c_wb = (type != 3) ? (void*)0x01554364 : 0;
         c->c_gobj = (char)(type >= 2);
