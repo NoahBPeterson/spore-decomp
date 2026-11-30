@@ -29,17 +29,18 @@ extern "C" void Delete_GlyphClass(void* p);                                  // 
 #define U16(p, o) (*(unsigned short*)((char*)(p) + (o)))
 #define I8(p, o) (*(char*)((char*)(p) + (o)))
 #define PTR(p, o) (*(char**)((char*)(p) + (o)))
+// @ 0x008bf2b0  (register args: eax = glyph count, edi = memory context)
 static char* FUN_008bf2b0(int n, void* mem)
 {
     char* p = (char*)tsi_AllocMem(mem, 0x18);
+    char* buf;
     PTR(p, 0) = (char*)mem;
     I32(p, 8) = -1;
     I32(p, 4) = -1;
     if (n > 0x800)
         n = 0x800;
-    int size = ((n + 7) >> 3) * 2;
-    I32(p, 0xc) = size;
-    char* buf = (char*)tsi_AllocMem(mem, size);
+    I32(p, 0xc) = ((n + 7) >> 3) * 2;
+    buf = (char*)tsi_AllocMem(mem, I32(p, 0xc));
     PTR(p, 0x10) = buf;
     PTR(p, 0x14) = buf + (I32(p, 0xc) >> 1);
     return p;
@@ -365,8 +366,8 @@ static void T2K_PurgeMemoryInternal(char* t, int level)
 void T2K_PurgeMemory(char* t, int level, int* errOut)
 {
     int err = setjmp(*(jmp_buf*)(PTR(t, 4) + 0x10));
-    *errOut = err;
     if (err == 0) {
+        *errOut = err;
         T2K_PurgeMemoryInternal(t, level);
         return;
     }

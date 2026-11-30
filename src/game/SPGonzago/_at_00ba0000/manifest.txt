@@ -50,3 +50,5 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Insert@cRunInfoVector@@QAEXPAUcRunInfo@@PBU2@@Z  00baa410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?push_back_uninitialised@ElemVec34@@QAEXXZ  00ba06f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?RefAdjustHeap@@YAXPAPAURefObj@@HHHURefPtr@@URefHeapCompare@@@Z  00ba79a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba3ef0@@YIPAXPAX@Z  00ba3ef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?Match@BannerList@@QAE_NPAX@Z  00ba6e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
