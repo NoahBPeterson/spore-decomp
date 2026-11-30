@@ -753,6 +753,7 @@ struct Vec140 {
     void resize(uint32_t n);
     void DoInsertValues(T140* position, uint32_t n, const T140& value); // 0x007193e0
     void erase(T140* first, T140* last);                                 // 0x00719330
+    void insert(T140* position, uint32_t n, const T140& value) { DoInsertValues(position, n, value); }
 };
 // ---- items of slice s00719620 end
 
@@ -2579,7 +2580,7 @@ void Vec28::insert(T28* position, uint32_t n, const T28& value)
 void Vec140::resize(uint32_t n)
 {
     if (n > (uint32_t)(mpEnd - mpBegin)) {
-        DoInsertValues(mpEnd, n - (uint32_t)(mpEnd - mpBegin), T140());
+        insert(mpEnd, n - (uint32_t)(mpEnd - mpBegin), T140());
     } else {
         erase(mpBegin + n, mpEnd);
     }
