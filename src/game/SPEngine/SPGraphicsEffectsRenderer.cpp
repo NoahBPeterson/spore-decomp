@@ -393,8 +393,8 @@ struct CCreature {
     // 0x006e8810
     void m8810(uint* flags, void** p3, uint* p4);
     // 0x006e8d70 / 0x006e8dd0 forwarders
-    void m8d70(int, int, void*, int, int, int, int, int, int);
-    void m8dd0(int, int, int, int, void*, int, int, int, int, int, int, int);
+    void m8d70(int, int, void*, float, int, int, int, int, int);
+    void m8dd0(int, int, int, int, void*, float, int, int, int, int, int, int);
     // 0x006e8e40
     void m8e40(int a, int b);
     // 0x006e8ee0
@@ -411,11 +411,15 @@ struct PropList_s006e_80d0 {
     uchar F_6a25a0(int key);      // 0x6a25a0 GetDescription (byte)
 };
 struct Vec3 { float x, y, z; };
+struct Vec3x { float x, y, z;
+    Vec3x() {}
+    Vec3x(const Vec3x& r) { x = r.x; y = r.y; z = r.z; }
+};
 struct Vec28Sink {
-    void push76d5c0(int a2, int a3, Vec3 v, int a5, int a6, int a7, int a8, int a9, int a10);
+    void push76d5c0(int a2, int a3, Vec3x v, float w, int a6, int a7, int a8, int a9, int a10);
 };
 struct Vec3Sink {
-    void push76d6e0(int a2, int a3, int a4, int a5, Vec3 v, int a7, int a8, int a9, int a10,
+    void push76d6e0(int a2, int a3, int a4, int a5, Vec3x v, float w, int a8, int a9, int a10,
                     int a11, int a12, int a13);
 };
 // ---- items of slice s006e80d0 end
@@ -2771,15 +2775,18 @@ void Host3::Method7dd0(int index, float* v, float w)
 // @ 0x006e7ed0
 void Host3::Method7ed0(int index, uint32_t* v, float w)
 {
-    if (index >= 0) {
-        if (index < (*(int*)((char*)this + 0x178) - *(int*)((char*)this + 0x174)) / 0x70) {
-            char* e = (char*)(*(int*)((char*)this + 0x174) + index * 0x70);
-            *(uint32_t*)(e + 0x4c) = v[0];
-            *(uint32_t*)(e + 0x50) = v[1];
-            *(uint32_t*)(e + 0x54) = v[2];
-            *(float*)(e + 0x58) = w;
-        }
-    }
+    if (index < 0)
+        return;
+    int count = (int)((char*)m178 - (char*)m174) / 0x70;
+    if (index >= count)
+        return;
+    _ReadWriteBarrier();
+    uint32_t v0 = v[0];
+    char* e = (char*)m174 + index * 0x70;
+    *(uint32_t*)(e + 0x4c) = v0;
+    *(uint32_t*)(e + 0x50) = v[1];
+    *(uint32_t*)(e + 0x54) = v[2];
+    *(float*)(e + 0x58) = w;
 }
 
 // @ 0x006e7f30
@@ -2794,7 +2801,8 @@ Host3::~Host3()
 // @ 0x006e7fa0
 int Host3::Method7fa0(int index, int value)
 {
-    char* e = (char*)(*(int*)((char*)this + 0x1b8) + index * 0x68);
+    char* base = (char*)(*(int*)((char*)this + 0x1b8));
+    char* e = base + index * 0x68;
     void* p = *(void**)(e + 0x60);
     if (p != 0) {
         VGet fn = (VGet)((void**)(*(void**)p))[0x10 / 4];
@@ -2814,19 +2822,19 @@ int Host3::Method7fa0(int index, int value)
 // @ 0x006e8000
 void Host3::Method8000(int index, float* v, float w)
 {
-    char* e = (char*)(*(int*)((char*)this + 0x1b8) + index * 0x68);
+    char* base = (char*)(*(int*)((char*)this + 0x1b8));
+    char* e = base + index * 0x68;
     void* p = *(void**)(e + 0x60);
     if (p != 0) {
         VSet fn = (VSet)((void**)(*(void**)p))[0x18 / 4];
         fn(p, index, v, w);
         return;
     }
+    _ReadWriteBarrier();
     if (index >= 0) {
         int count = (*(int*)((char*)this + 0x1bc) - *(int*)((char*)this + 0x1b8)) / 0x68;
         if (index < count) {
-            *(float*)(e + 4) = v[0];
-            *(float*)(e + 8) = v[1];
-            *(float*)(e + 0xc) = v[2];
+            *(Vec3*)(e + 4) = *(Vec3*)v;
             *(float*)((char*)(*(int*)((char*)this + 0x1b8) + index * 0x68) + 0x10) = w;
         }
     }
@@ -3235,22 +3243,20 @@ done:
 }
 
 // @ 0x006e8d70
-void CCreature::m8d70(int a2, int a3, void* a4, int a5, int a6, int a7, int a8, int a9, int a10)
+void CCreature::m8d70(int a2, int a3, void* a4, float a5, int a6, int a7, int a8, int a9, int a10)
 {
     Vec28Sink* o = (Vec28Sink*)*(void**)((char*)this + 0x24);
     if (o) {
-        Vec3 v = *(Vec3*)a4;
-        o->push76d5c0(a2, a3, v, a5, a6, a7, a8, a9, a10);
+        o->push76d5c0(a2, a3, *(Vec3x*)a4, a5, a6, a7, a8, a9, a10);
     }
 }
 
 // @ 0x006e8dd0
-void CCreature::m8dd0(int a2, int a3, int a4, int a5, void* a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13)
+void CCreature::m8dd0(int a2, int a3, int a4, int a5, void* a6, float a7, int a8, int a9, int a10, int a11, int a12, int a13)
 {
     Vec3Sink* o = (Vec3Sink*)*(void**)((char*)this + 0x24);
     if (o) {
-        Vec3 v = *(Vec3*)a6;
-        o->push76d6e0(a2, a3, a4, a5, v, a7, a8, a9, a10, a11, a12, a13);
+        o->push76d6e0(a2, a3, a4, a5, *(Vec3x*)a6, a7, a8, a9, a10, a11, a12, a13);
     }
 }
 
@@ -3376,19 +3382,19 @@ void S5::m9150(int i)
     int cnt = (*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) >> 2;
     if (i < cnt - 1) {
         *(int*)(*(int*)((char*)this + 0x10) + i * 4) = -1;
-    } else {
-        *(int*)((char*)this + 0x14) -= 4;
-        int v = *(int*)(*(int*)((char*)this + 0x14) - 4);
-        while (v < 0) {
-            *(int*)((char*)this + 0x14) -= 4;
-            v = *(int*)(*(int*)((char*)this + 0x14) - 4);
-        }
-        void* o = *(void**)((char*)this + 0xc);
-        ((void(__thiscall*)(void*, int))VFN(o, 0x54))(
-            o, *(int*)(*(int*)((char*)this + 0x14) - 4));
-        if ((uint)((*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) & 0xfffffffc) == 4)
-            *(int*)((char*)this + 0x14) -= 4;
+        return;
     }
+    char* self = (char*)this;
+    int step = -4;
+    int* endp = (int*)(self + 0x14);
+    *endp += step;
+    while (*(int*)(*endp - 4) < 0)
+        *endp += step;
+    void* o = *(void**)((char*)this + 0xc);
+    ((void(__thiscall*)(void*, int))VFN(o, 0x54))(
+        o, *(int*)(*(int*)((char*)this + 0x14) - 4));
+    if ((uint)((*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) & step) == 4)
+        *(int*)((char*)this + 0x14) += step;
 }
 
 // @ 0x006e91c0
@@ -4684,24 +4690,23 @@ void S8::maa0()
 void S8::mb40()
 { }
 
+struct Pair3_s006e_cdd0 { int x, y, z; };
 // @ 0x006ecdd0
 void S8::mdd0(int a, int b)
 {
-    int loc[3];
-    loc[0] = a; loc[1] = b; loc[2] = 0;
+    Pair3_s006e_cdd0 loc;
+    loc.x = a; loc.y = b; loc.z = 0;
     VecC* v = (VecC*)((char*)this + 8);
     int* p = v->e;
     if (p < v->cap) {
         v->e = p + 3;
         if (p != 0) {
-            p[0] = loc[0];
-            p[1] = loc[1];
-            p[2] = loc[2];
+            *(Pair3_s006e_cdd0*)p = loc;
             _ReadWriteBarrier();
         }
-        return;   // the shipped p==0 path still returns without growing
+        return;
     }
-    v->DoInsert(p, loc);
+    v->DoInsert(p, (int*)&loc);
 }
 
 // @ 0x006ece30
@@ -4727,25 +4732,28 @@ void S8::me30(int a, int b, int c)
 // @ 0x006ece90
 void S8::me90(int n, int* a, int* b)
 {
-    char* self = (char*)this;
-    while (n != 0) {
-        int loc[3];
-        loc[1] = *b;
-        int* p = *(int**)(self + 0xc);
-        loc[0] = *a;
-        loc[2] = 0;
+    if (n == 0)
+        return;
+    VecC* v = (VecC*)((char*)this + 8);
+    do {
+        Pair3_s006e_cdd0 loc;
+        loc.x = *a;
+        loc.y = *b;
+        loc.z = 0;
+        int* p = v->e;
         n--;
-        if (p < *(int**)(self + 0x10)) {
-            *(int**)(self + 0xc) = p + 3;
+        if (p < v->cap) {
+            v->e = p + 3;
             if (p != 0) {
-                p[0] = loc[0]; p[1] = loc[1]; p[2] = 0;
+                *(Pair3_s006e_cdd0*)p = loc;
+                _ReadWriteBarrier();
             }
         } else {
-            ((VecC*)(self + 8))->DoInsert(p, loc);
+            v->DoInsert(p, (int*)&loc);
         }
         b++;
         a++;
-    }
+    } while (n != 0);
 }
 
 extern "C" int g_1533cd0[10];   // 0x01533cd0 effect-resource ids (first list)
@@ -4810,19 +4818,19 @@ void S8::md070()
 // @ 0x006ed1a0
 void S8::md1a0(int idx, char v)
 {
-    char* self = (char*)this;
-    if (idx < 0)
-        return;
-    if (idx >= (*(int*)(self + 0x4c) - *(int*)(self + 0x48)) / 0x70)
-        return;
-    int off = idx * 0x70;
-    char* p = (char*)(*(int*)(self + 0x48) + 0x48 + off);
-    if (*p != v) {
-        *p = v;
-        if (v != 0 && *(char*)(*(int*)(self + 0x48) + 0x49 + off) == 0) {
-            int t = idx & 0xffff;
-            ((VecU16_s006e_c0c0*)(self + 0x5c))->FUN_006f66a0((const ushort*)&t);
-            *(char*)(*(int*)(self + 0x48) + 0x49 + off) = 1;
+    if (idx >= 0) {
+        int base = *(int*)((char*)this + 0x48);
+        if (idx < (*(int*)((char*)this + 0x4c) - base) / 0x70) {
+            int off = idx * 0x70;
+            char* p = (char*)(base + 0x48 + off);
+            if (*p != v) {
+                *p = v;
+                if (v != 0 && *(char*)(base + 0x49 + off) == 0) {
+                    ushort t = (ushort)idx;
+                    ((VecU16_s006e_c0c0*)((char*)this + 0x5c))->FUN_006f66a0(&t);
+                    *(char*)(*(int*)((char*)this + 0x48) + 0x49 + off) = 1;
+                }
+            }
         }
     }
 }
