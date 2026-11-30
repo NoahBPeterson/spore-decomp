@@ -5,3 +5,4 @@ slices/s01152b70/s01152b70.cpp  ?CreateInstance@Fir64@core@audio@rw@@SAPAV1234@H
 slices/s01152b70/s01152b70.cpp  ?GetSize@Butterworth@core@audio@rw@@SAIH@Z  011538d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01152b70/s01152b70.cpp  ?FUN_01153a00@@YAIHH@Z  01153a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01152b70/s01152b70.cpp  ?FUN_01153b00@@YIPAXPAX@Z  01153b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01152b70/s01152b70.cpp  ?CreateInstance@Butterworth@core@audio@rw@@SAPAV1234@HHPAV1234@@Z  011538f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

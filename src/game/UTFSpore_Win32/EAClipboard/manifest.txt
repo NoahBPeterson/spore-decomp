@@ -11,3 +11,4 @@
 ../src/game/UTFSpore_Win32/EAClipboard.cpp  ?Clipboard_EnablePlatform@Clipboard_s0092_abb0@@QAE_NXZ  0092b0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAClipboard.cpp  ?FUN_0092b0f0@Clipboard_s0092_abb0@@QAEXH@Z  0092b0f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAClipboard.cpp  ?FUN_0092b140@Clipboard_s0092_abb0@@QAE_NXZ  0092b140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAClipboard.cpp  ?WindowProcedure@Win32Clipboard_s0092_abb0@@QAE_NPAUWString@@@Z  0092adb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
