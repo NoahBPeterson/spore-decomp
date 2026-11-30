@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00c44760/s00c44760.cpp  ?OnPathCompleted@cLocomotiveObject@@UAEX_N@Z  00c44760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

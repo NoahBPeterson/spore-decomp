@@ -8,5 +8,4 @@
 00ff19c0
 00ff1ae0
 00ff1cb0
-00ff1da0
 00ff2060

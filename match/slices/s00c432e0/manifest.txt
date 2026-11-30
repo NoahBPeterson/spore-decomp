@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00c432e0/locomotive_dtor.cpp  ??1cLocomotiveObject@SP@@UAE@XZ  00c432e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
