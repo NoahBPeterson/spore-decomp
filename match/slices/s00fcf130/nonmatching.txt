@@ -1,4 +1,4 @@
-00fcf230
+00fcf230  0  other: retail takes its table in eax and the BitCache* in edx at entry (custom register ABI, no stack parameter); a normal C++ signature cannot reproduce it. Body otherwise modelled
 00fcf330
 00fcf660
 00fcf770

@@ -114,6 +114,7 @@ struct hkSolveOutput
     float    mField4;       // +0x04
     float    mField8;       // +0x08
 };
+extern "C" float f_01485720;                     // 0x01485720  1.0f
 extern "C" void hkSolveSingleContact(const hkContactPoint_s010e_f580* cp, float time, const hkSolveParams* params,
                                      void* bodyA, void* bodyB, void* contactMgr, hkSolveOutput* output);
 static void hkArrayAppend(hkArrayEntity& array, hkEntity_s010e_f580* entity)
@@ -139,6 +140,22 @@ void* FUN_0107db10(void* mem, int a, int b, int c);  // 0x0107db10 deallocateChu
 void FUN_0107f530(void* array, int elemSize);         // 0x0107f530 hkArray::grow
 void* hkMemoryAlloc(int size, int align);     // hkMemory::s_instance vtable+0x10
 extern unsigned long g_hkThreadMemoryTls_s010f_1350;     // 0x016e4174
+// hkThreadMemory, the per-thread memory arena kept in the TLS slot 0x016e4174; like every hkReferencedObject it
+// deletes itself through its vtable's slot 0
+class hkThreadMemory_s010f_1350
+{
+public:
+    virtual void* v0();          // +0x00  deleting destructor
+    uint16_t m_memSizeAndFlags;  // +0x04
+    uint16_t m_referenceCount;   // +0x06
+    void deallocateChunk(void* chunk, uint32_t size, uint32_t alignment);
+};
+// hkDefaultToiResourceMgr, accessed at +0x24 of the continuous simulation (and of the simulator after it)
+class hkDefaultToiResourceMgr
+{
+public:
+    virtual ~hkDefaultToiResourceMgr();     // +0x00  (retail drops this call)
+};
 struct hkMonitorStreamRecord
 {
     const char* m_name;   // +0x00
@@ -239,7 +256,7 @@ struct ContinuousSim {
     void* mArrayData;           // +0x18  body-pointer array backing mCapacityAndFlags
     int mField1c;               // +0x1c
     int mCapacityAndFlags;      // +0x20  capacity in the low 30 bits, sign bit = allocated
-    void* mResourceMgr;         // +0x24  hkDefaultToiResourceMgr
+    hkDefaultToiResourceMgr* mResourceMgr;      // +0x24  hkDefaultToiResourceMgr
     int mField28;               // +0x28
 
     void resetEntities(int a, int b, int c);
@@ -368,6 +385,7 @@ int FUN_010f0e90(int a, SimObjectRef* ref, const void* buf, int d, int e);
 struct FlagList
 {
     char* mData;   // +0
+    int mSize;     // +4  entries used
 };
 struct hkRotation_s010f_1350
 {
@@ -1847,13 +1865,12 @@ void FUN_010f1690(char* out, ConstraintContext* ctx, ConstraintArray* constraint
 // @ 0x010f17f0
 void FUN_010f17f0(int dtBits, Island* island, FlagList* flagList, ResultArray* out)
 {
-    float dt = *(float*)&dtBits;
     int i = 0;
     if (island->mBodyCount > 0) {
         do {
             Entity* body = island->mBodies[i];
             MotionState* m = body->mMotion;
-            FUN_0120a260(dt, &m->mRotation);
+            FUN_0120a260(*(float*)&dtBits, &m->mRotation);
             if (flagList->mData[i] != 8) {
                 if (out->mSize == (out->mCapacityAndFlags & 0x3fffffff))
                     FUN_0107f530(out, 4);
@@ -1861,17 +1878,17 @@ void FUN_010f17f0(int dtBits, Island* island, FlagList* flagList, ResultArray* o
                 out->mSize = out->mSize + 1;
                 flagList->mData[i] = 8;
             }
-            m->mStepDerivedBits[0] = m->mPositionBits[0];
-            m->mStepDerivedBits[1] = m->mPositionBits[1];
-            m->mStepDerivedBits[2] = m->mPositionBits[2];
-            m->mStepDerivedBits[3] = m->mPositionBits[3];
-            m->mStepPositionBits[0] = m->mQuatSourceBits[0];
-            m->mStepPositionBits[1] = m->mQuatSourceBits[1];
-            m->mStepPositionBits[2] = m->mQuatSourceBits[2];
-            m->mStepPositionBits[3] = m->mQuatSourceBits[3];
-            m->mStepDerivedBits[3] = dtBits;
+            m->mDerivedBits[0] = m->mStepDerivedBits[0];
+            m->mDerivedBits[1] = m->mStepDerivedBits[1];
+            m->mDerivedBits[2] = m->mStepDerivedBits[2];
+            m->mDerivedBits[3] = m->mStepDerivedBits[3];
+            m->mPositionBits[0] = m->mStepPositionBits[0];
+            m->mPositionBits[1] = m->mStepPositionBits[1];
+            m->mPositionBits[2] = m->mStepPositionBits[2];
+            m->mPositionBits[3] = m->mStepPositionBits[3];
+            m->mDerivedBits[3] = dtBits;
             i++;
-            m->mPosition[3] = 1.0f / (island->mTimeStep->mEndTime - dt);
+            m->mStepDerived[3] = f_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
         } while (i < island->mBodyCount);
     }
 }
@@ -1897,7 +1914,7 @@ void FUN_010f18d0(Island* island, FlagList* flagList)
                 m->mDerivedBits[3] = m->mPositionBits[3];
             }
             i++;
-        } while (i < island->mBodyCount);
+        } while (i < flagList->mSize);
     }
 }
 
@@ -1931,9 +1948,9 @@ void ContinuousSim::destroy()
         ((void(__thiscall*)(void*,int))vt[0])(mResourceMgr, 1);
     }
     if (mCapacityAndFlags >= 0) {
-        void* tm = TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        FUN_0107db10(tm, (int)mArrayData,
-                     (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
+        hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
+        int bytes = (mCapacityAndFlags & 0x3fffffff) << 6;
+        tm->deallocateChunk(mArrayData, bytes, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
 }

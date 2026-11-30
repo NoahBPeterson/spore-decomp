@@ -106,8 +106,9 @@ void hkEntityCallbackUtil::fireContactProcessInternal(hkEntity_s0109_e8e0* e, hk
 void hkEntityCallbackUtil::fireEntityRemoved(hkEntity_s0109_e8e0* e)
 {
     for (int i = e->m_entityListeners.m_size - 1; i >= 0; --i) {
-        if (e->m_entityListeners.m_data[i] != 0)
-            e->m_entityListeners.m_data[i]->entityRemovedCallback(e);
+        hkEntityListener_s0109_e8e0* listener = e->m_entityListeners.m_data[i];
+        if (listener != 0)
+            listener->entityRemovedCallback(e);
     }
     // actions and constraints remove themselves from the arrays as a side effect
     while (e->m_actions.m_size != 0)

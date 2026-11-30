@@ -363,59 +363,21 @@ int DecodeBitProb(BitState* s)
     return high;
 }
 
-// @ 0x00fcefe0
-u32 ReadBits(BitState* s, int count)
-{
-    count--;
-    u32 out = 0;
-    if (count < 0)
-        return 0;
-    do {
-        u32 range = s->range;
-        u32 value = s->value;
-        int bits = s->bits;
-        u32 half = (range + 1) >> 1;
-        u32 bit;
-        if (value >= (half << 24)) {
-            range -= half;
-            value -= half << 24;
-            bit = 1;
-        } else {
-            range = half;
-            bit = 0;
-        }
-        range += range;
-        value += value;
-        if (--bits == 0) {
-            value |= s->buf[s->pos];
-            s->pos++;
-            bits = 8;
-        }
-        s->bits = bits;
-        out |= bit << count;
-        s->range = range;
-        s->value = value;
-        count--;
-    } while (count >= 0);
-    return out;
-}
-
 // @ 0x00fcf080
 u32 ReadCachedBits(BitCache* s, int count)
 {
-    u32 keep = g_bitMask[s->count];
-    s->cache &= keep;
+    s->cache &= g_bitMask[s->count];
+    u32 cache = s->cache;
     int shift = count - s->count;
     u32 out = 0;
     if (shift > 0) {
-        out = s->cache << shift;
-        const u8* p = s->p;
-        s->cache = ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3];
-        s->p = p + 4;
+        out = cache << shift;
+        cache = ((u32)s->p[0] << 24) | ((u32)s->p[1] << 16) | ((u32)s->p[2] << 8) | s->p[3];
+        s->p = s->p + 4;
         shift -= 0x20;
     }
     s->count = -shift;
-    return s->cache >> (-shift) | out;
+    return (cache >> (-shift)) | out;
 }
 
 // @ 0x00fcf0e0
