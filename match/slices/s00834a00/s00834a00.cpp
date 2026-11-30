@@ -153,9 +153,13 @@ struct MsgSender2 {
     virtual void t40(); virtual void t44();
     virtual u32  GetId(u32 one);    // +0x48
 };
+// The message handler is installed on a sub-object that sits 0xc bytes after
+// the TextZoomName it drives; it forwards to that object's Activate/Deactivate.
 struct TextZoomProc {
-    char         pad0[0xc];
-    TextZoomName zoom;         // +0x0c
+    char   pad0[0x48];
+    void*  targetId;       // +0x48  forwarded to Activate
+    char   pad4c[0x18];    // +0x4c..+0x63
+    void*  winA;           // +0x64  tested by FUN_00805150
     u32 OnMessage(u32 sender, u32 msg);   // 0x00834f30  ret 8
 };
 
@@ -361,22 +365,19 @@ void TextZoomName::Shutdown() {
 // deactivate.  `ret 8` with `ecx` read at entry (2 stack arguments).
 // ---------------------------------------------------------------------------
 u32 TextZoomProc::OnMessage(u32 sender, u32 msg) {
-    TextZoomName* const self = &zoom;
     MsgSender*  const snd = (MsgSender*)sender;
     int*        const msgAsInt = (int*)msg;
     const u32 kind = (u32)(msgAsInt[2] - 0x1b);
-    u32 result = 0;
-    if (kind < 2 && msgAsInt[3] == 1) {
+    if (kind <= 1 && msgAsInt[3] == 1) {
         MsgSender2* const obj = (MsgSender2*)snd->GetObj();
         const u32 id = obj->GetId(1);
-        if (FUN_00805150((int)self->winA, (int)id)) {
-            self->Activate((u32)self->targetId);
-        } else {
-            self->Deactivate(0);
+        if (FUN_00805150((int)this->winA, (int)id)) {
+            ((TextZoomName*)((char*)this - 0xc))->Activate((u32)this->targetId);
+            return 0;
         }
-        result = 0;
+        ((TextZoomName*)((char*)this - 0xc))->Deactivate(0);
     }
-    return result;
+    return 0;
 }
 
 // ---------------------------------------------------------------------------
