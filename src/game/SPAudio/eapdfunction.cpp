@@ -231,12 +231,14 @@ void function_save(char* x, void* buf)
 
     int i1 = *(short*)(x + 0x14);
     int i2 = *(short*)(x + 0x16);
-    t_symbol s;
-    t_symbol* s1 = gensym(&s, "function");
-    t_symbol* s2 = gensym(&s, "obj");
-    t_symbol* s3 = gensym(&s, "#X");
+    t_symbol s1;
+    t_symbol s2;
+    t_symbol s3;
+    t_symbol* p1 = gensym(&s1, "function");
+    t_symbol* p2 = gensym(&s2, "obj");
+    t_symbol* p3 = gensym(&s3, "#X");
 
-    binbuf_addv(buf, "ssiis", *s3, *s2, i1, i2, *s1);
+    binbuf_addv(buf, "ssiis", *p3, *p2, i1, i2, *p1);
     binbuf_addv(buf, "ii", *(int*)(x + 0x5c), *(int*)(x + 0x60));
     binbuf_addv(buf, "iii", *(int*)(x + 0x64), *(int*)(x + 0x68), *(int*)(x + 0x6c));
     binbuf_addv(buf, "ffff",
@@ -244,8 +246,12 @@ void function_save(char* x, void* buf)
                 (double)*(float*)(x + 0x34), (double)*(float*)(x + 0x38));
 
     FuncNode* head = (FuncNode*)(x + 0x3c);
-    for (FuncNode* p = head->mpNext; p != head; p = p->mpNext)
-        binbuf_addv(buf, "ff", (double)p->m8, (double)p->mC);
+    FuncNode* p = head->mpNext;
+    while (p != head) {
+        FuncNode* q = p;
+        p = p->mpNext;
+        binbuf_addv(buf, "ff", (double)q->m8, (double)q->mC);
+    }
     binbuf_addsemi(buf);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -254,7 +260,10 @@ void function_save(char* x, void* buf)
 namespace EA { namespace Audio { namespace Eapd {
 void function_float(char* x, float f)
 {
-    if (x == 0 || *(void**)(x + 0x28) == 0)
+    if (x == 0)
+        return;
+    float* vals = *(float**)(x + 0x40);
+    if (*(void**)(x + 0x28) == 0)
         return;
 
     float t = (f - *(float*)(x + 0x2c)) / *(float*)(x + 0x30);
@@ -264,7 +273,7 @@ void function_float(char* x, float f)
     FuncNode* p    = head->mpNext;
     if (p != head) {
         FuncNode* first = p;
-        v = *(float*)(*(char**)(x + 0x40) + 0xc);
+        v = *(float*)((char*)vals + 0xc);
         do {
             if (t <= p->m8) {
                 if (p == first || t == p->m8) {

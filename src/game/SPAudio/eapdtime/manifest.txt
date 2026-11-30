@@ -23,3 +23,8 @@
 ../src/game/SPAudio/eapdtime.cpp  ?pipe_clear@Eapd@Audio@EA@@YAXPAD@Z  00a60020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdtime.cpp  ?pipe_pause@Eapd@Audio@EA@@YAXPADM@Z  00a60050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdtime.cpp  ?x_time_setup@Eapd@Audio@EA@@YA_NXZ  00a60470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdtime.cpp  ?metro_setup@Eapd@Audio@EA@@YA_NXZ  00a5f540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtime.cpp  ?delay_setup@Eapd@Audio@EA@@YA_NXZ  00a5f1e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtime.cpp  ?timer_setup@Eapd@Audio@EA@@YA_NXZ  00a5fd70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtime.cpp  ?line_setup@Eapd@Audio@EA@@YA_NXZ  00a5fae0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtime.cpp  ?pipe_setup@Eapd@Audio@EA@@YA_NXZ  00a60390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -543,12 +543,14 @@ void* delay_new(float f)
 
 // @ 0x00a5f1e0
 namespace EA { namespace Audio { namespace Eapd {
+void metro_free(char* x);
 bool delay_setup()
 {
     t_symbol sym;
-    spDelayClass = class_new6(*gensym(&sym, "delay"), (void*)delay_new, (void*)metro_new,
-                              0x30, 0, 5);
+    spDelayClass = class_new7(*gensym(&sym, "delay"), (void*)delay_new, (void*)metro_free,
+                              0x30, 0, 5, 0);
     bool ok = spDelayClass != 0;
+    ok &= 1;
     ok &= class_addcreator((void*)delay_new, *gensym(&sym, "del"), 5, 0);
     ok &= class_addbang(spDelayClass, (void*)spin_bang);
     ok &= class_addmethod1(spDelayClass, (void*)spin_stop, *gensym(&sym, "stop"), 0);
@@ -631,9 +633,10 @@ namespace EA { namespace Audio { namespace Eapd {
 bool metro_setup()
 {
     t_symbol sym;
-    spMetroClass = class_new7(*gensym(&sym, "metro"), (void*)metro_new, (void*)metro_stop,
+    spMetroClass = class_new7(*gensym(&sym, "metro"), (void*)metro_new, (void*)metro_free,
                               0x34, 0, 5, 0);
     bool ok = spMetroClass != 0;
+    ok &= 1;
     ok &= class_addbang(spMetroClass, (void*)metro_bang);
     ok &= class_addmethod1(spMetroClass, (void*)metro_stop, *gensym(&sym, "stop"), 0);
     ok &= class_addmethod2(spMetroClass, (void*)metro_ft1, *gensym(&sym, "ft1"), 1, 0);
@@ -649,10 +652,10 @@ void line_tick(char* x)
 {
     double time = clock_getlogicaltime();
     double linediff = -clock_gettimesince(*(double*)(x + 0x38));
+    float val = *(float*)(x + 0x40);
     t_outlet* lst = *(t_outlet**)(x + 0x2c);
     gOutletCount++;
     if (linediff < 1e-09) {
-        float val = *(float*)(x + 0x40);
         if (gOutletCount < 1000) {
             t_outconnect* oc = lst->o_connections;
             while (oc) {
@@ -664,14 +667,12 @@ void line_tick(char* x)
         outlet_bang(*(void**)(x + 0x30));
         return;
     }
-    float  f1  = *(float*)(x + 0x50);
-    double t0  = *(double*)(x + 0x48);
-    float  f2  = *(float*)(x + 0x40);
-    double inc = *(double*)(x + 0x60);
+    double inc = ((time - *(double*)(x + 0x48)) * (val - *(float*)(x + 0x50))) * *(double*)(x + 0x60);
+    float  f   = *(float*)(x + 0x50) + (float)inc;
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
         while (oc) {
-            outlet_float(oc->oc_to, (float)(f1 + (time - t0) * (f2 - f1) * inc));
+            outlet_float(oc->oc_to, f);
             oc = oc->oc_next;
         }
     }
@@ -689,21 +690,23 @@ void line_float(char* x, float f)
     if (clock_ispaused(*(void**)(x + 0x28)))
         return;
     double now = clock_getlogicaltime();
-    if (*(int*)(x + 0x54) != 0 && *(float*)(x + 0x68) > 0.0f) {
+    float  min = *(float*)(x + 0x68);
+    if (*(int*)(x + 0x54) != 0 && min > 0.0f) {
         float v;
         if (now > *(double*)(x + 0x38))
             v = *(float*)(x + 0x40);
         else
             v = (*(float*)(x + 0x40) - *(float*)(x + 0x50)) *
                 (float)(now - *(double*)(x + 0x48)) *
-                (float)*(double*)(x + 0x60) + *(float*)(x + 0x50);
+                *(float*)(x + 0x60) + *(float*)(x + 0x50);
         *(float*)(x + 0x50) = v;
         *(double*)(x + 0x48) = now;
-        *(double*)(x + 0x38) = clock_getlogicaltimeafter(*(float*)(x + 0x68));
+        *(double*)(x + 0x38) = clock_getlogicaltimeafter(min);
         *(float*)(x + 0x40) = f;
         line_tick(x);
         *(int*)(x + 0x54) = 0;
-        *(double*)(x + 0x60) = 1.0 / (*(double*)(x + 0x38) - now);
+        double period = *(double*)(x + 0x38) - now;
+        *(double*)(x + 0x60) = 1.0 / period;
         float a = *(float*)(x + 0x58);
         float b = *(float*)(x + 0x68);
         if (b < a)
@@ -822,6 +825,7 @@ bool line_setup()
     spLineClass = class_new8(*gensym(&sym, "line"), (void*)line_new, (void*)metro_new,
                              0x70, 0, 5, 5, 0);
     bool ok = spLineClass != 0;
+    ok &= 1;
     ok &= class_addmethod2(spLineClass, (void*)line_ft1, *gensym(&sym, "ft1"), 1, 0);
     ok &= class_addmethod1(spLineClass, (void*)line_stop, *gensym(&sym, "stop"), 0);
     ok &= class_addmethod2(spLineClass, (void*)line_set, *gensym(&sym, "set"), 1, 0);
@@ -897,6 +901,7 @@ bool timer_setup()
     t_symbol sym;
     spTimerClass = class_new7(*gensym(&sym, "timer"), (void*)timer_new, (void*)0, 0x38, 0, 5, 0);
     bool ok = spTimerClass != 0;
+    ok &= 1;
     ok &= class_addbang(spTimerClass, (void*)timer_bang);
     ok &= class_addmethod1(spTimerClass, (void*)timer_start, *gensym(&sym, "bang2"), 0);
     ok &= class_addmethod2(spTimerClass, (void*)timer_pause, *gensym(&sym, "pause"), 1, 0);
@@ -965,13 +970,16 @@ void pipe_tick(char* x)
                 }
             }
             gOutletCount--;
-        } else if (kind == 2) {
+            continue;
+        }
+        if (kind == 2) {
             outlet_symbol(*(void**)(*(char**)(x + 0x40) + n * 0x10 + 0xc),
                           *(t_symbol*)e, *(t_symbol*)(e + 4));
         }
     }
-    if (*(char**)(x + 0x48) != 0)
-        clock_delay(*(void**)(x + 0x50), *(float*)(*(char**)(x + 0x48) + 4));
+    char* head = *(char**)(x + 0x48);
+    if (head != 0)
+        clock_delay(*(void**)(x + 0x50), *(float*)(head + 4));
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1024,10 +1032,7 @@ void pipe_free(char* x)
     if (*(void**)(x + 0x40) != 0)
         freebytes(*(void**)(x + 0x40), *(int*)(x + 0x28) << 4);
     if (*(void**)(x + 0x44) != 0) {
-        int k = *(int*)(x + 0x28);
-        k--;
-        int sz = k * 3;
-        sz = sz * 4 + 0x14;
+        int sz = (*(int*)(x + 0x28) - 1) * 0xc + 0x14;
         freebytes(*(void**)(x + 0x44), sz * *(int*)(x + 0x2c));
     }
     if (*(void**)(x + 0x50) != 0)
@@ -1136,6 +1141,7 @@ bool pipe_setup()
     sym = gensym(&s, "pipe");
     spPipeClass = class_new7(*sym, (void*)pipe_new, (void*)pipe_free, 0x58, 0, 9, 0);
     bool ok = spPipeClass != 0;
+    ok &= 1;
     ok &= class_addlist(spPipeClass, (void*)pipe_list);
     sym = gensym(&s, "flush");
     ok &= class_addmethod1(spPipeClass, (void*)pipe_flush, *sym, 0);
