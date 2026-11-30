@@ -1,7 +1,6 @@
 # Complete (all paths present) but not byte-exact. diff is chk.py's best-symbol delta.
-006b0b80  76   vector find+erase; register allocation for the end iterator differs (edx vs ebx)
 006b0c00  172  ctor: final MI vtables (0x14096c4/0x14096c0) stored as constants; base-then-derived store order and sub-object init still differ
-006b0da0  115  map+intrusive-list insert; value struct {key,val,node} and masked out arg reproduced; register/stack shape differs
+006b0da0  115  regalloc: map+intrusive-list insert; the whole body is reproduced (value struct {key,val,node}, masked-out `out` arg, Map::Insert call, this[0x15]=1), only the register/stack picks differ. Retail keeps key in eax, val in ebp, payload in ebx, this in edi, node/&nodeNext in esi and masks out by zeroing its home byte; cl picks different homes and a 0xc frame vs retail 0x10. c2force derives reg this->edi (applied) and reg payload->ebx (refused: val already holds ebx); order directives refused
 006b0e40  104  clear/destroy: inlined payload dtor + intrusive list unlink shape differs
 006b0f40  169  vector add/update; null-end guard reproduced; loop register allocation and 64-bit score arithmetic differ
 006b1000  132  flush: eastl erase(begin,end) dead-copy-loop + total arithmetic shape differs

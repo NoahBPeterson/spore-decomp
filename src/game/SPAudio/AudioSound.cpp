@@ -1016,9 +1016,8 @@ float Sound_s00a1_a590::RunningAttenuation()
 // @ 0x00a1aef0
 void Sound_s00a1_a590::RequestStop(uint32_t reason, uint8_t flags)
 {
-    uint32_t mask = 0x80;
-    if ((mFlagsCE4 & mask) == 0) {
-        mFlagsCE4 |= mask;
+    if ((*(uint8_t*)&mFlagsCE4 & 0x80) == 0) {
+        mFlagsCE4 |= 0x80;
         mdDC = reason;
         mb9c = flags;
         void* at = FUN_00a206f0();
@@ -1206,13 +1205,13 @@ bool SoundGraph::Remove(void* target)
 // @ 0x00a1b390
 void SoundGraph::PopFront()
 {
-    void** end = mListC80;
-    void* item = *(end - 1);
-    mListC80 = end - 1;
+    void* item = *(mListC80 - 1);
+    _ReadWriteBarrier();
+    mListC80 = mListC80 - 1;
 
     ((void(__thiscall*)(void*))VtOf(item)[4 / 4])(item);
 
-    for (void** it = mListC7c; it != mListC80; ++it)
+    for (void** it = mListC7c, **end = mListC80; it != end; ++it)
         ((void(__thiscall*)(void*, void*))VtOf(*it)[0xd4 / 4])(*it, item);
 
     ((void(__thiscall*)(void*, void*))VtOf(item)[0xc8 / 4])(item, this);
@@ -2070,13 +2069,16 @@ Vec4* Vec4::assign_(const Vec4& other)
 void Sound74::AddCell(void* p)
 {
     if (p == 0) return;
-    VPTR(void, p, 0xd4, void*)(p, this);
-    void** end = *(void***)(m + 0xc80);
-    if (end < *(void***)(m + 0xc84)) {
-        *(void***)(m + 0xc80) = end + 1;
-        if (end != 0) *end = p;
+    Sound74* self = this;
+    VPTR(void, p, 0xd4, void*)(p, self);
+
+    SimpleVecPush* v = (SimpleVecPush*)(m + 0xc7c);
+    void** pos = (void**)v->mpEnd;
+    if (pos < (void**)v->mpCap) {
+        v->mpEnd = pos + 1;
+        if (pos != 0) *pos = p;
     } else {
-        ((SimpleVecPush*)(m + 0xc7c))->Insert(end, &p);
+        v->Insert(pos, &p);
     }
     VPTR(void, p, 0)(p);
 }

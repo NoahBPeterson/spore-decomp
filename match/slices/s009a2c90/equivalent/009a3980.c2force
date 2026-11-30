@@ -1,0 +1,4 @@
+# 0x009a3980: c2's choices that make cl 15.00 build retail's bytes from s009a2c90.cpp (tools/c2force/c2force.py)
+reg ?f@S9a3980@@QAEXPAHPADPAID@Z key ebp
+scratch ?f@S9a3980@@QAEXPAHPADPAID@Z t200 eax
+order ?f@S9a3980@@QAEXPAHPADPAID@Z 5 10 < 9

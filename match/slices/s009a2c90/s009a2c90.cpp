@@ -131,16 +131,18 @@ extern "C" __declspec(noinline) bool __cdecl FUN_009a38f0(int a, int b, int* out
 // @ 0x009a3980
 // ---------------------------------------------------------------------------
 __declspec(noinline) void S9a3980::f(int* out, char* node, unsigned* key, char param5) {
-  int b = 0;
-  if (param5 == 0 && node != (char*)this + 4 && *(unsigned*)(node + 0x10) <= *key) b = 1;
+  int b;
+  if (param5 == 0 && node != (char*)this + 4 && *key >= *(unsigned*)(node + 0x10)) b = 1;
+  else b = 0;
   char* n = (char*)operator_new(
       0x18, "EASTL", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
-  if (n + 0x10) {
-    *(unsigned*)(n + 0x10) = *key;
+  unsigned* value = (unsigned*)(n + 0x10);
+  if (value) {
+    value[0] = *key;
     unsigned v = key[1];
-    *(unsigned*)(n + 0x14) = v;
+    value[1] = v;
     if (v) ((S99c660*)(size_t)v)->f();
   }
   FUN_9216a0(n, node, (char*)this + 4, b);
@@ -148,7 +150,6 @@ __declspec(noinline) void S9a3980::f(int* out, char* node, unsigned* key, char p
   *out = (int)(size_t)n;
 }
 
-// ---------------------------------------------------------------------------
 // @ 0x009a3a10
 // ---------------------------------------------------------------------------
 __declspec(noinline) void S9a3a10::f(int* out, int node, unsigned* key, char param5) {
