@@ -251,8 +251,9 @@ int FUN_00e5c660(void* stream, int* src) {
   uint32_t n = 0xd;
   void* p = (void*)((int(__thiscall*)(void*))Vt(stream)[0x20 / 4])(stream);
   void* io = (void*)((int(__thiscall*)(void*))Vt(p)[0x18 / 4])(p);
+  int i = 0xd;
   EA_IO_WriteUint32(io, &n, 1, 0);
-  for (int i = 0; i < 0xd; ++i) {
+  for (; i != 0; --i) {
     uint32_t v = *src;
     void* q = (void*)((int(__thiscall*)(void*))Vt(stream)[0x20 / 4])(stream);
     void* io2 = (void*)((int(__thiscall*)(void*))Vt(q)[0x18 / 4])(q);
@@ -261,6 +262,7 @@ int FUN_00e5c660(void* stream, int* src) {
   }
   return 1;
 }
+
 
 struct SlotStreamHolder {
   virtual void slot0();
@@ -306,23 +308,32 @@ bool FUN_00e5c6e0(void* stream, int a) {
   return true;
 }
 // @ 0x00e5c780
-// rbtree::find returning an iterator through a hidden return pointer: the original returns that
-// pointer in eax on both paths and callers read through eax. Declared void, our not-found path
-// returned with eax = 0 (hybrid crash at 0x68ab32, 2026-10-11).
-struct RbTreeFind { int* Find(int* out, const uint32_t* key); };
+struct RbTreeFind {
+  int* Find(int* out, const uint32_t* key);
+  char pad[0x4];
+  void* mAnchor;
+  char pad2[0x4];
+  void* mRoot;
+};
 int* RbTreeFind::Find(int* out, const uint32_t* key) {
-  char* self = (char*)this;
-  char* anchor = self + 4;
-  char* n = *(char**)(self + 0xc);
-  char* lower = anchor;
+  char* tree = (char*)&mAnchor;
+  char* n = (char*)mRoot;
+  char* lower = tree;
   while (n) {
-    if (*(uint32_t*)(n + 0x10) < *key) n = *(char**)n;
-    else { lower = n; n = *(char**)(n + 4); }
+    if (*(uint32_t*)(n + 0x10) >= *key) {
+      lower = n;
+      n = *(char**)(n + 4);
+    } else {
+      n = *(char**)n;
+    }
   }
-  if (lower != anchor && *key >= *(uint32_t*)(lower + 0x10)) *out = (int)lower;
-  else *out = (int)anchor;
+  if (lower != tree && *(const volatile uint32_t*)key >= *(uint32_t*)(lower + 0x10))
+    *out = (int)lower;
+  else
+    *out = (int)tree;
   return out;
 }
+
 
 // @ 0x00e5c7d0
 struct Elem2c {
