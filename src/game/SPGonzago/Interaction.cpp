@@ -854,11 +854,18 @@ SlotIter_s00ab_e110* cInteraction_s00ab_e110::RemoveTarget(SlotIter_s00ab_e110* 
 // @ 0x00abefd0
 int SlotVector_s00ab_e110::size()
 {
-  u32 end = endIndex();
-  u32 begin = mBeginIndex;
-  if (begin >= kSlotEmpty) begin = end;
-  typedef int(__cdecl * Distance5)(SlotVector_s00ab_e110*, u32, SlotVector_s00ab_e110*, u32, SlotVector_s00ab_e110*);
-  return ((Distance5)SlotDistance)(this, begin, this, end, this);
+  struct EmptyTag {};
+  typedef int(__cdecl * Distance3)(SlotIter_s00ab_e110, SlotIter_s00ab_e110, EmptyTag);
+  SlotIter_s00ab_e110 last = end();
+  SlotIter_s00ab_e110 first;
+  if (mBeginIndex < kSlotEmpty) {
+    first.mpOwner = this;
+    first.mIndex = mBeginIndex;
+  } else {
+    first = last;
+  }
+  EmptyTag tag;
+  return ((Distance3)SlotDistance)(first, last, tag);
 }
 
 // @ 0x00abf010
@@ -904,11 +911,16 @@ AgentFilterRange_s00ab_f0b0* cInteraction_s00ab_f0b0::FindAgent(AgentFilterRange
 // @ 0x00abf190
 cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0()
 {
-    mVarMap.DoNukeSubtree(mVarMap.mAnchor.mpNodeParent);
-    mAgents.Destroy(this);
+    tVarMap* pMap = &mVarMap;
+    pMap->DoNukeSubtree(pMap->mAnchor.mpNodeParent);
+    struct EmptyTag {};
+    typedef void (tSlotVector<cInteractionAgent_s00ab_f0b0>::*DestroyAgentTagFn)(EmptyTag);
+    typedef void (tSlotVector<cInteractionTarget_s00ab_f0b0>::*DestroyTargetTagFn)(EmptyTag);
+    EmptyTag tag;
+    (mAgents.*((DestroyAgentTagFn)&tSlotVector<cInteractionAgent_s00ab_f0b0>::Destroy))(tag);
     if (mAgents.mpDir != 0)
         operator_delete_array(mAgents.mpDir);
-    mTargets.Destroy(this);
+    (mTargets.*((DestroyTargetTagFn)&tSlotVector<cInteractionTarget_s00ab_f0b0>::Destroy))(tag);
     if (mTargets.mpDir != 0)
         operator_delete_array(mTargets.mpDir);
 }
