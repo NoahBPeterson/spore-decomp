@@ -1,0 +1,4 @@
+# 0x0057f0f0: c2's choices that make cl 15.00 build retail's bytes from SPAppModeEditorBase.cpp (tools/c2force/c2force.py)
+scratch ?DoInsertValue@?$vector_s0057_e480@URec30@@@eastl@@QAEXPAURec30@@ABU3@@Z t289 eax
+scratch ?DoInsertValue@?$vector_s0057_e480@URec30@@@eastl@@QAEXPAURec30@@ABU3@@Z t285 edx
+scratch ?DoInsertValue@?$vector_s0057_e480@URec30@@@eastl@@QAEXPAURec30@@ABU3@@Z t166 eax

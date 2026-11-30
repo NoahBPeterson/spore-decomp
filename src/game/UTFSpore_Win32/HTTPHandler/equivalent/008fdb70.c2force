@@ -1,0 +1,4 @@
+# 0x008fdb70: c2's choices that make cl 15.00 build retail's bytes from HTTPHandler.cpp (tools/c2force/c2force.py)
+scratch ?CheckInit@HttpHandler2@@QAE_NXZ t205 eax
+order ?CheckInit@HttpHandler2@@QAE_NXZ 1 2 < 1
+order ?CheckInit@HttpHandler2@@QAE_NXZ 2 3 < 2

@@ -10,3 +10,4 @@ slices/s008abc50/s008abc50.cpp  _FUN_008ac010  008ac010  /O2 /MD /Gy /TP /arch:S
 slices/s008abc50/s008abc50.cpp  _fnt_RoundToGrid  008ac040  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s008abc50/s008abc50.cpp  ?fnt_GetCVTEntrySlow@@YAHPAUT1Exec@@H@Z  008ac400  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s008abc50/s008abc50.cpp  ?fnt_GetSingleWidthSlow@@YAHPAUT1Exec@@@Z  008ac440  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s008abc50/s008abc50.cpp  _FUN_008abfb0  008abfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

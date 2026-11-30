@@ -1,0 +1,2 @@
+# 0x007ef630: c2's choices that make cl 15.00 build retail's bytes from _at_007e0000.cpp (tools/c2force/c2force.py)
+order ??0VolState@@QAE@H@Z 0 22 < 23 < 32 < 34

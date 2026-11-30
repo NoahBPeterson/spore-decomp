@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 slices/s011ecf70/s011ecf70.cpp  ?set@StreamName@@QAEPAU1@HDPBD@Z  011ed3b0  /O2 /MD /Gy /EHsc /TP
 slices/s011ecf70/s011ecf70.cpp  ?ctor0@Semaphore@thread@core@rw@@QAEPAV1234@HD@Z  011ed5d0  /O2 /MD /Gy /EHsc /TP
+slices/s011ecf70/s011ecf70.cpp  ?ConvertIToA@stdc@core@rw@@YAPADIPADH@Z  011ed0f0  /O2 /MD /Gy /EHsc /TP

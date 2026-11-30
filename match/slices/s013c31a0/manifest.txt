@@ -33,3 +33,4 @@ slices/s013c31a0/s013c31a0.cpp  ?f_013c9030@@YAXXZ  013c9030  /O2 /MD /Gy /EHsc 
 slices/s013c31a0/s013c31a0.cpp  ?f_013c33a0@@YAXXZ  013c33a0  /O2 /MD /Gy /EHsc /TP
 slices/s013c31a0/s013c31a0.cpp  ?f_013c42d0@@YAXXZ  013c42d0  /O2 /MD /Gy /EHsc /TP
 slices/s013c31a0/s013c31a0.cpp  ?f_013c7db0@@YAXXZ  013c7db0  /O2 /MD /Gy /EHsc /TP
+slices/s013c31a0/s013c31a0.cpp  ?f_013c4f20@@YAXXZ  013c4f20  /O2 /MD /Gy /EHsc /TP

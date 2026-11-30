@@ -26,3 +26,4 @@
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?FUN_01192190@@YAIH@Z  01192190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?TelemetryRelease@@YIHPAH@Z  007ebf20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?DoFreeNodes@TItemMap@SP@@QAEXPAPAUTItemMapNode@2@I@Z  007eb950  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?AllocNode@TItemList@SP@@QAEPAUTItemListNode@2@ABVcTelemetryItem_s007e_b430@2@@Z  007eb720  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

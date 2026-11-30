@@ -1,0 +1,2 @@
+# 0x00841c90: c2's choices that make cl 15.00 build retail's bytes from Parser.cpp (tools/c2force/c2force.py)
+reg ?PopNamespace@cParser_s0084_1370@ArgScript@EA@@UAEXXZ this ebx

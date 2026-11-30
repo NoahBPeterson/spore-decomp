@@ -1,0 +1,3 @@
+# 0x0073f000: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsModelInstance.cpp (tools/c2force/c2force.py)
+order ??0PartTransform@@QAE@HPAURCObj@@PBUcSPTransform_s0073_e410@@1@Z 0 8 < 9 < 10 < 4
+order ??0PartTransform@@QAE@HPAURCObj@@PBUcSPTransform_s0073_e410@@1@Z 1 4 < 1

@@ -1,0 +1,2 @@
+# 0x007c1b70: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsThumbnailManager.cpp (tools/c2force/c2force.py)
+scratch ?Init@cSplatJob_s007c_13f0@SPL@@QAEXABURefVectorA@2@PAXABURefVectorB@2@ABUSplatParams@2@ABUElem24Vector@2@PBURectID_s007c_13f0@2@1ABUXformVector@2@PAUFilterChainJob@2@@Z t211 ebx

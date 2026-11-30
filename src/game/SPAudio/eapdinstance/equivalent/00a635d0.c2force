@@ -1,0 +1,2 @@
+# 0x00a635d0: c2's choices that make cl 15.00 build retail's bytes from eapdinstance.cpp (tools/c2force/c2force.py)
+reg ?GetGroupSymbol@Eapd@Audio@EA@@YAPAUPgSymbol@123@PAU4123@@Z local14 edx

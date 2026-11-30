@@ -50,3 +50,4 @@
 #                register pair); inlining the bool into the call argument made it
 #                worse (46 bytes).  equiv UNSUPPORTED: 2 unresolved references (the
 #                citizen resolvers are external).
+00d79080 8 regalloc: c2force-equivalent (regalloc/schedule directives give retail's bytes); RBTree16::InsertNode(RBNode16**, RBNodeBase*, const RBValue16*, char): [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#2 eax]

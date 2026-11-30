@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 slices/s006f1770/s006f1770.cpp  ?Release@RefHolder4@@QAEXXZ  006f1df0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s006f1770/s006f1770.cpp  ?Release@RefHolder8@@QAEXXZ  006f1e20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
+slices/s006f1770/s006f1770.cpp  ?FindOrInsert2@HtTable@@QAEPAIPBI@Z  006f2510  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

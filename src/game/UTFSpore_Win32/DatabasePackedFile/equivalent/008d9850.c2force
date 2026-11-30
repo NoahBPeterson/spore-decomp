@@ -1,0 +1,2 @@
+# 0x008d9850: c2's choices that make cl 15.00 build retail's bytes from DatabasePackedFile.cpp (tools/c2force/c2force.py)
+reg ?ShouldRecordBeCompressed@DatabasePackedFile@ResourceMan@EA@@QAE_NPAEIAAPAXAAIAAG@Z pOutSize ebp

@@ -1,0 +1,2 @@
+# 0x00764ce0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsResourceFactory.cpp (tools/c2force/c2force.py)
+reg ?BuildArena@cGraphicsResourceFactory_s0076_3cb0@SP@@QAE_NPAUStm7@@PAURegistry@@PBUV3u@@@Z first edi

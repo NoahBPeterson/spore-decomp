@@ -1,0 +1,3 @@
+# 0x00ce3a80: c2's choices that make cl 15.00 build retail's bytes from s00ce33b0.cpp (tools/c2force/c2force.py)
+reg ?CheatMembersActivate@@YA_NPAUcCheatArgs@SP@@HHHHHPAUcPlannerArgs@2@@Z count ebp
+scratch ?CheatMembersActivate@@YA_NPAUcCheatArgs@SP@@HHHHHPAUcPlannerArgs@2@@Z t242 eax

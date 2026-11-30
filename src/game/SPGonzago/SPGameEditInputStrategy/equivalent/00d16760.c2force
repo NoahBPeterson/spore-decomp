@@ -1,0 +1,2 @@
+# 0x00d16760: c2's choices that make cl 15.00 build retail's bytes from SPGameEditInputStrategy.cpp (tools/c2force/c2force.py)
+order ??RcStrCmp@@QAE_NII@Z 0 10 < 12

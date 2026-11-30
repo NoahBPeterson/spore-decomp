@@ -1,0 +1,2 @@
+# 0x00613240: c2's choices that make cl 15.00 build retail's bytes from SPPropertyList.cpp (tools/c2force/c2force.py)
+scratch ?DoInsertValue@PropVector_s0061_3240@eastl@@QAEXPAU?$pair_s0061_3240@IUVariant_s0061_3240@EA@@@2@ABU32@@Z t308 ecx

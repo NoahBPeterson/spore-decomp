@@ -12,7 +12,6 @@
                cleanup block. flags /O2 /MD /Gy /TP /arch:SSE
 01021300   77  GetPlayerEmpire: approximate; the StarManager vtable call is [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 target, ret#4 esi, ret#4 edi]
                written as a slot-0 call rather than GetEmpireByID.
-01021420   15  insertion-heap sort: approximate (difftest timed out); the
                refcount addref/release helpers match but the loop schedule does not.
 01021500  193  insertion-heap sort variant: approximate; same.
 010215e0  167  sift-up: approximate; the parent walk and addref/release order differ.

@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00db0130/tribe_eat.cpp  ?FUN_00db1030@EatState@@QAEDXZ  00db1030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

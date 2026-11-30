@@ -1,0 +1,2 @@
+# 0x00edd370: c2's choices that make cl 15.00 build retail's bytes from s00edcfc0.cpp (tools/c2force/c2force.py)
+reg ?f00edd370@@YA_NPAHHH@Z m edi

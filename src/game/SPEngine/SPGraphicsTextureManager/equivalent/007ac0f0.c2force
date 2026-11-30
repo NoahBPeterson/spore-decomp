@@ -1,0 +1,3 @@
+# 0x007ac0f0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsTextureManager.cpp (tools/c2force/c2force.py)
+reg ??0cLoadQueue_s007a_bc90@@QAE@XZ t134 edi
+order ??0cLoadQueue_s007a_bc90@@QAE@XZ 0 27 < 15 < 23

@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPEngine/SPFiledropWin32.cpp  ?FUN_006bb9b0@@YGJPAXIIIPAI@Z  006bb9b0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
