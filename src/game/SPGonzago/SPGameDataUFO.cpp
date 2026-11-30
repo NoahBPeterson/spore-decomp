@@ -49,6 +49,10 @@ typedef void*  (__thiscall *TFpk)(void*, u32);
 typedef float* (__thiscall *TFfp0)(void*);
 typedef float  (__thiscall *TFf0)(void*);
 typedef void   (__thiscall *TFv0)(void*);
+struct IMessageServerVtbl {
+  void*  pad000[0x18 / 4];               // +0x00
+  void   (__thiscall *Post)(void*, u32, void*, void*, void*);   // +0x18
+};
 typedef void   (__thiscall *TFv4)(void*, u32, void*, void*, void*);
 extern float       g_kZero;        // 0x01485378
 extern float       g_kEpsilon;     // 0x0146bb74
@@ -2286,7 +2290,9 @@ void __fastcall FUN_00c37130(Ufo* self, void* dummy, u8 v)
 void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 flag)
 {
   (void)dummy;
-  if (self->k780 == key[0] && self->k784 == key[1] && self->k788 == key[2]) return;
+  if (self->k780 == key[0]) {
+    if (self->k784 == key[1] && self->k788 == key[2]) return;
+  }
   bool initial = (self->state714 == 0);
   self->k780 = key[0];
   self->k784 = key[1];
@@ -2298,7 +2304,7 @@ void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 flag)
     if (e != 0) {
       e->SetUFOKey(key);
       void* ms = MessageServer();
-      ((TFv4)((void**)ms)[0x18 / 4])(ms, 0x5da932eu, 0, 0, 0);
+      ((IMessageServerVtbl*)*(void**)ms)->Post(ms, 0x5da932eu, 0, 0, 0);
     }
   }
 }
