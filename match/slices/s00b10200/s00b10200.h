@@ -73,13 +73,15 @@ struct cTerrainCameraController
 // Reset helper used at 0x00b10de0 (Hermite spline / interpolation scratch block).
 struct HermiteFloatScratch
 {
-    char  pad_00[8];
+    bool  m00;              // +0x00
+    char  pad_01[3];
+    float m04;              // +0x04
     float m08;              // +0x08
     char  pad_0c[0x2c - 0x0c];
-    float m2c, m30, m34, m38;   // +0x2c..+0x38
-    float m3c, m40, m44, m48;   // +0x3c..+0x48
+    unsigned m2c, m30, m34, m38;   // +0x2c..+0x38 copied as dwords
+    unsigned m3c, m40, m44, m48;   // +0x3c..+0x48 copied as dwords
     char  pad_4c[0x5c - 0x4c];
-    float m5c, m60, m64, m68;   // +0x5c..+0x68
+    float m5c[4];               // +0x5c..+0x68, zeroed on reset
     char  pad_6c[4];
 
     void FUN_00b10de0(float);                            // @ 0x00b10de0
