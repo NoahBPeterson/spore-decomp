@@ -5494,9 +5494,10 @@ void* __cdecl FUN_00ca75e0(cListArchive* mgr, UIntDeque* q)
 // @ 0x00ca7690
 void __cdecl FUN_00ca7690(cListArchive* a, void** vec)
 {
-    uint32_t n = (uint32_t)(((char*)vec[1] - (char*)vec[0]) >> 2);
-    void* s0 = a->v20();
-    void* stream0 = ((cListArchive*)s0)->v18();
+    uint32_t count = (uint32_t)(((char*)vec[1] - (char*)vec[0]) >> 2);
+    cListArchive* __restrict s0 = (cListArchive*)a->v20();
+    uint32_t n = count;
+    void* stream0 = s0->v18();
     FUN_0093aa70(stream0, &n, 1, 0);
     void** p = (void**)vec[0];
     void** e = (void**)vec[1];
