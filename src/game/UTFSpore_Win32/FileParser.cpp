@@ -304,31 +304,30 @@ cIParser* __fastcall FileParser_Parser(int* self)
 bool __fastcall FileParser_ParseFiles(int* self)
 {
     bool failed = false;
+    float total = 0.0f;
     cIParser* pParser = (cIParser*)self[4];
     if (pParser != 0) {
         ((void(__thiscall*)(cIParser*))(*(void***)pParser)[12])(pParser);
-        float total = 0.0f;
         for (unsigned i = 0; i < (unsigned)((int)(self[6] - self[5]) / 0x14); ++i) {
-            Stopwatch* timer = (Stopwatch*)((char*)self + 0x50);
-            if (timer->mnStartTime == 0) {
-                if (timer->mnUnits == 1) {
-                    timer->mnStartTime = (long long)__rdtsc();
+            Stopwatch& t = *(Stopwatch*)((char*)self + 0x50);
+            if (t.mnStartTime == 0) {
+                if (t.mnUnits == 1) {
+                    t.mnStartTime = (long long)__rdtsc();
                 } else {
                     LARGE_INTEGER counter;
                     QueryPerformanceCounter(&counter);
-                    timer->mnStartTime = counter.QuadPart;
+                    t.mnStartTime = counter.QuadPart;
                 }
             }
             int* spec = (int*)((char*)self[5] + i * 0x14);
             try {
-                void* fn = (*(void***)pParser)[14];
-                ((void(__thiscall*)(cIParser*, void*))fn)(pParser, (void*)*spec);
+                ((void(__thiscall*)(cIParser*, void*))(*(void***)pParser)[14])(pParser, (void*)*spec);
             } catch (...) {
                 if (*((unsigned char*)spec + 0x10) & 1)
                     failed = true;
             }
-            total += (float)timer->GetElapsedTimeFloat() * timer->mfCyclesToUnitsCoefficient;
-            timer->Reset();
+            total += (float)t.GetElapsedTimeFloat() * t.mfCyclesToUnitsCoefficient;
+            t.Reset();
         }
         int* server = (int*)Messaging_GetServer();
         if (server) {

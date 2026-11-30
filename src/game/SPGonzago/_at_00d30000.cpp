@@ -263,17 +263,16 @@ int HashTable::Erase(u32* key)
 
         for (;;)
         {
-            void* entry = *pos;
-            if (entry == 0)
+            node = *pos;
+            if (node == 0)
                 break;
-            u32* e = (u32*)entry;
-            if (!(key[0] == e[0] && key[1] == e[1] && key[2] == e[2]))
+            if (!(key[0] == node[0] && key[1] == node[1] && key[2] == node[2]))
                 break;
 
-            *pos = (u32*)e[4];
-            if (e[3] != 0)
-                ((FnV0)VTBL((void*)e[3])[1])((void*)e[3]);
-            X_FUN_00f47380(e);
+            *pos = (u32*)node[4];
+            if (node[3] != 0)
+                ((FnV0)VTBL((void*)node[3])[1])((void*)node[3]);
+            X_FUN_00f47380(node);
             mSize = mSize - 1;
         }
     }

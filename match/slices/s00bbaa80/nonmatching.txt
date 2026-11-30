@@ -1,6 +1,6 @@
 00bbaa80 388 Measure: tail value/string path missing, member offsets differ
 00bbada0 489 StarGridMerge: divergent merge loop shape and buffer offsets
-00bbb060 70 StarIndex_Remove: prologue/register schedule (eax SAFE per callerdeps)
+00bbb060 106 StarIndex_Remove: normalise the pair, find it in the table, swap in the last entry and store -1. Compiles; branch/compare logic and the two-int StarPair copy are in place (n reload, while/if loop, tail --n/swap/-1). Not byte-exact (104 vs 106 bytes): c2 puts the min/max result and the search cursor in different registers than retail (retail keeps the found entry in eax and the count in edx, c2 swaps them) and picks the other branch polarity for the range check (`jl`+`jmp` vs retail `jge`), so the block order differs: regalloc:
 00bbb120 230 StarGridInsert: field offsets and hidden eax result differ
 00bbb210 217 StarGridErase: ecx/eax base-register roles swapped
 00bbb2e0 236 StarGridMeasure: Merge call arg order and local buffer size
@@ -9,4 +9,4 @@
 00bbb600 197 StarGridSiftDownEq1: loop shape and register roles
 00bbb710 257 StarGridSiftUpEq0: loop shape and register roles
 00bbb820 218 StarGridResolveEq1: writes ecx the original leaves untouched
-00bbb900 192 StarGridResolveEq0: pool dword store differs
+00bbb900 207 StarGridResolveEq0: walk a creating-list slot backwards from the record's slot entry, merging freeing neighbours into it and swapping each visited pair down one step. Do-while with the `prev < list` test at the bottom reproduces retail's body (compare, +/-2, swap, cmp/jae loop-back) and closes an earlier 8-byte gap. Not byte-exact (204 vs 207 bytes): the preamble is scheduled differently (c2 loads slot/index and computes the `a` record before the list pointer, retail loads the list through the saved self first), giving a different callee-saved set and esp-relative slots throughout: schedule: (retail keeps `a` in eax and the list in the ecx push slot; one source reorder cannot express the two-block mutual store order retail uses).

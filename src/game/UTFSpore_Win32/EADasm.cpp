@@ -56,6 +56,8 @@ extern "C" int  g_fnDisasm;            // 0x01667b6c
 extern "C" int  g_fnFormatInsn;        // 0x01667b70
 extern "C" u8   g_osProbed;            // 0x01667b78
 extern "C" u8   g_hasGetProductInfo;   // 0x01667b79
+extern "C" int  g_IAT_LoadLibraryA;   // 0x013cc0e8 (IAT entry for kernel32!LoadLibraryA)
+extern "C" int  g_IAT_GetProcAddress; // 0x013cc0bc (IAT entry for kernel32!GetProcAddress)
 struct DisassemblerX86 {
     void* vftable;                       // 0x000
     void* Ctor2();                       // 0x0091b5d0
@@ -73,30 +75,35 @@ extern "C" u8   g_hasGetProductInfo;   // 0x01667b79
 // @ 0x0091b5d0
 void* DisassemblerX86::Ctor2()
 {
-    u8* p = (u8*)this;
-    int cached = g_hDasmDll;
+    if (g_hDasmDll != 0) {
+        vftable = (void*)g_vtbl_dasmx86;
+        return this;
+    }
     vftable = (void*)g_vtbl_dasmx86;
-    if (cached != 0)
-        return p;
+    void* (__stdcall* const pLoadLibraryA)(const char*) = (void*(__stdcall*)(const char*))g_IAT_LoadLibraryA;
+    void* (__stdcall* const pGetProcAddress)(void*, const char*) = (void*(__stdcall*)(void*, const char*))g_IAT_GetProcAddress;
     if (g_osProbed == 0) {
-        void* h = LoadLibraryA(g_s_kernel32);
+        void* h = pLoadLibraryA(g_s_kernel32);
         if (h != 0) {
-            if (GetProcAddress(h, g_s_getproductinfo) != 0)
+            if (pGetProcAddress(h, g_s_getproductinfo) != 0)
                 g_hasGetProductInfo = 1;
             FreeLibrary(h);
         }
         g_osProbed = 1;
     }
     if (g_hasGetProductInfo != 0)
-        return p;
-    g_hDasmDll = (int)LoadLibraryA(g_s_dasmdll);
-    if (g_hDasmDll == 0)
-        return p;
-    g_fnInit = (int)GetProcAddress((void*)g_hDasmDll, g_s_dasminit);
-    g_fnCleanup = (int)GetProcAddress((void*)g_hDasmDll, g_s_cleanup);
-    g_fnDisasm = (int)GetProcAddress((void*)g_hDasmDll, g_s_disasm);
-    g_fnFormatInsn = (int)GetProcAddress((void*)g_hDasmDll, g_s_formatinsn);
-    return p;
+        return this;
+    void* h = pLoadLibraryA(g_s_dasmdll);
+    g_hDasmDll = (int)h;
+    if (h == 0)
+        return this;
+    g_fnInit = (int)pGetProcAddress(h, g_s_dasminit);
+    g_fnCleanup = (int)pGetProcAddress((void*)g_hDasmDll, g_s_cleanup);
+    g_fnDisasm = (int)pGetProcAddress((void*)g_hDasmDll, g_s_disasm);
+    g_fnFormatInsn = (int)pGetProcAddress((void*)g_hDasmDll, g_s_formatinsn);
+    if (g_fnInit != 0)
+        ((void(__cdecl*)(int, int, int))g_fnInit)(0, 0, 0);
+    return this;
 }
 
 // @ 0x0091b6b0

@@ -126,19 +126,21 @@ void __cdecl SquareToCircle(float* out, float a, float b)
 // Classify |a|,|b|,|c| into one of six cube-face regions (0..5).
 int __cdecl OctantClassify(float a, float b, float c)
 {
+  float ac = fabsf(c);
   float aa = fabsf(a);
   float ab = fabsf(b);
-  float ac = fabsf(c);
-  if (aa <= ab) {
-    if (ac < ab) {
+  if (aa > ab) {
+    if (aa > ac) {
+      if (a > kZero)
+        return 0;
+      return 3;
+    }
+  } else {
+    if (ab > ac) {
       if (b > kZero)
         return 1;
       return 4;
     }
-  } else if (ac < aa) {
-    if (a > kZero)
-      return 0;
-    return 3;
   }
   if (c > kZero)
     return 2;

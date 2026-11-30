@@ -48,7 +48,13 @@ struct StarRecordState {
 };
 
 // The star key-index map: EASTL vector of 8-byte {key, value} records.
+struct StarPair {
+    int lo;
+    int hi;
+};
 struct StarIndex {
+    int   mPad0;    // +0x00
+    int   mPad1;    // +0x04
     int   mCount;   // +0x08
     int*  mData;    // +0x0c
     void Remove(int* a, int* b);   // 0xbbb060
@@ -369,30 +375,34 @@ bool StarGridSlotCmp1(void* self, unsigned slot, int* a, int* b)
 // ===========================================================================
 // @ 0x00bbb060  star index table remove(pair)
 // ===========================================================================
-void StarIndex_Remove(void* unused, int* a, int* b, StarIndex* self)
+void StarIndex_Remove(void* selfp, int* a, int* b, StarIndex* unused)
 {
-    (void)unused;
-    int lo = *a;
-    int hi = *b;
-    if (lo >= hi) { int t = lo; lo = hi; hi = t; }
+    StarIndex* self = (StarIndex*)selfp;
+    int x = a[0];
+    int y = b[0];
+    int lo, hi;
+    if (x >= y) { lo = y; hi = x; } else { lo = x; hi = y; }
 
     int n = self->mCount;
     if (n <= 0)
         return;
 
-    int* p = self->mData;
+    n = self->mCount;
+    StarPair* p = (StarPair*)self->mData;
     int i = 0;
-    while (p[0] != lo || p[1] != hi) {
+    while (p->lo != lo || p->hi != hi) {
         ++i;
-        p += 2;
+        ++p;
         if (i >= n)
             return;
     }
     --n;
     self->mCount = n;
-    p[0] = self->mData[n * 2];
-    p[1] = self->mData[n * 2 + 1];
-    self->mData[n * 2] = -1;
+    p->lo = ((StarPair*)self->mData)[n].lo;
+    p->hi = ((StarPair*)self->mData)[n].hi;
+    ((StarPair*)self->mData)[n].lo = -1;
+    if (unused)
+        return;
 }
 
 // ===========================================================================
@@ -767,41 +777,39 @@ void StarGridResolveEq1(uint32_t* self, int slot, int index, char doCmp)
 // ===========================================================================
 void StarGridResolveEq0(uint32_t* self, int slot, int index, char doCmp)
 {
-    uint32_t* a = (uint32_t*)(self[5] + index * 16);
-    uint32_t* list = (uint32_t*)self[9 + slot];
-    uint32_t* e = list + (int)(short)*(uint16_t*)((char*)a + 0xc + slot * 2) * 2;
-    uint32_t* prev = e - 2;
+    int* a = (int*)(self[5] + index * 16);
+    int* list = (int*)self[9 + slot];
+    int* cur = list + (int)(short)*(uint16_t*)((char*)a + 0xc + slot * 2) * 2;
+    int* prev = cur - 2;
 
-    if (prev < list)
+    if ((uint32_t*)prev < (uint32_t*)list)
         return;
 
     do {
-        uint32_t* cur = e;
-        if (!(*(float*)(cur + 1) < *(float*)(prev + 1)))
+        if (!(((float*)cur)[1] > ((float*)prev)[1]))
             return;
 
-        uint16_t tag = *(uint16_t*)cur;
+        uint32_t tag = *(uint16_t*)cur;
         if (tag != 0xfffeu) {
             int* other = (int*)(self[5] + (int)(short)*(uint16_t*)((char*)cur + 2) * 16);
             if (tag == 0) {
-                if (doCmp && StarGridSlotCmp0(self, slot, (int*)a, other))
-                    StarIndex_Remove(0, (int*)a, other, (StarIndex*)self);
-                *(uint16_t*)((char*)other + 8 + slot * 2) =
-                    *(uint16_t*)((char*)other + 8 + slot * 2) + 1;
+                if (doCmp && StarGridSlotCmp0(self, slot, a, other))
+                    StarIndex_Remove(0, a, other, (StarIndex*)self);
+                ++*(uint16_t*)((char*)other + 8 + slot * 2);
             } else {
-                *(uint16_t*)((char*)other + 0xc + slot * 2) =
-                    *(uint16_t*)((char*)other + 0xc + slot * 2) + 1;
+                ++*(uint16_t*)((char*)other + 0xc + slot * 2);
             }
         }
 
-        *(uint16_t*)((char*)a + 0xc + slot * 2) =
-            *(uint16_t*)((char*)a + 0xc + slot * 2) - 1;
+        --*(uint16_t*)((char*)a + 0xc + slot * 2);
 
-        uint32_t t0 = cur[0], t1 = cur[1];
-        cur[0] = prev[0]; cur[1] = prev[1];
-        prev[0] = t0; prev[1] = t1;
+        int t0 = *cur, t1 = cur[1];
+        *cur = *prev;
+        cur[1] = prev[1];
+        *prev = t0;
+        prev[1] = t1;
 
-        e -= 2;
+        cur -= 2;
         prev -= 2;
-    } while (prev >= list);
+    } while ((uint32_t*)prev >= (uint32_t*)list);
 }
