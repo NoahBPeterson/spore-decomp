@@ -427,9 +427,9 @@ BoolVec* BoolVec::Init(const BoolVec& other)
     mpEnd = 0;
     mpCapacity = 0;
     mAllocator = other.mAllocator;
+    uint32_t size = (uint32_t)(other.mpEnd - other.mpBegin);
     const uint8_t* pSrc = other.mpBegin;
     const uint8_t* pEnd = other.mpEnd;
-    uint32_t size = (uint32_t)(pEnd - pSrc);
     ReserveBuffer(size + 1);
     uint8_t* dst = mpBegin;
     VectorBool_DoInsertValue(dst, pSrc, size);
@@ -494,19 +494,23 @@ RawFixed* RawFixed::SubstrInto(RawFixed* dst, uint32_t pos, uint32_t len)
 // @ 0x00836a90
 void RawFixed::Swap(RawFixed& other)
 {
-    if (this + 3 == &other + 3) {
-        uint8_t* t;
-        t = mBegin; mBegin = other.mBegin; other.mBegin = t;
-        t = mEnd; mEnd = other.mEnd; other.mEnd = t;
-        t = mCapacity; mCapacity = other.mCapacity; other.mCapacity = t;
+    RawFixed* const pOther = &other;
+    if (&mAllocator == &pOther->mAllocator) {
+        uint8_t* t0;
+        uint8_t* t1;
+        uint8_t* t2;
+        t0 = mBegin; mBegin = pOther->mBegin; pOther->mBegin = t0;
+        t1 = mEnd; mEnd = pOther->mEnd; pOther->mEnd = t1;
+        t2 = mCapacity; mCapacity = pOther->mCapacity; pOther->mCapacity = t2;
         return;
     }
     RawFixed tmp;
     tmp.Init(*this);
     if (&other != this) this->Assign((void*)other.mBegin, (void*)other.mEnd);
-    if (&tmp != &other) other.Assign((void*)tmp.mBegin, (void*)tmp.mEnd);
-    if (((tmp.mCapacity - tmp.mBegin) > 1) && tmp.mBegin && tmp.mBegin != tmp.mBuffer)
-        operator_delete__((void*)tmp.mBegin);
+    uint8_t* pTmpBegin = tmp.mBegin;
+    if (&tmp != &other) other.Assign((void*)pTmpBegin, (void*)tmp.mEnd);
+    if (((tmp.mCapacity - pTmpBegin) > 1) && pTmpBegin && pTmpBegin != tmp.mBuffer)
+        operator_delete__((void*)pTmpBegin);
 }
 
 // @ 0x00836d50

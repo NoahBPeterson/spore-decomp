@@ -13,3 +13,4 @@
 ../src/game/SPGonzago/Interaction.cpp  ?nextAllocated@SlotVector_s00ab_e110@@QAEII@Z  00abe8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?size@SlotVector_s00ab_e110@@QAEHXZ  00abefd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ??1cInteraction_s00ab_f0b0@@UAE@XZ  00abf190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?GetFirstAgent@cInteraction_s00ab_f0b0@@QAEPAXXZ  00abf0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
