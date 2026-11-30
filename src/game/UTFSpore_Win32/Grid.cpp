@@ -5847,9 +5847,9 @@ int SparseMatrix::GetMaxUsedColAndRow(int* pRow)
     *pRow = 0x80000000;
     for (OutNode* n = Begin(); n != End(); n = (OutNode*)RBTreeIncrement(&n->b)) {
         InNode* last = (InNode*)RBTreeDecrement(&n->inner.anchor);
-        int v = last->f14;
-        if (v > r || r == 0x80000000) {
-            r = v;
+        int* pv = (int*)((char*)last + 0x14);
+        if (*pv > r || r == 0x80000000) {
+            r = *pv;
             *pRow = n->f14;
         }
     }

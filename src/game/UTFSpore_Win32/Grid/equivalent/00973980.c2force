@@ -1,0 +1,2 @@
+# 0x00973980: c2's choices that make cl 15.00 build retail's bytes from Grid.cpp (tools/c2force/c2force.py)
+scratch ?GetMaxUsedColAndRow@SparseMatrix@@QAEHPAH@Z t157 eax
