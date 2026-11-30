@@ -775,6 +775,7 @@ struct FeedList {
     // defined in this slice
     void  FUN_006624d0(int param);
     void  FUN_00662540();
+    void  FUN_00660b90();
     void  FUN_006625f0(int* param2, void* param3);
     void  FUN_00662750(int param2, int param3, char param4);
     bool  FUN_006627d0(void* a, int* msg);
@@ -990,14 +991,29 @@ void WindowSet4::Set(IWindow* parent)
 void FeedFilterA::Update4()
 {
     int n = m0 - 1;
-    for (int i = 0; i < 4; ++i) {
-        IWindow_s0065_f970* w = mWin[i];
-        if (w) {
-            w->SetFlag(1, i <= n);
-            IWindow_s0065_f970* q = mWin[i]->FindWindowByID(0x5d0dd57a, 0);
-            if (q) q->SetFlag(1, i == m4);
+    int i = 0;
+    IWindow_s0065_f970* const* pWin = mWin;
+    do {
+        if (*pWin) {
+            if (i <= n) {
+                (*pWin)->SetFlag(1, true);
+            }
+            else {
+                (*pWin)->SetFlag(1, false);
+            }
+            IWindow_s0065_f970* q = (*pWin)->FindWindowByID(0x5d0dd57a, false);
+            if (q) {
+                if (i == m4) {
+                    q->SetFlag(1, true);
+                }
+                else {
+                    q->SetFlag(1, false);
+                }
+            }
         }
-    }
+        ++i;
+        ++pWin;
+    } while (i < 4);
 }
 
 // @ 0x0065f9e0
@@ -2074,13 +2090,20 @@ void FeedList::FUN_00662750(int param2, int param3, char param4)
         m18 = param3;
     } else {
         int old = m14;
+        bool same = (old == m18);
         m14 = param2;
-        if (param4 == 0 || old == m18) {
-            m18 = param3;
-        } else {
-            if (!FUN_00661c00(param2, 0)) m18 = param3;
+        if (param4 != 0) {
+            if (same) {
+                m18 = param2;
+            }
+            else if (!FUN_00661c00(param2, 0)) {
+                m18 = param3;
+            }
         }
-        FUN_00660b90(this);
+        else {
+            m18 = param3;
+        }
+        FUN_00660b90();
     }
     FUN_00662540();
     SP_MessageServer()->PostMessage(0xd43aca3c, 0, 0);

@@ -4,3 +4,4 @@
 ../src/game/SPGonzago/SPGameplayMarker.cpp  ?f@C3ec40@@QAEXXZ  00c3ec40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameplayMarker.cpp  ?Write@cGameplayMarker@@QAE_NPAX@Z  00c3ed20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameplayMarker.cpp  ?Read@cGameplayMarker@@QAE_NPAX@Z  00c3ee20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameplayMarker.cpp  ?Shutdown@cGameplayMarker@@QAEXXZ  00c3ef00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
