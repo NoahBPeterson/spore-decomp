@@ -757,6 +757,7 @@ char __cdecl FUN_0093aa70(void* stream, const void* p, int n, int e);
 char __cdecl FUN_0093ab10(void* stream, const void* p, int n, int e);
 extern uint32 g_regNodeGuard;   // 0x0167bbdc
 typedef void (__cdecl* VtFn)(void*, uint8);
+
 inline void VtCall(void* obj, int slot, uint8 arg)
 {
     uint8* a = *(uint8**)obj;            // obj->vtbl
@@ -811,7 +812,7 @@ struct cModelWorld {
     void*  mpPieces;           // +0x6b8  array, stride 0x38
 };
 struct ScopedDtorEffect {
-    uint32 pad00;         // +0x00
+    void*  vtbl;          // +0x00
     uint32 flags;         // +0x04 (bit 31 = "detach without release")
     uint32 pad08[0x38 / 4];  // +0x08 .. +0x3f
     int    refcount;      // +0x40
@@ -4657,14 +4658,13 @@ Vec3** NearestOfThreeVec3(Vec3** ppA, Vec3** ppB, Vec3** ppC, float refX, float 
 // @ 0x00b01470
 cSpatialEntry* SpatialEntryResetRangeWithOutput(cSpatialEntry* pFirst, cSpatialEntry* pLast, cSpatialEntry* pOut)
 {
-    if (pFirst == pLast)
-        return pOut;
-
+    if (pFirst == pLast) {
+        pOut = pOut;
+    } else {
     do {
         pFirst->mpVtbl = 0;
         pFirst->mField08 = 0;
         pFirst->mField0c = 0;
-
         IEntryRef* pRef0 = pFirst->mpRef0;
         if (pRef0 != nullptr) {
             pFirst->mpRef0 = nullptr;
@@ -4684,6 +4684,7 @@ cSpatialEntry* SpatialEntryResetRangeWithOutput(cSpatialEntry* pFirst, cSpatialE
         ++pFirst;
         ++pOut;
     } while (pFirst != pLast);
+    }
     return pOut;
 }
 
@@ -5547,7 +5548,9 @@ cFruitView* cFruitView::ScopedDtor(uint8 del)
             eff->refcount = eff->refcount - 1;
         } else {
             uint8 flag = (uint8)((eff->flags >> 31) & 1);
-            VtCall(eff, 0x170, flag);
+            void** slots = *(void***)eff->vtbl;            // vtbl->[0]: the slot table
+            void (__stdcall* release)(void*, uint8) = (void (__stdcall*)(void*, uint8))slots[0x170 / 4];
+            release(eff, flag);
         }
     }
     ((Op*)this)->Me92660();
@@ -5740,6 +5743,7 @@ uint32 cFruitGroupOps::FindNth(uint32 a, uint32 b, uint32 c) // a=m58, b=m50, c=
     mLookup.Find(out, key);
     uint32 it = out[0];
     uint32 end = out[1];
+    uint32 node = it;
     uint32 n = 0;
     while (it != end) {
         it = (uint32)FUN_00921580((void*)it);
@@ -5747,8 +5751,8 @@ uint32 cFruitGroupOps::FindNth(uint32 a, uint32 b, uint32 c) // a=m58, b=m50, c=
     }
     if (c < n) {
         for (uint32 k = 0; k < c; ++k)
-            out[0] = (uint32)FUN_00921580((void*)out[0]);
-        return ((cFruitTreeNode*)(uintptr_t)out[0])->key;
+            node = (uint32)FUN_00921580((void*)node);
+        return ((cFruitTreeNode*)(uintptr_t)node)->key;
     }
     return 0;
 }
@@ -9173,11 +9177,10 @@ void SP::cPlanet::AddDebugInfo(eastl::basic_string<char, eastl::allocator> * str
     pd = *(void**)(s + 0x13c);
     if (pd != 0 && ((Op*)pd)->Mb8dab0() == 5) {
         void* gd = (void*)(s + 0xd4);
-        void* slot = (*(void*(__thiscall**)(void*))((char*)vtbl(gd) + 0x4c))(gd);
-        void* sm = SP_StarManager_00b3d2a0();
-        void* emp = ((Op*)sm)->Mba9370(slot);
-        if (emp != 0)
-            StrAppendSprintf(str, "\nArchetype: %s\n", ((Op*)emp)->Mc30eb0());
+        void* id = (*(void*(__thiscall**)(void*))((char*)vtbl(gd) + 0x4c))(gd);
+        void* sm = ((Op*)SP_StarManager_00b3d2a0())->Mba9370(id);
+        if (sm != 0)
+            StrAppendSprintf(str, "\nArchetype: %s\n", ((Op*)sm)->Mc30eb0());
     }
 }
 
