@@ -57,3 +57,4 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??0Derived_7640c0@@QAE@XZ  007640c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Start@AsyncReqB@@QAE_NPAUJobRefL@@@Z  00765b30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?FUN_763df0@@YAHPAX0@Z  00763df0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?FUN_00767170@PaintHolder@@QAE_NPAX00@Z  00767170  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

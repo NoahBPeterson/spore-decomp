@@ -27,3 +27,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f860@@YAXPAUS18@@IPBU1@@Z  00b7f860  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?HandleMessage@cPlanetModel_s00b8_d190@@QAE_NIPAX@Z  00b8d2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Resize@Vertex2DVec@@QAEXI@Z  00b85f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f8b0@@YAPAUS24b@@PBU1@0PAU1@@Z  00b7f8b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

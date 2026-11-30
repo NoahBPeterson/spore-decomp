@@ -3177,20 +3177,35 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, void* stream, void* p3)
 // @ 0x00767170
 bool PaintHolder::FUN_00767170(void* a, void* b, void* c)
 {
-    PaintObj stackObj;
-    if (ReadPaintStuff(&stackObj, a, b)) {
-        if (FUN_00764320(&stackObj, a, b)) {
-            uint32_t* s = (uint32_t*)c;
-            char* d = (char*)b;
-            *(uint32_t*)(d + 8) = s[0];
-            *(uint32_t*)(d + 0xc) = s[1];
-            *(uint32_t*)(d + 0x10) = s[2];
-            stackObj.Destroy();
-            return true;
+    struct Stk : D765ac0 {             // retail's 0xd0-byte stack object; its dtor is the real ~D765ac0 (0x765ac0)
+        char padTail[0xd0 - sizeof(D765ac0)];
+        Stk() {
+            char* p = (char*)this;
+            void** buf0 = (void**)(p + 0x38);
+            v20.inlinebuf = buf0;
+            v20.e = buf0;
+            v20.b = buf0;
+            v20.cap = (void**)(p + 0x78);
+            void** buf1 = (void**)(p + 0x90);
+            v78.inlinebuf = buf1;
+            v78.e = buf1;
+            v78.b = buf1;
+            v78.cap = (void**)(p + 0xd0);
         }
-    }
-    stackObj.Destroy();
-    return false;
+    };
+    Stk stackObj;
+    typedef bool (__thiscall* ReadFn)(PaintHolder*, void*, void*, void*);
+    typedef bool (__thiscall* LoadFn)(PaintHolder*, void*, void*, void*);
+    if (!((ReadFn)ReadPaintStuff)(this, &stackObj, a, b))
+        return false;
+    if (!((LoadFn)FUN_00764320)(this, &stackObj, a, b))
+        return false;
+    uint32_t* s = (uint32_t*)c;
+    char* d = (char*)b;
+    *(uint32_t*)(d + 8) = s[0];
+    *(uint32_t*)(d + 0xc) = s[1];
+    *(uint32_t*)(d + 0x10) = s[2];
+    return true;
 }
 
 // @ 0x00767270

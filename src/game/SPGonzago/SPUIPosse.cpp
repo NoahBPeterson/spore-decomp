@@ -1778,15 +1778,14 @@ void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundCollectInitialMetrics()
     IWindow* aWindows[4];
     aWindows[0] = mLayout.FindWindowByID(0x3d99162, true);
     aWindows[1] = v0b4() ? mLayout.FindWindowByID(0x3d99184, true) : 0;
+    aWindows[2] = mLayout.FindWindowByID(0x56bd170, true);
     aWindows[3] = mLayout.FindWindowByID(0x56cec38, true);
-    IWindow* pBars = mLayout.FindWindowByID(0x56bd170, true);
-    (void)pBars;
 
-    for (int32_t i = 0; i < 4; ++i) {
+    for (uint32_t i = 0; i < 4; ++i) {
         IWindow* pWindow = aWindows[i];
         if (!pWindow)
             continue;
-        float* pRect;
+        float* pRect = 0;
         switch (pWindow->GetTypeID()) {
         case 0x56cec38:
             pRect = mRect10;
@@ -1801,13 +1800,20 @@ void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundCollectInitialMetrics()
             pRect = mRect40;
             break;
         default:
-            continue;
+            break;
         }
+        if (!pRect)
+            continue;
         float* pSource = pWindow->GetRect();
-        pRect[0] = pSource[0];
-        pRect[1] = pSource[1];
-        pRect[2] = pSource[2] - pSource[0];
-        pRect[3] = pSource[3] - pSource[1];
+        float fLeft = pSource[0];
+        float fTop = pSource[1];
+        float fRight = pSource[2];
+        float fBottom = pSource[3];
+        pRect[0] = fLeft;
+        pRect[1] = fTop;
+        _ReadWriteBarrier();
+        pRect[2] = fRight - fLeft;
+        pRect[3] = fBottom - fTop;
     }
 }
 
