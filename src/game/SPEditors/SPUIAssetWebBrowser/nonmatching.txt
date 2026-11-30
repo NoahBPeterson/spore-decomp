@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0065b380 76 CreateContent: complete; this/window register swap (edi vs esi) flags: /O2 /MD /Gy /TP
 0065b440 109 Feed build helper: complete; cFeedList inline layout differs flags: /O2 /MD /Gy /TP
 0065b530 132 CharTypeStringRSearch: complete; cdecl param register assignment differs flags: /O2 /MD /Gy /TP
 0065b6b0 358 complete cSPUIAssetWebBrowser::FUN_0065b6b0 (msg id read from the 2nd stack arg; mState==3 + id 0x6163290 drives the sporecast key Post 0xb3d53f95 via FeedKeyObj 0x666af0 + payload Release, then the feed-list scan of FUN_0067cb30()+0xb4 (stride 0x70, entry+0x68!=7, counter==sel-1) firing Post 0x6255f5e; else id 0x5107b1a subscribes/unsubscribes the feed at +0x80 through 0x67cb30+0x610780/0x610810; always resets mState=0); equiv WEAK (400 valid, no mismatch, 13.7% coverage); not byte-exact (dec/sub + frame size + reg-alloc; 529 vs 521) flags: /O2 /MD /Gy /TP

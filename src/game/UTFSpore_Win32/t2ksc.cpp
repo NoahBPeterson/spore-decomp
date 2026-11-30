@@ -40,7 +40,6 @@ struct T2KReader {
     uint8_t   pad_2208[0x2234 - 0x2208];            // 0x2208..0x2234
     tsiAlloc  mpAllocator;                          // 0x2234
 
-    void FreeAllNodes();                            // 0x008C7960
     void AllocFreeNodes(int count);                 // 0x008C77D0
     void ComputeScanBBox();                         // 0x008C79C0
 };
@@ -219,22 +218,18 @@ static int IsStub(long y, long maxIndex, T2KInterSectType** edgeHead, T2KInterSe
     long yC = (y << 6) + 32;
     int count;
 
-    if (((yUp >= maxIndex) ? 1 : 0) < maxIndex) {
+    if (((yUp >= maxIndex) ? 1 : 0) < maxIndex)
         count = CountInterSections(0, edgeHead[yUp], (x1 << 6) + 32, (x2 << 6) + 32);
-        if (count >= 2)
-            goto below;
-    } else {
+    else
         count = 0;
+    if (count < 2) {
+        count = CountInterSections(count, otherEdgeHead[x1], yC, (yUp << 6) + 32);
+        if (count < 2) {
+            count = CountInterSections(count, otherEdgeHead[x2], yC, (yUp << 6) + 32);
+            if (count < 2)
+                return 1;
+        }
     }
-    count = CountInterSections(count, otherEdgeHead[x1], yC, (yUp << 6) + 32);
-    if (count >= 2)
-        goto below;
-    count = CountInterSections(count, otherEdgeHead[x2], yC, (yUp << 6) + 32);
-    if (count >= 2)
-        goto below;
-    return 1;
-
-below:
     if (yDown < minIndex) {
         count = 0;
     } else {
@@ -266,6 +261,7 @@ struct tsiMemObject {
     int scanConvKept;               // +0x98 scan converter was cached, do not free it
     int bitmapKept;                 // +0x9c bitmap was cached, do not free it
 };
+// @ 0x008c7960
 static __declspec(noinline) void FreeAllNodes(tsiScanConv* t)
 {
     for (int i = 1; i <= t->freeMemBlockN; i++)
@@ -280,18 +276,6 @@ static __declspec(noinline) void FreeAllNodes(tsiScanConv* t)
 void T2KReader::AllocFreeNodes(int count)
 {
     (void)count;
-}
-
-// @ 0x008c7960
-void T2KReader::FreeAllNodes()
-{
-    for (int i = 1; i <= mnNodeCount; ++i) {
-        tsi_DeAllocMem(mpAllocator, mppNodes[i]);
-    }
-    if (mppNodes != m_inlineNodes) {
-        tsi_DeAllocMem(mpAllocator, mppNodes);
-    }
-    mnNodeCount2 = 0;
 }
 
 // @ 0x008c79c0
