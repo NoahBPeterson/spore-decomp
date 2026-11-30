@@ -1430,18 +1430,12 @@ AutoRefObj& AutoRefObj::operator=(const AutoRefObj& src)
 // @ 0x008dee90
 void RbTree::DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag)
 {
-    char doInsert;
-    if (!flag && pPos != (char*)this + 4) {
-        EA::ResourceMan::ChangeNotificationInfoCompare_s008d_e020 cmp;
-        if (!cmp(*(EA::ResourceMan::ChangeNotificationInfo_s008d_e020*)pValue,
-                 *(EA::ResourceMan::ChangeNotificationInfo_s008d_e020*)(pPos + 0x10))) {
-            doInsert = 1;
-        } else {
-            doInsert = 0;
-        }
-    } else {
-        doInsert = 0;
-    }
+    const EA::ResourceMan::ChangeNotificationInfoCompare_s008d_e020* pCompare =
+        (const EA::ResourceMan::ChangeNotificationInfoCompare_s008d_e020*)this;
+    int doInsert = !(flag != 0
+        || pPos == (char*)this + 4
+        || pCompare->operator()(*(EA::ResourceMan::ChangeNotificationInfo_s008d_e020*)pValue,
+                                *(EA::ResourceMan::ChangeNotificationInfo_s008d_e020*)(pPos + 0x10)));
     char* node = (char*)mpAllocator->Allocate(0x20, 0, mpName);
     void* payload = node + 0x10;
     if (payload) {
@@ -1490,15 +1484,15 @@ AutoRefObj* Fn8def80(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
 // @ 0x008defe0
 AutoRefObj* Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
 {
-    if (first == last) return dest;
-    do {
+    for (; first != last; ++first, ++dest) {
         void* src = first->mpObject;
         void* old = dest->mpObject;
         if (src != old) {
             if (src) _InterlockedIncrement((volatile long*)((char*)src + 4));
             dest->mpObject = src;
             if (old) {
-                if (_InterlockedDecrement((volatile long*)((char*)old + 4)) == 0) {
+                long n = _InterlockedDecrement((volatile long*)((char*)old + 4));
+                if (n == 0) {
                     _InterlockedExchange((volatile long*)((char*)old + 4), 1);
                     void** vt = *(void***)old;
                     typedef void (__thiscall *Fn)(void*, int);
@@ -1507,28 +1501,25 @@ AutoRefObj* Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
             }
         }
         dest->mField = first->mField;
-        ++first;
-        ++dest;
-    } while (first != last);
+    }
     return dest;
 }
 
 // @ 0x008df050
 EA::ResourceMan::AutoRefFactory* AutoRefMoveBackward(EA::ResourceMan::AutoRefFactory* first, EA::ResourceMan::AutoRefFactory* last, EA::ResourceMan::AutoRefFactory* dest)
 {
-    if (last == first) return dest;
-    do {
-        EA::ResourceMan::Factory_s008d_f050* pSrc = last[-1].mpObject;
-        EA::ResourceMan::Factory_s008d_f050* pOld = dest[-1].mpObject;
+    while (last != first) {
         --last;
         --dest;
+        EA::ResourceMan::Factory_s008d_f050* pSrc = last[0].mpObject;
+        EA::ResourceMan::Factory_s008d_f050* pOld = dest[0].mpObject;
         if (pSrc != pOld) {
             if (pSrc) pSrc->AddRef();
             dest->mpObject = pSrc;
             if (pOld) pOld->Release();
         }
         dest->mField = last->mField;
-    } while (last != first);
+    }
     return dest;
 }
 

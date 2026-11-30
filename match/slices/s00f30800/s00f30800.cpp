@@ -20,8 +20,8 @@ void* __cdecl FUN_00f309d0_impl(void*, void*, void*);          // 0x00F309D0 (ra
 void* __cdecl FUN_00f31040_impl(void*, void*);                 // 0x00F31040 (grow insert)
 void* __cdecl FUN_00f31190_impl(void*);                        // 0x00F31190 (push-back)
 
-void  __cdecl SP_cGonzagoSimulator_ctor(void*);                // 0x00B5B6C0
-void  __cdecl SP_cGonzagoSimulator_a(void*);                   // 0x00B5B6F0
+void  __fastcall SP_cGonzagoSimulator_ctor(void*);              // 0x00B5B6C0 (ecx, ret)
+void  __cdecl SP_cGonzagoSimulator_a(void*);                   // 0x00B5B6F0 (pushed)
 void  __cdecl SP_cGonzagoSimulator_b(void*);                   // 0x00B5B690
 void  __cdecl operator_delete__(void*);                        // 0x00F47380
 void* __cdecl FUN_00f3f950(void*);                            // 0x00F3F950
@@ -255,11 +255,12 @@ void* __fastcall SimSingleton_ctor(void* self)
     *(char**)((char*)self + 8) = g_148cef0;
     g_168d824 = (int)self;
     SP_cGonzagoSimulator_a(self);
-    *(char**)self = g_148cf54;
-    *(char**)((char*)self + 8) = g_148cf30;
-    *(int*)((char*)self + 0x10) = 0;
-    *(int*)((char*)self + 0x14) = 0;
-    *(int*)((char*)self + 0x18) = 0;
+    int i = 0;
+    *(char**)((char*)self + i) = g_148cf54;
+    *(char**)((char*)self + i + 8) = g_148cf30;
+    *(volatile int*)((char*)self + 0x10) = 0;
+    *(volatile int*)((char*)self + 0x14) = 0;
+    *(volatile int*)((char*)self + 0x18) = 0;
     return self;
 }
 
@@ -482,9 +483,10 @@ float __cdecl Simulator_GetTuningValue(int self, int unused, unsigned idx)
             }
         }
     }
-    if (idx < (unsigned)((vec[1] - *vec) >> 2))
-        return ((float*)*vec)[idx];
-    return 1.0f;
+    unsigned nCount = (unsigned)((vec[1] - *vec) >> 2);
+    if (idx >= nCount)
+        return 1.0f;
+    return ((float*)*vec)[idx];
 }
 
 // ---------------------------------------------------------------------------

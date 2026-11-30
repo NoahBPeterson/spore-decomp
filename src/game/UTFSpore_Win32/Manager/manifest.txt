@@ -17,3 +17,5 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8dede0@@YGXPAUAutoRefObj@@0@Z  008dede0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8de890@@YAPAUAutoRefObj@@PAU1@00@Z  008de890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8def80@@YAPAUAutoRefObj@@PAU1@00@Z  008def80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8defe0@@YAPAUAutoRefObj@@PAU1@00@Z  008defe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?AutoRefMoveBackward@@YAPAUAutoRefFactory@ResourceMan@EA@@PAU123@00@Z  008df050  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

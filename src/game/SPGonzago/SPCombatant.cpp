@@ -653,13 +653,10 @@ double Sim::SimValue()
 // @ 0x00bfcb90
 bool Sim::TakeDefaultPoint(Vec3* out)
 {
-    if (this->m_074 != g_defPoint[0] || this->m_078 != g_defPoint[1] || this->m_07c != g_defPoint[2]) {
-        out->x = this->m_074;
-        out->y = this->m_078;
-        out->z = this->m_07c;
-        this->m_074 = g_defPoint[0];
-        this->m_078 = g_defPoint[1];
-        this->m_07c = g_defPoint[2];
+    bool differ = this->m_074 != g_defPoint[0] || this->m_078 != g_defPoint[1] || this->m_07c != g_defPoint[2];
+    if (differ) {
+        *out = *reinterpret_cast<const Vec3*>(&this->m_074);
+        *reinterpret_cast<Vec3*>(&this->m_074) = *reinterpret_cast<const Vec3*>(g_defPoint);
         return true;
     }
     return false;
