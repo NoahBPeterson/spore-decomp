@@ -1304,7 +1304,7 @@ struct EntryArr_s009e_3580 {                                                    
     void Insert(const Entry_s009e_3580* e);                                        // 0x009e4a00
     void Sample(float key, Inner_s009e_3580* out);
 };
-struct ChannelTail { Gait_s009e_3580* b; Gait_s009e_3580* e; Gait_s009e_3580* cap; };                    // +0xa8
+struct ChannelTail { float gain; Gait_s009e_3580* e; Gait_s009e_3580* cap; };                    // +0xa8, the gain a float (Reset stores it with movss)
 struct ChannelHead {                                                    // +0x00 of a channel cell
     float gain;
     bool  on;
@@ -1542,8 +1542,8 @@ struct GaitTable {                                                      // 0x12c
     int        m7c[49];                                                 // +0x7c
     Channel_s009e_4450    channels[24];                                            // +0x140
     Inner_s009e_4450      inner;                                                   // +0x1220
-    void Sample(float t, int lane, bool first, unsigned mask);          // 0x009e4450
     void SampleAt(float, float, float, int, int, int, int lane);        // 0x009e4600
+    void Sample(float t, int lane, bool first, unsigned mask);          // 0x009e4450
 };
 float __stdcall CurveClamp2(float* v);                                  // 0x009dc7a0
 // ---- items of slice s009e4450 end
@@ -1882,31 +1882,29 @@ void __stdcall SampleAt(Val3* out, uint32 index, const ValPath* a, float t, cons
 bool __fastcall FUN_009de630(void* self)
 {
     u32* slot = (u32*)((u8*)self + 0xac);
-    for (i32 pass = 0; pass < 2; ++pass, ++slot) {
-        u32 arr = *slot;
-        if (arr == 0) return false;
-        u8* ap = (u8*)arr;
+    for (i32 pass = 0; pass < 2; ++pass) {
+        u8* ap = (u8*)*slot;
+        if (ap == 0) return false;
         i32 nb = (*(i32*)(ap + 0x24) - *(i32*)(ap + 0x20)) >> 6;
         if (nb == 0) return false;
-        if (nb > 0) {
-            i32* it = (i32*)(*(i32*)(ap + 0x20) + 0x1c);
-            for (i32 i = 0; i < nb; ++i, it += 0x10) {
-                if ((*(it - 5) - *(it - 6)) / 0x44 == 0) return false;
-                if ((*(it)     - *(it - 1)) / 0x58 == 0) return false;
-                if ((*(it + 5) - *(it + 4)) / 0x1c == 0) return false;
-            }
+        i32* it = (i32*)(*(i32*)(ap + 0x20) + 0x1c);
+        for (i32 i = 0; i < nb; ++i, it += 0x10) {
+            if ((*(it - 5) - *(it - 6)) / 0x44 == 0) return false;
+            if ((*(it)     - *(it - 1)) / 0x58 == 0) return false;
+            if ((*(it + 5) - *(it + 4)) / 0x1c == 0) return false;
         }
+        ++slot;
     }
     return true;
 }
-
 // @ 0x009de6e0
 bool __cdecl FUN_009de6e0(Track2* t, void* serializer)
 {
-    i32 n1 = t->ItemCount();
-    i32 n2 = Track2_TotalItems(t);
-    u32 nBlocks = t->mCount;
-    u32 size = (u32)(0x18 + n1 + n2 + (i32)nBlocks * 8 + (i32)nBlocks * 0x7c);
+    i32 items = t->ItemCount();
+    i32 sub = t->TotalItems();
+    i32 rows = t->mCount;
+    i32 blocks = (rows << 3) + rows * 0x7c;
+    u32 size = 0x18 + items + sub + blocks;
 
     u8* p = (u8*)operator_new(size, "Anim/bingr", 0, 0, 0, 0);
     *(u32*)(p + 0x00) = 0x54494147;          // 'GAIT'
@@ -1925,7 +1923,6 @@ bool __cdecl FUN_009de6e0(Track2* t, void* serializer)
     operator_delete__(p);
     return got == (i32)expect;
 }
-
 // @ 0x009de770
 void __stdcall FUN_009de770(u8* begin, u8* end)
 {
@@ -2065,12 +2062,15 @@ template <> void Vec_s009d_e8b0<GaitC_s009d_e8b0>::reserve(int n)
 // @ 0x009df6e0
 template <> GaitA_s009d_e8b0* Vec_s009d_e8b0<GaitA_s009d_e8b0>::allocate_copy(int n, GaitA_s009d_e8b0* first, GaitA_s009d_e8b0* last)
 {
-    GaitA_s009d_e8b0* p = n ? (GaitA_s009d_e8b0*)operator new(n * sizeof(GaitA_s009d_e8b0), "Anim/gait/untagged",
-                                        0, 0, kAllocatorFile, 0xd1) : 0;
-    CopyConstructGaitA(&n, first, last, p, n);
+    GaitA_s009d_e8b0* p = 0;
+    if (n != 0) {
+        p = (GaitA_s009d_e8b0*)operator new(n * sizeof(GaitA_s009d_e8b0), "Anim/gait/untagged",
+                                            0, 0, kAllocatorFile, 0xd1);
+    }
+    int count = n;
+    CopyConstructGaitA(&count, first, last, p, count);
     return p;
 }
-
 // @ 0x009df800
 template <> void Vec_s009d_e8b0<GaitItem>::reserve(int n)
 {
@@ -2302,7 +2302,9 @@ void Vec0C::resize(uint32 n, const Elem0C& value)
 Elem0CS* Vec0CS::insert(Elem0CS* position, const Elem0CS& value)
 {
     int i = (int)(position - mpBegin);
-    if (position == mpEnd && mpEnd != mpCapacity) {
+    if (position != mpEnd || mpEnd == mpCapacity) {
+        DoInsertValue(position, value);
+    } else {
         Elem0CS* p = mpEnd;
         mpEnd = mpEnd + 1;
         if (p != 0) {
@@ -2310,27 +2312,8 @@ Elem0CS* Vec0CS::insert(Elem0CS* position, const Elem0CS& value)
             p->b = value.b;
             p->c = value.c;
         }
-        return mpBegin + i;
     }
-    DoInsertValue(position, value);
     return mpBegin + i;
-}
-
-// 0x009e0b90: not byte-exact; the byte-exact version is the lifted one in match/slices/s009e0b90/s009e0b90.cpp
-void __stdcall DestroyRangeA4n(ElemA4* first, ElemA4* last)
-{
-    if (first >= last)
-        return;
-    uint32 count = ((uint32)((char*)last - (char*)first) - 1) / 0xa4 + 1;
-    do {
-        first->v24.DestroyRange(first->v24.mpBegin, first->v24.mpEnd);
-        if (first->v24.mpBegin && ((int*)first->v24.mpBegin)[-1] != 0)
-            operator delete[](first->v24.mpBegin);
-        if (first->v10.mpBegin && ((int*)first->v10.mpBegin)[-1] != 0)
-            operator delete[](first->v10.mpBegin);
-        ++first;
-        --count;
-    } while (count != 0);
 }
 
 // @ 0x009e0cd0
@@ -2407,16 +2390,20 @@ void Outer::PushFlag(bool flag)
 // @ 0x009e1030
 Gait_s009e_0d90::Gait_s009e_0d90()
 {
-    float f = g_gait_default_id;
-    id = (int)f;
-    CopyA(a.e, a.e, a.b);
-    a.e += a.e - a.b;
-    CopyB(b.e, b.e, b.b);
-    b.e += b.e - b.b;
-    CopyC(c.e, c.e, c.b);
-    c.e += c.e - c.b;
+    GaitA_s009e_0d90* ba = a.b;
+    GaitA_s009e_0d90* ea = a.e;
+    CopyA(ea, ea, ba);
+    a.e += ea - ba;
+    GaitB_s009e_0d90* bb = b.b;
+    GaitB_s009e_0d90* eb = b.e;
+    CopyB(eb, eb, bb);
+    b.e += eb - bb;
+    GaitC_s009e_0d90* bc = c.b;
+    GaitC_s009e_0d90* ec = c.e;
+    CopyC(ec, ec, bc);
+    c.e += ec - bc;
+    id = (int)g_gait_default_id;
 }
-
 // @ 0x009e1100
 Gait_s009e_0d90::Gait_s009e_0d90(const Gait_s009e_0d90& o)
 {
@@ -2920,7 +2907,7 @@ Channel::Channel()
     *(ChannelHead*)this = head;
     Inner_s009e_3580 def;
     in = def;
-    tail.b = 0;
+    tail.gain = 0.0f;
     tail.e = 0;
     tail.cap = 0;
 }
@@ -2932,10 +2919,17 @@ void Channel::Reset()
     *(ChannelHead*)this = head;
     Inner_s009e_3580 def;
     in = def;
-    tail.b = 0;
-    if (tail.e) tail.e = 0;
-    if (tail.cap) tail.cap = 0;
+    tail.gain = 0.0f;
+    {
+        Gait_s009e_3580* e = tail.e;
+        if (e != 0) tail.e = 0;
+    }
+    {
+        Gait_s009e_3580* cap = tail.cap;
+        if (cap != 0) tail.cap = 0;
+    }
 }
+// @ 0x009e3ec0
 
 // @ 0x009e3ec0
 gcmddTable::gcmddTable()
@@ -3005,20 +2999,24 @@ Inner_s009e_3580::Inner_s009e_3580(const Inner_s009e_3580& o)
 }
 
 // @ 0x009e4170
-void EntryConstructN(Entry_s009e_3580* dst, unsigned n, const Entry_s009e_3580* src)
+void EntryConstructN(Entry_s009e_4450* dst, unsigned n, const Entry_s009e_4450* src, int extra)
 {
-    for (; n != 0; n--, dst++) {
-        if (dst) {
-            dst->key = src->key;
-            dst->in.items.b = dst->in.items.e = dst->in.items.cap = 0;
-            dst->in.gaits.b = dst->in.gaits.e = dst->in.gaits.cap = 0;
-            dst->in.Assign(&src->in);
-            dst->in.AssignItems(&src->in);
-            if (g_1515dc) dst->in.AssignGaits(&src->in);
+    for (Entry_s009e_4450* p = dst; n > 0; --n, ++p) {
+        if (p) {
+            p->key = src->key;
+            p->in.items.b = 0;
+            p->in.items.e = 0;
+            p->in.items.cap = 0;
+            p->in.gaits.b = 0;
+            p->in.gaits.e = 0;
+            p->in.gaits.cap = 0;
+            ((Inner_s009d_b6d0*)&p->in)->Assign((const Inner_s009d_b6d0*)&src->in);
+            p->in.AssignItems(&src->in);
+            if (g_1515dc) p->in.AssignGaits(&src->in);
         }
     }
+    (void)extra;
 }
-
 // @ 0x009e41e0
 void EntryAssignRange(Entry_s009e_3580* first, Entry_s009e_3580* last, Entry_s009e_3580* dst)
 {
@@ -3035,19 +3033,18 @@ void EntryAssignRange(Entry_s009e_3580* first, Entry_s009e_3580* last, Entry_s00
 }
 
 // @ 0x009e4260
-Entry_s009e_3580* EntryCopy(Entry_s009e_3580* first, Entry_s009e_3580* last, Entry_s009e_3580* dst)
+Entry_s009e_4450* EntryCopy(Entry_s009e_4450* first, Entry_s009e_4450* last, Entry_s009e_4450* dst)
 {
-    for (; first != last; first++, dst++) {
+    for (; first != last; dst++, first++) {
         dst->key = first->key;
         if (&dst->in != &first->in) {
-            dst->in.Assign(&first->in);
+            ((Inner_s009d_b6d0*)&dst->in)->Assign((const Inner_s009d_b6d0*)&first->in);
             dst->in.AssignItems(&first->in);
             if (g_1515dc) dst->in.AssignGaits(&first->in);
         }
     }
     return dst;
 }
-
 // @ 0x009e42d0
 Entry_s009e_3580* EntryCopyBackward(Entry_s009e_3580* first, Entry_s009e_3580* last, Entry_s009e_3580* dstEnd)
 {
@@ -3090,7 +3087,7 @@ void GaitTable::Sample(float t, int lane, bool first, unsigned mask)
     if (mGroups <= 0) return;
 
     CurveNode** pp = &mCurves[0][lane];
-    Channel_s009e_4450*    ch = channels + lane;
+    Channel_s009e_4450* ch = channels + lane;
     int k = 0;
     do {
         CurveNode* node = *pp;
@@ -3128,10 +3125,9 @@ void GaitTable::Sample(float t, int lane, bool first, unsigned mask)
 // @ 0x009e4600
 void GaitTable::SampleAt(float a0, float a1, float a2, int a3, int a4, int a5, int lane)
 {
-    float v = CurveClamp2(&a0);
-    Sample(v, lane, false, 0);
+    float clamped = CurveClamp2(&a0);
+    Sample(clamped, lane, 0, 0);
 }
-
 // @ 0x009e4630
 VecEntry::VecEntry(unsigned n, const Entry_s009e_4450& v)
 {
@@ -3146,12 +3142,11 @@ VecEntry::VecEntry(unsigned n, const Entry_s009e_4450& v)
     e = p;
     {
         Entry_s009e_4450 def;
-        int extra;
-        EntryConstructN(b, n, &def, extra);
+        EntryConstructN(b, n, &def, 0);
+        e = b;
+        e += n;
     }
-    e = b + n;
 }
-
 // @ 0x009e47c0
 void VecEntry::realloc_insert(Entry_s009e_4450* pos, const Entry_s009e_4450& value)
 {

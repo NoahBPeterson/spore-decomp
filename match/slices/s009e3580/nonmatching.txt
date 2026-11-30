@@ -33,7 +33,6 @@
 
 009e41e0 97 EntryAssignRange: complete; forward range assignment, `dst->key = first->key; if (&dst->in != &first->in) { Assign; AssignItems; if (g_1515dc) AssignGaits; }`. Differences: the loop head is laid out as a `for` with an extra test instead of the original's bottom-tested loop and ecx is reloaded before AssignItems (same-TU issue), 105 vs 128 B. difftest verdict UNSUPPORTED (0/400 valid inputs: the harness cannot build a valid non-overlapping Entry range pair; all tries fault in the pool).
 
-009e4260 59 EntryCopy: complete; the same forward copy as EntryAssignRange but returning the final dst pointer. Differences: ecx reload before AssignItems (same-TU issue) and a different rotation of the loop, 109 vs 107 B. difftest verdict WEAK (97/400 valid inputs, 17.9% coverage, no mismatch).
 
 
 009e4350 138 Inner::Inner(int,int): complete; `*this = Inner(); f8 = index; items.reserve(count); Item def = {0.0f, 0.5f, 0}; items.resize(count, def); if (g_1515dc) gaits.reserve(count);`. Differences: the temporary Inner is zeroed through a different store order and ecx is reloaded before the AssignItems/AssignGaits calls inside the inlined operator= (same-TU issue), 251 vs 249 B. difftest verdict PASS (254/400 valid inputs, 87.5% coverage).
