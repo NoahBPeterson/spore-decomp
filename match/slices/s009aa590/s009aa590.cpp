@@ -483,7 +483,7 @@ bool __cdecl F9aa440(Obj* o, Elem* e);
 // @ 0x009AA950
 void __cdecl CollectBits(Obj* o, int* outCount, uint32_t* bits)
 {
-    bits[0] = 0; bits[1] = 0; bits[2] = 0; bits[3] = 0; bits[4] = 0; bits[5] = 0; bits[6] = 0; bits[7] = 0;
+    memset(bits, 0, 32);
     uint32_t i = 0;
     *outCount = 0;
     int n = (int)((char*)o->end - (char*)o->begin) / 700;

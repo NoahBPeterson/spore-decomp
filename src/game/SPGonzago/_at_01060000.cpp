@@ -153,7 +153,8 @@ u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
     char* p19c = *(char**)(p + 0x19c);
     void* noun = *(void**)(p19c + 0x17c);
     char* mgr = (char*)FUN_00b3d3f0();
-    FUN_00e30a60(*(void**)(mgr + 0x5c), noun);
+    typedef void (__thiscall* Fn_cdecl1)(void*, void*);
+    ((Fn_cdecl1)FUN_00e30a60)(*(void**)(mgr + 0x5c), noun);
     char* nd = *(char**)((char*)arg2 + 0x10);
     char* old = *(char**)(p + 0x19c);
     if (nd != old) {
@@ -165,10 +166,12 @@ u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
         (*(void(__thiscall**)(char*))(*(void***)old + 1))(old);
       }
     }
-    FUN_01063f70(p - 0xc, 0);
+    typedef void (__thiscall* Fn_cdecl0)(void*);
+    ((Fn_cdecl0)FUN_01063f70)(p - 0xc);
     return 1;
   }
-  return (u8)(u32)FUN_00e18600(p, (void*)tag, arg2);
+  typedef void* (__thiscall* Fn_cdecl2)(void*, void*, void*);
+  return (u8)(u32)((Fn_cdecl2)FUN_00e18600)(p, (void*)tag, arg2);
 }
 
 // @ 0x01064080

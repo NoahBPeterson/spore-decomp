@@ -4,3 +4,4 @@ slices/s00ae3ed0/s00ae3ed0.cpp  ?InitMarkerNode@tMarkerNode@SP@@QAEPAU12@XZ  00a
 slices/s00ae3ed0/s00ae3ed0.cpp  ?AllocMarkerNode@tMarkerList@SP@@QAEPAUtMarkerNode@2@XZ  00ae43a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ae3ed0/s00ae3ed0.cpp  ?ReleaseMarkerNode@tMarkerNode@SP@@QAEXXZ  00ae42a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ae3ed0/s00ae3ed0.cpp  ?FreeMarkerNodeRange@@YGXPAUtMarkerNode@SP@@0@Z  00ae4930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00ae3ed0/s00ae3ed0.cpp  ?FindMarkerNear@cGameplayMarkerView@SP@@QAEPAUtMarkerNode@2@PAMM@Z  00ae41b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
