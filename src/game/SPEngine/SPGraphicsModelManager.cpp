@@ -2792,6 +2792,11 @@ struct SlotList {
 };
 struct Pair8_s0074_b170 { uint32_t a, b; };
 struct Vec8Ins {
+    Pair8_s0074_b170* mBegin;      // +0
+    Pair8_s0074_b170* mEnd;        // +4
+    Pair8_s0074_b170* mCapacity;   // +8
+    uint32_t mPad0c;               // +0xc
+    Pair8_s0074_b170* mStorage;    // +0x10 (never freed)
     void Insert(void* pos, void* val);
 };
 // ---- items of slice s0074b170 end
@@ -3192,15 +3197,17 @@ void SortAscGuarded(Pair8* first, Pair8* last)
 void SortAscUnguarded(Pair8* first, Pair8* last)
 {
     for (Pair8* current = first; current != last; ++current) {
+        uint32_t val = current->val;
+        float key = current->key;
         Pair8* end = current;
         Pair8* prev = current - 1;
-        Pair8 value = *current;
-        while (value.key < prev->key) {
+        while (key < prev->key) {
             *end = *prev;
             --end;
             --prev;
         }
-        *end = value;
+        end->val = val;
+        end->key = key;
     }
 }
 
@@ -6227,32 +6234,32 @@ void SP::cModelWorld_s0074_b170_s0074_b170::SetInWorld(ListNodeTail* n, bool b)
 {
     if (mWorldType == 0)
         return;
-    if (((n->mFlags >> 0xf) & 1) == (uint32_t)b)
+    bool cur = ((n->mFlags >> 0xf) & 1) != 0;
+    if (cur == b)
         return;
     ListNode_s0074_b170_s0074_b170* node = (ListNode_s0074_b170_s0074_b170*)((char*)n - 8);
-    ListLink* prev = node->mLink.mPrev;
-    ListLink* next = node->mLink.mNext;
+    ListLink* pLink = &node->mLink;
+    ListLink* prev = pLink->mPrev;
+    ListLink* next = pLink->mNext;
     next->mPrev = prev;
     prev->mNext = next;
-    node->mLink.mPrev = 0;
-    node->mLink.mNext = 0;
+    pLink->mPrev = 0;
+    pLink->mNext = 0;
     if (b) {
-        node->mLink.mNext = mListA.mNext;
-        node->mLink.mPrev = &mListA;
-        mListA.mNext = &node->mLink;
-        node->mLink.mNext->mPrev = &node->mLink;
+        pLink->mNext = mListA.mNext;
+        pLink->mPrev = &mListA;
+        mListA.mNext = pLink;
+        pLink->mNext->mPrev = pLink;
         AddAttachments(node);
-    } else {
-        node->mLink.mNext = mListB.mNext;
-        node->mLink.mPrev = &mListB;
-        mListB.mNext = &node->mLink;
-        node->mLink.mNext->mPrev = &node->mLink;
-        ShutdownModel(node);
-    }
-    if (b)
         n->mFlags |= 0x8000;
-    else
+    } else {
+        pLink->mNext = mListB.mNext;
+        pLink->mPrev = &mListB;
+        mListB.mNext = pLink;
+        pLink->mNext->mPrev = pLink;
+        ShutdownModel(node);
         n->mFlags &= 0xffff7fff;
+    }
 }
 
 // @ 0x0074b760
@@ -6417,37 +6424,35 @@ void Vec8Ins::Insert(void* pos_, void* val_)
 {
     char* self = (char*)this;
     Pair8_s0074_b170* end = *(Pair8_s0074_b170**)(self + 4);
-    if (end != *(Pair8_s0074_b170**)(self + 8)) {
-        Pair8_s0074_b170* position = (Pair8_s0074_b170*)pos_;
-        const Pair8_s0074_b170* value = (const Pair8_s0074_b170*)val_;
-        const Pair8_s0074_b170* pValue = value;
-        if (pValue >= position && pValue < end)
-            ++pValue;
-        if (end)
-            *end = end[-1];
-        Pair8_s0074_b170* src = end - 1;
-        Pair8_s0074_b170* dst = end;
-        while (src != position) {
-            --src; --dst;
-            *dst = *src;
-        }
-        *position = *pValue;
-        *(Pair8_s0074_b170**)(self + 4) = end + 1;
+    if (end == *(Pair8_s0074_b170**)(self + 8)) {
+        int nPrev = (int)(end - *(Pair8_s0074_b170**)self);
+        int nNew = (nPrev > 0) ? nPrev * 2 : 1;
+        Pair8_s0074_b170* pNew = nNew ? (Pair8_s0074_b170*)eastl_alloc((uint32_t)(nNew * 8), "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        Pair8_s0074_b170* p = (Pair8_s0074_b170*)FUN_0099efa0((char*)*(Pair8_s0074_b170**)self, (char*)pos_, (char*)pNew);
+        if (p)
+            *p = *(const Pair8_s0074_b170*)val_;
+        Pair8_s0074_b170* pEnd = (Pair8_s0074_b170*)FUN_0099efa0((char*)pos_, (char*)end, (char*)(p + 1));
+        Pair8_s0074_b170* begin0 = *(Pair8_s0074_b170**)self;
+        if (begin0 && begin0 != *(Pair8_s0074_b170**)(self + 0x10))
+            eastl_dealloc(begin0);
+        *(Pair8_s0074_b170**)self = pNew;
+        *(Pair8_s0074_b170**)(self + 4) = pEnd;
+        *(Pair8_s0074_b170**)(self + 8) = pNew + nNew;
         return;
     }
-    int nPrev = (int)(*(Pair8_s0074_b170**)(self + 4) - *(Pair8_s0074_b170**)self);
-    int nNew = (nPrev > 0) ? nPrev * 2 : 1;
-    Pair8_s0074_b170* pNew = nNew ? (Pair8_s0074_b170*)eastl_alloc((uint32_t)(nNew * 8), "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    Pair8_s0074_b170* p = (Pair8_s0074_b170*)FUN_0099efa0((char*)*(Pair8_s0074_b170**)self, (char*)pos_, (char*)pNew);
-    if (p)
-        *p = *(const Pair8_s0074_b170*)val_;
-    Pair8_s0074_b170* pEnd = (Pair8_s0074_b170*)FUN_0099efa0((char*)pos_, (char*)*(Pair8_s0074_b170**)(self + 4), (char*)(p + 1));
-    Pair8_s0074_b170* begin0 = *(Pair8_s0074_b170**)self;
-    if (begin0 && begin0 != *(Pair8_s0074_b170**)(self + 0x10))
-        eastl_dealloc(begin0);
-    *(Pair8_s0074_b170**)self = pNew;
-    *(Pair8_s0074_b170**)(self + 4) = pEnd;
-    *(Pair8_s0074_b170**)(self + 8) = pNew + nNew;
+    Pair8_s0074_b170* position = (Pair8_s0074_b170*)pos_;
+    const Pair8_s0074_b170* pValue = (const Pair8_s0074_b170*)val_;
+    if (pValue >= position && pValue < end)
+        ++pValue;
+    *end = end[-1];
+    Pair8_s0074_b170* cur = end;
+    Pair8_s0074_b170* src = end - 1;
+    while (src != position) {
+        --src; --cur;
+        *cur = *src;
+    }
+    *position = *pValue;
+    *(Pair8_s0074_b170**)(self + 4) = end + 1;
 }
 
 // @ 0x0074c020
@@ -6563,22 +6568,16 @@ void cModelWorld_s0074_c260::ScheduleForLoad(ModelEntry* entry, RefCounted* mode
 // @ 0x0074ca70
 bool VecInt::remove_first(int v)
 {
-    int n = (int)((char*)end - (char*)begin) >> 2;
-    if (n > 0) {
-        int i = 0;
-        int* p = begin;
-        do {
-            if (*p == v) {
-                int* dst = begin + i;
-                int* src = dst + 1;
-                if (src < end)
-                    memmove_(dst, src, (unsigned)((char*)end - (char*)src));
-                end = (int*)((char*)end - 4);
-                return true;
-            }
-            ++i;
-            ++p;
-        } while (i < n);
+    int n = (int)(end - begin);
+    for (int i = 0; i < n; ++i) {
+        if (begin[i] == v) {
+            int* dst = begin + i;
+            int* src = dst + 1;
+            if (src < end)
+                memmove_(dst, src, (unsigned)((char*)end - (char*)src));
+            end = (int*)((char*)end - 4);
+            return true;
+        }
     }
     return false;
 }
@@ -7077,7 +7076,16 @@ void EditorResource::RemoveListener(unsigned key)
 {
     ListenerMap::iterator it = mListeners.find(key);
     if (it.mpNode != mListeners.end().mpNode)
-        mListeners.erase(it);
+    {
+        RBNodeBase* node = it.mpNode;
+        ((MapNode*)node)->mpValue->Notify();
+        --mListeners.mnSize;
+        RBTreeIncrement(node);
+        RBTreeErase(node, &mListeners.mAnchor);
+        IListenerV* pRelease = ((MapNode*)node)->mpValue;
+        if (pRelease) pRelease->Release();
+        EASTL_allocator_deallocate(node);
+    }
 }
 
 // @ 0x0074f1a0
@@ -7437,19 +7445,6 @@ void dtor_503a0(void* self)
 // @ 0x007505a0
 void preload_505a0(void* self)
 { (void)self; }
-
-// @ 0x00750780
-void MW6::AddOccluder(int* src, float f)
-{
-    uint32_t tmp[4];
-    int idx = vec.create(tmp);
-    char* base = (char*)vec.mBegin;
-    int off = idx * 0x14;
-    *(int*)(base + off + 4) = src[0];
-    *(int*)(base + off + 8) = src[1];
-    *(int*)(base + off + 0xc) = src[2];
-    *(float*)((char*)vec.mBegin + off + 0x10) = f;
-}
 
 // @ 0x007507e0
 namespace SP {
