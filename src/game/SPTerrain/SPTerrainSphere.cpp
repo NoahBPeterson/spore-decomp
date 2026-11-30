@@ -5155,7 +5155,11 @@ void __fastcall FUN_00f98800(TerrainSphere* self, void* dummy, Vec3* out, Vec3* 
 // @ 0x00f98890
 void __fastcall FUN_00f98890(TerrainSphere* self, void* dummy, int unused, Vec3* p, float w)
 {
-    Vec4 v = {p->x, p->y, p->z, w};
+    float x = p->x;
+    float y = p->y;
+    float z = p->z;
+    _ReadWriteBarrier();
+    Vec4 v = {x, y, z, w};
     self->mTarget = v;
 }
 

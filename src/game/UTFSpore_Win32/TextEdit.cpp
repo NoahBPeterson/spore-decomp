@@ -2088,9 +2088,14 @@ uint32_t __thiscall WinText::m_989500(uint32_t p2, uint32_t p3)
 void __thiscall WinText::m_989660(uint8_t p2)
 {
     uint8_t b;
-    if (F(this, 0x2c) & 1) b = p2; else b = 0;
+    if ((F(this, 0x2c) & 1) == 0) {
+        b = 0;
+    } else {
+        _ReadWriteBarrier();
+        b = p2;
+    }
     if (F(this, 0x214) & 0x21) b = 0;
-    Iface* sub = (Iface*)((uint8_t*)this + 4);
+    Iface* __restrict sub = (Iface*)((uint8_t*)this + 4);
     if (!sub->s63(0)) {
         b = 0;
     }
