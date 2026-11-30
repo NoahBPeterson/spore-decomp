@@ -10,5 +10,4 @@
 00dfc500  143  Big::Check string filter loop: complete; differs in loop/register schedule
 00dfb5b0 279 nonmatching: state-name label builder; 143 vs 361 bytes. Names table and wstring construction present; static-string lazy init / sprintf varargs approximated. difftest UNSUPPORTED (0/400 valid; fault(read)=197, _decode_pointer=104, fault(write)=87); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 00dfb9c0 119 nonmatching: Big::Init; 244 vs 241 bytes. All stores and callee calls present; two-vtable store sequence and base-ctor call approximated. difftest FAIL 5/5 (execution fault at 00f257b7); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast.
-00dfbac0 207 nonmatching: Big::Destroy; 195 vs 158 bytes. Member destruction order present; wstring cap test and base vptr store approximated. difftest FAIL 1/249 (execution fault at 00926fe0, i.e. only one input diverges); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 00dfbd70 534 nonmatching: Big::Update; 605 vs 648 bytes. All paths and vcalls present; vector<Key> insert/copy helper arguments guessed. difftest UNSUPPORTED (0/400 valid; fault(read)=263, fault(write)=102); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast.
