@@ -23,7 +23,6 @@
                  reloaded from the argument slot, and cold-return placement.
                  cl folds the two arms.
 00989500   115   JumpTable case dispatch; cl emits a different jump-table layout.
-00989660    40   bl-mask computation (`and 1 / neg / sbb` vs `xor bl,bl` arms) and
                  esi/edi choice for `this`.
                  loop only: cl folds the two pointers into one induction variable.
                  cl picks eax,edx,ecx (identical body).

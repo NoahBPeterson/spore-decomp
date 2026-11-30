@@ -11361,8 +11361,9 @@ void cResizableObjectPoolT::ReleaseSlot(uint32_t index)
     cPoolSlot* slot = (cPoolSlot*)(mpBegin_00 + index * kPoolSlotStride);
 
     slot->mObject.FUN_vtbl0(0);
-    slot->mLink_00 = (slot->mLink_00 & 0xc0000000) |
-                     (mFreeHead_18 & 0x3fffffff) | 0x80000000;
+    uint32_t freeHead = *(volatile uint32_t*)&mFreeHead_18;
+    slot->mBits.mNext = freeHead;
+    slot->mBits.mFree = 1;
     mFreeHead_18 = index;
     if (mIndex_14 == index)
         mIndex_14 = FUN_00daed20(index);
