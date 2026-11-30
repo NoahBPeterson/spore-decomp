@@ -894,11 +894,24 @@ struct Simulator_cObstacle {
     void* AllocNode2(int* src);   // 0xb74bc0
     void FUN_00b73f30(float f, int arg);   // 0xb73f30
 };
+struct HashNode2 {
+    unsigned int mKey0;              // +0x00
+    unsigned int mKey1;              // +0x04
+    char         mPad08[0x10 - 0x08];
+    HashNode2*   mpNext;             // +0x10
+};
+struct Hashtable2Impl {
+    char         mPad00[4];
+    int*         mpBuckets;          // +0x04
+    unsigned int mnBucketCount;      // +0x08
+};
 struct Hashtable2 {
     int mPad;                 // +0x00
     int* mBegin;              // +0x04
     int mCount;               // +0x08
     int* Find(int* out, unsigned int* key);   // 0xb746a0
+    HashNode2* FindNode(HashNode2** bucket, unsigned int* key);
+    HashNode2* EndNode();
 };
 struct Hashtable3 {
     int* Find(int* out, unsigned int* key);   // 0xb74740
@@ -1291,7 +1304,9 @@ struct HashTable {      // eastl fixed hashtable header (full object is 0x43c by
     u32      mElementCount;      // +0x0c
     void Insert(HtResult* out, HtEntry* e, TrueTag t);       // 0x00b75240 thiscall ret 0xc
     void Erase(HtResult* out, HtIter first, HtIter last); // 0x00b764e0 thiscall ret 0x14
-    HtRange* Find(HtRange* out, const u32* pKey);           // 0x00b746a0 thiscall ret 8
+    HtResult* Find(HtResult* out, const u32* pKey);         // 0x00b746a0 thiscall ret 8
+    HtResult* EndResult(HtResult* out);
+    HtResult* FoundResult(HtResult* out, HtNode** bucket, HtNode* node);
     void clear(HtNode** pBuckets, u32 bucketCount);         // 0x00b759b0 thiscall ret 8
     void Rehash(u32 bucketCount);                           // 0x00b5d220 thiscall ret 4
     // eastl::hashtable<...>::hashtable(...) as instantiated for the fixed-pool table
@@ -2118,7 +2133,7 @@ class cSPUIPieMenuItemWinProc { public:
     bool   bButtonClicked;      // +0x14
     void*  mpHighlightCallback; // +0x18
 
-    void Hide();                // 0x00818330
+    virtual void Hide();        // 0x00818330
     bool ContainsWindow(void* hwnd); // 0x00818370
     void SetItemTextColor(int id, int color); // 0x00b7c8d0
 };
@@ -3119,17 +3134,16 @@ void cOwner::RemoveFeedback(IStream* pStream)
     if (pKey)
         ((IStream*)pKey)->AddRefSlot();        // 0xbc/4 = 47
 
-    uint32_t key = (uint32_t)pKey;
-    FeedbackNode* it;
-    TreeFind(&it, &mFeedback, &key);
+    FeedbackIterator it;
+    ((RBTreeFind*)&mFeedback)->find((void**)&it, (void**)&pKey);
 
     if (pKey)
         ((IStream*)pKey)->ReleaseSlot();       // 0xc0/4 = 48
 
-    if (it != (FeedbackNode*)&mFeedback.mAnchor) {
-        void* pNoun = it->mpEvent;
+    if (it.mpNode != (eastl::rbtree_node_base*)&mFeedback.mAnchor) {
+        void* pNoun = ((FeedbackNode*)it.mpNode)->mpEvent;
         SP_NounManager()->RemoveNoun(pNoun);
-        TreeErase(&it, it);
+        ((MotiveMap*)&mFeedback)->erase(it);
     }
 }
 
@@ -3682,6 +3696,7 @@ Node1c* __stdcall FUN_00b73010(const Key24* src)
 }
 
 // @ 0x00b73200
+struct K12f { float a, b, c; };
 void FUN_00b73200(K12* first, K12* last, Pred12 pred)
 {
     if (first == last)
@@ -3690,17 +3705,22 @@ void FUN_00b73200(K12* first, K12* last, Pred12 pred)
     if (iSorted == last)
         return;
     do {
-        K12 temp = *iSorted;
+        K12f temp;
+        temp.a = ((K12f*)iSorted)->a;
+        temp.b = ((K12f*)iSorted)->b;
+        temp.c = ((K12f*)iSorted)->c;
         K12* iNext = iSorted;
         if (iSorted != first) {
+            K12* p = iSorted;
             do {
-                if (!pred(&temp, iNext - 1))
+                if (!pred((const K12*)&temp, iNext - 1))
                     break;
-                *iNext = *(iNext - 1);
+                K12 v = *(K12*)(iNext - 1);
+                *iNext = v;
                 --iNext;
             } while (iNext != first);
         }
-        *iNext = temp;
+        *(K12*)iNext = *(K12*)&temp;
         ++iSorted;
     } while (iSorted != last);
 }
@@ -4211,37 +4231,37 @@ void __stdcall FUN_00b74590(int self)
 }
 
 // @ 0x00b746a0
-int* Hashtable2::Find(int* out, unsigned int* key)
+HtResult* HashTable::Find(HtResult* out, const u32* pKey)
 {
-    int* bucket = (int*)(*(int*)((char*)this + 4) + (*key % *(unsigned int*)((char*)this + 8)) * 4);
-    unsigned int* node = (unsigned int*)*bucket;
-    if (node != 0) {
-        do {
-            if (key[0] == node[0] && key[1] == node[1]) {
-                unsigned int* nx = (unsigned int*)node[4];
-                while (nx != 0 && key[0] == nx[0] && key[1] == nx[1])
-                    nx = (unsigned int*)nx[4];
-                int* slot = bucket;
-                if (nx == 0) {
-                    slot = bucket + 1;
-                    while (*slot == 0) slot++;
-                    nx = (unsigned int*)*slot;
-                }
-                out[1] = (int)bucket;
-                out[0] = (int)node;
-                out[2] = (int)nx;
-                out[3] = (int)slot;
-                return out;
-            }
-            node = (unsigned int*)node[4];
-        } while (node != 0);
+    const u32 key0 = pKey[0];
+    const u32 key1 = pKey[1];
+    HtNode** const bucket = mpBucketArray + (key0 % mBucketCount);
+    HtNode* node = *bucket;
+    if (node == 0) {
+        out->it.bucket = bucket;
+        out->it.node = node;
+        return out;
     }
-    int* endb = (int*)(*(int*)((char*)this + 4) + *(int*)((char*)this + 8) * 4);
-    int v = *endb;
-    out[0] = v;
-    out[1] = (int)endb;
-    out[2] = v;
-    out[3] = (int)endb;
+    for (;;) {
+        if (key0 == node->lo && key1 == node->hi)
+            break;
+        if (node->next == 0)
+            break;
+        node = node->next;
+    }
+    if (key0 == node->lo && key1 == node->hi) {
+        HtNode* next = node->next;
+        while (next != 0 && key0 == next->lo && key1 == next->hi)
+            next = next->next;
+        if (next == 0) {
+            HtNode** slot = bucket + 1;
+            while (*slot == 0) ++slot;
+            next = *slot;
+        }
+        node = next;
+    }
+    out->it.bucket = bucket;
+    out->it.node = node;
     return out;
 }
 
@@ -4672,13 +4692,16 @@ void f_00b753b0(void* stream, Tbl* table)
 }
 
 // @ 0x00b754d0
-void f_00b754d0(V3* begin, V3* last, V3* end, CmpV3 cmp)
+void f_00b754d0(V3* last, V3* end, V3* begin, CmpV3 cmp)
 {
+    V3* i;
+    V3 v;
     FUN_00b74c50(begin, last, cmp);
-    for (V3* p = last; p < end; ++p) {
-        if (cmp(p, begin)) {
-            V3 v = *p;
-            *p = *begin;
+    for (i = last; i < end; ++i) {
+        if (cmp(i, begin)) {
+            v = *i;
+            V3 t(*begin);
+            *i = t;
             FUN_00b737d0(begin, 0, (int)(last - begin), 0, v, cmp);
         }
     }
@@ -4686,9 +4709,9 @@ void f_00b754d0(V3* begin, V3* last, V3* end, CmpV3 cmp)
 }
 
 // @ 0x00b75570
-void f_00b75570(V3* p1, V3* end1, V3* p2, V3* end2, V3* dst, CmpV3 cmp)
+void f_00b75570(V3* p1, V3* first, V3* p2, V3* last, V3* dst, CmpV3 cmp)
 {
-    while (p1 != end1 && p2 != end2) {
+    while (p1 != first && p2 != last) {
         if (cmp(p2, p1)) {
             *dst = *p2;
             ++p2;
@@ -4698,12 +4721,12 @@ void f_00b75570(V3* p1, V3* end1, V3* p2, V3* end2, V3* dst, CmpV3 cmp)
         }
         ++dst;
     }
-    while (p1 != end1) {
+    while (p1 != first) {
         *dst = *p1;
         ++p1;
         ++dst;
     }
-    while (p2 != end2) {
+    while (p2 != last) {
         *dst = *p2;
         ++p2;
         ++dst;
@@ -4776,16 +4799,16 @@ void f_00b75750(int* begin, int* end, PosV3 pos)
 // @ 0x00b757b0
 void f_00b757b0(int* begin, int* end, V3 pos)
 {
-    int n = (int)(end - begin);
+    ptrdiff_t n = end - begin;
     if (n <= 1)
         return;
-    int* p = end - 1;
+    int* p = end;
     do {
+        --p;
         int v = *p;
         *p = *begin;
-        FUN_00b74d60(begin, 0, n - 1, 0, v, pos);
-        --p;
-        n = (int)((char*)p - (char*)begin) / 4 + 1;
+        FUN_00b74d60(begin, 0, n - 1, 0, v, *(PosV3*)&pos);
+        n = p - begin;
     } while (n > 1);
 }
 
@@ -5765,9 +5788,9 @@ void Spawner::ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi)
     range.last         = last;
 
     if (keyLo | keyHi) {
-        HtRange found;
+        HtResult found;
         pTable->Find(&found, &keyLo);
-        range = found;
+        range.first = found.it;
     }
 
     for (HtIter it = range.first; it.node != range.last.node; ) {
@@ -7460,11 +7483,11 @@ void __cdecl PieMenuAcceptCallback(int param, int unused, char condition)
 void __cdecl cSPPieMenu_ReleaseAndInput(int param)
 {
     cSPUIPieMenuItemWinProc* p = g_pPieWinProc;
-    if (p) Vv0(p, 0x00);
+    if (g_pPieWinProc) Vv0(g_pPieWinProc, 0x00);
     void* gm = SP_GameInputManager();
     Vv2(gm, 0x64, param, 1);
     if (g_pPieWinProc && p == g_pPieWinProc) {
-        p->Hide();
+        FUN_00818330();
         Vv0(g_pPieWinProc, 0x24);
         cSPUIPieMenuItemWinProc* q = g_pPieWinProc;
         if (q) {
