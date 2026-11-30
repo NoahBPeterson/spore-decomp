@@ -33,3 +33,4 @@
 ../src/game/SPGonzago/SPNest.cpp  ?InitEggAttributes@Simulator@@YAXXZ  0134cf40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?ClearLocationStatus@cHerd_s00c6_a550@SP@@QAEHH@Z  00c6ac90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?UnbrokenEggsInNest@cHerd_s00c6_a550@SP@@QAE_NXZ  00c6ac40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?OnAnimalRemoved@cHerd_s00c6_a550@SP@@QAEXPAX@Z  00c6b440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

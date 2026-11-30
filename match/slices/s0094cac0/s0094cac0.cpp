@@ -333,20 +333,24 @@ notFound:
 }
 
 // @ 0x0094d230
+extern "C" void FUN_009222a0();     // MutexLike constructor (0x9222a0)
 void* LayoutCache::Ctor()
 {
     char* s = (char*)this;
     *(int*)(s + 0x00) = 0;
     *(unsigned*)(s + 0x04) = 0x2710;
     *(unsigned*)(s + 0x08) = 0x1b7740;
-    *(void**)(s + 0x10) = s + 0x10;
-    *(void**)(s + 0x14) = s + 0x10;
+    *(volatile unsigned*)(s + 0x14) = 0;
+    volatile void** anchor = (volatile void**)(s + 0x10);
+    anchor[2] = 0;
+    anchor[3] = 0;
     *(int*)(s + 0x18) = 0;
     *(unsigned char*)(s + 0x1c) = 0;
     *(int*)(s + 0x20) = 0;
-    *(void**)(s + 0x0c) = s + 0x10;
-    MutexLike* m = new ((void*)(s + 0x28)) MutexLike(0, true);
-    (void)m;
+    anchor[0] = (void*)anchor;
+    *(void**)(s + 0x14) = (void*)anchor;
+    void* mutex = s + 0x28;
+    ((void(__thiscall*)(void*, const void*, int))FUN_009222a0)(mutex, 0, 1);
     return s;
 }
 

@@ -1,0 +1,2 @@
+# 0x00a70780: c2's choices that make cl 15.00 build retail's bytes from EffectsWorld.cpp (tools/c2force/c2force.py)
+order ??0cEffectsWorld@@QAE@IPBX@Z 2 3 < 4 < 5 < 6 < 7

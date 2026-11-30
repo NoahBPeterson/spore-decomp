@@ -11,6 +11,9 @@
 #include <string.h>
 #include "EA/Swarm/cGlobalParams.h"
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // ---- items of slice s00a6ff50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  operator_delete__(void* p);                                    // 0xf47380
 extern "C" void* EAAllocate(unsigned size, const char* file, int a, int b, int c, int d); // 0xf473a0
@@ -264,6 +267,7 @@ struct EffectParams {
     EffectParams* Clone(const EffectParams* src);   // 0x00a70df0
 };
 struct cGlobalParams;
+typedef cGlobalParams* (__thiscall* CreateGlobalParamsFn)(void* mem, const void* params);
 cGlobalParams* CreateGlobalParams(void* mem, const void* params);   // 0x00a704b0
 // ---- items of slice s00a6ff50 end
 
@@ -335,7 +339,9 @@ struct IntVector {                      // eastl::vector<int>
     int* mpBegin;                       // +0x00
     int* mpEnd;                         // +0x04
     int* mpCapacity;                    // +0x08
-    void DoInsertFromIterator(int* pos, int* first, int* last, int tag);  // 0x0042B9E0
+    // The real template's fourth argument is an empty eastl::forward_iterator_tag;
+    // it is never read, so retail materialises the slot without initialising it.
+    void DoInsertFromIterator(int* pos, int* first, int* last, int iteratorTag);  // 0x0042B9E0
 
     // eastl::vector<int>::erase(begin, end), inlined: the empty tail is copied
     // down over the erased range and the end pointer is rewound by the element
@@ -346,7 +352,7 @@ struct IntVector {                      // eastl::vector<int>
         int* const last = mpEnd;
         int* const tail = mpEnd;
         memcpy(first, last, (size_t)((char*)tail - (char*)last));
-        mpEnd = (int*)((char*)mpEnd - (int)((char*)mpEnd - (char*)first) / 4 * 4);
+        mpEnd -= last - first;
     }
 };
 struct EastlString {                    // eastl::basic_string<char>
@@ -930,12 +936,14 @@ void cEffectsWorld::ForEachActive(void (*fn)(cVisualEffect*, void*), void* user,
 // @ 0x00a70400
 void __stdcall cEffectsWorld::UpdateComponentLODs(LODWorld* self, void* h, int index)
 {
-    if (self->mpPoints == self->mpPointsEnd)
+    Vec3* const p = self->mpPoints;
+    if (p == self->mpPointsEnd)
         return;
+    _ReadWriteBarrier();
     int i0, i1;
-    if ((int)(self->mpPointsEnd - self->mpPoints) == 1) {
-        i0 = 0;
+    if ((int)(self->mpPointsEnd - p) == 1) {
         i1 = 0;
+        i0 = 0;
     }
     else {
         i0 = index - self->mBase;
@@ -1032,11 +1040,18 @@ ParamElem* CopyRange(ParamElem* first, ParamElem* last, ParamElem* dest)
 // @ 0x00a70780
 cEffectsWorld::cEffectsWorld(unsigned flags, const void* params)
 {
+    float one = 1.0f;
     mInitialized = false;
     m10 = 0;
     mManager = (void*)flags;
     void* mem = EAAllocate(0x120, "Swarm", 0, 0, 0, 0);
-    mGlobalParams = mem != 0 ? (void*)CreateGlobalParams(mem, params) : 0;
+    void* gp;
+    if (mem != 0)
+        gp = (void*)((CreateGlobalParamsFn)CreateGlobalParams)(mem, params);
+    else
+        gp = 0;
+    _ReadWriteBarrier();
+    mGlobalParams = gp;
     mpRenderer = 0;
     m20 = 0;
     mUpdating = false;
@@ -1057,7 +1072,8 @@ cEffectsWorld::cEffectsWorld(unsigned flags, const void* params)
     m80 = 1;
     m84 = 1;
     m90 = 0;
-    m88 = 1.0f;
+    m88 = one;
+    _ReadWriteBarrier();
     mDebugName.mpBegin = (char*)&gEmptyString16;
     mDebugName.mpEnd = (char*)&gEmptyString16;
     mDebugName.mpCap = (char*)&gEmptyString16 + 1;
@@ -1174,22 +1190,19 @@ void cEffectsWorld::DeactivateUnusedVisualEffects()
 // @ 0x00a70af0
 void cEffectsWorld::DeactivateAll()
 {
-    cVisualEffect** it = mVE.mpBegin;
-    if (it != mVE.mpEnd) {
-        do {
-            cVisualEffect* ve = *it;
-            ve->Stop(1);
-            ve->Release();
-            if (ve) {
-                *it = 0;
-                ve->ReleasePrimary();
-            }
-            ++it;
-        } while (it != mVE.mpEnd);
+    for (cVisualEffect** it = mVE.mpBegin; it != mVE.mpEnd; ++it) {
+        (*it)->Stop(1);
+        (*it)->Release();
+        cVisualEffect* ve = *it;
+        if (ve != 0) {
+            *it = 0;
+            ve->ReleasePrimary();
+        }
     }
     mActive.EraseAdd(mActive.mpBegin, mActive.mpEnd);
     mNew.EraseAdd(mNew.mpBegin, mNew.mpEnd);
-    mVE.erase(mVE.mpBegin, mVE.mpEnd);
+    VEVec& ve = mVE;
+    ve.erase(ve.mpBegin, ve.mpEnd);
     mFree.EraseAdd(mFree.mpBegin, mFree.mpEnd);
 }
 
@@ -1385,13 +1398,14 @@ void EA::Swarm::cEffectsWorld_s00a7_0f70::AppendPendingToActive(int tag)
 {
     if (mbField24)
         return;
+    int iteratorTag;            // unobservable: the callee's tag parameter is empty
     int n = 10;
     if (mPending.mpBegin != mPending.mpEnd) {
         do {
-            if (n < 1)
+            _ReadWriteBarrier();
+            if (n-- <= 0)
                 break;
-            mActive.DoInsertFromIterator(mActive.mpEnd, mPending.mpBegin, mPending.mpEnd, tag);
-            --n;
+            mActive.DoInsertFromIterator(mActive.mpEnd, mPending.mpBegin, mPending.mpEnd, iteratorTag);
             mPending.Clear();
         } while (mPending.mpBegin != mPending.mpEnd);
     }
