@@ -13,6 +13,8 @@
 //
 // Flags: /O2 /MD /Gy /TP
 
+#include <intrin.h>
+
 typedef unsigned int   uint32_t;
 typedef unsigned char  uint8_t;
 typedef unsigned short uint16_t;
@@ -38,6 +40,13 @@ extern uint8_t g_bEditorMode;          // 0x016065f8
 extern uint8_t g_modeObj[];            // 0x016065d8
 extern uint32_t g_msgTable[];          // 0x0148a238  (0x7c bytes of message ids)
 extern uint32_t g_menuTable[];         // 0x015ac448  (0x78 entries of 0xc bytes)
+extern "C" char g_148a40c[];           // vtables the strategy's bases install
+extern "C" char g_148a3f4[];           // (naming sub-object)
+extern "C" char g_148a3e4[];           // (IHandler sub-object)
+extern "C" char g_148a3d4[];           // (list/refcount sub-object)
+extern "C" char g_14771e0[];           // cScenarioEditModeInputStrategy vtable
+extern "C" char g_13ec458[];           // intermediate base vtable restored before the bases' dtors
+extern "C" char g_13eb394[];           // IHandler base vtable
 
 // The inner ResourceMan vtable call used by 0xedabf0 / 0xedad00 returns a bool in al.
 struct ResourceMan {
@@ -55,8 +64,8 @@ extern "C" void* FUN_00b3d230();                      // 0x00b3d230
 extern "C" void* FUN_00b3d240();                      // 0x00b3d240
 extern "C" void* GameInputManager();                  // 0x00b3d250
 extern "C" void  ScenarioTutorials_CloseWindow();     // 0x00efcae0
-extern "C" void  __fastcall FUN_00b1b830(void*, void*); // 0x00b1b830
-extern "C" void  __fastcall FUN_00e4b990(void*, void*);// 0x00e4b990
+extern "C" void  FUN_00b1b830(); // 0x00b1b830 (thiscall: receiver in ecx, one stack arg)
+extern "C" void  FUN_00e4b990();// 0x00e4b990 (thiscall: receiver in ecx, one stack arg)
 extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void  __fastcall FUN_008014b0(void*);      // 0x008014b0
 extern "C" void* FUN_0067de40();                      // 0x0067de40
@@ -161,6 +170,9 @@ struct Recorder { int FUN_00f04060(); };
 struct NamingBase {
     int HandleMessage(uint32_t msg, void* data);      // 0x005bf9d0
 };
+
+// 0x00b1b830 is a thiscall member; give it a receiver shape.
+struct VecNode { void FreeChild(void* p); };
 
 // the free-standing entry 0x00ed9f10 (thiscall in ECX = the input-strategy object)
 extern "C" int FUN_00ed9f10(void* self, void* a, void* b);
@@ -457,8 +469,8 @@ void InputStrategy::FUN_00eda9a0()
     *(void**)(local + 0x1c) = l2;
     *(void**)(local + 0x20) = l2;
     ((FnIII)(*(void***)gim)[0x20 / 4])(gim, (int)local, 0, 0);
-    FUN_00e4b990(local + 0x1c, *(void**)(local + 0x1c));
-    FUN_00b1b830(local, *(void**)(local + 0x04));
+    ((VecNode*)(local + 0x1c))->FreeChild(*(void**)(local + 0x1c));
+    ((VecNode*)local)->FreeChild(*(void**)(local + 0x04));
     char* si = (this != 0) ? (self + 0x3c) : (char*)0;
     void** b = (void**)FUN_00b3d230();
     ((FnI)(*(void***)b)[0x40 / 4])(b, (int)si);
@@ -471,7 +483,7 @@ void InputStrategy::FUN_00eda9a0()
 InputStrategy* InputStrategy::FUN_00edaa80()
 {
     char* self = (char*)this;
-    *(void**)(self + 0x00) = (void*)0x14771e0;
+    *(void**)(self + 0x00) = (void*)g_14771e0;
     *(uint32_t*)(self + 0x0c) = 0;
     *(uint32_t*)(self + 0x10) = 0;
     *(uint32_t*)(self + 0x14) = 0;
@@ -494,13 +506,13 @@ InputStrategy* InputStrategy::FUN_00edaa80()
     FUN_008014a0(edi);
     *(void**)(self + 0x44) = (void*)0x13eb384;
     *(void**)(self + 0x4c) = 0;
-    *(void**)(self + 0x48) = (void*)0x13ec458;
+    *(void**)(self + 0x48) = (void*)g_13ec458;
     *(uint8_t*)(self + 0x50) = 0;
     *(uint8_t*)(self + 0x51) = 0;
-    *(void**)(self + 0x00) = (void*)0x148a40c;
-    *(void**)(edi + 0) = (void*)0x148a3f4;
-    *(void**)(self + 0x44) = (void*)0x148a3e4;
-    *(void**)(self + 0x48) = (void*)0x148a3d4;
+    *(void**)(self + 0x00) = (void*)g_148a40c;
+    *(void**)(edi + 0) = (void*)g_148a3f4;
+    *(void**)(self + 0x44) = (void*)g_148a3e4;
+    *(void**)(self + 0x48) = (void*)g_148a3d4;
     *(uint32_t*)(self + 0x54) = 0;
     *(uint32_t*)(self + 0x58) = 0;
     *(uint32_t*)(self + 0x5c) = 0;
@@ -518,23 +530,25 @@ void InputStrategy::FUN_00edab50()
 {
     char* self = (char*)this;
     char* edi = self + 0x3c;
-    *(void**)(self + 0x00) = (void*)0x148a40c;
-    *(void**)(edi + 0) = (void*)0x148a3f4;
-    *(void**)(self + 0x44) = (void*)0x148a3e4;
-    *(void**)(self + 0x48) = (void*)0x148a3d4;
+    *(void**)(self + 0x00) = (void*)g_148a40c;
+    *(void**)(edi + 0) = (void*)g_148a3f4;
+    *(void**)(self + 0x44) = (void*)g_148a3e4;
+    *(void**)(self + 0x48) = (void*)g_148a3d4;
+    _ReadWriteBarrier();
     uint32_t h = *(uint32_t*)(self + 0x54);
     if (h) {
         *(uint32_t*)(self + 0x54) = 0;
         RemoveHandler((void*)h, *(void**)(self + 0x58), *(void**)(self + 0x5c),
                       *(void**)(self + 0x60), *(void**)(self + 0x64));
     }
-    *(void**)(self + 0x48) = (void*)0x13ec458;
-    *(void**)(self + 0x44) = (void*)0x13eb394;
+    *(void**)(self + 0x48) = (void*)g_13ec458;
+    *(void**)(self + 0x44) = (void*)g_13eb394;
     FUN_008014b0(edi);
-    *(void**)(self + 0x00) = (void*)0x14771e0;
+    *(void**)(self + 0x00) = (void*)g_14771e0;
     char* esi = self + 4;
-    FUN_00e4b990(esi + 0x1c, *(void**)(esi + 0x28));
-    FUN_00b1b830(esi, *(void**)(esi + 0x0c));
+    void* child = *(void**)(esi + 0x28);
+    ((VecNode*)(esi + 0x1c))->FreeChild(child);
+    ((VecNode*)esi)->FreeChild(*(void**)(esi + 0x0c));
 }
 
 // ===========================================================================

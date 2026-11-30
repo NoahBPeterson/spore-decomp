@@ -38,3 +38,6 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edbe60@cScenarioEditModeScriptActsBarUI@@QAEXXZ  00edbe60  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?Destroy@SimPalette@@QAEXXZ  00ed2bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00edadd0@InputStrategy@@QAEXXZ  00edadd0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed8490@@YAHH@Z  00ed8490  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed8500@@YAHH@Z  00ed8500  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed8570@@YAHH@Z  00ed8570  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
