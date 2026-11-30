@@ -90,7 +90,11 @@ struct Viso   { bool F26440(int); int F28c10(int); };
 struct Sub    { void F72b0(); };
 
 struct Ed {
-    char pad[0x300];
+    char pad[0x14];
+    int  m14;
+    int  m18;
+    char pad2[0x300 - 0x1c];
+    int& Get14() { return m14; }
     int  F070(int);
     void F090(int);
     void FEF10();
@@ -179,16 +183,17 @@ void Ed::F410()
 // @ 0x00edf4c0
 void Ed::F4C0()
 {
-    int* self = (int*)this;
-    char* t = (char*)self;
+    char* t = (char*)this;
     int p14 = *(int*)(t + 0x14);
     if (p14 == 0)
         return;
     int w = *(int*)(t + 0x18);
     f00edf2c0(w, 1);
     SPUIHelpers_RemoveWindowCallback((void*)w, (void*)&f00edf370);
-    VC0((void*)(p14 + 0x24), 8);
-    VC0((void*)p14, 8);
+    if (p14 != 0)
+        VC0((void*)(p14 + 0x24), 8);
+    if (p14 != 0)
+        VC0((void*)p14, 8);
     *(int*)(t + 0x14) = 0;
 }
 
@@ -449,7 +454,7 @@ bool __cdecl f00edfa30(int index, float* out, char* lowClipped, char* highClippe
 {
     if (out == 0 || lowClipped == 0 || highClipped == 0)
         return false;
-    void* volatile obj = 0;
+    void* obj = 0;
     void* pm = SP_PropertyManager();
     void* old = obj;
     if (old != 0) {
@@ -491,7 +496,7 @@ bool __cdecl f00edf730(float value, int* outIndex, int* outLow, int* outHigh, in
 {
     if (outIndex == 0 || outLow == 0 || outHigh == 0)
         return false;
-    void* volatile obj = 0;
+    void* obj = 0;
     void* pm = SP_PropertyManager();
     void* old = obj;
     if (old != 0) {

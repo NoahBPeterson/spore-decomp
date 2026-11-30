@@ -1,7 +1,6 @@
 006bc1b0  233  schedule: R49 (2026-11-17): vtable-call schedule and temp release placement differ (95 lines, 298 vs 279 bytes) | Earlier note: complete; /GS- EH frame + vtable call schedule differ (MakeIndexModifiable)
 006bc4d0  196  complete; Open() stream/access-flag logic: the 3rd param is a 1-byte flag (cmp byte), now bool (was int, so 0x80000000 wrongly took the auto-open path); equivalence replay identical (WEAK 48.5% cov); register/frame differences
 006bc7a0  175  complete; header-record read + field conversion; buffer/store schedule differs
-006bc870  97   complete; 64-bit header integrity checks; register allocation on the 64-bit compares differs
 006bc8e0  111  complete; WriteEmptyHeaderRecord buffer zeroing schedule differs
 006bc970  248  complete; WriteHeaderRecord field packing schedule differs
 006bca90  98   complete; ReadFileSpan lock frame + register choice differs
