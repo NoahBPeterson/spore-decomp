@@ -6,6 +6,7 @@
 // inlining and the raw 6*N / 0x18 index arithmetic makes byte-exact matching
 // impractical), so this file aims for complete, behaviourally faithful C++. Flags:
 // /O2 /MD /Gy /EHsc /TP (the same set the neighbouring s011ebf70 RW4 slice uses).
+#include <intrin.h>
 #include "types.h"
 
 // ---------------------------------------------------------------------------------------------------------
@@ -38,8 +39,10 @@ struct RwFsAllocator
 // its ctor and AddNewSubreference are __thiscall, so model them as members.
 struct RwArenaSubrefsData
 {
-	int* ctor(int arg);          // 0x011eb410
-	unsigned int addNew();       // 0x011eb490
+	int* ctor(int arg);              // 0x011eb410
+	unsigned int addNew();           // 0x011eb490
+	void growRec(unsigned int requested);   // 0x011eb1d0
+	void growDict(unsigned int requested);  // 0x011eb2f0
 };
 int   FUN_011e8b20(char*, const char*);                     // 0x011e8b20  stdc::StringCopy
 int   FUN_011e8b50(char*, const char*);                     // 0x011e8b50  stdc::StringAppend
@@ -72,7 +75,7 @@ __declspec(dllimport) void* __stdcall CreateFileA(const char*, unsigned long, un
 // data
 extern "C" void* g_rwAllocFn;                              // 0x016f4ae4  rw::core::stdc alloc callback
 extern "C" void* g_rwFreeFn;                               // 0x016f4aec  rw::core::stdc free callback
-extern "C" char  g_driveNames[26][4];                      // 0x015d0628  "a:\\" ... "z:\\"
+extern "C" int   g_driveNames[26];                      // 0x015d0628  "a:\\" ... "z:\\"
 extern "C" char  g_driveList[0x68];                        // 0x016f4b88  filled by DriveListGet
 extern "C" void* g_rwFsAllocator;                          // 0x016f4b10  rw::core::filesys allocator
 extern "C" const float g_rwFloatBias;                      // 0x013f4fd0  unsigned-to-float bias (2^32)
@@ -253,15 +256,11 @@ unsigned int* rw_ArenaTypeRegistry_Open(int self, int sizeBytes)
 // @ 0x11eb110
 void rw_ArenaTypeRegistry::Add(unsigned int id)
 {
-	unsigned int  used = m_numAlloc;
-	m_numAlloc = used + 1;
-	ArenaTypeReg r;
-	r.id         = id;
-	r.unfixCB    = (void*)&FUN_011eb0d0;
-	r.refixCB    = (void*)&FUN_011fb220;
-	r.fixupCB    = (void*)&FUN_012057f0;
-	r.destructCB = 0;
-	m_record[used] = r;
+	ArenaTypeReg* slot = &m_record[m_numAlloc];
+	m_numAlloc++;
+	ArenaTypeReg r = { id, (void*)&FUN_011eb0d0, (void*)&FUN_011fb220,
+	                   (void*)&FUN_012057f0, 0 };
+	*slot = r;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -300,8 +299,9 @@ void FUN_011eb180(int* self)
 // through the object's vtable[1] and memcpy the old contents across.
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11eb1d0
-void FUN_011eb1d0(int* self, unsigned int requested)
+void RwArenaSubrefsData::growRec(unsigned int requested)
 {
+	int* self = (int*)this;
 	unsigned int cur = (unsigned int)self[6];
 	if (cur > requested)
 		return;
@@ -364,8 +364,9 @@ void FUN_011eb1d0(int* self, unsigned int requested)
 }
 
 // @ 0x11eb2f0
-void FUN_011eb2f0(int* self, unsigned int requested)
+void RwArenaSubrefsData::growDict(unsigned int requested)
 {
+	int* self = (int*)this;
 	unsigned int cur = (unsigned int)self[6];
 	if (cur > requested)
 		return;
@@ -440,8 +441,8 @@ int* RwArenaSubrefsData::ctor(int arg)
 	self[5] = zero;
 	self[6] = zero;
 	self[7] = zero;
-	FUN_011eb1d0(self, 0x10);
-	FUN_011eb1d0(self, 0);
+	((RwArenaSubrefsData*)self)->growRec(0x10);
+	((RwArenaSubrefsData*)self)->growRec(0);
 	self[7] = zero;
 
 	int* s2 = self + 8;
@@ -454,8 +455,8 @@ int* RwArenaSubrefsData::ctor(int arg)
 	s2[5] = zero;
 	s2[6] = zero;
 	s2[7] = zero;
-	FUN_011eb2f0(s2, 0x10);
-	FUN_011eb2f0(s2, 0);
+	((RwArenaSubrefsData*)s2)->growDict(0x10);
+	((RwArenaSubrefsData*)s2)->growDict(0);
 	s2[7] = zero;
 	return self;
 }
@@ -472,7 +473,7 @@ unsigned int RwArenaSubrefsData::addNew()
 	unsigned int old = (unsigned int)self[7];
 	unsigned int idx = old + 1;
 	unsigned int zero = 0;
-	FUN_011eb1d0(self, idx);
+	((RwArenaSubrefsData*)self)->growRec(idx);
 
 	unsigned int* rec = (unsigned int*)self[5];
 	self[7] = (int)idx;
@@ -480,12 +481,12 @@ unsigned int RwArenaSubrefsData::addNew()
 	rec[old * 2 + 1] = zero;
 
 	int* dict = self + 8;
-	unsigned int old2 = (unsigned int)self[15];
+	unsigned int old2 = (unsigned int)dict[7];
 	unsigned int idx2 = old2 + 1;
-	FUN_011eb2f0(dict, idx2);
+	((RwArenaSubrefsData*)dict)->growDict(idx2);
 
-	unsigned int* d = (unsigned int*)self[13];
-	self[15] = (int)idx2;
+	unsigned int* d = (unsigned int*)dict[5];
+	dict[7] = (int)idx2;
 	unsigned int* e = (unsigned int*)((char*)d + (old2 * 3) * 8);
 	e[0] = zero; e[1] = zero; e[2] = zero; e[3] = zero; e[4] = zero; e[5] = zero;
 	return old;
@@ -766,7 +767,11 @@ void FUN_011eb830(int* param_1, int param_2)
 void __stdcall FUN_011eb980(unsigned int* out, unsigned int* pairs, unsigned int unused)
 {
 	(void)unused;
-	unsigned int rec[4] = { 0, 0, 0, 0 };
+	unsigned int rec[4];
+	rec[1] = 0;
+	rec[2] = 0;
+	rec[3] = 0;
+	rec[0] = 0;
 
 	unsigned int i = 0;
 	for (unsigned int* p = pairs; i < 4; ++i, p += 2)
@@ -892,11 +897,13 @@ char __stdcall FUN_011ebb90(FileStream* stream, long length, unsigned int unused
 	(void)unused;
 	unsigned long saved = SetFilePointer(stream->m_handle, 0, 0, 1);
 	SetFilePointer(stream->m_handle, length, 0, 0);
-	bool ok = SetEndOfFile(stream->m_handle) == 1;
+	// the original normalizes (SetEndOfFile(...) == 1) as 0 : -1 then + 1
+	char ok = (char)(SetEndOfFile(stream->m_handle) == 1 ? 0 : -1);
+	ok = (char)(ok + 1);
 	SetFilePointer(stream->m_handle, (long)saved, 0, 0);
 
 	stream->m_pos = saved;
-	return (char)ok;
+	return ok;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -964,18 +971,20 @@ bool __stdcall rw_fs_RemoveDirectory(const char* path)
 // @ 0x11ebd30
 int FUN_011ebd30(void)
 {
+	int n = 0;
 	unsigned long mask = GetLogicalDrives();
 	FUN_011ea8f0(g_driveList, 0x68);
 
-	int n = 0;
-	for (int i = 0; i < 0x1a; ++i)
+	int i = 0;
+	do
 	{
-		if ((mask & (1u << (i & 0x1f))) != 0)
+		if ((mask & (1u << i)) != 0)
 		{
-			*(int*)&g_driveList[n * 4] = *(int*)&g_driveNames[i];
+			((int*)g_driveList)[n] = g_driveNames[i];
 			++n;
 		}
-	}
+		++i;
+	} while (i < 0x1a);
 	return n;
 }
 
@@ -989,14 +998,21 @@ void __stdcall FUN_011ebd80(void** handle)
 	void* h = *handle;
 	CloseHandle(h);
 
-	unsigned int rec[4] = { (unsigned int)handle, 0, 0, 0 };
-	((RwFsAllocator*)g_rwFsAllocator)->release(rec);
+	unsigned int rec[4];
+	rec[0] = (unsigned int)handle;
+	rec[1] = 0;
+	rec[2] = 0;
+	rec[3] = 0;
+	RwFsAllocator* alloc = (RwFsAllocator*)g_rwFsAllocator;
+	alloc->release(rec);
 }
 
 // @ 0x11ebdc0
 char __stdcall FUN_011ebdc0(void** findHandle)
 {
-	char ok = (char)(FindClose(*findHandle) == 1);
+	// the original normalizes (FindClose(...) == 1) as 0 : -1 then + 1
+	char ok = (char)(FindClose(*findHandle) == 1 ? 0 : -1);
+	ok = (char)(ok + 1);
 
 	unsigned int rec[4] = { (unsigned int)findHandle, 0, 0, 0 };
 	((RwFsAllocator*)g_rwFsAllocator)->release(rec);
