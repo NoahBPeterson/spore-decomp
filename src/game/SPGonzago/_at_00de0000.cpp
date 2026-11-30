@@ -599,7 +599,8 @@ struct RbNode {                                     // eastl::rbtree_node_base
     RbNode*  mpLeft;                                // +0x00
     RbNode*  mpRight;                               // +0x04
     RbNode*  mpParent;                              // +0x08
-    uint32_t mColor;                                // +0x0c
+    uint8_t  mColor;                                // +0x0c
+    uint8_t  mPad0d[3];
 };
 struct Key { uint32_t a, b, c; };                   // EA::ResourceMan::Key
 struct RefObj {                                     // an IAutoRefCount target
@@ -636,7 +637,7 @@ struct FeedbackMap {
     void  FindKey(FeedbackNode** ppNode, const Key* pKey);           // 0x00c7f560
     void* FindOrInsertKey(const Key* pKey);                          // 0x00de7590
     void  EraseUintKey(const uint32_t* pKey);                        // 0x00de74c0
-    void  RemoveKeyEntry(uint32_t nKey, void* pValue);               // 0x00de6f20
+    void  RemoveKeyEntry(void* pValue, const uint32_t* pKey);        // 0x00de6f20
     void  InsertKey(FeedbackNode** ppNode, RbNode* pWhere, const Key* pKey, RbNode* pWhere2);  // 0x00de6900
 };
 struct FeedbackWriter {
@@ -651,12 +652,23 @@ struct WorldNode : RbNode {                         // node of map<Key, cSPUILay
     uint32_t mValueB;                               // +0x20
     uint32_t mValueC;                               // +0x24
 };
+struct WorldEntry {                                 // pair<Key, cWorld> for an insert
+    Key      mKey;                                  // +0x00
+    uint32_t mA;                                    // +0x0c
+    uint32_t mB;                                    // +0x10
+    uint32_t mC;                                    // +0x14
+};
+struct WorldInsertResult {
+    WorldNode* mpNode;                              // +0x00
+    uint8_t    mbExisting;                          // +0x04
+    uint8_t    mPad05[3];
+};
 struct WorldMap {
     uint32_t mPad00;                                // +0x00
     RbNode   mAnchor;                               // +0x04
     uint32_t mPad14;                                // +0x14
     void NukeSubtree(RbNode* pRoot);                // 0x009a9600
-    void Insert(WorldNode** ppNode, const void* pKey, char bFlag);   // 0x00de5f60
+    void Insert(WorldInsertResult* pResult, const Key* pKey, char bFlag);   // 0x00de5f60
 };
 struct ReaderHost {
 virtual void s00();
@@ -798,7 +810,9 @@ extern "C" void  __fastcall FUN_007c4010(void* self, int, uint32_t* out);       
 extern "C" void  __fastcall FUN_0080dc50(void* self, int, void* arg);                // 0x80dc50
 extern "C" void* __fastcall FUN_008105b0(void* self, int, uint32_t id, int flag);    // 0x8105b0  cSPUILayout::FindWindowByID
 extern "C" void  __fastcall FUN_00811ad0(void* self, int, int flag);                 // 0x811ad0  cSPUILayout::Shutdown
-extern "C" void  __fastcall FUN_00b96600(void* self, int, void* pos, const void* key); // 0xb96600  SPVector::DoInsertKey4
+struct SPU32VectorOps {
+    void __thiscall DoInsertKey4(void* pos, const void* key);   // 0x00b96600
+};
 extern "C" void  __fastcall FUN_00bb7620(void* self, int);                          // 0xbb7620
 extern "C" void  __fastcall FUN_00dda3b0(void* self, int, char v);                  // 0xdda3b0  CB::m3b0
 extern "C" void  __fastcall FUN_00ddc6d0(void* self, int, int ms);                  // 0xddc6d0
@@ -846,6 +860,12 @@ static inline void ReleaseSlotChecked(void** slot)
         VCall0(p, 1);                 // vt +0x04
     }
 }
+struct ModeHistory
+{
+    uint32_t* mpBegin;            // 0x000
+    uint32_t* mpEnd;              // 0x004
+    uint32_t* mpCap;              // 0x008
+};
 struct GalaxyEntry
 {
     void**    vtable;             // 0x000
@@ -867,9 +887,7 @@ struct GalaxyEntry
     uint8_t   pad104[4];          // 0x104..0x107
     int32_t   mn108;              // 0x108  current mode
     int32_t   mn10c;              // 0x10c  requested mode
-    uint32_t* mpVecBegin;         // 0x110  mode history vector
-    uint32_t* mpVecEnd;           // 0x114
-    uint32_t* mpVecCap;           // 0x118
+    ModeHistory mModeHistory;     // 0x110  mode history vector
     uint8_t   pad11c[8];          // 0x11c..0x123
     void*     mpMapRoot;          // 0x124  int -> object map (root)
     void*     mpMapSentinel;      // 0x128  map sentinel / head link
@@ -1502,16 +1520,30 @@ void ReadWorldMap(Reader* pReader, WorldMap* pMap)
     for (uint32_t i = 0; i < nCount; ++i) {
         Key key;
         Key value;
+        key.a = 0;
+        key.b = 0;
+        key.c = 0;
+        value.a = 0;
+        value.b = 0;
+        value.c = 0;
         ReadKeyData(pReader, &key);
         pReader->NextKey();
         ReadKeyData(pReader, &value);
         pReader->NextKey();
 
-        WorldNode* pNode = 0;
-        pMap->Insert(&pNode, &key, 0);
-        pNode->mValueA = value.a;
-        pNode->mValueB = value.b;
-        pNode->mValueC = value.c;
+        WorldInsertResult result;
+        WorldEntry entry;
+        entry.mKey = key;
+        entry.mA = value.a;
+        entry.mB = value.b;
+        entry.mC = value.c;
+        pMap->Insert(&result, &entry.mKey, 0);
+        if (!result.mbExisting) {
+            WorldNode* pNode = result.mpNode;
+            pNode->mValueA = value.a;
+            pNode->mValueB = value.b;
+            pNode->mValueC = value.c;
+        }
     }
     pReader->NextKey();
 }
@@ -1542,21 +1574,20 @@ bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMa
 // @ 0x00de74c0
 void FeedbackMap::EraseUintKey(const uint32_t* pKey)
 {
-    FeedbackNode* pNode = 0;
+    FeedbackNode* pNode;
     FindUintKey(&pNode, pKey);
-    if (pNode != (FeedbackNode*)&mAnchor) {
+    FeedbackNode* pFound = pNode;
+    if (pFound != (FeedbackNode*)&mAnchor) {
         --mCount;
-        RbNode* pNext = RBTreeIncrement(pNode);
-        (void)pNext;
-        RBTreeErase(pNode, &mAnchor);
-        operator_delete__(pNode);
+        RBTreeIncrement(pFound);
+        RBTreeErase(pFound, &mAnchor);
+        operator_delete__(pFound);
     }
 
-    FeedbackNode* pFound = 0;
-    mKeyTree.Find((void**)&pFound, (void*)pKey);
-    if ((void*)pFound == (void*)&mKeyTree.mAnchor)
+    mKeyTree.Find((void**)&pNode, (void*)pKey);
+    if ((void*)pNode == (void*)&mKeyTree.mAnchor)
         return;
-    RemoveKeyEntry(*pKey, &pFound->mpValue);
+    RemoveKeyEntry(&pNode->mpValue, pKey);
 }
 
 // @ 0x00de7530
@@ -1948,24 +1979,21 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
 // @ 0x00de86d0
 void __fastcall FUN_00de86d0(GalaxyEntry* self, int /*edx*/, int value, char flag)
 {
-    if (!flag) {
-        self->mn10c = value;
-        return;
+    if (flag) {
+        int32_t& state = self->mn108;
+        if (state == 1 || state == 0 || state == 8 || state == 9)
+            state = 2;
+
+        ModeHistory& history = self->mModeHistory;
+        if (history.mpEnd < history.mpCap) {
+            uint32_t* pos = history.mpEnd;
+            history.mpEnd = pos + 1;
+            if (pos)
+                *pos = (uint32_t)state;
+        } else {
+            ((SPU32VectorOps*)&history)->DoInsertKey4(history.mpEnd, &state);
+        }
     }
-
-    int32_t& state = self->mn108;
-    if (state == 1 || state == 0 || state == 8 || state == 9)
-        state = 2;
-
-    if (self->mpVecEnd < self->mpVecCap) {
-        uint32_t* pos = self->mpVecEnd;
-        self->mpVecEnd = pos + 1;
-        if (pos)
-            *pos = (uint32_t)state;
-    } else {
-        FUN_00b96600(&self->mpVecBegin, 0, self->mpVecEnd, &state);
-    }
-
     self->mn10c = value;
 }
 
