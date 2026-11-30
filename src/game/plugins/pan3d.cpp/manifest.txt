@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/plugins/pan3d.cpp.cpp  ?ClearIirState@@YIXPAMH@Z  0114f4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/pan3d.cpp.cpp  ?CalculateFilterCoefficients@PeakingIir2@@QAEXMMM@Z  0114ee60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/pan3d.cpp.cpp  ?FUN_0113ad10@@YAXPAEH@Z  0113ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

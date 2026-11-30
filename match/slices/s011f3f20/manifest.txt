@@ -7,3 +7,4 @@ slices/s011f3f20/s011f3f20.cpp  ?MapShaderHandle@@YAHHPAX@Z  011f42c0  /vc71 /O2
 slices/s011f3f20/s011f3f20.cpp  ?ShaderDispatch@@YAHXZ  011f42f0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f3f20/s011f3f20.cpp  ?ReleaseDefaultShader@@YAXXZ  011f45a0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f3f20/s011f3f20.cpp  ?GetDefaultShader@@YAPAUShader@@XZ  011f45d0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f3f20/s011f3f20.cpp  ?ReleaseShaderC@@YAXPAUShader@@@Z  011f4220  /vc71 /O2 /MD /Gy /EHsc /TP
