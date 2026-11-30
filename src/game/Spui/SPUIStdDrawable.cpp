@@ -172,10 +172,12 @@ struct ImageInfo2 {
     uint32_t r8;      // +0x08
     void    *mpImage; // +0x0c
     void    *mpIcon;  // +0x10
-    char     pad14[0x28 - 0x14];
+    uint32_t c14, c18, c1c, c20, c24; // +0x14..+0x24
     DrawablePoint2 mPair28; // +0x28
     DrawablePoint2 mPair30; // +0x30
-    char     pad38[0x98 - 0x38];
+    DrawablePoint2 mPair38; // +0x38
+    DrawablePoint2 mPair40; // +0x40
+    char     pad48[0x98 - 0x48];
     void *ScalarDtor(unsigned flags); // 0x00831030
     void  CopyFrom(const ImageInfo2 *src); // 0x008310a0
 };
@@ -253,7 +255,7 @@ void FUN_008306a0(ImageInfoFull *p)
 }
 
 // @ 0x008306e0
-float *FUN_008306e0(float *dst, float *a, float *b, float *c)
+float *FUN_008306e0(float * __restrict dst, float *a, float *b, float *c)
 {
     float f1 = a[0]; dst[0] = f1;
     float f2 = a[1]; dst[1] = f2;
@@ -359,22 +361,26 @@ void Drawable::Destroy()
     *(void **)((char *)this + 0xc) = &g_vtblDrawableThr;
 
     for (int i = 0; i < 8; ++i) {
-        void *p = mImageInfos[i];
-        if (!p)
+        if (!mImageInfos[i])
             continue;
-        void *a = *(void **)((char *)p + 0xc);
-        if (a) {
-            *(void **)((char *)p + 0xc) = 0;
-            ((void (__thiscall *)(void *))(*(void ***)a)[1])(a);
+        if (*(void **)((char *)mImageInfos[i] + 0xc)) {
+            void *a = *(void **)((char *)mImageInfos[i] + 0xc);
+            if (a) {
+                *(void **)((char *)mImageInfos[i] + 0xc) = 0;
+                ((void (__thiscall *)(void *))(*(void ***)a)[1])(a);
+            }
         }
-        void *b = *(void **)((char *)p + 0x10);
-        if (b) {
-            *(void **)((char *)p + 0x10) = 0;
-            ((void (__thiscall *)(void *))(*(void ***)b)[1])(b);
+        if (*(void **)((char *)mImageInfos[i] + 0x10)) {
+            void *b = *(void **)((char *)mImageInfos[i] + 0x10);
+            if (b) {
+                *(void **)((char *)mImageInfos[i] + 0x10) = 0;
+                ((void (__thiscall *)(void *))(*(void ***)b)[1])(b);
+            }
         }
     }
+    void **q = mImageInfos + 8;
     for (int i = 7; i >= 0; --i) {
-        void *p = mImageInfos[i];
+        void *p = *--q;
         if (p)
             ((void (__thiscall *)(void *))(*(void ***)p)[1])(p);
     }
@@ -531,83 +537,93 @@ void ImageInfo2::CopyFrom(const ImageInfo2 *src)
 // @ 0x00831170
 void Drawable_s0083_0c00::SetImageColor(int index, int color)
 {
-    char *info = (char *)GetImageInfo(index);
-    if ((unsigned)index < 8 && info == (char *)this + 0x7c) {
+    ImageInfo2 *info = (ImageInfo2 *)GetImageInfo(index);
+    if ((unsigned)index < 8 && info == (ImageInfo2 *)((char *)this + 0x7c)) {
         void *slot = (char *)this + 0x114 + index * 4;
-        info = (char *)MakeInfoAt((char *)this + 0x7c, slot);
+        info = (ImageInfo2 *)((FactoryRegistry *)FUN_00920090())->CreateInstance(0x540037e, (void **)slot, 0, 0);
+        info->CopyFrom((const ImageInfo2 *)((char *)this + 0x7c));
     }
-    *(uint32_t *)(info + 0x14) = (uint32_t)color;
-    if (mbHasUserDefaults == 0 && index != 8) {
-        mbHasUserDefaults = 0;
-        return;
-    }
-    mbHasUserDefaults = 1;
+    info->c14 = (uint32_t)color;
+    int userDefaults;
+    if (mbHasUserDefaults == 0 && index != 8)
+        userDefaults = 0;
+    else
+        userDefaults = 1;
+    mbHasUserDefaults = userDefaults;
 }
 
 // @ 0x008311f0
 void Drawable_s0083_0c00::SetField18At(int index, int v)
 {
-    char *info = (char *)GetImageInfo(index);
-    if ((unsigned)index < 8 && info == (char *)this + 0x7c) {
+    ImageInfo2 *info = (ImageInfo2 *)GetImageInfo(index);
+    if ((unsigned)index < 8 && info == (ImageInfo2 *)((char *)this + 0x7c)) {
         void *slot = (char *)this + 0x114 + index * 4;
-        info = (char *)MakeInfoAt((char *)this + 0x7c, slot);
+        info = (ImageInfo2 *)((FactoryRegistry *)FUN_00920090())->CreateInstance(0x540037e, (void **)slot, 0, 0);
+        info->CopyFrom((const ImageInfo2 *)((char *)this + 0x7c));
     }
-    *(uint32_t *)(info + 0x18) = (uint32_t)v;
-    if (mbHasUserDefaults == 0 && index != 8) {
-        mbHasUserDefaults = 0;
-        return;
-    }
-    mbHasUserDefaults = 1;
+    info->c18 = (uint32_t)v;
+    int userDefaults;
+    if (mbHasUserDefaults == 0 && index != 8)
+        userDefaults = 0;
+    else
+        userDefaults = 1;
+    mbHasUserDefaults = userDefaults;
 }
 
 // @ 0x00831270
 void Drawable_s0083_0c00::SetField20At(int index, int v)
 {
-    char *info = (char *)GetImageInfo(index);
-    if ((unsigned)index < 8 && info == (char *)this + 0x7c) {
+    ImageInfo2 *info = (ImageInfo2 *)GetImageInfo(index);
+    if ((unsigned)index < 8 && info == (ImageInfo2 *)((char *)this + 0x7c)) {
         void *slot = (char *)this + 0x114 + index * 4;
-        info = (char *)MakeInfoAt((char *)this + 0x7c, slot);
+        info = (ImageInfo2 *)((FactoryRegistry *)FUN_00920090())->CreateInstance(0x540037e, (void **)slot, 0, 0);
+        info->CopyFrom((const ImageInfo2 *)((char *)this + 0x7c));
     }
-    *(uint32_t *)(info + 0x20) = (uint32_t)v;
-    if (mbHasUserDefaults == 0 && index != 8) {
-        mbHasUserDefaults = 0;
-        return;
-    }
-    mbHasUserDefaults = 1;
+    info->c20 = (uint32_t)v;
+    int userDefaults;
+    if (mbHasUserDefaults == 0 && index != 8)
+        userDefaults = 0;
+    else
+        userDefaults = 1;
+    mbHasUserDefaults = userDefaults;
 }
 
 // @ 0x008312f0
 void Drawable_s0083_0c00::SetPair38At(int index, float *v)
 {
-    char *info = (char *)GetImageInfo(index);
-    if ((unsigned)index < 8 && info == (char *)this + 0x7c) {
+    ImageInfo2 *info = (ImageInfo2 *)GetImageInfo(index);
+    if ((unsigned)index < 8 && info == (ImageInfo2 *)((char *)this + 0x7c)) {
         void *slot = (char *)this + 0x114 + index * 4;
-        info = (char *)MakeInfoAt((char *)this + 0x7c, slot);
+        info = (ImageInfo2 *)((FactoryRegistry *)FUN_00920090())->CreateInstance(0x540037e, (void **)slot, 0, 0);
+        info->CopyFrom((const ImageInfo2 *)((char *)this + 0x7c));
     }
-    *(float *)(info + 0x38) = v[0];
-    *(float *)(info + 0x3c) = v[1];
-    if (mbHasUserDefaults == 0 && index != 8) {
-        mbHasUserDefaults = 0;
-        return;
-    }
-    mbHasUserDefaults = 1;
+    info->mPair38.x = v[0];
+    info->mPair38.y = v[1];
+    int userDefaults;
+    if (mbHasUserDefaults == 0 && index != 8)
+        userDefaults = 0;
+    else
+        userDefaults = 1;
+    mbHasUserDefaults = userDefaults;
 }
 
 // @ 0x00831380
 void Drawable_s0083_0c00::SetPair40At(int index, float *v)
 {
-    char *info = (char *)GetImageInfo(index);
-    if ((unsigned)index < 8 && info == (char *)this + 0x7c) {
+    ImageInfo2 *info = (ImageInfo2 *)GetImageInfo(index);
+    if ((unsigned)index < 8 && info == (ImageInfo2 *)((char *)this + 0x7c)) {
         void *slot = (char *)this + 0x114 + index * 4;
-        info = (char *)MakeInfoAt((char *)this + 0x7c, slot);
+        info = (ImageInfo2 *)((FactoryRegistry *)FUN_00920090())->CreateInstance(0x540037e, (void **)slot, 0, 0);
+        info->CopyFrom((const ImageInfo2 *)((char *)this + 0x7c));
     }
-    *(float *)(info + 0x40) = v[0];
-    *(float *)(info + 0x44) = v[1];
-    if (mbHasUserDefaults == 0 && index != 8) {
-        mbHasUserDefaults = 0;
-        return;
-    }
-    mbHasUserDefaults = 1;
+    info->mPair40.x = v[0];
+    info->mPair40.y = v[1];
+    int userDefaults;
+    if (mbHasUserDefaults == 0 && index != 8)
+        userDefaults = 0;
+    else
+        userDefaults = 1;
+    mbHasUserDefaults = userDefaults;
 }
 
 // @ 0x00831410
@@ -690,10 +706,12 @@ void DSub::SetImage(int index, void *img)
 {
     Drawable_s0083_0c00 *self = (Drawable_s0083_0c00 *)((char *)this - 0xc);
     char *info = (char *)self->GetImageInfo(index);
-    void *def = (char *)this + 0x70;
-    if ((unsigned)index < 8 && info == (char *)def) {
-        void *slot = (char *)this + 0x108 + index * 4;
-        info = (char *)MakeInfoAt(def, slot);
+    if ((unsigned)index < 8) {
+        char *def = (char *)this + 0x70;
+        if (info == def) {
+            void *slot = (char *)this + 0x108 + index * 4;
+            info = (char *)MakeInfoAt(def, slot);
+        }
     }
     void *old = *(void **)(info + 0xc);
     if (img != old) {

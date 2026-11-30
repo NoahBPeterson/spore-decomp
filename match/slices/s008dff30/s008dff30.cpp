@@ -425,18 +425,31 @@ int Manager::Fn8dff30(CNode* pList, uint32 nKey)
 int Manager::GetDatabaseList(AllocList* pList, int nFilter)
 {
     int nCount = 0;
-    for (DBNode* pNode = mDatabaseList->mpHead; pNode; pNode = pNode->mpNext) {
-        void* pDB = pNode->mpDatabase;
+    DBNode* pNode = mDatabaseList->mpHead;
+    while (pNode) {
+        Factory* pDB = (Factory*)pNode->mpDatabase;
+        bool bUse = true;
         if (nFilter != 0) {
             typedef char (__thiscall* FnVf34)(void*, int, int, int, int, int, int);
-            if (!((FnVf34)(*(void***)pDB)[0x34 / 4])(pDB, nFilter, 0, 1, 6, 1, 0))
-                continue;
+            void** pVt = *(void***)pDB;
+            if (((FnVf34)pVt[0x34 / 4])(pDB, nFilter, 0, 1, 6, 1, 0) != 0) {
+                ++nCount;
+            } else {
+                bUse = false;
+            }
         }
-        ++nCount;
-        if (!pList) continue;
-        CNode* pNew = (CNode*)pList->mpAllocator->Allocate(0xc, 0, pList->mpName);
-        if (pNew) pNew->mpData = pDB;
-        IntrPushBack((CNode*)pList, pNew);
+        if (!bUse)
+            ++nCount;
+        if (bUse) {
+            if (pList != 0) {
+                CNode* pNew = (CNode*)pList->mpAllocator->Allocate(0xc, 0, pList->mpName);
+                if (pNew != 0) {
+                    pNew->mpData = pDB;
+                    IntrPushBack((CNode*)pList, pNew);
+                }
+            }
+        }
+        pNode = pNode->mpNext;
     }
     return nCount;
 }
@@ -452,7 +465,7 @@ int Manager::Fn8e0140(CNode* pList)
     for (; pIt != pEnd; pIt += 2) {
         Factory* pFac = (Factory*)*pIt;
         ++nCount;
-        if (pList) {
+        if (pList != 0) {
             CNode* pNew = (CNode*)EAAllocate(0xc, "EASTL", 0, 0, kEastlFile, 0xd1);
             if (&pNew->mpData) pNew->mpData = pFac;
             IntrPushBack(pList, pNew);

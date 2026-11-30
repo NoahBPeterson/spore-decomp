@@ -5140,16 +5140,18 @@ float __fastcall FUN_00f987f0(TerrainSphere* self, void* dummy)
 void __fastcall FUN_00f98800(TerrainSphere* self, void* dummy, Vec3* out, Vec3* dir)
 {
     float h = self->mMap->GetHeightAt(dir);
-    float inv = (float)(1.0 / sqrt((double)dir->x * dir->x + (double)dir->y * dir->y + (double)dir->z * dir->z + 1e-8));
+    const float eps = 1e-8f;
+    float len2 = (float)((double)dir->x * dir->x + (double)dir->y * dir->y + (double)dir->z * dir->z);
+    float inv = (float)(1.0 / sqrt((double)len2 + eps));
     float x = dir->x;
     float y = dir->y;
     float z = dir->z;
     float rx = x * inv;
     float ry = y * inv;
     float rz = z * inv;
-    out->x = rx * h;
-    out->y = ry * h;
-    out->z = rz * h;
+    out->x = h * rx;
+    out->y = h * ry;
+    out->z = h * rz;
 }
 
 // @ 0x00f98890
@@ -5443,20 +5445,22 @@ void cTerrainSphere141::FUN_00f9a6f0(int key, const float3* v)
 // @ 0x00f9a760
 void cTerrainSphere141::FUN_00f9a760(int key, float v)
 {
-    int n = (int)(mpArr2f8 - mpArr2f4) >> 2;
+    int i = 0;
+    int n = (int)((uint8_t*)mpArr2f8 - (uint8_t*)mpArr2f4) >> 2;
     if (n <= 0)
         return;
+    _ReadWriteBarrier();
     uint8_t** p = (uint8_t**)mpArr2f4;
-    int i = 0;
-    while (*(int*)*p != key) {
+    do {
+        if (*(int*)*p == key) {
+            ElemC* e = (ElemC*)((uint8_t**)mpArr2f4)[i];
+            e->val = v;
+            ((ElemC*)((uint8_t**)mpArr2f4)[i])->flag20 = 1;
+            return;
+        }
         i++;
         p++;
-        if (n <= i)
-            return;
-    }
-    ElemC* e = (ElemC*)((uint8_t**)mpArr2f4)[i];
-    e->val = v;
-    ((ElemC*)((uint8_t**)mpArr2f4)[i])->flag20 = 1;
+    } while (i < n);
 }
 
 // @ 0x00f9a7c0
@@ -5588,10 +5592,10 @@ bool cTerrainSphere141::FUN_00f9abc0(float* dir)
 // @ 0x00f9ada0
 void FUN_00f9ada0(float* dst, const float* src)
 {
-    float inv = 1.0f / sqrtf(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]);
+    float inv = 1.0f / sqrt((double)src[0] * src[0] + (double)src[1] * src[1] + (double)src[2] * src[2]);
     dst[0] = src[0] * inv;
-    dst[1] = src[1] * inv;
     dst[2] = src[2] * inv;
+    dst[1] = src[1] * inv;
 }
 
 // @ 0x00f9adf0
@@ -5690,21 +5694,19 @@ void __cdecl FUN_00f9af30(int base, int a, int n, int i, void* p5, void* p6, voi
 // @ 0x00f9aff0
 RefPair* FUN_00f9aff0(RefPair* first, RefPair* last, RefPair* dst)
 {
-    if (last != first) {
-        do {
-            IRefObj32* a = (last - 1)->p;
-            IRefObj32* b = (dst - 1)->p;
-            last--;
-            dst--;
-            if (a != b) {
-                if (a)
-                    a->AddRef();
-                dst->p = a;
-                if (b)
-                    b->Release();
-            }
-            dst->x = last->x;
-        } while (last != first);
+    while (last != first) {
+        --last;
+        --dst;
+        IRefObj32* a = last->p;
+        IRefObj32* b = dst->p;
+        if (a != b) {
+            if (a)
+                a->AddRef();
+            dst->p = a;
+            if (b)
+                b->Release();
+        }
+        dst->x = last->x;
     }
     return dst;
 }
@@ -5745,7 +5747,7 @@ void* CGmeRefCount::Destroy(uint8_t flags)
 // @ 0x00f9b0f0
 void CGmeRefCount2::Construct(float a, float b, float c, IRefCounted2* p5, IRefCounted2* p6)
 {
-    mVtbl4 = &vtbl_GmeRefCount0;
+    *(void* volatile*)&mVtbl4 = &vtbl_GmeRefCount0;
     mF8 = 0;
     mFC = a;
     mF10 = b;
@@ -7974,11 +7976,12 @@ void cTerrainSphere_s00fa_1bc0::ReleaseDecal(uint32_t packed)
     uint32_t layer = packed >> 24;
     uint32_t idx = packed & 0xffffff;
     LayerVec& dec = mDecalLayer[layer];
-    if (idx < (uint32_t)(dec.mEnd - dec.mBegin)) {
+    uint32_t count = (uint32_t)(((int32_t)dec.mEnd - (int32_t)dec.mBegin) >> 2);
+    if (idx < count) {
         cTerrainSphereDecal_s00fa_1bc0* d = (cTerrainSphereDecal_s00fa_1bc0*)dec.mBegin[idx];
         if (d) {
             d->Unlink();
-            int ref = d->mRef - 1;
+            int ref = d->mRef + -1;
             d->mRef = ref;
             if (ref == 0) {
                 d->mRef = 1;
@@ -8233,49 +8236,51 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
 // @ 0x00fa42e0
 void cTerrainSphere_s00fa_3860::FUN_00fa42e0(void* key)
 {
+    int i = 0;
     int n = (int)(mVec8b0.end - mVec8b0.begin);
     if (n <= 0)
         return;
-    Entry8* base = mVec8b0.begin;
-    int idx = 0;
-    Entry8* p = base;
-    while (p->obj != key) {
-        idx++;
-        p++;
-        if (idx >= n)
+    _ReadWriteBarrier();
+    Entry8* p = mVec8b0.begin;
+    do {
+        if (p->obj == key) {
+            Entry8* q = mVec8b0.begin + i;
+            if (q + 1 < mVec8b0.end)
+                FUN_00f9ae80(q + 1, mVec8b0.end, q);
+            mVec8b0.end = mVec8b0.end - 1;
+            void* o = mVec8b0.end->obj;
+            if (o)
+                ((ReleasedObj*)o)->v04();
             return;
-    }
-    p = base + idx;
-    if (p + 1 < mVec8b0.end)
-        FUN_00f9ae80(p + 1, mVec8b0.end, p);
-    mVec8b0.end = mVec8b0.end - 1;
-    void* o = mVec8b0.end->obj;
-    if (o)
-        ((ReleasedObj*)o)->v04();
+        }
+        i++;
+        p++;
+    } while (i < n);
 }
 
 // @ 0x00fa4360
 void cTerrainSphere_s00fa_3860::FUN_00fa4360(void* key)
 {
+    int i = 0;
     int n = (int)(mVec8c4.end - mVec8c4.begin);
     if (n <= 0)
         return;
-    Entry8* base = mVec8c4.begin;
-    int idx = 0;
-    Entry8* p = base;
-    while (p->obj != key) {
-        idx++;
-        p++;
-        if (idx >= n)
+    _ReadWriteBarrier();
+    Entry8* p = mVec8c4.begin;
+    do {
+        if (p->obj == key) {
+            Entry8* q = mVec8c4.begin + i;
+            if (q + 1 < mVec8c4.end)
+                FUN_00f9ae80(q + 1, mVec8c4.end, q);
+            mVec8c4.end = mVec8c4.end - 1;
+            void* o = mVec8c4.end->obj;
+            if (o)
+                ((ReleasedObj*)o)->v04();
             return;
-    }
-    p = base + idx;
-    if (p + 1 < mVec8c4.end)
-        FUN_00f9ae80(p + 1, mVec8c4.end, p);
-    mVec8c4.end = mVec8c4.end - 1;
-    void* o = mVec8c4.end->obj;
-    if (o)
-        ((ReleasedObj*)o)->v04();
+        }
+        i++;
+        p++;
+    } while (i < n);
 }
 
 // @ 0x00fa43e0

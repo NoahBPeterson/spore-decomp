@@ -556,7 +556,7 @@ struct PSNameEntry {
     int16       code2;            // 0x02
     int16       code4;            // 0x04
     char        pad06[6];
-    const char* name;             // 0x0c
+    const char* mpszName;           // 0x0c
 };
 extern "C" PSNameEntry g_psNameTable[];   // 0x014338c8
 
@@ -566,8 +566,8 @@ extern "C" unsigned short tsi_PSNameToAppleCode(const char* name, int16* code, i
     uint16 r = 0xffff;
     *code = (int16)r;
     for (uint32 i = 0; i < 0x120; ++i) {
-        if (strcmp(g_psNameTable[i].name, name) == 0) {
-            *code = g_psNameTable[i].code2;
+        if (strcmp(g_psNameTable[i].mpszName, name) == 0) {
+            *code = g_psNameTable[i].code0;
             *code4 = g_psNameTable[i].code4;
             *index = (int16)i;
             return g_psNameTable[i].code0;

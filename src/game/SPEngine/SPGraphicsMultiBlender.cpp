@@ -724,20 +724,19 @@ void cMultiBlender::Fb410()
 int cMultiBlender::Fb440(float arg)
 {
     int n = mNumAnims;
-    if (n > 0) {
-        for (int i = 0; i < n; ++i) {
-            if (mAnimating[i]) {
-                Interp* p = At(i);
-                float f1 = p->mf20;
-                float f2 = *(float*)((char*)p->mp1c + 0x20);
-                if (!mLooping && f2 <= f1 + arg) {
-                    arg = f2 - f1;
-                    mAnimating[i] = false;
-                }
-                InterpFn f = *(InterpFn*)(*(int*)((char*)p + 4));
-                f(p, arg);
-                *(int*)((char*)this + 0x18) = 0;
+    for (int i = 0; i < n; ++i) {
+        bool* anim = mAnimating + i;
+        if (*anim) {
+            Interp* p = At(i);
+            float f1 = p->mf20;
+            float f2 = *(float*)((char*)p->mp1c + 0x20);
+            if (!mLooping && f2 <= f1 + arg) {
+                arg = f2 - f1;
+                *anim = false;
             }
+            InterpFn f = *(InterpFn*)(*(int*)((char*)p + 4));
+            f(p, arg);
+            *(int*)((char*)this + 0x18) = 0;
         }
     }
     return 1;

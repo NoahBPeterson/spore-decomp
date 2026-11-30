@@ -1,13 +1,5 @@
 # va  diff-bytes  reason
-008306e0 180 bbox adjust: x87 double Validate calls / register alloc differ; equiv: FAIL (1 ulp float)
 00830810 182 cSPUIStdDrawableImageInfo ctor: vptr + descriptor store schedule differs; equiv: PASS
 00830910 29 SmallSet::Do: /Od frame layout (force /Od flags) differs; equiv: PASS
 00830950 211 cSPUIStdDrawable ctor: base ctor + 8 AutoRefCount stores schedule differs; equiv: FAIL (field stores differ)
-00830b30 122 cSPUIStdDrawable dtor: embedded image-info release loop differs; equiv: PASS
-00831170 99 SetImageColor: factory/create + CopyFrom inlining schedule differs
-008311f0 99 SetField18At: factory/create path now force-inlined (as in original), removing the edx clobber the original never writes (callerdeps depth-8 SAFE); equiv WEAK: 348 valid inputs, 73.3% coverage (need 100% all insns); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00831270 99 SetField20At: same clone-of-template schedule differs
-008312f0 106 SetPair38At: same clone-of-template schedule differs
-00831380 106 SetPair40At: same clone-of-template schedule differs
 00831410 129 PickImageInfo: switch lowering + default-info copy schedule differs; equiv WEAK: 1113 valid inputs (need 200), 94.2% coverage (need 100%% (all insns))
-008316b0 179 regalloc: fixed the factory call order (CreateInstance is (type, out, a2, a3), not (out, type, ...)) and made it __declspec(noinline) so SetImage makes the same separate calls retail does (7 calls); now same shape and size 168, only this/info callee-saved registers (esi/edi) and one lea position differ; fix1: quick check UNSUPPORTED

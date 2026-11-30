@@ -242,10 +242,25 @@ struct InventoryItem {
     uint32_t GetItemInstanceID();  // 0xc87040 -> returns flags byte
 };
 
+struct cStarRecordRef {
+    void* GetCommContext();               // 0xce6950 (reads this+0x184)
+    uint32_t pad_000[0x184 / 4];
+};
+
+struct IMissionManager {
+    void* FindMissionByTargetPlanet(uint32_t planetKey);   // 0xfee220
+};
+
+struct IMission {
+    void SetValue(void* value);           // 0xc4b240 (stores at this+0x1f4)
+};
+
 class cStarManager {
 public:
     void*  GetCachedInventoryItem();      // 0xbb9950
-    void*  PickBannerForStar(uint32_t key); // 0xbb99e0
+    void*  PickBannerForStar(cStarRecordRef* ref); // 0xbb99e0
+    uint32_t GetStarKeyForMapNode(uint32_t key); // 0xba6dc0
+    void   PickRandomAsset(void** pAsset, int a);  // 0xbb7940
     void   FUN_00bb8b20();                // 0xbb8b20 (LoadStarDatabase, thiscall)
     void   FUN_00bb6040();                // 0xbb6040 (thiscall)
 
@@ -355,27 +370,24 @@ void* cStarManager::GetCachedInventoryItem()
 // ===========================================================================
 // @ 0x00bb99e0
 // ===========================================================================
-void* cStarManager::PickBannerForStar(uint32_t key)
+void* cStarManager::PickBannerForStar(cStarRecordRef* ref)
 {
-    void* ctx = ((void*(__thiscall*)(uint32_t))0xce6950)(key);  // cStarRecordRef::GetCommContext
-    void* it = 0;
+    void* ctx = ref->GetCommContext();
+    void* it;
     mMap_184.find(&it, &ctx);
     MapNode* node = (MapNode*)it;
-    if (node == (MapNode*)&mMap_184.mpSentinel_04)
-        return 0;
-
-    void* old = node->mValue14;
-    // PickRandomAsset(this, &node->mValue14, 0)
-    ((void(__thiscall*)(cStarManager*, void*, int))0xbb7940)(this, &node->mValue14, 0);
-    if (node->mValue14 != old) {
-        // 0xba6dc0(this, node->mKey10)
-        uint32_t r = ((uint32_t(__thiscall*)(cStarManager*, uint32_t))0xba6dc0)(this, node->mKey10);
-        void* mm = SP_GetMissionManager();
-        void* r2 = ((void*(__thiscall*)(void*, uint32_t))0xfee220)(mm, r);
-        if (r2 != 0)
-            ((void(__thiscall*)(void*, void*))0xc4b240)(r2, node->mValue14);
+    if (node != (MapNode*)&mMap_184.mpSentinel_04) {
+        void* old = node->mValue14;
+        PickRandomAsset((void**)&node->mValue14, 0);
+        if (node->mValue14 != old) {
+            IMission* mission = (IMission*)((IMissionManager*)SP_GetMissionManager())
+                                    ->FindMissionByTargetPlanet(GetStarKeyForMapNode(node->mKey10));
+            if (mission != 0)
+                mission->SetValue(*(void**)&node->mValue14);
+        }
+        return node->mValue14;
     }
-    return node->mValue14;
+    return 0;
 }
 
 // ===========================================================================
@@ -1008,11 +1020,15 @@ bool cStarRecord::HasVisitableObject()
         return (mFlags >> 12) & 1;
 
     Vec* v = (Vec*)GetPlanetRecords();
-    cPlanetRecord** begin = (cPlanetRecord**)v->mpBegin;
     int n = (int)((char*)v->mpEnd - (char*)v->mpBegin) >> 2;
-    for (int i = 0; i < n; ++i) {
-        if (begin[i]->HasPlanetObjectFlag_10())
-            return true;
+    int i = 0;
+    if (i < n) {
+        cPlanetRecord** p = (cPlanetRecord**)v->mpBegin;
+        do {
+            if ((*p)->HasPlanetObjectFlag_10())
+                return true;
+            ++p;
+        } while (++i < n);
     }
     return false;
 }

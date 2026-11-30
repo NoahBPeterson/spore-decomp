@@ -115,21 +115,18 @@ bool EA::Thread::Semaphore_s0092_2500::Init(int* pData)
 {
     if (pData != 0 && mSemaphoreData.mhSemaphore == 0) {
         SemaphoreData* src = (SemaphoreData*)pData;
-        int count = *pData;
+        int count = src->mnCount;
         mSemaphoreData.mnCount = count;
         if (count < 0)
             mSemaphoreData.mnCount = 0;
-        mSemaphoreData.mbIntraProcess = src->mbIntraProcess;
-        const char* name;
-        int initCount;
-        if (mSemaphoreData.mbIntraProcess) {
-            name = 0;
-            initCount = 0;
+        bool intra = src->mbIntraProcess;
+        mSemaphoreData.mbIntraProcess = intra;
+        if (intra) {
+            mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, 0, 0x3fffffff, 0);
         } else {
-            name = src->mName[0] ? src->mName : 0;
-            initCount = mSemaphoreData.mnCount;
+            const char* name = src->mName[0] ? src->mName : 0;
+            mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, mSemaphoreData.mnCount, 0x3fffffff, name);
         }
-        mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, initCount, 0x3fffffff, name);
         return mSemaphoreData.mhSemaphore != 0;
     }
     return false;
@@ -138,31 +135,30 @@ bool EA::Thread::Semaphore_s0092_2500::Init(int* pData)
 // @ 0x00922690
 int EA::Thread::Semaphore::Wait(unsigned int const & pTimeout)
 {
-    uint32 t = pTimeout;
-    if (t != 0xffffffff && t != 0) {
+    uint32 t;
+    uint32 d = pTimeout;
+    if (d != 0xffffffff && d != 0) {
         uint32 now = GetThreadTime();
-        if (now < pTimeout)
-            t = pTimeout - now;
-        else
-            t = 0;
+        t = now < d ? d - now : 0;
+    } else {
+        t = d;
     }
-    if (!mSemaphoreData.mbIntraProcess) {
-        DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
-        if (r != 0)
-            return (r != 0x102) - 2;
-        return InterlockedDecrement((LONG*)&mSemaphoreData.mnCount);
-    }
-    int* p = &mSemaphoreData.mnCount;
-    LONG n = InterlockedDecrement((LONG*)p);
-    if (n < 0) {
-        DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
-        if (r != 0) {
-            mSemaphoreData.UpdateCancelCount(1);
-            return 0xfffffffe;
+    if (mSemaphoreData.mbIntraProcess) {
+        int* p = &mSemaphoreData.mnCount;
+        LONG n = InterlockedDecrement((LONG*)p);
+        if (n < 0) {
+            DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
+            if (r != 0) {
+                mSemaphoreData.UpdateCancelCount(1);
+                return 0xfffffffe;
+            }
         }
+        uint32 v = (uint32)*p;
+        return v & (((int)v < 1) - 1);
     }
-    uint32 v = (uint32)*p;
-    return v & (((int)v < 1) - 1);
+    DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
+    if (r != 0) return (r != 0x102) - 2;
+    return InterlockedDecrement((LONG*)&mSemaphoreData.mnCount);
 }
 
 // @ 0x00922740

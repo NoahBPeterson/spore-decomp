@@ -57,6 +57,7 @@ struct RwSemaphoreData {
 };
 
 class Semaphore { public:
+    void UpdateCancelCount(int n);   // 0x011ed350
     RwSemaphoreData mSemaphoreData;
     byte Init(const void* p);        // 0x011ed400
     uint Wait(uint* pTimeout);       // 0x011ed470
@@ -398,27 +399,28 @@ byte rw::core::thread::Semaphore::Init(const void* p)
 // @ 0x011ed470
 uint rw::core::thread::Semaphore::Wait(uint* pTimeout)
 {
-    uint t = *pTimeout;
-    if (t != 0xffffffffu && t != 0) {
+    DWORD t;
+    if (*pTimeout == 0xffffffffu) {
+        t = *pTimeout;
+    } else if (*pTimeout == 0) {
+        t = *pTimeout;
+    } else {
         DWORD now = GetThreadTime();
         t = (now < *pTimeout) ? (*pTimeout - now) : 0;
     }
-    if (mSemaphoreData.mbIntraProcess == 0) {
-        DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
-        if (r != 0)
-            return (r != 0x102) - 2;
-        return (uint)InterlockedDecrement(&mSemaphoreData.mnCount);
-    }
-    LONG v = InterlockedDecrement(&mSemaphoreData.mnCount);
-    if (v < 0) {
-        DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
-        if (r != 0) {
-            RwSemaphoreData_UpdateCancelCount(&mSemaphoreData, 1);
-            return 0xfffffffeu;
+    if (mSemaphoreData.mbIntraProcess != 0) {
+        if (InterlockedDecrement(&mSemaphoreData.mnCount) < 0) {
+            if (WaitForSingleObject(mSemaphoreData.mhSemaphore, t) != 0) {
+                UpdateCancelCount(1);
+                return 0xfffffffeu;
+            }
         }
+        return (uint)((mSemaphoreData.mnCount <= 0) ? 0 : mSemaphoreData.mnCount);
     }
-    uint u = (uint)mSemaphoreData.mnCount;
-    return u & (uint)(((int)u < 1) - 1);
+    DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
+    if (r != 0)
+        return (r != 0x102) - 2;
+    return (uint)InterlockedDecrement(&mSemaphoreData.mnCount);
 }
 
 // ---------------------------------------------------------------------------
@@ -427,26 +429,28 @@ uint rw::core::thread::Semaphore::Wait(uint* pTimeout)
 // @ 0x011ed520
 uint rw::core::thread::Semaphore::Post(int count)
 {
-    if (count <= 0)
-        return (uint)mSemaphoreData.mnCount;
-    if (mSemaphoreData.mbIntraProcess != 0) {
-        if (mSemaphoreData.mnCancelCount > 0 && mSemaphoreData.mnCount < 0) {
+    LONG n0 = mSemaphoreData.mnCount;
+    if (count > 0 && mSemaphoreData.mbIntraProcess != 0) {
+        if (mSemaphoreData.mnCancelCount > 0 && n0 < 0) {
             LONG ex = InterlockedExchange(&mSemaphoreData.mnCancelCount, 0);
-            RwSemaphoreData_UpdateCancelCount(&mSemaphoreData, ex);
+            UpdateCancelCount(ex);
         }
         LONG prev = InterlockedExchangeAdd(&mSemaphoreData.mnCount, count);
         if (prev < 0) {
-            if (-prev <= count)
+            if (count > -prev) {
                 count = -prev;
+            }
             ReleaseSemaphore(mSemaphoreData.mhSemaphore, count, 0);
         }
-        uint u = (uint)mSemaphoreData.mnCount;
-        return u & (uint)(((int)u < 1) - 1);
+        LONG n = mSemaphoreData.mnCount;
+        return (uint)((n <= 0) ? 0 : n);
     }
-    InterlockedExchangeAdd(&mSemaphoreData.mnCount, count);
-    if (ReleaseSemaphore(mSemaphoreData.mhSemaphore, count, 0) == 0) {
-        InterlockedExchangeAdd(&mSemaphoreData.mnCount, -count);
-        return 0xffffffffu;
+    if (count > 0) {
+        n0 = InterlockedExchangeAdd(&mSemaphoreData.mnCount, count);
+        if (ReleaseSemaphore(mSemaphoreData.mhSemaphore, count, 0) == 0) {
+            InterlockedExchangeAdd(&mSemaphoreData.mnCount, -count);
+            return 0xffffffffu;
+        }
     }
     return (uint)mSemaphoreData.mnCount;
 }
