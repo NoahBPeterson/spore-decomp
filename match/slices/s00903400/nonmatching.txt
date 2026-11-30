@@ -24,7 +24,7 @@
 
 
 
-00903d30  collapseWhitespace size 100 vs 104, 97 diff. Equivalence UNSUPPORTED (all inputs fault(read) -- pointer arrives in edi). The body (collapse runs of LWS to a single space, trim a trailing space) is instruction-for-instruction identical to the original after the prologue.
+00903d30  regalloc: collapseWhitespace size 100 vs 104, 97 diff. The original is a *static* helper entered directly with the string pointer in edi and the destination in esi; our cdecl form always gets the argument in esi, so the prologue cannot be reproduced (no source shape moves it to edi: ~20 static-helper/caller shapes tried in work/scratch/collapse[2-8].cpp). The body also differs inside: retail reads movzx edx,[esi];movzx ecx,dx twice, stores dx, and orders the tails (empty-input path shared with the dst==s path), ours folds the two loads and swaps branch targets. Equivalence UNSUPPORTED (all inputs fault(read)).
 
 
 009040b0  XmlHashTableClear size 64 vs 54, 72 diff. Equivalence UNSUPPORTED (inputs fault(read)). The loop body is identical to the original; only the prologue differs (the table arrives in esi there, from the stack here).

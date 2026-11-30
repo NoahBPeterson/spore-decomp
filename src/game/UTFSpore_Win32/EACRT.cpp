@@ -172,15 +172,9 @@ char* FcvtCopy(double v, int n, int* dp, int* sign, char* out)
 uint16_t* EcvtW(double v, int n, int* dp, int* sign, uint16_t* out)
 {
     char buf[0x160];
-    EcvtCopy(v, n, dp, sign, buf);
-    char* p = buf;
     uint16_t* o = out;
-    while (buf[0] != 0) {
-        uint16_t u = (uint16_t)(unsigned char)buf[0];
-        buf[0] = p[1];
-        ++p;
-        *o++ = u;
-    }
+    EcvtCopy(v, n, dp, sign, buf);
+    for (const char* p = buf; *p != 0; ++p) *o++ = (uint16_t)(unsigned char)*p;
     *o = 0;
     return out;
 }
@@ -189,15 +183,9 @@ uint16_t* EcvtW(double v, int n, int* dp, int* sign, uint16_t* out)
 uint16_t* FcvtW(double v, int n, int* dp, int* sign, uint16_t* out)
 {
     char buf[0x160];
-    FcvtCopy(v, n, dp, sign, buf);
-    char* p = buf;
     uint16_t* o = out;
-    while (buf[0] != 0) {
-        uint16_t u = (uint16_t)(unsigned char)buf[0];
-        buf[0] = p[1];
-        ++p;
-        *o++ = u;
-    }
+    FcvtCopy(v, n, dp, sign, buf);
+    for (const char* p = buf; *p != 0; ++p) *o++ = (uint16_t)(unsigned char)*p;
     *o = 0;
     return out;
 }

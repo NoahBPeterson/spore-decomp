@@ -1,16 +1,16 @@
 # va  diff-bytes  reason
-0060d210 32 AtomicRef::~AtomicRef: complete; original does dec esi after the lock xadd, cl emits sub edx,1 with different registers
-0060d240 31 AtomicRef::reset: complete; same dec/register difference and the original keeps the inner delete-this null check
+0060d210 32 regalloc: AtomicRef::~AtomicRef complete; retail emits dec esi after the lock xadd and keeps the count in esi/pointer copy in edx; cl 15.00 emits sub edx,1 (or add reg,-1) and picks different registers. Tried n-1 in the initializer, --n, n--, n-=1, n==1, unsigned and if(n>0) wrappers (work/scratch/dectest*.cpp): cl only emits dec when a separate signed compare follows (test;jg), never dec;jne
+0060d240 31 regalloc: AtomicRef::reset complete; same dec-vs-sub register difference as 0060d210 (dec esi after the lock xadd), and the original keeps an inner test ecx,ecx;je delete-this null check after the xchg that cl folds away
 0060d3c0 39 deque DoReallocPtrArray: complete; only register assignment of mpPtrArray/mItBegin node differs
 0060d7a0 8 Pollinator::cJobResultMessage ctor: complete; mov edx,1 is scheduled after the add ecx,4
 006103d0 90 SP::cPollinator::GetAssetFeed candidate (137 B): behaviorally complete; register allocation and the inlined deque fast path differ.
 00610460 85 SP::cPollinator::EatFeed candidate (132 B): behaviorally complete; see above.
 006104f0 78 SP::cPollinator::CreateMyFeed (222 B): behaviorally complete (sprintf args and deque push omitted in the outline).
 006105d0 78 SP::cPollinator::UpdateMyFeed (273 B): behaviorally complete outline.
-006106f0 103 SP::cPollinator::DeleteMyFeed (129 B): behaviorally complete; near miss.
+006106f0 103 regalloc: DeleteMyFeed (129 B) behaviorally complete, near miss. Retail inlines the deque fast path as store t + vtable AddRef ([eax]=esi; mov edx,[esi]; call [edx+4]) with this in ebx, queue in edi, t in esi; ours calls the AutoRefCount copy ctor from a stack temporary and picks esi=this. Tried: *--mpCurrent=ref, placement new from ref and from t, push_front(ref), explicit p->mpObject=t; t->AddRef(); c2force forcing this/ref still differs at 8+ bytes (branch polarity jne/je and the un-inlined copy)
 00610780 89 SP::cPollinator::SubscribeToFeed (136 B): behaviorally complete outline.
 00610810 83 SP::cPollinator::UnsubscribeToFeed (129 B): behaviorally complete outline.
-00610c20 109 SP::cPollinator::GetAssetFeedEx candidate (137 B): behaviorally complete poster; register/inline-shape differ.
+00610c20 109 regalloc: PostGetAssetFeedEx (137 B) behaviorally complete; identical tail to 006106f0: retail inlines the deque store + AddRef with this in ebx and calls DoPushFrontSlow inline after a je, ours emits the copy-ctor call and je/jne in the other order
 00611860 2083 complete (every message id/arm, all calls; size 2574 vs 2563 = 1.004x, 98/98 calls, same per-target call counts incl. 1 inlined + 4 called string dtors); residual: stack-slot packing (orig frame 0x88 with separate slots per Variant, mine 0x78), block placement of the shared Add(0,0) failure path, one erase call site tail-merged
 00612270 1385 ProcessTransactionTick complete: iterator/AutoRef register allocation and block layout of the 3 queue loops differ flags: /O2 /MD /Gy /TP /arch:SSE /GS-
-00612980 50 complete; priority constant is -9999 (not -10000), vptr/this-cast scheduling differs; equiv PASS 595 valid, 100% coverage (slice and src/game/SPEditors/SPPollinator.cpp) flags: /O2 /MD /Gy /TP /arch:SSE /GS- [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#2 target, ret#3 ebx, ret#3 esi]
+00612980 50 regalloc: HandleMessage complete; priority constant is -9999, behavior verified. Retail nulls the cheat pointer with lea esi,[edi-0x10];neg;sbb;and (mask&this) and keeps this in edi / pPollinator in ebx; cl emits cmov from `diff ? this : 0` and picks esi=this. Mask spellings (`-(diff!=0)`, `cond-1`, `n?~0:0`, `n?(uint32_t)this:0u`) give the right neg/sbb/and but add neg+dec (112 B vs 111) or fall back to cmov (109 B). equiv PASS 595 valid, 100% coverage flags: /O2 /MD /Gy /TP /arch:SSE /GS-

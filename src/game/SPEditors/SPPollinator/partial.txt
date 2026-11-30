@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0060ea40  -  MakeNode (104 B): allocates 0x20 and placement-copies a 16-byte value into +0x10; only an outline port (the exact value type with its AddRef members is not reconstructed). [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, ret#1 esp]
 0060eaf0  -  deque<T,64>::PushSlow (194 B): outline port.
 0060ee90  -  SP::cPollinator::HandlePollinateRequest (378 B): skeleton; resource-manager lookup and property update omitted. match/slices/s0060ea40/s0060ea40.cpp mentions this address and may hold an earlier draft.
 0060f370  -  asset-metadata -> Variant update (303 B): skeleton. match/slices/s0060ea40/s0060ea40.cpp mentions this address and may hold an earlier draft. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'c]
