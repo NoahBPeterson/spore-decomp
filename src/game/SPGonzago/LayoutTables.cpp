@@ -411,23 +411,22 @@ void* __thiscall HashTable::GetOrCreate(const u32* key)
     ((XHash*)this)->HashFind(&it, key);
     if ((HashNode*)it.a == buckets[bucketCount])
     {
-        World tmp;
-        RBTree* t = &tmp.tree;
-        t->base = &t->base;
-        t->end = &t->base;
-        t->root = 0;
-        t->flag = 0;
-        t->size = 0;
-
-        Pair v;
+        RBTree tmp = {};
+        tmp.base = &tmp.base;
+        tmp.end = &tmp.base;
+        struct Val { u32 key; RBTree w; } v;
         v.key = *key;
         ((XTreeCopy*)&v.w)->CopyFrom(&tmp);
-        ((XHashIns*)this)->InsertVal(&it, &v, 0);
-        ((XTreeNuke*)&v.w)->Nuke(v.w.tree.root);
-        ((XTreeNuke*)&tmp)->Nuke(tmp.tree.root);
+        u8 unique = 0;
+        ((XHashIns*)this)->InsertVal(&it, &v, unique);
+        ((XTreeNuke*)&v.w)->Nuke(v.w.root);
+        ((XTreeNuke*)&tmp)->Nuke(tmp.root);
     }
     return (char*)it.a + 4;
 }
+
+
+
 
 // @ 0x00af1020
 void __thiscall LayoutMgr::BuildTables()

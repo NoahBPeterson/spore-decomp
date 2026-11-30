@@ -292,49 +292,48 @@ int __stdcall PNG_check_sig(void* h)
 // @ 0x0084dfa0
 int __stdcall PNG_ropen(int** out, int io, int a3, int a4)
 {
-    int* h;
-    int* pair;
-    int iVar3;
+    PngHandle* h = (PngHandle*)galloc(sizeof(PngHandle));
+    PngPair* pair;
 
-    h = (int*)galloc(0x18);
-    if (h != 0) {
-        h[0] = 0;
-        h[1] = 0;
-        h[2] = 0;
-        h[3] = 0;
-        h[4] = 0;
-        h[5] = 0;
-        pair = (int*)galloc(8);
-        h[5] = (int)pair;
-        if (pair != 0) {
-            iVar3 = (int)png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)0xc2e4e0, 0,
-                                                  (png_malloc_ptr)0x84e790, (png_free_ptr)0x84de50);
-            pair[0] = iVar3;
-            if (iVar3 != 0) {
-                iVar3 = (int)png_create_info_struct((png_structp)pair[0]);
-                pair[1] = iVar3;
-                if (iVar3 != 0) {
-                    png_set_read_fn((png_structp)pair[0], (void*)io, (png_rw_ptr)0x84dc90);
-                    if (setjmp(((png_struct_def*)pair[0])->jmpbuf) == 0) {
-                        gseek((void*)io, 0, 0);
-                        png_read_info((png_structp)pair[0], (png_infop)pair[1]);
-                        h[2] = 1;
-                        h[3] = 0;
-                        h[0] = 0x504e47;
-                        h[1] = 0x18;
-                        h[4] = io;
-                        *out = h;
-                        return h[2];
-                    }
-                    png_destroy_read_struct((png_structp*)&pair[0], (png_infop*)&pair[1], 0);
-                    return 0;
-                }
-                png_destroy_read_struct((png_structp*)&pair[0], 0, 0);
-            }
-        }
+    int result = 0;
+
+    if (h == 0)
+        return result;
+    h->magic = 0;
+    h->size_ = 0;
+    h->ok = 0;
+    h->used = 0;
+    h->io = (png_voidp)0;
+    h->pair = 0;
+    pair = (PngPair*)galloc(sizeof(PngPair));
+    h->pair = pair;
+    if (pair == 0)
+        return result;
+    pair->png = png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)FUN_00c2e4e0, 0,
+                                         PNGREAD_malloc, PNGREAD_free);
+    if (pair->png == 0)
+        return result;
+    pair->info = png_create_info_struct(pair->png);
+    if (pair->info == 0) {
+        png_destroy_read_struct(&pair->png, 0, 0);
+        return result;
     }
-    return 0;
+    png_set_read_fn(pair->png, (png_voidp)io, PNGREAD_read_data);
+    if (setjmp(pair->png->jmpbuf) != 0) {
+        png_destroy_read_struct(&pair->png, &pair->info, 0);
+        return result;
+    }
+    gseek((void*)io, 0, 0);
+    png_read_info(pair->png, pair->info);
+    h->ok = 1;
+    h->used = 0;
+    h->magic = 0x00504e47;
+    h->size_ = 0x18;
+    h->io = (png_voidp)io;
+    *out = (int*)h;
+    return h->ok;
 }
+
 
 // @ 0x0084e0d0
 GimexInfo* __stdcall PNG_read(int handle, int unused)

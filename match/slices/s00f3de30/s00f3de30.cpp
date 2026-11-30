@@ -307,7 +307,7 @@ SummaryVec::SummaryVec(const SummaryVec& x) {
     mpCap = p + n;
     mpBegin = p;
     mpEnd = p;
-    SummaryEntry* out;
+    SummaryEntry* out = p;
     uninitialized_copy_Summary(&out, x.mpBegin, x.mpEnd, p, &x);
     mpEnd = out;
 }
@@ -463,9 +463,10 @@ void cX::FUN_00f3e810(int idx) {
     cOwner* o = mpOwner.p;
     if (idx >= 0 && idx < (int)(o->rows.mpEnd - o->rows.mpBegin)) {
         if (mpAvatar)
-            FUN_00f3b710(&o->rows.mpBegin[idx]);
-        Vec38& r = mpOwner.p->rows;
-        r.erase(&r.mpBegin[idx]);
+            FUN_00f3b710(&mpOwner.p->rows.mpBegin[idx]);
+        OwnerRef* po = &mpOwner;
+        cOwner* q = po->p;
+        q->rows.erase(&q->rows.mpBegin[idx]);
     }
 }
 

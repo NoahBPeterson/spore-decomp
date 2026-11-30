@@ -1040,16 +1040,19 @@ void cSPEditorColorPicker_s005a_4250::GetSwatchArea(cSPColorRGB_s005a_4250* out,
             scale = *p;
         }
     }
-    EA::RectT_s005a_4250* area = (EA::RectT_s005a_4250*)out;
+    float h = mRootHeight;
     float step = (mRootWidth / (float)mNumColors) * scale;
-    float remaining = mRootWidth - (float)(mNumColors - 1) * step;
-    area->bottom = mRootHeight;
-    float w = remaining / (float)mNumColors;
+    float w = (mRootWidth - (float)(mNumColors - 1) * step) / (float)mNumColors;
     float x = (float)index * (w + step);
+    EA::RectT_s005a_4250* area = (EA::RectT_s005a_4250*)out;
+    area->bottom = h;
     area->left = x;
     area->right = x + w;
     area->top = 0.0f;
 }
+
+
+
 
 // @ 0x005a4800
 void cSPEditorColorPicker_s005a_4250::SetArea(EA::RectT_s005a_4250 area)

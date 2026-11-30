@@ -1,11 +1,10 @@
-00f3de30 43 complete SummaryVec copy ctor; uninitialized_copy out-param/arg reload differs
+00f3de30 27 schedule: SummaryVec copy ctor; exact size with `SummaryEntry* out = mpEnd;` before uninitialized_copy, but cl caches the end node's fields in ebx and keeps the vector-fill temp (p/n) live to the end. Retail reads x->mpEnd and x->mpBegin again right before the call (mov ecx,[ebx+4]; mov ebx,[ebx]), keeps `out` in a stack slot, and moves the hoisted `lea edx,[eax+ecx*4]` between the mpCap store and the copies. Tried: out uninit/0/p, &mpEnd, member/pointer writes, re-reads, named first/last, fill_n-style loop, return, barriers, __fastcall free-function shape. Remaining: order + regalloc (c2f: order region 2 partly forced, scratch picks t82/t129 refused)
 00f3dec0 116 complete fill_n of SummaryEntry; memberwise operator= schedule differs
 00f3df50 669 complete cX dtor; member-dtor/base-vptr store order differs
-00f3e2b0 107 complete; stack-arg cleanup for GetProperty vcall differs
+00f3e2b0 107 other: retail's prototype is FUN_00eef570(void* r, void* v) - it pushes v as a second argument (`push eax; call 0xeef570`), and the vector it fills is the EntVec whose vcall tail `add esp,8` the comment mentions. Our slice declares it void(void*) and calls it with one argument, so the `push eax` is missing and every stack offset after the call is 8 bytes off (frame 0xc vs retail 0x14). Tried (all reverted): FUN_00eef570(void*, void*) with &v / (void*)&v / v as `void* v[3]` / const EntVec* / bool return with both calls under if/else (cdq/vtable shapes break and cl hoists the spin loop). Needs the real EntVec type and the call written as `FUN_00eef570(res->GetProperty(0x17f243b, &v), &v);` once c2 keeps that form; vcall still picks ecx instead of edx and disables the `mov dl,1` hoist.
 00f3e3b0 467 complete sparse-table walk; iterator codegen differs
 00f3e590 235 complete; iterator/hash-find codegen differs; difftest WEAK (980 valid, 31.9% coverage: random sparse-table inputs rarely enter the loop)
 00f3e6d0 262 complete; branch layout differs
-00f3e810 107 complete; erase tail call now reproduced, FUN_00f3b710 arg reuses cached mpBegin instead of reloading; difftest PASS (earlier FAIL was a tail-jmp arg-slot artifact)
 00f3e8a0 84 complete; always-false p==p+0x27e8 compare omitted; difftest PASS
 00f3e910 705 complete stats histogram; locals/branch layout differ
 00f3ecb0 239 complete; loop/regalloc differ
