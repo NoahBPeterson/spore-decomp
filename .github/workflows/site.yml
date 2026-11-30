@@ -34,8 +34,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr list --repo "$GITHUB_REPOSITORY" --state merged --limit 1000 --json number,author,mergedAt,mergeCommit,body > "$RUNNER_TEMP/prs.json"
+      # what each merged pull request changed (tools/site/build.py --credit-cache): it never changes once merged, so
+      # each build computes only the merges since the last one (all ~500 took four minutes). The file carries a
+      # version key and is rebuilt from git when it does not match; a new key per run saves the updated file.
+      - name: Restore the per-merge credit facts
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/credit-facts.json
+          key: site-credit-facts-${{ github.run_id }}
+          restore-keys: site-credit-facts-
       - name: Build
-        run: python3 tools/site/build.py --out _site --prs "$RUNNER_TEMP/prs.json" --repo "$GITHUB_REPOSITORY"
+        run: python3 tools/site/build.py --out _site --prs "$RUNNER_TEMP/prs.json" --repo "$GITHUB_REPOSITORY" --credit-cache "$RUNNER_TEMP/credit-facts.json"
       - name: PROGRESS.md (byte-exact counts by size band), served beside the pages
         run: |
           python3 -m pip install --quiet --break-system-packages pefile
