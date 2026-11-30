@@ -793,7 +793,7 @@ bool Mgr::PickNearest(int a, int b, bool onlyActive, Snd** from, Snd** out)
         if ((!onlyActive || !SVT(s, 0x20, SndFlagFn)(s, -1, 0)) &&
             *(int*)((char*)s + 0x38) == a && *(int*)((char*)s + 0x3c) != b) {
             float d = SVT(s, 0x84, SndFloatFn)(s);
-            if (d > best) {
+            if (best < d) {
                 best = d;
                 found = s;
             }

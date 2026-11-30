@@ -791,8 +791,8 @@ typedef void (__cdecl* StringFn)(StrOut*, int, int, int, int, int);
 extern StringFn g_pfnString;                     // 0x0154c464
 struct RbIter { int* n; RbIter() {} RbIter(const RbIter& o) { n = o.n; } };
 struct RbTree {
-    char pad[0x14];
-    int  size;      // tree object at owner+4: size at owner+0x18
+    char pad[0x10];
+    int  size;      // tree object at owner+4: size at owner+0x14
     RbIter find(const unsigned& key);    // 0x00e5c780
 };
 void RBTreeIncrement(void* n);                 // 0x00921580
@@ -6217,17 +6217,15 @@ RDDCtorView::RDDCtorView() : RDDDriverBase("resman:")
 // @ 0x00a24850
 u32 __cdecl ParseResman(const char* param_1, u8* param_2)
 {
-    if (_strnicmp(param_1, "resman:", 7) == 0)
-        param_1 = param_1 + 7;
     char c = *param_1;
     while (c != 0) {
-        char hi = param_1[1];
-        param_1 = param_1 + 1;
-        hi = (char)(hi - 0x41);
+        char hi = (char)(param_1[1] << 4);
         c = (char)(c - 0x41);
-        *param_2 = (u8)((hi << 4) | c);
+        c = (char)(c | hi);
+        *param_2 = (u8)c;
         param_1 = param_1 + 1;
         c = *param_1;
+        param_1 = param_1 + 1;
         param_2 = param_2 + 1;
     }
     return 1;
@@ -6396,13 +6394,14 @@ void Tracker::Process(TObj* o)
 // @ 0x00a25000
 void RcMap::Release(unsigned key)
 {
-    RbIter it = mTree.find(key);
+    RbTree* t = &mTree;
+    RbIter it = t->find(key);
     int* node = it.n;
-    if ((int*)((char*)this + 8) != node) {
+    if ((int*)(t + 1) != node) {
         if ((*(volatile int*)&node[5] += -1) == 0) {
-            mTree.size += -1;
+            t->size += -1;
             RBTreeIncrement(node);
-            RBTreeErase(node, (char*)&mTree + 4);
+            RBTreeErase(node, (char*)t + 4);
             operator_delete__(node); // 0x00f47380
         }
     }
@@ -6840,14 +6839,15 @@ bool AudioSystem_s00a2_5c40::Map_263a0(uint key, void** out)
 {
     uint it[2];
     mMap_118a78.find(it, &key);
-    uint node = it[0];
-    if (mMap_118a78.End() == (void*)(size_t)node) return false;
-    void* fp = *(void**)((uchar*)(size_t)node + 4);
+    void* node = (void*)(size_t)it[0];
+    if (mMap_118a78.End() == node) return false;
+    void* fp = *(void**)((uchar*)node + 4);
     RefObj* obj = (RefObj*)((void* (__fastcall*)(void*))fp)(fp);
-    if (obj) {
-        AutoRefCount<RefObj> ref(obj);
+    if (obj != 0) {
+        obj->AddRef();
         obj->AddRef();
         *out = obj;
+        obj->Release();
     }
     return true;
 }
@@ -6912,16 +6912,16 @@ void AudioSystem_s00a2_5c40::Map_265f0(float a, uint b)
     void** ba = mMap_158f54.mpBucketArray;
     mbX_9b = 1;
     void* cur = *ba;
-    if (!cur) {
-        void** p = ba;
-        do { ++p; cur = *p; } while (!cur);
+    if (cur == 0) {
+        while (*++ba == 0) {}
+        cur = *ba;
     }
-    void* end = ba[mMap_158f54.mnBucketCount];
+    void* end = mMap_158f54.End();
     while (cur != end) {
         void* obj = *(void**)((uchar*)cur + 4);
         ((void(__thiscall*)(void*, float, uint))vc_s00a2_5c40(obj, 0x28))(obj, a, b);
         cur = *(void**)((uchar*)cur + 8);
-        while (!cur) {
+        while (cur == 0) {
             ++ba;
             cur = *ba;
         }
@@ -10078,33 +10078,32 @@ void MgrBase::Rebuild()
 {
     Stopwatch_s00a2_e650 sw(4, 0);
     void* dbg = ObjectError();
-    if (dbg) {
-        sw.RestartInline();
-        MapUU* map = &AT(MapUU, this, 0x118a5c);
-        Snap snap(map);
-        EVec vec;
-        vec.b = 0;
-        vec.e = 0;
-        vec.c = 0;
-        VCALL(void(__thiscall*)(void*, EVec*, Snap*, int), dbg, 0x38)(dbg, &vec, &snap, 0);
-        sw.RestartInline();
-        HT5* t = &AT(HT5, this, 0x33d4);
-        t->DoFreeNodes(t->mpBuckets, t->mnBuckets);
-        t->mnCount = 0;
-        Elem* last = vec.e;
-        for (Elem* p = vec.b; p != last; ++p) {
-            HIter it = t->find(p->key);
-            if (it.node == t->End()) {
-                P2 pr;
-                pr.a = p->key;
-                pr.b = p->val;
-                ((HT5I*)t)->Insert(&pr, false);
-            } else {
-                unsigned* nv = (unsigned*)it.node + 1;
-                int a = (*map)[p->val];
-                if ((*map)[*nv] <= a)
-                    *nv = p->val;
-            }
+    if (dbg == 0) return;
+    sw.RestartInline();
+    MapUU* map = &AT(MapUU, this, 0x118a5c);
+    Snap snap(map);
+    EVec vec;
+    vec.b = 0;
+    vec.e = 0;
+    vec.c = 0;
+    VCALL(void(__thiscall*)(void*, EVec*, Snap*, int), dbg, 0x38)(dbg, &vec, &snap, 0);
+    sw.RestartInline();
+    HT5* t = &AT(HT5, this, 0x33d4);
+    t->DoFreeNodes(t->mpBuckets, t->mnBuckets);
+    t->mnCount = 0;
+    Elem* last = vec.e;
+    for (Elem* p = vec.b; p != last; ++p) {
+        HIter it = t->find(p->key);
+        if (it.node == t->End()) {
+            P2 pr;
+            pr.a = p->key;
+            pr.b = p->val;
+            ((HT5I*)t)->Insert(&pr, false);
+        } else {
+            unsigned* nv = (unsigned*)it.node + 1;
+            int a = (*map)[p->val];
+            if (a >= (*map)[*nv])
+                *nv = p->val;
         }
     }
 }
