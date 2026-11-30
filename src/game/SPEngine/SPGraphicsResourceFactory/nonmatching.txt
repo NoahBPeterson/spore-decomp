@@ -26,7 +26,6 @@
 00766b30 534 RequestPaintDecalsFromModels: AutoRefCount EH frame present but branch/register layout differs; flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]
 00766ed0 109 Factory::CreateResource: refcount bookkeeping/register schedule differs flags: /O2 /MD /Gy /EHsc /TP [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 target]
 00766fa0 314 paint-model loader: register/schedule differs across a 451-byte parser flags: /O2 /MD /Gy /EHsc /TP
-00767170 72 stack-container setup: local layout and helper call shapes differ | equiv FAIL (ours faults reading unmapped at 765ad7; callee model not matching)
 00767290 136 vector<0xa0>::resize: grow path helper shapes differ | equiv PASS (480/600 valid, 100.0% coverage; default /O2 /MD /Gy /EHsc /TP; security-cookie inline call tolerated) flags: /O2 /MD /Gy /EHsc /TP
 00767350 386 vector<0x7c>::insert: relocation helper call schedule differs flags: /O2 /MD /Gy /EHsc /TP
 00767590 153 job builder: refcount/job-continuation sequence differs | equiv UNSUPPORTED (0/994 inputs valid; faults on writes) flags: /O2 /MD /Gy /EHsc /TP

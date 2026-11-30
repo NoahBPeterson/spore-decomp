@@ -27,3 +27,4 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b38b40@@YAPAURefPair_s00b3_8190@@PAU1@0U1@USortCmp@@@Z  00b38b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?CopyRange@@YA?AUIter@@U1@00@Z  00b36200  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FindByKey@@YAPAUElem@@PAU1@0UKey@@@Z  00b360d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?Pick@Owner@@QAE_NHHIPAURefPtr@@PAUVec3@@E@Z  00b35ec0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

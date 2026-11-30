@@ -2344,14 +2344,22 @@ void FUN_00b7f860(S18* dst, unsigned count, const S18* src)
 // @ 0x00b7f8b0
 S24b* FUN_00b7f8b0(const S24b* first, const S24b* last, S24b* dst)
 {
-    while (first != last) {
-        if (dst) {
-            dst->a = first->a; dst->b = first->b; dst->c = first->c; dst->d = first->d;
-            dst->e = first->e; dst->f = first->f; dst->g = first->g; dst->h = first->h;
-            dst->i = first->i;
-        }
-        first++;
-        dst++;
+    if (first != last) {
+        float* d = &dst->f;
+        const float* s = &first->f;
+        do {
+            if (dst) {
+                dst->a = first->a;
+                d[-4] = s[-4]; d[-3] = s[-3]; d[-2] = s[-2]; d[-1] = s[-1];
+                d[0] = s[0];
+                ((int*)d)[1] = ((const int*)s)[1];
+                d[2] = s[2]; d[3] = s[3];
+            }
+            first++;
+            s += 9;
+            dst++;
+            d += 9;
+        } while (first != last);
     }
     return dst;
 }

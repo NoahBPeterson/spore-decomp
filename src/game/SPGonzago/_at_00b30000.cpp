@@ -1301,6 +1301,7 @@ bool Owner::Pick(int a, int b, u32 d, RefPtr* r, Vec3* out, u8 e)
             return false;
     }
     if (o->comp) {
+        _ReadWriteBarrier();
         RefObj* q = QueryComp(o->comp, 0x17f243b);
         if (q) {
             *r = q;
