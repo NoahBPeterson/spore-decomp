@@ -4,6 +4,18 @@
 // ??_M vector destructor iterators / mov eax,FuncInfo; jmp __CxxFrameHandler3),
 // so no standalone C++ spelling reproduces their bytes. The source below performs
 // the identical cleanup sequence on the owning frame; see nonmatching.txt.
+// A probe (a function with a local object and a throw site, same flags) shows cl
+// puts the funclet in its own .text$x COMDAT, symbol __unwindfunclet$?f... (the
+// __ehhandler$ record follows at +8), so the bytes are not those of any function
+// name the check resolves. The funclet's ebp is the owning function's EH
+// registration node, restored by __CxxFrameHandler3 just before the funclet runs:
+// an independent function cannot read it. `void f(void* frame)` addresses the
+// frame through [esp+4] (push esi; mov esi,[esp+8]; call <dtor> per offset, a
+// tail jmp only for the last); /Oy- adds push ebp; mov ebp,esp and still reads
+// its own argument at [ebp+8]; _AddressOfReturnAddress() is a CRT call,
+// _ReturnAddress() is [esp]; /Od adds the prologue; __declspec(noreturn) keeps
+// call/ret. c2f.py derives only `reg frame ebp` (forced build: push ebp;
+// mov ebp,[esp+8]), which leaves the call-vs-jmp thunk shape and the prologue.
 // Compiled with /O2 /MD /Gy /EHsc /TP /GS-.
 #include "types.h"
 
