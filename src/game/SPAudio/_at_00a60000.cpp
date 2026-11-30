@@ -465,6 +465,7 @@ uint32_t  gFieldKind;           // 0x015544ac
 namespace EA {
 namespace Audio {
 namespace Eapd {
+struct EapdTreeFind { void* Find(void* out, const void* key); };
 struct AssetEntry {
     void*       mpLink0;      // +0x00
     void*       mpLink1;      // +0x04
@@ -758,7 +759,7 @@ public:
     bool InitTables(uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0xa669d0
     void DestroyAllocator();                                         // 0xa67d30
 };
-struct HashNode { uint32_t mKey; void* mValue; HashNode* mpNext; };
+struct HashNode { uint32_t mKey; uint32_t mHash; void* mValue; uint32_t mValue2; HashNode* mpNext; };
 struct HashIter { HashNode* mpNode; HashNode** mpBucket; HashNode* mpEnd; };
 class Hashtable {
 public:
@@ -1489,20 +1490,24 @@ bool EapdMapBase::EraseEvent(uint32_t key, PgSymbol* out)
     bool ret = false;
     void* found;
     ((RbTreeView*)((char*)this + 0x34))->find(&found, &key);
-    if ((char*)this + 0x38 != found) {
-        uint32_t* ev = *(uint32_t**)((char*)found + 0x14);
+    char* val = (char*)found;
+    if ((char*)this + 0x38 != val) {
+        uint32_t* entry = (uint32_t*)*(uint32_t**)(val + 0x14);
+        uint32_t name = entry[3];
         if (out) {
-            out->mHash = ev[2];
-            out->mpName = (const char*)ev[3];
+            out->mHash = entry[2];
+            out->mpName = (const char*)name;
         }
+        RbMapView* fields = (RbMapView*)((char*)this + 0x10);
         void* f2;
-        ((RbTreeView*)((char*)this + 0x10))->find(&f2, ev + 2);
-        if ((char*)this + 0x14 != f2) {
-            --*(int*)((char*)this + 0x24);
+        fields->equal_range(&f2, &entry[-1]);
+        char* sentinel = (char*)this + 0x14;
+        if (sentinel != f2) {
+            --*(uint32_t*)((char*)this + 0x24);
             (void)RBTreeIncrement(f2);
-            RBTreeErase(f2, (char*)this + 0x14);
-            void* alloc = (char*)this + 0x28;
-            ((void (__thiscall*)(void*, void*))(*(void***)alloc)[3])(alloc, f2);
+            RBTreeErase(f2, sentinel);
+            char* alloc = sentinel + 0x14;
+            ((void (__thiscall*)(char*, void*))(*(void***)alloc)[3])(alloc, f2);
         }
         ((void (__thiscall*)(void*, uint32_t))(*(void***)this)[4])(this, key);
         ret = true;
@@ -1789,28 +1794,28 @@ namespace EA { namespace Audio { namespace Eapd {
 bool EapdAssetManager_s00a6_3dd0::ReleaseNodeAt34(uint32_t key)
 {
     bool ok = false;
-    char* tree = (char*)this + 0x34;
+    char* root = (char*)this + 0x34;
     void* found;
-    ((RBTreeFindFace*)tree)->Find(&found, &key);
-    char* val = (char*)found;
+    void* n = ((EapdTreeFind*)root)->Find(&found, &key);
+    char* val = *(char**)n;
     if ((char*)this + 0x38 != val) {
-        int* ref = *(int**)(val + 0x14);
-        --*ref;
-        if (*ref == 0) {
+        AssetEntry* entry = *(AssetEntry**)(val + 0x14);
+        AssetEntry* saved = entry;
+        if (--entry->mKind10 == 0) {
             char* cur = *(char**)((char*)this + 0x3c);
             while (cur != (char*)this + 0x38) {
-                if (*(void**)(cur + 0x14) == ref) {
-                    --*(int*)(tree + 0x14);
-                    void* nx = RBTreeIncrement(cur);
-                    RBTreeErase(cur, tree + 4);
-                    void** alloc = *(void***)(tree + 0x18);
-                    ((void (__thiscall*)(void*, void*))alloc[3])(tree + 0x18, cur);
-                    cur = (char*)nx;
+                if (*(void**)(cur + 0x14) == (void*)saved) {
+                    --*(int*)(root + 0x14);
+                    char* nx = (char*)RBTreeIncrement(cur);
+                    RBTreeErase(cur, root + 4);
+                    void** alloc = *(void***)(root + 0x18);
+                    ((void (__thiscall*)(void*, void*))alloc[3])(root + 0x18, cur);
+                    cur = nx;
                 } else {
                     cur = (char*)RBTreeIncrement(cur);
                 }
             }
-            ((EapdAssetManager_s00a6_3dd0*)((char*)this + 4))->ReleaseEntryNode((AssetEntry*)ref);
+            ((EapdAssetManager_s00a6_3dd0*)((char*)this + 4))->ReleaseEntryNode(entry);
         }
         ok = true;
     }
@@ -2093,18 +2098,21 @@ void EapdAssetManager_s00a6_3dd0::MakeFloatHandler2(uint8_t v)
 void Hashtable::ClearBuckets(HashNode** arr, uint32_t n)
 {
     for (uint32_t i = 0; i < n; ++i) {
-        HashNode* node = arr[i];
-        while (node) {
-            HashNode* next = node->mpNext;
+        HashNode* next = arr[i];
+        while (next) {
+            HashNode* node = next;
+            next = node->mpNext;
+            HashNode* end = (HashNode*)&node->mValue;
             HashNode* chain = (HashNode*)node->mValue;
-            while (chain != (HashNode*)((char*)node + 8)) {
+            while (chain != end) {
                 HashNode* c2 = (HashNode*)chain->mKey;
                 *(void**)((char*)chain + 4) = 0;
                 *(void**)chain = 0;
                 chain = c2;
             }
-            *(void**)((char*)node + 0xc) = 0;
-            *(void**)((char*)node + 8) = 0;
+            end->mHash = 0;
+            end->mKey = 0;
+            /* the loop test uses the saved next link */
             if (node != (HashNode*)mAlloc.mpBucketBuffer) {
                 --mAlloc.mnCurrentSize;
                 if ((uint8_t*)node < (uint8_t*)mAlloc.mpPoolBegin ||
@@ -2116,7 +2124,6 @@ void Hashtable::ClearBuckets(HashNode** arr, uint32_t n)
                     mAlloc.mpHead = node;
                 }
             }
-            node = next;
         }
         arr[i] = 0;
     }

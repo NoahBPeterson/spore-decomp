@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPAudio/eapdsystem.cpp  ?DestroyEapdSystem@@YA_NXZ  00a681e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?Init@FixedPool@Eapd@Audio@EA@@QAE_NIHPAUInitAllocator@234@0@Z  00a53210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

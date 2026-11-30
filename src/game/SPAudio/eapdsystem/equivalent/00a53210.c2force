@@ -1,0 +1,2 @@
+# 0x00a53210: c2's choices that make cl 15.00 build retail's bytes from eapdsystem.cpp (tools/c2force/c2force.py)
+order ?Init@FixedPool@Eapd@Audio@EA@@QAE_NIHPAUInitAllocator@234@0@Z 3 3 < 6 < 12 < 13

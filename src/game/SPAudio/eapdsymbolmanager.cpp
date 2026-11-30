@@ -682,8 +682,8 @@ SymbolManager_s00a6_70b0* GetSymbolManager();   // 0xa67cc0
 // @ 0x009a6dd0
 EapdRange EapdHashTable::equal_range(const uint32& key)
 {
-    EapdHashNode** const buckets = this->mpBucketArray;
-    EapdHashNode** const bucket = &buckets[key % this->mnBucketCount];
+    EapdHashNode** const buckets = mpBucketArray;
+    EapdHashNode** const bucket = &buckets[key % mnBucketCount];
     EapdHashNode* node = *bucket;
     while (node != 0) {
         if (key == node->mKey)
@@ -710,8 +710,11 @@ EapdRange EapdHashTable::equal_range(const uint32& key)
     EapdHashNode** nextBucket = bucket;
     if (next == 0) {
         nextBucket = bucket + 1;
-        while (*nextBucket == 0)
-            ++nextBucket;
+        if (*nextBucket == 0) {
+            do
+                ++nextBucket;
+            while (*nextBucket == 0);
+        }
         next = *nextBucket;
     }
 
@@ -1317,13 +1320,14 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c, uin
 void Hashtable::Rehash(uint32_t n)
 {
     HashNode** arr = (HashNode**)EapdPrimeBelow(n);
+    const uint32_t& ic = n;
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
         HashNode* node = mpBucketArray[i];
         while (node) {
-            uint32_t key = node->mKey;
+            uint32_t idx = node->mKey % ic;
             mpBucketArray[i] = node->mpNext;
-            node->mpNext = arr[key % n];
-            arr[key % n] = node;
+            node->mpNext = arr[idx];
+            arr[idx] = node;
             node = mpBucketArray[i];
         }
     }
@@ -1340,7 +1344,7 @@ void Hashtable::Rehash(uint32_t n)
         }
     }
     mpBucketArray = arr;
-    mnBucketCount = n;
+    mnBucketCount = ic;
 }
 
 // @ 0x00a66bf0

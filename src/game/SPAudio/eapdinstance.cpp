@@ -2060,13 +2060,13 @@ bool GroupOwner::RemoveGroupEntry(GEntry* p)
     GTable* t = mTable;
     unsigned key = p->mKey;
     GIter it = t->find(key);
-    GNode* node = it.node;
-    if (t->mBuckets[t->mBucketCount] == node)
+    if (t->mBuckets[t->mBucketCount] == it.node)
         return false;
+    GNode* node = it.node;
     bool r = node->value.RemoveEntry(p);
-    if (node->value.IsEmpty()) {
-        if (mListener)
-            mListener->OnB(p->mB, key, p->mA);
+    bool empty = node->value.IsEmpty();
+    if (empty) {
+        mListener->OnB(p->mB, key, p->mA);
         it = mTable->erase(it);
     }
     return r;
