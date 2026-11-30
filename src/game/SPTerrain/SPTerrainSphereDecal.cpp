@@ -305,18 +305,21 @@ namespace SP {
 bool cTerrainSphereDecal_s00fa_c5c0::GetBBoxForFace(uint32_t face, float* pOut)
 {
     uint32_t n = (uint32_t)(mpFacesEnd - mpFaces);
-    if (n == 0)
+    if (!n)
         return false;
+    _ReadWriteBarrier();
+    FaceElem* p = mpFaces;
     uint32_t i = 0;
     do {
-        if (mpFaces[i].mFace == face) {
-            pOut[0] = mpFaces[i].mBox[0];
-            pOut[1] = mpFaces[i].mBox[1];
-            pOut[2] = mpFaces[i].mBox[2];
-            pOut[3] = mpFaces[i].mBox[3];
+        if (p->mFace == face) {
+            pOut[0] = p->mBox[0];
+            pOut[1] = p->mBox[1];
+            pOut[2] = p->mBox[2];
+            pOut[3] = p->mBox[3];
             return true;
         }
         ++i;
+        ++p;
     } while (i < (uint32_t)(mpFacesEnd - mpFaces));
     return false;
 }
