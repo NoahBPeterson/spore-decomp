@@ -104,7 +104,7 @@ namespace IO {
 class IStream_s0067_d550 {
  public:
   IStream_s0067_d550() {}
-  virtual ~IStream_s0067_d550();
+  virtual ~IStream_s0067_d550() {}
   virtual int AddRef();
   virtual int Release();
   virtual uint32_t GetType() const;
@@ -140,6 +140,11 @@ class AutoRefT {
   }
   ~AutoRefT();
 };
+template <typename T>
+AutoRefT<T>::~AutoRefT()
+{
+  if (mpObject) mpObject->Release();
+}
 }
 }
 extern "C" long __fastcall _InterlockedExchange_s0067_d550(long volatile*, long);
@@ -560,30 +565,35 @@ bool EA::IO::StreamDecompressionZLib_s0067_d550::Open(IStream_s0067_d550* pStrea
   return result;
 }
 
-// @ 0x0067d960
 int EA::IO::StreamDecompressionZLib_s0067_d550::ReadData(void* pData, uint32_t nSize)
 {
   bool ok = mbOpen;
   if (ok) {
     mpZLibStream->avail_out = nSize;
     mpZLibStream->next_out = (uint8_t*)pData;
+    bool done;
     int r;
     do {
       if (mpZLibStream->avail_in == 0) {
         uint32_t nRead = mInputStream.mpObject->Read(mpInputBuffer, mnInputBufferSize);
         mpZLibStream->avail_in = nRead;
-        ok = (nRead != (uint32_t)-1);
         mpZLibStream->next_in = mpInputBuffer;
+        ok = (nRead != (uint32_t)-1);
       }
       r = inflate(mpZLibStream, 0);
       ok = ok && (r != -2);
-      mbEOF = (r == 1);
+      if (ok) {
+        mbEOF = (r == 1);
+        done = (mpZLibStream->avail_out == 0 || r == 1);
+      }
       if (!ok) return -1;
-    } while (mpZLibStream->avail_out != 0 && r != 1);
-    if (ok) return nSize - mpZLibStream->avail_out;
+      if (done) break;
+    } while (1);
+    return nSize - mpZLibStream->avail_out;
   }
   return -1;
 }
+
 
 // @ 0x0067da10
 bool EA::IO::StreamDecompressionZLib_s0067_d550::Close()
@@ -642,7 +652,7 @@ EA::IO::StreamCompressionZLib_s0067_d550::~StreamCompressionZLib_s0067_d550()
 // @ 0x0067dbc0
 EA::IO::StreamDecompressionZLib_s0067_d550::~StreamDecompressionZLib_s0067_d550()
 {
-  if (mbInited) {
+  if (!!mbInited) {
     if (mbOpen) {
       mbOpen = false;
       if (mInputStream.mpObject) {

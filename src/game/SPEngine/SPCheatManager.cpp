@@ -741,29 +741,29 @@ void Cmd_eae0::Execute(HelpArgs* args)
     const char* key = argc > 0 ? *r : "*";
     PtrVec list = {0, 0, 0};
     int n = ((int (__thiscall*)(void*, const char*, PtrVec*))VT(p10)[0x2c / 4])(p10, key, &list);
-    if (list.e - list.b == 0) {
+    int count = (int)(list.e - list.b);
+    if (count == 0) {
         Output(p4, "command not found\n");
-    } else {
-        int mode = 0;
-        if (n == 1) mode = n;
-        if (args->HasFlag("full")) mode = 1;
-        if (args->HasFlag("html")) mode = 2;
-        int count = (int)(list.e - list.b);
-        for (int i = 0; i < count; ++i) {
-            void* cmd = TC1(void*, p10, 0x28, const char*, list.b[i]);
-            const char* desc = TC1(const char*, cmd, 4, int, mode);
-            if (!desc) {
-                desc = TC1(const char*, cmd, 4, int, 1);
-                if (!desc)
-                    desc = TC1(const char*, cmd, 4, int, 0);
-            }
-            if (mode == 0) {
-                if (!desc) desc = "no description";
-                Output(p4, "%-20s: %s\n", list.b[i], desc);
-            } else {
-                if (!desc) desc = "no description";
-                Output(p4, "%-20s\n%s\n", list.b[i], desc);
-            }
+        return;
+    }
+    int mode = 0;
+    if (n == 1) mode = n;
+    if (args->HasFlag("full")) mode = 1;
+    if (args->HasFlag("html")) mode = 2;
+    for (int i = 0; i < count; ++i) {
+        void* cmd = TC1(void*, p10, 0x28, const char*, list.b[i]);
+        const char* desc = TC1(const char*, cmd, 4, int, mode);
+        if (!desc) {
+            desc = TC1(const char*, cmd, 4, int, 1);
+            if (!desc)
+                desc = TC1(const char*, cmd, 4, int, 0);
+        }
+        if (mode == 0) {
+            if (!desc) desc = "no description";
+            Output(p4, "%-20s: %s\n", list.b[i], desc);
+        } else {
+            if (!desc) desc = "no description";
+            Output(p4, "%-20s\n%s\n", list.b[i], desc);
         }
     }
 }

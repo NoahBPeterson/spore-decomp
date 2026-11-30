@@ -777,15 +777,15 @@ int RenderLfo(LfoVoice* pVoice, MixTarget* pMix)
     for (int i = 0; i < pVoice->mFrames; ++i)
     {
         double pos = 1.0 / pMix->mpRate->mSampleRate * i + pMix->mPosition;
-        if (!(pos >= pVoice->mStartTime))
+        if (pos >= pVoice->mStartTime)
         {
             for (unsigned int ch = 0; ch < pVoice->mChannels; ++ch)
-                pBuf->mpData[pBuf->mStride * ch + i] = 0.0f;
+                pBuf->mpData[pBuf->mStride * ch + i] = sinf(pVoice->mPhase);
         }
         else
         {
             for (unsigned int ch = 0; ch < pVoice->mChannels; ++ch)
-                pBuf->mpData[pBuf->mStride * ch + i] = sinf(pVoice->mPhase);
+                pBuf->mpData[pBuf->mStride * ch + i] = 0.0f;
         }
         pVoice->mPhase += step;
         if (pVoice->mPhase >= 6.2831855f)
