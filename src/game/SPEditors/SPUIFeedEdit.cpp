@@ -1404,17 +1404,18 @@ void RefMap::Insert(MapInsertResult* result, void** key, int flag)
         current = less ? current->mpRight : current->mpLeft;
     }
     RBNode* pos = parent;
+    bool atBegin = false;
     if (less) {
         if (parent == mBegin)
-            goto do_insert;
-        pos = (RBNode*)eastl_RBTreeDecrement(parent);
+            atBegin = true;
+        else
+            pos = (RBNode*)eastl_RBTreeDecrement(parent);
     }
-    if (*key <= pos->mpValue) {
+    if (!atBegin && *key <= pos->mpValue) {
         result->mpNode = pos;
         result->mbNew = 0;
         return;
     }
-do_insert:
     void* node = 0;
     InsertUnique(&node, parent, key, 0);
     result->mpNode = (RBNode*)node;
