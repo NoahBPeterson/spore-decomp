@@ -44,22 +44,22 @@ extern void  FUN_00fb8410(void*, int, int, int, int);      // 0x00fb8410
 // ===========================================================================
 // @ 0x00fb7720  destroy/free the quad's vectors and recurse into the 4 children
 // ===========================================================================
+struct QuadElemVec { void FreeElems(void* first, void* last); };   // 0x00fa2620 (thiscall there)
+struct BoneVec { void* mBegin; void* mEnd; void erase(void* first, void* last); };
+
 void __fastcall QuadFree(int* self)
 {
-    int  a = *(int*)((uint8_t*)self + 0x18c);
-    int  b = *(int*)((uint8_t*)self + 0x190);
     int* vec = (int*)((uint8_t*)self + 0x18c);
+    int  a = vec[0];
+    int  b = vec[1];
 
     void* r = FUN_00fb65b0((void*)b, (void*)b, (void*)a);
-    FUN_00fa2620(r, (void*)b);
+    ((QuadElemVec*)vec)->FreeElems(r, (void*)vec[1]);
 
-    int n = (int)(((long long)(b - a) * -0x78787879LL) >> 32);
-    vec[1] += ((n >> 7) - (n >> 31)) * 0x110;
+    vec[1] -= (b - a) / 0x110 * 0x110;
 
-    BoneVector_erase(
-        *(void**)((uint8_t*)self + 0x1a0),
-        *(void**)((uint8_t*)self + 0x1a4),
-        (void*)0);
+    BoneVec* bv = (BoneVec*)((uint8_t*)self + 0x1a0);
+    bv->erase(bv->mBegin, bv->mEnd);
 
     for (int i = 0; i < 4; ++i) {
         int child = *(int*)((uint8_t*)self + 8 + i * 4);

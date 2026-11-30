@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include <math.h>
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "EA/Text/FontServer.h"
@@ -14,6 +15,8 @@
 #include <intrin.h>
 #include "EA/UTFWin/RenderContext.h"
 #pragma intrinsic(sqrt)
+extern "C" unsigned __cdecl wcslen(const wchar_t* s);
+#pragma intrinsic(wcslen)
 
 // ---- items of slice s0098a820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned short c, unsigned short mask);
@@ -938,6 +941,7 @@ namespace UTFWinControls {
 struct cDropShadowDescriptor {
     uint32_t m2;                                // +0x00 (mode 1)
     uint32_t m6;                                // +0x04 (mode 2)
+    uint8_t  w08[0x28 - 0x08];
     void SetMode1(int v);                       // 00830280
     void SetMode2(int v);                       // 00830150
 };
@@ -1088,8 +1092,12 @@ namespace UTFWinControls {
 void __fastcall WString_Replace(void* self, void*, const wchar_t* first, const wchar_t* last,
                                 const wchar_t* srcFirst, const wchar_t* srcLast);               // 005F8400
 struct WTextString_s0098 {                                  // eastl::basic_string<wchar_t> at +0xb0
+    wchar_t* mBegin;                                        // +0x00
+    wchar_t* mEnd;                                          // +0x04
     WTextString_s0098& replace(wchar_t* first, wchar_t* last,
                                const wchar_t* srcFirst, const wchar_t* srcLast);           // 005F8400
+    void assign(const wchar_t* first, const wchar_t* last);                                // 00423650
+    unsigned size() const { return (unsigned)(mEnd - mBegin); }
 };
 }
 }
@@ -1168,13 +1176,14 @@ class WinTextEdit_s0098_b910 { public:
     float    textExtentY;                       // +0x5ac
     float    f5b0;                              // +0x5b0
     float    f5b4;                              // +0x5b4
-    uint8_t  stopwatchA[0x20];                  // +0x5b8
+    uint8_t  stopwatchA[0x18];                  // +0x5b8
     float    f5d0;                              // +0x5d0
-    uint8_t  stopwatchB[0x20];                  // +0x5d8
+    float    f5d4;                              // +0x5d4
+    uint8_t  stopwatchB[0x18];                  // +0x5d8
     float    f5f0, f5f4, f5f8, f5fc;            // +0x5f0
     uint8_t  bool600;                           // +0x600
     uint8_t  w601[0x608 - 0x601];
-    uint8_t  stopwatchC[0x20];                  // +0x608
+    uint8_t  stopwatchC[0x18];                  // +0x608
     float    doubleClickInterval;               // +0x620
     cDropShadowDescriptor dropShadow;           // +0x624
     uint8_t  w64c;                              // +0x64c
@@ -1206,6 +1215,7 @@ class IWinTextEdit_s0098_b910 { public:
     void     SetUndoHistorySize(unsigned n);    // 0098C860
     int      GetText(void* out, unsigned idx, unsigned n);   // 0098BBD0
     // window fields reached through the secondary-base relationship (window+0xb0/+0xb4)
+    WTextString_s0098& TextBuffer() const { return *(WTextString_s0098*)((char*)this - 0x15c); }
     char* TextBegin() const { return *(char**)((char*)this - 0x15c); }
     char* TextEnd()   const { return *(char**)((char*)this - 0x158); }
 };
@@ -2199,10 +2209,10 @@ void EA::UTFWinControls::WinTextEdit_s0098_9870::CalculateVisibleArea()
 void EA::UTFWinControls::WinTextEdit_s0098_9870::F9899B0()
 {
     EA::UTFWinControls::TextMsg m;
-    m.type = 0x18;
     m.src = (uint32_t)id1;
+    m.type = 0x18;
     m.w4 = (uint32_t)id0;
-    m.length = (int)(float)TextLength();
+    m.length = SseTruncToInt((float)(unsigned)TextLength());
     m.text = textBegin;
     EA::UTFWinControls::IWindow* iw = (EA::UTFWinControls::IWindow*)((char*)this + 4);
     VSLOT(void (__thiscall*)(void*, EA::UTFWinControls::TextMsg*), iw, 0x114)(iw, &m);
@@ -2226,19 +2236,23 @@ char EA::UTFWinControls::WinTextEdit_s0098_9870::ValidateChange()
         wchar_t* text;          // +0x00
         int      len;           // +0x04
         uint8_t  one;           // +0x08
-        uint8_t  pad09[3];      // +0x09
+        uint8_t  pad09;         // +0x09
+        uint16_t pad0a;         // +0x0a
         void*    f0c;           // +0x0c
+        uint32_t pad10;         // +0x10
         uint32_t id;            // +0x14
-        uint8_t  pad18[0xc];    // +0x18
+        uint32_t pad18a;        // +0x18
+        uint32_t pad18b;        // +0x1c
+        uint32_t pad18c;        // +0x20
         void*    self;          // +0x24
     };
     Rec rec;
     rec.text = textBegin;
     rec.len = (int)(textEnd - textBegin);
-    rec.one = 1;
-    rec.id = 0x9b1552da;
-    rec.self = &rec;
     EA::UTFWinControls::IWindow* iw = (EA::UTFWinControls::IWindow*)((char*)this + 4);
+    rec.self = &rec;
+    rec.id = 0x9b1552da;
+    rec.one = 1;
     if (VSLOT(int (__thiscall*)(void*), iw, 0x14)(iw)) {
         void* obj = VSLOT(void* (__thiscall*)(void*), iw, 0x14)(iw);
         VSLOT(void (__thiscall*)(void*, void*, void*, void*, int), obj, 0x10)(obj, iw, iw, &rec.f0c, 0);
@@ -2266,12 +2280,14 @@ void EA::UTFWinControls::IWinTextEdit_s0098_9870::F989B00(unsigned a, unsigned b
 void EA::UTFWinControls::IWinTextEdit_s0098_9870::F989BB0(uint32_t flag, char on)
 {
     uint32_t old = flags;
-    if (!on) flags = ~flag & flags;
-    else     flags |= flag;
+    if (on) flags |= flag;
+    else    flags = ~flag & flags;
     uint32_t diff = flags ^ old;
     if ((diff & 0x21) && !(flags & 0x21))
         ((EA::Stopwatch_s0098_9870*)((char*)this + 0x3cc))->Restart();
-    f2e8 = (uint32_t)((uint8_t)(flags >> 7) & 1);
+    uint32_t bits = flags >> 7;
+    uint8_t* lowByte = (uint8_t*)&bits;
+    f2e8 = (uint32_t)(*lowByte & 1);
     if (diff & 0xb8) {
         EA::UTFWinControls::IWindow* iw = (EA::UTFWinControls::IWindow*)((char*)this - 0x208);
         VSLOT(void (__thiscall*)(void*), iw, 0x90)(iw);
@@ -2463,9 +2479,7 @@ void EA::UTFWinControls::IWinTextEdit_s0098_9870::F98A370(const wchar_t* str, in
 {
     EA::UTFWinControls::TextWindow_s0098_9870* w = WIN_s0098_9870(this);
     if (FUN_006ab760(&w->textBegin, str)) return;
-    const wchar_t* e = str;
-    while (*e) e++;
-    unsigned len = (unsigned)(e - str);
+    unsigned len = (unsigned)wcslen(str);
     VSLOT(void (__thiscall*)(void*, unsigned, unsigned, const wchar_t*, unsigned, int), this, 0x78)
         (this, 0, 0xffffffff, str, len, arg2);
     if (VSLOT(char (__thiscall*)(void*, int), this, 0x48)(this, 1))
@@ -2486,9 +2500,10 @@ void EA::UTFWinControls::IWinTextEdit_s0098_9870::F98A3F0(int a, int b, int c)
 // @ 0x0098a430
 unsigned EA::UTFWinControls::WinTextEdit_s0098_9870::SnapIndex(unsigned pos, int* out)
 {
+    const wchar_t* text = textBegin;
     Text::TextRun run;
-    run.text = textBegin;
     run.style = VSLOT(void* (__thiscall*)(void*), IFACE(this), 0x50)(IFACE(this));
+    run.text = text;
     Text::CharacterBreakIterator it;
     it.SetTextRunArray(&run, 1, 0, 0, 0xffffffff);
     it.f1c = 0;
@@ -3114,12 +3129,13 @@ void DequeBase::push_back(void* const& value)
 namespace EA { namespace UTFWinControls {
 int IWinTextEdit_s0098_b910::GetText(void* out, unsigned idx, unsigned n)
 {
-    unsigned len = (unsigned)((TextEnd() - TextBegin()) >> 1);
+    unsigned len = TextBuffer().size();
     if (idx >= len) return 0;
     unsigned avail = len - idx;
-    const unsigned& c = (avail < n) ? avail : n;
+    const unsigned* addr = (avail < n) ? &avail : &n;
+    const unsigned c = *addr;
     const wchar_t* p = (const wchar_t*)TextBegin() + idx;
-    WString_Assign(out, 0, p, p + c);
+    ((WTextString_s0098*)out)->assign(p, p + c);
     return (int)c;
 }
 }}  // namespace EA::UTFWinControls
@@ -3420,8 +3436,8 @@ void WinTextEdit_s0098_b910::SerUpdate()
 {
     TrimUndoList(0);
     TrimRedoList(0);
-    FUN_0098a090(this, 1);
-    FUN_0098a090(this, 0);
+    ((WinTextEdit_s0098_9870*)this)->F98A090(1);
+    ((WinTextEdit_s0098_9870*)this)->F98A090(0);
     void* iwin = (char*)this + 0x4;
     void* vt = *(void**)iwin;
     uint32_t arg = *(uint32_t*)((char*)this + 0xc0);
@@ -4137,7 +4153,7 @@ int IWinTextEdit_s0098_e3a0::GetParagraphAtTextIndex(uint32_t index)
         Owner()->RefreshParagraphs();
     uint32_t value = index;
     const Paragraph* p = UpperBoundIndex(mParaBegin, mParaEnd, value, TextIndexComparator());
-    return (int)((p - 1) - mParaBegin);
+    return (int)(p - (mParaBegin + 1));
 }
 }}  // namespace EA::UTFWinControls
 

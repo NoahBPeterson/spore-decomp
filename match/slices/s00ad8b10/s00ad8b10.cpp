@@ -631,16 +631,16 @@ char Self::FUN_00ad94c0(int key)
         }
         e = *blk;
     }
+    _ReadWriteBarrier();
     u32 end = *(u32*)(*(int*)(s + 0x14) + *(int*)(s + 0x18) * 4);
-    if (e == end) return 0;
-    for (;;) {
+    while (e != end) {
         if (*(int*)((size_t)e + 0x30) == key) return 1;
         e = *(u32*)((size_t)e + 0x34);
         if (e == 0) {
             do { ++blk; e = *blk; } while (e == 0);
         }
-        if (e == end) return 0;
     }
+    return 0;
 }
 
 // @ 0x00ad9520  behavior-message handler for trigger/UI state transitions
@@ -700,23 +700,17 @@ void Self::FUN_00ad97c0(CArgs* ca)
 {
     void* self = this;
     char* s = (char*)self;
-    char* msg = (char*)EAAllocate(0x40, DAT_013f09b4, 0, 0, 0, 0);
-    if (msg != 0) {
-        *(u32*)(msg + 0x30) = 0;
-        *(void**)(msg + 0x00) = (void*)&PTR_vtbl_RefBaseA22;
-        _InterlockedExchange((long*)(msg + 4), 0);
-        *(u32*)(msg + 0x38) = 0;
-        *(void**)(msg + 0x00) = (void*)&PTR_vtbl_BehaviorMsg;
-        (*(VFn0*)((char*)*(void**)msg + 4))(msg);
-    }
-    *(u32*)(msg + 0x30) = 0x5dbc9c4;
+    void*  mem = EAAllocate(0x40, DAT_013f09b4, 0, 0, 0, 0);
+    BehaviorMsg* msg = mem ? new(mem) BehaviorMsg : 0;
+    if (msg) msg->AddRef();
+    msg->id = 0x5dbc9c4;
     if (ca->HasFlag(DAT_013f5f24)) {
-        *(u32*)(msg + 0x30) = 0x5dbc9c8;
+        msg->id = 0x5dbc9c8;
     } else if (ca->HasFlag(DAT_013f5f28)) {
-        *(u32*)(msg + 0x30) = 0x5dbc9c4;
+        msg->id = 0x5dbc9c4;
     }
-    FUN_007e4190(*(void**)(s + 0xc), msg, 0);
-    (*(VFn0*)((char*)*(void**)msg + 8))(msg);
+    ((AppState*)*(void**)(s + 0xc))->AddMessage(ca, msg, 0);
+    msg->Release();
 }
 
 // @ 0x00ad9860  behavior message builder with positional/radius/type/actor args

@@ -4157,15 +4157,23 @@ void* __fastcall Tribe_AsInterface(Tribe* pSelf, int, unsigned int nID)
 }
 
 // @ 0x00c8e490
+struct RelObject {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21();
+    virtual void Release(void* pRel, int nFlags);          // +0x58
+};
 void __fastcall Tribe_ReleaseRel(Tribe* pSelf)
 {
-    int* pObj = 0;
+    RelObject* pObj = 0;
     if (Sub_b3d350() != 0) {
-        pObj = *(int**)((char*)Sub_b3d350() + 0x24);
+        pObj = *(RelObject**)((char*)Sub_b3d350() + 0x24);
     }
     if (pObj != 0) {
-        typedef void (__thiscall *RelFn)(int*, void*, int);
-        ((RelFn)(*(void***)pObj)[0x58 / 4])(pObj, pSelf->mpRel_19d4, 0);
+        pObj->Release(pSelf->mpRel_19d4, 0);
         pSelf->mpRel_19d4 = 0;
     }
 }
@@ -4690,10 +4698,9 @@ cCreature* cTribe::PickAPeon()
     }
 
     cCreature** ppFirst = mppPeonBegin;
-    if (ppFirst != mppPeonEnd)
-        return *ppFirst;
-
-    return nullptr;
+    if (ppFirst == mppPeonEnd)
+        return nullptr;
+    return *ppFirst;
 }
 
 // @ 0x00c8f370
@@ -7292,7 +7299,8 @@ int cTribe_s00c9_7220::InsertRegionValue(uint32_t key, void* obj)
 
 // @ 0x00c97d40
 void cTribe_s00c9_7220::UpdateRegionSlot(uint32_t key, uint32_t* extra)
-{    uint32_t k = key;
+{
+    uint32_t k = key;
     RegionSlot* slot = this->map4e4.Find(&k);
 
     SlotPair out;

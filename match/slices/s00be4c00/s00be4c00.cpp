@@ -9,6 +9,7 @@ extern "C" char g_151ac94[];
 extern "C" char g_156ea28[];
 
 #include <wchar.h>
+#include <intrin.h>
 #pragma intrinsic(wcscmp)
 
 typedef unsigned int       u32;
@@ -240,7 +241,9 @@ struct cRaidBeh : cRaidBehBase {
   u32          pad32c[5];             // 0x32c .. 0x33f
   cNoun**      p340;                  // 0x340
   cNoun**      p344;                  // 0x344
-  u32          pad348[3];             // 0x348 .. 0x353
+  u32          pad348[1];             // 0x348
+  void*        p34c;                  // 0x34c
+  u32          pad350[1];             // 0x350
   cSlotVec     slot354;               // 0x354
   u32          pad360[35];            // 0x360 .. 0x3eb
   cActionCircle circle3ec;            // 0x3ec

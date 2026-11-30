@@ -93,8 +93,10 @@ int GlyphCache::Shutdown()
             ClearTextureInternal(pTextureInfo);
             pTextureInfo->Release();
         }
-        mTextureInfoArray.mpEnd -= (unsigned)(mTextureInfoArray.mpEnd - mTextureInfoArray.mpBegin);
-        memmove((void*)mTextureInfoArray.mpBegin, (const void*)mTextureInfoArray.mpBegin, 0);
+        TextureInfo** pEnd = mTextureInfoArray.mpEnd;
+        TextureInfo** pBegin = mTextureInfoArray.mpBegin;
+        memmove((void*)pBegin, (const void*)pEnd, (unsigned)((char*)pEnd - (char*)mTextureInfoArray.mpEnd));
+        mTextureInfoArray.mpEnd -= pEnd - pBegin;
     }
     return refCount;
 }

@@ -1,0 +1,6 @@
+# slice s0089b010 (constructor of a large object with two sub-objects)
+# -- functions that are NOT byte-exact.
+
+# Flags: /O2 /MD /Gy /EHsc /TP /arch=SSE2 /fp:fast
+
+0089b010  regalloc: ctor size 102 vs 104. Everything else is in place (m0C/m10, the two sub-constructors, the 0x370..0x37a byte stores with bl, m371/m374, return this). The original zeroes the three head pointers with a fresh `xor eax,eax` placed after the 0x37a stores and before m371, then stores [esi+0/4/8],eax after the m374 store; cl reuses ebx (already 0) and schedules the three stores earlier. Tried: separate/chained/local-zero stores, `return this` variants, int/unsigned/false/long zero forms, a Clear() helper and both statement orders; c2force derives only an order directive and the forced build stays 102 B with 8 differing bytes (the missing xor eax,eax cannot be forced).

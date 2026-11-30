@@ -147,7 +147,8 @@ public:
     virtual bool vc4();
 
     Vec3 mPosition;                 // 0x04
-    uint8_t mPad10[0x24];           // 0x10
+    uint8_t mPad10[0x0c];           // 0x10
+    uint8_t mSpatialPrefix[0x18];   // 0x1c (prefix: the constructor puts a second vtable pointer at +0x34)
     Vec3 mLocalExtentsMin;          // 0x34
     Vec3 mLocalExtentsMax;          // 0x40
     Vec3 mOriginalExtentsLower;     // 0x4c
@@ -177,7 +178,7 @@ public:
 class cInteractableObject : public cGameData {
 public:
     uint8_t mPad134[0x50];          // 0x134
-    uint64_t mDefinitionWord;       // 0x184
+    uint32_t mDefinitionWord[2];    // 0x184
     uint32_t mModelId;              // 0x18c
     uint32_t mOrnamentId;           // 0x190
     float mScale;                   // 0x194
@@ -201,16 +202,14 @@ public:
 };
 class cInteractiveOrnament : public cInteractableObject {
 public:
-    uint8_t mPad1bc[0x84];          // 0x1bc
-    int mDestructedState;           // 0x240
-    int mDestructedCount;           // 0x244
-    int mDestructedStep;            // 0x248
-    int mDestructedMax;             // 0x24c
-    uint32_t mOrnamentFlags;        // 0x250
-    uint8_t mOrnamentState;         // 0x254
+    uint8_t mPad1bc[0x8c];          // 0x1bc
+    int mDestructedState;           // 0x248
+    int mDestructedStep;            // 0x24c
+    int mDestructedCount;           // 0x250
+    int mDestructedMax;             // 0x254
 
     bool Write(void* pData);
-    int SetNextDestructedState();
+    bool SetNextDestructedState();
     void ShutdownOrnament();
     void AttachEffect(void* pEffect);
 };
@@ -821,17 +820,21 @@ void* cInteractiveOrnamentCast(void* pObject, void* pType)
 }
 
 // @ 0x00c40200
-int cInteractiveOrnament::SetNextDestructedState()
+bool cInteractiveOrnament::SetNextDestructedState()
 {
     int nNext = mDestructedState + 1;
+    bool bAdvanced = false;
     if (nNext < (mDestructedCount - mDestructedStep) / 0xc) {
         mDestructedState = nNext;
-        void (*pCallback)(void*) = *(void (**)(void*))((uint8_t*)GetPosition() + 0x94);
-        pCallback((uint8_t*)(uintptr_t)mDestructedStep + nNext * 0xc);
-        mOrnamentState = 0;
-        return 1;
+        void* const* pVtbl = *(void* const**)(mSpatialPrefix + 0x18);
+        void (__thiscall* pCallback)(void*, void*) =
+            (void (__thiscall*)(void*, void*))pVtbl[0x94 / 4];
+        typedef int DestructedStep[3];
+        pCallback(mSpatialPrefix + 0x18, (DestructedStep*)mDestructedStep + nNext);
+        mVisible = 0;
+        bAdvanced = true;
     }
-    return 0;
+    return bAdvanced;
 }
 
 // @ 0x00c40270

@@ -340,16 +340,14 @@ void cTerrainCameraController::FUN_00b10c40(bool enabled)
 void HermiteFloatScratch::FUN_00b10de0(float v)
 {
     m08 = v;
-    m5c = m5c * 0.0f;
-    m60 = m60 * 0.0f;
-    m64 = m64 * 0.0f;
-    m68 = m68 * 0.0f;
+    for (int i = 0; i < 4; ++i)
+        m5c[i] *= 0.0f;
     m2c = m3c;
     m30 = m40;
     m34 = m44;
     m38 = m48;
-    *(int*)((char*)this + 4) = 0;
-    *(char*)this = 0;
+    m04 = 0.0f;
+    m00 = false;
 }
 
 // @ 0x00b10e50

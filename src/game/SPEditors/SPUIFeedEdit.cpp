@@ -101,7 +101,7 @@ class cSPUIFeedEditAssetView {
 };
 struct CtorObj {
   void** vt; void** vt4; int m08; char pad0c[4]; void* m10; void* m14; void* m18; int m1c;
-  void FUN_0065c790(void* a, void* b, void* c);
+  CtorObj* FUN_0065c790(void* a, void* b, void* c);
 };
 class cSPUIFeedEdit {
  public:
@@ -1404,17 +1404,18 @@ void RefMap::Insert(MapInsertResult* result, void** key, int flag)
         current = less ? current->mpRight : current->mpLeft;
     }
     RBNode* pos = parent;
+    bool atBegin = false;
     if (less) {
         if (parent == mBegin)
-            goto do_insert;
-        pos = (RBNode*)eastl_RBTreeDecrement(parent);
+            atBegin = true;
+        else
+            pos = (RBNode*)eastl_RBTreeDecrement(parent);
     }
-    if (*key <= pos->mpValue) {
+    if (!atBegin && *key <= pos->mpValue) {
         result->mpNode = pos;
         result->mbNew = 0;
         return;
     }
-do_insert:
     void* node = 0;
     InsertUnique(&node, parent, key, 0);
     result->mpNode = (RBNode*)node;
@@ -2253,18 +2254,17 @@ __declspec(noinline) void FindChar(const wchar_t* p1, const wchar_t* p2, const w
 }
 
 // @ 0x0065c790
-void CtorObj::FUN_0065c790(void* a, void* b, void* c)
+CtorObj* CtorObj::FUN_0065c790(void* a, void* b, void* c)
 {
-  CtorObj* self = this;
-  self->vt4 = &g_vt_13ec458;
-  self->m08 = 0;
-  self->m10 = a;
-  self->m14 = b;
-  self->vt = &g_vt_13fff3c;
-  self->vt4 = &g_vt_13fff2c;
-  self->m18 = c;
-  self->m1c = 0;
-  __asm { mov eax, ecx }
+  *(void** volatile*)&this->vt4 = &g_vt_13ec458;
+  *(int volatile*)&this->m08 = 0;
+  *(void* volatile*)&this->m10 = a;
+  *(void* volatile*)&this->m14 = b;
+  *(void** volatile*)&this->vt = &g_vt_13fff3c;
+  *(void** volatile*)&this->vt4 = &g_vt_13fff2c;
+  *(void* volatile*)&this->m18 = c;
+  *(int volatile*)&this->m1c = 0;
+  return this;
 }
 
 // @ 0x0065c840
@@ -2663,24 +2663,27 @@ void cSPUIFeedEdit_s0065_d050::UpdateGrid()
 }
 
 // @ 0x0065d410
-void AssetRequestCallBack(int* param)
+void AssetRequestCallBack(int* info, int* self)
 {
   int* ms = (int*)MessageServer();
-  if (ms && param[4]) {
-    int* r = (int*)(*(FnRetPi)Vslot((void*)param[4], 0x0c))((void*)param[4], 0x1be6ab3);
-    if (r) {
-      int* old = (int*)param[7];
-      if (r != old) {
-        (*(FnP)Vslot(r, 0))(r);
-        param[7] = (int)r;
-        if (old)
-          (*(FnP)Vslot(old, 4))(old);
-      }
-      (*(void(__thiscall*)(void*, unsigned int, void*, int, int))Vslot(ms, 0x18))(ms, 0x3b27023,
-                                                                                  (void*)param, 0, 0);
-      (*(FnP)Vslot(param, 8))(param);
-    }
+  if (!ms)
+    return;
+  int req = info[4];
+  if (!req)
+    return;
+  int* r = (int*)(*(FnRetPi)Vslot((void*)req, 0x0c))((void*)req, 0x1be6ab3);
+  if (!r)
+    return;
+  int* old = (int*)self[7];
+  if (r != old) {
+    (*(FnP)Vslot(r, 0))(r);
+    self[7] = (int)r;
+    if (old)
+      (*(FnP)Vslot(old, 4))(old);
   }
+  (*(void(__thiscall*)(void*, unsigned int, void*, int, int))Vslot(ms, 0x18))(ms, 0x3b27023,
+                                                                              (void*)self, 0, 0);
+  (*(FnP)Vslot(self, 8))(self);
 }
 
 // @ 0x0065d490
@@ -2784,7 +2787,7 @@ int* HashtableU64::erase(int* out, int* node, int* bucket)
     iVar2 = *(int*)(iVar2 + 8);
   }
   *(int*)(iVar1 + 8) = *(int*)(iVar2 + 8);
-  EASTL_allocator_deallocate(node);
+  EASTL_allocator_deallocate((void*)node);
   count = count - 1;
   return out;
 }

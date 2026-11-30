@@ -13,6 +13,8 @@
 
 // ---- items of slice s00ed1880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void* (__thiscall* FV_v)(void*);
+// 0x00ece870 is a thiscall that re-wraps a freshly allocated object around a QueryInterface result.
+struct Ece870Obj { void* Wrap(void* qi); };
 typedef void* (__thiscall* FV_i)(void*, int);
 typedef void* (__thiscall* FV_p)(void*, void*);
 void* __cdecl EAAllocate(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
@@ -363,17 +365,18 @@ void RefMap::Insert(MapInsertResult* result, void** key, int flag)
         current = less ? current->mpRight : current->mpLeft;
     }
     RBNode* pos = parent;
+    bool atBegin = false;
     if (less) {
         if (parent == mBegin)
-            goto do_insert;
-        pos = (RBNode*)eastl_RBTreeDecrement(parent);
+            atBegin = true;
+        else
+            pos = (RBNode*)eastl_RBTreeDecrement(parent);
     }
-    if (*key <= pos->mpValue) {
+    if (!atBegin && *key <= pos->mpValue) {
         result->mpNode = pos;
         result->mbNew = 0;
         return;
     }
-do_insert:
     void* node = 0;
     InsertUnique(&node, parent, key, 0);
     result->mpNode = (RBNode*)node;
@@ -929,7 +932,10 @@ extern "C" void  FUN_00e09bf0(void*);                 // 0x00e09bf0
 extern "C" void* GetRefCounted18(void*);              // 0x00eebf80
 extern "C" void  cUIBanningContent_ShowConfirmationDialog(int); // 0x00dd1aa0
 extern "C" void  CursorTable_AddCursor(void*, void*, void*, void*, void*, void*); // 0x00802050
-extern "C" int   Menu2_OnMenuItemSelected(void*, void*, void*); // 0x0081bef0
+struct Menu2 { private: char mPad[1]; };
+struct Menu2Opener {   // the vtable/this shape of Menu2's onclick entry point
+    void OnMenuItemSelected(Menu2* sender, uint32_t item);   // 0x0081bef0
+};
 extern "C" void* Hashtable_DoFindNode(void*, const void*);      // 0x006ab760
 extern "C" int FUN_00ed9f10(void* self, void* a, void* b);
 typedef void  (__thiscall *FnV)(void*);
@@ -968,9 +974,10 @@ struct InputStrategy {
     uint32_t mField2c;            // +0x2c
     uint8_t  mFlag30;             // +0x30
     uint32_t mField34;            // +0x34
-    uint32_t mMenu38;             // +0x38
-    uint32_t mNaming3c;           // +0x3c  cSPEditorNaming sub-object
-    uint32_t mSub44;              // +0x44  RefCount/IMsgHandler vtable
+    Menu2*   mpMenu;              // +0x38
+    uint32_t* mpNamingItems;      // +0x3c  menu-item id vector: begin
+    uint32_t* mpNamingItemsEnd;   // +0x40
+    uint32_t  mVec44;             // +0x44
     uint32_t mField48;            // +0x48
     uint32_t mField4c;            // +0x4c
     uint8_t  mFlag50;             // +0x50
@@ -1347,35 +1354,31 @@ int __fastcall FUN_00ed20c0(Container* self, int* unused, int key)
 // @ 0x00ed2130
 void __stdcall FUN_00ed2130(void** slot, void* value)
 {
-    void* old;
-    void* qi;
-    void* made;
-
-    if (value == 0) {
-        if (*slot == 0)
-            return;
-        qi = ((FV_i)(*(void***)((char*)*slot + 8))[0xc / 4])((char*)*slot + 8, 0x722de52);
-        if (qi == 0) {
-            ((void(__thiscall*)(void**, void*))FUN_00572620)(slot, 0);
-            return;
+    if (value != 0) {
+        ((FV_p)(*(void***)value)[0x10 / 4])(value, *slot);
+        void* old = *slot;
+        if (value != old) {
+            ((FV_v)(*(void***)value)[4 / 4])(value);
+            *slot = value;
+            if (old != 0)
+                ((FV_v)(*(void***)old)[8 / 4])(old);
         }
-        made = EAAllocate(0x24, "UI/cSPScenarioPaletteItemUIBase", 0, 0, 0, 0);
-        if (made == 0) {
-            ((void(__thiscall*)(void**, void*))FUN_00572620)(slot, 0);
-            return;
-        }
-        ((void(__thiscall*)(void**, void*))FUN_00572620)(slot, FUN_00ece870(made, qi));
         return;
     }
 
-    ((FV_p)(*(void***)value)[0x10 / 4])(value, *slot);
-    old = *slot;
-    if (value != old) {
-        ((FV_v)(*(void***)value)[4 / 4])(value);
-        *slot = value;
-        if (old != 0)
-            ((FV_v)(*(void***)old)[8 / 4])(old);
+    if (*slot == 0)
+        return;
+    void* qi = ((FV_i)(*(void***)((char*)*slot + 8))[0xc / 4])((char*)*slot + 8, 0x722de52);
+    if (qi == 0)
+        return;
+    void* made = 0;
+    void* alloced = EAAllocate(0x24, "UI/cSPScenarioPaletteItemUIBase", 0, 0, 0, 0);
+    if (alloced != 0) {
+        made = ((Ece870Obj*)alloced)->Wrap(qi);
+        ((void(__thiscall*)(void**, void*))FUN_00572620)(slot, made);
+        return;
     }
+    ((void(__thiscall*)(void**, void*))FUN_00572620)(slot, made);
 }
 
 // @ 0x00ed2210
@@ -2018,14 +2021,15 @@ void ScnRecBody::ClearTwo(int key)
     RecordMap* map = (RecordMap*)(g_16c7aa4_s00ed_37c0->sub->db + 0x2bf4);
     map->Find(&key);
 
-    PalEntry* e = (PalEntry*)FUN_00ed1f00(&palVecA, key);
+    int k = key;
+    PalEntry* e = (PalEntry*)FUN_00ed1f00(&palVecA, k);
     if (e) {
         void* obj = e->item;
         ((void(__thiscall*)(void*))(*(void***)obj)[0x20 / 4])(obj);
         FUN_00ed3120(e->pal, 1);
     }
 
-    e = (PalEntry*)FUN_00ed1f00(&palVecB, key);
+    e = (PalEntry*)FUN_00ed1f00(&palVecB, k);
     if (e) {
         void* obj = e->item;
         ((void(__thiscall*)(void*))(*(void***)obj)[0x20 / 4])(obj);
@@ -2039,13 +2043,14 @@ void ScnRecBody::DeselectTwo(int key)
     RecordMap* map = (RecordMap*)(g_16c7aa4_s00ed_37c0->sub->db + 0x2bf4);
     map->Find(&key);
 
-    PalEntry* e = (PalEntry*)FUN_00ed1f00(&palVecA, key);
+    int k = key;
+    PalEntry* e = (PalEntry*)FUN_00ed1f00(&palVecA, k);
     if (e) {
         void* obj = e->item;
         ((void(__thiscall*)(void*))(*(void***)obj)[0x14 / 4])(obj);
     }
 
-    e = (PalEntry*)FUN_00ed1f00(&palVecB, key);
+    e = (PalEntry*)FUN_00ed1f00(&palVecB, k);
     if (e) {
         void* obj = e->item;
         ((void(__thiscall*)(void*))(*(void***)obj)[0x14 / 4])(obj);
@@ -2421,65 +2426,89 @@ void* FUN_00ed83f0(cEditorNoun* noun)
     return result;
 }
 
+// Record-table view the three 0x4c8 scans below read (records are 0x20 bytes).
+struct RecTableObj {
+    uint32_t pad00[0x12c];      // +0x000
+    int      mKind4b0;          // +0x4b0
+    int      mKind4b4;          // +0x4b4
+    int      mKind4b8;          // +0x4b8
+    int      mValue4bc;         // +0x4bc
+    int      mValue4c0;         // +0x4c0
+    int      mValue4c4;         // +0x4c4
+    uint8_t  mMode4c8;          // +0x4c8
+    uint8_t  pad4c9[3];         // +0x4c9
+    char*    mpBegin4cc;        // +0x4cc
+    char*    mpEnd4d0;          // +0x4d0
+};
+
 // @ 0x00ed8490
-int __cdecl FUN_00ed8490(int p)
+int __cdecl FUN_00ed8490(int pObj)
 {
-    if (*(char*)(p + 0x4c8) == 1) {
-        int diff = *(int*)(p + 0x4d0) - *(int*)(p + 0x4cc);
+    RecTableObj* p = (RecTableObj*)pObj;
+    if (p->mMode4c8 == 1) {
+        int diff = (int)(p->mpEnd4d0 - p->mpBegin4cc);
+        _ReadWriteBarrier();
+        int n = 0;
         if ((diff & ~0x1f) > 0) {
-            int* q = *(int**)(p + 0x4cc);
-            int n = 0;
+            int* q = (int*)p->mpBegin4cc;
             do {
                 if (q[3] == 3 && q[4] == 2)
                     return q[5];
+                _ReadWriteBarrier();
                 n++;
-                q = (int*)((char*)q + 0x20);
-            } while (n < (*(int*)(p + 0x4d0) - *(int*)(p + 0x4cc)) >> 5);
+                q += 8;
+            } while (n < (int)(p->mpEnd4d0 - p->mpBegin4cc) >> 5);
         }
-    } else if (*(int*)(p + 0x4b0) == 3) {
-        return *(int*)(p + 0x4bc);
+    } else if (p->mKind4b0 == 3) {
+        return p->mValue4bc;
     }
     return -1;
 }
 
 // @ 0x00ed8500
-int __cdecl FUN_00ed8500(int p)
+int __cdecl FUN_00ed8500(int pObj)
 {
-    if (*(char*)(p + 0x4c8) == 1) {
-        int diff = *(int*)(p + 0x4d0) - *(int*)(p + 0x4cc);
+    RecTableObj* p = (RecTableObj*)pObj;
+    if (p->mMode4c8 == 1) {
+        int diff = (int)(p->mpEnd4d0 - p->mpBegin4cc);
+        _ReadWriteBarrier();
+        int n = 0;
         if ((diff & ~0x1f) > 0) {
-            int* q = *(int**)(p + 0x4cc);
-            int n = 0;
+            int* q = (int*)p->mpBegin4cc;
             do {
                 if (q[3] == 4 && q[6] == 2)
                     return q[7];
+                _ReadWriteBarrier();
                 n++;
-                q = (int*)((char*)q + 0x20);
-            } while (n < (*(int*)(p + 0x4d0) - *(int*)(p + 0x4cc)) >> 5);
+                q += 8;
+            } while (n < (int)(p->mpEnd4d0 - p->mpBegin4cc) >> 5);
         }
-    } else if (*(int*)(p + 0x4b4) == 3) {
-        return *(int*)(p + 0x4c0);
+    } else if (p->mKind4b4 == 3) {
+        return p->mValue4c0;
     }
     return -1;
 }
 
 // @ 0x00ed8570
-int __cdecl FUN_00ed8570(int p)
+int __cdecl FUN_00ed8570(int pObj)
 {
-    if (*(char*)(p + 0x4c8) == 1) {
-        int diff = *(int*)(p + 0x4d0) - *(int*)(p + 0x4cc);
+    RecTableObj* p = (RecTableObj*)pObj;
+    if (p->mMode4c8 == 1) {
+        int diff = (int)(p->mpEnd4d0 - p->mpBegin4cc);
+        _ReadWriteBarrier();
+        int n = 0;
         if ((diff & ~0x1f) > 0) {
-            int* q = *(int**)(p + 0x4cc);
-            int n = 0;
+            int* q = (int*)p->mpBegin4cc;
             do {
                 if (q[3] == 7 && q[4] == 2)
                     return q[7];
+                _ReadWriteBarrier();
                 n++;
-                q = (int*)((char*)q + 0x20);
-            } while (n < (*(int*)(p + 0x4d0) - *(int*)(p + 0x4cc)) >> 5);
+                q += 8;
+            } while (n < (int)(p->mpEnd4d0 - p->mpBegin4cc) >> 5);
         }
-    } else if (*(int*)(p + 0x4b8) == 5) {
-        return *(int*)(p + 0x4c4);
+    } else if (p->mKind4b8 == 5) {
+        return p->mValue4c4;
     }
     return -1;
 }
@@ -3273,28 +3302,21 @@ extern "C" int FUN_00edac70(uint32_t idx)
 // @ 0x00edaca0
 void InputStrategy::FUN_00edaca0()
 {
-    char* self = (char*)this;
     void* mgr = *(void**)(g_pMagic + 0x74);
     if (!mgr)
         return;
     uint32_t code = (uint32_t)((FnP)(*(void***)mgr)[8 / 4])(mgr);
-    int n = (int)(*(uint32_t*)(self + 0x40) - *(uint32_t*)(self + 0x3c)) >> 2;
+    int n = (int)(mpNamingItemsEnd - mpNamingItems);
     if ((unsigned)n <= 0)
         return;
-    int i = 0, off = 0;
-    int limit = (int)(*(uint32_t*)(self + 0x40) - *(uint32_t*)(self + 0x3c)) >> 2;
-    for (;;) {
-        if ((unsigned)off >= 0x78)
+    _ReadWriteBarrier();
+    for (unsigned i = 0; i < (unsigned)n; ++i) {
+        if ((unsigned)(i * 0xc) >= 0x78)
             return;
-        if (*(uint32_t*)((char*)g_menuTable + off) == code) {
-            uint32_t item = *(uint32_t*)(*(uint32_t*)(self + 0x3c) + i * 4);
-            Menu2_OnMenuItemSelected(*(void**)(self + 0x38), 0, (void*)item);
+        if (*(uint32_t*)((char*)g_menuTable + i * 0xc) == code) {
+            ((Menu2Opener*)mpMenu)->OnMenuItemSelected(0, mpNamingItems[i]);
             return;
         }
-        ++i;
-        off += 0xc;
-        if ((unsigned)i >= (unsigned)limit)
-            return;
     }
 }
 

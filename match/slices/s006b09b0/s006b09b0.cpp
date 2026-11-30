@@ -1,6 +1,7 @@
 // Slice s006b09b0: App::LRUCache subsystem (manager + per-key cache list).
 // Compiled with /O2 /MD /Gy /EHsc /TP.
 #include "s006b09b0.h"
+#include <intrin.h>
 
 static const char* kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -57,11 +58,13 @@ uint64_t CacheList::Remove(const Key12& k) {
     do {
       if (it->a == k.a && it->b == k.b && it->c == k.c) {
         uint32_t score = it->score;
-        uint64_t rv = (uint64_t)(-(int64_t)score);
-        Entry* p = it + 1;
+        _ReadWriteBarrier();
         Entry* last = vec.end;
-        if (p < last) {
-          do { *it = *p; ++it; ++p; } while (p != last);
+        uint64_t rv = (uint64_t)(-(int64_t)score);
+        ++it;
+        if (it < last) {
+          Entry* p = it - 1;
+          do { *p = *it; ++p; ++it; } while (it != last);
         }
         vec.end = (Entry*)((uint32_t)vec.end - 0x10);
         return rv;
@@ -71,7 +74,6 @@ uint64_t CacheList::Remove(const Key12& k) {
   }
   return 0;
 }
-
 // @ 0x6b0f40
 void CacheList::AddOrUpdate(const Key12& k, uint32_t score) {
   for (Entry* it = vec.begin; it != vec.end; ++it) {

@@ -9,6 +9,7 @@ extern "C" char g_1570858[];
 extern "C" char g_1571798[];
 extern "C" char g_15816b8[];
 extern "C" char g_1601760[];
+extern "C" unsigned g_15716d0;
 
 // s00c19b60's items define the slices' own placement new(size_t, void*); s00c0acd0 adds <algorithm>, which reaches
 // <new> through <memory>/<xmemory> (C2084).  Same hand guard as SPGraphicsModelManager.cpp (rewrite.py placement_new_guard).
@@ -2166,7 +2167,8 @@ virtual void  pad10();
   virtual void  Dispatch(void* a, u32 b, u32 c);  // 0x14
 };
 u32* __cdecl FUN_00c16090(u32* a1, u32* a2, u32* a3);       // 0xc16090
-u8   __cdecl FUN_00c160c0(void* a1);                        // 0xc160c0
+bool __cdecl FUN_00c160c0(void* a1);                        // 0xc160c0
+struct DetachThunk { bool DetachBodyEffectById(void* handle, void* arg3); }; // 0xc15150
 SlotMessageVtbl* __cdecl MessageServer_s00c1_5310();                   // 0x67dcc0
 void __cdecl SlotMessage_Destruct(void* p);                 // 0x421cf0
 u8   __cdecl EA_IO_WriteUint32(void* stream, u32* val, s32 count, s32 a4); // 0x93aa70
@@ -5305,8 +5307,22 @@ struct Pool_s00c1_4350 {
 
     void* Alloc(uint32_t* out);  // 0x00d652a0 (Pool::Alloc)
 };
+struct cEffectNode {
+    uint32_t mPad00[2];      // +0x00
+    void*    mpObject;       // +0x08
+    uint32_t mRefCount;      // +0x0c
+    uint32_t mPad10[5];      // +0x10
+};
+struct IRefCountedQuery {
+    virtual void  AddRef();                          // +0x00
+    virtual void  Release();                         // +0x04
+    virtual void  v08();                             // +0x08
+    virtual void* Query(unsigned int id);            // +0x0c
+};
 struct cEffectMgr {
-    int DecrementNode(void* node);                   // 0x00c14070
+    uint8_t      mPad00[0xe40];
+    cEffectNode* mpNodes;                            // +0xe40
+    int DecrementNode(cEffectNode* node);            // 0x00c14070
 };
 struct Str {
     char* mpBegin;   // +0x00
@@ -5898,17 +5914,21 @@ extern ResourceKey_s0133_29c0 g_ScenarioOverridesKey;   // 0x01572038
 // @ 0x00bc96a0
 void* Stimuli::Find(uint a, uint b)
 {
-    if (((mMask0 & a) | (mMask1 & b)) == 0)
-        return 0;
-    for (uint i = 0; i < 8; ++i)
+    if (((mMask0 & a) | (mMask1 & b)) != 0)
     {
-        Stimulus* s = &slot[i];
-        if ((s->id & a) | (s->mask & b))
+        uint i = 0;
+        Stimulus* s = &slot[0];
+        do
         {
-            if (g_0168b550)
-                g_0168b550(s);
-            return s;
-        }
+            if ((s->id & a) | (s->mask & b))
+            {
+                if (g_0168b550)
+                    g_0168b550(s);
+                return s;
+            }
+            ++i;
+            ++s;
+        } while (i < 8);
     }
     return 0;
 }
@@ -9023,8 +9043,7 @@ int Simulator_cCreatureBase::CountValid()
 // @ 0x00c0f5f0
 bool Simulator_cCreatureBase::IsFull()
 {
-    int nValid = CountValid();
-    return nValid == (int)(mpSlotsEnd - mpSlotsBegin);
+    return CountValid() == (int)(mpSlotsEnd - mpSlotsBegin);
 }
 
 // @ 0x00c0f620
@@ -9082,10 +9101,12 @@ uint32_t Simulator_cCreatureBase::FindNextValid(int nAfter)
 // @ 0x00c0f8a0
 cCombatant* Simulator_cCreatureBase::GetAt(uint32_t nIndex)
 {
-    unsigned nCount = (unsigned)(int)(mpSlotsEnd - mpSlotsBegin);
     cCombatant* pResult = nullptr;
-    if (nIndex < nCount)
-        pResult = mpSlotsBegin[nIndex].mpCombatant;
+    _ReadWriteBarrier();
+    uint32_t nAt = nIndex;
+    unsigned nCount = (unsigned)(mpSlotsEnd - mpSlotsBegin);
+    if (nAt < nCount)
+        pResult = mpSlotsBegin[nAt].mpCombatant;
     return pResult;
 }
 
@@ -9124,28 +9145,42 @@ uint32_t Simulator_cCreatureBase::FindByKey(int nKey)
 // @ 0x00c0f9b0
 cCombatantSlot* Simulator_cCreatureBase::FindSlotByKey(int nKey, uint32_t* pIndex)
 {
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
+    uint32_t i = 0;
+    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
+    if (nCount == 0)
+        return nullptr;
+    _ReadWriteBarrier();
     cCombatantSlot* pSlot = mpSlotsBegin;
-    for (uint32_t i = 0; i < nCount; ++i, ++pSlot) {
+    do {
         if (pSlot->mKey == nKey) {
             if (pIndex != nullptr)
                 *pIndex = i;
             return pSlot;
         }
-    }
+        ++i;
+        ++pSlot;
+    } while (i < (uint32_t)nCount);
     return nullptr;
 }
 
 // @ 0x00c0fa10
 cCombatantSlot* Simulator_cCreatureBase::FindSlotByCombatant(int nCombatant, uint32_t* pIndex)
 {
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    cCombatantSlot* pSlot = mpSlotsBegin;
-    for (uint32_t i = 0; i < nCount; ++i, ++pSlot) {
-        if ((int)(intptr_t)pSlot->mpCombatant == nCombatant) {
-            if (pIndex != nullptr)
-                *pIndex = i;
-            return pSlot;
+    if (nCombatant != 0) {
+        uint32_t i = 0;
+        int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
+        if (nCount != 0) {
+            _ReadWriteBarrier();
+            cCombatantSlot* pSlot = mpSlotsBegin;
+            do {
+                if ((int)(intptr_t)pSlot->mpCombatant == nCombatant) {
+                    if (pIndex != nullptr)
+                        *pIndex = i;
+                    return pSlot;
+                }
+                ++i;
+                ++pSlot;
+            } while (i < (uint32_t)nCount);
         }
     }
     return nullptr;
@@ -9154,20 +9189,22 @@ cCombatantSlot* Simulator_cCreatureBase::FindSlotByCombatant(int nCombatant, uin
 // @ 0x00c0fa70
 void* __thiscall CAN::fa70(uint32_t mask, uint32_t* pIndex)
 {
+    unsigned i = 0;
     int n = (int)((char*)this->bindEnd - (char*)this->bindBegin);
     unsigned count = (unsigned)(n / 0x24);
-    if (count == 0) return 0;
-    AnimBinding* e = this->bindBegin;
-    unsigned i = 0;
-    do {
-        int b = e->maskBit;
-        if (b != 0 && (mask & (1u << b)) != 0) {
-            if (pIndex != 0) *pIndex = i;
-            return e;
-        }
-        ++i;
-        ++e;
-    } while (i < count);
+    if (count != 0) {
+        _ReadWriteBarrier();
+        AnimBinding* e = this->bindBegin;
+        do {
+            int b = e->maskBit;
+            if (b != 0 && (mask & (1u << b)) != 0) {
+                if (pIndex != 0) *pIndex = i;
+                return e;
+            }
+            ++i;
+            ++e;
+        } while (i < count);
+    }
     return 0;
 }
 
@@ -10869,24 +10906,22 @@ void CreatureBase_s00c1_4350::UpdateLocomotion(int param2)
 // @ 0x00c148a0
 bool ReleaseEffectRef(uint32_t* self)
 {
+    bool result = false;
     if (self[0xf] != 0) {
-        void* obj = (void*)self[0xf];
-        uint32_t r = (*(uint32_t(**)(void*, uint32_t))(*(uint32_t*)obj + 0xc))(obj, 0xce9f6639);
-        if (r != 0 && self != 0) {
+        IRefCountedQuery* obj = (IRefCountedQuery*)self[0xf];
+        cEffectMgr* mgr = (cEffectMgr*)obj->Query(0xce9f6639);
+        if (mgr != 0 && self != 0) {
             if (self[2] != 0) {
-                uint32_t base = *(uint32_t*)(r + 0xe40);
-                uint32_t idx = *self * 0x24;
-                uint32_t cnt = *(uint32_t*)(base + idx + 0xc);
-                uint8_t* ent = (uint8_t*)(base + idx);
-                if (cnt > 0)
-                    *(uint32_t*)(ent + 0xc) = cnt - 1;
-                if (*(uint32_t*)(ent + 0xc) == 0 && *(uint32_t*)(ent + 8) != 0)
-                    ((cEffectMgr*)base)->DecrementNode(ent);
+                cEffectNode* ent = &mgr->mpNodes[*self];
+                if (ent->mRefCount > 0)
+                    ent->mRefCount = ent->mRefCount - 1;
+                if (ent->mRefCount == 0 && ent->mpObject != 0)
+                    mgr->DecrementNode(ent);
             }
-            return true;
+            result = true;
         }
     }
-    return false;
+    return result;
 }
 
 // @ 0x00c14910
@@ -11627,18 +11662,19 @@ u32* __cdecl FUN_00c16090(u32* a1, u32* a2, u32* a3)
 }
 
 // @ 0x00c160c0
-u8 __cdecl FUN_00c160c0(void* a1)
+bool __cdecl FUN_00c160c0(void* a1)
 {
+  bool result = false;
   void** ppSlot = (void**)((u8*)a1 + 0x3c);
-  if (*ppSlot == 0)
-    return 0;
-  void* p = ((ObjVtbl*)*ppSlot)->Slot0c(0xce9f6639);
-  if (p == 0)
-    return 0;
-  if (a1 == 0)
-    return 0;
-  u8* pBase = (u8*)*(u32*)0x15716d0 + (u32)a1;
-  return FUN_00c15150_tc(p, 0, pBase, 1);
+  if (*ppSlot != 0) {
+    void* p = ((ObjVtbl*)*ppSlot)->Slot0c(0xce9f6639);
+    if (p != 0) {
+      if (a1 != 0) {
+        result = ((DetachThunk*)p)->DetachBodyEffectById((u8*)g_15716d0 + (u32)a1, (void*)1);
+      }
+    }
+  }
+  return result;
 }
 
 // @ 0x00c16100

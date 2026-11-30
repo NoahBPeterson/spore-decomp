@@ -1187,11 +1187,10 @@ int F_0113f250(int index, int* desc, short* param3, char* param4)
 // @ 0x0113fa70
 void PktCursor::Decode3(int srcs, int maxCount)
 {
-    int n = count;
-    if (n == 0) return;
-    if (maxCount < n) n = maxCount;
+    if (count == 0) return;
+    if (maxCount >= count) maxCount = count;
     int i = 0;
-    if (n > 0) {
+    if (maxCount > 0) {
         do {
             short c = 0;
             if (chans > 0) {
@@ -1205,19 +1204,18 @@ void PktCursor::Decode3(int srcs, int maxCount)
                 } while (c < chans);
             }
             i++;
-        } while (i < n);
+        } while (i < maxCount);
     }
-    count -= n;
+    count -= maxCount;
 }
 
 // @ 0x0113fb20
 void PktCursor2::Decode2(int srcs, int maxCount)
 {
-    int n = count;
-    if (n == 0) return;
-    if (maxCount < n) n = maxCount;
+    if (count == 0) return;
+    if (maxCount >= count) maxCount = count;
     int i = 0;
-    if (n > 0) {
+    if (maxCount > 0) {
         do {
             short c = 0;
             if (chans > 0) {
@@ -1231,9 +1229,9 @@ void PktCursor2::Decode2(int srcs, int maxCount)
                 } while (c < chans);
             }
             i++;
-        } while (i < n);
+        } while (i < maxCount);
     }
-    count -= n;
+    count -= maxCount;
 }
 
 // @ 0x0113fba0

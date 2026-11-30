@@ -96,12 +96,16 @@ namespace SP { namespace Audio {
 bool __stdcall cAudioPreferences_s00a4_0cd0::GetVolume(unsigned key, float* out)
 {
     cPropertyList_s00a4_0cd0* p = sPrefs;
-    if (!p) return false;
-    Property* prop;
-    if (!p->GetProperty(key, &prop)) return false;
-    if (prop->mType != 0xD) return false;
-    *out = *prop->GetFloat();
-    return true;
+    if (p) {
+        Property* prop;
+        if (p->GetProperty(key, &prop)) {
+            if (prop->mType == 0xD) {
+                *out = *prop->GetFloat();
+                return true;
+            }
+        }
+    }
+    return false;
 }
 }}  // namespace SP::Audio
 

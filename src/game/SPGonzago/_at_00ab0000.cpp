@@ -645,11 +645,11 @@ void cInteractionStack::AppendTrace(void* pString)
 void tBlockVector16::destroy()
 {
     tWideStringSlot* pSlot = mpBegin;
-    tWideStringSlot* pBlockEnd = mpFirstBlockEnd;
     tWideStringSlot** ppBlockSlot = mpFirstBlockSlot;
+    tWideStringSlot* pBlockEnd = mpFirstBlockEnd;
     while (pSlot != mpEnd)
     {
-        if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+        if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
             operator_delete_array(pSlot->mpBegin);
         ++pSlot;
         if (pSlot == pBlockEnd)
@@ -661,13 +661,15 @@ void tBlockVector16::destroy()
     }
     if (mpDir != 0)
     {
-        for (ppBlockSlot = mpFirstBlockSlot; ppBlockSlot < mpLastBlockSlot + 1; ++ppBlockSlot)
+        tWideStringSlot** ppBlockEnd = mpLastBlockSlot + 1;
+        for (ppBlockSlot = mpFirstBlockSlot; ppBlockSlot < ppBlockEnd; ++ppBlockSlot)
         {
             if (*ppBlockSlot != 0)
                 operator_delete_array(*ppBlockSlot);
         }
-        operator_delete_array(mpDir);
     }
+    if (mpDir != 0)
+        operator_delete_array(mpDir);
 }
 
 // @ 0x00abfd40

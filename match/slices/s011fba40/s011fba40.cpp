@@ -56,6 +56,7 @@ struct RwDeviceVtbl {
     RwDevFn m_fn1b4;                       // 0x1b4
 };
 struct RwDevice { RwDeviceVtbl* lpVtbl; };
+extern RwDevice* g_016f89d0;                   // the active D3D9 device
 
 // Dispatch a prepared constant to the device: non-zero flag selects the 0x178 method.
 static __forceinline void RwDevBind(u32 a, void* data, u32 count, int flag)
@@ -296,5 +297,11 @@ void FUN_011fc470(u32 a, u32 b, int flag)
 {
     Vec4 local;
     FUN_011fb230((float*)&local);
-    RwDevBind(a, &local, 1, flag);
+    if (flag != 0) {
+        RwDevice* dev = g_016f89d0;
+        dev->lpVtbl->m_fn178(dev, a, &local, 1);
+    } else {
+        RwDevice* dev = g_016f89d0;
+        dev->lpVtbl->m_fn1b4(dev, a, &local, 1);
+    }
 }

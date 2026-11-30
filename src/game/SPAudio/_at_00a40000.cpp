@@ -1023,11 +1023,13 @@ void FUN_00a4a1e0(t_object* x, t_inlet* i)
 
     if (i2 == i || !i2)
         return;
-    while (i2->i_next != i) {
+    while (i2) {
+        if (i2->i_next == i)
+            break;
         i2 = i2->i_next;
-        if (!i2)
-            return;
     }
+    if (!i2)
+        return;
     i2->i_next = i->i_next;
     i->i_next = x->te_inlet;
     x->te_inlet = i;
@@ -1042,11 +1044,13 @@ void FUN_00a4a220(t_object* x, t_outlet* o)
 
     if (o2 == o || !o2)
         return;
-    while (o2->o_next != o) {
+    while (o2) {
+        if (o2->o_next == o)
+            break;
         o2 = o2->o_next;
-        if (!o2)
-            return;
     }
+    if (!o2)
+        return;
     o2->o_next = o->o_next;
     o->o_next = x->te_outlet;
     x->te_outlet = o;

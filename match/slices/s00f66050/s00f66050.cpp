@@ -19,6 +19,7 @@
 #include "game/types.h"
 #include <new>
 #include <math.h>
+#include <intrin.h>
 
 namespace rw { namespace math {
 struct Vector3 {
@@ -191,15 +192,18 @@ struct cTerrainDistributeDescription {   // 0xd4 in retail (0xb4 in the PDB)
 
 struct cTerrainMapSet {                  // refcounted (refcount at +4, vtable slot 0 = dtor)
     uint32_t mVtbl;                      // +0x00
-    int mRefCount;                       // +0x04
+    uint32_t mRefCount;                  // +0x04
     uint32_t mPad08[0x50 / 4];           // +0x08
     cHeightRanges* mHeightRanges;        // +0x58
 
     void AddRef() { ++mRefCount; }
     void Release()
     {
-        if (--mRefCount == 0) {
+        uint32_t n = mRefCount - 1;
+        mRefCount = mRefCount - 1;
+        if (n == 0) {
             mRefCount = 1;
+            _ReadWriteBarrier();
             (*(void(__thiscall**)(cTerrainMapSet*, int))mVtbl)(this, 1);
         }
     }
@@ -488,10 +492,11 @@ SP::cDistGrid::~cDistGrid()
 {
     if (mDistInfo)
         mDistInfo->Release();
-    while (mActiveCellSlots.mBlocks.mBlocks.mpBegin != mActiveCellSlots.mBlocks.mBlocks.mpEnd)
-        mActiveCellSlots.pop_back();
-    if (mActiveCellSlots.mBlocks.mBlocks.mpBegin)
-        EASTL_allocator_deallocate(mActiveCellSlots.mBlocks.mBlocks.mpBegin);
+    slot_deque* slots = &mActiveCellSlots;
+    while (slots->mBlocks.mBlocks.mpBegin != slots->mBlocks.mBlocks.mpEnd)
+        slots->pop_back();
+    if (slots->mBlocks.mBlocks.mpBegin)
+        EASTL_allocator_deallocate(slots->mBlocks.mBlocks.mpBegin);
     if (mTerrainMapSet)
         mTerrainMapSet->Release();
     EASTL_allocator_deallocate(mCellData);

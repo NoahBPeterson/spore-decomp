@@ -963,7 +963,7 @@ body_mesh_data* CopyRangeOut(body_mesh_data* first, body_mesh_data* last, body_m
 }
 
 // @ 0x009c68f0
-body_mesh_data* CopyRangeBackward(body_mesh_data* dst, body_mesh_data* first, body_mesh_data* last)
+body_mesh_data* CopyRangeBackward(body_mesh_data* first, body_mesh_data* last, body_mesh_data* dst)
 {
     if (last == first)
         return dst;
@@ -1194,7 +1194,7 @@ void BodyMeshVector::insert_fill(body_mesh_data* pos, uint32 n, const body_mesh_
         body_mesh_data* dst = (body_mesh_data*)((char*)mpEnd - n * 0x14);
         RawMoveOut14(0, dst, mpEnd, mpEnd, 0);
         mpEnd = (body_mesh_data*)((char*)mpEnd + n * 0x14);
-        CopyRangeBackward(mpEnd, dst, mpEnd);
+        CopyRangeBackward(dst, mpEnd, mpEnd);
         FillRange(pos, (body_mesh_data*)((char*)pos + n * 0x14), &local);
     } else {
         uint32 extra = n - tail;

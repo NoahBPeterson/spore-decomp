@@ -24,3 +24,5 @@
 ../src/game/UTFSpore_Win32/Table.cpp  ?Dispose@TableRow_s008f_16c0@Layout@XHTML@EA@@QAEXXZ  008f16c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?Finish@SizingContext_s008e_ebb0@Layout@XHTML@EA@@QAEXXZ  008ef900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?CopyCells@@YA?AU?$generic_iterator_008f05f0@UCell14@@@@U?$generic_iterator_008f05f0@$$CBUCell14@@@@0U1@Ufalse_type_008f05f0@@@Z  008f05f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?DrawContent@Table_s008e_fad0@@QAEXPAURenderingContext_s008e_fad0@@@Z  008f04d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?PickContent@Table_s008e_fad0@@QAEDPAUPickingContext_s008e_fad0@@I@Z  008f0550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -369,20 +369,18 @@ namespace EA { namespace Audio { namespace Eapd {
 t_rtext* rtext_new(t_glist* x, t_text* ob)
 {
     t_rtext* rt = (t_rtext*)getbytes(100, "EAPd/t_rtext");
-    t_rtext* next;
+    char** pbuf = &rt->rt_buf;
 
     rt->rt_ypix = -1;
     rt->rt_owner = ob;
     rt->rt_glist = x;
-    next = x->gl_editor->e_rtextlist;
+    rt->rt_next = x->gl_editor->e_rtextlist;
     rt->rt_height = 0;
     rt->rt_width = 0;
     rt->rt_active = 0;
     rt->rt_selectto = 0;
     rt->rt_selectfrom = 0;
-    _ReadWriteBarrier();
-    rt->rt_next = next;
-    binbuf_gettext(ob->te_binbuf, &rt->rt_buf, &rt->rt_bufsize);
+    binbuf_gettext(ob->te_binbuf, pbuf, &rt->rt_bufsize);
     x->gl_editor->e_rtextlist = rt;
     sprintf(rt->rt_tag, ".x%lx.t%lx", (unsigned)(size_t)glist_getcanvas(rt->rt_glist),
             (unsigned)(size_t)rt);

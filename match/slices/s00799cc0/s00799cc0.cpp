@@ -482,20 +482,31 @@ int *FUN_0079aaa0(int param_1, int param_2, int *param_3)
 // @ 0x0079ab90
 void FUN_0079ab90(int param_1, int param_2, int param_3, int param_4)
 {
-    int iVar1 = 0;
-    if (param_1 == 0) {
+    int iVar1;
+    iVar1 = 0;
+    switch (param_1 - iVar1) {
+    case 0:
         iVar1 = FUN_0079a630(param_2, param_3);
-    } else if (param_1 == 1) {
+        break;
+    case 1:
         iVar1 = FUN_0079a630(param_2, param_3);
-        if ((param_2 == 0) || (param_2 == 1)) {
+        switch (param_2) {
+        case 0:
             *(int *)(iVar1 + 0x1c) = 0;
-        } else if (param_2 == 2) {
+            break;
+        case 1:
+            *(int *)(iVar1 + 0x1c) = 0;
+            break;
+        case 2:
             *(int *)(iVar1 + 0x28) = 0;
+            break;
         }
-    } else if (param_1 == 2) {
+        break;
+    case 2:
         iVar1 = FUN_0079a5a0(param_2, param_3);
-    } else {
-        return;
+        break;
+    default:
+        break;
     }
     if (iVar1 != 0) {
         *(int *)(iVar1 + 8) = param_4;

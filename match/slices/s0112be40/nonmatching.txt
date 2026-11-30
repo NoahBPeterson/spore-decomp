@@ -43,7 +43,6 @@
                flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
                next pointer, the original loads next first (pure scheduling).
                flags /O2 /MD /Gy /EHsc /TP
-0112cd60  57  NodeList::insert: list splice is exact; the original walks with the sentinel
                offset folded into the index register, ours subtracts 0x24 per iteration.
                flags /vc71 /O2 /MD /Gy /EHsc /TP
                back-pointer +0x10 first (releases esi early), the original stores it third.

@@ -551,8 +551,17 @@ typedef void     (__thiscall *vt_v)(void*);
 typedef int      (__thiscall *vt_i)(void*);
 typedef void     (__thiscall *vt_v_i)(void*, int);
 typedef void*    (__thiscall *vt_p_i)(void*, int);
+struct TreeObj {                                         // eastl::rbtree anchor
+    void*    root;                                       // +0x00
+    void*    end;                                        // +0x04 header node
+    uint8_t  pad08[0xc];                                 // +0x08 .. +0x13
+    int32_t  count;                                      // +0x14
+    void* find(void** out, const void* key);             // 0x00e5c780
+};
 struct SL71
 {
+    uint8_t  pad00[0x34];                                // +0x00 .. +0x33
+    TreeObj  tree;                                       // +0x34
     void     v099e0(void* pos, unsigned count, void* val);
     void**   v09cf0(void** out, void* where, unsigned* key, char flag);
     void*    v09e70(void* a2, void* a3);
@@ -2668,14 +2677,13 @@ virtual void o0();
 virtual void o1();
 virtual void o2();
 };
-struct TreeObj {                                         // eastl::rbtree anchor
-    void* find(void** out, const void* key);             // 0x00e5c780
-};
 struct Job {                                             // SP::cJob-ish
     uint32_t pad00[8];                                   // +0x00 .. +0x1f
     OutObj*  out;                                        // +0x20
     int  ContinueJob();                                  // 0x0068f970 (thiscall)
     void Wait();                                         // 0x006926b0 (thiscall)
+    bool Cancel(bool);                                   // 0x00692400 (thiscall)
+    int  Release();                                      // 0x00690120 (thiscall)
 };
 struct JobNode {                                         // node of the manager map
     uint32_t pad00[5];                                   // +0x00 .. +0x13
@@ -4391,9 +4399,10 @@ void __thiscall cAnimatingCreature_s00a0_27a0::SetMode(const int* v, uint8 b)
 void __thiscall cAnimatingCreature_s00a0_27a0::SetRestIdleAnimHandle()
 {
     for (uint32 i = 0; i < 16; i++) {
-        if (table->live[i]) {
-            uint32 idx = table->tbl[i];
-            Node* n = &table->nodes[idx];
+        HandleTable* t = table;
+        if (t->live[i]) {
+            uint32 idx = t->tbl[i];
+            Node* n = &t->nodes[idx];
             if (n->id == 0x2481de5 || n->id == 0x27844ad || n->id == 0x4330667 || n->id == 0x5b6ddae ||
                 IsOrientIdleAnim(n->id))
                 f188 = PackHandle(n->value, (uint8)idx);
@@ -6491,21 +6500,21 @@ bool Mgr::SelectFeedbackRecord(uint key)
 {
     FbNode* n;
     g_fbTree.find((void**)&n, &key);
-    if (n == &g_fbEnd)
-        return false;
-
-    uint8_t* ev = n->evBegin;
-    if (ev == n->evEnd)
-        return false;
-
-    uint8_t* rec = *(uint8_t**)ev;
-    if (rec == *(uint8_t**)(ev + 4))
-        return false;
-
-    Slot* slot = (Slot*)((char*)this + 0x14);
-    void* r = FUN_009a4430(0, *(void**)(rec + 8), 0);
-    slot->set(r);
-    return slot->v != 0;
+    if (n != &g_fbEnd) {
+        uint8_t* ev = n->evBegin;
+        if (ev != n->evEnd) {
+            uint8_t** rec = (uint8_t**)ev;
+            uint8_t* first = rec[0];
+            if (first != rec[1]) {
+                Slot* slot = (Slot*)((char*)this + 0x14);
+                void* r = FUN_009a4430(0, *(void**)(first + 8), 0);
+                slot->set(r);
+                bool ok = slot->v != 0;
+                return ok;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x00a08180
@@ -7154,19 +7163,20 @@ cleanup:
 // @ 0x00a093b0
 Rec::Rec(const Rec& o)
 {
+    WideStr& d = s;
     f0 = o.f0;
     f4 = o.f4;
     f8 = o.f8;
-    s.begin = 0;
-    s.end = 0;
-    s.cap = 0;
+    d.begin = 0;
+    d.end = 0;
+    d.cap = 0;
+    int n = (int)((char*)o.s.end - (char*)o.s.begin) >> 1;
     uint16_t* src = o.s.begin;
-    int n = (int)(o.s.end - src);
-    s.AllocateSelf(n + 1);
-    uint16_t* dst = s.begin;
+    d.AllocateSelf(n + 1);
+    uint16_t* dst = d.begin;
     WCopy(dst, src, (uint)n * 2);
-    s.end = (uint16_t*)((char*)dst + n * 2);
-    *s.end = 0;
+    d.end = dst + n;
+    *d.end = 0;
 }
 
 // @ 0x00a094d0
@@ -7743,13 +7753,13 @@ void SL71::v0a360(void* a2, void* a3)
 // @ 0x00a0a520
 void* SL71::v0a520(void* a2)
 {
-    char* self = (char*)this;
-    char* p = (char*)a2;
-    FUN_00a05830((int)((*(char**)(p + 4) - *(char**)p) / 0x1c), p + 0xc);
-    char* out = 0;
-    FUN_00a09560(&out, *(void**)p, *(void**)(p + 4), *(void**)self, p);
-    *(void**)(self + 4) = out;
-    return self;
+    Vec28* self = (Vec28*)this;
+    Vec28* src = (Vec28*)a2;
+    self->Construct((int)(((char*)src->end - (char*)src->begin) / 0x1c), (int)((char*)a2 + 0xc));
+    void* out;
+    FUN_00a09560(&out, src->begin, src->end, self->begin, a2);
+    self->end = out;
+    return this;
 }
 
 // @ 0x00a0a580
@@ -7954,25 +7964,22 @@ void SL71::v0a930()
 // @ 0x00a0aa20
 void SL71::v0aa20(unsigned key)
 {
-    char* self = (char*)this;
-    unsigned k = key;
-    void* node = FUN_00e5c780(self + 0x30, &k);
-    char* n = (char*)node;
-    if (n != self + 0x38)
-    {
-        if (*(int*)(n + 0x14) != 0)
-        {
-            int st = FUN_0068f970();
-            if (1 < (unsigned)(st - 7))
-                FUN_00692400(1);
-        }
-        *(int*)(self + 0x48) -= 1;
-        FUN_00921580(n);
-        FUN_00921880(n, self + 0x38);
-        if (*(int*)(n + 0x14) != 0)
-            FUN_00690120();
-        FUN_00f47380(n);
+    void* found;
+    this->tree.find(&found, &key);
+    JobNode* n = (JobNode*)found;
+    if (n == (JobNode*)this->tree.end)
+        return;
+    if (n->job != 0) {
+        int st = n->job->ContinueJob();
+        if (1 < (unsigned)(st - 7))
+            n->job->Cancel(true);
     }
+    this->tree.count -= 1;
+    FUN_00921580(n);
+    FUN_00921880(n, &this->tree.end);
+    if (n->job != 0)
+        n->job->Release();
+    FUN_00f47380(n);
 }
 
 // @ 0x00a0aaa0
@@ -8007,20 +8014,19 @@ void SL71::v0aaa0()
 // @ 0x00a0ab90
 void* SL71::v0ab90(void* a2)
 {
-    char* self = (char*)this;
     unsigned* p = (unsigned*)a2;
-    unsigned* q = p;
-    FUN_00a057f0(&q, p);
-    unsigned* r = q;
-    if (r == (unsigned*)(self + 4) ||
+    ((RBTreeHead*)this)->FindRaw((void**)&a2, p);
+    unsigned* r = (unsigned*)a2;
+    if (r == (unsigned*)((char*)this + 4) ||
         (p[1] <= r[5] && (p[1] < r[5] || *p < r[4])))
     {
-        unsigned local_10 = p[0];
-        unsigned local_c  = p[1];
-        unsigned local_8  = 0;
-        unsigned* masked = (unsigned*)((size_t)r & 0xffffff00);
-        FUN_00a098d0(&masked, r, &local_10, masked);
-        r = masked;
+        struct KeyPair { unsigned a, b, c, d; } key;
+        key.a = p[0];
+        key.b = p[1];
+        key.c = 0;
+        void* masked = (void*)((size_t)r & 0xffffff00);
+        ((Tree*)this)->insertOrFind((Pair*)&a2, r, (uint*)&key, (int)masked);
+        r = (unsigned*)a2;
     }
     return (char*)r + 0x18;
 }
@@ -8863,17 +8869,19 @@ void* KVec::copyCtor(const KVec& src)
 {
     int n = (int)(src.end - src.begin);
     KF* base;
-    if (n == 0)
-        base = 0;
-    else
+    if (n != 0)
         base = (KF*)EAAllocate(n * 0x18, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
+    else
+        base = 0;
     cap = (KF*)((char*)base + n * 0x18);
     begin = base;
     end = base;
+    KF* b = src.begin;
+    KF* e = src.end;
     void* out;
-    FUN_00a0c090(&out, src.begin, src.end, base, (void*)&src);
+    FUN_00a0c090(&out, b, e, base, (void*)&src);
     end = (KF*)out;
     return this;
 }
@@ -9190,12 +9198,13 @@ void KVec::resize(uint a)
 void S::reset()
 {
     id = 0xffffffff;
-    if (s.end != s.begin) {
+    _ReadWriteBarrier();
+    if (s.begin != s.end) {
         *s.begin = 0;
         s.end = s.begin;
     }
     f14 = 0.0f;
-    f18 = -1.0f;
+    f18 = g_13eb1bc;
     b1c = 0;
     b1d = 0;
     b1e = 0;
@@ -9203,12 +9212,12 @@ void S::reset()
     f24 = 0;
     f28 = 4;
 
-    KF* b = vec.begin;
-    KF* e = vec.end;
+    KVec* v = &vec;
+    KF* b = v->begin;
+    KF* e = v->end;
     KF* r = FUN_00a0d3e0(e, e, b);
-    VHelper* vh = (VHelper*)&vec;
-    vh->dtor(r, e);
-    vec.end -= (e - b);
+    ((VHelper*)v)->dtor(r, v->end);
+    v->end -= (e - b);
 }
 
 // @ 0x00a0e2e0

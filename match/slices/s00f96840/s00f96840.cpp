@@ -21,6 +21,7 @@ extern "C" char g_16ca0d8[];
 #include "types.h"
 #include <xmmintrin.h>
 #include <stddef.h>
+#include <intrin.h>
 
 // ---- addresses used as literals in the original (relocations masked when matching) ----
 #define DAT_015b117c (*(int*)((int)g_15b117c))
@@ -534,24 +535,25 @@ Vec3* cTerrainSphere::m00f974d0(Vec3* out, Vec3* p1, Vec3* p2)
 // @ 0x00f97530
 void cTerrainSphere::m00f97530(int idx, const float* bounds)
 {
-    char* self = (char*)this;
-    int count = (*(int*)(self + 0x788) - *(int*)(self + 0x784)) / 0xac;
+    int count = (*(int*)((char*)this + 0x788) - *(int*)((char*)this + 0x784)) / 0xac;
     if (count > 0)
     {
         int off = 0;
+        int n = count;
         do
         {
-            char* e = *(char**)(self + 0x784) + off;
+            char* e = *(char**)((char*)this + 0x784) + off;
             unsigned flags = *(unsigned*)(e + 0xa4);
-            if (((flags >> 0x1b) & 1) == 0)
+            unsigned char bit = (unsigned char)(flags >> 0x1b);
+            if ((bit & 1) == 0)
             {
                 float* f = (float*)(e + 0x38 + idx * 16);
                 if (f[2] > bounds[0] && bounds[2] > f[0] && f[3] > bounds[1] && bounds[3] > f[1])
                     *(unsigned*)(e + 0xa4) = flags | 0x8000000;
             }
             off += 0xac;
-            --count;
-        } while (count != 0);
+            --n;
+        } while (n != 0);
     }
 }
 
@@ -628,12 +630,11 @@ int cTerrainSphere::m00f976c0(int* a, int* b)
 // @ 0x00f97700
 bool cTerrainSphere::m00f97700(int value)
 {
-    char* self = (char*)this;
-    int n = (*(int*)(self + 0x79c) - *(int*)(self + 0x798)) / 0xac;
-    int i = 0;
+    int i = 0, n = (*(int*)((char*)this + 0x79c) - *(int*)((char*)this + 0x798)) / 0xac;
+    _ReadWriteBarrier();
     if (n > 0)
     {
-        int* p = (int*)(*(char**)(self + 0x798) + 0xa8);
+        int* p = (int*)(*(char**)((char*)this + 0x798) + 0xa8);
         do
         {
             if (*p == value)

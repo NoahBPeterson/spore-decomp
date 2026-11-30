@@ -1821,7 +1821,11 @@ public:
 extern void   FUN_008e7e00(float, float);                           // 0x008e7e00  (RegisterFloat's two-float callee)
 extern double iat_floor(double);                                    // 0x011e0906  msvcr90!floor (?iat_floor@@YANN@Z)
 typedef unsigned char u8;
-struct RectF_s008e_fad0 { float l, t, r, b; };
+struct RectF_s008e_fad0 {
+    float l, t, r, b;
+    RectF_s008e_fad0() {}
+    RectF_s008e_fad0(const RectF_s008e_fad0& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
+};
 struct StackingContext_s008e_fad0;
 struct RenderingContext_s008e_fad0;
 struct PickingContext_s008e_fad0;
@@ -2832,8 +2836,7 @@ void Table_s008e_fad0::DrawContent(RenderingContext_s008e_fad0* ctx)
     ctx->SetContextRectRelative(mContentRect);
     for (row = mRowsBegin; row != mRowsEnd; ++row) {
         void** cell;
-        TableRow_s008e_fad0* r = *row;
-        for (cell = r->mCellsBegin; cell != r->mCellsEnd; ++cell) {
+        for (cell = (*row)->mCellsBegin; cell != (*row)->mCellsEnd; ++cell) {
             Item_s008e_fad0* item = (Item_s008e_fad0*)*cell;
             Item_s008e_fad0* anchor = (Item_s008e_fad0*)((char*)item + 0x18);
             if (*(void**)((char*)anchor + 4) != anchor)
@@ -2849,8 +2852,7 @@ char Table_s008e_fad0::PickContent(PickingContext_s008e_fad0* ctx, u32 arg)
     ctx->SetContextRectRelative(mContentRect);
     for (row = mRowsBegin; row != mRowsEnd; ++row) {
         void** cell;
-        TableRow_s008e_fad0* r = *row;
-        for (cell = r->mCellsBegin; cell != r->mCellsEnd; ++cell) {
+        for (cell = (*row)->mCellsBegin; cell != (*row)->mCellsEnd; ++cell) {
             Item_s008e_fad0* item = (Item_s008e_fad0*)*cell;
             Item_s008e_fad0* anchor = (Item_s008e_fad0*)((char*)item + 0x18);
             if (*(void**)((char*)anchor + 4) != anchor) {

@@ -1,9 +1,9 @@
 00abe2f0 45 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, fake-call faults); constructor field-store order
 00abeb20 197 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest FAIL (fault on synthetic input); range advance loop layout
 00abece0 80 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); begin/end cmov + stack layout
-00abed40 89 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); this in esi vs edi
+00abed40 95 (size 94 vs 97) SP::cInteraction::SetTarget: other: this in edi and &mTargetList in esi as retail (a _ReadWriteBarrier() before reading the index in the body gives the direct memory test c2 wants); retail then does `mov eax,esi; push eax` for the vector argument (2 bytes) where c2 pushes esi directly, so c2force cannot close the size
 00abedb0 101 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); by-value range ABI + loop layout
 00abee20 135 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); begin/end cmov + register allocation
 00abeeb0 135 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); begin/end cmov + register allocation
-00abef40 126 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); virtual call/iterator layout
-00abf010 125 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest not run (equiv time limit); inline range setup/register allocation
+00abef40 130 (size 143 vs 144) SP::cInteraction::RemoveTarget (detach the target at index, advance the iterator past it, then the t08/t14 virtual notifications): frame: retail constructs the iterator in the p branch after freeTarget, advances it, spills its mpOwner/mIndex into the dead argument-home slots across p->t08, and writes out from those slots; ours reloads the iterator from its own frame slot and writes out from that, so the store/branch shape differs (53 vs 58 instructions) - frame only
+00abf010 125 (size 147 vs 148) SP::cInteraction::AgentFilterRange ctor: schedule: clamped mBegin index is computed in ecx and stored after the branch in retail; _ReadWriteBarrier() after `mPred = *pred` gets the memory-reloading guard (147 vs 148, same 55 instructions), remaining register picks/order not forcced by c2force

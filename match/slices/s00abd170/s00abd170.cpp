@@ -173,7 +173,7 @@ int Eff::FUN_00abd270() {
 void Eff::FUN_00abd290(char on) {
     B(this, 0x2d) = on;
     if (D(this, 0xa8) != 0)
-        VCV(D(this, 0xa8), 0x30, on == 0);
+        VCV(D(this, 0xa8), 0x30, !on);
     for (unsigned i = 0; i < (unsigned)((D(this, 0xb0) - D(this, 0xac)) >> 2); ++i) {
         void* o = ((void**)D(this, 0xac))[i];
         VCV(o, 0x30, on == 0);
@@ -291,7 +291,7 @@ void Eff::FUN_00abd590(void* p) {
                 if (VCB0((void*)v->mpBegin[i], 0x10))
                     VCV((void*)v->mpBegin[i], 0xc, p);
             }
-            v->Erase(v->mpBegin, v->mpEnd);
+            v->Erase((void*)v->mpBegin, (void*)v->mpEnd);
         }
     }
     B(this, 0x1c) = 0;

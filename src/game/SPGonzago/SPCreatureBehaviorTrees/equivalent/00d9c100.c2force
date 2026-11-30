@@ -1,0 +1,2 @@
+# 0x00d9c100: c2's choices that make cl 15.00 build retail's bytes from SPCreatureBehaviorTrees.cpp (tools/c2force/c2force.py)
+order ?FUN_00d9c100@SOCIAL_RESPOND_memory_block@@QAEMPAUcSPCreatureBase@@PAUcAbility@@@Z 1 11 < 10

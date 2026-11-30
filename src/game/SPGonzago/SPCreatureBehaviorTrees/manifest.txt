@@ -15,3 +15,5 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?DoInsertEntry@cSocialBandPool_s00da_49f0@@QAEXXZ  00da58a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9ff00@X@@QAEXXZ  00d9ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?ReleaseObject@cSocialBandPool@@QAEXI@Z  00d9ebc0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b9b0@@YAXPAPAUCreature@@HHPAU1@UOriginCompare@@@Z  00d9b9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b770@@YAXPAPAUCreature@@0UOriginCompare@@@Z  00d9b770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

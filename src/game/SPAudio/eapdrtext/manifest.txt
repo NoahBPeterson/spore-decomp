@@ -10,3 +10,4 @@
 ../src/game/SPAudio/eapdrtext.cpp  ?rtext_width@Eapd@Audio@EA@@YAHPAUt_rtext@123@@Z  00a4efd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdrtext.cpp  ?rtext_height@Eapd@Audio@EA@@YAHPAUt_rtext@123@@Z  00a4f010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdrtext.cpp  ?rtext_draw@Eapd@Audio@EA@@YAXPAUt_rtext@123@@Z  00a4f050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdrtext.cpp  ?rtext_new@Eapd@Audio@EA@@YAPAUt_rtext@123@PAUt_glist@123@PAUt_text@123@@Z  00a4e8a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

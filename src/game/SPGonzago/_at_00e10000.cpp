@@ -49,6 +49,8 @@ extern "C" bool   FUN_008120d0(void *layout, void *key, bool b, int c); // 0x008
 extern "C" void  *FUN_008105b0(void *layout, int id, bool b); // 0x008105b0 FindWindowByID
 extern "C" void  *FUN_00810000(void *o);                     // 0x00810000 cConnectionDialog ctor
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
+extern char vtbl_14800bc[], vtbl_14800a0[], vtbl_1480098[];   // 0x014800bc, 0x014800a0, 0x01480098
+extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];   // 0x013eb394, 0x013eb938, 0x013ec458
 struct cPanelHead0c {               // +0x00
     void **m_vtbl00;                // +0x00
     void  *m_sub04;                 // +0x04
@@ -368,6 +370,7 @@ public:
     wchar_t* mpBegin;           // +0x00
     wchar_t* mpEnd;             // +0x04
     wchar_t* mpCapacity;        // +0x08
+    int      mAllocator;        // +0x0c (eastl basic_string; never read here)
 
     WString()
     {
@@ -378,7 +381,7 @@ public:
 
     ~WString()
     {
-        if (mpEnd - mpBegin > 1 && mpBegin != nullptr)
+        if (mpCapacity - mpBegin > 1 && mpBegin != nullptr)
             operator_delete_array(mpBegin);
     }
 
@@ -756,9 +759,9 @@ void cUIMissionCardPanel::InitHints(void *param)
 // @ 0x00e18980
 void cUIMissionCardPanel::DestroyMembers()
 {
-    m_vtbl00 = (void **)0x14800bc;
-    *(void **)((u8 *)this + 8) = (void *)0x14800a0;
-    m_layout = (void *)0x1480098;
+    m_vtbl00 = (void **)vtbl_14800bc;
+    m_slotVtbl08 = (void *)vtbl_14800a0;
+    m_slotVtbl0c = (void *)vtbl_1480098;
     void *base = (u8 *)this + 0x34;
     void *node = *(void **)base;
     while (node != base) {
@@ -766,20 +769,20 @@ void cUIMissionCardPanel::DestroyMembers()
         node = *(void **)node;
         operator_delete_array(p);
     }
-    if (m_treeBase40 != 0) {
-        u32 h = (u32)m_treeBase40;
-        m_treeBase40 = 0;
-        FUN_00571db0(h, (u32)m_field3c, (u32)m_curMission, 0, 0);
+    if (m_handlerObj != 0) {
+        u32 h = (u32)m_handlerObj;
+        m_handlerObj = 0;
+        FUN_00571db0(h, (u32)(u32)m_handlerArg1, (u32)m_handlerArg2, m_handlerN, (u32)m_handlerArg4);
     }
-    if (m_field3c != 0) {
-        ((void (__thiscall *)(void *))(*(void ***)m_field3c)[1])(m_field3c);
+    if (m_card != 0) {
+        ((void (__thiscall *)(void *))(*(void ***)m_card)[1])(m_card);
     }
     if (m_layout != 0) {
         ((void (__thiscall *)(void *))(*(void ***)m_layout)[2])(m_layout);
     }
-    m_layout = (void *)0x13eb394;
-    *(void **)((u8 *)this + 8) = (void *)0x13eb938;
-    m_vtbl00 = (void **)0x13ec458;
+    m_slotVtbl0c = (void *)vtbl_13eb394;
+    m_slotVtbl08 = (void *)vtbl_13eb938;
+    m_vtbl00 = (void **)vtbl_13ec458;
 }
 
 // @ 0x00e18a30
@@ -881,9 +884,9 @@ void *cUIMissionCardPanel::Construct()
     m_sub04 = 0;
     m_slotVtbl08 = (void *)0x14426a0;
     m_slotVtbl0c = (void *)0x13eb394;
-    m_vtbl00 = (void **)0x14800bc;
-    m_slotVtbl08 = (void *)0x14800a0;
-    m_slotVtbl0c = (void *)0x1480098;
+    m_vtbl00 = (void **)vtbl_14800bc;
+    m_slotVtbl08 = (void *)vtbl_14800a0;
+    m_slotVtbl0c = (void *)vtbl_1480098;
     m_field10 = 0xffffffff;
     m_field14 = 0;
     m_layout = 0;
@@ -916,24 +919,23 @@ bool cUIMissionCardPanel::ShouldShow(u32 id)
 // @ 0x00e18cb0
 void cUIMissionCardPanel::SetSlotAndMission(u32 slot)
 {
+    u32 s = slot;
     void *out;
     ((void (__thiscall *)(void *, void **, u32 *))FUN_00e5c780)(
-        (u8 *)this + 0x3c, &out, &slot);
+        (u8 *)this + 0x3c, &out, &s);
     void *base = (u8 *)this + 0x40;
-    if (out == base) {
+    if (base == out) {
         return;
     }
     void *m = *(void **)((u8 *)out + 0x14);
     if (m == 0) {
         return;
     }
-    if (m_visObj != 0) {
-        void *w = ((void *(__thiscall *)(void *, int, bool))FUN_008105b0)(m_visObj, (int)slot, true);
-        if (w != 0) {
-            void *sub = ((void *(__thiscall *)(void *, u32))(*(void ***)w)[0x0c / 4])(w, 0x8ed27e7a);
-            if (sub != 0) {
-                ((void (__thiscall *)(void *, int, int))(*(void ***)sub)[0x28 / 4])(sub, 4, 1);
-            }
+    void *w = ((void *(__thiscall *)(void *, int, bool))FUN_008105b0)(m_visObj, (int)slot, true);
+    if (w != 0) {
+        void *sub = ((void *(__thiscall *)(void *, u32))(*(void ***)w)[0x0c / 4])(w, 0x8ed27e7a);
+        if (sub != 0) {
+            ((void (__thiscall *)(void *, int, int))(*(void ***)sub)[0x28 / 4])(sub, 4, 1);
         }
     }
     m_treeBegin34 = (void *)slot;
@@ -1541,20 +1543,17 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
 // @ 0x00e1de60
 bool __stdcall FUN_00e1de60(WString* pString)
 {
-    WString temp;
     bool bChanged = false;
+    WString temp;
 
-    if (pString->size() != 0) {
-        for (uint32_t i = 0; i < pString->size(); ++i) {
-            wchar_t wc = pString->mpBegin[i];
-            if (!FUN_004f56f0(wc))
-                bChanged = true;
-            else
-                temp.push_back(wc);
-        }
-        if (bChanged && &temp != pString)
-            pString->assign(temp.mpBegin, temp.mpEnd);
+    for (uint32_t i = 0; i < pString->size(); ++i) {
+        if (!FUN_004f56f0(pString->mpBegin[i]))
+            bChanged = true;
+        else
+            temp.push_back(pString->mpBegin[i]);
     }
+    if (bChanged && &temp != pString)
+        pString->assign(temp.mpBegin, temp.mpEnd);
     return bChanged;
 }
 

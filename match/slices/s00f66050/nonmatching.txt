@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00f66050  67  cDistGrid::~cDistGrid complete (releases every cell slot, terrain map set, level info and type array in order); only the callee-saved roles are swapped (retail keeps this in edi and the temporary in esi, ours does the opposite) plus the trailing release helper call, a cl 13.10.3052 vs 3077 artefact (117 vs 122 bytes).
 00f660d0  297  DistCell::Construct: complete, compiles, all stores and calls present; float copies are fld/fstp not movss; size calc is lea/shl not mul+seto (count is the constant 0x555); compiled 414 vs 489 bytes
 00f662c0  262  cTerrainDistributeEffect::Init complete (validates params host, stores level size/mod count, builds the cDistGrid + cDistInfo, seeds the type map); retail re-reads the effect pointer across the resets and keeps the grid pointer in esi, ours hoists it into edi (364 vs 376 bytes).
 00f66440  369  slot_deque::create complete (grow-to-fit, append the cActiveCellInfo, swap the deque blocks); ours emits the erase/insert path inline with extra range bookkeeping and keeps count/index in edi/esi swapped vs retail (346 vs 282 bytes).

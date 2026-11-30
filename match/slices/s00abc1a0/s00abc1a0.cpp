@@ -43,7 +43,7 @@ extern "C" void  __cdecl operator_delete__(void* p);                            
 extern "C" void  __cdecl operator_delete_arr(void* p);                                                      // 0x00f47380
 
 extern "C" bool __cdecl ReadInt32(void* io, void* p, int n, int endian);      // 0x0093a780
-extern "C" bool __cdecl ReadUInt16(void* io, void* p, int n);                  // 0x0093a700
+extern "C" bool __cdecl ReadUInt16(void* io, void* p, int n, int endian);     // 0x0093a700
 extern "C" bool __cdecl ReadUInt8(void* io, void* p, int n);                  // 0x0093a6c0
 extern "C" bool __cdecl ReadInt64(void* io, void* p, int n, int endian);     // 0x0093a800
 extern "C" bool __cdecl ReadFloatCurve(void* io, void* p);                    // 0x007d27d0
@@ -138,28 +138,29 @@ void* Read28List(void* io, Vec28& records)
 // =============================================================================================
 // 0x00abc2c0 -- read a descriptor record into *edi (many fields).
 // @ 0x00abc2c0
-void ReadDesc(uint* out, void* io)
+void ReadDesc(void* io, void* unused, uint* out)
 {
-    void* p = (void*)out;
-    ReadUInt8(io, (char*)p + 8, 1);
+    char* p = (char*)out;
+    ReadUInt8(io, p + 8, 1);
     int v;
     ReadInt32(io, &v, 1, 0);
-    out[3] = (uint)v & 0x1f;
-    ReadEmbed(io, (char*)p + 0x10);
-    ReadFloatCurve(io, (char*)p + 0x24);
-    ReadFloatCurve(io, (char*)p + 0x38);
-    ReadInt32(io, (char*)p + 0x4c, 1, 0);
-    ReadInt32(io, (char*)p + 0x50, 1, 0);
-    ReadInt32(io, (char*)p + 0x54, 1, 0);
-    ReadInt32(io, (char*)p + 0x58, 1, 0);
-    ReadInt64(io, (char*)p + 0x60, 1, 0);
-    ReadUInt16(io, (char*)p + 0x68, 1);
-    Read28List(io, *(Vec28*)((char*)p + 0x6c));
-    FUN_00abbb80(io, (char*)p + 0x6c + 0x14);
-    ReadFloatCurve(io, (char*)p + 0x6c + 0x28);
-    ReadEmbed(io, (char*)p + 0x6c + 0x3c);
-    FUN_00abbbf0(io, (char*)p + 0x6c + 0x50);
-    FUN_00abbec0(io, (char*)p + 0x6c + 0x64);
+    *(uint*)(p + 0xc) = (uint)v & 0x1f;
+    ReadEmbed(io, p + 0x10);
+    ReadFloatCurve(io, p + 0x24);
+    ReadFloatCurve(io, p + 0x38);
+    ReadInt32(io, p + 0x4c, 1, 0);
+    ReadInt32(io, p + 0x50, 1, 0);
+    ReadInt32(io, p + 0x54, 1, 0);
+    ReadInt32(io, p + 0x58, 1, 0);
+    ReadInt64(io, p + 0x60, 1, 0);
+    ReadUInt16(io, p + 0x68, 1, 0);
+    p += 0x6c;
+    Read28List(io, *(Vec28*)p);
+    FUN_00abbb80(io, p + 0x14);
+    ReadFloatCurve(io, p + 0x28);
+    ReadEmbed(io, p + 0x3c);
+    FUN_00abbbf0(io, p + 0x50);
+    FUN_00abbec0(io, p + 0x64);
 }
 
 // =============================================================================================
@@ -620,15 +621,13 @@ void Func_abce20(uint* out, Elem0C* first, Elem0C* last, Elem0C* dst)
     *out = (uint)d;
     if (first == last)
         return;
-    do {
+    for (; first != last; ++first, ++d) {
         if (d != 0) {
             d->x = first->x;
             d->y = first->y;
             d->z = first->z;
         }
-        first++;
-        d++;
-    } while (first != last);
+    }
     *out = (uint)d;
 }
 

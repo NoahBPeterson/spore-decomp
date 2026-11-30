@@ -319,10 +319,11 @@ void SP::Spring1f::Reset(float v)
 // @ 0x00b0fc40
 float BezierEval(float* a, float* b, float* c, float* d, float p5, float p6)
 {
-  float f1 = ((*a * 2.0f - *c * 2.0f) + (*d + *b) * p5) / (p5 * p5 * p5);
+  float t2 = p5 * p5;
+  float f1 = ((*a * 2.0f - *c * 2.0f) + (*d + *b) * p5) / (t2 * p5);
   float f2 = *b;
   float f3 = p6;
-  return f3 * (((*d - ((p5 * p5) * f1 * 3.0f + f2)) / (p5 + p5) + f1 * f3) * f3 + f2) + *a;
+  return f3 * (((*d - (t2 * f1 * 3.0f + f2)) / (p5 + p5) + f1 * f3) * f3 + f2) + *a;
 }
 
 // @ 0x00b0fd00
@@ -385,13 +386,14 @@ void cTerrainCameraController_s00b1_0200::FUN_00b102c0()
 // @ 0x00b104c0
 void cTerrainCameraController_s00b1_0200::FUN_00b104c0(float v)
 {
-    float x = v > g_kMinInterpTime ? v : g_kMinInterpTime;
+    float t = g_kMinInterpTime;
+    const float& x = v > t ? v : t;
     m114 = x;
     m110 = x;
     m10c = x;
     m108 = x;
     m118 = x * g_zero_s00b1_0200;
-    m11c = x * g_zero_s00b1_0200;
+    m11c = m118;
     mfc = false;
     mfd = false;
     m304 = true;

@@ -1849,20 +1849,20 @@ void EA::XHTML::Style::ComputeStyle(void* pElement, EA::XHTML::Style::Rule** pRu
 // @ 0x008eaf30
 bool EA::XHTML::Layout::Item::IntersectSelection(uint* pOutOffset, uint* pOutLength, uint nLength)
 {
-    EA::XHTML::Layout::Page_s008e_a290* pPage = mpPage;
+    Page_s008e_a290* pPage = mpPage;
     uint selStart = pPage->mSelectionStart;
     uint selEnd = pPage->mSelectionEnd;
-    uint base = mSelectableIndex;
-    if (selEnd <= base)
-        return false;
-    if (selStart >= base + nLength)
-        return false;
-    *pOutOffset = (selStart > base) ? selStart - base : 0;
-    if (selEnd < base + nLength)
-        *pOutLength = selEnd - base;
-    else
-        *pOutLength = nLength;
-    return true;
+    if (selEnd > mSelectableIndex && selStart < mSelectableIndex + nLength) {
+        *pOutOffset = (selStart > mSelectableIndex) ? selStart - mSelectableIndex : 0;
+        uint len;
+        if (selEnd < mSelectableIndex + nLength)
+            len = selEnd - mSelectableIndex;
+        else
+            len = nLength;
+        *pOutLength = len;
+        return true;
+    }
+    return false;
 }
 
 // Typesetter stand-in: both are __thiscall members (ecx passes straight through).
@@ -2022,8 +2022,9 @@ void StackingContext::AddFloats(LineLayout_s008e_fad0* line)
     while (it.Next(&index)) {
         InlineBox* e = (InlineBox*)((char*)line->mpBoxes + (index << 5));
         u32 v = e->mpItemAndFlags;
-        if ((v & 3u) == 0)
-            ((Block_s008e_fad0*)(v & ~3u))->MoveTo((float)ceil((double)(e->mfX - mf534)),
-                                        (float)ceil((double)e->mfY));
+        if ((v & 3u) == 0) {
+            Block_s008e_fad0* pBlock = (Block_s008e_fad0*)(v & ~3u);
+            pBlock->MoveTo((float)ceil(e->mfX - mf534), (float)ceil(e->mfY));
+        }
     }
 }

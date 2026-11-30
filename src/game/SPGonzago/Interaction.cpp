@@ -26,7 +26,7 @@ struct SlotVector_s00ab_e110;
 struct SlotIter_s00ab_e110 {
   SlotVector_s00ab_e110* mpOwner;
   u32 mIndex;
-  void increment();  // 0x00abe9b0 (SlotIter::increment)
+  SlotIter_s00ab_e110& increment();  // 0x00abe9b0 (SlotIter::increment)
 };
 struct SlotVector;
 struct SlotIter {
@@ -352,7 +352,7 @@ struct AgentFilterRange_s00ab_f0b0 {
     bool          mbOwnerFlag;  // +0x14
 
     void Init(tSlotVector<cInteractionAgent_s00ab_f0b0>* pVector, const IsAgentActive_s00ab_f0b0* pFilter); // 0x00abf010
-    void Advance();                                                                   // 0x00abeb20
+    void Advance() {}                                                                 // 0x00abeb20
 };
 struct tAgentInterface {
     virtual void v00();                                         // 0x00
@@ -775,13 +775,15 @@ bool __cdecl SlotVectorInsert(SlotVector_s00ab_e110* v, void* value)
 // @ 0x00abed40
 void cInteraction_s00ab_e110::SetTarget(cInteractionTarget* target)
 {
-  if (mTargetList.mBeginIndex != kSlotEmpty) {
+  SlotVector_s00ab_e110* const pVec = &mTargetList;
+  if (pVec->mBeginIndex != kSlotEmpty) {
     do {
-      u32 i = mTargetList.mBeginIndex;
-      if (i >= kSlotEmpty) i = mTargetList.endIndex();
+      _ReadWriteBarrier();
+      u32 i = pVec->mBeginIndex;
+      if (i >= kSlotEmpty) i = pVec->endIndex();
       SlotIter_s00ab_e110 out;
-      ((RemoveTargetFn)mpVtbl->mSlots[20])(this, &out, &mTargetList, i);
-    } while (mTargetList.mBeginIndex != kSlotEmpty);
+      ((RemoveTargetFn)mpVtbl->mSlots[20])(this, &out, pVec, i);
+    } while (pVec->mBeginIndex != kSlotEmpty);
   }
   ((AddTargetFn)mpVtbl->mSlots[19])(this, target);
 }
@@ -835,14 +837,12 @@ SlotIter_s00ab_e110* cInteraction_s00ab_e110::RemoveTarget(SlotIter_s00ab_e110* 
   cInteractionTarget* p = (cInteractionTarget*)vec->entry(index)->mpData;
   if (p) {
     p->t18();
+    SlotIter_s00ab_e110 it = { vec, index };
     mTargetList.freeTarget(index);
-    SlotIter_s00ab_e110 it;
-    it.mpOwner = vec;
-    it.mIndex = index;
     it.increment();
+    p->t08(this);
     out->mpOwner = it.mpOwner;
     out->mIndex = it.mIndex;
-    p->t08(this);
   } else {
     out->mpOwner = vec;
     out->mIndex = index;
@@ -874,9 +874,10 @@ AgentFilterRange::AgentFilterRange(SlotVector_s00ab_e110* v, IsAgentActive_s00ab
   mBegin.mIndex = v->mBeginIndex;
   if (mBegin.mIndex >= kSlotEmpty) mBegin.mIndex = v->endIndex();
   mBegin.mpOwner = v;
-  mEnd.mIndex = v->endIndex();
   mEnd.mpOwner = v;
+  mEnd.mIndex = v->endIndex();
   mPred = *pred;
+  _ReadWriteBarrier();
   if ((u32)mEnd.mpOwner + mEnd.mIndex != (u32)mBegin.mpOwner + mBegin.mIndex) {
     cInteractionAgent* agent = (cInteractionAgent*)mBegin.mpOwner->entry(mBegin.mIndex)->mpData;
     if (!mPred.evaluate(agent)) advance();
@@ -889,7 +890,8 @@ void* cInteraction_s00ab_f0b0::GetFirstAgent()
     IsAgentActive_s00ab_f0b0 filter(this, false);
     AgentFilterRange_s00ab_f0b0 range;
     range.Init(&mAgents, &filter);
-    if (range.mBegin != range.mEnd)
+    uint32_t nEnd = (uint32_t)range.mEnd.mpVector + range.mEnd.mnIndex;
+    if ((uint32_t)range.mBegin.mpVector + range.mBegin.mnIndex != nEnd)
         return range.mBegin.At(range.mBegin.mnIndex)->mpPayload;
     return 0;
 }
@@ -899,11 +901,12 @@ AgentFilterRange_s00ab_f0b0* cInteraction_s00ab_f0b0::FindAgent(AgentFilterRange
 {
     IsAgentActive_s00ab_f0b0 filter(0, false);
     pRange->Init(&mAgents, &filter);
+    cInteractionAgent_s00ab_f0b0* pFind = pAgent;
     while (pRange->mBegin != pRange->mEnd)
     {
-        if (pRange->mBegin.At(pRange->mBegin.mnIndex)->mpPayload == pAgent)
+        if (pRange->mBegin.At(pRange->mBegin.mnIndex)->mpPayload == pFind)
             break;
-        pRange->Advance();
+        ((AgentFilterRange*)pRange)->advance();
     }
     return pRange;
 }
@@ -1027,14 +1030,16 @@ template <> uint32_t tSlotVector<cInteractionAgent_s00ab_f0b0>::Insert(cInteract
 // @ 0x00abf640
 bool cInteraction_s00ab_f0b0::AddAgent(cInteractionAgent_s00ab_f0b0* pAgent)
 {
-    if (pAgent != 0)
+    cInteractionAgent_s00ab_f0b0* p = pAgent;
+    if (p != 0)
     {
         if (!FUN_00abece0(&mAgents, &pAgent))
         {
-            pAgent->v60();
+            pAgent = p;
+            p->v60();
             mAgents.Insert(pAgent);
-            pAgent->v5c();
-            pAgent->v3c(this, 0);
+            p->v5c();
+            p->v3c(this, 0);
         }
         return true;
     }

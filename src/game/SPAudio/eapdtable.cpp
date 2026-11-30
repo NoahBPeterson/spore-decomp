@@ -80,8 +80,10 @@ void __cdecl fx_notify_value(FXTableBase* self, float nf)
         v = *(float*)((char*)(*(void**)((char*)tbl + 0x38)) + i * 0xc + 4);
     else
         v = 0.0f;
-    if (++g_refDepth_167545c < 1000) {
-        for (void* it = *(void**)((char*)(*(void**)((char*)self + 0xc)) + 8); it != 0; it = *(void**)it)
+    void* p = *(void**)((char*)self + 0xc);
+    ++g_refDepth_167545c;
+    if (g_refDepth_167545c < 1000) {
+        for (void* it = *(void**)((char*)p + 8); it != 0; it = *(void**)it)
             FUN_00a49570(*(void**)((char*)it + 4), v);
     }
     --g_refDepth_167545c;

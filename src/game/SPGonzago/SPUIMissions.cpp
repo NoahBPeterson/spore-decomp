@@ -190,13 +190,14 @@ public:
 
     bool Init(bool bVisible);  // 0x00e15060
 
-    uint8_t mPad08[8];                 // 0x08
+    uint8_t mPad08[12];                // 0x04
     uint8_t mbFlag10;                  // 0x10
     uint8_t mbExpanded;                // 0x11
     uint8_t mPad12[2];                 // 0x12
     float mOffsetX;                    // 0x14
     float mOffsetY;                    // 0x18
     AutoRefCount<cSPUILayout_s00e1_4a30> mLayout;         // 0x1c
+    uint32_t mPad20;                   // 0x20
     AutoRefCount<IWindow> mpMainWin;           // 0x24
     cSPUIAnimator_s00e1_4a30* mpAnimator;                 // 0x28
     AutoRefCount<IWindow> mpDescriptionWin;    // 0x2c
@@ -403,6 +404,28 @@ struct cPanelHandler24 {            // +0x24  (HandleMessage's this)
 
     char   HandleMessage(u32 msg, void *arg); // 0x00e18380
 };
+// CardRef vector at panel +0x28 (begin / end / capacity).
+struct CardVector {
+    void **mpBegin;
+    void **mpEnd;
+    void **mpCapacity;
+
+    void PushBack(void *card) {
+        if (mpEnd < mpCapacity) {
+            void **slot = mpEnd;
+            mpEnd = slot + 1;
+            if (slot != 0) {
+                *slot = card;
+                if (card != 0)
+                    ((void (__thiscall *)(void *))(*(void ***)card)[0])(card);
+            }
+        } else {
+            ((void (__thiscall *)(void *, void **, void **))
+                (void (*)(void **, void *, void *))FUN_00aea5d0)(
+                    &mpBegin, mpEnd, &card);
+        }
+    }
+};
 struct cUIMissionCardPanel_s00e1_7c10 : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandler24 {
     union {                 // +0x28: message-handler view / card-vector view
         struct {
@@ -410,14 +433,7 @@ struct cUIMissionCardPanel_s00e1_7c10 : cPanelHead0c, cPanelMsg0c, cPanelMsg24, 
             u32   m_handlerN;    // +0x2c
             void *m_handlerArg4; // +0x30
         };
-        struct {
-            void **m_vec28;      // +0x28 vector begin
-            void **m_vec2c;      // +0x2c vector end
-            union {              // +0x30: vector capacity / layout object
-                void **m_vec30;
-                void  *m_visObj;
-            };
-        };
+        CardVector mCards;   // +0x28: card vector (capacity aliases m_visObj)
     };
     void *m_treeBegin34;    // +0x34
     void *m_curMission;     // +0x38
@@ -965,7 +981,7 @@ extern "C" float __cdecl SPUIHelpers_GetElapsedSeconds();     // 0x805080
 extern "C" bool  __fastcall cSPUIAnimator_Empty(void* self);  // 0x7f6340
 extern "C" void  __fastcall cSPUIAnimator_Update(void* self); // 0x7f63b0
 extern "C" void  __cdecl FUN_00e2ed40();                      // 0xe2ed40
-extern "C" void* __cdecl FUN_00b3d3f0(int a, void* b);        // 0xb3d3f0
+extern "C" void* __stdcall FUN_00b3d3f0(int a, void* b);        // 0xb3d3f0
 extern "C" void  __fastcall FUN_00e18dd0(void* self);         // 0xe18dd0
 static inline void** Vt(void* p) { return *(void***)p; }
 struct Rect { float left, top, right, bottom; };
@@ -2912,13 +2928,14 @@ bool cUICard_s00e1_2f80::HandleMessage(int, void* msg)
   CardMessage* m = (CardMessage*)msg;
   if (m->type == 0xc)
     ((void(__thiscall*)(void*))Vt(this)[0x24 / 4])(this);
-  if (m->kind == 0x5235138) {
+  switch (m->kind) {
+  case 0x5235138:
     if (m->type == 0x287259f6) {
       void* r = FUN_00b3d3f0(-0xc, this);
       FUN_00e18dd0(r);
     }
     return true;
-  } else if (m->kind == 0x5235aa8) {
+  case 0x5235aa8:
     if (m->type == 0x287259f6)
       ((void(__thiscall*)(void*))Vt(this)[0x20 / 4])(this);
     return true;
@@ -3499,18 +3516,17 @@ cUIMissionCardPanel::~cUIMissionCardPanel()
 void cUIMissionCardPanel::UpdateCardPositions()
 {
     int count = (int)(mpCardsEnd - mpCardsBegin);
-    float y = mCardStartY;
-    float x = mCardStride;
+    float x = mCardStartY;
+    float y = mCardStride;
 
     for (int i = 0; i < count; ++i) {
         cUICard* pCard = mpCardsBegin[i].mpObject;
         if (pCard == nullptr)
             continue;
 
-        IWindow* pMain = pCard->mpMainWin.mpObject;
-        pCard->mOffsetY = x;
-        pCard->mLayout.mpObject = (cSPUILayout_s00e1_4a30*)&y;
-        pMain->SetPosition(x, y);
+        pCard->mOffsetX = x;
+        pCard->mOffsetY = y;
+        pCard->mpMainWin.mpObject->SetPosition(x, y);
 
         void* pExtent = pCard->mpCompletedBackgroundWin.mpObject->GetExtent();
         float* pFloats = (float*)pExtent;
@@ -4418,9 +4434,9 @@ void cUIMissionCard::Update()
 // @ 0x00e17df0
 void cUIMissionCardPanel_s00e1_7c10::Refresh()
 {
-    int n = (int)(m_vec2c - m_vec28);
+    int n = (int)(mCards.mpEnd - mCards.mpBegin);
     for (int i = 0; i < n; i++) {
-        void *&card = m_vec28[i];
+        void *&card = mCards.mpBegin[i];
         if (card == 0) {
             continue;
         }
@@ -4434,9 +4450,9 @@ void cUIMissionCardPanel_s00e1_7c10::Refresh()
 // @ 0x00e17e40
 void cUIMissionCardPanel_s00e1_7c10::UpdateCardDetails(void *mission)
 {
-    int count = (int)(m_vec2c - m_vec28);
+    int count = (int)(mCards.mpEnd - mCards.mpBegin);
     for (int i = 0; i < count; i++) {
-        void *&card = m_vec28[i];
+        void *&card = mCards.mpBegin[i];
         if (card == 0) {
             continue;
         }
@@ -4478,8 +4494,8 @@ void cUIMissionCard::Setup(void *mission, char a, char b)
 // @ 0x00e17fb0
 bool cUIMissionCardPanel_s00e1_7c10::RemoveMissionCard(void *mission)
 {
-    void **end = m_vec2c;
-    for (void **it = m_vec28; it != end; ++it) {
+    void **end = mCards.mpEnd;
+    for (void **it = mCards.mpBegin; it != end; ++it) {
         void *card = *it;
         if (card == 0) {
             continue;
@@ -4498,11 +4514,11 @@ bool cUIMissionCardPanel_s00e1_7c10::RemoveMissionCard(void *mission)
         }
         ((void (__thiscall *)(void *))(*(void ***)sub)[0x1c / 4])(sub);
         void **next = it + 1;
-        if (next < m_vec2c) {
-            FUN_006782c0(next, m_vec2c, it);
+        if (next < mCards.mpEnd) {
+            FUN_006782c0(next, mCards.mpEnd, it);
         }
-        m_vec2c = m_vec2c - 1;
-        void *tail = *m_vec2c;
+        mCards.mpEnd = mCards.mpEnd - 1;
+        void *tail = *mCards.mpEnd;
         if (tail != 0) {
             ((void (__thiscall *)(void *))(*(void ***)tail)[1])(tail);
         }
@@ -4551,18 +4567,7 @@ void *cUIMissionCardPanel_s00e1_7c10::AddMissionCard(u32 mission)
     if (card != 0) {
         ((void (__thiscall *)(void *))(*(void ***)card)[0])(card);
     }
-    if (m_vec2c < m_vec30) {
-        void **slot = m_vec2c;
-        m_vec2c = slot + 1;
-        if (slot != 0) {
-            *slot = card;
-            if (card != 0) {
-                ((void (__thiscall *)(void *))(*(void ***)card)[0])(card);
-            }
-        }
-    } else {
-        FUN_00aea5d0((void **)&m_vec28, m_vec2c, &addref);
-    }
+    mCards.PushBack(addref);
     if (addref != 0) {
         ((void (__thiscall *)(void *))(*(void ***)addref)[1])(addref);
     }
@@ -4583,23 +4588,12 @@ void *cUIMissionCardPanel_s00e1_7c10::SetupMissionCard(void *mission, u32 a, u32
     if (card != 0) {
         ((void (__thiscall *)(void *))(*(void ***)card)[0])(card);
     }
-    if (m_vec2c < m_vec30) {
-        void **slot = m_vec2c;
-        m_vec2c = slot + 1;
-        if (slot != 0) {
-            *slot = card;
-            if (card != 0) {
-                ((void (__thiscall *)(void *))(*(void ***)card)[0])(card);
-            }
-        }
-    } else {
-        FUN_00aea5d0((void **)&m_vec28, m_vec2c, &addref);
-    }
+    mCards.PushBack(addref);
     if (addref != 0) {
         ((void (__thiscall *)(void *))(*(void ***)addref)[1])(addref);
     }
     ((cUIMissionCard *)card)->Setup(mission, (char)a, (char)b);
-    ((void (__thiscall *)(void **, void **, u32))FUN_00e18050)(m_vec28, m_vec2c, b);
+    ((void (__thiscall *)(void **, void **, u32))FUN_00e18050)(mCards.mpBegin, mCards.mpEnd, b);
     ((void (__thiscall *)(void *))FUN_00e14b70)(this);
     if (c != 0) {
         if (m_field3c != 0) {
@@ -5724,14 +5718,21 @@ void cMissionSlot::OnNotify(void* pSender, uint32_t nMessage)
             ((IWindow_s00e1_d020*)pWindow->GetOwner())->SetParent(pSender);
     }
 
-    if (mnMessage == (int32_t)0xbf7ce923 && (int32_t)nMessage == 0x5107b1a
-        && mnSelected >= 0 && mnSelected < (int32_t)(mppEnd - mppBegin)) {
-        IWindow_s00e1_d020* pSlot = (IWindow_s00e1_d020*)mppBegin[mnSelected];
-        if (pSlot != nullptr) {
-            void* pMission = pSlot->GetObject(0x2aa5ada);
-            if (pMission != nullptr) {
-                FUN_00c485d0();
-                ((cUIMissionCardPanel_s00e1_d020*)((uint8_t*)this - 0x40))->Refresh();
+    if (mnMessage == (int32_t)0xbf7ce923 && (int32_t)nMessage == 0x5107b1a) {
+        cUIMissionCardPanel_s00e1_d020* pPanel =
+            (cUIMissionCardPanel_s00e1_d020*)((uint8_t*)this - 0x40);
+        int32_t nSel = mnSelected;
+        if (nSel >= 0 &&
+            nSel < (int32_t)(pPanel->mSlots.mpEnd - pPanel->mSlots.mpBegin)) {
+            _ReadWriteBarrier();
+            IWindow_s00e1_d020* pSlot =
+                (IWindow_s00e1_d020*)pPanel->mSlots.mpBegin[nSel];
+            if (pSlot != nullptr) {
+                void* pMission = pSlot->GetObject(0x2aa5ada);
+                if (pMission != nullptr) {
+                    ((void (__thiscall *)(void *))FUN_00c485d0)(pMission);
+                    pPanel->Refresh();
+                }
             }
         }
     }

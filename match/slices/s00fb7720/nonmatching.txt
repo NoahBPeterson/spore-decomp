@@ -1,4 +1,3 @@
-00fb7720 110 QuadFree: register roles + hand-written idiv-by-0x4400; equiv UNSUPPORTED (__allshr)
 00fb77b0 302 QuadSubdivide: 4-child alloc/transform loop; only a reduced body survives DCE; equiv UNSUPPORTED (0/400 inputs valid)
 00fb79b0 145 FUN_00fb79b0_impl: element-wise vector release; equiv UNSUPPORTED (register ABI)
 00fb7a90 123 QuadInitParams: field-init order and FP constant schedule differ; equiv PASS (memory identical)

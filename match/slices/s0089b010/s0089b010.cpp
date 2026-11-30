@@ -32,12 +32,12 @@ struct S89B010 {
     uint8_t m379;                   // +0x379
     uint8_t m37A;                   // +0x37a
 
-    void ctor();
+    S89B010* ctor();
 };
 
 
 // @ 0x0089b010
-void S89B010::ctor()
+S89B010* S89B010::ctor()
 {
     m0C = 0x1e;
     m10 = 0;
@@ -54,4 +54,5 @@ void S89B010::ctor()
     p0 = 0;
     p4 = 0;
     p8 = 0;
+    return this;
 }

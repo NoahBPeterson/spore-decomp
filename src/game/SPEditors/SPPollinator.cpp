@@ -374,6 +374,8 @@ class cPollinatorCheat_s0060_c780 : public cCommandBase {
 
 // ---- items of slice s0060ea40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 namespace eastl {
 struct allocator_s0060_ea40 {
@@ -395,6 +397,28 @@ struct IObj4 {
     virtual void v0();
     virtual void AddRef4();   // +0x4
     virtual void Release8();  // +0x8
+};
+struct VObjPtr {
+    IObj4* mpObj;  // +0x0, AddRef through the vtable slot at +0x4
+    VObjPtr() : mpObj(0) {}
+    VObjPtr(const VObjPtr& x) : mpObj(x.mpObj) {
+        if (mpObj) mpObj->AddRef4();
+    }
+};
+struct CObjPtr {
+    RefCounted* mpObj;  // +0x0, ref count at object +0x4
+    CObjPtr() : mpObj(0) {}
+    CObjPtr(const CObjPtr& x) : mpObj(x.mpObj) {
+        if (mpObj) _InterlockedIncrement((volatile long*)((char*)mpObj + 4));
+    }
+};
+struct NodeValue {
+    uint32_t mKey0;   // +0x0
+    VObjPtr  mVObj;   // +0x4
+    CObjPtr  mCObj;   // +0x8
+    uint16_t mFlags;  // +0xc
+    __forceinline NodeValue(const NodeValue& x)
+        : mKey0(x.mKey0), mVObj(x.mVObj), mCObj(x.mCObj), mFlags(x.mFlags) {}
 };
 struct QValue {
     uint32_t mKey0;  // +0x0
@@ -591,8 +615,9 @@ struct deque_s0060_f910 {
         if (mItBegin.mpCurrent == mItBegin.mpBegin) {
             PushFrontSlowHelper((void*)&value);
         } else {
-            --mItBegin.mpCurrent;
-            *mItBegin.mpCurrent = value;
+            T* const p = mItBegin.mpCurrent - 1;
+            mItBegin.mpCurrent = p;
+            if (p) ::new (p) T(value);
         }
     }
 };
@@ -685,8 +710,9 @@ struct deque_s0061_08a0 {
         if (mItBegin.mpCurrent == mItBegin.mpBegin) {
             PushFrontSlowHelper((void*)&value);
         } else {
-            --mItBegin.mpCurrent;
-            *mItBegin.mpCurrent = value;
+            T* const p = mItBegin.mpCurrent - 1;
+            mItBegin.mpCurrent = p;
+            if (p) ::new (p) T(value);
         }
     }
 };
@@ -2041,12 +2067,12 @@ void cPollinator_s0060_d860::UpdatePropertyInt(uint32_t id, const Key_s0060_d860
 }  // namespace SP
 
 // @ 0x0060ea40
-QValue* MakeNode(const QValue* src)
+void* __stdcall MakeNode(const NodeValue* src)
 {
     char* const pNode = (char*)EASTL_allocator_allocate(0x20, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
-    QValue* const pValue = (QValue*)(pNode + 0x10);
-    if (pValue) *pValue = *src;
-    return (QValue*)pNode;
+    NodeValue* const pValue = (NodeValue*)(pNode + 0x10);
+    if (pValue) ::new (pValue) NodeValue(*src);
+    return pNode;
 }
 
 // @ 0x0060eab0
@@ -2206,7 +2232,6 @@ void cPollinator_s0060_f910::PostGetAssetFeed(void* a, void* b)
     if (t) {
         AutoRefCount<cITransaction> ref(t);
         mTransactionQueue.push_front(ref);
-        t->Release();
     }
     ProcessTransactionQueue();
 }
@@ -2223,7 +2248,6 @@ void cPollinator_s0060_f910::PostEatFeed(void* a)
     if (t) {
         AutoRefCount<cITransaction> ref(t);
         mTransactionQueue.push_front(ref);
-        t->Release();
     }
     ProcessTransactionQueue();
 }
@@ -2240,7 +2264,6 @@ void cPollinator_s0060_f910::CreateMyFeed(void* a, void* b, int c)
     if (t) {
         AutoRefCount<cITransaction> ref(t);
         mTransactionQueue.push_front(ref);
-        t->Release();
     }
     ProcessTransactionQueue();
 }
@@ -2261,7 +2284,6 @@ void cPollinator_s0060_f910::UpdateMyFeed(void* a, void* b, void* c, void* d)
     if (t) {
         AutoRefCount<cITransaction> ref(t);
         mTransactionQueue.push_front(ref);
-        t->Release();
     }
     ProcessTransactionQueue();
 }
@@ -2300,7 +2322,6 @@ void cPollinator_s0060_f910::SubscribeToFeed(void* a)
     if (t) {
         AutoRefCount<cITransaction> ref(t);
         mTransactionQueue.push_front(ref);
-        t->Release();
     }
     ProcessTransactionQueue();
 }
@@ -2317,7 +2338,6 @@ void cPollinator_s0060_f910::UnsubscribeToFeed(void* a)
     if (t) {
         AutoRefCount<cITransaction> ref(t);
         mTransactionQueue.push_front(ref);
-        t->Release();
     }
     ProcessTransactionQueue();
 }

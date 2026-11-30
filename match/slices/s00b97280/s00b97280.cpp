@@ -402,8 +402,7 @@ void EraseGlobal16(void* a, void* b, void* c, unsigned int matchValue)
                     ++dst;
                 } while (src != end);
             }
-            end = g_1688910;
-            end = end - 1;
+            end = g_1688910 - 1;
             g_1688910 = end;
             FindRange16(range, g_168890c, end, &key, g_1688920);
             first = range[0];
@@ -417,13 +416,12 @@ void EraseGlobal16(void* a, void* b, void* c, unsigned int matchValue)
 // @ 0x00b976f0
 void ClearGlobal16()
 {
-    // Retail clears the range [begin, end) into itself and then rewinds end to begin.
-    char* begin = *(char**)0x0168890c;
-    char* end = *(char**)0x01688910;
+    Global16Table* table = (Global16Table*)&g_168890c;
+    char* begin = (char*)table->mpBegin;
+    char* end = (char*)table->mpEnd;
     ClearRange16(end, end, begin);
-    int elements = (int)(end - begin) >> 4;
-    elements = -elements;
-    *(char**)0x01688910 += elements << 4;
+    int elements = -((int)(end - begin) >> 4);
+    table->mpEnd += elements;
 }
 
 // @ 0x00b97720

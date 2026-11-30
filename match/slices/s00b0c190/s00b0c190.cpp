@@ -611,7 +611,8 @@ void WriteObjectList(IObjectPipe* pPipe, const cSlotObjectList& objects)
 {
     int nCount = (int)(objects.mEnd - objects.mBegin);
     IStreamAccess* pAccess = pPipe->Stream();
-    EA::IO::WriteUint32(pAccess->GetBytes(), (const uint*)&nCount, 1, 0);
+    EA::IO::IStream* pStream = pAccess->GetBytes();
+    EA::IO::WriteUint32(pStream, (const uint*)&nCount, 1, 0);
     for (uint i = 0; i < (uint)(objects.mEnd - objects.mBegin); ++i) {
         cSlotObject* pObject = objects.mBegin[i];
         pPipe->WriteObject(pObject != 0 ? pObject->SaveToTag(0x179c807) : 0);

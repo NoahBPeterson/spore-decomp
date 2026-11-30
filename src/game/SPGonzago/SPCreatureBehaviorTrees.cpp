@@ -257,6 +257,11 @@ AnimHandle* FUN_00ba3f90(void* a, void* b, void* c);      // 0x00ba3f90 (ret 0xc
 void        FUN_00ba48b0(void* a, void* b, void* c);      // 0x00ba48b0 (ret 0xc)
 bool LocoLess(Loco* a, Loco* b);                          // 0x00ac0730
 bool LocoLessStack(Loco* a, Loco* b);                     // 0x00ac0730
+// distance-to-point comparator (its operator() is OriginCompare::Compare at 0x00ac0730)
+struct OriginCompare {
+    float x, y, z;
+    bool Compare(void* a, void* b);                       // 0x00ac0730 (thiscall, ret 8)
+};
 // ---- items of slice s00d9af60 end
 
 // ---- items of slice s00d9bee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2237,21 +2242,20 @@ void __stdcall FUN_00d9b230(Creature* self, char* list, uint param)
 }
 
 // @ 0x00d9b770
-void FUN_00d9b770(Creature** first, Creature** last)
+void FUN_00d9b770(Creature** first, Creature** last, OriginCompare cmp)
 {
     if (first == last) return;
     for (Creature** cur = first + 1; cur != last; ++cur) {
         Creature* val = *cur;
         Creature** hole = cur;
-        Creature** scan = cur;
-        while (scan != first) {
-            Creature** prev = scan - 1;
-            Loco* pa = *prev ? (Loco*)((char*)*prev + 0xc0) : 0;
-            Loco* pb = val   ? (Loco*)((char*)val   + 0xc0) : 0;
-            if (!LocoLess(pb, pa)) break;
-            *hole = *prev;
-            hole = prev;
-            scan = prev;
+        Creature** scan = cur - 1;
+        while (hole != first) {
+            Loco* lp = *scan ? (Loco*)((char*)*scan + 0xc0) : 0;
+            Loco* lv = val   ? (Loco*)((char*)val   + 0xc0) : 0;
+            if (!cmp.Compare(lv, lp)) break;
+            *hole = *scan;
+            --hole;
+            --scan;
         }
         *hole = val;
     }
@@ -2311,21 +2315,15 @@ void FUN_00d9b950(char* base, int hole, int parent)
 }
 
 // @ 0x00d9b9b0
-void FUN_00d9b9b0(Creature** base, int hole, int parent, Creature* val)
+void FUN_00d9b9b0(Creature** base, int hole, int parent, Creature* val, OriginCompare cmp)
 {
-    if (parent <= hole) {
-        base[parent] = val;
-        return;
-    }
-    for (;;) {
-        int p = (parent - 1) >> 1;
+    for (int p = (parent - 1) >> 1; parent > hole; p = (p - 1) >> 1) {
         Loco* lval  = val ? (Loco*)((char*)val + 0xc0) : 0;
         Creature* pv = base[p];
         Loco* lpv = pv ? (Loco*)((char*)pv + 0xc0) : 0;
-        if (!LocoLess(lpv, lval)) break;
-        base[parent] = pv;
+        if (!cmp.Compare(lpv, lval)) break;
+        base[parent] = base[p];
         parent = p;
-        if (parent <= hole) break;
     }
     base[parent] = val;
 }
@@ -2524,7 +2522,8 @@ int SOCIAL_RESPOND_memory_block::CalculateGroupContribution(cSPCreatureBase* c)
 float SOCIAL_RESPOND_memory_block::FUN_00d9c100(cSPCreatureBase* c, cAbility* ability)
 {
     u32 fl = c->mFlags_b58;
-    if ((fl >> 9) & 1) {
+    u8 bits = (u8)(fl >> 9);
+    if (bits & 1) {
         float r = *(float*)((u8*)ability + 0x3c);
         void* v = ((cNounManager*)FUN_00b3d300())->GetItemID();
         cListItem** begin = *(cListItem***)v;
@@ -3716,24 +3715,28 @@ void BigVec::resize(uint32_t n)
 // @ 0x00da1e70
 void IntV::assign(const int* first, const int* last, int)
 {
+    int* begin = mpBegin;
+    int* cap = mpCapacity;
     int bytes = (int)((const char*)last - (const char*)first);
+    int capBytes = (int)((char*)cap - (char*)begin);
     int n = bytes >> 2;
-    if ((uint32_t)n > (uint32_t)((int)((char*)mpCapacity - (char*)mpBegin) >> 2)) {
+    int capN = capBytes >> 2;
+    if ((uint32_t)n > (uint32_t)capN) {
         memcpy(0, first, bytes);
         mpBegin = 0;
         mpCapacity = (int*)(n * 4);
         mpEnd = (int*)(n * 4);
         return;
     }
-    int size = (int)((char*)mpEnd - (char*)mpBegin) >> 2;
-    if ((uint32_t)n > (uint32_t)size) {
-        const char* mid = (const char*)first + size * 4;
-        memcpy(mpBegin, first, mid - (const char*)first);
-        mpEnd = (int*)memcpy(mpEnd, mid, (const char*)last - mid)
-              + (((const char*)last - mid) >> 2);
+    int size = (int)((char*)mpEnd - (char*)begin) >> 2;
+    if ((uint32_t)n <= (uint32_t)size) {
+        mpEnd = (int*)memcpy(begin, first, bytes) + n;
         return;
     }
-    mpEnd = (int*)memcpy(mpBegin, first, bytes) + n;
+    const char* mid = (const char*)first + size * 4;
+    memcpy(begin, first, (int)(mid - (const char*)first));
+    mpEnd = (int*)memcpy(mpEnd, mid, (int)((const char*)last - mid))
+          + ((int)((const char*)last - mid) >> 2);
 }
 
 // @ 0x00da1fc0

@@ -26,3 +26,5 @@
 ../src/game/SPAudio/AudioSound.cpp  ?FUN_00a1ac70@@YGMHH@Z  00a1ac70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ComputeGainAttenuation@Sound_s00a1_a590@@QAENMMMMM@Z  00a1afb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?Update@Envelope@Audio@EA@@QAEXM@Z  00a1b100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?RequestStop@Sound_s00a1_a590@@QAEXIE@Z  00a1aef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?PopFront@SoundGraph@@QAEXXZ  00a1b390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -111,6 +111,8 @@ void hkMemory::replaceInstance(hkMemory* p)
 void* hkMemory::allocateChunkByRow(int row, int memClass)
 {
     void* tls = TlsGetValue(g_tlsThreadMemory);
+    typedef void* (*RowFn)(int);
+    RowFn pRow = 0;
     return ((void*(__thiscall*)(void*, int, int))VFN(this, 0x10))
         (this, *(int*)((char*)tls + row * 4 + 0xc0), memClass);
 }

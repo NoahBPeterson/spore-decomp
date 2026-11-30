@@ -424,13 +424,14 @@ extern "C" void* FUN_00e39fb0();                     // 0x00e39fb0  eastl rbtree
 extern "C" void  FUN_00b36360();                     // 0x00b36360  map erase-by-key
 void sErasePartsCacheEntry(int partID)
 {
-    void* game = gspCellGame;
-    int out;
-    int key = partID;
-    int* node = (int*)((MapFindThunk)FUN_00e39fb0)((u8*)game + 0x70, &out, &key);
-    if (*node != (int)((u8*)game + 0x74)) {
-        int key2 = partID;
-        ((EraseCacheThunk)FUN_00b36360)((u8*)game + 0x70, &key2);
+    struct { int key; int out; } k;
+    k.key = partID;
+    u8* game = (u8*)gspCellGame;
+    u8* map = game + 0x70;
+    int* node = (int*)((MapFindThunk)FUN_00e39fb0)(map, &k.out, &k.key);
+    if (*node != (int)(game + 0x74)) {
+        k.key = partID;
+        ((EraseCacheThunk)FUN_00b36360)(map, &k.key);
     }
 }
 

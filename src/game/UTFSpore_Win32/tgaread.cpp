@@ -287,18 +287,20 @@ int __stdcall TGA_is(void* io)
 // @ 0x0084f3f0
 int __stdcall TGA_open(void** out, void* io, int a3, int a4)
 {
-    int* h = (int*)galloc(0x18);
+    struct H { int f0, f1, f2, f3, f4, f5; };
+    int r = 0;
+    H* h = (H*)galloc(0x18);
     if (h != 0) {
-        h[3] = 0;
-        h[5] = 0;
-        h[2] = 1;
-        h[0] = 0x2e544741;
-        h[1] = 0x18;
-        h[4] = (int)io;
+        H z = { 0 };
+        *h = z;
+        h->f2 = 1;
+        h->f0 = 0x2e544741;
+        h->f1 = 0x18;
+        h->f4 = (int)io;
         *out = h;
-        return 1;
+        r = 1;
     }
-    return 0;
+    return r;
 }
 
 // @ 0x0084f440

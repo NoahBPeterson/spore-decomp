@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 0065c490 483 GetThumbnailBackdrop: complete; switch lowered as if/else compare tree
-0065c790 23 ctor: complete; dead base-vtable store and register choice differ
 0065c840 282 SetMode: complete; vcall scheduling/register allocation differs
 0065c9a0 76 OnTick: complete; float x87 compare and vcall schedule differ
 0065cae0 117 enabled-state helper: complete; bool folding differs
@@ -11,7 +10,7 @@
 0065d260 361 cSPUIFeedEdit::UpdateGrid: complete; loop/register schedule differs
 0065d410 96 cSPUIFeedEdit::AssetRequestCallBack: complete; vcall/refcount register schedule differs
 0065d570 77 cSPUIFeedEdit::ShowAsset: complete; vcall/register schedule differs
-0065d6a0 102 hashtable<uint64>::erase: complete; node-unlink register schedule differs
+0065d6a0 102 regalloc: hashtable<uint64>::erase: complete; ours 118 bytes, retail 123. The two register homes (retail keeps `this` in ebx and `bucket` in edi; cl 15 swaps them) and the issue order are c2force's choices and are recoverable with `reg this ebx` / `reg bucket edi` / one order chain, which brings the build to 121 bytes. The last 2 bytes are retail's `mov eax, edx` before the first `mov eax, [eax+8]` (node[2]); cl 15 always folds that into `mov eax, [edx+8]`. Tried node[2], *(int*)((char*)node+8), *(int*)((unsigned)node+8), volatile int*, a char* cast, an intermediate int* local (coalesced), and an int `node` parameter: all fuse the displacement. count is at this+0xc (the struct's 0xc pad), and the free calls use 0x00f47380. Earlier equivalence WEAK (1200 inputs, 82 valid, 78.8% coverage, no mismatch).
 0065daa0 82 cSPUIFeedEdit::cSPUIFeedEdit: complete (bases + members as typed model); store schedule of the 2nd/3rd hashtable policy fields and 0x138-0x140 string differs [equiv: UNSUPPORTED - vtable mapping]
 0065dc60 174 cSPUIFeedEdit::TranslateToken: complete; wide-string assign/dtor schedule differs
 0065dd30 197 resource-request helper: complete (url build, StrtoU6416/wcstoul, request object, provider call); register allocation (s in esi vs edi, zero reg ebx) differs [equiv: UNSUPPORTED - 0/400 valid inputs]

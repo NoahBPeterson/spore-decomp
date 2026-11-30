@@ -100,13 +100,17 @@ struct GameplayCachedObject {
     virtual bool IsInvalid(); // +0x2c
 };
 struct GameplayMarkerState {
-    char pad000[0x114];
+    char pad000[0x2c];
+    IRefCounted* mpDestroyedTrigger; // +0x2c
+    char pad030[0x114 - 0x30];
     unsigned char nounData[0x88]; // +0x114
-    char pad19c[8];
+    IRefCounted* mpFirstTrigger;  // +0x19c
+    IRefCounted* mpSecondTrigger; // +0x1a0
     GameplayCachedObject* cachedObject; // +0x1a4
     char pad1a8[0x1c];
     bool needsRecreation; // +0x1c4
 };
+struct FnC8b2e0 { void __thiscall f(); };                     // 0x00c8b2e0 cSpatialObject teardown
 void __cdecl GameplayReadInt32(void*, void*, int, int); // 0x0093a780
 void __cdecl GameplayReadUint16(void*, void*, int, int); // 0x0093a700
 struct GameplaySpatialReader {
@@ -331,28 +335,31 @@ bool cGameplayMarker::Read(void* pData)
 // @ 0x00c3ef00
 void cGameplayMarker::Shutdown()
 {
-    if (mPad68 != nullptr) {
-        IRefCounted* pOld = mpTriggerA;
-        mpTriggerA = nullptr;
+    GameplayMarkerState* state = reinterpret_cast<GameplayMarkerState*>(this);
+    if (state->mpDestroyedTrigger != nullptr) {
+        IRefCounted* pOld = state->mpDestroyedTrigger;
+        state->mpDestroyedTrigger = nullptr;
         pOld->Release();
     }
-    if (mpTriggerB != nullptr) {
-        IRefCounted* pOld = mpTriggerB;
-        mpTriggerB = nullptr;
+    if (state->mpFirstTrigger != nullptr) {
+        IRefCounted* pOld = state->mpFirstTrigger;
+        state->mpFirstTrigger = nullptr;
         pOld->Release();
     }
-    if (mpUseNounTriggers != nullptr) {
-        IRefCounted* pOld = mpUseNounTriggers;
-        mpUseNounTriggers = nullptr;
+    if (state->mpSecondTrigger != nullptr) {
+        IRefCounted* pOld = state->mpSecondTrigger;
+        state->mpSecondTrigger = nullptr;
         pOld->Release();
     }
-    if (mpNextMarker != nullptr) {
-        IRefCounted* pOld = mpNextMarker;
-        mpNextMarker = nullptr;
-        pOld->Release();
+    if (state->cachedObject != nullptr) {
+        NounManager()->RemoveNoun(state->cachedObject);
+        if (state->cachedObject != nullptr) {
+            GameplayCachedObject* pOld = state->cachedObject;
+            state->cachedObject = nullptr;
+            pOld->Release();
+        }
     }
-    NounManager()->RemoveNoun(mpNextMarker);
-    ShutdownMarkerExtras();
+    ((FnC8b2e0*)((char*)this + 0x34))->f();
 }
 
 // 0x00c3efb0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c3efb0/s00c3efb0.cpp

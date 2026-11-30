@@ -388,16 +388,16 @@ void FUN_00fd5fc0(int* out, const unsigned* dims)
 
     unsigned a = dims[2];
     out[5] = a;
-    unsigned b = dims[3];
-    out[6] = b;
+    out[6] = dims[3];
 
     unsigned q = (a - 8 * out[3]) >> 1;
     out[0] = (a + 1) * q;
     out[7] = q;
 
-    unsigned r = q >> 1;
-    out[1] = (dims[1] + 2 * q) * a + (b + 1) * r;
-    out[2] = r * b + (dims[1] + 2 * q) * a + r + ((dims[1] >> 1) + q) * b;
+    unsigned b = out[6];
+    out[1] = (dims[1] + 2 * q) * a + (b + 1) * (q >> 1);
+    out[2] = (q >> 1) * b + (dims[1] + 2 * q) * a + (q >> 1) + ((dims[1] >> 1) + q) * b;
+
 }
 
 struct PlaneGeometry {

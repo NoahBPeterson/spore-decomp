@@ -401,8 +401,11 @@ tMarkerNode* cGameplayMarkerView::FindMarkerNear(float* position, float radius) 
     float dx = m->mPosition[0] - px;
     float dy = m->mPosition[1] - py;
     float dz = m->mPosition[2] - pz;
-    if (dx * dx + dy * dy + dz * dz < r2)
-      return (tMarkerNode*)((char*)node + 8);
+    float d2 = dx * dx;
+    d2 += dy * dy;
+    d2 += dz * dz;
+    if (d2 < r2)
+      return (tMarkerNode*)m;
     node = node->mpNext;
   } while (node != end);
   return 0;

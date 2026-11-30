@@ -14,7 +14,6 @@
 00a62120 364 fx_array_max_abs: x87 fabs 4-way unroll and max-select raise/keep scheduling diverges (orig 323 bytes vs 361 emitted) ; equiv FAIL 5/5 valid inputs (x87 depth)
 00a62270 353 fx_array_sum_pos: SSE positive-sum unroll plus fx_normalize()/rate scaling and recursion-guard tail diverge ; equiv FAIL 5/5 valid inputs (x87 depth)
 00a62410 315 fx_register_sequence: reflected-class registration (EapdRegisterClass/EapdIntern/EapdAddMethod) prologue and return-code folding differ ; equiv UNSUPPORTED 1 unresolved ref FUN_00a62050
-00a625f0 112 regalloc: fx_notify_value: fixed FUN_00a671f0 arg order (nameA,nameB,meta), the recursion walk now passes element+4 and starts at [self+0xc]+8, depth is signed; only register/schedule remains (146 vs 149) ; fix1: quick check UNSUPPORTED
 00a62720 103 regalloc: fx_register_decal: registration now interns "tabread"/"tolist"/"set" (not kFXCmpt*), uses FUN_00a48a30(cls,method,name,id,0) for the tolist method, reuses one intern local and reloads the class global; frame/schedule remain (188 vs 170) ; fix1: quick check UNSUPPORTED
 00a627d0 535 fx_decal_update: early-out count guard plus recursion-guard element walk not laid out as in the original (orig 93 bytes vs 566 emitted) ; equiv UNSUPPORTED 0/400 valid (fault read)
 00a62ba0 102 regalloc: fx_register_sound: interns "tabwrite"/"fromlist"/"set" (not kFXCmptSound), reuses one local and reloads the class global; frame/schedule remain (194 vs 172) ; fix1: quick check UNSUPPORTED

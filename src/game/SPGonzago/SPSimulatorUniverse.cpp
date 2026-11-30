@@ -2166,8 +2166,15 @@ void __thiscall cSimulatorUniverse_s0101_46c0::StartGrobShock(cStarRecordRef* pR
 }  // namespace SP
 
 // @ 0x01015250
+__declspec(noinline)
 SP::tUniversePair* __thiscall SP::cUniversePairVector::DoInsertValue(SP::tUniversePair* pPosition, const SP::tUniversePair& value)
 {
+    // Placeholder body: the real slow path (322 bytes, reallocation + shift) is not
+    // reconstructed yet. The volatile store keeps Insert's out-of-line call.
+    volatile uint32_t placeholder = 0;
+    (void)pPosition;
+    (void)value;
+    (void)placeholder;
     return 0;
 }
 

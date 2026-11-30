@@ -5354,14 +5354,8 @@ void SP::cSPEditorBlock_s0043_bbc0::F_43bc40(float v)
 bool SP::cSPEditorBlock_s0043_bbc0::F_43bc70(float a, float b)
 {
     float x = fabsf(a);
-    float tmp = mTolA * mScale;
-    __asm {
-        movss xmm0, tmp
-        maxss xmm0, kMinTolerance
-        minss xmm0, kMaxTolerance
-        movss tmp, xmm0
-    }
-    float hi = tmp;
+    float hi = mTolA * mScale;
+    hi = SseClamp(hi, kMinTolerance, kMaxTolerance);
     return x < hi * b;
 }
 

@@ -1,0 +1,3 @@
+# 0x00d66d60: c2's choices that make cl 15.00 build retail's bytes from SPCreatureFightBehavior.cpp (tools/c2force/c2force.py)
+reg ?GetObject@cResizableObjectPoolT@SP@@QAEXI@Z id ecx
+reg ?GetObject@cResizableObjectPoolT@SP@@QAEXI@Z s edx
