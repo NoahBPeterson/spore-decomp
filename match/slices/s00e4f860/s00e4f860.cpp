@@ -49,13 +49,16 @@ extern "C" {
   void      __cdecl FUN_00e18200(void*, int, int, int);
   void*     __cdecl FUN_00b3d4d0();
   void      __cdecl FUN_00ad7e40(void*);
-  unsigned  __cdecl FUN_00593980(void* mgr, ...);
-  void      __cdecl FUN_00596da0(unsigned, int);
-  void      __cdecl FUN_00596e10(unsigned);
+  unsigned long long __cdecl FUN_00593980(void* mgr, int instance, ...);
+  void      __cdecl FUN_00596da0(unsigned long long, int);
+  void      __cdecl FUN_00596e10(unsigned long long);
   void      __cdecl FUN_00597a20(void*);
+
+  struct cSpaceInv16 { bool Load(int a, int b, void* c); }; // 0x00599440
+  void __cdecl LoadInv16();  // 0x00599440 (this in ECX)
   void      __cdecl FUN_00599440(int, int, void*);
-  void      __cdecl FUN_00598db0(int, int, int, int, int, int, int, int, int);
-  void      __cdecl FUN_005942e0(void*);
+  void      __cdecl FUN_00598db0(int, int, int, int, int, int, int, float, int);
+  struct cCollectableItems16 { void FUN_005942e0(); };
 }
 
 extern char* g_16b3c0c;  // 0x016b3c0c (pointer global)
@@ -162,17 +165,15 @@ __declspec(noinline) unsigned FUN_00e4fde0(int kind) {
 char FUN_00e4ff50(char* p) {
   char c = 0;
   if (*(int*)(p + 0x108) == FUN_00e4cce0(0x14)) {
-    if (*(char*)(p + 0x390) == 0) c = 1;
-    if (*(char*)(p + 0x391) == 0) c++;
+    if (!*(char*)(p + 0x390)) c = (char)1;
+    if (!*(char*)(p + 0x391)) c++;
   } else if (*(int*)(p + 0x108) == FUN_00e4cce0(0x18)) {
-    if (*(char*)(p + 0x392) == 0) c = 1;
-    if (*(char*)(p + 0x393) == 0) c++;
-    if (*(char*)(p + 0x394) == 0) c++;
-    if (*(char*)(p + 0x395) == 0) c++;
-    if (*(char*)(p + 0x396) == 0) c++;
-    if (*(char*)(p + 0x397) == 0) c++;
-  } else {
-    return 0;
+    if (!*(char*)(p + 0x392)) c = (char)1;
+    if (!*(char*)(p + 0x393)) c++;
+    if (!*(char*)(p + 0x394)) c++;
+    if (!*(char*)(p + 0x395)) c++;
+    if (!*(char*)(p + 0x396)) c++;
+    if (!*(char*)(p + 0x397)) c++;
   }
   return c;
 }
@@ -338,11 +339,18 @@ void FUN_00e4fc20(int idx, int handle) {
   if (!handle) return;
   cGuard16 g;
   char* list = (char*)FUN_00e823a0(handle, &g);
-  int count = *(int*)(list + 4);
-  for (int i = 0, off = 0; i < count; ++i, off += 0x1c) {
-    char* e = *(char**)list + off;
-    if (*(int*)e == 1) FUN_00e663b0(idx, *(int*)(e + 4));
-    else if (*(int*)e == 2) FUN_00e4fc20(idx, *(int*)(e + 8));
+  int i = 0;
+  if (*(int*)(list + 4) > 0) {
+    int off = 0;
+    do {
+      char* e = *(char**)list + off;
+      switch (*(int*)e) {
+        case 1: FUN_00e663b0(idx, *(int*)(e + 4)); break;
+        case 2: FUN_00e4fc20(idx, *(int*)(e + 8)); break;
+      }
+      ++i;
+      off += 0x1c;
+    } while (i < *(int*)(list + 4));
   }
 }
 
@@ -389,20 +397,25 @@ extern "C" float FUN_00e4f9d0_standin(int h) { return FUN_00e4f9d0(h); }
 
 // @ 0x00e4fac0  configure collectable items for the current state
 void FUN_00e4fac0(char* self, int* state) {
+  int* table = state;
+  int* const at = (int*)0x150d6d8;
   FUN_00597a20(self);
-  FUN_00599440(0, 0, g_150d6d8);
-  *(char*)(self + 0xc) = 0;
-  for (int* p = (int*)0x1483e9c; (int)p < 0x1483efc; p += 2) {
-    int idx = p[-1];
-    FUN_00598db0(p[0], 0, 0, 0, 0, 0, 0, 0, 0);
-    int v = state[idx];
-    if (v == 1) { unsigned k = FUN_00593980(g_150d6d8, p[0], 0); FUN_00596da0(k, 0); }
-    else if (v == 0) { unsigned k = FUN_00593980(g_150d6d8, p[0]); FUN_00596e10(k); }
-  }
-  FUN_005942e0(self);
-  for (int* p = (int*)0x1483e9c; (int)p < 0x1483efc; p += 2) {
-    if (state[p[-1]] == 2) { unsigned k = FUN_00593980(g_150d6d8, p[0], 0); FUN_00596da0(k, 0); }
-  }
+  ((cSpaceInv16*)self)->Load(0, 0, (int*)0x150d6d8);
+  self[0xc] = 0;
+  int* p = (int*)0x1483e9c;
+  do {
+    FUN_00598db0(p[0], 0, 0, 0, 0, 0, 0, 0.0f, 0);
+    int v = table[p[-1]];
+    if (v == 1) { unsigned long long k = FUN_00593980(at, p[0], 0); FUN_00596da0(k, 0); }
+    else if (v == 0) { unsigned long long k = FUN_00593980(at, p[0]); FUN_00596e10(k); }
+    p += 2;
+  } while ((int)p < 0x1483efc);
+  ((cCollectableItems16*)self)->FUN_005942e0();
+  p = (int*)0x1483e9c;
+  do {
+    if (table[p[-1]] == 2) { unsigned long long k = FUN_00593980(at, p[0], 0); FUN_00596da0(k, 0); }
+    p += 2;
+  } while ((int)p < 0x1483efc);
 }
 
 struct cUIMissionCardPanel16 {
