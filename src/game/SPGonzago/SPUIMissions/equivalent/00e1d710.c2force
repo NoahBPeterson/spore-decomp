@@ -1,0 +1,2 @@
+# 0x00e1d710: c2's choices that make cl 15.00 build retail's bytes from SPUIMissions.cpp (tools/c2force/c2force.py)
+reg ?OnNotify@cMissionSlot@@QAEXPAXI@Z this edi

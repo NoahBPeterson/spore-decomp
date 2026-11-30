@@ -1,0 +1,2 @@
+# 0x00e130b0: c2's choices that make cl 15.00 build retail's bytes from SPUIMissions.cpp (tools/c2force/c2force.py)
+reg ?HandleMessage@cUICard_s00e1_2f80@@QAE_NHPAX@Z this edi

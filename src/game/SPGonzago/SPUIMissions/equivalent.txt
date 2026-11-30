@@ -3,3 +3,5 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e1a1a0@@YIIPAUCIndexedArray@@@Z  00e1a1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?InitA@CardLayout@@QAEPAU1@XZ  00e141a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?InitC@CardLayout@@QAEPAU1@XZ  00e14810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?HandleMessage@cUICard_s00e1_2f80@@QAE_NHPAX@Z  00e130b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?OnNotify@cMissionSlot@@QAEXPAXI@Z  00e1d710  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

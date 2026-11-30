@@ -515,6 +515,7 @@ struct BigObj {
     int f024, f028, f02c, f030, f034, f038, f03c, f040;
     char f044; char _p3[3];
     int f048;
+    int _pad4c;
     int f050, f054, f058, f05c, f060, f064, f068;
     char f06c; char _p4[3];
     void* f070; void* f074; void* f078;
@@ -539,9 +540,10 @@ BigObj* __fastcall FUN_00f2d260(BigObj* p)
     p->f050 = 0; p->f054 = 0; p->f058 = 0; p->f05c = 0;
     p->f060 = -1; p->f064 = -1; p->f068 = -1;
     p->f06c = 0;
-    p->f070 = p->buf;
-    p->f074 = p->buf;
-    p->f078 = p->buf + 0x2700;
+    char* pBuf = p->buf;
+    p->f070 = pBuf;
+    p->f074 = pBuf;
+    p->f078 = pBuf + 0x2700;
     p->f084 = 0;
     CS* c = &p->cs;
     c->Ctor();
@@ -646,7 +648,8 @@ Big238* FUN_00f2d5e0(Big238* p, Big238* e, Big238* out)
             if (out) {
                 out->tag = p->tag;
                 unsigned u = (unsigned)p->tag;
-                if ((u >> 31) & 1) {
+                bool bNeg = ((u >> 31) & 1) != 0;
+                if (bNeg) {
                 } else if ((char*)out + 4 != 0) {
                     ((SubOp*)((char*)out + 4))->copyFrom((char*)p + 4);
                 }

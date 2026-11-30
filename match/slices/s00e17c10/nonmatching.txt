@@ -5,12 +5,10 @@
 # Bounded gate: --budget 200000 --time-limit 60 --min-valid 1 --min-cov 0
 00e17cf0  cUIMissionCard::DoExpand -- expand card then post 0xf46092d0 message via MessageServer; message-frame construction differs
 00e180d0  cUIMissionCardList::ReleaseAll -- release every card, erase vector, shut down layout + field3c
-00e18150  cUIMissionCardPanel::AddMissionCard -- allocate cUIMissionCard (0x9c), push into vector, init from mission
+00e18150  cUIMissionCardPanel::AddMissionCard (PDB: AddBadgeCard) -- complete; size 154 vs 162: retail keeps this in ebx, the card in esi and the AddRef temporary in edi (saving ebx), cl keeps this in edi and spills the temporary; see src/game/SPGonzago/SPUIMissions/nonmatching.txt for the variants tried
 00e18200  cUIMissionCardPanel::SetupMissionCard -- allocate card (0xa0), push, Setup, position, optional handler object
 00e18380  cUIMissionCardPanel::HandleMessage -- dispatch 0x38cf2fd/0x38cf2ff/0xf46092d0 mission messages
 00e184d0  cUIMissionCardPanel::RefreshFromMissionList -- walk mission manager list adding cards
 00e18600  cUIMissionCardPanel::OnMessage -- handler sub-object message (0x65ff54a) update path
 00e186d0  cUIMissionCardPanel::OnNotify -- rebuild layout, SetParentWin, FindWindowByID + vtbl[0x104]
-00e18980  cUIMissionCardPanel::DestroyMembers -- tear down vtables/tree/handler/layout
 00e18bb0  cUIMissionCardPanel::Construct -- constructor: set vtables, init fields, register message handler
-00e18cb0  cUIMissionCardPanel::SetSlotAndMission -- find mission in rbtree, bind window slot, swap current mission
