@@ -13,6 +13,7 @@
 #include "cSPVector2.h"
 #include <new>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 #include <intrin.h>
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -1503,7 +1504,7 @@ void cCreatureDisplayStrategy_s00d2_cea0::Destroy()
 namespace SP {
 void cRoundedQueue::Append(float value)
 {
-    long long rounded = (int)value;
+    long long rounded = SseRoundToInt(value);
     if (rounded > 0) {
         cRoundedQueuePool* pool = &mPool;
         long long* slot = pool->mpEnd;
