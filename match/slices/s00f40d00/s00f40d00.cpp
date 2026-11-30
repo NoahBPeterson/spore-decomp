@@ -204,20 +204,20 @@ void __fastcall FUN_00f41820(int self, int dummy, int* node) {
 void __fastcall FUN_00f41a10(int self, int dummy, int id) {
     (void)dummy;
     if (!FUN_00f3e8a0(self, 0, id)) return;
-    int* piVar4 = *(int**)(self + 0xb4);
-    int* piVar3 = (int*)*piVar4;
+    int* pBegin = *(int**)(self + 0xb4);
+    int* piVar3 = (int*)*pBegin;
     if (!piVar3) {
-        piVar4++;
-        while (*piVar4 == 0) piVar4++;
-        piVar3 = (int*)*piVar4;
+        pBegin++;
+        while (*pBegin == 0) pBegin++;
+        piVar3 = (int*)*pBegin;
     }
-    int* piVar1 = *(int**)(*(int*)(self + 0xb4) + *(int*)(self + 0xb8) * 4);
+    int* piVar1 = *(int**)(*(int**)(self + 0xb4) + *(int*)(self + 0xb8) * 4);
     while (piVar3 != piVar1) {
         int base = *(int*)(*(int*)(self + 0x10) + 0x2c10);
-        int* rec = (int*)(*piVar3 * 0x238 + 4 + base);
+        int* rec = (int*)(base + (*piVar3 * 0x238 + 4));
         if (*rec == id) FUN_00f41890(self, 0, rec);
         piVar3 = (int*)piVar3[2];
-        while (!piVar3) { piVar4++; piVar3 = (int*)*piVar4; }
+        while (!piVar3) { pBegin++; piVar3 = (int*)*pBegin; }
     }
 }
 

@@ -16,7 +16,7 @@ typedef signed   int   i32;
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned long long u64;
-void* __cdecl   SP_NounManager(int p);                  // 0x00b3d300 (ret 4)
+void* __stdcall SP_NounManager(int p);                  // 0x00b3d300 (ret 4)
 void* __cdecl   FUN_00b3d3c0();                         // 0x00b3d3c0
 void* __cdecl   FUN_00b3d310();                         // 0x00b3d310
 void* __cdecl   FUN_00b3d230(int id);                   // 0x00b3d230 (ret 4)
@@ -238,30 +238,29 @@ void cSPSimulatorWalkAround::RemoveHighLODPlant(void* plant, char flag)
 // @ 0x01016630
 u8 cSPSimulatorWalkAround::ClearOldestPlant()
 {
-    void** e = mHighLODPlantsBegin;
-    if (e == mHighLODPlantsEnd)
-        return 0;
-    if (mHighLODObstaclesBegin == mHighLODObstaclesEnd)
-        return 0;
-    void* plant = *e;
-    ((cGameNounManager*)SP_NounManager((int)plant))->RemoveNoun(plant);
-    void** p5 = mHighLODPlantsBegin;
-    void** p6 = mHighLODPlantsEnd;
-    if ((char*)p5 + 4 < (char*)p6)
-        copy_impl((char*)p5 + 4, p6, p5);
-    mHighLODPlantsEnd = (void**)((char*)mHighLODPlantsEnd - 4);
-    void* q = *(void**)mHighLODPlantsEnd;
-    if (q != 0)
-        (**(void(__thiscall**)(void*))(*(void***)q + 1))(q);
-    void** r5 = mHighLODObstaclesBegin;
-    void** r6 = mHighLODObstaclesEnd;
-    if ((char*)r5 + 4 < (char*)r6)
-        copy_impl((char*)r5 + 4, r6, r5);
-    mHighLODObstaclesEnd = (void**)((char*)mHighLODObstaclesEnd - 4);
-    void* s = *(void**)mHighLODObstaclesEnd;
-    if (s != 0)
-        (**(void(__thiscall**)(void*))(*(void***)s + 1))(s);
-    return 1;
+    if (mHighLODPlantsBegin != mHighLODPlantsEnd &&
+        mHighLODObstaclesBegin != mHighLODObstaclesEnd) {
+        void* plant = *mHighLODPlantsBegin;
+        ((cGameNounManager*)SP_NounManager((int)plant))->RemoveNoun(plant);
+        void** p5 = mHighLODPlantsBegin;
+        void** p6 = mHighLODPlantsEnd;
+        if ((char*)p5 + 4 < (char*)p6)
+            copy_impl((char*)p5 + 4, p6, p5);
+        mHighLODPlantsEnd = (void**)((char*)mHighLODPlantsEnd - 4);
+        void* q = *(void**)mHighLODPlantsEnd;
+        if (q != 0)
+            (**(void(__thiscall**)(void*))(*(void***)q + 1))(q);
+        void** r5 = mHighLODObstaclesBegin;
+        void** r6 = mHighLODObstaclesEnd;
+        if ((char*)r5 + 4 < (char*)r6)
+            copy_impl((char*)r5 + 4, r6, r5);
+        mHighLODObstaclesEnd = (void**)((char*)mHighLODObstaclesEnd - 4);
+        void* t = *(void**)mHighLODObstaclesEnd;
+        if (t != 0)
+            (**(void(__thiscall**)(void*))(*(void***)t + 1))(t);
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x010166c0

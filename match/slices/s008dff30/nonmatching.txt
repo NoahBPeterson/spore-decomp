@@ -8,7 +8,7 @@
 # tools/difftest/equiv.py (DEFAULT inputs).
 #
 008dff30  326  reconstruction (Manager::Fn8dff30, hash-table lookup); flags /O2 /MD /Gy /TP /GS- /arch:SSE; difftest WEAK (185 valid inputs, 20.5% coverage) -- equivalent on the covered paths
-008e00b0   52  reconstruction (Manager::GetDatabaseList); flags as above; difftest PASS (281 valid inputs, 100% coverage)
+008e00b0  schedule: GetDatabaseList, size 130 vs 132. The body now produces retail's statements except the intrusive-list link, and the source carries no goto (a `bUse` flag plus `if (bUse)` arms replaces the old `goto next`). cl stores `mov [eax+8],edi` behind `test eax,eax; je` where retail forms the member address first (`lea ecx,[eax+8]; test ecx,ecx; je skip; mov [ecx],edi`), and the loop is re-tested at the top (`test ebx,ebx; je` after `mov ebx,[ebx]`) where retail keeps the bottom test; the two make the 2-byte gap and shift every branch offset. Tried: the `if (&pNew->mpData)` / `if (pNew)` spellings both in the filter branch and outside it, a `while (mpHead)` + inner `break` loop (148 bytes), a `goto`-free duplicate of the filter arm (130, inc placed before the test), a char sentinel forcing the flag into a byte (142). c2force: bdiff 8, nothing derived.
 008e01c0    7  reconstruction (Manager::GetNameFromKey); flags as above; difftest WEAK (143 valid, 69.1% coverage); remaining diff is a pure ebp/ebx register-allocation swap
 008e0250   33  reconstruction (VecOwner::CopyFrom); flags as above; difftest WEAK (152 valid, 100% coverage); retail reads the first argument from EAX (LTCG register ABI) so the this/arg codegen differs
 008e0390  207  reconstruction (HashTable::insertNode20); flags as above; difftest WEAK (135 valid, 78.8% coverage) -- equivalent on the covered paths
