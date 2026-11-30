@@ -514,6 +514,7 @@ struct V38 { G13 virtual void   f38(void*); };     // slot 14 (0x38)
 struct V3C { G14 virtual void   f3c(void*); };     // slot 15 (0x3c)
 struct VB8 { G45 virtual int    fB8(u32_s00b5_1b00); };       // slot 46 (0xb8)
 struct VOB { G2  virtual void   f0c(void*, float, void*); }; // slot 3 (0xc)
+struct Pair8 { int a, b; };
 struct Ext {
     void  FUN_00921260(u32_s00b5_1b00, u32_s00b5_1b00, u32_s00b5_1b00, u32_s00b5_1b00, u32_s00b5_1b00);   // eastl::fixed_pool_base::init
     u32_s00b5_1b00   FUN_00921360(u32_s00b5_1b00);
@@ -523,6 +524,7 @@ struct Ext {
     void  FUN_00833840(void*, void*);
     int*  FUN_00645ed0(void*, void*);
     void  FUN_00b4f930(void*, void*, void*);
+    void  FUN_00b4f930(void*, Pair8);
     void  FUN_00b4f8a0(void*, void*, void*);
     u32_s00b5_1b00   FUN_00b576d0(void*);
     void  FUN_00b4fbd0(u32_s00b5_1b00);
@@ -573,6 +575,7 @@ extern int* g_1569c9c;
 extern int  g_1569ca0;
 extern int* g_arr12;   // 0x1569cbc
 extern int  g_cnt12;   // 0x1569cc0
+extern int  g_cc4;     // 0x1569cc4
 extern "C" void   FUN_00b3d350();                       // 0x00b3d350  SP::PlanetModel()
 extern "C" void*  FUN_010c05d0(const float* v, float f);// 0x010c05d0  hkBoxShape::hkBoxShape
 extern "C" void*  FUN_010bfeb0(void* self, const void* shape, const float* v); // 0x010bfeb0
@@ -1889,15 +1892,23 @@ void __thiscall Obj500E0::F(const void* a, unsigned param2, HkObj* b)
 {
     float s = *(float*)((char*)this + 0x50) + *(float*)((char*)this + 0x4c);
     if (s != *(float*)((char*)this + 0x30)) {
-        *(float*)((char*)this + 0x20) = s;
-        *(float*)((char*)this + 0x24) = s;
-        *(float*)((char*)this + 0x28) = s;
-        *(float*)((char*)this + 0x2c) = 0.0f;
-        float n = s * -1.0f;
-        *(float*)((char*)this + 0x10) = n;
-        *(float*)((char*)this + 0x14) = n;
-        *(float*)((char*)this + 0x18) = n;
-        *(float*)((char*)this + 0x1c) = 0.0f;
+        hkVector4_s00b5_09b0 v;
+        v.x = s;
+        v.y = s;
+        v.z = s;
+        v.w = 0.0f;
+        *(float*)((char*)this + 0x20) = v.x;
+        *(float*)((char*)this + 0x24) = v.y;
+        *(float*)((char*)this + 0x28) = v.z;
+        *(float*)((char*)this + 0x2c) = v.w;
+        v.x = s * -1.0f;
+        v.y = s * -1.0f;
+        v.z = s * -1.0f;
+        v.w = 0.0f;
+        *(float*)((char*)this + 0x10) = v.x;
+        *(float*)((char*)this + 0x14) = v.y;
+        *(float*)((char*)this + 0x18) = v.z;
+        *(float*)((char*)this + 0x1c) = v.w;
         *(float*)((char*)this + 0x30) = s;
     }
     HkObj* va = b;
@@ -1905,7 +1916,6 @@ void __thiscall Obj500E0::F(const void* a, unsigned param2, HkObj* b)
     va->setTransformedPos(a, (HkVec*)((char*)this + 0x10));
     ((HkObj*)((char*)b + 0x10))->setTransformedPos(a, (HkVec*)((char*)this + 0x20));
 }
-
 // @ 0x00b50170
 void __thiscall Obj50170::F(unsigned a, unsigned b, unsigned c)
 {
@@ -2485,23 +2495,25 @@ int Big::M_b51c20(int* key)
     int** buckets = *(int***)(self + 4);
     unsigned nBucket = *(unsigned*)(self + 8);
     int cnt0 = *(int*)(self + 0xc);
-    int* sentinel = *(int**)(self + 0x30);
 
     unsigned idx = (unsigned)(key[0] + key[1]) % nBucket;
     int** slot = &buckets[idx];
 
     if (*slot != 0) {
-        int* node = *slot;
-        while (node != 0 && !(key[0] == node[0] && key[1] == node[1])) {
+        for (;;) {
+            int* node = *slot;
+            if (key[0] == node[0] && key[1] == node[1])
+                break;
             slot = (int**)((char*)node + 0xc);
-            node = *slot;
+            if (*slot == 0)
+                break;
         }
         while (*slot != 0) {
-            node = *slot;
+            int* node = *slot;
             if (key[0] != node[0] || key[1] != node[1])
                 break;
             *slot = *(int**)((char*)node + 0xc);
-            if (node != sentinel) {
+            if (node != *(int**)(self + 0x30)) {
                 if (node < *(int**)(self + 0x24) || node >= *(int**)(self + 0x28)) {
                     FUN_00f47380(node);
                 } else {
@@ -2609,13 +2621,21 @@ void Big::M_b51df0(unsigned a, unsigned b)
 int* __cdecl FUN_00b51e30(int* out, unsigned a)
 {
     int local[4];
-    int* p = ((Ext*)0x1569c98)->FUN_00b51780(local, a);
-    out[0] = p[0];
-    out[1] = p[1];
-    out[2] = p[2];
-    out[3] = p[3];
+    int* p = ((Ext*)g_1569c98)->FUN_00b51780(local, a);
+    int a1 = p[1];
+    int a0 = p[0];
+    _ReadWriteBarrier();
+    out[0] = a0;
+    out[1] = a1;
+    int a3 = p[3];
+    int a2 = p[2];
+    _ReadWriteBarrier();
+    out[2] = a2;
+    out[3] = a3;
+    _ReadWriteBarrier();
     *(volatile int*)&out[4] = 0;
     *(volatile int*)&out[5] = 0;
+    _ReadWriteBarrier();
     out[4] = out[0];
     out[5] = out[1];
     return out;
@@ -2723,47 +2743,55 @@ void Big::M_b52020(int* p)
     int it[2];
     int key[3];
     key[0] = p[0];
-    key[1] = 0;
+    *(volatile int*)&key[1] = p[1];
     key[2] = p[2];
+    *(volatile int*)&key[1] = 0;
 
-    ((Ext*)0x1569cb8)->FUN_00833840(it, key);
+    ((Ext*)&g_ht12)->FUN_00833840(it, key);
 
-    int base = *(int*)0x1569cbc;
-    int count = *(int*)0x1569cc0;
-    if (it[0] != *(int*)(base + count * 4)) {
-        ((Big*)(*(int**)(it[0] + 0xc)))->M_b51ee0();
-        ((Ext*)0x1569cb8)->FUN_00b4f930(it, (void*)it[0], (void*)it[1]);
+    int node = it[0];
+    int end = g_arr12[g_cnt12];
+    if (node != end) {
+        ((Big*)(*(int**)(node + 0xc)))->M_b51ee0();
+        Pair8 v;
+        v.a = it[0];
+        v.b = it[1];
+        ((Ext*)&g_ht12)->FUN_00b4f930(it, v);
     }
 }
 
 // @ 0x00b520a0
 void __cdecl FUN_00b520a0()
 {
-    int** tbl = *(int***)0x1569cbc;
-    int count = *(int*)0x1569cc0;
-
-    int** pi = &tbl[0];
-    int* node = *pi;
+    int** tbl = (int**)g_arr12;
+    int* node = *tbl;
+    int** pi = tbl;
     if (node == 0) {
-        pi = &tbl[1];
+        ++pi;
+        _ReadWriteBarrier();
+        if (*pi == node) {
+            do {
+                ++pi;
+            } while (*pi == 0);
+        }
         node = *pi;
-        while (node == 0) {
-            pi++;
-            node = *pi;
-        }
     }
-    int* end = tbl[count];
+    int* end = tbl[g_cnt12];
 
-    while (node != end) {
-        ((Big*)(*(int**)((char*)node + 0xc)))->M_b51ee0();
-        node = *(int**)((char*)node + 0x10);
-        while (node == 0) {
-            pi++;
-            node = *pi;
-        }
+    int** arr = tbl;
+    if (node != end) {
+        do {
+            ((Big*)(*(int**)((char*)node + 0xc)))->M_b51ee0();
+            node = *(int**)((char*)node + 0x10);
+            while (node == 0) {
+                node = pi[1];
+                ++pi;
+            }
+        } while (node != end);
+        arr = (int**)g_arr12;
     }
-    ((Ext*)0x1569cb8)->FUN_007611f0(tbl, (u32_s00b5_1b00)count);
-    *(int*)0x1569cc4 = 0;
+    ((Ext*)&g_ht12)->FUN_007611f0(arr, (u32_s00b5_1b00)g_cnt12);
+    g_cc4 = 0;
 }
 
 // @ 0x00b52120
@@ -3295,7 +3323,6 @@ extern "C" int FUN_00b53940(void* p)
     }
     return 0;
 }
-
 // @ 0x00b539e0
 extern "C" void FUN_00b539e0(void* p)
 {
