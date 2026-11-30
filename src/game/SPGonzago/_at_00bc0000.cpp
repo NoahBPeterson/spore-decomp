@@ -4310,20 +4310,22 @@ SimClass::SimClass()
 // @ 0x00bc7440
 SubVec* HashMap::FindOrAdd(uint32_t* key)
 {
-    MapIter it;
-    Find(&it, key);
-    if (it.node == buckets[bucketCount]) {
+    MapIter found;
+    Find(&found, key);
+    if (found.node == buckets[bucketCount]) {
         SubVec tmp;
-        tmp.b = tmp.e = tmp.c = 0;
-        MapValue value = { *key, tmp };
+        tmp.b = 0;
+        tmp.e = 0;
+        tmp.c = 0;
+        MapValue value =
+        { *key, tmp };
         // The compiler homes the false flag in the incoming key slot, so the
         // stack argument is the key pointer with its low byte cleared.
         uint32_t flag = (uint32_t)key & 0xffffff00u;
-        Insert(&it, &value, flag);
+        Insert(&found, &value, flag);
         DestroyVecA((SubVec*)&value);
-        DestroyVecB(&tmp);
     }
-    return (SubVec*)((char*)it.node + 4);
+    return (SubVec*)((char*)found.node + 4);
 }
 
 // 0x00bc74d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bc74d0/s00bc74d0_lifted.cpp
@@ -4571,28 +4573,25 @@ void WERef::FUN_00bc7ac0(unsigned delta)
 {
     if (delta != 0) {
         float step = (float)delta * 0.001f;
-        WE* w = mEvents;
         Rec_s00bc_74d0* at;
-        if ((unsigned)w->freeI < 0x3fffffff)
-            at = (Rec_s00bc_74d0*)((char*)w->begin + w->freeI * 0x3c);
+        if ((unsigned)mEvents->freeI < 0x3fffffff)
+            at = (Rec_s00bc_74d0*)((char*)mEvents->begin + mEvents->freeI * 0x3c);
         else
-            at = w->end;
-        Rec_s00bc_74d0* end = w->end;
-        while (at != end) {
+            at = mEvents->end;
+        Rec_s00bc_74d0* last = mEvents->end;
+        while (at != last) {
             if (0.0f <= *(float*)((char*)at + 0x10)) {
                 *(float*)((char*)at + 0x10) -= step;
                 unsigned flags;
                 do {
                     flags = *(unsigned*)at;
                     at = (Rec_s00bc_74d0*)((char*)at + 0x3c);
-                    if ((flags >> 0x1e) & 1)
-                        break;
-                } while ((int)*(unsigned*)at < 0);
+                } while (!((flags >> 0x1e) & 1) && *(int*)at < 0);
             }
             else {
-                ((cHierGrid*)((char*)w + 0x1c))->Remove(*(unsigned*)((char*)at + 8));
+                ((cHierGrid*)((char*)mEvents + 0x1c))->Remove(*(unsigned*)((char*)at + 8));
                 Rec_s00bc_74d0* next;
-                w->FUN_00bc7a70((void**)&next, at);
+                mEvents->FUN_00bc7a70((void**)&next, at);
                 at = next;
             }
         }
@@ -5119,17 +5118,17 @@ bool __cdecl Grid_TryNode(char* self, unsigned a2, double a3, cHierGrid_s00bc_84
     (void)a2;
     if (*(char*)(self + 0x18) != 0)
         return true;
+    double t = a3;
     if (*(int*)(self + 0x20) != -1) {
         unsigned* base = *(unsigned**)((char*)ctx + 0x3d);
         if (base == 0)
             return false;
-        unsigned idx = *(unsigned*)(self + 0x20);
+        int idx = *(int*)(self + 0x20);
         base[idx * 4] = *(unsigned*)self;
         double* slot = (double*)(base + idx * 4 + 2);
-        if (*slot <= a3)
-            *slot = a3 + (double)*(float*)(self + 0x1c);
-        else
+        if (!(*slot <= a3))
             return false;
+        *slot = a3 + (double)*(float*)(self + 0x1c);
     }
     unsigned m = *(unsigned*)((char*)ctx + 0x41);
     if ((*(unsigned*)(self + 0x2c) & m) != *(unsigned*)(self + 0x28))
@@ -5602,8 +5601,8 @@ uint32_t* Stimuli::UpdateStimuli(float dt)
 	for (uint32_t i = 0; i < 8; i++)
 	{
 		Stimulus* s = &slot[i];
-		uint32_t id = s->id;
 		_ReadWriteBarrier();
+		uint32_t id = s->id;
 		uint32_t m = s->mask;
 		if ((id | m) != 0)
 		{
@@ -5611,11 +5610,11 @@ uint32_t* Stimuli::UpdateStimuli(float dt)
 			s->duration = d;
 			if (0.0f >= d)
 			{
-				mMask1 &= ~m;
-				mMask0 &= ~id;
 				s->id = 0;
 				s->mask = 0;
 				s->duration = 0.0f;
+				mMask1 &= ~m;
+				mMask0 &= ~id;
 				_ReadWriteBarrier();
 				IRefCounted* old = s->object;
 				if (old)

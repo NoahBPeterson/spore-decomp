@@ -1717,9 +1717,10 @@ void __thiscall cTribeTool::bcc760(int v)
 {
     int old = *(int*)((char*)this + 0x290);
     if (old == v) return;
-    bool before = old > 0 || ((cCombatant*)((char*)this + 0x120))->IsSomething() != 0;
+    char before = old > 0 || ((cCombatant*)((char*)this + 0x120))->IsSomething() != 0;
     *(int*)((char*)this + 0x290) = v;
-    if (before != (v > 0 || ((cCombatant*)((char*)this + 0x120))->IsSomething() != 0))
+    int after = v > 0 || ((cCombatant*)((char*)this + 0x120))->IsSomething() != 0;
+    if (before != after)
         FUN_00be2440(((void*(__thiscall*)(void*))VF(this, 0x84 / 4))(this), 0, 0);
 }
 
