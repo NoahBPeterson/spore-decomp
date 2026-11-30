@@ -202,6 +202,7 @@ struct R880 {
     void* w2c;   // +0x2c
     void* w30;   // +0x30
     void* w34;   // +0x34
+    char pad34[0x38 - 0x34];
     void* w38;   // +0x38
     void Update(uint32_t visible, uint32_t arg);
 };
@@ -2983,22 +2984,23 @@ void GridVec_s0065_35b0::DoInsertValue(GridEntry_s0065_35b0* position, const Gri
 // @ 0x006536e0
 int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* unused5, int* unused6, char* attr)
 {
+    int* lo = keysBegin;
     for (; p != end; p += 4) {
-        if (SetAssetData((void*)p[1], 0)) {
-            int* lo = keysBegin;
-            int n = (int)(keysEnd - keysBegin);
-            while (n > 0) {
-                int half = n >> 1;
-                if (lo[half] < (unsigned)p[1]) {
-                    lo = lo + half + 1;
-                    n = n - 1 - half;
+        if (!(bool)SetAssetData((void*)p[1], 0))
+            continue;
+        int n = (int)(keysEnd - keysBegin);
+        if (n > 0) {
+            do {
+                if (lo[n >> 1] < (unsigned)p[1]) {
+                    lo = lo + (n >> 1) + 1;
+                    n = n - 1 - (n >> 1);
                 } else {
-                    n = half;
+                    n = n >> 1;
                 }
-            }
-            if ((lo == keysEnd) || ((unsigned)p[1] < (unsigned)*lo) || (lo == lo + 1))
-                break;
+            } while (n > 0);
         }
+        if ((lo == keysEnd) || ((unsigned)p[1] < (unsigned)*lo) || (lo == lo + 1))
+            break;
     }
     if (keysBegin && keysBegin != (int*)attr)
         EASTL_allocator_deallocate(keysBegin);
@@ -3009,13 +3011,13 @@ int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* unused5, int*
 void* Filter16Copy(int* p, int* end, int* out, int* keysBegin, int* keysEnd, char* attr)
 {
     for (; p != end; p += 4) {
-        if (!SetAssetData((void*)p[1], 0)) {
-            // keep predicate false -> skip
-        } else {
+        bool keep = true;
+        if ((bool)SetAssetData((void*)p[1], 0)) {
             int* lo = FUN_00555a20(keysBegin, keysEnd, p + 1, *attr);
-            if (!((lo != keysEnd && *lo <= (unsigned)p[1]) && (lo != lo + 1)))
-                continue;
+            keep = (lo != keysEnd) && !((unsigned)p[1] < (unsigned)*lo) && (lo != lo + 1);
         }
+        if (!keep)
+            continue;
         out[0] = p[0]; out[1] = p[1]; out[2] = p[2]; out[3] = p[3];
         out += 4;
     }
@@ -3146,13 +3148,15 @@ void* cSPUIAssetView::VerbCollect(unsigned enabled)
 void GridVec_s0065_35b0::resize(unsigned n)
 {
     const unsigned cur = (unsigned)(mpEnd - mpBegin);
-    if (cur < n) {
+    if (n > cur) {
         GridEntry_s0065_35b0 empty;
         f_00652c90(mpEnd, n - cur, empty);
     } else {
-        GridEntry_s0065_35b0* pos = mpBegin + n;
-        DoDestroyValues(CopyRange(mpEnd, mpEnd, pos), mpEnd);
-        mpEnd -= (unsigned)(mpEnd - pos);
+        GridEntry_s0065_35b0* const end = mpEnd;
+        GridEntry_s0065_35b0* const pos = mpBegin + n;
+        GridEntry_s0065_35b0* const last = CopyRange(mpEnd, mpEnd, pos);
+        DoDestroyValues(last, mpEnd);
+        mpEnd -= (unsigned)(end - pos);
     }
 }
 
