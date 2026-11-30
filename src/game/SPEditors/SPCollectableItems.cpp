@@ -1533,8 +1533,10 @@ uint64_t cCollectableItems_s0059_3840::GetItemCategory(uint64_t id)
 {
     uint64_t category = (uint64_t)-1;
     const StaticInfoMap_s0059_3840::iterator& it = mStaticItemInfos.find(id);
-    if (it != mStaticItemInfos.end()) {
-        const cStaticItemInfo_s0059_3840& info = *it.operator->();
+    const StaticInfoMap_s0059_3840::node_type* const pNode = it.mpNode;
+    const StaticInfoMap_s0059_3840::node_type* const pEnd = mStaticItemInfos.end().mpNode;
+    if (pNode != pEnd) {
+        const cStaticItemInfo_s0059_3840& info = pNode->mValue;
         category = ((((uint64_t)info.mData[2] << 16) | (int64_t)(int32_t)info.mData[5]) << 16) | (int64_t)(int32_t)info.mData[4];
     }
     return category;

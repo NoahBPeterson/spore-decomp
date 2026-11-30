@@ -18,6 +18,7 @@
 
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"
 
 struct cSPVector3;
 
@@ -26,6 +27,7 @@ namespace SP {
 // ===================== float helpers (x87, CRT) =====================
 float fabs_f(float v);      // 0x011e08c8   (fabs)
 float fmod_f(float, float); // 0x011e08c2   (fmod)
+extern const float K_pi;    // 0x015b0a9c  (3.1415927f)
 
 // ===================== external callees =====================
 void   Sub_697a80(void* self, int a, int b);                 // 0x00697a80
@@ -129,8 +131,8 @@ struct cTerrainTool {
     float mMat40, mMat44, mMat48, mMat4c;   // +0x40
     float mMat50, mMat54, mMat58, mMat5c;   // +0x50
     float mMat60, mMat64, mMat68;           // +0x60
-    float mMat6c;                           // +0x6c
-    uint8_t mPad70[0x114 - 0x70];           // +0x70
+    float mMat6c, mMat70, mMat74;           // +0x6c
+    uint8_t mPad78[0x114 - 0x78];           // +0x78
     float mVal114;                          // +0x114
     uint8_t mPad118[8];                     // +0x118
 
@@ -169,6 +171,7 @@ struct cTerrainTool {
     uint32_t mButtons328;                   // +0x328
     uint8_t mPad32c[0x33c - 0x32c];         // +0x32c
     int   mMode33c;                         // +0x33c
+    uint8_t mPad340[0x348 - 0x340];         // +0x340
     float mBrushX348;                       // +0x348
     float mBrushY34c;                       // +0x34c
     uint8_t mPad350[0x368 - 0x350];         // +0x350
@@ -304,10 +307,10 @@ void cTerrainTool::RegisterParams(float a, float b, float c, float d, float e)
 // @ 0x00f4f480
 float cTerrainTool::SampleCurveValue()
 {
-    float t = mMat5c * mMat60 + mMat58 * mMat64 + mMat54 * mMat68;
-    t = t < -1.0f ? -1.0f : (t > 1.0f ? 1.0f : t);
-    float x = fabs_f(t) / 3.1415927f;
-    x = x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x);
+    double dt = (double)mMat5c * (double)mMat74 + (double)mMat58 * (double)mMat70 + (double)mMat54 * (double)mMat6c;
+    float t = SseClamp((float)dt, -1.0f, 1.0f);
+    float x = (float)(acos((double)t) / K_pi);
+    x = SseClamp(x, 0.0f, 1.0f);
     return (mParam374 - mParam378) + mParam378 * x;
 }
 

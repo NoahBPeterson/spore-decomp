@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00593840/s00593840.cpp  ?FindBestItem@cCollectableItems@SP@@QAE_NPA_K@Z  00595230  /O2 /MD /Gy /TP /GS-
