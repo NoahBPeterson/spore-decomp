@@ -2765,7 +2765,7 @@ void cSocialBandPool::ReleaseObject(uint32_t nIndex)
     cPoolSlot* pSlot = mpBegin + nIndex;
     ((cPoolObject*)pSlot->mObject)->Destroy(0);
 
-    uint32_t nHead = mnHeadIndex;
+    uint32_t nHead = *(volatile uint32_t*)&mnHeadIndex;
     pSlot->mnLinkFlags = (pSlot->mnLinkFlags & 0xc0000000) | (nHead & 0x3fffffff) |
                          0x80000000;
     mnHeadIndex = nIndex;

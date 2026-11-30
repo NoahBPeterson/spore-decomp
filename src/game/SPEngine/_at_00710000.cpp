@@ -1064,16 +1064,20 @@ __declspec(noinline) bool RecordCmp::less(uint32_t a, uint32_t b) const
 // @ 0x00714560
 void PairTable::Set(uint32_t key, uint32_t value)
 {
+    int i = 0;
     int n = (int)((char*)mpEnd - (char*)mpBegin) >> 3;
-    if (n > 0) {
-        uint32_t* p = mpBegin;
-        for (int i = 0; i < n; ++i, p += 2) {
-            if (*p == key) {
-                mpBegin[i * 2 + 1] = value;
-                return;
-            }
+    if (n <= 0)
+        return;
+    uint32_t* base = *(uint32_t* const volatile*)&mpBegin;
+    uint32_t* p = base;
+    do {
+        if (*p == key) {
+            base[i * 2 + 1] = value;
+            return;
         }
-    }
+        ++i;
+        p += 2;
+    } while (i < n);
 }
 
 // @ 0x007145b0
