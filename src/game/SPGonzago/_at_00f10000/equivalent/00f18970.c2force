@@ -1,0 +1,3 @@
+# 0x00f18970: c2's choices that make cl 15.00 build retail's bytes from _at_00f10000.cpp (tools/c2force/c2force.py)
+reg ?HandleMessage@PanelHandlerBase_s00f1_7f70@@UAE_NIPAX@Z window edi
+reg ?HandleMessage@PanelHandlerBase_s00f1_7f70@@UAE_NIPAX@Z this edi

@@ -767,6 +767,7 @@ struct ListIterator {
     int64&        operator*() const { return mpNode->mValue; }
     bool operator==(const ListIterator& other) const { return mpNode == other.mpNode; }
 };
+inline void AdvanceListIterator(ListIterator& it) { it.mpNode = it.mpNode->mpNext; }
 inline int64* CopyRange64(const int64* first, const int64* last, int64* dst)
 {
     memcpy(dst, first, (uint)((const char*)last - (const char*)first));
@@ -1390,7 +1391,7 @@ struct SMgr {                       // scenario manager, *g_16c7aa4->+0x74
 
     void* Find(int id);             // 0x00f3be60
     void* Lookup(int id);           // 0x00f3e8a0
-    void* Sub(void* out);           // 0x00f3bcb0
+    void* Sub();                    // 0x00f3bcb0
     char  Match(void* obj, void* key, int cookie, void* rec);   // 0x00f3e6d0
     void  Collect(int q, PtrVec* out);                          // 0x00f40d00
 };
@@ -1926,7 +1927,7 @@ public:
     void    Release();                        // 0x00f19130
     float   GetProgressF();                   // 0x00f19160
     void*   IsEnabled();                      // 0x00f191a0
-    bool    IsActive();                       // 0x00f19b80
+    int     IsActive();                       // 0x00f19b80
     uint8_t GetByte(int idx);                 // 0x00f19be0
     int     GetField(int idx);                // 0x00f19c00
     int     GetField2(int idx);               // 0x00f19c20
@@ -2014,7 +2015,7 @@ extern "C" void  FUN_00e133b0(void*, int, int);               // 0x00e133b0
 extern "C" void  FUN_00e13b50(void*, int, int);               // 0x00e13b50
 extern "C" void  FUN_00f0e6c0(void*);                         // 0x00f0e6c0
 extern "C" void  FUN_00f19530(void*);                         // 0x00f19530
-extern "C" void  FUN_00eeea50(void*);                         // 0x00eeea50
+extern "C" void  FUN_00eeea50(void*, void*);                   // 0x00eeea50
 extern "C" int   FUN_00efc520();                              // 0x00efc520
 extern "C" void* FUN_00b18e00(void*);                         // 0x00b18e00
 extern "C" void* EA_Audio_GetSystemAT();                      // 0x00a206f0
@@ -3669,18 +3670,20 @@ IWin* __stdcall FUN_00f122e0(u32, u32)
 {
     cScenarioUnlockItemUI* p =
         (cScenarioUnlockItemUI*)EAAllocate(0x34, "cScenarioUnlockItemUI", 0, 0, 0, 0);
-    if (!p)
-        return 0;
-    p->cSPPaletteItemUI::cSPPaletteItemUI();
-    *(void**)p = (void*)0x148c034;
-    *(void**)((char*)p + 0x10) = (void*)0x148c008;
-    *(void**)((char*)p + 0xc) = (void*)0x148c018;
-    p->mpLayout.mp = 0;
-    p->mpItem.mp = 0;
-    p->m28 = 0;
-    p->m2c = 0;
-    p->m30 = 0;
-    return (IWin*)((char*)p + 0xc);
+    if (p) {
+        p->cSPPaletteItemUI::cSPPaletteItemUI();
+        *(void**)p = (void*)&vtbl_148c034;
+        *(void**)((char*)p + 0x10) = (void*)&vtbl_148c008;
+        *(void**)((char*)p + 0xc) = (void*)&vtbl_148c018;
+        _ReadWriteBarrier();
+        p->mpLayout.mp = 0;
+        p->mpItem.mp = 0;
+        p->m28 = 0;
+        p->m2c = 0;
+        p->m30 = 0;
+        return (IWin*)((char*)p + 0xc);
+    }
+    return 0;
 }
 
 // @ 0x00f12340
@@ -4675,26 +4678,22 @@ extern "C" void* __fastcall FUN_00f140c0(void* self, int, uint8_t freeFlag)
 }
 
 // @ 0x00f14140
-extern "C" void FUN_00f14140(char* self, uint32_t* pos, uint32_t* value)
+namespace eastl {
+void fixed_vector_int64_32::DoInsertValue(int64_t* position, const int64_t& value)
 {
-    uint32_t* end = *(uint32_t**)(self + 4);
-    uint32_t* cap = *(uint32_t**)(self + 8);
-    if (end != cap) {
-        uint32_t* src = value;
-        if ((uint32_t)pos <= (uint32_t)value && (uint32_t)value < (uint32_t)end)
-            src = value + 2;
-        if (end) {
-            end[0] = end[-2];
-            end[1] = end[-1];
-        }
-        uint32_t n = (uint32_t)((char*)end - 8 - (char*)pos);
-        memmove((void*)((char*)end - n), pos, n);
-        pos[0] = src[0];
-        pos[1] = src[1];
-        *(uint32_t**)(self + 4) = end + 2;
+    int64_t* end = mpEnd;
+    if (end != mpCapacity) {
+        const int64_t* src = &value;
+        if ((uint32_t)position <= (uint32_t)&value && (uint32_t)&value < (uint32_t)end)
+            src = &value + 1;
+        if (end)
+            *end = end[-1];
+        memmove(position + 1, position, (char*)(mpEnd - 1) - (char*)position);
+        *position = *src;
+        mpEnd = end + 1;
         return;
     }
-    int count = (int)((char*)end - *(char**)self) >> 3;
+    int count = (int)((char*)end - (char*)mpBegin) >> 3;
     int newCap;
     char* dst;
     if (count == 0) {
@@ -4709,24 +4708,23 @@ extern "C" void FUN_00f14140(char* self, uint32_t* pos, uint32_t* value)
                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     {
-        uint32_t n1 = (uint32_t)((char*)pos - *(char**)self);
-        char* mid = (char*)DoInsertValue(dst, *(void**)self, n1);
-        uint32_t* at = (uint32_t*)(mid + (n1 >> 3) * 8);
-        if (at) {
-            at[0] = value[0];
-            at[1] = value[1];
-        }
-        uint32_t n2 = (uint32_t)(*(char**)(self + 4) - (char*)pos);
-        char* r = (char*)DoInsertValue(at + 2, pos, n2);
-        uint32_t* old = *(uint32_t**)self;
-        if (old != 0 && old != *(uint32_t**)(self + 0x10))
+        uint32_t n1 = (uint32_t)((char*)position - (char*)mpBegin);
+        char* mid = (char*)::DoInsertValue(dst, mpBegin, n1);
+        int64_t* at = (int64_t*)(mid + n1);
+        if (at)
+            *at = value;
+        uint32_t n2 = (uint32_t)((char*)mpEnd - (char*)position);
+        char* r = (char*)::DoInsertValue(at + 1, position, n2);
+        int64_t* old = mpBegin;
+        if (old != 0 && old != (int64_t*)mAllocator.mpPoolBegin)
             operator_delete(old);
-        *(char**)self = dst;
-        *(char**)(self + 4) = r + (n2 >> 3) * 8;
-        *(char**)(self + 8) = dst + newCap * 8;
+        mpBegin = (int64_t*)dst;
+        mpEnd = (int64_t*)(r + n2);
+        mpCapacity = (int64_t*)(dst + newCap * 8);
     }
     return;
 }
+}  // namespace eastl
 
 // @ 0x00f143c0
 extern "C" void FUN_00f143c0(char* self, uint32_t* pos, uint32_t* first, uint32_t* last)
@@ -5272,7 +5270,7 @@ void Int64ListVector::AssignFromList(ListIterator first, ListIterator last, int 
             if (first == last)
                 break;
             *p = *first;
-            ++first;
+            AdvanceListIterator(first);
             ++p;
         } while (p != mpEnd);
     }
@@ -5965,7 +5963,8 @@ void cSPUIProgress::Shutdown()
 
 // @ 0x00f18970
 bool PanelHandlerBase_s00f1_7f70::HandleMessage(uint msg, void* payload)
-{    if (msg != 0x65ff54a)
+{
+    if (msg != 0x65ff54a)
         return false;
     MsgPayload* p = (MsgPayload*)payload;
     if (p->mKey10 != 0x40464100)
@@ -5974,14 +5973,14 @@ bool PanelHandlerBase_s00f1_7f70::HandleMessage(uint msg, void* payload)
         return false;
 
     Layout_s00f1_7f70* layout = PanelOwner(this)->mpLayout;
+    cSPUIProgress_s00f1_7f70* self = PanelOwner(this);
     bool visible;
-    if (!layout)
-        visible = false;
+    if (layout && layout->IsVisible())
+        visible = true;
     else
-        visible = layout->IsVisible();
+        visible = false;
 
     PanelIface_s00f1_7f70* window = PanelOwner(this)->mpWindow;
-    cSPUIProgress_s00f1_7f70* self = PanelOwner(this);
     if (window) window->mRef.AddRef();
     if (visible) self->StartNextAnimation();
     self->FUN_00f17ea0();
@@ -6366,14 +6365,13 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Apply(bool a, bool flag)
 
 // @ 0x00f19b80
 namespace UI {
-bool cScenarioPlayProgressBar_s00f1_8eb0::IsActive()
+int cScenarioPlayProgressBar_s00f1_8eb0::IsActive()
 {
-    int* g = *(int**)0x16c7aa4;
-    void* p = ((Xf3be60*)(void*)g[0x74 / 4])->Find(*(int*)((char*)this + 0xb8));
-    if (p)
-        if (*(uint8_t*)((char*)p + 0x7c))
-            return *(int*)((char*)this + 0xbc) > 0;
-    return false;
+    SMgr* mgr = g_16c7aa4->f74;
+    void* p = mgr->Find(*(int*)((char*)this + 0xb8));
+    if (p && *(uint8_t*)((char*)p + 0x7c) && *(int*)((char*)this + 0xbc) > 0)
+        return 1;
+    return 0;
 }
 }  // namespace UI
 
@@ -6426,12 +6424,12 @@ int cScenarioPlayProgressBar_s00f1_8eb0::GetDelta(int idx)
 namespace UI {
 uint8_t cScenarioPlayProgressBar_s00f1_8eb0::GetKind(int idx)
 {
-    char* end = *(char**)((char*)this + 0x68);
-    char* beg = *(char**)((char*)this + 0x64);
-    int count = (int)(end - beg) / 0x1ac;
-    if (idx >= count)
-        return 0;
-    return *(uint8_t*)(*(int*)((char*)this + 0x64) + idx * 0x1ac);
+    int count = (int)(*(char**)((char*)this + 0x68) - *(char**)((char*)this + 0x64)) / 0x1ac;
+    if (idx < count) {
+        char* base = *(char* volatile*)((char*)this + 0x64);
+        return *(uint8_t*)(base + idx * 0x1ac);
+    }
+    return 0;
 }
 }  // namespace UI
 
@@ -6439,13 +6437,13 @@ uint8_t cScenarioPlayProgressBar_s00f1_8eb0::GetKind(int idx)
 namespace UI {
 bool cScenarioPlayProgressBar_s00f1_8eb0::IsKindAb(int idx)
 {
-    char* end = *(char**)((char*)this + 0x68);
-    char* beg = *(char**)((char*)this + 0x64);
-    int count = (int)(end - beg) / 0x1ac;
-    if (idx >= count)
-        return false;
-    int k = *(int*)(*(int*)((char*)this + 0x64) + idx * 0x1ac + 0x24);
-    return k == 0xa || k == 0xb;
+    int count = (int)(*(char**)((char*)this + 0x68) - *(char**)((char*)this + 0x64)) / 0x1ac;
+    if (idx < count) {
+        char* base = *(char* volatile*)((char*)this + 0x64);
+        int k = *(int*)(base + idx * 0x1ac + 0x24);
+        return k == 0xa || k == 0xb;
+    }
+    return false;
 }
 }  // namespace UI
 
@@ -7514,14 +7512,15 @@ done:
 void FreeName::Name(int id, WString* out)
 {
     if (id == -2) {
-        void* x = ((SMgr*)g_16c7aa4->f74)->Sub(out);
-        FUN_00eeea50(x);
+        SMgr* mgr = (SMgr*)g_16c7aa4->f74;
+        FUN_00eeea50(mgr->Sub(), out);
         return;
     }
     if (id != -1) {
-        char* o = (char*)g_16c7aa4->f74->Lookup(id);
+        SMgr* mgr = (SMgr*)g_16c7aa4->f74;
+        ObjName* o = (ObjName*)mgr->Lookup(id);
         if (o) {
-            ((ObjName*)o)->Do(out);
+            o->Do(out);
             return;
         }
     }
