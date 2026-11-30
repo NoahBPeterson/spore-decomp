@@ -245,15 +245,16 @@ struct PauseGateVec {
     ~PauseGateVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
     unsigned size() const { return mpEnd - mpBegin; }
     tPauseGate& operator[](unsigned n) { return mpBegin[n]; }
-    void Realloc(tPauseGate* at, const unsigned* v);     // 00b534c0
+    void Realloc(tPauseGate* at, const tPauseGate& v);   // 00b534c0
     void push_back_zero()
     {
         if (mpEnd < mpCap) {
             tPauseGate* p = mpEnd++;
             if (p) p->bits = 0;
         } else {
-            unsigned z = 0;
-            Realloc(mpEnd, &z);
+            tPauseGate z;
+            z.bits = 0;
+            Realloc(mpEnd, z);
         }
     }
 };
@@ -366,6 +367,7 @@ void cGameTimeManager::RegisterPauseGate(unsigned id, unsigned bits, const char*
         mPauseGates.push_back_zero();
         tPauseGate* g = mPauseGates.mpEnd - 1;
         g->count = 0;
+        _ReadWriteBarrier();
         g->bits = bits;
         mPauseGateIndexMap[id] = idx;
     }

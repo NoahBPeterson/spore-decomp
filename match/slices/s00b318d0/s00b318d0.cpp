@@ -171,7 +171,7 @@ struct PauseGateVec {
     }
 };
 
-// ---- SP::cGameTimeManager --------------------------------------------------------------------
+// ---- SP::cGameTimeManager ----------------------------------------------------------------
 struct cGameTimeManager : cGonzagoSubsystem {
     float             mTimeFlowRates[4];                    // +0x1c
     unsigned __int64  mBaseTimeElapsed;                     // +0x30
@@ -234,7 +234,7 @@ unsigned cGameTimeManager::CeilScaledTime(unsigned v)
     unsigned lim = 100;
     if (mCachedPauseState & 1)
         return 0;
-    const unsigned* p = v >= lim ? &lim : &v;
+    const unsigned* p = v < lim ? &v : &lim;
     v = *p;
     float f = (float)v * mTimeFlowRate;
     return SseCeilToInt(f);

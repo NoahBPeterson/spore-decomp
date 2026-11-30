@@ -450,7 +450,7 @@ float cSPUIBehaviorTimeFunctionDampedPeriodic::v22(float t)
 float Damped::v25(float t)
 {
     float r = 1.0f;
-    if (mPeriodicType == 1)
+    if (mPeriodicType - 1 == 0)
         r = cosf(mParamFrequency * g_f164b620 * t);
     if (mbCeilingMode)
         r = (r + 1.0f) * 0.5f;
