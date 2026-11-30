@@ -2022,7 +2022,7 @@ bool FUN_00bca7a0(void* ser, char* list);              // 0x00bca7a0
 bool FUN_00bca7e0(void* a1, void** slot);              // 0x00bca7e0
 bool FUN_00bca960(void* a1, void** slot);              // 0x00bca960
 void FUN_00bca990(void* a1, char* list);               // 0x00bca990
-int  FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj);         // 0x00bcacb0
+bool FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj);         // 0x00bcacb0
 // ---- items of slice s00bca040 end
 
 // ---- items of slice s00bcb0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2070,13 +2070,18 @@ struct OrderPool {
     bool __thiscall AddCore(void* p, unsigned n);     // 0x00926650
 };
 // an intrusive list of cAgentOrder nodes: root at +0x00, the node pool at +0x08 (free head at +0x18)
+struct NodeRef {
+    char* p;
+    NodeRef() {}
+    NodeRef(const NodeRef& o) : p(o.p) {}
+};
 struct OrderList {
     char*     mpHead;                                 // +0x00
     char*     mpTail;                                 // +0x04
     OrderPool mAlloc;                                 // +0x08
     void ClearList();                                 // 0x00bcab00
     void AllocLink();                                 // 0x00bcac60
-    void ReleaseNode(char** out, char* node);         // 0x00bcaa50
+    void ReleaseNode(char** out, NodeRef node);       // 0x00bcaa50
 };
 typedef void (__thiscall* FnThis0)(void*);
 struct ListEntry {
@@ -6344,9 +6349,9 @@ void cAgentOrderManager::FreeAll()
 }
 
 // @ 0x00bcaa50
-void OrderList::ReleaseNode(char** out, char* node)
+void OrderList::ReleaseNode(char** out, NodeRef node)
 {
-    char* link = *(char**)(*(char**)node + 4);
+    char* link = *(char**)(*(char**)node.p + 4);
     char* next = *(char**)link;
     char* prev = *(char**)(link + 4);
     *(char**)prev = next;
@@ -6360,7 +6365,7 @@ void OrderList::ReleaseNode(char** out, char* node)
     *(void**)(link + 8) = (void*)0x13ec458;
     *(void**)link = *(void**)((char*)this + 0x18);
     *(void**)((char*)this + 0x18) = link;
-    *out = *(char**)node;
+    *out = *(char**)node.p;
 }
 
 // 0x00bcaab0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bcaab0/s00bcaab0.cpp
@@ -6490,18 +6495,19 @@ void OrderList::AllocLink()
 }
 
 // @ 0x00bcacb0
-int FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj)
+bool FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj)
 {
     char* node = *(char**)list;
     while (node != list) {
         if ((IRefCount_s00bc_a040*)(node + 8) == obj) {
-            char* next;
-            ((OrderList*)list)->ReleaseNode(&next, node);
-            return 1;
+            NodeRef ref;
+            ref.p = node;
+            ((OrderList*)list)->ReleaseNode((char**)&list, ref);
+            return true;
         }
         node = *(char**)node;
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00bcae90
