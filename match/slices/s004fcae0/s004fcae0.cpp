@@ -229,7 +229,7 @@ struct Owner {
     void Emit(const Vec3f* pos, float a, float b, int c);        // 0x004f8a40 (ret 0x10)
 };
 Vec3f Vec3Sub(const Vec3f* a, const Vec3f* b);               // 0x0041db10 (sret, cdecl)
-Vec3f Vec3Add(const Vec3f* a, const Vec3f& b);               // 0x0041dc10
+Vec3f AddVec3(const Vec3f* a, const Vec3f& b);               // 0x0041dc10
 Vec3f Vec3Scale(const float* s, const Vec3f* v);             // 0x0041de40
 Vec3f Vec3Div(const Vec3f* v, const float* s);               // 0x00453880
 float VectorLength(const Vec3f* v);                          // 0x0040ae50
@@ -283,7 +283,7 @@ void Stepper::Run(Owner* owner, float k0, Vec3f* pA, float pSpeed, float p5, Vec
             t35 = p14 * begin;
             v13 = t35 / (float)sqrt((double)(1.0f - pow(owner->mScale / n30, g_013f11b4)));
             chunk = (1.0f - p14) * begin / p4;
-            pos = Vec3Add(pA, Vec3Scale(&chunk, &p18));
+            pos = AddVec3(pA, Vec3Scale(&chunk, &p18));
             owner->Emit(&pos, n30, v13, p9);
         }
     } else {
@@ -304,7 +304,7 @@ void Stepper::Run(Owner* owner, float k0, Vec3f* pA, float pSpeed, float p5, Vec
             p21 = begin;
             hash = p21 / (float)sqrt((double)(1.0f - pow(owner->mScale / n6, g_013f11b4)));
             v34 = 2.0f * p30 * begin * (float)p22 / (p30 * p4 + 1.0f);
-            pos = Vec3Add(pA, Vec3Scale(&v34, &p18));
+            pos = AddVec3(pA, Vec3Scale(&v34, &p18));
             owner->Emit(&pos, n6, hash, p9);
         }
     }

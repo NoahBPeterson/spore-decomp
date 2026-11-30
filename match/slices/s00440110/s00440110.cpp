@@ -140,7 +140,7 @@ struct IScale {
     virtual void SetScale(float f);   // 0x20
 };
 
-// Trans with operator=-style Vec3 copies (F40c40 element store)
+// Trans with operator=-style Vec3 copies (F_00440c40 element store)
 struct V3 { uint32_t x, y, z; };
 struct TransB { uint32_t flag; V3 a; V3 b; };
 struct Range { void* a; void* b; };
@@ -205,21 +205,21 @@ class cSPEditorBlock { public:
     bitset<60>  mBooleanAttributes; // +0xDC8
 
     Vector3 GetSocketConnectorPosition();       // 0x0043E080
-    Vec3* F40b90(Vec3* out);                    // 00440B90
+    Vec3* F_00440b90(Vec3* out);                    // 00440B90
     void  F40bc0(const Vec3* v);                // 00440BC0
     void  F40c00(float f);                      // 00440C00
-    void  F40c40(void* item, int flag);         // 00440C40
+    void  F_00440c40(void* item, int flag);         // 00440C40
     bool  F40d80(void* out, uint32_t key);      // 00440D80
     void  F40e00(cSPEditorBlock* o);            // 00440E00
-    void  F40e60(uint32_t key);                 // 00440E60
+    void  F_00440e60(uint32_t key);                 // 00440E60
     bool  F43ebc0();                            // 0043EBC0
     bool  F43ecb0();                            // 0043ECB0
-    void  F4a070();                             // 0044A070
+    void  F_0044a070();                             // 0044A070
     TransMap* Map() { return (TransMap*)&list4c8; }
     void  F40390(float f);                      // 00440390
     void  F40420(float f, char b);              // 00440420
     void  F404f0(Matrix3 m);                    // 004404F0
-    void  F40110(float f);                      // 00440110
+    void  F_00440110(float f);                      // 00440110
     void  SetUniformScale(float scale, bool b, bool force);   // 00440520
     void  SetFlag(int a, int b);                // 00435A10
 };
@@ -231,7 +231,7 @@ void  Sub_698650(void* m);
 extern const Vec3 g_v3_241c;   // 015D241C
 
 // @ 0x00440B90
-Vec3* cSPEditorBlock::F40b90(Vec3* out)
+Vec3* cSPEditorBlock::F_00440b90(Vec3* out)
 {
     *out = v5f8;
     return out;
@@ -280,7 +280,7 @@ void cSPEditorBlock::F40420(float f, char b)
         *(float*)((char*)this + 0x1DC) = *(float*)((char*)this + 0x1E0);
     }
     if (b != 0 && p3ec != 0) {
-        F40110((*(float*)((char*)this + 0x1DC) / old) * *(float*)((char*)this + 0x1D4));
+        F_00440110((*(float*)((char*)this + 0x1DC) / old) * *(float*)((char*)this + 0x1D4));
     }
 }
 
@@ -310,7 +310,7 @@ Trans::Trans(const Trans& o)
 }
 
 // @ 0x00440C40
-void cSPEditorBlock::F40c40(void* item, int flag)
+void cSPEditorBlock::F_00440c40(void* item, int flag)
 {
     Vec4Ptr found = { 0, 0, 0 };
     Sub_4B8750(mpModel, mpModelWorld, &found, flag);
@@ -321,7 +321,7 @@ void cSPEditorBlock::F40c40(void* item, int flag)
         dst->flag = ((TransB*)item)->flag;
         dst->a = ((TransB*)item)->a;
         dst->b = ((TransB*)item)->b;
-        F40e60((uint32_t)found.mpBegin[i]);
+        F_00440e60((uint32_t)found.mpBegin[i]);
     }
     for (void** p = found.mpBegin; p < found.mpEnd; p++) {
     }
@@ -359,12 +359,12 @@ void cSPEditorBlock::F40e00(cSPEditorBlock* o)
     char* it = (char*)o->list4c8;
     char* end = (char*)o->list4cc;
     for (; it != end; it += 0x20) {
-        F40c40(it + 4, *(int*)it);
+        F_00440c40(it + 4, *(int*)it);
     }
 }
 
 // @ 0x00440E60
-void cSPEditorBlock::F40e60(uint32_t key)
+void cSPEditorBlock::F_00440e60(uint32_t key)
 {
     static Trans sDefault;
     TransMap* m = Map();
@@ -385,7 +385,7 @@ void cSPEditorBlock::F40e60(uint32_t key)
 }
 
 // @ 0x00440110
-void cSPEditorBlock::F40110(float f)
+void cSPEditorBlock::F_00440110(float f)
 {
     if (mMinScale218 > f)
         f = mMinScale218;
@@ -401,11 +401,11 @@ void cSPEditorBlock::F40110(float f)
             p3ec->SetScale(mDefaultMouseOffset);
         bool a = F43ebc0();
         if (a)
-            F4a070();
+            F_0044a070();
         if (link33c && link33c->p3ec) {
             bool b = link33c->F43ecb0();
             if (b)
-                link33c->F4a070();
+                link33c->F_0044a070();
         }
     }
 }
@@ -438,7 +438,7 @@ void cSPEditorBlock::SetUniformScale(float scale, bool b, bool force)
         }
         if (b) {
             if (mBooleanAttributes.test(31))
-                F40110((mUniformScale / oldScale) * mDefaultMouseOffset);
+                F_00440110((mUniformScale / oldScale) * mDefaultMouseOffset);
             if (mpSocketConnectorModel)
                 mpSocketConnectorModel->mTransform.SetScale(scale);
         }

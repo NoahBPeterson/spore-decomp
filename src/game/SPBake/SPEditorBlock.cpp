@@ -261,7 +261,7 @@ class cSPEditorBlock_s0043_a460 { public:
     void F9a0(uint8_t a, uint8_t b);                      // 0043A9A0
     bool F9e0(uint8_t a, uint8_t b);                      // 0043A9E0
     bool Fb90(uint8_t p);                                 // 0043AB90
-    void F3cfc0(int a, uint8_t b);                        // 0043CFC0
+    void F_0043cfc0(int a, uint8_t b);                        // 0043CFC0
     void F448a80();                                       // 00448A80
     void F448690(Vec4 v);                                 // 00448690
     void F3cad0();                                        // 0043CAD0
@@ -625,7 +625,7 @@ struct cSPEditorBlock_s0043_cad0 {
     Blk* GetSlot(int i);                 // 0043CE00
     void F3cad0();                       // 0043CAD0
     void F3ce40();                       // 0043CE40
-    void F3cfc0(int p2, char p3);        // 0043CFC0
+    void F_0043cfc0(int p2, char p3);        // 0043CFC0
     Vec3* F3d240(Vec3* out, char p3);    // 0043D240
     void F3d420();                       // 0043D420
 };
@@ -1519,16 +1519,16 @@ class cSPEditorBlock_s0044_0110 { public:
     bitset_s0044_0110<60>  mBooleanAttributes; // +0xDC8
 
     Vector3 GetSocketConnectorPosition();       // 0x0043E080
-    Vec3* F40b90(Vec3* out);                    // 00440B90
+    Vec3* F_00440b90(Vec3* out);                    // 00440B90
     void  F40bc0(const Vec3* v);                // 00440BC0
     void  F40c00(float f);                      // 00440C00
-    void  F40c40(void* item, int flag);         // 00440C40
+    void  F_00440c40(void* item, int flag);         // 00440C40
     bool  F40d80(void* out, uint32_t key);      // 00440D80
     void  F40e00(cSPEditorBlock_s0044_0110* o);            // 00440E00
-    void  F40e60(uint32_t key);                 // 00440E60
+    void  F_00440e60(uint32_t key);                 // 00440E60
     bool  F43ebc0();                            // 0043EBC0
     bool  F43ecb0();                            // 0043ECB0
-    void  F4a070();                             // 0044A070
+    void  F_0044a070();                             // 0044A070
     TransMap* Map() { return (TransMap*)&list4c8; }
     void  F40390(float f);                      // 00440390
     void  F40420(float f, char b);              // 00440420
@@ -1566,7 +1566,7 @@ struct cSPEditorBlock_s0044_1080 {
     Elem* end4cc;      // +0x4CC
 
     void F41080();                                     // 0441080
-    void F40e60(void* p);                              // 0440E60
+    void F_00440e60(void* p);                              // 0440E60
     void F410d0(int idx, int a3, int a4, int a5, int a6, int a7, int a8, int a9,
                 int a10, int a11);                      // 04410D0
 };
@@ -2555,7 +2555,7 @@ struct cSPEditorBlock_s0044_8380 {
 
     // neighbours (defined in other slices)
     void SetFlag(eBlockFlags flag, bool value);         // 0x00435a10
-    void A48fa0(cSPVector3 pos, bool updatePhysics);    // 0x00448fa0
+    void A_00448fa0(cSPVector3 pos, bool updatePhysics);    // 0x00448fa0
 };
 }
 // ---- items of slice s00448380 end
@@ -4649,7 +4649,7 @@ struct cSPEditorBlock_s0044_8fa0 {
     void ApplyOrientation(Matrix3_s0044_8fa0 m, bool flag);                   // 0x0044a0e0
     void UpdateAfterClone();                                       // 0x0044a070
 
-    void A48fa0(Vector3_s0044_8fa0 pos, bool updatePhysics);
+    void A_00448fa0(Vector3_s0044_8fa0 pos, bool updatePhysics);
     void A49420(const Matrix3_s0044_8fa0& m, bool flag);
     cSPMatrix3_s0044_8fa0 A494b0(Vector3_s0044_8fa0 dir);
     void A49ce0();
@@ -5249,7 +5249,7 @@ bool cSPEditorBlock_s0043_a460::F9e0(uint8_t a, uint8_t b)
     f40 = *(uint32_t*)&f38;
     f44 = f3c;
     if (f39 != 0) {
-        F3cfc0(0, b);
+        F_0043cfc0(0, b);
         F448a80();
     } else {
         void* model = mModel;
@@ -5611,7 +5611,7 @@ void cSPEditorBlock_s0043_cad0::F3ce40()
 
 // @ 0x0043cfc0
 namespace SP {
-void cSPEditorBlock_s0043_cad0::F3cfc0(int p2, char p3)
+void cSPEditorBlock_s0043_cad0::F_0043cfc0(int p2, char p3)
 {
     if (Sub_401060() == 0) return;
     if ((flags0 & 0x2000000u) == 0) {
@@ -6170,11 +6170,11 @@ void cSPEditorBlock_s0044_0110::F440110(float f)
             p3ec->SetScale(mDefaultMouseOffset);
         bool a = F43ebc0();
         if (a)
-            F4a070();
+            F_0044a070();
         if (link33c && link33c->p3ec) {
             bool b = link33c->F43ecb0();
             if (b)
-                link33c->F4a070();
+                link33c->F_0044a070();
         }
     }
 }
@@ -6273,7 +6273,7 @@ void cSPEditorBlock_s0044_0110::SetUniformScale(float scale, bool b, bool force)
 
 // @ 0x00440b90
 namespace SP {
-Vec3* cSPEditorBlock_s0044_0110::F40b90(Vec3* out)
+Vec3* cSPEditorBlock_s0044_0110::F_00440b90(Vec3* out)
 {
     *out = v5f8;
     return out;
@@ -6305,7 +6305,7 @@ void cSPEditorBlock_s0044_0110::F40c00(float f)
 
 // @ 0x00440c40
 namespace SP {
-void cSPEditorBlock_s0044_0110::F40c40(void* item, int flag)
+void cSPEditorBlock_s0044_0110::F_00440c40(void* item, int flag)
 {
     Vec4Ptr found = { 0, 0, 0 };
     Sub_4B8750(mpModel, mpModelWorld, &found, flag);
@@ -6316,7 +6316,7 @@ void cSPEditorBlock_s0044_0110::F40c40(void* item, int flag)
         dst->flag = ((TransB*)item)->flag;
         dst->a = ((TransB*)item)->a;
         dst->b = ((TransB*)item)->b;
-        F40e60((uint32_t)found.mpBegin[i]);
+        F_00440e60((uint32_t)found.mpBegin[i]);
     }
     for (void** p = found.mpBegin; p < found.mpEnd; p++) {
     }
@@ -6358,14 +6358,14 @@ void cSPEditorBlock_s0044_0110::F40e00(cSPEditorBlock_s0044_0110* o)
     char* it = (char*)o->list4c8;
     char* end = (char*)o->list4cc;
     for (; it != end; it += 0x20) {
-        F40c40(it + 4, *(int*)it);
+        F_00440c40(it + 4, *(int*)it);
     }
 }
 }  // namespace SP
 
 // @ 0x00440e60
 namespace SP {
-void cSPEditorBlock_s0044_0110::F40e60(uint32_t key)
+void cSPEditorBlock_s0044_0110::F_00440e60(uint32_t key)
 {
     static Trans sDefault;
     TransMap* m = Map();
@@ -6413,7 +6413,7 @@ void cSPEditorBlock_s0044_1080::F41080()
     Elem* it = begin48;
     Elem* end = end4cc;
     for (; it != end; it++) {
-        F40e60(it->p);
+        F_00440e60(it->p);
     }
 }
 }  // namespace SP
@@ -7475,16 +7475,16 @@ void cSPEditorBlock_s0044_8380::InitDeformAnimationsB(bool flag)
 namespace SP {
 void cSPEditorBlock_s0044_8380::SetPosition(const cSPVector3& pos, bool flag)
 {
-    A48fa0(pos, flag);
+    A_00448fa0(pos, flag);
     if (mEditorModel && mEditorModel->UsingSymmetry()) {
         if (mSymmetricBlock)
-            mSymmetricBlock->A48fa0(cSPVector3(-mPosition[0], mPosition[1], mPosition[2]), flag);
+            mSymmetricBlock->A_00448fa0(cSPVector3(-mPosition[0], mPosition[1], mPosition[2]), flag);
     }
 }
 }  // namespace SP
 
 // @ 0x00448fa0
-void cSPEditorBlock_s0044_8fa0::A48fa0(Vector3_s0044_8fa0 pos, bool updatePhysics)
+void cSPEditorBlock_s0044_8fa0::A_00448fa0(Vector3_s0044_8fa0 pos, bool updatePhysics)
 {
     if (mPosition != pos)
         SetBooleanAttribute(9, true);

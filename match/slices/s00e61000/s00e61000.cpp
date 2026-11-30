@@ -49,7 +49,7 @@ void  __cdecl f82ce0(void*);                                              // 0x0
 void  __cdecl f91ff50(void*);                                             // 0x0091ff50
 void  __cdecl f4fcd0(void*);                                              // 0x00e4fcd0
 void* __cdecl memset_stub(void*, int, unsigned);                          // 0x011e073e
-void  __cdecl f84150(int, int, void*);                                    // 0x00e84150
+void  __cdecl f_00e84150(int, int, void*);                                    // 0x00e84150
 void* __cdecl f5cae0(void);                                               // 0x00e5cae0
 void* __cdecl f453b20(void*, const void*, float);                         // 0x00453b20
 void  __fastcall f697960(void*);                                          // 0x00697960
@@ -88,6 +88,17 @@ struct cSPTransform {
         mTranslation[2] = g_16b3c30;
         mScale = g_1485720;
         mRotation = *(const Matrix33*)g_16b3dac;
+    }
+    // the same defaults from another copy of the zero vector and identity matrix (0x00e61050 reads 0x016b3c54..60)
+    cSPTransform(const float& x, const float& y, const float& z, const char* rotation)
+    {
+        mFlags = 0;
+        mModificationCount = 0;
+        mTranslation[0] = x;
+        mTranslation[1] = y;
+        mTranslation[2] = z;
+        mScale = g_1485720;
+        mRotation = *(const Matrix33*)rotation;
     }
     cSPTransform(const cSPTransform& o)
     {
@@ -367,8 +378,8 @@ void FUN_00e61050(int p1, IEffect** p2, int p3, int p4, int p5, char flag)
             CreateEffectSafe(p1, h, 0, (int)p2);
             (*p2)->v2(0);
         }
-        cSPTransform x;
-        f84150(p4, p5, &x);
+        cSPTransform x(g_16b3c54, g_16b3c58, g_16b3c5c, g_16b3c60);
+        f_00e84150(p4, p5, &x);
         (*p2)->v6(&x);
         return;
     }

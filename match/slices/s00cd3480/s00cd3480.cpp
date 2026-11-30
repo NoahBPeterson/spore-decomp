@@ -93,11 +93,11 @@ struct CActTarget {
 struct CTerrain {
     char pad[0x1150];
     int mCityHallPos[3];                                         // +0x1150
-    unsigned char F772c0(int key);       // 0x00c772c0
-    void F77300(int a);                  // 0x00c77300
-    void F77380(int key, int* out);      // 0x00c77380
-    void F77bf0(int a);                  // 0x00c77bf0
-    void F79f00(int key, int v);         // 0x00c79f00
+    unsigned char F_00c772c0(int key);       // 0x00c772c0
+    void F_00c77300(int a);                  // 0x00c77300
+    void F_00c77380(int key, int* out);      // 0x00c77380
+    void F_00c77bf0(int a);                  // 0x00c77bf0
+    void F_00c79f00(int key, int v);         // 0x00c79f00
 };
 struct CMgr {
     CTerrain* GetCurrentTerrainSphere(); // 0x00f67d90
@@ -364,7 +364,7 @@ unsigned int TM::F_cd4460(int a)
 {
     CTerrain* s = ((CMgr*)NounManager())->GetCurrentTerrainSphere();
     if (s != 0) {
-        if (s->F772c0(a))
+        if (s->F_00c772c0(a))
             return 1;
     }
     return 0;
@@ -381,7 +381,7 @@ unsigned int TM::F_cd44a0()
 {
     CTerrain* s = ((CMgr*)NounManager())->GetCurrentTerrainSphere();
     if (s != 0) {
-        if (s->F772c0(0x056d1871))
+        if (s->F_00c772c0(0x056d1871))
             return 0;
     }
     return 1;
@@ -418,8 +418,8 @@ void F_cd3f20(uint32_t idx)
         CTerrain* te = ((CMgr*)NounManager())->GetCurrentTerrainSphere();
         int v = *(int*)(local_8 + (int)idx * 4);
         int local_4 = 0;
-        te->F77380(0x055d6335, &local_4);
-        te->F79f00(0x055d6335, local_4 + v);
+        te->F_00c77380(0x055d6335, &local_4);
+        te->F_00c79f00(0x055d6335, local_4 + v);
     }
 }
 
@@ -428,7 +428,7 @@ void F_cd3fb0(int a)
 {
     CTerrain* s = ((CMgr*)NounManager())->GetCurrentTerrainSphere();
     if (s != 0) {
-        s->F77bf0(a);
+        s->F_00c77bf0(a);
         return;
     }
 }
@@ -438,7 +438,7 @@ void F_cd3fd0(int a)
 {
     CTerrain* s = ((CMgr*)NounManager())->GetCurrentTerrainSphere();
     if (s != 0) {
-        s->F77300(a);
+        s->F_00c77300(a);
         return;
     }
 }

@@ -310,7 +310,7 @@ struct cSPEditorBlock {
     void ApplyOrientation(Matrix3 m, bool flag);                   // 0x0044a0e0
     void UpdateAfterClone();                                       // 0x0044a070
 
-    void A48fa0(Vector3 pos, bool updatePhysics);
+    void A_00448fa0(Vector3 pos, bool updatePhysics);
     void A49420(const Matrix3& m, bool flag);
     cSPMatrix3_s0044_8fa0 A494b0(Vector3 dir);
     void A49ce0();

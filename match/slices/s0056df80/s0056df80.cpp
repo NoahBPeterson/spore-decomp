@@ -457,7 +457,7 @@ namespace SP { namespace Traits {
 
   // Each returns pair(classifier id, new <factory>).
   pair<uint32_t, cClassifierFactory_0227f195*> MakeFactory_0227f195();   // 0x56e630
-  pair<uint32_t, cClassifierFactory_01f71e85*> MakeFactory_01f71e85();   // 0x56e6b0
+  pair<uint32_t, cClassifierFactory_01f71e85*> MakeFactory_0056e6b0();   // 0x56e6b0
   pair<uint32_t, cClassifierFactory_04ea801f*> MakeFactory_04ea801f();   // 0x56e730
   pair<uint32_t, cClassifierFactory_04eab460*> MakeFactory_04eab460();   // 0x56e7b0
   pair<uint32_t, tClassifierFactory<cRigBlockTag>*> MakeFactory_04ebfebd();   // 0x56e830
@@ -479,7 +479,7 @@ namespace SP { namespace Traits {
   {
     mFactories.insert(MakeFactory_0227f195());
     ScratchSlots<4>();
-    mFactories.insert(MakeFactory_01f71e85());
+    mFactories.insert(MakeFactory_0056e6b0());
     ScratchSlots<4>();
     mFactories.insert(MakeFactory_04ea801f());
     ScratchSlots<4>();

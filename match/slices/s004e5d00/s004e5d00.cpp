@@ -152,8 +152,8 @@ struct VerbSink {
     virtual void Deliver(RefVec* v); // vtable +0x14
 };
 
-void FillRefVec6720(void* owner, RefVec* out); // 0x004e6720
-void FillRefVec6a10(void* owner, RefVec* out); // 0x004e6a10
+void FillRefVec_004e6720(void* owner, RefVec* out); // 0x004e6720
+void FillRefVec_004e6a10(void* owner, RefVec* out); // 0x004e6a10
 
 // @ 0x004e6920
 // Maps a capability/ability hash to its property-id hash (0 if unknown).
@@ -284,7 +284,7 @@ void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
 void BuildDispatch6bc0(void* owner, VerbSink* sink)
 {
     RefVec vec;
-    FillRefVec6720(owner, &vec);
+    FillRefVec_004e6720(owner, &vec);
     sink->Deliver(&vec);
 }
 
@@ -294,7 +294,7 @@ void BuildDispatch6c10(void* owner, VerbSink* sink)
 {
     if (owner != 0) {
         RefVec vec;
-        FillRefVec6a10(owner, &vec);
+        FillRefVec_004e6a10(owner, &vec);
         sink->Deliver(&vec);
     }
 }

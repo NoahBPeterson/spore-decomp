@@ -105,7 +105,7 @@ class cSPEditorBlock { public:
     Blk* GetSlot(int i);                     // 0043CE00
     void F3cad0();                           // 0043CAD0
     void F3ce40();                           // 0043CE40
-    void F3cfc0(int p2, char p3);            // 0043CFC0
+    void F_0043cfc0(int p2, char p3);            // 0043CFC0
     Vec3* F3d240(Vec3* out, char p3);        // 0043D240
     void F3d420();                           // 0043D420
     cSPBoundingBox FUN_0044AE00(int a, bool b, bool c);  // 0044AE00 (GetBBox)
@@ -184,7 +184,7 @@ void cSPEditorBlock::F3ce40()
 }
 
 // @ 0x0043CFC0
-void cSPEditorBlock::F3cfc0(int p2, char p3)
+void cSPEditorBlock::F_0043cfc0(int p2, char p3)
 {
     if (Sub_401060() == 0) return;
     if ((flags0 & 0x2000000u) == 0) {

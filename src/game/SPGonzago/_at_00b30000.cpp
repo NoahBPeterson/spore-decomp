@@ -854,7 +854,7 @@ struct C101 {
 };
 struct Neigh { bool IsValid(void* e); };          // 0x00c02600
 struct Neigh2 { bool IsValid(void* e); };         // 0x00c03520
-struct FB57  { void f515e0(); void f5a2d0(); };   // thiscall on C101
+struct FB57  { void f_00b515e0(); void f_00b5a2d0(); };   // thiscall on C101
 struct PropObj { char pad[0x12]; short mType; };  // has GetFloat()
 struct PropObjF : PropObj { float* GetFloat(); }; // 0x0041ea70
 struct C0C { void* f(); };                        // 0x00c0c2f0 (ecx = object)
@@ -2269,8 +2269,8 @@ void C101Obj::UnregisterMessages()
 // @ 0x00b3d7a0
 void C101::M_d7a0()
 {
-    ((FB57*)this)->f515e0();
-    ((FB57*)this)->f5a2d0();
+    ((FB57*)this)->f_00b515e0();
+    ((FB57*)this)->f_00b5a2d0();
     g_167ece0 = 1;
 }
 

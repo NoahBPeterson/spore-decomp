@@ -75,7 +75,7 @@ public:
     virtual int  AddRef();                          // 0x04
     virtual int  Release();                         // 0x08
     void Refresh();                                 // 0x00448a80
-    void F3cfc0(int h, char d);                     // 0x0043cfc0
+    void F_0043cfc0(int h, char d);                     // 0x0043cfc0
 
     char pad00[0x24];                               // vptr is at +0x00
     void* mEditorModel;                             // +0x28
@@ -221,7 +221,7 @@ bool RotationHandle::DoOnMouseDown(float unused, float x, float y, uint32_t z)
     d154 = z;
     Update(x, y);
     mBlock->Refresh();
-    mBlock->F3cfc0((int)mRotationHandle.mpObject, 1);
+    mBlock->F_0043cfc0((int)mRotationHandle.mpObject, 1);
     mRotationHandle->SetState(2, 1);
     return false;
 }

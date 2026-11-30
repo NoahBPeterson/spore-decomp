@@ -196,8 +196,8 @@ struct ScenarioObj {
 
     bool Eval427c0();               // 0x00f427c0
     void Call41820(int param);      // 0x00f41820
-    void Sub41300();                // 0x00f41300
-    void Sub3c420();                // 0x00f3c420
+    void Sub_00f41300();                // 0x00f41300
+    void Sub_00f3c420();                // 0x00f3c420
     void* CallE8a0(int param);      // 0x00f3e8a0
     int  FUN_00f416b0(int idx, Action* a, int param, void* extra,
                       int zero1, int zero2, char* out, int flag); // 0x00f416b0
@@ -326,8 +326,8 @@ extern GlobalList g_globalList;         // 0x016065d8
 // @ 0x00f41cf0
 void ScenarioObj::f_41cf0()
 {
-    Sub41300();
-    Sub3c420();
+    Sub_00f41300();
+    Sub_00f3c420();
 
     if (mpManager != 0) {
         void* p = mpManager;

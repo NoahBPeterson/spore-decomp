@@ -76,7 +76,7 @@ class cSPEditorBlock_s0043_a460 { public:
     void F9a0(uint8_t a, uint8_t b);                      // 0043A9A0
     bool F9e0(uint8_t a, uint8_t b);                      // 0043A9E0
     bool Fb90(uint8_t p);                                 // 0043AB90
-    void F3cfc0(int a, uint8_t b);                        // 0043CFC0
+    void F_0043cfc0(int a, uint8_t b);                        // 0043CFC0
     void F448a80();                                       // 00448A80
     void F448690(Vec4 v);                                 // 00448690
     void F3cad0();                                        // 0043CAD0

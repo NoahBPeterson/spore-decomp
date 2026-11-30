@@ -1837,7 +1837,7 @@ namespace EditorUtils {
 }
 }
 void   __stdcall SomeGuardCall(void* p);          // 0x440b90
-struct cBlockF40b90 { void* F40b90(void* out); };  // 0x440b90 (copies 12 bytes at +0x5f8)
+struct cBlockF40b90 { void* F_00440b90(void* out); };  // 0x440b90 (copies 12 bytes at +0x5f8)
 void   __cdecl PlayEditorEvent(uint32_t id);      // 0x4a88d0
 int    __cdecl g_soundBlockCounter;               // 0x15e4eec
 struct IObject_s0057_7130 {
@@ -3318,7 +3318,7 @@ struct cSPEditorBlock {
     void Rebuild(void* modelWorld, void* physicsWorld, float scale, bool a, bool b);  // 0x00450f70
     int GetSymmetryIndex();                                       // 0x0044f220
     void FUN_0043e2b0();                                          // 0x0043e2b0
-    void F3cfc0(int a, char b);                                   // 0x0043CFC0
+    void F_0043cfc0(int a, char b);                                   // 0x0043CFC0
     bool TestFlagDC8(int bit) const { return ((mFlagsDC8 >> bit) & 1) != 0; }
     bool TestFlagDCC(int bit) const { return ((mFlagsDCC >> bit) & 1) != 0; }
 };
@@ -9611,7 +9611,7 @@ void SP::cAppModeEditorBase::SetSoundBlockAdded(SP::cSPEditorBlock * param)
     if (Ref<char>(this, 0x20e) != 0) {
         if (p != 0) {
             int local[3];
-            ((cBlockF40b90*)param)->F40b90(local);
+            ((cBlockF40b90*)param)->F_00440b90(local);
             int n = g_soundBlockCounter + 1;
             g_soundBlockCounter = n;
             SP::EditorUtils::PlayEditorSound(0x1d6253c0, 0xc8b0416e, (float)n, 0);
@@ -9635,7 +9635,7 @@ void SP::cAppModeEditorBase::SetSoundBlockRemoved(SP::cSPEditorBlock * param)
     if (Ref<char>(this, 0x20e) != 0) {
         if (p != 0) {
             int local[3];
-            ((cBlockF40b90*)param)->F40b90(local);
+            ((cBlockF40b90*)param)->F_00440b90(local);
             SP::EditorUtils::PlayEditorSound(0x1d6253c0, 0xbb98bc04, (float)g_soundBlockCounter, 0);
         }
         if (Ref<char>(this, 0x20e) != 0) {
@@ -11052,7 +11052,7 @@ void cAppModeEditorBase_s0057_d710::FUN_0057e340(bool active)
     if (!active) {
         m70 = 0.0f;
     } else if (mD4) {
-        mD4->F3cfc0(0, 1);
+        mD4->F_0043cfc0(0, 1);
     }
     cEditorModel_s0057_d710* model = mEditorSaveModel;
     int* modelBegin = *(int**)((char*)model + 0x18);

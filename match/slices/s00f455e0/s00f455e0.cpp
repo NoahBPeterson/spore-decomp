@@ -214,8 +214,8 @@ struct Scenario9 {
     HashNode** mBuckets;                             // +0xb4
     uint32_t mBucketCount;                           // +0xb8
 
-    void Sub41300();                                 // 0x00f41300
-    void Sub3cf10(int);                              // 0x00f3cf10
+    void Sub_00f41300();                                 // 0x00f41300
+    void Sub_00f3cf10(int);                              // 0x00f3cf10
     bool f44fe0();                                   // 0x00f44fe0
     void FUN_00f3bc20(uint32_t id);
     void FUN_00f3fd90(uint32_t* pId);                // ScenarioNode_Destroy
@@ -243,7 +243,7 @@ struct Scenario9 {
 void Scenario9::f45fd0(int a, int b, char c)
 {
     if (c == 0)
-        Sub41300();
+        Sub_00f41300();
     f45c30(a, b, 1, 1);
     ((Mgr*)SP_NounManager())->FUN_b22960();
     f45c30(a, b, 0, 0);
@@ -474,7 +474,7 @@ bool Scenario9::f45b50()
         do {
             if (*p == 0) {
                 mField18 = 2;
-                Sub3cf10(1);
+                Sub_00f3cf10(1);
                 return false;
             }
             ++i;

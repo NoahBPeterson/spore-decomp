@@ -102,7 +102,7 @@ class cSPEditorBlock { public:
     Elem* end4cc;      // +0x4CC
 
     void F41080();                                     // 0441080
-    void F40e60(void* p);                              // 0440E60
+    void F_00440e60(void* p);                              // 0440E60
     void CreateRotationRingHandle(int index, uint32_t axisID, uint32_t useDefaultPropID, uint32_t keyPropID,
                                   uint32_t anglePropID, uint32_t offsetPropID, uint32_t scalePropID,
                                   uint32_t hiddenPropID, uint32_t tagPropID, uint32_t instancePropID);  // 04410D0
@@ -114,7 +114,7 @@ void cSPEditorBlock::F41080()
     Elem* it = begin48;
     Elem* end = end4cc;
     for (; it != end; it++) {
-        F40e60(it->p);
+        F_00440e60(it->p);
     }
 }
 

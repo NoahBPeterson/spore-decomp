@@ -218,7 +218,7 @@ struct cSPEditorBlock {
 
     // neighbours (defined in other slices)
     void SetFlag(eBlockFlags flag, bool value);         // 0x00435a10
-    void A48fa0(cSPVector3 pos, bool updatePhysics);    // 0x00448fa0
+    void A_00448fa0(cSPVector3 pos, bool updatePhysics);    // 0x00448fa0
 };
 
 // @ 0x00448380
@@ -384,10 +384,10 @@ void cSPEditorBlock::ClearSymmetryRecursive()
 // @ 0x00448e90
 void cSPEditorBlock::SetPosition(const cSPVector3& pos, bool flag)
 {
-    A48fa0(pos, flag);
+    A_00448fa0(pos, flag);
     if (mEditorModel && mEditorModel->UsingSymmetry()) {
         if (mSymmetricBlock)
-            mSymmetricBlock->A48fa0(cSPVector3(-mPosition[0], mPosition[1], mPosition[2]), flag);
+            mSymmetricBlock->A_00448fa0(cSPVector3(-mPosition[0], mPosition[1], mPosition[2]), flag);
     }
 }
 

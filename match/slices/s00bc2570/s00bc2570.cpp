@@ -40,7 +40,7 @@ extern bool  g_015d8b50;     // 0x15d8b50
 // External callees / singletons.
 // ---------------------------------------------------------------------------
 extern "C" void* __cdecl FUN_01021260();      // GetActivePlanet
-extern "C" int   __cdecl FUN_01021280();      // GetUniverseContext
+extern "C" int   __cdecl FUN_01021080();      // GetUniverseContext
 extern "C" void  __cdecl FUN_01021740(void*);
 extern "C" void* __cdecl operator_new(int size, const char* name, int a, int b,
                                       const char* file, int line);
@@ -270,7 +270,7 @@ int cTimeOfDay::FUN_00bc2b80(void* a)
 // @ 0x00bc2c00 — fetch the day fraction vector if a planet is active.
 bool __stdcall FUN_00bc2c00(void* out)
 {
-    if (FUN_01021280() == 0) {
+    if (FUN_01021080() == 0) {
         cPlanet* p = (cPlanet*)FUN_01021260();
         if (p != 0) {
             float local[3];
@@ -354,7 +354,7 @@ void* cEditorRes::Destroy(char freeIt)
 // @ 0x00bc2f00 — set the day fraction for a planet (scaled).
 void cTimeOfDay::FUN_00bc2f00(float v, void* a)
 {
-    if (FUN_01021280() != 0) return;
+    if (FUN_01021080() != 0) return;
     cPlanet* p = (cPlanet*)FUN_01021260();
     if (!p) return;
     if (mDayLength > g_eps)
@@ -369,7 +369,7 @@ void cTimeOfDay::FUN_00bc2f70(int mode, void* a)
 {
     if (mode == 0) {
         float v = g_thr0;
-        if (FUN_01021280() != 0) return;
+        if (FUN_01021080() != 0) return;
         cPlanet* p = (cPlanet*)FUN_01021260();
         if (!p) return;
         if (mDayLength > g_eps)

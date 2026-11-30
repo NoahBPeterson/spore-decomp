@@ -116,7 +116,6 @@ extern char g_16519a8[];
 extern char g_1651994p[];
 extern int g_165199c;
 extern void* g_165199a0;
-extern char g_16519ac[];
 extern void* g_16519c4;
 extern int g_1667b24;
 extern int g_1668e9c;
@@ -261,7 +260,7 @@ void f_013c0ba0() {
 
 // @ 0x013C0C00
 void f_013c0c00() {
-    HT* h = (HT*)g_16519ac;
+    HT* h = (HT*)g_16519a8;     // the table starts 4 bytes before its mBegin
     h->DoFreeNodes(h->mBegin, (void*)h->mEnd);
     unsigned n = h->mEnd;
     h->mCount = 0;

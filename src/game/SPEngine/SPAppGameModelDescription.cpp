@@ -921,7 +921,7 @@ struct cGameModelEffectCommand_s007d_3930 {
 IStream_s007d_3930* ReadAnimationCurves(IStream_s007d_3930* stream, AnimVec* vec);  // 0x007d40f0 (stays in the slice: not this object's)
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void ReadC10(void* stream, RBTreeFind* tree);  // 0x007d0c10 (stays in the slice: not this object's)
+void Read_007d0c10(void* stream, RBTreeFind* tree);  // 0x007d0c10 (stays in the slice: not this object's)
 
 // @ 0x007d05b0
 void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
@@ -953,7 +953,7 @@ void ReadC80(void* stream, char* p)
     RI32(stream, q + 0x10, 1, 0);
     ((IByteStream*)stream)->ReadAt(q + 0x14, 0x24);
     ((IByteStream*)stream)->ReadAt(q + 4, 0xc);
-    ReadC10(stream, (RBTreeFind*)(p + 0x4c));
+    Read_007d0c10(stream, (RBTreeFind*)(p + 0x4c));
     ((IByteStream*)stream)->ReadAt(p + 0x40, 0xc);
 }
 

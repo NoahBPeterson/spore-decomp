@@ -2,42 +2,42 @@
 
 // @ 0x007537f0
 struct S_007537f0 { int b[1]; };
-struct M_007537f0_007368e7 { void FUN_007368e7(const S_007537f0&); };
-struct C_007537f0 { char pad[788]; M_007537f0_007368e7 m; void FUN_007537f0(S_007537f0); };
-void C_007537f0::FUN_007537f0(S_007537f0 s) { m.FUN_007368e7(s); }
+struct M_007537f0_00753630 { void FUN_00753630(const S_007537f0&); };
+struct C_007537f0 { char pad[788]; M_007537f0_00753630 m; void FUN_007537f0(S_007537f0); };
+void C_007537f0::FUN_007537f0(S_007537f0 s) { m.FUN_00753630(s); }
 
 // @ 0x00a196e0
 struct S_00a196e0 { int b[1]; };
-struct M_00a196e0_c9375ad4 { void FUN_c9375ad4(const S_00a196e0&); };
-struct C_00a196e0 { char pad[16]; M_00a196e0_c9375ad4 m; void FUN_00a196e0(S_00a196e0); };
-void C_00a196e0::FUN_00a196e0(S_00a196e0 s) { m.FUN_c9375ad4(s); }
+struct M_00a196e0_006a2cb0 { void FUN_006a2cb0(const S_00a196e0&); };
+struct C_00a196e0 { char pad[16]; M_00a196e0_006a2cb0 m; void FUN_00a196e0(S_00a196e0); };
+void C_00a196e0::FUN_00a196e0(S_00a196e0 s) { m.FUN_006a2cb0(s); }
 
 // @ 0x00a46150
 struct S_00a46150 { int b[1]; };
-struct M_00a46150_00a3d544 { void FUN_00a3d544(const S_00a46150&); };
-struct C_00a46150 { char pad[12]; M_00a46150_00a3d544 m; void FUN_00a46150(S_00a46150); };
-void C_00a46150::FUN_00a46150(S_00a46150 s) { m.FUN_00a3d544(s); }
+struct M_00a46150_00a460d0 { void FUN_00a460d0(const S_00a46150&); };
+struct C_00a46150 { char pad[12]; M_00a46150_00a460d0 m; void FUN_00a46150(S_00a46150); };
+void C_00a46150::FUN_00a46150(S_00a46150 s) { m.FUN_00a460d0(s); }
 
 // @ 0x00b76ef0
 struct S_00b76ef0 { int b[1]; };
-struct M_00b76ef0_00ae8fe7 { void FUN_00ae8fe7(const S_00b76ef0&); };
-struct C_00b76ef0 { char pad[21736]; M_00b76ef0_00ae8fe7 m; void FUN_00b76ef0(S_00b76ef0); };
-void C_00b76ef0::FUN_00b76ef0(S_00b76ef0 s) { m.FUN_00ae8fe7(s); }
+struct M_00b76ef0_00b76620 { void FUN_00b76620(const S_00b76ef0&); };
+struct C_00b76ef0 { char pad[21736]; M_00b76ef0_00b76620 m; void FUN_00b76ef0(S_00b76ef0); };
+void C_00b76ef0::FUN_00b76ef0(S_00b76ef0 s) { m.FUN_00b76620(s); }
 
 // @ 0x00c77320
 struct S_00c77320 { int b[1]; };
-struct M_00c77320_00c02417 { void FUN_00c02417(const S_00c77320&); };
-struct C_00c77320 { char pad[1688]; M_00c77320_00c02417 m; void FUN_00c77320(S_00c77320); };
-void C_00c77320::FUN_00c77320(S_00c77320 s) { m.FUN_00c02417(s); }
+struct M_00c77320_00c76be0 { void FUN_00c76be0(const S_00c77320&); };
+struct C_00c77320 { char pad[1688]; M_00c77320_00c76be0 m; void FUN_00c77320(S_00c77320); };
+void C_00c77320::FUN_00c77320(S_00c77320 s) { m.FUN_00c76be0(s); }
 
 // @ 0x00cc7f90
 struct S_00cc7f90 { int b[1]; };
-struct M_00cc7f90_00cb4384 { void FUN_00cb4384(const S_00cc7f90&); };
-struct C_00cc7f90 { char pad[8]; M_00cc7f90_00cb4384 m; void FUN_00cc7f90(S_00cc7f90); };
-void C_00cc7f90::FUN_00cc7f90(S_00cc7f90 s) { m.FUN_00cb4384(s); }
+struct M_00cc7f90_00cc7e60 { void FUN_00cc7e60(const S_00cc7f90&); };
+struct C_00cc7f90 { char pad[8]; M_00cc7f90_00cc7e60 m; void FUN_00cc7f90(S_00cc7f90); };
+void C_00cc7f90::FUN_00cc7f90(S_00cc7f90 s) { m.FUN_00cc7e60(s); }
 
 // @ 0x00eb4400
 struct S_00eb4400 { int b[14]; };
-struct M_00eb4400_6924f4f7 { void FUN_6924f4f7(const S_00eb4400&); };
-struct C_00eb4400 { char pad[372]; M_00eb4400_6924f4f7 m; void FUN_00eb4400(S_00eb4400); };
-void C_00eb4400::FUN_00eb4400(S_00eb4400 s) { m.FUN_6924f4f7(s); }
+struct M_00eb4400_00537dc0 { void FUN_00537dc0(const S_00eb4400&); };
+struct C_00eb4400 { char pad[372]; M_00eb4400_00537dc0 m; void FUN_00eb4400(S_00eb4400); };
+void C_00eb4400::FUN_00eb4400(S_00eb4400 s) { m.FUN_00537dc0(s); }

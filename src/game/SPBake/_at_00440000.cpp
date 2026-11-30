@@ -286,7 +286,7 @@ struct cSPEditorBlock_s0044_8380 {
 
     // neighbours (defined in other slices)
     void SetFlag(eBlockFlags flag, bool value);         // 0x00435a10
-    void A48fa0(cSPVector3 pos, bool updatePhysics);    // 0x00448fa0
+    void A_00448fa0(cSPVector3 pos, bool updatePhysics);    // 0x00448fa0
 };
 }
 // ---- items of slice s00448380 end
