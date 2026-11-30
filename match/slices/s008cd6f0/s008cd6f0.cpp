@@ -250,7 +250,8 @@ void Delete_kernClass(kernClass* k)
 // TU-local helper: this (kernSub10*) in ecx, the high key half in dx, the low half on
 // the stack, caller-cleaned.  A same-TU static body lets cl reproduce that convention.
 // 0x008cd610
-static uint16 __declspec(noinline) GetKernSubTable0Value(kernSub10* t, uint16 hi, uint16 lo)
+struct KernReader { uint16 __fastcall Get(uint16 hi, uint16 lo); };
+static __declspec(noinline) uint16 __fastcall GetKernSubTable0Value(kernSub10* t, uint16 hi, uint16 lo)
 {
     uint32 key = ((uint32)hi << 16) | lo;
     kernSubEntry* rec = t->f0c;
@@ -279,7 +280,8 @@ void GetSfntClassKernValue(sfntClass* sfnt, int32 a2, int32 a3, uint16* out1, ui
     kernClass* k = sfnt->kern;
     if (k != NULL) {
         if (k->nTables > 0 && k->tables[0]->version == 0) {
-            v = GetKernSubTable0Value(k->tables[0]->f10, a2, a3);
+            KernReader* r = (KernReader*)&k->tables[0]->f10->mem;
+            v = r->Get(a2, a3);
         }
         *out1 = v;
     }
