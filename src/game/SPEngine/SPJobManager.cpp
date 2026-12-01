@@ -1145,18 +1145,16 @@ bool cJobManager::GetFreeJob(cJob** ppOut)
     mMutex.Lock((unsigned int)&g_MutexFlags);
     cJobData* pJob;
     IntrusiveList* pFree = &mJobs[0];
-    if (pFree->mpPrev == pFree) {
-        void* pMem = EAAllocate(0x50, "App/cJobManager/cJob", 0, 0, 0, 0);
-        pJob = pMem ? new (pMem) cJobData : 0;
-    } else {
+    if (pFree->mpPrev != pFree) {
         IntrusiveList* pNode = pFree->mpNext;
         pNode->mpNext->mpPrev = pFree;
         pFree->mpNext = pNode->mpNext;
-        pJob = (pNode != pFree) ? (cJobData*)pNode : 0;
-        if (pJob != 0) {
-            pNode->mpPrev = 0;
-            pNode->mpNext = 0;
-        }
+        pNode->mpPrev = 0;
+        pNode->mpNext = 0;
+        pJob = (cJobData*)((char*)pNode - 8);
+    } else {
+        void* pMem = EAAllocate(0x50, "App/cJobManager/cJob", 0, 0, 0, 0);
+        pJob = pMem ? new (pMem) cJobData : 0;
     }
     cJob* pOut = 0;
     if (pJob != 0) {
@@ -1261,29 +1259,26 @@ void cJobManager::InsertJobByPriority(IntrusiveList* pList, cJobData* job)
 // @ 0x00690050
 cJobLink* cJobManager::GetFreeLink()
 {
+    cJobLink* link = 0;
     IntrusiveList* pAnchor = &mFreeLinks;
-    // Nodes are appended at the tail (AppendTail), so the free link comes off the tail: the
-    // anchor's mpPrev is the node, and mpNext of that node's predecessor is relinked to the
-    // anchor (`mov 0x4(%edx),%ecx; mov 0x4(%ecx),%esi; mov %edx,(%esi)` at 0x0069008c).
-    if (pAnchor->mpPrev != pAnchor) {
-        IntrusiveList* pNode = pAnchor->mpPrev;
+    if (pAnchor->mpPrev == pAnchor) {
+        link = (cJobLink*)EAAllocate(0x1c, "App/cJobManager/cJobLink", 0, 0, 0, 0);
+        if (link == 0)
+            return link;
+    } else {
+        IntrusiveList* pNode = pAnchor->mpNext;
         IntrusiveList* pPrev = pNode->mpPrev;
         pPrev->mpNext = pAnchor;
         pAnchor->mpPrev = pPrev;
-        if (pNode != pAnchor) {
-            pNode->mpPrev = 0;
-            pNode->mpNext = 0;
-        }
+        pNode->mpPrev = (IntrusiveList*)0;
+        pNode->mpNext = (IntrusiveList*)0;
         return (cJobLink*)pNode;
     }
-    cJobLink* pLink = (cJobLink*)EAAllocate(0x1c, "App/cJobManager/cJobLink", 0, 0, 0, 0);
-    if (pLink) {
-        ((IntrusiveList*)pLink)->mpPrev = 0;
-        ((IntrusiveList*)pLink)->mpNext = 0;
-        pLink->mDependentLink.mpPrev = 0;
-        pLink->mDependentLink.mpNext = 0;
-    }
-    return pLink;
+    link->mpPrev = (cJobLink*)0;
+    link->mpNext = (cJobLink*)0;
+    link->mDependentLink.mpPrev = (JobDependencyNode*)0;
+    link->mDependentLink.mpNext = (JobDependencyNode*)0;
+    return link;
 }
 
 // a scoped lock on the job manager's mutex: locked on construction, unlocked when it goes out of scope (also on
@@ -1458,44 +1453,52 @@ void cJobManager::FailJobDependents(cJobData* job, bool weakOnly)
     IntrusiveList keep;
     IntrusiveList* pList = &job->mDependents;
     while (pList->mpPrev != pList) {
-        IntrusiveList* pNode = pList->mpPrev;
-        cJobData* pDep = (cJobData*)((char*)pNode - 8);
-        cJobLink* pLink = (cJobLink*)pDep;
+        cJobLink* pLink = (cJobLink*)((char*)pList->mpPrev - 8);
         cJobData* dep = pLink->mpDependent;
+        IntrusiveList* pNode = (IntrusiveList*)&pLink->mDependentLink;
         pNode->mpPrev->mpNext = pNode->mpNext;
         pNode->mpNext->mpPrev = pNode->mpPrev;
         pNode->mpNext = 0;
         pNode->mpPrev = 0;
-        if (!pLink->isWeak) {
-            pLink->mpPrev->mpNext = pLink->mpNext;
-            pLink->mpNext->mpPrev = pLink->mpPrev;
-            pLink->mpPrev = 0;
-            pLink->mpNext = 0;
-            AppendTail(&mFreeLinks, (IntrusiveList*)pLink);
+        if (pLink->isWeak) {
+            if (weakOnly) {
+                AppendTail(&keep, pNode);
+            } else {
+                IntrusiveList* pSelf = (IntrusiveList*)pLink;
+                pSelf->mpPrev->mpNext = pSelf->mpNext;
+                pSelf->mpNext->mpPrev = pSelf->mpPrev;
+                pSelf->mpPrev = 0;
+                pSelf->mpNext = 0;
+                AppendTail(&mFreeLinks, pSelf);
+                FailJob(dep);
+            }
+        } else {
+            IntrusiveList* pSelf = (IntrusiveList*)pLink;
+            pSelf->mpPrev->mpNext = pSelf->mpNext;
+            pSelf->mpNext->mpPrev = pSelf->mpPrev;
+            pSelf->mpPrev = 0;
+            pSelf->mpNext = 0;
+            AppendTail(&mFreeLinks, pSelf);
             if (weakOnly) {
                 if (dep->mDependencies.mpPrev == &dep->mDependencies && dep->mStatus == 2)
                     ScheduleJob(dep);
             } else {
                 FailJob(dep);
             }
-        } else if (!weakOnly) {
-            pLink->mpPrev->mpNext = pLink->mpNext;
-            pLink->mpNext->mpPrev = pLink->mpPrev;
-            pLink->mpPrev = 0;
-            pLink->mpNext = 0;
-            AppendTail(&mFreeLinks, (IntrusiveList*)pLink);
-            FailJob(dep);
-        } else {
-            AppendTail(&keep, pNode);
         }
     }
     while (keep.mpPrev != &keep) {
         IntrusiveList* pNode = keep.mpPrev;
+        cJobLink* pLink = (cJobLink*)((char*)pNode - 8);
         pNode->mpPrev->mpNext = pNode->mpNext;
         pNode->mpNext->mpPrev = pNode->mpPrev;
         pNode->mpNext = 0;
         pNode->mpPrev = 0;
-        AppendTail(pList, pNode);
+        IntrusiveList* pMember = (IntrusiveList*)&pLink->mDependentLink;
+        pMember->mpPrev = pList->mpPrev;
+        pMember->mpNext = pList;
+        pList->mpPrev = pMember;
+        pMember->mpPrev->mpNext = pMember;
     }
     for (IntrusiveList* p = keep.mpNext; p != &keep; ) {
         IntrusiveList* pNext = p->mpNext;
@@ -1621,7 +1624,16 @@ void WaitingList2::DoInsertValue(cJob_s0069_07e0** position, cJob_s0069_07e0* co
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
         ::new (mpEnd) cJob_s0069_07e0*(*(mpEnd - 1));
-        memmove(mpEnd - ((mpEnd - 1) - position), position, (size_t)((char*)(mpEnd - 1) - (char*)position));
+        cJob_s0069_07e0** pEndFlag = (cJob_s0069_07e0**)(void*)0;
+        cJob_s0069_07e0** const pSrc = mpEnd - 1;
+        cJob_s0069_07e0** const pDst = position;
+        int nDelta;
+        if (pEndFlag != 0)
+            nDelta = 0;
+        else
+            nDelta = 1;
+        memmove(pDst, pSrc, (size_t)(pEndFlag != 0 ? 0 : (pSrc - pDst) * sizeof(cJob_s0069_07e0*)));
+        (void)nDelta;
         *position = *pValue;
         ++mpEnd;
     } else {
@@ -1969,14 +1981,15 @@ found:
 bool cJobManager_s0069_1680::CancelJob(cJobData_s0069_1680* job, bool wait)
 {
     MutexScopedLock lock(&mMutex);
-    bool result = false;
-    switch (job->mStatus) {
+    MutexScopedLock* pLock;
+    bool result;
+    pLock = &lock;
+    result = false;
+    switch ((job->mStatus) & 7) {
     case 1:
     case 2:
     case 3:
         FailJob(job);
-        // fallthrough
-    case 8:
         result = true;
         break;
     case 4:
@@ -1984,11 +1997,13 @@ bool cJobManager_s0069_1680::CancelJob(cJobData_s0069_1680* job, bool wait)
         FailJobDependents(job, true);
         job->mStatus = 6;
         if (wait)
-            WaitForJobUnderLock(&lock, job);
+            WaitForJobUnderLock(pLock, job);
         break;
     case 6:
         if (wait)
-            WaitForJobUnderLock(&lock, job);
+            WaitForJobUnderLock(pLock, job);
+        break;
+    case 8:
         break;
     default:
         break;
@@ -2054,21 +2069,9 @@ void cJobManager_s0069_1680::DestroyJobThread(cJobThread_s0069_1680* thread)
 // @ 0x006925c0
 bool cJobManager_s0069_25c0::Run(void* a, void* b, void* c)
 {
+    cJobManager_s0069_25c0* const pSelf = this;
     MutexScopedLock_s0069_25c0 lock(&mMutex);
-    return FUN_00691f60(&lock, a, b, c) != 0;
-}
-
-// @ 0x00692640
-void cJobManager::WaitForJob(void* job)
-{
-    MutexScopedLock_s0068_f670 lock(&mMutex);
-    FUN_00692150(&lock, job);
-}
-
-// @ 0x006926b0
-void cJob::Wait()
-{
-    cJobData* p = static_cast<cJobData*>(this);
-    p->mpManager->WaitForJob(p);
-    return;
+    bool bOk = FUN_00691f60(&lock, a, b, c) != 0;
+    (void)pSelf;
+    return bOk;
 }
