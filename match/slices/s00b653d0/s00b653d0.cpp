@@ -251,10 +251,13 @@ void __cdecl FUN_00b65710(float* out, float* in)
 // ===========================================================================
 // @ 0x00B65820
 // ===========================================================================
+extern "C" const float g_1464940;
+
 void __cdecl FUN_00b65820(int param_1, float* param_2)
 {
-    float sq = (param_2[0] * param_2[0] + param_2[1] * param_2[1]) + param_2[2] * param_2[2];
-    if (*(float*)0x1464940 <= sq) {
+    float sq = param_2[0] * param_2[0] + param_2[1] * param_2[1] + param_2[2] * param_2[2];
+    if (sq < g_1464940) {
+    } else {
         int local[2];
         int* r0 = ((Obj103*)param_1)->FUN_00496140(local, 0);
         if (*r0 == 3) {
@@ -354,7 +357,7 @@ void C103::FUN_00b659f0(int* param_2, int* g1, float* pt)
         float dz = *(float*)((char*)param_2 + 0x18) - pt[2];
         float dx = *(float*)((char*)param_2 + 0x10) - pt[0];
         float dy = *(float*)((char*)param_2 + 0x14) - pt[1];
-        float n[4];
+        __declspec(align(16)) float n[4];
         FUN_00b65710(n, pt);
         float dot = (n[0] * dx + n[1] * dy) + n[2] * dz;
         if (pt[4] >= dot && dot >= pt[5]) {

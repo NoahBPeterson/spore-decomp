@@ -239,18 +239,22 @@ void FillEltIndices(int count, cEltArrayRef* dst, int start, int base)
 // ---------------------------------------------------------------------------
 void CopyEltRange(cEltArrayRef* src, int sIdx, int eIdx, cEltArrayRef* dst, int* out)
 {
-    int n = eIdx - sIdx;
     char* s = (char*)src->mData + src->mEltStride * sIdx;
     char* d = (char*)dst->mData + dst->mEltStride * *out;
+    int n = eIdx - sIdx;
     if (src->mEltSize == src->mEltStride && dst->mEltSize == dst->mEltStride) {
         memcpy(d, s, src->mEltSize * n);
         *out += n;
         return;
     }
-    for (int i = 0; i < n; ++i) {
-        memcpy(d, s, src->mEltSize);
-        d += dst->mEltStride;
-        s += src->mEltStride;
+    int i = n;
+    if (i > 0) {
+        i = n;
+        do {
+            memcpy(d, s, src->mEltSize);
+            d += dst->mEltStride;
+            s += src->mEltStride;
+        } while (--i);
     }
     *out += n;
 }
@@ -363,10 +367,29 @@ struct cMDSection {
     int          mNumVertices;                                                // +0x10
     fixed_vector_base<cMDFormatEntry, 6> mFormat;                             // +0x14
     fixed_vector_base<cEltArrayRef, 3>   mEltIndices;                         // +0x44
-    cMDSection() : mNumVertices(0) {}
+    cMDSection();
     ~cMDSection();                                                            // 0x0041f940
     cMDSection(const cMDSection& o);                                          // 0x0042cba0
 };
+
+// @ 0x0041f960 (inlined): default cMDSection, the `value` resize passes to DoInsertValues.
+cMDSection::cMDSection()
+{
+    cEltArrayRef& indices = mVertIndices;
+    indices.mNumElts = 0;
+    indices.mEltSize = 0;
+    indices.mEltStride = 0;
+    fixed_vector_base<cMDFormatEntry, 6>& format = mFormat;
+    fixed_vector_base<cEltArrayRef, 3>& elts = mEltIndices;
+    format.mpBegin = (cMDFormatEntry*)format.mBuffer;
+    format.mpEnd = format.mpBegin;
+    format.mpCapacity = format.mpBegin + 6;
+    format.mpPoolBegin = format.mBuffer;
+    elts.mpBegin = (cEltArrayRef*)elts.mBuffer;
+    elts.mpEnd = elts.mpBegin;
+    elts.mpCapacity = elts.mpBegin + 3;
+    elts.mpPoolBegin = elts.mBuffer;
+}
 
 // ---------------------------------------------------------------------------
 // @ 0x0071f410
@@ -470,11 +493,12 @@ void SectionVec::DoInsertValues(cMDSection* position, unsigned n, const cMDSecti
 // ---------------------------------------------------------------------------
 void SectionVec::resize(unsigned n)
 {
-    if (n > (unsigned)(mpEnd - mpBegin)) {
+    if (n > (unsigned)size()) {
         cMDSection value;
         DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
     } else {
-        erase(mpBegin + n, mpEnd);
+        cMDSection* first = mpBegin + n;
+        erase(first, mpEnd);
     }
 }
 

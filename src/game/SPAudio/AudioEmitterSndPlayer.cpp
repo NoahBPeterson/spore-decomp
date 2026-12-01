@@ -256,11 +256,13 @@ struct EmitterSndPlayer_s00a1_2f90 {
 uint32_t BitGetter::GetBits(uint32_t n)
 {
     uint32_t result = 0;
-    if (n != 0) {
+    if (n > 0) {
         do {
             uint32_t pos = mBitPosition;
             uint32_t avail = 8 - (pos & 7);
-            uint32_t take = avail > n ? n : avail;
+            uint32_t take = avail;
+            if (take > n)
+                take = n;
             uint8_t  b = mpBitBuffer[pos >> 3];
             result = ((b >> (8 - (pos & 7) - take)) & ((1u << take) - 1)) | (result << take);
             mBitPosition = pos + take;
@@ -1059,20 +1061,18 @@ bool EmitterSndPlayer_s00a1_2260::Load()
             sys, m + 0xcf0, m + 0x380, m + 0x378))
         return false;
 
-    uint32_t key[3];
-    key[1] = *(uint32_t*)(m + 0xcf4);
-    key[0] = *(uint32_t*)(m + 0xcf0);
-    key[2] = *(uint32_t*)(m + 0xcf8);
-    key[1] = 0x1eef63a;
+    struct LKey { uint32_t a, b, c; };
+    LKey key = *(LKey*)(m + 0xcf0);
+    key.b = 0x1eef63a;
     void* sys2 = f_00a206f0_GetSystemAT();
     bool streamed =
-        ((int(__thiscall*)(void*, void*))VtOf(sys2)[0x188 / 4])(sys2, key) != 0;
+        ((int(__thiscall*)(void*, void*))VtOf(sys2)[0x188 / 4])(sys2, &key) != 0;
     *(uint8_t*)(m + 0x388) = streamed;
     if (!streamed) return true;
 
     {
-        ((SysGlobal_s00a1_2260*)f_00a206f0_GetSystemAT())->Apply(key);
-        key[1] = 0x42c9cbb;
+        ((SysGlobal_s00a1_2260*)f_00a206f0_GetSystemAT())->Apply(&key);
+        key.b = 0x42c9cbb;
 
         void* s4 = f_00a206f0_GetSystemAT();
         if (*(void**)(m + 0x37c)) {
@@ -1086,7 +1086,7 @@ bool EmitterSndPlayer_s00a1_2260::Load()
             ((void(__thiscall*)(void*))VtOf(p)[0x4 / 4])(p);
         }
         ((bool(__thiscall*)(void*, void*, void*, void*))VtOf(s4)[0x194 / 4])(
-            s4, key, m + 0x384, m + 0x37c);
+            s4, &key, m + 0x384, m + 0x37c);
     }
     return true;
 }

@@ -323,7 +323,7 @@ void FUN_00ec2e30(void* c, int a2, int a3, int a4, int a5, PickupState* t)
     if (t->anim != 0 && FUN_00c0f8f0(c, t->anim) == -1 && t->anim != 0) {
         int q = (int)VP1(t->anim, 0xb8, 0x398420d);
         if (q != 0 && *(int*)(q + 0x108) == (int)c) {
-            int linked = *(int*)(q + 0x108);
+            int linked = *(volatile int*)(q + 0x108);
             if (linked != 0) {
                 *(int*)(q + 0x108) = 0;
                 V0((void*)linked, 4);
