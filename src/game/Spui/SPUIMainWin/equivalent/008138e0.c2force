@@ -1,0 +1,2 @@
+# 0x008138e0: c2's choices that make cl 15.00 build retail's bytes from SPUIMainWin.cpp (tools/c2force/c2force.py)
+order ?ShutdownStringFactories@MainWin_s0081_33f0@@QAE_NXZ 3 1 < 2

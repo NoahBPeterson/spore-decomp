@@ -439,7 +439,7 @@ bool __stdcall MainWin::KeyHandler(int, int key, int kind) {
 }
 
 // ---- DoMessage 0x813e70 ----
-__forceinline int TruncToInt(float f) { __asm cvttss2si eax, f }
+#include "sse_helpers.h"
 inline void* operator new(unsigned int, void* p) { return p; }
 struct IM { virtual void m0(); virtual void AddRef(); virtual void Release(); };
 struct MRC : IM {
@@ -452,7 +452,7 @@ struct HMsg : MRC { uint32_t flags; __forceinline HMsg(uint32_t i) : MRC(i), fla
 void MainWin::DoMessage(UIMsg* msg) {
     SW* s = &sw;
     long long el = s->GetElapsedTimeFloat();
-    int t = TruncToInt((float)el * s->scale);
+    int t = SseTruncToInt((float)el * s->scale);
     unsigned delta = t - i248;
     i248 = t;
     i24c = 0;
@@ -473,10 +473,10 @@ void MainWin::DoMessage(UIMsg* msg) {
             m.id = 0x255abf5;
             m.vtbl = vtbl_BehaviorMessage;
             _InterlockedExchange(&m.rc, 0);
-            bool on = msg->target == (void*)static_cast<WinV*>(this);
             m.vtbl = vtbl_MessageBasicRC5;
-            m.f08 = on ? 1u : 0u;
             m.f38 = 0;
+            bool on = msg->target == (void*)static_cast<WinV*>(this);
+            m.f08 = on ? 1u : 0u;
             MS()->Send(m.id, &m, 0);
             void* p = FUN_0067cab0();
             if (p) ((Fn801410*)p)->FUN_00801410(on);
@@ -490,8 +490,8 @@ void MainWin::DoMessage(UIMsg* msg) {
     }
     if (mp268) {
         if (((XK1*)mp268)->x0e() != g_DAT_01545184 && msg->id == 0xb && msg->target != (void*)static_cast<WinV*>(this) && msg->kind == 1) {
-            *(int*)fl = 0;
-            fl[4] = 0;
+            int zero = 0;
+            for (int k = 0; k < 5; ++k) fl[k] = (uint8_t)zero;
         }
     }
     FUN_00950bb0(msg);
