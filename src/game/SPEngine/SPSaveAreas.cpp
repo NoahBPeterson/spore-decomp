@@ -429,6 +429,7 @@ struct PropListFn6 {
 extern PropListFn6* g_appProps6;   // 0x15fd918
 struct WStr6 {
   wchar_t* b; wchar_t* e; wchar_t* cap; void* alloc;
+  WStr6() : b(0), e(0), cap(0) {}
   void Init(const wchar_t* s);   // 0x00579a90
   int rfind(wchar_t c, int pos);   // 0x0041dfc0
   void push_back(wchar_t c);   // 0x004f6510
@@ -1204,16 +1205,14 @@ done:;
 bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res)
 {
   if (res == 0) return false;
-  ResMgr6* mgr = GetResMgr6();
-  WStr6 str;
   Key3 k;
-  int dot;
   k.inst = key->inst;
   k.type = key->type;
   k.group = key->group;
-  str.b = str.e = str.cap = 0;
+  WStr6 str;
   str.Init(name);
-  dot = str.rfind(L'.', -1);
+  ResMgr6* mgr = GetResMgr6();
+  int dot = str.rfind(L'.', -1);
   Res6* r2 = 0;
   if (res->GetKind() == 0x34728492) {
     k.group = res->GetGroup();

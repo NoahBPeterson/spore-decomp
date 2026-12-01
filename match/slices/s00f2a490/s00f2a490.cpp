@@ -553,6 +553,8 @@ struct BigObj {
 
 // @ 0x00f2b040
 int BigObj::collect(int vec, int key, int arg4)
+
+
 {
     int count = 0;
     if (vec)
@@ -564,13 +566,15 @@ int BigObj::collect(int vec, int key, int arg4)
         if ((count < 1 || (char)arg4 == 0) && FUN_00f27990((int)p, key)) {
             if (vec) {
                 IntVec* v = (IntVec*)vec;
-                uint32_t* e = v->mpEnd;
-                if (e < v->mpCapacity) {
-                    v->mpEnd = e + 1;
-                    if (e) *e = (uint32_t)(int)p;
+                uint32_t value = (uint32_t)(int)p;
+                uint32_t* q = v->mpEnd;
+                if (q < v->mpCapacity) {
+                    v->mpEnd = q + 1;
+                    if (q) {
+                        *q = value;
+                    }
                 } else {
-                    uint32_t value = (uint32_t)(int)p;
-                    v->DoInsertKey4(e, value);
+                    v->DoInsertKey4(q, value);
                 }
             }
             ++count;
@@ -585,12 +589,14 @@ int BigObj::collect(int vec, int key, int arg4)
                 if (FUN_00f27990((int)(e - 0x50), key)) {
                     if (vec) {
                         IntVec* v = (IntVec*)vec;
+                        uint32_t value = (uint32_t)(int)(e - 0x50);
                         uint32_t* q = v->mpEnd;
                         if (q < v->mpCapacity) {
                             v->mpEnd = q + 1;
-                            if (q) *q = (uint32_t)(int)(e - 0x50);
+                            if (q) {
+                                *q = value;
+                            }
                         } else {
-                            uint32_t value = (uint32_t)(int)(e - 0x50);
                             v->DoInsertKey4(q, value);
                         }
                     }
@@ -601,12 +607,14 @@ int BigObj::collect(int vec, int key, int arg4)
                 if (FUN_00f27990((int)(e - 0x28), key)) {
                     if (vec) {
                         IntVec* v = (IntVec*)vec;
+                        uint32_t value = (uint32_t)(int)(e - 0x28);
                         uint32_t* q = v->mpEnd;
                         if (q < v->mpCapacity) {
                             v->mpEnd = q + 1;
-                            if (q) *q = (uint32_t)(int)(e - 0x28);
+                            if (q) {
+                                *q = value;
+                            }
                         } else {
-                            uint32_t value = (uint32_t)(int)(e - 0x28);
                             v->DoInsertKey4(q, value);
                         }
                     }
@@ -618,12 +626,14 @@ int BigObj::collect(int vec, int key, int arg4)
                 if (FUN_00f27990((int)e, key)) {
                     if (vec) {
                         IntVec* v = (IntVec*)vec;
+                        uint32_t value = (uint32_t)(int)e;
                         uint32_t* q = v->mpEnd;
                         if (q < v->mpCapacity) {
                             v->mpEnd = q + 1;
-                            if (q) *q = (uint32_t)(int)e;
+                            if (q) {
+                                *q = value;
+                            }
                         } else {
-                            uint32_t value = (uint32_t)(int)e;
                             v->DoInsertKey4(q, value);
                         }
                     }

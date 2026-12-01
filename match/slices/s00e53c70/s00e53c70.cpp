@@ -48,7 +48,7 @@ struct cCellLookup18 {
 };
 
 static inline void* CellById(int id) {
-  return ((cCellLookup18*)((char*)&g_16b3c04 + 0x1c))->Get(id);
+  return ((cCellLookup18*)(g_16b3c04 + 0x1c))->Get(id);
 }
 
 __declspec(noinline) void FUN_00e53f70();                         // 0x00e53f70 allocate cell UI windows
@@ -184,9 +184,8 @@ bool FUN_00e53c70(float f) {
 
 // @ 0x00e53d50
 bool FUN_00e53d50(float a, float b) {
-  cCellManager18* mgr = (cCellManager18*)g_16b3c04;
-  cCell18* x = (cCell18*)CellById(mgr->mMedalCellId);
-  cCell18* y = (cCell18*)CellById(mgr->mMissionCellId);
+  cCell18* x = (cCell18*)CellById(((cCellManager18*)g_16b3c04)->mMedalCellId);
+  cCell18* y = (cCell18*)CellById(((cCellManager18*)g_16b3c04)->mMissionCellId);
   if (!x || !y) return false;
   if (a < 8.0f) x->mbMedalShown = 1;
   if (a < 4.0f) y->mbMedalShown = 1;
@@ -591,7 +590,7 @@ void FUN_00e548d0() {
     obj->mRefCount = n;
     if (n == 0) {
       obj->mRefCount = 1;
-      (*(void(__thiscall**)(void*, int))((char*)Vt(obj) + 0))(obj, 1);
+      (*(void(__thiscall**)(void*, int))Vt(obj))(obj, 1);
     }
   }
   g_pCell->mGrid.Destroy();
@@ -626,21 +625,21 @@ struct RenderParams18 {
   unsigned z;         // +0x0c
 };
 struct RenderArg18 {
-  unsigned viewer;    // +0x00 cViewer address
+  cViewer18* viewer;  // +0x00 cViewer address
   unsigned x;         // +0x04
   unsigned y;         // +0x08
   unsigned z;         // +0x0c
 };
+// @ 0x00e54ab0
 void __stdcall FUN_00e54ab0(void* a, void* b, RenderParams18* c, void* d) {
   (void)b;
-  unsigned local14 = 0xffffffff;
-  unsigned local18 = 0xffffffff;
+  unsigned local14[2] = { 0xffffffffu, 0xffffffffu };
   void* s = FUN_0067dd40();
-  (*(void(__thiscall**)(void*, int, void*, int, void*))((char*)Vt(s) + 0xa8))(s, 0, &local14, 0, &local14);
-  g_16b42b8.SetRaster(&local18, 1);
+  (*(void(__thiscall**)(void*, int, void*, int))((char*)Vt(s) + 0xa8))(s, 0, local14, 0);
+  g_16b42b8.SetRaster(local14, 1);
   g_16b42b8.Clear(7);
   RenderArg18 ra;
-  ra.viewer = 0x16b42b8;
+  ra.viewer = &g_16b42b8;
   ra.x = c->x;
   ra.y = c->y;
   ra.z = c->z;
