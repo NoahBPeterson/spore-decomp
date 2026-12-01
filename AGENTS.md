@@ -139,6 +139,33 @@ no match). You can run the same check locally (below) before you open the pull r
 Keep experiments (test files, notes, listings) in `work/scratch/`: `work/` is ignored by git, so nothing there ends
 up in your pull request by accident.
 
+## Phase 2: source that reads like the original
+
+A byte-exact function can still read like machine code. The site's
+[Burndown](https://noahbpeterson.github.io/spore-decomp/burndown.html) page counts what is left in `src/game`: local
+copies of real classes, stand-in types (`cWidget_s00a7_a580`, structs with `pad` / `unk` filler) and the casts that
+reach them, raw byte offsets, placeholder names, machine variable names, functions in `_at_<address>.cpp` placeholder
+files, and functions whose source is still only in `match/slices`. Its leaderboard credits what each merged pull
+request lowers. `match/slices` is where any source that matches counts first; phase 2 work happens in `src/game`.
+
+1. **Pick a file.** `.venv/bin/python tools/contrib/task.py --phase2` lists the files in `src/game` with the least
+   work first, in your own order, with files that hold a claimed function hidden. `--focus copies` (or `address`,
+   `partial`, `vcasts`, `offsets`, `names`, `locals`, `at`) lists one kind. Claim the file as for a function: a draft
+   pull request titled with the file's path.
+2. **Read it.** `task.py --phase2 src/game/<dir>/<file>.cpp` names its stand-in types and ranks its functions by
+   raw offsets, placeholder names and machine variable names.
+3. **Fix it, in this order** (each step makes the next cheaper): delete each local copy of a real class and
+   `#include` its header from `src/game/include`; replace stand-ins with the real class (its vtable, its callers and
+   the development build's types say which), adding members the header lacks; then write members for byte offsets,
+   and real names for placeholder and machine names (`symbols/` holds the names recovered so far).
+4. **Keep every function byte-exact.** `.venv/bin/python tools/ci/gate.py <the file's manifest.txt>
+   [equivalent.txt]` must still pass. When removing a copy changes the bytes, the copy and the header disagree on a
+   layout: the header is the one to fix (see "Everything else is fair game"), and the pull request says what changed.
+5. **Open the pull request.** `python3 tools/ci/readability.py origin/main HEAD` shows what it lowers; a pull request
+   that lowers that total and raises no function passes as a cleanup. Type fixes the counter cannot see (a copy
+   replaced by its header, a stand-in replaced by its class) need `cleanup-approved`: say what you replaced in the
+   description and a maintainer adds the label.
+
 ## Everything else is fair game
 
 To match your function you may change **any other function, source file, header, constructor, class layout, struct

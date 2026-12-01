@@ -17,6 +17,11 @@ current source of the function, and what to do next.  Needs only the repo: no ga
       --by size: smallest first.
       Functions in an open pull request are hidden (claims.txt, below); --show-claimed lists them, marked.
 
+  --phase2 [--focus KIND] [--limit N]  /  --phase2 FILE
+      phase 2 (source that reads like the original): files in src/game ranked by local copies of real classes,
+      stand-in types, raw byte offsets and placeholder names, the counts on the site's Burndown page; least work first,
+      in your own order. With FILE: its stand-in types and each function's counts (tools/contrib/phase2.py).
+
 Claims: https://raw.githubusercontent.com/NoahBPeterson/spore-decomp/claims/claims.txt lists every function an open
 pull request works on (refreshed when a pull request changes, and every 30 minutes). Open a draft pull request early,
 titled with the address, and your function drops out of everybody else's list. A claim with no update for 7 days is
@@ -457,7 +462,24 @@ def main():
     ap.add_argument("--category", choices=CATEGORIES, help="with --list: only notes that start with this word")
     ap.add_argument("--show-equivalent", action="store_true",
                     help="with --list: also list functions already proven equivalent (tools/contrib/prove.py)")
+    ap.add_argument("--phase2", nargs="?", const="", metavar="FILE",
+                    help="phase 2 work (readable source): files in src/game ranked by stand-in types, raw offsets and "
+                         "placeholder names (tools/contrib/phase2.py); with FILE, that file's details")
+    ap.add_argument("--focus", help="with --phase2: only files with this count (copies, address, partial, vcasts, "
+                                    "offsets, names, locals, at)")
+    ap.add_argument("--limit", type=int, default=40, help="with --phase2: rows shown (default 40)")
     a = ap.parse_args()
+    if a.phase2 is not None:
+        import phase2 as P2
+        if a.phase2:
+            P2.one(a.phase2)
+            return 0
+        if a.focus and a.focus not in P2.FOCUS:
+            ap.error("--focus: one of " + ", ".join(P2.FOCUS))
+        cl = claims()
+        live = {va: c for va, c in (cl or {}).items() if not stale(c)}
+        P2.listing(a.focus, a.seed if a.seed is not None else my_seed(), a.limit, live, a.show_claimed)
+        return 0
     if a.list:
         skip, have = blocked(), marked()
         # left out: sources that do not compile on a clean clone (blocked.txt). Functions with no source yet are listed
