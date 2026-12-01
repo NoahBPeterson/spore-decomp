@@ -104,7 +104,8 @@ no match). You can run the same check locally (below) before you open the pull r
    `UNKNOWN` means no layer could decide; that is not a verdict on your code. Layers that need extra installs
    (angr, Docker for DDEC) are skipped with a message when missing; see `tools/equiv/LAYERS.md`.
    **c2force-equivalent** (cl 15.00 only) is the third kind. When the only differences left are c2's choices
-   (which register a value gets, a scratch-register pick, the order of independent instructions, a stack slot),
+   (which register a value gets, a scratch-register pick, the order of independent instructions, a stack slot or
+   the frame's colour order, whether a value is spilled to memory, an operand swap, a cross-block merge),
    c2force (vs2005-cpp's `tools/c2force.py`, doc `docs/c2/c2force.md`; derivation is not in the public c2scope release
    yet) names those choices in a short directive file: a compile with a patched c2.dll that takes them builds retail's exact bytes. Every directive is
    checked where c2 makes the choice (a register the value's live range may hold, a slot no live element uses, an

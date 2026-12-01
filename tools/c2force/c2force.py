@@ -17,8 +17,15 @@ usage: c2force.py setup                       build work/toolchain/vc9sp1-force 
 The directive file is c2force's C2FORCE format (vs2005-cpp / c2scope docs/c2/c2force.md):
     reg     FUNC VAR[#k] REG          a Color web (regs row name: `i`, `t1009`, `self`) gets REG
     slot    FUNC VAR OFF              frame element VAR (`_x$802`, `$T815`, `tv12`) at offset OFF
+    corder  FUNC A < B [< ..]         frame elements A, B .. take colours in that order; cwidth FUNC VAR N gives VAR
+                                      N bytes; csplit FUNC VAR / cjoin FUNC A B change which elements share a colour
     scratch FUNC tN[#k] REG [keep]    RegAssign's pick for temp tN
-    order   FUNC R L1 < L2 [< ..]     scheduling region R issues DAG nodes L1, L2 .. in that order
+    spill   FUNC VAR[#k]              SpillObvious keeps the web in memory; unspill keeps one c2 spilled in a register
+    swap    FUNC K                    the K-th operand sort puts its first two operands the other way round (sswap)
+    order   FUNC R L1 < L2 [< ..]     scheduling region R issues DAG nodes L1, L2 .. in that order (hold: an order
+                                      chain that holds a later node back while an earlier one is not ready)
+    tailmerge FUNC L<a>,L<b>[#k] on|off, codemotion FUNC L<a>[#k] on|off, blockmove / headmerge / ftail / crossjump
+    FUNC L<a>[#k] off                 cross-block placement (c2force.md "Flow")
 FUNC is c2's name of the function (`@FUN_0060c6d0@12`, `?f@C@@QAEXH@Z`). Deriving directives needs the traced
 compiler's analysis tools (c2scope: `tools/c2force.py --asm-vs ORIG.s --write-directives F.c2force`); this file only
 replays them.
@@ -35,7 +42,7 @@ TC = os.path.join(ROOT, "work", "toolchain")
 STOCK_BIN = os.path.join(TC, "vc9sp1", "VC", "bin")
 FORCE_BIN = os.path.join(TC, "vc9sp1-force", "bin")
 DLL_SRC = os.path.join(HERE, "c2trace.c")
-VERSION = "1"            # bump when the patch or the config below changes: setup then rebuilds
+VERSION = "2"            # bump when the patch or the config below changes: setup then rebuilds
 
 # cl 15.00.30729.01's c2.dll (tools/ci/toolchain.sha256) and where the loader cave goes (c2scope
 # tools/c2builds/15.00.30729.1.json, key "patch"): .text has 0x40 zero bytes at RVA 0x2164c0, file offset - 0xc00.
@@ -45,25 +52,84 @@ CAVE_RVA, TEXT_VSIZE, ENTRY_RVA, IAT_LOADLIBRARYA, FILE_DELTA = 0x2164C0, 0x2154
 # The decision points (c2scope docs/c2/c2force.md; table key "force" of the same build file): hook RVA, the bytes
 # of whole instructions the detour displaces, and the config line the DLL reads for it.
 CFG = """\
-# c2force decision points for c2.dll 15.00.30729.01 (tools/c2force/c2force.py)
+# c2force decision points for c2.dll 15.00.30729.01, as c2scope 11354c5 tools/c2trace.py write_cfg writes them for a
+# forced compile (its trace probes left out): reg, slot, colour (corder / cwidth / csplit / cjoin), scratch, spill /
+# unspill, swap, the flow points, order / hold (x87 picks: fsched2)
 set curfunc 51258400
 set base 51030000
-# ChoosePhysReg after the pick loop, before gr.color is written (reg)
-hook 0 371d1 6 0
-fpoint 0 ebp+8 ebp-4
+# the build's tables (gdump / gnew / grhash: a web's name, which reg / spill / unspill lines match)
+set ehop 326
+set fename 1
+set gdump 1
+set gnew 512582c8
+set grhash 5125b9c0
+set opname 5103eb78
+set regname 51040080
+set ulabop 34b
+# @SpillObvious@16+so
+hook 0 33b42 6 0
+fsp 0 eax
+# 510671d1
+hook 1 371d1 6 0
+fpoint 1 ebp+8 ebp-4
 set regavail 51255a3c
-# ColorStackElements' exit, after FixOffsetsForEbpAdj (slot)
-hook 1 10a0dc 5 0
-fslot 1 51255af8 51255af0 51255aec 51255ae8 51255ae4 51253cf4 48 b0 100 52 5c 1 51254334
-# RegAssign's preference test (scratch)
-hook 2 f8987 5 0
-fscratch 2 edi ebp+8 51255d58 51255a3c 51255be8 51250640 512558a0 512536a0
-# SchSelectInstrs' pick, SchSchedGraph's region count (order)
-hook 3 1aa323 6 0
-fsched 3 4 51255bc4 51255ba8 51255ba4 3a 3e 40
-hook 4 1aa06c 6 0
+# ?ColorStackElements@@YIXPAUtagFUNC@@HPAUtagBV@@@Z+0x7bc
+hook 2 10a0dc 5 0
+fslot 2 51255af8 51255af0 51255aec 51255ae8 51255ae4 51253cf4 48 b0 100 52 5c 1 51254334
+# ?ColorStackElements@@YIXPAUtagFUNC@@HPAUtagBV@@@Z+0x461
+hook 3 109d81 8 0
+fcolour 3 51255af4 ebp-20
+# ?colorElemental@@YIHPAUtagSYM@@HH@Z+0x5
+hook 4 10a145 7 0
+fcelem 4 s2 s1 g51255af4
+# @RegAssign@8+0xd7
+hook 5 f8987 5 0
+fscratch 5 edi ebp+8 51255d58 51255a3c 51255be8 51250640 512558a0 512536a0
+# ?OptLeftWeightTree@@YIPAUtagTUPLE@@PAU1@@Z+0x197
+hook 6 d3977 5 0
+i 5 3 0 d3a70
+fswap 6 ebx 7 5000
+# ?OptLeftWeightTree@@YIPAUtagTUPLE@@PAU1@@Z+0x188
+hook 7 d3968 5 0
+# ?FgDoCommonTailMerge@@YIHPAUtagFUNC@@PAUtagTUPLE@@1KPAH@Z
+hook 8 4d2b0 5 0
+fflow 8 1 -1 edx ecx -
+# ?FgDoCommonTailMerge@@YIHPAUtagFUNC@@PAUtagTUPLE@@1KPAH@Z+0x20d
+hook 9 4d4bd 7 0
+fflow 9 2 -1 ebp-5c - -
+# ?FgDoCommonTailMerge@@YIHPAUtagFUNC@@PAUtagTUPLE@@1KPAH@Z+0x359
+hook 10 4d609 7 0
+fflow 10 3 -1 ecx edi -
+# @FgCodeMotion@4+0x584
+hook 11 4e2a4 9 0
+i 2 0 0 0
+i 2 1 15 4e22a
+i 5 0 0 0
+fflow 11 4 -1 edi eax s3
+# ?FgCanMoveCode@@YIPAUtagTUPLE@@PAU1@0PAUtagFUNC@@@Z
+hook 12 4e3f0 5 0
+fflow 12 5 4 eax edi -
+# ?FgTryHeadMerge@@YIHPAUtagTUPLE@@PAUtagFGDAGGRAPH@@1PAH@Z
+hook 13 4b440 5 0
+fflow 13 6 12 s1 - -
+# ?FgDoCommonHeadMerge@@YIHPAUtagTUPLE@@0@Z
+hook 14 4dac0 5 0
+fflow 14 7 8 s1 s2 -
+# ?FgTryTailMerge@@YIHPAUtagTUPLE@@PAUtagFGDAGGRAPH@@1PAH@Z
+hook 15 4ab10 5 0
+fflow 15 8 12 s1 - -
+# ?FgCrossJumpRemove@@YIPAUtagTUPLE@@PAU1@@Z
+hook 16 4b060 5 0
+fflow 16 9 4 s1 - -
+# @SchSelectInstrs@4+0xc3
+hook 17 1aa323 6 0
+fsched 17 18 51255bc4 51255ba8 51255ba4 3a 3e 40
+fsched2 51237940 0 51253d10 0 esi 5125585c ebx ebp-c
+# @SchSchedGraph@4+0x2c
+hook 18 1aa06c 6 0
 """
-KINDS = ("reg", "slot", "scratch", "order")
+KINDS = ("reg", "slot", "corder", "cwidth", "csplit", "cjoin", "scratch", "spill", "unspill", "swap", "sswap", "order",
+         "hold", "tailmerge", "codemotion", "blockmove", "headmerge", "ftail", "crossjump")
 
 
 def sha256(path):
@@ -158,7 +224,7 @@ def cl(args, bindir, env=None, cwd=None):
 
 
 def read_directives(path):
-    """[(kind, func, rest)] of a directive file; SystemExit on a line that is not one of the four kinds."""
+    """[(kind, func, rest)] of a directive file; SystemExit on a line of another kind (KINDS)."""
     out = []
     for n, line in enumerate(open(path), 1):
         s = line.split("#", 1)[0].strip()
@@ -226,9 +292,11 @@ def directive_report(text):
         if m:
             read[int(m.group(1))] = m.group(2)
             continue
-        m = re.match(r"# c2force (\d+) (applied|same|refused|PARTLY)\b(.*)", line)
-        if m:
-            seen.setdefault(int(m.group(1)), []).append(m.group(2) + m.group(3))
+        # applied / same / refused / PARTLY, and the kinds that log their own word (spill / unspill / held / kept)
+        m = re.match(r"# c2force (\d+) (\w+)\b(.*)", line)
+        if m and m.group(2) not in ("directive", "bad"):
+            w = "applied" if m.group(2) in ("spill", "unspill", "held", "hold") else m.group(2)
+            seen.setdefault(int(m.group(1)), []).append(w + m.group(3))
     return read, seen
 
 
@@ -277,7 +345,7 @@ def verify(src, sym, va, flags, directives, fp, fps=None, verbose=False, keep=No
     if verbose:
         for n in sorted(read):
             log("  %d %-60s %s" % (n, read[n][:60], "; ".join(sorted(set(x.split()[0] for x in seen.get(n, [])))) or
-                                   ("issue order (see the log)" if read[n].startswith("order") else "not reached")))
+                                   ("issue order (see the log)" if read[n].startswith(("order", "hold")) else "not reached")))
     if st != "PASS":
         return "the forced build does not match retail: %s" % st, info
     if info["refused"]:
@@ -331,19 +399,19 @@ def minimize(src, sym, flags, directives, fp, log=print):
         else:
             i += 1
     for i, l in enumerate(lines):
-        m = re.match(r"order (\S+) (\d+) (.*)", l)
+        m = re.match(r"(order|hold) (\S+) (\d+) (.*)", l)
         if not m:
             continue
-        nodes = [x.strip() for x in m.group(3).split("<")]
+        nodes = [x.strip() for x in m.group(4).split("<")]
         j = 0
         while j < len(nodes) and len(nodes) > 2:
             short = nodes[:j] + nodes[j + 1:]
-            trial = lines[:i] + ["order %s %s %s" % (m.group(1), m.group(2), " < ".join(short))] + lines[i + 1:]
+            trial = lines[:i] + ["%s %s %s %s" % (m.group(1), m.group(2), m.group(3), " < ".join(short))] + lines[i + 1:]
             if forced_matches(src, sym, flags, trial, fp):
                 nodes, lines = short, trial
             else:
                 j += 1
-        if nodes != [x.strip() for x in m.group(3).split("<")]:
+        if nodes != [x.strip() for x in m.group(4).split("<")]:
             log("  shortened: %s\n          -> %s" % (l, lines[i]))
     return lines
 
