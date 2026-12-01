@@ -7,6 +7,8 @@
 #include "EA/Swarm/cVisualEffect.h"
 #include <math.h>
 #include <string.h>
+#include "rw/math/vpu/Vector2.h"
+using rw::math::vpu::Vector2;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* FUN_00539440(void* a, void* b);   // EA::Swarm::normalized
@@ -45,7 +47,6 @@ struct VertexStream {
   virtual void Slot1();
   virtual void Unlock();                                     // slot 2
 };
-struct Vector2 { float x, y; Vector2() {} Vector2(float _x, float _y) : x(_x), y(_y) {} };
 struct Vector3 { float x, y, z; Vector3() {} Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {} Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {} };
 static inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }

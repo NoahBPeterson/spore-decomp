@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "SP/cConfigManager.h"
 #include "EA/ArgScript/cArguments.h"
+using EA::ArgScript::cArguments;
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);  // 0x932e80
@@ -23,12 +24,6 @@ typedef void* (__thiscall *TC_vps)(void*, void* out, const char* s);
 #define VFN(obj, off, T) ((T)(*(void***)(obj))[((off) >> 2)])
 void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
 extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);  // 0x932e80
-struct cArguments {
-    const char** MainArguments(int n);                             // 0x838320
-    const char** OptionArguments(const char* name, int n);         // 0x838330
-    const char** OptionArguments(const char* name, int* count, int min, int max);  // 0x838130
-    bool HasFlag(const char* name);                                // 0x8380b0
-};
 struct cAppState {
     void AddMessage(cArguments* args, void* refobj, char flag);    // 0x7e4190
 };

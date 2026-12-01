@@ -12,6 +12,8 @@
 #include "EA/Swarm/cTransform.h"
 #include <string.h>
 #include <intrin.h>
+using EA::Swarm::cTransform;
+typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
 
 // ---- items of slice s00a81110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -147,14 +149,6 @@ template <class T> struct SpVector {
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     void resize(int n);                                        // 0x004afc80 / 0x004cd3c0
 };
-struct cTransform {                                            // 0x38
-    uint16_t mFlags;                                           // +0x00
-    uint16_t mModCount;                                        // +0x02
-    float    mOffset[3];                                       // +0x04
-    float    mScale;                                           // +0x10
-    float    mRotation[9];                                     // +0x14
-};
-struct cParamRec { uint16_t mOffset, mCount; };
 struct cEffectParams_s00a8_3c00 {                                         // retail size 0xd8
     cParamRec mFloatParams[25];                                // +0x00
     SpVector<float> mFloatParamStorage;                        // +0x64

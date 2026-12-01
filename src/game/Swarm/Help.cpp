@@ -10,6 +10,17 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "EA/Swarm/cVisualEffect.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
+#include "eastl/vector.h"
+using eastl::vector;
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+#include "EA/UTFWin/Transform.h"
+using EA::UTFWin::Transform;
+using EA::Random::RandomLinearCongruential;
+#include "EA/Swarm/cIEffectsManager.h"
+typedef EA::Swarm::cIEffectsManager::cEffectInfo cEffectInfo;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // E8 call (0x011e0744)
@@ -19,7 +30,6 @@ extern char gEmptyString[];                     // 0x01667bac
 extern const char* gActive;          // 0x01554938 -> 0x01456170 "active"
 extern const int gZeroValue;         // 0x013ec47c (first dword of a default table)
 void __cdecl operator_delete__(void* p);                                        // 0x00f47380
-struct sp_vector_allocator { sp_vector_allocator() {} };
 struct string {
     char* mpBegin;
     char* mpEnd;
@@ -43,22 +53,6 @@ struct string_tmp : string {
     ~string_tmp();                                             // 0x00530670
 };
 template <class T>
-struct vector {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    unsigned int mAlloc;
-    int size() const { return (int)(mpEnd - mpBegin); }
-    bool empty() const { return mpBegin == mpEnd; }
-    T& operator[](int i) { return mpBegin[i]; }
-    T* erase(T* first, T* last)
-    {
-        memmove(first, last, (char*)mpEnd - (char*)last);
-        mpEnd -= (last - first);
-        return first;
-    }
-    void clear() { erase(mpBegin, mpEnd); }
-};
 struct IntVector {                 // eastl::vector<int, sp_vector_allocator>, owned buffer
     int* mpBegin;
     int* mpEnd;
@@ -93,12 +87,6 @@ struct StringVector {
     }
     void clear() { erase(mpBegin, mpEnd); }
 };
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 inline Vector3 operator*(const Vector3& v, float s) { return Vector3(s * v.x, s * v.y, s * v.z); }
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
@@ -115,20 +103,6 @@ inline Vector3 operator*(const Vector3& v, const Matrix3& r)
 }
 extern const Vector3 kVector3Zero;                             // 0x01676c5c
 extern const Matrix3 kMatrix3Identity;                         // 0x01676d08
-struct Transform {
-    enum { kScale = 1, kRotation = 2, kOffset = 4 };
-    short mnFlags;                 // +0x00
-    short mnTransformCount;        // +0x02
-    Vector3 mOffset;               // +0x04
-    float mfScale;                 // +0x10
-    Matrix3 mRotation;             // +0x14
-    Transform();                                               // 0x00434040
-    Transform(const Vector3& offset, float scale, const Matrix3& rot)
-        : mnFlags(0), mnTransformCount(0), mOffset(offset), mfScale(scale), mRotation(rot) {}
-    void SetOffset(const Vector3& v) { mOffset = v; mnFlags |= kOffset; ++mnTransformCount; }
-    void SetOffset(float x, float y, float z) { mOffset.x = x; mOffset.y = y; mOffset.z = z; mnFlags |= kOffset; ++mnTransformCount; }
-    void SetScale(float s) { mfScale = s; ++mnTransformCount; }
-};
 struct BoundingBox {
     Vector3 mMin;
     Vector3 mMax;
@@ -259,9 +233,6 @@ struct RandomLinearCongruential_s00a7_3110 {
     void SetSeed(unsigned int seed);                           // 0x00936090
 };
 extern RandomLinearCongruential_s00a7_3110 sRandom_s00a7_3110;                       // 0x016778dc
-struct RandomLinearCongruential {
-    void SetSeed(unsigned int seed);                           // 0x00936090
-};
 struct cFormatParser;
 void __cdecl Output(cFormatParser* p, const char* fmt, ...);   // 0x00841000 EA::ArgScript::Output
 struct cArguments_s00a7_3110 {
@@ -478,12 +449,6 @@ struct cVisualEffect_s00a7_4260 {
     char pad14[0x2c - 0x14];
     uint32_t mFlags;                                                              // +0x2c
     bool HasFlag(int bit) const { return (mFlags >> bit) & 1; }
-};
-struct cEffectInfo {                        // 0x24 bytes
-    EAString mName;                         // +0x00
-    EAString mDescription;                  // +0x10
-    cVisualEffect_s00a7_4260* mpEffect;                // +0x20
-    ~cEffectInfo();                                                               // 0x007e1a80
 };
 cEffectInfo* __cdecl CopyEffectInfos(cEffectInfo* first, cEffectInfo* last, cEffectInfo* dest);   // 0x00a6d8c0
 struct EffectAllocator {
