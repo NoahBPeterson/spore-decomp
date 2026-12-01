@@ -86,28 +86,25 @@ matrix_3x3 RotationAtoB(const vector_3& a, const vector_3& b, float* pCos, const
     float len = 0.0f;
     NormalizeVec3(&naxis, &axis, &len);
 
-    if (!(len > 0.0f))
+    if (len > 0.0f)
     {
-        if (dot > 0.0f)
-        {
-            out.el[0] = 1.0f; out.el[1] = 0.0f; out.el[2] = 0.0f;
-            out.el[3] = 0.0f; out.el[4] = 1.0f; out.el[5] = 0.0f;
-            out.el[6] = 0.0f; out.el[7] = 0.0f; out.el[8] = 1.0f;
-            return out;
-        }
-        const vector_3* perp;
-        vector_3 o1, o2;
-        if (pFallback)
-            perp = (const vector_3*)pFallback;
-        else
-        {
-            PerpPair(&a, &o1, &o2);
-            perp = &o1;
-        }
-        out.SetAxisCosSin(*perp, -1.0f, 0.0f);
+        out.SetAxisCosSin(naxis, dot, len);
         return out;
     }
-    out.SetAxisCosSin(naxis, dot, len);
+    if (dot > 0.0f)
+    {
+        out.el[1] = 0.0f; out.el[2] = 0.0f; out.el[3] = 0.0f;
+        out.el[5] = 0.0f; out.el[6] = 0.0f; out.el[7] = 0.0f;
+        out.el[8] = 1.0f; out.el[4] = 1.0f; out.el[0] = 1.0f;
+        return out;
+    }
+    if (pFallback)
+    {
+        out.SetAxisCosSin(*(const vector_3*)pFallback, 1.0f, 0.0f);
+        return out;
+    }
+    PerpPair(&a, &naxis, &axis);
+    out.SetAxisCosSin(axis, 1.0f, 0.0f);
     return out;
 }
 

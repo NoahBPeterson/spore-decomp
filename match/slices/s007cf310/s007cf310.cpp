@@ -95,30 +95,11 @@ struct Vec16 {
 // @ 0x007cf310
 void Vec16::insert(E16* pos, unsigned n, const E16* pv)
 {
-    if (n <= (unsigned)(mpCap - mpEnd)) {
-        if (n > 0) {
-            E16 t = *pv;
-            unsigned nx = (unsigned)(mpEnd - pos);
-            E16* oe = mpEnd;
-            if (n < nx) {
-                UninitCopy16((E16**)&pv, oe - n, oe, oe, pos);
-                mpEnd += n;
-                eastl_copy_backward(pos, oe - n, oe);
-                eastl_fill(pos, pos + n, &t);
-            } else {
-                eastl_fill_n(oe, n - nx, &t, pos);
-                mpEnd += n - nx;
-                E16* p0 = pos;
-                UninitCopy16((E16**)&pos, p0, oe, mpEnd, p0);
-                mpEnd += nx;
-                eastl_fill(p0, oe, &t);
-            }
-        }
-    } else {
+    if (n > (unsigned)(mpCap - mpEnd)) {
         unsigned old = (unsigned)(mpEnd - mpBegin);
         unsigned nc = old > 0 ? 2 * old : 1;
         unsigned want = old + n;
-        if ((int)nc <= (int)want) { nc = want; } else { want = nc; }
+        if (nc >= want) { } else { want = nc; }
         E16* nb = want ? (E16*)EAlloc(want * sizeof(E16), n_vec16, 0, 0, s_vec16, 0xd1) : 0;
         E16* np = eastl_move(mpBegin, pos, nb);
         eastl_fill_n(np, n, pv, pos);
@@ -126,7 +107,27 @@ void Vec16::insert(E16* pos, unsigned n, const E16* pv)
         if (mpBegin && mpBegin != mpInline)
             EFree(mpBegin);
         mpBegin = nb; mpEnd = np; mpCap = nb + want;
+        return;
     }
+    if (n == 0)
+        return;
+    E16 t = *pv;
+    unsigned nx = (unsigned)(mpEnd - pos);
+    if (n < nx) {
+        E16* oe = mpEnd;
+        UninitCopy16((E16**)&pv, oe - n, oe, oe, pos);
+        mpEnd += n;
+        eastl_copy_backward(pos, oe - n, oe);
+        eastl_fill(pos, pos + n, &t);
+        return;
+    }
+    E16* oe = mpEnd;
+    eastl_fill_n(oe, n - nx, &t, pos);
+    mpEnd += n - nx;
+    E16* p0 = pos;
+    UninitCopy16((E16**)&pos, p0, oe, mpEnd, p0);
+    mpEnd += nx;
+    eastl_fill(p0, oe, &t);
 }
 
 // ===========================================================================
@@ -311,51 +312,36 @@ struct MapY {
 // @ 0x007cf760
 void MapY::insertPair(void* pos, void* value)
 {
-    void* p = mpEnd;
+    MapElem* p = (MapElem*)mpEnd;
     if (p != mpRoot) {
+        MapElem* v = (MapElem*)value;
         if (pos <= value && value < p)
-            value = (char*)value + 0x10;
-        if (p) {
-            MapElem* d = (MapElem*)p;
-            MapElem* s = (MapElem*)((char*)p - 0x10);
-            d->ka = s->ka;
-            d->kb = s->kb;
-            new (&d->ref) AutoRef(s->ref);
-        }
-        FUN_007ceec0(pos, (char*)p - 0x10, p);
-        {
-            MapElem* d = (MapElem*)pos;
-            MapElem* s = (MapElem*)value;
-            d->ka = s->ka;
-            d->kb = s->kb;
-        }
-        ((RefField*)((char*)pos + 8))->ctor(*(RefField*)((char*)value + 8));
-        mpEnd = (char*)p + 0x10;
+            v = v + 1;
+        MapElem* prev = p - 1;
+        MapElem* at = (MapElem*)pos;
+        at->ka = v->ka;
+        at->kb = v->kb;
+        new (&p->ref) AutoRef(prev->ref);
+        FUN_007ceec0(pos, prev, p);
+        mpEnd = p + 1;
+        ((RefField*)&at->ref)->ctor(*((RefField*)&v->ref));
         return;
     }
-    {
-        unsigned old = (unsigned)((char*)p - (char*)mpTree) >> 4;
-        unsigned want = old == 0 ? 1 : old * 2;
-        void* nb = want ? EAlloc(want * 0x10, n_vec16, 0, 0, s_vec16, 0xd1) : 0;
-        void* a = FUN_007cde30(mpTree, pos, nb);
-        FUN_007cede0(mpTree, pos, nb);
-        if (a) {
-            MapElem* d = (MapElem*)a;
-            MapElem* s = (MapElem*)value;
-            d->ka = s->ka;
-            d->kb = s->kb;
-            new (&d->ref) AutoRef(s->ref);
-        }
-        void* b = FUN_007cde30(pos, mpEnd, (char*)a + 0x10);
-        FUN_007cede0(pos, mpEnd, (char*)a + 0x10);
-        if (mpTree)
-            EFree(mpTree);
-        mpTree = nb;
-        mpEnd = b;
-        mpRoot = (char*)nb + want * 0x10;
-    }
+    unsigned old = (unsigned)((char*)p - (char*)mpTree) >> 4;
+    unsigned want = old == 0 ? 1 : old * 2;
+    void* nb = want ? EAlloc(want * 0x10, n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+    MapElem* a = (MapElem*)FUN_007cde30(mpTree, pos, nb);
+    FUN_007cede0(mpTree, pos, nb);
+    if (a)
+        new (&a->ref) AutoRef(((MapElem*)value)->ref);
+    MapElem* b = (MapElem*)FUN_007cde30(pos, mpEnd, a + 1);
+    FUN_007cede0(pos, mpEnd, a + 1);
+    if (mpTree)
+        EFree(mpTree);
+    mpTree = nb;
+    mpEnd = b;
+    mpRoot = (char*)nb + want * 0x10;
 }
-
 // ===========================================================================
 // 0x007cf8d0  MapZ::setSlot
 // ===========================================================================
