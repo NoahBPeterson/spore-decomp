@@ -424,7 +424,8 @@ extern int gPoolCounter;             // 0x0156b380
 extern const char kPoolName[];       // 0x01464f9c "Simulator/cObjectPool"
 extern unsigned gMessageIds[8];                          // 0x01465004
 extern float gTune_0156b390, gTune_0156b394, gTune_0156b398;
-extern float gVec_016880d4, gVec_016880d8, gVec_016880dc;
+struct Vec3f_s00b7_1a60 { float x, y, z; };
+extern Vec3f_s00b7_1a60 gVec_016880d4;
 extern float gTune_0156b39c, gTune_0156b3a0, gTune_0156b3a4, gTune_0156b3a8;
 extern float gEps13ec4b8;    // 0x013ec4b8  (1e-8f)
 void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line);
@@ -640,15 +641,14 @@ struct cGridEntryOwner {
 struct cProp {
     char     mPad00[0x12];
     uint16_t mType;                  // +0x12
+    float*   GetFloat();             // 0x0041ea70 SP::GetPropertyAsFloat (thiscall on the property)
 };
 struct cModeTuning {
-    char  mPad00[0x5480];
-    float mField5480;                // +0x5480
-    float mField5484;                // +0x5484
-    float mField5488;                // +0x5488
-    float mField548c;                // +0x548c
-    float mField5490;                // +0x5490
-    float mField5494;                // +0x5494
+    char   mPad00[0x5480];
+    float  mField5480;               // +0x5480
+    float  mField5484;               // +0x5484
+    float  mField5488;               // +0x5488
+    Vec3f_s00b7_1a60 mField548c;     // +0x548c
     float mField5498;                // +0x5498
     float mField549c;                // +0x549c
     float mField54a0;                // +0x54a0
@@ -656,21 +656,22 @@ struct cModeTuning {
     void UpdateFromGameMode(void* pArg);   // 0x00b72640
 };
 struct cPropertyList {
-    virtual void  Slot0();
-    virtual void  Slot1();
-    virtual void  Slot2();
-    virtual void  Slot3();
-    virtual void  Slot4();
-    virtual void  Slot5();
-    virtual void  Slot6();
-    virtual void  Slot7();
-    virtual void  Slot8();
-    virtual bool  GetProperty(uint32_t id, cProp** ppOut);   // 9 (0x24)
+    virtual void  Slot0();                                   // 0 (0x00)
     virtual void  Release();                                 // 1 (0x04)
+    virtual void  Slot1();                                   // 2 (0x08)
+    virtual void  Slot2();                                   // 3 (0x0c)
+    virtual void  Slot3();                                   // 4 (0x10)
+    virtual void  Slot4();                                   // 5 (0x14)
+    virtual void  Slot5();                                   // 6 (0x18)
+    virtual void  Slot6();                                   // 7 (0x1c)
+    virtual void  Slot7();                                   // 8 (0x20)
+    virtual bool  GetProperty(uint32_t id, cProp** ppOut);   // 9 (0x24)
 };
-float* __cdecl Property_GetFloat(void* pProp);               // 0x0041ea70
+struct GameModeMgr {
+    cPropertyList* Fn1(void* mode, int flag);                // 0x00b1daf0
+};
+GameModeMgr* __cdecl GameModeManager();                      // 0x00b3d320 SP::GameModeManager
 bool   __cdecl SP_GetPropertyAsVector3(cPropertyList* pList, uint32_t id, void* pOut); // 0x006a1110
-cPropertyList* __cdecl GameModeMgr_GetPropertyList(void* pArg);  // 0x00b1daf0 (via 0x00b3d320)
 struct cFlagObject {
     char     mPad00[0x20];
     uint32_t mFlags;                 // +0x20
@@ -3490,7 +3491,7 @@ void cGridEntryOwner::SetActive(bool bActive)
 // @ 0x00b72640
 void cModeTuning::UpdateFromGameMode(void* pArg)
 {
-    cPropertyList* pList = GameModeMgr_GetPropertyList(pArg);
+    cPropertyList* pList = GameModeManager()->Fn1(pArg, 1);
     if (!pList)
         return;
     pList->Slot0();
@@ -3499,31 +3500,29 @@ void cModeTuning::UpdateFromGameMode(void* pArg)
     mField5484 = gTune_0156b394;
     mField5488 = gTune_0156b398;
     mField548c = gVec_016880d4;
-    mField5490 = gVec_016880d8;
-    mField5494 = gVec_016880dc;
     mField5498 = gTune_0156b39c;
     mField549c = gTune_0156b3a0;
     mField54a0 = gTune_0156b3a4;
     mField54a4 = gTune_0156b3a8;
 
-    cProp* pProp = 0;
+    cProp* pProp;
     if (pList->GetProperty(0x4d04a47, &pProp) && pProp->mType == 0xd)
-        mField5480 = *Property_GetFloat(pProp);
+        mField5480 = *pProp->GetFloat();
     if (pList->GetProperty(0x27b6c6e, &pProp) && pProp->mType == 0xd)
-        mField5484 = *Property_GetFloat(pProp);
+        mField5484 = *pProp->GetFloat();
     if (pList->GetProperty(0x27b6d2a, &pProp) && pProp->mType == 0xd)
-        mField5488 = *Property_GetFloat(pProp);
+        mField5488 = *pProp->GetFloat();
 
     SP_GetPropertyAsVector3(pList, 0x27b6d44, &mField548c);
 
     if (pList->GetProperty(0x55c1350, &pProp) && pProp->mType == 0xd)
-        mField5498 = *Property_GetFloat(pProp);
+        mField5498 = *pProp->GetFloat();
     if (pList->GetProperty(0x55c1357, &pProp) && pProp->mType == 0xd)
-        mField549c = *Property_GetFloat(pProp);
+        mField549c = *pProp->GetFloat();
     if (pList->GetProperty(0x56bf073, &pProp) && pProp->mType == 0xd)
-        mField54a0 = *Property_GetFloat(pProp);
+        mField54a0 = *pProp->GetFloat();
     if (pList->GetProperty(0x5b59e03, &pProp) && pProp->mType == 0xd)
-        mField54a4 = *Property_GetFloat(pProp);
+        mField54a4 = *pProp->GetFloat();
 
     pList->Release();
 }
@@ -3878,19 +3877,18 @@ void FUN_00b738e0(E10* dst, uint n, const E10* src)
 // @ 0x00b73920
 void FUN_00b73920(Op** first, int top, int pos, Op* value, float x, float y, float z)
 {
-    if (pos <= top) {
-        first[pos] = value;
-        return;
-    }
-    float dx = x - value->x, dy = y - value->y, dz = z - value->z;
-    float dv = (dz * dz + dy * dy) + dx * dx;
-    for (int parent = (pos - 1) >> 1; pos > top; parent = (pos - 1) >> 1) {
-        Op* pv = first[parent];
-        float ex = x - pv->x, ey = y - pv->y, ez = z - pv->z;
-        if (!(dv > (ey * ey + ex * ex) + ez * ez))
-            break;
-        first[pos] = pv;
-        pos = parent;
+    int parent = (pos - 1) >> 1;
+    if (pos > top) {
+        float dx = x - value->x, dy = y - value->y, dz = z - value->z;
+        float dv = (dz * dz + dy * dy) + dx * dx;
+        for (; pos > top; parent = (pos - 1) >> 1) {
+            Op* pv = first[parent];
+            float ex = x - pv->x, ey = y - pv->y, ez = z - pv->z;
+            if (!(dv > (ey * ey + ex * ex) + ez * ez))
+                break;
+            first[pos] = pv;
+            pos = parent;
+        }
     }
     first[pos] = value;
 }
@@ -4159,19 +4157,19 @@ void* __fastcall FUN_00b74370(int self)
 unsigned char __stdcall FUN_00b74400(int self)
 {
     int* world = (int*)SP_GonzagoModelWorld();
-    unsigned char result = 0;
-    if (world != 0) (*(void(__thiscall**)(int*))*world)(world);
+    if (world == 0) return 0;
+    (*(void(__thiscall**)(int*))*world)(world);
     int id = *(int*)(self + 0x74);
     if (id == 0 || id == 0x2ebcd6a6) id = *(int*)(self + 0x6c);
+    unsigned char result = 0;
     if (world != 0) {
-        result = 0;
         if (id != 0 && id != 0x2ebcd6a6 && *(int*)(self + 0x58) != 0 &&
             *(int*)(self + 0x88) != 3 && *(int*)(self + 0x88) != 4 &&
             *(int*)(self + 0x78) == 0) {
             void* a = g_1687ad0 == 0 ? (void*)g_156b424 : (void*)g_156b470;
             int* obj = (int*)(*(int*(__thiscall**)(int*, int, void*, int))(*(int*)world + 0xc))(world, id, a, 0);
             if (obj != 0) {
-                *(int*)((char*)obj + 0x58) = *(int*)(self + 0x68);
+                *(float*)((char*)obj + 0x58) = *(float*)((char*)self + 0x68);
                 *(unsigned int*)((char*)obj + 4) |= 2;
                 *(int*)((char*)obj + 0x44) = 0;
                 *(int*)((char*)obj + 0x48) = 0;
@@ -7691,7 +7689,6 @@ WStr_s00b7_cc60* WStr_s00b7_cc60::copy(const WStr_s00b7_cc60* src)
     return this;
 }
 
-// @ 0x00b7d000
 int* FUN_00b7d000(int* src, int* end, int* dst)
 {
     if (src == end)
