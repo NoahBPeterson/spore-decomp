@@ -60,12 +60,22 @@ struct CObj {
     void   activate();
     void   d1df0(void*, void*);
     void   d3d0(const void*);
-    void   d530(const void*, int);
+    void   d530(const void*, char);
     void   d7e0(const void*);
     int    d2e0();
     void   d570(const void*);
     void   d8ae0();
+    int    GetOwner();
+    void*  GetVelocity();
 };
+
+extern float g_1569ab4;
+
+struct AabbProvider {
+    virtual void a00(); virtual void a01(); virtual void a02();
+    virtual void getAabb(const void* self, float margin, void* out);   // +0x0c
+};
+struct AabbPhantomTarget { void setAabb(const void*); };
 
 // ---- external callees ----
 extern "C" int  FUN_00b53940(void*);
@@ -98,39 +108,40 @@ extern "C" void* FUN_00b51e80(S12*, float);
 
 // ---------------------------------------------------------------------------
 // @ 0x00b537f0
-extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4)
+extern "C" void FUN_00b537f0(CObj* p, CObj* a2, char a3, char a4)
 {
     if (a2 == 0)
         return;
     if (a3 != 0) {
-        float* v = (float*)p->m11();
+        float* v = (float*)p->GetVelocity();
+        float x = v[0], y = v[1], z = v[2];
         Vec4 vv;
-        vv.x = v[0]; vv.y = v[1]; vv.z = v[2]; vv.w = 0.0f;
-        p->d3d0(&vv);
+        vv.x = x; vv.y = y; vv.z = z; vv.w = 0.0f;
+        a2->d3d0(&vv);
     }
     if (a4 != 0) {
         float* v = (float*)p->m11();
+        float x = v[0], y = v[1], z = v[2];
         Vec4 vv;
-        vv.x = v[0]; vv.y = v[1]; vv.z = v[2]; vv.w = 0.0f;
-        p->d7e0(&vv);
+        vv.x = x; vv.y = y; vv.z = z; vv.w = 0.0f;
+        a2->d7e0(&vv);
     }
     {
         float* v = (float*)p->m12();
         Vec4 vv;
         vv.x = v[0]; vv.y = v[1]; vv.z = v[2]; vv.w = v[3];
-        p->d530(&vv, a4);
+        a2->d530(&vv, a4);
     }
     if ((*(uint*)((char*)p + 0x50) & 0x2000) != 0) {
         int h = p->m46(0x1186577);
         int q = FUN_00b521f0(h);
         if (q != 0) {
-            int r = ((CObj*)a2)->d2e0();
-            int x = *(int*)(r + 0x1c);
-            int y = *(int*)(r + 0x58);
+            int r = a2->GetOwner();
+            AabbProvider* prov = *(AabbProvider**)(r + 0x1c);
+            void* body = (void*)(*(int*)(r + 0x58) + 0x10);
             Vec4 ab;
-            typedef void (__stdcall *FNAABB)(void*, float, int, void*);
-            ((FNAABB)*(void**)((*(int*)x) + 0xc))((void*)(y + 0x10), 1.0f, x, &ab);
-            ((CObj*)q)->setPosition(&ab);
+            prov->getAabb(body, g_1569ab4, &ab);
+            ((AabbPhantomTarget*)q)->setAabb(&ab);
         }
     }
 }
@@ -172,7 +183,7 @@ extern "C" void FUN_00b539e0(void* p)
         return;
     if (*(int*)((char*)it2.node + 4) == 0)
         return;
-    FUN_00b537f0((CObj*)e, *(int*)((char*)it2.node + 4), 1, 1);
+    FUN_00b537f0((CObj*)e, (CObj*)*(int*)((char*)it2.node + 4), 1, 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -520,32 +531,35 @@ extern "C" char FUN_00b54200(void* p)
 
 // ---------------------------------------------------------------------------
 // @ 0x00b54230
-extern "C" int FUN_00b54230(void* p, CObj* b)
+extern "C" char FUN_00b54230(void* p, CObj* b)
 {
-    if (b == 0) {
+    if (b == 0)
         b = (CObj*)FUN_00b53940(p);
-        if (b == 0) {
-            uint k = (uint)p;
-            EIt it = HT_167ed58.find(k);
-            int val = (it.node != HT_167ed58.buckets[HT_167ed58.bucketCount])
-                          ? *(int*)((char*)it.node + 4) : 0;
-            if (val != 0) {
-                float* v = (float*)((CObj*)p)->m11();
-                Vec4 vv;
-                vv.x = v[0]; vv.y = v[1]; vv.z = v[2]; vv.w = 0.0f;
-                ((CObj*)val)->d7e0(&vv);
-                return 1;
-            }
-            return 0;
+    if (b != 0) {
+        Vec4 vv;
+        FUN_00b4e0c0(p, (int)b, &vv);
+        b->setPosition(&vv);
+        return 1;
+    }
+    int* node;
+    {
+        EIt it = HT_167ed58.find((uint)p);
+        node = (int*)it.node;
+    }
+    if (node != (int*)HT_167ed58.buckets[HT_167ed58.bucketCount]) {
+        int val = node[1];
+        if (val != 0) {
+            float* v = (float*)((CObj*)p)->m11();
+            float x = v[0], y = v[1], z = v[2];
+            Vec4 vv;
+            vv.x = x; vv.y = y; vv.z = z; vv.w = 0.0f;
+            ((CObj*)val)->d7e0(&vv);
+            return 1;
         }
     }
-    Vec4 vv;
-    FUN_00b4e0c0(p, (int)b, &vv);
-    b->setPosition(&vv);
-    return 1;
+    return 0;
 }
 
-// ---------------------------------------------------------------------------
 // @ 0x00b54300
 extern "C" void FUN_00b54300(void* a, void* b)
 {
