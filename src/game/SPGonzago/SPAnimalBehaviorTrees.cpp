@@ -38,6 +38,7 @@
 #include "SP/cTerrainSphere.h"
 #include <intrin.h>
 #include "SP/cModifiers.h"
+#include "sse_helpers.h"
 #include <float.h>    // FLT_MAX
 
 // unnamed retail callees and globals (address in the comment)
@@ -2650,6 +2651,7 @@ extern const float kSpec08;       // 0x0169f0d8
 extern const float kSpec0c;       // 0x0169f0dc
 extern const float kRadiusScale;  // 0x01582e7c
 extern const float kEvolveSpeed;  // 0x015d9c6c
+extern "C" char g_15d9c6c[];      // 0x015d9c6c  (default property float)
 extern const char  gModeCreatureA;  // 0x01654c10  (creature-mode sentinel)
 extern const char  gModeCreatureB;  // 0x01654c01
 extern const char  gModeCreatureC;  // 0x01654c02
@@ -2992,6 +2994,7 @@ public:
 };
 struct Variant {
     uint32_t m0;                                   // +0x00  value or pointer
+    uint8_t  pad04[0xc];                           // +0x04..+0x0f
     uint8_t  mFlags10;                             // +0x10  bit 0x30 = by reference
     uint8_t  pad11;                                // +0x11
     uint16_t mType12;                              // +0x12  0x0d/0x10 = numeric
@@ -9042,10 +9045,11 @@ bool FUN_00d7d020(cCreatureBase* pCreature)
     float* pMinePosition = pCreature->mLocomotive.GetPosition();
     float* pAvatarPosition = pAvatar->mLocomotive.GetPosition();
 
+    float fDistanceSq;
     float fDx = pAvatarPosition[0] - pMinePosition[0];
     float fDy = pAvatarPosition[1] - pMinePosition[1];
     float fDz = pAvatarPosition[2] - pMinePosition[2];
-    float fDistanceSq = fDz * fDz + fDx * fDx + fDy * fDy;
+    fDistanceSq = fDz * fDz + fDx * fDx + fDy * fDy;
 
     if (!(fDistanceSq < g_fMineAlertRadius * g_fMineAlertRadius))
         return false;
@@ -9601,22 +9605,19 @@ float FUN_00d7e580(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
     cGameObj* found = (cGameObj*)FUN_00d998f0(a1->mp1698);
     if (found != 0)
     {
-        cSlotObj* v = ((cVtV08*)found)->v08();
-
         void* goal;
-        if (v->mHasGoal != 0)
+        if (((cVtV08*)found)->v08()->mHasGoal != 0)
         {
-            goal = (void*)((cVtV2cP*)v)->v2c();
+            goal = (void*)((cVtV2cP*)((cVtV08*)found)->v08())->v2c();
         }
         else
         {
-            uint32_t local = 0;
-            void* q = (void*)((cVtV2cP*)v)->v2c();
+            cVec3 local;
+            void* q = (void*)((cVtV2cP*)((cVtV08*)found)->v08())->v2c();
             goal = ((cSelf*)FUN_00b3d350())->FUN_00b81630(&local, q);
         }
 
-        cSlotObj* v2 = ((cVtV08*)found)->v08();
-        float fv = ((cVtV74I*)v2)->v74(1);
+        float fv = ((cVtV74I*)((cVtV08*)found)->v08())->v74(1);
         float fa = ((cVtV74B*)&a1->mC0)->v74(goal, fv);
         int32_t h = ((cVtV2c1*)&a1->mC0)->v2c(fa);
         if (FUN_00d99a60(h) > DAT_01572070 * 2.0f + DAT_013f08c0)
@@ -9626,11 +9627,9 @@ float FUN_00d7e580(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
 
             a5->mpAux = (void*)((cVtV0c*)found)->v0c();
 
-            cSlotObj* v3 = ((cVtV08*)found)->v08();
-
             // Accumulated left-to-right straight out of the v74 calls, exactly as retail's x87 does.
-            a5->m18 = (int32_t)(((cVtV74F*)&a1->mC0)->v74() +
-                                ((cVtV74F*)v3)->v74() + DAT_01486110);
+            a5->m18 = (uint32_t)(((cVtV74F*)&a1->mC0)->v74() +
+                                 ((cVtV74F*)((cVtV08*)found)->v08())->v74() + DAT_01486110);
             a5->m1c = 3;
             a5->m20 = 0;
             *a6 = 1;
@@ -10551,6 +10550,9 @@ bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* c, u32, u32, u32 flags, u3
   return true;
 }
 
+extern "C" char g_147c040[];   // 0x0147c040
+extern "C" char g_147c048[];   // 0x0147c048
+
 // @ 0x00d82040
 LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 onlyGuard)
 {
@@ -10559,37 +10561,38 @@ LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 on
     cNearNoun_s00d8_1940* noun = c->Get();
     if (noun->UnbrokenEggsInNest())
       return FUN_00bc9b00()->Insert(0x4472a59, noun->mWorld_110,
-                                    (const char*)0x18eb45e, (const char*)0x147c048);
+                                    (const char*)0x18eb45e, (const char*)g_147c048);
 
     if (noun->mCount_10c > 0) {
       result = FUN_00bc9b00()->FindItem(0x4472a59, (void*)(bool (__cdecl*)(void*, void*))FUN_00d7b290, c);
       if (result)
         return result;
     }
-    if (onlyGuard)
-      return result;
+    if (!onlyGuard) {
+      result = FUN_00bc9b00()->FindItem(0x439e33e, (void*)(bool (__cdecl*)(void*, void*))FUN_00d7b290, c);
+      if (result)
+        return result;
 
-    result = FUN_00bc9b00()->FindItem(0x439e33e, (void*)(bool (__cdecl*)(void*, void*))FUN_00d7b290, c);
-    if (result)
-      return result;
+      Archetype* arch = FUN_00401090_s00d8_1940()->GetSpeciesArchetype(
+          c->Get()->mField_88, c->Get()->mField_f0);
+      if (!arch)
+        arch = c->FUN_00c0c1a0();
 
-    Archetype* arch = FUN_00401090_s00d8_1940()->GetSpeciesArchetype(
-        c->Get()->mField_88, c->Get()->mField_f0);
-    if (!arch)
-      arch = c->FUN_00c0c1a0();
+      float f;
+      if (arch)
+        f = RandomFloatRange(arch->mLo_394, arch->mHi_398);
+      else
+        f = RandomFloatRange(g_LoDefault, g_HiDefault);
 
-    float f;
-    if (arch)
-      f = RandomFloatRange(arch->mLo_394, arch->mHi_398);
-    else
-      f = RandomFloatRange(g_LoDefault, g_HiDefault);
-
-    int n = (int)f;
-    n = MaxRef(n, 1);
-    return FUN_00bc9b00()->Insert(0x439e33e, n, (const char*)0x18eb45e,
-                                  (const char*)0x147c040);
+      u32 n = (u32)SseRoundToInt(f);
+      n = MaxRef(n, 1u);
+      return FUN_00bc9b00()->Insert(0x439e33e, n, (const char*)0x18eb45e,
+                                    (const char*)g_147c040);
+    }
+    return result;
+  } else {
+    return result;
   }
-  return result;
 }
 
 // @ 0x00d821a0
@@ -11729,17 +11732,18 @@ bool __cdecl EVOLVE_Activate(Citizen* c, void*, void*, void*, void*, StateEvolve
     bool instant = (c->mB58.mbB5a & 1) != 0;
     st->m8 = 0x37048f6;
     cCreatureModeStrategy* strategy = FUN_00d38840();
-    Variant* info = 0;
+    Variant* info;
     float speed;
     if (strategy->mpB4 != 0 && ((cB4Obj*)strategy->mpB4)->Query(0xc4f054b6, (void**)&info)) {
-        if (info->mType12 == 0xd || info->mType12 == 0x10) {
-            if ((info->mFlags10 & 0x30) != 0)
-                speed = *(float*)info->m0;
-            else
-                speed = *(float*)&info->m0;
-        } else {
-            speed = kEvolveSpeed;
-        }
+        unsigned short t = info->mType12;
+        float* pv;
+        if (t != 0xd && t != 0x10)
+            pv = (float*)g_15d9c6c;
+        else if ((info->mFlags10 & 0x30) != 0)
+            pv = (float*)info->m0;
+        else
+            pv = (float*)((t != 0 ? -1 : 0) & (int)info);
+        speed = *pv;
     } else {
         speed = kSixty;
     }
@@ -11759,9 +11763,10 @@ bool __cdecl EVOLVE_Activate(Citizen* c, void*, void*, void*, void*, StateEvolve
         float range = kTen;
         st->m0 = 0;
         cPlayerData* player = (cPlayerData*)c->GetPlayer();
-        if (player->mpNear160 != 0) {
-            near = player->mpNear160->mBundle.GetRadius();
-            range = c->mLoco.GetRadius() * kTwo + player->mpNear160->mBundle.GetRadius();
+        cPlayerNear* pn = player->mpNear160;
+        if (pn != 0) {
+            near = pn->mBundle.GetRadius();
+            range = c->mLoco.GetRadius() * 2.0f + pn->mBundle.GetRadius();
         }
         Vec3_s00d8_5ad0 out;
         Vec3_s00d8_5ad0* r = ((cPlanetModel_s00d8_5ad0*)PlanetModel_s00d8_5ad0())->MakeRandomWorldPosition(
@@ -12414,8 +12419,8 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
         state->m28.p = 0;
     }
     state->m4.u = 0x10;
-    void* p = state->m8.p;
-    if (p) {
+    if (state->m8.p) {
+        void* p = state->m8.p;
         state->m8.p = 0;
         ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
     }
@@ -12450,13 +12455,10 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
             state->m20 = anim->m0C;
         }
     }
-    void** slot;
-    if (state->m8.p)
-        slot = (void**)((u8*)state->m8.p + 0x108);
-    else if (state->m1C.p)
-        slot = (void**)((u8*)state->m1C.p + 0x68);
-    else
+    if (state->m8.p == 0 && state->m1C.p == 0)
         return 0;
+    void** slot = state->m8.p ? (void**)((u8*)state->m8.p + 0x108)
+                              : (void**)((u8*)state->m1C.p + 0x68);
     if (!(((creature->mB58 >> 9) & 1) || *slot == 0 || *slot == creature))
         return 0;
     void* old = *slot;
