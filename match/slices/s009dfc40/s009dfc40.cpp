@@ -387,10 +387,10 @@ void Vec58::DoInsertValue(Elem58* position, const Elem58& value)
     }
 
     uint32 n = (uint32)(mpEnd - mpBegin);
-    if (n == 0)
-        n = 1;
-    else
+    if (n != 0)
         n = n * 2;
+    else
+        n = 1;
     Elem58* p = n ? (Elem58*)operator_new(n * 0x58, g_alloc_name_anim_gait, 0, 0,
                                           g_alloc_file_eastl, 0xd1) : (Elem58*)0;
     Elem58* i = UninitCopyB(mpBegin, position, p);
@@ -399,9 +399,10 @@ void Vec58::DoInsertValue(Elem58* position, const Elem58& value)
     Elem58* j = UninitCopyB(position, mpEnd, i + 1);
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
         operator delete[](mpBegin);
+    Elem58* cap = p + n;
     mpBegin = p;
     mpEnd = j;
-    mpCapacity = p + n;
+    mpCapacity = cap;
 }
 
 // ------------------------------------------------------------------ @ 0x009e0330
@@ -476,10 +477,10 @@ void Vec0C::DoInsertValue(Elem0C* position, const Elem0C& value)
     }
 
     uint32 n = (uint32)(mpEnd - mpBegin);
-    if (n == 0)
-        n = 1;
-    else
+    if (n != 0)
         n = n * 2;
+    else
+        n = 1;
     Elem0C* p = n ? (Elem0C*)operator_new(n * 0xc, g_alloc_name_anim_gait, 0, 0,
                                           g_alloc_file_eastl, 0xd1) : (Elem0C*)0;
     Elem0C* i = Copy0C(mpBegin, position, p);
@@ -488,9 +489,10 @@ void Vec0C::DoInsertValue(Elem0C* position, const Elem0C& value)
     Elem0C* j = Copy0C(position, mpEnd, i + 1);
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
         operator delete[](mpBegin);
+    Elem0C* cap = p + n;
     mpBegin = p;
     mpEnd = j;
-    mpCapacity = p + n;
+    mpCapacity = cap;
 }
 
 // ------------------------------------------------------------------ @ 0x009e06a0
@@ -502,10 +504,12 @@ void Vec0CS::DoInsertValue(Elem0CS* position, const Elem0CS& value)
         Elem0CS* pv = (Elem0CS*)&value;
         if (pv >= position && pv < mpEnd)
             ++pv;
-        if (mpEnd != 0) {
-            mpEnd->a = (mpEnd - 1)->a;
-            mpEnd->b = (mpEnd - 1)->b;
-            mpEnd->c = (mpEnd - 1)->c;
+        Elem0CS* end = mpEnd;
+        Elem0CS* prev = mpEnd - 1;
+        if (end != 0) {
+            end->a = prev->a;
+            end->b = prev->b;
+            end->c = prev->c;
         }
         Elem0CS* src = mpEnd - 1;
         Elem0CS* dst = mpEnd;
@@ -520,10 +524,10 @@ void Vec0CS::DoInsertValue(Elem0CS* position, const Elem0CS& value)
     }
 
     uint32 n = (uint32)(mpEnd - mpBegin);
-    if (n == 0)
-        n = 1;
-    else
+    if (n != 0)
         n = n * 2;
+    else
+        n = 1;
     Elem0CS* p = n ? (Elem0CS*)operator_new(n * 0xc, g_alloc_name_anim_gait, 0, 0,
                                             g_alloc_file_eastl, 0xd1) : (Elem0CS*)0;
     Elem0CS* i = Copy0CS(mpBegin, position, p);
@@ -535,9 +539,10 @@ void Vec0CS::DoInsertValue(Elem0CS* position, const Elem0CS& value)
     Elem0CS* j = Copy0CS(position, mpEnd, i + 1);
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
         operator delete[](mpBegin);
+    Elem0CS* cap = p + n;
     mpBegin = p;
     mpEnd = j;
-    mpCapacity = p + n;
+    mpCapacity = cap;
 }
 
 // ------------------------------------------------------------------ @ 0x009e07d0
