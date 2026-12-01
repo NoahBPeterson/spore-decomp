@@ -546,10 +546,10 @@ struct cTexInst {
         volatile long* rc = &refCount;
         AtomicAdd(rc, -1);
         long v = AtomicAdd(rc, 0);
-        if (v < 1)
-            AtomicAdd(rc, 1);
-        else
+        if (v >= 1)
             AtomicAdd(rc, 0);
+        else
+            AtomicAdd(rc, 1);
     }
 };
 struct TexRef {

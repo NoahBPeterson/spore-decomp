@@ -506,17 +506,22 @@ IterA* HTbl::eraseA(IterA* out, BigNode* node, BigNode** bucket)
         *bucket = node->mpNext;
     } else {
         BigNode* prev = *bucket;
-        while (prev->mpNext != node)
-            prev = prev->mpNext;
+        BigNode* cur = prev->mpNext;
+        while (cur != node) {
+            prev = cur;
+            cur = cur->mpNext;
+        }
         prev->mpNext = node->mpNext;
     }
-    node->mpVptrA = (void*)0x0145b2f8;
-    node->mpVptrB = (void*)0x0145b2ec;
-    if (node->mpRef)
-        node->mpRef->Release();
-    node->mpVptrB = (void*)0x013eb938;
-    node->mpVptrA = (void*)0x013ef094;
-    operator_delete(node);
+    BigNode* dead = node;
+    dead->mpVptrA = (void*)0x0145b2f8;
+    dead->mpVptrB = (void*)0x0145b2ec;
+    IRef* ref = dead->mpRef;
+    if (ref)
+        ref->Release();
+    dead->mpVptrB = (void*)0x013eb938;
+    dead->mpVptrA = (void*)0x013ef094;
+    operator_delete(dead);
     --mnSize;
     return out;
 }
@@ -548,13 +553,11 @@ void AutoRefVec::DoInsertValue(CountedObj** pos, CountedObj** value)
         return;
     }
 
-    int n = (int)(mpEnd - mpBegin);
-    unsigned newCap = (n > 0) ? (unsigned)(n * 2) : 1;
-    CountedObj** buf;
-    if (newCap == 0)
-        buf = 0;
-    else
-        buf = (CountedObj**)operator new(newCap * 4, g_SimulatorName, 0, 0, g_EastlAllocFile, 0xd1);
+    unsigned n = (unsigned)(mpEnd - mpBegin);
+    unsigned newCap = (n > 0u) ? (n * 2) : 1;
+    CountedObj** buf = newCap != 0
+        ? (CountedObj**)operator new(newCap * 4, g_SimulatorName, 0, 0, g_EastlAllocFile, 0xd1)
+        : 0;
 
     int off = (int)((char*)pos - (char*)mpBegin);
     CountedObj** newPos = (CountedObj**)memcpy(buf, mpBegin, off) + (off >> 2);
