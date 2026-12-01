@@ -20,6 +20,13 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
+#include "SP/cMWModel.h"
+using SP::cMWModel;
+#include "SP/cIModelWorld.h"
+using SP::cIModelWorld;
+using nSPCreatureAnim::creature_instance_data;
+#include "nSPSkinner/cExportHelper.h"
+typedef nSPSkinner::cExportHelper::bone bone;
 
 // ---- items of slice s009c8a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #undef SPPV8
@@ -647,55 +654,6 @@ struct RefObject : IRefObj {
     unsigned char pad_004[0x3c];
     int RefCount;                                // +0x40
 };
-struct cMWModel : RefObject {
-    unsigned char pad_044[0x68 - 0x44];
-    unsigned short mModificationCount;           // +0x68
-    unsigned char pad_06a[0x90 - 0x6a];
-};
-struct cIModelWorld {
-virtual void v000();
-virtual void v004();
-virtual void v008();
-    virtual void* CreateModelGroup(void* a, void* b, int idx);          // +0x0c (ret 0xc)
-virtual void v010();
-virtual void v014();
-virtual void v018();
-virtual void v01c();
-virtual void v020();
-virtual void v024();
-virtual void v028();
-virtual void v02c();
-virtual void v030();
-virtual void v034();
-virtual void v038();
-virtual void v03c();
-virtual void v040();
-virtual void v044();
-virtual void v048();
-    virtual bool AssignKeyModel(void* key, void* desc);                 // +0x4c (ret 8)
-virtual void v050();
-virtual void v054();
-virtual void v058();
-virtual void v05c();
-virtual void v060();
-virtual void v064();
-virtual void v068();
-virtual void v06c();
-virtual void v070();
-virtual void v074();
-virtual void v078();
-virtual void v07c();
-virtual void v080();
-virtual void v084();
-virtual void v088();
-virtual void v08c();
-virtual void v090();
-virtual void v094();
-virtual void v098();
-virtual void v09c();
-virtual void v0a0();
-    virtual void AssignModel(void* model, void* group, int idx);        // +0xa4 (ret 0xc)
-};
 struct Elem28 {
     uint  key;                                   // +0x00
     uint  idx;                                   // +0x04
@@ -750,21 +708,6 @@ struct creature_static_data {
     body_static_data* BodiesBegin;               // +0x384
     body_static_data* BodiesEnd;                 // +0x388
 };
-struct creature_instance_data {
-    creature_static_data* sd;                    // +0x00
-    unsigned char pad_004[0x18 - 0x04];
-    float pos[3];                                // +0x18
-    unsigned char pad_024[0x34 - 0x24];
-    unsigned char flags_34;                      // +0x34
-    unsigned char pad_035[0x3c - 0x35];
-    float quat[4];                               // +0x3c
-    unsigned char pad_04c[0x70 - 0x4c];
-    float scale;                                 // +0x70
-    unsigned char pad_074[0x2e4 - 0x74];
-    unsigned char* mpAnimsBegin;                 // +0x2e4 (0x2bc-byte records)
-    unsigned char* mpAnimsEnd;                   // +0x2e8
-};
-struct bone { float m[12]; };                    // 0x30
 struct body_mesh_data {                          // 0x14
     float     local_origin[3];                   // +0x00
     cMWModel* model;                             // +0x0c

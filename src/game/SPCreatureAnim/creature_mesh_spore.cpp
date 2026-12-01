@@ -6,6 +6,8 @@
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include "nSPSkinner/cExportHelper.h"
+typedef nSPSkinner::cExportHelper::bone bone;
 
 // ---- items of slice s009c56c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RefCounted {
@@ -85,9 +87,6 @@ struct body_mesh_data {
     float        z;         // +0x08
     RefCounted*  model;     // +0x0c
     uint32       modcount;  // +0x10
-};
-struct bone {
-    float m[12];
 };
 bone* RawCopy30(const void* first, const void* last, void* dst);      // 0x009c5c80
 void* RawFill30(void* dst, uint32 n, const void* src);                // 0x009c6830
