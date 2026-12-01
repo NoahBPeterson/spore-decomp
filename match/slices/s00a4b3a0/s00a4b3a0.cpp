@@ -186,25 +186,25 @@ void canvas_map(t_glist* c, float flag)
 // @ 0x00a4b540
 void canvas_rename_method(t_glist* c, void* s, t_atom* argv, int /*unused*/)
 {
-    if (argv != 0) {
-        if (argv[0].a_type == 2) {
-            canvas_rename(c, (void*)argv[1].a_w, (const char*)argv[2].a_w,
-                          gEmptySymbol, gSymbolSymbol);
-            return;
-        }
-        if (argv[0].a_type == 8) {
-            t_glist* env = c;
-            while (*(void**)((char*)env + 0x74) == 0)
-                env = env->gl_owner;
-            void* e = *(void**)((char*)env + 0x74);
-            pd_pushsym(c);
-            t_symbol sym;
-            binbuf_realizedollsym(argv[1].a_w, argv[2].a_w,
-                                  *(void**)((char*)e + 8), *(void**)((char*)e + 0xc), 1, &sym);
-            canvas_rename(c, (void*)sym.s_hash, sym.s_name, gEmptySymbol, gSymbolSymbol);
-            pd_popsym(c);
-            return;
-        }
+    t_atom* a = argv;
+    (void)s;
+    if (a != 0 && a[0].a_type == 2) {
+        canvas_rename(c, (void*)a[1].a_w, (const char*)a[2].a_w,
+                      gEmptySymbol, gSymbolSymbol);
+        return;
+    }
+    if (a != 0 && a[0].a_type == 8) {
+        t_glist* env = c;
+        while (*(void**)((char*)env + 0x74) == 0)
+            env = env->gl_owner;
+        void* e = *(void**)((char*)env + 0x74);
+        pd_pushsym(c);
+        t_symbol sym;
+        binbuf_realizedollsym(argv[1].a_w, argv[2].a_w,
+                              *(void**)((char*)e + 8), *(void**)((char*)e + 0xc), 1, &sym);
+        canvas_rename(c, (void*)sym.s_hash, sym.s_name, gEmptySymbol, gSymbolSymbol);
+        pd_popsym(c);
+        return;
     }
     t_symbol sym;
     gensym(&sym, "canvas");
