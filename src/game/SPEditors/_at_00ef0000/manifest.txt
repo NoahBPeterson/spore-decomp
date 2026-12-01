@@ -111,3 +111,5 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff030@UI_s00ef_ee60@@QAEXXZ  00eff030  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef1ad0@cSim@@QAEXXZ  00ef1ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_efbbe0@CUI@@QAEXHH@Z  00efbbe0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef0b80@Strategy@@QAEXXZ  00ef0b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef40d0@@YIXPAUcAssetPanel@@@Z  00ef40d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

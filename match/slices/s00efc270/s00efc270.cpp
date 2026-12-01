@@ -53,11 +53,12 @@ typedef void  (__thiscall *TF_ii)(void*, int, int);
 typedef void  (__thiscall *TF_i)(void*, int);
 typedef void  (__thiscall *TF_v)(void*);
 typedef int   (__thiscall *TF_ri)(void*, int);
-typedef int   (__thiscall *TF_r)(void*);
+typedef bool  (__thiscall *TF_bri)(void*, int);
+typedef bool  (__thiscall *TF_r)(void*);
 typedef bool  (__thiscall *TF_bp)(void*, void*);
 typedef void  (__thiscall *TF_vppi)(void*, void*, int);
 
-int           __fastcall FUN_00985e40(void*);
+void*         __fastcall FUN_00985e40(void*);
 bool          __cdecl FUN_00efc530(void*);
 void          __cdecl FUN_00f33620();
 void* __fastcall FUN_00f3e8a0(void*, int, int);
@@ -77,7 +78,7 @@ void FUN_00ef8820();
 void FUN_00efbe40();
 void FUN_00ef8440();
 void FUN_00ef8ed0();
-int  __cdecl FUN_00ef7280(void);
+bool __cdecl FUN_00ef7280(void);
 void* __cdecl FUN_00eeca30(void*);
 void* __cdecl FUN_00b3d250();
 
@@ -332,17 +333,20 @@ bool __fastcall FUN_00efc270(char* self, int pad, int tag, int arg)
 {
     int sv;
     (void)pad;
-    FUN_00985e40(*(void**)((char*)gSimulator + 0x14));
-    switch (tag) {
+    void* sim = FUN_00985e40(*(void**)((char*)gSimulator + 0x14));
+    unsigned utag = (unsigned)tag;
+    switch (utag) {
     case 0x539a4ce:
         if (*(int*)(self + 0x30) != -1) {
             *(char*)(self + 0x3d) = 1;
             return 0;
         }
         break;
-    case 0x4519b5f:
-        ((TF_i)FUN_00ef8ed0)(self, FUN_00ef7280() == 0);
+    case 0x4519b5f: {
+        bool b = (FUN_00ef7280() == 0);
+        ((TF_i)FUN_00ef8ed0)(self, b);
         return 0;
+    }
     case 0x539a4cf:
         if (*(char*)(self + 0x3f) != 0) {
             if (*(char*)(self + 0x3d) != 0) {
@@ -357,13 +361,13 @@ bool __fastcall FUN_00efc270(char* self, int pad, int tag, int arg)
         ((TF_ii)FUN_00efbbe0)(self, 0x8c, 0x8d);
         return 0;
     case 0x74baf67: {
-        sv = *(int*)(*(char**)((char*)arg + 8));
-        if ((int)gSimulator != sv && *(char*)((char*)sv + (int)self + 0x38) == 0)
+        sv = *(int*)((char*)arg + 8);
+        if ((int)sim != sv && *(char*)((char*)sv + (int)self + 0x38) == 0)
             ((TF_v)FUN_00ef8860)(self);
         switch (sv) {
         case 0:
             ((TF_v)FUN_00efbf60)(self);
-            if (((TF_ri)FUN_00ef8820)(self, 2) == 0 && g_16c7b50 == 0) {
+            if (((TF_bri)FUN_00ef8820)(self, 2) == 0 && g_16c7b50 == 0) {
                 ((TF_v)FUN_00ef8860)(self);
                 ((TF_ii)FUN_00efbe40)(self, 0, 0);
                 g_16c7b50 = 1;
@@ -376,7 +380,7 @@ bool __fastcall FUN_00efc270(char* self, int pad, int tag, int arg)
             return 0;
         case 2:
             ((TF_v)FUN_00efbf60)(self);
-            if (((TF_ri)FUN_00ef8820)(self, 0x87) == 0 && g_16c7b51 == 0) {
+            if (((TF_bri)FUN_00ef8820)(self, 0x87) == 0 && g_16c7b51 == 0) {
                 ((TF_v)FUN_00ef8860)(self);
                 ((TF_ii)FUN_00efbe40)(self, 0, 1);
                 g_16c7b51 = 1;
