@@ -25,3 +25,4 @@
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?CancelAllJobs@ReportClient@@QAE_N_NI@Z  00943a30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?UninitializedCopyJob@@YAPAUJob@@PAU1@00@Z  00943710  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ??1HTTPRequest@@QAE@XZ  00943ea0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?assignRange@StrStub@eastl@@QAEAAU12@PBD0@Z  00942e50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
