@@ -37,6 +37,7 @@ Rec12* AppendCtx::Append(int count, Rec12* first, Rec12* last)
     } else {
         dst = 0;
     }
-    FUN_00898b80(&count, dst, first, last, count);
+    const volatile int& countSlot = count;
+    FUN_00898b80(&count, first, last, dst, countSlot);
     return dst;
 }

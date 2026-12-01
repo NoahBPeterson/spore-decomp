@@ -1,8 +1,8 @@
 // Slice s0088c760: intrusive-list splice used by the manager containers.  For every
 // node in [first, last) a fresh 0xc-byte node is popped from the pool (the object is an
 // EASTL list header: sentinel at +0x0/+0x4, free-list head at +0x8, allocator at +0x18),
-// its payload (+0x8) is copied from the source node, and it is linked in front of the
-// sentinel.
+// its payload (+0x8) is copied from the source node, and it is linked before the
+// insertion position.
 // Flags: /O2 /MD /Gy /EHsc /TP
 #include "types.h"
 
@@ -26,33 +26,41 @@ struct ListNode {
     ListNode* owner;    // +0x4
 };
 
+struct IteratorC760 { NodeC760* node; };
+
 struct ListC760 {
     ListNode  head;      // +0x0 sentinel
     NodeC760* pool;      // +0x8 free-list head
     char      pad0c[0xc];
     void*     alloc;     // +0x18 allocator proxy passed to EAAllocate
 
-    void splice(NodeC760* first, NodeC760* last, NodeC760* end, int);  // @ 0x0088c760
+    void splice(NodeC760* position, IteratorC760 first, IteratorC760 last, int);  // @ 0x0088c760
 };
 
 // @ 0x0088c760
-void ListC760::splice(NodeC760* first, NodeC760* last, NodeC760*, int)
+void ListC760::splice(NodeC760* position, IteratorC760 first, IteratorC760 last, int)
 {
-    for (; first != last; first = first->next) {
-        ValC760* slot = &first->value;
-        NodeC760* n;
+    if (first.node == last.node)
+        return;
+
+    do {
+        ValC760* slot = &first.node->value;
+        void* storage;
         if (pool) {
-            n = pool;
+            storage = pool;
             pool = pool->next;
         } else {
-            n = (NodeC760*)EAAllocate(alloc, kAllocName_13f2150, 0, 0, kAllocFile_13ebb38, 0xd1);
+            storage = alloc;
+            storage = EAAllocate(storage, kAllocName_13f2150, 0, 0, kAllocFile_13ebb38, 0xd1);
         }
+        NodeC760* n = static_cast<NodeC760*>(storage);
         ValC760* payload = &n->value;
         if (payload)
             *payload = *slot;
-        n->next = (NodeC760*)&head;
-        n->owner = (NodeC760*)head.owner;
-        head.owner->next = (ListNode*)n;
-        head.owner = (ListNode*)n;
-    }
+        n->next = position;
+        n->owner = position->owner;
+        position->owner->next = n;
+        position->owner = n;
+        first.node = first.node->next;
+    } while (first.node != last.node);
 }
