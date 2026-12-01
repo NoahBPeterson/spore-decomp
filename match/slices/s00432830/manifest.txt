@@ -17,3 +17,4 @@ slices/s00432830/s00432830.cpp  ?Init@HandlerFunctor@@  00432dc0  /Od /Ob1 /MD /
 slices/s00432830/s00432830.cpp  ?CallHandler@@  00432e40  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00432830/s00432830.cpp  ??1TObjVecVec@@QAE@XZ  00432de0  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s00432830/s00432830.cpp  ??1TObjVec@@QAE@XZ  00432e80  /Od /Ob1 /MD /Gy /TP /arch:SSE
+slices/s00432830/s00432830.cpp  ??1RefVec@@QAE@XZ  00432d60  /Od /Ob1 /MD /Gy /TP /arch:SSE

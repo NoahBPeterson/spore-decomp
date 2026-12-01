@@ -108,3 +108,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02750@@YAPAEPAE0PBI@Z  00b02750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Erase@cBigVector@@QAEPAXPAX0@Z  00b07140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Find@PairTreeOps@@QAEXPAXPBI@Z  00b02430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?copyNode@RBTree@@QAEPAXPAUPoolElem@@0@Z  00b05000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

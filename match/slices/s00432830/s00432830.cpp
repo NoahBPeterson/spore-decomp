@@ -273,15 +273,17 @@ struct RefVec : VecBase<RefElem> { ~RefVec(); };                   // 0x00432D60
 // @ 0x00432D60
 RefVec::~RefVec()
 {
-    int pad1[3];
-    (void)&pad1;
-    RefElem* p;
-    RefElem* last;
-    int pad2[3];
-    last = mEnd;
-    p = mBegin;
-    for (; p < last; ++p)
-        p->~RefElem();
+    struct DestroyRange
+    {
+        int unusedBefore[3];
+        RefElem* last;
+        RefElem* current;
+        int unusedAfter[3];
+    } range;
+    range.last = mEnd;
+    range.current = mBegin;
+    for (; range.current < range.last; ++range.current)
+        range.current->~RefElem();
 }
 
 // @ 0x00432DE0
