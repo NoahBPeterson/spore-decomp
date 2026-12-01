@@ -4,5 +4,5 @@
 00b82970   404  cPlanetModel::SnapB: complete; radial-ray struct build and length expression scheduling differ
 00b82b40   530  cPlanetModel::SnapA: complete; radial-ray + water clamp branch layout differ
 00b82e80   551  cPlanetModel::SurfaceDistance: behavior PASS (equiv 228 valid, 100% coverage; seeds 1-7/9/11 clean); byte diff from x87 q/p sum and inv2 instruction scheduling
-00b82fc0   197  cPlanetModel::ClassifyPoint: complete; water-height compare (SSE vs x87) and constant materialisation differ
+00b82fc0   197  frame: cPlanetModel::ClassifyPoint; complete (239 vs 235 bytes): the cube-face/water probes and the point classification are all there, but the frame differs - retail allocates `sub esp,0xc` with four saved registers (ebp set to 0, `lea edi,[ebp+2]`, `lea esi,[ebp+1]`) while cl15 allocates `sub esp,0x1c` with three saves and keeps the identical 0/1/2 constants as immediates. The water-height compare also comes out SSE in ours and x87 in retail. Tried: restructuring the returns into one exit, making the loop variable and the bounds named locals, and building the corner table as an explicit 8-entry local; the frame stays 0x1c. This is a frame/register-shape difference, not a missing statement.
 00b830b0   430  cPlanetModel::SampleTerrainHeight: complete; cube-face select + index clamp register allocation differs

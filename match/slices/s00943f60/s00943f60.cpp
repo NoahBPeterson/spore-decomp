@@ -13,6 +13,12 @@ extern "C" char g_143f240[];
 #include <string.h>
 #include <new>
 
+// The lock xadd sequences the original has.
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+#pragma intrinsic(_InterlockedExchange)
+#pragma intrinsic(_InterlockedDecrement)
+
 void __cdecl operator_delete__(void*) throw();   // 0x00f47380
 
 typedef void (__thiscall *VF0)(void*);
@@ -189,11 +195,12 @@ struct sso_string {
     char  mBuffer[N];              // +0x14
 
     void init() {
-        mpSelf = mBuffer;
-        mpEnd = mBuffer;
-        mpBegin = mBuffer;
-        mpCapacity = mBuffer + N;
-        *mBuffer = 0;
+        char* b = mBuffer;
+        mpSelf = b;
+        mpEnd = b;
+        mpBegin = b;
+        mpCapacity = b + N;
+        *b = 0;
     }
     void Destroy() {
         char* b = mpBegin;
@@ -235,11 +242,12 @@ struct StrStub {
     char  mBuffer[0x40];           // +0x14 (total 0x54)
 
     void init() {
-        mpSelf = mBuffer;
-        mpEnd = mBuffer;
-        mpBegin = mBuffer;
-        mpCapacity = mBuffer + 0x40;
-        *mBuffer = 0;
+        char* b = mBuffer;
+        mpSelf = b;
+        mpEnd = b;
+        mpBegin = b;
+        mpCapacity = b + 0x40;
+        *b = 0;
     }
     void Destroy() {
         char* b = mpBegin;
@@ -604,7 +612,9 @@ bool __cdecl CreateHTTPGetRequest(const char* pURL, void* pFilter, UTFHTTPReques
     UTFHTTPRequest* req = (p != 0) ? ((UTFHTTPRequest*)p)->Construct() : 0;
     if (req != 0)
         _InterlockedIncrement((volatile long*)&req->mnRefCount);
-    _InterlockedIncrement((volatile long*)&req->mnRefCount);
+    int* pRefCount = &req->mnRefCount;
+    int* pRefCount2 = pRefCount;
+    _InterlockedIncrement((volatile long*)pRefCount2);
     req->SetMethod(2);
     req->mURL.SetURL(pURL, true);
     HeapString* pStr = req->mURL.GetString();
@@ -622,9 +632,8 @@ bool __cdecl CreateHTTPGetRequest(const char* pURL, void* pFilter, UTFHTTPReques
     }
     *ppOut = req;
     if (req != 0) {
-        long prev = _InterlockedExchangeAdd((volatile long*)&req->mnRefCount, -1);
-        if (--prev == 0) {
-            _InterlockedExchange((volatile long*)&req->mnRefCount, 1);
+        if (_InterlockedDecrement((volatile long*)pRefCount) == 0) {
+            _InterlockedExchange((volatile long*)pRefCount, 1);
             ((void(__thiscall*)(void*, int))((*(void***)req)[0]))(req, 1);
         }
     }
@@ -851,17 +860,21 @@ void HeaderVec::push_back_empty() {
     if (end < mpCapacity) {
         mpEnd = (HeaderPair*)((char*)end + 0xa8);
         if (end != 0) {
-            end->first.init();
-            end->second.init();
+            HeaderString* pFirst = (HeaderString*)end;
+            HeaderString* pSecond = (HeaderString*)((u32*)end + 0x54 / 4);
+            pFirst->init();
+            pSecond->init();
         }
         return;
     }
     HeaderPair tmp;
-    tmp.first.init();
-    tmp.second.init();
+    HeaderString* pTmpFirst = (HeaderString*)&tmp;
+    HeaderString* pTmpSecond = (HeaderString*)((u32*)&tmp + 0x54 / 4);
+    pTmpFirst->init();
+    pTmpSecond->init();
     insert(end, tmp);
-    tmp.first.Destroy();
-    tmp.second.Destroy();
+    pTmpSecond->Destroy();
+    pTmpFirst->Destroy();
 }
 
 // ---------------------------------------------------------------------------
