@@ -1,3 +1,4 @@
+#include <mmintrin.h>
 // src/game/ealayer30/helper_lbmpeg_ealayer3.cpp.cpp -- migrated from slice(s) s0115a5b0, s01159630 by tools/migrate/rewrite.py
 // Object file: ealayer30/helper_lbmpeg_ealayer3.cpp.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -458,13 +459,11 @@ static __forceinline void ScaleBatch(float* out, const short* xi, const float* x
 namespace rw { namespace audio { namespace core {
 void HELPER_CMpegBase::LoadBitRegister()
 {
-    int bits = mShiftRegBits;
-    while (bits < 0x18) {
+    while (mShiftRegBits < 0x18) {
         unsigned int b = *mBufPtr;
-        bits = mShiftRegBits + 8;
         mBufPtr = mBufPtr + 1;
         mShiftReg = mShiftReg | (b << (0x18u - (unsigned int)mShiftRegBits));
-        mShiftRegBits = bits;
+        mShiftRegBits = mShiftRegBits + 8;
     }
 }
 }}}  // namespace rw::audio::core
@@ -1055,13 +1054,13 @@ int HELPER_CEALayer3_s0115_a5b0::Open(const void* data, unsigned size)
 {
     if (mOpened)
         FUN_01170510();
-    void** vt = vftable;
     typedef int (__thiscall* OpenFn)(void*, unsigned);
-    OpenFn fn = (OpenFn)vt[1];
+    const uint8_t* p = (const uint8_t*)data;
+    OpenFn fn = (OpenFn)vftable[1];
     mOpened = 1;
-    mBufPtr = (const uint8_t*)data;
-    mBufPtrBase = (const uint8_t*)data;
-    int r = fn(this, *(const uint8_t*)data);
+    mBufPtr = p;
+    mBufPtrBase = p;
+    int r = fn(this, *p);
     if (r == -1)
         return -1;
     r = FUN_01170230();
@@ -1139,12 +1138,9 @@ namespace rw { namespace audio { namespace core {
 int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
 {
     Layer3Temp temp;
-    __declspec(align(16)) float buf0[576];
-    __declspec(align(16)) float buf1[576];
-    __declspec(align(16)) float buf2[576];
-    float* bufs[3] = { buf0, buf1, buf2 };
-
+    __declspec(align(16)) float bufAll[3][576];
     mpTemp = &temp;
+    float* bufs[3] = { bufAll[0], bufAll[1], bufAll[2] };
     int granule = GetBits(1);
     GetSideInfo(granule);
     for (unsigned ch = 0; ch < mChannels; ch++) {
@@ -1156,7 +1152,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
         DecodeHuffman(ch, granule, bufs[ch], endBit);
         Dequantize(ch, granule, bufs[ch]);
     }
-    III_stereo(granule, buf0);
+    III_stereo(granule, bufAll[0]);
     for (unsigned ch = 0; ch < mChannels; ch++) {
         const GranuleInfo* g = &mGranuleInfo[ch][granule];
         if (!g->windowSwitchingFlag || g->blockType != 2) {
@@ -1186,6 +1182,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
                 t += 0x10;
                 out += 0x20;
             }
+            _mm_empty();
         }
     }
     unsigned pad = (unsigned)(-mShiftRegBits) & 7;
