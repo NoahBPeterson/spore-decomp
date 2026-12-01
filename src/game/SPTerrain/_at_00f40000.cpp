@@ -15,6 +15,9 @@ extern const float k9999;                            // 0x0148e61c (9999.0f)
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+#include "rw/math/vpu/Vector2.h"
+using rw::math::vpu::Vector2;
+using EA::Swarm::cTransform;
 
 // ---- items of slice s00f4aaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  uint8;
@@ -22,17 +25,7 @@ typedef unsigned short uint16;
 typedef unsigned int   uint32;
 typedef unsigned __int64 uint64;
 struct Vector3 { float x, y, z; };
-struct Vector2 { float x, y; };
 struct Matrix3 { float m[9]; Matrix3* Assign(const Matrix3* src); };   // 0x0041cb40
-struct cTransform {                       // EA::Swarm::cTransform, 0x38
-    uint16 mFlags;
-    uint16 mModificationCount;
-    Vector3 mTranslation;
-    float mScale;
-    Matrix3 mRotation;
-    void PreTransformBy(const cTransform* x);            // 0x00537f40
-    cTransform& operator=(const cTransform& o);          // 0x00537dc0
-};
 struct FloatVector {                       // eastl::vector<float, sp_vector_allocator> 0x14
     float* mpBegin;
     float* mpEnd;

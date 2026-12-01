@@ -8,6 +8,10 @@
 #include "SP/cTerrainStateMgr.h"
 #include <new>
 #include <math.h>
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 // ---- items of slice s00f927c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl EAAllocate(unsigned int size, const char* name, int, int, int, int);  // 0x00f473a0
@@ -105,9 +109,6 @@ extern "C" void* FUN_0041ea00(void*);                    // 0x0041ea00 Property:
 extern void* g_015fd918;   // 0x015fd918 SP app-properties cDirectPropertyList*
 extern void* gEmptyString16; // 0x01667bac eastl::gEmptyString16
 #pragma intrinsic(_ReadWriteBarrier)
-struct Vector3 {
-    float x, y, z;
-};
 template <class T>
 class SpVector {
 public:
@@ -143,7 +144,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef unsigned short wchar16;
 struct EVariant { u32 w0, w1, w2, w3; u16 flags; u16 typeId; };
-struct Key { u32 mInstance, mType, mGroup; };
 typedef int   (__thiscall *FM0)(void*);
 typedef int   (__thiscall *FM1)(void*, int);
 typedef int   (__thiscall *FM2)(void*, int, int);

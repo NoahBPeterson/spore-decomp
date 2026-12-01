@@ -20,6 +20,7 @@ extern "C" char g_148f598[];
 #include "SP/cTerrainMapSet.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+using EA::Random::RandomLinearCongruential;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s00f6a960 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -720,9 +721,6 @@ float Clamp(float v, float lo, float hi);           // 0x0059ab50
 float Abs(float v);                                 // 0x00571ce0
 int   FloatToInt(float v);                          // 0x00684be0 (truncate)
 int   RoundToInt(float v);                          // 0x005e4d30 (cvtss2si)
-struct RandomLinearCongruential {
-    double RandomDoubleUniform();                   // 0x009360d0
-};
 RandomLinearCongruential* GetRandom();              // 0x007dad70
 struct cTerrainEditor_s00f4_c300 {
     float GetWaterLevel();                          // 0x00f678d0

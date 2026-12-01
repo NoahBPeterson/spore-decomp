@@ -20,6 +20,10 @@ extern "C" char g_148ff18[];
 #include <string.h>
 #include "EA/Swarm/cTransform.h"
 #include <intrin.h>
+#include "rw/math/vpu/Vector2.h"
+using rw::math::vpu::Vector2;
+#include "EA/Swarm/cBoundingBox.h"
+using EA::Swarm::cBoundingBox;
 #ifndef NULL
 #define NULL 0
 #endif
@@ -177,7 +181,6 @@ static __forceinline double RandRange(double lo, double hi)
     if (v < lo) return lo;
     return v;
 }
-struct Vector2 { float x, y; Vector2() {} Vector2(float _x, float _y) : x(_x), y(_y) {} };
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -189,7 +192,6 @@ struct Vector3 {
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
 struct Vector4 { float x, y, z, w; };
-struct cBoundingBox { Vector3 mMin; Vector3 mMax; };
 struct cTransform {                     // 0x38 bytes (== cSPTransform)
     enum { kHasScale = 1, kHasRotation = 2, kHasTranslation = 4 };
 
