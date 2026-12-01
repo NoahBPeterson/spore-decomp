@@ -3,20 +3,40 @@
 # Region flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- (no /EHsc: 0xf10000-0xf30000 has no
 #   `mov eax,fs:[0]` C++-EH prologue at all; /GS-: 0xf29560 keeps a 0xa14-byte serializer local
 #   yet no stack cookie, so this TU was built with the buffer security check off).
-# The ten list/map/set dumpers (0xf29650-0xf2a250) all differ the same way: at each
-# BeginList/EndList site the original evaluates `s.mpBegin == s.mpEnd ? L"label" : s.mpBegin`
-# as a branch between two `push` operands (`cmp ebp,[esp+0x2c]; je .L; push ebp; jmp .M; .L:
-# push <L"list">; .M: call`), while ours folds it to a conditional move (`mov eax,0; cmp; je;
-# mov eax,ebp`) — 4 bytes shorter — and the loop-alignment nop differs (`mov edi,edi` vs
-# `lea ebx,[ebx]`).  The repo's own named sibling `?PopulateScriptList@@YA_NPAUListUI@@PBDPBDPAUCharVec@@@Z`
-# (s0057e480.cpp) is bookkept nonmatching for exactly this register/branch-assignment reason.
-00f29650  85 PopulateAnalysisList: label-ternary branch shape (see header) — original 330B vs ours 326B; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (197 valid, 12.6% cov)
-00f297a0  85 PopulateRec4E0List: label-ternary branch shape (see header); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (180 valid, 12.6% cov)
-00f298f0  85 PopulateRec34List: label-ternary branch shape (see header); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (212 valid, 12.6% cov)
-00f29a40  85 PopulateRec188List: label-ternary branch shape (see header); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (221 valid, 70.6% cov)
-00f29b90  85 PopulateRec38List: label-ternary branch shape (see header); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (184 valid, 12.6% cov)
-00f29ce0  85 PopulateRec27E8Map: label-ternary branch shape (L"map" label; see header); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (201 valid, 71.7% cov)
-00f29e30  85 PopulateRec534List: label-ternary branch shape (see header); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (195 valid, 12.6% cov)
-00f29f80  277 PopulateFragmentedList: guarded 0x3fffffff-count walk over 0x238-byte fragments; the inline label ternary plus the fragment-run inner loop schedule differently (original 383B vs ours 373B, two duplicated returns); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid: fake-arity=197, fault(write)=99, fault(read)=91)
-00f2a100  85 PopulateIntList: label-ternary branch shape (L"set" label + L"int32_t" type arg; see header); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (212 valid, 12.5% cov)
-00f2a250  85 PopulateRec27E0List: label-ternary branch shape (see header); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (196 valid, 12.6% cov)
+# The nine list/map/set dumpers (0xf29650-0xf2a250) differ in the same way and by the same 85
+# bytes: our build is exactly 4 bytes longer (330 vs 326, 333 vs 329 for the two Rec4E0/Rec188
+# rows).  Both BeginList/EndList sites re-evaluate `s.mpBegin == s.mpEnd ? L"label" : s.mpBegin`
+# (the compare happens twice in retail, so it is not hoisted to one label variable).  Retail
+# keeps the string's begin pointer in ebp from the first call site to the inlined destructor
+# (`cmp ebp,[esp+0x2c]` at both sites, `sub ecx,ebp` / `test ebp,ebp` / `push ebp` at the end),
+# loads the vtable and function pointer before the label compare, and reloads `v` from its slot
+# for the loop's mpEnd load:
+#   retail  mov edi,[esp+0x4c]; mov ebp,[esp+0x28]; mov eax,[edi]; mov edx,[eax]; mov ecx,edi;
+#           cmp ebp,[esp+0x2c]; je .L; push ebp; jmp .M; .L: push <L"list">; .M: call edx
+#   ours    mov eax,[esp+0x28]; mov ebp,eax; cmp eax,[esp+0x2c]; jne .L2; mov eax,<L"list">;
+#           .L2: mov edi,[esp+0x4c]; mov edx,[edi]; push eax; mov eax,[edx]; mov ecx,edi;
+#           call eax
+# and ours reloads s.mpBegin for the destructor's `sub ecx, ...` instead of using a held ebp,
+# while it keeps `v` in esi for both loop bounds (retail: `mov eax,[esp+0x54]; mov esi,[esi];
+# mov ebx,[eax+4]`, ours: `mov ebx,[esi+4]; mov esi,[esi]` — 4 bytes shorter there).
+# Shapes tried, all leaving the +4: a named `const wchar_t* const pBegin` local (best: 54 diff
+# lines, 78% of instructions alike), no local at all (member re-read at each site: 323 bytes,
+# 96 diff lines), the label hoisted into one variable used by both calls, `==`/`!=` polarity,
+# `do`/`while`/`for(;;)`/`if (it != end) do` loop forms, `ok = ok && f()` vs
+# `if (ok) ok = f() != 0` (the `&&` form is the one that reproduces retail's
+# `mov byte [esp+0x13],1; test al,al; jne; mov byte [esp+0x13],0`), declaration order of the
+# locals, non-const string/pointer, a reference to the string, and `_ReadWriteBarrier()`
+# (<intrin.h>) after the local and after the first call (no change at all).  c2force derives
+# only scratch/register directives here (forced build 57 bytes off retail, stock 38) and cannot
+# bridge a 4-byte size gap.  The repo's own named sibling `?PopulateScriptList@@YA_NPAUListUI@@
+# PBDPAUCharVec@@@Z` (s0057e480.cpp) is bookkept nonmatching for exactly this reason.
+00f29650  85 regalloc: PopulateAnalysisList. Complete; the only residue is the two label-ternary call sites and the string destructor (retail holds s.mpBegin in ebp across the loop and loads the vtable/fp before the compare; ours reloads s.mpBegin for the destructor and compares first) — see the header for the levers tried; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (197 valid, 12.6% cov)
+00f297a0  85 regalloc: PopulateRec4E0List. Same shape and same residue as 0x00f29650 (only the element type and the FUN_00f28780 callback differ); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (180 valid, 12.6% cov)
+00f298f0  85 regalloc: PopulateRec34List. Same shape and same residue as 0x00f29650; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (212 valid, 12.6% cov)
+00f29a40  85 regalloc: PopulateRec188List. Same shape and same residue as 0x00f29650 (callback 0x00f28680); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (221 valid, 70.6% cov)
+00f29b90  85 regalloc: PopulateRec38List. Same shape and same residue as 0x00f29650; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (184 valid, 12.6% cov)
+00f29ce0  85 regalloc: PopulateRec27E8Map. Same shape and same residue as 0x00f29650, with L"map" as the label and the element's mData + 8 handed to the callback; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (201 valid, 71.7% cov)
+00f29e30  85 regalloc: PopulateRec534List. Same shape and same residue as 0x00f29650 (callback 0x00f28580); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (195 valid, 12.6% cov)
+00f29f80  277 schedule: PopulateFragmentedList. Guarded 0x3fffffff-count walk over 0x238-byte fragments; the inline label ternary plus the fragment-run inner loop schedule differently (original 383B vs ours 373B, two duplicated returns); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid: fake-arity=197, fault(write)=99, fault(read)=91)
+00f2a100  85 regalloc: PopulateIntList. Same shape and same residue as 0x00f29650, with L"set" as the label and L"int32_t" passed to WriteTypedValue (0x0057c770); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (212 valid, 12.5% cov)
+00f2a250  85 regalloc: PopulateRec27E0List. Same shape and same residue as 0x00f29650 (callback 0x00f28480); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (196 valid, 12.6% cov)
