@@ -12,3 +12,6 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?OnContextChange@cSPSimulatorPlayerUFO_s00ff_e130@SP@@QAEXH@Z  00ffe130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffe3a0@cSPSimulatorPlayerUFO_s00ff_e130@SP@@QAEXH@Z  00ffe3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffc490@@YGMPAUICiv@@0@Z  00ffc490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?SetPlanetDestination@cSPSimulatorPlayerUFO_s00ff_c230@SP@@QAEXPAMEEEE@Z  00ffc350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?CalculateMaxHealth@cSPSimulatorPlayerUFO_s00ff_d220@@QAEMXZ  00ffd8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FlyToPlanet@cSPSimulatorPlayerUFO_s00ff_d220@@QAEXPAX@Z  00ffdc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

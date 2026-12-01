@@ -422,14 +422,16 @@ public:
     float   mf748;            // +0x748
     int32_t mn74c;            // +0x74c empire id
 };
+struct tXformVec { float x, y, z; };
 struct tXformMsg {
     uint16_t mFlags;   // +0x00
     uint16_t mCount;   // +0x02
-    float    mf04;     // +0x04
-    float    mf08;     // +0x08
-    float    mf0c;     // +0x0c
+    union {
+        struct { float mf04, mf08, mf0c; };  // +0x04
+        tXformVec mOffset;
+    };
     float    mf10;     // +0x10
-    uint8_t  mMat[0x24]; // +0x14 Matrix3 (9 floats)
+    float    mMat[9];  // +0x14 Matrix3 (9 floats)
 };
 class cSPSimulatorPlayerUFO_s00ff_d220 {
 public:
@@ -917,9 +919,13 @@ struct SpaceGame {
     char          pad6d1[0x6f0 - 0x6d1];
     Timer         t6f0;                    // +0x6f0
     char          pad6f1[0x718 - 0x6f1];
-    float         posX;                    // +0x718
-    float         posY;                    // +0x71c
-    float         posZ;                    // +0x720
+    union {
+        struct { float posX; float posY; float posZ; };
+        struct Vec3View {
+            float x, y, z;
+            float LengthSquared() const { return x * x + y * y + z * z; }
+        } pos;                                                     // +0x718
+    };
     char          pad724[0x740 - 0x724];
     float         offX;                    // +0x740
     float         offY;                    // +0x744
@@ -1181,7 +1187,13 @@ virtual void m4();
 virtual void m5();
     virtual void Post(uint32_t id, int a, int b, int c);   // +0x18
 };
-struct Holder { char pad[0x68]; Civ** begin; Civ** end; };
+struct CivVec {
+    Civ** mpBegin;
+    Civ** mpEnd;
+    Civ** Begin() { return mpBegin; }
+    Civ** End() { return mpEnd; }
+};
+struct Holder { char pad[0x68]; CivVec civs; };
 struct Tribe { void FUN_00fe5430(int a, int b); };      // 0x00fe5430
 struct SpaceGame_s0100_21a0 {
     char pad[0x30];
@@ -1259,6 +1271,7 @@ struct UIntSet {
     SetNode* aParent;
     uint8_t aColor;
     uint32_t size;
+    uint32_t mAllocator;
     UIntSet() { aRight = (SetNode*)&aRight; aLeft = (SetNode*)&aRight; aParent = 0; aColor = 0; size = 0; }
     SetIter find(const uint32_t& key);                          // 0x00e5c780
     InsertRet DoInsertValue(const uint32_t& key, Tag t);        // 0x00a17a70
@@ -1521,20 +1534,15 @@ void __fastcall FUN_00ffc230(SP::cSPSimulatorPlayerUFO_s00ff_c230* p)
 void SP::cSPSimulatorPlayerUFO_s00ff_c230::SetPlanetDestination(float* dest, unsigned char a, unsigned char b, unsigned char c, unsigned char d)
 {
     float dot = dest[0] * dest[0] + dest[1] * dest[1] + dest[2] * dest[2];
-    if (dot >= g_epsf && mpGame->testA()) {
+    if (!(g_epsf > dot) && mpGame->testA()) {
         IApp*  app  = (IApp*)App();
         IMgrA* mgr  = app->GetMgrA();
         INounB* noun = mgr->GetNounMgr();
-        void*  found;
-        if (noun == 0)
-            found = 0;
-        else
-            found = noun->Find(0x303154cd);
+        void*  found = noun ? noun->Find(0x303154cd) : 0;
 
         SpaceGame* g = mpGame;
-        float x = g->posX, y = g->posY, z = g->posZ;
-        if (found == 0 ||
-            sqrt(x * x + y * y + z * z) <= FUN_01017240(found)) {
+        volatile float dist2 = g->pos.LengthSquared();
+        if (found == 0 || sqrt(dist2) <= FUN_01017240(found)) {
             mpGame->launch(dest);
             mpGame->b608 = a;
             mpGame->b624 = b;
@@ -2125,7 +2133,8 @@ float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::CalculateMaxHealth()
         }
     }
 
-    if ((*(uint8_t*)((char*)SpaceGameGet() + 0xc4) & 8) != 0) {
+    uint8_t* pFlags = (uint8_t*)((char*)SpaceGameGet() + 0xc4);
+    if ((*pFlags & 8) != 0) {
         fScale = ((tHost*)SpaceGameGet())->FUN_01005c60(3) * fScale;
     }
 
@@ -2134,7 +2143,8 @@ float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::CalculateMaxHealth()
     fBonus = kThousand;
 
     void* pTun = GetSpaceCombatTuning();
-    void* pSpace = *(void**)((char*)pTun + 0x08);
+    void** ppSpace = (void**)((char*)pTun + 0x08);
+    void* pSpace = *ppSpace;
     if (pSpace != 0) {
         void* pProp;
         if (((bool(__thiscall*)(void*, uint32_t, void**))VFN(pSpace, 0x24))(pSpace, 0x2fa794e, &pProp)) {
@@ -2204,41 +2214,38 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(void* pPlanet)
 {
     void* pInv = ((tHost*)SpaceGameGet())->FUN_00a1ad60();
     if (((bool(__thiscall*)(void*, uint32_t))VFN(pInv, 0x74))(pInv, (uint32_t)&kInterplanetaryDrive)) {
-        cSPGameDataUFO* pData = (cSPGameDataUFO*)mpGameDataUFO;
-        ((tHost*)pData)->FUN_00c3c190(pPlanet);
-        ((tHost*)&pData->mTimer648)->FUN_00bc3170();
+        ((tHost*)mpGameDataUFO)->FUN_00c3c190(pPlanet);
+        ((tHost*)&((cSPGameDataUFO*)mpGameDataUFO)->mTimer648)->FUN_00bc3170();
         ((tHost*)((tHost*)NounManager_s00ff_d220())->FUN_00f67d90())->FUN_00c77bf0(0x56e2b88);
 
         uint32_t nKey = FUN_00932e80(g_szReticleGotoScreen, 0x811c9dc5, 1);
 
-        tXformMsg msg;
-        void* pHandle = 0;
-        {
-            void* pOld = pHandle;
-            if (pOld != 0) {
-                pHandle = 0;
-                ((void(__thiscall*)(void*))VFN(pOld, 0x04))(pOld);
-            }
-        }
+        struct tFlyLocals { void* pHandle; tXformMsg msg; };
+        tFlyLocals loc;
+        loc.pHandle = 0;
+        tXformMsg& msg = loc.msg;
         void* pEm = EffectsManagerPtr();
-        if (((bool(__thiscall*)(void*, uint32_t, int, void**))VFN(pEm, 0x2c))(pEm, nKey, 0, &pHandle)) {
+        if (loc.pHandle != 0) {
+            void* pOld = loc.pHandle;
+            loc.pHandle = 0;
+            ((void(__thiscall*)(void*))VFN(pOld, 0x04))(pOld);
+        }
+        if (((bool(__thiscall*)(void*, uint32_t, int, void**))VFN(pEm, 0x2c))(pEm, nKey, 0, &loc.pHandle)) {
+            msg.mFlags = 0;
+            msg.mCount = 0;
             msg.mf04 = kMsgX;
             msg.mf08 = kMsgY;
             msg.mf0c = kMsgZ;
-            msg.mCount = 0;
             msg.mf10 = kRealOne;
             ((tHost*)msg.mMat)->FUN_0041cb40(kRefMatrix);
-            msg.mFlags = 0;
 
             void* pPos = ((void*(__thiscall*)(void*))VFN(pPlanet, 0x2c))(pPlanet);
-            msg.mf04 = *(float*)((char*)pPos + 0x00);
-            msg.mf08 = *(float*)((char*)pPos + 0x04);
-            msg.mf0c = *(float*)((char*)pPos + 0x08);
+            msg.mOffset = *(tXformVec*)pPos;
             msg.mFlags |= 4;
             msg.mCount++;
 
-            ((void(__thiscall*)(void*, tXformMsg*))VFN(pHandle, 0x18))(pHandle, &msg);
-            ((void(__thiscall*)(void*, int))VFN(pHandle, 0x08))(pHandle, 0);
+            ((void(__thiscall*)(void*, tXformMsg*))VFN(loc.pHandle, 0x18))(loc.pHandle, &msg);
+            ((void(__thiscall*)(void*, int))VFN(loc.pHandle, 0x08))(loc.pHandle, 0);
         }
 
         tHost* pApp = (tHost*)App();
@@ -2253,8 +2260,8 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(void* pPlanet)
         void* pMsg = MessageServer();
         ((void(__thiscall*)(void*, uint32_t, int, int, int))VFN(pMsg, 0x18))(pMsg, 0x490d429, 0, 0, 0);
 
-        if (pHandle != 0)
-            ((void(__thiscall*)(void*))VFN(pHandle, 0x04))(pHandle);
+        if (loc.pHandle != 0)
+            ((void(__thiscall*)(void*))VFN(loc.pHandle, 0x04))(loc.pHandle);
     }
 }
 
@@ -2811,7 +2818,8 @@ void Cls::Run(Civ* target)
     UIntSet set;
     {
         Holder* h = FUN_01002bd0_s0100_21a0()->f30;
-        for (Civ** it = h->begin; it != h->end; ++it) {
+        CivVec& v = h->civs;
+        for (Civ** it = v.Begin(); it != v.End(); ++it) {
             Civ* c = *it;
             int av = c->GetAvatar();
             if (av != myAvatar && av != pid) {
@@ -2839,7 +2847,7 @@ void Cls::Run(Civ* target)
     if (q) {
         void* r = q->Query(0x303154cc);
         if (r)
-            FUN_01017000(r);
+            ((tHost*)r)->FUN_01017000();
     }
 }
 

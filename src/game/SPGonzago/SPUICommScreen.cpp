@@ -105,9 +105,10 @@ extern uint8_t     kGameModeA;                                   // 0x01654c04
 extern uint8_t     kGameModeB;                                   // 0x01654c05
 extern uint32_t    gAnimFlags;                                   // 0x016a025c
 extern char*       gAnimBase;                                    // 0x01440aec
-extern float       kAudioPos[3];                                 // 0x016a0260
+struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
+extern const Vec3  kAudioPos;                                    // 0x016a0260
+extern void*       g_15a2b2c;                                    // 0x015a2b2c
 #define PV(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
 struct SList { SList* mpNext; };
 namespace SP {
 class IWin {
@@ -143,7 +144,7 @@ class IWin {
     virtual void  pv28();                                    // +0x70
     virtual void  pv29();                                    // +0x74
     virtual void  pv30();                                    // +0x78
-    virtual void  pv31(int a, int b);                        // +0x7c
+    virtual void  pv31(int a, bool b);                       // +0x7c
     virtual void  pv32(void* a);                             // +0x80
     virtual void  pv33();                                    // +0x84
     virtual void  pv34();                                    // +0x88
@@ -171,6 +172,23 @@ class IWin {
     virtual void  pv56();                                    // +0xe0
     virtual void  pv57();                                    // +0xe4
     virtual void  pv58(void* p);                             // +0xe8
+};
+}
+namespace SP {
+// The ShadowWorld interface shares IWin's vtable up to +0x28, but its slot 10 takes a flag.
+class IShadowWorldIface {
+ public:
+    virtual void  AddRef();                                  // +0x00
+    virtual void  Release();                                 // +0x04
+    virtual void  pv02();                                    // +0x08
+    virtual void* pv03(int id);                              // +0x0c
+    virtual void* pv04();                                    // +0x10
+    virtual void  pv05();                                    // +0x14
+    virtual void  pv06();                                    // +0x18
+    virtual void  pv07(int a);                               // +0x1c
+    virtual void  pv08();                                    // +0x20
+    virtual void  pv09(void* p);                             // +0x24
+    virtual void  pv10(int flag);                            // +0x28
 };
 }
 namespace SP {
@@ -218,6 +236,7 @@ class cLocation_s00dd_2240 {
  public:
     uint8_t pad00[0x0c];
     int     mKind_0c;                                        // +0x0c
+    bool    IsHomeWorld() const { return mKind_0c == 1; }
     void*   FUN_006c0200();                                  // 0x006c0200
 };
 }
@@ -228,6 +247,7 @@ class cEmpire_s00dd_2240 {
     int   FUN_00c30cb0();                                    // 0x00c30cb0
     uint8_t pad00[0x84];
     void*   mp_84;                                           // +0x84
+    void*   FUN_00bce4c0();                                  // 0x00bce4c0
 };
 }
 namespace SP {
@@ -249,7 +269,7 @@ namespace SP {
 class cGameNounManager_s00dd_2240 {
  public:
     int   GetPlayerCivilization();                           // 0x00b25fb0
-    void* FUN_00b25f40();                                    // 0x00b25f40
+    void* FUN_00b25f40(void* id);                            // 0x00b25f40
 };
 }
 namespace SP {
@@ -625,6 +645,7 @@ struct cRBNode {
 class cRBTree {
 public:
     cRBNode** find(cRBNode** pOut, const unsigned int& key);   // 0x00e5c780
+    unsigned char mData[0x80];                               // header fields; the tree is 0x80 bytes
 };
 class cCity {
 public:
@@ -635,7 +656,6 @@ public:
 
     unsigned char mPad00[0x44];
     cRBTree       mTree44;                                   // +0x44
-    unsigned char mPad48[0xc4 - 0x48];
     cRGB          mColorC4;                                  // +0xc4
 };
 class cGlobalUI {
@@ -1659,7 +1679,7 @@ void cSPUICommScreen::FUN_00dd2820()
 {
     cLocation_s00dd_2240* loc = (cLocation_s00dd_2240*)((cDatabasePackedFile*)CommManager())->GetLocation();
     IWin* piVar5;
-    if (loc->mKind_0c == 1)
+    if (loc->IsHomeWorld())
     {
         IWin* p = (IWin*)FUN_00ae9da0();
         IWin* old = mpObjBc;
@@ -1674,11 +1694,8 @@ void cSPUICommScreen::FUN_00dd2820()
     else
     {
         void* u = loc->FUN_006c0200();
-        piVar5 = 0;
-        cStarManager_s00dd_2240* sm = (cStarManager_s00dd_2240*)StarManager();
-        int i = sm->GetEmpireByID(u);
-        cGameNounManager_s00dd_2240* nm = (cGameNounManager_s00dd_2240*)NounManager();
-        IWin* p = (IWin*)nm->FUN_00b25f40();
+        int i = ((cStarManager_s00dd_2240*)StarManager())->GetEmpireByID(u);
+        IWin* p = (IWin*)((cGameNounManager_s00dd_2240*)NounManager())->FUN_00b25f40(u);
         IWin* old = mpObjBc;
         if (p != old)
         {
@@ -1686,8 +1703,7 @@ void cSPUICommScreen::FUN_00dd2820()
             mpObjBc = p;
             if (old) old->Release();
         }
-        if (i != 0)
-            piVar5 = (IWin*)sm->FUN_00bce4c0();
+        piVar5 = i ? (IWin*)((cEmpire_s00dd_2240*)i)->FUN_00bce4c0() : (IWin*)0;
     }
     {
         IWin* old = mpObjC0;
@@ -1699,38 +1715,39 @@ void cSPUICommScreen::FUN_00dd2820()
         }
     }
 
-    Vec3 vec;
     void* sys = FUN_00a206f0();
+    Vec3 vec;
+    const Vec3* p;
     if (sys != 0)
-    {
-        float* p = (float*)((cAudioSystem*)sys)->pv04(0);
-        vec.x = p[0]; vec.y = p[1]; vec.z = p[2];
-    }
+        p = (const Vec3*)((cAudioSystem*)sys)->pv04(0);
     else
     {
-        vec.x = kAudioPos[0]; vec.y = kAudioPos[1]; vec.z = kAudioPos[2];
+        Vec3 tmp = kAudioPos;
+        p = &tmp;
     }
+    vec.x = p->x; vec.y = p->y; vec.z = p->z;
 
-    if (mpObjBc == 0)
-    {
-        if (mpObjC0 != 0) mpObjC0->pv09(&vec);
-    }
-    else
+    if (mpObjBc != 0)
     {
         if (mpObjC0 != 0) mpObjC0->pv12(&vec);
+    }
+    else
+    {
+        if (mpObjC0 != 0) mpObjC0->pv09(&vec);
     }
 
     if (mpObjC0 != 0)
         FUN_006572f0((void*)0xedf69848, mpObjC0->pv13());
 
+    char* dc = (char*)this + 4;
     void* msg = MessageServer();
     mpMsg_d8 = msg;
-    mpMsgDc = (char*)this + 4;
-    mMsg_e0 = (void*)0x15a2b2c;
+    mpMsgDc = dc;
+    mMsg_e0 = &g_15a2b2c;
     mMsg_e4 = 1;
     mMsg_e8 = 0;
-    if (msg != 0 && mpMsgDc != 0)
-        ((cMessageServer*)msg)->RegisterHandler(mpMsgDc, mMsg_e0);
+    if (msg != 0 && dc != 0)
+        ((cMessageServer*)msg)->RegisterHandler(dc, g_15a2b2c);
 }
 }  // namespace SP
 
@@ -1775,20 +1792,19 @@ void cSPUICommScreen::FUN_00dd2a10()
 namespace SP {
 void cSPUICommScreen::SetSpeakerText(void* text)
 {
-    IWin* edi;
-    if (mpComm_28 == 0) edi = 0;
-    else edi = (IWin*)mpComm_28->pv03(0xf15f4bd);
+    IWin* edi = 0;
+    if (mpComm_28 != 0) edi = (IWin*)mpComm_28->pv03(0xf15f4bd);
 
     mpComm_28->pv32(text);
 
     {
         float* a = (float*)mTextScroll_20->pv13();
-        float ax = a[0], az = a[2];
+        float ax = a[0];
+        float az = a[2];
         float* b = (float*)mpComm_28->pv13();
-        float b0 = b[0];
         float v[4];
         v[0] = b[0]; v[1] = b[1]; v[2] = b[2]; v[3] = b[3];
-        v[2] = (az - ax) + b0;
+        v[2] = (az - ax) + v[0];
         mpComm_28->pv24(v);
     }
     mpComm_28->pv25(0.0f, 0.0f);
@@ -1797,12 +1813,12 @@ void cSPUICommScreen::SetSpeakerText(void* text)
 
     {
         float* a = (float*)mTextScroll_20->pv13();
-        float ax = a[0], az = a[2];
+        float ax = a[0];
+        float az = a[2];
         float* b = (float*)mpComm_28->pv13();
-        float b0 = b[0];
         float v[4];
         v[0] = b[0]; v[1] = b[1]; v[2] = b[2]; v[3] = b[3];
-        v[2] = (az - ax) + b0;
+        v[2] = (az - ax) + v[0];
         mpComm_28->pv24(v);
     }
     mpComm_28->pv25(0.0f, 0.0f);
@@ -1859,8 +1875,8 @@ namespace SP {
 void cSPUICommScreen::FUN_00dd2d30()
 {
     if (mpObj24 == 0) return;
-    if (mpObj18 == 0) return;
-    if (mpObj18->pv04() == 0) return;
+    IWin* o = mpObj18;
+    if (o == 0 || o->pv04() == 0) return;
 
     float rect[4];
     SPUIHelpers_GetBoundingScreenRect(rect, mpObj18->pv04(), 0);
@@ -1871,30 +1887,29 @@ void cSPUICommScreen::FUN_00dd2d30()
     SList* cur = *(SList**)mpObj24->pv51(&local);
     if (cur == begin) return;
 
-    for (;;)
+    do
     {
         float r2[4];
         IWin* node = (IWin*)(gAnimBase + (uint32_t)cur);
         SPUIHelpers_GetBoundingScreenRect(r2, node, 0);
 
         bool vis;
-        if (rect[2] <= r2[0] || rect[0] <= r2[2] || rect[3] <= r2[1] || rect[1] <= r2[3])
+        if (rect[0] >= r2[2] || r2[0] >= rect[2] || rect[1] >= r2[3] || r2[1] >= rect[3])
         {
-            r2[1] = 0.0f; r2[3] = 0.0f; r2[2] = 0.0f; r2[0] = 0.0f;
+            r2[3] = 0.0f; r2[1] = 0.0f; r2[2] = 0.0f; r2[0] = 0.0f;
             vis = false;
         }
         else
         {
-            if (r2[0] <= r2[2]) r2[0] = r2[2];
-            if (r2[1] <= r2[3]) r2[1] = r2[3];
-            if (rect[0] <= r2[2]) r2[2] = rect[0];
-            if (rect[1] <= r2[3]) r2[3] = rect[1];
+            if (!(r2[0] > rect[0])) r2[0] = rect[0];
+            if (!(r2[1] > rect[1])) r2[1] = rect[1];
+            if (!(rect[2] > r2[2])) r2[2] = rect[2];
+            if (!(rect[3] > r2[3])) r2[3] = rect[3];
             vis = true;
         }
         node->pv31(0x10, !vis);
         cur = cur->mpNext;
-        if (cur == begin) break;
-    }
+    } while (cur != begin);
 }
 }  // namespace SP
 
@@ -1920,7 +1935,7 @@ void cSPUICommScreen::Show()
         ((IEffectWin*)mpButtons_2c)->SetVisible(0);
 
     ((IWin*)FUN_0067ddc0())->pv16();
-    ((IWin*)FUN_0067ddc0())->pv10();
+    ((IShadowWorldIface*)FUN_0067ddc0())->pv10(0);
 
     void* mode = GetCurrentGameMode();
     void* win = 0;
@@ -2161,14 +2176,15 @@ void cSPUICommScreen_s00dd_30d0::SetCityInfoForWindow(cCity* city)
     cUIWindow* img  = mpLayout->FindWindowByID(0x5edff88, 1);
 
     bool shown = (city != 0);
-    img->SetState(1, shown);
+    main->SetState(1, shown);
 
-    if (city != 0) {
+    if (shown) {
         cCity* civ = city->GetCivilization();
         mpCity = civ;
 
-        SetImageFromKey(img, FUN_00dd1ce0(FUN_00bef920(civ->FUN_00bf0f40()),
-                                          civ->FUN_00bf1e20()));
+        int keyIcon = FUN_00bef920(civ->FUN_00bf0f40());
+        int keyName = civ->FUN_00bf1e20();
+        SetImageFromKey(img, FUN_00dd1ce0(keyIcon, keyName));
 
         cUIWindow* colorWin = mpLayout->FindWindowByID(0x6243260, 1);
         if (colorWin != 0) {
@@ -2188,7 +2204,8 @@ void cSPUICommScreen_s00dd_30d0::SetCityInfoForWindow(cCity* city)
         cRBNode** res = mpCity->mTree44.find(&scratch.mpNode, scratch.mKey);
         panel->SetText((const void*)(*res)->mValue);
 
-        main->vF0(0x2cf324c, 1)->FUN_005c(ColorRGBToU32(city->FUN_00bd99e0()));
+        unsigned int color = ColorRGBToU32(city->FUN_00bd99e0());
+        main->vF0(0x2cf324c, 1)->FUN_005c(color);
 
         cUIWindow* last = mpLayout->FindWindowByID(0x4a4504f, 1);
         if (last != 0) {
