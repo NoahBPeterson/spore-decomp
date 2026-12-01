@@ -5,7 +5,6 @@
 00680130  n/a  Rec48 copy-assign; complete, same lea/mov reorder as 0x006800c0.
 00680270  n/a  copy-range over 0x48 records; complete, same one-instruction lea/mov reorder.
 00680300  n/a  schedule: backward copy-range over 0x48 records; complete, 131 vs 132 bytes (51 instructions): retail decrements the source, stores the first field through the old output pointer (`mov [edi-0x48],eax`) and only then does `sub edi,0x48`, and it issues `lea ecx,[esi+0x28]` after the +0x20 store; cl keeps `sub edi,0x48` before the store and hoists the lea. Tried --last/--out, Copy48(out,last), last-=1/out-=1 and do-while spellings, all 131 with the same hunk.
-00680500  n/a  bitset serializer; complete, bool round-trip (setne al then test) and stream register choice differ.
 006805c0  n/a  vector<0x48-record> serializer; complete, EH/temp-copy scheduling differs.
 0067fb80  157  regalloc: /GS- removes the cookie but leaves 189 vs 199 bytes: map operator[] insertion; retail keeps key ptr in ebp (this+0x30 load first), ebx zero and extra EH states/temps; ours different reg split and fewer states. Tried /GS- build (now the note flags) and the map operator[] lifetime spellings; lead: real eastl map insert lifetimes (node with dtor). | Earlier note: CheatCmdMap::AddCheat (map operator[]); complete, EH state/temp slot sharing and register allocation differ (equiv UNSUPPORTED) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0067fc50  349  CheatMgr::AddCheat; complete (parser vcall, 2 key-string builds, map insert, AddRef/Release), EH state and regalloc differ (equiv UNSUPPORTED)
