@@ -879,8 +879,7 @@ bool cCancelConfirmationDialog::Init()
       SPUIHelpers::AutoSizeWindowForText(wCancel, false, false);
       const float* rc = wCancel->GetArea();
       float width = rc[2] - rc[0];
-      const float* rcOk = wOk->GetArea();
-      float x = rcOk[0] - width;
+      float x = wOk->GetArea()[0] - width;
       wCancel->SetPosition(x, rc[1]);
     }
   }
@@ -994,13 +993,14 @@ DomElement* cXHTMLRegistrationHandler::FindFirstTaggedElement(DomElement* e)
   if (e->mTag != 0x15) {
     DomNode* n = static_cast<DomNode*>(e->mChildren.mAnchor.mpNext);
     DomNode* end = (DomNode*)&e->mChildren;
-    while (n != end) {
+    do {
+      if (n == end) break;
       if (n->Type() == 1) {
         DomElement* r = FindFirstTaggedElement(n->AsElement());
         if (r) return r;
       }
       n = static_cast<DomNode*>(n->mpNext);
-    }
+    } while (true);
     return 0;
   }
   return e;
