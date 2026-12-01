@@ -14,6 +14,7 @@
 #include "checkerlib/vector_4.h"
 #include <intrin.h>
 
+extern const float kHalf;                    // 0x01471064 (0.5f)
 // ---- items of slice s009a4c70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define AT(T, p, off) (*(T*)((char*)(p) + (off)))
 namespace EA {
@@ -549,24 +550,24 @@ void checkerlib_matrix_to_quaternion(float* q, const float* m)
 {
     float m00 = m[0], m11 = m[4], m22 = m[8];
     float trace = m00;
+    q[0] = 0.0f; q[1] = 0.0f; q[2] = 0.0f; q[3] = 0.0f;
     trace += m11;
     trace += m22;
-    q[0] = 0.0f; q[1] = 0.0f; q[2] = 0.0f; q[3] = 0.0f;
     if (trace > 0.0f) {
         float s = sqrtf(trace + 1.0f);
-        float f = 0.5f / s;
+        float f = kHalf / s;
         q[0] = (m[7] - m[5]) * f;
         q[1] = (m[2] - m[6]) * f;
         q[2] = (m[3] - m[1]) * f;
-        q[3] = s * 0.5f;
+        q[3] = s * kHalf;
     } else {
-        int i = (m00 < m11) ? 1 : 0;
-        if (m[i * 4] < m22) i = 2;
+        int i = (m11 > m00) ? 1 : 0;
+        if (m22 > m[i * 4]) i = 2;
         int j = (i + 1) % 3;
         int k = (i + 2) % 3;
         float s = sqrtf((m[i * 4] - (m[j * 4] + m[k * 4])) + 1.0f);
-        float f = 0.5f / s;
-        q[i] = s * 0.5f;
+        float f = kHalf / s;
+        q[i] = s * kHalf;
         q[j] = (m[j * 3 + i] + m[i * 3 + j]) * f;
         q[k] = (m[k * 3 + i] + m[i * 3 + k]) * f;
         q[3] = (m[k * 3 + j] - m[j * 3 + k]) * f;

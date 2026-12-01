@@ -8,6 +8,7 @@ extern "C" void FUN_00a64a10();
 extern "C" char g_13f5b98[];
 
 #include <intrin.h>
+#include <string.h>
 #include "game/types.h"
 #include <new>
 
@@ -25,6 +26,7 @@ struct t_class;                   // opaque
 }
 namespace Eapd {
 struct t_atom { uint a; uint b; };        // 8 bytes
+struct AtomWords { uint a; uint b; uint c; };  // the 12-byte atom a menu stores
 }
 namespace Eapd {
 struct t_glist;                   // opaque canvas
@@ -140,7 +142,7 @@ namespace Eapd {
 void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv);          // 0x00a613c0
 }
 namespace Eapd {
-void* menu_new(int argc, t_atom* argv);                               // 0x00a618c0
+void* menu_new(void* a1, void* a2, int argc, t_atom* argv);            // 0x00a618c0
 }
 namespace Eapd {
 void  menu_free(TX* x);                                               // 0x00a619c0
@@ -234,6 +236,10 @@ struct EapdTree {
     void** Insert18(void** output, EapdTreeNode* hint,
                          const EapdValue18* value, char isEnd);
 };
+struct SymKeyPair {           // the two dwords a tree lookup hashes
+    uint32_t    mKey;          // +0x00
+    uint32_t    mKey2;         // +0x04
+};
 struct EapdMapBase {
     void*       mpvtable;      // +0x00
     void*       mpAllocVtbl;   // +0x04
@@ -260,7 +266,7 @@ struct EapdMapBase {
     void* Insert28(void** out, void* hint, uint32_t* key, char isEnd);   // 0x00a636e0
     void* FindOrInsert18(void** out, uint32_t* key);             // 0x00a63a50
     void* FindOrInsert28(void** out, uint32_t* key);             // 0x00a63bf0
-    bool  FindEventSample(uint32_t a0, uint32_t key, int sym2, uint32_t a4, uint32_t a5,
+    bool  FindEventSample(SymKeyPair key, int sym2, uint32_t a4, uint32_t a5,
                           uint32_t evKey, uint32_t* out1, uint32_t* out2); // 0x00a63900
 };
 }
@@ -338,6 +344,13 @@ extern PgSymbol gSymbolSymbol;       // 0x01675894
 namespace EA {
 namespace Audio {
 namespace Eapd {
+extern PgSymbol gEmptySymbol;        // 0x0167589c
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
 extern uint32_t gFieldKind;          // 0x015544ac
 }
 }
@@ -366,8 +379,8 @@ void  busy_float(XThisInstance* x, float f);                         // 0x00a633
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool  __fastcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1,
-                                   PgSymbol* out2, int* out3, int* out4);  // 0x00a634a0
+bool  __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1,
+                                   struct ParsedSymbol* out2);  // 0x00a634a0
 }
 }
 }
@@ -931,49 +944,50 @@ void inlet_float_all(TX* x, float f)
 
 // @ 0x00a618c0
 namespace Eapd {
-void* menu_new(int argc, t_atom* argv)
+void* menu_new(void* a1, void* a2, int argc, t_atom* argv)
 {
     TX* x = 0;
     int count = 0x20;
-    if (argc > 1) {
-        if (atom_getint_at(0, argc, argv) != 1)
-            return 0;
-        if (*(int*)((char*)argv + 0x18) != 1)
-            return 0;
-        count = (int)*(float*)((char*)argv + 0x1c);
-        argc -= 3;
-        argv = (t_atom*)((char*)argv + 0x24);
-        if (count < 1)
-            count = 0x20;
-    }
-    void* buf = getbytes(count * 0xc, "EAPd/t_menu_atoms");
-    if (buf != 0) {
-        x = (TX*)pd_new(gpMenuClass);
-        if (x != 0) {
-            *(void**)((char*)x + 0x28) = outlet_new(x, gAnythingSymbol);
-            if (*(void**)((char*)x + 0x28) != 0) {
-                *(void**)((char*)x + 0x2c) = outlet_new(x, gFloatSymbol);
-                if (*(void**)((char*)x + 0x2c) != 0) {
-                    *(int*)((char*)x + 0x30) = argc;
-                    *(int*)((char*)x + 0x34) = count;
-                    *(void**)((char*)x + 0x38) = buf;
-                    int off = 0;
-                    while (argc > 0) {
-                        char* dst = (char*)*(void**)((char*)x + 0x38) + off;
-                        *(uint*)(dst + 0) = *(uint*)((char*)argv + off + 0);
-                        *(uint*)(dst + 4) = *(uint*)((char*)argv + off + 4);
-                        *(uint*)(dst + 8) = *(uint*)((char*)argv + off + 8);
-                        off += 0xc;
-                        argc--;
-                    }
-                }
-            }
+    do {
+        if (argc > 1) {
+            if (atom_getint_at(0, argc, argv) != 1)
+                break;
+            if (*(int*)((char*)argv + 0x18) != 1)
+                break;
+            count = (int)*(float*)((char*)argv + 0x1c);
+            argc -= 3;
+            argv = (t_atom*)((char*)argv + 0x24);
+            if (count < 1)
+                count = 0x20;
         }
-    }
+        void* buf = getbytes(count * 0xc, "EAPd/t_menu_atoms");
+        if (buf == 0)
+            break;
+        x = (TX*)pd_new(gpMenuClass);
+        if (x == 0)
+            break;
+        *(void**)((char*)x + 0x28) = outlet_new(x, gAnythingSymbol);
+        if (*(void**)((char*)x + 0x28) == 0)
+            break;
+        *(void**)((char*)x + 0x2c) = outlet_new(x, gFloatSymbol);
+        if (*(void**)((char*)x + 0x2c) == 0)
+            break;
+        *(int*)((char*)x + 0x30) = argc;
+        *(int*)((char*)x + 0x34) = count;
+        *(void**)((char*)x + 0x38) = buf;
+        int off = 0;
+        while (argc > 0) {
+            char* dst = (char*)*(void**)((char*)x + 0x38) + off;
+            *(uint*)(dst + 0) = *(uint*)((char*)argv + off + 0);
+            *(uint*)(dst + 4) = *(uint*)((char*)argv + off + 4);
+            *(uint*)(dst + 8) = *(uint*)((char*)argv + off + 8);
+            off += 0xc;
+            argc--;
+        }
+    } while (0);
     return x;
 }
-}  // namespace Eapd
-
+}
 // @ 0x00a619c0
 namespace Eapd {
 void menu_free(TX* x)
@@ -1333,13 +1347,19 @@ bool XThisInstance::StoreFlag(uint8_t flag)
 
 // @ 0x00a634a0
 namespace EA { namespace Audio { namespace Eapd {
-bool __fastcall InputParseSymbols(int kind, char** cursor, char* end, char** out1, PgSymbol* out2, int* out3, int* out4)
+struct ParsedSymbol {
+    PgSymbol mSymbol;      // +0x00
+    int      mCount;       // +0x08
+    char*    mNext;        // +0x0c
+};
+bool __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1, struct ParsedSymbol* out2)
 {
-    char buf[0x18];
+    char buf[0x19];
     char* text;
+    PgSymbol sym;
     if (kind == (int)gFieldKind) {
-        memcpy_f(buf, *cursor, 0x19);
-        *strchr_f(buf, 0x20) = 0;
+        memcpy(buf, *cursor, 0x19);
+        *strchr(buf, ' ') = 0;
         *cursor += 0x19;
         text = buf;
     } else if (kind == 2) {
@@ -1362,24 +1382,20 @@ bool __fastcall InputParseSymbols(int kind, char** cursor, char* end, char** out
     }
     if (text == 0)
         return false;
-    *gensym((PgSymbol*)buf, text);
-    if (out1)
-        *out1 = *(char**)((char*)buf + 4);
-    *out2 = *gensym((PgSymbol*)buf, 0);
+    *out1 = *gensym(&sym, text);
     if (kind == 3) {
-        *out2 = *gensym((PgSymbol*)buf, *cursor);
+        out2->mSymbol = *gensym(&sym, *cursor);
         *cursor += 4;
     } else {
-        *out2 = gSymbolSymbol;
+        out2->mSymbol = gEmptySymbol;
     }
-    *out3 = *(int*)*cursor;
+    out2->mCount = *(int*)*cursor;
     *cursor += 4;
-    *out4 = (int)*cursor;
-    *cursor += *out3;
+    out2->mNext = *cursor;
+    *cursor += out2->mCount;
     return true;
 }
-}}}  // namespace EA::Audio::Eapd
-
+}}}
 // @ 0x00a63640
 namespace EA { namespace Audio { namespace Eapd {
 void EapdMapBase::DestroyAll(void* node)
@@ -1518,32 +1534,34 @@ bool EapdMapBase::EraseEvent(uint32_t key, PgSymbol* out)
 
 // @ 0x00a63900
 namespace EA { namespace Audio { namespace Eapd {
-bool EapdMapBase::FindEventSample(uint32_t a0, uint32_t key, int sym2, uint32_t a4, uint32_t a5, uint32_t evKey, uint32_t* out1, uint32_t* out2)
+bool EapdMapBase::FindEventSample(SymKeyPair key, int sym2, uint32_t a4, uint32_t a5, uint32_t evKey, uint32_t* out1, uint32_t* out2)
 {
-    if (evKey == gEventSymbol.mHash && key == gSymbolSymbol.mHash) {
-        key = a4;
-        sym2 = (int)a5;
+    bool ret = false;
+    if (a5 != gEventSymbol.mHash || key.mKey != gEmptySymbol.mHash) {
+    } else {
+        key.mKey = (uint32_t)sym2;
+        key.mKey2 = a4;
     }
-    void* found;
-    ((RbTreeView*)((char*)this + 0x10))->find(&found, &key);
-    if ((char*)this + 0x14 == found)
-        return false;
-    uint32_t* node = *(uint32_t**)((char*)found + 0x18);
     void* range[2];
+    ((RbTreeView*)((char*)this + 0x10))->find(&range[0], &key);
+    uint32_t* hit = (uint32_t*)range[0];
+    uint32_t* end = (uint32_t*)((char*)this + 0x14);
+    if (hit == end)
+        return ret;
+    uint32_t* node = (uint32_t*)*(uint32_t**)((char*)hit + 0x18);
     ((RbMapView*)((char*)node + 0x10))->equal_range(range, &sym2);
     uint32_t* it = (uint32_t*)range[0];
-    uint32_t* end = (uint32_t*)range[1];
-    if (it == end)
-        return false;
-    while (it[6] != evKey) {
+    end = (uint32_t*)range[1];
+    while (it != end) {
+        if (it[6] == a5) {
+            *out1 = it[9];
+            *out2 = it[8];
+            ++*node;
+            return true;
+        }
         it = (uint32_t*)RBTreeIncrement(it);
-        if (it == end)
-            return false;
     }
-    *out1 = it[9];
-    *out2 = it[8];
-    ++*node;
-    return true;
+    return ret;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1751,10 +1769,9 @@ bool EapdAssetManager_s00a6_3dd0::Load(const char* data, unsigned size, PgSymbol
 
     const char* cursor = data + 0x18;
     const char* end = data + size;
-    PgSymbol first, second;
-    int count1 = 0, count2 = 0;
-    if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end,
-                           &first, &second, &count1, &count2))
+    PgSymbol first;
+    ParsedSymbol rec;
+    if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end, &first, &rec))
         return false;
 
     out->mHash = first.mHash;
@@ -1766,13 +1783,11 @@ bool EapdAssetManager_s00a6_3dd0::Load(const char* data, unsigned size, PgSymbol
     // full allocator/bootstrap state, so parse the records and keep the same
     // cursor/termination behavior.
     for (uint32_t i = 0; i < hdr[4]; ++i) {
-        if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end,
-                               &first, &second, &count1, &count2))
+        if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end, &first, &rec))
             return false;
     }
     for (uint32_t i = 0; i < hdr[5]; ++i) {
-        if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end,
-                               &first, &second, &count1, &count2))
+        if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end, &first, &rec))
             return false;
     }
     return true;
