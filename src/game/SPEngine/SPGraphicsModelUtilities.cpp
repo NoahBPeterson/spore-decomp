@@ -559,6 +559,11 @@ bool __cdecl GetRwModelAsGameMeshesNoCache(void* obj);  // 0x757d20
 void* __cdecl FUN_00759280(void* obj);
 void __cdecl SetCachingType(int type, void* obj);  // 0x6ac040
 bool __cdecl FUN_007542b0(void* out, Res* r);
+class cPropertyList {
+ public:
+  cPropertyList();  // 0x6a1c40
+  void SetParent(void* parent);  // 0x6a1710
+};
 struct cJob {
   char pad[0x18];
   uint32_t m18;
@@ -1899,28 +1904,20 @@ bool SP_RegisterModel_00754310(void* self, uint32_t id, uint32_t instance)
   key.a = id;
   key.b = 0xe6bce5;
   key.c = instance;
-
   Ref list;
-  bool ok;
-  {
-    void* pm = PropertyManager();
-    list.reset();
-    ok = (char)vc3(pm, 0x2c, 0xf5895eae, 0x44a7f6af, (int)&list.p) != 0;
-  }
-  if (!ok) return false;
+  void* pm = PropertyManager();
+  list.reset();
+  if (!(char)vc3(pm, 0x2c, 0xf5895eae, 0x44a7f6af, (int)&list.p)) return false;
   if (!FUN_006acfe0_k(&key, self)) return false;
-
+  Ref plr(new ("Graphics", 0, 0, 0, 0) cPropertyList());
+  cPropertyList* pl = (cPropertyList*)plr.p;
+  pl->SetParent(list.p);
   {
-    Ref plr(new ("Graphics", 0, 0, 0, 0) SP::cPropertyList());
-    SP::cPropertyList* pl = (SP::cPropertyList*)plr.p;
-    pl->SetParent((SP::cPropertyList*)list.p);
-
     Variant v;
     v.SetKey(&key);
     vc2(pl, 0x14, 0xf9efbb, (int)&v);
-
-    vc3(PropertyManager(), 0x34, (int)pl, id, instance);
   }
+  vc3(PropertyManager(), 0x34, (int)pl, id, instance);
   return true;
 }
 
