@@ -156,21 +156,17 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 // @ 0x008e4310
 void Element::HandleEvent(void* ev, int phase)
 {
-    Element* self = this;
     if (phase != 1)
         return;
-    if (self->mpParent != 0) {
-        Element* p = (Element*)self->mpParent;
-        ((void (__thiscall*)(Element*, void*, int))(*(void***)p)[0x24 / 4])(p, ev, 1);
+    if (this->mpParent != 0) {
+        ((void (__thiscall*)(void*, void*, int))(*(void***)this->mpParent)[0x24 / 4])(this->mpParent, ev, 1);
         return;
     }
-    void* doc = self->mpDocument;
-    if (doc == 0)
+    if (this->mpDocument == 0)
         return;
-    void* l = *(void**)((char*)doc + 0x3c);
-    if (l == 0)
+    if (*(void**)((char*)this->mpDocument + 0x3c) == 0)
         return;
-    ((void (__thiscall*)(void*, void*))(*(void***)l)[0x10 / 4])(l, ev);
+    ((void (__thiscall*)(void*, void*))(*(void***)*(void**)((char*)this->mpDocument + 0x3c))[0x10 / 4])(*(void**)((char*)this->mpDocument + 0x3c), ev);
 }
 
 // @ 0x008e4350
@@ -372,7 +368,8 @@ void Element::SetAttrChecked(const u16* name, const u16* value)
     if (wcscmp((const wchar_t*)name, (const wchar_t*)g_pAttrHref) == 0) {
         if (value != 0) {
             if (self->mpLink == 0) {
-                Link* link = (Link*)Fn8e2540(0x14, (char*)self->mpDocument + 8);
+                char* alloc = (char*)self->mpDocument + 8;
+                Link* link = (Link*)Fn8e2540(0x14, alloc);
                 if (link != 0) {
                     link->mpURI = 0;
                     link->mLinkType = 0;
@@ -385,8 +382,9 @@ void Element::SetAttrChecked(const u16* name, const u16* value)
             }
             self->mpLink->mLinkType = 1;
             self->mpLink->mState = 1;
+            const u16* pTargetName = g_pAttrTarget;
             self->mpLink->mpURI = value;
-            Attr* a = self->GetAttr(g_pAttrTarget);
+            Attr* a = self->GetAttr(pTargetName);
             self->mpLink->mpName = a != 0 ? a->mpValue : 0;
         } else if (self->mpLink != 0) {
             self->mpLink->mLinkType = 0;

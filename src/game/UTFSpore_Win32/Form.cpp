@@ -638,8 +638,8 @@ void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
             const u16* type = elem->GetAttrValue(g_pAttrType);
             const u16* value = elem->GetAttrValue(g_pAttrValue);
             if (_wcsicmp((const wchar_t*)type, (const wchar_t*)g_pAttrCheckbox) == 0) {
-                const u16* checked = elem->GetAttrValue(g_pAttrChecked);
-                mgr->SetValue(elem, checked != 0 ? value : 0);
+                bool checked = elem->GetAttrValue(g_pAttrChecked) != 0;
+                mgr->SetValue(elem, checked ? value : 0);
             } else if (_wcsicmp((const wchar_t*)type, (const wchar_t*)g_pAttrRadio) == 0) {
                 const wchar_t* name = (const wchar_t*)elem->GetAttrValue(g_pAttrName);
                 const u16* checked = elem->GetAttrValue(g_pAttrChecked);
@@ -829,9 +829,8 @@ CounterMap::InsertResult CounterMap::insert(const value_type& value, const wchar
             n = h % rr.mnNewBucketCount;
             DoRehash(rr.mnNewBucketCount);
         }
-        node** pSlot = mpBucketArray + n;
-        pNew->mpNext = *pSlot;
-        *pSlot = pNew;
+        pNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNew;
         ++mnElementCount;
         res.mpNode = pNew;
         res.mpBucket = mpBucketArray + n;
@@ -851,8 +850,11 @@ int StyleState::GetCounter(const wchar_t* name)
 {
     StyleState* q = this;
     if (q) {
-        CounterMap* m = &q->mpBase->mCounters;
-        CounterMap::node* end = m->mpBucketArray[m->mnBucketCount];
+        StyleState* b = q->mpBase;
+        CounterMap::node** arr = b->mCounters.mpBucketArray;
+        CounterMap* m = &b->mCounters;
+        _ReadWriteBarrier();
+        CounterMap::node* end = arr[m->mnBucketCount];
         do {
             CounterMap::iterator it = m->find(name);
             if (it.mpNode != end)

@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/UTFSpore_Win32/Form.cpp  ?GetCounter@StyleState@Style@@QAEHPB_W@Z  008fbda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

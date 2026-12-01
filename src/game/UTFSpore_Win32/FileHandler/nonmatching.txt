@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-008fcbd0 162 StripLeadingDotComponents: whole-function register permutation (edi/esi swapped)
+008fcbd0 162 regalloc: StripLeadingDotComponents: whole-function register permutation (the argument/pos land in esi/edi where retail uses edi/esi, and every stack temporary moves one dword up). Reconstruction is complete: PathComponentEnd, the three compare() calls against L"." / L".." / L"" and the erase() loop. c2force forced the registers, slots, scratch picks and order (derived.c2force) and the forced build is still 636 bytes vs retail 635; the forced listings differ only in loop/branch alignment padding (mov edi,edi / lea ecx,ecx at different points, one pad byte too many), which c2force cannot force, so the residue is the alignment-pad choice that follows the permutation.
 008fce50 388 FileHandler::ProcessRequest: this/req register allocation swapped (ebx/edi) shifts everything

@@ -15,8 +15,16 @@ extern "C" unsigned __cdecl strlen(const char* s);
 // ref-counted object (vtable slot 0 called with (1) to destroy)
 // ---------------------------------------------------------------------------
 struct RCObj {
-    virtual void v0(int);
+    virtual ~RCObj();
     int rc;
+    void Release()
+    {
+        long n = _InterlockedDecrement((volatile long*)&rc);
+        if (n == 0) {
+            _InterlockedExchange((volatile long*)&rc, 1);
+            delete this;
+        }
+    }
 };
 
 inline void RCAddRef(RCObj* p)
@@ -27,13 +35,8 @@ inline void RCAddRef(RCObj* p)
 
 inline void RCRelease(RCObj* p)
 {
-    if (p) {
-        if (_InterlockedDecrement((volatile long*)((char*)p + 4)) == 0) {
-            _InterlockedExchange((volatile long*)((char*)p + 4), 1);
-            if (p)
-                p->v0(1);
-        }
-    }
+    if (p)
+        p->Release();
 }
 
 struct AutoRef {
@@ -165,18 +168,20 @@ D290::D290(int x) : BaseB2()
 
 struct AutoRefD {
     RCObj* mp;
-    ~AutoRefD() { RCRelease(mp); }
+    ~AutoRefD() { if (mp) mp->Release(); }
 };
 
 struct D2e0 : BaseA2, BaseB2 {
     char pad[0x14 - 0xc];
     AutoRefD m14;   // +0x14
     AutoRefD m18;   // +0x18
-    ~D2e0();
 };
 
-// @ 0x008fd2e0
-D2e0::~D2e0() {}
+// @ 0x008fd2e0 ??1D2e0@@QAE@XZ
+void DestroyD2e0(D2e0* p)
+{
+    delete p;
+}
 
 // ---------------------------------------------------------------------------
 // LogFilter setter
@@ -332,7 +337,7 @@ inline void RelNA(RCObj* p)
         if (n == 0) {
             *(volatile int*)&p->rc = 1;
             _ReadWriteBarrier();
-            p->v0(1);
+            delete p;
         }
     }
 }

@@ -1,0 +1,2 @@
+# 0x008fbda0: c2's choices that make cl 15.00 build retail's bytes from Form.cpp (tools/c2force/c2force.py)
+scratch ?GetCounter@StyleState@Style@@QAEHPB_W@Z t162 edx
