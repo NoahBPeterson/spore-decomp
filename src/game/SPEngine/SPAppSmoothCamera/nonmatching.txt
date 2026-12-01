@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-007db950 325 cSmoothCameraController::HandleMessage complete (flags /O2 /MD /Gy /TP /arch:SSE2 /fp:fast); 15-case tree matches, per-case FP copy form (x87 vs movss) and branch displacements differ [equiv: WEAK 400 valid inputs, 13.5% coverage (need 60%)]
+007db950 325 schedule: cSmoothCameraController::HandleMessage complete (flags /O2 /MD /Gy /TP /arch:SSE2 /fp:fast); now 734 vs retail 730. The per-case FP copies match (a `float v = *(float*)data;` local gives retail's single movss load + two stores); what still differs is the dispatch tree (retail uses a `sub eax,imm; je` chain, ours a `cmp eax,imm; je` chain over the same cases, so some case keys or their order still disagree) and the body layout, which shifts the branch displacements [equiv: WEAK 400 valid inputs, 13.5% coverage (need 60%)]
 007dbfe0 252 SetCurrentZoomLevel complete (retail offsets); size() CSE and lea residue differ [equiv: UNSUPPORTED fake-arity]
 007dc1b0 158 cSmoothCameraController::Zoom; x87 compare/branch schedule differs
 007dc260 226 cSmoothCameraController::UpdateSubjectMotion; x87 sqrt/normalise schedule differs

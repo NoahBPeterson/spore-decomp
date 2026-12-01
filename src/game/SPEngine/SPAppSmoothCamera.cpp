@@ -761,10 +761,12 @@ bool cSmoothCameraController::HandleMessage(int msg, void* data)
         *(unsigned int*)((char*)this + 0x198) = p[2];
         *(unsigned int*)((char*)this + 0x19c) = p[3];
         return false;
-    case 0x101d445:                                   // continuous zoom distance + near clip
-        *(float*)((char*)this + 0x28) = *(float*)data;
-        *(float*)((char*)this + 0xa4) = *(float*)data;
+    case 0x101d445: {                                 // continuous zoom distance + near clip
+        float v = *(float*)data;
+        *(float*)((char*)this + 0x28) = v;
+        *(float*)((char*)this + 0xa4) = v;
         return false;
+    }
     case 0x101d4c7:
         *(float*)((char*)this + 0x28) = *(float*)data;
         return false;
@@ -787,24 +789,30 @@ bool cSmoothCameraController::HandleMessage(int msg, void* data)
     case 0x109d5aa:
         if (*(float*)data > 0.0f) *(float*)((char*)this + 0xb8) = *(float*)data;
         return false;
-    case 0x109d352:
+    case 0x109d352: {
         if (*(float*)data > 0.0f) {
-            *(float*)((char*)this + 0xd4) = *(float*)data;
-            *(float*)((char*)this + 0xd8) = *(float*)data;
+            float v = *(float*)data;
+            *(float*)((char*)this + 0xd4) = v;
+            *(float*)((char*)this + 0xd8) = v;
         }
         return false;
-    case 0x109d372:
+    }
+    case 0x109d372: {
         if (*(float*)data > 0.0f) {
-            *(float*)((char*)this + 0xb8) = *(float*)data;
-            *(float*)((char*)this + 0xb4) = *(float*)data;
+            float v = *(float*)data;
+            *(float*)((char*)this + 0xb8) = v;
+            *(float*)((char*)this + 0xb4) = v;
         }
         return false;
-    case 0x109d375:
+    }
+    case 0x109d375: {
         if (*(float*)data > 0.0f) {
-            *(float*)((char*)this + 0xc8) = *(float*)data;
-            *(float*)((char*)this + 0xc4) = *(float*)data;
+            float v = *(float*)data;
+            *(float*)((char*)this + 0xc8) = v;
+            *(float*)((char*)this + 0xc4) = v;
         }
         return false;
+    }
     default:
         return false;
     }

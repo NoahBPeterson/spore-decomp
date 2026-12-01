@@ -128,6 +128,8 @@ struct Entry {
 // @ 0x01001700
 void CReg::FUN_01001700(u32 key, u8 flag)
 {
+    // The ring is walked straight off its sentinel: each node is read before the next is loaded, and the sentinel
+    // check compares against `this + 0x70`.
     ListNode* head = (ListNode*)mp70;
     ListNode* e = head->pNext;
     if (e == head)
@@ -142,8 +144,10 @@ void CReg::FUN_01001700(u32 key, u8 flag)
             FUN_00f47380(e);
 
             if (key == FUN_01021090()) {
-                if (SELF(SELF(FUN_00b3d300())->FUN_00f67d90())->FUN_00c75620())
+                CalleeSet* terrace = SELF(SELF(FUN_00b3d300())->FUN_00f67d90());
+                if (terrace->FUN_00c75620()) {
                     SELF(SELF(FUN_00b3d300())->FUN_00f67d90())->FUN_00c755f0();
+                }
             }
 
             void* vec = SELF(FUN_00b3d300())->FUN_00b21340(
@@ -165,8 +169,11 @@ void CReg::FUN_01001700(u32 key, u8 flag)
                 void* m = FUN_00b3d2a0((u32)(size_t)VRet0(en, 0x4c));
                 void* esi = SELF(m)->FUN_00ba9370();
                 u32 ebx = 0;
-                u32 st = *(u32*)((u8*)esi + 0x58);
-                switch (st) {
+                if (esi == 0)
+                    break;
+                if (flag != 0)
+                    break;
+                switch (*(u32*)((u8*)esi + 0x58)) {
                 case 0: ebx = 0xcb19e4c0; break;
                 case 1: ebx = 0xba635bd9; break;
                 case 2: ebx = 0x65e635e8; break;
@@ -184,7 +191,7 @@ void CReg::FUN_01001700(u32 key, u8 flag)
 
                 void* a = FUN_00a206f0();
                 void* ebp = a ? VRet0(a, 0x20) : 0;
-                if (flag == 0) {
+                {
                     void* s2 = FUN_00a206f0();
                     if (s2) {
                         VRet1(s2, 0x38, (void*)0x03475365);
@@ -205,16 +212,18 @@ void CReg::FUN_01001700(u32 key, u8 flag)
                 u32 mm = FUN_01021080();
                 if (!mm) {
                     SELF(en)->FUN_00c37270();
-                } else if (mm - 1 <= 1) {
-                    float loc[2] = { 0.0f, 0.0f };
-                    FUN_00ebbb40(loc);
-                    float k = *(float*)0x015b6250;
-                    Vec3 out;
-                    out.x = k * loc[0];
-                    out.y = k * loc[1];
-                    out.z = k * *(float*)0x01485378;
-                    SELF(en)->FUN_00c3bfe0(&out);
+                    return;
                 }
+                if (mm - 1 > 1)
+                    return;
+                float loc[2];
+                FUN_00ebbb40(loc);
+                float k = *(float*)0x015b6250;
+                Vec3 out;
+                out.x = k * loc[0];
+                out.y = k * loc[1];
+                out.z = k * *(float*)0x01485378;
+                SELF(en)->FUN_00c3bfe0(&out);
                 return;
             }
             return;

@@ -224,7 +224,9 @@ struct PopupMenu : PMBase0, PMWin {
   int GetItemIndexFromChar(wchar_t ch);
   bool OnKeyDown(int a, int b, int c);
   void Reset();                // 0x0081aad0
-  void HideMenuItems(bool, bool);   // 0x0081b8b0
+  // 0x0081b8b0 is a thiscall in the binary, but the retail build reuses ecx (= this, Reset leaves it alone),
+  // so the call site here is a callee-pops call with no ecx load; that is the same machine code.
+  static void __stdcall HideMenuItems(bool, bool);   // 0x0081b8b0
   bool BaseOnKeyDown(int, int, int);   // 0x009642d0 WinButton::OnKeyDown
   void CreateChildren();
   void DisplayMenuItems(bool);
@@ -312,9 +314,8 @@ int PopupMenu::GetItemIndexFromChar(wchar_t ch) {  void* self = (char*)this + 4;
 // @ 0x0081be20
 bool PopupMenu::OnKeyDown(int a, int b, int c) {
   if (a == 0 && b == 0x1b && c == 0) {
+    void* w = this ? (char*)this + 4 : 0;
     void* self = (char*)this + 4;
-    void* w;
-    if (this) w = self; else w = 0;
     void* mgr = ((void* (__thiscall*)(void*))VTSLOT(self, 0x14))(self);
     if (((bool (__thiscall*)(void*, void*))VTSLOT(mgr, 0x80))(mgr, w)) {
       Reset();
@@ -509,7 +510,7 @@ void PopupMenu::DisplayMenuItems(bool recurse) {
   Rect4 rB;
   Rect4* area = GetMainWindowArea(&rB);
   float aw = area->r - area->l;
-  if (left + mWidth > aw) h = h - ((left + mWidth) - aw);
+  if (left + mWidth > aw) h -= (left + mWidth) - aw;
 
   int lo = GetVisibleIndex(true);
   int hi = GetVisibleIndex(false);

@@ -364,10 +364,10 @@ void UB::f01062ff0(int a1, int a2, int a3, int a4)
 {
     f010e186d0(a1, a2, a3, a4);
     active = 0;
-    V3i d1 = { 0, 0, 0 };
-    f44.f010e0a4c0(((Layout*)layout)->FindWindowByID(0x5f00928, true), &d1);
-    V3i d2 = { 0, 0, 0 };
-    fB4.f010e0a4c0(((Layout*)layout)->FindWindowByID(0x5fc9a00, true), &d2);
+    V3i e = { 0, 0, 0 };
+    V3i d = { 0, 0, 0 };
+    f44.f010e0a4c0(((Layout*)layout)->FindWindowByID(0x5f00928, true), &d);
+    fB4.f010e0a4c0(((Layout*)layout)->FindWindowByID(0x5fc9a00, true), &e);
     S3 s = { 0x39858c9, 0x510a95b, 0x40464100 };
     f128.f010e36b30(s, 0x5fd4ce0, 0xc8, 0xfa);
     void* w = f128.f010e36650(0x51a37b8, true);
