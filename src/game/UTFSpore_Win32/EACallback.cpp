@@ -325,6 +325,7 @@ bool Init()
 }}  // namespace EA::CallbackSystem
 
 // @ 0x0092a220
+template <class T> static inline const T& MinRef(const T& a, const T& b) { return b < a ? b : a; }
 namespace EA { namespace CallbackSystem {
 int CallbackProcessor::Run(void* ctx)
 {
@@ -368,7 +369,9 @@ int CallbackProcessor::Run(void* ctx)
                             }
                             if (e->cb == cb) {
                                 e->lastTime = t;
-                                if (!e->oneShot) {
+                                if (e->oneShot) {
+                                    cb->Cancel();
+                                } else {
                                     e->nextTime = cb->mPeriod + t;
                                     int j = cb->mJitter;
                                     if (j) {
@@ -380,20 +383,18 @@ int CallbackProcessor::Run(void* ctx)
                                             *pc->pNextDue = nt;
                                         }
                                     }
-                                } else {
-                                    cb->Cancel();
                                 }
                             }
                         }
                     } else {
-                        if (next < mEntries.e) {
-                            Entry* s = next;
+                        Entry* end = mEntries.e;
+                        if (next < end) {
                             Entry* d = e;
                             do {
-                                *d = *s;
-                                ++s;
+                                *d = *next;
+                                ++next;
                                 ++d;
-                            } while (s != mEntries.e);
+                            } while (next != end);
                         }
                         mEntries.e = mEntries.e - 1;
                         next = e;
@@ -410,7 +411,7 @@ int CallbackProcessor::Run(void* ctx)
                 int el = (int)mpStopwatch->GetElapsedTime();
                 int a = mNextDue0 - el;
                 int b = (int)((float)(mNextDue1 - el) * mfScale);
-                int v = (a < b) ? a : b;
+                int v = ::MinRef(a, b);
                 if (v < 0) {
                     v = 0;
                 }

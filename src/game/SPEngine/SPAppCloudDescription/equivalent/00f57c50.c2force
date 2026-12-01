@@ -1,0 +1,2 @@
+# 0x00f57c50: c2's choices that make cl 15.00 build retail's bytes from SPAppCloudDescription.cpp (tools/c2force/c2force.py)
+order ?ReadDescription@@YAXPAUArchive@@HPAUcCloudDescription_s00f5_7590@@@Z 0 12 < 13
