@@ -1026,10 +1026,12 @@ bool a_play_setup()
     gNorepeatSymbol   = *gensym(&s, "norepeat");
 
     gpPlayClass = class_new(gPlaySymbol, (void*)play_new, (void*)play_free, 0xec, 0, 9, 0);
-    ok = gpPlayClass != 0;
+    ok = true;
+    ok &= (gpPlayClass != 0);
     ok &= class_addcreator((void*)play_new, *gensym(&s, "dplay"), 9, 0);
     ok &= class_addmethod2(gpPlayClass, (void*)play_start, *gensym(&s, "start"), 5, 0);
-    ok &= class_addmethod3(gpPlayClass, (void*)play_startselect, *gensym(&s, "startselect"), 1, 5, 0);    ok &= class_addmethod0(gpPlayClass, (void*)play_stop, *gensym(&s, "stop"), 0);
+    ok &= class_addmethod3(gpPlayClass, (void*)play_startselect, *gensym(&s, "startselect"), 1, 5, 0);
+    ok &= class_addmethod0(gpPlayClass, (void*)play_stop, *gensym(&s, "stop"), 0);
     ok &= class_addmethod1(gpPlayClass, (void*)play_pause, *gensym(&s, "pause"), 1, 0);
     ok &= class_addmethod1(gpPlayClass, (void*)play_use, *gensym(&s, "use"), 2, 0);
     ok &= class_addanything(gpPlayClass, (void*)play_anything);
