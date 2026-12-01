@@ -1935,10 +1935,14 @@ void Xform::InverseTransformDir(Vec3* v) const
 // @ 0x00a78f80
 __declspec(noinline) double RandomSymmetric(float range)
 {
-    double lo = -(double)range;
-    double hi = (double)range;
-    double v = g_Random.RandomDoubleUniform() * (hi - lo) + lo;
-    return Clamp(v, lo, hi);
+    const double lo = -range;
+    const double hi = range;
+    const double v = lo + (hi - lo) * g_Random.RandomDoubleUniform();
+    if (v >= hi)
+        return hi;
+    if (v < lo)
+        return lo;
+    return v;
 }
 
 // @ 0x00a78fd0
