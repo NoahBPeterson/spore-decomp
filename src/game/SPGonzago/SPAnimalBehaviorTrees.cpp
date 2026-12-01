@@ -3614,6 +3614,7 @@ public:
     cRefObject* mpSpot;                           // +0x128
     uint32_t pad12c[2];                           // +0x12c..+0x133
     float    mf134;                               // +0x134
+    void     FUN_00bcbc80();                      // 0x00bcbc80 (thiscall: reads this+0x114)
 };
 class cGroup : public cRefObject {
 public:
@@ -3652,7 +3653,6 @@ cRefObject*  __cdecl FUN_00d998d0_s00d8_a2a0(const void* node, unsigned id);   /
 cPlanetModel_s00d8_a2a0* __cdecl PlanetModel(Vec3_s00d8_a2a0* out, const Vec3_s00d8_a2a0* p);        // 0x00b3d350
 Vec3_s00d8_a2a0* __cdecl normalized_safe_s00d8_a2a0(Vec3_s00d8_a2a0* out, const Vec3_s00d8_a2a0* in);           // 0x00449c20
 float __cdecl FUN_00572a10(float lo, float hi);                     // 0x00572a10
-void  __cdecl FUN_00bcbc80();                                       // 0x00bcbc80
 cGameMgr* __cdecl FUN_00b3d2b0();                                   // 0x00b3d2b0
 void  __cdecl EatFood(Citizen_s00d8_a2a0* c, float amount, unsigned id, unsigned flags);  // 0x00d85ad0
 float __cdecl GetPropertyTf(void* props, unsigned id, float def);   // 0x004e1c70
@@ -13639,7 +13639,7 @@ bool __cdecl FUN_00d8ab30(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
         st->mf04 = st->mf04 - dt;
         if (st->mf04 <= 0.0f) {
             st->m08 = 0;
-            FUN_00bcbc80();
+            st->mp0->FUN_00bcbc80();
         }
         if (!c->AnimationFinished(st->m08))
             break;

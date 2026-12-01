@@ -238,6 +238,7 @@ class cLocation_s00dd_2240 {
     int     mKind_0c;                                        // +0x0c
     bool    IsHomeWorld() const { return mKind_0c == 1; }
     void*   FUN_006c0200();                                  // 0x006c0200
+    void*   FUN_00ae9da0();                                  // 0x00ae9da0 (thiscall: reads this+0x18, this+0x28)
 };
 }
 namespace SP {
@@ -409,9 +410,6 @@ void*  FUN_0067ddc0();                                       // 0x0067ddc0
 }
 namespace SP {
 void*  FUN_0067cac0();                                       // 0x0067cac0
-}
-namespace SP {
-void*  FUN_00ae9da0();                                       // 0x00ae9da0
 }
 namespace SP {
 void*  FUN_01021300();                                       // 0x01021300
@@ -1681,7 +1679,7 @@ void cSPUICommScreen::FUN_00dd2820()
     IWin* piVar5;
     if (loc->IsHomeWorld())
     {
-        IWin* p = (IWin*)FUN_00ae9da0();
+        IWin* p = (IWin*)loc->FUN_00ae9da0();
         IWin* old = mpObjBc;
         if (p != old)
         {
