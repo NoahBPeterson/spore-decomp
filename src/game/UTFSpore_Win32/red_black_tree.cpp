@@ -99,98 +99,69 @@ rbtree_node_base* RBTreeRotateRight(rbtree_node_base* pNode, rbtree_node_base* p
 namespace eastl {
 EASTL_API void RBTreeInsert(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, RBTreeSide insertionSide)
 {
-		rbtree_node_base*& pNodeRootRef = pNodeAnchor->mpNodeParent;
+    rbtree_node_base*& pNodeRootRef = pNodeAnchor->mpNodeParent;
 
-		// Initialize fields in new node to insert.
-		pNode->mpNodeParent = pNodeParent;
-		pNode->mpNodeRight  = NULL;
-		pNode->mpNodeLeft   = NULL;
-		pNode->mColor       = kRBTreeColorRed;
+    pNode->mpNodeParent = pNodeParent;
+    pNode->mpNodeRight  = NULL;
+    pNode->mpNodeLeft   = NULL;
+    pNode->mColor       = kRBTreeColorRed;
 
-		// Insert the node.
-		if(insertionSide == kRBTreeSideLeft)
-		{
-			pNodeParent->mpNodeLeft = pNode; // Also makes (leftmost = pNode) when (pNodeParent == pNodeAnchor)
+    if (insertionSide == kRBTreeSideLeft) {
+        pNodeParent->mpNodeLeft = pNode;
+        if (pNodeParent == pNodeAnchor) {
+            pNodeAnchor->mpNodeParent = pNode;
+            pNodeAnchor->mpNodeRight = pNode;
+        } else if (pNodeParent == pNodeAnchor->mpNodeLeft) {
+            pNodeAnchor->mpNodeLeft = pNode;
+        }
+    } else {
+        pNodeParent->mpNodeRight = pNode;
+        if (pNodeParent == pNodeAnchor->mpNodeRight)
+            pNodeAnchor->mpNodeRight = pNode;
+    }
 
-			if(pNodeParent == pNodeAnchor)
-			{
-				pNodeAnchor->mpNodeParent = pNode;
-				pNodeAnchor->mpNodeRight = pNode;
-			}
-			else if(pNodeParent == pNodeAnchor->mpNodeLeft)
-				pNodeAnchor->mpNodeLeft = pNode; // Maintain leftmost pointing to min node
-		}
-		else
-		{
-			pNodeParent->mpNodeRight = pNode;
+    while (pNode != pNodeRootRef && pNode->mpNodeParent->mColor == kRBTreeColorRed) {
+        rbtree_node_base* const pNodeParentParent = pNode->mpNodeParent->mpNodeParent;
 
-			if(pNodeParent == pNodeAnchor->mpNodeRight)
-				pNodeAnchor->mpNodeRight = pNode; // Maintain rightmost pointing to max node
-		}
+        if (pNode->mpNodeParent == pNodeParentParent->mpNodeLeft) {
+            rbtree_node_base* const pNodeTemp = pNodeParentParent->mpNodeRight;
 
-		// Rebalance the tree.
-		while((pNode != pNodeRootRef) && (pNode->mpNodeParent->mColor == kRBTreeColorRed)) 
-		{
-			
-			rbtree_node_base* const pNodeParentParent = pNode->mpNodeParent->mpNodeParent;
+            if (pNodeTemp && pNodeTemp->mColor == kRBTreeColorRed) {
+                pNode->mpNodeParent->mColor = kRBTreeColorBlack;
+                pNodeTemp->mColor = kRBTreeColorBlack;
+                pNodeParentParent->mColor = kRBTreeColorRed;
+                pNode = pNodeParentParent;
+            } else {
+                if (pNode == pNode->mpNodeParent->mpNodeRight) {
+                    pNode = pNode->mpNodeParent;
+                    pNodeRootRef = RBTreeRotateLeft(pNode, pNodeRootRef);
+                }
+                pNode->mpNodeParent->mColor = kRBTreeColorBlack;
+                pNodeParentParent->mColor = kRBTreeColorRed;
+                pNodeRootRef = RBTreeRotateRight(pNodeParentParent, pNodeRootRef);
+            }
+        } else {
+            rbtree_node_base* const pNodeTemp = pNodeParentParent->mpNodeLeft;
 
-			if(pNode->mpNodeParent == pNodeParentParent->mpNodeLeft) 
-			{
-				rbtree_node_base* const pNodeTemp = pNodeParentParent->mpNodeRight;
+            if (pNodeTemp && pNodeTemp->mColor == kRBTreeColorRed) {
+                pNode->mpNodeParent->mColor = kRBTreeColorBlack;
+                pNodeTemp->mColor = kRBTreeColorBlack;
+                pNodeParentParent->mColor = kRBTreeColorRed;
+                pNode = pNodeParentParent;
+            } else {
+                if (pNode == pNode->mpNodeParent->mpNodeLeft) {
+                    pNode = pNode->mpNodeParent;
+                    pNodeRootRef = RBTreeRotateRight(pNode, pNodeRootRef);
+                }
+                pNode->mpNodeParent->mColor = kRBTreeColorBlack;
+                pNodeParentParent->mColor = kRBTreeColorRed;
+                pNodeRootRef = RBTreeRotateLeft(pNodeParentParent, pNodeRootRef);
+            }
+        }
+    }
 
-				if(pNodeTemp && (pNodeTemp->mColor == kRBTreeColorRed)) 
-				{
-					pNode->mpNodeParent->mColor = kRBTreeColorBlack;
-					pNodeTemp->mColor = kRBTreeColorBlack;
-					pNodeParentParent->mColor = kRBTreeColorRed;
-					pNode = pNodeParentParent;
-				}
-				else 
-				{
-					if(pNode->mpNodeParent && pNode == pNode->mpNodeParent->mpNodeRight) 
-					{
-						pNode = pNode->mpNodeParent;
-						pNodeRootRef = RBTreeRotateLeft(pNode, pNodeRootRef);
-					}
-
-					
-					pNode->mpNodeParent->mColor = kRBTreeColorBlack;
-					pNodeParentParent->mColor = kRBTreeColorRed;
-					pNodeRootRef = RBTreeRotateRight(pNodeParentParent, pNodeRootRef);
-				}
-			}
-			else 
-			{
-				rbtree_node_base* const pNodeTemp = pNodeParentParent->mpNodeLeft;
-
-				if(pNodeTemp && (pNodeTemp->mColor == kRBTreeColorRed)) 
-				{
-					pNode->mpNodeParent->mColor = kRBTreeColorBlack;
-					pNodeTemp->mColor = kRBTreeColorBlack;
-					pNodeParentParent->mColor = kRBTreeColorRed;
-					pNode = pNodeParentParent;
-				}
-				else 
-				{
-					
-
-					if(pNode == pNode->mpNodeParent->mpNodeLeft) 
-					{
-						pNode = pNode->mpNodeParent;
-						pNodeRootRef = RBTreeRotateRight(pNode, pNodeRootRef);
-					}
-
-					pNode->mpNodeParent->mColor = kRBTreeColorBlack;
-					pNodeParentParent->mColor = kRBTreeColorRed;
-					pNodeRootRef = RBTreeRotateLeft(pNodeParentParent, pNodeRootRef);
-				}
-			}
-		}
-
-		
-		pNodeRootRef->mColor = kRBTreeColorBlack;
-
-	}
+    pNodeRootRef->mColor = kRBTreeColorBlack;
+}
 }  // namespace eastl
 
 // @ 0x00921880
