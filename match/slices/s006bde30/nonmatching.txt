@@ -1,4 +1,3 @@
 006be6e0  73   complete; insertion sort over index nodes; register allocation differs
 006be730  10   complete; median-of-three key selection; branch orientation differs
-006beb00  75   complete; hashtable walk summing on-disk size (64-bit)
 006be350  659  complete; temporary record create/write/erase helper (5 stack args); size 505 vs 752; equiv FAIL 5/5 valid, import argument mismatch
