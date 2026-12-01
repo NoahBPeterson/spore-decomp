@@ -2614,10 +2614,10 @@ void cConfigManager::SetScriptPath(const void* a, const void* b)
 {
     if (mScriptParser == 0) {
         void* p = CreateParser();
-        if (p != mScriptParser) {
+        void* old = mScriptParser;
+        if (p != old) {
             if (p != 0)
                 ((VFn0)VSLOT(p, 0))(p);
-            void* old = mScriptParser;
             mScriptParser = p;
             if (old != 0)
                 ((VFn0)VSLOT(old, 4))(old);
