@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-0110a0d0  905  faceAVertexBValidationDataFromFeatureIndex; equiv: FAIL (5/5 valid inputs mismatched, first eax)
+0110a0d0  905  inline: retail computes the feature-scale store and the mask test inline from the argument (frame: push ebp; mov ebp,esp; and esp,<align>; sub esp,0x2c -- an aligned local), and stores the float argument straight to [edx+0x38]; our source calls a helper there (`fld dword [esp+0x20]; fld st(0); call <ext>; ... fstp [ecx+0x38]`), so ours makes a call retail does not and its frame is a plain sub esp,0x18, which moves every subsequent stack slot; the x87 mask test is also spelled differently (retail `fld ...; fcomp dword [<addr>]; fnstsw ax; test ah,5; jp`, ours `fldz; fcom st(1)`), and 404 bytes still differ (479 vs 480). Equivalence: FAIL (5/5 valid inputs mismatched, first eax). flags: /O2 /MD /Gy /EHsc /TP
 0110a2b0  1012  faceBVertexAValidationDataFromFeatureIndex; equiv: FAIL (5/5 valid inputs mismatched, first eax)
 0110a4b0  643  edgeEdgeValidationDataFromFeatureIndex; equiv: FAIL (5/5 valid inputs mismatched, first xmm0 clobber)
 0110a600  2466  box-box point/normal solver; equiv: FAIL (5/5 valid inputs mismatched, first xmm0 clobber)

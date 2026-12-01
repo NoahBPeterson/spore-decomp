@@ -1060,19 +1060,16 @@ void SP::cTerrainSphereQuad_s00fa_e800::ClearAboveBelowRange(int row, int col, i
 {
     int i = col * res + 1;
     int end = i + res;
-    if (i >= end)
-        return;
-
-    int rowShift = row * res + 1;
-    unsigned int clearMask = ~(((1 << res) - 1) << (rowShift % 32));
-    int shift = rowShift / 32;
-
-    do {
-        int index = mAboveBelowMapStride * i + shift;
-        ++i;
-        mAboveBelowMap[index] &=
-            mAboveBelowMap[mAboveBelowMapSize / 2 + index] | clearMask;
-    } while (i < end);
+    if (i < end) {
+        int rowShift = row * res + 1;
+        unsigned int clearMask = ~(((1 << res) - 1) << (rowShift % 32));
+        int shift = rowShift / 32;
+        do {
+            int index = mAboveBelowMapStride * i + shift;
+            ++i;
+            mAboveBelowMap[index] &= mAboveBelowMap[mAboveBelowMapSize / 2 + index] | clearMask;
+        } while (i < end);
+    }
 }
 
 // @ 0x00faf100
