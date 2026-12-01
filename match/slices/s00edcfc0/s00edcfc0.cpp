@@ -515,10 +515,12 @@ void __stdcall f00edd8f0(void* p)
     // The manager is fetched inside each arm (retail re-loads 0x16c7aa4 -> +0x74 at 0xedd924,
     // 0xedd982 and 0xedd9b1); hoisting it above the compare also confuses the relocation
     // alignment, which then maps the global reference to the wrong original slot.
-    if (id == 0x71725b0) {
+    switch (id) {
+    case 0x71725b0:
         val = ((Base*)((char*)MGR()->f10 + 0x7c))->F26360();
         z = VCP2(p, 0xf0, 0x7172970, 1);
-    } else if (id == 0x7172600) {
+        break;
+    case 0x7172600: {
         int v0 = ((Base*)((char*)MGR()->f10 + 0xb8))->F26360();
         void* q = VCP2(p, 0xf0, 0x7172950, 1);
         if (q != 0) {
@@ -530,9 +532,12 @@ void __stdcall f00edd8f0(void* p)
         }
         val = ((Base*)((char*)MGR()->f10 + 0xf4))->F26360();
         z = VCP2(p, 0xf0, 0x7172960, 1);
-    } else {
+        break;
+    }
+    default:
         return;
     }
+
     if (z != 0) {
         void* r = VCP1(z, 0xc, 0xcf428691);
         if (r != 0) {

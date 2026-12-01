@@ -4011,11 +4011,12 @@ void cSPSwatch_s005f_2780::UpdateSwatchPosition(uint32_t deltaTime)
 namespace SP {
 uint32_t cSPSwatch_s005f_2780::SetImage(uint32_t imageID, bool overlay)
 {
+  bool ov = overlay;
   uint32_t layer = 0;
   if (imageID && mpImageLayers) {
     mImageID = imageID;
-    mImageOverlay = overlay;
-    if (overlay) {
+    mImageOverlay = ov;
+    if (ov) {
       layer = mpImageLayers->AddLayer(imageID, 0);
       mpImageLayers->SetLayerVisible(layer, true);
       mpImageLayers->SetLayerScaled(layer, true);
@@ -4032,9 +4033,9 @@ uint32_t cSPSwatch_s005f_2780::SetImage(uint32_t imageID, bool overlay)
       return layer;
     }
   }
-  if (!mpImageLayers && overlay) {
+  if (!mpImageLayers && ov) {
     mImageID = imageID;
-    mImageOverlay = overlay;
+    mImageOverlay = ov;
   }
   return layer;
 }
@@ -5055,7 +5056,7 @@ namespace SP {
 void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
 {
   char* const s = (char*)this;
-  if (mModelKey == *key)
+  if (*key == mModelKey)
     return;
 
   ShutDownModel();
@@ -5064,16 +5065,17 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
   *(uint8_t*)(s + 0x161) = 0;
   *(uint8_t*)(s + 0x162) = 0;
   if (*(uint32_t*)(s + 0x60) != 0) {
-    bool baked;
+    bool baked = false;
     if (!FUN_00401d90(key)) {
       void* mgr = FUN_00401010();
-      if (((bool(__thiscall*)(void*, void*, int))((*(void***)mgr)[0x1c / 4]))(mgr, key, 1))
+      if (((bool(__thiscall*)(void*, void*, int))((*(void***)mgr)[0x1c / 4]))(mgr, key, 1)) {
         baked = true;
-      else
-        baked = false;
-    } else {
-      baked = false;
+      }
     }
+    // The original keeps this flag in a byte register with an explicit
+    // true/false pair of blocks; re-defining it here reproduces that.
+    if (!baked)
+      baked = false;
     Key_s005f_5f20 res = *key;
     res.mType = 0x2f7d0004;
     void* rm = ResourceManGetManager();
@@ -5091,8 +5093,8 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
   }
   if (*(uint8_t*)(s + 0xe8) == 0 && *(uint8_t*)(s + 0xe9) == 0)
     LoadModel(mModelKey);
-  uint32_t cam = GetThumbnailCameraID(*(uint32_t*)(s + 0x50), 0);
   *(uint8_t*)(s + 0x169) = 0;
+  uint32_t cam = GetThumbnailCameraID(*(uint32_t*)(s + 0x50), 0);
   *(uint32_t*)(s + 0x174) = cam;
   *(uint8_t*)(s + 0x160) = 0;
 }
