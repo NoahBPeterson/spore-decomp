@@ -23,3 +23,4 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoRehash2@HashBase@@QAEXI@Z  008de5e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoRehash3@HashBase@@QAEXI@Z  008de690  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoDatabaseChanged@Manager@ResourceMan@EA@@UAEXPAVDatabase@23@PAV?$vector@VKey@ResourceMan@EA@@Usp_vector_allocator@eastl@@@eastl@@@Z  008debf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?AssignRange@VecOwner@@QAEPAU1@PAU1@@Z  008dfed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

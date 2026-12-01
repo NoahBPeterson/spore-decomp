@@ -1545,13 +1545,22 @@ EA::ResourceMan::AutoRefFactory* AutoRefMoveBackward(EA::ResourceMan::AutoRefFac
 }
 
 // @ 0x008dfed0
-VecOwner* VecOwner::AssignRange(VecOwner* pSrc)
+VecOwner* VecOwner::AssignRange(VecOwner* volatile pSrc)
 {
-    mpUnk0 = pSrc->mpUnk0;
-    vec.allocateStorage(((char*)pSrc->vec.mpEnd - (char*)pSrc->vec.mpBegin) >> 3,
-                        (char*)pSrc + 0x10);
-    EA::ResourceMan::Fn8de840((void**)&pSrc, pSrc->vec.mpBegin, pSrc->vec.mpEnd, vec.mpBegin, pSrc);
-    vec.mpEnd = (EA::ResourceMan::AutoRefObj_s008d_f050*)pSrc;
+    VecOwner* const initialSource = pSrc;
+    mpUnk0 = initialSource->mpUnk0;
+    EA::ResourceMan::AutoRefVec_s008d_f050& target = vec;
+    target.allocateStorage(((char*)initialSource->vec.mpEnd - (char*)initialSource->vec.mpBegin) >> 3,
+                        &initialSource->vec.mpAllocator);
+    typedef EA::ResourceMan::AutoRefObj_s008d_f050 Element;
+    Element* destination = target.mpBegin;
+    Element* last = initialSource->vec.mpEnd;
+    VecOwner* tag = pSrc;
+    _ReadWriteBarrier();
+    Element* first = initialSource->vec.mpBegin;
+    _ReadWriteBarrier();
+    EA::ResourceMan::Fn8de840((void**)&pSrc, first, last, destination, tag);
+    target.mpEnd = (Element*)pSrc;
     return this;
 }
 
