@@ -102,16 +102,21 @@ unsigned int* Obj42::FUN_00546930(unsigned int* key)
 // @ 0x00549dc0
 unsigned* FUN_00549dc0(unsigned* param_1, int param_2, unsigned* param_3)
 {
-    int n = (param_2 - (int)param_1) / 0x14;
-    for (;;) {
-        int local = n;
-        if (local <= 0) break;
-        n = local >> 1;
-        if (param_1[n * 5] < *param_3) {
-            param_1 = param_1 + n * 5 + 5;
-            n = local - (n + 1);
+    struct Entry { unsigned key; unsigned pad[4]; };
+    int len = (param_2 - (int)param_1) / 0x14;
+    while (len > 0) {
+        Entry* mid = (Entry*)param_1;
+        int half = len >> 1;
+        mid += half;
+        if ((unsigned char)(int)(mid->key < *param_3)) {
+            ++mid;
+            param_1 = (unsigned*)mid;
+            len = len - (half + 1);
+        } else {
+            len = half;
         }
     }
+    { int unused; }
     return param_1;
 }
 

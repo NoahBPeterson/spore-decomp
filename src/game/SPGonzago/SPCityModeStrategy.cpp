@@ -1408,17 +1408,15 @@ extern "C" CivSerRecord g_168caf0[3];                  // serialized civ-event r
 typedef bool (__cdecl *CivIOFn)(CivIOStream *, u32 *, int, int);
 
 // @ 0x00cf7710
-bool FUN_00cf7710(void *stream)
+bool __stdcall FUN_00cf7710(void *stream)
 {
-    u32 version = 3;
     void *o1 = ((void *(__thiscall *)(void *))(*(void ***)stream)[0x20 / 4])(stream);
-    void *o2 = ((void *(__thiscall *)(void *))(*(void ***)o1)[0x18 / 4])(o1);
+    void ** __restrict vt = *(void ***)o1;
+    u32 version = 3;
+    void *o2 = ((void *(__thiscall *)(void *))vt[0x18 / 4])(o1);
     ((bool (__cdecl *)(void *, u32 *, int, int))WriteUint32)(o2, &version, 1, 0);
-    u8 *p = g_serTable;
-    while (p < (u8 *)0x168cb44) {
-        FUN_00befc00(stream, p);
-        p += 0x1c;
-    }
+    for (int i = 0; i < 3; ++i)
+        FUN_00befc00(stream, &g_168caf0[i]);
     return true;
 }
 

@@ -252,11 +252,11 @@ void __cdecl getMod(tOutNode* n)
 // @ 0x00a56030
 void __cdecl setMod(tOutNode* n, float v)
 {
-    int d = (int)n->mOperand;
     n->mValue = v;
-    if (d == 0)
-        d = 1;
-    nodeBroadcast(n, (float)((int)v % d));
+    int d = (int)n->mOperand;
+    int a = (int)v;
+    int m = d ? d : 1;
+    nodeBroadcast(n, (float)(a % m));
 }
 
 // @ 0x00a56100

@@ -1070,7 +1070,7 @@ struct Stopwatch {
     uint64_t mnTotal;
     int      mnUnits;
     float    mfCoeff;
-    void Init(int units, int coeff);                                      // 0x0093a560
+    Stopwatch* Init(int units, int coeff);                                // 0x0093a560
 };
 struct Mgr {
     void*   mpPool;      // +0x00
@@ -4667,23 +4667,27 @@ bool FUN_00b6a420(Obj_s00b6_a420* obj, float* p2, float* p3)
 // @ 0x00b6a530
 void FUN_00b6a530(void)
 {
-    Mgr* p = (Mgr*)operator_new(0x58, "Simulator", 0, 0, 0, 0);
-    if (p) {
-        FUN_00743b50((void**)p);
-        p->sw.Init(0, 0);
+    Mgr* mem = (Mgr*)operator_new(0x58, "Simulator", 0, 0, 0, 0);
+    Mgr* p;
+    if (mem) {
+        FUN_00743b50((void**)mem);
+        mem->sw.Init(0, 0);
+        p = mem;
+    } else {
+        p = 0;
     }
     g_pMgr = p;
     p->InitPool(0x130, 0x20);
-    Mgr* m = g_pMgr;
-    m->g1c = DAT_0156ae80;
-    m->g20 = DAT_0156ae84;
-    m->g24 = DAT_0156ae88;
-    m->g28 = DAT_0156ae8c;
-    m->g2c = DAT_0156ae90;
+    struct FiveInts { int a, b, c, d, e; };
+    *(FiveInts*)&g_pMgr->g1c = *(FiveInts*)&DAT_0156ae80;
     g_pMgr->b30 = 1;
     Stopwatch tmp;
-    tmp.Init(4, 0);
-    g_pMgr->sw = tmp;
+    Stopwatch* src = tmp.Init(4, 0);
+    Stopwatch* dst = &g_pMgr->sw;
+    dst->mnUnits = src->mnUnits;
+    dst->mnStart = src->mnStart;
+    dst->mnTotal = src->mnTotal;
+    dst->mfCoeff = src->mfCoeff;
     g_pMgr->f50 = -1;
 }
 

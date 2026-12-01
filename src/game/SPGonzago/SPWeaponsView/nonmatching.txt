@@ -5,7 +5,6 @@
 00cc2d70 327 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) default beam projectile view factory; the placement new, the five effect refs and the two empire colour passes are unresolved so most of the body collapses; equiv UNSUPPORTED (unresolved effect helpers) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00cc3000 185 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) default AoE area view factory; the placement new, the preview test and the note effect id call are unresolved; equiv UNSUPPORTED (unresolved allocation and effect helpers) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00cc3140 102 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) cultural projectile view factory; the placement new, the effect ref and the noun colour pass are unresolved; equiv UNSUPPORTED (unresolved allocation and effect helpers) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-00cc3490 77 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
 00cc3570 204 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
 00cc3730 374 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
 00cc3c30 508 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-

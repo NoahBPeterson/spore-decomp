@@ -1218,14 +1218,20 @@ long double FUN_00cdfef0(int iNode, int iUnused1, int iUnused2, int iUnused3, vo
 // @ 0x00cdff70
 int** __fastcall FUN_00cdff70(int*** pIter)
 {
-    for (;;) {
+    cCitizen* pMember;
+    uint64_t u;
+    do {
         *pIter = *pIter + 1;
         if (*pIter == pIter[1])
-            return (int**)pIter;
-        cCitizen* pMember = (cCitizen*)**pIter;
-        if (FUN_00cdfea0(pMember))
-            return (int**)pIter;
-    }
+            break;
+        pMember = (cCitizen*)**pIter;
+    } while (!(pMember != 0
+               && !((IBool11*)pMember)->IsBusy()
+               && pMember->mByte135 != 0
+               && pMember->mByteB5e == 0
+               && (u = *(const uint64_t*)&pMember->mpAIFlags->mFlags1cc & 0x2000000ULL,
+                   (uint32_t)(u >> 32) == 0 && (uint32_t)u == 0)));
+    return (int**)pIter;
 }
 
 // @ 0x00cdffc0

@@ -22,3 +22,4 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?RouteKey@MainWin@@QAE_NHHH@Z  00813370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?Dtor@MainWin_s0081_33f0@@QAEXXZ  00813ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?LowerBoundUShort@@YAHHHPAG@Z  00813c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?AddElem@MainWin_s0081_43a0@@QAEXPAUElem@@@Z  00815370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

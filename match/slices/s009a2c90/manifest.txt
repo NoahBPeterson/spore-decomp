@@ -15,3 +15,4 @@ slices/s009a2c90/s009a2c90.cpp  ?f@S9a2f80@@QAEHHH@Z  009a2f80  /O2 /MD /Gy /EHs
 slices/s009a2c90/s009a2c90.cpp  ?FUN_009a37e0@@YAHH@Z  009a37e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s009a2c90/s009a2c90.cpp  ?FUN_009a2cc0@@YA_NPAXH@Z  009a2cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s009a2c90/s009a2c90.cpp  ?f@S9a3890@@QAEPAXPAH@Z  009a3890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s009a2c90/s009a2c90.cpp  ?f@S9a3a10@@QAEXPAHHPAID@Z  009a3a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
