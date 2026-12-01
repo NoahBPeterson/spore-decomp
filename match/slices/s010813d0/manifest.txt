@@ -1,6 +1,6 @@
+slices/s010813d0/s010813d0.cpp  ?add@hkMatrix3@@QAEXABV1@@Z  01081ad0  /vc71 /O2 /MD /Gy /TP
+slices/s010813d0/s010813d0.cpp  ?normalize@hkQuaternion@@QAEXXZ  010821a0  /vc71 /O2 /MD /Gy /TP
 slices/s010813d0/s010813d0.cpp  ?setTranspose@hkRotation@@QAEXABV1@@Z  01081550  /vc71 /O2 /MD /Gy /TP
 slices/s010813d0/s010813d0.cpp  ??$max2@M@hkMath@@YAMMM@Z  01081500  /vc71 /O2 /MD /Gy /TP
 slices/s010813d0/s010813d0.cpp  ?sub@hkMatrix3@@QAEXABV1@@Z  01081b40  /vc71 /O2 /MD /Gy /TP
 slices/s010813d0/s010813d0.cpp  ?mul@hkMatrix3@@QAEXM@Z  01081bb0  /vc71 /O2 /MD /Gy /TP
-slices/s010813d0/s010813d0.cpp  ?add@hkMatrix3@@QAEXABV1@@Z  01081ad0  /vc71 /O2 /MD /Gy /TP
-slices/s010813d0/s010813d0.cpp  ?normalize@hkQuaternion@@QAEXXZ  010821a0  /vc71 /O2 /MD /Gy /TP
