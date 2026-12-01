@@ -280,9 +280,8 @@ void SinkImpl::Command(int op, int* args)
         mCb = (void (*)(void*, void*))args[1];
         mCbArg = (void*)args[2];
         mEnd = args[0];
-        int c = args[3];
+        mCount = args[3];
         mPos = 0;
-        mCount = c;
         mActive = 1;
         SinkOwner* o = fld<SinkOwner*>(this, 8);
         o->mLevel = (FLT_MAX - fld<float>(this, 0x18)) + o->mLevel;
@@ -292,33 +291,34 @@ void SinkImpl::Command(int op, int* args)
     case 1: {
         mActive = 0;
         SinkOwner* o = fld<SinkOwner*>(this, 8);
-        o->mLevel = -fld<float>(this, 0x18) + o->mLevel;
+        float lv = -fld<float>(this, 0x18);
+        o->mLevel = lv + o->mLevel;
         fld<float>(this, 0x18) = 0.0f;
         void** last = mQueue.mpEnd;
+        uint32_t n = (uint32_t)(mQueue.mpEnd - mQueue.mpBegin);
         if (GetSystemAT()) {
-            uint32_t n = (uint32_t)(mQueue.mpEnd - mQueue.mpBegin);
             for (uint32_t i = 0; i < n; i++) {
                 if (mCb) mCb(mQueue.mpBegin[i], mCbArg);
             }
             last = mQueue.mpEnd;
         }
         void** first = mQueue.mpBegin;
-        void** end = mQueue.mpEnd;
-        memcpy(first, last, (char*)end - (char*)last);
+        memcpy(first, last, (char*)mQueue.mpEnd - (char*)last);
         mQueue.mpEnd = (void**)((char*)mQueue.mpEnd + (-(last - first)) * 4);
         return;
     }
     case 2: {
         int n = args[1];
         void** p = (void**)args[0];
+        PtrVec* queue = &mQueue;
         while (n != 0) {
-            void** e = mQueue.mpEnd;
+            void** e = queue->mpEnd;
             n--;
-            if (e < mQueue.mpCap) {
-                mQueue.mpEnd = e + 1;
+            if (e < queue->mpCap) {
+                queue->mpEnd = e + 1;
                 if (e) *e = *p;
             } else {
-                mQueue.DoInsertValue(e, p);
+                queue->DoInsertValue(e, p);
             }
             p++;
         }

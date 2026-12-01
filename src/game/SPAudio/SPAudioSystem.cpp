@@ -1289,7 +1289,7 @@ public:
     struct Node
     {
         unsigned int mnName;            // +0x00  symbol key
-        char mPad_04[0x04];             // +0x04
+        unsigned int mnHash;            // +0x04
         void* mpGroup;                  // +0x08
         Node* mpNext;                   // +0x0c
     };
@@ -1982,20 +1982,103 @@ noChannelMode:
     return true;
 }
 
+// @ 0x00a449a0
+void Eapd_s00a4_3d30::Play(const EapdGroupParam* pGroup)
+{
+    unsigned int key = (unsigned int)pGroup;
+    GroupMap::iterator it = mGroups.find(&key);
+    if (!mGroups.isEnd(it))
+        return;
+
+    unsigned int nSoundName = 0;
+    if (!pGroup)
+        return;
+    IConfiguration_s00a4_3d30* pConfig = pGroup->mpConfig;
+    if (!pConfig)
+        return;
+    if (!pConfig->GetString(0x4a5b8d2, &nSoundName))
+        return;
+
+    void* pSound = (void*)(unsigned int)*GetSoundHandle(nSoundName);
+    int nVoice = 0;
+    AudioAT* pAudioAT = EA::Audio::GetSystemAT_s00a4_3d30();
+    if (pAudioAT)
+        nVoice = pAudioAT->GetVoiceHandle();
+    Start3dSoundByName(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
+                       pGroup->mPosition.z);
+
+    bool bForce = false;
+    Playing playing;
+    playing.mpGroup = (void*)pGroup;
+    playing.mpSound = pSound;
+    playing.mnVoice = nVoice;
+    mGroups.insertPlaying(playing, bForce);
+}
+
+// @ 0x00a44a80
+void Eapd_s00a4_3d30::PlayOrStop(const EapdGroupParam* pGroup, bool bStart)
+{
+    unsigned int key = (unsigned int)pGroup;
+    GroupMap::iterator it = mGroups.find(&key);
+    GroupMap::Node** pEnd = mGroups.mpBucketArray + mGroups.mnBucketCount;
+    if (!bStart) {
+        if (*pEnd != it.mpNode) {
+            GroupMap::Node* pNode = it.mpNode;
+            void* pGroupRef = pNode->mpGroup;
+            if (pGroupRef) {
+                ReleaseGroupRef(pGroupRef, 0);
+                AudioAT* pAudioAT = EA::Audio::GetSystemAT_s00a4_3d30();
+                if (pAudioAT)
+                    pAudioAT->SetGroupActive(pGroupRef);
+            }
+            mGroups.erase(it);
+        }
+        return;
+    }
+
+    if (*pEnd == it.mpNode)
+        return;
+
+    unsigned int nSoundName = 0;
+    if (!pGroup)
+        return;
+    IConfiguration_s00a4_3d30* pConfig = pGroup->mpConfig;
+    if (!pConfig)
+        return;
+    if (!pConfig->GetString(0x4a5b8d2, &nSoundName))
+        return;
+
+    void* pSound = (void*)(unsigned int)*GetSoundHandle(nSoundName);
+    int nVoice = GetPlaybackHandle();
+
+    Playing playing;
+    playing.mpGroup = (void*)pGroup;
+    playing.mpSound = pSound;
+    playing.mnVoice = nVoice;
+    mGroups.insert(playing);
+
+    Start3dSoundByName(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
+                       pGroup->mPosition.z);
+}
+
 // @ 0x00a441b0
 void Eapd_s00a4_3d30::Remove(unsigned int name)
 {
     unsigned int key = name;
-    GroupMap::iterator it = mGroups.find(&key);
-    if (!mGroups.isEnd(it)) {
-        GroupMap::Node* pNode = it.mpNode;
+    GroupMap::iterator found = mGroups.find(&key);
+    (void)found.mpBucket;
+    GroupMap::Node* pNode = found.mpNode;
+    if (mGroups.mpBucketArray[mGroups.mnBucketCount] != pNode) {
         if (pNode->mpGroup) {
             ReleaseGroupRef(pNode->mpGroup, 0);
             AudioAT* pAudioAT = EA::Audio::GetSystemAT_s00a4_3d30();
             if (pAudioAT)
                 pAudioAT->SetGroupActive(pNode->mpGroup);
         }
-        mGroups.erase(it);
+        GroupMap::iterator pos;
+        pos.mpNode = pNode;
+        pos.mpBucket = found.mpBucket;
+        mGroups.erase(pos);
     }
 }
 
@@ -2206,75 +2289,7 @@ bool cAudioSystem_s00a4_3d30::InitCurve(void* pCurveData, int nDefault, int nCur
     return true;
 }
 
-// @ 0x00a449a0
-void Eapd_s00a4_3d30::Play(const EapdGroupParam* pGroup)
-{
-    unsigned int key = (unsigned int)pGroup;
-    GroupMap::iterator it = mGroups.find(&key);
-    if (!mGroups.isEnd(it))
-        return;
 
-    unsigned int nSoundName = 0;
-    if (!pGroup || !pGroup->mpConfig)
-        return;
-    if (!pGroup->mpConfig->GetString(0x4a5b8d2, &nSoundName))
-        return;
-
-    void* pSound = (void*)(unsigned int)*GetSoundHandle(nSoundName);
-    int nVoice = 0;
-    AudioAT* pAudioAT = EA::Audio::GetSystemAT_s00a4_3d30();
-    if (pAudioAT)
-        nVoice = pAudioAT->GetVoiceHandle();
-    Start3dSoundByName(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
-                       pGroup->mPosition.z);
-
-    Playing playing;
-    playing.mpGroup = (void*)pGroup;
-    playing.mpSound = pSound;
-    playing.mnVoice = nVoice;
-    mGroups.insertPlaying(playing, false);
-}
-
-// @ 0x00a44a80
-void Eapd_s00a4_3d30::PlayOrStop(const EapdGroupParam* pGroup, bool bStart)
-{
-    unsigned int key = (unsigned int)pGroup;
-    GroupMap::iterator it = mGroups.find(&key);
-    if (!bStart) {
-        if (!mGroups.isEnd(it)) {
-            GroupMap::Node* pNode = it.mpNode;
-            if (pNode->mpGroup) {
-                ReleaseGroupRef(pNode->mpGroup, 0);
-                AudioAT* pAudioAT = EA::Audio::GetSystemAT_s00a4_3d30();
-                if (pAudioAT)
-                    pAudioAT->SetGroupActive(pNode->mpGroup);
-            }
-            mGroups.erase(it);
-        }
-        return;
-    }
-
-    if (!mGroups.isEnd(it))
-        return;
-
-    unsigned int nSoundName = 0;
-    if (!pGroup || !pGroup->mpConfig)
-        return;
-    if (!pGroup->mpConfig->GetString(0x4a5b8d2, &nSoundName))
-        return;
-
-    void* pSound = (void*)(unsigned int)*GetSoundHandle(nSoundName);
-    int nVoice = GetPlaybackHandle();
-
-    Playing playing;
-    playing.mpGroup = (void*)pGroup;
-    playing.mpSound = pSound;
-    playing.mnVoice = nVoice;
-    mGroups.insert(playing);
-
-    Start3dSoundByName(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
-                       pGroup->mPosition.z);
-}
 
 // @ 0x00a44bb0
 void cSystem::HandleMessage(uint32 msgId, int* pData)
@@ -2585,26 +2600,35 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
 {
     Command* cmd = (Command*)cmdRaw;
     uint32 type = cmd->Type();
-    if (type == 0x3a0fcce) {
+    switch (type) {
+    case 0x3a0fcce: {
         uint32 key;
         if (cmd->GetUint32(0x3475385, &key)) {
             HashTable& t = mTable15bf38;
-            Iterator it;
-            t.hashFind(&it, &key);
-            if (it.mpNode != t.mpBucketArray[t.mnBucketCount]) {
+            void* pNode;
+            {
+                Iterator it;
+                t.hashFind(&it, &key);
+                pNode = it.mpNode;
+            }
+            if (pNode != t.mpBucketArray[t.mnBucketCount]) {
                 uint32 sub, val;
                 cmd->GetUint32(0x3a0fce5, &sub);
                 cmd->GetUint32(0x39e3c9f, &val);
-                if (sub == 0x3a0fd6e) {
+                switch (sub) {
+                case 0x3a0fd6e:
                     FUN_00a44f70((int)key);
-                } else if (sub == 0x617208b) {
+                    break;
+                case 0x617208b:
                     FUN_00a45610((int)key, (int)val);
                     SysDoCommandMainThread(cmdRaw);
                     return;
                 }
             }
         }
-    } else if (type == 0x40fdf2f) {
+        break;
+    }
+    case 0x40fdf2f: {
         cEapdMessage msg;
         msg.mCommand = 0;
         Server* srv = EA_Messaging_GetServer();
@@ -2615,6 +2639,8 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
                 return;
             }
         }
+        break;
+    }
     }
     SysDoCommandMainThread(cmdRaw);
 }

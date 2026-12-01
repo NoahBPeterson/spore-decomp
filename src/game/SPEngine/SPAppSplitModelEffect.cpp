@@ -20,6 +20,7 @@ struct CSplitCtor { int *copy(int *src); };
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 struct Matrix33 { float m[9]; void Assign(const Matrix33& o); };
+struct Vector3 { float v[3]; float& operator[](int i) { return v[i]; } };
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
     uint16_t mFlags;        // +0x00
@@ -148,42 +149,47 @@ cSplitControllerEffect::cSplitControllerEffect(void* owner)
 // @ 0x007e10c0
 void cSplitControllerEffect::AddInstance(int a, void* b)
 {
+    cSPTransform_s007e_06b0* t = &mTransform;
     cSPTransform_s007e_06b0 local;
-    const uint8_t* src = (const uint8_t*)b;
-    local.mFlags = *(const uint16_t*)src;
-    local.mModCount = *(const uint16_t*)(src + 2);
-    local.mTranslation[0] = *(const float*)(src + 4);
-    local.mTranslation[1] = *(const float*)(src + 8);
-    local.mTranslation[2] = *(const float*)(src + 0xc);
-    local.mScale = *(const float*)(src + 0x10);
-    local.mRotation.Assign(*(const Matrix33*)(src + 0x14));
+    const cSPTransform_s007e_06b0* src = (const cSPTransform_s007e_06b0*)b;
+    local.mFlags = src->mFlags;
+    local.mModCount = src->mModCount;
+    local.mTranslation[0] = src->mTranslation[0];
+    local.mTranslation[1] = src->mTranslation[1];
+    local.mTranslation[2] = src->mTranslation[2];
+    local.mScale = src->mScale;
+    local.mRotation.Assign(src->mRotation);
 
     ((PreTransformFn)FUN_00537f40)(&local, (void*)a);
-    mTransform = local;
+    *t = local;
 
-    float s = *(const float*)(src + 0x10);
-    float nx = -f68 * s;
-    float ny = -f6c * s;
-    float nz = -f70 * s;
-    mTransform.mTranslation[0] +=
-        mTransform.mRotation.m[0] * nx + mTransform.mRotation.m[3] * ny + mTransform.mRotation.m[6] * nz;
-    mTransform.mTranslation[1] +=
-        mTransform.mRotation.m[1] * nx + mTransform.mRotation.m[4] * ny + mTransform.mRotation.m[7] * nz;
-    mTransform.mTranslation[2] +=
-        mTransform.mRotation.m[2] * nx + mTransform.mRotation.m[5] * ny + mTransform.mRotation.m[8] * nz;
-    mTransform.mFlags |= 4;
-    ++mTransform.mModCount;
+    Matrix33& rot = t->mRotation;
+    float s = src->mScale;
+    float mx = -(f68 * s);
+    float my = -(f6c * s);
+    float mz = -(f70 * s);
+    Vector3 shift;
+    shift.v[0] = rot.m[0] * mx + rot.m[3] * my + rot.m[6] * mz;
+    shift.v[1] = rot.m[1] * mx + rot.m[4] * my + rot.m[7] * mz;
+    shift.v[2] = rot.m[2] * mx + rot.m[5] * my + rot.m[8] * mz;
+    t->mTranslation[0] += shift.v[0];
+    t->mTranslation[1] += shift.v[1];
+    t->mTranslation[2] += shift.v[2];
+    t->mFlags |= 4;
+    ++t->mModCount;
 
     if (field14) {
         int* end = (int*)vecEnd;
-        for (int* it = (int*)vecBegin; it != end; it += 2) {
+        int* it = (int*)vecBegin;
+        int* base = *(int**)((char*)mpState + 0x40);
+        while (it != end) {
             int i = it[0];
             int j = it[1];
-            int* base = *(int**)((char*)mpState + 0x40);
             char* elem = (char*)base + i * 0x1c;
             SplitInstanceRecord* inst = (SplitInstanceRecord*)(*(int*)(elem + 4) + j * 0x78);
             inst->transform = mTransform;
             ((PropagateFn)FUN_0079a0d0)(&inst->ops, (char*)mpState + 8);
+            it += 2;
         }
     }
 }

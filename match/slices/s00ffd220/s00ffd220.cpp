@@ -5,6 +5,7 @@
 //
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 #include "types.h"
+#include <intrin.h>
 
 // ---------------------------------------------------------------------------------------------
 // externals (retail addresses in comments; comparison masks call targets)
@@ -208,16 +209,14 @@ float __thiscall cSPSimulatorPlayerUFO::FUN_00ffd220(int nId)
     void** pIt = (void**)mpHitSphereBegin;
     while (pIt != (void**)mpHitSphereEnd) {
         char* pEntry = (char*)*pIt;
-        if (*(void**)(pEntry + 0x64) != 0) {
-            void* pObj = *(void**)(pEntry + 0x64);
-            if (pObj != 0) {
-                int nFound = ((int(__thiscall*)(void*, uint32_t))VFN(pObj, 0x0c))(pObj, 0x3e4353b);
-                if (nFound != 0) {
-                    if (nFound == nId)
-                        return *(float*)(pEntry + 0x18);
-                    ++pIt;
-                    continue;
-                }
+        if (*(void**)(pEntry + 0x64) == 0) { ++pIt; continue; }
+        _ReadWriteBarrier();
+        void* pObj = *(void**)(pEntry + 0x64);
+        if (pObj != 0) {
+            int nFound = ((int(__thiscall*)(void*, uint32_t))VFN(pObj, 0x0c))(pObj, 0x3e4353b);
+            if (nFound != 0) {
+                if (nFound == nId)
+                    return *(float*)(pEntry + 0x18);
             }
         }
         ++pIt;

@@ -293,14 +293,13 @@ extern "C" void   FUN_00f32030();                                       // 0xf32
 extern "C" void   FUN_00f41cf0();                                       // 0xf41cf0
 extern "C" void   FUN_00ebd340();                                       // 0xebd340
 extern "C" void   __fastcall FUN_00b0f6f0(void* r);                     // 0xb0f6f0 (thiscall, no args)
-extern "C" void   FUN_00b0f6f0_tc(void* r);                              // 0xb0f6f0 thiscall form
 extern "C" void   FUN_00d491b0(int a);                                  // 0xd491b0
 extern "C" void   FUN_00d48a00();                                       // 0xd48a00
 extern "C" void   FUN_00f084a0();                                       // 0xf084a0
 extern "C" void   FUN_00f20440();                                       // 0xf20440
 extern "C" void   FUN_00ebfc20();                                       // 0xebfc20
 extern "C" void   FUN_00f039a0(int a);                                  // 0xf039a0
-extern "C" void   FUN_00b18dd0();                                       // 0xb18dd0
+extern "C" void   __fastcall FUN_00b18dd0(void* m);                     // 0xb18dd0
 extern "C" void*  FUN_00b1fdb0(void* mgr);                              // 0xb1fdb0 GetAvatar
 extern "C" void   FUN_00f31830(void* out, void* a, void* b);            // 0xf31830
 extern "C" void   FUN_00b6c280();                                       // 0xb6c280
@@ -899,6 +898,7 @@ inline int   WndIsVisible(void* p) { return ((int (__thiscall*)(void*))(*(void**
 inline void* WndGetArea(void* p)   { return ((void*(__thiscall*)(void*))(*(void***)p)[0x38/4])(p); }
 inline void  WndSetArea(void* p, void* r) { ((void (__thiscall*)(void*, void*))(*(void***)p)[0x6c/4])(p, r); }
 inline void  WndShow(void* p, int a, int b) { ((void (__thiscall*)(void*, int, int))(*(void***)p)[0x7c/4])(p, a, b); }
+inline void  WndShow(void* p, int a, bool b) { ((void (__thiscall*)(void*, int, bool))(*(void***)p)[0x7c/4])(p, a, b); }
 inline void* WndGetChild(void* p)  { return ((void*(__thiscall*)(void*))(*(void***)p)[0x10/4])(p); }
 inline void* WndFindChild(void* p, int id, int recurse)
 {
@@ -2736,6 +2736,12 @@ bool  __cdecl LimitStopwatch_IsTimeUp(void*);
 struct CUI {
     uint8_t mPad00[0x30];               // +0x000
     int     mCategory30;                // +0x030  category / checklist page
+    int     mField34;                   // +0x034  checklist step
+    uint16_t mField38;                  // +0x038
+    uint8_t mField3a;                   // +0x03a
+    uint8_t mField3b;                   // +0x03b
+    uint8_t mPad3c[2];                  // +0x03c
+    uint8_t mField3e;                   // +0x03e
     void  f_efb4e0();
     void  f_efb9c0(int, int);
     void  f_efbbe0(int, int);
@@ -2767,7 +2773,7 @@ struct CUI {
     void  f_ef8ed0(int);
     void  f_ef8860();
 };
-void  __cdecl FUN_00804ed0(void*, void*);
+void  __cdecl FUN_00804ed0(float*, float*);
 void  __cdecl FUN_00efcae0();
 void  __cdecl FUN_0067c830(int);
 void  __cdecl SP_KillSetiEffects(int, int);
@@ -3711,28 +3717,26 @@ void __thiscall Strategy::FUN_00ef0b80()
     FUN_00ef0bkey();
     ((CInputState*)((char*)this_ + 0x20))->Reset();
 
+    typedef void* (__cdecl *Getter)();
     void* gm = FUN_00b3d250();
     ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)gm + 0x1c))))(gm);
     gm = FUN_00b3d250();
     ((void(__thiscall*)(void*, int))(*((char**)((char*)*(void**)gm + 0x38))))(gm, 0);
     gm = FUN_00b3d250();
-    FUN_00b18dd0();
+    FUN_00b18dd0(gm);
 
     if (DAT_016c7b34 != 0) {
-        void* wm = FUN_0067dcc0();
+        void* wm = SP_WindowManager();
         void* r1 = ((void*(__thiscall*)(void*))(*((char**)((char*)*(void**)wm + 4))))(wm);
         void* r2 = ((void*(__thiscall*)(void*, int))(*((char**)((char*)*(void**)wm + 0x54))))(wm, 1);
         if (r2 == r1)
             ((void(__thiscall*)(void*, int, void*))(*((char**)((char*)*(void**)wm + 0x5c))))(wm, 1, r1);
-        DAT_016c7b34 = 0;
+        *(char*)&DAT_016c7b34 = 0;
     }
     if (DAT_016c7b35 != 0) {
-        if (DAT_016c7b36 != 0) {
-            void* c1 = FUN_0067cab0();
-            FUN_008013d0(c1, 1);
-        }
-        void* c2 = FUN_0067cab0();
-        FUN_00801980(c2, 0);
+        if (DAT_016c7b36 != 0)
+            GetSomethingCtl()->Set40(true);
+        GetSomethingCtl()->Set(false);
         DAT_016c7b44 = DAT_016c7aa8;
         DAT_016c7b48 = DAT_016c7aac;
         DAT_016c7b35 = 0;
@@ -3917,7 +3921,7 @@ void __thiscall Strategy::FUN_00ef0ee0()
     if (a3 != 0) {
         void* r = (void*)((u32(__thiscall*)(void*, u32))(*((char**)((char*)*(void**)a3 + 0xc))))(a3, 0x11966ed);
         if (r != 0)
-            FUN_00b0f6f0_tc(r);
+            FUN_00b0f6f0(r);
     }
 
     ((CInputState*)((char*)this_ + 0x20))->Reset();
@@ -5369,13 +5373,12 @@ void __fastcall FUN_00ef4e40(cAssetPanel* self)
         default: break;
         }
         AutoRefCount_s00ef_40d0 ref;
-        void* img = 0;
         ref.mpObject = 0;
         if (imageId != 0) {
             ref = SPUIHelpers_GetImageFromLayout(self->mpLayout, imageId);
-            img = ref.mpObject;
         }
-        if (img != 0) {
+        if (ref != 0) {
+            void* img = ref;
             FUN_008068d0(w, img, -1);
             WndRelease(img);
         } else {
@@ -7588,36 +7591,35 @@ void CUI::f_efbc90(int param_2, int param_3)
 // @ 0x00efbce0
 void CUI::f_efbce0()
 {
-    char* self = (char*)this;
-    bool b = false;
     void* cm = SP_ConfigManager_s00ef_b4e0();
     if (((FN1_ir)((*(void***)cm)[0xc]))(cm, 0x4ea96cb) != 0 &&
-        *(int*)(self + 0x30) != -1 && *(int*)(self + 0x34) != -1) {
+        mCategory30 != -1 && mField34 != -1) {
         if (!f_ef76f0()) {
-            *(uint8_t*)(self + 0x3e) = 1;
+            mField3e = 1;
             return;
         }
-        *(uint16_t*)(self + 0x38) = 0;
-        *(uint8_t*)(self + 0x3a) = 0;
-        if (*(char*)(self + 0x3b) != 0) {
+        mField38 = 0;
+        mField3a = 0;
+        if (mField3b != 0) {
             FUN_00efcae0();
             float a, c2;
             FUN_00804ed0(&a, &c2);
             char* sim = (char*)gSimulator_s00ef_b4e0;
-            ((void (__thiscall*)(void*, int, int, float, float))(*(void***)sim)[0xc])(sim, 1000, 8, a, a); (void)c2;
-            ((void (__thiscall*)(void*, int, int, float, float))(*(void***)sim)[0xc])(sim, 0x3ea, 0x20, a, a);
-            ((void (__thiscall*)(void*, int, int, float, float))(*(void***)sim)[0xc])(sim, 0x3e9, 0x10, a, a);
+            ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 1000, a, c2, 8);
+            ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 0x3ea, a, c2, 0x20);
+            ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 0x3e9, a, c2, 0x10);
             ((FN2_ii)((*(void***)sim)[10]))(sim, 0x10, 0);
-            *(uint8_t*)(self + 0x3b) = 0;
+            mField3b = 0;
         }
-        int m = *(int*)(self + 0x34);
-        if (m == 0) {
+        switch (mField34) {
+        case 0:
             f_efa1b0();
-        } else if (m == 1) {
+            break;
+        case 1:
             f_efb4e0();
+            break;
         }
     }
-    (void)b;
 }
 
 // @ 0x00efbdf0

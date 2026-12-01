@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-005ea200 71 complete EASTL DoInsertFromIterator; relocate-path pNewEnd/dest temps land in swapped param slots
+005ea200 71 schedule: complete EASTL DoInsertFromIterator; retail loads the two relocated range pointers and the inserted-value pointer into ecx/edx and stores the first relocate result before the next call, while cl re-reads [esp+0x4c] into eax and writes the copy result to a different slot ([esp+0x54] vs [esp+0x60]); the reload-path pNewEnd/dest temps land in swapped parameter slots (ours 466 bytes vs retail 462)
 005eb160 550 complete LoadStringList (UTF-8 text record -> trimmed/lowered wstring list); EASTL string inlines scheduled differently; difftest WEAK (400 valid, 9.7% coverage: random inputs rarely get past the resource lookup) after mapping operator new/delete[] to 0xf473a0/0xf47380
 005eb540 873 complete CreateRandomCompoundName (3 list picks, format, dup/excluded checks, suffixing); EASTL string temps differ; difftest WEAK (191 valid, 26.8% coverage) after mapping operator new/delete[], RandomUint32Uniform (0xa68fb0) and declaring tolower dllimport
 005ebb00 428 complete CreateRandomName (random pick, namesUsed map, dup suffix); register/loop shape differs; difftest WEAK (174 valid, 14.2% coverage) after mapping operator delete[] to 0xf47380

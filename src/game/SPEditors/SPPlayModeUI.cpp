@@ -1552,10 +1552,10 @@ bool SP::cSPPlayModeUI_s0063_54c0::Init(SP::cAppModeEditorBase_s0063_54c0* app, 
     AddEditorUIToolTip(0x447c040, 0x474e80d, L"*DeleteImage*", 0, 0);
     AddEditorUIToolTip(0x447c4e8, 0x474e80e, L"*ArchiveImage*", 0, 0);
     w = FindPlayModeUIWindow(0x477ae30);
-    if (w) w->SetFlag(1, true);
+    if (w) w->SetFlag(1, false);
     if (sAppProperties->mpProps->mFlag) {
         w = FindPlayModeUIWindow(0x4615580);
-        if (w) w->SetFlag(1, true);
+        if (w) w->SetFlag(1, false);
     }
     return root != 0;
     }
@@ -1982,7 +1982,9 @@ bool cSPPlayModeUI_s0063_73e0::Shutdown()
     mCameraControlsLayout.Shutdown(true);
 
     IWindow_s0063_73e0* w = mpEditor->mpEditorUI->FindWindowByID(0x4816f20);
-    w->v55(mLayout.FindWindowByID(0xffffffff, true));
+    typedef void (__thiscall* V55)(IWindow_s0063_73e0*, IWindow_s0063_73e0*);
+    void** vt = *(void***)w + 0x37;
+    ((V55)*vt)(w, mLayout.FindWindowByID(0xffffffff, true));
 
     w = mpEditor->mpEditorUI->FindWindowByID(0x5b9cdb0);
     w->SetFlag(1, 0);

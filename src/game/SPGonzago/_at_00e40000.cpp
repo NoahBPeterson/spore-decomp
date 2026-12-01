@@ -17,6 +17,7 @@
 #include "SP/cSPMission.h"
 #include "SP/cTypeDef.h"
 #include <intrin.h>
+#include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t gForceTimelineMode;                         // @ 0x16acdf0
@@ -3174,9 +3175,11 @@ void PL::FUN_00e47700(PtrVec* src)
     if (mED == 0)
         return;
 
-    PL* p = (PL*)operator_new(0x10c, DAT_013f6b3c, 0, 0, 0, 0);
-    if (p != 0)
-        p = p->Fn471e0();
+    PL* p;
+    if (PL* t = (PL*)operator_new(0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+        p = t->Fn471e0();
+    else
+        p = 0;
     p->mA8 = mA8;
     if (p->mA8 != 0) {
         int e = p->mA8->m0C->m00;
@@ -3200,9 +3203,11 @@ void PL::FUN_00e47700(PtrVec* src)
 
     int n = (int)(mVec.mEnd - mVec.mBegin);
     for (int i = 0; i < n; ++i) {
-        PL* q = (PL*)operator_new(0x10c, DAT_013f6b3c, 0, 0, 0, 0);
-        if (q != 0)
-            q = q->Fn471e0();
+        PL* q;
+        if (PL* t = (PL*)operator_new(0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+            q = t->Fn471e0();
+        else
+            q = 0;
         ObjA8* w = mVec.mBegin[i];
         q->mA8 = w;
         if (q->mA8 != 0) {
@@ -4088,6 +4093,7 @@ void BlkVec::InsertRange(u32_s00e4_8bb0 n, int atEnd)
         dst = (int*)((char*)nb + ((((int)src - *(int*)this) >> 2) + (int)at) * 4);
         if (*(int*)this)
             VecInsert(dst, src, (*(int*)((char*)this + 0x24) - (int)src) + 4);
+        _ReadWriteBarrier();
         if (*(int*)this)
             operator_delete(*(void**)this);
         *(int*)this = (int)nb;
@@ -4098,7 +4104,7 @@ void BlkVec::InsertRange(u32_s00e4_8bb0 n, int atEnd)
         if ((char*)dst < curp) {
             VecInsert(dst, curp, bytes + 4);
         } else {
-            memmove_(dst + (slots - ((bytes + 4) >> 2)),
+            memmove(dst + (slots - ((bytes + 4) >> 2)),
                      curp, bytes + 4);
         }
     }
@@ -4161,7 +4167,7 @@ void cUnlockPanel::FUN_00e49a40(IRefCounted* mission)
     if (mAbilities.mp == 0) {
         cVehicleAbilities* abilities = (cVehicleAbilities*)FUN_00f473a0(0x70, "UI", 0, 0, 0, 0);
         abilities = abilities != 0
-                  ? abilities->Init(0x9ea3031a + (inSpace ? 0x410a9c37 : 0))
+                  ? abilities->Init(inSpace ? 0x410a9c37 + 0x9ea3031a : 0x9ea3031a)
                   : 0;
         mAbilities.Set(abilities);
     }

@@ -422,20 +422,20 @@ uint FUN_00a009e0(QueuedBlender_s00a0_0980* b)
         }
         uint t = b->mCommandsTail;
         int nx = (int)(t + 1);
-        if (nx < 0) {
+        if (nx >= 0) {
+            best = nx;
+            best = (int)((uint)best & 0x8000000fu);
+            if (best < 0) best = (int)((((uint)best - 1) | 0xfffffff0u) + 1);
+        } else {
             uint m = (uint)(-nx) & 0x8000000fu;
             if ((int)m < 0) m = ((m - 1) | 0xfffffff0u) + 1;
             if (m != 0) m = 0x10 - m;
-            nx = (int)m;
-        } else {
-            nx = (int)((uint)nx & 0x8000000fu);
-            if (nx < 0) nx = (int)((((uint)nx - 1) | 0xfffffff0u) + 1);
+            best = (int)m;
         }
         if (t == 0xf) b->mSeq++;
         it++;
-        b->mCommandsTail = (uint)nx;
+        b->mCommandsTail = (uint)best;
         if (it >= 0x10) return 0xffffffffu;
-        best = nx;
     }
 }
 
@@ -463,8 +463,9 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
             c->mAnim = nv;
             if (old) ((XC*)old)->FUN_009a3630();
         }
-        g_166c064[1] -= 4;
-        void* v = (void*)*(uint*)(g_166c064[1]);
+        uint* tail = g_166c064;
+        tail[1] -= 4;
+        void* v = (void*)*(uint*)(tail[1]);
         if (v) ((XC*)v)->FUN_009a3630();
     }
     uint r = FUN_009a4550(*(uint*)b->mCreature, a2);

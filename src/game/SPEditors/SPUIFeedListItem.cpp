@@ -710,16 +710,16 @@ WidB::WidB(int p)
 float* GetVec4(float* out, Prop* p, int key, float a, float b, float c, float d)
 {
   if (p) {
-    Prop* q = p;
+    Prop* q;
     bool ok = ((FnVb1i)p->vt[9])(p, key, (void**)&q);
     if (ok) {
-      short type = *(short*)((char*)q + 0x12);
+      unsigned short type = *(unsigned short*)((char*)q + 0x12);
       float* src;
       if (type == 0x34 || type == 0x10) {
         if ((*(unsigned char*)((char*)q + 0x10) & 0x30) != 0)
           src = (float*)(*(void**)q);
         else
-          src = (float*)q;
+          src = type ? (float*)q : 0;
       } else {
         src = q->AsVec();
       }

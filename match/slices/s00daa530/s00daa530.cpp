@@ -55,13 +55,18 @@ struct StimuliMgr {
 
 struct StimOwner { int32_t mId; };   // stimuli owner block at btree+0x1d0
 
+#pragma pack(push, 4)
 struct cBehaviorTreeData {
     char        pad004[8];
     StimuliMgr  mStimuli;                        // +0x08
-    char        pad010[0x1c8 - 0x10];
     uint32_t    mFlags1c8;                       // +0x1c8
-    uint32_t    mFlags1cc;                       // +0x1cc   (0x80000 tested)
-    StimOwner   mOwner1d0;                       // +0x1d0
+    union {
+        unsigned long long mFlags1cc64;          // +0x1cc   (retail tests the flag as one 64-bit word)
+        struct {
+            uint32_t  mFlags1cc;                 // +0x1cc   (0x80000 tested)
+            StimOwner mOwner1d0;                 // +0x1d0
+        };
+    };
     char        pad1d4[0x1d8 - 0x1d4];
     uint32_t    mKey1d8;                         // +0x1d8
     char        pad1dc[0x5fc - 0x1dc];
@@ -70,6 +75,7 @@ struct cBehaviorTreeData {
     void* FirstPending();                        // 0x00bca2c0
     void  PopFront();                            // 0x00bcaf40
 };
+#pragma pack(pop)
 
 // ---- polymorphic view of the interaction sub-object (creature+0x58) -------------------------
 struct Sub58 {
@@ -434,45 +440,45 @@ float __cdecl FUN_00daa9b0(Creature* c, uint32_t, uint32_t, uint32_t,
     ResObj* piVar5 = (ResObj*)FUN_00d99a10(iVar4);
     if (piVar5 != 0) piVar5->v60();
     c->mpB4C->mStimuli.ClearAll(0, 0x80000);
-    if (piVar5 == 0) return 0.0f;
+    if (piVar5 != 0) {
+        if (stim != 0) stim->GetAny();
+        *out = 1;
+        stim->mF18 = 0x2cc62c6;
 
-    if (stim != 0) stim->GetAny();
-    *out = 1;
-    stim->mF18 = 0x2cc62c6;
+        ObjC* piVar6 = (ObjC*)piVar5->v0c();
+        if (piVar6 != 0) {
+            if (piVar6->v20() == (void*)0x18eb45e && piVar6->FUN_00c0c0e0() != 0)
+                stim->mF18 = 0x65e6623;
+        }
+        stim->mF1c = (void*)3;
+        stim->mF20 = 0x33;
 
-    ObjC* piVar6 = (ObjC*)piVar5->v0c();
-    if (piVar6 != 0) {
-        if (piVar6->v20() == (void*)0x18eb45e && piVar6->FUN_00c0c0e0() != 0)
-            stim->mF18 = 0x65e6623;
-    }
-    stim->mF1c = (void*)3;
-    stim->mF20 = 0x33;
+        PosObj* piVar7 = (PosObj*)piVar5->v08();
+        Vec3* puVar8 = piVar7->v2c();
+        *(Vec3*)&stim->mF0c = *puVar8;
 
-    PosObj* piVar7 = (PosObj*)piVar5->v08();
-    Vec3* puVar8 = piVar7->v2c();
-    stim->mF0c = puVar8->x;
-    stim->mF10 = puVar8->y;
-    stim->mF14 = puVar8->z;
-
-    void* piVar9 = c->GetTribe()->v90();
-    Creature** ppc = (Creature**)(*(void**)piVar9);
-    Creature** ppEnd = (Creature**)(*((void**)piVar9 + 1));
-    for (; ppc != ppEnd; ppc++) {
-        Creature* pcVar2 = *ppc;
-        if (pcVar2 != c) {
-            Vec3* pfVar10 = pcVar2->mC0.v2c();
-            float fVar12 = pfVar10->x - stim->mF0c;
-            float fVar13 = pfVar10->y - stim->mF10;
-            float fVar14 = pfVar10->z - stim->mF14;
-            if ((fVar12 * fVar12 + fVar13 * fVar13) + fVar14 * fVar14 < 400.0f &&
-                (pcVar2->mpB4C->mFlags1cc & 0x80000) == 0) {
-                void* uVar11 = piVar5->v0c();
-                c->mpB4C->mStimuli.PlayWith(0, 0x80000, uVar1, uVar11);
+        void* piVar9 = c->GetTribe()->v90();
+        Creature** ppc = (Creature**)(*(void**)piVar9);
+        for (; ppc != (Creature**)(*((void**)piVar9 + 1)); ppc++) {
+            Creature* pcVar2 = *ppc;
+            if (pcVar2 != c) {
+                Vec3* pfVar10 = pcVar2->mC0.v2c();
+                float fVar12 = pfVar10->x - stim->mF0c;
+                float fVar13 = pfVar10->y - stim->mF10;
+                float fVar14 = pfVar10->z - stim->mF14;
+                float fDistSq = fVar12 * fVar12;
+                fDistSq += fVar13 * fVar13;
+                fDistSq += fVar14 * fVar14;
+                if (fDistSq < 400.0f && (pcVar2->mpB4C->mFlags1cc64 & 0x80000) == 0) {
+                    void* uVar11 = piVar5->v0c();
+                    pcVar2->mpB4C->mStimuli.PlayWith(0, 0x80000, uVar1, uVar11);
+                }
             }
         }
+        piVar5->v64();
+        return 1.0f;
     }
-    piVar5->v64();
-    return 1.0f;
+    return 0.0f;
 }
 
 // 0x00daab90: not byte-exact; the byte-exact version is the lifted one in match/slices/s00daab90/s00daab90.cpp

@@ -558,6 +558,7 @@ struct Vector3 { float x, y, z; };
 struct Quaternion { float x, y, z, w; };
 extern const Vector3 kYAxis;           // 0x015b64c4  (0,1,0)
 extern const Vector3 kZAxis;           // 0x015b64d0  (0,0,1)
+extern float g_1495390;                // 0x01495390  orientation tolerance
 extern const Vector3 kChaseOffset;     // 0x016dc100  solar->galaxy destination offset
 struct cSPGameDataUFO_s0100_77e0;
 struct cCreatureData;
@@ -579,7 +580,7 @@ virtual void v30();
 virtual void v34();
     virtual void SetPosition(const Vector3* pPos);     // +0x38
     virtual void v3c();
-    virtual void Notify();                             // +0x40
+    virtual void FUN_00c37ed0(float tolerance);       // +0x40  retail vtable entry slot 16
 virtual void v44();
 virtual void v48();
 virtual void v4c();
@@ -636,8 +637,11 @@ virtual void v24();
     cSpatialObject  mSpatial;          // +0x34
     char            mPad38[0x68c - 0x38];
     cSPGameDataUFO_s0100_77e0* mpCached68c;       // +0x68c  interceptor's cached player
+    char            mPad690[0x694 - 0x690];
     Vector3         mDir694;           // +0x694  heading / approach direction
+    char            mPad6a0[0x6b0 - 0x6a0];
     int             mAngleSeed6b0;     // +0x6b0  orbit phase seed
+    char            mPad6b4[0x6bc - 0x6b4];
     Vector3         mVec6bc;           // +0x6bc  fallback destination
     char            mPad6c8[0x714 - 0x6c8];
     unsigned int    mState;            // +0x714  chase state (3..9)
@@ -696,7 +700,7 @@ cCivData_s0100_77e0*      GetCurrentStar();         // 0x01021240
 cActivePlanet* GetActivePlanet();        // 0x01021260
 void  DestroyCreature(cCreatureData* cr, unsigned int flags);            // 0x0102c340
 void  CreateMinimapIcon(cSPGameDataUFO_s0100_77e0* pUfo, cSPUIMinimapWin* pWin);    // 0x01042080
-void  QuaternionFromFacingAndUp(Quaternion* pOut, const Vector3* pFacing, const Vector3* pUp);
+Quaternion* QuaternionFromFacingAndUp(Quaternion* pOut, const Vector3* pFacing, const Vector3* pUp);
 Vector3* QuatRotateAxis(Vector3* pOut, const Vector3* pAxis, const float* pQuat); // 0x0059aed0
 Vector3* RandomDirection3(Vector3* pOut);                                // 0x00b7e560
 class cSPSimulatorSpaceGame_s0100_77e0 {
@@ -715,7 +719,9 @@ public:
 
     char              mPad00[0x14];
     cSpaceUI*         mpSpaceUI;      // +0x14
-    char              mPad18[0x78 - 0x18];
+    char              mPad18[0x48 - 0x18];
+    Quaternion        mOrbitSeed48;   // +0x48  orbit-phase seed for the solar->galaxy chase
+    char              mPad58[0x78 - 0x58];
     cSPGameDataUFO_s0100_77e0**  mUFOsBegin;     // +0x78
     cSPGameDataUFO_s0100_77e0**  mUFOsEnd;       // +0x7c
 };
@@ -1210,6 +1216,7 @@ inline uint32_t* VTableOf(void* pObject) { return *(uint32_t**)pObject; }
 
 // ---- items of slice s010021a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13eb428[];
+void* CopyImpl(void* first, void* last, void* dest);                                // 0x006782c0
 extern "C" char g_15b6618[];
 extern "C" uint32_t FNV1_String8(const char* s, uint32_t seed, int n);   // 0x00932e80
 extern "C" void FUN_00c8bc10(uint32_t p);                                          // 0x00c8bc10
@@ -2297,8 +2304,8 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     (*(PFNvi*)((char*)*(void**)d2 + 0x108))(d2, 0);
 
     cSPSimulatorSpaceGame* sim = FUN_00b3d470();             // 0x00b3d470
-    if (sim->mpObj6c != 0) {                                 // +0x6c
-        if ((*(PFNcv*)((char*)*(void**)sim->mpObj6c + 0x10))(sim->mpObj6c) == 0)
+    if (void* obj6c = sim->mpObj6c) {                        // +0x6c
+        if ((*(PFNcv*)((char*)*(void**)obj6c + 0x10))(obj6c) == 0)
             (*(PFNvi*)((char*)*(void**)sim->mpObj6c + 0x08))(sim->mpObj6c, 0);
     }
 
@@ -2341,7 +2348,8 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     TerraformingManager1(1)->FUN_00bc0180();                 // 0x00b3d430 / 0x00bc0180
 
     void* sys = g_167ea54;
-    (*(PFNvu*)((char*)*(void**)sys + 0x30))(sys, FNVHash("Planet_Space", 0x811c9dc5, 1)); // 0x00932e80
+    unsigned hash = FNVHash("Planet_Space", 0x811c9dc5, 1);   // 0x00932e80
+    (*(PFNvu*)((char*)*(void**)sys + 0x30))(sys, hash);
 
     void* gm = GonzagoModelWorld();                          // 0x00b3d520
     if (gm != 0)
@@ -3325,12 +3333,20 @@ void* __fastcall FUN_010066e0(void* self, void* /*edx*/)
 }
 
 // @ 0x01006880
+extern char g_149544c[];   // 0x0149544c
+extern char g_1495428[];   // 0x01495428
+extern char g_1495418[];   // 0x01495418
+extern char vtbl_PaintSystem[];                    // 0x013eb394
+extern char vtbl_Editor__cEditorResource[];        // 0x013eb938
+extern char vtbl_Simulator__cContentValidationSummarizer[];  // 0x013ec458
+
 void __fastcall FUN_01006880(void* self, void* /*edx*/)
 {
   char* p = (char*)self;
-  *(u32*)(p + 0) = 0x0149544c;
-  *(u32*)(p + 8) = 0x01495428;
-  *(u32*)(p + 0x10) = 0x01495418;
+  *(void**)(p + 0) = g_149544c;
+  *(void**)(p + 8) = g_1495428;
+  *(void**)(p + 0x10) = g_1495418;
+  _ReadWriteBarrier();
   {
     void* a = *(void**)(p + 0x28);
     if (a != 0) {
@@ -3345,7 +3361,7 @@ void __fastcall FUN_01006880(void* self, void* /*edx*/)
     }
   }
   *(void**)(p + 0x30) = 0;
-  *(u32*)0x016dc0fc = 0;
+  g_16dc0fc = 0;
   ((void(__thiscall*)(void*))FUN_01005320)(p + 0xdc);
   ((void(__thiscall*)(void*, void*, void*))FUN_006fab90)(
       p + 0xc8, *(void**)(p + 0xc8), *(void**)(p + 0xcc));
@@ -3392,15 +3408,12 @@ void __fastcall FUN_01006880(void* self, void* /*edx*/)
   {
     char* k = *(char**)(p + 0x48);
     if (k != 0) {
-      char* kk = k + 8;
-      --*(s32*)kk;
-      s32 old = *(s32*)kk;
-      if (old < 1) {
-        ++*(s32*)kk;
-      } else {
-        volatile s32 dummy = *(s32*)kk;
-        (void)dummy;
-      }
+      volatile long* count = (volatile long*)(k + 8);
+      _InterlockedDecrement(count);
+      if (_InterlockedExchangeAdd(count, 0) < 1)
+        _InterlockedIncrement(count);
+      else
+        _InterlockedExchangeAdd(count, 0);
     }
   }
   {
@@ -3431,9 +3444,9 @@ void __fastcall FUN_01006880(void* self, void* /*edx*/)
     void* s = *(void**)(p + 0x14);
     if (s != 0) (*(void(__thiscall**)(void*))(*(void***)s + 1))(s);
   }
-  *(u32*)(p + 0x10) = 0x013eb394;
-  *(u32*)(p + 8) = 0x013eb938;
-  *(u32*)(p + 0) = 0x013ec458;
+  *(void**)(p + 0x10) = vtbl_PaintSystem;
+  *(void**)(p + 8) = vtbl_Editor__cEditorResource;
+  *(void**)(p + 0) = vtbl_Simulator__cContentValidationSummarizer;
 }
 
 // @ 0x01006a40
@@ -4031,7 +4044,7 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromPlanetToSolar()
         Quaternion q;
         QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
         ufo->mOrientation = q;
-        ufo->mSpatial.Notify();
+        ufo->mSpatial.FUN_00c37ed0(g_1495390);
         ufo->OnContextChange(1);
         win->RemoveIcon(ufo, 1, 0);
     }
@@ -4057,8 +4070,8 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToGalaxy()
         cSPGameDataUFO_s0100_77e0** nxt = cur + 1;
         cSPGameDataUFO_s0100_77e0* ufo = *cur;
         if (ufo->IsDestroyed()) {
-            for (cSPGameDataUFO_s0100_77e0** d = cur, ** s = nxt; s != self->mUFOsEnd; ++s)
-                *d++ = *s;
+            if (cur + 1 < self->mUFOsEnd)
+                CopyImpl(nxt, self->mUFOsEnd, cur);
             self->mUFOsEnd -= 1;
             cSPGameDataUFO_s0100_77e0* tail = *self->mUFOsEnd;
             if (tail)
@@ -4078,9 +4091,11 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToGalaxy()
         ufo->SetDestination(&d2);
 
         Quaternion q;
-        QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
-        ufo->mOrientation = q;
-        ufo->mSpatial.Notify();
+        const cSpatialObject* spatial = &ufo->mSpatial;
+        Quaternion* pq = QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
+        float tolerance = g_1495390;
+        ufo->mOrientation = *pq;
+        ufo->mSpatial.FUN_00c37ed0(tolerance);
         ufo->OnContextChange(2);
     }
 }

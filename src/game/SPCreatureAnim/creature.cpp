@@ -2325,7 +2325,8 @@ struct creature_instance_data_s009b_8720 {
     uint32_t pad_1a4[47];                        // 0x1a4
     bool     flag_260;                           // 0x260
     char     flag_261;                           // 0x261
-    uint16_t pad_262;                            // 0x262
+    uint8_t  reset_262;                          // 0x262
+    uint8_t  pad_263;                            // 0x263
     float    walk_linear_x;                      // 0x264
     float    walk_linear_y;                      // 0x268
     float    walk_angular;                       // 0x26c
@@ -2359,6 +2360,8 @@ struct creature_instance_data_s009b_8720 {
     void FUN_009b8fd0(float* out_a, float* out_b); // 0x009b8fd0
     void FUN_009b9090();                         // 0x009b9090
     float* FUN_009b9250(float* out, float* p);   // 0x009b9250
+    void FUN_009b95d0(void* inst, int owner, float scale, float one); // 0x009b95d0
+    void FUN_009b9ac0(void* inst, int owner, float scale);            // 0x009b9ac0
 };
 }
 using nSPCreatureAnim::creature_instance_data_s009b_8720;
@@ -2395,6 +2398,8 @@ int   __cdecl GetPoliticalID(void* g);                                   // 0x00
 float __cdecl GetFootprintRadius(void* o);                               // 0x00c37030
 void __cdecl FUN_009b95d0(void* a, int b, int c, float d);
 void __cdecl FUN_009b9ac0(void* a, int b, int c);
+int* __fastcall FUN_0097e850(int this_);                                 // 0x0097e850
+int* __fastcall FUN_00ff3ba0(int this_);                                 // 0x00ff3ba0
 struct Body {
     unsigned char pad0[0x7c];
     float mVelX;                    // +0x7c
@@ -5137,34 +5142,38 @@ void __fastcall FUN_009b9ac0(int* self, int* inst, int h, int prim, float dt)
 }
 
 // @ 0x009ba040
-void __fastcall UpdateRoots(char* self, void* unused, float param)
+void __fastcall UpdateRoots(creature_instance_data_s009b_8720* self, void* unused, float dt, float scale)
 {
-    if (!(g_14471fc < param) || *(char*)(self + 0x262) == 0)
+    if (g_14471fc > dt)
+        return;
+    if (self->reset_262 == 0)
         return;
     {
-        int* p = (int*)GetPoliticalID(self + 0x15b8);
+        int* p = FUN_0097e850((int)self + 0x15b8);
         int n = (p[1] - p[0]) / 0x104;
         if (n <= 0)
             return;
         {
             int stride = 0;
             do {
-                p = (int*)GetPoliticalID(self + 0x15b8);
-                int base = p[0];
-                p = (int*)FUN_00ff3ba0(self + 0x15b8);
+                p = FUN_0097e850((int)self + 0x15b8);
+                int owner = p[0] + stride;
+                p = FUN_00ff3ba0(owner);
                 int cnt = (p[1] - p[0]) / 0x38;
                 if (0 < cnt) {
                     int off = 0;
                     do {
-                        p = (int*)FUN_00ff3ba0(self + 0x15b8);
+                        p = FUN_00ff3ba0(owner);
                         int node = *(int*)(p[0] + off);
                         int ptr = p[0] + off;
-                        if (0.0f < *(float*)(node + 0x4c) &&
-                            ((*(unsigned int*)(*(int*)(node + 0)) >> 4 & 1) == 0)) {
-                            if (g_15509e4 != 0)
-                                FUN_009b95d0((void*)ptr, base + stride, 0, 1.0f);
-                            if (g_15509e8 != 0)
-                                FUN_009b9ac0((void*)ptr, base + stride, 0);
+                        if (0.0f < *(float*)(node + 0x4c)) {
+                            unsigned short alt = (unsigned short)((*(unsigned int*)(*(int*)(node) + 0x150) >> 4) & 1);
+                            if (alt == 0) {
+                                if (g_15509e4 != 0)
+                                    self->FUN_009b95d0((void*)ptr, owner, scale, 1.0f);
+                                if (g_15509e8 != 0)
+                                    self->FUN_009b9ac0((void*)ptr, owner, scale);
+                            }
                         }
                         off += 0x38;
                         --cnt;
@@ -6659,6 +6668,7 @@ void creature_body_instance_data_s009b_fc20::GroundGoal(checkerlib::vector_3_s00
 namespace nSPCreatureAnim {
 void creature_instance_data_s009b_fc20::UpdateGoalGrounds()
 {
+    const float kZero = 0.0f;
     checkerlib::vector_4_s009b_fc20 rot;
     checkerlib::vector_3_s009b_fc20 pos;
     float baseHeight;
@@ -6673,39 +6683,32 @@ void creature_instance_data_s009b_fc20::UpdateGoalGrounds()
         return;
     for (int32_t i = 0; i < count; ++i) {
         creature_body_instance_data_s009b_fc20* pBody = &body_begin[i];
-        if (pBody->goal_b.pos_weight != 0.0f || pBody->goal_b.rot_weight != 0.0f ||
-            pBody->goal_a.pos_weight != 0.0f || pBody->goal_a.rot_weight != 0.0f) {
+        if (pBody->goal_b.pos_weight != kZero || pBody->goal_b.rot_weight != kZero ||
+            pBody->goal_a.pos_weight != kZero || pBody->goal_a.rot_weight != 0.0f) {
             uint32_t flags = pBody->static_data->ground_flags;
-            uint32_t alt = flags >> 4;
+            unsigned char alt = (unsigned char)(flags >> 4);
             storeGround = ((flags >> 2) & 1) != 0;
             if (ground_placement_valid && (storeGround || (alt & 1) != 0)) {
-                pos.z = 0.0f;
-                pos.y = 0.0f;
-                pos.x = 0.0f;
-                rot.z = 0.0f;
-                rot.y = 0.0f;
-                rot.x = 0.0f;
+                pos.z = kZero;
+                pos.y = kZero;
+                pos.x = kZero;
                 rot.w = 1.0f;
+                rot.z = kZero;
+                rot.y = kZero;
+                rot.x = kZero;
                 pBody->GroundGoal(&pos, &rot, this, baseHeight, rate, storeGround);
                 float w = pBody->goal_b.pos_weight;
-                if (w > 0.0f) {
-                    float x = w * pos.x;
-                    float y = w * pos.y;
-                    float z = w * pos.z;
-                    pBody->goal_b.pos.x = x;
-                    pBody->goal_b.pos.y = y;
-                    pBody->goal_b.pos.z = z;
+                if (kZero < w) {
+                    pBody->goal_b.pos.x = w * pos.x;
+                    pBody->goal_b.pos.y = w * pos.y;
+                    pBody->goal_b.pos.z = w * pos.z;
                 }
                 w = pBody->goal_b.rot_weight;
-                if (w > 0.0f) {
-                    float x = w * rot.x;
-                    float y = w * rot.y;
-                    float z = w * rot.z;
-                    float qw = w * rot.w;
-                    pBody->goal_b.rot.x = x;
-                    pBody->goal_b.rot.y = y;
-                    pBody->goal_b.rot.z = z;
-                    pBody->goal_b.rot.w = qw;
+                if (kZero < w) {
+                    pBody->goal_b.rot.x = w * rot.x;
+                    pBody->goal_b.rot.y = w * rot.y;
+                    pBody->goal_b.rot.z = w * rot.z;
+                    pBody->goal_b.rot.w = w * rot.w;
                 }
             }
         }
@@ -7262,7 +7265,7 @@ bool creature_static_data_s009c_1f60::FilterAndAddWiggle(wiggle_static_data* w, 
                 float oVal = PickGait(o, g);
                 float wVal = PickGait(w, g);
 
-                if (keep && o->channel == w->channel && fabs((double)oVal - (double)wVal) < 0.01f &&
+                if (keep && o->channel == w->channel && (float)fabs(oVal - wVal) < CA::kWorkspaceMinSq &&
                     FUN_009b3150(&bodies[o->body].cap_flags, &bodies[w->body].cap_flags)) {
                     w->flag = 1;
                     o->flag = 1;

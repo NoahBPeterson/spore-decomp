@@ -54,7 +54,7 @@ extern void* operator_new(uint32_t size, const char* name, int flags, int align,
 extern void  operator_delete(void* p);                   // 0x00f47380
 
 extern int  ScenarioTutorials_GetActive();               // 0x00efc520
-extern int  FUN_00f3e8a0(int id);                        // 0x00f3e8a0
+extern int  __stdcall FUN_00f3e8a0(int id);              // 0x00f3e8a0
 extern bool FUN_00ec6d70(Pair* p);                       // 0x00ec6d70
 extern bool FUN_00ec7640(Pair* p);                       // 0x00ec7640
 extern void FUN_00ec6e00();                              // 0x00ec6e00
@@ -172,7 +172,7 @@ void FUN_00ec7e90()
             }
         }
         it += 0x27e8;
-    } while (it != GetWorld()->end);
+    } while (it != w->end);
 }
 
 // ---------------------------------------------------------------------------
@@ -265,7 +265,7 @@ void FUN_00ec81b0(evec<Pair>* v)
         if (((GObj*)FUN_00f3e8a0(id))->FUN_00f254d0() == 1)
             v->push_back(Pair(2, id));
         it += 0x27e8;
-    } while (it != GetWorld()->end);
+    } while (it != w->end);
 }
 
 // ---------------------------------------------------------------------------
@@ -277,11 +277,15 @@ void FUN_00ec8270(evec<Pair>* v)
     v->push_back(Pair(0, -1));
     v->push_back(Pair(8, -1));
     WorldMgr* w = GetWorld();
-    for (char* it = w->begin; it != w->end; it += 0x27e8) {
+    char* it = w->begin;
+    if (it == w->end)
+        return;
+    do {
         int id = *(int*)it;
         if (((GObj*)FUN_00f3e8a0(id))->FUN_00f25330() == 1)
             v->push_back(Pair(2, id));
-    }
+        it += 0x27e8;
+    } while (it != GetWorld()->end);
 }
 
 // ---------------------------------------------------------------------------
@@ -406,34 +410,65 @@ void FUN_00ec88e0(int cmd, void* v, void* v2)
 // 0x00ec8970  command dispatch issuing int vectors
 // ---------------------------------------------------------------------------
 // @ 0x00ec8970
+// The original has evec<int>::push_back out of line at most case blocks (0x00c072f0,
+// matched in slices/s00c06630 as V4::push_back) and inlines it only for the six
+// case values below; the blocks keep the original's source/layout order.
+struct V4 { void push_back(void** value); };
+
 void FUN_00ec8970(int cmd, evec<int>* v)
 {
+    V4* q = (V4*)v;
+    int val;
     switch (cmd) {
-    case 0: case 5: case 8:
-        v->push_back(0); v->push_back(1); v->push_back(5); v->push_back(4);
-        v->push_back(2); v->push_back(6); v->push_back(7); v->push_back(8);
-        return;
-    case 1:
-        v->push_back(0); v->push_back(1); v->push_back(3);
-        v->push_back(7); v->push_back(8);
-        return;
-    case 2: case 4: case 6: case 7: case 10: case 0xe:
-        v->push_back(0); v->push_back(1); v->push_back(5); v->push_back(3);
-        v->push_back(2); v->push_back(6); v->push_back(7); v->push_back(8);
-        return;
-    case 3:
-        v->push_back(0); v->push_back(1); v->push_back(5); v->push_back(2);
-        v->push_back(6); v->push_back(7); v->push_back(8);
-        return;
     case 9:
-        v->push_back(2);
+        val = 2; q->push_back((void**)&val);
         return;
     case 11: case 12:
-        v->push_back(0); v->push_back(5);
-        v->push_back(6); v->push_back(7); v->push_back(8);
+        val = 0; q->push_back((void**)&val);
+        val = 5; q->push_back((void**)&val);
+        val = 6; q->push_back((void**)&val);
+        val = 7; q->push_back((void**)&val);
+        val = 8; q->push_back((void**)&val);
         return;
     case 13:
-        v->push_back(5); v->push_back(6);
+        val = 5; q->push_back((void**)&val);
+        val = 6; q->push_back((void**)&val);
+        return;
+    case 3:
+        val = 0; q->push_back((void**)&val);
+        val = 1; q->push_back((void**)&val);
+        val = 5; q->push_back((void**)&val);
+        val = 2; q->push_back((void**)&val);
+        val = 6; q->push_back((void**)&val);
+        val = 7; q->push_back((void**)&val);
+        val = 8; q->push_back((void**)&val);
+        return;
+    case 2: case 4: case 6: case 7: case 10: case 0xe:
+        val = 0; v->push_back(val);
+        val = 1; v->push_back(val);
+        val = 5; v->push_back(val);
+        val = 3; v->push_back(val);
+        val = 2; v->push_back(val);
+        val = 6; v->push_back(val);
+        val = 7; v->push_back(val);
+        val = 8; v->push_back(val);
+        return;
+    case 0: case 5: case 8:
+        val = 0; q->push_back((void**)&val);
+        val = 1; q->push_back((void**)&val);
+        val = 5; q->push_back((void**)&val);
+        val = 4; q->push_back((void**)&val);
+        val = 2; q->push_back((void**)&val);
+        val = 6; q->push_back((void**)&val);
+        val = 7; q->push_back((void**)&val);
+        val = 8; q->push_back((void**)&val);
+        return;
+    case 1:
+        val = 0; q->push_back((void**)&val);
+        val = 1; q->push_back((void**)&val);
+        val = 3; q->push_back((void**)&val);
+        val = 7; q->push_back((void**)&val);
+        val = 8; q->push_back((void**)&val);
         return;
     }
 }

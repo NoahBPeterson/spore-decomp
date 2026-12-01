@@ -723,9 +723,14 @@ struct cScrollElem {
     u8    mByte8;        // +0x08
     u8    mPad9[3];
 };
+struct TooltipKey {
+    u32 a, b, c;
+    TooltipKey(u32 a_, u32 b_, u32 c_) : a(a_), b(b_), c(c_) {}
+    TooltipKey(const TooltipKey& o) : a(o.a), b(o.b), c(o.c) {}
+};
 struct cUITimedTooltip_s0107_7470 {
     u8   mPad00[0x30];
-    char Init(u32 a1, u32 a2, u32 a3, u32 a4, int a5, int a6); // 0x00e36b30
+    char Init(TooltipKey key, u32 a4, int a5, int a6);          // 0x00e36b30
     Obj* FindWindow(int id, bool flag);                          // 0x00e36650
 };
 struct cTerrainEditor {
@@ -747,7 +752,7 @@ Obj*  __cdecl SP_GetActivePlanet();                                    // 0x0102
 Obj*  __cdecl SP_MessageServer();                                      // 0x0067dcc0
 void* __cdecl SP_NounManager();                                        // 0x00b3d300
 void* __stdcall FUN_00b3d3d0(void* a, void* b);                        // 0x00b3d3d0
-void* __cdecl FUN_0067caf0(TradeId ids, int a, int b, TradePos pos, int c, int d); // 0x0067caf0
+void* __stdcall FUN_0067caf0(TradeId ids, int a, int b, float x, float y, float z, int c, int d); // 0x0067caf0
 namespace SP {
 struct cSPUISpaceTrading_s0107_7470 {
     u8    mPad00[0x0c];
@@ -1230,7 +1235,8 @@ void cSPUISpaceTrading::UpdateMidPanel()
 // @ 0x01076180
 void cSPUISpaceTrading::Init()
 {
-    cSPUILayout_s0107_59c0* q = *(cSPUILayout_s0107_59c0**)((char*)FUN_00dd1ca0() + 0xc);
+    cSPUILayout_s0107_59c0** src = (cSPUILayout_s0107_59c0**)((char*)FUN_00dd1ca0() + 0xc);
+    cSPUILayout_s0107_59c0* q = *src;
     cSPUILayout_s0107_59c0* old = mLayout;
     if (q != old) {
         if (q != 0) ((RefObj*)q)->v1();
@@ -1763,10 +1769,11 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077550()
 // @ 0x01077630
 void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
 {
-    u8 local[0x14];
+    ::cString local;
+    local.Construct();
     Obj* planet = SP_GetActivePlanet();
-    ((cUITimedTooltip_s0107_7470*)&mTooltip)->Init(DAT_015b9550, DAT_015b9554, DAT_015b9558,
-                                        0x5fd4ce0, 200, 0xfa);
+    ((cUITimedTooltip_s0107_7470*)&mTooltip)->Init(
+        TooltipKey(DAT_015b9550, DAT_015b9554, DAT_015b9558), 0x5fd4ce0, 200, 0xfa);
     Obj* w = ((cUITimedTooltip_s0107_7470*)&mTooltip)->FindWindow(0x51a37b8, true);
     float* r = (float*)((Fn_p_p)VTSLOT(w, 0x38))(w);
     mFieldB0 = r[2] - r[0];
@@ -1775,7 +1782,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
     mField120 = -1;
     mByte11D = 0;
     cSPSpaceTrading_s0107_7470* inv =
-        (cSPSpaceTrading_s0107_7470*)FUN_00b3d3d0(*(void**)((char*)planet + 0x13c), local);
+        (cSPSpaceTrading_s0107_7470*)FUN_00b3d3d0(*(void**)((char*)planet + 0x13c), &local);
     inv->CreateNPCInventory();
     FUN_01077550();
     FUN_01077470();
@@ -1794,21 +1801,17 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
         for (u32 o = 0; o < 0xc; o += 4)
             ((Fn_v_ppi)VTSLOT(ms2, 0x24))(ms2, target, *(int*)(ids + o));
     }
-    cTerrainEditor* te = (cTerrainEditor*)SP_NounManager();
-    Obj* ts = te->GetCurrentTerrainSphere();
+    cTerrainEditor* ts = (cTerrainEditor*)((cTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
     if (ts != 0) {
-        if (te->FUN_00c772c0(0x670c73c) == false) {
-            te->FUN_00c77bf0(0x670c73c);
+        if (ts->FUN_00c772c0(0x670c73c) == false) {
+            ts->FUN_00c77bf0(0x670c73c);
             TradeId ids;
             ids.a = 0x8af87c97;
             ids.b = 0xb1b104;
             ids.c = 0x3629f036;
-            TradePos pos;
-            pos.x = -1.0f;
-            pos.y = -1.0f;
-            pos.z = 0.0f;
-            TradeCtl* t = (TradeCtl*)FUN_0067caf0(ids, 0, 0, pos, 0, 0);
+            TradeCtl* t = (TradeCtl*)FUN_0067caf0(ids, 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
             t->FUN_0067aaf0();
         }
     }
+    local.Destroy();
 }

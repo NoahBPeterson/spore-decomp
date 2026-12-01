@@ -369,7 +369,10 @@ struct NPCVector {
     void* mpAllocName;                                                       // +0x0c -> 0x54
     void* mpPoolBegin;                                                       // +0x10 -> 0x58
     void* mpPoolEnd;                                                         // +0x14 -> 0x5c
-    intrusive_ptr<cNPCStore_s0103_b3e0> mBuffer[5];                                     // +0x18 -> 0x60
+    // inline storage the pointers above point into; the slots are never constructed as a built-in array (the
+    // ctor writes only the pointers, not a zero-fill), so it is reached through Buffer()
+    char mBuffer[20];                                                        // +0x18 -> 0x60
+    intrusive_ptr<cNPCStore_s0103_b3e0>* Buffer() { return (intrusive_ptr<cNPCStore_s0103_b3e0>*)mBuffer; }
     int size() const { return (int)(mpEnd - mpBegin); }
     intrusive_ptr<cNPCStore_s0103_b3e0>& operator[](int i) { return mpBegin[i]; }
     void DestroyStore();                                                     // 0x0103b0c0
@@ -388,7 +391,13 @@ struct cNPCStore_s0103_b3e0 {
     uint32_t pad58;
     bool mMarked;                                                            // +0x5c
 };
-extern "C" void cGonzagoSubsystem_ctor(void* pThis);                          // 0x00b5b960
+struct cGonzagoSubsystem {
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6)
+    cGonzagoSubsystem();
+};
+namespace SP {
+void cGonzagoSubsystem_ctor(cGonzagoSubsystem* pThis);                        // 0x00b5b960
+}
 extern "C" void cGonzagoSubsystem_dtor(void* pThis);                          // 0x00b5b9a0
 namespace SP {
 struct cRareGroup {
@@ -410,11 +419,18 @@ struct RareMapHeader {
 };
 }
 namespace SP {
+struct ResourceKey_s0103_b3e0 {
+    ResourceKey_s0103_b3e0() { mInstance = 0; mType = 0; mGroup = 0; }
+    unsigned int mInstance;
+    unsigned int mType;
+    unsigned int mGroup;
+};
 class cSPSpaceTrading_s0103_b3e0 {
 public:
     void* mpVtbl00;                                                          // +0x00
     void* mpVtbl04;                                                          // +0x04
-    uint32_t mPad08[5];                                                      // +0x08
+    uint32_t mPad08[3];                                                      // +0x08
+    uint32_t mPad14[2];                                                      // +0x14
     void* mpVtblIHandler;                                                    // +0x1c
     void* mpCommodityA;                                                      // +0x20  sp_vector begin  (freed in dtor)
     void* mpCommodityAEnd;                                                   // +0x24
@@ -428,7 +444,7 @@ public:
     vector_s0103_b3e0<cSpaceInventoryItemPtr> mUserItems;                               // +0x74  mNPCGiving
     uint32_t mPad84;                                                         // +0x84
     vector_s0103_b3e0<cSpaceInventoryItemPtr> mNPCItems;                                // +0x88  mNPCGetting
-    uint32_t mPad94[2];                                                      // +0x94
+    uint32_t mPad98;                                                         // +0x98
     int mLastNPCStoreIndex;                                                  // +0x9c
     RareMapHeader mRareMap;                                                   // +0xa0
     uint32_t mPadB8;                                                         // +0xb8
@@ -446,7 +462,7 @@ public:
     cSPSpaceTrading_s0103_b3e0();                                                       // 0x0103b690
     ~cSPSpaceTrading_s0103_b3e0();                                                      // 0x0103b7c0
     bool AreBasicToolConditionsMet(PropertyList* pList, int param2);          // 0x0103b8d0
-    bool FUN_0103bef0(ResourceKey key);                                      // 0x0103bef0
+    bool FUN_0103bef0(ResourceKey_s0103_b3e0 key);                           // 0x0103bef0
     int ModifyTrade(bool bBuy, bool bProposal, cSpaceInventoryItem* pItem, bool bApply);  // 0x0103b950
     bool IsToolAvailableForTrading(uint32_t toolKey, uint32_t, uint32_t,
                                    PropertyList** ppProperty);               // 0x010398e0
@@ -665,8 +681,8 @@ struct cPaletteGroup {
     u8     m00[0x10];
     u32    m10;          // +0x10
     u8     m14[0x20];    // +0x14 .. +0x34
-    void** mpBegin34;    // +0x34
-    void** mpEnd38;      // +0x38
+    cPaletteItem** mpBegin34;   // +0x34
+    cPaletteItem** mpEnd38;     // +0x38
 };
 struct cPaletteHost {
     u8         m00[0x48];
@@ -1147,16 +1163,23 @@ struct Vec3i { int x, y, z; };
 struct HashObj { virtual void z0(); virtual void z1(); virtual void z2(); virtual int v3(uint id); };
 struct V6 { virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
             virtual void z4(); virtual void z5(); virtual Vec3i* get(); };
-struct HPosition { void get(void* out); };                    // 0x0104be80 (thiscall, ret 4)
+struct HPosition { void* get(void* out); };                    // 0x0104be80 (thiscall, ret 4)
 struct TToolMgr { bool createTool(void* key, void** out); };  // 0x0104e340 (thiscall, ret 8)
 void* FUN_00b3d390();                                          // 0x00b3d390 (global getter)
 struct A630 {
     bool f_0103a630(void* item, int x, int y, int z);
 };
+// one pointer's byte offset from another object's base
+struct PointerOffset {
+    const char* base;
+    char* begin;
+    char* end;
+    int* start() const { return (int*)(begin - base + 0xc); }
+};
 struct T760 {
     char pad0[0xbc];
-    int* volatile mBegin;   // +0xbc
-    int* volatile mEnd;     // +0xc0
+    int* mBegin;           // +0xbc
+    int* mEnd;             // +0xc0
     uint find(int id);
 };
 struct MsgRef { virtual int AddRef(); virtual int Release(); };
@@ -1200,10 +1223,13 @@ struct RareTree {          // EASTL rbtree map living at trading+0xa0
     int   mCount;          // +0x10
     void** find(void** out, const int* key);   // 0x00a21dc0
 };
+struct IntKeyVec {
+    int* mBegin;           // +0x00  int[3] keys, stride 0xc
+    int* mEnd;             // +0x04
+};
 struct GroupEntry {        // 0x24-byte element of the commodity-group table
     char pad0[0x10];
-    int* mBegin;           // +0x10  int[3] keys, stride 0xc
-    int* mEnd;             // +0x14
+    IntKeyVec mKeys;       // +0x10
     char pad1[0xc];
 };
 struct SpaceGame {
@@ -2534,20 +2560,20 @@ uint T540::scan(void* p)
 bool A630::f_0103a630(void* item, int x, int y, int z)
 {
     if (item == 0) return false;
-    void* pi = (void*)((HashObj*)(*(void**)((char*)item + 0xc)))->v3(0x707459f0);
+    Vec3i* pi = (Vec3i*)((HashObj*)(*(void**)((char*)item + 0xc)))->v3(0x707459f0);
     if (pi == 0) return false;
-    Vec3i tmp;
-    Vec3i key = { 0, 0, 0 };
-    ((HPosition*)pi)->get(&tmp);
-    key.x = tmp.x;
-    key.y = tmp.y;
-    key.z = tmp.z;
+    Vec3i tmp = { 0, 0, 0 };
+    Vec3i* r = (Vec3i*)((HPosition*)pi)->get(&tmp);
+    Vec3i key;
+    key.x = r->x;
+    key.y = r->y;
+    key.z = r->z;
     IUnk* local = 0;
     if (key.x != g_16df56c || key.y != g_16df570 || key.z != g_16df574) {
         if (((TToolMgr*)FUN_00b3d390())->createTool(&key, (void**)&local)) {
-            bool r = f_0103a630(item, x, y, z);
+            bool r2 = f_0103a630(item, x, y, z);
             if (local) local->Release();
-            return r;
+            return r2;
         }
     }
     if (local) local->Release();
@@ -2559,13 +2585,17 @@ bool A630::f_0103a630(void* item, int x, int y, int z)
 uint T760::find(int id)
 {
     uint i = 0;
-    if ((uint)(((int)mEnd - (int)mBegin) / 0x24) == 0) return i;
-    int* p = (int*)((char*)mBegin + 0xc);
-    do {
-        if (*p == id) return i;
-        ++i;
-        p += 9;
-    } while (i < (uint)(((int)mEnd - (int)mBegin) / 0x24));
+    if ((uint)(((int)mEnd - (int)mBegin) / 0x24) != 0) {
+        _ReadWriteBarrier();
+        int* p = (int*)((char*)mBegin + 0xc);
+        do {
+            if (*p == id) break;
+            ++i;
+            p += 9;
+            _ReadWriteBarrier();
+        } while (i < (uint)(((int)mEnd - (int)mBegin) / 0x24));
+        return i;
+    }
     return i;
 }
 
@@ -2704,16 +2734,16 @@ void* TAC40::find(int* key)
 // @ 0x0103ac70
 bool TSx::f_ac70(int group, bool needInventory)
 {
-    uint n = (uint)(((int)mGroups[group].mEnd - (int)mGroups[group].mBegin) / 0xc);
+    uint n = (uint)(((int)mGroups[group].mKeys.mEnd - (int)mGroups[group].mKeys.mBegin) / 0xc);
     for (uint i = 0; i < n; ++i) {
-        int* arr = mGroups[group].mBegin + i * 3;
+        int* arr = mGroups[group].mKeys.mBegin + i * 3;
         int key[3];
         key[0] = arr[0];
         key[1] = arr[1];
         key[2] = arr[2];
         void* node;
         void* p = *mRare.find((void**)&node, key);
-        if (p == mRare.mAnchor) return false;
+        if (p == (void*)&mRare.mAnchor) return false;
         if (((RareNode*)p)->mCount != 1) return false;
         if (needInventory) {
             void* inv = ((SpaceGame*)SpaceGameGet_s0103_a480())->get_00a1ad60();
@@ -2820,13 +2850,15 @@ void VecDtor::dtor()
 // @ 0x0103b100
 void FUN_0103b100(void* stream, void* map)
 {
-    int save = *(int*)((char*)map + 0x14);
-    void* s = ((V20*)stream)->v20();
-    int x = ((V18*)s)->v18();
-    WriteUint32((void*)x, &save, 1, 0);
+    int count = *(int*)((char*)map + 0x14);
+    void* s0 = ((V20*)stream)->v20();
+    int x0 = ((V18*)s0)->v18();
+    int n; n = count;
+    WriteUint32((void*)x0, &n, 1, 0);
     int node = *(int*)((char*)map + 8);
-    int stop = (int)map + 4;
-    while (node != stop) {
+    int lookahead = *(int*)((char*)map + 8);
+    void* const end = (void*)((char*)map + 4);
+    while ((void*)node != end) {
         FUN_00ae2e40(stream, (void*)(node + 0x10));
         ((V1c*)stream)->v1c();
         int v = *(int*)(node + 0x1c);
@@ -2834,9 +2866,11 @@ void FUN_0103b100(void* stream, void* map)
         int x2 = ((V18*)s2)->v18();
         WriteUint32((void*)x2, &v, 1, 0);
         ((V1c*)stream)->v1c();
-        node = (int)RBTreeIncrement((void*)node);
+        lookahead = node;
+        node = (int)(long)RBTreeIncrement((void*)node);
     }
     ((V1c*)stream)->v1c();
+    (void)lookahead;
 }
 
 // @ 0x0103b1b0
@@ -2861,7 +2895,7 @@ void FUN_0103b1b0(AutoRef* a, int top, int n, int start, AutoRef value, int (*fn
 void FUN_0103b290(AutoRef* a, AutoRef* b, int (*fn)(int,int))
 {
     AutoRef value = b[-1];
-    b[-1] = a[0];
+    a[0] = b[-1];
     FUN_0103b1b0(a, 0, (int)(b - a) - 1, 0, value, fn);
 }
 
@@ -2905,11 +2939,12 @@ void random_shuffle(ResourceKey* first, ResourceKey* last, RandomLinearCongruent
 // @ 0x0103b460
 void WriteSTLSequenceT(IStreamWrite* stream, NPCVector* list)
 {
-    int count = list->size();
-    ObjV18* writer = (ObjV18*)stream->v8();
-    void* base = writer->v6();
+    int count = (int)(list->mpEnd - list->mpBegin);
+    void* base = ((ObjV18*)stream->v8())->v6();
     WriteUint32(base, &count, 1, 0);
-    for (intrusive_ptr<cNPCStore_s0103_b3e0>* it = list->mpBegin; it != list->mpEnd; ++it) {
+    intrusive_ptr<cNPCStore_s0103_b3e0>* it = list->mpBegin;
+    intrusive_ptr<cNPCStore_s0103_b3e0>* end = list->mpEnd;
+    for (; it != end; ++it) {
         cNPCStore_s0103_b3e0* pStore = it->get();
         uint32_t id = 0;
         if (pStore)
@@ -2981,36 +3016,32 @@ void FUN_0103b640(int* first, int* last, int extra)
 // @ 0x0103b690
 SP::cSPSpaceTrading_s0103_b3e0::cSPSpaceTrading_s0103_b3e0()
 {
-    cGonzagoSubsystem_ctor(this);
-    mpVtblIHandler = (void*)0x13eb384;
-    mpVtbl00 = (void*)0x1499b30;
-    mpVtbl04 = (void*)0x1499b2c;
+    SP::cGonzagoSubsystem_ctor((cGonzagoSubsystem*)this);
     mpVtblIHandler = (void*)0x1499b1c;
+    mNPCStore.mpCapacity = mNPCStore.Buffer() + 5;
+    mNPCStore.mpEnd = mNPCStore.Buffer();
+    mNPCStore.mpBegin = mNPCStore.Buffer();
+    mNPCStore.mpPoolBegin = mNPCStore.Buffer();
+    mRareMap.mpAllocator = 0;
+    mRareMap.mpLeft = 0;
+    mRareMap.mpParent = 0;
+    mRareMap.mColor = 0;
+    mRareMap.mSize = 0;
+    mLastNPCStoreIndex = 0;
+    mRareMap.mpLeft = (void*)&mRareMap.mpRight;
+    mRareMap.mpRight = (void*)&mRareMap.mpRight;
     mpCommodityA = 0;
     mpCommodityAEnd = 0;
     mpCommodityACap = 0;
     mpCommodityB = 0;
     mpCommodityBEnd = 0;
     mpCommodityBCap = 0;
-    intrusive_ptr<cNPCStore_s0103_b3e0>* buf = mNPCStore.mBuffer;
-    mNPCStore.mpPoolBegin = buf;
-    mNPCStore.mpEnd = buf;
-    mNPCStore.mpBegin = buf;
-    mNPCStore.mpCapacity = buf + 5;
     mUserItems.mpBegin = 0;
     mUserItems.mpEnd = 0;
     mUserItems.mpCapacity = 0;
     mNPCItems.mpBegin = 0;
     mNPCItems.mpEnd = 0;
     mNPCItems.mpCapacity = 0;
-    mRareMap.mpLeft = 0;
-    mRareMap.mpParent = 0;
-    mRareMap.mColor = 0;
-    mRareMap.mpParent = 0;
-    mRareMap.mColor = 0;
-    mRareMap.mSize = 0;
-    mRareMap.mpLeft = (void*)&mRareMap.mpRight;
-    mRareMap.mpRight = (void*)&mRareMap.mpRight;
     mRareGroups.mpBegin = 0;
     mRareGroups.mpEnd = 0;
     mRareGroups.mpCapacity = 0;
@@ -3022,6 +3053,9 @@ SP::cSPSpaceTrading_s0103_b3e0::cSPSpaceTrading_s0103_b3e0()
     mpStoreArray = 0;
     mPadE8 = 0;
     mPadEC = 0;
+    mpVtblIHandler = (void*)0x13eb384;
+    mpVtbl00 = (void*)0x1499b30;
+    mpVtbl04 = (void*)0x1499b2c;
 }
 
 // @ 0x0103b7c0
@@ -3262,13 +3296,14 @@ Entry24* FUN_0103be80(Entry24* first, Entry24* last, Entry24* out)
 }
 
 // @ 0x0103bef0
-bool SP::cSPSpaceTrading_s0103_b3e0::FUN_0103bef0(ResourceKey key)
+bool SP::cSPSpaceTrading_s0103_b3e0::FUN_0103bef0(ResourceKey_s0103_b3e0 key)
 {
-    PropertyList* prop = 0;
-    if (IsToolAvailableForTrading(key.instance, key.type, key.group, &prop)) {
-        bool r = AreBasicToolConditionsMet(prop, 0);
-        if (prop != 0)
-            prop->Release();
+    PropertyList* volatile prop = 0;
+    if (IsToolAvailableForTrading(key.mInstance, key.mType, key.mGroup, (PropertyList**)&prop)) {
+        const bool r = AreBasicToolConditionsMet(prop, 0);
+        PropertyList* p = prop;
+        if (p != 0)
+            p->Release();
         return r;
     }
     if (prop != 0)
@@ -4438,15 +4473,15 @@ void SP::cSPSpaceTrading_s0103_eff0::AddCommodityToInventory(const ResourceKey* 
     item->SetItemID(*id);
     item->mItemCount = count;
 
-    PropertyList_s0103_eff0* pPropList = 0;
-    IPropertyManager* pPropMgr = PropertyManager_s0103_eff0();
-    if (pPropList) {
-        PropertyList_s0103_eff0* pOld = pPropList;
-        pPropList = 0;
-        pOld->Release();
-    }
-    pPropMgr->v2c(item->GetItemInstanceID(), 0x34d97fa, &pPropList);
-    item->SetPropertyList(pPropList);
+    // the property list lives in a frame slot the manager fills (retail keeps it at [esp+0x7c]) and is released
+    // on both exits
+    struct PropListSlot {
+        PropertyList_s0103_eff0* mpList;
+        PropListSlot() : mpList(0) {}
+        ~PropListSlot() { if (mpList) mpList->Release(); }
+    } propList;
+    PropertyManager_s0103_eff0()->v2c(item->GetItemInstanceID(), 0x34d97fa, &propList.mpList);
+    item->SetPropertyList(propList.mpList);
 
     SpaceGameGet_s0103_eff0()->GetPlayerInventory()->AddItem((cSpaceInventoryItem_s0103_eff0*)item, 0, true);
 
@@ -4477,8 +4512,6 @@ void SP::cSPSpaceTrading_s0103_eff0::AddCommodityToInventory(const ResourceKey* 
     }
 
     item->AddRef();
-    if (pPropList)
-        pPropList->Release();
 }
 
 // @ 0x0103fe90

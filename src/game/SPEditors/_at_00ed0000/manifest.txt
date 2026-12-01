@@ -41,3 +41,4 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed8490@@YAHH@Z  00ed8490  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed8500@@YAHH@Z  00ed8500  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed8570@@YAHH@Z  00ed8570  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?RemoveCategory@SimPalette@@QAEXHPAX@Z  00ed33f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

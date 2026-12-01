@@ -541,87 +541,87 @@ void __cdecl FUN_00c9b6d0(SP::cTribe* self)
 // @ 0x00c9b740
 void __cdecl FUN_00c9b740(float dt)
 {
-    if (!g_FishTimer.IsRunning()) {
-        uint32_t found = 0xffffffff;
-        if (PlanetModel()) {
-            NounMgr* nm = NounManager();
-            TribeVector* v = (TribeVector*)nm->GetGameDataVector(
-                0x00cd7d10, 0x00d3d420, 0x00accbb0, 0x00b1e500, 0x018c6d19);
-            void** it = v->mpBegin;
-            if (it != v->mpEnd) {
-                do {
-                    SP::cTribe* t = (SP::cTribe*)*it;
-                    t->mSub120.k2c();
-                    const Vector3* p = t->GetClosestWater();
-                    if (p->x != g_FishTarget.x || p->y != g_FishTarget.y ||
-                        p->z != g_FishTarget.z)
-                        found = SP::cTribe::SetupHotSpot(*p, 1);
-                    ++it;
-                } while (it != v->mpEnd);
-                if (found != 0xffffffff)
-                    return;
+    if (g_FishTimer.IsRunning()) {
+        uint64_t now = g_FishTimer.GetElapsedTime();
+        if (now > g_NextFishTime) {
+            g_NextFishTime = g_FishTimer.GetElapsedTime() + 240000;
+            return;
+        }
+
+        HotSpotElem* it = g_HotSpots.mpBegin;
+        HotSpotElem* const end = g_HotSpots.mpEnd;
+        if (it == end)
+            return;
+        for (; it != end; ++it) {
+            HotSpot& s = it->value;
+            if (!s.mbActive)
+                continue;
+            FUN_00c9ae30(it->key, s.mResupply * dt);
+            if (GetCurrentGameMode() != &g_TribeGameMode)
+                continue;
+            if (!s.mpOrnament) {
+                Vector3 surface = PlanetModel()->SurfacePoint(s.mPos);
+                EffectsMgr* em = EffectsManagerPtr();
+                if (s.mpOrnament) {                 // always null here; kept for fidelity
+                    IRef* old = s.mpOrnament;
+                    s.mpOrnament = 0;
+                    old->Release();
+                }
+                if (em->CreateEffect(0x89c75e7f, 0, (EffectObj**)&s.mpOrnament)) {
+                    XformMsg msg;
+                    msg.mFlags |= 4;
+                    ++msg.mCount;
+                    msg.mX = surface.x;
+                    msg.mY = surface.y;
+                    msg.mZ = surface.z;
+                    Matrix33 mat;
+                    Matrix3FromQuaternion(mat, PlanetModel()->BuildSurfaceOrientation(surface));
+                    for (int i = 0; i < 9; ++i)
+                        msg.mMatrix[i] = mat.m[i];
+                    msg.mFlags |= 2;
+                    ++msg.mCount;
+                    ((EffectObj*)s.mpOrnament)->f18(&msg);
+                    ((EffectObj*)s.mpOrnament)->f08(0);
+                }
+            }
+            if (s.mpOrnament) {
+                float ratio = s.mFood / s.mMaxFood;
+                float value = (ratio > 0.0f) ? ratio : 0.0f;
+                ((EffectObj*)s.mpOrnament)->f44(3, &value, 1);
+            }
+            if (!s.mbRemove) {
+                if (((EffectObj*)s.mpOrnament)->f38())
+                    ((EffectObj*)s.mpOrnament)->f30(0);
+            } else {
+                if (!((EffectObj*)s.mpOrnament)->f38())
+                    ((EffectObj*)s.mpOrnament)->f30(1);
             }
         }
-        g_FishTimer.Restart();
-        g_NextFishTime = g_FishTimer.GetElapsedTime() + 10000;
         return;
     }
 
-    uint64_t now = g_FishTimer.GetElapsedTime();
-    if (now > g_NextFishTime) {
-        g_NextFishTime = g_FishTimer.GetElapsedTime() + 240000;
-        return;
-    }
-
-    HotSpotElem* it = g_HotSpots.mpBegin;
-    HotSpotElem* const end = g_HotSpots.mpEnd;
-    if (it == end)
-        return;
-    for (; it != end; ++it) {
-        HotSpot& s = it->value;
-        if (!s.mbActive)
-            continue;
-        FUN_00c9ae30(it->key, s.mResupply * dt);
-        if (GetCurrentGameMode() != &g_TribeGameMode)
-            continue;
-        if (!s.mpOrnament) {
-            Vector3 surface = PlanetModel()->SurfacePoint(s.mPos);
-            EffectsMgr* em = EffectsManagerPtr();
-            if (s.mpOrnament) {                 // always null here; kept for fidelity
-                IRef* old = s.mpOrnament;
-                s.mpOrnament = 0;
-                old->Release();
-            }
-            if (em->CreateEffect(0x89c75e7f, 0, (EffectObj**)&s.mpOrnament)) {
-                XformMsg msg;
-                msg.mFlags |= 4;
-                ++msg.mCount;
-                msg.mX = surface.x;
-                msg.mY = surface.y;
-                msg.mZ = surface.z;
-                Matrix33 mat;
-                Matrix3FromQuaternion(mat, PlanetModel()->BuildSurfaceOrientation(surface));
-                for (int i = 0; i < 9; ++i)
-                    msg.mMatrix[i] = mat.m[i];
-                msg.mFlags |= 2;
-                ++msg.mCount;
-                ((EffectObj*)s.mpOrnament)->f18(&msg);
-                ((EffectObj*)s.mpOrnament)->f08(0);
-            }
-        }
-        if (s.mpOrnament) {
-            float ratio = s.mFood / s.mMaxFood;
-            float value = (ratio > 0.0f) ? ratio : 0.0f;
-            ((EffectObj*)s.mpOrnament)->f44(3, &value, 1);
-        }
-        if (!s.mbRemove) {
-            if (((EffectObj*)s.mpOrnament)->f38())
-                ((EffectObj*)s.mpOrnament)->f30(0);
-        } else {
-            if (!((EffectObj*)s.mpOrnament)->f38())
-                ((EffectObj*)s.mpOrnament)->f30(1);
+    uint32_t found = 0xffffffff;
+    if (PlanetModel()) {
+        NounMgr* nm = NounManager();
+        TribeVector* v = (TribeVector*)nm->GetGameDataVector(
+            0x00cd7d10, 0x00d3d420, 0x00accbb0, 0x00b1e500, 0x018c6d19);
+        void** it = v->mpBegin;
+        if (it != v->mpEnd) {
+            do {
+                SP::cTribe* t = (SP::cTribe*)*it;
+                t->mSub120.k2c();
+                const Vector3* p = t->GetClosestWater();
+                if (p->x != g_FishTarget.x || p->y != g_FishTarget.y ||
+                    p->z != g_FishTarget.z)
+                    found = SP::cTribe::SetupHotSpot(*p, 1);
+                ++it;
+            } while (it != v->mpEnd);
+            if (found != 0xffffffff)
+                return;
         }
     }
+    g_FishTimer.Restart();
+    g_NextFishTime = g_FishTimer.GetElapsedTime() + 10000;
 }
 
 // @ 0x00c9ba80

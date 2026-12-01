@@ -435,7 +435,9 @@ namespace eastl {
 
 // ---- items of slice s00669f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { int* begin; int* end; int* cap; void m0066aec0(int count, void* src); };
+
 void FUN_01022c60(void*, void*, void*, void*, int);
+extern int gVt1400620;         // 0x01400620
 struct CtorAf {
   void* vt;              // +0
   int m4;                // +4
@@ -1320,7 +1322,7 @@ void TactileOwner::Add(TactileSource* source, int type, float arg2, float arg3, 
 CtorAf::CtorAf(int p2, Vec3* p3)
 {
   m4 = 0;
-  vt = (void*)0x1400620;
+  vt = &gVt1400620;
   m8 = p2;
   Vec3& c = mC;
   c.m0066aec0((int)(p3->end - p3->begin), (void*)((char*)p3 + 0xc));
@@ -1330,8 +1332,6 @@ CtorAf::CtorAf(int p2, Vec3* p3)
   void* out;
   FUN_01022c60(&out, p3->begin, p3->end, c.begin, p2);
   c.end = (int*)out;
-  // retail stores mC.end before the flag stores below; without this cl sinks it past them
-  _ReadWriteBarrier();
   m20 = false;
   m24 = 0;
   m21 = true;

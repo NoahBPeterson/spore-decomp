@@ -397,11 +397,19 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     n.y = dir->y * inv;
     n.z = dir->z * inv;
 
-    Vec3 want;
+    Vec3 off;
+    off.x = n.x * back;
+    off.y = n.y * back;
+    off.z = n.z * back;
+
     Vec3* pos = owner->mLoco.GetPosition();
-    want.x = pos->x - n.x * back;
-    want.y = pos->y - n.y * back;
-    want.z = pos->z - n.z * back;
+    f32 wx = pos->x - off.x;
+    f32 wy = pos->y - off.y;
+    f32 wz = pos->z - off.z;
+    Vec3 want;
+    want.x = wx;
+    want.y = wy;
+    want.z = wz;
 
     Vec3 surf;
     PlanetModel()->DirectionToSurfacePosition(&surf, &want);

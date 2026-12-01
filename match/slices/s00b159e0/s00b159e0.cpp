@@ -5,13 +5,15 @@
 #include "s00b159e0.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include <intrin.h>
 #pragma intrinsic(acos, fabs)
 
 extern "C" void* GonzagoModelWorld_00b3d520();
-extern "C" float FUN_00b0f880(void*);
+float FUN_00b0f880(void*);
 extern "C" void* eastl_copy_runinfo(void*, void*, void*);
 
 struct cTerrainSphere { float GetRadius(); };      // 0x00f987f0 (thiscall, float in st0)
+struct SelfCaller { float FUN_00b0f880(); };       // 0x00b0f880 (thiscall, float in st0)
 cTerrainSphere* GetActiveTerrainSphere();           // 0x00f48aa0 (cdecl)
 
 static inline void* g_vt(void* p) { return *(void**)p; }
@@ -224,53 +226,68 @@ void cTerrainCameraController::FUN_00b15b00()
 // @ 0x00b16270
 void cTerrainCameraController::FUN_00b16270()
 {
-    char* self = (char*)this;
-    if (*(char*)(self + 0x390) != 0) return;
-    if (*(char*)(self + 0x3c) == 0) return;
-    float t = FUN_00b0f880(self);
-    *(char*)(self + 0x168) = 1;
-    *(float*)(self + 0x44) = t;
-    *(float*)(self + 0x84) = *(float*)(self + 0x84) * 0.0f;
-    *(float*)(self + 0x88) = *(float*)(self + 0x88) * 0.0f;
-    *(float*)(self + 0x8c) = *(float*)(self + 0x8c) * 0.0f;
-    *(int*)(self + 0x60) = *(int*)(self + 0x6c);
-    *(int*)(self + 0x64) = *(int*)(self + 0x70);
-    *(int*)(self + 0x68) = *(int*)(self + 0x74);
-    *(float*)(self + 0x40) = 0.0f;
-    *(char*)(self + 0x3c) = 0;
-    *(float*)(self + 0x104) = t;
-    *(int*)(self + 0x110) = *(int*)(self + 0x114);
-    *(float*)(self + 0x100) = 0.0f;
-    *(char*)(self + 0xfc) = 0;
-    *(float*)(self + 0x11c) = *(float*)(self + 0x11c) * 0.0f;
-    *(int*)(self + 0x134) = *(int*)(self + 0x138);
-    *(float*)(self + 0x128) = t;
-    *(float*)(self + 0x124) = 0.0f;
-    *(char*)(self + 0x120) = 0;
-    *(float*)(self + 0x140) = *(float*)(self + 0x140) * 0.0f;
-    *(float*)(self + 0x98) = t;
-    *(float*)(self + 0xec) = *(float*)(self + 0xec) * 0.0f;
-    *(float*)(self + 0xf0) = *(float*)(self + 0xf0) * 0.0f;
-    *(float*)(self + 0xf4) = *(float*)(self + 0xf4) * 0.0f;
-    *(float*)(self + 0xf8) = *(float*)(self + 0xf8) * 0.0f;
-    *(int*)(self + 0xbc) = *(int*)(self + 0xcc);
-    *(int*)(self + 0xc0) = *(int*)(self + 0xd0);
-    *(int*)(self + 0xc4) = *(int*)(self + 0xd4);
-    *(int*)(self + 0xc8) = *(int*)(self + 0xd8);
-    *(float*)(self + 0x94) = 0.0f;
-    *(char*)(self + 0x90) = 0;
-    FUN_00b15b00();
-    if (*(char*)(self + 0x18) != 0)
+    if (*(char*)((char*)this + 0x390) != 0) return;
+    if (!mCameraAnchorDirection.targetChanged) return;
+    float t = ((SelfCaller*)this)->FUN_00b0f880();
+
+    mBallisticMotion = true;
+
+    mCameraAnchorDirection.targetTime = t;
     {
-        *(int*)(self + 0x2c) = *(int*)(self + 0x30);
-        *(float*)(self + 0x20) = t;
-        *(float*)(self + 0x38) = *(float*)(self + 0x38) * 0.0f;
-        *(float*)(self + 0x1c) = 0.0f;
-        *(char*)(self + 0x18) = 0;
+        float vx = mCameraAnchorDirection.targetVelocity.x;
+        float vy = mCameraAnchorDirection.targetVelocity.y;
+        float vz = mCameraAnchorDirection.targetVelocity.z;
+        _ReadWriteBarrier();
+        mCameraAnchorDirection.targetVelocity.x = vx * 0.0f;
+        mCameraAnchorDirection.targetVelocity.y = vy * 0.0f;
+        mCameraAnchorDirection.targetVelocity.z = vz * 0.0f;
     }
-    *(char*)(self + 0x3d) = 0;
-    *(char*)(self + 0x19) = 0;
-    *(char*)(self + 0x91) = 0;
+    mCameraAnchorDirection.end = mCameraAnchorDirection.target;
+    mCameraAnchorDirection.currentTime = 0.0f;
+    mCameraAnchorDirection.targetChanged = false;
+    _ReadWriteBarrier();
+
+    mCameraDistance.targetTime = t;
+    mCameraDistance.end = mCameraDistance.target;
+    mCameraDistance.currentTime = 0.0f;
+    mCameraDistance.targetChanged = false;
+    mCameraDistance.targetVelocity *= 0.0f;
+    _ReadWriteBarrier();
+
+    mCameraPitch.end = mCameraPitch.target;
+    mCameraPitch.targetVelocity *= 0.0f;
+    mCameraPitch.targetTime = t;
+    mCameraPitch.currentTime = 0.0f;
+    mCameraPitch.targetChanged = false;
+    _ReadWriteBarrier();
+
+    mCameraAnchorOrientation.targetTime = t;
+    {
+        float qx = mCameraAnchorOrientation.targetVelocity.x;
+        float qy = mCameraAnchorOrientation.targetVelocity.y;
+        float qz = mCameraAnchorOrientation.targetVelocity.z;
+        float qw = mCameraAnchorOrientation.targetVelocity.w;
+        _ReadWriteBarrier();
+        mCameraAnchorOrientation.targetVelocity.x = qx * 0.0f;
+        mCameraAnchorOrientation.targetVelocity.y = qy * 0.0f;
+        mCameraAnchorOrientation.targetVelocity.z = qz * 0.0f;
+        mCameraAnchorOrientation.targetVelocity.w = qw * 0.0f;
+    }
+    mCameraAnchorOrientation.end = mCameraAnchorOrientation.target;
+    mCameraAnchorOrientation.currentTime = 0.0f;
+    mCameraAnchorOrientation.targetChanged = false;
+
+    FUN_00b15b00();
+    if (mCameraAnchorRadius.targetChanged) {
+        mCameraAnchorRadius.end = mCameraAnchorRadius.target;
+        mCameraAnchorRadius.targetTime = t;
+        mCameraAnchorRadius.targetVelocity *= 0.0f;
+        mCameraAnchorRadius.currentTime = 0.0f;
+        mCameraAnchorRadius.targetChanged = false;
+    }
+    mCameraAnchorDirection.targetMoving = false;
+    mCameraAnchorRadius.targetMoving = false;
+    mCameraAnchorOrientation.targetMoving = false;
 }
 
 // @ 0x00b16450

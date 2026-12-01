@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Construct@SimPalette@@QAEPAU1@XZ  00ed2e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?AssetRequestCallBack@@YAXPAH0@Z  0065d410  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Shutdown@SimPalette@@QAEXXZ  00ed2f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

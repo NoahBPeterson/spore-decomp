@@ -133,6 +133,7 @@ public:
 // ---- items of slice s00feb120 end
 
 // ---- items of slice s00fec590 begin (TODO(rewrite): local stubs, replace by canonical classes)
+#include "sse_helpers.h"
 extern float g_k1000;                 // 0x013ec5b4 1000.0f
 extern void* g_vtbl_013eb384;         // 0x013eb384 ??_7cListenerBase@@6B@
 extern void* g_vtbl_01494964;         // 0x01494964 cSPMissionManager vtable (+0x00)
@@ -601,29 +602,34 @@ struct Key
 };
 struct cGonzagoTimer_s00fe_d430                    // 0x20 bytes
 {
-    int64_t mElapsedTime;               // +0x00
-    int64_t mBaseTime;                  // +0x08
-    uint8_t mbRunning;                  // +0x10
-    uint8_t pad11[3];
-    uint32_t mGetMillisecondTime;       // +0x14
-    uint8_t pad18[8];                   // +0x18 (base vtable slot)
+    void*    mpVtbl00;                  // +0x00
+    uint32_t m04;                       // +0x04
+    int64_t  mElapsedTime;              // +0x08
+    int64_t  mBaseTime;                 // +0x10
+    uint8_t  mbRunning;                 // +0x18
+    uint8_t  pad19[3];
+    uint32_t mGetMillisecondTime;       // +0x1c
 
     cGonzagoTimer_s00fe_d430();                    // 0x00b63890
     ~cGonzagoTimer_s00fe_d430();                   // 0x00b638b0
     void Restart();                     // 0x00bc3130
     cGonzagoTimer_s00fe_d430& operator=(const cGonzagoTimer_s00fe_d430& o)
     {
+        _ReadWriteBarrier();
+        mpVtbl00 = (void*)&g_vtbl_01465d54;
+        m04 = 0;
         mElapsedTime = o.mElapsedTime;
         mBaseTime = o.mBaseTime;
         mbRunning = o.mbRunning;
         mGetMillisecondTime = o.mGetMillisecondTime;
+        mpVtbl00 = (void*)&g_vtbl_01464450;
+        _ReadWriteBarrier();
         return *this;
     }
 };
 struct tRecentMission                  // 0x34 bytes
 {
     uint32_t      mID;                 // +0x00
-    uint32_t      pad04;
     cGonzagoTimer_s00fe_d430 mTime;               // +0x08
     Key           mKey;                // +0x28
 
@@ -1771,26 +1777,22 @@ cSPMission* cSPMissionManager_s00fe_c590::CreateMissionFromID(uint32_t nMissionI
         case (int32_t)0x07b883cb5: pMission = pMgr->CreateMissionFlight101();      break;
     }
 
-    if (pMission == 0) {
-        if (pProp != 0)
-            ((cRefObj*)pProp)->Release();
-        return pMission;
+    if (pMission != 0) {
+        pMission->SetMissionID(nMissionID);
+        pMission->FUN_00c47140(nArg2);
+        pMission->FUN_00c45d30(nArg3);
+        pMission->FUN_00febb50(nArg4);
+        if (pMission->v78() == 0) {
+            pMgr->RemoveNoun(pMission);
+            if (pProp != 0)
+                ((cRefObj*)pProp)->Release();
+            return 0;
+        }
     }
 
-    pMission->SetMissionID(nMissionID);
-    pMission->FUN_00c47140(nArg2);
-    pMission->FUN_00c45d30(nArg3);
-    pMission->FUN_00febb50(nArg4);
-    if (pMission->v78() != 0) {
-        if (pProp != 0)
-            ((cRefObj*)pProp)->Release();
-        return pMission;
-    }
-
-    pMgr->RemoveNoun(pMission);
     if (pProp != 0)
         ((cRefObj*)pProp)->Release();
-    return 0;
+    return pMission;
 }
 
 // @ 0x00fec8a0
@@ -1810,39 +1812,41 @@ bool cSPMissionManager_s00fe_c590::FUN_00fec960(cSPMission* pMission)
 {
     cSPMission** pSlots = mSlotVec.mpBegin;
     uint32_t i = 0;
-
-    for (;;) {
-        if (pSlots[i] == pMission)
+    cSPMission** pSlot = pSlots;
+    for (; i < 3; ++i, ++pSlot) {
+        cSPMission* p = *pSlot;
+        if (p == pMission)
             return true;
-        if (pSlots[i] == 0)
-            break;
-        ++i;
-        if (i >= 3)
-            return false;
-    }
+        if (p != 0)
+            continue;
 
-    cSPMission* pOld = pSlots[i];
-    if (pMission != pOld) {
-        if (pMission != 0)
-            pMission->AddRef();
-        pSlots[i] = pMission;
-        if (pOld != 0)
-            pOld->Release();
-    }
-    pMission->FUN_00c47b10(1);
-
-    cSPMission* pCur = mpC0;
-    if (pMission == pCur && pCur != 0) {
-        if (pCur != 0) {
-            mpC0 = 0;
-            pCur->Release();
-            pCur->TriggerUIUpdate();
+        cSPMission* pOld = pSlots[i];
+        if (pMission != pOld) {
+            if (pMission != 0)
+                pMission->AddRef();
+            pSlots[i] = pMission;
+            if (pOld != 0)
+                pOld->Release();
         }
-        if (mpC0 != 0)
-            mpC0->TriggerUIUpdate();
-        mnBC = 0;
+        pMission->FUN_00c47b10(1);
+
+        cSPMission* pCur = mpC0;
+        if (pMission == pCur) {
+            if (pCur != 0) {
+                if (pCur != 0) {
+                    mpC0 = 0;
+                    pCur->Release();
+                }
+                if (pCur != 0)
+                    pCur->TriggerUIUpdate();
+                if (mpC0 != 0)
+                    mpC0->TriggerUIUpdate();
+                mnBC = 0;
+            }
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x00feca20
@@ -2109,14 +2113,14 @@ void cSPMissionManager_s00fe_c590::CacheProperties()
         if (mpProp7c->v24(0x14d805b1, (void**)&pOut) && pOut->mnType12 == 0xd)
             fValue = *pOut->GetFloat();
     }
-    mnE4 = (uint32_t)(fValue * g_k1000);
+    mnE4 = (uint32_t)X87RoundToInt64(fValue * g_k1000);
 
     if (mpProp7c != 0) {
         cProperty* pOut;
         if (mpProp7c->v24(0x14d805b2, (void**)&pOut) && pOut->mnType12 == 0xd)
             fValue = *pOut->GetFloat();
     }
-    mnE8 = (uint32_t)(fValue * g_k1000);
+    mnE8 = (uint32_t)X87RoundToInt64(fValue * g_k1000);
 
     if (mpProp7c != 0) {
         cProperty* pOut;
@@ -2384,7 +2388,9 @@ void cSPMissionManager_s00fe_d430::AddRecentMissionA(cSPMission_s00fe_d430* miss
     if (!mission->GetSourcePlanet())
         return;
 
-    if (((cPlanet*)mission->GetSourcePlanet())->mpRecord == (TC_PlanetRec*)GetPlayerHomePlanet())
+    cPlanet* srcPlanet = (cPlanet*)mission->GetSourcePlanet();
+    TC_PlanetRec* homeRecord = srcPlanet->mpRecord;
+    if (homeRecord == (TC_PlanetRec*)GetPlayerHomePlanet())
         return;
 
     tRecentMission entry;
@@ -2404,13 +2410,12 @@ void cSPMissionManager_s00fe_d430::AddRecentMissionA(cSPMission_s00fe_d430* miss
         mRecentColonyMissions.Add(&entry);
 
     // trim the NPC list to 10 entries (from the tail)
+    RecentNode* const npcEnd = (RecentNode*)&mRecentNPCMissions;
     while (true)
     {
-        RecentNode* node = (RecentNode*)mRecentNPCMissions.mpNext;
+        RecentNode* node = (RecentNode*)npcEnd->mpNext;
         uint32_t n = 0;
-        if (node == (RecentNode*)&mRecentNPCMissions)
-            break;
-        do { node = (RecentNode*)node->mpNext; ++n; } while (node != (RecentNode*)&mRecentNPCMissions);
+        while (node != npcEnd) { node = (RecentNode*)node->mpNext; ++n; }
         if (n <= 10)
             break;
         RecentNode* victim = (RecentNode*)mRecentNPCMissions.mpPrev;
@@ -2421,13 +2426,12 @@ void cSPMissionManager_s00fe_d430::AddRecentMissionA(cSPMission_s00fe_d430* miss
     }
 
     // trim the colony list to 10 entries (from the tail)
+    RecentNode* const colonyEnd = (RecentNode*)&mRecentColonyMissions;
     while (true)
     {
-        RecentNode* node = (RecentNode*)mRecentColonyMissions.mpNext;
+        RecentNode* node = (RecentNode*)colonyEnd->mpNext;
         uint32_t n = 0;
-        if (node == (RecentNode*)&mRecentColonyMissions)
-            break;
-        do { node = (RecentNode*)node->mpNext; ++n; } while (node != (RecentNode*)&mRecentColonyMissions);
+        while (node != colonyEnd) { node = (RecentNode*)node->mpNext; ++n; }
         if (n <= 10)
             break;
         RecentNode* victim = (RecentNode*)mRecentColonyMissions.mpPrev;
@@ -2455,22 +2459,22 @@ void RecentListRead(void* stream, ListAnchor* anchor)
     {
         tRecentMission value;
 
-        cVarListSerializer_s00fe_d430 ser(&value, &kSerializerStream, 0x1a80d26);
-        ser.Serialize(stream);
+        SP::cVarListSerializer ser(&value, (SP::cDataSerializerGeneric*)&kSerializerStream, 0x1a80d26);
+        ser.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
 
         RecentNode* node = (RecentNode*)EAAllocate(
             0x40, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
-        if (node)
+        tRecentMission* pv = &node->mValue;
+        if (pv)
         {
-            node->mValue = value;
+            *pv = value;
             node->mpNext = anchor;
             node->mpPrev = anchor->mpPrev;
-            *(void**)anchor->mpPrev = node;
+            ((RecentNode*)anchor->mpPrev)->mpNext = node;
             anchor->mpPrev = node;
         }
-        value.mTime.~cGonzagoTimer_s00fe_d430();
     }
 
     s->v1c();
@@ -3049,8 +3053,9 @@ void cSPMissionManager_s00fe_e3d0::DebugDraw()
 // @ 0x00fee930
 char cSPMissionManager_s00fe_e3d0::FUN_00fee930(int id)
 {
+    unsigned keyId = (unsigned)id;
     MapNode* slot;
-    MapNode* node = *mStates.find(&slot, (const unsigned*)&id);
+    MapNode* node = *mStates.find(&slot, &keyId);
     if (node != &mStates.mAnchor) {
         if (node->mValue == 2 || node->mValue == 3) {
             return 1;
@@ -3094,10 +3099,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee930(int id)
     default:
         return 0;
     }
-    if (ok) {
-        return 1;
-    }
-    return 0;
+    return ok;
 }
 
 // @ 0x00feea60

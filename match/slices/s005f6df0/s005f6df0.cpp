@@ -161,6 +161,7 @@ struct cMWModel { private:
   cMWWorld* mpWorld;   // +0x00
   union {
     uint32_t mFlags;   // +0x04
+    volatile uint32_t mVolatileFlags;   // the same word, written as a volatile flag
     volatile struct {
       uint32_t mbFlag0 : 1;
       uint32_t mbUseLOD : 1;
@@ -526,8 +527,8 @@ void cSPAnimatedSwatch::Update(int deltaTime) {
 
   cMWModel* model = mModel;
   if (mpPaintTheme && mpPaintTheme->mpTheme && !mbPaintApplied && model && model->IsLoaded()) {
-    model->mbUseLOD = false;
-    model->mbForceLOD = true;
+    model->mVolatileFlags &= ~2u;
+    model->mVolatileFlags |= 8u;
     model->mLODMode = 7;
     mpPaintTheme->mpTheme->Apply(model, model->mpWorld, 0, 0);
     mbPaintApplied = true;

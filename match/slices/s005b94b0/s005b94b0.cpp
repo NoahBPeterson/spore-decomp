@@ -463,8 +463,7 @@ void* cSPEditorManipulation56::CopyOut(void* dst) {
     EaVecCtorTarget* out = (EaVecCtorTarget*)dst;
     out->Ctor(mVec.size(), &mVec.mAllocator[0]);
     void* copyEnd = 0;
-    CopyAutoRefRange(&copyEnd, (void**)mVec.mpBegin, (void**)mVec.mpEnd, out->mpBegin, out);
-    out->mpEnd = (void**)copyEnd;
+    CopyAutoRefRange(&copyEnd, (void**)mVec.mpBegin, (void**)mVec.mpEnd, out->mpBegin, (void*)&copyEnd);
     return dst;
 }
 // @ 0x005ba190 -- PARTIAL

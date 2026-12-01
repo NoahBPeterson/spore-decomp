@@ -75,6 +75,12 @@ extern void* vtbl_ecb_9c;    // 0x148939c
 extern void* vtbl_ecb_8c;    // 0x148938c
 extern void* vtbl_ec6_48;    // 0x1462748
 extern void* vtbl_ec6_38;    // 0x1462738
+extern "C" char g_1403758[]; // vtable of the first base
+extern "C" char g_13f1ab0[]; // vtable stored at +0x10 (base phase)
+extern "C" char g_13ec458[]; // vtable stored at +0x14 (base phase)
+extern "C" char g_13ff648[]; // vtable of the complete object
+extern "C" char g_1462748[]; // vtable stored at +0x10 (final)
+extern "C" char g_1462738[]; // vtable stored at +0x14 (final)
 
 void  __fastcall FUN_00642190(void* self);
 void  __fastcall FUN_00641e10(void* self);
@@ -82,7 +88,7 @@ struct TC_93db80 { void Destruct(int unlink); };
 struct TC_93dd80 { unsigned char Construct(unsigned short a, unsigned short b, const void* c, unsigned d, unsigned e); };
 void* __fastcall Property_GetBool_0(void* prop);
 void* __fastcall Property_GetInt_0(void* prop);
-void  __fastcall FUN_00eed920(void* v);
+void  __cdecl FUN_00eed920(void* v, void* w);
 void* __cdecl    FUN_0067de30();
 void* __cdecl    FUN_006a0ae0(void* a, void* b, void* c);
 void* __cdecl    FUN_00806230(void* a, void* b, int c, int d, int e);
@@ -138,17 +144,19 @@ void* TC_680::FUN_00ecc680(void* src)
 {
     void* self = this;
     char* s = (char*)self;
+    *(void**)s = g_1403758;
     char* d = (char*)src;
-    *(void**)s = (void*)0x1403758;
     *(int*)(s + 4) = *(int*)(d + 4);
     *(int*)(s + 8) = *(int*)(d + 8);
     *(int*)(s + 0xc) = *(int*)(d + 0xc);
-    *(void**)(s + 0x10) = (void*)0x13f1ab0;
-    *(void**)(s + 0x14) = (void*)0x13ec458;
+    *(void**)(s + 0x10) = g_13f1ab0;
+    *(void**)(s + 0x14) = g_13ec458;
+    _ReadWriteBarrier();
     *(int*)(s + 0x18) = 0;
-    *(void**)s = (void*)0x13ff648;
-    *(void**)(s + 0x10) = (void*)0x1462748;
-    *(void**)(s + 0x14) = (void*)0x1462738;
+    *(void**)s = g_13ff648;
+    _ReadWriteBarrier();
+    *(void**)(s + 0x10) = g_1462748;
+    *(void**)(s + 0x14) = g_1462738;
     VObj0* p;
     p = *(VObj0**)(d + 0x1c);
     *(void**)(s + 0x1c) = p;
@@ -176,7 +184,7 @@ void* TC_680::FUN_00ecc680(void* src)
     *(void**)v = e;
     e += 0x14;
     *(void**)(v + 8) = e;
-    ((TC_da1f10*)(s + 0x40))->FUN(*(int*)(d + 0x40), *(int*)(d + 0x44), (int)d);
+    ((TC_da1f10*)(s + 0x40))->FUN(*(int*)(d + 0x40), *(int*)(d + 0x44), (int)src);
     *(int*)(s + 0x6c) = *(int*)(d + 0x6c);
     VObj0* t;
     t = *(VObj0**)(d + 0x70);
@@ -322,31 +330,46 @@ void* __cdecl FUN_00ecc7d0(void* a1)
 }
 
 // @ 0x00ecc550
+struct PropVtbl {
+    void (__thiscall* Init)(void*);
+    void (__thiscall* Done)(void*);
+    unsigned char (__thiscall* GetInt)(void*, int, void**);
+    unsigned char (__thiscall* GetTag)(void*, int, void**);
+};
+struct Prop {
+    PropVtbl* vt;      // +0
+    char pad[0x12 - 4];
+    short mType;       // +0x12
+};
+
 void __fastcall FUN_00ecc550(void* self)
 {
     char* s = (char*)self;
     FUN_00641e10(self);
-    char* p = *(char**)(s + 0x20);
+    Prop* p = *(Prop**)(s + 0x20);
     if (p == 0)
         return;
-    void** vt = *(void***)p;
-    (*(void(__thiscall**)(char*))vt[0])(p);
-    int* out = 0;
-    unsigned char ok = (*(unsigned char(__thiscall*)(char*, int, int**))(vt + 9))(p, 0xec2942cd, &out);
-    if (ok && *(short*)((char*)out + 0x12) == 1) {
+    p->vt->Init(p);
+    {
+    void* out;
+    if ((*(unsigned char (__thiscall**)(Prop*, int, void**))((char**)*(void***)p + 9))(p, 0xec2942cd, &out)
+        && *(short*)((char*)out + 0x12) == 1) {
         char* b = (char*)Property_GetBool_0(out);
         if (*b) {
             *(unsigned char*)(s + 0x78) = 1;
-            void* r = (*(void*(__thiscall*)(char*, char*))(*(char**)s + 0x40))(s, s + 0x80);
-            FUN_00eed920(r);
+            FUN_00eed920((*(void*(__thiscall**)(char*))(*(char**)s + 0x40))(s), s + 0x80);
         }
     }
-    ok = (*(unsigned char(__thiscall*)(char*, int, int**))(vt + 9))(p, 0x5888ef41, &out);
-    if (ok && *(short*)((char*)out + 0x12) == 9) {
+    }
+    {
+    void* out;
+    if ((*(unsigned char (__thiscall**)(Prop*, int, void**))((char**)*(void***)p + 9))(p, 0x5888ef41, &out)
+        && *(short*)((char*)out + 0x12) == 9) {
         int* v = (int*)Property_GetInt_0(out);
         *(int*)(s + 0x7c) = *v;
     }
-    (*(void(__thiscall**)(char*))(*((char**)p) + 1))(p);
+    }
+    p->vt->Done(p);
 }
 
 // ---------------------------------------------------------------------------
@@ -677,6 +700,10 @@ void PIUI::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
     }
 
     // build the layout object and install it in this->m28
+    Key key;
+    key.m0 = 0xeb56d154;
+    key.m1 = 0x0510a95b;
+    key.m2 = 0x40464100;
     void* mem = FUN_00f473a0(0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
     void* lay = (mem != 0) ? FUN_00810000(mem) : 0;
     if (lay != this->m28) {
@@ -688,14 +715,8 @@ void PIUI::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
             ((VCall0v)VTable(old)[2])(old);
     }
 
-    Key key;
-    key.m0 = 0xeb56d154;
-    key.m1 = 0x0510a95b;
-    key.m2 = 0x40464100;
-
-    TC_layout* L = (TC_layout*)this->m28;
-    if (!L->FUN_008120d0(key, 0, 0x5b598fa)) {
-        L->FUN_00811ad0(1);                 // Shutdown
+    if (!((TC_layout*)this->m28)->FUN_008120d0(key, 0, 0x5b598fa)) {
+        ((TC_layout*)this->m28)->FUN_00811ad0(1);  // Shutdown
         void* l = this->m28;
         if (l != 0) {
             this->m28 = 0;
@@ -704,16 +725,15 @@ void PIUI::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
         return;
     }
 
-    L->FUN_008121b0(a2, 1, 0x5b598fa);      // SetParentWin
-    void* w = L->FUN_008105b0(0x4a1cb6f, 1);
+    ((TC_layout*)this->m28)->FUN_008121b0(a2, 1, 0x5b598fa);   // SetParentWin
+    void* w = ((TC_layout*)this->m28)->FUN_008105b0(0x4a1cb6f, 1);
     if (w != 0)
         FUN_00806bf0(w);                    // SetWindowAreaToParent
 
     PSrc* src = (PSrc*)a1;
     void* props = 0;
     void* pm = FUN_0067de30();
-    unsigned char ok = ((VQueryProp)VTable(pm)[11])(pm, src->mKey0c, src->mKey14, &props);
-    if (ok && props != 0) {
+    if (((VQueryProp)VTable(pm)[11])(pm, src->mKey0c, src->mKey14, &props) && props != 0) {
         this->mUseDefaults = 0;
         if (!FUN_006a1250(props, 0x306c86ef, &this->mKey30)) {
             FUN_006a1250(props, 0xec087521, &this->mKey30);
@@ -756,7 +776,7 @@ void PIUI::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
         tk.m1 = 0;
         tk.m2 = 0;
         if (FUN_006a1250(props, 0x3068d95c, &tk)) {
-            void* w2 = L->FUN_008105b0(0x73933b8, 1);
+            void* w2 = ((TC_layout*)this->m28)->FUN_008105b0(0x73933b8, 1);
             if (w2 != 0) {
                 ((VTake1p)VTable(w2)[65])(w2, &this->mIWinProc);
                 FUN_00807cb0(w2, &tk, 0);

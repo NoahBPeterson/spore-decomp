@@ -283,12 +283,14 @@ void cSPUISpace::FUN_0106b220(void* badge)
                 ((VFn_vi)VSLOT(this->mSetiEffect, 8))(this->mSetiEffect, 0);
         }
     } else {
-        void* inv = ((Engine*)FUN_00ffbe50(4, 1))->FUN_00a1ad60();
-        ((Engine*)inv)->FUN_00c389c0(4, 1);
+        int   flag = 4;
+        void* inv = ((Engine*)FUN_00ffbe50(flag, 1))->FUN_00a1ad60();
+        ((Engine*)inv)->FUN_00c389c0(flag, 1);
     }
 
-    void* inv2 = ((Engine*)FUN_00ffbe50(6, 1))->FUN_00a1ad60();
-    ((Engine*)inv2)->FUN_00c389c0(6, 1);
+    int   flag2 = 6;
+    void* inv2 = ((Engine*)FUN_00ffbe50(flag2, 1))->FUN_00a1ad60();
+    ((Engine*)inv2)->FUN_00c389c0(flag2, 1);
 
     this->mSetiId = badge;
     if (haveEffect == 0 && fx == 0)

@@ -768,7 +768,6 @@ public:
     int32_t     GetNounType();              // 0x00b8dab0 (mn194)
     bool        FUN_00b8d970();             // 0x00b8d970 (flag bit 8 of mnFlags)
     int32_t     GetOwnerID();               // 0x00b8de30
-    void        FUN_00c8d060();             // 0x00c8d060
 };
 class cGameNounManager {
 public:
@@ -788,7 +787,7 @@ cGameNounManager* __cdecl NounManager();            // 0x00b3d300
 cStarManager*     __cdecl StarManager();            // 0x00b3d2a0
 cGameNounManager* __cdecl SpaceGameGet();           // 0x01002bd0
 int32_t  __cdecl GetPlayerEmpireID();               // 0x01021090
-void*    __cdecl GetUniverseContext();              // 0x01021080
+int32_t  __cdecl GetUniverseContext();              // 0x01021080
 cPlanet* __cdecl GetActivePlanetRecord();           // 0x010212a0
 class tRefRange {
 public:
@@ -848,14 +847,17 @@ public:
     virtual void v58();     // 0x58
 };
 tAudioSystem* __cdecl GetSystemAT();                // 0x00a206f0
-void* __cdecl FUN_010666a0(uint32_t nKey);          // 0x010666a0
-void  __cdecl FUN_0106dcd0(void* pObject);          // 0x0106dcd0 (thiscall on the returned object)
+void* __cdecl FUN_010666a0();                       // 0x010666a0
+class cSPUISpace_s0106_da70 {
+public:
+    void* PushToolWindowId(uint32_t id);            // 0x0106dcd0
+};
 class cTerrainSphere {
 public:
     bool FUN_00c772c0(uint32_t nKey);               // 0x00c772c0
     void FUN_00c77bf0(uint32_t nKey);               // 0x00c77bf0
 };
-int32_t __cdecl FUN_00ff5930(cPlanet* pPlanet);     // 0x00ff5930
+void*   __cdecl FUN_00ff5930(void* pPlanet);        // 0x00ff5930
 class cSimPlanetHighLOD {
 public:
     void CreateReplacement();                       // 0x00ffa780
@@ -1652,11 +1654,11 @@ void FUN_00c8d000(cPlanet* pPlanet, int32_t nEmpire)
 }
 
 // @ 0x00c8d060
-void cPlanet::FUN_00c8d060()
+void FUN_00c8d060(cPlanet* pPlanet)
 {
-    tPtrVector* pPlanets = GetRelatedPlanets();
-    int32_t nPlanets = (int32_t)(pPlanets->mpEnd - pPlanets->mpBegin);
+    tPtrVector* pPlanets = pPlanet->GetRelatedPlanets();
     int32_t nEmpire = -1;
+    int32_t nPlanets = (int32_t)(pPlanets->mpEnd - pPlanets->mpBegin);
     int32_t i = 0;
     if (nPlanets > 0)
     {
@@ -1670,7 +1672,7 @@ void cPlanet::FUN_00c8d060()
                     return;
                 for (int32_t c = 0; c < nCivs; ++c)
                 {
-                    cCivData* pCiv = pCur->GetCiv(c);
+                    cCivData* pCiv = pCur->mpCivBegin[c];
                     int32_t nCities = (int32_t)(pCiv->mpCityEnd - pCiv->mpCityBegin);
                     if (nCities == 0)
                         return;
@@ -1692,41 +1694,45 @@ void cPlanet::FUN_00c8d060()
     if (nEmpire == -1)
         return;
 
-    if (nEmpire == GetPlayerEmpireID())
+    if (nEmpire != GetPlayerEmpireID())
     {
-        if (GetActivePlanetRecord() == 0)
-            return;
-        tAudioSystem* pAudio = GetSystemAT();
-        int32_t nHandle = pAudio != 0 ? pAudio->v20() : 0;
-        pAudio = GetSystemAT();
-        if (pAudio != 0)
-        {
-            pAudio->v38(0x03475365);
-            pAudio->v40(0x03475381, 0xef7f5479);
-            pAudio->v40(0x03475385, nHandle);
-            pAudio->v58();
-        }
-        cTerrainSphere* pSphere = (cTerrainSphere*)NounManager()->GetCurrentTerrainSphere();
-        if (pSphere != 0 && !pSphere->FUN_00c772c0(0x06627823))
-        {
-            pSphere->FUN_00c77bf0(0x06627823);
-            FUN_0106dcd0(FUN_010666a0(0xee98e353));
-        }
-        return;
-    }
-
-    FUN_00c8d000(this, nEmpire);
+    FUN_00c8d000(pPlanet, nEmpire);
     cPlanet* pActive = GetActivePlanetRecord();
-    if (GetUniverseContext() == 0 && pActive->GetNounType() == 5 && pActive->GetOwnerID() == (int32_t)this)
+    if (GetUniverseContext() == 0 && (pActive->GetNounType() == 5) && pActive->GetOwnerID() == (int32_t)pPlanet)
     {
-        int32_t nReplacements = FUN_00ff5930(GetActivePlanetRecord());
-        if (nReplacements > 0)
+        int32_t nResult = (int32_t)(intptr_t)FUN_00ff5930(GetActivePlanetRecord());
+        if (nResult > 0)
         {
+            int32_t nRemaining = nResult;
             do
             {
                 cGameNounManager* pGame = SpaceGameGet();
                 ((cSimPlanetHighLOD*)pGame->GetAvatar())->CreateReplacement();
-            } while (--nReplacements != 0);
+            } while (--nRemaining != 0);
         }
+        }
+        return;
     }
+
+    if (GetActivePlanetRecord() == 0)
+        return;
+    tAudioSystem* pAudio = GetSystemAT();
+    int32_t nHandle = pAudio != 0 ? pAudio->v20() : 0;
+    pAudio = GetSystemAT();
+    if (pAudio != 0)
+    {
+        pAudio->v38(0x03475365);
+        pAudio->v40(0x03475381, 0xef7f5479);
+        pAudio->v40(0x03475385, nHandle);
+        pAudio->v58();
+        _ReadWriteBarrier();
+    }
+    cTerrainSphere* pSphere = (cTerrainSphere*)NounManager()->GetCurrentTerrainSphere();
+    if (pSphere != 0 && !pSphere->FUN_00c772c0(0x06627823))
+    {
+        pSphere->FUN_00c77bf0(0x06627823);
+        void* r = ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0xee98e353);
+        (void)r;
+    }
+    return;
 }

@@ -5258,7 +5258,10 @@ void __stdcall PostRenderJob(IRefObj* owner, int arg14, int arg18, int tagv, int
     mb.e = 0;
     mb.tag = 0;
     mb.msg = 0;
-    mb.g = mb.h = mb.i = mb.j = 0;
+    mb.g = 0;
+    mb.h = 0;
+    mb.i = 0;
+    mb.j = 0;
     {
         SmartP<JobMsg> m(new ("Graphics", 0, 0, 0, 0) JobMsg);
         m->job = job.p;
@@ -7596,6 +7599,7 @@ void cThumbnailManager_s007b_edb0::SetupCSARTTs(CSARequest* req)
 void cThumbnailManager_s007b_edb0::ThumbnailDone(DoneMsg_s007b_edb0* msg)
 {
     int u = msg->m8;
+    const int invalidID = -1;
     switch (msg->m10) {
     case 2: ((cCSAThumbnailJob_s007b_edb0*)msg->mJob)->Shutdown(); break;
     case 1: ((cEditorThumbnailJob_s007b_edb0*)msg->mJob)->Shutdown(); break;
@@ -7604,19 +7608,19 @@ void cThumbnailManager_s007b_edb0::ThumbnailDone(DoneMsg_s007b_edb0* msg)
     }
     SP_MessageServer_s007b_edb0()->Call14(u, 0, 0);
     RTTFree* r = (RTTFree*)FUN_0067dda0_s007b_edb0();
-    if (mThumbRectID.IsValid())
+    if (mThumbRectID.mAllocID != invalidID)
         r->Free(mThumbRectID.mPageID, mThumbRectID.mAllocID);
-    if (mBlurThumbRectID1.IsValid())
+    if (mBlurThumbRectID1.mAllocID != invalidID)
         r->Free(mBlurThumbRectID1.mPageID, mBlurThumbRectID1.mAllocID);
-    if (mBlurThumbRectID2.IsValid())
+    if (mBlurThumbRectID2.mAllocID != invalidID)
         r->Free(mBlurThumbRectID2.mPageID, mBlurThumbRectID2.mAllocID);
-    if (mTempThumbnailBuffer.IsValid())
+    if (mTempThumbnailBuffer.mAllocID != invalidID)
         r->Free(mTempThumbnailBuffer.mPageID, mTempThumbnailBuffer.mAllocID);
-    if (mCSALargeRectID.IsValid())
+    if (mCSALargeRectID.mAllocID != invalidID)
         r->Free(mCSALargeRectID.mPageID, mCSALargeRectID.mAllocID);
-    if (mCSASmallRectID.IsValid())
+    if (mCSASmallRectID.mAllocID != invalidID)
         r->Free(mCSASmallRectID.mPageID, mCSASmallRectID.mAllocID);
-    if (mCSAAntiAliasRectID.IsValid())
+    if (mCSAAntiAliasRectID.mAllocID != invalidID)
         r->Free(mCSAAntiAliasRectID.mPageID, mCSAAntiAliasRectID.mAllocID);
 }
 

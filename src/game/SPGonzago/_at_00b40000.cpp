@@ -424,7 +424,7 @@ virtual void v010();
 virtual void v014();
 virtual void v018();
 virtual void v01c();
-    virtual uint32_t GetMessageId();                    // +0x20
+    virtual int GetMessageId();                         // +0x20
 virtual void v024();
 virtual void v028();
 virtual void v02c();
@@ -3699,7 +3699,7 @@ void cObj452b0::F()
 // @ 0x00b452f0
 void cObj452xx::Dispatch(void* p2, void* p3, void* p4)
 {
-    if (mMode20 == 0)
+    if (this->mMode20 == 0)
     {
         FUN_00b54340(p2, p3, p4);
         return;
@@ -3798,11 +3798,16 @@ unsigned cObj452xx::GetFlag(void* p2)
             ht->Find(node, &key);
             if (node[0] != ht->mBuckets[ht->mBucketCount])
             {
-                cVal* v = (cVal*)((cValNode*)node[0])->mValue;
-                float s = v->mF1c * v->mF1c + v->mF20 * v->mF20 + v->mF24 * v->mF24;
-                return (s > 1.52587890625e-05f) ? 1u : 0u;
+                float* pv = (float*)((char*)((cValNode*)node[0])->mValue + 0x1c);
+                float  s  = pv[0] * pv[0] + pv[1] * pv[1] + pv[2] * pv[2];
+                if (s > 1.52587890625e-05f)
+                    return 1;
+                r = 0;
             }
-            r = (unsigned)node[0];
+            else
+            {
+                r = (unsigned)(uintptr_t)node[0];
+            }
         }
         break;
 
@@ -3822,8 +3827,7 @@ bool cObj45540::Build(void* p2, void* p3, float* p4, float* p5, cFOut* p6)
     neg.y = -p6->v184.y;
     neg.z = -p6->v184.z;
 
-    int c1 = ((cObj42760*)p2)->GetVec(&neg, &mFirst[0], p3);
-    mCount1 = c1;
+    mCount1 = ((cObj42760*)p2)->GetVec(&neg, &mFirst[0], p3);
     int c2 = ((cObj42760*)p3)->GetVec(&p6->v184, &mSecond[0], p2);
     mCount2 = c2;
 
@@ -3843,7 +3847,7 @@ bool cObj45540::Build(void* p2, void* p3, float* p4, float* p5, cFOut* p6)
         mSecond[i].z += p5[2] * f;
     }
 
-    c1 = mCount1;
+    int c1 = mCount1;
     c2 = mCount2;
 
     if (c1 == 1)
@@ -4040,19 +4044,15 @@ cIter cHash30::Insert(void* keyPtr, void* arg2)
 // @ 0x00b45c10
 void* cVec3c::InitCopy(const cVec3c* src)
 {
-    unsigned count = (unsigned)((int)((char*)src->mEnd - (char*)src->mBegin) / 0x3c);
-    void*    mem   = 0;
-
-    if (count != 0)
-    {
-        mem = FUN_00f473a0(count * 0x3c, (void*)0x13f09b4, 0, 0, (void*)0x13ebb38, 0xd1);
-    }
+    int   count = (int)((char*)src->mEnd - (char*)src->mBegin) / 0x3c;
+    void* mem   = (count != 0)
+                ? FUN_00f473a0(count * 0x3c, g_13f09b4, 0, 0, g_13ebb38, 0xd1)
+                : 0;
 
     mCap   = (char*)mem + count * 0x3c;
     mBegin = mem;
     mEnd   = mem;
 
-    // the out value lives in the (dead) src argument's stack slot, as the original does
     void** out = (void**)&src;
     FUN_00b3f260(out, src->mBegin, src->mEnd, mem, (void*)src);
     mEnd = *out;
@@ -5786,46 +5786,48 @@ void WorldCleanup_s00b4_b7b0::Clear()
 // @ 0x00b4b7f0
 void* __fastcall FUN_00b4b7f0(void* self, int /*edx*/, int* key)
 {
-    int* p  = (int*)self;
-    int* first = (int*)*p;       // +0x00 begin
-    int* last  = (int*)p[1];     // +0x04 end
-    uchar cmp = *(uchar*)((char*)p + 0x14);
+    int*  p = (int*)self;
+    KeyPair* first = (KeyPair*)*p;     // +0x00 begin
+    KeyPair* last  = (KeyPair*)p[1];   // +0x04 end
+    uint32_t cmp = *(uchar*)((char*)p + 0x14);
 
-    int* it = (int*)FUN_00b41ea0(first, last, key, cmp);
-    if (it == last || *key < *it) {
-        int  k = *key;
-        int  local[2];
-        local[1] = 0;
-        local[0] = k;
-        if (it == last || *it <= k) {
+    KeyPair* it = (KeyPair*)FUN_00b41ea0(first, last, key, cmp);
+    if (it == last || *key < it->mKey) {
+        key = &((KeyPair*)key)->mKey;
+        KeyPair pair;
+        pair.mKey   = *key;
+        pair.mValue = 0;
+        if (it == last || it->mKey <= *key) {
             first = it;
             it = last;
         }
-        it = (int*)FUN_00b41ea0(first, it, local, cmp);
-        if (it == last || k < *it)
-            it = (int*)FUN_00c797b0(p, 0, it, local);
+        it = (KeyPair*)FUN_00b41ea0(first, it, &pair.mKey, cmp);
+        if (it == last || *key < it->mKey)
+            it = (KeyPair*)FUN_00c797b0(p, 0, it, &pair);
     }
-    return (char*)it + 4;
+    return &it->mValue;
 }
 
 // @ 0x00b4b880
 void* __fastcall FUN_00b4b880(void* self, int /*edx*/, int* key)
 {
-    int* p  = (int*)self;
-    int* lo = (int*)*p;          // +0x00 begin
-    int* hi = (int*)p[1];        // +0x04 end
-    int* it = (int*)FUN_00b41ea0(lo, hi, key, *(uchar*)((char*)p + 0x14));
-    if (it == hi || *key < *it) {
-        int   k = *key;
-        float f0 = 0.0f;
-        if (it != hi && *it <= k) { lo = it; it = hi; }
-        int tmp[2];
-        tmp[0] = k;
-        tmp[1] = *(int*)&f0;
-        it = (int*)FUN_00b41ea0(lo, it, tmp, *(uchar*)((char*)p + 0x14));
-        if (it == hi || k < *it) it = (int*)FUN_00c72d00(p, 0, it, tmp);
+    int*     p  = (int*)self;
+    KeyPair* lo = (KeyPair*)*p;        // +0x00 begin
+    KeyPair* hi = (KeyPair*)p[1];      // +0x04 end
+    uint32_t cmp = *(uchar*)((char*)p + 0x14);
+
+    KeyPair* it = (KeyPair*)FUN_00b41ea0(lo, hi, key, cmp);
+    if (it == hi || *key < it->mKey) {
+        int k = *key;
+        if (it != hi && it->mKey <= k) { lo = it; it = hi; }
+        KeyPair tmp;
+        tmp.mKey   = k;
+        float  f0 = 0.0f;                    // the inserted default value, 0.0f
+        tmp.mValue = *(int*)&f0;
+        it = (KeyPair*)FUN_00b41ea0(lo, it, &tmp.mKey, cmp);
+        if (it == hi || k < it->mKey) it = (KeyPair*)FUN_00c72d00(p, 0, it, &tmp);
     }
-    return (char*)it + 4;
+    return &it->mValue;
 }
 
 // @ 0x00b4b910
@@ -5886,19 +5888,19 @@ int __cdecl FUN_00b4bae0(uint a, uint b)
 // @ 0x00b4bba0
 int __cdecl FUN_00b4bba0(uint a, uint b)
 {
-    // the key is built in the (dead) first argument's stack slot, as the original does
-    uint* pair = &a;
-
     void* rec = FUN_00b72160((char*)g_167eb70_s00b4_b590 + 8);
     int node = (int)FUN_00b72210((char*)g_167eb70_s00b4_b590 + 8, 0, rec);
     *(uint*)(node + 4)  = a;
     *(uint*)(node + 8)  = b;
     *(float*)(node + 0x24) = 0.0f;
 
-    if (a < b) { ((uint16_t*)pair)[1] = (uint16_t)a; ((uint16_t*)pair)[0] = (uint16_t)b; }
-    else       { ((uint16_t*)pair)[1] = (uint16_t)b; ((uint16_t*)pair)[0] = (uint16_t)a; }
+    // the key is built in the (dead) first argument's stack slot, as the original does
+    if (a >= b) { ((uint16_t*)&a)[1] = (uint16_t)b; ((uint16_t*)&a)[0] = (uint16_t)a; }
+    else        { ((uint16_t*)&a)[1] = (uint16_t)a; ((uint16_t*)&a)[0] = (uint16_t)b; }
 
-    uint* v = (uint*)FUN_00b4b7f0((char*)g_167eb70_s00b4_b590 + 0x24, 0, (int*)pair);
+    uint* key = &a;
+    uint  k = *key;
+    uint* v = (uint*)FUN_00b4b7f0((char*)g_167eb70_s00b4_b590 + 0x24, 0, (int*)key);
     *v = (uint)rec;
     return node;
 }
@@ -6877,7 +6879,8 @@ void __cdecl FUN_00b4e620(u32 a1, float a2, float a3, u32 a4, float a5, float a6
         float dy = p[1] - v[1];
         float dx = p[0] - v[0];
         float dz = p[2] - v[2];
-        if (dz * dz + dx * dx + dy * dy <= thr) {
+        float d2 = dz * dz + dx * dx + dy * dy;
+        if (!(d2 > thr)) {
             if (g_recorder == 0) {
                 g_recorder = GetRecorderState();
                 KillSetiEffects(g_patchId, g_recorder);
@@ -6973,6 +6976,16 @@ void __cdecl FUN_00b4e980(char* a1, u32 a2, u32 a3, char a4, char a5, float* a6)
     }
 }
 
+// the entity's audio target: its +0x58 pointer, or its +0x54 one when that is null (inline, as the
+// original has both copies at the two sites)
+__forceinline char* GetTarget(char* obj)
+{
+    char* tg = *(char**)(obj + 0x58);
+    if (tg == 0)
+        tg = *(char**)(obj + 0x54);
+    return tg;
+}
+
 // @ 0x00b4ead0
 void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4)
 {
@@ -7006,18 +7019,12 @@ void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4)
             } else {
                 t2 = 0;
             }
-            char* tg1 = *(char**)(t1 + 0x58);
-            if (tg1 == 0) {
-                tg1 = *(char**)(t1 + 0x54);
-            }
-            char* tg2 = *(char**)(t2 + 0x58);
-            if (tg2 == 0) {
-                tg2 = *(char**)(t2 + 0x54);
-            }
+            char* ch1 = *(char**)(t1 + 0x58);
+            char* tg1 = (ch1 != 0) ? ch1 : *(char**)(t1 + 0x54);
             FUN_00b4e620((u32)tg1,
-                         -((a4[9] * a4[1] + a4[10] * a4[2]) + a4[0] * a4[8]),
+                         -((a4[9] * a4[1] + a4[10] * a4[2]) + a4[8] * a4[0]),
                          *(float*)(t1 + 0x8c) * a4[0x18],
-                         (u32)tg2,
+                         (u32)GetTarget(t2),
                          (a4[0xd] * a4[1] + a4[0xe] * a4[2]) + a4[0xc] * a4[0],
                          *(float*)(t2 + 0x8c) * a4[0x19],
                          a4 + 4);
@@ -7441,21 +7448,32 @@ void TableB::rehash(unsigned int n)
     mBuckets = newBuckets;
 }
 
+// the vector property getter writes three floats into a 16-byte-aligned slot
+// the 0x006a1110 getter writes the vector into a 16-byte-aligned slot; the leading float
+// keeps the vector itself at the offset the original frame uses
+struct __declspec(align(16)) AlignedVectorSlot {
+    float mPad;
+    Vector3_s00b4_ed50 mVec;
+};
+
 // @ 0x00b4fc80
 void __cdecl FUN_00b4fc80(PropHolder_s00b4_ed50* self, void* unused, void* props)
 {
+    AlignedVectorSlot slot;
     if (!props)
         return;
     self->mPropB = SP_GetPropertyFloat(props, 0x635002bd, self->mPropB);
     self->mPropA = SP_GetPropertyFloat(props, 0x959b621c, self->mPropA);
     self->mPropC = SP_GetPropertyFloat(props, 0xfe64124b, self->mPropC);
     self->mPropD = SP_GetPropertyFloat(props, 0xc09b2ebf, self->mPropD);
-    self->mFlag = SP_GetPropertyChar(props, 0x57a59e5f, self->mFlag);
-    Vector3_s00b4_ed50 v;
-    if (SP_GetPropertyAsVector3(props, 0xfc485e65, &v)) {
-        self->mVecX = v.x;
-        self->mVecY = v.y;
-        self->mVecZ = v.z;
+    self->mFlag = (signed char)SP_GetPropertyChar(props, 0x57a59e5f, self->mFlag);
+    _ReadWriteBarrier();
+    Vector3_s00b4_ed50* pv = &slot.mVec;
+    bool ok = SP_GetPropertyAsVector3(props, 0xfc485e65, pv);
+    if (ok) {
+        self->mVecX = slot.mVec.x;
+        self->mVecY = slot.mVec.y;
+        self->mVecZ = slot.mVec.z;
         self->mVecW = 0.0f;
     }
 }

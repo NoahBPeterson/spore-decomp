@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ed4c70 308  UTFWin input-capture window create/show: heavy virtual-call schedule differs; equiv: WEAK (6.5% coverage)

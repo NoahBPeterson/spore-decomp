@@ -187,6 +187,11 @@ struct ThWin {                                       // EA::UTFWin::Window
 struct ThDialog {                                    // cConnectionDialog
     void* Ctor();                                    // 0x00810000
 };
+struct ObjFeed {                                     // SP::cSPUIFeedListCategory, as seen here
+    char  pad00[0x2c];
+    void  Update(int param);                         // 0x00663ef0
+    float GetBoundingRadius();                       // 0x00ad2810
+};
 struct ThFeedHlp {                                   // cSPUIFeedList, as seen by its helpers
     void D();                                        // 0x006629e0
     int  A(int v);                                   // 0x006629a0
@@ -196,6 +201,7 @@ struct ThFeedHlp {                                   // cSPUIFeedList, as seen b
 struct cSPUIFeedList {
     void FUN_00663350(int param);
     char  vt[0xc];                     // 0x00
+    char  pad0c[4];                    // 0x0c
     bool  mIsVisible;                  // 0x10
     bool  mWheel;                      // 0x11
     bool  m12;                         // 0x12
@@ -582,22 +588,21 @@ void cSPUIFeedList_UpdateScrolling(cSPUIFeedList* s, unsigned dt)
 // @ 0x00663350
 void cSPUIFeedList::FUN_00663350(int param)
 {
-    char* p = (char*)this;
-    if (!*(void**)(p + 0x30)) return;
-    float* r = (*(float*(__thiscall*)(void*))Vslot(*(void**)(p + 0x30), 0x38))(*(void**)(p + 0x30));
+    if (!mpWinScrollRoot) return;
+    int n = (int)(((char*)mCatEnd - (char*)mCatBegin) >> 2);
+    float* r = (*(float*(__thiscall*)(void*))Vslot(mpWinScrollRoot, 0x38))(mpWinScrollRoot);
     float w = r[2] - r[0];
-    int n = (int)((*(char**)(p + 0x3c) - *(char**)(p + 0x38)) >> 2);
     float y = 0.0f;
     for (int i = 0; i < n; ++i) {
-        void* obj = *(void**)(*(int*)(p + 0x38) + i * 4);
-        FUN_00663ef0(param);
-        float rad = ((float(__thiscall*)(void*))0xad2810)(obj);
+        ObjFeed* cat = ((ObjFeed**)mCatBegin)[i];
+        cat->Update(param);
+        float rad = cat->GetBoundingRadius();
         float y2 = rad + y;
         FUN_00664390(0.0f, y, w, y2);
         y = y2;
     }
-    (*(void(__thiscall*)(void*, float, float))Vslot(*(void**)(p + 0x30), 0x74))(*(void**)(p + 0x30), w, y);
-    cSPUIFeedList_UpdateScrolling((cSPUIFeedList*)p, param);
+    (*(void(__thiscall*)(void*, float, float))Vslot(mpWinScrollRoot, 0x74))(mpWinScrollRoot, w, y);
+    cSPUIFeedList_UpdateScrolling(this, param);
 }
 
 // @ 0x00663680
@@ -722,24 +727,28 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
 // @ 0x00663a90
 char cSPUIFeedListHandler::Msg(unsigned msg, int* data)
 {
-    char* p = (char*)this;
-    if (msg == 0x44db12e) { ((cSPUIFeedList*)(p - 4))->FUN_006634d0(); return 0; }
-    if (msg == 0x53dd093) {
-        if (p[0xc]) ((ThFeedHlp*)(p - 4))->D();
-        return 0;
+    switch (msg) {
+    case 0x44db12e:
+        ((cSPUIFeedList*)((char*)this - 4))->FUN_006634d0();
+        break;
+    case 0x53dd093:
+        if (bC) ((ThFeedHlp*)((char*)this - 4))->D();
+        break;
+    case 0xb3d53f95:
+        if (!bC) break;
+        if (!data) break;
+        if (!bE) {
+            int g = GetSetting4();
+            if (*(char*)((char*)g + 0x1c)) break;
+        }
+        {
+            int arg = data[4];
+            if (arg == 0)
+                arg = *(char*)((char*)data + 0x14) ? ((ThFeedHlp*)((char*)this - 4))->A(data[3])
+                                                   : ((ThFeedHlp*)((char*)this - 4))->B(data[3]);
+            ((ThFeedHlp*)((char*)this - 4))->C(arg);
+        }
+        break;
     }
-    if (msg != 0xb3d53f95) return 0;
-    if (!p[0xc]) return 0;
-    if (!data) return 0;
-    if (!p[0xe]) {
-        int g = GetSetting4();                      // 0x00401040
-        if (*(char*)((char*)g + 0x1c)) return 0;
-    }
-    int arg = data[4];
-    if (arg == 0) {
-        ThFeedHlp* fl = (ThFeedHlp*)(p - 4);
-        arg = *(char*)((char*)data + 0x14) ? fl->A(data[3]) : fl->B(data[3]);
-    }
-    ((ThFeedHlp*)(p - 4))->C(arg);
     return 0;
 }

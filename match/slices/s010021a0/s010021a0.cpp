@@ -8,6 +8,7 @@ extern "C" char g_13eb428[];
 extern "C" char g_15b6618[];
 
 #include "types.h"
+#include <intrin.h>
 
 struct Vector3 {
     float x, y, z;
@@ -523,8 +524,9 @@ PRec5* FUN_01002ea0(PRec5* first, PRec5* last, PRec5* out)
 // @ 0x01002e30
 void FUN_01002e30(SerContainer* c, PRecList* list)
 {
-    int count = (int)(list->end - list->begin);
-    IOConnect* conn = c->GetConnect();
+    int nCount = (int)(list->end - list->begin);
+    IOConnect* __restrict conn = c->GetConnect();
+    int count = nCount;
     void* writer = conn->GetWriter();
     EA_IO_WriteUint32(writer, &count, 1, 0);
     PRec5* p = list->begin;

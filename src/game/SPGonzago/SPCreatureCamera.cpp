@@ -717,6 +717,12 @@ struct cCamView {
 // ---- items of slice s00d26790 end
 
 // ---- items of slice s00d27a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float g_169deb0;       // 0x0169deb0
+extern float g_169deb4;       // 0x0169deb4
+extern float g_169deb8;       // 0x0169deb8
+extern float g_169df44;       // 0x0169df44
+extern float g_169df48;       // 0x0169df48
+extern float g_169df4c;       // 0x0169df4c
 extern float g_169de9c;       // 0x0169de9c
 extern float g_169dea0;       // 0x0169dea0
 extern float g_169dea4;       // 0x0169dea4
@@ -1311,7 +1317,7 @@ struct MsgSource {
 struct MsgMap {
     char pad0[0x14];
     int32_t mSize;                       // +0x14
-    void Insert(void* out, const void* key, int color);  // 0x00cbae70
+    void Insert(void* out, const void* key, RbTrueTag_s00d2_8900 color);  // 0x00cbae70
 };
 bool IsLiveHandler(void* h);                       // 0x00d20e70
 HandlerProvider* GetHandlerProvider();             // 0x00b3d240
@@ -2604,18 +2610,19 @@ void cCamView::FUN_00d270a0(Vec3* pOut)
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
     Vec3 t;
-    t.x = *(float*)0x169deb0;
-    t.y = *(float*)0x169deb4;
-    t.z = *(float*)0x169deb8;
+    t.x = g_169deb0;
+    t.y = g_169deb4;
+    t.z = g_169deb8;
     pOut->x = t.x; pOut->y = t.y; pOut->z = t.z;
     if (mW260 & 2) {
-        pOut->x = mMat274.r0c0 * t.x + mMat274.r0c1 * t.y + mMat274.r0c2 * t.z;
-        pOut->y = mMat274.r1c0 * t.x + mMat274.r1c1 * t.y + mMat274.r1c2 * t.z;
-        pOut->z = mMat274.r2c0 * t.x + mMat274.r2c1 * t.y + mMat274.r2c2 * t.z;
+        float rx = mMat274.r0c0 * t.x + mMat274.r1c0 * t.y + mMat274.r2c0 * t.z;
+        float ry = mMat274.r0c1 * t.x + mMat274.r1c1 * t.y + mMat274.r2c1 * t.z;
+        float rz = mMat274.r0c2 * t.x + mMat274.r1c2 * t.y + mMat274.r2c2 * t.z;
+        pOut->x = rx; pOut->y = ry; pOut->z = rz;
     }
     float s = mF270;
-    pOut->x = pOut->x * s + mF264;
-    pOut->y = pOut->y * s + mF268;
+    pOut->x = s * pOut->x + mF264;
+    pOut->y = s * pOut->y + mF268;
     pOut->z = pOut->z * s + mF26c;
 }
 
@@ -2624,19 +2631,20 @@ void cCamView::FUN_00d271d0(Vec3* pOut)
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
-    float x = *(float*)0x169df44;
-    float y = *(float*)0x169df48;
-    float z = *(float*)0x169df4c;
+    float x = g_169df44;
+    float y = g_169df48;
+    float z = g_169df4c;
     pOut->x = x; pOut->y = y; pOut->z = z;
     if (mW260 & 2) {
-        pOut->x = mMat274.r0c0 * x + mMat274.r0c1 * y + mMat274.r0c2 * z;
-        pOut->y = mMat274.r1c0 * x + mMat274.r1c1 * y + mMat274.r1c2 * z;
-        pOut->z = mMat274.r2c0 * x + mMat274.r2c1 * y + mMat274.r2c2 * z;
+        float rx = mMat274.r0c0 * x + mMat274.r1c0 * y + mMat274.r2c0 * z;
+        float ry = mMat274.r0c1 * x + mMat274.r1c1 * y + mMat274.r2c1 * z;
+        float rz = mMat274.r0c2 * x + mMat274.r1c2 * y + mMat274.r2c2 * z;
+        pOut->x = rx; pOut->y = ry; pOut->z = rz;
     }
-    float s = mF270;
+    const float s = mF270;
     pOut->x = s * pOut->x;
     pOut->y = s * pOut->y;
-    pOut->z = s * pOut->z;
+    pOut->z = pOut->z * s;
 }
 
 // @ 0x00d272e0
@@ -3152,8 +3160,8 @@ bool CollectMessageHandlers(MsgSource* src, MsgMap* map)
                 if (h)
                     h->AddRefHandler();
                 void* out[2];
-                int32_t color = 0;
-                map->Insert(out, &key, color);
+                RbTrueTag_s00d2_8900 tag;
+                map->Insert(out, &key, tag);
                 if (h)
                     h->ReleaseHandler();
             }

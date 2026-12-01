@@ -1733,7 +1733,6 @@ Vec208* Vec208::Init(unsigned n, const void* alloc)
 {
     (void)alloc;
     char* p = n ? (char*)EA_Alloc(n * 0x208, "App", 0, 0, kAllocPath, 0xd1) : 0;
-    unsigned cnt = n;
     cap = p + n * 0x208;
     E208 v;
     v.a = -1;
@@ -1741,6 +1740,7 @@ Vec208* Vec208::Init(unsigned n, const void* alloc)
     begin = p;
     end = p;
     v.c = 0;
+    unsigned cnt = n;
     if (cnt > 0) {
         do {
             if (p)
@@ -1771,7 +1771,7 @@ VecC* VecC::Init(unsigned n, const void* alloc)
         if (p)
             *(E12*)p = zero;
     }
-    end = (char*)begin + bytes;
+    end = (char*)begin + n * 0xc;
     return this;
 }
 
