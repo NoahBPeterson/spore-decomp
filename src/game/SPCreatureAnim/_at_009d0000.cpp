@@ -1413,14 +1413,17 @@ void HostH::FUN_009d0b80()
 // @ 0x009d0c90
 float nSPCreatureAnimDynamics::getMaxBoneValue() const
 {
-    int n = (int)(m_activeBonesEnd - m_activeBones);
     float best = g_animEpsilon_014479b0;
+    // The original reads the active-bone range twice; keeping the two
+    // expressions separate reproduces its two loads of +0xbc / +0xc0.
+    int count = (int)(m_activeBonesEnd - m_activeBones);
+    int n = (int)(m_activeBonesEnd - m_activeBones);
+    (void)count;
     for (int i = 0; i < n; i++)
     {
         const AnimBone* bone = &m_skeleton->m_bones[m_activeBones[i]];
-        float v = bone->m_fieldAC;
-        if (v > best)
-            best = v;
+        if (bone->m_fieldAC > best)
+            best = bone->m_fieldAC;
     }
     return best;
 }
@@ -2261,10 +2264,10 @@ void PathSection::Setup(WaypointList* v, Waypoint* a, Waypoint* b)
 void PathSection::GetSlotDirection(float* outLen, float* outDir)
 {
     uint8_t* items = mOwner->mItems;
-    int i0 = mSlots->a * 0x108;
-    int i1 = mSlots->b * 0x108;
-    float dy = *(float*)(i0 + items) - *(float*)(i1 + items);
-    float dx = -(*(float*)(i0 + 4 + items) - *(float*)(i1 + 4 + items));
+    uint8_t* item0 = (uint8_t*)(mSlots->a * 0x108 + items);
+    uint8_t* item1 = (uint8_t*)(mSlots->b * 0x108 + items);
+    float dx = -(*(float*)(item0 + 4) - *(float*)(item1 + 4));
+    float dy = *(float*)item0 - *(float*)item1;
     outDir[1] = dy;
     outDir[0] = dx;
     outDir[2] = 0.0f;
@@ -3479,9 +3482,11 @@ void merge_sort_subcount(Step* first, Step* last, Step* buffer, GaitCmp1 cmp)
 
         if (n - h > 1) {
             ptrdiff_t q = (h + n) / 2;
-            merge_sort_subcount(mid, first + q, buffer + h, cmp);
-            merge_sort_subcount(first + q, last, buffer + q, cmp);
-            merge_by_subcount(mid, first + q, first + q, last, buffer + h, cmp);
+            Step* fq = first + q;
+            Step* bh = buffer + h;
+            merge_sort_subcount(mid, fq, bh, cmp);
+            merge_sort_subcount(fq, last, buffer + q, cmp);
+            merge_by_subcount(mid, fq, fq, last, bh, cmp);
         } else {
             *(buffer + h) = *mid;
         }
@@ -3509,9 +3514,11 @@ void merge_sort_key(Step* first, Step* last, Step* buffer, GaitCmp2 cmp)
 
         if (n - h > 1) {
             ptrdiff_t q = (h + n) / 2;
-            merge_sort_key(mid, first + q, buffer + h, cmp);
-            merge_sort_key(first + q, last, buffer + q, cmp);
-            merge_by_key(mid, first + q, first + q, last, buffer + h, cmp);
+            Step* fq = first + q;
+            Step* bh = buffer + h;
+            merge_sort_key(mid, fq, bh, cmp);
+            merge_sort_key(fq, last, buffer + q, cmp);
+            merge_by_key(mid, fq, fq, last, bh, cmp);
         } else {
             *(buffer + h) = *mid;
         }
@@ -3951,8 +3958,8 @@ void FUN_009dac20(Elem* first, Elem* middle, Elem* last, Compare cmp)
 void FUN_009daef0(Elem* first, Elem* last, int depth, Compare cmp)
 {
     while (((char*)last - (char*)first) / 0x104 > 0x1c && depth > 0) {
-        Elem* mid = (Elem*)((char*)first + ((char*)last - (char*)first) / 0x208 * 0x104);
-        Elem* med = FUN_009d8be0(first, mid, (Elem*)((char*)last - 0x104), cmp, cmp);
+        Elem* mid = first + (size_t)(last - first) / 2;
+        Elem* med = FUN_009d8be0(first, mid, (Elem*)((char*)last - sizeof(Elem)), cmp, cmp);
         Elem* cut = FUN_009da860(first, last, *med, cmp);
         --depth;
         FUN_009daef0(cut, last, depth, cmp);
@@ -4073,11 +4080,12 @@ Elem* Anim_s009d_a640::A330()
 // @ 0x009db3f0
 void Anim_s009d_a640::A3f0(void* vec, int count)
 {
-    int n = (*(int*)((char*)vec + 0xc0) - *(int*)((char*)vec + 0xbc)) >> 2;
+    Part* pv = (Part*)vec;
+    int n = (int)(pv->ids_end - pv->ids_begin);
     int last = (int)vec;
     for (int i = n - 1; i >= count; --i) {
-        last = *(int*)(*(int*)((char*)vec + 0xbc) + i * 4);
-        *(int*)((char*)vec + 0xc0) -= 4;
+        last = pv->ids_begin[i];
+        pv->ids_end -= 1;
     }
 
     Elem* e = A330();

@@ -35,3 +35,6 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?ItemCount@Track2_s009d_d6a0@@QAEHXZ  009dd6a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?SwapRecords@@YAXPAUS_s009d_9620@@0@Z  009d9f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A640@Anim_s009d_a640@@QAEXPAX@Z  009da640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?merge_sort_subcount@@YAXPAUStep@@00UGaitCmp1@@@Z  009d9120  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?merge_sort_key@@YAXPAUStep@@00UGaitCmp2@@@Z  009d92a0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?getMaxBoneValue@nSPCreatureAnimDynamics@@QBEMXZ  009d0c90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
