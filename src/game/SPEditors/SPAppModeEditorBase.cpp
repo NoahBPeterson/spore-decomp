@@ -2061,7 +2061,10 @@ virtual void s5();
 virtual void s6();
 virtual void s7();
 virtual void s8();
-               virtual bool Slot24(); };          // +0x24
+               virtual bool Slot24();                // +0x24
+virtual void s28();
+virtual void s2c();
+virtual void* GetName(); };                          // +0x30
 IAuth* __cdecl AuthManager();                     // 0x00607a60
 bool __cdecl MarkDirty(void* res);                // 0x006ad010
 struct Bits128_s0057_7130 { uint32_t w[4]; };
@@ -4170,10 +4173,11 @@ public:
 // ---- items of slice s005802f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void WStr_Format(void* out, const wchar_t* fmt, int value);   // 0x0041e050
 void GetPropertyAsText(void* list, uint32_t id, void* out);  // 0x006a1360
+extern "C" wchar_t gEmptyString16_s0058_02f0[];    // 0x01667bac
 void* FUN_00607a60();                              // AuthManager
 void  EA_IO_MakeFileNameValid(const wchar_t* src, wchar_t* dst, int flags);  // 0x00931250
 void  eastl_deallocate(void* p);                   // 0x00f47380
-extern "C" wchar_t* wcsncpy(wchar_t* dst, const wchar_t* src, size_t n);
+extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t* dst, const wchar_t* src, size_t n);
 namespace eastl {
 struct allocator_s0058_02f0 {};
 }
@@ -6908,6 +6912,8 @@ namespace eastl {
 template <typename T>
 class sp_vector_s005b_94b0 {
  public:
+  sp_vector_s005b_94b0() {}
+  sp_vector_s005b_94b0(T* b, T* e, T* c) : mpBegin(b), mpEnd(e), mpCapacity(c) {}
   T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2];
   ~sp_vector_s005b_94b0() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin); }
   int size() const { return (int)(mpEnd - mpBegin); }
@@ -8397,8 +8403,9 @@ bool cEditor::CanUseModel(const ResourceKeyRec* rec)
             bypass = true;
     }
     if (!bypass && result)
-        return true;
-    if (IsSpecialKey(&mpModel->mKey) || IsSpecialKey(&rec->mKey8))
+        return result;
+    bool special = IsSpecialKey(&mpModel->mKey) || IsSpecialKey(&rec->mKey8);
+    if (special)
         return true;
     return false;
 }
@@ -10723,6 +10730,7 @@ bool cAppModeEditorBase_s0057_bfb0::ExportPaintTheme(bool showDialog)
     if (!mEditorSaveModel || !skin)
         return false;
 
+    void* mesh = skin->mpMesh;
     eastl::string16_s0057_bfb0 path;
     cPaintThemeSource* source = GetPaintThemeSource();
     if (source) {
@@ -10750,7 +10758,8 @@ bool cAppModeEditorBase_s0057_bfb0::ExportPaintTheme(bool showDialog)
             skin->Rebuild2();
         }
 
-        return EditorUtils::ExportToXMFAndBlocks(mEditorSaveModel, mSaveLoadFactory ? mSaveLoadFactory->GetSkin(true) : 0, pathStr);
+        cSPEditorSkin* exportSkin = mSaveLoadFactory ? mSaveLoadFactory->GetSkin(true) : 0;
+        return EditorUtils::ExportToXMFAndBlocks(mEditorSaveModel, exportSkin, pathStr);
     }
     return false;
 }
@@ -11024,14 +11033,15 @@ void cAppModeEditorBase_s0057_d710::FUN_0057e220(float a, float b, void* block, 
 void cAppModeEditorBase_s0057_d710::FUN_0057e340(bool active)
 {
     mAnimatingCreatureActive = active;
+    int n = 0;
     if (mAnimCreatureManager) {
         void* creature = mAnimCreatureManager->GetCreature(mShadowViewer);
         if (creature && *(char**)((char*)creature + 0x17c)) {
             cSphereListItem* list = *(cSphereListItem**)(*(char**)((char*)creature + 0x17c) + 0x2c0);
             if (list) {
-                int n = (int)((list->mpEnd - list->mpBegin) / 0x14);
+                n = (int)((list->mpEnd - list->mpBegin) / 0x14);
                 if (n > 0) {
-                    int off = 0;
+                    unsigned off = 0;
                     do {
                         char* item = *(char**)&list->mpBegin[off + 0xc];
                         if (item) {
@@ -11039,16 +11049,19 @@ void cAppModeEditorBase_s0057_d710::FUN_0057e340(bool active)
                             if (iface) {
                                 typedef void (__cdecl *Fn)(void*, int, int, int);
                                 Fn fn = *(Fn*)(*(char**)iface + 0xc4);
-                                fn(item, active, active, 0);
+                                int flag = active;
+                                fn(item, flag, flag, 0);
                             }
                         }
                         off += 0x14;
                         --n;
                     } while (n != 0);
+                    n = active;   // written last: the loop's count keeps this slot (retail's [esp+0x10])
                 }
             }
         }
     }
+    n = active;   // the value also has to be live past the loop (retail reloads it into n)
     if (!active) {
         m70 = 0.0f;
     } else if (mD4) {
@@ -11057,7 +11070,7 @@ void cAppModeEditorBase_s0057_d710::FUN_0057e340(bool active)
     cEditorModel_s0057_d710* model = mEditorSaveModel;
     int* modelBegin = *(int**)((char*)model + 0x18);
     int  count = (int)((*(int**)((char*)model + 0x1c) - modelBegin));
-    int  n = count >> 2;
+    n = count >> 2;
     if (n > 0) {
         int i = 0;
         do {
@@ -11070,7 +11083,8 @@ void cAppModeEditorBase_s0057_d710::FUN_0057e340(bool active)
                 if (a && b) {
                     typedef void (__cdecl *Fn3)(void*, int, int, int);
                     Fn3 fn = *(Fn3*)(*(char**)b + 0xc4);
-                    fn(a, !active, !active, 0);
+                    int inv = !active;
+                    fn(a, inv, inv, 0);
                 }
                 (*(Fn0*)(*(char**)item + 8))(item);
             }
@@ -11726,20 +11740,22 @@ void FUN_005809a0()
 // @ 0x00580c10
 void FUN_00580c10(wchar_t* out)
 {
-    void* auth = FUN_00607a60();
-    typedef bool (__thiscall *IsOfflineFn)(void*);
-    IsOfflineFn isOffline = *(IsOfflineFn*)(*(char**)auth + 0x24);
-    if (isOffline(auth)) {
+    IAuth* auth = AuthManager();
+    if (auth->Slot24()) {
         wcsncpy(out, L"EditorOfflineUser", 0x100);
         return;
     }
+    void* vtbl = *(void**)auth;
     string16_s0058_02f0 name;
-    name.mpBegin = (wchar_t*)0x01667bac; name.mpEnd = (wchar_t*)0x01667bac; name.mpCapacity = (wchar_t*)0x01667bae;
+    name.mpBegin = gEmptyString16_s0058_02f0;
+    name.mpEnd = gEmptyString16_s0058_02f0;
     typedef void* (__thiscall *GetNameFn)(void*);
-    GetNameFn getName = *(GetNameFn*)(*(char**)auth + 0x30);
-    WStr_Format(&name, L"EditorUser_%hs", *(int*)getName(auth));
+    void* getFn = *(void**)((char*)vtbl + 0x30);
+    name.mpCapacity = (wchar_t*)((char*)gEmptyString16_s0058_02f0 + 2);
+    WStr_Format(&name, L"EditorUser_%hs", *(int*)((GetNameFn)getFn)(auth));
     EA_IO_MakeFileNameValid(name.mpBegin, out, 4);
-    if (((name.mpCapacity - name.mpBegin) & ~1) > 2 && name.mpBegin)
+    int bytes = (int)((char*)name.mpCapacity - (char*)name.mpBegin);
+    if ((bytes & ~1) > 2 && name.mpBegin)
         eastl_deallocate(name.mpBegin);
 }
 
@@ -14216,16 +14232,8 @@ int SP::cAppModeEditorBase::AddRef()
 // @ 0x005ba060
 namespace SP {
 cSPEditorManipulation56::cSPEditorManipulation56()
-: m1c(0) {
-  mBlock = 0;
-  mVec.mpBegin = 0;
-  mVec.mpEnd = 0;
-  mVec.mpCapacity = 0;
-  mV3c.x = 0.0f;
-  mV3c.y = 0.0f;
-  mV3c.z = 0.0f;
-  m89 = false;
-  m8a = false;
+: cSPEditorManipulationObject_s005b_94b0(), EA::RefCountVTemplate_s005b_94b0<int>(),
+  m1c(0), mBlock(0), mVec(0, 0, 0), mV3c(0.0f, 0.0f, 0.0f), m89(false), m8a(false) {
   mChangedObject = false;
 }
 }  // namespace SP
