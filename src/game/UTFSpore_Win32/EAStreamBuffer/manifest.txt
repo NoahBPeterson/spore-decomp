@@ -11,3 +11,5 @@
 ../src/game/UTFSpore_Win32/EAStreamBuffer.cpp  ??1StreamBuffer@IO@EA@@UAE@XZ  0093b5a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamBuffer.cpp  ?FlushWriteBuffer@StreamBuffer@IO@EA@@QAE_NXZ  0093af00  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamBuffer.cpp  ?SetBufferSizes@StreamBuffer@IO@EA@@QAE_NII@Z  0093af60  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStreamBuffer.cpp  ?Close@StreamBuffer@IO@EA@@UAE_NXZ  0093b450  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStreamBuffer.cpp  ?Write@StreamBuffer@IO@EA@@UAE_NPBXI@Z  0093b490  /O2 /MD /Gy /TP /Isrc/game/include

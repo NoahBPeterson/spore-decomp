@@ -36,7 +36,6 @@ struct HT {
     void   rehash(uint32 newBucketCount);                 // 0x6be8d0
     void   heapSiftDown(int, int, int, int);              // 0x6be980
 };
-void   FUN_006be690(uint32* first, uint32* last);   // 0x6be690
 void   FUN_006be6e0(uint32* first, uint32* last);   // 0x6be6e0
 void* FUN_006be730(uint32** a, uint32** b, uint32** c); // 0x6be730
 void   FUN_006be7c0(uint32* a, int first, int last, uint32 value); // 0x6be7c0
@@ -128,23 +127,21 @@ void HT::DoFreeNodes(uint32* buckets, uint32 count)
 }
 
 // @ 0x006be690
-void FUN_006be690(uint32* first, uint32* last)
+void FUN_006be690(HashNode** first, HashNode** last)
 {
-    uint32* p = first;
-    if (p != last) {
-        for (++p; p != last; ++p) {
-            uint32 v = *p;
-            uint32* q = p;
-            while (q != first) {
-                uint32 prev = q[-1];
-                if (*(uint32*)(prev + 0x14) < *(uint32*)(v + 0x14) ||
-                    (*(uint32*)(prev + 0x14) <= *(uint32*)(v + 0x14) &&
-                     *(uint32*)(prev + 0x10) <= *(uint32*)(v + 0x10)))
+    if (first != last) {
+        for (HashNode** current = first + 1; current != last; ++current) {
+            HashNode* node = *current;
+            HashNode** destination = current;
+            while (destination != first) {
+                HashNode* previous = destination[-1];
+                if (*reinterpret_cast<const uint64*>(&node->startLo) >=
+                    *reinterpret_cast<const uint64*>(&previous->startLo))
                     break;
-                *q = prev;
-                --q;
+                *destination = previous;
+                --destination;
             }
-            *q = v;
+            *destination = node;
         }
     }
 }
@@ -258,29 +255,25 @@ void HT::heapSiftDown(int, int, int, int)
 // @ 0x006bea90
 unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() const
 {
-    uint32* p = ((uint32 *)mIndex.mpBucketArray);
-    uint32 node = *p;
+    HashNode** p = reinterpret_cast<HashNode**>(mIndex.mpBucketArray);
+    HashNode* node = *p;
+    uint64 best = 0;
     if (node == 0) {
         ++p;
-        while (*p == 0) {
+        while (*p == 0)
             ++p;
-        }
         node = *p;
     }
-    uint32 count = mIndex.mnBucketCount;
+    const uint32 count = mIndex.mnBucketCount;
     _ReadWriteBarrier();
-    uint32 end = ((uint32 *)mIndex.mpBucketArray)[count];
-    uint64 best = 0;
+    HashNode* const end = reinterpret_cast<HashNode**>(mIndex.mpBucketArray)[count];
     while (node != end) {
-        uint64 v = *(uint64*)(node + 0x10) + (uint64)*(uint32*)(node + 0x18);
+        const uint64 v = *reinterpret_cast<const uint64*>(&node->startLo) + node->sizeLo;
         if (best < v)
             best = v;
-        node = *(uint32*)(node + 0x28);
-        while (node == 0) {
-            ++p;
-            node = *p;
-        }
-        end = ((uint32 *)mIndex.mpBucketArray)[mIndex.mnBucketCount];
+        node = node->next;
+        while (node == 0)
+            node = *++p;
     }
     return best;
 }
