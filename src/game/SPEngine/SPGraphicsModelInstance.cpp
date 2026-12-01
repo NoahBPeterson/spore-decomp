@@ -2019,8 +2019,9 @@ bool cModelInstance_s0073_a110::SetActive(int key, int groupIdx, bool animating,
 namespace SP {
 bool cModelInstance_s0073_a110::AdvanceBinding(cBinding_s0073_a110* b, float dt)
 {
+    const bool zero = false;
     cBlender* bl = b->mBlender;
-    if (bl != 0 && b->mActive) {
+    if (bl != (cBlender*)zero && b->mActive != zero) {
         if (mFlags8 & 0x20) {
             if (bl->AnyAnimating()) {
                 cBlender* c = b->mBlender;
@@ -3328,6 +3329,7 @@ RefPair* __cdecl copy_backward_ref(RefPair* first, RefPair* last, RefPair* resul
 void ModelInstanceAnim::SetAnimationGroupTransform(int idx, const cSPTransform_s0073_f320& t)
 {
     if (idx >= 0 && idx < (int)(mMeshesEnd - mMeshesBegin)) {
+        cSPTransform_s0073_f320 tmp;
         signed char m = mMeshesBegin[idx].mat;
         if (m >= 0) {
             Material& mat = mMaterials[m];
@@ -3335,7 +3337,6 @@ void ModelInstanceAnim::SetAnimationGroupTransform(int idx, const cSPTransform_s
             if (src.mScale == 1.0f && (src.mFlags & 6) == 0) {
                 mat.dst = t;
             } else {
-                cSPTransform_s0073_f320 tmp;
                 mat.dst = translateTransform(tmp, src, t);
             }
         }
@@ -4138,8 +4139,9 @@ void cMI::ConstructFromGameModelResource(char* src)
 // @ 0x00742f60
 AR* Map8::GetOrAdd(const int* key)
 {
-    RefPair8_s0074_2b30* r = LowerBound42dd00(mpBegin, mpEnd, key, flag);
-    if (r == mpEnd || *key < r->value) {
+    RefPair8_s0074_2b30* end = mpEnd;
+    RefPair8_s0074_2b30* r = LowerBound42dd00(mpBegin, end, key, flag);
+    if (r == end || *key < r->value) {
         AR def;
         RefPair8_s0074_2b30 tmp(*key, def);
         r = MapInsert(r, &tmp);

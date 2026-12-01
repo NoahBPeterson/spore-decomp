@@ -1169,6 +1169,8 @@ int ScaleMat(const Mat43In* src, Mat44Out* dst)
     dst->r[0][0] = src->r[0][0] * s;
     dst->r[0][1] = src->r[0][1] * s;
     dst->r[0][2] = src->r[0][2] * s;
+    // dst rows are 16-byte strides over the same 12 words: the r[1]/r[2] groups
+    // start at +0x10/+0x20, so this group order is the one retail emits
     dst->r[1][0] = src->r[1][0] * s;
     dst->r[1][1] = src->r[1][1] * s;
     dst->r[1][2] = src->r[1][2] * s;
