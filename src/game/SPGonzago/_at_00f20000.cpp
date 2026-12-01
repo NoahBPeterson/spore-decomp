@@ -923,7 +923,13 @@ struct Tray26360 {
 // @ 0x00f200c0
 float __cdecl FUN_00f200c0(uint32_t obj, int index)
 {
-    if (obj > 0x3a2511e) {
+    if (obj == 0x2399be55) {
+        switch (index) {
+        case 1: case 2: case 3: case 4: case 5: case 0xf: return 0.2f;
+        case 6: case 10: case 0xc: case 0xd: return 0.125f;
+        case 7: case 8: case 0x10: return 0.3f;
+        }
+    } else if (obj == 0x3a2511e || obj > 0x3a2511e) {
         if (obj == 0x2399be55) {
             switch (index) {
             case 1: case 2: case 3: case 4: case 5: case 0xf: return 0.2f;
@@ -938,25 +944,26 @@ float __cdecl FUN_00f200c0(uint32_t obj, int index)
             case 10: case 0xc: case 0xd: return 0.125f;
             }
         }
-    } else if (obj == 0x3a2511e) {
-        switch (index) {
-        case 1: case 2: case 3: case 4: case 5: case 0xf: return 2.5f;
-        case 6: return 1.5f;
-        case 7: case 8: case 0x10: return 5.0f;
-        case 0xb: case 0xe: return 10.0f;
-        }
-    } else if (obj != 0 && (obj == 0x18c88e4 || obj == 0x2a8fb3f)) {
-        switch (index) {
-        case 1: case 2: case 3: case 4: case 5: case 0xf: return 1.25f;
-        case 6: return 0.75f;
-        case 7: case 8: case 0x10: return 2.5f;
-        case 10: case 0xc: case 0xd: return 0.5f;
-        case 0xb: case 0xe: return 5.0f;
+    } else if (obj) {
+        if (obj == 0x3a2511e) {
+            switch (index) {
+            case 1: case 2: case 3: case 4: case 5: case 0xf: return 2.5f;
+            case 6: return 1.5f;
+            case 7: case 8: case 0x10: return 5.0f;
+            case 0xb: case 0xe: return 10.0f;
+            }
+        } else if (obj == 0x18c88e4 || obj == 0x2a8fb3f) {
+            switch (index) {
+            case 1: case 2: case 3: case 4: case 5: case 0xf: return 1.25f;
+            case 6: return 0.75f;
+            case 7: case 8: case 0x10: return 2.5f;
+            case 10: case 0xc: case 0xd: return 0.5f;
+            case 0xb: case 0xe: return 5.0f;
+            }
         }
     }
     return 1.0f;
 }
-
 // @ 0x00f20260
 void __cdecl FUN_00f20260(int a, int b, float c)
 {
@@ -1546,21 +1553,20 @@ void __cdecl FUN_00f217a0(EvtEntity* self)
 }
 
 // @ 0x00f217c0
-int __cdecl FUN_00f217c0(int* self)
+int __cdecl FUN_00f217c0(int* self, void* other)
 {
-    if (!self) return 0;
-    CombatList* h = (CombatList*)((V0c*)self)->q(0xce9f6639);
+    CombatList* h = 0;
+    if (self) h = (CombatList*)((V0c*)self)->q(0xce9f6639);
     if (!h) return 0;
     int n = h->GetCount();
     for (int i = 0; i < n; i++) {
         int* o = (int*)h->GetAt(i);
-        if (o) {
-            int r = (int)((Vb8P*)o)->q(0x3a25119);
-            if (r && *(int*)((char*)r + 0x134) == 0xc) {
-                int* q = (int*)sub_ac8fa0(*(void**)((char*)r + 0x148), g_evtPropKey_16c83cc, 0);
-                if (q == self) return r;
-            }
-        }
+        if (!o) continue;
+        int r = (int)((Vb8P*)o)->q(0x3a25119);
+        if (!r || *(int*)((char*)r + 0x134) != 0xc) continue;
+        void* obj = *(void**)((char*)r + 0x148);
+        if ((void*)sub_ac8fa0(obj, g_evtPropKey_16c83cc, 0) == other)
+            return r;
     }
     return 0;
 }

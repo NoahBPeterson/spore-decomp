@@ -6,13 +6,23 @@
 void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b,
                          const char* file, int line);
 void  __cdecl operator delete(void* p);
+void  __cdecl FUN_00f47380(void* p);
+extern "C" const char g_13ebb38[];
 
 struct E8  {
     float x, y;
     __forceinline E8& operator=(const E8& o) { x = o.x; y = o.y; return *this; }
 };
-struct E200 {
-    float a0, a1, a2, a3, a4, a5, a6, a7, a8;
+struct E200Head {
+    float f0, f1, f2;
+    __forceinline E200Head& operator=(const E200Head& o) {
+        f0 = o.f0; f1 = o.f1; f2 = o.f2;
+        return *this;
+    }
+};
+struct E200Body {
+    float f3, f4, f5, f6;
+    float f7, f8;
     int   i24;
     float b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10;
     int   i54;
@@ -23,17 +33,9 @@ struct E200 {
     float ab8, abc;
     int   ic0;
     char  cc4;
-    __forceinline E200& operator=(const E200& o)
-    {
-        a0 = o.a0;
-        a1 = o.a1;
-        a2 = o.a2;
-        a3 = o.a3;
-        a4 = o.a4;
-        a5 = o.a5;
-        a6 = o.a6;
-        a7 = o.a7;
-        a8 = o.a8;
+    __forceinline E200Body& operator=(const E200Body& o) {
+        f3 = o.f3; f4 = o.f4; f5 = o.f5; f6 = o.f6;
+        f7 = o.f7; f8 = o.f8;
         i24 = o.i24;
         b0 = o.b0;
         b1 = o.b1;
@@ -78,18 +80,31 @@ struct E200 {
         return *this;
     }
 };
-struct E40 { unsigned d[10]; };
-struct Ep200 { unsigned d[50]; };
-struct E28 { float f[9]; char c; char pad[3]; };
+struct E200 {
+    E200Head head;
+    E200Body body;
+    __forceinline E200& operator=(const E200& o)
+    {
+        head = o.head;
+        body = o.body;
+        return *this;
+    }
+};
+
 struct E48 { unsigned d[12]; };
 struct E16 { unsigned d[4]; };
+struct E400 { unsigned d[0x64]; };
+struct E40 { unsigned d[10]; };
+struct E28 { unsigned d[7]; };
 
 // generic vector of trivially-copyable elements
+const int kWords200 = (int)(sizeof(E200) / sizeof(int));
+
 struct Vec200 {
-    Ep200* begin;
-    Ep200* end;
-    Ep200* cap;
-    Ep200* erase(Ep200* first, Ep200* last);
+    E200* begin;
+    E200* end;
+    E200* cap;
+    E200* erase(E200* first, E200* last);
 };
 
 // 40-byte element vector (GlyphDisplayEntry)
@@ -185,51 +200,48 @@ void* __cdecl CopyR200(void** out, E200* first, E200* last, E200* result)
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// 0x00fb2ca0  fill(dst,count,src)
-// ---------------------------------------------------------------------------
 // @ 0x00fb2ca0
 void __cdecl Fill200(E200* dst, unsigned count, const E200* src)
 {
-    if (!count) return;
-    do {
-        if (dst) *dst = *src;
-        ++dst;
-        --count;
-    } while (count);
+    E200* p = dst;
+    for (; count > 0; --count, ++p)
+        if (p) *p = *src;
 }
 
 // ---------------------------------------------------------------------------
 // 0x00fb2e70  copy_backward over [first,last) into result
 // ---------------------------------------------------------------------------
 // @ 0x00fb2e70
-E200* __cdecl CopyB200(E200* first, E200* last, E200* dummy, E200* result)
+E200* __cdecl CopyB200(E200* first, E200* last, E200* result, E200* dummy)
 {
     (void)dummy;
-    E200* out = result;
-    while (first != last) {
-        if (result) *result = *first;
-        ++first;
-        ++result;
+    if (first != last) {
+        do {
+            if (result) *result = *first;
+            ++first;
+            ++result;
+        } while (first != last);
     }
-    return out;
+    return result;
 }
 
 // ---------------------------------------------------------------------------
-// 0x00fb3240  vector<E200>::erase
-// ---------------------------------------------------------------------------
-// @ 0x00fb3240
-Ep200* Vec200::erase(Ep200* first, Ep200* last)
+// @ 0x00fb3240   (__thiscall, callee pops the two pointer arguments)
+// @ 0x00fb3240   (__thiscall, callee pops the two pointer arguments)
+E200* Vec200::erase(E200* first, E200* last)
 {
-    Ep200* i = first;
-    Ep200* j = last;
-    while (j != end) {
-        *i = *j;
-        ++i;
-        ++j;
+    // The tail moves one 4-byte word at a time: retail copies an E200 here with
+    // rep movsd, so it does not go through E200::operator=.
+    E200* p = first;
+    for (E200* q = last; q != end; ++p, ++q) {
+        int* d = (int*)p;
+        const int* s = (const int*)q;
+        int n = kWords200;
+        do {
+            *d++ = *s++;
+        } while (--n);
     }
-    int n = (int)(last - first);
-    end = end + n;
+    end -= last - first;
     return first;
 }
 
@@ -390,15 +402,18 @@ void Mgr::remove(int id)
 // @ 0x00fb37d0
 void Vec48::reserve(unsigned n)
 {
-    unsigned have = (unsigned)(((char*)cap - (char*)begin) / sizeof(E48));
-    if (n <= have) return;
+    int space = (int)((char*)cap - (char*)begin);
+    int used = space / (int)sizeof(E48);
+    if (n <= (unsigned)used) return;
     E48* nb = n ? (E48*)EAAllocate(n * sizeof(E48), "Simulator", 0, 0,
-                                   (const char*)0x13ebb38, 0xd1) : 0;
+                                   g_13ebb38, 0xd1) : 0;
     E48* ne = CopyE48(begin, end, nb);
     if (begin && *(int*)((char*)begin - 4))
-        operator delete(begin);
-    end = nb + (unsigned)(((char*)end - (char*)begin) / sizeof(E48));
+        FUN_00f47380(begin);
+    space = (int)((char*)end - (char*)begin);
+    used = space / (int)sizeof(E48);
     begin = nb;
+    end = nb + used;
     cap = nb + n;
     (void)ne;
 }

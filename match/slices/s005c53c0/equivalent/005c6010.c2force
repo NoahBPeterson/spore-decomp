@@ -1,0 +1,2 @@
+# 0x005c6010: c2's choices that make cl 15.00 build retail's bytes from s005c53c0.cpp (tools/c2force/c2force.py)
+reg ?LoadDefinitionPart@cSPPalette@SP@@QAEXPAUKey@2@@Z parent ebp

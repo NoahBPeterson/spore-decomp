@@ -449,6 +449,7 @@ void FUN_00f235e0(int* ev, int* noun)
     float tmp[3];
     float* dp = FUN_0059aed0(tmp, &DAT_015ada7c,
                              ((Evt*)((Evt*)ev)->v08())->v30());
+
     float d0 = dp[0];
     float d1 = dp[1];
     float d2 = dp[2];
@@ -459,9 +460,10 @@ void FUN_00f235e0(int* ev, int* noun)
     float bb[6];
     float* q = ((Evt*)((char*)noun + 0xc0))->v6c(bb);
     V3f mm;
-    mm.x = (q[0] + q[3]) * 0.5f;
-    mm.y = (q[4] + q[1]) * 0.5f;
-    mm.z = (q[5] + q[2]) * 0.5f;
+    float* c = q + 3;
+    mm.x = (c[0] + q[0]) * 0.5f;
+    mm.y = (c[1] + q[1]) * 0.5f;
+    mm.z = (c[2] + q[2]) * 0.5f;
     tmp[0] = mm.x;
     tmp[1] = mm.y;
     tmp[2] = mm.z;

@@ -358,9 +358,9 @@ inline bool GetIntProperty(cPropertyList_s005c_6340* list, uint32_t id, int& val
 namespace SP {
 int cSPPalette_s005c_53c0::CountItems(cSPPalettePage_s005c_53c0* page, int* pOut)
 {
-  int n = (int)(page->mItemsEnd - page->mItemsBegin);
-  int total = 0;
   int unassigned = 0;
+  int total = 0;
+  int n = (int)(page->mItemsEnd - page->mItemsBegin);
   for (int i = 0; i < n; i++) {
     cSPPaletteItem_s005c_53c0* item = page->GetItem(i);
     if (item) {
@@ -380,16 +380,17 @@ int cSPPalette_s005c_53c0::CountItems(cSPPalettePage_s005c_53c0* page, int* pOut
 namespace SP {
 bool cSPPalette_s005c_53c0::AllItemsListed(cSPPalettePage_s005c_53c0* page, cSPPaletteCategory_s005c_53c0* cat)
 {
-  int nItems = (int)(page->mItemsEnd - page->mItemsBegin);
-  int nPages = (int)(cat->mPagesEnd - cat->mPagesBegin);
   int seen = 0;
   int fixed = 0;
+  int nPages = (int)(cat->mPagesEnd - cat->mPagesBegin);
+  int nItems = (int)(page->mItemsEnd - page->mItemsBegin);
   for (int i = 0; i < nItems; i++) {
     cSPPaletteItem_s005c_53c0* item = page->GetItem(i);
     if (!item)
       continue;
     seen++;
     Key* ik = &item->mItemKey;
+    bool listed = false;
     for (int j = 0; j < nPages; j++) {
       cSPPalettePage_s005c_53c0* other = cat->GetPage(j);
       if (other->m5c == 1) {
@@ -399,14 +400,18 @@ bool cSPPalette_s005c_53c0::AllItemsListed(cSPPalettePage_s005c_53c0* page, cSPP
           if (o && o->mItemKey.mInstance == ik->mInstance &&
               o->mItemKey.mType == ik->mType &&
               o->mItemKey.mGroup == ik->mGroup) {
-            item->Init(ik, -1, item->mThumbKey_Group);
-            fixed++;
-            goto nextItem;
+            listed = true;
+            break;
           }
         }
+        if (listed)
+          break;
       }
     }
-  nextItem:;
+    if (listed) {
+      item->Init(ik, -1, item->mThumbKey_Group);
+      fixed++;
+    }
   }
   return fixed == seen;
 }
@@ -458,31 +463,33 @@ void cSPPalette_s005c_53c0::AddCategory(cSPPaletteCategory_s005c_53c0* cat)
   if (!cat)
     return;
   uint32_t key = cat->mSortKey;
+  cSPPaletteCategory_s005c_53c0** it = mCats.mBegin;
   cSPPaletteCategory_s005c_53c0** end = mCats.mEnd;
-  for (cSPPaletteCategory_s005c_53c0** it = mCats.mBegin; it != end; ++it) {
+  if (it != end) do {
     cSPPaletteCategory_s005c_53c0* cur = *it;
     if (cur)
       cur->AddRef();
-    if (cur->mSortKey > key) {
-      cSPPaletteCategory_s005c_53c0* tmp = cat;
-      cat->AddRef();
-      CatVector* v = &mCats;
-      if (it == v->mEnd && v->mEnd != v->mCap) {
-        cSPPaletteCategory_s005c_53c0** slot = v->mEnd++;
-        if (slot) {
-          *slot = cat;
-          cat->AddRef();
-        }
-      } else {
-        v->InsertAux(it, &tmp);
-      }
-      if (tmp)
-        tmp->Release();
+    if (cur->mSortKey <= key) {
       cur->Release();
-      return;
+      continue;
     }
+    cSPPaletteCategory_s005c_53c0* tmp = cat;
+    cat->AddRef();
+    CatVector* v = &mCats;
+    if (it == v->mEnd && v->mEnd != v->mCap) {
+      cSPPaletteCategory_s005c_53c0** slot = v->mEnd++;
+      if (slot) {
+        *slot = cat;
+        cat->AddRef();
+      }
+    } else {
+      v->InsertAux(it, &tmp);
+    }
+    if (tmp)
+      tmp->Release();
     cur->Release();
-  }
+    return;
+  } while (++it != end);
   CatVector* v = &mCats;
   cSPPaletteCategory_s005c_53c0* tmp = cat;
   cat->AddRef();

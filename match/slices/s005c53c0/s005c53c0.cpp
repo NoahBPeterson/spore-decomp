@@ -384,8 +384,8 @@ void cSPPalette::LoadDefinitionPart(Key* defKey) {
       cSPPaletteCategory* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory();
       if (n) {
         n->AddRef();
-        n->Init(&catKey, m24);
         cat = n;
+        n->Init(&catKey, m24);
         if (!parent)
           AddCategory(n);
       }
