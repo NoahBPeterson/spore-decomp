@@ -513,18 +513,26 @@ void __thiscall SpinnerDrawable::CreateRenderables(UTFWin::RenderContext_s0098_6
 }
 }}  // namespace EA::UTFWinControls
 
+extern "C" char g_1444e90[];  // WinSpinner vtables
+extern "C" char g_1445060[];
+extern "C" char g_1444f40[];
+extern "C" char g_1444ee8[];
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x009873a0
 void* WinSpinner::Ctor()
 {
     WinSpinner* self = this;
     ((WinBase*)self)->ctor962a10();
-    *(void**)((char*)self + 0x20c) = (void*)0x1444e90;
+    *(void**)((char*)self + 0x20c) = g_1444e90;
+    _ReadWriteBarrier();
     unsigned char ff = 0xff;
     Sw*     sw  = (Sw*)((char*)self + 0x230);
     IWinSub* sub = (IWinSub*)((char*)self + 4);
-    *(void**)((char*)self) = (void*)0x1445060;
-    *(void**)((char*)self + 4) = (void*)0x1444f40;
-    *(void**)((char*)self + 0x20c) = (void*)0x1444ee8;
+    *(void**)((char*)self) = g_1445060;
+    *(void**)((char*)self + 4) = g_1444f40;
+    *(void**)((char*)self + 0x20c) = g_1444ee8;
     *(void**)((char*)self + 0x210) = 0;
     *(void**)((char*)self + 0x214) = 0;
     *(void**)((char*)self + 0x218) = (void*)0x100;
@@ -542,12 +550,7 @@ void* WinSpinner::Ctor()
     return self;
 }
 
-extern "C" char g_1445060[];  // WinSpinner vtables
-extern "C" char g_1444f40[];
-extern "C" char g_1444ee8[];
 extern "C" char g_13eb938[];
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 
 // @ 0x00987470
 void* WinSpinner::ScalarDtor(unsigned flags)
