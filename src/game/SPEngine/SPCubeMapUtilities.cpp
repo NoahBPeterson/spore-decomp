@@ -39,10 +39,11 @@ int __cdecl IndexToCoord_684c50(float* out, int n, int* c)
 // @ 0x00684ca0
 int __cdecl SP_WrapCubeFace(int n, uint32_t* face, uint32_t* x, int* y, int* u, int* v)
 {
-    uint32_t p = *face & 1;
+    uint32_t xv = *x;
+    uint32_t fc = *face;
+    uint32_t p = fc & 1;
     uint32_t q = p ^ 1;
     int s = p * -2 + 1;
-    uint32_t xv = *x;
     int ns = -s;
     if ((int)xv < 0) {
         *x = xv + n;

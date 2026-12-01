@@ -1,6 +1,6 @@
 0068dd10  176  Citizen init: thiscall Sub68dc00 with an 8-byte pair<iterator,bool> result and {key,f04} input pair; increments the returned node's mVal; equiv: PASS 513/600 valid, 75.9% cov
 0068de20  178  EncodeBit: full range-coder path reproduced from the disassembly; register/scheduling differences throughout
-0068dfd0  206  DecodeBit: full path reproduced; register/scheduling differences throughout
+0068dfd0  71   schedule: DecodeBit: full path reproduced; retail keeps f40 in a register, ours reloads it; c2force still 62 off
 0068e0c0  214  DecodeFinish: full path reproduced with a bool return (AL-only writes like the original); equiv: PASS 342/600 valid, 100% cov; register/scheduling differ
 0068e3b0  210  Coder::Read: buffer/external paths and GetManager loop present; scheduling/regalloc differ
 0068da70  29   name-callback thunk: forwards 4 args correctly, but cl emits a sibling tail-call where the original reorders args and returns [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in tail call vs return at ret#1]
