@@ -4,14 +4,12 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+#include "EA/Audio/System.h"
+using EA::Audio::System;
 
 // ---- items of slice s01156960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct System {
-    void* Alloc(int size, const char* name, int align, int flags);  // 0x112c820
-    void  Free(void* p, int flags);                                 // 0x112c850
-};
 void  FUN_01168580(void* p);                                    // 0x1168580
 void  FUN_011685b0(void* p, void* params);                      // 0x11685b0
 void  FUN_011596d0(void* dst, void* src);                       // 0x11596d0
