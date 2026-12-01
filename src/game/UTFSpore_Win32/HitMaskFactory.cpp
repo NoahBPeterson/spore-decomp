@@ -4,8 +4,10 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb938[];
+extern "C" char g_13ebb38[];
 extern "C" char g_13ef094[];
 extern "C" char g_13effa8[];
+extern "C" char g_13f2150[];
 extern "C" char g_1446894[];
 extern "C" char g_13ebcdc[];
 extern "C" char g_141a37c[];
@@ -22,6 +24,7 @@ extern "C" char g_14468e0[];
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+#include "eastl/vector.h"
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -89,14 +92,11 @@ const unsigned short* __cdecl FUN_00957080(const unsigned short* first, const un
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
-void* __cdecl operator_new(unsigned int, const char*, int, int, const char*, int); // 0xf473a0 (EASTL allocator.h form)
+extern "C" void* EASTL_allocator_allocate(unsigned int, const char*, int, int, const char*, int);
 void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 int* __cdecl _DoInsertValue_(void*, void*, int);          // 0x11e0744 memcpy thunk (vector DoInsertValue)
 void* __cdecl operator new(unsigned int, void* p) { return p; }
-struct UShortVec {
-    unsigned short* mpBegin;
-    unsigned short* mpEnd;
-    unsigned short* mpCapacity;
+struct UShortVec : eastl::VectorBase<unsigned short> {
     UShortVec& Assign(const UShortVec& x);   // 0x957160 (eastl operator=; a named method so the checker can find the symbol)
     void swap(UShortVec& x);                                                                 // 0x9573e0
     unsigned short* DoAllocateAndCopy(unsigned int n, const unsigned short* first, const unsigned short* last);   // 0x957110
@@ -213,8 +213,8 @@ void UShortVec::swap(UShortVec& x)
     if ((mpBegin && ((int*)mpBegin)[-1] == 0) || (x.mpBegin && ((int*)x.mpBegin)[-1] == 0)) {
         UShortVec temp;
         unsigned int n = (unsigned int)(mpEnd - mpBegin);
-        unsigned short* const pNew = n ? (unsigned short*)operator_new(n * 2, "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        unsigned short* const pNew = n ? static_cast<unsigned short*>(
+            EASTL_allocator_allocate(n * sizeof(unsigned short), g_13ebb38, 0, 0, g_13f2150, 0xd1)) : 0;
         unsigned short* const pCap = pNew + n;
         temp.mpBegin = pNew;
         temp.mpCapacity = pCap;
