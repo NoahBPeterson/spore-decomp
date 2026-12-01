@@ -130,7 +130,7 @@ struct cNodeList {
     uint32_t       mBucketCount;  // +0x08  (object +0x154)
     uint8_t        mPad0c[0x190 - 0x0c];
     void Ctor(const void* a, const void* b);                       // 0x00d2d5c0
-    cListIterator* Erase(cListIterator* it, cListNode* node, cListNode** out); // 0x00d2c9f0
+    cListIterator* Erase(cListIterator* out, cListNode* node, cListNode* bucket); // 0x00d2c9f0
 };
 
 struct cListNode {
@@ -247,6 +247,7 @@ struct IMessageListener { virtual void ml0(); };
 extern char g_vtbl_PA_Agg;                        // 0x14426a0
 extern char g_vtbl_cListenerBase;                 // 0x13eb384
 extern char g_vtbl_cContentValidationSummarizer;  // 0x13ec458
+extern float g_one;                               // 0x1485720 (1.0f)
 extern char g_vtbl_cSPUISpace;                    // 0x148bd60
 extern char g_vtbl_cSPUISpace38;                  // 0x148bd44
 extern char g_vtbl_cSPUISpace3c;                  // 0x148bd34
@@ -281,11 +282,11 @@ uint32_t* cTree::MapEntry(const uint32_t* pKey)
     cMapNode* node  = mEnd.mParent;
     cMapNode* found = &mEnd;
     while (node != 0) {
-        if (node->mKey < *pKey) {
-            node = node->mLeft;
-        } else {
+        if (!(node->mKey < *pKey)) {
             found = node;
             node = node->mRight;
+        } else {
+            node = node->mLeft;
         }
     }
     if (found != &mEnd && found->mKey <= *pKey) {
@@ -370,9 +371,10 @@ void cSPUISpace::Shutdown()
 
     if (mRewardUI != 0) {
         ((RewardUI*)mRewardUI)->Shutdown();
-        if (mRewardUI != 0) {
+        RewardUI* r = (RewardUI*)mRewardUI;
+        if (r != 0) {
             mRewardUI = 0;
-            vt_call0(mRewardUI, 4);
+            vt_call0(r, 4);
         }
     }
 
@@ -381,9 +383,12 @@ void cSPUISpace::Shutdown()
         mPosse = 0;
     }
 
-    if (m2dc != 0) {
-        m2dc = 0;
-        vt_call0(m2dc, 0x64);
+    {
+        void* p2dc = m2dc;
+        if (p2dc != 0) {
+            m2dc = 0;
+            vt_call0(p2dc, 0x64);
+        }
     }
 
     if (gpHudHost_016c7aa4->mValueD0 == 0) {
@@ -409,17 +414,19 @@ void cSPUISpace::Shutdown()
 
     if (mRainbow != 0) {
         ((Rainbow*)mRainbow)->Init();
-        if (mRainbow != 0) {
+        Rainbow* rb = (Rainbow*)mRainbow;
+        if (rb != 0) {
             mRainbow = 0;
-            vt_call0(mRainbow, 4);
+            vt_call0(rb, 4);
         }
     }
 
     if (mProgressBar != 0) {
         ((ProgressBar*)mProgressBar)->Clear();
-        if (mProgressBar != 0) {
+        ProgressBar* pb = (ProgressBar*)mProgressBar;
+        if (pb != 0) {
             mProgressBar = 0;
-            vt_call0(mProgressBar, 4);
+            vt_call0(pb, 4);
         }
     }
 
@@ -427,35 +434,42 @@ void cSPUISpace::Shutdown()
 
     if (mEffect140 != 0) {
         vt_call1i(mEffect140, 0x0c, 1);
-        if (mEffect140 != 0) {
+        void* e = mEffect140;
+        if (e != 0) {
             mEffect140 = 0;
-            vt_call0(mEffect140, 4);
+            vt_call0(e, 4);
         }
     }
     if (mEffect144 != 0) {
         vt_call1i(mEffect144, 0x0c, 1);
-        if (mEffect144 != 0) {
+        void* e = mEffect144;
+        if (e != 0) {
             mEffect144 = 0;
-            vt_call0(mEffect144, 4);
+            vt_call0(e, 4);
         }
     }
     if (m48 != 0) {
         vt_call1i(m48, 0x0c, 1);
-        if (m48 != 0) {
+        void* e = m48;
+        if (e != 0) {
             m48 = 0;
-            vt_call0(m48, 4);
+            vt_call0(e, 4);
         }
     }
-    if (m4c != 0) {
-        m4c = 0;
-        vt_call0(m4c, 0x64);
+    {
+        void* p4c = m4c;
+        if (p4c != 0) {
+            m4c = 0;
+            vt_call0(p4c, 0x64);
+        }
     }
     if (m50 != 0) {
         vt_call1i(m50, 0x0c, 1);
-    }
-    if (m50 != 0) {
-        m50 = 0;
-        vt_call0(m50, 4);
+        void* e = m50;
+        if (e != 0) {
+            m50 = 0;
+            vt_call0(e, 4);
+        }
     }
 
     m54 = 0;
@@ -470,21 +484,17 @@ void cSPUISpace::Shutdown()
                 node = *bucket;
             } while (node == 0);
         }
-        cListNode** end = mTable.mBuckets + mTable.mBucketCount;
-        while (node != *end) {
+        cListIterator next;
+        while (node != *(mTable.mBuckets + mTable.mBucketCount)) {
             void* data = node->mData;
             if (data != 0) {
                 cIconData* d = (cIconData*)data;
                 if (d->mpTarget != 0) {
-                    ((cIconTarget*)d->mpTarget)->mAlpha = 1.0f;
+                    ((cIconTarget*)d->mpTarget)->mAlpha = g_one;
                     d->mFlags &= ~0x800u;
                 }
             }
-            cListIterator it;
-            it.mNode = node;
-            it.mPrev = bucket;
-            cListNode* out = 0;
-            cListIterator* r = mTable.Erase(&it, node, &out);
+            cListIterator* r = mTable.Erase(&next, node, (cListNode*)bucket);
             node   = (cListNode*)r->mNode;
             bucket = (cListNode**)r->mPrev;
         }

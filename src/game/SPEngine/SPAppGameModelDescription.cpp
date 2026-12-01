@@ -302,7 +302,7 @@ struct AppProps {
 namespace SP {
 struct Vec20 { void* p0; void* p1; void* p2; void* p3; void* p4; };
 }
-extern "C" int __cdecl isdigit(int);
+extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);   // IAT 0x13cc4cc: isdigit
 extern const char* kVisibleCommands[];                   // 0x153d728
 extern const char* kDeformHandleCommands[];              // 0x153d678
 extern const char* kModelSplitterTypeCommands[];         // 0x153d7c8
@@ -416,7 +416,7 @@ virtual void v35();
     virtual char  v37(const char* s);   // +0x94
     virtual float v38(const char* s);   // +0x98
     virtual void  v39();                // +0x9c
-    virtual char  v40(const char* s);   // +0xa0
+    virtual uint32_t v40(const char* s);   // +0xa0
 };
 }
 }
@@ -469,7 +469,7 @@ void* VecAssignSplitter(void* out, void* a, void* b, void* c, void* d); // 0x76f
 void* VecInsertGroup(void* pos, void* first, unsigned bytes); // 0x11e0744
 namespace SP {
 struct Vec20_s007d_19c0 {
-    void* p0; void* p1; void* p2; void* p3; void* p4;
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc1; void* mAlloc2;
     Vec20_s007d_19c0* CopySplitControllerVector(const Vec20_s007d_19c0* src);   // 0x7d2580
     Vec20_s007d_19c0* CopyAnimationCurveVector(const Vec20_s007d_19c0* src);    // 0x7d2740
 };
@@ -481,6 +481,13 @@ namespace SP {
 extern char g_vtblDescDerived[];   // 0x1411f04
 }
 namespace SP {
+namespace EA { namespace Swarm {
+class cEffectsParser {
+public:
+    long long MapFindC(const char* s, int idx);   // 0x00a6ebd0
+};
+} }
+
 struct cGameModelDescription_s007d_19c0 {
     void*    vtbl;            // +0x00
     int      mRefCount;       // +0x04
@@ -503,7 +510,7 @@ struct cGameModelDescription_s007d_19c0 {
     uint8_t  mOverrideSet;    // +0x85
     uint8_t  pad86[2];        // +0x86
     uint32_t field88;         // +0x88
-    uint32_t field8c;         // +0x8c
+    EA::Swarm::cEffectsParser* mKernelParser;  // +0x8c
     cGameModelDescription_s007d_19c0(const cGameModelDescription_s007d_19c0* src);  // 0x7d2830
     ~cGameModelDescription_s007d_19c0();                                  // 0x7d0f60
 };
@@ -554,7 +561,9 @@ struct SVec_s007d_19c0 {
 };
 int  FindModelKernel(const char* name, int type);        // 0xa6ebd0
 struct cError_s007d_19c0 {
+    uint32_t m0, m1;
     cError_s007d_19c0(const char* fmt, ...);                            // 0x52df30 (cdecl ctor)
+    cError_s007d_19c0(const cError_s007d_19c0&);                        // dev only
 };
 struct cGameModelAlphaCommand : EA::ArgScript::cCommandBase_s007d_19c0 {
     SP::cGameModelState* mState;   // +0xc
@@ -1338,12 +1347,12 @@ void cGameModelDeformCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args
     const char** av = args.MainArguments(&count, 1, 0x7fffffff);
     for (int i = 0; i < count; ++i) {
         uint32_t v;
-        if (isdigit((unsigned char)av[i][0]))
+        if (g_13cc4cc_isdigit((unsigned char)av[i][0]))
             v = mParser->v40(av[i]);
         else
             v = EA::ArgScript::ParseEnum(av[i], kDeformHandleCommands);
+        uint32_t* end = (uint32_t*)mState->mDesc.mGroups.mpEnd;
         UVec* g = (UVec*)&mState->mDesc.mGroups;
-        uint32_t* end = g->mpEnd;
         if (end < g->mpCapacity) {
             g->mpEnd = end + 1;
             if (end) *end = v;
@@ -1357,18 +1366,22 @@ void cGameModelDeformCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args
 void cGameModelSplitterCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args)
 {
     const char** av = args.MainArguments(3);
-    int kernel = FindModelKernel(av[0], 0x10);
+    SP::cSplitController_s007d_19c0 sc;
+    sc.mKernel = (uint32_t)mState->mDesc.mKernelParser->MapFindC(av[0], 0x10);
+    int kernel = sc.mKernel;
     if (kernel < 0)
         throw cError_s007d_19c0("Unknown split model kernel: %s", av[0]);
-    SP::cSplitController_s007d_19c0 sc;
-    sc.mKernel = kernel;
     sc.mType  = (uint8_t)EA::ArgScript::ParseEnum(av[1], kModelSplitterTypeCommands);
     sc.mFuzzy = (uint8_t)EA::ArgScript::ParseEnum(av[2], kModelSplitterFuzzyModeCommands);
     SVec_s007d_19c0* v = (SVec_s007d_19c0*)&mState->mDesc.mModelSplitters;
     void* end = v->mpEnd;
     if (end < v->mpCapacity) {
         v->mpEnd = (char*)end + 8;
-        if (end) { *(uint32_t*)end = sc.mKernel; *((uint32_t*)end + 1) = ((uint32_t*)&sc)[1]; }
+        if (end) {
+            uint32_t second = ((uint32_t*)&sc)[1];
+            *(uint32_t*)end = (uint32_t)kernel;
+            *((uint32_t*)end + 1) = second;
+        }
     } else {
         v->DoInsertValue(end, &sc);
     }
@@ -1905,9 +1918,9 @@ void cGameModelEffectCommand_s007d_3930::Execute(EA::ArgScript::cArguments_s007d
 // @ 0x007d4300
 void __cdecl ReadDescription(void* stream, int version, SP::cGameModelDescription_s007d_3930* desc)
 {
-    int flags;
-    EA::IO::ReadInt32(stream, &flags, 1, 0);
-    desc->mFlags = (uint32_t)flags & 0x3f;
+    int value;
+    EA::IO::ReadInt32(stream, &value, 1, 0);
+    desc->mFlags = (uint32_t)value & 0x3f;
     EA::IO::ReadInt32(stream, (int32_t*)&desc->mSize, 1, 0);
     ((IStream_s007d_3930*)stream)->Read(&desc->mColourX, 0xc);
     EA::IO::ReadInt32(stream, (int32_t*)&desc->mAlpha, 1, 0);
@@ -1920,9 +1933,8 @@ void __cdecl ReadDescription(void* stream, int version, SP::cGameModelDescriptio
     sub_7d4190(stream, &desc->mSplitControllers);
     sub_53bc90(stream, &desc->mGroups);
 
-    int flagsToSet;
-    EA::IO::ReadInt32(stream, &flagsToSet, 1, 0);
-    desc->mFlagsToSet = (uint32_t)flagsToSet;
+    EA::IO::ReadInt32(stream, &value, 1, 0);
+    desc->mFlagsToSet = (uint32_t)value;
     ReadBytes(stream, &desc->mPickLevel, 1);
     ReadBytes(stream, &desc->mOverrideSet, 1);
 
