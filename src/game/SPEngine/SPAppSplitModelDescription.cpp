@@ -382,6 +382,9 @@ void cSafeDynamicKernelStorage::SetKernelType(int type)
     }
     switch (type) {
     case 0:
+        mKernelData = EAllocSwarm(0x10, "App", 0, 0, 0, 0);
+        mKernelDataVariation = EAllocSwarm(0x10, "App", 0, 0, 0, 0);
+        break;
     case 1:
         mKernelData = EAllocSwarm(0x10, "App", 0, 0, 0, 0);
         mKernelDataVariation = EAllocSwarm(0x10, "App", 0, 0, 0, 0);
@@ -444,8 +447,16 @@ void cSafeDynamicKernelStorage_s007e_06b0::Read(EA::IO::IStream_s007e_06b0* stre
 {
     EA::IO::ReadInt32(stream, (int32_t*)&mKernelType, 1, 0);
     SetKernelType(mKernelType);
+    // retail tests the type with an unsigned quantity (`sub eax,0 / je`, `sub eax,1 / je`, `sub eax,1 / jne`),
+    // so a negative type falls through to the end of the switch, as an unsigned can never reach 0, 1 or 2.
+    // (case 0 before case 1 is what makes cl compare with the `sub eax,0 / sub eax,1` chain.)
     switch (mKernelType) {
     case 0:
+        stream->ReadRegion(mKernelData, 0xc);
+        EA::IO::ReadInt32(stream, (int32_t*)((char*)mKernelData + 0xc), 1, 0);
+        stream->ReadRegion(mKernelDataVariation, 0xc);
+        EA::IO::ReadInt32(stream, (int32_t*)((char*)mKernelDataVariation + 0xc), 1, 0);
+        break;
     case 1:
         stream->ReadRegion(mKernelData, 0xc);
         EA::IO::ReadInt32(stream, (int32_t*)((char*)mKernelData + 0xc), 1, 0);

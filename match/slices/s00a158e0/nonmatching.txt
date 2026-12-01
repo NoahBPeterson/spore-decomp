@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00a158e0  735  complete; 4x-unrolled crossfade loop, register allocation differs; difftest PASS after fixing phase: it is uninitialized in the original, which with no channels stores the stale arg slot (node pointer) to node+0xe0, not 0
 00a15d40  241  complete; loop/spill layout (node param slot reused as position) differs
-00a15fb0  27  complete; store order of mActive vs clear args
-00a16020  238  complete; switch/xorps negate and register scheduling
+00a16020  22  schedule: complete; the sub-eax-N dispatch, the case 2 loop and the case 0 body match. Levers found: `float lv = -fld<float>(this,0x18); o->mLevel = lv + o->mLevel;` (a named temporary, not a folded expression) makes cl hoist `xor ebx,ebx` to the entry, which gives retail's `sub eax,ebx`, `mov byte [esi+0x24],bl`, `mov [..],ebx`, `cmp edi,ebx` and case 0; and `PtrVec* queue = &mQueue;` in case 2 reproduces that body. Left: case 1 (the `xorps` order and the hot-loop `mov edi,edi` align, plus retail's `mov eax,edi; sub eax,edi; push` zero-size pair on the no-loop path), and the tail wants `mov edx,[esi+0x2c]` before `mov ebx,[esi+0x28]`. `int zero = 0` locals, `x != 0` vs `x` tests and inlining `mCount = args[3]` do not move the zero-into-register choice. c2force: unforced bdiff 22, forced 19, oracle still differs; order directives refused.
 00a16550  668  complete; original uses hand-written SSE helper (mask local, maxps/sqrtps) not reproduced exactly
