@@ -31,6 +31,8 @@ extern "C" void H_f2d7e0();   // 0x00F2D7E0 element read (this+1 arg)
 extern "C" void H_f2e230();   // 0x00F2E230 Vec238::set_capacity
 extern "C" void H_f2e5d0();   // 0x00F2E5D0 Vec238::Insert(pos,value)
 extern "C" void H_f2e750();   // 0x00F2E750 copy range (3 args cdecl)
+extern "C" void H_f2e330();   // 0x00F2E330 move range backward (3 args cdecl)
+extern "C" void H_dfedb0();   // 0x00DFEDB0 element assign (this+1 arg)
 extern "C" void H_f2ee50();   // 0x00F2EE50 Vec27e0::set_capacity
 extern "C" void H_f2efe0();   // 0x00F2EFE0 Vec534::clear
 extern "C" void H_f2f3a0();   // 0x00F2F3A0 Vec27e0 insert
@@ -133,26 +135,25 @@ E534* V534::Insert(E534* position, const E534& value)
         E534* pValue = (E534*)&value;
         if (pValue >= position && pValue < mpEnd) ++pValue;
         if (mpEnd) ((TC1)H_dff130)(mpEnd, (E534*)mpEnd - 1);
-        for (E534* p = mpEnd - 1; p > position; --p)
-            ((TC1)H_dff130)(p, p - 1);
-        ((TC1)H_dff130)(position, pValue);
+        ((void(__cdecl*)(void*, void*, void*))H_f2e330)(position, (E534*)mpEnd - 1, mpEnd);
+        E534* pInserted = (E534*)((void*(__thiscall*)(void*, void*))H_dfedb0)(position, pValue);
         ++mpEnd;
-        return position;
+        return pInserted;
     }
-    unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+    E534* pOldBegin = mpBegin;
+    unsigned nPrevSize = (unsigned)(mpEnd - pOldBegin);
     unsigned nNewSize = nPrevSize ? nPrevSize * 2 : 1;
     E534* pNewData = nNewSize ? (E534*)EA_Alloc(nNewSize * 0x534, "Simulator", 0, 0,
                                                 "allocator.h", 0xd1) : 0;
-    void* p1 = ((void*(__cdecl*)(void*, void*, void*))H_f2e750)(mpBegin, position, pNewData);
-    ((void(__cdecl*)(void*, void*, void*))H_f2d010)(mpBegin, position, pNewData);
+    void* p1 = ((void*(__cdecl*)(void*, void*, void*))H_f2e750)(pOldBegin, position, pNewData);
+    ((void(__cdecl*)(void*, void*, void*))H_f2d010)(pOldBegin, position, pNewData);
     if (p1) ((TC1)H_dff130)(p1, (void*)&value);
     E534* p2 = (E534*)((void*(__cdecl*)(void*, void*, void*))H_f2e750)(position, mpEnd, (char*)p1 + 0x534);
     ((void(__cdecl*)(void*, void*, void*))H_f2d010)(position, mpEnd, (char*)p1 + 0x534);
-    if (mpBegin && ((int*)mpBegin)[-1]) EA_Delete(mpBegin);
+    if (pOldBegin && ((int*)pOldBegin)[-1]) EA_Delete(pOldBegin);
     mpBegin = pNewData;
     mpEnd = p2;
     mpCapacity = pNewData + nNewSize;
-    return position;
 }
 
 // ---------------------------------------------------------------- 0x238
@@ -398,7 +399,8 @@ void FUN_00f2f1b0(VObj* owner, V238* vec)
     vec->Clear();
     unsigned count = 0;
     VObj* s = owner->V20();
-    ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(s->V18(), &count, 1, 0);
+    void* w = s->V18();
+    ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(w, &count, 1, 0);
     ((TC1i)H_f2e230)(vec, count);
     for (unsigned i = 0; i < count; ++i) {
         char tmp[0x234];
@@ -446,10 +448,11 @@ void FUN_00f2f4f0(VObj* owner, V534* vec)
 // @ 0x00F2F5E0  V27e0 deserialize loop
 void FUN_00f2f5e0(VObj* owner, V27e0* vec)
 {
-    V27e0_Erase(vec, 0, vec->mpBegin, vec->mpEnd);
+    ((int(__thiscall*)(V27e0*, E27e0*, E27e0*))V27e0_Erase)(vec, vec->mpBegin, vec->mpEnd);
     unsigned count = 0;
     VObj* s = owner->V20();
-    ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(s->V18(), &count, 1, 0);
+    void* w = s->V18();
+    ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(w, &count, 1, 0);
     ((TC1i)H_f2ee50)(vec, count);
     for (unsigned i = 0; i < count; ++i) {
         char tmp[0x27e0];
@@ -473,7 +476,8 @@ void FUN_00f2f6c0(VObj* owner, V27e8* vec)
     V27e8_Erase(vec, 0, vec->mpBegin, vec->mpEnd);
     unsigned count = 0;
     VObj* s = owner->V20();
-    ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(s->V18(), &count, 1, 0);
+    void* w = s->V18();
+    ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(w, &count, 1, 0);
     vec->set_capacity(count);
     for (unsigned i = 0; i < count; ++i) {
         char tmp[0x27e8];

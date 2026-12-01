@@ -45,8 +45,8 @@ bool  __fastcall FUN_00f25680(void* self);              // 0x00f25680
 bool  __fastcall FUN_00f25670(void* self);              // 0x00f25670
 bool  __fastcall FUN_00f25720(void* self);              // 0x00f25720
 void* __fastcall FUN_00f3e8a0(void* pool, int, int idx);        // 0x00f3e8a0 (thiscall, ret 4)
-void  __fastcall FUN_00f25190(void* self, int, void*, void*);   // 0x00f25190 (ret 8)
-void  __fastcall FUN_00f28b80(void* self, int, void*);          // 0x00f28b80 (ret 4)
+struct TFn_00f25190 { void __thiscall f(int, void*, void*); };          // 0x00f25190 (ret 8)
+struct TFn_00f28b80 { void __thiscall f(int, void*); };                 // 0x00f28b80 (ret 4)
 void  __fastcall FUN_0081b650(void* menu, int, int item, int flag);  // 0x0081b650 (thiscall, ret 8)
 void  __cdecl SPUIHelpers_CreateImageFromResource(void*, int*, int, unsigned, unsigned); // 0x00806230
 int*  __fastcall FUN_00ac20d0(int* self, int, int count, void* allocator);  // 0x00ac20d0 (ret 8)
@@ -540,14 +540,15 @@ void FUN_00ec7b90(void* owner, int* desc)
 {
     int kind = desc[0];
     if (kind == 2) {
-        StageSet* stage = (StageSet*)FUN_00f3e8a0(*(void**)((char*)g_16c7aa4 + 0x74), 0, desc[1]);
+        StageSet* set = *(StageSet**)((char*)g_16c7aa4 + 0x74);
+        StageSet* stage = (StageSet*)FUN_00f3e8a0(set, 0, desc[1]);
         void*       res = 0, * flag = 0;
-        FUN_00f25190(stage, 0, &res, &flag);
+        ((TFn_00f25190*)stage)->f(0, &res, &flag);
         WideString name;
         name.begin = (unsigned short*)0x1667bac;
         name.end   = (unsigned short*)0x1667bac;
         name.cap   = (unsigned short*)0x1667bae;
-        FUN_00f28b80(stage, 0, &name);
+        ((TFn_00f28b80*)stage)->f(0, &name);
         int img = 0;
         SPUIHelpers_CreateImageFromResource(&res, &img, 0, 0xffffffffu, 0xffffffffu);
         FUN_00ec7770(owner, 0, (void*)img, 2, (const wchar_t*)name.begin);

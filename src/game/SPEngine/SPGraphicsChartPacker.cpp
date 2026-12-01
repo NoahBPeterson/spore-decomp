@@ -36,10 +36,18 @@ struct cClusterRect_s006d_eee0 {
     float mLinearScale;    // +0x30
 
     cClusterRect_s006d_eee0() {}
-    cClusterRect_s006d_eee0(const cClusterRect_s006d_eee0& o)
-        : mStartIndices(o.mStartIndices), mEndIndices(o.mEndIndices), mArea(o.mArea),
-          mMeshIndex(o.mMeshIndex), mMinUV(o.mMinUV), mMaxUV(o.mMaxUV), mTexBound(o.mTexBound),
-          mAreaWeight(o.mAreaWeight), mRectID(o.mRectID), mLinearScale(o.mLinearScale) {}
+    cClusterRect_s006d_eee0(const cClusterRect_s006d_eee0& o) {
+        mStartIndices = o.mStartIndices;
+        mEndIndices   = o.mEndIndices;
+        mArea         = o.mArea;
+        mMeshIndex    = o.mMeshIndex;
+        mMinUV.x = o.mMinUV.x; mMinUV.y = o.mMinUV.y;
+        mMaxUV.x = o.mMaxUV.x; mMaxUV.y = o.mMaxUV.y;
+        mTexBound.x = o.mTexBound.x; mTexBound.y = o.mTexBound.y;
+        mAreaWeight   = o.mAreaWeight;
+        mRectID       = o.mRectID;
+        mLinearScale  = o.mLinearScale;
+    }
 };
 }
 struct cRectAreaSort {
@@ -1549,35 +1557,29 @@ void ChartSet::FillVertices(int* list)
 {
     int* self = (int*)this;
     *(char*)self = 1;
-    *(int*)((char*)self + 0x230) = 0;
+    *(float*)((char*)self + 0x230) = 0;
     ((ChartBase41*)((char*)self + 4))->FUN_0041ebe0(list);
     ((Elem16VecMem*)((char*)self + 0x18))->Resize((list[1] - *list) >> 2);
-    int i = 0;
     int n = list[1] - *list >> 2;
-    if (0 < n) {
-        int off = 0;
-        do {
-            int r = FUN_0071ddc0(*(int*)(*list + i * 4), 8, 1, 2, 0xe);
-            if (-1 < r) {
-                int model = *(int*)(*(int*)(*list + i * 4) + 8);
-                int* dst = (int*)(*(int*)((char*)self + 0x18) + off);
-                int src = model + 0x10 + r * 0x20;
-                dst[0] = *(int*)(model + 0x10 + r * 0x20);
-                dst[1] = *(int*)(src + 4);
-                *(uint16_t*)(dst + 2) = *(uint16_t*)(src + 8);
-                *(uint16_t*)((char*)dst + 10) = *(uint16_t*)(src + 10);
-                void* oldRef = (void*)dst[3];
-                void* newRef = *(void**)(src + 0xc);
-                if (newRef != oldRef) {
-                    if (newRef)
-                        (*(void(**)(void*))newRef)(newRef);
-                    dst[3] = (int)newRef;
-                    if (oldRef)
-                        (*(void(**)(void*))((int*)oldRef)[1])(oldRef);
-                }
+    for (int i = 0; i < n; i++) {
+        int r = FUN_0071ddc0(*(int*)(*list + i * 4), 8, 1, 2, 0xe);
+        if (-1 < r) {
+            int model = *(int*)(*(int*)(*list + i * 4) + 8);
+            int* dst = (int*)(*(int*)((char*)self + 0x18) + i * 0x10);
+            int src = model + 0x10 + r * 0x20;
+            dst[0] = *(int*)src;
+            dst[1] = *(int*)(src + 4);
+            *(uint16_t*)(dst + 2) = *(uint16_t*)(src + 8);
+            *(uint16_t*)((char*)dst + 10) = *(uint16_t*)(src + 10);
+            void* oldRef = (void*)dst[3];
+            void* newRef = *(void**)(src + 0xc);
+            if (newRef != oldRef) {
+                if (newRef)
+                    (*(void(**)(void*))newRef)(newRef);
+                dst[3] = (int)newRef;
+                if (oldRef)
+                    (*(void(**)(void*))((int*)oldRef)[1])(oldRef);
             }
-            off = off + 0x10;
-            i = i + 1;
-        } while (i < n);
+        }
     }
 }
