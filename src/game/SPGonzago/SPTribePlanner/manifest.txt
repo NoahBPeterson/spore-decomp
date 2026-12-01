@@ -30,3 +30,4 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce09b0@@YAMPAUcTribePlannerContext@@@Z  00ce09b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce1060@@YA_NPAUcTribePlannerContext@@HHHHPAIPAUcPlanRecord@@@Z  00ce1060  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce0b60@@YA_NPAUWorkerList@@H@Z  00ce0b60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce1130@@YA_NPAUcTribePlannerContext@@HHHHPAIPAUcPlanRecord@@@Z  00ce1130  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
