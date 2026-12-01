@@ -3,5 +3,5 @@
 00c222f0 292 profile 3-word copy addressing + bool locals spilled to stack vs registers (379 vs 346)
 00c22470 115 early 'return true' block inline vs trailing; p1 register ebp vs ebx (188 vs 184)
 00c22560 233 switch case blocks laid out inline vs trailing + local init/call-arg setup reordered (344 vs 268)
-00c22ae0 239 large multi-branch codegen not byte-reproducible (340 vs 337)
+00c22ae0  236  schedule: cSPCreatureBase::FUN_00c22ae0; the full multi-branch body is reconstructed but cl schedules the independent blocks in a different order (340 vs 337 bytes). c2force forces the register map (t200/pAgent) yet 50 bytes / 39 rdiff remain and one order directive is refused, so the difference is not just c2's choices. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00c22e30 114 stimuli-owner base register ecx vs esi + early-return block placement (153 vs 161)
