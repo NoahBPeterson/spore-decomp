@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s0082acb0/s0082acb0.cpp  ?AllocateNewBlock@StackAlloc@@QAEXPAUBookmark@@@Z  0082b0d0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2
