@@ -1,4 +1,4 @@
-00807880  36  complete: CreateImageWindow - resource-key pack + ImageDrawable/Window composition; only the v[2]/v[3] int->float store schedule differs; equiv: WEAK 248 valid inputs, 15.8% coverage (early-return path dominates)
+00807880 schedule: complete CreateImageWindow; only the int->float Rect stores land before the vt[0x60] vtable loads (retail: after) plus retail's shrink-wrap tail cl folds away
 00807a50  244 complete; button-drawable selection/register schedule differs
 00807cb0  93  complete; register/scheduling differences
 00807f50  252 complete; rotation switch/register differences; thiscall layout fixed (ecx=self, stack a,b), rotation helpers get ecx=b, and the abs tests use x87 fabs (no XMM clobber); slice/hybrid equiv PASS 400 valid, 100.0% coverage; replay PASS

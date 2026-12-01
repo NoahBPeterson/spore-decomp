@@ -1964,7 +1964,7 @@ char FUN_00806a60(W_s0080_68d0* w, void* layout, int id, int param4)
 }
 
 // @ 0x00806aa0
-char FUN_00806aa0(W_s0080_68d0* w, int idx)
+char FUN_00806aa0(W_s0080_68d0* w, int idx, int img)
 {
     if (w == 0) return 0;
     W_s0080_68d0* d = (W_s0080_68d0*)w->va8();
@@ -1974,7 +1974,7 @@ char FUN_00806aa0(W_s0080_68d0* w, int idx)
     if (idx < 0 || idx >= 8) idx = 0;
     void* cur = sd->Pick(idx);
     if (cur != (void*)w) {
-        sd->SetImageIcon(idx, w);
+        sd->SetImageIcon(idx, (void*)img);
         w->v90();
     }
     return 1;
@@ -1986,8 +1986,12 @@ char FUN_00806b20(W_s0080_68d0* w, int param2, int param3)
     if (w == 0 || param3 == 0) return 0;
     W_s0080_68d0* d = (W_s0080_68d0*)w->va8();
     if (d == 0) return 0;
-    StdDraw* sd = (StdDraw*)d->m0c(0x53eb526);
-    if (sd == 0) return 0;
+    StdDraw* sd = 0;
+    {
+        void* p = d->m0c(0x53eb526);
+        if (p == 0) return 0;
+        sd = (StdDraw*)p;
+    }
     int count = param3;
     int tmp = 8;
     int* arr;
@@ -2253,15 +2257,13 @@ char DestroyRolloverFrame(W_s0080_68d0* w)
 void RemoveWindowCallback(W_s0080_68d0* w, int cb)
 {
     if (w == 0 || cb == 0) return;
-    W_s0080_68d0* it = (W_s0080_68d0*)w->m10c(0);
-    if (it == 0) return;
-    for (;;) {
-        void* h = (void*)(*(void*(__thiscall**)(void*, int))VSlot(it, 0xc))(it, 0x4a61af2);
-        if (h != 0 && *(int*)((char*)h + 0xc) == cb) break;
-        it = (W_s0080_68d0*)w->m10c(it);
-        if (it == 0) return;
+    for (W_s0080_68d0* it = (W_s0080_68d0*)w->m10c(0); it != 0; it = (W_s0080_68d0*)w->m10c(it)) {
+        void* h = (void*)it->m0c(0x4a61af2);
+        if (h != 0 && *(int*)((char*)h + 0xc) == cb) {
+            w->m108(it);
+            return;
+        }
     }
-    w->m108(it);
 }
 
 // @ 0x00807600
