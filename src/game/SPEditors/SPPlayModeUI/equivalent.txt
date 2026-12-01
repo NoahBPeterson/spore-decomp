@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPEditors/SPPlayModeUI.cpp  ?Init@cSPPlayModeUI_s0063_54c0@SP@@QAE_NPAVcAppModeEditorBase_s0063_54c0@2@PAVcSPPlayMode_s0063_54c0@2@@Z  006358c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

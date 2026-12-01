@@ -285,9 +285,8 @@ extern "C" void MixBlockCross(int n, float g0, float g1, float* acc,
                               float* e, float* f, float* g, float* out, float* out2)
 {
     for (int i = 0; i < n; ++i) {
-        float gi = g[i];
-        out[i] = (1.0f - gi) * g0 * e[i] + gi * g1 * f[i] + acc[i];
-        out2[i] = (1.0f - gi) * e[i] + gi * f[i];
+        out[i] = (1.0f - g[i]) * g0 * e[i] + g[i] * g1 * f[i] + acc[i];
+        out2[i] = (1.0f - g[i]) * e[i] + g[i] * f[i];
     }
 }
 

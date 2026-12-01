@@ -43,7 +43,7 @@ class HELPER_CMpegLayer3B {
 public:
     // |x|^(4/3) for the escape values
     void ComputePow43(int n, const int16_t* vals, float* out);       // 0x01143E70 (thiscall, ret 0xc)
-    uint16_t GetBitsB(int n);                                        // 0x01134A60 (thiscall, ret 4)
+    int GetBitsB(int n);                                             // 0x01134A60 (thiscall, ret 4)
 
     // decoder entry points (same object; the retail class is the layer-III decoder)
     int SetGranuleInfo(unsigned v);                                  // 0x0115CBB0 (ret 4)
@@ -371,7 +371,7 @@ int HELPER_CMpegLayer3B::DecodeFrame(int* chanOffsets)
     SetGranuleInfo(hdr);
 
     char small[12];
-    char a10[2304];
+    __declspec(align(16)) char a10[2304];
     char a3610[4608];
     char a2410[2304];
     char a1b10[2304];

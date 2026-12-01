@@ -119,10 +119,9 @@ bool HELPER_CMpegLayer3B::GetSideInfo(int gr)
                 mBitCount -= 4;
             }
         }
-        if (mNumChannels != 0) {
-            GrInfo* gi = (GrInfo*)((char*)&mGrInfo[0][0] + gr * 0x18);
-            int bitsLimit = 0x18;
-            for (int ch = 0; ch < mNumChannels; ch++) {
+        GrInfo* gi = (GrInfo*)((char*)&mGrInfo[0][0] + gr * 0x18);
+        int bitsLimit = 0x18;
+        for (int ch = 0; ch < mNumChannels; ch++) {
                 gi->part2_3_length = (uint16_t)GetBitsB(0xc);
                 if (mBitCount <= bitsLimit) {
                     int bits = bitsLimit;
@@ -180,7 +179,6 @@ bool HELPER_CMpegLayer3B::GetSideInfo(int gr)
                 mCache <<= 0x19;
                 mBitCount -= 0x19;
                 gi = (GrInfo*)((char*)gi + 0x30);    // channel stride (mGrInfo[ch][gr])
-            }
         }
         return true;
     }
@@ -241,7 +239,7 @@ bool HELPER_CMpegLayer3B::GetSideInfo(int gr)
 void HELPER_CMpegLayer3B::GetScaleFactorsA(int ch, int gr, uint8_t* out)
 {
     unsigned int widths[4];              // bit width of each of the four sections
-    uint8_t version = mVersion;
+    unsigned int version = mVersion;
     int groupSet;
 
     widths[1] = 0;
@@ -249,8 +247,7 @@ void HELPER_CMpegLayer3B::GetScaleFactorsA(int ch, int gr, uint8_t* out)
     widths[3] = 0;
     widths[0] = 0;
 
-    int idx = gr + ch * 2;
-    GrInfo* g = &mGrInfo[0][0] + idx;
+    GrInfo* g = &mGrInfo[ch][gr];
     unsigned int b = g->scalefac_compress;
     int layout = 0;
 
@@ -283,7 +280,7 @@ void HELPER_CMpegLayer3B::GetScaleFactorsA(int ch, int gr, uint8_t* out)
             layout = 1;
             widths[2] = b & 3;
             widths[3] = 0;
-        } else if (b <= 0x1ff) {
+        } else if (b < 0x200) {
             unsigned int n = b - 500;
             unsigned int d = 3;
             widths[0] = n / d;
@@ -299,41 +296,41 @@ void HELPER_CMpegLayer3B::GetScaleFactorsA(int ch, int gr, uint8_t* out)
     if ((version == 1 || version == 3) && ch == 1) {
         b = b >> 1;
         if (b < 0xb4) {
-            unsigned int d36 = 0x24;
             unsigned int d6 = 6;
-            widths[0] = b / d36;
-            widths[1] = (b % d36) / d6;
-            widths[2] = (b % d36) % d6;
+            widths[0] = b / 36;
+            widths[1] = (b % 36) / d6;
+            widths[2] = (b % 36) % d6;
+            widths[3] = 0;
+            g->pre_flag = 0;
             layout = 3;
         } else if (b < 0xf4) {
             widths[0] = ((b + 0xc) >> 4) & 3;
             widths[1] = ((b - 4) >> 2) & 3;
             widths[2] = b & 3;
+            widths[3] = 0;
+            g->pre_flag = 0;
             layout = 4;
-        } else if (b <= 0xfe) {
+        } else if (b < 0xff) {
             unsigned int n = b - 0xf4;
             unsigned int d = 3;
             widths[0] = n / d;
             widths[1] = n % d;
             widths[2] = 0;
-            layout = 5;
-        }
-        if (layout != 0) {
             widths[3] = 0;
             g->pre_flag = 0;
+            layout = 5;
         }
     }
 
     memset(out, 0, 0x2d);
-    const uint8_t* glen = g_huffGroupLenB + (groupSet + layout * 3) * 4;
     int pos = 0;
+    const uint8_t* glen = g_huffGroupLenB + (groupSet + layout * 3) * 4;
     for (unsigned int sec = 0; sec < 4; sec++) {
-        unsigned int n = glen[sec];
-        for (unsigned int k = 0; k < n; k++) {
-            uint8_t v = 0;
-            if (widths[sec] != 0)
-                v = (uint8_t)GetBitsB(widths[sec]);
-            out[pos] = v;
+        for (unsigned int k = 0; k < glen[sec]; k++) {
+            unsigned int v = widths[sec];
+            if (v != 0)
+                v = GetBitsB(v);
+            out[pos] = (uint8_t)v;
             pos++;
         }
     }
