@@ -390,8 +390,7 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
         if (p == end)
             return -1;
         if (*p == ']') {
-            p++;
-            if (p == end)
+            if (++p == end)
                 return -1;
             if (*p != '>') {
                 p--;
@@ -406,7 +405,7 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
         if (p == end)
             return -1;
         if (((const byte*)parser)[0x4c + *p] == 10)
-            p++;
+            ++p;
         *out = p;
         return 7;
     case 10:
@@ -450,11 +449,10 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
     }
 
     if (p != end) {
-        int rem = (int)(end - p);
         do {
             switch (((const byte*)parser)[0x4c + *p]) {
             case 5:
-                if (rem < 2) {
+                if (end - p < 2) {
                     *out = p;
                     return 6;
                 }
@@ -463,10 +461,9 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
                     return 6;
                 }
                 p += 2;
-                rem -= 2;
                 break;
             case 6:
-                if (rem < 3) {
+                if (end - p < 3) {
                     *out = p;
                     return 6;
                 }
@@ -475,10 +472,9 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
                     return 6;
                 }
                 p += 3;
-                rem -= 3;
                 break;
             case 7:
-                if (rem < 4) {
+                if (end - p < 4) {
                     *out = p;
                     return 6;
                 }
@@ -487,7 +483,6 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
                     return 6;
                 }
                 p += 4;
-                rem -= 4;
                 break;
             case 0:
             case 1:
@@ -499,7 +494,6 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
                 return 6;
             default:
                 p++;
-                rem--;
                 break;
             }
         } while (p != end);
