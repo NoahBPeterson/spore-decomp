@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ?CreateNewCachedDataStream@INetFileCache_s0094_7d50@Internet@EA@@QAE_NPAPAUIStreamV@IO@3@@Z  009484e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/INetFileCache.cpp  ?GetNewCacheFileName@INetFileCache_s0094_7d50@Internet@EA@@QAE_NHHPAUwstr16@@@Z  009485f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/INetFileCache.cpp  ?SetCacheDirectory@INetFileCache_s0094_7d50@Internet@EA@@QAE_NPB_W@Z  00948400  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
