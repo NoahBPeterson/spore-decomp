@@ -4922,24 +4922,22 @@ NOINLINE void FUN_00cd49d0(char* a, char* b, char* src)
         return;
     if (!(*(int(__fastcall**)(char*))(*(int*)src + 8))(src))
         return;
-    if (!a) {
-        if (!b)
-            return;
-        int* v = (int*)(b + 0x40);
+    if (a) {
+        int n = 0;
+        int* v = (int*)(*(void*(__fastcall**)(char*))(*(int*)a + 0x90))(a);
         int* it = (int*)v[0];
         if (it == (int*)v[1])
             return;
-        int n = 0;
         do {
             int obj = *it;
             char* sp = (char*)(*(void*(__fastcall**)(char*))(*(int*)src + 8))(src);
             float* pf5 = (float*)(*(void*(__fastcall**)(char*))(*(int*)sp + 0x2c))(sp);
             float* pf6 = (float*)(*(void*(__fastcall**)(char*))(*(int*)(obj + 0xc0) + 0x2c))((char*)obj + 0xc0);
-            float e0 = pf6[0] - pf5[0];
-            float e1 = pf6[1] - pf5[1];
-            float e2 = pf6[2] - pf5[2];
-            float d = (e1 * e1 + e2 * e2) + e0 * e0;
-            if (!(d > g_14774d0)) {
+            float d2 = pf6[2] - pf5[2];
+            float d1 = pf6[1] - pf5[1];
+            float d0 = pf6[0] - pf5[0];
+            float s12 = (d2 * d2 + d1 * d1) + d0 * d0;
+            if (!(s12 > g_14774d0)) {
                 FUN_00cd3ff0(n, (void*)(obj + 0xc0));
                 ++n;
             }
@@ -4948,21 +4946,23 @@ NOINLINE void FUN_00cd49d0(char* a, char* b, char* src)
         return;
     }
     {
-        int* v = (int*)(*(void*(__fastcall**)(char*))(*(int*)a + 0x90))(a);
+        if (!b)
+            return;
+        int n = 0;
+        int* v = (int*)(b + 0x40);
         int* it = (int*)v[0];
         if (it == (int*)v[1])
             return;
-        int n = 0;
         do {
             int obj = *it;
             char* sp = (char*)(*(void*(__fastcall**)(char*))(*(int*)src + 8))(src);
             float* pf5 = (float*)(*(void*(__fastcall**)(char*))(*(int*)sp + 0x2c))(sp);
             float* pf6 = (float*)(*(void*(__fastcall**)(char*))(*(int*)(obj + 0xc0) + 0x2c))((char*)obj + 0xc0);
-            float e0 = pf6[0] - pf5[0];
-            float e1 = pf6[1] - pf5[1];
-            float e2 = pf6[2] - pf5[2];
-            float d = (e1 * e1 + e2 * e2) + e0 * e0;
-            if (!(d > g_14774d0)) {
+            float d0 = pf6[0] - pf5[0];
+            float d1 = pf6[1] - pf5[1];
+            float d2 = pf6[2] - pf5[2];
+            float s12 = (d2 * d2 + d1 * d1) + d0 * d0;
+            if (!(s12 > g_14774d0)) {
                 FUN_00cd3ff0(n, (void*)(obj + 0xc0));
                 ++n;
             }
@@ -5436,10 +5436,10 @@ void* SP_FindClosest(const TribeVec* v, const cSPVector3_s00cd_5550* pos, TribeP
 // @ 0x00cd58d0
 void WriteSTLSequenceT(Stream* s, unsigned char* vec)
 {
+    StreamInner* inner = s->Get_20();
     unsigned char* begin = *(unsigned char**)vec;
     unsigned char* end = *(unsigned char**)(vec + 4);
     uint32_t n = (uint32_t)((end - begin) >> 4);
-    StreamInner* inner = s->Get_20();
     EA_IO_WriteUint32(inner->Write_18(), &n, 1, 0);
     unsigned char* p = begin;
     while (p != end) {

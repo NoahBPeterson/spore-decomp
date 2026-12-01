@@ -285,12 +285,12 @@ NOINLINE void FUN_00cd45c0(char* self, int flags)
     CSub* sel = (CSub*)VTHIS(self, 0xac);
     if (!sel)
         return;
-    if (bl) {
+    if (bl)
         sel->m04 |= 8;
-        sel->m5c = (uint8_t)((self[0x6e] == 0) ? 2 : 1);
-    } else {
+    else
         sel->m04 &= 0xfffffff7u;
-    }
+    if (bl)
+        sel->m5c = (uint8_t)((self[0x6e] == 0) ? 2 : 1);
     if (!child)
         return;
     if ((*(int(__thiscall**)(char*))(*(int*)child + 0x20))(child) != 0x629bafe)
@@ -305,8 +305,9 @@ NOINLINE void FUN_00cd45c0(char* self, int flags)
     do {
         CTrackNode* n = (CTrackNode*)*it;
         CSub* s = &n->mSub;
+        CSub* t = s;
         if (VTHIS0(s, 0xac)) {
-            CSub* t = (CSub*)VTHIS0(s, 0xac);
+            t = (CSub*)VTHIS0(s, 0xac);
             t->m5c = sel->m5c;
             CSub* q = (CSub*)VTHIS0(s, 0xac);
             uint32_t* pf = &q->m04;

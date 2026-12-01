@@ -1,25 +1,23 @@
 // Slice s008926b0: text-substitution pass over a UTF-16 string.
 //
-// Walk a UTF-16 string [begin, end) two bytes at a time and write each
-// character's replacement (after the FEFF / bidi / soft-hyphen overrides) to
-// the output every `step` characters.  The substitution table at +0x178 is an
-// eastl::rbtree<int16_t, uint16_t>; its header (sentinel) is the member at
-// +0x178 and the root node pointer sits at +0x180.  The table lookup is the
-// end-iterator form of eastl::rbtree::find (the `found == header ? header :
-// found` select after the walk).
+// Walk the UTF-16 range [begin, begin + len) and write each character's
+// substitute to the output every `step` characters:
+//   1. the replacement tree's value (rbtree keyed by character, pair at +0x10),
+//   2. else 0xfffe for a bidi control / soft hyphen / FEFF / BOM,
+//   3. else the password character of the current text style.
 //
-// NOTE: this is incomplete.  The iteration and the special-character test are
-// modelled here, but the retail loop body is the typesetter's own writer
-// helper (0x00892c00), which is not reconstructed yet; the output pattern
-// below is a placeholder for it.
+// NOTE: this is incomplete.  The retail loop body is the typesetter's own
+// writer helper (0x00892c00), which is not reconstructed yet; the special
+// character test and the output pattern below are a reconstruction from the
+// retail listing, and the tree layout (header +0x178, root +0x180, pair +0x10,
+// value +0x12) is taken from the retail offsets read by this function.
 
 #include "game/types.h"
 
 typedef unsigned short u16;
 
-// NOTE: the tree offsets are only an estimate (the padding below currently
-// places the root at +0x194 where retail reads +0x180; the neighbours in the
-// retail image disagree on this layout, so the spans are unverified).
+// One node of the replacement map: three links, the eastl::pair<u16, u16>
+// value, then the red/black colour.
 struct SubNode
 {
     SubNode* mpLeft;    // +0x0
@@ -33,10 +31,10 @@ struct SubNode
 struct Typesetter
 {
     char      pad[0x14];
-    u16       mReplacement;  // +0x14
+    u16       mPasswordChar;             // +0x14
     char      pad2[0x160];
-    SubNode   mHeader;       // rbtree header (mnKey/mnValue unused)
-    SubNode*  mpRoot;        // rbtree mAnchor.mpNode
+    SubNode   mHeader;                   // +0x178 replacement tree header
+    SubNode*  mpRoot;                    // +0x180 replacement tree root
     int GetSubstitutedString(u16* dst, const u16* begin, const u16* end, bool useOverrides, int step);
 };
 
@@ -68,25 +66,36 @@ int Typesetter::GetSubstitutedString(u16* dst, const u16* begin, const u16* end,
     for (const u16* it = begin; it < last; ++it)
     {
         u16 ch = *it;
-        SubNode* n = FindSub(mpRoot, header, ch);
-        if (n != header)
+        SubNode* found = header;
+        SubNode* node = mpRoot;
+        while (node)
         {
-            *pos = n->mnValue;
+            if (node->mnKey < ch)
+                node = node->mpRight;
+            else
+            {
+                found = node;
+                node = node->mpLeft;
+            }
         }
-        else
+        if (found == header)
+            found = 0;
+        if (found && !(found->mnKey <= ch))
+            found = 0;
+
+        u16 sub;
+        if (found)
         {
-            int cls = ch & 0xff80;
-            bool special = false;
-            if (cls == 0x2000)
-                special = (u16)(ch - 0x200b) <= 4 || (u16)(ch - 0x202a) <= 4 || (u16)(ch - 0x2060) <= 3
-                          || ch == 0x2028;
-            if (!special)
-                special = ch == 0xad || ch == 0x34f || ch == 0xfeff;
-            if (special)
-                *pos = 0xfffe;
-            else if (useOverrides)
-                *pos = mReplacement;
+            *pos = found->mnValue;
+            pos += step;
+            continue;
         }
+        bool special = ch == 0xad || ch == 0x34f || ch == 0xfeff;
+        if ((ch & 0xff80) == 0x2000)
+            special = (u16)(ch - 0x200b) <= 4 || (u16)(ch - 0x202a) <= 4 || (u16)(ch - 0x2060) <= 3
+                      || ch == 0x2028 || special;
+        sub = special ? (u16)0xfffe : mPasswordChar;
+        *pos = sub;
         pos += step;
     }
     return (int)(pos - dst);

@@ -91,7 +91,7 @@ public:
     uint32_t m18c;             // +0x18c
     uint32_t m190;             // +0x190
     uint8_t  m194[4];          // +0x194
-    uint8_t  m198[0x40];       // +0x198 cInterfaceState subobject
+    void*    m198;             // +0x198 pointer to the cInterfaceState-owned object
     void**   m1d8;             // +0x1d8 vector begin
     void**   m1dc;             // +0x1dc vector end
 };
@@ -293,8 +293,10 @@ void* __thiscall cContentValidationSummarizer::FUN_00de0a90(void* pOuter, uint8_
 void __thiscall cGalaxyGameEntryImpl::FUN_00de0ae0(uint32_t arg)
 {
     void* pAudio = FUN_00a206f0();
-    uint32_t v = 0;
-    if (pAudio != 0)
+    uint32_t v;
+    if (pAudio == 0)
+        v = 0;
+    else
         v = ((uint32_t(__thiscall*)(void*))VFN(pAudio, 0x20))(pAudio);
 
     pAudio = FUN_00a206f0();
@@ -503,9 +505,11 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0f90()
     }
 
     void* pAudio = FUN_00a206f0();
-    uint32_t v = 0;
+    uint32_t v;
     if (pAudio != 0)
         v = ((uint32_t(__thiscall*)(void*))VFN(pAudio, 0x20))(pAudio);
+    else
+        v = 0;
 
     pAudio = FUN_00a206f0();
     if (pAudio != 0) {
