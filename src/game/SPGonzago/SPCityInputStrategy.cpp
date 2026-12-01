@@ -50,6 +50,10 @@ void* __cdecl FUN_00b30d70();                                     // 0x00b30d70
 void* __cdecl FUN_00b3d300();                                     // 0x00b3d300
 void* __cdecl FUN_00b3d280();                                     // 0x00b3d280
 u8    __cdecl FUN_00ac0730(void* a, void* b);                     // 0x00ac0730
+struct CityElemKey;
+struct CityElemCompare {
+    bool operator()(CityElemKey* a, CityElemKey* b) const;         // 0x00ac0730
+};
 void* __cdecl FUN_00b3d230();                                     // 0x00b3d230
 void  __cdecl FUN_00d12fc0();                                     // 0x00d12fc0
 void  __cdecl FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e);    // 0x00571db0
@@ -1150,31 +1154,31 @@ void __cdecl FUN_00cf11b0(void** param_1, void** param_2)
 }
 
 // @ 0x00cf1280
-void** __cdecl FUN_00cf1280(void** param_1, void** param_2, void** param_3)
+void** __cdecl FUN_00cf1280(void** param_1, void** param_2, void** param_3,
+                            CityElemCompare compare)
 {
-    u8 r = FUN_00ac0730(*param_1 ? (void*)((u8*)*param_1 + 0x34) : 0,
-                        *param_2 ? (void*)((u8*)*param_2 + 0x34) : 0);
-    if (r)
+    if (compare((CityElemKey*)(*param_1 ? (void*)((u8*)*param_1 + 0x34) : 0),
+                (CityElemKey*)(*param_2 ? (void*)((u8*)*param_2 + 0x34) : 0)))
     {
-        if (FUN_00ac0730(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0,
-                         *param_2 ? (void*)((u8*)*param_2 + 0x34) : 0))
+        if (compare((CityElemKey*)(*param_2 ? (void*)((u8*)*param_2 + 0x34) : 0),
+                    (CityElemKey*)(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0)))
         {
             return param_2;
         }
-        if (FUN_00ac0730(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0,
-                         *param_1 ? (void*)((u8*)*param_1 + 0x34) : 0))
+        if (compare((CityElemKey*)(*param_1 ? (void*)((u8*)*param_1 + 0x34) : 0),
+                    (CityElemKey*)(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0)))
         {
             return param_3;
         }
         return param_1;
     }
-    if (FUN_00ac0730(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0,
-                     *param_1 ? (void*)((u8*)*param_1 + 0x34) : 0))
+    if (compare((CityElemKey*)(*param_1 ? (void*)((u8*)*param_1 + 0x34) : 0),
+                (CityElemKey*)(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0)))
     {
         return param_1;
     }
-    if (FUN_00ac0730(*param_2 ? (void*)((u8*)*param_2 + 0x34) : 0,
-                     *param_3 ? (void*)((u8*)*param_3 + 0x34) : 0))
+    if (compare((CityElemKey*)(*param_2 ? (void*)((u8*)*param_2 + 0x34) : 0),
+                (CityElemKey*)(*param_3 ? (void*)((u8*)*param_3 + 0x34) : 0)))
     {
         return param_3;
     }
@@ -1182,15 +1186,17 @@ void** __cdecl FUN_00cf1280(void** param_1, void** param_2, void** param_3)
 }
 
 // @ 0x00cf1380
-void __cdecl FUN_00cf1380(void** param_1, i32 param_2, i32 param_3, void* param_4)
+void __cdecl FUN_00cf1380(void** param_1, i32 param_2, i32 param_3, void* param_4,
+                          CityElemCompare compare)
 {
     i32 iVar4 = param_3;
-    while (param_2 < iVar4)
+    i32 iParent = (iVar4 - 1) >> 1;
+    if (iVar4 > param_2)
     {
-        i32 iParent = (iVar4 - 1) >> 1;
-        void* at = param_1[iParent];
-        u8 less = FUN_00ac0730(at ? (void*)((u8*)at + 0x34) : 0,
-                               param_4 ? (void*)((u8*)param_4 + 0x34) : 0);
+        do
+        {
+        u8 less = compare((CityElemKey*)(param_1[iParent] ? (void*)((u8*)param_1[iParent] + 0x34) : 0),
+                          (CityElemKey*)(param_4 ? (void*)((u8*)param_4 + 0x34) : 0));
         if (!less)
             break;
         void* a = param_1[iParent];
@@ -1204,6 +1210,8 @@ void __cdecl FUN_00cf1380(void** param_1, i32 param_2, i32 param_3, void* param_
                 Release(b);
         }
         iVar4 = iParent;
+        iParent = (iVar4 - 1) >> 1;
+        } while (iVar4 > param_2);
     }
     void* b = param_1[iVar4];
     if (param_4 != b)
@@ -1217,6 +1225,44 @@ void __cdecl FUN_00cf1380(void** param_1, i32 param_2, i32 param_3, void* param_
     if (param_4)
         Release(param_4);
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 struct Obj80_cf1440 { void FUN_00d12fc0(); };   // 0x00d12fc0 (thiscall)
 
@@ -1643,9 +1689,6 @@ struct CityElemRef {
     ~CityElemRef() { if (mpObject) mpObject->Release(); }
     operator CityElem*() const { return mpObject; }
 };
-struct CityElemCompare {
-    bool operator()(CityElemKey* a, CityElemKey* b);  // 0x00ac0730
-};
 
 // @ 0x00cf2010
 namespace SP {
@@ -1913,29 +1956,36 @@ void CityInputStrategy_s00cf_2fd0::ToggleCityBanning()
 void CityInputStrategy_s00cf_2fd0::Func_CF30B0(void* target, Vec3_s00cf_2fd0 pos, int flag)
 {
     VehVec& sel = mSelected;
-    if (sel.mpBegin != sel.mpEnd) {
-        int count = (int)(sel.mpEnd - sel.mpBegin);
-        if (count > 1) {
-            GetPathManager()->NextStamp();
-            if (!(pos.x == g_banDefaultPos.x && pos.y == g_banDefaultPos.y
-                  && pos.z == g_banDefaultPos.z))
-                SortVehicles(sel.mpBegin, sel.mpEnd, pos);
-        }
-        // the index qualifier is 1 for the first ten vehicles of the group, 2 for the rest
-        if (flag == 6) {
-            for (int i = 0; i < count; ++i) {
-                sel.mpBegin[i]->Func_CAC0E0(pos, (i >= 10) + 1);
-                sel.mpBegin[i]->SetTimer(0);
-            }
-        } else {
-            for (int i = 0; i < count; ++i) {
-                sel.mpBegin[i]->Func_CAC000(target, flag, (i >= 10) + 1);
-                sel.mpBegin[i]->SetTimer(0);
-            }
-        }
-        sel.erase(sel.mpBegin, sel.mpEnd);
+    if (sel.mpBegin == sel.mpEnd)
+        return;
+    int count = (int)(sel.mpEnd - sel.mpBegin);
+    if (count > 1) {
+        GetPathManager()->NextStamp();
+        if (!(pos.x == g_banDefaultPos.x && pos.y == g_banDefaultPos.y
+              && pos.z == g_banDefaultPos.z))
+            SortVehicles(sel.mpBegin, sel.mpEnd, pos);
     }
+    if (flag == 6) {
+        for (int i = 0; i < count; ++i) {
+            sel.mpBegin[i]->Func_CAC0E0(pos, (i >= 10) + 1);
+            sel.mpBegin[i]->SetTimer(0);
+        }
+    } else {
+        for (int i = 0; i < count; ++i) {
+            sel.mpBegin[i]->Func_CAC000(target, flag, (i >= 10) + 1);
+            sel.mpBegin[i]->SetTimer(0);
+        }
+    }
+    sel.erase(sel.mpBegin, sel.mpEnd);
 }
+
+
+
+
+
+
+
+
 
 // @ 0x00cf31f0
 bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
