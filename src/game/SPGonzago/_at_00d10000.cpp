@@ -749,10 +749,10 @@ void __cdecl FUN_00d1f250(void** arr, uint32_t count)
         RCObj* p = (RCObj*)arr[i];
         if (p != 0) {
             arr[i] = 0;
-            int n = p->mRef;
-            p->mRef = --n;
+            int n = (*static_cast<volatile int*>(&p->mRef) += -1);
             if (n == 0) {
                 p->mRef = 1;
+                _ReadWriteBarrier();
                 p->vf0(1);
             }
         }
