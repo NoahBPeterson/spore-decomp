@@ -161,8 +161,8 @@ struct cSPTutorialText : RC23 {
     void Unload();            // 0xad75c0
 };
 
-struct cViewer {
-    u32 pad[0x174 / 4];
+struct cViewer : RC23 {
+    u32 pad[(0x174 - 4) / 4];
     cViewer();                // 0x7c3f70
     void Init(int);           // 0x7c4dd0
     void Destroy();           // 0x7c3ba0
@@ -391,7 +391,6 @@ public:
 };
 class cGameCinematicsCameraController {
 public:
-    u32 mPad0; u32 mPad1;
     RC01 mRC;
     int AddRef() { return mRC.AddRef(); }
     int Release() { return mRC.Release(); }
@@ -425,7 +424,7 @@ public:
     bool mEscExitDisabled;                   // +0x2b
     int mStatus;                             // +0x2c
     float mDuration;                         // +0x30
-    float mWaitSecs;                         // +0x34
+    float mOpenState;                        // +0x34  pdb: mOpenState (padded to this ctor's 8-byte op)
     bool mWaiting;                           // +0x38
     bool mUseRealTime;                       // +0x39
     bool mWaitingForContinue;                // +0x3a
@@ -433,7 +432,7 @@ public:
     bool mForceStateSwitch;                  // +0x3c
     bool mSkipRequested;                     // +0x3d
     u8 pad3e[2];                             // +0x3e
-    cViewer* mViewerCopy;                    // +0x40
+    AutoRef<cViewer> mViewerCopy;            // +0x40
     AutoRef<cSPTutorialText> mTextPanel;     // +0x44
     AutoHandler mAutoMessages;               // +0x48 (0x14)
     Hashtable16 mContextMap;                 // +0x5c (0x20)
@@ -531,7 +530,7 @@ void cCinematicManager::Initialize()
         text->mWindow1->SetFlag(1, 0);
     }
 
-    mViewerCopy = new("Simulator", 0, 0, 0, 0) cViewer();
+    mViewerCopy.mp = new("Simulator", 0, 0, 0, 0) cViewer();
     mViewerCopy->Init(0);
 
     LoadScripts();
@@ -583,10 +582,11 @@ cCinematicManager::cCinematicManager()
     mWaitingForButton = false;
     mForceStateSwitch = false;
     mSkipRequested = false;
-    mViewerCopy = 0;
-    mTimer = 0.0f;
-    mWaitSecs = 0.0f;
-    mDuration = 1.175494351e-38f;
+    mViewerCopy.mp = 0;
+    float z = 0.0f;
+    mTimer = z;
+    mOpenState = z;
+    mDuration = kFloatMin;
     mTextPanel.mp = 0;
     mAutoMessages.mpServer = 0;
     mAutoMessages.mpHandler = 0;
@@ -682,23 +682,16 @@ cCinematicManager::cCinematicManager()
 void cCinematicManager::Shutdown()
 {
     mCameraManager = 0;
-    if (mController) {
-        cGameCinematicsCameraController* controller = mController.mp;
-        mController.mp = 0;
-        controller->mRC.Release();
-    }
-    if (mCameraData) {
-        cCameraData* data = mCameraData.mp;
-        mCameraData.mp = 0;
-        data->mRC.Release();
-    }
+    mController = 0;
+    mCameraData = 0;
 
     DestroyContexts();
     mActionDataList.Clear(mActionDataList.mpBegin, mActionDataList.mpEnd);
 
-    if (mTextPanel)
+    if (mTextPanel) {
         mTextPanel->Unload();
-    mTextPanel = 0;
+        mTextPanel = 0;
+    }
 
     if (mStateManager) {
         mStateManager->Shutdown();
@@ -708,7 +701,7 @@ void cCinematicManager::Shutdown()
     if (mViewerCopy) {
         mViewerCopy->Destroy();
         delete mViewerCopy;
-        mViewerCopy = 0;
+        mViewerCopy.mp = 0;
     }
 
     if (mAutoMessages.mpServer) {
@@ -728,6 +721,7 @@ void cCinematicManager::Shutdown()
         if (obj && obj->GetFlags())
             obj->GetFlags()->mFlags |= 1;
     }
-    mCapturedObjects.erase(mCapturedObjects.mpBegin, mCapturedObjects.mpEnd);
+    CapturedObjects& objs = mCapturedObjects;
+    objs.erase(objs.mpBegin, objs.mpEnd);
 }
 }

@@ -2388,6 +2388,7 @@ D3* D3::Init2(int arg)
 // @ 0x0081df10
 void** PUI::FindPropertyUIWindow(void** out, int id)
 {
+  void** __restrict o = out;
   UVec* v = layout.GetObjects();
   int n = v->end - v->begin;
   for (int i = 0; i < n; i++) {
@@ -2405,7 +2406,7 @@ void** PUI::FindPropertyUIWindow(void** out, int id)
         w->AddRef();
         int wid = ((int (__thiscall*)(void*))VTSLOT(w, 0x1c))(w);
         if (wid == id) {
-          *out = w;
+          *o = w;
           w->AddRef();
           w->Release();
           if (obj != 0) obj->Release();
@@ -2414,11 +2415,11 @@ void** PUI::FindPropertyUIWindow(void** out, int id)
         UObj* r = ((UObj* (__thiscall*)(void*, int, int))VTSLOT(w, 0xf0))(w, id, 1);
         if (r != w) {
           if (r != 0) r->AddRef();
-          w->Release();
           res = r;
+          w->Release();
         }
         if (res != 0) {
-          *out = res;
+          *o = res;
           res->AddRef();
           res->Release();
           if (obj != 0) obj->Release();
@@ -2428,7 +2429,7 @@ void** PUI::FindPropertyUIWindow(void** out, int id)
       if (obj != 0) obj->Release();
     }
   }
-  *out = 0;
+  *o = 0;
   return out;
 }
 
@@ -2724,17 +2725,17 @@ void PtrVec::DoInsertValue(void** position, void* const& value)
     void* const* pv = &value;
     if (pv >= position && pv < mpEnd) ++pv;
     if (mpEnd) *mpEnd = *(mpEnd - 1);
-    size_t n = (size_t)((char*)(mpEnd - 1) - (char*)position);
+    size_t n = (size_t)((char*)mpEnd - 4 - (char*)position);
     memmove(mpEnd - ((int)n >> 2), position, n);
     *position = *pv;
     ++mpEnd;
   } else {
     uint32_t prevSize = (uint32_t)(mpEnd - mpBegin);
-    uint32_t newSize = prevSize ? 2 * prevSize : 1;
+    uint32_t newSize = prevSize > 0 ? 2 * prevSize : 1;
     void** pNew = newSize ? (void**)EASTL_allocator_allocate(newSize * 4, "Editor", 0, 0, ALLOC_FILE, 0xd1) : 0;
     size_t nBefore = (char*)position - (char*)mpBegin;
     memcpy(pNew, mpBegin, nBefore);
-    void** pNewPos = pNew + (nBefore >> 2);
+    void** pNewPos = pNew + ((int)nBefore >> 2);
     if (pNewPos) *pNewPos = value;
     size_t nAfter = (char*)mpEnd - (char*)position;
     void** pNewEnd = (void**)memcpy(pNewPos + 1, position, nAfter);
@@ -3831,7 +3832,11 @@ unsigned cPropertyUI_s0082_5930::AddTextEditRowA(unsigned id, const void* text, 
 // @ 0x00826290
 unsigned cPropertyUI_s0082_5930::AddTextEditRowB(unsigned id, const void* text, IWinW* parent)
 {
-  unsigned idx = mTextEdit.size();
+  unsigned idx;
+  if (mTextEdit.b == mTextEdit.e)
+    idx = 0;
+  else
+    idx = (unsigned)(mTextEdit.e - mTextEdit.b);
   void* mem = AllocAligned(0x658, 8, kTextEditName, GetAllocator());
   WinTextEdit* w = mem ? ((WinTextEditMem*)mem)->Construct() : 0;
   ITE* te = w ? (ITE*)((char*)w + 0x20c) : 0;

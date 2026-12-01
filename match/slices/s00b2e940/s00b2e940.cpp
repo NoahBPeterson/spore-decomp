@@ -41,18 +41,22 @@ struct CursorMapNode {
   void* mpValue;                 // +0x14
 };
 
-// Cursor slot map.  The end() iterator is the address of the sentinel node that
-// is embedded at +0x04 (i.e. `this + 4`).
+// Cursor slot map.  Its sentinel node lives at +4 and points at itself: the
+// end() iterator is `this + 4`, the one past-the-end iterator is `this + 8`.
 struct CursorMap {
-  u32  mField00;                 // +0x00
-  u8   mAnchorNode[8];           // +0x04  embedded sentinel -> the end iterator
-  CursorMapNode* mpRoot;         // +0x0c
+  u8   mPad00[0x0c];             // +0x00
+  void* mpAnchorPrev;            // +0x04  embedded sentinel, points at itself
+  void* mpAnchor;                // +0x08  start of the sentinel's successor field
+  void* mpBegin;                 // +0x0c  first node, the sentinel when empty
   u32  mFlag10;                  // +0x10
   u32  mCount14;                 // +0x14
-  void* End() { return &mAnchorNode[0]; }
+  void* End() { return &mpAnchorPrev; }
+  void* Begin() { return mpBegin; }
+  void  Clear() { mpBegin = End(); mpAnchor = End(); mFlag10 = 0; mCount14 = 0; }
   void  Find(void* out, void* key);                    // 0x00e5c780
   void  EraseKey(void* key);                           // 0x00b2b5b0
   void  Insert(void* out, u32* key, u32 extra);        // 0x00ba8420
+  void  nukeSubtree(void* node);                       // 0x009a9600
 };
 
 // eastl-style fixed-capacity vector: 0x18-byte header followed by inline storage.
@@ -142,6 +146,7 @@ struct E {
   void  ca30(int);                               // 0x00b2ca30  slot vector resize
   void  b5f950(void*);                           // 0x00b5f950  AutoRefCount::operator=
   void* FUN_00b1daf0(int, int);                  // 0x00b1daf0
+  void  f921d0(int, int);                        // 0x00f921d0
 };
 
 // ---- cdecl / stdcall runtime helpers ---------------------------------------
@@ -203,7 +208,9 @@ struct S {
 
   // ---- data members (explicit offsets; this class is never instantiated) ----
   u8    mPad00[0x20];            // +0x00
-  u32   mFlags20;                // +0x20  bit0 active, bit1 reveal, bit2 hidden
+  u8    mActive20;               // +0x20  bit0 cursor active (bytes read/written in place)
+  u8    mReveal21;               // +0x21  bit1 cell reveal, bit2 cursor hidden
+  u8    mPad22[2];               // +0x22
   float mTimer24;                // +0x24  cursor refresh countdown
   u64   mKey28;                  // +0x28  packed cell under the cursor
   u32   mField30;                // +0x30
@@ -233,7 +240,7 @@ struct S {
 // position and spawn the "cursor arrived" effects for the new cell.
 // ---------------------------------------------------------------------------
 void S::FUN_00b2e940(float dt) {
-  if (((mFlags20 >> 2) & 1) == 0) return;
+  if (((mReveal21 >> 2) & 1) == 0) return;
 
   void* avatar = ((E*)NounManager0())->GetAvatar();
   float remain = mTimer24 - dt;
@@ -341,20 +348,22 @@ void S::FUN_00b2ed10() {
   }
   void* n = *(void**)(p + 0x19c);
   while (n != 0) {
-    ((E*)(p + 0x190))->nukeSubtree(*(void**)n);
-    void* nxt = *(void**)((char*)n + 4);
-    operator_delete__(n);
-    n = nxt;
+    void* node = n;
+    n = *(void**)((char*)n + 4);
+    ((E*)(p + 0x190))->nukeSubtree(*(void**)node);
+    operator_delete__(node);
   }
   *(int*)(p + 0x194) = (int)(p + 0x194);
   *(int*)(p + 0x198) = (int)(p + 0x194);
   *(int*)(p + 0x19c) = 0;
   *(char*)(p + 0x1a0) = 0;
   *(int*)(p + 0x1a4) = 0;
-  ((S*)p)->FUN_00b2d7c0(0xffffffffu, 0xffffffffu, (void*)1);
+  FUN_00b2d7c0(0xffffffffu, 0xffffffffu, (void*)1);
   *(char*)(p + 0x34) = 0;
   void* t = GetActiveTerrainSphere();
-  if (t) ((TCV1)(VTO(t))[0x24/4])(t, 0);
+  if (t) {
+    ((TCV1)(VTO(t))[0x24/4])(t, 0);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -380,7 +389,7 @@ char S::FUN_00b2ede0(void* msg, int* data) {
       return 0;
   }
 
-  if (((mFlags20 >> 1) & 1) == 0) return 0;
+  if (((mReveal21 >> 1) & 1) == 0) return 0;
 
   int* pos = (int*)data[2];
   u32 cellId = (u32)data[4];
@@ -537,34 +546,35 @@ void S::FUN_00b2f340() {
 // @ 0x00b2f350 — apply the settings of `mode` to the cursor object.
 // ---------------------------------------------------------------------------
 void S::FUN_00b2f350(int mode) {
+  void* obj = ((E*)FUN_00b3d320())->FUN_00b1daf0(mode, 1);
+  char* p = (char*)this;
   bool active = false;          // cursor active   (property 0x25f0761)
   bool reveal = false;          // cell reveal     (property 0x32a54b9)
   bool hidden = false;          // cursor hidden   (property 0x3dad600)
 
   if (mode == 0x1654c06) mode = (int)GetCurrentGameModeAlt();
-  void* obj = ((E*)FUN_00b3d320())->FUN_00b1daf0(mode, 1);
-  int* prop = 0;
+  int* prop;
   if (obj != 0) {
     ((TCV0)(VTO(obj))[0 / 4])(obj);
     if ((char)((TCR2)(VTO(obj))[0x24 / 4])(obj, 0x25f0761u, &prop) &&
         *(short*)((char*)prop + 0x12) == 1)
-      active = *((E*)prop)->getBool() != 0;
+      active = *((E*)prop)->getBool();
     if ((char)((TCR2)(VTO(obj))[0x24 / 4])(obj, 0x32a54b9u, &prop) &&
         *(short*)((char*)prop + 0x12) == 1)
-      reveal = *((E*)prop)->getBool() != 0;
+      reveal = *((E*)prop)->getBool();
     if ((char)((TCR2)(VTO(obj))[0x24 / 4])(obj, 0x3dad600u, &prop) &&
         *(short*)((char*)prop + 0x12) == 1)
-      hidden = *((E*)prop)->getBool() != 0;
+      hidden = *((E*)prop)->getBool();
     if ((char)((TCR2)(VTO(obj))[0x24 / 4])(obj, 0x6e212ea9u, &prop) &&
         *(short*)((char*)prop + 0x12) == 9)
       g_1568cf0 = *((E*)prop)->getInt();
   }
 
-  bool wasActive = (mFlags20 & 1) != 0;
-  if (active) mFlags20 |= 1u; else mFlags20 &= ~1u;
+  bool wasActive = (mActive20 & 1) != 0;
+  if (active) mActive20 |= 1u; else mActive20 &= ~1u;
   if (wasActive && !active) FUN_00b2f140();
 
-  if ((mFlags20 & 1) != 0) {
+  if ((mActive20 & 1) != 0) {
     void* planet = FUN_01021260();
     char* terrain = *(char**)((char*)planet + 0x13c);
     int count = (*(int*)(terrain + 0xc0) - *(int*)(terrain + 0xbc)) / 0xc;
@@ -590,7 +600,7 @@ void S::FUN_00b2f350(int mode) {
     }
   }
 
-  if (mode != 0xdbdba1 && reveal != (((mFlags20 >> 1) & 1) != 0) && !reveal) {
+  if (mode != 0xdbdba1 && reveal != (((mReveal21 >> 1) & 1) != 0) && !reveal) {
     void* vec = ((E*)NounManager0())->GetGameDataVector(0xcd7d10, 0xd3d420, 0xb2d1d0,
                                                        0xb1e500, 0x2a8fb3f);
     char* begin = *(char**)((char*)vec + 4);
@@ -609,10 +619,10 @@ void S::FUN_00b2f350(int mode) {
     }
   }
 
-  if (reveal) mFlags20 |= 2u; else mFlags20 &= ~2u;
-  if (hidden != (((mFlags20 >> 2) & 1) != 0)) {
+  if (reveal) mReveal21 |= 2u; else mReveal21 &= ~2u;
+  if (hidden != (((mReveal21 >> 2) & 1) != 0)) {
     if (!hidden) FUN_00b2d7c0(0xffffffffu, 0xffffffffu, (void*)1);
-    if (hidden) mFlags20 |= 4u; else mFlags20 &= ~4u;
+    if (hidden) mReveal21 |= 4u; else mReveal21 &= ~4u;
   }
 
   if (obj != 0) ((TCV0)(VTO(obj))[4 / 4])(obj);
