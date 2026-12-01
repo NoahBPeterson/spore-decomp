@@ -117,14 +117,9 @@ void __cdecl UnpackBytes(const uint8_t* in, float* out) {
   out[2] = ((float)in[2] * 0.0039370079f - 0.5f) * 2.0f;
 
   float q = 1.0f - out[0] * out[0] - out[1] * out[1] - out[2] * out[2];
-  float r;
-  if (q > 0.0f) {
-    r = q;
-    if (q > 1.0f)
-      r = 1.0f;
-  } else {
-    r = 0.0f;
-  }
+  float r = q > 0.0f ? q : 0.0f;
+  if (r > 1.0f)
+    r = 1.0f;
   out[3] = (float)sqrt((double)r);
 }
 

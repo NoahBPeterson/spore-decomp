@@ -2015,12 +2015,13 @@ int cSPPaletteCategoryUI_s005c_1d70::GetChunkIndexForPackID(uint32_t packID)
 {
   int index = 0;
   int i = 0;
-  eastl::sp_vector<PackInfo*>& packs = PackageManager()->GetPacks();
-  int numPacks = (int)packs.size();
+  eastl::sp_vector<PackInfo*>* packs = &PackageManager()->GetPacks();
+  int numPacks = (int)(packs->mpEnd - packs->mpBegin);
   for (; i < numPacks; i++) {
-    if (packID == packs[i]->mPackID)
+    PackInfo* pack = packs->mpBegin[i];
+    if (packID == pack->mPackID)
       return index;
-    if (mData->CountPagesInCategory(packs[i]->mPackID) > 0)
+    if (mData->CountPagesInCategory(pack->mPackID) > 0)
       index++;
   }
   return -1;
