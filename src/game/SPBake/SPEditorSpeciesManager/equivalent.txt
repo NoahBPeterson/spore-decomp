@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?SaveEditorPropertyList@@YA_NABVKey_s005b_eaf0@ResourceMan@EA@@PAVPropertyList_s005b_eaf0@App@@HPAVIDatabase@23@@Z  005bf120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

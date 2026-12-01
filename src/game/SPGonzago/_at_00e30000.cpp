@@ -994,7 +994,7 @@ class cSPUIAnimator_s00e3_6150 : public IBase {
 public:
     bool Empty();                                // 0x007f6340
 };
-class IWinNode : public IBase {
+class IWinNode {
 public:
     virtual void* S00() = 0;  virtual void* S04() = 0;  virtual void* S08() = 0;
     virtual void* S0c() = 0;  virtual void* S10() = 0;  virtual void* S14() = 0;
@@ -2455,6 +2455,7 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bD
 
 // @ 0x00e369f0
 void cUITimedTooltip::UpdateLayout()
+
 {
     if (m_pLayout == nullptr)
         return;
@@ -2470,15 +2471,21 @@ void cUITimedTooltip::UpdateLayout()
         ((IWinNode*)m_pWindow)->Scc(&pIter);
         ((IWinNode*)m_pWindow)->Sd0(&pEnd);
         while (pIter != pEnd) {
-            IWinNode* pNode = (IWinNode*)(gspUIElementBase + *pIter);
+            IWinNode* pNode = (IWinNode*)(gspUIElementBase + (uint32_t)(uintptr_t)pIter);
             RectF* pRect = pNode->S38();
             pNode->S70(pRect->x0 + fDX, pRect->y0 + fDY);
             pIter = (uint32_t*)*pIter;
         }
     }
 
-    ((IWinNode*)m_pWindow)->S74(m_f58 + ((bounds.z - bounds.x) + m_f50),
-                                m_f5c + ((bounds.w - bounds.y) + m_f54));
+    float hp = (bounds.w - bounds.y) + m_f54;
+    float wp = (bounds.z - bounds.x) + m_f50;
+    float h = m_f5c;
+    _ReadWriteBarrier();
+    h += hp;
+    float w = m_f58;
+    w += wp;
+    ((IWinNode*)m_pWindow)->S74(w, h);
 }
 
 // @ 0x00e36b30

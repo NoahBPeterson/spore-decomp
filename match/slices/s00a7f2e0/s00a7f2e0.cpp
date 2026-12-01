@@ -155,28 +155,29 @@ void Vec24::FUN_00a7f2e0(char* pos, char* val)
 {
     char* end = this->end;
     if (end != this->cap) {
+        char* insertVal = val;
         if (!(val < pos) && val < end)
-            val = val + 0x18;
+            insertVal = val + 0x18;
         if (end != 0)
             ((ElemOps*)end)->FUN_00a7d540(end - 0x18);
         FUN_00a7d640(pos, this->end - 0x18, this->end);
-        ((ElemOps*)pos)->FUN_00a7d580(val);
+        ((ElemOps*)pos)->FUN_00a7d580(insertVal);
         this->end = this->end + 0x18;
         return;
     }
 
     int n = (int)((end - this->begin) / 0x18);
-    char* buf;
-    if (n == 0) {
+    if (n != 0) {
+        n += n;
+    } else {
         n = 1;
-    } else {
-        n *= 2;
     }
-    if (n == 0) {
-        buf = 0;
-    } else {
+    char* buf;
+    if (n != 0) {
         buf = (char*)operator_new(n * 0x18, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    } else {
+        buf = 0;
     }
 
     char* begin = this->begin;
