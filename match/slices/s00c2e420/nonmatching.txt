@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-00c2ec30  52  complete: property getter (vtbl[0xc0] -> vtbl[0x24](key 0x63ff8cc5) -> type tag 0x12==10 -> Property::GetUInt), call layout/scheduling differs; difftest UNSUPPORTED (0/400 valid: original faults reading)
-00c2ec80  61  complete: property getter (vtbl[0xc0] -> vtbl[0x24](key 0x5d6796fd) -> type tag 0x12==10 -> Property::GetUInt), call layout/scheduling differs; difftest UNSUPPORTED (0/400 valid: original faults reading)
 00c2e7b0  74  complete: profile image key (profile+0x504, 0x2f7d0004, profile+0x50c) -> CreateImageFromResource2(key, out, 0, -1, -1); local-stack layout differs; difftest UNSUPPORTED (0/400 valid: fault(read) 400)
 00c2ed20  668  complete: per-frame mission update (3 manager lookups, two completion blocks with RecordEvent/triggers/reward scaling, then out1/out2 status keys); float->int truncates where the original uses cvtss2si; difftest UNSUPPORTED (0/400 valid: fault(read) 387, fault 7, fault(write) 6)
 00c2f090  87  complete: mission progress export to g_169e3e8 (0x14/0x10 current+max, 0x1c profile, 0x20 mission, 0xc/0x18 remaining for 0x8c or 0x90); scheduling differs; difftest UNSUPPORTED (0/400 valid: fault(read) 399, fault 1)
