@@ -663,6 +663,12 @@ void cRock::UpdateModel()
         0x10000000,
         0);}
 
+struct BitRef_c7cf50 {
+    unsigned int* mpWord; unsigned int mnBit;
+    BitRef_c7cf50(unsigned int* p, unsigned int i) : mpWord(p), mnBit(i) {}
+    void set() { *mpWord |= (1u << (mnBit & 0x1f)); }
+};
+
 // @ 0x00c7cf50
 void cRock::FUN_00c7cf50(void* arg)
 {
@@ -671,15 +677,16 @@ void cRock::FUN_00c7cf50(void* arg)
         return;
 
     void* mgr = FUN_00b3d3b0();
-    void* node = 0;
-    ((cFeedbackMgr*)((char*)mgr + 0x190))->find(&node, &mp13C);
-    if (node == (char*)mgr + 0x194)
+    cFeedbackMgr* fb = (cFeedbackMgr*)((char*)mgr + 0x190);
+    void* node;
+    fb->find(&node, &mp13C);
+    if (node == (char*)fb + 4)
         return;
-    uint8_t* bits = *(uint8_t**)((char*)node + 0x14);
+    uint32_t* bits = *(uint32_t**)((char*)node + 0x14);
     if (bits == 0)
         return;
     uint32_t idx = mField140;
-    ((uint32_t*)(bits + (idx >> 5) * 4))[0] |= 1u << (idx & 0x1f);
+    BitRef_c7cf50(bits + (idx >> 5), idx & 0x1f).set();
 }
 
 // @ 0x00c7cfc0

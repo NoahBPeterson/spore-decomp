@@ -39,6 +39,16 @@ struct RefCnt
     virtual void Release();
 };
 struct Mat4 { float m[16]; };
+struct Vec3Row_s0073_3230 {
+    float x, y, z;
+    Vec3Row_s0073_3230() {}
+    Vec3Row_s0073_3230(const Vec3Row_s0073_3230& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Mat3_s0073_3230 {
+    Vec3Row_s0073_3230 r[3];
+    Mat3_s0073_3230() {}
+    Mat3_s0073_3230(const Mat3_s0073_3230& m) { r[0] = Vec3Row_s0073_3230(m.r[0]); r[1] = Vec3Row_s0073_3230(m.r[1]); r[2] = Vec3Row_s0073_3230(m.r[2]); }
+};
 struct ContV;
 struct EltArrayRet_s0073_2410
 {
@@ -673,25 +683,12 @@ void FUN_00733140(int* param_1, float* param_2, float* param_3, float* param_4)
 }
 
 // @ 0x00733230
-float* FUN_00733230(float* param_1, int param_2, float* param_3)
+float* FUN_00733230(float* param_1, unsigned int param_2, float* param_3)
 {
-    for (; param_2 != 0; param_2 = param_2 + -1)
-    {
-        if (param_1 != 0)
-        {
-            param_1[0] = param_3[0];
-            param_1[1] = param_3[1];
-            param_1[2] = param_3[2];
-            param_1[3] = param_3[3];
-            param_1[4] = param_3[4];
-            param_1[5] = param_3[5];
-            param_1[6] = param_3[6];
-            param_1[7] = param_3[7];
-            param_1[8] = param_3[8];
-        }
-        param_1 += 9;
-    }
-    return param_1;
+    Mat3_s0073_3230* first = (Mat3_s0073_3230*)param_1;
+    for (; param_2 > 0; --param_2, ++first)
+        ::new((void*)first) Mat3_s0073_3230(*(const Mat3_s0073_3230*)param_3);
+    return (float*)first;
 }
 
 // @ 0x00733310
