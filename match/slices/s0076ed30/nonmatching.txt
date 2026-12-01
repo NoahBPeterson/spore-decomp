@@ -1,4 +1,3 @@
-0076f540  31   LessPage: 3-int lexicographic less-than complete; final-compare setl vs branch differs
 0076f920  70   CopyElem30: 0x30 element uninitialized copy complete; pointer setup/offset schedule differs
 0076f990  68   CopyElem30InPlace: 0x30 element copy complete; pointer setup/offset schedule differs
 0076fa70  70   CopyElem30Back: backward 0x30 element copy complete; pointer setup/offset schedule differs
