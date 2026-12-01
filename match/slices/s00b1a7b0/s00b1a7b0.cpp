@@ -202,6 +202,8 @@ extern int __cdecl FUN_005f7870(const char* a, const char* b, unsigned n);      
 extern RBNodeBase* __cdecl RBTreeDecrement(RBNodeBase* p);                           // 0x009215c0
 extern bool __cdecl StringLess(const string8* a, const string8* b);                  // 0x00812210 (operator<)
 
+template <typename T> inline const T& MinRef(const T& a, const T& b) { return a < b ? a : b; }
+
 struct StrMap {
   int mDummy;
   RBNodeBase mAnchor;  // +4: right, +8: left, +0x0c: parent
@@ -216,20 +218,22 @@ InsertResult StrMap::insert(const StrKeyedValue& value, int unusedArg) {
   StrNode* pCurrent = (StrNode*)mAnchor.mpNodeParent;
   RBNodeBase* pLowerBound = &mAnchor;
   bool bValueLessThanNode = true;
-  const char* kb = value.first.mpBegin;
-  int kLen = (int)(value.first.mpEnd - value.first.mpBegin);
-  while (pCurrent) {
-    int nLen = (int)(pCurrent->key.mpEnd - pCurrent->key.mpBegin);
-    int minLen = nLen < kLen ? nLen : kLen;
-    int n = FUN_005f7870(kb, pCurrent->key.mpBegin, minLen);
-    if (!n) {
-      if (kLen < nLen) n = -1;
-      else n = kLen > nLen ? 1 : 0;
-    }
-    bValueLessThanNode = n < 0;
-    pLowerBound = pCurrent;
-    if (bValueLessThanNode) pCurrent = (StrNode*)pCurrent->mpNodeLeft;
-    else pCurrent = (StrNode*)pCurrent->mpNodeRight;
+  if (pCurrent) {
+    const char* kb = value.first.mpBegin;
+    int kLen = (int)(value.first.mpEnd - value.first.mpBegin);
+    do {
+      int nLen = (int)(pCurrent->key.mpEnd - pCurrent->key.mpBegin);
+      int minLen = MinRef(nLen, kLen);
+      int n = FUN_005f7870(kb, pCurrent->key.mpBegin, minLen);
+      if (!n) {
+        if (kLen < nLen) n = -1;
+        else n = kLen > nLen ? 1 : 0;
+      }
+      bValueLessThanNode = n < 0;
+      pLowerBound = pCurrent;
+      if (bValueLessThanNode) pCurrent = (StrNode*)pCurrent->mpNodeLeft;
+      else pCurrent = (StrNode*)pCurrent->mpNodeRight;
+    } while (pCurrent);
   }
   RBNodeBase* pParent = pLowerBound;
   if (bValueLessThanNode) {
