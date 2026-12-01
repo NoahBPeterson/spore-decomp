@@ -2,20 +2,20 @@
 
 struct Pair;
 
-struct DequeIterator2Pair {
+struct DequeIterator2Pair_s00569210 {
     Pair* current;
     Pair* first;
     Pair* last;
     Pair** subarray;
 
-    DequeIterator2Pair* Initialize_00503630();
+    DequeIterator2Pair_s00569210* Initialize_00503630();
 };
 
 struct DequePair {
     Pair** subarrays;
     unsigned subarrayCount;
-    DequeIterator2Pair begin;
-    DequeIterator2Pair end;
+    DequeIterator2Pair_s00569210 begin;
+    DequeIterator2Pair_s00569210 end;
 
     DequePair(unsigned count, const int&);
     void DoInit_00569f90(unsigned count);
