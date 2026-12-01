@@ -1,7 +1,7 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-0081e070  7  two adjacent float stack slots swapped (lo/tmp) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED]
+0081e070  10  frame: cPropertyUI::UpdateVisible; tmp (Begin/End out-param) gets [esp+0xc] where retail has [esp+0x10] and the `lo` float the reverse, halving none of the code; declaration order / an initialised tmp do not move it; the last float compare is one commutative addss ([esp+8]+[esp+0x18] swapped) which c2force has no swap directive for (forced bdiff 2)
 0081e230  28  vptr-store order / register for new object flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED]
 0081e6c0  979  AutoRefCount temp slots and register allocation differ flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: WEAK]
-0081eb10  172  this/PropMgr callee-saved registers swapped flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: PASS]
+0081eb10  172  frame: cPropertyUI::PopulateGroupsGrid; retail frame is 0x18 with id/n/s at -24/-20/-16 (4 bytes of slack at -4), ours is 0x14, so the loop padding is `lea esp,[esp]` there and `lea ebx,[ebx]` here, and this/PropMgr swap ebp/ebx; adding locals or a Grid* cache only grows the frame further; c2force slot directives are refused (noslot/overlap)
 0081ed10  704  AutoRefCount temp slots and register allocation differ flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED]
-0081f020  37  register allocation (w in ebx, not edi) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED]
+0081f020  37  regalloc: cPropertyUI::ProcessToggleButton; source is now `IW* t = w->Slot4(); if (t == mHolderWindow.p) id = w->GetID(); else id = w->Slot4()->GetID();` which gives retail's diamond and call order, but c2 puts w in esi and this in edi (retail w in edi, this in esi), so push edi is scheduled after w's vtbl load; 189 vs 188

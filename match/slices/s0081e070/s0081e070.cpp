@@ -285,7 +285,7 @@ void cPropertyUI::UpdateVisible() {
       float hh = (rect[3] - rect[1]) * 0.5f;
       if (lo > out[1] + hh)
         ((IW*)NODE_ELEM(it))->S7c(1, 0);
-      else if (out[1] - hh > half + ctr.y - 45.0f)
+      else if (out[1] - hh > ctr.y + half - 45.0f)
         ((IW*)NODE_ELEM(it))->S7c(1, 0);
       else
         ((IW*)NODE_ELEM(it))->S7c(1, 1);
@@ -463,10 +463,12 @@ void cPropertyUI::ModifyBool(IW* w, bool multi) {
 // ===========================================================================
 // @ 0x0081f020
 void cPropertyUI::ProcessToggleButton(IW* w) {
-  IW* t = w;
-  IW* b = mHolderWindow.p;
-  if (t->Slot4() != b) t = w->Slot4();
-  uint32_t id = t->GetID();
+  IW* const t = w->Slot4();
+  uint32_t id;
+  if (t == mHolderWindow.p)
+    id = w->GetID();
+  else
+    id = w->Slot4()->GetID();
   ARC prop;
   PropMgr* pm = GetPropMgr();
   pm->GetPropList(mCurrentInstanceID, mCurrentGroupID, (void**)prop.Out());
