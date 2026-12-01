@@ -1,11 +1,9 @@
-005680a0  107  complete range destroy helper; /Od loop shape differs
 00568110  271  complete rbtree copy constructor; callee 0x5699f0 is a thiscall member (ecx = this), declared via RBTreeOps; equiv PASS (232 valid, 89.2% cov, 0 mismatches); /Od frame differs
 005681f0  121  complete rbtree insert unique (int); /Od frame differs
 00568320  250  complete rbtree copy constructor (float); /Od frame differs; equiv: WEAK (89.2% coverage)
 00568400  140  complete rbtree insert (float mode); 0x569b10 is a thiscall member (ecx = this), RBTreeInsert's side flag is the inverse of the key test, and 0x566c50 stores the node through its ecx (the first arg, an out slot); equiv WEAK (170 valid/200 needed, 70.4% cov, 0 mismatches); /Od frame differs
 005684b0   71  complete node-owner deleting destructor; frame differs
 00568590   67  complete node deleting destructor; frame differs
-00568680    0  complete range destroy of 0x28-stride elements; frame differs
 00568740   95  complete vector range constructor; frame differs; equiv: WEAK (75% coverage)
 00567a90  916  complete; eastl vector DoInsertValue for 12-byte elements (host in ecx): grow path (capacity*2 / count+n, EASTL_Allocate, FUN_0050f8b0 move, FUN_00457450 fill, delete old) or in-place path (FUN_00512050 shift-right, element move-down loop, value fill; or FUN_00457450 tail fill + FUN_0050eb40 move-back). equiv WEAK (185 valid, 6.6% cov, 0 mismatches; the in-place fast paths need heap/pool state the generator rarely produces)
 00567e70  508  complete; eastl vector insert for 8-byte elements (host in ecx): grow path (count*2, EASTL_Allocate, FUN_004554f0 copy, delete old) or in-place path (shift the last element, move-down loop, write value; source skips the value slot when insertion point precedes it). equiv WEAK (24 valid, 45.3% cov, 0 mismatches)

@@ -25,3 +25,4 @@
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?DoMessage@WinTreeView_s0098_f400@UTFWinControls@EA@@QAE_NPAX@Z  0098fab0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?AllocAligned@@YAPAXHHHPAH@Z  009512d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?CreateInstance@BasicFactory_TreeNode@UTFWinControls@EA@@QAEPAXPAX0@Z  009919e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?Attach@TreeNode_s0099_0450@UTFWinControls@EA@@QAEXPAVWinTreeView_s0099_0450@23@@Z  009911e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -313,9 +313,9 @@ void __stdcall FUN_00680500(unsigned* pBits, IOStream* pStream) {
   unsigned i = 0;
   unsigned bit = 1;
   do {
-    bool b = false;
-    if (i < 0x9a) b = (pBits[i >> 5] & bit) != 0;
-    StreamOpShift(pStream, &b, 1);
+    const unsigned char bitValue = i < 0x9a ? (pBits[i >> 5] & bit) != 0 : 0;
+    const bool encodedBit = bitValue != 0;
+    StreamOpShift(pStream, &encodedBit, 1);
     ++i;
     bit = (bit << 1) | (bit >> 31);
   } while ((int)i < 0x9a);

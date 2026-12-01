@@ -281,27 +281,22 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() con
 // @ 0x006beb00
 unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetAllocatedBytes() const
 {
-    uint32* p = ((uint32 *)mIndex.mpBucketArray);
-    uint32 node = *p;
-    if (node == 0) {
-        ++p;
-        while (*p == 0) {
-            ++p;
-        }
-        node = *p;
-    }
-    uint32 count = mIndex.mnBucketCount;
-    _ReadWriteBarrier();
-    uint32 end = ((uint32 *)mIndex.mpBucketArray)[count];
+    HashNode** bucket = reinterpret_cast<HashNode**>(mIndex.mpBucketArray);
+    HashNode* node = *bucket;
     uint64 sum = 0;
+    if (node == 0) {
+        ++bucket;
+        while (*bucket == 0)
+            ++bucket;
+        node = *bucket;
+    }
+    _ReadWriteBarrier();
+    HashNode* end = reinterpret_cast<HashNode*>(mIndex.mpBucketArray[mIndex.mnBucketCount]);
     while (node != end) {
-        sum += (uint64)*(uint32*)(node + 0x18);
-        node = *(uint32*)(node + 0x28);
-        while (node == 0) {
-            ++p;
-            node = *p;
-        }
-        end = ((uint32 *)mIndex.mpBucketArray)[mIndex.mnBucketCount];
+        sum += node->sizeLo;
+        node = node->next;
+        while (node == 0)
+            node = *++bucket;
     }
     return sum;
 }
