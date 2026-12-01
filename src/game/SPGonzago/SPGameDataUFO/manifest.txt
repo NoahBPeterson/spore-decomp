@@ -37,3 +37,4 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_0105d1d0@@YIPAXPAUcSummarizerD1D0@@@Z  0105d1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetMaxHeight@@YGXPAUcSPGameDataUFO_s0105_c8d0@@@Z  0105c8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c36e80@@YIPAXPAUUfo@@PAXI@Z  00c36e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37740@@YIPAXPAUUfo@@PAXPAUParamObj@@@Z  00c37740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

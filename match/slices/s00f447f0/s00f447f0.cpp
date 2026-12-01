@@ -65,15 +65,18 @@ struct ISink {
 };
 
 // ---- helpers ---------------------------------------------------------------------------------
-extern wchar_t gEmptyStr16[];   // 0x1667bac
+extern wchar_t gEmpty[];   // 0x1667bac
 struct EStr16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    EStr16() : mpBegin(gEmptyStr16), mpEnd(gEmptyStr16), mpCapacity(gEmptyStr16 + 1) {}
+    explicit EStr16(const wchar_t* p)
+        : mpBegin((wchar_t*)p), mpEnd((wchar_t*)p), mpCapacity((wchar_t*)p + 2) {}
+    EStr16() : mpBegin((wchar_t*)gEmpty), mpEnd((wchar_t*)gEmpty), mpCapacity((wchar_t*)gEmpty + 2) {}
     ~EStr16() {
-        if (((mpCapacity - mpBegin) & ~1) > 2 && mpBegin) {
-            delete[] mpBegin;
+        int32_t capacity = (int32_t)((char*)mpCapacity - (char*)mpBegin) & ~1;
+        if (capacity > 2 && mpBegin) {
+            delete[] (uint16_t*)mpBegin;
         }
     }
 };
@@ -83,8 +86,8 @@ struct EStrA {   // eastl::basic_string<wchar_t, allocator>: zeroed then RangeIn
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     void RangeInitialize(const wchar_t* p);   // 0x579a90
-    explicit EStrA(const wchar_t* p) {
-        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+    explicit EStrA(const wchar_t* p)
+        : mpBegin(gEmpty), mpEnd(gEmpty), mpCapacity(gEmpty + 1) {
         RangeInitialize(p);
     }
     ~EStrA() {
@@ -479,32 +482,35 @@ bool ScenarioObj8::f44bf0(void* vmsg)
                 ISink* s = &sink;
                 s->s0(F_414e10(meta));
                 s->s2(F_5508c0(meta));
-                EStr16 tags;
+                EStr16 tags((const wchar_t*)key.instance);
                 meta->GetTagsString(&tags);
                 s->s4(tags.mpBegin);
             }
         }
+
         ResourceKey key2;
         key2.instance = msg->name; key2.type = 0x366a930d; key2.group = msg->group;
-        IRecord* rec2 = 0;
+        IRecord* res42 = 0;
         mgr = GetManager();
-        if (rec2) { IRecord* t = rec2; rec2 = 0; t->Release(); }
-        mgr->GetResource(&key2, &rec2, 0, 0, 0, 0);
-        if (rec2) {
-            IRef* p = rec2->QueryInterface(0xe742574a);
+        if (res42) { IRecord* t = res42; res42 = 0; t->Release(); }
+        mgr->GetResource(&key2, &res42, 0, 0, 0, 0);
+
+        if (res42) {
+            IRef* p = res42->QueryInterface(0xe742574a);
             if (p) {
                 mpManager->CopyFrom(*(ScenarioResource*)p);
                 v3(mpManager->m78);
                 ok = true;
             }
         }
-        if (rec2) rec2->Release();
+        if (res42) res42->Release();
         if (meta) meta->Release();
         if (rec) rec->Release();
         return ok;
     }
     return false;
 }
+
 
 // @ 0x00f44dd0
 // Reinitializes the scenario state to defaults and re-announces it.

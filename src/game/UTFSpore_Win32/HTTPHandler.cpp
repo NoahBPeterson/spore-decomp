@@ -885,11 +885,10 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
 // @ 0x008fe0c0
 bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
 {
-    HttpHandler2* self = (HttpHandler2*)((char*)this - 0xc);
-    if (self->inited && id == 0x338cd0e) {
+    if (((HttpHandler2*)((char*)this - 0xc))->inited && id == 0x338cd0e) {
         if (msg)
             msg->AddRef();
-        ResourceRequest* req = self->mpProvider->FindRequest(msg->reqId);
+        ResourceRequest* req = ((HttpHandler2*)((char*)this - 0xc))->mpProvider->FindRequest(msg->reqId);
         if (req == 0) {
             msg->Release();
             return true;
@@ -901,49 +900,49 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
             if (resp->hdrs.FindHeader(0x2a, &hdr, 0))
                 SetRequestTypeInfo(req, hdr);
             IUnk* stream = resp->stream;
-            if (self->cache) {
-                long timeout = self->CalculateCacheTimeout(&resp->hdrs);
+            if (((HttpHandler2*)((char*)this - 0xc))->cache) {
+                long timeout = ((HttpHandler2*)((char*)this - 0xc))->CalculateCacheTimeout(&resp->hdrs);
                 if (timeout > 0) {
-                    self->cache->CommitNewCachedDataStream(stream, resp->size, self->m1cc, 1, hdr, (int)timeout);
+                    ((HttpHandler2*)((char*)this - 0xc))->cache->CommitNewCachedDataStream(stream, resp->size, ((HttpHandler2*)((char*)this - 0xc))->m1cc, 1, hdr, (int)timeout);
                 } else {
-                    self->cache->CommitNewCachedDataStream(stream, resp->size, 0, 1, 0, -1);
+                    ((HttpHandler2*)((char*)this - 0xc))->cache->CommitNewCachedDataStream(stream, resp->size, 0, 1, 0, -1);
                     req->mb2c = false;
                 }
             } else {
                 ((MemStream*)stream)->Open(0, 0);
             }
             req->SetStream((IStreamLike*)resp->stream);
-            self->mpProvider->Complete(req, 2);
+            ((HttpHandler2*)((char*)this - 0xc))->mpProvider->Complete(req, 2);
             key = req->mKey;
         } else {
-            if (msg->event == 10 && self->auth && !msg->retried && self->auth->Authenticate(resp, msg->job)) {
+            if (msg->event == 10 && ((HttpHandler2*)((char*)this - 0xc))->auth && !msg->retried && ((HttpHandler2*)((char*)this - 0xc))->auth->Authenticate(resp, msg->job)) {
                 if (msg->job->sub1)
                     ((MemStream*)msg->job->sub1)->Open(0, 0);
                 if (msg->job->sub2) {
                     ((MemStream*)msg->job->sub2)->Open(0, 0);
                     ((JobSub*)msg->job->sub2)->Reset(0, 0);
                 }
-                int handle = self->client.v()->AddNewJob(msg->job, msg, 0, 0);
+                int handle = ((HttpHandler2*)((char*)this - 0xc))->client.v()->AddNewJob(msg->job, msg, 0, 0);
                 if (handle != 0) {
                     msg->AddRef();
                     msg->retried = true;
                     key = req->mKey;
-                    self->jobs[key] = handle;
+                    ((HttpHandler2*)((char*)this - 0xc))->jobs[key] = handle;
                     msg->Release();
                     return true;
                 }
             }
-            if (self->cache)
-                self->cache->CommitNewCachedDataStream(resp->stream, resp->size, 0, 0, 0, -1);
+            if (((HttpHandler2*)((char*)this - 0xc))->cache)
+                ((HttpHandler2*)((char*)this - 0xc))->cache->CommitNewCachedDataStream(resp->stream, resp->size, 0, 0, 0, -1);
             if (req->mpListener) {
                 WStrE ws;
                 ws.sprintf(L"Server Message: \"%hs\"", resp->message);
                 req->mpListener->Report(resp->code + 0x2420000, req->mUrl, -1, -1, ws.b);
             }
-            self->mpProvider->Complete(req, 3);
+            ((HttpHandler2*)((char*)this - 0xc))->mpProvider->Complete(req, 3);
             key = req->mKey;
         }
-        self->jobs.erase(key);
+        ((HttpHandler2*)((char*)this - 0xc))->jobs.erase(key);
         msg->Release();
     }
     return true;

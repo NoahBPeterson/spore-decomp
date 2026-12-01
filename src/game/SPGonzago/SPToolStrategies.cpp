@@ -3602,10 +3602,12 @@ bool cSPDragInputProjectileToolStrategy::OnMouseUp(cSpaceToolData_s0105_54c0__to
         }
     }
 
-    if (pTool->mPressedAt.x != gZeroVector.x
-        || pTool->mPressedAt.y != gZeroVector.y
-        || pTool->mPressedAt.z != gZeroVector.z) {
-        cSPNoun_s0105_54c0__tools* pNoun = NounManager_s0105_54c0__tools()->CreateNoun(0x24270c5);
+    Vector3* pressedAt = &pTool->mPressedAt;
+    if (pressedAt->x != gZeroVector.x
+        || pressedAt->y != gZeroVector.y
+        || pressedAt->z != gZeroVector.z) {
+        cGameNounManager_s0105_54c0__tools* pNounManager = NounManager_s0105_54c0__tools();
+        cSPNoun_s0105_54c0__tools* pNoun = pNounManager->CreateNoun(0x24270c5);
         void* pProjectile = (pNoun != 0) ? pNoun->Slot0c(0x24270c4) : 0;
 
         Vector3* pOwnerPosition = pTool->mpToolOwner->GetPosition();
@@ -3618,14 +3620,15 @@ bool cSPDragInputProjectileToolStrategy::OnMouseUp(cSpaceToolData_s0105_54c0__to
         IEffect_s0105_54c0__tools* pEffect = 0;
         cEffectsManager_s0105_54c0__tools* pManager = EffectsManagerPtr_s0105_54c0__tools();
         if (pEffect != 0) {
+            IEffect_s0105_54c0__tools* pOld = pEffect;
             pEffect = 0;
-            pEffect->Release();
+            pOld->Release();
         }
         if (pManager->CreateEffect(pTool->GetEffectId(), 0, &pEffect)) {
             Vector3 facing;
-            facing.x = pTool->mPressedAt.x - origin.x;
-            facing.y = pTool->mPressedAt.y - origin.y;
-            facing.z = pTool->mPressedAt.z - origin.z;
+            facing.x = pressedAt->x - origin.x;
+            facing.y = pressedAt->y - origin.y;
+            facing.z = pressedAt->z - origin.z;
             float fInv = 1.0f / sqrtf(facing.x * facing.x
                                       + facing.y * facing.y
                                       + facing.z * facing.z);
@@ -3637,7 +3640,8 @@ bool cSPDragInputProjectileToolStrategy::OnMouseUp(cSpaceToolData_s0105_54c0__to
             msg.mFlags |= 4;
             msg.mCount += 1;
             msg.mPosition = origin;
-            msg.mBasis = *Matrix3FromFacingAndUp_s0105_54c0__tools(&msg.mBasis, &facing, &origin);
+            Matrix3Rows_s0105_54c0__tools basis;
+            msg.mBasis = *Matrix3FromFacingAndUp_s0105_54c0__tools(&basis, &facing, &origin);
             msg.mFlags |= 2;
             msg.mCount += 1;
 
@@ -3649,7 +3653,7 @@ bool cSPDragInputProjectileToolStrategy::OnMouseUp(cSpaceToolData_s0105_54c0__to
             pEffect->Release();
     }
 
-    pTool->mPressedAt = gZeroVector;
+    *pressedAt = gZeroVector;
     pTool->mReleasedAt = gZeroVector;
     return bResult;
 }
@@ -5145,7 +5149,7 @@ bool __stdcall PlaceColonyCanUseToolAtLocation(Strategy* self, Vec3_s0105_aa50* 
     if (!obj) return false;
     obj->Slot0();
     obj->sub.SetPosition(pos);
-    Nm* nm = NounManager_s0105_aa50();
+    NounManager_s0105_aa50();
     GameDataVec* vec = NounManager_s0105_aa50()->GetGameDataVector(0xcd7d10, 0xd3d420, 0xacdff0, 0xb1e500, (void*)0x18c43e8);
     GDElem** it = (GDElem**)vec->mBegin;
     GDElem** end = (GDElem**)vec->mEnd;
@@ -5160,7 +5164,7 @@ bool __stdcall PlaceColonyCanUseToolAtLocation(Strategy* self, Vec3_s0105_aa50* 
             }
         }
     }
-    GameDataVec* vec2 = nm->GetGameDataVector(0xcd7d10, 0xd3d420, 0xae5ea0, 0xb1e500, (void*)0x403df5c);
+    GameDataVec* vec2 = NounManager_s0105_aa50()->GetGameDataVector(0xcd7d10, 0xd3d420, 0xae5ea0, 0xb1e500, (void*)0x403df5c);
     float r = obj->sub.Radius();
     float radius = r * obj->sub.Radius() - g_oneF;
     bool found = false;
