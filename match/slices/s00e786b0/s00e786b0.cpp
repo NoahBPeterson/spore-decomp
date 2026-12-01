@@ -245,7 +245,7 @@ void __cdecl SP_sGenPlants(int param_1, int param_2, SpawnBox* param_3, float pa
             int found = 1;
             while (found > 0) {
                 if (tries >= 10)
-                    goto next;
+                    break;
                 ++tries;
                 pos.x = (float)(g_1601760.RandomDouble() * (double)spanX
                                 + (double)param_3->mMinX);
@@ -267,7 +267,6 @@ void __cdecl SP_sGenPlants(int param_1, int param_2, SpawnBox* param_3, float pa
                 FUN_00e86f70(param_2);
             }
         }
-    next:
         remaining -= 1.0f;
     }
 }
