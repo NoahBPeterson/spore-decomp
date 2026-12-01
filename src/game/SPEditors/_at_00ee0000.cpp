@@ -651,7 +651,8 @@ struct ChecklistUI {
 };
 struct NounMgr { void* GetAvatar(); };                      // 0x00b1fdb0
 #define WGETTEXT(p) (((const wchar_t* (__thiscall*)(void*))VTP((p))[0x3c / 4])((void*)(p)))
-struct Ed14 { void F6c0200(); };
+struct Ed14 { unsigned F6c0200(); };
+
 bool __cdecl f00edf370(int p1, int* p2, int p3);
 void __cdecl f00ee2860(int p1, cString_s00ee_2860* p2, cString_s00ee_2860* p3);
 struct TextBuf { u32 m[5]; };                             // text container (retail frame 0x19c, object at +0x14)
@@ -3319,7 +3320,6 @@ void __cdecl f_ee1140(int key, char value)
     if (v.begin != 0 && v.begin[-1] != 0)
         operator_delete(v.begin);
 }
-
 // @ 0x00ee1200
 void __cdecl f_ee1200(int key, int arg2)
 {
@@ -4098,9 +4098,8 @@ void Beh::F3760(int* arg)
     void* ms = SP_MessageServer();
     VC3(ms, 0x2c, (int)edi, 0x30c11c7, 0xffffd8f1);
     if (*arg == 0) {
-        void* g = *(void**)((char*)DAT_016c7aa4 + 0x14);
-        ((Ed14*)g)->F6c0200();
-        if ((void*)g == 0)
+        Ed14* g = *(Ed14**)((char*)DAT_016c7aa4 + 0x14);
+        if (g->F6c0200() == 0)
             return;
         ((Beh*)g)->F31D0();
         return;
@@ -4108,12 +4107,12 @@ void Beh::F3760(int* arg)
     FEDFBF0(arg);
     void* c = *(void**)(t + 0xc);
     VC1(c, 0x1c, *(int*)(t + 8));
-    int ebx = *(int*)(t + 0x10);
-    if (ebx == 0)
+    void* b = *(void**)(t + 0x10);
+    if (b == 0)
         return;
-    int esi2 = *(int*)(t + 0xc);
-    FEDF2C0(ebx, 0);
-    SPUIHelpers_CreateCallbackWinProc((void*)ebx, (void*)&f00edf370, 2, 0, (void*)esi2);
+    void* c2 = *(void**)(t + 0xc);
+    FEDF2C0(*(int*)(t + 0x10), 0);
+    SPUIHelpers_CreateCallbackWinProc(b, (void*)&f00edf370, 2, 0, c2);
 }
 
 // @ 0x00ee3800
@@ -6504,9 +6503,9 @@ uint8_t Entry::Init(IWindow_s00ee_9840* pOwner, float pos, float r, float g, flo
     }
     this->mColor.r = r;
     this->mColor.g = g;
+    this->mColor.b = b;
     this->mPressed = 0;
     this->mPos = pos;
-    this->mColor.b = b;
 
     if (this->mOwner != 0) {
         void* p = EAAllocate(0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
@@ -6988,18 +6987,13 @@ void __fastcall f_00eeb770(CCList* c, int dummy, int param_2, char param_3)
             ListEntry* e = *it;
             ListEntry* tmp = e;
             e->v24(param_2);
-            if (e->flag == 0) {
-                ++it;
-            } else {
+            if (e->flag != 0) {
                 e->v20();
                 ListEntry** p = c->begin;
-                while (p != c->end) {
-                    if (*p == e) {
-                        p = FUN_00b6f4f0(p + 1, c->end, p, &tmp);
-                        break;
-                    }
+                while (p != c->end && *p != e)
                     ++p;
-                }
+                if (p != c->end)
+                    p = FUN_00b6f4f0(p + 1, c->end, p, &tmp);
                 if (p + 1 < c->end)
                     FUN_006782c0(p + 1, c->end, p);
                 c->end = c->end - 1;
@@ -7007,9 +7001,7 @@ void __fastcall f_00eeb770(CCList* c, int dummy, int param_2, char param_3)
                 if (last != 0)
                     last->v04();
                 AudioObj* a = GetSystemAT_s00ee_b770();
-                int u = 0;
-                if (a != 0)
-                    u = a->v20();
+                int u = (a != 0) ? a->v20() : 0;
                 AudioObj* b = GetSystemAT_s00ee_b770();
                 if (b != 0) {
                     b->v38(0x03475365);
@@ -7021,6 +7013,8 @@ void __fastcall f_00eeb770(CCList* c, int dummy, int param_2, char param_3)
                     MsgObj* m = GetMsgServer();
                     m->v14(0xd69290d7, 0, 0);
                 }
+            } else {
+                ++it;
             }
         } while (it != c->end);
     }
@@ -7547,13 +7541,14 @@ void __cdecl f00eeda20(const void* key, int* props)
 }
 
 // @ 0x00eedba0
-void __cdecl f00eedba0(float* out, unsigned key)
+void __cdecl f00eedba0(float* out, int key)
 {
-    unsigned c = FUN_00eec870(key);
+    unsigned c = (unsigned)FUN_00eec870(key);
     c = (c == (unsigned)DAT_015ac948) ? (unsigned)DAT_015ac94c : c;
-    out[0] = (float)((c >> 16) & 0xff) * 0.003921569f;
-    out[1] = (float)((c >> 8) & 0xff) * 0.003921569f;
-    out[2] = (float)(c & 0xff) * 0.003921569f;
+    float s = 0.003921569f;
+    out[0] = (float)((c >> 16) & 0xff) * s;
+    out[1] = (float)((c >> 8) & 0xff) * s;
+    out[2] = (float)(c & 0xff) * s;
 }
 
 // @ 0x00eedc10
