@@ -533,12 +533,13 @@ u32* Median3(u32* a, u32* b, u32* c)
 // @ 0x006c2a00
 u32* SiftUp(u32* base, int lower, int pos, u32 k0, u32 k1, u32 k2, u32 k3, u32 k4, u32 k5)
 {
-    u32 kk[6] = { k0, k1, k2, k3, k4, k5 };
+// The key is compared through the macro that holds its dwords in scalars (as InsertionSort6 does), so it
+    // stays in its four argument slots instead of a local copy.
     int i = pos;
     int parent = (i - 1) >> 1;
     while (i > lower) {
         u32* p = base + parent * 6;
-        if (!KEY_LESS(p, kk))
+        if (!LESS6(k0, k1, k2, k3, p))
             break;
         u32* d = base + i * 6;
         d[0] = p[0]; d[1] = p[1]; d[2] = p[2];
@@ -547,8 +548,8 @@ u32* SiftUp(u32* base, int lower, int pos, u32 k0, u32 k1, u32 k2, u32 k3, u32 k
         parent = (i - 1) >> 1;
     }
     u32* d = base + i * 6;
-    d[0] = kk[0]; d[1] = kk[1]; d[2] = kk[2];
-    d[3] = kk[3]; d[4] = kk[4]; d[5] = kk[5];
+    d[0] = k0; d[1] = k1; d[2] = k2;
+    d[3] = k3; d[4] = k4; d[5] = k5;
     return d;
 }
 
@@ -669,50 +670,97 @@ float* FUN_006c2ea0(float* out, const float* axis, const float* n, const float* 
   return out;
 }
 
+namespace {
+struct Model;
+
+struct StreamEntry {
+  int id;
+  int stride;
+  void* base;
+  int unk10;
+  char* blockBase;
+  uint16_t blockStride;
+  uint16_t pad1c;
+  RefCounted* rc;
+};
+
+StreamEntry* FindStreamEntry(const Model* model, int usage)
+{
+  int idx = FUN_0071ddc0((int)model, 2, 0, usage, 0xe);
+  if (idx < 0)
+    return 0;
+  int* slots = (int*)model;
+  return (StreamEntry*)(slots[2] + idx * 0x20);
+}
+
+struct Point3 { float x, y, z; };
+
+struct TmpOut { float a, b; };
+
+union AxisBits {
+  Point3 axis;
+  float f[3];
+};
+
+float* PackUV(TmpOut* out, const AxisBits& axis, float* normal, const float* scale, const void* obj)
+{
+  return FUN_006c2ea0(&out->a, axis.f, normal, scale, obj);
+}
+}
+
 // @ 0x006c3080
+
 bool FUN_006c3080(float* out, int count, int res, int* data, const Range* vtx, const float* scale, const void* obj)
 {
-  int idx = FUN_0071ddc0(res, 2, 0, 3, 0xe);
-  if (idx >= 0) {
-    char* e = (char*)(*(int*)(res + 8) + idx * 0x20);
-    RefCounted* rc = *(RefCounted**)(e + 0x1c);
-    char* blockBase = (char*)*(int*)(e + 0x14);
-    uint16_t blockStride = *(uint16_t*)(e + 0x1a);
+  StreamEntry* e = FindStreamEntry((const Model*)res, 3);
+  if (e != 0) {
+    RefCounted* rc = e->rc;
+    char* blockBase = e->blockBase;
+    uint16_t blockStride = e->blockStride;
     if (rc) rc->AddRef();
     for (int i = 0; i < count; ++i) {
       const float* col = (const float*)(blockBase + blockStride * data[1]);
-      float n[3] = { col[0], col[1], col[2] };
+      AxisBits n;
+      n.axis.x = col[0];
+      n.axis.y = col[1];
+      n.axis.z = col[2];
       const float* p = (const float*)(vtx->base + (int)vtx->stride * data[0]);
-      float ax[3] = { p[0], p[1], p[2] };
-      float tmp[2];
-      FUN_006c2ea0(tmp, ax, n, scale, obj);
-      out[0] = tmp[0];
-      out[1] = tmp[1];
+      AxisBits ax;
+      ax.axis.x = p[0];
+      ax.axis.y = p[1];
+      ax.axis.z = p[2];
+      TmpOut tmp;
+      PackUV(&tmp, ax, n.f, scale, obj);
+      out[0] = tmp.a;
+      out[1] = tmp.b;
       data += 6;
       out += 2;
     }
     if (rc) rc->Release();
     return true;
   }
-  idx = FUN_0071ddc0(res, 2, 0, 7, 0xe);
-  if (idx < 0) return false;
-  char* e = (char*)(*(int*)(res + 8) + idx * 0x20);
-  RefCounted* rc = *(RefCounted**)(e + 0x1c);
-  char* blockBase = (char*)*(int*)(e + 0x14);
-  uint16_t blockStride = *(uint16_t*)(e + 0x1a);
+  e = FindStreamEntry((const Model*)res, 7);
+  if (e == 0)
+    return false;
+  RefCounted* rc = e->rc;
+  char* blockBase = e->blockBase;
+  uint16_t blockStride = e->blockStride;
   if (rc) rc->AddRef();
   for (int i = 0; i < count; ++i) {
     const float* p = (const float*)(vtx->base + (int)vtx->stride * data[0]);
-    float ax[3] = { p[0], p[1], p[2] };
+    AxisBits ax;
+    ax.axis.x = p[0];
+    ax.axis.y = p[1];
+    ax.axis.z = p[2];
     unsigned packed = *(unsigned*)(blockBase + blockStride * data[1]);
-    float n[3];
-    n[0] = (float)(packed & 0xff) * (1.0f / 127.0f) - 1.0f;
-    n[1] = (float)((packed >> 8) & 0xff) * (1.0f / 127.0f) - 1.0f;
-    n[2] = (float)((packed >> 16) & 0xff) * (1.0f / 127.0f) - 1.0f;
-    float tmp[2];
-    FUN_006c2ea0(tmp, ax, n, scale, obj);
-    out[0] = tmp[0];
-    out[1] = tmp[1];
+    AxisBits n;
+    n.axis.x = (float)(packed & 0xff) * (1.0f / 127.0f) - 1.0f;
+    n.axis.y = (float)((packed >> 8) & 0xff) * (1.0f / 127.0f) - 1.0f;
+    n.axis.z = (float)((packed >> 16) & 0xff) * (1.0f / 127.0f) - 1.0f;
+    TmpOut tmp;
+    PackUV(&tmp, ax, n.f, scale, obj);
+    out[0] = tmp.a;
+    out[1] = tmp.b;
     data += 6;
     out += 2;
   }

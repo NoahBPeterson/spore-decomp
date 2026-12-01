@@ -458,7 +458,7 @@ void AnonymousBox::LayoutFlow(RenderingContext& ctx, Style::StyleState& style)
     ctx.mBoundsRect.mRight = 0.0f;
     ctx.mBoundsRect.mBottom = 0.0f;
 
-        for (ItemList::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
+    for (ItemList::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
         it.mpNode->LayoutFlow(ctx, style);
 
     if (ctx.mTypesetter.GetType() != 2)

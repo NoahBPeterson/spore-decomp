@@ -89,7 +89,7 @@ static __forceinline int CubeCell(const float* p, int* pu, int* pv) {
 
 // @ 0x00ac12f0   the 8 neighbors of a packed cell word (face<<17 | y<<8 | x), wrapping across faces
 int __cdecl FUN_00ac12f0(uint32_t cell, uint32_t* out) {
-  if ((((cell >> 8) & 0xff) - 1 < 0x7e) && ((cell & 0xff) - 1 < 0x7e)) {
+  if (((cell >> 8) & 0xff) - 1u < 0x7eu && (cell & 0xff) - 1u < 0x7eu) {
     cell = cell & 0xfffeffff;
     out[2] = cell + 1;
     out[1] = cell - 0x100;
