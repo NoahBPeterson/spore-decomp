@@ -2080,39 +2080,42 @@ void FUN_00ac8690(void)
 }
 
 // @ 0x00ac8a80
+// @ 0x00ac8a80
 void FUN_00ac8a80(int self, int idx)
 {
     byte* base = *(byte**)(self + 8);
     base[idx * 0xc + 4] = 1;
-    int* p = *(int**)(base + idx * 0xc + 8);
+    void* p = *(void**)(base + idx * 0xc + 8);
     if (*(char*)(self + 5) != 0) {
-        int* bm = (int*)SP_BehaviorManager();
-        int v = 0;
-        if (p) v = (*(int (__thiscall*)(int*, uint32))((char*)*(void**)p + 0xc))(p, 0x11c0ba3);
-        (*(void (__thiscall*)(int*, int))((char*)*(void**)bm + 0x38))(bm, v);
+        IBehaviorManager* bm = (IBehaviorManager*)SP_BehaviorManager();
+        int* r = 0;
+        if (p) {
+            r = (int*)(*(int (__thiscall*)(void*, uint32))((char*)*(void**)p + 0xc))(p, 0x11c0ba3);
+        }
+        bm->Slot38(r);
     }
     if (*(char*)(self + 4) != 0) {
         if (!p) return;
-        int* q = (int*)(*(int (__thiscall*)(int*, uint32))((char*)*(void**)p + 0xc))(p, 0x116dd1b);
+        byte* q = (byte*)(*(int (__thiscall*)(void*, uint32))((char*)*(void**)p + 0xc))(p, 0x116dd1b);
         if (q) {
-            q[0x14] &= ~0x1000;
-            *(byte*)((char*)q + 0x71) = 0;
-            *(byte*)((char*)q + 0x75) = 1;
-            *(byte*)((char*)q + 0x70) = 1;
-            *(byte*)((char*)q + 0x6f) = 1;
-            *(byte*)((char*)q + 0x77) = 1;
-            int* r = (int*)(*(int (__thiscall*)(int*))((char*)*(void**)q + 0xac))(q);
+            byte* r = (byte*)(*(int (__thiscall*)(void*))((char*)*(void**)q + 0xac))(q);
+            *(uint32_t*)(q + 0x50) &= ~0x1000;
+            q[0x71] = 0;
+            q[0x75] = 1;
+            q[0x70] = 1;
+            q[0x6f] = 1;
+            q[0x77] = 1;
             if (r) {
-                r[1] |= 1;
-                (*(void (__thiscall*)(int*, int))((char*)*(void**)r + 0x16c))(r, 1);
+                *(uint32_t*)(r + 4) |= 1;
+                (*(void (__thiscall*)(void*, int))((char*)*(void**)r + 0x16c))(r, 1);
             }
         }
     }
-    if (p && (*(int (__thiscall*)(int*, uint32))((char*)*(void**)p + 0xc))(p, 0xce9f6639)) {
-        int* w = (int*)(*(int (__thiscall*)(int*, uint32))((char*)*(void**)p + 0xc))(p, 0xce9f6639);
-        if (*(int*)((char*)w + 0xb54)) {
-            *(byte*)(*(int*)((char*)w + 0xb54) + 0x64) = 1;
-        }
+    if (!p) return;
+    byte* w = (byte*)(*(int (__thiscall*)(void*, uint32))((char*)*(void**)p + 0xc))(p, 0xce9f6639);
+    if (w) {
+        void* u = *(void**)(w + 0xb54);
+        if (u) *(byte*)((char*)u + 0x64) = 1;
     }
 }
 
@@ -5361,14 +5364,17 @@ int SP::cActionCircle_s00af_9aa0::CountFreeSlots()
 // @ 0x00af9fa0
 int SP::cActionCircle_s00af_9aa0::CountOccupiedSlots()
 {
+  int count = 0;
   int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
-  int c = 0;
-  tSlot* p = mSlots.mpBegin;
-  for (int i = 0; i < n; i++) {
-    if (!p->mOccupied) c++;
-    p++;
+  if (n > 0) {
+    tSlot* p = *(tSlot* volatile*)&mSlots.mpBegin;
+    int i = n;
+    do {
+      if (!p->mOccupied) count++;
+      p++;
+    } while (--i);
   }
-  return (int)(mSlots.mpEnd - mSlots.mpBegin) - c;
+  return (int)(mSlots.mpEnd - mSlots.mpBegin) - count;
 }
 
 // @ 0x00bec1c0
@@ -5862,7 +5868,7 @@ void __cdecl FUN_00d58610(void** lo, void** hi)
   if (lo == hi) return;
   u32 cmpobj;
   while (1) {
-    p = p + 1;
+    ++p;
     if (p == hi) break;
     void* v = *p;
     void** q;
@@ -5912,11 +5918,12 @@ void __fastcall FUN_00d58700(void* self, void* /*edx*/, void** lo, void** hi)
   while (1) {
     void* v = *p;
     void** q = p;
+    void* c1;
     if (v != 0) {
       (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
     }
     while (1) {
-      void* c1 = q[-1];
+      c1 = q[-1];
       void* a = (c1 == 0) ? 0 : (char*)c1 + 0xc0;
       void* b = (v == 0) ? 0 : (char*)v + 0xc0;
       if (FUN_00ac0730(b, a) == 0) break;
@@ -5946,7 +5953,7 @@ void __fastcall FUN_00d58700(void* self, void* /*edx*/, void** lo, void** hi)
     if (v != 0) {
       (*(void(__thiscall**)(void*))(*(void***)v + 1))(v);
     }
-    ++p;
+    p = p + 1;
     if (p == hi) break;
   }
 }
