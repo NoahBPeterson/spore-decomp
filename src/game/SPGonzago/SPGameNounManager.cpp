@@ -415,7 +415,26 @@ struct StringC {
     void* ctor(void* a);   // 0xb20b90
 };
 struct StringAlloc {
-    void* ctor(void* a);   // 0xb20c00
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    unsigned mReserved;
+    char* mpBase;
+
+    StringAlloc(const StringAlloc& source);
+    void AllocateBuffer_00b1ffd0(unsigned n);
+
+    static char* CopyCharacters(const char* begin, const char* end, char* destination) {
+        memcpy(destination, begin, (unsigned)(end - begin));
+        return destination + (end - begin);
+    }
+
+    void InitializeRange(const char* begin, const char* end) {
+        const unsigned n = (unsigned)(end - begin);
+        AllocateBuffer_00b1ffd0(n + 1);
+        mpEnd = CopyCharacters(begin, end, mpBegin);
+        *mpEnd = 0;
+    }
 };
 struct cDamageDisplay;
 struct cGameNounManager_s00b1_fd50 {
@@ -2620,23 +2639,10 @@ void* __thiscall StringC::ctor(void* a)
 }
 
 // @ 0x00b20c00
-void* __thiscall StringAlloc::ctor(void* a)
+StringAlloc::StringAlloc(const StringAlloc& source)
+    : mpBegin(0), mpEnd(0), mpCapacity(0), mpBase(source.mpBase)
 {
-    void* self = this;
-    *(void**)self = 0;
-    *(void**)((char*)self + 4) = 0;
-    *(void**)((char*)self + 8) = 0;
-    *(void**)((char*)self + 0x10) = *(void**)((char*)a + 0x10);
-    int iVar1 = *(int*)((char*)a + 4);
-    const char* src = *(const char**)a;
-    unsigned size = (unsigned)(iVar1 - (int)src);
-    ((ByteString*)self)->allocate(size + 1);
-    char* dst = *(char**)self;
-    DoInsertValueC(dst, src, size);
-    char* end = dst + size;
-    *(char**)((char*)self + 4) = end;
-    *end = 0;
-    return self;
+    InitializeRange(source.mpBegin, source.mpEnd);
 }
 
 // @ 0x00b20c60

@@ -9,3 +9,4 @@ slices/s00b1fd50/s00b1fd50.cpp  ?Create@cArtilleryProjectile@@SAPAU1@XZ  00b2066
 slices/s00b1fd50/s00b1fd50.cpp  ?GetFeedback@FeedbackMgr@@QAEPAXI@Z  00b20750  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b1fd50/s00b1fd50.cpp  ?FreeBucketNodes@@YGXPAPAXI@Z  00b20a50  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b1fd50/s00b1fd50.cpp  ?UpdateDebugUI@@YGPAUByteString@@PAU1@I@Z  00b20ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00b1fd50/s00b1fd50.cpp  ?append@ByteString@@QAEAAU1@IE@Z  00b1ff30  /O2 /MD /Gy /EHsc /TP /arch:SSE
