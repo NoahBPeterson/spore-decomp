@@ -2255,8 +2255,8 @@ void WinTreeView_s0099_0450::CreateScrollbar(int which)
 void TreeNode_s0099_0450::Attach(WinTreeView_s0099_0450* tree)
 {
     WinTreeView_s0099_0450* pTreeView = tree;
-    eastl::intrusive_list_s0099_0450<TreeNode_s0099_0450>::iterator end = mChildren.end();
     mpTreeView = pTreeView;
+    eastl::intrusive_list_s0099_0450<TreeNode_s0099_0450>::iterator end = mChildren.end();
     eastl::intrusive_list_s0099_0450<TreeNode_s0099_0450>::iterator it = mChildren.begin();
     while (it != end) {
         it->Attach(pTreeView);
