@@ -570,7 +570,7 @@ typedef void*        (__thiscall *GetTransformFn)(void*, void*);
 typedef unsigned int (__thiscall *ShapeIndexFn)(void*);
 typedef void         (__thiscall *ShapeDtorFn)(void*, int);
 struct XYZW { float x, y, z, w; };
-struct C103 {
+struct __declspec(align(16)) C103 {
     int    m_status;      // +0x00
     u32    m_pad04[3];
     float  m_pos[4];      // +0x10
@@ -1035,7 +1035,7 @@ bool  __cdecl FUN_00b6a200(Obj_s00b6_a420* o, float* p2);                       
 bool  __cdecl FUN_00b69cf0(void* c, float* p2, float* p3);                         // 0x00b69cf0
 bool  __cdecl FUN_00b67ef0(void* c, float* p2, float* p3);                         // 0x00b67ef0
 bool  __cdecl FUN_00b69010(Label* l, float a, float b);                            // 0x00b69010
-void  __cdecl FUN_00b686a0(IV* p);                                                 // 0x00b686a0
+static void FUN_00b686a0(int* p);                                                  // 0x00b686a0
 int   __cdecl FUN_00b675a0(int a);                                                 // 0x00b675a0
 int   __cdecl FUN_00b67530(int a, char b);                                         // 0x00b67530
 int   __cdecl FUN_00b674d0(int a);                                                 // 0x00b674d0
@@ -2870,7 +2870,6 @@ void __cdecl FUN_00b66aa0(u32 ray, u32 obj, u32 a, u32 b, u32 filter, C103* out)
     float normal[4];
     float dist;
 
-    hit.m_status = 0;
     hit.m_normalOut = 0;
     hit.m_distOut = 0;
     hit.m_userData = 0;
@@ -2878,7 +2877,7 @@ void __cdecl FUN_00b66aa0(u32 ray, u32 obj, u32 a, u32 b, u32 filter, C103* out)
     if (out->m_distOut)
         hit.m_distOut = &dist;
     if (out->m_normalOut)
-        hit.m_normalOut = normal;
+        hit.m_normalOut = (float*)&normal;
 
     FUN_00b665c0(ray, obj, out);
     FUN_00b66460(ray, a, b, filter, 6, &hit);
@@ -3137,7 +3136,6 @@ void __cdecl FUN_00b672e0(u32 ray, u32 obj, u32 world, C103* out)
     float normal[4];
     float dist;
 
-    hit.m_status = 0;
     hit.m_normalOut = 0;
     hit.m_distOut = 0;
     hit.m_userData = 0;
@@ -3273,20 +3271,21 @@ int __cdecl FUN_00b675a0(u32 mode)
 // @ 0x00b67610
 int __cdecl FUN_00b67610(int key)
 {
+    int flag = 0;
     switch (key) {
-    case 0xd0036e08: return 1;
-    case 0xb033b403: return 0x40;
-    case 0x0137e8e0: return 4;
-    case 0x00ee02c7: return 8;
-    case 0x0116d858: return 8;
-    case 0x0ff10521: return 0x10;
-    case 0x0ecade42: return 0x10;
-    case 0x01a55e4d: return 0x10;
-    case 0x1007ae63: return 0x10;
-    case 0x0436f315: return 0x20;
-    case 0x4f176642: return 2;
+    case 0xd0036e08: flag = 0x1; break;
+    case 0xb033b403: flag = 0x40; break;
+    case 0x0137e8e0: flag = 0x4; break;
+    case 0x00ee02c7:
+    case 0x0116d858: flag = 8; break;
+    case 0x0ff10521: flag = 0x10; break;
+    case 0x0ecade42: flag = 0x10; break;
+    case 0x01a55e4d: flag = 0x10; break;
+    case 0x1007ae63: flag = 0x10; break;
+    case 0x0436f315: flag = 0x20; break;
+    case 0x4f176642: flag = 0x2; break;
     }
-    return 0;
+    return flag;
 }
 
 // @ 0x00b676a0
@@ -3734,9 +3733,9 @@ int FUN_00b682a0(Obj* o)
 			char* v = (char*)((ObjC04750*)c)->Func_c04750();
 			if (v != 0 && *(int*)(v + 0x4ac) == 3 && *(char*)(v + 0x4c8) == 0)
 				return 0;
-			if ((*(unsigned int*)((char*)c + 0xb58) >> 8) & 1)
+			if ((unsigned char)(*(unsigned int*)((char*)c + 0xb58) >> 8) & 1)
 				return 6;
-			if (((*(unsigned int*)((char*)c + 0xb58) >> 4) & 1) && c->vt->md0(c))
+			if ((unsigned char)(*(unsigned int*)((char*)c + 0xb58) >> 4) & 1 && c->vt->md0(c))
 				return 7;
 			return (int)((PlacementObj*)FUN_00b3d4c0())->Func_ba3f90((char*)c + 0xb28, c, 0);
 		}
@@ -3753,7 +3752,7 @@ int FUN_00b682a0(Obj* o)
 	case 0x137e8e0:
 		{
 			Obj* p = (Obj*)o->vt->query(o, 0x137e8e0);
-			if (SP_GetCurrentGameMode() == &DAT_01654c10)
+			if (SP_GetCurrentGameMode() == (void*)0x01654c10)
 				return 0;
 			void* v = ((NounMgr*)SP_NounManager())->Func_b25f40(p->vt->m4c(p));
 			if (v == 0)
@@ -3795,7 +3794,6 @@ int FUN_00b682a0(Obj* o)
 			return FUN_00b68090((Obj*)v);
 		}
 
-	case 0x4e3faaf:
 	case 0x70704db:
 		return 0;
 
@@ -3872,7 +3870,7 @@ float FUN_00b685e0(Obj* o)
 }
 
 // @ 0x00b686a0
-void FUN_00b686a0(int* entry)
+static void FUN_00b686a0(int* entry)
 {
 	int* e = (int*)((LabelMgr*)g_pLabelMgr)->Func_b721d0(entry);
 	if (e == 0 || e[0x50 / 4] == 0)
@@ -3933,11 +3931,11 @@ int __cdecl FindOrCreate(int* value)
 {
     int key = gManager->GetPriority();
     int* o;
-    while ((o = (int*)gManager->Find(key)) != 0) {
-        if ((int*)o[1] == value)
-            return *o;
-    }
-
+    do {
+        o = (int*)gManager->Find(key);
+    } while (o != 0 && (int*)o[1] != value);
+    if (o != 0)
+        return *o;
     int handle = gManager->Alloc();             // 0x00b72160
     if (handle == 0)
         return 0;
@@ -4660,9 +4658,9 @@ bool FUN_00b6a420(Obj_s00b6_a420* obj, float* p2, float* p3)
     default:
         return false;
     }
-    void* c = obj->Cast(0x1186577);
+    IV_s00b6_94a0* c = (IV_s00b6_94a0*)obj->Cast(0x1186577);
     if (SP_GetCurrentGameMode() == (void*)DAT_01654c10_s00b6_a420)
-        return FUN_00b69cf0(c, p2, p3);
+        return FUN_00b69cf0(c, (Vec2*)p2, (Vec2*)p3);
     return FUN_00b67ef0(c, p2, p3);
 }
 
@@ -4772,7 +4770,7 @@ void FUN_00b6a720(Label* l, const float* pair, int v, int b1, int b2)
 bool FUN_00b6a970(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, Vec3 col, int a, int b, float dt)
 {
     if (!FUN_00b69010(e, x, dt)) {
-        FUN_00b686a0((IV*)e->mpObj0);
+        FUN_00b686a0((int*)e->mpObj0);
         return false;
     }
     FUN_00b6a720(e, (const float*)pos, a, b, (int)dt);
@@ -4796,7 +4794,7 @@ void FUN_00b6a9d0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
     ((void(__thiscall*)(IV*, int, int))VT(q2, 0x7c))(q2, 1, 1);
     ((void(__thiscall*)(IV*, int))VT(w2, 0x14))(w2, 0);
     if (!FUN_00b69010(e, x, dt)) {
-        FUN_00b686a0((IV*)e->mpObj0);
+        FUN_00b686a0((int*)e->mpObj0);
         return;
     }
     FUN_00b6a720(e, (const float*)pos, b, c, (int)dt);
@@ -4815,7 +4813,7 @@ void FUN_00b6aae0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
         ((void(__thiscall*)(IV*, int))VT(w, 0x14))(w, m);
     }
     if (!FUN_00b69010(e, x, dt)) {
-        FUN_00b686a0((IV*)e->mpObj0);
+        FUN_00b686a0((int*)e->mpObj0);
         return;
     }
     FUN_00b6a720(e, (const float*)pos, b, d, (int)dt);
@@ -4851,7 +4849,7 @@ void FUN_00b6abc0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
     }
     ((void(__thiscall*)(IV*, int, int))VT(e->p88, 0x7c))(e->p88, 1, 1);
     if (!FUN_00b69010(e, x, dt)) {
-        FUN_00b686a0((IV*)e->mpObj0);
+        FUN_00b686a0((int*)e->mpObj0);
         return;
     }
     FUN_00b6a720(e, (const float*)pos, b, d, (int)dt);
@@ -4900,7 +4898,7 @@ void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
         ((void(__thiscall*)(IV*, int, int))VT(e->pAc, 0x7c))(e->pAc, 1, show ? 1 : 0);
     }
     if (!FUN_00b69010(e, x, dt))
-        FUN_00b686a0((IV*)e->mpObj0);
+        FUN_00b686a0((int*)e->mpObj0);
     else
         FUN_00b6a720(e, (const float*)pos, b, d, (int)dt);
 }
@@ -4914,7 +4912,7 @@ void FUN_00b6b0a0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
     if (SP_GetCurrentGameMode() == (void*)DAT_01654c02_s00b6_a420 && e->mpObj)
         ((void(__thiscall*)(Obj_s00b6_a420*))VT(e->mpObj, 0x20))(e->mpObj);
     if (!FUN_00b69010(e, x, dt))
-        FUN_00b686a0((IV*)e->mpObj0);
+        FUN_00b686a0((int*)e->mpObj0);
     else
         FUN_00b6a720(e, (const float*)pos, a, 0, (int)dt);
 }
@@ -5931,7 +5929,13 @@ bool ColorTranslator::Translate(const wchar_t* token, wstr* out)
 // @ 0x00b6eb30
 ColorNode** ColorMap::DoInsertValueImpl(ColorNode** out, ColorNode* parent, const void* v, bool bForceToLeft)
 {
-  struct Pair { unsigned int first; Vec3 second; };
+  struct V3 {
+    float x, y, z;
+    V3() {}
+    V3(const V3& o) { x = o.x; y = o.y; z = o.z; }
+    V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+  };
+  struct Pair { unsigned int first; V3 second; };
   const Pair& value = *(const Pair*)v;
   int side;
   if (bForceToLeft || (parent == (ColorNode*)&mAnchor) || (value.first < parent->key))
@@ -5941,10 +5945,9 @@ ColorNode** ColorMap::DoInsertValueImpl(ColorNode** out, ColorNode* parent, cons
   ColorNode* n = (ColorNode*)operator new(
       0x20, "Simulator", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-  if (&n->key) {
-    n->key = value.first;
-    n->val = value.second;
-  }
+  Pair* dst = (Pair*)&n->key;
+  if (&n->key)
+    *dst = value;
   RBTreeInsert(n, parent, &mAnchor, side);
   mnSize++;
   *out = n;
