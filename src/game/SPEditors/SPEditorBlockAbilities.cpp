@@ -1227,8 +1227,8 @@ void cSPEditorBlockAbilities_s0059_f510::SortAbilities(SP::VerbIconVec* abilitie
 {
     int count = (int)(abilities->mpEnd - abilities->mpBegin) - 1;
     if (count >= 0) {
-        bool bSwapped;
-        while (bSwapped = false, count > 0) {
+        while (count > 0) {
+            bool bSwapped = false;
             int n = count;
             int i = 0;
             do {
@@ -1766,3 +1766,4 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
     pParent->SetLayoutArea(area);
 }
 }  // namespace SP
+

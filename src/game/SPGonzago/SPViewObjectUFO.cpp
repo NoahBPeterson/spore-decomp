@@ -801,9 +801,13 @@ struct cSPMissionManager
 {
     MissionList* GetMissionList();                    // 0x00fedd50
 };
+struct cSPMissionBiosphere
+{
+    char FindClosestDiseasedAnimal(void* a, void* b);      // 0x00c4cb90
+};
 struct cSPMissionEradicate
 {
-    uint32_t GetClosestDiseasedAnimal(void* a, void* b);   // 0x00c50300
+    char GetClosestDiseasedAnimal(void* a, void* b);       // 0x00c50300
 };
 // ---- items of slice s00e97bf0 end
 
@@ -2034,7 +2038,17 @@ struct Vector3List {
     Vector3_s00e9_bb40* mpCapacity;
     Vector3List() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~Vector3List() { FreeVectorStorage(mpBegin); }
-    void push_back(const Vector3_s00e9_bb40& value);                // 0x004739d0
+    void push_back(const Vector3_s00e9_bb40& value)                 // 0x004739d0
+    {
+        if (mpEnd < mpCapacity) {
+            Vector3_s00e9_bb40* p = mpEnd;
+            mpEnd = p + 1;
+            if (p) *p = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+    void DoInsertValue(Vector3_s00e9_bb40* pos, const Vector3_s00e9_bb40& value); // 0x0059fb10
 };
 }
 namespace SP {
@@ -2045,7 +2059,7 @@ public:
 };
 }
 namespace SP {
-bool FUN_00e991b0(cPropertyObject_s00e9_bb40* pObject);             // 0x00e991b0
+bool FUN_00e991b0(void* pObject);                                   // 0x00e991b0
 }
 namespace SP {
 struct NounVector {
@@ -2139,8 +2153,10 @@ virtual void* v57();
 virtual void* v58();
 virtual void* v59();
 virtual void* v60();
+    virtual bool M0f8();                                 // +0xf8
 virtual void* v61();
     virtual bool IsFlagged();                            // +0xf8
+
     bool IsActive();                                     // 0x00c44c80
     void* FUN_00c5f3d0();                                // 0x00c5f3d0
     void* FUN_00c5f3b0();                                // 0x00c5f3b0
@@ -2213,39 +2229,35 @@ int __cdecl GetCreatureDetailLevel(SimPlanetOrbitView* planet)
 // @ 0x00e98ae0
 char __cdecl sGetClosestDiseasedCreature(void* param_1, void* param_2)
 {
-    void* activePlanet = GetActivePlanet();
+    void* activePlanet = SP_GetActivePlanet();
     if (activePlanet == 0)
         return 0;
 
-    void* local_c = 0;
-    void* local_8 = 0;
+    cMission* pEradicate = 0;
+    cMission* pBiosphere = 0;
 
-    cSPMissionManager* mgr = (cSPMissionManager*)GetMissionMgr();
-    MissionList* list = mgr->GetMissionList();
-    int count = (int)(list->mpEnd - list->mpBegin);
-    for (int i = 0; i < count; ++i)
-    {
-        cSPMission* mission = list->mpBegin[i];
-        if (mission->IsActive())
-        {
-            if (!mission->IsFlagged())
-            {
-                if (mission->GetTargetPlanet() == activePlanet)
-                {
-                    if (local_c == 0)
-                        local_c = mission->GetItemKey(0x2f9998c);
-                    if (local_8 == 0)
-                        local_8 = mission->GetItemKey(0x437443d);
-                }
-            }
-        }
+    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
+    for (int32_t i = 0; i < nCount; i++) {
+        cMission* pMission = pList->m_pBegin[i];
+        if (!pMission->IsActive())
+            continue;
+        if (pMission->M0f8())
+            continue;
+        if (pMission->GetTargetPlanet() != activePlanet)
+            continue;
+        if (pEradicate == 0)
+            pEradicate = (cMission*)pMission->M00c(0x2f9998c);
+        if (pBiosphere == 0)
+            pBiosphere = (cMission*)pMission->M00c(0x437443d);
     }
 
-    if (local_c != 0)
-        return ((cSPMissionEradicate*)local_c)->GetClosestDiseasedAnimal(param_1, param_2);
-    if (local_8 != 0)
-        return FUN_00c4cb90(param_1, param_2);
-    return 0;
+    char bResult = 0;
+    if (pEradicate != 0)
+        bResult = ((cSPMissionEradicate*)pEradicate)->GetClosestDiseasedAnimal(param_1, param_2);
+    else if (pBiosphere != 0)
+        bResult = ((cSPMissionBiosphere*)pBiosphere)->FindClosestDiseasedAnimal(param_1, param_2);
+    return bResult;
 }
 
 // @ 0x00e98bd0
@@ -3092,7 +3104,10 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A6A0(cSpatialObj* obj)
 // @ 0x00e9a7c0
 bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
 {
-    if (interfaceId == 0x604c6f4) {
+    if (interfaceId != 0x604c6f4) {
+        if (interfaceId != 0x6834927)
+            return false;
+    } else {
         // "the UFO moved": copy the live transform's scale onto the view and bump its counter
         cSpatialObject_s00e9_a7c0* pTarget = Parent()->v2c();
         cSPGameDataUFO* ufo = Parent()->mpObject
@@ -3101,8 +3116,6 @@ bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
         pTarget->mChangeCount++;
         return true;
     }
-    if (interfaceId != 0x6834927)
-        return false;
 
     // "send the UFO transform to the glow effect"
     if (Parent()->mpObject == 0)
@@ -3336,9 +3349,12 @@ void cSPUFOGfx_s00e9_a7c0::Init(void* object)
     mServerBinding.mpHandlers = kRadarTimerHandlers;
     mServerBinding.mRefCount = 2;
     mServerBinding.mState = 0;
-    if (server != 0 && cookie != 0) {
-        for (const uint32_t* p = kRadarTimerHandlers; p < kRadarTimerHandlers + 2; ++p)
-            server->AddListener(cookie, *p);
+    if (cookie != 0 && server != 0) {
+        int* p = (int*)kRadarTimerHandlers;
+        for (unsigned i = 0; i < 2; ++i) {
+            server->AddListener(cookie, p[i]);
+            p += 1;
+        }
     }
 }
 
@@ -3443,7 +3459,7 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
         NounFilter_00cd7d10, NounFilter_00d3d420, NounFilter_00ad4930,
         NounFilter_00b1e500, 0x2dd8c42);
     int count = (int)(nouns->mpEnd - nouns->mpBegin);
-    SpVector<Vector3_s00e9_bb40> positions;
+    Vector3List positions;
     for (int i = 0; i < count; ++i) {
         cPropertyObject_s00e9_bb40* noun = nouns->mpBegin[i];
         if (FUN_00e991b0(noun))
@@ -3460,36 +3476,44 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
 namespace SP {
 bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
 {
-    cSPMission_s00e9_bb40* mission = GetMissionManager()->GetMissionByID(0x7bdbb97d);
-    if (!mission)
-        return false;
-    cSPMission_s00e9_bb40* context = mission->GetMissionContext(0x422227e);
-    if (!context)
-        return false;
-    if (!context->IsActive())
-        return false;
-    if (context->IsFlagged())
-        return false;
-    if (GetUniverseContext_s00e9_bb40())
-        return false;
-    void* planetRecord = GetActivePlanetRecord();
-    if (planetRecord != context->FUN_00c5f3d0()
-        || NounManager()->GetCurrentTerrainSphere()->FUN_00c772c0(0x4922e21)) {
-        if (planetRecord != context->FUN_00c5f3b0()
-            || NounManager()->GetCurrentTerrainSphere()->FUN_00c772c0(0x4922e1f))
-            return false;
+    bool bResult = false;
+    cMission* mission = (cMission*)GetMissionManager()->GetMissionByID(0x7bdbb97d);
+    bool bActive = false;
+    if (mission) {
+        cSPMission_s00e9_bb40* context = (cSPMission_s00e9_bb40*)mission->M00c(0x422227e);
+        if (context) {
+            bActive = context->IsActive();
+            if (bActive && context->M0f8())
+                bActive = false;
+            if (bActive && GetUniverseContext_s00e9_bb40() != 0)
+                bActive = false;
+            if (bActive) {
+                void* planetRecord = GetActivePlanetRecord();
+                if (planetRecord != context->FUN_00c5f3d0()
+                    || NounManager()->GetCurrentTerrainSphere()->FUN_00c772c0(0x4922e21)) {
+                    if (planetRecord != context->FUN_00c5f3b0()
+                        || NounManager()->GetCurrentTerrainSphere()->FUN_00c772c0(0x4922e1f))
+                        bActive = false;
+                }
+            }
+            if (bActive) {
+                NounObjectVector* objects = NounManager()->FUN_00c5fd60();
+                int count = (int)(objects->mpEnd - objects->mpBegin);
+                Vector3List positions;
+                for (int i = 0; i < count; ++i) {
+                    cGameDataObject* object = objects->mpBegin[i];
+                    if (object != 0 && (object->mTypeID == 0x611a05e || object->mTypeID == 0x611a05f))
+                        positions.push_back(*object->mLoco.GetPosition());
+                }
+                if (positions.mpBegin != positions.mpEnd) {
+                    *out = FUN_00c4bdc0(&positions, param);
+                    bResult = true;
+                }
+            }
+        }
     }
-    NounObjectVector* objects = NounManager()->FUN_00c5fd60();
-    int count = (int)(objects->mpEnd - objects->mpBegin);
-    Vector3List positions;
-    for (int i = 0; i < count; ++i) {
-        cGameDataObject* object = objects->mpBegin[i];
-        if (object && (object->mTypeID == 0x611a05e || object->mTypeID == 0x611a05f))
-            positions.push_back(*object->mLoco.GetPosition());
-    }
-    if (positions.mpBegin == positions.mpEnd)
-        return false;
-    *out = FUN_00c4bdc0(&positions, param);
-    return true;
+    return bResult;
 }
-}  // namespace SP
+}
+
+

@@ -8,6 +8,7 @@ extern "C" void FUN_007632f0();
 extern "C" void FUN_00763cb0();
 extern "C" void FUN_00763df0();
 extern "C" char g_140dfe0[];
+extern "C" const float g_14853e0;   // 0x014853e0
 
 #include "game/types.h"
 #include <intrin.h>
@@ -2012,6 +2013,7 @@ bool SP::cGraphicsResourceFactory::ReadResourcePCAWeights(EA::IO::IStream * stre
 {
     (void)key;
     char* res = (char*)resource;
+    unsigned* pGroup = (unsigned*)(res + 0x18);
     int   hdr[6];
     int   flag = 0;
     int   tag;
@@ -2024,16 +2026,15 @@ bool SP::cGraphicsResourceFactory::ReadResourcePCAWeights(EA::IO::IStream * stre
     if (hdr[1] != 2) return false;
     if (!EA_IO_ReadInt32(stream, &hdr[0], 1, flag)) return false;
     if (hdr[0] > 4) return false;
-    int* pGroup = (int*)(res + 0x18);
     if (!EA_IO_ReadInt32(stream, pGroup, 1, flag)) return false;
     if (*pGroup > 0x3c) return false;
     if (!EA_IO_ReadInt32(stream, &hdr[2], 1, flag)) return false;
     if (hdr[2] != 0x10) return false;
     if (!EA_IO_ReadInt32(stream, &hdr[3], 1, flag)) return false;
     if (hdr[3] != 2) return false;
-    int count = (*pGroup * 0x110) >> 2;
+    int count = (int)((*pGroup * 0x110) >> 2);
     if (!EA_IO_ReadInt32(stream, res + 0x24, count, flag)) return false;
-    *(float*)(res + 4) = *(float*)0x14853e0;
+    *(float*)(res + 4) = g_14853e0;
     *(unsigned char*)(res + 8) = 1;
     return true;
 }
@@ -2133,13 +2134,11 @@ uint32_t __cdecl FUN_763cb0(EmbeddedState* hard, RasterThing* raster)
                 return result;
             if (stage > 0) {
                 raster->FUN_00763c60(hard->GetTextureStageState(stage));
-                void* r;
+                void* r = 0;
                 if (stage == 1)
                     r = g_texStageRaster0;
                 else if (stage == 2)
                     r = g_texStageRaster1;
-                else
-                    r = 0;
                 hard->SetRaster(stage, r);
             }
         }
