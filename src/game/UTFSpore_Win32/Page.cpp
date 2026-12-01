@@ -419,7 +419,7 @@ public:
         mpPoolBegin = mBuffer;
         mpEnd = mBuffer;
         mpBegin = mBuffer;
-        mpCapacity = mBuffer + N;
+        mpCapacity = mpBegin + N;
     }
 
     T* mpBegin;                    // +0x00
@@ -728,7 +728,7 @@ public:
     // compiler from materialising and zero-initialising the temporaries the enclosing ctor
     // passes by reference (which would clobber ecx in Page::Page).
     struct HashTag { HashTag() {} };
-    struct EqTag { EqTag() {} };
+    typedef HashTag EqTag;
 
     // Node-pool descriptor handed to CommitInit (0x008EC020).
     struct PoolDesc {
@@ -749,7 +749,7 @@ public:
         u32 NextBucketCount(u32 nElementCount);  // 0x009213C0
     };
 
-    TextStyleHashtable_s008e_c360(const HashTag&, const EqTag&);            // 0x008EC6B0
+    TextStyleHashtable_s008e_c360(const HashTag& h, const EqTag& e = HashTag());  // 0x008EC6B0
     void DoRehash(u32 nNewBucketCount);                          // 0x008EBB30
     void DoInsertValue(void* pOut, const void* pKey, const void* pFlag); // 0x008EC280
     void Find(void* pOut, const void* pKey);                     // 0x008EC200
@@ -1048,15 +1048,18 @@ void EA::XHTML::Layout::Page_s008e_b250::SetChildItem(unsigned int index, void* 
 // @ 0x008eb980
 void EA::XHTML::Layout::Page_s008e_b250::ImageRequestCallback(int* pMsg)
 {
-    char* pSlot = (char*)this + 0x258;
-    if (!*(void**)pSlot)
+    if (!mpResources)
         return;
-    void* pNode = *(void**)pSlot;
-    while (*(int*)((char*)pNode + 8) != pMsg[1]) {
-        pSlot = (char*)pNode + 4;
-        pNode = *(void**)pSlot;
-        if (!pNode)
+    char** pSlot = (char**)&mpResources;
+    int key = pMsg[1];
+    char* pNode;
+    for (;;) {
+        pNode = *pSlot;
+        if (*(int*)(pNode + 8) == key)
+            break;
+        if (*(void**)(pNode + 4) == 0)
             return;
+        pSlot = (char**)(pNode + 4);
     }
     if (pMsg[0] == 2)
         (*(void (**)(void*, int))(*(int*)pNode + 4))(pNode, pMsg[4]);
@@ -1069,7 +1072,7 @@ void EA::XHTML::Layout::Page_s008e_b250::ImageRequestCallback(int* pMsg)
         local[1] = (int)pObj;
         (*(void (**)(void*, int*, int))(*(int*)pObj + 0x24))(pObj, local, 1);
     }
-    *(void**)pSlot = *(void**)(*(char**)pSlot + 4);
+    *pSlot = *(char**)((char*)*pSlot + 4);
 }
 
 // @ 0x008eba70
@@ -1472,9 +1475,11 @@ void EA::XHTML::Layout::Page_s008e_c360::LoadImage(EA::XHTML::Layout::ImageReque
                               (void*)&EA::XHTML::Layout::ImageRequestCallback_8ec010, this,
                               mpDocument->mField44, 0);
 
-    if (url.mpBegin && url.mpBegin != pBuf &&
-        (int)(((char*)url.mpCapacity - (char*)url.mpBegin) & 0xfffffffe) > 2)
-        operator delete(url.mpBegin);
+    wchar_t* pData = (wchar_t*)url.mpBegin;
+    if ((int)((unsigned int)(url.mpCapacity - pData) & 0xfffffffe) > 2) {
+        if (pData && pData != pBuf)
+            operator delete(pData);
+    }
 }
 
 // @ 0x008ec6b0
@@ -1523,7 +1528,7 @@ EA::XHTML::Layout::Page_s008e_c360::Page_s008e_c360()
       mSelEnd(0),
       mSelMin(0),
       mSelMax(0),
-      mStyleCache(EA::XHTML::Layout::TextStyleHashtable_s008e_c360::HashTag(), EA::XHTML::Layout::TextStyleHashtable_s008e_c360::EqTag())
+      mStyleCache(EA::XHTML::Layout::TextStyleHashtable_s008e_c360::HashTag())
 {
 }
 

@@ -1566,9 +1566,10 @@ bool cCommandServer_s0068_b150::RegisterCommand(uint32 id, const wchar_t* name, 
 // @ 0x0068bec0
 bool cCommandServer_s0068_b150::UnregisterCommand(uint32 id)
 {
-    RbNode* it;
+    RbNode* it = &mCommandInfoMap.mAnchor;
     mCommandInfoMap.Find(&it, &id);
-    if (it == &mCommandInfoMap.mAnchor)
+    RbNode* end = &mCommandInfoMap.mAnchor;
+    if (it == end)
         return false;
     FUN_00689DC0(&((CmdInfoNode*)it)->mnID, 0, 0);
     mCommandInfoMap.erase(CmdMap::iterator(it));
