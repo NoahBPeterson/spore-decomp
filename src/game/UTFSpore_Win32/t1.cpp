@@ -1173,7 +1173,7 @@ extern "C" int tsi_T1CodeToGlyphIndex(T1Class_s008b_81a0* t, int16 code)
         } while (i < n);
     }
     t->found = (i < n);
-    if (i < n)
+    if (t->found)
         return i;
 
     T1Hash* h = t->hashClass;
@@ -1190,7 +1190,7 @@ extern "C" int tsi_T1CodeToGlyphIndex(T1Class_s008b_81a0* t, int16 code)
             } while (i < h->count);
         }
         t->found = (i < cnt);
-        if (i < cnt)
+        if (t->found)
             return h->table[i].value;
     }
     return 0;

@@ -27,3 +27,5 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?TransitionFromSolarToGalaxy@@YA_NXZ  010422e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?Init@cAppModeSpace_s00fd_cd40@SP@@QAE_NPAX@Z  00fdcd40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FindKey@@YA?AUListIter@@U1@0ABUKeyTriple@@@Z  00fdb230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdfb10@cAppModeSpace_s00fd_f9f0@SP@@QAEPAXXZ  00fdfb10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?TransitionFromPlanetToSolar@cAppModeSpace_s00fd_cd40@SP@@QAEXPAXH@Z  00fdd390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
