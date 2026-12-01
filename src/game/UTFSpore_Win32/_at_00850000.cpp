@@ -602,10 +602,10 @@ struct Master {
     void (*fn04)(void *);
     void (*fn08)(void *);
     void (*fn0c)(void *, i32, i32 *, void **);
-    u8  *buf10;
-    u8  *buf14;
-    u8  *buf18;
-    u8  *buf1c;
+    i32 *buf10;   // +0x10 fixed-point coefficient tables
+    i32 *buf14;   // +0x14
+    i32 *buf18;   // +0x18
+    i32 *buf1c;   // +0x1c
     u8  *buf20;
     i32  f24;
     u32  f28;
@@ -1006,13 +1006,16 @@ boolean encode_mcu_gather(j_compress_ptr cinfo, JCOEF*** MCU_data)
         entropy->restarts_to_go--;
     }
 
-    for (blkn = 0; blkn < cinfo->blocks_in_MCU; blkn++) {
+    // The counting loop runs the index to blocks_in_MCU and increments it after the store: retail keeps the
+    // next index only in its membership pointer.
+    for (blkn = 0; blkn < cinfo->blocks_in_MCU;) {
         ci = cinfo->MCU_membership[blkn];
         compptr = cinfo->cur_comp_info[ci];
-        htest_one_block(MCU_data[blkn][0], entropy->saved.last_dc_val[ci],
+        htest_one_block(*MCU_data[blkn], entropy->saved.last_dc_val[ci],
                         entropy->dc_count_ptrs[compptr->dc_tbl_no],
                         entropy->ac_count_ptrs[compptr->ac_tbl_no]);
-        entropy->saved.last_dc_val[ci] = MCU_data[blkn][0][0];
+        entropy->saved.last_dc_val[ci] = (*MCU_data[blkn])[0];
+        blkn++;
     }
 
     return TRUE;
@@ -2468,12 +2471,14 @@ void FUN_0085d260(void *param_1)
 void FUN_0085d290(void *param_1)
 {
     CInfo *c = C(param_1);
-    ScanInfo *p = (ScanInfo *)c->mem->alloc_large(param_1, 1, 0x1c);
+    ScanInfo *p = (ScanInfo *)c->mem->alloc_small(param_1, 1, 0x1c);
     c->f5a4 = p;
-    p->f00 = (i32)(size_t)&FUN_0085d100;
-    p->f04 = (i32)(size_t)&FUN_0085d260;
+    // the scan-record slots hold raw code addresses in retail
+    *(void **)&p->f00 = (void *)&FUN_0085d100;
+    *(void **)&p->f04 = (void *)&FUN_0085d260;
     p->f08 = 0;
-    return FUN_0085cf30(param_1);
+    FUN_0085cf30(param_1);
+    return;
 }
 
 // @ 0x0085d2d0
@@ -2481,26 +2486,26 @@ static __declspec(noinline) void FUN_0085d2d0(void *param_1)
 {
     CInfo *c = C(param_1);
     Master *m = c->master;
-    m->buf10 = (u8 *)c->mem->alloc_small(param_1, 1, 0x400);
-    m->buf14 = (u8 *)c->mem->alloc_small(param_1, 1, 0x400);
-    m->buf18 = (u8 *)c->mem->alloc_small(param_1, 1, 0x400);
-    m->buf1c = (u8 *)c->mem->alloc_small(param_1, 1, 0x400);
-    i32 i3 = 0;
-    i32 t_sp = 0x5b6900;
-    i32 t_di = 0xff1daf00;
-    i32 t_dx = 0xff4d0b80;
-    i32 t_cx = 0x2c8d00;
+    m->buf10 = (i32 *)c->mem->alloc_small(param_1, 1, 0x400);
+    m->buf14 = (i32 *)c->mem->alloc_small(param_1, 1, 0x400);
+    m->buf18 = (i32 *)c->mem->alloc_small(param_1, 1, 0x400);
+    m->buf1c = (i32 *)c->mem->alloc_small(param_1, 1, 0x400);
+    i32 dx = 0xff4d0b80;
+    i32 di = 0xff1daf00;
+    i32 sp = 0x5b6900;
+    i32 cx = 0x2c8d00;
+    i32 n = 0;   // retail materialises the running constants before the loop index
     do {
-        *(i32 *)(i3 + (i32)m->buf10) = t_dx >> 16;
-        *(i32 *)(i3 + (i32)m->buf14) = t_di >> 16;
-        *(i32 *)(i3 + (i32)m->buf18) = t_sp;
-        *(i32 *)(i3 + (i32)m->buf1c) = t_cx;
-        t_sp -= 0xb6d2;
-        t_cx -= 0x581a;
-        t_dx += 0x166e9;
-        t_di += 0x1c5a2;
-        i3 += 4;
-    } while (t_cx >= (i32)0xffd4cb1a);
+        m->buf10[n] = dx >> 16;
+        m->buf14[n] = di >> 16;
+        m->buf18[n] = sp;
+        m->buf1c[n] = cx;
+        dx += 0x166e9;
+        di += 0x1c5a2;
+        sp -= 0xb6d2;
+        cx -= 0x581a;
+        n++;
+    } while (cx >= (i32)0xffd4cb1a);
 }
 
 // @ 0x0085d3a0
