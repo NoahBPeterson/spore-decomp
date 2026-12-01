@@ -1,21 +1,21 @@
 // Havok 3.1.0 math, part: hkVector4 rotate helpers, hkMatrix3 (transpose, invert, mul, add/sub, approx-equal),
 // hkRotation::setTranspose, hkMath::acos/max, hkQuaternion (normalize, setMul, setAxisAngle)
-// (0x010813D0..0x01082345). Equivalent portable source. Float grouping follows the disassembly; values the x87
-// keeps on its stack without storing are typed hkX87Real and marked "X87-PRECISION".
+// (0x010813D0..0x01082345). Float grouping follows the retail computation. X87-PRECISION marks values
+// that stay on the x87 stack without an intermediate store.
 #include "../s010eb310/hk31_math.h"
 
 // @ 0x010813d0
 void hkVector4::setTransformedInversePos(const hkTransform& t, const hkVector4& v)
 {
-	const float* m = &t.m_rot[0].x;   // 16 floats: three rotation columns then the translation at 12..14
 	// X87-PRECISION: the three differences stay on the x87 stack.
-	hkX87Real dx = (hkX87Real)v.x - m[12];
-	hkX87Real dy = (hkX87Real)v.y - m[13];
-	hkX87Real dz = (hkX87Real)v.z - m[14];
-	x = (float)((dz * m[2] + dy * m[1]) + dx * m[0]);
-	y = (float)((dz * m[6] + dy * m[5]) + dx * m[4]);
-	z = (float)((dz * m[10] + dy * m[9]) + dx * m[8]);
-	w = 0.0f;
+	float dx = v.x - t.m_trans.x;
+	float dy = v.y - t.m_trans.y;
+	float dz = v.z - t.m_trans.z;
+	x = (dz * t.m_rot[0].z + dy * t.m_rot[0].y) + dx * t.m_rot[0].x;
+	y = (dz * t.m_rot[1].z + dy * t.m_rot[1].y) + dx * t.m_rot[1].x;
+	// Preserve the store order between z and the zeroed w component.
+	static_cast<volatile float&>(z) = (dz * t.m_rot[2].z + dy * t.m_rot[2].y) + dx * t.m_rot[2].x;
+	static_cast<volatile float&>(w) = 0.0f;
 }
 
 // @ 0x01081440
@@ -25,8 +25,9 @@ void hkVector4::setRotatedInverseDir(const hkRotation& r, const hkVector4& v)
 	float vx = v.x, vy = v.y, vz = v.z;
 	x = (vz * m[2] + vy * m[1]) + vx * m[0];
 	y = (vz * m[6] + vy * m[5]) + vx * m[4];
-	z = (vz * m[10] + vy * m[9]) + vx * m[8];
-	w = 0.0f;
+	// Preserve the store order between z and the zeroed w component.
+	static_cast<volatile float&>(z) = (vz * m[10] + vy * m[9]) + vx * m[8];
+	static_cast<volatile float&>(w) = 0.0f;
 }
 
 // @ 0x010814a0
@@ -36,8 +37,9 @@ void hkVector4::setRotatedDir(const hkRotation& r, const hkVector4& v)
 	float vx = v.x, vy = v.y, vz = v.z;
 	x = (vz * m[8] + vy * m[4]) + vx * m[0];
 	y = (vz * m[9] + vy * m[5]) + vx * m[1];
-	z = (vz * m[10] + vy * m[6]) + vx * m[2];
-	w = 0.0f;
+	// Preserve the store order between z and the zeroed w component.
+	static_cast<volatile float&>(z) = (vz * m[10] + vy * m[6]) + vx * m[2];
+	static_cast<volatile float&>(w) = 0.0f;
 }
 
 // ---- hkMath ------------------------------------------------------------------------------------------------
