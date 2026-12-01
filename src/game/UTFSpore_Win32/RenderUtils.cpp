@@ -446,10 +446,9 @@ void FUN_0095c800(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
   float x = pDst->mLeft + offx;
   if (x < pDst->mRight) {
     do {
-      float nx = x + w;
-      RectF_s0095_c260 tile(x, pDst->mTop, nx, pDst->mBottom);
+      RectF_s0095_c260 tile(x, pDst->mTop, x + w, pDst->mBottom);
       FUN_0095c260(pRenderer, &tile, pUV, pObj, pDst);
-      x = nx;
+      x += w;
     } while (x < pDst->mRight);
   }
 }
@@ -467,10 +466,9 @@ void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
   float y = pDst->mTop + offy;
   if (y < pDst->mBottom) {
     do {
-      float ny = y + h;
-      RectF_s0095_c260 tile(pDst->mLeft, y, pDst->mRight, ny);
+      RectF_s0095_c260 tile(pDst->mLeft, y, pDst->mRight, y + h);
       FUN_0095c260(pRenderer, &tile, pUV, pObj, pDst);
-      y = ny;
+      y += h;
     } while (y < pDst->mBottom);
   }
 }

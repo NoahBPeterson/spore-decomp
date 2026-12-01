@@ -18,6 +18,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void*  __cdecl memcpy(void*, const void*, unsigned int);
+extern float kEpsilon;  // 0x013ec4b8 (1e-8f)
 extern "C" double __cdecl sqrt(double);
 extern "C" double __cdecl atan2(double, double);
 extern "C" double __cdecl fabs(double);
@@ -2380,13 +2381,16 @@ void cSPUIMinimapWin::ComputeIconPositionFromMinimapCoords(float* p2, void* p3, 
 // @ 0x00e0c1f0
 void cSPUIMinimapWin::FUN_00e0c1f0(float* v)
 {
-    float x = v[0];
-    float y = v[1];
-    float z = v[2];
-    float inv = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
-    mVec338[0] = x * inv;
-    mVec338[1] = y * inv;
-    mVec338[2] = z * inv;
+    float inv = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + kEpsilon);
+    float t[3];
+    t[0] = v[0] * inv;
+    t[1] = v[1] * inv;
+    t[2] = v[2] * inv;
+    Vector3_s00e1_0e30 n;
+    n.x = t[0];
+    n.y = t[1];
+    n.z = t[2];
+    *(Vector3_s00e1_0e30*)mVec338 = n;
     VT_90((char*)this + 4);
     VT_8C(this);
     mFlags35C |= 3;

@@ -3176,8 +3176,9 @@ namespace nSPCreatureAnim {
 float dynamics_foot_s009c_ede0::CalcBendBlendFactor(void* pRoot, float t)
 {
     creature_static_data_s009c_ede0* sd = creature->static_data;
+    creature_body_static_data_s009c_ede0** pBodies = &sd->bodies_begin;
     creature_body_static_data_s009c_ede0* bd =
-        (creature_body_static_data_s009c_ede0*)((char*)sd->bodies_begin + index * 0x468);
+        (creature_body_static_data_s009c_ede0*)((char*)*pBodies + index * 0x468);
 
     float blend = GetAnimationBlend(bd);
 
@@ -3185,7 +3186,7 @@ float dynamics_foot_s009c_ede0::CalcBendBlendFactor(void* pRoot, float t)
     if ((bd->flags_154 & 8) != 0)
         fv = rest_angle[2];
     else
-        fv = ((creature_body_static_data_s009c_ede0*)((char*)sd->bodies_begin +
+        fv = ((creature_body_static_data_s009c_ede0*)((char*)*pBodies +
                                            bd->anim_group * 0x468))->rest_cz;
 
     float ratio = (t * 0.2f) / (0.7f + t * 0.2f);
@@ -3219,12 +3220,13 @@ float dynamics_foot_s009c_ede0::GetDeltaCoordinate(int idx, void* pRoot, vector_
     float r = clampf(num / den, 0.0f, 1.0f);
 
     if (idx == 0) {
-        float s = (float)sin((double)(r * 3.1415927f)) * rest_angle[0];
-        return wrap ? -s : s;
+        float s = sinf(r * DAT_014479a4) * rest_angle[0];
+        if (wrap) return -s;
+        return s;
     }
     if (idx == 1) {
         if (!wrap)
-            return (float)cos((double)(r * 3.1415927f)) * turn;
+            return cosf(r * DAT_014479a4) * turn;
         return ((r - 0.5f) * turn) * 2.0f;
     }
     if (idx == 2) {
