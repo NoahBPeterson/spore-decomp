@@ -77,6 +77,7 @@ struct Vec3 {
     Vec3(float a, float b, float c) : x(a), y(b), z(c) {}
     Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
 };
+struct Vec3Pod { float x, y, z; };   // by-value argument form (POD)
 struct Obj;
 struct MsgObj;
 Obj* __cdecl SP_NounManager();                       // 0x00b3d300
@@ -154,7 +155,7 @@ struct Obj {
     float m_1040860();                      // 0x01040860
     float m_0097eeb0();                     // 0x0097eeb0
     float m_00fb8a00();                     // 0x00fb8a00
-    int   m_102a360();                      // 0x0102a360 cSPSpaceCombatTuning::GetWeaponLevel
+    int   m_102a360(Vec3 v);                // 0x0102a360 cSPSpaceCombatTuning::GetWeaponLevel
     float m_1029cc0(int lvl);               // 0x01029cc0 GetBackgroundFighterDPS
     float m_1029d50(int lvl);               // 0x01029d50 GetBackgroundBomberDPS
     float m_1029de0(int lvl);               // 0x01029de0 GetBackgroundTurretDPS
@@ -445,6 +446,11 @@ typedef void  (__thiscall *Fn_v_ppi)(void*, void*, int);
 typedef void  (__thiscall *Fn_v_piii)(void*, int, int, void**);
 typedef bool  (__thiscall *Fn_b_pi)(void*, int, void**);
 typedef int   (__thiscall *Fn_i_p)(void*);
+typedef void  (__thiscall *Fn_v_pp)(void*, void*);
+typedef void  (__thiscall *Fn_v_pw)(void*, const wchar_t*);
+typedef void* (__thiscall *Fn_p_ppp)(void*, void*, void*);
+typedef void* (__fastcall *Fn_p_p1)(void*);
+typedef bool  (__thiscall *Fn_b_ppp)(void*, void*, void*);
 struct Obj_s00c3_49e0;
 struct MsgObj_s00c3_49e0;
 struct cEmpire_s00c3_49e0;
@@ -695,8 +701,7 @@ extern float g_1572b5c;    // 0x01572b5c
 extern float g_168de78;    // 0x0168de78
 extern float g_168de7c;    // 0x0168de7c
 extern float g_168de80;    // 0x0168de80
-extern void* g_1667bac;    // 0x01667bac  eastl::gEmptyString16 begin
-extern void* g_1667bae;    // 0x01667bae  eastl::gEmptyString16 end
+extern "C" char g_1667bac[];  // 0x01667bac  eastl::gEmptyString16
 extern char  g_13ef094[];  // 0x013ef094  base vtable
 extern char  g_13eb938[];  // 0x013eb938  base vtable
 extern char  g_146b768[];  // 0x0146b768
@@ -734,10 +739,41 @@ struct EVec_s00c3_2980 {                       // eastl vector header (0x14 byte
     uint32_t Size() const { return (uint32_t)(((char*)mEnd - (char*)mBegin) >> 2); }
 };
 struct cSPColorRGB_s00c3_2980 { float r, g, b; };
+struct RBNode {                       // eastl red-black tree node
+    RBNode* mpNodeRight;            // +0x00
+    RBNode* mpNodeLeft;             // +0x04
+    RBNode* mpNodeParent;           // +0x08
+    uint8_t mColor;                 // +0x0c
+    uint8_t pad0d[0x3];             // +0x0d
+    u32     mKey;                   // +0x10
+    void*   mpValue;                // +0x14
+};
+struct RBAnchor {                     // eastl rbtree header node
+    RBNode* mpNodeRight;            // +0x00
+    RBNode* mpNodeLeft;             // +0x04
+    RBNode* mpNodeParent;           // +0x08  root
+    uint8_t mColor;                 // +0x0c
+    uint8_t pad0d[0x3];             // +0x0d
+};
+struct IDNameMap_s00c3_2980 {         // eastl::map<unsigned, wstring>
+    u32      mCompare;              // +0x00
+    RBAnchor mAnchor;               // +0x04
+    u32      mPad[2];               // +0x14
+    RBNode* find(u32 key) {
+        RBNode* y = (RBNode*)&mAnchor;
+        RBNode* x = mAnchor.mpNodeParent;
+        while (x) {
+            if (x->mKey >= key) { y = x; x = x->mpNodeLeft; }
+            else x = x->mpNodeRight;
+        }
+        if (y == (RBNode*)&mAnchor || y->mKey > key) y = (RBNode*)&mAnchor;
+        return y;
+    }
+};
 struct cSPIdentity_s00c3_2980 {
     void*       mpVtbl;             // +0x00
     uint32_t    mIDColorID;         // +0x04
-    uint8_t     mIDNameMap[0x1c];   // +0x08
+    IDNameMap_s00c3_2980 mIDNameMap; // +0x08
     cSPColorRGB_s00c3_2980 mColor;             // +0x24  cached colour
 };
 namespace SP {
@@ -812,14 +848,6 @@ void*  __cdecl FUN_00e5c780(void* self, void* key);                 // 0x00e5c78
 void   __cdecl FUN_005c3d90(void* str, const wchar_t* s);           // 0x005c3d90  eastl::wstring::append
 void   __cdecl FUN_00423650(void* str, const wchar_t* f, const wchar_t* l); // 0x00423650 assign
 void   __cdecl FUN_004da330(void* species, void* out);              // 0x004da330  GetUiName
-struct RBNode {
-    RBNode* mpLeft;      // +0x00
-    RBNode* mpRight;     // +0x04
-    RBNode* mpParent;    // +0x08
-    uint8_t pad0c[0x4];  // +0x0c
-    u32     mKey;        // +0x10
-    void*   mpValue;     // +0x14
-};
 
 void __cdecl promote_heap_stars(P* first, int top, int pos, P value, DistanceToHome home); // 0x00c32160
 struct ListNode_s00c3_2980 { ListNode_s00c3_2980* mpNext; ListNode_s00c3_2980* mpPrev; u32 mValue; };
@@ -1514,32 +1542,29 @@ Obj* __fastcall cEmpireGetHomePlanet(cEmpire* self)
 // @ 0x00c317a0
 int __fastcall cEmpireGetWeaponryLevel(cEmpire* self)
 {
-    if (self->mWeaponryLevel >= 0)
-        return self->mWeaponryLevel;
-    self->mWeaponryLevel = 0;
-    cCivData* cd;
-    if (self->mUFOKey == -1)
-        cd = 0;
-    else
-        cd = (cCivData*)SP_StarManager()->m_ba6d80((uint)self->mUFOKey);
-    Vec3* c = cCivData_GetCities(cd);
-    self->mWeaponryLevel = SP_GetSpaceCombatTuning()->m_102a360();
-    int a = 0, b = 0;
-    SP_GetSpaceCombatTuning();
-    Obj* tun = SP_GetSpaceCombatTuning();
-    GetPropertyAsIntArray(*(void**)((char*)tun + 8), 0x5e526ce, &b, &a);
-    int n = (int)(self->mCitiesEnd - self->mCitiesBegin);
-    if (a > 0) {
+    if (self->mWeaponryLevel < 0) {
+        self->mWeaponryLevel = 0;
+        cCivData* cd;
+        if (self->mUFOKey == -1)
+            cd = 0;
+        else
+            cd = (cCivData*)SP_StarManager()->m_ba6d80((uint)self->mUFOKey);
+        Vec3* c = cCivData_GetCities(cd);
+        self->mWeaponryLevel = SP_GetSpaceCombatTuning()->m_102a360(*c);
+        int b = 0, a = 0;
+        _ReadWriteBarrier();
+        char* tun = (char*)SP_GetSpaceCombatTuning() + 8;
+        GetPropertyAsIntArray(*(void**)tun, 0x5e526ce, &a, &b);
+        int n = (int)(self->mCitiesEnd - self->mCitiesBegin);
         int* arr = (int*)b;
-        for (int i = a - 1; i > 0; ) {
-            a = i;
-            if (n >= arr[i])
+        while (a > 0) {
+            --a;
+            if (n >= arr[a])
                 self->mWeaponryLevel++;
-            i--;
         }
+        if (SP_StarManager()->m_885c90() == (int)self->mEmpireID)
+            self->mWeaponryLevel++;
     }
-    if (SP_StarManager()->m_885c90() == (int)self->mEmpireID)
-        self->mWeaponryLevel++;
     return self->mWeaponryLevel;
 }
 
@@ -1642,22 +1667,27 @@ void __fastcall FUN_00c31a60(void* self, void* dummy, s32 v)
 void* __fastcall FUN_00c31a90(void* self, void* dummy, u8 filter)
 {
   (void)dummy;
-  int n = (int)((*(int*)((char*)self + 0x60) - *(int*)((char*)self + 0x5c)) >> 2);
-  if (n <= 0) return 0;
-  u32 idx = sMathRandom.RandomUint32Uniform((u32)n);
-  int* begin = (int*)*(int*)((char*)self + 0x5c);
-  void* cand = (void*)begin[idx];
-  if (filter != 0) {
-    int i = 0;
-    while (((*(u32*)((char*)cand + 0x50) >> 6) & 1) != 0) {
+  s32 n = (s32)((*(int*)((char*)self + 0x60) - *(int*)((char*)self + 0x5c)) >> 2);
+  if (n > 0) {
+    u32 idx = sMathRandom.RandomUint32Uniform((u32)n);
+    int* begin = (int*)*(int*)((char*)self + 0x5c);
+    void* cand = (void*)begin[idx];
+    if (filter != 0) {
+      bool masked = ((*(u32*)((char*)cand + 0x50) >> 6) & 1) != 0;
+      s32 i = 0;
+      while (masked) {
+        if (i == n) return 0;
+        u32 next = idx + 1; _ReadWriteBarrier();
+        ++i;
+        idx = next & (u32)(((s32)next >= n) - 1);
+        cand = (void*)begin[idx];
+        masked = ((*(u32*)((char*)cand + 0x50) >> 6) & 1) != 0;
+      }
       if (i == n) return 0;
-      i++;
-      idx = (idx + 1) & (u32)(((s32)(idx + 1) >= n) - 1);
-      cand = (void*)begin[idx];
     }
-    if (i == n) return 0;
+    return cand;
   }
-  return cand;
+  return 0;
 }
 
 // @ 0x00c31b10
@@ -1827,21 +1857,30 @@ void __cdecl FUN_00c31ed0(void** first, void** last, float px, float py, float p
 // @ 0x00c32030
 void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py, float pz)
 {
-  void* cb0 = *pb;
-  float* cA = (float*)FUN_005c65e0(*pa);
-  float f1 = cA[0], f2 = cA[1], f3 = cA[2];
-  float* cB = (float*)FUN_005c65e0(cb0);
-  Vec3 pos(px, py, pz);
-  if (((cB[2] - pz) * (cB[2] - pz) + (cB[1] - py) * (cB[1] - py)) + (cB[0] - px) * (cB[0] - px) <=
-      ((f3 - pz) * (f3 - pz) + (f2 - py) * (f2 - py)) + (f1 - px) * (f1 - px)) {
-    if (FUN_00c31080(&pos, 0, *pa, *pc)) return pa;
-    if (FUN_00c31080(&pos, 0, *pb, *pc)) return pb;
-  } else {
-    if (FUN_00c31080(&pos, 0, *pb, *pc)) return pb;
-    if (FUN_00c31080(&pos, 0, *pa, *pc)) return pb;
-    return pa;
-  }
-  return 0;
+    void* pav = *pa;
+    void* pbv = *pb;
+    Vec3Pod da;
+    Vec3* a = (Vec3*)((Fn_p_p1)FUN_005c65e0)(pav);
+    da.x = a->x - px;
+    da.y = a->y - py;
+    da.z = a->z - pz;
+    Vec3* b = (Vec3*)((Fn_p_p1)FUN_005c65e0)(pbv);
+    Vec3Pod db;
+    db.x = b->x - px;
+    db.y = b->y - py;
+    db.z = b->z - pz;
+    Vec3* pos = (Vec3*)&px;
+    float sa = da.x * da.x + da.y * da.y + da.z * da.z;
+    float sb = db.x * db.x + db.y * db.y + db.z * db.z;
+    if (sa >= sb) {
+        if (((Fn_b_ppp)FUN_00c31080)(pos, *pa, *pc)) return pa;
+        if (((Fn_b_ppp)FUN_00c31080)(pos, *pb, *pc)) return pc;
+        return pb;
+    } else {
+        if (((Fn_b_ppp)FUN_00c31080)(pos, *pb, *pc)) return pb;
+        if (((Fn_b_ppp)FUN_00c31080)(pos, *pa, *pc)) return pc;
+        return pa;
+    }
 }
 
 // @ 0x00c32160
@@ -2338,19 +2377,27 @@ void SP::cEmpire_s00c3_2980::RefreshName_33580()
     if (!spec) return;
     cSPColorRGB_s00c3_2980 col = GetColor();
     (void)col;
-    wchar_t* nameBuf[3];
+    wchar_t* nameBuf[4];
     nameBuf[0] = (wchar_t*)g_1667bac;
     nameBuf[1] = (wchar_t*)g_1667bac;
-    nameBuf[2] = (wchar_t*)g_1667bae;
-    FUN_004da330(spec, nameBuf);
+    nameBuf[2] = (wchar_t*)(g_1667bac + 2);
+    ((Fn_v_pp)FUN_004da330)(spec, nameBuf);
     ((MC_s00c3_2980*)&mIdentity)->f_00b6f380(nameBuf);
     int key = 2;
-    RBNode** pp = (RBNode**)FUN_00e5c780(&mIdentity.mIDNameMap, &key);
+    void* out;
+    RBNode** pp = (RBNode**)((Fn_p_ppp)FUN_00e5c780)(&mIdentity.mIDNameMap, &out, &key);
     RBNode* node = *pp;
-    FUN_005c3d90(mEmpireName, (const wchar_t*)node->mpValue);
+    ((Fn_v_pw)FUN_005c3d90)(mEmpireName, (const wchar_t*)node->mpValue);
     wchar_t* nb = nameBuf[0];
     wchar_t* ne = nameBuf[2];
     if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) FUN_00f47380(nb);
+}
+
+static int wcslen_s00c3_2980(const wchar_t* s)
+{
+    const wchar_t* p = s;
+    while (*p) ++p;
+    return (int)(p - s);
 }
 
 // @ 0x00c33690
@@ -2358,12 +2405,12 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
 {
     void* pe = FUN_01021300();
     if (pe == (void*)this && speciesp) {
-        wchar_t* nameBuf[3];
+        wchar_t* nameBuf[4];
         void* g = g_1667bac;
         nameBuf[0] = (wchar_t*)g;
         nameBuf[1] = (wchar_t*)g;
-        nameBuf[2] = (wchar_t*)g_1667bae;
-        FUN_004da330(speciesp, nameBuf);
+        nameBuf[2] = (wchar_t*)(g_1667bac + 2);
+        ((Fn_v_pp)FUN_004da330)(speciesp, nameBuf);
         ((MC_s00c3_2980*)FUN_00b3d2a0())->f_00bb5b50(nameBuf);
         wchar_t* nb = nameBuf[0];
         wchar_t* ne = nameBuf[2];
@@ -2383,26 +2430,17 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
     if (speciesp) {
         cSPColorRGB_s00c3_2980 col = GetColor();
         (void)col;
-        wchar_t* nameBuf[3];
+        wchar_t* nameBuf[4];
         void* g = g_1667bac;
         nameBuf[0] = (wchar_t*)g;
         nameBuf[1] = (wchar_t*)g;
-        nameBuf[2] = (wchar_t*)g_1667bae;
-        FUN_004da330(speciesp, nameBuf);
+        nameBuf[2] = (wchar_t*)(g_1667bac + 2);
+        ((Fn_v_pp)FUN_004da330)(speciesp, nameBuf);
         ((MC_s00c3_2980*)&mIdentity)->f_00b6f380(nameBuf);
-        RBNode* root = (RBNode*)mIdentity.mIDNameMap;
-        RBNode* cur = root->mpParent;
-        while (cur) {
-            if (cur->mKey < 2u) cur = cur->mpRight;
-            else { cur = cur->mpLeft; root = cur; }
-        }
-        // find() inlined rbtree lookup for key == 2
-        RBNode* found = (RBNode*)FUN_00e5c780(mIdentity.mIDNameMap, (void*)2);
+        RBNode* found = mIdentity.mIDNameMap.find(2);
         const wchar_t* s = (const wchar_t*)found->mpValue;
-        const wchar_t* e = s;
-        while (*e) ++e;
-        FUN_00423650(mEmpireName, s, e);
-        (void)cur;
+        const wchar_t* e = s + wcslen_s00c3_2980(s);
+        ((Fn_p_ppp)FUN_00423650)(mEmpireName, (void*)s, (void*)e);
         wchar_t* nb = nameBuf[0];
         wchar_t* ne = nameBuf[2];
         if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) FUN_00f47380(nb);
@@ -2605,31 +2643,32 @@ void SP::cEmpire_s00c3_3ab0::Reset_34140()
 void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
 {
     if (star == 0) return;
-    void** first = (void**)mStars.mBegin;
-    void** last = (void**)mStars.mEnd;
-    for (void** it = first; it != last; ++it) {
-        if (*it == star) return;
-    }
+    void** end = (void**)mStars.mEnd;
+    void** p = (void**)mStars.mBegin;
+    while (p != end && *p != star)
+        ++p;
+    if (p != end) return;
 
-    void* tmp = star;
-    if (tmp) ADDREF(tmp);
-    if ((char*)mStars.mEnd < (char*)mStars.mCapacity) {
-        void** slot = (void**)mStars.mEnd;
-        mStars.mEnd = slot + 1;
-        if (slot != 0) {
-            *slot = tmp;
-            if (tmp) ADDREF(tmp);
+    {
+        P ref(star);
+        EVec* v = &mStars;
+        if ((char*)v->mEnd < (char*)v->mCapacity) {
+            void** slot = (void**)v->mEnd;
+            v->mEnd = slot + 1;
+            if (slot != 0) {
+                *slot = star;
+                ADDREF(star);
+            }
+        } else {
+            ((MC*)v)->f_00aea5d0(v->mEnd, &ref);
         }
-    } else {
-        ((MC*)&mStars)->f_00aea5d0(mStars.mEnd, &tmp);
     }
-    if (tmp) RELEASE(tmp);
 
     mFlags |= 0x10;
     if (mHomeStar != 0xffffffffu) {
-        void* p = ((MC*)FUN_00b3d2a0())->f_00ba6d80(mHomeStar);
-        if (p != 0) {
-            ((MC*)star)->f_00bb9b90(((MC*)p)->f_00bb9b80());
+        void* p2 = ((MC*)FUN_00b3d2a0())->f_00ba6d80(mHomeStar);
+        if (p2 != 0) {
+            ((MC*)star)->f_00bb9b90(((MC*)p2)->f_00bb9b80());
             void* ms = FUN_01021240();
             if (ms == star && FUN_01021080() == 0) {
                 void* srv = FUN_0067dcc0();
@@ -2639,7 +2678,7 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
         }
     }
 
-    EVec* planets = (EVec*)((MC*)this)->f_00bba790();
+    EVec* planets = (EVec*)((MC*)star)->f_00bba790();
     int np = (int)(((char*)planets->mEnd - (char*)planets->mBegin) >> 2);
     for (int i = 0; i < np; ++i) {
         void* planet = ((void**)planets->mBegin)[i];
@@ -2762,19 +2801,19 @@ bool SP::cEmpire_s00c3_3ab0::CollectColonizable_344f0(EVec* out, void* arg2)
 void SP::cEmpire_s00c3_3ab0::AddEnemy_345f0(void* p)
 {
     EVec* v = &mEnemies;
-    int n = (int)(((char*)v->mEnd - (char*)v->mBegin) >> 2);
+    int n = (int)(((char*)mEnemies.mEnd - (char*)mEnemies.mBegin) >> 2);
     void** it = (void**)v->mBegin;
     for (int i = 0; i < n; ++i) {
         if (*it == p) return;
         ++it;
     }
-    AutoRef ref(p);
-    if ((char*)v->mEnd < (char*)v->mCapacity) {
+    P ref(p);
+    if (v->mEnd < v->mCapacity) {
         void** slot = (void**)v->mEnd;
         v->mEnd = slot + 1;
         if (slot != 0) {
-            *slot = ref.mpObject;
-            if (ref.mpObject) ADDREF(ref.mpObject);
+            *slot = p;
+            if (p) ADDREF(p);
         }
     } else {
         ((MC*)v)->f_00aea5d0(v->mEnd, &ref);
@@ -2785,19 +2824,19 @@ void SP::cEmpire_s00c3_3ab0::AddEnemy_345f0(void* p)
 void SP::cEmpire_s00c3_3ab0::AddAlly_34680(void* p)
 {
     EVec* v = &mAllies;
-    int n = (int)(((char*)v->mEnd - (char*)v->mBegin) >> 2);
+    int n = (int)(((char*)mAllies.mEnd - (char*)mAllies.mBegin) >> 2);
     void** it = (void**)v->mBegin;
     for (int i = 0; i < n; ++i) {
         if (*it == p) return;
         ++it;
     }
-    AutoRef ref(p);
-    if ((char*)v->mEnd < (char*)v->mCapacity) {
+    P ref(p);
+    if (v->mEnd < v->mCapacity) {
         void** slot = (void**)v->mEnd;
         v->mEnd = slot + 1;
         if (slot != 0) {
-            *slot = ref.mpObject;
-            if (ref.mpObject) ADDREF(ref.mpObject);
+            *slot = p;
+            if (p) ADDREF(p);
         }
     } else {
         ((MC*)v)->f_00aea5d0(v->mEnd, &ref);
@@ -3219,11 +3258,10 @@ void cEmpire_s00c3_49e0::SetUFOKey(int* key)
     }
 
     {
-        void** vec = ((Obj_s00c3_49e0*)SP_NounManager_s00c3_49e0())->m_b21340(0xcd7d10, 0xd3d420, 0xad48b0,
-                                                        0xb1e500, 0x18ebadc);
-        void** begin = (void**)((void**)vec)[1];
-        void** end = (void**)((void**)vec)[2];
-        for (void** p = begin; p != end; ++p) {
+        struct NV { uint32_t pad0; void** mpBegin; void** mpEnd; };
+        Obj_s00c3_49e0* nm = SP_NounManager_s00c3_49e0();
+        NV* vec = (NV*)nm->m_b21340(0xcd7d10, 0xd3d420, 0xad48b0, 0xb1e500, 0x18ebadc);
+        for (void** p = vec->mpBegin; p != vec->mpEnd; ++p) {
             void* item = *p;
             if (((Fn_i_p)VTSLOT(item, 0x4c))(item) == (int)this->mEmpireID)
                 ((Obj_s00c3_49e0*)item)->m_c37180(key, 1);
