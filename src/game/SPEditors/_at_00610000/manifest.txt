@@ -12,3 +12,5 @@
 ../src/game/SPEditors/_at_00610000.cpp  ?FindLastNotOf@Pollen@SP@@YAPBDPBD000@Z  0061dfa0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?ProcessFile@PaintSystem@Pollen@SP@@QAE_NPAUFileArg@23@@Z  0061eac0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?StartJob@cFeedManager@@QAE_NXZ  0061f9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?QueueEvent@cPollinatorJobHost@Pollen@SP@@QAE_NPAXPAUPollEvent@23@@Z  0061fdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?QueueEvent4@cPollinatorJobHost@Pollen@SP@@QAE_NPAX00PAUPollEvent@23@@Z  0061fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
