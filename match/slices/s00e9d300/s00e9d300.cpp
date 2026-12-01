@@ -760,29 +760,31 @@ void cLayerVector::ClearAndFree()
 // @ 0x00e9de00
 void cAmbienceCheat::Execute(cArguments* args)
 {
-    if (args->HasFlag("help"))
+    cArguments* a = args;
+    if (a->HasFlag("help"))
         return;
 
-    if (args->HasFlag("dbg"))
+    if (a->HasFlag("dbg"))
     {
         cAmbienceLayerManager* mgr = AudioSystem()->GetAmbienceLayerManager();
         mgr->mbDebugDraw = !mgr->mbDebugDraw;
         return;
     }
 
-    if (args->HasArgument("dbglayer"))
+    if (a->HasArgument("dbglayer"))
     {
-        const char* text = *(const char**)args->OptionArguments("dbglayer", &args, 1, 0x7fffffff);
+        cArguments* out;
+        const char* text = *(const char**)a->OptionArguments("dbglayer", &out, 1, 0x7fffffff);
         uint32_t key = FNVHash(text, 0x811c9dc5, 1);
         AudioSystem()->GetAmbienceLayerManager()->StopLayerForMode(key);
         return;
     }
 
-    if (args->HasArgument("enable"))
+    if (a->HasArgument("enable"))
         AudioSystem()->GetAmbienceLayerManager()->Enable(true);
 
-    if (args->HasArgument("disable"))
-        return AudioSystem()->GetAmbienceLayerManager()->Enable(false);
+    if (a->HasArgument("disable"))
+        AudioSystem()->GetAmbienceLayerManager()->Enable(false);
 }
 
 // @ 0x00e9df00

@@ -526,7 +526,7 @@ int GetCombatantDamageState(void* pCombatant);
 int GetLanguageId(void* pCreature);
 int GetEmpireId(void* pCreature);
 int GetLanguageOwner(int nLanguage);
-int GetEmbassyData(void* pA, void* pB);
+unsigned char GetEmbassyData(void* pA, unsigned char pB);
 int IsCreatureComplete(void* pCreature);
 uint32_t RandomUint32Uniform(void* pRandom, int nRange);
 float fsinf(float fAngle);
@@ -896,38 +896,39 @@ void* SP_CreateUFOForSolarOrGalaxy(int arg1, int arg2)
 // @ 0x0102acb0
 void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3)
 {
-    Obj0c* n = ((NounMgr*)NounManager())->CreateNoun(0x18ebadc);
+    NounMgr* nm = (NounMgr*)NounManager();
+    Obj0c* n = nm->CreateNoun(0x18ebadc);
     cSPGameDataUFO* d;
     if (n) d = (cSPGameDataUFO*)n->v0c(0xb033b403);
     else d = 0;
-    void* emp = 0;
+    void* emp;
     if (*arg2 != -1)
         emp = ((cStarManager*)StarManager())->GetEmpireByID(*arg2);
+    else
+        emp = 0;
     d->Init(arg1, (int)emp);
-    bool flag;
-    Vec3 tmp;
-    if (arg3 == 0) {
-        if (arg1 == 0) return d;
-        tmp.x = -18057132.0f;
-        tmp.y = 60056.777f;
-        tmp.z = g_15b7504;
-        arg3 = &tmp;
-        flag = true;
+    // The default model position is written as three immediate dwords (the bit
+    // patterns of -18057132.0f and 60056.777f, then a copy of g_15b7504).
+    union { Vec3 v; uint32_t w[3]; } tmp;
+    if (arg3 != 0) {
+        d->SetDesiredModel(arg3, arg1 != 1);
     } else {
-        flag = arg1 != 1;
+        if (arg1 == 0) return d;
+        tmp.w[0] = 0xcb89c3d6;
+        tmp.w[1] = 0x476a98c7;
+        tmp.w[2] = *(uint32_t*)&g_15b7504;
+        d->SetDesiredModel(&tmp.v, true);
     }
-    d->SetDesiredModel(arg3, flag);
     if (arg1 != 0) {
         PlanetModel* pm = (PlanetModel*)GetPlanetModel();
         if (pm && pm->mpSphere) {
-            Vec3 p;
-            pm->GetPosition(&p);
+            pm->GetPosition(&tmp.v);
             Vec3 scaled;
-            scaled.x = p.x * g_1_1;
-            scaled.y = p.y * g_1_1;
-            scaled.z = p.z * g_1_1;
+            scaled.x = tmp.v.x * g_1_1;
+            scaled.y = tmp.v.y * g_1_1;
+            scaled.z = tmp.v.z * g_1_1;
             SurfaceOrientation orient;
-            void* orientPtr = pm->BuildSurfaceOrientation(&orient, &p);
+            void* orientPtr = pm->BuildSurfaceOrientation(&orient, &tmp.v);
             d->SetOrientation(&scaled, orientPtr);
         }
         if (GetCurrentGameMode() == 0x1654c05) {
@@ -1014,9 +1015,9 @@ int __cdecl FUN_0102b010(void* p1, uint32_t param_2, uint32_t param_3)
     int result = 0;
     if (p1 != 0) {
         int iVar4 = ((Obj*)((Obj*)FUN_01002bd0())->F_sgd())->F_42a0();
+        int param_1;
         int local_18, local_14, local_10, local_c;
         int local_8[2];
-        int param_1;
         param_1 = 0;
         local_18 = 0;
         local_10 = 0;
@@ -1033,12 +1034,13 @@ int __cdecl FUN_0102b010(void* p1, uint32_t param_2, uint32_t param_3)
         }
         local_8[1] = 0;
         int* pi = &param_1;
-        if (param_1 < 1) {
+        if (!(param_1 > 0)) {
             pi = &local_8[1];
         }
         int iVar1 = *pi;
+        param_1 = iVar1;
         int* pi2 = &local_18;
-        if (local_18 <= iVar1) {
+        if (!(iVar1 < local_18)) {
             pi2 = &param_1;
         }
         result = DAT_1601760.RandomUint32Uniform((*pi2 - iVar1) + 1) + iVar1;
@@ -1692,8 +1694,16 @@ CheckPrevention:
     return 0;
 }
 
+// the two virtual slots of the object asked for its type and its creature data
+struct cSpaceObject {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* GetCreatureData(uint32_t nType);                 // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void* GetType();                                       // +0x20
+};
+
 // @ 0x0102c720
-char GetCreatureColorProperty(void* pUnused, void* pObject, void* pOut)
+char GetCreatureColorProperty(void* pObject, void* pUnused, void* pOut)
 {
     (void)pUnused;
     if (GetCurrentGameMode_s0102_be20() != (void*)0x01654c05)
@@ -1701,12 +1711,15 @@ char GetCreatureColorProperty(void* pUnused, void* pObject, void* pOut)
     if (pObject == nullptr)
         return 0;
 
-    void* pType = ((void* (*)(void*))((void**)*(void**)pObject)[0x20 >> 2])(pObject);
+    cSpaceObject* pSpace = (cSpaceObject*)pObject;
+    void* pType = pSpace->GetType();
     uint32_t nProperty = 0;
-    if (pType == (void*)0x018ebadc) {
-        cCreatureData* pCreature =
-            (cCreatureData*)((void* (*)(void*, uint32_t))((void**)*(void**)pObject)[0xc >> 2])(
-                pObject, 0xb033b403);
+    if (pType != (void*)0x018ebadc) {
+        void* pPlanet = GetActivePlanet();
+        unsigned char bHostile = (unsigned char)IsHostileToAll(pPlanet);
+        nProperty = (bHostile != 0) ? 0xC0EF73D4 : 0x62872966;
+    } else {
+        cCreatureData* pCreature = (cCreatureData*)pSpace->GetCreatureData(0xb033b403);
         if (pCreature == nullptr)
             return 0;
         if (pCreature->mnState == 0)
@@ -1714,18 +1727,14 @@ char GetCreatureColorProperty(void* pUnused, void* pObject, void* pOut)
         if (pCreature->mnState == 3) {
             nProperty = 0x2587f996;
         } else {
-            uint32_t nFlag = 0;
+            unsigned char bHostile = 0;
             if (GetUniverseContext() == nullptr) {
                 void* pPlanet = GetActivePlanet();
-                nFlag = (uint32_t)IsHostileToAll(pPlanet);
+                bHostile = (unsigned char)IsHostileToAll(pPlanet);
             }
-            char bHostile = (char)GetEmbassyData((void*)pCreature, (void*)(intptr_t)nFlag);
-            nProperty = (bHostile != 0) ? 0xc10fd3ec : 0x62872966;
+            bHostile = GetEmbassyData((void*)pCreature, bHostile);
+            nProperty = (bHostile != 0) ? 0xC0EF73D4 : 0x62872966;
         }
-    } else {
-        void* pPlanet = GetActivePlanet();
-        char bHostile = IsHostileToAll(pPlanet);
-        nProperty = (bHostile != 0) ? 0xc10fd3ec : 0x62872966;
     }
 
     if (gColorProperties != nullptr &&

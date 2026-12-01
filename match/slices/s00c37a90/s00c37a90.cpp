@@ -3,6 +3,7 @@
 // cCombatant @0x508, cInteractionTarget @0x5d0 (offsets read off the disassembly).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 
 typedef unsigned int   U32;
@@ -79,6 +80,7 @@ struct cBehaviorTreeData {
     U32    mInt5e8;                                  // +0x5e8
     U32    pad5ec[0x10 / 4];                         // +0x5ec
     U32    mFlags5fc;                                // +0x5fc
+    void SetDataSet(void* pDataSet);                 // 0x00bcb660
 };
 
 // timer used by the UFO (cSPTimer layout not needed: only its methods are called)
@@ -223,6 +225,7 @@ extern Vector3        g_vZero;              // 0x0168df74, zero vector
 extern float          g_f13f9428;           // 0x013f9428, 0.001
 extern U32            g_aui146bb58[2];      // 0x0146bb58, UFO message ids
 extern U8             g_b168e564;           // 0x0168e564, setup guard
+void __fastcall FUN_00bcb660(cBehaviorTreeData* p, void* pArg);            // 0x00bcb660
 extern U32            g_159fd50;            // 0x0159fd50, behavior-tree blackboard
 extern U8             g_1573290;            // 0x01573290, serializer context
 
@@ -304,7 +307,6 @@ bool __cdecl FUN_00bc8ff0(float dt, double time, U32 vtbl, void* p,
                           void* pMotion, U32 a, U32 b, U32 c);             // 0x00bc8ff0
 void __fastcall FUN_00f924e0(void* pThis, float f);                        // 0x00f924e0
 void __fastcall FUN_00c421b0(void* pLoco, void* pArg);                     // 0x00c421b0
-void __fastcall FUN_00bcb660(cBehaviorTreeData* p, void* pArg);            // 0x00bcb660
 void __fastcall FUN_00bcb3d0(cBehaviorTreeData* p);                        // 0x00bcb3d0
 void __fastcall FUN_00bc9ac0(cBehaviorTreeData* p, IObjectStream* pStream); // 0x00bc9ac0
 U32 __fastcall FUN_00bfc540(void* pCombatant, IObjectStream* pStream);     // 0x00bfc540
@@ -642,9 +644,13 @@ void cSPGameDataUFO::SetupAI()
         cBehaviorTreeData* pTree = (cBehaviorTreeData*)operator_new(0x670, g_szBehaviorTree, 0, 0, 0, 0);
         if (pTree != 0)
             pTree = FUN_00bcb2a0(pTree);
+        else
+            pTree = 0;
         mpBehaviorTreeData = pTree;
     }
-    FUN_00bcb660(mpBehaviorTreeData, &g_159fd50);
+    cBehaviorTreeData* pTreeData;
+    pTreeData = mpBehaviorTreeData;
+    pTreeData->SetDataSet(&g_159fd50);
 
     switch (mUFOType) {
     case 1:  mpBehaviorTreeData->mFlags5fc |= 4;       return;
@@ -677,16 +683,12 @@ bool cSPGameDataUFO::TickUFOBehaviorTree(float dt, double time)
 // @ 0x00c387b0
 float PlanetDistanceScale(Vector3 v)
 {
-    float fDist = (float)sqrt(_LenSqD(v.x, v.y, v.z));
-    float fT = (fDist - FUN_00b7e4d0(PlanetModel())) / g_pPlanetTuning->mf010;
+    float fDist = (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
+    float fRaw = fDist - FUN_00b7e4d0(PlanetModel());
+    fRaw /= g_pPlanetTuning->mf010;
     float fMin = 0.0f;
     float fMax = 1.0f;
-    __asm {
-        movss  xmm0, fT
-        maxss  xmm0, fMin
-        minss  xmm0, fMax
-        movss  fT, xmm0
-    }
+    float fT = SseClamp(fRaw, fMin, fMax);
     return (float)((g_pPlanetTuning->mf090 - 1.0) * fT + 1.0);
 }
 

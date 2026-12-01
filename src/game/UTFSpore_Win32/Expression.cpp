@@ -358,12 +358,12 @@ PairCtorStub* PairCtorStub::CtorA(const eastl::string8_s0083_c900* s, int** ref)
 PairCtorStub* PairCtorStub::CtorB(const void* src)
 {
     eastl::string8_s0083_c900* str = &mKey;
-    const eastl::string8_s0083_c900* s = (const eastl::string8_s0083_c900*)src;
     str->mpBegin = 0; str->mpEnd = 0; str->mpCapacity = 0;
-    int len = (int)(s->mpEnd - s->mpBegin);
-    str->RangeInitialize((unsigned)(len + 1));
-    memcpy(str->mpBegin, s->mpBegin, (unsigned)len);
-    str->mpEnd = str->mpBegin + (s->mpEnd - s->mpBegin);
+    const eastl::string8_s0083_c900* s = (const eastl::string8_s0083_c900*)src;
+    const char* e = s->mpEnd;
+    const char* b = s->mpBegin;
+    str->RangeInitialize((unsigned)(e - b) + 1);
+    str->mpEnd = CharStringUninitializedCopy_s0083(b, e, str->mpBegin);
     *str->mpEnd = 0;
     int* obj = ((const PairCtorStub*)src)->mpRef;
     mpRef = obj;
@@ -972,42 +972,42 @@ int EA::ArgScript::cExpression::ParseInt(char const * s)
 // @ 0x0083ee30
 int EA::ArgScript::cExpression::EvalRelExpression(char const *& p)
 {
-    unsigned v = EvalBool(p);
+    int v = EvalBool(p);
     for (;;) {
         while (isspace((unsigned char)*p))
             ++p;
         switch (*p) {
-        case '!':
+        case '>':
             ++p;
-            if (*p != '=')
-                throw EA::ArgScript::cError("Illegal operator %c%c", '!', *p);
-            ++p;
-            v = (unsigned)(v != EvalRelExpression(p));
+            if (*p == '=') {
+                ++p;
+                v = (v >= EvalRelExpression(p));
+            } else {
+                v = (v > EvalRelExpression(p));
+            }
             break;
         case '<':
             ++p;
             if (*p == '=') {
                 ++p;
-                v = (unsigned)((int)v <= (int)EvalRelExpression(p));
+                v = (v <= EvalRelExpression(p));
             } else {
-                v = (unsigned)((int)v < (int)EvalRelExpression(p));
+                v = (v < EvalRelExpression(p));
             }
             break;
-        case '>':
+        case '!':
             ++p;
-            if (*p == '=') {
-                ++p;
-                v = (unsigned)((int)EvalRelExpression(p) <= (int)v);
-            } else {
-                v = (unsigned)((int)EvalRelExpression(p) < (int)v);
-            }
+            if (*p != '=')
+                throw EA::ArgScript::cError("Illegal operator %c%c", '!', *p);
+            ++p;
+            v = (v != EvalRelExpression(p));
             break;
         case '=':
             ++p;
             if (*p != '=')
                 throw EA::ArgScript::cError("Illegal operator %c%c", '=', *p);
             ++p;
-            v = (unsigned)(v == EvalRelExpression(p));
+            v = (v == EvalRelExpression(p));
             break;
         default:
             return v;

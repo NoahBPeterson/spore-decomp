@@ -5,6 +5,7 @@
 // Flags: /O2 /MD /Gy /TP
 
 #include <math.h>
+#include <new>
 
 typedef unsigned int  uint32_t;
 typedef unsigned char uint8_t;
@@ -545,7 +546,7 @@ extern int   FUN_00f263b0(void*);        // 0x00f263b0
 extern void  FUN_00f280f0(void*);        // 0x00f280f0
 
 // @ 0x00f0a7e0
-int FUN_00f0a7e0(int a, int b)
+bool FUN_00f0a7e0(int a, int b)
 {
     for (int off = 0; off < 0x50; off += 0x10) {
         char* t = g_pTable + 0x10 + off;
@@ -577,23 +578,17 @@ int FUN_00f0a7e0(int a, int b)
 // @ 0x00f0a8b0
 bool FUN_00f0a8b0(void* p)
 {
-    ScenarioMgr* mgr = SMgr();
-    if (mgr->mFlag != 0) {
-        if ((int)(mgr->mEnd - mgr->mBegin) / 0x4e0 <= 0)
-            return false;
-        int i = 0;
-        do {
+    if (SMgr()->mFlag != 0) {
+        for (int i = 0; i < ScenarioCount(); ++i) {
             if (FUN_00f0a7e0(i, (int)p))
                 return true;
-            ++i;
-        } while (i < (int)(SMgr()->mEnd - SMgr()->mBegin) / 0x4e0);
-        return false;
-    } else {
-        int idx = ScenarioTutorials_GetActive();
-        if (FUN_00f0a7e0(idx, (int)p))
-            return true;
+        }
         return false;
     }
+    int active = ScenarioTutorials_GetActive();
+    if (FUN_00f0a7e0(active, (int)p))
+        return true;
+    return false;
 }
 
 // ---------------------------------------------------------------------------
