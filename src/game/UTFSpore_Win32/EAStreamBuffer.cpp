@@ -446,16 +446,17 @@ bool StreamBuffer::SetStream(IStream_s0093_a9d0* pStream)
 namespace EA { namespace IO {
 bool StreamBuffer::Close()
 {
-    if (mpStream == 0)
-        return false;
-    FlushWriteBuffer();
-    mnReadBufferStartPosition = 0;
-    mnReadBufferUsed = 0;
-    mnWriteBufferStartPosition = 0;
-    mnWriteBufferUsed = 0;
-    mnPositionExternal = 0;
-    mnPositionInternal = 0;
-    return mpStream->Close();
+    if (mpStream != 0) {
+        FlushWriteBuffer();
+        mnReadBufferStartPosition = 0;
+        mnReadBufferUsed = 0;
+        mnWriteBufferStartPosition = 0;
+        mnWriteBufferUsed = 0;
+        mnPositionExternal = 0;
+        mnPositionInternal = 0;
+        return mpStream->Close();
+    }
+    return false;
 }
 }}  // namespace EA::IO
 
@@ -463,29 +464,30 @@ bool StreamBuffer::Close()
 namespace EA { namespace IO {
 bool StreamBuffer::Write(const void* pData, size_t nSize)
 {
-    if (mpStream == 0)
-        return false;
-    if (mnReadBufferUsed != 0) {
-        mnReadBufferStartPosition = 0;
-        mnReadBufferUsed = 0;
-        if (mnPositionExternal != mnPositionInternal)
-            mpStream->SetPosition(mnPositionExternal, 0);
+    bool result = false;
+    if (mpStream != 0) {
+        if (mnReadBufferUsed != 0) {
+            mnReadBufferStartPosition = 0;
+            mnReadBufferUsed = 0;
+            if (mnPositionExternal != mnPositionInternal)
+                mpStream->SetPosition(mnPositionExternal, 0);
+        }
+        if (mnWriteBufferSize != 0) {
+            result = FillWriteBuffer(static_cast<const char*>(pData), nSize);
+            mnPositionExternal += nSize;
+        } else {
+            result = mpStream->Write(pData, nSize);
+            if (result) {
+                mnPositionInternal += nSize;
+                mnPositionExternal = mnPositionInternal;
+            } else {
+                size_type pos = mpStream->GetPosition(0);
+                mnPositionInternal = pos;
+                mnPositionExternal = pos;
+            }
+        }
     }
-    if (mnWriteBufferSize != 0) {
-        bool r = FillWriteBuffer((const char*)pData, nSize);
-        mnPositionExternal += nSize;
-        return r;
-    }
-    bool ok = mpStream->Write(pData, nSize);
-    if (ok) {
-        mnPositionInternal += nSize;
-        mnPositionExternal = mnPositionInternal;
-        return true;
-    }
-    size_type pos = mpStream->GetPosition(0);
-    mnPositionInternal = pos;
-    mnPositionExternal = pos;
-    return false;
+    return result;
 }
 }}  // namespace EA::IO
 

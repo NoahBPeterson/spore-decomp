@@ -2,26 +2,31 @@
 // destructor (MSVC 2008 SP1, /O2).
 #include "types.h"
 
-void operator_delete(void* p);   // 0x00f47380: EASTL operator delete (checks the header word itself)
-void eastl_free(void* p);        // 0x007a41a0: vector<T>::DoFree for non-trivial T (any pointer)
+extern "C" void EASTL_allocator_deallocate(void* p);
 
 namespace eastl {
 
 struct sp_vector_allocator {
   uint32_t mData[2];
-  void deallocate(void* p, size_t) {
-    if (((uint32_t*)p)[-1])
-      operator_delete(p);
+  void deallocate(void* p) {
+    if (p && ((uint32_t*)p)[-1])
+      EASTL_allocator_deallocate(p);
   }
 };
 
 template <typename T, typename A = sp_vector_allocator>
-class vector {
+class VectorBase {
  public:
   T* mpBegin;
   T* mpEnd;
   T* mpCapacity;
   A mAllocator;
+  ~VectorBase() { mAllocator.deallocate(mpBegin); }
+};
+
+template <typename T, typename A = sp_vector_allocator>
+class vector : public VectorBase<T, A> {
+ public:
   ~vector();
   void DoDestroyValues(T* first, T* last) {
     for (; first < last; ++first)
@@ -66,7 +71,6 @@ class RefCountedObject {
 };
 
 namespace EA {
-// Out of line (a COMDAT cl can inline into the sink of a destructor is what makes it build an unwind arm).
 template <typename T>
 void AutoRefCount<T>::ReleaseObject() {
   if (mpObject)
@@ -85,9 +89,7 @@ namespace eastl {
 // @ 0x007e24b0
 template <typename T, typename A>
 vector<T, A>::~vector() {
-  DoDestroyValues(mpBegin, mpEnd);
-  if (mpBegin)
-    eastl_free(mpBegin);
+  DoDestroyValues(this->mpBegin, this->mpEnd);
 }
 
 template vector<SP::cAppStateManager::cActionMessage, sp_vector_allocator>::~vector();

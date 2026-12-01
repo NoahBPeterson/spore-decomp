@@ -13,8 +13,13 @@ On MATCH it records the result: it adds the function's manifest.txt line and rem
 partial.txt (or match/shape_only.txt) line, and, when the function was proven equivalent, its equivalent.txt line
 and proof (equivalent/<va>.json), so the files are ready for your pull request.  --dry-run only prints what it would
 change.
+
+--fast: iterate faster on a function in a big file. The function is first compiled in a cheap unit (the file's text
+before it precompiled once, definitions it does not reach left out; tools/contrib/check_fast.py), which is checked
+once against the whole file. A non-match is reported from it, labelled "fast unit"; a match is always redone on the
+whole file, which alone says MATCH and records it.
 """
-import argparse, os, subprocess, sys
+import argparse, os, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(ROOT, "tools", "difftest"),
@@ -40,6 +45,10 @@ def main():
     ap.add_argument("--flags", help="override the flags (space-separated)")
     ap.add_argument("--dry-run", action="store_true", help="on MATCH, print the bookkeeping changes instead of making them")
     ap.add_argument("--no-quick", action="store_true", help="on NO MATCH, skip the quick equivalence check (tools/equiv/quick.py)")
+    ap.add_argument("--fast", action="store_true", help="iterate: score the function on a cheap unit first (the text "
+                    "before it precompiled, unreached definitions left out; tools/contrib/check_fast.py). A figure that "
+                    "is not a match is reported from it, labelled; a match is always redone on the whole file, which "
+                    "alone records it")
     a = ap.parse_args()
     va = int(a.va, 16)
     fp = T.fingerprint(va)
@@ -51,6 +60,22 @@ def main():
         print("no source file has a `// @ 0x%08x` marker yet" % va)
         return 2
     flags, how = S.choose_flags(ident, va, a.flags or None)
+    if a.fast and not ltcg.stubs_file(ident, va):
+        import check_fast
+        t0 = time.time()
+        r = check_fast.score(src, ident, va, flags, fp)
+        if r is not None and r[0] != "PASS":
+            verdict, got, secs = r
+            print("NO MATCH  0x%08x  (fast unit, %.1f s)  [%s]\n  %s" % (va, time.time() - t0, " ".join(flags), verdict))
+            if got and os.path.exists(IMAGE):
+                print("\ninstruction diff (original | yours, fast unit):")
+                sys.stdout.flush()
+                subprocess.run([sys.executable, os.path.join(ROOT, "tools", "matching", "cmpdis.py"), got[0], got[1],
+                                "%08x" % va])
+            print("(fast unit: nothing recorded; without --fast, or on a match, the whole file is compiled)")
+            return 1
+        if r is not None:
+            print("fast unit: MATCH in %.1f s; confirming on the whole file" % (time.time() - t0))
     obj, log = S.compile_obj(src, flags)
     if not obj:
         print("COMPILE FAILED (%s, flags %s)\n%s" % (os.path.relpath(src, ROOT), " ".join(flags), (log or "").strip()[-3000:]))

@@ -74,7 +74,9 @@ no match). You can run the same check locally (below) before you open the pull r
    (every one in a batch, and each replacement), run `task.py <address>`: it checks claims live, including draft pull
    requests opened minutes ago, and says whose they are. If someone else has it, pick another function unless they
    agree to hand it over. A local queue or reservation is not a claim; only an open pull request is.
-4. **Write, build, compare.** Edit the source, then `.venv/bin/python tools/contrib/check.py 0x00529690`. It prints
+4. **Write, build, compare.** Edit the source, then `.venv/bin/python tools/contrib/check.py 0x00529690`. In a big file,
+   `check.py 0x00529690 --fast` compiles only what the function needs (checked once against the whole file; a MATCH is
+   always confirmed on the whole file). It prints
    `MATCH`, the compiler errors, or an instruction diff against the original, followed by a **quick check** (seconds):
    `DIFFERS` means the source computes something else (it says what: a return value, a call, a write, with inputs
    that show it), so fix the logic; `EQUIVALENT` means it only compiles differently, so try a lever or record the
