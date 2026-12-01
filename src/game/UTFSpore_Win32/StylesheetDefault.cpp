@@ -18,6 +18,18 @@ public:
     bool AllocateNewBlock(unsigned int nSize);   // 0x00928ba0
     void Init(int, int, int, int, int);          // 0x00928b00
     void Reset();                                // 0x00928dc0
+    void* Allocate(unsigned int size)
+    {
+        size = (size + 7) & ~7u;
+        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin - size) < 0) {
+            if (!AllocateNewBlock(size))
+                return 0;
+        }
+        char* p = mpCurrentObjectBegin;
+        mpCurrentObjectBegin = p + size;
+        mpCurrentObjectEnd = p + size;
+        return p;
+    }
     unsigned int mnDefaultBlockSize;  // +0x0
     void* mpCurrentBlock;             // +0x4
     char* mpCurrentBlockEnd;          // +0x8
@@ -124,7 +136,6 @@ namespace Style {
 struct DeclHolder {  // 8-byte declaration holder
     void* a;  // +0x0
     void* b;  // +0x4
-    DeclHolder() : a(0), b(0) {}
 };
 }
 }
@@ -211,10 +222,10 @@ NameListProp* CreateNameListPropertyFunc(EA::Allocator::StackAllocator_s008f_922
 namespace EA { namespace XHTML { namespace Style {
 void Stylesheet_s008f_9220::AddRule2(Selector* pSel, void* pDecl)
 {
-    if (pDecl == 0) {
-        pDecl = new (&mAllocator) DeclHolder();
-    }
-    RuleNode* r = new (&mAllocator) RuleNode(pSel, pDecl, 0);
+    DeclHolder* pDecls = (DeclHolder*)pDecl;
+    if (pDecls == 0)
+        pDecls = new (&mAllocator) DeclHolder();
+    RuleNode* r = new (&mAllocator) RuleNode(pSel, pDecls, 0);
     *(void**)r = 0;
     if (mpLast != 0) {
         *(void**)mpLast = r;

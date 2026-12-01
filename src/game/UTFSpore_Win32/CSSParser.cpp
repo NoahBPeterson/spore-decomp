@@ -47,7 +47,7 @@ struct CharStream {
     int      lineCount; // +0xc
 
     void* Fn8f38b0(wchar16* s);  // ctor from string
-    int   Fn8f35d0(void* pred);  // skip to ';' or '}'
+    int   Fn8f35d0();  // skip to ';' or '}'
     void  Fn8f36c0();            // consume one EOL
     char  Fn8f3830();            // skip whitespace
     int   Fn8f3640(void* pred);  // skip until pred matches
@@ -1833,7 +1833,8 @@ bool WStrLess_KeyElem(const wchar_t* key, const wchar_t** elem)
         c = *++key;
         ++e;
     }
-    return *key < *e;
+    bool nl = *key < *e;
+    return nl;
 }
 }}}  // namespace EA::XHTML::Style
 
@@ -2188,35 +2189,56 @@ wchar16** Fn8f3580(char* begin, char* end, void* key)
 }
 
 // @ 0x008f35d0
-int CharStream::Fn8f35d0(void* pred)
+int CharStream::Fn8f35d0()
 {
-    (void)pred;
+    wchar16* p = scanPos;
     for (;;) {
-        wchar16* p = scanPos;
-        short s = (short)*p;
-        if (s == 0x3b) return 1;
-        if (s == 0x7d) break;
+        wchar16 c = *p;
+        if (c == 0x3b) return 1;
+        if (c == 0x7d) return 1;
         wchar16* e = scanEnd;
         if (e <= p) return 0;
-        if (s == 0xd) {
-            wchar16* q = p + 1;
-            scanPos = q;
-            if (q < e && *q == 10) scanPos = p + 2;
-            lineCount = lineCount + 1;
-            lineBegin = scanPos;
-        } else {
-            if (s == 10) {
-                lineCount = lineCount + 1;
-                scanPos = p + 1;
-                lineBegin = p + 1;
-            } else {
-                scanPos = p + 1;
+        if (c == 0xd) {
+            p = p + 1;
+            scanPos = p;
+            if (p < e && *p == 10) {
+                p = p + 1;
+                scanPos = p;
             }
+            p = scanPos;
+            lineCount = lineCount + 1;
+            lineBegin = p;
+        } else if (c == 10) {
+            wchar16* q = p + 1;
+            lineCount = lineCount + 1;
+            if (q < e) { }
+            p = q;
+            lineBegin = p;
+            scanPos = p;
+        } else {
+            p = p + 1;
+            scanPos = p;
         }
     }
-    return 1;
 }
 
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
+// @ 0x008f3640
 // @ 0x008f3640
 int CharStream::Fn8f3640(void* pred)
 {
@@ -2361,21 +2383,23 @@ void* CSSParser::Fn8f3900(int p1, wchar16* begin, wchar16* end)
     *(void**)(c + 0xc) = begin;
     *(int*)(c + 0x10) = 1;
     *(void**)(c + 8) = end;
+    wchar16* ep = gEmptyStr;
     void* ga = (void*)gEmptyStr;
+    void* ge = (void*)&gEmptyStrEnd;
     *(void**)(c + 0x14) = ga;
     *(void**)(c + 0x18) = ga;
-    *(void**)(c + 0x1c) = (void*)&gEmptyStrEnd;
+    *(void**)(c + 0x1c) = ge;
     *(int*)(c + 0x24) = 0;
     *(int*)(c + 0x28) = 0;
     *(int*)(c + 0x2c) = 0;
     *(int*)(c + 0x30) = 0;
     *(int*)(c + 0x34) = 0;
-    *(void**)(c + 0x40) = (void*)&gEmptyStrEnd;
+    *(void**)(c + 0x40) = ge;
     *(void**)(c + 0x38) = ga;
     *(void**)(c + 0x3c) = ga;
     *(int*)(c + 0x4c) = p1;
     *(int*)(c + 0x48) = 0;
-    *(void**)(c + 0x58) = (void*)&gEmptyStrEnd;
+    *(void**)(c + 0x58) = ge;
     *(void**)(c + 0x50) = ga;
     *(void**)(c + 0x54) = ga;
     *(int*)(c + 0x60) = 0;
@@ -2520,10 +2544,12 @@ char CSSParser::Fn8f4290()
 void CSSParser::Fn8f42d0()
 {
     char* c = (char*)this;
+    CharStream* r = (CharStream*)(c + 4);
     if ((gTokFlag & 1) == 0) gTokFlag = gTokFlag | 1;
-    ((CharStream*)(c + 4))->Fn8f35d0(&gTokStart);
-    wchar16* p = *(wchar16**)(c + 4);
-    if (p < *(wchar16**)(c + 8) && *p == 0x3b) *(void**)(c + 4) = p + 1;
+    r->Fn8f35d0();
+    wchar16* p = r->scanPos;
+    short c3b = 0x3b;
+    if (p < r->scanEnd && *p == (wchar16)c3b) r->scanPos = p + 1;
     Fn8f4290();
 }
 
@@ -2531,9 +2557,10 @@ void CSSParser::Fn8f42d0()
 void CSSParser::Fn8f4320()
 {
     char* c = (char*)this;
-    ((CharStream*)(c + 4))->Fn8f3640(&gIdentPred);
-    wchar16* p = *(wchar16**)(c + 4);
-    if (p < *(wchar16**)(c + 8) && *p == 0x7d) *(void**)(c + 4) = p + 1;
+    CharStream* r = (CharStream*)(c + 4);
+    r->Fn8f3640(&gIdentPred);
+    wchar16* p = r->scanPos;
+    if (p < r->scanEnd && *p == 0x7d) r->scanPos = p + 1;
     Fn8f4290();
     Fn8f3d90();
 }
@@ -2649,18 +2676,26 @@ bool CSSParser_s008f_43f0::MatchURL()
 namespace EA { namespace XHTML { namespace Style {
 bool CSSParser_s008f_43f0::ParseFontFamily(Property_s008f_43f0** pList)
 {
-    PropFontFamily* prop = (PropFontFamily*)mAllocator->Allocate(0x40);
+    EA::Allocator::StackAllocator_s0092_8b00* a = mAllocator;
+    int count = 0;
+    PropFontFamily* prop;
+    if ((int)(a->mEnd - a->mCur) - 0x40 < 0 && !a->AllocateNewBlock(0x40)) {
+        prop = 0;
+    } else {
+        prop = (PropFontFamily*)a->mCur;
+    }
     if (prop != 0) {
+        a->mCur = (uint32_t)prop + 0x40;
+        a->mPos = (uint32_t)prop + 0x40;
         prop->mpSetter  = (void*)0x8f26b0;
         prop->mpContext = 0;
         prop->mpArg0    = 0;
-        prop->mpNext    = 0;
         prop->mpVtable  = gFontFamilyVtable;
+        prop->mpNext    = 0;
         prop->mpArg1    = 0;
         prop->mCount    = 0;
     }
 
-    int count = 0;
     for (;;) {
         if (mToken == TokenIdent_s008f_43f0) {
             mTokenValue.swap(mReader.mMatchText);
