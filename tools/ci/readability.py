@@ -25,6 +25,9 @@ What counts, outside comments and string literals (each is one point):
   locals   machine variable names: lift2il's `t1001`, `v_l16`, `edx_unused`; Ghidra's `param_1`, `local_10`,
            `iVar1`, `uStack_8`, `in_ECX`, `extraout_EAX`, `unaff_ESI`.
   protos   functions declared without parameter types: `void FUN_00abcdef(...);`.
+  types    per file in src/game (outside src/game/include), the site's Burndown type counts (tools/site/burndown.py):
+           local copies of a class the development build has, stand-ins named by address, records with filler members,
+           and casts to those stand-ins. Replacing a copy with its header or a stand-in with its real class lowers it.
 
 A function's source runs from its `// @ 0x<address>` marker to the next marker or demoted function (`// 0x<address>:
 not byte-exact; ...`, which is counted under its own address); what comes before the first of them (includes,
@@ -138,9 +141,37 @@ def wanted(path):
     return path.startswith(ALLOWED) and path.endswith(EXTS)
 
 
+KINDS = list(CATEGORIES) + ["types"]
+_REAL = None
+
+
+def type_count(text, path):
+    """the site's Burndown type counts for one file (tools/site/burndown.py): local copies of real classes,
+    address-named and partial stand-ins, and casts to them. src/game only, outside its generated headers
+    (src/game/include): match/slices is where any source that matches counts first."""
+    global _REAL
+    if not path.startswith("src/game/") or path.startswith("src/game/include/"):
+        return 0
+    import os
+    site = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site")
+    if site not in sys.path:
+        sys.path.insert(0, site)
+    import burndown as BD
+    if _REAL is None:
+        _REAL = BD.real_classes()
+        top = git("rev-parse", "--show-toplevel").stdout.strip()
+        for dp, _dn, fn in os.walk(os.path.join(top, "src", "game", "include")):
+            for f in fn:
+                if f.endswith(EXTS):
+                    _REAL.update(BD.count_blob(open(os.path.join(dp, f), errors="replace").read(), True)["recs"])
+    b = BD.count_blob(text, False)
+    n = sum(1 for name, pad in b["recs"].items() if name in _REAL or BD._ADDR.search(name) or pad)
+    return n + sum(c for name, c in b["casts"].items() if name not in _REAL)
+
+
 def _add(acc, reg):
     for k, c in reg.items():
-        a = acc.setdefault(k, {x: 0 for x in CATEGORIES})
+        a = acc.setdefault(k, {x: 0 for x in KINDS})
         for x in c:
             a[x] += c[x]
 
@@ -159,20 +190,23 @@ def compare(base, head):
             continue
         if b is not None:
             _add(before, regions(b, old))
+            _add(before, {("types", old): {"types": type_count(b, old)}})
         if a is not None:
             _add(after, regions(a, new))
+            _add(after, {("types", new): {"types": type_count(a, new)}})
         files.append({"path": new if a is not None else old, "before": count(b) if b else 0, "after": count(a) if a else 0,
                       "new": b is None})
-    zero = {x: 0 for x in CATEGORIES}
+    zero = {x: 0 for x in KINDS}
     rows = []
     for k in sorted(set(before) | set(after), key=lambda k: (k[0], str(k[1]))):
         bt, at = sum(before.get(k, zero).values()), sum(after.get(k, zero).values())
         if bt != at:
-            rows.append({"key": "0x%08x" % k[1] if k[0] == "fn" else "%s (declarations)" % k[1],
+            rows.append({"key": "0x%08x" % k[1] if k[0] == "fn" else "%s (%s)" % (k[1], "stand-in types" if k[0] == "types"
+                                                                                  else "declarations"),
                          "before": bt, "after": at, "existed": k in before})
     increased = [r for r in rows if r["existed"] and r["after"] > r["before"]]
-    cat_b = {x: sum(c[x] for c in before.values()) for x in CATEGORIES}
-    cat_a = {x: sum(c[x] for c in after.values()) for x in CATEGORIES}
+    cat_b = {x: sum(c[x] for c in before.values()) for x in KINDS}
+    cat_a = {x: sum(c[x] for c in after.values()) for x in KINDS}
     tb, ta = sum(cat_b.values()), sum(cat_a.values())
     return {"files": files, "changed": rows, "increased": increased, "categories_before": cat_b,
             "categories_after": cat_a, "before": tb, "after": ta, "cleanup": ta < tb and not increased}
@@ -194,7 +228,7 @@ def main():
     if out:
         json.dump(r, open(out, "w"), indent=1)
     print("Readability counters in the changed files: %d before, %d after." % (r["before"], r["after"]))
-    for x in CATEGORIES:
+    for x in KINDS:
         if r["categories_before"][x] or r["categories_after"][x]:
             print("  %-8s %5d -> %d" % (x, r["categories_before"][x], r["categories_after"][x]))
     for c in r["changed"]:
