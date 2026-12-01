@@ -1074,12 +1074,12 @@ cVehicleView_s00e9_4b60::cVehicleView_s00e9_4b60()
     ((tHost*)((char*)this + 0x78))->FUN_00b63890();
 
     mac = 2.5f;
+    mb0 = 0;
     m98 = 0;
     m9c = 0;
     ma0 = 0;
     ma4 = 1.0f;
     ma8 = 1.0f;
-    mb0 = 0;
     mb4 = DAT_016c5ca0;
     mb8 = DAT_016c5ca4;
     mbc = DAT_016c5ca8;

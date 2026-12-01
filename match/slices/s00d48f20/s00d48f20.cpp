@@ -510,47 +510,40 @@ bool FUN_00d49820(int param_1)
     int iVar3, iVar4;
     int local_8, local_4;
     switch ((int)SP_GetCurrentGameMode()) {
-    case 0x1654c02:
-        if (param_1 == 0x4c61b50) {
-            return 0;
-        }
-        if (param_1 == 0x4c61dd9) {
-            return 0;
-        }
-        break;
     case 0x1654c01:
     case 0x1654c10:
         iVar3 = FUN_00d2e490();
         if (param_1 == 0x4c61b50) {
-            FUN_00d2e4a0(0, 1);
+            FUN_00d2e4a0(1, 1);
             iVar4 = FUN_00d2e490();
             if (iVar3 != iVar4) {
                 GUIWidget* p = CreatureGUI((const char*)0x7e495e0);
-                if (p != 0) {
+                if (p)
                     p->Slot7C(1, 0);
-                }
             }
             return 1;
         }
         if (param_1 == 0x4c61dd9) {
             FUN_00d2e4a0(1, 1);
             iVar4 = FUN_00d2e490();
-            if (iVar3 == iVar4) {
+            if (iVar3 == iVar4)
                 return 1;
-            }
             FUN_00d49190();
             return 1;
         }
         break;
+    case 0x1654c02:
+        if (param_1 == 0x4c61b50 || param_1 == 0x4c61dd9)
+            return 0;
+        break;
     }
-    if (sGetButtonCategoryFromButtonID(param_1, &local_4, &local_8)) {
-        int v = g_169e3ec[local_4 + local_8 * 5].mAbility;
-        if (v != -1) {
-            sPlayerUseAbility(v);
-            return 1;
-        }
-    }
-    return 0;
+    if (!sGetButtonCategoryFromButtonID(param_1, &local_4, &local_8))
+        return 0;
+    int v = g_169e3ec[local_4 + local_8 * 5].mAbility;
+    if (v == -1)
+        return 0;
+    sPlayerUseAbility(v);
+    return 1;
 }
 
 // ===========================================================================

@@ -469,7 +469,7 @@ extern char gVftblCursorAttachment78[];                                // 0x0148
 // EA allocator with a debug tag (size, name, file, line, flags, flags).
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0xf473a0
 
-struct cPlanetOwner {
+struct cPlanetOwner : IRefCount {
     void** GetObject();                                                // 0xb8dad0
 };
 struct cActivePlanet {
@@ -717,17 +717,15 @@ void cSPUIRolloverCivCityHall::UpdatePlacement()
 
     mLayout.FindWindowByID(0x6830fd0, true)->SetVisible(1, false);
     IWindow* window = mLayout.FindWindowByID(0x6830fd8, true);
-    uint32_t colour = 0xffffffff;
-    if (GetActivePlanet() != 0) {
-        AutoRefCount props;
-        cActivePlanet* planet = (cActivePlanet*)GetActivePlanet();
-        cPlanetOwner* owner = planet->mOwner;
-        if (owner) {
-            IPropertyManager* pm = PropertyManager();
-            props.Reset();
-            pm->AddProperty(*owner->GetObject(), 0x34d97fa, &props.mpObject);
-            GetPropertyAsUint32(props.mpObject, 0x58cbb75, &colour);
-        }
+    uint32_t colour = -1;
+    IPropertyManager* pm = PropertyManager();
+    AutoRefCount props;
+    cActivePlanet* planet = (cActivePlanet*)GetActivePlanet();
+    cPlanetOwner* owner = planet->mOwner;
+    owner = owner;
+    if (owner) {
+        pm->AddProperty(*owner->GetObject(), 0x34d97fa, &props.mpObject);
+        GetPropertyAsUint32(props.mpObject, 0x58cbb75, &colour);
     }
     window->SetShadeColor(colour | 0xff000000);
     window->SetVisible(1, true);
