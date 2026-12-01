@@ -1279,13 +1279,14 @@ DomElement* FindSubmitChild(DomElement* e)
 {
   DomNode* n = static_cast<DomNode*>(e->mChildren.mAnchor.mpNext);
   DomNode* end = (DomNode*)&e->mChildren;
+  const wchar_t* submit = gTypeSubmit;
   while (n != end) {
     DomElement* c = n->AsElement();
     if (c) {
       int tag = c->mTag;
       if (tag == 0x17 || tag == 0x1b) {
         const wchar_t* type = c->GetAttrValue(gAttrType);
-        if (type && _wcsicmp(type, gTypeSubmit) == 0) return c;
+        if (type && _wcsicmp(type, submit) == 0) return c;
       } else if (tag != 0x15) {
         DomElement* r = FindSubmitChild(c);
         if (r) return r;
@@ -1293,7 +1294,7 @@ DomElement* FindSubmitChild(DomElement* e)
     }
     n = static_cast<DomNode*>(n->mpNext);
   }
-  return 0;
+  return static_cast<DomElement*>(0);
 }
 }}  // namespace SP::Pollen
 
@@ -1321,7 +1322,8 @@ namespace SP { namespace Pollen {
 bool cXHTMLWin::SubmitForm()
 {
   DomElement* form = 0;
-  for (XListNode* n = mFormList.mpNext; n != (XListNode*)&mFormList; n = n->mpNext) {
+  XListNode* end = (XListNode*)&mFormList;
+  for (XListNode* n = mFormList.mpNext; n != end; n = n->mpNext) {
     IControlHolder* h = n->mpElement->mpControl;
     if (h) {
       IWindow_s0062_2f20* w = h->GetWindow(0xeeee8218);
@@ -1331,7 +1333,8 @@ bool cXHTMLWin::SubmitForm()
   DomElement* root;
   if (form) {
     DomElement* e = form;
-    while (e->mTag != 0x15) {
+    for (;;) {
+      if (e->mTag == 0x15) break;
       e = e->GetParent();
       if (!e) return false;
     }
@@ -1346,7 +1349,10 @@ bool cXHTMLWin::SubmitForm()
   struct Click {
     DomElement* mpSource;
     int mType;
-  } click = {submit, 2};
+  };
+  Click click;
+  click.mpSource = submit;
+  click.mType = 2;
   submit->DispatchEvent(&click, true);
   return true;
 }
@@ -1435,9 +1441,9 @@ cSPHoverTitle::~cSPHoverTitle()
 namespace SP { namespace Pollen {
 cXHTMLWin::cXHTMLWin()
 {
-  mFormList.mpNext = (XListNode*)&mFormList;
-  mFormList.mpPrev = (XListNode*)&mFormList;
-  mbSubmitting = false;
+  XListNode* self = (XListNode*)&mFormList;
+  self->mpNext = self;
+  self->mpPrev = self;
   ((WXBase1*)this)->SetHoverHandler(&gXHTMLWinHandlerObj);
   cSPHoverTitle* t = new ("UI/cSPHoverTitle", 0, 0, 0, 0) cSPHoverTitle((IWindow_s0062_2f20*)(WXBase1*)this);
   ((WXBase1*)this)->SetHoverHandler(t);

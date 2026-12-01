@@ -41,11 +41,13 @@ struct Length {  // size 0x8
 
 class StyleState;
 
-// The setter is a pointer to a StyleState member formed while StyleState is still incomplete, so it
-// uses MSVC's 16-byte general (unknown-inheritance) form. A member of this type fixes that layout.
+// The setter a parser hands SetEdgeProperties is a pointer to a StyleState member formed while
+// StyleState is still incomplete, so it uses MSVC's 16-byte general (unknown-inheritance) form.
+// The expander takes it after the values it applies.
 class SetterHolder {
 public:
-    void (StyleState::*mSetter)(Length);
+    void (StyleState::*mSetter)(Length, int);
+    void (StyleState::*mSetterUint)(unsigned, int);
 };
 
 class Property {  // size 0x8
@@ -53,6 +55,8 @@ public:
     virtual void Apply(StyleState* pState) const;
     Property* mpNext;  // +0x4
 };
+
+class CSSParser;
 
 class PropertyList {  // size 0x4
 public:
@@ -67,11 +71,12 @@ public:
 template <class T>
 Property* CreatePropertyFunc(StackAllocator* pAllocator, void (StyleState::*pSetter)(T), T arg);
 
+
 class StyleState {
 public:
     void SetHeight(Length len);  // 0x008f2c10: writes mHeight (+0x374 value, +0x378 units)
     void SetBoxWidth(Length len);            // 0x008f2bf0
-    void SetPadding(Length len);             // 0x008f2a20
+    void SetPadding(Length len, int e);      // 0x008f2a20
     void SetBorderWidth(Length len, int e);  // 0x008f2a90
     void SetBorderColor(unsigned c, int e);  // 0x008f2b00
     void SetBorderStyle(unsigned s, int e);  // 0x008f2b40
@@ -84,6 +89,8 @@ public:
     void SetFontSmoothThresh(Length len);    // 0x008f27c0
 };
 
+// SetEdgeProperties<Length> (0x008f31f0) and SetEdgeProperties<unsigned> (0x008f32d0) expand the
+// 1..4 parsed edge values, with the setter in the 16-byte general (unknown-inheritance) form.
 struct MatchText {  // eastl::basic_string<wchar_t> (only the begin pointer is used here)
     const wchar_t* mpBegin;  // +0x0
     char mRest[0xc];         // +0x4
@@ -101,13 +108,14 @@ public:
     bool ParseBoxHeight(PropertyList* pList);  // 0x008f7f20
 
     // --- property parsers added by this slice ---
-    void  ParsePadding(void* pList);                  // 0x008f7690
+    void  ParsePadding(PropertyList* pList);                  // 0x008f7690
     bool  ParseBorderWidthEdge(PropertyList* pList, void* pEdge);   // 0x008f7740
-    void  ParseBorderWidth(void* pList);              // 0x008f7820
+    void  ParseBorderWidth(PropertyList* pList);              // 0x008f7820
     bool  ParseBorderColorEdge(PropertyList* pList, void* pEdge);   // 0x008f7a00
-    void  ParseBorderColor(void* pList);              // 0x008f7a70
+    bool  SetBorderColors(PropertyList* pList, unsigned* pValues, int nCount);  // 0x008f32d0
+    void  ParseBorderColor(PropertyList* pList);              // 0x008f7a70
     bool  ParseBorderStyleEdge(PropertyList* pList, void* pEdge);   // 0x008f7b00
-    void  ParseBorderStyle(void* pList);              // 0x008f7b70
+    void  ParseBorderStyle(PropertyList* pList);              // 0x008f7b70
     bool  ParseBorder(void* pList, void* pEdge);      // 0x008f7c30
     bool  ParseBorderStyle2(PropertyList* pList);     // 0x008f7e50
     bool  ParseListStyle(PropertyList* pList);        // 0x008f81b0
@@ -115,13 +123,17 @@ public:
     bool  ParseBoxEdge(PropertyList* pList, void* pEdge);           // 0x008f8340
     bool  ParseBorderSpacing(PropertyList* pList);    // 0x008f8400
     bool  ParseFontSmooth(PropertyList* pList);       // 0x008f8510
-
+    bool  SetEdgePropertiesLength(PropertyList* pList, Length* pValues, int nCount,
+                                  void (StyleState::*pSetter)(Length, int));  // 0x008f31f0
+    bool  SetEdgePropertiesUint(PropertyList* pList, unsigned* pValues, int nCount,
+                                void (StyleState::*pSetter)(unsigned, int));  // 0x008f32d0
 private:
     void Advance();                     // 0x008f3d90
     bool MatchLength(Length* pLength);  // 0x008f5560
     bool MatchColor(unsigned* pColor);  // 0x008f55f0
     bool MatchStyleSymbol(const void* pTable, unsigned* pStyle);  // 0x008f5140 MatchSymbol<...,144>
     bool MatchSymbolSize7(const void* pTable, int* pValue);       // 0x008f5320 MatchSymbol<...,7>
+    bool MatchSymbolSizeFloat(const void* pTable, float* pValue);  // 0x008f5320 MatchSymbol<...,float>
     bool MatchKeyword(const wchar_t* pWord);                      // 0x008f43a0
     bool LookupListStyleType(unsigned* pType);
     bool ParseListStyleImage(PropertyList* pList);
@@ -131,7 +143,7 @@ private:
     wchar_t* mpSourceURI;      // +0x00
     char mReaderStream[0x10];  // +0x04 CSSTokenReader: stream, mLineBegin, mCurrentLine
     MatchText mMatchText;      // +0x14 CSSTokenReader::mMatchText
-    char mReaderResult[4];     // +0x24 CSSTokenReader::mResult
+    int mReaderResult;         // +0x24 CSSTokenReader::mResult
     int mToken;                // +0x28 CSSToken
     int mPad_2c;               // +0x2c
     int mPad_30;               // +0x30
@@ -149,10 +161,6 @@ private:
 // SetEdgeProperties<T>: expands the 1..4 parsed edge values over the four CSS
 // edges.  The setter/allocator are template parameters, so only the runtime
 // arguments appear here.
-void SetEdgePropertiesLen(CSSParser* pParser, void* pList, Length* pValues,
-                          int nCount);  // 0x008f31f0  SetEdgeProperties<Length>
-void SetEdgePropertiesUint(CSSParser* pParser, void* pList, unsigned* pValues,
-                           int nCount);  // 0x008f32d0  SetEdgeProperties<unsigned>
 
 // CreatePropertyFunc<T> family.  Each instantiation is a distinct retail symbol.
 Property* CreatePropLen(StackAllocator* pAlloc, void (StyleState::*pSetter)(Length),
@@ -164,9 +172,20 @@ Property* CreatePropUintIdx(StackAllocator* pAlloc, void (StyleState::*pSetter)(
 Property* CreatePropUint(StackAllocator* pAlloc, void (StyleState::*pSetter)(unsigned),
                          unsigned value);  // 0x008f33a0
 
+// An IStaticDefinition entry: a keyword and the value it maps to.
+struct StaticDefinition {  // size 0x8
+    const wchar_t* mpName;  // +0x0
+    unsigned mValue;        // +0x4
+};
+
+struct DefinitionRange {  // eastl::pair of iterators, size 0x8
+    StaticDefinition* mpFirst;  // +0x0
+    StaticDefinition* mpLast;   // +0x4
+};
+
 // eastl::equal_range over a (first,last) table of IStaticDefinition entries.
-void StaticDefEqualRange(void* pBeginOut, const void* pTableBegin, const void* pTableEnd,
-                         void* pKeyPtr);  // 0x008f3790
+void StaticDefEqualRange(DefinitionRange* pRangeOut, const void* pTableBegin, const void* pTableEnd,
+                         const wchar_t** ppKey);  // 0x008f3790
 
 // Table lookups for the wide keyword/table matches.
 extern const char gListStyleTypeTable[];      // 0x0154da10
@@ -193,7 +212,7 @@ inline void CSSParser::SkipWhitespace() {
 // 0x008f7690  EA::XHTML::Style::CSSParser::ParsePadding
 // ===========================================================================
 // @ 0x008f7690  EA::XHTML::Style::CSSParser::ParsePadding
-void CSSParser::ParsePadding(void* pList) {
+void CSSParser::ParsePadding(PropertyList* pList) {
     Length values[4];
     int n = 0;
     do {
@@ -202,7 +221,7 @@ void CSSParser::ParsePadding(void* pList) {
         SkipWhitespace();
         ++n;
     } while (n < 4);
-    SetEdgePropertiesLen(this, pList, values, n);
+    SetEdgePropertiesLength(pList, values, n, &StyleState::SetBorderWidth);
 }
 
 // ===========================================================================
@@ -224,8 +243,7 @@ bool CSSParser::ParseBorderWidthEdge(PropertyList* pList, void* pEdge) {
         len.mUnits = Unit_BorderSize;  // 0xc
     }
     Property* p = CreatePropLenIdx(mAllocator, &StyleState::SetBorderWidth, len, (int)(intptr_t)pEdge);
-    p->mpNext = pList->mpFirst;
-    pList->mpFirst = p;
+    pList->Add(p);
     return true;
 }
 
@@ -233,36 +251,36 @@ bool CSSParser::ParseBorderWidthEdge(PropertyList* pList, void* pEdge) {
 // 0x008f7820  EA::XHTML::Style::CSSParser::ParseBorderWidth
 // ===========================================================================
 // @ 0x008f7820  EA::XHTML::Style::CSSParser::ParseBorderWidth
-void CSSParser::ParseBorderWidth(void* pList) {
-    Length values[4] = {Length(0.0f, Unit_Number), Length(0.0f, Unit_Number),
-                        Length(0.0f, Unit_Number), Length(0.0f, Unit_Number)};
+void CSSParser::ParseBorderWidth(PropertyList* pList) {
+    Length values[4];
     int n = 0;
     Length* p = values;
     do {
         if (mToken == TokenIdent) {
             const wchar_t* pText = mMatchText.mpBegin;
-            if (wcscmp(pText, L"thin") == 0) {
+            if (wcscmp(L"thin", pText) == 0) {
                 Advance();
-                *p = Length(1.0f, Unit_BorderSize);
-            } else if (wcscmp(pText, L"medium") == 0) {
+                p->mValue = 1.0f;
+                p->mUnits = Unit_BorderSize;
+            } else if (wcscmp(L"medium", pText) == 0) {
                 Advance();
-                *p = Length(2.0f, Unit_BorderSize);
-            } else if (wcscmp(pText, L"thick") == 0) {
+                p->mValue = 2.0f;
+                p->mUnits = Unit_BorderSize;
+            } else if (wcscmp(L"thick", pText) == 0) {
                 Advance();
-                *p = Length(3.0f, Unit_BorderSize);
+                p->mValue = 3.0f;
+                p->mUnits = Unit_BorderSize;
             } else if (!MatchLength(p)) {
                 break;
             }
-            SkipWhitespace();
         } else if (!MatchLength(p)) {
             break;
-        } else {
-            SkipWhitespace();
         }
+        SkipWhitespace();
         ++n;
         ++p;
     } while (n < 4);
-    SetEdgePropertiesLen(this, pList, values, n);
+    SetEdgePropertiesLength(pList, values, n, &StyleState::SetBorderWidth);
 }
 
 // ===========================================================================
@@ -272,30 +290,36 @@ void CSSParser::ParseBorderWidth(void* pList) {
 bool CSSParser::ParseBorderColorEdge(PropertyList* pList, void* pEdge) {
     unsigned color;
     if (MatchColor(&color)) {
-        Property* p = CreatePropUintIdx(mAllocator, &StyleState::SetBorderColor, color, (int)(intptr_t)pEdge);
-        p->mpNext = pList->mpFirst;
-        pList->mpFirst = p;
+        Property* p = CreatePropUintIdx(mAllocator, &StyleState::SetBorderColor, color,
+                                        (int)(intptr_t)pEdge);
+        pList->Add(p);
         return true;
     }
     return false;
 }
 
 // ===========================================================================
+// 0x008f7a70  EA::XHTML::Style::CSSParser::ParseBorderColor (edge expanders)
+// ===========================================================================
+bool CSSParser::SetBorderColors(PropertyList* pList, unsigned* pValues, int nCount) {
+    return SetEdgePropertiesUint(pList, pValues, nCount, &StyleState::SetBorderColor);
+}
+
+
+// ===========================================================================
 // 0x008f7a70  EA::XHTML::Style::CSSParser::ParseBorderColor
 // ===========================================================================
 // @ 0x008f7a70  EA::XHTML::Style::CSSParser::ParseBorderColor
-void CSSParser::ParseBorderColor(void* pList) {
-    int n = 0;
+void CSSParser::ParseBorderColor(PropertyList* pList) {
     unsigned colors[4];
-    unsigned* p = colors;
+    int n = 0;
     do {
-        if (!MatchColor(p))
+        if (!MatchColor(&colors[n]))
             break;
         SkipWhitespace();
         ++n;
-        ++p;
     } while (n < 4);
-    SetEdgePropertiesUint(this, pList, colors, n);
+    SetBorderColors(pList, colors, n);
 }
 
 // ===========================================================================
@@ -303,11 +327,12 @@ void CSSParser::ParseBorderColor(void* pList) {
 // ===========================================================================
 // @ 0x008f7b00  EA::XHTML::Style::CSSParser::ParseBorderStyleEdge
 bool CSSParser::ParseBorderStyleEdge(PropertyList* pList, void* pEdge) {
-    unsigned style;
-    if (MatchStyleSymbol(&gBorderStyleTable, &style)) {
-        Property* p = CreatePropUintIdx(mAllocator, &StyleState::SetBorderStyle, style, (int)(intptr_t)pEdge);
-        p->mpNext = pList->mpFirst;
-        pList->mpFirst = p;
+    unsigned styles[1];
+    const void* pTable = gBorderStyleTable;
+    if (MatchStyleSymbol(pTable, &styles[0])) {
+        Property* p = CreatePropUintIdx(mAllocator, &StyleState::SetBorderStyle,
+                                        *(unsigned*)&styles[0], (int)(intptr_t)pEdge);
+        pList->Add(p);
         return true;
     }
     return false;
@@ -317,23 +342,23 @@ bool CSSParser::ParseBorderStyleEdge(PropertyList* pList, void* pEdge) {
 // 0x008f7b70  EA::XHTML::Style::CSSParser::ParseBorderStyle
 // ===========================================================================
 // @ 0x008f7b70  EA::XHTML::Style::CSSParser::ParseBorderStyle
-void CSSParser::ParseBorderStyle(void* pList) {
+void CSSParser::ParseBorderStyle(PropertyList* pList) {
     unsigned styles[4];
     int n = 0;
     do {
         if (mToken != TokenIdent)
             break;
+        DefinitionRange range;
         const wchar_t* pText = mMatchText.mpBegin;
-        unsigned style = 0;
-        (void)pText;
-        if (!MatchStyleSymbol(&gBorderStyleTable, &style))
+        StaticDefEqualRange(&range, gBorderStyleTable, gBorderStyleEnd, &pText);
+        if (range.mpFirst + 1 != range.mpLast)
             break;
-        styles[n] = style;
+        styles[n] = range.mpFirst->mValue;
         Advance();
         SkipWhitespace();
         ++n;
     } while (n < 4);
-    SetEdgePropertiesUint(this, pList, styles, n);
+    SetEdgePropertiesUint(pList, styles, n, &StyleState::SetBorderStyle);
 }
 
 // ===========================================================================
@@ -475,15 +500,16 @@ bool CSSParser::ParseListStyle(PropertyList* pList) {
 // ===========================================================================
 // @ 0x008f82d0  EA::XHTML::Style::CSSParser::ParsePosition
 bool CSSParser::ParsePosition(void* pList) {
-    int value = 0;
+    int value;
     if (MatchSymbolSize7(&gPositionTable, &value)) {
-        Property* p = CreatePropUint(mAllocator, &StyleState::SetPosition, (unsigned)value);
-        p->mpNext = ((PropertyList*)pList)->mpFirst;
-        ((PropertyList*)pList)->mpFirst = p;
-        return true;
+        ((PropertyList*)pList)->Add(CreatePropUint(mAllocator, &StyleState::SetPosition,
+                                                  (unsigned)value));
+    } else {
+        MatchKeyword(L"inherit");
+        return false;
     }
-    MatchKeyword(L"inherit");
-    return false;
+    bool b = true;
+    return b;
 }
 
 // ===========================================================================
@@ -491,18 +517,19 @@ bool CSSParser::ParsePosition(void* pList) {
 // ===========================================================================
 // @ 0x008f8340  EA::XHTML::Style::CSSParser::ParseBoxEdge
 bool CSSParser::ParseBoxEdge(PropertyList* pList, void* pEdge) {
-    Length value(0.0f, Unit_Number);
-    if (!MatchLength(&value)) {
+    Length len(0.0f, Unit_Number);
+    if (!MatchLength(&len)) {
         if (MatchKeyword(L"auto")) {
-            value.mUnits = Unit_Auto;  // 0xa
+            len.mUnits = Unit_Auto;  // 0xa
+            len.mValue = 0.0f;
         } else if (MatchKeyword(L"inherit")) {
-            value.mUnits = Unit_Inherit;  // 0xb
+            len.mUnits = Unit_Inherit;  // 0xb
+            len.mValue = 0.0f;
         } else {
             return false;
         }
-        value.mValue = 0.0f;
     }
-    Property* p = CreatePropLenIdx(mAllocator, &StyleState::SetBoxOffset, value,
+    Property* p = CreatePropLenIdx(mAllocator, &StyleState::SetBoxOffset, len,
                                    (int)(intptr_t)pEdge);
     p->mpNext = pList->mpFirst;
     pList->mpFirst = p;
@@ -516,21 +543,16 @@ bool CSSParser::ParseBoxEdge(PropertyList* pList, void* pEdge) {
 bool CSSParser::ParseBorderSpacing(PropertyList* pList) {
     Length first(0.0f, Unit_Number);
     Length second(0.0f, Unit_Number);
-    if (!MatchLength(&first))
-        return false;
-    if (MatchLength(&second)) {
-        Property* p = CreatePropLen(mAllocator, &StyleState::SetBorderSpacingX, first);
-        p->mpNext = pList->mpFirst;
-        pList->mpFirst = p;
-        p = CreatePropLen(mAllocator, &StyleState::SetBorderSpacingY, second);
-        p->mpNext = pList->mpFirst;
-        pList->mpFirst = p;
+    if (MatchLength(&first)) {
+        if (MatchLength(&second)) {
+            pList->Add(CreatePropLen(mAllocator, &StyleState::SetBorderSpacingX, first));
+            pList->Add(CreatePropLen(mAllocator, &StyleState::SetBorderSpacingY, second));
+        } else {
+            pList->Add(CreatePropLen(mAllocator, &StyleState::SetBorderSpacing, first));
+        }
         return true;
     }
-    Property* p = CreatePropLen(mAllocator, &StyleState::SetBorderSpacing, first);
-    p->mpNext = pList->mpFirst;
-    pList->mpFirst = p;
-    return true;
+    return false;
 }
 
 // ===========================================================================
@@ -538,21 +560,27 @@ bool CSSParser::ParseBorderSpacing(PropertyList* pList) {
 // ===========================================================================
 // @ 0x008f8510  EA::XHTML::Style::CSSParser::ParseFontSmooth
 bool CSSParser::ParseFontSmooth(PropertyList* pList) {
-    Length value(0.0f, Unit_Number);
-    if (!MatchLength(&value)) {
-        if (MatchKeyword(L"never")) {
-            value = Length(1000000.0f, Unit_Pixels);  // 0x49742400, units 1
-        } else if (MatchKeyword(L"always")) {
-            value = Length(0.0f, Unit_Pixels);        // units 1
-        } else if (MatchKeyword(L"auto")) {
-            value = Length(0.0f, Unit_Auto);          // units 10
-        } else {
-            return false;
-        }
-        Property* p = CreatePropLen(mAllocator, &StyleState::SetFontSmoothThresh, value);
-        p->mpNext = pList->mpFirst;
-        pList->mpFirst = p;
+    {
+        Length value(0.0f, Unit_Number);
+        if (MatchLength(&value))
+            return true;
     }
+    float f;
+    int units;
+    if (MatchKeyword(L"never")) {
+        f = 1000000.0f;  // 0x49742400
+        units = Unit_Pixels;
+    } else if (MatchKeyword(L"always")) {
+        f = 0.0f;
+        units = Unit_Pixels;
+    } else if (MatchKeyword(L"auto")) {
+        f = 0.0f;
+        units = Unit_Auto;  // 0xa
+    } else {
+        return false;
+    }
+    pList->Add(CreatePropLen(mAllocator, &StyleState::SetFontSmoothThresh,
+                             Length(f, (Units)units)));
     return true;
 }
 

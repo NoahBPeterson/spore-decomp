@@ -623,9 +623,11 @@ cXHTMLWin::cXHTMLWin() {
   mFormList.mpNext = (XListNode*)&mFormList;
   mFormList.mpPrev = (XListNode*)&mFormList;
   mbSubmitting = false;
-  ((WXBase1*)this)->SetHoverHandler(&gXHTMLWinHandlerObj);
-  cSPHoverTitle* t = new ("UI/cSPHoverTitle", 0, 0, 0, 0) cSPHoverTitle((IWindow*)(WXBase1*)this);
-  ((WXBase1*)this)->SetHoverHandler(t);
+  {
+    ((WXBase1*)this)->SetHoverHandler(&gXHTMLWinHandlerObj);
+    cSPHoverTitle* t = new ("UI/cSPHoverTitle", 0, 0, 0, 0) cSPHoverTitle((IWindow*)(WXBase1*)this);
+    if (t) ((WXBase1*)this)->SetHoverHandler(t); else ((WXBase1*)this)->SetHoverHandler(0);
+  }
 }
 
 // ---- <select> support ---------------------------------------------------------------------------------------
