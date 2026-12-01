@@ -1378,17 +1378,19 @@ void HostR::FUN_009d0280()
 // @ 0x009d0b10
 void HostG::FUN_009d0b10()
 {
-    uint n = (uint)((char*)end - (char*)begin) >> 2;
-    if (n != 0) {
-        SA** p = begin;
+    uint n = end - begin;
+    if (n > 0) {
         SA*  q = *f0;
+        SA** p = *(SA** volatile*)&begin;
+        uint i = n;
         do {
             SA* e = *p++;
-            --n;
-            e->f9c = atan2f(e->f80, e->f7c);
-            e->fa0 = atan2f(q->f114, e->f80);
-            e->fa4 = atan2f(e->f84, e->f7c);
-        } while (n != 0);
+            --i;
+            float* a = &e->f9c;
+            a[0] = atan2f(e->f80, e->f7c);
+            a[1] = atan2f(q->f114, e->f80);
+            a[2] = atan2f(e->f84, e->f7c);
+        } while (i != 0);
     }
 }
 

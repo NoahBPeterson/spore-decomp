@@ -52,8 +52,8 @@ public:
             mBitsInCache += 8;
         }
         uint32_t v = mCache >> (32 - n);
-        mBitsInCache -= n;
         mCache <<= n;
+        mBitsInCache -= n;
         return v;
     }
 };
@@ -116,46 +116,45 @@ bool MpegLayer3Owner::ReadSideInfo()
                 g->count1table_select = (uint8_t)GetBits(1);
             }
         }
-        return true;
-    }
-
-    // MPEG-2 LSF: a single granule per channel
-    mSideInfo->main_data_begin = GetBits(8);
-    if (mNumChannels == 1) GetBits(1);
-    else GetBits(2);
-    for (int ch = 0; ch < mNumChannels; ch++) {
-        GrInfo* g = &mGrInfo[ch][0];
-        g->part2_3_length = (uint16_t)GetBits(12);
-        g->big_values = (uint16_t)GetBits(9);
-        g->global_gain = (uint8_t)GetBits(8);
-        g->scalefac_compress = (uint16_t)GetBits(9);
-        g->window_switching_flag = (uint8_t)GetBits(1);
-        if (g->window_switching_flag) {
-            g->block_type = (uint8_t)GetBits(2);
-            g->mixed_block_flag = (uint8_t)GetBits(1);
-            g->table_select[0] = (uint8_t)GetBits(5);
-            g->table_select[1] = (uint8_t)GetBits(5);
-            g->subblock_gain[0] = (uint8_t)GetBits(3);
-            g->subblock_gain[1] = (uint8_t)GetBits(3);
-            g->subblock_gain[2] = (uint8_t)GetBits(3);
-            if (g->block_type == 0) return false;
-            if (g->block_type == 2 && g->mixed_block_flag == 0) {
-                g->region0_count = 8;
+    } else {
+        // MPEG-2 LSF: a single granule per channel
+        mSideInfo->main_data_begin = GetBits(8);
+        if (mNumChannels == 1) GetBits(1);
+        else GetBits(2);
+        for (int ch = 0; ch < mNumChannels; ch++) {
+            GrInfo* g = &mGrInfo[ch][0];
+            g->part2_3_length = (uint16_t)GetBits(12);
+            g->big_values = (uint16_t)GetBits(9);
+            g->global_gain = (uint8_t)GetBits(8);
+            g->scalefac_compress = (uint16_t)GetBits(9);
+            g->window_switching_flag = (uint8_t)GetBits(1);
+            if (g->window_switching_flag) {
+                g->block_type = (uint8_t)GetBits(2);
+                g->mixed_block_flag = (uint8_t)GetBits(1);
+                g->table_select[0] = (uint8_t)GetBits(5);
+                g->table_select[1] = (uint8_t)GetBits(5);
+                g->subblock_gain[0] = (uint8_t)GetBits(3);
+                g->subblock_gain[1] = (uint8_t)GetBits(3);
+                g->subblock_gain[2] = (uint8_t)GetBits(3);
+                if (g->block_type == 0) return false;
+                if (g->block_type == 2 && g->mixed_block_flag == 0) {
+                    g->region0_count = 8;
+                } else {
+                    g->region0_count = 7;
+                    g->region1_count = 13;
+                }
             } else {
-                g->region0_count = 7;
-                g->region1_count = 13;
+                g->table_select[0] = (uint8_t)GetBits(5);
+                g->table_select[1] = (uint8_t)GetBits(5);
+                g->table_select[2] = (uint8_t)GetBits(5);
+                g->region0_count = (uint8_t)GetBits(4);
+                g->region1_count = (uint8_t)GetBits(3);
+                g->block_type = 0;
+                g->mixed_block_flag = 0;
             }
-        } else {
-            g->table_select[0] = (uint8_t)GetBits(5);
-            g->table_select[1] = (uint8_t)GetBits(5);
-            g->table_select[2] = (uint8_t)GetBits(5);
-            g->region0_count = (uint8_t)GetBits(4);
-            g->region1_count = (uint8_t)GetBits(3);
-            g->block_type = 0;
-            g->mixed_block_flag = 0;
+            g->scalefac_scale = GetBits(1);
+            g->count1table_select = (uint8_t)GetBits(1);
         }
-        g->scalefac_scale = GetBits(1);
-        g->count1table_select = (uint8_t)GetBits(1);
     }
     return true;
 }

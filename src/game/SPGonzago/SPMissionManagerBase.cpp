@@ -125,8 +125,13 @@ virtual void v4();
 virtual void v5();
     virtual IStreamHandle* GetStream();               // slot 6 (+0x18)
 };
-struct ISerializer {
-virtual void v0();
+namespace SP {
+class cIObjectDatabaseOStream {
+    virtual void v0();
+};
+struct cDataSerializerGeneric {};
+}
+struct ISerializer : SP::cIObjectDatabaseOStream {
 virtual void v1();
 virtual void v2();
 virtual void v3();
@@ -440,7 +445,7 @@ namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
 }
 namespace Simulator {
-struct Attribute
+struct Attribute : SP::cDataSerializerGeneric
 {
     // Member attribute: offset is relative to the current object.
     Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
@@ -611,12 +616,14 @@ bool __cdecl FUN_00b6f550(unsigned a, IRefLite** p)
 // @ 0x00b6f570
 void __thiscall MissionMgr::Write(ISerializer* s)
 {
-    ISerializerStream* holder = s->GetStreamHolder();
-    IStreamHandle* stream = holder->GetStream();
+    ISerializerStream* __restrict holder = s->GetStreamHolder();
     unsigned id = 0x54361546;
+    IStreamHandle* stream = holder->GetStream();
     WriteUint32(stream, &id, 1, 0);
-    cVarListSerializer ser(this, 0x0156b198, 0x01a80d26);
-    ser.Serialize(s);
+    SP::cVarListSerializer ser((char*)this - 8,
+        Simulator::sMissionAttributes,
+        SP::cVarListSerializer::kSignature);
+    ser.Serialize(*s);
 }
 
 // @ 0x00b6f650

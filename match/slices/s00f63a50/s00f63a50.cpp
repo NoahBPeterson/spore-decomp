@@ -252,7 +252,11 @@ struct cRefCounted {                                      // non-virtual AddRef/
     }
 };
 
-struct cTerrainMapSet : cRefCounted {};
+struct cTerrainMapSet : cRefCounted {
+    int   mPad[11];      // +0x08..+0x33
+    float mMinHeight;    // +0x34
+    float mHeightSpan;   // +0x38
+};
 
 // cTerrainMapSet's real payload: mpObject at +0, whose mHeightRanges sits at +0x58.
 struct cTerrainMapSetObject {
@@ -389,22 +393,33 @@ void SP::cDistGrid::ReleaseSlots()
 }
 
 // @ 0x00f64180
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 void SP::cDistGrid::SetTerrainMapSet(void* mapset)
 {
     cTerrainMapSet* set = (cTerrainMapSet*)mapset;
-    if (set != mTerrainMapSet) {
+    cTerrainMapSet* old = (cTerrainMapSet*)mTerrainMapSet;
+    if (set != old) {
         if (set)
             set->AddRef();
-        cTerrainMapSet* old = (cTerrainMapSet*)mTerrainMapSet;
         mTerrainMapSet = set;
-        if (old)
-            old->Release();
+        if (old) {
+            int refs = --*(volatile int*)&old->mRefCount;
+            if (refs == 0) {
+                old->mRefCount = 1;
+                _ReadWriteBarrier();
+                (*(void(__thiscall**)(void*, int))old->mVtbl)(old, 1);
+            }
+        }
     }
-    float b = *((float*)set + 0xd);
+    float b = set->mMinHeight;
     mHeightBase = b;
-    float a = *((float*)set + 0xe);
-    mHeightBase = b - a;
-    mHeightRange16 = a * g_inv32768;
+    float a = set->mHeightSpan;
+    b -= a;
+    a *= (1.0f / 32768.0f);
+    _ReadWriteBarrier();
+    mHeightBase = b;
+    mHeightRange16 = a;
 }
 
 // @ 0x00f63da0

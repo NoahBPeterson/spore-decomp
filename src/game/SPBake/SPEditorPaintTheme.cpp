@@ -191,8 +191,10 @@ struct Vec20 {
     Blk20* mpCap;
     Blk20* Erase(Blk20* first, Blk20* last);   // 0x4b5570
 };
-struct Rec11c {
-    char pad[0x118]; char f118;
+struct Rec11cTail { char c; };
+struct Rec11c {   // 0x11c bytes: 0x118 bytes + one byte
+    uint32_t pad[0x118 / 4];
+    Rec11cTail f118;
     void FUN_004b62a0(Rec11c* src);   // 0x004b62a0
 };
 struct RecVec11c {
@@ -1817,12 +1819,13 @@ void C70::Release()
 void RecVec11c::FUN_004b4fa0(Rec11c* a)
 {
     if (mpEnd < mpCap) {
-        Rec11c* old = mpEnd;
+        Rec11c* old;
+        Rec11c* p;
+        uint32_t unused[6];
+        old = mpEnd;
         mpEnd = (Rec11c*)((char*)mpEnd + 0x11c);
-        if (old != 0) {
-            old->FUN_004b62a0(a);
-            old->f118 = a->f118;
-        }
+        p = old;
+        p ? (p->FUN_004b62a0(a), p->f118 = a->f118, p) : 0;
     } else {
         FUN_004b5690(mpEnd, a);
     }

@@ -23,3 +23,4 @@
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetNaturalSize@CBD@@QAE_NPAMII@Z  00967f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetValue@WinComboBox@@QAE_NIPB_W@Z  00969870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?RenderComponent@WC@@QAEXPAXI@Z  00968230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ??1WinComboBox@@QAE@XZ  009695d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

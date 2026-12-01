@@ -1,2 +1,3 @@
 # byte-exact functions for slice s01134af0
 slices/s01134af0/s01134af0.cpp  ?GetBits@BitReservoir@core@audio@rw@@QAEII@Z  01134af0  /O2 /MD /Gy /EHsc /TP
+slices/s01134af0/s01134af0.cpp  ?ReadSideInfo@MpegLayer3Owner@core@audio@rw@@QAE_NXZ  01134b70  /O2 /MD /Gy /EHsc /TP

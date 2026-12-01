@@ -256,16 +256,22 @@ struct DequeIter_s0088_3730 {
     DequeIter_s0088_3730& advanceBy(int n);
     DequeIter_s0088_3730& inc()
     {
-        cur = (Message_s0088_3730*)((char*)cur + 0x18);
+        ++cur;
         if (cur == end) {
             ++arr;
-            cur = (Message_s0088_3730*)arr[0];
-            end = (Message_s0088_3730*)((char*)cur + 0xc0);
+            cur = static_cast<Message_s0088_3730*>(arr[0]);
+            end = cur + 8;
             beg = cur;
         }
         return *this;
     }
     DequeIter_s0088_3730  add(int n) const;
+    void SetSubarray(void** pNewArrayPtr)
+    {
+        arr = pNewArrayPtr;
+        beg = static_cast<Message_s0088_3730*>(pNewArrayPtr[0]);
+        end = beg + 8;
+    }
 };
 struct Deque_s0088_3730 {
     void*     mpPtrArray;           // +0x00
@@ -643,13 +649,17 @@ void Deque_s0088_3730::pushFrontAux(const Message_s0088_3730* value)
         this->grow(1, 0);
     Message_s0088_3730* node = (Message_s0088_3730*)e_opnew(0xc0, "EASTL", 0, 0, kAllocFile, 0xd1);
     this->itBegin.arr[-1] = node;
-    --this->itBegin.arr;
-    Message_s0088_3730* base = (Message_s0088_3730*)this->itBegin.arr[0];
-    this->itBegin.beg = base;
-    this->itBegin.end = (Message_s0088_3730*)((char*)base + 0xc0);
-    this->itBegin.cur = (Message_s0088_3730*)((char*)base + 0xc0 - 0x18);
-    if (this->itBegin.cur != 0)
-        *this->itBegin.cur = v;
+    this->itBegin.SetSubarray(this->itBegin.arr - 1);
+    this->itBegin.cur = this->itBegin.end - 1;
+    Message_s0088_3730* cur = this->itBegin.cur;
+    if (cur != 0) {
+        *(volatile int*)&cur->mId = v.mId;
+        *(void* volatile*)&cur->mpMessageRC = v.mpMessageRC;
+        *(void* volatile*)&cur->mpHandlerRC = v.mpHandlerRC;
+        *(volatile int*)&cur->mnPriority = v.mnPriority;
+        cur->mpHandlerFunction = v.mpHandlerFunction;
+        cur->mpHandlerFunctionContext = v.mpHandlerFunctionContext;
+    }
 }
 
 // @ 0x00884390

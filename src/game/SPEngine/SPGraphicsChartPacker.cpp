@@ -20,7 +20,11 @@ struct ClusterPtrVec {
 extern "C" void  VecPushBackSlow(void* end, const void* value);                                          // 0x6ec4a0
 typedef unsigned int uint;
 namespace SP {
-struct cSPVector2 { float x, y; };
+struct cSPVector2 {
+    float x, y;
+    cSPVector2() {}
+    cSPVector2(const cSPVector2& o) : x(o.x), y(o.y) {}
+};
 }
 namespace SP {
 struct cClusterRect_s006d_eee0 {
@@ -36,18 +40,6 @@ struct cClusterRect_s006d_eee0 {
     float mLinearScale;    // +0x30
 
     cClusterRect_s006d_eee0() {}
-    cClusterRect_s006d_eee0(const cClusterRect_s006d_eee0& o) {
-        mStartIndices = o.mStartIndices;
-        mEndIndices   = o.mEndIndices;
-        mArea         = o.mArea;
-        mMeshIndex    = o.mMeshIndex;
-        mMinUV.x = o.mMinUV.x; mMinUV.y = o.mMinUV.y;
-        mMaxUV.x = o.mMaxUV.x; mMaxUV.y = o.mMaxUV.y;
-        mTexBound.x = o.mTexBound.x; mTexBound.y = o.mTexBound.y;
-        mAreaWeight   = o.mAreaWeight;
-        mRectID       = o.mRectID;
-        mLinearScale  = o.mLinearScale;
-    }
 };
 }
 struct cRectAreaSort {
@@ -971,17 +963,18 @@ void ClusterMapAdder::AddCluster(int* rect)
     int* self = (int*)this;
     void* model = *(void**)(self + 6);                       // self+0x18
     if (*(void**)((char*)model + *rect * 0x10 + 4) != 0) {
-        int** pEnd = (int**)((char*)self + 0x238);
-        int** pCap = (int**)((char*)self + 0x23c);
-        int* slot = *pEnd;
-        if (*pEnd < *pCap) {
-            *pEnd = slot + 1;
+        int** vec = (int**)((char*)self + 0x234);
+        int* slot = vec[1];
+        int* r = rect;
+        if (slot < vec[2]) {
+            vec[1] = slot + 1;
             if (slot)
                 *slot = (int)rect;
         } else {
-            ((ClusterPtrVec*)((char*)self + 0x234))->VecPushBackSlow(*pEnd, &rect);
+            ((ClusterPtrVec*)vec)->VecPushBackSlow(slot, &rect);
+            r = *(int* volatile*)&rect;
         }
-        *(float*)((char*)self + 0x230) += *(float*)(rect + 2);
+        *(float*)((char*)self + 0x230) += *(float*)(r + 2);
     }
 }
 

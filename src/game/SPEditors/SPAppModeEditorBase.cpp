@@ -6189,6 +6189,10 @@ public:
 };
 }
 namespace SP {
+struct cRectArea {
+    float left, top, right, bottom;
+    cRectArea(const float* r) : left(r[0]), top(r[1]), right(r[2]), bottom(r[3]) {}
+};
 class IWindow_s0058_be50 {
 public:
     PV_s0058_be50(0) PV_s0058_be50(1) PV_s0058_be50(2) PV_s0058_be50(3) PV_s0058_be50(4) PV_s0058_be50(5) PV_s0058_be50(6) PV_s0058_be50(7) PV_s0058_be50(8) PV_s0058_be50(9) PV_s0058_be50(10) PV_s0058_be50(11) PV_s0058_be50(12) PV_s0058_be50(13)
@@ -6232,7 +6236,7 @@ public:
 namespace SP {
 class cSpeciesProfile_s0058_be50 {
 public:
-    uint32_t mData[0xa08 / 4];
+    uint32_t mData[0xa18 / 4];
     struct cInit { void* mpBegin; void* mpEnd; void* mpCapacity; cInit() : mpBegin(0), mpEnd(0), mpCapacity(0) {} };
     cSpeciesProfile_s0058_be50(const cInit& init, int flags);                    // @ 0x4d3dd0
     ~cSpeciesProfile_s0058_be50();                                               // @ 0x4d44e0
@@ -6255,6 +6259,7 @@ public:
 namespace SP {
 struct VerbIconList {                       // eastl::vector<AutoRefCount<cSPEditorVerbIconData>>
     void* mpBegin; void* mpEnd; void* mpCapacity;
+    uint32_t mAllocatorSlot[2];                 // +0xc, eastl allocator slot (never written; retail vector is 0x14)
     VerbIconList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~VerbIconList();                                                  // @ 0x4b5440
 };
@@ -6266,6 +6271,7 @@ extern "C" void EASTL_allocator_deallocate(void* p);                 // @ 0xf473
 namespace SP {
 struct AbilityValueList {                   // a plain array buffer released through the EA allocator
     cAbilityValue* mpBegin; cAbilityValue* mpEnd; cAbilityValue* mpCapacity;
+    uint32_t mAllocatorSlot[2];                 // +0xc, eastl allocator slot (never written; retail vector is 0x14)
     AbilityValueList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~AbilityValueList() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin); }
     int size() const { return (int)(mpEnd - mpBegin); }
@@ -13346,10 +13352,13 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
     if (mpPaintPaletteUI) {
         cSpeciesProfile_s0058_be50::cInit init;
         cSpeciesProfile_s0058_be50 profile(init, 0);
-        if (GetSkin()->mpResource && profile.Update(GetSkin()->mpResource))
-            mpPaintPaletteUI->Update(deltaTime, &profile, mCurrentBlockRegion);
-        else
+        void* resource;
+        if (GetSkin()->mpResource && profile.Update(resource = GetSkin()->mpResource)) {
+            int region = mCurrentBlockRegion;
+            mpPaintPaletteUI->Update(deltaTime, &profile, region);
+        } else {
             mpPaintPaletteUI->Update(deltaTime, 0, 0);
+        }
     }
     if (mpBudget)
         mpBudget->Update(deltaTime);
@@ -13390,8 +13399,10 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
         {
             cSPEditorSkinManager_s0058_be50::cSkin* skin;
             if (!(sTestSystem && sTestSystem->IsTestingInProgress()) && (skin = GetSkin()) != 0 &&
-                mpVerbIconTray)
-                EditorUtils::ComputeCellVerbIcons(skin->mpResource, mpVerbIconTray, mCurrentBlockRegion, -1.0f);
+                mpVerbIconTray) {
+                void* resource = skin->mpResource;
+                EditorUtils::ComputeCellVerbIcons(resource, mpVerbIconTray, mCurrentBlockRegion, -1.0f);
+            }
             break;
         }
         case 0x1d2ec0a0: case 0x1d2ec0a4: case 0x1d2ec0a5: case 0x1d2ec0a6: case 0x1d2ec0a7:
@@ -13406,7 +13417,8 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
                 AbilityValueList abilities;
                 EditorUtils::ComputeVehicleAbilityValues(mpEditorModel, &abilities);
                 VerbIconList icons;
-                EditorUtils::ComputeVehicleAbilities(&abilities, &icons, mpEditorModel->mpResource);
+                void* resource = mpEditorModel->mpResource;
+                EditorUtils::ComputeVehicleAbilities(&abilities, &icons, resource);
                 mpVerbIconTray->SetIcons(&icons);
                 int count = abilities.size();
                 for (int i = 0; i < count; i++) {
@@ -13420,7 +13432,8 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
         default:
             if (mpVerbIconTray) {
                 VerbIconList icons;
-                EditorUtils::ComputeVehicleVerbIcons(&icons, mpEditorModel->mpResource);
+                void* resource = mpEditorModel->mpResource;
+                EditorUtils::ComputeVehicleVerbIcons(&icons, resource);
                 mpVerbIconTray->SetIcons(&icons);
             }
             break;
@@ -13430,11 +13443,7 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
         if (trayWindow) {
             if (mpVerbIconTray && mpVerbIconTray->GetTrayCount() > 0) {
                 const float* src = trayWindow->GetArea();
-                struct Area { float left, top, right, bottom; } area;
-                area.left = src[0];
-                area.top = src[1];
-                area.right = src[2];
-                area.bottom = src[3];
+                cRectArea area(src);
                 float height = mpVerbIconTray->GetTotalHeight();
                 area.bottom = area.top + height + 45.0f;
                 trayWindow->SetArea(&area.left);
@@ -13454,8 +13463,7 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
     }
 
     if (mpVerbIconTray) {
-        int trayCount = mpVerbIconTray->GetTrayCount();
-        for (int i = 0; i < trayCount; i++) {
+        for (int i = 0, trayCount = mpVerbIconTray->GetTrayCount(); i < trayCount; i++) {
             if (mpVerbIconTray->GetTray(i)->GetSoundKey() > 0)
                 EditorUtils::PlayEditorSound(0x1d6253c0, mpVerbIconTray->GetTray(i)->GetSoundKey(),
                                              mpVerbIconTray->GetTray(i)->GetTotal(), 0);
