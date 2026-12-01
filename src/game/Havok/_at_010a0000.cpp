@@ -1927,7 +1927,7 @@ void hkWorldOperationUtil::markIslandInactive(hkWorld_s0109_f870* world, hkSimul
 		putIslandOnDirtyList(world, island);
 }
 
-// @ 0x010a0130
+// @ 0x010a0130  (source in match/slices/s0109f870/s0109f870.cpp)
 void hkWorldOperationUtil::markIslandActive(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_f870* island)
 {
 	island->m_activeMark = 1;
@@ -2863,14 +2863,14 @@ void hkConstraintSolverSetup_calcBufferSize(const hkSolverInfo_s010a_3ed0* info)
 // @ 0x010a4b50
 void hkConstraintSolverSetup::buildAccumulatorBatch(const hkStepInfo_s010a_3ed0& stepInfo, hkEntityStub* const* entities, int from, int to, hkVelocityAccumulator* base)
 {
-	char* acc = (char*)base + (from + 1) * 0x80;
+	hkVelocityAccumulator* acc = base + (from + 1) * 0x80;
 	for (hkEntityStub* const* p = entities + from; p < entities + to; ++p)
 	{
 		hkMotion_s010a_3ed0* motion = (*p)->m_motion;
-		int offset = (int)(acc - (char*)base);
+		int offset = (int)(acc - base);
 		if (motion->m_accumulatorOffset != offset)
 			motion->m_accumulatorOffset = offset;
-		acc = (char*)motion->buildAccumulator(stepInfo, (hkVelocityAccumulator*)acc);
+		acc = motion->buildAccumulator(stepInfo, acc);
 	}
 }
 
@@ -2913,7 +2913,8 @@ void hkConstraintSolverSetup_integrateBatch(const hkStepInfo_s010a_3ed0& stepInf
 // @ 0x010a4ca0
 void hkConstraintSolverSetup::oneStepIntegrate(const hkStepInfo_s010a_3ed0& stepInfo, hkEntityStub** entities, int n, hkVelocityAccumulator* base)
 {
-	for (hkEntityStub** p = entities; p < entities + n; ++p)
+	hkEntityStub** end = entities + n;
+	for (hkEntityStub** p = entities; p < end; ++p)
 	{
 		hkMotion_s010a_3ed0* motion = (*p)->m_motion;
 		hkVelocityAccumulator* acc = (hkVelocityAccumulator*)((char*)base + motion->m_accumulatorOffset);
