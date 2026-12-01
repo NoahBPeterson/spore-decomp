@@ -236,6 +236,12 @@ struct Win : Base0, IWin {
     Node children;      // +0x3c
     u8   pad44[0x78 - 0x44];
     u32  f78;
+    u8   pad7c[0x88 - 0x7c];
+    float f88, f8c, f90, f94;
+    u8   pad98[0x14c - 0x98];
+    void* f14c;         // transform
+    u8   pad150[0x18c - 0x150];
+    int  f18c;
 };
 struct Msg { IWin* src; IWin* dst; u32 rest[5]; };
 struct Iter { Node* n; };
@@ -284,6 +290,7 @@ struct Typesetter {
     ~Typesetter();
     u32 pad[0x14c];
 };
+struct WM_m;
 struct WM {
     virtual ~WM();
     virtual void s01();
@@ -393,7 +400,7 @@ struct TC {
     void* Fn00951d50();                                            // 0x951d50
     void  Fn009592e0(void* p, int a);                              // 0x9592e0
     void* GetPositionStatic(void* p, int b);                       // 0x959050
-    char  AllDescendants(int a);                                   // 0x95fbb0
+    char  AllDescendants(bool a);                                  // 0x95fbb0
     void* Fn0095fc00(int a);                                       // 0x95fc00
     void  Fn0095e7a0();                                            // 0x95e7a0
     void  Fn0095f620();                                            // 0x95f620 Invert
@@ -867,53 +874,104 @@ void __fastcall Fn00958110(void* self)
 void W::ComputeClip(float* out, void* node)
 {
     float xmin = -10000.0f, ymin = -10000.0f, xmax = 10000.0f, ymax = 10000.0f;
-    for (; node != 0; node = PTR(node, 0x38)) {
-        if ((U32(node, 0x2c) & 0x400) != 0) {
-            float w = F32(node, 0x90) - F32(node, 0x88);
-            float h = F32(node, 0x94) - F32(node, 0x8c);
-            float pxmin, pymin, pxmax, pymax;
-            if (w == 0.0f || h == 0.0f) {
-                pxmin = pymin = pxmax = pymax = 0.0f;
-            } else {
-                void* M = B(node) + 0x14c;
-                if (I32(node, 0x18c) < 2) {
-                    float i[4] = {0, 0, 0, 0}, o[4];
-                    ((Ext*)M)->tp3(o, i);
-                    float i2[4] = {w, h, 0, 0}, o2[4];
-                    ((Ext*)M)->tp3(o2, i2);
-                    pxmin = o[0] < o2[0] ? o[0] : o2[0];
-                    pymin = o[1] < o2[1] ? o[1] : o2[1];
-                    pxmax = o[0] > o2[0] ? o[0] : o2[0];
-                    pymax = o[1] > o2[1] ? o[1] : o2[1];
+    for (;; node = ((Win*)node)->parent) {
+        if (node != 0) {
+            Win* nd = (Win*)node;
+            if ((nd->flags & 0x400) != 0) {
+                float w = nd->f90 - nd->f88;
+                float h = nd->f94 - nd->f8c;
+                float pxmin, pymin, pxmax, pymax;
+                if (w == 0.0f || h == 0.0f) {
+                    pxmin = 0.0f;
+                    pymin = 0.0f;
+                    pxmax = 0.0f;
+                    pymax = 0.0f;
                 } else {
-                    float p[4] = {0, 0, 0, 0}, a[4], b[4], c[4], d[4];
-                    ((Ext*)M)->tp4(a, p);
-                    p[0] = w; p[1] = h; p[2] = 0; p[3] = 0; ((Ext*)M)->tp4(b, p);
-                    p[0] = w; p[1] = 0; ((Ext*)M)->tp4(c, p);
-                    p[0] = 0; p[1] = h; ((Ext*)M)->tp4(d, p);
-                    pxmin = a[0]; if (b[0] < pxmin) pxmin = b[0]; if (c[0] < pxmin) pxmin = c[0]; if (d[0] < pxmin) pxmin = d[0];
-                    pymin = a[1]; if (b[1] < pymin) pymin = b[1]; if (c[1] < pymin) pymin = c[1]; if (d[1] < pymin) pymin = d[1];
-                    pxmax = a[0]; if (b[0] > pxmax) pxmax = b[0]; if (c[0] > pxmax) pxmax = c[0]; if (d[0] > pxmax) pxmax = d[0];
-                    pymax = a[1]; if (b[1] > pymax) pymax = b[1]; if (c[1] > pymax) pymax = c[1]; if (d[1] > pymax) pymax = d[1];
+                    Ext* M = (Ext*)&nd->f14c;
+                    if (nd->f18c < 2) {
+                        float ip[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+                        float a[4];
+                        float iq[4] = {w, h};
+                        float b[4];
+                        M->tp3(a, ip);
+                        M->tp3(b, iq);
+                        pxmin = a[0] < b[0] ? a[0] : b[0];
+                        pymin = a[1] < b[1] ? a[1] : b[1];
+                        pxmax = a[0] > b[0] ? a[0] : b[0];
+                        pymax = a[1] > b[1] ? a[1] : b[1];
+                    } else {
+                        float p[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+                        float c[4];
+                        float d[4];
+                        float e[4];
+                        float f[4];
+                        M->tp4(c, p);
+                        p[0] = w;
+                        p[1] = h;
+                        p[2] = 0.0f;
+                        p[3] = 0.0f;
+                        M->tp4(d, p);
+                        p[0] = w;
+                        p[1] = 0.0f;
+                        M->tp4(e, p);
+                        p[0] = 0.0f;
+                        p[1] = h;
+                        M->tp4(f, p);
+                        pxmin = c[0];
+                        if (d[0] < pxmin)
+                            pxmin = d[0];
+                        if (e[0] < pxmin)
+                            pxmin = e[0];
+                        if (f[0] < pxmin)
+                            pxmin = f[0];
+                        pymin = c[1];
+                        if (d[1] < pymin)
+                            pymin = d[1];
+                        if (e[1] < pymin)
+                            pymin = e[1];
+                        if (f[1] < pymin)
+                            pymin = f[1];
+                        pxmax = c[0];
+                        if (d[0] > pxmax)
+                            pxmax = d[0];
+                        if (e[0] > pxmax)
+                            pxmax = e[0];
+                        if (f[0] > pxmax)
+                            pxmax = f[0];
+                        pymax = c[1];
+                        if (d[1] > pymax)
+                            pymax = d[1];
+                        if (e[1] > pymax)
+                            pymax = e[1];
+                        if (f[1] > pymax)
+                            pymax = f[1];
+                    }
+                }
+                if (xmax <= pxmin || pxmax <= xmin || ymax <= pymin || pymax <= ymin) {
+                    xmin = 0.0f;
+                    ymin = 0.0f;
+                    xmax = 0.0f;
+                    ymax = 0.0f;
+                } else {
+                    if (xmin < pxmin)
+                        xmin = pxmin;
+                    if (ymin < pymin)
+                        ymin = pymin;
+                    if (pxmax < xmax)
+                        xmax = pxmax;
+                    if (pymax < ymax)
+                        ymax = pymax;
                 }
             }
-            if (xmax <= pxmin || pxmax <= xmin || ymax <= pymin || pymax <= ymin) {
-                xmin = 0; ymin = 0; xmax = 0; ymax = 0;
-            } else {
-                if (xmin < pxmin) xmin = pxmin;
-                if (ymin < pymin) ymin = pymin;
-                if (pxmax < xmax) xmax = pxmax;
-                if (pymax < ymax) ymax = pymax;
-            }
+            if ((nd->b30 & 2) == 0)
+                break;
         }
-        if ((U8(node, 0x30) & 2) == 0) break;
     }
     out[0] = xmin;
     out[1] = ymin;
     out[2] = xmax;
     out[3] = ymax;
 }
-
 // @ 0x00958500
 char W::x500(void* obj, int a)
 {
@@ -1026,13 +1084,15 @@ void __fastcall DumpDisplayList(void* self)
 void W::Plot(int param)
 {
     char local[0x3c34];
-    ((Ext*)(local + 0xc))->bb80(local + 0xc);
+    Ext* e = (Ext*)(void*)(local + 0xc);
+    e->bb80(local + 0xc);
     ((Ext*)(B(this) + 0x28))->Lock((const void*)g_1440688);
     ProcessPendingTextures();
     DumpDisplayList(this);
     Mutex_Unlock(B(this) + 0x28);
     ((Ext*)(B(this) + 0x70))->Lock((const void*)g_1440688);
-    ((Ext*)(local + 0x10))->bd60(B(this) + 0xa0, (void*)param);
+    Ext* tmp = ((Ext*)(local + 0x10));
+    tmp->bd60(B(this) + 0xa0, (void*)param);
     Mutex_Unlock(B(this) + 0x70);
     ((Ext*)(local + 0x84))->r2db_dtor();
     ((Ext*)(local + 0x60))->iba0();
@@ -1186,18 +1246,17 @@ void W::DispatchMsgToWindow(int p2, char* p3, int p4)
 {
     void* uVar1 = ((Ext*)this)->ba70(*(void**)(p3 + 8));
     MsgNode local;
-    local.f8 = I32(p2, 100);
-    local.f0 = PTR(this, 0x688);
     local.fc = p2;
-    local.f10 = (char)p4;
-    if (local.f0 != 0 && I32(local.f0, 8) == p2 && I8(local.f0, 0x10) == local.f10) {
+    local.f8 = I32(p2, 100);
+    local.f10 = (char)p2;
+    local.f0 = PTR(this, 0x688);
+    if (local.f0 != 0 && I32(local.f0, 8) == local.fc && I8(local.f0, 0x10) == local.f10) {
         local.f8 = I32(local.f0, 0xc);
     }
     PTR(this, 0x688) = &local;
     Fn00958920((int*)p2, p3, (char*)&local, local.f10, (unsigned)uVar1);
     PTR(this, 0x688) = local.f0;
 }
-
 // @ 0x00958a70
 Win* __thiscall WM::HitTest(Win* w, V2* pt, const V2& p3, V2* outLocal)
 {
@@ -1340,7 +1399,6 @@ WM::WM()
     W_s0095_8a70(0x7fc) = 0;
     W_s0095_8a70(0x808) = 0;
 }
-
 // @ 0x00958fa0
 bool __thiscall WM::SendModifiedMsg(IWin* src, IWin* w, Msg* m)
 {
@@ -1684,15 +1742,17 @@ bool W_s0095_9780::Fn00959780(int* ev, char p3)
 bool W_s0095_9780::b70(int p2, int p3)
 {
     p3 = p3 ? p3 - 4 : 0;
+    void* objp;
     int* piVar1 = (int*)(B(this) + p2 * 0x28 + 0x68c);
     if (p3 != 0) {
-        void* obj = (void*)(p3 + 4);
-        uchar r = ((uchar(__thiscall*)(void*))*(void**)((char*)*(void**)obj + 0x28))(obj);
+        objp = (void*)(p3 + 4);
+        uchar r;
+        r = ((uchar(__thiscall*)(void*))*(void**)((char*)*(void**)objp + 0x28))(objp);
         if ((r & 1) == 0)
             return 0;
         if ((r & 2) == 0 && p2 != 1)
             return 0;
-        if (TH(p3)->AllDescendants(p2 == 1) == 0)
+        if (TH(p3)->AllDescendants(p2 == 1 ? 1 : 0) == 0)
             return 0;
     }
     if (piVar1[2] != 0) {
@@ -1707,7 +1767,7 @@ bool W_s0095_9780::b70(int p2, int p3)
             Fn00959780(ev, 0);
         }
         ev[3] = p2;
-        ev[6] = p3 ? p3 + 4 : 0;
+        ev[6] = p3 ? (int)(p3 + 4) : 0;
         int iVar4 = piVar1[0] ? piVar1[0] + 4 : 0;
         piVar1[0] = p3;
         piVar1[1] = p3;
@@ -1738,7 +1798,7 @@ bool W_s0095_9780::b70(int p2, int p3)
 // @ 0x00959cf0
 void W_s0095_9780::cf0(int p2, int p3)
 {
-    p3 = p3 ? p3 - 4 : 0;
+p3 = p3 ? (int)((u32)p3 - 4u) : 0;
     int* piVar1 = (int*)(B(this) + p2 * 0x28 + 0x68c);
     if (p3 != piVar1[2]) {
         int ev[7];
@@ -2405,7 +2465,8 @@ bool __thiscall WindowMgr::SetMainWindow(IWin* w, char release)
 {
     Win* nw = (w == 0) ? 0 : (Win*)((u8*)w - 4);
     Win* old = mainWin;
-    if (old == nw) return true;
+    if (old == nw)
+        return true;
 
     if (old != 0) {
         for (int i = 0; i < 10; i++) {
@@ -2416,12 +2477,12 @@ bool __thiscall WindowMgr::SetMainWindow(IWin* w, char release)
             *(u32*)(b + 0x14) = 0;
         }
         DetachWindow(old);
-        old = mainWin;
+        Win* ow = mainWin;
         mainWin.p = 0;
         if (release)
-            ((void(__thiscall*)(void*))(*(void***)old)[7])(old);
-        if (old)
-            ((void(__thiscall*)(void*))(*(void***)old)[1])(old);
+            ((void(__thiscall*)(void*))(*(void***)ow)[7])(ow);
+        if (ow)
+            ((void(__thiscall*)(void*))(*(void***)ow)[1])(ow);
     }
 
     Win* old2 = mainWin;
@@ -2433,13 +2494,11 @@ bool __thiscall WindowMgr::SetMainWindow(IWin* w, char release)
             ((void(__thiscall*)(void*))(*(void***)old2)[1])(old2);
     }
 
-    if (nw != 0) {
-        AttachWindow(nw);
-        if (!((bool(__thiscall*)(void*))(*(void***)nw)[6])(nw)) {
-            DetachWindow(nw);
-            return false;
-        }
-        IWin* iw = (IWin*)((u8*)nw + 4);
+    if (nw == 0)
+        return true;
+    IWin* iw = (IWin*)((u8*)nw + 4);
+    AttachWindow(nw);
+    if (((bool(__thiscall*)(void*))(*(void***)iw)[6])(iw)) {
         float r[4];
         r[0] = 0.0f;
         r[1] = 0.0f;
@@ -2448,10 +2507,11 @@ bool __thiscall WindowMgr::SetMainWindow(IWin* w, char release)
         ((void(__thiscall*)(void*, void*))(*(void***)iw)[0x60 / 4])(iw, r);
         for (int i = 0; i < 10; i++)
             SetFocus(i, iw);
+        return true;
     }
-    return true;
+    DetachWindow(nw);
+    return false;
 }
-
 // @ 0x0095b290
 void __thiscall WindowMgr::FlushMessageQueue()
 {
