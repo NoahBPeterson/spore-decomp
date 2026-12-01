@@ -1,0 +1,2 @@
+# 0x01044d30: c2's choices that make cl 15.00 build retail's bytes from SPStarmap.cpp (tools/c2force/c2force.py)
+order ?FindNode@cStarMap_s0104_4360@SP@@QAEPAIH@Z 1 2 < 1

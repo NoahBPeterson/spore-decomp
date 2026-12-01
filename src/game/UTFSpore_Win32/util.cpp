@@ -241,24 +241,20 @@ int util_EuclidianDistance(int param_1, int param_2)
 // @ 0x008d1890
 void util_ComputeIntersection(short p1, short p2, short p3, short p4, short p5, short p6, short p7, short p8, short* o1, short* o2)
 {
-    int dx, dy;
-    int num, den;
-    dx = p3 - p1;
-    dy = p4 - p2;
-    den = (p7 - p5) * dy - (p8 - p6) * dx;
+    int dx = p3 - p1;
+    int dy = p4 - p2;
+    int den = (p7 - p5) * dy - (p8 - p6) * dx;
     if (den != 0) {
-        int num2 = (p6 - p2) * dx - (p5 - p1) * dy;
-        int u = util_FixDiv((unsigned)num2, (unsigned)den);
+        int num = (p6 - p2) * dx - (p5 - p1) * dy;
+        int u = util_FixDiv((unsigned)num, (unsigned)den);
         *o1 = (short)(util_FixMul(p7 - p5, u) + p5);
         *o2 = (short)(util_FixMul(p8 - p6, u) + p6);
         return;
     }
-    {
-        int a = p3 + p5;
-        *o1 = (short)((a - (a >> 31)) >> 1);
-        a = p4 + p6;
-        *o2 = (short)((a - (a >> 31)) >> 1);
-    }
+    int a = p3 + p5;
+    *o1 = (short)((a - (a >> 31)) >> 1);
+    a = p4 + p6;
+    *o2 = (short)((a - (a >> 31)) >> 1);
 }
 
 // @ 0x008d1960

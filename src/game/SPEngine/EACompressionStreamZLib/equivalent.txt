@@ -1,0 +1,3 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPEngine/EACompressionStreamZLib.cpp  ??1StreamCompressionZLib_s0067_d550@IO@EA@@UAE@XZ  0067db10  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/EACompressionStreamZLib.cpp  ??1StreamDecompressionZLib_s0067_d550@IO@EA@@UAE@XZ  0067dbc0  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include

@@ -53,131 +53,6 @@ struct TTFace {
 extern "C" {
 }
 
-// @ 0x008cc770
-void* New_T2KTTClass(void* mem, int* file, void* face)
-{
-    u8* p = (u8*)tsi_AllocMem(mem, 0x158);
-    int* f = (int*)face;
-    u32 tbl = *(u32*)((u8*)face + 0x54);
-
-    *(u32*)(p + 0x00) = (u32)mem;
-    *(u32*)(p + 0xd0) = tbl;
-    *(u32*)(p + 0x04) = 0xffffffff;
-    *(u32*)(p + 0x08) = 0x7fffa55a;
-    u16 upem = GetUPEM(face);
-    *(u16*)(p + 0xec) = upem;
-    FUN_008af5e0(p + 0x18);
-
-    u32 n1 = *(u16*)(tbl + 0x1c);
-    *(u32*)(p + 0x18) = (u32)tsi_AllocMem(mem, n1 * 4);
-    u32 n2 = *(u16*)(tbl + 0x16);
-    *(u32*)(p + 0x1c) = (u32)tsi_AllocMem(mem, n2 * 4);
-    for (i32 i = 0; i < (i32)n2; ++i)
-        ((u32*)*(u32*)(p + 0x1c))[i] = 0;
-
-    u32 nmax = *(u16*)(tbl + 0x0e);
-    if (*(u16*)(tbl + 0x0a) > nmax) nmax = *(u16*)(tbl + 0x0a);
-    *(u32*)(p + 0x14) = (u32)tsi_AllocMem(mem, nmax * 9 + 0x24);
-    *(u32*)(p + 0x20) = 0;
-    *(u32*)(p + 0x0c) = 0;
-    *(u32*)(p + 0x10) = 0;
-
-    u8* te = (u8*)GetTableDirEntry_sfntClass(face, 0x63767420); // 'cvt '
-    if (te) {
-        Stream* s = New_InputStream2(mem, file, *(u32*)(te + 8), *(u32*)(te + 0xc), 0, 0);
-        u32 cnt = *(u32*)(te + 0xc) >> 1;
-        *(u32*)(p + 0xe4) = cnt;
-        *(u32*)(p + 0x20) = (u32)tsi_AllocMem(mem, cnt * 4);
-        s16* dst = (s16*)tsi_AllocMem(mem, cnt * 2);
-        *(u32*)(p + 0x0c) = (u32)dst;
-        *(u32*)(p + 0x10) = cnt;
-        while (cnt > 0) { *dst++ = ReadInt16(s); --cnt; }
-        Delete_InputStream(s, 0);
-    }
-
-    *(u32*)(p + 0xa8) = (u32)tsi_AllocMem(mem, *(u16*)(tbl + 0x18) * 8);
-    *(u32*)(p + 0xac) = (u32)tsi_AllocMem(mem, *(u16*)(tbl + 0x1a) * 8);
-
-    u32* sizeSlot = (u32*)(p + 0xf0);
-    u32* dataSlot = (u32*)(p + 0xb4);
-    for (i32 i = 0; i < 2; ++i) {
-        *dataSlot = 0;
-        u32 tag = (i != 0) ? 0x70726570u : 0x6d6f7270u; // "prep"/"morx" family tag
-        u8* te2 = (u8*)GetTableDirEntry_sfntClass(face, tag);
-        if (te2) {
-            if (((u8*)file)[0x228] == 5 || file[2] != 0) {
-                Seek_InputStream((Stream*)file, *(u32*)(te2 + 8));
-                u32 n = *(u32*)(te2 + 0xc);
-                *sizeSlot = n;
-                i32 buf = (i32)tsi_AllocMem(mem, n);
-                *dataSlot = (u32)buf;
-                PeekInt16((Stream*)file, (void*)buf, n);
-                p[0xf8] = 1;
-            } else {
-                *sizeSlot = *(u32*)(te2 + 0xc);
-                *dataSlot = (u32)(*(i32*)(te2 + 8) + *(i32*)file);
-                p[0xf8] = 0;
-            }
-        }
-        sizeSlot++;
-        dataSlot++;
-    }
-
-    u8* q = p + 0x18;
-    *(u16*)(q + 0x30) = 0;
-    *(u16*)(q + 0x2a) = 9;
-    *(u16*)(q + 0x2c) = 3;
-    *(u32*)(q + 0x04) = 0;
-    *(u32*)(q + 0x10) = 0;
-    *(u16*)(q + 0x2e) = 0x80;
-    *(u32*)(q + 0x18) = (u32)&fnt_RoundToGrid;
-    *(u32*)(q + 0x14) = 0x40;
-    *(u32*)(q + 0x00) = 0x44;
-    *(u8*)(q + 0x32) = 1;
-    *(u32*)(q + 0x0c) = 0x307c0;
-
-    u32 nglyph = (u32)(s16)*(u16*)((u8*)face + 0x14);
-    *(u16*)(p + 0xee) = *(u16*)((u8*)face + 0x14);
-    u32 base = (u32)tsi_AllocMem(mem, nglyph * 0x16);
-    u32 stride4 = nglyph * 4;
-    *(u32*)(p + 0x100) = base;
-    u32 cur = base + stride4;
-    *(u32*)(p + 0x104) = cur;
-    cur += stride4;
-    *(u32*)(p + 0x108) = cur;
-    cur += stride4;
-    *(u32*)(p + 0x10c) = cur;
-    cur += stride4;
-    *(u32*)(p + 0x110) = cur;
-    cur += nglyph * 2;
-    *(u32*)(p + 0x114) = cur;
-    cur += nglyph * 2;
-    *(u32*)(p + 0x118) = cur;
-    cur += nglyph;
-    *(u32*)(p + 0x128) = cur;
-
-    *(u16*)(p + 0xfa) = 0;
-    *(u16*)(p + 0xfc) = 0;
-    *(u16*)(p + 0x11c) = 1;
-    *(u16*)(p + 0x11e) = 0;
-    *(u32*)(p + 0x124) = (u32)(p + 0xfc);
-    *(u32*)(p + 0x120) = (u32)(p + 0xfa);
-
-    // copy 13 dwords from q+0x24 to q+0x58
-    i32  pad = *(i32*)(q + 0xa0);
-    u32* dst = (u32*)(q + 0x58);
-    u32* src = (u32*)(q + 0x24);
-    for (i32 i = 0; i < 13; ++i) dst[i] = src[i];
-
-    if (pad != 0) {
-        q[0xc9] = 1;
-        q[0xc8] = 1;
-        fnt_Execute(p + 0x100, *(i32*)(q + 0xa0), *(i32*)(p + 0xf4) + *(i32*)(q + 0xa0),
-                    p + 0x18, 0);
-    }
-    return p;
-}
-
 // @ 0x008ccb20
 i32 FUN_008ccb20(u8* o, i32 x)
 {
@@ -416,10 +291,10 @@ void setT2KScaleFactors(i32 a, i32 b, u8* out)
     *(i32*)(out + 0x0c) = util_FixDiv(esi, ebx);
 
     if ((u32)(esi + 0x7fff) <= 0xfffe) {
-        *(u16*)(out + 0x00) = (u16)esi;
         i32 sh = 0;
-        while ((ebx & 1) == 0) { ++sh; ebx >>= 1; }
-        if (ebx == 1) {
+        *(u16*)(out + 0x00) = (u16)esi;
+        while (((ebx >> sh) & 1) == 0) { ++sh; }
+        if ((ebx >> sh) == 1) {
             *(i32*)(out + 4) = ebx;
             *(i32*)(out + 8) = ebp;
             *(u16*)(out + 0x10) = 0;
@@ -533,37 +408,44 @@ void Delete_cmapClass(u8* p)
 }
 
 // @ 0x008cd580
-u8* New_kernSubTable0Data(void* mem)
+static u8* New_kernSubTable0Data(void* mem, Stream* s)
 {
     u8* p = (u8*)tsi_AllocMem(mem, 0x10);
     *(u32*)p = (u32)mem;
-    Stream* s = *(Stream**)0; // stream is passed in ebx (custom register convention)
-    (void)s;
-    *(u16*)(p + 4) = (u16)ReadInt16((Stream*)mem);
-    *(u16*)(p + 6) = (u16)ReadInt16((Stream*)mem);
-    *(u16*)(p + 8) = (u16)ReadInt16((Stream*)mem);
-    *(u16*)(p + 0xa) = (u16)ReadInt16((Stream*)mem);
+    *(u16*)(p + 4) = (u16)ReadInt16(s);
+    *(u16*)(p + 6) = (u16)ReadInt16(s);
+    *(u16*)(p + 8) = (u16)ReadInt16(s);
+    *(u16*)(p + 0xa) = (u16)ReadInt16(s);
     *(u32*)(p + 0xc) = (u32)tsi_AllocMem(mem, *(u16*)(p + 4) * 8);
     for (i32 i = 0; i < (i32)*(u16*)(p + 4); ++i) {
-        *(u32*)(*(u32*)(p + 0xc) + i * 8) = (u32)ReadInt32((Stream*)mem);
-        *(u16*)(*(u32*)(p + 0xc) + i * 8 + 4) = (u16)ReadInt16((Stream*)mem);
+        *(u32*)(*(u32*)(p + 0xc) + i * 8) = (u32)ReadInt32(s);
+        *(u16*)(*(u32*)(p + 0xc) + i * 8 + 4) = (u16)ReadInt16(s);
     }
     return p;
 }
 
 // @ 0x008cd610
-u16 GetKernSubTable0Value(u8* p, u16 keyhi)
+struct KernRec { u32 key; u16 value; };
+struct KernSubTable0 {
+    u32    mMem;      // +0x00
+    u16    mCount;    // +0x04
+    u16    mPad06;    // +0x06
+    u16    mPad08;    // +0x08
+    u16    mPad0a;    // +0x0a
+    KernRec* mRec;    // +0x0c
+};
+u16 __fastcall GetKernSubTable0Value(KernSubTable0* t, u16 keyhi, u16 keylo)
 {
-    u16 keylo = keyhi; // low half is supplied in dx by the caller (freeType convention)
     u32 want = ((u32)keyhi << 0x10) | (u32)keylo;
+    KernRec* rec = t->mRec;
     i32 lo = 0;
-    i32 hi = (i32)*(u16*)(p + 4) - 1;
+    i32 hi = (i32)t->mCount - 1;
     for (;;) {
         i32 mid = (hi + lo) >> 1;
-        u32 v = *(u32*)(*(u32*)(p + 0xc) + mid * 8);
+        u32 v = rec[mid].key;
         if (want > v)      lo = mid + 1;
         else if (want < v) hi = mid - 1;
-        else               return *(u16*)(*(u32*)(p + 0xc) + mid * 8 + 4);
+        else               return rec[mid].value;
         if (lo > hi) return 0;
     }
 }
@@ -585,6 +467,6 @@ u8* New_kernSubTable(void* mem, i32 flag)
         *(u16*)(p + 0xc) = (u16)ReadInt16((Stream*)mem);
     }
     if (*(u16*)(p + 4) == 0 && *(i32*)(p + 8) > 0)
-        *(u32*)(p + 0x10) = (u32)New_kernSubTable0Data(mem);
+        *(u32*)(p + 0x10) = (u32)New_kernSubTable0Data(mem, (Stream*)mem);
     return p;
 }

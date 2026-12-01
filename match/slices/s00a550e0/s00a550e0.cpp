@@ -291,7 +291,8 @@ void __cdecl getIntDiv(tOutNode* n)
         d = 1;
     if (num < 0)
         num += (1 - d);
-    nodeBroadcast(n, (float)(num / d));
+    int q = num / d;
+    nodeBroadcast(n, (float)q);
 }
 
 // @ 0x00a56270

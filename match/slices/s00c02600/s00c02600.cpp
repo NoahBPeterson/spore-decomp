@@ -4,6 +4,7 @@
 #include "types.h"
 #include "sse_helpers.h"
 #include <math.h>
+#include <intrin.h>
 
 // ---------------------------------------------------------------- forward decls
 struct CreatureBase;
@@ -428,12 +429,14 @@ void CreatureBase::FUN_00c02ba0()
 {
     f_00c0b9a0();
     if (f_00b3d310() != 0) {
-        void* p = (this == 0) ? 0 : (void*)((char*)this + 0xc0);
+        void* p = (this != 0) ? (void*)((char*)this + 0xc0) : 0;
         ((MgrB*)f_00b3d310())->f_00b453a0(p);
     }
     vcc(0);
     f_00c12190(0x2481de5, 1, -1);
-    BehaviorManager_00b3d260()->b38((void*)((char*)this + 0x58));
+    void* p2 = (void*)((char*)this + 0x58);
+    BehaviorManager_t* mgr = BehaviorManager_00b3d260();
+    mgr->b38(p2);
     ((T1624*)mpField1624)->f_00bc9de0(-1);
     vbc();
 }

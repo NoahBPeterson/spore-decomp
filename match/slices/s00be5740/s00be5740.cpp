@@ -631,29 +631,31 @@ void cRaidBeh::FUN_00be5dd0()
 // @ 0x00be60a0
 void cBlockVecOwner::FUN_00be60a0(u32 index)
 {
-  void** begin = mBegin;
-  void** end   = mEnd;
+  u32 count = (u32)(((u8*)mEnd - (u8*)mBegin) >> 7);
 
-  if ((u32)(((u8*)end - (u8*)begin) >> 7) < index) {
+  if (count < index) {
     CBlock tmp;
     tmp.t30.Ctor();
     tmp.t50.Ctor();
     tmp.p70 = 0;
     tmp.p78 = 0;
-    FUN_00be2ee0_free(end, index - (u32)(((u8*)end - (u8*)begin) >> 7), &tmp);
-    if (tmp.p78 != 0)
-      (*(void (**)(void*))((*(u8**)tmp.p78) + 0xc0))(tmp.p78);
-    if (tmp.p70 != 0)
-      (*(void (**)(void*))((*(u8**)tmp.p70) + 0xc0))(tmp.p70);
+    FUN_00be2ee0_free(mEnd, index - count, &tmp);
+    void* q = tmp.p78;
+    if (q != 0)
+      (*(void (**)(void*))((*(u8**)q) + 0xc0))(q);
+    q = tmp.p70;
+    if (q != 0)
+      (*(void (**)(void*))((*(u8**)q) + 0xc0))(q);
     tmp.t50.Dtor();
     tmp.t30.Dtor();
     return;
   }
 
-  u32 dst = (u32)begin + index * 0x80;
-  u32 first = FUN_00bdd600((u32)end, (u32)end, dst);
-  FUN_00bda710((void*)first, (u32)end);
-  mEnd = (void**)((u32)end + ((s32)((u32)end - dst) >> 7) * -0x80);
+  u32 dst = (u32)mBegin + index * 0x80;
+  void* first = (void*)FUN_00bdd600((u32)mEnd, (u32)mEnd, dst);
+  FUN_00bda710(first, (u32)mEnd);
+  u32 n = (u32)(((u8*)mEnd - (u8*)dst) >> 7);
+  mEnd = (void**)((u32)mEnd - n * 0x80);
 }
 
 // ===========================================================================

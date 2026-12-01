@@ -706,6 +706,8 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 struct Obj;
 #define VTSLOT(obj, off) ((*(void***)(obj))[(off) / 4])
+struct ObjSlot60 { void s60(Obj*); };          // the scrolling frame's +0x60 child-attach method
+typedef void (ObjSlot60::*Slot60Fn)(Obj*);
 typedef void  (__thiscall *Fn_v_p)(void*);
 typedef void  (__thiscall *Fn_v_piii)(void*, int, int, int);
 typedef void  (__thiscall *Fn_v_pp)(void*, void*);
@@ -1749,8 +1751,10 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077550()
         ((Fn_v_pp)VTSLOT(t, 0xdc))(t, mpField20);
     }
     ((Fn_v_pp)VTSLOT(mpField1C, 0xd8))(mpField1C, mpField20);
+    Obj* cur = (Obj*)mpField20;
+    int* slot = (int*)(*(int*)cur + 0x60);
     Obj* child = ((Fn_p_p)VTSLOT(mpField1C, 0x38))(mpField1C);
-    ((Fn_v_pp)VTSLOT(mpField20, 0x60))(mpField20, child);
+    (((ObjSlot60*)cur)->*(*(Slot60Fn*)slot))(child);
     ((Fn_v_pff)VTSLOT(mpField20, 0x64))(mpField20, 0.0f, 0.0f);
     FUN_01076a60();
     FUN_00807690_s0107_7470(mpField20, 0);

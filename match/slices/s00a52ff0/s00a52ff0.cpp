@@ -298,9 +298,9 @@ NOINLINE bool ParamIter::Next(Symbol* out, AtomValue* value)
 }
 
 // @ 0xa53730
-NOINLINE void ParamTable::Bucket(void** out, const Symbol* key, BucketTag t, void* a4)
+NOINLINE void ParamTable::Bucket(void** out, const Symbol* key, BucketTag t)
 {
-    (void)t; (void)a4;
+    (void)t;
     ParamNode** base = mpBucketArray;
     unsigned idx = key->mHash % mnBucketCount;
     ParamNode** slot = base + idx;
@@ -444,36 +444,32 @@ NOINLINE void VoiceList::PushBack(ListLink* anchor, const unsigned* value2)
     anchor->mpPrev = node;
 }
 
+
 // @ 0xa53a80
-NOINLINE bool Play::GetParam(unsigned key, ParamPair* out)
+NOINLINE bool Play::GetParam(unsigned key, AtomValue* out)
 {
     ParamTable* table = *(ParamTable**)((char*)this + 0x14);
-    struct HashIter { ParamNode* mpNode; ParamNode** mpBucket; };
-    HashIter it;
+    struct HashPair { ParamNode* mpNode; ParamNode** mpBucket; };
+    HashPair found;
     unsigned keyCopy = key;
-    table->Bucket((void**)&it, (const Symbol*)&keyCopy, BucketTag(), out);
-    ParamNode* node = it.mpNode;
-    bool r = false;
-    if (node != (ParamNode*)table->mpBucketArray[table->mnBucketCount]) {
-        const AtomValue* v = (const AtomValue*)&node->mValue.a_type;
-        switch (v->a_type) {
-        case 1:
-            out->a_type = 0;
-            out->a_float = v->a_float;
-            r = true;
-            break;
-        case 2:
-            out->a_type = 1;
-            out->a_sym = v->a_sym;
-            out->a_sym2 = v->a_sym2;
-            r = true;
-            break;
-        default:
-            r = false;
-            break;
-        }
+    table->Bucket((void**)&found.mpNode, (const Symbol*)&keyCopy, BucketTag());
+    ParamNode* node = found.mpNode;
+    if ((ParamNode*)table->mpBucketArray[table->mnBucketCount] == node)
+        return false;
+    const AtomValue* v = (const AtomValue*)&node->mValue.a_type;
+    switch (v->a_type) {
+    case 1:
+        out->a_type = 0;
+        out->a_float = v->a_float;
+        return true;
+    case 2:
+        out->a_type = 1;
+        out->a_sym = v->a_sym;
+        out->a_sym2 = v->a_sym2;
+        return true;
+    default:
+        return false;
     }
-    return r;
 }
 
 // @ 0xa53b20

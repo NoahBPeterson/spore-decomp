@@ -755,6 +755,7 @@ bool VuMeter_Init(VuMeter* p)
     p->mb159 = false;
     p->m3c = (int)(p->mOwner->mGain * 0.01f);
     float* slots = &p->mSlots[0];
+    const float zero = 0.0f;
     for (int i = 0x13; i != 0; --i) {
         slots[0] = 0.0f;
         slots += 2;

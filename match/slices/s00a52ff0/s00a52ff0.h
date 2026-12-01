@@ -110,7 +110,7 @@ struct ParamTable {
     ~ParamTable();
     void FreeBuckets(ParamNode** buckets, unsigned n);
     ParamNode* AllocNode(const ParamPair* v);
-    void Bucket(void** out, const Symbol* key, BucketTag t, void* a4);
+    void Bucket(void** out, const Symbol* key, BucketTag t);
     unsigned Find(Symbol* key, ParamPair* out);
     ParamPair* LocateOrInsert(const Symbol* key);
     struct DoInsertTrueType {};                           // eastl::true_type (empty)
@@ -157,7 +157,7 @@ class Play { public:
     void SetPaused(bool b);
     void StartVoice(void* a1, void* a2, float t);
     void ParamEvent(Symbol key, ParamPair* atom);
-    bool GetParam(unsigned key, ParamPair* out);
+    bool GetParam(unsigned key, AtomValue* out);
 };
 
 struct t_play {                 // PDB size 0xec

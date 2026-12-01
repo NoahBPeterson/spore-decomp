@@ -19,3 +19,4 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?IndexOfView@cSPUIAssetGrid_s0064_eb60@SP@@QAEHPAUcSPAssetView@2@@Z  0064f280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?Find@Grid@@QAEPAUGridEntry@@I@Z  006505d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?UninitCopyEntries@@YAPAUcSPAssetGridEntry_s0064_eb60@SP@@PAU12@00@Z  0064f7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?resize@GridVec_s0065_35b0@@QAEXI@Z  00653e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

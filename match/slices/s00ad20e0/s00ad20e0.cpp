@@ -446,36 +446,32 @@ int __cdecl FUN_00ad2880(void* param)
 // @ 0x00ad2910
 int __cdecl FUN_00ad2910(void* param)
 {
-    if (param != 0) {
-        void* iv = VTC(param, 0xc, TC_p1)(param, (void*)0x60b4546);
-        if (iv != 0) {
-            ActionTarget at;
-            at.ctor();
-            void* eax = *(void**)((char*)iv + 0xc);
-            void* tm = GetTriggerMgr(eax, &at);
-            if (((TriggerObj*)tm)->check()) {
-                void* f = (void*)(long)at.p2c;
-                if (f != 0) {
-                    void* r = VTC(f, 0xb8, TC_p1)(f, (void*)0x2dd8c33);
-                    if (r != 0) {
-                        *(uchar*)((char*)r + 0x65d) = *(uchar*)((char*)iv + 0x10);
-                        at.dtor();
-                        return 1;
-                    }
-                    void* r2 = VTC(f, 0xb8, TC_p1)(f, (void*)0xb033b403);
-                    if (r2 != 0) {
-                        ((C389c0*)r2)->call(9, *(uchar*)((char*)iv + 0x10));
-                    }
-                }
+    if (param == 0)
+        return 1;
+    void* iv = VTC(param, 0xc, TC_p1)(param, (void*)0x60b4546);
+    if (iv == 0)
+        return 1;
+    ActionTarget at;
+    at.ctor();
+    TriggerObj* tm = (TriggerObj*)GetTriggerMgr(*(void**)((char*)iv + 0xc), &at);
+    if (tm->check()) {
+        void* f = (void*)(long)at.p2c;
+        if (f != 0) {
+            void* r = VTC(f, 0xb8, TC_p1)(f, (void*)0x2dd8c33);
+            if (r != 0) {
+                *(uchar*)((char*)r + 0x65d) = *(uchar*)((char*)iv + 0x10);
+                at.dtor();
+                return 1;
             }
-            at.dtor();
+            void* r2 = VTC(f, 0xb8, TC_p1)(f, (void*)0xb033b403);
+            if (r2 != 0)
+                ((C389c0*)r2)->call(9, *(uchar*)((char*)iv + 0x10));
         }
     }
+    at.dtor();
     return 1;
 }
 
-// ================================================================================================
-// 0x00ad29d0 -- cNavigationGoal::InitAt.
 // @ 0x00ad29d0
 tNavigationGoal* tNavigationGoal::InitAt(float* p, float a, float b)
 {

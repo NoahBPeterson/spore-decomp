@@ -3,8 +3,11 @@
 #include "../../include/types.h"
 
 // ---------------------------------------------------------------------------
-// @ 0x00750780  SP::cModelWorld::AddOccluder
+// @ 0x00750780 MW6::AddOccluder
 // ---------------------------------------------------------------------------
+// The slot is the five words written below (index, x, y, z, radius); the
+// vector only exposes them as raw words here because the store shape is
+// what still differs from retail (see nonmatching.txt).
 struct cOccluderInfo { int f0; int x, y, z; float r; };
 
 struct SlotVector {
@@ -23,12 +26,11 @@ void MW6::AddOccluder(int* src, float f)
 {
     uint32_t tmp[4];
     int idx = vec.create(tmp);
-    char* base = (char*)vec.mBegin;
-    int off = idx * 0x14;
-    *(int*)(base + off + 4) = src[0];
-    *(int*)(base + off + 8) = src[1];
-    *(int*)(base + off + 0xc) = src[2];
-    *(float*)((char*)vec.mBegin + off + 0x10) = f;
+    int* p = (int*)vec.mBegin + idx * 5;
+    p[1] = src[0];
+    p[2] = src[1];
+    p[3] = src[2];
+    ((float*)vec.mBegin)[idx * 5 + 4] = f;
 }
 
 // ---------------------------------------------------------------------------

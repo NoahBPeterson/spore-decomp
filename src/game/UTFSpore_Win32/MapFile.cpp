@@ -236,7 +236,7 @@ struct Vec16 { Elem16_s0091_c4d0* mpBegin; Elem16_s0091_c4d0* mpEnd; Elem16_s009
     Elem16_s0091_c4d0* Insert(Elem16_s0091_c4d0* pos, const Elem16_s0091_c4d0* v);  // 0x0091c4d0
     void DoInsertValue(Elem16_s0091_c4d0* pos, const Elem16_s0091_c4d0* v);         // 0x0092a100
 };
-struct StrStub { char* mpBegin; char* mpEnd; char* mpCap; void* AllocCopy(u32 n, const char* src); };
+struct StrStub { char* mpBegin; char* mpEnd; char* mpCap; void* AllocCopy(u32 n, const char* src, u32 unused); };
 struct MapFile {
     u8    mOpened;          // 0x00
     u32   mKind;            // 0x04
@@ -387,27 +387,29 @@ u8* Fn91c140(u8* self, const u8* src)
 // @ 0x0091c210
 u8* MapCtorBig(u8* self)
 {
-    void* e0 = g_emptyW16;
-    void* e1 = g_emptyW16 + 1;
-    *(void**)self = (void*)g_vtbl_mapfile;
-    *(u8*)(self + 4) = 0;
-    *(void**)(self + 8) = e0;
-    *(void**)(self + 0xc) = e0;
-    *(void**)(self + 0x10) = e1;
     u8* mem = (u8*)EAAllocate(0x40000, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
+    *(void**)(self) = (void*)g_vtbl_mapfile;
+    *(u8*)(self + 4) = 0;
+    *(void**)(self + 8) = g_emptyW16;
+    *(void**)(self + 0xc) = g_emptyW16;
+    *(void**)(self + 0x10) = g_emptyW16 + 1;
     *(u8**)(self + 0x20) = mem + 0x40000;
     *(u8**)(self + 0x18) = mem;
     *(u8**)(self + 0x1c) = mem;
+    u8* const end = mem + 0x40000;
     u8* p = mem;
-    for (int i = 0x4000; i > 0; --i, p += 0x10) {
+    int rounds = 0;
+    for (;;) {
         if (p != 0) {
             *(u32*)p = 0;
             *(u32*)(p + 4) = 0;
             *(u32*)(p + 8) = 0;
             *(u32*)(p + 0xc) = 0;
         }
+        p += 0x10;
+        if (++rounds == 0x4000) break;
     }
-    *(u8**)(self + 0x1c) = *(u8**)(self + 0x18) + 0x40000;
+    *(u8**)(self + 0x1c) = end;
     StackAllocCtor(self + 0x2c, 0, 0x10000, 0, 0, 0);
     *(u32*)(self + 0x50) = 0;
     *(u32*)(self + 0x54) = 0;
@@ -507,22 +509,21 @@ Elem16_s0091_c4d0* Vec16::Insert(Elem16_s0091_c4d0* pPos, const Elem16_s0091_c4d
 }
 
 // @ 0x0091c540
-void* StrStub::AllocCopy(u32 n, const char* src)
+void* StrStub::AllocCopy(u32 n, const char* src, u32 unused)
 {
-    u8* p = (u8*)this;
-    u8* buf;
+    char* buf;
     if (n != 0)
-        buf = (u8*)EAAllocate(n, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
+        buf = (char*)EAAllocate(n, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
     else
         buf = 0;
-    *(u8**)p = buf;
-    *(u8**)(p + 4) = buf;
-    *(u8**)(p + 8) = buf + n;
-    char c = *src;
+    mpBegin = buf;
+    mpEnd = buf;
+    mpCap = buf + n;
+    char ch = src[0];
     if (n > 0)
-        MemCopy(buf, c, n);
-    *(u8**)(p + 4) = *(u8**)p + n;
-    return p;
+        MemCopy(buf, *(int*)&ch, n);
+    mpEnd = mpBegin + n;
+    return this;
 }
 
 // @ 0x0091ccf0

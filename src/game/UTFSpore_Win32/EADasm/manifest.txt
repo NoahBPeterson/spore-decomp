@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/EADasm.cpp  ?Dtor@DisassemblerX86@@QAEXXZ  0091b6b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EADasm.cpp  ?ScalarDtor@DisassemblerX86@@QAEPAEE@Z  0091b810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EADasm.cpp  ?Ctor2@DisassemblerX86@@QAEPAXXZ  0091b5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

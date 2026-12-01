@@ -335,9 +335,9 @@ SP::cEffectView* SP::cEffectView::CreateFor(cAnimatingCreature_s00e8_c120* c)
     Vec3 tmp;
     Int3 ok;
     mpCreature = c;
-    mVec.x = 1.0f;
-    mVec.y = 1.0f;
-    mVec.z = 1.0f;
+    mVec.x = kOneF;
+    mVec.y = kOneF;
+    mVec.z = kOneF;
     ok.v = 0;
     ComputeFade(&tmp, ok.i, c);
     m24 = *(u32*)&tmp.x;

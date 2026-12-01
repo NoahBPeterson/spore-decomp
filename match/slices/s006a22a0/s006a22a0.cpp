@@ -80,7 +80,7 @@ struct UIntVector {
 bool SP::cPropertyList::HasProperty(unsigned int key) const {
   VariantPair* end = mPropertyMap.mpEnd;
   VariantPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, mPropertyMap.mCompare);
-  if (it == end || key < it->first)
+  if (it == mPropertyMap.mpEnd || key < it->first)
     it = end;
   else if (it == it + 1)
     it = end;
@@ -93,7 +93,7 @@ bool SP::cPropertyList::HasProperty(unsigned int key) const {
 EA::Variant* SP::cPropertyList::GetPropertyValue(unsigned int key) const {
   VariantPair* end = mPropertyMap.mpEnd;
   VariantPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, mPropertyMap.mCompare);
-  if (it == end || key < it->first)
+  if (it == mPropertyMap.mpEnd || key < it->first)
     it = end;
   else if (it == it + 1)
     it = end;
@@ -106,7 +106,7 @@ EA::Variant* SP::cPropertyList::GetPropertyValue(unsigned int key) const {
 bool SP::cPropertyList::GetProperty(unsigned int key, EA::Variant** out) const {
   VariantPair* end = mPropertyMap.mpEnd;
   VariantPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, mPropertyMap.mCompare);
-  if (it == end || key < it->first)
+  if (it == mPropertyMap.mpEnd || key < it->first)
     it = end;
   else if (it == it + 1)
     it = end;
@@ -162,7 +162,7 @@ bool SP::cDirectPropertyList::GetDescription(unsigned int key) const {
   if (key < mNumDirectProps) return mDirectProps[key] != 0;
   VariantPair* end = mPropertyMap.mpEnd;
   VariantPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, mPropertyMap.mCompare);
-  if (it == end || key < it->first)
+  if (it == mPropertyMap.mpEnd || key < it->first)
     it = end;
   else if (it == it + 1)
     it = end;
@@ -399,7 +399,7 @@ void eastl::pvector::DoInsertValues(VariantPair* position, unsigned int n,
 
 // @ 0x006A2B80
 void eastl::pvector::resize(unsigned int n) {
-  if (size() < n) {
+  if (n > size()) {
     VariantPair v;
     DoInsertValues(mpEnd, n - size(), v);
   } else {
@@ -414,14 +414,14 @@ void eastl::pvector::resize(unsigned int n) {
 void SP::cPropertyList::SetProperty(unsigned int key, EA::Variant* value) {
   VariantPair* end = mPropertyMap.mpEnd;
   VariantPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, mPropertyMap.mCompare);
-  if (it == end || key < it->first)
+  if (it == mPropertyMap.mpEnd || key < it->first)
     it = end;
   else if (it == it + 1)
     it = end;
-  if (it == mPropertyMap.mpEnd) {
+  if (it == end) {
     VariantPair v;
-    v.first = key;
     v.second = *value;
+    v.first = key;
     mPropertyMap.insert_pos(it, v);
   } else {
     it->second = *value;

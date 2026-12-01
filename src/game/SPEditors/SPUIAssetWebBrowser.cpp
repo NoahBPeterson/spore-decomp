@@ -236,9 +236,17 @@ struct FeedList {
   int  FUN_005fedb0(void* p);
   void FUN_005febb0(int a, int b);
   void FUN_005ff0d0();
+  void* FUN_00ef4470();
 };
 struct Content36 {
   int FUN_005fed70();
+};
+struct FeedEntry {                 // one 0x70-byte feed entry of the table FUN_0067cb30 fills
+  int   pad00[6];
+  void* mpKey;                     // +0x18
+  int   pad1c[0x68 / 4 - 7];
+  int   mType;                     // +0x68
+  int   pad6c[1];
 };
 class FeedKeyObj {
  public:
@@ -303,8 +311,8 @@ class cSPUIAssetWebBrowser : public cSPUIAssetWebBrowserBase {
     AutoRefWin mContentRef;    // +0x9c the same field as its AutoRefCount holder
   };
   FeedList* mpFeedList;  // +0xa0
-  int mState;        // +0xa4
-  int mA8;           // +0xa8
+  int mA4;           // +0xa4
+  int mState;        // +0xa8
 
   __declspec(nothrow) cSPUIAssetWebBrowser();
   __declspec(nothrow) ~cSPUIAssetWebBrowser();
@@ -483,12 +491,13 @@ void cSPUIAssetWebBrowser::FUN_0065b440(int a, int b)
   mpFeedList->FUN_005ff0d0();
   mpFeedList->FUN_005febb0(a, b);
   void* tbl = FUN_0067cb30();
-  int idx = mpFeedList->FUN_005fedb0((void*)FUN_00ef4470(tbl));
-  int count = (*(int*)((char*)tbl + 0xb8) - *(int*)((char*)tbl + 0xb4)) / 0x70;
+  int* const pBounds = (int*)((char*)tbl + 0xb4);
+  int idx = mpFeedList->FUN_005fedb0((void*)mpFeedList->FUN_00ef4470());
+  int count = (pBounds[1] - pBounds[0]) / 0x70;
   if (count) {
     int off = 0;
     do {
-      char* e = (char*)(*(int*)((char*)tbl + 0xb4) + off);
+      char* e = (char*)(pBounds[0] + off);
       if (*(int*)(e + 0x68) != 7)
         mpFeedList->FUN_005fedb0(*(void**)(e + 0x18));
       off += 0x70;
@@ -671,7 +680,7 @@ cSPUIAssetWebBrowser::cSPUIAssetWebBrowser()
   mpParentWin = 0;
   mpContentWin = 0;
   mpFeedList = 0;
-  mA8 = 0;
+  mA4 = 0;
   mFrameSet.f0();                                  // vtbl[0] on the frameset
 }
 
@@ -752,9 +761,13 @@ unsigned int cstring::rfind(const char* p, unsigned int position) const
 // @ 0x0065bce0
 namespace eastl {
 wstring::wstring(const wstring& x, unsigned int position, unsigned int n)
-: mpBegin(0), mpEnd(0), mpCapacity(0) {
-  RangeInitialize(x.mpBegin + position,
-                  x.mpBegin + position + min_alt(n, (unsigned int)(x.mpEnd - x.mpBegin) - position));
+: mpBegin(0), mpEnd(0), mpCapacity(0)
+{
+  const unsigned int count =
+      eastl::min_alt(n, (unsigned int)(x.mpEnd - x.mpBegin) - position);
+  const wchar_t* const pBegin = x.mpBegin + position;
+  const wchar_t* const pEnd = x.mpBegin + position + count;
+  RangeInitialize(pBegin, pEnd);
 }
 }  // namespace eastl
 

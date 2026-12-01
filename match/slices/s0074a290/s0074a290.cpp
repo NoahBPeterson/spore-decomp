@@ -111,6 +111,7 @@ void SP::cModelWorld::FreeTransformedBuffer()
         eastl_dealloc(p);
 }
 
+
 // ---------------------------------------------------------------------------
 // @ 0x0074A8C0  SP::cModelWorld::RemoveOccluder
 // ---------------------------------------------------------------------------
@@ -128,9 +129,8 @@ struct SlotVectorBase {
 void SP::cModelWorld::RemoveOccluder(int idx)
 {
     SlotVectorBase* v = (SlotVectorBase*)((char*)this + 0x2bc);
-    uint32_t old = v->f18;
     uint32_t* slot = &v->mBegin[idx].w[0];
-    *slot = (*slot & 0xC0000000u) | (old & 0x3FFFFFFFu) | 0x80000000u;
+    *slot = (*slot & 0xC0000000u) | (v->f18 & 0x3FFFFFFFu) | 0x80000000u;
     v->f18 = idx;
     if (v->f14 == idx)
         v->f14 = v->next(idx);
@@ -179,17 +179,24 @@ bool SP::cModelWorld::GetBakedMeshes2(void* model, void* arg2, cSPTransform* out
     ((void(__thiscall*)(void*, void*))VT(this)[0x58 / 4])(this, model);
     char* base = model ? (char*)model - 8 : 0;
     if (*(int*)(base + 0x9c) != 0) {
-        cSPTransform r = translateTransform(base + 0xe4, base + 0x10);
-        *out = r;
-        r.f0 = 0;
-        r.f2 = 0;
-        r.f4 = g_162eb0c;
-        r.f8 = g_162eb10;
-        r.fc = g_162eb14;
-        r.f10 = g_1485720;
-        ((Matrix3*)&r.m[0])->Assign((const void*)g_162ec4c);
+        out->f0 = 0;
+        out->f2 = 0;
+        *out = translateTransform(base + 0xe4, base + 0x10);
+        out->f4 = g_162eb0c;
+        out->f8 = g_162eb10;
+        out->fc = g_162eb14;
+        out->f10 = g_1485720;
+        out->m[0] = 1.0f;
+        out->m[1] = 0.0f;
+        out->m[2] = 0.0f;
+        out->m[3] = 0.0f;
+        out->m[4] = 1.0f;
+        out->m[5] = 0.0f;
+        out->m[6] = 0.0f;
+        out->m[7] = 0.0f;
+        out->m[8] = 1.0f;
         cModelInstance* inst = *(cModelInstance**)(base + 0x9c);
-        return inst->BuildBaked(&r, arg2);
+        return inst->BuildBaked(out, arg2);
     }
     return false;
 }

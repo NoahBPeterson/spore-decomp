@@ -170,17 +170,19 @@ struct Str {
   char _pad[0x10];
   int Assign(const wchar_t* p, const wchar_t* e);
 };
+// A cString (its constructor at 0x006b5060) followed by the wide-string
+// triples and ids that Obj8c::init fills in.
 struct CStrCtor {
   char _pad[0x14];
+  int a14, a18, a1c;    // +0x14
+  int _g20;             // +0x20
+  int a24, a28;         // +0x24
+  int a2c, a30, a34;    // +0x2c
   void ctor();
 };
 struct Obj8c {
   int f00;
   CStrCtor cs;          // +0x04
-  int a18, a1c, a20;    // +0x18
-  int _g24;             // +0x24
-  int a28, a2c;         // +0x28
-  int a30, a34, a38;    // +0x30
   int _g3c;
   int a40;              // +0x40
   Obj8c* init();
@@ -477,11 +479,14 @@ public:
 };
 }
 namespace SP {
+struct ThingList {
+    cBuildingThing** mpBegin;         // +0x00
+    cBuildingThing** mpEnd;           // +0x04
+};
 class cCityBlock {
 public:
     char mPad00[0x3c];
-    cBuildingThing** mpThingsBegin;   // +0x3c
-    cBuildingThing** mpThingsEnd;     // +0x40
+    ThingList mThings;                // +0x3c
 };
 }
 namespace SP {
@@ -709,6 +714,7 @@ extern u32  g_15b4e38;   // 0x015b4e38
 extern u32  g_15b4e3c;   // 0x015b4e3c
 extern u32  g_15b4e40;   // 0x015b4e40
 extern u32  g_15b4e44;   // 0x015b4e44
+extern "C" char g_15b52b0[];   // 0x015b52b0  cOrnamentData variable list
 extern u16  g_emptyString16_begin[1];   // 0x01667bac
 extern u16  g_emptyString16_end[1];     // 0x01667bae
 struct cVarListSerializer
@@ -938,7 +944,7 @@ virtual void v08();
 virtual void v0c();
 virtual void v10();
 virtual void v14();
-    void* Channel();                                        // +0x18
+virtual void* Channel();                                    // +0x18
 };
 struct SerHost
 {
@@ -949,8 +955,8 @@ virtual void v0c();
 virtual void v10();
 virtual void v14();
 virtual void v18();
-    void Close();                                           // +0x1c
-    SerObj* Stream();                                       // +0x20
+virtual void Close();                                       // +0x1c
+virtual SerObj* Stream();                                   // +0x20
 };
 struct EntitySpatial
 {
@@ -1055,12 +1061,13 @@ struct VecHolder
     void** mEnd;                    // +0x04
     void** mCap;                    // +0x08
 };
-static __inline u32 PopCount8(u32 b)
+static __forceinline int PopCount8(u8 b)
 {
-    u32 x = b - ((b >> 1) & 0x55555555u);
-    x = (x & 0x33333333u) + ((x >> 2) & 0x33333333u);
-    x = ((x >> 4) + x) & 0x0f0f0f0fu;
-    return (x * 0x01010101u) >> 24;
+    u32 v = b;
+    v = v - ((v >> 1) & 0x55555555);
+    v = ((v >> 2) & 0x33333333) + (v & 0x33333333);
+    v = ((v >> 4) + v) & 0x0f0f0f0f;
+    return (int)((v * 0x01010101) >> 24);
 }
 // ---- items of slice s00ff21d0 end
 
@@ -2022,15 +2029,19 @@ int fn289d0(ISer* ser, const char* name, ObjD* q)
 Obj8c* Obj8c::init()
 {
   f00 = 0;
-  cs.ctor();
-  a18 = (int)&A_01667bac;
-  a1c = (int)&A_01667bac;
-  a20 = (int)&B_01667bae;
-  a28 = 0;
-  a2c = 0;
-  a30 = (int)&A_01667bac;
-  a34 = (int)&A_01667bac;
-  a38 = (int)&B_01667bae;
+  CStrCtor& s = cs;
+  s.ctor();
+  s.a14 = (int)&A_01667bac;
+  s.a18 = (int)&A_01667bac;
+  _ReadWriteBarrier();
+  s.a1c = (int)&B_01667bae;
+  _ReadWriteBarrier();
+  s.a24 = 0;
+  s.a28 = 0;
+  _ReadWriteBarrier();
+  s.a2c = (int)&A_01667bac;
+  s.a30 = (int)&A_01667bac;
+  s.a34 = (int)&B_01667bae;
   a40 = 0;
   return this;
 }
@@ -2120,7 +2131,12 @@ E38* Vec38_s00f2_8680::erase(E38* first, E38* last)
 {
   E38* stop = e;
   E38* d = first;
-  for (E38* s = last; s != stop; ++s) { *d = *s; ++d; }
+  E38* s = last;
+  while (s != stop) {
+    *d = *s;
+    ++d;
+    ++s;
+  }
   e = stop - (last - first);
   return first;
 }
@@ -2304,9 +2320,9 @@ void cCityData_s00fe_ff80::SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pC
     uint32_t nBlocks = (uint32_t)(pCity->mpBlocksEnd - pCity->mpBlocksBegin);
     if (nBlocks > 0) {
         cCityBlock* pBlock = *pCity->mpBlocksBegin;
-        cBuildingThing** ppBegin = pBlock->mpThingsBegin;
-        int32_t nThings = (int32_t)(pBlock->mpThingsEnd - ppBegin);
-        cBuildingThing** ppThing = ppBegin;
+        ThingList& things = pBlock->mThings;
+        cBuildingThing** ppThing = things.mpBegin;
+        int32_t nThings = (int32_t)(things.mpEnd - ppThing);
         for (int32_t i = 0; i < nThings; ++i) {
             if ((*ppThing)->mField30 <= 20.0f)
                 return;
@@ -2390,8 +2406,9 @@ namespace SP {
 bool WriteSTLSequenceT(cOutStream* pStream, const cBuildingList* pBuildings)
 {
     WriteStreamCount(pStream, (uint32_t)(pBuildings->mpEnd - pBuildings->mpBegin));
+    const cBuildingData_s00fe_ff80* pData = pBuildings->mpBegin;
     const cBuildingData_s00fe_ff80* pEnd = pBuildings->mpEnd;
-    for (const cBuildingData_s00fe_ff80* pData = pBuildings->mpBegin; pData != pEnd; ++pData) {
+    for (; pData != pEnd; ++pData) {
         cVarListSerializer_s00fe_ff80 serializer((void*)pData, gBuildingVarList, 0x1a80d26);
         serializer.Serialize(pStream);
     }
@@ -2684,7 +2701,7 @@ void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
         buf.u30 = 0;
 
         cVarListSerializer ser;
-        ser.Ctor((void*)0x015b52b0, &buf, 0x1a80d26);
+        ser.Ctor(&buf, (void*)g_15b52b0, 0x1a80d26);
         ser.Serialize(host);
 
         cOrnamentData* pos = (cOrnamentData*)vec->mEnd;
@@ -2972,10 +2989,10 @@ void cCitySummary::AddRecord(cCityData_s00ff_21d0* rec)
         return;
     }
 
-    u32 pc1 = PopCount8((u32)rec->mFlags);
+    int pc1 = PopCount8(rec->mFlags);
     mPackCnt20 += (int)pc1;
 
-    u32 pc2 = PopCount8((u32)rec->mFlags);
+    int pc2 = PopCount8(rec->mFlags);
     mPackSum24 += (int)(rec->u24 - pc2);
 
     VectorEC* v = &mBuildingList;

@@ -1370,12 +1370,10 @@ bool FUN_00ce0b60(WorkerList* pWorkers, int iPlanId)
         cCreature** pEnd = (cCreature**)pData->mWorkers.mpEnd;
         it.mCur = pCur;
         it.mEnd = pEnd;
-        if (pCur != pEnd) {
-            if (!((PassThunk)(PassFn)FUN_00cdfea0)(&it.mFilter, *pCur)) {
-                FUN_00cdff70((int***)&it);
-                pEnd = it.mEnd;
-                pCur = it.mCur;
-            }
+        if (pCur != pEnd && !((PassThunk)(PassFn)FUN_00cdfea0)(&it.mFilter, *pCur)) {
+            FUN_00cdff70((int***)&it);
+            pEnd = it.mEnd;
+            pCur = it.mCur;
         }
         if (pCur != pEnd) {
             do {
@@ -1475,18 +1473,23 @@ void __fastcall FUN_00ce0f70(cTribePlanData* pData)
     // every worker through the container at the end
     typedef void (__thiscall* NounThunk)(void* pNoun);
     WorkerList_s00ce_1390* pWorkers = (WorkerList_s00ce_1390*)&pData->mWorkers;
+    cCreature** pCur = (cCreature**)pWorkers->mpBegin;
+    cCreature** pEnd = (cCreature**)pWorkers->mpEnd;
     WorkerIter it;
-    it.mCur = pWorkers->mpBegin;
-    it.mEnd = pWorkers->mpEnd;
-    if (it.mCur != it.mEnd) {
-        if (!((PassThunk)(PassFn)FUN_00cdfea0)(&it.mFilter, *it.mCur))
-            it.Advance();
+    it.mCur = pCur;
+    it.mEnd = pEnd;
+    if (pCur != pEnd && !((PassThunk)(PassFn)FUN_00cdfea0)(&it.mFilter, *pCur)) {
+        FUN_00cdff70((int***)&it);
+        pEnd = it.mEnd;
+        pCur = it.mCur;
     }
-    while (it.mCur != it.mEnd) {
-        cCreature* pWorker = *it.mCur;
+    while (pCur != pEnd) {
+        cCreature* pWorker = *pCur;
         ((NounThunk)FUN_00bcaf40)(pWorker->mpOrderManager);
         ((NounThunk)ForceOrdersUpdate)(pWorker);
         it.Advance();
+        pCur = it.mCur;
+        pEnd = it.mEnd;
     }
     ((EraseRangeThunk)FUN_00e25bd0)(pWorkers, pWorkers->mpBegin, pWorkers->mpEnd);
 }
@@ -1553,13 +1556,13 @@ bool FUN_00ce10c0(cTribePlannerContext* pContext, int iUnused1, int iUnused2, in
 bool FUN_00ce1130(cTribePlannerContext* pContext, int iUnused1, int iUnused2, int iUnused3, int iUnused4,
                   uint32_t* pOut, cPlanRecord* pRecord)
 {
-    uint32_t uId = pRecord->mValue18;
-    pOut[0] = uId;
-    uint32_t uState = pRecord->mValue1c;
-    pOut[1] = uState;
+    pOut[0] = pRecord->mValue18;
+    pOut[1] = pRecord->mValue1c;
     *(float*)&pOut[2] = 0.0f;
 
-    cTribePlanData* pData = ((GetPlanDataThunk)(RawGetPlanDataFn)FUN_00ce0e60)(pContext->mpTribePlanner, uId, uState);
+    cTribePlanData* pData = ((GetPlanDataThunk)(RawGetPlanDataFn)FUN_00ce0e60)(pContext->mpTribePlanner, pOut[0], pOut[1]);
+    uint32_t uId = pOut[0];
+    uint32_t uState = pOut[1];
     if (!pData)
         return false;
 
@@ -1793,16 +1796,29 @@ bool PLANNER_GIFTING_Activate(cTribePlannerContext* ctx, int, int, int, int, Gif
         st->mOrderId = key;
         cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, key);
         if (plan) {
-            if (order->mpTarget) {
-                cTribe* target = (cTribe*)order->mpTarget->AsInterface(0x4f396a66);
+            IInterface* pTargetOrder = order->mpTarget;
+            if (pTargetOrder) {
+                cTribe* target = (cTribe*)pTargetOrder->AsInterface(0x4f396a66);
                 if (target) {
                     plan->mState = 4;
                     int four = 4;
                     order->mOption.SetInt(&four);
                     st->mTimer = 0.0f;
-                    WorkerIter it(&plan->mWorkers);
-                    for (; it.mCur != it.mEnd; it.Advance()) {
-                        (*it.mCur)->GiveOrder(9, target, 0);
+                    cCreature** pCur = (cCreature**)plan->mWorkers.mpBegin;
+                    cCreature** pEnd = (cCreature**)plan->mWorkers.mpEnd;
+                    WorkerIter it;
+                    it.mCur = pCur;
+                    it.mEnd = pEnd;
+                    if (pCur != pEnd && !((PassThunk)(PassFn)FUN_00cdfea0)(&it.mFilter, *pCur)) {
+                        FUN_00cdff70((int***)&it);
+                        pEnd = it.mEnd;
+                        pCur = it.mCur;
+                    }
+                    while (pCur != pEnd) {
+                        (*pCur)->GiveOrder(9, target, 0);
+                        FUN_00cdff70((int***)&it);
+                        pEnd = it.mEnd;
+                        pCur = it.mCur;
                     }
                     return true;
                 }
@@ -2082,26 +2098,11 @@ void FUN_00ce2a50(cTribePlanData_s00ce_2330* pDestFirst, cTribePlanData_s00ce_23
 // @ 0x00ce2ab0
 void FUN_00ce2ab0(cTribePlanData_s00ce_2330* pDest, uint32_t uCount, const cTribePlanData_s00ce_2330* pSrc)
 {
-    if (uCount != 0) {
-        do {
-            if (pDest != 0) {
-                pDest->mID = pSrc->mID;
-                pDest->mState = pSrc->mState;
-                pDest->mFrequency = pSrc->mFrequency;
-                pDest->mCheckTime = pSrc->mCheckTime;
-                pDest->mFoodRequired = pSrc->mFoodRequired;
-                pDest->mFoodAccumulated = pSrc->mFoodAccumulated;
-                pDest->mbCheck = pSrc->mbCheck;
-                pDest->mWorkers.mpBegin = (void**)&pDest->mWorkers.mSlots[0];
-                pDest->mWorkers.mpEnd = (void**)&pDest->mWorkers.mSlots[0];
-                pDest->mWorkers.mAlloc2 = 0;
-                pDest->mWorkers.mpCapacityEnd = (void**)&pDest->mWorkers.mSlots[0] + 8;
-                pDest->mWorkers.assign(pSrc->mWorkers);
-                pDest->mpConfiguration = pSrc->mpConfiguration;
-            }
-            --uCount;
-            ++pDest;
-        } while (uCount != 0);
+    cTribePlanData_s00ce_2330* pNext = pDest;
+    while (uCount != 0) {
+        pNext->FUN_00ce2880(pSrc);
+        --uCount;
+        ++pNext;
     }
 }
 
@@ -2431,9 +2432,11 @@ float FUN_00ce3300(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
 double __cdecl TryStartPlanStep(void* planRef, int a, int b, int c, SP::cStimuli* stimuli, uint8_t* outFlag)
 {
     SP::cTribe_s00ce_33b0* tribe = (SP::cTribe_s00ce_33b0*)*(void**)planRef;
-    SP::cCombatantHost* host = (SP::cCombatantHost*)(
+    SP::cCombatantHost* pHost = (SP::cCombatantHost*)(
         (void* (__thiscall*)(SP::cTribe_s00ce_33b0*))((void**)tribe->mpVtable)[0xac / 4])(tribe);
-    int state = ((int (__thiscall*)(void*))SP_GetDamageState)(&host->mCombatant);
+    SP::cCombatant_s00ce_33b0* pCombatant =
+        (SP::cCombatant_s00ce_33b0*)((int)pHost + 0x120);
+    int state = ((int (__thiscall*)(SP::cCombatant_s00ce_33b0*))SP_GetDamageState)(pCombatant);
     if (state == 2)
         return 0.0;
     int ready = ((int (__thiscall*)(SP::cTribe_s00ce_33b0*))SP_TribeIsReady)(tribe);
@@ -3081,17 +3084,15 @@ void PlannerStepVector::FUN_00ce5a80()
 // @ 0x00ce5b30
 void PlannerStepVector::FUN_00ce5b30(uint32_t nCount)
 {
-    PlannerStepVector* pVec = this;
-    PlannerStepData* pEnd = pVec->mpEnd;
-    PlannerStepData* pBegin = pVec->mpBegin;
-    uint32_t nSize = (uint32_t)((char*)pEnd - (char*)pBegin) / 0x58;
-    if (nSize < nCount) {
+    PlannerStepData* pEnd = mpEnd;
+    PlannerStepData* pBegin = mpBegin;
+    if (nCount > (uint32_t)(pEnd - pBegin)) {
         PlannerStepData value;
-        pVec->FUN_00ce57e0(pEnd, nCount - nSize, &value);
+        FUN_00ce57e0(pEnd, nCount - (uint32_t)(pEnd - pBegin), &value);
         value.mWorkers.Destroy();
         return;
     }
-    FUN_00ce5650((PlannerStepData*)((char*)pBegin + nCount * 0x58), pEnd);
+    FUN_00ce5650(pBegin + nCount, pEnd);
 }
 
 // @ 0x00ce5c40

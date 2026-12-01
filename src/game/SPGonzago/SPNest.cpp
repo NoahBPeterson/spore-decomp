@@ -126,6 +126,13 @@ namespace SP {
 struct Quat { float x, y, z, w; };
 }
 namespace SP {
+// the planet model's surface helpers, called with the model as this
+struct PlanetModelSurface {
+    Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* dir);   // 0x00b815a0
+    void* BuildSurfaceOrientation(Quat* out, const Vec3* pos);      // 0x00b7f190
+};
+}
+namespace SP {
 struct cSPTimerStub { void Restart(); };
 }
 namespace SP {
@@ -193,7 +200,6 @@ virtual void v28();
     virtual const Vec3* GetPosition();          // +0x2c
 virtual void v30();
 virtual void v34();
-virtual void v38();
     virtual void SetPosition(const Vec3*);      // +0x38 (ret 4)
     virtual void SetOrientation(const Quat*);   // +0x3c (ret 4)
 virtual void v40();
@@ -1454,18 +1460,16 @@ void SP::cNest_s00c6_a550::MoveNest(const Vec3& pos)
     if (cur->x == pos.x && cur->y == pos.y && cur->z == pos.z)
         return;
     if (mpFootprint12c) {
-        void* planet = PlanetModel();
-        if (planet && *(void**)((char*)planet + 0x24)) {
+        if (PlanetModel() && *(void**)((char*)PlanetModel() + 0x24)) {
             void* pm = *(void**)((char*)PlanetModel() + 0x24);
-            (*(void(__thiscall**)(void*, void*, int))(*(char**)pm + 0x58))(pm, mpFootprint12c, 0);
+            ((void(__thiscall*)(void*, void*, int))((void**)*(void***)pm)[0x58 / 4])(pm, mpFootprint12c, 0);
             mpFootprint12c = 0;
         }
     }
     Vec3 surfPos;
-    FUN_00b815a0(PlanetModel(), &surfPos, &pos);
-    sp->SetPosition(&surfPos);
+    sp->SetPosition(((PlanetModelSurface*)PlanetModel())->DirectionToSurfacePosition(&surfPos, &pos));
     Quat orient;
-    FUN_00b7f190(PlanetModel(), &orient, sp->GetPosition());
+    ((PlanetModelSurface*)PlanetModel())->BuildSurfaceOrientation(&orient, sp->GetPosition());
     sp->SetOrientation(&orient);
     mbShowPlacement = 1;
 }
@@ -1634,9 +1638,7 @@ void __cdecl FUN_00c6ae30(void* obj)
 namespace SP {
 void** __cdecl FUN_00c6ae70(void** first, void** last, void** out, char (__cdecl* pred)(void*))
 {
-    if (first == last)
-        return out;
-    do {
+    while (first != last) {
         if (!pred(*first)) {
             void* src = *first;
             void* dst = *out;
@@ -1650,7 +1652,7 @@ void** __cdecl FUN_00c6ae70(void** first, void** last, void** out, char (__cdecl
             ++out;
         }
         ++first;
-    } while (first != last);
+    }
     return out;
 }
 }  // namespace SP
@@ -1821,8 +1823,9 @@ void SP::cHerd_s00c6_a550::OnAnimalRemoved(void* animal)
             o->Release();
         }
         for (int i = 0; i < mpHerdEnd - mpHerdBegin; ++i) {
-            void* a = FUN_00d99500(mpHerdBegin[i]);
-            if (a != animal && FUN_00c6af40((AnimalNoun*)a, this)) {
+            void* elem = mpHerdBegin[i];
+            void* a = FUN_00d99500(elem);
+            if (a != animal && ((char(__cdecl*)(AnimalNoun*, void*))FUN_00c6af40)((AnimalNoun*)a, this)) {
                 RefObj* cur = mCreaturePersonality;
                 if ((RefObj*)a != cur) {
                     if (a)

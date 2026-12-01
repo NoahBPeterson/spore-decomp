@@ -138,44 +138,49 @@ int __fastcall FUN_00904510(void* parser) {
 // tokenizer, then dispatches buffered data to the content handler.
 uint __cdecl FUN_00904580(char* param_1, int param_2, int param_3) {
     uint uVar3 = 1;
-    if (at<int>(param_1, 0x1e0) == 2) {
+    int status = at<int>(param_1, 0x1e0);
+    bool doDefault;
+    switch (status) {
+    case 2:
         at<int>(param_1, 0x11c) = 0x24;
         return 0;
+    case 3:
+        at<int>(param_1, 0x11c) = 0x21;
+        return 0;
+    default:
+        break;
     }
-    if (at<int>(param_1, 0x1e0) != 3) {
-        at<int>(param_1, 0x1c) = at<int>(param_1, 0x1c) + param_2;
-        at<int>(param_1, 0x24) = at<int>(param_1, 0x24) + param_2;
-        undefined4* puVar1 = (undefined4*)(param_1 + 0x18);
-        at<int>(param_1, 0x128) = at<int>(param_1, 0x18);
-        at<int>(param_1, 0x1e0) = 1;
-        at<int>(param_1, 0x28) = at<int>(param_1, 0x1c);
-        at<char>(param_1, 0x1e4) = (char)param_3;
-        int iVar2 = (*(int(__cdecl**)(char*, int, int, void*))(param_1 + 0x118))(
-            param_1, at<int>(param_1, 0x18), at<int>(param_1, 0x1c), puVar1);
-        at<int>(param_1, 0x11c) = iVar2;
-        if (iVar2 != 0) {
-            at<int>(param_1, 0x124) = at<int>(param_1, 0x120);
-            at<void(*)()>(param_1, 0x118) = FUN_00903b40;
-            return 0;
-        }
-        iVar2 = at<int>(param_1, 0x1e0);
-        if (-1 < iVar2) {
-            if (iVar2 < 2) {
-                if (param_3 != 0) {
-                    at<int>(param_1, 0x1e0) = 2;
-                    return 1;
-                }
-            } else if (iVar2 == 3) {
-                uVar3 = 2;
+    at<int>(param_1, 0x1c) = at<int>(param_1, 0x1c) + param_2;
+    at<int>(param_1, 0x24) = at<int>(param_1, 0x24) + param_2;
+    undefined4* puVar1 = (undefined4*)(param_1 + 0x18);
+    at<int>(param_1, 0x128) = at<int>(param_1, 0x18);
+    at<int>(param_1, 0x1e0) = 1;
+    at<int>(param_1, 0x28) = at<int>(param_1, 0x1c);
+    at<char>(param_1, 0x1e4) = (char)param_3;
+    int iVar2 = (*(int(__cdecl**)(char*, int, int, void*))(param_1 + 0x118))(
+        param_1, at<int>(param_1, 0x18), at<int>(param_1, 0x1c), puVar1);
+    at<int>(param_1, 0x11c) = iVar2;
+    if (iVar2 != 0) {
+        at<int>(param_1, 0x124) = at<int>(param_1, 0x120);
+        at<void(*)()>(param_1, 0x118) = FUN_00903b40;
+        return 0;
+    }
+    iVar2 = at<int>(param_1, 0x1e0);
+    if (-1 < iVar2) {
+        if (iVar2 < 2) {
+            if (param_3 != 0) {
+                at<int>(param_1, 0x1e0) = 2;
+                return 1;
             }
+        } else if (iVar2 == 3) {
+            uVar3 = 2;
         }
-        (*(void(__cdecl**)(int, int, int, char*))(at<int>(param_1, 0x90) + 0x34))(
-            at<int>(param_1, 0x90), at<int>(param_1, 0x128), *puVar1, param_1 + 0x198);
-        at<int>(param_1, 0x128) = *puVar1;
-        return uVar3;
     }
-    at<int>(param_1, 0x11c) = 0x21;
-    return 0;
+    doDefault = true;
+    (*(void(__cdecl**)(int, int, int, char*))(at<int>(param_1, 0x90) + 0x34))(
+        at<int>(param_1, 0x90), at<int>(param_1, 0x128), *puVar1, param_1 + 0x198);
+    at<int>(param_1, 0x128) = *puVar1;
+    return uVar3;
 }
 
 // @ 0x00904680 -- XML_DefaultCurrent

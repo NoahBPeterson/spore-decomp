@@ -534,6 +534,13 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
 // 0x00ce55a0 -- Simulator::cTribePlanner::cTribePlanner
 // ---------------------------------------------------------------------------------------------
 // @ 0x00ce55a0 cTribePlanner::cTribePlanner
+// schedule: 134 bytes against 136. Retail writes the two vtable pointers before pushing the zero
+// stores (mov [esi],vtbl / mov [esi+8],vtbl2, then push ebx / lea edi,[esi+0x2c]) and pushes the
+// operator_new name before the 0x670 size; ours pushes name+size before the vtable stores. The
+// constructor call is in front and the second resize (null path) needs a separate xor eax,eax.
+// Tried reordering the pushes / the stores, kEastlAllocatorFile or a line number as the 5th/6th
+// operator_new arguments (only add arguments), and c2force derive (one order directive, still 12
+// from retail: the store order and push order are not c2 choices the derivation reaches).
 cTribePlanner::cTribePlanner()
 {
     mpPlansBegin = nullptr;
@@ -649,15 +656,14 @@ void PlannerStepVector::FUN_00ce5b30(uint32_t nCount)
 {
     PlannerStepVector* pVec = this;
     PlannerStepData* pEnd = pVec->mpEnd;
-    PlannerStepData* pBegin = pVec->mpBegin;
-    uint32_t nSize = (uint32_t)((char*)pEnd - (char*)pBegin) / 0x58;
+    uint32_t nSize = (uint32_t)((char*)pEnd - (char*)pVec->mpBegin) / 0x58;
     if (nSize < nCount) {
         PlannerStepData value;
-        pVec->FUN_00ce57e0(pEnd, nCount - nSize, &value);
+        pVec->FUN_00ce57e0(pEnd, nCount - (uint32_t)((char*)pEnd - (char*)pVec->mpBegin) / 0x58, &value);
         value.mWorkers.Destroy();
         return;
     }
-    FUN_00ce5650((PlannerStepData*)((char*)pBegin + nCount * 0x58), pEnd);
+    FUN_00ce5650((PlannerStepData*)((char*)pVec->mpBegin + nCount * 0x58), pEnd);
 }
 
 // ---------------------------------------------------------------------------------------------

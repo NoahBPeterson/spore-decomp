@@ -701,7 +701,9 @@ void cSPUIMeter::UpdateFromSource()
         return;
 
     float* pArea = pWindow->GetArea();
-    pWindow->SetProgress(afRange[0], (pArea[3] - pArea[1]) * 2.0f + afRange[1]);
+    float fBase = pArea[1];
+    float fSpan = pArea[3];
+    pWindow->SetProgress(afRange[0], (fSpan - fBase) * 2.0f + afRange[1]);
 }
 
 // @ 0x00e06a10

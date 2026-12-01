@@ -337,6 +337,7 @@ public:
     uint32_t getNextKey(uint32_t key) const;
     const hkShape_s010c_44d0* getChildShape(uint32_t key, char (&buf)[512]) const;
 };
+class hkStatisticsCollector_s010c_44d0;
 class hkBvTreeShape : public hkShape_s010c_44d0 {
 public:
     hkShapeCollection_s010c_44d0* m_shapeCollection;   // +0x0c
@@ -355,6 +356,7 @@ public:
     void queryAabb(const hkAabb_s010c_44d0& aabb, hkArrayU32& hits) const;
     void querySphere(const hkSphere_s010c_44d0& s, hkArrayU32& hits) const;
     void queryObb(const hkTransform_s010c_44d0& t, const hkVector4_s010c_44d0& extents, float tol, hkArrayU32& hits) const;
+    void calcStatistics(hkStatisticsCollector_s010c_44d0* c) const;
 };
 // ---- items of slice s010c44d0 end
 
@@ -379,8 +381,12 @@ class hkShapeCollection_s010c_aa30_s010c_aa30 : public hkShape_s010c_aa30 { publ
     hkUint8 m_disableWelding;     // +0xc
     hkUint8 m_pad0d[3];
 };
-class hkConvexShape : public hkShape_s010c_aa30 { public: };
 class hkVector4_s010c_aa30 { public: float x, y, z, w; };
+struct hkConvexShapeVtbl;
+class hkConvexShape : public hkShape_s010c_aa30 { public:
+    hkConvexShapeVtbl* vtbl() const { return (hkConvexShapeVtbl*)(*(void**)this); }
+    void getFirstVertex(hkVector4_s010c_aa30& out);
+};
 class hkTransform_s010c_aa30 { public:                                             // size 0x40
     float m_col[16];              // +0x00  (4 columns of hkVector4)
 };
@@ -506,9 +512,10 @@ virtual void   d08();
 virtual void   d09();
 virtual void   d10();
 virtual void   d11();
-    virtual int    getFirstVertex(hkVector4_s010c_aa30& out);                                  // +0x20
+    virtual void   getFirstVertex(hkVector4_s010c_aa30& out);                                  // +0x20
     virtual void   convertVertexIdsToVertices(const void* ids, int num, hkVector4_s010c_aa30* out); // +0x28
-virtual void   d14();
+virtual void   d13();
+    virtual void   getAabb(hkAabb_s010c_aa30& out);                                            // +0x34
 virtual void   d15();
     virtual int    getCollisionSpheres(void* out);                                  // +0x3c
 };
@@ -611,18 +618,17 @@ struct HkArray {
     int   cap;        // +0x08
 };
 struct MRayAgent {
-    void*        vtbl;   // +0x00
-    unsigned short tag4;  // +0x04 class tag (0x20)
-    unsigned short flags; // +0x06
-    int          mgr;    // +0x08
-    unsigned short* map; // +0x0c
-    int          count;  // +0x10
-    int          cap;    // +0x14
+    void*        vtbl;        // +0x00
+    unsigned short tag4;      // +0x04 class tag (0x20)
+    unsigned short flags;     // +0x06
+    int          mgr;         // +0x08
+    HkArray      mapArray;    // +0x0c  (inline buffer at +0x18)
 };
+#define MRAY_MAP(p) ((unsigned short*)((p)->mapArray.begin))
 struct BvStreamAgent {
     void*        vtbl;       // +0x00
     unsigned short tag4;     // +0x04 class tag (0x40)
-    unsigned short flags;    // +0x06
+    unsigned short flags;    // +0x06 (also the whole word at +0x04)
     int          mgr;        // +0x08
     int          field0c;    // +0x0c
     int          pad10[8];   // +0x10 .. +0x2f
@@ -894,6 +900,17 @@ hkBool_s010c_3860 hkGroupFilter::isCollisionEnabled(const hkCollisionInput_s010c
     return r;
 }
 
+// hkMemory: the engine allocator; slot +0x14 frees a block (size, then alignment kind).
+class hkMemory_s010c_44d0 {
+public:
+    virtual void v00();                                                    // +0x00
+    virtual void v04();                                                    // +0x04
+    virtual void v08();                                                    // +0x08
+    virtual void v0c();                                                    // +0x0c
+    virtual void v10();                                                    // +0x10
+    virtual void deallocate(void* p, unsigned size, int align);            // +0x14
+};
+
 // @ 0x010c3ef0
 hkGroupFilter* hkGroupFilter::destroy(char flags)
 {
@@ -905,9 +922,8 @@ hkGroupFilter* hkGroupFilter::destroy(char flags)
     ((hkCollisionFilterBase*)this)->dtor();
     if (flags & 1)
     {
-        void** mem = *(void***)hkMemory_s_instance;
-        typedef void (__stdcall *FreeFn)(void*, unsigned, int);
-        ((FreeFn)mem[0x14 / 4])(this, (unsigned)*(unsigned short*)((char*)this + 4), 0x24);
+        hkMemory_s010c_44d0* mem = (hkMemory_s010c_44d0*)hkMemory_s_instance;
+        mem->deallocate(this, *(unsigned short*)((char*)this + 4), 0x24);
     }
     return this;
 }
@@ -969,29 +985,31 @@ void hkTriangleShape::getAabb(const hkTransform_s010c_3860& t, float tolerance, 
 {
     const float tol = tolerance + m_radius;
 
-    hkVector4_s010c_3860 a, b, c;
-    hkVector4__setTransformedPos(&a, &t, &m_vertexA);
-    hkVector4__setTransformedPos(&b, &t, &m_vertexB);
-    hkVector4__setTransformedPos(&c, &t, &m_vertexC);
+    hkAabb_s010c_3860& box = aabb;
+    hkVector4_s010c_3860& mn = box.m_min;
+    hkVector4_s010c_3860& mx = box.m_max;
+    hkVector4__setTransformedPos(&mn, &t, &m_vertexA);
+    hkVector4__setTransformedPos(&box.m_max, &t, &m_vertexB);
+    hkVector4__setTransformedPos(&aabb.m_min, &t, &m_vertexC);
 
-    aabb.m_min.x = (c.x <= b.x) ? c.x : b.x;    // fold A/B later
-    aabb.m_min.y = (c.y <= b.y) ? c.y : b.y;
-    aabb.m_min.z = (c.z <= b.z) ? c.z : b.z;
-    aabb.m_min.w = (c.w <= b.w) ? c.w : b.w;
-    aabb.m_max.x = (c.x > b.x) ? c.x : b.x;
-    aabb.m_max.y = (c.y > b.y) ? c.y : b.y;
-    aabb.m_max.z = (c.z > b.z) ? c.z : b.z;
-    aabb.m_max.w = (c.w > b.w) ? c.w : b.w;
+    mn.x = (aabb.m_min.x <= box.m_max.x) ? aabb.m_min.x : box.m_max.x;    // fold A/B later
+    mn.y = (aabb.m_min.y <= box.m_max.y) ? aabb.m_min.y : box.m_max.y;
+    mn.z = (aabb.m_min.z <= box.m_max.z) ? aabb.m_min.z : box.m_max.z;
+    mn.w = (aabb.m_min.w <= box.m_max.w) ? aabb.m_min.w : box.m_max.w;
+    mx.x = (aabb.m_min.x > box.m_max.x) ? aabb.m_min.x : box.m_max.x;
+    mx.y = (aabb.m_min.y > box.m_max.y) ? aabb.m_min.y : box.m_max.y;
+    mx.z = (aabb.m_min.z > box.m_max.z) ? aabb.m_min.z : box.m_max.z;
+    mx.w = (aabb.m_min.w > box.m_max.w) ? aabb.m_min.w : box.m_max.w;
 
     // fold in A
-    if (a.x <= aabb.m_min.x) aabb.m_min.x = a.x;
-    if (a.y <= aabb.m_min.y) aabb.m_min.y = a.y;
-    if (a.z <= aabb.m_min.z) aabb.m_min.z = a.z;
-    if (a.w <= aabb.m_min.w) aabb.m_min.w = a.w;
-    if (a.x > aabb.m_max.x) aabb.m_max.x = a.x;
-    if (a.y > aabb.m_max.y) aabb.m_max.y = a.y;
-    if (a.z > aabb.m_max.z) aabb.m_max.z = a.z;
-    if (a.w > aabb.m_max.w) aabb.m_max.w = a.w;
+    if (mn.x <= aabb.m_min.x) aabb.m_min.x = mn.x;
+    if (mn.y <= aabb.m_min.y) aabb.m_min.y = mn.y;
+    if (mn.z <= aabb.m_min.z) aabb.m_min.z = mn.z;
+    if (mn.w <= aabb.m_min.w) aabb.m_min.w = mn.w;
+    if (mn.x > mx.x) mx.x = mn.x;
+    if (mn.y > mx.y) mx.y = mn.y;
+    if (mn.z > mx.z) mx.z = mn.z;
+    if (mn.w > mx.w) mx.w = mn.w;
 
     aabb.m_min.x -= tol; aabb.m_min.y -= tol; aabb.m_min.z -= tol; aabb.m_min.w -= tol;
     aabb.m_max.x += tol; aabb.m_max.y += tol; aabb.m_max.z += tol; aabb.m_max.w += tol;
@@ -1311,26 +1329,20 @@ public:
     virtual void v00();                                                    // +0x00
     virtual void addObject(const char* name, int id, const void* obj);     // +0x04
     virtual void v08();                                                    // +0x08
-    virtual void v0c();                                                    // +0x0c
+    virtual void addChild(const char* name, int id, const void* obj);      // +0x0c
     virtual void v10();                                                    // +0x10
     virtual void v14();                                                    // +0x14
     virtual void end();                                                    // +0x18
 };
 
 // @ 0x010c5470
-// hkTriSampledHeightFieldBvTreeShape::calcStatistics(hkStatisticsCollector* c).  The retail body is
-// __thiscall: `this` arrives in ecx (and is read before the dispatch), the collector is the only
-// stack argument (it ends in `ret 4`).  It reports the object (slot +0x04), adds the shape collection
-// (slot +0x0c, this->m_shapeCollection at +0x0c) and ends (slot +0x18).
-void __fastcall hkTriSampledHeightFieldBvTreeShape_calcStatistics(const void* self, int,
-                                                                  const uint32_t* collector, signed char, unsigned short, unsigned short, unsigned short)
+// hkTriSampledHeightFieldBvTreeShape::calcStatistics(hkStatisticsCollector* c).  Reports the object,
+// adds the shape collection (this->m_shapeCollection at +0x0c) and ends.
+void hkTriSampledHeightFieldBvTreeShape::calcStatistics(hkStatisticsCollector_s010c_44d0* c) const
 {
-    const uint32_t* p  = (const uint32_t*)self;
-    void** vt = *(void***)collector;
-    ((void(__thiscall*)(const uint32_t*, const char*, int, const uint32_t*))vt[1])(collector, "TransformShp", 1, p);
-    ((void(__thiscall*)(const uint32_t*, const char*, int, const uint32_t*))vt[3])(collector, "ChildShape", 1,
-                                                                                *(const uint32_t**)((const uint8_t*)p + 0x0c));
-    ((void(__thiscall*)(const uint32_t*))vt[6])(collector);
+    c->addObject("TransformShp", 1, this);
+    c->addChild("ChildShape", 1, m_shapeCollection);
+    c->end();
 }
 #pragma pack(pop)
 
@@ -1358,13 +1370,13 @@ void hkConvexTransformShape::convertVertexIdsToVertices(const void* p1, int numI
 // @ 0x010cadb0
 void hkConvexTransformShape::getFirstVertex(hkVector4_s010c_aa30& out)
 {
-    hkVector4_s010c_aa30 v;
-    ((hkConvexShapeVtbl*)(*(void**)m_childShape))->getFirstVertex(v);
+    hkAabb_s010c_aa30 v;
+    m_childShape->getFirstVertex(v.m_min);
 
     const float* m = m_transform.m_col;
-    out.x = m[0] * v.x + m[4] * v.y + m[8]  * v.z + m[12];
-    out.y = m[1] * v.x + m[5] * v.y + m[9]  * v.z + m[13];
-    out.z = m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14];
+    out.x = m[0] * v.m_min.x + m[4] * v.m_min.y + m[8]  * v.m_min.z + m[12];
+    out.y = m[1] * v.m_min.x + m[5] * v.m_min.y + m[9]  * v.m_min.z + m[13];
+    out.z = m[2] * v.m_min.x + m[6] * v.m_min.y + m[10] * v.m_min.z + m[14];
     out.w = 0.0f;
 }
 
@@ -1506,8 +1518,7 @@ void hkCollisionFilterList::dtor()
     *(void**)((char*)self + 0x10) = (void*)0x014a41f8;
     *(void**)((char*)self + 0x14) = (void*)0x014a41f0;
 
-    int n = *(int*)((char*)self + 0x1c);
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < *(volatile int*)((char*)self + 0x1c); ++i) {
         RefObj* f = ((RefObj**)(*(void**)((char*)self + 0x18)))[i];
         if (f->m_memSizeAndFlags != 0) {
             if (--f->m_referenceCount == 0)
@@ -1598,18 +1609,16 @@ void hkBvTreeStreamAgent::calcStatistics(hkStatisticsCollector_s010c_da80* c) co
 // @ 0x010cea90
 void* __fastcall FUN_010cea90(BvStreamAgent* self, int, unsigned flags)
 {
+    int cap = self->arrCap;
     self->vtbl = (void*)0x14a43f8;
+    if (((unsigned)cap >> 31) == 0)
     {
-        int cap = *(int*)((char*)self + 0x38);
-        if ((cap & 0x80000000) == 0) {
-            void* tm = TlsGetValue(*(unsigned*)0x016e4174);
-            THREADMEM(tm)->deallocateChunk(*(void**)((char*)self + 0x30),
-                (*(int*)((char*)self + 0x38) & 0x3fffffff) << 2, 0x14);
-        }
+        void* tm = TlsGetValue(*(unsigned*)0x016e4174);
+        THREADMEM(tm)->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
     }
     self->vtbl = (void*)0x13ef094;
     if (flags & 1)
-        HKMEM->release(self, self->flags, 0x1c);
+        HKMEM->release(self, *(unsigned short*)((char*)self + 4), 0x1c);
     return self;
 }
 
@@ -1729,10 +1738,10 @@ void* FUN_010ceea0(int a, int b, int* c, int d)
 // @ 0x010cf090
 void __fastcall FUN_010cf090(MRayAgent* self, int)
 {
-    int n = self->count;
+    int n = self->mapArray.count;
     int i;
     for (i = 0; i < n; i++) {
-        int id = self->map[i];
+        int id = MRAY_MAP(self)[i];
         if (id != 0xffff)
             ((ContactMgr*)self->mgr)->release(id);
     }
@@ -1757,23 +1766,27 @@ MRayAgent* __fastcall FUN_010cf850(MRayAgent* self, int, int* a, int b, int c, i
     int n;
     int i;
 
+    HkArray* map = &self->mapArray;
     self->mgr = d;
     self->flags = 1;
     self->vtbl = (void*)0x14a4488;
-    self->map = (unsigned short*)((char*)self + 0x18);
-    self->count = 0;
-    self->cap = 0x80000004;
+    map->begin = (char*)self + 0x18;
+    map->count = 0;
+    map->cap = 0x80000004;
 
-    n = *(int*)(*a + 0x10);
-    if ((self->cap & 0x3fffffff) < n) {
-        int m = (self->cap & 0x3fffffff) * 2;
-        if (m <= n)
-            m = n;
-        FUN_0107f4a0(&self->map, m, 2);
+    {
+        volatile int cap = map->cap;
+        n = *(int*)(*a + 0x10);
+        if ((cap & 0x3fffffff) < n) {
+            int m = (cap & 0x3fffffff) * 2;
+            if (m <= n)
+                m = n;
+            FUN_0107f4a0(map, m, 2);
+        }
     }
-    self->count = n;
+    map->count = n;
     for (i = 0; i < n; i++)
-        self->map[i] = -1;
+        MRAY_MAP(self)[i] = -1;
     return self;
 }
 
@@ -1808,10 +1821,10 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
 
         shapeB->castRay(&hit, p0, nrm);
         if (!hit) {
-            int id = self->map[i];
+            int id = MRAY_MAP(self)[i];
             if (id != -1) {
                 ((ContactMgr*)self->mgr)->release(id);
-                self->map[i] = -1;
+                MRAY_MAP(self)[i] = -1;
             }
         } else {
             ContactPoint* pt = (ContactPoint*)*out;
@@ -1826,14 +1839,14 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
             FUN_010814a0(pt->n.v, 0, (void*)bodyB[2], nrm);
             pt->n.v[3] = (1.0f - 1.0f) * ray[3] + *(float*)((char*)shapeA + 0x18);
 
-            id = self->map[i];
+            id = MRAY_MAP(self)[i];
             if (id == -1) {
                 id = ((ContactMgr*)self->mgr)->makeContact(bodyA, bodyB, input, pt);
-                self->map[i] = id;
+                MRAY_MAP(self)[i] = id;
             }
-            if (self->map[i] != -1) {
+            if (MRAY_MAP(self)[i] != -1) {
                 *out = (int*)((char*)*out + 0x30);
-                *(short*)((char*)pt + 0x20) = self->map[i];
+                *(short*)((char*)pt + 0x20) = MRAY_MAP(self)[i];
             }
         }
         ray += 8;

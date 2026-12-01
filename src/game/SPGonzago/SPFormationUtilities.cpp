@@ -1044,25 +1044,23 @@ bool DistCtx::IsCloser(int a, int b) const
 void SP::cActionCircle_s00af_ab70::ProjectSlotsOntoPlanet()
 {
   cPlanetModel_s00af_ab70* model = SP::PlanetModel();
-  if (model) {
-    int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
-    if (0 < n) {
-      for (int i = 0; i < n; i++) {
-        tSlot* s = mSlots.mpBegin + i;
-        float x = s->mPos.mX;
-        float y = s->mPos.mY;
-        float z = s->mPos.mZ;
-        float inv = 1.0f / (float)sqrt((double)((x * x + y * y) + z * z) + g_fEps);
-        cSPVector3_s00af_ab70 local;
-        local.mX = x * inv;
-        local.mY = y * inv;
-        local.mZ = z * inv;
-        float radius = model->GetRadiusAt(&local) + mAltitude;
-        s->mPos.mX = local.mX * radius;
-        s->mPos.mY = local.mY * radius;
-        s->mPos.mZ = local.mZ * radius;
-      }
-    }
+  if (!model) return;
+  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
+  for (int i = 0; i < n; i++) {
+    tSlot* s = mSlots.mpBegin + i;
+    cSPVector3_s00af_ab70 local;
+    local.mX = s->mPos.mX;
+    local.mY = s->mPos.mY;
+    local.mZ = s->mPos.mZ;
+    float inv = 1.0f / (float)sqrt(
+        (double)((local.mX * local.mX + local.mY * local.mY) + local.mZ * local.mZ) + g_fEps);
+    local.mX = local.mX * inv;
+    local.mY = local.mY * inv;
+    local.mZ = local.mZ * inv;
+    float radius = model->GetRadiusAt(&local) + mAltitude;
+    s->mPos.mX = local.mX * radius;
+    s->mPos.mY = local.mY * radius;
+    s->mPos.mZ = local.mZ * radius;
   }
 }
 
@@ -1129,15 +1127,15 @@ void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z, cActi
     int* hole = it;
     while (hole != begin) {
       int prev = hole[-1];
-      const cActionCircle_s00af_ab70::tSlot* cur = &circle->mSlots.mpBegin[value];
-      float dz = z - cur->mPos.mZ;
-      float dy = y - cur->mPos.mY;
-      float dx = x - cur->mPos.mX;
+      const cSPVector3_s00af_ab70* cur = &circle->mSlots.mpBegin[value].mPos;
+      float dz = z - cur->mZ;
+      float dy = y - cur->mY;
+      float dx = x - cur->mX;
       float dcur = (dz * dz + dy * dy) + dx * dx;
-      const cActionCircle_s00af_ab70::tSlot* pv = &circle->mSlots.mpBegin[prev];
-      float py = y - pv->mPos.mY;
-      float px = x - pv->mPos.mX;
-      float pz = z - pv->mPos.mZ;
+      const cSPVector3_s00af_ab70* pv = &circle->mSlots.mpBegin[prev].mPos;
+      float py = y - pv->mY;
+      float px = x - pv->mX;
+      float pz = z - pv->mZ;
       float dprev = (pz * pz + py * py) + px * px;
       if (dprev <= dcur) break;
       *hole = prev;
@@ -1168,7 +1166,7 @@ void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z, cActi
       float pz = z - pv->mPos.mZ;
       float dprev = (pz * pz + py * py) + px * px;
       if (dprev <= dcur) break;
-      *hole = prev;
+      *hole = hole[-1];
       --hole;
     }
     *hole = value;
@@ -1240,21 +1238,25 @@ void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx)
 // @ 0x00afb6a0
 void HeapSiftUp(int* heap, int start, int pos, int value, DistCtx ctx)
 {
-  float x = ctx.mP.mX, y = ctx.mP.mY, z = ctx.mP.mZ;
   int parent = (pos - 1) >> 1;
   if (pos <= start) {
     heap[pos] = value;
     return;
   }
+  float z = ctx.mP.mZ;
+  float y = ctx.mP.mY;
+  float x = ctx.mP.mX;
   do {
     int parentValue = heap[parent];
-    float pz = z - ctx.mCircle->mSlots.mpBegin[parentValue].mPos.mZ;
-    float py = y - ctx.mCircle->mSlots.mpBegin[parentValue].mPos.mY;
-    float px = x - ctx.mCircle->mSlots.mpBegin[parentValue].mPos.mX;
+    const cSPVector3_s00af_ab70& pp = ctx.mCircle->mSlots.mpBegin[parentValue].mPos;
+    float pz = z - pp.mZ;
+    float py = y - pp.mY;
+    float px = x - pp.mX;
     float dp = (pz * pz + py * py) + px * px;
-    float vy = y - ctx.mCircle->mSlots.mpBegin[value].mPos.mY;
-    float vx = x - ctx.mCircle->mSlots.mpBegin[value].mPos.mX;
-    float vz = z - ctx.mCircle->mSlots.mpBegin[value].mPos.mZ;
+    const cSPVector3_s00af_ab70& vp = ctx.mCircle->mSlots.mpBegin[value].mPos;
+    float vy = y - vp.mY;
+    float vx = x - vp.mX;
+    float vz = z - vp.mZ;
     float dv = (vz * vz + vy * vy) + vx * vx;
     if (dv <= dp) {
       heap[pos] = value;

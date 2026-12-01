@@ -78,21 +78,20 @@ void  __cdecl ScrollVectorClear(void* a, void* b);               // 0x00e25bd0
 namespace EA {
 namespace XHTML {
 namespace Layout {
-void  __fastcall StyleAssign(void* self, int, void* v);          // 0x0089b360
+struct StyleOps {
+    void __thiscall Assign(int v);                             // 0x0089b360
+    void __thiscall AddTextRun(const wchar_t* s, unsigned n);   // 0x0089b1e0
+    int  __thiscall ContentSize();                             // 0x00897690
+};
 }
 }
 }
 namespace EA {
 namespace XHTML {
 namespace Layout {
-void  __fastcall StyleAssign2(void* self, int, int a, int b);    // 0x0089b1e0
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-void  __fastcall StyleCopyRange(void* self, int, void* v);       // 0x00a27910
+struct VectorOps {
+    void __thiscall Grow(void* oldEnd, void* tmp);             // 0x00a27910
+};
 }
 }
 }
@@ -148,14 +147,7 @@ void  __fastcall Scroll_End(void* self, int, int);               // 0x0089cdf0
 namespace EA {
 namespace XHTML {
 namespace Layout {
-void  __fastcall Scroll_BaseCtor(void* self, int, int);          // 0x0089d820
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-int   __fastcall Scroll_ContentSize(void* self, int);            // 0x00897690
+struct ScrollBaseInit { void Construct(int a); };               // 0x0089d820
 }
 }
 }
@@ -235,7 +227,7 @@ class PickingContext { public:                     // 0xb84
                                          const int* value);
     char Flush(void* arg);
     char FlushAll(void* arg);
-    char PickTextItem(void* item, int a, int b);
+    void PickTextItem(void* item, int a);
 };
 }
 }
@@ -382,7 +374,7 @@ char EA::XHTML::Layout::PickingContext::Flush(void* arg)
 // @ 0x008ee240
 EA::XHTML::Layout::PickingContext::PickingContext(const EA::XHTML::Layout::Vec2* screenRect)
 {
-    EA::XHTML::Layout::Scroll_BaseCtor(this, 0, 0);
+    ((EA::XHTML::Layout::ScrollBaseInit*)this)->Construct(0);
     mX530 = screenRect->x;
     mY534 = screenRect->y;
     mX538 = screenRect->x;
@@ -407,7 +399,7 @@ EA::XHTML::Layout::PickingContext::PickingContext(const EA::XHTML::Layout::Vec2*
 // @ 0x008ee2f0
 EA::XHTML::Layout::PickingContext::PickingContext(const EA::XHTML::Layout::PickingContext& src)
 {
-    EA::XHTML::Layout::Scroll_BaseCtor(this, 0, 0);
+    ((EA::XHTML::Layout::ScrollBaseInit*)this)->Construct(0);
     mX530 = src.mX530;
     mY534 = src.mY534;
     mX538 = src.mX530;
@@ -432,31 +424,31 @@ EA::XHTML::Layout::PickingContext::PickingContext(const EA::XHTML::Layout::Picki
 }
 
 // @ 0x008ee400
-char EA::XHTML::Layout::PickingContext::PickTextItem(void* item, int a, int b)
+void EA::XHTML::Layout::PickingContext::PickTextItem(void* item, int a)
 {
-    if ((char*)mVecEnd568 >= (char*)mVecCap56c) {
-        EA::XHTML::Layout::TranslationEntry tmp;
-        tmp.mValue = 0;
-        tmp.mIndex = 0;
-        tmp.mExtra = 0;
-        EA::XHTML::Layout::StyleCopyRange(this, 0, &tmp);
-    } else {
-        EA::XHTML::Layout::TranslationEntry* slot = mVecEnd568;
-        mVecEnd568 = slot + 1;
-        if (slot) {
-            slot->mValue = 0;
-            slot->mIndex = 0;
-            slot->mExtra = 0;
+    EA::XHTML::Layout::TranslationVector* vec =
+        (EA::XHTML::Layout::TranslationVector*)&mVecBegin564;
+    EA::XHTML::Layout::TranslationEntry* slot = vec->mpEnd;
+    if (slot < vec->mpCapacity) {
+        vec->mpEnd = slot + 1;
+        _ReadWriteBarrier();
+        if (slot != 0) {
+            *slot = EA::XHTML::Layout::TranslationEntry();
         }
+    } else {
+        EA::XHTML::Layout::TranslationEntry tmp =
+            EA::XHTML::Layout::TranslationEntry();
+        ((EA::XHTML::Layout::VectorOps*)vec)->Grow(vec->mpEnd, &tmp);
     }
-    EA::XHTML::Layout::TranslationEntry* e = mVecEnd568;
-    e[-1].mValue = mVal540;
-    e[-1].mIndex = *(int*)((char*)item + 0x14);
-    e[-1].mExtra = EA::XHTML::Layout::Scroll_ContentSize(this, 0);
-    EA::XHTML::Layout::StyleAssign(this, 0, (void*)a);
-    EA::XHTML::Layout::StyleAssign2(this, 0, *(int*)((char*)item + 0x18), *(int*)((char*)item + 0x1c));
-    (void)b;
-    return (char)a;
+    void* pItem = item;
+    mVecEnd568[-1].mValue = mVal540;
+    mVecEnd568[-1].mIndex = *(int*)((char*)pItem + 0x14);
+    EA::XHTML::Layout::TranslationEntry* e = mVecEnd568 - 1;
+    e->mExtra = ((EA::XHTML::Layout::StyleOps*)this)->ContentSize();
+    ((EA::XHTML::Layout::StyleOps*)this)->Assign(a);
+    ((EA::XHTML::Layout::StyleOps*)this)->AddTextRun(
+        (const wchar_t*)*(int*)((char*)pItem + 0x18),
+        *(unsigned int*)((char*)pItem + 0x1c));
 }
 
 // @ 0x008ee4a0

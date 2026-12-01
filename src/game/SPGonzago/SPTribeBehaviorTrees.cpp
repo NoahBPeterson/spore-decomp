@@ -2082,6 +2082,7 @@ extern "C" void *TCAL SP__FUN_00c986d0(void *pThis, int d, void *pOut, void *pB)
 extern "C" void  TCAL SP__FindSpot(void *pThis, int d, int a, int b);
 extern "C" void  TCAL SP__FUN_00f924e0(void *pThis, int d, float f);
 extern "C" void *TCAL SP__FUN_00bca2c0(void *pThis, int d);
+// FUN_00bca2c0 is the /Ob1 clone of FUN_00b02b90 (same code, first arg = the 0 that FUN_00b02b90's clone keeps)
 extern "C" void *TCAL SP__FUN_00b02b90(void *pThis, int d, int a);
 static inline void *PlayIdleAnimation(void *p, u32 a, u32 b) { return SP__PlayIdleAnimation(p, 0, a, b); }
 static inline void  InterruptAnimation(void *p, u32 a, u32 b, u32 c) { SP__InterruptAnimation(p, 0, a, b, c); }
@@ -5333,7 +5334,7 @@ typedef bool  (__thiscall* FnBoolVoid)(void*);
 typedef void* (__thiscall* FnPtrInt)(void*, int);
 #define TCS(ret, params, name) ((ret(__thiscall*)params) name)
 struct cHealOtherData_s00db_a2f0 {
-    void* mpVtable;                                          // +0x00
+    virtual void Reset(int value);                           // vtable slot 0
     uint32_t mPad04;                                         // +0x04
 
     void Copy(const cHealOtherData_s00db_a2f0* src);                    // 0x00db97f0
@@ -5346,7 +5347,7 @@ struct cHealOther {
 
     cHealOther* Assign(const cHealOther* other);
 };
-static inline bool TagIsNegative(int32_t tag)
+static inline uint8_t TagIsNegative(int32_t tag)
 {
     return ((uint32_t)tag >> 31) & 1;
 }
@@ -6556,8 +6557,8 @@ float __cdecl FUN_00da7180(cSPCreatureCitizen* c, u32 a, u32 b, u8 flags, behavi
                     return 1.0f;
                 }
             }
-            for (u32 i = 0; i < 0x28; i += 4) {
-                cTool* tl = t->GetToolOfType(g_a147c220[i >> 2]);
+            for (u32 i = 0; i < 10; i++) {
+                cTool* tl = t->GetToolOfType(*(const u32*)((const char*)g_a147c220 + i * 4));
                 if (tl != 0) {
                     if (tl->mCombat.GetDamageState() != 2 &&
                         tl->mCombat.GetHealthPct() < 1.0f) {
@@ -8935,26 +8936,25 @@ namespace SP {
 bool AWARENESS_ATTACK_Tick(cSPCreatureBase_s00da_dce0* c, int, int, int, int, AwarenessAttackBlock* st, int)
 {
     cAnimNode* anim = c->mpBehavior->mStimuli.Play(0, 0x2000);
-    if (anim == 0)
-        return false;
-    cSPCreatureBase_s00da_dce0* blk = (cSPCreatureBase_s00da_dce0*)WatchMemoryBlock((uint32_t)anim);
-    if (blk == 0)
-        return false;
-
-    if (c->mLoco.IsNearGoal()) {
-        uint32_t id = 0;
-        int count = 0;
-        c->mpB54->Query((int*)&id, 0, &count, 0);
-        if (id == 0x4cff8) {
-            if (count >= 3) {
-                c->mpBehavior->mStimuli.SetStimulus(0, 0x80, g_1486110_s00da_dce0,
-                                                    blk->GetAnimEvent(0xee3f516e));
-                return false;
+    if (anim != 0) {
+        cSPCreatureBase_s00da_dce0* blk = (cSPCreatureBase_s00da_dce0*)WatchMemoryBlock((uint32_t)anim);
+        if (blk != 0) {
+            if (c->mLoco.IsNearGoal()) {
+                uint32_t id = 0;
+                int count = 0;
+                c->mpB54->Query((int*)&id, 0, &count, 0);
+                if (id == 0x4cff8) {
+                    if (count >= 3) {
+                        void* ev = blk->GetAnimEvent(0xee3f516e);
+                        c->mpBehavior->mStimuli.SetStimulus(0, 0x80, g_1486110_s00da_dce0, ev);
+                        return false;
+                    }
+                }
+                else if (!c->FUN_00c0e0c0(0x4cff8)) {
+                    c->mTimer.Restart();
+                    c->PlayAnimationWithTargetObj(0x4cff8, &blk->mLoco, -1, -1);
+                }
             }
-        }
-        else if (!c->FUN_00c0e0c0(0x4cff8)) {
-            c->mTimer.Restart();
-            c->PlayAnimationWithTargetObj(0x4cff8, &blk->mLoco, -1, -1);
         }
     }
     return true;
@@ -9001,32 +9001,30 @@ bool AWARENESS_GREET_Activate(cSPCreatureBase_s00da_dce0* c, int, int, int, int,
 namespace SP {
 bool FUN_00daded0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, uint32_t* st, int)
 {
-    if (!c->mLoco.IsNearGoal())
-        return true;
+    if (c->mLoco.IsNearGoal()) {
+        uint32_t id = 0;
+        int count = 0;
+        c->mpB54->Query((int*)&id, 0, &count, 0);
 
-    uint32_t id = 0;
-    int count = 0;
-    c->mpB54->Query((int*)&id, 0, &count, 0);
+        if (id == *st) {
+            if (count < 3)
+                return true;
+            c->mTimer.Restart();
+            c->mpBehavior->mStimuli.ClearAll(0, 0x1000);
+            c->ForceOrdersUpdate();
+            return false;
+        }
 
-    if (id == *st) {
-        if (count < 3)
-            return true;
-        c->mTimer.Restart();
-        c->mpBehavior->mStimuli.ClearAll(0, 0x1000);
-        c->ForceOrdersUpdate();
-        return false;
+        if (!c->FUN_00c0e0c0(*st)) {
+            cAnimNode* anim = c->mpBehavior->mStimuli.Play(0, 0x1000);
+            if (anim == 0)
+                return false;
+            cSPCreatureBase_s00da_dce0* blk = (cSPCreatureBase_s00da_dce0*)WatchMemoryBlock((uint32_t)anim);
+            if (blk == 0)
+                return false;
+            c->InterruptAnimationWithTargetObj(*st, &blk->mLoco, -1, -1);
+        }
     }
-
-    if (c->FUN_00c0e0c0(*st))
-        return true;
-
-    cAnimNode* anim = c->mpBehavior->mStimuli.Play(0, 0x1000);
-    if (anim == 0)
-        return false;
-    cSPCreatureBase_s00da_dce0* blk = (cSPCreatureBase_s00da_dce0*)WatchMemoryBlock((uint32_t)anim);
-    if (blk == 0)
-        return false;
-    c->InterruptAnimationWithTargetObj(*st, &blk->mLoco, -1, -1);
     return true;
 }
 }  // namespace SP
@@ -10676,22 +10674,21 @@ void FUN_00db2410(void *pCreature, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx
     FUN_00c14750(pCreature, 0);
     ((F3p)VS(pCreature, 0x84))(pCreature, 0, 0, 0);
 
-    if (pCtx->mState == 5) {
-        if (pCtx->mFlag1c)
-            FUN_00c9cf90(pCtx->mpRefB, 0);
-        else
-            FUN_00c9bef0(pCtx->mpRefA, 0);
+    if (pCtx->mState == 5 && pCtx->mFlag1c) {
+        FUN_00c9cf90(pCtx->mpRefB, 0);
     }
-
+    else if (pCtx->mState == 5) {
+        FUN_00c9bef0(pCtx->mpRefA, 0);
+    }
     if (pCtx->mSpotIndex >= 0) {
+        void *pRef = pCtx->mpRefC;
         if (pCtx->mFlag1c) {
             u32 id = (u32)((F0p)VS(pCtx->mpRefB, 0x58))(pCtx->mpRefB);
-            FindSpot(pCtx->mpRefC, id, pCtx->mSpotIndex);
+            FindSpot(pRef, id, pCtx->mSpotIndex);
         } else {
-            FindSpot(pCtx->mpRefC, 0xc, pCtx->mSpotIndex);
+            FindSpot(pRef, 0xc, pCtx->mSpotIndex);
         }
     }
-
     if (pCtx->mpRefC != 0)
         vc_v(pCtx->mpRefC, 4);
     if (pCtx->mpRefB != 0)
@@ -10969,30 +10966,28 @@ char FUN_00db2f10(void *pObj, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx)
         pCtx->mpRefC = 0;
 
     void *pOrder = FUN_00bca2c0(*(void **)((char *)pObj + 0xb4c));
-    if (pOrder == 0)
-        return 0;
-    if (*(int *)pOrder != 0x16)
+    if (pOrder == 0 || *(int *)pOrder != 0x16)
         return 0;
 
-    char *pData = (char *)pOrder + 0x39;
-    u16 kind = *(u16 *)(pData + 0x12);
-    void *pKeyObj;
-    if (kind == 0xa || kind == 0x10) {
-        if (pData[0x10] & 0x30)
-            pKeyObj = *(void **)pData;
+    // the order's third user-data Variant (+0x39) is the key
+    const EA::Variant& userData = *(const EA::Variant *)((char *)pOrder + 0x39);
+    u16 typeId = userData.mTypeId;
+    const void *pKeyObj = (const void *)0x015d1164;
+    if (typeId == 0xa || typeId == 0x10) {
+        if (userData.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+            pKeyObj = userData.mPointer.mpData;
         else
-            pKeyObj = (kind != 0) ? (void *)pData : 0;
-    } else {
-        pKeyObj = (void *)0x015d1164;
+            pKeyObj = &userData;
     }
 
-    u32 key = *(u32 *)pKeyObj;
+    u32 key = *(const u32 *)pKeyObj;
     pCtx->mState = key;
     pCtx->mpRefA = 0;
     pCtx->mpRefB = 0;
 
-    int found = ((F1i_r)VS(pObj, 0xb4))(pObj, key);
-    return (char)(found != 0);
+    if (((F1i_r)VS(pObj, 0xb4))(pObj, key) == 0)
+        return 0;
+    return 1;
 }
 
 // @ 0x00db2fa0
@@ -11372,37 +11367,37 @@ void cResizableObjectPoolT::ReleaseSlot(uint32_t index)
 // @ 0x00db3da0
 cPoolFind* cResizableObjectPoolT::FindFreeSlot(cPoolFind* out, cPoolNode* node, cPoolNode** head)
 {
-    cPoolNode* p = node->mpNext_10;
-    out->mpSlot_04 = head;
-    out->mpNode_00 = p;
-    while (p == 0)
+    cPoolNode** slot = head;
+    out->mpSlot_04 = slot;
+    out->mpNode_00 = node->mpNext_10;
+    while (out->mpNode_00 == 0)
     {
         out->mpSlot_04 += 1;
-        p = *out->mpSlot_04;
-        out->mpNode_00 = p;
+        out->mpNode_00 = *out->mpSlot_04;
     }
 
-    cPoolNode* cur = *head;
-    if (cur == node)
+    cPoolNode* prev = *head;
+    cPoolNode* q;
+    if (prev == node)
     {
-        // cur == node here; the free-list head is unlinked in one step.
-        *head = node->mpNext_10;
+        q = prev->mpNext_10;
+        *head = q;
     }
     else
     {
-        cPoolNode* prev = cur;
-        cPoolNode* q = prev->mpNext_10;
+        q = prev->mpNext_10;
         while (q != node)
         {
             prev = q;
-            q = prev->mpNext_10;
+            q = q->mpNext_10;
         }
         prev->mpNext_10 = q->mpNext_10;
     }
+    (void)slot;
 
     if (node != mpSentinel_30)
     {
-        if (node >= mpDeleteBegin_24 && node < mpDeleteEnd_28)
+        if (node >= (cPoolNode*)mpDeleteBegin_24 && node < (cPoolNode*)mpDeleteEnd_28)
         {
             node->mpFreeLink_00 = mpFreeList_1c;
             mpFreeList_1c = node;
@@ -12548,9 +12543,10 @@ void cGroupMovement_s00db_6e60::FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco)
 void cGroupMovement_s00db_6e60::FUN_00db6fa0(cLocomotiveObject_s00db_6e60* loco)
 {
     cMovementIterator it = mInfoMap.find(loco);
-    cInfoNode* node = it.mpNode;
-    if (node != mInfoMap.mppBucketArray[mInfoMap.mnBucket]) {
-        int32_t slotIdx = node->mInfo.mSlotIdx;
+    cInfoNode* pNode = it.mpNode;
+    cInfoNode** ppBucket = mInfoMap.mppBucketArray + mInfoMap.mnBucket;
+    if (pNode != *ppBucket) {
+        int32_t slotIdx = pNode->mInfo.mSlotIdx;
         if (slotIdx != -1) {
             SP::cActionCircle_s00db_6e60::tSlot* slot = mActionCircle.SlotAt((uint32_t)slotIdx);
             if (slot != 0 && slot->mOccupied && slot->mReservingId == 0)
@@ -13470,22 +13466,39 @@ float FUN_00dba2f0(void* owner, void* unused2, void* unused3, void* unused4, voi
 }
 
 // @ 0x00dba580
+// ---- items of slice s00dbab60 begin (local stubs)
+extern uint8_t  DAT_01581374;
+extern int      FUN_00d00780(float v);
+extern void     FUN_00b3d2c0(float v);
+extern float    SP_normalized_safe(float* a, float* b, float lo, float hi);
+extern void cSPCreatureBase_PlayAnimation(void* self, uint32_t clip);
+extern void cSPCreatureBase_InterruptAnimation(void* self, uint32_t clip);
+extern void cSPCreatureBase_MoveToPointAtSpeed(void* self, void* dst, float speed);
+extern void cSPCreatureBase_MoveToPointAndFacingAtSpeed(void* self, int mode, void* dst, float speed, int a, int b);
+extern void cSPCreatureBase_SetSprinting(void* self, int on);
+extern void cSPCreatureBase_Attack(void* self, void* target);
+extern void cSPCreatureBase_PlayIdleAnimation(void* self);
+extern uint32_t FUN_00d998d0_s00db_ab60(void* a, uint32_t id);
+extern uint32_t FUN_00bc2240(uint32_t id, void* a, void* b, void* c);
+extern void     FUN_00bc23d0(void* p, void* a, void* b, void* c);
+extern uint32_t FUN_00da6270_s00db_ab60(void* a, int b);                  // 0x00da6270 anim helper
+// ---- items of slice s00dbab60 end
+
 cHealOther* cHealOther::Assign(const cHealOther* other)
 {
-    bool argNeg = TagIsNegative(other->mTag);
+    // a signed source tag says "hand over an unowned payload"
+    uint8_t argNeg = TagIsNegative(other->mTag);
     if (argNeg) {
         if (!TagIsNegative(mTag)) {
-            ((void (__thiscall*)(cHealOtherData_s00db_a2f0*, int))((void**)mData.mpVtable)[0])(&mData, 0);
+            mData.Reset(0);
             mTag = other->mTag;
             return this;
         }
     }
-    if (!argNeg) {
-        if (TagIsNegative(mTag))
-            mData.Copy(&other->mData);
-        else
-            mData = other->mData;
-    }
+    if (TagIsNegative(mTag))
+        mData.Copy(&other->mData);
+    else
+        mData = other->mData;
     mTag = other->mTag;
     return this;
 }
@@ -13505,8 +13518,7 @@ extern void cSPCreatureBase_PlayIdleAnimation(void* self);
 extern uint32_t FUN_00d998d0_s00db_ab60(void* a, uint32_t id);
 extern uint32_t FUN_00bc2240(uint32_t id, void* a, void* b, void* c);
 extern void     FUN_00bc23d0(void* p, void* a, void* b, void* c);
-extern uint32_t FUN_00da6270_s00db_ab60(void* a, int b);                  // 0x00da6270 anim helper
-// ---- items of slice s00dbab60 end
+extern uint32_t FUN_00da6270_s00db_ab60(void* a, int b);
 
 // @ 0x00dbaa40
 Action* PickAction(PickContext* ctx)

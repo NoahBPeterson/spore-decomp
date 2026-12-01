@@ -503,7 +503,6 @@ int ListOwner0c::InsertAt(int idx, RefObject* value)
 {
     RefVec* v = (RefVec*)(mpList + idx * 0x14);
     int n = (int)(v->e - v->b);
-    RefObject* val = value;
     if (value != 0)
         ++value->mnRefCount;
     if (v->e < v->cap) {
@@ -515,14 +514,14 @@ int ListOwner0c::InsertAt(int idx, RefObject* value)
                 ++value->mnRefCount;
         }
     } else {
-        v->insert(v->e, &val);
+        v->insert(v->e, &value);
     }
-    if (val != 0) {
-        int rc = val->mnRefCount - 1;
-        val->mnRefCount = rc;
+    if (value != 0) {
+        int rc = value->mnRefCount + -1;
+        value->mnRefCount = rc;
         if (rc == 0) {
-            val->mnRefCount = 1;
-            val->Release(1);
+            value->mnRefCount = 1;
+            value->Release(1);
         }
     }
     return n;
@@ -535,7 +534,6 @@ int ListOwner20::InsertAt(int idx, RefObject* value)
 {
     RefVec* v = (RefVec*)(mpList + idx * 0x14);
     int n = (int)(v->e - v->b);
-    RefObject* val = value;
     if (value != 0)
         ++value->mnRefCount;
     if (v->e < v->cap) {
@@ -547,14 +545,14 @@ int ListOwner20::InsertAt(int idx, RefObject* value)
                 ++value->mnRefCount;
         }
     } else {
-        v->insert(v->e, &val);
+        v->insert(v->e, &value);
     }
-    if (val != 0) {
-        int rc = val->mnRefCount - 1;
-        val->mnRefCount = rc;
+    if (value != 0) {
+        int rc = value->mnRefCount + -1;
+        value->mnRefCount = rc;
         if (rc == 0) {
-            val->mnRefCount = 1;
-            val->Release(1);
+            value->mnRefCount = 1;
+            value->Release(1);
         }
     }
     return n;

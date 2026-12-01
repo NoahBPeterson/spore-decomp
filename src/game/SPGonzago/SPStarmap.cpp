@@ -137,7 +137,8 @@ virtual void q14();
   virtual void q18();
   virtual void End();                         // +0x1c
   virtual SeqStream* Stream();                // +0x20
-  virtual void* ReadItem();                   // +0x28
+  virtual void q24();
+  virtual void ReadItem(uint32_t type, void** out, int a); // +0x28
 };
 class cStarRecord;
 template <typename T>
@@ -1243,8 +1244,9 @@ uint32_t* cStarMap_s0104_4360::FindNode(int key)
     RBNode_s0104_4360* node = mTree.mpRoot;
     if (node != end) {
         do {
+            uint32_t* value = &node->mValue;
             if (key == (int)node->mKey)
-                return &node->mValue;
+                return value;
             node = RBTreeIncrement_s0104_4360(node);
         } while (node != end);
     }
@@ -1323,19 +1325,19 @@ void cStarMap_s0104_4360::SyncEntryFlags(char enable)
 namespace SP {
 void __cdecl SerializeFlagGrid(cIOStream* stream, const cFlagGrid* grid)
 {
-    int rows = (((int)grid->mpLastRowEnd - (int)grid->mpRowBase) >> 2) - 1;
     int cols = ((int)grid->mpEnd - (int)grid->mpEndCap) >> 2;
-    int width = ((int)grid->mpRowEnd - (int)grid->mpBegin) >> 2;
-    uint32_t index = (uint32_t)(rows * 0x40 + cols + width);
     cSink* sink = stream->GetSink();
     void* out = sink->GetStream();
+    int rows = (((int)grid->mpLastRowEnd - (int)grid->mpRowBase) >> 2) - 1;
+    int width = ((int)grid->mpRowEnd - (int)grid->mpBegin) >> 2;
+    uint32_t index = (uint32_t)(rows * 0x40 + cols + width);
     WriteUint32(out, &index, 1, 0);
 
     int* it = grid->mpBegin;
     int* rowEnd = grid->mpRowEnd;
     int** rowBase = grid->mpRowBase;
-    int* last = grid->mpEnd;
-    while (it != last) {
+    int* end = grid->mpEnd;
+    while (it != end) {
         void* value = 0;
         if (*it)
             value = ((cFlagEntry*)*it)->GetName(&gEntryName);
@@ -1349,8 +1351,7 @@ void __cdecl SerializeFlagGrid(cIOStream* stream, const cFlagGrid* grid)
     }
     ((void (__thiscall*)(cIOStream*))((void**)stream->mpVtable)[0x1c / 4])(stream);
 }
-}  // namespace SP
-
+}
 // @ 0x01044f30
 namespace SP {
 bool __cdecl ForEachFlagEntry(void* stream, const cFlagGrid* grid)
@@ -1543,21 +1544,24 @@ void FUN_01045370(Deque64<cStarRecord*>* d, cStarRecord** value)
 // @ 0x010453f0
 void FUN_010453f0(SeqReader* reader, Deque64<cStarRecord*>* d)
 {
+  Deque64<cStarRecord*>& q = *d;
   DequeClear(d);
-
-  uint32_t count = 0;
-  SeqStream* stream = reader->Stream();
-  EA_IO_ReadInt32(stream->Handle(), &count, 1, 0);
+  uint32_t& count = (uint32_t&)d;
+  count = 0;
+  void* handle = reader->Stream()->Handle();
+  EA_IO_ReadInt32(handle, &count, 1, 0);
 
   for (uint32_t i = 0; i < count; ++i) {
-    cStarRecord* rec = (cStarRecord*)reader->ReadItem();
-    if (d->mItEnd.mpCurrent + 1 == d->mItEnd.mpEnd) {
-      FUN_01045370(d, &rec);
-    } else {
-      cStarRecord** slot = d->mItEnd.mpCurrent;
-      d->mItEnd.mpCurrent = slot + 1;
+    cStarRecord* rec;
+    reader->ReadItem(0x3e4353b, (void**)&rec, 0);
+    cStarRecord** slot = q.mItEnd.mpCurrent;
+    cStarRecord** next = slot + 1;
+    if (next != q.mItEnd.mpEnd) {
+      q.mItEnd.mpCurrent = next;
       if (slot != 0)
         *slot = rec;
+    } else {
+      q.FUN_01045370((cStarRecord***)&rec);
     }
   }
   reader->End();

@@ -81,3 +81,4 @@
 ../src/game/SPGonzago/SPMission.cpp  ?RemoveToolVector194@cSPMission_s00c4_5860@@QAEXXZ  00c46160  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?AsInterface@cSPMissionBase@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  00c63aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetMessageVector@cSPMission_s00c4_5860@@QAEPAUKey12@@PAU2@@Z  00c45ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?FUN_00c49f90@cSPMission_s00c4_98e0@@QAEXXZ  00c49f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

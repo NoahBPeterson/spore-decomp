@@ -689,12 +689,10 @@ wchar_t* SkipComponent(wchar_t* first, wchar_t* last)
 wchar_t* SkipComponentBack(wchar_t* first, wchar_t* last)
 {
     if (last == g_pNullStr) {
-        wchar_t c = *first;
-        last = first;
-        while (c != 0) {
-            ++last;
-            c = *last;
-        }
+        wchar_t* p = first;
+        while (*p != 0)
+            ++p;
+        last = p;
     }
     if (first < last) {
         if (last[-1] == L'\\' || last[-1] == L'/')

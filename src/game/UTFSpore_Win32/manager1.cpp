@@ -477,34 +477,35 @@ bool EA::Sockets::Manager::CloseManualDialup()
 // @ 0x0094cc00
 bool EA::Sockets::Manager::GetDialupEntries(char (*const entries)[32], unsigned int& count)
 {
-    unsigned int n = count;
-    for (unsigned int i = 0; i < n; ++i)
+    unsigned int cb = 0x214;
+    unsigned int cEntries = 1;
+    bool ok = false;
+    unsigned int numEntries = 0;
+
+    for (unsigned int i = 0; i < count; ++i)
         entries[i][0] = 0;
 
-    unsigned int numEntries = 0;
     if (mRASData.mpRasEnumEntries == 0) {
         count = 0;
         return false;
     }
 
-    unsigned int cb = 0x214;
-    void* buf = GlobalAlloc(0x40, 0x214);
+    void* buf = GlobalAlloc(0x40, cb);
     if (buf == 0) {
         count = numEntries;
         return false;
     }
     *(unsigned int*)buf = 0x214;
-    unsigned int r = ((RasEnumEntries_t)mRASData.mpRasEnumEntries)(0, 0, buf, &cb, &numEntries);
+    unsigned int r = ((RasEnumEntries_t)mRASData.mpRasEnumEntries)(0, 0, buf, &cb, &cEntries);
     if (r == 0x25b) {
         GlobalFree(buf);
         buf = GlobalAlloc(0x40, cb);
         *(unsigned int*)buf = 0x214;
     }
-    r = ((RasEnumEntries_t)mRASData.mpRasEnumEntries)(0, 0, buf, &cb, &numEntries);
-    bool ok;
+    r = ((RasEnumEntries_t)mRASData.mpRasEnumEntries)(0, 0, buf, &cb, &cEntries);
     if (r == 0) {
         char* src = (char*)buf + 4;
-        for (unsigned int i = 0; i < cb; ++i, src += 0x214) {
+        for (unsigned int i = 0; i < cEntries; ++i, src += 0x214) {
             if (i >= count)
                 break;
             strncpy(entries[i], src, 0x20);
@@ -512,8 +513,6 @@ bool EA::Sockets::Manager::GetDialupEntries(char (*const entries)[32], unsigned 
             entries[i][31] = 0;
         }
         ok = true;
-    } else {
-        ok = false;
     }
     GlobalFree(buf);
     count = numEntries;

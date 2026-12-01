@@ -616,7 +616,7 @@ void TwoArrayOwner::Free()
 // @ 0x00ba8280  RB-tree serializer.
 // ===========================================================================
 bool EA_IO_WriteUint32(void* writer, const uint* v, uint n, int f); // 0x0093aa70
-void FUN_00692e50(void* p);                                          // 0x00692e50
+unsigned char FUN_00692e50(void* io, void* range);                     // 0x00692e50
 
 // A stream adapter: +0x1c flush, +0x20 acquire-writer, whose +0x18 gets a buffer.
 struct StreamIfc {
@@ -638,7 +638,18 @@ struct WriterIfc {
     virtual void  v0c();
     virtual void  v10();
     virtual void  v14();
-    virtual void* At18(void* arg = 0);      // +0x18
+    virtual void* At18(void* arg);          // +0x18
+};
+
+// The same slot on the writer obtained for the top-level value takes no argument.
+struct BufIfc {
+    virtual void  v00();
+    virtual void  v04();
+    virtual void  v08();
+    virtual void  v0c();
+    virtual void  v10();
+    virtual void  v14();
+    virtual void* Buf18();                  // +0x18
 };
 
 // (see above) @ 0x00ba8280
@@ -646,20 +657,20 @@ void SerializeRBTree(StreamIfc* self, char* tree)
 {
     uint v = *(uint*)(tree + 0x14);
     void* w = self->AcquireWriter();
-    void* buf = ((void* (*)(void*))(*(void***)w)[0x18/4])(w);
+    void* buf = ((BufIfc*)w)->Buf18();
     EA_IO_WriteUint32(buf, &v, 1, 0);
 
     for (RBNode* n = *(RBNode**)(tree + 8);
          n != (RBNode*)(tree + 4);
          n = RBTreeIncrement(n)) {
         void* w1 = self->AcquireWriter();
-        FUN_00692e50(((WriterIfc*)w1)->At18((char*)n + 0x10));
+        FUN_00692e50(((BufIfc*)w1)->Buf18(), (char*)n + 0x10);
         self->Flush();
 
         void* w2 = self->AcquireWriter();
-        uint v2 = *(uint*)((char*)n + 0x20);
-        void* buf2 = ((void* (*)(void*))(*(void***)w2)[0x18/4])(w2);
-        EA_IO_WriteUint32(buf2, &v2, 1, 0);
+        v = *(uint*)((char*)n + 0x20);
+        void* buf2 = ((BufIfc*)w2)->Buf18();
+        EA_IO_WriteUint32(buf2, &v, 1, 0);
         self->Flush();
     }
     self->Flush();

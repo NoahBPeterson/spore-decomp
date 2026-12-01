@@ -447,6 +447,7 @@ struct SlotMap {
 extern "C" void  ReadBool(void* stream, int value);                       // 0x93ac80
 extern "C" void  WriteBool3(void* stream, void* pValue, int one);         // 0x93a9a0
 extern "C" void  WriteUint32(void* stream, void* pValue, int one, int zero); // 0x93aa70
+extern "C" int   WriteUint32v(void* stream, void* pValue, int one, int zero); // 0x93aa70, result ignored
 extern "C" void  FUN_00693890(void* a, int b);                            // 0x693890
 extern "C" void  FUN_00692e50(void* a, int b);                            // 0x692e50
 struct Stream {
@@ -634,6 +635,9 @@ static void* vc(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
 void  __cdecl FUN_00f47380(void* p);            // 0x00f47380 free
 void  __cdecl FUN_00829110(void* a, void* b, void* c, void* d, void* e);
 struct VecObj {                       // EASTL vector header {begin, end, capacity}
+  int* mpBegin;
+  int* mpEnd;
+  int* mpCapacityEnd;
   void FUN_00b93c60(uint n, void* p); // 0x00b93c60
 };
 struct SortValue {                       // 3-float heap sort key
@@ -688,7 +692,11 @@ struct HashTable {
     void FUN_007c3990(HTIter* out, const HTPair* pair, int hint); // 0x007c3990 (thiscall, ret 0xc)
 };
 struct GameCreature { void FUN_00aca360(void* other); };       // 0x00aca360 (thiscall, ret 4)
-struct VecCopyStub { int* FUN_00aca970(int* src); };
+struct VecCopyStub {                  // {value, vector}
+  int* mValue;
+  VecObj mVec;
+  int* FUN_00aca970(int* src);
+};
 struct FourVecDtorStub { void* FUN_00acb150(uchar flags); };
 // ---- items of slice s00ac9f70 end
 
@@ -905,9 +913,17 @@ struct XC_s00ac_c140 {
     void* FUN_00c0bc00();
     void  FUN_00a05270();
 };
+struct Elem_s00acc700 { int x, y, z; float d, e; };   // 0x14-byte element
+struct Vec_s00acc700 {
+    uchar* mpBegin;                // +0x20
+    uchar* mpEnd;                  // +0x24
+    uchar* mpCap;                  // +0x28
+};
 struct VO_s00ac_c140 {
     int* v;                        // +0x00
-    uchar  mPad04[0x84];           // +0x04
+    uchar  mPad04[0x1c];           // +0x04
+    Vec_s00acc700 mVec;            // +0x20
+    uchar  mPad2c[0x5c];           // +0x2c
     MapNode* mpMapBegin;           // +0x88
     MapNode* mpMapEnd;             // +0x8c
     uchar  mPad90[0x0c];           // +0x90
@@ -1261,16 +1277,16 @@ void ThiscallStub::FUN_00ac0bb0(void** out)
 {
     CargoItem* src = (CargoItem*)this;
     CargoItem* p = (CargoItem*)operator_new(0x80, STR_1459d0c, 0, 0, 0, 0);
-    CargoItem* result = 0;
     if (p != 0) {
         FUN_00ac0b00(p);
         ((ThiscallStub*)p)->FUN_00c870b0(src);
         if (p != src)
             p->mpSpeciesProfile = src->mpSpeciesProfile;
         ((void(__fastcall*)(void*))(*(void***)p)[1])(p);
-        result = p;
+        *out = p;
+    } else {
+        *out = 0;
     }
-    *out = result;
 }
 
 // @ 0x00ac0c30
@@ -1458,7 +1474,7 @@ float* FUN_00ac8f00(float* out, int* p, int a, float p4, float p5)
     if (p) {
         char ok = (*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, a, (void**)&p);
         if (ok) {
-            short t = *(short*)((char*)p + 0x12);
+            unsigned short t = *(unsigned short*)((char*)p + 0x12);
             if (t != 0x30 && t != 0x10) {
                 float* q = (float*)FUN_006bb5d0();
                 out[0] = q[0];
@@ -1470,10 +1486,11 @@ float* FUN_00ac8f00(float* out, int* p, int a, float p4, float p5)
                 out[0] = q[0];
                 out[1] = q[1];
                 return out;
+            } else {
+                float* q = (float*)((t != 0 ? -1 : 0) & (int)p);
+                out[0] = q[0];
+                out[1] = q[1];
             }
-            float* q = (float*)((t != 0 ? -1 : 0) & (int)p);
-            out[0] = q[0];
-            out[1] = q[1];
             return out;
         }
     }
@@ -1503,21 +1520,26 @@ int FUN_00ac8fa0(int* p, int a, int b)
 }
 
 // @ 0x00ac9040
-void FUN_00ac9040(int* self, int* arr)
+struct SP_cVarListSerializer { uchar mBytes[0xa14]; };
+void FUN_00ac9040(int* self, int** arr)
 {
-    int count = (arr[1] - arr[0]) >> 5;
+    int* first = arr[0];
+    int* last = arr[1];
+    int count = ((char*)last - (char*)first) >> 5;
     int* q = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
-    WriteUint32((void*)(*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q), &count, 1, 0);
-    int* end = (int*)arr[1];
-    for (int* it = (int*)arr[0]; it != end; it += 8) {
-        int v = *it;
-        q = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
-        WriteUint32((void*)(*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q), &v, 1, 0);
+    void* stream = (*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q);
+    WriteUint32v(stream, &count, 1, 0);
+    int* it = first;
+    while (it != last) {
+        int* q2 = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
+        void* stream2 = (*(void* (__thiscall**)(int*))((char*)VT(q2) + 0x18))(q2);
+        WriteUint32v(stream2, it, 1, 0);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
-        char srl[0xa14];
-        SP_cVarListSerializer_ctor(srl, it + 1, (void*)0x1566000, 0x1a80d26);
-        SP_cVarListSerializer_Serialize(srl, self);
+        SP_cVarListSerializer srl;
+        SP_cVarListSerializer_ctor(&srl, (uchar*)it + 4, (void*)g_1566000, 0x1a80d26);
+        SP_cVarListSerializer_Serialize(&srl, self);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
+        it += 8;
     }
     (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
 }
@@ -2061,20 +2083,37 @@ int* FUN_00aca1f0(int* begin, int* end, int* key)
 }
 
 // @ 0x00aca2f0
+struct Elem_s00aca2f0 { virtual void Destroy(int flags); int a, b; };
+struct Vec_s00aca2f0 {
+    Elem_s00aca2f0* mpBegin;               // +0x0c
+    Elem_s00aca2f0* mpEnd;                 // +0x10
+    int f14, f18, f1c;
+};
+struct Rec_s00aca2f0 {
+    int f0;
+    void* vt;                              // +0x04
+    int f8;
+    Vec_s00aca2f0 mVec;                    // +0x0c
+};
 int FUN_00aca2f0(uchar* p, uchar* end, int out)
 {
-    for (; p != end; p += 0x20) {
-        *(void**)(p + 4) = (void*)0x145a164;
-        uchar* b = *(uchar**)(p + 0xc);
-        uchar* e2 = *(uchar**)(p + 0x10);
-        for (; b < e2; b += 0xc) {
-            void* o = *(void**)b;
-            ((void (__thiscall*)(void*, int))vc(o, 0))(o, 0);
-        }
-        uchar* base = *(uchar**)(p + 0xc);
-        if (base && *(int*)(base - 4) != 0)
-            operator_delete(base);
-        out += 0x20;
+    if (p != end) {
+        Vec_s00aca2f0* v = &((Rec_s00aca2f0*)p)->mVec;
+        do {
+            Rec_s00aca2f0* q = (Rec_s00aca2f0*)((char*)v - 0xc);
+            q->vt = g_145a164;
+            _ReadWriteBarrier();
+            Elem_s00aca2f0* e2 = v->mpEnd;
+            Elem_s00aca2f0* b = v->mpBegin;
+            for (; b < e2; ++b)
+                b->Destroy(0);
+            uchar* base = (uchar*)v->mpBegin;
+            if (base && *(int*)(base - 4) != 0)
+                operator_delete(base);
+            out += 0x20;
+            p += 0x20;
+            v = (Vec_s00aca2f0*)((char*)v + 0x20);
+        } while (p != end);
     }
     return out;
 }
@@ -2241,13 +2280,12 @@ void FUN_00aca730(void* obj, int* vec)
 }
 
 // @ 0x00aca7b0
-struct Elem_s00aca7b0 { virtual void Destroy(int flags); int a, b; };
 struct Rec_s00aca7b0 {
     int f0;
     void* vt;                       // +0x04
     int f8;
-    Elem_s00aca7b0* mpBegin;        // +0x0c
-    Elem_s00aca7b0* mpEnd;          // +0x10
+    Elem_s00aca2f0* mpBegin;        // +0x0c
+    Elem_s00aca2f0* mpEnd;          // +0x10
     int f14, f18, f1c;
 };
 void __stdcall FUN_00aca7b0(uchar* first, uchar* last)
@@ -2257,8 +2295,8 @@ void __stdcall FUN_00aca7b0(uchar* first, uchar* last)
     for (; p < end; ++p) {
         p->vt = g_145a164;
         _ReadWriteBarrier();
-        Elem_s00aca7b0* e2 = p->mpEnd;
-        Elem_s00aca7b0* b = p->mpBegin;
+        Elem_s00aca2f0* e2 = p->mpEnd;
+        Elem_s00aca2f0* b = p->mpBegin;
         for (; b < e2; ++b)
             b->Destroy(0);
         uchar* base = (uchar*)p->mpBegin;
@@ -2286,15 +2324,15 @@ void __stdcall FUN_00aca820(int* p, int* end)
 // @ 0x00aca970
 int* VecCopyStub::FUN_00aca970(int* src)
 {
-    int* obj = (int*)this;
     void* o = *(void**)src;
-    *obj = (int)o;
+    mValue = (int*)o;
     if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
-    ((VecObj*)((char*)this + 4))->FUN_00b93c60((src[2] - src[1]) >> 2, src + 4);
-    int* ret = 0;
-    FUN_00829110(&ret, (void*)src[1], (void*)src[2], (void*)obj[1], (void*)src);
-    obj[2] = (int)ret;
-    return obj;
+    VecObj* v = &mVec;
+    v->FUN_00b93c60((src[2] - src[1]) >> 2, src + 4);
+    int* ret;
+    FUN_00829110(&ret, (void*)src[1], (void*)src[2], (void*)v->mpBegin, (void*)src);
+    v->mpEnd = ret;
+    return (int*)this;
 }
 
 // @ 0x00acaab0
@@ -3060,20 +3098,21 @@ void VO_s00ac_c140::FUN_00acc610(void* p)
 // @ 0x00acc700
 void VO_s00ac_c140::FUN_00acc700(void* p, float a, float b)
 {
-    int* v = (int*)this;
-    uchar* cur = (uchar*)v[9];
-    if (cur < (uchar*)v[10]) {
-        v[9] = (int)(cur + 0x14);
+    Elem_s00acc700* cur = (Elem_s00acc700*)mVec.mpEnd;
+    Vec_s00acc700* v = &mVec;
+    if (cur < (Elem_s00acc700*)v->mpCap) {
+        v->mpEnd = (uchar*)(cur + 1);
     } else {
-        uchar local[0x14];
-        ((XC_s00ac_c140*)(v + 8))->FUN_00acb680(cur, local);
+        Elem_s00acc700 local;
+        ((XC_s00ac_c140*)v)->FUN_00acb680((uchar*)cur, &local);
     }
-    uchar* e = (uchar*)(*(int*)((uchar*)this + 0x24) - 0x14);
-    *(int*)e = *(int*)p;
-    *(int*)(e + 4) = *(int*)((uchar*)p + 4);
-    *(int*)(e + 8) = *(int*)((uchar*)p + 8);
-    *(float*)(e + 0xc) = a * a;
-    *(float*)(e + 0x10) = b * b;
+    Elem_s00acc700* e = (Elem_s00acc700*)mVec.mpEnd - 1;
+    int* src = (int*)p;
+    e->x = src[0];
+    e->y = src[1];
+    e->z = src[2];
+    e->d = a * a;
+    e->e = b * b;
 }
 
 // @ 0x00acc770

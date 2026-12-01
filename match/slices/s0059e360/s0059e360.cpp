@@ -3,6 +3,7 @@
 // Module flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast (no /EHsc).
 // cSPEditorVerbIconData / vector helpers (an x87 module) live in s0059e360_b.cpp.
 #include "types.h"
+#include "sse_helpers.h"
 #include <xmmintrin.h>
 
 typedef unsigned int size_t;
@@ -192,10 +193,7 @@ extern const float kComplexityCostScale;   // 0x01470F1C
 
 inline int CeilToInt(float f)
 {
-    int i = _mm_cvt_ss2si(_mm_load_ss(&f));
-    if ((float)i < f)
-        i = i + 1;
-    return i;
+    return SseCeilToInt(f);
 }
 
 
@@ -320,14 +318,14 @@ bool cSPEditorAppEconomy::CanAfford(int type, int amount)
 bool cSPEditorAppEconomy::CanAffordBlock(cSPEditorBlock* block)
 {
     int multiplier = 2;
-    if ((block->mFlags >> 7) & 1)
+    if (((block->mFlags >> 7) & 1) != 0)
         multiplier = 1;
     if (CanAfford(0, block->mCost) &&
         CanAfford(1, block->mCost1 * multiplier) &&
         CanAfford(2, block->mCost2 * multiplier) &&
         CanAfford(4, CeilToInt((float)multiplier * block->mComplexity))) {
         if (block->mCost3Type == 2 || CanAfford(3, multiplier))
-            return CanAfford(5, multiplier);
+            return CanAfford(5, multiplier) != 0;
     }
     return false;
 }
@@ -434,8 +432,10 @@ void cSPEditorAppEconomy::DeductBlockPileValue(cSPEditorBlock* block, int mode)
         BlockVector blocks;
         GetBlockPile(block, &blocks, 0);
         blocks.push_back(block);
-        for (size_t i = 0; i < blocks.size(); i++)
-            DeductBlockValue(blocks[i]);
+        for (size_t i = 0; i < blocks.size(); i++) {
+            cSPEditorBlock* b = blocks[i];
+            DeductBlockValue(b);
+        }
     }
 }
 

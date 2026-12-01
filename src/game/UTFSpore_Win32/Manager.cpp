@@ -154,6 +154,17 @@ struct RbNode {
     RbNode* mpNodeParent;   // +0x08
     uint32 mnColor;         // +0x0c
 };
+struct RbNotificationNode : RbNode {
+    void (__cdecl *mpFunction)(int, void*, void*);            // +0x10
+    void* mpContext;                                          // +0x14
+    EA::ResourceMan::KeyFilter_s008d_e020* mpKeyFilter;       // +0x18
+};
+
+// Virtual view of a key filter (slot 1, +0x04, is the accept test).
+struct KeyFilterVtable {
+    virtual void Slot0();
+    virtual bool Accept(void* pKey);                          // +0x04
+};
 }
 namespace eastl_shim {
 struct IAllocatorV {
@@ -289,6 +300,20 @@ struct DbObj {                        // slots used: 13 (+0x34), 16 (+0x40)
 };
 }
 }
+
+// Virtual view of the manager's vtable up to FindDatabase (slot 22, +0x58).
+struct ManagerVtableView {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03();
+    virtual void Slot04(); virtual void Slot05(); virtual void Slot06(); virtual void Slot07();
+    virtual void Slot08(); virtual void Slot09(); virtual void Slot10(); virtual void Slot11();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
+    virtual void Slot16(); virtual void Slot17();
+    virtual void* FindFactory(uint32 nKey, int a);  // +0x48
+    virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21();
+    virtual void* FindDatabase(void* pKey);   // +0x58
+};
+
 struct Vec8 {
     AutoRefObj* mpBegin;    // +0x00
     AutoRefObj* mpEnd;      // +0x04
@@ -1046,19 +1071,21 @@ void HashBase::DoRehash1(uint32 n)
     size_t size = n * 4;
     void** pNew = (void**)mpAllocator->Allocate(size + 4, 0, mpName);
     memset(pNew, 0, size);
-    *(uint32*)((char*)pNew + size) = 0xffffffff;
+    ((uint32*)pNew)[n] = 0xffffffff;
     for (uint32 i = 0; i < mnBucketCount; ++i) {
         char* node;
         while ((node = (char*)mpBucketArray[i]) != 0) {
             uint32 hash = *(uint32*)node;
-            mpBucketArray[i] = *(void**)(node + 8);
-            *(void**)(node + 8) = pNew[hash % n];
-            pNew[hash % n] = node;
+            uint32 idx  = hash % n;
+            void*  next = *(void**)(node + 8);
+            mpBucketArray[i] = next;
+            *(void**)(node + 8) = pNew[idx];
+            pNew[idx] = node;
         }
     }
     if (mnBucketCount > 1) mpAllocator->Deallocate(mpBucketArray, mnBucketCount * 4 + 4);
-    mpBucketArray = pNew;
     mnBucketCount = n;
+    mpBucketArray = pNew;
 }
 
 // @ 0x008de5e0
@@ -1067,19 +1094,21 @@ void HashBase::DoRehash2(uint32 n)
     size_t size = n * 4;
     void** pNew = (void**)mpAllocator->Allocate(size + 4, 0, mpName);
     memset(pNew, 0, size);
-    *(uint32*)((char*)pNew + size) = 0xffffffff;
+    ((uint32*)pNew)[n] = 0xffffffff;
     for (uint32 i = 0; i < mnBucketCount; ++i) {
         char* node;
         while ((node = (char*)mpBucketArray[i]) != 0) {
             uint32 hash = *(uint32*)node;
-            mpBucketArray[i] = *(void**)(node + 0x14);
-            *(void**)(node + 0x14) = pNew[hash % n];
-            pNew[hash % n] = node;
+            uint32 idx  = hash % n;
+            void*  next = *(void**)(node + 0x14);
+            mpBucketArray[i] = next;
+            *(void**)(node + 0x14) = pNew[idx];
+            pNew[idx] = node;
         }
     }
     if (mnBucketCount > 1) mpAllocator->Deallocate(mpBucketArray, mnBucketCount * 4 + 4);
-    mpBucketArray = pNew;
     mnBucketCount = n;
+    mpBucketArray = pNew;
 }
 
 // @ 0x008de690
@@ -1088,19 +1117,21 @@ void HashBase::DoRehash3(uint32 n)
     size_t size = n * 4;
     void** pNew = (void**)mpAllocator->Allocate(size + 4, 0, mpName);
     memset(pNew, 0, size);
-    *(uint32*)((char*)pNew + size) = 0xffffffff;
+    ((uint32*)pNew)[n] = 0xffffffff;
     for (uint32 i = 0; i < mnBucketCount; ++i) {
         char* node;
         while ((node = (char*)mpBucketArray[i]) != 0) {
             uint32 hash = *(uint32*)(node + 8) ^ *(uint32*)node;
-            mpBucketArray[i] = *(void**)(node + 0x1c);
-            *(void**)(node + 0x1c) = pNew[hash % n];
-            pNew[hash % n] = node;
+            uint32 idx  = hash % n;
+            void*  next = *(void**)(node + 0x1c);
+            mpBucketArray[i] = next;
+            *(void**)(node + 0x1c) = pNew[idx];
+            pNew[idx] = node;
         }
     }
     if (mnBucketCount > 1) mpAllocator->Deallocate(mpBucketArray, mnBucketCount * 4 + 4);
-    mpBucketArray = pNew;
     mnBucketCount = n;
+    mpBucketArray = pNew;
 }
 
 // 0x008de7f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008de7f0/s008de7f0.cpp
@@ -1261,15 +1292,13 @@ char EA::ResourceMan::Manager_s008d_e020::Fn8dead0(void* pArg2, int a3, void* pA
             k.v2 = *(uint32*)((char*)pArg2 + 0x10);
         }
         EA::ResourceMan::DbObj* db = (EA::ResourceMan::DbObj*)pArg4;
-        EA::ResourceMan::ResObj* res = (EA::ResourceMan::ResObj*)pArg5;
         if (!db) {
-            typedef EA::ResourceMan::DbObj* (__thiscall *Fn)(void*, EA::ResourceMan::Key3*);
-            db = ((Fn)(*(void***)this)[0x58 / 4])(this, &k);
+            db = (EA::ResourceMan::DbObj*)((ManagerVtableView*)this)->FindDatabase(&k);
         }
         if (db) {
+            EA::ResourceMan::ResObj* res = (EA::ResourceMan::ResObj*)pArg5;
             if (!res) {
-                typedef EA::ResourceMan::ResObj* (__thiscall *Fn)(void*, uint32, int);
-                res = ((Fn)(*(void***)this)[0x48 / 4])(this, k.v1, -1);
+                res = (EA::ResourceMan::ResObj*)((ManagerVtableView*)this)->FindFactory(k.v1, -1);
             }
             if (res) {
                 EA::ResourceMan::ResObj* tmp = 0;
@@ -1294,13 +1323,13 @@ void EA::ResourceMan::Manager::DoDatabaseChanged(EA::ResourceMan::Database * a, 
     if (pSet->mnSize == 0) return;
     DbNode* n = *(DbNode**)mDatabaseArray;
     if (!n) return;
-    while ((int)n->mpObject != a_v) {
+    while (n && n->mpObject != a)
         n = n->mpNext;
-        if (!n) return;
-    }
+    if (!n) return;
     eastl_shim::RbNode* pAnchor = &pSet->mAnchor;
-    eastl_shim::RbNode* node = pSet->mAnchor.mpNodeLeft;
-    if (node == pAnchor) return;
+    eastl_shim::RbNotificationNode* node =
+        (eastl_shim::RbNotificationNode*)pSet->mAnchor.mpNodeLeft;
+    if (node == (eastl_shim::RbNode*)pAnchor) return;
 
     int* p = (int*)pList;
     do {
@@ -1308,24 +1337,16 @@ void EA::ResourceMan::Manager::DoDatabaseChanged(EA::ResourceMan::Database * a, 
         int* end = (int*)p[1];
         for (; begin != end; begin += 3) {
             void* item = begin;
-            void** vt = *(void***)this;
-            typedef int (__thiscall *Fn58)(void*, void*);
-            int r = ((Fn58)vt[0x58 / 4])(this, item);
+            int r = (int)(size_t)((ManagerVtableView*)this)->FindDatabase(item);
             if (r == 0 || r == a_v) {
-                void* kf = *(void**)((char*)node + 0x18);
-                if (kf) {
-                    void** kvt = *(void***)kf;
-                    typedef char (__thiscall *KfFn)(void*, void*);
-                    if (!((KfFn)kvt[1])(kf, item)) continue;
+                if (node->mpKeyFilter) {
+                    if (!((eastl_shim::KeyFilterVtable*)node->mpKeyFilter)->Accept(item)) continue;
                 }
-                void* ctx = *(void**)((char*)node + 0x14);
-                void* fn = *(void**)((char*)node + 0x10);
-                typedef void (__cdecl *Cb)(int, void*, void*);
-                ((Cb)fn)(a_v, item, ctx);
+                node->mpFunction(a_v, item, node->mpContext);
             }
         }
-        node = (eastl_shim::RbNode*)RBTreeIncrement_impl(node);
-    } while (node != pAnchor);
+        node = (eastl_shim::RbNotificationNode*)RBTreeIncrement_impl(node);
+    } while ((eastl_shim::RbNode*)node != pAnchor);
 }
 
 // @ 0x008decb0

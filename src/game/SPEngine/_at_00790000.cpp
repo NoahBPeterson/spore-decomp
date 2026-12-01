@@ -158,6 +158,10 @@ struct Rec16 {          // vertex/edge origin record
     float mT;
     Rec16(int sub, int a, int b, float t) : mSub(sub), mA(a), mB(b), mT(t) {}
 };
+struct Rec16Pair {      // copy-init form used where retail keeps both fields in registers
+    int   mSub;
+    int   mA;
+};
 struct Rec20 {          // 5-word group record
     int mA, mIdx, mLimit, mSize, mExtra;
 };

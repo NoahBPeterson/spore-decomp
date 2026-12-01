@@ -11,6 +11,7 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
+#include <new>
 
 // ---- items of slice s008eebb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -395,6 +396,7 @@ namespace EA {
 namespace XHTML {
 namespace Layout {
 void  __fastcall Scroll_BaseCtor(void* self, int, int);          // 0x0089d820
+struct ScrollBaseInit { void __thiscall Construct(int a); };    // 0x0089d820 (__thiscall ctor)
 }
 }
 }
@@ -416,7 +418,7 @@ class RenderingContext_s008e_dc30 { public:
     float    mY534;                         // +0x0534
     float    mX538;                         // +0x0538
     float    mY53c;                         // +0x053c
-    int      mVal540;                       // +0x0540
+    float    mVal540;                       // +0x0540
     float    mX544;                         // +0x0544
     float    mY548;                         // +0x0548
     float    mW54c;                         // +0x054c
@@ -453,23 +455,24 @@ template <typename T> inline const T& tmin_s008e_dc30(const T& a, const T& b) { 
 EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(void* scroll, const float* screenRect, const float* marginRect)
 {
     mpScroll00 = (EA::XHTML::Layout::ScrollInfo*)scroll;
-    EA::XHTML::Layout::Scroll_BaseCtor((char*)this + 4, 0, 0);
+    ((EA::XHTML::Layout::ScrollBaseInit*)((char*)this + 4))->Construct(0);
     mY534 = screenRect[0];
     mX538 = screenRect[1];
     mY53c = screenRect[2];
-    mVal540 = (int)screenRect[3];
+    mVal540 = screenRect[3];
     mX544 = marginRect[0];
     mY548 = marginRect[1];
     mW54c = marginRect[2];
     mH550 = marginRect[3];
+    _ReadWriteBarrier();
+    mMarginX554 = 0.0f;
+    mMarginY558 = 0.0f;
+    mExtra55c = 0.0f;
     mMax564 = 0;
     mVal568 = 0;
     mpFloatHead56c = 0;
     mPad570 = 0;
     mpInline574 = 0;
-    mMarginX554 = 0.0f;
-    mMarginY558 = 0.0f;
-    mExtra55c = 0.0f;
     mCount560 = -1;
 }
 
@@ -477,7 +480,7 @@ EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(void
 EA::XHTML::Layout::RenderingContext_s008e_dc30::RenderingContext_s008e_dc30(const EA::XHTML::Layout::RenderingContext_s008e_dc30& src)
 {
     mpScroll00 = src.mpScroll00;
-    EA::XHTML::Layout::Scroll_BaseCtor((char*)this + 4, 0, 0);
+    ((EA::XHTML::Layout::ScrollBaseInit*)((char*)this + 4))->Construct(0);
     mY534 = src.mY534;
     mX538 = src.mX538;
     mY53c = src.mY53c;
@@ -575,10 +578,14 @@ void EA::XHTML::Layout::RenderingContext::DrawImage2(float x, float y, float w, 
 {
     if (tex == 0)
         return;
-    float uv[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+    float uv[4];
     float rc[4];
     rc[0] = x + mfOffsetX;
     rc[1] = y + mfOffsetY;
+    uv[0] = 0.0f;
+    uv[1] = 0.0f;
+    uv[2] = 1.0f;
+    uv[3] = 1.0f;
     rc[2] = rc[0] + w;
     rc[3] = rc[1] + h;
     mpDC->DrawImage(rc, tex, uv);
@@ -590,11 +597,12 @@ EA::Text::RectSetExt* EA::Text::RectSetExt::Init(const EA::Text::RectAlloc& pool
     mAnchor = EA::Text::RectNode();
     mnSize = 0;
     void* pMemory = pool.mpHead;
-    mAlloc.mpHead = 0;
-    mAlloc.init(pMemory, 0x80, 0x20, 4, 0);
-    mAlloc.mpPoolBegin = pMemory;
-    mAlloc.mnNodeSize = 0x20;
-    mAlloc.mpPoolEnd = (char*)pMemory + 0x80;
+    EA::Text::RectAlloc& alloc = mAlloc;
+    alloc.mpHead = 0;
+    alloc.init(pMemory, 0x80, 0x20, 4, 0);
+    alloc.mpPoolBegin = pMemory;
+    alloc.mnNodeSize = 0x20;
+    alloc.mpPoolEnd = (char*)pMemory + 0x80;
     mAnchor.mpLeft = &mAnchor;
     mAnchor.mpRight = &mAnchor;
     mAnchor.mpParent = 0;

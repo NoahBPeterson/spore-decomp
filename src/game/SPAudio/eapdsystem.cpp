@@ -1126,7 +1126,7 @@ NOINLINE bool FixedPool::Init(uint32_t nodeSize, int count, InitAllocator* a1, I
     }
     if (nodeSize >= 4) {
         mnNodeSize = nodeSize;
-        uint32_t total = mnNodeSize * (unsigned)count;
+        uint32_t total = nodeSize * (unsigned)count;
         mInitAllocator.mpCoreAllocator = a1->field4;
         mOverflowAllocator.mpCoreAllocator = a2->field4;
         char* begin = (char*)mInitAllocator.v08(total);

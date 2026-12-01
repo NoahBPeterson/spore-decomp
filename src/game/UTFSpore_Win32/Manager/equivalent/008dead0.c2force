@@ -1,0 +1,2 @@
+# 0x008dead0: c2's choices that make cl 15.00 build retail's bytes from Manager.cpp (tools/c2force/c2force.py)
+reg ?Fn8dead0@Manager_s008d_e020@ResourceMan@EA@@QAEDPAXH000@Z pArg6 ecx

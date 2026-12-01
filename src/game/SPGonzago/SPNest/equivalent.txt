@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPNest.cpp  ?CanSpawn@cNest_s00c6_a550@SP@@QAE_NXZ  00c6aa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?FUN_00c6ae70@SP@@YAPAPAXPAPAX00P6ADPAX@Z@Z  00c6ae70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

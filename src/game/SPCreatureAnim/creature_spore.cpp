@@ -1496,7 +1496,8 @@ struct creature_body_static_data_s009c_b3f0 {
 }
 namespace nSPCreatureAnim {
 struct body_static_vec {
-    creature_body_static_data_s009c_b3f0* mpBegin;         // +0x00
+    typedef creature_body_static_data_s009c_b3f0 elem_t;
+    elem_t* mpBegin;         // +0x00
     creature_body_static_data_s009c_b3f0* mpEnd;           // +0x04
     creature_body_static_data_s009c_b3f0* mpCapacity;      // +0x08
 
@@ -2767,15 +2768,18 @@ void __cdecl FUN_009cb760(creature_instance_data_s009c_b3f0* self)
 namespace nSPCreatureAnim {
 void body_static_vec::resize(unsigned long n)
 {
+    unsigned char pad_fill[0x468];
+    pad_fill[0] = 0;
     if (n > (unsigned long)(mpEnd - mpBegin)) {
-        creature_body_static_data_s009c_b3f0 tmp;
-        FUN_009b3cd0(&tmp);
-        insert(mpEnd, n - (unsigned long)(mpEnd - mpBegin), &tmp);
+        uint32_t raw[0x11a];
+        FUN_009b3cd0(raw);
+        insert(mpEnd, n - (unsigned long)(mpEnd - mpBegin), (elem_t*)raw);
         return;
     }
-    creature_body_static_data_s009c_b3f0* p = mpBegin + n;
+    elem_t* p = mpBegin + n;
     FUN_009b4310(mpEnd, mpEnd, p);
     mpEnd -= mpEnd - p;
+    pad_fill[0] = 1;
 }
 }  // namespace nSPCreatureAnim
 
@@ -2897,14 +2901,17 @@ void FUN_009cbdb0(char* instance)
     if (index == -1)
         return;
     do {
-        if (best <= limit)
+        if (!(best > limit))
             return;
-        if ((best - prev) * DAT_0155123c <= limit - prev)
+        if (!((best - prev) * DAT_0155123c > limit - prev))
             return;
         creature_body_static_data_s009c_b3f0* e =
             (creature_body_static_data_s009c_b3f0*)(*(unsigned long*)(instance + 0x384) + index * 0x468);
         index = -1;
         vector_3 p;
+        p.x = 0.0f;
+        p.y = 0.0f;
+        p.z = 0.0f;
         if (e->f150.flags & 2) {
             FUN_009c87e0(&p, &index, (int)e);
             if (index != -1)

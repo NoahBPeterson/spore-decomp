@@ -235,17 +235,20 @@ struct PlanStim {
 int __cdecl PlanFind(void* a1, int kind, int flag); // 0x00ce2f00
 
 // @ 0x00ce33b0
-// 129 bytes against 131. The limit float is the real global at 0x0158133c (was a made-up extern
+// regalloc: 129 bytes against 131. The limit float is the real global at 0x0158133c (was a made-up extern
 // resolved to address 0). Only codegen differs now: retail hoists cvttss2si eax + mov ebx, eax above
 // the +0xa4 virtual call; here the conversion lands after it (ecx), and *flag uses edx not eax.
+// Tried: the limit as an int declared before the calls, IsReady/Other into locals, the compare
+// through a second variable, the conversion inside the inner if (moves it to the prologue and drops
+// the frame). c2force derive asks for `scratch t157 ebx` (refused: ebx holds a live value) and an
+// order `7<4<9<8` (partly); the conversion itself is a different c2 choice, not a source shape.
 double __cdecl FUN_00ce33b0(void* a1, int a2, int a3, int a4, PlanStim* stim, unsigned char* flag)
 {
     PlanTribe* obj = *(PlanTribe**)a1;
     float limitf = (*(float*)0x0158133c);
-    unsigned ready = obj->IsReady();
-    unsigned other = obj->Other();
-    if (ready < other) {
-        if (obj->GetLimit() >= (int)limitf) {
+    int nLimit = (int)limitf;
+    if (obj->IsReady() < obj->Other()) {
+        if (obj->GetLimit() >= nLimit) {
             int plan = PlanFind(a1, 6, 1);
             if (plan != -1) {
                 if (stim)
