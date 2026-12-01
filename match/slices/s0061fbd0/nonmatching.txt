@@ -1,4 +1,2 @@
 0061fbd0  378  cPollinatorPoller::Init: complete; callback-field init scheduling and the property-list out-param spill order
-0061fdb0  58   regalloc: queue-event-as-work-item (3 args); object must stay in edi and the arg at [esp+0xc], see _at_00610000/nonmatching.txt
-0061fee0  60   regalloc: same as 0061fdb0 with 4 request args
 00620690  18   cXHTMLRegistrationHandler::FindFirstTaggedElement: complete; original keeps the top-tested loop (jmp back) rather than loop inversion

@@ -1588,8 +1588,8 @@ bool cPollinatorPoller::Init()
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061fdb0
 namespace SP { namespace Pollen {
+// @ 0x0061fdb0
 bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
 {
   if (!(ev->mFlags & 0x20)) {
@@ -1601,9 +1601,8 @@ bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
         if (obj.mpObject) {
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
-            RegisterRequestObj(obj.mpObject);
-            item.mp->mpFunc = (void*)WorkFn_61fae0;
-            item.mp->mpContext = this;
+            ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
+            item.mp->SetCallback((void*)WorkFn_61fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
             item.mp->Submit();
@@ -1617,8 +1616,8 @@ bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061fee0
 namespace SP { namespace Pollen {
+// @ 0x0061fee0
 bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev)
 {
   if (!(ev->mFlags & 0x20)) {
@@ -1630,9 +1629,8 @@ bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev
         if (obj.mpObject) {
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
-            RegisterRequestObj(obj.mpObject);
-            item.mp->mpFunc = (void*)WorkFn_61fae0;
-            item.mp->mpContext = this;
+            ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
+            item.mp->SetCallback((void*)WorkFn_61fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
             item.mp->Submit();
