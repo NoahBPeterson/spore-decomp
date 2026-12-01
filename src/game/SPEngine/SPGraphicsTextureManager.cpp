@@ -432,6 +432,7 @@ extern "C" char SP_SetCachingType(int type, void* p);        // 0x006ac040
 extern "C" void AdjustKey(void* pKey, void* pObj);           // 0x006acfe0
 extern "C" void StallUntilLoadedFn(void** pOut, int* a, int* b, void* c); // 0x007a98b0
 extern "C" void* __fastcall NodeCreate(void* pClassId);   // 0x007aa800
+extern "C" char g_1634f5c[];                              // 0x01634f5c (NodeCreate class id)
 extern "C" void __cdecl gfxFree(void* p);                                   // 0x00f47380
 extern "C" int rwArenaNumExported(void* arena);                          // 0x011e23a0
 extern "C" void rwArenaExportedByIndex(void* arena, int index, void* pOut); // 0x011e28e0
@@ -564,7 +565,7 @@ public:
     cTIRefCounted* mpResource;          // +0x24
     uint32_t mUseFlags;                 // +0x28
 };
-typedef void (__cdecl *RasterNotifyFn)(void* pRaster, int setting);
+typedef void (__stdcall *RasterNotifyFn)(void* pRaster, int setting);
 class cScopedLock {
 public:
     EA::Thread::Mutex_s007a_bc90* mMutex;
@@ -912,20 +913,22 @@ char cTextureManager::WriteTexture(int tex, int extra, char async)
         return 1;
     ((void(__thiscall*)(void*, int))(*(void***)this)[0x34 / 4])(this, base + 8);
     TextureKey key;
-    key.mKey = *(int*)(base + 0x18);
+    key = *(TextureKey*)(base + 0x18);
     key.mType = 0x2f4e681c;
-    key.mExtra = *(int*)(base + 0x20);
     char ok;
     if (async != 0) {
+        int job = *(int*)(base + 0x24);
         ok = ((char(__cdecl*)(int, int, int, TextureKey*))FUN_006b4b60)
-            (*(int*)(base + 0x24), extra, 0, &key);
+            (job, extra, 0, &key);
     }
     else {
         void* rm = FUN_0067dcd0_GetManager();
+        TextureKey* pKey = &key;
+        int job = *(int*)(base + 0x24);
         ok = ((char(__thiscall*)(void*, int, int, int, int, TextureKey*))(*(void***)rm)[0x20 / 4])
-            (rm, *(int*)(base + 0x24), 0, (int)async, 0, &key);
+            (rm, job, 0, extra, 0, pKey);
     }
-    if (ok && ((*(unsigned char*)(*(int*)(base + 8) + 4) & 0xf) == 8))
+    if (ok && ((*(unsigned int*)(*(int*)(base + 8) + 4) & 0xf) == 8))
         *(unsigned char*)(base + 0xc) &= 0xf7;
     return ok;
 }
@@ -993,17 +996,19 @@ int** StallUntilLoaded(int** out, int* begin, int* first, int* end, int** map, i
 // @ 0x007a9a80
 DequeIter2& DequeIter2::operator+=(int n)
 {
-    unsigned int off = (unsigned int)(this->cur - this->first) + n;
+    int* cur = this->cur;
+    unsigned int off = (unsigned int)(cur - this->first) + n;
     if (off < 0x40) {
-        this->cur = this->cur + n;
+        this->cur = cur + n;
     } else {
-        int chunkIndex = (int)((off + 0x1000000 + ((int)(off + 0x1000000) >> 0x1f & 0x3f)) >> 6) - 0x40000;
+        int chunkIndex = (int)(off + 0x1000000) / 0x40 - 0x40000;
         int** slot = this->map + chunkIndex;
         this->map = slot;
         int* base = *slot;
+        off -= chunkIndex * 0x40;
         this->first = base;
-        this->last = base + 0x40;
-        this->cur = this->first + (off + chunkIndex * -0x40);
+        this->last = this->first + 0x40;
+        this->cur = this->first + off;
     }
     return *this;
 }
@@ -1104,65 +1109,63 @@ void FUN_007a9eb0(int* self)
 extern "C" bool __fastcall FUN_007a9f30(TexManager* self, int dummy)
 {
     (void)dummy;
-    if (self->mInitFlag) return false;
-    self->mInitFlag = 1;
-    self->mField10 = FUN_00761b40();
-    self->mField14 = FUN_00761c00();
-    if (g_15fd918) {
-        int out = 0;
-        if (((bool(__thiscall*)(void*, int, void*))(*(void***)g_15fd918)[9])(g_15fd918, 0x2840048, &out)
-            && *(short*)((char*)out + 0x12) == 9)
-            self->mFieldCC = *FUN_0041e990_GetInt();
-    }
-    self->mSelfD4 = self;
+    if (!self->mInitFlag) {
+        self->mInitFlag = 1;
+        self->mField10 = FUN_00761b40();
+        self->mField14 = FUN_00761c00();
+        if (g_15fd918) {
+            int out;
+            if (((bool(__thiscall*)(void*, int, void*))(*(void***)g_15fd918)[9])(g_15fd918, 0x2840048, &out)
+                && *(short*)((char*)out + 0x12) == 9)
+                self->mFieldCC = *FUN_0041e990_GetInt();
+        }
+        self->mSelfD4 = self;
 
-    unsigned h1 = FUN_00932e80_hash("PlaceholderNormalMap", 0x811c9dc5, 1);
-    void* o1 = ((FnP8)(*(void***)self)[15])(self, h1, 0x40002700, 1, 1, 1, 8, 0x15, 0);
-    ((void(__thiscall*)(void*, void*))FUN_00576650_Assign)(&self->mNormalMap, o1);
-    {
-        void* o = self->mNormalMap;
-        if (!(*(unsigned char*)((char*)o + 4) & 1)) {
-            void* im = FUN_0067dd60();
-            ((FnVP)(*(void***)im)[13])(im, o);
-        }
-    }
-    {
-        void* o = self->mNormalMap;
-        int out = 0;
-        if (((int(__thiscall*)(void*, int, int, void*))FUN_011ef750_Open)(*(void**)o, 2, 0, &out)) {
-            *(int*)out = 0x7f7fff;
-            void* o2 = self->mNormalMap;
-            if (!(*(unsigned char*)((char*)o2 + 4) & 1)) {
+        {
+            unsigned h1 = FUN_00932e80_hash("PlaceholderNormalMap", 0x811c9dc5, 1);
+            void** pSlot = &self->mNormalMap;
+            void* created = ((FnP8)(*(void***)self)[15])(self, h1, 0x40002700, 1, 1, 1, 8, 0x15, 0);
+            ((void(__thiscall*)(void*, void*))FUN_00576650_Assign)(pSlot, created);
+            void* o = self->mNormalMap;
+            if (!(*(unsigned char*)((char*)o + 4) & 1)) {
                 void* im = FUN_0067dd60();
-                ((FnVP)(*(void***)im)[13])(im, o2);
+                ((FnVP)(*(void***)im)[13])(im, o);
             }
-            ((void(__thiscall*)(void*, void*))FUN_011ef880_Close)(*(void**)o2, &out);
+            int out;
+            if (((int(__thiscall*)(void*, int, int, void*))FUN_011ef750_Open)(*(void**)o, 2, 0, &out)) {
+                *(int*)out = 0x7f7fff;
+                void* o2 = self->mNormalMap;
+                if (!(*(unsigned char*)((char*)o2 + 4) & 1)) {
+                    void* im = FUN_0067dd60();
+                    ((FnVP)(*(void***)im)[13])(im, o2);
+                }
+                ((void(__thiscall*)(void*, void*))FUN_011ef880_Close)(*(void**)o2, &out);
+            }
         }
-    }
-    unsigned h2 = FUN_00932e80_hash("PlaceholderSpecGlossMap", 0x811c9dc5, 1);
-    void* o3 = ((FnP8)(*(void***)self)[15])(self, h2, 0x40002700, 1, 1, 1, 8, 0x15, 0);
-    ((void(__thiscall*)(void*, void*))FUN_00576650_Assign)(&self->mSpecGlossMap, o3);
-    {
-        void* o = self->mSpecGlossMap;
-        if (!(*(unsigned char*)((char*)o + 4) & 1)) {
-            void* im = FUN_0067dd60();
-            ((FnVP)(*(void***)im)[13])(im, o);
-        }
-    }
-    {
-        void* o = self->mSpecGlossMap;
-        int out = 0;
-        if (((int(__thiscall*)(void*, int, int, void*))FUN_011ef750_Open)(*(void**)o, 2, 0, &out)) {
-            *(int*)out = 0x806464;
-            void* o2 = self->mSpecGlossMap;
-            if (!(*(unsigned char*)((char*)o2 + 4) & 1)) {
+        {
+            unsigned h2 = FUN_00932e80_hash("PlaceholderSpecGlossMap", 0x811c9dc5, 1);
+            void** pSlot = &self->mSpecGlossMap;
+            void* created = ((FnP8)(*(void***)self)[15])(self, h2, 0x40002700, 1, 1, 1, 8, 0x15, 0);
+            ((void(__thiscall*)(void*, void*))FUN_00576650_Assign)(pSlot, created);
+            void* o = self->mSpecGlossMap;
+            if (!(*(unsigned char*)((char*)o + 4) & 1)) {
                 void* im = FUN_0067dd60();
-                ((FnVP)(*(void***)im)[13])(im, o2);
+                ((FnVP)(*(void***)im)[13])(im, o);
             }
-            ((void(__thiscall*)(void*, void*))FUN_011ef880_Close)(*(void**)o2, &out);
+            int out;
+            if (((int(__thiscall*)(void*, int, int, void*))FUN_011ef750_Open)(*(void**)o, 2, 0, &out)) {
+                *(int*)out = 0x806464;
+                void* o2 = self->mSpecGlossMap;
+                if (!(*(unsigned char*)((char*)o2 + 4) & 1)) {
+                    void* im = FUN_0067dd60();
+                    ((FnVP)(*(void***)im)[13])(im, o2);
+                }
+                ((void(__thiscall*)(void*, void*))FUN_011ef880_Close)(*(void**)o2, &out);
+            }
         }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x007aa0d0
@@ -1297,14 +1300,14 @@ extern "C" void __fastcall FUN_007aa430(TexManager* self, int dummy, JobSlotGrou
         void* p = 0;
         if (ed) {
             ((FnV0)FUN_006926b0_Cancel)(ed);
-            p = *(void**)((char*)slots->mSlot1 + 0x20);
+            p = *((void**)slots->mSlot1 + 8);
         }
         if (p) {
             if (!(job->mFlags28 & 4)) {
-                void* q = *(void**)((char*)p + 4);
-                if (((unsigned char)(unsigned)q & 0x1f) == 8) {
-                    void* r = *(void**)((char*)p + 8);
-                    ((FnV2)(*(void***)r)[11])(r, self->mFieldCC, (int)q);
+                int sub = *((int*)p + 1);
+                if ((sub & 0x1f) == 8) {
+                    void* r = *((void**)p + 2);
+                    ((FnV2)(*(void***)r)[11])(r, self->mFieldCC, sub);
                 }
             }
             job->mField08 = p;
@@ -1317,7 +1320,9 @@ extern "C" void __fastcall FUN_007aa430(TexManager* self, int dummy, JobSlotGrou
             }
             if (!(job->mFlags28 & 8)) {
                 void* t = slots->mSlot2;
-                int arg = t ? ((FnI1)(*(void***)t)[3])(t, 0x355d6f5) : 0;
+                int arg = 0;
+                if (t)
+                    arg = ((FnI1)(*(void***)t)[3])(t, 0x355d6f5);
                 FUN_006ac040_SetCachingType(5, (void*)arg);
             }
         } else {
@@ -1326,13 +1331,11 @@ extern "C" void __fastcall FUN_007aa430(TexManager* self, int dummy, JobSlotGrou
         }
         job->mState0C |= 1;
     }
-    {
-        void* r = job->mField2C;
-        if (r) {
-            ((FnV0)FUN_006909b0_Refresh)(r);
-            r = job->mField2C;
-            if (r) { job->mField2C = 0; ((FnV0)FUN_00690_120_GetStatus)(r); }
-        }
+    void* r = job->mField2C;
+    if (r) {
+        ((FnV0)FUN_006909b0_Refresh)(r);
+        r = job->mField2C;
+        if (r) { job->mField2C = 0; ((FnV0)FUN_00690_120_GetStatus)(r); }
     }
     ((JobSlots*)slots)->Clear();
 }
@@ -1955,11 +1958,12 @@ void* cTextureManager_s007a_bc90::CreateInstance(ResourceKey* key, void* pResour
 {
     cScopedLock lock(&mMutex);
 
-    cTextureInstanceInternal* inst = (cTextureInstanceInternal*)NodeCreate((void*)0x1634f5c);
+    cTextureInstanceInternal* inst = (cTextureInstanceInternal*)NodeCreate((void*)g_1634f5c);
 
-    inst->mpPrev = (cTextureInstanceInternal*)mList.mpPrev;
-    inst->mpNext = (cTextureInstanceInternal*)&mList;
-    mList.mpPrev = (cTmListHead*)inst;
+    cTmListHead* head = &mList;
+    inst->mpPrev = (cTextureInstanceInternal*)head->mpPrev;
+    inst->mpNext = (cTextureInstanceInternal*)head;
+    head->mpPrev = (cTmListHead*)inst;
     inst->mpPrev->mpNext = inst;
 
     inst->mKey = *key;
@@ -1983,7 +1987,7 @@ void* cTextureManager_s007a_bc90::CreateInstance(ResourceKey* key, void* pResour
     {
         if ((*(uint32_t*)((char*)pRaster + 4) & 0x1f) == 8)
         {
-            if (*(void**)((char*)this + 0xcc) != 0)
+            if (mCurrentMipLodSetting != 0)
             {
                 void* r = *(void**)((char*)pRaster + 8);
                 void** vt = *(void***)r;
@@ -2141,7 +2145,9 @@ void* cTextureManager_s007a_bc90::GetTextureAsync(ResourceKey key, int flags)
     if (!mgr->GetResource(&key, 0, 0, 0, 0, 0))
         return 0;
     void* inst = CreateInstance(&key, 0, mLoadingRaster, flags, 0);
-    void* local = inst ? (void*)((char*)inst - 8) : 0;
+    void* local = inst;
+    if (local != 0)
+        local = (char*)local - 8;
     mLoadQueue.Schedule(&local);
     return inst;
 }
@@ -2225,16 +2231,18 @@ void* cTextureManager_s007a_bc90::CreateGameTextureFromSerializer(void* arg0, vo
 // @ 0x007acae0
 void* cTextureManager_s007a_bc90::CreateGameTextureRaw(void* arg0, void* arg1, uint32_t key, uint32_t flags)
 {
+    uint32_t f08 = (uint32_t)arg0;
+    uint32_t f10 = (uint32_t)arg1;
     TiDerivedA* raw = (TiDerivedA*)operator new(0x1c, "Graphics", 0, 0, 0, 0);
-    TiInstancePtr<TiDerivedA> guard(raw != 0 ? new (raw) TiDerivedA() : 0);
+    TiInstancePtr<TiDerivedA> guard(raw != 0 ? (TiDerivedA*)new (raw) TiDerivedA() : 0);
     TiDerivedA* p = guard.mpPtr;
     if (p != 0)
         p->v0();
 
     p->f18 = key;
-    p->f08 = (uint32_t)arg0;
+    p->f08 = f08;
     p->f0c = 0x2f4e681c;
-    p->f10 = (uint32_t)arg1;
+    p->f10 = f10;
 
     return RegisterBuiltInGameTexture(p, flags);
 }

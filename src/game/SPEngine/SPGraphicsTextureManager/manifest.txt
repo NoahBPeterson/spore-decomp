@@ -25,3 +25,5 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?RemoveMatching@DequeOwner@@QAEXPAH@Z  007a9840  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?FUN_007a9d70@@YAPAUDequeIterator@@PAU1@U1@11@Z  007a9d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Create@cNodeAllocator@@QAEPAUChunk@@XZ  007aa800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??YDequeIter2@@QAEAAU0@H@Z  007a9a80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?WriteTexture@cTextureManager@@QAEDHHD@Z  007a9730  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
