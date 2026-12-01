@@ -2517,19 +2517,20 @@ unsigned EA::UTFWinControls::WinTextEdit_s0098_9870::SnapIndex(unsigned pos, int
 // @ 0x0098a4b0
 unsigned EA::UTFWinControls::WinTextEdit_s0098_9870::F98A4B0(unsigned pos)
 {
-    unsigned n = TextLength();
     bool was = false;
-    for (; pos < n; pos++) {
-        bool w = iswctype(textBegin[pos], 8) != 0;
+    const wchar_t* p = &textBegin[pos];
+    for (; p < textEnd; pos++, p++) {
+        bool w = iswctype(*p, 8) != 0;
         if (!w && was) break;
         was = w;
     }
+    const wchar_t* text = textBegin;
     Text::TextRun run;
-    run.text = textBegin;
     run.style = VSLOT(void* (__thiscall*)(void*), IFACE(this), 0x50)(IFACE(this));
+    run.text = text;
     Text::CharacterBreakIterator it;
-    it.SetTextRunArray(&run, 1, 0, 0, 0xffffffff);
     it.f1c = 0;
+    it.SetTextRunArray(&run, 1, 0, 0, 0xffffffff);
     it.SetPosition(pos);
     it.GetNextCharBreak();
     return it.GetPrevCharBreak();
@@ -2559,17 +2560,17 @@ unsigned EA::UTFWinControls::WinTextEdit_s0098_9870::F98A570(unsigned pos)
 // @ 0x0098a660
 unsigned EA::UTFWinControls::WinTextEdit_s0098_9870::F98A660(unsigned pos)
 {
-    unsigned n = TextLength();
     bool was = false;
-    while (pos < n) {
-        bool w = iswctype(textBegin[pos], 8) != 0;
+    const wchar_t* p = &textBegin[pos];
+    for (; p < textEnd; pos++, p++) {
+        bool w = iswctype(*p, 8) != 0;
         if (w && !was) break;
-        pos++;
         was = w;
     }
-    if (pos >= n) return n;
+    const wchar_t* text = textBegin;
+    if (pos >= (unsigned)(textEnd - textBegin)) return (unsigned)(textEnd - textBegin);
     Text::TextRun run;
-    run.text = textBegin;
+    run.text = text;
     run.style = VSLOT(void* (__thiscall*)(void*), IFACE(this), 0x50)(IFACE(this));
     Text::CharacterBreakIterator it;
     it.SetTextRunArray(&run, 1, 0, 0, 0xffffffff);
@@ -2688,15 +2689,16 @@ void WinTextEdit::FindWordStart(unsigned pos)
 namespace EA { namespace UTFWinControls {
 void WinTextEdit::FindLineEnd(unsigned pos)
 {
-    unsigned n = TextLength();
+    unsigned n = (unsigned)(textEnd - textBegin);
+    const wchar_t* base = textBegin;
     if (pos < n) {
-        const wchar_t* p = textBegin + pos;
         do {
-            if (*p == 10) {
+            const wchar_t c = textBegin[pos];
+            if (c == 10) {
                 SnapIndex(pos + 1, 0);
                 return;
             }
-            if (*p == 0xd) {
+            if (c == 0xd) {
                 if (pos + 1 < n && textBegin[pos + 1] == 10) {
                     SnapIndex(pos + 2, 0);
                     return;
@@ -2705,7 +2707,6 @@ void WinTextEdit::FindLineEnd(unsigned pos)
                 return;
             }
             pos++;
-            p++;
         } while (pos < n);
     }
     SnapIndex(n, 0);
@@ -3054,15 +3055,16 @@ const Paragraph_s0098_b910* WinTextEdit_s0098_b910::FindParagraphByTextIndex(uns
 namespace EA { namespace UTFWinControls {
 int WinTextEdit_s0098_b910::GetVAlignmentOffset()
 {
-    float base = textExtentY;
+    const float base = textExtentY;
     const Paragraph_s0098_b910* first = UpperBoundByY(paragraphs.mpBegin, paragraphs.mpEnd, base);
-    float target = (areaBottom - areaTop) + base;
+    const float target = (areaBottom - areaTop) + base;
     const Paragraph_s0098_b910* last = UpperBoundByY(paragraphs.mpBegin, paragraphs.mpEnd, target);
 
     float acc = 0.0f;
     for (const Paragraph_s0098_b910* p = (const Paragraph_s0098_b910*)((const char*)first - 0x18); p != last;
          p = (const Paragraph_s0098_b910*)((const char*)p + 0x18)) {
-        if (acc != p->yPos) acc = (p->yPos - acc) + acc;
+        float e = p->yPos - acc;
+        if (!(acc == p->yPos)) acc = e + acc;
         acc = p->extentY + acc;
     }
 
@@ -3196,10 +3198,11 @@ void WinTextEdit_s0098_b910::TrimUndoList(unsigned n)
     unsigned count = u - n;
     do {
         void** cur = undoList.mItEnd.mpCurrent;
-        if (cur == undoList.mItEnd.mpBegin) {
-            void*** ap = undoList.mItEnd.mpCurrentArrayPtr - 1;
-            undoList.mItEnd.mpCurrentArrayPtr = ap;
-            cur = (void**)*ap + 0x40;
+        void** beg = undoList.mItEnd.mpBegin;
+        if (cur == beg) {
+            void***& ap = undoList.mItEnd.mpCurrentArrayPtr;
+            void** blk = *--ap;
+            cur = blk + 0x40;
         }
         UndoAction* a = (UndoAction*)cur[-1];
         if (a != 0) {
@@ -3238,16 +3241,16 @@ void WinTextEdit_s0098_b910::TrimRedoList(unsigned n)
     do {
         void** cur = redoList.mItEnd.mpCurrent;
         if (cur == redoList.mItEnd.mpBegin) {
-            void*** ap = redoList.mItEnd.mpCurrentArrayPtr - 1;
-            redoList.mItEnd.mpCurrentArrayPtr = ap;
-            cur = (void**)*ap + 0x40;
+            void***& ap = redoList.mItEnd.mpCurrentArrayPtr;
+            void** blk = *--ap;
+            cur = blk + 0x40;
         }
         UndoAction* a = (UndoAction*)cur[-1];
         if (a != 0) {
             uint32_t* nB = (uint32_t*)((char*)a + 4);
             uint32_t* oB = (uint32_t*)((char*)a + 0x14);
-            if (((int)((nB[2] - nB[0]) & 0xfffffffeu) > 2) && nB[0] != 0) operator_delete__((void*)nB[0]);
             if (((int)((oB[2] - oB[0]) & 0xfffffffeu) > 2) && oB[0] != 0) operator_delete__((void*)oB[0]);
+            if (((int)((nB[2] - nB[0]) & 0xfffffffeu) > 2) && nB[0] != 0) operator_delete__((void*)nB[0]);
             operator_delete__(a);
         }
         void** c2 = redoList.mItEnd.mpCurrent;
@@ -3256,9 +3259,8 @@ void WinTextEdit_s0098_b910::TrimRedoList(unsigned n)
             redoList.mItEnd.mpCurrent = c2 - 1;
         } else {
             if (b2 != 0) operator_delete__(b2);
-            void*** ap2 = redoList.mItEnd.mpCurrentArrayPtr - 1;
-            redoList.mItEnd.mpCurrentArrayPtr = ap2;
-            void** b = (void**)*ap2;
+            void***& ap2 = redoList.mItEnd.mpCurrentArrayPtr;
+            void** b = *--ap2;
             redoList.mItEnd.mpBegin = b;
             void** e = b + 0x40;
             redoList.mItEnd.mpEnd = e;
@@ -3868,7 +3870,9 @@ int WinTextEdit_s0098_c880::Pick(float x, float y, bool flag)
 namespace EA { namespace UTFWinControls {
 bool WinTextEdit_s0098_c880::OnMouseDown(float x, float y, uint32_t a, uint8_t extend)
 {
-    bool dbl = ((mIWin.mTextEditFlags >> 6) & 1) || !(mIWin.mTextEditFlags & 1);
+    bool dbl;
+    if (((mIWin.mTextEditFlags << 25) & 0x80000000) != 0 && !(mIWin.mTextEditFlags & 1)) dbl = true;
+    else dbl = false;
     int idx = Pick(x, y, 1);
     if (!dbl)
         return true;
@@ -4018,6 +4022,7 @@ void WinTextEdit_s0098_d630::FUN_0098dff0()
 namespace EA { namespace UTFWinControls {
 Point2 WinTextEdit_s0098_e3a0::GetCursorPoint(int index)
 {
+    float baseline = GetBaselineOffset();
     EA::Text::Typesetter_s0098_e3a0* ts = GetTypesetter();
     Point2 result;
     result.x = 0.0f;
@@ -4037,9 +4042,8 @@ Point2 WinTextEdit_s0098_e3a0::GetCursorPoint(int index)
             ts->SetStyle(&mIWin.mActualStyle.d[1]);
             ts->AddTextRun(mTextBegin + p->mTextIndex, p->mTextLength);
             EA::Text::LineLayout_s0098_e3a0* layout = ts->GetLineLayout();
-            float baseY = GetBaselineOffset();
             float x = mIWin.mVisLeft - mIWin.mScrollX;
-            float y = (p->mYPos + mIWin.mVisTop) - mIWin.mScrollY + baseY;
+            float y = (p->mYPos + mIWin.mVisTop) - mIWin.mScrollY + baseline;
             int charBase = 0;
             result.x = x;
             result.y = y;
