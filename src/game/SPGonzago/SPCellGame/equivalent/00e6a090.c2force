@@ -1,0 +1,4 @@
+# 0x00e6a090: c2's choices that make cl 15.00 build retail's bytes from SPCellGame.cpp (tools/c2force/c2force.py)
+scratch ?FUN_00e6a090@@YA_NHHHMM@Z t188 edx
+order ?FUN_00e6a090@@YA_NHHHMM@Z 0 5 < 3 < 6 < 4
+order ?FUN_00e6a090@@YA_NHHHMM@Z 1 4 < 2 < 5 < 3
