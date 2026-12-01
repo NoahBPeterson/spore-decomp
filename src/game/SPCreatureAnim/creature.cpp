@@ -87,6 +87,12 @@ namespace CA {
 struct Vec3 { float x, y, z; };
 }
 namespace CA {
+struct Vec3Value {
+  float x, y, z;
+  Vec3Value& operator=(const Vec3Value& src) { x = src.x; y = src.y; z = src.z; return *this; }
+};
+}
+namespace CA {
 struct PartCaps {
   u32 NameFOURCCs[32];          // +0x00
   u8  Values[32];               // +0x80
@@ -462,6 +468,7 @@ extern const float kOne;                 // 0x01485720
 namespace nSPCreatureAnim {
 extern const float kZero;                // 0x01485378
 }
+
 namespace nSPCreatureAnim {
 extern const float kMinSpeed2;           // 0x013ebca0 (1e-4)
 }
@@ -4185,8 +4192,8 @@ CA::Vec3* CA::Creature::workspace_origin_for(CA::Vec3* out, const CA::Vec3* v)
   CA::WorkspaceSource* src = mpSource;
   if (src && src->mUseOrigin) {
     if (v->x * v->x + v->y * v->y + v->z * v->z > CA::kWorkspaceMinSq) {
-      CA::Vec3 tmp;
-      *out = *src->rotateInto(&tmp, v, 0);
+      CA::Vec3Value tmp;
+      *(CA::Vec3Value*)out = *(CA::Vec3Value*)src->rotateInto((CA::Vec3*)&tmp, v, 0);
     }
   }
   return out;
