@@ -137,10 +137,15 @@ struct AutoRefCount {
 };
 struct cSPTransform_s007d_4a40 {   // size 0x38
     float m[0x38 / 4];
-    cSPTransform_s007d_4a40& operator=(const cSPTransform_s007d_4a40& o) {
+    __declspec(noinline) cSPTransform_s007d_4a40& operator=(const cSPTransform_s007d_4a40& o) {
         for (int i = 0; i < 0x38 / 4; ++i) m[i] = o.m[i];
         return *this;
     }
+};
+struct cSPElem_s007d_5520 {         // size 0x40  (element copied by CopyBackwardsTransforms)
+    cSPTransform_s007d_4a40 xform;  // +0x00
+    int                     mUnk38; // +0x38
+    AutoRefCount            mRef;   // +0x3c
 };
 struct Matrix3 { float m[9]; void Assign(const Matrix3& o); };     // 0x41cb40
 struct ElemPart { void Init(void* a); };                           // 0x537f40
@@ -1287,11 +1292,15 @@ Vec78::Vec78(const Vec78& x)
 void CtrlVec::DoInsertValue(cSplitController* position, const cSplitController& value)
 {
     if (mpEnd != mpCapacity) {
+        // Temporary locals, one per source step: the exception handler's depth is the
+        // number of live temporaries here (retail registers the handler with
+        // sub esp,0xc and four saved registers).
         const cSplitController* pValue = &value;
-        if (position <= pValue && pValue < mpEnd) ++pValue;
+        cSplitController* p = position;
+        if (p <= pValue && pValue < mpEnd) ++pValue;
         new (mpEnd) cSplitController(*(mpEnd - 1));
-        CtrlCopyBackward(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
+        CtrlCopyBackward(p, mpEnd - 1, mpEnd);
+        *p = *pValue;
         ++mpEnd;
     } else {
         unsigned nPrev = (unsigned)(mpEnd - mpBegin);

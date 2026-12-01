@@ -1053,8 +1053,8 @@ void* SerDlg(void* stream, int* vec)
             WU32(stream, &v, 1, 0);
             uint16_t h = *(uint16_t*)(e + 8);
             WU16(stream, &h, 1, 0);
-            uint32_t v2 = *(uint32_t*)(e + 0x18);
-            WU32(stream, &v2, 1, 0);
+            float f = *(float*)(e + 0x18);
+            WU32(stream, &f, 1, 0);
             ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0x1c, 0x24);
             ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0xc, 0xc);
             SerTree(stream, e + 0x4c);
@@ -1065,7 +1065,6 @@ void* SerDlg(void* stream, int* vec)
     }
     return stream;
 }
-
 // @ 0x007d06f0
 void Ser6F0(void* stream, char* p)
 {
@@ -1191,8 +1190,8 @@ cGameModelEffect::cGameModelEffect(void* desc, int packageID)
     mActive = false;
     mIsVisible = true;
     mIsLoaded = false;
-    mGameModelInstanceID = 0xffffffff;
-    mGameModelGroupID = 0xffffffff;
+    mGameModelInstanceID = -1;
+    mGameModelGroupID = -1;
     mGameModelColor[0] = 1.0f;
     mGameModelColor[1] = 1.0f;
     mGameModelColor[2] = 1.0f;
@@ -1210,10 +1209,10 @@ cGameModelEffect::cGameModelEffect(void* desc, int packageID)
     mLastLocation[0] = g_vecInit[0];
     mLastLocation[1] = g_vecInit[1];
     mLastLocation[2] = g_vecInit[2];
+    mLODSizeScale[0] = 1.0f; mLODSizeScale[1] = 1.0f;
     mAnimationInfo.mpBegin = 0; mAnimationInfo.mpEnd = 0; mAnimationInfo.mpCapacity = 0;
     mModelSplitter.mpObject = 0;
     mSplitManager.mpObject = 0;
-    mLODSizeScale[0] = 1.0f; mLODSizeScale[1] = 1.0f;
     mSplitControllers.mpBegin = 0; mSplitControllers.mpEnd = 0; mSplitControllers.mpCapacity = 0;
     mLODAlphaScale[0] = 1.0f; mLODAlphaScale[1] = 1.0f;
     mModelManager = 0;
@@ -1560,7 +1559,6 @@ bool __stdcall FilterAbilityType(int type, int, int)
         default: return false;
     }
 }
-
 // the destructor's view of cAbilityCmd: two bases (vtables restored to 0x13f21d4 at +0 and 0x13ef094 at +4) and
 // the interface at +0x10, released through vtable slot 1 when the command is destroyed
 struct cAbilityCmdBase0 { virtual void Slot0(); };
@@ -1937,6 +1935,7 @@ void cSafeDynamicKernelStorage::Serialize(void* stream)
     }
     }
 }
+
 
 // @ 0x007dfbd0
 void __cdecl FUN_007dfbd0(void* description, void* stream)
