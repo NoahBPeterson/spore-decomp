@@ -4,6 +4,9 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_149c1f0[];
+extern "C" char g_13f6b3c[];      // operator_new's source-name string
+extern "C" wchar_t g_149c200[];   // L"RolloverSpaceCityButton"
+extern "C" char g_149c230[];      // CmdObj vtable
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
 #include "game/types.h"
@@ -549,7 +552,7 @@ struct cUIWin {
 };
 struct cString {
     u32 m00, m04, m08, m0c;
-    u8  m10, m11, mPad[2];
+    u8  m10, m11, mPad0, mPad1;
     cString(u32 a, u32 b, const wchar_t* c);   // 0x006b5770
     ~cString();                                // 0x006b5240
     void* GetText();                           // 0x006b55c0
@@ -948,7 +951,7 @@ extern void* FUN_0067dcd0();                                            // 0x67d
 extern void* FUN_009512c0();                                            // 0x9512c0
 extern void* FUN_009512d0(int a, int b, const char* name, void* c);     // 0x9512d0
 extern void* FUN_00c37230(void* a, void* b, void* c);                     // 0xc37230
-extern void* FUN_00ffbe50(int a, int b);                                // 0xffbe50 SP::GetUFOSimulator
+extern void* __stdcall FUN_00ffbe50(int a, int b);                      // 0xffbe50 SP::GetUFOSimulator (callee cleans)
 extern void* FUN_00b3d380();                                            // 0xb3d380 SP::GameTimeManager
 extern void* FUN_01021240(void* a);                                     // 0x1021240
 extern float FUN_010434e0(void* a);                                     // 0x10434e0
@@ -969,6 +972,7 @@ typedef void* (__thiscall *VFn_pii)(void*, int, int);
 typedef void  (__thiscall *VFn_vp)(void*, void*);
 typedef void  (__thiscall *VFn_vff)(void*, float, float);
 typedef void  (__thiscall *VFn_vpp4)(void*, void*, void*, int, int, int);
+typedef void  (__thiscall *VFn_vpp3)(void*, void*, int, int);
 #define VSLOT(o, n) (((Vtbl*)*(void**)(o))->mSlots[(n) / 4])
 extern int   FUN_01021080_s0106_ada0();                                            // 0x1021080 SP::cSPLivingUniverse::GetUniverseContext
 struct Engine {
@@ -990,7 +994,7 @@ struct Engine {
     char  FUN_00bb9fb0();                          // 0xbb9fb0
     void* FUN_00a1ad60();                          // 0xa1ad60 GetPlayerInventory
     float FUN_00ffbfd0();                          // 0xffbfd0 Simulator::cSpatialObject::GetMaxZ
-    void  FUN_00c389c0(int a, int b);              // 0xc389c0
+    void  FUN_00c389c0();                          // 0xc389c0
     char  FUN_00d09660();                          // 0xd09660
     void* FUN_005c65e0();                          // 0x5c65e0 SP::cCivData::GetCities
     void  FUN_00e01350();                          // placeholder holder, unused
@@ -1040,7 +1044,7 @@ struct cSPUISpace_s0106_ada0 {
     void*     mPosse;               // +0x5c4
 
     void FUN_0106ada0();  // 0x0106ada0 (cSPUISpace::FUN_0106ada0)
-    void FUN_0106b220(void* badge);  // 0x0106b220 (cSPUISpace::FUN_0106b220)
+    void FUN_0106b220(void* badge);
     void ManageSeti(void* civ, int arg2);  // 0x0106b310 (cSPUISpace::ManageSeti)
     void FUN_0106b500(void* item);  // 0x0106b500 (cSPUISpace::FUN_0106b500)
     void FUN_0106b630();  // 0x0106b630 (cSPUISpace::FUN_0106b630)
@@ -2827,8 +2831,10 @@ struct LayoutAlloc {
 struct cString_s0106_5c30 {
     void* mData;             // +0x00
     int   mSize;             // +0x04
+    int   mPad08, mPad0c;
+    int   mPad10;            // +0x10 (retail sizeof 0x14)
     void Ctor(uint id, int a, int b);                    // 0x006b5770
-    void* GetText(int a, int b);                         // 0x006b55c0
+    void* GetText();                                     // 0x006b55c0
     void Dtor();                                         // 0x006b5240
 };
 struct CmdObjBase {
@@ -4545,8 +4551,9 @@ struct FlagVector {                                    // vector<uint32_t> at cS
     uint32_t* mpBegin;                                 // +0x00
     uint32_t* mpEnd;                                   // +0x04
     void SetValues(int arg, const int* value);           // 0x004746c0 (ret 8)
-    void erase(uint32_t* first, uint32_t* last) {
+    void erase(uint32_t* first) {
         // The retail inline counts the moved tail in elements (the only caller passes an empty range).
+        uint32_t* last = mpEnd;
         rt_memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
         mpEnd -= last - first;
     }
@@ -6415,12 +6422,9 @@ char TObj::FUN_00bbcb90(int param_1, int param_2)
     F_bbc540(k2, (void*)iVar3);
     F_bbc870(k3, param_1, (void*)0x3a8be428, iVar1);
     F_bbc540(k3, (void*)iVar3);
-    char flag = 1;
-    if (k1[0] == (int)DAT_0168a488 && k1[1] == (int)DAT_0168a48c && k1[2] == (int)DAT_0168a490 &&
-        k2[0] == (int)DAT_0168a488 && k2[1] == (int)DAT_0168a48c && k2[2] == (int)DAT_0168a490 &&
-        k3[0] == (int)DAT_0168a488 && k3[1] == (int)DAT_0168a48c && k3[2] == (int)DAT_0168a490) {
-        flag = 0;
-    }
+    bool flag = !(k1[0] == (int)DAT_0168a488 && k1[1] == (int)DAT_0168a48c && k1[2] == (int)DAT_0168a490 &&
+                 k2[0] == (int)DAT_0168a488 && k2[1] == (int)DAT_0168a48c && k2[2] == (int)DAT_0168a490 &&
+                 k3[0] == (int)DAT_0168a488 && k3[1] == (int)DAT_0168a48c && k3[2] == (int)DAT_0168a490);
     if ((*(uint32_t*)(iVar1 + 0x2c) & 0x800) == 0) {
         int kc[3], k18[3], k24[3];
         FUN_00bbca30(kc, param_1, iVar1);
@@ -6429,14 +6433,13 @@ char TObj::FUN_00bbcb90(int param_1, int param_2)
         FUN_00bbcb10(k18, (void*)iVar3);
         F_bbc950(k24, param_1, 0, iVar1);
         FUN_00bbcb10(k24, (void*)iVar3);
-        if (flag == 0) {
-            if (k24[0] == (int)DAT_0168a488 && k24[1] == (int)DAT_0168a48c && k24[2] == (int)DAT_0168a490 &&
-                k18[0] == (int)DAT_0168a488 && k18[1] == (int)DAT_0168a48c && k18[2] == (int)DAT_0168a490 &&
-                !EA_ResKeyNeq(kc, &DAT_0168a488)) {
-                return 0;
-            }
-            return 1;
-        }
+        if (flag)
+            return flag;
+        if (k24[0] == (int)DAT_0168a488 && k24[1] == (int)DAT_0168a48c && k24[2] == (int)DAT_0168a490 &&
+            k18[0] == (int)DAT_0168a488 && k18[1] == (int)DAT_0168a48c && k18[2] == (int)DAT_0168a490 &&
+            !EA_ResKeyNeq(kc, &DAT_0168a488))
+            return 0;
+        return 1;
     }
     return flag;
 }
@@ -7039,19 +7042,18 @@ bool SpaceZoom::FUN_01066780(int unused, InputEvent* ev)
 CmdObj* CmdObj::Ctor()
 {
     BaseCtor();
-    *(void**)this = (void*)0x149c230;
+    *(void**)this = (void*)g_149c230;
     m08 = 0;
     mLayout = 0;
-    void* p = operator_new(0x18u, (const char*)0x13f6b3c, 0, 0, 0, 0);
-    void* layout = 0;
-    if (p) layout = ((LayoutAlloc*)p)->Ctor();
+    void* p = operator_new(0x18u, (const char*)g_13f6b3c, 0, 0, 0, 0);
+    void* layout = p ? ((LayoutAlloc*)p)->Ctor() : 0;
     void* old = mLayout;
     if (layout != old) {
         if (layout) ((IRefCounted*)layout)->AddRef();
         mLayout = layout;
         if (old) ((IRefCounted*)old)->Release();
     }
-    if (!((LayoutObj*)mLayout)->Init((const wchar_t*)0x149c200, 0x40464100, 1, (int)0xe9f70df9)) {
+    if (!((LayoutObj*)mLayout)->Init((const wchar_t*)g_149c200, 0x40464100, 1, (int)0xe9f70df9)) {
         ((LayoutObj*)mLayout)->Shutdown(1);
         if (mLayout) {
             void* o = mLayout;
@@ -7063,22 +7065,22 @@ CmdObj* CmdObj::Ctor()
     Win* w = ((LayoutUI*)mLayout)->FindWindowByID(0x37ab944, 1);
     if (w) {
         void* g = SpaceGameGet_s0106_5c30();
+        void** pv = (void**)((char*)g + 0x14);
         void** vt = *(void***)w;
-        ((void (__thiscall*)(void*, void*))vt[0x104 / 4])(w, *(void**)((char*)g + 0x14));
+        ((void (__thiscall*)(void*, void*))vt[0x104 / 4])(w, *pv);
         cString_s0106_5c30 s;
         s.Ctor(0xc0152a6d, 0x6565205, 0);
-        void* text = s.GetText(-1, 1);
-        SPUIHelpers_SetTooltipText(w, text);
+        SetTooltipText(w, s.GetText(), -1, 1);
         s.Dtor();
     }
     ((LayoutObj*)mLayout)->SetVisibility(0);
     return this;
 }
 
-// @ 0x010669a0
+// @ 0x010669a0  (source in match/slices/s01065c30/s01065c30.cpp)
 void CmdObj::Dtor()
 {
-    *(void**)this = (void*)0x149c230;
+    *(void**)this = (void*)g_149c230;
     if (mLayout) {
         Win* w = ((LayoutUI*)mLayout)->FindWindowByID(0x37ab944, 1);
         if (w) {
@@ -7532,14 +7534,13 @@ void cSPUISpace_s0106_78e0::FUN_010678e0()
     float v = kFloatNegOne;
     cGameNounManager* nm = (cGameNounManager*)SP_NounManager();
     void* civ = nm->GetPlayerCivilization();
-    if (civ != 0) {
+    if (civ != 0)
         v = FUN_00c72030(civ);
-    }
     if (v != gChargeCache) {
         gChargeCache = v;
         void* win = mpGlobalUI->FindWindowByID(0xabcd1001);
         if (win != 0) {
-            if (gChargeCache < 0.0f) {
+            if (0.0f > gChargeCache) {
                 cString str(0xc0152a6d, 0x4cac3d8, 0);
                 SetTooltipText(win, str.GetText(), -1, 1);
             } else {
@@ -8265,8 +8266,27 @@ bool __stdcall FUN_01068970(void* layoutRaw, u32 index, void* slotRaw)
     return true;
 }
 
+extern char g_15b92b8[];  // 0x015b92b8  terraform tooltip key
+extern char g_15b92c4[];  // 0x015b92c4
+extern char g_15b92d0[];  // 0x015b92d0
+extern char g_15b92dc[];  // 0x015b92dc
+extern char g_15b92e8[];  // 0x015b92e8
+extern char g_15b92f4[];  // 0x015b92f4
+extern char g_15b9300[];  // 0x015b9300  terraform tooltip key
+extern char g_15b930c[];  // 0x015b930c
+extern char g_15b9318[];  // 0x015b9318
+extern char g_15b9324[];  // 0x015b9324
+extern char g_15b9330[];  // 0x015b9330
+extern char g_15b933c[];  // 0x015b933c
+extern char g_15b9348[];  // 0x015b9348  terraform tooltip key
+extern char g_15b9354[];  // 0x015b9354
+extern char g_15b9360[];  // 0x015b9360
+extern char g_15b936c[];  // 0x015b936c  terraform tooltip key
+extern char g_15b9378[];  // 0x015b9378
+extern char g_15b9384[];  // 0x015b9384
+
 // @ 0x01068d30
-void __stdcall FUN_01068d30(volatile u32 a1, Vec3* v, u8 a3, u8 a4, u32 a5, u32 a6)
+void __stdcall FUN_01068d30(u32 a1, u8 a1flag, Vec3* v, u8 a3, u8 a4, u32 a5)
 {
     TfSlot* slot = FUN_01067ef0(a1);
     if (slot == 0) return;
@@ -8278,37 +8298,38 @@ void __stdcall FUN_01068d30(volatile u32 a1, Vec3* v, u8 a3, u8 a4, u32 a5, u32 
     slot->mn08 = v->y;
     slot->mn0C = v->z;
 
-    u8 a1flag = (u8)a1;
+    u32 defX = gNullKey.a;
+    u8 flag = a1flag;
     if (a4 != 0) {
-        if (a1flag == 0) {
+        if (flag == 0) {
             if (slot->mn18 != 2) {
                 ((FnV1_s0106_8800)(*(void***)sub)[0x1c / 4])(sub, 1);
-                FUN_00807cb0(obj, (void*)0x15b936c, 0);
-                FUN_00807cb0(obj, (void*)0x15b9378, 2);
-                FUN_00807cb0(obj, (void*)0x15b9384, 3);
+                FUN_00807cb0(obj, g_15b936c, 0);
+                FUN_00807cb0(obj, g_15b9378, 2);
+                FUN_00807cb0(obj, g_15b9384, 3);
             }
             slot->mn18 = 2;
             return;
         }
     } else {
-        if (a1flag == 0 &&
-            (v->x != *(u32*)0x16e224c || v->y != *(u32*)0x16e2250 || v->z != *(u32*)0x16e2254)) {
+        if (flag == 0 &&
+            (v->x != defX || v->y != gNullKey.b || v->z != gNullKey.c)) {
             if (slot->mn18 != 0 || slot->mb1C != a3) {
                 ((FnV1_s0106_8800)(*(void***)sub)[0x1c / 4])(sub, 2);
                 if (a3 == 0) {
-                    FUN_00807cb0(obj, (void*)0x15b9300, 0);
-                    FUN_00807cb0(obj, (void*)0x15b930c, 2);
-                    FUN_00807cb0(obj, (void*)0x15b9318, 3);
-                    FUN_00807cb0(obj, (void*)0x15b9324, 4);
-                    FUN_00807cb0(obj, (void*)0x15b9330, 6);
-                    FUN_00807cb0(obj, (void*)0x15b933c, 7);
+                    FUN_00807cb0(obj, g_15b9300, 0);
+                    FUN_00807cb0(obj, g_15b930c, 2);
+                    FUN_00807cb0(obj, g_15b9318, 3);
+                    FUN_00807cb0(obj, g_15b9324, 4);
+                    FUN_00807cb0(obj, g_15b9330, 6);
+                    FUN_00807cb0(obj, g_15b933c, 7);
                 } else {
-                    FUN_00807cb0(obj, (void*)0x15b92b8, 0);
-                    FUN_00807cb0(obj, (void*)0x15b92c4, 2);
-                    FUN_00807cb0(obj, (void*)0x15b92d0, 3);
-                    FUN_00807cb0(obj, (void*)0x15b92dc, 4);
-                    FUN_00807cb0(obj, (void*)0x15b92e8, 6);
-                    FUN_00807cb0(obj, (void*)0x15b92f4, 7);
+                    FUN_00807cb0(obj, g_15b92b8, 0);
+                    FUN_00807cb0(obj, g_15b92c4, 2);
+                    FUN_00807cb0(obj, g_15b92d0, 3);
+                    FUN_00807cb0(obj, g_15b92dc, 4);
+                    FUN_00807cb0(obj, g_15b92e8, 6);
+                    FUN_00807cb0(obj, g_15b92f4, 7);
                 }
             }
             ((FnV2_s0106_8800)(*(void***)sub)[0x28 / 4])(sub, 4, a5);
@@ -8319,12 +8340,12 @@ void __stdcall FUN_01068d30(volatile u32 a1, Vec3* v, u8 a3, u8 a4, u32 a5, u32 
         }
     }
 
-    if (v->x == *(u32*)0x16e224c && v->y == *(u32*)0x16e2250 && v->z == *(u32*)0x16e2254 && a1flag == 0) {
+    if (v->x == defX && v->y == gNullKey.b && v->z == gNullKey.c && flag == 0) {
         if (slot->mn18 != 3) {
             ((FnV1_s0106_8800)(*(void***)sub)[0x1c / 4])(sub, 1);
-            FUN_00807cb0(obj, (void*)0x15b9348, 0);
-            FUN_00807cb0(obj, (void*)0x15b9354, 2);
-            FUN_00807cb0(obj, (void*)0x15b9360, 3);
+            FUN_00807cb0(obj, g_15b9348, 0);
+            FUN_00807cb0(obj, g_15b9354, 2);
+            FUN_00807cb0(obj, g_15b9360, 3);
         }
         slot->mn18 = 3;
         slot->mb1C = 0;
@@ -9128,17 +9149,17 @@ void cSPUISpace_s0106_ada0::FUN_0106b220(void* badge)
                 void* t = this->mSetiEffect; this->mSetiEffect = 0;
                 ((VFn_v)VSLOT(t, 4))(t);
             }
-            ((VFn_vpp4)VSLOT(emgr, 0x2c))(emgr, fx, (void*)0, (int)&this->mSetiEffect, 0, 0);
+            ((VFn_vpp3)VSLOT(emgr, 0x2c))(emgr, fx, 0, (int)&this->mSetiEffect);
             if (this->mSetiEffect != 0)
                 ((VFn_vi)VSLOT(this->mSetiEffect, 8))(this->mSetiEffect, 0);
         }
     } else {
         void* inv = ((Engine*)FUN_00ffbe50(4, 1))->FUN_00a1ad60();
-        ((Engine*)inv)->FUN_00c389c0(4, 1);
+        ((Engine*)inv)->FUN_00c389c0();
     }
 
     void* inv2 = ((Engine*)FUN_00ffbe50(6, 1))->FUN_00a1ad60();
-    ((Engine*)inv2)->FUN_00c389c0(6, 1);
+    ((Engine*)inv2)->FUN_00c389c0();
 
     this->mSetiId = badge;
     if (haveEffect == 0 && fx == 0)
@@ -10900,9 +10921,11 @@ void SP::cSPUISpace_s0107_1a00::InitFoodwebInfo()
 void SP::cSPUISpace_s0107_1a00::SetupFoodwebWindows(int arg)
 {
     int count = FUN_0106b860(arg);
-    mFlags.erase(mFlags.mpBegin, mFlags.mpEnd);
-    int empire = GetPlayerEmpireID();
-    mFlags.SetValues(count, &empire);
+    mFlags.erase(mFlags.mpBegin);
+    {
+        int empire = GetPlayerEmpireID();
+        mFlags.SetValues(count, &empire);
+    }
     mWindowSet.RefreshWindows();
     UIWindow* w = mpLayout->FindWindowByID(0x755f9b8, 1);
     Key12 desc;
@@ -12920,3 +12943,4 @@ void __thiscall SP::cToolWidget::FUN_0107abb0()
         mFlagE8 = true;
     }
 }
+
