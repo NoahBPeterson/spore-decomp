@@ -16,3 +16,6 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?Cur@NodePool@@QAEPAEXZ  00c05e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c06000@@YAPAXXZ  00c06000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?Sub47d0@CreatureBase_s00c0_45a0@@QAEHXZ  00c047d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?Free@NodePool@@QAEXXZ  00c05df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?GetAbilitiesCount@CreatureBase_s00c0_45a0@@QAEHXZ  00c045f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?funcACh@CreatureBase@@QAE_NM@Z  00c03b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

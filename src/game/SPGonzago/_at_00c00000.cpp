@@ -13,6 +13,7 @@
 extern uint32_t g_168d248;              // 0x0168d248  application mode (0..4)
 
 // ---- items of slice s00bffad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+#define NOINLINE __declspec(noinline)
 void*    SP_GameTimeManager();                                          // 0x00b3d380
 extern uint32_t g_168d248;              // 0x0168d248  application mode (0..4)
 void  SP_Eapd_sys_gui();                // 0x00c2e4e0  empty in this build
@@ -54,7 +55,7 @@ struct CreatureBase {
   bool  FUN_00c0b7a0();                                  // 0xc0b7a0
   bool  Flag388();                                       // 0xc0c0e0
   void  FUN_00c0d240();                                  // 0xc0d240
-  bool  SubACh(float f);                                 // 0xc1cc80 (funcACh overload, float)
+  bool  SubACh(unsigned f);                              // 0xc1cc80 (funcACh overload, float bits)
   void  FUN_00c0bf10(int, int, int, int, float, int, int, int, int, unsigned, int); // 0xc0bf10
   bool  FUN_00c0bc20(void* stream);                      // 0xc0bc20
 
@@ -105,6 +106,8 @@ void  __cdecl FUN_00c042e0(void*);                      // 0xc042e0
 struct LocomotionRequest { void* mpData; char pad[0x48]; };
 struct Vec3 { float x, y, z; };
 static __forceinline bool GetBit(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
+// 0xc0c0e0 is C_s00c0_bd70::Flag388 (defined in SPGonzago/SPCreatureBase.cpp); retail calls it out of line.
+struct C_s00c0_bd70 { bool __thiscall Flag388(); };
 struct CreatureBase_s00c0_45a0 {
   void*    mpVtbl;          // +0x000
   char     pad004[0xb20-0x004];
@@ -138,7 +141,7 @@ struct CreatureBase_s00c0_45a0 {
   void  OnStartSwimming();  // 0x00c14e10 (CreatureBase::OnStartSwimming)
   void  Sub50b0();
 };
-bool  __thiscall CreatureBase_s00c0_45a0::Flag388()
+NOINLINE bool  __thiscall CreatureBase_s00c0_45a0::Flag388()
 {
   void* p = *(void**)((char*)this + 0xe84);
   return p != 0 && *(char*)((char*)p + 0x388) != 0;
@@ -153,8 +156,11 @@ struct SpeciesProfile {
   char pad000[0x554];
   Vec3 aabb_extents;        // +0x554
   char pad560[0x6d4-0x560];
-  int* mAbilityBegin;       // +0x6d4
-  int* mAbilityEnd;         // +0x6d8
+  struct AbilityList {
+    int* mBegin;
+    int* mEnd;
+    int Count() const { return (int)(mEnd - mBegin); }
+  } mAbilities;             // +0x6d4
 };
 struct HerdObj {
   virtual int AddRef();     // slot 0
@@ -369,19 +375,20 @@ void __fastcall FUN_00c00510(void* ecx_this, void* edx, int idx)
 // @ 0x00c03b70
 bool CreatureBase::funcACh(float f)
 {
-  if (!SubACh(f))
-    return false;
-  FUN_00c0cf50();
-  FUN_00c0b710();
-  float a = FUN_00d38a30(1, this);
-  float v1 = FUN_00c0e4f0() * a;
-  float b = FUN_00d38a30(1, this);
-  float v2 = FUN_00c0c040() * b;
-  float n = FUN_00d38a30(9, this);
-  float r = (v2 > v1) ? v2 : v1;
-  float m = (r > n) ? n : r;
-  *(float*)((char*)this + 0x32c) = m;
-  return true;
+  if (SubACh(*(const unsigned*)&f)) {
+    FUN_00c0cf50();
+    FUN_00c0b710();
+    float a = FUN_00d38a30(1, this);
+    float v1 = FUN_00c0e4f0() * a;
+    float b = FUN_00d38a30(1, this);
+    float v2 = FUN_00c0c040() * b;
+    float n = FUN_00d38a30(9, this);
+    const float& r = (v2 > v1) ? v2 : v1;
+    const float& m = (r > n) ? n : r;
+    *(float*)((char*)this + 0x32c) = m;
+    return true;
+  }
+  return false;
 }
 
 // @ 0x00c03ec0
@@ -394,7 +401,7 @@ void CreatureBase::func3EC0(float f)
   fl |= *(unsigned*)(bt + 0x5fc);
   fl |= 0x100000u;
   int ebx = FUN_00bc9980(bt + 8, f);
-  uint64_t t = FUN_00b316c0(SP_GameTimeManager());
+  uint64_t t = ((cGameTimeMgr*)SP_GameTimeManager())->Ticks();
   double d = (double)t * 0.001f;
   FUN_00d995f0(f, d, *(int*)bt, this, bt + 0x1d0, *(int*)(bt + 0x5e8), fl, ebx);
 }
@@ -443,17 +450,18 @@ void __thiscall CreatureBase_s00c0_45a0::SetHerd(void* p)
 // @ 0x00c045f0
 int __thiscall CreatureBase_s00c0_45a0::GetAbilitiesCount()
 {
+  CreatureBase_s00c0_45a0* self = this;
   SpeciesProfile* sp = (SpeciesProfile*)mpSpeciesProfile;
-  int n = (int)((char*)sp->mAbilityEnd - (char*)sp->mAbilityBegin) >> 2;
+  int n = sp->mAbilities.Count();
   void* gm = SP_GetCurrentGameMode();
   if (GetBit(mFlags0b58, 9) && gm == (void*)0x1654c01)
-    return n + 3;
-  int add = 0;
-  if (Flag388() && (gm == (void*)0x1654c04 || gm == (void*)0x1654c05))
-    add = 2;
-  else if (Flag388() && gm == (void*)0x1654c10)
-    add = 2;
-  return n + add;
+    n += 3;
+  else if (((C_s00c0_bd70*)self)->Flag388() &&
+           (gm == (void*)0x1654c04 || gm == (void*)0x1654c05))
+    n -= -2;
+  else if (((C_s00c0_bd70*)self)->Flag388() && gm == (void*)0x1654c10)
+    n += 2;
+  return n;
 }
 
 // @ 0x00c04670
@@ -462,9 +470,9 @@ int __thiscall CreatureBase_s00c0_45a0::GetAbility(unsigned index)
   if (index == 0xffffffff)
     return 0;
   SpeciesProfile* sp = (SpeciesProfile*)mpSpeciesProfile;
-  int n = (int)((char*)sp->mAbilityEnd - (char*)sp->mAbilityBegin) >> 2;
+  int n = (int)((char*)sp->mAbilities.mEnd - (char*)sp->mAbilities.mBegin) >> 2;
   if (index < (unsigned)n)
-    return sp->mAbilityBegin[index];
+    return sp->mAbilities.mBegin[index];
   unsigned k = index - n;
   if (GetBit(mFlags0b58, 9)) {
     if (k >= 3) return 0;
@@ -1183,32 +1191,32 @@ char CB::func5d40(int param_2)
 void NodePool::Free()
 {
     uint8_t* cur = mpPoolCur;
-    uint8_t* blkCur = mpPoolEnd;
+    uint8_t* end = mpPoolEnd;
     uint32_t** fl = mppFreeListCur;
     if (cur != mpPoolBegin) {
         do {
             ReleaseRef(*(void**)(cur + 0x10));
             ReleaseRef(*(void**)(cur + 0xc));
             cur += 0x14;
-            if (cur == blkCur) {
-                blkCur = (uint8_t*)fl[1];
-                fl += 1;
-                mppFreeListCur = fl;
-                mpPoolEnd = blkCur;
+            if (cur == end) {
+                uint32_t** nf = fl + 1;
+                cur = (uint8_t*)*nf;
+                fl = nf;
+                end = cur + 0xa0;
             }
         } while (cur != mpPoolBegin);
     }
-    if (mpBlocksBegin) {
-        uint8_t** p = (uint8_t**)mpPoolEnd;
-        uint8_t** q = (uint8_t**)((char*)mppFreeListEnd + 4);
-        if (p < q) {
-            do {
-                if (*p) operator_delete__(*p);
-                p += 1;
-            } while (p < q);
-        }
-        if (mpBlocksBegin) operator_delete__(mpBlocksBegin);
+    if (!mpBlocksBegin)
+        return;
+    uint32_t** p = mppFreeListCur;
+    uint32_t** q = (uint32_t**)((char*)mppFreeListEnd + 4);
+    if (p < q) {
+        do {
+            if (*p) operator_delete__(*p);
+            p += 1;
+        } while (p < q);
     }
+    if (mpBlocksBegin) operator_delete__(mpBlocksBegin);
 }
 
 // @ 0x00c05e80
@@ -1251,55 +1259,44 @@ void NodePool::Pop()
 // @ 0x00c05ee0
 void NodePool::Reset()
 {
-    uint8_t* poolCur = mpPoolCur;
     uint32_t** fl = mppFreeListCur;
-    if (fl == mppFreeListEnd) {
-        if (poolCur < mpPoolBegin) {
-            do {
-                ReleaseRef(*(void**)(poolCur + 0x10));
-                ReleaseRef(*(void**)(poolCur + 0xc));
-                poolCur += 0x14;
-            } while (poolCur < mpPoolBegin);
+    uint8_t* cur = mpPoolCur;
+    if (fl != mppFreeListEnd) {
+        while (cur < mpPoolEnd) {
+            ReleaseRef(*(void**)(cur + 0x10));
+            ReleaseRef(*(void**)(cur + 0xc));
+            cur += 0x14;
         }
+        cur = mpBlockCur;
+        while (cur < mpPoolBegin) {
+            ReleaseRef(*(void**)(cur + 0x10));
+            ReleaseRef(*(void**)(cur + 0xc));
+            cur += 0x14;
+        }
+        if (mpBlockCur)
+            operator_delete__(mpBlockCur);
     } else {
-        if (poolCur < mpPoolAllocEnd) {
-            do {
-                ReleaseRef(*(void**)(poolCur + 0x10));
-                ReleaseRef(*(void**)(poolCur + 0xc));
-                poolCur += 0x14;
-            } while (poolCur < mpPoolAllocEnd);
+        while (cur < mpPoolBegin) {
+            ReleaseRef(*(void**)(cur + 0x10));
+            ReleaseRef(*(void**)(cur + 0xc));
+            cur += 0x14;
         }
-        poolCur = mpBlockCur;
-        if (poolCur < mpPoolBegin) {
-            do {
-                ReleaseRef(*(void**)(poolCur + 0x10));
-                ReleaseRef(*(void**)(poolCur + 0xc));
-                poolCur += 0x14;
-            } while (poolCur < mpPoolBegin);
-        }
-        if (mpBlockCur) operator_delete__(mpBlockCur);
     }
-    uint32_t** q = mppFreeListCur + 1;
-    if (q < mppFreeListEnd) {
-        do {
-            uint8_t* e = (uint8_t*)*q;
-            uint8_t* end = e + 0xa0;
-            if (e < end) {
-                do {
-                    ReleaseRef(*(void**)(e + 0x10));
-                    ReleaseRef(*(void**)(e + 0xc));
-                    e += 0x14;
-                } while (e < end);
-            }
-            if (*q) operator_delete__(*q);
-            q += 1;
-        } while (q < mppFreeListEnd);
+    for (uint32_t** q = mppFreeListCur + 1; q < mppFreeListEnd; ++q) {
+        uint8_t* e = (uint8_t*)*q;
+        uint8_t* end = e + 0xa0;
+        while (e < end) {
+            ReleaseRef(*(void**)(e + 0x10));
+            ReleaseRef(*(void**)(e + 0xc));
+            e += 0x14;
+        }
+        if (*q)
+            operator_delete__(*q);
     }
     mpPoolBegin = mpPoolCur;
     mpBlockCur = mpPoolAllocEnd;
     mpBlockEnd = mpPoolEnd;
     mppFreeListEnd = mppFreeListCur;
-    mpPoolEnd = (uint8_t*)mppFreeListCur;
 }
 
 // @ 0x00c06000
