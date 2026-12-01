@@ -235,26 +235,22 @@ int FUN_00ebfd50(int obj, int def)
 
     if (EXT(obj).c0() != 0) {
         sel = 2;
-    } else if ((*(uint32*)(*(int*)(obj + 0xb4c) + 0x5fc) >> 9 & 1) == 0) {
-        return def;
     } else {
+        if ((*(uint32*)(*(int*)(obj + 0xb4c) + 0x5fc) >> 9 & 1) == 0)
+            return def;
         sel = 1;
     }
 
     idx = 0;
-    p   = (int*)0x1488908;
-    for (;;) {
+    for (p = (int*)0x1488908; (int)p < 0x1488f44; p += 3, idx++) {
         if (*p == def) {
             int v = *(int*)(0x1488908 + (idx * 3 + sel) * 4);
             if (v != 0)
-                def = v;
+                return v;
             return def;
         }
-        p   += 3;
-        idx += 1;
-        if ((int)p >= 0x1488f44)
-            return def;
     }
+    return def;
 }
 
 // @ 0x00ebfdc0
