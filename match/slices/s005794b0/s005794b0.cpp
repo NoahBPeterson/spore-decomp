@@ -404,8 +404,8 @@ void cAppModeEditorBase::SwitchToEditorCamera()
         *slot = 0;
         old->Release();
     }
-    void** pvt = *(void***)pm;
     void* r = LoadProps(g_cameraPropGroup, slot);
+    void** pvt = *(void***)pm;
     ((VFnSet)pvt[0x2c / 4])(pm, r);
     IRefCounted* list = *slot;
     if (list) {

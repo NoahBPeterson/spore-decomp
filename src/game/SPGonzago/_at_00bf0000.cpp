@@ -2722,9 +2722,9 @@ bool cGameData::StarMapContainsMap2(int value)
 // @ 0x00bf2ce0
 void __cdecl FUN_00bf2ce0(int* stream, int* set)
 {
+	int key = set[5];
 	int* obj = (int*)((T0)(*(int*)(*stream + 0x20)))((void*)stream);
 	int writer = ((T0)(*(int*)(*obj + 0x18)))((void*)obj);
-	int key = set[5];
 	WriteUint32((void*)writer, &key, 1, 0);
 
 	for (int node = set[2]; node != (int)set + 4; node = (int)RBTreeIncrement((void*)node))
@@ -2738,8 +2738,8 @@ void __cdecl FUN_00bf2ce0(int* stream, int* set)
 		((T0)(*(int*)(*stream + 0x1c)))((void*)stream);
 
 		int* o2 = (int*)((T0)(*(int*)(*stream + 0x20)))((void*)stream);
+		float star = *(float*)(node + 0x14);
 		int w2 = ((T0)(*(int*)(*o2 + 0x18)))((void*)o2);
-		int star = *(int*)(node + 0x14);
 		WriteUint32((void*)w2, &star, 1, 0);
 		((T0)(*(int*)(*stream + 0x1c)))((void*)stream);
 	}
