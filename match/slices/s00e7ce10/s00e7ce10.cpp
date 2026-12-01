@@ -371,11 +371,13 @@ char cCellMode::OnMouseWheel(int param_1, float param_2, float param_3, u32 para
         return 1;
     }
     if ((param_4 & 2) != 0 && FUN_00b1fbf0() == 0) {
-        if (((Pool*)(gspCellGame + 0x1c))->GetSafe(I(gspCellGame, 0x411c)) == 0)
+        void* cell = ((Pool*)(gspCellGame + 0x1c))->GetSafe(I(gspCellGame, 0x411c));
+        if (cell == 0)
             return 0;
         if (param_1 >= 0)
             return 1;
-        FUN_00e7d070(g_keyDefaultFood, 3, 0.0f);
+        int key = g_keyDefaultFood;
+        FUN_00e7d070(key, 3, 0.0f);
         return 1;
     }
     FUN_00e51060(param_1);

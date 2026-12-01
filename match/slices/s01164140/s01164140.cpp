@@ -30,11 +30,7 @@ static const float kSqrtHalf = 0.70710677f;
 // @ 0x01164140
 void FUN_01164140(float* dst)
 {
-    const float s = kSqrtHalf;
-
     for (float* p = dst; p != dst + kPlaneFloats; p += 3) {
-        // The x component sums as (lo + hi), y and z as (hi + lo); adding
-        // floats is commutative but /fp:fast keeps the retail operand order.
         const float lo0 = p[0];
         const float hi0 = p[kPlaneFloats + 0];
         const float lo1 = p[1];
@@ -42,11 +38,18 @@ void FUN_01164140(float* dst)
         const float lo2 = p[2];
         const float hi2 = p[kPlaneFloats + 2];
 
-        p[0] = (lo0 + hi0) * s;
-        p[kPlaneFloats + 0] = (lo0 - hi0) * s;
-        p[1] = (hi1 + lo1) * s;
-        p[kPlaneFloats + 1] = (lo1 - hi1) * s;
-        p[2] = (hi2 + lo2) * s;
-        p[kPlaneFloats + 2] = (lo2 - hi2) * s;
+        const float sum0 = (lo0 + hi0) * kSqrtHalf;
+        const float dif0 = (lo0 - hi0) * kSqrtHalf;
+        const float sum1 = (hi1 + lo1) * kSqrtHalf;
+        const float dif1 = (lo1 - hi1) * kSqrtHalf;
+        const float sum2 = (hi2 + lo2) * kSqrtHalf;
+        const float dif2 = (lo2 - hi2) * kSqrtHalf;
+
+        p[0] = sum0;
+        p[kPlaneFloats + 0] = dif0;
+        p[1] = sum1;
+        p[kPlaneFloats + 1] = dif1;
+        p[2] = sum2;
+        p[kPlaneFloats + 2] = dif2;
     }
 }

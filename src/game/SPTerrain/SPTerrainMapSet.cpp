@@ -246,24 +246,14 @@ void cTerrainMapSet::GetHeightRange(int a2, int a3, int a4, int a5, float* a6, f
 // @ 0x00f92a50
 cTerrainMapSet::cTerrainMapSet()
 {
-    mMaps[0] = 0;
-    mMaps[1] = 0;
-    mMaps[2] = 0;
-    mMaps[3] = 0;
-    mMaps[4] = 0;
-    mMaps[5] = 0;
-    mMaps[6] = 0;
-    mMaps[7] = 0;
-    mMaps[8] = 0;
-    mMaps[9] = 0;
-    mMaps[10] = 0;
+    for (int i = 0; i < 11; ++i) mMaps[i] = 0;
     mRadius = 500.0f;
     mMaxHeight = 100.0f;
     mWaterHeight = 0.0f;
     mWaterDelta = 0.0f;
-    mBeachHeight = 0.025f;
     mMinCliffGradient = 0.0f;
     mMaxCliffGradient = 0.0f;
+    mBeachHeight = 0.025f;
     mHeightRangeX = -1.0f;
     mHeightRangeY = 1.0f;
     void* p = EAAllocate(0x1c, "Terrain/TerrainMapSet/cHeightRanges", 0, 0, 0, 0);

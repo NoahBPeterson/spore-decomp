@@ -632,27 +632,28 @@ int __stdcall FUN_00ba6230(int obj)
 // @ 0x00ba6310
 void __stdcall FUN_00ba6310(int a, int planetID, uint flags)
 {
-    int local[3];
-    local[0] = 0; local[1] = 0; local[2] = 0;
+    int key[3];
+    key[0] = 0; key[1] = 0; key[2] = 0;
+    int out[5];
     void* gen = SP_IDGenerator();
     ((void (__thiscall*)(void*, int*, int, int, int, int, int))((void**)*(void**)gen)[1])(
-        gen, local, 0xb1b104, 0x84, 0, planetID, 0);
-    float tmp1[2];
-    ((void (__thiscall*)(void*, void*, int))FUN_00b8dde0)((void*)a, tmp1, 0);
+        gen, key, 0xb1b104, 0x84, 0, flags, 0);
+    ((void (__thiscall*)(void*, int*, int))FUN_00b8dde0)((void*)a, key, 0);
     void* g = FUN_00f48a80();
-    float tmp2[2];
-    int key = ((int (__thiscall*)(void*, void*))FUN_00b8d8e0)((void*)a, tmp2);
-    ((void (__thiscall*)(void*, int, uint))((void**)*(void**)g)[4])(
-        g, key, (flags & 0xff | 0x418400) << 8);
+    void** vt = (void**)*(void**)g;
+    unsigned char f = (unsigned char)flags;
+    ((void (__thiscall*)(void*, void*, int, int))vt[4])(
+        g, ((void* (__thiscall*)(void*))FUN_00b8d8e0)((void*)a), planetID,
+        (int)(f | 0x418400u) << 8);
     void* g2 = FUN_00f48a80();
-    float tmp3[2];
-    int v2 = ((int (__thiscall*)(void*, void*))FUN_00b8d8e0)((void*)a, tmp3);
-    ((void (__thiscall*)(void*, int))((void**)*(void**)g2)[2])(g2, v2);
-    *(float*)(a + 0xb0) = tmp2[1];
-    *(float*)(a + 0xb4) = tmp2[0];
+    void** vt2 = (void**)*(void**)g2 + 2;
+    ((void (__thiscall*)(void*, void*, int*))vt2[0])(
+        g2, ((void* (__thiscall*)(void*))FUN_00b8d8e0)((void*)a), out);
+    *(float*)(a + 0xb0) = ((float*)out)[3];
+    *(float*)(a + 0xb4) = ((float*)out)[2];
 }
 
-// ---------------------------------------------------------------- 0x00ba63d0
+
 // @ 0x00ba63d0
 void cGonzagoSubsystem::PostGameModeTransition2(int a, int b)
 {

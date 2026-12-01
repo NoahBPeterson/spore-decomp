@@ -24,6 +24,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f6b3c[];
 
+#include <intrin.h>
 #include "types.h"
 
 typedef unsigned char      u8;
@@ -297,22 +298,25 @@ extern const float kOrnamentMaxScale;   // 0x013eecd8
 cMineralView* cMineralView::MakeView(void* gameData)
 {
     cMineralView* p = (cMineralView*)operator_new(0x48, "Simulator/cMineralView", 0, 0, 0, 0);
-    if (p == 0)
-        return 0;
-    p->cSpatialObjectView::cSpatialObjectView();
-    void* g = gameData;
-    *(void**)p = (void*)kVtblMineralView;
-    p->mAnimId = 0;
-    p->mbLoadingModel = 0;
-    p->mbAnimationsStarted = 0;
-    p->mbEffectsInLOD = 0;
-    p->mField3c = 0;
-    p->mField40 = 0;
-    p->mField44 = 0;
-    void** vt = *(void***)p;
-    p->mAnimId = -1;
-    ((void (__thiscall*)(void*, void*))vt[0x24 / 4])(p, g);
-    return p;
+    if (p != 0) {
+        p->cSpatialObjectView::cSpatialObjectView();
+        void* g = *(void* volatile*)&gameData;
+        *(void**)p = (void*)kVtblMineralView;
+        p->mAnimId = 0;
+        p->mbLoadingModel = 0;
+        p->mbAnimationsStarted = 0;
+        p->mbEffectsInLOD = 0;
+        p->mField3c = 0;
+        p->mField40 = 0;
+        p->mField44 = 0;
+        _ReadWriteBarrier();
+        void** vt = *(void** volatile*)p;
+        void* fn = vt[0x24 / 4];
+        p->mAnimId = -1;
+        ((void (__thiscall*)(void*, void*))fn)(p, g);
+        return p;
+    }
+    return 0;
 }
 
 // ---------------------------------------------------------------------------

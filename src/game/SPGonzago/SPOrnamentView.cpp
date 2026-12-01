@@ -387,6 +387,10 @@ struct cSpatialObjectFlag {
     char pad_00[0x108];
     u8   mbFlag;            // +0x108
 };
+struct cSpatialObjectFlag5c {
+    char pad_00[0x5c];
+    u8   mbFlag;            // +0x5c
+};
 struct cSpatialObject_s00e8_f0b0 {
     char pad00[0x228];
     int  mKey;           // +0x228: the ornament model key selector
@@ -996,26 +1000,32 @@ void cMineralView_s00e8_f0b0::Update(void* a, void* b)
 bool cTribeFoodMatView::BuildKey(cTribeFoodMatView* self, ModelKey* out)
 {
     cSpatialObjectSub* obj = (cSpatialObjectSub*)self;
+    bool ok = true;
     out->mKind = 0xc279c707;
     out->mName = 0xb5efedbb;
     void* vecEnd = obj->mpVectorEnd;
-    if (!((Fn00c90460)&FUN_00c90460)(vecEnd))
-        return true;
-    out->mKind = 0xf37c24e6;
-    void* r = ((Fn00c90460)&FUN_00c90460)(vecEnd);
-    cInteractionSub* inner = (cInteractionSub*)&((cSpatialObjectSub*)r)->mpCallback1;
-    u32* v = (u32*)VC0(void*, inner, 0x98);
-    if (*v == 0x93256b8) {
-        out->mName = 0x512dfc22;
-    } else if (*v == 0x93256b9) {
-        out->mName = 0x512dfc23;
-    } else if (*v == 0x93256ba) {
-        out->mName = 0x512dfc20;
-    } else {
-        return false;
+    if (((Fn00c90460)&FUN_00c90460)(vecEnd)) {
+        out->mKind = 0xf37c24e6;
+        void* r = ((Fn00c90460)&FUN_00c90460)(vecEnd);
+        u32 k = *(u32*)VC0(void*, &((cSpatialObjectSub*)r)->mpCallback1, 0x98);
+        switch (k) {
+        case 0x93256b8:
+            out->mName = 0x512dfc22;
+            break;
+        case 0x93256b9:
+            out->mName = 0x512dfc23;
+            break;
+        case 0x93256ba:
+            out->mName = 0x512dfc20;
+            break;
+        default:
+            ok = false;
+            break;
+        }
     }
-    return true;
+    return ok;
 }
+
 
 // @ 0x00e8f6b0
 void cTribeFoodMatView::Update(void* a, void* b)
@@ -1145,31 +1155,34 @@ void cOrnamentView_s00e8_f0b0::Update(void* a, void* b)
     u8 v = (u8)VC0(u8, sub, 0x58);
     if (GetClassFlag() != v)
         SetClassFlag((u8)VC0(u8, sub, 0x58));
-    cInteractionSub* inner = (cInteractionSub*)&sub->mpSub70;
-    if (sub->mKey == 0x2ae5ba7) {
+    u32 key = sub->mKey;
+    switch (key) {
+    case 0x5b9a06e:
+        if ((u8)VC0(u8, ((cInteractionSub*)&sub->mpSub70), 0x48)) {
+            ModelKey* h = (ModelKey*)VC0(void*, ((cInteractionSub*)&sub->mpSub70), 0x98);
+            ModelKey mkey = *h;
+            GetOrnamentModelKey((cSpatialObject_s00e8_f0b0*)sub, &mkey);
+            if (ResourceMan_NotEqual(&mkey, h))
+                VC1(void, ((cInteractionSub*)&sub->mpSub70), 0x94, void*, &mkey);
+        }
+        break;
+    case 0x2ae5ba7: {
         u32* r = (u32*)VC0(void*, this, 0x2c);
-        if (r != 0) {
-            void* d = FUN_00d08d70();
-            if (d != 0 && (u8)VC0(u8, inner, 0x24)) {
-                r[1] |= 8;
-                ((cSpatialObjectFlag*)r)->mbFlag = 2;
-                return;
-            }
+        if (r == 0)
+            break;
+        if (FUN_00d08d70() != 0 && (u8)VC0(u8, ((cInteractionSub*)&sub->mpSub70), 0x24)) {
+            r[1] |= 8;
+            ((cSpatialObjectFlag5c*)r)->mbFlag = 2;
+        } else {
             r[1] &= 0xfffffff7;
         }
-    } else if (sub->mKey == 0x5b9a06e) {
-        if ((u8)VC0(u8, inner, 0x48)) {
-            ModelKey* h = (ModelKey*)VC0(void*, inner, 0x98);
-            ModelKey key;
-            key.mName = h->mName;
-            key.mSub  = h->mSub;
-            key.mKind = h->mKind;
-            GetOrnamentModelKey((cSpatialObject_s00e8_f0b0*)sub, &key);
-            if (ResourceMan_NotEqual(&key, h))
-                VC1(void, inner, 0x94, void*, &key);
-        }
+        break;
+    }
+    default:
+        break;
     }
 }
+
 
 // @ 0x00e8ff10
 void cInteractableObjectView::Update(void* a, void* b)

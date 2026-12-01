@@ -43,22 +43,32 @@ struct Obj0089b080 {
 // @ 0x0089b080
 void Obj0089b080::Clear()
 {
-    memcpy(m2c, m30, 0);
-    m30 -= m30 - m2c;
+    short* e2 = m30;
+    short* b2 = m2c;
+    memcpy(b2, e2, (unsigned)(e2 - e2));
+    e2 = e2 - (e2 - b2);
+    m30 = e2;
 
     FUN_00d018d0(m40, m40, m44);
     FUN_00899420(m54, m54, m58);
 
-    memcpy(m68, m6c, 0);
-    m6c -= m6c - m68;
+    int* e4 = m6c;
+    int* b4 = m68;
+    memcpy(b4, e4, (unsigned)(e4 - e4));
+    e4 = (int*)((short*)e4 - ((short*)e4 - (short*)b4));
+    m6c = e4;
 
-    memcpy(m7c, m80, 0);
-    m80 -= m80 - m7c;
+    e4 = m80;
+    b4 = m7c;
+    memcpy(b4, e4, (unsigned)(e4 - e4));
+    e4 = (int*)((short*)e4 - ((short*)e4 - (short*)b4));
+    m80 = e4;
 
-    m90 = 0;
-    m94 = 0;
-    m98 = 0;
-    m9c = 0;
-    ma0 = 0;
-    ma4 = 0;
+    int zero = 0;
+    m90 = zero;
+    m94 = zero;
+    m98 = zero;
+    m9c = zero;
+    ma0 = zero;
+    ma4 = zero;
 }
