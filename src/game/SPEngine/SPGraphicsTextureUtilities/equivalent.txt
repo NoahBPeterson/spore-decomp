@@ -1,2 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Alloc@C20@@QAEHXZ  007b10a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?assign@C4@@QAEXPAPAX0PAX@Z  007b0da0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?StepUp@cRowJobData@@QAE_NPAUCJob@@@Z  007b01d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
