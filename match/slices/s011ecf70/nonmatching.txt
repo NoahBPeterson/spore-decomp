@@ -3,7 +3,6 @@
 
 # Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 
-011ecf70  stdc::ConvertU32ToA       size 70 vs 46, 84 diff. Equivalence PASS (400 valid, 100% coverage). The original divides by the constant 10 with a real `cdq; mov ecx,10; idiv ecx`, but MSVC 2008 /O2 always lowers a literal /10 to a reciprocal multiply regardless of int/uint signature or the order of the guard. Semantically identical.
 
 011ecfa0  stdc::ConvertI64ToA_rec   size 97 vs 70. logic: the digit was taken from `(q >> 32) & 0xff` (the quotient's high byte) instead of the division remainder, so every digit was wrong; rewrote the body as portable 64-bit arithmetic (`long long v = (long long)hi << 32 | (unsigned)lo; v / 10; v % 10`) so cl 15 emits its own divrem helper (`__alldvrm`, the `ret 0x10` one at 0x120ba70) and reads the remainder from ecx. Residual is a frame: ours reserves `sub esp,8` and materialises the value with extra `or`/`sar` (value halves in the wrong registers), retail pushes the q halves straight from (eax,ecx) and spills the remainder into the incoming argument area. fix1: quick check PASS (emulator found no mismatch on random inputs; not a prove-EQUIVALENT)
 
