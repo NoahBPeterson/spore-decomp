@@ -2,6 +2,8 @@
 extern "C" char g_1667bac[];
 extern "C" char g_13fb19c[];   // vtbl_UTFInternet::HTTPRequest
 extern "C" char g_1667bad[];
+extern "C" char g_13ebb38[];
+extern "C" char g_13f2150[];
 
 #include <string.h>
 // src/game/UTFSpore_Win32/HTTPClient.cpp -- migrated from slice(s) s00944f40, s00943f60, s00945ed0, s00942ff0, s00942290, s009413d0 by tools/migrate/rewrite.py
@@ -55,6 +57,9 @@ extern "C" __declspec(dllimport) int __cdecl isxdigit(int);
 void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);  // 0x00F473A0
 void  __cdecl operator_delete__(void*) throw();                                     // 0x00F47380
 void* __cdecl memmove(void*, const void*, unsigned int);                            // 0x011E0744
+extern "C" void* FUN_011e0744(void*, const void*, unsigned int);
+extern "C" void* EASTL_allocator_allocate(unsigned int, const char*, int, unsigned, const char*, int);
+extern "C" void EASTL_allocator_deallocate(void*);
 int __cdecl GetTime64();
 const char* __cdecl HeaderFieldToFieldString(int field);
 __int64 __cdecl ParseInt64(const char* s, int, int);
@@ -73,8 +78,26 @@ struct StrStub {
     char* mpEnd;
     char* mpCapacity;
     int   mAllocPad;
+    char* mpPool;
     void assign(const char* first, const char* last);        // 0x00454CB0
-    void assignRange(const char* first, const char* last);   // 0x00942E50 (this slice)
+    StrStub& assignRange(const char* first, const char* last);   // 0x00942E50 (this slice)
+    char* Allocate(unsigned capacity) {
+        return static_cast<char*>(EASTL_allocator_allocate(capacity, g_13ebb38, 0, 0, g_13f2150, 0xd1));
+    }
+    void Deallocate() {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPool)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    static char* CopyRange(const char* first, const char* last, char* dst) {
+        FUN_011e0744(dst, first, static_cast<unsigned>(last - first));
+        return dst + (last - first);
+    }
+    static unsigned GrowCapacity(unsigned capacity) {
+        return capacity > 8 ? capacity * 2 : 8;
+    }
+    static const unsigned& MaxCapacity(const unsigned& a, const unsigned& b) {
+        return a < b ? b : a;
+    }
 };
 }
 namespace eastl {
@@ -1703,34 +1726,31 @@ void rwForceEmit_Cookie40_assign(Cookie40& d, const Cookie40& s)
 #pragma auto_inline(on)
 
 // @ 0x00942e50
-void eastl::StrStub::assignRange(const char* first, const char* last)
+eastl::StrStub& eastl::StrStub::assignRange(const char* first, const char* last)
 {
-    if (first == last) return;
-    unsigned len = (unsigned)(last - first);
-    unsigned cap = (unsigned)(mpCapacity - mpBegin) - 1;
-    unsigned need = (unsigned)(mpEnd - mpBegin) + len;
-    if (cap < need) {
-        unsigned newcap = (cap < 9) ? 8 : cap * 2;
-        if (need > newcap) newcap = need;
-        char* p = (char*)operator new(newcap + 1,
-                     "EASTL", 0, 0,
-                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                     0xd1);
-        memmove(p, mpBegin, (unsigned)(mpEnd - mpBegin));
-        char* dst = p + (mpEnd - mpBegin);
-        memmove(dst, first, len);
-        dst[len] = 0;
-        if (cap > 1 && mpBegin != 0)
-            operator_delete__(mpBegin);
-        mpBegin = p;
-        mpEnd = dst + len;
-        mpCapacity = p + newcap + 1;
-    } else {
-        memmove(mpEnd + 1, first + 1, (unsigned)(last - (first + 1)));
-        mpEnd[len] = 0;
-        *mpEnd = *first;
-        mpEnd += len;
+    if (first != last) {
+        const unsigned size = static_cast<unsigned>(mpEnd - mpBegin);
+        const unsigned len = static_cast<unsigned>(last - first);
+        const unsigned capacity = static_cast<unsigned>((mpCapacity - mpBegin) - 1);
+        if (size + len > capacity) {
+            const unsigned newLength = MaxCapacity(GrowCapacity(capacity), size + len) + 1;
+            char* const newBegin = Allocate(newLength);
+            char* newEnd = CopyRange(mpBegin, mpEnd, newBegin);
+            newEnd = CopyRange(first, last, newEnd);
+            *newEnd = 0;
+            Deallocate();
+            mpBegin = newBegin;
+            mpEnd = newEnd;
+            mpCapacity = newBegin + newLength;
+        } else {
+            const char* const next = first + 1;
+            CopyRange(next, last, mpEnd + 1);
+            mpEnd[len] = 0;
+            *mpEnd = *first;
+            mpEnd += len;
+        }
     }
+    return *this;
 }
 
 // @ 0x00942f70

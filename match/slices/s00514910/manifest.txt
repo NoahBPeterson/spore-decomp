@@ -2,3 +2,4 @@
 slices/s00514910/s00514910.cpp  ?DoAllocateSubarray@?$DequeBase@UElem48@@@@QAEPAUElem48@@XZ   00514e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00514910/s00514910.cpp  ??F?$DequeIterator@UElem48@@@@QAEAAU0@XZ                    00515100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00514910/s00514910.cpp  ?SetSubarray@?$DequeIterator@UElem48@@@@QAEXPAPAUElem48@@@Z  00515170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00514910/s00514910.cpp  ?Fill7@@YAPAPAUElem28@@PAPAU1@PAU1@IABU1@@Z  005155f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

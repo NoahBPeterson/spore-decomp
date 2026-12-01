@@ -91,23 +91,25 @@ T* DequeBase<T>::DoAllocateSubarray()
 }
 template Elem48* DequeBase<Elem48>::DoAllocateSubarray();
 
-// ---------------------------------------------------------------------------
-// @ 0x005155f0  uninitialized_fill_n over 7-dword elements (result via out-param)
-// ---------------------------------------------------------------------------
-void** Fill7(void** out, void* dst, int n, void* value)
+struct Elem28 {
+    uint32_t m[7];
+};
+
+#pragma intrinsic(memcpy)
+// @ 0x005155f0  uninitialized_fill_n over 7-dword elements
+Elem28** Fill7(Elem28** out, Elem28* dst, unsigned n, const Elem28& value)
 {
-    void* d = dst;
-    while (n != 0) {
-        const uint32_t* s = (const uint32_t*)value;
-        uint32_t* p = (uint32_t*)d;
-        for (int i = 0; i < 7; ++i)
-            p[i] = s[i];
-        d = (char*)d + 0x1c;
-        --n;
+    unsigned remaining = n;
+    Elem28* destination = dst;
+    Elem28* element;
+    for (; remaining-- > 0; ++destination) {
+        element = destination;
+        memcpy(element, &value, sizeof(value));
     }
-    *out = d;
+    *out = destination;
     return out;
 }
+#pragma function(memcpy)
 
 // ---------------------------------------------------------------------------
 // @ 0x00515650  range insert helper (result via out-param)
@@ -129,11 +131,6 @@ void** RangeInsertOut(void** out, void* first, int last, void* dst)
 extern "C" void* __cdecl memmove(void*, const void*, uint32_t);
 extern "C" void* __cdecl memset(void*, int, uint32_t);
 void FreeRawBlock(void* p);                                     // 0x00f47380
-
-// 7-dword element (0x1c bytes, same shape as the Fill7 target).
-struct Elem28 {
-    uint32_t m[7];
-};
 
 // memcpy of [first, last) to dst; returns dst advanced by the element count.
 template <typename T>
@@ -187,8 +184,8 @@ void Vec28::DoInsertValues(Elem28* position, uint32_t n, const Elem28& value)
         const uint32_t newCount = (count + n < newCap) ? newCap : (count + n);
         Elem28* newBegin = newCount ? (Elem28*)EASTL_Allocate(&mAlloc, newCount * sizeof(Elem28), 4, 0) : 0;
         Elem28* newPos = CopyRange(newBegin, mpBegin, position);
-        void* out;
-        Fill7(&out, newPos, (int)n, (void*)&value);
+        Elem28* out;
+        Fill7(&out, newPos, n, value);
         Elem28* newEnd = CopyRange(newPos + n, position, mpEnd);
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
             FreeRawBlock(mpBegin);
@@ -212,8 +209,8 @@ void Vec28::DoInsertValues(Elem28* position, uint32_t n, const Elem28& value)
             *q = valueSaved;
     } else {
         const uint32_t nExtra = n - nAfter;
-        void* out;
-        Fill7(&out, mpEnd, (int)nExtra, (void*)&valueSaved);
+        Elem28* out;
+        Fill7(&out, mpEnd, nExtra, valueSaved);
         mpEnd += nExtra;
         CopyRange(mpEnd, position, pOldEnd);
         mpEnd = pOldEnd + n;

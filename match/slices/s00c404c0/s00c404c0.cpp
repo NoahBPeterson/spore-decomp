@@ -730,8 +730,11 @@ cCurvePoint* SpVecCurve::insert_00c41190(cCurvePoint* pos, const cCurvePoint& v)
 void __cdecl FUN_00c41210(void* stream, SpVec3* vec)
 {
     vec->Erase(vec->mBegin, vec->mEnd);
+    typedef StreamSub* (__thiscall* GetSubMethod)(void*);
+    // Load the stream dispatch target before initializing the count, as in the original build.
+    GetSubMethod getSub = (*(GetSubMethod**)stream)[8];
     i32 count = 0;
-    StreamSub* sub = ((StreamObj*)stream)->GetSub();
+    StreamSub* sub = getSub(stream);
     void* io = sub->GetIO();
     EA_IO_ReadInt32(io, &count, 1, 0);
     vec->Reserve(count);

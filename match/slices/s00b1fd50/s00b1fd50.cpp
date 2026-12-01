@@ -20,6 +20,11 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 
 #define SPORE_NEW(n) opnew((n), "Simulator", 0, 0, ALLOC_FILE, 0xd1)
 
+static inline const unsigned& MaxStringSize(const unsigned& first, const unsigned& second)
+{
+    return first < second ? second : first;
+}
+
 extern char gEmptyChar;  // 0x01667bac
 extern char gSigInfo;    // 0x015685a8
 
@@ -116,7 +121,12 @@ struct ByteString {
     char* mpBase;       // +0x10
 
     void  __thiscall allocate(unsigned n);            // 0xb1ffd0
-    void  __thiscall changeCapacity(unsigned n);      // 0xb230b0
+    void  __thiscall ChangeCapacity_00b230b0(unsigned n);
+    void reserve(unsigned n) {
+        n = MaxStringSize(n, (unsigned)(mpEnd - mpBegin));
+        if (n + 1 > (unsigned)(mpCapacity - mpBegin))
+            ChangeCapacity_00b230b0(n + 1);
+    }
     ByteString& __thiscall append(unsigned n, unsigned char c);     // 0xb1ff30
     void  __thiscall resize(unsigned n);              // 0xb20610
     void  Assign(const char* s);                      // 0x006a4380
@@ -139,7 +149,7 @@ void __thiscall ByteString::allocate(unsigned n)
 }
 
 // @ 0x00b230b0
-void __thiscall ByteString::changeCapacity(unsigned n)
+void __thiscall ByteString::ChangeCapacity_00b230b0(unsigned n)
 {
     if (n == 0xffffffff) return;
     unsigned size = (unsigned)(mpEnd - mpBegin);
@@ -157,19 +167,14 @@ void __thiscall ByteString::changeCapacity(unsigned n)
 // @ 0x00b1ff30
 ByteString& __thiscall ByteString::append(unsigned n, unsigned char c)
 {
-    unsigned size = (unsigned)(mpEnd - mpBegin);
-    unsigned cap  = (unsigned)(mpCapacity - mpBegin);
-    unsigned newSize = size + n;
-    if (newSize > cap - 1) {
-        unsigned growth = (cap - 1) <= 8 ? 8 : (cap - 1) * 2;
-        unsigned chosen = growth < newSize ? newSize : growth;
-        unsigned chosen2 = chosen < size ? size : chosen;
-        if (chosen2 + 1 > cap) changeCapacity(chosen2 + 1);
-    }
-    if (n != 0) {
+    const unsigned size = (unsigned)(mpEnd - mpBegin);
+    const unsigned capacity = (unsigned)((mpCapacity - mpBegin) - 1);
+    if (size + n > capacity)
+        reserve(MaxStringSize(capacity > 8 ? 2 * capacity : 8, size + n));
+    if (n > 0) {
         memset(mpEnd + 1, c, n - 1);
         *mpEnd = c;
-        mpEnd = mpEnd + n;
+        mpEnd += n;
         *mpEnd = 0;
     }
     return *this;

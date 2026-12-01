@@ -8,6 +8,7 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <math.h>
+#include <intrin.h>
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
 
@@ -420,9 +421,10 @@ void Table::DoRehash(unsigned n)
     HNode** old = mpBucketArray;
     if (mnBucketCount > 1 && (void*)old != mpInlineBuckets) {
         if ((void*)old >= mpPoolBegin && (void*)old < mpPoolEnd) {
-            HNode* fl = mpFreeList;
-            mpFreeList = (HNode*)old;
-            *(HNode**)old = fl;
+            *old = mpFreeList;
+            mpFreeList = reinterpret_cast<HNode*>(old);
+            // Finish linking the free block before updating the table fields.
+            _ReadWriteBarrier();
         } else {
             ea_free(old);
         }

@@ -60,12 +60,21 @@ extern int V_140f560;
 extern int V_140f568;
 extern int V_140f570;
 extern int V_140f578;
-extern int __cdecl FUN_00f473a0(...);
+extern "C" void* EASTL_allocator_allocate(size_t size, const char* name, int flags,
+                                         int debugFlags, const char* file, int line);
+extern "C" const char g_013eb8a4[];
+extern "C" const char g_013ebb38[];
 extern void __cdecl FUN_00c2e4e0();   // 0x00c2e4e0 default transform-notify callback
 #define ABS(x) fabs(x)
 extern int (*DAT_01634378_s0079_8d30)(...);
 struct VObj { virtual void f0(); virtual void f1(int); };
-struct AllocThing { int *alloc(int n, int extra); };
+struct AllocThing {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+
+    AllocThing* alloc(size_t count, int extra);
+};
 struct Mgr { void Notify(int param); };
 struct VCtor { VCtor *c0(int *); VCtor *c1(int *); VCtor *c2(int *); VCtor *c3(int *); VCtor *c4(int *); };
 struct PlaneQ { float x, y, z, d; long double IntersectRay(float *param_2, float *param_3); };
@@ -2754,24 +2763,13 @@ VCtor *VCtor::c0(int *param_2)
 }
 
 // @ 0x00799840
-int *AllocThing::alloc(int param_2, int param_3)
+AllocThing* AllocThing::alloc(size_t count, int)
 {
-    int *param_1 = (int *)this;
-    int iVar1;
-    (void)param_3;
-    if (param_2 != 0) {
-        iVar1 = FUN_00f473a0(param_2 * 2, "Graphics", 0, 0,
-                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                             0xd1);
-        param_1[0] = iVar1;
-        param_1[1] = iVar1;
-        param_1[2] = iVar1 + param_2 * 2;
-        return param_1;
-    }
-    param_1[0] = 0;
-    param_1[1] = 0;
-    param_1[2] = 0;
-    return param_1;
+    mpBegin = count ? static_cast<uint16_t*>(EASTL_allocator_allocate(
+        count * sizeof(*mpBegin), g_013eb8a4, 0, 0, g_013ebb38, 0xd1)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + count;
+    return this;
 }
 
 // @ 0x007998a0
