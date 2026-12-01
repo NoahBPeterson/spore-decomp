@@ -82,10 +82,11 @@ void* __cdecl EAAllocate(u32 n, const char* tag, int a, int b, int file, int lin
 void* __cdecl FUN_00a3e040(void* first, void* last, void* dst);                       // 0x00a3e040
 extern char kEastlTag[];                                                              // 0x013f2150 "EASTL"
 struct VecTItem;
+struct tSymbol;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int*  __cdecl gensym(void* out, const void* name);                             // 0x00a675f0
+tSymbol* __cdecl gensym(void* out, const void* name);                          // 0x00a675f0
 }
 }
 }
@@ -269,10 +270,20 @@ extern char DAT_01453ab4[];               // 0x01453ab4 "pixie"
 extern char DAT_01453aac[];               // 0x01453aac "read"
 extern char DAT_01453a40[];               // 0x01453a40 "use"
 extern char DAT_01453aa4[];               // 0x01453aa4 "bang"
-extern int  spPixieClass;                 // 0x0166eeb8
-extern int  DAT_0166eebc, DAT_0166eec0, DAT_0166eec4, DAT_0166eec8;
-extern int  DAT_0166eecc, DAT_0166eed0, DAT_0166eed4, DAT_0166eed8;
-extern int  DAT_0166eedc, DAT_0166eee0, DAT_0166eee4, DAT_0166eee8;
+struct tEapdSyms {
+    int mClass;                                                     // +0x00 (0x0166eeb8)
+    int mBang0, mBang1;                                             // +0x04, +0x08 ("bang" symbol pair)
+    int mPixie0, mPixie1;                                           // +0x0c, +0x10 ("pixie" symbol pair)
+    int mRead0, mRead1;                                             // +0x14, +0x18 ("read" symbol pair)
+    int mList0, mList1;                                             // +0x1c, +0x20 ("list" symbol pair)
+    int mBangDummy0, mBangDummy1;                                   // +0x24, +0x28
+    int mListDummy0, mListDummy1;                                   // +0x2c, +0x30
+    int mUse0, mUse1;                                               // +0x34, +0x38 ("use" symbol pair)
+};
+extern tEapdSyms spEapdSyms;              // 0x0166eeb8
+#define spPixieClass spEapdSyms.mClass
+extern tSymbol DAT_0166eebc, DAT_0166eec4, DAT_0166eecc;
+extern tSymbol DAT_0166eed4, DAT_0166eedc, DAT_0166eee4;
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -868,8 +879,8 @@ int pixie_new(void* a, void* b, int argc, void* argv)
     void* mem = EA::Audio::Eapd::getbytes(0x34, DAT_01453a98);
     r->mpPixie = (LocalPixie*)mem;
     r->mpPixie = new (mem) LocalPixie(r);
-    r->mpOutlet1 = (void*)EA::Audio::Eapd::outlet_new(r, DAT_0166eed4, DAT_0166eed8);
-    r->mpOutlet2 = (void*)EA::Audio::Eapd::outlet_new(r, DAT_0166eebc, DAT_0166eec0);
+    r->mpOutlet1 = (void*)EA::Audio::Eapd::outlet_new(r, DAT_0166eed4.a, DAT_0166eed4.b);
+    r->mpOutlet2 = (void*)EA::Audio::Eapd::outlet_new(r, DAT_0166eebc.a, DAT_0166eebc.b);
     if (argc == 1) {
         int* av = (int*)argv;
         pixie_use((int)r, *(void**)((char*)av + 4), *(const char**)((char*)av + 8));
@@ -878,33 +889,24 @@ int pixie_new(void* a, void* b, int argc, void* argv)
 
 // @ 0x00a3edb0
 bool Pixie_Register(void) {
-    int buf[2];
-    int* p;
-    p = EA::Audio::Eapd::gensym(buf, DAT_01409070);   // "list"
-    DAT_0166eedc = p[0];
-    DAT_0166eee0 = p[1];
-    p = EA::Audio::Eapd::gensym(buf, DAT_01453ab4);   // "pixie"
-    DAT_0166eec4 = p[0];
-    DAT_0166eec8 = p[1];
-    p = EA::Audio::Eapd::gensym(buf, DAT_01453aac);   // "read"
-    DAT_0166eecc = p[0];
-    DAT_0166eed0 = p[1];
-    p = EA::Audio::Eapd::gensym(buf, DAT_01453a40);   // "use"
-    DAT_0166eee4 = p[0];
-    DAT_0166eee8 = p[1];
-    p = EA::Audio::Eapd::gensym(buf, DAT_01409070);   // "list"
-    DAT_0166eed4 = p[0];
-    DAT_0166eed8 = p[1];
-    p = EA::Audio::Eapd::gensym(buf, DAT_01453aa4);   // "bang"
-    DAT_0166eebc = p[0];
-    DAT_0166eec0 = p[1];
-    int cls = EA::Audio::Eapd::class_new((void*)DAT_0166eec4, (void*)DAT_0166eec8,
-                                         (void*)pixie_new, (void*)(void (*)(void*))FUN_00a3e0d0,
-                                         0x38, 0, 9, 0);
-    spPixieClass = cls;
-    EA::Audio::Eapd::class_addmethod(cls, (void*)FUN_00a3dbd0,
-                                     DAT_0166eecc, DAT_0166eed0, 9, 0);
-    EA::Audio::Eapd::class_addmethod(cls, (void*)pixie_use,
-                                     DAT_0166eee4, DAT_0166eee8, 2, 0);
+    int eapdOut[2];        // the original reuses one two-int scratch slot for every gensym
+    tSymbol* g;
+    g = EA::Audio::Eapd::gensym(eapdOut, DAT_01409070);   // "list"
+    DAT_0166eedc = *g;
+    g = EA::Audio::Eapd::gensym(eapdOut, DAT_01453ab4);   // "pixie"
+    DAT_0166eec4 = *g;
+    g = EA::Audio::Eapd::gensym(eapdOut, DAT_01453aac);   // "read"
+    DAT_0166eecc = *g;
+    g = EA::Audio::Eapd::gensym(eapdOut, DAT_01453a40);   // "use"
+    DAT_0166eee4 = *g;
+    g = EA::Audio::Eapd::gensym(eapdOut, DAT_01409070);   // "list"
+    DAT_0166eed4 = *g;
+    g = EA::Audio::Eapd::gensym(eapdOut, DAT_01453aa4);   // "bang"
+    DAT_0166eebc = *g;
+    spPixieClass = EA::Audio::Eapd::class_new((void*)DAT_0166eec4.a, (void*)DAT_0166eec4.b,
+                                              (void*)pixie_new, (void*)(void (*)(void*))FUN_00a3e0d0,
+                                              0x38, 0, 9, 0);
+    EA::Audio::Eapd::class_addmethod(spPixieClass, (void*)FUN_00a3dbd0, DAT_0166eecc.a, DAT_0166eecc.b, 9, 0);
+    EA::Audio::Eapd::class_addmethod(spPixieClass, (void*)pixie_use, DAT_0166eee4.a, DAT_0166eee4.b, 2, 0);
     return true;
 }

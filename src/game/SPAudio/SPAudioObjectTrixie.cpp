@@ -132,12 +132,15 @@ struct TeString {
     int   mAlloc;       // +0x0c
     void  Assign(char* first, char* last);   // 0x00454cb0
     void  RangeInit(int n);                  // 0x00475ab0 (eastl RangeInitialize)
-    TeString(const TeString& s) {
+    __forceinline TeString(const TeString& s) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
-        int n = (int)(s.mpEnd - s.mpBegin);
+        char* last = s.mpEnd;
+        char* first = s.mpBegin;
+        int n = (int)(last - first);
         RangeInit(n + 1);
-        MemCopyRange(mpBegin, s.mpBegin, n);
-        mpEnd = mpBegin + n;
+        char* dst = mpBegin;
+        MemCopyRange(dst, first, n);
+        mpEnd = dst - first + last;
         *mpEnd = 0;
     }
     ~TeString() throw() {

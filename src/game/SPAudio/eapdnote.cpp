@@ -510,15 +510,13 @@ void poly_list(char* x, int argc, t_symbol_s00a5_e0f0 s, t_atom* argv)
 {
     static const float fOne = 1.0f;   // 0x1485720
     t_poly* pelts;
-    int     nelt;
     float   p;
 
     pelts = *(t_poly**)(x + 0x2c);
-    nelt  = *(int*)(x + 0x28);
     p     = 0.0f;
 
-    if (0.0f < (float)nelt) {
-        t_poly* pe = pelts;
+    t_poly* pe = pelts;
+    if (0.0f < (float)*(int*)(x + 0x28)) {
         do {
             if (pe->g_pitch != 0) {
                 t_outlet* o = *(t_outlet**)(x + 0x38);
@@ -534,7 +532,7 @@ void poly_list(char* x, int argc, t_symbol_s00a5_e0f0 s, t_atom* argv)
             }
             p += fOne;
             pe++;
-        } while (p < (float)nelt);
+        } while (p < (float)*(int*)(x + 0x28));
     }
 }
 }}}  // namespace EA::Audio::Eapd

@@ -337,7 +337,7 @@ struct WinText {
 extern "C" void* __cdecl FUN_009512d0_s0098_86d0(int, int, const char*, void*);            // 0x9512d0
 struct C_894670 { void* __thiscall GetStyle(uint32_t, void*); };
 struct C_89cbc0 { void __thiscall Clear(int); };
-struct C_89dc00 { void* __thiscall Layout(uint32_t, int, uint32_t, uint32_t,
+struct C_89dc00 { void* __thiscall Layout(uint32_t, int, float, float,
                                          float, float, void*, void*, void*); };struct C_95bc10 { void* __thiscall Begin2D(void*); };
 struct C_96e740 { int __thiscall Run(void*, uint32_t, uint32_t, void*, int, int, int); };
 struct C_9614a0 { void __thiscall SerUpdate(); };
@@ -627,20 +627,19 @@ uint8_t __thiscall WinText::m_988ad0(uint32_t p2, float* out)
                 void* layout = (uint8_t*)this + 0x758;
                 ((C_89cbc0*)layout)->Clear(1);
                 ((C_89dc00*)((uint8_t*)this + 0x228))->Layout(F(this, 0xb0),
-                    (F(this, 0xb4) - F(this, 0xb0)) >> 1,
-                    0, 0, local0, GF(0x13f6d90), style, layout, (void*)0);
-                float y = FF(this, 0x7f4) + FF(this, 0x220) + FF(this, 0x218);
-                float lim = GF(0x13f7674);
+                    ((int)F(this, 0xb4) - (int)F(this, 0xb0)) >> 1,
+                    0.0f, 0.0f, local0, GF(0x13f6d90), style, layout, (void*)0);
                 float arr[2];
-                arr[0] = y;
-                arr[1] = lim;
-                *out = (y > lim) ? arr[0] : arr[1];
-                float fi = (float)(int32_t)F(this, 0x800);
-                if ((int32_t)F(this, 0x800) < 0) fi += GF(0x13f4fd0);
-                float h = (FF(this, 0x7f8) - FF(this, 0x7fc)) * fi + FF(this, 0x224) + FF(this, 0x21c);
-                arr[0] = lim;
+                arr[0] = FF(this, 0x7f4) + FF(this, 0x220) + FF(this, 0x218);
+                arr[1] = GF(0x13f7674);
+                float* p = arr[0] > arr[1] ? &arr[0] : &arr[1];
+                *out = *p;
+                float h = (FF(this, 0x7f8) - FF(this, 0x7fc)) * (float)(uint32_t)F(this, 0x800)
+                          + FF(this, 0x224) + FF(this, 0x21c);
+                arr[0] = GF(0x13f7674);
                 arr[1] = h;
-                out[1] = (h > lim) ? arr[1] : arr[0];
+                p = h > arr[0] ? &arr[1] : &arr[0];
+                out[1] = *p;
                 return 1;
             }
         }
