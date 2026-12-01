@@ -116,12 +116,12 @@ hkBool hkMatrix3::isApproximatelyEqual(const hkMatrix3& m, hkReal eps) const
 // @ 0x010817c0
 void hkMatrix3::setCrossSkewSymmetric(const hkVector4& v)
 {
-	float vy = v.y;
+	float negativeY = -v.y;
 	float vz = v.z;
 	m_el[0] = 0.0f;
 	m_el[1] = vz;
 	m_el[3] = 0.0f;
-	m_el[2] = -vy;
+	m_el[2] = negativeY;
 	float vx = v.x;
 	vz = v.z;
 	m_el[5] = 0.0f;
@@ -330,7 +330,7 @@ void hkRotation::setMulInverse(const hkMatrix3& a, const hkRotation& b)
 // @ 0x010820b0
 void hkMatrix3::mul(const hkMatrix3& m)
 {
-	hkMatrix3 tmp;
+	__declspec(align(16)) hkMatrix3 tmp;
 	tmp.setMul(*this, m);
 	for (int i = 0; i < 12; ++i)
 		m_el[i] = tmp.m_el[i];
@@ -390,12 +390,13 @@ void hkQuaternion::setMul(const hkQuaternion& a, const hkQuaternion& b)
 // @ 0x01082310
 void hkQuaternion::setAxisAngle(const hkVector4& axis, hkReal angle)
 {
-	// X87-PRECISION: half-angle and sin stay on the x87 stack. Inline fsin / fcos (x87 transcendental accuracy).
-	hkX87Real half = (hkX87Real)angle * 0.5f;
-	hkX87Real s = sin(half);
-	m_vec[0] = (float)(s * axis.x);
-	m_vec[1] = (float)(s * axis.y);
-	m_vec[2] = (float)(s * axis.z);
-	m_vec[3] = (float)(s * axis.w);    // overwritten below; the binary still performs this multiply and store
-	m_vec[3] = (float)cos(half);
+	// X87-PRECISION: the half-angle and its sine stay on the x87 stack.
+	float halfAngle = angle * 0.5f;
+	float sinHalfAngle = static_cast<float>(sin(halfAngle));
+	m_vec[0] = sinHalfAngle * axis.x;
+	m_vec[1] = sinHalfAngle * axis.y;
+	m_vec[2] = sinHalfAngle * axis.z;
+	// Preserve the retail write of the scaled fourth component before assigning the cosine.
+	static_cast<volatile float&>(m_vec[3]) = sinHalfAngle * axis.w;
+	static_cast<volatile float&>(m_vec[3]) = static_cast<float>(cos(halfAngle));
 }
