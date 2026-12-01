@@ -5,6 +5,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_146dfb4[];
 extern "C" char g_146fbf0[];
+extern "C" char g_146f878[];
+extern "C" char g_146f888[];
+extern "C" char g_146f898[];
 extern "C" char g_146fc00[];
 extern "C" char g_16925c0[];
 extern "C" char g_16925c4[];
@@ -855,23 +858,28 @@ void cMsgHandler::HandleMessage(uint32_t message, void* data)
 }
 }  // namespace SP
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x00c56bd0
 namespace SP {
 void cSPMissionTradeRoute::GetUIShortDescription(WString* pOut)
 {
-    uint32_t textID;
     if (mUIShortDescription.mpBegin == mUIShortDescription.mpEnd) {
-        if (IsUIShortDescriptionReady())
-            textID = 0x4e1f8fa8;
-        else if (mbItemsPickedUp)
-            textID = 0xf046cb6d;
-        else
-            textID = 0xaad9c0b3;
-        GetText(textID, pOut);
+        if (!IsUIShortDescriptionReady()) {
+            if (!mbItemsPickedUp)
+                GetText(0xaad9c0b3, pOut);
+            else
+                GetText(0xf046cb6d, pOut);
+        } else {
+            GetText(0x4e1f8fa8, pOut);
+        }
         if (pOut != &mUIShortDescription)
             mUIShortDescription.assign(pOut->mpBegin, pOut->mpEnd);
-    } else if (pOut != &mUIShortDescription) {
-        pOut->assign(mUIShortDescription.mpBegin, mUIShortDescription.mpEnd);
+    } else {
+        WString* pCache = &mUIShortDescription;
+        if (pCache != pOut)
+            pOut->assign(pCache->mpBegin, pCache->mpEnd);
     }
 }
 }  // namespace SP
@@ -1058,9 +1066,9 @@ cRaidEvent* __fastcall FUN_00c5bd40(cRaidEvent* self, void* dummy)
 {
   (void)dummy;
   self->InitGeneric();
-  self->vtbl000 = 0x0146f898;
-  self->vtbl004 = 0x0146f888;
-  self->vtbl034 = 0x0146f878;
+  self->vtbl000 = (u32)g_146f898;
+  self->vtbl004 = (u32)g_146f888;
+  self->vtbl034 = (u32)g_146f878;
   self->p1f0 = 0;
   self->f1f4 = 0;
   self->f1f8 = 0;
@@ -1077,7 +1085,8 @@ cRaidEvent* __fastcall FUN_00c5bd40(cRaidEvent* self, void* dummy)
   self->f220 = 0;
   {
     void* sub = &self->vtbl034;
-    self->b215 = self->b21e = 1;
+    self->b215 = 1;
+    self->b21e = 1;
     self->v224.x = g_elemPosX;
     self->v224.y = g_elemPosY;
     self->v224.z = g_elemPosZ;
@@ -1115,9 +1124,8 @@ char Mission::FUN_00c5ea60()
   if (rec != 0)
     FUN_00c47180(rec);
 
-  uint32_t raw = *(volatile uint32_t*)&mField130;
-  raw >>= 3;
-  if ((raw & 1) != 0 && (uint32_t)mField078 == 0x89238409u) {
+  uint8_t bit = (uint8_t)(*(volatile uint32_t*)&mField130 >> 3);
+  if ((bit & 1) != 0 && (uint32_t)mField078 == 0x89238409u) {
     void* p = (void*)((char*)this + 0x170);
     int species = ReadTargetAnimalSpeciesType(p);
     GetAnimalSpeciesFromType(species);

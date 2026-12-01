@@ -1230,26 +1230,26 @@ IArchiver& operator>>(IArchiver& archiver, tItemInfo& item)
 namespace SP {
 bool cSPMissionMultiDelivery_s00c5_62b0::Validate()
 {
-    if (!cSPMission_s00c5_62b0::Validate())
-        return false;
-
-    int32_t numBuyers = (int32_t)((char*)mpBuyerItemsEnd - (char*)mpBuyerItems) / 20;
-    for (int32_t i = 0; i < numBuyers; ++i) {
-        if (mpBuyerItems[i].mpPlanet->mpStarRecord->FUN_00b8d970()) {
-            SetState(1);
-            return false;
+    if (cSPMission_s00c5_62b0::Validate()) {
+        int32_t numBuyers = (int32_t)((char*)mpBuyerItemsEnd - (char*)mpBuyerItems) / 20;
+        for (int32_t i = 0; i < numBuyers; ++i) {
+            if (mpBuyerItems[i].mpPlanet->mpStarRecord->FUN_00b8d970()) {
+                SetState(1);
+                return false;
+            }
         }
-    }
 
-    int32_t numItems = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
-    for (int32_t i = 0; i < numItems; ++i) {
-        cStarRecordRef* pStarRecord = mpRunnerItems[i].mpPlanet->mpStarRecord;
-        if (pStarRecord->FUN_00b8d970() || pStarRecord->FUN_00b8dab0() != 5) {
-            SetState(1);
-            return false;
+        int32_t numItems = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
+        for (int32_t i = 0; i < numItems; ++i) {
+            cStarRecordRef* pStarRecord = mpRunnerItems[i].mpPlanet->mpStarRecord;
+            if (pStarRecord->FUN_00b8d970() || pStarRecord->FUN_00b8dab0() != 5) {
+                SetState(1);
+                return false;
+            }
         }
+        return true;
     }
-    return true;
+    return false;
 }
 }  // namespace SP
 
