@@ -17,6 +17,8 @@ extern float g_half;   // 0x01471064 = 0.5f
 #include <string.h>
 #include <stddef.h>
 #include <new>
+#include "checkerlib/vector_3.h"
+using checkerlib::vector_3;
 
 // ---- items of slice s009cfd40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -541,7 +543,6 @@ struct Obj2 {
     uint8  _2d6[0x1684 - 0x2d6];
     int    i1684;                                   // 0x1684
 };
-struct vector_3 { float x, y, z; };
 struct AnimDyn {
     float  f00, f04, f08;                           // 0x00
     uint8  _0c[0x10 - 0x0c];

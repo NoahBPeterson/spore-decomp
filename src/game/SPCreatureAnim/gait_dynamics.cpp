@@ -19,6 +19,8 @@ extern "C" void* memmove(void* dst, const void* src, unsigned int n);  // 0x011e
 #include "EA/ArgScript/cIParser.h"
 #include <xmmintrin.h>
 #include <intrin.h>
+#include "checkerlib/vector_3.h"
+using checkerlib::vector_3;
 
 // ---- items of slice s005ad9a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
@@ -1408,7 +1410,6 @@ struct Obj2 {
     uint8  _2d6[0x1684 - 0x2d6];
     int    i1684;                                   // 0x1684
 };
-struct vector_3 { float x, y, z; };
 struct GaitBlk {
     double FUN_009d3530();                          // 0x009d3530
 };

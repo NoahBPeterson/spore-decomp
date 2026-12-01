@@ -40,6 +40,9 @@ extern "C" char g_15d115d[];
 #include <stdio.h>
 #include <wchar.h>
 #include "SP/cSPCreatureAnimWorld.h"
+using nSPCreatureAnim::queued_blender;
+#include "rw/math/vpu/Vector4.h"
+using rw::math::vpu::Vector4;
 
 // ---- items of slice s00a01810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" extern const float g_1485720;
@@ -715,10 +718,6 @@ struct anim_creature {                  // 0x19c bytes
     int      f198;                      // +0x198
 
     anim_creature* Construct(const vector_3* pos, const vector_4* rot);   // 0x00a05d60 (ret 8)
-};
-struct queued_blender {
-    queued_blender* Construct();                                         // 0x00a01c10
-    void Init(creature_instance_data* cid, BakedAnimManager* mgr);      // 0x00a00910 (ret 8)
 };
 struct SimpleVector {                   // SP::SimpleVector<anim_creature*>
     anim_creature** mpBegin;
@@ -2052,9 +2051,6 @@ extern float g_piOver2;     // 0x01447a08 = 1.5707964f
 extern int   g_thingFlag;   // 0x01551a7c (nonzero => a global object exists)
 extern uint8_t g_thingData; // 0x01551a68
 double __cdecl FUN_011e08f0(double v);   // 0x011e08f0 (x87 pow helper, cdecl)
-struct Vector4 {
-    float x, y, z, w;
-};
 struct BodyShapeEntry {
     uint32_t f00;
     uint32_t f04;

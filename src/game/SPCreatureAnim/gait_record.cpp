@@ -15,6 +15,8 @@ extern "C" char g_1447cc8[];
 #include <string.h>
 #include "nSPCreatureAnim/gait_record.h"
 #include "nSPCreatureAnim/gait_record_static_data.h"
+#include "EA/Text/AnalysisInfo.h"
+using EA::Text::AnalysisInfo;
 
 // ---- items of slice s009de8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kAllocatorFile[];                                // 0x013ebb38
@@ -305,7 +307,6 @@ extern const char* yawphaseoffset;          // 0x015515d8
 struct GaitA_s009d_e8b0     { uint8_t mData[0x44]; };      // 0x44
 struct GaitC_s009d_e8b0     { uint8_t mData[0x1c]; };      // 0x1c
 struct GaitItem  { uint8_t mData[0x0c]; };      // 0x0c
-struct AnalysisInfo { uint32_t mA, mB, mC; };    // 0x0c
 void CopyGaitA(GaitA_s009d_e8b0* first, GaitA_s009d_e8b0* last, GaitA_s009d_e8b0* result);           // 0x009dc0f0
 void CopyGaitC(GaitC_s009d_e8b0* first, GaitC_s009d_e8b0* last, GaitC_s009d_e8b0* result);           // 0x009dc1d0
 void CopyGaitItem(GaitItem* first, GaitItem* last, GaitItem* result);   // 0x009dc300
