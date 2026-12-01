@@ -734,40 +734,37 @@ wchar_t* GetExplicitIdStartW(wchar_t* first, wchar_t* last, uint8 flag3, uint8 f
 // @ 0x0068c820
 char* GetExplicitIdStartA(char* first, char* last, uint8 flag3, uint8 flag4)
 {
-    char* start = first;
     if (flag3 != 0) {
+        char* p = last;
         if (last != first) {
-            char* p = last;
             do {
                 --p;
                 if (*p == 0x5f) {
-                    start = p + 1;
+                    first = p + 1;
                     break;
                 }
             } while (p != first);
         }
     }
-    if ((int)(last - start) < 8)
+    if ((int)(last - first) < 8)
         return 0;
-    if (*start == 0x30 && (start[1] == 0x78 || start[1] == 0x58)) {
-        start += 2;
+    if (*first == 0x30 && (first[1] == 0x78 || first[1] == 0x58)) {
+        first += 2;
     } else {
-        if (isdigit((unsigned char)*start) == 0)
+        if (isdigit((unsigned char)*first) == 0)
             return 0;
     }
     {
-        char* p = start;
         int n = 0;
-        while (p != last) {
+        for (char* p = first; p != last; ++p) {
             if (isxdigit((unsigned char)*p) == 0)
                 return 0;
-            ++p;
             ++n;
         }
         if (n == 8)
-            return start;
+            return first;
         if (n == 0x10 && flag4 != 0)
-            return start;
+            return first;
     }
     return 0;
 }

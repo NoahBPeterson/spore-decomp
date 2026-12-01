@@ -627,14 +627,15 @@ bool TutorialPanel::HandleMessage(uint32_t messageID, void* data)
     case 0x7c41ae9: {
         CategoryMessage* msg = (CategoryMessage*)data;
         CategoryWinProc* source = msg->mpSource;
+        uint32_t index = msg->mIndex;
         for (uint32_t i = 0; i < 6; i++) {
             if (source == mpCategoryWins[i]) {
-                SelectCategory(mID, ScenarioTutorials_GetActive(), msg->mIndex);
+                SelectCategory(mID, ScenarioTutorials_GetActive(), index);
                 Refresh();
                 return false;
             }
         }
-        break;
+        return false;
     }
     case 0x7c41aeb:
         if (IWindow* w = FindAncestorByID((IWindow*)data, 0x7a41548))
