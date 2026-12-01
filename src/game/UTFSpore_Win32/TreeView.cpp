@@ -1344,32 +1344,33 @@ void Obj::M5D00()
     int rows = *(int*)((char*)this + 0x240);
     int cw = *(int*)((char*)this + 0x234);
     int r = 1;
-    int c = 1;                          // eax at the +0x23c store (1 in the spr==0 arm)
+    int c;                              // eax at the +0x23c store (1 in the spr==0 arm)
     if (spr == 0) {
         rows = 1;
         cw = 0x20;
         cols = 0x20;
         frames = 1;
+        c = 1;
     } else {
-        if (cw < 1) {
-            if (rows < 1)
-                cw = *(int*)((char*)spr + 0x20);
-            else
+        if (cw <= 0) {
+            if (rows > 0)
                 cw = (int)((float)*(int*)((char*)spr + 0x1c) / (float)rows);
-            if (cw < 1)
+            else
+                cw = *(int*)((char*)spr + 0x20);
+            if (cw <= 0)
                 cw = 1;
         }
         r = *(int*)((char*)spr + 0x1c) / cw;
-        if (cols < 1) {
-            if (*(int*)((char*)this + 0x23c) < 1)
-                cols = *(int*)((char*)spr + 0x20);
-            else
+        if (cols <= 0) {
+            if (*(int*)((char*)this + 0x23c) > 0)
                 cols = (int)((float)*(int*)((char*)spr + 0x20) / (float)*(int*)((char*)this + 0x23c));
-            if (cols < 1)
+            else
+                cols = *(int*)((char*)spr + 0x20);
+            if (cols <= 0)
                 cols = 1;
         }
         c = *(int*)((char*)spr + 0x20) / cols;
-        if (frames < 1)
+        if (frames <= 0)
             frames = c * r;
     }
     *(int*)((char*)this + 0x234) = cw;

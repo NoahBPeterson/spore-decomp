@@ -6,6 +6,7 @@
 #include <math.h>
 #include <string.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 typedef unsigned char u8;
 typedef unsigned int  u32;
@@ -27,7 +28,6 @@ extern const float g_point1;   // 0x1488628 = 0.1f
 extern const float g_eps;      // 0x1488690 = 1.5258789e-05f
 extern const float g_pi;       // 0x15a9408 = 3.1415927f
 extern const float g_deg2rad;  // 0x1488678 = 0.017453292f
-extern const float g_ms;       // 0x13ec5b4 = 1000.0f
 extern const u32   g_vec3[3];   // 0x16c7284, 0x16c7288, 0x16c728c
 extern char g_defProp[];       // 0x15d1168 default property placeholder
 
@@ -214,20 +214,12 @@ void CTerrainCam::ZeroVectors()
 }
 
 // @ 0x00eb31d0
-// Retail leaves the scaled time in the parameter slot and converts it with the memory
-// form of cvtss2si (round-to-nearest, not the truncating cvttss2si a plain cast emits).
-// The 6-instruction block is the module's inline-asm float helper (see docs/codegen.md).
+// Retail rounds the scaled time to nearest, not by truncating: the reviewed
+// SseRoundToInt helper gives the memory form of cvtss2si it uses.
 void CTerrainCam::SetTime(float v)
 {
-  __asm
-  {
-    movss xmm0, [esp + 4]
-    mulss xmm0, g_ms
-    mov dword ptr [ecx + 0x114], 0
-    movss [esp + 4], xmm0
-    cvtss2si eax, [esp + 4]
-    mov [ecx + 0x110], eax
-  }
+  m114 = 0;
+  i110 = SseRoundToInt(v * 1000.0f);
 }
 
 struct Vec3f { float x, y, z; };
@@ -385,9 +377,9 @@ static float* PropFloatPtr(void* p)
 {
   unsigned short type = *(unsigned short*)((char*)p + 0x12);
   if (type == 13 || type == 16) {
-    if ((*(u8*)((char*)p + 0x10) & 0x30) == 0)
-      return (float*)(type != 0 ? p : 0);
-    return *(float**)p;
+    if ((*(u8*)((char*)p + 0x10) & 0x30) != 0)
+      return *(float**)p;
+    return (float*)(type != 0 ? p : 0);
   }
   return (float*)g_defProp;
 }
@@ -396,38 +388,34 @@ static float* PropFloatPtr(void* p)
 void CTerrainCam::InitProps()
 {
   if (mProps->HasProperty((int)0x00c7c4fb)) {
-    float v = *PropFloatPtr(mProps->GetProperty2((int)0x00c7c4fb));
-    mf0 = v;
+    mf0 = *PropFloatPtr(mProps->GetProperty2((int)0x00c7c4fb));
+    mf4 = mf0;
     mec = mf0;
-    mf4 = v;
   }
   if (mProps->HasProperty((int)0x00c7c4fc)) {
-    float v = *PropFloatPtr(mProps->GetProperty2((int)0x00c7c4fc)) * g_deg2rad;
-    m30 = v;
+    m30 = *PropFloatPtr(mProps->GetProperty2((int)0x00c7c4fc)) * 0.017453292f;
+    m34 = m30;
     m2c = m30;
-    m34 = v;
   }
   if (mProps->HasProperty((int)0x00c7c4fd)) {
-    float v = *PropFloatPtr(mProps->GetProperty2((int)0x00c7c4fd)) * g_deg2rad;
-    m1c = v;
+    m1c = *PropFloatPtr(mProps->GetProperty2((int)0x00c7c4fd)) * 0.017453292f;
+    m20 = m1c;
     m18 = m1c;
-    m20 = v;
   }
   if (mProps->HasProperty((int)0x044c6220)) {
-    float v = *PropFloatPtr(mProps->GetProperty2((int)0x044c6220));
-    mdc = v;
+    mdc = *PropFloatPtr(mProps->GetProperty2((int)0x044c6220));
+    me0 = mdc;
     md8 = mdc;
-    me0 = v;
   }
   {
-    void* p = 0;
+    void* p;
     if (mProps && mProps->GetProperty((int)0x01102b20, &p) &&
         *(unsigned short*)((char*)p + 0x12) == 13) {
       m100 = *((Property*)p)->GetFloat();
     }
   }
   {
-    void* p = 0;
+    void* p;
     if (mProps && mProps->GetProperty((int)0x01102b2f, &p) &&
         *(unsigned short*)((char*)p + 0x12) == 13) {
       m104 = *((Property*)p)->GetFloat();

@@ -2,4 +2,3 @@
 00eb3250 157 diff complete Lerp3 clamp+curve; only scheduling/register allocation differs from the original. difftest FAIL (5/393 valid inputs: memory @4001000c -0.0 vs 0.0). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00eb3340 223 diff complete Lerp3 clamp+curve+angle wrap; only scheduling/register allocation differs from the original. difftest FAIL (5/170 valid inputs: memory @4001000c -0.0 vs 0.0). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00eb3490 1170 diff complete Spring3::Set (clamp+curve+normalise+terrain-sample); float control flow reconstructed but instruction selection/scheduling differs throughout. difftest FAIL (5/44 valid inputs: write fault at 00b0fd8f). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00eb39f0 376 diff complete property-driven initialiser; the inlined property accessor and the store schedule differ from the original. difftest UNSUPPORTED (0/400 inputs valid: fake-arity/fault). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
