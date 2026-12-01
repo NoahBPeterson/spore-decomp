@@ -1,0 +1,3 @@
+# 0x00eff600: c2's choices that make cl 15.00 build retail's bytes from _at_00ef0000.cpp (tools/c2force/c2force.py)
+reg ?f_eff600@UI_s00ef_ee60@@QAEXH@Z this edi
+scratch ?f_eff600@UI_s00ef_ee60@@QAEXH@Z t240 esi

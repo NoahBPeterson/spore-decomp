@@ -5,3 +5,5 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe630@@YA_NHPAX@Z  00efe630  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7780@@YIHPAD@Z  00ef7780  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff360@UI_s00ef_ee60@@QAEXPAX@Z  00eff360  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?Reset@CAssetView@@QAEXXZ  00ef6db0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff600@UI_s00ef_ee60@@QAEXH@Z  00eff600  /O2 /MD /Gy /TP /Isrc/game/include

@@ -590,7 +590,7 @@ extern "C" void* __cdecl FUN_00b3d230_s00ef_16a0(int);         // 0xb3d230
 struct Sub70 { void FUN_00ebdc20(int a, float b); };  // 0xebdc20 (thiscall)
 struct TriggerMgr { void FUN_00adf390(); };                           // 0xadf390 (thiscall, no args)
 struct Setter    { void FUN_0045b150(); };                            // 0x45b150 (thiscall, no args)
-struct GTM       { void FUN_00b316d0(float, float, float, float); void FUN_00b32220(int); };   // 0xb316d0/0xb32220 (thiscall)
+struct GTM       { void FUN_00b316d0(float, float, float, float); void FUN_00b32220(int); void FUN_00b32250(int); };   // 0xb316d0/0xb32220/0xb32250 (thiscall)
 struct Vec2v {                                                        // eastl vector of 4-byte elems
     void* mpBegin; void* mpEnd; void* mpCapacity; u32 mAlloc;
     void Reserve(int n);                  // 0xd01790 (thiscall, ret 4)
@@ -1816,6 +1816,8 @@ typedef void  (__thiscall *FN1_i)(void*, int);
 typedef void  (__thiscall *FN2_ii)(void*, int, int);
 typedef void* (__thiscall *FN0_p)(void*);
 typedef int   (__thiscall *FN1_pi)(void*, int);
+typedef void  (__thiscall *FN1_p)(void*, void*);
+typedef void  (__thiscall *FN1_f)(void*, float);
 typedef void  (__thiscall *FN2_ip)(void*, int, void*);
 typedef int   (__thiscall *FN2_ipr)(void*, int, void*);
 typedef void* (__thiscall *FN2_pi)(void*, void*, int);
@@ -1872,7 +1874,7 @@ struct CMgrResult {
     int  f88;
 };
 void* __cdecl SP_ConfigManager_s00ef_6db0();                            // 0x0067dd30
-void* __cdecl SP_GetSaveArea(int, int);                      // 0x006b1f90
+void* __cdecl SP_GetSaveArea(int);                           // 0x006b1f90 (SAVE_DIR6 takes one key)
 void  __cdecl SP_SaveResource(void*, void*);                 // 0x006b1d50
 void* __cdecl FUN_0067cb30();                                // 0x0067cb30
 void* __cdecl FUN_0067caf0();                                // 0x0067caf0
@@ -1889,8 +1891,8 @@ void* __cdecl FUN_00612f50(int, int, void*, int);            // 0x00612f50
 void  __cdecl SetTooltipText(void*);                         // 0x00806de0
 void  __cdecl AnchorWindowToWindow(void*, void*, int, int);  // 0x00807340
 void  __cdecl UI_CalloutMessageBox(int, void*);              // 0x00809db0
-void  __cdecl EA_Variant_SetBool(void*, void*);              // 0x00422e20
-void  __cdecl EA_Variant_Destruct(void*, int);               // 0x0093db80
+void  __fastcall EA_Variant_SetBool(void*, void*);           // 0x00422e20
+void  __fastcall EA_Variant_Destruct(void*, int);            // 0x0093db80
 struct CAssetView {
     void Reset();
     bool RemoveKey(void* key);
@@ -2249,6 +2251,15 @@ class fixed_hashtable_allocator { public:
     fixed_pool_with_overflow mPool;   // +0
     void* mpBucketBuffer;             // +0x14
     fixed_hashtable_allocator() {}
+    fixed_hashtable_allocator(void* pNodeBuffer, uint32_t nodeBufferSize, uint32_t nodeSize, void* pBucketBuffer)
+    {
+        mPool.mpHead = 0;
+        mPool.init(pNodeBuffer, nodeBufferSize, nodeSize, 4, 0);
+        mPool.mpPoolBegin = pNodeBuffer;
+        mPool.mpPoolEnd = (char*)pNodeBuffer + nodeBufferSize;
+        mPool.mnNodeSize = nodeSize;
+        mpBucketBuffer = pBucketBuffer;
+    }
 };
 }
 struct StepNode {
@@ -2711,6 +2722,7 @@ struct cScenarioTutorials_s00ef_9e40 {
 
 // ---- items of slice s00efb4e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 { float x, y, z; };
+struct efQuat4 { float x, y, z, w; };      // 16-byte orientation block
 extern Vector3 gVecBase[];              // 0x015ad198  (Vector3 table used by FUN_00ef8390)
 struct Simulator_s00ef_b4e0;
 extern Simulator_s00ef_b4e0* gSimulator_s00ef_b4e0;
@@ -2747,7 +2759,7 @@ struct CUI {
     void  f_ef7b40();
     bool  f_ef76f0();
     unsigned int f_ef7330(int);
-    int   f_ef72d0(int);
+    bool  f_ef72d0(int);
     void  f_ef8a10(int);
     void  f_ef7ec0(int);
     void  f_efa1b0();
@@ -2786,7 +2798,13 @@ struct cSPUILayout_s00ef_b4e0 {
     void* mpVtbl;                                       // +0x000
     void* FindWindowByID(int id, int recursive);        // 0x008105b0
 };
-struct CMap { void f_00a23ef0(void*, void*); void f_00a23d20(void*); };
+struct CMap {
+    char  pad00[4];
+    int*  mpEntries;   // +0x04
+    int   mnIndex;     // +0x08
+    void f_00a23ef0(void*, void*);
+    void f_00a23d20(void*);
+};
 struct CLimit { void SetTimeLimit(int, int); };
 // ---- items of slice s00efb4e0 end
 
@@ -3118,8 +3136,8 @@ struct PluginObj {
     void* FUN_00b81630(void*, void*);                   // 0x00b81630
     void* FUN_00b7f190(void*, void*);                   // 0x00b7f190
     void* FUN_00ff3f00();                               // 0x00ff3f00
-    int   FUN_00f41420(void*, void*, int, int);         // 0x00f41420
-    int   FUN_00f3b9e0(void*, void*, int);              // 0x00f3b9e0
+    bool  FUN_00f41420(void*, void*, int, int);         // 0x00f41420
+    bool  FUN_00f3b9e0(void*, void*, int);              // 0x00f3b9e0
     void* FUN_00f3e8a0(void*);                          // 0x00f3e8a0
     void  FUN_00f3bbd0(void*, int);                     // 0x00f3bbd0
     void  FUN_00f45970();                               // 0x00f45970
@@ -3200,14 +3218,22 @@ static inline void VCall1(void* p, int slot, int a)      { ((void (__thiscall*)(
 static inline void VCall2I(void* p, int slot, int a, int b)   { ((void (__thiscall*)(void*, int, int))(*(void***)p)[slot / 4])(p, a, b); }
 static inline void VCall2F(void* p, int slot, int a, float b) { ((void (__thiscall*)(void*, int, float))(*(void***)p)[slot / 4])(p, a, b); }
 static inline bool VCallB(void* p, int slot)             { return ((bool (__thiscall*)(void*))(*(void***)p)[slot / 4])(p); }
-extern "C" void* __cdecl FUN_00b3d350_s00ef_ee60(void*, void*);        // SP::PlanetModel (cdecl factory)
+// a virtual call whose callee is the member of the type the object exposes (obj->m (obj, ...)), which is how the
+// original writes these lookups: the slot's pointer is reloaded into a call scratch register
+// a virtual call written as a member call obj->m (obj, ...), the way the original's source words the lookup
+template <class T>
+static inline void* VCall0D(T* p, int slot)              { return ((void* (__thiscall*)(T*))(*(void***)p)[slot / 4])(p); }
+template <class T, class A>
+static inline void* VCall1R(T* p, int slot, A a)         { return ((void* (__thiscall*)(T*, A))(*(void***)p)[slot / 4])(p, a); }
+extern "C" void* __cdecl FUN_00b3d350_s00ef_ee60();                    // SP::PlanetModel (cdecl, no args)
 extern "C" void* __cdecl FUN_00b18e00_s00ef_ee60(void*);               // get object from handle
+
 struct GObj {
     char pad0[0x1b0];
     void* p1b0;            // +0x1b0
     char pad1b4[0x400 - 0x1b4];
     void F43970();
-    void BSO(void*, void*);        // 0x00b7f190 BuildSurfaceOrientation
+    GObj* BSO(void*, void*);       // 0x00b7f190 BuildSurfaceOrientation (ret 8), returns this
     char FC930();                  // 0x00efc930
     char FC7D0(void*, void*);      // 0x00efc7d0
     void* F32790(void*);           // 0x00f32790 ret 4
@@ -3222,6 +3248,9 @@ struct GObj {
     void F32410();                 // 0x00f32410
     void F427C0();                 // 0x00f427c0
     void F45970();
+    void* F3E8A0(int);                 // 0x00f3e8a0 ret 4
+    void* F43420(void*, void*);        // 0x00f43420 ret 8
+    void* F44370(int, void*, void*, float);  // 0x00f44370 ret 0x10
 };
 struct AudioAT {
     void v38(int);
@@ -4368,10 +4397,11 @@ void cSim::FUN_00ef1ad0(void)
     void* p4c = *(void**)((char*)this + 0x4c);
     if (p4c && *(int*)((char*)p4c - 4) != 0)
         op_delete(p4c);
-    ht.DoFreeNodes(ht.mpBuckets, ht.mnElements);
-    ht.mAlloc = 0;
-    if (ht.mnElements > 1)
-        op_delete(ht.mpBuckets);
+    HT3* h = (HT3*)&ht;
+    h->DoFreeNodes(h->mpBuckets, h->mnElements);
+    h->mAlloc = 0;
+    if (h->mnElements > 1)
+        op_delete(h->mpBuckets);
     if (p18 && *(int*)((char*)p18 - 4) != 0)
         op_delete(p18);
 }
@@ -5044,10 +5074,9 @@ cLayerKeyProvider* __fastcall FUN_00ef45b0(cLayerKeyProvider* self, void* dummy,
 void __fastcall FUN_00ef4620(cLayerKeyProvider* self, void* dummy, void* param)
 {
     void* pm;
-    void* bag;
 
     self->LayerInit(param);
-    bag = 0;
+    void* bag = 0;
     pm = SP_PropertyManager();
     ResetWindow(&bag);
     if (PropertyManager_Get(pm, self->m04, self->m0C, &bag)) {
@@ -6067,25 +6096,30 @@ bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t
     return true;
 }
 
+static __forceinline void EraseRange(uint32_t* dst, uint32_t* first, uint32_t* last)
+{
+    memcpy(dst, first, (char*)last - (char*)first);
+}
+
 // @ 0x00ef6db0
 void CAssetView::Reset()
 {
     char* self = (char*)this;
     *(uint8_t*)(self + 0x9d) = 0;
-    void* p = *(void**)(self + 0x78);
-    if (p != 0) {
+    if (*(void**)(self + 0x78) != 0) {
+        void* p = *(void**)(self + 0x78);
         *(void**)(self + 0x78) = 0;
         ((IRefCounted_s00ef_6db0*)((char*)p + 0x10))->v1();
     }
-    p = *(void**)(self + 0x7c);
+    void* p = *(void**)(self + 0x7c);
     if (p != 0) {
         *(void**)(self + 0x7c) = 0;
         ((IRefCounted_s00ef_6db0*)p)->v1();
     }
     *(int*)(self + 0x94) = -1;
     *(int*)(self + 0x98) = -1;
-    p = *(void**)(self + 0x80);
-    if (p != 0) {
+    if (*(void**)(self + 0x80) != 0) {
+        p = *(void**)(self + 0x80);
         *(void**)(self + 0x80) = 0;
         ((IRefCounted_s00ef_6db0*)p)->v1();
     }
@@ -6100,9 +6134,9 @@ void CAssetView::Reset()
     }
     *(uint8_t*)(self + 0x9e) = 0;
     *(uint8_t*)(self + 0x9f) = 0;
-    uint32_t* begin = *(uint32_t**)(self + 0xa0);
     uint32_t* end   = *(uint32_t**)(self + 0xa4);
-    memcpy(begin, end, 0);
+    uint32_t* begin = *(uint32_t**)(self + 0xa0);
+    memcpy(begin, end, (char*)end - (char*)*(uint32_t**)(self + 0xa4));
     int n = (int)(end - begin);
     *(uint32_t**)(self + 0xa4) -= n;
     CSPUILayout* L = *(CSPUILayout**)(self + 0xc);
@@ -6718,17 +6752,16 @@ void __fastcall FUN_00ef7ce0(char* p)
 void __cdecl FUN_00ef7d00()
 {
     void* prefs = gAppPreferences;
-    char flag = 1;
-    int64_t v;
-    v = 2;
-    EA_Variant_SetBool(&v, &flag);
+    EA::Variant v;
+    v.mFlags = EA::Variant::kfInvariant;
+    v.mTypeId = EA::Variant::kTypeBool;
+    // the source boolean is a nameless constant: cl materialises it with `mov byte,1` in place
+    bool trueFlag = true;
+    EA_Variant_SetBool(&v, &trueFlag);
     ((FN2_ip)((*(void***)prefs)[5]))(prefs, 0x7be69ad, &v);
-    void* area = SP_GetSaveArea(0x11ac192, 0);
-    SP_SaveResource(prefs, area);
-    void* gt = SP_GameTimeManager();
-    ((FN1_i)((*(void***)gt)[0x10]))(gt, 0x4bf38a7);
-    if (((uint8_t*)&v)[8] & 4)
-        EA_Variant_Destruct(&v, 0);
+    SP_SaveResource(prefs, SP_GetSaveArea(0x11ac192));
+    GTM* gt = (GTM*)SP_GameTimeManager();
+    gt->FUN_00b32250(0x4bf38a7);
 }
 
 // @ 0x00ef7d90
@@ -7184,17 +7217,8 @@ void FUN_00ef9830(void* param_1, int param_2, char param_3)
 // @ 0x00ef9880
 StepSetBig::StepSetBig(const HashFn& h, const EqFn& e)
 {
-    {
-        eastl::fixed_hashtable_allocator a;
-        a.mPool.mpHead = 0;
-        a.mPool.init(mNodes, 0x200, 8, 4, 0);
-        a.mPool.mpPoolBegin = mNodes;
-        a.mPool.mpPoolEnd = mNodes + 0x200;
-        a.mPool.mnNodeSize = 8;
-        a.mpBucketBuffer = mBuckets;
-        uint32_t nBuckets = eastl::GetPrevBucketCountOnly(0x41);
-        HashSetCtor(nBuckets, h, e, a);
-    }
+    HashSetCtor(eastl::GetPrevBucketCountOnly(0x41), h, e,
+                eastl::fixed_hashtable_allocator(mNodes, 0x200, 8, mBuckets));
     set_max_load_factor(10000.0f);
 }
 
@@ -7202,15 +7226,8 @@ StepSetBig::StepSetBig(const HashFn& h, const EqFn& e)
 StepSetSmall::StepSetSmall(const HashFn& h, const EqFn& e)
 {
     {
-        eastl::fixed_hashtable_allocator a;
-        a.mPool.mpHead = 0;
-        a.mPool.init(mNodes, 0x80, 8, 4, 0);
-        a.mPool.mpPoolBegin = mNodes;
-        a.mPool.mpPoolEnd = mNodes + 0x80;
-        a.mPool.mnNodeSize = 8;
-        a.mpBucketBuffer = mBuckets;
-        uint32_t nBuckets = eastl::GetPrevBucketCountOnly(0x11);
-        HashSetCtor(nBuckets, h, e, a);
+        eastl::fixed_hashtable_allocator a(mNodes, 0x80, 8, mBuckets);
+        HashSetCtor(eastl::GetPrevBucketCountOnly(0x11), h, e, a);
     }
     set_max_load_factor(10000.0f);
 }
@@ -7534,12 +7551,13 @@ void CUI::f_efbbe0(int param_2, int param_3)
 {
     char* self = (char*)this;
     int local[2];
-    int a2 = param_2;
-    ((CMap*)(self + 0x5c))->f_00a23ef0(local, &a2);
-    if (local[0] != *(int*)(*(int*)(self + 0x60) + *(int*)(self + 100) * 4)) {
-        int a3 = param_3;
-        ((CMap*)(self + 0x5c))->f_00a23ef0(local, &a3);
-        if (local[0] == *(int*)(*(int*)(self + 0x60) + *(int*)(self + 100) * 4)) {
+    CMap* map = (CMap*)(self + 0x5c);
+    int key = param_2;
+    map->f_00a23ef0(local, &key);
+    if (local[0] != map->mpEntries[map->mnIndex]) {
+        key = param_3;
+        map->f_00a23ef0(local, &key);
+        if (local[0] == map->mpEntries[map->mnIndex]) {
             f_ef8a10(param_3);
             f_ef7ec0(param_3);
             unsigned int st = f_ef7330(param_3);
@@ -7550,7 +7568,7 @@ void CUI::f_efbbe0(int param_2, int param_3)
             f_ef9af0(param_3);
             if (f_ef72d0(param_3)) {
                 if (*(int*)(self + 0x30) != -1)
-                    f_efbce0();
+                    RefreshChecklist();
             }
         }
     }
@@ -8143,27 +8161,27 @@ void __fastcall FUN_00efcde0(void* p)
 }
 
 // @ 0x00efce30
-void __fastcall FUN_00efce30(void* p)
+void __fastcall FUN_00efce30(void* p, void* a, void* b, float c)
 {
     int r;
     if (p == 0)
         r = 0;
     else
-        r = ((FN0_i)((*(void***)p)[3]))(p);
+        r = ((FN1_ir)((*(void***)p)[3]))(p, 0x175cdc9);
     if (*(int*)(r + 0x54) != 0) {
         void* q = *(void**)(r + 0x54);
         int s;
         if (q == 0)
             s = 0;
         else
-            s = ((FN0_i)((*(void***)q)[3]))(q);
-        ((FN2_ii)((*(void***)s)[0x15]))((void*)s, 1, 0);
+            s = ((FN1_ir)((*(void***)q)[3]))(q, 0x175cdc9);
+        ((FN1_i)((*(void***)s)[0x15]))((void*)s, 1);
         void* t = (void*)FUN_00b18e00_s00ef_c270(*(void**)(r + 0x54));
-        ((FN0_i)((*(void***)t)[0xe]))(t);
+        ((FN1_p)((*(void***)t)[0xe]))(t, a);
         t = (void*)FUN_00b18e00_s00ef_c270(*(void**)(r + 0x54));
-        ((FN0_i)((*(void***)t)[0xf]))(t);
+        ((FN1_p)((*(void***)t)[0xf]))(t, b);
         t = (void*)FUN_00b18e00_s00ef_c270(*(void**)(r + 0x54));
-        ((FN0_i)((*(void***)t)[0x10]))(t);
+        ((FN1_f)((*(void***)t)[0x10]))(t, c);
     }
 }
 
@@ -8941,31 +8959,26 @@ bool __stdcall FUN_00efeac0(int unused)
 // @ 0x00efeae0
 bool Scene::FUN_00efeae0(int arg)
 {
-    char bl = 0;
+    bool bl = false;
     void* o = FUN_00eebf80((void*)arg);
-    if (o == 0)
-        return bl == 0;
+    if (o != 0) {
+        bool flag = (g_15acb40 != 0 && arg != 0 && arg == *(int*)((char*)g_016c7b88_s00ef_dee0 + 0xc));
+        bl = ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420(o, o, flag, 0);
 
-    bool flag = (g_15acb40 != 0 && arg != 0 && arg == *(int*)((char*)g_016c7b88_s00ef_dee0 + 0xc));
-
-    bl = (char)((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420(o, o, flag, 0);
-
-    if (g_15acb40 == 0 || arg == 0)
-        return bl == 0;
-    char* g = (char*)g_016c7b88_s00ef_dee0;
-    if (arg != *(int*)(g + 4))
-        return bl == 0;
-
-    int* p = *(int**)(g + 0x8c);
-    int* end = *(int**)(g + 0x90);
-    while (p != end) {
-        int elem = *p;
-        bl &= (char)((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420((void*)elem, o, 0, 1);
-        bl &= (char)((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3b9e0((void*)elem,
-                 FUN_00b18e00_s00ef_dee0(FUN_00f3d780((void*)elem)), 1);
-        p += 8;
+        char* g = (char*)g_016c7b88_s00ef_dee0;
+        if (g_15acb40 != 0 && arg != 0 && arg == *(int*)(g + 4)) {
+            int* p = *(int**)(g + 0x8c);
+            int* end = *(int**)(g + 0x90);
+            while (p != end) {
+                int elem = *p;
+                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f41420((void*)elem, o, 0, 1);
+                bl &= ((PluginObj*)*(void**)((char*)this + 8))->FUN_00f3b9e0((void*)elem,
+                         FUN_00b18e00_s00ef_dee0(FUN_00f3d780((void*)elem)), 1);
+                p += 8;
+            }
+        }
     }
-    return bl == 0;
+    return !bl;
 }
 
 // @ 0x00efebb0
@@ -9098,26 +9111,27 @@ void UI_s00ef_ee60::f_efee60(void* p)
 // @ 0x00efeee0
 void* UI_s00ef_ee60::f_efeee0(int param)
 {
-    char local1c[12];
-    char local10[8];
-    f_efc930();
-    void* model = FUN_00b3d350_s00ef_ee60(local10, local1c);
-    ((GObj*)model)->BSO(local10, local1c);
+    Vec3 v;
+    efQuat4 q;
+    FUN_00efc930(&v);
+    GObj* model = (GObj*)FUN_00b3d350_s00ef_ee60();
     void* r;
+    model->BSO(&q, &v);
     if (param == -2) {
-        r = FUN_00f43420(local1c, local10);
+        r = pGame->F43420(&v, &q);
     } else {
-        FUN_00f3e8a0(param);
-        r = FUN_00f44370(param, local1c, local10, -1.0f);
+        pGame->F3E8A0(param);
+        r = pGame->F44370(param, &v, &q, -1.0f);
     }
     pGame->F427C0();
-    g_016c7d20 = (g_016c7d20 == 0.0f) ? 1.0f : 0.0f;
-    AudioAT* at = (AudioAT*)EA_Audio_GetSystemAT();
+    float f = (float)(g_016c7d20 == 0.0f);
+    g_016c7d20 = f;
+    void* at = EA_Audio_GetSystemAT();
     if (at) {
-        at->v38(0x3cdd1a9);
-        at->v40(0x34753a7, 0xcb1fdf45);
-        at->v3c(0x34753aa, g_016c7d20);
-        at->v58();
+        ((void (__thiscall*)(void*, int))(*(void***)at)[0x38/4])(at, 0x3cdd1a9);
+        ((void (__thiscall*)(void*, int, int))(*(void***)at)[0x40/4])(at, 0x34753a7, 0xcb1fdf45);
+        ((void (__thiscall*)(void*, float))(*(void***)at)[0x3c/4])(at, f);
+        ((void (__thiscall*)(void*))(*(void***)at)[0x58/4])(at);
     }
     return r;
 }
@@ -9360,7 +9374,7 @@ void* UI_s00ef_ee60::f_eff590()
     char local10[8];
     char local1c[12];
     f_efc930();
-    void* model = FUN_00b3d350_s00ef_ee60(local10, local1c);
+    void* model = FUN_00b3d350_s00ef_ee60();
     ((GObj*)model)->BSO(local10, local1c);
     void* r = pGame->F33640(p10);
     VObj_s00ef_ee60* o = (VObj_s00ef_ee60*)FUN_00b18e00_s00ef_ee60(r);
@@ -9383,25 +9397,29 @@ void UI_s00ef_ee60::f_eff600(int arg)
 
     // Lookup chain: the intermediate results are used unguarded, exactly as in the retail code.
     void* a = FUN_0067dd10();
-    void* a2 = ((void* (__thiscall*)(void*))Vt(a)[0x50 / 4])(a);
-    void* w = ((void* (__thiscall*)(void*))Vt(a2)[0x38 / 4])(a2);
+    void* a2 = VCall0D(a, 0x50);
+    void* w = VCall0D(a2, 0x38);
     if (w == 0)
         return;
-    if (((void* (__thiscall*)(void*, int))Vt(w)[0x0c / 4])(w, 0x11966ed) == 0)
+    if (VCall1R(w, 0x0c, 0x11966ed) == 0)
         return;
 
-    void* r = pGame->F329E0((void*)arg);
-    if (r == 0)
-        return;
+    void* r;
+    {
+        void* item = pGame->F329E0((void*)arg);
+        if (item == 0)
+            return;
+        r = item;
+    }
 
     ((void (__thiscall*)(void*, void*))Vt(this)[0x20 / 4])(this, *(void**)r);
 
     void* b = FUN_0067dd10();
-    void* b2 = ((void* (__thiscall*)(void*))Vt(b)[0x50 / 4])(b);
-    void* w2 = ((void* (__thiscall*)(void*))Vt(b2)[0x38 / 4])(b2);
+    void* b2 = VCall0D(b, 0x50);
+    void* w2 = VCall0D(b2, 0x38);
     if (w2 == 0)
         return;
-    if (((void* (__thiscall*)(void*, int))Vt(w2)[0x0c / 4])(w2, 0x11966ed) == 0)
+    if (VCall1R(w2, 0x0c, 0x11966ed) == 0)
         return;
 
     FUN_00b18e00_s00ef_ee60(*(void**)r);
