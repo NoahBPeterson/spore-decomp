@@ -12,3 +12,5 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?FUN_00758e20@@YAPAUElem50@@PAU1@00@Z  00758e20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?FUN_00758e80@@YAPAUElem50@@PAU1@00@Z  00758e80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?FUN_00758f70@@YAXPAUElem50@@00@Z  00758f70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??4At6@@QAEAAU0@ABU0@@Z  00758240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Ctor@Val7e20@@QAEPAU1@PAU1@PAURCObj@@1@Z  00757e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

@@ -39,10 +39,11 @@ static inline void RCAddRef_s0075_8240(RCObj_s0075_8240* p) {
     if (p) _InterlockedIncrement(&p->refcount);
 }
 static inline void RCRelease(RCObj_s0075_8240* p) {
-    if (p && _InterlockedExchangeAdd(&p->refcount, -1) == 1) {
-        *((long*)&p->refcount) = 1;
-        ((void (__thiscall*)(RCObj_s0075_8240*, int))p->vptr)(p, 1);
-    }
+    if (!p) return;
+    long n = _InterlockedDecrement(&p->refcount);
+    if (n != 0) return;
+    _InterlockedExchange(&p->refcount, 1);
+    ((void (__thiscall*)(RCObj_s0075_8240*, int))(*(void***)p)[0])(p, 1);
 }
 struct RCArray_s0075_8240 {
     RCObj_s0075_8240** mBegin;
@@ -211,14 +212,13 @@ extern int g_vtbl_13ef094[];
 extern float g_f162f028, g_f162f02c, g_f162f030, g_f1485720;
 extern int g_vtbl_140da78[];
 extern int g_vtbl_140da74[];
-// the one matrix 0x0162f16c, written by 0x00757E20 (`M3Assign(&this->m14, (const M3*)&g_m3_162f16c_s00758240)`; the cast
+// the one matrix 0x0162f16c, written by 0x00757E20 (`M3Assign(&this->m14, (const M3*)&g_m3MorphIdentity)`; the cast
 // only converts the s00758240 block's M3_s0075_8240 spelling of the same object) and by 0x00759280 through that block's
 // `M3_s0075_8240 g_m3_162f16c`.  A plain `extern M3 g_m3_162f16c;` here is the second declaration of one name as soon as a
 // re-apply of s00758240 renames its own (C2371), which holds the whole slice back.
 struct RCObj;
-struct M3 { float m[9]; };
-extern M3 g_m3_162f16c_s00758240;
-extern "C" void __cdecl M3Assign(M3* dst, const M3* src);
+struct M3 { float m[9]; void Assign(const M3* src); };
+extern M3 g_m3MorphIdentity;
 struct Val7e20 {
     uint16_t w00;      // +0
     uint16_t w02;      // +2
@@ -267,23 +267,23 @@ struct C0755b { void* vptr; char pad[0x10]; };
 // @ 0x00757e20
 Val7e20* Val7e20::Ctor(Val7e20* src, RCObj* a2, RCObj* a3)
 {
-    this->w02 = 0;
     this->w00 = 0;
+    this->w02 = 0;
     this->f04 = g_f162f028;
     this->f08 = g_f162f02c;
     this->f0c = g_f162f030;
     this->f10 = g_f1485720;
-    M3Assign(&this->m14, (const M3*)&g_m3_162f16c_s00758240);
+    this->m14.Assign(&g_m3MorphIdentity);
     this->w38 = src->w00;
     this->w3a = src->w02;
     this->f3c = src->f04;
     this->f40 = src->f08;
     this->f44 = src->f0c;
     this->f48 = src->f10;
-    M3Assign(&this->m4c, &src->m14);
+    this->m4c.Assign(&src->m14);
     this->i70 = -1;
     this->p74 = a2;
-    if (a2) ((void (__thiscall*)(RCObj*))a2->vptr)(a2);
+    if (a2) ((void (__thiscall*)(RCObj*))(*(void***)a2)[0])(a2);
     this->p78 = a3;
     if (a3) ++a3->refcount;
     return this;

@@ -703,6 +703,14 @@ virtual void s104();
 virtual void s108();
     virtual void s10c(void* a, void* b);
 };
+struct Out63cb0 {
+    float     a;
+    float     b;
+    float     c;
+    float     d;
+    float     e;
+    uint16_t  f;
+};
 struct Kin {
     char data[0x200];
     void Fn63cb0();
@@ -1247,7 +1255,7 @@ struct cSpatial {
         return ((Fn)vt[0x2c / 4])(this, i);
     }
     void SetPosition(void* p) {
-        ((void(__thiscall*)(cSpatial*, void*))vt[0x38 / 4])(this, p);
+        ((void(__thiscall*)(void*, void*))(*(void***)this)[0x38 / 4])(this, p);
     }
     void F_00c421b0(void* p);                     // 0x00c421b0
     void Shutdown();                              // 0x00c43f90
@@ -1324,6 +1332,7 @@ struct COrn {
     COrnTailSlot mTail;                // +0x5d0
 
     __declspec(noinline) void Update();  // 0xc68280
+    void Update_frame();                 // 0xc68280 (same body)
     void H3f90();                      // 0xc63f90
     void H4460(int x);                 // 0xc64460
     void E850(int* noun);              // 0xc68850
@@ -1339,7 +1348,7 @@ struct COrn {
     void F090();                       // 0xc69090
     int  Ef30(int id);                 // 0xc68f30
     int  F1e0(int id);                 // 0xc691e0
-    cSpatial* Spatial() { return (cSpatial*)((char*)this + 0x34); }
+    cSpatial* Spatial() { return &mSpatial; }
 };
 struct FixedVec3 {
     Vector3_s00c6_8280* mpBegin;                  // +0x00
@@ -2475,10 +2484,10 @@ void FlagHolder::SetFlag(int v)
 void Kin::Fn63cb0()
 {
     char* self = (char*)this;
-    float f;
-    CtxOut out;
+    Out63cb0 out;
     float v2[3];
     float v1[3];
+    float f;
     ((ViewCtx*)((AppObj2*)SP_App())->v58(v1, v2))->Update();
     memset(&out, 0, 22);
     int t = *(int*)(self + 0xd0);
@@ -2839,13 +2848,13 @@ void FUN_c64880(void** vec, void* a, void* b)
         if (old)
             ((Ref*)old)->v1();
     }
-    old = begin[ib];
-    if (a != old) {
+    void* old2 = begin[ib];
+    if (a != old2) {
         if (a)
             ((Ref*)a)->v0();
         begin[ib] = a;
-        if (old)
-            ((Ref*)old)->v1();
+        if (old2)
+            ((Ref*)old2)->v1();
     }
 }
 
@@ -3093,6 +3102,7 @@ cSimpleRotationRing::cSimpleRotationRing()
     mViewX = g_15777D4;
     mViewY = g_15777D8;
     mViewZ = g_15777DC;
+    float one = g_1485720;
     mQuat198.x = g_1693D74;
     mQuat198.y = g_1693D78;
     mQuat198.z = g_1693D7C;
@@ -3104,7 +3114,6 @@ cSimpleRotationRing::cSimpleRotationRing()
     mRing1b8 = 2;
     mRing1bc = 0.0f;
     mRing1c0 = 0.0f;
-    float one = g_1485720;
     mRing1c4 = one;
     mRing1c8 = 0.0f;
     mRing1cc = one;
@@ -4064,7 +4073,7 @@ void COrn::Eaa0()
     else
         FUN_00ebb720(sp, 0x705u);
     H3f90();
-    Update();
+    Update_frame();
 }
 
 // @ 0x00c68ae0
@@ -4125,7 +4134,7 @@ COrn* __cdecl FUN_00c68c00(Vec* refVec, Vector3_s00c6_8280* pos, int index)
         noun->mF12c = 2.0f;
         noun->Update();
     }
-    noun->Spatial()->SetPosition(pos);
+    noun->mSpatial.SetPosition(pos);
     noun->mFlag124 = 1;
     if (index == -1 || index == (int)(refVec->end - refVec->begin)) {
         ((TFi_v)VTSLOT(noun, 0))(noun);
@@ -4505,7 +4514,9 @@ void __fastcall FUN_00c6f5e0(void* self, void* /*edx*/, void* obj)
       u32* q = (u32*)((void*(__thiscall*)(void*))(*(void***)gd)[0xac / 4])(gd);
       if (q != 0) {
         q[1] &= ~1u;
-        ((void(__thiscall*)(void*, int))(*(void***)q)[0x16c / 4])(q, 0);
+        _ReadWriteBarrier();
+        void** obj2 = (void**)*(void**)q;
+        ((void(__stdcall*)(u32*, int))(*(void***)obj2)[0x16c / 4])(q, 0);
       }
     }
   }
