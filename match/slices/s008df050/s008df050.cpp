@@ -671,11 +671,12 @@ void* HashTable::insertNode3(void* pOut, void* pKey, void* p3)
     HashNode12* pK = (HashNode12*)pKey;
     uint32 hash = pK->mKey0 ^ pK->mKey2;
     uint32 idx = hash % mnBucketCount;
-    HashNode12* pNode = (HashNode12*)mpBucketArray[idx];
+    void** pSlot = &mpBucketArray[idx];
+    HashNode12* pNode = (HashNode12*)*pSlot;
     while (pNode) {
         if (pK->mKey0 == pNode->mKey0 && pK->mKey1 == pNode->mKey1 && pK->mKey2 == pNode->mKey2) {
             *(void**)pOut = pNode;
-            *((void**)pOut + 1) = &mpBucketArray[idx];
+            *((void**)pOut + 1) = pSlot;
             *((uint8*)pOut + 8) = 0;
             return pOut;
         }

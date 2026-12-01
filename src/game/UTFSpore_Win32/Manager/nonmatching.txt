@@ -1,15 +1,11 @@
 # va  diff-bytes  reason
 008de310 68 Manager::FindDatabase database scan + virtual call; codegen differs (equiv WEAK)
 008de450 187 ChangeSet::LowerBound rbtree lower_bound; codegen differs (equiv PASS)
-008de530 86 HashBase::DoRehash1; memset/allocation sequence codegen differs
-008de5e0 86 HashBase::DoRehash2; memset/allocation sequence codegen differs
-008de690 85 HashBase::DoRehash3; memset/allocation sequence codegen differs
 regalloc: AutoRefCount range-assign helper (Fn8de840, 5 args: ppOut, first, last, dest, allocator). Source shape is exact (size 76 vs 80); retail keeps both pointer parameters `first`/`last` in memory (re-read from their argument slots at [esp+0x14]/[esp+0x18] each use, including after the AddRef call) while cl 15 colours them into esi/ebp. Tried: for/do-while/if+for(;;), local copies, &first / *pFirst, char* cursor, reading back mpObject, all args reloaded vs hoisted, pAlloc used/unused; c2force derives a `spill first` directive this c2force build does not accept, and `reg last ebx` is refused, so it cannot be recorded as c2force-equivalent; prove.py L1 UNKNOWN
 008de8e0 129 InternalDatabaseList constructor; allocator-ctor codegen differs
 008de940 120 InternalDatabaseList::Add; lock/xchg list-insert codegen differs
 008de9d0 153 Manager::CheckCacheInternal complete; param-slot reuse for the ref and register allocation differ (equiv UNSUPPORTED: fake-arity)
 008dead0 249 Manager::Fn8dead0 complete (vf34 6 args, vf28 4 args, tmp reuses param slot); register allocation differs (equiv FAIL only on ah of char return)
-008debf0 95 Manager::DoDatabaseChanged tree walk; codegen differs (equiv WEAK)
 008ded00 196 hash-map insert; rehash-policy template codegen differs
 008dee30 31 AutoRefObj::operator=; interlocked sequence codegen differs (equiv WEAK: 83% coverage)
 008dee90 schedule: RbTree::DoInsertValueImpl. All but the tail matches: retail reads the out slot (`mov eax,[esp+0x24]`) before `inc [esi+0x14]` and stores edi, cl2 picks edx and sinks the load. Tried: `_ReadWriteBarrier()` between them (moves the load, breaks the `add esp,0x10` order), out as a reference / a ppOut local, doInsert as char (sete) or int (spills), operator() through a typed compare object. Recorded c2force-equivalent (scratch t207 eax + order 10<9). flags /O2 /MD /Gy /EHsc /TP /Isrc/game/include

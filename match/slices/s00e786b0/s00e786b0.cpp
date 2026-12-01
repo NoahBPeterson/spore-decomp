@@ -167,9 +167,9 @@ int __cdecl SP_sCreatePlant_Type3(int param_1, int param_2, float param_3, int p
     const int layerC = FUN_00e4cce0(0x12);
 
     const int levelMode = ((CellGame*)g_cellGame)->mModeStore->mLevelMode;
-    int threshold;
+    const int* thresholdRef;
     if (levelMode == 1000) {
-        threshold = g_1483e60;
+        thresholdRef = &g_1483e60;
     } else {
         int i = 0;
         if (levelMode >= 0) {
@@ -179,8 +179,9 @@ int __cdecl SP_sCreatePlant_Type3(int param_1, int param_2, float param_3, int p
                 ++i;
             } while (levelMode >= *p);
         }
-        threshold = g_1483c14[i * 7];
+        thresholdRef = &g_1483c14[i * 7];
     }
+    const int threshold = *thresholdRef;
 
     const int cellId = FUN_00e74a20(param_1, param_2, 0.0f, layerA, param_4,
                                     1.0f, 0.0f, 1, g_15a7c4c, -1);
@@ -273,44 +274,50 @@ void __cdecl SP_sGenPlants(int param_1, int param_2, SpawnBox* param_3, float pa
 
 // ---------------------------------------------------------------- 0x00e78b20
 int  __cdecl FUN_00e87260(int, int, float, int*, int, int);   // 0x00e87260  collect + transform cells
+
 void __cdecl FUN_00e780a0(int, int, float, int);              // 0x00e780a0  emit/queue one cell
-int  __cdecl FUN_00b72210(int);                               // 0x00b72210  cell lookup by id
 
 // @ 0x00e78b20
-void __fastcall FUN_00e78b20(int param_1, int param_2, float param_3, int param_4)
+void __cdecl FUN_00e78b20(int param_1, int param_2, float param_3, int param_4)
 {
     int local_800[512];
+    const int excl = param_4;
     const int n = FUN_00e87260(param_2, param_1, param_3, local_800, 0x200, 0);
     for (int i = 0; i < n; ++i)
         if (local_800[i] != param_4)
             FUN_00e780a0(local_800[i], 0, 0.0f, 0);
 }
 
+struct CellStoreStub { int findCell(int id); };      // 0x00b72210  cell lookup (this = cell store)
+
 // ---------------------------------------------------------------- 0x00e78b80
 // @ 0x00e78b80  (the exclusion id arrives in EDI, i.e. it is a caller register)
-void __fastcall FUN_00e78b80(int param_1, int param_2, float param_3, int param_4)
+static void __cdecl FUN_00e78b80(int param_1, int param_2, float param_3, int param_4)
 {
     int local_800[512];
+    const int excl = param_4;
     const int n = FUN_00e87260(param_2, param_1, param_3, local_800, 0x200, 0);
     for (int i = 0; i < n; ++i) {
-        int* p = (int*)FUN_00b72210(local_800[i]);
-        if (*p != param_4 && p[0x3f] != 0)          // +0xfc
-            FUN_00e780a0(*p, 0, 0.0f, 0);
+        int* p = (int*)((CellStoreStub*)(g_cellGame + 0x1c))->findCell(local_800[i]);
+        const int cid = *p;
+        if (cid != excl && p[0x3f] != 0)         // +0xfc
+            FUN_00e780a0(cid, 0, 0.0f, 0);
     }
 }
-
+__declspec(noinline) void caller_78b80(int a, int b, int c2, int d) { FUN_00e78b80(a, b, (float)c2, d); }
 // ---------------------------------------------------------------- 0x00e78c00
-bool __cdecl FUN_00e5cde0(void);      // 0x00e5cde0  cell visibility test (input in EAX)
-bool __cdecl FUN_00e5d340(void);      // 0x00e5d340  extended-box test (input in EAX)
+bool __cdecl FUN_00e5cde0(int);       // 0x00e5cde0  cell visibility test (custom register argument)
+bool __cdecl FUN_00e5d340(int);       // 0x00e5d340  extended-box test (custom register argument)
 void __cdecl FUN_00e66010(int);       // 0x00e66010  select/add the cell to something
 void __cdecl FUN_00e6d8f0(int, int);  // 0x00e6d8f0  activate/deactivate the cell
 
 // @ 0x00e78c00
 bool __cdecl FUN_00e78c00(int param_1, int param_2)
 {
-    const bool visible = FUN_00e5cde0();
+    const bool visible = FUN_00e5cde0(param_1);
+    const bool hidden = !visible;
     const int  cls = *(int*)(param_2 + 0xb4);
-    if ((cls == 5 && visible) ||
+    if ((cls == 5 && hidden) ||
         (cls == 6 &&
          *(int*)(*(int*)(g_cellGame + 0x5190) + 0x34 + *(int*)(param_2 + 0xb8) * 4) != 0)) {
         FUN_00e780a0(*(int*)param_1, 0, 0.0f, 0);
@@ -320,7 +327,7 @@ bool __cdecl FUN_00e78c00(int param_1, int param_2)
         if (*(int*)(param_1 + 0x248) != 0)
             FUN_00e66010(0);
     } else {
-        if (cls == 6 && FUN_00e5d340()) {
+        if (cls == 6 && FUN_00e5d340(param_2)) {
             if (*(int*)(g_cellGame + 0x516c) != *(int*)param_1) {
                 FUN_00e780a0(*(int*)param_1, 0, 0.0f, 0);
                 return false;
@@ -606,14 +613,29 @@ done:
 }
 
 // ---------------------------------------------------------------- 0x00e79460
+
 // @ 0x00e79460  (the exclusion id arrives in EBP-adjacent stack slot, i.e. a plain stack arg)
-void __fastcall FUN_00e79460(int param_1, int param_2, float param_3, int param_4)
+void __cdecl FUN_00e79460(int param_1, int param_2, float param_3, int param_4)
 {
     int local_800[512];
+    const int excl = param_4;
     const int n = FUN_00e87260(param_2, param_1, param_3, local_800, 0x200, 0);
     for (int i = 0; i < n; ++i) {
-        int* p = (int*)FUN_00b72210(local_800[i]);
-        if (*p != param_4 && p[0x3f] != 0 && FUN_00e5cde0())   // +0xfc
+        int* p = (int*)((CellStoreStub*)(g_cellGame + 0x1c))->findCell(local_800[i]);
+        if (*p != excl && p[0x3f] != 0 && FUN_00e5cde0((int)p))   // +0xfc
             FUN_00e780a0(*p, 0, 0.0f, 0);
     }
+}
+
+// The original unit has a 16-byte-aligned local somewhere: /LTCG's FHasMustAlign then takes ebx out of the
+// register-parameter budget, so the exclusion id stays a stack parameter and ebx is free for the loop count.
+volatile int g_align_seed_79460;
+__declspec(noinline) void must_align_79460(void)
+{
+    __declspec(align(16)) int v[4];
+    v[0] = g_align_seed_79460;
+    v[1] = v[0] + 1;
+    v[2] = v[1] + 2;
+    v[3] = v[2] + 3;
+    FUN_00e79460(v[0], v[1], (float)v[2], v[3]);
 }

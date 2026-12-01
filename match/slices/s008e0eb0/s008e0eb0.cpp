@@ -90,9 +90,9 @@ struct HashTable {
     const char* mpName;         // +0x20
 
     void** findKey(void** ppOut, const void* pKey);        // 0x008DB3D0
-    void** findU32(void** ppOut, const uint32* pKey);      // 0x00A3B2C0
+    void   findU32(void* pOut, const uint32* pKey);        // 0x00A3B2C0 (writes {node,slot})
     int    eraseKey(const uint32* pKey);                    // 0x008E0630
-    void*  refKey(uint32 nKey);                             // 0x008E0E10
+    void*  refKey(const uint32* pKey);                     // 0x008E0E10
     void*  insertNode20(void* pOut, void* pKey, void* p3);  // 0x008E0390
     void   eraseNode20(void* pOut, const void* pKey);       // 0x008E0FE0
     void   eraseNode1c(void* pOut, const void* pKey);       // 0x008E0F50
@@ -152,8 +152,9 @@ class Manager { public:
     HashTable mTypeToFactoriesMap;      // +0x30
     HashTable mTypeFactoryMap;          // +0x54
     HashTable mTypeToFactoryArrayMap;   // +0x78
-    HashTable mTypenameMap;             // +0x9c
-    uint8  _padC0[0x34];                // +0xc0
+    uint8  _pad9c[0x14];                // +0x9c
+    HashTable mTypenameMap;             // +0xb0
+    uint8  _padC0[0x20];                // +0xd4
     HashTable mKeyNameMap;              // +0xf4
     Thread::Mutex mNameMutex;           // +0x118
     uint8  _pad148[0x20];               // +0x148
@@ -555,23 +556,24 @@ bool Manager::ForgetKeyName(Key* pKey)
 // ===========================================================================
 bool Manager::SetTypename(uint32 nType, const wchar_t* pName)
 {
-    mNameMutex.Lock(reinterpret_cast<const char*>(0x1436AB8));
+    mNameMutex.Lock(reinterpret_cast<const char*>(g_1436ab8));
 
-    void* pFound = 0;
-    mTypenameMap.findU32(&pFound, &nType);
+    void* pFound[2];
+    mTypenameMap.findU32(pFound, &nType);
 
-    if (pFound == *mTypenameMap.endIterator())
+    if (pFound[0] == *mTypenameMap.endIterator())
     {
-        WString* pStr = reinterpret_cast<WString*>(mTypenameMap.refKey(nType));
-        const wchar_t* pEnd = pName;
-        while (*pEnd != 0)
-            ++pEnd;
-        pStr->assign(pName, pEnd);
+        WString* pStr = reinterpret_cast<WString*>(mTypenameMap.refKey(&nType));
+        const char* pBegin = reinterpret_cast<const char*>(pName);
+        const char* pScan  = pBegin;
+        while (*reinterpret_cast<const wchar_t*>(pScan) != 0)
+            pScan += 2;
+        pStr->assign(pName, pBegin + ((pScan - pBegin) >> 1) * 2);
         mNameMutex.Unlock();
         return true;
     }
 
-    bool bOk = Fn6ab760(reinterpret_cast<uint8*>(pFound) + 4, pName);
+    bool bOk = Fn6ab760(reinterpret_cast<uint8*>(pFound[0]) + 4, pName);
     mNameMutex.Unlock();
     return bOk;
 }
@@ -581,19 +583,19 @@ bool Manager::SetTypename(uint32 nType, const wchar_t* pName)
 // ===========================================================================
 bool Manager::ResetTypename(uint32 nType, const wchar_t* pName)
 {
-    mNameMutex.Lock(reinterpret_cast<const char*>(0x1436AB8));
+    mNameMutex.Lock(reinterpret_cast<const char*>(g_1436ab8));
 
-    void* pFound = 0;
-    mTypenameMap.findU32(&pFound, &nType);
+    void* pFound[2];
+    mTypenameMap.findU32(pFound, &nType);
 
-    if (pFound != *mTypenameMap.endIterator())
+    if (pFound[0] != *mTypenameMap.endIterator())
     {
-        mTypenameMap.eraseNode1c(&pFound, &nType);
+        mTypenameMap.eraseNode1c(pFound, &nType);
         mNameMutex.Unlock();
         return true;
     }
 
-    WString* pStr = reinterpret_cast<WString*>(mTypenameMap.refKey(nType));
+    WString* pStr = reinterpret_cast<WString*>(mTypenameMap.refKey(&nType));
     const wchar_t* pEnd = pName;
     while (*pEnd != 0)
         ++pEnd;

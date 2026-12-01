@@ -1,2 +1,3 @@
 # no byte-exact functions in this slice (see nonmatching.txt and partial.txt)
 slices/s00e786b0/s00e786b0.cpp  ?SP_sDigestion_End@@YAXHM@Z  00e792b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00e786b0/s00e786b0.cpp  ?FUN_00e78b20@@YAXHHMH@Z  00e78b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
