@@ -424,7 +424,6 @@ bool CSSParser::ParseWordSpacing(PropertyList* pList)
     }
     if (!MatchKeyword(L"normal"))
         return false;
-    len.mValue = 0.0f;
     len.mUnits = Unit_Auto;
     pList->Add(CreatePropertyFunc_L(mAllocator, Setter(0x8f2880), len));
     return true;

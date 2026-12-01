@@ -219,12 +219,13 @@ struct MsgPayload {
   uint32_t   m0c;            // +0x0c
   uint32_t   mId;            // +0x10
 };
-struct cRelationshipManager;
+struct cRelationshipManager {
+  void handleId(uint32_t id);   // 0x00d04290
+  void resetState();            // 0x00d03c40
+};
 
-char __fastcall FUN_00d04910(uint8_t* self, uint32_t scratch, uint32_t msg,
+char __fastcall FUN_00d04910(void* self, uint32_t scratch, uint32_t msg,
                              MsgPayload* p);               // 0x00d04910
-void __fastcall FUN_00d04290(cRelationshipManager* m, uint32_t scratch, uint32_t id); // 0x00d04290
-void __fastcall FUN_00d03c40(cRelationshipManager* m, uint32_t scratch);  // 0x00d03c40
 void FUN_00b3d2a0(void);                                                  // 0x00b3d2a0
 char FUN_00ba6650(uint32_t id);                                           // 0x00ba6650
 void FUN_00d04aa0(cSPUILayoutManager* self, WorldTree* tree);             // 0x00d04aa0 (cdecl)
@@ -457,34 +458,33 @@ WorldNode* __fastcall FUN_00d04750(WorldTree* self, uint32_t scratch,
 // SP::cRelationshipManager::HandleMessage: dispatch the four simulator
 // relationship messages, forwarding the sender id to the manager.
 // ---------------------------------------------------------------------------
-char __fastcall FUN_00d04910(uint8_t* self, uint32_t scratch, uint32_t msg,
+char __fastcall FUN_00d04910(void* self, uint32_t scratch, uint32_t msg,
                              MsgPayload* p)
 {
-  cRelationshipManager* mgr = (cRelationshipManager*)(self - 8);
-
-  if (msg == 0x4b33710) {
+  switch (msg) {
+  case 0xf62def:
+    if (p->mId != 0x568de14)
+      return 1;
+    ((cRelationshipManager*)((char*)self - 8))->resetState();
+    return 1;
+  case 0x4b3370f: {
+    MsgObject* o = p->mpObject;
+    ((cRelationshipManager*)((char*)self - 8))->handleId(o->mpVtbl->v4c(o));
+    return 1;
+  }
+  case 0x4b33710: {
     MsgObject* o = p->mpObject;
     FUN_00b3d2a0();
     uint32_t id = o->mpVtbl->v4c(o);
     if (!FUN_00ba6650(id)) {
       id = o->mpVtbl->v4c(o);
-      FUN_00d04290(mgr, 0, id);
+      ((cRelationshipManager*)((char*)self - 8))->handleId(id);
     }
     return 1;
   }
-  if (msg == 0xf62def) {
-    if (p->mId != 0x568de14)
-      return 1;
-    FUN_00d03c40(mgr, 0);
-    return 1;
-  }
-  if (msg == 0x4b3370f) {
-    MsgObject* o = p->mpObject;
-    FUN_00d04290(mgr, 0, o->mpVtbl->v4c(o));
-    return 1;
-  }
-  if (msg == 0x4b33711) {
-    FUN_00d04290(mgr, 0, *(uint32_t*)((uint8_t*)p->mpObject + 0x84));
+  case 0x4b33711:
+    ((cRelationshipManager*)((char*)self - 8))->handleId(
+        *(uint32_t*)((uint8_t*)p->mpObject + 0x84));
     return 1;
   }
   return 0;
