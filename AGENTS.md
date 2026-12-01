@@ -161,10 +161,9 @@ request lowers. `match/slices` is where any source that matches counts first; ph
 4. **Keep every function byte-exact.** `.venv/bin/python tools/ci/gate.py <the file's manifest.txt>
    [equivalent.txt]` must still pass. When removing a copy changes the bytes, the copy and the header disagree on a
    layout: the header is the one to fix (see "Everything else is fair game"), and the pull request says what changed.
-5. **Open the pull request.** `python3 tools/ci/readability.py origin/main HEAD` shows what it lowers; a pull request
-   that lowers that total and raises no function passes as a cleanup. Type fixes the counter cannot see (a copy
-   replaced by its header, a stand-in replaced by its class) need `cleanup-approved`: say what you replaced in the
-   description and a maintainer adds the label.
+5. **Open the pull request.** `python3 tools/ci/readability.py origin/main HEAD` shows what it lowers, stand-in types
+   included; a pull request that lowers that total and raises no function or file passes as a cleanup, without a new
+   match. Say in the description what you replaced.
 
 ## Everything else is fair game
 
