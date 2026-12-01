@@ -189,15 +189,18 @@ V4* vecV4::erase(V4* position)
 // @ 0x00f34ef0
 V4* vecV4::erase(V4* first, V4* last)
 {
-    V4* newEnd = CopyT10(last, mpEnd, first);
+    V4* oldEnd = mpEnd;
+    V4* newEnd = CopyT10(last, oldEnd, first);
     V4* end = mpEnd;
     V4* p = newEnd;
-    while (p < end) {
-        V4DestroyOne(p);
-        ++p;
+    if (newEnd < end) {
+        do {
+            V4DestroyOne(p);
+            ++p;
+        } while (p < end);
     }
     mpEnd -= (last - first);
-    return newEnd;
+    return first;
 }
 
 // @ 0x00f34f50

@@ -199,17 +199,19 @@ PairBlock* __cdecl RangeMoveDestroy(PairBlock* first, PairBlock* last, PairBlock
     while (last != first) {
         --last;
         --dst;
-        if (last->p0 != dst->p0) {
-            AddRef(last->p0);
-            void* old = dst->p0;
-            dst->p0 = last->p0;
-            Release(old);
+        void* source = last->p0;
+        void* previous = dst->p0;
+        if (source != previous) {
+            AddRef(source);
+            dst->p0 = source;
+            Release(previous);
         }
-        if (last->p1 != dst->p1) {
-            AddRef(last->p1);
-            void* old = dst->p1;
-            dst->p1 = last->p1;
-            Release(old);
+        source = last->p1;
+        previous = dst->p1;
+        if (source != previous) {
+            AddRef(source);
+            dst->p1 = source;
+            Release(previous);
         }
         dst->payload = last->payload;
     }

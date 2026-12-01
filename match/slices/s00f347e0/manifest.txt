@@ -3,3 +3,4 @@ slices/s00f347e0/s00f347e0.cpp  ?erase@vecT38@@QAEPAUcSPTransform@@PAU2@0@Z  00f
 slices/s00f347e0/s00f347e0.cpp  ?erase@vecV4@@QAEPAUV4@@PAU2@@Z  00f34d00  /O2 /MD /Gy /EHsc /TP
 slices/s00f347e0/s00f347e0.cpp  ?SetField@CLayoutObj@@QAEXH@Z  00f352c0  /O2 /MD /Gy /EHsc /TP
 slices/s00f347e0/s00f347e0.cpp  ?push_back@vecV4@@QAEXPBUV4@@@Z  00f35560  /O2 /MD /Gy /EHsc /TP
+slices/s00f347e0/s00f347e0.cpp  ?erase@vecV4@@QAEPAUV4@@PAU2@0@Z  00f34ef0  /O2 /MD /Gy /EHsc /TP
