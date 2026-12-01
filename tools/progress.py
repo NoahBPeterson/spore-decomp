@@ -3,6 +3,8 @@
 
   .venv/bin/python tools/progress.py            # coverage + components
   .venv/bin/python tools/progress.py --groups    # also live opencode wave groups
+  .venv/bin/python tools/progress.py --backfill   # one point per missing day in docs/progress_history.json, each
+                                                  # at that day's last commit on main (run nightly)
   .venv/bin/python tools/progress.py --plot [out.png]  # chart of progress over time (default work/progress.png;
                                                        # one point per committed docs/STATUS.md and one per day of
                                                        # --plot runs, kept in docs/progress_history.json; needs matplotlib)
@@ -716,6 +718,85 @@ def _tier_of(a):
     return out
 
 
+def day_point():
+    """Today's history point: (now, the live numbers, module counts, today's date, the entry saved for the day)."""
+    import datetime
+    now = datetime.datetime.now().astimezone()
+    live = {"exact": 100.0 * len(byte_exact) / G, "comp": 100.0 * len(exact_total) / G,
+            "exact_sz": pctb_f(byte_exact), "comp_sz": pctb_f(exact_total),
+            "mig": 100.0 * len(migrated) / G, "mig_sz": pctb_f(migrated)}
+    if VERDICT_WHEN:   # the compilable-not-exact share split by the latest sweep's verdicts (saved with the day's point)
+        live["v"] = {k + sfx: (100.0 * len(equiv_by[k]) / G if not sfx else pctb_f(equiv_by[k]))
+                     for k, _l in VERDICT_CATS for sfx in ("", "_sz")}
+        live["v_when"] = VERDICT_WHEN
+    # Proven (equivalent.txt) and tested (sweep PASS, not proven): the plot's tiers above matching.
+    tested = (equiv_by["pass"] - proven) if VERDICT_WHEN else set()
+    live.update(proven=100.0 * len(proven) / G, proven_sz=pctb_f(proven),
+                tested=100.0 * len(tested) / G, tested_sz=pctb_f(tested))
+    mods = module_counts()
+    entry = dict(live, when=now.isoformat(timespec="seconds"),
+                 modules={m: {"n": c["n"], "exact": 100.0 * c["exact"] / c["n"],
+                              "comp": 100.0 * (c["exact"] + c["equiv"]) / c["n"]} for m, c in mods.items()})
+    return now, live, mods, now.date().isoformat(), entry
+
+
+def backfill(path, ref="origin/main"):
+    """One point per day with none in `path`, from the day after its last point through today: each computed at
+    the last first-parent commit of `ref` that day (local time), in a temporary worktree of that commit with this
+    checkout's work/ and tools/ linked in (the analysis image and indexes; today's code over that day's sources and
+    manifests), by this script's --record-day. Run nightly."""
+    import datetime, shutil, tempfile
+    try:
+        hist = json.load(open(path))
+    except (OSError, ValueError):
+        hist = {}
+    subprocess.run(["git", "-C", ROOT, "fetch", "-q", "origin"], capture_output=True)
+    last = {}
+    for line in subprocess.run(["git", "-C", ROOT, "log", "--first-parent", "--format=%H %cI", ref],
+                               capture_output=True, text=True).stdout.splitlines():
+        sha, when = line.split()
+        last.setdefault(datetime.datetime.fromisoformat(when).astimezone().date().isoformat(), sha)   # newest first
+    today = datetime.date.today().isoformat()
+    start = max(hist) if hist else min(last)
+    days = [d for d in sorted(last) if (d > start or d == today) and d <= today]
+    for day in days:
+        wt = tempfile.mkdtemp(prefix="progress_day_", dir=os.path.join(ROOT, "work"))
+        try:
+            subprocess.run(["git", "-C", ROOT, "worktree", "add", "-q", "--detach", wt, last[day]], check=True)
+            # work/ holds tracked files too (work/batches): link each other entry of this checkout's work/ in
+            os.makedirs(os.path.join(wt, "work"), exist_ok=True)
+            for e in os.listdir(os.path.join(ROOT, "work")):
+                if not os.path.lexists(os.path.join(wt, "work", e)):
+                    os.symlink(os.path.join(ROOT, "work", e), os.path.join(wt, "work", e))
+            # today's tools (an old commit's progress.py has no --record-day) over that day's sources and manifests
+            shutil.rmtree(os.path.join(wt, "tools"))
+            os.symlink(os.path.join(ROOT, "tools"), os.path.join(wt, "tools"))
+            r = subprocess.run([sys.executable, os.path.join(wt, "tools", "progress.py"), "--record-day",
+                                os.path.abspath(path), "--day", day], capture_output=True, text=True)
+            print((r.stdout.strip().splitlines() or ["%s: %s" % (day, r.stderr.strip()[-300:])])[-1])
+        finally:
+            subprocess.run(["git", "-C", ROOT, "worktree", "remove", "--force", wt], capture_output=True)
+            shutil.rmtree(wt, ignore_errors=True)
+
+
+def record_day(path, day=None):
+    """Write today's point (or, with `day`, this tree's point under that date) into the history file `path`; no
+    plot, no matplotlib."""
+    try:
+        hist = json.load(open(path))
+    except (OSError, ValueError):
+        hist = {}
+    _now, _live, _mods, today, entry = day_point()
+    if day:
+        today = day
+        entry["when"] = day + "T23:59:00" + entry["when"][19:]
+    hist[today] = entry
+    with open(path, "w") as f:
+        json.dump(dict(sorted(hist.items())), f, indent=1)
+        f.write("\n")
+    print("recorded %s in %s (byte-exact %.2f%%, compilable %.2f%%, proven %.2f%%)" % (today, path, entry["exact"], entry["comp"], entry["proven"]))
+
+
 def plot_history(path):
     """PNG of progress over time: one point per committed docs/STATUS.md plus the live numbers."""
     import datetime
@@ -734,30 +815,15 @@ def plot_history(path):
         p = parse_status_md(md)
         if p:
             pts.append((datetime.datetime.fromisoformat(when), p))
-    now = datetime.datetime.now().astimezone()
-    live = {"exact": 100.0 * len(byte_exact) / G, "comp": 100.0 * len(exact_total) / G,
-            "exact_sz": pctb_f(byte_exact), "comp_sz": pctb_f(exact_total),
-            "mig": 100.0 * len(migrated) / G, "mig_sz": pctb_f(migrated)}
-    if VERDICT_WHEN:   # the compilable-not-exact share split by the latest sweep's verdicts (saved with the day's point)
-        live["v"] = {k + sfx: (100.0 * len(equiv_by[k]) / G if not sfx else pctb_f(equiv_by[k]))
-                     for k, _l in VERDICT_CATS for sfx in ("", "_sz")}
-        live["v_when"] = VERDICT_WHEN
-    # Proven (equivalent.txt) and tested (sweep PASS, not proven): the plot's tiers above matching.
-    tested = (equiv_by["pass"] - proven) if VERDICT_WHEN else set()
-    live.update(proven=100.0 * len(proven) / G, proven_sz=pctb_f(proven),
-                tested=100.0 * len(tested) / G, tested_sz=pctb_f(tested))
-    # One saved point per day (docs/progress_history.json): each run overwrites today's entry with
-    # its live numbers, so a day keeps its latest figure and earlier days stay on the chart.
+    now, live, mods, today, entry = day_point()
+    # One saved point per day (docs/progress_history.json): each run overwrites today's entry with its live numbers,
+    # so a day keeps its latest figure and earlier days stay on the chart (--backfill fills the days nobody ran it).
     hist_path = W("docs", "progress_history.json")
     try:
         hist = json.load(open(hist_path))
     except (OSError, ValueError):
         hist = {}
-    today = now.date().isoformat()
-    mods = module_counts()
-    hist[today] = dict(live, when=now.isoformat(timespec="seconds"),
-                       modules={m: {"n": c["n"], "exact": 100.0 * c["exact"] / c["n"],
-                                    "comp": 100.0 * (c["exact"] + c["equiv"]) / c["n"]} for m, c in mods.items()})
+    hist[today] = entry
     with open(hist_path, "w") as f:
         json.dump(dict(sorted(hist.items())), f, indent=1)
         f.write("\n")
@@ -1287,6 +1353,13 @@ print()
 print("Generated by tools/progress.py (coverage logic shared with tools/status.py).")
 
 # Last on purpose: the plot path is the final line of output, whatever other flags are given.
+if "--record-day" in sys.argv:
+    record_day(sys.argv[sys.argv.index("--record-day") + 1],
+               sys.argv[sys.argv.index("--day") + 1] if "--day" in sys.argv else None)
+    sys.exit(0)
+if "--backfill" in sys.argv:
+    backfill(W("docs", "progress_history.json"))
+    sys.exit(0)
 if "--plot" in sys.argv:
     i = sys.argv.index("--plot")
     out = sys.argv[i + 1] if i + 1 < len(sys.argv) and not sys.argv[i + 1].startswith("--") else W("work", "progress.png")
