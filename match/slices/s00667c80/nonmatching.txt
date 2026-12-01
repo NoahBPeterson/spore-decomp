@@ -1,4 +1,4 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
 00667c80  718  DoMessage: complete message-id switch (0x1b/0x1c/0x287259f6 sub-dispatch/6/9) and all KillSetiEffects/MessageServer calls; cl's case tree and register allocation differ
 00668550  1180  Update: complete (rect slide, spinner, colour fades, pulse via sin); needs /fp:fast; x87/SSE schedule and Vec4 lerp spelling differ
-00668070  908  QueryNumItems: complete (animation shade/scale blocks, property reads, count string + Refresh); needs /fp:fast; arg eval/push order and ternary threading differ [equiv: WEAK 8.5% coverage]
+00668070  908  schedule: QueryNumItems: complete (animation shade/scale blocks, property reads, count string + Refresh); needs /fp:fast; arg eval/push order and ternary threading differ. c2f.py derives reg/scratch/order directives but the forced build is 1270 vs retail 1246 bytes, so the residual is argument-evaluation/ternary source structure, not a forcible c2 choice [equiv: WEAK 8.5% coverage]
