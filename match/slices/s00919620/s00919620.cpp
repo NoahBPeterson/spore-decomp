@@ -418,8 +418,7 @@ uint32_t Holder::F91a010(uint8_t flags, void* a2, StrPair* out, uint32_t* arg4)
     if (f280 == 0)
         return 0;
     Info info;
-    info.flags = 0; info.f8 = 0; info.fc = 0; info.f10 = 0; info.f14 = 0;
-    info.f18 = 0; info.f1c = 0; info.size = 0; info.f28 = 0; info.f2c = 0; info.f30 = 0; info.f34 = 0;
+    memset(&info, 0, sizeof(info));
     if (!F919620(a2, &info) || info.size == 0)
         return 0;
     uint32_t r;
@@ -445,8 +444,7 @@ uint32_t Holder::F91a010(uint8_t flags, void* a2, StrPair* out, uint32_t* arg4)
     }
     return r;
 }
-
-// 0x0091a1d0
+// @ 0x0091a1d0
 int64_t GetModuleSizeInfo()
 {
     struct { void* base; unsigned size; void* entry; } mi;

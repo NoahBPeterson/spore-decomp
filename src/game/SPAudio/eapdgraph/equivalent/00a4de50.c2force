@@ -1,0 +1,2 @@
+# 0x00a4de50: c2's choices that make cl 15.00 build retail's bytes from eapdgraph.cpp (tools/c2force/c2force.py)
+reg ?glist_delete@Eapd@Audio@EA@@YAXPAUt_glist@123@PAUt_gobj@123@@Z y ebx
