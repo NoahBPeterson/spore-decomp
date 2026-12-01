@@ -16,6 +16,7 @@ extern float g_1471064;                                // 0x1471064
 extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
 extern int   g_1570840[256];                           // 0x1570840 tuning weights
 #include <math.h>
+#include "sse_helpers.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cGameData.h"
 #include "SP/cTerrainSphere.h"
@@ -67,6 +68,9 @@ struct CommMgrStub {
 };
 struct StarRefStub {
     void* FUN_00ce6950(int a, int b, int c);           // 0x00ce6950 GetCommContext ret 0xc
+};
+struct StarRefNoArgStub {
+    void* FUN_00ce6950();                              // 0x00ce6950 GetCommContext
 };
 struct RelMgrStub {
     float FUN_00d00a10(int a, int b, int c);           // 0x00d00a10 ret 0xc
@@ -170,7 +174,7 @@ struct CStub {
     float FUN_00bf06d0(int arg);                       // 0x00bf06d0
     void  FUN_00bf0710(int index, RefObj* a, RefObj* b);// 0x00bf0710
     void  FUN_00bf07c0();                              // 0x00bf07c0
-    void  FUN_00bf0810(void* a, ...);                  // 0x00bf0810 caller cleans
+    void  FUN_00bf0810();                                // 0x00bf0810
     void  FUN_00bf08b0();                              // 0x00bf08b0
     void  FUN_00bf0a60(RefObj* p);                     // 0x00bf0a60
     void  FUN_00bf0b00(RefObj* p);                     // 0x00bf0b00
@@ -1158,7 +1162,7 @@ u8_s00bf_6cb0    FUN_00ae2e20(void* self, u32 a);      // 0x00ae2e20  relationsh
 int   FUN_00d00a70(void* self, u32 a);         // 0x00d00a70  relationship level
 u32   FUN_00bc3190(void* self, u32* hi);    // 0x00bc3190  SP::cSPTimer::GetElapsedTime
 void  FUN_00bc3130(void* self);             // 0x00bc3130  SP::cSPTimer::Restart
-int   FUN_00bf4170(void* self, int n, void* val);   // 0x00bf4170
+int   FUN_00bf4170(void* self, void* a, int n, void* val);   // 0x00bf4170
 void* FUN_00bf51d0(void* self, void* a, void* b);   // 0x00bf51d0
 void  FUN_00bf5220(void* self, void* a, int n, void* val);  // 0x00bf5220
 void  FUN_00bf5420(void* self, void* val);  // 0x00bf5420
@@ -2011,20 +2015,22 @@ void CStub::FUN_00bf0710(int index, RefObj* a, RefObj* b)
 {
     void* cm = SP_CommManager();
     if (((CommMgrStub*)cm)->FUN_00ae9f10(this)) return;
-    if (m2a0 != -1 && g_1570840[m2a0] > g_1570840[index]) return;
+    bool ok = (m2a0 == -1);
+    if (!ok) ok = (g_1570840[index] >= g_1570840[m2a0]);
+    if (!ok) return;
 
-    m2a0 = index;
-    if (a != m2a4) {
+    *(volatile int*)&m2a0 = index;
+    RefObj* const oldA = *(RefObj* volatile*)&m2a4;
+    if (a != oldA) {
         if (a) a->AddRef();
-        RefObj* old = m2a4;
         m2a4 = a;
-        if (old) old->Release();
+        if (oldA) oldA->Release();
     }
-    if (b != m2a8) {
+    RefObj* const oldB = *(RefObj* volatile*)&m2a8;
+    if (b != oldB) {
         if (b) b->AddRef();
-        RefObj* old = m2a8;
         m2a8 = b;
-        if (old) old->Release();
+        if (oldB) oldB->Release();
     }
 }
 
@@ -2043,7 +2049,7 @@ void CStub::FUN_00bf07c0()
 }
 
 // @ 0x00bf0810
-void CStub::FUN_00bf0810(void* a, ...)
+void CStub::FUN_00bf0810()
 {
     void* cm = SP_CommManager();
     if (((CommMgrStub*)cm)->FUN_00ae9390()) return;
@@ -2051,24 +2057,25 @@ void CStub::FUN_00bf0810(void* a, ...)
     int index = m2a0;
     RefObj* pa = m2a4;
     RefObj* pb = m2a8;
-    int what = -1;
+    int what = (int)0x942bfb93;
 
-    if (index == 0) {
-        what = 0x822e8de4;
-    } else if (index == 1) {
-        what = 0xa1566b04;
-    } else if (index == 2) {
-        what = 0x2ab3e3ad;
+    switch (index) {
+    case 0: what = (int)0x822e8de4; break;
+    case 1: what = (int)0xa1566b04; break;
+    case 2:
+        what = (int)0x2ab3e3ad;
         m3e8 = 0;
         timerReset(m3f0);
-    } else {
+        break;
+    default:
         pa = (RefObj*)this;
         pb = 0;
+        break;
     }
 
     void* planet = SP_ActivePlanet();
-    void* ctx = ((StarRefStub*)((char*)planet + 0x13c))->FUN_00ce6950(0xdbf385bf, what, 0);
-    ((CommMgrStub*)cm)->FUN_00aeb760((int)pa, pb, ctx, 0xdbf385bf, what, 0);
+    StarRefNoArgStub* ctx = (StarRefNoArgStub*)*(void**)((char*)planet + 0x13c);
+    ((CommMgrStub*)cm)->FUN_00aeb760((int)pa, pb, ctx->FUN_00ce6950(), 0xdbf385bf, what, 0);
 }
 
 // @ 0x00bf08b0
@@ -2499,27 +2506,24 @@ bool CallSlot1cForEach(void* arg, void* map)
 StarRecord* StarCopyCtorRange(StarRecord** out, StarRecord* first, StarRecord* last, StarRecord* dst)
 {
     *out = dst;
-    if (first != last)
+    while (first != last)
     {
-        do
+        if (dst != 0)
         {
-            if (dst != 0)
-            {
-                ((StarRecord*)dst)->vptr = 0x01465d54;
-                ((StarRecord*)dst)->pad04 = 0;
-                *(int*)((char*)dst + 8) = *(int*)((char*)first + 8);
-                *(int*)((char*)dst + 0xc) = *(int*)((char*)first + 0xc);
-                *(int*)((char*)dst + 0x10) = *(int*)((char*)first + 0x10);
-                *(int*)((char*)dst + 0x14) = *(int*)((char*)first + 0x14);
-                *(byte*)((char*)dst + 0x18) = *(byte*)((char*)first + 0x18);
-                *(int*)((char*)dst + 0x1c) = *(int*)((char*)first + 0x1c);
-                ((StarRecord*)dst)->vptr = 0x01464450;
-            }
-            first = (StarRecord*)((char*)first + 0x20);
-            dst = (StarRecord*)((char*)dst + 0x20);
-        } while (first != last);
-        *out = dst;
+            dst->vptr = (int)g_1465d54;
+            dst->pad04 = 0;
+            dst->f08 = first->f08;
+            dst->f0c = first->f0c;
+            dst->f10 = first->f10;
+            dst->f14 = first->f14;
+            dst->f18 = first->f18;
+            dst->f1c = first->f1c;
+            dst->vptr = (int)g_1464450;
+        }
+        first = (StarRecord*)((char*)first + 0x20);
+        dst = (StarRecord*)((char*)dst + 0x20);
     }
+    *out = dst;
     return (StarRecord*)out;
 }
 
@@ -4564,14 +4568,16 @@ void FUN_00bf6e80(u32* param_1, u32* param_2, u32* param_3)
 // @ 0x00bf6ee0
 void AI::FUN_00bf6ee0()
 {
+  int zero[4];
+  zero[0] = 0;
   if (PB(this, 0x89) == 0) return;
-  void** base = (void**)PS(this, 0x470);                 // sp_ref_vector@+0x470
+  void* vec = PS(this, 0x470);                           // sp_ref_vector@+0x470
+  void** base = (void**)vec;
   int n = (int)((char*)base[1] - (char*)base[0]) >> 2;
   if ((u32)n < 0xc) {
-    int zero = 0;
-    FUN_00bf4170(base, 0xc - n, &zero);                  // thiscall, 3 stack args
+    FUN_00bf4170(vec, base[1], 0xc - n, zero);           // thiscall, 3 stack args
   } else {
-    FUN_00bf5c2170(base, (char*)base[0] + 0x30, base[1]); // sp_ref_vector::erase
+    FUN_00bf5c2170(vec, (char*)base[0] + 0x30, base[1]); // sp_ref_vector::erase
   }
   for (int off = 0; off < 0x30; off += 4) {
     void** slot = (void**)((char*)base[0] + off);
@@ -5660,11 +5666,12 @@ void cCommunity_s00bf_d9f0::SetState(int v)
 float cCommunity_s00bf_d9f0::GetProgress()
 {
   unsigned long long t = (unsigned long long)((C_THISCALL*)((char*)this + 0x1f0))->FUN_00bc3190();
-  double frac = (double)t / (double)(unsigned)this->m210;
+  double frac = (double)t / (float)(unsigned)this->m210;
+  _ReadWriteBarrier();
+  float lo = 0.0f;
+  float hi = g_13ec4d0;
   float f = (float)(frac * g_13ec4d0);
-  if (!(f > 0.0f)) f = 0.0f;
-  if (f > g_13ec4d0) f = g_13ec4d0;
-  return f;
+  return SseClamp(f, lo, hi);
 }
 
 // @ 0x00bfe0c0
@@ -6060,9 +6067,9 @@ void __fastcall FUN_00bfed50(CommodityNode* n)
         if (c > 1) {
             *(int*)((char*)p + 0x40) = c - 1;
         } else {
-            typedef void (__thiscall* Fn)(void*, unsigned);
-            unsigned flag = (*(unsigned*)((char*)p + 4) >> 31) & 1;
-            (*(Fn)(*(char**)*(char**)p + 0x170))(p, flag);
+            void** vt = *(void***)*(void**)p;
+            bool flag = (*(unsigned*)((char*)p + 4) >> 31) & 1;
+            ((void (__stdcall*)(void*, bool))vt[0x170 / 4])(p, flag);
         }
     }
     if (n->m1d8 != 0)
@@ -6072,65 +6079,15 @@ void __fastcall FUN_00bfed50(CommodityNode* n)
     FUN_00b184c0(n);
 }
 
-// @ 0x00bff010
-CommodityNode* __fastcall FUN_00bff010(CommodityNode* n)
-{
-    ((TG*)n)->ctor();
-    ((TS*)&n->vt2)->ctor();
-    ((TC*)&n->vt3)->ctor();
-    n->vt3 = &vtbl_14699c8;
-    n->vt2 = &vtbl_1469a30;
-    n->vt0 = &vtbl_1469b08;
-    n->vt1 = &vtbl_1469af4;
-    n->m1d0 = 100.0f;
-    n->m1d4 = 100.0f;
-    n->m1d8 = 0;
-    n->m1dc = 0;
-    n->m1e0 = 0;
-    n->m1e4 = 0;
-    n->m1e5 = 0;
-    n->m1e6 = 0;
-    n->m1e7 = 0;
-    n->m1e8 = 0;
-    n->m1e9 = 0;
-    n->m1ec = 0;
-    ((TG*)n->timer1)->ctor();
-    n->m210 = 0;
-    n->m224 = 0.0f;
-    n->m228 = 0.0f;
-    n->m22c = 0.0f;
-    n->m214 = -1;
-    n->m218 = -1;
-    n->m21c = -1;
-    n->m220 = -1;
-    Container* c = &n->m230;
-    c->m00 = 0;
-    c->m04 = 0;
-    c->begin.cur = 0;
-    c->begin.begin = 0;
-    c->begin.end = 0;
-    c->begin.arr = 0;
-    c->end.cur = 0;
-    c->end.begin = 0;
-    c->end.end = 0;
-    c->end.arr = 0;
-    FUN_00ca09f0(0);
-    n->m260 = 0;
-    n->m264 = 0;
-    ((TG*)n->timer2)->ctor();
-    n->m288 = 0;
-    ((TMS*)n->timer1)->Start();
-    return n;
-}
-
 // @ 0x00bff140
 void CommodityNode::FUN_00bff140(RefObj* obj)
 {
-    CommodityNode* n = this;
-    Container* c = &n->m230;
+    Container* c = &m230;
     if (FUN_00bfec30(c, (int*)&obj))
         return;
     RefObj* p = obj;
+    _ReadWriteBarrier();
+    obj = p;
     if (p != 0)
         p->AddRef();
     int** cur = (int**)c->end.cur;

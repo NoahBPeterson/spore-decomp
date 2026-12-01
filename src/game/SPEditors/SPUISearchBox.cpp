@@ -274,19 +274,21 @@ void cSPUISearchBox::Update_(int unused)
 {
   (void)unused;
   int threshold = 0x12c;
-  if (AssetBrowser() && ((VObj*)AssetBrowser())->vt) {
-    int* ab = (int*)AssetBrowser();
-    if (ab[6]) threshold = GetTutorialToolPrice((void*)ab[6], 0x6062a61a, 0x12c);
+  if (AssetBrowser() && *(void**)((char*)AssetBrowser() + 0x18)) {
+    void* holder = *(void**)((char*)AssetBrowser() + 0x18);
+    threshold = GetTutorialToolPrice(holder, 0x6062a61a, 0x12c);
   }
-  long long elapsed = ((Stopwatch*)((char*)this + 0x18))->GetElapsedTime();
-  if ((long long)threshold < elapsed && !mSearchMessageSent) {
+  unsigned long long elapsed = ((Stopwatch*)((char*)this + 0x18))->GetElapsedTime();
+  if (elapsed > (unsigned long long)threshold && !mSearchMessageSent) {
     if (mWinSearchBox) {
+      EString* es = (EString*)((char*)this + 0x58);
       unsigned short* s = (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox);
-      ((EString*)((char*)this + 0x58))->Assign(s);
-      FUN_006b8f40((char*)this + 0x58);
+      es->Assign(s);
+      FUN_006b8f40((char*)es);
     }
     void* ms = MessageServer();
-    ((FnV2ii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937185, 0);
+    typedef void (__thiscall *FnV3iii)(void*, int, int, int);
+    ((FnV3iii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937185, 0, 0);
     mSearchMessageSent = true;
   }
 }

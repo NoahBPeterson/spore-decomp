@@ -3,6 +3,7 @@
 // drops away from it), reorients it toward the beam direction, rescales it and writes its velocity.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no EH frame in the original).
 #include "types.h"
+#include <intrin.h>
 
 typedef unsigned int uint;
 typedef void *P;
@@ -540,6 +541,7 @@ void cSPSpaceGameBehaviorAbducted::RefreshAgent()
 {
     if (mEntityId == kInvalidEntity)
         return;
+    _ReadWriteBarrier();
 
     EntitySlot *slot = &mpEntityBlocks[mEntityId >> 7][mEntityId & 0x7f];
     IEntity *entity = (IEntity *)slot->mpObject;
