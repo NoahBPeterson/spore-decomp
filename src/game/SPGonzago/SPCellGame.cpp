@@ -5716,8 +5716,8 @@ void FUN_00e663b0(int map, int key)
     int n = I(b, 0x18);
     for (int i = 0; i < n; ++i) {
         char* desc = *(char**)(b + 0x14) + i * 0x28;
-        int kind = I(desc, 4);
-        if (kind == 0) {
+        switch (I(desc, 4)) {
+        case 0: {
             void* iface = *(void**)(gspCellGfx + 0x54);
             typedef void* (__thiscall *PFN_c)(void*, int, int, int);
             void* obj = ((PFN_c)VT(iface)[0xc / 4])(iface, I(desc, 0x10), 0, 0);
@@ -5730,10 +5730,13 @@ void FUN_00e663b0(int map, int key)
                 else
                     I(obj, 0x40) = rc - 1;
             }
-        } else if (kind == 1) {
+        } break;
+        case 1:
             FUN_00e66280(I(desc, 0x10), 0);
-        } else if (kind == 3) {
+            break;
+        case 3:
             FUN_00e64980(I(desc, 0x10));
+            break;
         }
     }
 
@@ -6767,20 +6770,23 @@ void FUN_00e697e0(float param_1)
         g_16b4494 |= 4;
         g_16b4488 = EA_Hash_FNV1_String8("clg-herbivore", 0x811c9dc5, 1);
     }
-    int uVar5;
     if (*(char*)(*(int*)(g_CellGame + 0x5190) + 0xe0) == 0) {
         float f = param_1 + *(float*)(g_CellGame + 0x51c4);
-        *(float*)(g_CellGame + 0x51c4) = f;
-        uVar5 = (f > g_14007f4) ? 1 : 0;
+        if (f > g_14007f4) {
+            *(float*)(g_CellGame + 0x51c4) = f;
+            FUN_00e82be0(g_16b4490, 1);
+        } else {
+            *(float*)(g_CellGame + 0x51c4) = f;
+            FUN_00e82be0(g_16b4490, 0);
+        }
     } else {
-        uVar5 = 0;
+        FUN_00e82be0(g_16b4490, 0);
     }
-    FUN_00e82be0(g_16b4490, uVar5);
     if (*(char*)(*(int*)(g_CellGame + 0x5190) + 0xe1) == 0 &&
         *(char*)(*(int*)(g_CellGame + 0x5190) + 0xe0) == 1) {
         float f2 = *(float*)(g_CellGame + 0x51c8) + param_1;
-        *(float*)(g_CellGame + 0x51c8) = f2;
         if (f2 > g_14007f4) {
+            *(float*)(g_CellGame + 0x51c8) = f2;
             char c1 = FUN_00e67aa0();
             int a = c1 ? g_16b448c : g_16b4488;
             char c2 = FUN_00e67aa0();
@@ -6788,6 +6794,7 @@ void FUN_00e697e0(float param_1)
             FUN_00e82be0(a, 1);
             FUN_00e82be0(b, 0);
         } else {
+            *(float*)(g_CellGame + 0x51c8) = f2;
             FUN_00e82be0(g_16b448c, 0);
             FUN_00e82be0(g_16b4488, 0);
         }
@@ -8341,14 +8348,14 @@ void FUN_00e72c80()
     FUN_00e6d600();
 
     int* e2 = (int*)gspCellGame_s00e7_2430->mCells.GetChecked(*(int*)(gspCG + 0x411c));
-    int local_c = 0, local_8 = 0, local_4 = 0;
+    int pos[3] = {0, 0, 0};
     if (e2) {
-        local_c = *(int*)((char*)e2 + 0xfc);
-        local_8 = *(int*)((char*)e2 + 0x100);
-        local_4 = *(int*)((char*)e2 + 0x104);
+        pos[0] = *(int*)((char*)e2 + 0xfc);
+        pos[1] = *(int*)((char*)e2 + 0x100);
+        pos[2] = *(int*)((char*)e2 + 0x104);
     }
     int* lvl = *(int**)(gspCG + 0x5190);
-    FUN_00e82c10(&local_c, *(int*)((char*)lvl + 0x74), *(int*)((char*)lvl + 0x70),
+    FUN_00e82c10(pos, *(int*)((char*)lvl + 0x74), *(int*)((char*)lvl + 0x70),
                  *(int*)((char*)lvl + 0x6c));
     FUN_00e4f660(1);
 
@@ -8376,7 +8383,8 @@ void FUN_00e72c80()
     r->f78 = 0;
     r->f04 = 0;
     r->f08 = 0;
-    *(int*)(gspCG + 0x5194) = h;
+    int* effectSlot = (int*)(gspCG + 0x5194);
+    *effectSlot = h;
     FUN_00e59a30();
 }
 
@@ -8476,14 +8484,16 @@ bool FUN_00e73140(int* param_1, int* param_2, int param_3)
     float f = FUN_00e6d200((cCell*)e, 0, 0x3b, *(int*)((char*)e + 0x1b0));
     if (param_2[0xdc]) FUN_00e59200(param_2[0xdc]);
 
+    int cellId = *param_1;
+    int otherId = *param_2;
     int h = gspCellGame_s00e7_2430->mEffects.Alloc();
     EvRec* r = (EvRec*)gspCellGame_s00e7_2430->mEffects.Get(h);
-    r->f28 = *param_1;
+    r->f28 = cellId;
     r->f1c = f;
     r->f20 = f;
     r->f30 = param_3;
     r->f24 = 0x29;
-    r->f2c = *param_2;
+    r->f2c = otherId;
     r->f34 = -1;
     r->f38 = 0;
     r->f3c = 0;

@@ -103,3 +103,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e598e0@@YA_NHM@Z  00e598e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7e7a0@@YAXM@Z  00e7e7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e59560@@YA_NHHHPAH@Z  00e59560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e697e0@@YAXM@Z  00e697e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

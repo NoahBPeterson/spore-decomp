@@ -5,7 +5,7 @@
 00e727e0  186  combine ability: complete; consumes incoming ESI/EDI
 00e72910  292  detach ability: complete; consumes incoming ESI/EDI
 00e72b40  196  self-cast ability: complete; consumes incoming ESI(self)
-00e72c80  215  enter-cell-mode trigger: complete; pool call-site ordering and register allocation differ
+00e72c80  215  regalloc: enter-cell-mode trigger: complete; 485 vs 486 bytes, same 123 instructions. Only the last store differs: retail reloads the game object into edx (`mov edx,[0x16b3c04]; mov [edx+0x5194],esi`) while cl picks eax and emits the 5-byte moffs form. Writing the store through the mHandle5194 member, through a local int*, taking the address early and moving it relative to the r->f04/f08 stores all keep eax (or add a push edi). c2force's scratch t312->edx applies but the forced build is 485 and two order directives are refused. Moving the store between the r->f04 and r->f08 stores makes the total 486 bytes but shifts every following byte, so the fingerprint still fails (relocations at 65 and 462).
 00e72e70  58  ability-record writer (tag 0x27): complete; tag-boolean register choice (EDI vs EDX) and thiscall push/add ordering differ
 00e72fb0  8  ability-record writer (tag 0x28): complete; only the add-ecx-offset vs push-arg order at two thiscall sites differs
-00e73140  234  area-cast ability: complete; pool call-site ordering and register allocation differ
+00e73140  234  regalloc: area-cast ability: complete; pool call-site ordering and register allocation differ
