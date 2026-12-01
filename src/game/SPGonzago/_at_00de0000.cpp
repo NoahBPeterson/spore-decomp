@@ -532,7 +532,24 @@ struct Items {
 u64  FUN_00593980(uint a, uint b);               // cdecl, returns edx:eax
 void FUN_00de4f50(Items* it, int n);             // cdecl
 bool FUN_00685520(int n);                        // cdecl
-struct HMap { Handler** Slot(int* key); };       // 0x00de7630 ret 4 (std::map<int,Handler*>::operator[])
+struct RbNode {                                     // eastl::rbtree_node_base
+    RbNode*  mpLeft;                                // +0x00
+    RbNode*  mpRight;                               // +0x04
+    RbNode*  mpParent;                              // +0x08
+    uint8_t  mColor;                                // +0x0c
+    uint8_t  mPad0d[3];
+};
+struct IntNode : RbNode {
+    int      mKey;                                  // +0x10
+    Handler* mpValue;                               // +0x14
+};
+struct IntMap {
+    uint32_t mPad00;                                // +0x00
+    RbNode   mAnchor;                               // +0x04
+    uint32_t mPad14;                                // +0x14
+    Handler** Slot(int* pKey);                      // 0x00de7630
+    void      Insert(RbNode** ppNode, RbNode* pWhere, const int* pKey, char bFlag);   // 0x00de6a60
+};
 struct Prop {
     void* data;       // +0
     char  pad[0xc];
@@ -577,8 +594,8 @@ struct Ctl {
     char   pad1[0xd0];
     uchar  mOpt;             // +0xf4
     char   pad2[0x2f];
-    HMap   mHandlers;        // +0x124
-    char   pad3[0x8c];
+    IntMap mHandlers;        // +0x124
+    char   pad3[0x78];
     Items* mGrid[9];         // +0x1b4 .. +0x1d4
     char   pad4[0x14];
     int    m1ec;             // +0x1ec
@@ -595,13 +612,6 @@ static inline void Assign(Items*& slot, Items* p)
         if (old) old->Release();
     }
 }
-struct RbNode {                                     // eastl::rbtree_node_base
-    RbNode*  mpLeft;                                // +0x00
-    RbNode*  mpRight;                               // +0x04
-    RbNode*  mpParent;                              // +0x08
-    uint8_t  mColor;                                // +0x0c
-    uint8_t  mPad0d[3];
-};
 struct Key { uint32_t a, b, c; };                   // EA::ResourceMan::Key
 struct RefObj {                                     // an IAutoRefCount target
     virtual void s00();                             // +0x00
@@ -709,17 +719,6 @@ struct KeyCollector {
     uint8_t mPad00[0x3c];
     RbNode  mAnchor;                                // +0x3c
     void CollectKeys(KeyVector* pOut);              // 0x00de7530
-};
-struct IntNode : RbNode {
-    int      mKey;                                  // +0x10
-    Handler* mpValue;                               // +0x14
-};
-struct IntMap {
-    uint32_t mPad00;                                // +0x00
-    RbNode   mAnchor;                               // +0x04
-    uint32_t mPad14;                                // +0x14
-    Handler** Slot(int* pKey);                      // 0x00de7630
-    void      Insert(RbNode** ppNode, RbNode* pWhere, const int* pKey, char* pFlag);   // 0x00de6a60
 };
 struct InsertResult {                               // the locals of 0x00de7630
     RbNode*  mpNode;                                // +0x00
@@ -1656,61 +1655,60 @@ Handler** IntMap::Slot(int* pKey)
     InsertResult res;
     res.mpNode = 0;
     res.mFlag = 0;
-    Insert(&res.mpNode, pCandidate, &nKey, (char*)((uint32_t)pKey & 0xffffff00u));
+    Insert(&res.mpNode, pCandidate, &nKey, 0);
     return &((IntNode*)res.mpNode)->mpValue;
 }
 
 // @ 0x00de76b0
 void Ctl::Ctor()
 {
-    union { int key; Prop* p; } u;
     Base();
     m1ec = 0;
 
     H0* h0 = new ("Simulator", 0, 0, 0, 0) H0();
     h0->Init();
-    u.key = 0;  *mHandlers.Slot(&u.key) = h0;
-    u.key = 1;  *mHandlers.Slot(&u.key) = h0;
-    u.key = 8;  *mHandlers.Slot(&u.key) = h0;
-    u.key = 9;  *mHandlers.Slot(&u.key) = h0;
+    { int key = 0; *mHandlers.Slot(&key) = h0; }
+    { int key = 1; *mHandlers.Slot(&key) = h0; }
+    { int key = 8; *mHandlers.Slot(&key) = h0; }
+    { int key = 9; *mHandlers.Slot(&key) = h0; }
 
     H2* h2 = new ("Simulator", 0, 0, 0, 0) H2();
     h2->Init();
-    u.key = 2;  *mHandlers.Slot(&u.key) = h2;
+    { int key = 2; *mHandlers.Slot(&key) = h2; }
 
     H3* h3 = new ("Simulator", 0, 0, 0, 0) H3();
     h3->Init();
-    u.key = 3;  *mHandlers.Slot(&u.key) = h3;
-    u.key = 5;  *mHandlers.Slot(&u.key) = h3;
+    { int key = 3; *mHandlers.Slot(&key) = h3; }
+    { int key = 5; *mHandlers.Slot(&key) = h3; }
 
     HandlerA* ha = new ("Simulator", 0, 0, 0, 0) HandlerA();
     ha->Init();
-    u.key = 6;  *mHandlers.Slot(&u.key) = ha;
+    { int key = 6; *mHandlers.Slot(&key) = ha; }
 
     HandlerB* hb = new ("Simulator", 0, 0, 0, 0) HandlerB();
     hb->Init();
-    u.key = 7;  *mHandlers.Slot(&u.key) = hb;
+    { int key = 7; *mHandlers.Slot(&key) = hb; }
 
     HandlerC* hc = new ("Simulator", 0, 0, 0, 0) HandlerC();
     hc->Init();
-    u.key = 10; *mHandlers.Slot(&u.key) = hc;
+    { int key = 10; *mHandlers.Slot(&key) = hc; }
 
     H11* h11 = new ("Simulator", 0, 0, 0, 0) H11();
     h11->Init();
-    u.key = 11; *mHandlers.Slot(&u.key) = h11;
+    { int key = 11; *mHandlers.Slot(&key) = h11; }
 
     H12* h12 = new ("Simulator", 0, 0, 0, 0) H12();
     h12->Init();
-    u.key = 12; *mHandlers.Slot(&u.key) = h12;
+    { int key = 12; *mHandlers.Slot(&key) = h12; }
 
     H4* h4 = new ("Simulator", 0, 0, 0, 0) H4();
     h4->Init();
-    u.key = 4;  *mHandlers.Slot(&u.key) = h4;
+    { int key = 4; *mHandlers.Slot(&key) = h4; }
 
     if (FUN_00685520(2)) {
         H13* h13 = new ("Simulator", 0, 0, 0, 0) H13();
         h13->Init();
-        u.key = 13; *mHandlers.Slot(&u.key) = h13;
+        { int key = 13; *mHandlers.Slot(&key) = h13; }
     }
 
     for (int i = 0; i < 3; i++) {
@@ -1754,8 +1752,8 @@ void Ctl::Ctor()
     { Items* t = mGrid[5]; t->SetPair(FUN_00593980(0x40626000, 0x3a3c49a5)); }
 
     if (sAppProperties) {
-        if (sAppProperties->Get(0x64a44a8, &u.p) && u.p->type == 1) {
-            Prop* p = u.p;
+        Prop* p;
+        if (sAppProperties->Get(0x64a44a8, &p) && p->type == 1) {
             uchar* d = (uchar*)p;
             if (p->flags & 0x30) d = *(uchar**)p;
             mOpt = *d;

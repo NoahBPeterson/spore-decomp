@@ -42,7 +42,7 @@ struct BoxElem {
 };
 BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst);
 BoxElem* CopyBoxElems(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst);
-void CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd);
+BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd);
 // ---- items of slice s00fac5c0 end
 
 // ---- items of slice s00fad550 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -690,17 +690,25 @@ BoxElem* CopyBoxElems(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst
     return pDst;}
 
 // @ 0x00fad0f0
-void CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd)
+BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd)
 {
-    while (pFirst != pLast) {
-        --pFirst;
-        --pDstEnd;
-        pDstEnd->mKey = pFirst->mKey;
-        pDstEnd->mVal[0] = pFirst->mVal[0];
-        pDstEnd->mVal[1] = pFirst->mVal[1];
-        pDstEnd->mVal[2] = pFirst->mVal[2];
-        pDstEnd->mVal[3] = pFirst->mVal[3];
+    if (pLast != pFirst) {
+        const float* srcF;
+        float* dstF = &pDstEnd->mVal[2];
+        srcF = &pLast->mVal[2];
+        do {
+            --pLast;
+            --pDstEnd;
+            srcF -= 5;
+            dstF -= 5;
+            pDstEnd->mKey = pLast->mKey;
+            dstF[-2] = srcF[-2];
+            dstF[-1] = srcF[-1];
+            dstF[0] = srcF[0];
+            dstF[1] = srcF[1];
+        } while (pLast != pFirst);
     }
+    return pDstEnd;
 }
 
 // @ 0x00fad730

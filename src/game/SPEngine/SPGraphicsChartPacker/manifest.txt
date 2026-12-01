@@ -17,3 +17,6 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FUN_006de3f0@@YAXPAH0@Z  006de3f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FUN_006de490@@YAXPAH0@Z  006de490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionCR@@YAPAUcClusterRect_s006d_eee0@SP@@PAU12@0U12@ABUcRectAreaSort@@@Z  006df8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?AddCluster@ClusterMapAdder@@QAEXPAH@Z  006dfc30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortSimpleCR@@YAXPAUcClusterRect_s006d_eee0@SP@@0ABUcRectAreaSort@@@Z  006deee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?PartialSortCR@@YAXPAUcClusterRect_s006d_eee0@SP@@00ABUcRectAreaSort@@@Z  006df5a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -4,13 +4,10 @@
 006dea60 168 heap sift-down wrapper for 0x34-byte elements; takes the 0x34-byte record by value and forwards it to the sift-up helper; equiv: PASS 333/600 valid, 100% cov flags: /O2 /MD /Gy /EHsc /TP
 006dec60 391 mesh position/uv scale by sqrt; thiscall (ECX=mesh, two stack args) with a named mVertexBase field, BakeSqrtSS root and float stores; equiv: WEAK 523 valid, 46.9% cov flags: /O2 /MD /Gy /EHsc /TP
 006dede0 280 insertion sort of 0x34-byte records; block copy schedule differs; equiv WEAK (20.9% cov) flags: /O2 /MD /Gy /EHsc /TP
-006deee0 189 eastl::insertion_sort_simple<cClusterRect*>; same algorithm/shape, but cl copies the 52-byte value with rep movsd instead of the original per-field movss block and schedules the loop test differently flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006df170 77 eastl::make_heap<cClusterRect*>; identical make_heap/adjust_heap call shape, register assignment inside the parent loop differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006df470 80 eastl::partial_sort<SortKeyObj**,SortKeyGreater>; make_heap/select/sort_heap shape matches, pointer register schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006df530 80 eastl::partial_sort<SortKeyObj**,SortKeyLess>; mirrored variant, same schedule difference flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-006df5a0 271 eastl::partial_sort<cClusterRect*>; make_heap/adjust_heap/sort_heap calls all present, value-copy and call-argument schedule differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006dfb00 181 eastl::quick_sort_impl<cClusterRect*,int,cRectAreaSort>; median/partition/recursion reproduced, value partition schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-006dfc30 70 cluster-map add callback; area accumulation now reads the float bits and the grow path is the thiscall vector::DoInsertValue (ecx=vector); code schedule differs; equiv: PASS (229 valid inputs, 100% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006dfd90 389 Elem16 vector DoInsertValues; all grow in-place branches reproduced (source complete, 462 vs 547 bytes), helper/temp schedule differs; equiv: WEAK (502 valid, 14.3% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006dffc0 93 cluster-map constructor; all 20 stores reproduced and it now returns this in eax; register allocation/order differs; equiv: PASS (400 valid inputs, 100% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006e0030 735 chart vertical-span builder; all scanline/ABS branches, the two clamped raster loops and the max pass translated, vector<bool> helper and float ROUND schedule differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

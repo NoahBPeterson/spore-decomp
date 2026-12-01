@@ -481,7 +481,7 @@ struct cPlanetModel_s00ba_0770 {
     cPlanetObjects* mpObjects;          // +0x24
     u32 GetContinent(const cSpot* spot);   // 0xb88590
 };
-struct cTerrainSphere_s00ba_0770 { int GetType(); };                  // 0xc75420
+struct cSpotTerrainSphere { int GetType(); };                         // 0xc75420
 class cStarRecord_s00ba_0770;
 struct NounVector {                                        // noun manager game-data view
     void* mpUnused;          // +0x00
@@ -489,7 +489,7 @@ struct NounVector {                                        // noun manager game-
     cStarRecord_s00ba_0770** mpEnd;     // +0x08
 };
 struct cTerrainSphereOwner {
-    cTerrainSphere_s00ba_0770* GetCurrentTerrainSphere();                              // 0xf67d90
+    cSpotTerrainSphere* GetCurrentTerrainSphere();                                     // 0xf67d90
     NounVector* GetGameDataVector(u32, u32, u32, u32, u32);                 // 0xb21340
 };
 struct cRecordEntry { u32 pad0; Vector3_s00ba_0770 mPosition; u32 pad10[6]; u8 mFlags; u8 pad29[3]; };   // 0x2c
@@ -623,7 +623,8 @@ struct cSpotGrid {
     void FinishRegions();                                                  // 0xb983b0
 
     cRegion* AllocRegion() {
-        cRegion* region = &mpRegions[mnRegions++];
+        int n = mnRegions++;
+        cRegion* region = &mpRegions[n];
         region->mbDone = 0;
         return region;
     }
@@ -1829,6 +1830,8 @@ void ElemVec34::push_back_uninitialised()
 // @ 0x00ba0770
 void __cdecl SetupPlanetSpots(u32 planetType, bool bFillRegions)
 {
+    const ResourceKey* keys;
+    const cPlacedObject* objects;
     ResetSpotState();
     g_Spots.clear();
     g_ContinentSpots.clear();
@@ -1836,12 +1839,12 @@ void __cdecl SetupPlanetSpots(u32 planetType, bool bFillRegions)
     cPlanetModel_s00ba_0770* planet = SP::PlanetModel();
     if (planet) {
         cPropertyManager_s00ba_0770* propManager = SP::PropertyManager();
-        const ResourceKey* keys = 0;
-        const cPlacedObject* objects = 0;
+        keys = 0;
+        objects = 0;
         cPlanetObjects* planetObjects = planet->mpObjects;
         int seed = planetObjects->GetSeed();
         int count = planetObjects->GetObjects(&keys, &objects);
-        int numClustered = 0;
+        int spotIndex = 0;
         for (int i = 0; i < count; i++) {
             PropertyListPtr propList;
             if (propManager->GetPropertyList(keys[i].instanceID, keys[i].groupID, &propList)) {
@@ -1862,9 +1865,9 @@ void __cdecl SetupPlanetSpots(u32 planetType, bool bFillRegions)
                 spot.mRadius = radius;
                 spot.mbClustered = bClustered;
                 spot.mContinent = planet->GetContinent(&spot);
-                if (bClustered) {
-                    g_ContinentSpots.insert(ContinentPair(spot.mContinent, numClustered++));
-                }
+                if (bClustered)
+                    g_ContinentSpots.insert(ContinentPair(spot.mContinent, spotIndex));
+                spotIndex++;
             }
         }
 
@@ -1880,10 +1883,11 @@ void __cdecl SetupPlanetSpots(u32 planetType, bool bFillRegions)
         g_bFillRegions = bFillRegions;
 
         u32 tuningID;
-        if (planetType >= 0x1654c01 && planetType <= 0x1654c05)
-            tuningID = kSpotPropertyIDs[planetType - 0x1654c01]
-                [SP::TerrainSphereOwner()->GetCurrentTerrainSphere()->GetType()];
-        else
+        if (planetType >= 0x1654c01 && planetType <= 0x1654c05) {
+            cTerrainSphereOwner* owner = SP::TerrainSphereOwner();
+            cSpotTerrainSphere* sphere = owner->GetCurrentTerrainSphere();
+            tuningID = kSpotPropertyIDs[planetType - 0x1654c01][sphere->GetType()];
+        } else
             tuningID = 0;
 
         PropertyListPtr tuning;
@@ -1962,10 +1966,12 @@ void __cdecl SetupPlanetSpots(u32 planetType, bool bFillRegions)
         if (g_bFillRegions) {
             GridCoord coord;
             for (int face = 0; face < 6; face++) {
+                int y = 0;
                 coord.face = face;
-                for (int y = 0; y < 0x80; y++) {
+                for (; y < 0x80; y++) {
+                    int x = 0;
                     coord.y = y;
-                    for (int x = 0; x < 0x80; ) {
+                    for (; x < 0x80; ) {
                         int index = (face * g_SpotGrid.mnSize + y) * g_SpotGrid.mnSize + x;
                         cRegion* region = g_SpotGrid.mpCells[index].mpRegion;
                         coord.x = x;
@@ -1975,10 +1981,16 @@ void __cdecl SetupPlanetSpots(u32 planetType, bool bFillRegions)
                                 continue;
                             do {
                                 cRegion* newRegion = g_SpotGrid.AllocRegion();
-                                g_SpotGrid.mRegionList.push_back(newRegion);
-                                newRegion->mbDone = 0;
+                                cRegion* p = newRegion;
+                                if (g_SpotGrid.mRegionList.mpEnd < g_SpotGrid.mRegionList.mpCapacity)
+                                    ::new(g_SpotGrid.mRegionList.mpEnd++) const cRegion*(newRegion);
+                                else {
+                                    g_SpotGrid.mRegionList.DoInsertValue(g_SpotGrid.mRegionList.mpEnd, p);
+                                    newRegion = p;
+                                }
                                 region = newRegion;
-                                g_SpotGrid.FillRegion(&coord, region);
+                                newRegion->mbDone = 0;
+                                g_SpotGrid.FillRegion(&coord, newRegion);
                             } while (!g_SpotGrid.mpCells[index].mpRegion);
                         }
                         if (face == region->mFace)

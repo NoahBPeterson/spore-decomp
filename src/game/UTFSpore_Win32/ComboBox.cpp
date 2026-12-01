@@ -1150,20 +1150,22 @@ WinComboBox::WinComboBox()
 WinComboBox::~WinComboBox()
 {
     char* self = (char*)this;
-    *(void**)(self + 0x000) = g_vtbl_WinComboBox0;
-    *(void**)(self + 0x004) = g_vtbl_WinComboBox1;
-    *(void**)(self + 0x20c) = g_vtbl_WinComboBox3;
-    *(void**)(self + 0x210) = g_vtbl_WinComboBox4;
-    IRefCounted* p = *(IRefCounted**)(self + 0x25c);
+    *(void* volatile*)(self + 0x000) = g_vtbl_WinComboBox0;
+    *(void* volatile*)(self + 0x004) = g_vtbl_WinComboBox1;
+    *(void* volatile*)(self + 0x20c) = g_vtbl_WinComboBox3;
+    *(void* volatile*)(self + 0x210) = g_vtbl_WinComboBox4;
+    IRefCounted* p = *(IRefCounted* volatile*)(self + 0x25c);
     if (p)
         p->Release();
     char* vec = self + 0x248;
-    f_VecDoDestroyValues(*(void**)vec, *(void**)(vec + 4));
+    // retail calls 0x84aad0 as __thiscall (ecx = the vector, callee pops the two arguments)
+    ((void(__thiscall*)(void*, void*, void*))f_VecDoDestroyValues)(vec, *(void**)vec, *(void**)(vec + 4));
     void* begin = *(void**)vec;
     if (begin && *(int*)((char*)begin - 4) != 0)
         f_operator_delete(begin);
     *(void**)(self + 0x20c) = g_vtbl_GmeEditorResBase;
-    f_00962740(self);
+    // retail tail-jumps to the base dtor 0x962740 as __thiscall (ecx = this)
+    ((void(__thiscall*)(void*))f_00962740)(self);
 }
 
 // @ 0x00969650

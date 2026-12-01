@@ -1,10 +1,7 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-006deee0  208  eastl::insertion_sort_simple<cClusterRect*>; same algorithm/shape, but cl copies the 52-byte value with rep movsd instead of the original per-field movss block and schedules the loop test differently
 006df170  77  eastl::make_heap<cClusterRect*>; identical make_heap/adjust_heap call shape, register assignment inside the parent loop differs
 006df470  79  eastl::partial_sort<SortKeyObj**,SortKeyGreater>; make_heap/select/sort_heap shape matches, pointer register schedule differs
 006df530  79  eastl::partial_sort<SortKeyObj**,SortKeyLess>; mirrored variant, same schedule difference
-006df5a0  282  eastl::partial_sort<cClusterRect*>; make_heap/adjust_heap/sort_heap calls all present, value-copy and call-argument schedule differ
 006dfb00  183  eastl::quick_sort_impl<cClusterRect*,int,cRectAreaSort>; median/partition/recursion reproduced, value partition schedule differs
-006dfc30  71  cluster-map add callback; area accumulation now reads the float bits and the grow path is the thiscall vector::DoInsertValue (ecx=vector); code schedule differs; equiv: PASS (229 valid inputs, 100% coverage)
 006dfd90  n/a  Elem16 vector DoInsertValues; all grow in-place branches reproduced (source complete, 462 vs 547 bytes), helper/temp schedule differs; equiv: WEAK (502 valid, 14.3% coverage)
 006dffc0  95  cluster-map constructor; all 20 stores reproduced and it now returns this in eax; register allocation/order differs; equiv: PASS (400 valid inputs, 100% coverage)

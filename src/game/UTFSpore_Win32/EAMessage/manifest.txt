@@ -14,3 +14,4 @@
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?clear@Deque_s0106_78e0@@QAEPAHPAHPAUDeqNode@@1@Z  01068380  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?AddHandlerFn@Server_s0088_3730@@QAEXPAX0IDH@Z  00883a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?GetNextMessage@MessageQueue_s0088_3730@@QAE_NPAUMessage_s0088_3730@@@Z  00884550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EAMessage.cpp  ?pushFrontAux@Deque_s0088_3730@@QAEXPBUMessage_s0088_3730@@@Z  008842e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
