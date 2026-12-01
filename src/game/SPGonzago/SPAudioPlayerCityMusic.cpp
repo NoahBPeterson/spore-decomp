@@ -157,6 +157,7 @@ void  __cdecl KillSetiEffects(void* a, void* b);                // 0x00435ed0
 void* __stdcall ListErase(void* out, void* a, void* b);         // 0x00973d10
 extern u32  g_tab_1488414[3];      // 0x01488414
 typedef void  (__thiscall *vfn0)(void*);
+
 typedef void  (__thiscall *vfn1)(void*, int);
 typedef void  (__thiscall *vfn2)(void*, int, int);
 typedef void  (__thiscall *vfnf)(void*, int, float);
@@ -1321,27 +1322,27 @@ void cPlayerCityMusic_s00ea_d1a0::Reset(char param)
 {
     cPlayerCityMusicTail* t = SELF_TAIL;
     if (mp_10c == 0) return;
-    void* sys;
-    int prop;
+    unsigned i = 0;
+    int cnt = (int)((char*)mp_118 - (char*)mp_114) >> 2;
     if (param != 0) {
-        u32 cnt = (u32)((char*)mp_118 - (char*)mp_114) >> 2;
-        if ((int)cnt != 0) {
-            for (unsigned i = 0; i < (unsigned)((char*)mp_118 - (char*)mp_114) >> 2; ++i) {
-                int v = *(int*)((char*)mp_114 + i * 4);
-                if (v != 0) {
-                    SetGlobalProperty(0x330df985, (float)(unsigned)v);
-                    SetGlobalProperty(0x3fbc0a67, (float)(unsigned)(i + 1));
-                }
+        if (cnt != 0) {
+          do {
+            int v = *(int*)((char*)mp_114 + i * 4);
+            if (v != 0) {
+                SetGlobalProperty(0x330df985, (float)(unsigned)v);
+                SetGlobalProperty(0x3fbc0a67, (float)(unsigned)(i + 1));
             }
+            ++i;
+          } while ((int)i < cnt);
         }
         if (t->mn_1c4 != 0)
             SetGlobalProperty(0xec66947a, (float)(unsigned)t->mn_1c4);
         if (t->mn_1c8 != 0)
             SetGlobalProperty(0xf7db2353, (float)(unsigned)t->mn_1c8);
-        for (unsigned b = 0; b < 0xc; b += 4) {
-            float f = *(float*)((char*)mp_198 + b);
-            u32 p = *(u32*)((char*)g_tab_1488414 + b);
-            sys = GetSystemAT_s00ea_d1a0();
+        for (unsigned k = 0; k < 3; ++k) {
+            float f = mp_198[k];
+            int32_t p = g_1488414[k];
+            void* sys = GetSystemAT_s00ea_d1a0();
             if (sys) {
                 (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
                 (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)p);
@@ -1349,40 +1350,37 @@ void cPlayerCityMusic_s00ea_d1a0::Reset(char param)
                 (*(vfn0)VSLOT(sys, 0x58))(sys);
             }
         }
-        u32 n2 = (u32)((char*)t->mp_1d0 - (char*)t->mp_1cc) >> 2;
-        if (n2 != 0) {
-            for (unsigned i = 0; i < n2; ++i) {
-                sys = GetSystemAT_s00ea_d1a0();
-                if (sys) {
-                    (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                    (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xe7b72656);
-                    (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)i);
-                    (*(vfn0)VSLOT(sys, 0x58))(sys);
-                }
-                int v = *(int*)((char*)t->mp_1cc + i * 4);
-                sys = GetSystemAT_s00ea_d1a0();
-                if (sys) {
-                    (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                    (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xfe31e5d9);
-                    (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)v);
-                    (*(vfn0)VSLOT(sys, 0x58))(sys);
-                }
-                float f = *(float*)((char*)t->mp_1e0 + i * 4);
-                sys = GetSystemAT_s00ea_d1a0();
-                if (sys) {
-                    (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                    (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xc309bcc9);
-                    (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
-                    (*(vfn0)VSLOT(sys, 0x58))(sys);
-                }
+        u32 n2 = (u32)((int)((char*)t->mp_1d0 - (char*)t->mp_1cc) >> 2);
+        for (i = 0; i < n2; ++i) {
+            void* sys = GetSystemAT_s00ea_d1a0();
+            if (sys) {
+                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
+                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xe7b72656);
+                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)i);
+                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            }
+            int v = *(int*)((char*)t->mp_1cc + i * 4);
+            sys = GetSystemAT_s00ea_d1a0();
+            if (sys) {
+                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
+                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xfe31e5d9);
+                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)v);
+                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            }
+            float f = *(float*)((char*)t->mp_1e0 + i * 4);
+            sys = GetSystemAT_s00ea_d1a0();
+            if (sys) {
+                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
+                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xc309bcc9);
+                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
+                (*(vfn0)VSLOT(sys, 0x58))(sys);
             }
         }
-        sys = GetSystemAT_s00ea_d1a0();
+        void* sys = GetSystemAT_s00ea_d1a0();
         if (sys) {
             (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
             (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xead8248);
-            (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa,
-                                      (float)(unsigned)((u32)((char*)t->mp_1d0 - (char*)t->mp_1cc) >> 2));
+            (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)n2);
             (*(vfn0)VSLOT(sys, 0x58))(sys);
         }
         if (mb_101 == 0) return;
@@ -1396,32 +1394,34 @@ void cPlayerCityMusic_s00ea_d1a0::Reset(char param)
         sys = GetSystemAT_s00ea_d1a0();
         if (sys == 0) return;
         (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-        prop = 0x4b64ae20;
-    } else {
-        u32 cnt = (u32)((char*)mp_118 - (char*)mp_114) >> 2;
-        if ((int)cnt != 0) {
-            for (unsigned i = 0; i < cnt; ++i) {
-                if (*(int*)((char*)mp_114 + i * 4) != 0)
-                    SetGlobalProperty(0xaa1b3b8d, (float)(unsigned)(i + 1));
-            }
-        }
-        if (t->mn_1c4 != 0)
-            SetGlobalProperty(0x7df75892, (float)(unsigned)t->mn_1c4);
-        if (t->mn_1c8 != 0)
-            SetGlobalProperty(0xcbc8ae11, (float)(unsigned)t->mn_1c8);
-        sys = GetSystemAT_s00ea_d1a0();
-        if (sys) {
-            (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-            (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xead8248);
-            (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
-            (*(vfn0)VSLOT(sys, 0x58))(sys);
-        }
-        sys = GetSystemAT_s00ea_d1a0();
-        if (sys == 0) return;
-        (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-        prop = 0x6c3a5e1c;
+        (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0x4b64ae20);
+        (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
+        (*(vfn0)VSLOT(sys, 0x58))(sys);
+        return;
     }
-    (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, prop);
+    i = 0;
+    if (cnt != 0) {
+      do {
+        if (*(int*)((char*)mp_114 + i * 4) != 0)
+            SetGlobalProperty(0xaa1b3b8d, (float)(unsigned)(i + 1));
+        ++i;
+      } while ((int)i < cnt);
+    }
+    if (t->mn_1c4 != 0)
+        SetGlobalProperty(0x7df75892, (float)(unsigned)t->mn_1c4);
+    if (t->mn_1c8 != 0)
+        SetGlobalProperty(0xcbc8ae11, (float)(unsigned)t->mn_1c8);
+    void* sys = GetSystemAT_s00ea_d1a0();
+    if (sys) {
+        (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
+        (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xead8248);
+        (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
+        (*(vfn0)VSLOT(sys, 0x58))(sys);
+    }
+    sys = GetSystemAT_s00ea_d1a0();
+    if (sys == 0) return;
+    (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
+    (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0x6c3a5e1c);
     (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
     (*(vfn0)VSLOT(sys, 0x58))(sys);
 }
@@ -1513,11 +1513,12 @@ void cPlayerCityMusic_s00ea_d1a0::SetNotePitch(int idx, int pitch)
 {
     cPlayerCityMusicTail* t = SELF_TAIL;
     t->mp_1cc[idx] = pitch;
-    unsigned rem = ((unsigned)t->mp_1cc[idx] - (unsigned)mn_068) % 12;
+    unsigned rem = ((unsigned)t->mp_1cc[idx] - (unsigned)mn_068) % 12u;
     int found = -1;
     int* tab = mp_074;
-    for (int i = 0; i < 7; ++i, ++tab) {
-        if (*tab == (int)rem) { found = i; break; }
+    unsigned i = 0;
+    for (; i < 7; ++i, ++tab) {
+        if ((unsigned)*tab == rem) { found = (int)i; break; }
     }
     mp_13c[idx] = found;
     int val;
@@ -1532,7 +1533,7 @@ void cPlayerCityMusic_s00ea_d1a0::SetNotePitch(int idx, int pitch)
     }
     mp_128[idx] = val;
     int i2 = idx + 1;
-    if (i2 < (int)((char*)mp_12c - (char*)mp_128) >> 2) {
+    if ((unsigned)i2 < (((char*)mp_12c - (char*)mp_128) >> 2)) {
         int v2;
         if (mp_13c[i2] == -1) {
             v2 = 2;
@@ -1545,6 +1546,7 @@ void cPlayerCityMusic_s00ea_d1a0::SetNotePitch(int idx, int pitch)
         }
         mp_128[i2] = v2;
     }
+
     void* sys = GetSystemAT_s00ea_d1a0();
     if (sys) {
         (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
@@ -1930,8 +1932,11 @@ int* FUN_00eae540(int* v, int* other)
 // @ 0x00eae8a0
 void FUN_00eae8a0(IReader* reader, int* v)
 {
-    FUN_11e0744_memcpy((void*)v[0], (void*)v[1], 0);
-    v[1] += -((int)(v[1] - v[0]) >> 2) * 4;
+    int* begin = (int*)v[0];
+    int* end = (int*)v[1];
+    FUN_11e0744_memcpy(begin, end, 0);
+    end -= end - begin;
+    v[1] = (int)end;
     int count = 0;
     IStream* s = reader->v20()->s18();
     ReadInt32(s, &count, 1, 0);
@@ -1940,7 +1945,7 @@ void FUN_00eae8a0(IReader* reader, int* v)
         FUN_11e0744_memcpy((void*)0, (void*)v[0], (unsigned)(v[1] - v[0]));
         int old = v[0];
         v[0] = 0;
-        v[1] = ((v[1] - old) >> 2) * 4;
+        v[1] = ((v[1] - ((int)v[0] - (int)v[0])) >> 2) * 4;
         v[2] = (int)n * 4;
     }
     for (unsigned i = 0; i < n; ++i) {
@@ -1958,8 +1963,11 @@ void FUN_00eae8a0(IReader* reader, int* v)
 // @ 0x00eae9b0
 void FUN_00eae9b0(IReader* reader, int* v)
 {
-    FUN_11e0744_memcpy((void*)v[0], (void*)v[1], 0);
-    v[1] += -((int)(v[1] - v[0]) >> 2) * 4;
+    int* begin = (int*)v[0];
+    int* end = (int*)v[1];
+    FUN_11e0744_memcpy(begin, end, 0);
+    end -= end - begin;
+    v[1] = (int)end;
     int count = 0;
     IStream* s = reader->v20()->s18();
     ReadInt32(s, &count, 1, 0);
@@ -1968,7 +1976,7 @@ void FUN_00eae9b0(IReader* reader, int* v)
         IStream* s2 = reader->v20()->s18();
         int val = 0;
         ReadInt32(s2, &val, 1, 0);
-        if ((int*)v[1] < (int*)v[2])
+        if (v[1] < v[2])
             *(int*)v[1] = val, v[1] += 4;
         else
             FUN_00ea9440((int*)v[1], &val);
@@ -2637,40 +2645,42 @@ void __fastcall FUN_00eb0290(void* self_, int, u32 n, u32* value)
 {
     u32** self = (u32**)self_;
     u32*  begin = self[0];
-    if ((u32)(self[2] - begin) >> 2 < n)
+    u32   cap = ((char*)self[2] - (char*)begin) >> 2;
+    if (n > cap)
     {
         u32 tmp[3];
         FUN_00b93c60(tmp, 0, n, (char*)self_ + 0xc);
         u32 fill = *value;
-        u32* nb  = (u32*)tmp[0];
-        for (u32 k = n; k != 0; --k)
-            *nb++ = fill;
+        u32* l   = (u32*)tmp[0];
+        for (u32 k = 0; k < n; ++k)
+            l[k] = fill;
         u32* old = self[0];
-        self[0] = (u32*)tmp[0];
-        self[1] = (u32*)tmp[0] + n;
+        self[0] = l;
+        self[1] = l + n;
         self[2] = (u32*)tmp[2];
         if (old)
             FUN_00f47380(old);
         return;
     }
     u32* end = self[1];
-    if ((u32)((char*)end - (char*)begin) >> 2 < n)
+    u32  len = ((char*)end - (char*)begin) >> 2;
+    if (n > len)
     {
         u32 fill = *value;
         for (u32* p = begin; p != end; ++p)
             *p = fill;
-        u32 extra = n - (u32)(self[1] - self[0]);
+        u32 extra = n - len;
         u32* e = self[1];
-        for (u32 k = extra; k != 0; --k)
-            *e++ = fill;
-        self[1] = self[1] + (n - (u32)(self[1] - self[0]));
+        for (u32 k = 0; k < extra; ++k)
+            e[k] = fill;
+        self[1] = self[1] + extra;
         return;
     }
     u32 fill = *value;
-    for (u32 k = n; k != 0; --k)
-        *begin++ = fill;
+    for (u32 k = 0; k < n; ++k)
+        begin[k] = fill;
     u32* _Src = self[1];
-    u32* _Dst = self[0] + n;
+    u32* _Dst = begin + n;
     memcpy_(_Dst, _Src, 0);
     s32 delta = -((s32)((char*)_Src - (char*)_Dst) >> 2) * 4;
     self[1] = (u32*)((char*)self[1] + delta);
