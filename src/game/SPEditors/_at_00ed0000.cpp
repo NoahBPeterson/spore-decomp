@@ -55,13 +55,13 @@ struct Entry {
 };
 struct EntryVec { Entry* b; Entry* e; char pad[4]; };
 struct Container {
-    char   pad00[8];
+    uint32_t   pad00[8 / 4];
     int    f08;                 // +0x08
     int    pad0c;
     void*  hA;                  // +0x10  handle
     void*  hB;                  // +0x14  handle
     void*  hItemUI;             // +0x18  handle
-    char   pad1c[4];
+    uint32_t   pad1c[4 / 4];
     char   conn[0x38 - 0x20];
     void*  hAvatarUI;           // +0x38
     int    pad3c;
@@ -70,19 +70,19 @@ struct Container {
     char   f48;                 // +0x48  visible flag
     char   pad49[3];
     int    notifier;            // +0x4c
-    char   pad50[8];
+    uint32_t   pad50[8 / 4];
     int    callback;            // +0x58
     union {
     struct {
     Entry* vec0;                // +0x5c
     Entry* vec0End;             // +0x60
-    char   pad64[0x0c];
+    uint32_t   pad64[0x0c / 4];
     Entry* vec1;                // +0x70
     Entry* vec1End;             // +0x74
     };
     struct {
     EntryVec v0;                // +0x5c
-    char   pad68[0x08];
+    uint32_t   pad68[0x08 / 4];
     EntryVec v1;                // +0x70
     };
     };
@@ -223,7 +223,7 @@ struct ResDB {
     AllocRec* FUN_f3e8a0(unsigned);  // 0x00f3e8a0
 };
 struct System {
-    char   mPad00[0x74];
+    uint32_t   mPad00[0x74 / 4];
     ResDB* mp74; // +0x74
 };
 struct PaletteUI {
@@ -232,15 +232,15 @@ struct PaletteUI {
     void* GetSubCategory(int index);   // 0x005cae30
 };
 struct PageUI {
-    char  mPad00[0x34];
+    uint32_t  mPad00[0x34 / 4];
     int*  mpItemsBegin; // +0x34
     int*  mpItemsEnd;   // +0x38
 };
 struct CategoryUI {
-    char  mPad00[0x88];
+    uint32_t  mPad00[0x88 / 4];
     char* mpEntriesBegin; // +0x88
     char* mpEntriesEnd;   // +0x8c
-    char  mPad90[0x10];
+    uint32_t  mPad90[0x10 / 4];
     int   mCurrentPage;   // +0xa0
     PageUI* GetPageUI(int index);        // 0x005c2e50
     void    SetPageVisible(int, int);    // 0x005c29a0
@@ -270,7 +270,7 @@ struct Pal {
 };
 struct Obj74 { int f_3c7f0(int); };
 struct BigInner {
-    char mData[0x27e0];
+    uint32_t mData[0x27e0 / 4];
     BigInner(const BigInner& x);              // 0x00dff1a0
     BigInner& operator=(const BigInner& x);   // 0x00dfee80
 };
@@ -427,14 +427,14 @@ struct PalVec {
 };
 void* __cdecl operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
 struct Row {                         // element of Category::rows (+0x34/+0x38 = item pointers)
-    char  pad[0x34];
+    uint32_t  pad[0x34 / 4];
     void** itemsBegin;
     void** itemsEnd;
     void* GetItem(int i);            // 0x005cae30
 };
 struct RowCell { Row* row; int pad; };
 struct Category : Any {              // cSPPalette
-    char    pad4[0x84];
+    uint32_t    pad4[0x84 / 4];
     RowCell* rowsBegin;              // +0x88
     RowCell* rowsEnd;                // +0x8c
     bool Init(const void* key, int a, int b, int c, int d, int e, int f);   // 0x005c6340 (ret 0x1c)
@@ -443,7 +443,7 @@ struct Category : Any {              // cSPPalette
 };
 struct PaletteUI_s00ed_37c0 : Any {             // cSPPaletteUI (0x6c)
     PaletteUI_s00ed_37c0();                     // 0x005cb3b0
-    char  pad4[0x30];
+    uint32_t  pad4[0x30 / 4];
     Category** catBegin;             // +0x34
     Category** catEnd;               // +0x38
     void Init(Category* pal, Any* mainWin, int a, Any* b);   // 0x005cb5a0 (ret 0x10)
@@ -461,7 +461,7 @@ struct AvatarUI : Any {
 struct MsgServer { void Register(void* listener, unsigned id); };   // vtable slot 9
 MsgServer* __cdecl MessageServer();                          // 0x0067dcc0
 struct CallbackBase {                                        // EA::CallbackSystem::Callback
-    char pad[0x20];
+    uint32_t pad[0x20 / 4];
     CallbackBase(int a, int b, int c, int d, int e, int f, int g);   // 0x00929e70 (ret 0x1c)
     void Set(void* fn, void* obj, int flag);                 // 0x00929da0 (ret 0xc)
     virtual ~CallbackBase();
@@ -483,7 +483,27 @@ struct ScnCallback : CallbackBase {
 struct Globals { char pad[0x74]; struct Sub* sub; };
 struct Sub { char pad[0x10]; char* db; char pad2[0xbc]; Any* doc; };
 extern Globals* g_16c7aa4_s00ed_37c0;                                   // 0x016c7aa4
-struct Record   { char pad[0x27e8]; };
+struct Record {
+    uint64_t pad[0x27e0 / 8];        // +0x0000
+    int      mKey;                   // +0x27e0, size 0x27e4 rounded to 0x27e8
+    Record() {}                      // slot only; Construct does the real init
+    Record* Construct();             // 0x00f2d260 (the default constructor)
+    Record(const Record& rhs);       // 0x00dff1a0
+    ~Record();                       // 0x00dfce90
+};
+// The scratch the insert path copies into is 0x27d0 bytes, not a whole Record.
+struct RecordCopy {
+    uint32_t pad[0x27e0 / 4];
+    RecordCopy() {}                  // placeholder slot, the real ctor is below
+    RecordCopy(const Record& rhs);   // 0x00dff1a0
+    ~RecordCopy();                   // 0x00dfce90
+};
+// Frame of Find: the search record and the scratch copy the insert path builds.
+struct FindScratch {
+    Record     tmp;                  // +0x10 in the caller's frame
+    RecordCopy copy;                 // +0x27f8
+    FindScratch() {}
+};
 struct RecordMap {
     Record* mpBegin;         // +0x00
     Record* mpEnd;           // +0x04
@@ -492,18 +512,15 @@ struct RecordMap {
     int     allocB;          // +0x10
     uint8_t flags;           // +0x14
     Record* Find(int* key);  // 0x00ed37c0 (find-or-insert; returns &record->f8)
+    Record* InsertAt(Record* pos, int* key);  // 0x00ed3740 (insert)
 };
 extern "C" int   __cdecl   FUN_00ed29b0(Record* a, Record* b, int* key, int flag);  // 0x00ed29b0 (lower_bound)
-extern "C" Record* __cdecl FUN_00ed3740(RecordMap* self, Record* pos, int* key);    // 0x00ed3740 (insert)
-Record* __cdecl FUN_00f2d260(Record* p);                         // 0x00f2d260 (construct element)
-char*   __cdecl FUN_00dff1a0(char* dst, char* src);              // 0x00dff1a0 (copy-construct)
-void    __cdecl FUN_00dfce90(void* p);                           // 0x00dfce90 (destroy element)
 int     __cdecl FUN_00eece20(int key);                           // 0x00eece20 (key -> icon)
 Record* __cdecl FUN_00ed1ec0(RecordMap* self);                   // 0x00ed1ec0
 class Scn {
 public:
-    char       pad0[8];
-    char       listener[0x1c];        // +8 .. message listener sub-object
+    uint32_t       pad0[8 / 4];
+    uint32_t       listener[0x1c / 4];        // +8 .. message listener sub-object
     MsgServer* server;                // +0x24
     void*      lstn;                  // +0x28
     const void* lstnName;             // +0x2c
@@ -547,7 +564,7 @@ void  __cdecl FUN_00eef810(void* out, void* a, int b, int c);    // 0x00eef810
 void  __cdecl FUN_00dfed90(void* dst, void* src);                // 0x00dfed90
 void* __cdecl FUN_00ecdbb0(void* p);                             // 0x00ecdbb0
 struct ScnRecBody {                 // helper view (ecx == ProcessMessage this - 8)
-    char   pad5c[0x5c];
+    uint32_t   pad5c[0x5c / 4];
     PalVec palVecA;                 // +0x5c (== ProcessMessage +0x54)
     PalVec palVecB;                 // +0x70 (== ProcessMessage +0x68)
     void Finish();                  // 0x00ed3a00
@@ -560,11 +577,11 @@ struct ScnRecBody {                 // helper view (ecx == ProcessMessage this -
     void  FUN_00ed3120(void* item, int one);     // 0x00ed3120 (select)
 };
 struct ScnRec {                     // ProcessMessage view (this == ScnRecBody + 8)
-    char   pad00[0x38];
+    uint32_t   pad00[0x38 / 4];
     Any*   mainWin;                 // +0x38
     PalVec palVec0;                 // +0x54 (== ScnRecBody +0x4c)
     PalVec palVec1;                 // +0x68 (== ScnRecBody +0x60)
-    char   pad7c[0x1e24];
+    uint32_t   pad7c[0x1e24 / 4];
     bool   ProcessMessage(unsigned id, Any* arg);   // 0x00ed4200
 };
 struct PaletteCtrl {
@@ -658,7 +675,7 @@ virtual void v7();
 };
 struct cText { const wchar_t* GetText(); };          // 0x006b55c0
 struct cUIHint {
-    char pad[0x78];
+    uint32_t pad[0x78 / 4];
     cText mText;                                     // +0x78
 };
 class cUIHints { public:
@@ -684,7 +701,7 @@ struct cTutorials {
 };
 struct cHintPanel { void f69a0(int a); };            // *(g + 0xd8); 0x00f069a0
 struct cGlobals {
-    char        pad0[0x74];
+    uint32_t        pad0[0x74 / 4];
     cSim*       sim;                                 // +0x74
     char        pad1[0xd4 - 0x78];
     cTutorials* tutorials;                           // +0xd4
@@ -706,7 +723,7 @@ virtual void v6();
     virtual void SetSelected(int on);                // +0x1c
 };
 struct PanelCallout {
-    char pad00[0x20];
+    uint32_t pad00[0x20 / 4];
     cVerbIconTray* mpVerbTray;                       // +0x20  == Panel+0x2c
     char pad24[0x3c - 0x24];
     int  mParam;                                     // +0x3c  == Panel+0x48
@@ -717,7 +734,7 @@ struct PanelCallout {
     void Dispatch(unsigned unused, unsigned selected);   // 0x00ed74f0
 };
 struct Panel {                                       // primary object; the handler is its base at +8
-    char pad0[0xc];
+    uint32_t pad0[0xc / 4];
     PanelCallout mCallout;                           // +0x0c
     void ShowCallout();                              // 0x00ed5910
     void SelectionChanged(int index);                // 0x00ed7490
@@ -764,15 +781,15 @@ virtual void s23();
     virtual uint64_t GetValue();                     // +0x60
 };
 struct cModelObj {
-    char  pad0[0x220];
+    uint32_t  pad0[0x220 / 4];
     float mValue;                                    // +0x220
 };
 struct cGameData {
-    char     pad0[4];
+    uint32_t     pad0[4 / 4];
     uint32_t mKind;                                  // +0x04
 };
 struct cEditorNoun {
-    char       pad0[0x18];
+    uint32_t       pad0[0x18 / 4];
     cModelObj* mpModel;                              // +0x18
     int        mSpecies;                             // +0x1c
     cModelObj* GetModel();                           // 0x006c0200
@@ -1099,7 +1116,7 @@ class cSPUIAnimator_s00ed_af10 { public:
 struct ActsEntry { uint32_t a, b, c; };
 extern ActsEntry g_acts[];   // 0x015ac448
 struct ActsBarUI {
-    char pad[0xe0];
+    uint32_t pad[0xe0 / 4];
     void FUN_00edb120(int idx);
     void FUN_00edb4c0(int* level);
     void FUN_00edb6c0();
@@ -1109,7 +1126,7 @@ struct ActsBarUI {
     void FUN_00edbef0_();   // placeholder (unused)
 };
 struct cScenarioEditModeScriptActsBarUI {
-    char pad[0x50];
+    uint32_t pad[0x50 / 4];
     cScenarioEditModeScriptActsBarUI* ctor();
     void dtor();
     void FUN_00edbdd0(int a);
@@ -1167,11 +1184,11 @@ virtual void v29();
     virtual void SetFlag(int flag, int on);                 // +0x7c
 };
 struct ActsBarView_00edbd30 {
-    char pad00[8];
-    char mHandler[4];           // +0x08 IHandler base
+    uint32_t pad00[8 / 4];
+    uint32_t mHandler[4 / 4];           // +0x08 IHandler base
     cSPUILayout_s00ed_af10* mpLayout;      // +0x0c
     Window_00edbd30* mpWindow;  // +0x10
-    char pad14[4];
+    uint32_t pad14[4 / 4];
     MsgServer_00edbd30* mpServer; // +0x18
     void* mpHandler;            // +0x1c
     void* mpIds;                // +0x20
@@ -1870,9 +1887,10 @@ void Pal::f_ed33a0(int a)
 void SimPalette::RemoveCategory(int unused, void* arg)
 {
     (void)unused;
-    if (!mp40)
+    Handler* handler = mp40;
+    if (!handler)
         return;
-    PaletteUI* ui = (PaletteUI*)mp40->mpVtbl->mLookup(mp40, 0x52deed23);
+    PaletteUI* ui = (PaletteUI*)handler->mpVtbl->mLookup(handler, 0x52deed23);
     if (!ui)
         return;
 
@@ -1883,18 +1901,19 @@ void SimPalette::RemoveCategory(int unused, void* arg)
     int current = ui->GetCurrentCategoryIndex();
     void* category = ui->GetSubCategory(current);
 
-    RBNode* end = (RBNode*)&mMap.mAnchor;
+    RBNode* nodeEnd = (RBNode*)&mMap.mAnchor;
     RBNode* node = mMap.mBegin;
-    while (node != end) {
-        if (node->mpValue == category)
+    while (node != nodeEnd) {
+        if (category == node->mpValue)
             break;
         node = (RBNode*)eastl_RBTreeIncrement(node);
     }
-    if (node == end)
+    if (node == (RBNode*)&mMap.mAnchor)
         node = mMap.mBegin;
 
     UpdateCategory((CategoryUI*)node->mpValue, 0);
     void* next;
+    (void)next;
     mMap.Erase(&next, node);
 }
 
@@ -1969,27 +1988,23 @@ Record* RecordMap::Find(int* key)
 {
     Record* end = mpEnd;
     Record* pos = (Record*)FUN_00ed29b0(mpBegin, end, key, flags);
-    if (pos != end && *key >= *(int*)pos)
+    if (pos != end && *(int*)key >= *(int*)pos)
         return (Record*)((char*)pos + 8);
 
-    Record tmp;
-    FUN_00f2d260(&tmp);
-    *(int*)((char*)&tmp + 0x20) = *key;
-    FUN_00dff1a0((char*)&tmp + 4, (char*)key + 4);
+    FindScratch scratch;
+    Record* ins = scratch.tmp.Construct();
+    scratch.tmp.mKey = *key;
+    scratch.copy.RecordCopy::RecordCopy(*ins);
+    int k = scratch.tmp.mKey;
 
-    int k = *(int*)((char*)&tmp + 0x20);
     end = mpEnd;
-    if (pos == end || *(int*)pos <= k) {
-        pos = mpEnd;
-    } else {
-        pos = mpBegin;
-    }
-    pos = FUN_00ed3740(this, pos, (int*)((char*)&tmp + 0x20));
-    if (pos == end || k < *(int*)pos) {
-        pos = (Record*)((char*)FUN_00ed3740(this, pos, (int*)((char*)&tmp + 0x20)));
-    }
-    FUN_00dfce90((char*)&tmp + 4);
-    FUN_00dfce90(&tmp);
+    if (pos != end && k < *(int*)pos)
+        pos = (Record*)FUN_00ed29b0(mpBegin, pos, &scratch.tmp.mKey, flags);
+    else
+        pos = (Record*)FUN_00ed29b0(pos, end, &scratch.tmp.mKey, flags);
+
+    if (pos == end || k < *(int*)pos)
+        pos = InsertAt(pos, &scratch.tmp.mKey);
     return (Record*)((char*)pos + 8);
 }
 

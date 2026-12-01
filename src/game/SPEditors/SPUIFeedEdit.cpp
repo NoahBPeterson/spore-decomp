@@ -44,6 +44,7 @@ int __fastcall FUN_0065c9a0_int(void* self, void* dummy, void* win); // 0x0065c9
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "SP/cStringTokenTranslator.h"
 #include "SP/cString.h"
+#include "EA/ResourceMan/Key.h"
 #include "SP/FunctionalMatch/Constraint.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cSPPalette.h"
@@ -93,7 +94,7 @@ class cSPUIFeedEditAssetView {
 
   cSPUIFeedEditAssetView* FUN_0065c480(int v);
   uint32_t GetEventMask() const;
-  void GetThumbnailBackdrop(uint32_t* out, unsigned int id) const;
+  EA::ResourceMan::Key GetThumbnailBackdrop(unsigned int id) const;
   void SetMode(int mode);
   bool FUN_0065c9a0(void* win);
   int FUN_0065cec0(void* msg, void* data);
@@ -1221,8 +1222,8 @@ struct Container {
 void  __cdecl operator_delete(void*);                                           // 0xf47380
 void* __cdecl eastl_RBTreeDecrement(void*);              // 0x009215c0
 void  __cdecl RemoveHandler(void*, int, int, int, int);  // 0x00571db0
-void  __fastcall ShutdownPaletteUI(void*, int);          // 0x005cba90
-void  __fastcall ShutdownPalette(void*, int);            // 0x005c5c20
+void  __fastcall ShutdownPaletteUI(void*);                // 0x005cba90
+void  __fastcall ShutdownPalette(void*);                  // 0x005c5c20
 struct CallbackObj_s00ed_2600 { void Cancel(); };                   // 0x00929c60 (thiscall, 0 args)
 struct Singleton;
 struct RBNode {
@@ -1332,6 +1333,18 @@ struct CategoryUI {
 };
 void __stdcall FUN_00ed2970(int* a, int* b);                              // 0x00ed2970
 void* FUN_00ed2390(void* first, void* last, void* dst);                    // 0x00ed2390
+struct TaskNode20 { void* mpTask; void* mpRef; int mPad08[3]; };            // 20-byte element of the 0x5c/0x70 vectors
+struct TaskNodeVec {                                                       // vector<TaskNode20>
+    TaskNode20* mpBegin;
+    TaskNode20* mpEnd;
+    TaskNode20* mpCap;
+    void DestroyRange(TaskNode20* first, TaskNode20* last);               // 0x00ed2970
+    void erase(TaskNode20* first, TaskNode20* last) {
+        TaskNode20* newEnd = (TaskNode20*)FUN_00ed2390(last, last, first);
+        DestroyRange(newEnd, mpEnd);
+        mpEnd -= last - first;
+    }
+};
 struct SimPalette {
     void*    mpVtbl00;    // +0x00
     int      mPad04;      // +0x04
@@ -1357,14 +1370,10 @@ struct SimPalette {
     Handler* mp50;        // +0x50
     int      mPad54;      // +0x54
     Handler* mp58;        // +0x58
-    int*     mpVec5cBegin; // +0x5c
-    int*     mpVec5cEnd;   // +0x60
-    int*     mpVec5cCap;   // +0x64
+    TaskNodeVec mVec5c;    // +0x5c
     int      mPad68;       // +0x68
     int      mPad6c;       // +0x6c
-    int*     mpVec70Begin; // +0x70
-    int*     mpVec70End;   // +0x74
-    int*     mpVec70Cap;   // +0x78
+    TaskNodeVec mVec70;    // +0x70
     int      mPad7c;       // +0x7c
     int      mPad80;       // +0x80
     RefMap   mMap;         // +0x84
@@ -1666,7 +1675,9 @@ typedef void  (__thiscall *FV_ff)(void*, float, float);
 typedef char  (__thiscall *FV_ppiiii)(void*, void*, void*, int, int, int, int);
 struct Obj49a0 { void f(); };
 struct Obj4b70 { void f(); };
-struct Obj4c70 { void f(int flag); };
+extern char g_vtblSubWin0;    // 0x1414b10
+extern char g_vtblSubWin4;    // 0x14431f8
+struct Obj4c70 { void f(char flag); };
 struct Obj4e30 { char pad[0x84]; int f(); };
 struct PosseItemBase_ed4f90 { bool FUN_00e247f0(int a, int b); };   // 0x00e247f0 base message handler
 struct Obj4f90 { bool f(int a, int b); };
@@ -2195,44 +2206,42 @@ bool __cdecl AssetDataList(uint32_t id, int flags);  // 0x004bbe20 SetAssetData
 // ---- items of slice s00ed6720 end
 
 // @ 0x0065c490
-void cSPUIFeedEditAssetView::GetThumbnailBackdrop(uint32_t* out, unsigned int id) const
+EA::ResourceMan::Key cSPUIFeedEditAssetView::GetThumbnailBackdrop(unsigned int id) const
 {
-  uint32_t* dst = out;
-  unsigned int key = id;
-  dst[0] = 0;
-  dst[1] = 0x2f7d0004;
-  dst[2] = 0xca14de92;
-  switch (key) {
-    case 0x2090a11b: dst[0] = 0x14585a1f; break;
-    case 0x1f2a25b6: dst[0] = 0x71981adc; break;
-    case 0x1a4e0708: dst[0] = 0x188ebff2; break;
-    case 0x2a5147a9: dst[0] = 0x62b8bc1; break;
-    case 0x37148141: dst[0] = 0xda273036; break;
-    case 0x372e2c04: dst[0] = 0x3f185edb; break;
-    case 0x449c040f: dst[0] = 0xe4d0e7f3; break;
-    case 0x441cd3e6: dst[0] = 0xe7792790; break;
-    case 0x47c10953: dst[0] = 0x62e861d9; break;
-    case 0x4e3f7777: dst[0] = 0x8c1f0aa3; break;
-    case 0x4178b8e8: dst[0] = 0x89b74761; break;
-    case 0x65672ade: dst[0] = 0x89b74761; break;
-    case 0x72c49181: dst[0] = 0xd1376095; break;
-    case 0x7d433fad: dst[0] = 0x6920384d; break;
-    case 0x8f963dcb: dst[0] = 0xc2d3ce6f; break;
-    case 0x98e03c0d: dst[0] = 0x7609745a; break;
-    case 0x99e92f05: dst[0] = 0xb390f699; break;
-    case 0x9ad7d4aa: dst[0] = 0xb6dc61a6; break;
-    case 0x9ea3031a: dst[0] = 0xe04dd8b1; break;
-    case 0xb8669ec9: dst[0] = 0x9fe7f178; break;
-    case 0xbc1041e6: dst[0] = 0xa0cc166e; break;
-    case 0xbcd73e89: dst[0] = 0x945e2516; break;
-    case 0xbdd15f3d: dst[0] = 0x8c1f0aa3; break;
-    case 0xc0b74287: dst[0] = 0x6920384d; break;
-    case 0xc15695da: dst[0] = 0xf6eb7174; break;
-    case 0xccc35c46: dst[0] = 0xdc1b3879; break;
-    case 0xdfad9f51: dst[0] = 0xb49e7fb2; break;
-    case 0xf670aa43: dst[0] = 0xf5f1b0d7; break;
+  EA::ResourceMan::Key key;
+  key.mType = 0x2f7d0004;
+  key.mGroup = 0xca14de92;
+  switch (id) {
+    case 0x2090a11b: key.mInstance = 0x14585a1f; return key;
+    case 0x1f2a25b6: key.mInstance = 0x71981adc; return key;
+    case 0x1a4e0708: key.mInstance = 0x188ebff2; return key;
+    case 0x2a5147a9: key.mInstance = 0x62b8bc1; return key;
+    case 0x37148141: key.mInstance = 0xda273036; return key;
+    case 0x372e2c04: key.mInstance = 0x3f185edb; return key;
+    case 0x449c040f: key.mInstance = 0xe4d0e7f3; return key;
+    case 0x441cd3e6: key.mInstance = 0xe7792790; return key;
+    case 0x47c10953: key.mInstance = 0x62e861d9; return key;
+    case 0x65672ade: key.mInstance = 0x89b74761; return key;
+    case 0x4178b8e8: key.mInstance = 0x89b74761; return key;
+    case 0x72c49181: key.mInstance = 0xd1376095; return key;
+    case 0x7d433fad: key.mInstance = 0x6920384d; return key;
+    case 0x8f963dcb: key.mInstance = 0xc2d3ce6f; return key;
+    case 0x98e03c0d: key.mInstance = 0x7609745a; return key;
+    case 0x99e92f05: key.mInstance = 0xb390f699; return key;
+    case 0x9ad7d4aa: key.mInstance = 0xb6dc61a6; return key;
+    case 0x9ea3031a: key.mInstance = 0xe04dd8b1; return key;
+    case 0xb8669ec9: key.mInstance = 0x9fe7f178; return key;
+    case 0xbc1041e6: key.mInstance = 0xa0cc166e; return key;
+    case 0xbcd73e89: key.mInstance = 0x945e2516; return key;
+    case 0xbdd15f3d: key.mInstance = 0x8c1f0aa3; return key;
+    case 0x4e3f7777: key.mInstance = 0x8c1f0aa3; return key;
+    case 0xc0b74287: key.mInstance = 0x6920384d; return key;
+    case 0xc15695da: key.mInstance = 0xf6eb7174; return key;
+    case 0xccc35c46: key.mInstance = 0xdc1b3879; return key;
+    case 0xdfad9f51: key.mInstance = 0xb49e7fb2; return key;
+    case 0xf670aa43: key.mInstance = 0xf5f1b0d7; return key;
   }
-  __asm { mov eax, dst }
+  return key;
 }
 
 // @ 0x0065c6f0
@@ -2528,9 +2537,8 @@ void cSPUIFeedEditAssetView::FUN_0065cf30(int a, int b, int c, int* asset)
   }
   mnAssetA_38 = a;
   mnAssetB_3c = b;
-  uint32_t thumb[3];
-  GetThumbnailBackdrop(thumb, (unsigned int)c);
-  SetWindowImage(mpWindow_20, thumb, 0xffffffff);
+  EA::ResourceMan::Key thumb = GetThumbnailBackdrop((unsigned int)c);
+  SetWindowImage(mpWindow_20, (uint32_t*)&thumb, 0xffffffff);
   mfModeTime_48 = 0.0f;
   (*(FnP2)Vslot(mpWindow_1c, 0x7c))(mpWindow_1c, 1, 1);
   (*(FnP2)Vslot(mpWindow_20, 0x7c))(mpWindow_20, 1, 1);
@@ -2876,8 +2884,12 @@ void cSPUIFeedEdit_s0065_d050::SetActive(bool b)
 // @ 0x0065daa0
 FeedEditObj::FeedEditObj()
 : mFrameSet((void*)&FUN_00623f40), m8c(0), mb90(false), mb91(false), mf94(0.0f), mf98(0.0f),
-      m9c(0), ma0(0), ma4(0), ma8(0), mac(-1), mb148(false), mb149(false), mb14a(false) {
-  (*(FnP)Vslot(&mFrameSet, 0))(&mFrameSet);
+      m9c(0), ma0(0), ma4(0), ma8(0), mac(-1) {
+  FnP init = (FnP)Vslot(&mFrameSet, 0);
+  mb148 = false;
+  mb149 = false;
+  mb14a = false;
+  init(&mFrameSet);
 }
 
 // @ 0x0065dc60
@@ -3161,10 +3173,14 @@ void AssetVec::push_back()
 void cSPUIFeedEdit_s0065_df30::ResetPanel()
 {
     char* p = (char*)this;
-    mAssetList.erase(mAssetList.begin, mAssetList.end);
-    mNewAssets.DoFreeNodes(*(void**)(p + 0xdc), *(void**)(p + 0xe0)); mNewAssets.count = 0;
-    mDeleteAssets.DoFreeNodes(*(void**)(p + 0xfc), *(void**)(p + 0x100)); mDeleteAssets.count = 0;
-    mExistingAssets.DoFreeNodes(*(void**)(p + 0x11c), *(void**)(p + 0x120)); mExistingAssets.count = 0;
+    AssetVec& list = mAssetList;
+    list.erase(list.begin, list.end);
+    HashSet& newAssets = mNewAssets;
+    newAssets.DoFreeNodes(*(void**)(p + 0xdc), *(void**)(p + 0xe0)); newAssets.count = 0;
+    HashSet& delAssets = mDeleteAssets;
+    delAssets.DoFreeNodes(*(void**)(p + 0xfc), *(void**)(p + 0x100)); delAssets.count = 0;
+    HashSet& oldAssets = mExistingAssets;
+    oldAssets.DoFreeNodes(*(void**)(p + 0x11c), *(void**)(p + 0x120)); oldAssets.count = 0;
 
     void** it = (void**)*(void**)(p + 0xb0);
     void** end = (void**)*(void**)(p + 0xb4);
@@ -3179,7 +3195,7 @@ void cSPUIFeedEdit_s0065_df30::ResetPanel()
     if (r) {
         void* q = (*(void*(__thiscall*)(void*, uint32_t))Vslot(r, 0xc))(r, 0xcf428691);
         if (q) {
-            (*(void(__thiscall*)(void*, void*, int))Vslot(q, 0x60))(q, (void*)0x13ec468, 0);
+            (*(void(__thiscall*)(void*, void*, int))Vslot(q, 0x60))(q, (void*)g_13ec468, 0);
             void* q2 = (*(void*(__thiscall*)(void*))Vslot(q, 0x10))(q);
             (*(void(__thiscall*)(void*, int, int))Vslot(q2, 0x7c))(q2, 2, 1);
         }
@@ -3188,13 +3204,13 @@ void cSPUIFeedEdit_s0065_df30::ResetPanel()
     r = (*(void*(__thiscall*)(void*, uint32_t, int))Vslot(w, 0xf0))(w, 0x58b5d76, 1);
     if (r) {
         void* q = (*(void*(__thiscall*)(void*, uint32_t))Vslot(r, 0xc))(r, 0xcf428691);
-        if (q) (*(void(__thiscall*)(void*, void*, int))Vslot(q, 0x60))(q, (void*)0x13ec468, 0);
+        if (q) (*(void(__thiscall*)(void*, void*, int))Vslot(q, 0x60))(q, (void*)g_13ec468, 0);
     }
     *(uint32_t*)(p + 0x8c) = 0;
     *(char*)(p + 0x149) = 0;
     *(char*)(p + 0x14a) = 0;
 
-    uint32_t n = (uint32_t)((*(int*)(p + 0xc8) - *(int*)(p + 0xc4)) >> 4);
+    uint32_t n = (uint32_t)(((char*)list.end - (char*)list.begin) >> 4);
     uint32_t per = (uint32_t)((*(int*)(p + 0xb4) - *(int*)(p + 0xb0)) >> 2);
     uint32_t pages = n / per;
     *(uint32_t*)(p + 0xa8) = pages;
@@ -3624,12 +3640,12 @@ SimPalette* SimPalette::Construct()
     mp4c = 0;
     mp50 = 0;
     mp58 = 0;
-    mpVec5cBegin = 0;
-    mpVec5cEnd = 0;
-    mpVec5cCap = 0;
-    mpVec70Begin = 0;
-    mpVec70End = 0;
-    mpVec70Cap = 0;
+    mVec5c.mpBegin = 0;
+    mVec5c.mpEnd = 0;
+    mVec5c.mpCap = 0;
+    mVec70.mpBegin = 0;
+    mVec70.mpEnd = 0;
+    mVec70.mpCap = 0;
 
     RBNode* anchor = (RBNode*)&mMap.mAnchor;
     anchor->mpRight = 0;
@@ -3684,42 +3700,36 @@ void SimPalette::Shutdown()
     }
 
     {
-        int* begin = mpVec5cBegin;
-        int* end = mpVec5cEnd;
-        void* newEnd = FUN_00ed2390(end, end, begin);
-        FUN_00ed2970((int*)newEnd, end);
-        mpVec5cEnd = mpVec5cBegin;
+        TaskNodeVec* v = &mVec5c;
+        v->erase(mVec5c.mpBegin, mVec5c.mpEnd);
     }
     {
-        int* begin = mpVec70Begin;
-        int* end = mpVec70End;
-        void* newEnd = FUN_00ed2390(end, end, begin);
-        FUN_00ed2970((int*)newEnd, end);
-        mpVec70End = mpVec70Begin;
+        TaskNodeVec* v = &mVec70;
+        v->erase(mVec70.mpBegin, mVec70.mpEnd);
     }
 
     if (mp40) {
         PaletteUI* ui = (PaletteUI*)mp40->mpVtbl->mLookup(mp40, 0x52deed23);
-        ShutdownPaletteUI(ui, 0);
+        ShutdownPaletteUI(ui);
     }
 
     if (mp3c) {
-        if (mp3c->mpInner08) {
-            void* inner = mp3c->mpInner08->mpVtbl->mLookup(mp3c->mpInner08, 0x12dca0ea);
-            ShutdownPalette(inner, 0);
-        }
-        mp3c->mpVtbl->mReleaseAlt(mp3c);
-        mp3c = 0;
+        Obj3C* o = mp3c;
+        Any* sub = (Any*)((char*)o + 8);
+        void* inner = sub ? VCall1<3, void*>(sub, 0x12dca0ea) : 0;
+        ShutdownPalette(inner);
     }
 
-    if (mp40) {
-        mp40->mpVtbl->mRelease(mp40);
-        mp40 = 0;
-    }
+    mp3c->mpVtbl->mReleaseAlt(mp3c);
+    mp3c = 0;
+
+    mp40->mpVtbl->mRelease(mp40);
+    mp40 = 0;
 
     if (mp44) {
-        mp44->Cleanup();
-        operator_delete(mp44);
+        Obj44* p = mp44;
+        p->Cleanup();
+        operator_delete(p);
         mp44 = 0;
     }
 
@@ -3987,7 +3997,7 @@ void Obj4b70::f()
 }
 
 // @ 0x00ed4c70
-void Obj4c70::f(int flag)
+void Obj4c70::f(char flag)
 {
     int* mgr = (int*)FUN_00957f30();
     int* m = (int*)((FV_p)(*(void***)mgr)[4 / 4])(mgr);
@@ -3997,19 +4007,19 @@ void Obj4c70::f(int flag)
     if (win == 0) {
         if (flag) return;
         void* u = FUN_009512c0();
-        int esi = (int)FUN_009512d0(0x20c, 4, "InputCaptureWin", u);
-        if (esi != 0) {
-            ((S_644b10*)esi)->f();
-            *(int*)esi = 0x1414b10;
-            *(int*)(esi + 4) = 0x14431f8;
-            win = (int*)(esi + 4);
+        char* p = (char*)FUN_009512d0(0x20c, 4, "InputCaptureWin", u);
+        if (p != 0) {
+            ((S_644b10*)p)->f();
+            *(int*)p = (int)&g_vtblSubWin0;
+            p += 4;
+            *(int*)p = (int)&g_vtblSubWin4;
+            win = (int*)p;
         } else {
             win = 0;
         }
         ((FV_ip)(*(void***)win)[0x50 / 4])(win, 0x2ccda9c);
         ((FV_ip)(*(void***)win)[0x78 / 4])(win, 0x1003);
-        void* arg = ((FV_p)(*(void***)m)[0x38 / 4])(m);
-        ((FV_i_s00ed_4730)(*(void***)win)[0x6c / 4])(win, (int)arg);
+        ((FV_i_s00ed_4730)(*(void***)win)[0x6c / 4])(win, (int)((FV_p)(*(void***)m)[0x38 / 4])(m));
         ((FV_ff)(*(void***)win)[0x70 / 4])(win, 0.0f, 0.0f);
         ((FV_ii)(*(void***)win)[0x7c / 4])(win, 0x40, 1);
         ((FV_ip)(*(void***)m)[0xd8 / 4])(m, (int)win);

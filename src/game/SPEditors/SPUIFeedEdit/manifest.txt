@@ -40,3 +40,5 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4e30@@QAEHXZ  00ed4e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?erase@VecUFO@@QAEPAUUFOCollisionEffectInfo@@PAU2@0@Z  0065ded0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065c790@CtorObj@@QAEPAU1@PAX00@Z  0065c790  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4c70@@QAEXD@Z  00ed4c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetThumbnailBackdrop@cSPUIFeedEditAssetView@@QBE?AVKey@ResourceMan@EA@@I@Z  0065c490  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
