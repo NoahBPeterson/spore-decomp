@@ -133,25 +133,36 @@ unsigned char FUN_00685520(int index) {
 
 // @ 0x00685540
 void FUN_00685540() {
-  int i = 0;
-  if (i <= g_0152b348) {
-    int off = 0;
-    do {
-      *(unsigned char*)((char*)g_015fea00 + off) = 0;
-      ++i;
-      off += 0x28;
-    } while (i <= g_0152b348);
+  struct TableEntry {
+    unsigned char active;
+    char padding[0x27];
+  };
+  for (int index = 0; index <= g_0152b348; ++index) {
+    static_cast<TableEntry*>(g_015fea00)[index].active = 0;
   }
 }
 
 // @ 0x00685620
 void* FUN_00685620(void* first, void* last, const wchar_t* pName) {
-  while (first != last) {
-    int n = (*(int*)((char*)first + 4) - *(int*)first) >> 1;
-    if (_wcsnicmp(pName, *(const wchar_t**)first, n) == 0) break;
-    first = (char*)first + 0x10;
+  struct StringEntry {
+    const wchar_t* begin;
+    const wchar_t* end;
+    const wchar_t* capacity;
+    const char* allocatorName;
+  };
+  // Reload the search key from its stack slot on each iteration.
+  const wchar_t* volatile& searchName = pName;
+  StringEntry* entry = static_cast<StringEntry*>(first);
+  if (entry != last) {
+    int (__cdecl* const compare)(const wchar_t*, const wchar_t*, unsigned) = _wcsnicmp;
+    do {
+      const wchar_t* begin = entry->begin;
+      int length = entry->end - begin;
+      if (compare(searchName, begin, length) == 0) break;
+      ++entry;
+    } while (entry != last);
   }
-  return first;
+  return entry;
 }
 
 // @ 0x00685710

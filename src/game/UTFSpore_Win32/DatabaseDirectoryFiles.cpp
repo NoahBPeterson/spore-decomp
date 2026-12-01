@@ -6,6 +6,7 @@
 extern "C" char g_1436624[];
 
 #include "game/types.h"
+#include "eastl/string.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);
@@ -554,8 +555,8 @@ void  RBTreeErase(void* pNode, void* pAnchor);                           // 0x00
 int   BasicStringCompare(const wchar_t* a0, const wchar_t* a1,
                          const wchar_t* b0, const wchar_t* b1);          // 0x005e9260
 void  WStrAllocateSelf(void* pThis, unsigned int nCapacity);             // 0x00429760
-void  WStrAssign(void* pThis, const wchar_t* pBegin, const wchar_t* pEnd);// 0x00423650
-void  WStrFreeSelf(void* pThis);                                         // 0x00931770
+struct WString;
+bool EnsureTrailingBackslash(WString* pPath);                           // 0x00931770
 void  ListBaseDoClear(void* pList);                                      // 0x0060c4a0
 void  cWStringRangeInitialize(void* pThis, const wchar_t* pStr);         // 0x00579a90
 void** RbTreeFind(void* pTree, void** ppOut, const void* pKey);          // 0x00a21dc0 (ret 8)
@@ -929,8 +930,7 @@ public:
     uint8_t mPad16[2];
 
     uint32_t mnAccessFlags;            // 0x018
-    String16_s008d_62f0 msDirectory;              // 0x01c
-    uint32_t mDirectoryAllocator;      // 0x028
+    eastl::string16 msDirectory;          // 0x01c
 
     uint8_t  mExtensionPool[0x20];     // 0x02c
     uint8_t  mRecordPool[0x20];        // 0x04c
@@ -1129,8 +1129,9 @@ bool DatabaseDirectoryFiles_s008d_62f0::SetLocation(const wchar_t* pLocation)
         const wchar_t* pEnd = pLocation;
         while (*pEnd != 0)
             ++pEnd;
-        WStrAssign(&msDirectory, pLocation, pEnd);
-        WStrFreeSelf(&msDirectory);
+        const ptrdiff_t length = pEnd - pLocation;
+        msDirectory.assign(pLocation, pLocation + length);
+        EnsureTrailingBackslash(reinterpret_cast<WString*>(&msDirectory));
     }
     return mnAccessFlags == 0;
 }

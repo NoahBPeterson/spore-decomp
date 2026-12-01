@@ -2,6 +2,7 @@
 // SP::cRTTManager (shutdown/erase) + render-target job records and their copy/sort helpers.
 // Default flags + /arch:SSE /GS- (SSE: no SSE2 movq in the 0x14-byte key copies).
 #include "types.h"
+#include <intrin.h>
 #include <xmmintrin.h>
 
 extern "C" void* EASTL_allocator_allocate(uint32_t n, const char* name, int a, int b, const char* f, int line); // 0x00f473a0
@@ -79,10 +80,14 @@ struct Key29 { int pad0; int a; int b; int c; };
 bool __cdecl LessPage(const Key29& x, const Key29& y)
 {
     if (x.a < y.a) return true;
-    if (x.a > y.a) return false;
-    if (x.b < y.b) return true;
-    if (x.b > y.b) return false;
-    if (x.c < y.c) return true;
+    if (x.a <= y.a) {
+        if (x.b < y.b) return true;
+        if (x.b <= y.b) {
+            const int last = x.c;
+            _ReadWriteBarrier(); // Preserve the retail load order for the final comparison.
+            if (last < y.c) return true;
+        }
+    }
     return false;
 }
 
