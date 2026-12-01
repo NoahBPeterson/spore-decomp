@@ -20,14 +20,25 @@ extern CsFn g_InitSection_013cc2d0;   // 0x013cc2d0, ret 4
 
 struct S88AE10 {
     void* vt0;                  // +0x000
-    char  pad_04[0x08 - 0x04];
+    void* m04;                  // +0x004
     void* m08;                  // +0x008
-    char  pad_0c[0x30 - 0x0c];
+    void* m0C;                  // +0x00c
+    void* m10;                  // +0x010
+    int   m14;                  // +0x014
+    int   m18;                  // +0x018
+    float m1C;                  // +0x01c
+    float m20;                  // +0x020
+    int   m24;                  // +0x024
+    void* m28;                  // +0x028
+    int   m2C;                  // +0x02c
     void* m30;                  // +0x030
     void* m34;                  // +0x034
     void* m38;                  // +0x038
+    void* m3C;                  // +0x03c
     void* m40;                  // +0x040
-    char  pad_44[0x50 - 0x44];
+    void* m44;                  // +0x044
+    void* m48;                  // +0x048
+    char  pad_4C[0x50 - 0x4C];
     int   m50;                  // +0x050
     int   m54;                  // +0x054
     int   m58;                  // +0x058
@@ -57,20 +68,20 @@ S88AE10* S88AE10::ctor(void* owner)
     *(void**)this = vtbl_01427eb0;                  // [0x00]
     if (owner == 0)
         owner = FUN_008859d0();
-    *(void**)((char*)this + 0x08) = owner;
-    *(float*)((char*)this + 0x1c) = g_f_01485720;
-    *(float*)((char*)this + 0x20) = g_f_01470f1c;
-    *(void**)((char*)this + 0x28) = owner;
-    *(int*)((char*)this + 0x2c) = 0;
-    *(int*)((char*)this + 0x14) = 1;
-    *(void**)((char*)this + 0x10) = vtbl_0154df28;
-    *(int*)((char*)this + 0x18) = 0;
-    *(int*)((char*)this + 0x24) = 0;
+    m08 = owner;
+    m1C = g_f_01485720;
+    m20 = g_f_01470f1c;
+    m28 = owner;
+    m2C = 0;
+    m14 = 1;
+    m10 = vtbl_0154df28;
+    m18 = 0;
+    m24 = 0;
     char* e = (char*)this + 0x48;
-    *(void**)((char*)this + 0x40) = e;
-    *(void**)((char*)this + 0x34) = e;
-    *(void**)((char*)this + 0x30) = e;
-    *(void**)((char*)this + 0x38) = e + 8;
+    m40 = e;
+    m34 = e;
+    m30 = e;
+    m38 = e + 8;
     g_InitSection_013cc2d0(cs168);
     m50 = 2;
     m54 = 0x200;
@@ -86,8 +97,8 @@ S88AE10* S88AE10::ctor(void* owner)
     m74 = 0x10;
     m78 = 0x14;
     m7C = 0x14;
-    *(int*)((char*)this + 0x60) = 4;
-    *(int*)((char*)this + 0x64) = 8;
-    *(int*)((char*)this + 0x5c) = 8;
+    m60 = 4;
+    m64 = 8;
+    m5C = 8;
     return this;
 }
