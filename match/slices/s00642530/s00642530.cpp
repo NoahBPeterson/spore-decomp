@@ -312,25 +312,25 @@ struct HubB {
     bool OnMessage(uint32_t id, const uint32_t* m);
 };
 bool HubB::OnMessage(uint32_t id, const uint32_t* m) {
-    if (id == 0x4249453) {
-        Key3 key;
-        key.a = m[6]; key.b = m[2]; key.c = m[4];
-        KTree& t = AT(KTree, 0xa10);
-        Iter it = t.find(key);
-        if (it.n != &t.anchor) {
-            Iter r;
-            t.erase(&r, (KNode*)it.n);
-            return false;
-        }
-        PoolList& l = AT(PoolList, 0x88);
-        for (LNode* p = l.next; p != (LNode*)&l; p = p->next) {
-            RCObj* o = p->val.mp;
-            if (o && p->key.a == key.a && p->key.b == key.b && p->key.c == key.c) {
-                o->v19();
-                o->v2();
-                LNode* r;
-                LIter pi; pi.n = p; l.erase(&r, pi);
-            }
+    if (id != 0x4249453) return false;
+    Key3 key;
+    key.b = m[2]; key.a = m[6]; key.c = m[4];
+    KTree* t = &AT(KTree, 0xa10);
+    Iter it = t->find(key);
+    if (it.n != &t->anchor) {
+        Iter r;
+        t->erase(&r, (KNode*)it.n);
+        return false;
+    }
+    PoolList* l = &AT(PoolList, 0x88);
+    LNode* sentinel = (LNode*)l;
+    for (LNode* p = l->next; p != sentinel; p = p->next) {
+        RCObj* o = p->val.mp;
+        if (o && p->key.a == m[6] && p->key.b == m[2] && p->key.c == m[4]) {
+            o->v19();
+            o->v2();
+            LNode* r;
+            LIter pi; pi.n = p; l->erase(&r, pi);
         }
     }
     return false;
