@@ -1438,19 +1438,24 @@ void cPlanetMission::SetPlanetPosition(int a, int b, int c)
 // @ 0x00c5b3d0
 void WriteMissionElementList(ISerializer* pSerializer, MissionElement** ppElements)
 {
-    MissionElement* pBegin = ppElements[0];
+    typedef IOStream* (__thiscall* SerializerStreamFn)(ISerializer*);
+    typedef IOStream* (__thiscall* StreamInnerFn)(IOStream*);
+    typedef void (__thiscall* ElementWriteFn)(MissionElement*, ISerializer*);
+
+    int nCount = (int)(ppElements[1] - ppElements[0]);
+    IOStream* pStream = ((SerializerStreamFn)(*(void***)pSerializer)[0x20 / 4])(pSerializer);
+    void** __restrict vt = *(void***)pStream;
+    _ReadWriteBarrier();
+    int nWritten = nCount;
+    IOStream* pInner = ((StreamInnerFn)vt[0x18 / 4])(pStream);
+    WriteUint32(pInner, &nWritten, 1, 0);
+
+    MissionElement* pCur = ppElements[0];
     MissionElement* pEnd = ppElements[1];
+    for (; pCur != pEnd; ++pCur)
+        ((ElementWriteFn)(*(void***)pCur)[0])(pCur, pSerializer);
 
-    IOStream* pStream = pSerializer->GetStream();
-    uint32_t nType = 0;
-    int nCount = (int)((uint8_t*)pEnd - (uint8_t*)pBegin) >> 5;
-    WriteUint32(pStream->GetStream(), &nType, 1, 0);
-
-    for (MissionElement* pCur = pBegin; pCur != pEnd; ++pCur)
-        ((IRefCounted*)pCur->mField04)->AddRef();
-
-    nCount = 0;
-    (void)nCount;
+    pSerializer->v1c();
 }
 
 // @ 0x00c5b450

@@ -492,10 +492,14 @@ void __fastcall FUN_00992ee0(char* self, int, i32 show)
 {
     if (show != 0 || ld8(self, 0xa8e4) != 0) {
         char* win = self + 4;
-        u32 fn = ld32(win, 0x114);
-        void* msg[5];
-        msg[0] = 0; msg[1] = 0; msg[2] = 0; msg[3] = 0; msg[4] = (void*)(size_t)show;
-        ((void(__fastcall*)(char*, void*))fn)(win, msg);
+        void** __restrict vt = *(void***)win;
+        WinMsg m;
+        m.code = 0x51a1a2e;
+        m.f3 = 0;
+        m.f4 = 0;
+        m.f5 = 0;
+        m.f6 = show;
+        ((void(__thiscall*)(void*, void*))vt[0x114 / 4])(win, &m);
         st8(self, 0xa8e4, show != 0);
     }
 }

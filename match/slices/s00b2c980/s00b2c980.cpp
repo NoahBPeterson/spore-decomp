@@ -15,6 +15,8 @@ extern "C" char g_145fd8c[];
 extern "C" char g_145fd90[];
 extern "C" char g_145fe38[];
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 #include <stddef.h>
 
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -354,15 +356,17 @@ void S::FUN_00b2d0f0() {  char* base = (char*)this;
 // ---------------------------------------------------------------------------
 void* S::FUN_00b2d160(void* param) {
   char* base = (char*)this;
+  char* next = (char*)param + 0x18;
   char* end = *(char**)(base + 4);
-  if ((char*)param + 0x18 < end) {
-    FUN_00b2b830((char*)param + 0x18, end, param);
+  if (next < end) {
+    FUN_00b2b830(next, end, param);
   }
-  *(char**)(base + 4) = end - 0x18;
+  *(char**)(base + 4) -= 0x18;
   char* e = *(char**)(base + 4);
   *(int*)e = -1;
   *(int*)(e + 8) = 0;
   *(int*)(e + 0xc) = 0;
+  _ReadWriteBarrier();
   void* p = *(void**)(e + 0x10);
   if (p) {
     *(void**)(e + 0x10) = 0;

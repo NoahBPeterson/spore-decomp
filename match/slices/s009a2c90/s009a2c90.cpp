@@ -1,5 +1,7 @@
 // Slice s009a2c90: creature-animation helper functions.
 // Reconstructed from the annotated disassembly.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 #include "types.h"
 #pragma inline_depth(0)
 
@@ -153,13 +155,15 @@ __declspec(noinline) void S9a3980::f(int* out, char* node, unsigned* key, char p
 // @ 0x009a3a10
 // ---------------------------------------------------------------------------
 __declspec(noinline) void S9a3a10::f(int* out, int node, unsigned* key, char param5) {
-  int b = 0;
-  if (param5 == 0 && node != (int)((char*)this + 4) && *(unsigned*)(node + 0x10) <= *key &&
-      (*(unsigned*)(node + 0x10) < *key || *(unsigned*)(node + 0x14) <= key[1])) b = 1;
+  int b;
+  if (param5 == 0 && node != (int)((char*)this + 4) && *key >= *(unsigned*)(node + 0x10) &&
+      (*(unsigned*)(node + 0x10) < *key || key[1] >= *(unsigned*)(node + 0x14))) b = 1;
+  else b = 0;
   int n = (int)(size_t)((S9a3890*)this)->f((int*)key);
   FUN_9216a0((void*)(size_t)n, (void*)(size_t)node, (char*)this + 4, b);
+  int* o = *(int* volatile*)&out;
   *(int*)((char*)this + 0x14) += 1;
-  *out = n;
+  *o = n;
 }
 
 // ---------------------------------------------------------------------------

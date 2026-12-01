@@ -910,6 +910,15 @@ void* cResourceProjectileView::MakeView(cSpatialObject* p)
 // @ 0x00cc3490
 void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
 {
+    extern float g_013f999c;
+    struct Obj44 {
+        virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+        virtual void v10() {} virtual void v14() {} virtual void v18() {} virtual void v1c() {}
+        virtual void v20() {} virtual void v24() {} virtual void v28() {} virtual void v2c() {}
+        virtual void v30() {} virtual void v34() {} virtual void v38() {} virtual void v3c() {}
+        virtual void v40() {}
+        virtual void v44(int a, float* b, int c) {}
+    };
     HandleSimulationUpdate(fbits, p);
     if (!mpObject)
         return;
@@ -919,12 +928,11 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
     u64 v1 = ((cSpatialObject*)r)->FUN_00cb4340();
     if (!(v1 > 0))
         return;
-    void* h = ((cSpatialObject*)mpObject)->FUN_00c888e0(0);
+    Obj44* __restrict h = (Obj44*)((cSpatialObject*)mpObject)->FUN_00c888e0(0);
     if (!h)
         return;
-    u64 v = ((cSpatialObject*)r)->FUN_00cb4340();
-    float fr = 1.0f - (float)v * *(float*)0x13f999c;
-    VT_44_3(h, 4, &fr, 1);
+    float fr = 1.0f - (float)((cSpatialObject*)r)->FUN_00cb4340() * g_013f999c;
+    h->v44(4, &fr, 1);
 }
 
 // @ 0x00cc3570

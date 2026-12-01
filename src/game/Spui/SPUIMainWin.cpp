@@ -1135,20 +1135,30 @@ void MainWin_s0081_43a0::RemoveElem(int val)
 // @ 0x00815370
 void MainWin_s0081_43a0::AddElem(Elem* p)
 {
-    b221 = 0;
-    if (p) p->e00();
-    Elem* tmp = p;
-    if (mVec.mEnd < mVec.mCap) {
-        Elem** slot = (Elem**)mVec.mEnd;
-        mVec.mEnd = (char*)mVec.mEnd + 4;
-        if (slot) {
-            *slot = p;
-            if (p) p->e00();
+    struct VecHelper {
+        void* mBegin;
+        void* mEnd;
+        void* mCap;
+        void push_back(Elem*& tmp, Elem* p) {
+            void* pEnd = mEnd;
+            if (pEnd < mCap) {
+                Elem** slot = (Elem**)pEnd;
+                mEnd = (char*)slot + 4;
+                if (slot) {
+                    *slot = p;
+                    if (p) p->e00();
+                }
+            } else {
+                ((Vec*)this)->Grow(pEnd, (void**)&tmp);
+                p = tmp;
+            }
+            if (p) p->e01();
         }
-    } else {
-        mVec.Grow(mVec.mEnd, (void**)&tmp);
-    }
-    if (tmp) tmp->e01();
+    };
+    b221 = 0;
+    Elem* tmp = p;
+    if (tmp) tmp->e00();
+    ((VecHelper*)&mVec)->push_back(tmp, p);
 }
 
 // @ 0x008153e0

@@ -978,8 +978,8 @@ struct LightEffectSub {
     void Install(char flag);
 };
 Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst);
-Elem1C* Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v);
-Elem1C* Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v);
+void    Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v);
+void    Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v);
 void* Elem1C_write_vector(void* stream, Elem1CVec* vec);
 void* Elem1C_write_vector2(void* stream, Elem1CVec* vec);
 void Elem1C_insert(Elem1CVec* vec, Elem1C* pos, unsigned int n, const Elem1C* v);
@@ -3148,32 +3148,46 @@ Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst)
 }
 
 // @ 0x00a991f0
-Elem1C* Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v)
+void Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v)
 {
-    if (n && dst) {
-        Elem1C* d = dst;
+    struct Sub {
+        float w[6];
+        Sub(const float* s) {
+            w[0] = s[0]; w[1] = s[1]; w[2] = s[2];
+            w[3] = s[3]; w[4] = s[4]; w[5] = s[5];
+        }
+    };
+    struct Copy {
+        float a;
+        Sub d;
+        Copy(const Elem1C& src) : a(src.w[0]), d(&src.w[1]) {}
+    };
+    if (n > 0) {
+        float* p = &dst->w[3];
         do {
-            d->w[0]=v->w[0]; d->w[1]=v->w[1]; d->w[2]=v->w[2];
-            d->w[3]=v->w[3]; d->w[4]=v->w[4]; d->w[5]=v->w[5]; d->w[6]=v->w[6];
-            --n; ++d;
-        } while (n);
+            new ((Elem1C*)(p - 3)) Copy(*v);
+            --n;
+            p += 7;
+        } while (n > 0);
     }
-    return dst;
 }
 
 // @ 0x00a99240
-Elem1C* Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v)
+void Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v)
 {
-    if (n && dst) {
-        float* src = (float*)v;
-        Elem1C* d = dst;
-        do {
-            d->w[0]=src[0]; d->w[1]=src[1]; d->w[2]=src[2];
-            d->w[3]=src[3]; d->w[4]=src[4]; d->w[5]=src[5]; d->w[6]=src[6];
-            --n; ++d;
-        } while (n);
+    struct Sub {
+        float w[4];
+        Sub(const float* s) { w[0] = s[0]; w[1] = s[1]; w[2] = s[2]; w[3] = s[3]; }
+    };
+    struct Copy {
+        float a, b, c;
+        Sub d;
+        Copy(const Elem1C& src) : a(src.w[0]), b(src.w[1]), c(src.w[2]), d(&src.w[3]) {}
+    };
+    float* p = &dst->w[3];
+    for (; n > 0; --n, p += 7) {
+        new ((Elem1C*)(p - 3)) Copy(*v);
     }
-    return dst;
 }
 
 // @ 0x00a99290

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a55fb0  85  tOutNode::getMod: the original materialises the 0->1 divisor guard in edi and pushes edi, mine uses esi and shorter addressing; also the original re-tests the divisor after the branch.  difftest PASS (357 valid, 92.3% cov).
-00a56030  80  tOutNode::setMod: as getMod plus the store placement.  difftest PASS (348 valid, 92.7% cov).
