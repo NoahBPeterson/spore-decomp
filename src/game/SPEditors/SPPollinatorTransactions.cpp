@@ -3921,11 +3921,10 @@ void CreateDownloadJob(IAddRef* pDb, SubOwner_s0061_6360* pOwner, const Resource
     }
     cTripleObj_s0061_6360* o = new ("Pollinator", 0, 0, 0, 0) cTripleObj_s0061_6360();
     if (o) ((IAddRef*)o)->AddRef();
-    job->mnStatus = 4;
-    void* p4 = o ? &o->v4 : 0;
-    job->mpFn = (void*)JobFn68f5a0;
-    job->mp4 = p4;
     job->Attach(o);
+    job->mpFn = (void*)JobFn68f5a0;
+    job->mp4 = (char*)o + 4;
+    job->mnStatus = 4;
     IAddRef* oldDb = o->m10;
     if (pDb != oldDb) {
         if (pDb) pDb->AddRef();
