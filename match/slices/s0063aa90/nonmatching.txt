@@ -1,2 +1,2 @@
 0063aa90  1179  complete, not byte-exact (best symbol HandleButton, 1916 bytes)
-0063b330  148  complete, not byte-exact (best symbol HandleButton, 573 bytes)
+0063b330  0  schedule: HandleButton complete and size-exact: the guard `if (id - 0x3e830f4 > 0x7c) return true;` before the switch plus the OnLayout call inside each DANCE_CASE makes cl shrink-wrap the ebx/edi saves (push at the dispatch, pop at the epilogue) exactly as retail; the only residual is the issue order of the two loads feeding mAnim->PlayAnimation (mAnim and mEditorBaseMode swapped), whose forced order matches retail - recorded in equivalent.txt (c2force)

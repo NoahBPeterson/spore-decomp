@@ -124,17 +124,17 @@ public:
 // @ 0x0116c3c0
 void HELPER_CMpegLayer3Base_s0116c170::Dequantize(int gr, int ch, float* out)
 {
-    III_scalefac_s0116c170* scf = &scalefac[gr];
     III_gr_info_s0116c170*  gi  = &gr_info[ch + 2 * gr];
+    III_scalefac_s0116c170* scf = &scalefac[gr];
     short* sfbTable = (short*)&sfBandIndexLSF_14da570[samplingFrequency];
 
     int n;
     if (!gi->windowSwitchingFlag || gi->blockType != 2)
         n = 0x16;
-    else if (!gi->mixedBlockFlag)
-        n = 0;
-    else
+    else if (gi->mixedBlockFlag)
         n = (samplingFrequency < 3) ? 6 : 8;
+    else
+        n = 0;
 
     int i;
     for (i = 0; i < n; i++) {
@@ -147,26 +147,31 @@ void HELPER_CMpegLayer3Base_s0116c170::Dequantize(int gr, int ch, float* out)
             ScaleSamples_1148da0(out + sfbTable[i], value, width);
     }
 
-    int sfb = (n == 0x16) ? 0xd : (n != 0 ? 3 : 0);
-    for (; sfb < 0xd; sfb++) {
-        const u8* sb = (const u8*)sfbTable + 0x2e + sfb;
+    int sfb = 0;
+    if (n == 0x16)
+        sfb = 0xd;
+    else if (n != 0)
+        sfb = 3;
+    const u8* sb = (const u8*)sfbTable + 0x2e + sfb;
+    for (; sfb < 0xd; sfb++, sb++) {
         int start = sb[0];
         int width = sb[1] - start;
+        int off = start * 3;
 
         int gain0 = (scf->s[0][sfb] << gi->scaleFacScale) + gi->subBlockGain[0] * 4;
         float v0 = g_pScaleValueTable_15c4620[gain0 * 2];
         if (v0 != g_float_1485720)
-            ScaleSamples_1148da0(out + start * 3, v0, width);
+            ScaleSamples_1148da0(out + off, v0, width);
 
         int gain1 = (scf->s[1][sfb] << gi->scaleFacScale) + gi->subBlockGain[1] * 4;
         float v1 = g_pScaleValueTable_15c4620[gain1 * 2];
         if (v1 != g_float_1485720)
-            ScaleSamples_1148da0(out + start * 3 + width, v1, width);
+            ScaleSamples_1148da0(out + off + width, v1, width);
 
         int gain2 = (scf->s[2][sfb] << gi->scaleFacScale) + gi->subBlockGain[2] * 4;
         float v2 = g_pScaleValueTable_15c4620[gain2 * 2];
         if (v2 != g_float_1485720)
-            ScaleSamples_1148da0(out + start * 3 + 2 * width, v2, width);
+            ScaleSamples_1148da0(out + off + 2 * width, v2, width);
     }
 }
 
