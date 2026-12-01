@@ -4,7 +4,6 @@
 
 #include "game/types.h"
 #include <math.h>
-#include <intrin.h>
 
 // ---- items of slice s00697c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -389,6 +388,7 @@ bool RayBoxIntersect(const float* origin, const float* dir, const float* box, fl
 }  // namespace SP
 
 // @ 0x006989d0
+#include <intrin.h>   // _ReadWriteBarrier
 namespace SP {
 bool SegmentBoxIntersect(const float* p1, const float* p2, const float* box, float* outT)
 {

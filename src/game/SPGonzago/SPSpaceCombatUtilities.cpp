@@ -1649,6 +1649,14 @@ cCreatureData* PickCombatTarget(cCreatureData* pCreature)
     return nullptr;
 }
 
+// the two virtual slots of the object asked for its type and its creature data
+struct cSpaceObject {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* GetCreatureData(uint32_t nType);                 // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void* GetType();                                       // +0x20
+};
+
 // @ 0x0102c600
 char IsHostileToAll(void* pPlanet)
 {
@@ -1693,14 +1701,6 @@ CheckPrevention:
     }
     return 0;
 }
-
-// the two virtual slots of the object asked for its type and its creature data
-struct cSpaceObject {
-    virtual void v00(); virtual void v04(); virtual void v08();
-    virtual void* GetCreatureData(uint32_t nType);                 // +0x0c
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void* GetType();                                       // +0x20
-};
 
 // @ 0x0102c720
 char GetCreatureColorProperty(void* pObject, void* pUnused, void* pOut)
