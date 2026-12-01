@@ -168,6 +168,13 @@ extern float g_13f11c8;                                        // tiny epsilon
 typedef unsigned char u8_s00a9_3cf0;
 typedef unsigned short u16_s00a9_3cf0;
 typedef unsigned int   u32_s00a9_3cf0;
+// Ability descriptor flags word at +0x8, read as single bits (FUN_00a94130 tests 2 and 10).
+// Reads one bit of the descriptor flags word at +0x8 (FUN_00a94130 tests bits 2 and 10).
+static inline bool AbilFlag_s00a9_3cf0(const void* obj, unsigned bit)
+{
+    u32_s00a9_3cf0 flags = *(const u32_s00a9_3cf0*)((const char*)obj + 8);
+    return ((flags >> bit) & 1) != 0;
+}
 typedef signed   int   i32;
 typedef unsigned long long u64;
 struct CAbil;
@@ -316,7 +323,7 @@ struct CAbil {
     u8_s00a9_3cf0     m190;                                               // +0x190
 
     // ---- members -------------------------------------------------------
-    void  FUN_00a93cf0(IoObj* io, void* mgr, CAbil* obj);      // 0x00a93cf0
+    static void FUN_00a93cf0(IoObj* io, void* mgr, CAbil* obj);      // 0x00a93cf0
     void  FUN_00a93ea0();                                      // 0x00a93ea0
     int   FUN_00a93ee0(int id, int* a, int count);             // 0x00a93ee0
     void  FUN_00a94030(char v);                                // 0x00a94030
@@ -1917,14 +1924,21 @@ cMetaParticlesEffect::cMetaParticlesEffect()
 // @ 0x00a93c60
 void cSampleRange::Erase(const Vector3& v)
 {
-    float x0 = mMin.x;
-    if (x0 != gFltMax && x0 != -gFltMax) {
-        mMin.y = mMin.y - v.y;
-        mMin.z = mMin.z - v.z;
-        mMin.x = mMin.x - v.x;
-        mMax.z = mMax.z + v.z;
-        mMax.x = mMax.x + v.x;
-        mMax.y = mMax.y + v.y;
+    if (mMin.x != gFltMax && mMin.x != -gFltMax) {
+        _ReadWriteBarrier();
+        float loY = mMin.y - v.y;
+        float loZ = mMin.z - v.z;
+        float loX = mMin.x - v.x;
+        mMin.x = loX;
+        mMin.y = loY;
+        mMin.z = loZ;
+        _ReadWriteBarrier();
+        float hiY = mMax.y + v.y;
+        float hiZ = mMax.z + v.z;
+        float hiX = mMax.x + v.x;
+        mMax.x = hiX;
+        mMax.y = hiY;
+        mMax.z = hiZ;
     }
 }
 
@@ -1934,17 +1948,21 @@ void CAbil::FUN_00a93cf0(IoObj* io, void* mgr, CAbil* obj)
     char* o = (char*)obj;
     int tmp;
     FUN_0093a780(io, &tmp, 1, 0);
-    *(i32*)(o + 0x184) = tmp & 0x7ff;
+    *(i32*)(o + 8) = tmp & 0x7ff;
 
-    io->FUN_00a93d30(o + 0xc, 8);
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0xc, 8);
     FUN_0093a780(io, o + 0x14, 1, 0);
-    io->FUN_00a93d30(o + 0x18, 8);
-    io->FUN_00a93d30(o + 0x20, 8);
-    io->FUN_00a93d30(o + 0x28, 0xc);
-    io->FUN_00a93d30(o + 0x34, 0xc);
-    io->FUN_00a93d30(o + 0x40, 8);
-    io->FUN_00a93d30(o + 0x48, 0xc);
-    io->FUN_00a93d30(o + 0x54, 0xc);
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0x18, 8);
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0x20, 8);
+    char* p = o + 0x28;
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, p, 0xc);
+    p += 0xc;
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, p, 0xc);
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0x40, 8);
+    p = o + 0x48;
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, p, 0xc);
+    p += 0xc;
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, p, 0xc);
     FUN_007d27d0(io, o + 0x60);
     FUN_0093a780(io, o + 0x74, 1, 0);
     FUN_0093a700(io, o + 0x78, 1, 0);
@@ -1954,12 +1972,13 @@ void CAbil::FUN_00a93cf0(IoObj* io, void* mgr, CAbil* obj)
     FUN_007d27d0(io, o + 0xa8);
     FUN_00a85b00(io, o + 0xc0);
     FUN_0093a6c0(io, o + 0xe0, 1);
-    io->FUN_00a93d30(o + 0xe4, 0xc);
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0xe4, 0xc);
     FUN_0093a780(io, o + 0xf0, 1, 0);
     FUN_0093a780(io, o + 0xf4, 1, 0);
     FUN_0093a780(io, o + 0xf8, 1, 0);
-    io->FUN_00a93d30(o + 0xfc, 0xc);
-    FUN_0093a780(io, o + 0x108, 1, 0);
+    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0xfc, 0xc);
+    o += 0x108;
+    FUN_0093a780(io, o, 1, 0);
     (void)mgr;
 }
 
@@ -1980,17 +1999,16 @@ void CAbil::FUN_00a93ea0()
 // @ 0x00a93ee0
 int CAbil::FUN_00a93ee0(int id, int* a, int count)
 {
-    if (id != 1) {
+    if (id - 1 != 0) {
         return 0;
     }
     if (count >= 2 && a[1] != *(unsigned char*)((char*)m1c + 0xe0)) {
         return 1;
     }
 
-    int v = *a;
-    if (m17c != v || m180 != (v >> 31)) {
-        m17c = v;
-        m180 = v >> 31;
+    long long v = *a;
+    if (*(long long*)&m17c != v) {
+        *(long long*)&m17c = v;
         if (m184 >= 0) {
             void* pL = ((void* (__thiscall*)(void*))VS(m20, 0x20))(m20);
             ((void (__thiscall*)(void*, int))VS(pL, 0x1c))(pL, m184);
@@ -2008,14 +2026,14 @@ int CAbil::FUN_00a93ee0(int id, int* a, int count)
             if (((char*)&words)[9] == 0x0f) {
                 void* q = ((void* (__thiscall*)(void*))VS(m20, 0x30))(m20);
                 void* r = ((void* (__thiscall*)(void*))VS(q, 0x14))(q);
-                ((char*)&words)[8] = ((char  (__thiscall*)(void*, char, unsigned, unsigned))
-                        VS(r, 0x24))(r, ((char*)&words)[8], words.w[0], words.w[1]);
+                ((char*)&words)[8] = ((char  (__thiscall*)(void*, unsigned, unsigned, unsigned char))
+                        VS(r, 0x24))(r, words.w[0], words.w[1], ((unsigned char*)&words)[8]);
             }
             char ok = ((char (__thiscall*)(void*, void*, void*, int*))
                        VS(pL, 0x18))(pL, (char*)this - 4, &words, &m184);
             if (!ok) {
-                ((void (__thiscall*)(void*, char, void*))
-                 VS(pL, 0x10))(pL, ((char*)&words)[8], &m188);
+                ((void (__thiscall*)(void*, unsigned char, void*))
+                 VS(pL, 0x10))(pL, ((unsigned char*)&words)[8], &m188);
                 m18c = ((char*)&words)[8];
                 m184 = -1;
             }
@@ -2061,11 +2079,10 @@ int __cdecl FUN_00a940e0(void* a, void* b, void* c, void* d)
 void CAbil::FUN_00a94130(int p)
 {
     double zero = 0.0;
-    unsigned f;
     if (p == 0
-        || *(u16_s00a9_3cf0*)((char*)m1c + 0x78) == 0
-        || ((f = *(u32_s00a9_3cf0*)((char*)m1c + 8)), (f >> 2) & 1)
-        || ((f >> 10) & 1)) {
+        || *(u16_s00a9_3cf0*)((char*)m1c + 0x78) <= 0
+        || AbilFlag_s00a9_3cf0(m1c, 2)
+        || AbilFlag_s00a9_3cf0(m1c, 10)) {
 
         if (m0c == 0 || m0d != 0) {
             m0d = 0;
@@ -3608,7 +3625,10 @@ void __cdecl FUN_00a9b120(const void* a1, const float* a2, const float* a3, floa
     float vy = a2[1];
     float vz = a2[2];
     float num = a3[1] * vx - a3[0] * vy;
-    float len = (float)sqrt((double)vx * vx + (double)vy * vy + (double)vz * vz);
+    double s = (double)vx * vx;
+    s = s + (double)vz * vz;
+    s = s + (double)vy * vy;
+    float len = (float)sqrt(s);
     if (len > 0.0f)
         num = num / len;
 
@@ -3744,13 +3764,9 @@ void cField::SetObject(cField* n)
         if (old != 0) {
             void* vt = *(void**)old;
             (*(void (__thiscall**)(void*))((char*)vt + 0x38))(old);
-            m_248->m_24c = 1;
-            return;
         }
-        n->m_24c = 1;
-        return;
     }
-    old->m_24c = 1;
+    m_248->m_24c = 1;
 }
 
 // @ 0x00a9c710
