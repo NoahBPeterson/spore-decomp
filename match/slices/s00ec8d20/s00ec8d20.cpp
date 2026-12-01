@@ -7,6 +7,32 @@
 struct Ctx;
 struct Pair { int key; int val; };
 
+
+// ------------------------------------------------------------------ 0x00ec8f40 owner
+// The drained object: pending count at +0x22a, the float reset at +0x22f, the flag at +0x231.
+struct QueueItem;
+struct QueueOwner {
+    QueueOwner();
+    unsigned mPad00[0x8a8 / 4];
+    int   mPending;                       // +0x8a8
+    unsigned mPad8ac[0x10 / 4];
+    float mIdle;                          // +0x8bc
+    unsigned mPad8c0;
+    unsigned char mReady;                 // +0x8c4
+    QueueItem* __thiscall Pop(int flag);  // 0x0081b750
+    void __thiscall Done(int flag);       // 0x0081b7d0
+};
+// queue items: vtable slot 0 is started, slot 1 is finished
+struct QueueItem {
+    QueueItem();
+    virtual void Start();
+    virtual void Finish();
+};
+// object at 0x016c759c that FUN_00aea5d0 appends to
+struct ObjectQueue {
+    void __thiscall Append2(QueueItem** slot, QueueItem** val);   // 0x00aea5d0
+};
+extern ObjectQueue g_ObjectQueue;  // 0x016c759c
 // ------------------------------------------------------------------ globals
 extern "C" char g_13f09b4[];  // Allocator name "Simulator"
 extern "C" char g_13ebb38[];  // Allocator source file
@@ -163,32 +189,28 @@ void Vec32::Resize(unsigned n)
 
 // ------------------------------------------------------------------ 0x00ec8f40
 // @ 0x00ec8f40
-void FUN_00ec8f40(int* p)
+void FUN_00ec8f40(QueueOwner* self)
 {
-    int n = p[0x22a];
-    for (;;) {
-        if (n < 1)
-            return;
-        int* obj = (int*)FUN_0081b750(0);
-        if (obj)
-            ((void(__thiscall*)(void*))obj[0])(obj);
+    while (self->mPending > 0) {
+        QueueItem* item = self->Pop(0);
+        if (item)
+            item->Start();
         if (g_16c75a0 < g_16c75a4) {
-            int* nxt = g_16c75a0 + 1;
-            if (g_16c75a0) {
-                *g_16c75a0 = (int)obj;
-                g_16c75a0 = nxt;
-                if (obj)
-                    ((void(__thiscall*)(void*))obj[0])(obj);
+            int** slot = (int**)g_16c75a0;
+            g_16c75a0 = (int*)(slot + 1);
+            if (slot) {
+                *slot = (int*)item;
+                if (item)
+                    item->Start();
             }
         } else {
-            FUN_00aea5d0(g_16c75a0, &obj);
+            FUN_00aea5d0(g_16c75a0, &item);
         }
-        if (obj)
-            ((void(__thiscall*)(void*))((int*)obj[0])[1])(obj);
-        FUN_0081b7d0(0);
-        p[0x22f] = 0;
-        *(char*)(p + 0x231) = 1;
-        n = p[0x22a];
+        if (item)
+            item->Finish();
+        self->Done(0);
+        self->mIdle = 0.0f;
+        self->mReady = 1;
     }
 }
 

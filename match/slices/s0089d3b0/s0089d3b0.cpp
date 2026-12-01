@@ -286,7 +286,8 @@ Typesetter::Typesetter(void* allocator) : mpCoreAllocator(0)
     mLayoutSettings = gDefaultLayoutSettings;
     mpFontServer = 0;
     mTextStyleArray.Init();
-    mTextStyleArray.resize(1);
+    StyleVec* styles = &mTextStyleArray;
+    styles->resize(1);
     mpCurrentTextStyle = 0;
     mfLayoutWidth = 0.0f;
     mfLayoutX = 0.0f;
