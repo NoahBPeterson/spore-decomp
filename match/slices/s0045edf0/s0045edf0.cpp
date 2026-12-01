@@ -14,6 +14,12 @@ struct FixedAlloc {
     uint32_t mOverflowAllocator;  // +0xc (empty eastl::allocator, padded)
     char*    mpPoolBegin;         // +0x10
 
+    FixedAlloc& operator=(const FixedAlloc& other)
+    {
+        mpPoolBegin = other.mpPoolBegin;
+        return *this;
+    }
+
     void* allocate(unsigned int n)
     {
         return EaAlloc(n, "Editor", 0, 0,
@@ -59,6 +65,7 @@ struct StrBuf {
     void  appendFill(unsigned int n, char c);                   // 0x45efa0
     void  resize(unsigned int n);                               // 0x45ebd0
     void  DeallocateSelf();                                     // 0x429300
+    void  RangeInitialize_0047d390(const char* first, const char* last);
 
     StrBuf& operator=(const StrBuf& o)
     {
@@ -138,6 +145,16 @@ void StrBuf::reallocate(unsigned int n)
         cap = pNewBegin + n;
     }
     return;
+}
+
+// @ 0x0045f240
+StrBuf::StrBuf(const StrBuf& other)
+{
+    begin = 0;
+    end = 0;
+    cap = 0;
+    mAllocator = other.mAllocator;
+    RangeInitialize_0047d390(other.begin, other.end);
 }
 
 // =====================================================================
