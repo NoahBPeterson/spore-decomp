@@ -854,36 +854,43 @@ void IMEProxyS::StartComposition()
     if (mpWinComposition != 0)
         return;
     void* window = ((FPR0)VTOBJ(mpWinMgr)[4 / 4])(mpWinMgr);
-    void* caller = FUN_009512c0();
-    void* mem = FUN_009512d0(0x6c0, 8, g_name_mpWinComposition, caller);
-    void* obj;
-    if (mem) {
-        obj = ((IMECompositionCtorStub*)mem)->Construct();
-    } else {
-        obj = 0;
+    if (mpWinComposition == 0) {
+        void* caller = FUN_009512c0();
+        void* mem = FUN_009512d0(0x6c0, 8, g_name_mpWinComposition, caller);
+        void* obj;
+        if (mem) {
+            obj = ((IMECompositionCtorStub*)mem)->Construct();
+        } else {
+            obj = 0;
+        }
+        ((AutoRefAssign*)((char*)this + 0x30))->Assign(obj);
+        void* comp = mpWinComposition;
+        ((FVI)VTOBJ((char*)comp + 4)[0x50 / 4])((char*)comp + 4, (int)0x7a7c0bb);
+        if (mpWinComposition == 0)
+            return;
     }
-    ((AutoRefAssign*)((char*)this + 0x30))->Assign(obj);
-    void* comp = mpWinComposition;
-    ((FVI)VTOBJ((char*)comp + 4)[0x50 / 4])((char*)comp + 4, (int)0x7a7c0bb);
-    if (mpWinComposition == 0)
-        return;
     SetupDefaultFonts();
-    void* win = (char*)mpWinComposition + 4;
-    ((FVP)VTOBJ(window)[0xd8 / 4])(window, win);
-    ((FVP)VTOBJ(window)[0xe8 / 4])(window, win);
+    ((FVP)VTOBJ(window)[0xd8 / 4])(window,
+        mpWinComposition ? (char*)mpWinComposition + 4 : 0);
+    ((FVP)VTOBJ(window)[0xe8 / 4])(window,
+        mpWinComposition ? (char*)mpWinComposition + 4 : 0);
     if (mPtX != 0x7fffffff) {
         struct Rect { float l, t, r, b; } rc;
         rc.l = (float)mPtX;
         rc.t = (float)mPtY;
         rc.r = (float)mPtX + g_compDx;
         rc.b = (float)mPtY + g_compDy;
-        ((void(__thiscall*)(void*, void*))VTOBJ((char*)mpWinComposition + 4)[0x6c / 4])(
-            (char*)mpWinComposition + 4, &rc);
+        char* base = (char*)mpWinComposition;
+        base += 4;
+        void** vt = *(void***)base;
+        ((void(__thiscall*)(void*, void*))vt[0x6c / 4])(base, &rc);
     }
     ((void(__thiscall*)(void*, int, int))VTOBJ((char*)mpWinComposition + 4)[0x7c / 4])(
         (char*)mpWinComposition + 4, 4, 0);
     ((IMECompositionInit_s007f_42e0*)mpWinComposition)->Init(mpMessageServer);
+
 }
+
 
 // @ 0x007f5220
 bool IMEProxyS::HandleMessage(uint32_t msgId, void* param)

@@ -11,6 +11,7 @@ extern "C" char g_13eb394[];
 extern "C" char FUN_00623f40[];
 extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
+extern "C" char g_148d5c0[];
 extern "C" char g_148d5c4[];
 extern "C" char g_148d5d4[];
 extern "C" char g_148d5dc[];
@@ -382,7 +383,7 @@ bool cOnlineTab::FUN_00f46920(void* p) {
     void* srv = FUN_0067dcc0();
     mpHandler = srv;
     mHandlerArg0 = cb;
-    mHandlerArg1 = (void*)0x148d5c0;
+    mHandlerArg1 = (void*)g_148d5c0;
     mHandlerArg2 = 1;
     mHandlerArg3 = 0;
     if (srv && cb)
@@ -394,11 +395,11 @@ bool cOnlineTab::FUN_00f46920(void* p) {
         mpFrame74 = p;
         if (prev) (*(FnP)Vslot(prev, 4))(prev);
     }
-    if (!mpFrame74) return false;
-
-    FrameAt(this, 0x10)->FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
-    (*(FnPv)Vslot(p, 0x104))(p, this);
-    if (FrameAt(this, 0x10)->FUN_009979f0(p, 0x451a4c0)) {
+    if (mpFrame74) {
+        FrameAt(this, 0x10)->FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
+        (*(FnPv)Vslot(p, 0x104))(p, this);
+        if (!FrameAt(this, 0x10)->FUN_009979f0(p, 0x451a4c0))
+            return false;
         void* fr = FrameAt(this, 0x10)->FUN_00996d40((unsigned int)g_15b0544);
         void* q = fr ? (char*)fr + 4 : 0;
         void* prev2 = mpFrame78;
@@ -407,8 +408,9 @@ bool cOnlineTab::FUN_00f46920(void* p) {
             mpFrame78 = q;
             if (prev2) (*(FnP)Vslot(prev2, 4))(prev2);
         }
+        return mpFrame78 != 0;
     }
-    return mpFrame78 != 0;
+    return false;
 }
 
 // @ 0x00F46A40

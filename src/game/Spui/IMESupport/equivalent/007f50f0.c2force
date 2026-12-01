@@ -1,0 +1,2 @@
+# 0x007f50f0: c2's choices that make cl 15.00 build retail's bytes from IMESupport.cpp (tools/c2force/c2force.py)
+order ?StartComposition@IMEProxyS@@QAEXXZ 9 10 < 6
