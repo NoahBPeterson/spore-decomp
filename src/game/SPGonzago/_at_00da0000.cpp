@@ -1095,14 +1095,13 @@ void FUN_00da7c30(Creature* p)
 // @ 0x00da7cc0
 void IdleBlock::PickNewActivity()
 {
-    Creature* c = mpCreature14;
     i32 a = 0;
     i32 b;
-    if (c->FUN_00c0b770() != 0) {
+    if (mpCreature14->FUN_00c0b770() != 0) {
         b = g_MathRandom.RandomUint32Uniform(3) + 0x2c39001;
         a = g_MathRandom.RandomUint32Uniform(2) + 2;
-        if (c->FUN_00c22a70() != 0) {
-            void* t = c->FUN_00c22dc0();
+        if (mpCreature14->FUN_00c22a70() != 0) {
+            void* t = mpCreature14->FUN_00c22dc0();
             if (t != 0) {
                 Obj9cec0* u = (Obj9cec0*)FUN_00c9cec0(t);
                 if (u->mField28 != 0) {

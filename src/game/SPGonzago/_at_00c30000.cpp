@@ -1212,15 +1212,15 @@ void cGameBundleGroundContainer::Dtor2c()
 // @ 0x00c366c0
 bool cGameBundleGroundContainer::Write(void* stream)
 {
-    uint32_t key = 0xeef202b7;
     StreamWrite* w = ((CastTarget*)stream)->GetStream();
+    uint32_t key = 0xeef202b7;
     uint32_t sink = w->Slot18();
     FUN_0093aa70((void*)sink, &key, 1, 0);
     bool r = ((GroundBase*)mSpatial)->WriteObj((uint32_t)stream);
-    uint32_t zero = 0;
     StreamWrite* w2 = ((CastTarget*)stream)->GetStream();
+    key = 0;
     uint32_t sink2 = w2->Slot18();
-    FUN_0093aa70((void*)sink2, &zero, 1, 0);
+    FUN_0093aa70((void*)sink2, &key, 1, 0);
     return r;
 }
 
@@ -1683,22 +1683,21 @@ void* C3eac0::f(void* other_)
     char* other = (char*)other_;
     *(int*)(self + 0x108) = *(int*)(other + 0x108);
     *(int*)(self + 0x10c) = *(int*)(other + 0x10c);
-    *(int*)(self + 0x110) = *(int*)(other + 0x110);
-
-    int* src = (int*)(other + 0x114);
-    int* dst = (int*)(self + 0x114);
-    for (int i = 0x22; i != 0; i--) *dst++ = *src++;
+    char* sSub = *(char**)(self + 0x34);
+    *(volatile int*)(self + 0x110) = *(int*)(other + 0x110);
+    memcpy(self + 0x114, other + 0x114, 0x22 * 4);
 
     char* oSub = *(char**)(other + 0x34);
-    char* sSub = *(char**)(self + 0x34);
+    char* oBase = other + 0x34;
+    char* sBase = self + 0x34;
     typedef void* (__thiscall* G)(void*);
     typedef void  (__thiscall* S)(void*, void*);
-    void* a = ((G)(*(void**)(oSub + 0x2c)))(other + 0x34);
-    ((S)(*(void**)(sSub + 0x38)))(self + 0x34, a);
+    void* a = ((G)(*(void**)(oSub + 0x2c)))(oBase);
+    ((S)(*(void**)(sSub + 0x38)))(sBase, a);
     oSub = *(char**)(other + 0x34);
     sSub = *(char**)(self + 0x34);
-    void* b = ((G)(*(void**)(oSub + 0x30)))(other + 0x34);
-    ((S)(*(void**)(sSub + 0x3c)))(self + 0x34, b);
+    void* b = ((G)(*(void**)(oSub + 0x30)))(oBase);
+    ((S)(*(void**)(sSub + 0x3c)))(sBase, b);
     return self;
 }
 
