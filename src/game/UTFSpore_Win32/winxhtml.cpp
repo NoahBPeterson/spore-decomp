@@ -543,21 +543,21 @@ u8 __fastcall WinXHTML_DoMessage(char* self, int, char* msg)
         FUN_00950bb0(msg);
         return 0;
     }
-    float nv;
+    float nv, nh;
     char* a = (char*)ld32(self, 0xa88c);
     if (a) nv = (float)(*(i32(__fastcall**)(char*))(*(u32*)a + 0x28))(a);
     else   nv = 0.0f;
-    float nh;
     char* b = (char*)ld32(self, 0xa8a0);
     if (b) nh = (float)(*(i32(__fastcall**)(char*))(*(u32*)b + 0x28))(b);
     else   nh = 0.0f;
-
     if (nv != ldf(self, 0xa8b4) || nh != ldf(self, 0xa8b8)) {
         char* sb = (char*)ld32(self, 0xa888);
+        u32* vt64 = *(u32**)sb + 0x19;
+        void* fn = (void*)vt64[0];
         stf(self, 0xa8b4, nv);
         stf(self, 0xa8b8, nh);
         // +0x64: thiscall, takes -nv and -nh pushed as two floats.
-        (*(void(__fastcall**)(char*, int, float, float))(*(u32*)sb + 0x64))(sb, 0, -nv, -nh);
+        ((void(__fastcall*)(char*, int, float, float))fn)(sb, 0, -nv, -nh);
         char* win = self + 4;
         (*(void(__fastcall**)(char*))(*(u32*)win + 0x90))(win);
     }
@@ -1140,12 +1140,14 @@ bool EA::UTFWinExtras::WinXHTML::Shutdown()
 void EA::UTFWinExtras::WinXHTML::CalculateVisibleArea()
 {
     char* self = (char*)this;
+    float minX = 0.0f;
+    float minY = 0.0f;
     float w = *(float*)(self + 0x90) - *(float*)(self + 0x88);
     float h = *(float*)(self + 0x94) - *(float*)(self + 0x8c);
-    *(float*)(self + 0xa878) = 0.0f;
-    *(float*)(self + 0xa87c) = 0.0f;
     *(float*)(self + 0xa880) = w;
+    *(float*)(self + 0xa878) = minX;
     *(float*)(self + 0xa884) = h;
+    *(float*)(self + 0xa87c) = minY;
     void* sb0 = *(void**)(self + 0xa8a0);
     if (sb0 != 0) {
         void* iface = VF(sb0, 0x10, void*(__thiscall*)(void*))(sb0);

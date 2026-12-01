@@ -1,12 +1,11 @@
-009dc760  50  register allocation (dst in callee-saved vs scratch); x87 copy sequence otherwise identical
-009dc7a0  160 fixed st0/x87-state float-rounding on the clamp path (21/26 inputs agree); size 197 vs 187
-009dc860  197 upper-bound search: original uses SSE scalar compare (cvtsi2ss/comiss) but /arch:SSE+/fp:precise emits x87
-009dc930  724 3-component Hermite evaluator: stale-eax return (void fn) + SSE compare/branch layout differ
-009dcc90  196 upper-bound search: SSE scalar compare vs x87 (semantically equivalent)
-009dcd60  760 1-component Hermite evaluator (stride 0x58): stale-eax return + SSE compare/branch layout differ
-009dd100  191 upper-bound search: SSE scalar compare vs x87 (semantically equivalent)
-009dd1d0  647 1-component Hermite evaluator (stride 0x1c): stale-eax return + SSE compare/branch layout differ
-009dd480  172 SSE scalar compare/div (movss/comiss/subss/divss) vs x87; size 177 vs 176
-009dd530  108 rep-movsd tail-copy form not reproduced by dword-loop source
-009dd5b0  124 rep-movsd tail-copy form not reproduced; size 138 vs 123
-009dd630  85  register allocation (dst kept in callee-saved esi vs original scratch edx)
+009dc7a0  other: fixed st0/x87-state float-rounding on the clamp path (21/26 inputs agree); size 197 vs 187
+009dc860  schedule: `/fp:fast` is needed for this family (retail's SSE `cvtsi2ss/comiss/ja` probe; without it cl emits x87 `fild/fcompi`) — the slice's manifest note is that flag set, but the three Sample rows keep the non-`/fp:fast` flags they match under. With `/fp:fast` the probes, the `lea edi,[ecx-3]` walk test and the `inc/jmp`, `add 2/jmp`, `add 3/jmp` arms match. Still differs: (a) retail pushes edi before `jl <walk>` and falls through to the walk (ours emits `jl` over `push edi`); (b) retail pushes di before `cmp ecx,4` and keeps `t` in xmm0 (ours pushes edi after the guard and reloads `t` from x87); (c) `out` stays in edx across `pop esi` in retail, ours reloads it from `[esp+8]`; (d) tail arm `out[1]` then `out[0]`, `out[0]=0` via `xor ecx,ecx`; (e) retail keeps `n` in ecx (`mov ecx,edx; shr ecx,0x1f; add ecx,edx`) and `i` in eax
+009dc930  other: 3-component Hermite evaluator: stale-eax return (void fn) + SSE compare/branch layout differ
+009dcc90  schedule: same source as 009dc860 with stride 0x58; see that note (probes and arms exact under /fp:fast, walk layout/push placement/tail registers differ)
+009dcd60  other: 1-component Hermite evaluator (stride 0x58): stale-eax return + SSE compare/branch layout differ
+009dd100  schedule: same source as 009dc860 with stride 0x1c; see that note (probes and arms exact under /fp:fast, walk layout/push placement/tail registers differ)
+009dd1d0  other: 1-component Hermite evaluator (stride 0x1c): stale-eax return + SSE compare/branch layout differ
+009dd480  regalloc: probe loop now matches retail (`mov esi,[ecx]; xor edx,edx; xor eax,eax; test esi,esi; je`; `movss xmm0,[esp+8]`; `comiss xmm0,[edi]; jb`; `mov edx,eax; inc eax; add edi,0xa4; cmp eax,esi; jne`) when the break is `!(t >= *p)`; the steady-state fraction is `subss/subss/divss` into `[esp+8]` + `fld`, which plain `/fp:fast` float division also gives. Still differs: retail keeps the count in esi and the key cursor in edi (ours keeps the count in edx and reloads the base from `[ecx+4]` because `[ecx]` is re-read), and retail's `i==n` arm is `imul edx,edx,0xa4; cmp eax,esi; jne` inside the outer tail
+009dd530  other: `memcpy(dst+0x14, first+0x14, 0x30)` gives retail's `mov ecx,0xc; rep movsd` exactly and the field order `[dst+4], [dst], +8, +0xc, +0x10` is right; differs at entry: retail keeps `first` spilled (`mov ecx,[esp+8]`, re-read/re-stored through `[esp+0x14]` in the loop) and `dst` in ebx, ours keeps `first` in a callee-saved reg and reloads `dstEnd`; c2force forced regs/spill leaves bdiff 48 (refused `dstEnd -> eax`, conflicting `dst` votes)
+009dd5b0  other: same as 009dd530 with stride 0x58 (`memcpy(dst+0x18, first+0x18, 0x40)` => `mov ecx,0x10; rep movsd`, four float fields before it)
+009dd630  regalloc: same shape (calls/stores/branches alike) but ours keeps the loop cursor in eax/edi and spills `dstEnd`; retail keeps `dst` as an argument slot (`[esp+0x10]`), the end pointer in edx, the cursor in ecx re-stored to `[esp+0xc]` each round, and copies `+8..+0x18` through esi
