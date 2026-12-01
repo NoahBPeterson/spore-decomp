@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+#include "EA/Audio/System.h"
+using EA::Audio::System;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_mixvoices;     // 0x16e8174
@@ -15,12 +17,6 @@ struct System;
 extern "C" void* g_mixvoices;     // 0x16e8174
 extern "C" int g_numChannels;     // 0x15bfe38
 extern "C" uint8_t g_numOutputs;  // 0x16e8079
-class System {
-public:
-    uint8_t pad00[0x14];
-    void* Alloc(int size, const char* name, int align, int flags); // 0x112c820
-    void  Free(void* p, int flags);                                // 0x112c850
-};
 struct MixVoice {            // 0x5c bytes
     uint8_t state;           // +0x00
     uint8_t b01;             // +0x01

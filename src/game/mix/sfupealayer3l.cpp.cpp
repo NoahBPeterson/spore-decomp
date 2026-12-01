@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+#include "EA/Audio/System.h"
+using EA::Audio::System;
 
 // ---- items of slice s01141a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SndFilter;
@@ -51,12 +53,6 @@ struct Codec {               // decoder instance (this = Dec19::codec)
     void FUN_01156d70(void* p, int n, void* q);    // 0x1156d70
     void FUN_01157410();                           // 0x1157410
     void FUN_01157430();                           // 0x1157430
-};
-class System {
-public:
-    uint8_t pad00[0x14];
-    void* Alloc(int size, const char* name, int align, int flags); // 0x112c820
-    void  Free(void* p, int flags);                                // 0x112c850
 };
 void* FUN_011402c0(int);                           // 0x11402c0
 void  FUN_0116bda0(void);                          // 0x116bda0
