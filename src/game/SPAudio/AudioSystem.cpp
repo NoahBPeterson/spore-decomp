@@ -82,6 +82,7 @@ struct Mutex {
     void Unlock();          // 0x922270 (EA::Thread::Mutex::Unlock)
     int  GetLocation();
 };
+struct ScopedLock3 { Mutex* volatile m; ScopedLock3(Mutex* mm, void* tag) : m(mm) { mm->Lock(tag); } ~ScopedLock3() { m->Unlock(); } };
 struct ScopedLock {
     Mutex* volatile m;
     ScopedLock(Mutex* mm, void* tag) : m(mm) { m->Lock(tag); }
@@ -315,8 +316,8 @@ struct RCSub {                              // refcounted base at +4 of a shared
     volatile long rc;
     void Release()
     {
-        long n = _InterlockedExchangeAdd(&rc, -1);
-        if (--n == 0) {
+        long n = _InterlockedDecrement(&rc);
+        if (n == 0) {
             _InterlockedExchange(&rc, 1);
             if (this)
                 this->Del(1);
@@ -1131,6 +1132,7 @@ struct ZoneVec {
     void push_back(const Zone_s00a2_a020* v);
     void DoInsertValue(u8* pos, const Zone_s00a2_a020* val);   // 0x00a27b90
 };
+struct BucketNode { u32 pad[8]; BucketNode* next; void* sub; };
 struct RBTreeStub { void DoNukeSubtree(void*); };   // 0x009a9600
 void* ARCopy(void* a, void* b, void* c);   // 0x00a22730
 // ---- items of slice s00a2a020 end
@@ -4335,12 +4337,12 @@ struct FixedHashTable
 struct PHTable_s00a2_f660 : FixedHashTable
 {
 	char pad34[0x438 - 0x34];
-	PHTable_s00a2_f660(const AllocTag&, const AllocTag&);
+	PHTable_s00a2_f660(const TagA&, const TagB&);
 	~PHTable_s00a2_f660();
 };
-PHTable_s00a2_f660::PHTable_s00a2_f660(const AllocTag& h, const AllocTag& e)
+PHTable_s00a2_f660::PHTable_s00a2_f660(const TagA& h, const TagB& e)
 {
-	((void(__thiscall*)(PHTable_s00a2_f660*, const AllocTag*, const AllocTag*))FUN_00a144c0)(this, &h, &e);
+	((void(__thiscall*)(PHTable_s00a2_f660*, const TagA*, const TagB*))FUN_00a144c0)(this, &h, &e);
 }
 PHTable_s00a2_f660::~PHTable_s00a2_f660()
 {
@@ -4350,12 +4352,12 @@ PHTable_s00a2_f660::~PHTable_s00a2_f660()
 struct RegTable : FixedHashTable
 {
 	char pad34[0x820 - 0x34];
-	RegTable(const AllocTag&, const AllocTag&);
+	RegTable(const TagA&, const TagB&);
 	~RegTable();
 };
-RegTable::RegTable(const AllocTag& h, const AllocTag& e)
+RegTable::RegTable(const TagA& h, const TagB& e)
 {
-	((void(__thiscall*)(RegTable*, const AllocTag*, const AllocTag*))FUN_00a2a870)(this, &h, &e);
+	((void(__thiscall*)(RegTable*, const TagA*, const TagB*))FUN_00a2a870)(this, &h, &e);
 }
 RegTable::~RegTable()
 {
@@ -4364,12 +4366,12 @@ RegTable::~RegTable()
 }
 struct PlugTable : FixedHashTable
 {
-	PlugTable(const AllocTag&, const AllocTag&);
+	PlugTable(const TagA&, const TagB&);
 	~PlugTable();
 };
-PlugTable::PlugTable(const AllocTag& h, const AllocTag& e)
+PlugTable::PlugTable(const TagA& h, const TagB& e)
 {
-	((void(__thiscall*)(PlugTable*, const AllocTag*, const AllocTag*))FUN_00a2a970)(this, &h, &e);
+	((void(__thiscall*)(PlugTable*, const TagA*, const TagB*))FUN_00a2a970)(this, &h, &e);
 }
 PlugTable::~PlugTable()
 {
@@ -4695,7 +4697,7 @@ bool Sys::Shutdown()
     *(char*)((char*)this + 0x94) = 0;
     int n;
     {
-        ScopedLock guard(m, (void*)0x1452970);
+        ScopedLock guard(m, (void*)g_1452970);
         ((Sub214*)((char*)this + 0x214))->Release();
         ((Sub214*)((char*)this + 0x264))->Release();
         ((Sub214*)((char*)this + 0x304))->Release();
@@ -4710,10 +4712,10 @@ bool Sys::Shutdown()
                 m->Unlock();
             } while (--k != 0);
         }
-        ((Sub20*)((char*)this + 0x20))->F((void*)0x1452970, 0);
+        ((Sub20*)((char*)this + 0x20))->F((void*)g_1452970, 0);
         if (n > 0) {
             do {
-                m->Lock((void*)0x1452970);
+                m->Lock((void*)g_1452970);
             } while (--n != 0);
         }
     }
@@ -4807,27 +4809,22 @@ void Sys::Flush()
 {
     if (g_166d9fc == 0)
         return;
-    char c = *(char*)((char*)this + 0x3f4);
-    while (c != 0) {
+    while (*(volatile unsigned char*)((char*)this + 0x3f4)) {
         int t = 0;
         ThreadSleep(&t);
-        c = *(char*)((char*)this + 0x3f4);
     }
     int seq;
     {
-        ScopedLock guard((Mutex*)((char*)this + 0xb8), (void*)0x1452970);
-        *(char*)((char*)this + 0x3f4) = 1;
+        ScopedLock3 guard((Mutex*)((char*)this + 0xb8), (void*)g_1452970);
+        *(volatile unsigned char*)((char*)this + 0x3f4) = 1;
         ((Sub264*)((char*)this + 0x264))->F((char*)this + 0x214);
-        seq = *(int*)((char*)this + 0x3f8);
+        seq = *(volatile int*)((char*)this + 0x3f8);
     }
-    int cur = *(int*)((char*)this + 0x3f8);
-    while (seq == cur) {
+    while (seq == *(volatile int*)((char*)this + 0x3f8)) {
         int t = 0;
         ThreadSleep(&t);
-        cur = *(int*)((char*)this + 0x3f8);
     }
 }
-
 // @ 0x00a20cd0
 unsigned int __stdcall HashString(const void* s)
 {
@@ -5851,6 +5848,7 @@ bool __stdcall LoadShared(IStream_* stream, Item* item, int, int)
     if (!ok) {
         item->data = 0;
         item->size = 0;
+        _ReadWriteBarrier();
         SharedBlock* old = item->mShared.p;
         if (old) {
             item->mShared.p = 0;
@@ -7109,14 +7107,10 @@ InsertRes* KTable::Insert(InsertRes* out, const Key4* k, int)
     uint32_t h = k->a ^ k->c;
     uint32_t idx = h % mnBuckets;
     KNode** bucket = &mpBuckets[idx];
-    for (KNode* n = mpBuckets[idx]; n; n = n->next) {
-        if (k->a == n->key.a && k->b == n->key.b && k->c == n->key.c) {
-            out->node = n;
-            out->inserted = false;
-            out->bucket = bucket;
-            return out;
-        }
-    }
+    KNode* n = mpBuckets[idx];
+    while (n != 0 && !(k->a == n->key.a && k->b == n->key.b && k->c == n->key.c))
+        n = n->next;
+    if (n == 0) {
     RehashRes r;
     mPolicy.GetRehashRequired(&r, mnBuckets, mnElements, 1);
     KNode* nn = (KNode*)eaNew(0x14, "EASTL", 0, 0, EASTL_FILE, 0xd1);
@@ -7131,12 +7125,17 @@ InsertRes* KTable::Insert(InsertRes* out, const Key4* k, int)
     nn->next = mpBuckets[idx];
     mpBuckets[idx] = nn;
     mnElements++;
-    out->node = nn;
-    out->inserted = true;
-    out->bucket = &mpBuckets[idx];
+    InsertRes* __restrict o = out;
+    o->node = nn;
+    o->bucket = &mpBuckets[idx];
+    o->inserted = true;
+        return out;
+    }
+    out->node = n;
+    out->inserted = false;
+    out->bucket = bucket;
     return out;
 }
-
 // @ 0x00a26f30
 void ResTable::DoFreeNodes(ResNode** buckets, uint32_t n)
 {
@@ -8588,31 +8587,31 @@ int* SmallStubs::VecIntInsert(int* param_2, int* param_3)
 void SmallStubs::DestroyBuckets(int param_2, u32 param_3)
 {
     for (u32 i = 0; i < param_3; i++) {
-        void* puVar1 = *(void**)(param_2 + i * 4);
-        while (puVar1) {
-            void* puVar4 = puVar1;
-            puVar1 = *(void**)((char*)puVar4 + 0x24);
-            void* puVar3 = *(void**)((char*)puVar4 + 0x14);
+        void* puVar4 = *(void**)(param_2 + i * 4);
+        while (puVar4) {
+            void* puVar1 = puVar4;
+            puVar4 = *(void**)((char*)puVar1 + 0x24);
+            RBTreeStub* stub = (RBTreeStub*)((char*)puVar1 + 8);
+            void* puVar3 = *(void**)((char*)puVar1 + 0x14);
             while (puVar3) {
-                ((RBTreeStub*)((char*)puVar4 + 8))->DoNukeSubtree(*(void**)puVar3);
+                stub->DoNukeSubtree(*(void**)puVar3);
                 void* next = *(void**)((char*)puVar3 + 4);
                 operator_delete__(puVar3);
                 puVar3 = next;
             }
-            if (puVar4 != *(void**)((char*)this + 0x30)) {
-                if (puVar4 < *(void**)((char*)this + 0x24) ||
-                    *(void**)((char*)this + 0x28) <= puVar4) {
-                    operator_delete__(puVar4);
+            if (puVar1 != *(void**)((char*)this + 0x30)) {
+                if (puVar1 < *(void**)((char*)this + 0x24) ||
+                    puVar1 >= *(void**)((char*)this + 0x28)) {
+                    operator_delete__(puVar1);
                 } else {
-                    *(void**)puVar4 = *(void**)((char*)this + 0x1c);
-                    *(void**)((char*)this + 0x1c) = puVar4;
+                    *(void**)puVar1 = *(void**)((char*)this + 0x1c);
+                    *(void**)((char*)this + 0x1c) = puVar1;
                 }
             }
         }
         *(void**)(param_2 + i * 4) = 0;
     }
 }
-
 // @ 0x00a2ae90
 // an element's AutoRefCount member (+0x10) destroyed in place: Release through the member's address
 static inline void ReleaseRef_a2ae90(void** ref)
@@ -9848,7 +9847,7 @@ void* AudioSystem::FUN_00a2e4c0(void* p)
 {
     RDD* self = (RDD*)this;
     ProfileTimer local((void*)((char*)this + 0x5c));
-    self->mMutex.Lock((void*)0x1452970);
+    self->mMutex.Lock((void*)g_1452970);
     {
         long long e = local.sw.GetElapsedTimeFloat();
         self->mfAccum = (float)e * local.sw.mfCyclesToUnitsCoefficient + self->mfAccum;
@@ -10198,9 +10197,9 @@ u32 Submix_s00a2_f660::LoadFromResman(const char* resName, u32 flags, u32 extra)
 // @ 0x00a2f960
 Submix_s00a2_f660::Submix_s00a2_f660()
 : mId(0), mSendId(0), mbAddedToTick(0)
-	, mPrimitives(AllocTag(), AllocTag())
-	, mRegisters(AllocTag(), AllocTag())
-	, mSendPlugins(AllocTag(), AllocTag())
+	, mPrimitives(TagA(), TagB())
+	, mRegisters(TagA(), TagB())
+	, mSendPlugins(TagA(), TagB())
 {
 }
 

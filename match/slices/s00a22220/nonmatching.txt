@@ -1,5 +1,4 @@
 00a22370  131  HTable20::Rehash: complete; same bucket-array reload difference
 00a22410  63  SList::merge (intrusive_list<Sound>): complete; this spilled to stack and iterator temps built in place in original
 00a228d0  65  worker thread loop: complete; esi/edi register swap and one vtable load hoist differ
-00a22b90  66  LoadShared: complete; inline Release uses dec vs add -1 and register order
 00a232a0  689  regalloc: PickNearest. Reversing the test to `if (!(d <= best))` drops the x87 `fxch` and reproduces retail's `fst [esp+0x20]; fld [esp+0x10]; fcompi st(1)`, but then `best` lives in a different slot than retail's (retail at [esp+0xc] just above the return-address push, ours at [esp+0x1c] below the callee-saved area) and retail opens with `push ecx` to reserve it. What is left: retail checks the active flag as `if (onlyActive && flag) skip;` (test bl; je body, the `||` invert shape also matches) and its early/else split is one block; ours has an equivalent but longer spill layout. Tried: d > best (fxch), !(d <= best), onlyActive && ... inverted condition, best declared first/last.
