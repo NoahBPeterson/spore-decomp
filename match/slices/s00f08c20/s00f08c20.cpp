@@ -116,6 +116,14 @@ struct NodeAlloc {
     void alloc(void* out, uint a, uint b, int c);         // 0xf0921440
 };
 
+// The 0x10-byte node insert() allocates; its first dword is the key.
+struct Node {
+    int   key;               // +0x00
+    int   first;             // +0x04
+    int   second;            // +0x08
+    Node* next;              // +0x0c
+};
+
 struct HashTbl {
     void*      f00;          // +0x00
     IWin**     buckets;      // +0x04
@@ -126,6 +134,7 @@ struct HashTbl {
     void  find(void* out, const void* key);               // 0xf0645ed0 / 0xf0685f30
     void  insert(void* retval, const void* value, uint unused);   // 0x00f092b0
     void  insertOther(void* out, void* value, int flag);  // 0x00f091f0
+    Node* insertNode(int* key, uint prehash);              // 0x00f092b0 (placeholder)
     void  rehash(uint n);                                 // 0x00ad8020
     void  clearBuckets(IWin** buckets, uint n);           // 0x00f09090
     void  clearBuckets2(IWin** buckets, uint n);          // 0x0093dc70 (other slice)
@@ -501,13 +510,14 @@ void HashTbl::insert(void* retval, const void* value, uint unused)
 // @ 0x00f093a0
 int* PartitionTasks(int* first, int* last, int* pivot, void* ctx)
 {
+    int pv = *pivot;
     for (;;) {
         int v = *first;
-        while (TaskRank(*(int*)(*first + 0x24)) <= TaskRank(*(int*)(*pivot + 0x24)))
+        while (TaskRank(*(int*)(*first + 0x24)) <= TaskRank(*(int*)(pv + 0x24)))
             first++;
         do {
             last--;
-        } while (TaskRank(*(int*)(*pivot + 0x24)) <= TaskRank(*(int*)(*last + 0x24)));
+        } while (TaskRank(*(int*)(pv + 0x24)) <= TaskRank(*(int*)(*last + 0x24)));
         if (first >= last)
             return first;
         *first = *last;
@@ -858,10 +868,11 @@ int HashTbl::TaskGroupLookup(int* key)
     int local[6];
     find(local, key);
     if (local[0] == *(int*)((char*)buckets + bucketCount * 4)) {
-        local[0] = *key;
+        int k0 = *(int*)key;
+        local[0] = *(int*)key;
         local[1] = 0;
         local[2] = 0;
-        insert(local + 3, local, (uint)key & 0xffffff00);
+        insert(local + 3, local, (uint)k0 & 0xffffff00);
         local[0] = local[3];
     }
     return local[0] + 4;
