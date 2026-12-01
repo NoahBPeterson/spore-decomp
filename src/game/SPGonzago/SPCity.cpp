@@ -954,7 +954,7 @@ struct NounMgrStub {
 };
 struct ActivePlanetStub {
     void* FUN_00c71e30();                              // 0x00c71e30 ret 0
-    char pad04[0x13c - 0x04];
+    char pad00[0x13c];
     int   m13c;                                        // +0x13c
 };
 struct DamageStub {
@@ -971,7 +971,7 @@ struct PropObjStub {
     void** vt;                                         // +0x00 (+0x04, +0x0c, +0x18, +0x24, +0x2c, +0x30)
 };
 struct ToolMgrStub {
-    void UseToolStart(void* slot, float* pos, int a, int b, int c, int d);
+    char UseToolStart(void* tool, void* slot, float* pos, int a, int b, int c, int d); // 0x01050070 ret 0x1c
 };
 void* __cdecl SP_RelationshipManager();                // 0x00b3d2c0
 struct CivStub {
@@ -1091,6 +1091,7 @@ extern "C" void FUN_00bdca30();
 extern "C" void FUN_00bf57b0();
 extern "C" void FUN_00b7f250();
 extern "C" void FUN_00c88530();
+extern float g_1488874;                      // 0x1488874  0.1f
 extern "C" void FUN_009a9600();
 extern "C" void FUN_00bda710();
 extern "C" void FUN_00a05270();
@@ -1162,6 +1163,11 @@ struct CVtblObj {
 };
 struct CVec3 {
     float x, y, z;
+};
+struct CVec3I {
+    int x, y, z;
+    CVec3I(int a, int b, int c) : x(a), y(b), z(c) {}
+    CVec3I(const CVec3I& o) : x(o.x), y(o.y), z(o.z) {}
 };
 struct CGonzagoTimer {
     u8 m_pad[0x20];
@@ -3519,16 +3525,22 @@ struct cAnalysisOwner {
     void AddAnalysis(const AnalysisInfo& a, long long delta);   // 0x00be06c0
 };
 struct EmptyBubble_s00bd_fd30 {
-    float x, y, z, w; int id;
-    EmptyBubble_s00bd_fd30() {}
-    EmptyBubble_s00bd_fd30(float a, float b, float c, float d, int e) : x(a), y(b), z(c), w(d), id(e) {}
+    Vec3_s00bd_fd30 pos; float w; int id;
+    EmptyBubble_s00bd_fd30() : w(0.0f), id(0) {}
+    EmptyBubble_s00bd_fd30(float a, float b, float c, float d, int e) : pos(a, b, c), w(d), id(e) {}
 };
 struct BubbleVec_s00bd_fd30 {                                  // eastl::vector<EmptyBubble, sp_vector_allocator>
     EmptyBubble_s00bd_fd30* mpBegin; EmptyBubble_s00bd_fd30* mpEnd; EmptyBubble_s00bd_fd30* mpCap;
     void DoInsertValue(EmptyBubble_s00bd_fd30* pos, const EmptyBubble_s00bd_fd30& v);   // 0x00bde910
+    __forceinline void push_back() {
+        EmptyBubble_s00bd_fd30* p = mpEnd;
+        if (p < mpCap) { mpEnd = p + 1; if (p) new ((void*)p) EmptyBubble_s00bd_fd30(); }
+        else DoInsertValue(p, EmptyBubble_s00bd_fd30());
+    }
     __forceinline void push_back(const EmptyBubble_s00bd_fd30& v) {
-        if (mpEnd < mpCap) { *mpEnd = v; ++mpEnd; }
-        else DoInsertValue(mpEnd, v);
+        EmptyBubble_s00bd_fd30* p = mpEnd;
+        if (p < mpCap) { mpEnd = p + 1; if (p) *p = v; }
+        else DoInsertValue(p, v);
     }
 };
 struct BobbleHost {
@@ -3827,7 +3839,7 @@ public:
 extern "C" void  FUN_00bd1ab0();                 // 0xbd1ab0
 extern "C" void  FUN_00b21340();                 // 0xb21340  cGameNounManager::GetGameDataVector
 extern "C" void  FUN_00bf1780();                 // 0xbf1780
-extern "C" void* __cdecl FUN_00b3d390(int*, void*, void*, int, int, int, int); // 0xb3d390 erase
+extern "C" void* __cdecl FUN_00b3d390();                                      // 0x00b3d390 SP::ToolManager
 extern "C" void  FUN_01050070();                 // 0x1050070 SP::cSPToolManager::UseToolStart
 extern "C" void  FUN_00b25ca0();                 // 0xb25ca0  cGameNounManager::GetCivilizationList
 extern "C" void* __cdecl FUN_00b3d2c0(int, int); // 0xb3d2c0  SP::RelationshipManager
@@ -6716,7 +6728,7 @@ u8 CStub::FUN_00bdb470(int key)
                     if (m2f0 == 0)
                         return 1;
                     ActivePlanetStub* pl = (ActivePlanetStub*)FUN_01021260();
-                    FUN_00ff2810(this, (void*)pl->m13c);
+                    ((void(__thiscall*)(void*, void*, void*))FUN_00ff2810)(m2f0, this, (void*)pl->m13c);
                     return 1;
                 }
                 ++i;
@@ -6733,7 +6745,7 @@ u8 CStub::FUN_00bdb470(int key)
                     if (m2f0 == 0)
                         return 1;
                     ActivePlanetStub* pl = (ActivePlanetStub*)FUN_01021260();
-                    FUN_00ff2810(this, (void*)pl->m13c);
+                    ((void(__thiscall*)(void*, void*, void*))FUN_00ff2810)(m2f0, this, (void*)pl->m13c);
                     return 1;
                 }
                 ++i;
@@ -7095,7 +7107,7 @@ void CStub::FUN_00bdc050()
 // @ 0x00bdc1a0
 void CStub::FUN_00bdc1a0(int kind, int param)
 {
-    void* tgt = m590->FUN_00bf1780(param);
+    void* tgt = m590->FUN_00bf1780(kind);
     timerStop((char*)tgt + 0x88);
     float v[6];
     FUN_00bda200(v, kind, param);
@@ -7111,7 +7123,7 @@ void CStub::FUN_00bdc1a0(int kind, int param)
     pos[1] = base[1] + dy;
     pos[2] = base[2] + dz;
     float* circ = m320 ? (float*)((char*)m320 + 0x34) : 0;
-    ((ToolMgrStub*)tgt)->UseToolStart(circ, pos, -1, 0, 0, 1);
+    ((ToolMgrStub*)FUN_00b3d390())->UseToolStart(tgt, circ, pos, -1, 0, 0, 1);
     if (kind == 1) {
         void** list = (void**)((NounMgrStub*)nounMgr())->FUN_00b25ca0();
         void** begin = (void**)*list;
@@ -7539,37 +7551,38 @@ void __fastcall FUN_00bdd780(CCity *self)
 // @ 0x00bddda0
 int CCity::FUN_00bddda0(int a1, int a2, int a3, int a4, int a5, int a6)
 {
-    if (m_p590 == 0)
-        return 0;
+    if (m_p590 != 0)
+    {
+        CVec3 local28;
+        CVec3 local1c;
+        CVec3 local10;
 
-    CVec3 local28;
-    CVec3 local1c;
-    CVec3 local10;
+        ((void (__thiscall *)(CCity *, CVec3 *, int))FUN_00bdca30)(this, &local28, a2);
 
-    ((void (__thiscall *)(CCity *, CVec3 *, int))FUN_00bdca30)(this, &local28, a2);
+        CVec3I pos(a3, a4, a5);
+        int obj = ((int (__thiscall *)(void *, int, int, CVec3I, CVec3 *, int))FUN_00bf57b0)(
+            m_p590, a1, a2, pos, &local28, a6);
+        if (obj != 0)
+        {
+            int u = m_p324->Call70(&local1c);
+            void **vtbl = *(void ***)(obj + 0x34);
+            void *sub = (void *)(obj + 0x34);
 
-    int obj = ((int (__thiscall *)(void *, int, int, int, int, int, CVec3 *, int))FUN_00bf57b0)(
-        m_p590, a1, a2, a3, a4, a5, &local28, a6);
-    if (obj == 0)
-        return 0;
+            int orient = ((int (__thiscall *)(void *, CVec3 *, CVec3 *, int))FUN_00b7f250)(
+                FUN_00b3d350(), &local10, &local28, u);
 
-    void *sub = (void *)(obj + 0x34);
-    void **vtbl = *(void ***)(obj + 0x34);
+            ((void (__thiscall *)(void *, int))vtbl[0x3c / 4])(sub, orient);
 
-    int u = m_p324->Call70(&local1c);
+            void **vtbl2 = *(void ***)(obj + 0x34);
+            float radius = g_1488874;
+            ((void (__thiscall *)(void *, float))vtbl2[0x40 / 4])(sub, radius);
 
-    void *model = FUN_00b3d350();
-    int orient = ((int (__thiscall *)(void *, CVec3 *, CVec3 *, int))FUN_00b7f250)(
-        model, &local10, &local28, u);
+            ((void (__thiscall *)(void *, float))FUN_00c88530)(sub, 1.0f);
 
-    ((void (__thiscall *)(void *, int))vtbl[0x3c / 4])(sub, orient);
-
-    void **vtbl2 = *(void ***)(obj + 0x34);
-    ((void (__thiscall *)(void *, float))vtbl2[0x40 / 4])(sub, *(float *)0x1488874);
-
-    ((void (__thiscall *)(void *, float))FUN_00c88530)(sub, 1.0f);
-
-    return obj;
+            return obj;
+        }
+    }
+    return 0;
 }
 
 // @ 0x00bdde70
@@ -7846,7 +7859,7 @@ template <> void Vec3<EmptyBubble>::DoInsertValue(EmptyBubble* pos, EmptyBubble*
 {
     EmptyBubble* end = e;
     if (end != cap) {
-        if (pos <= value && value < end)
+        if (value >= pos && value < end)
             value = value + 1;
         if (end) {
             end->f00 = end[-1].f00;
@@ -7859,16 +7872,13 @@ template <> void Vec3<EmptyBubble>::DoInsertValue(EmptyBubble* pos, EmptyBubble*
         *(EmptyBubbleRaw*)pos = *(EmptyBubbleRaw*)value;        ++e;
         return;
     }
-    unsigned n = (unsigned)((char*)end - (char*)b) / 0x14;
+    int n = (int)(end - b);
     EmptyBubble* nb = 0;
-    if (n == 0) {
+    if (n == 0)
         n = 1;
-    } else {
+    else
         n *= 2;
-        if (n == 0)
-            nb = 0;
-    }
-    if (nb == 0 && n != 0)
+    if (n != 0)
         nb = (EmptyBubble*)operator new(n * 0x14, "Simulator", 0, 0, kEastlFile, 0xd1);
     EmptyBubble* p = (EmptyBubble*)FUN_00bda850(b, pos, nb);
     if (p) {
@@ -8582,16 +8592,10 @@ void cCommunity_s00bd_fd30::EmitBubbleAt(const Vec3_s00bd_fd30* p, float w, int 
     GameTime* t = GameTimeQuery();                   // 0x00b3d480
     if (t->IsPlayer(this))                           // 0x00ac8d60
     {
-        EmptyBubble_s00bd_fd30 b;
-        b.w = 0.0f;
-        b.id = 0;
-        mBubbles2.push_back(b);
-        EmptyBubble_s00bd_fd30* d = mBubbles2.mpEnd - 1;
-        d->x = p->x;
-        d->y = p->y;
-        d->z = p->z;
-        d->w = w;
-        d->id = id;
+        mBubbles2.push_back();
+        mBubbles2.mpEnd[-1].pos = *p;
+        mBubbles2.mpEnd[-1].w = w;
+        mBubbles2.mpEnd[-1].id = id;
         return;
     }
     if (id == GetPlayerEmpireID_s00bd_fd30())                   // 0x01021090
@@ -9661,8 +9665,7 @@ void S::FUN_00be41b0()
       vec[2] = q[2] + z * inv * 10.0f;
       char* t = *(char**)(self + 0x320);
       if (t) t += 0x34;
-      void* r = FUN_00b3d390(tool, t, vec, -1, 0, 0, 1);
-      ((void (__thiscall*)(void*))FUN_01050070)(r);
+      ((ToolMgrStub*)FUN_00b3d390())->UseToolStart(tool, t, vec, -1, 0, 0, 1);
       ++count;
       ((char*)elem)[0x762] = 1;
     }
@@ -9711,8 +9714,7 @@ void S::FUN_00be4400()
       vec[2] = q[2] + z * inv * 60.0f;
       char* t = *(char**)(self + 0x320);
       if (t) t += 0x34;
-      void* r = FUN_00b3d390(tool, t, vec, -1, 0, 0, 1);
-      ((void (__thiscall*)(void*))FUN_01050070)(r);
+      ((ToolMgrStub*)FUN_00b3d390())->UseToolStart(tool, t, vec, -1, 0, 0, 1);
       ((char*)elem)[0x762] = 1;
     }
   }

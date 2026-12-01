@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00be0020  1305  complete; register allocation (this/n/i), stack-slot layout and x87/SSE op scheduling in the normalize steps differ
 00bdfd30  689   complete; inlined BubbleVec push_back scheduling, host vt[0x8c] call setup and the four/temp bubble aggregate init differ
-00bdff50  147   complete; default-construct-then-fill bubble push_back, GameTime query/IsPlayer arg order and the EndThisPlayer tail differ
 00be0790  102   complete; std::_Tree lower_bound reproduced; insert call (DoInsert 0xde6a60 4-arg thiscall) arg setup differs
 00be0d70  63    complete; Vec3 copy + DoAllocate(0x4aa350) + memcpy; register/loop layout of the copy differs
 00be0dd0  160   complete; per-element operator_new_simulator/memcpy path and register allocation differ
