@@ -123,13 +123,13 @@ void __fastcall FUN_00aa85c0(char* self)
     if (*(uint8_t*)(self + 0xc) != 0)
         ((void (__thiscall*)(void*, int))((void**)(*(void**)self))[0xc / 4])(self, 1);
 
-    if (-1 < *(int*)(self + 0x228))
+    if (0 <= *(int*)(self + 0x228))
     {
         void* P = *(void**)(self + 0x24);
         piVar1 = (int*)((int (__thiscall*)(void*))((void**)(*(void**)P))[0x20 / 4])(P);
         ((void (__thiscall*)(int*, int))((void**)(*(void**)piVar1))[0x30 / 4])(piVar1, *(int*)(self + 0x228));
     }
-    if (-1 < *(int*)(self + 0x22c))
+    if (0 <= *(int*)(self + 0x22c))
     {
         void* P = *(void**)(self + 0x24);
         piVar1 = (int*)((int (__thiscall*)(void*))((void**)(*(void**)P))[0x20 / 4])(P);
@@ -168,8 +168,6 @@ void __fastcall FUN_00aa85c0(char* self)
     *(int*)(self + 0x1c) = 0;
     *(int*)(self + 0x24) = 0;
 }
-
-// ---------------------------------------------------------------------------
 // @ 0x00aa86a0
 // ---------------------------------------------------------------------------
 struct SwarmObj

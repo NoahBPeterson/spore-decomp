@@ -309,11 +309,12 @@ extern "C" int __cdecl memcmp(const void*, const void*, unsigned int);
 #pragma intrinsic(memcmp)
 // original: static local helper (ESI = this, EDX = index, param on the stack)
 static void __stdcall InitChannel99(S99c7b0* self, int index, void* param) {
-  S99c7b0Rec* rec = (*(S99c7b0Rec***)((char*)self->mpOwner + 0x148))[index];
-  self->mpRec = rec;
+  S99c7b0Rec** tab = *(S99c7b0Rec***)((char*)self->mpOwner + 0x148);
+  self->mpRec = tab[index];
   self->mResult = 0;
   self->mMatch = 0;
   self->mOther = -1;
+  S99c7b0Rec* rec = self->mpRec;
   if ((rec->mFlags & 1) != 0) {
     uint32_t c = rec->mCtx & 0x100003;
     if (c <= 0x100002) {
