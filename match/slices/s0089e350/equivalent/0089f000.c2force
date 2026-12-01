@@ -1,0 +1,6 @@
+# 0x0089f000: c2's choices that make cl 15.00 build retail's bytes from s0089e350.cpp (tools/c2force/c2force.py)
+reg ?GetLangSys@OTFScriptList@Text@EA@@QAEPAUOTFLangSys@23@PAI0_N@Z t386 ebx
+reg ?GetLangSys@OTFScriptList@Text@EA@@QAEPAUOTFLangSys@23@PAI0_N@Z t245 edi
+order ?GetLangSys@OTFScriptList@Text@EA@@QAEPAUOTFLangSys@23@PAI0_N@Z 8 1 < 2
+order ?GetLangSys@OTFScriptList@Text@EA@@QAEPAUOTFLangSys@23@PAI0_N@Z 13 1 < 2
+order ?GetLangSys@OTFScriptList@Text@EA@@QAEPAUOTFLangSys@23@PAI0_N@Z 14 1 < 2 < 3

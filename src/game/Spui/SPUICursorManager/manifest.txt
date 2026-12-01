@@ -20,3 +20,5 @@
 ../src/game/Spui/SPUICursorManager.cpp  ?Sub_8026b0@@YG_NPB_WPAX@Z  008026b0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUICursorManager.cpp  ?CheckEntry@CurMgr@@QAE_NPAX@Z  00802850  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUICursorManager.cpp  ?Refresh@CurMgr@@QAEXXZ  008027e0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUICursorManager.cpp  ?Move@C_8016e0@@QAEXMM@Z  008016e0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/SPUICursorManager.cpp  ?Set@C_8017f0@@QAE_NPAX@Z  008017f0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include

@@ -659,12 +659,12 @@ SlotObj* SlotObj::CopyConstruct(const SlotObj* o) {
   mCursor = o->mCursor;
   mV0 = o->mV0; mV1 = o->mV1; mV2 = o->mV2; mV3 = o->mV3;
   mV4 = o->mV4; mV5 = o->mV5; mV6 = o->mV6;
-  mList.Allocate((uint)(o->mList.mpEnd - o->mList.mpBegin), &o->mList.mAlloc);
-  int* e = o->mList.mpEnd;
-  int* b = o->mList.mpBegin;
-  int bytes = (int)e - (int)b;
-  int* d = (int*)memcpy(mList.mpBegin, b, (uint)bytes);
-  mList.mpEnd = d + (bytes >> 2);
+  FVec* lst = &mList;
+  lst->Allocate((uint)(o->mList.mpEnd - o->mList.mpBegin), &o->mList.mAlloc);
+  int* dest = lst->mpBegin;
+  int bytes = (int)o->mList.mpEnd - (int)o->mList.mpBegin;
+  int* d = (int*)memcpy(dest, o->mList.mpBegin, (uint)bytes);
+  lst->mpEnd = d + (bytes >> 2);
   return this;
 }
 

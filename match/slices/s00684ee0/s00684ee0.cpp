@@ -15,6 +15,10 @@ extern "C" void* GetManager();                       // 0x0067dcd0
 extern "C" bool  EA_IO_IsSubdirectory(void*, int, int);  // 0x00930ab0
 extern "C" __declspec(dllimport) long __cdecl atol(const char*);
 extern "C" __declspec(dllimport) int __cdecl _wcsnicmp(const wchar_t*, const wchar_t*, unsigned);
+extern "C" unsigned __cdecl wcslen(const wchar_t*);
+#pragma intrinsic(wcslen)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 extern "C" long __fastcall _InterlockedExchangeAdd(long volatile*, long);
 extern "C" long __fastcall _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -153,14 +157,14 @@ void* FUN_00685620(void* first, void* last, const wchar_t* pName) {
 // @ 0x00685710
 bool FUN_00685710(int param1, void** param2) {
   if (EA_IO_IsSubdirectory(*param2, param1, 4)) {
-    const wchar_t* start = (const wchar_t*)*param2;
-    const wchar_t* p = start;
-    while (*p != 0) ++p;
-    int len = (int)(p - start);
-    int* holder = (int*)param2[1];
-    int* end = (int*)holder[1];
-    int* begin = (int*)holder[0];
-    if (FUN_00685620(begin, end, (const wchar_t*)(param1 + len * 2)) != end) return false;
+    int len = (int)wcslen((const wchar_t*)*param2);
+    const wchar_t* pName = (const wchar_t*)(param1 + len * 2);
+    // Pin the length computation before the vector loads (retail issues them after).
+    _ReadWriteBarrier();
+    int** holder = (int**)param2[1];
+    int* end = holder[1];
+    int* begin = holder[0];
+    if (FUN_00685620(begin, end, pName) != end) return false;
   }
   return true;
 }
@@ -445,19 +449,17 @@ int FUN_00684ee0(int param1, unsigned* param2) {
 int FUN_006850b0(int param1, int* param2, int* param3) {
   param3[0] = param2[0]; param3[1] = param2[1]; param3[2] = param2[2];
   param3[3] = param2[3]; param3[4] = param2[4];
+  int y0 = param2[1];
   int n = 1;
-  if ((~(param1 - 1) & (param2[3] | param2[4] | param2[1] | param2[2])) != 0) {
-    if (param2[1] < 0) param3[1] = 0;
+  if ((~(param1 - 1) & (param2[3] | param2[4] | y0 | param2[2])) != 0) {
+    if (y0 < 0) param3[1] = 0;
     if (param2[2] < 0) param3[2] = 0;
     if (param2[3] > param1) param3[3] = param1;
     if (param2[4] > param1) param3[4] = param1;
     if (param3[1] != param2[1]) {
-      param3[5] = param2[0];
-      param3[6] = param2[1];
-      param3[7] = param3[2];
-      param3[8] = 0;
-      param3[9] = param3[4];
-      FUN_00684ee0(param1, (unsigned*)(param3 + 5));
+      int* q = param3 + n * 5;
+      q[0] = param2[0]; q[1] = param2[1]; q[2] = param3[2]; q[3] = 0; q[4] = param3[4];
+      FUN_00684ee0(param1, (unsigned*)q);
       n = 2;
     }
     if (param3[3] != param2[3]) {
