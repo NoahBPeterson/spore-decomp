@@ -1,0 +1,2 @@
+# 0x0088daf0: c2's choices that make cl 15.00 build retail's bytes from s0088d2a0.cpp (tools/c2force/c2force.py)
+scratch ?CreateNewFont@FontServer@RT@@UAEPAVFont@2@PAUFaceSource@2@ABUTextStyle@2@_N@Z t695 edi
