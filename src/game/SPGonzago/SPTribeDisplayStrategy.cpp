@@ -2935,17 +2935,15 @@ uint8_t* EffectTree::FindOrInsert(uint32_t* key)
 uint8_t* EffectTree::InsertHint2(RBNode* hint, uint32_t* val)
 {
     RBNode* end = (RBNode*)mpEnd04;
-    uint8_t* r;
-    if (hint == end || val[1] > ((uint32_t*)hint)[1] ||
-        (val[1] == ((uint32_t*)hint)[1] && val[0] >= ((uint32_t*)hint)[0]))
-        r = (uint8_t*)FUN_00ccad80(hint, end, val, (void*)(uint32_t)mFlag14);
+    const uint64_t& key = *(const uint64_t*)val;
+    void* position;
+    if (hint != end && key < *(const uint64_t*)hint)
+        position = FUN_00ccad80(mpNode00, hint, val, (void*)(uint32_t)mFlag14);
     else
-        r = (uint8_t*)FUN_00ccad80(mpNode00, hint, val, (void*)(uint32_t)mFlag14);
-    if ((RBNode*)r == end ||
-        ((uint32_t*)val)[1] < ((uint32_t*)r)[1] ||
-        (((uint32_t*)val)[1] == ((uint32_t*)r)[1] && ((uint32_t*)val)[0] < ((uint32_t*)r)[0]))
-        r = (uint8_t*)((Vec3D*)this)->Insert((Vertex3D*)r, (Vertex3D*)val);
-    return r;
+        position = FUN_00ccad80(hint, end, val, (void*)(uint32_t)mFlag14);
+    if (position == end || key < *(const uint64_t*)position)
+        position = ((Vec3D*)this)->Insert((Vertex3D*)position, (Vertex3D*)val);
+    return (uint8_t*)position;
 }
 
 // @ 0x00ccc190

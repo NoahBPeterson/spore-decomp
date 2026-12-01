@@ -1,6 +1,7 @@
 // Slice s00ccfc20 -- SP::cTribeInputStrategy / cTribeModeStrategy input helpers.
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include "types.h"
+#include <new>
 
 // ---------------------------------------------------------------------------
 // external helpers (addresses / reloc targets are masked by the checker)
@@ -26,10 +27,23 @@ unsigned char FUN_00c8e7c0(void*);             // 0x00c8e7c0
 float  FUN_00bfc490(void*);                    // 0x00bfc490
 void*  FUN_006bb5e0();                         // 0x006bb5e0
 
-extern "C" void* __cdecl rt_new(unsigned, const char*, int, int, const char*, int); // 0xf473a0
+extern "C" void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, unsigned, const char*, int);
+extern "C" void  __cdecl EASTL_allocator_deallocate(void*);
 extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);                      // 0x11e0744
-extern "C" void* __cdecl memmove(void*, const void*, unsigned);                     // 0x13cc480
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned); // 0x13cc480
+extern "C" const char g_013ebb38[];  // allocator source tag
+extern "C" const char g_013f09b4[];  // simulator allocator name
+
+static inline void** CopyPtrRange(void** first, void** last, void** destination)
+{
+    return (void**)memcpy(destination, first, (const char*)last - (const char*)first) + (last - first);
+}
+
+static inline void MovePtrRangeBackward(void** first, void** last, void** destinationEnd)
+{
+    memmove(destinationEnd - (last - first), first, (const char*)last - (const char*)first);
+}
 
 unsigned char g_ccff40Gate;                    // 0x01686af0
 
@@ -58,6 +72,16 @@ struct PtrVec {
     void**  mpBuf;      // +0x10  points at the inline storage
     void push_back(void** value);                // 0x00cd0a70
     void insert(void** position, void** value);  // 0x00cd0550
+
+    void** Allocate(unsigned count) {
+        return count ? (void**)EASTL_allocator_allocate(count * sizeof(void*), g_013f09b4,
+                                                        0, 0, g_013ebb38, 0xd1) : 0;
+    }
+
+    void Free(void** data) {
+        if (data && data != mpBuf)
+            EASTL_allocator_deallocate(data);
+    }
 };
 
 // @ 0x00cd0a70
@@ -76,45 +100,27 @@ void PtrVec::push_back(void** value)
 // @ 0x00cd0550
 void PtrVec::insert(void** position, void** value)
 {
+    typedef void* Entry;
     if (mpEnd != mpCap) {
-        void** v = value;
-        if (v >= position && v < mpEnd)
-            v = v + 1;
-        if (mpEnd != 0)
-            *mpEnd = mpEnd[-1];
-        void** last = mpEnd - 1;
-        int n = (int)((char*)last - (char*)position);
-        memmove((char*)mpEnd - ((n >> 2) * 4), position, n);
-        *position = *v;
-        mpEnd = mpEnd + 1;
-        return;
-    }
-
-    int newcap = (int)(mpEnd - mpBegin);
-    void** nb;
-    if (newcap <= 0) {
-        newcap = 1;
+        const Entry* source = value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        ::new ((void*)mpEnd) Entry(*(mpEnd - 1));
+        MovePtrRangeBackward(position, mpEnd - 1, mpEnd);
+        *position = *source;
+        ++mpEnd;
     } else {
-        newcap = newcap * 2;
-        if (newcap == 0) {
-            nb = 0;
-            goto alloc_done;
-        }
+        const unsigned oldCount = (unsigned)(mpEnd - mpBegin);
+        const unsigned newCount = oldCount > 0 ? 2 * oldCount : 1;
+        Entry* const newData = Allocate(newCount);
+        Entry* newEnd = CopyPtrRange(mpBegin, position, newData);
+        ::new ((void*)newEnd) Entry(*value);
+        newEnd = CopyPtrRange(position, mpEnd, ++newEnd);
+        Free(mpBegin);
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCap = newData + newCount;
     }
-    nb = (void**)rt_new(newcap * 4, "Simulator", 0, 0, "alloc", 0xd1);
-alloc_done:
-    void** p = (void**)memcpy(nb, mpBegin, (unsigned)((char*)position - (char*)mpBegin));
-    p = (void**)((char*)p + ((char*)position - (char*)mpBegin));
-    if (p != 0)
-        *p = *value;
-    void** e = mpEnd;
-    void* q = memcpy(p + 1, position, (unsigned)((char*)e - (char*)position));
-    void** ne = (void**)((char*)q + ((((char*)e - (char*)position) >> 2) * 4));
-    if (mpBegin != 0 && mpBegin != mpBuf)
-        rt_del_array(mpBegin);
-    mpBegin = nb;
-    mpEnd = ne;
-    mpCap = nb + newcap;
 }
 
 // ---------------------------------------------------------------------------
