@@ -601,15 +601,17 @@ void cVarListSerializer::Init(void* obj, cDataSerializerGeneric* list, unsigned 
     mSerializedVarCount = 0;
     mSignature = sig;
     cDataSerializerGeneric* p = list;
-    while (p->mpWriteFunc != 0 && p->mpReadFunc != 0 && mSerializableVarCount < 0x80) {
+    while (p->mpWriteFunc != 0 && p->mpReadFunc != 0) {
+        if (mSerializableVarCount >= 0x80)
+            break;
         cDataSerializationInfo* info = &mDataSerializationInfos[mSerializableVarCount];
-        ++mSerializableVarCount;
         info->mpSerializer = p;
         info->mbSerialized = false;
         info->mDataSize = 0;
         info->mId = p->mId;
         info->mpBinderContext = p->mpBinderContext;
-        p = (cDataSerializerGeneric*)((char*)p + 0x3c);
+        mSerializableVarCount = mSerializableVarCount + 1;
+        p = (cDataSerializerGeneric*)((char*)p + sizeof(cDataSerializerGeneric));
     }
 }
 
@@ -1460,30 +1462,31 @@ void FUN_00694c10(StrBuf* dst, void* v)
 // @ 0x00694d00
 void FUN_00694d00(Elem* first, Elem* last, int depth, int cmp)
 {
-    int len = (int)((char*)last - (char*)first) / 60;
     for (;;)
     {
+        int len = (int)(last - first);
         if (len < 0x1d || depth < 1)
-        {
-            if (depth == 0)
-                FUN_00694270(first, last, last, cmp);
-            return;
-        }
-        Elem* midp = first + len / 2;
-        u32 a = first->mId;
-        u32 b = midp->mId;
-        u32 c = last[-1].mId;
+            break;
+        Elem* midp = &first[len / 2];
         Elem* piv;
-        if (a < b)
-            piv = (b < c) ? midp : (a < c ? last - 1 : first);
+        if (first->mId < midp->mId)
+            piv = (midp->mId < last[-1].mId) ? midp : (first->mId < last[-1].mId ? last - 1 : first);
         else
-            piv = (a < c) ? first : (b < c ? last - 1 : midp);
+            piv = (first->mId < last[-1].mId) ? first : (midp->mId < last[-1].mId ? last - 1 : midp);
         Elem* cut = FUN_00694210(first, last, *piv);
         --depth;
         FUN_00694d00(cut, last, depth, cmp);
-        len = (int)((char*)cut - (char*)first) / 60;
         last = cut;
     }
+    if (depth == 0)
+        FUN_00694270(first, last, last, cmp);
+}
+
+// @ 0x00694e00
+void FUN_00694e00(int* p)
+{
+    p[0] = 1;
+    p[1] = 2;
 }
 
 // @ 0x00694e00

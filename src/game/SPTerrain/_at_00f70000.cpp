@@ -1781,7 +1781,8 @@ struct cEffectStateBlock
     uint32_t mField04;                                            // +0x04
     uint8_t mStatus;                                              // +0x08
     uint8_t mType;                                                // +0x09
-    uint8_t pad_0a[2];
+    uint8_t pad_0a;
+    uint8_t pad_0b;
     uint32_t mField0c;                                            // +0x0C
     uint32_t mField10;                                            // +0x10
     uint32_t mField14;                                            // +0x14
@@ -1876,7 +1877,7 @@ virtual void s00();
 virtual void s04();
 virtual void s08();
 virtual void s0c();
-    virtual void s10(uint8_t flags, uint8_t* out);                        // +0x10
+    virtual void s10(int flags, uint8_t* out);                        // +0x10
     virtual void s14();
     virtual void s18(void* object, void* block, int* out);                // +0x18
     virtual void s1c();
@@ -4461,8 +4462,10 @@ void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
         mAttractorIntensity = 0.0f;
     }
 
-    mColorParams2 = mDesc->mColorParams2;
-    mColorParams1 = mDesc->mColorParams1;
+    Vector3_s00f7_caf0* col = &mColorParams1;
+    const Vector3_s00f7_caf0* dsc = &mDesc->mColorParams1;
+    col[1] = dsc[1];
+    col[0] = dsc[0];
 
     mMaxParticleSize = mDesc->mSizeCurve[0];
     for (uint32_t i = 1; i < mDesc->mSizeCurve.size(); ++i) {
@@ -4470,8 +4473,10 @@ void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
             mMaxParticleSize = mDesc->mSizeCurve[i];
     }
 
-    if ((mDesc->mParamMask0A & mDesc->mParamMask0B) != 0xffffffff) {
-        cIParam* p = mgr->CreateParam(mDesc->mParamMask0A, mDesc->mParamMask0B);
+    uint32_t ma0 = mDesc->mParamMask0A;
+    uint32_t mb0 = mDesc->mParamMask0B;
+    if ((ma0 & mb0) != 0xffffffff) {
+        cIParam* p = mgr->CreateParam(ma0, mb0);
         cIParam* old = mParam0;
         if (p != old) {
             if (p) p->AddRef();
@@ -4479,8 +4484,10 @@ void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
             if (old) old->Release();
         }
     }
-    if ((mDesc->mParamMask1A & mDesc->mParamMask1B) != 0xffffffff) {
-        cIParam* p = mgr->CreateParam(mDesc->mParamMask1A, mDesc->mParamMask1B);
+    uint32_t ma1 = mDesc->mParamMask1A;
+    uint32_t mb1 = mDesc->mParamMask1B;
+    if ((ma1 & mb1) != 0xffffffff) {
+        cIParam* p = mgr->CreateParam(ma1, mb1);
         cIParam* old = mParamA;
         if (p != old) {
             if (p) p->AddRef();
@@ -4488,8 +4495,10 @@ void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
             if (old) old->Release();
         }
     }
-    if ((mDesc->mParamMask2A & mDesc->mParamMask2B) != 0xffffffff) {
-        cIParam* p = mgr->CreateParam(mDesc->mParamMask2A, mDesc->mParamMask2B);
+    uint32_t ma2 = mDesc->mParamMask2A;
+    uint32_t mb2 = mDesc->mParamMask2B;
+    if ((ma2 & mb2) != 0xffffffff) {
+        cIParam* p = mgr->CreateParam(ma2, mb2);
         cIParam* old = mParamB;
         if (p != old) {
             if (p) p->AddRef();
@@ -4513,7 +4522,8 @@ void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
         mCachedParamB = mParamB->GetValue();
     }
 
-    mSurfaceRecs.erase(mSurfaceRecs.mpBegin, mSurfaceRecs.mpEnd);
+    cEffectVector& recs = mSurfaceRecs;
+    recs.erase(recs.mpBegin, recs.mpEnd);
 
     vector<cSurfaceParam>& params = mDesc->mSurfaceParams;
     if (!params.empty()) {
@@ -4547,7 +4557,7 @@ void __thiscall cParticlesEffectView::F7d7a0(cIEffectsWorld_s00f7_caf0* world, c
     cEffectStateBlock block = desc->mStateBlock;
     uint32_t maskA = mSurfaceParamMaskA;
     uint32_t maskB = mSurfaceParamMaskB;
-    if ((maskB & maskA) != 0xffffffff) {
+    if ((maskA & maskB) != 0xffffffff) {
         block.mField00 = maskA;
         block.mField04 = maskB;
     }
@@ -4557,7 +4567,7 @@ void __thiscall cParticlesEffectView::F7d7a0(cIEffectsWorld_s00f7_caf0* world, c
             block.mStatus = p6->s24(block.mField18, block.mField1c, 9);
         else
             block.mStatus = 9;
-        p7->s2c(static_cast<cParticleBase1*>(core()), &block, &mModelParticlesID);
+        p7->s2c(core() ? (cParticleBase1*)((char*)this - 4) : 0, &block, &mModelParticlesID);
         p7->s10(block.mStatus, &mStreamState[0]);
     } else {
         if (block.mType == 0x0f) {

@@ -111,6 +111,7 @@ struct Vec3Vec {
   void PushBack(Vec3* value);
   void ScaleCurve(Vec3* pos, Vec3* value);
   void erase(Vec3* first, Vec3* last);   // 0x009E0480
+  void resize(uint32_t n);               // 0x007ed420
 };
 struct FloatVec {
   float* mpBegin;      // +0x00
@@ -563,7 +564,7 @@ struct cCloudSourceCommand {
 // ---- items of slice s00f53b60 end
 
 // ---- items of slice s00f54af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char* __cdecl strstr_s00f5_4af0(const char* haystack, const char* needle);
+extern "C" __declspec(dllimport) char* __cdecl strstr_s00f5_4af0(const char* haystack, const char* needle);
 namespace EA {
 namespace ArgScript {
 struct cArguments_s00f5_4af0;
@@ -1273,15 +1274,12 @@ void BattleCommand::FloatListParentCommand(EA::ArgScript::cArguments_s007e_d1b0*
 // @ 0x007ed920
 extern "C" void* ReadVec3Vec(void* reader, Vec3Vec* v)
 {
-  uint32_t n = 0;
+  uint32_t n;
   EA::IO::ReadInt32(reader, &n, 1, 0);
-  extern void Vec3Resize(Vec3Vec*, uint32_t);
-  Vec3Resize(v, n);
-  uint32_t i = 0;
-  while (i < n) {
+  v->resize(n);
+  for (uint32_t i = 0; i < n; ++i) {
     typedef void(__thiscall * F0)(void*, void*, int);
     ((F0)VSLOT(reader, 0x30))(reader, (char*)v->mpBegin + i * 0xc, 0xc);
-    ++i;
   }
   return reader;
 }
@@ -1843,8 +1841,10 @@ void cCloudSourceCommand::Tile(EA::ArgScript::cArguments_s00f5_3b60* args)
             (*(FN_BOOL*)((char*)(*(void**)mParser) + 0xa0))(mParser, p[0]);
     }
     else   *(u8*)((char*)mParams + 0x131) = 0;
-    if (args->HasFlag("acceptComposite")) *(u32*)((char*)mParams + 0x10) |= 0x400000u;
-    else                                  *(u32*)((char*)mParams + 0x10) &= 0xffbfffffu;
+    bool accept = args->HasFlag("acceptComposite");
+    u32& flags = *(u32*)((char*)mParams + 0x10);
+    if (accept) flags |= 0x400000u;
+    else        flags &= 0xffbfffffu;
 }
 
 // @ 0x00f547a0
@@ -2000,7 +2000,8 @@ namespace EA { namespace ArgScript {
 void cStrengthCommand::ParseLine(const cArguments_s00f5_4af0& args)
 {
     int count;
-    const char** main = args.MainArguments(&count, 1, 0x7fffffff);
+    const char** main;
+    main = args.MainArguments(&count, 1, 0x7fffffff);
     mEffect->mId = mEffect->mpEffectsParser->EffectsMapID(main[0]);
     mEffect->mFlags |= 0x2000;
     mEffect->mFlags |= 0x8000;
@@ -2020,7 +2021,8 @@ namespace EA { namespace ArgScript {
 void cStrengthExCommand::ParseLine(const cArguments_s00f5_4af0& args)
 {
     int count;
-    const char** main = args.MainArguments(&count, 1, 0x7fffffff);
+    const char** main;
+    main = args.MainArguments(&count, 1, 0x7fffffff);
     mEffect->mId = mEffect->mpEffectsParser->EffectsMapID(main[0]);
     mEffect->mFlags |= 0x2000;
     mEffect->mFlags |= 0x10000;
@@ -2050,18 +2052,19 @@ namespace EA { namespace ArgScript {
 void cCloudAlphaCommand::Execute(const cArguments_s00f5_4af0& args)
 {
     int count;
-    const char** main = args.MainArguments(&count, 1, 0x7fffffff);
-    mEffect->mCurve.erase(mEffect->mCurve.mpBegin, mEffect->mCurve.mpEnd);
-    for (int i = 0; i < count; ++i) {
-        Vector3 value = mParser->EvaluateVector(main[i]);
-        mEffect->mCurve.push_back(value);
-    }
+    const char** main;
+    main = args.MainArguments(&count, 1, 0x7fffffff);
+    Vec0C* curve = &mEffect->mCurve;
+    curve->erase(curve->mpBegin, curve->mpEnd);
+    for (int i = 0; i < count; ++i)
+        mEffect->mCurve.push_back(mParser->EvaluateVector(main[i]));
     const char** option = args.OptionArguments("vary", 1);
     if (option) {
         Vector3 temp;
         mEffect->mVary = *ParseRangedVector3(&temp, mParser, option[0], 0.0f, 1.0f);
     }
-    if (strstr_s00f5_4af0(args[0], "255"))
+    const char* text = args[0];
+    if (strstr_s00f5_4af0(text, "255"))
         ApplyCurveAlpha(g_cloudAlphaValue, &mEffect->mCurve);
 }
 }}  // namespace EA::ArgScript
@@ -2208,17 +2211,21 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
 {
     int tmp;
     ReadInt32(ar, &tmp, 1, 0);
-    desc->m08 = (uint32_t)tmp;
+    desc->m08 = tmp;
 
     ar->Read(&desc->f0c, 8);
     ReadInt32(ar, &desc->f14, 1, 0);
     ar->Read(&desc->f18, 8);
     ar->Read(&desc->f20, 8);
-    ar->Read(&desc->f28, 0xc);
-    ar->Read(&desc->f34, 0xc);
+    char* p = (char*)&desc->f28;
+    ar->Read(p, 0xc);
+    p += 0xc;
+    ar->Read(p, 0xc);
     ar->Read(&desc->f40, 8);
-    ar->Read(&desc->f48, 0xc);
-    ar->Read(&desc->f54, 0xc);
+    p = (char*)&desc->f48;
+    ar->Read(p, 0xc);
+    p += 0xc;
+    ar->Read(p, 0xc);
     ReadInt32(ar, &desc->f60, 1, 0);
     ReadVecF(ar, &desc->v64);
     ReadInt32(ar, &desc->f78, 1, 0);
@@ -2273,7 +2280,7 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadU32b(ar, &desc->a1e0[2], 1, 0);
     ReadU32b(ar, &desc->a1e0[4], 1, 0);
     ReadSubD(ar, &desc->a1f8[0]);
-    ar->Read(&desc->a1f8[4], 0xc);
+    ar->Read(&desc->f22c, 0xc);
     ReadSubE(ar, &desc->v238);
     ReadSubF(ar, &desc->s254);
 }

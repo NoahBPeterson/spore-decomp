@@ -1,0 +1,4 @@
+# 0x00c56ef0: c2's choices that make cl 15.00 build retail's bytes from SPMissionMultiDelivery.cpp (tools/c2force/c2force.py)
+reg ?Validate@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAE_NXZ local7 ecx
+scratch ?Validate@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAE_NXZ t235 edx
+order ?Validate@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAE_NXZ 4 9 < 8

@@ -1,1 +1,2 @@
 slices/s00b653d0/s00b653d0.cpp  m655f0@C103  00b655f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+slices/s00b653d0/s00b653d0.cpp  ?FUN_00b65820@@YAXHPAM@Z  00b65820  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast

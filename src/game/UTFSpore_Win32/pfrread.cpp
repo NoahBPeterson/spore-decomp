@@ -507,45 +507,19 @@ extern "C" void tsi_ReadGlyphCoord(uint8** cursor, uint8 sel, T2KPointSet* pts, 
 {
     uint8* cur = *cursor;
     switch (sel & 3) {
-    case 0:
-        *outA = pts->xs[*cur];
-        cur++;
-        break;
-    case 1:
-        *outA = (int16)(*cur * 0x100 + cur[1]);
-        cur += 2;
-        break;
-    case 2:
-        *outA = (int16)((int16)(int8)*cur + pts->curX);
-        cur++;
-        break;
-    case 3:
-        *outA = pts->curX;
-        break;
+    case 0: *outA = pts->xs[*cur]; cur++; break;
+    case 1: cur += 2; *outA = (int16)(((int16)cur[-2] << 8) + cur[-1]); break;
+    case 2: *outA = (int16)((int16)(int8)*cur + pts->curX); cur++; break;
+    case 3: *outA = pts->curX; break;
     }
     pts->curX = *outA;
-
     switch ((sel >> 2) & 3) {
-    case 0:
-        *outB = pts->ys[*cur];
-        pts->curY = *outB;
-        cur++;
-        break;
-    case 1:
-        *outB = (int16)(*cur * 0x100 + cur[1]);
-        pts->curY = *outB;
-        cur += 2;
-        break;
-    case 2:
-        *outB = (int16)((int16)(int8)*cur + pts->curY);
-        pts->curY = *outB;
-        cur++;
-        break;
-    case 3:
-        *outB = pts->curY;
-        pts->curY = *outB;
-        break;
+    case 0: *outB = pts->ys[*cur]; cur++; break;
+    case 1: cur += 2; *outB = (int16)(((int16)cur[-2] << 8) + cur[-1]); break;
+    case 2: *outB = (int16)((int16)(int8)*cur + pts->curY); cur++; break;
+    case 3: *outB = pts->curY; break;
     }
+    pts->curY = *outB;
     *cursor = cur;
 }
 
@@ -877,14 +851,14 @@ void PFR_ExtractStrokes(PFRClass_s008b_2250* pFont, u8** ppCursor, void* pTarget
 // @ 0x008b2b30
 uint16_t cNibbleReader::ReadPacked()
 {
-    uint16_t half = mHalf;
     const uint8_t* p;
     uint8_t b;
-    if (half == 0) {
+    if (mHalf == 0) {
         p = mpCursor;
-        b = *p;
+        uint8_t a = *p;
         p = p + 1;
         mpCursor = p;
+        b = a;
     } else {
         p = mpCursor;
         uint8_t a = *p;
@@ -893,32 +867,28 @@ uint16_t cNibbleReader::ReadPacked()
         b = (uint8_t)((a << 4) + (p[0] >> 4));
     }
     int32_t hi = (int8_t)b;
-    uint16_t v;
-    if (half == 0) {
+    if (mHalf == 0) {
         mHalf = 1;
-        v = (uint16_t)(hi << 4);
-        v = (uint16_t)(v + (p[0] >> 4));
+        hi = (int16_t)((uint16_t)(int16_t)hi << 4) + (int16_t)(p[0] >> 4);
     } else {
         mHalf = 0;
-        v = (uint16_t)(hi << 4);
-        v = (uint16_t)(v + (p[0] & 0xf));
+        hi = (int16_t)((uint16_t)(int16_t)hi << 4) + (int16_t)(p[0] & 0xf);
         p = p + 1;
         mpCursor = p;
     }
-    uint16_t result = v;
+    const uint16_t v = (uint16_t)hi;
     if ((uint16_t)(v + 0x80) <= 0xff) {
         if (mHalf == 0) {
             int16_t lo = (int8_t)*mpCursor;
             mpCursor = mpCursor + 1;
-            result = (uint16_t)((v << 8) + lo);
-        } else {
-            uint8_t a = mpCursor[0];
-            mpCursor = mpCursor + 1;
-            int16_t lo = (int8_t)((a << 4) + (mpCursor[0] >> 4));
-            result = (uint16_t)((v << 8) + lo);
+            return (uint16_t)((uint16_t)(v << 8) + (uint16_t)lo);
         }
+        uint8_t a = mpCursor[0];
+        mpCursor = mpCursor + 1;
+        int16_t lo = (int8_t)((a << 4) + (mpCursor[0] >> 4));
+        return (uint16_t)((uint16_t)(v << 8) + (uint16_t)lo);
     }
-    return result;
+    return v;
 }
 
 // @ 0x008b2be0

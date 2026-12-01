@@ -171,8 +171,8 @@ bool IHandler::HandleMessage(uint32_t id, void* pMsg)
         Listener()->ReadTuningValues();
         return true;
     }
-    uint32_t nCurrent = Listener()->mTuningId;
-    uint32_t nNew = nCurrent;
+    uint32_t nNew = Listener()->mTuningId;
+    const uint32_t nOld = Listener()->mTuningId;
     switch (id) {
     case 0x022d1adc: {
         // the message carries a mode tag at +0x08
@@ -193,13 +193,13 @@ bool IHandler::HandleMessage(uint32_t id, void* pMsg)
     case 0x0539a4ce: nNew = 0x96ccccb8; break;
     case 0x0539a4cf: nNew = Listener()->mPendingId; break;
     }
-    if (nNew == nCurrent)
+    if (nNew == nOld)
         return true;
-    if (nCurrent == 0x96ccccb8 && id != 0x0539a4cf) {
+    if (nOld == 0x96ccccb8 && id != 0x0539a4cf) {
         Listener()->mPendingId = nNew;
         return true;
     }
-    Listener()->mPendingId = nCurrent;
+    Listener()->mPendingId = nOld;
     Listener()->mTuningId = nNew;
     Listener()->ReadTuningValues();
     return true;

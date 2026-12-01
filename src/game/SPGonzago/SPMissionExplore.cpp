@@ -337,7 +337,8 @@ void __cdecl FUN_00c50e00(IOutStream* self, void* vec)
 {
     int n = (ld32(vec, 4) - ld32(vec, 0)) / 0x14;
     IWriter* w = (IWriter*)self->GetWriter_20();
-    FUN_0093aa70v(w->GetStream_18(), &n, 1, 0);
+    void* stream = w->GetStream_18();
+    FUN_0093aa70v(stream, &n, 1, 0);
     char* p = (char*)ld32(vec, 0);
     char* e = (char*)ld32(vec, 4);
     while (p != e) {

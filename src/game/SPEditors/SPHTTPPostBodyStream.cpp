@@ -785,22 +785,29 @@ bool HTTPMultipartRelatedPostBodyStream_s0060_c780::CommitTextSegment()
   if (!mbFinal && mpMemStream && mLastDataType == kText) {
     StreamRef<IO::IStream_s0060_c780> pSegment;
     void* const pMem = operator new(0x1c, "Pollinator", 0, 0, 0, 0);
-    IO::SubStream* pSub = 0;
-    if (pMem) pSub = new (pMem) IO::SubStream(mpMemStream, mnTextStart, mpMemStream->GetPosition(0) - mnTextStart);
+    IO::SubStream* pSub;
+    if (pMem) {
+      IO::MemoryStream_s0060_c780* const pMemSrc = mpMemStream;
+      pSub = new (pMem) IO::SubStream(pMemSrc, mnTextStart, pMemSrc->GetPosition(0) - mnTextStart);
+    } else {
+      pSub = 0;
+    }
     pSegment = pSub;
     if (pSegment.mpObject) {
-      pSegment.mpObject->SetPosition(0, 0);
+      IO::IStream_s0060_c780* const pObj = pSegment.mpObject;
+      pObj->SetPosition(0, 0);
       {
-        StreamRef<IO::IStream_s0060_c780> pTemp(pSegment.mpObject);
+        StreamRef<IO::IStream_s0060_c780> pTemp(pObj);
+        ListNodeBase* const pHead = &mFormDataList.mNode;
         IStreamNode_s0060_c780* const pNode = (IStreamNode_s0060_c780*)EASTL_allocator_allocate(sizeof(IStreamNode_s0060_c780), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         if (&pNode->mpStream) {
-          pNode->mpStream = pTemp.mpObject;
+          pNode->mpStream = pObj;
           if (pTemp.mpObject) pTemp.mpObject->AddRef();
         }
-        pNode->mpNext = &mFormDataList.mNode;
-        pNode->mpPrev = mFormDataList.mNode.mpPrev;
-        mFormDataList.mNode.mpPrev->mpNext = pNode;
-        mFormDataList.mNode.mpPrev = pNode;
+        pNode->mpNext = pHead;
+        pNode->mpPrev = pHead->mpPrev;
+        pHead->mpPrev->mpNext = pNode;
+        pHead->mpPrev = pNode;
       }
       mnSize += mpMemStream->GetPosition(0) - mnTextStart;
       mnTextStart = mpMemStream->GetPosition(0);

@@ -1010,7 +1010,7 @@ struct Viewer_s00f6_6f80 {
     void Clear(unsigned flags);                  // 0x007c3c50
 };
 struct DepthCtx { float Read(); };                                  // 0x00fd9400
-void  __cdecl FUN_00fa3b30(void* self);                             // 0x00fa3b30
+void  __fastcall FUN_00fa3b30(void* self);                            // 0x00fa3b30
 int*  __cdecl SP_CoordToIndex(int* out, int n, float* v);           // 0x00684bf0
 struct Vec4_s00f6_6f80 { float x, y, z, w; };
 struct TerrainFace {
@@ -2092,17 +2092,17 @@ void TerrainFace::ClearSprites()
 
     int* raster = (int*)(p + 0x38);
     float* sprite = (float*)(p + 0x88);
-    Viewer_s00f6_6f80* v = *(Viewer_s00f6_6f80**)(p + 0x1c);
     for (int i = 0; i < 6; ++i) {
+        float one = g_one_1485720;
         sprite[-2] = 0.0f;
         sprite[-1] = 0.0f;
-        sprite[0] = g_one_1485720;
-        sprite[1] = g_one_1485720;
-        v->SetRaster(raster, true);
-        if (v->Update()) {
-            v->SetClearColor(&col);
-            v->Clear(7);
-            v->EndDraw();
+        sprite[0] = one;
+        sprite[1] = one;
+        ((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->SetRaster(raster, true);
+        if (((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->Update()) {
+            ((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->SetClearColor(&col);
+            ((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->Clear(7);
+            ((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->EndDraw();
         }
         sprite += 4;
         raster += 2;
@@ -2834,6 +2834,7 @@ void cTerrainEditor_s00f6_9a30::Destroy()
 {
     *(void**)((char*)this + 0) = (void*)0x0148f704;
     *(void**)((char*)this + 4) = (void*)0x0148f6f4;
+    _ReadWriteBarrier();
     void* p = *(void**)((char*)this + 0x1c8);
     if (p) {
         void** vt = *(void***)p;
@@ -3140,8 +3141,7 @@ TexVector::TexVector(const TexVector& o)
     mpCur = mem;
     mpEnd = (TexDesc*)((char*)mem + count * 0x1c4);
     TexDesc* newCur;
-    const TexVector* owner = &o;
-    CopyTexRange(&newCur, o.mpBegin, o.mpCur, mpBegin, owner);
+    CopyTexRange(&newCur, o.mpBegin, o.mpCur, mem, &o);
     mpCur = newCur;
 }
 

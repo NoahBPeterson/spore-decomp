@@ -2336,25 +2336,24 @@ RangeOut* TblA::equal_range(RangeOut* out, const u32* key)
     NodeA** b = &buckets[idx];
     NodeA* n = DoFindNode(buckets[idx], key, code);
     if (n) {
+        out->first = n;
         NodeA* e = n->next;
         while (e && key[0] == e->key[0] && key[1] == e->key[1] && c3 == e->key[2])
             e = e->next;
         NodeA** pb = b;
         if (!e) {
             pb = b + 1;
-            if (!*pb) {
-                do { ++pb; } while (!*pb);
-            }
+            while (!*pb)
+                ++pb;
             e = *pb;
         }
-        out->first = n;
-        out->firstBucket = b;
         out->last = e;
+        out->firstBucket = b;
         out->lastBucket = pb;
         return out;
     }
-    NodeA* endn = buckets[bucketCount];
     NodeA** endb = &buckets[bucketCount];
+    NodeA* endn = *endb;
     out->first = endn;
     out->firstBucket = endb;
     out->last = endn;
@@ -3228,11 +3227,13 @@ void Vec12::Insert(Item12* pos, const Item12* value)
     Item12* end = (Item12*)mpEnd;
     if (end != (Item12*)mpCap) {
         const Item12* val = value;
-        if (pos <= value && value < end)
+        if (value >= pos && value < end)
             val = value + 1;
-        end->a = end[-1].a;
-        end->b = end[-1].b;
-        end->c = end[-1].c;
+        if (end != 0) {
+            end->a = end[-1].a;
+            end->b = end[-1].b;
+            end->c = end[-1].c;
+        }
         Item12* dst = (Item12*)mpEnd;
         Item12* last = dst - 1;
         while (last != pos)
@@ -3242,28 +3243,21 @@ void Vec12::Insert(Item12* pos, const Item12* value)
         return;
     }
 
-    int n = (int)((char*)end - (char*)mpBegin) / 0xc;
-    n = (n == 0) ? 1 : n * 2;
-    Item12* mem;
-    if (n != 0)
-        mem = (Item12*)AllocMem(n * 0xc, "Simulator", 0, 0,
+    int cnt = (int)((char*)end - (char*)mpBegin) / 0xc;
+    int m = (cnt == 0) ? 1 : cnt * 2;
+    Item12* mem = m ? (Item12*)AllocMem(m * 0xc, "Simulator", 0, 0,
                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                 0xd1);
-    else
-        mem = 0;
+                                 0xd1) : 0;
     Item12* at = Copy12((Item12*)mpBegin, pos, mem);
-    if (at != 0) {
-        at->a = value->a;
-        at->b = value->b;
-        at->c = value->c;
-    }
+    if (at != 0)
+        *at = *value;
     Item12* newEnd = Copy12(pos, (Item12*)mpEnd, at + 1);
     void* old = mpBegin;
     if (old != 0 && *(int*)((char*)old - 4) != 0)
         FreeMem(old);
     mpBegin = mem;
     mpEnd = newEnd;
-    mpCap = (char*)mem + n * 0xc;
+    mpCap = (char*)mem + m * 0xc;
 }
 
 // @ 0x00b53700
@@ -3591,12 +3585,15 @@ extern "C" void FUN_00b54340(void* p, float* v, char a3)
         if (e != 0)
             ((CObj*)e)->setMotionType(1, 1, 0);
     }
+    int* node;
     {
-        uint k = (uint)p;
-        EIt it = HT_167ed58.find(k);
-        if (it.node != HT_167ed58.buckets[HT_167ed58.bucketCount] &&
-            *(int*)((char*)it.node + 4) != 0) {
-            int e = ((CObj*)*(int*)((char*)it.node + 4))->d2e0();
+        EIt it = HT_167ed58.find((uint)p);
+        node = (int*)it.node;
+    }
+    if (node != (int*)HT_167ed58.buckets[HT_167ed58.bucketCount]) {
+        int val = node[1];
+        if (val != 0) {
+            int e = ((CObj*)val)->d2e0();
             if (e != 0) {
                 Vec4_s00b5_37f0 vv;
                 vv.x = v[0]; vv.y = v[1]; vv.z = v[2]; vv.w = 0.0f;
@@ -3604,7 +3601,7 @@ extern "C" void FUN_00b54340(void* p, float* v, char a3)
                     float m = ((CObj*)(*(int*)((char*)e + 0x58)))->getMass();
                     vv.x *= m; vv.y *= m; vv.z *= m; vv.w *= m;
                 }
-                ((CObj*)e)->d570(&vv);
+                ((CObj*)val)->d570(&vv);
             }
             return;
         }
@@ -4563,22 +4560,23 @@ void FUN_00b5b6f0(int v)
 // @ 0x00b5b730
 void FUN_00b5b730(void)
 {
-    int* begin = g_1686a18;
-    int* end   = g_1686a1c;
+    EastlIntVector& v = *(EastlIntVector*)&g_1686a18;
 
     // erase(begin, end): nothing to move, then reset the end pointer
-    FUN_011e0744(begin, end, 0);
-    g_1686a1c += begin - end;
-    if (g_1686a1c - g_1686a18 > 0)
-        ((EastlIntVector*)&g_1686a18)->resize(0);
+    int* pEnd = v.mpEnd;
+    int n = v.mpBegin - pEnd;
+    FUN_011e0744(v.mpBegin, pEnd, 0);
+    v.mpEnd = v.mpEnd + n;
+    if ((unsigned)(v.mpEnd - v.mpBegin) > 0)
+        v.resize(0);
 
     // rebuild the (now empty) vector through a copy, then swap the stale
     // buffer into the temporary so releasing it frees the old allocation
-    EastlIntVector tmp((int)(g_1686a1c - g_1686a18), &g_1686a24);
-    tmp.mpEnd = (int*)FUN_011e0744(tmp.mpBegin, g_1686a18,
-                                   (unsigned)((char*)g_1686a1c - (char*)g_1686a18))
-              + (g_1686a1c - g_1686a18);
-    ((EastlIntVector*)&g_1686a18)->swap(&tmp);
+    EastlIntVector tmp((int)(v.mpEnd - v.mpBegin), &g_1686a24);
+    int nBytes = (int)((char*)v.mpEnd - (char*)v.mpBegin);
+    tmp.mpEnd = (int*)FUN_011e0744(tmp.mpBegin, v.mpBegin, (unsigned)nBytes)
+              + (v.mpEnd - v.mpBegin);
+    v.swap(&tmp);
     if (tmp.mpBegin && eastl_block_owner(tmp.mpBegin))
         FUN_00f47380(tmp.mpBegin);
 }

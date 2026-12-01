@@ -1,0 +1,2 @@
+# 0x00f67da0: c2's choices that make cl 15.00 build retail's bytes from SPTerrainEditor.cpp (tools/c2force/c2force.py)
+reg ?ClearSprites@TerrainFace@@QAEXXZ local19 xmm1

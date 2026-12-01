@@ -2206,19 +2206,17 @@ void SP::cSPUIAssetBrowser::PreloadTextures()
 // @ 0x00645160
 void Browser::Fn_160()
 {
-    Ent20* begin = AT(Ent20*, 0xcc);
-    Ent20* end = AT(Ent20*, 0xd0);
+    VecEnt20& v = AT(VecEnt20, 0xcc);
     uint32_t i = 0;
     Key3 out; out.a = 0; out.b = 0; out.c = 0;
-    uint32_t n = (uint32_t)(end - begin);
-    if (n != 0) {
+    if ((uint32_t)(AT(Ent20*, 0xd0) - AT(Ent20*, 0xcc)) != 0) {
         int off = 0;
         do {
-            Obj3* o = (Obj3*)((Ent20*)((char*)AT(Ent20*, 0xcc) + off))->e;
+            Obj3* o = (Obj3*)((Ent20*)(off + (char*)v.mpBegin))->e;
             Key3 k; k.a = 0; k.b = 0; k.c = 0;
             if (o) {
                 Key3* kp = o->GetKey();
-                k.a = kp->a; k.b = kp->b; k.c = kp->c;
+                k = *kp;
             }
             if (!Query(&k, &out)) {
                 AT(uint32_t, 0x230) = 7;
@@ -2304,14 +2302,17 @@ Ent20x* Ent20x::Copy(const Ent20* o)
 Ent20** UninitCopyOut(Ent20** out, Ent20* first, Ent20* last, Ent20* dest)
 {
     *out = dest;
-    for (; first != last; ++first) {
-        Ent20* p = *out;
-        if (p) {
-            p->a = first->a; p->b = first->b; p->c = first->c;
-            p->d = first->d; if (p->d) p->d->AddRef();
-            p->e = first->e; if (p->e) p->e->AddRef();
-        }
-        *out = *out + 1;
+    if (first != last) {
+        do {
+            Ent20* p = *out;
+            if (p) {
+                p->a = first->a; p->b = first->b; p->c = first->c;
+                p->d = first->d; if (p->d) p->d->AddRef();
+                p->e = first->e; if (p->e) p->e->AddRef();
+            }
+            *out = *out + 1;
+            ++first;
+        } while (first != last);
     }
     return out;
 }

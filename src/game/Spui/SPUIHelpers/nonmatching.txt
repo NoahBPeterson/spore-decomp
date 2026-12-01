@@ -7,21 +7,21 @@
 008064c0 127 complete; rect-temp scheduling and frame differs
 00806610 211 complete; many vcall argument/order scheduling differences
 008068d0 262 complete; drawable assignment switch, register/scheduling differences [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 esp]
-00806aa0 54 complete; callee-saved register choice (ebx vs esi) differs
+00806aa0 43 regalloc: complete; retail keeps w in ebx for the whole body and reloads it from [esp+0x14] for the Pick compare; c2 keeps w in esi (its oldest callee-saved pick) and holds the new drawable in ebx. c2force reg/order derive stops 12 lines short, and no scoping/decl-order/non-last-use variant of the body moves w to ebx (tried 10). Working the -0x19 ret-slipping/errno shape would need the compact return too and no variant produced it
 00806b20 149 complete; index/wrap expression and scheduling differ
 00806bf0 71 complete; SSE scheduling differs
 00806ca0 56 complete; SSE scheduling differs
 00806de0 72 complete; loop/register differences
-00807590 63 complete; loop/register differences
+00807590 4 schedule: retail tests the first m10c result and falls straight into the loop body; c2 lays out a rotated-entry loop with a jmp+lea pad, so only that 2-instruction pad plus the following branch displacements differ
 00807600 106 complete; ctor/control-flow differences
-00807880 32 complete: CreateImageWindow - resource-key pack + ImageDrawable/Window composition; only the v[2]/v[3] int->float store schedule differs; equiv: WEAK 248 valid inputs, 15.8% coverage (early-return path dominates)
+00807880 32 schedule: CreateImageWindow - resource-key pack + ImageDrawable/Window composition; only the int->float Rect stores (v[2]/v[3]) are scheduled before the vt[0x60] vtable loads in ours and after them in retail, and retail also has a shrink-wrap tail (xor esi,esi; jmp) that cl folds away; equiv: WEAK 248 valid inputs, 15.8% coverage (early-return path dominates)
 00807a50 215 complete; button-drawable selection/register schedule differs
 00807cb0 70 complete; register/scheduling differences
 00807f50 185 complete; rotation switch/register differences
 00808050 158 complete; transform update SSE schedule differs
 00808370 337 complete: recursive union-of-bounds walk (v28/v38/vtable 0xcc/0xd0 + FUN_0064e6b0 empty-rect test + min/max merge); original batches all four addss before the compare chain, ours interleaves; equiv: UNSUPPORTED 0/400 valid inputs (needs a live window + child list)
 008087f0 311 bounding-screen-rect core: complete equivalent but vtable-call float staging / local layout differ; equiv: UNSUPPORTED (0/1200 valid inputs; fake-arity/faults) after marker fix [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
-00808b20 268 complete rollover-frame placement (both useChildren paths, clamp math, FnC4 Pt-by-value + Fn70 reposition); original saves all four callee-saved registers up front (single epilogue), ours shrink-wraps them, which shifts the frame (M at +0x48 vs +0x44) [equiv: WEAK (195 valid inputs, 13.5% coverage; no mismatch)]
+00808b20 268 frame: complete rollover-frame placement (both useChildren paths, clamp math, FnC4 Pt-by-value + Fn70 reposition); retail saves ebx up front with the other three callee-saved registers (single epilogue, M at +0x48), c2 shrink-wraps ebx so M lands at +0x44 and every stack offset shifts; the float expression order after the rect loads also differs [equiv: WEAK (195 valid inputs, 13.5% coverage; no mismatch)]
 00808d40 1274 complete UpdateRolloverFrame, 43 calls/43 in the same order (flags /O2 /MD /Gy /TP /arch:SSE2 /fp:fast, no EH): frame size matches; xmm register assignment for rect staging and ebp table-pointer base differ
 008093b0 707 complete CreateRolloverFrame (layout alloc/Init/3 FindWindowByID checks, Update, child-move loop, outputs); vptr-store scheduling around the layout-member copy ctor and the AddRef null-merge differ [equiv: UNSUPPORTED (our vtable reaches ??_E vector-deleting dtor)]
 00809700 304 COMPLETE breadth-first window traversal: construct the 0x600-byte inline-pool fixed list (0x00809670), push the root, then pop-front each window, visit its children through vt[0xcc]/vt[0xd0], push every child node (child = node + gWindowNodeOffset) and finally free list nodes through 0x00a222c0; remaining diff is the inlined fixed-list node insert (missing node+8 null guard) and loop register schedule; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast; difftest WEAK (242 valid inputs, 32.9% coverage)
@@ -29,6 +29,6 @@
 00828f40 257 MeasureOverflow: complete; loop var/this register allocation flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00829160 799 UpdateLayout: complete (call sequence verified); scheduling differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 008297b0 509 Tick: complete; scheduling differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-0082a040 22 complete translation; cl groups the operator-new argument pushes instead of interleaving them with the vptr/member stores flags: /O2 /MD /Gy /TP /fp:fast /arch:SSE2
-0082a140 664 complete translation; local frame is 0x2c vs the retail 0x3c and the early-failure path/rect copy schedule differs flags: /O2 /MD /Gy /TP /fp:fast /arch:SSE2
+0082a040 22 regalloc: complete translation; the only residual is where cl issues the four operator-new zero pushes: retail interleaves them with the vptr/member stores (push/mov/push/mov), cl emits all four first. A member-init-list ctor drops EH (188->121 bytes) but still groups the pushes, and a trailing _ReadWriteBarrier does not split them; c2force derives the interleaved order but c2 refuses it (the pushes are anti-dependent on esp), so it is not c2force-able
+0082a140 664 frame: complete translation; local frame is 0x2c vs retail 0x3c and the rect-temp copy schedule differs flags: /O2 /MD /Gy /TP /fp:fast /arch:SSE2
 0082a500 782 complete translation; retail 16-byte-aligns the frame and builds the rect corners with unary-negation xorps/movss pairs; cl emits movdqa copies and different stack offsets flags: /O2 /MD /Gy /TP /fp:fast /arch:SSE2

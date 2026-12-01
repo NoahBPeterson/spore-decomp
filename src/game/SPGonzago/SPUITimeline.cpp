@@ -2423,11 +2423,15 @@ struct cGameNoun {
 struct SpVectorAllocatorBase {
     void* mpAllocator;                     // +0x00
 };
+struct GameDataList {
+    cGameNoun** mpBegin;                   // +0x00
+    cGameNoun** mpEnd;                     // +0x04
+    cGameNoun** mpCapacity;                // +0x08
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
 struct GameDataVector : SpVectorAllocatorBase {
-    cGameNoun** mpBegin;                   // +0x04
-    cGameNoun** mpEnd;                     // +0x08
-    cGameNoun** mpCapacity;                // +0x0c
-    int count() const { return (int)(mpEnd - mpBegin); }
+    GameDataList mList;                    // +0x04
+    int count() const { return mList.size(); }
 };
 struct cTerrainSphere_s00e4_3270 {
     uint8_t mPad00[0x1168];                // +0x0000
@@ -3165,27 +3169,29 @@ int64_t cSPUITimeline::GetTimelineTime(void* controller)
         if (cm != 0) {
             int nodeIdx = *(int*)(cm[3] + 8);
 
-            uint32_t mode = ((Controller*)controller)->mModeE4;
-            char* scale = (char*)-1;
+            int mode = ((Controller*)controller)->mModeE4;
+            char* scale = gStageKeys - 1;
             bool accum = false;
-            if ((int)mode < (int)0xbeb528cb) {
-                if (mode == 0xa426730b)
-                    scale = gStageKeys + 0;
-                else if (mode == 0xad56080c) {
-                    scale = gStageKeys + 1;
-                    accum = true;
-                }
-            } else {
-                if (mode == 0xbeb528cb) {
-                    scale = gStageKeys + 4;
-                    accum = true;
-                } else if (mode == 0xf71fa311) {
-                    scale = gStageKeys + 2;
-                    accum = true;
-                } else if (mode == 0x2db6dad3) {
-                    scale = gStageKeys + 5;
-                    accum = true;
-                }
+            switch (mode) {
+            case 0xa426730b:
+                scale = gStageKeys + 0;
+                break;
+            case 0xad56080c:
+                scale = gStageKeys + 1;
+                accum = true;
+                break;
+            case 0xbeb528cb:
+                scale = gStageKeys + 4;
+                accum = true;
+                break;
+            case 0xf71fa311:
+                scale = gStageKeys + 2;
+                accum = true;
+                break;
+            case 0x2db6dad3:
+                scale = gStageKeys + 5;
+                accum = true;
+                break;
             }
 
             uint32_t m32c = 0;
@@ -3244,10 +3250,12 @@ int64_t cSPUITimeline::GetTimelineTime(void* controller)
                 total += allmul((int64_t)(int)(nodeIdx - mT320), (int64_t)gStageTime3[0]);
                 unit = 100;
                 break;
-            default:
+            case 5:
                 total += allmul((int64_t)(int)(nodeIdx - mT328), (int64_t)gStageTime4[0]);
                 unit = 100;
                 break;
+            default:
+                return total;
             }
             unsigned long long q = aulldiv((unsigned long long)total, (unsigned long long)unit);
             total = allmul((int64_t)q, (int64_t)unit);
@@ -4407,7 +4415,7 @@ int cBigEditorObject::GetDrawPriority()
 // @ 0x00e3a270
 void cBigEditorObject::OnChange(uint32_t messageId, ChangeMessage* msg)
 {
-    switch (messageId) {
+    switch ((int)messageId) {
     case 0xaaf6aaac:
     case 0xdca976d0:
     case 0x99f0d1da:
@@ -4415,13 +4423,15 @@ void cBigEditorObject::OnChange(uint32_t messageId, ChangeMessage* msg)
         FUN_00e39420(msg, 3, &mVecs[3]);
         return;
 
-    case 0x9f792b4c:
+    case 0x9f792b4c: {
         if (mGameMode == -1)
             mGameMode = 0x1654c05;
+        uint32_t v = msg->mpPayload->mValue;
+        m328 = v;
         if (m324 == 0)
-            m324 = msg->mpPayload->mValue;
-        m328 = msg->mpPayload->mValue;
+            m324 = v;
         return;
+    }
 
     case 0xade76cce:
         if (mGameMode == -1)
@@ -4429,13 +4439,15 @@ void cBigEditorObject::OnChange(uint32_t messageId, ChangeMessage* msg)
         m310 = msg->mpPayload->mValue;
         return;
 
-    case 0x279c4e55:
+    case 0x279c4e55: {
         if (mGameMode == -1)
             mGameMode = 0x1654c02;
+        uint32_t v = msg->mpPayload->mValue;
+        m318 = v;
         if (m314 == 0)
-            m314 = msg->mpPayload->mValue;
-        m318 = msg->mpPayload->mValue;
+            m314 = v;
         return;
+    }
 
     case 0xf278934a:
     case 0x25ca9233:
@@ -4482,13 +4494,15 @@ void cBigEditorObject::OnChange(uint32_t messageId, ChangeMessage* msg)
         m308 = msg->mpPayload->mValue;
         return;
 
-    case 0x3b38f92a:
+    case 0x3b38f92a: {
         if (mGameMode == -1)
             mGameMode = 0x1654c04;
+        uint32_t v = msg->mpPayload->mValue;
+        m320 = v;
         if (m31c == 0)
-            m31c = msg->mpPayload->mValue;
-        m320 = msg->mpPayload->mValue;
+            m31c = v;
         return;
+    }
     }
 }
 
@@ -6393,7 +6407,7 @@ void CollectSpeciesModelKeys(KeyVector_s00e4_3270* keys)
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accc30, (void*)0x00b1e500, (void*)0x01be418e));
     keys->reserve(nouns->count() + keys->size());
     cSpeciesProfile_s00e4_3270* avatarProfile = GetSpeciesManager()->GetAvatarProfile();
-    for (cGameNoun** pNoun = nouns->mpBegin, ** pNounEnd = nouns->mpEnd; pNoun != pNounEnd;
+    for (cGameNoun** pNoun = nouns->mList.mpBegin, ** pNounEnd = nouns->mList.mpEnd; pNoun != pNounEnd;
          ++pNoun) {
         cSpeciesProfile_s00e4_3270* profile = (*pNoun)->mpProfile;
         if (profile != 0 && profile != avatarProfile)
@@ -6411,7 +6425,7 @@ void CollectAllSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accc30, (void*)0x00b1e500, (void*)0x01be418e));
     keys->reserve(nouns->count() + keys->size());
-    for (cGameNoun** pNoun = nouns->mpBegin, ** pNounEnd = nouns->mpEnd; pNoun != pNounEnd;
+    for (cGameNoun** pNoun = nouns->mList.mpBegin, ** pNounEnd = nouns->mList.mpEnd; pNoun != pNounEnd;
          ++pNoun) {
         cSpeciesProfile_s00e4_3270* profile = (*pNoun)->mpProfile;
         if (profile != 0)
@@ -6434,8 +6448,8 @@ void CollectCivilizationModelKeys(KeyVector_s00e4_3270* keys)
     cGameNounManager_s00e4_3270* pManager = NounManager_s00e4_3270();
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
         (void*)0x00b21080, (void*)0x00d3d420, (void*)0x00b236c0, (void*)0x00b1e500, (void*)0x018c816a));
-    if (nouns->mpBegin != nouns->mpEnd) {
-        cGameNoun* pCiv = *nouns->mpBegin;
+    if (nouns->mList.mpBegin != nouns->mList.mpEnd) {
+        cGameNoun* pCiv = *nouns->mList.mpBegin;
         for (uint32_t i = 0; i < 7; ++i) {
             if (pCiv->HasProperty(gCreaturePropertyIDs[i]))
                 keys->push_back(*pCiv->GetModelTypeKey(gCreaturePropertyIDs[i]));

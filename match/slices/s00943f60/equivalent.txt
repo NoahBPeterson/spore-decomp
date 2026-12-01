@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 slices/s00943f60/s00943f60.cpp  ?ctor@HTTPClientCtor@Internet@EA@@QAEPAV123@XZ  00943f60  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00943f60/s00943f60.cpp  ?AddHeaderEntryField@HTTPHeaders@Internet@EA@@QAE_NHPAPBD@Z  00944d50  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00943f60/s00943f60.cpp  ?push_back_empty@HeaderVec@Internet@EA@@QAEXXZ  00944af0  /O2 /MD /Gy /EHsc /TP /GS-

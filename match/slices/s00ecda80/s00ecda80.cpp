@@ -337,7 +337,7 @@ void __fastcall FUN_00ecde60_fn(int param_1)
 {
     SP_cSPPaletteItemUI_Shutdown();
     int iVar2 = 0;
-    if (param_1 != 0x24)
+    if (param_1 - 0x24 != 0)
         iVar2 = param_1 + 0x20;
     int* srv = EA_Messaging_GetServer();
     ((void(__thiscall*)(void*, int, int, int))VTB(srv, 0x2c))(srv, iVar2, 0x72304d0, 0xffffd8f1);

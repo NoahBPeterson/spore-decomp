@@ -325,6 +325,9 @@ extern "C" Canvas* SP_Canvas();        // 0x0067dcf0
 
 // ---- items of slice s00815dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* SP_WindowManager();                                   // 0x0067caa0
+struct WorldSource { void* GetWorld(); void SetTarget(void*, int); };  // 0x00805070 / 0x00810620
+void* __stdcall FUN_00805070(int);                                     // 0x00805070
+
 extern "C" void  SPUIHelpers_BeginModal(void*, void*, int);            // 0x008099a0
 extern "C" void  SPUIHelpers_AnchorWindowToWindow(void*, void*, int, int); // 0x00807340
 typedef unsigned int      u32;
@@ -347,6 +350,9 @@ static inline int   Vi0(void* p, int off) {
 }
 static inline int   Vi1(void* p, int off, int a) {
     return ((int(__thiscall*)(void*, int))(*(void***)p)[off / 4])(p, a);
+}
+static inline bool  Vb1(void* p, int off, int a) {
+    return ((bool(__thiscall*)(void*, int))(*(void***)p)[off / 4])(p, a);
 }
 struct IObj;
 struct MaterialTarget {
@@ -403,6 +409,7 @@ struct CalloutMessageBox {
 
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* SP_MovieSystem();            // 0x0067cb10
+extern "C" void  SP_MovieSystemAnchor();
 extern "C" void* FUN_0067de40();
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
@@ -439,15 +446,6 @@ struct MsgBoxB {
     u32   hA, hB, hC, hD; // +0x24..0x30
     void  teardown();
 };
-struct MsgBoxC {
-    char  pad_00[0x14];
-    void* mW1;   // +0x14
-    void* mW2;   // +0x18
-    void* mW3;   // +0x1c
-    char  pad_20[0x35 - 0x20];
-    u8    b35;   // +0x35
-    void setVisible(int on);
-};
 struct MsgBoxD {
     char  pad_00[0x10];
     void* mLayout;  // +0x10
@@ -469,12 +467,44 @@ struct MsgBoxE {
     void* mW2;   // +0x18
     void* mW3;   // +0x1c
 };
-struct MsgBoxF {
-    char pad_00[0x30];
-    u8   b30;   // +0x30
-    bool setMovieState(u32 id, u32 arg);
+struct cSPUIMovieRecordUI;
+// The movie-record UI's message handler is the UI with `this` 4 bytes past the UI pointer: retail's 0x00817840
+// stores at [ecx+0x30] and calls 0x00817670 with ecx-4. The handler's layout is the UI's shifted by 4, so its
+// methods name that facet explicitly.
+struct cSPUIMovieRecordUIHandlerView {
+    char pad_00[4];                    // the UI's first four bytes, before the handler's this
+    void setVisible(int on);           // 0x00817670 (self = this - 4)
 };
-struct Helper817670 { void Fn(int arg); };  // 0x00817670
+struct cSPUIMovieRecordView {
+    char pad_00[0x34];                 // the UI's fields retail's handler clears at its +0x30
+    int  mHandlerFlags;                // the UI's mHandlerFlags, as the handler sees it (+0x34)
+};
+struct cSPUIMovieRecordUIHandler : cSPUIMovieRecordUIHandlerView {
+    void hideAfterClear();             // the dword at +0x30 = 0, then setVisible(0)
+    cSPUIMovieRecordView* view();      // this as the UI fields retail's handler touches
+    bool OnMsg(u32 id, u32 arg);       // 0x00817840
+    void callSetVisible(int on);       // setVisible on the UI (this - 4)
+};
+
+struct cSPUIMovieRecordHandlerIn {
+    char pad_00[0x30];
+    u8   b30;                                     // +0x30 (the UI's b34)
+};
+struct cSPUIMovieRecordUI {                       // movie tool's record/replay UI
+    void* mVt0;                                   // +0x00
+    void* mVt1;                                   // +0x04
+    char       pad_08[8];                         // +0x08 (base vptr + refcount)
+    void*      mLayout;                           // +0x10
+    void*      mW1;                               // +0x14 (at the handler's this+0x18)
+    void*      mW2;                               // +0x18
+    void*      mW3;                               // +0x1c
+    void  setVisible(int on);                     // 0x00817670
+};
+// the UI (the movie-record window) a handler at handler-this serves
+static inline cSPUIMovieRecordUI* MovieOf(cSPUIMovieRecordUIHandler* h)
+{
+    return (cSPUIMovieRecordUI*)((char*)h - 4);
+}
 struct CellNameSrc {
     char     pad_00[0x30];
     EString* f30;  // +0x30
@@ -491,7 +521,7 @@ struct ResourceKeyW {
 struct Prop {                                   // Property
   char pad_00[0x12];
   unsigned short mType;                         // +0x12
-  bool* GetBool();                              // 0x0041e920 (thiscall)
+  char* GetBool();                              // 0x0041e920 (thiscall)
   u32* GetUInt();                               // 0x0041ea00 (thiscall)
 };
 extern const u32 gMsgIds[4];                // 0x01418e40
@@ -509,33 +539,26 @@ struct LayoutMgrW {
     void* GetWorldMainWindow(u32 id);         // 0x00810620
 };
 LayoutMgrW* GetLayoutManagerW();              // 0x00805070
-struct Str16 {
-    void* mBegin;   // +0
-    void* mEnd;     // +4
-    void* mCap;     // +8
-    u32   pad;      // +0xc
-};
 struct cTokBase {
     void* mVt;      // +0
     int   mRef;     // +4
     void  Construct();   // 0x006b5870
     void  Destroy();     // 0x005725a0
 };
-struct cSPUIMovieRecordUI {
-    void*      mVt0;           // +0x00
-    void*      mVt1;           // +0x04
-    char       pad_08[8];      // +0x08 (base vptr + refcount)
-    void*      mLayout;        // +0x10
-    void*      mW1;            // +0x14
-    void*      mW2;            // +0x18
-    void*      mW3;            // +0x1c
+struct Str16 {
+    void* mBegin;   // +0
+    void* mEnd;     // +4
+    void* mCap;     // +8
+    u32   pad;      // +0xc
+};
+struct cSPUIMovieRecordUIFull : cSPUIMovieRecordUI {
     void*      mHandler;       // +0x20
     void*      mHandlerUser;   // +0x24
     const u32* mHandlerIds;    // +0x28
     int        mHandlerCount;  // +0x2c
     int        mHandlerFlags;  // +0x30
     u8         b34;            // +0x34
-    bool       b35;            // +0x35
+    u8         b35;            // +0x35
     char       pad_36[2];      // +0x36
     u32        f38, f3c, f40, f44;  // +0x38
     Str16      s48;            // +0x48
@@ -715,13 +738,14 @@ bool Zoom::Init(ZoomWin* p)
 extern char  Zoom_vt_1418518[];   // 0x01418518
 extern char  Zoom_vt_1418500[];   // 0x01418500
 extern char  Zoom_vt_14184e4[];   // 0x014184e4
+extern char  Zoom_vt_13fa72c[];   // 0x013fa72c
+extern char  Zoom_vt_14426a0[];   // 0x014426a0
 extern float Zoom_one_1485720;    // 0x01485720  (1.0f)
 Zoom::Zoom()
 {
-    *(uint32_t*)((char*)this + 0x4) = 0x13fa72c;
+    *(void* volatile*)((char*)this + 0x4) = (void*)&Zoom_vt_13fa72c;
     *(int*)((char*)this + 0x8) = 0;
-    *(uint32_t*)((char*)this + 0xc) = 0x14426a0;
-    _ReadWriteBarrier();
+    *(void* volatile*)((char*)this + 0xc) = (void*)&Zoom_vt_14426a0;
     *(void**)((char*)this + 0x0) = (void*)&Zoom_vt_1418518;
     *(void**)((char*)this + 0x4) = (void*)&Zoom_vt_1418500;
     *(void**)((char*)this + 0xc) = (void*)&Zoom_vt_14184e4;
@@ -899,16 +923,14 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
     void* win = layout.FindWindowByID(0x6318e78, 1);
     void* wm = SP_WindowManager();
     if (win) {
-        void* lm = ((void*(__cdecl*)(int))0x805070)(0x5b598f7);
-        void* world = ((void*(__thiscall*)(void*))0x810620)(lm);
+        WorldSource* world = (WorldSource*)((WorldSource*)FUN_00805070(0x5b598f7))->GetWorld();
         if (b5c && Vi0(win, 0x10) == 0)
             Vv1(world, 0xd8, (int)win);
         Vv2(win, 0x7c, 1, 1);
         if (b5c) {
-            int a = Vi0(wm, 0x04);
-            SPUIHelpers_AnchorWindowToWindow((void*)a, win, 0x300, 0);
+            SPUIHelpers_AnchorWindowToWindow((void*)Vi0(wm, 0x04), win, 0x300, 0);
         }
-        if (!Vi1(wm, 0x80, (int)win))
+        if (!Vb1(wm, 0x80, (int)win))
             SPUIHelpers_BeginModal(win, mpCallback, 0);
     }
     return true;
@@ -942,24 +964,26 @@ void MsgBoxB::teardown()
 }
 
 // @ 0x00817670
-void MsgBoxC::setVisible(int on)
+// a plain thiscall on the UI (the movie-record window itself)
+__declspec(noinline) void cSPUIMovieRecordUI::setVisible(int on)
 {
+    cSPUIMovieRecordUIFull* ui = (cSPUIMovieRecordUIFull*)this;
     if ((char)on) {
-        void* props = *(void**)0x15fd918;
+        void* props = *(void**)g_15fd918;
         if (props) {
             Prop* p;
-            if (Vb2(props, 0x24, 0x641021a, (int)&p) && p->mType == 1)
-                b35 = *p->GetBool();
             char al = 0;
+            if (Vb2(props, 0x24, 0x641021a, (int)&p) && p->mType == 1)
+                ui->b35 = *p->GetBool();
             if (Vb2(props, 0x24, 0x456f97a, (int)&p) && p->mType == 1)
                 al = *p->GetBool();
-            if (al == 0 && b35 == 0)
+            if (al == 0 && ui->b35 == 0)
                 return;
         }
     }
-    Vv2(mW1, 0x7c, 1, on);
-    Vv2(mW2, 0x7c, 1, on);
-    Vv2(mW3, 0x7c, 1, on);
+    Vv2(ui->mW1, 0x7c, 1, on);
+    Vv2(ui->mW2, 0x7c, 1, on);
+    Vv2(ui->mW3, 0x7c, 1, on);
 }
 
 // @ 0x00817720
@@ -988,29 +1012,31 @@ void FUN_008177e0(MsgBoxE* self, void* layout, bool flag)
 }
 
 // @ 0x00817840
-bool MsgBoxF::setMovieState(u32 id, u32)
+bool cSPUIMovieRecordUIHandler::OnMsg(u32 id, u32)
 {
-    if (id > 0x62ff413) {
-        if (id >= 0x62ff414 && id <= 0x62ff415) {
-            b30 = 0;
-            ((Helper817670*)((char*)this - 4))->Fn(0);
-        }
-    } else {
-        if (id == 0x62ff413) {
-            ((Helper817670*)((char*)this - 4))->Fn(1);
-            return true;
-        }
-        if (id == 0x604c6e0) {
-            void* ms = SP_MovieSystem();
-            if (ms && Vb0(ms, 0x30))
-                Vv0(ms, 0x38);
-        }
+    switch (id) {
+    case 0x604c6e0: {
+        void* ms = SP_MovieSystem();
+        if (ms && Vb0(ms, 0x30))
+            Vb0(ms, 0x38);
+        break;
+    }
+    case 0x62ff413: {
+        MovieOf(this)->setVisible(1);
+        return true;
+    }
+    case 0x62ff414:
+    case 0x62ff415: {
+        static_cast<cSPUIMovieRecordUIFull*>(MovieOf(this))->b34 = 0;
+        MovieOf(this)->setVisible(0);
+        return true;
+    }
     }
     return true;
 }
 
 // @ 0x008178b0
-void cSPUIMovieRecordUI::reload(int arg)
+void cSPUIMovieRecordUIFull::reload(int arg)
 {    (void)arg;
     void* user = this ? (void*)((char*)this + 4) : 0;
     void* server = MsgServerW();
@@ -1057,7 +1083,7 @@ void cSPUIMovieRecordUI::reload(int arg)
 
 extern "C" char g_14426a0[];    // vtable retail relocates here
 // @ 0x00817a40
-cSPUIMovieRecordUI* __fastcall FUN_00817a40raw(cSPUIMovieRecordUI* p)
+cSPUIMovieRecordUIFull* __fastcall FUN_00817a40raw(cSPUIMovieRecordUIFull* p)
 {
     void** slot = (void**)((char*)p + 0x10);
     *(void**)g_164d858 = (void*)slot;   // registrar slot
@@ -1092,7 +1118,7 @@ cSPUIMovieRecordUI* __fastcall FUN_00817a40raw(cSPUIMovieRecordUI* p)
 }
 
 // @ 0x00817b00
-void __fastcall FUN_00817b00raw(cSPUIMovieRecordUI* p)
+void __fastcall FUN_00817b00raw(cSPUIMovieRecordUIFull* p)
 {
     cTokBase& base = *(cTokBase*)((char*)p + 8);
     _ReadWriteBarrier();
@@ -1175,4 +1201,10 @@ ItemWinCtor* ItemWinCtor::Ctor()
   *(void**)((char*)this + 0x20c) = (void*)&Mark3;
   mChildIndex = -1;
   return this;
+}
+
+// retail's 0x00817840 calls 0x00817670 with ecx = the UI (this - 4)
+__declspec(noinline) void cSPUIMovieRecordUIHandler::callSetVisible(int on)
+{
+    ((cSPUIMovieRecordUI*)((char*)this - 4))->setVisible(on);
 }

@@ -1,5 +1,4 @@
 00664c90 138 cSPUIFeedListCategory ctor - complete, vtable/field store scheduling differs
-00664dc0 180 cSPUIFeedListCategory dtor - complete, refcount cleanup ordering differs
 006650c0 294 vector<AutoRefCount4>::insert - complete, reallocation path not byte-exact; equiv: UNSUPPORTED (0 valid inputs; vector-insert state not generated)
 00664f30 3 partition-by-feed (?PartitionByFeed@cSPUIFeedListCategory@@...): complete; get_partition over AutoRefCountT with AlphabeticalFeedSort& and swapT; our source is 197 bytes vs the original 200 and the residual is a 3-byte register allocation difference in the pivot/swap block. flags /O2 /MD /Gy /TP /arch:SSE2. difftest WEAK (168 valid, 66.7% cov, no mismatch).
 00665210 159 eastl::partial_sort over AutoRefCountT: complete; the v14 sA shape (same partial_sort/heap helper call sequence) emits 266 bytes vs the original 275 and 159 diff bytes, all in the heap-sift scheduling/register rotation. flags /O2 /MD /Gy /TP /arch:SSE2. difftest WEAK (159 valid, 32.7% cov, no mismatch).

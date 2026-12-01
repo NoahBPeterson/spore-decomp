@@ -2398,14 +2398,15 @@ float __cdecl FUN_00c376b0()
 void* __fastcall FUN_00c37740(Ufo* self, void* dummy, ParamObj* param)
 {
   (void)dummy;
-  if (param == 0) return 0;
+  do {
+  if (param == 0) break;
   void* a = ((TFpk)((void**)param->vtbl)[0x5c / 4])(param, 0xb033b403u);
   void* b = ((TFpk)((void**)param->vtbl)[0x5c / 4])(param, 0x137e8e0u);
-  if (a == 0 && (b == 0 || ((Cand*)b)->b1c != 2)) return 0;
+  if (a == 0 && (b == 0 || ((Cand*)b)->b1c != 2)) break;
 
   void* t = ((TFp0)((void**)param->vtbl)[0x08 / 4])(param);
   float* p1 = ((TFfp0)((void**)self->loco.vtbl)[0x2c / 4])(&self->loco);
-  float* p2 = ((TFfp0)((void**)t)[0x2c / 4])(t);
+  float* p2 = ((TFfp0)(*(void***)t)[0x2c / 4])(t);
   float dx = p2[0] - p1[0];
   float dy = p2[1] - p1[1];
   float dz = p2[2] - p1[2];
@@ -2432,6 +2433,7 @@ void* __fastcall FUN_00c37740(Ufo* self, void* dummy, ParamObj* param)
       if (d <= hi) return self->p7a0;
     }
   }
+  } while (0);
   return 0;
 }
 
@@ -3771,7 +3773,8 @@ void __stdcall GetMaxHeight(cSPGameDataUFO_s0105_c8d0* o)
 {    Vector3_s0105_c8d0& pos = o->mPos;
     float len = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
     float cap = SteerConfig()->GetKinestheticBlend() + PlanetModel_s0105_c8d0()->FUN_b7e4d0();
-    float ratio;
+    bool scaled = false;
+    float ratio = 0.0f;
     if (o->mMode == 0) {
         cControllerHolder* holder = App_s0105_c8d0()->GetSimulator()->GetControllers();
         if (holder) {
@@ -3780,16 +3783,18 @@ void __stdcall GetMaxHeight(cSPGameDataUFO_s0105_c8d0* o)
                 float wheel = ctl->GetMouseWheelSpeed();
                 if (wheel < len) {
                     ratio = wheel / len;
-                    goto apply;
+                    scaled = true;
+                } else {
+                    return;
                 }
-                return;
             }
         }
     }
-    if (!(len > cap))
-        return;
-    ratio = cap / len;
-apply:
+    if (!scaled) {
+        if (!(len > cap))
+            return;
+        ratio = cap / len;
+    }
     pos.x *= ratio;
     pos.y *= ratio;
     pos.z *= ratio;

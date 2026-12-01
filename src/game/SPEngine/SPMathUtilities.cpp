@@ -359,31 +359,36 @@ bool RayBoxIntersect(const float* origin, const float* dir, const float* box, fl
   float invY = 1.0f / dir[1];
   unsigned int nx = (dir[0] < 0.0f);
   unsigned int ny = (dir[1] < 0.0f);
-  float t1 = (box[nx * 3 + 0] - origin[0]) * invX;
-  float t2 = (box[3 - nx * 3] - origin[0]) * invX;
-  float t3 = (box[4 - ny * 3] - origin[1]) * invY;
-  float t4 = (box[ny * 3 + 1] - origin[1]) * invY;
-  if (t1 <= t3 && t4 <= t2) {
-    if (t1 < t4) t1 = t4;
-    if (t3 < t2) t2 = t3;
-    unsigned int nz = (dir[2] < 0.0f);
-    float invZ = 1.0f / dir[2];
-    float t5 = (box[5 - nz * 3] - origin[2]) * invZ;
-    float t6 = (box[nz * 3 + 2] - origin[2]) * invZ;
-    if (t1 <= t5 && t6 <= t2) {
-      if (t1 < t6) t1 = t6;
-      if (t5 < t2) t2 = t5;
-      if (0.0f <= t2) {
-        if (outT) *outT = (0.0f <= t1) ? t1 : 0.0f;
-        return true;
-      }
-    }
+  float ox = origin[0];
+  float oy = origin[1];
+  float t1 = (box[nx * 3 + 0] - ox) * invX;
+  float t2 = (box[3 - nx * 3] - ox) * invX;
+  float t3 = (box[4 - ny * 3] - oy) * invY;
+  float t4 = (box[ny * 3 + 1] - oy) * invY;
+  if (t1 > t3 || t4 > t2) return false;
+  if (t1 < t4) t1 = t4;
+  if (t3 < t2) t2 = t3;
+  unsigned int nz = (dir[2] < 0.0f);
+  float invZ = 1.0f / dir[2];
+  float oz = origin[2];
+  float t5 = (box[5 - nz * 3] - oz) * invZ;
+  float t6 = (box[nz * 3 + 2] - oz) * invZ;
+  if (t1 > t5 || t6 > t2) return false;
+  if (t1 < t6) t1 = t6;
+  if (t5 < t2) t2 = t5;
+  if (0.0f > t2) return false;
+  if (outT) {
+    if (t1 < 0.0f)
+      *outT = 0.0f;
+    else
+      *outT = t1;
   }
-  return false;
+  return true;
 }
 }  // namespace SP
 
 // @ 0x006989d0
+#include <intrin.h>   // _ReadWriteBarrier
 namespace SP {
 bool SegmentBoxIntersect(const float* p1, const float* p2, const float* box, float* outT)
 {
@@ -392,29 +397,26 @@ bool SegmentBoxIntersect(const float* p1, const float* p2, const float* box, flo
   float dz = p2[2] - p1[2];
   float invX = 1.0f / dx;
   float invY = 1.0f / dy;
-  float invZ = 1.0f / dz;
   unsigned int nx = (dx < 0.0f);
   unsigned int ny = (dy < 0.0f);
-  unsigned int nz = (dz < 0.0f);
+  _ReadWriteBarrier();
   float t1 = (box[nx * 3 + 0] - p1[0]) * invX;
   float t2 = (box[3 - nx * 3] - p1[0]) * invX;
   float t3 = (box[4 - ny * 3] - p1[1]) * invY;
   float t4 = (box[ny * 3 + 1] - p1[1]) * invY;
-  if (t1 <= t3 && t4 <= t2) {
-    if (t1 < t4) t1 = t4;
-    if (t3 < t2) t2 = t3;
-    float t5 = (box[5 - nz * 3] - p1[2]) * invZ;
-    float t6 = (box[nz * 3 + 2] - p1[2]) * invZ;
-    if (t1 <= t5 && t6 <= t2) {
-      if (t1 < t6) t1 = t6;
-      if (t5 < t2) t2 = t5;
-      if (0.0f <= t2 && t1 < 1.0f) {
-        if (outT) *outT = (0.0f <= t1) ? t1 : 0.0f;
-        return true;
-      }
-    }
-  }
-  return false;
+  if (t1 > t3 || t4 > t2) return false;
+  if (t1 < t4) t1 = t4;
+  if (t3 < t2) t2 = t3;
+  unsigned int nz = (dz < 0.0f);
+  float invZ = 1.0f / dz;
+  float t5 = (box[5 - nz * 3] - p1[2]) * invZ;
+  float t6 = (box[nz * 3 + 2] - p1[2]) * invZ;
+  if (t1 > t5 || t6 > t2) return false;
+  if (t1 < t6) t1 = t6;
+  if (t5 < t2) t2 = t5;
+  if (0.0f > t2 || t1 >= 1.0f) return false;
+  if (outT) *outT = (t1 < 0.0f) ? 0.0f : t1;
+  return true;
 }
 }  // namespace SP
 

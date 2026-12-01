@@ -444,7 +444,8 @@ void ReporterList::Add(Reporter* item)
         return;
 
     if (mCount < mLimit) {
-        if (mCount < (uint32_t)(mpEnd - mpBegin))
+        unsigned used = (unsigned)(mpEnd - mpBegin);
+        if (mCount < used)
             erase(mpBegin + mCount, mpEnd);
     } else {
         if (mpBegin + 1 < mpEnd)
@@ -519,9 +520,8 @@ cTerrainSphere::cTerrainSphere()
     m18d = 1;
     mp190 = 0;
     mp194 = 0;
-    mp198 = 0;
-    mV19c.mpBegin = 0; mV19c.mpEnd = 0; mV19c.mpCapacity = 0;
     mp1b0 = 0;
+    mV19c.mpBegin = 0; mV19c.mpEnd = 0; mV19c.mpCapacity = 0;
     m1b8 = 0;
 }
 

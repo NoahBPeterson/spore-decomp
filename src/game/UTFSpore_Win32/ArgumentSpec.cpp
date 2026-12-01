@@ -966,13 +966,14 @@ void ArgumentSpec::FindNameAndTypeFromOption(RawStr* option, unsigned int* typeO
             }
             char* begin = L.mpBegin;
             char* end = L.mpEnd;
-            if (end - begin != 0) {
+            uint32_t len = (uint32_t)(end - begin);
+            if (len != 0) {
                 for (char* p = begin; p != end; ++p) {
                     if (*p == ':') {
                         if (p != end) {
                             uint32_t pos = (uint32_t)(p - begin);
                             if (pos != (uint32_t)-1) {
-                                nameOut->Assign(begin, begin + min_alt(pos, (uint32_t)(end - begin)));
+                                nameOut->Assign(begin, begin + min_alt(pos, len));
                                 L = TmpStr(L, pos + 1, (uint32_t)-1);
                             }
                         }

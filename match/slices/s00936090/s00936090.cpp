@@ -693,9 +693,13 @@ static EA::SharedLibrary* MakeSharedLibrary(uint32_t a, uint32_t b) {
 }
 
 bool EA::SharedLibraryRegistry::Init(uint32_t a, SharedLibrary* b) {
+    SharedLibrary* lib;
     mMutex.Lock(&gpRegistryMutexName);
     if (mSharedLibraries.mpBegin == mSharedLibraries.mpEnd) {
-        SharedLibrary* lib = MakeSharedLibrary(a, (uint32_t)b);
+        lib = (SharedLibrary*)operator new(
+            0x60, "UTF/SharedLibraryRegistry/SharedLibrary", 0, 0, 0, 0);
+        if (lib != 0)
+            lib->Construct(a, (uint32_t)b);
         if (lib != 0)
             lib->AddRef();
         if (mSharedLibraries.mpEnd < mSharedLibraries.mpCap) {

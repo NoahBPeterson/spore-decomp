@@ -1,3 +1,5 @@
 slices/s009dc760/s009dc760.cpp  ?Sample@Curve3c44@@QAEPAXPAXM@Z  009dcc50  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s009dc760/s009dc760.cpp  ?Sample@Curve1c58@@QAEPAXPAXM@Z  009dd0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s009dc760/s009dc760.cpp  ?Sample@Curve1c1c@@QAEPAXPAXM@Z  009dd440  /O2 /MD /Gy /EHsc /TP /arch:SSE
+# flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s009dc760/s009dc760.cpp  ?CopyInto@Curve760@@QAEXPAD@Z  009dc760  /O2 /MD /Gy /EHsc /TP /arch:SSE

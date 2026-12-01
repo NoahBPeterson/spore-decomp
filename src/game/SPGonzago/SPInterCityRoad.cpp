@@ -14,6 +14,7 @@
 extern "C" wchar_t g_146cd68[];      // 0x0146cd68  L"IntercityRoadMesh"
 extern "C" unsigned int wcslen(const wchar_t* p);
 #include <new>
+#include <intrin.h>
 #include <math.h>
 
 // ---- items of slice s00c404c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -453,27 +454,40 @@ void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec)
     }
     ((StreamObj*)stream)->Slot1c();}
 
+namespace EA { namespace Text { inline unsigned int Strlen(const wchar_t* pString) {
+    const wchar_t* pBegin = pString;
+    while (*++pString)
+        ;
+    return (unsigned int)(pString - pBegin);
+} } }
+
+extern "C" void* g_146ce68[];
+extern "C" void* g_146ce54[];
+extern "C" void* g_146cd90[];
+
 // @ 0x00c40f10
 cInterCityRoad::cInterCityRoad()
 {
     cSpatialObject* sp = &mSpatial;
     sp->Ctor_00c89630();
     f32 one = g_1485720;
-    mVtbl_00 = (void*)0x146ce68;
-    mVtbl_04 = (void*)0x146ce54;
-    sp->mVtbl_00 = (void*)0x146cd90;
-    mStr_108.mpBegin = (wchar_t*)&g_1667bac;
-    mStr_108.mpEnd = (wchar_t*)&g_1667bac;
-    mStr_108.mpCap = (wchar_t*)((u8*)&g_1667bac + 2);
+    eastlWString* s = &mStr_108;
+    mVtbl_00 = (void*)g_146ce68;
+    mVtbl_04 = (void*)g_146ce54;
+    sp->mVtbl_00 = (void*)g_146cd90;
+    s->mpBegin = (wchar_t*)&g_1667bac;
+    s->mpEnd = (wchar_t*)&g_1667bac;
+    s->mpCap = (wchar_t*)((u8*)&g_1667bac + 2);
     mByte_118 = 0;
     mpRef_11c = 0;
     mpRef_120 = 0;
-    mVec_128.mBegin = 0;
-    mVec_128.mEnd = 0;
-    mVec_128.mCap = 0;
+    u8* vec = (u8*)&mVec_128;
+    *(u32*)(vec + 0) = 0;
+    *(u32*)(vec + 4) = 0;
+    *(u32*)(vec + 8) = 0;
     mFloat_13c = one;
     const wchar_t* p = g_146cd68;
-    mStr_108.Assign(p, p + wcslen(p));
+    s->Assign(g_146cd68, p + EA::Text::Strlen(p));
 }
 
 // @ 0x00c412f0

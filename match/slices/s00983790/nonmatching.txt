@@ -1,6 +1,6 @@
 # va  diff-bytes  reason
 00983790  23  WinScrollbar ctor: complete; 0xff byte-store register (al vs cl) and call-result register differ
 00983940  22  BasicFactory_ScrollbarDrawable::CreateInstance: complete; dead base-vptr stores / zero-register differ; difftest PASS after annotating the three ScrollbarDrawable vtable externs
-00984150  79  GetPreferredSize: complete; original recomputes the rect deltas and reuses the param slots as locals
+00984150  79  schedule: GetPreferredSize: complete; the original recomputes each rect delta after its compare (address-select clamp), i.e. the four maxes are smax(h, rect[i][3]-rect[i][1]) / smax(w, ...) forms, and it reuses the param slots as locals; a reference-returning smax reproduces the recompute but adds a temp slot and reorders the xmm registers, while the plain if/else form CSEs the second evaluation (size 305 vs 357)
 009844c0  206 Refresh: complete; float temp scheduling / min() ref temps differ
 00984880  44  ComputeValueAtCursor: complete; cvtss2si result copy and half-size evaluation order differ

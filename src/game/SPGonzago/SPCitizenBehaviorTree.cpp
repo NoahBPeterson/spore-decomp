@@ -445,6 +445,7 @@ typedef double f64;
 #define VT(p) (*(void***)(p))
 struct cSub;
 struct cObj;
+struct cEntry;
 struct COps {
     // cSPCreatureBase / cLocomotiveObject / cSpatialObject
     u8    FUN_00c42e20();                 // 0x00c42e20 IsNearGoal
@@ -493,11 +494,11 @@ struct cSub {
     u8    padA48[0xaf0 - 0xa48];
     void* mAF0;
     u8    padAF4[0xb80 - 0xaf4];
-    u8*   mB80;
-    u8*   mB84;
+    cEntry* mB80;
+    cEntry* mB84;
     u8    padB88[0xb94 - 0xb88];
-    u8*   mB94;
-    u8*   mB98;
+    cEntry* mB94;
+    cEntry* mB98;
 };
 struct cEntry {
     u32 key;
@@ -1571,12 +1572,12 @@ bool ReactToRubble_Tick(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, vo
     if (p->mLoco.IsNearGoal()) {
         if (pState->mFlag != 0) {
             pState->mFlag = 0;
-            int a = (int)sMathRandom.RandomUint32Uniform(3) + 0x51de063;
-            p->InterruptAnimation(a, -1, 0);
-            for (int i = 2; i != 0; --i) {
+            p->InterruptAnimation((int)sMathRandom.RandomUint32Uniform(3) + 0x51de063, -1, 0);
+            int i = 2;
+            do {
                 int b = (int)sMathRandom.RandomUint32Uniform(3) + 0x51de063;
                 pState->mAnim = p->PlayAnimation(b, 0, -1);
-            }
+            } while (--i != 0);
             return true;
         }
         if (p->AnimationFinished(pState->mAnim))
@@ -2000,15 +2001,16 @@ bool FUN_00d92560(Creature_s00d9_22f0* c)
     pos.y = tgt->y;
     pos.z = tgt->z;
 
-    float dy = c->mpOwner->mV138.y - pos.y;
-    float dz = c->mpOwner->mV138.z - pos.z;
-    float dx = c->mpOwner->mV138.x - pos.x;
-    float inv = 1.0f / sqrtf(dy * dy + dz * dz + dx * dx + 1e-8f);
+    Vec3 d;
+    d.y = c->mpOwner->mV138.y - pos.y;
+    d.z = c->mpOwner->mV138.z - pos.z;
+    d.x = c->mpOwner->mV138.x - pos.x;
+    float inv = 1.0f / sqrtf(d.y * d.y + d.z * d.z + d.x * d.x + 1e-8f);
 
     Vec3 dir;
-    dir.x = inv * dx;
-    dir.y = inv * dy;
-    dir.z = inv * dz;
+    dir.x = inv * d.x;
+    dir.y = inv * d.y;
+    dir.z = inv * d.z;
 
     c->InterruptAnimation(0x2481db1, -1, 0);
     c->MoveToPointAndFacingAtSpeed(3, &pos, &dir, 1.0f, 6.0f);
@@ -2335,23 +2337,16 @@ u8 __cdecl FUN_00d93430(cObj* a1)
 u8 __cdecl FUN_00d934f0(cObj* a1)
 {
     cSub* sub = a1->mFB8;
-    u8** pBegin = &sub->mB94;
-    u8* begin = *pBegin;
-    u8* end = sub->mB98;
-    s32 count = (s32)(end - begin) >> 3;
-    s32 i = 0;
-    if (count > 0) {
-        u32 key = a1->mFF0;
-        for (; i < count; i++) {
-            if (((cEntry*)begin)[i].key == key) {
-                if (((cEntry*)begin)[i].count > 0) {
-                    u32 v = ((u32 (__thiscall*)(void*))VT(a1)[0x4c / 4])(a1);
-                    a1->mFF0 = v;
-                    u8* p = *pBegin;
-                    ((cEntry*)p)[i].count -= 1;
-                }
-                break;
+    cEntry* begin = sub->mB94;
+    cEntry* end = sub->mB98;
+    s32 count = (s32)(end - begin);
+    for (s32 i = 0; i < count; i++) {
+        if (begin[i].key == a1->mFF0) {
+            if (begin[i].count > 0) {
+                a1->mFF0 = ((u32 (__thiscall*)(void*))VT(a1)[0x4c / 4])(a1);
+                begin[i].count -= 1;
             }
+            break;
         }
     }
     return 0;
@@ -2361,16 +2356,13 @@ u8 __cdecl FUN_00d934f0(cObj* a1)
 u8 __cdecl FUN_00d93560(cObj* a1)
 {
     cSub* sub = a1->mFB8;
-    u8* begin = sub->mB80;
-    u8* end = sub->mB84;
-    s32 count = (s32)(end - begin) >> 3;
-    u8** pBegin = &sub->mB80;
-    s32 i = 0;
-    for (; i < count; i++) {
-        if (((cEntry*)begin)[i].count > 0) {
-            a1->mFF0 = ((cEntry*)begin)[i].key;
-            u8* q = *pBegin;
-            ((cEntry*)q)[i].count -= 1;
+    cEntry* begin = sub->mB80;
+    cEntry* end = sub->mB84;
+    s32 count = (s32)(end - begin);
+    for (s32 i = 0; i < count; i++) {
+        if (begin[i].count > 0) {
+            a1->mFF0 = begin[i].key;
+            begin[i].count -= 1;
             MOPS(a1)->FUN_00c12310(0x4fe76c4, 0xffffffff, 0);
             return 1;
         }
@@ -2583,9 +2575,7 @@ float AttackNearbyTribe_Decide(Citizen* c, int a2, int a3, int a4, void* stimuli
     Locomotion_s00d9_3fd0::NeighborList* list = c->mLoco.GetNeighbors();
     void** it = list->mpBegin;
     void** end = list->mpEnd;
-    if (it == end)
-        return 0.0f;
-    do
+    for (; it != end; ++it)
     {
         Citizen* candidate = (Citizen*)*it;
         if (candidate)
@@ -2601,8 +2591,7 @@ float AttackNearbyTribe_Decide(Citizen* c, int a2, int a3, int a4, void* stimuli
                 return 1.0f;
             }
         }
-        ++it;
-    } while (it != end);
+    }
     return 0.0f;
 }
 }}  // namespace SP::CitizenTree
@@ -2614,9 +2603,7 @@ float DetectNearbyCreature_Decide(Citizen* c, int a2, int a3, int a4, void* stim
     Locomotion_s00d9_3fd0::NeighborList* list = c->mLoco.GetNeighbors();
     void** it = list->mpBegin;
     void** end = list->mpEnd;
-    if (it == end)
-        return 0.0f;
-    do
+    for (; it != end; ++it)
     {
         Citizen* candidate = (Citizen*)*it;
         if (candidate)
@@ -2626,14 +2613,13 @@ float DetectNearbyCreature_Decide(Citizen* c, int a2, int a3, int a4, void* stim
             {
                 if (stimuli)
                     ((BehaviorStimuli*)stimuli)->GetAny();
-                void* payload = &obj->mStimulusPayload_5a8;
-                *(void**)((char*)stimuli + 4) = payload;
+                uint32_t payload = (uint32_t)(&obj->mStimulusPayload_5a8);
+                *(uint32_t*)((char*)stimuli + 4) = payload;
                 *out = 1;
                 return 1.0f;
             }
         }
-        ++it;
-    } while (it != end);
+    }
     return 0.0f;
 }
 }}  // namespace SP::CitizenTree
@@ -2938,11 +2924,15 @@ bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
 // @ 0x00d963d0
 void __cdecl ExtinguishBuilding_Deactivate(cGateCitizen* pCitizen, int32_t nArg2, int32_t nArg3, int32_t nArg4, int32_t nArg5, cExtinguishMemory* pMem)
 {
-    if (pMem->m_nBuildingIndex != -1) {
+    int32_t nIndex = pMem->m_nBuildingIndex;
+    if (nIndex != -1) {
         cCityVisualizer* pVisualizer = pCitizen->m_pVisualizer;
         int32_t nCircles = (int32_t)(pVisualizer->m_pCircleEnd - pVisualizer->m_pCircleBegin);
-        if (pMem->m_nBuildingIndex < nCircles)
-            (pVisualizer->m_pCircleBegin + pMem->m_nBuildingIndex)->RemoveAgent(pCitizen);
+        if (nIndex < nCircles)
+        {
+            _ReadWriteBarrier();
+            (pVisualizer->m_pCircleBegin + nIndex)->RemoveAgent(pCitizen);
+        }
     }
     pCitizen->SetSprinting(false);
     pCitizen->InterruptAnimation(0x02481db0, -1, 0);

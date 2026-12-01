@@ -208,7 +208,7 @@ void FUN_00d9a290(int a1, void* a2, void* a3, int* a4)
     if (!((v == 6) || (v == 4) || (rec[0x4c8] != 0))) return;
     if (!FUN_00d9a110((void*)(*(int*)((char*)a2 + 0x28) + a1 * 0x34 - 0x18),
                      (void*)(*(int*)((char*)a2 + 0x28) + a1 * 0x34 + 0x1c))) return;
-    a4[1] = FUN_00d9a190((char*)a2 + 0x28 + a1 * 0x34 - 0x18 + 0x1c, (float*)a3);
+    a4[1] = FUN_00d9a190((char*)a2 + 0x28 + a1 * 0x34 + 0x1c, (float*)a3);
     {
         int noun2 = (int)((DB*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3e8a0(*(int*)a2);
         if (*(int*)(*(int*)(noun2 + 0x70) + off - 0x28) == 6 &&

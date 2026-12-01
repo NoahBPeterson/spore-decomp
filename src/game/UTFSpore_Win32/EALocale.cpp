@@ -1191,14 +1191,13 @@ Loc<16>* FUN_0087fe90(Loc<16>* param_1, Loc<16>* param_2, Loc<16>* param_3)
     if (((int)((char*)param_2->f04 - (char*)param_2->f00) & -2) == 10) {
         param_1->InitCap(16);
         param_1->AppendElement(local.f00, local.f04);
+        local.Release();
+        return param_1;
     } else {
         local.FUN_0087fab0(0x2d);
         local.AppendElement(param_3->f00, param_3->f04);
-        param_1->f10 = param_1->buf;
-        param_1->f08 = param_1->buf + 16;
-        param_1->f04 = param_1->buf;
-        param_1->f00 = param_1->buf;
-        param_1->buf[0] = 0;
+        param_1->InitCap(16);
+        _ReadWriteBarrier();
         param_1->AppendElement(local.f00, local.f04);
     }
     local.Release();
@@ -1317,8 +1316,8 @@ __declspec(noinline) void FUN_00881f30(u16* a, u16* b, int c, int d, int e, int 
 void __cdecl FUN_008822e0(double a, int p2, int p3, int p4, int p5)
 {
     u16 buf[128];
-    FtoaEnglish16(a, buf, 0x80, 10, 0);
     u16* p = buf;
+    FtoaEnglish16(a, buf, 0x80, 10, 0);
     for (;;) {
         u16 c = *p;
         if (c != 0x2d && c != 0x2b) {

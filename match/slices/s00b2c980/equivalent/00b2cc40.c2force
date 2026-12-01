@@ -1,0 +1,3 @@
+# 0x00b2cc40: c2's choices that make cl 15.00 build retail's bytes from s00b2c980.cpp (tools/c2force/c2force.py)
+scratch ?FUN_00b2cc40@S@@QAEXXZ t354 edx
+order ?FUN_00b2cc40@S@@QAEXXZ 0 15 < 14 < 19 < 18

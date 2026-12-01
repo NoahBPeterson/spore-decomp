@@ -1,5 +1,6 @@
 // slice s00eec5c0 -- editor/creature resource-key and property helpers.
 #include "types.h"
+#include "sse_helpers.h"
 
 struct IObj {
     virtual void  u0();
@@ -192,6 +193,7 @@ struct PropMgr {
     virtual bool GetPropertyList(uint32_t instance, uint32_t group, IPropList** out);  // +0x2c
 };
 
+struct IPropOwner;
 struct Property {
     char     pad[0x12];
     uint16_t mType;                         // +0x12
@@ -247,19 +249,10 @@ struct B20      { char pad[0x56c]; float mF56c; };
 struct ObjB20   { char pad[0xb20]; B20* mB20;  };
 struct ObjB18   { char pad[0xb18]; float mB18;  };
 
-// float -> int rounding up (the module's asm helper; cvtss2si + cmovb)
-#pragma warning(disable:4035)
+// float -> int rounding up: the reviewed SSE helper (sse_helpers.h)
 __forceinline int CeilToInt(float f)
 {
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        add      ecx, 1
-        ucomiss  xmm1, xmm0
-        cmovb    eax, ecx
-    }
+    return SseCeilToInt(f);
 }
 
 // ===========================================================================
@@ -274,11 +267,10 @@ float __cdecl f_00eec5c0(void* p)
         if (!p)
             break;
         ObjB20* o = (ObjB20*)((IObj*)p)->Query(0xd0036e08);
-        if (!o)
-            break;
         if (!o->mB20)
             break;
-        float v = FUN_004d12a0(FUN_00c028b0(o->mB20, 0)) + o->mB20->mF56c;
+        B20* b20 = o->mB20;
+        float v = FUN_004d12a0(FUN_00c028b0(b20, 0)) + b20->mF56c;
         v = v * *(float*)((char*)entry + 0x48c);
         return (float)CeilToInt(v);
     }
@@ -312,11 +304,11 @@ void __cdecl f_00eec760(void* obj, int* out)
         return;
     if (!out)
         return;
+    IPropOwner* o = (IPropOwner*)obj;
     int a = -1, b = 0x7fffffff;
     out[0] = a;
     out[1] = b;
     out[2] = b;
-    IPropOwner* o = (IPropOwner*)obj;
     void* prop;
     if (o->Get(0x1f0372ed, &prop) && ((Property*)prop)->mType == 10)
         out[0] = *((Property*)prop)->GetUInt();
@@ -371,21 +363,22 @@ void* __cdecl FUN_00eeca60(void* outv, void* inv)
         IntrusivePtr<IPropList> ptr;
         PropMgr* pm = FUN_0067de30();
         if (pm->GetPropertyList(k.instanceID, k.groupID, &ptr)) {
-            if ((g_16c78c0 & 1) == 0) {
-                g_16c78c0 |= 1;
+            uint32_t* once = &g_16c78c0;
+            if ((*once & 1) == 0) {
+                *once |= 1;
                 g_16c78bc = FUN_00932e80("powerupType", 0x811c9dc5, 1);
             }
-            if (ptr) {
-                void* prop;
-                if (((IPropList*)ptr)->Get(g_16c78bc, &prop) &&
-                    *(uint16_t*)((char*)prop + 0x12) == 10) {
-                    out->instanceID = 0;
-                    out->typeID = 0xf0000001;
-                    out->groupID = 0;
-                    return out;
-                }
-                GetPropertyAsKey((IPropList*)ptr, 0x7106c14, &k);
+            void* prop;
+            uint32_t key = g_16c78bc;
+            if (ptr && ((IPropList*)ptr)->Get(key, &prop) &&
+                *(uint16_t*)((char*)prop + 0x12) == 10) {
+                out->instanceID = 0;
+                out->typeID = 0xf0000001;
+                out->groupID = 0;
+                return out;
             }
+            if (ptr)
+                GetPropertyAsKey((IPropList*)ptr, 0x7106c14, &k);
         }
     }
     *out = k;

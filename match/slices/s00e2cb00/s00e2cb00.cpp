@@ -246,12 +246,12 @@ SP::cString& cStringMap::GetStringSlot(uint32_t nKey)
 bool cSPUIRolloverCivRelationship::Init()
 {
     bool bLayoutReady = false;
-    if (cSPUIPropertyLayout::Init()) {
-        EA::UTFWin::IWindow* pRootWindow = GetRootWindow();
-        if (pRootWindow->GetParentWindow() == 0) {
-            SPUIHelpers_GetLayoutManager(0x05b598f6)
-                ->GetWorldMainWindow(0x05b598f6)
-                ->AddChildWindow(pRootWindow);
+    if (cSPUIPropertyLayout_s00e2_cb00::Init()) {
+        EA::UTFWin::IWindow_s00e2_cb00* pRootWindow = GetRootWindow();
+        if (!pRootWindow->GetParentWindow()) {
+            cSPUILayoutManager_s00e2_cb00* pLayoutManager = SPUIHelpers_GetLayoutManager(0x05b598f6);
+            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = pLayoutManager->GetWorldMainWindow();
+            pWorldMainWindow->AddChildWindow(pRootWindow);
         }
         bLayoutReady = true;
     }
@@ -262,19 +262,19 @@ bool cSPUIRolloverCivRelationship::Init()
     mNemesisTitleString.Load(kStringTable, kNemesisTitleKey, 0);
 
     // the personality list always keeps its three entries
-    m_vPersonality[3];
-    SP::cString* pPersonality = m_vPersonality.m_pBegin;
-    for (int32_t i = 0; i < 3; ++i)
-        pPersonality[i].Load(kStringTable, kPersonalityKeys[i], 0);
+    m_vPersonality.resize(3);
+    for (int32_t nPersonality = 0; nPersonality < 3; ++nPersonality)
+        m_vPersonality.m_pBegin[nPersonality].Load(kStringTable, kPersonalityKeys[nPersonality], 0);
 
     cEventVector* pEvents = GetRelationshipEvents();
     for (uint32_t* pEvent = pEvents->m_pBegin; pEvent != pEvents->m_pEnd; ++pEvent)
-        m_mRelationshipStrings.GetStringSlot(*pEvent).Load(kStringTable, *pEvent, 0);
+        m_mRelationshipStrings.GetString(*pEvent).Load(kStringTable, *pEvent, 0);
 
-    m_nRelationshipCount = CountRelationshipRows(this);
+    int32_t nRows = CountRelationshipRows(this);
+    if (nRows == 0)
+        return bLayoutReady;
     return bLayoutReady;
 }
-
 // ---------------------------------------------------------------------------
 // the relationship value snapshot
 // ---------------------------------------------------------------------------

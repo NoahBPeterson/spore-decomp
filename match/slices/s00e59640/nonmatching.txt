@@ -4,4 +4,4 @@
 00e59d90  107  queried cell mode via 0xe4cc40 object: complete; jump table emitted, but result temp uses ESI instead of ECX and epilogue return register differs
 00e59ee0  695  SP::sUpdateFluidParticles: complete; loop body SSE schedule, prologue stack-frame shape and xmm4(0.0) placement differ (size mismatch)
 00e5a1a0  115  cell-quality tier + spawn: complete (this in ESI via single-caller static trick); SSE constant load vs memory-operand comiss and dead lea [esi+0x254]/eax=ebx artifacts differ
-00e5a2a0  251  view-vector angle helper: complete; SIMD dot-product evaluation/scheduling of a- and b-vectors differs (size matches)
+00e5a2a0  251  schedule: view-vector angle helper: complete; SIMD dot-product evaluation/scheduling of a- and b-vectors differs (size matches)

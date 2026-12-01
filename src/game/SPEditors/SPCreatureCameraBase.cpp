@@ -1237,8 +1237,8 @@ void cCreatureCameraBase_s0062_6db0::GetCurrentCameraPosition(float* out)
     out[2] = (xf.zAxis.z * z + xf.yAxis.z * y) + xf.xAxis.z * x;
   }
   float s = xf.mScale;
-  out[0] = s * out[0] + xf.mTranslation.x;
-  out[1] = s * out[1] + xf.mTranslation.y;
+  out[0] = out[0] * s + xf.mTranslation.x;
+  out[1] = out[1] * s + xf.mTranslation.y;
   out[2] = out[2] * s + xf.mTranslation.z;
 }
 

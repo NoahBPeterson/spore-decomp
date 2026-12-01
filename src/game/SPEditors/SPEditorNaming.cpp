@@ -526,12 +526,13 @@ void cSPEditorNaming_s005b_eaf0::SetDisplayText(const wchar_t* text)
 namespace SP {
 bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void* message)
 {
+  NameMessage* nameMsg = (NameMessage*)message;
   switch (messageID) {
-    case 0x73127e6:
-      if (((NameMessage*)message)->mpProvider == mpDataProvider) {
-        IWindow* window = mLayout->FindWindowByID(0x5415e48, true);
+    case 0x14418c3f:
+      if (nameMsg->mpProvider == mpDataProvider) {
+        IWindow* window = mLayout->FindWindowByID(0xaddc11ef, true);
         if (window)
-          window->SetCaption(((NameMessage*)message)->mpText);
+          window->SetCaption(nameMsg->mpText);
         return true;
       }
       break;
@@ -545,7 +546,7 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
           pt[0] = px;
           pt[1] = py;
           IWindow* picked = WindowManager()->PickWindow(pt);
-          IWindow* root = mLayout->FindWindowByID(0x272eb68e, true);
+          IWindow* root = (IWindow*)mLayout->FindWindowByID(0x272eb68e, true);
           IWindow* w = picked;
           if (picked != root) {
             for (;;) {
@@ -562,9 +563,9 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
         }
       }
       break;
-    case 0x14418c3f:
+    case 0x73127e6:
       if (((NameMessage*)message)->mpProvider == mpDataProvider) {
-        IWindow* window = mLayout->FindWindowByID(0xaddc11ef, true);
+        IWindow* window = mLayout->FindWindowByID(0x5415e48, true);
         if (window)
           window->SetCaption(((NameMessage*)message)->mpText);
         return true;

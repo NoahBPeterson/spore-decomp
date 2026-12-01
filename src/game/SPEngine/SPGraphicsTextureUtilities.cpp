@@ -811,8 +811,9 @@ void** __cdecl CopyIntrusive(void** first, void** last, void** dest); // 0x006F4
 void  __cdecl RemoveIf(void* a, void* b, void* c);                // 0x0076DE80
 void* __cdecl MoveNodes(void* a, void* b, void* c);               // 0x007AF5D0
 void  __cdecl MoveNodes2(void* a, void* b, void* c);              // 0x007AF6D0
-void* __cdecl DoCopy4(void* first, void* last, void* dest);       // 0x006782C0
-void** CopyRefRange4(void** first, void** last, void** dest);     // 0x007B0040
+void** __cdecl DoCopy4(void** first, void** last, void** dest);   // 0x006782C0
+struct CopyTag { };
+void** CopyRefRange4(void*** out, void** first, void** last, void** dest, CopyTag tag); // 0x007B0040
 struct PVec { void** b; void** e; void DestroyRange(void* first, void* last); }; // 0x0070F520 __thiscall
 struct UVec {
     unsigned* b; unsigned* e; unsigned* c;
@@ -854,8 +855,11 @@ struct C20 {
     void AddNode(int a, int b);                                   // 0x007b0fa0
     void Reserve(unsigned n);                                     // 0x007b0890
 };
+struct C4;
 struct C4 {
     void** begin; void** end; void** cap;
+    void** DoRealloc(unsigned n, void** first, void** last);      // 0x007b0920
+    void   DestroyRange(void** first, void** last);               // 0x00b007f0
     void assign(void** first, void** last, void* tag);            // 0x007b0da0 (ret 0xc; tag unused)
 };
 void* operator new(unsigned int, const char*, int, int, int, int);     // 0x00F473A0
@@ -2256,10 +2260,11 @@ bool cRowJobData::StepUp(CJob* job)
 {
     Elem** v = mP->begin;
     int slot = job->mSlot;
-    FUN_007acfe0((void*)v[slot-1], (void*)v[slot]);
+    Elem** cur = v + slot;
+    FUN_007acfe0((void*)cur[-1], (void*)cur[0]);
     if (++slot >= (int)(mP->end - mP->begin)) {
         if (mFlag18) {
-            unsigned char* p = v[slot-1]->data;
+            unsigned char* p = mP->begin[slot-1]->data;
             int f = 0xff - p[3];
             int t;
             t = p[0]*f + 0x80; p[0] = (unsigned char)((((t>>8)+t)>>8) + p[0]);
@@ -2479,27 +2484,28 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
 // @ 0x007b0da0
 void C4::assign(void** first, void** last, void* tag)
 {
-    int n = (int)((char*)last - (char*)first) >> 2;
-    if ((int)((char*)cap - (char*)begin) >> 2 < n) {
-        void** p = (void**)DoCopy4(first, last, 0);   // reuse as grow helper FUN_007b0920
-        DestroyElems(begin, end);
-        if (begin && *((int*)begin - 1))
+    int n = (int)(last - first);
+    if ((unsigned)n > (unsigned)(cap - begin)) {
+        void** p = DoRealloc(n, first, last);
+        DestroyRange(begin, end);
+        if (begin && ((int*)begin)[-1])
             EAFree(begin);
-        void** ne = (void**)((char*)p + n*4);
-        begin = p; end = ne; cap = ne;
-        return;
-    }
-    int cur = (int)((char*)end - (char*)begin) >> 2;
-    if (n <= cur) {
-        void** ne = (void**)DoCopy4(first, last, begin);
-        DestroyElems(ne, end);
+        begin = p;
+        end = begin + n;
+        cap = end;
+    } else if ((unsigned)n <= (unsigned)(end - begin)) {
+        void** ne = DoCopy4(first, last, begin);
+        DestroyRange(ne, end);
         end = ne;
-        return;
+    } else {
+        int cur = (int)(end - begin);
+        void** mid = first + cur;
+        DoCopy4(first, mid, begin);
+        void** out;
+        CopyTag tag2;
+        CopyRefRange4(&out, mid, last, end, tag2);
+        end = out;
     }
-    void** mid = (void**)((char*)first + cur*4);
-    DoCopy4(first, mid, begin);
-    CopyRefRange4(mid, last, end);
-    end = (void**)((char*)end + (n - cur)*4);
 }
 
 // @ 0x007b0e60
@@ -2591,9 +2597,10 @@ bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool as
     unsigned w = first->mWidth;
     if (w != (unsigned)first->mHeight || (w & (w - 1)) != 0)
         return false;
-    for (int i = 1; i < n; ++i) {
-        Img* cur = it[i];
-        Img* prev = it[i - 1];
+    Img** p = it + 1;
+    for (int i = 1; i < n; ++i, ++p) {
+        Img* cur = p[0];
+        Img* prev = p[-1];
         if (cur->mFormat != prev->mFormat || cur->mWidth != prev->mWidth / 2 || cur->mHeight != prev->mHeight / 2)
             return false;
     }

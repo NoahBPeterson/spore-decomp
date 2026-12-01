@@ -85,6 +85,8 @@ class sp_vector {
   ~sp_vector() {}
   T* begin() { return mpBegin; }
   T* end() { return mpEnd; }
+  int size() const { return (int)(mpEnd - mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
 };
 
 // 3-pointer vector with an out-of-line destructor (cSPPalettePage::mItems at +0x70 -> 0x5c7f10)
@@ -98,6 +100,8 @@ class sp_vector0 {
   ~sp_vector0();
   T* begin() { return mpBegin; }
   T* end() { return mpEnd; }
+  int size() const { return (int)(mpEnd - mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
 };
 }  // namespace eastl
 
@@ -289,41 +293,36 @@ void cSPPaletteCursor::SetPalette(cSPPalette* palette) {
 
 // @ 0x005C7C10
 bool cSPPaletteCursor::Advance() {
-  cSPPaletteCategory* category;
-  if (mCategoryIndex < (int)(mPalette->mCategories.mpEnd - mPalette->mCategories.mpBegin)) {
+  if (mCategoryIndex < mPalette->mCategories.size()) {
     do {
-      category = mPalette->GetCategory(mCategoryIndex);
-      if (mSubCategoryIndex <
-          (int)(category->mSubCategories.mpEnd - category->mSubCategories.mpBegin)) {
+      cSPPaletteCategory* category = mPalette->GetCategory(mCategoryIndex);
+      if (mSubCategoryIndex < category->mSubCategories.size()) {
         do {
           cSPPaletteCategory* sub = category->GetSubCategory(mSubCategoryIndex);
-          if (mPageIndex < (int)(sub->mPages.mpEnd - sub->mPages.mpBegin)) {
+          if (mPageIndex < sub->mPages.size()) {
             do {
-              cSPPalettePage* page = sub->GetPage(mPageIndex);
-              if (mItemIndex < (int)(page->mItems.mpEnd - page->mItems.mpBegin))
+              if (mItemIndex < sub->GetPage(mPageIndex)->mItems.size())
                 return true;
               mPageIndex++;
               mItemIndex = 0;
-            } while (mPageIndex < (int)(sub->mPages.mpEnd - sub->mPages.mpBegin));
+            } while (mPageIndex < sub->mPages.size());
           }
           mSubCategoryIndex++;
           mPageIndex = 0;
-        } while (mSubCategoryIndex <
-                 (int)(category->mSubCategories.mpEnd - category->mSubCategories.mpBegin));
+        } while (mSubCategoryIndex < category->mSubCategories.size());
       }
       mSubCategoryIndex = 0;
-      if (mPageIndex < (int)(category->mPages.mpEnd - category->mPages.mpBegin)) {
+      if (mPageIndex < category->mPages.size()) {
         do {
-          cSPPalettePage* page = category->GetPage(mPageIndex);
-          if (mItemIndex < (int)(page->mItems.mpEnd - page->mItems.mpBegin))
+          if (mItemIndex < category->GetPage(mPageIndex)->mItems.size())
             return true;
           mPageIndex++;
           mItemIndex = 0;
-        } while (mPageIndex < (int)(category->mPages.mpEnd - category->mPages.mpBegin));
+        } while (mPageIndex < category->mPages.size());
       }
       mCategoryIndex++;
       mPageIndex = 0;
-    } while (mCategoryIndex < (int)(mPalette->mCategories.mpEnd - mPalette->mCategories.mpBegin));
+    } while (mCategoryIndex < mPalette->mCategories.size());
   }
   return false;
 }

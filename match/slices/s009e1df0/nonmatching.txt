@@ -6,4 +6,3 @@
 # is complete and behaviourally identical but cl assigns ebx to the tune-address base and edi to
 # the zero constant (the original the other way round) and hoists the item-list erase arguments
 # into the float-store block, so ~205 of its 488 bytes differ.
-009e1df0  205  Inner::Inner(): complete (scalars, 26 tune floats loaded from their global slots, empty item/gait lists, guarded gait-list teardown); only ebx/edi register-role swap plus the erase-argument hoist differ | difftest PASS (400 valid, 100% coverage)

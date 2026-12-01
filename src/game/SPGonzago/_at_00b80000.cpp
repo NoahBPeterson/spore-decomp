@@ -34,6 +34,11 @@ SP::cSPEditorSpeciesManager* __cdecl SpeciesManager(); // 0x00401090
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
+extern "C" char g_1485720[];          // 0x01485720
+extern "C" char g_13eb1bc[];          // 0x013eb1bc
+extern "C" char g_16882ac[];          // 0x016882ac
+extern "C" char g_16882b0[];          // 0x016882b0
+extern "C" char g_16882b4[];          // 0x016882b4
 extern "C" uint32_t* __cdecl Memset32(uint32_t* pDst, uint32_t nValue, int nCount);  // 0x0092cb00
 extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f48af0
 #include <math.h>
@@ -1305,8 +1310,8 @@ void cPropertyList::Ctor()
     *((float*)p + 0x27) = *(const float*)0x0156b730;
     *((float*)p + 0x28) = *(const float*)0x0156b734;
     *((float*)p + 0x29) = *(const float*)0x0156b738;
-    *((float*)p + 0x2a) = *(const float*)0x01485720;
-    *((float*)p + 0x2c) = *(const float*)0x013eb1bc;
+    *((float*)p + 0x2a) = *(const float*)g_1485720;
+    *((float*)p + 0x2c) = *(const float*)g_13eb1bc;
     *((float*)p + 0x2d) = *((float*)p + 0x2c);
     *((float*)p + 0x2e) = *((float*)p + 0x2c);
     *((uint8_t*)p + 0xac) = 0xff;
@@ -1324,9 +1329,9 @@ void cPropertyList::Ctor()
     p[0x5c] = 0; p[0x5d] = 0; p[0x5e] = 0;
     p[0x61] = 0xffffffff;
     p[0x62] = 0; p[99] = 0; p[100] = 0; p[0x65] = 0;
-    p[0x66] = *(const uint32_t*)0x016882ac;
-    p[0x67] = *(const uint32_t*)0x016882b0;
-    p[0x68] = *(const uint32_t*)0x016882b4;
+    p[0x66] = *(const uint32_t*)g_16882ac;
+    p[0x67] = *(const uint32_t*)g_16882b0;
+    p[0x68] = *(const uint32_t*)g_16882b4;
     p[0x69] = 0; p[0x6a] = 0; p[0x6b] = 0;
 }
 
@@ -1471,7 +1476,7 @@ void cPropertyList::Dtor()
             int v = ((int*)a[0x170 / 4])[i];
             if (v != 0) { ElemDtor(v); operator_delete((void*)v); }
         }
-        int end = a[0x174 / 4], beg = a[0x170 / 4];
+        int end = a[0x174 / 4], beg = a[0x174 / 4];
         VectorInsert((void*)beg, (void*)end, 0);
         a[0x174 / 4] += ((end - beg) >> 2) * -4;
     }
@@ -1482,7 +1487,7 @@ void cPropertyList::Dtor()
             int v = ((int*)a[0x15c / 4])[i];
             if (v != 0) { ObjDtor(v); operator_delete((void*)v); }
         }
-        int end = a[0x160 / 4], beg = a[0x15c / 4];
+        int end = a[0x160 / 4], beg = a[0x160 / 4];
         VectorInsert((void*)beg, (void*)end, 0);
         a[0x160 / 4] += ((end - beg) >> 2) * -4;
     }
@@ -1491,7 +1496,7 @@ void cPropertyList::Dtor()
         int n = (a[0xe8 / 4] - a[0xe4 / 4]) >> 2;
         for (int i = 0; i < n; i++)
             operator_delete((void*)((int*)a[0xe4 / 4])[i]);
-        int end = a[0xe8 / 4], beg = a[0xe4 / 4];
+        int end = a[0xe8 / 4], beg = a[0xe8 / 4];
         VectorInsert((void*)beg, (void*)end, 0);
         a[0xe8 / 4] += ((end - beg) >> 2) * -4;
     }

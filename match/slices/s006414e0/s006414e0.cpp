@@ -308,22 +308,23 @@ void cTimelineSporepediaCardData::FUN_00641bf0()
 // @ 0x00641cd0
 void cTimelineSporepediaCardData::FUN_00641cd0(bool arg)
 {
-    ResourceKey k;
-    k = *(ResourceKey*)&mKey[0];
-    k.typeID = 0x30bdee3;
+    ResourceKey key;
+    key = *(ResourceKey*)&mKey[0];
+    key.typeID = 0x30bdee3;
     AutoRef<IResource> tmp;
     IResourceManager* mgr = GetManager();
     if (arg) {
         tmp = 0;
         mA = 0;
-        if (mgr->GetResourceEx(&k, &mA, &tmp, 0, 0, 0, 0, 0)) {
+        if (mgr->GetResourceEx(&key, &mA, &tmp, 0, 0, 0, 0, 0)) {
             if (tmp.mpObject)
                 ((AutoRefExt*)&mText)->assign(tmp.mpObject->Cast(0x30bdee3));
         }
     } else {
         tmp = 0;
-        if (mgr->GetResource(&k, &tmp, 0, 0, 0, 0))
+        if (mgr->GetResource(&key, &tmp, 0, 0, 0, 0)) {
             mText = tmp.mpObject ? tmp.mpObject->Cast(0x30bdee3) : 0;
+        }
     }
 }
 

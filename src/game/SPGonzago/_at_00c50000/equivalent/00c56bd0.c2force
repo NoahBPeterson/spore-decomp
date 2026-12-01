@@ -1,0 +1,2 @@
+# 0x00c56bd0: c2's choices that make cl 15.00 build retail's bytes from _at_00c50000.cpp (tools/c2force/c2force.py)
+order ?GetUIShortDescription@cSPMissionTradeRoute@SP@@QAEXPAUWString@2@@Z 0 6 < 4

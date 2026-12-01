@@ -620,20 +620,28 @@ struct MeteorStrikeEvent
     void  Method1890();                             // 0x00d51890
 };
 
+extern "C" char g_vtbl_147b640[];   // 0x0147b640
+extern "C" char g_vtbl_147b62c[];   // 0x0147b62c
+extern "C" char g_vtbl_147b090[];   // 0x0147b090
+extern "C" char g_vtbl_147b278[];   // 0x0147b278
+extern "C" char g_vtbl_13eb938[];   // 0x013eb938
+extern "C" char g_vtbl_13ec458[];   // 0x013ec458
+
 // @ 0x00d517d0
 void MeteorStrikeEvent::Dtor()
 {
-    mpVtbl  = (void*)0x147b640;
-    mpVtbl2 = (void*)0x147b62c;
+    mpVtbl  = (void*)g_vtbl_147b640;
+    mpVtbl2 = (void*)g_vtbl_147b62c;
     Clear();
 
-    int i = 1;
     Chunk* q = (Chunk*)((char*)this + 0x4f8);
+    int i = 1;
     do
     {
         void** end = q[-1].mpEnd;
         void** p = q[-1].mpBegin;
-        q = (Chunk*)((char*)q - 0x218);
+        u32 qi = (u32)q - 0x218;
+        q = (Chunk*)qi;
         for (; p < end; ++p)
         {
             void* o = *p;
@@ -644,15 +652,15 @@ void MeteorStrikeEvent::Dtor()
             operator_delete_array(q->mpBegin);
     } while (--i >= 0);
 
-    mpVtbl  = (void*)0x147b090;
-    mpVtbl2 = (void*)0x147b278;
+    mpVtbl  = (void*)g_vtbl_147b090;
+    mpVtbl2 = (void*)g_vtbl_147b278;
     mEmbed.DestroyMembers();
     if (mp44 != 0)
         operator_delete_array(mp44);
     if (mp40 != 0)
         ((void(__thiscall*)(void*))VTC(mp40, 4))(mp40);
-    mpVtbl  = (void*)0x13eb938;
-    mpVtbl2 = (void*)0x13ec458;
+    mpVtbl2 = (void*)g_vtbl_13ec458;
+    mpVtbl  = (void*)g_vtbl_13eb938;
 }
 
 // @ 0x00d51890

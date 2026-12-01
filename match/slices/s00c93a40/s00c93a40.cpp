@@ -460,56 +460,53 @@ cFishingHotSpot::cFishingHotSpot(const cFishingHotSpot& src)
 // ---------------------------------------------------------------------------
 void ElemVec14::insert(Elem14* pos, u32 count, const Elem14* value)
 {
-  if (count > (u32)(mpCapacity - mpEnd)) {
-    u32 oldSize = (u32)(mpEnd - mpBegin);
-    u32 newCap = oldSize * 2;
-    if (oldSize == 0)
-      newCap = 1;
-    u32 want = oldSize + count;
-    if (want > newCap)
-      newCap = want;
+  if (count <= (u32)(mpCapacity - mpEnd)) {
+    if (count > 0) {
+      Elem14 valueCopy;
+      valueCopy.mTag = value->mTag;
+      valueCopy.mX = value->mX;
+      valueCopy.mY = value->mY;
+      valueCopy.mZ = value->mZ;
+      valueCopy.mW = value->mW;
 
-    Elem14* newBuf = 0;
-    if (newCap != 0)
-      newBuf = (Elem14*)operator_new(newCap * sizeof(Elem14), g_SimulatorName, 0, 0,
-                                     g_EastlAllocator, 0xd1);
-
-    Elem14* cursor = CopyElems14Range(mpBegin, pos, newBuf);
-    FillElems14(cursor, count, value);
-    cursor += count;
-    Elem14* newEnd = CopyElems14Range(pos, mpEnd, cursor);
-
-    if (mpBegin != 0 && ((s32*)mpBegin)[-1] != 0)
-      operator_delete__(mpBegin);
-
-    mpBegin = newBuf;
-    mpEnd = newEnd;
-    mpCapacity = newBuf + newCap;
-  } else if (count != 0) {
-    Elem14 valueCopy;
-    valueCopy.mTag = value->mTag;
-    valueCopy.mX = value->mX;
-    valueCopy.mY = value->mY;
-    valueCopy.mZ = value->mZ;
-    valueCopy.mW = value->mW;
-
-    Elem14* oldEnd = mpEnd;
-    u32 after = (u32)(oldEnd - pos);
-    if (count < after) {
-      Elem14* cut = oldEnd - count;
-      CopyElems14((Elem14**)&value, cut, oldEnd, oldEnd);
-      mpEnd = oldEnd + count;
-      CopyBackward14(pos, cut, oldEnd);
-      FillRange14(pos, pos + count, &valueCopy);
-    } else {
-      u32 extra = count - after;
-      FillElems14(oldEnd, extra, &valueCopy);
-      mpEnd = oldEnd + extra;
-      CopyElems14((Elem14**)&pos, pos, oldEnd, mpEnd);
-      mpEnd += after;
-      FillRange14(pos, oldEnd, &valueCopy);
+      u32 after = (u32)(mpEnd - pos);
+      Elem14* oldEnd = mpEnd;
+      if (count < after) {
+        CopyElems14((Elem14**)&value, mpEnd - count, mpEnd, mpEnd);
+        mpEnd += count;
+        CopyBackward14(pos, oldEnd - count, oldEnd);
+        FillRange14(pos, pos + count, &valueCopy);
+      } else {
+        FillElems14(mpEnd, count - after, &valueCopy);
+        mpEnd += count - after;
+        CopyElems14((Elem14**)&pos, pos, oldEnd, mpEnd);
+        mpEnd += after;
+        FillRange14(pos, oldEnd, &valueCopy);
+      }
+      return;
     }
+    return;
   }
+
+  u32 oldSize = (u32)(mpEnd - mpBegin);
+  u32 growSize = (oldSize > 0) ? (2 * oldSize) : 1;
+  u32 want = oldSize + count;
+  u32 newCap = (growSize > want) ? growSize : want;
+
+  Elem14* newBuf = newCap ? (Elem14*)operator_new(newCap * sizeof(Elem14),
+                                                 g_SimulatorName, 0, 0,
+                                                 g_EastlAllocator, 0xd1) : 0;
+
+  Elem14* newEnd = CopyElems14Range(mpBegin, pos, newBuf);
+  FillElems14(newEnd, count, value);
+  newEnd = CopyElems14Range(pos, mpEnd, newEnd + count);
+
+  if (mpBegin != 0 && ((s32*)mpBegin)[-1] != 0)
+    operator_delete__(mpBegin);
+
+  mpBegin = newBuf;
+  mpEnd = newEnd;
+  mpCapacity = newBuf + newCap;
 }
 
 // ---------------------------------------------------------------------------

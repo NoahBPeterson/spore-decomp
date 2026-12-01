@@ -386,7 +386,7 @@ void CreatureBase::func3EC0(float f)
   fl |= 0x100000u;
   int ebx = FUN_00bc9980(bt + 8, f);
   uint64_t t = FUN_00b316c0(SP_GameTimeManager());
-  double d = (double)t * 0.001f;
+  double d = t * 0.001f;
   FUN_00d995f0(f, d, *(int*)bt, this, bt + 0x1d0, *(int*)(bt + 0x5e8), fl, ebx);
 }
 
@@ -400,17 +400,16 @@ void CreatureBase::func3F90()
   unsigned off = 0;
   do {
     if (off >= 0xe0)
-      return;
+      break;
     int* obj = *(int**)((char*)base + off + 0x1c);
-    int** slot = (int**)((char*)base + off + 0x1c);
     acc |= *(unsigned*)((char*)base + off + 4);
     if (obj != 0) {
       int* r = (int*)(*(FnIntI)(*(char**)obj + 0xc))(obj, 0xce9f6639);
       if (r != 0 && *(char*)((char*)r + 0xb5e) != 0) {
+        int* o2 = *(int**)((char*)base + off + 0x1c);
         *(unsigned*)((char*)base + off + 4) = 0;
-        int* o2 = *slot;
         if (o2 != 0) {
-          *slot = 0;
+          *(int**)((char*)base + off + 0x1c) = 0;
           (*(FnVoid)(*(char**)o2 + 4))(o2);
         }
       }

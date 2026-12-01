@@ -609,6 +609,7 @@ cSO::cSO()
     mWorldExtents.mx.x = 0.5f;
     mWorldExtents.mx.y = 0.5f;
     mWorldExtents.mx.z = 1.0f;
+    f80 = 12.0f;
     mFlags = 0;
     m54 = 0;
     m58 = 0;
@@ -617,15 +618,14 @@ cSO::cSO()
     f64 = 1.0f;
     f68 = 0.0f;
     b6c = 0; b6d = 0; b6e = 0;
-    b6f = 1; b70 = 1; b71 = 1;
     b72 = 0; b73 = 0;
-    b74 = 1; b75 = 1; b76 = 1; b77 = 1;
     b78 = 0;
     f7c = 1.0f;
-    f80 = 12.0f;
     f84 = 5.0f;
     f88 = 0.0f;
     f8c = 1.0f;
+    b6f = 1; b70 = 1; b71 = 1;
+    b74 = 1; b75 = 1; b76 = 1; b77 = 1;
     m90 = 0; m94 = 0; m98 = 0;
     mp9c = 0;
     mpA0 = 0;

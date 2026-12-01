@@ -287,31 +287,30 @@ void Obj::M54B0(int v)
 // @ 0x007F54E0
 bool Obj::M54E0()
 {
-    if (*(char*)((char*)this + 0x244) == 0)
-        return false;
-    void* sub = (char*)this + 4;
-    char r = ((FPC0)VTOBJ(sub)[0x28 / 4])(sub);
-    if ((r & 1) == 0)
-        return false;
-    float f = 0.0f;
-    if (*(int*)((char*)this + 0x250) == 0 && *(int*)((char*)this + 0x254) == 0) {
-        void* q = (char*)this + 0x270;
-        ((FV0)VTOBJ(q)[0x24 / 4])(q);
-    } else {
-        void* sw = (char*)this + 0x250;
-        int64_t t = ((Callee*)sw)->i64();
-        f = (float)t * *(float*)((char*)this + 0x264);
+    if (*(char*)((char*)this + 0x244) != 0) {
+        void* sub = (char*)this + 4;
+        char r = ((FPC0)VTOBJ(sub)[0x28 / 4])(sub);
+        if ((r & 1) != 0) {
+            float f = 0.0f;
+            void* sw = (char*)this + 0x250;
+            if (*(int64_t*)sw != 0) {
+                int64_t t = ((Callee*)sw)->i64();
+                f = (float)t * *(float*)((char*)sw + 0x14);
+            } else {
+                void* q = (char*)this + 0x270;
+                ((FV0)VTOBJ(q)[0x24 / 4])(q);
+            }
+            ((Callee*)sw)->f();
+            if (f > g_c200)
+                f = g_c10;
+            int iv = SseTruncToInt(f);
+            void* q = (char*)this + 0x270;
+            ((void(__thiscall*)(void*, int, int))VTOBJ(q)[0x3c / 4])(q, iv, 0);
+            ((FV0)VTOBJ(sub)[0x98 / 4])(sub);
+            return true;
+        }
     }
-    {
-        void* sw = (char*)this + 0x250;
-        ((Callee*)sw)->f();
-    }
-    if (f > g_c200)
-        f = g_c10;
-    void* q = (char*)this + 0x270;
-    ((void(__thiscall*)(void*, int, int))VTOBJ(q)[0x3c / 4])(q, (int)f, 0);
-    ((FV0)VTOBJ(sub)[0x98 / 4])(sub);
-    return true;
+    return false;
 }
 
 // @ 0x007F55B0

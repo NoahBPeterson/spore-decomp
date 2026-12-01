@@ -1,6 +1,5 @@
 00bbe5f0 210 UNSUPPORTED /O2 /MD /Gy /TP /arch:SSE /fp:fast unresolved _GetSpaceCombatTuning, ?GetModelOffset@ViewSCTuning@@QAEPAMXZ
 00bbe740 199 UNSUPPORTED /O2 /MD /Gy /TP /arch:SSE /fp:fast unresolved ?GetNumBuildings@ViewCity@@QAEHXZ, ?GetNumTurrets@ViewCity@@QAEHXZ
-00bbe850 98 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/6 valid inputs mismatched; fake-arity at 44712e2d
 00bbe970 193 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; vcall addRef sret shape not reproduced
 00bbea40 158 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/35 valid mismatched; vcall addRef sret + FUN_00bbd1f0 call shape
 00bbebb0 32 UNSUPPORTED /O2 /MD /Gy /TP /arch:SSE /fp:fast unresolved ?dtor@ViewVector@@QAEXXZ, ?nuke@ViewRBTree@@QAEXPAX@Z, ?release@ViewHash1c@@QAEXPAX0@Z

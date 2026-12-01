@@ -1026,8 +1026,8 @@ void OnCharacterData(XmlTextReader* t, void* a2, int a3)
     uint32 n = (size + 9) & ~7u;
     char* dst = (char*)((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))->Allocate(n);
     p->fieldc = (int)dst;
-    memcpy(dst, a2, size);
-    *(short*)(dst + size) = 0;
+    memcpy((void*)p->fieldc, a2, size);
+    *(short*)(p->fieldc + size) = 0;
     p->mpEntries = (int*)a3;
     p->mpNext = 0;
     p->field10 = t->mnDepth;

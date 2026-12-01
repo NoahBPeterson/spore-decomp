@@ -6,3 +6,5 @@
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?FUN_0087f580@Loc16x512@@QAEPAXPAPB_W0@Z  0087f580  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?FUN_00881ed0@@YAXNHHH@Z  00881ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?FUN_00881f00@@YAXNHHH@Z  00881f00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?FUN_008822e0@@YAXNHHHH@Z  008822e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?FUN_0087fe90@@YAPAU?$Loc@$0BA@@@PAU1@00@Z  0087fe90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

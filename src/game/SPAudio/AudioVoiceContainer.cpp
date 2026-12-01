@@ -747,10 +747,10 @@ bool VoiceContainer_s00a3_3ee0::DisconnectFromSubmix(uint32_t submixId, rw::audi
     if (submixId == 0)
         submixId = 0xf1cc1687;
     if (!plugin) {
-        if (mChain.mpBegin == mChain.mpEnd)
+        if (mChain.empty())
             return false;
         int n = mChain.size();
-        if (mChain[n - 1].plugInHandle->guid != kGuidSend)
+        if (mChain.mpBegin[n - 1].plugInHandle->guid != kGuidSend)
             return false;
         plugin = mppPlugins[n - 1];
         if (!plugin)

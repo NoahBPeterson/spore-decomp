@@ -72,6 +72,7 @@ struct RefPtrVec {
   int size() const { return (int)(mpEnd - mpBegin); }
   void** begin() { return mpBegin; }
   void** end() { return mpEnd; }
+  void erase(void** first, void** last);
 };
 
 struct SampleVec {
@@ -198,6 +199,11 @@ void  ResizeArray(void* vec, int newSize, uint8_t* value);    // 0x004c10e0
 void* EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line);
 void  EraseSurfaceRecs(void* begin, void* end);               // 0x00a8d020
 void  ClearBitVector(void* begin, int end, void* endField);   // bit-vector erase (0x11e0744)
+
+void RefPtrVec::erase(void** first, void** last) { eraseRange_RefPtr(first, last); }
+
+struct StubEffect { void e3(int v); };              // 0x00a92360's vtable slot 3 target call
+struct StubDist { void d350(int v); };              // 0x00a8d350
 
 // Child parameter block stored at +0x24; has its own destructor and is heap-owned.
 struct cEffectParams {
@@ -454,55 +460,79 @@ void cDistributeEffect::Start(void* a, void* b, int* counts)
 // Shutdown(): stops the effect (vtable slot 3 with 1), releases the three child
 // objects at +0x15c/+0x160/+0x164, deletes the child params at +0x24, releases the
 // live effect objects at +0xd8 and then clears every dynamic vector.
+static void ReleaseChild(ChildObj** pp)
+{
+  ChildObj* p = *pp;
+  if (!p)
+    return;
+  p->v3();
+  p = *pp;
+  if (!p)
+    return;
+  *pp = 0;
+  p->v1();
+}
+
 void cDistributeEffect::Shutdown()
 {
   ((EffectVt*)this)->e3(1);
 
-  ChildObj* p0 = this->at<ChildObj*>(0x15c);
-  if (p0) {
-    p0->v3();
-    p0 = this->at<ChildObj*>(0x15c);
+  {
+    void* p0 = this->at<void*>(0x15c);
     if (p0) {
-      this->at<ChildObj*>(0x15c) = 0;
-      p0->v1();
+      ((ChildObj*)p0)->v3();
+      p0 = this->at<void*>(0x15c);
+      if (p0) {
+        this->at<void*>(0x15c) = 0;
+        ((ChildObj*)p0)->v1();
+      }
     }
   }
-  ChildObj* p1 = this->at<ChildObj*>(0x160);
-  if (p1) {
-    p1->v3();
-    p1 = this->at<ChildObj*>(0x160);
+  {
+    void* p1 = this->at<void*>(0x160);
     if (p1) {
-      this->at<ChildObj*>(0x160) = 0;
-      p1->v1();
+      ((ChildObj*)p1)->v3();
+      p1 = this->at<void*>(0x160);
+      if (p1) {
+        this->at<void*>(0x160) = 0;
+        ((ChildObj*)p1)->v1();
+      }
     }
   }
-  ChildObj* p2 = this->at<ChildObj*>(0x164);
-  if (p2) {
-    p2->v3();
-    p2 = this->at<ChildObj*>(0x164);
+  {
+    void* p2 = this->at<void*>(0x164);
     if (p2) {
-      this->at<ChildObj*>(0x164) = 0;
-      p2->v1();
+      ((ChildObj*)p2)->v3();
+      p2 = this->at<void*>(0x164);
+      if (p2) {
+        this->at<void*>(0x164) = 0;
+        ((ChildObj*)p2)->v1();
+      }
     }
   }
 
-  cEffectParams* cp = this->at<cEffectParams*>(0x24);
-  if (cp) {
-    cp->~cEffectParams();
-    operator_delete(cp);
-    this->at<cEffectParams*>(0x24) = 0;
+  {
+    cEffectParams* cp = this->at<cEffectParams*>(0x24);
+    if (cp) {
+      cp->~cEffectParams();
+      operator_delete(cp);
+      this->at<cEffectParams*>(0x24) = 0;
+    }
   }
 
   if (((uint8_t*)(unsigned)this->at<int>(0x14))[0x14] >= 1) {
-    int n = (int)((this->at<int>(0xdc) - this->at<int>(0xd8)) >> 2);
+    RefPtrVec* fx = &this->effects();
+    int n = (this->at<int>(0xdc) - this->at<int>(0xd8)) >> 2;
     for (int i = 0; i < n; ++i) {
-      SampleObj* o = ((SampleObj**)this->at<int>(0xd8))[i];
-      o->v1();
+      void** slot = fx->mpBegin + i;
+      void* child = *slot;
+      ((SampleObj*)child)->v1();
     }
   }
 
-  eraseRange_RefPtr((void**)this->at<int>(0xd8), (void**)this->at<int>(0xdc));
   {
+    RefPtrVec* fx = &this->effects();
+    eraseRange_RefPtr(fx->mpBegin, fx->mpEnd);
     SurfaceRecVec* sv = &this->surfaceRecs();
     sv->erase(sv->mpBegin, sv->mpEnd);
   }
@@ -511,7 +541,6 @@ void cDistributeEffect::Shutdown()
   BitVec& b1 = this->at<BitVec>(0x144);
   b1.erase(b1.mpBegin, b1.mpEnd);
 }
-
 // ================================================================================
 // @ 0x00a92310
 void cDistributeEffect::Start(int renderSet)
@@ -536,26 +565,25 @@ void cDistributeEffect::Stop(int renderSet)
     return;
   this->setFlags(this->flags() & ~1u);
 
-  int n = (this->at<int>(0xdc) - this->at<int>(0xd8)) >> 2;
   RefPtrVec* fx = &this->effects();
-  for (int i = 0; i < n; ++i)
-    (*(void (**)(int*, int))((*(int**)fx->mpBegin[i])[0] + 0xc))((int*)fx->mpBegin[i], renderSet);
+  int n = fx->size();
+  for (int i = 0; i < n; ++i) {
+    void* child = fx->begin()[i];
+    (*(void (**)(void*, int))((*(void***)child)[3]))(child, renderSet);
+  }
 
   if (*(char*)(unsigned)(this->at<int>(0x14) + 0x14) == 0)
     eraseRange_RefPtr(fx->mpBegin, fx->mpEnd);
 
   this->setFlags(this->flags() & ~0x1000u);
-  FUN_00a8d350(0);
+  ((StubDist*)this)->d350(0);
 
   if (this->at<int>(0xec) >= 0) {
     cRenderer* r = this->at<cRenderer*>(0x1c);
-    if ((uint8_t)(this->at<uint32_t>(0x28) >> 0xe) & 1) {
-      cRenderSet* rs = r->GetRenderSet();
-      rs->rs12(this->at<int>(0xec));
-    } else {
-      cRenderSet* rs = r->GetRenderSet();
-      rs->rs7(this->at<int>(0xec));
-    }
+    if ((uint8_t)(this->at<uint32_t>(0x28) >> 0xe) & 1)
+      r->GetRenderSet()->rs12(this->at<int>(0xec));
+    else
+      r->GetRenderSet()->rs7(this->at<int>(0xec));
     this->at<int>(0xec) = -1;
   }
 
@@ -563,6 +591,5 @@ void cDistributeEffect::Stop(int renderSet)
   uint8_t* b = sv.mpBegin;
   uint8_t* e = sv.mpEnd;
   VectorCopySamples(e, e, b);
-  int nbytes = (int)(e - b) / -0x4c;
-  sv.mpEnd += nbytes * 0x4c;
+  sv.mpEnd += (int)(e - b) / -0x4c * 0x4c;
 }

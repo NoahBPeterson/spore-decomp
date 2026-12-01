@@ -129,3 +129,5 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?MakeProps@Factory@@QAE_NPBDPAPAUObj_s00a2_4e10@@HH@Z  00a25090  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?CloneNode@RBTree@@QAEPAURBNode_s00a2_3360@@PAU2@0@Z  00a24530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?EraseRange@SmallStubs@@QAEHHH@Z  00a2ae90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Insert@KTable@@QAEPAUInsertRes@@PAU2@PBUKey4@@H@Z  00a26e10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?LoadShared@@YG_NPAUIStream_@@PAUItem@@HH@Z  00a22b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

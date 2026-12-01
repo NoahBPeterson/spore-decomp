@@ -746,7 +746,7 @@ void treeRemove(EffTree* t, EffRec* n, const float* pos, float radius)
     float dx = n->mCenter[0] - old->mCenter[0];
     float dy = n->mCenter[1] - old->mCenter[1];
     float dz = n->mCenter[2] - old->mCenter[2];
-    if (!(old->mRadius < sqrtf(dx * dx + dy * dy + dz * dz) + radius))
+    if (!(old->mRadius < sqrtf((dx * dx + dz * dz) + dy * dy) + radius))
         return;
 
     if (old == t->mpPending) {

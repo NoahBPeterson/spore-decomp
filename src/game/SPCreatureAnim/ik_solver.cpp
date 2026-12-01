@@ -667,8 +667,10 @@ void IkBonePair::Construct(IkBone* aim, IkBone* target, float weight, unsigned m
     mTarget = target;
     mAim = aim;
     mWeight = weight;
-    mTargetSub = (IkBone*)((char*)target + 0x1b0);
-    mAimSub = (IkBone*)((char*)aim + 0x1b0);
+    IkBone* const subA = (IkBone*)((char*)aim + 0x1b0);
+    IkBone* const subB = (IkBone*)((char*)target + 0x1b0);
+    mTargetSub = subB;
+    mAimSub = subA;
     mPosA[2] = 0.0f; mPosA[1] = 0.0f; mPosA[0] = 0.0f;
     mPosB[2] = 0.0f; mPosB[1] = 0.0f; mPosB[0] = 0.0f;
     mPosC[2] = 0.0f; mPosC[1] = 0.0f; mPosC[0] = 0.0f;
@@ -679,12 +681,14 @@ void IkBonePair::Construct(IkBone* aim, IkBone* target, float weight, unsigned m
     mPosH[2] = 0.0f; mPosH[1] = 0.0f; mPosH[0] = 0.0f;
     mPosI[2] = 0.0f; mPosI[1] = 0.0f; mPosI[0] = 0.0f;
 
+    // The two bone radii are cached twice: once as raw lengths in the +0x8c/+0x90 pair and
+    // once as the +0x14/+0x18 pair taken from that cache.
     mCachedALength = aim->mBoneRadius;
     mCachedBLength = target->mBoneRadius;
     mMode = mode;
-    mBoneALength = mCachedALength;
+    mBoneALength = aim->mBoneRadius;
     mCC = 0;
-    mBoneBLength = mCachedBLength;
+    mBoneBLength = target->mBoneRadius;
     mD0 = 0;
     mD4 = 0;
     m108 = 0;

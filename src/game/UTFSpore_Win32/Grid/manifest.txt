@@ -118,3 +118,4 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?RemoveScrollBar@WinGrid_s0097_1eb0@UTFWinControls@EA@@QAE_N_N0@Z  00972600  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?ClearSelection@WinGrid@UTFWinControls@EA@@UAEXXZ  00973200  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?DoWindowRemoval@WinGrid@UTFWinControls@EA@@QAEXHHPAVIWindow@UTFWin@3@@Z  00974a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?MergeSortWork@@YAXPAH00USortPack@@@Z  00976160  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

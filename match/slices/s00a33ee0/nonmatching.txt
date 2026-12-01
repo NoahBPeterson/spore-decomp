@@ -2,10 +2,9 @@
 00a34260 20 FindPluginIndexById: found-path tail ordering (jge/xor return vs fallthrough)
 00a34440 2 ConnectToMasteringVoice: lea edx vs ecx for &master (register choice only)
 00a34530 2 DisconnectFromMasteringVoice: lea edx vs ecx (register choice only)
-00a34660 181 Submix::DisconnectSendFromSubmix: ebx/edi/esi allocation and lock scope differ
+00a34660 181 regalloc: Submix::DisconnectSendFromSubmix spills the plugin pointer into a stack slot instead of keeping it in ebx (frame 0x10 vs 0xc)
 00a34760 102 VoiceContainer ctor: store scheduling (zero stores / xor edx placement)
-00a347f0 72 DisconnectFromSubmix: begin pointer CSE'd in edi where original reloads [esi+8]
 00a34930 28 vector<tBinding>::DoInsertValue: store order of end/capacity after do_move_start
-00a34a10 154 Submix::ConnectSendToSubmix: register allocation (ebx/edi), lock scope
+00a34a10 154 regalloc: Submix::ConnectSendToSubmix reloads the plugin argument for the hash Find/Insert; frame 0x10 vs 0x14
 00a34bf0 33 VoiceContainer::Connect: bl vs al result byte and plugin load register
 00a34dc0 92 cEapdMessage::Init: original keeps result byte in bl (xor bl,bl) and pushes ebp

@@ -190,13 +190,32 @@ void __cdecl SetDropShadowQuality(int q, int level);     // 0x96e500
 // ---- items of slice s008133f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl GetManager();
 static inline void** Vtbl(void* o) { return *(void***)o; }
+struct Stopwatch {
+    uint64_t mnStartTime;                   // +0x0
+    uint64_t mnTotalElapsedTime;            // +0x8
+    int      mnUnits;                       // +0x10
+    float    mfCyclesToUnitsCoefficient;    // +0x14
+    void  Stop();                           // 0x0093a2e0
+};
+struct TimerSource { void Stop(); };        // 0x008e2b20
+struct MainWinBase { void Dtor(); };        // 0x00962740
+extern char g_vt_13eb394[];                 // 0x013eb394
+extern char g_vt_1418838[];                 // 0x01418838
+extern char g_vt_1418718[];                 // 0x01418718
+extern char g_vt_1418708[];                 // 0x01418708
+extern char g_vt_14186f8[];                 // 0x014186f8
+extern char g_vt_13ec458[];                 // 0x013ec458
 void* __cdecl ZoneObjectNew(int size, const char* name, int a, int b, int c, int d); // 0x926020
 void* __cdecl StringManCtor(void*, void*);    // 0x999820
 void  __cdecl FUN_00572680(void*);
 void  __cdecl FUN_00999930();
-void  __cdecl FUN_00999780(void*);
-void  __cdecl FUN_00999790(void*);
+void __cdecl FUN_00999780(void*);
+void __cdecl FUN_00999790(void*);
+static inline void Fn999790(void* self) {
+    ((void(__thiscall*)(void*))&FUN_00999790)(self);
+}
 struct Ref {
+    int  mRefCount;             // +0x4
     virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03();
     virtual void r04(); virtual void r05(); virtual void r06(); virtual void r07();
     virtual void r08(); virtual void r09(); virtual void r0a(); virtual void r0b();
@@ -765,11 +784,13 @@ bool MainWin::RouteKey(int, int key, int mod)
 {
     if (b28d) return true;
     if (mod == 0 && (key == 0x43 || key == 0x56)) return true;
-    if (mp268) {
-        if (mp268->x0b()->y10(key, mod)) return true;
+    X* p = mp268;
+    if (p) {
+        if (p->x0b()->y10(key, mod)) return true;
     }
-    if (mp26c) {
-        if (mp26c->x0e()->y11(key, mod)) return true;
+    X* q = mp26c;
+    if (q) {
+        if (q->x0e()->y11(key, mod)) return true;
     }
     return false;
 }
@@ -858,15 +879,15 @@ bool MainWin_s0081_33f0::ShutdownStringFactories()
     Mgr* m = (Mgr*)GetManager();
     if (mp29c) {
         FUN_00999780(0);
-        FUN_00999790(mp29c);
+        Fn999790(mp29c);
         Ref* p = (Ref*)mp29c;
         if (p) {
             mp29c = 0;
-            int n = *(int*)((char*)p + 4);
-            *(int*)((char*)p + 4) = n - 1;
+            int n = p->mRefCount;
+            p->mRefCount = n - 1;
             if (n - 1 == 0) {
-                *(int*)((char*)p + 4) = 1;
-                ((void(__thiscall*)(Ref*, int))Vtbl(p)[0])(p, 1);
+                p->mRefCount = 1;
+                ((void(__thiscall*)(Ref*, int))Vtbl((void*)p)[0])(p, 1);
             }
         }
     }
@@ -932,14 +953,14 @@ int LowerBoundUShort(int a, int b, unsigned short* key)
 void MainWin_s0081_33f0::Dtor()
 {
     char* t = (char*)this;
-    *(uint32_t*)(t + 0x0) = 0x1418838;
-    *(uint32_t*)(t + 0x4) = 0x1418718;
-    *(uint32_t*)(t + 0x20c) = 0x1418708;
-    *(uint32_t*)(t + 0x214) = 0x14186f8;
-    SetBoolProperty(t + 0x228);
+    *(void**)(t + 0x0) = (void*)&g_vt_1418838;
+    *(void**)(t + 0x4) = (void*)&g_vt_1418718;
+    *(void**)(t + 0x20c) = (void*)&g_vt_1418708;
+    *(void**)(t + 0x214) = (void*)&g_vt_14186f8;
+    ((Stopwatch*)(t + 0x228))->Stop();
     ReleaseSlot(*(void**)(t + 0x2d8), 4);
     ReleaseSlot(*(void**)(t + 0x2d0), 0xc);
-    FUN_008e2b20(t + 0x2a8);
+    ((TimerSource*)(t + 0x2a8))->Stop();
     ReleaseSlot(*(void**)(t + 0x2a4), 8);
     ReleaseSlot(*(void**)(t + 0x2a0), 0xc);
     // mp29c refcount release
@@ -948,7 +969,8 @@ void MainWin_s0081_33f0::Dtor()
         int n = *(int*)((char*)p + 4);
         *(int*)((char*)p + 4) = n - 1;
         if (n - 1 == 0) {
-            *(int*)((char*)p + 4) = 1;
+            volatile int* n2 = (volatile int*)((char*)p + 4);
+            *n2 = 1;
             ((void(__thiscall*)(void*, int))Vtbl(p)[0])(p, 1);
         }
     }
@@ -961,9 +983,9 @@ void MainWin_s0081_33f0::Dtor()
     ReleaseSlot(*(void**)(t + 0x26c), 0xc);
     ReleaseSlot(*(void**)(t + 0x268), 4);
     ReleaseSlot(*(void**)(t + 0x244), 8);
-    *(uint32_t*)(t + 0x214) = 0x13eb394;
-    *(uint32_t*)(t + 0x20c) = 0x13ec458;
-    FUN_00962740(t);
+    *(void* volatile*)(t + 0x214) = (void*)&g_vt_13eb394;
+    *(void* volatile*)(t + 0x20c) = (void*)&g_vt_13ec458;
+    ((MainWinBase*)t)->Dtor();
 }
 
 // @ 0x008141b0

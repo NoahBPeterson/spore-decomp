@@ -84,7 +84,7 @@ struct VertexDescriptor
     u8                mPad14[4];  // +0x14
     VDElement         mElements[1]; // +0x18
 
-    static bool AreEqual(const VertexDescriptor& a, const VertexDescriptor& b); // 0x011f2e70
+    static int  AreEqual(const VertexDescriptor& a, const VertexDescriptor& b); // 0x011f2e70
     static u32  ElementHashFunction(u8 type, u8 index);                        // 0x011f2fd0
     static int  Create(VertexDescriptor* pDesc);                              // 0x011f2c00
     static void Destroy(VertexDescriptor* pDesc);                            // 0x011f2d20
@@ -290,38 +290,20 @@ u32 VertexDescriptor::FindElement(u32 type)
 // rw::graphics::VertexDescriptor::AreEqual
 // ===========================================================================
 // @ 0x011f2e70
-bool VertexDescriptor::AreEqual(const VertexDescriptor& a, const VertexDescriptor& b)
+int VertexDescriptor::AreEqual(const VertexDescriptor& a, const VertexDescriptor& b)
 {
-    u16 nCount = a.mu16Count;
-    if (nCount != b.mu16Count)
-        return false;
-    if (a.mbFlags != b.mbFlags)
-        return false;
-    if (a.mHash != b.mHash)
-        return false;
-    if (nCount != 0) {
-        const VDElement* pa = &a.mElements[0];
-        const VDElement* pb = &b.mElements[0];
-        u32 i = 0;
-        do {
-            if (pa[i].mStream != pb[i].mStream)
-                return false;
-            if (pa[i].mOffset != pb[i].mOffset)
-                return false;
-            if (pa[i].mType != pb[i].mType)
-                return false;
-            if (pa[i].mMethod != pb[i].mMethod)
-                return false;
-            if (pa[i].mUsage != pb[i].mUsage)
-                return false;
-            if (pa[i].mUsageIndex != pb[i].mUsageIndex)
-                return false;
-            if (pa[i].mBits != pb[i].mBits)
-                return false;
-            ++i;
-        } while (i < nCount);
+    u16 count = a.mu16Count;
+    if (count != b.mu16Count || a.mbFlags != b.mbFlags || a.mHash != b.mHash)
+        return 0;
+    u32 n = count;
+    for (u32 i = 0; i < n; ++i) {
+        if (a.mElements[i].mStream != b.mElements[i].mStream || a.mElements[i].mOffset != b.mElements[i].mOffset ||
+            a.mElements[i].mType != b.mElements[i].mType || a.mElements[i].mMethod != b.mElements[i].mMethod ||
+            a.mElements[i].mUsage != b.mElements[i].mUsage || a.mElements[i].mUsageIndex != b.mElements[i].mUsageIndex ||
+            a.mElements[i].mBits != b.mElements[i].mBits)
+            return 0;
     }
-    return true;
+    return 1;
 }
 
 // ===========================================================================

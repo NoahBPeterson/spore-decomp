@@ -2,3 +2,5 @@
 slices/s010ed000/s010ed000.cpp  ?invalidateTim@hkGskBaseAgent@@QAEXAAUhkCollisionInput@@@Z  010ed240  /O2 /MD /Gy /EHsc /TP
 slices/s010ed000/s010ed000.cpp  ?warpTime@hkGskBaseAgent@@QAEXMHAAUhkCollisionInput@@@Z      010ed260  /O2 /MD /Gy /EHsc /TP
 slices/s010ed000/s010ed000.cpp  ?Helper@IReleasable@@QAEXXZ  010ed230  /vc71 /O2 /MD /Gy /TP
+slices/s010ed000/s010ed000.cpp  ?addCdPoint@hkSimpleClosestContactCollector@@UAEXABUhkCdPoint@@@Z  010eddd0  /Imatch/include /O2 /MD /Gy /TP /vc71
+slices/s010ed000/s010ed000.cpp  ?FUN_010ed380@@YAXPBVhkCdBody@@0PBXPAVhkGsk@@PAUhkVector4@@@Z  010ed380  /vc71 /O2 /MD /Gy /TP

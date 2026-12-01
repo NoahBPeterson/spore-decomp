@@ -1934,13 +1934,13 @@ struct ILocomotion_s00ca_8710 {
     PV4 PV2 PV
     virtual Vector3_s00ca_8710 GetFacing();                     // +0x5c
     PV PV PV PV PV                                   // +0x60 .. +0x70
-    virtual float v74(float arg);                    // +0x74
+    virtual float v74(struct cMovePreference* pref); // +0x74: this + one 0x10-byte object by pointer
     PV8 PV8 PV2 PV2                                  // +0x78 .. +0xc4
     virtual float GetMaxSpeed();                     // +0xc8
     PV                                               // +0xcc
     virtual float GetMaxAcceleration();              // +0xd0
     PV PV PV                                         // +0xd4 .. +0xdc
-    virtual void vE0(int a, float t);                // +0xe0
+    virtual void vE0(int a, struct cMoveRequest* req); // +0xe0: this, int by value, one object by pointer
     PV2                                              // +0xe4 .. +0xe8
     virtual void OnPathFailed();                     // +0xec
     LocoGoal* GetGoal();                             // 0x00c41ec0
@@ -3497,6 +3497,32 @@ u8 CStub_s00c9_ef20::FUN_00c9f410()
     return 0;
 }
 
+struct FObj {
+    virtual void v00();
+    virtual void v04();
+    virtual FObj* v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual const float* v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual int  v5c(int tag);
+};
 // @ 0x00c9f490
 u8 CStub::FUN_00c9f490(void* a, void* b)
 {
@@ -3505,26 +3531,24 @@ u8 CStub::FUN_00c9f490(void* a, void* b)
     if (b == 0)
         return 1;
     float* self = (float*)this;
-    void* o1 = ((void*(__thiscall*)(void*))((void**)*(void***)a)[2])(a);
-    float* p1 = (float*)(**(void*(__thiscall**)(void*))(vpt(o1) + 0x2c))(o1);
+    FObj* oa = (FObj*)a;
+    FObj* ob = (FObj*)b;
+    const float* p1 = oa->v08()->v2c();
     float dx1 = self[0] - p1[0];
     float dy1 = self[1] - p1[1];
     float dz1 = self[2] - p1[2];
     float d1 = sqrtf(dx1 * dx1 + dy1 * dy1 + dz1 * dz1);
-    void* o2 = ((void*(__thiscall*)(void*))((void**)*(void***)b)[2])(b);
-    float* p2 = (float*)(**(void*(__thiscall**)(void*))(vpt(o2) + 0x2c))(o2);
+    const float* p2 = ob->v08()->v2c();
     float dx2 = self[0] - p2[0];
     float dy2 = self[1] - p2[1];
     float dz2 = self[2] - p2[2];
     float d2 = sqrtf(dx2 * dx2 + dy2 * dy2 + dz2 * dz2);
     if (d1 < self[3]) {
-        if ((**(int(__thiscall**)(void*, int))(vpt(a) + 0x5c))(a, 0x436f315) != 0 ||
-            (**(int(__thiscall**)(void*, int))(vpt(a) + 0x5c))(a, 0x137e8e0) != 0)
+        if (oa->v5c(0x436f315) != 0 || oa->v5c(0x137e8e0) != 0)
             d1 = 0.0f;
     }
     if (d2 < self[3]) {
-        if ((**(int(__thiscall**)(void*, int))(vpt(b) + 0x5c))(b, 0x436f315) != 0 ||
-            (**(int(__thiscall**)(void*, int))(vpt(b) + 0x5c))(b, 0x137e8e0) != 0)
+        if (ob->v5c(0x436f315) != 0 || ob->v5c(0x137e8e0) != 0)
             d2 = 0.0f;
     }
     return d2 > d1 ? 1 : 0;
@@ -3889,7 +3913,7 @@ int __thiscall Obj::GetAltTarget()
 
     float ratio = dt / (b - a);
     int iVar2 = o->f_d6c;
-    if (iVar2 != 0 && ratio < o->f_d8c) {
+    if (iVar2 != 0 && o->f_d8c > ratio) {
         switch (o->mLocomotion) {
         case 0: if (o->f_d74) return o->f_d74; return iVar2;
         case 1: if (o->f_d7c) return o->f_d7c; return iVar2;
@@ -3898,11 +3922,11 @@ int __thiscall Obj::GetAltTarget()
         }
     }
     iVar2 = o->f_d70;
-    if (iVar2 != 0 && o->f_d90 <= ratio && ratio != o->f_d90) {
+    if (iVar2 != 0 && ratio > o->f_d90) {
         switch (o->mLocomotion) {
         case 0: if (o->f_d78) return o->f_d78; return iVar2;
         case 1: if (o->f_d80) return o->f_d80; return iVar2;
-        case 2: if (o->f_d78 != 2) return o->f_d80; return iVar2;
+        case 2: if (o->f_d78 != o->mLocomotion - 2) return o->f_d80; return iVar2;
         default: return iVar2;
         }
     }
@@ -4126,31 +4150,48 @@ void* __thiscall RefOps::AssignB(void* src)
     return this;
 }
 
+struct IRefSort {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void AddRef();
+    virtual void Release();
+};
 // @ 0x00ca0ad0
-void __cdecl FUN_00ca0ad0(void** first, void** last)
+void SortClosestBegin(RefCounted** first, RefCounted** last, Vec4 p)
 {
-    if (first == last) return;
-    for (void** it = first + 1; it != last; it++) {
-        void* val = *it;
-        IOREF_ADDREF(val);
-        void** hole = it;
-        while (hole != first && FUN_00c9f490(hole[-1], val)) {
-            void* moved = hole[-1];
-            void* dst = *hole;
+    if (first == last)
+        return;
+    for (RefCounted** it = first + 1; it != last; it++) {
+        RefCounted* val = *it;
+        if (val)
+            val->AddRef();
+        RefCounted** hole = it;
+        while (hole != first && p.Closer(val, hole[-1])) {
+            RefCounted* moved = hole[-1];
+            RefCounted* dst = *hole;
             if (moved != dst) {
-                IOREF_ADDREF(moved);
+                if (moved)
+                    moved->AddRef();
                 *hole = moved;
-                IOREF_RELEASE(dst);
+                if (dst)
+                    dst->Release();
             }
             hole--;
         }
-        void* dst = *hole;
+        RefCounted* dst = *hole;
         if (val != dst) {
-            IOREF_ADDREF(val);
+            if (val)
+                val->AddRef();
             *hole = val;
-            IOREF_RELEASE(dst);
+            if (dst)
+                dst->Release();
         }
-        IOREF_RELEASE(val);
+        if (val)
+            val->Release();
     }
 }
 
@@ -5410,20 +5451,20 @@ void __fastcall FUN_00ca72a0(Self72a0* self)
         scratch.y = sp.y;
         scratch.z = sp.z;
         int kind = self->mB1c;
-        unsigned int mask = GetPlanetModel()->GetAverageRadius(&scratch);
+        PlanetModel_s00ca_6630* model = GetPlanetModel();
         bool ok = true;
         switch (kind) {
-        case 0: ok = (mask & 0x98000000) == 0; break;
-        case 1: ok = (mask & 0x58000000) == 0; break;
-        case 2: ok = ((mask >> 29) & 1) == 0; break;
+        case 0: ok = (model->GetAverageRadius(&scratch) & 0x98000000) == 0; break;
+        case 1: ok = (model->GetAverageRadius(&scratch) & 0x58000000) == 0; break;
+        case 2: ok = ((model->GetAverageRadius(&scratch) >> 29) & 1) == 0; break;
         default: break;
         }
-        if (!ok)
-            continue;
-        ((void (__thiscall*)(ObjectAt508*, Vec3_s00ca_6630*))
-         sub->mpVtbl[0x38 / 4])(sub, &scratch);
-        circle.Destroy();
-        return;
+        if (ok) {
+            ((void (__thiscall*)(ObjectAt508*, Vec3_s00ca_6630*))
+             sub->mpVtbl[0x38 / 4])(sub, &scratch);
+            circle.Destroy();
+            return;
+        }
     }
 
     Noun* noun = (Noun*)SP_NounManager()->FindNoun(
@@ -5700,19 +5741,28 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mName.FUN_00423650(nm, nme);
 }
 
+extern "C" char g_1474c08[];
+extern "C" char g_1474bf8[];
+extern "C" char g_1474c60[];
+extern "C" char g_1474bf0[];
+extern "C" char g_1474d60[];
+extern "C" char g_1474b88[];
+extern "C" char g_1474b6c[];
+extern "C" char g_1474b54[];
+
 // @ 0x00ca7ef0
 Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
 {
     void* order = mPaf0;
 
-    mpVtbl000 = (void**)0x1474c08;
-    mpVtbl004 = (void**)0x1474bf8;
-    mpVtbl034 = (void**)0x1474c60;
-    mpVtbl108 = (void**)0x1474bf0;
-    mpVtbl508 = (void**)0x1474d60;
-    mpVtbl5D0 = (void**)0x1474b88;
-    mpVtbl638 = (void**)0x1474b6c;
-    mBase650.mpVtbl = (void**)0x1474b54;
+    mpVtbl000 = (void**)g_1474c08;
+    mpVtbl004 = (void**)g_1474bf8;
+    mpVtbl034 = (void**)g_1474c60;
+    mpVtbl108 = (void**)g_1474bf0;
+    mpVtbl508 = (void**)g_1474d60;
+    mpVtbl5D0 = (void**)g_1474b88;
+    mpVtbl638 = (void**)g_1474b6c;
+    mBase650.mpVtbl = (void**)g_1474b54;
 
     if (order) {
         ((OrderMgr*)order)->FUN_00bcae90();
@@ -5723,12 +5773,12 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
     if (pD94)
         ((void(__thiscall*)(void*))VF(pD94, 1))(pD94);
 
-    if (mWd14.mpBegin
-        && (int)((char*)mWd14.mpCapacity - (char*)mWd14.mpBegin) > 1)
+    if ((int)((char*)mWd14.mpCapacity - (char*)mWd14.mpBegin) > 1
+        && mWd14.mpBegin)
         FUN_00f47380(mWd14.mpBegin);
 
     if (mPd00)
-        ((void(__thiscall*)(void*))VF((char*)mPd00, 0))(mPd00);  // SP::cAnimatingCreature::Release
+        ((IDummy*)mPd00)->Rel();
 
     void* pCfc = mPcfc;
     if (pCfc)
@@ -5736,8 +5786,8 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
 
     mTimerCD8.FUN_00b638b0();
 
-    if (mName.mpBegin
-        && (int)(((char*)mName.mpCapacity - (char*)mName.mpBegin) & ~1u) > 2)
+    if ((int)(((char*)mName.mpCapacity - (char*)mName.mpBegin) & ~1u) > 2
+        && mName.mpBegin)
         FUN_00f47380(mName.mpBegin);
 
     mTimerCA8.FUN_00b638b0();
@@ -6211,18 +6261,6 @@ bool ILocomotion_s00ca_8710::Forward(int a, float b, float c)
     cVehicle_s00ca_8710* owner = (cVehicle_s00ca_8710*)((char*)this - 0x34);
     owner->Move(a, b, c, 1);
     return true;
-}
-
-// @ 0x00ca97a0
-void cVehicle_s00ca_8710::MoveWithFlag(int a, float b, float c)
-{
-    if (mGameMode == 2 && GetCurrentGameMode() == &DAT_01654c10) {
-        float t = mLocomotion.v74(0);
-        t = mLocomotion.v74(t + c);
-        mLocomotion.vE0(a, t + b);
-    } else {
-        Move(a, b, c, 0);
-    }
 }
 
 // @ 0x00ca9820
@@ -6776,10 +6814,10 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
 {
     RawLoco* raw = obj->mp14;
     SimWorld* world;
-    if (raw == 0)
-        world = 0;
-    else
+    if (raw != 0)
         world = (SimWorld*)((FnVp1i)((VObj*)raw)->vt[0xb8 / 4])(raw, 0x137e8e0);
+    else
+        world = 0;
 
     float* pos = ((FnVp0p)((VObj*)raw)->vt[0x2c / 4])(raw);
     float mtx[12];

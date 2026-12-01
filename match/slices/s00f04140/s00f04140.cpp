@@ -578,8 +578,9 @@ void cScenarioYouTube::FUN_00f041a0()
 
     SP::cString msg(0x7518573e, 0x56bcdca, L"*Check out my video!*");
     IWindow* wm = mLayout->FindWindowByID(0x4581d90, true);
-    IWindowVtbl* vm = wm->mpVtbl;
     const wchar_t* m = msg.GetText();
+    IWindowVtbl* vm = wm->mpVtbl;
+    vm += 0x80 / sizeof(void*);
     vm->SetCaption(wm, m);
 
     w = mLayout->FindWindowByID(0x3ffb8cc, true);

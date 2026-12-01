@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-0081df10  230  FindPropertyUIWindow: cl merges the AutoRefCount copy (ebx) with w (esi); loop rotation differs  [equiv PASS (239 valid, 75% cov)]
 0081d0f0  644  Gradient Draw: stack frame layout (volatile ctx slot) and heavy instruction scheduling differ  [equiv WEAK: 175 valid, 37% cov]

@@ -215,7 +215,7 @@ extern void* gHerdKeyDefaults[3];
 class cMissionTarget {
 public:
     char AcceptHerdEntry(void* pEntry);         // 0x00c73ea0
-    void* SetupHerdList(uint32_t nFlagA, uint32_t nFlagB, void* pHerdKeys);
+    void* SetupHerdList(void* pHerdKeys, uint32_t nFlagA, uint32_t nFlagB);
     cDispatchObject mObject;                    // 0x00
     uint8_t mPad004[0x138];                     // 0x04
     struct cHerdEntryList* mpHerdEntryList;     // 0x13c
@@ -473,7 +473,7 @@ char cSPMissionFetch::SetupHerds()
         return 1;
     }
     if (CheckHerdsComplete()) {
-        ((cMissionTarget*)GetTargetPlanet())->SetupHerdList(0, 0, mHerdKeys);
+        ((cMissionTarget*)GetTargetPlanet())->SetupHerdList(mHerdKeys, 0, 0);
         return 1;
     }
     return 0;

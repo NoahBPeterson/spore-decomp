@@ -130,6 +130,7 @@ extern void* g_vtblSurfaceDecals;      // 0x01457d58
 extern void* g_vtblSurfaceDecalsEx;    // 0x01457d64
 extern void* g_vtblSurfaceDecalsEx2;   // 0x01457d60
 extern void* g_vtblIEventModifier;     // 0x013ef094
+extern float g_1485720;          // 0x01485720 (raw 0x3f800000, 1.0f)
 extern void  FreeMem(void* p);                            // 0x00f47380
 struct Matrix33 {
   float m[9];
@@ -643,11 +644,11 @@ void SimpleVector::DoInsertValue(CellDataNode** pos, CellDataNode** value)
 // @ 0x00a80ee0
 SurfaceDecals* SurfaceDecals::DerivedCtor()
 {
+  float one = g_1485720;
   mVtbl4 = &g_vtblIEventModifier;
   m8 = 0;
   mVtbl0 = &g_vtblSurfaceDecalsEx;
   mVtbl4 = &g_vtblSurfaceDecalsEx2;
-  mC = 0;
   mObj10 = 0;
   mObj14 = 0;
   m30 = 0.0f;
@@ -658,9 +659,9 @@ SurfaceDecals* SurfaceDecals::DerivedCtor()
   m48 = 0.0f;
   m18 = 0;
   m4c = g_1457d54;
-  m28 = 1.0f;
-  m2c = 1.0f;
-  m3c = 1.0f;
+  m28 = one;
+  m2c = one;
+  m3c = one;
   m20 = -1;
   m24 = -1;
   m50 = -1;
@@ -671,7 +672,7 @@ SurfaceDecals* SurfaceDecals::DerivedCtor()
   mArray70 = 0;
   m74 = 0;
   m78 = 0;
-  mHash.mPolicy.mMaxLoad = 1.0f;
+  mHash.mPolicy.mMaxLoad = one;
   mHash.mPolicy.mGrowth = g_1470f1c;
   mHash.mElementCount = 0;
   mHash.mPolicy.mNextResize = 0;

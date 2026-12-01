@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-0063b330 144 complete, not byte-exact (best symbol HandleButton, 573 bytes)
+0063b330 0 schedule: HandleButton complete and size-exact; the guard `if (id - 0x3e830f4 > 0x7c) return true;` before the switch plus the OnLayout call inside each DANCE_CASE makes cl shrink-wrap the ebx/edi saves as retail; only the issue order of the two loads feeding mAnim->PlayAnimation differs - recorded in equivalent.txt (c2force order directive)

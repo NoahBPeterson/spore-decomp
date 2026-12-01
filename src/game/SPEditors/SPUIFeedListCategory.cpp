@@ -246,6 +246,10 @@ extern "C" char  FUN_006a1360(void* obj, int k, void* out);
 extern "C" char  FUN_006a0ae0(void* obj, int k, void** ptr, int* count);
 typedef void(__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
+// the vector dtor called on the child list at +0x88 (0x00ae6970)
+struct ChildListElemVt { virtual void f0(); virtual void f1(); };
+struct ChildListElem { ChildListElemVt* p; };
+struct ChildListStore { ChildListElem* begin; ChildListElem* end; void Run(); };
 struct Vec8 {
     void* begin; void* end; void* cap;
     void push_back(void* val);
@@ -871,13 +875,14 @@ void cSPUIFeedListCategory_s0066_4c90::Dtor()
     *(void**)(p + 4) = &gVtE;
     *(void**)(p + 8) = &gVtF;
     *(void**)(p + 0xc) = &gVtG;
+    _ReadWriteBarrier();
     void* a = *(void**)(p + 0xd4);
     if (a) (*(FnP)Vslot(a, 8))(a);
     void* h = *(void**)(p + 0xbc);
     if (h) { *(void**)(p + 0xbc) = 0; EA_Messaging_RemoveHandler(h, *(void**)(p + 0xc0), *(void**)(p + 0xc4), *(void**)(p + 0xc8), *(void**)(p + 0xcc)); }
     a = *(void**)(p + 0xb8); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0xa0); if (a && *(int*)((char*)a - 4) != 0) EASTL_allocator_deallocate(a);
-    { void* v = p + 0x88; (*(void(__thiscall*)(void*))0xae6970)(v); }
+    ((ChildListStore*)(p + 0x88))->Run();
     a = *(void**)(p + 0x84); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x80); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x7c); if (a) (*(FnP)Vslot(a, 4))(a);

@@ -247,6 +247,7 @@ extern const float g_16d6718;                  // 0x016d6718
 extern const float g_1432214;                  // 0x01432214  1/31
 extern const float g_1471064;                  // 0x01471064
 extern const float g_1485720;                  // 0x01485720  _HK_REAL_ONE
+extern const float g_013eb960;                  // 0x013eb960  0.01f
 struct Vector2 {
     float x, y;
     Vector2() {}
@@ -1274,14 +1275,14 @@ float10 cPlanet::HeightToRatio(float height)
 {
   if (!this->m_7bc)
     this->BuildHeightHistogram();
-  int hi = 100;
   int lo = 0;
+  int hi = 100;
   int i;
   float h;
   do {
     i = (lo + hi) / 2;
     h = this->heights[i];
-    if (height <= h) {
+    if (!(height > h)) {
       if (h <= height)
         break;
       hi = i - 1;
@@ -1295,7 +1296,7 @@ float10 cPlanet::HeightToRatio(float height)
       float upper = this->heights[i + 1];
       if (h < upper) {
         float10 t = ((float10)height - (float10)h) / ((float10)upper - (float10)h);
-        return (((float10)1 - t) * (float10)i + (float10)(i + 1) * t) * (float10)0.01f;
+        return (((float10)1 - t) * (float10)i + (float10)(i + 1) * t) * g_013eb960;
       }
     }
   }
@@ -1305,11 +1306,11 @@ float10 cPlanet::HeightToRatio(float height)
       float lower = this->heights[i - 1];
       if (lower < h) {
         float10 t = ((float10)height - (float10)lower) / ((float10)h - (float10)lower);
-        return (((float10)1 - t) * (float10)(i - 1) + (float10)i * t) * (float10)0.01f;
+        return (((float10)1 - t) * (float10)(i - 1) + (float10)i * t) * g_013eb960;
       }
     }
   }
-  return (float10)i * (float10)0.01f;
+  return (float10)i * g_013eb960;
 }
 
 // @ 0x00fbd9d0
@@ -1724,9 +1725,7 @@ FloatVector* cTerrainStateMgr::FUN_00fbf3d0(FloatVector* out)
 {
     out->Resize((int)((char*)m298.mpEnd - (char*)m298.mpBegin) >> 2, m298.mAllocator);
     int bytes = (int)((char*)m298.mpEnd - (char*)m298.mpBegin);
-    float* src = m298.mpBegin;
-    memcpy(out->mpBegin, src, bytes);
-    out->mpEnd = out->mpBegin + (bytes >> 2);
+    out->mpEnd = (float*)memcpy(out->mpBegin, m298.mpBegin, bytes) + (bytes >> 2);
     return out;
 }
 

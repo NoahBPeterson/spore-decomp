@@ -229,12 +229,13 @@ void Vec12Vector::DoInsertValue(Vec12* pos, const Vec12& value)
     Vec12* nd;
     if (n != 0) {
         newCap = n * 2;
-        if (newCap == 0) { nd = 0; goto haveBuf; }
     } else {
         newCap = 1;
     }
-    nd = (Vec12*)operator new(newCap * 12, "Graphics", 0, 0, kEastlFile, 0xd1);
-haveBuf:
+    if (newCap != 0)
+        nd = (Vec12*)operator new(newCap * 12, "Graphics", 0, 0, kEastlFile, 0xd1);
+    else
+        nd = 0;
     Vec12* r = (Vec12*)H_uninit_copy12(mpBegin, pos, nd);
     if (r) { r->a = value.a; r->b = value.b; r->c = value.c; }
     Vec12* ne = (Vec12*)H_uninit_copy12(pos, mpEnd, r + 1);

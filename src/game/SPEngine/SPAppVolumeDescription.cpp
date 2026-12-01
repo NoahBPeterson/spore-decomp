@@ -217,7 +217,7 @@ SP::cVolumeDescription::cVolumeDescription()
   mColor.z = 1.0f;
   mAlpha = 1.0f;
   mResourceID = 0x554771e5;
-  for (uint32_t u = 0; u < 8; ++u) {
+  for (int u = 0; u < 8; ++u) {
     mCorners[u].mPos.x = (u & 1) ? 1.0f : -1.0f;
     mCorners[u].mPos.y = (u & 2) ? 1.0f : -1.0f;
     mCorners[u].mPos.z = (u & 4) ? 1.0f : -1.0f;

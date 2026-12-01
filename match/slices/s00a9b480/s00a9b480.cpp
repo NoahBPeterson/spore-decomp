@@ -1787,484 +1787,107 @@ __declspec(naked) void FUN_00a9b8d0()
 }
 
 // @ 0x00a9ba20  (349 bytes)
-__declspec(naked) void FUN_00a9ba20()
+// A gathered key row: two 32-bit values and a kind tag.
+struct Key {
+    int lo;                 // +0x00
+    int hi;                 // +0x04
+    int kind;               // +0x08
+    int pad;                // +0x0c
+};
+
+// A pair of key values.
+struct KeyPair {
+    int lo;                 // +0x00
+    int hi;                 // +0x04
+};
+
+// One entry of the sparse list (stride 0x58): its pair lives at +0x08.
+struct KeySlot {
+    char    pad0[8];
+    KeyPair pair;           // +0x08
+    char    pad1[0x58 - 0x10];
+};
+
+class Gatherer {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual int  GatherKeys(int count, Key* out, int cap);   // +0x2c
+};
+
+class KeySource {
+public:
+    char      pad0[0x128];
+    int       mIndex;           // +0x128
+    int       mDisabled;        // +0x12c
+    int       mIndex2;          // +0x130
+    char      pad1[0x7c];
+    KeySlot*  mSlots;           // +0x1b0
+    KeySlot*  mSlotsEnd;        // +0x1b4
+    char      pad2[0x30];
+    KeyPair   mKeys[3];         // +0x1e8
+};
+
+int FUN_00a9ba20(Gatherer* gather, KeySource* src, Key* out, int cap)
 {
-    __asm {
-        _emit 0x51
-        // push ecx
-        _emit 0x53
-        // push ebx
-        _emit 0x8B
-        _emit 0x5C
-        _emit 0x24
-        _emit 0x10
-        // mov ebx, dword ptr [esp + 0x10]
-        _emit 0x8B
-        _emit 0x8B
-        _emit 0x28
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov ecx, dword ptr [ebx + 0x128]
-        _emit 0x55
-        // push ebp
-        _emit 0x8B
-        _emit 0x6C
-        _emit 0x24
-        _emit 0x10
-        // mov ebp, dword ptr [esp + 0x10]
-        _emit 0x56
-        // push esi
-        _emit 0x8B
-        _emit 0x74
-        _emit 0x24
-        _emit 0x1C
-        // mov esi, dword ptr [esp + 0x1c]
-        _emit 0x57
-        // push edi
-        _emit 0x8B
-        _emit 0x7C
-        _emit 0x24
-        _emit 0x24
-        // mov edi, dword ptr [esp + 0x24]
-        _emit 0xC7
-        _emit 0x44
-        _emit 0x24
-        _emit 0x10
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov dword ptr [esp + 0x10], 0
-        _emit 0x85
-        _emit 0xC9
-        // test ecx, ecx
-        _emit 0x7C
-        _emit 0x28
-        // jl 0xa9ba6f
-        _emit 0x33
-        _emit 0xC0
-        // xor eax, eax
-        _emit 0x39
-        _emit 0x83
-        _emit 0x2C
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // cmp dword ptr [ebx + 0x12c], eax
-        _emit 0x75
-        _emit 0x0D
-        // jne 0xa9ba5e
-        _emit 0x8B
-        _emit 0x45
-        _emit 0x00
-        // mov eax, dword ptr [ebp]
-        _emit 0x8B
-        _emit 0x50
-        _emit 0x2C
-        // mov edx, dword ptr [eax + 0x2c]
-        _emit 0x57
-        // push edi
-        _emit 0x56
-        // push esi
-        _emit 0x51
-        // push ecx
-        _emit 0x8B
-        _emit 0xCD
-        // mov ecx, ebp
-        _emit 0xFF
-        _emit 0xD2
-        // call edx
-        _emit 0x89
-        _emit 0x44
-        _emit 0x24
-        _emit 0x10
-        // mov dword ptr [esp + 0x10], eax
-        _emit 0x85
-        _emit 0xF6
-        // test esi, esi
-        _emit 0x74
-        _emit 0x09
-        // je 0xa9ba6f
-        _emit 0x8B
-        _emit 0xC8
-        // mov ecx, eax
-        _emit 0xC1
-        _emit 0xE1
-        _emit 0x04
-        // shl ecx, 4
-        _emit 0x03
-        _emit 0xF1
-        // add esi, ecx
-        _emit 0x2B
-        _emit 0xF8
-        // sub edi, eax
-        _emit 0x8B
-        _emit 0x83
-        _emit 0x30
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov eax, dword ptr [ebx + 0x130]
-        _emit 0x85
-        _emit 0xC0
-        // test eax, eax
-        _emit 0x7C
-        _emit 0x1E
-        // jl 0xa9ba97
-        _emit 0x8B
-        _emit 0x55
-        _emit 0x00
-        // mov edx, dword ptr [ebp]
-        _emit 0x57
-        // push edi
-        _emit 0x56
-        // push esi
-        _emit 0x50
-        // push eax
-        _emit 0x8B
-        _emit 0x42
-        _emit 0x2C
-        // mov eax, dword ptr [edx + 0x2c]
-        _emit 0x8B
-        _emit 0xCD
-        // mov ecx, ebp
-        _emit 0xFF
-        _emit 0xD0
-        // call eax
-        _emit 0x01
-        _emit 0x44
-        _emit 0x24
-        _emit 0x10
-        // add dword ptr [esp + 0x10], eax
-        _emit 0x85
-        _emit 0xF6
-        // test esi, esi
-        _emit 0x74
-        _emit 0x09
-        // je 0xa9ba97
-        _emit 0x8B
-        _emit 0xC8
-        // mov ecx, eax
-        _emit 0xC1
-        _emit 0xE1
-        _emit 0x04
-        // shl ecx, 4
-        _emit 0x03
-        _emit 0xF1
-        // add esi, ecx
-        _emit 0x2B
-        _emit 0xF8
-        // sub edi, eax
-        _emit 0x8B
-        _emit 0x8B
-        _emit 0xB4
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov ecx, dword ptr [ebx + 0x1b4]
-        _emit 0x2B
-        _emit 0x8B
-        _emit 0xB0
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // sub ecx, dword ptr [ebx + 0x1b0]
-        _emit 0xB8
-        _emit 0xE9
-        _emit 0xA2
-        _emit 0x8B
-        _emit 0x2E
-        // mov eax, 0x2e8ba2e9
-        _emit 0xF7
-        _emit 0xE9
-        // imul ecx
-        _emit 0xC1
-        _emit 0xFA
-        _emit 0x04
-        // sar edx, 4
-        _emit 0x8B
-        _emit 0xC2
-        // mov eax, edx
-        _emit 0xC1
-        _emit 0xE8
-        _emit 0x1F
-        // shr eax, 0x1f
-        _emit 0x03
-        _emit 0xC2
-        // add eax, edx
-        _emit 0x85
-        _emit 0xC0
-        // test eax, eax
-        _emit 0x7E
-        _emit 0x41
-        // jle 0xa9baf9
-        _emit 0x33
-        _emit 0xED
-        // xor ebp, ebp
-        _emit 0x89
-        _emit 0x44
-        _emit 0x24
-        _emit 0x1C
-        // mov dword ptr [esp + 0x1c], eax
-        _emit 0x8B
-        _emit 0xFF
-        // mov edi, edi
-        _emit 0x8B
-        _emit 0x8B
-        _emit 0xB0
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov ecx, dword ptr [ebx + 0x1b0]
-        _emit 0x8B
-        _emit 0x54
-        _emit 0x29
-        _emit 0x08
-        // mov edx, dword ptr [ecx + ebp + 8]
-        _emit 0x8B
-        _emit 0x4C
-        _emit 0x29
-        _emit 0x0C
-        // mov ecx, dword ptr [ecx + ebp + 0xc]
-        _emit 0x8B
-        _emit 0xC2
-        // mov eax, edx
-        _emit 0x23
-        _emit 0xC1
-        // and eax, ecx
-        _emit 0x83
-        _emit 0xF8
-        _emit 0xFF
-        // cmp eax, -1
-        _emit 0x74
-        _emit 0x18
-        // je 0xa9baef
-        _emit 0xFF
-        _emit 0x44
-        _emit 0x24
-        _emit 0x10
-        // inc dword ptr [esp + 0x10]
-        _emit 0x85
-        _emit 0xFF
-        // test edi, edi
-        _emit 0x7E
-        _emit 0x10
-        // jle 0xa9baef
-        _emit 0x89
-        _emit 0x16
-        // mov dword ptr [esi], edx
-        _emit 0x89
-        _emit 0x4E
-        _emit 0x04
-        // mov dword ptr [esi + 4], ecx
-        _emit 0xC7
-        _emit 0x46
-        _emit 0x08
-        _emit 0x07
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov dword ptr [esi + 8], 7
-        _emit 0x83
-        _emit 0xC6
-        _emit 0x10
-        // add esi, 0x10
-        _emit 0x4F
-        // dec edi
-        _emit 0x83
-        _emit 0xC5
-        _emit 0x58
-        // add ebp, 0x58
-        _emit 0x83
-        _emit 0x6C
-        _emit 0x24
-        _emit 0x1C
-        _emit 0x01
-        // sub dword ptr [esp + 0x1c], 1
-        _emit 0x75
-        _emit 0xC7
-        // jne 0xa9bac0
-        _emit 0x8B
-        _emit 0x8B
-        _emit 0xE8
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov ecx, dword ptr [ebx + 0x1e8]
-        _emit 0x8B
-        _emit 0x93
-        _emit 0xEC
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov edx, dword ptr [ebx + 0x1ec]
-        _emit 0x8B
-        _emit 0xC1
-        // mov eax, ecx
-        _emit 0x23
-        _emit 0xC2
-        // and eax, edx
-        _emit 0x83
-        _emit 0xF8
-        _emit 0xFF
-        // cmp eax, -1
-        _emit 0x8B
-        _emit 0x44
-        _emit 0x24
-        _emit 0x10
-        // mov eax, dword ptr [esp + 0x10]
-        _emit 0x74
-        _emit 0x15
-        // je 0xa9bb27
-        _emit 0x40
-        // inc eax
-        _emit 0x85
-        _emit 0xFF
-        // test edi, edi
-        _emit 0x7E
-        _emit 0x10
-        // jle 0xa9bb27
-        _emit 0x89
-        _emit 0x0E
-        // mov dword ptr [esi], ecx
-        _emit 0x89
-        _emit 0x56
-        _emit 0x04
-        // mov dword ptr [esi + 4], edx
-        _emit 0xC7
-        _emit 0x46
-        _emit 0x08
-        _emit 0x05
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov dword ptr [esi + 8], 5
-        _emit 0x83
-        _emit 0xC6
-        _emit 0x10
-        // add esi, 0x10
-        _emit 0x4F
-        // dec edi
-        _emit 0x8B
-        _emit 0x8B
-        _emit 0xF0
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov ecx, dword ptr [ebx + 0x1f0]
-        _emit 0x8B
-        _emit 0x93
-        _emit 0xF4
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov edx, dword ptr [ebx + 0x1f4]
-        _emit 0x8B
-        _emit 0xE9
-        // mov ebp, ecx
-        _emit 0x23
-        _emit 0xEA
-        // and ebp, edx
-        _emit 0x83
-        _emit 0xFD
-        _emit 0xFF
-        // cmp ebp, -1
-        _emit 0x74
-        _emit 0x15
-        // je 0xa9bb51
-        _emit 0x40
-        // inc eax
-        _emit 0x85
-        _emit 0xFF
-        // test edi, edi
-        _emit 0x7E
-        _emit 0x10
-        // jle 0xa9bb51
-        _emit 0x89
-        _emit 0x0E
-        // mov dword ptr [esi], ecx
-        _emit 0x89
-        _emit 0x56
-        _emit 0x04
-        // mov dword ptr [esi + 4], edx
-        _emit 0xC7
-        _emit 0x46
-        _emit 0x08
-        _emit 0x05
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov dword ptr [esi + 8], 5
-        _emit 0x83
-        _emit 0xC6
-        _emit 0x10
-        // add esi, 0x10
-        _emit 0x4F
-        // dec edi
-        _emit 0x8B
-        _emit 0x8B
-        _emit 0xF8
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov ecx, dword ptr [ebx + 0x1f8]
-        _emit 0x8B
-        _emit 0x9B
-        _emit 0xFC
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov ebx, dword ptr [ebx + 0x1fc]
-        _emit 0x8B
-        _emit 0xD1
-        // mov edx, ecx
-        _emit 0x23
-        _emit 0xD3
-        // and edx, ebx
-        _emit 0x83
-        _emit 0xFA
-        _emit 0xFF
-        // cmp edx, -1
-        _emit 0x74
-        _emit 0x11
-        // je 0xa9bb77
-        _emit 0x40
-        // inc eax
-        _emit 0x85
-        _emit 0xFF
-        // test edi, edi
-        _emit 0x7E
-        _emit 0x0C
-        // jle 0xa9bb77
-        _emit 0x89
-        _emit 0x0E
-        // mov dword ptr [esi], ecx
-        _emit 0x89
-        _emit 0x5E
-        _emit 0x04
-        // mov dword ptr [esi + 4], ebx
-        _emit 0xC7
-        _emit 0x46
-        _emit 0x08
-        _emit 0x05
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov dword ptr [esi + 8], 5
-        _emit 0x5F
-        // pop edi
-        _emit 0x5E
-        // pop esi
-        _emit 0x5D
-        // pop ebp
-        _emit 0x5B
-        // pop ebx
-        _emit 0x59
-        // pop ecx
-        _emit 0xC3
-        // ret 
+    int n = 0;
+    if (src->mIndex >= 0) {
+        int k = 0;
+        if (src->mDisabled == 0)
+            k = gather->GatherKeys(src->mIndex, out, cap);
+        n = k;
+        if (out) {
+            out += k;
+            cap -= k;
+        }
     }
+    if (src->mIndex2 >= 0) {
+        int k = gather->GatherKeys(src->mIndex2, out, cap);
+        n += k;
+        if (out) {
+            out += k;
+            cap -= k;
+        }
+    }
+    int cnt = (int)(src->mSlotsEnd - src->mSlots);
+    if (cnt > 0) {
+        for (int i = 0; i < cnt; i++) {
+            KeySlot& s = src->mSlots[i];
+            if ((s.pair.lo & s.pair.hi) != -1) {
+                n++;
+                if (cap > 0) {
+                    out->lo = s.pair.lo;
+                    out->hi = s.pair.hi;
+                    out->kind = 7;
+                    out++;
+                    cap--;
+                }
+            }
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        KeyPair& p = src->mKeys[i];
+        if ((p.lo & p.hi) != -1) {
+            n++;
+            if (cap > 0) {
+                out->lo = p.lo;
+                out->hi = p.hi;
+                out->kind = 5;
+                out++;
+                cap--;
+            }
+        }
+    }
+    return n;
 }
 
 // @ 0x00a9bb80  (494 bytes)

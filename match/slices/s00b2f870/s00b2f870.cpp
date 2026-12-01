@@ -577,25 +577,28 @@ void S::FUN_00b307e0(void* param_2, char param_3) {
   void** p = (void**)*(void***)param_2;
   void** endp = (void**)((void***)param_2)[1];
   char touched = 0;
-  while (p != endp) {
-    void* obj = *p;
-    void** mp = (void**)*(void***)((char*)this + 0x164);
-    void** e = (void**)mp[1];
-    void** it = (void**)*mp;
-    while (it != e && *it != obj) ++it;
-    if (it != e) {
-      if (param_3 != 0) {
-        touched = 1;
-        ((TCV1)(VTO(obj))[0x54 / 4])(obj, !((TCB)(VTO(obj))[0x50 / 4])(obj));
-      } else {
-        if (!touched) touched = !((TCB)(VTO(obj))[0x50 / 4])(obj);
-        ((TCV1)(VTO(obj))[0x54 / 4])(obj, 1);
+  if (p != endp) {
+    do {
+      void* obj = *p;
+      void** mp = (void**)*(void***)((char*)this + 0x164);
+      void** e = (void**)mp[1];
+      void** it = (void**)*mp;
+      while (it != e && *it != obj) ++it;
+      if (it != e) {
+        if (param_3 != 0) {
+          touched = 1;
+          ((TCV1)(VTO(obj))[0x54 / 4])(obj, !((TCB)(VTO(obj))[0x50 / 4])(obj));
+        } else {
+          bool vis = ((TCB)(VTO(obj))[0x50 / 4])(obj);
+          if (!touched) touched = !vis;
+          ((TCV1)(VTO(obj))[0x54 / 4])(obj, 1);
+        }
+        void* col = FUN_00b3d240();
+        Vector3* gp = (Vector3*)((TCP1)(VTO(obj))[0x2c / 4])(obj, (int)0x0167e89c);
+        ((TCV2)(VTO(*(void**)col))[0x60 / 4])(col, 0x903427bf, (int)gp);
       }
-      void* col = FUN_00b3d240();
-      Vector3* gp = (Vector3*)((TCP1)(VTO(obj))[0x2c / 4])(obj, (int)0x0167e89c);
-      ((TCV2)(VTO(*(void**)col))[0x60 / 4])(col, 0x903427bf, (int)gp);
-    }
-    ++p;
+      ++p;
+    } while (p != endp);
   }
   ((TCV0)(VTO(this))[0x74 / 4])(this);
   if (touched) {

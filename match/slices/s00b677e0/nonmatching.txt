@@ -6,4 +6,3 @@
 00b68250 51 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (240 valid, 87.9% cov): ours 74 vs 78 bytes, return-0 block placement/branch directions differ, instructions otherwise identical
 00b682a0 624 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, fake-arity: tail-call paths enter unmodelled engine code): ours 830 vs 832 bytes, large type-dispatch tree with different block order
 00b685e0 156 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, fake-arity on the FUN_00bfc490 tail-call path): ours 178 vs 188 bytes, switch decision-tree layout differs (same case set and targets)
-00b686a0 99 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest FAIL/UNSUPPORTED (original receives its argument in EAX, custom register ABI): ours 125 vs 121 bytes, semantic reconstruction only

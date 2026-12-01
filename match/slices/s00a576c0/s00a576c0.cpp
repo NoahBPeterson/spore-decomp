@@ -25,6 +25,7 @@ struct CollNode {
     int32_t   count;       // +0x14
     uint32_t* items;       // +0x18
     CollNode* next;        // +0x1c
+    uint32_t  extra;       // +0x20 (the fixed pool's element is 0x24 bytes; only the five key dwords matter to Find)
 };
 
 // The lookup key is a 12-byte aggregate passed **by value** (cl reserves 12 bytes on the stack and stores the
@@ -39,6 +40,13 @@ static inline CollKey MakeCollKey(uint32_t type, uint32_t value, uint32_t sym)
     return k;
 }
 
+// What LookupKey builds on the stack: the zeroed key block's first two dwords, then the caller's key.
+struct CollLookupKey {
+    uint32_t k0;           // +0x00
+    uint32_t k1;           // +0x04
+    CollKey  key;          // +0x08 .. +0x13 (type, value, sym)
+};
+// The stack block itself is 0x14 bytes: the zeroed dwords, the key, and one more dword the caller's key copy leaves.
 struct Pair { CollNode* node; CollNode** bucket; };
 struct InsResult { CollNode* node; CollNode** bucket; bool ok; };
 
@@ -73,7 +81,7 @@ void   outlet_list(void* x, uint32_t s1, uint32_t s2, int argc, void* argv);  //
 void   outlet_float(void* x, float f);                           // 0xa49570
 void   outlet_symbol(void* x, uint32_t a, uint32_t b);           // 0xa49df0
 void*  pd_findbyclass(unsigned a, unsigned b, unsigned c);       // 0xa671f0
-int    atom_getint(void* a, void* out);                          // 0xa46770
+int    atom_getint(void* a);                                    // 0xa46770
 t_symbol* gensym(t_symbol* out, const char* s);                  // 0xa675f0
 void*  class_new(uint32_t h, uint32_t n, void* fn, int a, int b, int c, int d, int e);  // 0xa48ea0
 bool   class_addmethod(void* c, void* fn, uint32_t h, uint32_t n, int a1, int a2);   // 0xa48a80
@@ -273,12 +281,13 @@ void CollTable::FreeChains(unsigned count)
 {
     CollNode** tmp = NewBuckets(count);
     for (unsigned i = 0; i < mBucketCount; ++i) {
-        while (mBuckets[i]) {
-            CollNode* node = mBuckets[i];
+        CollNode* node = mBuckets[i];
+        while (node) {
             mBuckets[i] = node->next;
             unsigned h = HashOf(node);
             node->next = tmp[h % count];
             tmp[h % count] = node;
+            node = mBuckets[i];
         }
     }
     CollNode** old = mBuckets;
@@ -383,15 +392,13 @@ void CollTable::FreeList(CollNode** v, unsigned n)
 // @ 0x00a57b60
 bool CollRecv::LookupKey(CollKey k, int* outA, int* outB)
 {
-    CollNode key;
+    Pair p;
+    CollLookupKey key;
     key.k0 = 0;
     key.k1 = 0;
-    key.type = k.type;
-    key.value = k.value;
-    key.sym = k.sym;
-    Pair p;
-    mTable.Lookup(&p, &key);
-    if (mTable.mBuckets[mTable.mBucketCount] != p.node) {
+    key.key = k;
+    mTable.Lookup(&p, (CollNode*)&key);
+    if (p.node != mTable.mBuckets[mTable.mBucketCount]) {
         *outA = p.node->count;
         *outB = (int)p.node->items;
         return true;
@@ -495,12 +502,10 @@ void DoInt(void* x, t_symbol s, int argc, void* atoms)
     (void)s;
     if (argc != 2)
         return;
-    CollRecv* r = (CollRecv*)((char*)x + 0x30);
-    uint32_t* a = (uint32_t*)atoms;
     uint32_t buf[3];
-    int idx = atom_getint((char*)atoms + 0xc, buf);
-    if (r->LookupIndex(MakeCollKey(a[0], a[1], a[2]), idx, buf))
-        outlet_list(r->mOutlets2, gListSymbol.mHash, (uint32_t)gListSymbol.mpName, 1, buf);
+    if (((CollRecv*)((char*)x + 0x30))->LookupIndex(*(CollKey*)atoms, atom_getint((char*)atoms + 0xc), buf))
+        outlet_list(((CollRecv*)((char*)x + 0x30))->mOutlets2, gListSymbol.mHash,
+                    (uint32_t)gListSymbol.mpName, 1, buf);
 }
 
 // @ 0x00a57f20
@@ -541,11 +546,11 @@ void PdFloat_(void* x, float f)
                              *(uint32_t*)((char*)x + 0x2c), gCollClass);
     if (o) {
         CollRecv* r = (CollRecv*)((char*)o + 0x30);
-        uint32_t fbits = *(uint32_t*)&f;
-        uint32_t unused;
-        uint32_t u = *(volatile uint32_t*)&unused;
-        int outA = 0, outB = 0;
-        if (r->LookupKey(MakeCollKey(1, fbits, u), &outA, &outB))
+        CollKey key;
+        key.type = 1;
+        *(float*)&key.value = f;
+        int outA, outB;
+        if (r->LookupKey(key, &outA, &outB))
             outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash,
                         (uint32_t)gListSymbol.mpName, outA, (void*)outB);
     }
@@ -616,10 +621,8 @@ void PdNth(void* x, t_symbol s, int argc, void* atoms)
     if (!o)
         return;
     CollRecv* r = (CollRecv*)((char*)o + 0x30);
-    uint32_t* a = (uint32_t*)atoms;
     uint32_t buf[3];
-    int idx = atom_getint((char*)atoms + 0xc, buf);
-    if (r->LookupIndex(MakeCollKey(a[0], a[1], a[2]), idx, buf))
+    if (r->LookupIndex(*(CollKey*)atoms, atom_getint((char*)atoms + 0xc), buf))
         outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash,
                     (uint32_t)gListSymbol.mpName, 1, buf);
 }

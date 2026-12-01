@@ -21,6 +21,8 @@ extern "C" char g_145fe38[];
 
 // ---- thiscall helper set (addresses in the comments) ------------------------
 struct E {
+  char  pad0[0xc];
+  void* m0c;                     // +0x0c
   void  bf40(void** v);                          // 0x00b2bf40
   void  bfe0(void* pos, unsigned n, void* val);  // 0x00b2bfe0
   void  e25bd0(void* f, void* l);                // 0x00e25bd0
@@ -31,7 +33,7 @@ struct E {
   void  b040(void* src);                         // 0x00b2b040
   void  a6f0(void* e);                           // 0x00b2a6f0
   void  a8d0(void* a, void* b);                  // 0x00b2a8d0
-  void  f002a0(void);                            // 0x00b002a0
+  void  b002a0(void);                            // 0x00b002a0
   void  listErase(void);                         // 0x0075f3f0
   void  nukeStr(void* root);                     // 0x009a9600
   void  b02430(void* out, void* key);            // 0x00b02430
@@ -180,17 +182,22 @@ void** S::FUN_00b2ca80(void** out, void* first, void* last) {
 }
 
 // ---------------------------------------------------------------------------
+extern char g_13eb394[];   // vtable
+extern char g_145fda0[];   // vtable
+extern char g_145fda8[];   // vtable
+extern char g_145fdf8[];   // vtable
 // @ 0x00b2cc40 — big object destructor
 // ---------------------------------------------------------------------------
 void S::FUN_00b2cc40() {
   char* base = (char*)this;
-  *(int*)(base + 0x00) = 0x145fdf8;
-  *(int*)(base + 0x04) = 0x145fda8;
-  *(int*)(base + 0x08) = 0x145fda0;
-  ((E*)(base + 0x1c8))->c260(*(void**)(base + 0x1d4));
+  *(void**)(base + 0x00) = (void*)g_145fdf8;
+  *(void**)(base + 0x04) = (void*)g_145fda8;
+  *(void**)(base + 0x08) = (void*)g_145fda0;
+  E* node = (E*)(base + 0x1c8);
+  node->c260(node->m0c);
   ((E*)(base + 0x1ac))->c260(*(void**)(base + 0x1b8));
   ((E*)(base + 0x190))->nukeStr(*(void**)(base + 0x19c));
-  ((E*)(base + 0x17c))->f002a0();
+  ((E*)(base + 0x17c))->b002a0();
   ((E*)(base + 0x170))->listErase();
   ((E*)(base + 0x15c))->a8d0(*(void**)(base + 0x15c), *(void**)(base + 0x160));
   void* p = *(void**)(base + 0x15c);
@@ -203,7 +210,7 @@ void S::FUN_00b2cc40() {
   Release(*(void**)(base + 0x40));
   Release(*(void**)(base + 0x3c));
   ((E*)(base + 4))->gonzagoDtor();
-  *(int*)(base + 0x00) = 0x13eb394;
+  *(void**)(base + 0x00) = (void*)g_13eb394;
 }
 
 // ---------------------------------------------------------------------------

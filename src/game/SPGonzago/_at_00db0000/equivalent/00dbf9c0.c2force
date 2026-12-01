@@ -1,0 +1,2 @@
+# 0x00dbf9c0: c2's choices that make cl 15.00 build retail's bytes from _at_00db0000.cpp (tools/c2force/c2force.py)
+reg ?f_00dbf9c0@@YA_NPAUBehaviour@@HHHHPAUBehaviourState@@@Z t203 eax

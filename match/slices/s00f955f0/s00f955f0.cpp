@@ -59,6 +59,30 @@ int   Sub_fb7bb0(void* self);                 // 0x00fb7bb0
 int   Sub_fb7bc0(void* self);                 // 0x00fb7bc0
 
 // ===================== global data =====================
+// the 11 cTerrainOverlay instances RegisterTerrainOverlays() initialises (one name per base address)
+extern char g_16fec00[];   // 0x016fec00  (id 0x233 at +0x48, dtor +0x64)
+extern char g_16fec40[];   // 0x016fec40  (id 0x235 at +0x48, dtor +0x64)
+extern char g_16fed40[];   // 0x016fed40  (id 0x23d at +0x48, dtor +0x64)
+extern char g_16fef20[];   // 0x016fef20  (id 0x24c at +0x48, dtor +0x64)
+extern char g_16fef40[];   // 0x016fef40  (id 0x24d at +0x48, dtor +0x64)
+extern char g_16fefa0[];   // 0x016fefa0  (id 0x250 at +0x48, dtor +0x64)
+extern char g_16fefc0[];   // 0x016fefc0  (id 0x251 at +0x48, dtor +0x64)
+extern char g_17005c0[];   // 0x017005c0  (id 0x301 at +0x48, dtor +0x64)
+extern char g_1700620[];   // 0x01700620  (id 0x304 at +0x48, dtor +0x64)
+extern char g_1700640[];   // 0x01700640  (id 0x305 at +0x48, dtor +0x64)
+extern char g_1700660[];   // 0x01700660  (id 0x306 at +0x48, dtor +0x64)
+extern "C" void OverlayDtor_233();
+extern "C" void OverlayDtor_235();
+extern "C" void OverlayDtor_23d();
+extern "C" void OverlayDtor_24c();
+extern "C" void OverlayDtor_24d();
+extern "C" void OverlayDtor_250();
+extern "C" void OverlayDtor_251();
+extern "C" void OverlayDtor_301();
+extern "C" void OverlayDtor_304();
+extern "C" void OverlayDtor_305();
+extern "C" void OverlayDtor_306();
+
 extern int   g_16c9dd4;      // 0x016c9dd4  terrain toggle bytes
 extern int   g_16f71ac;      // 0x016f71ac
 extern int   g_16f71b8;      // 0x016f71b8
@@ -107,12 +131,21 @@ public:
     char  ClearSlot();            // 0x00f964a0
     void  ToggleFlag();           // 0x00f96370
 
+    void  SetId(unsigned short id, void* dtor);   // used by RegisterTerrainOverlays
+
     void* mpVtbl;        // +0x00
     char  mFlag04;       // +0x04
     char  mFlag05;       // +0x05
     uint8_t mPad06[2];   // +0x06
     int   mVal08;        // +0x08
-    uint8_t mPad0c[0x88 - 0x0c]; // +0x0c
+    uint8_t mPad0c[0x48 - 0x0c]; // +0x0c
+    uint16_t mId;        // +0x48
+    int   mVal4c;        // +0x4c
+    uint8_t mFlag50;     // +0x50
+    uint8_t mFlag51;     // +0x51
+    uint8_t mPad52[0x64 - 0x52]; // +0x52
+    void* mpDtor;        // +0x64
+    uint8_t mPad68[0x88 - 0x68]; // +0x68
     void* mpAlloc88;     // +0x88
     int   mVal8c;        // +0x8c
     int   mVal90;        // +0x90
@@ -475,64 +508,85 @@ void DrawTerrainGrid(int a)
     (void)a;
 }
 
+// field-wise init of one overlay record (RegisterTerrainOverlays)
+void cTerrainOverlay::SetId(unsigned short id, void* dtor)
+{
+    *reinterpret_cast<unsigned short*>(this) = id;
+    mFlag04 = 0;
+    mFlag05 = 0;
+    mpVtbl = dtor;   // retail writes this at +0x1c of the record; see nonmatching.txt
+}
+
 // @ 0x00f96110
 void RegisterTerrainOverlays()
 {
-    *(uint16_t*)(0x016fec88) = 0x235;
-    *(uint16_t*)(0x016fef68) = 0x24c;
-    *(uint16_t*)(0x016fed88) = 0x23d;
-    *(uint16_t*)(0x016fef88) = 0x24d;
-    *(uint16_t*)(0x016fefe8) = 0x250;
-    *(uint16_t*)(0x016ff008) = 0x251;
-    *(uint16_t*)(0x016fec48) = 0x233;
-    *(uint16_t*)(0x01700608) = 0x301;
-    *(uint16_t*)(0x01700668) = 0x304;
-    *(uint16_t*)(0x016fec4c) = 0;
-    *(char*)(0x016fec50) = 0;
-    *(char*)(0x016fec51) = 0;
-    *(int*)(0x016fec64) = 0xf95dd0;
-    *(int*)(0x016fec8c) = 0;
-    *(char*)(0x016fec90) = 0;
-    *(char*)(0x016fec91) = 0;
-    *(int*)(0x016feca4) = 0xf95b70;
-    *(int*)(0x016fef6c) = 0;
-    *(char*)(0x016fef70) = 0;
-    *(char*)(0x016fef71) = 0;
-    *(int*)(0x016fef84) = 0xf958b0;
-    *(int*)(0x016fed8c) = 0;
-    *(char*)(0x016fed90) = 0;
-    *(char*)(0x016fed91) = 0;
-    *(int*)(0x016feda4) = 0xf958f0;
-    *(int*)(0x016fef8c) = 0;
-    *(char*)(0x016fef90) = 0;
-    *(char*)(0x016fef91) = 0;
-    *(int*)(0x016fefa4) = 0xf95930;
-    *(int*)(0x016fefec) = 0;
-    *(char*)(0x016feff0) = 0;
-    *(char*)(0x016feff1) = 0;
-    *(int*)(0x016ff004) = 0xf95970;
-    *(int*)(0x016ff00c) = 0;
-    *(char*)(0x016ff010) = 0;
-    *(char*)(0x016ff011) = 0;
-    *(int*)(0x016ff024) = 0xf959b0;
-    *(int*)(0x0170060c) = 0;
-    *(char*)(0x01700610) = 0;
-    *(char*)(0x01700611) = 0;
-    *(int*)(0x01700624) = 0xf95a00;
-    *(int*)(0x0170066c) = 0;
-    *(char*)(0x01700670) = 0;
-    *(char*)(0x01700671) = 0;
-    *(int*)(0x01700684) = 0xf95a40;
-    *(uint16_t*)(0x01700688) = 0x305;
-    *(int*)(0x0170068c) = 0;
-    *(char*)(0x01700690) = 0;
-    *(char*)(0x01700691) = 0;
-    *(int*)(0x017006a4) = 0xf95870;
-    *(uint16_t*)(0x017006a8) = 0x306;
-    *(int*)(0x017006ac) = 0;
-    *(char*)(0x017006b0) = 0;
-    *(char*)(0x017006b1) = 0;
-    *(int*)(0x017006c4) = 0xf95a80;
+    cTerrainOverlay* l;
+    l = (cTerrainOverlay*)g_16fec00;
+    l->mId = 0x233;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_233;
+    l = (cTerrainOverlay*)g_16fec40;
+    l->mId = 0x235;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_235;
+    l = (cTerrainOverlay*)g_16fef20;
+    l->mId = 0x24c;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_24c;
+    l = (cTerrainOverlay*)g_16fed40;
+    l->mId = 0x23d;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_23d;
+    l = (cTerrainOverlay*)g_16fef40;
+    l->mId = 0x24d;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_24d;
+    l = (cTerrainOverlay*)g_16fefa0;
+    l->mId = 0x250;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_250;
+    l = (cTerrainOverlay*)g_16fefc0;
+    l->mId = 0x251;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_251;
+    l = (cTerrainOverlay*)g_17005c0;
+    l->mId = 0x301;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_301;
+    l = (cTerrainOverlay*)g_1700620;
+    l->mId = 0x304;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_304;
+    l = (cTerrainOverlay*)g_1700640;
+    l->mId = 0x305;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_305;
+    l = (cTerrainOverlay*)g_1700660;
+    l->mId = 0x306;
+    l->mVal4c = 0;
+    l->mFlag50 = 0;
+    l->mFlag51 = 0;
+    l->mpDtor = (void*)OverlayDtor_306;
 }
 
 // 0x00f962b0 (byte-exact lifted version: match/slices/s00f962b0/s00f962b0.cpp)
@@ -555,14 +609,11 @@ char cTerrainOverlay::Start()
     if (mFlag04)
         return 1;
     RegisterTerrainOverlays();
-    mFlag05 = 0;
+    mFlag05 = false;
     mVal08 = 0;
-    {
-        int* mgr = Sub_67dd70();
-        void** vt = (void**)*mgr;
-        ((void(__thiscall*)(void*, int, const char*, void*))vt[0x2c/4])(mgr, 0x14, (const char*)0x15b1070, (char*)this + 0x0c);
-        ((void(__thiscall*)(void*, int, const char*, void*))vt[0x2c/4])(mgr, 0x0b, (const char*)0x15b10c0, (char*)this + 0x5c);
-    }
+    int* mgr = Sub_67dd70();
+    ((void(__thiscall*)(int*, int, const char*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x14, (const char*)0x15b1070, (char*)this + 0x0c);
+    ((void(__thiscall*)(int*, int, const char*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x0b, (const char*)0x15b10c0, (char*)this + 0x5c);
     mFlag04 = 1;
     return 1;
 }

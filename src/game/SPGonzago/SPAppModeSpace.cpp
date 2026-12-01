@@ -834,7 +834,7 @@ struct cD0     { uint32_t pad0[52]; uint32_t mD0; };                           /
 struct c154    { uint32_t pad0[8];  void*    p20; };                           // +0x20 sub-object
 struct cSimObj { uint32_t pad0[10]; uint8_t  mObj28; };                        // vtable object at +0x28
 struct cSimPtr { uint32_t pad0[10]; void*    p28; };                           // pointer at +0x28
-struct cM44    { uint32_t pad0[17]; uint32_t m44; };                           // +0x44 flag
+struct cM44    { uint32_t pad0[17]; uint8_t  m44; };                           // +0x44 flag
 struct c24     { uint32_t pad0[9];  void* p24; uint32_t pad28[1]; void* p2c; };  // effect roots
 struct c28     { uint32_t pad0[33]; void* p84; };                              // +0x84 sub-object
 struct Vec3Pad { uint32_t tag; float x, y, z; };                               // 16-byte padded vector
@@ -878,6 +878,7 @@ void* __stdcall FUN_01002bd0ii(int a, int b);                  // 0x01002bd0  (2
 void** FUN_00fdb230(void** out, uint32_t* begin, uint32_t* end, const uint32_t* key);  // 0x00fdb230
 void  FUN_00571db0(void* a, void* b, void* c, void* d, void* e);  // 0x00571db0
 void* FUN_00fdd200();                                          // 0x00fdd200
+typedef void* (__fastcall* FUN_00fdd200_fastcall_t)(void*);     // 0x00fdd200 mode in ecx
 struct cSelf_s00fd_cd40
 {
     // ecx = this only
@@ -1157,6 +1158,8 @@ class cResultObj {
 public:
     virtual void r00();                  // +0x00
     virtual void r04();                  // +0x04
+    u8 mPad[0x30];                       // +0x08
+    u8 mTail[0x40];                      // +0x34
 };
 class cGridQuery {
 public:
@@ -5308,17 +5311,18 @@ void cAppModeSpace_s00fd_cd40::TransitionFromPlanetToSolar(void* a1, int a2)
     ((cM44*)FUN_01021230())->m44 = 1;
 
     ((cSelf_s00fd_cd40*)mpSpaceState)->FUN_01009470(0, (void*)(intptr_t)a2, 0);
-    ((cSelf_s00fd_cd40*)mpSpaceState)->FUN_010039c0(FUN_01021230());
+    cSelf_s00fd_cd40* state = (cSelf_s00fd_cd40*)mpSpaceState;
+    state->FUN_010039c0(FUN_01021230());
     FUN_010219b0(a1, (void*)0);
     ((cSelf_s00fd_cd40*)FUN_01046fc0((int)(intptr_t)a1))->FUN_01048e00x();
 
-    void* r = FUN_00fdd200();
+    void* r = ((FUN_00fdd200_fastcall_t)FUN_00fdd200)(this);
     if (r != 0)
         FUN_010219b0(FUN_01021240(), r);
 
     void* planet = FUN_01021260();
     ((cSelf_s00fd_cd40*)mpSpaceState)->FUN_01003a50();
-    ((cSelf_s00fd_cd40*)((cSelf_s00fd_cd40*)FUN_00b3d300((int)(intptr_t)a1))->FUN_00f67d90())->FUN_00c79fa0(a1);
+    ((cSelf_s00fd_cd40*)((cSelf_s00fd_cd40*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c79fa0(a1);
 
     void* e = ((V38b*)((V50*)FUN_0067dd10())->GetModeManager())->Get38();
     if (e != 0) {
@@ -5530,10 +5534,10 @@ void NotifyActivePlanetRecord(void* record_)
 
     cBioElemSort* sort = record->SortBanners();
 
-    void* key = sort->Func_bb9b80();
-    if (*(int*)key != 0)
-        ObjectTemplateDB()->Unregister(key);
+    if (*(int*)sort->Func_bb9b80() != 0)
+        ObjectTemplateDB()->Unregister(sort->Func_bb9b80());
 
+    sort = record->SortBanners();
     if (sort->Func_bb9ae0() == 5)
     {
         cEmpire* empire = StarManager()->GetEmpireByID(sort->GetAvatar());
@@ -5545,9 +5549,10 @@ void NotifyActivePlanetRecord(void* record_)
     PlanetTemplateVec** buf = 0;
     if (n != 0)
         buf = (PlanetTemplateVec**)operator new[](n * 4, "Simulator", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
-    memcpy(buf, record->mExtraBegin, n * 4);
+    PlanetTemplateVec** end = (PlanetTemplateVec**)memcpy(buf, record->mExtraBegin,
+        (char*)record->mExtraEnd - (char*)record->mExtraBegin) + n;
 
-    int copied = n;
+    int copied = (int)(end - buf);
     for (int i = 0; i < copied; i++)
     {
         PlanetTemplateVec* v = buf[i];
@@ -6076,12 +6081,15 @@ void* cAppModeSpace_s00fd_f9f0::FUN_00fdfb10()
     *(u8*)&flag = 0;
 
     cResultObj* r = (cResultObj*)FUN_00fdb280((void*)((char*)dvp + 4), &v, flag);
+    void* result;
     if (r != 0) {
         r->r00();
+        result = (void*)&r->mTail[0];
         r->r04();
-        return (void*)((char*)r + 0x34);
+    } else {
+        result = 0;
     }
-    return 0;
+    return result;
 }
 
 // @ 0x00fe0160
@@ -6223,6 +6231,8 @@ void cAppModeSpace_s00fe_0570::InitSpaceMode()
     switch (startMode) {
     case 0: {
         LoadNewGamePlanet();
+        Vector3 pos;
+        SlotMessage msg;
         MessageServer_s00fe_0570()->Post(0x279a5da, 0, 0);
         mpSimulatorSpaceGame->StepC();
         cSPSimulatorPlayerUFO_s00fe_0570* game = SpaceGame();
@@ -6230,13 +6240,11 @@ void cAppModeSpace_s00fe_0570::InitSpaceMode()
         ufo = game->GetPlayerUFO();
         float half = CameraSettings()->GetRadiusFactor() * 0.5f;
         ufo->SetAltitude(PlanetModel_s00fe_0570()->GetMinAltitude() + half);
-        Vector3 pos;
         TimeOfDayInstance()->GetSunPosition(&pos);
         game->SetPlanetDestination(&pos, false, true, false, false);
         game->GetPlayerUFO()->PopToDestination();
         SetPlanetTimeOnFirstEntry();
         Func_fdf9f0();
-        SlotMessage msg;
         msg.mTarget = (uint32_t)GetActivePlanet_s00fe_0570();
         MessageServer_s00fe_0570()->Post(0x248975f, &msg, 0);
         break;

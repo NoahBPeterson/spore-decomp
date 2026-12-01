@@ -492,6 +492,8 @@ void cTerrainBrushEffect::Start(int a)
         return;
     mIsActive = true;
     mOverallTime = 0.0f;
-    if (mDesc->mRibbonBrush)
-        mRibbonBrushList.erase(mRibbonBrushList.mpBegin, mRibbonBrushList.mpEnd);
+    if (mDesc->mRibbonBrush) {
+        BrushVertexVector& list = mRibbonBrushList;
+        list.erase(list.mpBegin, list.mpEnd);
+    }
 }

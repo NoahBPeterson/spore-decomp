@@ -9,7 +9,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_emptyString[];       // 0x01667bac shared empty buffer
-#pragma inline_depth(0)
 
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int __cdecl Vsnprintf8(char* buf, unsigned cap, const char* fmt, void* args);
@@ -31,7 +30,9 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t* pDst, const wchar_t* pSrc);
 extern const char gEastlAllocatorFile[];    // 0x013ebb38 ".../EASTL/allocator.h"
 extern const wchar_t gEmptyString16[];      // 0x01667bac
 extern const void* gWideTokenTable;         // 0x01667b34
-extern "C" void FUN_00406540(void* pDst, void* pSrc, int nElemSize, int nCount, void* pCtor); // 0x00406540
+extern "C" void __stdcall FUN_00406540(void* pDst, void* pSrc, int nElemSize, int nCount, void* pCtor); // 0x00406540
+extern "C" void FUN_0057cb10();                                    // 0x0057cb10 string copy ctor
+int __cdecl GetSymbolInfoTypeFromDatabase(const void* pDatabase);   // 0x0091a200
 struct cWString {
     uint16_t* mpBegin;                  // +0x00
     uint16_t* mpCapacityEnd;            // +0x04
@@ -83,7 +84,7 @@ struct cRehashPolicy {
 };
 struct IAddressRepLookup {
     virtual void v00(int bDelete);                          // +0x00
-    virtual bool v04(const void* pDatabase, void* pArg);    // +0x04
+    virtual bool v04(const void* pDatabase, int bFlag);       // +0x04
     virtual void v08();                                     // +0x08
     virtual void v0C(void* pArg1, void* pArg2);             // +0x0c
 };
@@ -97,7 +98,6 @@ struct cAddressRepLookupSet {
     uint32_t mnSourceCodeFailureCount;  // +0x1c
     uint32_t mnSourceContextLineCount;  // +0x20
     void PushBack(void* pValue);                                        // 0x0091a680
-    int  GetSymbolInfoTypeFromDatabase(const void* pDatabase);          // 0x0091a200
     bool AddDatabaseFile(const void* pDatabase, void* pA, void* pB, int bFlag); // 0x0091a7a0
     void AutoDatabaseAdd();                                             // 0x0091a8a0
     int  GetAddressRepSource(cAddressRepEntry* pEntry, int* pLine);      // 0x0091a970
@@ -166,13 +166,16 @@ VString* VString::AppendVSprintf(const char* fmt, void* args)
 {
     int len = mpEnd - mpBegin;
     int n;
-    if (mpBegin == g_emptyString)
+    if (mpBegin == g_emptyString) {
         n = Vsnprintf8(mpEnd, 0, fmt, args);
-    else
-        n = Vsnprintf8(mpEnd, mpCapacity - mpEnd, fmt, args);
+    } else {
+        unsigned cap = mpCapacity - mpEnd;
+        n = Vsnprintf8(mpEnd, cap, fmt, args);
+    }
     if (n >= (mpCapacity - mpEnd)) {
         reserve(n + len);
-        n = Vsnprintf8(mpBegin + len, n + 1, fmt, args);
+        char* dst = mpBegin + len;
+        n = Vsnprintf8(dst, n + 1, fmt, args);
     } else if (n < 0) {
         unsigned seven = 7;
         unsigned cur = (mpEnd - mpBegin) * 2;
@@ -181,7 +184,8 @@ VString* VString::AppendVSprintf(const char* fmt, void* args)
             if (cap >= 1000000)
                 break;
             reserve(cap);
-            n = Vsnprintf8(mpBegin + len, (cap - len) + 1, fmt, args);
+            char* dst = mpBegin + len;
+            n = Vsnprintf8(dst, (cap - len) + 1, fmt, args);
             cap *= 2;
         } while (n < 0);
     }
@@ -210,54 +214,56 @@ void cAddressRepLookupSet::PushBack(void* pValue)
 cHashNode::cHashNode(const void* const& pKey, const cAddressRepEntry& value)
 {
     mpKey = pKey;
-    FUN_00406540((void*)&mValue.mBlocks[0], (void*)&value.mBlocks[0], 0x10, 4,
-                 (void*)0x57cb10);
-    mValue.mFlags.mKind = value.mFlags.mKind;
-    mValue.mFlags.mInfo = value.mFlags.mInfo;
-    mValue.mFlags.mExtra = value.mFlags.mExtra;
+    cAddressRepEntry* pOut = &mValue;
+    FUN_00406540((void*)&pOut->mBlocks[0], (void*)&value.mBlocks[0], 0x10, 4,
+                 (void*)FUN_0057cb10);
+    pOut->mFlags.mKind = value.mFlags.mKind;
+    pOut->mFlags.mInfo = value.mFlags.mInfo;
+    pOut->mFlags.mExtra = value.mFlags.mExtra;
+
 }
 
 // @ 0x0091a7a0
 bool cAddressRepLookupSet::AddDatabaseFile(const void* pDatabase, void* pA, void* pB, int bFlag)
 {
     int nType = GetSymbolInfoTypeFromDatabase(pDatabase);
-    if (nType == 0) return false;
-
-    IAddressRepLookup* pRepo;
-    switch (nType - 1) {
-    case 0: {
-        void* pMem = FUN_006abeb0(0x90);
-        pRepo = pMem ? (IAddressRepLookup*)FUN_0091d480(pMem) : 0;
-        break;
+    IAddressRepLookup* pRepo = 0;
+    if (nType != 0) {
+        switch (nType - 1) {
+        case 0: {
+            void* pMem = FUN_006abeb0(0x90);
+            pRepo = pMem ? (IAddressRepLookup*)FUN_0091d480(pMem) : 0;
+            break;
+        }
+        case 1: {
+            void* pMem = FUN_006abeb0(0x58);
+            pRepo = pMem ? (IAddressRepLookup*)FUN_0091c210(pMem) : 0;
+            break;
+        }
+        case 2:
+        case 3: {
+            void* pMem = FUN_006abeb0(0x10);
+            pRepo = pMem ? (IAddressRepLookup*)FUN_0091d7a0(pMem) : 0;
+            break;
+        }
+        case 4: {
+            void* pMem = FUN_006abeb0(0x2e8);
+            pRepo = pMem ? (IAddressRepLookup*)FUN_00919510(pMem) : 0;
+            break;
+        }
+        default:
+            return false;
+        }
+        if (pRepo) {
+            pRepo->v0C(pA, pB);
+            if (pRepo->v04(pDatabase, bFlag)) {
+                PushBack(pRepo);
+                return true;
+            }
+            pRepo->v00(1);
+        }
     }
-    case 1: {
-        void* pMem = FUN_006abeb0(0x58);
-        pRepo = pMem ? (IAddressRepLookup*)FUN_0091c210(pMem) : 0;
-        break;
-    }
-    case 2:
-    case 3: {
-        void* pMem = FUN_006abeb0(0x10);
-        pRepo = pMem ? (IAddressRepLookup*)FUN_0091d7a0(pMem) : 0;
-        break;
-    }
-    case 4: {
-        void* pMem = FUN_006abeb0(0x2e8);
-        pRepo = pMem ? (IAddressRepLookup*)FUN_00919510(pMem) : 0;
-        break;
-    }
-    default:
-        return false;
-    }
-    if (!pRepo) return false;
-
-    pRepo->v0C(pA, pB);
-    if (!pRepo->v04(pDatabase, pA)) {
-        pRepo->v00(1);
-        return false;
-    }
-    PushBack(pRepo);
-    return true;
+    return false;
 }
 
 // @ 0x0091a8a0

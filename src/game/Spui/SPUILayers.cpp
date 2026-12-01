@@ -417,8 +417,8 @@ void Layered::MethodDA50(void* param, void* a2, void* a3, void* a4, void* a5)
     if (flag24c && param) {
         Fun7c4a60((char*)this + 0x60, 0, param);
         flag1cc = 0;
-        u32 w = (u32)(*(i32*)((char*)param + 8) - *(i32*)param);
-        u32 h = (u32)(*(i32*)((char*)param + 0xc) - *(i32*)((char*)param + 4));
+        u32 w = *(u32*)((char*)param + 8) - *(u32*)param;
+        u32 h = *(u32*)((char*)param + 0xc) - *(u32*)((char*)param + 4);
         if (w != 0 && h != 0) {
             void* r = GetRaster();
             void* info = ((VF0)VT(r)[0x1c / 4])(r);
@@ -427,12 +427,12 @@ void Layered::MethodDA50(void* param, void* a2, void* a3, void* a4, void* a5)
         }
     }
     Fun7c3c50((char*)this + 0x60, 0, 6);
-    DARecord* begin = (DARecord*)vBegin;
+    struct Local { void* p; i32 a, b, c; } local;
+    local.p = (char*)this + 0x60;
+    local.a = 0; local.b = 0; local.c = 0;
+    DARecord* it = (DARecord*)vBegin;
     i32 n = (i32)((u8*)vEnd - (u8*)vBegin) / 0xc;
     if (n > 0) {
-        struct Local { i32 a, b, c, pad0, pad1; } local;
-        local.a = local.b = local.c = local.pad0 = local.pad1 = 0;
-        DARecord* it = begin;
         for (i32 i = 0; i < n; ++i, ++it) {
             void* o = it->obj;
             void* result = Fun82e4a0();
@@ -459,29 +459,32 @@ void* __fastcall FUN_0080db90(char* p)
 void Layered::ReleaseAll()
 {
     if (!p258) return;
-    if (p258) {
-        void* o = p258;
+    void* o;
+    void* m;
+    _ReadWriteBarrier();
+    o = p258;
+    if (o) {
         p258 = 0;
         ((VF0v)VT(o)[1])(o);
     }
-    {
-        void* m = ModelMgr();
-        ((VF1v)VT(m)[0x18 / 4])(m, p25c);
-    }
+    m = ModelMgr();
+    ((VF1v)VT(m)[0x18 / 4])(m, p25c);
     p25c = 0;
+    _ReadWriteBarrier();
     if (p254) {
-        void* o = p254;
+        o = p254;
+        _ReadWriteBarrier();
         p254 = 0;
+        _ReadWriteBarrier();
         ((VF0v)VT(o)[1])(o);
     }
-    {
-        void* m = EffectsMgr();
-        ((VF1v)VT(m)[0x50 / 4])(m, p260);
-    }
+    m = EffectsMgr();
+    ((VF1v)VT(m)[0x50 / 4])(m, p260);
     p260 = 0;
     ((VF0v)VT(p250)[0x7c / 4])(p250);
     if (p250) {
-        void* o = p250;
+        o = p250;
+        _ReadWriteBarrier();
         p250 = 0;
         ((VF0v)VT(o)[1])(o);
     }
@@ -1314,9 +1317,11 @@ void __cdecl FUN_0080f730()
 bool __thiscall cSPUILayerManager::RemoveObject(cSPUILayeredObject_s0080_f7c0* p)
 {
     u32 n = (u32)((u8*)mObjects.mEnd - (u8*)mObjects.mBegin) >> 2;
+    void** slot = 0;
     for (u32 i = 0; i < n; ++i) {
-        void** slot = &((void**)mObjects.mBegin)[i];
-        if (*slot != p) continue;
+        void** cur = &((void**)mObjects.mBegin)[i];
+        if (*cur != p) continue;
+        slot = cur;
         cSPUILayeredObject_s0080_f7c0* tmp = p;
         if (tmp) ((VF0v)VT(tmp)[1])(tmp);
         if (mRemoved.mEnd < mRemoved.mCap) {
@@ -1428,15 +1433,17 @@ bool __thiscall cSPUILayerManager::Shutdown()
         void* o = FUN_0067dd50();
         ((void(__thiscall*)(void*, int))VT(o)[0x50 / 4])(o, 0x1e);
         RemoveAllObjects();
-        void* base = mLayerInfos.mBegin;
+        PtrVec_s0080_f7c0* v = &mLayerInfos;
         for (int i = 0; i < 0x3c; i += 4) {
-            void* q = *(void**)((u8*)base + i);
-            if (q) { *(void**)((u8*)base + i) = 0; ((VF0v)VT(q)[1])(q); }
+            _ReadWriteBarrier();
+            void** slot = (void**)((u8*)v->mBegin + i);
+            void* q = *slot;
+            if (q) { *slot = 0; ((VF0v)VT(q)[1])(q); }
         }
-        mLayerInfos.erase(mLayerInfos.mBegin, mLayerInfos.mEnd);
+        v->erase(v->mBegin, v->mEnd);
         ((void(__thiscall*)(void*, int))VT(p3c)[0x134 / 4])(p3c, 0);
-        void* q = p3c;
-        if (q) { p3c = 0; ((VF0v)VT(q)[1])(q); }
+        void* r = p3c;
+        if (r) { p3c = 0; ((VF0v)VT(r)[1])(r); }
         void* mm = SP_ModelManager();
         ((void(__thiscall*)(void*, unsigned int))VT(mm)[0x18 / 4])(mm, 0x032fab08);
         b34 = 0;

@@ -24,3 +24,4 @@ slices/s00a41c40/s00a41c40.cpp  ?CommandResolve@cAudioSystem@Audio@SP@@QAEXPAX@Z
 slices/s00a41c40/s00a41c40.cpp  ?OnEventModifier@cAudioSystem@Audio@SP@@QAE_NPAX@Z  00a42aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a41c40/s00a41c40.cpp  ?RegisterHandler@cAudioSystem@Audio@SP@@QAE_NIPAX@Z  00a42c10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a41c40/s00a41c40.cpp  ?UnregisterHandler@cAudioSystem@Audio@SP@@QAE_NI@Z  00a42c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a41c40/s00a41c40.cpp  ?Update@cAudioSystem@Audio@SP@@QAEXM@Z  00a428a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

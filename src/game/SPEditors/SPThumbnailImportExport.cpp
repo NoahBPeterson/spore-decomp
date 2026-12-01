@@ -2854,8 +2854,8 @@ namespace eastl {
 template <typename V, typename K, typename H, typename E> uint32_t hashtable_s005f_a8d0<V, K, H, E>::erase(const K& k)
 {
   const uint32_t n = mHash(k) % mnBucketCount;
-  const uint32_t nElementCountSaved = mnElementCount;
   node_type** pBucketArray = mpBucketArray + n;
+  const uint32_t nElementCountSaved = mnElementCount;
   while (*pBucketArray && !(k == (*pBucketArray)->mValue.first)) pBucketArray = &(*pBucketArray)->mpNext;
   while (*pBucketArray && (k == (*pBucketArray)->mValue.first)) {
     node_type* const pNode = *pBucketArray;

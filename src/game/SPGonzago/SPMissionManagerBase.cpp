@@ -624,14 +624,17 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
 {
     (void)a; (void)b;
     PanelCallee* panel = (PanelCallee*)FUN_00b3d400();
+    IRefLite** begin = mObjectsBegin;
+    IRefLite** end = mObjectsEnd;
     MissionStrategy* best = 0;
     float bestTime = 0.0f;
-    for (IRefLite** it = mObjectsBegin; it != mObjectsEnd; ++it) {
+    float t;
+    for (IRefLite** it = begin; it != end; ++it) {
         if (!*it) continue;
         MissionStrategy* m = (MissionStrategy*)(*it)->Cast(0xd4066db3);
         if (!m) continue;
-        float t = ((StrategyCallee*)m)->BestTime();
-        if (bestTime < t) { best = m; bestTime = t; }
+        t = ((StrategyCallee*)m)->BestTime();
+        if (t > bestTime) { best = m; bestTime = t; }
     }
     if (best != (MissionStrategy*)mCard6c) {
         if (panel && mCard6c)
@@ -651,6 +654,34 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
     }
     if (panel) panel->Refresh();
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // @ 0x00b6f760
 void __thiscall MissionMgr::RefreshCards()
@@ -812,9 +843,7 @@ void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map)
 void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map)
 {
     unsigned count = map->mnElementCount;
-    IStreamHandle* stream = s->GetStreamHolder()->GetStream();
-    WriteUint32(stream, &count, 1, 0);
-
+    WriteUint32(s->GetStreamHolder()->GetStream(), &count, 1, 0);
     NodeUIntARC** bucket = map->mpBucket;
     NodeUIntARC*  node = bucket[0];
     if (!node) {
@@ -827,9 +856,8 @@ void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map)
     }
     NodeUIntARC* end = map->mpBucket[map->mnBucketCount];
     while (node != end) {
-        unsigned key = node->key;
-        stream = s->GetStreamHolder()->GetStream();
-        WriteUint32(stream, &key, 1, 0);
+        count = node->key;
+        WriteUint32(s->GetStreamHolder()->GetStream(), &count, 1, 0);
         s->EndItem();
         IRefLite* obj = 0;
         if (node->value) obj = (IRefLite*)((MissionStrategy*)node->value)->Cast(0x179c807);
@@ -840,6 +868,54 @@ void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map)
     }
     s->EndItem();
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // 0x00b6fd80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b6fd80/s00b6fd80.cpp
 bool __cdecl FUN_00b6fd80(unsigned a, HashTripleARC* map)

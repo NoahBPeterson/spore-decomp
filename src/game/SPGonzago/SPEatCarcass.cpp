@@ -566,9 +566,9 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
 
     switch (*st) {
     case 0: {
-        SP::Vec3 d;
         SP::Vec3* sp = self->mLoco.GetPosition();
         SP::Vec3* tp = t->mLoco.GetPosition();
+        SP::Vec3 d;
         d.x = tp->x - sp->x;
         d.y = tp->y - sp->y;
         d.z = tp->z - sp->z;
@@ -617,8 +617,7 @@ bool FUN_00d70ed0(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, SP::
     st->m08 = 0;
     st->m09 = 1;
     st->m0c = 0;
-    float f = self->mpB20->m590;
-    st->m10 = (f > SP::kZero) ? (int)SP::gU_1584100 : (int)SP::gU_1584104;
+    st->m10 = self->mpB20->m590 > SP::kZero ? (int)SP::gU_1584100 : (int)SP::gU_1584104;
     st->m14 = -1;
 
     SP::cSPCreatureBase_s00d7_0080* t = self->GetTargetAsCreature();

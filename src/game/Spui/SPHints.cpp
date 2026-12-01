@@ -16,7 +16,7 @@ extern char g_HM_14426a0[];   // 0x14426a0
 extern char g_HM_1401510[];   // 0x1401510
 extern char g_HM_14014f4[];   // 0x14014f4
 extern "C" int* __cdecl EASTL_alloc16(unsigned int, const char*, int, int, const char*, int); // f473a0
-extern "C" void __cdecl DoInsertValueVec(int*, void*, unsigned int);  // 11e0744
+extern "C" void* __cdecl DoInsertValueVec(int*, void*, unsigned int);  // 11e0744
 extern "C" void __cdecl FUN_00a690d0(void*, void*, void*);           // a690d0
 
 // ---- items of slice s0067a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -513,11 +513,10 @@ bool C_af::All(VecU* v)
 {
     unsigned n = (unsigned)(v->end - v->begin);   // pointer difference is already in elements
     for (unsigned i = 0; i < n; ++i) {
-        int cnt = (int)(pend - pbegin);
-        if (cnt == 0)
+        unsigned cnt = (unsigned)(((char*)pend - (char*)pbegin) >> 2);
+        if (cnt <= 0)
             return false;
-        Proc* p = *(pend - 1);
-        if (!p->Evaluate(v->begin[i]))
+        if (!(*(pend - 1))->Evaluate(v->begin[i]))
             return false;
     }
     return true;
@@ -616,18 +615,18 @@ cHintManager* cHintManager::init()
 // @ 0x0067b370
 void VecRef::insert(int* pos, int** value)
 {
-    int* e = end;
-    if (e != cap) {
-        if ((int*)pos <= (int*)value && (int*)value < e)
-            value += 1;
-        if (e) {
-            int v = e[-1];
-            *e = v;
+    if (end != cap) {
+        int** src = value;
+        if ((int*)src >= pos && (int*)src < end)
+            ++src;
+        if (end) {
+            int v = end[-1];
+            *end = v;
             if (v)
                 (*(int*)(v + 4))++;
         }
         FUN_00a690d0(pos, end - 1, end);
-        int nv = (int)*value;
+        int nv = (int)*src;
         int ov = *pos;
         if (nv != ov) {
             if (nv)
@@ -645,20 +644,20 @@ void VecRef::insert(int* pos, int** value)
         end += 1;
         return;
     }
-    unsigned n = (unsigned)(e - begin);
+    unsigned n = (unsigned)(end - begin);
     unsigned capNew = n ? n * 2 : 1;
-    int* mem = (int*)EASTL_alloc16(capNew * 4, "Editor", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    DoInsertValueVec(mem, begin, (unsigned)((char*)pos - (char*)begin));
-    int* p = (int*)((char*)mem + ((char*)pos - (char*)begin));
+    int* mem = capNew ? (int*)EASTL_alloc16(capNew * 4, "Editor", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    int* p = (int*)DoInsertValueVec(mem, begin, (unsigned)((char*)pos - (char*)begin))
+           + (pos - begin);
     if (p) {
         int v = (int)*value;
         *p = v;
         if (v)
             (*(int*)(v + 4))++;
     }
-    DoInsertValueVec(p + 1, pos, (unsigned)(e - pos) * 4);
-    int* newEnd = (int*)((char*)(p + 1) + ((char*)e - (char*)pos));
+    unsigned tail = (unsigned)((char*)end - (char*)pos);
+    int* newEnd = (int*)DoInsertValueVec(p + 1, pos, tail) + (tail >> 2);
     if (begin && begin[-1] != 0)
         EASTL_deallocate(begin);
     begin = mem;
@@ -1120,19 +1119,22 @@ void cUIHints_s0067_c450::ActivateHint(unsigned int id)
   cHint_s0067_c450* pHint = 0;
   while (pCurrent != pRangeEnd) {
     pHint = *pCurrent;
-    if (pHint->mTriggerID == id && pHint != mCurrentlyVisible) break;
+    if (pHint->mTriggerID == id && pHint != mCurrentlyVisible) {
+      bool sameIcon = false;
+      if (mCurrentlyVisible != 0) {
+        if (mCurrentlyVisible->mIcon == 0x1f9e21e8)
+          sameIcon = true;
+        mCurrentlyVisible->mState = sameIcon ? 0 : 1;
+        mCurrentlyVisible->mTimer = 0.0f;
+        SetVisibility(0, mCurrentlyVisible);
+      }
+      mCurrentlyVisible = 0;
+      pHint->mState = 3;
+      pHint->mTimer = 0.0f;
+      return;
+    }
     ++pCurrent;
   }
-  if (pCurrent == pRangeEnd) return;
-  if (mCurrentlyVisible != 0) {
-    mCurrentlyVisible->mState =
-        (mCurrentlyVisible->mIcon == 0x1f9e21e8) ? 0 : 1;
-    mCurrentlyVisible->mTimer = 0.0f;
-    SetVisibility(0, mCurrentlyVisible);
-  }
-  mCurrentlyVisible = 0;
-  pHint->mState = 3;
-  pHint->mTimer = 0.0f;
 }
 
 // @ 0x0067c8c0

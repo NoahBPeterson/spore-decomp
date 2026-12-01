@@ -1,6 +1,6 @@
 # va  diff-bytes  reason
 00c4dd10 351 Complete cSPMission message dispatch; residual is call/stack scheduling and register allocation. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c4e0f0 147 Complete mission property reader; residual is property-list walk scheduling and register allocation. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, ret#1 return target, ret#1 esp, ret#1 edi]
-00c4e280 172 Complete mission value getter; residual is float/int conversion ordering and register allocation. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00c4e280 172 regalloc: complete mission value getter (float/int conversion + register allocation); 238 vs 262 bytes. The call chain and the three field reads are right; ours converts and orders the float/int values differently, so the x87/SSE conversion sequence and the callee-saved roles do not line up. Tried: the cdecl signature with `FUN_00fefe90x(a, b, c)`, and a `void*`-returning `FUN_00b3d430x`; neither moved the conversion order. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c4e570 802 Complete cSPMission Update/driver; residual is loop scheduling, call ordering, and register pressure. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c4e9a0 174 Complete mission event registration; residual is message-id setup ordering and register allocation. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

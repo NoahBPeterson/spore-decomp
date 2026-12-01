@@ -2302,35 +2302,39 @@ bool spigot_setup(void)
 
 // @ 0x00a5b850
 namespace EA { namespace Audio { namespace Eapd {
+struct Gate {
+    char     pad0[0x28];
+    void*    mOutlets;    // +0x28
+    int      mOutCount;   // +0x2c
+    float    mInit;       // +0x30
+};
 char* gate_new(float n, float init)
 {
     static const float fOne = 1.0f;      // 0x1485720
     if (n < fOne)
         n = fOne;
-    if (0.0f <= init) {
-        if (n < init)
-            init = n;
-    } else {
+    if (init < 0.0f)
         init = 0.0f;
-    }
+    else if (init > n)
+        init = n;
 
-    char* x = (char*)pd_new(spGateClass);
-    if (x != 0) {
-        setObjI(x, 0x2c, (int)n);
-        setObjF(x, 0x30, init);
-        void* p = getbytes((int)n * 4, "EAPd/t_outlet*");
-        setObjP(x, 0x28, p);
+    Gate* g = (Gate*)pd_new(spGateClass);
+    if (g != 0) {
+        int nn = (int)n;
+        float& rf = g->mInit;
+        rf = init;
+        g->mOutCount = nn;
+        void* p = getbytes(nn * 4, "EAPd/t_outlet*");
+        g->mOutlets = p;
         if (p == 0) {
-            pd_free(x);
-            return x;
+            pd_free(g);
+            return (char*)g;
         }
-        floatinlet_new(x, x + 0x30);
-        for (int i = 0; i < objI(x, 0x2c); ++i) {
-            void* o = outlet_new(x, gEmptySymbol_s00a5_b510, *(t_symbol_s00a5_b510*)&gEmptySymbol_s00a5_b510 /*DAT_016758a0*/);
-            ((void**)objP(x, 0x28))[i] = o;
-        }
+        floatinlet_new(g, &rf);
+        for (int i = 0; i < g->mOutCount; ++i)
+            ((void**)g->mOutlets)[i] = outlet_new(g, g_gEmptySymbol.s_name, g_gEmptySymbol2);
     }
-    return x;
+    return (char*)g;
 }
 }}}  // namespace EA::Audio::Eapd
 

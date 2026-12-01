@@ -197,36 +197,38 @@ void  FUN_007ed920(IRead* stream, void* dst);                          // 0x007e
 void  FUN_00a85b00(IRead* stream, void* dst);                          // 0x00a85b00
 
 // @ 0x00ab2ea0
-void FUN_00ab2ea0(int, IRead* stream, char* dst)
+void FUN_00ab2ea0(IRead* stream, int, char* dst)
 {
-    EA_IO_ReadInt32(stream, &stream, 1, 0);
+    IRead* s = stream;
+    char* d = dst;
+    EA_IO_ReadInt32(s, &stream, 1, 0);
     *(uint*)(dst + 8) = (uint)stream & 0x3fff;
-    ((IRead*)stream)->ReadBytes(dst + 0xc, 8);
-    FUN_007d27d0((IRead*)stream, dst + 0x14);
-    FUN_007d27d0((IRead*)stream, dst + 0x28);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0x3c, 1, 0);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0x40, 1, 0);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0x44, 1, 0);
-    FUN_007ed920((IRead*)stream, dst + 0x48);
-    FUN_007d27d0((IRead*)stream, dst + 0x5c);
-    FUN_007ed920((IRead*)stream, dst + 0x70);
-    FUN_007d27d0((IRead*)stream, dst + 0x84);
-    FUN_007ed920((IRead*)stream, dst + 0x98);
-    FUN_007d27d0((IRead*)stream, dst + 0xac);
-    FUN_007d27d0((IRead*)stream, dst + 0xc0);
-    FUN_007d27d0((IRead*)stream, dst + 0xd4);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0xe8, 1, 0);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0xec, 1, 0);
-    FUN_00a85b00((IRead*)stream, dst + 0xf0);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0x110, 1, 0);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0x114, 1, 0);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0x118, 1, 0);
-    ((IRead*)stream)->ReadBytes(dst + 0x120, 0xc);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0x12c, 1, 0);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0x130, 1, 0);
-    EA_IO_ReadBool ((IRead*)stream, dst + 0x138, 1, 0);
-    EA_IO_ReadBool ((IRead*)stream, dst + 0x140, 1, 0);
-    EA_IO_ReadInt32((IRead*)stream, dst + 0x148, 1, 0);
+    s->ReadBytes(d + 0xc, 8);
+    FUN_007d27d0(s, d + 0x14);
+    FUN_007d27d0(s, d + 0x28);
+    EA_IO_ReadInt32(s, d + 0x3c, 1, 0);
+    EA_IO_ReadInt32(s, d + 0x40, 1, 0);
+    EA_IO_ReadInt32(s, d + 0x44, 1, 0);
+    FUN_007ed920(s, d + 0x48);
+    FUN_007d27d0(s, d + 0x5c);
+    FUN_007ed920(s, d + 0x70);
+    FUN_007d27d0(s, d + 0x84);
+    FUN_007ed920(s, d + 0x98);
+    FUN_007d27d0(s, d + 0xac);
+    FUN_007d27d0(s, d + 0xc0);
+    FUN_007d27d0(s, d + 0xd4);
+    EA_IO_ReadInt32(s, d + 0xe8, 1, 0);
+    EA_IO_ReadInt32(s, d + 0xec, 1, 0);
+    FUN_00a85b00(s, d + 0xf0);
+    EA_IO_ReadInt32(s, d + 0x110, 1, 0);
+    EA_IO_ReadInt32(s, d + 0x114, 1, 0);
+    EA_IO_ReadInt32(s, d + 0x118, 1, 0);
+    s->ReadBytes(d + 0x120, 0xc);
+    EA_IO_ReadInt32(s, d + 0x12c, 1, 0);
+    EA_IO_ReadInt32(s, d + 0x130, 1, 0);
+    EA_IO_ReadBool (s, d + 0x138, 1, 0);
+    EA_IO_ReadBool (s, d + 0x140, 1, 0);
+    EA_IO_ReadInt32(s, d + 0x148, 1, 0);
 }
 
 // @ 0x00ab26a0

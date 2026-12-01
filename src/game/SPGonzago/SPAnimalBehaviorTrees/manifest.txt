@@ -148,3 +148,5 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7ca90@@YAXPAVcCreatureBase@@@Z  00d7ca90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d89ac0@SP@@YA_NPAVcSPCreatureBase_s00d8_9430@1@HHHHPAUHitSelfWithItemBlock@1@@Z  00d89ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?EPIC_BITE_HELD_CREATURE_Activate@@YA_NPAVcSPCreatureBase_s00d8_4c50@@IIIIPAVtEpicCtx@@@Z  00d84d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7d840@SP@@YAMPAUcCreatureBase_s00d7_d370@1@@Z  00d7d840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d86e50@@YAEPAUcCreature@@IIIIPAUcNodeState@@@Z  00d86e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

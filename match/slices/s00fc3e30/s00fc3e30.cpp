@@ -14,25 +14,16 @@
 // Retail layout confirmed against the 0x00fc6640 constructor.
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 
 // ------------------------------------------------------------------ globals
 extern float g_weatherFloat_15b1714;   // 0x015b1714 (writable .data, 2.0f)
 
-// Round-to-nearest float->int (cvtss2si, current MXCSR rounding); asm helper as in the original.
-#pragma warning(push)
-#pragma warning(disable : 4035)   // result returned in eax
-inline int RoundToInt_s00fc_3e30(float f)
-{
-    __asm cvtss2si eax, f
-}
-
-// Truncating float->int (cvttss2si from the helper's stack slot); the twin of RoundToInt.
-inline int TruncToInt_s00fc_3e30(float f)
-{
-    __asm cvttss2si eax, f
-}
-#pragma warning(pop)
+// Round-to-nearest float->int (cvtss2si, current MXCSR rounding) and truncating float->int (cvttss2si from the
+// argument's stack slot): the reviewed helpers in sse_helpers.h.
+inline int RoundToInt_s00fc_3e30(float f) { return SseRoundToInt(f); }
+inline int TruncToInt_s00fc_3e30(float f) { return SseTruncToInt(f); }
 
 // -------------------------------------------------------------- small types
 struct Vec3    { float x, y, z; };
@@ -307,12 +298,13 @@ void cWeatherManager_s00fc_3e30::UpdateTerraformState()
 {
     mPreviousState13C = mCurrentState140;
 
-    if (mFieldB0 == 2) {
+    if (mFieldB0 == 2)
+    {
         float scaledPhase = mCurrentTempPhase * g_weatherFloat_15b1714;
         mCurrentMaxNumStorms = RoundToInt_s00fc_3e30(scaledPhase * (float)mMaxNumStorms);
-    } else {
-        mCurrentMaxNumStorms = 0;
     }
+    else
+        mCurrentMaxNumStorms = 0;
 
     int atmoBand = (mCurrentTempPhase > 0.66f) ? 2 : ((mCurrentTempPhase > 0.33f) ? 1 : 0);
     int tempBand = (mPreviousTempPhase > 0.66f) ? 2 : ((mPreviousTempPhase > 0.33f) ? 1 : 0);
@@ -332,7 +324,8 @@ void cWeatherManager_s00fc_3e30::UpdateTerraformState()
         mpEffector->SetEffect(0x1a, 0);
         mpEffector->SetEffect(0x1b, 0);
         return;
-    } else if (mPreviousTempPhase < 0.29f) {
+    }
+    if (mPreviousTempPhase < 0.29f) {
         mCurrentAmbientID = mColdAmbientEffectID;
         mCurrentStormEffectID = mWarmStormEffectID;
         mCurrentStormLoopboxID = mWarmStormLoopboxID;
@@ -423,10 +416,7 @@ float cWeatherManager_s00fc_3e30::GetTerrainMagnitude(const Vec3& dir)
 {
     MapUV_s00fc_3e30 uv = DirToMapUV(dir, GetTerrainMap<Vec3>());
     const Vec3& texel = GetTerrainMap<Vec3>()->GetCubeValue(uv);
-    float dx = texel.x * texel.x;
-    float dy = texel.y * texel.y;
-    float dz = texel.z * texel.z;
-    return sqrtf(dy + (dz + dx));
+    return sqrtf(texel.y * texel.y + (texel.z * texel.z + texel.x * texel.x));
 }
 
 // @ 0x00fc4900

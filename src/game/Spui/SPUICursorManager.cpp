@@ -6,6 +6,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_15435bc, g_15435c0;
+__declspec(dllimport) int __stdcall DestroyCursor(void* cursor);
 #include <new>
 #include <intrin.h>
 #pragma intrinsic(_InterlockedExchange)
@@ -36,7 +37,21 @@ struct C_8014c0 {
   int Init();
 };
 struct C_8016e0 { char pad[0x48]; void* m48; void* m4c; void Move(float x, float y); };
-struct C_8017f0 { char pad[0x48]; void* m48; void* m4c; bool Set(void* p); };
+struct RefCounted { virtual int AddRef(); virtual int Release(); };
+// EA::AutoRefCount<IWinText>: only the pointer, assignment is out of line.
+struct WinRef {
+  void* mpObject;                        // +0
+  __declspec(noinline) WinRef& operator=(void* p);   // 0x00b5f950
+  operator void*() const { return mpObject; }
+  void Reset() {
+    if (mpObject) {
+      void* old = mpObject;
+      mpObject = 0;
+      ((RefCounted*)old)->Release();
+    }
+  }
+};
+struct C_8017f0 { char pad[0x48]; WinRef m48; void* m4c; bool Set(void* p); };
 struct C_801950 { char pad[0x50]; void* m50; void* m54; bool Run(int a); };
 struct C_801980 { char pad[0x44]; uint8_t m44; char pad45[0xb]; void* m50; void Set(bool v); };
 // ---- items of slice s007ffc70 end
@@ -244,7 +259,8 @@ void C_8016e0::Move(float x, float y)
   float px = g_15435bc + x;
   float py = g_15435c0 + y;
   void* mainWin = GetLayoutManager(0x5b598fa)->GetWorldMainWindow();
-  if (m48 && (void*)((void* (__thiscall*)(void*))VFN(m48, 0x18))(m48)) {
+  void* mgr = m48;
+  if (mgr && (void*)((void* (__thiscall*)(void*))VFN(mgr, 0x18))(mgr)) {
     void* w = (void*)((void* (__thiscall*)(void*))VFN(m48, 0x18))(m48);
     {
       void* b = (void*)((void* (__thiscall*)(void*))VFN(mainWin, 0x34))(mainWin);
@@ -264,22 +280,18 @@ void C_8016e0::Move(float x, float y)
 // @ 0x008017f0
 bool C_8017f0::Set(void* p)
 {
-  void* cur = m48;
-  if (p != cur) {
-    if (cur) {
-      void* w = (void*)((void* (__thiscall*)(void*))VFN(cur, 0x18))(cur);
+  WinRef& r = m48;
+  if (p != (void*)r) {
+    if ((void*)r) {
+      void* w = (void*)((void* (__thiscall*)(void*))VFN((void*)r, 0x18))((void*)r);
       if (w) {
         ((void (__thiscall*)(void*, int, int))VFN(w, 0x7c))(w, 1, 0);
         ((void (__thiscall*)(void*, void*))VFN(m4c, 0xdc))(m4c, w);
       }
-      ((void (__thiscall*)(void*))VFN(cur, 0x10))(cur);
+      ((void (__thiscall*)(void*))VFN((void*)r, 0x10))((void*)r);
     }
     ((void (__thiscall*)(void*, int, int))VFN(m4c, 0x7c))(m4c, 1, 0);
-    if (m48) {
-      void* old = m48;
-      m48 = 0;
-      ((void (__thiscall*)(void*))VFN(old, 4))(old);
-    }
+    m48.Reset();
     if (p) {
       if (((uint8_t (__thiscall*)(void*))VFN(p, 0xc))(p)) {
         void* t = (void*)((void* (__thiscall*)(void*))VFN(p, 0x18))(p);
@@ -712,13 +724,13 @@ bool __stdcall Sub_8026e0(void* info)
 // @ 0x008027a0
 bool CurMgr::DestroyEntry(void* it)
 {
-  if (it == (char*)this + 0x10)
+  if (data + 0x10 == it)
     return false;
-  void* h = *(void**)((char*)it + 0x2c);
   bool r = true;
-  if (h)
-    r = ((CursorHandle*)h)->Destroy(h);
-  *(void**)((char*)it + 0x2c) = 0;
+  void*& slot = *(void**)((char*)it + 0x2c);
+  if (slot)
+    r = ::DestroyCursor(slot) != 0;
+  slot = 0;
   return r;
 }
 

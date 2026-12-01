@@ -99,7 +99,7 @@ struct hkSimpleClosestContactCollector {
     bool mHasPoint;                                // +0x08
     char pad09[3];
     int mField0c;
-    hkCdPoint mPoint;                              // +0x10 (32 bytes -> +0x2c last)
+    float mPoint[8];                               // +0x10 (point xyz + normal xywz, -> +0x2c last)
 };
 
 // ---------------------------------------------------------------------------
@@ -223,17 +223,18 @@ void hkGskBaseAgent::warpTime(float a, int b, hkCollisionInput&)
 // @ 0x010eddd0
 void hkSimpleClosestContactCollector::addCdPoint(const hkCdPoint& p)
 {
-    if (!mHasPoint || p.mN.w < *(float*)((char*)this + 0x2c)) {
+    if (!mHasPoint || p.mN.w < mPoint[7]) {
         mHasPoint = true;
-        *(float*)((char*)this + 0x10) = p.mP.x;
-        *(float*)((char*)this + 0x14) = p.mP.y;
-        *(float*)((char*)this + 0x18) = p.mP.z;
-        *(float*)((char*)this + 0x1c) = p.mP.w;
-        *(float*)((char*)this + 0x20) = p.mN.x;
-        *(float*)((char*)this + 0x24) = p.mN.y;
-        *(float*)((char*)this + 0x28) = p.mN.z;
-        *(float*)((char*)this + 0x2c) = p.mN.w;
-        *(float*)((char*)this + 4) = p.mN.w;
+        const float* q = (const float*)&p;
+        mPoint[0] = q[0];
+        mPoint[1] = q[1];
+        mPoint[2] = q[2];
+        mPoint[3] = q[3];
+        mPoint[4] = q[4];
+        mPoint[5] = q[5];
+        mPoint[6] = q[6];
+        mPoint[7] = q[7];
+        mField04 = p.mN.w;
     }
 }
 
@@ -284,21 +285,27 @@ hkGskBuilder* hkGskBuilder::build(hkCdBody* a, hkCdBody* b, int flags)
     return this;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x010ed380  (point/plane query: closest point in a's frame, radius pushed into w)
 void FUN_010ed380(const hkCdBody* a, const hkCdBody* b, const void*, hkGsk* gsk, hkVector4* out)
 {
+    const void* shapeA = a->mShape;
+    const void* shapeB = b->mShape;
     hkTransform xf;
     xf.setMulInverseMul(*(const hkTransform*)a->mTransform, *(const hkTransform*)b->mTransform);
     hkVector4 p;
-    gsk->getClosestFeature(a->mShape, b->mShape, xf, p);
+    gsk->getClosestFeature(shapeA, shapeB, xf, p);
     const hkTransform* xa = (const hkTransform*)a->mTransform;
-    out->x = p.z * xa->m[8] + p.y * xa->m[4] + p.x * xa->m[0];
-    out->y = p.z * xa->m[9] + p.y * xa->m[5] + p.x * xa->m[1];
-    out->z = p.z * xa->m[10] + p.y * xa->m[6] + p.x * xa->m[2];
-    out->w = 0.0f;                       // dead store: the original keeps it (0x010ed413)
+    out->x = p.x * xa->m[0] + p.y * xa->m[4] + p.z * xa->m[8];
+    out->y = p.x * xa->m[1] + p.y * xa->m[5] + p.z * xa->m[9];
+    out->z = p.x * xa->m[2] + p.y * xa->m[6] + p.z * xa->m[10];
+    _ReadWriteBarrier();
+    out->w = 0.0f;
+    _ReadWriteBarrier();
     // the depth test reads the shapes' own +0xc field, not the bodies' one
-    out->w = p.w - *(const float*)((const char*)a->mShape + 0xc)
-                 - *(const float*)((const char*)b->mShape + 0xc);
+    out->w = p.w - *(const float*)((const char*)shapeA + 0xc)
+                 - *(const float*)((const char*)shapeB + 0xc);
 }
 
 // @ 0x010edaa0

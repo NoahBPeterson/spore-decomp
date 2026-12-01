@@ -47,7 +47,7 @@ static const char kAllocFile[] =
 
 // ---- external helpers (masked callees) ------------------------------------
 struct E12 { u32 a; u32 b; void* p; };
-struct E12Vec {
+struct E12Vec {                                   // same members as class Vector<E12>
   E12* b; E12* e; E12* c;
   void FUN_00aeb5b0(void* value);                 // 0x00aeb5b0 (__thiscall on the vector)
   void FUN_00ae6970();                            // 0x00ae6970 vector dtor
@@ -86,7 +86,6 @@ struct Tgt {
     void* FUN_00ae9330(void* p);   // 0x00ae9330 thiscall
     void* FUN_00ae9000(void* p);   // 0x00ae9000 thiscall
 };
-void  FUN_00921440(void* out, int a, int b, int c);   // 0x00921440
 void  FUN_009fd7f0(void* key);                        // 0x009fd7f0 Vec4::Vec4
 void  FUN_00b5b960();                                 // 0x00b5b960 SP::cGonzagoSubsystem::ctor
 void  FUN_00b5b9a0();                                 // 0x00b5b9a0 SP::cGonzagoSubsystem::dtor
@@ -96,25 +95,54 @@ void* FUN_010458f0(void* starMap, int a2, int a3, int a4); // 0x010458f0 CreateS
 // The space tool (matches s00aea5d0 / s00ae9490 layouts).
 // ===========================================================================
 struct PtrVec { void** b; void** e; void** c; };
+
+// EA hash_map: the bucket heads are intrusive node pointers, the index is
+// key % mBucketCount; a rehash policy object lives at +0x10.
+struct RehashResult {
+    bool rebucketed;       // +0x0
+    u32  newBucketCount;   // +0x4
+};
+
+struct HashNode {
+    u32        mKey;       // +0x00
+    char       pad04[0x14];
+    HashNode*  mpNext;     // +0x18
+    void FUN_009fd7f0(const u32* key);           // 0x009fd7f0 key ctor
+};
+
+struct HashInsertResult {
+    HashNode* mpNode;      // +0x0
+    void**    mpBucket;    // +0x4
+    bool      mbInserted;  // +0x8
+};
+
+struct RehashPolicy {
+    void Grow(RehashResult* out, u32 bucketCount, u32 size, int grow);  // 0x00921440
+};
+
 struct HashTable {
-    u32    mBucketCount;   // +0x00
-    void** mpBuckets;      // +0x04
-    u32    mEndIndex;      // +0x08
-    void FUN_00aeb030(void* table, u32 count);   // 0x00aeb030 destroy_hash_buckets
+    void*        mpVtable;      // +0x00
+    void**       mpBuckets;     // +0x04
+    u32          mBucketCount;  // +0x08
+    u32          mSize;         // +0x0c
+    RehashPolicy mPolicy;       // +0x10
+    void FUN_00aeb030(void* buckets, u32 count);   // 0x00aeb030 destroy_hash_buckets
+    void Rebucket(u32 newBucketCount);             // 0x00de1270
+    void* Insert(HashInsertResult* __restrict out, const u32* key, u32 unused);  // 0x00aeb960
 };
 
 struct SpaceTool {
-    char   pad00[0x20];
-    void*  mp20;           // +0x20 selected entry
-    E12Vec mVec;           // +0x24 vector of Entry* (stride 4)
-    char   pad30[0x08];    // +0x30
-    int    m38;            // +0x38 current comm-event id
-    char   pad3c[0x04];    // +0x3c
+    char     pad00[0x20];
+    void*    mp20;         // +0x20 selected entry
+    E12Vec   mVec;         // +0x24 vector of E12 (stride 0xc)
+    char     pad30[0x08];  // +0x30
+    int      m38;          // +0x38 current comm-event id
+    char     pad3c[0x04];  // +0x3c
     HashTable mHash;       // +0x40
-    char   pad50[0x10];    // +0x50
-    u8     mb60;           // +0x60
-    char   pad61[0x03];
-    char   m64[0x14];      // +0x64
+    char     pad54[0x0c];  // +0x54
+    u8       mb60;         // +0x60
+    char     pad61[0x03];
+    char     m64[0x14];    // +0x64
 
     void  FUN_00aeb680(int newId);                               // 0x00aeb680
     void  FUN_00aeb700();                                        // 0x00aeb700
@@ -122,8 +150,9 @@ struct SpaceTool {
     void  FUN_00aeb760(int a1, int a2, int a3, int a4, int a5, int a6);  // 0x00aeb760
     void  FUN_00aeb7b0(int* msg, int a3, int a4, int a5);        // 0x00aeb7b0
     void  FUN_00aeb890(int* msg, int a2, int a3, int a4);        // 0x00aeb890
-    void  FUN_00aeb960(void* out, void* key);                    // 0x00aeb960
     void  FUN_00aeba50(void* stream);                            // 0x00aeba50
+    void  FUN_00ae9700(E12* out);                                // 0x00ae9700 E12::Read
+    void  FUN_00aea510(int n);                                   // 0x00aea510
     void  FUN_00aebb30();                                        // 0x00aebb30 dtor
     bool  FUN_00aebc10(int msgId, int arg);                      // 0x00aebc10
     void  FUN_00aebcd0(int index);                               // 0x00aebcd0
@@ -141,10 +170,7 @@ struct SpaceTool {
     void  FUN_00aea850(void* p);                                 // 0x00aea850 ReleaseSelected
     void  FUN_00aea210();                                        // 0x00aea210 CloseCommEvent
     void  FUN_00ae9f50();                                        // 0x00ae9f50 OnShutdown0
-    void  FUN_00ae9700(E12* out);                                // 0x00ae9700 E12::Read
-    void  FUN_00aea510(int n);                                   // 0x00aea510
     void  FUN_00b5b9a0();                                        // 0x00b5b9a0 base dtor (ecx == this)
-    void  FUN_00de1270(int a);                                   // 0x00de1270 hash-resize
 };
 
 void* FUN_00aeae10(void* first, void* last);          // 0x00aeae10 Vec12::erase
@@ -422,50 +448,45 @@ void SpaceTool::FUN_00aeb890(int* msg, int a2, int a3, int a4)
 }
 
 // ===========================================================================
-// 0x00aeb960 -- hashtable find-or-insert, out = {node, bucketPtr, inserted}.
-// Nodes are 0x1c bytes: key at +0x00, payload at +0x0c, next at +0x18.
+// 0x00aeb960 -- hash_map insert: find the key in its bucket, otherwise grow
+// the bucket array through the rehash policy, allocate a 0x1c-byte node,
+// link it at the bucket head and report {node, bucket, inserted}.
 // ===========================================================================
 // @ 0x00aeb960
-void SpaceTool::FUN_00aeb960(void* outv, void* key)
+void* HashTable::Insert(HashInsertResult* __restrict out, const u32* pKey, u32 unused)
 {
-    u32 k = *(u32*)key;
-    u32 bucket = k % mHash.mBucketCount;
-    char* bucketPtr = (char*)mHash.mpBuckets + bucket * 4;
-    char* node = *(char**)bucketPtr;
-
+    (void)unused;
+    u32 key = *pKey;
+    u32 idx = key % mBucketCount;
+    HashNode** bucket = (HashNode**)((char*)mpBuckets + idx * 4);
+    HashNode* node = *bucket;
     while (node != 0) {
-        if (k == *(u32*)node) {
-            u32* out = (u32*)outv;
-            out[0] = (u32)(size_t)node;
-            *((u8*)outv + 8) = 0;
-            out[1] = (u32)(size_t)bucketPtr;
-            return;
+        if (key == node->mKey) {
+            out->mpNode = node;
+            out->mpBucket = (void**)bucket;
+            out->mbInserted = false;
+            return out;
         }
-        node = *(char**)(node + 0x18);
+        node = node->mpNext;
     }
-
-    char local[4];
-    FUN_00921440(local, mHash.mBucketCount, mHash.mEndIndex, 1);
-
-    char* n = (char*)op_new(0x1c, "Simulator", 0, 0, kAllocFile, 0xd1);
-    if (n != 0)
-        FUN_009fd7f0(key);
-    *(u32*)(n + 0x18) = 0;
-
-    if (local[0] != 0) {
-        bucket = k % *(u32*)(local + 0);
-        FUN_00de1270(*(int*)(local + 0));
+    RehashResult rh;
+    mPolicy.Grow(&rh, mBucketCount, mSize, 1);
+    HashNode* fresh = (HashNode*)op_new(0x1c, "Simulator", 0, 0, kAllocFile, 0xd1);
+    if (fresh != 0)
+        fresh->FUN_009fd7f0(pKey);
+    fresh->mpNext = 0;
+    if (rh.rebucketed) {
+        idx = key % rh.newBucketCount;
+        Rebucket(rh.newBucketCount);
     }
-
-    u32 off = bucket * 4;
-    *(u32*)(n + 0x18) = *(u32*)((char*)mHash.mpBuckets + off);
-    *(u32*)((char*)mHash.mpBuckets + off) = (u32)(size_t)n;
-    mHash.mEndIndex++;
-
-    u32* out = (u32*)outv;
-    out[0] = (u32)(size_t)n;
-    *((u8*)outv + 8) = 1;
-    out[1] = (u32)(size_t)mHash.mpBuckets + off;
+    u32 off = idx * 4;
+    fresh->mpNext = *(HashNode**)((char*)mpBuckets + off);
+    *(HashNode**)((char*)mpBuckets + off) = fresh;
+    ++mSize;
+    out->mpNode = fresh;
+    out->mpBucket = (void**)((char*)mpBuckets + off);
+    out->mbInserted = true;
+    return out;
 }
 
 // ===========================================================================
@@ -482,7 +503,7 @@ void SpaceTool::FUN_00aeba50(void* stream)
     EA_ReadInt32(io, &count, 1, 0);
     FUN_00aea510(count);
 
-    for (int i = 0; i < (u32)count; ++i) {
+    for (int i = 0; i < count; ++i) {
         E12 tmp;
         tmp.a = 0; tmp.b = 0; tmp.p = 0;
         FUN_00ae9700(&tmp);
@@ -523,10 +544,10 @@ void SpaceTool::FUN_00aebb30()
         op_del((void*)(size_t)e);
 
     HashTable* ht = &mHash;
-    ht->FUN_00aeb030(ht->mpBuckets, ht->mEndIndex);
-    *(u32*)((char*)ht + 0x0c) = 0;
-    if (*(u32*)((char*)ht + 0x08) > 1)
-        op_del(*(void**)((char*)ht + 0x04));
+    ht->FUN_00aeb030(ht->mpBuckets, ht->mBucketCount);
+    ht->mSize = 0;
+    if (ht->mBucketCount > 1)
+        op_del(ht->mpBuckets);
 
     if (*(void**)(s + 0x3c)) {
         void* p = *(void**)(s + 0x3c);

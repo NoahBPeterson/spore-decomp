@@ -90,6 +90,11 @@ struct cSpaceTradeRouteManager {
     int GetNumberOfPlayerTradeRoutes();                       // 0x01037f20
 };
 
+struct cEmpire {
+    char mPad00[0x50];                                        // +0x00
+    uint mFlags;                                              // +0x50
+};
+
 struct cStarManager {
     void* GetRecord();                                        // 0x00ba6dc0
     int   GetEmpireByID();                                    // 0x00ba9370
@@ -124,11 +129,14 @@ inline void ResetPlanet(void** slot)
         PlanetRelease(p);
     }
 }
-double FUN_0100d410(void* pPlanet);                           // 0x0100d410
+struct cPlanetTimer {
+    float GetTimeSinceLastColonyPlaced();                     // 0x0100d410 (thiscall)
+};
 double FUN_0100d500(float seconds, float rate);               // 0x0100d500
 
 void* NounManager(uint id);                                   // 0x00b3d300
 struct cTerrainSphere {
+    double GetRadius();                                       // 0x00c75c30 (no argument)
     double GetRadius(uint id);                                // 0x00c75c30 (pops its stack argument)
 };
 struct cTerrainEditor {
@@ -347,21 +355,23 @@ double SP::PirateRaidAllyEvent::GetEventFrequency(uint64 deltaMs)
     mTimeSinceLastRaidMSec += deltaMs;
     float fRate = 0.0f;
     Property* p;
-    if (gSimUniverse->mpTuning && gSimUniverse->mpTuning->GetProperty(0x39620ae, &p) && p->mType == 13)
+    cPropertyList* pTuning = gSimUniverse->mpTuning;
+    if (pTuning && pTuning->GetProperty(0x39620ae, &p) && p->mType == 13)
         fRate = *p->GetFloat();
     if ((double)(fRate * 1000.0f) < (double)mTimeSinceLastRaidMSec) {
         SpaceGameData* pData = ((SpaceGame*)SpaceGameGet())->mpData;
         IntVector* pNouns = &pData->mList18;
         if (pNouns->mpBegin != pNouns->mpEnd) {
             fRate = 0.0f;
-            if (gSimUniverse->mpTuning && gSimUniverse->mpTuning->GetProperty(0x39620a6, &p) && p->mType == 13)
+            pTuning = gSimUniverse->mpTuning;
+            if (pTuning && pTuning->GetProperty(0x39620a6, &p) && p->mType == 13)
                 fRate = *p->GetFloat();
             if (((SpaceGame*)SpaceGameGet())->mFlags & 0x200)
                 fRate = ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9) * fRate;
-            double dRadius = ((cTerrainEditor*)NounManager(0xc42edf05))->GetCurrentTerrainSphere()->GetRadius(0xc42edf05);
+            double dRadius = ((cTerrainEditor*)NounManager(0xc42edf05))->GetCurrentTerrainSphere()->GetRadius();
             double dScale = dRadius * fRate;
             if (0.0 < dScale)
-                return (float)(1.0 - exp((double)deltaMs / dScale * -0.000301030028));
+                return (float)(1.0 - exp((double)deltaMs / dScale * -0.000301030028f));
         }
     }
     return 0.0f;
@@ -418,17 +428,17 @@ uchar cSimulatorUniverse::HasVisibleAvatar(void* pNoun)
     if (nEmpire == (int)FUN_01021300()) {
         void* pPlanet = 0;
         StarManager(pNoun)->GetOrActivatePlanet(&pPlanet);
-        double dValue = FUN_0100d410(pPlanet);
-        if ((double)m118 <= dValue) {
+        float fValue = ((cPlanetTimer*)pPlanet)->GetTimeSinceLastColonyPlaced();
+        if ((double)m118 > fValue) {
             if (pPlanet)
                 PlanetRelease(pPlanet);
-            return true;
+            return false;
         }
         if (pPlanet)
             PlanetRelease(pPlanet);
-        return false;
+        return true;
     }
-    if ((*(uint*)(nEmpire + 0x50) >> 6) & 1)
+    if (((cEmpire*)nEmpire)->mFlags & 0x40)
         return false;
     return true;
 }
@@ -515,9 +525,9 @@ double SP::BiosphereCollapseEvent::GetEventFrequency(uint64 deltaMs)
 // @ 0x0100fdb0
 void* SP::HappinessDisasterEvent::TryCreateMission(void* pMission, int param)
 {
+    void* pPlanet = 0;
     mTimeSinceLastEvent = 0.0f;
     int nEmpire = m08;
-    void* pPlanet = 0;
     if (nEmpire != 0) {
         void* pRecord = StarManager((void*)nEmpire)->GetRecord();
         if (pRecord)
@@ -525,12 +535,14 @@ void* SP::HappinessDisasterEvent::TryCreateMission(void* pMission, int param)
         void* pResult = ((IMission*)pMission)->Create(pRecord, param);
         if (pRecord)
             ((cGameNounOwner*)pRecord)->Release();
-        ResetPlanet(&pPlanet);
+        if (pPlanet)
+            PlanetRelease(pPlanet);
         return pResult;
     }
     SpaceGameData* pData = ((SpaceGame*)SpaceGameGet())->mpData;
     IntVector* pPlanets = &pData->mPlanets;
     int nPlanets = pPlanets->mpEnd - pPlanets->mpBegin;
+    if (nPlanets > 0)
     for (int i = 0; i < nPlanets; ++i) {
         void* pNoun = (void*)pPlanets->mpBegin[i];
         if (!((cGameNounOwner*)pNoun)->FUN_00b8d9a0())

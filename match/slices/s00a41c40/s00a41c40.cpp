@@ -869,8 +869,11 @@ bool FUN_00a42830()
 void cAudioSystem::Update(float dt)
 {
     if (mb94) {
-        if (mp15bce4)
-            ((SP::cListener*)mp15bce4)->Update(SP::App()->V58());
+        if (mp15bce4) {
+            SP::AppType* pApp = SP::App();
+            SP::cListener* pListener = (SP::cListener*)mp15bce4;
+            pListener->Update(pApp->V58());
+        }
         SP::AppType* pApp = SP::App();
         if (pApp && pApp->V58())
             pApp->V58()->GetCameraLocationInfo(&mV44, &mV50, &mV5c, &mV68);

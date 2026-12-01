@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-012fdc00  91  init_164e9f8: complete; operator-new / reload schedule differs
+012fdc00  91  regalloc: init_164e9f8; complete; regalloc: complete; the zero of the 0x40-byte block is one constant shared by four `push 0` arguments and atexit's `push`, which cl keeps in `xor ecx,ecx` (retail) but materialises in a pushed `esi` here (register pressure / load-store forwarding of the just-stored block pointer across 16 stores that each reload the block pointer); also the pointer store before the block stores (retail keeps it in `ecx` from the `lea`)

@@ -1,0 +1,3 @@
+# 0x00fc1780: c2's choices that make cl 15.00 build retail's bytes from s00fc10d0.cpp (tools/c2force/c2force.py)
+reg ?FUN_00fc1780@@YIHHHD@Z p edi
+order ?FUN_00fc1780@@YIHHHD@Z 0 3 < 4

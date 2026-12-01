@@ -23,7 +23,7 @@ struct Chunk;
 typedef void* (__cdecl *CoreAllocFn)(uint32 size, void* context);
 typedef void  (__cdecl *CoreFreeFn)(void* p, void* context);
 
-extern "C" void* FUN_006abeb0(uint32 size, void* context);  // 0x006abeb0
+extern "C" void* FUN_006abeb0(uint32 size);  // 0x006abeb0
 extern "C" void  FUN_00f47410(void* p, void* context);       // 0x00f47410
 
 class FixedAllocatorBase {
@@ -132,7 +132,7 @@ FixedAllocatorBase::FixedAllocatorBase(uint32 objectSize, uint32 objectAlignment
     mpCoreFunctionContext = 0;
     mnObjectAlignment = 8;
     mnCountPerCoreBlock = 0x80;
-    mpCoreAllocationFunction = &FUN_006abeb0;
+    mpCoreAllocationFunction = (CoreAllocFn)&FUN_006abeb0;
     mpCoreFreeFunction = &FUN_00f47410;
     Init(objectSize, objectAlignment, countPerCoreBlock, pCoreBlock, nSize, allocFn, freeFn, context);
 }
@@ -232,17 +232,18 @@ bool Pool::Contains(unsigned p)
 // @ 0x00926a60
 bool Pool::FreeBlock(void* block, char flag)
 {
+    bool ok = false;
     if (*(char*)((char*)block + 0xd) != 0 ||
         (flag != 0 && *(char*)((char*)block + 0xe) != 0)) {
-        if (*(void**)((char*)block + 0x10) != 0) {
-            ((void(__cdecl*)(void*, void*, void*, void*))(*(void**)((char*)block + 0x10)))
+        void* fn = *(void**)((char*)block + 0x10);
+        if (fn != 0)
+            ((void(__cdecl*)(void*, void*, void*, void*))fn)
                 (this, block, *(void**)((char*)block + 8), *(void**)((char*)block + 0x14));
-            return true;
-        }
-        VirtualFree(block, 0, 0x8000);
-        return true;
+        else
+            VirtualFree(block, 0, 0x8000);
+        ok = true;
     }
-    return false;
+    return ok;
 }
 
 // ===========================================================================
@@ -373,7 +374,7 @@ void* StringPool::Intern(const char* s)
                 }
                 return &DAT_013ec47c;
             }
-            void* block = FUN_006abeb0(mCapacity, 0);
+            void* block = FUN_006abeb0(mCapacity);
             *(uint32*)block = 0;
             *(uint32*)mpBlocks = (uint32)block;
             mpBlocks = block;
@@ -438,8 +439,7 @@ struct FreePool {
     char pad8[0x30 - 8];
     FreeChunk mUnsorted;          // +0x30 (bin sentinel #1: fd +0x38, bk +0x3c)
     char pad40[0x430 - 0x40];
-    uint32 mSmallMap;             // +0x430 (smallbin bit map)
-    char pad434[0x440 - 0x434];
+    uint32 mBinMap[4];            // +0x430 (bin bit map)
     FreeChunk* mTop;              // +0x440
     FreeChunk* mDv;               // +0x444 (designated victim)
     char pad448[0x460 - 0x448];   // +0x448 segment-list sentinel
@@ -594,14 +594,15 @@ void FreePool::SetTop(FreeChunk* p, uint32 size)
 void FreePool::BinInsert(FreeChunk* p, uint32 size, char unlink)
 {
     if (unlink != 0) {
-        FreeChunk* f = *(FreeChunk**)((char*)p + 8);
-        *(FreeChunk**)((char*)this + 0x38) = f;
-        *(FreeChunk**)((char*)f + 0xc) = (FreeChunk*)((char*)this + 0x30);
+        FreeChunk* f = p->fd;
+        FreeChunk* s = (FreeChunk*)((char*)this + 0x30);
+        s->fd = f;
+        f->bk = s;
     }
     uint32 index;
     FreeChunk* sentinel;
-    FreeChunk* bk;
     FreeChunk* fd;
+    FreeChunk* bk;
     if (size < 0x200) {
         index = size >> 3;
         sentinel = (FreeChunk*)((char*)this + index * 8 + 0x28);
@@ -610,21 +611,21 @@ void FreePool::BinInsert(FreeChunk* p, uint32 size, char unlink)
     } else {
         index = (uint32)FUN_009267f0(size);
         sentinel = (FreeChunk*)((char*)this + index * 8 + 0x28);
-        bk = sentinel->bk;
         fd = sentinel;
+        bk = sentinel->bk;
         if (fd != bk) {
             FreeChunk* first = fd->fd;
-            if (first->head <= size) {
-                while (size < (bk->head & 0x7ffffff8))
-                    bk = bk->bk;
-                fd = bk->fd;
-            } else {
+            if (size < first->head) {
                 bk = fd;
                 fd = first;
+            } else {
+                while ((bk->head & 0x7ffffff8) <= size)
+                    bk = bk->bk;
+                fd = bk->fd;
             }
         }
     }
-    *(uint32*)((char*)this + ((int)index >> 5) * 4 + 0x430) |= 1u << (index & 0x1f);
+    mBinMap[index >> 5] |= 1u << (index & 0x1f);
     p->fd = fd;
     p->bk = bk;
     bk->fd = p;
@@ -778,8 +779,8 @@ void* FreePool::AllocSegment(uint32 nBytes)
             int* q;
             if (((uint32)p & 7) != 0) {
                 uint32 pad = 8 - ((uint32)p & 7);
-                q = (int*)((char*)p + pad);
                 size -= pad;
+                q = (int*)(pad + (uint32)p);
                 q[0] = pad;
                 q[1] = size - pad | 2;
             } else {
@@ -787,15 +788,15 @@ void* FreePool::AllocSegment(uint32 nBytes)
                 q[0] = 0;
                 q[1] = size | 2;
             }
-            FreeChunk* list = &mMmapList;
-            uint32 next = (uint32)list->bk;
             FreeChunk* trailer = (FreeChunk*)((char*)q + size);
             trailer->prev_size = size;
             trailer->head = 0x13;
+            FreeChunk* tail = mMmapList.bk;
+            FreeChunk* list = &mMmapList;
             trailer->fd = list;
-            trailer->bk = (FreeChunk*)next;
+            trailer->bk = tail;
             list->bk = trailer;
-            *(FreeChunk**)(next + 8) = trailer;
+            tail->fd = trailer;
             return (char*)q + 8;
         }
     }

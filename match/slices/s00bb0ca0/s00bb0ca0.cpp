@@ -70,6 +70,7 @@ struct EAVec {
   void* mpCap;     // +0x08
   void  Insert(void* mpEndPos, void* first, void* last, int arg);  // 0x1012030
   void  Erase(void* first, void* last);                            // 0xe25bd0
+  void  Grow(void* pos, int n, void* value);                       // 0xbabb70
   void  DoInsertValue(void* pos, void** value);                    // 0xaea5d0
   void  GrowPush(void* pos, void** value);                         // 0x554820
   void  GrowPushW(void* pos, void** value);                        // 0x547e90
@@ -422,15 +423,17 @@ void* StarGrid::FUN_00bb1340(void* nounMgr) {
 // Deserialize a list of star pointers into `vec`.
 // ---------------------------------------------------------------------------
 void* FUN_00bb14a0(void* writer, EAVec* vec) {
+  void* tmp;
+  void* (__thiscall* fn)(void*) = (void* (__thiscall*)(void*))(*(int**)writer)[8];
   u32 count = 0;
-  void* s = ((void* (__thiscall*)(void*))(*(int**)writer)[8])(writer);
+  void* s = fn(writer);
   void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
   FUN_0093a780(r, &count, 1, 0);
 
-  int have = (int)((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2;
-  if ((u32)have < count) {
-    void* tmp = 0;
-    FUN_00babb70(vec->mpEnd, count - have, &tmp);
+  if (count > (u32)(((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2)) {
+    tmp = 0;
+    vec->Grow(vec->mpEnd,
+              count - (u32)(((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2), &tmp);
   } else {
     vec->Erase((char*)vec->mpBegin + count * 4, vec->mpEnd);
   }

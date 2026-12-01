@@ -210,16 +210,17 @@ int cSPPalette::CountItems(cSPPalettePage* page, int* pOut) {
 
 // @ 0x005c5cc0
 bool cSPPalette::AllItemsListed(cSPPalettePage* page, cSPPaletteCategory* cat) {
-  int nItems = (int)(page->mItemsEnd - page->mItemsBegin);
-  int nPages = (int)(cat->mPagesEnd - cat->mPagesBegin);
   int seen = 0;
   int fixed = 0;
+  int nPages = (int)(cat->mPagesEnd - cat->mPagesBegin);
+  int nItems = (int)(page->mItemsEnd - page->mItemsBegin);
   for (int i = 0; i < nItems; i++) {
     cSPPaletteItem* item = page->GetItem(i);
     if (!item)
       continue;
     seen++;
     Key* ik = &item->mItemKey;
+    bool listed = false;
     for (int j = 0; j < nPages; j++) {
       cSPPalettePage* other = cat->GetPage(j);
       if (other->m5c == 1) {
@@ -229,14 +230,18 @@ bool cSPPalette::AllItemsListed(cSPPalettePage* page, cSPPaletteCategory* cat) {
           if (o && o->mItemKey.mInstance == ik->mInstance &&
               o->mItemKey.mType == ik->mType &&
               o->mItemKey.mGroup == ik->mGroup) {
-            item->Init(ik, -1, item->mThumbKey_Group);
-            fixed++;
-            goto nextItem;
+            listed = true;
+            break;
           }
         }
+        if (listed)
+          break;
       }
     }
-  nextItem:;
+    if (listed) {
+      item->Init(ik, -1, item->mThumbKey_Group);
+      fixed++;
+    }
   }
   return fixed == seen;
 }
@@ -384,8 +389,8 @@ void cSPPalette::LoadDefinitionPart(Key* defKey) {
       cSPPaletteCategory* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory();
       if (n) {
         n->AddRef();
-        n->Init(&catKey, m24);
         cat = n;
+        n->Init(&catKey, m24);
         if (!parent)
           AddCategory(n);
       }

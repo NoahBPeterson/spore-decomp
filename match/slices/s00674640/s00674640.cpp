@@ -572,23 +572,21 @@ void __fastcall FUN_006753a0(char* p) {
 }
 
 // ---- 0x00675440 : deserialize cVar list (complete, non-matching) -----
+extern char g_14010d4;   // [0x14010d4]
 struct SerObj {
     char pad[0xc];
     char* mpBegin;  // +0xc
     char* mpEnd;    // +0x10
-    unsigned Read(int* io);
+    char Read(int* io);
 };
 // @ 0x00675440
-unsigned SerObj::Read(int* io) {
-    char ok = ((FnVb2ip)((VObj*)io)->vt[0x38 / 4])(io, (void*)0x14010d4, 4);
+char SerObj::Read(int* io) {
+    char ok = ((FnVb2ip)((VObj*)io)->vt[0x38 / 4])(io, (void*)&g_14010d4, 4);
     char* i = mpBegin;
     char* e = mpEnd;
     while (ok && i != e) {
-        ok = ((FnVb2ip)((VObj*)io)->vt[0x38 / 4])(io, i, 4);
-        if (ok) {
-            ok = ((FnVb2ip)((VObj*)io)->vt[0x38 / 4])(io, i + 8, 4);
-            if (ok) ok = 1; else ok = 0;
-        } else ok = 0;
+        ok = ok && ((FnVb2ip)((VObj*)io)->vt[0x38 / 4])(io, i, 4)
+                && ((FnVb2ip)((VObj*)io)->vt[0x38 / 4])(io, i + 8, 4);
         i += 0x10;
     }
     int local = -1;

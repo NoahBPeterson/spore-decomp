@@ -490,7 +490,7 @@ extern "C" int   __cdecl FUN_00f47380(void* p);                     // operator 
 extern "C" void* __cdecl FUN_01021300();
 extern "C" int   __cdecl FUN_01021240();
 extern "C" void* __cdecl FUN_010212a0();
-extern "C" int   __cdecl FUN_00b8de30(int a);
+extern "C" int   __fastcall FUN_00b8de30(int a);
 extern "C" void  __cdecl FUN_00ffbe50();
 extern "C" float __cdecl FUN_00ffbfc0();
 extern "C" void  __cdecl FUN_00ae6970(void* p);
@@ -504,13 +504,13 @@ extern "C" int   __cdecl FUN_00c4a6b0(void* self, int a, int b);
 extern "C" void  __cdecl FUN_00c4b760(void* self);
 extern "C" void  __cdecl FUN_00c46160(void* self);
 extern "C" float __cdecl FUN_00c44d00(int a, int b);
-extern "C" int   __cdecl FUN_00bb9ae0x(int p);
-extern "C" int   __cdecl FUN_00801920(int p);
-extern "C" int   __cdecl FUN_00b1fdb0(int p);
-extern "C" int   __cdecl FUN_00b8dab0x(int p);
-extern "C" char  __cdecl FUN_00fefe90x(int p);
-extern "C" void  __cdecl FUN_00b3d430x(int p);
-extern "C" char  __cdecl FUN_00bbe5c0x(int p);
+extern "C" int   __fastcall FUN_00bb9ae0x(int p);
+extern "C" int   __fastcall FUN_00801920(int p);
+extern "C" int   __fastcall FUN_00b1fdb0(int p);
+extern "C" int   __fastcall FUN_00b8dab0x(int p);
+extern "C" char  __fastcall FUN_00fefe90x(int a, int b, int c);
+extern "C" void* __fastcall FUN_00b3d430x(int p);
+extern "C" char  __fastcall FUN_00bbe5c0x(int p);
 extern "C" void  __cdecl FUN_00c47d80(void* self);
 extern "C" int   __cdecl FUN_00c5c5e0x(int p);                        // cCivData::GetCities -> float[3]
 extern "C" void  __cdecl FUN_00b3d2a0x(void* a, void* b, void* c);
@@ -952,21 +952,22 @@ float __fastcall FUN_00c4e280(void* ecx_this, void* edx, int a2, int a3)
     if (0.0f >= r)
         return r;
     int p = FUN_00b8de30(a2);
-    if (FUN_00bb9ae0x(p) != 1 && FUN_00801920(p) != 0)
-        return gNegOneF;
-    if (FUN_00b1fdb0(p) != -1)
+    if (FUN_00bb9ae0x(p) != 1
+        && FUN_00801920(p) != 0
+        && FUN_00b1fdb0(p) != -1)
         return gNegOneF;
     if (FUN_00b8dab0x(a2) != 1)
         return gNegOneF;
     if (((*(u32*)((char*)ecx_this + 0x130) >> 3) & 1) != 0) {
-        if (!FUN_00fefe90x(a2))
+        if (!FUN_00fefe90x(a2, 0, 0))
             return gNegOneF;
     }
-    FUN_00b3d430x(a2);
-    char c = FUN_00bbe5c0x(a2);
+    char c = FUN_00bbe5c0x((int)FUN_00b3d430x(a2));
+    float pos = gPosOneF;
+    float neg = gNegOneF;
     if (*(char*)((char*)ecx_this + 0x1f4) != 0)
-        return c ? gPosOneF : gNegOneF;
-    return c ? gNegOneF : gPosOneF;
+        return c ? pos : neg;
+    return c ? neg : pos;
 }
 
 // @ 0x00c4e570

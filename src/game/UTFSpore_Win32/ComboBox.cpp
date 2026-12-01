@@ -214,7 +214,9 @@ void* GetUTFWinAllocator();                                                     
 void* operator new(unsigned int size, int align, const char* name, void* alloc);          // 0x009512d0
 struct WinGrid;
 WinGrid* WinGrid_Ctor(void* p);                                                          // 0x009770e0
-void* RenderContext_Begin2D(void* renderCtx, int mode);                                   // 0x0095bc10
+struct IRenderMode;
+struct Batch2D;
+struct RenderCtx { Batch2D* Begin2D(IRenderMode* pMode); };                                // 0x0095bc10
 struct Image { uint32_t pad0[7]; int32_t mSizeX; int32_t mSizeY; };   // +0x1c / +0x20
 struct AutoRefCountIface { virtual int AddRef(); virtual int Release(); };
 struct IDrawable3 {
@@ -224,7 +226,7 @@ virtual void d2();
 virtual void d3();
     virtual void Render(void* ctx, void* area, void* info);   // +0x10
 };
-struct IBatch {
+struct Batch2D {
     virtual void d0();
     virtual void Attach(void* p);                             // +0x04
 virtual void d2();
@@ -697,7 +699,7 @@ void WC::RenderComponent(void* pRenderCtx, uint32_t component)
         return;
     if (!i1dc)
         return;
-    IBatch* batch = (IBatch*)RenderContext_Begin2D(pRenderCtx, 0);
+    Batch2D* batch = ((RenderCtx*)pRenderCtx)->Begin2D(0);
     batch->Attach((void*)i1dc);
     batch->Rect(0.0f, 0.0f, f090 - f088, f094 - f08c);
 }

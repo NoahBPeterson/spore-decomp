@@ -6,3 +6,5 @@ slices/s005962e0/s005962e0.cpp  ?UnlockItem@cCollectableItems@SP@@QAE_N_KH@Z  00
 slices/s005962e0/s005962e0.cpp  ?ResetItem@cCollectableItems@SP@@QAE_N_K@Z  00596e10  /O2 /MD /Gy /TP /GS-
 slices/s005962e0/s005962e0.cpp  ?GetItemFlags@cCollectableItems@SP@@QAEI_K@Z  00596e40  /O2 /MD /Gy /TP /GS-
 slices/s005962e0/s005962e0.cpp  ?push_back@?$sp_vector@PAX@SP@@QAEXABQAX@Z  005965b0  /O2 /MD /Gy /TP /GS-
+slices/s005962e0/s005962e0.cpp  ?GetItems@cCollectableItems@SP@@QAEHAAU?$sp_vector@_K@2@PB_NPBH@Z  00596900  /O2 /MD /Gy /TP /GS-
+slices/s005962e0/s005962e0.cpp  ?DoInsertValues@fixed_vector_u64@SP@@QAEXPA_KIAB_K@Z  005966e0  /O2 /MD /Gy /TP /GS-

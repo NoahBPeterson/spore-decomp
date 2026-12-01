@@ -82,11 +82,11 @@ struct FixedAllocatorBase_s0092_6410 { bool AddCore(CoreBlock_s0092_6410* p, u32
 }
 }
 void*  __cdecl    f6abeb0(int size);                                                // 0x6abeb0
+struct EStrObj { void assign(const char* a, const char* b); };                      // assign 0x454cb0
 void   __fastcall EStrCtor(void* self, u32 dummy, void* src);                       // 0x57cb10
 void   __fastcall EStrAppend(void* self, u32 dummy, const char* a, const char* b);  // 0x455d60
 u32    __cdecl    FNV1_String8(const char* s, u32 seed, int flag);                  // 0x932e80
 void   __fastcall EStrReplace(void* self, u32 dummy, int pos, int count, const char* s); // 0x91ba20
-void   __fastcall EStrAssign(void* self, u32 dummy, const char* a, const char* b);  // 0x454cb0
 void*  __cdecl    fA366e0(int size);                                                // 0xa366e0
 void   __fastcall fA35EF0(void* self, u32 dummy, void** v);                         // 0xa35ef0
 struct EString { char* b; char* e; char* c; };
@@ -630,13 +630,14 @@ void F_a35c40::call(int* param_2, float param_3)
 {
     int param_1 = (int)this;
     int* sys = (int*)FUN_SP_AudioSystem();
-    int* a = (int*)vt<int>((void*)sys, 0x24, 0);
-    float* pf = (float*)vt<int>((void*)a, 0x24, 0);
-    int* pvEnd = (int*)param_2[1];
-    int* pv = (int*)*param_2;
+    int* a = (int*)vt0<int*>((void*)sys, 0x24);
+    float* pf = (float*)vt0<int*>((void*)a, 0x24);
+    int pvEnd = param_2[1];
+    int pv = *param_2;
+    if (pv != pvEnd)
     for (; pv != pvEnd; pv = pv + 1) {
-        int* pr = (int*)*pv;
-        if (pr == 0 || *pr == 0)
+        int* pr = (int*)*(int*)pv;
+        if (*pr == 0)
             break;
         int id = pr[1];
         float dx = (float)pr[2] - *pf;
@@ -876,11 +877,9 @@ bool cAmbienceLayer::ReadTuningValues()
         return false;
 
     void* cc = *(void**)(self + 0xc);
-    char* s = ((char*(__thiscall*)(void*, int))VFN(cc, 0x40))(cc, 0x2f8b3bf4);
+    const char* s = ((const char*(__thiscall*)(void*, int))VFN(cc, 0x40))(cc, 0x2f8b3bf4);
     if (s) {
-        char* e = s;
-        while (*e) ++e;
-        EStrAssign(self + 0x10, 0, s, e);
+        ((EStrObj*)(self + 0x10))->assign(s, s + strlen(s));
     }
     void* c2 = *(void**)(self + 0xc);
     ((void(__thiscall*)(void*, int, void*))VFN(c2, 0x30))(c2, 0xe0f9a433, self + 0x58);
@@ -912,7 +911,7 @@ bool cAmbienceLayer::Init()
     *(u32*)(self + 0x284) = FNV1_String8(tmp.b, 0x811c9dc5, 1);
     EStrReplace(&tmp, 0, (int)(tmp.e - tmp.b) - 1, 1, c_014335e4);
     *(u32*)(self + 0x288) = FNV1_String8(tmp.b, 0x811c9dc5, 1);
-    if (name != (char*)&tmp) EStrAssign(name, 0, tmp.b, tmp.e);
+    if (name != (char*)&tmp) ((EStrObj*)name)->assign(tmp.b, tmp.e);
     EStrAppend(&tmp, 0, c_014530bc, c_014530c4);
     *(u32*)(self + 0x28c) = FNV1_String8(tmp.b, 0x811c9dc5, 1);
     void* srv = GetServer();

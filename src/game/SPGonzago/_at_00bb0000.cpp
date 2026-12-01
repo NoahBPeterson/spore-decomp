@@ -192,6 +192,7 @@ struct PlanetRecord {
     uint8_t  pad30[0x80];
     uint32_t p_b0;                 // +0xb0
     uint32_t p_b4;                 // +0xb4
+    uint32_t p_b8;                 // +0xb8  (unused gap)
     uint32_t p_bc;                 // +0xbc  (array begin)
     uint32_t p_c0;                 // +0xc0  (array end)
     uint8_t  padc4[0xc];
@@ -242,6 +243,7 @@ struct SimSelf {
     int  FUN_00bbe5f0(PlanetRecord* r);
     int  FUN_00bbe740(PlanetRecord* r);
     bool FUN_00bbe850(int n, int t, PlanetRecord* r);
+    bool FUN_00bbcda0(int a, PlanetRecord* r);
     int  FUN_00bbecc0(int* buildingId, PlanetRecord* r, int key, uint8_t* out);
     int  FUN_00bbee30(int* buildingId, int key, uint8_t flag, PlanetRecord* r, uint8_t* out);
     void FUN_00bbf2b0(PlanetRecord* r);
@@ -1150,9 +1152,9 @@ bool SimSelf::FUN_00bbe850(int param_1, int param_2, PlanetRecord* record)
         if (FUN_00bbcda0(param_1 - 1, record) == 0)
             return false;
     }
-    if (param_2 < 4)
+    if (param_2 <= 3)
         return true;
-    return param_1 * 3 <= (int)(record->p_c0 - record->p_bc) / 0xc;
+    return (int)(record->p_c0 - record->p_bc) / 0xc >= param_1 * 3;
 }
 
 // @ 0x00bbe8c0
@@ -1790,22 +1792,22 @@ void FUN_00bbfeb0(void* planet)
 void FUN_00bbff40(void* planet)
 {
     cGameNounManager* nm = SP_NounManager();
-    GameDataVector* dv = (GameDataVector*)nm->GetGameDataVector(
-        (void*)0xcd7d10, (void*)0xd3d420, (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
+    void*** p = &((GameDataVector*)nm->GetGameDataVector(
+        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
 
     OtherVec* other = ((PlanetRecord_s00bb_f630*)planet)->FUN_00c71020();
     int n = (int)(other->mpEnd - other->mpBegin);
-    int m = (int)(dv->mpEnd - dv->mpBegin);
+    int m = (int)(p[1] - p[0]);
     if (n != m)
         return;
 
     for (int i = 0; i < n; ++i) {
-        Entry*    c = (Entry*)dv->mpBegin[i];
+        Entry*    c = (Entry*)p[0][i];
         OtherRec* o = other->mpBegin[i];
         c->FUN_00bfe220(o);
         c->v48(o->mpNoun);
         if (o->mState > 0) {
-            if (c->m1ec < 4)
+            if (c->m1ec <= 3)
                 c->FUN_00bff6e0(c->v4c());
         } else {
             c->SetState(o->mState);

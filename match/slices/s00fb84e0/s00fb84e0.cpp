@@ -6,6 +6,7 @@
 //
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 
 typedef unsigned char  u8;
@@ -314,21 +315,23 @@ void PlanetColor::SampleColor(float* out, float t)
     void* dev = *(void**)m;
 
     float fr = GetRampFraction();
-    int idx = (int)floorf(fr);
-    float frac = fr - (float)idx;
+    int idx = SseFloorToInt(fr);
+    float frac = fr - idx;
+
+    t = t * *(float*)0x13f2100;
+    int base = SseRoundToInt(t);
 
     float A[3] = { *(float*)0x16d6710, *(float*)0x16d6714, *(float*)0x16d6718 };
     float B[3] = { *(float*)0x16d6710, *(float*)0x16d6714, *(float*)0x16d6718 };
 
     void* tex = 0;
     if (((TexDevice*)dev)->Lock(1, 0, &tex) != 0) {
-        float base = (float)((int)(t * *(float*)0x13f2100) << 8);
-        u8* p = (u8*)tex + ((int)base + idx) * 4;
+        u8* p = (u8*)tex + ((base << 8) + idx) * 4;
         A[2] = (float)p[2] * *(float*)0x13eecd4;
         A[1] = (float)p[1] * *(float*)0x13eecd4;
         A[0] = (float)p[0] * *(float*)0x13eecd4;
-        int idx2 = idx + (int)floorf(*(float*)0x14911e0);
-        u8* q = (u8*)tex + (idx2 - idx + (int)base) * 4;
+        int idx2 = idx + SseFloorToInt(*(float*)0x14911e0);
+        u8* q = (u8*)tex + (idx2 - idx + (base << 8)) * 4;
         B[2] = (float)q[2] * *(float*)0x13eecd4;
         B[1] = (float)q[1] * *(float*)0x13eecd4;
         B[0] = (float)q[0] * *(float*)0x13eecd4;
@@ -348,8 +351,10 @@ float* ScaleHSL(float* out, ColorRGB c, float sS, float sL)
     float H, L, S;
     RGBToHSL(c, &H, &S, &L);
     ColorRGB tmp;
-    HSLToRGB((float*)&tmp, H, Clamp01(S * sS), Clamp01(L * sL));
-    *(ColorRGB*)out = tmp;
+    float* t = HSLToRGB((float*)&tmp, H, Clamp01(S * sS), Clamp01(L * sL));
+    out[0] = t[0];
+    out[1] = t[1];
+    out[2] = t[2];
     return out;
 }
 
@@ -357,11 +362,13 @@ float* ScaleHSL(float* out, ColorRGB c, float sS, float sL)
 float* ScaleHSLDiv(float* out, ColorRGB c, float dS, float dL, char flag)
 {
     if (flag != 0) {
-        float H, L, S;
+        float H, S, L;
         RGBToHSL(c, &H, &S, &L);
         ColorRGB tmp;
-        HSLToRGB((float*)&tmp, H, Clamp01(S / dS), Clamp01(L / dL));
-        *(ColorRGB*)out = tmp;
+        float* t = HSLToRGB((float*)&tmp, H, Clamp01(S / dS), Clamp01(L / dL));
+        out[0] = t[0];
+        out[1] = t[1];
+        out[2] = t[2];
         return out;
     }
     out[0] = c.r;

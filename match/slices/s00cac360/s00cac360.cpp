@@ -10,7 +10,10 @@ typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef int            i32;
 
-struct Vec3 { float x, y, z; };
+struct Vec3 { float x, y, z;
+    Vec3() {}
+    Vec3(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
 
 // Vehicle+0x34: embedded steering/spatial sub-object; only its vtable pointer is used.
 struct CSteeringSub {
@@ -371,8 +374,8 @@ void __fastcall FUN_00cac710(CVehicle *v)
 void __fastcall FUN_00cacbe0(CVehicle *v)
 {
     if ((v->m_flags2a4 & 4) != 0) {
-        if (FUN_00cac740(v, v->m_posC3c.x, v->m_posC3c.y, v->m_posC3c.z,
-                          v->m_altC48, v->m_altC4c) != 0) {
+        if (((char (__fastcall *)(CVehicle *, Vec3, float, float))FUN_00cac740)(
+                    v, v->m_posC3c, v->m_altC48, v->m_altC4c) != 0) {
             void **vtbl = v->m_steering.m_vtbl;
             void *self = &v->m_steering;
             ((void (__thiscall *)(void *, float, int))vtbl[0xc4 / 4])(self,

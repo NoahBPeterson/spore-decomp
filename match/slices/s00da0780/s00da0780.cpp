@@ -382,10 +382,10 @@ void AnalysisInfoVector::assign(AnalysisInfo* first, AnalysisInfo* last, int tag
         // reallocation path hands uninitialized_copy_impl a null destination and then only fixes
         // up the (empty) range.
         AnalysisInfo* pNewData = 0;
-        uninitialized_copy_impl(&last, first, last, pNewData, last);
+        uninitialized_copy_impl(&last, first, last, pNewData, (AnalysisInfo*)tag);
         mpBegin = pNewData;
-        mpEnd = pNewData + n;
         mpCapacity = pNewData + n;
+        mpEnd = pNewData + n;
         return;
     }
 

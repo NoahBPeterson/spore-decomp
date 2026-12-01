@@ -8,6 +8,7 @@ extern "C" char g_15820f8[];
 #include "game/types.h"
 #include "SP/cRelationshipManager.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCity.h"
 #pragma warning(disable : 4100)

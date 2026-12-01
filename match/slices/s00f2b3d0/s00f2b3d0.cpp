@@ -59,7 +59,7 @@ char* FUN_00f2bcb0(Big188* first, Big188* last, char* out) {
     while (first != last) {
         FUN_00dfaaf0(first->f18, first->f1c);
         void* q = first->f18;
-        if (q != 0 && *(int*)((char*)q - 4) != 0) {
+        if (q && ((int*)q)[-1] != 0) {
             operator_delete__(q);
         }
         first = (Big188*)((char*)first + 0x188);
@@ -165,6 +165,7 @@ struct AssetSet {
 };
 
 // @ 0x00f2b3d0  Resolve every collected reference; returns false if any fails.
+#define RKEY(x) _ReadWriteBarrier(); x = x; _ReadWriteBarrier();
 bool AssetSet::FUN_00f2b3d0()
 {
     PtrVec v; v.b = 0; v.e = 0; v.c = 0;
@@ -172,23 +173,23 @@ bool AssetSet::FUN_00f2b3d0()
     uint32_t n = (uint32_t)(v.e - v.b);
     bool ok = true;
     for (uint32_t i = 0; i < n; i++) {
-        uint32_t* r = (uint32_t*)v.b[i];          // Ref fields: [0..2] key, [3] f0c, [4] idLo, [5] idHi
-        if (r[3] != 0) {
-            if (!ResolveInPlace((Ref*)r, &r[3])) ok = false;
-            else { bool prev = ok; ok = true; if (!prev) ok = false; }
-        }
+        Ref* r = v.b[i];
         bool good = true;
-        if ((r[4] & r[5]) != 0xffffffff) {
-            r[0] = 0;
-            if ((r[4] & r[5]) != 0xffffffff) {
-                Key k; k.a = 0; k.b = 0; k.c = 0;
-                if (ResolveId(r[4], r[5], &k)) {
-                    r[4] = 0xffffffff; r[5] = 0xffffffff;
-                    r[0] = k.a; r[1] = k.b; r[2] = k.c;
-                } else good = false;
-            }
+        RKEY(r->key.c); RKEY(r->f0c);
+        if (r->f0c != 0) {
+            bool res = ResolveInPlace(r, &r->f0c);
+            if (!res || !ok) ok = false; else ok = true;
         }
-        r[4] = 0xffffffff; r[5] = 0xffffffff;
+        if ((r->idLo & r->idHi) != 0xffffffff) {
+            r->key.a = 0;
+            if ((r->idLo & r->idHi) != 0xffffffff) {
+                Key k; k.a = 0; k.b = 0; k.c = 0;
+                if (ResolveId(r->idLo, r->idHi, &k)) {
+                    r->key = k;
+                } else good = false;
+                r->idLo = 0xffffffff; r->idHi = 0xffffffff;
+            }
+        } else good = false;
         if (!good || !ok) ok = false; else ok = true;
     }
     return ok;

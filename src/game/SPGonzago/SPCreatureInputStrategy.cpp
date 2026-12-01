@@ -437,6 +437,8 @@ struct HeapObj {
 struct Ref {
     HeapObj* p;                                            // +0x00
     Ref() : p(0) {}
+    struct Uninit {};
+    Ref(Uninit) {}                                          // leaves p unset: the caller assigns and AddRefs
     Ref(const Ref& o) { p = o.p; if (p) p->AddRef(); }
     Ref& operator=(const Ref& o)
     {
@@ -465,8 +467,7 @@ struct Value {
     Ref   mRef;                                            // +0x00
     Cmp   mCmp;                                            // +0x04
     float mF[4];                                           // +0x10
-    Value() {}
-    Value(const Prior& src, HeapObj* owner)
+    Value(const Prior& src, HeapObj* owner) : mRef(Ref::Uninit())
     {
         mCmp.px = src.mF[0];
         mCmp.py = src.mF[1];
@@ -476,18 +477,6 @@ struct Value {
         mF[2] = src.mF[5];
         mF[3] = src.mF[6];
         mRef.p = owner;
-        if (mRef.p) mRef.p->AddRef();
-    }
-    Value(const Value& o)
-    {
-        mCmp.px = o.mCmp.px;
-        mCmp.py = o.mCmp.py;
-        mCmp.pz = o.mCmp.pz;
-        mF[0] = o.mF[0];
-        mF[1] = o.mF[1];
-        mF[2] = o.mF[2];
-        mF[3] = o.mF[3];
-        mRef.p = o.mRef.p;
         if (mRef.p) mRef.p->AddRef();
     }
 };

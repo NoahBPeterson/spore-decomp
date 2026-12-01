@@ -402,7 +402,6 @@ struct DSub { float* GetPair40(float*, int); };   // 0x00830d60
 // ---- items of slice s008189a0 end
 
 // ---- items of slice s008198f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00818650(void*);
 struct DestroyHelper { void Fn(); };
 static inline void DestroyItem(char* p) {
     *(void**)p = (void*)g_1418ef8;
@@ -477,7 +476,7 @@ struct cSPUIPieMenuItem_s0081_98f0 {
               int text, int icon, bool orient);
 };
 struct ItemCopyBase { void Ctor(const char* src); };        // thiscall 0x00818650, ret 4
-struct ItemAssign   { void Assign(const char* src); };      // thiscall 0x008186f0, ret 4
+struct ItemAssign   { void Assign(const char* src); };      // thiscall 0x008186f0, ret 0
 char* ext_00819e00(char* a, char* b, char* c);               // 0x00819e00 cdecl
 int   ext_00819e60(char* a, char* b, char* c);               // 0x00819e60 cdecl
 char* ext_008190f0(char* a, char* b, char* c);               // 0x008190f0 cdecl
@@ -1376,25 +1375,19 @@ void cSPUIPieMenu_s0081_98f0::Show(Point2 pos, void* cb, int n)
 // @ 0x00819e00
 int __cdecl FUN_00819e00(char* a, char* b, char* c)
 {
-    if (a == b) return (int)c;
-    char* dst = c + 0x40;
-    char* src = a + 0x40;
-    do {
-        if (c) {
-            FUN_00818650(a);
-            Tail5* d = (Tail5*)(dst - 8);
-            Tail5* s = (Tail5*)(src - 8);
-            d->f0 = s->f0;
-            d->f1 = s->f1;
-            d->f2 = s->f2;
-            d->f3 = s->f3;
-            d->i  = s->i;
-        }
-        a += 0x4c;
-        src += 0x4c;
-        c += 0x4c;
-        dst += 0x4c;
-    } while (a != b);
+    if (a != b) {
+        char* dst = c + 0x40;
+        char* src = a + 0x40;
+        do {
+            if (c) {
+                ((ItemAssign*)c)->Assign((const char*)a);
+                Tail5* d = (Tail5*)(dst - 8);
+                Tail5* s = (Tail5*)(src - 8);
+                d->f0 = s->f0; d->f1 = s->f1; d->f2 = s->f2; d->f3 = s->f3; d->i = s->i;
+            }
+            a += 0x4c; src += 0x4c; c += 0x4c; dst += 0x4c;
+        } while (a != b);
+    }
     return (int)c;
 }
 

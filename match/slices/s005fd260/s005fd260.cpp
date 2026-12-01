@@ -556,12 +556,12 @@ struct HandlerStub {
 // @ 0x005fda40
 bool HandlerStub::Handler(uint32_t id, void* p)
 {
-  if (id == 0x24ce123 && p) {
-    VecHandle v;
-    v.mpBegin = 0; v.mpEnd = 0; v.mpCap = 0;
-    ImportAssets(p, &v);
-    if (v.mpBegin && ((int*)v.mpBegin)[-1]) operator delete(v.mpBegin);
-  }
+  if (id != 0x24ce123 || !p)
+    return true;
+  VecHandle v;
+  v.mpBegin = 0; v.mpEnd = 0; v.mpCap = 0;
+  ImportAssets(p, &v);
+  if (v.mpBegin && ((int*)v.mpBegin)[-1]) operator delete(v.mpBegin);
   return true;
 }
 

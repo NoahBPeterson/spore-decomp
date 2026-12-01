@@ -799,7 +799,8 @@ bool RotationHandle::OnMouseUp(int button, float x, float y, int mods)
 {
   (void)button; (void)x; (void)y; (void)mods;
   if (m1c && m20) {
-    m20->AddToEffectsMask(cSPVector3_s005b_4170(1.0f, 1.0f, 1.0f), false);
+    cSPVector3_s005b_4170 v(1.0f, 1.0f, 1.0f);
+    m20->AddToEffectsMask(v, false);
     m1c->SetState(3, 1);
     m20->F3cad0();
     if (mChangedObject) {

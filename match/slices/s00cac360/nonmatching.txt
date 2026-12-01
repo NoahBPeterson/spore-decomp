@@ -4,6 +4,6 @@
 # FAIL = an observed mismatch (none in this slice).
 # Bounded gate: --budget 200000 --time-limit 60 --min-valid 1 --min-cov 0
 00cac360  cVehicle invalid-area notification -- PlanetModel refresh, steering position/goal distance, curve segment search, vtable[0xec]/[0xe4]/[0xe8] dispatch; x87 sqrt/SSE mix differs
-00cac740  nearest vehicle curve hand-off -- candidate scan by +0xd24/+0xb1c, CanOccupyTerrain, local curve copy + point append, closest-point erase, vtable[0xdc] install; sqrt/register scheduling differs (1173 vs 1169 bytes)
-00cacbe0  goal-arrival refresh -- FUN_00cac740 result gates c9f380 timer read + vtable[0xc4] and cAStar release on +0x108; shrink-wrapped ebx/edi saves and Vec3 copy differ
+00cac740  nearest vehicle curve hand-off -- candidate scan by +0xd24/+0xb1c, CanOccupyTerrain, local curve copy + point append, closest-point erase, vtable[0xdc] install; sqrt/register scheduling differs (1180 vs 1169 bytes; the Vec3 default copy ctor below is needed by 0cacbe0 to reproduce retail's fld/fstp struct-argument copy and makes this function 7 bytes larger)
+00cacbe0  goal-arrival refresh -- FUN_00cac740 result gates c9f380 timer read + vtable[0xc4] and cAStar release on +0x108; passed pos as a by-value Vec3 (with an explicit copy ctor, so c2 emits retail's fld/fstp field copy) and the only remaining difference is c2 picking `add esi,0x108; push esi` where retail has `lea eax,[esi+0x108]; push eax`: recorded as c2force-equivalent (scratch directive)
 00cacc60  community-editor model-key sync -- position read, NounManager notify, faction/model key table, manager resource probe, map insert, 3x14 key-table scan, city/vehicle Vec3 match loops, rbtree nuke; complete behavioral implementation, unresolved-input gate (nested map helpers fault)

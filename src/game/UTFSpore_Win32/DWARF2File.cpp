@@ -142,7 +142,6 @@ struct DWARF2File : B, FileStream {
 
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_ReadWriteBarrier)
-#pragma inline_depth(0)
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 void __cdecl EA_free(void* p);                                                          // 0x00f47380 operator delete[]
 struct StrBase {
@@ -539,20 +538,27 @@ bool Parser::Scan(uint64_t id, Info* info)
 bool Parser::LoadSection(DWARF2File* holder, Info* info)
 {
     mDoc = holder;
-    if (((info->flags >> 4) & 1) == 0)
+    // The flags word is read after the store and shifted, not folded into a
+    // `test [info], 0x10`; the volatile read keeps that shape.
+    volatile const unsigned int* p = &info->flags;
+    unsigned int fl = *p >> 4;
+    if (!(fl & 1))
         return false;
+
+    unsigned int pos = (holder->mLineBegin + 0) + info->f20;
     IStream* st = (IStream*)((char*)holder + 4);
-    if (!st->SetPosition(holder->mLineBegin + info->f20, 0))
+    if (!st->SetPosition(pos, 0))
         return false;
     if (st->Read(&mSectionSize, 4) != 4)
         return false;
     unsigned int size = mSectionSize;
     mSize = size;
     mBuf  = (unsigned char*)FUN_006abeb0(size);
-    if (st->Read(mBuf, mSize) != (int)mSize)
-        return false;
-    SetData(mBuf, mSize, 1, 1, 0);
-    return true;
+    if (st->Read(mBuf, mSize) == (int)mSize) {
+        SetData(mBuf, mSize, 1, 1, 0);
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00919090
@@ -775,16 +781,22 @@ FixedString::FixedString()
 // @ 0x00919a80
 void FixedString::swap(FixedString& o)
 {
-    if (&mAllocator == &o.mAllocator) {
+    // Retail hands the argument through to noinline operator= calls, so the
+    // assignments must not be visible to the optimizer here.  The temporary
+    // is read as a plain StrBase so its destructor is not inlined into the
+    // tail (retail calls the noinline assign on the second one).
+    FixedString& other = o;
+    if (&mAllocator == &other.mAllocator) {
         char* t;
         t = mpBegin; mpBegin = o.mpBegin; o.mpBegin = t;
         t = mpEnd; mpEnd = o.mpEnd; o.mpEnd = t;
         t = mpCapacity; mpCapacity = o.mpCapacity; o.mpCapacity = t;
         return;
     }
-    StrBase temp(*this);
+    const StrBase temp(*this);
     StrBase::operator=(o);
-    o.StrBase::operator=(temp);
+    if (temp.mpBegin != temp.mpEnd)
+        o.assign(temp.mpBegin, temp.mpEnd);
 }
 
 // @ 0x00919b20

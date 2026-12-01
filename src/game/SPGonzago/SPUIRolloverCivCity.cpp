@@ -96,7 +96,7 @@ virtual void Wd4();
 }
 class cSPUILayoutManager_s00e2_cb00 {
 public:
-    EA::UTFWin::IWindow_s00e2_cb00* GetWorldMainWindow(uint32_t nKey);      // 0x00810620
+    EA::UTFWin::IWindow_s00e2_cb00* GetWorldMainWindow();                  // 0x00810620
 };
 cSPUILayoutManager_s00e2_cb00* __cdecl SPUIHelpers_GetLayoutManager(uint32_t nKey);  // 0x00805070
 class cSPUIPropertyLayout_s00e2_cb00 {
@@ -166,7 +166,9 @@ public:
     };
 
     // the string slot for a key, inserted empty when the key is new
-    SP::cString_s00e2_cb00& GetStringSlot(uint32_t nKey);                    // 0x00e2cb00
+    SP::cString_s00e2_cb00& operator[](const uint32_t& nKey);                // 0x00e2cb00
+    // the map's own operator[] over the eastl container at +0xc4
+    SP::cString_s00e2_cb00& GetString(uint32_t nKey);
 
     // insert a node below the hint
     Node* Insert(Node* pHint, uint32_t nKey, const SP::cString_s00e2_cb00& cValue);  // 0x00e2c770
@@ -178,6 +180,7 @@ public:
 class cStringVector {
 public:
     SP::cString_s00e2_cb00& operator[](int32_t nIndex);     // 0x00e2ca70
+    void resize(int32_t nSize) { operator[](nSize); }
 
     SP::cString_s00e2_cb00* m_pBegin;                       // +0x00
     SP::cString_s00e2_cb00* m_pEnd;                         // +0x04
@@ -553,13 +556,31 @@ struct RBNode {
     uint32_t mField1c;                                                 // +0x1c
     uint32_t mField20;                                                 // +0x20
 };
+struct RBTreeIterator {
+    RBTreeIterator() {}
+    explicit RBTreeIterator(RBNode* node) : mNode(node) {}
+    bool operator!=(const RBNode* other) const { return mNode != other; }
+    bool operator!=(const RBTreeIterator& other) const { return mNode != other.mNode; }
+    RBNode* mNode;                                                     // +0x00
+    const RBNode* operator->() const { return mNode; }
+    RBNode* operator->() { return mNode; }
+};
 RBNode* __cdecl RBTreeIncrement(RBNode* node);                         // 0x921580
+struct RBTree;
+RBTreeIterator __cdecl RBTreeFind(RBTree* tree, const uint32_t* key);  // 0xe5c780
 struct RBTree {
     void*   mHeader;                                                   // +0x78
     RBNode* mEndNode;                                                  // +0x7c
     RBNode* mRoot;                                                     // +0x80
     void  find(RBNode** out, const uint32_t* key);            // 0xe5c780
 };
+
+inline RBTreeIterator __cdecl RBTreeFind(RBTree* tree, const uint32_t* key)
+{
+    RBTreeIterator it;
+    tree->find(&it.mNode, key);
+    return it;
+}
 class cSPUIPropertyLayout_s00e2_9c80 {
 public:
     virtual void  P00();                                      // +0x00 (dtor)
@@ -1040,18 +1061,16 @@ void cSPUIRolloverCivCityHall::calculate_layout()
 bool cSPUIRolloverCivCityHall::SetPrimaryPopulationGroupId(uint32_t id)
 {
     mKey9c = id;
-    RBNode* found;
-    mTree.find(&found, &mKey9c);
+    RBTreeIterator found = RBTreeFind(&mTree, &mKey9c);
     if (found != mTree.mEndNode) {
-        found->mField1c = 0;
-        mValue98 = found->mField20;
-        for (RBNode* node = mTree.mRoot; node != mTree.mEndNode; ) {
+        RBTreeIterator node = found;
+        node->mField1c = 0;
+        mValue98 = node->mField20;
+        for (node.mNode = mTree.mRoot; node != mTree.mEndNode; node.mNode = RBTreeIncrement(node.mNode)) {
             if (node != found) {
-                mCounter94++;
-                node->mField1c = mCounter94;
+                node->mField1c = ++mCounter94;
                 break;
             }
-            node = RBTreeIncrement(node);
         }
     }
 
@@ -1335,7 +1354,7 @@ void cStringVec::Index(uint32_t i)
 }  // namespace civroll
 
 // @ 0x00e2cb00
-SP::cString_s00e2_cb00& cStringMap::GetStringSlot(uint32_t nKey)
+SP::cString_s00e2_cb00& cStringMap::operator[](const uint32_t& nKey)
 {
     Node* pHeader = &m_stHeader;
     Node* pNode = m_pRoot;
@@ -1363,10 +1382,10 @@ bool cSPUIRolloverCivRelationship::Init()
     bool bLayoutReady = false;
     if (cSPUIPropertyLayout_s00e2_cb00::Init()) {
         EA::UTFWin::IWindow_s00e2_cb00* pRootWindow = GetRootWindow();
-        if (pRootWindow->GetParentWindow() == 0) {
-            SPUIHelpers_GetLayoutManager(0x05b598f6)
-                ->GetWorldMainWindow(0x05b598f6)
-                ->AddChildWindow(pRootWindow);
+        if (!pRootWindow->GetParentWindow()) {
+            cSPUILayoutManager_s00e2_cb00* pLayoutManager = SPUIHelpers_GetLayoutManager(0x05b598f6);
+            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = pLayoutManager->GetWorldMainWindow();
+            pWorldMainWindow->AddChildWindow(pRootWindow);
         }
         bLayoutReady = true;
     }
@@ -1377,16 +1396,17 @@ bool cSPUIRolloverCivRelationship::Init()
     mNemesisTitleString.Load(kStringTable, kNemesisTitleKey, 0);
 
     // the personality list always keeps its three entries
-    m_vPersonality[3];
-    SP::cString_s00e2_cb00* pPersonality = m_vPersonality.m_pBegin;
-    for (int32_t i = 0; i < 3; ++i)
-        pPersonality[i].Load(kStringTable, kPersonalityKeys[i], 0);
+    m_vPersonality.resize(3);
+    for (int32_t nPersonality = 0; nPersonality < 3; ++nPersonality)
+        m_vPersonality.m_pBegin[nPersonality].Load(kStringTable, kPersonalityKeys[nPersonality], 0);
 
     cEventVector* pEvents = GetRelationshipEvents();
     for (uint32_t* pEvent = pEvents->m_pBegin; pEvent != pEvents->m_pEnd; ++pEvent)
-        m_mRelationshipStrings.GetStringSlot(*pEvent).Load(kStringTable, *pEvent, 0);
+        m_mRelationshipStrings.GetString(*pEvent).Load(kStringTable, *pEvent, 0);
 
-    m_nRelationshipCount = CountRelationshipRows(this);
+    int32_t nRows = CountRelationshipRows(this);
+    if (nRows == 0)
+        return bLayoutReady;
     return bLayoutReady;
 }
 

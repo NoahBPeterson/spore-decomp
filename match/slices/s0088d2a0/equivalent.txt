@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s0088d2a0/s0088d2a0.cpp  ?CreateNewFont@FontServer@RT@@UAEPAVFont@2@PAUFaceSource@2@ABUTextStyle@2@_N@Z  0088daf0  /O2 /MD /Gy /TP /GS- /GR- /arch:SSE /fp:fast

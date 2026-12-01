@@ -65,7 +65,6 @@ extern "C" void* FUN_0067dda0();                 // 0x0067dda0
 extern "C" void* FUN_0067dd70();                 // 0x0067dd70
 extern "C" void* FUN_0067dcc0();                 // 0x0067dcc0
 extern "C" int   rw_VertexDescriptor_AreEqual(int, int);
-extern int* g_1618d10;
 extern "C" void  FUN_00777bf0();                 // 0x00777bf0 pushShaderDataNull
 extern "C" void  FUN_00777b50(void*);            // 0x00777b50 SP::SetShaderData
 extern "C" void  FUN_00777ae0(int, int, int);    // 0x00777ae0 shader
@@ -454,6 +453,10 @@ extern void   f7a4710(void*);   // 0x7a4710 SP::cStaticBuffer::Flush      (thisc
 extern void   f700120();        // 0x700120 cFrustumCull::FrustumTestSphere (thiscall, 3 args)
 extern int    g140afc4;         // 0x140afc4 identity/default quad state
 struct E6 {
+    ushort mFlags;            // +0x00
+    ushort mCount;            // +0x02
+    char   pad04[0x0c];
+    float  mScale;            // +0x10
     void  r537dc0(void*);     // cSPTransform::operator=
     void  r6e6ee0(void*, int, float, int);
     void  r7c4fd0_dummy();
@@ -672,6 +675,7 @@ private:
 };
 struct cERSDtor;
 extern cERSDtor* g_pEffectsRendererSystem;   // DAT_01618d10
+extern cEffectsRendererSystem* g_1618d10;
 void* CreateMesh(int n);           // SP::CreateMesh
 struct MeshStub {
     void FUN96e0(int);
@@ -1755,13 +1759,14 @@ public:
     void* vptr18;                     // +0x018
     void* vptr1c;                     // +0x01c
     uint32_t f20, f24, f28, f2c, f30, f34;   // +0x020..+0x037
+    uint32_t pad38[2];                // +0x038,+0x03c
     IRefObj* p40;                     // +0x040
     uint32_t f44, f48, f4c, f50;      // +0x044..+0x053
     uint32_t f54;                     // +0x054
     uint32_t f58;                     // +0x058
     void*   p5c;                      // +0x05c
     uint32_t f60, f64;                // +0x060,+0x064
-    uint32_t pad68;                   // +0x068
+    uint32_t pad68[2];                // +0x068,+0x06c
     void*   p70;                      // +0x070
     uint32_t f74, f78;                // +0x074,+0x078
     uint8_t  pad7c[0x104 - 0x7c];
@@ -2620,16 +2625,13 @@ void Host3::Method7ac0(void* arg)
         int obj = *first;
         if (*(unsigned int*)(obj + 0x18) < *(unsigned int*)((char*)this + 0x15c)) {
             int desc = **(int**)(obj + 0x24);
-            int count = (*(int*)((char*)g_1618d10 + 0x30d58) - *(int*)((char*)g_1618d10 + 0x30d54)) >> 2;
-            if (count > 0) {
-                int i = 0;
-                while (rw_VertexDescriptor_AreEqual(desc, *(int*)(*(int*)((char*)g_1618d10 + 0x30d54) + i * 4)) == 0) {
-                    ++i;
-                    if (count <= i) {
-                        return;
-                    }
+            int count = (int)(((char*)g_1618d10->mAt30d58 - (char*)g_1618d10->mAt30d54) >> 2);
+            for (int i = 0; i < count; ++i) {
+                int el = ((int*)g_1618d10->mAt30d54)[i];
+                if (rw_VertexDescriptor_AreEqual(desc, el) != 0) {
+                    p[0x68 / 4] = ((int*)g_1618d10->mAt30d68)[i];
+                    return;
                 }
-                p[0x68 / 4] = *(int*)(*(int*)((char*)g_1618d10 + 0x30d68) + i * 4);
             }
         }
     }
@@ -4133,12 +4135,22 @@ R70* R70::mac80(const R70& src)
     return this;
 }
 
+struct E74 {                 // one record of the +0x1b8 array (0x68 bytes)
+    char  pad00[0x14];
+    float mStart;            // +0x14
+    E6    mXform;            // +0x18
+    char  pad2c[0x5c - 0x2c];
+    int   mHandle;           // +0x5c
+    void* mpOwner;           // +0x60
+    char  pad64[0x04];
+};
 // @ 0x006ead40
 void S6::mad40(int idx, void* xf)
 {
     char* self = (char*)this;
-    int e = idx * 0x68 + *(int*)(self + 0x1b8);
-    void* o = *(void**)(e + 0x60);
+    E74* e = (E74*)*(void**)(self + 0x1b8) + idx;
+    _ReadWriteBarrier();
+    void* o = e->mpOwner;
     if (o) {
         ((void(__thiscall*)(void*, int, void*))VFN(o, 0x14))(o, idx, xf);
         return;
@@ -4147,24 +4159,24 @@ void S6::mad40(int idx, void* xf)
         return;
     if (idx >= (*(int*)(self + 0x1bc) - *(int*)(self + 0x1b8)) / 0x68)
         return;
-    ((E6*)(e + 0x18))->r537dc0(xf);
-    float a = *(float*)(e + 0x14);
-    float b = *(float*)(e + 0x28);
-    *(ushort*)(e + 0x18) |= 1;
-    *(ushort*)(e + 0x1a) = *(ushort*)(e + 0x1a) + 1;
-    *(float*)(e + 0x28) = a * b;
+    E6* tr = &e->mXform;
+    tr->r537dc0(xf);
+    float v = e->mStart * tr->mScale;
+    tr->mFlags = tr->mFlags | 1;
+    tr->mCount = tr->mCount + 1;
+    tr->mScale = v;
     void* h = *(void**)(self + 0x1e0);
     if (h) {
         float c[3];
         c[0] = *(float*)((char*)xf + 4);
         c[1] = *(float*)((char*)xf + 8);
         c[2] = *(float*)((char*)xf + 0xc);
-        if (*(int*)(e + 0x5c) == 0)
-            *(int*)(e + 0x5c) =
+        if (e->mHandle == 0)
+            e->mHandle =
                 ((int(__thiscall*)(void*, float, float*))VFN(h, 0x18))(h, 1.0f, c);
         else
             ((void(__thiscall*)(void*, float, float*, int))VFN(h, 0x1c))(
-                h, 1.0f, c, *(int*)(e + 0x5c));
+                h, 1.0f, c, e->mHandle);
     }
 }
 
@@ -4783,31 +4795,42 @@ void S8::mf10(int)
         ((VecInt_s006e_cf10*)(self + 0x30d68))->push_back(f_7c3af0(g_1533ca8[i]));
 }
 
+struct Mfc0Str {          // string header at +0x04 (begin/end/capacity)
+    char* mpBegin;        // +0x00
+    char* mpEnd;          // +0x04
+    char* mpCap;          // +0x08
+};
+struct Mfc0Pair {         // eight bytes copied as one unit
+    int m0;
+    int m4;
+};
+struct Mfc0Quad {         // sixteen bytes copied as one unit
+    int m0;
+    int m4;
+    int m8;
+    int mc;
+};
 // @ 0x006ecfc0
 S8* S8::mfc0(void* src)
 {
     char* d = (char*)this;
     char* s = (char*)src;
     *(uchar*)d = *(uchar*)s;
-    if (d + 4 != s + 4) {
-        int* d4 = *(int**)(d + 4);
-        int* d8 = *(int**)(d + 8);
-        if (d4 != d8) {
-            *(ushort*)d4 = 0;
-            *(int**)(d + 8) = d4;
+    Mfc0Str* ss = (Mfc0Str*)(s + 4);
+    Mfc0Str* ds = (Mfc0Str*)(d + 4);
+    if (ds != ss) {
+        if (ds->mpBegin != ds->mpEnd) {
+            *(ushort*)(void*)ds->mpBegin = 0;
+            ds->mpEnd = ds->mpBegin;
         }
-        ((SmallStrObj*)(d + 4))->FUN_006ebd20(*(int*)(s + 4), *(int*)(s + 8));
+        ((SmallStrObj*)ds)->FUN_006ebd20(*(int*)ss, *((int*)ss + 1));
     }
     *(float*)(d + 0x98) = *(float*)(s + 0x98);
     *(float*)(d + 0x9c) = *(float*)(s + 0x9c);
-    *(uint*)(d + 0xa0) = *(uint*)(s + 0xa0);
-    *(uint*)(d + 0xa4) = *(uint*)(s + 0xa4);
+    *(Mfc0Pair*)(d + 0xa0) = *(Mfc0Pair*)(s + 0xa0);
     *(float*)(d + 0xa8) = *(float*)(s + 0xa8);
     *(float*)(d + 0xac) = *(float*)(s + 0xac);
-    *(uint*)(d + 0xb0) = *(uint*)(s + 0xb0);
-    *(uint*)(d + 0xb4) = *(uint*)(s + 0xb4);
-    *(uint*)(d + 0xb8) = *(uint*)(s + 0xb8);
-    *(uint*)(d + 0xbc) = *(uint*)(s + 0xbc);
+    *(Mfc0Quad*)(d + 0xb0) = *(Mfc0Quad*)(s + 0xb0);
     return this;
 }
 
@@ -4835,38 +4858,64 @@ void S8::md1a0(int idx, char v)
     }
 }
 
+struct S8Elem {
+    int  m0;            // +0x00
+    char pad0[0x44];
+    uchar m48;          // +0x48
+    char pad1[0x1b];
+    int  m64;           // +0x64
+    char pad2[0x08];
+};
+struct S8ElemVec {
+    S8Elem* mpBegin;    // +0x00
+    S8Elem* mpEnd;      // +0x04
+    S8Elem* mpCapacity; // +0x08
+    void*   mpAlloc;    // +0x0c
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    S8Elem& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct S8FreeVec {
+    int* mpBegin;    // +0x00
+    int* mpEnd;      // +0x04
+    int* mpCapacity; // +0x08
+    void DoInsertValue(int* pos, const int* v);   // 0x004558a0
+    void push_back(const int& v) {
+        int* e = mpEnd;
+        if (e < mpCapacity) { mpEnd = e + 1; if (e) *e = v; }
+        else DoInsertValue(e, &v);
+    }
+};
+struct S8Head {
+    char     pad0[0x174];
+    S8ElemVec mElems;   // +0x174
+    char     pad1[0x18];
+    S8FreeVec mFreeIDs;  // +0x19c
+    char     pad2[0x38];
+    void*    mpSystem;  // +0x1e0
+};
 // @ 0x006ed210
 void S8::md210(int idx)
 {
-    char* self = (char*)this;
+    S8Head* h = (S8Head*)this;
     if (idx < 0)
         return;
-    if (idx >= (*(int*)(self + 0x178) - *(int*)(self + 0x174)) / 0x70)
+    if (idx >= (int)h->mElems.size())
         return;
-    int off = idx * 0x70;
-    char* e = (char*)(*(int*)(self + 0x174) + off);
-    if (*(int*)e == 0)
+    if (h->mElems[idx].m0 == 0)
         return;
-    int v = *(int*)(e + 0x64);   // read before the clears, like the emitted code
-    *(int*)e = 0;
-    *(uchar*)(e + 0x48) = 0;
+    S8Elem* e = h->mElems.mpBegin + idx;
+    int v = e->m64;
+    e->m0 = 0;
+    e->m48 = 0;
     if (v != 0) {
-        void* h = *(void**)(self + 0x1e0);
-        if (h)
-            ((void(__thiscall*)(void*, int))VFN(h, 0x20))(h, v);
-        *(int*)(e + 0x64) = 0;
+        void* s = h->mpSystem;
+        if (s)
+            ((TFv_i)VFN(s, 0x20))(s, v);
+        e->m64 = 0;
     }
-    VecU32_s006e_c0c0* vv = (VecU32_s006e_c0c0*)(self + 0x19c);
-    int* p = vv->e;
-    if (p < vv->cap) {
-        vv->e = p + 1;
-        if (p)
-            *p = idx;
-        return;   // the shipped p==0 path still returns without growing
-    }
-    int loc = idx;
-    vv->DoInsertValue(p, &loc);
+    h->mFreeIDs.push_back(idx);
 }
+
 
 // @ 0x006ed2c0
 void cEffectsRenderer::SetTextureParticleActive(int index, bool active)
@@ -4888,7 +4937,12 @@ void cEffectsRenderer::SetTextureParticleActive(int index, bool active)
 // @ 0x006ed340
 void cEffectsRenderer::RemoveParticleSet(int index)
 {
-    if (index >= 0 && index < (mModelEnd - mModelBegin)) {
+    if (index < 0)
+        return;
+    if (index >= (mModelEnd - mModelBegin))
+        return;
+    _ReadWriteBarrier();
+    {
         cModelParticleSet* p = mModelBegin + index;
         if (p->mpField60 != 0) {
             ((TFv_i)VTSLOT(p->mpField60, 0x0c))(p->mpField60, p->mField64);
@@ -4897,21 +4951,21 @@ void cEffectsRenderer::RemoveParticleSet(int index)
                 p->mpField60 = 0;
                 ((TFv_v)VTSLOT(q, 0x04))(q);
             }
+            UIntVecOut* fv = &mFreeIDs;
+            unsigned* e = fv->mpEnd;
             p->mField64 = -1;
-            unsigned* e = mFreeIDs.mpEnd;
-            if (e < mFreeIDs.mpCapacity) {
-                mFreeIDs.mpEnd = e + 1;
+            if (e < fv->mpCapacity) {
+                fv->mpEnd = e + 1;
                 if (e) *e = (unsigned)index;
             } else {
-                mFreeIDs.DoInsertValue(e, (unsigned&)index);
+                fv->DoInsertValue(e, (unsigned&)index);
             }
         } else {
             void* r = p->mpRef0;
             if (r != 0) {
                 p->mpRef0 = 0;
-                int* rc = (int*)((char*)r + 4);
-                int n = *rc + (-1);
-                *rc = n;
+                volatile int* rc = (volatile int*)((char*)r + 4);
+                int n = (*rc += -1);
                 if (n == 0) {
                     *rc = 1;
                     ((TFv_i)VTSLOT(r, 0x00))(r, 1);
@@ -5088,7 +5142,7 @@ void cEffectsModel::AddResourceRef(IRefCounted* p)
 // @ 0x006edb10
 void cEffectsModel::Reset()
 {
-    const float f = 3.402823466e38f;
+    const float f = g1533c74;
     Vector3 v(f, f, f);
     mBoxMin = v;
     mBoxMax = -v;
@@ -5245,7 +5299,7 @@ cEffectsRenderer_s006e_e1f0::cEffectsRenderer_s006e_e1f0()
     b1f4 = 0;
     f1f8 = f1fc = f200 = 0;
 
-    mText = cTextRenderer();
+    new (&mText) cTextRenderer();
 
     p224 = 0;
     f228 = 0;

@@ -5210,20 +5210,18 @@ void __fastcall FUN_00ad2200(cMain* self)
     if (self->f_100 != 0)
         return;
     if (GetCurrentGameMode() != (void*)0x1654c01) {
-        int flags = g_167a4b8;
-        if ((flags & 1) == 0) {
-            g_167a4b8 = flags | 1;
+        if ((g_167a4b8 & 1) == 0) {
+            g_167a4b8 |= 1;
             g_167a4b4 = g_1565d08 * 20;
         }
-        if ((flags & 2) == 0) {
-            g_167a4b8 = flags | 2;
+        if ((g_167a4b8 & 2) == 0) {
+            g_167a4b8 |= 2;
             int v = ((CDPL*)g_15fd918_s00ad_20e0)->GetIntProperty((void*)0x625bf68);
             g_167a4b0 = v + 0x8c;
         }
         int cap = g_167a4b4;
         int other = g_167a4b0;
-        if (other < cap) other = cap;
-        self->setup((void*)0x18eb4b7, other);
+        self->setup((void*)0x18eb4b7, (cap <= other) ? other : cap);
     }
     self->setup((void*)0x18eb45e, g_1565d00);
     self->f_100 = 1;
@@ -5231,7 +5229,7 @@ void __fastcall FUN_00ad2200(cMain* self)
     void* m2 = GetCurrentGameModeAlt();
     int c = (m1 == 0x1654c01 || m1 == 0x1654c02) ? 1 : 0;
     self->f_101 = (char)c;
-    if (c == 0) {
+    if (self->f_101 == 0) {
         int c2 = ((int)m2 == 0x1654c01 || (int)m2 == 0x1654c02) ? 1 : 0;
         self->f_101 = (char)c2;
     }

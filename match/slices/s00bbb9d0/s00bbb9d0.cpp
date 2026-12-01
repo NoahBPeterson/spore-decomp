@@ -15,7 +15,7 @@
 // callees (address in the comment)
 // ---------------------------------------------------------------------------
 bool StarGridSlotCmp1(void* self, unsigned slot, int* a, int* b);   // 0xbbb000
-void StarIndex_Remove(void* unused, int* a, int* b, void* self);    // 0xbbb060
+void StarIndex_Remove(void* self, int* a, int* b);                  // 0xbbb060
 void StarGridSiftDownEq1(void* self, int slot, int index, char doCmp);  // 0xbbb600
 void StarGridSiftUpEq0(void* self, int slot, int index, char doCmp);    // 0xbbb710
 void StarGridResolveEq1(void* self, int slot, int index, char doCmp);   // 0xbbb820
@@ -225,7 +225,7 @@ void StarGridFreePass(const int* self, int slot, int index, char doCmp)
 
             if (*p == 1) {
                 if (doCmp != 0 && StarGridSlotCmp1((void*)self, slot, (int*)a, (int*)other))
-                    StarIndex_Remove((void*)self, (int*)a, (int*)other, 0);
+                    StarIndex_Remove((void*)self, (int*)a, (int*)other);
                 *(short*)((const char*)other + 0x0e + slot * 2) -= 1;
             } else {
                 *(short*)((const char*)other + 0x08 + slot * 2) -= 1;
@@ -255,7 +255,8 @@ void StarGridCreatePass(const int* self, int slot, int index, char doCmp)
     const short* list = (const short*)s[9 + slot];
     const short* a = (const short*)(s[5] + index * 0x14);
 
-    const short* e = list + (int)a[7 + slot] * 4;   // +0x0e + slot*2
+    int offs = a[7 + slot];                          // +0x0e + slot*2
+    const short* e = list + offs * 4;
     const short* prev = e - 4;
 
     while (prev >= list) {
@@ -267,7 +268,7 @@ void StarGridCreatePass(const int* self, int slot, int index, char doCmp)
 
             if (*e == 0) {
                 if (doCmp != 0 && StarGridSlotCmp1((void*)self, slot, (int*)a, (int*)other))
-                    StarIndex_Remove((void*)self, (int*)a, (int*)other, 0);
+                    StarIndex_Remove((void*)self, (int*)a, (int*)other);
                 *(short*)((const char*)other + 0x08 + slot * 2) += 1;
             } else {
                 *(short*)((const char*)other + 0x0e + slot * 2) += 1;

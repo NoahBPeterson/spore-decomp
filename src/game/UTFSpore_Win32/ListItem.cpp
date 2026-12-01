@@ -769,7 +769,7 @@ public:
     uint32_t pad27c[(0x2a0 - 0x27c) / 4];
 
     Resource* GetResource(unsigned int index);                // 0x008eb960
-    Text::TextStyle* GetTextStyle(Style::StyleState& style);  // 0x008ec580
+    Text::TextStyle* GetTextStyle(Style::StyleState& style);  // 0x008EC580
     void SetChildItem(unsigned int index, void* pItem);       // 0x008eb910
     void SetSelectionRange(unsigned int a, unsigned int b);   // 0x008eba20
 };
@@ -1028,8 +1028,9 @@ WString* WStr_Assign(WString* pStr, const wchar_t* pSrc);                      /
 void WStr_PushBack(WString* pStr, wchar_t c);                                  // 0x004F6510
 void WStr_Append(WString* pStr, const wchar_t* pFirst, const wchar_t* pLast);  // 0x00429580
 void WStr_Format(WString* pStr, const wchar_t* pFmt, ...);                     // 0x0041E050
-int StyleState_GetCounter(const EA::XHTML::Style::StyleState_s008e_b250* pState, const wchar_t* pName);  // 0x008FBDA0
+int StyleState_GetCounter(const EA::XHTML::Style::StyleState_s008e_b250& s, const wchar_t* pName);  // 0x008FBDA0
 void ImageRequest_Request(void* pRequester, const wchar_t* pURI);              // 0x008EC5E0
+const EA::XHTML::Text::TextStyle_s008e_b250* TextStyle_GetTextStyle(EA::XHTML::Layout::Page_s008e_b250* pPage, const EA::XHTML::Style::StyleState_s008e_b250& s);  // 0x008EC580
 void PlaceBlock(const EA::XHTML::Style::StyleState_s008e_b250& s, void* pLayoutContext);  // 0x008EAAF0
 using EA::XHTML::Style::StyleState_s008e_b250;
 // ---- items of slice s008eb250 end
@@ -1113,8 +1114,8 @@ void EA::XHTML::Layout::ListItem::DrawContent(EA::XHTML::Layout::RenderingContex
 EA::XHTML::Layout::ListItem_s008e_b250::ListItem_s008e_b250(EA::XHTML::Layout::Page_s008e_b250* pPage, void* pElement)
 : EA::XHTML::Layout::Block_s008e_b250(pPage, pElement, 5)
 {
-    EA::XHTML::Layout::ImageRequester::mnJobId = 0;
     EA::XHTML::Layout::ImageRequester::mpVf1 = 0;
+    EA::XHTML::Layout::ImageRequester::mnJobId = 0;
     mListStyleType = 0;
     mMarkerImageURI = 0;
     mMarkerTextBegin = (wchar_t*)kStr_None;
@@ -1214,7 +1215,8 @@ void EA::XHTML::Layout::ListItem_s008e_b250::FormatMarkerText(unsigned int index
 // @ 0x008eb520
 void EA::XHTML::Layout::ListItem_s008e_b250::PlaceContent(void* pLayoutContext, const Style::StyleState_s008e_b250& s)
 {
-    int counter = StyleState_GetCounter(&s, kStr_list);
+    EA::XHTML::Style::StyleState_s008e_b250* pStyle = (EA::XHTML::Style::StyleState_s008e_b250*)&s;
+    int counter = StyleState_GetCounter(s, kStr_list);
 
     mListStyleType = s.mListStyleType;
     mMarkerImageURI = s.mListStyleImage;
@@ -1248,7 +1250,7 @@ void EA::XHTML::Layout::ListItem_s008e_b250::PlaceContent(void* pLayoutContext, 
     }
 
     if (mListStyleType) {
-        mpTextStyle = mpPage->GetTextStyle(s);
+        mpTextStyle = (Text::TextStyle*)TextStyle_GetTextStyle(mpPage, s);
         FormatMarkerText((unsigned int)counter);
 
         char* pBase = (char*)pLayoutContext;

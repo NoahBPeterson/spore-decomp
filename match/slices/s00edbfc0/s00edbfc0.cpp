@@ -25,6 +25,12 @@ void  __fastcall FUN_00ece300(char*);                   // 0x00ece300
 void* __cdecl FUN_00e7f54d0(void*);                     // 0x007f54d0
 typedef void* (__thiscall *FGetAllocator)(void*);
 void  __cdecl EA_Free(void*);                           // 0x00f47380
+// EASTL's debug operator new: (size, name, flags, debugFlags, file, line); g_13ebb38 is its allocator-name
+// string and g_13f09b4 the allocation-site string.
+void* __cdecl AllocEntryBlock(unsigned size, const char* name, int flags, int debugFlags,
+                              const char* file, int line);  // 0x00f473a0
+extern "C" char g_13ebb38[];                            // allocator name string
+extern "C" char g_13f09b4[];                            // allocation site string
 void  __cdecl FUN_00f3bcb0(void);                       // 0x00f3bcb0
 
 typedef int   (__thiscall *FGi)(void*);
@@ -198,10 +204,9 @@ bool FUN_00edcf30(int* p)
     if (p == 0)
         return false;
     char* q = (char*)((FV_i)(*(void***)p)[0xc / 4])(p, 0x8ed27e7a);
-    if (q == 0)
-        return false;
-    unsigned v = (unsigned)((FI_1)(*(void***)q)[0x20 / 4])(q);
-    return ((v >> 2) & 1) != 0;
+    if (q != 0)
+        return ((unsigned)((FI_1)(*(void***)q)[0x20 / 4])(q) >> 2) & 1;
+    return false;
 }
 
 // ---------------------------------------------------------------- 0x00edcf60
@@ -224,18 +229,20 @@ void FUN_00edcf60(int* p, float f)
 bool __stdcall FUN_00edcbc0(int a, int* p)
 {
     (void)a;
-    unsigned v = *(unsigned*)((char*)p + 0x14);
-    int bit0 = (int)(v & 1);
-    int bit1 = (int)((v >> 1) & 1);
-    int bit2 = (int)((v >> 2) & 1);
+    char bit0 = (*((unsigned*)((char*)p + 0x14)) >> 0) & 1;
+    char bit1 = (*((unsigned*)((char*)p + 0x14)) >> 1) & 1;
+    char bit2 = (*((unsigned*)((char*)p + 0x14)) >> 2) & 1;
     bool any = !(bit0 == 0 && bit1 == 0 && bit2 == 0);
     unsigned u = *(unsigned*)((char*)p + 0x10);
-    if (*(int*)((char*)p + 8) == 1) {
-        if (u == 0x56 && bit1 != 0 && bit0 == 0 && bit2 == 0)
-            return 1;
-    } else if (*(int*)((char*)p + 8) == 5) {
+    switch (*(int*)((char*)p + 8)) {
+    case 5:
         if ((u < 0x30 || u > 0x39) && !any)
             return 1;
+        break;
+    case 1:
+        if (u == 0x56 && bit1 != 0 && bit0 == 0 && bit2 == 0)
+            return 1;
+        break;
     }
     return 0;
 }
@@ -455,7 +462,7 @@ void EntryVec::DoInsertValue(Entry* pos, const Entry& v)
 {
     const Entry* pv = &v;
     if (mpEnd != mpCap) {
-        if (pos <= pv && pv < mpEnd)
+        if (pv >= pos && pv < mpEnd)
             ++pv;
         if (mpEnd != 0)
             mpEnd[0] = mpEnd[-1];
@@ -464,15 +471,17 @@ void EntryVec::DoInsertValue(Entry* pos, const Entry& v)
         ++mpEnd;
         return;
     }
-    int n = (int)(mpEnd - mpBegin);
-    int newCap = n == 0 ? 1 : n * 2;
-    Entry* newBuf = newCap ? (Entry*)::operator new((unsigned)newCap * sizeof(Entry)) : 0;
+    unsigned n = (unsigned)(mpEnd - mpBegin);
+    int newCap = n > 0 ? 2 * (int)n : 1;
+    Entry* newBuf = newCap ? (Entry*)AllocEntryBlock((unsigned)newCap * sizeof(Entry),
+                                                     (const char*)g_13f09b4, 0, 0,
+                                                     (const char*)g_13ebb38, 0xd1) : 0;
     Entry* p = (Entry*)CopyEntries(mpBegin, pos, newBuf);
-    if (p != 0)
+    if (mpBegin != pos)
         *p = *pv;
     Entry* newEnd = (Entry*)CopyEntries(pos, mpEnd, p + 1);
     if (mpBegin != 0 && mpBegin != mpBuf)
-        ::operator delete(mpBegin);
+    EA_Free(mpBegin);
     mpEnd = newEnd;
     mpCap = newBuf + newCap;
     mpBegin = newBuf;

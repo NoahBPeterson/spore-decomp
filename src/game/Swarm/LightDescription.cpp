@@ -448,30 +448,30 @@ void cCameraLifeCommand::Execute(void* args)
 	float f = (*(float(__thiscall**)(void*, int))(*(char**)mpHost + 0x98))(mpHost, *v);
 	d->mf10 = f;
 
-	if (((int(__thiscall*)(void*, const char*))EA_ArgScript_HasFlag)(args, "single") != 0) {
+	if (((char(__thiscall*)(void*, const char*))EA_ArgScript_HasFlag)(args, "single") != 0) {
 		d->mw14 = 1;
 		return;
 	}
 
 	int count;
-	int* p = (int*)((void*(__thiscall*)(void*, const char*, int*, int, int))EA_ArgScript_OptionArguments)(args, "loop", &count, 0, 1);
+	int* p = (int*)((void*(__thiscall*)(void*, const char*, int*, u32, u32))EA_ArgScript_OptionArguments)(args, "loop", &count, 0, 1);
 	if (p != 0) {
-		if (count <= 0) {
-			d->mw14 = 0;
+		if (count > 0) {
+			d->mw14 = (*(u16(__thiscall**)(void*, int))(*(char**)mpHost + 0xa0))(mpHost, *p);
 			return;
 		}
-	} else {
-		p = (int*)((void*(__thiscall*)(void*, const char*, int*, int, int))EA_ArgScript_OptionArguments)(args, "sustain", &count, 0, 1);
-		if (p == 0)
-			return;
-		d->mFlags |= 8;
-		if (count <= 0) {
-			d->mw14 = 1;
-			return;
-		}
+		d->mw14 = 0;
+		return;
 	}
-
-	d->mw14 = (*(u16(__thiscall**)(void*, int))(*(char**)mpHost + 0xa0))(mpHost, *p);
+	p = (int*)((void*(__thiscall*)(void*, const char*, int*, u32, u32))EA_ArgScript_OptionArguments)(args, "sustain", &count, 0, 1);
+	if (p == 0)
+		return;
+	d->mFlags |= 8;
+	if (count > 0) {
+		d->mw14 = (*(u16(__thiscall**)(void*, int))(*(char**)mpHost + 0xa0))(mpHost, *p);
+		return;
+	}
+	d->mw14 = 1;
 }
 
 // 0x00a987c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a987c0/s00a987c0_lifted.cpp
@@ -654,13 +654,18 @@ LightEffectSub& LightEffectSub::copy_construct(const LightEffectSub& src)
 
     v2c.reserve((int)(src.v2c.mpEnd - src.v2c.mpBegin), src.v2c.mpName);
     {
-        float* r = v2c.insert_end(src.v2c.mpBegin, (unsigned int)(src.v2c.mpEnd - src.v2c.mpBegin));
-        v2c.mpEnd = r;
+        float* b = src.v2c.mpBegin;
+        float* e = src.v2c.mpEnd;
+        unsigned n = (unsigned)(e - b);
+        v2c.mpEnd = (float*)memcpy(v2c.mpBegin, b, n) + n;
     }
     v40.reserve((int)(src.v40.mpEnd - src.v40.mpBegin), src.v40.mpName);
     {
-        float* r = v40.insert_end(src.v40.mpBegin, (unsigned int)(src.v40.mpEnd - src.v40.mpBegin));
-        v40.mpEnd = r;
+        float* b = src.v40.mpBegin;
+        float* e = src.v40.mpEnd;
+        unsigned n = (unsigned)(e - b);
+        float* r = (float*)memcpy(v40.mpBegin, b, n);
+        v40.mpEnd = r + n;
     }
     f54 = src.f54;
     return *this;

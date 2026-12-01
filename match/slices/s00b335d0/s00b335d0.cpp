@@ -21,8 +21,8 @@ void* __cdecl   FUN_00b3d340();
 void* __cdecl   FUN_00b3d2a0();                       // SP::StarManager
 void* __cdecl   SP_ObjectTemplateDB();
 void* __cdecl   SP_PlanetModel();
-void  __cdecl   Fn436ce0(float* out, int x);
-void* __cdecl   Fn449c20(float* out);                 // SP::normalized_safe
+void* __cdecl   Fn436ce0(float* out, int x);
+void* __cdecl   Fn449c20(float* out, int x);          // SP::normalized_safe
 float __fastcall FUN_00c887c0(int value);
 
 struct TFn0  { void  f(); };                          // 0x00b28c20
@@ -219,12 +219,26 @@ void __cdecl FUN_00b338f0()
 // ---------------------------------------------------------------------------
 // 0x00b34280 -- terrain height / water height query with optional normal.
 // ---------------------------------------------------------------------------
-struct TerrainMap {
-    char  mPad[0x34];
-    float m34;                        // +0x34
-    float m38;                        // +0x38
-    float m3c;                        // +0x3c
+typedef struct S0_v6 { float x; float y; float z; } S0_v6;
+
+struct S0_vt;
+struct S0_vt {
+    void* v0;                            // +0x00
+    void* v1;                            // +0x04
+    void* v2;                            // +0x08
+    void* v3;                            // +0x0c
 };
+
+struct S0_v3 {
+    char pad[0x34];
+    float m34;                           // +0x34
+    float m38;                           // +0x38
+    float m3c;                           // +0x3c
+    S0_v6* GetNormalAt(S0_v6* out, int x);  // 0x00f92c20
+    float  GetHeightAt(int x);           // 0x00f927c0
+};
+
+typedef void* (__thiscall* S0_Gf)(void*);
 
 // @ 0x00b34280
 float __cdecl FUN_00b34280(int, int, int x, float* out, char useWater, char waterOnly)
@@ -235,34 +249,28 @@ float __cdecl FUN_00b34280(int, int, int x, float* out, char useWater, char wate
     int* tm = *(int**)(pm + 0x24);
     if (tm == 0)
         return 0.0f;
-    typedef void* (__thiscall* Fn)(void*);
-    TerrainMap* map = (TerrainMap*)(*(Fn)(*(char**)tm + 0x0c))(tm);
+    S0_v3* map = (S0_v3*)((S0_Gf)(*(void***)tm)[3])(tm);
     if (waterOnly)
         return map->m3c * map->m38 + map->m34;
 
-    float h = ((TFnH*)map)->f(x);
+    float h = map->GetHeightAt(x);
     if (useWater) {
         float w = map->m3c * map->m38 + map->m34;
         if (w >= h) {
             h = w;
             if (out != 0) {
-                float v[3];
-                Fn436ce0(v, x);
-                memcpy(out, v, 12);
+                S0_v6 v;
+                S0_v6* r = (S0_v6*)Fn436ce0(&v.x, x);
+                memcpy(out, r, sizeof(S0_v6));
             }
             return h;
         }
     }
     if (out != 0) {
-        if (*(char*)(pm + 0xf0) != 0) {
-            float v[3];
-            void* r = Fn449c20(v);
-            memcpy(out, r, 12);
-        } else {
-            float v[3];
-            void* r = ((TFnN*)map)->f(v);
-            memcpy(out, r, 12);
-        }
+        S0_v6 v;
+        S0_v6* r = (*(char*)(pm + 0xf0) != 0) ? (S0_v6*)Fn449c20(&v.x, x)
+                                             : map->GetNormalAt(&v, x);
+        memcpy(out, r, sizeof(S0_v6));
     }
     return h;
 }

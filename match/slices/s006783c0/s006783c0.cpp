@@ -100,22 +100,24 @@ Thunk4* Thunk4::Init(int a, int b, int c, int d) {
     char* t = (char*)this;
     *(int*)(t + 4) = a;
     *(int*)(t + 8) = b;
+    float neg = -1.0f;
     *(int*)(t + 0xc) = c;
     *(int*)(t + 0x10) = d;
     char* base = t + 0x2c;
+    char* slots = base - -0x80;
+    unsigned short* inl;
+    inl = (unsigned short*)(t + 0xec);
     *(char**)(t + 0x24) = base;
     *(char**)(t + 0x18) = base;
     *(char**)(t + 0x14) = base;
-    *(char**)(t + 0x1c) = t + 0xac;
+    *(char**)(t + 0x1c) = slots;
     *(int*)(t + 0xac) = 0;
     *(int*)(t + 0xb0) = 0;
     *(int*)(t + 0xb4) = 0;
     *(int*)(t + 0xb8) = 0;
-    float neg = -1.0f;
     *(float*)(t + 0xbc) = neg;
     *(float*)(t + 0xc0) = neg;
     *(float*)(t + 0xc4) = 0.0f;
-    unsigned short* inl = (unsigned short*)(t + 0xec);
     *(unsigned short**)(t + 0xe8) = inl;
     *(unsigned short**)(t + 0xe0) = inl + 0x20;
     *(unsigned short**)(t + 0xdc) = inl;
@@ -127,25 +129,25 @@ Thunk4* Thunk4::Init(int a, int b, int c, int d) {
 // ---- 0x00679120 : destroy all sub-objects (complete, non-matching) ---
 // @ 0x00679120
 void __fastcall FUN_00679120(char* p) {
-    char* i = *(char**)(p + 8);
     char* end = *(char**)(p + 0x10);
     char* blockBase = *(char**)(p + 0x14);
+    char* i = *(char**)(p + 8);
     if (i != *(char**)(p + 0x18)) {
         do {
             FUN_00678f70(i);
             i += 0x134;
             if (i == end) {
-                char* nb = *(char**)(blockBase + 4);
                 blockBase += 4;
+                char* nb = *(char**)(blockBase);
                 i = nb;
                 end = nb + 0x4d0;
             }
         } while (i != *(char**)(p + 0x18));
     }
     if (*(void**)p != 0) {
-        char* q = *(char**)(p + 0x24);
+        char* q = *(char**)(p + 0x24) + 4;
         char* j = *(char**)(p + 0x14);
-        while (j < q + 4) {
+        while (j < q) {
             if (*(void**)j) DeleteObj(*(void**)j);
             j += 4;
         }
@@ -180,13 +182,14 @@ extern int* FUN_006782c0(void* dst, void* src, void* end);
 extern void FUN_00829110(void* out, void* a, void* b, void* c, void* d);
 struct RefVec {
     int* mpBegin; int* mpEnd; int* mpCapacity; char pad[4]; int* mpInline;
-    void Assign(int* first, int* last);
+    void Assign(int* first, int* last, int* extra);
 };
 // @ 0x00679340
-void RefVec::Assign(int* first, int* last) {
+void RefVec::Assign(int* first, int* last, int* extra) {
     int* begin = mpBegin;
     unsigned n = ((char*)last - (char*)first) >> 2;
-    unsigned cap = ((char*)mpCapacity - (char*)begin) >> 2;
+    int* capEnd = mpCapacity;
+    unsigned cap = ((char*)capEnd - (char*)begin) >> 2;
     if (n > cap) {
         int* nb = FUN_00679020(n, first, last);
         FUN_00b007f0(mpBegin, mpEnd);
@@ -269,7 +272,8 @@ void* __fastcall FUN_00679520(char* p) {
 void __stdcall FUN_006783c0(char* p) {
     void* other = *(void**)(p + 0xb0);
     void* target = *(void**)(p + 0xb4);
-    if (*(int*)(p + 0xac) == 0 || target == 0) return;
+    if (*(int*)(p + 0xac) == 0) return;
+    if (target == 0) return;
 
     void* win = FUN_00816ca0();
     AnchorWindowToWindow(win, target, 0x300, 0);

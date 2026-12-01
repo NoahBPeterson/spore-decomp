@@ -5,3 +5,6 @@ slices/s00a576c0/s00a576c0.cpp  ?CollReadNew@Eapd@Audio@EA@@YAPAUCollObject@123@
 slices/s00a576c0/s00a576c0.cpp  ?LookupIndex@CollRecv@Eapd@Audio@EA@@QAE_NUCollKey@234@HPAX@Z  00a57be0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a576c0/s00a576c0.cpp  ?Find@CollTable@Eapd@Audio@EA@@QAEPAUCollNode@234@PAU5234@0I@Z  00a579d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a576c0/s00a576c0.cpp  ?PdSymbol_@Eapd@Audio@EA@@YAXPAXII@Z  00a580d0  /O2 /MD /Gy /EHsc /TP
+slices/s00a576c0/s00a576c0.cpp  ?PdNth@Eapd@Audio@EA@@YAXPAXUt_symbol@123@H0@Z  00a58260  /O2 /MD /Gy /EHsc /TP
+slices/s00a576c0/s00a576c0.cpp  ?DoInt@Eapd@Audio@EA@@YAXPAXUt_symbol@123@H0@Z  00a57ea0  /O2 /MD /Gy /EHsc /TP
+slices/s00a576c0/s00a576c0.cpp  ?PdFloat_@Eapd@Audio@EA@@YAXPAXM@Z  00a58040  /O2 /MD /Gy /EHsc /TP /arch:SSE

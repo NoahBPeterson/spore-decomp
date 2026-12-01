@@ -1489,14 +1489,21 @@ bool IsCityVehicleSpecialtyMismatch()
     void *city = *(void **)((u8 *)civ + 0x44c);
     i32 spec = ((i32 (__thiscall *)(void *))FUN_00bd81d0)(city);
     i32 cur = *(i32 *)((u8 *)city + 0x29c);
-    if ((cur == 0 && spec != 0)
-        || (cur == 1 && spec != cur)
-        || (cur == 2 && spec != cur)) {
-        FUN_00bd91e0(city);
-        return true;
+    bool hasSpecialty;
+    if (cur == 0) {
+        hasSpecialty = spec != 0;
+    } else if (cur == 1 || cur == 2) {
+        hasSpecialty = spec != cur;
+    } else {
+        hasSpecialty = false;
     }
-    return false;
+    if (!hasSpecialty) {
+        return false;
+    }
+    FUN_00bd91e0(city);
+    return true;
 }
+
 
 // @ 0x00cf7920
 void FUN_00cf7920()
@@ -2189,42 +2196,43 @@ char __fastcall FUN_00cfa0c0(void* self)
 }
 
 // @ 0x00cfa120
-int __fastcall FUN_00cfa120(void* self)
+bool __fastcall FUN_00cfa120(void* self)
 {
     Noun* nm = (Noun*)SP_NounManager();
     Civ* civ = nm->GetPlayerCivilization();
     int thr = *(int*)((char*)civ + 0x4bc);
-    if (civ->RefAtB0() <= thr)
-        return 0;
-
-    int* local = 0;
-    int* eff = (int*)SP_EffectsManager();
-    if (local) {
-        int* t = local;
-        local = 0;
-        ((TFnV)VTFN(t, 1))(t);
-    }
-    (*(TFnPUP)VTFN(eff, 0x2c / 4))(eff, 0x9abfe031, 0, (void*)&local);    if (local) {
-        int* lp = local;
-        ((TFnVI)VTFN(lp, 2))(lp, 0);
-    }
-    char result = 1;
-    if (*(int*)((char*)*(void**)((char*)self + 0xec) + 0x64) != 0) {
-        if (CivFlag(civ, 0x36213c6a) || CivFlag(civ, 0x81299805) || CivFlag(civ, 0xfc716a94)) {
-            *(char*)((char*)self + 0x125) = 1;
-        } else if (CivFlag(civ, 0x008226d0) || CivFlag(civ, 0xfd05ab6d) || CivFlag(civ, 0x08a91f1e)) {
-            *(char*)((char*)self + 0x124) = 1;
-        } else if (CivFlag(civ, 0x2cdbd6a1) || CivFlag(civ, 0x4a78672c) || CivFlag(civ, 0x3221e759)) {
-            *(char*)((char*)self + 0x123) = 1;
-        } else if (CivFlag(civ, 0x0756d422) || CivFlag(civ, 0x045cdf1a) || CivFlag(civ, 0xc0617b2f)) {
-            *(char*)((char*)self + 0x122) = 1;
+    if (civ->RefAtB0() > thr) {
+        int* local = 0;
+        int* eff = (int*)SP_EffectsManager();
+        if (local) {
+            int* t = local;
+            local = 0;
+            ((TFnV)VTFN(t, 1))(t);
         }
+        (*(TFnPUP)VTFN(eff, 0x2c / 4))(eff, 0x9abfe031, 0, (void*)&local);
+        if (local) {
+            int* lp = local;
+            ((TFnVI)VTFN(lp, 2))(lp, 0);
+        }
+        bool result = true;
+        if (*(int*)((char*)*(void**)((char*)self + 0xec) + 0x64) != 0) {
+            if (CivFlag(civ, 0x36213c6a) || CivFlag(civ, 0x81299805) || CivFlag(civ, 0xfc716a94)) {
+                *(char*)((char*)self + 0x125) = 1;
+            } else if (CivFlag(civ, 0x008226d0) || CivFlag(civ, 0xfd05ab6d) || CivFlag(civ, 0x08a91f1e)) {
+                *(char*)((char*)self + 0x124) = 1;
+            } else if (CivFlag(civ, 0x2cdbd6a1) || CivFlag(civ, 0x4a78672c) || CivFlag(civ, 0x3221e759)) {
+                *(char*)((char*)self + 0x123) = 1;
+            } else if (CivFlag(civ, 0x0756d422) || CivFlag(civ, 0x045cdf1a) || CivFlag(civ, 0xc0617b2f)) {
+                *(char*)((char*)self + 0x122) = 1;
+            }
+        }
+        if (local) {
+            int* lp = local;
+            ((TFnV)VTFN(lp, 1))(lp);
+        }
+        return result;
     }
-    if (local) {
-        int* lp = local;
-        ((TFnV)VTFN(lp, 1))(lp);
-    }
-    return result;
+    return false;
 }
 
 // @ 0x00cfa360

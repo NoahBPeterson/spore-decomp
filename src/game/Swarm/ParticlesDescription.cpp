@@ -836,28 +836,51 @@ float g_piOver180 = 0.017453292f;    // 0x01679348
 float g_timeScale = 1.0f;            // 0x016792c0
 float g_sinTable[32];                // 0x01677840 (16-entry sin/cos pairs)
 float g_defaultGravity[3] = {0.0f, 0.0f, -1.0f};  // 0x016792c4
+// eastl::SimpleVector<float>: three pointers, clear() drops the whole range.
+struct FloatVec {
+  float* mpBegin;
+  float* mpEnd;
+  float* mpCapacity;
+
+  void DoInsertValue(float* end, const float& v);
+
+  void clear()
+  {
+    float* begin = mpBegin;
+    float* end   = mpEnd;
+    SP::BitDoInsertFloat(begin, end, 0);
+    int n = (int)end - (int)begin;
+    mpEnd += -(n >> 2);
+  }
+  void push_back(const float& v)
+  {
+    float* end = mpEnd;
+    if (end < mpCapacity) {
+      mpEnd = end + 1;
+      if (end) *end = v;
+    } else {
+      DoInsertValue(end, v);
+    }
+  }
+};
+
 struct Desc {
   uint8_t p[0x280];
 
   template <class T> T& at(unsigned off) { return *(T*)(p + off); }
-  SP::SimpleVector<float>* vec(unsigned off) { return (SP::SimpleVector<float>*)(p + off); }
+  FloatVec* vec(unsigned off) { return (FloatVec*)(p + off); }
 
-  // eastl/SimpleVector<float> push_back: end at endOff, capacity at capOff.
+  // eastl/SimpleVector<float> push_back through the vector whose mpEnd is at endOff.
   void pushFloat(unsigned endOff, unsigned capOff, float v)
   {
     (void)capOff;
-    ((SP::SimpleVector<float>*)(p + endOff - 4))->push_back(v);
+    ((FloatVec*)(p + endOff - 4))->push_back(v);
   }
-  // Clear the float vector at [off,off+8): eastl::vector<bool>::DoInsertValue(
-  // begin,end,0) followed by mpEnd = begin.
+  // Clear the float vector at [off,off+0xc): eastl DoInsertValue(begin,end,0) then mpEnd = begin.
   void clearFloat(unsigned off)
   {
-    SP::SimpleVector<float>* v = (SP::SimpleVector<float>*)(p + off);
-    float* begin = v->mpBegin;
-    float* end   = v->mpEnd;
-    SP::BitDoInsertFloat(begin, end, 0);
-    int n = (int)end - (int)begin;      // byte difference
-    v->mpEnd += -(n >> 2);              // == begin
+    FloatVec* v = (FloatVec*)(p + off);
+    v->clear();
   }
 };
 struct cCommand {
@@ -1601,10 +1624,12 @@ void cParticleFramesCommand::Execute(cArguments_s00aa_3a30& args)
     else
         mState->mOverrideSet = 0;
 
-    if (args.HasFlag("acceptComposite"))
-        mState->mFlags |= 0x400000u;
+    bool composite = args.HasFlag("acceptComposite");
+    unsigned* flags = &mState->mFlags;
+    if (composite)
+        *flags |= 0x400000u;
     else
-        mState->mFlags &= ~0x400000u;
+        *flags &= ~0x400000u;
 }
 #undef cParticleFramesCommand
 
@@ -1926,8 +1951,10 @@ void cCommand::cParticleSizeExecute(EA::ArgScript::cArguments_s00aa_5940* args)
 
   d->clearFloat(0x90);
 
-  for (int i = 0; i < count; ++i)
-    d->vec(0x90)->push_back(mEval->Evaluate(main[i]));
+  for (int i = 0; i < count; ++i) {
+    float value = mEval->Evaluate(main[i]);
+    d->vec(0x90)->push_back(value);
+  }
 
   const char** opt = args->OptionArguments("vary", 1);
   if (opt)
@@ -1943,8 +1970,10 @@ void cCommand::cParticleAspectExecute(EA::ArgScript::cArguments_s00aa_5940* args
 
   d->clearFloat(0xa8);
 
-  for (int i = 0; i < count; ++i)
-    d->pushFloat(0xac, 0xb0, mEval->Evaluate(main[i]));
+  for (int i = 0; i < count; ++i) {
+    float value = mEval->Evaluate(main[i]);
+    d->vec(0xa8)->push_back(value);
+  }
 
   const char** opt = args->OptionArguments("vary", 1);
   if (opt)
@@ -1960,8 +1989,10 @@ void cCommand::cParticleRotateExecute(EA::ArgScript::cArguments_s00aa_5940* args
 
   d->clearFloat(0xc0);
 
-  for (int i = 0; i < count; ++i)
-    d->pushFloat(0xc4, 0xc8, mEval->Evaluate(main[i]));
+  for (int i = 0; i < count; ++i) {
+    float value = mEval->Evaluate(main[i]);
+    d->vec(0xc0)->push_back(value);
+  }
 
   const char** opt = args->OptionArguments("vary", 1);
   if (opt)
@@ -2365,48 +2396,87 @@ Self* Self::FUN_00aa7470(const Self* o)
     return this;
 }
 
+
+// ---- 0x58-byte surface element (see match/slices/s00a86b30) -----------------
+struct ElemTail2 {
+    int a, b, c, d, e, f;
+};
+struct Elem2 {
+    void* p0;
+    int   pad4;
+    void* p8;
+    void* pc;
+    float f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34;
+    void* p38;
+    void* p3c;
+    ElemTail2 tail;
+};
+extern "C" Elem2* __cdecl CopyRange3(Elem2* first, Elem2* last, Elem2* dst);   // 0x00a87470
+struct FreeRangeOps {
+    void FreeRange(Elem2* first, Elem2* last);                                     // 0x00a87300
+};
+// local surface-options block (0x58 bytes) built on the stack by the surface command
+struct SurfaceBlock {
+    unsigned flags;
+    unsigned dead04;
+    unsigned shape;
+    unsigned kind;
+    float bounce;
+    float frameBounce;
+    float slide;
+    float radius;
+    float death;
+    float scout;
+    float vertical;
+    float killHeight;
+    float heightRange;
+    float lifetime;
+    unsigned surfaceOffset;
+    unsigned surfaceStrength;
+    unsigned offsetX;
+    unsigned offsetY;
+    unsigned effect;
+    unsigned dead4c;
+    unsigned dead50;
+    unsigned dead54;
+    unsigned dead58;
+};
 // @ 0x00aa7910
 void Self::FUN_00aa7910(void* args)
 {
     char* s = raw;
     CArgs* ca = (CArgs*)args;
-
-    // local surface-options block (0x58 bytes)
-    union { unsigned int u; float f; } cvt;
-    unsigned int opts[0x58 / 4];
-    opts[0x00/4] = 0;
-    opts[0x08/4] = 0xffffffffu;
-    opts[0x0c/4] = 0xffffffffu;
-    cvt.f = 1.0f; opts[0x10/4] = cvt.u;
-    opts[0x14/4] = cvt.u;
-    opts[0x18/4] = 0;
-    opts[0x1c/4] = 0;
-    opts[0x20/4] = 0;
-    opts[0x24/4] = cvt.u;
-    opts[0x28/4] = 0;
-    opts[0x2c/4] = 0;
-    opts[0x30/4] = 0;
-    cvt.u = 0xce6e6b28u; opts[0x34/4] = cvt.u;
-    opts[0x38/4] = 0xffffffffu;
-    opts[0x3c/4] = 0xffffffffu;
-    opts[0x40/4] = 0;
-    opts[0x44/4] = 0;
-    opts[0x48/4] = 0;
-
     void* mainArgs = ca->MainArguments(1);
+    SurfaceBlock opts;
+    opts.flags = 0;
+    opts.shape = 0xffffffffu;
+    opts.kind = 0xffffffffu;
+    opts.bounce = 1.0f;
+    opts.frameBounce = 1.0f;
+    opts.slide = 0.0f;
+    opts.radius = 0.0f;
+    opts.death = 0.0f;
+    opts.scout = 1.0f;
+    opts.vertical = 0.0f;
+    opts.killHeight = 0.0f;
+    opts.heightRange = 0.0f;
+    opts.lifetime = -1.0e8f;
+    opts.surfaceOffset = 1.0f;
+    opts.surfaceStrength = 1.0f;
+    opts.offsetX = 0;
+    opts.offsetY = 0;
+    opts.effect = 0;
 
     if (ca->HasFlag(DAT_014119cc) != 0) {
         char* iv = *(char**)(s + 0xc);
-        int end   = *(int*)(iv + 0x1b8);
-        int begin = *(int*)(iv + 0x1b4);
-        int r = FUN_00a87470(end, end, begin);
-        ((XOp*)(iv + 0x1b4))->FUN_00a87300(r, *(int*)(iv + 0x1b8));
-        int diff = end - begin;
-        int q = diff / 0x58;
-        *(int*)(iv + 0x1b8) += q * 0x58;
+        Elem2* e = *(Elem2**)(iv + 0x1b8);
+        Elem2* b = *(Elem2**)(iv + 0x1b4);
+        Elem2* r = CopyRange3(e, e, b);
+        ((FreeRangeOps*)(iv + 0x1b4))->FreeRange(b, *(Elem2**)(iv + 0x1b8));
+        *(Elem2**)(iv + 0x1b8) += e - b;
     }
 
-    FUN_00a7d280(*(void**)mainArgs, args, opts, *(void**)(*(char**)(s + 0xc) + 0x278));
+    FUN_00a7d280(*(void**)mainArgs, args, (void*)&opts, *(void**)(*(char**)(s + 0xc) + 0x278));
 
     {
         char* iv = *(char**)(s + 0xc);
@@ -2415,15 +2485,15 @@ void Self::FUN_00aa7910(void* args)
         if ((unsigned)e < (unsigned)cap) {
             *(int*)(iv + 0x1b8) = e + 0x58;
             if (e != 0)
-                ((XOp*)e)->FUN_00a87280(opts);
+                ((XOp*)e)->FUN_00a87280((const void*)&opts);
         } else {
-            ((XOp*)(iv + 0x1b4))->FUN_00a87d20((void*)e, opts);
+            ((XOp*)(iv + 0x1b4))->FUN_00a87d20((void*)e, (const void*)&opts);
         }
         *(unsigned int*)(iv + 0x10) |= 0x1000u;
     }
 
     {
-        int p = (int)opts[0x40/4];
+        int p = (int)opts.offsetX;
         if (p != 0 && *(int*)(p - 4) != 0)
             operator_delete__((void*)p);
     }

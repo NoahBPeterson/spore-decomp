@@ -319,7 +319,9 @@ struct RBTree {
     void Find(RBNode** out, const int* key);   // eastl::rbtree::find (0xe39fb0)
 };
 struct InNode  { RBNode b; int f10; int f14; int f18; };
-struct OutNode { RBNode b; int f10; int f14; RBTree inner; };
+struct OutValue { int f14; RBTree inner; };   // an OutNode's value part (+0x14)
+struct OutNode { RBNode b; int f10; int f14; RBTree inner;
+    OutValue* Value() { return (OutValue*)((char*)this + 0x14); } };
 struct Iter    { struct SparseMatrix* mat; OutNode* node; int* cur; Iter() {} Iter(SparseMatrix* m, OutNode* n, int* c) : mat(m), node(n), cur(c) {} };
 struct SparseMatrix {
     RBTree t;
@@ -371,7 +373,6 @@ static inline void* AsDrawable(void* d) { return d ? VCALL1(void*, d, 0xc, 0x6ec
 void* __cdecl WinScrollbar_CreateDef(int orientation, int a, int w, int h);   // 0x9839b0
 struct AutoRefCount { void* p; void Assign(void* v); };                         // 0xb5f950
 void* __cdecl interface_cast_IDrawable(void* ref);                              // 0x972db0
-struct OutValue { int f14; RBTree inner; };   // OutNode value part (+0x14)
 struct RBIter { RBNode* mpNode; void Inc() { mpNode = RBTreeIncrement(mpNode); } };
 struct ColIterA { SparseMatrix* mat; RBIter out; int* cur; ColIterA& operator++(); };
 struct ColIterB { SparseMatrix* mat; RBIter out; RBIter in;  ColIterB& operator++(); };
@@ -554,6 +555,7 @@ static inline KeyNode* FindKey(RBTree_s0097_7e50* t, int key)
 struct FmtOuter { RBNode b; int f10; int pad14; RBTree_s0097_7e50 inner; };
 struct FmtInner { RBNode b; int f10; int pad14; CellFormatExtra v; };
 struct WinGridView {
+    void InvalidateView() { VCALL0_s0097_7e50(void, (char*)this - 0x208, 0x90); }             // window 0x90
     void* vptr;                                  // +0
     uint32_t pad04[(0xb4 - 4) / 4];
     SparseMatrixFmt   mColFormats;               // +0xb4
@@ -5535,6 +5537,7 @@ RBNode* RBTree_s0097_3dd0::CreateNodeCopy(const RBNode* src, RBNode* parent)
 // @ 0x00972e90
 void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExtend)
 {
+    bool ext = (bExtend & 1) != 0;
     struct { int col, row; } cur = {0, 0};   // CellCoordinates: msg.pCur points at both
     int vis[4] = {0, 0, 0, 0};
     void* view = (char*)this + 0x20c;
@@ -5556,28 +5559,30 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExte
         break;
     case 0x27: {
         int t = FLD(int, this, 0x264);
-        unsigned bit = 0;
-        if ((t != -1 && t != 0) || !(FLD(unsigned, this, 0x210) & 0x8000)) {
-            bit = FLD(unsigned, this, 0x210) & 0x8000;
-            if (!bit) t = vis[2] + 1;
-            if (cur.col >= t - 1) {
-                if (bit) return;
-                break;
-            }
+        if ((t == -1 || t == 0) && (FLD(unsigned, this, 0x210) & 0x8000)) {
+            cur.col++;
+            break;
+        }
+        unsigned bit = FLD(unsigned, this, 0x210) & 0x8000;
+        if (!bit) t = vis[2] + 1;
+        if (cur.col >= t - 1) {
+            if (bit) return;
+            break;
         }
         cur.col++;
         break;
     }
     case 0x28: {
         int t = FLD(int, this, 0x268);
-        unsigned bit = 0;
-        if ((t != -1 && t != 0) || !(FLD(unsigned, this, 0x210) & 0x10000)) {
-            bit = FLD(unsigned, this, 0x210) & 0x10000;
-            if (!bit) t = vis[3] + 1;
-            if (cur.row >= t - 1) {
-                if (bit) return;
-                break;
-            }
+        if ((t == -1 || t == 0) && (FLD(unsigned, this, 0x210) & 0x10000)) {
+            cur.row++;
+            break;
+        }
+        unsigned bit = FLD(unsigned, this, 0x210) & 0x10000;
+        if (!bit) t = vis[3] + 1;
+        if (cur.row >= t - 1) {
+            if (bit) return;
+            break;
         }
         cur.row++;
         break;
@@ -5585,7 +5590,7 @@ void EA::UTFWinControls::WinGrid::DoArrowKey(unsigned int vk, unsigned int bExte
     default:
         return;
     }
-    if (sel->right != sel && !bExtend) ((ListHead*)sel)->Clear();
+    if (sel->right != sel && !ext) ((ListHead*)sel)->Clear();
     VCALL3(void, view, 0xac, cur.col, cur.row, 1);
     Msg msg;
     msg.id = 0x9a1552d2;
@@ -5803,28 +5808,31 @@ void SparseMatrix::RowEnd(Iter* ret, int key)
 }
 
 // @ 0x00973800
-bool SparseMatrix::GetMinMaxUsedRowForCol(int key, int* pMin, int* pMax)
+bool SparseMatrix::GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax)
 {
     *pMin = 0x7fffffff;
     *pMax = 0x80000000;
     bool r = false;
-    for (OutNode* n = Begin(); n != End(); n = (OutNode*)RBTreeIncrement(&n->b)) {
-        if (InnerFind(&n->inner, key) != (InNode*)&n->inner.anchor) {
+    OutNode* n = Begin();
+    if (n == End())
+        return r;
+    do {
+        if (InnerFind(&n->inner, col) != (InNode*)&n->inner.anchor) {
             *pMin = n->f14;
             *pMax = n->f14;
             r = true;
-            // reverse_iterator walk: each dereference decrements a copy of the base, ++ decrements the base
-            for (OutNode* base = End(); base != Begin(); base = (OutNode*)RBTreeDecrement(&base->b)) {
-                OutNode* m = (OutNode*)RBTreeDecrement(&base->b);
-                if (InnerFind(&m->inner, key) != (InNode*)&m->inner.anchor) {
-                    *pMax = m->f14;
+            for (OutNode* it = End(); it != Begin(); it = (OutNode*)RBTreeDecrement(&it->b)) {
+                OutValue* v = ((OutNode*)RBTreeDecrement(&it->b))->Value();
+                if (InnerFind(&v->inner, col) != (InNode*)&v->inner.anchor) {
+                    *pMax = v->f14;
                     return true;
                 }
             }
-            return true;
+            return r;
         }
-    }
-    return r;
+        n = (OutNode*)RBTreeIncrement(&n->b);
+    } while (n != End());
+    return false;
 }
 
 // @ 0x00973930
@@ -6984,6 +6992,8 @@ void MergeSortWork(int* first, int* last, int* buf, SortPack ctx)
         MergeSortWork(first, q, buf, ctx);
         MergeSortWork(q, mid, buf + quarter, ctx);
         MergeRuns(first, q, q, mid, buf, ctx);
+    } else {
+        buf[0] = *first;
     }
 
     if (n - half > 1) {
@@ -7228,7 +7238,7 @@ bool CellsMatrix::RemoveRow(int start, int count)
 // @ 0x00976a40
 bool CellsMatrix::RemoveCol(int start, int count)
 {
-    if (anchor.parent == 0)
+    if (anchor.left == &anchor)
         return true;
 
     EA::UTFWinControls::RBN* rn = anchor.left;
@@ -8132,9 +8142,8 @@ bool WinGrid_s0097_9bc0::CopyCellData(int srcCol, int srcRow, int dstCol, int ds
 }
 
 // @ 0x00979db0
-float WinGrid_s0097_9bc0::GetColumnWidthInternal(int colArg)
+float WinGrid_s0097_9bc0::GetColumnWidthInternal(int col)
 {
-    int col = colArg;
     CellFormatExtra_s0097_9bc0* fmt;
     float best;
     if (mColFormats.GetCellPtr(col, 0, (void***)&fmt)) {
@@ -8148,16 +8157,16 @@ float WinGrid_s0097_9bc0::GetColumnWidthInternal(int colArg)
     best = mnColumnGridThickness;
     int count = mCells.GetCountForKey(col);
     if (count != 0) {
-        int* cells = (int*)NEW_GA(count * 0xc);
+        CellEntry* cells = new ("UTFWin/Grid", 0, 0, 0, 0) CellEntry[count];
         if (cells) {
-            count = mCells.GetCellsInRange(col, col, 0x80000000, 0x7fffffff, cells);
+            count = mCells.GetCellsInRange(col, col, 0x80000000, 0x7fffffff, (int*)cells);
             if (count > 0) {
-                int* it = cells + 1;
+                CellEntry* it = cells;
                 do {
-                    float w = CalculateCellWidth(it[-1], it[0], (void*)it[1]);
+                    float w = CalculateCellWidth(it->col, it->row, it->cell);
                     if (!(best >= w))
                         best = w;
-                    it += 3;
+                    ++it;
                 } while (--count);
             }
             EAOperatorDelete(cells);

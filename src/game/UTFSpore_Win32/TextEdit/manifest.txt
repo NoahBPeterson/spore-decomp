@@ -40,3 +40,4 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?F98A370@IWinTextEdit_s0098_9870@UTFWinControls@EA@@QAEXPB_WH@Z  0098a370  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?SnapIndex@WinTextEdit_s0098_9870@UTFWinControls@EA@@QAEIIPAH@Z  0098a430  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?SerUpdate@WinTextEdit_s0098_b910@UTFWinControls@EA@@QAEXXZ  0098c4b0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindLineEnd@WinTextEdit@UTFWinControls@EA@@QAEXI@Z  0098a9f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -36,6 +36,8 @@ extern "C" char g_146ad60[];
 #include <float.h>
 #include "SP/cActionCircle.h"
 #include "SP/cTribe.h"
+#include "nSPCreatureAnim/creature_body_static_data.h"
+#include "nSPCreatureAnim/creature_effect.h"
 #include <math.h>
 #include <string.h>
 #include "sse_helpers.h"
@@ -1637,16 +1639,15 @@ void  __cdecl FUN_00c0d3a0(void* pSelf);        // 0x00c0d3a0
 // @ 0x00c0de60
 void SP::cSPCreatureCitizen::SetGraspedEffectOffsets(nSPCreatureAnim::creature_body_static_data const * param_2, nSPCreatureAnim::creature_effect * param_3)
 {
-    int param_3_v = (int)param_3;
-    int param_2_v = (int)param_2;
-    char* edi = (char*)param_2_v + 0x150;
+    char* edi = (char*)param_2 + 0x150;
     if (!((F_b3050*)edi)->f(0x70737267, 0)) {
         if (!((F_b3050*)edi)->f(0x74756f6d, 0)) return;
     }
     float f1 = GF((char*)this + 0x124);
-    GF((char*)param_3_v + 0xc) = f1 * GF((char*)param_2_v + 0x330);
-    GF((char*)param_3_v + 0x10) = GF((char*)param_2_v + 0x334) * f1;
-    GF((char*)param_3_v + 0x14) = GF((char*)param_2_v + 0x338) * f1;
+    nSPCreatureAnim::creature_effect* pEffect = param_3;
+    pEffect->local_pos.x = GF((char*)param_2 + 0x330) * f1;
+    pEffect->local_pos.y = GF((char*)param_2 + 0x334) * f1;
+    pEffect->local_pos.z = GF((char*)param_2 + 0x338) * f1;
 }
 
 // @ 0x00c22530
@@ -2698,7 +2699,8 @@ u8 cCreatureBase_s00c2_3f80::FUN_00c24430()
     if (mpFieldf50)
     {
         void* p = (u8*)mpFieldf50 + 0x120;
-        return ((u8 (__thiscall*)(void*))VT(p)[0x58 / 4])(p) ? 1 : 0;
+        bool v = ((u8 (__thiscall*)(void*))VT(p)[0x58 / 4])(p) != 0;
+        return v ? 1 : 0;
     }
     if (mpFieldf54)
     {
@@ -3964,16 +3966,17 @@ cStarRecordVector& cStarRecordVector::CopyFrom(cStarRecordVector* pOther)
 {
     int32_t nCount = (int32_t)(((uint8_t*)pOther->mpEnd - (uint8_t*)pOther->mpBegin) / 0x18);
     void* pBuffer;
-    if (nCount == 0)
-        pBuffer = nullptr;
-    else
+    if (nCount != 0)
         pBuffer = operator_new(nCount * 0x18, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
+    else
+        pBuffer = nullptr;
 
     mpCapacity = (uint8_t*)pBuffer + nCount * 0x18;
     mpBegin = pBuffer;
     mpEnd = pBuffer;
-    CopyStarRecordRange(pOther, pOther->mpBegin, pOther->mpEnd, pBuffer, pOther);
-    mpEnd = pOther;
+    cStarRecordVector* pCursor = pOther;
+    CopyStarRecordRange(pCursor, pCursor->mpBegin, pCursor->mpEnd, pBuffer, pCursor);
+    mpEnd = pCursor;
     return *this;
 }
 

@@ -118,7 +118,7 @@ struct hkCollidableNode {
     hkCollidableNode* m_next;           // +0x0c
     int m_shapeKey;                     // +0x10
     uint32_t pad14;
-    char m_hasKey;                      // +0x18
+    bool m_hasKey;                      // +0x18
 };
 struct hkCollidableConfirmedEvent {
     hkCollidableNode* m_collidableA;        // +0x00
@@ -358,22 +358,20 @@ void cDebugBehavior::Update()
 
     float fGoal = mbBlendToEnabled == 0 ? 0.0f : 1.0f;
     mfBlend = (fGoal - mfBlend) * 0.5f + mfBlend;
-    if (0.001f <= mfBlend) {
-        if (0.999f < mfBlend) {
-            mfBlend = 1.0f;
-            mbBlendActive = 0;
-        }
-    } else {
+    if (mfBlend < 0.001f) {
         mfBlend = 0.0f;
+    } else if (0.999f < mfBlend) {
+        mfBlend = 1.0f;
+        mbBlendActive = 0;
     }
 
     float fBlend = mfBlend;
-    void* pOwner = *(void**)((uint8_t*)mpOwnerRef + 0x58);
     float fInverse = 1.0f - fBlend;
-    mCurrent.mX = mTarget.mX * fInverse + *(float*)((uint8_t*)pOwner + 0x40) * fBlend;
-    mCurrent.mY = mTarget.mY * fInverse + *(float*)((uint8_t*)pOwner + 0x44) * fBlend;
-    mCurrent.mZ = mTarget.mZ * fInverse + *(float*)((uint8_t*)pOwner + 0x48) * fBlend;
-    mCurrent.mW = mTarget.mW * fInverse + *(float*)((uint8_t*)pOwner + 0x4c) * fBlend;
+    const Vec4* pRel = (const Vec4*)((uint8_t*)*(void**)((uint8_t*)mpOwnerRef + 0x58) + 0x40);
+    mCurrent.mX = mTarget.mX * fInverse + pRel->mX * fBlend;
+    mCurrent.mY = mTarget.mY * fInverse + pRel->mY * fBlend;
+    mCurrent.mZ = mTarget.mZ * fInverse + pRel->mZ * fBlend;
+    mCurrent.mW = mTarget.mW * fInverse + pRel->mW * fBlend;
 }
 
 // @ 0x00aef530
@@ -417,15 +415,15 @@ void SP::cHavokLocomotiveController::HandleConfirmedContact(hkCollidableConfirme
     if (nA->m_hasKey == 1)
         idA = (char*)nA + nA->m_shapeKey;
 
-    char* p0 = idB;
-    char* p1 = idA;
-    if (p0 == *(char**)((char*)m_body0 + 0x54)) {
-        char* t = p0;
+    hkRigidBody_s00ae_f610* p0 = (hkRigidBody_s00ae_f610*)idB;
+    hkRigidBody_s00ae_f610* p1 = (hkRigidBody_s00ae_f610*)idA;
+    if ((char*)p0 == *(char**)((char*)m_body0 + 0x54)) {
+        hkRigidBody_s00ae_f610* t = p0;
         p0 = p1;
         p1 = t;
     }
     hkResponseModifier::setInvMassScalingForContact(
-        ev->m_body, (hkRigidBody_s00ae_f610*)p1, (hkRigidBody_s00ae_f610*)p0, m_field20, 1.0f);
+        ev->m_body, p1, p0, m_field20, 1.0f);
 }
 
 // @ 0x00aef690
@@ -565,7 +563,8 @@ void SP::cHavokLocomotiveCollisionListener::AddConfirmedContact(hkCollidableConf
 
     if (m_arr.m_size == (m_arr.m_capacityAndFlags & 0x3fffffff))
         hkArrayUtil::_reserveMore(&m_arr, 0x30);
-    SP::hkContactPointEvent& dst = m_arr.m_data[m_arr.m_size];
+    m_arr.m_size++;
+    SP::hkContactPointEvent& dst = m_arr.m_data[m_arr.m_size - 1];
     dst.m_contactPointId = pt.m_contactPointId;
     dst.m_data[0] = pt.m_data[0];
     dst.m_data[1] = pt.m_data[1];
@@ -575,7 +574,6 @@ void SP::cHavokLocomotiveCollisionListener::AddConfirmedContact(hkCollidableConf
     dst.m_data[5] = pt.m_data[5];
     dst.m_data[6] = pt.m_data[6];
     dst.m_data[7] = pt.m_data[7];
-    m_arr.m_size++;
 }
 
 // @ 0x00aefa40
@@ -601,9 +599,11 @@ void SP::cHavokLocomotiveCollisionListener::RemoveContact(unsigned short* id)
         if (i >= count)
             return;
     }
-    m_arr.m_size = count - 1;
-    SP::hkContactPointEvent* back = m_arr.m_data + (count - 1);
-    SP::hkContactPointEvent* at = m_arr.m_data + i;
+    m_arr.m_size--;
+    int last = m_arr.m_size;
+    SP::hkContactPointEvent* data = m_arr.m_data;
+    SP::hkContactPointEvent* back = data + last;
+    SP::hkContactPointEvent* at = data + i;
     at->m_contactPointId = back->m_contactPointId;
     at->m_data[0] = back->m_data[0];
     at->m_data[1] = back->m_data[1];

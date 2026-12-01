@@ -4,5 +4,4 @@
 00c36ae0 UNSUPPORTED 1 unresolved reference (?GetGameDataVector@NounMgr is declaration-only); 727/918 bytes differ: attractor scan loop body rebuilt from partial decompile
 00c37180 FAIL faked vtable callee address differs: original fetches [vt]+0x18 in two steps, ours folds to [vt+0x18]; same slot/args, semantics identical; 95/135 bytes differ
 00c375d0 PASS 212 valid inputs, 100% coverage; 154/211 bytes differ: x87/SSE scheduling and register allocation of the radius/water blend
-00c37740 WEAK 89 valid inputs, 10.2% coverage; 295/328 bytes differ: gate predicates and vtable-slot fetches rebuilt from decompile
 00c37890 FAIL only the upper bits of eax differ on return (0xffffff00 vs 0, al=0 in both); al-value equivalent; 236/260 bytes differ

@@ -2555,40 +2555,31 @@ bool SkinCollect(ModelSet* self, int b, uint32_t* outKeys, float* outVals)
 
     float scale = 1.0f;
     uint32_t raw;
-    float f0 = 0.0f, f1 = 0.0f, f2 = 0.0f, f3 = 0.0f;
+    float f1 = 0.0f, f2 = 0.0f, f3 = 0.0f;
     if (self->SampleU(&raw, 10, b, 10, -1)) {
         scale = 0.003921569f;                       // 1/255
         outVals[0] = (float)(int)(raw & 0xffu);
         outVals[1] = (float)(int)((raw >> 8) & 0xffu);
         outVals[2] = (float)(int)((raw >> 16) & 0xffu);
         outVals[3] = (float)(int)(raw >> 24);
-        goto applyScale;
+    } else if (self->SampleA(&f1, 1, b, 10, -1)) {
+        outVals[0] = f1;
+    } else if (self->Sample2((int*)&f1, 2, b, 10, -1)) {
+        outVals[0] = f1;
+        outVals[1] = f2;
+    } else if (self->Sample3((int*)&f1, 3, b, 10, -1)) {
+        outVals[0] = f1;
+        outVals[1] = f2;
+        outVals[2] = f3;
+    } else if (self->Sample4((int*)&f1, 4, b, 10, -1)) {
+        outVals[0] = f1;
+        outVals[1] = f2;
+        outVals[2] = f3;
+        outVals[3] = f1;
+    } else {
+        outVals[0] = 1.0f;
     }
-    if (self->SampleA(&f0, 1, b, 10, -1)) {
-        outVals[0] = f0;
-        goto applyScale;
-    }
-    if (self->Sample2((int*)&f0, 2, b, 10, -1)) {
-        outVals[0] = f0;
-        outVals[1] = f1;
-        goto applyScale;
-    }
-    if (self->Sample3((int*)&f0, 3, b, 10, -1)) {
-        outVals[0] = f0;
-        outVals[1] = f1;
-        outVals[2] = f2;
-        goto applyScale;
-    }
-    if (self->Sample4((int*)&f0, 4, b, 10, -1)) {
-        outVals[0] = f0;
-        outVals[1] = f1;
-        outVals[2] = f2;
-        outVals[3] = f3;
-        goto applyScale;
-    }
-    outVals[0] = 1.0f;
 
-applyScale:
     outVals[0] = outVals[0] * scale;
     outVals[1] = outVals[1] * scale;
     outVals[2] = outVals[2] * scale;
@@ -2622,7 +2613,6 @@ applyScale:
     outKeys[3] = (int)outKeys[3] / 3;
     return true;
 }
-
 // @ 0x0073c780
 bool ModelAnim::AnimCollect(float* out)
 {
@@ -3100,8 +3090,9 @@ bool cModelInstance::GetMeshes(void* a)
             DynDrawElem* e = &mpDynDraw->mElems.begin[i];
             if (e->p8) {
                 if (e->p0) {
-                    void** vt2 = *(void***)((char*)e->p0 + 4);
-                    ((void (__thiscall*)(void*))vt2[3])(e->p0);
+                    RCItem* obj = (RCItem*)e->p0;
+                    RC* r = obj->mpObject;
+                    r->v1();
                     *e->p8 = e->p0;
                     ((ElemRelease*)e->p8)->FUN_01200940();
                 } else {
@@ -3697,12 +3688,13 @@ void Vec12Vector::DoInsertValue(Vec12* pos, const Vec12& value)
     Vec12* nd;
     if (n != 0) {
         newCap = n * 2;
-        if (newCap == 0) { nd = 0; goto haveBuf; }
     } else {
         newCap = 1;
     }
-    nd = (Vec12*)operator new(newCap * 12, "Graphics", 0, 0, kEastlFile, 0xd1);
-haveBuf:
+    if (newCap != 0)
+        nd = (Vec12*)operator new(newCap * 12, "Graphics", 0, 0, kEastlFile, 0xd1);
+    else
+        nd = 0;
     Vec12* r = (Vec12*)H_uninit_copy12(mpBegin, pos, nd);
     if (r) { r->a = value.a; r->b = value.b; r->c = value.c; }
     Vec12* ne = (Vec12*)H_uninit_copy12(pos, mpEnd, r + 1);

@@ -506,13 +506,17 @@ void SP::slot_deque::destroy(uint32_t i)
     uint32_t index = i;
     slot_vector_entry* e = at(index);
     AutoRefCount<cIVisualEffect>* p = e->mData.mEffects + 8;
-    for (int k = 7; k >= 0; --k) {
-        cIVisualEffect* obj = p[-1].mpObject;
+    int k = 7;
+    do {
+        AutoRefCount<cIVisualEffect>* q = p;
+        p--;
+        cIVisualEffect* obj = q[-1].mpObject;
         if (obj)
             obj->Release();
-        --p;
-    }
-    e->mSlotInfo = (e->mSlotInfo & 0xc0000000) | (mFreeChain & 0x3fffffff) | 0x80000000;
+        k--;
+    } while (k >= 0);
+    uint32_t chain = (mFreeChain & 0x3fffffff) | 0x80000000;
+    e->mSlotInfo = (e->mSlotInfo & 0xc0000000) | chain;
     mFreeChain = index;
     if (mBegin == index)
         mBegin = next(index);

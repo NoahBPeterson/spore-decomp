@@ -19,3 +19,6 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?cSPUIMainWin_InitFonts@@YA_NXZ  00815ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?ApplyToFocus@MainWin@@QAEXH@Z  00813300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?DoFreeNodes@HashtableStub@@QAEXPAPAXI@Z  00815aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?RouteKey@MainWin@@QAE_NHHH@Z  00813370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?Dtor@MainWin_s0081_33f0@@QAEXXZ  00813ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?LowerBoundUShort@@YAHHHPAG@Z  00813c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

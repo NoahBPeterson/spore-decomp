@@ -504,21 +504,26 @@ unsigned CommandLine::FindArgument(const wchar_t* arg, bool exact, bool sub, WSt
     if ((unsigned)start < count) {
         for (; (unsigned)start < count; ++start) {
             WString* cur = (WString*)((char*)mStringArray.mpBegin + (start << 4));
-            bool hit;
             if (sub) {
-                if (exact)
-                    hit = FUN_006ab760(cur, arg);
-                else
-                    hit = cur->find(arg, 0) != (unsigned)-1;
+                if (exact) {
+                    if (FUN_006ab760(cur, arg)) {
+                        result = (unsigned)start;
+                        break;
+                    }
+                } else if (cur->find(arg, 0) != (unsigned)-1) {
+                    result = (unsigned)start;
+                    break;
+                }
             } else {
-                if (exact)
-                    hit = _wcsicmp(cur->mpBegin, arg) == 0;
-                else
-                    hit = StrIStrW(cur->mpBegin, arg) != 0;
-            }
-            if (hit) {
-                result = (unsigned)start;
-                break;
+                if (exact) {
+                    if (_wcsicmp(cur->mpBegin, arg) == 0) {
+                        result = (unsigned)start;
+                        break;
+                    }
+                } else if (StrIStrW(cur->mpBegin, arg) != 0) {
+                    result = (unsigned)start;
+                    break;
+                }
             }
         }
     }

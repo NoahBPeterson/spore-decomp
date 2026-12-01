@@ -7,6 +7,10 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ef094[];
 extern "C" char g_1491314[];
 extern "C" char g_1491318[];
+extern "C" char g_1490b80[];
+extern "C" char g_1491270[];
+extern "C" char g_149127c[];
+extern "C" char g_1491288[];
 
 #include "types.h"
 #include <intrin.h>
@@ -61,6 +65,15 @@ struct VtblFour { virtual void v0(); virtual void v1(); virtual void v2(); virtu
 struct RefCounted { virtual void Release(int flag); int mRefCount; };
 struct CountedHolder { int mPad0; RefCounted mRef; };
 
+// Property subobject at +0x18 of the terrain system (a cPropertyInfo<float>).
+struct TerrainField {
+    float mValue;                        // +0x00
+    SP::cDirectPropertyList* mProps;     // +0x04
+    int mTag;                            // +0x08
+    int mZero;                           // +0x0c
+    void __thiscall Set(SP::cDirectPropertyList* props);   // 0x0075e6d0
+};
+
 struct cTerrainSystem {
     int mVtable0;                      // +0x00
     int mVtable1;                      // +0x04
@@ -68,10 +81,7 @@ struct cTerrainSystem {
     VtblFour* mObj0c;                  // +0x0c
     CountedHolder* mObj10;             // +0x10 (RefCounted subobject at +0x04)
     VtblTwo* mObj14;                   // +0x14
-    float mField18;                    // +0x18
-    SP::cDirectPropertyList* mProps1c; // +0x1c
-    int mTag20;                        // +0x20
-    int mZero24;                       // +0x24
+    TerrainField mField;               // +0x18
 };
 
 // Fixed-vector holder destroyed at 0x00fc1780.
@@ -89,7 +99,11 @@ struct FixedVectorHolder {
 // ---------------------------------------------------------------------------
 
 // 8-byte element of the per-state cycle vector: one 64-bit rdtsc counter.
-typedef unsigned __int64 SStepCycles;
+// Retail keeps it 4-byte aligned, so it is a packed wrapper, not a plain __int64.
+struct SStepCycles {                 // one 64-bit rdtsc counter, stored as two dwords
+    unsigned int mLo;
+    unsigned int mHi;
+};
 
 // Vector of 4-byte pointers; its tail is destroyed through the dispatch helper.
 struct CPointerVector {
@@ -105,9 +119,11 @@ struct CPointerVector {
 
     // clear(): move (nothing) to the front, destroy the old tail, reset the end.
     void Clear() {
-        void** first = (void**)FUN_006f43e0((int)mpEnd, (int)mpEnd, (int)mpBegin);
-        ((VecBase*)this)->DestroyRange((int*)first, (int*)mpEnd);
-        mpEnd = mpBegin;
+        void** last = mpEnd;
+        void** first = mpBegin;
+        void** kept = (void**)FUN_006f43e0((int)last, (int)last, (int)first);
+        ((VecBase*)this)->DestroyRange((int*)kept, (int*)mpEnd);
+        mpEnd -= last - first;
     }
 };
 
@@ -128,15 +144,21 @@ struct CStepCycleVector {
 
     // eastl::vector::erase: shift the tail down over [first, last).
     void erase(SStepCycles* first, SStepCycles* last) {
-        memcpy(first, last, (char*)mpEnd - (char*)last);
+        SStepCycles* end = mpEnd;
+        memcpy(first, last, (char*)end - (char*)last);
         mpEnd -= last - first;
+    }
+
+    // eastl::vector::resize to `count` zero-filled entries.
+    void Resize(unsigned int count) {
+        SStepCycles zero = SStepCycles();
+        Resize(count, zero);
     }
 
     // eastl::vector::resize: grow by copying `value`, shrink by erasing the tail.
     void Resize(unsigned int count, const SStepCycles& value) {
-        int have = (int)(mpEnd - mpBegin);
-        if (have < count)
-            insert_n(mpEnd, count - have, &value);
+        if ((unsigned int)(mpEnd - mpBegin) < count)
+            insert_n(mpEnd, count - (unsigned int)(mpEnd - mpBegin), &value);
         else
             erase(mpBegin + count, mpEnd);
     }
@@ -311,7 +333,7 @@ void  __cdecl FUN_00f48ae0(void*);                               // 0x00f48ae0
 void  __cdecl FUN_00fa0360();                                    // 0x00fa0360
 void  __cdecl FUN_00fc0fe0();                                    // SP::ResetTerrainGlobals
 void  __cdecl FUN_0067cc50(void*);                               // 0x0067cc50
-bool  __fastcall FUN_0075e620(float* value);                     // 0x0075e620 RenderStageReady, arg in ecx
+bool  __fastcall FUN_0075e620(TerrainField* value);                     // 0x0075e620 RenderStageReady, arg in ecx
 void  __fastcall FUN_00fb7a60(void* self);                       // 0x00fb7a60 QuadReleaseVec
 void  __fastcall FUN_00f6b840(void* self);                       // 0x00f6b840 QuadMgr::Destroy
 void  __fastcall FUN_00f93c00(void* self);                       // 0x00f93c00
@@ -407,7 +429,7 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, CTerrainSphere* sp
         break;
     }
 
-    step->mCycles.mpBegin[step->mState] += __rdtsc() - start;
+    step->mCycles.mpBegin[step->mState].mLo += (unsigned int)(__rdtsc() - start);
     if (step->mDone)
         ++step->mField40;
     if (advance)
@@ -424,8 +446,8 @@ CCloudTypeStep* __fastcall FUN_00fc16b0(CCloudTypeStep* step) {
     step->mVec18.Init();
     step->mCycles.Init();
     step->mField40 = 0;
-    step->mpVtable = (void*)0x1491270;
-    step->mCycles.Resize(12, 0);
+    step->mpVtable = (void*)g_1491270;
+    step->mCycles.Resize(12);
     step->mDone = 0;
     step->mState = 0;
     step->mField0c = 0;
@@ -440,8 +462,8 @@ CCloudTypeStep* __fastcall FUN_00fc17e0(CCloudTypeStep* step) {
     step->mVec18.Init();
     step->mCycles.Init();
     step->mField40 = 0;
-    step->mpVtable = (void*)0x149127c;
-    step->mCycles.Resize(16, 0);
+    step->mpVtable = (void*)g_149127c;
+    step->mCycles.Resize(16);
     step->mDone = 0;
     step->mState = 0;
     step->mField0c = 0;
@@ -456,8 +478,8 @@ CCloudTypeStep* __fastcall FUN_00fc18c0(CCloudTypeStep* step) {
     step->mVec18.Init();
     step->mCycles.Init();
     step->mField40 = 0;
-    step->mpVtable = (void*)0x1491288;
-    step->mCycles.Resize(16, 0);
+    step->mpVtable = (void*)g_1491288;
+    step->mCycles.Resize(16);
     step->mDone = 0;
     step->mState = 0;
     step->mField0c = 0;
@@ -474,7 +496,7 @@ CCloudTypeStep* __fastcall FUN_00fc18c0(CCloudTypeStep* step) {
 int __fastcall FUN_00fc1780(int p, int dummy, char del) {
     FixedVectorHolder* h = (FixedVectorHolder*)p;
     (void)dummy;
-    h->mVtable0 = 0x1490b80;
+    h->mVtable0 = (int)g_1490b80;
     int v = h->mVec2Begin;
     if (v && *(int*)(v - 4)) operator_del((void*)v);
     ((VecBase*)&h->mVecBegin)->DestroyRange((int*)h->mVecBegin, (int*)h->mVecEnd);
@@ -563,7 +585,7 @@ void __fastcall FUN_00fc1ae0(int* p) {
     s->mVtable0 = (int)g_1491318;
     s->mVtable1 = (int)g_1491314;
     _ReadWriteBarrier();
-    if (s->mProps1c) s->mProps1c->v1();
+    if (s->mField.mProps) s->mField.mProps->v1();
     if (s->mObj14) s->mObj14->v1();
     if (s->mObj10) {
         RefCounted* rc = &s->mObj10->mRef;
@@ -606,20 +628,21 @@ void __fastcall FUN_00fc1ba0(int self) {
 int* __fastcall FUN_00fc1c00(int* p) {
     cTerrainSystem* s = (cTerrainSystem*)p;
     SP::cDirectPropertyList* props;
-    s->mVtable1 = 0x13ef094;
+    *(int volatile*)&s->mVtable1 = (int)g_13ef094;
     s->mField08 = 0;
-    s->mVtable0 = 0x1491318;
-    s->mVtable1 = 0x1491314;
+    s->mVtable0 = (int)g_1491318;
+    s->mVtable1 = (int)g_1491314;
     s->mObj0c = 0;
     s->mObj10 = 0;
     s->mObj14 = 0;
     props = SP::sAppProperties;
-    s->mField18 = 0.0f;
-    s->mProps1c = props;
-    if (props) props->v0();
-    s->mTag20 = 0x26b7d69;
-    s->mZero24 = 0;
-    if (props) FUN_0075e6d0((int)&s->mField18, 0, props);
+    TerrainField* f = &s->mField;
+    f->mValue = 0.0f;
+    f->mProps = props;
+    if (f->mProps) f->mProps->v0();
+    f->mTag = 0x26b7d69;
+    f->mZero = 0;
+    if (props) f->Set(props);
     return p;
 }
 
@@ -641,8 +664,8 @@ int __fastcall FUN_00fc1c70(cTerrainSystem* sys, int dummy, int unused) {
     model->mpVtable->mAttachEffects(model, effects);
     model->mpVtable->mSetDetail(model, 0);
 
-    FUN_0075e620(&sys->mField18);
-    model->mpVtable->mSetOffset(model, sys->mField18);
+    FUN_0075e620(&sys->mField);
+    model->mpVtable->mSetOffset(model, sys->mField.mValue);
     model->mpVtable->mSetParam(model, TERRAIN_MODEL_PARAM_BLOCK, 500.0f);
 
     FUN_00fc23b0();                                  // SP::UpdateTerrainTerraformTuning

@@ -2872,15 +2872,16 @@ int* FUN_00b93bf0(int* begin, int* end, int* out)
 {
     if (begin != end) {
         do {
-            int obj = *begin;
             float tmp[3];
-            int handle = ((Sub34*)(obj + 0x34))->v2c(DAT_01465960, tmp);
+            int elem = *begin;
+            Sub34* sub = (Sub34*)(elem + 0x34);
+            int handle = sub->v2c(DAT_01465960, &tmp[0]);
             char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(handle);
             if (c != 0) {
                 *out = *begin;
                 ++out;
             }
-            ++begin;
+            begin += 1;
         } while (begin != end);
     }
     return out;
@@ -3890,15 +3891,15 @@ void S96820::fn(undefined4* param_2, int param_3, uint* param_4, char param_5)
 {
     int param_1 = (int)this;
     undefined4 uVar2;
-    if (((param_5 == '\0') && (param_3 != param_1 + 4)) && (*(uint*)(param_3 + 0x10) <= *param_4))
+    if (((param_5 == '\0') && (param_3 != param_1 + 4)) && (*param_4 >= *(uint*)(param_3 + 0x10)))
         uVar2 = 1;
     else
         uVar2 = 0;
     undefined4* puVar1 = *(undefined4**)(param_1 + 0x18);
-    if (puVar1 == 0)
-        puVar1 = (undefined4*)operator_new(*(undefined4*)(param_1 + 0x28), "Simulator", 0, 0, kAllocFile, 0xd1);
-    else
+    if (puVar1 != 0)
         *(undefined4*)(param_1 + 0x18) = *puVar1;
+    else
+        puVar1 = (undefined4*)operator_new(*(undefined4*)(param_1 + 0x28), "Simulator", 0, 0, kAllocFile, 0xd1);
     if (puVar1 + 4 != 0)
         puVar1[4] = *param_4;
     RBTreeInsert(puVar1, (void*)param_3, (void*)(param_1 + 4), uVar2);
@@ -4660,21 +4661,18 @@ void FUN_00b9a4d0(SelArg* arg)
 {
     IntVec* entries = arg->FUN_00c71000();
     int index = 0;
-    GameDataVec_s00b9_9ed0* gameData = NounManager_s00b9_9ed0()->GetGameDataVector(
+    cGameNounManager_s00b9_9ed0* mgr = NounManager_s00b9_9ed0();
+    GameDataVec_s00b9_9ed0* gameData = mgr->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00ace070,
         (void*)0x00b1e500, 0x36be27e);
-
     Entity** it = gameData->m_begin;
     Entity** end = gameData->m_end;
     while (it != end && index < (entries->m_end - entries->m_begin)) {
         Entity* entity = *it;
         if (entity->mField108 == (int)0xd18d25cdu) {
             uint32_t alignment = FUN_00b6e050();
-            SList* slist = arg->FUN_00c71030(index);
-            slist->SetElementAlignment(alignment);
-
-            SList* slist2 = arg->FUN_00c71030(index);
-            CityData* data = *slist2->m_city;
+            arg->FUN_00c71030(index)->SetElementAlignment(alignment);
+            CityData* data = *arg->FUN_00c71030(index)->m_city;
             data->SetKey(entity->f34.v11());
             void* value = FUN_00b93550(data, arg);
             if (value != 0) {

@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef094[];
+extern "C" char g_1476a7c[];   // "UI/PosseItem"
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
@@ -351,7 +352,6 @@ struct WinIface {                               // window handle returned by cSP
     PV(9)
     virtual void pv10(int mode, int value);     // +0x28
 };
-#define G_STR_UI_POSSEITEM ((const char*)0x01476a7c)   // "UI/PosseItem"
 #define G_WIN_ID_A         ((int)0x04c61b50)
 #define G_WIN_ID_B         ((int)0x04c61dd9)
 #define G_TAG_ITEM_OWNER   ((uint32_t)0xee3f516e)      // owner tag queried before building an item
@@ -383,8 +383,8 @@ namespace Simulator {
     uint8_t mPad04[0x234 - 0x04];
     int32_t m234;                                   // +0x234  passed to FUN_00b6f0c0
 
-    char FUN_00c8e870();                            // 0x00c8e870
-    char FUN_00c8e850();                            // 0x00c8e850
+    bool FUN_00c8e870();                            // 0x00c8e870
+    bool FUN_00c8e850();                            // 0x00c8e850
 }; 
 }
 void* FUN_009512c0();                                  // 0x009512c0
@@ -487,8 +487,8 @@ struct CStrategyOps {
 #define STRAT(p) ((CStrategyOps*)(p))
 void  __cdecl FUN_00e0f9c0(void* minimap, void* a, int b, int c);    // 0x00e0f9c0 RemoveIcon
 void  __cdecl FUN_00e10580(void* minimap, void* a, void* b, int c, int d); // 0x00e10580 AddIcon
-void* __cdecl FUN_00e25710(void* mem);                               // 0x00e25710 cSPUIPosse ctor
-void  __cdecl FUN_00e5c780(void* map, void* out, void* key);         // 0x00e5c780 rbtree::find
+struct S00e25710 { void* __thiscall FUN_00e25710(); };                  // cSPUIPosse ctor (0x00e25710)
+struct TreeFind { void find(void* out, void* key); };               // 0x00e5c780 rbtree::find
 void* __cdecl FUN_00921580(void* node);                              // 0x00921580 RBTreeIncrement
 void* __cdecl FUN_00bca2c0();                                        // 0x00bca2c0 FirstPending
 void* __cdecl FUN_00cca0c0(void* p);                                 // 0x00cca0c0
@@ -496,12 +496,14 @@ void* __cdecl FUN_00c9cec0(u32 id);                                  // 0x00c9ce
 void* __cdecl FUN_008061c0(void* layout, u32 id);                    // 0x008061c0 GetImageFromLayout
 void* __cdecl FUN_00b3d300();                                        // 0x00b3d300 NounManager
 void* __cdecl FUN_00bfc5f0(void* nounManager);                       // 0x00bfc5f0 GetPlayerTribe
-char  __cdecl FUN_00c8e870(void* tribe);                             // 0x00c8e870
-char  __cdecl FUN_00c8e850(void* tribe);                             // 0x00c8e850
+bool  __cdecl FUN_00c8e870(void* tribe);                             // 0x00c8e870
+bool  __cdecl FUN_00c8e850(void* tribe);                             // 0x00c8e850
 void* __cdecl FUN_00cd40b0();                                        // 0x00cd40b0 cTribeModeStrategy::Instance
-void  __cdecl FUN_006b5770(void* self, u32 a, u32 b, const wchar_t* s); // cString ctor 0x6b5770
-const wchar_t* __cdecl FUN_006b55c0(void* self);                     // cString::GetText 0x6b55c0
-void  __cdecl FUN_006b5240(void* self);                              // cString dtor 0x6b5240
+struct cString { void* mpText; uint32_t mPad[4]; };
+struct S006b5770 { void __thiscall ctor(u32 a, u32 b, const wchar_t* s); }; // cString ctor 0x6b5770
+struct S006b55c0 { const wchar_t* __thiscall GetText(); };                  // cString::GetText 0x6b55c0
+struct S006b5240 { void __thiscall dtor(); };                              // cString dtor 0x6b5240
+struct S00b46380 { void* __thiscall FUN_00b46380(u32 id, int flag); };      // 0x00b46380
 struct CTransformOps { void* Assign(const void* src); };              // 0x537dc0
 struct CModelInstSet { void  Update(); };                             // 0x6f3b70
 struct CPool {
@@ -1231,14 +1233,13 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc8ed0(EntityRef* ref)
     PosseItem* item = 0;
     PosseItem* created;
     if (ref->FUN_00c0b770() != 0) {
-        created = (PosseItem*)FUN_009512d0(0x150, 4, G_STR_UI_POSSEITEM, FUN_009512c0());
+        created = (PosseItem*)FUN_009512d0(0x150, 4, g_1476a7c, FUN_009512c0());
         if (created != 0) {
-            created = (ref != 0)
-                ? ((cSPUIPosseItemTribe*)created)->ctor(ref->pv3(G_TAG_ITEM_OWNER))
-                : ((cSPUIPosseItemTribe*)created)->ctor(0);
+            created = ((cSPUIPosseItemTribe*)created)->ctor(
+                ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0);
         }
     } else {
-        created = (PosseItem*)FUN_009512d0(0x150, 4, G_STR_UI_POSSEITEM, FUN_009512c0());
+        created = (PosseItem*)FUN_009512d0(0x150, 4, g_1476a7c, FUN_009512c0());
         if (created != 0) {
             created = ((cSPUIPosseItemTribeBaby*)created)->ctor(
                 ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0);
@@ -1249,7 +1250,8 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc8ed0(EntityRef* ref)
         item = created;
     }
 
-    item->pv34(FUN_00cc8830(ref));
+    void* owner = FUN_00cc8830(ref);
+    item->pv34(owner);
 
     int slot;
     if (ref->FUN_00c0b770() != 0) {
@@ -1473,13 +1475,10 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9460(TribeObj* obj)
     icon.mPos = pos;
 
     float* tint = (float*)FUN_00b6f0c0(obj->m234);
-    float c0 = tint[0];
-    float c1 = tint[1];
-    float c2 = tint[2];
-    icon.mColor = 0xff000000u
-                  | ((uint32_t)(int)(c0 * 255.0f) & 0xffu) << 16
-                  | ((uint32_t)(int)(c1 * 255.0f) & 0xffu) << 8
-                  | ((uint32_t)(int)(c2 * 255.0f) & 0xffu);
+    uint32_t r = (uint32_t)(int)(tint[0] * 255.0f);
+    uint32_t g = (uint32_t)(int)(tint[1] * 255.0f);
+    uint32_t b = (uint32_t)(int)(tint[2] * 255.0f);
+    icon.mColor = 0xff000000u | (r & 0xffu) << 16 | (g & 0xffu) << 8 | (b & 0xffu);
 
     icon.mOwner = (IWinText*)obj;
 
@@ -1984,12 +1983,10 @@ void cPosseSet::Init()
     int stop = 5;
     u8* slot = (u8*)self + 0x8 + 5 * 4;    // &mPosse[5]
     for (;;) {
-        u8* mem = (u8*)FUN_009512c0();
-        (void)mem;
-        u8* raw = (u8*)FUN_009512d0(0x20c, 4, "UI/Posse");
+        u8* raw = (u8*)FUN_009512d0(0x20c, 4, "UI/Posse", FUN_009512c0());
         u8* novo;
         if (raw != 0) {
-            novo = (u8*)FUN_00e25710(raw);
+            novo = (u8*)((S00e25710*)raw)->FUN_00e25710();
         } else {
             novo = 0;
         }
@@ -2004,7 +2001,7 @@ void cPosseSet::Init()
             }
         }
         void* cur = *(void**)slot;
-        (*(void(__thiscall**)(void*, float, const wchar_t*))((char*)vtbl(cur) + 0x80))(cur, 0x40464100, L"PosseBar");
+        (*(void(__thiscall**)(void*, uint32_t, const wchar_t*))((char*)vtbl(cur) + 0x80))(cur, 0x40464100u, L"PosseBar");
         stop--;
         slot -= 4;
         if (stop < 0) {
@@ -2012,12 +2009,12 @@ void cPosseSet::Init()
         }
     }
 
-    wchar_t name[0x10];
-    FUN_006b5770(name, 0xf71fa311, 0xf37c273b, L"~Tribe");
+    cString name;
+    ((S006b5770*)&name)->ctor(0xf71fa311, 0xf37c273b, L"~Tribe");
     u8* posseAdults = (u8*)self + 0x8;
     void* first = *(void**)posseAdults;
     u8* cur = (u8*)first;
-    (*(void(__thiscall**)(void*, const wchar_t*))((char*)vtbl(cur) + 0xb8))(cur, FUN_006b55c0(name));
+    (*(void(__thiscall**)(void*, const wchar_t*))((char*)vtbl(cur) + 0xb8))(cur, ((S006b55c0*)&name)->GetText());
     (*(void(__thiscall**)(void*, u32*))((char*)vtbl(*(void**)((char*)self + 0x1c)) + 0xb8))(*(void**)((char*)self + 0x1c), (u32*)0x13ec468);
     (*(void(__thiscall**)(void*, u32*))((char*)vtbl(*(void**)((char*)self + 0x10)) + 0xb8))(*(void**)((char*)self + 0x10), (u32*)0x13ec468);
     (*(void(__thiscall**)(void*, u32*))((char*)vtbl(*(void**)((char*)self + 0x0c)) + 0xb8))(*(void**)((char*)self + 0x0c), (u32*)0x13ec468);
@@ -2030,15 +2027,15 @@ void cPosseSet::Init()
         float f = *(float*)0x1476a90;
         (*(void(__thiscall**)(void*, float))((char*)vtbl(pose) + 0xc4))(pose, f);
         if (i != 0) {
-            void* wnd = (void*)FUN_008061c0((void*)(*(u8**)((char*)pose + 0x0) + 0x1bc), 0x3dae412);
-            (*(void(__thiscall**)(void*, int, int))((char*)vtbl(wnd) + 0x7c))(wnd, 1, 0x10);
+            void* wnd = ((S00b46380*)((char*)pose + 0x1bc))->FUN_00b46380(0x3dae412, 1);
+            (*(void(__thiscall**)(void*, int, int))((char*)vtbl(wnd) + 0x7c))(wnd, 0x10, 1);
             (*(void(__thiscall**)(void*, int, int))((char*)vtbl(wnd) + 0x7c))(wnd, 2, 0);
             (*(void(__thiscall**)(void*, int, int))((char*)vtbl(wnd) + 0x7c))(wnd, 1, 0);
         }
         ptr += 4;
     }
     POSSE(self)->FUN_00cc8be0();
-    FUN_006b5240(name);
+    ((S006b5240*)&name)->dtor();
 }
 
 // @ 0x00cca3d0
@@ -2118,7 +2115,7 @@ void cTribeDisplayStrategy::SetPosseActivity(void* key, int activity)
         (*(void(__thiscall**)(void*))vtbl(k))(k);
     }
     u8 nodeOut[4];
-    FUN_00e5c780((char*)p + 0x94, nodeOut, &k);
+    ((TreeFind*)((char*)p + 0x94))->find(nodeOut, &k);
     if (k != 0) {
         (*(void(__thiscall**)(void*))((char*)vtbl(k) + 4))(k);
     }
@@ -2199,7 +2196,7 @@ void cTribeDisplayStrategy::FUN_00cca880(void* citizen, int a)
         (*(void(__thiscall**)(void*))vtbl(c))(c);
     }
     u8 nodeOut[4];
-    FUN_00e5c780((char*)p + 0x94, nodeOut, &c);
+    ((TreeFind*)((char*)p + 0x94))->find(nodeOut, &c);
     if (c != 0) {
         (*(void(__thiscall**)(void*))((char*)vtbl(c) + 4))(c);
     }
@@ -2477,6 +2474,7 @@ void cTDS::SendSelectMessage(void* key, uint32_t kind)
 // @ 0x00ccb0f0
 void cTDS::MaintainSelectionState(void* key)
 {
+    uint32_t flags = 0;
     uint32_t k = (uint32_t)(uintptr_t)key;
     AddRefOf(key);
     TreeIter it = mEffectTree.Find(&k);
@@ -2484,7 +2482,6 @@ void cTDS::MaintainSelectionState(void* key)
     if (it.mpNode == (RBNode*)((uint8_t*)this + 0x98))
         return;
     uint8_t* sub = (uint8_t*)key + 0xc0;
-    uint32_t flags = 0;
     if ((*(uint8_t (__thiscall*)(void*))VF(sub, 0x50))(sub))
         flags = 1;
     if (((S00bfc5d0*)((uint8_t*)key + 0x5a8))->FUN_00bfc5d0() ||
@@ -2908,27 +2905,30 @@ uint8_t* EffectTree::FindOrInsert(uint32_t* key)
     RBNode* end = (RBNode*)&mpEnd04;
     RBNode* root = (RBNode*)mpRoot0c;
     RBNode* pos = end;
-    if (root) {
+    if (root != 0) {
         uint32_t k = *key;
         do {
-            if (*((uint32_t*)root + 4) < k)
-                root = root->mpLeft;
-            else {
+            if (*((uint32_t*)root + 4) >= k) {
                 pos = root;
                 root = root->mpRight;
+            } else {
+                root = root->mpLeft;
             }
-        } while (root);
+        } while (root != 0);
     }
-    if (pos != end && *((uint32_t*)pos + 4) <= *key)
-        return (uint8_t*)pos + 0x14;
-    uint32_t owned = *key;
-    AddRefOf((void*)(uintptr_t)owned);
-    uint32_t value[4];
-    value[0] = owned; value[1] = 0; value[2] = 0; value[3] = 0;
-    uint32_t flag = (uint32_t)(uintptr_t)key & 0xffffff00u;
-    FUN_00ccb930((void*)&key, pos, value, (void*)(uintptr_t)flag);
-    ReleaseOf((void*)(uintptr_t)owned);
-    return (uint8_t*)(uintptr_t)key + 0x14;
+    RBNode* node = pos;
+    if (pos == end || *key < *((uint32_t*)pos + 4)) {
+        uint32_t flag = (uint32_t)(uintptr_t)key & 0xffffff00u;
+        uint32_t owned = *key;
+        uint32_t value[4];
+        value[0] = owned;
+        value[1] = 0; value[2] = 0; value[3] = 0;
+        AddRefOf((void*)(uintptr_t)owned);
+        FUN_00ccb930((void*)&key, pos, value, (void*)(uintptr_t)flag);
+        ReleaseOf((void*)(uintptr_t)owned);
+        node = (RBNode*)(uintptr_t)key;
+    }
+    return (uint8_t*)node + 0x14;
 }
 
 // @ 0x00ccc120

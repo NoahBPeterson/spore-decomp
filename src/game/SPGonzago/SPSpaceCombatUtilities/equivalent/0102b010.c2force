@@ -1,0 +1,3 @@
+# 0x0102b010: c2's choices that make cl 15.00 build retail's bytes from SPSpaceCombatUtilities.cpp (tools/c2force/c2force.py)
+reg ?FUN_0102b010@@YAHPAXII@Z param_1 ebp
+order ?FUN_0102b010@@YAHPAXII@Z 5 5 < 2

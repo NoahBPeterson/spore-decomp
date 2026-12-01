@@ -1111,6 +1111,7 @@ struct RBTree {
     void*    m0c;                       // +0x1cc
     uint8_t  m10;                       // +0x1d0
     uint32_t m14;                       // +0x1d4
+    uint32_t m18;                       // +0x1d8
     void FUN_00d0c930(void*);           // 0x00d0c930
 };
 }
@@ -2479,10 +2480,9 @@ void __cdecl FUN_00ff6570(int* a, int lo, int n, int i, int v)
     int j = i * 2 + 2;
     int c;
     while (j < n) {
-        c = a[j];
-        if (c < a[j - 1])
-            c = a[--j];
-        a[i] = c;
+        if (a[j] < a[j - 1])
+            --j;
+        a[i] = a[j];
         i = j;
         j = j * 2 + 2;
     }
@@ -2490,8 +2490,7 @@ void __cdecl FUN_00ff6570(int* a, int lo, int n, int i, int v)
         a[i] = a[j - 1];
         i = j - 1;
     }
-    while (i > lo) {
-        int p = (i - 1) >> 1;
+    for (int p = (i - 1) >> 1; i > lo; p = (p - 1) >> 1) {
         c = a[p];
         if (c >= v)
             break;
@@ -2834,18 +2833,23 @@ PooledRegion* PooledRegion::FUN_00ff8460()
     return this;
 }
 
+// eastl::Internal::Log2 (EASTL sort.h): the bit count that sets the introsort depth
+static int Log2(int n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
 // @ 0x00ff84f0
 void FUN_00ff84f0(int a, int b)
 {
     if (a == b)
         return;
     int n = (b - a) >> 2;
-    int t = n;
-    int bits = 0;
-    for (; t != 0; t >>= 1)
-        bits++;
-    quick_sort_impl(a, b, bits * 2 - 2);
-    if (n > 0x1c) {
+    quick_sort_impl(a, b, 2 * Log2((b - a) >> 2));
+    if (n > 28) {
         FUN_00ff5ba0(a, a + 0x70);
         FUN_00ff5be0(a + 0x70, b);
     } else {
@@ -3503,12 +3507,16 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffb030()
     }
     cGameNounManager_s00ff_a2c0* nm = NounManager();
     GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00ae7060, gFn_00ae7080, gFn_00b1e520, (void*)0x142db2a);
-    for (Entity** pp = (Entity**)gv->m04; pp != (Entity**)gv->m08; pp++) {
+    Entity** pp = (Entity**)gv->m04;
+    Entity** end = (Entity**)gv->m08;
+    for (; pp != end; pp++) {
         Entity* e = *pp;
         if (!e) continue;
         PbHolder* h = (PbHolder*)e->Slot04(0x24270c4);
-        if (!h || !h->m518) continue;
-        void* k = h->m518->Slot18();
+        if (!h) continue;
+        PbObj* keyObj = h->m518;
+        if (!keyObj) continue;
+        void* k = keyObj->Slot18();
         if (((int*)k)[0] == (int)gKey_016db5c4 && ((int*)k)[1] == (int)gKey_016db5c8 && ((int*)k)[2] == (int)gKey_016db5cc)
             e->m10 = 1;
     }

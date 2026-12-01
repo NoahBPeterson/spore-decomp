@@ -98,3 +98,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?Flatten5dc@CityFlatten@@QAEXPAUPairVec@@@Z  00bdf880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RebuildAnalysisFromStream@@YAXPAUIStreamProvider@@PAUAnalysisVec@@@Z  00be0b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?AddAnalysis@cAnalysisOwner@@QAEXABUAnalysisInfo@@_J@Z  00be06c0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?EmitBubbleAt@cCommunity_s00bd_fd30@@QAEXPBUVec3_s00bd_fd30@@MH@Z  00bdff50  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

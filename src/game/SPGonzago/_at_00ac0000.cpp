@@ -682,7 +682,7 @@ void  __cdecl FUN_00694c10(cWideString* out, const void* value);       // 0x0069
 } while (0)
 struct HTNode { int mKey; int mValue; HTNode* mpNext; };
 struct HTPair { int mKey; int mValue; };
-struct HTIter { HTNode* mpNode; void* mpBucket; char mbInserted; };
+struct HTIter { HTNode* mpNode; void* mpBucket; char mbInserted; int mPad; };
 struct HashTable {
     int         mPad00;        // +0x00
     HTNode**    mpBuckets;     // +0x04
@@ -920,8 +920,10 @@ struct Vec_s00acc700 {
     uchar* mpCap;                  // +0x28
 };
 struct VO_s00ac_c140 {
-    int* v;                        // +0x00
-    uchar  mPad04[0x1c];           // +0x04
+    int* mVecBegin;                // +0x00
+    int* mVecEnd;                  // +0x04
+    int* mVecCap;                  // +0x08
+    uchar  mPad0c[0x14];           // +0x0c
     Vec_s00acc700 mVec;            // +0x20
     uchar  mPad2c[0x5c];           // +0x2c
     MapNode* mpMapBegin;           // +0x88
@@ -2203,11 +2205,11 @@ void __cdecl FUN_00aca620(void* obj, HashTable* ht)
 {
     ht->FUN_00693230(ht->mpBuckets, ht->mBucketCount);
     ht->mCount = 0;
-    int count = 0;
     void* sub = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
     void* rdr = ((void* (__thiscall*)(void*))vc(sub, 0x18))(sub);
+    unsigned count = 0;
     FUN_0093a780(rdr, &count, 1, 0);
-    for (int i = 0; i < count; ++i) {
+    for (unsigned i = 0; i < count; ++i) {
         int key = 0;
         void* ks = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
         void* kr = ((void* (__thiscall*)(void*))vc(ks, 0x18))(ks);
@@ -2663,24 +2665,24 @@ void* VO::FUN_00acb7c0(void* a2, void* a3)
     p[1] = p[1] - ((XC**)a3 - (XC**)a2);
     return a2;}
 
-// @ 0x00acb810
 void VO::FUN_00acb810(uchar* pos, uchar* val)
 {
     int* v = (int*)this;
-    uchar* end = (uchar*)v[1];
-    if (end != (uchar*)v[2]) {
+    if ((uchar*)v[1] != (uchar*)v[2]) {
+        uchar* end = (uchar*)v[1];
         if (pos <= val && val < end) val += 0x2c;
         if (end) ((Elem2c*)end)->FUN_00ac9200((Elem2c*)(end - 0x2c));
-        uchar* d = end - 0x2c;
+        uchar* d = (uchar*)v[1] - 0x2c;
         while (d != pos) {
+            uchar* s = d;
             d -= 0x2c;
-            memcpy(d + 0x2c, d, 0x2c);
+            memcpy(d + 0x2c, s, 0x2c);
         }
         memcpy(pos, val, 0x2c);
         v[1] += 0x2c;
         return;
     }
-    int n = (int)(end - (uchar*)v[0]) / 0x2c;
+    int n = (int)((uchar*)v[1] - (uchar*)v[0]) / 0x2c;
     int cap = n ? n * 2 : 1;
     uchar* mem = cap ? (uchar*)operator_new(cap * 0x2c, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
@@ -2693,7 +2695,6 @@ void VO::FUN_00acb810(uchar* pos, uchar* val)
     v[1] = (int)p2;
     v[2] = (int)(mem + cap * 0x2c);
 }
-
 // @ 0x00acb930
 void VO::FUN_00acb930(int a2, int a3, int a4)
 {
@@ -2923,22 +2924,25 @@ void VO_s00ac_c140::FUN_00acc140(uchar* pos, uchar* val)
 {
     int* p = (int*)this;
     uchar* cur = (uchar*)p[1];
+    uchar* valR = val;
     if (cur != (uchar*)p[2]) {
-        if (pos <= val && val < cur) val += 0xc;
+        uchar* posR = pos;
+        if (valR >= posR && valR < cur) valR += 0xc;
         if (cur) {
             *(void**)cur = (void*)0x145a158;
+            _ReadWriteBarrier();
             *(cur + 4) = *(cur - 8);
             void* o = *(void**)(cur - 4);
             *(void**)(cur + 8) = o;
             if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
         }
-        FUN_00ac97f0(pos, (void*)(p[1] - 0xc), (void*)p[1]);
-        *(pos + 4) = *(val + 4);
-        void* a = *(void**)(val + 8);
-        void* b = *(void**)(pos + 8);
+        FUN_00ac97f0(posR, (void*)(p[1] - 0xc), (void*)p[1]);
+        *(posR + 4) = *(valR + 4);
+        void* a = *(void**)(valR + 8);
+        void* b = *(void**)(posR + 8);
         if (a != b) {
             if (a) ((void (__thiscall*)(void*))vc(a, 0))(a);
-            *(void**)(pos + 8) = a;
+            *(void**)(posR + 8) = a;
             if (b) ((void (__thiscall*)(void*))vc(b, 4))(b);
         }
         p[1] += 0xc;

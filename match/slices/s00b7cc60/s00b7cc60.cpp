@@ -279,9 +279,7 @@ WStr* WStr::copy(const WStr* src)
 // @ 0x00b7d000
 int* FUN_00b7d000(int* src, int* end, int* dst)
 {
-    if (src == end)
-        return dst;
-    do {
+    while (src != end) {
         if (dst) {
             dst[0] = 0;
             dst[1] = 0;
@@ -289,21 +287,21 @@ int* FUN_00b7d000(int* src, int* end, int* dst)
             int s = src[0];
             int count = (src[1] - s) >> 1;
             unsigned n = (unsigned)count + 1;
-            if (n < 2) {
-                dst[0] = (int)0x1667bac;
-                dst[1] = (int)0x1667bac;
-                dst[2] = (int)0x1667bae;
-            } else {
+            if (n > 1) {
                 int size = (int)n * 2;
                 int m = (int)operator_new(size, "Simulator", 0, 0,
                         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
                 dst[0] = m;
                 dst[1] = m;
                 dst[2] = m + size;
+            } else {
+                dst[0] = (int)0x1667bac;
+                dst[1] = (int)0x1667bac;
+                dst[2] = (int)0x1667bae;
             }
-            int base = dst[0];
-            DoInsertValue((void*)base, (const void*)s, (unsigned)(count * 2));
-            int e = base + count * 2;
+            int base0 = dst[0];
+            DoInsertValue((void*)base0, (const void*)s, (unsigned)(count * 2));
+            int e = base0 + count * 2;
             dst[1] = e;
             *(unsigned short*)e = 0;
             dst[4] = src[4];
@@ -311,7 +309,7 @@ int* FUN_00b7d000(int* src, int* end, int* dst)
         }
         src += 6;
         dst += 6;
-    } while (src != end);
+    }
     return dst;
 }
 

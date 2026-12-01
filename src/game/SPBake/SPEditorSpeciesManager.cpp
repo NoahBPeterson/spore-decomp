@@ -5981,15 +5981,18 @@ bool SaveEditorPropertyList(const EA::ResourceMan::Key_s005b_eaf0& key, App::Pro
 {
   uint32_t instance = key.mInstance;
   uint32_t group = PropListGroup(key.mGroup);
-  if (!db)
-    db = (EA::ResourceMan::IDatabase*)EA::ResourceMan::GetManager_s005b_eaf0()->GetDatabaseFor(key, 0, 0);
-  if (!db || !(db->GetAccessFlags() & 2))
-    db = SP::GetSaveArea(0x11ac19c);
-  if (db && list) {
-    ((uint32_t*)list)[2] = instance;
-    ((uint32_t*)list)[3] = 0xb1b104;
-    ((uint32_t*)list)[4] = group;
-    bool ok = SP::SaveResource(list, db, flags);
+  EA::ResourceMan::IDatabase* theDb = db;
+  if (!theDb)
+    theDb = (EA::ResourceMan::IDatabase*)EA::ResourceMan::GetManager_s005b_eaf0()->GetDatabaseFor(key, 0, 0);
+  if (!theDb || !(theDb->GetAccessFlags() & 2))
+    theDb = SP::GetSaveArea(0x11ac19c);
+  if (theDb && list) {
+    struct PropListHdr {
+      uint32_t mInstance; uint32_t mType; uint32_t mGroup;
+      PropListHdr(uint32_t i, uint32_t t, uint32_t g) : mInstance(i), mType(t), mGroup(g) {}
+    };
+    *(PropListHdr*)((uint32_t*)list + 2) = PropListHdr(instance, 0xb1b104, group);
+    bool ok = SP::SaveResource(list, theDb, flags);
     if (ok) {
       SP::ObjectTemplateDB_s005b_eaf0()->InvalidateTemplate(key, 0);
       SP::ObjectTemplateDB_s005b_eaf0()->AddTemplate(key);
@@ -6081,8 +6084,9 @@ bool __stdcall GetBoolParams(const EA::ResourceMan::Key_s005b_eaf0& key, eastl::
     for (int i = 0; i < count; i++) {
       uint32_t id = ids[i];
       Property_s005b_eaf0* prop = list->GetPropertyObject(id);
-      if (prop->mType == 1)
-        params.push_back(SP::FunctionalMatch::DeclareParam_s005b_eaf0(id, prop->mBool != 0));
+      int d = prop->mType - 1;
+      if (d == 0)
+        params.push_back(SP::FunctionalMatch::DeclareParam_s005b_eaf0(id, prop->mBool != d));
     }
   }
   return true;

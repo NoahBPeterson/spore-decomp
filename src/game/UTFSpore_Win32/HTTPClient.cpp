@@ -1,5 +1,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1667bac[];
+extern "C" char g_13fb19c[];   // vtbl_UTFInternet::HTTPRequest
 extern "C" char g_1667bad[];
 
 #include <string.h>
@@ -260,10 +261,11 @@ struct StrStub_s0094_2ff0 {
     StrStub_s0094_2ff0() {}                                        // (not emitted: no default use)
     StrStub_s0094_2ff0(const StrStub_s0094_2ff0& o) {                         // SSO copy ctor
         mpSelf = mBuffer;
-        mpCapacity = mBuffer + 0x40;
-        mpEnd = mBuffer;
-        mpBegin = mBuffer;
-        *mBuffer = 0;
+        char* buf = mBuffer;
+        mpEnd = buf;
+        mpBegin = buf;
+        mpCapacity = buf + 0x40;
+        *buf = 0;
         assignRange(o.mpBegin, o.mpEnd);  // 0x00942e50 (eastl::StrStub::assignRange)
     }
     StrStub_s0094_2ff0& operator=(const StrStub_s0094_2ff0& o) {
@@ -364,6 +366,7 @@ struct SsoBlob {
 };
 void __stdcall JobDestroyRange(Job* first, Job* last);  // 0x00943420 (defined below; used by a stub's inline body)
 struct JobVecBlob {
+    typedef void (__thiscall* JobRangeFn)(JobVecBlob*, Job*, Job*);
     Job* mpBegin;           // +0x00
     Job* mpEnd;             // +0x04
     Job* mpCapacity;        // +0x08
@@ -378,7 +381,9 @@ struct JobVecBlob {
         mpCapacity = (Job*)(mBuffer + 0xa80);
     }
     void destroyRange() {
-        JobDestroyRange(mpBegin, mpEnd);
+        // retail sets ecx to the vector before the call (the callee ignores it)
+        JobRangeFn destroy = (JobRangeFn)JobDestroyRange;
+        destroy(this, mpBegin, mpEnd);
         Job* b = mpBegin;
         if (b != 0 && b != mpSelf)
             operator_delete__(b);
@@ -2156,12 +2161,12 @@ HTTPRequest::HTTPRequest()
 HTTPRequest::~HTTPRequest()
 {
     if (mp3cf != 0)
-        (*(void(__thiscall**)(void*))((*(void***)mp3cf)[2]))(mp3cf);
+        ((void(__thiscall*)(void*))((*(void***)mp3cf)[2]))(mp3cf);
     mJobs.destroyRange();
     mStr440.destroy();
     mStr21c.destroy();
     mStr08.destroy();
-    *(void**)this = (void*)0x13fb19c;
+    *(void**)this = (void*)g_13fb19c;
 }
 
 // @ 0x009440e0

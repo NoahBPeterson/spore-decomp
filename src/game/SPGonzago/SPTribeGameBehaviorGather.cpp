@@ -11,6 +11,9 @@
 #include "SP/cLocomotiveObject.h"
 #include "SP/cTribe.h"
 
+// _ReadWriteBarrier (SP_BindFruitNode) keeps the second read of m68 apart from the branch that compared it.
+#include <intrin.h>
+
 // unnamed retail callees and globals (address in the comment)
 extern const float kZeroX;          // 0x0169ef40
 extern const float kZeroY;          // 0x0169ef44
@@ -429,6 +432,7 @@ void SP_BindFruitNode(cGameObject* a1, FruitState* a2, cGameObject* a3)
         {
             if (t->m68.mpRef == a1)
             {
+                _ReadWriteBarrier();
                 IWin* p = t->m68.mpRef;
                 if (p != 0)
                 {
@@ -746,7 +750,9 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
         {
             if ((target->mFlags10 & 0x30) != 0)
                 dist = *target->mpFloat00;
-            else if (kind != 0)
+            // Reading the zero from the target instead of a literal keeps this arm a plain float select (xmm0),
+            // like the rest of the ladder: a `dist = 0.0f;` arm compiles to a load cl then keeps in x87.
+            else if (haveTarget)
                 dist = target->mValue00;
             else
                 dist = 0.0f;
@@ -782,25 +788,26 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
 
     if (begin == end)
     {
-        if (begin != 0 && ((uint32_t*)begin)[-1] != 0)
+        if (begin != 0 && (reinterpret_cast<uint32_t*>(begin))[-1] != 0)
             operator delete[](begin);
         return 0;
     }
 
     cGameObject* best = 0;
-    for (void** it = begin; it != end; it++)
-    {
+    void** it = begin;
+    do {
         cGameObject* tr = (cGameObject*)*it;
         if (tr->m68.mpRef == 0)
         {
             if (best == 0)
                 best = tr;
-            if (SP_CanReachFruit(a1, tr))
-                break;
         }
-    }
+        if (SP_CanReachFruit(a1, tr))
+            break;
+        ++it;
+    } while (it != end);
 
-    if (begin != 0 && ((uint32_t*)begin)[-1] != 0)
+    if (begin != 0 && (reinterpret_cast<uint32_t*>(begin))[-1] != 0)
         operator delete[](begin);
 
     return best;

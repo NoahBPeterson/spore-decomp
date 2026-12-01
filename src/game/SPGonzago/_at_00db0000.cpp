@@ -846,8 +846,8 @@ bool f_00dbf9c0(Behaviour* self, int a2, int a3, int a4, int a5, BehaviourState*
     p[2] = centre[2];
 
     void* pm = f_00b3d350(p);
-    float r = ((SP::cPlanetModel_s00db_f0c0*)pm)->GetRadiusAt();
-    self->SetAltitude(r + 55.0f);
+    SP::cPlanetModel_s00db_f0c0* model = (SP::cPlanetModel_s00db_f0c0*)pm;
+    self->SetAltitude(model->GetRadiusAt() + kUfoAltitudeA);
 
     switch (self->kind) {
     case 3:

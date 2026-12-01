@@ -205,17 +205,17 @@ OTFLangSys* OTFScriptList::GetLangSys(uint32_t* pScriptTag, uint32_t* pLangSysTa
 {
     const uint32_t kScriptTagDefault = 0x44464c54;   // 'TLFD' as stored in memory
 
-    uint32_t   i              = 0;
     OTFScript* pDefaultScript = 0;
+    uint32_t   i              = 0;
 
     for (; i < mScriptCount; ++i)
     {
         OTFScript* const pScript = &mpScriptArray[i];
 
-        if (pScript->mScriptTag == kScriptTagDefault)
+        if (mpScriptArray[i].mScriptTag == kScriptTagDefault)
             pDefaultScript = pScript;
 
-        if (pScript->mScriptTag != *pScriptTag)
+        if (mpScriptArray[i].mScriptTag != *pScriptTag)
             continue;
 
         if (*pLangSysTag != 0)
@@ -229,21 +229,22 @@ OTFLangSys* OTFScriptList::GetLangSys(uint32_t* pScriptTag, uint32_t* pLangSysTa
         return &pScript->mDefaultLangSys;
     }
 
-    if (bDefault)
-        return 0;
-
-    if (pDefaultScript == 0)
-        pDefaultScript = mpScriptArray;
-
-    if (*pLangSysTag != 0)
+    if (!bDefault)
     {
-        for (i = 0; i < pDefaultScript->mLangSysRecordCount; ++i)
+        if (pDefaultScript == 0)
+            pDefaultScript = mpScriptArray;
+
+        if (*pLangSysTag != 0)
         {
-            if (pDefaultScript->mpLangSysRecordArray[i].mLangSysTag == *pLangSysTag)
-                return &pDefaultScript->mpLangSysRecordArray[i].mLangSys;
+            for (i = 0; i < pDefaultScript->mLangSysRecordCount; ++i)
+            {
+                if (pDefaultScript->mpLangSysRecordArray[i].mLangSysTag == *pLangSysTag)
+                    return &pDefaultScript->mpLangSysRecordArray[i].mLangSys;
+            }
         }
+        return &pDefaultScript->mDefaultLangSys;
     }
-    return &pDefaultScript->mDefaultLangSys;
+    return 0;
 }
 
 // ---------------------------------------------------------------------------

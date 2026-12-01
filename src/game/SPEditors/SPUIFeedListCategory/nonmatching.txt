@@ -4,7 +4,6 @@
 00664800 192 intrusive insertion-sort primitive; allocation/compare schedule differs
 00664960  32   eastl::promote_heap<AutoRefCount,AlphabeticalFeedSort>; comparator inlining/register order differs; equiv: FAIL (5/5 valid inputs mismatched)
 00664c90 131 cSPUIFeedListCategory ctor - complete, vtable/field store scheduling differs
-00664dc0 178 cSPUIFeedListCategory dtor - complete, refcount cleanup ordering differs
 006650c0 287 vector<AutoRefCount4>::insert - complete, reallocation path not byte-exact; equiv: UNSUPPORTED (0 valid inputs; vector-insert state not generated)
 00665c50 185 cSPUIFeedListCategory::Populate - complete, cString/property path scheduling differs
 00665d30 1016 ReloadCallback: complete behaviour (window lookup/assign, layout Init/SetParentWin/SetReloadCallback, teardown+erase); large scheduling/helper-shape gap

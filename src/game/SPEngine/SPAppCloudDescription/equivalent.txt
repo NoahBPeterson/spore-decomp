@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseLine@cScoutCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f54c00  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?ReadDescription@@YAXPAUArchive@@HPAUcCloudDescription_s00f5_7590@@@Z  00f57c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

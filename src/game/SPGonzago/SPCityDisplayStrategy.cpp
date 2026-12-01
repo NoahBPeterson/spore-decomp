@@ -420,6 +420,12 @@ void  __cdecl FUN_00af1430(void*);                                 // 0x00af1430
 void* __cdecl FUN_00921580(void*);                                 // 0x00921580 RBTreeIncrement
 void  __cdecl FUN_00921880(void*, void*);                          // 0x00921880 RBTreeErase
 void  __cdecl FUN_00f240d0(void*, int*);                           // 0x00f240d0 EventTree::Destroy
+void  __cdecl RemoveHandler(void*, void*, void*, void*, void*);    // 0x00571db0
+extern "C" char g_169ba4c[];                                       // 0x0169ba4c active city-display object
+extern "C" char g_1477fa8[];                                       // vtable
+extern "C" char g_1477fa0[];                                       // vtable
+extern "C" char g_13eb394[];                                       // IHandler vtable
+extern const float g_13eb1bc;                                      // 0x013eb1bc = -1.0f
 void  __cdecl FUN_0040ce80(void*);                                 // 0x0040ce80
 void  __cdecl FUN_00f33a80(void*, void*, void*);                   // 0x00f33a80
 void* __cdecl FUN_00537dc0(void*, const void*);                    // 0x00537dc0 cSPTransformOps::Assign
@@ -1558,26 +1564,29 @@ void __fastcall FUN_00ce8de0(void* self, void* /*edx*/, char* city)
   void* win = *(void**)(p + 0xf0);
   if (win == 0) return;
 
+  struct IconPos { float x, y, z; };
   struct IconData {
-    u32 color;   // +0
-    float x;     // +4
-    float y;     // +8
-    float z;     // +0xc
-    u32 flags;   // +0x10
-    u32 pad;     // +0x14
-    u32 pad2;    // +0x18
-    void* ref;   // +0x1c
+    u32 color;     // +0
+    float x;       // +4
+    float y;       // +8
+    float z;       // +0xc
+    u32 flags;     // +0x10
+    void* ref;     // +0x14
+    float f18;     // +0x18
+    u32 pad1c;     // +0x1c
+    u32 pad20;     // +0x20
   } icon;
   icon.color = 0;
   icon.x = 0.0f;
   icon.y = 0.0f;
-  icon.z = 0.0f;
+  icon.z = g_13eb1bc;
   icon.flags = 1;
-  icon.pad = 0;
-  icon.pad2 = 0;
   icon.ref = 0;
+  icon.f18 = 0.0f;
+  icon.pad1c = 0;
+  icon.pad20 = 0;
 
-  ((void(__thiscall*)(void*, void*, int, int))FUN_00e0f9c0)(win, city, 1, 0);
+  ((void(__thiscall*)(void*, void*, int, int))FUN_00e0f9c0)(*(void**)(p + 0xf0), city, 1, 0);
   icon.flags = 1;
 
   char* comp = city + 0x120;
@@ -1585,13 +1594,14 @@ void __fastcall FUN_00ce8de0(void* self, void* /*edx*/, char* city)
   if (c != 0) icon.flags |= 8;
 
   float* pos = (float*)((void*(__thiscall*)(void*))(*(void***)comp)[0x2c / 4])(comp);
-  icon.x = pos[0];
-  icon.y = pos[1];
-  icon.z = pos[2];
-  void* civ = FUN_00bd9bf0(city);
-  icon.color = (u32)FUN_00b6f310((char*)civ + 0x3c);
-
+  *(IconPos*)&icon.x = *(IconPos*)pos;
+  void* civ = ((void*(__thiscall*)(void*))FUN_00bd9bf0)(city);
+  char* cc;
+  cc = (char*)civ + 0x3c;
+  u32 color = (u32)((u32(__thiscall*)(void*))FUN_00b6f310)(cc);
   char* oldRef = (char*)icon.ref;
+  icon.color = color;
+
   if (city != oldRef) {
     ((void(__thiscall*)(void*))(*(void***)city)[0 / 4])(city);
     icon.ref = city;
@@ -1599,7 +1609,7 @@ void __fastcall FUN_00ce8de0(void* self, void* /*edx*/, char* city)
       ((void(__thiscall*)(void*))(*(void***)oldRef)[4 / 4])(oldRef);
     }
   }
-  ((void(__thiscall*)(void*, void*, void*, int, int))FUN_00e10580)(win, city, &icon, 0, 0);
+  ((void(__thiscall*)(void*, void*, void*, int, int))FUN_00e10580)(*(void**)(p + 0xf0), city, &icon, 0, 0);
   void* r = icon.ref;
   if (r != 0) {
     ((void(__thiscall*)(void*))(*(void***)r)[4 / 4])(r);
@@ -2405,8 +2415,9 @@ int CDS_s00ce_a090::EraseKey(void* key)
 void CDS_s00ce_a090::Destruct()
 {
     char* self = (char*)this;
-    *(int*)(self) = 0x1477fa8;
-    *(int*)(self + 0x38) = 0x1477fa0;
+    *(void**)(self) = (void*)g_1477fa8;
+    *(void**)(self + 0x38) = (void*)g_1477fa0;
+    _ReadWriteBarrier();
 
     if (*(void**)(self + 0x4c) != 0) {
         void* h = *(void**)(self + 0x4c);
@@ -2415,7 +2426,7 @@ void CDS_s00ce_a090::Destruct()
         void* a3 = *(void**)(self + 0x54);
         void* a4 = *(void**)(self + 0x50);
         *(void**)(self + 0x4c) = 0;
-        ((void(__cdecl*)(void*, void*, void*, void*, void*))0x571db0)(h, a4, a3, a2, a1);
+        RemoveHandler(h, a4, a3, a2, a1);
     }
 
     if (*(void**)(self + 0x64) != 0) {
@@ -2446,7 +2457,7 @@ void CDS_s00ce_a090::Destruct()
                 ((Rel)(*(void**)(*(char**)p + 4)))(p);
             }
         }
-        FUN_00f240d0(maps - 4, *(int**)(maps + 8));
+        ((void(__thiscall*)(void*, int*))FUN_00f240d0)(maps - 4, *(int**)(maps + 8));
         *(void**)(maps) = maps;
         *(void**)(maps + 4) = maps;
         *(int*)(maps + 8) = 0;
@@ -2456,7 +2467,7 @@ void CDS_s00ce_a090::Destruct()
         maps += 0x1c;
     } while (--n);
 
-    if (*(void**)0x169ba4c == self) *(void**)0x169ba4c = 0;
+    if (*(void**)g_169ba4c == self) *(void**)g_169ba4c = 0;
 
     if (*(void**)(self + 0x10c) != 0) {
         void* p = *(void**)(self + 0x10c);
@@ -2509,11 +2520,11 @@ void CDS_s00ce_a090::Destruct()
         ((M)(*(void**)(*(char**)p + 8)))(p);
     }
 
-    char* e = self + 0xec;
     int k = 3;
+    char* e = self + 0xec;
     do {
         e -= 0x1c;
-        FUN_00f240d0(e, *(int**)(e + 0x10));
+        ((void(__thiscall*)(void*, int*))FUN_00f240d0)(e, *(int**)(e + 0xc));
     } while (--k >= 0);
 
     char* v = self + 0x7c;
@@ -2541,11 +2552,11 @@ void CDS_s00ce_a090::Destruct()
         void* a3 = *(void**)(self + 0x54);
         void* a4 = *(void**)(self + 0x50);
         *(void**)(self + 0x4c) = 0;
-        ((void(__cdecl*)(void*, void*, void*, void*, void*))0x571db0)(h, a4, a3, a2, a1);
+        RemoveHandler(h, a4, a3, a2, a1);
     }
 
-    *(int*)(self + 0x38) = 0x13eb394;
-    FUN_00af1430(self);
+    *(void**)(self + 0x38) = (void*)g_13eb394;
+    ((void(__thiscall*)(void*))FUN_00af1430)(self);
 }
 
 // @ 0x00ceae70

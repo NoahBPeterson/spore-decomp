@@ -424,7 +424,7 @@ void    graph_graphrect(t_gobj* z, t_glist* glist, int* xp1, int* yp1, int* xp2,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int sprintf(char*, const char*, ...);
+extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);   // msvcr90 (0x013cc4a0)
 }
 }
 }

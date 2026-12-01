@@ -51,6 +51,7 @@ class BehaviorStimuli {                   // at creature + 0xb4c + 8
  public:
     void ClearAll(int a, int b);                           // 0x00bc98f0
     void* GetAny();                                        // 0x00d997e0
+    void* Add(uint32_t a, uint32_t b, float c, void* obj);  // 0x00bc97f0
 };
 class StimuliTable {                      // at creature + 0xb4c + 0x1d0
  public:
@@ -68,6 +69,12 @@ class StimulusObj {                        // object reached via StimuliLookup()
     virtual void* Slot5c(uint32_t id);                 // +0x5c (slot 23)
 };
 void* StimuliCreateEffect(BehaviorStimuli* self, uint32_t a, uint32_t b, float c, int d); // 0x00bc97f0
+struct FleeEffect {                        // record written by FleeNearbyCreature_Decide
+    uint8_t pad00[0x0c];
+    Vec3    mPosition;                     // +0x0c
+    float   mDuration;                     // +0x18
+    int32_t mId;                           // +0x1c
+};
 
 class Spatial {                           // sub-object vtable at object + 0x34
  public:
@@ -187,9 +194,12 @@ struct Owner {                            // owner record at creature + 0xfb8
 };
 
 struct BehaviorTree {                      // behaviour-tree object at creature + 0xb4c
-    uint8_t  pad00[0x1c8];
+    uint8_t  pad00[0x08];
+    BehaviorStimuli mStimuli_08;                       // +0x0008
+    uint8_t  pad0c[0x1c8 - 9];                         // +0x0009 .. +0x1c7
     uint32_t mFlags_1c8;                               // +0x1c8
     uint32_t mField_1cc;                               // +0x1cc
+    StimuliTable mTable_1d0;                           // +0x1d0
 };
 
 class Object {                             // ref-counted object
@@ -415,8 +425,7 @@ float DetectNearbyCreature_Decide(Citizen* c, int a2, int a3, int a4, void* stim
 // @ 0x00d944c0  SP::CitizenTree::FleeNearbyCreature_Decide
 float FleeNearbyCreature_Decide(Citizen* c, int a2, int a3, int a4, int a5, int a6, int a7, FleeContext* ctx)
 {
-    BehaviorTree* tree = c->mpBehaviorTree_0b4c;
-    int* slot = StimuliLookup((char*)tree + 0x1d0, (void*)ctx->mValue_2d);
+    int* slot = StimuliLookup((char*)c->mpBehaviorTree_0b4c + 0x1d0, (void*)ctx->mValue_2d);
     StimulusObj* so = slot ? (StimulusObj*)slot[0] : 0;
     void* obj = so ? so->Slot5c(0xce9f6639) : 0;
     Citizen* found = (Citizen*)StimuliResolve(obj);
@@ -424,15 +433,16 @@ float FleeNearbyCreature_Decide(Citizen* c, int a2, int a3, int a4, int a5, int 
     {
         if (sMathRandom.RandomDoubleUniform() < gFleeChance)
         {
-            void* e = StimuliCreateEffect((BehaviorStimuli*)((char*)tree + 8), 4, 0, kFlThirty, 0);
+            FleeEffect* e = (FleeEffect*)c->mpBehaviorTree_0b4c->mStimuli_08.Add(4, 0, kFlThirty, 0);
             if (e)
             {
                 const Vec3* p = found->mLoco.GetPosition();
-                *(float*)((char*)e + 0xc) = p->x;
-                *(float*)((char*)e + 0x10) = p->y;
-                *(float*)((char*)e + 0x14) = p->z;
-                *(float*)((char*)e + 0x18) = kFlThirty;
-                *(int*)((char*)e + 0x1c) = -1;
+                float dur = kFlThirty;
+                e->mPosition.x = p->x;
+                e->mPosition.y = p->y;
+                e->mPosition.z = p->z;
+                e->mDuration = dur;
+                e->mId = -1;
                 return 1.0f;
             }
         }

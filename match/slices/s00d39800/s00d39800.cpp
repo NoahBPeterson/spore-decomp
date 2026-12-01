@@ -595,6 +595,8 @@ void __cdecl CreatureModeCollisionCallback(cCollisionEvent* pEvent)
 // ---------------------------------------------------------------------------------------------
 // 0x00d3a710 - resolve a creature-mode strategy id from a property set
 // ---------------------------------------------------------------------------------------------
+class cRefProp;
+
 class cPropertyManager {
 public:
     virtual void v00();                             // +0x00
@@ -636,22 +638,26 @@ int32_t __stdcall ResolveCreatureModeStrategy(int32_t nA, int32_t nB)
         pRef = 0;
         pOld->v04();
     }
-    if (pMgr->v2c(nA, nB, (void**)&pRef)) {
+    signed char bFound = (signed char)pMgr->v2c(nA, nB, (void**)&pRef);
+    if (bFound) {
         int32_t nX = 0;
         if (pRef != 0) {
             cProperty* pProp;
-            if (pRef->v24(0x22e7847, &pProp) && pProp->mnType == 9)
-                nX = *pProp->GetInt();
+            if (pRef->v24(0x22e7847, &pProp) && pProp->mnType == 9) {
+                int32_t* pVal = pProp->GetInt();
+                nX = *pVal;
+            }
         }
         int32_t nY = 0;
         if (pRef != 0) {
             cProperty* pProp;
-            if (pRef->v24(0x22e785c, &pProp) && pProp->mnType == 9)
-                nY = *pProp->GetInt();
+            if (pRef->v24(0x22e785c, &pProp) && pProp->mnType == 9) {
+                int32_t* pVal = pProp->GetInt();
+                nY = *pVal;
+            }
         }
         if (nX > 0) {
-            int32_t nTmp = (nY <= 0) * 2 + 2;
-            nRet = nTmp;
+            nRet = (nY <= 0) ? 4 : 2;
         } else if (nY > 0)
             nRet = 1;
     }

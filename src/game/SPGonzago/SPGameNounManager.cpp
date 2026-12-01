@@ -668,8 +668,20 @@ virtual void p46();
     virtual void AddRefX();              // 47 (+0xbc)
     virtual void ReleaseX();             // 48 (+0xc0)
 };
-struct VecHolder2 { int pad; struct { IObj47** begin; IObj47** end; IObj47** cap;
-    void __thiscall DoInsertValue(IObj47** pos, IObj47** v); } vec; };
+struct IObjVec {
+    IObj47** begin; IObj47** end; IObj47** cap;
+    void __thiscall DoInsertValue(IObj47** pos, IObj47** v);
+    void push_back(IObj47* v)
+    {
+        if (end < cap) {
+            IObj47** p = end++;
+            if (p) { *p = v; if (v) v->AddRefX(); }
+        } else {
+            DoInsertValue(end, &v);
+        }
+    }
+};
+struct VecHolder2 { int pad; IObjVec vec; };
 struct SetNode : RBNode_s00b2_1e60 { int key; };
 struct SetMap {
     int pad;
@@ -1330,9 +1342,9 @@ public:
     cAutoRef* mpEndAlloc;                       // +0x08
 
     void erase(void* pFirst, void* pLast);      // 0x00e25bd0
-    void push_back(cAutoRef& ref);
+    void push_back(const cAutoRef& ref);
 };
-void cRefVector::push_back(cAutoRef& ref)
+void cRefVector::push_back(const cAutoRef& ref)
 {
     if (mpEnd < mpEndAlloc)
     {
@@ -1346,7 +1358,7 @@ void cRefVector::push_back(cAutoRef& ref)
     }
     else
     {
-        FUN_00aea5d0(mpEnd, &ref);
+        FUN_00aea5d0(mpEnd, (cAutoRef*)&ref);
     }
 }
 class cListHead;
@@ -2364,18 +2376,17 @@ void __thiscall GameDataBig::RemoveVecItem(cGameData* p)
 // @ 0x00b20470
 int __thiscall GameDataBig::CountList(cGameData* p)
 {
+    RBNode* head = mList.mpNodeLeft;
+    cGameData* it = head->mpNodeRight ? (cGameData*)((char*)head->mpNodeRight - 0xc) : 0;
+    cGameData* last = (cGameData*)((char*)head - 0xc);
     int n = 0;
-    char* head = *(char**)((char*)this + 0x78);
-    RBNode* it = head ? (RBNode*)(head - 0xc) : (RBNode*)0;
-    RBNode* last = (RBNode*)((char*)this + 0x6c);
-    while (it != last) {
-        if ((cGameData*)((cGameData*)it)->gv20() == p) n++;
-        char* nx = *(char**)((char*)it + 0xc);
-        it = nx ? (RBNode*)(nx - 0xc) : (RBNode*)0;
+    for (; it != last; ) {
+        if (it->gv20() == p) n++;
+        cGameData* nx = (cGameData*)*(void**)((char*)it + 0xc);
+        it = nx ? (cGameData*)((char*)nx - 0xc) : 0;
     }
     return n;
 }
-
 // @ 0x00b204d0
 cGameData* __thiscall GameDataBig::FindList(unsigned key)
 {
@@ -2718,8 +2729,9 @@ void ListSeg::FUN_00b21da0(ListSeg* other)
 }
 
 // @ 0x00b21e60
-void __cdecl ReadClassMap(ISerializer_s00b2_1e60* ser, ClsMap* m)
+void __cdecl ReadClassMap(ISerializer_s00b2_1e60* ser, ClsMap* pArg)
 {
+    ClsMap* m = pArg;
     m->DoNuke(m->anchor.parent);
     m->anchor.right = &m->anchor;
     m->anchor.left = &m->anchor;
@@ -2732,7 +2744,7 @@ void __cdecl ReadClassMap(ISerializer_s00b2_1e60* ser, ClsMap* m)
     ReadInt32(f0, &count, 1, 0);
     for (uint i = 0; i < count; i++) {
         IRefCount* obj = 0;
-        uint key;
+        uint key = 0;
         IFile* f1 = ser->GetStream()->GetFile();
         ReadInt32(f1, &key, 1, 0);
         ser->Pop();
@@ -2756,7 +2768,6 @@ void __cdecl ReadClassMap(ISerializer_s00b2_1e60* ser, ClsMap* m)
     }
     ser->Pop();
 }
-
 // @ 0x00b21fe0
 ClsIter __thiscall ClsMap2::InsertValue(RBNode_s00b2_1e60* pos, ClsKV* v, bool bForceLeft)
 {
@@ -3034,10 +3045,10 @@ cNoun* __thiscall cGameNounManager::CreateAndInit(NounDesc* d, void* a2, void* a
             if (a4) x->SetB(a4);
             if (d->props) {
                 bool b = false;
-                if (GetBoolProperty(d->props, 0x3d08e15, &b)) x->b71 = b;
                 unsigned u = 0;
-                if (GetPropertyAsUint32(d->props, 0x93336c12, &u)) x->f58 = u;
                 float f = kFloat1;
+                if (GetBoolProperty(d->props, 0x3d08e15, &b)) x->b71 = b;
+                if (GetPropertyAsUint32(d->props, 0x93336c12, &u)) x->f58 = u;
                 if (GetFloatProperty(d->props, 0x4a0ca460, &f)) x->f8c = f;
             }
         }
@@ -3048,7 +3059,6 @@ cNoun* __thiscall cGameNounManager::CreateAndInit(NounDesc* d, void* a2, void* a
     }
     return n;
 }
-
 // @ 0x00b22e80
 void __cdecl ClearHolderVec(VecHolder* h)
 {
@@ -3059,21 +3069,24 @@ void __cdecl ClearHolderVec(VecHolder* h)
 // @ 0x00b22ea0
 void __cdecl PushBackCast(VecHolder2* h, IObj47* obj)
 {
-    IObj47* x = obj ? obj->Cast(0x1186577) : 0;
-    if (x) x->AddRefX();
-    IObj47** p = h->vec.end;
-    if (p < h->vec.cap) {
-        h->vec.end = p + 1;
+    IObj47* x = 0;
+    if (obj) {
+        x = obj->Cast(0x1186577);
+        if (x) x->AddRefX();
+    }
+    IObjVec* vec = &h->vec;
+    if (vec->end < vec->cap) {
+        IObj47** p = vec->end;
+        vec->end = p + 1;
         if (p) {
             *p = x;
             if (x) x->AddRefX();
         }
     } else {
-        h->vec.DoInsertValue(p, &x);
+        vec->DoInsertValue(vec->end, &x);
     }
     if (x) x->ReleaseX();
 }
-
 // @ 0x00b230b0
 void cEAString::FUN_00b230b0(uint32_t nSize)
 {
@@ -3223,9 +3236,22 @@ void cGameNounManager_s00b2_30b0::FUN_00b23450(cNoun_s00b2_30b0* pObject)
         return;
     pObject->mn0b58 |= 0x100;
     cAutoRef ref(pObject);
-    mPart.mPosse058.push_back(ref);
+    cRefVector* pPosse = &mPart.mPosse058;
+    if (pPosse->mpEnd < pPosse->mpEndAlloc)
+    {
+        cAutoRef* pSlot = pPosse->mpEnd;
+        pPosse->mpEnd = pSlot + 1;
+        if (pSlot != 0)
+        {
+            pSlot->mpObject = ref.mpObject;
+            ref.mpObject->v00();
+        }
+    }
+    else
+    {
+        FUN_00aea5d0(pPosse->mpEnd, &ref);
+    }
 }
-
 // @ 0x00b234c0
 void cGameNounManager_s00b2_30b0::ClearPosseMembers()
 {
@@ -3938,26 +3964,23 @@ void cGameNounManager_s00b2_5c30::FUN_00b25fe0()
 // @ 0x00b262c0
 cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const cSPVector3_s00b2_5c30& position)
 {
-    // the inlined GetPlayerCivilization body; with no player empire yet the position argument's
-    // slot is what the standalone function returns as `this`, and that is what the original keeps
     cCivilization* pCiv;
     cEmpire* pEmpire = GetPlayerEmpire();
     if (pEmpire != 0)
         pCiv = (cCivilization*)FindNounByEmpireID(pEmpire->mCivilizationID);
     else
         pCiv = (cCivilization*)&position;
-    if (pCiv != 0) {
-        if (pCiv->GetCityCount() > 0) {
-            cCity* pCity = pCiv->GetCityNearestTo(position, 0);
-            if (pCity != 0) {
-                if (pCity->CanReach(position))
-                    return pCity;
-            }
+    if (pCiv == 0)
+        return 0;
+    if (pCiv->GetCityCount() > 0) {
+        cCity* pCity = pCiv->GetCityNearestTo(position, 0);
+        if (pCity != 0) {
+            if (pCity->CanReach(position))
+                return pCity;
         }
     }
     return 0;
 }
-
 // @ 0x00b26320
 void cGameNounManager_s00b2_5c30::FUN_00b26320()
 {

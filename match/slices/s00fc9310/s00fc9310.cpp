@@ -450,8 +450,10 @@ void MovieDecoder::UpdateRenderables(int frame, int* outFrame, void* a3)
         bool havePrev = false;
         for (uint32_t k = filled; k > 0; --k) {
             renderable = mRenderableQueue->PeekFilledListIndex(k - 1);
-            if (havePrev)
-                renderable->mFrameNumber = prev;
+            if (havePrev) {
+                int frameNumber = prev;
+                renderable->mFrameNumber = frameNumber;
+            }
             if (renderable->mFilledFlag != 0) {
                 prev = renderable->mFrameNumber;
                 havePrev = true;

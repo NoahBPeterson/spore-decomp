@@ -351,9 +351,12 @@ WuData* AllocWuData()
                 zero_mem(p->weights, 0, 0x10c304);
                 int base = (int)p->big;
                 p->wt = (int*)base;
-                p->mr = (int*)(base + 0x10c304);
-                p->mg = (int*)(base + 0x218608);
-                p->mb = (int*)(base + 0x32490c);
+                base += 0x10c304;
+                p->mr = (int*)base;
+                base += 0x10c304;
+                p->mg = (int*)base;
+                base += 0x10c304;
+                p->mb = (int*)base;
                 return p;
             }
             if (dst != 0)

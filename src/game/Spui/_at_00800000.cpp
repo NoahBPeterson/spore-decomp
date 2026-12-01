@@ -8,6 +8,7 @@ extern "C" char g_1417cb0[];
 extern "C" char g_1417cb4[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_1471064;
@@ -485,10 +486,13 @@ void* __fastcall LayoutCtor(void* self);              // 0x810000
 void  __fastcall VecDtorInline(void* self);           // 0x80b8f0
 void  __fastcall VecDtorVec(void* self);              // 0x80b930
 u8    __fastcall IsActive(void* self);                // 0x80b400
-void  __fastcall Setup1(void* self, void* ctx);       // 0x80b4d0
-void  __fastcall Setup2(void* self);                  // 0x80b6b0
-void  __fastcall Setup3(void* self);                  // 0x80b000
-void* __fastcall FindElem(void* self, float, float, void*); // 0x80c520
+// The line helpers take the line in ecx (a __thiscall); declare them on a line-shaped stub so the call does too.
+struct TrayLineOps {
+    void  __thiscall FUN_0080b4d0(void* ctx);            // 0x80b4d0
+    void  __thiscall FUN_0080b6b0();                     // 0x80b6b0
+    void  __thiscall FUN_0080b000();                     // 0x80b000
+    void* __thiscall FUN_0080c520(float, float, void*);  // 0x80c520
+};
 void* __cdecl  VecEraseMove(void* last, void* end, void* first);   // 0x80cab0
 void  __cdecl  VecDestroy(void* first, void* last, void* dst);      // 0x80aee0
 void* __cdecl  VecCopyCtor(void* first, void* last, void* dst);     // 0x80cbd0
@@ -537,6 +541,8 @@ struct SubVec {
     void __thiscall CopyRange(void* first, void* last, const void* owner); // 0x80bbe0
     void __thiscall EraseRange(void* first, void* last);                   // 0x80bcf0
     void __thiscall PushBack(WinRec* rec);                                 // 0x80baa0
+    // clear(): destroy the tail, reset the end to the begin.
+    void __thiscall Clear();
 };
 struct cSPUIInfoLine {
     void**        vtbl;        // +0x000
@@ -585,8 +591,8 @@ void __thiscall SubVec::InitInline()
     begin = (WinRec*)inl;
     cap = (WinRec*)(inl + 0x23c);
 }
-static inline f32 MaxF(f32 a, f32 b) { return a < b ? b : a; }
-static inline f32 MinF(f32 a, f32 b) { return a < b ? a : b; }
+// The tray clamps with SSE maxss/minss (SseMax/SseClamp pass their first operand by value, which is what makes the
+// original copy it through a stack temporary).
 struct Rect4 { float x1, y1, x2, y2; };
 struct IWin_s0080_c5d0;
 struct WinAux {                       // object returned by IWin slot 0x2a
@@ -1423,22 +1429,22 @@ void __thiscall cSPUIInfoLineTray::Method(void* p, float fA, float fB, void* ctx
         cSPUIInfoLine* e = (cSPUIInfoLine*)((u8*)mVec.begin + off);
         if (IsActive(e) && e->layout && e->flag41c) {
             void* win = e->layout->FindWindowByID(0x79830aa, 0);
-            Setup1(e, ctx);
-            Setup2(e);
-            Setup3(e);
+            ((TrayLineOps*)e)->FUN_0080b4d0(ctx);
+            ((TrayLineOps*)e)->FUN_0080b6b0();
+            ((TrayLineOps*)e)->FUN_0080b000();
             if (win) {
                 float* r = (float*)((VF0)VT(win)[0x38 / 4])(win);
                 f32 d = r[2] - r[0];
-                acc = MaxF(acc, d);
+                acc = SseMax(acc, d);
             }
         }
     }
-    acc = MinF(MaxF(acc, fA), fB);
+    acc = SseClamp(acc, fA, fB);
     f32 pos = 0.0f;
     for (u32 i = 0, off = 0; i < (u32)mVec.Count(); ++i, off += 0x42c) {
         cSPUIInfoLine* e = (cSPUIInfoLine*)((u8*)mVec.begin + off);
         if (!IsActive(e)) continue;
-        cSPUIInfoLine* x = (cSPUIInfoLine*)FindElem(e, acc, acc, ctx);
+        cSPUIInfoLine* x = (cSPUIInfoLine*)((TrayLineOps*)e)->FUN_0080c520(acc, acc, ctx);
         if (!x) continue;
         ((VF0v)VT(x)[0])(x);                       // AddRef
         void* s = ((VF0)VT(x)[0x10 / 4])(x);
@@ -1513,7 +1519,7 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::assign(const cSPUIInfoLine* o)
         SubVec& sv = v2;
         sv.EraseRange(sv.begin, sv.end);
         const SubVec& ov = o->v2;
-        sv.CopyRange(ov.begin, ov.end, o);
+        sv.CopyRange(ov.begin, ov.end, *(const cSPUIInfoLine* const volatile*)&o);
     }
     cSPUILayout_s0080_c5d0* nl = o->layout;
     cSPUILayout_s0080_c5d0* prev = layout;
@@ -1532,13 +1538,12 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::assign(const cSPUIInfoLine* o)
 // @ 0x0080cb30
 cSPUIInfoLine* __thiscall cSPUIInfoLine::ctor2(const cSPUIInfoLine* o)
 {
-    vtbl = (void**)0x1417cb0;
+    vtbl = (void**)g_1417cb0;
     f4 = o->f4;
     f8 = o->f8;
     ArrayCopy(v1, o->v1, 0x28, 0xb, (void*)ElemCopy28);
     v2.InitInline();
-    const SubVec& ov = o->v2;
-    v2.CopyRange(ov.begin, ov.end, o);
+    v2.CopyRange(o->v2.begin, o->v2.end, *(const cSPUIInfoLine* const volatile*)&o);
     layout = o->layout;
     if (layout) layout->AddRef();
     flag41c = o->flag41c;

@@ -506,12 +506,12 @@ static void CallVFloatArg(void* obj, int slot, const void* p, float f)
   ((FnVFP)(*(VTable**)obj)->p[slot / 4])(obj, p, f);
 }
 struct Vector24 {
-  uint8_t   mPad00[0x24];
+  uint8_t   mPad00[0x24];     // +0x00
   uint32_t* mpBegin;          // +0x24
   uint32_t* mpEnd;            // +0x28
   uint32_t* mpCap;            // +0x2c
 
-  void PushUnique(uint32_t value);
+  void PushUnique(uint32_t value);   // 0x00dcc300
 };
 struct Locomotive {
   virtual void v00();         // +0x00 (vptr lives here)
@@ -578,6 +578,9 @@ struct BehaviorObj {
   void   FUN_00cacbe0();                        // 0x00cacbe0
   void   RemoveNouns();                         // 0x00dcc2c0
   void   AddFeedback(void* event);              // 0x00dcc350
+  void   FUN_00ca7250(const char* msg);         // 0x00ca7250
+  void   FUN_00caa900();                        // 0x00caa900
+  void   FUN_00ca80e0(int id);                  // 0x00ca80e0
 };
 struct CombatCtx {
   void* mpTarget;             // +0x00
@@ -2605,12 +2608,12 @@ char IsValidFireTarget(Obj* ctx, Obj* target)
 void* FUN_00dc4ed0(float* pMin, float* pRange, Obj* self, Obj* other)
 {
     int state = self->mStateB1c;
-    uint8_t flag = 0;
     Obj* r = 0;
+    uint8_t flag = 0;
     if (other) {
         r = (Obj*)((VfnPI)other->mpVtbl->mSlots[kVtB8])(other, 0x137e8e0);
-        if (r && r->mStateB1c == 2)
-            flag = 1;
+        if (r)
+            flag = (r->mStateB1c == 2);
     }
     if ((state == 2) != (flag != 0)) {
         Obj* c = (state == 2) ? self : r;
@@ -2623,8 +2626,8 @@ void* FUN_00dc4ed0(float* pMin, float* pRange, Obj* self, Obj* other)
                 *pMin = g;
             return pRange;
         }
-        *pRange = DAT_01473c70;
         *pMin = 0.0f;
+        *pRange = DAT_01473c70;
         return pMin;
     }
     return r;
@@ -3960,29 +3963,22 @@ void BehaviorObj::RemoveNouns()
   }}
 
 // @ 0x00dcc300
-void Vector24::PushUnique(uint32_t value)
+__declspec(noinline) void Vector24::PushUnique(uint32_t value)
 {
   uint32_t** v = &mpBegin;
   uint32_t* end = v[1];
   uint32_t* p = v[0];
+  while (p != end && *p != value)
+    ++p;
 
-  if (p != end) {
-    do {
-      if (*p == value)
-        break;
-      ++p;
-    } while (p != end);
-  }
   if (p != end)
     return;
 
   if (end < v[2]) {
     uint32_t* slot = end;
-    v[1] = slot + 1;
-    if (slot != 0) {
+    mpEnd = slot + 1;
+    if (slot != 0)
       *slot = value;
-      return;
-    }
   } else {
     VectorInsertU32(end, &value);
   }
@@ -4108,12 +4104,13 @@ bool FUN_00dcc6e0(BehaviorObj* self)
 }
 
 // @ 0x00dcc750
-uint32_t TradeWithCityOrder_Activate(BehaviorObj* self, int a2, int a3, int a4, int a5, TradeCtx* ctx)
+bool TradeWithCityOrder_Activate(BehaviorObj* self, int a2, int a3, int a4, int a5, TradeCtx* ctx)
 {
   if (ctx != 0) {
     ctx->mField0 = 0;
     ctx->mFlag8 = 0;
   }
+  ctx->mFlag8 = 0;
 
   if (self->mFieldB28 == 1 && self->mFieldB58 != 0.0f) {
     ctx->mField0 = 3;
@@ -4121,27 +4118,27 @@ uint32_t TradeWithCityOrder_Activate(BehaviorObj* self, int a2, int a3, int a4, 
     if (brain->mpObj0 != 0) {
       void* city = CallVArgP(brain->mpObj0, 0x0c, 0xee9b2232);
       if (city != 0) {
-        if (!CallVBool(city, 0x2c)) {
+        if (!((cCity*)city)->IsDestroyed()) {
           FUN_00dc5050(self, city);
-          FUN_00ca80e0(self, 0x14);
-          return 1;
+          self->FUN_00ca80e0(0x14);
+          return true;
         }
       }
     }
-    FUN_00ca7250(self, "(20) trade: no city");
-    FUN_00caa900(self);
-    return 0;
+    self->FUN_00ca7250("(20) trade: no city");
+    self->FUN_00caa900();
+    return false;
   }
 
   ctx->mField0 = 0;
   void* city = FUN_00dcc440(self, 2, 0);
   if (city == 0) {
-    FUN_00ca7250(self, "(19) trade: no city");
-    FUN_00caa900(self);
-    return 0;
+    self->FUN_00ca7250("(19) trade: no city");
+    self->FUN_00caa900();
+    return false;
   }
   FUN_00dc5050(self, city);
-  return 1;
+  return true;
 }
 
 // @ 0x00dcc830
@@ -4162,37 +4159,39 @@ struct Out_s00dcce90 {
 };
 bool __cdecl FUN_00dcce90(BehaviorObj* self, Out_s00dcce90* out)
 {
-    if (out) {
+    if (out != 0) {
         out->mf0 = 0;
         out->mf4 = 0.0f;
         out->mf8 = 0.0f;
     }
-    ::cSpatialObject* sp = (::cSpatialObject*)((char*)self + 0x34);
     Brain* brain = self->GetBrain();
     void* m = 0;
     if (brain->mpObj0)
         m = ((void* (__thiscall*)(void*, uint32_t))(*(void***)brain->mpObj0)[0x0c / 4])(
             brain->mpObj0, 0x403df5f);
     if (m) {
-            int mine = ((int (__thiscall*)(BehaviorObj*))(*(void***)self)[0x4c / 4])(self);
-            int theirs = ((int (__thiscall*)(void*))(*(void***)m)[0x4c / 4])(m);
-            if (theirs != mine) {
-                if (((int (__thiscall*)(void*))(*(void***)m)[0x4c / 4])(m) != -1) {
-                    void* msub = (char*)m + 0x34;
-                    const Vector3* pos = ((const Vector3* (__thiscall*)(void*, float, float))
-                        (*(void***)msub)[0x2c / 4])(msub, DAT_01473c70, DAT_013eecd8);
-                    sp->Ve8(pos);
-                    const Vector3* pos2 = ((const Vector3* (__thiscall*)(void*, float, float))
-                        (*(void***)msub)[0x2c / 4])(msub, DAT_01473c70, DAT_013eecd8);
-                    ((void (__thiscall*)(BehaviorObj*, Vector3))(void*)FUN_00c9fb40)(self, *pos2);
-                    void* r = ((void* (__thiscall*)(void*, int, int))FUN_00bc96a0)(
-                        (char*)self->mpObjAf0 + 8, 0x800, 0);
-                    out->mf0c = *((uint32_t*)r + 3);
+        int mine = ((int (__thiscall*)(BehaviorObj*))(*(void***)self)[0x4c / 4])(self);
+        int theirs = ((int (__thiscall*)(void*))(*(void***)m)[0x4c / 4])(m);
+        if (theirs != mine) {
+            if (((int (__thiscall*)(void*))(*(void***)m)[0x4c / 4])(m) != -1) {
+                const Vector3* p = ((const Vector3* (__thiscall*)(void*, float, float))
+                    (*(void***)((char*)m + 0x34))[0x2c / 4])((char*)m + 0x34, DAT_01473c70, DAT_013eecd8);
+                ((::cSpatialObject*)((char*)self + 0x34))->Ve8(p);
+                ::cSpatialObject* sp2 = (::cSpatialObject*)((char*)self + 0x34);
+                const Vector3* p2 = ((const Vector3* (__thiscall*)(void*, float, float))
+                    (*(void***)((char*)m + 0x34))[0x2c / 4])((char*)m + 0x34, DAT_01473c70, DAT_013eecd8);
+                ((void (__thiscall*)(BehaviorObj*, Vector3))(void*)FUN_00c9fb40)(self, *p2);
+                void* r = ((void* (__thiscall*)(void*, int, int))FUN_00bc96a0)(
+                    (char*)self->mpObjAf0 + 8, 0x800, 0);
+                uint32_t v0c = *((uint32_t*)r + 3);
+                if (out != 0) {
+                    out->mf0c = v0c;
                     out->mf0 = 0;
-                    ((void (__cdecl*)(BehaviorObj*))FUN_00dcc610)(self);
-                    return true;
                 }
+                ((void (__cdecl*)(BehaviorObj*))FUN_00dcc610)(self);
+                return true;
             }
+        }
     }
     ((void (__thiscall*)(BehaviorObj*, const char*))FUN_00ca7250)(self, "(35) BC: bad mineral");
     ((void (__thiscall*)(BehaviorObj*))FUN_00caa900)(self);
@@ -4554,46 +4553,45 @@ void TObj::FUN_00dce970(void* param_2)
     char* d = (char*)this;
     char* s = (char*)param_2;
     ((TObj*)(d + 0x64))->F_ca0940(param_2);
-    TObj* t = (TObj*)FUN_00b3d290();
-    *(uint32_t*)(d + 0x90) = (uint32_t)t->F_ac15e0();
-    uint32_t src = *(uint32_t*)s;
-    uint32_t nv;
+    cMgr5* t = (cMgr5*)FUN_00b3d290();
+    *(uint32_t*)(d + 0x90) = t->Get();
+    void* src = *(void**)(s + 0);
+    void* nv;
     if (src != 0) {
-        nv = ((uint32_t(__thiscall*)(void*, uint32_t))VF((void*)src, 0xc))((void*)src, 0xee9b2232);
+        nv = ((void* (__thiscall*)(void*, uint32_t))VF(src, 0xc))(src, 0xee9b2232);
     } else {
         nv = 0;
     }
-    uint32_t ov = *(uint32_t*)(d + 0x94);
-    if (nv != ov) {
+    void** slot = (void**)(d + 0x94);
+    if (nv != *slot) {
         if (nv != 0) {
-            ((void(__thiscall*)(void*))VF((void*)nv, 0))((void*)nv);
+            ((void (__thiscall*)(void*))(*(void***)nv)[0])(nv);
         }
-        *(uint32_t*)(d + 0x94) = nv;
-        if (ov != 0) {
-            ((void(__thiscall*)(void*))VF((void*)ov, 4))((void*)ov);
+        void* old = *slot;
+        *slot = nv;
+        if (old != 0) {
+            ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
         }
     }
     *(uint32_t*)(d + 0x98) = *(uint32_t*)(s + 0x14);
     ((TObj*)(d + 0x64))->F_ca0940(param_2);
-    uint32_t* v1 = (uint32_t*)(d + 0x9c);
-    uint32_t e1 = v1[1];
-    uint32_t b1 = v1[0];
-    int n1 = (int)(e1 - b1) >> 2;
+    void* z = 0;
+    void** v1 = (void**)(d + 0x9c);
+    uint32_t end1 = (uint32_t)v1[1];
+    int n1 = (int)(end1 - (uint32_t)v1[0]) >> 2;
     if ((uint32_t)n1 < 3u) {
         void* z = 0;
-        FUN_00dc8d10((void*)e1, 3 - n1, &z);
+        FUN_00dc8d10((void*)end1, 3 - n1, &z);
     } else {
-        FUN_00ae6e70((void*)(b1 + 0xc), (void*)e1);
+        FUN_00ae6e70((void*)((char*)v1[0] + 0xc), (void*)end1);
     }
-    uint32_t* v2 = (uint32_t*)(d + 0xb0);
-    uint32_t e2 = v2[1];
-    uint32_t b2 = v2[0];
-    int n2 = (int)(e2 - b2) >> 2;
+    void** v2 = (void**)(d + 0xb0);
+    uint32_t end2 = (uint32_t)v2[1];
+    int n2 = (int)(end2 - (uint32_t)v2[0]) >> 2;
     if ((uint32_t)n2 < 3u) {
-        void* z = 0;
-        FUN_00dc8d10((void*)e2, 3 - n2, &z);
+        FUN_00dc8d10((void*)end2, 3 - n2, &z);
     } else {
-        FUN_00ae6e70((void*)(b2 + 0xc), (void*)e2);
+        FUN_00ae6e70((void*)((char*)v2[0] + 0xc), (void*)end2);
     }
 }
 

@@ -24,6 +24,9 @@
 
 typedef uint32_t u32;
 
+// the fixed-allocator free list of pooled particles
+extern "C" void* g_particleFreeList;                                     // 0x016c9478
+
 // ---------------------------------------------------------------------------------------------
 // engine helpers, modelled as members of dummy structs so that `this` lands in ECX
 // ---------------------------------------------------------------------------------------------
@@ -31,11 +34,20 @@ struct Allocator   { bool __thiscall AddCore(void* block, u32 size); };   // 0x0
 struct ParticleCtx { bool __thiscall Init(void* node);                   // 0x00f5ebf0
                      bool __thiscall Emit(void* node, float dt);         // 0x00f5eb80
                      void __thiscall Kill(void* node); };                // 0x00f5f6a0
+struct RefCounted { void* vt; int refs;                       // refcounted object (+4 = strong count)
+                    int __thiscall release(); };
+struct ComponentIface { void* vt; void* owner;                     // interface sub-object (owner at +4)
+                        void __thiscall Release();                  // vtable slot 1
+                        void __thiscall Destroy(); };               // vtable slot 0
 struct SpVectorRefVertex { void __thiscall Destroy(); };                 // 0x00a8c440
 struct IntrusiveList     { void __thiscall Destroy(); };                 // 0x00620230
 struct Matrix34          { void __thiscall Assign(const void* src); };   // 0x0041cb40
 
-extern void __cdecl operator_delete(void* p);                            // 0x00f47380
+extern void __cdecl operator_delete(void* p);
+#include <intrin.h>                            // 0x00f47380
+
+typedef int  (__thiscall *TFnVI)(void*, int);
+#define VFN(p, slot) ((*(void***)(p))[(slot) / 4])
 
 // virtual-call shapes used through the raw vtable pointers
 typedef void  (__thiscall *VFn1)(void*);
@@ -180,10 +192,10 @@ struct Swarm {
     float   f1a8;       // 0x1a8
     float   f1ac;       // 0x1ac
     float   f1b0;       // 0x1b0
-    void*   p1b4;       // 0x1b4
-    void*   p1b8;       // 0x1b8
-    void*   p1bc;       // 0x1bc
-    void*   p1c0;       // 0x1c0
+    RefCounted*    p1b4;  // 0x1b4  strong refcount at +4
+    ComponentIface* p1b8;  // 0x1b8
+    ComponentIface* p1bc;  // 0x1bc
+    ComponentIface* p1c0;  // 0x1c0
     uint8_t b1c4;       // 0x1c4
     uint8_t b1c5;       // 0x1c5
     uint8_t b1c6;       // 0x1c6
@@ -214,7 +226,9 @@ struct Swarm {
     int     i220;       // 0x220
     int     i224;       // 0x224
     uint8_t pad228[8];  // 0x228  (not initialised by the constructor)
-    void*   p230;       // 0x230  optional sub-object
+    ComponentIface* p230;  // 0x230  optional sub-object (interface sub-object at +8)
+    // (FUN_00f60d80 reads a pointer here and skips 8 bytes to the interface, so the
+    //  destructor reaches it through a raw byte offset, not through this member)
     uint8_t b234;       // 0x234
     uint8_t pad235[3];  // 0x235
     int     i238;       // 0x238  (-1 == none)
@@ -244,7 +258,8 @@ void __thiscall Swarm::FUN_00f60630(float dt)
 
     float f = **(float**)((uint8_t*)ctx24 + 0x64) * f194;
     int want = (int)f;
-    want = ((float)want < f) ? want + 1 : want;
+    float whole = (float)want;
+    want = (whole < f) ? want + 1 : want;
     want -= count;
     if (want <= 0)
         return;
@@ -264,28 +279,29 @@ void __thiscall Swarm::FUN_00f60630(float dt)
                 break;
         }
         if (((ParticleCtx*)this)->Init(node) && ((ParticleCtx*)this)->Emit(node, dt)) {
+            Node* cur = node;
             Node* tail = this->tail;
-            node->prev = tail;
-            node->next = sentinel;
-            this->tail = node;
-            tail->next = node;
+            cur->prev = tail;
+            cur->next = sentinel;
+            this->tail = cur;
+            tail->next = cur;
             ++count;
 
-            float x = node->x;
+            float x = cur->x;
             if (fa8 > x) fa8 = x;
             if (x > fb4) fb4 = x;
-            float y = node->y;
+            float y = cur->y;
             if (fac > y) fac = y;
             if (y > fb8) fb8 = y;
-            float z = node->z;
+            float z = cur->z;
             if (fb0 > z) fb0 = z;
             if (z > fbc) fbc = z;
         } else if (p230 != 0 &&
                    (node->a >= node->b || ((CtxFlags*)((uint8_t*)ctx24 + 8))->f27)) {
             ((ParticleCtx*)this)->Kill(node);
             if (p230 != 0 && count == 0 && b15 != 0) {
-                void** vt = *(void***)((uint8_t*)p230 + 8);
-                ((VFn2)vt[3])((uint8_t*)p230 + 8, 0);
+                void* obj = (uint8_t*)p230 + 8;
+                ((VFn2)VFN(obj, 3))(obj, 0);
             }
         } else {
             node->next = (Node*)DAT_016c9478;
@@ -294,9 +310,6 @@ void __thiscall Swarm::FUN_00f60630(float dt)
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// 00f60810 - destroy the whole live list
-// ---------------------------------------------------------------------------------------------
 // @ 0x00f60810
 void __fastcall Swarm::FUN_00f60810()
 {
@@ -313,17 +326,17 @@ void __fastcall Swarm::FUN_00f60810()
 
         Node* cur = node;
         node = next;
-        if (p230 != 0 &&
-            (cur->a >= cur->b || ((CtxFlags*)((uint8_t*)ctx24 + 8))->f27)) {
+        if (p230 != 0
+            && (cur->a >= cur->b || ((CtxFlags*)((uint8_t*)ctx24 + 8))->f27)) {
             ((ParticleCtx*)this)->Kill(cur);
             if (p230 != 0 && count == 0 && b15 != 0) {
-                void** vt = *(void***)((uint8_t*)p230 + 8);
-                ((VFn2)vt[3])((uint8_t*)p230 + 8, 0);
+                void* obj = (uint8_t*)p230 + 8;
+                ((TFnVI)VFN(obj, 0xc))(obj, 0);
             }
-        } else {
-            cur->next = (Node*)DAT_016c9478;
-            DAT_016c9478 = cur;
+            continue;
         }
+        cur->next = (Node*)g_particleFreeList;
+        g_particleFreeList = cur;
     }
 
     Node* rest = head;
@@ -335,8 +348,8 @@ void __fastcall Swarm::FUN_00f60810()
             rest = nx;
         } while (rest != sentinel);
     }
-    sentinel->next = sentinel;
     sentinel->prev = sentinel;
+    sentinel->next = sentinel;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -490,8 +503,8 @@ void __fastcall Swarm::FUN_00f60d80()
     vtbl3 = (void*)0x148f09c;
 
     if (p230 != 0) {
-        void** vt = *(void***)((uint8_t*)p230 + 8);
-        ((VFn1)vt[0x38 / 4])((uint8_t*)p230 + 8);
+        ComponentIface* p = (ComponentIface*)((uint8_t*)p230 + 8);
+        ((VFn1)VFN(p, 0x38))(p);
     }
 
     if (p21c != 0 && *(int*)((uint8_t*)p21c - 4) != 0)
@@ -502,25 +515,26 @@ void __fastcall Swarm::FUN_00f60d80()
     ((SpVectorRefVertex*)((uint8_t*)this + 0x1ec))->Destroy();
 
     if (p1c0 != 0) {
-        void** vt = *(void***)p1c0;
-        ((VFn1)vt[1])(p1c0);
+        ComponentIface* p = p1c0;
+        ((VFn1)VFN(p, 4))(p);
     }
     if (p1bc != 0) {
-        void** vt = *(void***)p1bc;
-        ((VFn1)vt[1])(p1bc);
+        ComponentIface* p = p1bc;
+        ((VFn1)VFN(p, 4))(p);
     }
     if (p1b8 != 0) {
-        void** vt = *(void***)p1b8;
-        ((VFn1)vt[1])(p1b8);
+        ComponentIface* p = p1b8;
+        ((VFn1)VFN(p, 4))(p);
     }
 
-    if (p1b4 != 0) {
-        int* pc = (int*)((uint8_t*)p1b4 + 4);
-        *pc = *pc - 1;
-        if (*pc == 0) {
-            *pc = 1;
-            void** vt = *(void***)p1b4;
-            ((VFn2)vt[0])(p1b4, 1);
+    RefCounted* p = p1b4;
+    if (p != 0) {
+        int n = p->refs;
+        n = n - 1;
+        p->refs = n;
+        if (n == 0) {
+            p->refs = 1;
+            ((VFn1)VFN(p, 0))(p);
         }
     }
 
@@ -530,9 +544,6 @@ void __fastcall Swarm::FUN_00f60d80()
     vtbl3 = (void*)0x13ef094;
 }
 
-// ---------------------------------------------------------------------------------------------
-// 00f60e60 - interface method of the sub-object at +8 (so the real object is self - 8)
-// ---------------------------------------------------------------------------------------------
 // @ 0x00f60e60
 void __thiscall Swarm::FUN_00f60e60(void* arg)
 {

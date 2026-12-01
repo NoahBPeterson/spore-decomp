@@ -1343,15 +1343,33 @@ cGrid_s0070_2980* __thiscall cGrid_s0070_2980::CopyConstruct(const cGrid_s0070_2
 }
 
 // @ 0x007030a0
-cGrid_s0070_2980* __cdecl grid_uninit_copy(cGrid_s0070_2980** out, cGrid_s0070_2980* first, cGrid_s0070_2980* last, cGrid_s0070_2980* dst)
+cGrid_s0070_2980* __cdecl grid_uninit_copy(cGrid_s0070_2980** out, cGrid_s0070_2980* first, cGrid_s0070_2980* last,
+                                            cGrid_s0070_2980* dst)
 {
+    // eastl::uninitialized_copy_impl: a destroyed guard holding the output iterator, so a throwing copy
+    // unwinds the elements built so far.
+    struct Guard {
+        cGrid_s0070_2980** mpOut;      // +0x00 the output iterator (advanced by the copy)
+        cGrid_s0070_2980** mpSaved;    // +0x04 the element the output started at
+        bool mbActive;                 // +0x08 false once the range copied without throwing
+        Guard(cGrid_s0070_2980** o) : mpOut(o), mpSaved(o), mbActive(false) {}
+        ~Guard() {
+            if (!mbActive)
+                return;
+            cGrid_s0070_2980** p = mpOut;
+            while (mpSaved != p)
+                (*--p)->Destroy();
+        }
+        void Dismiss() { mbActive = false; }
+    } guard(out);
     *out = dst;
-    for (; first != last; first += 1) {
+    for (; first != last; ++first) {
         if (*out)
             (*out)->CopyConstruct(*first);
-        *out += 1;
+        ++*out;
     }
-    return (cGrid_s0070_2980*)out;
+    guard.Dismiss();
+    return (cGrid_s0070_2980*)guard.mpSaved;
 }
 
 // @ 0x00703160

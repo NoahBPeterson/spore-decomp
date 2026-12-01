@@ -249,9 +249,11 @@ bool Locale_GetSystemName(LocInfo* out, const LocView* name)
 {
     if ((char)Locale_MakeLocaleAvailable(name, &g_unk15490e4)) {
         unsigned lcid = GetSystemDefaultLCID();
+        uint16_t base = (uint16_t)lcid;
+        unsigned script = (lcid >> 16) & 0xf;
         out->lcid   = lcid;
-        out->script = (uint16_t)(lcid >> 16) & 0xf;
-        out->base   = (uint16_t)lcid;
+        out->script = (uint16_t)script;
+        out->base   = base;
         return true;
     }
     for (const wchar_t** pp = g_localeEnUS; *pp; ++pp) {

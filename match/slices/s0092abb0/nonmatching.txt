@@ -3,6 +3,6 @@
 0092b690  55   CommandLineB ctor: vtable-last field-init order differs
 0092b5f0  106  GetCurrentAppPath: cached GetModuleFileNameW call/loop schedule differs
 0092b300  310  COMPLETE CommandLine::FindSwitch (quote strip, ":" value, both search fns); this/start/sw register allocation differs [equiv: WEAK 309 valid inputs, 34.9% coverage, no mismatch]
-0092b200  215  COMPLETE FindArgument (four search arms, output clear/assign); count/offset register allocation differs [equiv: PASS 302 valid inputs, 84.2% coverage]
+0092b200 215 COMPLETE FindArgument (four search arms, output clear/assign): regalloc: the four arms now each jump to one shared accept block (retail's layout) and all calls/stores/branches match, but retail keeps this=edi, byte offset=esi and index=ebp and rematerialises `mpBegin + offset` inside each arm, while c2 spills this to the frame and keeps the element pointer in a register (239 vs 243 bytes; forced build 241 with c2force, 3 order directives refused). count/offset register allocation differs [equiv: PASS 302 valid inputs, 84.2% coverage]
 0092b4d0  228  COMPLETE command-line requoting (whitespace scan, quoting, spacing); loop counter/offset register allocation differs [equiv: WEAK 160 valid inputs, 20.8% coverage]
 0092b7b0  99  COMPLETE InsertArgument (clamp, temp string, vector insert, command-line reset, temp free); clamp branch vs retail `cmova`, 1 byte larger [equiv: PASS 212 valid inputs, 100% coverage]

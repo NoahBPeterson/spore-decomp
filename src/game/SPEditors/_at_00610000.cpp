@@ -1093,25 +1093,18 @@ bool PaintSystem::Helper886(FileArg* arg)
 namespace SP { namespace Pollen {
 bool PaintSystem::ProcessFile(FileArg* arg)
 {
-  if (arg->m8) {
-    void* p = arg->m8->Lookup(0x60419efu);
+  IArg8* const arg8 = arg->m8;
+  if (arg8) {
+    void* p = arg8->Lookup(0x60419efu);
     if (p) F_931fd0((char*)p + 0xc);
   }
   if (!m69) {
+    wchar_t next[0x104];
     wchar_t cur[0x104];
     if (F_61e040(cur, 1)) {
-      wchar_t next[0x104];
       const unsigned int n = ((IBuf*)m3c)->GetText(next, 0x104u);
-      if (n > 0) {
-        const wchar_t* a = next;
-        const wchar_t* b = cur;
-        while (*a && *a == *b) {
-          ++a;
-          ++b;
-        }
-        if (*a != *b) {
-          return Helper886(arg);
-        }
+      if (n > 0 && wcscmp(next, cur) != 0) {
+        return Helper886(arg);
       }
     }
   }
@@ -1495,8 +1488,9 @@ bool cFeedManager::StartJob()
     bool ok = ((FBool_VP)Vt(mgr)[4])(mgr, &job);   // +0x10
     if (ok) {
       mBusy = 1;
-      job->mpCallback = (void*)FUN_0061ecb0;
-      job->mpData = this;
+      Job* const qjob = job;
+      qjob->mpCallback = (void*)FUN_0061ecb0;
+      qjob->mpData = this;
       job->mAffinity = 4;
       Job_Queue(job);
       job->Submit();
@@ -1603,7 +1597,7 @@ bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
       case 0: case 2: case 3: case 4: case 0xf: case 0x10: case 0x11: case 0x14:
         break;
       default: {
-        AutoRefCount_s0061_fbd0<RequestObj> obj(new ("Pollinator", 0, 0, 0, 0) RequestObj(a1, ev));
+        EA::AutoRefCount_s0061_fbd0<RequestObj> obj(new ("Pollinator", 0, 0, 0, 0) RequestObj(a1, ev));
         if (obj.mpObject) {
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
@@ -1632,7 +1626,7 @@ bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev
       case 0: case 2: case 3: case 4: case 0xf: case 0x10: case 0x11: case 0x14:
         break;
       default: {
-        AutoRefCount_s0061_fbd0<RequestObj> obj(new ("Pollinator", 0, 0, 0, 0) RequestObj(a1, a2, a3, ev));
+        EA::AutoRefCount_s0061_fbd0<RequestObj> obj(new ("Pollinator", 0, 0, 0, 0) RequestObj(a1, a2, a3, ev));
         if (obj.mpObject) {
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {

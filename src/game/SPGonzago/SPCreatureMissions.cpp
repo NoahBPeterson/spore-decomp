@@ -259,9 +259,7 @@ extern "C" void* __cdecl FUN_00a206f0();                                        
 extern "C" void* __cdecl FUN_0067cb30();                                          // 0x0067cb30
 extern "C" void  FUN_00c756a0();                                                  // 0x00c756a0 (thiscall, 2 args)
 extern "C" void  FUN_0060d860();                                                  // 0x0060d860
-extern char DAT_01654c01;
-extern char DAT_01654c02;
-extern char DAT_01654c04;
+// Three bytes of the game-mode records compared against by pointer
 extern int* g_169e3e8;                  // 0x0169e3e8 creature token translator
 extern int* g_169b41c;                  // 0x0169b41c
 extern void* g_1581288;                 // 0x01581288
@@ -499,16 +497,14 @@ void MissionStub::FUN_00c2e5a0()
 {
     char* self = (char*)this;
     ((void(__thiscall*)(void*))FUN_00c449c0)(self);
-    char* mode = (char*)FUN_00b5b800();
     void* obj;
-    if (mode == &DAT_01654c01)
-        obj = FUN_00d37cb0();
-    else if (mode == &DAT_01654c02)
-        obj = FUN_00cd3440();
-    else if (mode == &DAT_01654c04)
-        obj = FUN_00d004b0();
-    else
-        return;
+    switch ((int)FUN_00b5b800())
+    {
+    case 0x1654c01: obj = FUN_00d37cb0(); break;
+    case 0x1654c02: obj = FUN_00cd3440(); break;
+    case 0x1654c04: obj = FUN_00d004b0(); break;
+    default: return;
+    }
 
     if (((char(__thiscall*)(void*, void*))(*(void***)obj)[0x2c / 4])(obj, self))
     {

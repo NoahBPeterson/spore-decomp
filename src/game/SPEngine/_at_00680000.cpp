@@ -1621,19 +1621,18 @@ ObjA* CopyBackwardA(ObjA* srcFirst, ObjA* srcLast, ObjA* dstLast)
 // @ 0x00681f10
 void SerCtx::WriteMap1700(Map2* map, IWrt* w)
 {
-    void* self = this;
     int n = (int)map->mnSize;
     w->Write(&n, 4);
     Node2* anchor = (Node2*)&map->mpAnchor;
     for (Node2* p = map->mpBegin; p != anchor; p = (Node2*)RBTreeIncrement(p)) {
         int key = p->mKey;
         Obj1700_s0068_1f10 tmp(p->mVal);
-        w->Write(&key, 4);
         int len = (int)(tmp.mStr.mpEnd - tmp.mStr.mpBegin);
+        w->Write(&key, 4);
         WriteUint32(w, &len, 1, 0);
         if (len) w->Write(tmp.mStr.mpBegin, len);
-        SaveVec390(self, &tmp.mF0, w);
-        SaveVec390(self, &tmp.mF1, w);
+        SaveVec390(this, &tmp.mF0, w);
+        SaveVec390(this, &tmp.mF1, w);
     }
 }
 
@@ -2236,8 +2235,8 @@ void Factory::WriteMapC(MapC* map, IWrt* w)
     for (NodeC* p = map->mpBegin; p != anchor; p = (NodeC*)RBTreeIncrement(p)) {
         int key = p->mKey;
         ObjY tmp(p->mVal);
-        w->Write(&key, 4);
         int len = (int)(tmp.mVec.mpEnd - tmp.mVec.mpBegin);
+        w->Write(&key, 4);
         WriteUint32(w, &len, 1, 0);
         if (len) w->Write(tmp.mVec.mpBegin, len);
         WriteMap1700(&tmp.mMap, w);
@@ -2399,10 +2398,11 @@ void Factory::ReadMapB(MapB* map, IRd* r)
         r->Read(&val->b12, 1);
         r->Read(&val->b13, 1);
         r->Read(&val->b14, 1);
-        r->Read(&val->w[0], 4);
-        ReadInt32(r, &val->w[3], 1, 0);
-        ReadInt32(r, &val->w[2], 1, 0);
-        ReadInt32(r, &val->w[1], 1, 0);
+        uint32_t* w = val->w;
+        r->Read(&w[0], 4);
+        ReadInt32(r, &w[3], 1, 0);
+        ReadInt32(r, &w[2], 1, 0);
+        ReadInt32(r, &w[1], 1, 0);
         LoadEntries(&val->mM, r);
         LoadObj1800(&val->mVec, r);
     }
@@ -2895,9 +2895,9 @@ bool Coder::EncodeBit(u8 b)
         if (f40 <= cur) {
             do {
                 if ((cur & 1) == 0)
-                    cur = cur >> 1;
+                    cur = cur / 2;
                 else
-                    cur = (cur >> 1) ^ f50;
+                    cur = cur / 2 ^ f50;
                 f3c = cur;
                 if (cur == f50) {
                     f44 = f44 << 1;
@@ -2905,6 +2905,7 @@ bool Coder::EncodeBit(u8 b)
                 }
             } while (f40 <= cur);
         }
+        f3c = cur;
         u32 h = f30 * 0x1000193;
         u8* pb = mBuf + f3c;
         f30 = h;
@@ -2953,6 +2954,7 @@ void Coder::Flush()
                 }
             } while (f40 <= cur);
         }
+        f3c = cur;
         if (saved == f44) {
             u32 h = f30 * 0x1000193;
             u8* pb = mBuf + f3c;
@@ -2982,38 +2984,40 @@ bool Coder::DecodeBit(u8* out)
     bool res = true;
     int n = 8;
     u8 bval = 0;
+    u32 c2;
     do {
-        if (n == 0) {
+        if (!n) {
             *out = bval;
             return res;
         }
         u32 cur = f3c;
         if (f40 <= cur) {
             do {
-                if ((cur & 1) == 0)
-                    cur = cur >> 1;
-                else
+                if ((cur & 1) != 0)
                     cur = (cur >> 1) ^ f50;
-                f3c = cur;
+                else
+                    cur = cur >> 1;
                 if (cur == f50) {
                     f44 = f44 << 1;
                     f48 = f48 << 1;
                 }
             } while (f40 <= cur);
+            f3c = cur;
         }
         u32 cur2 = f3c;
         u32 mask = f48;
         u32 byte = mBuf[cur2];
-        u32 h = ((~mask & cur2 & 0xff) | (byte & mask)) ^ f30 * 0x1000193;
+        u32 v = (~mask & cur2) | (byte & mask);
+        u32 h = (v & 0xff) ^ f30 * 0x1000193;
         u32 bitv = f44;
         f30 = h;
-        u8 tb;
+        int tb;
         if ((h & 0x8000) == 0)
-            tb = (u8)(-((byte & bitv) != 0) & 0x80);
+            tb = -(int)((byte & bitv) != 0) & 0x80;
         else
-            tb = (u8)((-((byte & bitv) != 0) & 0x80u) + 0x80);
-        bval = (u8)(bval >> 1) | tb;
-        u32 c2 = cur2;
+            tb = (-(int)((byte & bitv) != 0) & 0x80) - 0x80;
+        bval = (u8)((bval >> 1) | tb);
+        c2 = cur2;
         if ((c2 & 1) == 0)
             c2 = c2 >> 1;
         else
@@ -3042,9 +3046,9 @@ bool Coder::DecodeFinish()
         if (f40 <= cur) {
             do {
                 if ((cur & 1) == 0)
-                    cur = cur >> 1;
+                    cur = cur / 2;
                 else
-                    cur = (cur >> 1) ^ f50;
+                    cur = cur / 2 ^ f50;
                 f3c = cur;
                 if (cur == f50) {
                     f44 = f44 << 1;
@@ -3052,6 +3056,7 @@ bool Coder::DecodeFinish()
                 }
             } while (f40 <= cur);
         }
+        f3c = cur;
         if (uVar1 != f44)
             return true;
         u32 cur2 = f3c;
@@ -3363,25 +3368,26 @@ int Coder_s0068_e670::InitBitmap(int width, int height, int bits, u8 flag)
 // @ 0x0068eb50
 char Coder_s0068_e670::OpenData(const char* path)
 {
-    f55 = 0;
-    if (!path) return 0;
-    u32 frame;
+    char ok = path != 0;
+    f55 = ok;
+    if (!ok) return ok;
     Hinter q;
     q.Open(path);
-    char ok = q.GetFrame(0x32, &frame);
-    if (ok && frame != 0) {
+    u32 frame;
+    ok = q.GetFrame(0x32, &frame) != 0;
+    if (ok && frame) {
         Entry* e = q.GetEntry(0);
         if (e) {
             if (e->bits == 0x18 || e->bits == 0x20) {
                 mWidth = e->width;
                 mHeight = e->height;
-                mStride = e->bits / 8;
+                mStride = e->bits >> 3;
                 mFlag = (e->f438 == 8);
-                u32 total = mStride * mHeight * e->width;
+                int total = (int)mStride * (int)mHeight * (int)e->width;
                 mData.resize(total);
                 f40 = 0;
                 mState = 0;
-                ok = q.Read(e, mData.mpBegin, (int)(mStride * mWidth));
+                ok = q.Read(e, mData.mpBegin, (int)(mStride * mWidth)) != 0;
                 if (ok) {
                     f40 = total;
                     if (e->type == 0x504e47 && ReadData((void*)path))

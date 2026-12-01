@@ -1,0 +1,2 @@
+# 0x0063b330: c2's choices that make cl 15.00 build retail's bytes from SPSubModeDance.cpp (tools/c2force/c2force.py)
+order ?HandleButton@cSPPlayModeSubModeDance@@QAE_NI@Z 21 9 < 8 < 12 < 11

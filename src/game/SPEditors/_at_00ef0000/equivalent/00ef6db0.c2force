@@ -1,0 +1,4 @@
+# 0x00ef6db0: c2's choices that make cl 15.00 build retail's bytes from _at_00ef0000.cpp (tools/c2force/c2force.py)
+order ?Reset@CAssetView@@QAEXXZ 0 4 < 5 < 6
+order ?Reset@CAssetView@@QAEXXZ 4 1 < 2 < 3 < 4
+order ?Reset@CAssetView@@QAEXXZ 8 2 < 3 < 4 < 5 < 6 < 14 < 15 < 16 < 17 < 18 < 20

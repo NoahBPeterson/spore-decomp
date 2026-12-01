@@ -784,7 +784,7 @@ public:
     uint32_t  mnPeakSize;                // +0x2c
     void Destroy();                      // 0xa531b0  (~FixedPool)
 };
-class FixedHashtableAllocator_s00a6_70b0 : public FixedPool_s00a6_70b0 {
+class FixedHashtableAllocator_s00a6_70b0 : public EA::Audio::Eapd::FixedPool {
 public:
     uint32_t mnBucketCount;              // +0x30
     void*    mpBucketBuffer;             // +0x34
@@ -1436,25 +1436,18 @@ bool FixedHashtableAllocator_s00a6_70b0::Initialize(unsigned n, int a2, int a3)
     }
     uint32_t buckets = (uint32_t)((float)n * 1.3333334f);
     mnBucketCount = buckets;
-    if (buckets < 3) {
+    if (buckets < 3)
         mnBucketCount = 3;
-    } else {
+    else
         mnBucketCount = EapdPrimeBelow(buckets) + 1;
-    }
     uint32_t bytes = mnBucketCount * 4;
-    if (bytes == 0x10) {
-        if (!((bool (__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))
-                (*(void***)this)[2])(this, 0x10, n + 1, a2, a3))
-            return false;
-    } else {
-        if (!((bool (__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))
-                (*(void***)this)[2])(this, 0x10, n, a2, a3))
-            return false;
-        void* buf = AllocatorAlloc(this, mnBucketCount * 4);
-        mpBucketBuffer = buf;
-        return buf != 0;
-    }
-    return false;
+    if (bytes == 0x10)
+        return Init(0x10, n + 1, (EA::Audio::Eapd::InitAllocator*)a2, (EA::Audio::Eapd::InitAllocator*)a3);
+    if (!Init(0x10, n, (EA::Audio::Eapd::InitAllocator*)a2, (EA::Audio::Eapd::InitAllocator*)a3))
+        return false;
+    void* buf = AllocatorAlloc(this, mnBucketCount * 4);
+    mpBucketBuffer = buf;
+    return buf != 0;
 }
 
 // @ 0x00a67e80
@@ -1720,7 +1713,7 @@ bool EapdSystemImpl::Init(EapdInitArgs* a)
     if (a->m34)
         FUN_00a646e0(a->m34);
     mOverflowAllocator.mData = a->m1c;
-    bool ok = mSymbolManager.Init(a->m0c, a->m10, a->m14, mAllocator, mOverflowAllocator, a->m30);
+    bool ok = (mSymbolManager.Init(a->m0c, a->m10, a->m14, mAllocator, mOverflowAllocator, a->m30) & 1);
     ok &= mCallbackManager.Init(a->m04, mAllocator, mOverflowAllocator);
     ok &= mGlobalInputManager.mFixedInputMap.Init(a->m08, (int)&mAllocator, (int)&mOverflowAllocator);
     ok &= mAssetManager.OnX(a->m20);

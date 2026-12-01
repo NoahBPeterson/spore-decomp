@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00b1a7b0/s00b1a7b0.cpp  ?insert@StrMap@@QAE?AUInsertResult@@ABUStrKeyedValue@@H@Z  00b1aba0  /O2 /MD /Gy /EHsc /TP /arch:SSE

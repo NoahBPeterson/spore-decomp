@@ -982,6 +982,7 @@ virtual void v8();
 extern cDirectPropertyList_s00fa_5610* sAppProperties;                      // 0x015fd918
 void FUN_00f96b40();                                             // 0x00f96b40
 void FUN_00f96c60();                                             // 0x00f96c60
+void FUN_00f9e120();                                             // 0x00f9e120
 void FUN_00f9e280();                                             // 0x00f9e280
 void FUN_00f9e350();                                             // 0x00f9e350
 struct cFrustumCull {
@@ -1999,7 +2000,8 @@ struct cGridTool {
 // ---- items of slice s00f955f0 end
 
 // ---- items of slice s00f977c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_16ca590[4];        // 0x016ca590
+struct Rect4 { uint32_t v[4]; };     // 16-byte rect returned by the state manager
+extern Rect4 g_16ca590;              // 0x016ca590
 extern uint32_t g_16ca5a0;           // 0x016ca5a0  static-init guard
 extern uint32_t g_16f65a0;           // 0x016f65a0  active vertex descriptor
 extern uint32_t g_16c9e78;           // 0x016c9e78  wanted vertex descriptor
@@ -2078,6 +2080,7 @@ struct ViewFrame {
     int32_t  m1d4;                           // +0x1d4
     uint8_t  pad1d8[0x2f4 - 0x1d8];
     void*    mStreams[14];                   // +0x2f4
+    float    GetF();                         // 0x00fb8a00 (thiscall)
 };
 struct AppHeader {                           // object at [0x15fd918]+0x3c
     uint8_t pad[0x84];
@@ -2089,6 +2092,7 @@ struct PlanetHeader {                        // object at this+0x2c
 };
 struct StateMgr {
     void FUN_00fb9aa0(float a, float b, float c);            // 0x00fb9aa0 (thiscall)
+    Rect4 GetRect();                                         // 0x00fb9ad0 (thiscall, by-value return)
 };
 struct QuadEntry {
     void*    mpObj;         // +0x00
@@ -3228,7 +3232,13 @@ extern void* g_pRTT1;                   // 0x016c9f5c
 extern unsigned g_texTerrain;           // 0x016c9e40
 extern void* g_pSomeTex;                // 0x016c9e6c
 extern unsigned g_colorMap[2];          // 0x015b1218
-extern void* g_viewerObj;               // 0x016ca410 (a cViewer)
+struct TerrainViewer {
+    bool Init(bool b);              // 0x007c4dd0
+    void Clear(unsigned a);         // 0x007c3cc0
+    void SetImage(unsigned a);      // 0x007c3cb0
+    void SetQuad(unsigned* p);      // 0x007c4a60
+};
+extern TerrainViewer g_viewerObj;       // 0x016ca410
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange)
 struct AtomicRef {
     char pad00[8];
@@ -3384,11 +3394,18 @@ struct RTTVtbl2 {
     virtual void pad44();
     virtual void SetName(unsigned a, unsigned b, const char* name);  // +0x48
 };
-struct RTTMgr2 { RTTVtbl2* mpVtbl; };
-bool __cdecl ViewerInit(void* viewer, bool b);              // 0x007c4dd0
-void __cdecl ViewerClear(void* viewer, unsigned a);         // 0x007c3cc0
-void __cdecl ViewerSetTex(void* viewer, unsigned a);        // 0x007c3cb0
-void __cdecl ViewerSetRect(void* viewer, unsigned short* p); // 0x007c4a60
+struct RTTMgr2 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual unsigned* CreateTex(unsigned* out, unsigned w, unsigned h, int fmt, int a, int b, int c); // +0x10
+    virtual void v14();                                                     // +0x14
+    virtual unsigned MakeTexFromRes(unsigned a, unsigned b);                // +0x18
+    virtual unsigned MakeTexFromRes2(unsigned a, unsigned b);               // +0x1c
+    virtual void pad20(); virtual void pad24(); virtual void pad28(); virtual void pad2c();
+    virtual void pad30(); virtual void pad34(); virtual void pad38(); virtual void pad3c();
+    virtual void pad40(); virtual void pad44();
+    virtual void SetName(unsigned a, unsigned b, const char* name);         // +0x48
+};
+
 struct MsgVtbl {
     void* mSlot00;                                   // +0x00
     int   (__thiscall* mAddRef)(void* self);         // +0x04
@@ -4008,7 +4025,14 @@ struct TextureVec {
         void** last = mpEnd;
         void** newEnd = FUN_006f43e0(last, mpEnd, first);
         DestroyRange(newEnd, mpEnd);
-        mpEnd -= (last - first);
+        mpEnd = mpEnd - (last - first);
+    }
+    // same as clear(), but the caller holds the old end in last and first in a local
+    void eraseAll(void** first) {
+        void** last = mpEnd;
+        void** newEnd = FUN_006f43e0(last, mpEnd, first);
+        DestroyRange(newEnd, mpEnd);
+        mpEnd = mpEnd - (last - first);
     }
 };
 struct PropRef {
@@ -4925,23 +4949,18 @@ void cTerrainSphere_s00f9_77c0::DrawSkyQuads(uint32_t a, uint32_t b)
 // @ 0x00f98020
 void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
 {
+    cPropertyList_s00f9_77c0* props = (cPropertyList_s00f9_77c0*)g_sAppProps;
+
     if ((g_16ca5a0 & 1) == 0)
         g_16ca5a0 |= 1;
 
-    cPropertyList_s00f9_77c0* props = (cPropertyList_s00f9_77c0*)g_sAppProps;
+    g_16ca590 = ((StateMgr*)mpStateMgr)->GetRect();
 
-    uint32_t buf[4];
-    FUN_00fb9ad0(buf);
-    g_16ca590[0] = buf[0];
-    g_16ca590[1] = buf[1];
-    g_16ca590[2] = buf[2];
-    g_16ca590[3] = buf[3];
-
-    FUN_00777ae0(0x250, g_16ca590, 0);
+    FUN_00777ae0(0x250, &g_16ca590, 0);
     FUN_00777ae0(0x255, (const void*)1, 0);
 
     uint32_t type;
-    uint32_t t = GetTerraformPlanetType(FUN_00fb8a00(GetViewFrame()));
+    uint32_t t = GetTerraformPlanetType(GetViewFrame()->GetF());
     if (t & 1)
         type = 2;
     else if (t == 2)
@@ -4955,9 +4974,9 @@ void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
             int off = 0;
             uint32_t cnt = n;
             do {
-                char* e = (char*)mpQuadBegin + off;
-                if (!(*(uint32_t*)(e + 0x0c) & 0x40))
-                    ((tq3)(void*)&FUN_00fb6850x)(*(void**)e, mpViewer, a, type, b);
+                if (!(*(uint32_t*)((char*)mpQuadBegin + off + 0x0c) & 0x40))
+                    ((tq3)(void*)&FUN_00fb6850x)(*(void**)((char*)mpQuadBegin + off),
+                                                 mpViewer, a, type, b);
                 off += 0x10;
             } while (--cnt);
         }
@@ -5557,9 +5576,9 @@ bool cTerrainSphere141::FUN_00f9abc0(float* dir)
     float u, v;
     uint32_t face;
     if (az < ax || az < ay) {
-        if (ay < ax) {
-            u = (y / x + kOne) * 0.5f;
-            v = (z / ax + kOne) * 0.5f;
+        if (ax < ay) {
+            u = (z / y + kOne) * 0.5f;
+            v = (x / ay + kOne) * 0.5f;
             face = 2;
             if (x < 0.0f)
                 face = 3;
@@ -7177,29 +7196,39 @@ void ShutdownRTTSphere()
 void InitRTTSphere()
 {
     RTTMgr2* mgr = (RTTMgr2*)FUN_0067dda0_s00f9_fef0();
-    for (int i = 0; i < 6; ++i) {
+    unsigned* h = g_rttHandles;
+    unsigned* n = (unsigned*)g_rttNames;
+    do {
         unsigned out[2];
-        g_rttHandles[i] = 0;
-        mgr->mpVtbl->CreateTex(out, 0x100, 0x100, 0x15, 0, -1, 0);
-        g_rttNames[i][0] = out[0];
-        g_rttNames[i][1] = out[1];
-        mgr->mpVtbl->SetName(out[0], out[1], "TerrainRTTs");
-        g_rttHandles[i] = mgr->mpVtbl->MakeTexFromRes2(out[0], out[1]);
-    }
+        *h = 0;
+        unsigned* o = mgr->CreateTex(out, 0x100, 0x100, 0x15, 0, -1, 0);
+        n[0] = o[0];
+        n[1] = o[1];
+        mgr->SetName(o[0], o[1], "TerrainRTTs");
+        *h = mgr->MakeTexFromRes2(n[0], n[1]);
+        n += 2;
+        ++h;
+    } while ((int)n < (int)g_16ca404);
+    cPropertyList_s00f9_77c0* props = (cPropertyList_s00f9_77c0*)g_sAppProps;
+    props->GetDescription(0x201a4e50);
+    bool refl = props->GetDescription(0xf1a9135a);
+    FUN_00f9e120();
+    if (refl)
+        FUN_00f9e280();
     {
         unsigned out[2];
-        mgr->mpVtbl->CreateTex(out, 0x100, 0x100, 0x15, 0, 0x956a72c0, 0);
-        g_colorMap[0] = out[0];
-        g_colorMap[1] = out[1];
-        mgr->mpVtbl->SetName(out[0], out[1], "TerrainColorMap");
-        g_texTerrain = mgr->mpVtbl->MakeTexFromRes(out[0], out[1]);
+        unsigned* o = mgr->CreateTex(out, 0x100, 0x100, 0x15, 0, 0x956a72c0, 0);
+        g_colorMap[0] = o[0];
+        g_colorMap[1] = o[1];
+        mgr->SetName(o[0], o[1], "TerrainColorMap");
+        g_texTerrain = mgr->MakeTexFromRes(g_colorMap[0], g_colorMap[1]);
     }
-    ViewerInit(g_viewerObj, true);
-    ViewerClear(g_viewerObj, 0);
-    ViewerSetTex(g_viewerObj, g_texTerrain);
-    unsigned short v[4];
+    g_viewerObj.Init(true);
+    g_viewerObj.Clear(0);
+    g_viewerObj.SetImage(g_texTerrain);
+    unsigned v[4];
     v[0] = 0; v[1] = 0; v[2] = 0x100; v[3] = 0x100;
-    ViewerSetRect(g_viewerObj, v);
+    g_viewerObj.SetQuad(v);
 }
 
 // @ 0x00fa0560
@@ -8447,7 +8476,8 @@ void RelevelVector_s00fa_47b0::DoInsertValue(cRelevel_s00fa_47b0* position, cons
 void cTerrainSphere_s00fa_47b0::Shutdown()
 {
   if (PTR(0x8e4)) {
-    ((TC0)FUN_007c3ba0)(PTR(0x8e4));
+    void* viewer = PTR(0x8e4);
+    ((TC0)FUN_007c3ba0)(viewer);
     if (PTR(0x8e4)) {
       void* v = PTR(0x8e4);
       ((TC0)FUN_007c4000)(v);
@@ -8492,8 +8522,11 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     int r = ((TC1i)(*(void***)eff)[9])(eff, -1);
     if (r == (int)(uintptr_t)PTR(0x924)) VT0(this, 41);
   }
-  VT0(PTR(0x924), 1);
-  VT0(PTR(0x924), 3);
+  if (PTR(0x924)) {
+    void* r = PTR(0x924);
+    VT0(r, 1);
+    VT0(r, 3);
+  }
   PTR(0x924) = 0;
   {
     void* te = FUN_00f48a70();
@@ -8584,7 +8617,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
       if (q) VT0(q, 1);
     }
     long len = (char*)end - (char*)begin;
-    PTR(0x8b4) = (char*)end - (len >> 3) * 8;
+    PTR(0x8c8) = (char*)end - (len >> 3) * 8;
   }
   {
     void* begin = PTR(0x8c4);
@@ -8595,7 +8628,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
       if (q) VT0(q, 1);
     }
     long len = (char*)end - (char*)begin;
-    PTR(0x8c8) = (char*)end - (len >> 3) * 8;
+    PTR(0x8b4) = (char*)end - (len >> 3) * 8;
   }
   if (PTR(0x308)) { void* p = PTR(0x308); PTR(0x308) = 0; ATOMREL8(p); }
   while (PTR(0x2f4) != PTR(0x2f8)) {
@@ -8617,8 +8650,7 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
 {
   char* e = (char*)node;
   if (*(int*)(e + 0x68) == 4) {
-    int handle = *(int*)(e + 0x6c);
-    if (handle == -1) {
+    if (*(int*)(e + 0x6c) == -1) {
       Vector3 v;
       v.x = *(float*)(e + 4);
       v.y = *(float*)(e + 8);
@@ -8633,10 +8665,10 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
       v.x = *(float*)(e + 4);
       v.y = *(float*)(e + 8);
       v.z = *(float*)(e + 0xc);
-      ((TC2ip)FUN_00f9a680)(this, handle, &v);
-      ((void(__thiscall*)(void*, int, float))FUN_00f9a760)(this, handle, *(float*)(e + 0x10));
+      ((TC2ip)FUN_00f9a680)(this, *(int*)(e + 0x6c), &v);
+      ((void(__thiscall*)(void*, int, float))FUN_00f9a760)(this, *(int*)(e + 0x6c), *(float*)(e + 0x10));
     }
-    ((TC2ip)FUN_00f9a6f0)(this, handle, e + 0x38);
+    ((TC2ip)FUN_00f9a6f0)(this, *(int*)(e + 0x6c), e + 0x38);
     *(uint16_t*)(e + 0x70) = *(uint16_t*)(e + 2);
     return;
   }
@@ -9258,7 +9290,7 @@ void SP::cTerrainSphere::UpdateLightingRegions(SP::cRenderStats * param)
 // @ 0x00fa6a50
 void* cTerrainSphere_s00fa_6480::CreateDecal(int type, void* def, void* xform, float scale)
 {
-  if (INTV_s00fa_6480(0x2c) == 0) return 0;
+  if (*(int*)((char*)this + 0x2c) == 0) return 0;
   if (type == 4) {
     char* o = (char*)EAAllocate(0x74, "Terrain/Sphere/cLightDecal", 0, 0, 0, 0);
     o = o ? (char*)((TV0p)FUN_00f9f950)(o) : 0;
@@ -9280,8 +9312,8 @@ void* cTerrainSphere_s00fa_6480::CreateDecal(int type, void* def, void* xform, f
     *(uint16_t*)(o + 0x70) = *(uint16_t*)(o + 2);
     return o;
   }
-  uint32_t k0 = *(uint32_t*)def;
-  uint32_t k1 = *(uint32_t*)((char*)def + 4);
+  uint32_t k0 = *(const uint32_t*)def;
+  uint32_t k1 = *(const uint32_t*)((char*)def + 4);
   void* eff = FUN_0067dd60();
   void* res = ((TV3ui)((void**)*(void***)eff)[8])(eff, k0, k1, 0);
   if (res == 0) {
@@ -9887,13 +9919,15 @@ void Cls::BuildTerrain(const float* rects)
 }
 
 // @ 0x00fa86c0
-void cTerrainSphere_s00fa_86c0::CollectFootprintTextures(TextureVec& out)
+void cTerrainSphere_s00fa_86c0::CollectFootprintTextures(TextureVec& vec)
 {
+    TextureVec& out = vec;
     PropertyManager_s00fa_86c0* pm = SP::PropertyManager_s00fa_86c0();
-    int total = (int)(mpRelevelEnd - mpRelevelBegin) + mExtraCount;
-    PropRef prop;
+    int numRelevel = (int)(mpRelevelEnd - mpRelevelBegin);
+    unsigned count = (unsigned)(numRelevel + mExtraCount) * 3;
     out.clear();
-    out.reserve(total * 3);
+    out.reserve(count);
+    PropRef prop;
 
     for (int i = 0; i < mExtraCount; ++i) {
         prop.reset();
@@ -9902,7 +9936,6 @@ void cTerrainSphere_s00fa_86c0::CollectFootprintTextures(TextureVec& out)
             RequestModelFootprint(prop.mpProperty, out);
     }
 
-    int numRelevel = (int)(mpRelevelEnd - mpRelevelBegin);
     for (int i = 0; i < numRelevel; ++i) {
         prop.reset();
         cRelevelEntry* record = mpRelevelBegin + i;
@@ -9919,14 +9952,16 @@ bool GetPropertyTransforms(cProperty_s00fa_86c0* property, void* context, uint16
 {
     if (property != 0 && property->v24(context, &property) &&
         property->mId == id && (property->mFlags & 0x10) != 0) {
-        uint16_t kind = property->mFlags & 0x30;
         int count;
         const cSPTransform_s00fa_86c0* src;
-        if (kind != 0) {
+        if ((property->mFlags & 0x30) != 0) {
             count = property->mCount;
-            src = (const cSPTransform_s00fa_86c0*)*(void**)property;   // the value's leading dword
         } else {
             count = (property->mId != 0);
+        }
+        if ((property->mFlags & 0x30) != 0) {
+            src = (const cSPTransform_s00fa_86c0*)*(void**)property;   // the value's leading dword
+        } else {
             src = (property->mId != 0) ? (const cSPTransform_s00fa_86c0*)property : 0;
         }
         out.resize(count);

@@ -4,4 +4,3 @@
 00dcc0a0 514 vehicle movement/wander state machine abbreviated; 245 vs 543 bytes
 00dcc300 58 vector base not hoisted into ecx (no add ecx,0x24); loop adds nop/jmp; 69 vs 71 bytes
 00dcc350 218 feedback-event set/vector logic abbreviated; 113 vs 225 bytes
-00dcc750 139 trade-order activation partially reconstructed; 211 vs 216 bytes [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#2 eax]

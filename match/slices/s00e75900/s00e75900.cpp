@@ -3,6 +3,7 @@
 #include "types.h"
 
 struct Vec3 { float x, y, z; };
+struct Ref { void* p; };
 
 // ------------------------------------------------------------------ globals
 // Names encode the original address; the verifier masks relocations, so only
@@ -150,6 +151,7 @@ struct CellModeObj {
 
 extern cCellGame*   gspCellGame;   // 0x016b3c04
 extern CellModeObj* g_16b3c0c;     // 0x016b3c0c
+extern char         g_16b3c88[];   // 0x016b3c88  cell-game extents
 
 // ------------------------------------------------------------------ callees / stubs
 class cSPUILayout { public:
@@ -187,7 +189,7 @@ struct Pool {
 };
 
 void  __fastcall f743b50(void* p);                  // 0x00743b50
-void  __fastcall FUN_00e82130(void* p);                   // 0x00e82130
+void  __fastcall FUN_00e82130(void* p);             // 0x00e82130
 int*  __cdecl    f823a0(void* a, void* b);          // 0x00e823a0
 int*  __cdecl    f_e4cc40(void* a, void* b);        // 0x00e4cc40
 bool  __cdecl    FUN_00e5d410(Cell* c, Vec3* v, float f); // 0x00e5d410
@@ -199,7 +201,7 @@ int   __cdecl    f74a20_4(int a, Vec3* v, float f, int b);    // 0x00e74a20 (4-a
 int   __cdecl    f74a20_gen(Cell* c, Vec3* v, float elev, void* b, int d,
                             float one, float zero, int g, int h, int k); // 0x00e74a20 (10-arg, float items)
 void  __cdecl    f4cce0_src(int a);                 // helper not used
-int   __cdecl    f4cce0_8(int a, int b, int c, int d, int e, int f, int g, int h); // 0x00e4cce0
+int   __cdecl    f4cce0_8(int a, int b, float c, float d, int e, int f, int g); // 0x00e4cce0
 int   __cdecl    f4cce0_2(int a, int b);            // 0x00e4cce0
 float __cdecl    f6d200(Cell* c, int a, int b, int d); // 0x00e6d200 (returns in ST0)
 float __cdecl    f58b60(int a, int b);              // 0x00e58b60
@@ -211,8 +213,8 @@ void  __cdecl    f6f800(Cell* c, int a, int b, float f0, float f1,
 int   __cdecl    f51690(Cell* c);                   // 0x00e51690
 float __cdecl    f52b70();                          // 0x00e52b70
 void  __cdecl    f4f660(int a);                     // 0x00e4f660
-int   __cdecl    f53660(int a, int b);              // 0x00e53660
-cSPUITimeline* __cdecl f_b3d410(int a);             // 0x00b3d410
+int   __cdecl    f_e53660(int a, int b);              // 0x00e53660
+cSPUITimeline* __cdecl f_b3d410();                  // 0x00b3d410
 int   __cdecl    f_b3d400();                        // 0x00b3d400
 EffectHost* __cdecl f_b3d400_b(int a);              // 0x00b3d400
 void  __cdecl    f_e72c80();                        // 0x00e72c80
@@ -229,19 +231,15 @@ int   __cdecl    f_e51ee0(int a, float f, int b, int c, int d, int e,
 // @ 0x00e75b80
 void FUN_00e75b80(void)
 {
-    cSPUILayout* layout = (cSPUILayout*)g_16b3c0c->field_90;
-    UIWindow* w = (UIWindow*)layout->FindWindowByID(0x44827b8, 1);
-    if (w != 0)
-        w = w->v3(0x8ed27e7a);
+    UIWindow* w = (UIWindow*)((cSPUILayout*)g_16b3c0c->field_90)->FindWindowByID(0x44827b8, 1);
+    w = w ? w->v3(0x8ed27e7a) : 0;
     w->v10(4, 0);
 
-    f53660(2, 0);
-    cSPUITimeline* t = f_b3d410(0);
-    t->Show(0);
-    layout->SetVisibility(1);
+    f_e53660(2, 0);
+    ((cSPUITimeline*)f_b3d410())->Show(0);
+    ((cSPUILayout*)g_16b3c0c->field_90)->SetVisibility(1);
     if (f_b3d400() != 0) {
-        EffectHost* e = f_b3d400_b(1);
-        e->m_e14c10(1);
+        ((EffectHost*)f_b3d400())->m_e14c10(1);
     }
     if (gspCellGame->field_5158 == 5)
         f_e72c80();
@@ -352,18 +350,20 @@ void FUN_00e760f0(void)
 {
     Cell* e = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Find(gspCellGame->field_51d4);
     if (e == 0) {
-        Vec3 v1, v2;
+        Vec3 v1;
+        Vec3 v2;
+        Ref ref;
+        float s;
         f_e5cae0(&v1);
-        f_e53e30(&v2, 0, &v1);
-        f743b50(&v2);
-        int* pi = f_e4ce40(&v2);
-        float s = *(float*)((char*)pi + 0x110);
-        FUN_00e82130(&v2);
+        f_e53e30(&v2, g_16b3c88, &v1);
+        f743b50(&ref);
+        s = *(float*)((char*)f_e4ce40(&ref) + 0x110);
+        FUN_00e82130(&ref);
         v2.x = v1.x * s + v2.x;
         v2.y = v1.y * s + v2.y;
         v2.z = v1.z * s + v2.z;
         int src = f_e4ee60();
-        int r = f4cce0_8(0x1a, src, 0x3f800000, 0, 1, 0, 0, 0);
+        int r = f4cce0_8(0x1a, src, 1.0f, 0.0f, 1, 0, 0);
         r = f74a20_4(gspCellGame->midPlayerCell, &v2, 0.0f, r);
         gspCellGame->field_51d4 = r;
     }
@@ -377,8 +377,9 @@ void FUN_00e760f0(void)
     c->f24 = 0x2e;
     c->f28 = 0; c->f2c = 0; c->f30 = -1; c->f34 = -1;
     c->f38 = 0; c->f3c = 0; c->f40 = 0.0f; c->f44 = 0.0f;
-    c->f48.x = g_16b3c28; c->f48.y = g_16b3c2c; c->f48.z = g_16b3c30;
-    c->f54.x = g_16b3c28; c->f54.y = g_16b3c2c; c->f54.z = g_16b3c30;
+    const Vec3& gv = *(const Vec3*)&g_16b3c28;
+    c->f48 = gv;
+    c->f54 = gv;
     c->f60 = *(int*)&g_15a7c4c; c->f64 = *(int*)&g_15a7c50;
     c->f68 = *(int*)&g_15a7c54; c->f6c = *(int*)&g_15a7c58;
     c->f70 = 0; c->f74 = 0; c->f78 = 0; c->f04 = 0; c->f08 = 0;
@@ -481,8 +482,8 @@ int FUN_00e76540(Cell* cell, int param_2, int param_3, float* param_4, float par
 // @ 0x00e76660
 void FUN_00e76660(int* param_1, int param_2, int param_3)
 {
-    int u1 = f4cce0_8(3, 0, 0, 0, 0, 0, 0, 0);
-    int u2 = f4cce0_8(4, 0, 0, 0, 0, 0, 0, 0);
+    int u1 = f4cce0_8(3, 0, 0, 0, 0, 0, 0);
+    int u2 = f4cce0_8(4, 0, 0, 0, 0, 0, 0);
     if (*param_1 != gspCellGame->field_411c)
         u1 = u2;
 

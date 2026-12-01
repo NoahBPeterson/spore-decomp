@@ -191,15 +191,12 @@ extern "C" void __cdecl FUN_0115d470(int param_1, int param_2, float param_3, in
                                      int param_6)
 {
     param_4 = param_4 + param_5 * 6;
-    unsigned uVar2 = (unsigned char)DAT_014dd46a[param_4 * 2];
-    if (uVar2 <= (unsigned char)DAT_014dd46b[param_4 * 2]) {
-        do {
-            unsigned char bVar1 = DAT_014dd4c0[uVar2];
-            FUN_011342c0(*(int*)(param_1 + (unsigned)(bVar1 >> 5) * 4),
-                         *(int*)(param_2 + (bVar1 >> 2 & 7) * 4),
-                         DAT_014dd46c[bVar1 & 3] * param_3, param_6);
-            uVar2 = uVar2 + 1;
-        } while (uVar2 <= (unsigned char)DAT_014dd46b[param_4 * 2]);
+    if (DAT_014dd46a[param_4 * 2] <= DAT_014dd46b[param_4 * 2]) {
+        for (unsigned i = DAT_014dd46a[param_4 * 2]; i <= DAT_014dd46b[param_4 * 2]; i++) {
+            unsigned char slot = DAT_014dd4c0[i];
+            FUN_011342c0(*(int*)(param_1 + (unsigned)(slot >> 5) * 4),
+                         *(int*)(param_2 + (slot >> 2 & 7) * 4), DAT_014dd46c[slot & 3] * param_3, param_6);
+        }
     }
 }
 
@@ -314,17 +311,7 @@ void D::FUN_0115d610(int param_2, int param_3, int param_4)
 // @ 0x0115d730
 void* D::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
 {
-    int iVar1;
-    int iVar2;
-    void* pvVar3;
-    unsigned uVar4;
-    unsigned uVar5;
-    void* _Dst;
-    unsigned uVar6;
-    int* local_c;
-    int local_4;
-
-    local_c = param_3 + 2;
+    int* local_c = param_3 + 2;
     *local_c = 0;
     if (param_4 == 2) {
         if (*param_3 < param_3[4]) {
@@ -335,62 +322,57 @@ void* D::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
             param_3[6] = 1;
         }
     }
-    _Dst = *(void**)((int)this + 8);
-    if ((int)param_4 > 0) {
-        local_4 = param_4;
-        uVar4 = param_3[*local_c * 4] + 0x1fU & 0xffffffe0;
-        do {
-            iVar1 = *local_c;
-            uVar6 = param_3[iVar1 * 4] + 0x1fU & 0xffffffe0;
-            iVar2 = uVar6 - param_3[iVar1 * 4];
-            uVar5 = param_3[iVar1 * 4 + 1] + 0x1f + iVar2 & 0xffffffe0;
-            if ((int)uVar4 < (int)uVar6) {
-                param_3[iVar1 * 4 + 3] = (int)((int)_Dst + ((iVar2 - uVar6) + uVar4) * 4);
-                uVar6 = uVar4 - (uVar6 - uVar5);
-                uVar6 = ((int)uVar6 < 0) - 1 & uVar6;
-                if (uVar6 == 0) {
-                    uVar6 = 0;
-                } else {
-                    if ((int)uVar4 <= (int)uVar6) {
-                        uVar6 = uVar4;
-                    }
-                    pvVar3 = FUN_0114da40((int)param_2);
-                    uVar5 = *(int*)((int)param_2 + 4) - (int)pvVar3 >> 2;
-                    param_4 = uVar6;
-                    if ((int)uVar5 <= (int)uVar6) {
-                        param_4 = uVar5;
-                    }
-                    VectorBool_DoInsertValue(_Dst, pvVar3, param_4 * 4);
-                    VectorBool_DoInsertValue((void*)(param_4 * 4 + (int)_Dst),
-                                             (void*)*(int*)param_2, (uVar6 - param_4) * 4);
-                }
-                _Dst = (void*)((int)_Dst + uVar6 * 4);
-                uVar6 = uVar4 + uVar6;
-            } else {
-                param_3[iVar1 * 4 + 3] = (int)((int)_Dst + iVar2 * 4);
-                if (uVar5 != 0) {
-                    if ((int)uVar6 <= (int)uVar5) {
-                        uVar5 = uVar6;
-                    }
-                    pvVar3 = FUN_0114da40((int)param_2);
-                    uVar4 = *(int*)((int)param_2 + 4) - (int)pvVar3 >> 2;
-                    param_4 = uVar5;
-                    if ((int)uVar4 <= (int)uVar5) {
-                        param_4 = uVar4;
-                    }
-                    VectorBool_DoInsertValue(_Dst, pvVar3, param_4 * 4);
-                    VectorBool_DoInsertValue((void*)(param_4 * 4 + (int)_Dst),
-                                             (void*)*(int*)param_2, (uVar5 - param_4) * 4);
-                    uVar6 = uVar6 - uVar5;
-                    _Dst = (void*)((int)_Dst + uVar5 * 4);
-                }
-            }
-            local_c = local_c + 4;
-            local_4 = local_4 + -1;
-            uVar4 = uVar6;
-        } while (local_4 != 0);
+    unsigned limit = ((unsigned)param_3[*local_c * 4] + 0x1fU) & ~0x1fU;
+    void* dst = *(void**)((int)this + 8);
+    if ((int)param_4 <= 0) {
+        return dst;
     }
-    return _Dst;
+    unsigned count = param_4;
+    do {
+        int i = *local_c;
+        const unsigned base = (unsigned)param_3[i * 4];
+        unsigned start = (param_3[i * 4] + 0x1f) & ~0x1fU;
+        unsigned extra = start - base;
+        unsigned end = (param_3[i * 4 + 1] + 0x1f + extra) & ~0x1fU;
+        unsigned gap = start - end;
+        if ((int)limit < (int)start) {
+            param_3[i * 4 + 3] = (int)((int)dst + (int)(extra - start + limit) * 4);
+            unsigned n = limit - (start - end);
+            if ((int)n < 0) {
+                n = 0;
+            }
+            if (n != 0) {
+                unsigned fit = n < limit ? n : limit;
+                void* src = FUN_0114da40((int)param_2);
+                unsigned avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
+                unsigned first = fit < avail ? fit : avail;
+                VectorBool_DoInsertValue(dst, src, first * 4);
+                VectorBool_DoInsertValue((void*)((int)dst + first * 4), *(void**)param_2,
+                                         (unsigned)((int)fit - (int)first) * 4);
+                limit = fit + limit;
+            }
+            dst = (void*)((int)dst + n * 4);
+        } else {
+            param_3[i * 4 + 3] = (int)((int)dst + (int)extra * 4);
+            if (end != 0) {
+                unsigned tail = start - gap < end ? start - gap : end;
+                if (end < start) {
+                    tail = end;
+                }
+                void* src = FUN_0114da40((int)param_2);
+                unsigned avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
+                unsigned first = tail < avail ? tail : avail;
+                VectorBool_DoInsertValue(dst, src, first * 4);
+                VectorBool_DoInsertValue((void*)((int)dst + first * 4), *(void**)param_2,
+                                         (unsigned)((int)tail - (int)first) * 4);
+                start = start - tail;
+                dst = (void*)((int)dst + tail * 4);
+            }
+            limit = start;
+        }
+        local_c = local_c + 4;
+    } while (--count != 0);
+    return dst;
 }
 
 // =========================================================================================================

@@ -71,13 +71,22 @@ public:
         return n;
     }
     void push_back(const T& value);
+
     void remove(const T& value);
-    void clear()
+    void erase()
     {
-        node_type* p = (node_type*)mNode.mpNext;
-        while (p != (node_type*)&mNode) {
+        for (node_type* p = (node_type*)mNode.mpNext; p != (node_type*)&mNode; ) {
             node_type* const pTemp = p;
             p = (node_type*)p->mpNext;
+            mAllocator.deallocate(pTemp);
+        }
+    }
+    void clear()
+    {
+        ListNodeBase* p = mNode.mpNext;
+        while (p != &mNode) {
+            node_type* const pTemp = (node_type*)p;
+            p = p->mpNext;
             mAllocator.deallocate(pTemp);
         }
         mNode.mpNext = &mNode;
@@ -908,6 +917,8 @@ SetBitsMap& SummaryMap::operator[](const uint32_t& key)
     return result.mpNode->mValue.second;
 }
 
+
+
 // fixed_vector<uint64_t> helpers
 struct fixed_vector_u64 : public eastl::fixed_vector_base<uint64_t> {
     void DoInsertValues(uint64_t* position, size_t n, const uint64_t& value);   // 0x005966E0
@@ -940,19 +951,38 @@ typedef eastl::hashtable<map_pair<uint64_t, int>, eastl::allocator> ItemCountMap
 
 // The two vtable pointers at the object head (a multiply-inherited ref-counted
 // content object; the +0x4 slot is the base IRefCount vtable).
+extern "C" char g_13f626c[];   // Simulator::cCollectableItems vtable, stored at +0x0
+extern "C" char g_13f625c[];   // the ref-counted content-object vtable, stored at +0x4
+extern "C" char g_13ec458[];   // EA::RefCountVTemplate<int> vtable, the +0x4 slot during construction
+extern "C" char g_13eb938[];   // Editor::cEditorResource vtable, the +0x4 slot the destructor leaves
 struct CollectableItemsVtables {
-    static void* primary()      { return (void*)0x013f626c; }   // Simulator::cCollectableItems
-    static void* refCounted()   { return (void*)0x013f625c; }   // the +0x4 slot
-    static void* construction() { return (void*)0x013ec458; }   // pre-construction +0x4 vtable
+    static void* primary()      { return (void*)g_13f626c; }
+    static void* refCounted()   { return (void*)g_13f625c; }
+    static void* construction() { return (void*)g_13ec458; }
+    static void* editorResource() { return (void*)g_13eb938; }
 };
 
-class cCollectableItems {
+// The constructor's code shows two bases: the ref-counted content-object head (vptr, the
+// second vtable, the ref count and the "unknown items unlocked" flag) and the member block
+// below it, whose initialisers the constructor emits after the two hashtable constructions.
+class cCollectableItemsBase {
 public:
     virtual void _v0();
     void* vtbl4;
     uint32_t mRefCount;                   // +0x8
     bool mbUnknownItemsAreUnlocked;       // +0xc
     char pad_d[3];
+    ~cCollectableItemsBase();
+};
+inline cCollectableItemsBase::~cCollectableItemsBase()
+{
+    vtbl4 = CollectableItemsVtables::construction();
+    (*(void**)this) = CollectableItemsVtables::primary();
+}
+
+
+class cCollectableItems : public cCollectableItemsBase {
+public:
     cItemSetRBTree mItemSets;             // +0x10
     char pad_tree[0x148c - 0x10 - sizeof(cItemSetRBTree)];
     StaticInfoMap mStaticItemInfos;       // +0x148c
@@ -980,6 +1010,12 @@ public:
     ~cCollectableItems();
     cCollectableItems();
     void BuildSetSummary(SummaryMap& summary, int maxLevel, const void* resourceKey);
+private:
+    __forceinline void nilNode(eastl::list<ItemId>& list)
+    {
+        list.mNode.mpNext = list.mNode.mpPrev = &list.mNode;
+    }
+    __forceinline void resetItemLevels();   // defined below the class
 };
 
 // NM 0x005973a0: rbtree find call/result handling differs
@@ -1118,13 +1154,17 @@ void cCollectableItems::Reset()
 // @ 0x00597b80
 cCollectableItems::~cCollectableItems()
 {
+    (*(void**)this) = CollectableItemsVtables::refCounted();   // +0x0, written first
+    vtbl4 = CollectableItemsVtables::primary();                 // +0x4
     mItemLevels.reset_buckets();
-    mNewItems.clear();
+    mNewItems.erase();
     if (mNumUnlocksPerLevel.mpBegin && ((int*)mNumUnlocksPerLevel.mpBegin)[-1] != 0)
         operator delete[](mNumUnlocksPerLevel.mpBegin);
     mItemStatusInfos.reset_buckets();
     mStaticItemInfos.reset_buckets();
     mItemSets.DoNukeSubtree(mItemSets.mAnchor.mpNodeParent);
+    vtbl4 = CollectableItemsVtables::editorResource();
+    cCollectableItemsBase::~cCollectableItemsBase();
 }
 
 void __fastcall ConstructItemSetTree(cItemSetRBTree* tree);   // 0x00597ad0
@@ -1138,6 +1178,16 @@ extern const float kRealOne;             // 0x01485720  _HK_REAL_ONE
 // 0x00597e00: the constructor. The original writes the intermediate +0x4 vtable
 // (0x13ec458) first, then stores both final vtables, and initialises every member
 // in one tight group after the two map constructions.
+__forceinline void cCollectableItems::resetItemLevels()
+{
+    mItemLevels.mpBucketArray = (ItemCountMap::node_type**)gpEmptyBucketArray;
+    mItemLevels.mnBucketCount = 1;
+    mItemLevels.mnElementCount = 0;
+    mItemLevels.mRehashPolicy.mfMaxLoadFactor = kRealOne;
+    mItemLevels.mRehashPolicy.mfGrowthFactor = 2.0f;
+    mItemLevels.mRehashPolicy.mnNextResize = 0;
+}
+
 // @ 0x00597e00
 cCollectableItems::cCollectableItems()
 {
@@ -1159,14 +1209,8 @@ cCollectableItems::cCollectableItems()
     mDefaultItemGroupId = 0;
     mFindPercentageLevelMultiplier = kRealOne;
     mGlobalFindPercentageMultiplier = kRealOne;
-    mNewItems.mNode.mpNext = &mNewItems.mNode;
-    mNewItems.mNode.mpPrev = &mNewItems.mNode;
-    mItemLevels.mpBucketArray = (ItemCountMap::node_type**)gpEmptyBucketArray;
-    mItemLevels.mnBucketCount = 1;
-    mItemLevels.mnElementCount = 0;
-    mItemLevels.mRehashPolicy.mfMaxLoadFactor = kRealOne;
-    mItemLevels.mRehashPolicy.mfGrowthFactor = 2.0f;
-    mItemLevels.mRehashPolicy.mnNextResize = 0;
+    nilNode(mNewItems);
+    resetItemLevels();
 }
 
 // fixed_hash_map<uint64_t, uint64_t, 64> local used by BuildSetSummary

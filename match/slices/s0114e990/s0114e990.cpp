@@ -97,8 +97,8 @@ struct Rechannel {
 // @ 0x0114ec60
 int __cdecl RechannelProcess(Rechannel* self, AudioProcessContext* ctx)
 {
-    u32 numSamples = (u32)ctx->mNumSamples;
     u32 inCh = ctx->mbChannelCount;
+    u32 numSamples = (u32)ctx->mNumSamples;
 
     if (!numSamples)
         self->mbFlag20 = (u8)inCh;

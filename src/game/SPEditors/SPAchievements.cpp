@@ -988,31 +988,36 @@ Elem* Elem::AssignFrom(Elem* other)
     mpObj10 = other->mpObj10;
     if (&mVec != &other->mVec) {
         mVec.Erase(mVec.mpBegin, mVec.mpEnd);
-        mVec.Assign(other->mVec.mpBegin, other->mVec.mpEnd, other);
+        RefVec* pv = &mVec;
+        pv->Assign(other->mVec.mpBegin, other->mVec.mpEnd, other);
     }
-    if (other->mpRef0 != mpRef0) {
-        if (other->mpRef0) other->mpRef0->AddRef();
-        IRefObj* old = mpRef0;
-        mpRef0 = other->mpRef0;
-        if (old) old->Release();
+    IRefObj* src0 = other->mpRef0;
+    IRefObj* old0 = mpRef0;
+    if (src0 != old0) {
+        if (src0) src0->AddRef();
+        mpRef0 = src0;
+        if (old0) old0->Release();
     }
-    if (other->mpRef1 != mpRef1) {
-        if (other->mpRef1) other->mpRef1->AddRef();
-        IRefObj* old = mpRef1;
-        mpRef1 = other->mpRef1;
-        if (old) old->Release();
+    IRefObj* old1 = mpRef1;
+    IRefObj* src1 = other->mpRef1;
+    if (src1 != old1) {
+        if (src1) src1->AddRef();
+        mpRef1 = src1;
+        if (old1) old1->Release();
     }
-    if (other->mpRef2 != mpRef2) {
-        if (other->mpRef2) other->mpRef2->AddRef();
-        IRefObj* old = mpRef2;
-        mpRef2 = other->mpRef2;
-        if (old) old->Release();
+    IRefObj* old2 = mpRef2;
+    IRefObj* src2 = other->mpRef2;
+    if (src2 != old2) {
+        if (src2) src2->AddRef();
+        mpRef2 = src2;
+        if (old2) old2->Release();
     }
-    if (other->mpRef3 != mpRef3) {
-        if (other->mpRef3) other->mpRef3->AddRef();
-        IRefObj* old = mpRef3;
-        mpRef3 = other->mpRef3;
-        if (old) old->Release();
+    IRefObj* old3 = mpRef3;
+    IRefObj* src3 = other->mpRef3;
+    if (src3 != old3) {
+        if (src3) src3->AddRef();
+        mpRef3 = src3;
+        if (old3) old3->Release();
     }
     mX = other->mX;
     mY = other->mY;
@@ -1130,8 +1135,8 @@ void __fastcall FUN_0067a120(char* p)
 // @ 0x0067a1b0
 char Container::Update(Elem* elem)
 {
-    IRefObj* pProp = 0;
     char modify = ModifyBool(elem);
+    IRefObj* pProp = 0;
     void* pm = SPPropertyManager();
     if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
@@ -1168,10 +1173,10 @@ char Container::Update(Elem* elem)
         }
         void* win = ((TCp0)FUN_00816ca0)((void*)elem->mpRef0);
         FUN_00678370((char*)this + 8, win);
-        float* r1 = (float*)((TCp0)VS(win, 0x38))(win);
-        float x1 = r1[0], y1 = r1[1], x2 = r1[2], y2 = r1[3];
         void* par = ((TCp0)VS(win, 0x10))(win);
+        float* r1 = (float*)((TCp0)VS(win, 0x38))(win);
         float* r2 = (float*)((TCp0)VS(par, 0x38))(par);
+        float x1 = r1[0], y1 = r1[1], x2 = r1[2], y2 = r1[3];
         float px1 = r2[0], py1 = r2[1], px2 = r2[2], py2 = r2[3];
         float tx = px2 - (x2 - x1);
         float nx = (px1 < tx) ? (tx - px1) * (1.0f - f1) + px1 : x1;

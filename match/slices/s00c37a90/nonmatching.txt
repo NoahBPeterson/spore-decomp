@@ -69,7 +69,6 @@
 #                mf7f4.  Complete reconstruction (528 vs 535 bytes); the diffs are the loop-carried
 #                city-pointer temporaries and the saved-`this`/app-mode reloads around the switch.
 #                equiv UNSUPPORTED: 0/400 valid (fault(read) on the planet/star stubs).
-00c385d0  209  SetupAI(): lazily initialises the behavior-tree blackboard, deactivates the old tree,
 #                allocates the 0x670-byte tree when absent, binds it with FUN_00bcb660 and sets the
 #                per-UFO-type flag bit in mFlags5fc (1/2/3/4/5/6/7/8/9/10/11 -> 4/8/0x10/0x20/0x80/0x100/
 #                2/0x200/0x400/0x800/0x10000).  Complete reconstruction (360 vs 364 bytes); the
@@ -81,7 +80,6 @@
 #                and returns its answer.  Complete reconstruction, size-exact; only the register names
 #                of the outgoing argument pushes differ (eax vs edx).
 #                equiv PASS: 385/400 inputs valid, 100% coverage.
-00c387b0  95   PlanetDistanceScale(Vector3): |v|, normalised against the planet radius
 #                (FUN_00b7e4d0) by mf010, clamped to [0,1] with maxss/minss, then lerped with mf090.
 #                Size-close (134 vs 130 bytes); the x87 length schedule differs.
 #                equiv PASS: 336/400 inputs valid, 100% coverage.

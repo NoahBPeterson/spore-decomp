@@ -244,9 +244,9 @@ int __cdecl FUN_0102b010(void* p1, uint32_t param_2, uint32_t param_3) {
     int result = 0;
     if (p1 != 0) {
         int iVar4 = ((Obj*)((Obj*)FUN_01002bd0())->F_sgd())->F_42a0();
+        int param_1;
         int local_18, local_14, local_10, local_c;
         int local_8[2];
-        int param_1;
         param_1 = 0;
         local_18 = 0;
         local_10 = 0;
@@ -267,6 +267,7 @@ int __cdecl FUN_0102b010(void* p1, uint32_t param_2, uint32_t param_3) {
             pi = &local_8[1];
         }
         int iVar1 = *pi;
+        param_1 = iVar1;
         int* pi2 = &local_18;
         if (local_18 <= iVar1) {
             pi2 = &param_1;

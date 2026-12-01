@@ -1110,21 +1110,21 @@ bool cMixMode_s00ea_8f90::Start()
 namespace SP { namespace Audio {
 bool cMixMode_s00ea_8f90::Stop(bool flag)
 {
-    if (((Fnf0) VT(this, 0x1c))(this) == 0.0f)
+    cMixMode_s00ea_8f90& s = *this;
+    if (((Fnf0) (*(void***)this)[0x1c / 4])(this) == 0.0f)
         return false;
 
-    ((Fn1f) VT(this, 0x34))(this, 0.0f);
-    mbRunning = false;
+    s.mbRunning = false;
+    ((Fn1f) (*(void***)this)[0x34 / 4])(this, 0.0f);
 
-    for (u32* p = mB.mBegin; p != mB.mEnd; ++p)
+    for (u32 *p = s.mB.mBegin, *endB = s.mB.mEnd; p != endB; ++p)
         RecordEvent4(*p, 0xb85523e5u, 0.0f, 0);
-
-    for (u32* p = mA.mBegin; p != mA.mEnd; ++p)
-        mManager->RemoveSound(*p, flag);
+    for (u32 *p = s.mA.mBegin, *endA = s.mA.mEnd; p != endA; ++p)
+        s.mManager->RemoveSound(*p, flag);
 
     void* sys = GetSystemAT();
-    if (sys != 0 && mb70) {
-        mb70 = false;
+    if (sys != 0 && s.mb70) {
+        s.mb70 = false;
         ((Fn1u) VT(sys, 0x38))(sys, 0x5c2b8a3u);
         ((Fn0)  VT(sys, 0x58))(sys);
     }

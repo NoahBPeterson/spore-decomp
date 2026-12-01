@@ -44,11 +44,12 @@ struct S {
   void  FUN_00d9da80(void* arr, void* a, int n, int i, float f1,
                      float f2, float f3);                       // 0x00d9da80
   void  FUN_00d9db30(void* src, void* end, void* dst);          // 0x00d9db30
-  char  FUN_00d9dba0(void* creature);                            // 0x00d9dba0
+  static char __cdecl FUN_00d9dba0(void* creature, int, int, int, int, void* block); // 0x00d9dba0
   void  FUN_00d9dc80(void* creature, void* block);               // 0x00d9dc80
 };
 
 // ---- extern helpers (cdecl unless noted) -----------------------------------
+extern const float kOne;                                           // 0x01485720  1.0f
 extern "C" void* __cdecl FUN_00b3d300(void);                       // 0x00b3d300 NounManager
 extern "C" int   __cdecl FUN_00b1f9d0(void);                       // 0x00b1f9d0 GetPlayerEmpireOrMinus1
 extern "C" void* __cdecl FUN_00b3d2c0(int empire);                 // 0x00b3d2c0 RelationshipManager
@@ -551,35 +552,39 @@ void S::FUN_00d9db30(void* src, void* end, void* dst)
 
 // ===========================================================================
 // @ 0x00d9dba0
-char S::FUN_00d9dba0(void* creature)
+char __cdecl S::FUN_00d9dba0(void* creature, int, int, int, int, void* block)
 {
-  char* self = (char*)this;
-  char* blk = (char*)creature;
-  if (blk != 0) *(int*)(blk + 4) = 0;
-  *(int*)(blk + 8) = 0;
+  char* self = (char*)creature;
+  char* blk = (char*)block;
+  int zero = 0;
+  if (blk != 0) *(int*)(blk + 4) = zero;
+  float scale = kOne;
+  *(int*)(blk + 8) = zero;
   *(int*)(blk + 0xc) = -1;
-  *(float*)(blk + 0x18) = *(float*)0x01485720;
-  int h = (int)FUN_00bc96a0((void*)(*(int*)(self + 0xb4c) + 8), 0x10000, 0);
-  if (h == 0) return 0;
-  void* nw = FUN_00d99470(FUN_00d999d0((void*)h));
-  int old = *(int*)(blk + 4);
-  if ((int)nw != old) {
-    if (nw != 0) ((void (*)(void*))VFn(nw, 0))(nw);
-    *(int*)(blk + 4) = (int)nw;
-    if (old != 0) ((void (*)(int))VFn((void*)old, 4))((int)old);
+  *(float*)(blk + 0x18) = scale;
+  int h = (int)((void* (__thiscall*)(void*, unsigned, unsigned))FUN_00bc96a0)((void*)(*(int*)(self + 0xb4c) + 8), 0x10000, 0);
+  if (h != 0) {
+    void* nw = FUN_00d99470(FUN_00d999d0((void*)h));
+    int old = *(int*)(blk + 4);
+    if ((int)nw != old) {
+      if (nw != 0) ((void (__thiscall*)(void*))VFn(nw, 0))(nw);
+      *(int*)(blk + 4) = (int)nw;
+      if (old != 0) ((void (__thiscall*)(void*))VFn((void*)old, 4))((void*)old);
+    }
+    int cur = *(int*)(blk + 4);
+    if (cur != 0) {
+      ((void (__thiscall*)(void*, void*, void*, void*))VFn(self, 0x84))(self, (void*)(cur + 0x5a8), (void*)1, (void*)2);
+      ((int (__thiscall*)(void*, void*))FUN_00d9c020)(blk, self);
+      *(int*)(blk) = zero;
+      ((void (__thiscall*)(void*, unsigned, unsigned))FUN_00bc98f0)((void*)(*(int*)(self + 0xb4c) + 8), 0x10000, 0);
+      ((void (__thiscall*)(void*, float))FUN_00c0b970)(self, 0.0f);
+      *(unsigned*)(self + 0xb58) |= 0x20;
+      return 1;
+    }
   }
-  int cur = *(int*)(blk + 4);
-  if (cur == 0) return 0;
-  VCall3(self, 0x84, (void*)(cur + 0x5a8), (void*)1, (void*)2);
-  FUN_00d9c020(blk, self);
-  *(int*)(blk + 0) = 0;
-  FUN_00bc98f0((void*)(*(int*)(self + 0xb4c) + 8), 0x10000, 0);
-  FUN_00c0b970(0.0f);
-  *(unsigned*)(self + 0xb58) |= 0x20;
-  return 1;
+  return 0;
 }
 
-// ===========================================================================
 // @ 0x00d9dc80
 void S::FUN_00d9dc80(void* creature, void* block)
 {

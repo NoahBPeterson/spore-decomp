@@ -111,6 +111,26 @@ struct PlanetColor {
     void InitHistogramBuf(void* buf);       // 0xfbafa0
 };
 
+inline float* RampSample(float* out, float t, int i, const float* times, void** ppVerts)
+{
+    const float* v = (const float*)*ppVerts;
+    if (i == 0) {
+        out[0] = v[0];
+        out[1] = v[1];
+        out[2] = v[2];
+        return out;
+    }
+    float t0 = times[i - 1];
+    float t1 = times[i];
+    const float* v0 = v + i * 3 - 3;
+    const float* v1 = v + i * 3;
+    float f = (t - t0) / (t1 - t0);
+    out[0] = v0[0] + (v1[0] - v0[0]) * f;
+    out[1] = v0[1] + (v1[1] - v0[1]) * f;
+    out[2] = v0[2] + (v1[2] - v0[2]) * f;
+    return out;
+}
+
 // Sample the piecewise-linear ramp built from `n` colour stops (`*ppVerts`,
 // 12-byte elements) at coordinate `t`, using the time axis `*ppTimes`.
 // @ 0x00fbb7a0
@@ -123,39 +143,16 @@ float* SampleRampValue(float* out, float t, int n, void** ppVerts, float** ppTim
         return out;
     }
     int i = 0;
-    float* times;
-    if (n > 0) {
-        times = (float*)*ppTimes;
-        do {
-            if (t < times[i]) {
-                if (i != 0) {
-                    float* v = (float*)*ppVerts;
-                    float r0 = v[i * 3 - 3];
-                    float g0 = v[i * 3 - 2];
-                    float b0 = v[i * 3 - 1];
-                    float b1 = v[i * 3 + 2];
-                    float* vi = v + i * 3;
-                    float f = (t - times[i - 1]) / (times[i] - times[i - 1]);
-                    out[0] = r0 + (vi[0] - r0) * f;
-                    out[1] = g0 + (vi[1] - g0) * f;
-                    out[2] = b0 + f * (b1 - b0);
-                    return out;
-                }
-                times = (float*)*ppVerts;
-                break;
-            }
-            i++;
-        } while (i < n);
-        if (i >= n) times = (float*)*ppVerts + n * 3 - 3;
-    } else {
-        out[0] = *(float*)0x16d6710;
-        out[1] = *(float*)0x16d6714;
-        out[2] = *(float*)0x16d6718;
-        return out;
-    }
-    out[0] = times[0];
-    out[1] = times[1];
-    out[2] = times[2];
+    float* times = (float*)*ppTimes;
+    do {
+        if (t < times[i])
+            return RampSample(out, t, i, times, ppVerts);
+        i++;
+    } while (i < n);
+    const float* last = (const float*)*ppVerts + n * 3 - 3;
+    out[0] = last[0];
+    out[1] = last[1];
+    out[2] = last[2];
     return out;
 }
 

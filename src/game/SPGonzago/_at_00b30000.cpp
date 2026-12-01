@@ -315,8 +315,8 @@ struct HashHolder {
 extern unsigned int* g_setBegin;                            // 0x0167ea68
 extern unsigned int* g_setEnd;                              // 0x0167ea6c
 extern unsigned char g_setFlag;                             // 0x0167ea7c
-extern unsigned int* eastl_lower_bound(unsigned int* first, unsigned int* last,
-                                       const unsigned int* key, unsigned char cmp);  // 0x00555a20
+unsigned int* LowerBound(unsigned int* first, unsigned int* last,
+                         const unsigned int* key, char cmp);  // 0x00555a20
 struct RefHandle_s00b3_8190;
 struct RefOwner_s00b3_8190 {
     VS64(v0) VS16(v1) VS8(v2) VS4(v3)
@@ -1618,17 +1618,28 @@ void HashHolder::Drive(unsigned int id)
     void* node;
     void* dummy;
     (void)dummy;
+    void* obj = 0;
     HashOps* h = (HashOps*)((char*)this + 0x8c);
     h->Find(&node, &id);
     if (node == (void*)((char*)h->buckets + h->mask * 4)) return;
 
-    void* obj = 0;
     EffectsManager2* mgr = (EffectsManager2*)SP_EffectsManager();
-    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
+    if (obj) ((Thiscall0)((void**)*(void**)obj)[4/4])(obj);
     bool ok = mgr->Fn2c(*(int*)((char*)node + 8), *(int*)((char*)node + 0xc), &obj);
     if (ok) ((Thiscall1)((void**)*(void**)node)[8/4])(node, 0);
-    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
+    if (obj) ((Thiscall0)((void**)*(void**)obj)[4/4])(obj);
 }
+
+
+
+
+
+
+
+
+
+
+
 
 // @ 0x00b36c40
 void HashHolder_PushOrientation(HashHolder* self, void* p1, void* p2, void* out)
@@ -1840,78 +1851,86 @@ bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned cha
 // @ 0x00b385d0
 bool SortCmp::FUN_00b385d0(RefPair_s00b3_8190* a, RefPair_s00b3_8190* b) const
 {
-    unsigned int keyA = (unsigned int)a->mpHandle;
-    unsigned int* itA = eastl_lower_bound(g_setBegin, g_setEnd, &keyA, g_setFlag);
-    if (itA == g_setEnd || keyA < *itA) itA = g_setEnd;
-    bool inA = (itA != g_setEnd);
-
-    unsigned int keyB = (unsigned int)b->mpHandle;
-    unsigned int* itB = eastl_lower_bound(g_setBegin, g_setEnd, &keyB, g_setFlag);
-    if (itB == g_setEnd || keyB < *itB) itB = g_setEnd;
-    bool inB = (itB != g_setEnd);
-
-    if (inA != inB) return inA;
+    unsigned int key = *(const unsigned int*)&a->mpHandle;
+    unsigned int* it = LowerBound(g_setBegin, g_setEnd, &key, g_setFlag);
+    if (it == g_setEnd || key < *it || it == it + 1) it = g_setEnd;
+    bool presentA = it != g_setEnd;
+    key = *(const unsigned int*)&b->mpHandle;
+    it = LowerBound(g_setBegin, g_setEnd, &key, g_setFlag);
+    if (it == g_setEnd || key < *it || it == it + 1) it = g_setEnd;
+    bool presentB = it != g_setEnd;
+    if (presentA != presentB) return presentA;
     return a->mValue > b->mValue;
 }
+
+
+
+
+
+
+
+
 
 // @ 0x00b388a0
 void FUN_00b388a0(RefPair_s00b3_8190* first, RefPair_s00b3_8190* last, SortCmp cmp)
 {
     if (first == last) return;
-    for (RefPair_s00b3_8190* i = first + 1; i != last; ++i) {
-        RefPair_s00b3_8190 temp;
-        temp.mpHandle = i->mpHandle;
-        if (temp.mpHandle) ++temp.mpHandle->mRefCount;
-        temp.mValue = i->mValue;
-
-        RefPair_s00b3_8190* j = i;
+    RefPair_s00b3_8190* cur = first + 1;
+    RefPair_s00b3_8190 key;
+    if (cur == last) return;
+    do {
+        key.mpHandle = cur->mpHandle;
+        if (key.mpHandle) ++key.mpHandle->mRefCount;
+        key.mValue = cur->mValue;
+        RefPair_s00b3_8190* j = cur;
         while (j != first) {
-            if (!cmp.FUN_00b385d0(&temp, j - 1)) break;
-            j->Assign(*(j - 1));
-            j -= 1;
+            RefPair_s00b3_8190* prev = j - 1;
+            if (!cmp.FUN_00b385d0(&key, prev)) break;
+            j->Assign(*prev);
+            --j;
         }
-        j->Assign(temp);
-        if (temp.mpHandle) temp.mpHandle->Decrement();
-    }
+        j->Assign(key);
+        if (key.mpHandle) key.mpHandle->Decrement();
+        ++cur;
+    } while (cur != last);
 }
+
+
+
+
+
+
+
+
 
 // @ 0x00b389f0
 void FUN_00b389f0(RefPair_s00b3_8190* first, RefPair_s00b3_8190* last, SortCmp cmp)
 {
+    if (first == last) return;
+    RefPair_s00b3_8190 key;
     for (RefPair_s00b3_8190* cur = first; cur != last; ++cur) {
-        RefHandle_s00b3_8190* keyH = cur->mpHandle;
-        if (keyH != 0) ++keyH->mRefCount;
-        RefPair_s00b3_8190 key;
-        key.mpHandle = keyH;
+        key.mpHandle = cur->mpHandle;
+        if (key.mpHandle) ++key.mpHandle->mRefCount;
         key.mValue = cur->mValue;
-
         RefPair_s00b3_8190* h = cur;
-        if (cmp.FUN_00b385d0(&key, cur - 1)) {
-            bool c;
-            do {
-                RefPair_s00b3_8190* prev = h - 1;
-                RefHandle_s00b3_8190* a = prev->mpHandle;
-                RefHandle_s00b3_8190* b = h->mpHandle;
-                if (a != b) {
-                    if (a != 0) ++a->mRefCount;
-                    h->mpHandle = a;
-                    if (b != 0) b->Decrement();
-                }
-                h = prev;
-                (h + 1)->mValue = h->mValue;
-                c = cmp.FUN_00b385d0(&key, h - 1);
-            } while (c);
+        while (h != first) {
+            RefPair_s00b3_8190* prev = h - 1;
+            if (!cmp.FUN_00b385d0(&key, prev)) break;
+            h->Assign(*prev);
+            --h;
         }
-        RefHandle_s00b3_8190* hp = h->mpHandle;
-        if (keyH != hp) {
-            if (keyH != 0) ++keyH->mRefCount;
-            h->mpHandle = keyH;
-            if (hp != 0) hp->Decrement();
-        }
-        h->mValue = key.mValue;
-        if (keyH != 0) keyH->Decrement();
+        h->Assign(key);
+        if (key.mpHandle) key.mpHandle->Decrement();
     }
 }
+
+
+
+
+
+
+
+
 
 // @ 0x00b38b40
 RefPair_s00b3_8190* FUN_00b38b40(RefPair_s00b3_8190* first, RefPair_s00b3_8190* last, RefPair_s00b3_8190 pivot, SortCmp cmp)
@@ -2441,28 +2460,17 @@ float C101::M_dcd0()
 {
     void* volatile self = this;
     switch (nMode) {
-    case 0: {
-        Obj40* o = p40;
-        if (o->b71 != 0) {
-            self = this;
+    case 0:
+        if (p40->b71 != 0)
             return 0.0f;
-        }
-        float r0 = 1.0f / ((VD8*)o)->fD8();
-        self = this;
-        return r0;
-    }
-    case 1: {
-        Obj40* o = p40;
-        if (o->b71 == 0) {
-            float* p = (float*)((V68*)o)->f68();
-            float r1 = 1.0f / (((p[3] - p[0]) * (p[4] - p[1])) * (p[5] - p[2]) * g_15695fc);
-            self = this;
-            return r1;
+        return 1.0f / ((VD8*)p40)->fD8();
+    case 1:
+        if (p40->b71 == 0) {
+            float* p = (float*)((V68*)p40)->f68();
+            return 1.0f / (((p[3] - p[0]) * (p[4] - p[1])) * (p[5] - p[2]) * g_15695fc);
         }
         break;
     }
-    }
-    self = this;
     return 0.0f;
 }
 

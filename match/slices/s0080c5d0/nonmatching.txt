@@ -1,5 +1,4 @@
 0080cf80  -  complete; all six message paths; frame and float temp layout differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 0080c5d0  548  complete; both tray passes (clamp/measure and position/emit) with layout lookup and window slot calls; loop temp layout and register allocation differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; equiv FAIL (5/5 valid mismatched, xmm1 clobber)
 0080c840  411  complete; element ctor: prefix copy, layout alloc/init, failure cleanup, 11-slot WinRec build; register allocation and temp layout differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; equiv UNSUPPORTED (3 unresolved: ElemCopy28, ArrayCopy, GameAlloc)
-0080c9f0  119  complete; prefix copy, vector erase+copy-range, layout refcount swap, scalar tail; operand reload and scheduling differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; equiv WEAK (138/200 valid, 100% cov)
 0080cb30  102  complete; copy ctor: prefix copy, inline vector copy-range, layout addref; argument evaluation and register use differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2; equiv UNSUPPORTED (1 unresolved: ElemCopy28)

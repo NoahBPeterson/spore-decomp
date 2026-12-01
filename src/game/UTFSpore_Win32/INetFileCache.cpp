@@ -12,6 +12,7 @@ extern const float kMemStreamOpt2;        // 0x01470F1C
 #include <wchar.h>
 #include <string.h>
 #include <stdlib.h>
+#include <intrin.h>
 #include "EA/Internet/URL.h"
 
 // ---- items of slice s00947d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -665,8 +666,8 @@ bool INetFileCache_s0094_7d50::UpdateCacheIniFile()
         EA::IO::FileRemove(iniPath);
         EA::IO::IniFile ini(iniPath, 1);
         int idx = 0;
-        Node** p = mDataMap.mpBucketArray;
-        Node* n = *p;
+        Node* n = mDataMap.mpBucketArray[0];
+        Node** p = &mDataMap.mpBucketArray[0];
         if (!n) {
             ++p;
             if (*p == 0) {
@@ -801,14 +802,14 @@ bool INetFileCache_s0094_7d50::SetCacheDirectory(const wchar_t* dir)
     bool r = false;
     if (*dir != 0) {
         const wchar_t* e = dir;
-        while (*e)
-            ++e;
+        while (*++e) {
+        }
         msCacheDirectory.Assign(dir, dir + (e - dir));
         NormalizeDirectory(&msCacheDirectory);
         if (EA::IO::DirExists(msCacheDirectory.mpBegin))
-            return true;
-        const wchar_t* cp = msCacheDirectory.mpBegin;
-        r = CreateDirectoryPath(cp);
+            r = true;
+        else
+            r = CreateDirectoryPath(msCacheDirectory.mpBegin);
     }
     return r;
 }
@@ -1240,9 +1241,8 @@ bool EA::Internet::INetFileCache_s0094_8de0::RemoveCachedData(const char* pURL)
     ++mnCacheAccessCount;
     if (++mnCacheAccessCountSinceLastMaintenance > 0x28)
         DoPeriodicCacheMaintenance();
-    const char* pKey = pURL;
     Tag tag = Tag();
-    Iter_s0094_8de0 it = mDataMap.find_as(pKey, Tag(), Tag());
+    Iter_s0094_8de0 it = mDataMap.find_as(pURL, tag, tag);
     if (it.mpNode != mDataMap.end().mpNode) {
         Node_s0094_8de0* pNode = it.mpNode;
         if (pNode->mValue.second.mpMemoryStream) {

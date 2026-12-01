@@ -553,21 +553,21 @@ bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, in
 
             SP::SlotDCArg arg;
             arg.m00 = 0;
-            arg.m04 = 0;
-            arg.m08 = 0;
             arg.m14 = SP::kA_169edd0;
             arg.m18 = SP::kA_169edd4;
             arg.m1c = SP::kA_169edd8;
             arg.m20 = SP::kOne;
+            arg.m60 = SP::kTwo;
+            arg.m64 = SP::kA_13ec4b4;
+            arg.m68 = SP::kA_147bcd8;
+            arg.m04 = 0;
+            arg.m08 = 0;
             arg.m24 = 0;
             arg.m4c = 0;
             arg.m50 = 0;
             arg.m54 = 0;
             arg.m58 = 0;
             arg.m5c = 0;
-            arg.m60 = SP::kTwo;
-            arg.m64 = SP::kA_13ec4b4;
-            arg.m68 = SP::kA_147bcd8;
             arg.m6c = 0.0f;
             arg.m70 = 0.0f;
             self->mLoco.SlotDC(&arg);

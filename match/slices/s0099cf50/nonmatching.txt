@@ -6,9 +6,14 @@
 #   UNSUPPORTED : 0099d1f0 (only 3/400 inputs valid: recursive graph walk faults on
 #                 the synthetic pool)
 #
-0099d0b0   252   register assignment: original keeps param1 (the container object) in
-                 ecx and param2 (keys) in edx; cl picks eax/ecx.  Body, masks and the
-                 FUN_0099c600 tail call are identical.
+0099d0b0   253   regalloc: retail keeps the container in ecx, keys in edx and the
+                 current key in edi, reloading the range begin/count from the container
+                 every outer iteration; cl hoists those loads above the loop and spills
+                 both key halves, so the frame is 0x18 vs 0x1c and every later slot
+                 moves (309 vs 312).  Rewrites tried: for(;;)+break vs while vs for,
+                 key locals before the range computation (gives retail's setne/or
+                 anyFlag but not the spills), acc&=or before the zero test.  Inner
+                 body, masks and the FUN_0099c600 tail are identical.
 0099d1f0   179   indexing scale differs: the original keeps a base register at self+0x21c
                  and addresses records as [base+eax*8]; cl re-materialises the record
                  pointer and reorders the count==0 test.  Same recursion and updates.

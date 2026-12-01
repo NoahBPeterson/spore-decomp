@@ -470,12 +470,11 @@ int __cdecl FindMeshStreamIndex(const Model* m, int meshIndex, int semantic, int
         const ModelStreamEntry* streams = m->mStreamsBegin;
         int i = 0;
         do {
-            const ModelStreamEntry* e = &streams[ref->stream];
+            int stream = ref->stream;
+            const ModelStreamEntry* e = &streams[stream];
             if ((semantic == 0 || e->semantic == semantic) &&
                 (number == 0 || e->number == number)) {
-                if (usageIdx == -1)
-                    return i;
-                if (e->usageIdx == usageIdx)
+                if (usageIdx == -1 || e->usageIdx == usageIdx)
                     return i;
             }
             ++i;
@@ -603,7 +602,7 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
     int local_4;
     int local_8;
     int local_c;
-    unsigned char local_10[4];
+    unsigned char local_1c;
 
     local_4 = 4;
     if (!WriteUint16(stream, &local_4, 1, 0))
@@ -618,16 +617,15 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
         local_c = nVerts;
         do {
             char* v = mesh->mpVertBegin + off;
-            local_10[0] = *(unsigned char*)v;
-            char* v2 = mesh->mpVertBegin + off;
-            WriteBytes(stream, local_10, 1);
-            local_10[0] = *(unsigned char*)(v2 + 4);
-            WriteBytes(stream, local_10, 1);
-            local_10[0] = *(unsigned char*)(v2 + 8);
-            WriteBytes(stream, local_10, 1);
-            local_10[0] = *(unsigned char*)(v2 + 0xc);
-            WriteBytes(stream, local_10, 1);
-            WriteHandle(stream, v2 + 0x10);
+            local_1c = *(unsigned char*)v;
+            WriteBytes(stream, &local_1c, 1);
+            local_1c = *(unsigned char*)(v + 4);
+            WriteBytes(stream, &local_1c, 1);
+            local_1c = *(unsigned char*)(v + 8);
+            WriteBytes(stream, &local_1c, 1);
+            local_1c = *(unsigned char*)(v + 0xc);
+            WriteBytes(stream, &local_1c, 1);
+            WriteHandle(stream, v + 0x10);
             off += 0x20;
             --local_c;
         } while (local_c != 0);
@@ -644,11 +642,11 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
             WriteHandle(stream, e);
             local_8 = *(int*)(e + 0x10);
             WriteUint32(stream, &local_8, 1, 0);
-            local_10[0] = (unsigned char)((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2);
-            WriteBytes(stream, local_10, 1);
+            local_1c = (unsigned char)((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2);
+            WriteBytes(stream, &local_1c, 1);
             WriteUint16(stream, (void*)*(int*)(e + 0x14), ((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2) * 2, 0);
-            local_10[0] = (unsigned char)((*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4);
-            WriteBytes(stream, local_10, 1);
+            local_1c = (unsigned char)((*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4);
+            WriteBytes(stream, &local_1c, 1);
             int n16 = (*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4;
             if (n16 > 0) {
                 int o16 = 0;
@@ -666,7 +664,10 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
 
     local_4 = (int)(mesh->mpPrimEnd - mesh->mpPrimBegin);
     WriteUint32(stream, &local_4, 1, 0);
-    stream->Write(mesh->mpPrimBegin, (unsigned)(mesh->mpPrimEnd - mesh->mpPrimBegin) * sizeof(Prim14));
+    {
+        unsigned nPrim = (unsigned)(mesh->mpPrimEnd - mesh->mpPrimBegin);
+        stream->Write(mesh->mpPrimBegin, nPrim * sizeof(Prim14));
+    }
     return true;
 }
 
@@ -870,10 +871,18 @@ void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc)
 // @ 0x0071ecc0
 void CollectVertexIndicesByKey(const Mesh20* c, VecInt* out, int key)
 {
+    int i = 0;
     int n = (int)((c->mpEnd - c->mpBegin) >> 5);
-    for (int i = 0; i < n; ++i) {
-        if (*(int*)(c->mpBegin + i * 0x20 + 0xc) == key)
-            out->push_back(i);
+    for (; i < n; ++i) {
+        if (*(int*)(c->mpBegin + i * 0x20 + 0xc) == key) {
+            if (out->mpEnd < out->mpCapacity) {
+                int* __restrict p = out->mpEnd++;
+                if (p)
+                    *p = i;
+            } else {
+                out->DoInsertValue(out->mpEnd, i);
+            }
+        }
     }
 }
 

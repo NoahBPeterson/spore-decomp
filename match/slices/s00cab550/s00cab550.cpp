@@ -565,7 +565,7 @@ void VehicleExt::FUN_00cac000(IRefV* p2, int p3, int p4)
         if (tmp.obj != 0) tmp.obj->v1();
     }
 
-    Elem18* node = l->end - 1;
+    Elem18* node = list.end - 1;
     IRefV* old = node->obj;
     if (p2 != old) {
         if (p2 != 0) p2->v0();

@@ -1,0 +1,2 @@
+# 0x007ee540: c2's choices that make cl 15.00 build retail's bytes from SPAppVolumeDescription.cpp (tools/c2force/c2force.py)
+order ??0cVolumeDescription@SP@@QAE@XZ 0 7 < 11 < 5 < 6 < 8 < 9 < 10 < 12 < 1 < 14 < 15 < 16 < 3

@@ -17,6 +17,11 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 // ===========================================================================
 
+#include <intrin.h>
+extern "C" char g_1466058[];
+extern "C" char g_1466050[];
+extern "C" char g_1466040[];
+extern "C" char g_13eb394[];
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -117,8 +122,9 @@ struct StarTree {
 // @ 0x00bab8a0
 void StarTree::FUN_00bab8a0(void** pRange, const void* pKey)
 {
-    void* pNode = LowerBound4(mpBegin, mpEnd, pKey, mFlag);
-    if (pNode != mpEnd &&
+    void* pEnd = mpEnd;
+    void* pNode = LowerBound4(mpBegin, pEnd, pKey, mFlag);
+    if (pNode != pEnd &&
         CompareKey8(((const u32*)pKey)[0], ((const u32*)pKey)[1],
                     ((u32*)pNode)[0], ((u32*)pNode)[1]) >= 0) {
         pRange[0] = pNode;
@@ -424,7 +430,7 @@ struct Manager {
     u8      mGap188[0x08];  // +0x188
     void*   mp190;          // +0x190
     Ctr12   mCtr194;        // +0x194  (only +0x1a0/+0x1a4 used)
-    u8      mGap1a4[0x04];  // +0x1a4
+    void*   mp1a4;          // +0x1a4
     u8      mGap1a8[0x34];  // +0x1a8
     void*   mp1dc;          // +0x1dc
     u8      mSub1e0[0x24];  // +0x1e0..+0x203
@@ -446,24 +452,26 @@ struct Manager {
 // @ 0x00babe70
 void Manager::FUN_00babe70()
 {
-    mpVtbl   = (void*)0x1466058;
-    mpVtbl4  = (void*)0x1466050;
-    mpVtbl1c = (void*)0x1466040;
+    mpVtbl   = (void*)g_1466058;
+    mpVtbl4  = (void*)g_1466050;
+    mpVtbl1c = (void*)g_1466040;
+    _ReadWriteBarrier();
 
     if (mp228) VCall((u8*)mp228 + 4, 0x04);
     if (mp224) VCall((u8*)mp224 + 4, 0x04);
     if (mp220) VCall(mp220, 0x04);
-    if (mp204) VCall((u8*)mp204 + 8, 0x0c);
 
     SUB(this, 0x208)->FUN_006a4950(mp208, mp20c);
     if (mp208 && ((u32*)mp208)[-1] != 0)
         EAFree(mp208);
 
+    if (mp204) VCall((u8*)mp204 + 8, 0x0c);
+
     SUB(this, 0x1e0)->FUN_01038250();
 
     if (mp1dc) VCall(mp1dc, 0x04);
-    if (mCtr194.mpA) VCall(mCtr194.mpA, 0x04);
-    if (mCtr194.mpB) VCall(mCtr194.mpB, 0x04);
+    if (mp1a4) VCall(mp1a4, 0x04);
+    if (mCtr194.mpD) VCall(mCtr194.mpD, 0x04);
 
     SUB(this, 0x184)->FUN_009a9600(mp190);
 
@@ -487,13 +495,14 @@ void Manager::FUN_00babe70()
         EAFree(mpGrid);
 
     if (mpB4) {
-        Free5(mpB4, mpB8, mpBc, mpC0, mpC4);
+        void* pB4 = mpB4;
         mpB4 = 0;
+        Free5(pB4, mpB8, mpBc, mpC0, mpC4);
     }
     if (mIdsA0.pBegin && ((u32*)mIdsA0.pBegin)[-1] != 0)
         EAFree(mIdsA0.pBegin);
 
-    if (((u32)((u8*)mp74 - (u8*)mp6c) & 0xfffffffe) > 2 && mp6c)
+    if (((int)((u8*)mp74 - (u8*)mp6c) & -2) > 2 && mp6c)
         EAFree(mp6c);
     if (mpBuf50 && ((u32*)mpBuf50)[-1] != 0)
         EAFree(mpBuf50);
@@ -501,7 +510,7 @@ void Manager::FUN_00babe70()
         EAFree(mpBuf3c);
 
     SUB(this, 0x20)->FUN_009a9600(mCtr20.mpD);
-    mpVtbl1c = (void*)0x13eb394;
+    mpVtbl1c = (void*)g_13eb394;
     SUB(this, 0)->FUN_00b5b9a0();
 }
 

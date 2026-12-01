@@ -3443,13 +3443,14 @@ template <class T> void SpVector_s00a8_b940<T>::insert(T* position, const T& val
     if (src >= position && src < mpEnd)
       src = (T*)((uint8_t*)src + sizeof(T));
     if (mpEnd) {
-      T* e = mpEnd;
-      e->mp = mpEnd[-1].mp;
-      e->mPad[0] = mpEnd[-1].mPad[0];
-      e->mPad[1] = mpEnd[-1].mPad[1];
-      e->mPad[2] = mpEnd[-1].mPad[2];
-      e->mPad[3] = mpEnd[-1].mPad[3];
-      e->mPad[4] = mpEnd[-1].mPad[4];
+      float* d = (float*)mpEnd;
+      const float* s = d - 6;
+      d[0] = s[0];
+      d[1] = s[1];
+      d[2] = s[2];
+      d[3] = s[3];
+      d[4] = s[4];
+      d[5] = s[5];
     }
     CopyBack(position, mpEnd - 1, mpEnd);
     position->mp = src->mp;
@@ -3464,15 +3465,17 @@ template <class T> void SpVector_s00a8_b940<T>::insert(T* position, const T& val
 
   unsigned nPrev = size();
   unsigned nNew = (nPrev > 0) ? nPrev * 2 : 1;
-  T* pNew = (T*)EAAllocate(nNew * sizeof(T), kEASTLTag, 0, 0, kEASTLFile, 0xd1);
+  T* pNew = nNew ? (T*)EAAllocate(nNew * sizeof(T), kEASTLTag, 0, 0, kEASTLFile, 0xd1) : 0;
   T* p = UninitCopyVertex((RefVertex*)mpBegin, (RefVertex*)position, (RefVertex*)pNew);
   if (p) {
-    p->mp = value.mp;
-    p->mPad[0] = value.mPad[0];
-    p->mPad[1] = value.mPad[1];
-    p->mPad[2] = value.mPad[2];
-    p->mPad[3] = value.mPad[3];
-    p->mPad[4] = value.mPad[4];
+    float* d = (float*)p;
+    const float* s = (const float*)&value;
+    d[0] = s[0];
+    d[1] = s[1];
+    d[2] = s[2];
+    d[3] = s[3];
+    d[4] = s[4];
+    d[5] = s[5];
     p = (T*)((uint8_t*)p + sizeof(T));
   }
   T* pEnd = UninitCopyVertex((RefVertex*)position, (RefVertex*)mpEnd, (RefVertex*)p);

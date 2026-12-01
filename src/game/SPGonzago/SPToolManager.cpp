@@ -570,6 +570,7 @@ public:
 class cSPSpaceToolData_s0104_e060 : public cSPSpaceInventoryItem {
 public:
     cSPSpaceToolData_s0104_e060();
+    cSPSpaceInventoryItem* Clone() const;  // 0x0104ea40 (cSPSpaceToolData::Clone)
     cSPSpaceToolData_s0104_e060* CopyFrom(cSPSpaceToolData_s0104_e060* pOther);  // 0x0104e810 (cSPSpaceToolData::CopyFrom)
     void SetPropertyList(uint32_t nPropertyKey);
     void ReloadItemEffects();
@@ -676,8 +677,8 @@ uint32_t RandomUint32Uniform(int nRange);
 void SetToolProperty(uint32_t nToolId);
 void ReleaseInventoryItem(cSPSpaceInventoryItem* pItem);
 bool HasToolProperty(uint32_t nItemId, uint32_t nKey, void* pOut);
+cSPSpaceToolData_s0104_e060* __fastcall ConstructToolData(void* pMemory);
 cSPSpaceToolData_s0104_e060* AllocateToolData();
-cSPSpaceToolData_s0104_e060* ConstructToolData(void* pMemory);
 cSPSpaceToolData_s0104_e060* CreateToolDataCopy(cSPSpaceToolData_s0104_e060* pSource);
 void* JoinToolEffect(void* pTool);
 void* GetToolEffectConfig(void* pObject);
@@ -2331,17 +2332,17 @@ cSPSpaceToolData_s0104_e060* cSPSpaceToolData_s0104_e060::CopyFrom(cSPSpaceToolD
 }
 
 // @ 0x0104ea40
-cSPSpaceToolData_s0104_e060* CreateToolDataCopy(cSPSpaceToolData_s0104_e060* pSource)
+cSPSpaceInventoryItem* cSPSpaceToolData_s0104_e060::Clone() const
 {
     cSPSpaceToolData_s0104_e060* pTool = (cSPSpaceToolData_s0104_e060*)
         (intptr_t)operator_new(0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
-    if (pTool == nullptr)
-        return nullptr;
-
-    pTool = ConstructToolData(pTool);
-    if (pTool != nullptr)
-        pTool->CopyFrom(pSource);
-    return pTool;
+    if (pTool != nullptr) {
+        pTool = ConstructToolData(pTool);
+        if (pTool != nullptr)
+            pTool->CopyFrom(const_cast<cSPSpaceToolData_s0104_e060*>(this));
+        return pTool;
+    }
+    return nullptr;
 }
 
 // @ 0x0104ea80
@@ -3106,7 +3107,6 @@ L262:
 // @ 0x010504a0
 char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, int a2, int a3, int a4)
 {
-  cSPToolManager_s0105_0070* mgr = this;
   void* piVar4;
   if (self->m178) {
     piVar4 = FUN_00b3d390_s0105_0070()->Lookup((uint)self->m178);
@@ -3126,7 +3126,7 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
         && ((cProperty*)prop)->m12 == 1
         && *((cProperty*)prop)->GetBool() != 0
         && self->m13c != 0) {
-      mgr->UseToolStop(self);
+      UseToolStop(self);
       if (piVar4)
         ((void(__thiscall*)(void*))VT(piVar4, 4))(piVar4);
       return 0;
@@ -3142,9 +3142,9 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
       g = -1;
     cSPTimer_s0105_0070& t = self->mTimerA8;
     if (!t.IsRunning() || (g >= 0 && t.GetElapsedTime() >= (uint64)(int64)g)) {
-      flag = mgr->UseToolStart(self, (int)self->m114, a2, a3, a4, (int)self->m118, 1);
+      flag = UseToolStart(self, (int)self->m114, a2, a3, a4, (int)self->m118, 1);
       if (!flag)
-        mgr->UseToolStop(self);
+        UseToolStop(self);
     }
   }
   if (piVar4)

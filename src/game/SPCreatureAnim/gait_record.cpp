@@ -2689,13 +2689,15 @@ Inner_s009e_1df0::Inner_s009e_1df0()
     p[25] = g_1550b68;
     flag = true;
 
-    items.erase(items.b, items.e);
+    VecI* it = &items;
+    it->erase(it->b, it->e);
     if (g_15515dc) {
-        int last = (int)gaits.e;
-        int first = (int)gaits.b;
-        Gait_s009e_1df0* t = Copy40(gaits.e, gaits.e, gaits.b);
-        gaits.destroy(t, gaits.e);
-        gaits.e = (Gait_s009e_1df0*)((int)gaits.e + ((last - first) >> 6) * -0x40);
+        VecG& g = gaits;
+        int last = (int)g.e;
+        int first = (int)g.b;
+        Gait_s009e_1df0* t = Copy40(g.e, g.e, g.b);
+        g.destroy(t, g.e);
+        g.e = (Gait_s009e_1df0*)((int)g.e + ((last - first) >> 6) * -0x40);
     }
 }
 
@@ -3087,9 +3089,9 @@ void GaitTable::Sample(float t, int lane, bool first, unsigned mask)
     if (mGroups <= 0) return;
 
     CurveNode** pp = &mCurves[0][lane];
-    Channel_s009e_4450* ch = channels + lane;
     int k = 0;
     do {
+        Channel_s009e_4450* ch = channels + lane + 4 * k;
         CurveNode* node = *pp;
         if (node != 0) {
             if ((ch->in.f0 & 0x4000000) == 0) {
@@ -3117,7 +3119,6 @@ void GaitTable::Sample(float t, int lane, bool first, unsigned mask)
             ch->in.f0 = (int)mask;
         }
         pp += 4;
-        ch += 4;
         k++;
     } while (k < mGroups);
 }

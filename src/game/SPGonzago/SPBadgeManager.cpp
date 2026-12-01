@@ -13,7 +13,10 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern const uint32_t g_badgeEventIds[];        // 0x01494214 (the ten tracked badge event ids)
-extern const char g_statStrings[];              // 0x063bb6d0 (GetStatString texts, laid end to end)
+// The locale string block sits at a fixed address outside the loaded image: the shipped
+// function embeds that address as an immediate (retail has no relocation there), so the
+// source spells the base the same way.
+#define kStatStrings ((const char*)0x063bb6d0)
 extern const char g_serializedFieldName[];      // 0x015b42f8 (name handed to cVarListSerializer)
 extern void* g_pSpaceTokenTranslator;           // 0x016e0d08 (its +0x44 holds the badge being named)
 
@@ -217,7 +220,7 @@ class cStringContext {
 public:
     const wchar_t* GetStatText();                                    // 0x00adde90
 };
-cStringContext* __cdecl FUN_00b3d4d0(uint32_t nId, const void* pDesc, int nFlags); // 0x00b3d4d0
+cStringContext* __stdcall FUN_00b3d4d0(uint32_t nId, const void* pDesc, int nFlags); // 0x00b3d4d0
 class cContentValidationSummarizer {
 public:
 virtual void v00();
@@ -662,21 +665,25 @@ void cSPBadgeManager::FUN_00fe3cc0(void* pCard)
 }
 
 // @ 0x00fe3d30
-const wchar_t* __cdecl FUN_00fe3d30(int nType)
+const wchar_t* __cdecl FUN_00fe3d30(volatile unsigned int nType)
 {
     const char* pszText;
-    switch (nType) {
-    case 1:  pszText = g_statStrings + 0x00; break;
-    case 2:  pszText = g_statStrings + 0x06; break;
-    case 3:  pszText = g_statStrings + 0x0a; break;
-    case 4:  pszText = g_statStrings + 0x0f; break;
-    case 5:  pszText = g_statStrings + 0x13; break;
-    case 6:  pszText = g_statStrings + 0x18; break;
-    case 7:  pszText = g_statStrings + 0x1e; break;
-    case 8:  pszText = g_statStrings + 0x22; break;
-    case 9:  pszText = g_statStrings + 0x26; break;
-    case 10: pszText = g_statStrings + 0x2a; break;
-    default: pszText = (const char*)nType; break;
+    unsigned int nIndex = nType - 1;
+    if (nIndex <= 9) {
+        switch (nIndex) {
+        case 0: pszText = kStatStrings + 0x00; break;
+        case 1: pszText = kStatStrings + 0x06; break;
+        case 2: pszText = kStatStrings + 0x0a; break;
+        case 3: pszText = kStatStrings + 0x0f; break;
+        case 4: pszText = kStatStrings + 0x13; break;
+        case 5: pszText = kStatStrings + 0x18; break;
+        case 6: pszText = kStatStrings + 0x1e; break;
+        case 7: pszText = kStatStrings + 0x22; break;
+        case 8: pszText = kStatStrings + 0x26; break;
+        case 9: pszText = kStatStrings + 0x2a; break;
+        }
+    } else {
+        pszText = (const char*)nType;
     }
     tStatStringDesc desc;
     desc.mpText = pszText;

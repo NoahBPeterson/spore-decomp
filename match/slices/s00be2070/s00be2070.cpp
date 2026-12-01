@@ -403,14 +403,18 @@ struct C2X
 // @ 0x00be2070
 void C2X::FUN_00be2070(void* obj, int param3)
 {
-    if (m_vec354.begin == m_vec354.end)
+    void** first = m_vec354.begin;
+    if (first == m_vec354.end)
         return;
     if (!obj)
     {
-        void* raw = *m_vec354.begin;
+        void* raw = *first;
         if (!raw)
             return;
-        obj = ((Has588X*)raw)->sub.Query(0x436f315);
+        Vt23X* sub = &((Has588X*)raw)->sub;
+        if (!sub)
+            return;
+        obj = sub->Query(0x436f315);
         if (!obj)
             return;
     }
@@ -505,46 +509,41 @@ PtrVecD0X* C2X::FUN_00be2340()
     v->F_bdefa0(m_vecD0.end, m_begin340, m_end344, *(void**)&tag);
     return v;}
 
+static __forceinline Ref60X** Find60X(Ref60X** first, Ref60X** last, Ref60X* v)
+{
+    while (first != last && *first != v)
+        ++first;
+    return first;
+}
+
 // @ 0x00be2390
 void C2X::FUN_00be2390(Ref60X* obj)
 {
     RefVec60X* vec = &m_vec548;
-    Ref60X* o = obj;
-    Ref60X** it = vec->begin;
-    Ref60X** last = vec->end;
-    if (it != last)
-    {
-        do
-        {
-            if (*it == o)
-                break;
-            ++it;
-        } while (it != last);
-    }
-    if (it != last)
+    if (Find60X(vec->begin, vec->end, obj) != vec->end)
         return;
 
+    Ref60X* o = obj;
     if (o)
         o->AddRef();
-    if (vec->end < vec->cap)
+    Ref60X** end = vec->end;
+    if (end < vec->cap)
     {
-        Ref60X** slot = vec->end;
-        vec->end = slot + 1;
-        if (slot)
+        vec->end = end + 1;
+        if (end)
         {
-            *slot = o;
-            if (o)
-                o->AddRef();
+            *end = obj;
+            if (obj)
+                obj->AddRef();
         }
     }
     else
     {
-        vec->F_ae6ed0(vec->end, &o);
+        vec->F_ae6ed0(end, &o);
     }
     if (o)
         o->Release();
 }
-
 // @ 0x00be2420
 void C2X::FUN_00be2420(void* arg)
 {

@@ -4,3 +4,5 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?DoInsertValue@Rec24Vector@@QAEXPAURec24@@PBU2@@Z  00a27a40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?DoInsertValue@ZoneVector@@QAEXPAUZone@@PBU2@@Z  00a27b90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a32320@@YAXPAI0@Z  00a32320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?DestroyBuckets@SmallStubs@@QAEXHI@Z  00a2add0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Flush@Sys@@QAEXXZ  00a20be0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

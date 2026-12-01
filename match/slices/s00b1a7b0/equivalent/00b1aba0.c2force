@@ -1,0 +1,2 @@
+# 0x00b1aba0: c2's choices that make cl 15.00 build retail's bytes from s00b1a7b0.cpp (tools/c2force/c2force.py)
+reg ?insert@StrMap@@QAE?AUInsertResult@@ABUStrKeyedValue@@H@Z pCurrent edi

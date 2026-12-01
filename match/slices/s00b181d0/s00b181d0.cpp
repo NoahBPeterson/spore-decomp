@@ -12,6 +12,9 @@ typedef unsigned short u16;
 struct Vec3 {
   float x, y, z;
 };
+struct Vec4 {
+  float x, y, z, w;
+};
 
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
@@ -598,8 +601,9 @@ u8 KindIsActive(IObj* o) {
 // @ 0x00b18960
 struct InputEvent {
   u32 a, b, c, key, d;
-  u8 e0, e1;
+  bool e0, e1;
   u16 mods;
+  u32 reserved;
 };
 struct cMsgQueue {
   void Remove(void* p);   // 0x008d3b10 (ret 4)
@@ -1035,9 +1039,24 @@ void PostEvent(cMsgQueue* q, InputEvent* ev, int n);
 
 bool cInputHandler::OnKey(int key, int mod) {
   FUN_00b3d280();
+  InputEvent ev;
   Vec3 tmp;
   GetRoot()->Get3c(&tmp, 0);
   switch (key) {
+    case 0x50:
+    case 0xc0:
+      if (mod == 0 && m110 <= 0) {
+        cGameTimeManager* gtm = GameTimeManager();
+        int n = gtm->GetPauseGateCount(0x4bf38a4);
+        if (n <= 0) {
+          u8 v = ~GameTimeManager()->mPaused & 1;
+          gAppProperties->SetBoolProperty(0x387d0a8, v);
+          cGameTimeManager* gtm2 = GameTimeManager();
+          gtm2->TogglePauseGate(0x4bf38a8);
+          return true;
+        }
+      }
+      break;
     case 0x1b:
       if (GetCurrentGameMode() == 0x1654c05) {
         cAvatar* av = SpaceGameGet()->GetAvatar();
@@ -1055,25 +1074,14 @@ bool cInputHandler::OnKey(int key, int mod) {
       }
       MovieSystem()->Fn9();
       break;
-    case 0x50:
-    case 0xc0:
-      if (mod == 0 && m110 <= 0) {
-        if (GameTimeManager()->GetPauseGateCount(0x4bf38a4) <= 0) {
-          gAppProperties->SetBoolProperty(0x387d0a8, ~GameTimeManager()->mPaused & 1);
-          GameTimeManager()->TogglePauseGate(0x4bf38a8);
-          return true;
-        }
-      }
-      break;
   }
   IObj* e = GetRoot()->Get34();
   Fn12(4, key, e, &tmp, PawnFlags(e), mod);
-  InputEvent ev;
-  ev.a = 0;
-  ev.b = 0;
   ev.key = key;
   ev.e1 = 0;
   ev.e0 = 0;
+  ev.a = 0;
+  ev.b = 0;
   ev.mods = (u16)mod;
   gMsgQueue.Post(&ev, 1);
   return false;

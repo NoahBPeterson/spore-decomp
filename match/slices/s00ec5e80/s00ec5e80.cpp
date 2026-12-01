@@ -53,7 +53,6 @@ void  __cdecl FUN_00ec5b10();                               // 0x00ec5b10 SP::Re
 void  __cdecl FUN_00ec5c70();                               // 0x00ec5c70
 void  __cdecl FUN_00ec46c0();                               // 0x00ec46c0
 void  __cdecl FUN_00ec4750();                               // 0x00ec4750
-void  __cdecl FUN_00ec4f70(int a, int b);                   // 0x00ec4f70
 void  __cdecl FUN_00ec5100();                               // 0x00ec5100
 void  __cdecl FUN_00ec51f0();                               // 0x00ec51f0
 void  __cdecl FUN_00ec56b0();                               // 0x00ec56b0 SP::cTestScript tick
@@ -114,6 +113,7 @@ struct cTestScript {
     u8   OnMsg(int msg, void* args);         // 0x00ec67d0
     u8   OnCard(int id);                     // 0x00ec6820
     u8   OnCardId(void* p);                  // 0x00ec68d0
+    void FUN_00ec4f70(int a, int b);          // 0x00ec4f70 state-machine re-arm
     void KillSeti();                         // inline helper (audio + seti kill)
     void OnReset();                          // 0x00ec51f0
     void OnTick(int msg, void* args);        // 0x00ec56b0

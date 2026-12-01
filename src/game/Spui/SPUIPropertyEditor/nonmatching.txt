@@ -1,5 +1,4 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-0081df10 238 FindPropertyUIWindow: cl merges the AutoRefCount copy (ebx) with w (esi); loop rotation differs  [equiv PASS (239 valid, 75% cov)]
 0081f0e0 816 complete ModifyResourceKey (scalar + array paths); frame 0x44 vs 0x50 and local/register assignment differ [equiv: UNSUPPORTED (0/400 valid inputs; vtable-heavy faults)]
 0081f490 1010 complete ModifyVec2 (scalar + array paths, array path keeps the original's pre-increment store); register/frame assignment differs [equiv: UNSUPPORTED (0/400 valid inputs)]
 0081f900 1024 complete ModifyVec3 (scalar + array paths); register/frame assignment differs [equiv: UNSUPPORTED (0/400 valid inputs)]
@@ -7,7 +6,6 @@
 00820210 1099 complete ModifyRGB; same register/spill differences as ModifyVec4
 00820680 1134 complete ModifyRGBA; same register/spill differences as ModifyVec4
 00820bb0 193 complete eastl::vector<T*>::DoInsertValue (generic ptr vec); register assignment esi/edi swapped, ebp save placement
-00820cc0 38 cPropertyUI::cPropertyUI; complete, only the store order of the third hash_map's rehash-policy words differs (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast) [equiv: UNSUPPORTED]
 00820ec0 640 cPropertyUI::ModifyInt32; complete, AutoRefCount/Variant stack slots (frame 0x60 vs 0x4c) and register allocation differ flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED]
 00821260 613 cPropertyUI::ModifyUInt32; complete, same AutoRefCount/Variant slot issue as ModifyInt32 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED]
 00821600 613 cPropertyUI::ModifyFloat; complete, same AutoRefCount/Variant slot issue as ModifyInt32 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED]

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-009216a0  354  2008 EASTL RBTreeInsert differs structurally from the 2017 ModAPI source (behaviourally equivalent red-black insert); equiv: WEAK 51% coverage
 00921880  555  2008 EASTL RBTreeErase differs structurally from the 2017 ModAPI source (behaviourally equivalent red-black erase); equiv: WEAK 77% coverage
 00921bc0  10   thread-handle add/remove: register-save ordering in the "table full" path (pop esi vs push ebp first) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#1 esp]
 00921cc0  66   GetThreadId: reconstruction of the DuplicateHandle/TLS sequence does not match cl's scheduling
@@ -7,5 +6,5 @@
 00921f00  347  Condition ctor: member-init list reproduces the xchg/zero/Semaphore/Semaphore/Mutex order; equiv: WEAK (CreateSemaphoreA imports discarded); /GS+EH prologue retail lacks
 00922050  316  Condition::Signal: algorithm 8a broadcast/normal paths; equiv: PASS
 009221b0  122  Mutex::Lock: timeout/TryEnterCriticalSection loop shape differs
-009223a0  336  RWMutex::Lock: LockType/unsigned const& timeout signature, read/write paths; equiv: WEAK 43% coverage
+009223a0 90 regalloc: EA::Thread::RWMutex::Lock, 209 vs 212 bytes. Retail keeps the write timeout handle in ebx (loaded once at `lea ebx,[esi+0x40]`, reused by `push ebx` in the read loop) and the read counter result in ebx too (`inc [esi+8]; mov ebx,[esi+8]`), with the `cmp eax,1` against an immediate; cl instead keeps ebx=1 (xor ebx,ebx at entry) and uses ebp for the handle and the return value (`mov ebp,1; cmp eax,ebp`), and esi gets the counter so `mov eax,esi` comes after `pop edi`. Tried: switch(lockType) with read-first and write-first cases (cl folds it to sub/dec and 190 bytes), an early `if (lockType != kLockTypeWrite) {unlock; return r;}` tail, `LockType type = lockType` copy, `int& nReaders` reference, separate `int n` result; the read/write path order in retail is read first (branch jne skips 0x71 bytes) and the shared `m->Unlock(); return r;` merge is what keeps r live in ebx. Residual is the ebp-vs-ebx split of the handle
 00922480  210  RWMutex::Unlock: writer/readers/waiters ordering; equiv: PASS

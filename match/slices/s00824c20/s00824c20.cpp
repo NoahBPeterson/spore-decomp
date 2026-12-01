@@ -503,8 +503,8 @@ unsigned cPropertyUI::AddBool(unsigned id, unsigned state, IWinW* parent) {
     b->GetWin()->SetPos(mCurrentX, mCurrentY);
   } else {
     b->GetWin()->SetPos(mCurrentX, 0.0f);
+    id = parent->GetID();
   }
-  id = parent->GetID();
   b->GetWin()->SetB(id);
   mPropToToggleButtonMap[id] = b.p;
   bv.push_back(b.p);

@@ -25,3 +25,6 @@ slices/s00f318e0/s00f318e0.cpp  ?FUN_00f31ff0@@YIMPAUP2@@@Z  00f31ff0  /O2 /MD /
 slices/s00f318e0/s00f318e0.cpp  ?FUN_00f32030@@YIXPAUObjD@@@Z  00f32030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f318e0/s00f318e0.cpp  ?FUN_00f31ee0@@YIHPAUCnt@@@Z  00f31ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f318e0/s00f318e0.cpp  ?fill@Obj@@QAEXPAUParam3@@@Z  00f32710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f318e0/s00f318e0.cpp  ?findEnt@Obj@@QAEPAUEnt16@@PAX@Z  00f32790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f318e0/s00f318e0.cpp  ?anyValid@Obj@@QAEDXZ  00f327f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f318e0/s00f318e0.cpp  ?f325b0@C@@QAEMXZ  00f325b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

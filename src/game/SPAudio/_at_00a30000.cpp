@@ -1353,78 +1353,71 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
     if (argv[3] != 2) return;
     Track* tr = ((TrackList*)*(int*)(self + 0x28))->FindByName((void*)argv[2]);
     if (!tr) return;
-    if (argc <= 2) {
-        if (argv[4] == DAT_0166ef04) {
-            u32 n = (u32)((int)((char*)tr->mShufflers.mpEnd - (char*)tr->mShufflers.mpBegin) / 0x24);
-            float f = (float)n;
-            int g = DAT_0167545c + 1;
-            DAT_0167545c = g;
-            if (g < 1000) {
-                int* p = *(int**)(*(int*)(self + 0x2c) + 8);
-                while (p) {
-                    EA::Audio::Eapd::outlet_float((void*)p[1], f);
-                    p = (int*)*p;
-                }
+    if (argc > 2) {
+        int kind = argv[6];
+        if (kind != 2 && kind != 1) return;
+        TrackEntry* vec;
+        if (argv[4] == DAT_0166ef04) vec = (TrackEntry*)((char*)tr + 0x10);
+        else if (argv[4] == DAT_0166ef34) vec = (TrackEntry*)((char*)tr + 0x24);
+        else return;
+        int idx = 0;
+        float acc;
+        float fval = 0.0f;
+        if (kind == 2) idx = argv[8];
+        else fval = *(float*)&argv[7];
+        TrackEntry* begin = (TrackEntry*)vec->mName.mpBegin;
+        TrackEntry* end = (TrackEntry*)vec->mName.mpEnd;
+        acc = 0.0f;
+        if (begin == end) return;
+        for (;;) {
+            if (idx == 0) {
+                if (acc == fval) break;
+            } else {
+                if (KeyEq(begin, (void*)idx)) break;
             }
-            DAT_0167545c = DAT_0167545c - 1;
-            return;
+            acc += 1.0f;
+            begin = (TrackEntry*)((char*)begin + 0x24);
+            if (begin == end) return;
         }
-        if (argv[4] != DAT_0166ef34) return;
-        {
-            u32 n = (u32)((int)((char*)tr->mRythms.mpEnd - (char*)tr->mRythms.mpBegin) / 0x24);
-            float f = (float)n;
-            int g = DAT_0167545c + 1;
-            DAT_0167545c = g;
-            if (g < 1000) {
-                int* p = *(int**)(*(int*)(self + 0x2c) + 8);
-                while (p) {
-                    EA::Audio::Eapd::outlet_float((void*)p[1], f);
-                    p = (int*)*p;
-                }
-            }
-            DAT_0167545c = DAT_0167545c - 1;
+        if (begin == 0) return;
+        tItem* item = (tItem*)begin->mItems.mpBegin;
+        tItem* itemEnd = (tItem*)begin->mItems.mpEnd;
+        for (; item != itemEnd; item += 1) {
+            EA::Audio::Eapd::outlet_list((void*)*(int*)(self + 0x2c), DAT_0166ef2c, DAT_0166ef30,
+                                         (int)((char*)item->v.mpEnd - (char*)item->v.mpBegin) / 0xc,
+                                         item->v.mpBegin);
         }
+        EA::Audio::Eapd::outlet_bang((void*)*(int*)(self + 0x30));
         return;
     }
-    int kind = argv[6];
-    if (kind != 2 && kind != 1) return;
-    TrackEntry* vec;
-    if (argv[4] == DAT_0166ef04) vec = (TrackEntry*)((char*)tr + 0x10);
-    else if (argv[4] == DAT_0166ef34) vec = (TrackEntry*)((char*)tr + 0x24);
-    else return;
-    int idx = 0;
-    float fval = 0.0f;
-    if (kind == 2) idx = argv[8];
-    else fval = *(float*)&argv[7];
-    TrackEntry* begin = (TrackEntry*)vec->mName.mpBegin;
-    TrackEntry* end = (TrackEntry*)vec->mName.mpEnd;
-    float acc = 0.0f;
-    if (begin == end) return;
-    for (;;) {
-        if (idx != 0) {
-            if (!KeyEq(begin, (void*)idx)) {
-                acc = acc + _DAT_01485720;
-                begin = (TrackEntry*)((char*)begin + 0x24);
-                if (begin == end) return;
-                continue;
-            }
-        } else {
-            if (!(acc == fval)) {
-                acc = acc + _DAT_01485720;
-                begin = (TrackEntry*)((char*)begin + 0x24);
-                if (begin == end) return;
-                continue;
+    if (argv[4] == DAT_0166ef04) {
+        u32 n = (u32)((int)((char*)tr->mShufflers.mpEnd - (char*)tr->mShufflers.mpBegin) / 0x24);
+        float f = (float)n;
+        int g = 1 + DAT_0167545c;
+        DAT_0167545c = g;
+        if (g < 1000) {
+            int* p = *(int**)(*(int*)(self + 0x2c) + 8);
+            while (p) {
+                EA::Audio::Eapd::outlet_float((void*)p[1], f);
+                p = (int*)*p;
             }
         }
-        break;
+        DAT_0167545c = DAT_0167545c - 1;
+        return;
     }
-    if (begin == 0) return;
-    tItem* item = (tItem*)begin->mItems.mpBegin;
-    tItem* itemEnd = (tItem*)begin->mItems.mpEnd;
-    for (; item != itemEnd; item += 1) {
-        EA::Audio::Eapd::outlet_list((void*)*(int*)(self + 0x2c), DAT_0166ef2c, DAT_0166ef30,
-                                     (int)((char*)item->v.mpEnd - (char*)item->v.mpBegin) / 0xc,
-                                     item->v.mpBegin);
+    if (argv[4] != DAT_0166ef34) return;
+    {
+        u32 n = (u32)((int)((char*)tr->mRythms.mpEnd - (char*)tr->mRythms.mpBegin) / 0x24);
+        float f = (float)n;
+        int g = 1 + DAT_0167545c;
+        DAT_0167545c = g;
+        if (g < 1000) {
+            int* p = *(int**)(*(int*)(self + 0x2c) + 8);
+            while (p) {
+                EA::Audio::Eapd::outlet_float((void*)p[1], f);
+                p = (int*)*p;
+            }
+        }
+        DAT_0167545c = DAT_0167545c - 1;
     }
-    EA::Audio::Eapd::outlet_bang((void*)*(int*)(self + 0x30));
 }

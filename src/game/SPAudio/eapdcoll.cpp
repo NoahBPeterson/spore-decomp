@@ -404,6 +404,7 @@ struct FixedPool_s00a5_86d0 {
     void*       mEnd;           // +0x20
     void*       mFree;          // +0x24
     unsigned    mCount;         // +0x28
+    unsigned    f2c;            // +0x2c
 
     bool Init(unsigned size, int count, void* a, void* b);  // 0xa53210 thiscall ret 0x10
     void Destroy();                                         // 0xa531b0
@@ -540,6 +541,41 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 void  FnA57730(void* a, void* b, void* c);                      // 0xa57730
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void  FnA576c0(void* x, void* a, void* b);                     // 0xa576c0
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void  FnA58040(void* x, float f);                              // 0xa58040
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void  FnA580d0(void* x, unsigned a, unsigned b);                // 0xa580d0
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void  FnA58150(void* x, void* a, void* b);                     // 0xa58150
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void  FnA58260(void* x, void* a, void* b);                     // 0xa58260
 }
 }
 }
@@ -814,20 +850,19 @@ NOINLINE bool CollReadClassNew()
 {
     t_symbol s;
     t_symbol* p = gensym(&s, "collread");
-    uint32_t cls = (uint32_t)class_new(p->mHash, (uint32_t)p->mpName,
-                                       (void*)0xa576c0, 0, 0x30, 0, 6, 0);
-    gCollReadClass = cls;
-    bool ok = cls != 0;
-    ok &= class_doaddfloat((void*)gCollReadClass, (void*)0xa58040);
-    ok &= class_addsymbol((void*)gCollReadClass, (void*)0xa580d0);
+    gCollReadClass = (uint32_t)class_new(p->mHash, (uint32_t)p->mpName,
+                                       (void*)FnA576c0, 0, 0x30, 0, 6, 0);
+    bool ok = (gCollReadClass != 0) & 1;
+    ok &= class_doaddfloat((void*)gCollReadClass, (void*)FnA58040);
+    ok &= class_addsymbol((void*)gCollReadClass, (void*)FnA580d0);
     p = gensym(&s, "length");
-    ok &= class_addmethod((void*)gCollReadClass, (void*)0xa58150,
+    ok &= class_addmethod((void*)gCollReadClass, (void*)FnA58150,
                           p->mHash, (uint32_t)p->mpName, 9, 0);
     p = gensym(&s, "nth");
-    ok &= class_addmethod((void*)gCollReadClass, (void*)0xa58260,
+    ok &= class_addmethod((void*)gCollReadClass, (void*)FnA58260,
                           p->mHash, (uint32_t)p->mpName, 9, 0);
     p = gensym(&s, "set");
-    ok &= class_addmethod((void*)gCollReadClass, (void*)0xa57730,
+    ok &= class_addmethod((void*)gCollReadClass, (void*)FnA57730,
                           p->mHash, (uint32_t)p->mpName, 2, 0);
     return ok;
 }
@@ -914,16 +949,18 @@ bool CollLess::Less(CollNode* a, CollNode* b)
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollRecv_s00a5_86d0::FUN_00a587a0()
 {
-    CollTable_s00a5_86d0* t = &mTable;
-    CollNode_s00a5_86d0** bp = t->mBuckets;
+    CollNode_s00a5_86d0** bp = mTable.mBuckets;
     CollNode_s00a5_86d0* n = *bp;
     if (!n) {
         ++bp;
-        while (!*bp)
+        while (1) {
+            n = *bp;
+            if (n)
+                break;
             ++bp;
-        n = *bp;
+        }
     }
-    CollNode_s00a5_86d0* sentinel = t->mBuckets[t->mBucketCount];
+    CollNode_s00a5_86d0* sentinel = mTable.mBuckets[mTable.mBucketCount];
     if (n != sentinel) {
         do {
             void* data = n->data;
@@ -935,24 +972,26 @@ NOINLINE void CollRecv_s00a5_86d0::FUN_00a587a0()
                 mPool.mAlloc.Free(data);
             }
             n = n->chain;
-            while (!n) {
+            while (n == 0) {
                 ++bp;
                 n = *bp;
             }
-        } while (n != sentinel);
+            if (n == sentinel)
+                break;
+        } while (1);
     }
     CollList* head = &mList;
     CollList* p = head->next;
     while (p != head) {
         CollList* nx = p->next;
-        p->next = 0;
         p->prev = 0;
+        p->next = 0;
         p = nx;
     }
     head->prev = head;
     head->next = head;
-    t->FreeList(t->mBuckets, t->mBucketCount);
-    mTable.f18 = 0;
+    mTable.FreeList(mTable.mBuckets, mTable.mBucketCount);
+    mTable.mElems = 0;
 }
 }}}  // namespace EA::Audio::Eapd
 

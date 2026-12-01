@@ -12,7 +12,6 @@
 
 008f9b00  138  PseudoSelector::Match -- switch over the pseudo-class token recomputed; jump table reproduced but case bodies and the >0x22 immediate lowerings differ.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (399 valid inputs, 67.1% coverage).
 
-008f9c20  116  Stylesheet::AddRule2 -- behaviour is correct (RuleNode modelled as 0x10 bytes so the placement-new size matches) but cl swaps the this/pDecl registers (ebx<->edi) and reorders the two inlined allocation checks; not reachable from source.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (229 valid inputs, 97.1% coverage).
 
 008f9db0   43  Stylesheet::Stylesheet -- all instructions present with the correct store order, but cl schedules the mpFirst/mpLast zero-stores in the middle of the Init argument pushes instead of right after the allocator ctor.  Scheduler coin-flip, not expressible in source.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (271 valid inputs, 100% coverage).
 

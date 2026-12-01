@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s0089e350/s0089e350.cpp  ?GetLangSys@OTFScriptList@Text@EA@@QAEPAUOTFLangSys@23@PAI0_N@Z  0089f000  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

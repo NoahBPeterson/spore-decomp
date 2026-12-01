@@ -63,7 +63,7 @@ extern "C" void* FUN_008de1a0(void);   // 0x8de1a0
 // ---- items of slice s00996f10 end
 
 // ---- items of slice s00997f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00f473a0(unsigned size, const char* cat, int a, int b, int c, int d); // operator new
+extern "C" void* FUN_00f473a0(unsigned size, const char* cat, int a, int b, const char* path, int line); // operator new
 extern "C" const char g_mutexName_1446a78[];
 extern "C" void __cdecl FUN_00921df0(unsigned* ms);    // EA::Thread::ThreadSleep
 extern "C" void* __cdecl FUN_008de1a0_(void);          // singleton accessor
@@ -352,7 +352,7 @@ HIter* KeyHT::insert(HIter* out, const KV* v, false_type)
     if (rr.need)
         DoRehash(rr.n);
     unsigned idx = (v->k.a ^ v->k.c) % bcount;
-    HNode* n = (HNode*)FUN_00f473a0(0x14, "EASTL", 0, 0, (int)
+    HNode* n = (HNode*)FUN_00f473a0(0x14, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (n)
         n->kv = *v;

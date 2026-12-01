@@ -1,12 +1,13 @@
 # va  diff-bytes  reason
 0092fcd0 251 complete; EA::IO::FilePath::SafeReplace string splice; EASTL insert helper approximated
-0092fe60 90 complete; ConcatenatePathComponents; separator char must be an int (32-bit cmp) and start-save reg differs
+0092fe60 schedule: ConcatenatePathComponents complete; the separator char must be compared as a 32-bit int and the saved start pointer register differs. Best 124B vs retail 124B - same instructions, retail emits the two length adjustments in the reverse order (`sub eax,2` before `sub eax,edi`) and picks a different register for the start pointer; c2force refused (rdiff stays >0).
 00930180 212 complete: lengths/copies correct, register allocation differs
 009302b0 439 complete: directory-component splitter reproduced, schedule differs
 00930a30 101 complete: separator normalizer now returns dst (arg1) in eax like the original (was void); redundant ':' test not reproduced; equiv PASS (400 valid, 100% cov); flags /O2 /MD /Gy /EHsc /TP
-00930ab0 208 complete: IsSubdirectory logic reproduced, register layout differs
+00930ab0 regalloc: complete IsSubdirectory (do/while over parent/child, exact-match or towlower arm, trailing-separator test). 228 vs 229 bytes: retail hoists `mov al,1` before the guard and emits the tail as `or al,1`/one arm that falls into the shared success epilogue, and it caches towlower in ebx (`mov ebx,dword ptr [__imp__towlower]`) before the loop; cl leaves the exact flag in [esp+0x18], reloads towlower from the IAT per call, and joins via a `mov al,1` before the epilogue. Tried: pre-loop if vs block, inline vs callback form of the last separator test, child[0] twice, `while` vs `do`, bool result vs returns, parent[0] vs wVar4. c2force forced the towlower slot but the fold leaves rdiff>0.
 00930ba0 66 complete: first-not-in-set scan; loop shape differs
-00930cb0 85 complete: extension copy; indexing form differs
+00930cb0 inline: extension copy complete; retail keeps the `b + wcslen(b) - b` round trip and the indexing form (`p[i]`) through the copy loop, cl folds the +b/-b cancellation and strength-reduces to a pointer increment (100B vs retail 104B). Tried storing the length, indexing by 16-bit counter, splitting the loop and copying through a wchar_t* cursor.
 00930fc0 159 complete: ReplacePathComponent; SafeReplace arg register order differs
 00931250 161 complete: filename sanitizer reproduces behavior, string class differs
 00931460 749 CheckPathName: fixed_string locals init/ordering, shared cleanup block and register allocation differ flags: /O2 /MD /Gy /TP /GS-
+00930070 regalloc: SplitPathPtrs complete (scan for first separator/last separator/last dot, then the UNC/\\-prefix and drive-letter path starts, ext = after last separator, end = dot or string end). Best 260B vs retail 259B: retail clamps firstSep with a conditional move (`cmove edi,eax`) and dot with `cmove ebp,eax`, keeps the char in cx and a zero-extended copy in edx, and loads the next char at the bottom of the loop; ours keeps them in branches (`jne`/`mov`) and hoists the initial `*path` load above the register saves. Tried: `while(c)`/`for`/`do` with an explicit current char, `else if` vs two ifs for the dot arm, conditional assignment `firstSep = firstSep ? firstSep : p`, and splitting the three assignments.

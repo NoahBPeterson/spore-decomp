@@ -88,8 +88,11 @@ extern uchar __fastcall cAssetDirectory_GetServerId(void *self, void *dummy, voi
 struct Constraint { int pad[9]; };           /* 0x24 bytes */
 struct ConstraintVec { struct Constraint *begin, *end, *cap; };
 
-/* 0x00ef3a60: direct thiscall to AutoRefCount<...>::operator= */
-struct AutoRefCountAssign { void *op(void *src); };
+/* 0x00ef3a60: AutoRefCount<...> temporary (one ref-counted pointer) and its operator= */
+struct AutoRefCountAssign {
+    void *mpObject;
+    void *op(void *src);
+};
 
 #define RELEASE_CLEAR(off)                                                     \
     do {                                                                       \
@@ -388,8 +391,7 @@ void __fastcall FUN_00ef3950(char *self)
 // @ 0x00ef3a60
 void __fastcall FUN_00ef3a60(char *self)
 {
-    void *buf;
-    void *img;
+    AutoRefCountAssign buf;
     void *layout;
     void **p;
 
@@ -406,20 +408,20 @@ void __fastcall FUN_00ef3a60(char *self)
         return;
     }
     layout = *(void **)(self + 0x20);
-    buf = 0;
-    img = SPUIHelpers_GetImageFromLayout(
-              layout,
-              ((int (__fastcall *)(void *))(*(void ***)*(void **)(self + 0x120))[9])
-                  (*(void **)(self + 0x120)));
-    ((AutoRefCountAssign *)&buf)->op(img);
+    buf.mpObject = 0;
+    buf.op(SPUIHelpers_GetImageFromLayout(
+               layout,
+               ((int (__fastcall *)(void *))(*(void ***)*(void **)(self + 0x120))[9])
+                   (*(void **)(self + 0x120))));
+    void *img = buf.mpObject;
     if (img != 0) {
         FUN_008068d0(*(void **)(self + 0x124), (int)img, -1);
         VIS_TOGGLE(0x124, 1, 1);
         ((void (__fastcall *)(void *))(*(void ***)img)[1])(img);
-    } else {
-        FUN_008068d0(*(void **)(self + 0x124), 0, -1);
-        VIS_TOGGLE(0x124, 1, 0);
+        return;
     }
+    FUN_008068d0(*(void **)(self + 0x124), 0, -1);
+    VIS_TOGGLE(0x124, 1, 0);
 }
 
 // @ 0x00ef3b40
@@ -496,14 +498,14 @@ void __fastcall FUN_00ef3d20(char *self, void *dummy, int a, int b, int c, int d
     void *handler;
     void *srv;
 
-    FUN_006582f0(self, 0, a, b, c, d);
+    ((void (__thiscall *)(void *, int, int, int, int))FUN_006582f0)(self, a, b, c, d);
 
     p90 = *(int **)(self + 0x90);
-    if (p90 == 0) {
-        obj = 0;
+    if (p90 != 0) {
+        obj = (int *)((int (__thiscall *)(void *, int))
+                          (*(void ***)((char *)p90 + 0x10))[3])((char *)p90 + 0x10, 0x8d021ce9);
     } else {
-        obj = (int *)((int (__fastcall *)(void *, void *, int))
-                          (*(void ***)((char *)p90 + 0x10))[3])((char *)p90 + 0x10, 0, 0x8d021ce9);
+        obj = 0;
     }
 
     old = *(int **)(self + 0x120);
@@ -517,11 +519,7 @@ void __fastcall FUN_00ef3d20(char *self, void *dummy, int a, int b, int c, int d
         }
     }
 
-    if (self == 0) {
-        handler = 0;
-    } else {
-        handler = self + 0x108;
-    }
+    handler = (self != 0) ? (void *)(self + 0x108) : 0;
     srv = FUN_0067dcc0();
     *(void **)(self + 0x10c) = srv;
     *(void **)(self + 0x110) = handler;
@@ -529,8 +527,7 @@ void __fastcall FUN_00ef3d20(char *self, void *dummy, int a, int b, int c, int d
     *(int *)(self + 0x118) = 1;
     *(int *)(self + 0x11c) = 0;
     if ((srv != 0) && (handler != 0)) {
-        ((void (__fastcall *)(void *, void *, void *, int))(*(void ***)srv)[9])(srv, 0, handler,
-                                                                               0x9818ab6c);
+        ((void (__thiscall *)(void *, void *, int))(*(void ***)srv)[9])(srv, handler, 0x9818ab6c);
     }
 }
 
