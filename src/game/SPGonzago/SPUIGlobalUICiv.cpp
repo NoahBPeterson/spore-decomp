@@ -527,7 +527,7 @@ struct cSPUIGlobalUI {
     void* __thiscall Construct();                                   // 0x00e03ab0
     void __thiscall Destroy();                                      // 0x00e03b20
     void* __thiscall FindWindowByID(unsigned id);                   // 0x00e012b0
-    void __thiscall ShowOptionWindows(char on);                     // 0x00e042d0
+    void __thiscall ShowOptionWindows(int on);                      // 0x00e042d0
     bool __thiscall HandleMessage(unsigned msg, int arg);           // 0x00e03f80
     bool __thiscall AnyCivSlotUsed();                               // 0x00e042b0
     void* __thiscall AsInterface(unsigned id);                      // 0x00e04270
@@ -956,7 +956,7 @@ struct IWindow {
     virtual void AttachOwner(cSPUIMeter* pOwner);   // +0x104
 };
 struct ISubWindow {
-    PV16 PV8 PV2 PV                              // 0x00 .. 0x24
+    PV8 PV2                                      // 0x00 .. 0x24
     virtual void SetState(int32_t nState, bool bOn);      // +0x28
 };
 class cSPUILayout_s00e0_6220 {
@@ -1011,7 +1011,11 @@ public:
         uint32_t m_nValue;                       // +0x14
     };
 
-    Node*& Find(cCivilization_s00e0_6220* const& pCiv);                // 0x00e5c780
+    struct Iterator {
+        Node* mpNode;                            // +0x00
+    };
+
+    Iterator Find(cCivilization_s00e0_6220* const& pCiv);              // 0x00e5c780
     uint32_t& GetCounter(cCivilization_s00e0_6220* const& pCiv);       // 0x00badea0
 
     void* m_pAllocator;                          // +0x00
@@ -2258,16 +2262,17 @@ bool cSPUIGlobalUI::AnyCivSlotUsed()
 }
 
 // @ 0x00e042d0
-void cSPUIGlobalUI::ShowOptionWindows(char on)
+void cSPUIGlobalUI::ShowOptionWindows(int on)
 {
     void* w = this->FindWindowByID(0x6453746);
-    ((TFnVII)VT(w, 0x7c))(w, 1, (int)on);
+    ((TFnVII)VT(w, 0x7c))(w, 1, on);
 
     w = this->FindWindowByID(0x652a628);
-    ((TFnVII)VT(w, 0x7c))(w, 1, (int)on);
+    ((TFnVII)VT(w, 0x7c))(w, 1, on);
 
+    uint8_t inv = on != 0 ? 0 : 1;
     w = this->FindWindowByID(0x44827b8);
-    ((TFnVII)VT(w, 0x7c))(w, 1, (on == 0) ? 1 : 0);
+    ((TFnVII)VT(w, 0x7c))(w, 1, inv);
 }
 
 // @ 0x00e04330
@@ -3077,7 +3082,7 @@ void cSPUIGlobalUICiv_s00e0_6220::SetCommScreenVisibility(cCivilization_s00e0_62
 {
     if (pCiv == NounManager_s00e0_6220()->GetPlayerCivilization())
         return;
-    if (mCivToIndex.Find(pCiv) == &mCivToIndex.m_stHeader)
+    if (mCivToIndex.Find(pCiv).mpNode == &mCivToIndex.m_stHeader)
         return;
 
     uint32_t nIndex = mCivToIndex.GetCounter(pCiv);
@@ -3163,7 +3168,7 @@ void cSPUIGlobalUICiv_s00e0_6220::InitCommRelPanels()
 // @ 0x00e06630
 void cSPUIGlobalUICiv_s00e0_6220::AssignFreeCommRelPanel(cCivilization_s00e0_6220* pCiv)
 {
-    if (mCivToIndex.Find(pCiv) != &mCivToIndex.m_stHeader)
+    if (mCivToIndex.Find(pCiv).mpNode != &mCivToIndex.m_stHeader)
         return;
 
     uint32_t nIndex = 0;
@@ -3173,8 +3178,8 @@ void cSPUIGlobalUICiv_s00e0_6220::AssignFreeCommRelPanel(cCivilization_s00e0_622
     AssignCommRelPanel(nIndex, pCiv);
     pCiv->m_nPanelIndex = nIndex;
 
-    if (nIndex == 0) {
-        m_bFlag88 = true;
-        SetMinimapStateFromButton(0);
-    }
+    if (nIndex != 0)
+        return;
+    m_bFlag88 = true;
+    SetMinimapStateFromButton(0);
 }
