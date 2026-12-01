@@ -307,7 +307,7 @@ int __stdcall UnfixContext_FindNewSubObject(void* ctx, uint32_t addr, int* outIn
     unsigned* end = base + *(int*)((char*)ctx + 0x24) * 6;
     while (p != end) {
         unsigned start = *p;
-        if (start <= addr && addr < p[2] + start) {
+        if (addr >= start && addr < p[2] + start) {
             *outIndex = (int)(((char*)p - (char*)base) / 0x18);
             *outOffset = addr - start;
             return 1;
@@ -398,7 +398,7 @@ struct ArenaSelf {
     void copy4(void* out);                         // 0x011e2240
     void callSubref(uint16_t idx);                 // 0x011e2270
     void* idToObject(uint32_t id);                 // 0x011e2300
-    void grow(int n);                              // 0x011e2470
+    unsigned int grow(int n);                      // 0x011e2470
     void alignTo(uint32_t a);                      // 0x011e24b0
     Blob32* copyBlob(Blob32* out);                 // 0x011e2670 (returns out in eax)
     ArenaSelf* initRange(int* data, int n);        // 0x011e29c0 (returns this; see definition)
@@ -431,16 +431,24 @@ void* ArenaSelf::idToObject(uint32_t id)
 }
 
 // @ 0x011e2470
-void ArenaSelf::grow(int n)
+unsigned int ArenaSelf::grow(int n)
 {
-    *(int*)((char*)this + 0x7c) += n;
-    uint32_t a = *(uint32_t*)((char*)this + 0xc4);
-    int used = *(int*)((char*)this + 0xc0);
-    *(int*)((char*)this + 0xc0) = used;
-    if (a < 2)
-        a = 1;
-    *(uint32_t*)((char*)this + 0xc4) = a;
-    *(int*)((char*)this + 0xc0) = used + n;
+    char* arena = reinterpret_cast<char*>(this);
+    volatile unsigned int& offset = *reinterpret_cast<volatile unsigned int*>(arena + 0x7c);
+    volatile unsigned int& used = *reinterpret_cast<volatile unsigned int*>(arena + 0xc0);
+    unsigned int& storedAlignment = *reinterpret_cast<unsigned int*>(arena + 0xc4);
+    const unsigned int oldOffset = offset;
+    offset = oldOffset + n;
+    unsigned int alignment = storedAlignment;
+    const bool needsAlignment = alignment <= 1;
+    unsigned int length = used;
+    used = length;
+    if (needsAlignment)
+        alignment = 1;
+    length += n;
+    storedAlignment = alignment;
+    used = length;
+    return length;
 }
 
 // @ 0x011e24b0
