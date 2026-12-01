@@ -179,14 +179,42 @@ void Vec8Stub::InsertOne(void* pos, void* value) {
     (void)pos;
 }
 
+struct RangeRecord80 {
+    struct Parameters {
+        char storage[0x1c];
+        void Destroy_00564470();
+    };
+
+    struct Pairs {
+        char storage[0x24];
+        void Destroy_00553fb0();
+    };
+
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    unsigned mPad;
+    Parameters mSet;
+    Pairs mPairs;
+};
+
+static __forceinline void DestroyRangeRecord(RangeRecord80* record, unsigned flags)
+{
+    record->mPairs.Destroy_00553fb0();
+    record->mSet.Destroy_00564470();
+    if (flags & 1)
+        EASTL_allocator_deallocate(record);
+}
+
 // @ 0x005680a0
-int FUN_005680a0(int first, int last, int out) {
-    int result = out;
-    for (int it = first; it != last; it += 0x50) {
-        FUN_00553fb0((char*)it + 0x2c);
-        FUN_00564470((char*)it + 0x10);
-        result += 0x50;
-    }
+RangeRecord80* FUN_005680a0(RangeRecord80* first, RangeRecord80* last, RangeRecord80* out)
+{
+    unsigned inlineFrame[8];  // Unused slots from the inlined range helper.
+    bool tag = false;
+    RangeRecord80* result = out;
+    RangeRecord80* begin = first;
+    for (; begin != last; ++begin, ++result)
+        DestroyRangeRecord(begin, 0);
     return result;
 }
 
