@@ -52,3 +52,4 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?OutsideCity_Decide@CitizenTree@SP@@YAMPAVCitizen@2@@Z  00d941e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d93df0@@YAMPAUcObj@@@Z  00d93df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d916b0@@YA_NPAXIIIIPAE@Z  00d916b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ExtinguishBuilding_Deactivate@@YAXPAVcGateCitizen@@HHHHPAVcExtinguishMemory@@@Z  00d963d0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
