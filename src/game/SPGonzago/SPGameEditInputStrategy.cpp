@@ -68,8 +68,9 @@ extern "C" void operator_delete(void* p);                    // 0x00f47380
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) uint32_t __cdecl wide_to_ulong(const wchar_t* pText, wchar_t** ppEnd, int32_t nBase);   // msvcr90!wcstoul
-extern "C" __declspec(dllimport) int __cdecl wide_compare(const wchar_t* pA, const wchar_t* pB);  // msvcr90!wcscmp
+extern "C" __declspec(dllimport) int __cdecl wcscmp(const wchar_t* pA, const wchar_t* pB);  // msvcr90!wcscmp
 extern "C" __declspec(dllimport) double __cdecl wide_to_double(const wchar_t* pText, wchar_t** ppEnd);   // msvcr90!wcstod
+#pragma intrinsic(wcscmp)
 extern const char* kTemplateName;                           // 0x015825e4
 struct cVec3 {
     float x;                                                // +0x00
@@ -2497,20 +2498,21 @@ void FUN_00d15350(cNoun* pNoun, int32_t nIndex, int32_t nType, const wchar_t* pV
 {
     switch (nType) {
     case 1:
-        pNoun->mValues[nIndex] = (wide_compare(pValue, L"true") == 0) ? 1 : 0;
-        return;
+        pNoun->mValues[nIndex] = (wcscmp(pValue, L"true") == 0) ? 1 : 0;
+        break;
+    case 10:
     case 9:
         pNoun->mValues[nIndex] = (int32_t)wide_to_ulong(pValue, 0, 10);
-        return;
+        break;
     case 13: {
         wchar_t* pEnd;
         float fValue = (float)wide_to_double(pValue, &pEnd);
         *(float*)&pNoun->mValues[nIndex] = fValue;
-        return;
+        break;
     }
     default:
         pNoun->mValues[nIndex] = (int32_t)wide_to_ulong(pValue, 0, 10);
-        return;
+        break;
     }
 }
 
