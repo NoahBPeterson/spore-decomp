@@ -909,26 +909,24 @@ bool SP::cTribeGameBehaviorFish::CanJoin(SP::cInteractionAgent_s00d7_1f80* agent
 }
 
 // @ 0x00d72d50
+extern "C" char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
 void* SP::AgentInfoMap::InsertNode(void** out, void* parent, uint32_t* key, char side)
 {
     int insertSide;
-    if (side != 0 || parent == (char*)this + 4)
-        insertSide = 0;
-    else if (*key < *(uint32_t*)((char*)parent + 0x10))
+    if (side == 0 && parent != (char*)this + 4) {
         insertSide = 1;
-    else
+        if (*key < *(uint32_t*)((char*)parent + 0x10))
+            insertSide = 0;
+    } else
         insertSide = 0;
 
-    void* node = EAAllocate(0x48, (const char*)0x013f09b4u, 0, 0, (const char*)0x013ebb38u, 0xd1);
-    if ((char*)node + 0x10 != 0) {
-        uint32_t* dst = (uint32_t*)((char*)node + 0x10);
-        for (int i = 0xe; i != 0; --i)
-            *dst++ = *key++;
-    }
+    void* node = EAAllocate(0x48, "Simulator", 0, 0, g_13ebb38, 0xd1);
+    if ((char*)node + 0x10 != 0)
+        memcpy((char*)node + 0x10, key, 0x38);
     SP::RBTreeInsert(node, parent, (char*)this + 4, insertSide);
     this->mnSize += 1;
     *out = node;
-    return node;
+    return (void*)out;
 }
 
 // @ 0x00d72e70

@@ -6,6 +6,12 @@
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
 
+extern char g_014996a8[];                       // 0x14996a8 vtable
+extern char g_014996a4[];                       // 0x14996a4 vtable
+extern char g_013eb394[];                       // 0x13eb394 vtable
+extern char g_013ef094[];                       // 0x13ef094 vtable
+extern char g_0149969c[];                       // 0x149969c message-listener id
+
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
 struct cVTable {
@@ -398,37 +404,6 @@ bool f0102f0d0(int* planet, int* record)
     return true;
 }
 
-// @ 0x0102f220
-void f0102f220(int* self)
-{
-    *(void**)self = (void*)0x14996a8;
-    *(void**)(self + 1) = (void*)0x14996a4;
-    int* cache = self + 0x4b;                       // +0x12c
-    int* entry = self + 9;                          // +0x24
-    for (int slot = 0; slot < 3; ++slot) {
-        uint bit = 1u << slot;
-        if ((uint)self[8] & bit) {
-            int* p = entry;
-            for (int i = 7; i != 0; --i) {
-                ((VtableProto*)ObjectTemplateDB())->p58(p, 0);
-                p += 3;
-            }
-        }
-        if ((uint)self[0x57] & bit)
-            ((VtableProto*)ObjectTemplateDB())->p58(cache, 0);
-        cache += 3;
-        entry += 0x15;
-    }
-    ((VtableCfg2*)ConfigManager())->d40(0x12375893);
-    int h = self[3];
-    if (h != 0) {
-        self[3] = 0;
-        EA_Messaging_RemoveHandler((void*)h, self[4], self[5], self[6], self[7]);
-    }
-    *(void**)self = (void*)0x13eb394;
-    *(void**)(self + 1) = (void*)0x13ef094;
-}
-
 // @ 0x0102f340
 void f0102f340(int* self)
 {
@@ -535,83 +510,143 @@ bool f0102f5a0(int* self, int arg)
     return found;
 }
 
+class cPoolRefCount_s0102_f0d0 {                 // subobject at +0x004
+public:
+    cPoolRefCount_s0102_f0d0() : mpVtbl(g_013ef094), mRefs(0) {}
+
+    void*   mpVtbl;                                 // +0x000
+    int32_t mRefs;                                  // +0x004
+};
+
+class cSlotPool_s0102_f0d0 {
+public:
+    cSlotPool_s0102_f0d0();                         // 0x0102f710
+    bool Take(Triple* out);                         // 0x0102f660
+    void Reset();                                   // 0x0102f220
+
+    void*   mpVtbl;                                 // +0x000
+    cPoolRefCount_s0102_f0d0 mRef;                  // +0x004
+    int32_t mHandler;                               // +0x00c
+    int32_t mHandlerArgs[4];                        // +0x010
+    int32_t mSlotMask;                              // +0x020
+    Triple  mEntries[0x15];                         // +0x024
+    int32_t mTaken5[3];                             // +0x120
+    Triple  mSlots[3];                              // +0x12c
+    int32_t mTaken[3];                              // +0x150
+    int32_t mCacheMask;                             // +0x15c
+    int32_t mNext5;                                 // +0x160
+    int32_t mNext;                                  // +0x164
+};
+
+typedef void (__thiscall* SlotUpdateFn)(void* self);
+
 // @ 0x0102f660
-bool f0102f660(int* self, Vec3_s0102_f0d0* out)
+bool cSlotPool_s0102_f0d0::Take(Triple* out)
 {
     bool found = false;
-    uint slot = (uint)self[0x59];                   // +0x164
+    int slot = mNext;
     for (int i = 0; i < 3; ++i) {
-        if (self[0x54 + (int)slot] == 0) {          // +0x150
+        if (mTaken[slot] == 0) {
             found = true;
             break;
         }
         slot = (slot + 1) % 3;
     }
-    int* e = (int*)((char*)self + ((int)slot * 3 + 0x4b) * 4);
-    out->x = *(float*)&e[0];
-    out->y = *(float*)&e[1];
-    out->z = *(float*)&e[2];
-    self[0x57] &= ~(1 << (int)slot);
-    if ((int)slot == self[0x59])
-        self[0x59] = (self[0x59] + 1) % 3;
-    int cur = self[8];
+    *out = mSlots[slot];
+    int next = mNext;
+    mCacheMask &= ~(1 << slot);
+    if (slot == next)
+        mNext = (next + 1) % 3;
+    int cur = mSlotMask;
     while (cur != 7) {
-        f0102f340(self);
-        cur = self[8];
+        ((SlotUpdateFn)f0102f340)(this);
+        cur = mSlotMask;
     }
-    int curB = self[0x57];
+    int curB = mCacheMask;
     while (curB != 7) {
-        f0102f4a0(self);
-        curB = self[0x57];
+        ((SlotUpdateFn)f0102f4a0)(this);
+        curB = mCacheMask;
     }
     return found;
 }
 
-// @ 0x0102f710
-int* f0102f710(int* self)
+// @ 0x0102f220
+void cSlotPool_s0102_f0d0::Reset()
 {
-    *(void**)(self + 1) = (void*)0x13ef094;
-    self[2] = 0;
-    *(void**)self = (void*)0x14996a8;
-    *(void**)(self + 1) = (void*)0x14996a4;
-    self[3] = 0;
-    self[4] = 0;
-    self[5] = 0;
-    self[6] = 0;
-    self[7] = 0;
-    int* p = self + 9;
+    mpVtbl = g_014996a8;
+    mRef.mpVtbl = g_014996a4;
+    int slot = 0;
+    Triple* cache = mSlots;
+    Triple* entry = mEntries;
+    while (slot < 3) {
+        if ((uint)mSlotMask & (1u << slot)) {
+            Triple* p = entry;
+            for (int i = 7; i != 0; --i) {
+                ((VtableProto*)ObjectTemplateDB())->p58(p, 0);
+                ++p;
+            }
+        }
+        if ((uint)mCacheMask & (1u << slot))
+            ((VtableProto*)ObjectTemplateDB())->p58(cache, 0);
+        ++cache;
+        ++slot;
+        entry += 7;
+    }
+    ((VtableCfg2*)ConfigManager())->d40(0x12375893);
+    int h = mHandler;
+    if (h != 0) {
+        mHandler = 0;
+        EA_Messaging_RemoveHandler((void*)h, mHandlerArgs[0], mHandlerArgs[1],
+                                   mHandlerArgs[2], mHandlerArgs[3]);
+    }
+    mRef.mpVtbl = g_013ef094;
+    mpVtbl = g_013eb394;
+}
+
+// @ 0x0102f710
+cSlotPool_s0102_f0d0::cSlotPool_s0102_f0d0()
+{
+    mpVtbl = g_014996a8;
+    mRef.mpVtbl = g_014996a4;
+    mHandler = 0;
+    mHandlerArgs[0] = 0;
+    mHandlerArgs[1] = 0;
+    mHandlerArgs[2] = 0;
+    mHandlerArgs[3] = 0;
+    Triple* p = mEntries;
     for (int i = 0x14; i >= 0; --i) {
-        p[0] = 0;
-        p[1] = 0;
-        p[2] = 0;
-        p += 3;
+        p->a = 0;
+        p->b = 0;
+        p->c = 0;
+        ++p;
     }
-    self[0x4b] = 0; self[0x4c] = 0; self[0x4d] = 0;
-    self[0x4e] = 0; self[0x4f] = 0; self[0x50] = 0;
-    self[0x51] = 0; self[0x52] = 0; self[0x53] = 0;
-    self[8] = 0;
-    self[0x58] = 0;
-    self[0x57] = 0;
-    self[0x59] = 0;
+    for (int i = 0; i < 3; ++i) {
+        mSlots[i].a = 0;
+        mSlots[i].b = 0;
+        mSlots[i].c = 0;
+    }
+    mSlotMask = 0;
+    mNext5 = 0;
+    mCacheMask = 0;
+    mNext = 0;
     void* server = MessageServer();
-    self[3] = (int)server;
-    self[4] = (int)self;
-    self[5] = (int)(void*)0x149969c;
-    self[6] = 1;
-    self[7] = 0;
+    mHandler = (int)server;
+    mHandlerArgs[0] = (int)this;
+    mHandlerArgs[1] = (int)g_0149969c;
+    mHandlerArgs[2] = 1;
+    mHandlerArgs[3] = 0;
     if (server != 0)
-        ((VtableMsg*)server)->m24(self, 0x695e243);
-    int cur = self[8];
+        ((VtableMsg*)server)->m24(this, 0x695e243);
+    int cur = mSlotMask;
     while (cur != 7) {
-        f0102f340(self);
-        cur = self[8];
+        ((SlotUpdateFn)f0102f340)(this);
+        cur = mSlotMask;
     }
-    int curB = self[0x57];
+    int curB = mCacheMask;
     while (curB != 7) {
-        f0102f4a0(self);
-        curB = self[0x57];
+        ((SlotUpdateFn)f0102f4a0)(this);
+        curB = mCacheMask;
     }
-    return self;
 }
 
 // @ 0x0102f820

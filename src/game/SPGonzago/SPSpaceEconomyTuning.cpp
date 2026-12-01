@@ -55,7 +55,7 @@ struct cSPSpaceEconomyTuning {
     int   GetEnergyRechargeDelayMS();                     // 0x0102fbf0
     float GetEnergyRechargePerMS();                       // 0x0102fc60
     int   GetTradeCaptureCostForPlanet(int index);        // 0x01030000
-    int   CalcAttackRequestCost(float place);             // 0x01030650
+    int   CalcAttackRequestCost(int placeBits);           // 0x01030650
     int   GetPeaceOfferPrice(int index, cEmpire* e);      // 0x01030930
     int   GetPeaceBadOfferDelta(cEmpire* e);              // 0x010309c0
     int   GetPeaceVeryBadOfferDelta(cEmpire* e);          // 0x01030a30
@@ -63,7 +63,7 @@ struct cSPSpaceEconomyTuning {
     void* f010308d0(char flags);                          // 0x010308d0
     float f0102f8c0(int index);                           // 0x0102f8c0
 };
-void  GetTurretAndBuildingCounts(float place, int* turrets, int* buildings);   // 0x00c70380
+void  GetTurretAndBuildingCounts(int placeBits, int* turrets, int* buildings);   // 0x00c70380
 void* __stdcall GetStarManagerForEmpire(cEmpire* e);     // 0x00b3d2a0, ret 4
 struct StarManagerObj { void* GetHomeStar(); };          // 0x00baf700, thiscall(ecx=mgr)
 float RandomFloatRange(float lo, float hi);              // 0x00572a10
@@ -181,11 +181,11 @@ int cSPSpaceEconomyTuning::GetTradeCaptureCostForPlanet(int index)
 }
 
 // @ 0x01030650
-int cSPSpaceEconomyTuning::CalcAttackRequestCost(float place)
+int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
 {
     int turrets = 0;
     int buildings = 0;
-    GetTurretAndBuildingCounts(place, &turrets, &buildings);
+    GetTurretAndBuildingCounts(placeBits, &turrets, &buildings);
 
     float turretMul = g_1;
     cPropertyList* pl = mPropList;

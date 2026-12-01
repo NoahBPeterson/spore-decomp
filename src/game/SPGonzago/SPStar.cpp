@@ -190,6 +190,7 @@ struct cTextRef {                // SP::cTextRef (localized text reference); ret
   WString*  GetString();                         // 0x005ecf80
   cTextRef* Make(cTextRef* self, u32 key);       // 0x004010a0
 };
+cTextRef* __stdcall MakeTextRef(cTextRef* out, u32 key);   // 0x004010a0 (same function, 2-arg call)
 struct cStar {
   void**     mpVtbl_00;          // 0x00
   void**     mpVtbl2_04;         // 0x04
@@ -793,21 +794,12 @@ float FUN_00c8bee0(FloatMap* map, s32 count, s32* outKey)
 // @ 0x00c8bff0
 void SP_GenerateNewStarName(cStar* star)
 {
-  cTextRef ref;    // case 2
   cTextRef ref2;   // cases 3..12
+  cTextRef ref;    // case 2
   cString  text;   // case 1
   // (a `text.ctor(...)` call on the stack stand-in instead of a real C++ constructor lets the explicit
   //  teardown call run, so the frame has no MSVC 2008 /EHsc object-state cookie, as in the original)
   switch (star->GetNameKind()) {
-  case 2: {
-    WString* name = ref.Make(&ref, 0xdeb2d943)->GetString();
-    if (name != &star->mName_60)
-      star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
-    int n = (int)((u32)ref.mpEnd_08 - (u32)ref.mpBegin_00);
-    if ((n & ~1) > 2 && ref.mpBegin_00)
-      operator_delete_array(ref.mpBegin_00);
-    return;
-  }
   case 3:
   case 4:
   case 5:
@@ -818,12 +810,23 @@ void SP_GenerateNewStarName(cStar* star)
   case 10:
   case 11:
   case 12: {
-    WString* name = ref2.Make(&ref2, 0x7cab064c)->GetString();
+    cTextRef& r = ref2;
+    WString* name = r.Make(&r, 0x7cab064c)->GetString();
     if (name != &star->mName_60)
       star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
     int n = (int)((u32)ref2.mpEnd_08 - (u32)ref2.mpBegin_00);
     if ((n & ~1) > 2 && ref2.mpBegin_00)
       operator_delete_array(ref2.mpBegin_00);
+    return;
+  }
+  case 2: {
+    cTextRef& r = ref;
+    WString* name = MakeTextRef(&r, 0xdeb2d943)->GetString();
+    if (name != &star->mName_60)
+      star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
+    int n = (int)((u32)ref.mpEnd_08 - (u32)ref.mpBegin_00);
+    if ((n & ~1) > 2 && ref.mpBegin_00)
+      operator_delete_array(ref.mpBegin_00);
     return;
   }
   case 1: {

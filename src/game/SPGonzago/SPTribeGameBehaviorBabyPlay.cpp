@@ -38,7 +38,8 @@ struct cPlanetModel_s00d7_1f80 {
     float       GetWaterHeight();                                             // 0x00b7e390
     float       GetRadiusAt(const cSPVector3* pos);                           // 0x00b7ef70
     cSPVector3* DirectionToSurfacePosition(cSPVector3* out, cSPVector3* dir);  // 0x00b815a0
-    cSPVector3* MakeRandomWorldPosition(cSPVector3* out, const cSPVector3* dir); // 0x00b81780
+    cSPVector3* MakeRandomWorldPosition(cSPVector3* out, const cSPVector3* center,
+                                        float r0, float r1);                  // 0x00b81780
 };
 }
 namespace SP {
@@ -63,7 +64,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual cSPVector3* AtAngle(float a, float b);   // +0x2c
+    virtual cSPVector3* GetPosition();               // +0x2c
 virtual void v30();
 virtual void v34();
 virtual void v38();
@@ -489,26 +490,32 @@ bool FUN_00d71f80(SP::cTribeMember* citizen, int, int, int, int, unsigned* out)
 // @ 0x00d71fa0
 bool SP_FOOD_CRY_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int, uint32_t* state)
 {
-    if (*state == 0) {
+    switch (*state) {
+    case 0: {
         SP::cTribe_s00d7_1f80* tribe = citizen->GetTribe();
         void* leader = tribe->mpLeader_260;
         SP::cVt32* sp = (SP::cVt32*)((char*)leader + 0x34);
-        float angle = sp->GetFacingAngle();
-        SP::cSPVector3* dir = sp->AtAngle(0.0f, angle);
         SP::cSPVector3 buf;
-        SP::PlanetModel()->MakeRandomWorldPosition(&buf, dir);
+        SP::PlanetModel()->MakeRandomWorldPosition(&buf, sp->GetPosition(), 0.0f,
+                                                   sp->GetFacingAngle());
         SP::cSPVector3* pos = ((SP::cLocomotiveObject_s00d7_1f80*)((char*)citizen + 0xc0))->GetPosition();
-        SP::cSPVector3 diff(buf.x - pos->x, buf.y - pos->y, buf.z - pos->z);
-        float inv = 1.0f / sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z + kSqEps);
+        SP::cSPVector3 diff;
+        diff.x = buf.x - pos->x;
+        diff.y = buf.y - pos->y;
+        diff.z = buf.z - pos->z;
+        float inv = 1.0f / sqrtf(diff.x * diff.x + diff.z * diff.z + diff.y * diff.y + kSqEps);
         SP::cSPVector3 facing(inv * diff.x, inv * diff.y, inv * diff.z);
         citizen->MoveToPointAndFacingAtSpeed(2, &buf, &facing, kZeroA, kZeroB);
         *state = 1;
-    } else if (*state == 1) {
+        break;
+    }
+    case 1:
         if (((SP::cLocomotiveObject_s00d7_1f80*)((char*)citizen + 0xc0))->IsNearGoal()) {
             *state = 2;
             citizen->PlayAnimation(0x2fc3666, 1, 0xffffffff);
             return true;
         }
+        break;
     }
     return true;
 }

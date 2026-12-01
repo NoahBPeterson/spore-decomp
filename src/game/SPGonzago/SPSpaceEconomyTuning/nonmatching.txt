@@ -1,3 +1,12 @@
 # va  diff-bytes  reason   (flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast)
-01030650
+01030650 0 CALC_ATTACK_REQUEST_COST: frame: everything but the frame matches. The first argument is copied to the helper as a
+  bit pattern (`mov edx,[esp+0x18]; push edx`), so the cost function's parameter and GetTurretAndBuildingCounts' first
+  parameter are ints (placeBits), not floats: with `float place` cl goes through fld/fstp for the push. What is left is
+  the frame: retail reserves 0x14 and gives each of the three property lookups its own `Prop*` stack slot
+  (0x10, 0x14 and 0x20), ours reserves 0x10 and reuses one slot for the second and third lookup, so every later local
+  sits 4 bytes lower (turretMul 0x1c vs 0x20, buildingMul 0x14 vs 0x18) and the frame/epilogue differ by 4. Tried:
+  three separately named `Prop*` locals up front (adds two slots and pushes ebx), a `PropFloat(pl,id,def)` inline helper
+  per lookup (return-on-failure shape, 8 bytes worse), and c2force, which reports the difference is the frame, not a c2
+  choice, and only moves buildingMul/prop between -4 and -8. The three lookups, the default stores, the multiply order
+  (turrets*buildingMul + buildings*turretMul, *g_0_04), the cvttss2si of base and add all match.
 010307a0

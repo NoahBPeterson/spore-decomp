@@ -341,24 +341,36 @@ void* __fastcall FUN_009986e0(void* self)
 }
 
 // @ 0x00998770
+static void __cdecl TexResourceCtor(char* a)
+{
+    *(void**)(a + 0) = (void*)g_141aa84;
+    *(void**)(a + 8) = (void*)g_13ebcdc;
+    _InterlockedExchange((volatile long*)(a + 0xc), 0);
+    *(unsigned*)(a + 0x10) = 0;
+    *(unsigned*)(a + 0x14) = 0;
+    *(unsigned*)(a + 0x18) = 0;
+    *(void**)(a + 0) = (void*)g_14469f0;
+    *(void**)(a + 8) = (void*)g_14469dc;
+    *(unsigned*)(a + 0x1c) = 0;
+    *(unsigned*)(a + 4) = 0;
+}
+
 bool RWTexFactory::CreateResource(int param2, void** out, void* p4, void* p5)
 {
     char* self = (char*)this;
     char* obj = (char*)FUN_00f473a0(0x30, "UTFWin/RWTextureResource", 0, 0, 0, 0);
-    if (obj != 0) {
-        FUN_009986e0(obj);
-    }
+    if (obj != 0)
+        TexResourceCtor(obj);
     (*(void(__thiscall**)(char*))*(void**)obj)(obj);
-    char* res = obj + 8;
     if (param2 != 0) {
         char ok = (*(char(__thiscall**)(char*, int, char*, void*, void*))((char*)*(void**)self + 0x24))(
-            self, param2, res, p4, p5);
+            self, param2, obj + 8, p4, p5);
         if (!ok) {
             (*(void(__thiscall**)(char*))((char*)*(void**)obj + 4))(obj);
             return false;
         }
     }
-    *out = res;
+    *out = obj + 8;
     return true;
 }
 

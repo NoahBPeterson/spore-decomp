@@ -2,3 +2,6 @@
 ../src/game/SPGonzago/_at_01020000.cpp  ?f0102f820@@YAHPAUcEmpire@@@Z  0102f820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01020000.cpp  ?f0102f8c0@cSPSpaceEconomyTuning@@QAEMH@Z  0102f8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01020000.cpp  ?AdvanceBackgroundSim@@YAXH@Z  01022920  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_01020000.cpp  ?Take@cSlotPool_s0102_f0d0@@QAE_NPAUTriple@@@Z  0102f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_01020000.cpp  ?Reset@cSlotPool_s0102_f0d0@@QAEXXZ  0102f220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_01020000.cpp  ??0cSlotPool_s0102_f0d0@@QAE@XZ  0102f710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
