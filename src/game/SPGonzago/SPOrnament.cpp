@@ -1171,14 +1171,20 @@ void tAnalysisVector::Insert(tAnalysisInfo* pPosition, uint32_t nCount, const tA
 void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
 {
     pVec->erase(pVec->mBegin, pVec->mEnd);
+    typedef IOObject* (__thiscall* GetReaderMethod)(IOObject*);
+    GetReaderMethod getReader = (*(GetReaderMethod**)pStream)[8];
     unsigned int nCount = 0;
-    EA::IO::ReadInt32(pStream->v08()->v06(), &nCount, 1, 0);
+    IOObject* pReader = getReader(pStream);
+    void* pIO = pReader->v06();
+    EA::IO::ReadInt32(pIO, &nCount, 1, 0);
     pVec->DoResize(nCount);
     for (unsigned int i = 0; i < nCount; ++i) {
         Vec3_s00c8_db30 tmp;
-        EA::IO::ReadInt32(pStream->v08()->v06(), &tmp, 3, 0);
-        if (pVec->mEnd < pVec->mCap) {
-            Vec3_s00c8_db30* pSlot = (Vec3_s00c8_db30*)pVec->mEnd;
+        IOObject* pElementReader = pStream->v08();
+        void* pElementIO = pElementReader->v06();
+        EA::IO::ReadInt32(pElementIO, &tmp, 3, 0);
+        Vec3_s00c8_db30* pSlot = (Vec3_s00c8_db30*)pVec->mEnd;
+        if (pSlot < (Vec3_s00c8_db30*)pVec->mCap) {
             pVec->mEnd = (uint8_t*)(pSlot + 1);
             if (pSlot != 0) {
                 pSlot->x = tmp.x;
@@ -1186,10 +1192,10 @@ void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
                 pSlot->z = tmp.z;
             }
         } else {
-            pVec->DoInsertValue(pVec->mEnd, tmp);
+            pVec->DoInsertValue((uint8_t*)pSlot, tmp);
         }
     }
-    return pStream->v07();
+    pStream->v07();
 }
 
 // @ 0x00c8dc10
