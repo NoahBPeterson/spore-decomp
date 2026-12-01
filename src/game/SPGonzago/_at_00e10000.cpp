@@ -144,6 +144,7 @@ extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 // ---- items of slice s00e18d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char vtbl_1480160[], vtbl_1480110[], vtbl_148010c[], vtbl_1480104[],
             vtbl_14800f4[], vtbl_1480080[], vtbl_14426a0[];
+extern char vtbl_13ec458[], vtbl_13eb394[], vtbl_13eb938[];
 void* operator new(unsigned size, const char* name, int flags, int line, const char* file, int line2); // EA 0xf473a0
 inline void* operator new(unsigned, void* p) { return p; }
 void  operator_delete__(void* p);                       // 0x00f47380
@@ -1185,27 +1186,28 @@ cPanel::~cPanel()
     *(void**)((char*)this + 0x20) = vtbl_1480104;
     *(void**)((char*)this + 0x24) = vtbl_14800f4;
 
+    void* sent = (char*)&mListNext;
     void* node = mListNext;
-    void* sent = (char*)this + 0x74;
     while (node != sent) {
-        void* nxt = *(void**)node;
-        operator_delete__(node);
-        node = nxt;
+        void* cur = node;
+        node = *(void**)node;
+        operator_delete__(cur);
     }
     if (mMsgServer) {
+        void* server = mMsgServer;
         mMsgServer = 0;
-        EA_Messaging_RemoveHandler(mMsgServer, mHandlerPtr, mHandlerId, (void*)mHandlerA, (void*)mHandlerB);
+        EA_Messaging_RemoveHandler(server, mHandlerPtr, mHandlerId, (void*)mHandlerA, (void*)mHandlerB);
     }
     if (mWinMgr)  (*(void(__thiscall**)(void*))((char*)Vt(mWinMgr) + 8))(mWinMgr);
     if (mBlurEffect) (*(void(__thiscall**)(void*))((char*)Vt(mBlurEffect) + 4))(mBlurEffect);
     mTree.FUN_00e19160(*(void**)((char*)this + 0x48));
     if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 8))(mScrollRoot);
     if (mLayout)     (*(void(__thiscall**)(void*))((char*)Vt(mLayout) + 8))(mLayout);
-    *(void**)((char*)this + 0x24) = vtbl_14426a0;
-    *(void**)((char*)this + 0x20) = vtbl_1480160;
+    *(void**)((char*)this + 0x24) = vtbl_13ec458;
+    *(void**)((char*)this + 0x20) = vtbl_13eb394;
     SP::cGonzagoSubsystem_s00e1_8d40* g = (SP::cGonzagoSubsystem_s00e1_8d40*)((char*)this + 4);
     g->~cGonzagoSubsystem_s00e1_8d40();
-    *(void**)this = vtbl_14426a0;
+    *(void**)this = vtbl_13eb938;
 }
 
 // @ 0x00e19590
@@ -1733,17 +1735,16 @@ Pair* __cdecl pairAssignBackward(Pair* first, Pair* last, Pair* out) // 0x00e1e3
 // @ 0x00e1e450
 void __cdecl pairSwap(Pair* a, Pair* b) // 0x00e1e450
 {
-    Pair tmp;
-    tmp.mKey = a->mKey;
-    tmp.mFlag = a->mFlag;
-    tmp.mpObj = a->mpObj;
-    if (tmp.mpObj)
-        tmp.mpObj->AddRef();
+    uint32_t tmpKey = a->mKey;
+    uint8_t tmpFlag = a->mFlag;
+    RefObj* tmpObj = a->mpObj;
+    if (tmpObj)
+        tmpObj->AddRef();
 
-    RefObj* oldA = a->mpObj;
-    RefObj* newA = b->mpObj;
     a->mKey = b->mKey;
     a->mFlag = b->mFlag;
+    RefObj* oldA = a->mpObj;
+    RefObj* newA = b->mpObj;
     if (newA != oldA) {
         if (newA)
             newA->AddRef();
@@ -1752,19 +1753,19 @@ void __cdecl pairSwap(Pair* a, Pair* b) // 0x00e1e450
             oldA->Release();
     }
 
+    b->mKey = tmpKey;
+    b->mFlag = tmpFlag;
     RefObj* oldB = b->mpObj;
-    b->mKey = tmp.mKey;
-    b->mFlag = tmp.mFlag;
-    if (tmp.mpObj != oldB) {
-        if (tmp.mpObj)
-            tmp.mpObj->AddRef();
-        b->mpObj = tmp.mpObj;
+    if (tmpObj != oldB) {
+        if (tmpObj)
+            tmpObj->AddRef();
+        b->mpObj = tmpObj;
         if (oldB)
             oldB->Release();
     }
 
-    if (tmp.mpObj)
-        tmp.mpObj->Release();
+    if (tmpObj)
+        tmpObj->Release();
 }
 
 // @ 0x00e1e500

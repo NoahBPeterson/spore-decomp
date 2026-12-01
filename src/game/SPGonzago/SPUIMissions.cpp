@@ -4644,7 +4644,7 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
         if (mission == 0) {
             mission = p;
         }
-        if (((bool (__thiscall *)(void *, void *))FUN_00e15cd0)(self, mission)) {
+        if (((bool (__thiscall *)(void *, void *))FUN_00e15cd0)(this, mission)) {
             if (((bool (__thiscall *)(void *))FUN_00c44c80)(mission)) {
                 if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(GetMissionManager(), mission, 0)
                     || ((void *(__thiscall *)(void *))FUN_00febc70)(GetMissionManager()) == mission) {
@@ -4697,10 +4697,9 @@ void cUIMissionCardPanel_s00e1_7c10::RefreshFromMissionList()
         return;
     }
     void *list = ((void *(__thiscall *)(void *))FUN_00fedd50)(GetMissionManager());
-    void **begin = *(void ***)list;
-    int n = (int)(*(void ***)((u8 *)list + 4) - begin);
+    int n = (int)(*(void ***)((u8 *)list + 4) - *(void ***)list);
     for (int i = 0; i < n; i++) {
-        void *m = begin[i];
+        void *m = (*(void ***)list)[i];
         if (m == 0) {
             continue;
         }

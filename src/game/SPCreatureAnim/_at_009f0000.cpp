@@ -1022,8 +1022,9 @@ void AdvanceTimer(void* self, float dt)
         *pf = 0.0f;
     } else {
         step = g_166c974;
-        *pf = fmod(v, step);
+        float f = fmod(v, step);
         n = (int)(v / (step + g_13ec4b8));
+        *pf = f;
     }
     for (int i = 0; i < n; ++i) {
         FUN_009fb830(self, step);
