@@ -388,10 +388,9 @@ bool CSSParser::ParsePropertyCollection(void* pRule) {
             mTokenValue.swap(mReader.mMatchText);
             Advance();
         }
-    } else {
-        Error(0x23b000c);
-        return false;
     }
+    Error(0x23b000c);
+    return false;
 }
 
 // =======================================================================================

@@ -184,6 +184,12 @@ public:
     u8   m28[0x30 - 0x28];
     u32  mBits;              // +0x30
     int  mCnt;               // +0x34
+    u8   m38[0x3b - 0x38];   // +0x38
+    u8   mField3b;           // +0x3b
+    u8   m3c[0x48 - 0x3c];   // +0x3c
+    u8   mBands;             // +0x48
+    u8   m49[0x54 - 0x49];   // +0x49
+    void* mpFlags;           // +0x54
 
     // ---- bit reader: refill the 32-bit buffer to at least n bits --------
     void Refill(int n)
@@ -226,7 +232,7 @@ public:
     int  FUN_01156d70(int a, int b, int c);
     int  FUN_01156df0(int out, int n);
     int  FUN_01157430();
-    int  FUN_01157460(int x);
+    bool FUN_01157460(int x);
     int  FUN_01163dc0();                 // 0x1163dc0
 };
 
@@ -287,26 +293,23 @@ int Codec::FUN_01157430()
 // @ 0x01156bb0
 extern "C" int FUN_01156bb0(int* s)
 {
-    u8* pb = (u8*)*s;
-    while (*pb == 0xfc) {
+    while (*(u8*)*s == 0xfc)
         *s = *s + 1;
-        pb = (u8*)*s;
-    }
-    u32 v = *pb;
+    int v = *(u8*)*s;
     s[1] = (int)v;
     if (v == 0xff)
         return 0;
-    *s = (int)(pb + 1);
+    *s = *s + 1;
     if (v != 0xfd && v != 0xfe) {
-        u32 w = pb[1];
+        u32 w = *(u8*)*s;
         s[4] = (int)w;
         if (w == 0xff) {
-            s[4] = FUN_011684c0((char*)*s, 4);
+            s[4] = FUN_011684c0((char*)*s + 1, 4);
             *s = *s + 4;
         }
         *s = *s + 1;
         s[3] = *s;
-        if ((u32)s[4] < 5)
+        if ((u32)s[4] <= 4)
             s[2] = FUN_011684c0((void*)*s, s[4]);
         *s = *s + s[4];
     }
@@ -372,83 +375,78 @@ extern "C" void FUN_01156c40(void* self, int a, u8* b, char* c, int* d)
 //  FUN_01157460  (band header parse)
 // ===========================================================================
 // @ 0x01157460
-int Codec::FUN_01157460(int x)
+bool Codec::FUN_01157460(int x)
 {
     char* base = (char*)this;
-    u8 nbands = *(u8*)(base + 0x48);
-    if (*(char*)(base + 0x3b) == 0) {
+    if (mField3b == 0) {
         if (x == 1) {
             AlignBits();
-            int i = 0;
-            if (nbands != 0) {
-                do {
-                    char* e = (char*)*(void**)(base + 0x54) + 4 + i * 4;
-                    u32 bits = *(u32*)(base + 0x30);
-                    e[0] = (u8)(bits >> 0x1f);
-                    e[1] = (u8)(bits >> 0x1e) & 1;
-                    e[2] = (u8)(bits >> 0x1d) & 1;
-                    e[3] = (u8)(bits >> 0x1c) & 1;
-                    *(u32*)(base + 0x30) = bits << 4;
-                    *(int*)(base + 0x34) += -4;
-                    i += 1;
-                } while (i < (int)(u32)nbands);
+            unsigned int i = 0;
+            if (mBands > 0) {
+            do {
+                unsigned char* e = (unsigned char*)mpFlags + 4 + i * 4;
+                e[0] = (u8)(mBits >> 0x1f);
+                e[1] = (u8)(mBits >> 0x1e) & 1;
+                e[2] = (u8)(mBits >> 0x1d) & 1;
+                e[3] = (u8)(mBits >> 0x1c) & 1;
+                i += 1;
+                mBits = mBits << 4;
+                mCnt += -4;
+            } while (i < (int)(u32)mBands);
             }
         }
-        int bi = 0;
-        if (nbands == 0)
-            return 1;
+        if (mBands == 0)
+            return true;
         BandEntry* e = (BandEntry*)(base + 0x58 + x * 0x18);
+        unsigned char bands = mBands;
+        int bi = 0;
         do {
-            u32 bits;
             e->sf = (u16)ReadBits(0xc);
             Refill(0x18);
-            bits = *(u32*)(base + 0x30);
+            u32 bits = mBits;
             e->u02 = (u16)(bits >> 0x17);
             e->b06 = (u8)(bits >> 0xf);
             e->u04 = (u16)((bits >> 0xb) & 0xf);
+            bits = mBits << 0x16;
             e->b07 = (u8)(bits >> 10) & 1;
-            *(u32*)(base + 0x30) = bits << 0x16;
-            *(int*)(base + 0x34) += -0x16;
             Refill(0x18);
-            bits = *(u32*)(base + 0x30);
-            if (e->b07 == 0) {
-                e->b0c = (u8)(bits >> 0x1b);
-                e->b0d = (u8)(bits >> 0x16) & 0x1f;
-                e->b0e = (u8)(bits >> 0x11) & 0x1f;
-                e->b0a = (u8)(bits >> 0xd) & 0xf;
-                e->b0b = (u8)(bits >> 10) & 7;
-                e->b08 = 0;
-            } else {
-                e->b08 = (u8)(bits >> 0x1e);
-                e->b09 = (u8)(bits >> 0x1d) & 1;
+            mBits = bits;
+            if (e->b07 != 0) {
+                e->b08 = (u8)(mBits >> 0x1e);
+                e->b09 = (u8)(mBits >> 0x1d) & 1;
                 e->b0c = *(u8*)(base + 0x33) & 0x1f;
-                e->b0d = (u8)(bits >> 0x13) & 0x1f;
+                e->b0d = (u8)(mBits >> 0x13) & 0x1f;
                 e->b10 = *(u8*)(base + 0x32) & 7;
-                e->b11 = (u8)(bits >> 0xd) & 7;
-                e->b12 = (u8)(bits >> 10) & 7;
+                e->b11 = (u8)(mBits >> 0xd) & 7;
+                e->b12 = (u8)(mBits >> 10) & 7;
                 if (e->b08 == 0)
                     return 0;
                 if (e->b08 == 2 && e->b09 == 0) {
-                    e->b0a = 8;
-                    e->b0b = 0x14 - e->b0a;
+                    e->b0b = 0x14 - (e->b0a = 8);
                 } else {
-                    e->b0a = 7;
-                    e->b0b = 0x14 - e->b0a;
+                    e->b0b = 0x14 - (e->b0a = 7);
                 }
+            } else {
+                e->b0c = (u8)(mBits >> 0x1b);
+                e->b0d = (u8)(mBits >> 0x16) & 0x1f;
+                e->b0e = (u8)(mBits >> 0x11) & 0x1f;
+                e->b0a = (u8)(mBits >> 0xd) & 0xf;
+                e->b0b = (u8)(mBits >> 10) & 7;
+                e->b08 = 0;
             }
-            bits = *(u32*)(base + 0x30);
-            e->b0e = (u8)(bits >> 9) & 1;
-            e->b06 = (u8)((bits >> 8) & 1);
-            e->b0f = (u8)(bits >> 7) & 1;
-            *(u32*)(base + 0x30) = bits << 0x19;
-            *(int*)(base + 0x34) += -0x19;
+            e->b13 = (u8)(mBits >> 9) & 1;
+            e->u14 = (mBits >> 8) & 1;
+            e->b0f = (u8)(mBits >> 7) & 1;
             bi += 1;
+            mBits = mBits << 0x19;
+            mCnt += -0x19;
             e = (BandEntry*)((char*)e + 0x30);
-        } while (bi < (int)(u32)nbands);
+        } while (bi < bands);
         return 1;
     }
-    int i = 0;
-    if (nbands != 0) {
+    if (mBands != 0) {
+        int bands = mBands;
+        int i = 0;
         char* p = base + 0x5e;
         do {
             *(u16*)(p - 6) = (u16)ReadBits(0xc);
@@ -456,14 +454,7 @@ int Codec::FUN_01157460(int x)
             *p = (u8)ReadBits(8);
             *(u16*)(p - 2) = (u16)ReadBits(9);
             p[1] = (u8)ReadBits(1);
-            if (p[1] == 0) {
-                p[6] = (u8)ReadBits(5);
-                p[7] = (u8)ReadBits(5);
-                p[8] = (u8)ReadBits(5);
-                p[4] = (u8)ReadBits(4);
-                p[5] = (u8)ReadBits(3);
-                p[2] = 0;
-            } else {
+            if (p[1] != 0) {
                 p[2] = (u8)ReadBits(2);
                 p[3] = (u8)ReadBits(1);
                 p[6] = (u8)ReadBits(5);
@@ -479,12 +470,19 @@ int Codec::FUN_01157460(int x)
                     p[4] = 7;
                     p[5] = 0xd;
                 }
+            } else {
+                p[6] = (u8)ReadBits(5);
+                p[7] = (u8)ReadBits(5);
+                p[8] = (u8)ReadBits(5);
+                p[4] = (u8)ReadBits(4);
+                p[5] = (u8)ReadBits(3);
+                p[2] = 0;
             }
             *(u32*)(p + 0xe) = ReadBits(1);
             p[9] = (u8)ReadBits(1);
             i += 1;
             p += 0x30;
-        } while (i < (int)(u32)nbands);
+        } while (i < (int)(u32)mBands);
     }
     return 1;
 }
