@@ -7,6 +7,7 @@
 #include "SP/cViewer.h"
 #include "SP/cCivData.h"
 #include "SP/cGonzagoSubsystem.h"
+#include <intrin.h>
 #include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cStarManager.h"
 #include "SP/cTerrainSphere.h"
@@ -82,13 +83,15 @@ virtual void _v20();
 virtual void _v24();
 virtual void _v28();
 virtual void _v2c();
-virtual void _v30();
+virtual void _v30(int flags);
 virtual void _v34();
 virtual void _v38();
 virtual void _v3c();
     virtual void _v40();
     virtual void Apply(int a, void* p, int b);         // +0x44
 };
+struct Matrix3Ctor_s0103_6830 { void __thiscall FUN_0041cb40(const void* src); };
+struct PositionOwner_s0103_6830 { Vec3* __thiscall FUN_00c8b360(); };
 struct cEffectsManager {
 virtual void _v00();
 virtual void _v04();
@@ -123,21 +126,39 @@ struct ColonyMap {
     void*    mp14;       // +0x14
     void DoNukeSubtree(RBNode* pNode);   // 0x01036fc0
 };
-class cSPSpaceGfx {
+// IUnknown32 is the first base (its vptr sits at +0x00) and cIGonzagoSubsystem the
+// second (its vptr at +0x04, 0x14 bytes of base state from +0x08), as the retail
+// destructor shows: it restores a vtable at both slots before releasing the fields.
+class IUnknown32 {
 public:
-    // base cGonzagoSubsystem: IUnknown32 (AddRef/Release/QueryInterface) + cIGonzagoSubsystem vtable.
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual int  QueryInterface();
+};
+class cIGonzagoSubsystem {
+public:
+    virtual void _v00();
+    virtual void _v04();
+    virtual void _v08();
+    uint8_t mBaseState[0x14];                          // +0x08
+};
+class cGonzagoSubsystem : public IUnknown32, public cIGonzagoSubsystem {
+public:
+    void Construct();                                  // 0x00b5b960
+    void __thiscall Destroy();                         // 0x00b5b9a0
+};
+class cSPSpaceGfx : public cGonzagoSubsystem {
+public:
     virtual int  AddRef();                             // +0x00 (slot 1)
     virtual int  Release();                            // +0x04 (slot 2)
     virtual ~cSPSpaceGfx();                            // 0x01037030
-
-    // cGonzagoSubsystem base data (vptr + 0x18 bytes of base state).
-    uint8_t mBaseData[0x18];                           // +0x04
 
     void SetEffectEnabled(char enable);                // 0x01036830
     void UpdateSpaceColor(float x, float y, float z);  // 0x01036940
     void SetEffectTransform(Vec3 position);            // 0x01036d30
     void ShutdownForGame();                            // 0x010372b0
     void AllianceGraphCreate();                        // 0x01037700
+    void AllianceGraphSetVisible(int flag);            // 0x010367e0
 
     // AutoRefCount<EA::Swarm::cIVisualEffect> galaxy effects
     void* mpGalaxyCrossfadeEffect;                     // +0x1c
@@ -199,9 +220,12 @@ void* GetResourceManager();                            // 0x0067dcd0  EA::Resour
 void* RBTreeIncrement(void* pNode);                    // 0x00921580
 void* operator_delete_array(void* p);                  // 0x00f47380
 void Matrix3Assign(Matrix3& dst, const void* src);     // 0x0041cb40
-float FUN_01036610(uint32_t param);                    // 0x01036610
+float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
-void  TimerOwnerDtor(void* p);                         // 0x00af1430  ?Dtor@TimerOwner
+class cGonzagoTimer {
+public:
+    void __thiscall Destroy();                         // 0x00af1430  ?Dtor@TimerOwner
+};
 void  FUN_007c3ba0(void* p);                           // 0x007c3ba0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
 void  FUN_007c46f0(void* a, void* b);                  // 0x007c46f0
@@ -441,10 +465,6 @@ extern const Matrix3 kIdentityMatrix;  // 0x016df384
 extern float gSpaceFadeDelay;           // 0x0149996c
 extern const void* gImpostorTimer;      // 0x015b77b4
 extern const void* gSpaceGfxTimerId;    // 0x016df344
-class cGonzagoSubsystem {
-public:
-    void Construct();                                           // 0x00b5b960
-};
 class cSpaceTimerOwner {
 public:
     void AddTimer(const void* pTimerId, const void* pEventId,
@@ -1030,32 +1050,34 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
 // @ 0x01036830
 void cSPSpaceGfx::SetEffectEnabled(char enable)
 {
-    if (enable == 0) {
+    if (enable != 0) {
+        ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyEffectsWorld)->Stop(0);
+        ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyScreenEffect)->Start(1);
+        ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyBackgroundGalaxies)->Start(0);
+        cIVisualEffectBig* pCrossfade = (cIVisualEffectBig*)mpGalaxyCrossfadeEffect;
+        if (pCrossfade != 0)
+            pCrossfade->_v30(0);
+
+        Transform xform;
+        xform.mFlags = 0;
+        xform.mnChangeCount = 0;
+        xform.mPosition.x = kGalaxyOffsetA;
+        xform.mPosition.y = kGalaxyOffsetB;
+        xform.mPosition.z = kGalaxyOffsetC;
+        xform.mfScale = kOne;
+        ((Matrix3Ctor_s0103_6830*)&xform.mOrientation)->FUN_0041cb40(&kIdentityMatrix);
+
+        Vec3* pPos = ((PositionOwner_s0103_6830*)FUN_01021230())->FUN_00c8b360();
+        xform.mPosition = *pPos;
+        xform.mFlags |= 4;
+        xform.mnChangeCount++;
+        ((EA::Swarm::cIVisualEffect_s0103_6830*)mpPlanetBackgroundDustEffect)->SetTransform(xform);
+    } else {
         ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyEffectsWorld)->Stop(2);
-        if (mpGalaxyCrossfadeEffect != 0)
-            ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyCrossfadeEffect)->Stop(1);
-        return;
+        cIVisualEffectBig* pCrossfade = (cIVisualEffectBig*)mpGalaxyCrossfadeEffect;
+        if (pCrossfade != 0)
+            return pCrossfade->_v30(1);
     }
-    ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyEffectsWorld)->Stop(0);
-    ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyScreenEffect)->Start(1);
-    ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyBackgroundGalaxies)->Start(0);
-    if (mpGalaxyCrossfadeEffect != 0)
-        ((EA::Swarm::cIVisualEffect_s0103_6830*)mpGalaxyCrossfadeEffect)->Start(0);
-
-    Transform xform;
-    xform.mFlags = 0;
-    xform.mnChangeCount = 0;
-    xform.mPosition.x = kGalaxyOffsetA;
-    xform.mPosition.y = kGalaxyOffsetB;
-    xform.mPosition.z = kGalaxyOffsetC;
-    xform.mfScale = kOne;
-    Matrix3Assign(xform.mOrientation, &kIdentityMatrix);
-
-    void* pOwner = FUN_01021230();    Vec3* pPos = FUN_00c8b360(pOwner);
-    xform.mPosition = *pPos;
-    xform.mFlags |= 4;
-    xform.mnChangeCount++;
-    ((EA::Swarm::cIVisualEffect_s0103_6830*)mpPlanetBackgroundDustEffect)->SetTransform(xform);
 }
 
 // @ 0x01036940
@@ -1112,15 +1134,15 @@ void FUN_01036af0()
 
     if (!((cEffectByName*)pGfx->mpEffectB8)->_v10b()) {
         if (pGfx->mpEffectB8 != 0) {
-            void* p = pGfx->mpEffectB8;
+            cEffectByName* pB8 = (cEffectByName*)pGfx->mpEffectB8;
             pGfx->mpEffectB8 = 0;
-            ((cEffectByName*)p)->_v04release();
+            pB8->_v04release();
         }
         pGfx->mpEffectBC = 0;
         if (pGfx->mpEffectC0 != 0) {
-            void* p = pGfx->mpEffectC0;
+            cEffectByName* pC0 = (cEffectByName*)pGfx->mpEffectC0;
             pGfx->mpEffectC0 = 0;
-            ((cEffectByName*)p)->_v04release();
+            pC0->_v04release();
         }
         return;
     }
@@ -1132,7 +1154,7 @@ void FUN_01036af0()
     xform.mPosition.y = kGalaxyOffsetB;
     xform.mPosition.z = kGalaxyOffsetC;
     xform.mfScale = kOne;
-    Matrix3Assign(xform.mOrientation, &kIdentityMatrix);
+    ((Matrix3Ctor_s0103_6830*)&xform.mOrientation)->FUN_0041cb40(&kIdentityMatrix);
 
     Vec3* pPos = ((cEffectByKey*)pGfx->mpEffectBC)->GetPosition();
     xform.mPosition = *pPos;
@@ -1141,9 +1163,9 @@ void FUN_01036af0()
     ((cEffectByName*)pGfx->mpEffectB8)->ApplyByName(&xform);
 
     void* pC0 = pGfx->mpEffectC0;
-    void* pB8 = pGfx->mpEffectB8;
-    Vec3* pPos2 = ((cEffect34*)((cEffectC0*)pC0)->mp34)->GetPosition(1);
-    ((cEffectByName*)pB8)->SetEffectIndexed(9, pPos2);
+    cEffectByName* pB8 = (cEffectByName*)pGfx->mpEffectB8;
+    Vec3* pPos2 = ((cEffect34*)&((cEffectC0*)pC0)->mp34)->GetPosition(1);
+    pB8->SetEffectIndexed(9, pPos2);
 }
 
 // @ 0x01036c20
@@ -1337,16 +1359,17 @@ void ColonyMap::DoNukeSubtree(RBNode* pNode)
 // @ 0x01037030
 cSPSpaceGfx::~cSPSpaceGfx()
 {
+    _ReadWriteBarrier();
     if (mp13c != 0)
         ((cEffectByName*)mp13c)->_v04release();
-    TimerOwnerDtor(mTimerC8);
+    ((cGonzagoTimer*)mTimerC8)->Destroy();
     if (mpEffectC4 != 0) ((cEffectByName*)mpEffectC4)->_v04release();
     if (mpEffectC0 != 0) ((cEffectByName*)mpEffectC0)->_v04release();
     if (mpEffectB8 != 0) ((cEffectByName*)mpEffectB8)->_v04release();
     if (mpMoneyEffectUFO != 0) ((cEffectByName*)mpMoneyEffectUFO)->_v04release();
     if (mpMoneyEffectPlanet != 0) ((cEffectByName*)mpMoneyEffectPlanet)->_v04release();
     if (mpGalaxyEffectsWorld != 0) ((cEffectByName*)mpGalaxyEffectsWorld)->_v04release();
-    if (mpGalaxyEffectsWorld != 0) ((cEffectByName*)mpGalaxyEffectsWorld)->_v04release();
+    if (mpEffectA8 != 0) ((cEffectByName*)mpEffectA8)->_v04release();
     if (mpSolarBackgroundRenderer != 0) ((cEffectByName*)mpSolarBackgroundRenderer)->_v04release();
     if (mpSolarBackgroundEffectsWorld != 0) ((cEffectByName*)mpSolarBackgroundEffectsWorld)->_v04release();
     if (mpPtolemaicEffectsRenderer != 0) ((cEffectByName*)mpPtolemaicEffectsRenderer)->_v04release();
@@ -1365,8 +1388,8 @@ cSPSpaceGfx::~cSPSpaceGfx()
     if (mpSolarScreenEffect != 0) ((cEffectByName*)mpSolarScreenEffect)->_v04release();
     if (mpSkyboxEffect != 0) ((cEffectByName*)mpSkyboxEffect)->_v04release();
     if (mpLavaPlanetScreenEffect != 0) ((cEffectByName*)mpLavaPlanetScreenEffect)->_v04release();
-    if (mpPlanetScreenEffect != 0) ((cEffectByName*)mpPlanetScreenEffect)->_v04release();
-    mColonyModelMap.DoNukeSubtree((RBNode*)mColonyModelMap.mpRoot);
+    ColonyMap* pMap = &mColonyModelMap;
+    pMap->DoNukeSubtree((RBNode*)pMap->mpRoot);
     if (mpSporepediaPlotPathEffect != 0) ((cEffectByName*)mpSporepediaPlotPathEffect)->_v04release();
     if (mpTravelLineEffect != 0) ((cEffectByName*)mpTravelLineEffect)->_v04release();
     if (mpGalaxyBackgroundGalaxies != 0) ((cEffectByName*)mpGalaxyBackgroundGalaxies)->_v04release();
@@ -1374,6 +1397,7 @@ cSPSpaceGfx::~cSPSpaceGfx()
     if (mpGalaxyScreenEffect != 0) ((cEffectByName*)mpGalaxyScreenEffect)->_v04release();
     if (mpGalaxyEffect != 0) ((cEffectByName*)mpGalaxyEffect)->_v04release();
     if (mpGalaxyCrossfadeEffect != 0) ((cEffectByName*)mpGalaxyCrossfadeEffect)->_v04release();
+    ((cGonzagoSubsystem*)this)->Destroy();
 }
 
 // @ 0x010372b0
@@ -1573,25 +1597,23 @@ void cSPSpaceGfx::AllianceGraphCreate()
 // @ 0x01037760
 void AllianceGraphUpdate(uint32_t param)
 {
-    float t = FUN_01036610(param);
+    float t = FUN_01036610();
     if (t <= 0.0f) {
-        FUN_010367e0(GetSpaceGfx(), 0);
+        ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphSetVisible(0);
         return;
     }
-    FUN_010367e0(GetSpaceGfx(), 1);
-    cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
-    if (pGfx->mbColonyMapIsDirty)
-        pGfx->AllianceGraphCreate();
+    ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphSetVisible(1);
+    if (((cSPSpaceGfx*)GetSpaceGfx())->mbColonyMapIsDirty)
+        ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphCreate();
 
-    RBNode* pNode = (RBNode*)((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpBegin;
-    RBNode* pHead = (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead;
-    if (pNode == pHead)
+    ColonyMap* pMap = &((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap;
+    RBNode* pNode = (RBNode*)pMap->mpBegin;
+    if (pNode == (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead)
         return;
     do {
         ((cModelNodeValue*)pNode->mpValue)->mf58 = t;
         pNode = (RBNode*)RBTreeIncrement(pNode);
-        pHead = (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead;
-    } while (pNode != pHead);
+    } while (pNode != (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead);
 }
 
 // 0x010377f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s010377f0/s010377f0_lifted.cpp

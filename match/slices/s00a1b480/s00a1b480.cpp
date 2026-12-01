@@ -1,6 +1,7 @@
 // Slice s00a1b480 -- EA::Audio::Sound lifecycle (StartEmitter, Init, Start, Stop,
 // Pause, emitter teardown, distance/gain update) plus the LerpF helper.
 // Object file: SPAudio/AudioSound.obj.  Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+#include <intrin.h>
 #include "types.h"
 #include <math.h>
 
@@ -475,11 +476,13 @@ bool Sound::ShutdownImpl()
     void* sys = GetSystemAT();
     if (sys != 0) {
         if (mFlags & 8) {
+            _ReadWriteBarrier();
             mFlags &= ~8u;
             ((void(__thiscall*)(void*, Sound*))VTSLOT(sys, 0x74))(sys, this);
         }
         ((void(__thiscall*)(void*, void*))VTSLOT(sys, 0x114))(sys, (char*)this + 4);
         if (mFlags & 0x2000) {
+            _ReadWriteBarrier();
             mFlags &= ~0x2000u;
             ((void(__thiscall*)(void*, Sound*))VTSLOT(sys, 0x168))(sys, this);
         }
@@ -490,6 +493,7 @@ bool Sound::ShutdownImpl()
         ((void(__thiscall*)(void*, u32, u32, int, int, int))VTSLOT(sys, 0x128))(sys, 0x3a129ee, mInstanceId, 0, 0, 0);
 
     if (mFlags & 0x10) {
+        _ReadWriteBarrier();
         mFlags &= ~0x10u;
         ((void(__thiscall*)(Sound*))VTSLOT(this, 4))(this);
     }

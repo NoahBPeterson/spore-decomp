@@ -141,27 +141,27 @@ extern "C" int __fastcall FUN_0099d060(uint32_t* self)
 // across keys.  Returns the AND-reduced pair through `out`, or a match code.
 extern "C" int __cdecl FUN_0099d0b0(uint32_t* owner, uint32_t* keys, uint32_t count, uint32_t* out)
 {
-    if (owner == 0 || keys == 0 || count == 0) {
+    if (owner == 0 || keys == 0 || count == 0)
         return -1;
-    }
 
     uint32_t accLo = 0xffffffff;
     uint32_t accHi = 0xffffffff;
-    uint8_t  anyFlag = 0;
+    uint32_t anyFlag = 0;
     uint32_t i = 0;
 
-    for (;;) {
+    while (i < count) {
+        uint32_t keyLo = keys[i * 2];
+        uint32_t keyHi = keys[i * 2 + 1];
         uint32_t orLo = 0;
         uint32_t orHi = 0;
-        int n = (int)((F(owner, 0x20) - F(owner, 0x1c)) >> 4);
+
+        uint32_t n = (F(owner, 0x20) - F(owner, 0x1c)) >> 4;
         if (n != 0) {
             uint8_t* p = *(uint8_t**)((uint8_t*)owner + 0x1c);
             do {
-                if (B(p, 0xb) != 0) {
+                if (B(p, 0xb) != 0)
                     anyFlag = 1;
-                }
-                if ((uint32_t)B(p, 0xc) == keys[i * 2]
-                    && (uint32_t)B(p, 0xb) == keys[i * 2 + 1]) {
+                if ((uint32_t)B(p, 0xc) == keyLo && (uint32_t)B(p, 0xb) == keyHi) {
                     orLo |= F(p, 0);
                     orHi |= F(p, 4);
                 }
@@ -179,8 +179,7 @@ extern "C" int __cdecl FUN_0099d0b0(uint32_t* owner, uint32_t* keys, uint32_t co
             }
             return (int)anyFlag - 3;
         }
-
-        if (++i >= count) break;
+        i++;
     }
 
     if (out != 0) {

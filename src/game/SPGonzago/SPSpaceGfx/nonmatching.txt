@@ -1,11 +1,8 @@
 # va  diff-bytes  reason
-01036830 186 codegen/register-allocation + control-flow order mismatch (258 vs 259)
 01036940 296 codegen mismatch (384 vs 420)
-01036af0 232 codegen mismatch (300 vs 291) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#3 esp, call#4 esp]
+01036af0  232 regalloc: retail materialises the null pointer once in edi (xor edi,edi after the GetSpaceGfx call) and then uses it for every `cmp ecx,edi`, `mov [esi+0xb8],edi` / `[esi+0xbc],edi` / `[esi+0xc0],edi`, while cl 15.00 folds the same null to `test ecx,ecx` and immediate stores (`mov dword [esi+0xb8],0`), which is 5 bytes longer overall (296 vs 291) and also drops the `push edi`/`pop edi` pair; the rest of the function (GetSpaceGfx 0x00b8a630, the vtable tests, the 0x38-byte Transform build, the 0x0041cb40 matrix ctor, GetPosition/ApplyByName/SetEffectIndexed) matches instruction for instruction.  Lever tried: `void* pNull = 0;` and pointer locals for the three fields - cl always constant-folds them.  prove.py: UNKNOWN (angr/unicorn/DDEC not installed; the 2026-11-13 REFUTED row was the older 300-byte source).
 01036c20 198 codegen mismatch (270 vs 265)
 01036d30 170 codegen mismatch (227 vs 220) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#2 esp, ret#3 esp]
 01036e20 286 codegen/register-allocation mismatch (378 vs 414)
-01037030 546 codegen mismatch (568 vs 563)
 010372b0 130 codegen/loop-structure mismatch (1075 vs 1091)
-01037760 94 codegen mismatch (139 vs 136)
 010378f0 169 cSPSpaceGfx::cSPSpaceGfx: same constructor (base ctor 0x00b5b960, the vptrs 0x01499908/0x01499900, the +0x1c..+0x38 zero block, the +0x40 intrusive link with both +0x40/+0x44 pointing at itself, +0x50, the +0x58/+0x59 bytes, +0x5c = 1, the +0x60..+0xc0 zero block, +0xc4 = 0, the timer-owner ctor 0x00af14b0 at +0xc8, byte +0x100 and dword +0x13c), but the zero stores are grouped differently and the body is 238 vs 249 bytes. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-, equiv FAIL (5/5 valid inputs mismatched, first at memory pool 0x400100c8)

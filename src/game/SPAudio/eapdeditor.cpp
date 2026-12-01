@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <stdio.h>
+#include <intrin.h>
 
 // ---- items of slice s00a4c300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -953,10 +954,24 @@ void canvas_connect(t_glist* x, float fwhoout, float foutno, float fwhoin, float
     t_object* objsink = pd_checkobject(sink);
     if (!objsink) return;
     // if object creation failed, make dummy inlets or outlets as needed
-    if (src->g_pd == gpTextClass && (objsrc->te_type & 3) == 1)
-        while ((int)foutno >= obj_noutlets(objsrc)) outlet_new(objsrc, gEmptySymbol);
-    if (sink->g_pd == gpTextClass && (objsink->te_type & 3) == 1)
-        while ((int)finno >= obj_ninlets(objsink)) inlet_new(objsink, objsink, gEmptySymbol, gEmptySymbol);
+    if (src->g_pd == gpTextClass && (objsrc->te_type & 3) == 1) {
+        int nOut = obj_noutlets(objsrc);
+        int nFout = (int)foutno;
+        _ReadWriteBarrier();
+        while (nFout >= nOut) {
+            outlet_new(objsrc, gEmptySymbol);
+            nOut = obj_noutlets(objsrc);
+        }
+    }
+    if (sink->g_pd == gpTextClass && (objsink->te_type & 3) == 1) {
+        int nIn = obj_ninlets(objsink);
+        int nFin = (int)finno;
+        _ReadWriteBarrier();
+        while (nFin >= nIn) {
+            inlet_new(objsink, objsink, gEmptySymbol, gEmptySymbol);
+            nIn = obj_ninlets(objsink);
+        }
+    }
     void* oc = obj_connect(objsrc, (int)foutno, objsink, (int)finno);
     if (oc && glist_isvisible(x)) {
         sys_gui(".x%lx.c create line %d %d %d %d -width %d -tags l%lx\n", glist_getcanvas(x), 0, 0, 0, 0, 1, oc);
