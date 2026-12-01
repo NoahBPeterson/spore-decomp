@@ -44,7 +44,6 @@ extern "C" char g_15b4568[];
 int32_t     __cdecl GetUniverseContext();                  // 0x01021080
 void*       __cdecl GetActivePlanet();                     // 0x01021260
 void*       __cdecl SpaceGameGet();                        // 0x01002bd0
-void        __cdecl FUN_00aea5d0(void** ppEnd, const void* pValue);  // 0x00aea5d0 eastl vector grow
 struct tRBNode;
 tRBNode*    __cdecl RBTreeIncrement(tRBNode* pNode);       // 0x00921580
 struct tRBNode {                        // eastl::rbtree_node_base
@@ -114,6 +113,7 @@ public:
     cBadgeEntry** mpCapacity;           // +0x08
     uint32_t      mPad0c;               // +0x0c
     uint32_t      mPad10;               // +0x10
+    void grow(cBadgeEntry** ppEnd, const class tBadgeRef* pValue);   // 0x00aea5d0
     void push_back(const class tBadgeRef& r);                        // inline in the original
 };
 class tBadgeRef {
@@ -121,8 +121,8 @@ public:
     cBadgeEntry* mpObject;              // +0x00
     explicit tBadgeRef(cBadgeEntry* pObject) : mpObject(pObject)
     {
-        if (mpObject != 0)
-            mpObject->AddRef();
+        if (pObject != 0)
+            pObject->AddRef();
     }
     tBadgeRef(const tBadgeRef& r) : mpObject(r.mpObject)
     {
@@ -138,13 +138,15 @@ public:
 void tBadgeVec::push_back(const tBadgeRef& r)
 {
     if (mpEnd < mpCapacity) {
-        cBadgeEntry* pObject = r.mpObject;
-        *mpEnd++ = pObject;
-        if (pObject != 0)
-            pObject->AddRef();
-    } else {
-        FUN_00aea5d0((void**)mpEnd, &r);
+        cBadgeEntry** pSlot = mpEnd;
+        ++mpEnd;
+        if (pSlot) {
+            *pSlot = r.mpObject;
+            r.mpObject->AddRef();
+        }
+        return;
     }
+    grow(mpEnd, &r);
 }
 // ---- items of slice s00fe3b10 end
 
@@ -555,7 +557,7 @@ struct VtableHolder {
 
 // ---- items of slice s00fef140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b8de30();
-extern "C" void* __cdecl FUN_00401090(void*, void*);
+extern "C" void* __stdcall FUN_00401090(void*, void*);
 #pragma warning(disable : 4100)
 typedef unsigned char u8;
 struct cReqElem;
@@ -1188,6 +1190,8 @@ void* CBr::f7b80()
         obj = ((Fns*)mem)->g5a9080();
         if (obj != 0)
             ((NewObj*)obj)->n04();
+    } else {
+        obj = 0;
     }
 
     unsigned* e = (unsigned*)((Fns*)FUN_01021300())->c30f90();
@@ -1500,9 +1504,15 @@ static NOINLINE float* Brush_f86d0(Brush_s00fe_8630* self, float angle, float* o
     float sa = sinf(angle);
     float a = t * ca;
     float b = t * sa;
-    out[0] = (self->f50 * b + self->f44 * a) - self->f5c;
-    out[1] = (self->f54 * b + self->f48 * a) - self->f60;
-    out[2] = (self->f58 * b + self->f4c * a) - self->f64;
+    float x = self->f44 * a;
+    float y = self->f48 * a;
+    float z = self->f4c * a;
+    float u = self->f50 * b;
+    float v = self->f54 * b;
+    float w = self->f58 * b;
+    out[0] = u + x - self->f5c;
+    out[1] = v + y - self->f60;
+    out[2] = w + z - self->f64;
     return out;
 }
 
@@ -1674,13 +1684,13 @@ void FUN_00fefec0(void** vec)
         if (sp == 0 || *(u8*)((u8*)sp + 0x388) == 0) {
             ++i;
         } else {
-            u8* base = (u8*)vec[0];
-            IVt0* cur = *(IVt0**)(base + off);
+            u8* pEl = (u8*)vec[0] + off;
+            IVt0* cur = *(IVt0**)pEl;
             IVt0* last = *(IVt0**)((u8*)vec[1] - 4);
             if (last != cur) {
                 if (last != 0)
                     last->slot0();
-                *(IVt0**)(base + off) = last;
+                *(IVt0**)pEl = last;
                 if (cur != 0)
                     cur->slot1();
             }
