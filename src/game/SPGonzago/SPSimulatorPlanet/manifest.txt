@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ??1cSPSimPlanetHighLOD_s00ff_8460@@QAE@XZ  00ff8780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff9070@@YAXXZ  00ff9070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6a00@@YAXPAI0@Z  00ff6a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff84f0@@YAXHH@Z  00ff84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
