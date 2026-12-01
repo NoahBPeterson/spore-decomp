@@ -116,7 +116,7 @@ struct PopupWinCtor {
   char b0, b1, b2, b3, b4, b5;
   char pad2[2];
   int d0;        // 0x8c8
-  void Ctor();
+  PopupWinCtor* Ctor();
 };
 struct PopupWinDetach {
   char pad00[0x894];
@@ -390,15 +390,24 @@ void cSPUIPopupMenuScrollButton::OnFocusAcquired(int a, int b)
 }
 
 // @ 0x0081b000
-void PopupWinCtor::Ctor()
+PopupWinCtor* PopupWinCtor::Ctor()
 {
+  ((PopupButtonBase*)this)->Construct();
+  float zf = 0.f;
   *(void**)this = (void*)&Mark1;
   *(void**)((char*)this + 4) = (void*)&Mark2;
   *(void**)((char*)this + 0x20c) = (void*)&Mark3;
   for (int i = 0; i < 12; i++) z[i] = 0;
-  f0 = 0.f; f1 = 0.f;
-  b0 = b1 = b2 = b3 = b4 = b5 = 0;
+  b0 = 0;
+  b1 = 0;
+  b2 = 0;
+  b3 = 0;
+  b4 = 0;
+  b5 = 0;
   d0 = 0;
+  f0 = zf;
+  f1 = zf;
+  return this;
 }
 
 static void ReleaseRef(void* p)
@@ -441,13 +450,13 @@ bool cSPUIPopupMenuWin::MeasureItemHeight(int skip, float* out)
 {
   if (skip != 0) return false;
   void* self = (char*)this + 4;
-  struct __declspec(align(64)) Al { int v; };
-  Al dummy_; dummy_.v = 0;
+  void* it;
+  void* end;
   float cur[2];
   cur[0] = 0.f; cur[1] = 0.f;
   float maxW = 0.f, maxH = 0.f;
-  void* it;
-  void* end;
+  struct __declspec(align(64)) Al { int v; };
+  Al dummy_; dummy_.v = 0;
   ((void (__thiscall*)(void*, void*))VTSLOT(self, 0xcc))(self, &it);
   ((void (__thiscall*)(void*, void*))VTSLOT(self, 0xd0))(self, &end);
   while (it != end) {
@@ -493,9 +502,8 @@ bool cSPUIPopupMenuWin::MeasureItemHeight(int skip, float* out)
     ((void (__thiscall*)(void*, float*, int, int))VTSLOT(sub, 0x18))(sub, tmp, 0, 0);
   out[0] = MaxRef(out[0], tmp[0]);
   out[1] = MaxRef(out[1], tmp[1]);
-  float k = 14.0f;
-  out[0] = MaxRef(out[0], k);
-  out[1] = MaxRef(out[1], k);
+  out[0] = MaxRef(out[0], 14.0f);
+  out[1] = MaxRef(out[1], 14.0f);
   return true;
 }
 

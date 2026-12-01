@@ -424,7 +424,7 @@ struct PropDesc {
     uint        f10;     // +0x10  (uninitialised in the original)
     uint        f14;     // +0x14  (uninitialised in the original)
     void*       f18;     // +0x18
-    void*       f1c;     // +0x1c
+    void        (*f1c)(); // +0x1c  init hook (0x00ff3cf0 for mbHasAddedItem)
     void*       f20;     // +0x20
     void*       f24;     // +0x24
     void*       f28;     // +0x28
@@ -724,6 +724,7 @@ u8 cSPPlayerInventory::func7Ch(u32 idx, u32 a, u32 b)
 {
     cInvItem* it = mInventoryItems.mBegin[idx];
     if (it != 0) it->v04();
+    cMsgServer* ms = (cMsgServer*)SP_MessageServer();
     u8 r = cSpaceInvBase::TakeFromInventory(idx, a, b);
     if (r != 0) {
         void* id = it->v18();
@@ -1238,7 +1239,7 @@ void PropTableInit_99700()
     g_props_99700[5] = d;
 
     d.name = "mbHasAddedItem"; d.hash = 0x68398c2u;
-    d.f18 = 0; d.f1c = (void*)(void (*)())&FUN_00ff3cf0;
+    d.f18 = 0; d.f1c = &FUN_00ff3cf0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00ac8750;
     d.f28 = (void*)&FUN_00ac8780; d.f2c = (void*)&FUN_00693090;
     d.f30 = (void*)&FUN_00694fa0; d.f34 = (void*)&FUN_00b1fbf0;

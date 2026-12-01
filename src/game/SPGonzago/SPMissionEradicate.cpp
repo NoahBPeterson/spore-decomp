@@ -127,6 +127,7 @@ struct PtrVec {
   void** mpEnd;             // +0x04
   void** mpCap;             // +0x08
   void   FUN_00d01790(int n);   // 0x00d01790
+  void   erase(void** first, void** last);   // 0x00e25bd0 (thiscall, ret 8)
   uint   size() const { return (uint)(mpEnd - mpBegin); }
 };
 struct cProperty {
@@ -252,6 +253,7 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   void  FUN_00c4fa40();                               // 0x00c4fa40
   void  OnAbduction(void* arg);                       // 0x00c4fc00
   void  FUN_00c48e50(void* a);                        // 0x00c48e50
+  void  DestroyHerds();                               // 0x00c504a0
 };
 void* __cdecl  SP_SpaceGameGet();                       // 0x01002bd0
 void* __fastcall GetPlayerTribe(void* gm);              // 0x00bfc5f0
@@ -1174,40 +1176,52 @@ void __fastcall FUN_00c50460(void* ecx_this, void* edx)
     self->Unk471c0();
 }
 
+extern "C" void* __cdecl FUN_00b3d480v();                // 0x00b3d480 SP::CastingManager
+
+struct CreatureBase {
+    void DestroyEffect_00c17350(int effect, int b);      // 0x00c17350
+};
+struct CastingMgr {
+    void ReleaseCreature_00aca360(void* a);              // 0x00aca360
+};
+
+struct Herd {
+    char   mPad00[0x40];      // +0x00..+0x3f
+    PtrVec mAnimals;          // +0x40
+};
+
 // @ 0x00c504a0
-void __fastcall FUN_00c504a0(void* ecx_this, void* edx)
+void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
 {
-    (void)edx;
     FUN_00b3d300();
     int eff;
-    if (ld32(ecx_this, 0x180)) {
-        int local = 0;
-        FUN_006a1250((void*)ld32(ecx_this, 0x180), 0x7a2db2dd, &local);
-        eff = local;
+    if (mp180) {
+        Key key = {0, 0, 0};
+        SP_GetPropertyAsKey(mp180, 0x7a2db2dd, &key);
+        eff = key.mA;
     } else {
         eff = -1;
     }
-    int* begin = (int*)*(int*)((char*)ecx_this + 0x220);
-    int* end = (int*)*(int*)((char*)ecx_this + 0x224);
-    if (begin != end) {
-        do {
-            int sub = *begin;
-            int n = (int)((*(int*)(sub + 0x44) - *(int*)(sub + 0x40)) >> 2);
-            int j = 0;
-            if (n > 0) {
-                do {
-                    void* a = *(void**)(*(int*)(sub + 0x40) + j * 4);
-                    if (a && FUN_00c03180(a) == ld32(ecx_this, 0x204)) {
-                        FUN_00c17350d(a, eff + 1);
-                        FUN_00aca360(FUN_00b3d480d(a));
-                    }
-                    j++;
-                } while (j < n);
+    PtrVec& herds = mVec220;
+    void** it = mVec220.mpBegin;
+    void** end = mVec220.mpEnd;
+    while (it != end) {
+        Herd* herd = (Herd*)*it;
+        PtrVec& animals = herd->mAnimals;
+        int n = (int)(animals.mpEnd - animals.mpBegin);
+        for (int j = 0; j < n; ++j) {
+            void* a = animals.mpBegin[j];
+            if (a) {
+                uint32_t political = mPoliticalID;
+                if (FUN_00c03180b(a) == political) {
+                    ((CreatureBase*)a)->DestroyEffect_00c17350(eff, 1);
+                    ((CastingMgr*)FUN_00b3d480v())->ReleaseCreature_00aca360(a);
+                }
             }
-            begin++;
-        } while (begin != end);
+        }
+        ++it;
     }
-    FUN_00e25bd0((void*)*(int*)((char*)ecx_this + 0x220), (void*)*(int*)((char*)ecx_this + 0x224));
+    herds.erase(herds.mpBegin, herds.mpEnd);
 }
 
 // @ 0x00c505a0
