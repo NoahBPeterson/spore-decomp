@@ -737,7 +737,17 @@ struct VecWStr { void* b; void* e; void* c;
     void push_back(const void* p);          // 0x0553f10
 };
 struct VecU32 { uint32_t* b; uint32_t* e; uint32_t* c;
-    void DoIns(uint32_t* pos, const uint32_t* val); // 0x04558a0
+    uint32_t* p_x();
+    void DoIns(uint32_t* pos, const uint32_t& val); // 0x04558a0
+    void Add(const uint32_t* v) {
+        uint32_t* p = e;
+        if (p < c) {
+            e = p + 1;
+            if (p) *p = *v;
+        } else {
+            DoIns(p, *v);
+        }
+    }
 };
 // ---- items of slice s006870a0 end
 
@@ -1201,11 +1211,13 @@ struct S8_s0068_2f40 {
     void Init(int n);                           // 0x0475ab0
     __forceinline S8_s0068_2f40(const S8_s0068_2f40& x) {
         mpBegin = 0; mpEnd = 0; mpCap = 0;
-        char* xEnd = x.mpEnd; char* xBegin = x.mpBegin;
+        char* xEnd = x.mpEnd;
+        char* xBegin = x.mpBegin;
         int n = xEnd - xBegin;
-        Init(n + 1);
-        MemcpyT(mpBegin, xBegin, (uint32_t)n);
-        mpEnd = mpBegin - xBegin + xEnd;
+        this->Init(n + 1);
+        char* p = this->mpBegin;
+        MemcpyT(p, xBegin, (uint32_t)n);
+        mpEnd = p - xBegin + xEnd;
         *mpEnd = 0;
     }
     ~S8_s0068_2f40() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
@@ -2515,22 +2527,21 @@ extern "C" void Thunk_687a00(int n, uint32_t* base)
 // @ 0x00687a20
 extern "C" void Iterate2(VecWStr* v0, VecU32* v1)
 {
-    if (g_count >= 0) {
-        for (int i = 0; i <= g_count; ++i) {
-            char* e = g_array + i * 0x28;
-            if (e[0] != 0 && *(int*)(e + 4) != 0 &&
-                *(int*)(e + 0x18) != *(int*)(e + 0x1c)) {
-                v0->push_back(e + 0x18);
-                uint32_t val = *(uint32_t*)(e + 4);
-                uint32_t* p = v1->e;
-                if (p < v1->c) {
-                    v1->e = p + 1;
-                    if (p) *p = val;
-                } else {
-                    v1->DoIns(p, &val);
-                }
+    uint32_t off = 0;
+    for (int i = 0; i <= g_count; ++i) {
+        char* e = g_array + off;
+        uint32_t* p = v1->e;
+        if (e[0] != 0 && *(int*)(e + 4) != 0 &&
+            *(int*)(e + 0x18) != *(int*)(e + 0x1c)) {
+            v0->push_back(e + 0x18);
+            if (p < v1->c) {
+                v1->e = p + 1;
+                if (p) *p = *(uint32_t*)(e + 4);
+            } else {
+                v1->DoIns(p, *(const uint32_t*)(e + 4));
             }
         }
+        off += 0x28;
     }
 }
 
@@ -2816,27 +2827,33 @@ CoderObj::~CoderObj()
 }
 
 // @ 0x0068dd10
+struct RBKeyPair_y {
+    u32 key;
+    u32 value;
+};
+struct RBInsResult_y {
+    void* node;
+    u8 found;
+    u8 pad[3];
+};
+inline void CitizenLookup(void* self, RBInsResult_y* r, const RBKeyPair_y* pair)
+{
+    volatile u8 flag = 0;
+    ((void(__thiscall*)(void*, RBInsResult_y*, const RBKeyPair_y*, u8))Sub68dc00)(self, r, pair, flag);
+}
 void Citizen::Init(void* param_2, void* param_3, u32 param_4)
 {
     u32* out = (u32*)param_2;
+    RBInsResult_y mInsertResult;   // +8 in retail's frame
     out[1] = (u32)param_3;
     if ((param_4 & 0xc0000000) == 0x40000000)
         out[2] = param_4;
     else
         out[2] = 0x40010000;
-    struct RBKeyPair {
-        u32 key;
-        u32 value;
-    } key = { (param_4 >> 0x10) & 0xff, f04 };
-    struct RBLookupResult {
-        void* p;
-        u8 found;
-        u8 pad[3];
-    } l8;
-    ((void(__thiscall*)(void*, void*, void*, void*))Sub68dc00)((char*)this + 8, &l8, &key,
-        (void*)((uintptr_t)out & ~(uintptr_t)0xff));
-    SetNode* node = (SetNode*)l8.p;
-    if (!l8.found)
+    RBKeyPair_y pair = { (param_4 >> 0x10) & 0xff, ((int*)this)[1] };
+    CitizenLookup((char*)this + 8, &mInsertResult, &pair);
+    SetNode* node = (SetNode*)mInsertResult.node;
+    if (!mInsertResult.found)
         node->mVal += 1;
     *out = node->mVal;
     void* mgr = GetResourceManager();
@@ -3454,19 +3471,25 @@ char Coder_s0068_e670::Begin(char external)
     f55 = external;
     if (external) {
         f56 = 0;
-        if (mState != 1) return 0;
-        if (mData.mpBegin == mData.mpEnd) return 0;
-        mState = 2;
-        mStream.resize(8);
-        ((u32*)mStream.mpBegin)[0] = ((u32*)gMagicB)[0];
-        ((u32*)mStream.mpBegin)[1] = ((u32*)gMagicB)[1];
-        f56 = 1;
-        return 1;
+        if (mState == 1 && mData.mpBegin != mData.mpEnd) {
+            mState = 2;
+            u32* d = (u32*)mStream.mpBegin;
+            const u32* s = (const u32*)gMagicB;
+            mStream.resize(8);
+            d = (u32*)mStream.mpBegin;
+            s = (const u32*)gMagicB;
+            d[0] = s[0];
+            d[1] = s[1];
+            f56 = 1;
+            return 1;
+        }
+        return 0;
     }
     mStream.clear();
     if (mState != 1) return 0;
     if (mData.mpBegin == mData.mpEnd) return 0;
     if ((u32)(mData.mpEnd - mData.mpBegin) != f40) return 0;
+
     InitMask();
     u32 local[2];
     local[0] = 0x02450d16;

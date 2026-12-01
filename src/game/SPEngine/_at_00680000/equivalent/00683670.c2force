@@ -1,0 +1,2 @@
+# 0x00683670: c2's choices that make cl 15.00 build retail's bytes from _at_00680000.cpp (tools/c2force/c2force.py)
+reg ??0ObjY_s0068_2f40@@QAE@ABU0@@Z n ebx
