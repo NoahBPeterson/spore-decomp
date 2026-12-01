@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "EA/UTFWinControls/IWinButton.h"
 #include "EA/UTFWinControls/IWinText.h"
 #include "EA/UTFWin/IWindow.h"
@@ -22,7 +23,13 @@ extern "C" char g_1441af8[];
 // ---- items of slice s00969e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_011e0744(void*, const void*, int);            // 0x11e0744  vector<bool> DoInsertValue
 extern "C" void  __cdecl FUN_0093c950(const char*, int, int, void*, int*, int); // 0x93c950 ConvertEncoding
-extern "C" int   __cdecl IsWideSpace(unsigned short, int);                 // 0xa63a70
+extern int (*IsWideSpace)(unsigned short, int);       // 0xa63a70 (called through its import slot)
+static __forceinline int wcslen_(const unsigned short* s)
+{
+    const unsigned short* e = s;
+    while (*e) e++;
+    return (int)(e - s);
+}
 extern "C" int   __cdecl IsByteSpace(unsigned char);                       // 0xa66e30
 struct Sub {                                   // sub-objects inside ConsoleWindow
     void m_967690();                           // 0x967690
@@ -41,7 +48,7 @@ struct CW {
     void ResetLayout();                        // 0x969ed0
     bool DoMessageProc(int);                   // 0x969f00 (retail returns via al, upper eax preserved)
     int  Scroll(int, int, char, int);          // 0x969f80
-    int  Init();                               // 0x96a670
+    bool Init();                               // 0x96a670 (retail returns via al)
     void LayoutLines();                        // 0x96a790
     void Clear();                              // 0x96ab30
     void Find(int*, void**);                   // 0x96ab90
@@ -53,12 +60,14 @@ struct CW {
 };
 extern "C" void* __cdecl FUN_009512c0_s0096_9e30();                                   // 0x9512c0
 struct CWBaseWindow {                          // the Window base at CW+0
-    char Initialize();                         // 0xb1fbf0  Window::Initialize
+    bool Initialize();                         // 0xb1fbf0  Window::Initialize
+    void SetDrawable(void*);                   // vtable +0xd8
 };
 struct CWScrollbar {
     CWScrollbar* Ctor();                       // 0x983790
 };
-struct CWRef {
+struct CWRef {                                 // owning reference to the console scrollbar
+    void*   mPtr;                              // +0x00
     CWRef* operator=(void*);                   // 0xb5f950  AutoRefCount::operator=
 };
 struct CWDrawable {
@@ -219,7 +228,7 @@ struct ConsoleLine {            // the object handed to LayoutLine/Draw
 };
 struct ConsoleWindow_s0096_8da0 {
     bool Shutdown();                        // 0x969b90
-    void LayoutLine(ConsoleLine* line);     // 0x969bf0
+    __declspec(noinline) void LayoutLine(ConsoleLine* line);     // 0x969bf0
     void Draw();                            // 0x969d40
 };
 // ---- items of slice s00968da0 end
@@ -265,6 +274,15 @@ bool ConsoleWindow_s0096_8da0::Shutdown()
 }
 
 // @ 0x00969bf0
+extern float g_13f6d90;
+struct StyleMgrT {
+    void* __thiscall GetStyle(unsigned id, void* base);
+};
+struct LineLayoutT {
+    void __thiscall Clear(int b);
+    void __thiscall Layout(void* text, int len, float x, float y, float w,
+                           float h, void* style, void* ll, int flags);
+};
 void ConsoleWindow_s0096_8da0::LayoutLine(ConsoleLine* line)
 {
     char* s = (char*)this;
@@ -272,36 +290,33 @@ void ConsoleWindow_s0096_8da0::LayoutLine(ConsoleLine* line)
         *(char*)(s + 0x861) = 1;
         return;
     }
+    float w0 = *(float*)(s + 0x90) - *(float*)(s + 0x88);
+    float w1 = *(float*)(s + 0x854) - 3.0f;
     float x = *(float*)(s + 0x84c);
     float y = *(float*)(s + 0x850);
-    float w = (*(float*)(s + 0x90) - *(float*)(s + 0x88)) -
-              (*(float*)(s + 0x854) - 3.0f);
+    float w = w0 - w1;
 
     if (*(char*)(s + 0x868) != 0) {
-        void* p = *(void**)(s + 0x864);
-        void** vt = *(void***)p;
-        void* inner = ((void* (*)(void*))vt[0x10 / 4])(p);
-        void** it = *(void***)inner;
-        float* r = (float*)((void* (*)(void*))it[0x34 / 4])(inner);
+        void* sb = *(void**)(s + 0x864);
+        void* iw = (*(void* (__thiscall**)(void*))((char*)*(void**)sb + 0x10))(sb);
+        float* r = (*(float* (__thiscall**)(void*))((char*)*(void**)iw + 0x34))(iw);
         w = (r[2] - r[0]) + w;
     }
 
     void* mgr = f_GetStyleManager(1);
-    void* style = f_GetStyle(mgr, 0xefe945b2u, 0);
+    void* style = ((StyleMgrT*)mgr)->GetStyle(0xefe945b2u, 0);
     if (!style)
         return;
 
     char* ll = s + 0x788;
-    f_LineLayout_Clear(ll, 1);
-    f_LayoutParagraph_3((char*)line + 0x14, line->mnLen, x, y, w, 100000.0f,
-                        style, ll, 0);
-    float f = (float)*(int*)(s + 0x830);
-    if (*(int*)(s + 0x830) < 0)
-        f += 4294967296.0f;
-    long long v = (long long)(f * (*(float*)(s + 0x828) - *(float*)(s + 0x82c)));
-    line->mnField0c = (int)v;
+    ((LineLayoutT*)ll)->Clear(1);
+    ((LineLayoutT*)(s + 0x258))->Layout((char*)line + 0x14, line->mnLen,
+                                       x, y, w, g_13f6d90, style,
+                                       s + 0x788, 0);
+    float f = (*(float*)(s + 0x828) - *(float*)(s + 0x82c)) *
+              (float)*(unsigned int*)(s + 0x830);
+    line->mnField0c = (int)X87RoundToInt64(f);
 }
-
 // @ 0x00969d40
 void ConsoleWindow_s0096_8da0::Draw()
 {
@@ -545,44 +560,45 @@ void* __cdecl DoFindNode(void* node, void** pkey, uint32_t)
 }
 
 // @ 0x0096a670
-int CW::Init()
+bool CW::Init()
 {
-    if (!((CWBaseWindow*)this)->Initialize())
-        return 0;
-    if (*(char*)((char*)this + 0x868) != 0 &&
-        *(int*)((char*)this + 0x864) == 0) {
-        void* p = FUN_009512d0(0x2d0, 8, "UTFWin/ConsoleWindow/Scrollbar", FUN_009512c0_s0096_9e30());
-        if (p != 0)
-            p = ((CWScrollbar*)p)->Ctor();
-        if (p == 0) {
-            p = 0;
-        } else {
-            p = (char*)p + 0x20c;
+    if (((CWBaseWindow*)this)->Initialize() != 0) {
+        if (*(char*)((char*)this + 0x868) != 0) {
+            void** slot = (void**)((char*)this + 0x864);
+            if (*slot == 0) {
+                void* p = FUN_009512d0(0x2d0, 8, "UTFWin/ConsoleWindow/Scrollbar", FUN_009512c0_s0096_9e30());
+                if (p != 0)
+                    p = (char*)(((CWScrollbar*)p)->Ctor());
+                if (p != 0)
+                    p = (char*)p + 0x20c;
+                else
+                    p = 0;
+                ((CWRef*)slot)->operator=(p);
+
+                (*(void(__thiscall**)(void*, int))((char*)*(void**)*slot + 0x14))(*slot, 2);
+                void* it = (*(void* (__thiscall**)(void*))((char*)*(void**)*slot + 0x10))(*slot);
+                (*(void(__thiscall**)(void*, int, int))((char*)*(void**)it + 0x7c))(it, 1, 1);
+
+                void* d = FUN_009512d0(0x2c, 4, "UTFWin/ConsoleWindow/ScrollbarDrawable", FUN_009512c0_s0096_9e30());
+                if (d != 0)
+                    d = (char*)(((CWDrawable*)d)->Ctor());
+                else
+                    d = 0;
+                it = (*(void* (__thiscall**)(void*))((char*)*(void**)*slot + 0x10))(*slot);
+                (*(void(__thiscall**)(void*, void*))((char*)*(void**)it + 0xb0))(it, d);
+                (*(void(__thiscall**)(void*, int, int))((char*)*(void**)*slot + 0x1c))(*slot, 1, 1);
+                (*(void(__thiscall**)(void*, int))((char*)*(void**)*slot + 0x4c))(*slot, 0x96);
+
+                it = (*(void* (__thiscall**)(void*))((char*)*(void**)*slot + 0x10))(*slot);
+                void* base = (char*)this + 4;
+                (*(void(__thiscall**)(void*, void*))((char*)*(void**)base + 0xd8))(base, it);
+            }
         }
-        ((CWRef*)((char*)this + 0x864))->operator=(p);
-
-        int* sb = *(int**)((char*)this + 0x864);
-        (*(void(__thiscall**)(int*, int))((char*)*sb + 0x14))(sb, 2);
-        int* it = (int*)(*(int(__thiscall**)(int*))((char*)*sb + 0x10))(sb);
-        (*(void(__thiscall**)(int*, int, int))((char*)*it + 0x7c))(it, 1, 1);
-
-        void* d = FUN_009512d0(0x2c, 4, "UTFWin/ConsoleWindow/ScrollbarDrawable", FUN_009512c0_s0096_9e30());
-        if (d != 0)
-            d = ((CWDrawable*)d)->Ctor();
-        else
-            d = 0;
-        it = (int*)(*(int(__thiscall**)(int*))((char*)*sb + 0x10))(sb);
-        (*(void(__thiscall**)(int*, void*))((char*)*it + 0xb0))(it, d);
-        (*(void(__thiscall**)(int*, int, int))((char*)*sb + 0x1c))(sb, 1, 1);
-        (*(void(__thiscall**)(int*, int))((char*)*sb + 0x4c))(sb, 0x96);
-
-        int* base = *(int**)((char*)this + 4);
-        it = (int*)(*(int(__thiscall**)(int*))((char*)*sb + 0x10))(sb);
-        (*(void(__thiscall**)(int*, int*))((char*)base + 0xd8))(base, it);
+        ((CW*)this)->m_969d40();
+        *(char*)((char*)this + 0x860) = 1;
+        return true;
     }
-    ((CW*)this)->m_969d40();
-    *(char*)((char*)this + 0x860) = 1;
-    return 1;
+    return false;
 }
 
 // @ 0x0096a790
@@ -610,58 +626,59 @@ void CW::LayoutLines()
     (*(void(__thiscall**)(void*))((char*)*(void**)p2 + 0x90))(p2);
 }
 
+#pragma intrinsic(wcslen)
 // @ 0x0096a860
 void CW::AppendW(unsigned short* str, int param3)
 {
-    const unsigned short* s = str;
-    while (*s) s++;
-    int len = (int)(s - (str + 1));
-    if (len != 0) {
-        while (len != 0) {
-            if (IsWideSpace(str[len - 1], 8) == 0) break;
-            len--;
-        }
-    }
+    const unsigned short* p = str;
+    const unsigned short* q = str + 1;
+    unsigned short c;
+    while ((c = *p++) != 0)
+        ;
+    int len = (int)(p - q);
+    while (len != 0 && IsWideSpace(str[len - 1], 8))
+        len--;
     uint32_t need = len * 2 + 0x14;
-    Alloc* al = (Alloc*)((char*)this + 0x20c);
-    void** base = (void**)((char*)this + 0x22c);
+    uint32_t need2 = len * 2 + 0x14;
+    char* self = (char*)this;
     for (;;) {
-        int cur = *(int*)((char*)this + 0x234);
-        if (*(uint32_t*)((char*)this + 0x21c) > (uint32_t)cur) {
+        int cur = *(int*)(self + 0x234);
+        if (*(uint32_t*)(self + 0x21c) > (uint32_t)cur) {
             if (cur <= 0)
                 break;                                   // insert
-            if (al->Avail(8) >= need)
+            if (((Alloc*)(self + 0x20c))->Avail(8) >= need2)
                 break;                                   // insert
         }
-        // pop front
-        char* f = (char*)*(void**)((char*)this + 0x22c);
-        *(int*)((char*)this + 0x228) -= *(int*)(f + 0xc);
-        *(void**)((char*)*(void**)f + 4) = base;
-        void* nx = *(void**)(*(void**)base);
-        *(void**)((char*)this + 0x22c) = *(void**)nx;
-        if (f != (char*)base) {
+        // drop the oldest line so the buffer has room again
+        char* f = (char*)*(void**)(self + 0x22c);
+        *(int*)(self + 0x228) -= *(int*)(f + 0xc);
+        *(void**)((char*)*(void**)f + 4) = self + 0x22c;
+        void* nx = *(void**)*(void**)(self + 0x22c);
+        *(void**)(self + 0x22c) = *(void**)nx;
+        if (f != self + 0x22c) {
             *(int*)(f + 4) = 0;
             *(int*)f = 0;
         }
-        al->Free(f);
-        *(int*)((char*)this + 0x234) -= 1;
+        ((Alloc*)(self + 0x20c))->Free(f);
+        *(int*)(self + 0x234) -= 1;
     }
-    if (al->Avail(8) < need) return;
-    char* node = (char*)al->AllocBlock(need, 8);
+    Alloc* al = (Alloc*)(self + 0x20c);
+    if (al->Avail(8) < need2) return;
+    char* node = (char*)al->AllocBlock(need2, 8);
     *(int*)(node + 8) = param3;
     *(int*)(node + 0x10) = len;
     FUN_011e0744(node + 0x14, str, len * 2);
-    *(int*)(node + 4) = *(int*)((char*)this + 0x230);
-    *(void**)node = base;
-    *(void**)((char*)base + 4) = node;
+    *(int*)(node + 4) = *(int*)(self + 0x230);
+    *(void**)node = self + 0x22c;
+    *(void**)(self + 0x230) = node;
     *(void**)(*(void**)(node + 4)) = node;
-    *(int*)((char*)this + 0x234) += 1;
-    if (*(char*)((char*)this + 0x860) != 0) {
+    *(int*)(self + 0x234) += 1;
+    if (*(char*)(self + 0x860) != 0) {
         ((CW*)this)->LineNode(node);
-        *(int*)((char*)this + 0x228) += *(int*)(node + 0xc);
+        *(int*)(self + 0x228) += *(int*)(node + 0xc);
     }
-    *(int*)((char*)this + 0x224) = 0;
-    this->Refresh(1);
+    *(int*)(self + 0x224) = 0;
+    ((CW*)this)->Refresh(1);
 }
 
 // @ 0x0096a9b0

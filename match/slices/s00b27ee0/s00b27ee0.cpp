@@ -258,8 +258,12 @@ u8 GameModeSave::FUN_00b28750() {
         PathJoin(&dir, &base, L".old\\");
     }
 
-    WStr marker;
-    return EA_IO_File_Touch(PathJoin(&marker, &dir, L"complete")->mpBegin, 1);
+    u8 r;
+    {
+        WStr base;
+        r = EA_IO_File_Touch(PathJoin(&base, &dir, L"complete")->mpBegin, 1);
+    }
+    return r;
 }
 
 // =============================================================================

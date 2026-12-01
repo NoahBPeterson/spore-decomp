@@ -2720,10 +2720,10 @@ void rw::graphics::RWShader_SetShConst_projector(unsigned reg, unsigned count, i
     float v[12];
     int obj = (int)FUN_011f1120();
     if (obj != 0) {
-        int tex = *(int*)(obj + 0x40);
-        float w = (float)*(unsigned short*)(tex + 0xc);
-        float h = (float)*(unsigned short*)(tex + 0xe);
-        v[0] = w;   v[1] = h;   v[2] = 1.0f / w; v[3] = 1.0f / h;
+        v[0] = (float)*(unsigned short*)(*(int*)(obj + 0x40) + 0xc);
+        v[1] = (float)*(unsigned short*)(*(int*)(obj + 0x40) + 0xe);
+        v[2] = 1.0f / v[0];
+        v[3] = 1.0f / v[1];
         if (count > 1) {
             float pw = (float)*(unsigned short*)(obj + 0x80);
             float ph = (float)*(unsigned short*)(obj + 0x84);
