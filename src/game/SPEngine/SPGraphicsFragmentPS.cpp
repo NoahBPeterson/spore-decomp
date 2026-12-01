@@ -94,6 +94,9 @@ struct FragDecl {
   }
   FragDecl(const FragDecl& src);   // 0x006fa850 (string-range copy ctor)
 };
+struct FragElem28 {
+  uint32_t mWords[0x4c];
+};
 struct Vec28 {
   void* begin;
   void* end;
@@ -596,9 +599,7 @@ void SetShaderDirty(unsigned int mask, char add)
   ShaderMgr* m = g_shaderMgr;
   if (add != 0)
     mask |= m->field12c;
-  if ((m->field12c & mask) == 0)
-    return;
-  if (m->count <= 0)
+  else if ((m->field12c & mask) == 0)
     return;
   for (int i = 0; i < m->count; ++i) {
     ShaderRec* s = m->recs[i];
@@ -821,18 +822,16 @@ Vec28::Vec28(const void* other)
 // @ 0x006fae30
 void Vec28::CopyTail(const void* first, const void* last)
 {
-  char* dst = (char*)end;
-  const char* src = (const char*)first;
-  const char* stop = (const char*)last;
-  while (src != stop) {
-    for (unsigned i = 0; i < 0x130 / 4; ++i) {
-      ((uint32_t*)dst)[i] = ((const uint32_t*)src)[i];
-    }
-    dst += 0x130;
-    src += 0x130;
+  char* stop = (char*)end;
+  FragElem28* dst = (FragElem28*)first;
+  const FragElem28* src = (const FragElem28*)last;
+  while (src != (const FragElem28*)stop) {
+    *dst = *src;
+    ++dst;
+    ++src;
   }
-  const unsigned added = (unsigned)((const char*)last - (const char*)first) / 0x130;
-  end = (char*)end + added * 0x130;
+  const int added = (int)((const char*)last - (const char*)first) / 0x130;
+  end = (char*)stop + added * 0x130;
 }
 
 // @ 0x006faea0
@@ -900,7 +899,7 @@ PixelFrag::~PixelFrag()
   if (mf44 != 0) {
     volatile long* pRef = (volatile long*)(mf44 + 8);
     _InterlockedExchangeAdd(pRef, -1);
-    const long after = *pRef;
+    const long after = _InterlockedExchangeAdd(pRef, 0);
     if (after < 1) {
       _InterlockedExchangeAdd(pRef, 1);
     } else {

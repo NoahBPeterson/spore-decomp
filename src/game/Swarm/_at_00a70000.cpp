@@ -1075,19 +1075,19 @@ float cMapInfo_s00a7_5dd0::SampleAlpha(const float* p)
     float fx, fy;
     MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
-    const uint8_t* q = (const uint8_t*)mpPixels40;
     int stride = (int)m20;
-    int i0 = stride * cy + cx;
-    int i1 = stride * (cy + 1) + cx;
+    const uint8_t* q = (const uint8_t*)mpPixels40;
+    int i0 = stride * cx + cy;
+    int i1 = stride * (cx + 1) + cy;
 
     float A = (float)q[i0 * 4 + 3];
-    float B = (float)q[i0 * 4 + 7];
-    float C = (float)q[i1 * 4 + 3];
+    float B = (float)q[i1 * 4 + 3];
+    float C = (float)q[i0 * 4 + 7];
     float D = (float)q[i1 * 4 + 7];
 
-    float R = (C - A) * fx + A;
-    float S = (D - B) * fx + B;
-    return (R + (S - R) * fy) * (1.0f / 255.0f);
+    float R = (B - A) * fx + A;
+    float S = (D - C) * fx + C;
+    return ((R - S) * fy + R) * (1.0f / 255.0f);
 }
 }}  // namespace EA::Swarm
 
@@ -1944,20 +1944,21 @@ __declspec(noinline) double RandomSymmetric(float range)
 // @ 0x00a78fd0
 __declspec(noinline) void SphericalDir(const Vec3* v, float* outYaw, float* outPitch)
 {
-    float x = v->x;
-    float y = v->y;
+    const float x = v->x;
+    const float y = v->y;
     float d = x * x + y * y;
     if (d < 1e-6f) {
         float half = 1.5707964f;
         *outYaw = 0.0f;
-        if (v->z < 0.0f)
-            *outPitch = -half;
-        else
+        if (v->z >= 0.0f)
             *outPitch = half;
+        else
+            *outPitch = -half;
         return;
     }
     *outYaw = (float)FastAtan2(y, x);
-    *outPitch = (float)asin((double)v->z / sqrt((double)d + (double)v->z * (double)v->z));
+    float z = v->z;
+    *outPitch = (float)asin(z / sqrt(z * z + d));
 }
 
 // @ 0x00a790a0
@@ -2428,9 +2429,9 @@ __declspec(noinline) float RadicalInverse2(int n)
 // @ 0x00a7c350
 int Halton2::Next()
 {
-    mIndex = mIndex + 1;
+    ++mIndex;
     mX = VanDerCorput(mIndex);
-    mDigits3 = mDigits3 + 1;
+    ++mDigits3;
     uint32_t mask = 3;
     int step = 1;
     float f = 1.0f / 3.0f;
@@ -2469,9 +2470,9 @@ Halton2::Halton2(int index)
 // @ 0x00a7c450
 int Halton3::Next()
 {
-    mIndex = mIndex + 1;
+    ++mIndex;
     mX = VanDerCorput(mIndex);
-    mDigits3 = mDigits3 + 1;
+    ++mDigits3;
     uint32_t mask = 3;
     int step = 1;
     float f = 1.0f / 3.0f;
@@ -2485,7 +2486,7 @@ int Halton3::Next()
         } while (((uint32_t)mDigits3 & mask) == mask);
     }
     mY = mY + f;
-    mDigits5 = mDigits5 + 1;
+    ++mDigits5;
     uint32_t mask5 = 7;
     uint32_t want5 = 5;
     int step5 = 3;
