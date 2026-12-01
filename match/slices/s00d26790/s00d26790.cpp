@@ -21,6 +21,9 @@ typedef unsigned int   u32;
 
 #include <math.h>
 
+extern "C" char g_147a338[];           // 0x0147a338  vtable-registration table
+extern "C" u32 g_169deb0, g_169deb4, g_169deb8;     // 0x0169deb0/4/8  reference position
+
 // ---- free / runtime callees ----------------------------------------------
 void* FUN_00883860();                                // 0x00883860
 void* FUN_00d2e340();                                // 0x00d2e340
@@ -278,14 +281,15 @@ void cCamView::FUN_00d26bb0()
     SELFE(FUN_00b3d300())->FUN_00b1fdb0();
     SELF(this)->FUN_00d21d90();
     void* d = FUN_00883860();
+    void* p = (u8*)this + 4;
     mp29c = d;
-    mp2a0 = (u8*)this + 4;
-    mp2a4 = (void*)0x147a338;
+    mp2a0 = p;
+    mp2a4 = (void*)g_147a338;
     mW2a8 = 0x13;
     mp2ac = 0;
-    if (d && mp2a0) {
+    if (d && p) {
         for (u32 i = 0; i < 0x4c; i += 4)
-            VCall2(d, 0x24, mp2a0, (void*)(*(const u32*)(0x147a338 + i)));
+            VCall2(d, 0x24, p, (void*)(*(const u32*)(g_147a338 + i)));
     }
     Frame* q = (Frame*)FUN_00d2e340();
     if (q) {
@@ -294,9 +298,9 @@ void cCamView::FUN_00d26bb0()
         q->mB10 = 0;
         q->mB11 = 0;
         q->mF14 = 0.0f;
-        q->mW18 = *(u32*)0x169deb0;
-        q->mW1c = *(u32*)0x169deb4;
-        q->mW20 = *(u32*)0x169deb8;
+        q->mW18 = g_169deb0;
+        q->mW1c = g_169deb4;
+        q->mW20 = g_169deb8;
     }
     mB304 = 1;
 }
