@@ -13,3 +13,4 @@ slices/s00d990a0/s00d990a0.cpp  ?QueryStimulus@@YAHPAUcStimulusContext@@I@Z  00d
 slices/s00d990a0/s00d990a0.cpp  ?GetAnimalFromStimulus@@YAPAVcSPCreatureBase@@PAUcStimulusContext@@@Z  00d99980  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d990a0/s00d990a0.cpp  ?WatchMemoryBlock@@YAPAVcSPCreatureBase@@PAUcStimulusContext@@@Z  00d999d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d990a0/s00d990a0.cpp  ?GetStimulusCreature@@YAPAVcSPCreatureBase@@PAUcStimulusContext@@@Z  00d99a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d990a0/s00d990a0.cpp  ?ReleaseStimulusAttributes@@YAXPAX0000PAUsStimulusAssignment@@@Z  00d99890  /O2 /MD /Gy /TP /arch:SSE /fp:fast
