@@ -194,8 +194,8 @@ Stimulus_s00ec_0a40* Stimuli_s00ec_0a40::Add(uint a, uint b, float c, IRefCounte
     }
     s = &slot[bestIndex];
     mMask0 &= ~s->id;
-    mMask0 |= a;
     mMask1 &= ~s->mask;
+    mMask0 |= a;
     mMask1 |= b;
     s->id = a;
     s->mask = b;
@@ -213,6 +213,7 @@ Stimulus_s00ec_0a40* Stimuli_s00ec_0a40::Add(uint a, uint b, float c, IRefCounte
         g_0168b54c(s);
     return s;
 }
+
 
 // @ 0x00bc98f0
 void Stimuli::ClearAll(uint32_t a, uint32_t b)

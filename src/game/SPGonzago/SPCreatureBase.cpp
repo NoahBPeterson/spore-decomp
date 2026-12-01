@@ -6692,12 +6692,11 @@ void cGameData_s00c0_80b0::RemoveOwner()
     if (this == (cGameData_s00c0_80b0*)((cGameNounManager_s00c0_80b0*)SP_NounManager())->GetAvatar())
         ((cGameNounManager_s00c0_80b0*)SP_NounManager())->FUN_00b1fd50(0);
 
-    if (flagsB58.mbOwned)
+    if (*(uint32_t*)&flagsB58 & 0x100)
         ((cPosseSimulator_s00c0_80b0*)SP_PosseSimulator())->RemovePosseMember(this, 0, 1);
 
-    void* agent = &agent58;
     cBehaviorManager* bm = (cBehaviorManager*)SP_BehaviorManager();
-    ((void (__thiscall*)(void*, void*))VTC(bm, 0x3c))(bm, agent);
+    ((void (__thiscall*)(void*, void*))VTC(bm, 0x3c))(bm, &agent58);
 
     ((void (__thiscall*)(void*, int, int, int))VTC(this, 0x84))(this, 0, 0, 0);
 
@@ -12688,29 +12687,28 @@ void cSPCreatureBase_s00c1_8b40::FUN_00c197a0(uint32 index)
 {
     if (index >= 0x58)
         return;
-    uint32 bit = 1u << (index & 0x1f);
     uint32 word = index >> 5;
+    uint32 bit = 1u << (index & 0x1f);
     bool inUse = (mInUseAbilityBits[word] & bit) != 0;
-    if (!inUse)
-        return;
-    if (index >= GetAbilityCount())
-        return;
-    mInUseAbilityBits[word] &= ~bit;
-    mRechargingAbilityBits[word] |= bit;
-    AbilityState* st = &mpAbilityStates[index];
-    Ability_s00c1_8b40* ab = GetAbility(index);
-    st->chargeLevel = 0.0f;
-    int i = FindIndex(0x27);
-    if (i == -1)
-        i = FindIndex(0x50);
-    if ((int)index == i)
-        return;
-    int j = FindIndex(0xd);
-    if (j == -1)
-        j = FindIndex(0x52);
-    if ((int)index == j)
-        return;
-    FUN_00c15dc0(ab->mCost);
+    if (inUse) {
+        if (index < GetAbilityCount()) {
+            mInUseAbilityBits[word] &= ~bit;
+            mRechargingAbilityBits[word] |= bit;
+            AbilityState* st = &mpAbilityStates[index];
+            Ability_s00c1_8b40* ab = GetAbility(index);
+            st->chargeLevel = 0.0f;
+            int i = FindIndex(0x27);
+            if (i == -1)
+                i = FindIndex(0x50);
+            if ((int)index != i) {
+                int j = FindIndex(0xd);
+                if (j == -1)
+                    j = FindIndex(0x52);
+                if ((int)index != j)
+                    FUN_00c15dc0(ab->mCost);
+            }
+        }
+    }
 }
 
 // @ 0x00c19870
@@ -13638,18 +13636,18 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1cdd0(i32 a)
     i32 r = vB4(idx);
 
     if (r != 0 && mb_bb1 != 0) {
-        f32 t = (f32)((f64)(u32)a * DAT_013f9428) * *(f32*)((char*)r + 0x104);
+        f32 t = (f32)((f64)(u32)a * (1.0f / 1.0f) * 0.001f) * *(f32*)((char*)r + 0x104);
         FUN_00c15dc0(t);
         if (mf_e58 == _HK_REAL_ZERO)
             SetStealthed(0, 0);
     }
 
     if (mb_b5e == 0 && (mdw_b58 & 0x800) == 0) {
-        f32 p = (f32)pow(DAT_01447a10, (f64)(u32)a * DAT_013f9428);
-        f32 target = (mb_bb1 != 0) ? DAT_013ec480 : 1.0f;
+        f32 p = (f32)pow(0.3, (f64)(u32)a * (1.0f / 1.0f) * 0.001f);
+        f32 target = (mb_bb1 != 0) ? 0.2f : 1.0f;
         f32 nv = (1.0f - p) * target + mf_b7c * p;
         mf_b7c = nv;
-        if (nv > DAT_013f7344)
+        if (nv > 0.95f)
             mf_b7c = 1.0f;
         mp_b54->mf_80 = mf_b7c;
     }
