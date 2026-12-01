@@ -34,6 +34,13 @@ struct Elem7c {
 };
 struct Range7c { void DestroyRange7c(char* first, char* last); };
 
+inline void DestroyElem7c(Elem7c* element, unsigned int flags)
+{
+    element->Destroy7c();
+    if (flags & 1)
+        EASTL_allocator_deallocate(element);
+}
+
 // ---- generic 4-byte value ---------------------------------------------------------------
 typedef uint I4;
 
@@ -245,8 +252,9 @@ Big8c* Big8c::Assign(const Big8c& src)
 // @ 0x004777e0
 void Range7c::DestroyRange7c(char* first, char* last)
 {
+    int unused[5];  // Reserve the original /Od frame slots.
     for (; first < last; first += 0x7c)
-        ((Elem7c*)first)->Destroy7c();
+        DestroyElem7c((Elem7c*)first, 0);
 }
 
 // @ 0x00477820
