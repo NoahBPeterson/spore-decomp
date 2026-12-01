@@ -409,9 +409,13 @@ public:
 
     void FUN_00bcb430();                // 0x00bcb430
 };
+class cAnimalNoun;
 class cNearNoun {
 public:
     Vector3* GetPosition();             // 0x00c6acc0
+
+    uint8_t mPad000[0x160];             // +0x000
+    cAnimalNoun* mpAnimal;              // +0x160
 };
 class cAnimalNoun {
 public:
@@ -1194,21 +1198,24 @@ virtual void v200();
 virtual void v204();
     virtual void* QueryInterface(uint32_t iid);        // +0x208 (slot 0x5c region used by callers)
 
-    uint8_t     pad000[0xb20];                         // +0x000
+    uint8_t     pad004[0xbc];                          // +0x004
+    ::cSpatialObject mLocation;                        // +0x0c0 location / radius component
+    uint8_t     padc4[0xa5c];                          // +0x0c4
     int32_t     mId;                                   // +0xb20
-    uint8_t     padb24[0x4];                           // +0xb24
-    uint8_t     mHoldingState[0xb28 - 0xb24];          // +0xb28 shared holding block
-    uint8_t     padb4c[0xb4c - 0xb28];                 // +0xb4c
-    cLocation_s00d7_d370*  mpLocomotive;                          // +0xb4c
-    cCreatureBase_s00d7_d370* mpHolder;                           // +0xb50
-    uint8_t     padb54[0x4];                           // +0xb54
+    uint8_t     padb24[0x28];                          // +0xb24
+    cLocation_s00d7_d370*  mpLocomotive;               // +0xb4c
+    cCreatureBase_s00d7_d370* mpHolder;                // +0xb50
     int32_t     mpOrnamentData;                        // +0xb54
     uint32_t    mFlags58;                              // +0xb58
-    uint8_t     padb5c[0xb5e - 0xb5c];                 // +0xb5e
+    uint8_t     padb5c[0x2];                           // +0xb5c
     uint8_t     mbDead;                                // +0xb5e
-    cLocation_s00d7_d370*  mpPosition;                            // +0xc0
-    uint8_t     padc4[0x1004 - 0xc4];                  // +0x1004
+    uint8_t     padb5f[0x2e1];                         // +0xb5f
+    uint8_t     mHoldingState[0x1c4];                  // +0xe40 holding block
     void*       mpTarget;                              // +0x1004
+    uint8_t     pad1008[0x66c];                        // +0x1008
+    void*       mpOwner;                               // +0x1674
+
+    ::cNearNoun* GetOwner();                           // 0x00c04590
 
     // called on the sub-object at +0xb4c (the locomotion component)
     uint32_t PlayIdleAnimation(uint32_t anim, int mode);
@@ -3660,6 +3667,8 @@ class cSpeciesArchetype {
 public:
     uint32_t pad00[0x1c / 4];                     // +0x000
     cArchetypeOwner* mpOwner;                     // +0x01c
+
+    cArchetypeOwner*& GetOwner() { return mpOwner; }
 };
 cSpeciesArchetype* __cdecl FUN_00d1e660();        // 0x00d1e660
 struct StateReceiveItem {                          // 0xd8a2a0 / 0xd8a500
@@ -4094,10 +4103,17 @@ struct BehaviorData {
     u32    mn1D8;            // +0x1d8
     u32    mn1DC;            // +0x1dc
 };
+struct BtVector {
+    void** mpBegin;          // +0x00
+    void** mpEnd;            // +0x04
+    void** mpCapacity;       // +0x08
+
+    void** begin() { return mpBegin; }
+    void** end() { return mpEnd; }
+};
 struct BtChild {
     u8     mPad00[0x24];     // +0x00
-    void** mpBegin;          // +0x24
-    void** mpEnd;            // +0x28
+    BtVector mCreatures;     // +0x24
 };
 struct cCreature_s00d8_e8d0;
 struct CreatureContext {                 // object returned by cCreature::Get()
@@ -9204,19 +9220,19 @@ void StayBetween(cCreatureBase_s00d7_d370* pCreature, float distance, int* pFrom
     if (!pLeader || pLeader->mbDead)
         return;
 
-    float* pLeaderPos = pLeader->mpPosition->mpVtbl->GetPosition();
-    float* pSelfPos = pCreature->mpPosition->mpVtbl->GetPosition();
-    float dx = pSelfPos[0] - pLeaderPos[0];
-    float dy = pSelfPos[1] - pLeaderPos[1];
-    float dz = pSelfPos[2] - pLeaderPos[2];
+    Vector3* pLeaderPos = pLeader->mLocation.v2c();
+    Vector3* pSelfPos = pCreature->mLocation.v2c();
+    float dx = pSelfPos->x - pLeaderPos->x;
+    float dy = pSelfPos->y - pLeaderPos->y;
+    float dz = pSelfPos->z - pLeaderPos->z;
     float dist = dx * dx + dy * dy + dz * dz;
     if (distance * distance < dist)
         return;
 
     float target[3];
-    target[0] = pLeaderPos[0];
-    target[1] = pLeaderPos[1];
-    target[2] = pLeaderPos[2];
+    target[0] = pLeaderPos->x;
+    target[1] = pLeaderPos->y;
+    target[2] = pLeaderPos->z;
     FUN_00436ce0(target, target);
     MoveToPointAtSpeed(pCreature, 2, target, 1.0f, 2.0f);
 }
@@ -9245,11 +9261,11 @@ float __cdecl FUN_00d7d740(int* pCreature, behavior_stimuli_s00d7_d370* pStimuli
         return 0.0f;
 
     float radius = GravityRadius();
-    float* pLeaderPos = pLeader->mpPosition->mpVtbl->GetPosition();
-    float* pSelfPos = ((cCreatureBase_s00d7_d370*)pCreature)->mpPosition->mpVtbl->GetPosition();
-    float dx = pSelfPos[0] - pLeaderPos[0];
-    float dy = pSelfPos[1] - pLeaderPos[1];
-    float dz = pSelfPos[2] - pLeaderPos[2];
+    Vector3* pLeaderPos = pLeader->mLocation.v2c();
+    Vector3* pSelfPos = ((cCreatureBase_s00d7_d370*)pCreature)->mLocation.v2c();
+    float dx = pSelfPos->x - pLeaderPos->x;
+    float dy = pSelfPos->y - pLeaderPos->y;
+    float dz = pSelfPos->z - pLeaderPos->z;
     if (!(radius * radius < dx * dx + dy * dy + dz * dz))
         return 0.0f;
 
@@ -9266,23 +9282,24 @@ float __cdecl FUN_00d7d740(int* pCreature, behavior_stimuli_s00d7_d370* pStimuli
 namespace SP {
 float __cdecl FUN_00d7d840(cCreatureBase_s00d7_d370* pCreature)
 {
-    if (!pCreature->mpTarget)
-        return 0.0f;
-
-    cLocation_s00d7_d370* pLocation = pCreature->mpPosition;
-    float radius = pLocation->mpVtbl->GetRadius();
-    void* pOwner = NounManager();
-    cCreatureBase_s00d7_d370* pHolder = (cCreatureBase_s00d7_d370*)pOwner;
-    if (pOwner && *(void**)((char*)pOwner + 0x160) != 0) {
-        void* pBlock = *(void**)((char*)pOwner + 0x160);
-        radius = radius + (*(IPositionVtbl**)((char*)pBlock + 0x34))->GetRadius();
+    if (pCreature->mpTarget) {
+        ::cSpatialObject* pLocation = &pCreature->mLocation;
+        float radius = pLocation->v74();
+        ::cNearNoun* pOwner = pCreature->GetOwner();
+        ::cAnimalNoun* pAnimal = pOwner->mpAnimal;
+        if (pAnimal)
+            radius = radius + pAnimal->mSpatial.v74();
+        ::Vector3* pTarget = pOwner->GetPosition();
+        ::Vector3* pSelf = pLocation->v2c();
+        float dx = pSelf->x - pTarget->x;
+        float dy = pSelf->y - pTarget->y;
+        float dz = pSelf->z - pTarget->z;
+        float d2 = dx * dx;
+        d2 = d2 + dy * dy;
+        d2 = d2 + dz * dz;
+        return (float)(radius * radius > d2);
     }
-    float* pTarget = (float*)FUN_00c6acc0();
-    float* pSelf = pLocation->mpVtbl->GetPosition();
-    float dx = pSelf[0] - pTarget[0];
-    float dy = pSelf[1] - pTarget[1];
-    float dz = pSelf[2] - pTarget[2];
-    return (dx * dx + dy * dy + dz * dz < radius * radius) ? 1.0f : 0.0f;
+    return 0.0f;
 }
 }  // namespace SP
 
@@ -9341,23 +9358,23 @@ float __cdecl FUN_00d7db30(int* pCreature)
     if (!pTarget || pTarget->mbDead)
         return 0.0f;
 
-    void* pOwner = FUN_00c04590();
-    void* pBlock = *(void**)((char*)pOwner + 0x160);
+    cNearNoun* pOwner = (cNearNoun*)FUN_00c04590();
+    cAnimalNoun* pBlock = pOwner->mpAnimal;
     if (!pBlock)
         return 0.0f;
     int32_t kind = *(int32_t*)((char*)pTarget->mpLocomotive + 0x1d8);
     if (kind != 0x2d852f0 && kind != (int32_t)0xd23fe7cau)
         return 0.0f;
 
-    float radius = (*(IPositionVtbl**)((char*)pBlock + 0x34))->GetRadius();
-    float* pSelf = pTarget->mpPosition->mpVtbl->GetPosition();
-    float* pOther = (float*)FUN_00c6acc0();
-    float dx = pSelf[0] - pOther[0];
-    float dy = pSelf[1] - pOther[1];
-    float dz = pSelf[2] - pOther[2];
+    float radius = pBlock->mSpatial.v74();
+    Vector3* pSelf = pTarget->mLocation.v2c();
+    Vector3* pOther = pOwner->GetPosition();
+    float dx = pSelf->x - pOther->x;
+    float dy = pSelf->y - pOther->y;
+    float dz = pSelf->z - pOther->z;
     if (dx * dx + dy * dy + dz * dz < radius * radius)
         return 1.0f;
-    radius = pTarget->mpPosition->mpVtbl->GetRadius();
+    radius = pTarget->mLocation.v74();
     return (dx * dx + dy * dy + dz * dz < radius * radius) ? 1.0f : 0.0f;
 }
 }  // namespace SP
@@ -9389,10 +9406,10 @@ float __cdecl FUN_00d7dd00(cCreatureBase_s00d7_d370* pCreature)
         return 0.0f;
 
     float* pOther = (float*)FUN_00c6acc0();
-    float* pSelf = pCreature->mpPosition->mpVtbl->GetPosition();
-    float dx = pSelf[0] - pOther[0];
-    float dy = pSelf[1] - pOther[1];
-    float dz = pSelf[2] - pOther[2];
+    Vector3* pSelf = pCreature->mLocation.v2c();
+    float dx = pSelf->x - pOther[0];
+    float dy = pSelf->y - pOther[1];
+    float dz = pSelf->z - pOther[2];
     if (!(limit * limit < dx * dx + dy * dy + dz * dz))
         return 0.0f;
 
@@ -9413,11 +9430,11 @@ float __cdecl FUN_00d7ddd0(cCreatureBase_s00d7_d370* pCreature)
     if (!pAnim || pAnim == pCreature)
         return 0.0f;
 
-    float* pSelf = pCreature->mpPosition->mpVtbl->GetPosition();
-    float dx = pStimuli->mDirectionX - pSelf[0];
-    float dy = pStimuli->mDirectionY - pSelf[1];
-    float dz = pStimuli->mDirectionZ - pSelf[2];
-    float radius = pCreature->mpPosition->mpVtbl->GetRadius() + pStimuli->mRadius;
+    Vector3* pSelf = pCreature->mLocation.v2c();
+    float dx = pStimuli->mDirectionX - pSelf->x;
+    float dy = pStimuli->mDirectionY - pSelf->y;
+    float dz = pStimuli->mDirectionZ - pSelf->z;
+    float radius = pCreature->mLocation.v74() + pStimuli->mRadius;
     if (dx * dx + dy * dy + dz * dz < radius * radius)
         return 1.0f;
     return 0.0f;
@@ -9434,12 +9451,12 @@ float __cdecl FUN_00d7df00(cCreatureBase_s00d7_d370* pCreature, int* pContext)
     if (!pHolder || pHolder == pCreature)
         return 0.0f;
 
-    float* pSelf = pCreature->mpPosition->mpVtbl->GetPosition();
-    float* pOther = pHolder->mpPosition->mpVtbl->GetPosition();
-    float dx = pSelf[0] - pOther[0];
-    float dy = pSelf[1] - pOther[1];
-    float dz = pSelf[2] - pOther[2];
-    float radius = pCreature->mpPosition->mpVtbl->GetRadius() + pHolder->mpPosition->mpVtbl->GetRadius();
+    Vector3* pSelf = pCreature->mLocation.v2c();
+    Vector3* pOther = pHolder->mLocation.v2c();
+    float dx = pSelf->x - pOther->x;
+    float dy = pSelf->y - pOther->y;
+    float dz = pSelf->z - pOther->z;
+    float radius = pCreature->mLocation.v74() + pHolder->mLocation.v74();
     if (dx * dx + dy * dy + dz * dz < radius * radius)
         return 1.0f;
     return 0.0f;
@@ -9458,12 +9475,12 @@ float __cdecl FUN_00d7e090(cCreatureBase_s00d7_d370* pCreature, int* pContext)
     if (pCreature->mId == pTarget->mId)
         return 0.0f;
 
-    float* pSelf = pCreature->mpPosition->mpVtbl->GetPosition();
-    float* pOther = pTarget->mpPosition->mpVtbl->GetPosition();
-    float dx = pSelf[0] - pOther[0];
-    float dy = pSelf[1] - pOther[1];
-    float dz = pSelf[2] - pOther[2];
-    float radius = pCreature->mpPosition->mpVtbl->GetRadius();
+    Vector3* pSelf = pCreature->mLocation.v2c();
+    Vector3* pOther = pTarget->mLocation.v2c();
+    float dx = pSelf->x - pOther->x;
+    float dy = pSelf->y - pOther->y;
+    float dz = pSelf->z - pOther->z;
+    float radius = pCreature->mLocation.v74();
     if (dx * dx + dy * dy + dz * dz < radius * radius)
         return 1.0f;
     return 0.0f;
@@ -11146,10 +11163,12 @@ bool __cdecl OFFER_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* a5
 // @ 0x00d84c50
 bool __cdecl FRIENDLY_Tick(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tFriendlyCtx* pCtx, uint32_t, float fDelta)
 {
-    float fNear = FUN_00d38a30(1, pCreature);
-    float fFar  = FUN_00d38a30(2, pCreature);
+    cSPCreatureBase_s00d8_4c50* pc = pCreature;
+    float fNear = FUN_00d38a30(1, pc);
+    float fFar = FUN_00d38a30(2, pc);
 
-    void* pTarget = FUN_00d99470(pCreature->GetTargetAsCreature());
+    cSPCreatureBase_s00d8_4c50* pTarget =
+        (cSPCreatureBase_s00d8_4c50*)FUN_00d99470(pCreature->GetTargetAsCreature());
     if (pTarget != 0)
     {
         if (pCreature->FUN_00c0d560(pTarget, fNear, 0.0f) ||
@@ -11169,8 +11188,7 @@ bool __cdecl FRIENDLY_Tick(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint
                     }
                     while ((int32_t)nAnim == pCtx->mn04);
 
-                    pCreature->PlayAnimationWithTarget(nAnim,
-                        (void*)((char*)pTarget + 0x0c0), -1, -1);
+                    pCreature->PlayAnimationWithTarget(nAnim, &pTarget->mLoco, -1, -1);
                     pCtx->mf00 = RandomFloatRange(1.0f, g_kTwo);
                     pCtx->mn04 = (int32_t)nAnim;
                 }
@@ -11569,7 +11587,7 @@ bool __cdecl FUN_00d858a0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint3
 
 // @ 0x00d85ad0
 namespace SP {
-void __cdecl EatFood(Citizen* c, float amount, unsigned id, int flag)
+void __cdecl EatFood(Citizen* c, float amount, unsigned id, bool flag)
 {
     if (c == 0)
         return;
@@ -11577,30 +11595,31 @@ void __cdecl EatFood(Citizen* c, float amount, unsigned id, int flag)
     if (((unsigned char)(c->mFlagsB58 >> 9) & 1) == 0)
         return;
     if (GetCurrentGameMode() != &gModeCreatureA) {
-        cCreatureModeStrategy* strategy = FUN_00d38840();
-        strategy->SignalCreatureEvent(0xd35dd8c3);
+        ((cCreatureModeStrategy*)FUN_00d38840())->SignalCreatureEvent(0xd35dd8c3);
     }
     if (flag == 0)
         return;
     cFoodTarget* best = 0;
     cObj** it = c->mpSettings->mpBegin73c;
     cObj** end = c->mpSettings->mpEnd740;
-    while (it != end) {
+    for (; it != end; ++it) {
         cFoodTarget* t = (cFoodTarget*)*it;
         if (t->mType08 == 0x1b) {
             bool hasA = FUN_0064f350(t->mpProps130, 0x23705bcc, 0);
             bool hasB = FUN_0064f350(t->mpProps130, 0x3d9ae5b3, 0);
-            bool ok;
+            bool ok = true;
             if (id == 0x333b8596)
                 ok = hasA;
             else if (id == 0xd33b8593)
-                ok = hasB;
-            else
-                ok = true;
-            if (ok && (best == 0 || t->mf10c > best->mf10c))
+            {
+                if (!hasB)
+                    continue;
+            }
+            if (!ok)
+                continue;
+            if (best == 0 || t->mf10c > best->mf10c)
                 best = t;
         }
-        ++it;
     }
     if (best != 0)
         FUN_00d2e8a0(best->mf10c);
@@ -11777,12 +11796,12 @@ void __cdecl FUN_00d86130(Citizen* c, void*, void*, void*, void*, StateSit* st)
     c->mb12f = 1;
     c->FUN_00c14750(0);
     c->mFlagsB58 &= 0xfffefffb;
-    if (st->mp20 != 0) {
-        if (!st->mp20->IsFinished())
+    if (cNoun* noun = st->mp20) {
+        if (!noun->IsFinished())
             ((cGameNounManager_s00d8_5ad0*)NounManager())->RemoveNoun(st->mp20);
     }
-    if (st->mp20 != 0)
-        st->mp20->Release();
+    if (cNoun* noun = st->mp20)
+        noun->Release();
 }
 
 // @ 0x00d86240
@@ -12005,13 +12024,15 @@ void __cdecl FUN_00d86940(Citizen* c, void*, void*, void*, void*, StateDig* st)
                 o->SetLifetime(kHalf, 1);
         }
     } else {
-        FUN_00b54300(&c->mLoco, st->mp8);
+        void* pLoco = &c->mLoco;
+        FUN_00b54300(pLoco, st->mp8);
     }
     c->FUN_00c14750(0);
     if (st->mp8 != 0) {
         cInteractableObject_s00d8_5ad0* o = (cInteractableObject_s00d8_5ad0*)st->mp8->Query(0x398420d);
         if (o != 0) {
             if (o->mp108 == (cObj*)c) {
+                _ReadWriteBarrier();
                 if (cObj* old = o->mp108) {
                     o->mp108 = 0;
                     old->Release();
@@ -12167,47 +12188,53 @@ u8 FUN_00d86e50(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
         state->m4.u = 0;
         state->mC.u = 0;
     }
+    cSPCreatureBase_s00d8_4c50* cr = (cSPCreatureBase_s00d8_4c50*)creature;
     cAnimObj* anim = (cAnimObj*)MOPS(&creature->mB4C->mStimuli)->FUN_00bc96a0(0x20, 0);
-    if (anim == 0)
-        return 0;
-    state->m10.b = 0;
-    state->m0 = anim->m0C;
-    if (anim->m2C) {
-        void* obj = ((void* (__thiscall*)(void*, u32))VT(anim->m2C)[0xc / 4])(anim->m2C, 0x2c9cc8e);
-        if (obj) {
-            void* prev = state->mC.p;
-            if (obj != prev) {
-                ((void (__thiscall*)(void*))VT(obj)[0 / 4])(obj);
-                state->mC.p = obj;
-                if (prev)
-                    ((void (__thiscall*)(void*))VT(prev)[4 / 4])(prev);
+    if (anim) {
+        state->m10.b = 0;
+        state->m0 = anim->m0C;
+        void* pActor = anim->m2C;
+        if (pActor) {
+            void* obj = ((void* (__thiscall*)(void*, u32))VT(pActor)[0xc / 4])(pActor, 0x2c9cc8e);
+            if (obj) {
+                void* prev = state->mC.p;
+                if (obj != prev) {
+                    ((void (__thiscall*)(void*))VT(obj)[0 / 4])(obj);
+                    state->mC.p = obj;
+                    if (prev)
+                        ((void (__thiscall*)(void*))VT(prev)[4 / 4])(prev);
+                }
+                ((void (__thiscall*)(void*, u32, u32, u32))VT(creature)[0x84 / 4])(creature, 0, 0, 0);
+                return 1;
             }
-            ((void (__thiscall*)(void*, u32, u32, u32))VT(creature)[0x84 / 4])(creature, 0, 0, 0);
-            return 1;
         }
-    }
-    if (anim->m2C) {
-        void* obj = ((void* (__thiscall*)(void*, u32))VT(anim->m2C)[0xc / 4])(anim->m2C, 0x581147f);
-        if (obj) {
-            MOPS(&state->m4.p)->FUN_00b5f950(obj);
-            state->m8.u = anim->m10;
-            ((void (__thiscall*)(void*, u32, u32, u32))VT(creature)[0x84 / 4])(creature, 0, 0, 0);
-            return 1;
+        void* pActor2 = anim->m2C;
+        if (pActor2) {
+            void* obj = ((void* (__thiscall*)(void*, u32))VT(pActor2)[0xc / 4])(pActor2, 0x581147f);
+            if (obj) {
+                MOPS(&state->m4.p)->FUN_00b5f950(obj);
+                state->m8.u = anim->m10;
+                cr->v84(0, 0, 0);
+                return 1;
+            }
         }
-    }
-    if ((creature->mB58 >> 9) & 1) {
-        cAnimObj* v = (cAnimObj*)((void* (__thiscall*)(void*, u32))VT(creature)[0xb4 / 4])(creature, state->m0);
-        if (v) {
-            u32 r = 0;
-            if (v->m0C == 1)
-                r = 1;
-            else if (v->m0C == 0)
-                r = 2;
-            u32 arg = MOPS(creature)->FUN_00c0ee60(1, r);
-            ((void (__thiscall*)(void*, u32))VT(creature)[0x84 / 4])(creature, arg);
+        u32 flags = creature->mB58;
+        if (((u8)(flags >> 9) & 1) != 0) {
+            cAnimObj* v = (cAnimObj*)cr->vb4(state->m0);
+            if (v) {
+                u32 r = 0;
+                if (v->m0C == 1)
+                    r = 1;
+                else if (v->m0C == 0)
+                    r = 2;
+                void** slot = (void**)VT(creature) + 0x84 / 4;
+                ((u32 (__thiscall*)(void*, u32))*slot)(
+                    creature, MOPS(creature)->FUN_00c0ee60(1, r));
+            }
         }
+        return 1;
     }
-    return 1;
+    return 0;
 }
 
 // @ 0x00d86f90
@@ -13598,7 +13625,9 @@ bool __cdecl FUN_00d8ab30(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
     switch (st->m0c) {
     case 0:
         if (c->mLoco.IsNearGoal()) {
-            st->mf04 = GetPropertyTf(FUN_00d1e660()->mpOwner->mpProps, 0x62dca9c8, kTen);
+            cArchetypeOwner*& owner = FUN_00d1e660()->mpOwner;
+            void* props = owner->mpProps;
+            st->mf04 = GetPropertyTf(props, 0x62dca9c8, kTen);
             c->SetStealthed(0, 0);
             st->m0c = 1;
         }
@@ -13610,10 +13639,9 @@ bool __cdecl FUN_00d8ab30(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
             st->m08 = 0;
             FUN_00bcbc80();
         }
-        if (c->AnimationFinished(st->m08)) {
-            st->m08 = c->PlayAnimation(0x65d1437, 1, -1);
-            return true;
-        }
+        if (!c->AnimationFinished(st->m08))
+            break;
+        st->m08 = c->PlayAnimation(0x65d1437, 1, -1);
         break;
 
     default:
@@ -15279,14 +15307,15 @@ void __cdecl FUN_00d8f170(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a
         if (bt != 0 && bt->mn1D8 == 0x2d852ed) {
             int idx = (int)bt->mn1DC * 0xac;
             BtChild* child = (BtChild*)((char*)bt + idx + 0x160);
-            if (child->mpBegin != child->mpEnd) {
-                void** it = child->mpBegin;
+            void** end = child->mCreatures.end();
+            void** it = child->mCreatures.begin();
+            if (it != end) {
                 do {
                     if ((cCreature_s00d8_e8d0*)*it == c)
                         break;
                     ++it;
-                } while (it != child->mpEnd);
-                if (it != child->mpEnd)
+                } while (it != end);
+                if (it != end)
                     FUN_00bf3420(it);
             }
         }
