@@ -222,7 +222,6 @@ extern "C" {
     void* __cdecl GetCurrentGameMode();                                              // 0x00b5b800
     bool  __cdecl IsWorldLayoutFlagSet(int flag);                                    // 0x00685520
     void* __cdecl FUN_01021300();                                                    // 0x01021300
-    int   __cdecl FUN_00c30f90();                                                    // 0x00c30f90
     bool  __cdecl ResourceKeyNE(const void* key, int val);                           // 0x005f78f0
 }
 
@@ -265,10 +264,31 @@ struct cByteVector {
     u8* mpCapacity;
     u32 mAllocator[2];
     void Insert(u8* end, int n, const u8* val);   // 0x005151b0
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void erase(u8* first, u8* last)
+    {
+        const size_t n = (size_t)((char*)mpEnd - (char*)last);
+        memcpy(first, last, n);
+        mpEnd -= last - first;
+    }
+    void resize(int n)
+    {
+        u8 zero = 0;
+        if ((u32)n > (u32)size()) {
+            Insert(mpEnd, n - size(), &zero);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
 };
 
 struct Vector2 {
     float x, y;
+};
+
+// player empire (0x01021300): the avatar species key accessor lives at 0x00c30f90
+struct cPlayerEmpire {
+    int FUN_00c30f90();                       // 0x00c30f90
 };
 
 // RandomInRange<Vector2> — 0x004df2d0
@@ -666,18 +686,13 @@ void cHerd::UpdateFromArchetype(int pArchetype, char bForce)
 void cHerd::FUN_00c6e4f0()
 {
     if (mTargetHerdSize == 0) {
-        bool bDo = false;
         cSpeciesProfile* sp = mpSpeciesProfile;
-        if (sp != 0) {
-            if (sp != FUN_00401090()->GetAvatarProfile())
-                bDo = true;
-        }
-        if (GetCurrentGameMode() == (void*)0x01654c05 && IsWorldLayoutFlagSet(2)) {
-            if (bDo && ResourceKeyNE((char*)sp + 0x504, FUN_00c30f90()))
-                mTargetHerdSize = gHerdRespawnDelay;
-        } else if (bDo) {
+        bool bDo = sp != 0 && sp != FUN_00401090()->GetAvatarProfile();
+        bool bSet = bDo;
+        if (GetCurrentGameMode() == (void*)0x01654c05 && IsWorldLayoutFlagSet(2))
+            bSet = bDo && ResourceKeyNE((char*)sp + 0x504, ((cPlayerEmpire*)FUN_01021300())->FUN_00c30f90());
+        if (bSet)
             mTargetHerdSize = gHerdRespawnDelay;
-        }
     }
 
     if (mHerdSizeScale == 0.0f)
@@ -693,14 +708,11 @@ void cHerd::FUN_00c6e4f0()
 
     {
         u32 count = (u32)mSizeTarget;
-        u8* begin = mGenderVector.mpBegin;
-        u8* end = mGenderVector.mpEnd;
-        if (count > (u32)(end - begin)) {
-            u8 zero = 0;
-            mGenderVector.Insert(end, (int)((end - begin) + count), &zero);
+        u8 zero = 0;
+        if (count > (u32)(mGenderVector.mpEnd - mGenderVector.mpBegin)) {
+            mGenderVector.Insert(mGenderVector.mpEnd, (int)(count - (u32)(mGenderVector.mpEnd - mGenderVector.mpBegin)), &zero);
         } else {
-            memcpy(begin + count, end, 0);
-            mGenderVector.mpEnd = begin + count;
+            mGenderVector.erase(mGenderVector.mpBegin + count, mGenderVector.mpEnd);
         }
     }
 
@@ -732,19 +744,10 @@ u8 cHerd::EnsureProfiles(u32 arg)
     }
 
     int n = (int)((mpKeyEnd - mpKeyBegin) / 0xc);
-    for (int i = 0; i < n; ++i)
+    for (u32 i = 0; i < (u32)n; ++i)
         FUN_00401090()->GetProfile(mpKeyBegin + i * 0xc);
 
-    u32 count = (u32)mSizeTarget;
-    u8* begin = mGenderVector.mpBegin;
-    u8* end = mGenderVector.mpEnd;
-    if (count > (u32)(end - begin)) {
-        u8 zero = 0;
-        mGenderVector.Insert(end, (int)((end - begin) + count), &zero);
-    } else {
-        memcpy(begin + count, end, 0);
-        mGenderVector.mpEnd = begin + count;
-    }
+    mGenderVector.resize(mSizeTarget);
     return ret;
 }
 

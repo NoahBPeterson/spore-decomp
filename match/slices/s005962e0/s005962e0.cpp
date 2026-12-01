@@ -816,6 +816,12 @@ inline generic_iterator<T> uninitialized_fill_n_ptr(T* first, size_t n, const T&
 {
     return fill_n(generic_iterator<T>(first), n, value);
 }
+
+template <typename T>
+inline T* uninitialized_copy_ptr(T* first, T* last, T* result)
+{
+    return (T*)memcpy(result, first, (size_t)last - (size_t)first) + (last - first);
+}
 }
 namespace SP {
 
@@ -829,7 +835,7 @@ void fixed_vector_u64::DoInsertValues(uint64_t* position, size_t n, const uint64
             const size_t nExtra = (size_t)(mpEnd - position);
             uint64_t* const pPrevEnd = mpEnd;
             if (n < nExtra) {
-                memcpy(mpEnd, mpEnd - n, n * sizeof(uint64_t));
+                eastl::uninitialized_copy_ptr(mpEnd - n, mpEnd, mpEnd);
                 mpEnd += n;
                 eastl::copy_backward(position, pPrevEnd - n, pPrevEnd);
                 eastl::fill(position, position + n, temp);
@@ -846,10 +852,10 @@ void fixed_vector_u64::DoInsertValues(uint64_t* position, size_t n, const uint64
         const size_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const size_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
         uint64_t* const pNewData = DoAllocate(nNewSize);
-        uint64_t* pNewEnd = (uint64_t*)memcpy(pNewData, mpBegin, (size_t)((char*)position - (char*)mpBegin)) + (position - mpBegin);
+        uint64_t* pNewEnd = eastl::uninitialized_copy_ptr(mpBegin, position, pNewData);
         eastl::uninitialized_fill_n_ptr(pNewEnd, n, value);
         pNewEnd += n;
-        pNewEnd = (uint64_t*)memcpy(pNewEnd, position, (size_t)((char*)mpEnd - (char*)position)) + (mpEnd - position);
+        pNewEnd = eastl::uninitialized_copy_ptr(position, mpEnd, pNewEnd);
         DoFree(mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -874,9 +880,12 @@ int cCollectableItems::GetItems(sp_vector<uint64_t>& out, const bool* pUnlocked,
         uint64_t id = it->first;
         if (pUnlocked) {
             ItemStatusMap::iterator st = mItemStatusInfos.find(id);
-            const bool unlocked = (st != mItemStatusInfos.end()) ? ((st->second & 1) != 0) : false;
-            if (*pUnlocked != unlocked)
+            if (st == mItemStatusInfos.end()) {
+                if (*pUnlocked)
+                    continue;
+            } else if (*pUnlocked != (st->second & 1)) {
                 continue;
+            }
         }
         if (pRowIndex && it->second.mRowIndex != *pRowIndex)
             continue;
