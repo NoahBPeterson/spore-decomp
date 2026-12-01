@@ -2927,7 +2927,7 @@ struct Tree {
     uint32_t pad10;                                                  // +0x10
     uint32_t count;                                                  // +0x14
 
-    void* insertAt(void** out, void* hint, uint* key, char flag);            // 0x00a08b00
+    void* insertAt(void** out, void* hint, uint* key, int flag);             // 0x00a08b00
     Pair* insertHint(Pair* out, const uint* key, void* dummy);               // 0x00a09420
     Pair* insertOrFind(Pair* out, void* hint, uint* key, int unused);        // 0x00a098d0
 };
@@ -2950,7 +2950,8 @@ struct LayoutMgr {                                                   // 0x0166c0
     void*    f04;                                                    // +0x04
     void*    f08;                                                    // +0x08
     void*    child;                                                  // +0x0c
-    uint32_t f10;                                                    // +0x10
+    uint8_t  f10;                                                    // +0x10
+    uint8_t  pad11[3];                                               // +0x11 .. +0x13
     uint32_t count;                                                  // +0x14
     void FreeTree(void* p);                                          // 0x009a9600
 };
@@ -6803,7 +6804,7 @@ void* __cdecl FUN_00a08a20(void* param)
 }
 
 // @ 0x00a08b00
-void* Tree::insertAt(void** out, void* hint, uint* key, char flag)
+void* Tree::insertAt(void** out, void* hint, uint* key, int flag)
 {
     int side;
     if (flag == 0
@@ -6844,37 +6845,35 @@ void __cdecl FUN_00a08ba0(void)
     if (mgr == 0)
         return;
 
-    mgr->FreeTree(mgr->child);
+    void* child = mgr->child;
+    void** slot = &mgr->child;
+    mgr->FreeTree(child);
     mgr->f08 = (char*)mgr + 4;
-    mgr->child = 0;
+    *slot = 0;
     mgr->f10 = 0;
     mgr->count = 0;
     mgr->f04 = (char*)mgr + 4;
 
-    uint nOuter = (uint)((g_p166cc08_s00a0_8b00->v6c - g_p166cc08_s00a0_8b00->v68) >> 2);
+    uint nOuter = (uint)(g_p166cc08_s00a0_8b00->v6c - g_p166cc08_s00a0_8b00->v68);
     for (uint i = 0; i < nOuter; ++i) {
         ElemA* e = (ElemA*)g_p166cc08_s00a0_8b00->v68[i];
-        uint nMid = (uint)((e->v28 - e->v24) >> 2);
+        uint nMid = (uint)(e->v28 - e->v24);
         for (uint j = 0; j < nMid; ++j) {
-            void* o = e->v24[j];
+            StateObj* o = (StateObj*)e->v24[j];
             if (o != 0) {
-                StateObj* q = *(StateObj**)((char*)o + 0x17c);
+                StateObj* q = (StateObj*)o->obj;
                 if (q != 0) {
-                    int n = q->nStates;
-                    if (n > 0) {
-                        int* cnt = q->counts;
-                        uint8_t* vec = (uint8_t*)q + 0x314;
-                        for (int a = 0; a < n; ++a) {
-                            int m = *cnt;
-                            if (m > 0) {
-                                uint32_t* v = (uint32_t*)vec;
-                                for (int b = 0; b < m; ++b)
-                                    v[b] = 0;
-                            }
-                            *cnt = 0;
-                            ++cnt;
-                            vec += 0x10;
+                    int* cnt = q->counts;
+                    uint8_t* vec = (uint8_t*)q + 0x314;
+                    for (int a = 0; a < q->nStates; ++a) {
+                        uint32_t* v = (uint32_t*)vec;
+                        for (int b = 0; b < *cnt; ++b) {
+                            *v = 0;
+                            ++v;
                         }
+                        *cnt = 0;
+                        ++cnt;
+                        vec += 0x10;
                     }
                     q->nStates = 0;
                 }
@@ -7321,43 +7320,34 @@ void MapB::Destroy(MapNodeB* n)
 // @ 0x00a098d0
 Pair* Tree::insertOrFind(Pair* out, void* hint, uint* key, int unused)
 {
-    void* root = *(void**)((char*)this + 4);
-    if (hint == root || hint == (void*)((char*)this + 4)) {
-        if (*(uint*)((char*)this + 0x14) != 0
-            && *(uint*)((char*)root + 0x14) <= key[1]
-            && (*(uint*)((char*)root + 0x14) < key[1]
-                || *(uint*)((char*)root + 0x10) < key[0])) {
+    TreeNode* root = (TreeNode*)anchor;
+    Pair local;
+    if (hint == (void*)root || hint == (void*)((char*)this + 4)) {
+        if (count != 0
+            && root->key1 <= key[1]
+            && (root->key1 < key[1] || root->key0 < key[0])) {
             insertAt((void**)out, root, key, 0);
             return out;
         }
-        Pair local;
-        insertHint(&local, key, (void*)((uint)key & 0xffffff00u));
+        insertHint(&local, key, (void*)0);
         out->node = local.node;
         return out;
     }
 
-    void* inc = RBTreeIncrement(hint);
+    TreeNode* h = (TreeNode*)hint;
+    TreeNode* inc = (TreeNode*)RBTreeIncrement(hint);
     uint k0 = key[0];
     uint k1 = key[1];
-    if (*(uint*)((char*)hint + 0x14) <= k1
-        && (*(uint*)((char*)hint + 0x14) < k1 || *(uint*)((char*)hint + 0x10) < k0)
-        && k1 <= *(uint*)((char*)inc + 0x14)
-        && (k1 < *(uint*)((char*)inc + 0x14) || k0 < *(uint*)((char*)inc + 0x10))) {
-        int side;
-        void* h;
-        if (*(int*)hint != 0) {
-            h = inc;
-            side = 1;
-        } else {
-            h = hint;
-            side = 0;
-        }
-        insertAt((void**)out, h, key, side);
+    if (h->key1 <= k1 && (h->key1 < k1 || h->key0 < k0)
+        && k1 <= inc->key1 && (k1 < inc->key1 || k0 < inc->key0)) {
+        if (h->left != 0)
+            insertAt((void**)out, inc, key, 1);
+        else
+            insertAt((void**)out, hint, key, 0);
         return out;
     }
 
-    Pair local;
-    insertHint(&local, key, (void*)((uint)key & 0xffffff00u));
+    insertHint(&local, key, (void*)0);
     out->node = local.node;
     return out;
 }
