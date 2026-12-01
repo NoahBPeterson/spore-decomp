@@ -1,0 +1,4 @@
+# 0x0101a9d0: c2's choices that make cl 15.00 build retail's bytes from SPSolarSystemCameraController.cpp (tools/c2force/c2force.py)
+reg ??0cSPSpacePlanetCameraController_s0101_9f50@@QAE@PAUIRefCounted@@@Z local5 xmm1
+reg ??0cSPSpacePlanetCameraController_s0101_9f50@@QAE@PAUIRefCounted@@@Z local6 xmm2
+order ??0cSPSpacePlanetCameraController_s0101_9f50@@QAE@PAUIRefCounted@@@Z 1 33 < 34

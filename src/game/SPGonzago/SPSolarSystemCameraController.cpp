@@ -988,6 +988,12 @@ struct Ext_s0101_aea0 {
     void* FUN_0107b70_getUFO();              // GetUFOPosition (placeholder naming)
     void FUN_0067c8c0(u32, int);             // 0x0067c8c0
     void FUN_01065d20();                     // 0x01065d20
+    void* mpad00;                            // +0x00
+    void* mpad04;                            // +0x04
+    void* mpad08;                            // +0x08
+    void* mpad0c;                            // +0x0c
+    void* mpad10;                            // +0x10
+    float mfSecondsPerTick;                  // +0x14
 };
 static inline Ext_s0101_aea0* E_s0101_aea0(void* p) { return (Ext_s0101_aea0*)p; }
 struct UFO_Sample {
@@ -2323,10 +2329,10 @@ cSPSpaceCameraController::cSPSpaceCameraController(IRefCounted* target)
 cSPSpacePlanetCameraController_s0101_9f50::cSPSpacePlanetCameraController_s0101_9f50(IRefCounted* target)
 : cCameraControllerBase(target) {
     float dist = kCamDistance;
-    mFOV = kCamFOV;
     mDistance = dist;
     mSurfaceDistance = dist;
     mPullOut = dist;
+    mFOV = kCamFOV;
     mZoom = 0.0f;
     mLookAtHeight = 0.0f;
     mPullOutRight = 0.0f;
@@ -2805,17 +2811,21 @@ char UFO::bb10(int a, int b, int c, int d)
     char* s = (char*)raw;
     if (a == 0) return 0;
     UFO_Sample smp;
-    smp.raw = E_s0101_aea0(s + 0x30)->FUN_0093a3a0();
-    smp.t = (float)smp.raw * *(float*)(s + 0x44);
+    Ext_s0101_aea0* sw = E_s0101_aea0(s + 0x30);
+    smp.raw = sw->FUN_0093a3a0();
+    float fElapsed = (float)smp.raw;
+    smp.t = fElapsed * sw->mfSecondsPerTick;
     smp.keep = (a > 0);
-    UFO_Sample* end = *(UFO_Sample**)(s + 0x4c);
-    if (end < *(UFO_Sample**)(s + 0x50)) {
-        *(UFO_Sample**)(s + 0x4c) = end + 1;
-        if (end) *end = smp;
+    UFO_SampleVec* vec = (UFO_SampleVec*)(s + 0x48);
+    UFO_Sample* end = vec->end;
+    if (end < vec->cap) {
+        vec->end = end + 1;
+        int n = 0;
+        if (end) end[n] = smp;
     } else {
-        ((UFO_SampleVec*)(s + 0x48))->FUN_00B534C0(end, &smp);
+        vec->FUN_00B534C0(end, &smp);
     }
-    *(int*)(s + 0x5c) = (a < 1) + 1;
+    *(int*)(s + 0x5c) = (a <= 0) + 1;
     return 0;
 }
 
