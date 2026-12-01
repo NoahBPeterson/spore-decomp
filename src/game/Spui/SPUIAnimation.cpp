@@ -202,6 +202,7 @@ struct AInfo8c_s007f_8540 {                 // cSPUIAnimationSequence::cAnimInfo
     char mData[0x70];            // +0x14
     void* mpObject;              // +0x84
     uint32_t mType;              // +0x88
+    AInfo8c_s007f_8540* operator=(const AInfo8c_s007f_8540* src);   // 0x007f7970 (thiscall, ret 4)
 };
 struct IRef {                   // intrusive-refcounted interface: slot 0 AddRef, slot 1 Release
     virtual void AddRef();
@@ -251,6 +252,7 @@ extern "C" void    __cdecl eastl_move_backward(AInfo8c_s007f_8540* first, AInfo8
 extern "C" void    __cdecl eastl_move_range(void* out, AInfo8c_s007f_8540* first, AInfo8c_s007f_8540* last, AInfo8c_s007f_8540* dst, void* value);  // 0x007f6e60
 void* operator new(size_t, const char* name, int a, int b, int c, int d);
 struct AInfo8cCtor { void build(const void* value); };   // 0x007f6df0 (ecx = element)
+struct AInfo8cBody { void AssignBody(const void* src); };  // 0x007f6ff0, this = &element->animVf
 inline AInfo8c_s007f_8540* InfoCtor(AInfo8c_s007f_8540* p, const void* value) {
     ((AInfo8cCtor*)p)->build(value);
     return p;
@@ -259,8 +261,8 @@ struct AInfo8cBuf { void* w[0x8c / 4]; };   // 0x8c-byte element-sized scratch b
 inline void InfoDefault(AInfo8c_s007f_8540* p) {
     void** w = (void**)p;
     w[0] = &VtblCAnimInfo;
-    w[1] = (void*)0x13f6400;
-    w[3] = (void*)0x13f63fc;
+    w[1] = (void*)&g_013f6400;
+    w[3] = (void*)&g_013f63fc;
     w[4] = 0;
     w[0x84 / 4] = 0;
 }
@@ -953,21 +955,18 @@ void F6EE0(void* first, void* last, void* dst)
 // @ 0x007f6f80
 void* F6F80(void* first, void* last, char* dst)
 {
-    if (first != last) {
-        do {
-            *(void**)((char*)first + 8) = &g_vt_013f6400;
-            *(void**)((char*)first + 0x10) = &g_vt_013f63fc;
-            void* q = *(void**)((char*)first + 0x14);
-            if (q)
-                ((FV0)VT(q)[4 / 4])(q);
-            void* p = *(void**)first;
-            if (p)
-                ((FV0)VT(p)[4 / 4])(p);
-            first = (char*)first + 0x88;
-            dst += 0x88;
-        } while (first != last);
+    AInfo88_s007f_8540* e = (AInfo88_s007f_8540*)first;
+    AInfo88_s007f_8540* end = (AInfo88_s007f_8540*)last;
+    char* out = dst;
+    for (; e != end; ++e, out += 0x88) {
+        e->animVf = &g_013f6400;
+        e->timerVf = &g_013f63fc;
+        if (e->mpTimeFunction)
+            e->mpTimeFunction->Release();
+        if (e->mpObject)
+            e->mpObject->Release();
     }
-    return dst;
+    return out;
 }
 
 // @ 0x007f6ff0
@@ -1636,10 +1635,11 @@ AInfo8c_s007f_8540* Vec8c_s007f_8540::insert(AInfo8c_s007f_8540* pos, const AInf
     if (end != (char*)v->mpCapacity) {
         char* src = (char*)value;
         if ((char*)value >= (char*)pos && (char*)value < end) src += 0x8c;
-        /* a temporary is built at end-0x8c, then the tail is shifted right by one slot */
-        InfoCtor((AInfo8c_s007f_8540*)(end - 0x8c), value);
+        /* the new last slot is built from the old last element, then the tail shifts right */
+        if (end != 0)
+            InfoCtor((AInfo8c_s007f_8540*)end, (const void*)(end - 0x8c));
         eastl_move_backward(pos, (AInfo8c_s007f_8540*)(end - 0x8c), (AInfo8c_s007f_8540*)end);
-        anim_assign(pos, src);
+        pos->operator=((const AInfo8c_s007f_8540*)src);
         v->mpEnd = (AInfo8c_s007f_8540*)(end + 0x8c);
         return pos;
     }
@@ -1736,24 +1736,25 @@ void AnimHolder::Append(int anim, IRef* obj, int type)
 {
     AInfo8cBuf tmp;
     InfoDefault((AInfo8c_s007f_8540*)&tmp);
-    AInfo8c_s007f_8540* end = mSeq.mpEnd;
-    if (end < mSeq.mpCapacity) {
-        mSeq.mpEnd = end + 1;
+    Vec8c_s007f_8540& seq = mSeq;
+    AInfo8c_s007f_8540* end = seq.mpEnd;
+    if (end < seq.mpCapacity) {
+        seq.mpEnd = end + 1;
         if (end != 0) InfoCtor(end, (const void*)&tmp);
     } else {
-        mSeq.insert(end, (const AInfo8c_s007f_8540*)&tmp);
+        seq.insert(end, (const AInfo8c_s007f_8540*)&tmp);
     }
     IRef* r = *(IRef**)((char*)&tmp + 0x84);
     if (r != 0) r->Release();
     IRef* t = *(IRef**)((char*)&tmp + 0x10);
     if (t != 0) t->Release();
     AInfo8c_s007f_8540* e = (AInfo8c_s007f_8540*)((char*)mSeq.mpEnd - 0x8c);
-    anim_copy_body((char*)e + 4, (void*)anim);
-    void* old = e->mpObject;
-    if ((void*)obj != old) {
-        obj = obj->AddRefChain();
+    ((AInfo8cBody*)((char*)e + 4))->AssignBody((const void*)anim);
+    IRef* old = (IRef*)e->mpObject;
+    if (obj != old) {
+        if (obj != 0) obj = obj->AddRefChain();
         e->mpObject = obj;
-        if (old) ((IRef*)old)->Release();
+        if (old) old->Release();
     }
     e->mType = (uint32_t)type;
 }
