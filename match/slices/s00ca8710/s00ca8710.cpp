@@ -73,6 +73,20 @@ struct LocoGoal {
     Waypoint* erase(Waypoint* it);   // 0x00b47520 (vector::erase)
 };
 
+struct cMovePreference {
+    float mfReserved;                                // +0x0
+    float mfZ;                                       // +0x4
+    float mfY;                                       // +0x8
+    int   mnKind;                                    // +0xc
+};
+
+struct cMoveRequest {
+    int   mnKind;                                    // +0x0
+    float mfY;                                       // +0x4
+    float mfZ;                                       // +0x8
+    float mfX;                                       // +0xc
+};
+
 struct ILocomotion {
     PV8 PV2 PV
     virtual const Vector3& GetPosition();            // +0x2c
@@ -88,6 +102,8 @@ struct ILocomotion {
     virtual float GetMaxAcceleration();              // +0xd0
     PV PV PV                                         // +0xd4 .. +0xdc
     virtual void vE0(int a, float t);                // +0xe0
+    float VelocityAt(const cMoveRequest& req);       // full @0xe0 form (retail pushes one pointer)
+    float FindVelocity(const cMovePreference& pref); // full @0x74 form
     PV2                                              // +0xe4 .. +0xe8
     virtual void OnPathFailed();                     // +0xec
     LocoGoal* GetGoal();                             // 0x00c41ec0

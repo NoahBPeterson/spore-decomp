@@ -1,5 +1,4 @@
-00c9f130
-00c9f490
+00c9f130 note: regalloc: 133 vs 136 B. cPlanetModel::FUN_00b81630 is applied to the vector at p+0x14 then once per 0x3c-byte element for (p[1]-p[0])/0x3c entries. Retail keeps the model in ebp, p in edi and the loop counter in [esp+0x20]; cl puts p in ebx and the counter in edi. Best variant (`int off` hoisted, `int* slot = p + 5`) is 135 vs 136: retail computes the count dividend between the slot[0] and slot[1] stores and forms the element address with `mov ecx,[edi]; lea esi,[ebx+ecx]`, cl uses `mov esi,[edi]; add esi,ebx` (one byte short). Moving the count between the stores puts the model in ebp but delays the r[1]/r[2] loads. c2force forced build is still 135 vs 136 (instruction selection).
 00c9f650 note: 104 vs 104 bytes, only the load/store order of the last three statements differs. Retail loads float-by-float ([eax+0xc4] then [eax+0xc8] then [eax+0xcc]) and re-materialises `mov eax,[esp+4]` in the default arm; cl 15 loads all three sources first (fld/fld/movss xmm). Arms reordered, named-locals, user ctor/copy-ctor/operator= vector type, Vec3& parameter, `_ReadWriteBarrier()` and repeated-expression forms all tried: the gap is cl's scheduler choosing to keep eax live across `fstp`, not source shape.
 00c9f7c0
 00c9fb40
