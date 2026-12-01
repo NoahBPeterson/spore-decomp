@@ -39,6 +39,14 @@ extern "C" char g_16ca404[];
 #include "SP/cITerrainSphere.h"
 #include "SP/cJobManager.h"
 #include "sse_helpers.h"
+using SP::cViewer;
+using SP::cDirectPropertyList;
+#include "EA/Audio/Allocator.h"
+using EA::Audio::Allocator;
+using EA::Variant;
+using rw::graphics::CompiledState;
+using EA::ResourceMan::Key;
+using SP::cJob;
 
 // ---- items of slice s00f986f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 union W {
@@ -245,11 +253,6 @@ virtual void v1();
         mpOwner = owner;
     }
 };
-struct cViewer {                    // 0x174 bytes
-    uint32_t mPad[0x174 / 4];
-    cViewer();                      // 0x007c3f70
-    void Init(int arg);             // 0x007c4dd0
-};
 struct cTerrainPlanetData {
     uint32_t pad0[6];
     uint32_t mField18;              // +0x18
@@ -334,10 +337,6 @@ struct cRenderManager {
 };
 cRenderManager* RenderManager();        // 0x0067dda0
 
-struct cDirectPropertyList {
-    int GetIntProperty(uint32_t id);        // 0x006a2660
-    float GetFloatProperty(uint32_t id);    // 0x006a2710
-};
 void* CreateVertexFormat(const char* desc, int size, int flags);                // 0x00f672f0 (cdecl)
 void UpdateShaderState(uint32_t a, uint32_t b, uint32_t c, uint32_t d);         // 0x00f922b0 (cdecl)
 extern cDirectPropertyList* g_AppProperties;    // 0x015fd918
@@ -1259,7 +1258,6 @@ namespace ResourceMan {
 }
 }
 typedef EA::ResourceMan::Key_s00fa_9d20 Key_s00fa_9d20;
-struct Allocator { const char* mpName; uint32_t mExtra; };
 struct Vector3_s00fa_9d20 {
     float x, y, z;
     Vector3_s00fa_9d20() {}
@@ -2264,11 +2262,6 @@ void __cdecl SetShaderParam(int id, void* a, int b);      // 0x00777ae0 (ret 0xc
 void __cdecl SkyStateUpdate(void* self);                  // 0x00f98970
 void __cdecl FUN_00f992e0();                              // 0x00f992e0
 void* __cdecl GetManager67b();                            // 0x0067dd50
-struct Variant {
-    int  mTypeId;    // +0x00
-    int  mFlags;     // +0x04
-    uint8_t pad8[8];
-};
 void __cdecl Variant_Destruct(Variant* v, int a);         // EA::Variant::Destruct
 bool __cdecl SP_GetPropertyAsVector3(void* props, uint32_t id, float* out);  // SP::GetPropertyAsVector3
 void __cdecl FUN_006a3570(void* v);                       // 0x006a3570
@@ -2879,7 +2872,6 @@ struct Viewer {
     bool Update();                          // 0x007c4fd0
     void Finish();                          // 0x007c3c10
 };
-struct CompiledState { void Dispatch(); };  // 0x011ee580
 struct Material { uint32_t pad; CompiledState* cs; };
 struct MaterialManager_s00f9_df20 {
 virtual void v0();
@@ -3846,7 +3838,6 @@ typedef int  (__thiscall *TC3f)(void*, const void*, const void*, float);
     long _v = _InterlockedExchangeAdd(_r, 0);                                                        \
     if (_v < 1) _InterlockedExchangeAdd(_r, 1); else _InterlockedExchangeAdd(_r, 0);                 \
   } while (0)
-struct Key     { uint32_t instance, type, group; };
 struct Matrix3I_s00fa_47b0 { Vector3 row0, row1, row2; };
 struct cSPTransform_s00fa_47b0 {
   uint16_t mFlags, mModCount;
@@ -4213,7 +4204,6 @@ struct cTerrainEditor_s00fa_9300 {
     bool IsModeB();                           // 0x00f678c0
 };
 cTerrainEditor_s00fa_9300* TerrainEditor_s00fa_9300();              // 0x00f48a70
-struct cJob { int Release(); };
 struct RectT_s00fa_9300 {
     float mLeft, mTop, mRight, mBottom;
     bool Test();                              // 0x0064e6b0

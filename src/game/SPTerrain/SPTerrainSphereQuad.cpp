@@ -11,11 +11,12 @@ extern "C" void FUN_006ddee0();
 #include <math.h>
 #include <string.h>
 #include "SP/cTerrainSphereDecal.h"
+#include "rw/math/vpu/Vector3.h"
+#include "rw/graphics/IndexBuffer.h"
 
 // ---- items of slice s00fb0100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  uint8;
 typedef unsigned int   uint32;
-struct Vector3 { float x, y, z; };
 struct QuadRange;            // result of vtable slot 3
 struct QuadDrawState;        // result of vtable slot 4
 struct QuadScene {
@@ -39,41 +40,6 @@ struct RibbonSrc { Vector3 posA, posB, normal, tangent; };
 struct RibbonDst { Vector3 pos, normal, tangent; };
 extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, int param);
 extern "C" void FUN_006ddee0();
-struct cTerrainSphereQuad {
-    QuadScene*           mScene;       // +0x00
-    uint32               mUnk04;       // +0x04
-    cTerrainSphereQuad*  mChild0;      // +0x08
-    cTerrainSphereQuad*  mChild1;      // +0x0c
-    cTerrainSphereQuad*  mChild2;      // +0x10
-    cTerrainSphereQuad*  mNext;        // +0x14
-    uint32               mUnk18;       // +0x18
-    int                  mId;          // +0x1c
-    float                mMinX;        // +0x20
-    float                mMinY;        // +0x24
-    float                mMaxX;        // +0x28
-    float                mMaxY;        // +0x2c
-    uint8                mUnk30[0x64 - 0x30];
-    float                mRibbonT;     // +0x64  edge interpolation factor
-    uint8                mUnk68[0x6c - 0x68];
-    bool                 mSubdivided;  // +0x6c
-    uint8                mUnk6d[0x70 - 0x6d];
-    float                mBoundMinX;   // +0x70
-    float                mBoundMinY;   // +0x74
-    float                mBoundMinZ;   // +0x78
-    float                mBoundMaxX;   // +0x7c
-    float                mBoundMaxY;   // +0x80
-    float                mBoundMaxZ;   // +0x84
-    float                mExpandX;     // +0x88
-    float                mExpandY;     // +0x8c
-    uint8                mUnk90[0x1a0 - 0x90];
-    RibbonSrc*           mRibbonBegin; // +0x1a0
-    RibbonSrc*           mRibbonEnd;   // +0x1a4
-
-    void  BufferDrawRibbonGeometry(int param);            // 00fb0100
-    void  ExpandBounds(float scaleX, float scaleY);       // 00fb0730
-    void  UpdateBoundsAndDraw(int mode);                  // 00fb0bd0
-    void  TraverseSubdivided(int id, float* rect);        // 00fb0d20
-};
 // ---- items of slice s00fb0100 end
 
 // ---- items of slice s00fb39b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -92,10 +58,6 @@ struct UShortVec {
     unsigned short* end;
     unsigned short* cap;
     void grow(unsigned short* pos, const unsigned short* value);       // 0x006f5bc0
-};
-struct IndexBuffer {
-    void* Lock(unsigned int level, void* locked);                      // 0x011f4f20
-    void  Unlock(void* locked);                                        // 0x011f4fd0
 };
 namespace SP {
 struct cTerrainSphereDecal_s00fb_39b0 {

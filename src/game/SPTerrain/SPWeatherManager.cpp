@@ -16,6 +16,8 @@ extern "C" char g_14915c4[];
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cViewer.h"
 #include <xmmintrin.h>
+#include "EA/Swarm/cIMap.h"
+using EA::Swarm::cIMap;
 
 // unnamed retail callees and globals (address in the comment)
 extern const int      kDefaultInt32Value;    // 0x015d1160
@@ -214,9 +216,6 @@ struct RefCounted {
             delete this;
         }
     }
-};
-struct cIMap {                             // size 0x4
-    void** vftable;
 };
 struct RefCountTemplate {                  // size 0x8 (int refcount)
     void** vftable;
