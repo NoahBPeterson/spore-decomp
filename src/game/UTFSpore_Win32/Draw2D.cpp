@@ -455,10 +455,11 @@ struct GlyphFixedVec {                     // eastl::fixed_vector<GlyphDisplayEn
     int                mAllocPad;
     GlyphDisplayEntry  mBuffer[256];
     GlyphFixedVec() {
-        mpEnd = mBuffer;
-        mpPoolBegin = mBuffer;
-        mpCapacity = mBuffer + 256;
-        mpBegin = mBuffer;
+        GlyphDisplayEntry* b = mBuffer;
+        mpPoolBegin = b;
+        mpEnd = b;
+        mpBegin = b;
+        mpCapacity = b + 256;
     }
     ~GlyphFixedVec() {
         if (mpBegin && mpBegin != mpPoolBegin)
@@ -466,6 +467,7 @@ struct GlyphFixedVec {                     // eastl::fixed_vector<GlyphDisplayEn
     }
     void resize(unsigned int n);           // 0x955850
 };
+#pragma intrinsic(wcslen)
 struct TextLayout {                        // EA::Text::Layout
     int LayoutTextLine(const wchar_t* text, int len, float x, float y, const void* style,
                        GlyphDisplayEntry* out, unsigned int cap, void* extra);                    // 0x890570
@@ -499,10 +501,7 @@ void GlyphRenderer::DrawText(float a, float b, float c, float d, const wchar_t* 
     if (mpTarget == 0)
         mpTarget = (char*)this + 0x24;
     if (nLen == -1) {
-        const wchar_t* p = pText;
-        while (*p++ != 0)
-            ;
-        nLen = (int)(p - (pText + 1));
+        nLen = (int)((size_t)wcslen(pText));
     }
     if (pStyle == 0)
         pStyle = g_defaultTextStyle;
@@ -1371,16 +1370,20 @@ void* MemPool::Alloc(unsigned size)
 {
     if (size == 0) return 0;
     if (size < 0x80 && free0 != cur0) {
-        void* v = *(void**)(cur0 - 4);
-        cur0 -= 4;
+        int* p = &cur0;
+        void* v = *(void**)(*p - 4);
+        _ReadWriteBarrier();
+        *p += -4;
         return v;
     }
     if (size < 0x800 && free1 != cur1) {
-        void* v = *(void**)(cur1 - 4);
-        cur1 -= 4;
+        int* p = &cur1;
+        void* v = *(void**)(*p - 4);
+        _ReadWriteBarrier();
+        *p += -4;
         return v;
     }
-    return LockedAllocCall(g_pMemPool16c8b44, 0, size, 0, 0, 0, 0, 0);
+    return FUN_009289f0((unsigned)g_pMemPool16c8b44, (int)size, 0, 0, 0, 0);
 }
 
 // @ 0x00951dc0
@@ -2294,10 +2297,7 @@ void GlyphRenderer::DrawText(float x, float y, const wchar_t* pText, int nLen, c
     if (mpTarget == 0)
         mpTarget = (char*)this + 0x24;
     if (nLen == -1) {
-        const wchar_t* p = pText;
-        while (*p++ != 0)
-            ;
-        nLen = (int)(p - (pText + 1));
+        nLen = (int)((size_t)wcslen(pText));
     }
     if (pStyle == 0)
         pStyle = g_defaultTextStyle;
