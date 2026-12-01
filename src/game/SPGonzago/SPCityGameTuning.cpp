@@ -274,7 +274,7 @@ void cCityGameTuning::Init()
     AutoRefCount<App::PropertyList> pList;
     if (!PropertyManager()->GetPropertyList(0xb6a5c63d, pList.AsPointerRef()))
         return;
-    float v;            // single stale stack slot the original reuses for both scaled reads below
+    __declspec(align(8)) float v;   // single stale stack slot the original reuses for both scaled reads below
     {
         GetPropertyAsVector3(pList, 0x3f6af12, &kInitialCameraPolarCoords);
 
