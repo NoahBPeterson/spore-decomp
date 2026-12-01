@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00f0ac40  1171  complete; frame (and esp,-8, 0x1b8) and reg alloc differ, no symbol of similar size
 00f0b150  450  complete; helper arg shapes (out-iterator, tag args) not exact; difftest WEAK (no mismatch; 12% coverage, random begin/end/n mostly fault)
-00f0b4d0  237  complete; k range check (test/jl vs ja) and loop reg alloc
-00f0ba10  119  complete; reg alloc (edx/ecx) only; needs /fp:fast
+00f0ba10  119  regalloc: with flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast the call and global-reload sequence now matches retail exactly (source no longer caches Tool*; it calls AddBoundingBox_67cad0(g_16c7d90->tool->panel,...) and takes Tool*& tool = g_16c7d90->tool for a/b/state), and the SetPos area math is retail's movss/subss/mulss. What remains: retail keeps its zero constant in ebx (push ebx, mov [..],ebx) where cl folds this source's 0s to immediates (push 0, mov dword ptr [..],0 - 6 of the 8 excess bytes), the branchless 'a = c ? 0 : 2' (retail movzx/neg/sbb/and -2/add 2, cl picks xor/test/setne/dec/and 2 for this spelling, also tried (c==0)?2:0), and retail's w in edi / &g->tool in esi vs the reverse here; c2force applies 9 scratch directives but refuses the order directive (383 vs 374); 382 vs 374 bytes

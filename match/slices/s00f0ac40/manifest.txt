@@ -5,3 +5,4 @@ slices/s00f0ac40/s00f0ac40.cpp  ?RefreshEntries@@YAXXZ  00f0b8b0  /O2 /MD /Gy /E
 slices/s00f0ac40/s00f0ac40.cpp  ?HideEntry@@YAXPAUIWin@@@Z  00f0b690  /O2 /MD /Gy /EHsc /TP
 slices/s00f0ac40/s00f0ac40.cpp  ?resize@RecVec@@QAEXI@Z  00f0b390  /O2 /MD /Gy /EHsc /TP
 slices/s00f0ac40/s00f0ac40.cpp  ?SetToolMode@@YAXH@Z  00f0b940  /O2 /MD /Gy /EHsc /TP
+slices/s00f0ac40/s00f0ac40.cpp  ?ShowEntry@@YAXPAUIWin@@@Z  00f0b4d0  /O2 /MD /Gy /EHsc /TP

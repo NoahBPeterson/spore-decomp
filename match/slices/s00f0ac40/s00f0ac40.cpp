@@ -285,14 +285,15 @@ void ShowEntry(IWin* w)
         }
     }
     int k = r->kind;
-    if (k >= 0 && k <= 4) {
+    if (r->kind >= 0 && k <= 4) {
         IWin* c = w->FindChild((uint)(k * 0x10 - 0x3105edf0), 0);
         if (c) {
             IWin* d = c->QueryInterface(0x8ed27e7a);
             if (d)
                 d->SetState(4, 1);
         }
-        for (int i = 0; i < 4; i++) {
+        int i;
+        for (i = 0; i < 4; i++) {
             IWin* t = w->FindChild(0x7da65e0 + i, 1);
             if (i == r->kind)
                 t->SetVisible(1, 1);
@@ -444,21 +445,18 @@ void SetToolMode(int mode)
 // @ 0x00f0ba10
 void FinishTool()
 {
-    Tool* t = g_16c7d90->tool;
-    void* bb = AddBoundingBox_67cad0(t->panel, 0, 1);
-    ((BBox*)bb)->Renderer();
+    ((BBox*)AddBoundingBox_67cad0(g_16c7d90->tool->panel, 0, 1))->Renderer();
     if (g_16c7d90->tool->state == -1) {
         IWin* w = ((Layout*)g_16c7d90->layout)->FindWindowByID(0xceff0000, 1);
         IWin* x = w->FindChild(0xcefa1000, 0);
         float* area = x->GetArea();
-        float f = (area[3] - area[1]) * 4.2f;
-        g_16c7d90->tool->panel->SetPos(0.0f, f);
-        Tool** pt = &g_16c7d90->tool;
+        g_16c7d90->tool->panel->SetPos(0.0f, (area[3] - area[1]) * 4.2f);
+        Tool*& tool = g_16c7d90->tool;
         char c = g_16c7d90->ctx->Check();
-        (*pt)->a = c ? 0 : 2;
-        (*pt)->b = 0;
-        (*pt)->state = 4;
-        (*pt)->panel->SetFlags(-1);
+        tool->a = c ? 0 : 2;
+        tool->b = 0;
+        tool->state = 4;
+        g_16c7d90->tool->panel->SetFlags(-1);
         IWin* y = g_16c7d90->tool->panel->FindChild(0xcefa1100, 1);
         y->SetImage((const void*)0x13ec468);
         FUN_00f0aa80();
@@ -470,7 +468,6 @@ void FinishTool()
         g_16c7d90->tool = 0;
         FUN_00f0aa80();
         WindowManager()->SetWindowList(0, y);
-        g_16c7d90->tool = 0;
     }
 }
 

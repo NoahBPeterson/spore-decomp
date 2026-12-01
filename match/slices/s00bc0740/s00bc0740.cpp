@@ -666,7 +666,7 @@ void adjust_heap(HeapElem* first, int topPosition, int heapSize, int position,
     int childPosition = 2 * holeIndex + 2;
     for (; childPosition < heapSize; childPosition = 2 * childPosition + 2)
     {
-        if (compare.Less(first[childPosition], first[childPosition - 1]))
+        if (compare.Less(first[childPosition - 1], first[childPosition]))
             --childPosition;
         first[holeIndex] = first[childPosition];
         holeIndex = childPosition;
