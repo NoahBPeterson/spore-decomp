@@ -1450,7 +1450,7 @@ void AssetDiscovery_Data::UpdateEnumValue()
         case 6: case 7:
             {
                 unsigned char r = FUN_004eb930(FUN_004df400(FUN_00401090(&mField_04)));
-                mEnumValue = (-(uint32_t)(r != 0) & 0x7ffffffau) + 5;
+                mEnumValue = (-(uint32_t)r & 0x7ffffffau) + 5;
             }
             return;
         case 0: case 3: mEnumValue = 3; return;
@@ -2468,9 +2468,12 @@ void Swarm_s00dd_be40::SpawnOne()
 // @ 0x00ddc6d0
 void Swarm_s00dd_be40::FUN_00ddc6d0(uint32_t ticks)
 {
-    float cap = 0.2f;
+    // ticks * 0.001, clamped to 0.2, goes to the timer as its step.
     float secs = ticks * 0.001;
-    float& step = (secs <= cap) ? secs : cap;      // min(secs, cap), taken by reference
+    float cap = 0.2f;
+    float step = secs;
+    if (step > cap)
+        step = cap;
     mpTimer->SetStep(step, 0);
 
     if ((g_scanInit & 1) == 0)
