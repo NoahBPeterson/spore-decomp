@@ -690,15 +690,14 @@ void cTerrainBrushEffect_s00f4_baa0::ApplyBrush(float intensity, int count, SP::
     else
         texInfo.mField04 = 0;
 
-    cTerrainBrushDescription_s00f4_baa0* desc = mDesc;
-    texInfo.mGaussianSlope = desc->mGaussianSlope;
+    texInfo.mGaussianSlope = mDesc->mGaussianSlope;
     texInfo.mIntensity = intensity;
-    texInfo.mFilterGlobal = (char)desc->mFilterGlobal;
-    texInfo.mDoCubeMap = (char)desc->mDoCubeMap;
-    texInfo.mDrawMode = desc->mDrawMode;
+    texInfo.mFilterGlobal = (char)mDesc->mFilterGlobal;
+    texInfo.mDoCubeMap = (char)mDesc->mDoCubeMap;
+    texInfo.mDrawMode = mDesc->mDrawMode;
     texInfo.mVary = mVary + vary;
-    texInfo.mLevelRangeValue1 = desc->mLevelRangeValue1;
-    texInfo.mLevelRangeValue2 = desc->mLevelRangeValue2;
+    texInfo.mLevelRangeValue1 = mDesc->mLevelRangeValue1;
+    texInfo.mLevelRangeValue2 = mDesc->mLevelRangeValue2;
     if (texInfo.mDrawMode != 5 && texInfo.mDrawMode != 6) {
         texInfo.mLevelRangeValue1 = texInfo.mLevelRangeValue1 + vary;
         texInfo.mLevelRangeValue2 = texInfo.mLevelRangeValue2 + vary;
@@ -706,16 +705,16 @@ void cTerrainBrushEffect_s00f4_baa0::ApplyBrush(float intensity, int count, SP::
 
     SP::cBrushHeightInfo heightInfo;
     texInfo.mReserved = 0;
-    heightInfo.mDoFiltering = desc->mDoFiltering;
+    heightInfo.mDoFiltering = mDesc->mDoFiltering;
     heightInfo.mFalloff = *params;
     heightInfo.mRibbonKernel = 0;
-    heightInfo.mGradientCondOp = desc->mGradientCondOp;
-    heightInfo.mGradientCondN1 = desc->mGradientCondN1;
-    heightInfo.mGradientCondN2 = desc->mGradientCondN2;
-    heightInfo.mGradientFallOffOp = desc->mGradientFallOffOp;
-    heightInfo.mGradientFallOffN1 = desc->mGradientFallOffN1;
-    heightInfo.mGradientFallOffN2 = desc->mGradientFallOffN2;
-    if (desc->mDoFiltering && desc->mKernelType == 0x12)
+    heightInfo.mGradientCondOp = mDesc->mGradientCondOp;
+    heightInfo.mGradientCondN1 = mDesc->mGradientCondN1;
+    heightInfo.mGradientCondN2 = mDesc->mGradientCondN2;
+    heightInfo.mGradientFallOffOp = mDesc->mGradientFallOffOp;
+    heightInfo.mGradientFallOffN1 = mDesc->mGradientFallOffN1;
+    heightInfo.mGradientFallOffN2 = mDesc->mGradientFallOffN2;
+    if (mDesc->mDoFiltering && mDesc->mKernelType == 0x12)
         heightInfo.mRibbonKernel = 1;
 
     TerrainEditor_s00f4_baa0()->ApplyBrush(&texInfo, &heightInfo, count, polys, 0);

@@ -1,2 +1,3 @@
 # source  symbol  original VA  [flags override]
 slices/s00f4baa0/s00f4baa0.cpp  ?push_back@?$vector@UcBrushVertex@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEXXZ  00f4c150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00f4baa0/s00f4baa0.cpp  ?Start@cTerrainBrushEffect@@QAEXH@Z  00f4c2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

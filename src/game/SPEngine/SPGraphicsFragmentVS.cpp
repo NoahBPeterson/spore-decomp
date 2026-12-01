@@ -796,38 +796,34 @@ void __cdecl FUN_006fefa0()
 struct VSEntry { char pad00[0x20]; void* mpPS; };
 void __cdecl FUN_006fefe0()
 {
-    char* base = g_vs_begin;
-    int count = (int)(g_vs_end - base) / 0x130;
+    // release every pixel shader the vertex-shader records still hold, then drop the records
+    int count = (int)(g_vs_end - g_vs_begin) / 0x130;
     if (count > 0) {
-        int off = 0;
-        do {
-            VSEntry* e = (VSEntry*)(base + off);
-            void* obj = e->mpPS;
-            if (obj) {
-                void* fn = (*(void***)obj)[2];
-                ((void(__stdcall*)(void*))fn)(obj);
-                e->mpPS = 0;
-                base = g_vs_begin;
+        for (int i = 0; i < count; ++i) {
+            void* slot = g_vs_begin + i * 0x130 + 0x20;
+            void* shader = *(void**)slot;
+            if (shader) {
+                void* fn = (*(void***)shader)[2];
+                ((void(__stdcall*)(void*))fn)(shader);
+                *(void**)slot = 0;
             }
-            off += 0x130;
-        } while (--count);
+        }
     }
-    ((Vec130*)0x01628C20)->Erase(base, g_vs_end);
+    ((Vec130*)g_1628c20)->Erase(g_vs_begin, g_vs_end);
     g_stackAllocVS.Reset();
 }
 
 // @ 0x006ff060
 void Vec130::Resize(unsigned n)
 {
-    if ((unsigned)Size() < n) {
-        char temp[0x130];
+    char temp[0x130];
+    char* e = end;
+    char* b = begin;
+    if (n > (unsigned)Size()) {
         FUN_011e073e(temp, 0, 0x130);
-        // out-of-line call: keeping the member pointer volatile stops cl from
-        // deleting the call to the partial Insert stub (it must reach 0x6fe600)
-        void (Vec130::*volatile ins)(char*, unsigned, void*) = &Vec130::Insert;
-        (this->*ins)(end, n - Size(), temp);
+        Insert(e, n - (e - b) / 0x130, temp);
     } else {
-        Erase(begin + n * 0x130, end);
+        Erase(b + n * 0x130, e);
     }
 }
 
