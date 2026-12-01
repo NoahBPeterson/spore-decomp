@@ -12,6 +12,8 @@ extern const float  kOne;           // 0x01485720  1.0f
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+using rw::audio::core::PlugIn;
+using rw::audio::core::Voice;
 
 // ---- items of slice s011549c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef float f32;
@@ -33,31 +35,6 @@ struct VoiceStageData {         // 12 bytes
     void* mpPreProcess;         // +0x00
     void* mpProcess;            // +0x04
     u32   mField8;              // +0x08
-};
-struct PlugIn {
-    u8  mPad00[0x1C];
-    u32 mCpuTicks;              // +0x1C
-    u8  mPad20;
-    u8  mOutputChannels;        // +0x21
-};
-struct Voice {
-    f32 mAverage;                  // +0x00
-    f32 mHistory[2];               // +0x04, +0x08
-    u32 mSlotSwitcher;             // +0x0C
-    u8  mPad10[0x08];              // +0x10
-    VoiceStageData* mpPlugInLocationDescs; // +0x18
-    u8  mPad1C[0x10];              // +0x1C
-    f32 mDecayEatenSamples;        // +0x2C
-    u8  mPad30[0x0C];              // +0x30
-    u32 mCpuTicks;                 // +0x3C
-    u8  mPad40[0x04];              // +0x40
-    u8  mNumPlugIns;               // +0x44
-    u8  mDiscontinuityPlugIn;      // +0x45
-    u8  mInputPlugInStartPoint;    // +0x46
-    u8  mPad47[0x03];              // +0x47
-    u8  mField4A;                  // +0x4A
-    u8  mPad4B;                    // +0x4B
-    PlugIn* mpPlugIns[1];          // +0x4C
 };
 struct MixerExecuteParams {
     f64 mfSystemTime;        // +0x00
