@@ -58,3 +58,7 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d473e0@@YIPAXPAX0I@Z  00d473e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SetCardArea@cSPCreatureMissionManager@@QAEXIII@Z  00d37f10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Partition@@YAPAUSortEntry@@PAU1@0PAXHH@Z  00d3b5d0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?NotifyEvent@cCreatureModeStrategy@@SAXM@Z  00d2e8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?ResetModeResources@@YAXXZ  00d3a960  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?dtor@cCreatureModeStrategy_s00d3_b920@@QAEXXZ  00d3bb10  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?LoadCreatureGameplayTuning@SP@@YAXII@Z  00d3d870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
