@@ -513,13 +513,10 @@ void* S::FUN_00b2c2a0(void* a, void* b)
 // @ 0x00b2c300
 void S::FUN_00b2c300(void* pos, void* val)
 {
-  char* self = (char*)this;
-  char* end = *(char**)(self + 4);
-  char* cap = *(char**)(self + 8);
-  char* begin = *(char**)self;
-  if (end != cap) {
+  char* end = *(char**)((char*)this + 4);
+  if (end != *(char**)((char*)this + 8)) {
     char* v = (char*)val;
-    if ((char*)pos <= v && v < end)
+    if (v >= (char*)pos && v < end)
       v += 0x24;
     if (end) FUN_00b2a460(end - 0x24);
     FUN_00b2a400(pos, end - 0x24, end);
@@ -531,9 +528,10 @@ void S::FUN_00b2c300(void* pos, void* val)
     *(float*)((char*)pos + 0x18) = *(float*)(v + 0x18);
     *(void**)((char*)pos + 0x1c) = *(void**)(v + 0x1c);
     *(void**)((char*)pos + 0x20) = *(void**)(v + 0x20);
-    *(char**)(self + 4) = *(char**)(self + 4) + 0x24;
+    *(char**)((char*)this + 4) = *(char**)((char*)this + 4) + 0x24;
     return;
   }
+  char* begin = *(char**)this;
   int cnt = (int)((end - begin) / 0x24);
   int newCap;
   if (cnt != 0)
@@ -546,13 +544,13 @@ void S::FUN_00b2c300(void* pos, void* val)
   char* p = FUN_00b2ad40(begin, (char*)pos, nb);
   FUN_00affd00(begin, (char*)pos, nb);
   if (p) FUN_00b2a460(val);
-  char* q = FUN_00b2ad40((char*)pos, *(char**)(self + 4), p + 0x24);
-  FUN_00affd00((char*)pos, *(char**)(self + 4), p + 0x24);
+  char* q = FUN_00b2ad40((char*)pos, *(char**)((char*)this + 4), p + 0x24);
+  FUN_00affd00((char*)pos, *(char**)((char*)this + 4), p + 0x24);
   if (begin && *(int*)(begin - 4) != 0)
     EastlDelete(begin);
-  *(void**)(self + 4) = q;
-  *(void**)self = nb;
-  *(char**)(self + 8) = nb + newCap * 0x24;
+  *(void**)((char*)this + 4) = q;
+  *(void**)((char*)this) = nb;
+  *(char**)((char*)this + 8) = nb + newCap * 0x24;
 }
 
 // ===========================================================================

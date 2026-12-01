@@ -287,35 +287,35 @@ bool __fastcall FUN_0099a3f0(unsigned param_1, unsigned param_2);
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
-extern "C" int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
+extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 }
 }
 }
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
-extern "C" unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
+extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 }
 }
 }
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
-extern "C" long          __cdecl wcstol(const wchar_t*, wchar_t**, int);
+extern "C" __declspec(dllimport) long          __cdecl wcstol(const wchar_t*, wchar_t**, int);
 }
 }
 }
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
-extern "C" double        __cdecl wcstod(const wchar_t*, wchar_t**);
+extern "C" __declspec(dllimport) double        __cdecl wcstod(const wchar_t*, wchar_t**);
 }
 }
 }
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
-extern "C" int           __cdecl swscanf(const wchar_t*, const wchar_t*, ...);
+extern "C" __declspec(dllimport) int           __cdecl swscanf(const wchar_t*, const wchar_t*, ...);
 }
 }
 }
@@ -1250,23 +1250,24 @@ bool XmlReaderState_s0099_afe0::ReadPropertyList(SerItem* base, IList_s0099_afe0
   for (;;) {
     int t = mReader->GetNodeType();
     if (t == 1) {
-      if (wcscmp(mReader->GetName(), L"prop") != 0) {
+      if (wcscmp(mReader->GetName(), L"prop") == 0) {
+        char* mark = Temp()->objBegin;
+        LazyReference* ref = 0;
+        if (!ReadProperty(base, &ref)) {
+          ReleaseTemp(Temp(), mark);
+          return false;
+        }
+        if (ref) {
+          ref->node.prev = head->prev;
+          ref->node.next = head;
+          head->prev = &ref->node;
+          ref->node.prev->next = &ref->node;
+        } else {
+          ReleaseTemp(Temp(), mark);
+        }
+      } else {
         Report(0x2fc50001);
         return false;
-      }
-      char* mark = Temp()->objBegin;
-      LazyReference* ref = 0;
-      if (!ReadProperty(base, &ref)) {
-        ReleaseTemp(Temp(), mark);
-        return false;
-      }
-      if (ref) {
-        ref->node.prev = head->prev;
-        ref->node.next = head;
-        head->prev = &ref->node;
-        ref->node.prev->next = &ref->node;
-      } else {
-        ReleaseTemp(Temp(), mark);
       }
     } else {
       if (mReader->GetNodeType() == 2)

@@ -171,6 +171,9 @@ void FUN_00e6f940(cEntity* cell, uint32 handle, float f18, float f40, uint32 has
     FUN_00e6f850(cell, &other->mX, f18, f40, hash, last, dt);
 }
 
+static inline const int& iMax(const int& a, const int& b) { return a < b ? b : a; }
+static inline const int& iMin(const int& a, const int& b) { return b < a ? b : a; }
+
 // ---------------------------------------------------------------- 0x00e6f990
 // @ 0x00e6f990
 void FUN_00e6f990(cEntity* cell, float dt)
@@ -197,13 +200,7 @@ void FUN_00e6f990(cEntity* cell, float dt)
     }
 
     int lvl = cell->mLevel - 1;
-    int hi = 0x13;
-    int zero = 0;
-    int* p = (lvl < 0) ? &zero : &lvl;
-    if (*p > 0x13)
-        p = &hi;
-
-    int sel = *p;
+    int sel = iMin(iMax(lvl, 0), 0x13);
     unsigned idx = FUN_00e56e50(3, sel, cell->mSrcLevel, &cell->mX, view->radius);
     if (idx != 0) {
         float f18 = GetCellRecord(base)->f18;
@@ -246,13 +243,7 @@ void FUN_00e6fbb0(cEntity* cell, float dt)
     }
 
     int lvl = cell->mLevel + 1;
-    int hi = 0x13;
-    int zero = 0;
-    int* p = (lvl < 0) ? &zero : &lvl;
-    if (*p > 0x13)
-        p = &hi;
-
-    int sel = *p;
+    int sel = iMin(iMax(lvl, 0), 0x13);
     CellRecord* view = GetCellRecord(base);
     unsigned idx = FUN_00e56e50(3, sel, cell->mSrcLevel, &cell->mX, view->radius);
     if (idx != 0) {

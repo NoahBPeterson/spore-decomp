@@ -82,39 +82,46 @@ typedef int (__thiscall *TFff)(void*, float, float);
 // (0x18/0x34/0x50/0x6c offsets of *g_16c757c) fill b[1..4].
 void __cdecl FUN_00ec9e20(int* a, int* b)
 {
-    int* v1 = *(int**)(g_16c757c + 4);
-    int  n  = (*(int*)(g_16c757c + 8) - (int)v1) >> 2;
     int  i;
+    int  key;
+    int  k2;
 
     b[0] = -1; b[1] = -1; b[2] = -1; b[3] = -1; b[4] = -1;
-    for (i = 0; i < n; ++i)
-        if (v1[i] == a[3]) { b[0] = i; break; }
+    {
+        int* p  = *(int**)(g_16c757c + 4);
+        int  n  = (*(int*)(g_16c757c + 8) - (int)p) >> 2;
+        for (i = 0; i < n; ++i, ++p)
+            if (*p == a[3]) { b[0] = i; break; }
+    }
     if (b[0] == -1) b[0] = 0;
 
-    int key = v1[b[0]];
+    key = (*(int**)(g_16c757c + 4))[b[0]];
     VecHdr* r = ((Lookup*)(g_16c757c + 0x18))->FUN_00ec9530(&key);
     if (r->begin != r->end) {
         int m = ((int)r->end - (int)r->begin) >> 3;
-        for (i = 0; i < m; ++i)
-            if (r->begin[i * 2] == a[4] && r->begin[i * 2 + 1] == a[5]) { b[1] = i; break; }
+        int* p = r->begin;
+        for (i = 0; i < m; ++i, p += 2)
+            if (p[0] == a[4] && p[1] == a[5]) { b[1] = i; break; }
         if (b[1] == -1) b[1] = 0;
     }
 
-    key = v1[b[0]];
+    key = (*(int**)(g_16c757c + 4))[b[0]];
     r = ((Lookup*)(g_16c757c + 0x34))->FUN_00ec9530(&key);
     if (r->begin != r->end) {
         int m = ((int)r->end - (int)r->begin) >> 3;
-        for (i = 0; i < m; ++i)
-            if (r->begin[i * 2] == a[6] && r->begin[i * 2 + 1] == a[7]) { b[2] = i; break; }
+        int* p = r->begin;
+        for (i = 0; i < m; ++i, p += 2)
+            if (p[0] == a[6] && p[1] == a[7]) { b[2] = i; break; }
         if (b[2] == -1) b[2] = 0;
     }
 
-    key = v1[b[0]];
+    key = (*(int**)(g_16c757c + 4))[b[0]];
     r = ((Lookup*)(g_16c757c + 0x50))->FUN_00ec9820(&key);
     {
         int m = ((int)r->end - (int)r->begin) >> 2;
-        for (i = 0; i < m; ++i)
-            if (r->begin[i] == a[0]) { b[3] = i; break; }
+        int* p = r->begin;
+        for (i = 0; i < m; ++i, ++p)
+            if (*p == a[0]) { b[3] = i; break; }
     }
     if (b[3] == -1) b[3] = 0;
 
@@ -122,16 +129,17 @@ void __cdecl FUN_00ec9e20(int* a, int* b)
     if (b[0] == -1 || i == -1) {
         key = -1;
     } else {
-        key = (*(int**)(g_16c757c + 4))[b[0]];
-        r = ((Lookup*)(g_16c757c + 0x50))->FUN_00ec9820(&key);
+        k2 = (*(int**)(g_16c757c + 4))[b[0]];
+        r = ((Lookup*)(g_16c757c + 0x50))->FUN_00ec9820(&k2);
         key = r->begin[i];
     }
 
     r = ((Lookup*)(g_16c757c + 0x6c))->FUN_00ec9530(&key);
     if (r->begin != r->end) {
         int m = ((int)r->end - (int)r->begin) >> 3;
-        for (i = 0; i < m; ++i)
-            if (r->begin[i * 2] == a[1] && r->begin[i * 2 + 1] == a[2]) { b[4] = i; break; }
+        int* p = r->begin;
+        for (i = 0; i < m; ++i, p += 2)
+            if (p[0] == a[1] && p[1] == a[2]) { b[4] = i; break; }
         if (b[4] == -1) b[4] = 0;
     }
 }
@@ -430,6 +438,8 @@ void __cdecl FUN_00eca920(int param_1)
     else        ((TF1)((*(void***)obj)[0x5c / 4]))(obj, -1);
 }
 
+extern float g_1485720;   // 0x01485720, 1.0f
+
 // @ 0x00eca9c0
 // Allocate/activate a region slot and select it.
 void __cdecl FUN_00eca9c0(void)
@@ -438,14 +448,13 @@ void __cdecl FUN_00eca9c0(void)
 
     if (*(int*)(g_16c7584 + 0x14c) != 0) {
         Region* r = *(Region**)(g_16c7584 + 0x14c);
-        r->index = *(int*)(g_16c7584 + 0x144) - 1;
+        (*(Region**)(g_16c7584 + 0x14c))->index = *(int*)(g_16c7584 + 0x144) - 1;
 
         void* w = r->window;
-        int* iv = (int*)((TF0)((*(void***)w)[0x34 / 4]))(w);
-        void* w2 = ((Region*)*(void**)(g_16c7584 + 0x14c))->window;
-        ((TFff)((*(void***)w2)[0x64 / 4]))(w2, 0.0f,
-              (*(float*)((char*)iv + 0xc) - *(float*)((char*)iv + 4) - 1.0f)
-              * (float)r->index);
+        float* iv = (float*)((TF0)((*(void***)w)[0x34 / 4]))(w);
+        void* w2 = r->window;
+        float d = (iv[3] - iv[1] - g_1485720) * r->index;
+        ((TFff)((*(void***)w2)[0x64 / 4]))(w2, 0.0f, d);
 
         ((Region*)*(void**)(g_16c7584 + 0x14c))->args[0] = 0;
         ((Region*)*(void**)(g_16c7584 + 0x14c))->args[1] = -1;
