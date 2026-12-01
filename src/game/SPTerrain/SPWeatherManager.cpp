@@ -699,7 +699,7 @@ bool cJetStreamMap::SetValues(RefCounted* p, uint32_t keyLo, uint32_t keyHi)
         AssignRef(mMap, sub);
     } else if (keyLo == gKeyPresA && keyHi == gKeyPresB) {
         RefCounted* sub = ((cTerrainMapSet*)mTerrainMapSet)->mMaps[6];
-        AssignRefOutOfLine(mMap, sub);
+        AssignRef(mMap, sub);   // out of line in retail (0x00572680)
     } else {
         if (mMap) {
             RefCounted* old = mMap;

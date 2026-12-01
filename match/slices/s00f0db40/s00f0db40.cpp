@@ -520,8 +520,7 @@ struct CHudThumbnail {
 void CHudThumbnail::m00f0e380(char param)
 {
     char* s = (char*)this;
-    void* nm = f_NounManager();
-    void* av = ((CNounMgr*)nm)->GetAvatar();
+    void* av = ((CNounMgr*)f_NounManager())->GetAvatar();
     int   e = *(int*)((char*)av + 0xb20);
     Img img = *(Img*)(e + 0x504);
     img.b = 0x2f7d0004;

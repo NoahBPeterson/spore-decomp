@@ -2574,6 +2574,11 @@ void cSPMission_s00c4_5860::UpdateStarMapEffects(u8 useZero)
     cGameTimeManager* gt = GameTimeManager();
     u64 time = gt->GetTime();
     u64 rem = time % 1000;
+    // NOTE: retail reads g_13f9428 (0.001f, milliseconds -> seconds) and converts the remainder with
+    // _ultod then fchs/faddp: rem ms -> rem * 0.001 s. This source only reproduces retail's instruction
+    // sequence up to the scale factor. Remaining: regalloc/schedule (ours keeps the -1 list offset in
+    // edi where retail uses ebp, the i vector offset in edi where retail uses ebp, and extracts the
+    // list offset/sub before the -1 compare); c2f.py forces 24 diff bytes away.
     f32 frac = (f32)((double)rem * g_oneHalf);
 
     if (mStarMapIconEffect != 0xffffffff) {
@@ -2590,18 +2595,14 @@ void cSPMission_s00c4_5860::UpdateStarMapEffects(u8 useZero)
     }
     if (mStarMapEffects.mpBegin != mStarMapEffects.mpEnd) {
         i32 n = (i32)(mStarMapEffects.mpEnd - mStarMapEffects.mpBegin);
-        if (n > 0) {
-            i32 i = 0;
-            do {
-                u32 h = mStarMapEffects.mpBegin[i];
-                if (h != 0xffffffff) {
-                    f32 v = useZero != 0 ? g_defaultHintValue : frac;
-                    void* obj = GetStarMap()->Lookup(0, h);
-                    if (obj != 0)
-                        (*(void(__thiscall**)(void*, u32, f32*, u32))((char*)*(void**)obj + 0x44))(obj, 4, &v, 1);
-                }
-                ++i;
-            } while (i < n);
+        for (i32 i = 0; i < n; ++i) {
+            u32 h = mStarMapEffects.mpBegin[i];
+            if (h != 0xffffffff) {
+                f32 v = useZero != 0 ? g_defaultHintValue : frac;
+                void* obj = GetStarMap()->Lookup(0, h);
+                if (obj != 0)
+                    (*(void(__thiscall**)(void*, u32, f32*, u32))((char*)*(void**)obj + 0x44))(obj, 4, &v, 1);
+            }
         }
     }
 }
@@ -2800,19 +2801,17 @@ void** __fastcall ReleaseRefMember(void** self)
 // @ 0x00c46470
 void cSPMission_s00c4_5860::WriteUintVector(VecU32_s00c4_5860* vec, void* stream)
 {
-    i32 n = (i32)(vec->mpEnd - vec->mpBegin);
+    // The stream handle and the element count are needed after the first pair of virtual calls, so
+    // the count is computed from the vector up front and handed to WriteUint32 as a temp.
+    int count = (int)(vec->mpEnd - vec->mpBegin);
     void* o = (*(void*(__thiscall**)(void*))((char*)*(void**)stream + 0x20))(stream);
     void* s = (*(void*(__thiscall**)(void*))((char*)*(void**)o + 0x18))(o);
-    i32 count = n;
     WriteUint32(s, &count, 1, 0);
-    u32* p = vec->mpBegin;
-    u32* end = vec->mpEnd;
-    while (p != end) {
-        void* o2 = (*(void*(__thiscall**)(void*))((char*)*(void**)stream + 0x20))(stream);
-        void* s2 = (*(void*(__thiscall**)(void*))((char*)*(void**)o2 + 0x18))(o2);
+    for (u32* p = vec->mpBegin; p != vec->mpEnd; ++p) {
         u32 v = *p;
+        o = (*(void*(__thiscall**)(void*))((char*)*(void**)stream + 0x20))(stream);
+        void* s2 = (*(void*(__thiscall**)(void*))((char*)*(void**)o + 0x18))(o);
         WriteUint32(s2, &v, 1, 0);
-        ++p;
     }
     (*(void(__thiscall**)(void*))((char*)*(void**)stream + 0x1c))(stream);
 }
@@ -3469,8 +3468,8 @@ void cSPMission_s00c4_7a10::DataExportOnInit()
 void cSPMission_s00c4_7a10::FUN_00c48470(int32_t* key)
 {
     if ((mKey170 != 0 && mField16C == 0)
-        || (key != 0 && (void*)key[0] == mKey170 && (void*)key[1] == mKey174
-            && (void*)key[2] == mKey178)) {
+        || (key != 0 && mKey170 == (void*)key[0] && mKey174 == (void*)key[1]
+            && mKey178 == (void*)key[2])) {
         if (!pv99()) {
             mField16C = 0;
             SetState(1);
@@ -4346,6 +4345,7 @@ void cSPMission_s00c4_98e0::FUN_00c49f90()
     int minus1 = -1;
     st32(p, 0x8c, minus1);
     st32(p, 0x94, minus1);
+    _ReadWriteBarrier();
     void* q = *(void**)((char*)p + 0x90);
     if (q != 0) { st32(p, 0x90, 0); (*(void(__thiscall**)(void*))((char*)vtbl(q) + 4))(q); }
     q = *(void**)((char*)p + 0x98);
@@ -4365,8 +4365,10 @@ void cSPMission_s00c4_98e0::FUN_00c49f90()
         int n = (int)((char*)last - (char*)first) >> 2;
         vec->end = (char*)vec->end + (n * -4);
     }
-    ((SpVecE0*)((char*)p + 0xe0))->erase(((SpVecE0*)((char*)p + 0xe0))->mpBegin, ((SpVecE0*)((char*)p + 0xe0))->mpEnd);
-    ((SpVec11C*)((char*)p + 0x11c))->erase(((SpVec11C*)((char*)p + 0x11c))->mpBegin, ((SpVec11C*)((char*)p + 0x11c))->mpEnd);
+    SpVecE0* v0 = (SpVecE0*)((char*)p + 0xe0);
+    v0->erase(v0->mpBegin, v0->mpEnd);
+    SpVec11C* v1 = (SpVec11C*)((char*)p + 0x11c);
+    v1->erase(v1->mpBegin, v1->mpEnd);
 
     q = *(void**)((char*)p + 0x180);
     if (q != 0) { st32(p, 0x180, 0); (*(void(__thiscall**)(void*))((char*)vtbl(q) + 4))(q); }
