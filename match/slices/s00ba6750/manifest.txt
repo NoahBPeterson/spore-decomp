@@ -5,3 +5,4 @@ slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba7450@@YADHPAD@Z  00ba7450  /O2 /MD /Gy 
 slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba6dc0@BannerList@@QAEHI@Z  00ba6dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba6b40@@YAHPAHHPAXM@Z  00ba6b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba71b0@@YGPAXPAXPAH@Z  00ba71b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba7660@@YAXPAPAUIRefObj@@0@Z  00ba7660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

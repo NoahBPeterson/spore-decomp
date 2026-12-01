@@ -303,7 +303,7 @@ namespace SP {
 struct cNamedObjectA {
     uint8_t   pad00[0x34];
     IKeyHolderSlots mKeyHolder;                        // +0x34
-    uint8_t   padcc[0xcc8 - 0xcc];
+    uint8_t   padcc[0xcc8 - 0x38];
     wchar_t*  mpName;                                  // +0xcc8
 };
 }
@@ -970,6 +970,13 @@ void __stdcall FUN_00dd1910(IQueryable* pObject)
 }
 }  // namespace SP
 
+namespace SP {
+extern WString  sBanName;                            // 0x016a00bc, lazily constructed
+extern uint32_t sBanNameInit;                        // 0x016a00cc
+extern "C" void DestroyBanName();                    // 0x013c5ab0 atexit dtor
+extern "C" int __cdecl atexit(void (__cdecl*)());    // 0x011e07ef
+}  // namespace SP
+
 // @ 0x00dd19c0
 namespace SP {
 const wchar_t* cUIBanningContent::GetName(IQueryable* pObject)
@@ -979,7 +986,13 @@ const wchar_t* cUIBanningContent::GetName(IQueryable* pObject)
         if (pCreature) {
             cSpeciesProfile_s00dd_1280* pProfile = pCreature->GetSpeciesProfile();
             if (pProfile) {
-                static WString sBanName;                // 0x016a00bc, lazily constructed
+                if ((sBanNameInit & 1) == 0) {
+                    sBanNameInit |= 1;
+                    sBanName.mpBegin = gEmptyString16;
+                    sBanName.mpEnd = gEmptyString16;
+                    sBanName.mpCapacity = gEmptyString16 + 1;
+                    atexit(DestroyBanName);
+                }
                 pProfile->GetUiName(&sBanName);
                 return sBanName.mpBegin;
             }

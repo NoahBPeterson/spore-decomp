@@ -612,8 +612,8 @@ void FUN_00ba7660(IRefObj** first, IRefObj** last) {
     if (item) item->AddRef();
     IRefObj** hole = cur;
     while (hole != first) {
+      if (item->mScore >= (*(hole - 1))->mScore) break;
       IRefObj* prev = *(hole - 1);
-      if (item->mScore >= prev->mScore) break;
       IRefObj* old = *hole;
       if (prev != old) {
         if (prev) prev->AddRef();

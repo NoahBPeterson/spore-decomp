@@ -395,14 +395,15 @@ void Sim::ReseedTimers(float* pos)
 uint8 Sim::PickLowest()
 {
     int idx = -1;
-    int best = 0x7fffffff;
     int n = mDeclAc;
-    if (n > 1) {
+    int best = 0x7fffffff;
+    int i = 1;
+    if (i < n) {
         char* r = (char*)mpBegin + 0x90;
-        for (int i = 1; i < n; ++i) {
+        for (; i < n; ++i) {
             if (*(uint8*)(r + 4) == 0 && *(int*)r < best) {
-                best = *(int*)r;
                 idx = i;
+                best = *(int*)r;
             }
             r += 0x64;
         }
