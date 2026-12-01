@@ -6,5 +6,5 @@
 00863b10 100 FUN_00863b10: complete; original uses EAX=src, ESI=dst (non-C register ABI) [equiv UNSUPPORTED: reads eax at entry]
 00863b70 241 FUN_00863b70: complete; original uses EAX/ECX + stack args (non-C register ABI) [equiv UNSUPPORTED: unresolved _strncpy]
 00863c50 228 FUN_00863c50: complete; APP0/GIMEX marker reader, regalloc and frame differ [equiv FAIL: compares an uninitialised stack buffer exactly like the original; harness stack garbage differs]
-00863d50 208 FUN_00863d50: complete; COM marker reader, regalloc and frame differ [equiv FAIL: harness execution fault]
+00863d50 208 regalloc: FUN_00863d50: complete COM marker reader (varint marker, length clamp at 0x3ff, refill through src[3]); retail keeps cinfo in edi and src in ebp with the two pushes before the first load, cl swaps them (cinfo in ebp, src in edi) and uses bl for the first marker byte where retail uses esi (movzx esi; shl esi,8), so 232 vs 228 with an extra callee-saved register. c2force: register directives applied, forced build still 234 vs 228 (FAIL). [equiv FAIL: harness execution fault]
 00863260  -  data: was proven equivalent, but the proof was made against the fingerprint before the row was split to the function's real size, so it was removed 2026-11-22; re-prove with tools/contrib/prove.py
