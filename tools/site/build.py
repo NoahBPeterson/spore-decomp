@@ -416,7 +416,8 @@ ol li,ul li{margin:6px 0}
 
 def page(title, here, body, meta):
     nav = "".join('<a href="%s"%s>%s</a>' % (f, ' aria-current="page"' if f == here else "", n)
-                  for f, n in (("index.html", "Progress"), ("map.html", "Map"), ("join.html", "Join"), ("how.html", "How it works")))
+                  for f, n in (("index.html", "Progress"), ("map.html", "Map"), ("burndown.html", "Burndown"), ("join.html", "Join"),
+                               ("how.html", "How it works")))
     return """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>%s</title><meta name="description" content="Rebuilding Spore's SporeApp.exe as C++ that compiles to exactly the retail machine code.">
 <style>%s</style></head><body>
@@ -517,7 +518,7 @@ def hover(pts, sf, sb, se, st, x, y, W, H, L, R, T, B):
     return "".join(out)
 
 
-def build(out, prs_path, repo, credit_cache=None):
+def build(out, prs_path, repo, credit_cache=None, burndown_cache=None):
     fps_all = {int(d["va"], 16): d["size"] for d in map(json.loads, open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl"), "rt"))}
     modof = module_of(fps_all)
     oss = frozenset(va for va, m in modof.items() if m == LIBS)
@@ -682,8 +683,12 @@ through: join the <a href="https://discord.gg/5svSGHpFA">Discord server</a>.</p>
     map_page = addrmap.map_body()[0]
     b.insert(3, '<p class="note">See every function on the <a href="map.html">map of the program</a>, and watch it fill in.</p>')
 
+    import burndown                      # the second phase's counts (types, readability, placeholder files)
+    burn_page, _burn_last = burndown.body(fps, burndown_cache, prs_path)
+
     os.makedirs(out, exist_ok=True)
     for name, title, body in (("index.html", "spore-decomp: progress", "".join(b)), ("map.html", "spore-decomp: map", map_page),
+                              ("burndown.html", "spore-decomp: burndown", burn_page),
                               ("join.html", "spore-decomp: join", join), ("how.html", "spore-decomp: how it works", how)):
         open(os.path.join(out, name), "w", encoding="utf-8").write(page(title, name, body, meta))
     open(os.path.join(out, ".nojekyll"), "w").close()
@@ -698,8 +703,10 @@ def main():
     ap.add_argument("--repo", default="NoahBPeterson/spore-decomp")
     ap.add_argument("--credit-cache", help="JSON file of per-merge credit facts, read and rewritten (CI keeps it in "
                     "actions/cache): a merged pull request's facts never change, so only new merges are computed")
+    ap.add_argument("--burndown-cache", help="JSON file of per-blob and per-commit burndown counts (tools/site/burndown.py), "
+                    "read and rewritten; CI keeps it in actions/cache beside the credit facts")
     a = ap.parse_args()
-    build(a.out, a.prs, a.repo, a.credit_cache)
+    build(a.out, a.prs, a.repo, a.credit_cache, a.burndown_cache)
 
 
 if __name__ == "__main__":
