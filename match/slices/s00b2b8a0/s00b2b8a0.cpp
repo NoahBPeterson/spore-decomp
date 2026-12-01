@@ -390,27 +390,25 @@ void* S::FUN_00b2c230()
 // ===========================================================================
 // 0x00b2bf40
 // ===========================================================================
+// eastl::list node shapes used by list::remove below
+struct LNB { LNB* mpNext; LNB* mpPrev; void remove() { mpPrev->mpNext = mpNext; mpNext->mpPrev = mpPrev; } };
+struct LN : LNB { Obj* mValue; ~LN() { if (mValue) mValue->release(); } };
 // @ 0x00b2bf40
 void S::FUN_00b2bf40(void* key)
 {
-  void** list = (void**)this;                 // sentinel at +0
-  void* cur = *list;
-  if (cur == list)
-    return;
-  do {
-    void* nxt = *(void**)cur;
-    if (*(void**)((char*)cur + 8) == *(void**)key) {
-      char* node = (char*)nxt;
-      char* prev = *(char**)(node + 4);
-      char* next = *(char**)(node + 0);
-      *(void**)prev = next;
-      *(void**)(next + 4) = prev;
-      Obj* o = *(Obj**)(node + 8);
-      if (o) o->release();
-      EastlDelete(node);
+  LNB* end = (LNB*)this;
+  LNB* cur = end->mpNext;
+  while (cur != end) {
+    if (((LN*)cur)->mValue != *(Obj**)key)
+      cur = cur->mpNext;
+    else {
+      cur = cur->mpNext;
+      LNB* p = cur->mpPrev;
+      p->remove();
+      ((LN*)p)->~LN();
+      EastlDelete(p);
     }
-    cur = nxt;
-  } while (cur != list);
+  }
 }
 
 // ===========================================================================

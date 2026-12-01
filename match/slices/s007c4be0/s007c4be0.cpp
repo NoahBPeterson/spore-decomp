@@ -677,19 +677,19 @@ struct SomeDesc {
 
 // @ 0x007c5a40
 void InitDesc(SomeDesc* d, u32 p2, u16 p3, u16 p4, u8 p5) {
-    d->w4 = 0;
-    d->w6 = 0;
-    d->wa = 0;
-    d->wc = 0;
-    d->we = p3;
     d->b0 = 0;
     d->b1 = 0;
     d->b2 = 0;
+    d->w4 = 0;
+    d->w6 = 0;
     d->b8 = 0;
+    d->wa = 0;
+    d->wc = 0;
+    d->we = p3;
     d->w10 = p4;
-    d->d14 = 0;
-    d->d18 = 0;
     d->b12 = p5;
     d->b13 = 0x20;
+    d->d14 = 0;
+    d->d18 = 0;
     d->d1c = p2;
 }

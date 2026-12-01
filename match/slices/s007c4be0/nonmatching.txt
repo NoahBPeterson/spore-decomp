@@ -11,4 +11,3 @@
 007c5560  86  rw resolve array via ObjectToId; loop shape differs
 007c5820  241  static row byte-compare helper (arg in edi); register convention not reproduced
 007c5920  369  FindMatchingRow; fixed 2026-10-24: u32 eax-leftover model, raw (untruncated) n/stride, and the 0x7c5820 row test inlined because that helper takes its index in edi; loop shape still differs [equiv: PASS 980 valid, 97.5% cov]
-007c5a40  71  POD field initializer; /O2 store ordering differs

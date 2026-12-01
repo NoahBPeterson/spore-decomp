@@ -480,16 +480,22 @@ void X::FUN_00da01a0()
 }
 
 // ------------------------------------------------------------------ 0x00da05f0
+struct PoolSlot { u32 mHdr; int data[0x20c / 4];
+    bool IsFree() const { return ((mHdr >> 31) & 1) != 0; } };
+struct SlotPool {
+    PoolSlot* mBegin; PoolSlot* mEnd;
+    int size() const { return (int)(mEnd - mBegin); }
+    int* Get(u32 h) {
+        u32 i = h & 0xbfffffff;
+        if (i < (u32)size() && !mBegin[i].IsFree())
+            return mBegin[i].data;
+        return 0;
+    }
+};
 // @ 0x00da05f0
-int __cdecl FUN_00da05f0(int param_1)
+bool __cdecl FUN_00da05f0(int param_1)
 {
-    u32 uVar1 = *(u32*)(param_1 + 0x1a8) & 0xbfffffff;
-    int* piVar2;
-    if (uVar1 < (u32)((int)(gPoolEnd - gPoolBase) / 0x210) &&
-        (piVar2 = (int*)(uVar1 * 0x210 + (int)gPoolBase), *piVar2 >= 0))
-        piVar2 = piVar2 + 1;
-    else
-        piVar2 = 0;
+    int* piVar2 = ((SlotPool*)&gPoolBase)->Get(*(u32*)(param_1 + 0x1a8));
     FUN_00d9cf70(piVar2[3]);
     ((X*)piVar2)->FUN_00d9ff00();
     ((X*)&gPoolBase)->FUN_00d9ebc0(*(u32*)(param_1 + 0x1a8) & 0xbfffffff);
