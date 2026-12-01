@@ -456,8 +456,10 @@ virtual void h34();
 };
 void __stdcall FUN_00efe930(uint32_t handle);             // 0x00efe930 ScenarioTutorials_SetSelectedWindow
 void __stdcall FUN_00f00bd0(uint32_t handle);             // 0x00f00bd0 CommitPlacement
+extern "C" void __fastcall SetPlacement(void* thing);      // 0x00efccd0 (thing in eax, no arguments)
+extern "C" void __fastcall Finish(void* query);            // 0x00b16270 (query in ecx, no arguments)
 struct cPlacementThing {
-  void SetPlacement();                                    // 0x00efccd0 (thing passed in eax)
+  void SetPlacement();                                    // 0x00efccd0
 };
 struct cTutorialService {
   int32_t Place(uint32_t handle);                         // 0x00f32790
@@ -1232,7 +1234,7 @@ char UI::AddObject(void* unused)
     pGame->F33BF0();
     void* r = GetPlacement();
     SetObject(r);
-    pGame->F36450((int)r, (int)p10, 0);
+    pGame->F36450((int)r, (int)this->p10, 0);
     ((ThV1)vslot(this, 0x18))(this, 1);
     FUN_00efd970(r);
     g_016c7b34obj.F_eeff40();
@@ -1445,8 +1447,9 @@ void FUN_00f01e60(uint32_t handle)
   if (pEnt != 0) {
     if (g_pActiveTutorial == (void*)&g_ScenarioTutorials)
       FUN_00efe930(handle);
-    ((cPlacementThing*)pThing)->SetPlacement();
-    pQuery->Finish();
+    SetPlacement(pThing);
+    if (pQuery != 0)
+      ((cTutorialQuery*)0)->Finish();
     return;
   }
   if (pThing != 0) {
@@ -1454,8 +1457,9 @@ void FUN_00f01e60(uint32_t handle)
     int32_t placed = pService->Place(handle);
     if (g_pActiveTutorial == (void*)&g_ChecklistTutorialUI && placed != 0)
       FUN_00f00bd0(handle);
-    ((cPlacementThing*)pThing)->SetPlacement();
-    pQuery->Finish();
+    SetPlacement(pThing);
+    if (pQuery != 0)
+      pQuery->Finish();
   }
 }
 
@@ -1645,6 +1649,13 @@ int PL::f02a10(int msg, int, float c)
 {
     void* f4 = MGR->f4;
     switch (msg) {
+    case 1:
+        if (b4 != 0 && MGR->fC == 0) {
+            if (MGR->f10 != 0) { SetObjectEx(f4); return 1; }
+            CommitObject(f4);
+            return 1;
+        }
+        return 0;
     case 0:
         if (MGR->f10 == 0) {
             if (MGR->fC != 0) ClearObject();
@@ -1655,13 +1666,6 @@ int PL::f02a10(int msg, int, float c)
         ((void(__thiscall*)(PL*, int))((void**)vtable)[0x18 / 4])(this, 0);
         b6 = 0;
         return 1;
-    case 1:
-        if (b4 != 0 && MGR->fC == 0) {
-            if (MGR->f10 != 0) { SetObjectEx(f4); return 1; }
-            CommitObject(f4);
-            return 1;
-        }
-        return 0;
     case 6:
         AdjustPlacement(f4, c);
         return 1;
@@ -2194,14 +2198,24 @@ int PL_s00f0_31a0::f03890(int msg, int, float c)
 {
     void* f4 = MGR_s00f0_31a0->f4;
     switch (msg) {
+    case 1:
+        if (!b4)
+            return 0;
+        if (MGR_s00f0_31a0->f10 != 0 && MGR_s00f0_31a0->fC != 0)
+            return 0;
+        if (MGR_s00f0_31a0->f10 != 0) {
+            f_efec90(f4);
+            return 1;
+        }
+        f_efee60(f4);
+        return 1;
     case 0:
         {
             bool b = false;
-            if (MGR_s00f0_31a0->f10 == 0) {
-                if (MGR_s00f0_31a0->fC != 0 && f036f0())
-                    b = true;
-            } else {
+            if (MGR_s00f0_31a0->f10 != 0) {
                 f03440();
+            } else if (MGR_s00f0_31a0->fC != 0 && f036f0()) {
+                b = true;
             }
             MGR_s00f0_31a0->f68 = 0;
             b6 = 0;
@@ -2211,19 +2225,6 @@ int PL_s00f0_31a0::f03890(int msg, int, float c)
                 return 2;
             return 1;
         }
-    case 1:
-        if (!b4)
-            return 0;
-        if (MGR_s00f0_31a0->f10 != 0) {
-            if (MGR_s00f0_31a0->fC != 0)
-                return 0;
-            if (MGR_s00f0_31a0->f10 != 0) {
-                f_efec90(f4);
-                return 1;
-            }
-        }
-        f_efee60(f4);
-        return 1;
     case 6:
         f00610(f4, c);
         return 1;
