@@ -170,11 +170,11 @@ void LocaleTree::Clear(RbtNode* n) {
 // Returns the out pointer: retail reloads it into eax for the final store (mov eax,[esp+0x24];
 // mov [eax],edi) and leaves it there, and equiv compares eax because the original writes it.
 void** LocaleTree::InsertNew(void** out, RbtNode* hint, const wchar_t** key, char flag) {
+    // Insert before the hint when the key sorts below it (and no flag forces the end).
     int cmp = 0;
-    if (flag == 0 && hint != (RbtNode*)((char*)this + 4)) {
-        if (e_compare(key[0], key[1], hint->key.f00, hint->key.f04) >= 0)
-            cmp = 1;
-    }
+    if (flag == 0 && hint != (RbtNode*)((char*)this + 4) &&
+        e_compare(key[0], key[1], hint->key.f00, hint->key.f04) >= 0)
+        cmp = 1;
     RbtNode* n = (RbtNode*)e_opnew(0x458, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if ((char*)n + 0x10 != 0)

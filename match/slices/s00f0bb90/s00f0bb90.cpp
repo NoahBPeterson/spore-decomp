@@ -246,11 +246,14 @@ void FUN_00f0bc80(int* param) {
     IWindow* win = layout->FindWindowByID(0x7de6958, true);
     cSPUILayout* layout2 = g_pActive->mpLayout;
     layout2->SetVisibility(1);
+
+    // The dialog keeps the caller's record and the id read from it.
+    cMarkerTextDialog* dialog = g_pActive;
     int v = g_pGlobalUIManager->mpManager74->GetValue(param[1]);
-    int mode = 3;
-    g_pActive->mpOwner = param;
-    g_pActive->mId = v;
-    g_pActive->mMode = mode;
+    dialog->mpOwner = param;
+    dialog->mId = v;
+    dialog->mMode = 3;
+
     SPUIHelpers_BeginModal(win, 0, 1);
     cSPUILayout* layout3 = g_pActive->mpLayout;
     IWindow* w2 = layout3->FindWindowByID(0xcefa0002, true);
@@ -258,9 +261,10 @@ void FUN_00f0bc80(int* param) {
         IWindow* w3 = w2->Cast(0x8ed27e7a);
         if (w3 != 0) w3->v28(4, 1);
     }
-    cMarkerTextDialog* d2 = g_pActive;
-    d2->mMode = mode;
 
+    // Non-modal mode again, then the first empty slot.
+    cMarkerTextDialog* d2 = g_pActive;
+    d2->mMode = 3;
     IWindow* slotWin = 0;
     int i = 0;
     do {
