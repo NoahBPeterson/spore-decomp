@@ -379,7 +379,7 @@ void __cdecl InsertShader(u32 key, Shader* node)
 {
     g_shaderLast = node;
     u32 bucket = *(u32*)((u8*)node + 0x38) & 0x7f;
-    void** head = &g_shaderHash[bucket];
+    u32& slot = bucket; void** head = &g_shaderHash[slot];
     for (void* p = *head; p != 0; p = *(void**)((u8*)p + 0x40))
     {
         if (*(u32*)((u8*)p + 0x38) == key)

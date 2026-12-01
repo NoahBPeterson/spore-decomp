@@ -268,9 +268,9 @@ void cGraphEditor::AddEdgeA(uint32_t a, uint32_t b)
 
     GraphEdge value = { a, b };
     if (edges.mpEnd < edges.mpCapacity) {
-        GraphEdge* p = edges.mpEnd++;
+        GraphEdge edge = value; GraphEdge* p = edges.mpEnd++;
         if (p)
-            *p = value;
+            *p = edge;
     } else {
         edges.InsertAt(edges.mpEnd, &value);
     }

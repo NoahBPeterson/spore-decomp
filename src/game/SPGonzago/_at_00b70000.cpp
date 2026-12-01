@@ -5230,17 +5230,17 @@ HT70::iterator HT70::erase(iterator i)
     next.mpBucket = b;
     next.mpNode = n->mpNext;
     while (next.mpNode == 0) { ++next.mpBucket; next.mpNode = *next.mpBucket; }
-    HTN70* pNode = *b;
-    if (pNode == n) {
+    HTN70* const pDead = n; HTN70* pNode = *b;
+    if (pNode == pDead) {
         *b = pNode->mpNext;
     } else {
         HTN70* pNext = pNode->mpNext;
-        while (pNext != n) { pNode = pNext; pNext = pNext->mpNext; }
+        while (pNext != pDead) { pNode = pNext; pNext = pNext->mpNext; }
         pNode->mpNext = pNext->mpNext;
     }
-    void* buf = *(void**)((char*)n + 0x58);
+    void* buf = *(void**)((char*)pDead + 0x58);
     if (buf != 0 && *(int*)((char*)buf - 4) != 0) opdel(buf);
-    opdel(n);
+    opdel(pDead);
     --mnElementCount;
     return next;
 }
@@ -5279,17 +5279,17 @@ HT68b::iterator HT68b::erase(iterator i)
     next.mpBucket = b;
     next.mpNode = n->mpNext;
     while (next.mpNode == 0) { ++next.mpBucket; next.mpNode = *next.mpBucket; }
-    HTN68b* pNode = *b;
-    if (pNode == n) {
+    HTN68b* const pDead = n; HTN68b* pNode = *b;
+    if (pNode == pDead) {
         *b = pNode->mpNext;
     } else {
         HTN68b* pNext = pNode->mpNext;
-        while (pNext != n) { pNode = pNext; pNext = pNext->mpNext; }
+        while (pNext != pDead) { pNode = pNext; pNext = pNext->mpNext; }
         pNode->mpNext = pNext->mpNext;
     }
-    void* buf = *(void**)((char*)n + 0x50);
+    void* buf = *(void**)((char*)pDead + 0x50);
     if (buf != 0 && *(int*)((char*)buf - 4) != 0) opdel(buf);
-    opdel(n);
+    opdel(pDead);
     --mnElementCount;
     return next;
 }
