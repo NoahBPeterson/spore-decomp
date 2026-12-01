@@ -2,6 +2,7 @@
 // Object file: SPTerrain/SPTerrainTerraform.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <intrin.h>
 #include "game/types.h"
 #include <math.h>
 #include "rw/graphics/EmbeddedState.h"
@@ -79,8 +80,8 @@ unsigned int GetTerraformPlanetType(float f)
     if (f < 0.1f) return 2;
     if (f >= 0.1f && f < 0.4f) return 3;
     if (f >= 0.4f && f < 0.6f) return 1;
-    if (f < 0.6f || kLavaThreshold <= f) return 4;
-    return 5;
+    if (f >= 0.6f && kLavaThreshold > f) return 5;
+    return 4;
 }
 }  // namespace SP
 
@@ -180,14 +181,17 @@ float TerraStrengthPick(float a, float b, float radius)
 namespace SP {
 void UpdateTerrainTerraformTuning()
 {
-    PropListRef list;
-    IPropManager* pm = SP::PropertyManager();
     Property* p;
+    PropListRef list;
+    IPropManager* pm;
 
     list.mpObject = 0;
+    _ReadWriteBarrier();
+    pm = SP::PropertyManager();
     if (list.mpObject) {
-        list.mpObject->Release();
+        PropertyList* old = list.mpObject;
         list.mpObject = 0;
+        old->Release();
     }
     pm->GetPropertyList(0xa6d1bc70u, 0x2ae0c7eu, &list.mpObject);
 

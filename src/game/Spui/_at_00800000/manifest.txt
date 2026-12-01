@@ -26,3 +26,4 @@
 ../src/game/Spui/_at_00800000.cpp  ?f@C_802890@@QAEPAXPAX@Z  00802890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?copyBack@@YAPAURecC@@PAU1@00@Z  0080b2d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?copyFwd@@YAPAURecC@@PAU1@00@Z  0080b340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?assign@cSPUIInfoLine@@QAEPAU1@PBU1@@Z  0080c9f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
