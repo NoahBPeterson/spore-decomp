@@ -6725,19 +6725,33 @@ void CHash::DoRehash(uint32_t n)
     *(uint32_t*)(self + 8) = n;
 }
 
+struct BucketCountNode {
+    unsigned key;
+    BucketCountNode* next;
+};
+
 // @ 0x00ef7ca0
-int __cdecl FUN_00ef7ca0(int a0, int* a1, int a2)
+int __cdecl FUN_00ef7ca0(BucketCountNode* volatile current, BucketCountNode* volatile* volatile bucket,
+                         const BucketCountNode* end)
 {
-    int n = 0;
-    while (a0 != a2) {
-        a0 = *(int*)(a0 + 4);
-        while (a0 == 0) {
-            a1++;
-            a0 = *a1;
-        }
-        n++;
+    // The iterator keeps both its current node and its bucket position in its argument slots.
+    int count = 0;
+    BucketCountNode* node = current;
+    if (node != end) {
+        BucketCountNode* volatile* slot = bucket;
+        do {
+            node = node->next;
+            current = node;
+            while (!node) {
+                ++slot;
+                bucket = slot;
+                node = *slot;
+                current = node;
+            }
+            ++count;
+        } while (node != end);
     }
-    return n;
+    return count;
 }
 
 // @ 0x00ef7ce0

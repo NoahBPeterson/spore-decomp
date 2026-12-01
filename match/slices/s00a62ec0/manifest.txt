@@ -6,3 +6,4 @@ slices/s00a62ec0/s00a62ec0.cpp  ?DestroyAll@EapdMapBase@Eapd@Audio@EA@@QAEXPAX@Z
 slices/s00a62ec0/s00a62ec0.cpp  ?HasKeyEvent@EapdMapBase@Eapd@Audio@EA@@QAE_NI@Z  00a63680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a62ec0/s00a62ec0.cpp  ?HasKeyField@EapdMapBase@Eapd@Audio@EA@@QAE_NIH@Z  00a636b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a62ec0/s00a62ec0.cpp  ?FindOrInsert28@EapdMapBase@Eapd@Audio@EA@@QAEPAXPAPAXPAI@Z  00a63bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a62ec0/s00a62ec0.cpp  ?instance_new@Eapd@Audio@EA@@YAPAXXZ  00a632e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

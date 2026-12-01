@@ -1076,12 +1076,17 @@ void RangeFreeVector::FreeRange()
 ThreadedRefVector::~ThreadedRefVector()
 {
     typedef intrusive_ptr<ThreadedObject> Ref;
-    int unusedTemp[3];   // reproduces the original frame size
-    Ref* last = (Ref*)mpEnd;
-    Ref* first;
-    int unusedTemp2[3];
-    for (first = (Ref*)mpBegin; first < last; ++first)
-        first->~Ref();
+    struct DestroyRange
+    {
+        int unusedBefore[3];
+        Ref* last;
+        Ref* current;
+        int unusedAfter[3];
+    } range;
+    range.last = (Ref*)mpEnd;
+    range.current = (Ref*)mpBegin;
+    for (; range.current < range.last; ++range.current)
+        range.current->~Ref();
     Destroy();
 }
 

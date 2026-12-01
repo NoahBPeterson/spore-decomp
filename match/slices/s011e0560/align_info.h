@@ -5,5 +5,5 @@ struct AlignInfo {
     unsigned int current;
     unsigned int alignment;
     unsigned int AlignUpTo(const AlignInfo* other);
-    void Advance(const AlignInfo* other);
+    unsigned int Advance(const AlignInfo* other);
 };

@@ -119,18 +119,23 @@ void __cdecl crt_report_gsfailure_stub() { }
 #include "align_info.h"
 
 // @ 0x011e20d0
-void AlignInfo::Advance(const AlignInfo* other)
+unsigned int AlignInfo::Advance(const AlignInfo* other)
 {
-    uint32_t cur = this->current;
-    uint32_t a = other->alignment;
-    if (a > 1)
-        cur = (cur + a - 1) & ~(a - 1);
-    this->current = cur;
-    if (this->alignment > other->alignment)
-        this->alignment = this->alignment;
-    else
-        this->alignment = other->alignment;
-    this->current = other->current + cur;
+    unsigned int offset = this->current;
+    unsigned int mask = other->alignment;
+    if (mask > 1) {
+        --mask;
+        offset += mask;
+        offset &= ~mask;
+    }
+    unsigned int alignment = this->alignment;
+    this->current = offset;
+    const unsigned int otherAlignment = other->alignment;
+    if (alignment <= otherAlignment)
+        alignment = otherAlignment;
+    this->alignment = alignment;
+    this->current = other->current + offset;
+    return offset;
 }
 
 // @ 0x011e23b0

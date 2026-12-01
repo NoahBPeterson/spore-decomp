@@ -6745,17 +6745,23 @@ void* RBTree::copyNode(PoolElem* src, PoolElem* parent)
         if (dst) {
             this->mpFree_18 = (int*)dst->mpLink0_00;
         } else {
-            dst = (PoolElem*)EAAllocate(this->mnStride_28, g_allocName_13ebb38, 0, 0,
+            const uint stride = mnStride_28;
+            dst = (PoolElem*)EAAllocate(stride, g_allocName_13ebb38, 0, 0,
                                         g_allocFile_13f09b4, 0xd1);
         }
-        if (&dst->mKeyA_10) {
-            dst->mKeyA_10 = s->mKeyA_10;
-            dst->mPayload_18.CopyFrom(&s->mPayload_18);
+        uint32_t* const key = &dst->mKeyA_10;
+        if (key) {
+            const uint32_t sourceKey = s->mKeyA_10;
+            const Payload* const sourcePayload = &s->mPayload_18;
+            *key = sourceKey;
+            reinterpret_cast<Payload*>(reinterpret_cast<char*>(key) +
+                offsetof(PoolElem, mPayload_18) - offsetof(PoolElem, mKeyA_10))->CopyFrom(sourcePayload);
         }
         dst->mpLink0_00  = 0;
         dst->mpLink1_04  = 0;
         dst->mpParent_08 = prev;
-        dst->mColor_0c   = s->mColor_0c;
+        const uint8_t color = s->mColor_0c;
+        dst->mColor_0c = color;
         prev->mpLink1_04 = dst;
         if (s->mpLink0_00)
             dst->mpLink0_00 = (PoolElem*)copyNode(s->mpLink0_00, dst);
