@@ -7,8 +7,10 @@ Prints where the function lives (its source file and object), its status (byte-e
 partial, or no source yet), the compiler flags it is checked with, its retail size, the headers its file includes, the
 current source of the function, and what to do next.  Needs only the repo: no game files.
 
-  --list [--max-size N] [--by tries|diff|size] [--seed TEXT] [--show-claimed]
-      open work: functions with source that is not byte-exact yet, or no source yet. Default order: fewest tries
+  --list [--level easy|moderate|hard|any] [--max-size N] [--by tries|diff|size] [--seed TEXT] [--show-claimed]
+      open work: functions with source that is not byte-exact yet, or no source yet. --level picks how hard (from the
+      retail size, the differing bytes the note records, and the tries; see LEVELS below); the default is a mix of
+      easy and moderate, two easy for each moderate. Default order within a level: fewest tries
       first (quick wins nobody has fought with yet), then by size band (up to 16, 32, 64, 128, 256... bytes), and
       within a band in an order of your own: a shuffle seeded by your git identity (or --seed), so contributors
       starting at the same time do not all pick the same functions. --by diff: fewest differing bytes first;
@@ -26,6 +28,10 @@ and the closed, unmerged pull requests titled with its address (one public GitHu
 
 --category WORD (with --list): only functions whose note starts with that word and a colon (regalloc, schedule, frame,
 inline, layout, data, other: why the function still differs, see AGENTS.md step 6).
+
+Levels (--level): easy = source exists, at most 128 bytes, at most 8 differing bytes (or none recorded), at most 1 try;
+moderate = at most 512 bytes and 32 differing bytes, at most 3 tries (a function with no source yet: at most 128 bytes);
+hard = everything else. Each row shows its level.
 
 "Tries" is how many times the function's nonmatching.txt note has been written or rewritten, counted from git history
 (each failed attempt updates the note). It is an estimate: bulk tooling edits count too. A shallow clone has no
@@ -414,6 +420,22 @@ def size_band(size):
     return b
 
 
+LEVELS = ("easy", "moderate", "hard")
+
+
+def level(size, diff, tries, has_source):
+    """easy / moderate / hard from the retail size, the differing bytes the note records (None: not recorded) and the
+    tries (the docstring's LEVELS)"""
+    d = ndiff(diff)
+    if not has_source:
+        return "moderate" if size <= 128 else "hard"
+    if size <= 128 and (d is None or d <= 8) and tries <= 1:
+        return "easy"
+    if size <= 512 and (d is None or d <= 32) and tries <= 3:
+        return "moderate"
+    return "hard"
+
+
 def marked():
     """every va with a `// @ 0x...` marker in some source"""
     pat, out = re.compile(r"(?mi)^//\s*@\s*0x0*([0-9a-f]+)\b"), set()
@@ -426,7 +448,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("va", nargs="?")
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--max-size", type=int, default=256)
+    ap.add_argument("--max-size", type=int, help="largest retail size listed (default: the level's own limit)")
+    ap.add_argument("--level", choices=LEVELS + ("any",), help="with --list: only this level (default: easy and "
+                    "moderate mixed, two easy for each moderate)")
     ap.add_argument("--by", choices=("tries", "diff", "size"), default="tries")
     ap.add_argument("--seed", help="your own shuffle within each band (default: your git name and email)")
     ap.add_argument("--show-claimed", action="store_true", help="also list functions in open pull requests")
@@ -438,9 +462,10 @@ def main():
         skip, have = blocked(), marked()
         # left out: sources that do not compile on a clean clone (blocked.txt). Functions with no source yet are listed
         # too (0 tries when nobody has started them); task.py <va> says where to write them.
-        work = open_work(a.max_size)
+        lim = a.max_size or (1 << 30 if a.level in ("hard", "any") else 512)
+        work = open_work(lim)
         seen = {r[1] for r in work}
-        rows = [r for r in work + [r for r in never_tried(a.max_size) if r[1] not in seen] if r[1] not in skip]
+        rows = [r for r in work + [r for r in never_tried(lim) if r[1] not in seen] if r[1] not in skip]
         if a.category:
             rows = [r for r in rows if category(r[4]) == a.category]
         eqv = equivalent()
@@ -458,6 +483,22 @@ def main():
         key = {"tries": lambda r: (t(r), size_band(r[0]), mine(r[1])), "diff": lambda r: (nd(r), r[0], r[1]),
                "size": lambda r: (r[0], r[1])}[a.by]
         rows.sort(key=key)
+        trl = tr if tr is not None else (tries() or {})
+        # a partial.txt row (a placeholder body) needs real source first: it counts like one with no source
+        lv = {r[1]: level(r[0], r[2], trl.get(r[1], 0), r[1] in have and not str(r[4] or "").startswith("PARTIAL"))
+              for r in rows}
+        if a.level in LEVELS:
+            rows = [r for r in rows if lv[r[1]] == a.level]
+        elif a.level is None:
+            # easy and moderate, two easy for each moderate, each in its own order
+            e = [r for r in rows if lv[r[1]] == "easy"]
+            m = [r for r in rows if lv[r[1]] == "moderate"]
+            rows, i, j = [], 0, 0
+            while i < len(e) or j < len(m):
+                rows += e[i:i + 2]
+                i += 2
+                rows += m[j:j + 1]
+                j += 1
         cl = claims()
         live = {va for va, c in (cl or {}).items() if not stale(c)}
         hidden = sum(1 for r in rows if r[1] in live)
@@ -465,15 +506,16 @@ def main():
             rows = [r for r in rows if r[1] not in live]
         order = {"tries": "fewest tries first, then by size band, in your own order within a band",
                  "diff": "fewest differing bytes first", "size": "smallest first"}[a.by]
-        print("%d functions to work on, up to %d bytes, %s (source not byte-exact yet, or no source yet):"
-              % (len(rows), a.max_size, order))
+        what = {None: "easy and moderate (two easy for each moderate)", "any": "every level"}.get(a.level, a.level)
+        print("%d functions to work on, %s, %s, %s (source not byte-exact yet, or no source yet):"
+              % (len(rows), what, "any size" if lim >= 1 << 30 else "up to %d bytes" % lim, order))
         if cl is None:
             print("(claims.txt could not be read: functions in open pull requests are not hidden)")
         elif hidden and not a.show_claimed:
             print("(%d more are in open pull requests and hidden; --show-claimed lists them)" % hidden)
         if neq and not a.show_equivalent:
             print("(%d more are proven equivalent already and hidden; --show-equivalent lists them)" % neq)
-        print("  %-10s  %5s  %6s  %6s  %s" % ("function", "tries", "differ", "size", "where / last note"))
+        print("  %-10s  %-8s  %5s  %6s  %6s  %s" % ("function", "level", "tries", "differ", "size", "where / last note"))
         shp = shape_only()
         for size, va, diff, where, reason in rows:
             n = ndiff(diff)
@@ -484,7 +526,7 @@ def main():
             c = cl.get(va)
             if c:
                 where = "%s %s  %s" % ("stale claim" if stale(c) else "in", ", ".join("#%d (%s)" % (x[0], x[1]) for x in c), where)
-            print("  0x%08x  %5s  %6s  %6d  %s  %s" % (va, tr.get(va, 0) if tr else "?", n if n is not None else "-", size, where,
+            print("  0x%08x  %-8s  %5s  %6s  %6d  %s  %s" % (va, lv[va], tr.get(va, 0) if tr else "?", n if n is not None else "-", size, where,
                                                       (reason or "")[:70]))
         return 0
     if not a.va:
