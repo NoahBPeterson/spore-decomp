@@ -8617,8 +8617,7 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
 {
   char* e = (char*)node;
   if (*(int*)(e + 0x68) == 4) {
-    int handle = *(int*)(e + 0x6c);
-    if (handle == -1) {
+    if (*(int*)(e + 0x6c) == -1) {
       Vector3 v;
       v.x = *(float*)(e + 4);
       v.y = *(float*)(e + 8);
@@ -8633,10 +8632,10 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
       v.x = *(float*)(e + 4);
       v.y = *(float*)(e + 8);
       v.z = *(float*)(e + 0xc);
-      ((TC2ip)FUN_00f9a680)(this, handle, &v);
-      ((void(__thiscall*)(void*, int, float))FUN_00f9a760)(this, handle, *(float*)(e + 0x10));
+      ((TC2ip)FUN_00f9a680)(this, *(int*)(e + 0x6c), &v);
+      ((void(__thiscall*)(void*, int, float))FUN_00f9a760)(this, *(int*)(e + 0x6c), *(float*)(e + 0x10));
     }
-    ((TC2ip)FUN_00f9a6f0)(this, handle, e + 0x38);
+    ((TC2ip)FUN_00f9a6f0)(this, *(int*)(e + 0x6c), e + 0x38);
     *(uint16_t*)(e + 0x70) = *(uint16_t*)(e + 2);
     return;
   }
@@ -9919,14 +9918,16 @@ bool GetPropertyTransforms(cProperty_s00fa_86c0* property, void* context, uint16
 {
     if (property != 0 && property->v24(context, &property) &&
         property->mId == id && (property->mFlags & 0x10) != 0) {
-        uint16_t kind = property->mFlags & 0x30;
         int count;
         const cSPTransform_s00fa_86c0* src;
-        if (kind != 0) {
+        if ((property->mFlags & 0x30) != 0) {
             count = property->mCount;
-            src = (const cSPTransform_s00fa_86c0*)*(void**)property;   // the value's leading dword
         } else {
             count = (property->mId != 0);
+        }
+        if ((property->mFlags & 0x30) != 0) {
+            src = (const cSPTransform_s00fa_86c0*)*(void**)property;   // the value's leading dword
+        } else {
             src = (property->mId != 0) ? (const cSPTransform_s00fa_86c0*)property : 0;
         }
         out.resize(count);

@@ -51,3 +51,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?EraseRange@DecalPtrVec@@QAEPAUDecalPtr@@PAU2@0@Z  00fa25c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f98890@@YIXPAUTerrainSphere@@PAXHPAUVec3@@M@Z  00f98890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9aff0@@YAPAURefPair@@PAU1@00@Z  00f9aff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?GetPropertyTransforms@@YA_NPAUcProperty_s00fa_86c0@@PAXGAAUTransformVec@@@Z  00fa9040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
