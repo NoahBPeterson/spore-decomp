@@ -27,3 +27,4 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?UpdateProperty@cPollinator_s0060_d860@SP@@QAEXIABVKey_s0060_d860@ResourceMan@EA@@@Z  0060d860  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?NextIDReady@cPollinatorReal@@QAEXXZ  0060f010  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?MakeNode@@YGPAXPBUNodeValue@@@Z  0060ea40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?HandleMessage@FloodHandler@@QAE_NIPAX@Z  00612980  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

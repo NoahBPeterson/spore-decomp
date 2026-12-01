@@ -14,3 +14,4 @@ slices/s00985ad0/s00985ad0.cpp  ?SetComponentDrawable@IWinSpinner@UTFWinControls
 slices/s00985ad0/s00985ad0.cpp  ?OnRebuild@WinSpinner@UTFWinControls@EA@@QAE_NH@Z  009863c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00985ad0/s00985ad0.cpp  ?RenderComponent@WinSpinner@UTFWinControls@EA@@UAEXHI@Z  00986420  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00985ad0/s00985ad0.cpp  ?PickComponent@WinSpinner@UTFWinControls@EA@@UAEHMM@Z  00986510  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00985ad0/s00985ad0.cpp  ?OnMouseUp@WinSpinner@UTFWinControls@EA@@QAE_NMMHH@Z  00985f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast

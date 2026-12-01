@@ -357,10 +357,10 @@ bool WinSpinner::OnMouseUp(float x, float y, int a3, int flags) {
         SpinnerIWin* iw = this;
         if (mgr->GetCapture(1) == iw) {
             SpinnerIWin* p = (SpinnerIWin*)((char*)this + 4);
-            mgr->ReleaseCapture(1, p);
+            SpinnerIWin*& pCapture = p; mgr->ReleaseCapture(1, pCapture);
         }
         selComp = 0xff;
-        hlComp = (uint8_t)PickComponent(x, y);
+        hlComp = (uint8_t)this->PickComponent(x, y);
         timer.SetBoolProperty();
         ((SpinnerIWin*)((char*)this + 4))->Invalidate();
         return true;

@@ -13,3 +13,4 @@ slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetBlendConstant@@YAXI@Z  011fa310  
 slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetLiveTransform@@YAXIIH@Z  011fa8c0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetCachedMatrixC70@@YAXIIH@Z  011fa8f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetCachedMatrixBE0@@YAXIIH@Z  011faa50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?InsertShader@@YAXIPAUShader@@@Z  011f9fb0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

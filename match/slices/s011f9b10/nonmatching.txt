@@ -21,7 +21,6 @@
                descriptors are exact; only the constant materialisation differs.
 011f9eb0  n/a  BuildStateInitialize: complete (ours 299 B vs 210 B; LTCG inlining of the
                zero-fill/descriptor stores).  Equiv PASS (348 valid inputs, 100% coverage).
-011f9fb0   34  InsertShader: complete; equiv PASS (75% coverage, no mismatch).
 011fa000   38  BuildStateLookupShader: complete; equiv WEAK (36% coverage -- the generator
                rarely produces a hash chain that walks), no behavioural mismatch.
 011fa050   57  RemoveShader: complete; equiv WEAK (12% coverage -- only the early-out paths

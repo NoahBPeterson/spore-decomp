@@ -2725,8 +2725,8 @@ bool FloodHandler::HandleMessage(uint32_t id, void* pMessage)
             return true;
         }
         FloodHandler* const pCheat = ((uint32_t)this - 0x10) ? this : 0;
-        cMessageServer* const pServer = GetMessageServer();
-        pServer->SetHandlerPriority(pCheat, 0x269c832, -9999);
+        FloodHandler* const& pHandler = pCheat; cMessageServer* const pServer = GetMessageServer();
+        pServer->SetHandlerPriority(pHandler, 0x269c832, -9999);
         pPollinator->ProcessTransactionTick();
     }
     return true;
