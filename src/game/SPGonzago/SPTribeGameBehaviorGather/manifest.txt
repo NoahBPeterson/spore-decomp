@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_DropFruitTarget@@YAXPAXPAUFruitState@@@Z  00d75700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_BindFruitNode@@YAXPAVcGameObject@@PAUFruitState@@0@Z  00d754b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

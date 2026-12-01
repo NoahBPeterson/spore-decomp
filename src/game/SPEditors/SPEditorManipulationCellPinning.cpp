@@ -891,15 +891,15 @@ void __stdcall ClampToPinned(Vec3* out, float a, float y, float z, cBlockSet* se
     int i = 0;
     int n = set->Count();
     for (; i < n; i++) {
-        uint32_t fl = set->At(i)->mFlags;
-        fl >>= 7;
+        // Bit 7 of the block's flags: testing it as a shifted byte keeps retail's shr/test al,1 pair.
+        unsigned char fl = (unsigned char)(set->At(i)->mFlags >> 7);
         if (fl & 1) {
             cBlockEntry* e = set->At(i);
             Vec3 p;
-            p.x = e->pos.x;
-            p.z = e->pos.z;
             const Vec3* pp = &e->pos;
+            p.x = pp->x;
             p.y = pp->y;
+            p.z = pp->z;
             if (lo.y > p.y)
                 lo = p;
             else if (p.y > hi.y)
