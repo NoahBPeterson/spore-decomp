@@ -643,15 +643,15 @@ void* EngineGetManager();                                           // 0x0040101
 void creature_mesh_instance_data::UpdateBodyShapes(int body, int arg2, int arg3)
 {
     float total = 0.0f;
-    int count = *(int*)((char*)body + 0xa0);
+    unsigned count = *(unsigned*)((char*)body + 0xa0);
 
-    for (int i = 0; i < count; ++i) {
+    for (unsigned i = 0; i < count; ++i) {
         body_shape* s = (body_shape*)((char*)body + 0xa8 + i * 0x14);
         if ((s->flags & 1) == 0)
             total += s->c;
     }
 
-    for (int i = 0; i < count; ++i) {
+    for (unsigned i = 0; i < count; ++i) {
         body_shape* s = (body_shape*)((char*)body + 0xa8 + i * 0x14);
         if (s->flags & 1)
             continue;
