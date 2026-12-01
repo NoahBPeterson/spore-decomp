@@ -17,10 +17,7 @@ void* FUN_00569b10(void* key);
 void FUN_00566c50(void* node);
 void FUN_00566900(void* node);
 void FUN_00566900_();
-void FUN_00565920(void* p);
 void FUN_004e1780(void* p);
-void FUN_00564470(void* p);
-void FUN_00553fb0(void* p);
 void FUN_005156b0(void* p);
 void RBTreeInsert(void* node, void* where, void* anchor, char flag);   // 0x009216a0 (equiv t2)
 void RBTreeErase(void* node, void* anchor);
@@ -320,17 +317,55 @@ void FUN_00568590(void* p) {
     EASTL_allocator_deallocate(p);
 }
 
+struct RangeRecord40 {
+    struct Constraints {
+        unsigned storage[5];
+        void Destroy_004e1780();
+    };
+
+    unsigned mHeader[5];
+    Constraints mConstraints;
+
+    RangeRecord40* Copy_00565920(const RangeRecord40& source);
+};
+
+static __forceinline void DestroyRangeRecord(RangeRecord40* record, unsigned flags)
+{
+    record->mConstraints.Destroy_004e1780();
+    if (flags & 1)
+        EASTL_allocator_deallocate(record);
+}
+
 // @ 0x00568680
-int FUN_00568680(int first, int last, int out) {
-    int local_20 = out;
-    for (int it = first; it != last; it += 0x28) {
-        if (local_20 != 0)
-            FUN_00565920((void*)it);
-        local_20 += 0x28;
+RangeRecord40* FUN_00568680(RangeRecord40* first, RangeRecord40* last, RangeRecord40* out)
+{
+    // The inlined copy and destroy helpers leave their dispatch tags and unused slots in this frame.
+    RangeRecord40* copyEnd;
+    bool copyTag = false;
+    RangeRecord40* storageValue;
+    unsigned copyReservedFrame[2];
+    RangeRecord40* copyTo = out;
+    RangeRecord40* copyBeginLocal = first;
+    bool destroyTag;
+    unsigned destroySlotsRecord[5];
+    RangeRecord40* sourcePtr;
+    RangeRecord40* destroyTo;
+    RangeRecord40* copiedElement;
+    for (; copyBeginLocal != last; ++copyBeginLocal, ++copyTo) {
+        storageValue = copyTo;
+        if (storageValue)
+            copiedElement = storageValue->Copy_00565920(*copyBeginLocal);
+        else
+            copiedElement = 0;
     }
-    for (int it = first; it != last; it += 0x28)
-        FUN_004e1780((char*)it + 0x14);
-    return local_20;
+
+    copyEnd = copyTo;
+    destroyTag = false;
+    destroyTo = out;
+    sourcePtr = first;
+    for (; sourcePtr != last; ++sourcePtr, ++destroyTo)
+        DestroyRangeRecord(sourcePtr, 0);
+    return copyEnd;
 }
 
 // @ 0x00568740
