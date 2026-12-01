@@ -1,6 +1,8 @@
 // Slice s00f318e0 -- Simulator scenario property object (bfs2 slice 12).
 // Module flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include "types.h"
+#include <intrin.h>
+#include "sse_helpers.h"
 
 // ---------------------------------------------------------------- helpers / globals
 void* __cdecl MessageServer();                                   // 0x0067DCC0
@@ -187,19 +189,6 @@ struct C {
 };
 
 struct Val { char pad[0x74]; float f74; };
-
-static __forceinline float ClampUnit(float v)
-{
-    float lo = 0.0f;
-    float hi = 1.0f;
-    __asm {
-        movss xmm0, v
-        maxss xmm0, lo
-        minss xmm0, hi
-        movss v, xmm0
-    }
-    return v;
-}
 
 // @ 0x00F326D0
 int C::below(int dummy) { float r = f325b0(); if (r < 1.0f) return 1; return 0; }
@@ -546,15 +535,17 @@ NOINLINE float C::f325b0()
     for (int i = 0; i != n; i++) {
         E12& e = ((E12*)(m14 + i * 12))[0];
         int q = FUN_00ecc100(e.key);
-        sum += q ? ((Val*)q)->f74 : 1.0f;
+        float inv = 1.0f;
+        sum += q ? ((Val*)q)->f74 : inv;
     }
     n = (int)((mA4 - mA0) / 12);
     for (int i = 0; i != n; i++) {
         E12& e = ((E12*)(mA0 + i * 12))[0];
         int q = FUN_00ecc100(e.key);
-        sum += q ? ((Val*)q)->f74 : 1.0f;
+        float inv = 1.0f;
+        sum += q ? ((Val*)q)->f74 : inv;
     }
-    return ClampUnit(sum * 0.002f);
+    return SseClamp(sum * 0.002f, 0.0f, 1.0f);
 }
 // @ 0x00F31C40
 void Obj::setE0(unsigned v) {
@@ -605,25 +596,32 @@ Ent16* Obj::findEnt(void* p)
         return 0;
     if (((V2C*)p)->v20() != g_15b0150)
         return 0;
+    unsigned i = 0;
     unsigned n = (unsigned)((m1A0 - m19C) >> 4);
-    Ent16* e = (Ent16*)m19C;
-    for (unsigned i = 0; i < n; i++)
-        if (p == e[i].p)
-            return &e[i];
+    _ReadWriteBarrier();
+    for (; i < n; i++)
+        if (p == ((Ent16*)(m19C + i * 16))->p)
+            return (Ent16*)(m19C + i * 16);
     return 0;
 }
 
 // @ 0x00F327F0
 char Obj::anyValid()
 {
+    unsigned i = 0;
     unsigned n = (unsigned)((m18 - m14) / 12);
-    for (unsigned i = 0; i < n; i++)
-        if (FUN_00ecc100(((E12*)(m14 + i * 12))->key))
+    for (; i < n; i++) {
+        E12* e = (E12*)(m14 + i * 12);
+        if (FUN_00ecc100(e->key))
             return 1;
+    }
+    i = 0;
     n = (unsigned)((mA4 - mA0) / 12);
-    for (unsigned i = 0; i < n; i++)
-        if (FUN_00ecc100(((E12*)(mA0 + i * 12))->key))
+    for (; i < n; i++) {
+        E12* e = (E12*)(mA0 + i * 12);
+        if (FUN_00ecc100(e->key))
             return 1;
+    }
     return 0;
 }
 

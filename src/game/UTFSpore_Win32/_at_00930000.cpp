@@ -1371,14 +1371,15 @@ namespace EA { namespace Random {
 void RandomMersenneTwister_s0093_6090::InitState(uint32_t seed)
 {
     int n = 0x270;
-    if (seed == 0xffffffff)
-        seed = (uint32_t)__rdtsc();
-    seed |= 1;
     uint32_t* p = mState;
     uint32_t s = seed;
+    if (s == 0xffffffff)
+        s = (uint32_t)__rdtsc();
+    s |= 1;
     do {
         uint32_t t = s * 0x10dcd;
         *p = s & 0xffff0000;
+        _ReadWriteBarrier();
         *p |= t >> 16;
         s = t * 0x10dcd + 0x10dce;
         p++;
@@ -1670,17 +1671,19 @@ Found:
 
 // @ 0x0093d6f0
 namespace EA { namespace Text {
-WStrCtor::WStrCtor(const wchar_t* pSource, int nCount, int /*nExtra*/)
+WStrCtor::WStrCtor(const wchar_t* pFirst, int nCount, int /*nExtra*/)
 {
     mpBegin = 0;
     mpEnd = 0;
     mpCapacity = 0;
-    const wchar_t* pSourceEnd = pSource + nCount;
-    const int n = (int)(pSourceEnd - pSource);
+    const wchar_t* pLast = pFirst + nCount;
+    const int n = (int)(pLast - pFirst);
     AllocateSelf((unsigned int)(n + 1));
     wchar_t* pDst = mpBegin;
-    memcpy(pDst, pSource, (unsigned int)(n * 2));
-    mpEnd = pDst + n;
+    _ReadWriteBarrier();
+    int nCopy = (int)(pLast - pFirst);
+    memcpy(pDst, pFirst, (unsigned int)(nCopy * 2));
+    mpEnd = pDst + nCopy;
     *mpEnd = 0;
 }
 }}  // namespace EA::Text
@@ -1948,15 +1951,12 @@ Variant_s0093_d740* Variant_s0093_d740::SetPtr(const unsigned short* p)
         ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_fn154eb48)(1, this, 0, 0, 0, 0);
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
-    unsigned short f = mFlags & 2;
-    if (f != 0 && mTypeId != 0xb) { Construct(0xb, 0, p, 8, 1); return this; }
+    if ((mFlags & 2) && mTypeId != 0xb) { Construct(0xb, 0, p, 8, 1); return this; }
     const unsigned int* q = (const unsigned int*)p;
-    unsigned int a = q[0];
-    unsigned int b = q[1];
-    value0 = a;
-    mFlags = f;
-    value1 = b;
+    value0 = q[0];
+    value1 = q[1];
     mTypeId = 0xb;
+    mFlags &= 2;
     return this;
 }
 }  // namespace EA

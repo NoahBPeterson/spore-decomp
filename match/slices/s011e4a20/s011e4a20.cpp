@@ -51,6 +51,11 @@ struct SectionBase {
 };
 
 // ------------------------------------------------------------------ path holder
+struct ArenaPathPiece {
+    const char* start;              // +0x00
+    uint32      length;             // +0x04
+};
+
 struct ArenaPathHolder {
     uint8  pad00[0x14];
     void*  base;                    // +0x14
@@ -709,24 +714,27 @@ void ArenaPathHolder::Split(const char* path)
     FUN_011ea8f0(base, baseLen);
     FUN_011ea8f0(pieces, count * 8);
     FUN_011e8b20((char*)base, path);
-    int  i = 0;
-    char* cur = (char*)base;
-    while (cur != 0) {
-        char* nxt = FUN_011e8c60(cur, 0x3b);
-        if (nxt != 0) {
-            char c = nxt[-1];
-            *nxt = 0;
+    char* it = (char*)base;
+    char* hold;
+    unsigned i = 0;
+    for (;;) {
+        hold = it;
+        if (it == 0)
+            break;
+        it = FUN_011e8c60(it, 0x3b);
+        if (it != 0) {
+            char c = it[-1];
+            *it = 0;
             if (c == '/' || c == '\\')
-                nxt[-1] = 0;
-            ++nxt;
+                it[-1] = 0;
+            ++it;
         }
-        *(char**)((char*)pieces + i * 8) = cur;
-        *(uint32*)((char*)pieces + i * 8 + 4) = FUN_011e5ff0(cur, 0);
+        ((ArenaPathPiece*)pieces)[i].start = hold;
+        ((ArenaPathPiece*)pieces)[i].length = FUN_011e5ff0(hold, 0);
         ++i;
-        cur = nxt;
     }
-    char* last = *(char**)((char*)pieces + (i - 1) * 8);
-    char* end  = last + FUN_011e8c40(last);
+    char* end = (char*)((ArenaPathPiece*)pieces)[i - 1].start;
+    end = end + FUN_011e8c40(end);
     if (end[-1] == '/' || end[-1] == '\\')
         end[-1] = 0;
 }
