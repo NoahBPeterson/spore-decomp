@@ -171,7 +171,7 @@ struct cVehicleVector;
 struct cEmpire {
     int FUN_00bf0d10(cEntity* e);                                  // 0x00bf0d10
     cVehicleVector* FUN_00bef6c0();                                // 0x00bef6c0
-    uint32_t pad04[(0x8a - 4) / 4];
+    uint8_t pad8a[0x8a];
     uint8_t mFlag8a;                                               // +0x8a
 };
 

@@ -10,7 +10,7 @@
 # argument sets cannot be reinterpreted as valid t_binbuf*/t_symbol-by-value arguments in either
 # binary (100% fault(read) discards) - not a behavioural difference.
 
-00a469b0 264 atom_string: complete; the A_SYMBOL case dispatch order (3,4,1,2,7,8) and the `$`-scan / quote handling are replicated, but MSVC's switch lowering (jump table vs compare chains) and register allocation of bufp/sourceptr differ, leaving 264 differing bytes (524 vs 528 B). difftest verdict WEAK (387/400 valid inputs, 39.3% coverage, no mismatch; 13 inputs discarded on import:sprintf).
+00a469b0 264 regalloc: atom_string: complete; the A_SYMBOL case dispatch order (3,4,1,2,7,8) and the `$`-scan / quote handling are replicated, but MSVC's switch lowering (jump table vs compare chains) and register allocation of bufp/sourceptr differ, leaving 264 differing bytes (524 vs 528 B). difftest verdict WEAK (387/400 valid inputs, 39.3% coverage, no mismatch; 13 inputs discarded on import:sprintf).
 
 00a46cb0 783 binbuf_text: complete; full text->atoms DFA (states 0..8/-1), quoted/slash handling, buffer growth and final resize all reproduce the original semantics, but the frame is 958 vs 972 B and the state-machine branch scheduling differs heavily. difftest verdict UNSUPPORTED (0/400 valid inputs: fault(read) on random bit-pattern t_binbuf* arguments in both binaries).
 
