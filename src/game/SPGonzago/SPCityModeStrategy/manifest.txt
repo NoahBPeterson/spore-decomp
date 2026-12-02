@@ -30,3 +30,4 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf7920@@YAXXZ  00cf7920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cfa120@@YI_NPAX@Z  00cfa120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf7710@@YG_NPAX@Z  00cf7710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?ForEachNode@SP@@YA?AUcRangeOut@1@PAPAVcCivNode@1@0U21@@Z  00cf94e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
