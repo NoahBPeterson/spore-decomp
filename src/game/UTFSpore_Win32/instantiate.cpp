@@ -923,9 +923,9 @@ struct Vec8_s0050_d750 {
     uint32_t mAlloc;  // 0x0c
 
     P2* AllocCopy(uint32_t n, const P2* first, const P2* last);   // 0x0056a0e0
-    void DoInsertValues(P2* position, uint32_t n, const P2& value);  // 0x004cef00
-    void insert(P2* position, uint32_t n, const P2& value) { ScratchPad<6>(); DoInsertValues(position, n, value); }
-    void EraseRange(P2* first, P2* last);                            // 0x00530c80
+    void DoInsertValues_004cef00(P2* position, uint32_t n, const P2& value);
+    void insert(P2* position, uint32_t n, const P2& value) { DoInsertValues_004cef00(position, n, value); }
+    void EraseRange_00530c80(P2* first, P2* last);
 
     Vec8_s0050_d750& operator=(const Vec8_s0050_d750& x);
     P2* erase(P2* position);
@@ -1772,8 +1772,9 @@ void Vec8_s0050_d750::resize(uint32_t n)
 {
     if (n > (uint32_t)(mpEnd - mpBegin)) {
         insert(mpEnd, n - (uint32_t)(mpEnd - mpBegin), P2());
+        ScratchPad<6>();
     } else {
-        EraseRange(mpBegin + n, mpEnd);
+        EraseRange_00530c80(mpBegin + n, mpEnd);
     }
 }
 

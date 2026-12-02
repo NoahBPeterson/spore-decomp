@@ -390,17 +390,17 @@ virtual void v17();
 virtual void v18();
     virtual void* v19(int, int, void*, int);      // +0x4c
 };
-struct PairVec;
-struct VectorIF {
-    void  FUN_004cef00(void* end, uint32_t n, const void* value);  // vector::_Insert_n
-    void* FUN_00530c80(void* first, void* last);                   // vector::erase
-};
+struct PairIF { int index; float weight; };
 struct PairVec {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
+    PairIF* mpBegin;
+    PairIF* mpEnd;
+    PairIF* mpCapacity;
     uint32_t mFlags[2];
-    void resize(uint32_t n, const void* value);   // 0x0052ae30
+    void DoInsertValues_004cef00(PairIF* position, uint32_t n, const PairIF& value);
+    PairIF* EraseRange_00530c80(PairIF* first, PairIF* last);
+    void insert(PairIF* position, uint32_t n, const PairIF& value) { DoInsertValues_004cef00(position, n, value); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void resize(uint32_t n, const PairIF& value);
 };
 // ---- items of slice s0052a400 end
 
@@ -415,7 +415,6 @@ struct Row {                       // one output row: four bone bytes and four w
     unsigned char bone[4];
     float         weight[4];
 };
-struct PairIF { int index; float weight; };
 struct Joint {                     // 0x34 bytes
     Vec3      pos;                 // +0x00
     unsigned* childBegin;          // +0x0c
@@ -1312,13 +1311,14 @@ int LoadSkinnerMesh(int mesh, int md)
 }
 
 // @ 0x0052ae30
-void PairVec::resize(uint32_t n, const void* value)
+void PairVec::resize(uint32_t n, const PairIF& value)
 {
-    int cur = (int)((char*)mpEnd - (char*)mpBegin) >> 3;
-    if (n > cur)
-        ((VectorIF*)this)->FUN_004cef00(mpEnd, n - cur, value);
-    else
-        ((VectorIF*)this)->FUN_00530c80((char*)mpBegin + n * 8, mpEnd);
+    if (n > size()) {
+        insert(mpEnd, n - size(), value);
+        ScratchSlots<6>();
+    } else {
+        EraseRange_00530c80(mpBegin + n, mpEnd);
+    }
 }
 
 // @ 0x0052aeb0
