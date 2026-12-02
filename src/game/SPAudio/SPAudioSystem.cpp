@@ -10,6 +10,8 @@
 #include "EA/CommandLine.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Audio/Command.h"
+#include "SP/Audio/cAudioPreferences.h"
+using SP::Audio::cAudioPreferences;
 
 // ---- items of slice s00a42cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -1372,12 +1374,6 @@ struct AudioCache : RefCounted_s00a4_3d30
     void Initialize();                      // 0x00a3c710
     void Stop();                            // 0x00a3bb60
     char mData[0x734 - 0x08];               // sizeof(AudioCache) == 0x734
-};
-struct cAudioPreferences : IRefCounted
-{
-    cAudioPreferences();                    // 0x00a41000
-    void Init();                            // 0x00a41010
-    int mnValue;                            // +0x04
 };
 class cAudioSystem_s00a4_3d30 : public SP::Sys
 {

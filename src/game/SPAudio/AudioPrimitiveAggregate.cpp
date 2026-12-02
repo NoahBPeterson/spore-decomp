@@ -14,6 +14,8 @@ extern "C" char paVtbl0, paVtbl1, paVtbl2, paBaseVtbl0, paBaseVtbl1, paBaseVtbl2
 extern "C" float g_aggDefault;     // 0x01552ba0
 #include <intrin.h>
 #include <string.h>
+#include "EA/Allocator/FixedAllocatorBase.h"
+using EA::Allocator::FixedAllocatorBase;
 
 // ---- items of slice s00a168c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -29,7 +31,6 @@ struct AggVec {
 };
 int       FUN_00899480(void*, void*);
 void*     FUN_006abeb0(u32 size);
-struct FixedAllocatorBase { bool AddCore(int, int); };   // 0x00926650
 void      __cdecl op_delete(void*);      // 0x00f47380
 extern "C" void* g_freeList_6d900;
 extern "C" char  g_alloc_166d8f0;
