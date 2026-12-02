@@ -4,6 +4,9 @@
 // that stay on the x87 stack without an intermediate store.
 #include "../s010eb310/hk31_math.h"
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x010813d0
 void hkVector4::setTransformedInversePos(const hkTransform& t, const hkVector4& v)
 {
@@ -61,15 +64,27 @@ float hkMath::max2<float>(float a, float b)
 // @ 0x01081520
 void hkMatrix3::transpose()
 {
-	// x87: each off-diagonal pair is loaded before the diagonal slot is overwritten
-	// the diagonal slot is written with a plain dword move, the off-diagonal through x87
-	// x87: the off-diagonal float is loaded first, the diagonal one moves through an integer register
-	float t1;
-	t1 = m_el[4];
-	*(uint32_t*)&m_el[4] = m_el[1];
-	m_el[1] = t1;
-	float t2 = m_el[8]; *(uint32_t*)&m_el[8] = *(const uint32_t*)&m_el[2]; m_el[2] = t2;
-	float t3 = m_el[9]; *(uint32_t*)&m_el[9] = *(const uint32_t*)&m_el[6]; m_el[6] = t3;
+	// Each pair uses a raw word copy in one direction and an x87 float store in the other.
+	// Keep each pair's stores in order and grouped before starting the next swap.
+	uint32_t* words = reinterpret_cast<uint32_t*>(m_el);
+	const uint32_t word1 = words[1];
+	const float element4 = m_el[4];
+	words[4] = word1;
+	_ReadWriteBarrier();
+	m_el[1] = element4;
+	_ReadWriteBarrier();
+	const uint32_t word2 = words[2];
+	const float element8 = m_el[8];
+	words[8] = word2;
+	_ReadWriteBarrier();
+	m_el[2] = element8;
+	_ReadWriteBarrier();
+	const uint32_t word6 = words[6];
+	const float element9 = m_el[9];
+	words[9] = word6;
+	_ReadWriteBarrier();
+	m_el[6] = element9;
+	_ReadWriteBarrier();
 }
 
 // @ 0x01081550

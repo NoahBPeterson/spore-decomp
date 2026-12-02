@@ -25,6 +25,8 @@ slices/s0107e670/s0107e670.cpp  ?write@hkStdioStreamWriter@@UAEHPBXH@Z  0107e8d0
 slices/s0107e670/s0107e670.cpp  ?scalar_deleting_dtor@hkStdioStreamReader@@QAEPAXE@Z  0107e7e0  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ?strCmp@hkString@@SAHPBD0@Z  0107f3d0  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ??6hkOstream@@QAEAAV0@PBD@Z  0107ee30  /vc71 /O2 /MD /Gy /TP
+slices/s0107e670/s0107e670.cpp  ??6hkOstream@@QAEAAV0@H@Z  0107ee80  /vc71 /O2 /MD /Gy /TP
+slices/s0107e670/s0107e670.cpp  ??6hkOstream@@QAEAAV0@I@Z  0107eed0  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ?openWriter@hkDefaultStreambufFactory@@UAEPAVhkStreamWriter@@PBD@Z  0107e820  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670_lifted.cpp  _FUN_0107e670@4  0107e670  /vc71 /O2 /MD /Gy /TP
 slices/s0107e670/s0107e670.cpp  ??1hkStackTracer@@UAE@XZ  0107f050  /vc71 /O2 /MD /Gy /TP
