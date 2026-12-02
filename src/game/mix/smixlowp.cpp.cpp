@@ -18,14 +18,14 @@ void  FUN_01159710(void* dst, void* src);                       // 0x1159710
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" System* g_system;      // 0x016e61a8
-extern "C" char g_mixvoices;      // 0x016e8174
+extern "C" void* g_mixvoices;     // 0x016e8174
 extern "C" char g_strLowpass[];   // 0x014ce7f4
 
 // @ 0x01156960
 namespace  {
 void MIX_setlowpass(int voice, float cutoff)
 {
-    char* v = (char*)&g_mixvoices + voice * 0x5c;
+    char* v = (char*)g_mixvoices + voice * 0x5c;
     if (cutoff < *(float*)0x01485720) {
         if (*(void**)(v + 0x54) == 0) {
             char* st = (char*)g_system->Alloc(0x28, g_strLowpass, 0x10, 0);
