@@ -20,3 +20,4 @@ slices/s00f96840/s00f96840.cpp  ?InitializeStaticRTTTextures@cTerrainSphere@SP@@
 slices/s00f96840/s00f96840.cpp  ?m00f97750@cTerrainSphere@SP@@QAEXXZ  00f97750  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00f96840/s00f96840.cpp  ?FUN_00f96eb0@@YAXPAHHHHHIH@Z  00f96eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00f96840/s00f96840.cpp  ?m00f97530@cTerrainSphere@SP@@QAEXHPBM@Z  00f97530  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00f96840/s00f96840.cpp  ?FUN_00f96d80@@YAXPAUE16@@0@Z  00f96d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast

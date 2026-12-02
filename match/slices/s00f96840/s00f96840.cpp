@@ -343,33 +343,30 @@ void cTerrainSphere::m00f96d40()
     }
 }
 
+struct E16 { int v0; int v1; unsigned key; int v3; };
+
 // @ 0x00f96d80
-void __cdecl FUN_00f96d80(int* begin, int* end)
+void __cdecl FUN_00f96d80(E16* begin, E16* end)
 {
     if (begin == end)
         return;
-    for (int* i = begin + 4; i != end; i += 4)
+    for (E16* i = begin + 1; i != end; ++i)
     {
-        int v0 = i[0];
-        int v1 = i[1];
-        unsigned key = (unsigned)i[2];
-        int v3 = i[3];
-        int* j = i;
-        for (; j != begin && key < (unsigned)j[-2]; j -= 4)
+        E16 value = *i;
+        E16* j = i;
+        if (j != begin)
         {
-            j[0] = j[-4];
-            j[1] = j[-3];
-            j[2] = j[-2];
-            j[3] = j[-1];
+            do
+            {
+                if (value.key >= j[-1].key)
+                    break;
+                *j = j[-1];
+                --j;
+            } while (j != begin);
         }
-        j[0] = v0;
-        j[1] = v1;
-        j[2] = (int)key;
-        j[3] = v3;
+        *j = value;
     }
 }
-
-struct E16 { int v0; int v1; unsigned key; int v3; };
 
 // @ 0x00f96df0
 void __cdecl FUN_00f96df0(int* first, int* last)
