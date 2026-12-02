@@ -241,6 +241,8 @@ extern "C" void* __cdecl operator_new(int size, const char* name, int a, int b, 
 extern "C" int __cdecl FUN_00801920(void* a, void* b);
 extern float g_13ec4d0;   // 0x013ec4d0 = 100.0f
 struct Sub48 {
+    uint32_t mReserved00[0x70 / 4];
+    int mField70;
     void sub_bb9af0(int v);   // 0x00bb9af0
     void sub_bb9b90(int v);   // 0x00bb9b90
     void sub_bb9ad0(int v);   // 0x00bb9ad0
@@ -478,17 +480,13 @@ cStar_s00c8_aa60::cStar_s00c8_aa60()
 }
 
 // @ 0x00c8b6d0
-#pragma optimize("", off)
 void Obj48_s00c8_aa60::sub_b6d0(void* param)
 {
-    mp48 = (Sub48*)param;
-    mField4c = *(int*)((char*)param + 0x70);
-    int* a = &mField34;
-    int* b = &mField38;
-    int v = ((int (__fastcall*)(void*))FUN_00801920)(param);
-    c8b470(v, a, b);
+    Sub48* value = static_cast<Sub48*>(param);
+    mp48 = value;
+    mField4c = value->mField70;
+    c8b470(value->sub_801920(), &mField34, &mField38);
 }
-#pragma optimize("", on)
 
 // @ 0x00c8b700
 void Owner40::sub_b700()
