@@ -330,7 +330,7 @@ struct Vec4 {
     Vec4(const uint32* tagSrc, const Raw4* v);
 };
 
-// @ 0x009fd7f0
+// @ 0x009fd7f0  (source in match/slices/s009fd7f0/s009fd7f0.cpp)
 Vec4::Vec4(const Vec4& s)
 {
     tag = s.tag;
