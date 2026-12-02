@@ -1,0 +1,9 @@
+{
+  "SP::cString": {
+    "remove": [
+      "mTableId",
+      "mInstanceId"
+    ],
+    "evidence": "retail SP::cString is 0x14 (dev PDB 0x1c): ctor 0x006b5770 writes +0..+0x11 only, and frames of 0x00ee16f0/0x00ee4390/0x00b76f10 are exact only with 0x14 (docs/Papercuts.md s00ee16f0, s00b76f10); the slice view s006b47a0 has mbHasTokens at 0x10 and a byte at 0x11 (mField11), then ends at 0x14"
+  }
+}

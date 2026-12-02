@@ -1,0 +1,20 @@
+{
+  "EA::ArgScript::cIParser": {
+    "evidence": "vtable and declaration overrides only; cIParser has no data members",
+    "vtable_insert": [
+      {
+        "before_dev_slot": 19,
+        "count": 1,
+        "evidence": "the implementer cParser's retail vtable 0x141c930 has an extra slot 19 (+0x4c, 0x841290, byte-exact): it calls ParseStream (+0x3c) in a try block and returns bool, as slot 18 ParseFileNoThrow (0x841220, byte-exact) does for ParseFile (+0x38); slots 20/21 (0x841300, 0x841370) wrap ParseCommand/InstantiateMacro, and the later slots are dev order shifted by one (51 cIParser slots, then cParser's scalar deleting dtor 0x847690)"
+      }
+    ],
+    "vtable_insert_unlocated": true,
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_19()",
+        "replace": "virtual bool ParseStreamNoThrow(EA::IO::IStream *)",
+        "evidence": "ret 4, returns al; Spore ModAPI ArgScript::FormatParser names 0x48..0x54 ProcessFileSafe/ProcessStreamSafe/ProcessLineSafe/CreateDefinitionSafe, and the dev names of the siblings are ParseFileNoThrow/ParseCommandNoThrow/InstantiateMacroNoThrow"
+      }
+    ]
+  }
+}

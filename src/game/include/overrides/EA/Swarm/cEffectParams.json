@@ -1,0 +1,12 @@
+{
+  "EA::Swarm::cEffectParams": {
+    "retype": [
+      {
+        "name": "mIntParams",
+        "type": "arr:10:4:struct:EA::Swarm::cEffectParams::cParamRec",
+        "size": 40
+      }
+    ],
+    "evidence": "retail mIntParams[10], size 0xd8 (upstream #867)"
+  }
+}

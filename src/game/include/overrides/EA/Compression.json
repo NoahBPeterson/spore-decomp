@@ -1,0 +1,17 @@
+{
+  "EA::Compression": {
+    "evidence": "declaration overrides only; layout is the PDB layout (vptr)",
+    "decl_overrides": [
+      {
+        "decl": "Compression()",
+        "replace": "Compression() {}",
+        "evidence": "Decompress (0x8d8820, byte-exact in s008d81d0) declares a local compressor, stores its vptr and calls ValidateCompressedData/DecompressData directly, with no constructor or destructor call: both are inline and empty in retail (the dev PDB lists them as functions, the retail image has none)"
+      },
+      {
+        "decl": "virtual ~Compression()",
+        "replace": "virtual ~Compression() {}",
+        "evidence": "Decompress (0x8d8820, byte-exact in s008d81d0) declares a local compressor, stores its vptr and calls ValidateCompressedData/DecompressData directly, with no constructor or destructor call: both are inline and empty in retail (the dev PDB lists them as functions, the retail image has none)"
+      }
+    ]
+  }
+}

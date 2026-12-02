@@ -1,0 +1,8 @@
+{
+  "SP::cPropertyList": {
+    "remove": [
+      "mDescriptions"
+    ],
+    "evidence": "retail cPropertyList is 0x38: the dev-only mDescriptions hash_map is gone (leafsizes.py structural_deltas_not_leaf; cPropertyList ctors byte-exact in s006a11b0 put mParent at +0x30, mModificationCount at +0x34)"
+  }
+}

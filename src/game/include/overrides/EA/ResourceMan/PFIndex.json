@@ -1,0 +1,30 @@
+{
+  "EA::ResourceMan::PFIndex": {
+    "evidence": "vtable and declaration overrides only; layout is the PDB layout",
+    "vtable_insert": [
+      {
+        "before_dev_slot": 15,
+        "count": 1,
+        "evidence": "same as PFIndexModifiable: its retail vtable has an extra virtual at slot 15 (0x6bed90); PFIndex is the interface the slot numbers belong to (DatabasePackedFile calls slot 16 with (0, size) = Validate, 17 = ValidateFreeSpace)"
+      }
+    ],
+    "vtable_insert_unlocated": true,
+    "decl_overrides": [
+      {
+        "decl": "virtual unsigned int GetAllocatedBytes() const",
+        "replace": "virtual unsigned __int64 GetAllocatedBytes() const",
+        "evidence": "see PFIndexModifiable: the retail implementation returns edx:eax"
+      },
+      {
+        "decl": "virtual unsigned int GetFarthestFileExtent() const",
+        "replace": "virtual unsigned __int64 GetFarthestFileExtent() const",
+        "evidence": "see PFIndexModifiable: the retail implementation returns edx:eax"
+      },
+      {
+        "decl": "virtual void slot_15()",
+        "replace": "virtual void SetIsSaved()",
+        "evidence": "see PFIndexModifiable"
+      }
+    ]
+  }
+}

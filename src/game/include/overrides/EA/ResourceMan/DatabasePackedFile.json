@@ -1,0 +1,33 @@
+{
+  "EA::ResourceMan::DatabasePackedFile": {
+    "insert": [
+      {
+        "after": "mnUserVersionMinor",
+        "name": "mbEnableCompression",
+        "type": "bool",
+        "size": 4
+      }
+    ],
+    "evidence": "retail has one extra word between mnUserVersionMinor (+0x2dc) and mfMinRatioToUseCompression (+0x2e4); byte-exact slice s008d81d0 reads a bool at +0x2e0 (tools/migrate/leafsizes.py structural_deltas_not_leaf, 2026-10-12)",
+    "decl_overrides": [
+      {
+        "decl": "bool ShouldRecordBeCompressed(EA::ResourceMan::Key const &, unsigned int)",
+        "replace": "int ShouldRecordBeCompressed(EA::ResourceMan::Key const &, unsigned int)",
+        "evidence": "the byte-exact-neighbour 0x8d8570 (s008d81d0 ShouldCompress, equivalent row) returns a full int: `mov eax,1` / `xor eax,eax` where a bool return gives `mov al,1` / `xor al,al` (retail signature is int; the dev PDB says bool)"
+      }
+    ],
+    "retail_vtable": [
+      {
+        "for": "EA::COM::IUnknown32",
+        "va": "0143679c",
+        "evidence": "the constructor 0x8d93e0/0x8d9f80 stores 0x14367b0 at [this] and 0x143679c at [this+4]; the 4 words at 0x143679c are AddRef 0x8dd1b0, Release 0x69d3c0, the scalar-deleting-destructor adjustor 0x8d9490 (sub ecx,4 / jmp 0x8d9990, the primary's slot 0) and AsInterface 0x8d81a0 (compares the id with 0x226a25b and 0xee3f516e, returns this-4 / the null-masked this). pdb_names.json puts AsInterface at 0x6bbe20, which is another class's (vtable 0x140a124, id 0x6492c5f, a 28-slot sibling with the FileStream at +0x30 of size 0x434)"
+      }
+    ],
+    "mutable": [
+      {
+        "name": "mMutex",
+        "evidence": "GetOpenCount(Key const &) const (0x8d9560, byte-exact in s008d91e0) locks and unlocks the mutex at +0x270 (EA::Thread::Mutex::Lock 0x9221b0 / Unlock 0x922270 on this+0x270) although the dev PDB declares it const: the member is mutable (or const_cast) in the source"
+      }
+    ]
+  }
+}

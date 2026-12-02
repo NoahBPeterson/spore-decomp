@@ -1,0 +1,17 @@
+{
+  "EA::ResourceMan::PFDatabaseHeader": {
+    "retype": [
+      {
+        "name": "mnCreationTime",
+        "type": "prim:longlong",
+        "size": 8
+      },
+      {
+        "name": "mnUpdatedTime",
+        "type": "prim:longlong",
+        "size": 8
+      }
+    ],
+    "evidence": "retail header block is 0x28: the byte-exact ReadHeaderRecord/WriteHeaderRecord (s008d81d0) store the created/modified times as a low word followed by a zero word (f[2]=created, f[3]=0, f[4]=modified, f[5]=0), i.e. 64-bit times; index type/position/count/size follow at +0x18..+0x24"
+  }
+}
