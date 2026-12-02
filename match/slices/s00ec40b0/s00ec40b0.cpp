@@ -537,13 +537,17 @@ void* FUN_00ec4ac0(void* first, void* last, const void* val)
 // @ 0x00ec4b10  -- make_heap
 void FUN_00ec4b10(void* first, void* last)
 {
-    int n = (int)((char*)last - (char*)first) >> 3;
-    if (n < 2) return;
-    for (int parent = (n - 2) / 2; parent >= 0; --parent)
-    {
-        Rec v = ((Rec*)first)[parent];
-        FUN_00ec4900((Rec*)first, parent, n, parent, v.key, v.value);
-    }
+    const int count = (int)((char*)last - (char*)first) >> 3;
+    if (count < 2)
+        return;
+    int remaining = ((count - 2) >> 1) + 1;
+    do {
+        --remaining;
+        const Rec& item = ((Rec*)first)[remaining];
+        const uint32_t value = item.value;
+        const uint32_t key = item.key;
+        FUN_00ec4900((Rec*)first, remaining, count, remaining, key, value);
+    } while (remaining != 0);
 }
 
 // @ 0x00ec4b50  -- sort_heap
