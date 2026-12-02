@@ -4,3 +4,4 @@ slices/s0045aa70/s0045aa70.cpp  ?SetEnabled@cContentValidationSummarizer@@QAEXH_
 slices/s0045aa70/s0045aa70.cpp  ?Stop@cContentValidationSummarizer@@QAEXH@Z  0045b000  /Od /MD /Gy /EHsc /TP
 slices/s0045aa70/s0045aa70.cpp  ??0cContentValidationSummarizer@@QAE@XZ  0045aa70  /Od /MD /Gy /EHsc /TP
 slices/s0045aa70/s0045aa70.cpp  ??1cContentValidationSummarizer@@QAE@XZ  0045ab00  /Od /MD /Gy /EHsc /TP
+slices/s0045aa70/s0045aa70.cpp  ?freeNode@HTable@@QAEXPAUNode@@@Z  0045b6f0  /Od /Ob1 /MD /Gy /EHsc /TP
