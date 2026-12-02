@@ -1,6 +1,7 @@
 // Slice s00546160: SP::Feed::HandshakeParser element handlers + EASTL containers.
 // Module flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
+#include <new>
 #include <wchar.h>
 
 typedef unsigned int size_t;
@@ -12,7 +13,6 @@ short* FUN_00547970(const void* table, int a, int b);
 void   FUN_004228e0(int a, unsigned int b);
 int    FUN_00685520(int a);
 int*   LowerBound(int* first, int* last, unsigned int* key, char cmp);
-void   FUN_005481d0(int* pos, void* value);
 void   FUN_00548e70(int* a);
 void   StringResizeW(int n);
 
@@ -32,9 +32,35 @@ struct FeedEntry {                   // 0x118-byte vector element
     int* Ctor();                     // 0x00546c20
     void Destroy();                  // 0x00546f80
 };
-struct E16 {                         // 0x10-byte vector element
-    int  data[4];
-    void Ctor(int a, int b);         // 0x00423820
+struct TagStringAllocator {
+    TagStringAllocator() {}
+};
+struct TagString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    TagStringAllocator mAllocator;
+
+    TagString(const TagString& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+        InitializeRange_00423820(x.mpBegin, x.mpEnd);
+    }
+    void InitializeRange_00423820(const wchar_t* first, const wchar_t* last);
+};
+struct TagVector {
+    TagString* mpBegin;
+    TagString* mpEnd;
+    TagString* mpCapacity;
+
+    void Insert_00547e90(TagString* position, const TagString& value);
+    void push_back(const TagString& value);
+};
+struct TagIdVector {
+    unsigned long* mpBegin;
+    unsigned long* mpEnd;
+    unsigned long* mpCapacity;
+
+    void Insert_005481d0(unsigned long* position, const unsigned long& value);
+    void push_back(const unsigned long& value);
 };
 struct WStrVal {                     // eastl::basic_string<wchar_t>
     int  data[3];
@@ -79,12 +105,10 @@ struct Obj42 {
     void FUN_00546800();                       // push_back 0x34
     int  FUN_00546880(int pos);                // erase one 0x34
     unsigned int* FUN_00546930(unsigned int* key); // vector_map operator[]
-    void FUN_00546a60(void* value);            // push_back 0x10
     void FUN_00546b70();                       // push_back 0x118
     int* FUN_00546c20();                       // ctor of 0x118 entry
     void InsertLink(int* pos, void* value);    // 0x00547a10 (thiscall)
     int* InsertMap(int* pos, void* value);     // 0x00547d80 (thiscall)
-    void Insert16(int* pos, void* value);      // 0x00547e90 (thiscall)
     void Insert118(int* pos, void* value);     // 0x00548450 (thiscall)
 };
 
@@ -276,19 +300,21 @@ unsigned int* Obj42::FUN_00546930(unsigned int* key)
 }
 
 // @ 0x00546a60
-void Obj42::FUN_00546a60(void* value)
+void TagVector::push_back(const TagString& value)
 {
-    int* p = (int*)this;
-    if ((unsigned int)p[1] < (unsigned int)p[2]) {
-        int* e = (int*)p[1];
-        p[1] = p[1] + 0x10;
-        if (e != 0) {
-            e[0] = 0; e[1] = 0; e[2] = 0;
-            ((E16*)e)->Ctor(((int*)value)[0], ((int*)value)[1]);
-        }
-    } else {
-        ((Obj42*)this)->Insert16((int*)p[1], value);
-    }
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) TagString(value);
+    else
+        Insert_00547e90(mpEnd, value);
+}
+
+// @ 0x00546b00
+void TagIdVector::push_back(const unsigned long& value)
+{
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) unsigned long(value);
+    else
+        Insert_005481d0(mpEnd, value);
 }
 
 // @ 0x00546b70
