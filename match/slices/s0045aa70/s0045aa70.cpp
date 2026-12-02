@@ -32,6 +32,12 @@ struct Matrix3 {
     uint32_t v[9];
     uint32_t& operator[](int i) { return v[i]; }
 };
+struct TransformSource {
+    char pad00[0x48];
+    Vector3 position;        // +0x48
+    char pad54[0x0c];
+    Matrix3 rotation;        // +0x60
+};
 template<int N> inline void ScratchSlots() { uint32_t slots[N]; }
 
 struct XformMsg {           // 0x38 bytes; ctor @0x434040
@@ -136,7 +142,7 @@ struct cContentValidationSummarizer {
     void Start(int key);                                  // 0x45afc0
     void Stop(int key);                                   // 0x45b000
     void SetXform(int key, void* msg);                    // 0x45b040
-    void SetXformFrom(int key, char* src);                // 0x45b080
+    void SetXformFrom(int key, const TransformSource* src);                // 0x45b080
     void SetEnabled(int key, bool b);                     // 0x45b110
     void Remove(int key);                                 // 0x45b150
 };
@@ -237,7 +243,7 @@ void cContentValidationSummarizer::PlayFrom(int key, int mode, char* src, int ke
 void cContentValidationSummarizer::PlayPosMat(int key, int mode, const Vector3* pos, const Matrix3* mat)
 {
     XformMsg m;
-    ScratchSlots<12>(); // Reserved inline-constructor locals in this /Od module.
+    ScratchSlots<12>(); // Reserved inline-callee locals in this /Od module.
     m.SetPos(*pos);
     m.SetMat(*mat);
     Play(key, mode, &m, 0);
@@ -247,7 +253,7 @@ void cContentValidationSummarizer::PlayPosMat(int key, int mode, const Vector3* 
 void cContentValidationSummarizer::PlayPos(int key, int mode, const Vector3* pos)
 {
     XformMsg m;
-    ScratchSlots<12>(); // Reserved inline-constructor locals in this /Od module.
+    ScratchSlots<12>(); // Reserved inline-callee locals in this /Od module.
     m.SetPos(*pos);
     Play(key, mode, &m, 0);
 }
@@ -274,16 +280,13 @@ void cContentValidationSummarizer::SetXform(int key, void* msg)
 }
 
 // @ 0x45b080
-void cContentValidationSummarizer::SetXformFrom(int key, char* src)
+void cContentValidationSummarizer::SetXformFrom(int key, const TransformSource* src)
 {
     XformMsg m;
+    ScratchSlots<10>(); // Reserved inline-callee locals in this /Od module.
     if (src) {
-        m.pos[0] = *(float*)(src + 0x48);
-        m.pos[1] = *(float*)(src + 0x4c);
-        m.pos[2] = *(float*)(src + 0x50);
-        m.flags |= 4; m.count += 1;
-        for (int i = 0; i < 9; i++) m.mat[i] = *(uint32_t*)(src + 0x60 + i * 4);
-        m.flags |= 2; m.count += 1;
+        m.SetPos(src->position);
+        m.SetMat(src->rotation);
     }
     SetXform(key, &m);
 }
