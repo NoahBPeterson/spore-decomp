@@ -44,10 +44,10 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddResourceRef@cEffectsModel@@QAEXPAUIRefCounted@@@Z  006edaa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Update@cEffectsModel@@QAEDXZ  006ee140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Release@@YAXPAUcEffectsModelR@@@Z  006ef990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Init@cEffectsRendererSystem@@QAE_NXZ  006ef9e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Init@cEffectsRendererSystem@SP@@QAE_NXZ  006ef9e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Forward1840@@YGXHH@Z  006f1840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Call@Owner1950@@QAEHHHHH@Z  006f1950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FindEntry@EffectsRenderer_s006f_1770@@QAEPAXII@Z  006f2050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FindEntry@cEffectsResources@@QAEPAXII@Z  006f2050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??1Host3@@QAE@XZ  006e7f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0WStrFixed@@QAE@PBUWStrRange@@@Z  006ec660  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DestroyEffectsRendererSystem@@YAXXZ  006efc10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

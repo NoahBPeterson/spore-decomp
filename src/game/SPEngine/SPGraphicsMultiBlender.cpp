@@ -1,93 +1,155 @@
-// src/game/SPEngine/SPGraphicsMultiBlender.cpp -- migrated from slice(s) s0075c070, s0075cf20, s0075b520, s0075a550 by tools/migrate/rewrite.py
-// Object file: SPEngine/SPGraphicsMultiBlender.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/SPEngine/SPGraphicsMultiBlender.cpp
+// Object file: SPEngine/SPGraphicsMultiBlender.obj.
+// Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-
-// unnamed retail callees and globals (address in the comment)
-extern "C" void  __stdcall FUN_011fda40(int arg);
-extern "C" void FUN_011ff090();
-extern "C" void FUN_011fe730();
 #include <intrin.h>
 #include <xmmintrin.h>
-#include "SP/cRenderer.h"
-#include "rw/oldanimation/Controller.h"
-#include "rw/oldanimation/Interpolator.h"
-#include "rw/oldanimation/ControllerFormat.h"
 #include <string.h>
+#include "rw/BaseResourceDescriptor.h"
+#include "rw/ResourceDescriptor.h"
+#include "rw/oldanimation/Controller.h"
+#include "rw/oldanimation/ControllerFormat.h"
+#include "rw/oldanimation/Interpolator.h"
+#include "rw/oldanimation/KeyframeAnimation.h"
 
-// ---- items of slice s0075a550 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_vt153813c[];
-struct B4 { unsigned char b[4]; };
-struct Controller {
-    void*    mpFrameList;       // +0x00
-    void*    mpVtbl;            // +0x04
-    char*    mpData;            // +0x08
-    B4       mFlags;            // +0x0c
-    int      mFrameStride;      // +0x10  bytes per frame
-    int      mNumFrames;        // +0x14
-    int      mDirty;            // +0x18
-    void* Alloc(unsigned size, int nAdd, int numFrames, B4 flags, int hasFrames);  // 0x011fda60
-};
-struct BaseResourceDescriptor {
-    unsigned mSize;
-    unsigned mAlign;
-    BaseResourceDescriptor();            // 0x006c0fa0
-    ~BaseResourceDescriptor();           // 0x00c2e4e0
-};
-struct ResourceDescriptor { BaseResourceDescriptor d[4]; };
-struct InterpBase { int dummy; };
-struct Interp : InterpBase {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual float Virt16();
-    virtual void  Virt14(float);
-    char* mpFrameData;   // +0x08
-    B4    mFlags;        // +0x0c
-    int   mFrameStride;  // +0x10
-    int   mNumFrames;    // +0x14
-    int   mDirty;        // +0x18
-    void* mp1c;      // +0x1c
-    float mf20;      // +0x20
-    void Fb220();
-    void Fb600(float);
-    void* FrameAt(int frame);   // 0x011fda50
-    static ResourceDescriptor GetResourceDescriptor(int n, B4 flags, int x);   // 0x011fe550
-};
-struct cMultiBlender : Controller {
-    unsigned m_maxNumQuats;         // +0x1c
-    void*    m_BlendCallBack;       // +0x20
-    float*   mWeights;              // +0x24
-    bool*    mAnimating;            // +0x28
-    bool*    mBlending;             // +0x2c
-    char*    mInterpolators;        // +0x30
-    char*    mPoseKeys;             // +0x34
-    int      mMaxAnims;             // +0x38
-    unsigned mInterpolatorStride;   // +0x3c
-    int      mNumAnims;             // +0x40
-    float    mTotalWeight;          // +0x44
-    int      mFirstBlend;           // +0x48
-    int      mFirstAdd;             // +0x4c
-    bool     mLooping;              // +0x50
+using rw::BaseResourceDescriptor;
+using rw::ResourceDescriptor;
+using rw::oldanimation::Controller;
+using rw::oldanimation::ControllerFormat;
+using rw::oldanimation::Interpolator;
+using rw::oldanimation::KeyframeAnimation;
 
-    Interp* At(int i) { return (Interp*)(mInterpolators + i * (int)mInterpolatorStride); }
+extern "C" double __cdecl cos(double);
+extern "C" double __cdecl sin(double);
+extern "C" double __cdecl acos(double);
+#pragma intrinsic(cos, sin, acos)
 
-    bool  AnyAnimating();           // 0075a6e0
-    int   AddWeight();              // 0075a710
-    void  F690(float arg);          // 0075a690
-    int   F780(float arg);          // 0075a780
-    int   F7d0(float arg);          // 0075a7d0
-    float SumWeight();              // 0075a820
-    void  F880(float arg);          // 0075a880
-    void  F8c0(B4 arg);             // 0075a8c0
-    int   F900(void* arg);          // 0075a900
-    void  Fb410();                  // 0075b410
-    int   Fb440(float arg);         // 0075b440
-    static ResourceDescriptor GetResourceDescriptor(int n, B4 flags, int count, int addA, int addB);  // 0075b190
+extern "C" void __stdcall Controller_ValidateFormat(int formatWord); // 0x011fda40
+extern "C" void Interpolator_BlendDefault();                         // 0x011ff090
+extern "C" void Interpolator_Blend128();                             // 0x011fe730
+extern "C" void* __cdecl MemCopy(void* dst, const void* src, unsigned n); // 0x011e0744
+
+extern int g_cMultiBlenderVTable[];                                  // 0x0153813c
+extern const float kSlerpAngle;                                      // 0x01538360 (5 degrees in radians)
+
+namespace {
+
+struct Pose {
+    float q[4];
+    float p[3];
 };
-typedef void (__thiscall *InterpFn)(void*, float);
+
+struct InterpInit {
+    Interpolator* mpInterp;
+    int mUnused[3];
+};
+
+struct KeyInfo {
+    int compressed;
+    int vecStride;
+    int quatStride;
+    int mUnused0c[3];
+    void (__cdecl* decodeVec)(float* out, const void* in);
+    int mUnused1c;
+    void (__cdecl* decodeQuat)(float* out, const void* in);
+};
+
+struct KeyFlags {
+    int mHeader[2];
+    unsigned int mask;
+    float offX, scaleX;
+    float offY, scaleY;
+    float offZ, scaleZ;
+};
+
+union FormatWord {
+    ControllerFormat fmt;
+    unsigned int word;
+};
+
+typedef int (__thiscall* ControllerFloatRetFn)(void*, float);
+typedef void (__thiscall* ControllerFloatFn)(void*, float);
+typedef float (__thiscall* ControllerMeterFn)(void*);
+typedef void (__thiscall* ControllerVoidFn)(void*);
+typedef int (__thiscall* ControllerIntVoidFn)(void*);
+typedef int (__thiscall* ControllerIntPtrFn)(void*, void*);
+typedef void (__thiscall* InterpResetFn)(Interpolator*);
+typedef int (__thiscall* InterpSetTimeFn)(Interpolator*, float);
+
+} // namespace
+
+// External RenderWare / engine helpers (addresses in comments)
+extern void __fastcall Controller_Alloc(Controller* self, int, unsigned size, int nAdd, int numFrames, ControllerFormat flags, int hasFrames); // 0x011fda60
+extern void* __fastcall Interpolator_GetNode(Interpolator* self, int, int node); // 0x011fda50
+extern "C" void Interpolator_Reset();                                              // 0x011fb220
+static inline void CallInterpolatorReset(Interpolator* p) {
+    ((InterpResetFn)Interpolator_Reset)(p);
+}
+extern void __fastcall Interpolator_SetKeyframeType(Interpolator* self, int, void* info); // 0x011fdff0
+extern int __fastcall Interpolator_SetAnimation(Interpolator* self, int, KeyframeAnimation* anim); // 0x011fe100
+extern "C" void Interpolator_SetTime();                                            // 0x011fe600
+extern void __cdecl BlendNodes(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w); // 0x011ff680
+extern void __cdecl InitInterpolator(InterpInit* ii, unsigned numNodes, unsigned fmt, int z); // 0x011fe0d0
+extern void __cdecl SetIdentityNodes(void* dst, ControllerFormat* fmt, unsigned count, int stride); // 0x0075a980
+extern void __cdecl QuaternionFromMatrix33(float* outQuat, const float* m4x4, const float* threshold); // 0x0075ad80
+extern void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags); // 0x0075b830
+
+namespace SP {
+
+class cMultiBlender : public Controller {
+public:
+    unsigned int m_maxNumQuats;       // +0x1c
+    void* m_BlendCallBack;            // +0x20
+    float* mWeights;                  // +0x24
+    bool* mAnimating;                 // +0x28
+    bool* mBlending;                  // +0x2c
+    char* mInterpolators;             // +0x30
+    char* mPoseKeys;                  // +0x34
+    int mMaxAnims;                    // +0x38
+    unsigned int mInterpolatorStride; // +0x3c
+    int mNumAnims;                    // +0x40
+    float mTotalWeight;               // +0x44
+    int mFirstBlend;                  // +0x48
+    int mFirstAdd;                    // +0x4c
+    bool mLooping;                    // +0x50
+
+    Interpolator* GetInterpolator(int index) {
+        return (Interpolator*)(mInterpolators + index * (int)mInterpolatorStride);
+    }
+    void* OutputBuf() { return (void*)m_outputPtr; }
+    Pose* InterpNode(int index, int node) { return (Pose*)Interpolator_GetNode(GetInterpolator(index), 0, node); }
+
+    cMultiBlender(int numFrames, ControllerFormat flags, int maxAnims, int usePoseKeys, int allocArg); // 0x0075b2c0
+    int AllocSlot();                                                  // 0x0075a710
+    int SubTimeAll(float delta);                                      // 0x0075a780
+    int SetTimeAll(float time);                                       // 0x0075a7d0
+    float SumWeight();                                                // 0x0075a820
+    void SetMeterAll(float meter);                                    // 0x0075a880
+    void SetFormatCallback(ControllerFormat fmt);                     // 0x0075a8c0
+    int SetOutputNamesAll(void* names);                               // 0x0075a900
+    void BlendPoses();                                                // 0x0075aa30
+    void RecalcWeights();                                             // 0x0075ac40
+    static rw::BaseResourceDescriptors<4> GetResourceDescriptor(int n, ControllerFormat flags, int count, int addA, int addB); // 0x0075b190
+    void ResetAll();                                                  // 0x0075b410
+    int AddTimeAll(float delta);                                      // 0x0075b440
+    void* GetMySizeThis();                                            // 0x0075b4d0
+    int GetBlendState();                                              // 0x0075b520
+    void StartAnim(Interpolator* interp, KeyframeAnimation* anim);    // 0x0075b540
+    void SetAnimTime(KeyframeAnimation* anim, float time);            // 0x0075b5d0
+    void SetWeight(KeyframeAnimation* anim, float weight);            // 0x0075b630
+    void SetAnimating(KeyframeAnimation* anim, bool value);           // 0x0075b6e0
+    void SetBlending(KeyframeAnimation* anim, bool value);            // 0x0075b790
+    void RebuildBlend(int poseData, int* ops);                        // 0x0075c070
+    void UpdateBlend();                                               // 0x0075ca60
+    __declspec(noinline) void Rebuild();                              // 0x0075cf20
+    void Update();                                                    // 0x0075d440
+};
+
+cMultiBlender* __cdecl cMultiBlender_RebuildWrapper(void** slot, int numFrames, ControllerFormat flags, int maxAnims, int usePoseKeys, int* ops, int allocArg); // 0x0075c9d0
+
+} // namespace SP
+
 static inline float HkSqrt(float v) {
     const __m128 vv   = _mm_set1_ps(v);
     const __m128 one  = _mm_set1_ps(1.0f);
@@ -98,145 +160,35 @@ static inline float HkSqrt(float v) {
     __m128 r = _mm_andnot_ps(_mm_cmpeq_ps(vv, _mm_setzero_ps()), _mm_mul_ps(e, vv));
     return _mm_cvtss_f32(r);
 }
-// ---- items of slice s0075a550 end
 
-// ---- items of slice s0075b520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" double __cdecl cos(double);
-extern "C" double __cdecl sin(double);
-extern "C" double __cdecl acos(double);
-extern const float kSlerpAngle;                       // 0x01538360 (5 degrees in radians)
-#pragma intrinsic(cos, sin, acos)
-namespace rw {
-namespace oldanimation {
-struct ControllerVTable {
-    void* m_AddTime;         // +0x00
-    void* m_SubTime;         // +0x04
-    void* m_SetTime;         // +0x08
-    void* m_Update;          // +0x0c
-    void* m_GetNaturalMeter; // +0x10
-    void* m_SetMeter;        // +0x14
-    void* m_SetOutputFormat; // +0x18
-    void* m_GetMySize;       // +0x1c
-    void* m_GetOutputNames;  // +0x20
-    void* m_SetOutputNames;  // +0x24
-    void* m_UpdateRemapping; // +0x28
-};
-}
-}
-namespace rw {
-namespace oldanimation {
-class Controller_s0075_b520 { public:                     // size 0x1c
-    void* m_remapDataPtr;               // +0x00
-    ControllerVTable* m_vTable;         // +0x04
-    char* m_outputPtr;                  // +0x08
-    unsigned int m_outputFormat;        // +0x0c
-    unsigned int m_maxNodeSize;         // +0x10
-    unsigned int m_numNodes;            // +0x14
-    unsigned int m_bufferValid;         // +0x18
-};
-}
-}
-namespace rw {
-namespace oldanimation {
-class KeyframeAnimation_s0075_b520 { public:              // size 0x30 (PDB); only +0x28 is used here
-    char pad00[0x28];
-    void* m_interpInfoPtr;              // +0x28
-    unsigned int m_firstSequenceHeaderPtr; // +0x2c
-};
-}
-}
-namespace rw {
-namespace oldanimation {
-class Interpolator_s0075_b520 : public Controller_s0075_b520 { public:      // size 0x38
-    KeyframeAnimation_s0075_b520* m_currentAnimPtr; // +0x1c
-    float m_currentTime;                 // +0x20
-    float m_timeModifier;                // +0x24
-    void* m_interpFramesPtr;             // +0x28
-    void* m_InterpolateCallBack;         // +0x2c
-    void* m_KeyframeSizeCallBack;        // +0x30
-    unsigned int m_keyframeTypeID;       // +0x34
-    void SetKeyframeType(void* info);    // 0x011fdff0
-    int SetAnimation(KeyframeAnimation_s0075_b520* anim); // 0x011fe100
-    int SetTime(float t);                // 0x011fe600
-};
-}
-}
-namespace SP {
-using namespace rw::oldanimation;
-}
-namespace SP {
-class cMultiBlender_s0075_b520 : public Controller_s0075_b520 {   // size 0x54
-public:
-    unsigned int m_maxNumQuats;      // +0x1c
-    void* m_BlendCallBack;           // +0x20
-    float* mWeights;                 // +0x24
-    bool* mAnimating;                // +0x28
-    bool* mBlending;                 // +0x2c
-    char* mInterpolators;            // +0x30
-    char* mPoseKeys;                 // +0x34
-    int mMaxAnims;                   // +0x38
-    unsigned int mInterpolatorStride;// +0x3c
-    int mNumAnims;                   // +0x40
-    float mTotalWeight;              // +0x44
-    int mFirstBlend;                 // +0x48
-    int mFirstAdd;                   // +0x4c
-    bool mLooping;                   // +0x50
-
-    int AllocSlot();                 // 0x0075a710
-    void RecalcWeights();            // 0x0075ac40
-
-    int GetBlendState();                                     // 0x0075b520
-    void StartAnim(Interpolator_s0075_b520* interp, KeyframeAnimation_s0075_b520* anim); // 0x0075b540
-    void SetAnimTime(KeyframeAnimation_s0075_b520* anim, float time);   // 0x0075b5d0
-    void SetWeight(KeyframeAnimation_s0075_b520* anim, float weight);   // 0x0075b630
-    void SetAnimating(KeyframeAnimation_s0075_b520* anim, bool value);  // 0x0075b6e0
-    void SetBlending(KeyframeAnimation_s0075_b520* anim, bool value);   // 0x0075b790
-};
-}
-struct KeyInfo {
-    int compressed;                                   // +0x00
-    int vecStride;                                    // +0x04
-    int quatStride;                                   // +0x08
-    int pad0c[3];
-    void (__cdecl* decodeVec)(float* out, const void* in);    // +0x18
-    int pad1c;
-    void (__cdecl* decodeQuat)(float* out, const void* in);   // +0x20
-};
-struct KeyFlags {
-    int pad00[2];
-    unsigned int mask;                                // +0x08: bit 0-7 rotation, bit 8-15 translation
-    float offX, scaleX;                               // +0x0c, +0x10
-    float offY, scaleY;                               // +0x14, +0x18
-    float offZ, scaleZ;                               // +0x1c, +0x20
-};
 #define SPLAT(v, i) _mm_shuffle_ps((v), (v), _MM_SHUFFLE(i, i, i, i))
-static __forceinline __m128 Dot4(__m128 a, __m128 b)
-{
+
+static __forceinline __m128 Dot4(__m128 a, __m128 b) {
     __m128 d = _mm_add_ps(_mm_mul_ps(SPLAT(a, 0), SPLAT(b, 0)), _mm_mul_ps(SPLAT(a, 1), SPLAT(b, 1)));
     d = _mm_add_ps(d, _mm_mul_ps(SPLAT(a, 2), SPLAT(b, 2)));
     d = _mm_add_ps(d, _mm_mul_ps(SPLAT(a, 3), SPLAT(b, 3)));
     return d;
 }
-static __forceinline __m128 CosV(__m128 v)
-{
+
+static __forceinline __m128 CosV(__m128 v) {
     __declspec(align(16)) float f[4];
     _mm_store_ps(f, v);
     return _mm_set1_ps((float)cos(f[0]));
 }
-static __forceinline __m128 SinV(__m128 v)
-{
+
+static __forceinline __m128 SinV(__m128 v) {
     __declspec(align(16)) float f[4];
     _mm_store_ps(f, v);
     return _mm_set1_ps((float)sin(f[0]));
 }
-static __forceinline __m128 AcosV(__m128 v)
-{
+
+static __forceinline __m128 AcosV(__m128 v) {
     __declspec(align(16)) float f[4];
     _mm_store_ps(f, v);
     return _mm_set1_ps((float)acos(f[0]));
 }
-static __forceinline __m128 BlendQuat(__m128 a, __m128 b, __m128 t)
-{
+
+static __forceinline __m128 BlendQuat(__m128 a, __m128 b, __m128 t) {
     __m128 zero = _mm_set1_ps(0.0f);
     __m128 dot = Dot4(a, b);
     if (_mm_cvtss_f32(dot) < 0.0f) {
@@ -270,335 +222,227 @@ static __forceinline __m128 BlendQuat(__m128 a, __m128 b, __m128 t)
     __m128 wb = _mm_div_ps(s3, s4);
     return _mm_add_ps(_mm_mul_ps(wb, b), _mm_mul_ps(wa, a));
 }
-// ---- items of slice s0075b520 end
 
-// ---- items of slice s0075cf20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace rw {
-namespace oldanimation {
-class Controller_s0075_cf20 { public:
-    void* m_remapDataPtr;         // +0x00
-    ControllerVTable* m_vTable;   // +0x04
-    char* m_outputPtr;            // +0x08
-    unsigned int m_outputFormat;  // +0x0c
-    unsigned int m_maxNodeSize;   // +0x10
-    unsigned int m_numNodes;      // +0x14
-    unsigned int m_bufferValid;   // +0x18
-};
-}
-}
-namespace rw {
-namespace oldanimation {
-class Interpolator_s0075_cf20 : public Controller_s0075_cf20 { public:  // size 0x38
-    void* m_currentAnimPtr;       // +0x1c
-    float m_currentTime;          // +0x20
-    float m_timeModifier;         // +0x24
-    void* m_interpFramesPtr;      // +0x28
-    void* m_InterpolateCallBack;  // +0x2c
-    void* m_KeyframeSizeCallBack; // +0x30
-    unsigned int m_keyframeTypeID;// +0x34
-};
-}
-}
 namespace SP {
-class cMultiBlender_s0075_cf20 : public Controller_s0075_cf20 {  // size 0x54
-public:
-    unsigned int m_maxNumQuats;       // +0x1c
-    void* m_BlendCallBack;            // +0x20
-    float* mWeights;                  // +0x24
-    bool* mAnimating;                 // +0x28
-    bool* mBlending;                  // +0x2c
-    char* mInterpolators;             // +0x30
-    char* mPoseKeys;                  // +0x34
-    int mMaxAnims;                    // +0x38
-    unsigned int mInterpolatorStride; // +0x3c
-    int mNumAnims;                    // +0x40
-    float mTotalWeight;               // +0x44
-    int mFirstBlend;                  // +0x48
-    int mFirstAdd;                    // +0x4c
-    bool mLooping;                    // +0x50
-
-    void Update();                    // @ 0x0075d440
-    __declspec(noinline) void Rebuild();      // @ 0x0075cf20
-    __declspec(noinline) void UpdateBlend();  // @ 0x0075ca60
-    void NoOp();                      // @ 0x0075aa30
-};
-}
-// ---- items of slice s0075cf20 end
-
-// ---- items of slice s0075c070 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl MemCopy(void* d, const void* s, unsigned n);                  // 0x011e0744
-struct Pose { float q[4]; float p[3]; };
-struct Interp_s0075_c070 {
-    Pose* GetNode(int node);                                   // 0x011fda50 (thiscall, ret 4)
-};
-struct InterpInit { Interp_s0075_c070* mpInterp; int mPad[3]; };
-void __cdecl BlendNodes(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w);        // 0x011ff680
-void __cdecl SetIdentityNodes(void* dst, void* fmt, unsigned count, int stride);       // 0x0075a980
-void __cdecl InitInterpolator(InterpInit* ii, unsigned numNodes, unsigned fmt, int z); // 0x011fe0d0
-void __cdecl MatrixToQuat(float* outQuat, const float* m4x4, const float* zero4);      // 0x0075ad80
-namespace SP {
-class cMultiBlender_s0075_c070 {
-public:
-    char pad00[0x08];
-    void* m_owner;                  // +0x08
-    union { unsigned int u; unsigned char b[4]; } m_format; // +0x0c (byte 1 = key format)
-    int m_strideFlags;              // +0x10
-    unsigned int m_numNodes;        // +0x14
-    unsigned int m_bufferValid;     // +0x18
-    unsigned int m_maxNumQuats;     // +0x1c
-    void* m_BlendCallBack;          // +0x20
-    float* mWeights;                // +0x24
-    bool* mAnimating;               // +0x28
-    bool* mBlending;                // +0x2c
-    char* mInterpolators;           // +0x30
-    char* mPoseKeys;                // +0x34
-    int mMaxAnims;                  // +0x38
-    unsigned int mInterpolatorStride;// +0x3c
-    int mNumAnims;                  // +0x40
-    float mTotalWeight;             // +0x44
-    int mFirstBlend;                // +0x48
-    int mFirstAdd;                  // +0x4c
-    bool mLooping;                  // +0x50
-
-    // @ 0x0075c070  (thiscall, 2 args, ret 8)
-    void RebuildBlend(int param2, int* param3);
-
-    // 0x0075c9d0: __cdecl wrapper, 7 args, EH frame (see cMultiBlender_RebuildWrapper below)
-    // @ 0x0075ca60  (thiscall, 0 args)
-    void UpdateBlend();
-
-    // callees (out of line, masked relocations)
-    cMultiBlender_s0075_c070(void* a, void* b, void* c, int d, void* e); // 0x0075b2c0
-    int  AllocSlot2();                                           // 0x0075a980
-    Interp_s0075_c070* GetInterp(int i) { return (Interp_s0075_c070*)(mInterpolators + mInterpolatorStride * i); }
-};
-}
-// ---- items of slice s0075c070 end
 
 // @ 0x0075a710
-int cMultiBlender::AddWeight()
-{
-    int n = mNumAnims;
-    int i = 0;
-    if (n > 0) {
-        float* w = mWeights;
+int cMultiBlender::AllocSlot() {
+    int count = mNumAnims;
+    int idx = 0;
+    if (count > 0) {
+        float* weightPtr = mWeights;
         do {
-            if (*w == 0.0f) return i;
-            ++i;
-            ++w;
-        } while (i < n);
+            if (*weightPtr == 0.0f) return idx;
+            ++idx;
+            ++weightPtr;
+        } while (idx < count);
     }
-    if (n < mMaxAnims) {
-        mNumAnims = n + 1;
-        mWeights[n] = 1.0f;
-        mAnimating[n] = false;
-        mBlending[n] = true;
-        return n;
+    if (count < mMaxAnims) {
+        mNumAnims = count + 1;
+        mWeights[count] = 1.0f;
+        mAnimating[count] = false;
+        mBlending[count] = true;
+        return count;
     }
     return -1;
 }
 
 // @ 0x0075a780
-int cMultiBlender::F780(float arg)
-{
-    int n = mNumAnims;
-    for (int i = 0; i < n; ++i) {
+int cMultiBlender::SubTimeAll(float delta) {
+    int count = mNumAnims;
+    for (int i = 0; i < count; ++i) {
         if (mAnimating[i]) {
-            char* p = mInterpolators + i * (int)mInterpolatorStride;
-            InterpFn f = *(InterpFn*)(*(int*)(p + 4) + 4);
-            f(p, arg);
-            *(int*)((char*)this + 0x18) = 0;
+            Interpolator* interp = GetInterpolator(i);
+            ((ControllerFloatFn)interp->m_vTable->m_SubTime)(interp, delta);
+            m_bufferValid = 0;
         }
     }
     return 1;
 }
 
 // @ 0x0075a7d0
-int cMultiBlender::F7d0(float arg)
-{
-    int n = mNumAnims;
-    for (int i = 0; i < n; ++i) {
+int cMultiBlender::SetTimeAll(float time) {
+    int count = mNumAnims;
+    for (int i = 0; i < count; ++i) {
         if (mAnimating[i]) {
-            char* p = mInterpolators + i * (int)mInterpolatorStride;
-            InterpFn f = *(InterpFn*)(*(int*)(p + 4) + 8);
-            f(p, arg);
-            *(int*)((char*)this + 0x18) = 0;
+            Interpolator* interp = GetInterpolator(i);
+            ((ControllerFloatFn)interp->m_vTable->m_SetTime)(interp, time);
+            m_bufferValid = 0;
         }
     }
     return 1;
 }
 
 // @ 0x0075a820
-float cMultiBlender::SumWeight()
-{
-    int n = mNumAnims;
+float cMultiBlender::SumWeight() {
+    int count = mNumAnims;
     float sum = 0.0f;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < count; ++i) {
         if (mBlending[i]) {
-            Interp* p = (Interp*)(mInterpolators + i * (int)mInterpolatorStride);
-            typedef float (__thiscall *VFn)(void*);
-            sum += (*(VFn*)(*(int*)((char*)p + 4) + 0x10))(p) * mWeights[i];
+            Interpolator* interp = GetInterpolator(i);
+            sum += ((ControllerMeterFn)interp->m_vTable->m_GetNaturalMeter)(interp) * mWeights[i];
         }
     }
     return sum;
 }
 
 // @ 0x0075a880
-void cMultiBlender::F880(float arg)
-{
-    int n = mNumAnims;
-    for (int i = 0; i < n; ++i) {
-        char* p = mInterpolators + i * (int)mInterpolatorStride;
-        InterpFn f = *(InterpFn*)(*(int*)(p + 4) + 0x14);
-        f(p, arg);
+void cMultiBlender::SetMeterAll(float meter) {
+    int count = mNumAnims;
+    for (int i = 0; i < count; ++i) {
+        Interpolator* interp = GetInterpolator(i);
+        ((ControllerFloatFn)interp->m_vTable->m_SetMeter)(interp, meter);
     }
 }
 
 // @ 0x0075a8c0
-void cMultiBlender::F8c0(B4 arg)
-{
-    FUN_011fda40(*(int*)&arg);
-    if (arg.b[0] == 1 && arg.b[1] == 3 && arg.b[2] == 0)
-        m_BlendCallBack = (void*)FUN_011ff090;
+void cMultiBlender::SetFormatCallback(ControllerFormat fmt) {
+    FormatWord fw;
+    fw.fmt = fmt;
+    Controller_ValidateFormat(fw.word);
+    if (fmt.m_numQuats == 1 && fmt.m_numReals == 3 && fmt.m_numInts == 0)
+        m_BlendCallBack = (void*)Interpolator_BlendDefault;
     else
-        m_BlendCallBack = (void*)FUN_011fe730;
+        m_BlendCallBack = (void*)Interpolator_Blend128;
 }
 
 // @ 0x0075a900
-int cMultiBlender::F900(void* arg)
-{    int ok = 1;
-    int n = mMaxAnims;
-    for (int i = 0; i < n; ++i) {
-        char* p = mInterpolators + i * (int)mInterpolatorStride;
+int cMultiBlender::SetOutputNamesAll(void* names) {
+    int ok = 1;
+    int count = mMaxAnims;
+    for (int i = 0; i < count; ++i) {
+        Interpolator* interp = GetInterpolator(i);
         int stepOk = 1;
-        int* slot = *(int**)p;
-        if (slot != 0) {
-            if (*slot != 0 && (_ReadWriteBarrier(), *(int*)(*slot + 8) == *(int*)((char*)arg + 8))) {
-                *slot = (int)arg;
+        int* remapSlot = (int*)interp->m_remapDataPtr;
+        if (remapSlot != 0) {
+            if (*remapSlot != 0 && (_ReadWriteBarrier(), *(int*)(*remapSlot + 8) == *(int*)((char*)names + 8))) {
+                *remapSlot = (int)names;
             } else {
-                *slot = (int)arg;
-                stepOk = (*(int (__thiscall**)(void*))(*(int*)(p + 4) + 0x28))(p);
+                *remapSlot = (int)names;
+                stepOk = ((ControllerIntVoidFn)interp->m_vTable->m_UpdateRemapping)(interp);
             }
         } else {
-            stepOk = (*(int (__thiscall**)(void*, void*))(*(int*)(p + 4) + 0x24))(p, arg);
+            stepOk = ((ControllerIntPtrFn)interp->m_vTable->m_SetOutputNames)(interp, names);
         }
         ok = stepOk && ok;
     }
-    return ok;}
+    return ok;
+}
+
+} // namespace SP
 
 // @ 0x0075a980
-void __cdecl FUN_0075a980(void* dest, unsigned char* layout, int count, int stride)
-{
+void __cdecl SetIdentityNodes(void* dest, ControllerFormat* layout, unsigned count, int stride) {
     const float zero = 0.0f;
     const float one  = 1.0f;
     while (count--) {
-        float* p = (float*)dest;
-        for (unsigned n = layout[0]; n-- != 0; ) {
-            p[2] = zero;
-            p[1] = zero;
-            p[0] = zero;
-            p[3] = one;
-            p += 4;
+        float* node = (float*)dest;
+        for (unsigned q = layout->m_numQuats; q-- != 0; ) {
+            node[2] = zero;
+            node[1] = zero;
+            node[0] = zero;
+            node[3] = one;
+            node += 4;
         }
-        switch (layout[1]) {
+        switch (layout->m_numReals) {
         default: {
-            unsigned i = layout[1];
+            unsigned r = layout->m_numReals;
             do {
-                --i;
-                p[i] = zero;
-            } while (i > 6);
+                --r;
+                node[r] = zero;
+            } while (r > 6);
             // fall through
         }
-        case 6: p[5] = one;
-        case 5: p[4] = one;
-        case 4: p[3] = one;
-        case 3: p[2] = zero;
-        case 2: p[1] = zero;
-        case 1: p[0] = zero;
+        case 6: node[5] = one;
+        case 5: node[4] = one;
+        case 4: node[3] = one;
+        case 3: node[2] = zero;
+        case 2: node[1] = zero;
+        case 1: node[0] = zero;
         case 0: break;
         }
         dest = (char*)dest + stride;
     }
 }
 
-// @ 0x0075aa30
-void __fastcall FUN_0075aa30(cMultiBlender* self)
-{
-    int      first  = self->mFirstBlend;
-    unsigned frames = (unsigned)self->mNumFrames;
-    float    weight = 0.0f;
+namespace SP {
 
-    if (first == self->mMaxAnims) {
-        memset(self->mpData, 0, self->mFrameStride * (int)frames);
-    } else if (self->mTotalWeight >= 1.0f) {
-        weight = self->mWeights[first];
-        memcpy(self->mpData, self->At(first)->FrameAt(0), self->mFrameStride * (int)frames);
+// @ 0x0075aa30
+void cMultiBlender::BlendPoses() {
+    int first = mFirstBlend;
+    unsigned frames = m_numNodes;
+    float weight = 0.0f;
+
+    if (first == mMaxAnims) {
+        memset((void*)m_outputPtr, 0, m_maxNodeSize * frames);
+    } else if (mTotalWeight >= 1.0f) {
+        weight = mWeights[first];
+        memcpy((void*)m_outputPtr, Interpolator_GetNode(GetInterpolator(first), 0, 0), m_maxNodeSize * frames);
         ++first;
     } else {
-        weight = 1.0f - self->mTotalWeight;
-        memset(self->mpData, 0, self->mFrameStride * (int)frames);
+        weight = 1.0f - mTotalWeight;
+        memset((void*)m_outputPtr, 0, m_maxNodeSize * frames);
     }
 
-    float* dst = (float*)self->mpData;
+    float* dst = (float*)m_outputPtr;
     for (unsigned f = 0; f < frames; ++f) {
-        int n = self->mNumAnims;
+        int count = mNumAnims;
         float total = weight;
-        for (int i = first; i < n; ++i) {
-            if (self->mBlending[i]) {
-                float w = self->mWeights[i];
+        for (int i = first; i < count; ++i) {
+            if (mBlending[i]) {
+                float w = mWeights[i];
                 total += w;
                 if (w > 0.0f) {
-                    float* src = (float*)self->At(i)->FrameAt((int)f);
-                    for (int c = 0; c < self->mFlags.b[1]; ++c)
+                    float* src = (float*)Interpolator_GetNode(GetInterpolator(i), 0, (int)f);
+                    for (int c = 0; c < m_outputFormat.m_numReals; ++c)
                         dst[c] = (src[c] - dst[c]) * (w / total) + dst[c];
                 }
             }
         }
-        n = self->mNumAnims;
-        for (int i = self->mFirstAdd; i < n; ++i) {
-            if (!self->mBlending[i]) {
-                float* src = (float*)self->At(i)->FrameAt((int)f);
-                for (int c = 0; c < self->mFlags.b[1]; ++c)
+        count = mNumAnims;
+        for (int i = mFirstAdd; i < count; ++i) {
+            if (!mBlending[i]) {
+                float* src = (float*)Interpolator_GetNode(GetInterpolator(i), 0, (int)f);
+                for (int c = 0; c < m_outputFormat.m_numReals; ++c)
                     dst[c] += src[c];
             }
         }
-        dst = (float*)((char*)dst + self->mFrameStride);
+        dst = (float*)((char*)dst + m_maxNodeSize);
     }
 }
 
 // @ 0x0075ac40
-void __fastcall FUN_0075ac40(cMultiBlender* self)
-{
-    int n = self->mNumAnims;
-    self->mFirstBlend = self->mMaxAnims;
-    for (int i = 0; i < n; ++i) {
-        if (self->mBlending[i] && self->mWeights[i] > 0.0f) {
-            self->mFirstBlend = i;
-            self->mTotalWeight += self->mWeights[i];
+void cMultiBlender::RecalcWeights() {
+    int count = mNumAnims;
+    mFirstBlend = mMaxAnims;
+    for (int i = 0; i < count; ++i) {
+        if (mBlending[i] && mWeights[i] > 0.0f) {
+            mFirstBlend = i;
+            mTotalWeight += mWeights[i];
             break;
         }
     }
 
-    self->mTotalWeight = 0.0f;
-    int i;
-    for (i = 0; i < n; ++i) {
-        if (self->mBlending[i] && self->mWeights[i] > 0.0f)
-            self->mTotalWeight += self->mWeights[i];
+    mTotalWeight = 0.0f;
+    for (int i = 0; i < count; ++i) {
+        if (mBlending[i] && mWeights[i] > 0.0f)
+            mTotalWeight += mWeights[i];
     }
 
-    self->mFirstAdd = self->mMaxAnims;
-    int numAnims = self->mNumAnims;
-    for (i = 0; i < numAnims; ++i) {
-        if (!self->mBlending[i]) {
-            self->mFirstAdd = i;
+    mFirstAdd = mMaxAnims;
+    int numAnims = mNumAnims;
+    for (int i = 0; i < numAnims; ++i) {
+        if (!mBlending[i]) {
+            mFirstAdd = i;
             break;
         }
     }
 }
 
+} // namespace SP
+
 // @ 0x0075ad80
-void __cdecl FUN_0075ad80(float* out, const float* m, const float* threshold)
-{
+void __cdecl QuaternionFromMatrix33(float* out, const float* m, const float* threshold) {
     float trace = (m[5] + m[0]) + m[10];
     float v, r, inv;
     float x, y, z, w;
@@ -641,185 +485,171 @@ void __cdecl FUN_0075ad80(float* out, const float* m, const float* threshold)
     out[3] = w;
 }
 
+namespace SP {
+
 // @ 0x0075b190
-ResourceDescriptor cMultiBlender::GetResourceDescriptor(int n, B4 flags, int count, int addA, int addB)
-{
-    ResourceDescriptor base = Interp::GetResourceDescriptor(n, flags, 0);
+rw::BaseResourceDescriptors<4> cMultiBlender::GetResourceDescriptor(int n, ControllerFormat flags, int count, int addA, int addB) {
+    ResourceDescriptor base = Interpolator::GetResourceDescriptor(n, flags, 0);
     unsigned size = (unsigned)((count * 3 + 0x2a) * 2);
-    unsigned align = base.d[0].mAlign;
+    unsigned align = base.m_baseResourceDescriptors[0].m_alignment;
     if (align > 1)
         size = (size + (align - 1)) & ~(align - 1);
-    int rowBytes = ((flags.b[1] + flags.b[0] * 4 + flags.b[2]) * 4) + 4;
+    int rowBytes = ((flags.m_numReals + flags.m_numQuats * 4 + flags.m_numInts) * 4) + 4;
     int a1 = 4;
-    if (flags.b[0] != 0) a1 = 0x10;
+    if (flags.m_numQuats != 0) a1 = 0x10;
     int total = (int)size;
-    total += (int)base.d[0].mSize * count;
+    total += (int)base.m_baseResourceDescriptors[0].m_size * count;
     total += ((((unsigned)a1 - 1) + rowBytes) & ~((unsigned)a1 - 1)) * n;
     if (addA != 0) {
         int a2 = 4;
-        if (flags.b[0] != 0) a2 = 0x10;
+        if (flags.m_numQuats != 0) a2 = 0x10;
         total = total + ((((unsigned)a2 - 1) + rowBytes) & ~((unsigned)a2 - 1)) * n;
     }
     if (addB != 0)
         total = ((total + 3) & 0xfffffffc) + 0x10 + n * 8;
-    ResourceDescriptor result;
-    result.d[0].mSize = (unsigned)total;
-    result.d[0].mAlign = align;
+    rw::BaseResourceDescriptors<4> result;
+    result.m_baseResourceDescriptors[0].m_size = (unsigned)total;
+    result.m_baseResourceDescriptors[0].m_alignment = align;
     return result;
 }
 
 // @ 0x0075b2c0
-cMultiBlender* __fastcall FUN_0075b2c0(cMultiBlender* self, int, int numFrames, B4 flags, int maxAnims, int usePoseKeys, int allocArg)
-{
-    self->m_maxNumQuats  = flags.b[0];
-    self->m_BlendCallBack = 0;
-    self->mMaxAnims      = maxAnims;
-    self->mpVtbl         = (void*)g_vt153813c;
+cMultiBlender::cMultiBlender(int numFrames, ControllerFormat flags, int maxAnims, int usePoseKeys, int allocArg) {
+    m_maxNumQuats   = flags.m_numQuats;
+    m_BlendCallBack = 0;
+    mMaxAnims       = maxAnims;
+    m_vTable        = (Controller::VTable*)g_cMultiBlenderVTable;
 
-    ResourceDescriptor base = Interp::GetResourceDescriptor(numFrames, flags, 0);
+    ResourceDescriptor base = Interpolator::GetResourceDescriptor(numFrames, flags, 0);
 
-    self->mWeights   = (float*)((char*)self + 0x54);
-    int off = maxAnims * 4 + 0x54;
-    self->mAnimating = (bool*)((char*)self + off);
+    char* basePtr = (char*)this;
+    mWeights   = (float*)(basePtr + sizeof(cMultiBlender));
+    int off = maxAnims * 4 + (int)sizeof(cMultiBlender);
+    mAnimating = (bool*)(basePtr + off);
     off += maxAnims;
-    self->mBlending  = (bool*)((char*)self + off);
+    mBlending  = (bool*)(basePtr + off);
     off += maxAnims;
 
-    self->mInterpolatorStride = base.d[0].mSize;
-    unsigned align = base.d[0].mAlign;
+    mInterpolatorStride = base.m_baseResourceDescriptors[0].m_size;
+    unsigned align = base.m_baseResourceDescriptors[0].m_alignment;
     if (align > 1) {
         --align;
         off = (int)(((unsigned)off + align) & ~align);
     }
-    self->mInterpolators = (char*)self + off;
-    off += (int)base.d[0].mSize * maxAnims;
-    self->mpData     = (char*)self + off;
+    mInterpolators = basePtr + off;
+    off += (int)base.m_baseResourceDescriptors[0].m_size * maxAnims;
+    m_outputPtr = (unsigned int)(basePtr + off);
 
-    int rowBytes = ((flags.b[2] + flags.b[0] * 4 + flags.b[1]) * 4) + 4;
+    int rowBytes = ((flags.m_numInts + flags.m_numQuats * 4 + flags.m_numReals) * 4) + 4;
     unsigned a = 4;
-    if (flags.b[0] != 0) a = 0x10;
+    if (flags.m_numQuats != 0) a = 0x10;
     off += (int)((((a - 1) + (unsigned)rowBytes) & ~(a - 1)) * (unsigned)numFrames);
 
     if (usePoseKeys != 0) {
-        self->mPoseKeys = (char*)self + off;
+        mPoseKeys = basePtr + off;
         unsigned b = 4;
-        if (flags.b[0] != 0) b = 0x10;
+        if (flags.m_numQuats != 0) b = 0x10;
         off += (int)((((b - 1) + (unsigned)rowBytes) & ~(b - 1)) * (unsigned)numFrames);
     } else {
-        self->mPoseKeys = 0;
+        mPoseKeys = 0;
     }
 
-    self->Alloc((unsigned)off, 2, numFrames, flags, allocArg);
-    return self;
+    Controller_Alloc(this, 0, (unsigned)off, 2, numFrames, flags, allocArg);
 }
 
 // @ 0x0075b410
-void cMultiBlender::Fb410()
-{
-    unsigned n = (unsigned)mMaxAnims;
-    for (unsigned i = 0; i < n; ++i) At(i)->Fb220();
+void cMultiBlender::ResetAll() {
+    unsigned count = mMaxAnims;
+    for (unsigned i = 0; i < count; ++i)
+        CallInterpolatorReset(GetInterpolator(i));
 }
 
 // @ 0x0075b440
-int cMultiBlender::Fb440(float arg)
-{
-    int n = mNumAnims;
-    for (int i = 0; i < n; ++i) {
+int cMultiBlender::AddTimeAll(float delta) {
+    int count = mNumAnims;
+    for (int i = 0; i < count; ++i) {
         bool* anim = mAnimating + i;
         if (*anim) {
-            Interp* p = At(i);
-            float f1 = p->mf20;
-            float f2 = *(float*)((char*)p->mp1c + 0x20);
-            if (!mLooping && f2 <= f1 + arg) {
-                arg = f2 - f1;
+            Interpolator* interp = GetInterpolator(i);
+            float curTime = interp->m_currentTime;
+            float duration = interp->m_currentAnimPtr->m_duration;
+            if (!mLooping && duration <= curTime + delta) {
+                delta = duration - curTime;
                 *anim = false;
             }
-            InterpFn f = *(InterpFn*)(*(int*)((char*)p + 4));
-            f(p, arg);
-            *(int*)((char*)this + 0x18) = 0;
+            ((ControllerFloatFn)interp->m_vTable->m_AddTime)(interp, delta);
+            m_bufferValid = 0;
         }
     }
     return 1;
 }
 
 // @ 0x0075b4d0
-void* __fastcall FUN_0075b4d0(cMultiBlender* self)
-{
+void* cMultiBlender::GetMySizeThis() {
     return (void*)cMultiBlender::GetResourceDescriptor(
-        (int)self->mNumFrames, self->mFlags, (int)self->mMaxAnims,
-        self->mPoseKeys != 0, self->mpFrameList != 0).d[0].mSize;
+        (int)m_numNodes, m_outputFormat, mMaxAnims,
+        mPoseKeys != 0, m_remapDataPtr != 0).m_baseResourceDescriptors[0].m_size;
 }
 
 // @ 0x0075b520
-namespace SP {
-int cMultiBlender_s0075_b520::GetBlendState()
-{
+int cMultiBlender::GetBlendState() {
     int v = 0;
     if (mNumAnims > v) {
-        Interpolator_s0075_b520* p = (Interpolator_s0075_b520*)mInterpolators;
-        int* r = (int*)p->m_remapDataPtr;
-        if (r == 0 || *r == 0)
-            return ((int (__thiscall*)(void*))p->m_vTable->m_GetOutputNames)(p);
-        v = *(volatile int*)r;
+        Interpolator* interp = (Interpolator*)mInterpolators;
+        int* remap = (int*)interp->m_remapDataPtr;
+        if (remap == 0 || *remap == 0)
+            return ((ControllerIntVoidFn)interp->m_vTable->m_GetOutputNames)(interp);
+        v = *(volatile int*)remap;
     }
     return v;
 }
-}  // namespace SP
 
 // @ 0x0075b540
-namespace SP {
-void cMultiBlender_s0075_b520::StartAnim(Interpolator_s0075_b520* interp, KeyframeAnimation_s0075_b520* anim)
-{
-    interp->SetKeyframeType(*(void**)anim->m_interpInfoPtr);
-    interp->SetAnimation(anim);
-    if (*(int*)anim->m_interpInfoPtr == 1 && 3 < ((unsigned char*)this)[0xd]) {
-        ((void (__thiscall*)(void*))interp->m_vTable->m_Update)(interp);
-        struct Val { float x, y, z; Val(float a, float b, float c) { x = a; y = b; z = c; } };
-        Val one(1.0f, 1.0f, 1.0f);
+void cMultiBlender::StartAnim(Interpolator* interp, KeyframeAnimation* anim) {
+    Interpolator_SetKeyframeType(interp, 0, *(void**)anim->m_interpInfoPtr);
+    Interpolator_SetAnimation(interp, 0, anim);
+    if (*(int*)anim->m_interpInfoPtr == 1 && 3 < m_outputFormat.m_numReals) {
+        ((ControllerVoidFn)interp->m_vTable->m_Update)(interp);
+        struct ScaleVec { float x, y, z; ScaleVec(float a, float b, float c) { x = a; y = b; z = c; } };
+        ScaleVec one(1.0f, 1.0f, 1.0f);
         for (unsigned int i = 0; i < m_numNodes; i++) {
-            *(Val*)(interp->m_outputPtr + 0x1c + i * 0x30) = one;
+            *(ScaleVec*)((char*)interp->m_outputPtr + 0x1c + i * 0x30) = one;
         }
     }
 }
-}  // namespace SP
 
 // @ 0x0075b5d0
-namespace SP {
-void cMultiBlender_s0075_b520::SetAnimTime(KeyframeAnimation_s0075_b520* anim, float time)
-{
-    unsigned int n = mNumAnims;
+void cMultiBlender::SetAnimTime(KeyframeAnimation* anim, float time) {
+    unsigned int count = mNumAnims;
     int idx = 0;
-    if (n > 0) {
+    if (count > 0) {
         char* p = mInterpolators + 0x1c;
         unsigned int stride = mInterpolatorStride;
         do {
-            if (*(KeyframeAnimation_s0075_b520**)p == anim) {
+            if (*(KeyframeAnimation**)p == anim) {
                 if (idx >= 0) {
-                    ((Interpolator_s0075_b520*)(mInterpolators + stride * idx))->SetTime(time);
+                    ((InterpSetTimeFn)Interpolator_SetTime)(GetInterpolator(idx), time);
                     m_bufferValid = 0;
                 }
                 return;
             }
             idx++;
             p += stride;
-        } while ((unsigned int)idx < n);
+        } while ((unsigned int)idx < count);
     }
 }
-}  // namespace SP
 
 // @ 0x0075b630
-namespace SP {
-void cMultiBlender_s0075_b520::SetWeight(KeyframeAnimation_s0075_b520* anim, float weight)
-{
-    unsigned int n = mNumAnims;
+void cMultiBlender::SetWeight(KeyframeAnimation* anim, float weight) {
+    unsigned int count = mNumAnims;
     int idx = 0;
-    if (n > 0) {
+    if (count > 0) {
         char* p = mInterpolators + 0x1c;
         unsigned int stride = mInterpolatorStride;
         do {
-            if (*(KeyframeAnimation_s0075_b520**)p == anim) {
+            if (*(KeyframeAnimation**)p == anim) {
                 if (idx >= 0) {
-                    if (mBlending[idx] == false)
+                    if (!mBlending[idx])
                         return;
                     if (mWeights[idx] == weight)
                         return;
@@ -832,29 +662,26 @@ void cMultiBlender_s0075_b520::SetWeight(KeyframeAnimation_s0075_b520* anim, flo
             }
             idx++;
             p += stride;
-        } while ((unsigned int)idx < n);
+        } while ((unsigned int)idx < count);
     }
-    int j = AllocSlot();
-    if (j >= 0) {
-        StartAnim((Interpolator_s0075_b520*)(mInterpolators + mInterpolatorStride * j), anim);
+    int slot = AllocSlot();
+    if (slot >= 0) {
+        StartAnim(GetInterpolator(slot), anim);
         m_bufferValid = 0;
-        mWeights[j] = weight;
+        mWeights[slot] = weight;
         RecalcWeights();
     }
 }
-}  // namespace SP
 
 // @ 0x0075b6e0
-namespace SP {
-void cMultiBlender_s0075_b520::SetAnimating(KeyframeAnimation_s0075_b520* anim, bool value)
-{
-    unsigned int n = mNumAnims;
+void cMultiBlender::SetAnimating(KeyframeAnimation* anim, bool value) {
+    unsigned int count = mNumAnims;
     int idx = 0;
-    if (n > 0) {
+    if (count > 0) {
         char* p = mInterpolators + 0x1c;
         unsigned int stride = mInterpolatorStride;
         do {
-            if (*(KeyframeAnimation_s0075_b520**)p == anim) {
+            if (*(KeyframeAnimation**)p == anim) {
                 if (idx >= 0) {
                     if (mWeights[idx] == 0.0f) {
                         mWeights[idx] = 1.0f;
@@ -867,82 +694,73 @@ void cMultiBlender_s0075_b520::SetAnimating(KeyframeAnimation_s0075_b520* anim, 
             }
             idx++;
             p += stride;
-        } while ((unsigned int)idx < n);
+        } while ((unsigned int)idx < count);
     }
-    int j = AllocSlot();
-    if (j >= 0) {
-        StartAnim((Interpolator_s0075_b520*)(mInterpolators + mInterpolatorStride * j), anim);
+    int slot = AllocSlot();
+    if (slot >= 0) {
+        StartAnim(GetInterpolator(slot), anim);
         m_bufferValid = 0;
-        mAnimating[j] = value;
+        mAnimating[slot] = value;
         RecalcWeights();
     }
 }
-}  // namespace SP
 
 // @ 0x0075b790
-namespace SP {
-void cMultiBlender_s0075_b520::SetBlending(KeyframeAnimation_s0075_b520* anim, bool value)
-{
-    unsigned int n = mNumAnims;
+void cMultiBlender::SetBlending(KeyframeAnimation* anim, bool value) {
+    unsigned int count = mNumAnims;
     int idx = 0;
-    if (n > 0) {
+    if (count > 0) {
         char* p = mInterpolators + 0x1c;
         unsigned int stride = mInterpolatorStride;
         do {
-            if (*(KeyframeAnimation_s0075_b520**)p == anim) {
+            if (*(KeyframeAnimation**)p == anim) {
                 if (idx >= 0) {
                     mBlending[idx] = value;
                     m_bufferValid = 0;
-                    if (value == 0) {
+                    if (!value) {
                         mWeights[idx] = 1.0f;
-                        RecalcWeights();
-                        return;
                     }
-                    goto update;
+                    RecalcWeights();
+                    return;
                 }
                 break;
             }
             idx++;
             p += stride;
-        } while ((unsigned int)idx < n);
+        } while ((unsigned int)idx < count);
     }
-    {
-        int j = AllocSlot();
-        if (j >= 0) {
-            StartAnim((Interpolator_s0075_b520*)(mInterpolators + mInterpolatorStride * j), anim);
-            m_bufferValid = 0;
-            mBlending[j] = value;
-        } else {
-            return;
-        }
+    int slot = AllocSlot();
+    if (slot >= 0) {
+        StartAnim(GetInterpolator(slot), anim);
+        m_bufferValid = 0;
+        mBlending[slot] = value;
+        RecalcWeights();
     }
-update:
-    RecalcWeights();
 }
-}  // namespace SP
+
+} // namespace SP
 
 // @ 0x0075b830
-void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags)
-{
+void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags) {
     unsigned int mask = flags->mask;
-    char* a = keys[0];
-    char* b = keys[1];
-    float tA = *(float*)(a + timeOffset);
-    float tB = *(float*)(b + timeOffset);
+    char* keyA = keys[0];
+    char* keyB = keys[1];
+    float tA = *(float*)(keyA + timeOffset);
+    float tB = *(float*)(keyB + timeOffset);
     float frac = (t - tA) / (tB - tA);
     __m128 f = _mm_set1_ps(frac);
 
     if (info->compressed == 0) {
         if ((unsigned char)mask) {
-            __m128 r = BlendQuat(_mm_load_ps((float*)a), _mm_load_ps((float*)b), f);
+            __m128 r = BlendQuat(_mm_load_ps((float*)keyA), _mm_load_ps((float*)keyB), f);
             _mm_store_ps(out, r);
-            a += 16;
-            b += 16;
+            keyA += 16;
+            keyB += 16;
             out += 4;
         }
         if ((unsigned char)(mask >> 8)) {
-            __m128 va = _mm_load_ps((float*)a);
-            __m128 vb = _mm_load_ps((float*)b);
+            __m128 va = _mm_load_ps((float*)keyA);
+            __m128 vb = _mm_load_ps((float*)keyB);
             __m128 r = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(vb, va), f), va);
             __declspec(align(16)) float tmp[4];
             _mm_store_ps(tmp, r);
@@ -954,22 +772,22 @@ void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float
         if ((unsigned char)mask) {
             __declspec(align(16)) float qa[4];
             __declspec(align(16)) float qb[4];
-            info->decodeQuat(qa, a);
-            info->decodeQuat(qb, b);
+            info->decodeQuat(qa, keyA);
+            info->decodeQuat(qb, keyB);
             __m128 r = BlendQuat(_mm_load_ps(qa), _mm_load_ps(qb), f);
             _mm_store_ps(out, r);
-            a += info->quatStride;
-            b += info->quatStride;
+            keyA += info->quatStride;
+            keyB += info->quatStride;
             out += 4;
         }
         if ((unsigned char)(mask >> 8)) {
             float ax, ay, az, bx, by, bz;
-            info->decodeVec(&ax, a);
-            info->decodeVec(&ay, a + info->vecStride);
-            info->decodeVec(&az, a + info->vecStride + info->vecStride);
-            info->decodeVec(&bx, b);
-            info->decodeVec(&by, b + info->vecStride);
-            info->decodeVec(&bz, b + info->vecStride + info->vecStride);
+            info->decodeVec(&ax, keyA);
+            info->decodeVec(&ay, keyA + info->vecStride);
+            info->decodeVec(&az, keyA + info->vecStride + info->vecStride);
+            info->decodeVec(&bx, keyB);
+            info->decodeVec(&by, keyB + info->vecStride);
+            info->decodeVec(&bz, keyB + info->vecStride + info->vecStride);
             out[0] = flags->scaleX * ((bx - ax) * frac + ax) + flags->offX;
             out[1] = flags->scaleY * ((by - ay) * frac + ay) + flags->offY;
             out[2] = flags->scaleZ * ((bz - az) * frac + az) + flags->offZ;
@@ -977,23 +795,27 @@ void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float
     }
 }
 
-// @ 0x0075c070
 namespace SP {
-void cMultiBlender_s0075_c070::RebuildBlend(int param2, int* param3)
-{
+
+// @ 0x0075c070
+void cMultiBlender::RebuildBlend(int poseData, int* ops) {
     mNumAnims = 0;
     mTotalWeight = 0.0f;
     mFirstBlend = mMaxAnims;
     mFirstAdd = mMaxAnims;
     mLooping = true;
     m_bufferValid = 0;
+    FormatWord fw;
+    fw.fmt = m_outputFormat;
     for (int i = 0; i < mMaxAnims; i++) {
         InterpInit ii;
-        ii.mpInterp = (Interp_s0075_c070*)(mInterpolatorStride * i + (unsigned)mInterpolators);
-        ii.mPad[0] = 0; ii.mPad[1] = 0; ii.mPad[2] = 0;
-        InitInterpolator(&ii, m_numNodes, m_format.u, 0);
+        ii.mpInterp = GetInterpolator(i);
+        ii.mUnused[0] = 0;
+        ii.mUnused[1] = 0;
+        ii.mUnused[2] = 0;
+        InitInterpolator(&ii, m_numNodes, fw.word, 0);
     }
-    if (mPoseKeys == 0 || param2 == 0)
+    if (mPoseKeys == 0 || poseData == 0)
         return;
 
     int numNodes = (int)m_numNodes;
@@ -1008,8 +830,8 @@ void cMultiBlender_s0075_c070::RebuildBlend(int param2, int* param3)
     if (numNodes <= 0)
         return;
 
-    bool hasScale = m_format.b[1] >= 6;
-    const float* S = (const float*)param2;
+    bool hasScale = m_outputFormat.m_numReals >= 6;
+    const float* S = (const float*)poseData;
     for (int i = 0; i < numNodes; i++, S += 16) {
         float s0 = S[0], s1 = S[1], s2 = S[2];
         float s4 = S[4], s5 = S[5], s6 = S[6];
@@ -1027,16 +849,16 @@ void cMultiBlender_s0075_c070::RebuildBlend(int param2, int* param3)
             L[12 + c] = ((n0 * cur[c] + n1 * cur[4 + c]) + n2 * cur[8 + c]) + 1.0f * cur[12 + c];
         }
         __declspec(align(16)) float q[4];
-        MatrixToQuat(q, L, zero4);
+        QuaternionFromMatrix33(q, L, zero4);
 
-        float* dst = (float*)(m_strideFlags * i + mPoseKeys);
+        float* dst = (float*)(m_maxNodeSize * i + mPoseKeys);
         dst[0] = q[0]; dst[1] = q[1]; dst[2] = q[2]; dst[3] = q[3];
         dst[4] = L[12]; dst[5] = L[13]; dst[6] = L[14];
         if (hasScale) {
             dst[7] = 1.0f; dst[8] = 1.0f; dst[9] = 1.0f;
         }
 
-        unsigned op = *(unsigned*)(*param3 + i * 4) & 3;
+        unsigned op = *(unsigned*)(*ops + i * 4) & 3;
         if (op == 2) {
             for (int k = 0; k < 16; k++) sp[k] = cur[k];
             sp += 16;
@@ -1050,44 +872,45 @@ void cMultiBlender_s0075_c070::RebuildBlend(int param2, int* param3)
         }
     }
 }
-}  // namespace SP
+
+} // namespace SP
 
 inline void* operator new(size_t, void* p) { return p; }
 void operator delete(void*, void*);
 
-// @ 0x0075c9d0
 namespace SP {
-cMultiBlender_s0075_c070* __cdecl cMultiBlender_RebuildWrapper(void** p, void* a, void* b, void* c, int flag, void* d, void* e)
-{
-    cMultiBlender_s0075_c070* obj = (cMultiBlender_s0075_c070*)*p;
-    new (obj) cMultiBlender_s0075_c070(a, b, c, flag != 0, e);
-    obj->RebuildBlend(flag, (int*)d);
+
+// @ 0x0075c9d0
+cMultiBlender* __cdecl cMultiBlender_RebuildWrapper(void** slot, int numFrames, ControllerFormat flags, int maxAnims, int usePoseKeys, int* ops, int allocArg) {
+    cMultiBlender* obj = (cMultiBlender*)*slot;
+    new (obj) cMultiBlender(numFrames, flags, maxAnims, usePoseKeys != 0, allocArg);
+    obj->RebuildBlend(usePoseKeys, ops);
     return obj;
 }
-}  // namespace SP
 
 // @ 0x0075ca60
-namespace SP {
-void cMultiBlender_s0075_c070::UpdateBlend()
-{
+void cMultiBlender::UpdateBlend() {
     int firstBlend = mFirstBlend;
     unsigned numNodes = m_numNodes;
     float baseWeight = 0.0f;
-    if (firstBlend != mMaxAnims) {
-        if (mTotalWeight >= 1.0f) {
-            baseWeight = mWeights[firstBlend];
-            MemCopy(m_owner, GetInterp(firstBlend)->GetNode(0), m_strideFlags * numNodes);
-            firstBlend++;
-            goto blend;
+    FormatWord fw;
+    fw.fmt = m_outputFormat;
+
+    if (firstBlend != mMaxAnims && mTotalWeight >= 1.0f) {
+        baseWeight = mWeights[firstBlend];
+        MemCopy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
+        firstBlend++;
+    } else {
+        if (firstBlend != mMaxAnims) {
+            baseWeight = 1.0f - mTotalWeight;
         }
-        baseWeight = 1.0f - mTotalWeight;
+        if (mPoseKeys)
+            MemCopy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+        else
+            SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
     }
-    if (mPoseKeys)
-        MemCopy(m_owner, mPoseKeys, m_strideFlags * numNodes);
-    else
-        SetIdentityNodes(m_owner, &m_format, numNodes, m_strideFlags);
-blend:
-    Pose* dst = (Pose*)m_owner;
+
+    Pose* dst = (Pose*)OutputBuf();
     for (unsigned n = 0; n < numNodes; n++) {
         int numAnims = mNumAnims;
         float total = baseWeight;
@@ -1096,13 +919,13 @@ blend:
                 float w = mWeights[a];
                 total = w + total;
                 if (0.0f < w)
-                    BlendNodes(dst, dst, GetInterp(a)->GetNode(n), m_format.u, w / total);
+                    BlendNodes(dst, dst, InterpNode(a, (int)n), fw.word, w / total);
             }
         }
         for (int a = mFirstAdd; a < mNumAnims; a++) {
             if (!mBlending[a]) {
-                Pose* k = (Pose*)(m_strideFlags * n + mPoseKeys);
-                Pose* p = GetInterp(a)->GetNode(n);
+                Pose* k = (Pose*)(m_maxNodeSize * n + mPoseKeys);
+                Pose* p = InterpNode(a, (int)n);
                 float p0 = p->q[0], p1 = p->q[1], p2 = p->q[2], p3 = p->q[3];
                 float k0 = -k->q[0], k1 = -k->q[1], k2 = -k->q[2], k3 = k->q[3];
                 float q0 = (k3 * p0 + p3 * k0) + (p2 * k1 - p1 * k2);
@@ -1119,45 +942,40 @@ blend:
                 dst->q[3] = dst->q[3] * qw - ((r1 * q1 + r2 * q2) + r0 * q0);
             }
         }
-        dst = (Pose*)((char*)dst + m_strideFlags);
+        dst = (Pose*)((char*)dst + m_maxNodeSize);
     }
 }
-}  // namespace SP
 
 // @ 0x0075cf20
-namespace SP {
-__declspec(noinline) void cMultiBlender_s0075_cf20::Rebuild()
-{
+__declspec(noinline) void cMultiBlender::Rebuild() {
     // Partial: the full body is 2400 bytes of SSE band math; kept as a bounded
     // placeholder that preserves the observable "mark buffer valid" contract.
     extern void RebuildMayThrow();
     RebuildMayThrow();
     m_bufferValid = 1;
 }
-}  // namespace SP
 
 // @ 0x0075d440
-namespace SP {
-void cMultiBlender_s0075_cf20::Update()
-{
+void cMultiBlender::Update() {
     if (m_bufferValid == 0) {
-        int n = mNumAnims;
-        for (int i = 0; i < n; i++) {
-            Interpolator_s0075_cf20* p = (Interpolator_s0075_cf20*)(mInterpolators + mInterpolatorStride * i);
-            ((void (__thiscall*)(void*))p->m_vTable->m_Update)(p);
+        int count = mNumAnims;
+        for (int i = 0; i < count; i++) {
+            Interpolator* interp = GetInterpolator(i);
+            ((ControllerVoidFn)interp->m_vTable->m_Update)(interp);
         }
-        if (3 < ((unsigned char*)this)[0xd]) {
+        if (3 < m_outputFormat.m_numReals) {
             Rebuild();
             m_bufferValid = 1;
             return;
         }
-        if (((unsigned char*)this)[0xc] != 0) {
+        if (m_outputFormat.m_numQuats != 0) {
             UpdateBlend();
             m_bufferValid = 1;
             return;
         }
-        NoOp();
+        BlendPoses();
     }
     m_bufferValid = 1;
 }
-}  // namespace SP
+
+} // namespace SP

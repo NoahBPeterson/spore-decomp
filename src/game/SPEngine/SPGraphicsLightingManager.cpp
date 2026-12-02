@@ -19,6 +19,7 @@
 #include "cSPColorRGB.h"
 #include "EA/Variant.h"
 #include "cSPVector3.h"
+#include "cSPVector4.h"
 #include "SP/cLight.h"
 #include "SP/cPropertyList.h"
 #include "EA/ResourceMan/Key.h"
@@ -51,17 +52,7 @@ struct BigF8 {
     void set_7051b0(const Fog98* src);
 };
 struct E5 { int f0, f1, f2, f3, f4; };
-struct cShaderDataLightingInfo {
-    uint8_t  mType;         // +0x00
-    uint8_t  mNumCoeffs;    // +0x01
-    uint16_t mDummy;        // +0x02
-    int      f04, f08, f0c; // +0x04
-    float    mCelStrength;  // +0x10
-    char     pad14[0xc];    // +0x14
-    __m128   mBaseLight;    // +0x20
-    __m128   mCoeffs[25];   // +0x30
-    cShaderDataLightingInfo& operator=(const cShaderDataLightingInfo& s);
-};
+using SP::cShaderDataLightingInfo;
 // ---- items of slice s007046e0 end
 
 // ---- items of slice s00705660 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -389,15 +380,11 @@ struct SlotDeque {
     int mField14;
     void DestroyAll(int unused);
 };
-struct cShaderDataLightingInfo_s0070_70d0 {
-    char pad[0x1c0];
-    cShaderDataLightingInfo_s0070_70d0& operator=(const cShaderDataLightingInfo_s0070_70d0& x);
-};
 struct EnvEntry {
-    cShaderDataLightingInfo_s0070_70d0 mShaderData;   // +0x000
-    cSPVector3_s0070_70d0 mPosition;                  // +0x1c0
-    int mPad1cc;                           // +0x1cc
-    uint32_t mCelStrength;                 // +0x1d0
+    SP::cShaderDataLightingInfo mShaderData;          // +0x000
+    cSPVector3 mPosition;                             // +0x1c0
+    int mRefCount;                                    // +0x1cc
+    uint32_t mCelStrength;                            // +0x1d0
 };
 struct IntrusiveList {
     void* mpNext;
@@ -422,11 +409,11 @@ struct Deque38 {
 };
 struct cLightingWorld {
     char pad[0x1000];
-    void CreateEnvLightSample(EnvEntry* pEntry, const cSPVector3_s0070_70d0* pPos, uint32_t celStrength);
+    void CreateEnvLightSample(EnvEntry* pEntry, const cSPVector3* pPos, uint32_t celStrength);
     void UpdateEnvLightSample(EnvEntry* pEntry);
     void GetLocalShaderData(void* e);
     void ReleaseLocalCache(void* e);
-    void UpdateLightPosition(uint32_t id, const cSPVector3_s0070_70d0* pos);
+    void UpdateLightPosition(uint32_t id, const cSPVector3* pos);
     void RemoveLightFromList(uint32_t id, int index, int* list);
     void UpdateLocalLightSample(int* info);
 };
@@ -898,44 +885,46 @@ struct RBTree {
 };
 // ---- items of slice s0070a5b0 end
 
-// ---- items of slice s0070aed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s0070aed0 begin
 extern float gDefaultFloat;               // 0x015D1168
-void EastlFree(void* p) throw();  // 0x00F47380
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3& operator+=(const Vector3& o) {
-        x += o.x;
-        y += o.y;
-        z += o.z;
-        return *this;
-    }
-};
-inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
-struct ColorRGB {
-    float r, g, b;
-    ColorRGB() {}
-    ColorRGB(const ColorRGB& o) : r(o.r), g(o.g), b(o.b) {}
-};
-struct PlainVector4 { float x, y, z, w; };
-struct Vector4_s0070_aed0 {
-    __m128 v;
-    Vector4_s0070_aed0() {}
-    Vector4_s0070_aed0(float x, float y, float z, float w) { v = _mm_setr_ps(x, y, z, w); }
-    Vector4_s0070_aed0(__m128 m) : v(m) {}
-    Vector4_s0070_aed0& operator*=(float s) { v = _mm_mul_ps(v, _mm_set1_ps(s)); return *this; }
-};
-inline Vector4_s0070_aed0 operator*(float s, const Vector4_s0070_aed0& a) { return Vector4_s0070_aed0(_mm_mul_ps(_mm_set1_ps(s), a.v)); }
-namespace EA {
-namespace ResourceMan {
-struct Key_s0070_aed0 {
-    uint32_t mInstance;  // +0x0
-    uint32_t mType;      // +0x4
-    uint32_t mGroup;     // +0x8
-};
+void EastlFree(void* p) throw();          // 0x00F47380
+
+inline cSPVector3 MakeVec3(float x, float y, float z)
+{
+    cSPVector3 v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    return v;
 }
+
+inline cSPVector3 ScaleVec3(const cSPVector3& v, float s)
+{
+    return MakeVec3(v.x * s, v.y * s, v.z * s);
 }
+
+inline void AddVec3(cSPVector3& dst, const cSPVector3& src)
+{
+    dst.x += src.x;
+    dst.y += src.y;
+    dst.z += src.z;
+}
+
+struct SseVec4 {
+    union {
+        __m128 m;
+        struct { float x, y, z, w; };
+    };
+    SseVec4() {}
+    SseVec4(float ax, float ay, float az, float aw) : m(_mm_setr_ps(ax, ay, az, aw)) {}
+    SseVec4(__m128 v) : m(v) {}
+    SseVec4(const SseVec4& o) : m(o.m) {}
+    SseVec4& operator=(const SseVec4& o) { m = o.m; return *this; }
+    SseVec4& operator*=(float s) { m = _mm_mul_ps(m, _mm_set1_ps(s)); return *this; }
+    bool operator==(const SseVec4& o) const { return _mm_movemask_ps(_mm_cmpeq_ps(m, o.m)) == 0xf; }
+};
+inline SseVec4 operator*(float s, const SseVec4& a) { return SseVec4(_mm_mul_ps(_mm_set1_ps(s), a.m)); }
+
 namespace EA {
 namespace ResourceMan {
 class IResource {
@@ -943,154 +932,106 @@ public:
     virtual int AddRef();
     virtual int Release();
 };
-}
-}
-namespace EA {
-namespace ResourceMan {
 class IResourceManager {
 public:
     virtual void v0();
     virtual void v1();
     virtual void v2();
-    virtual bool GetResource(const Key_s0070_aed0& key, IResource** ppResource, int arg_8, void* pDBPF,
-                             void* pFactory, const Key_s0070_aed0* pCacheName);  // 0x0c
+    virtual bool GetResource(const Key& key, IResource** ppResource, int arg_8, void* pDBPF,
+                             void* pFactory, const Key* pCacheName);  // 0x0c
 };
-}
-}
-namespace EA {
-namespace ResourceMan {
 IResourceManager* GetManager();  // 0x0067DCD0
-}
-}
-namespace EA {
-struct Variant_s0070_aed0 {
-    uint32_t mData[4];  // +0x0
-    uint16_t mFlags;    // +0x10
-    uint16_t mTypeId;   // +0x12
+}  // namespace ResourceMan
+}  // namespace EA
 
-    void* GetStorage() {
-        if (mFlags & 0x30) return *(void**)this;
-        return mTypeId ? (void*)this : 0;
-    }
-    int GetCount() {
-        if (mFlags & 0x30) return (int)mData[2];
-        return mTypeId != 0;
-    }
-    const bool& GetBool();  // 0x0041E920
-};
+inline void* VariantStorage(EA::Variant* v)
+{
+    if (v->mFlags & 0x30)
+        return *reinterpret_cast<void**>(v);
+    return v->mTypeId ? static_cast<void*>(v) : 0;
 }
-const Vector3& DefaultVector3();          // 0x006BB5E0
-const ColorRGB& DefaultColorRGB();        // 0x006BB600
-const EA::ResourceMan::Key_s0070_aed0& DefaultKey();  // 0x006BB640
-extern const ColorRGB kColorWhite;        // 0x01629884
-inline const float& AsFloat(EA::Variant_s0070_aed0* p) {
-    if (p->mTypeId == 0xd || p->mTypeId == 0x10) return *(float*)p->GetStorage();
+inline int VariantCount(EA::Variant* v)
+{
+    if (v->mFlags & 0x30)
+        return static_cast<int>(reinterpret_cast<const uint32_t*>(v)[2]);
+    return v->mTypeId != 0;
+}
+const cSPVector3& DefaultVector3();          // 0x006BB5E0
+const cSPColorRGB& DefaultColorRGB();        // 0x006BB600
+const EA::ResourceMan::Key& DefaultKey();    // 0x006BB640
+extern const cSPColorRGB kColorWhite;        // 0x01629884
+
+inline const float& AsFloat(EA::Variant* p)
+{
+    if (p->mTypeId == 0xd || p->mTypeId == 0x10)
+        return *static_cast<const float*>(VariantStorage(p));
     return gDefaultFloat;
 }
-inline const Vector3& AsVector3(EA::Variant_s0070_aed0* p) {
-    if (p->mTypeId == 0x31 || p->mTypeId == 0x10) return *(Vector3*)p->GetStorage();
+inline const cSPVector3& AsVector3(EA::Variant* p)
+{
+    if (p->mTypeId == 0x31 || p->mTypeId == 0x10)
+        return *static_cast<const cSPVector3*>(VariantStorage(p));
     return DefaultVector3();
 }
-inline const ColorRGB& AsColorRGB(EA::Variant_s0070_aed0* p) {
-    if (p->mTypeId == 0x32 || p->mTypeId == 0x10) return *(ColorRGB*)p->GetStorage();
+inline const cSPColorRGB& AsColorRGB(EA::Variant* p)
+{
+    if (p->mTypeId == 0x32 || p->mTypeId == 0x10)
+        return *static_cast<const cSPColorRGB*>(VariantStorage(p));
     return DefaultColorRGB();
 }
-inline const EA::ResourceMan::Key_s0070_aed0& AsKey(EA::Variant_s0070_aed0* p) {
-    if (p->mTypeId == 0x20 || p->mTypeId == 0x10) return *(EA::ResourceMan::Key_s0070_aed0*)p->GetStorage();
+inline const EA::ResourceMan::Key& AsKey(EA::Variant* p)
+{
+    if (p->mTypeId == 0x20 || p->mTypeId == 0x10)
+        return *static_cast<const EA::ResourceMan::Key*>(VariantStorage(p));
     return DefaultKey();
 }
+
 namespace SP {
-class cPropertyList_s0070_aed0 {
+bool GetPropertyAsColorRGB(const cPropertyList* list, uint32_t key, cSPColorRGB* out);             // 0x006A11B0
+bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, Vector2* out);                  // 0x006A10C0
+bool GetPropertyAsVector4(const cPropertyList* list, uint32_t key, cSPVector4* out);               // 0x006A1160
+bool GetPropertyArrayVector3(const cPropertyList* list, uint32_t key, int* count, cSPVector3** out);// 0x006A0990
+bool GetPropertyArrayColorRGB(const cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out);// 0x006A0A70
+bool GetPropertyArrayVector4(const cPropertyList* list, uint32_t key, int* count, cSPVector4** out);// 0x006A0A00
+void RemoveNormalizationConstants(int numBands, SseVec4* coeffs);                                  // 0x00783830
+void ApplyNormalizationConstants(int numBands, SseVec4* coeffs);                                   // 0x00783590
+void FindSHCoeffsFromHemiEnvMap(EA::ResourceMan::IResource* res, int numCoeffs, SseVec4* coeffs);  // 0x00783FB0
+void FindSHCoeffsFromHDRCubeMap(EA::ResourceMan::IResource* res, int numBands, SseVec4* coeffs);   // 0x00795EC0
+void CalcAtmosphereZH(int count, const cSPVector4* phases, int numBands, float* zh);               // 0x00796420
+void RotateZHToSH(const cSPVector3& dir, int numBands, const float* zh, SseVec4* coeffs);          // 0x00794E60
+void RotateZHToSHAdd(const cSPVector3& dir, int numBands, const SseVec4& color, const float* zh,
+                     SseVec4* coeffs);                                                             // 0x00794E80
+void AddGroundBounce(int numBands, SseVec4* coeffs, const SseVec4& diffuse, const SseVec4& specular); // 0x00784420
+void GetHemisphereZH(float* zh);                                                                   // 0x00783380
+void GetConeZH(float cosAngle, float* zh);                                                         // 0x007831D0
+}  // namespace SP
+
+template <class T> class RefPtr : public EA::AutoRefCount<T> {
 public:
-    virtual int AddRef();   // 0x00
-    virtual int Release() throw();  // 0x04
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual bool GetPropertyA(uint32_t key, EA::Variant_s0070_aed0** out) const;
-    virtual bool GetProperty(uint32_t key, EA::Variant_s0070_aed0** out) const;  // 0x24
-};
-}
-namespace SP {
-bool GetPropertyAsColorRGB(const cPropertyList_s0070_aed0* list, uint32_t key, ColorRGB* out);  // 0x006A11B0
-}
-namespace SP {
-bool GetPropertyAsVector2(const cPropertyList_s0070_aed0* list, uint32_t key, Vector2* out);    // 0x006A10C0
-}
-namespace SP {
-bool GetPropertyAsVector4(const cPropertyList_s0070_aed0* list, uint32_t key, PlainVector4* out);  // 0x006A1160
-}
-namespace SP {
-bool GetPropertyArrayVector3(const cPropertyList_s0070_aed0* list, uint32_t key, int* count, Vector3** out);  // 0x006A0990
-}
-namespace SP {
-bool GetPropertyArrayColorRGB(const cPropertyList_s0070_aed0* list, uint32_t key, int* count, ColorRGB** out);  // 0x006A0A70
-}
-namespace SP {
-bool GetPropertyArrayVector4(const cPropertyList_s0070_aed0* list, uint32_t key, int* count, PlainVector4** out);  // 0x006A0A00
-}
-namespace SP {
-void RemoveNormalizationConstants(int numBands, Vector4_s0070_aed0* coeffs);  // 0x00783830
-}
-namespace SP {
-void ApplyNormalizationConstants(int numBands, Vector4_s0070_aed0* coeffs);   // 0x00783590
-}
-namespace SP {
-void FindSHCoeffsFromHemiEnvMap(EA::ResourceMan::IResource* res, int numCoeffs, Vector4_s0070_aed0* coeffs);  // 0x00783FB0
-}
-namespace SP {
-void FindSHCoeffsFromHDRCubeMap(EA::ResourceMan::IResource* res, int numBands, Vector4_s0070_aed0* coeffs);   // 0x00795EC0
-}
-namespace SP {
-void CalcAtmosphereZH(int count, const PlainVector4* phases, int numBands, float* zh);  // 0x00796420
-}
-namespace SP {
-void RotateZHToSH(const Vector3& dir, int numBands, const float* zh, Vector4_s0070_aed0* coeffs);  // 0x00794E60
-}
-namespace SP {
-void RotateZHToSHAdd(const Vector3& dir, int numBands, const Vector4_s0070_aed0& color, const float* zh,
-                     Vector4_s0070_aed0* coeffs);  // 0x00794E80
-}
-namespace SP {
-void AddGroundBounce(int numBands, Vector4_s0070_aed0* coeffs, const Vector4_s0070_aed0& diffuse, const Vector4_s0070_aed0& specular);  // 0x00784420
-}
-namespace SP {
-void GetHemisphereZH(float* zh);           // 0x00783380
-}
-namespace SP {
-void GetConeZH(float cosAngle, float* zh);  // 0x007831D0
-}
-namespace EA {
-template <class T> class AutoRefCount_s0070_aed0 {
-public:
-    AutoRefCount_s0070_aed0() : mpObject(0) {}
-    __forceinline ~AutoRefCount_s0070_aed0() {
-        if (mpObject) mpObject->Release();
+    RefPtr() { this->mpObject = 0; }
+    __forceinline ~RefPtr() {
+        if (this->mpObject)
+            this->mpObject->Release();
     }
-    AutoRefCount_s0070_aed0& operator=(T* p) {
-        if (p != mpObject) {
-            T* const pTemp = mpObject;
+    RefPtr& operator=(T* p) {
+        if (p != this->mpObject) {
+            T* const pTemp = this->mpObject;
             if (p) p->AddRef();
-            mpObject = p;
+            this->mpObject = p;
             if (pTemp) pTemp->Release();
         }
         return *this;
     }
     T** AsPPTypeParam() {
-        if (mpObject) {
-            T* const pTemp = mpObject;
-            mpObject = 0;
+        if (this->mpObject) {
+            T* const pTemp = this->mpObject;
+            this->mpObject = 0;
             pTemp->Release();
         }
-        return &mpObject;
+        return &this->mpObject;
     }
-    T* get() const { return mpObject; }
-    T* mpObject;
-};  // namespace EA
-}
+};
+
 namespace eastl {
 template <class T> inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
 }
@@ -1100,86 +1041,80 @@ template <class T> struct SpVector {
     T* mpCapacity;
     uint32_t mAllocator[2];
     __forceinline ~SpVector() {
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) EastlFree(mpBegin);
+        if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
+            EastlFree(mpBegin);
     }
-    int size() const { return (int)(mpEnd - mpBegin); }
+    int size() const { return static_cast<int>(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
 };
 struct LightFlags {
     uint32_t mWord;
     void set(uint32_t i) {
-        if (i < 7) mWord |= ((uint32_t)1 << (i & 31));
+        if (i < 7) mWord |= (1u << (i & 31));
     }
 };
 namespace SP {
-struct cLight_s0070_aed0 {
-    ColorRGB mColor;   // +0x0
-    float mStrength;   // +0xc
-    Vector3 mDir;      // +0x10
-};
-}
-namespace SP {
-class cLightingConfig_s0070_aed0 {
+class cRetailLightingConfig {
 public:
-    cLightingConfig_s0070_aed0();                                       // 0x00706DD0
-    cLightingConfig_s0070_aed0& operator=(const cLightingConfig_s0070_aed0& other);  // 0x007089A0
-    ~cLightingConfig_s0070_aed0() {}
+    cRetailLightingConfig();                                                   // 0x00706DD0
+    cRetailLightingConfig& operator=(const cRetailLightingConfig& other);      // 0x007089A0
+    ~cRetailLightingConfig() {}
 
-    EA::AutoRefCount_s0070_aed0<cPropertyList_s0070_aed0> mpPropList;  // +0x00
-    LightFlags mFlags;                           // +0x04
-    cLight_s0070_aed0 mLights[4];                           // +0x08
-    ColorRGB mPointLightColor;                   // +0x78
-    float mPointLightStrength;                   // +0x84
-    float mPointLightRadius;                     // +0x88
-    Vector3 mPointLightPos;                      // +0x8c
-    ColorRGB mSkylight;                          // +0x98
-    bool mbCameraSpaceLighting;                  // +0xa4
-    SpVector<Vector4_s0070_aed0> mSHObjects;                // +0xa8
-    SpVector<Vector4_s0070_aed0> mSHCoeffs;                 // +0xbc
-    float mPlanetAtmosphere;                     // +0xd0
-    float mBounceDiffCos;                        // +0xd4
-    float mBounceSpec;                           // +0xd8
-    float field_DC;                              // +0xdc
-    float field_E0;                              // +0xe0
-    PlainVector4 mColourPhaseAdd[3];             // +0xe4
-    float mSunStart;                             // +0x114
-    float mSunInvRange;                          // +0x118
-    float mNightStart;                           // +0x11c
-    float mNightInvRange;                        // +0x120
-    Vector2 field_124;                           // +0x124
-    Vector2 mCelRange;                           // +0x12c
-    bool mTerrainLightEnabled;                   // +0x134
-    float mTerrainLightStrength;                 // +0x138
-    float mTerrainLightSize;                     // +0x13c
-    float mTerrainLightHeightDropoff;            // +0x140
+    RefPtr<cPropertyList> mpPropList;                // +0x00
+    LightFlags mFlags;                               // +0x04
+    cLight mLights[4];                               // +0x08
+    cSPColorRGB mPointLightColor;                    // +0x78
+    float mPointLightStrength;                       // +0x84
+    float mPointLightRadius;                         // +0x88
+    cSPVector3 mPointLightPos;                       // +0x8c
+    cSPColorRGB mSkylight;                           // +0x98
+    bool mbCameraSpaceLighting;                      // +0xa4
+    SpVector<SseVec4> mSHObjects;                    // +0xa8
+    SpVector<SseVec4> mSHCoeffs;                     // +0xbc
+    float mPlanetAtmosphere;                         // +0xd0
+    float mBounceDiffCos;                            // +0xd4
+    float mBounceSpec;                               // +0xd8
+    float mAtmDensity;                               // +0xdc
+    float mAtmPower;                                 // +0xe0
+    cSPVector4 mColourPhaseAdd[3];                   // +0xe4
+    float mSunStart;                                 // +0x114
+    float mSunInvRange;                              // +0x118
+    float mNightStart;                               // +0x11c
+    float mNightInvRange;                            // +0x120
+    Vector2 mCelThreshold;                           // +0x124
+    Vector2 mCelRange;                               // +0x12c
+    bool mTerrainLightEnabled;                       // +0x134
+    float mTerrainLightStrength;                     // +0x138
+    float mTerrainLightSize;                         // +0x13c
+    float mTerrainLightHeightDropoff;                // +0x140
 };
-}
-namespace SP {
-class cLightingManager_s0070_aed0 {
+class cRetailLightingManagerConfigLoader {
 public:
-    void FillLightingStateFromConfig(cPropertyList_s0070_aed0* props, cLightingConfig_s0070_aed0* config);  // 0x0070aed0 (SP::cLightingManager::FillLightingStateFromConfig)
-    void AddSHCoeffs(cLightingConfig_s0070_aed0* config, Vector4_s0070_aed0* coeffs, int numBands, cPropertyList_s0070_aed0* props,
-                     uint32_t scaleKey);  // 0x00709CF0
+    void FillLightingStateFromConfig(cPropertyList* props, cRetailLightingConfig* config); // 0x0070aed0
+    void AddSHCoeffs(cRetailLightingConfig* config, SseVec4* coeffs, int numBands, cPropertyList* props,
+                     uint32_t scaleKey);                                                    // 0x00709CF0
 
-    uint32_t pad[4];      // +0x00
-    int mNumSHBands;      // +0x10
-    int mNumSHCoeffs;     // +0x14
+    uint32_t mVtblAndBases[4];      // +0x00
+    int mNumSHBands;                // +0x10
+    int mNumSHCoeffs;               // +0x14
 };
-}
-inline bool GetFloatProperty(const SP::cPropertyList_s0070_aed0* props, uint32_t key, float* out) {
-    EA::Variant_s0070_aed0* prop;
-    if (props->GetProperty(key, &prop) && prop->mTypeId == 0xd) {
-        *out = *(float*)prop->GetStorage();
+}  // namespace SP
+inline bool GetFloatProperty(const SP::cPropertyList* props, uint32_t key, float* out)
+{
+    EA::Variant* prop;
+    if (props->GetProperty(key, const_cast<const EA::Variant**>(&prop)) && prop->mTypeId == 0xd) {
+        *out = *static_cast<const float*>(VariantStorage(prop));
         return true;
     }
     return false;
 }
-inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-inline Vector3 Normalize(const Vector3& v) {
+inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline cSPVector3 Normalize(const cSPVector3& v)
+{
     float lenSq = Dot(v, v) + 1e-8f;
     float len = sqrtf(lenSq);
     float inv = 1.0f / len;
-    return Vector3(v.x * inv, inv * v.y, inv * v.z);
+    return MakeVec3(v.x * inv, inv * v.y, inv * v.z);
 }
 // ---- items of slice s0070aed0 end
 
@@ -1296,25 +1231,196 @@ struct cLightingManager {
 };
 // ---- items of slice s0070ced0 end
 
+// Retail lifetime view: the canonical header's relaid member offsets are not yet
+// verified. These offsets are shared by the retail constructor and destructor.
+// The two integer grids use the vector<int> cleanup (0x004e1bf0); the
+// directional-light pointer vector uses its folded cleanup at 0x007a41a0.
+template <typename T> struct LWVectorView {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    eastl::vector_allocator_slot<eastl::sp_vector_allocator, sizeof(eastl::sp_vector_allocator)> mAllocator;
+    ~LWVectorView() {
+        for (T* p = mpBegin; p < mpEnd; ++p)
+            p->~T();
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            EFree(mpBegin);
+    }
+};
+struct LWMapRef {
+    EA::Swarm::cIMap* mp;
+    ~LWMapRef() { if (mp) mp->Release(); }
+};
+struct LWDecalRef {
+    EA::Swarm::cIDecalManager* mp;
+    // Release is slot +0x0c; the generated interface has not named it yet.
+    ~LWDecalRef() { if (mp) mp->slot_3(); }
+};
+struct LWLocalLights {
+    void** mpBegin; void** mpEnd; void** mpCap; void* mAlloc;
+    unsigned mReserved; int mTailIdx; unsigned mFreeIdx; unsigned mNextIdx;
+    void InitEmpty() { mpBegin = 0; mpEnd = 0; mpCap = 0; mTailIdx = 0x7f; mFreeIdx = 0x3fffffff; mNextIdx = 0x3fffffff; }
+    ~LWLocalLights() { ((HDeque*)this)->Dtor(); }
+};
+struct LWLightingInfoEntries {
+    unsigned words[11];
+    void InitEmpty() {
+        for (int i = 0; i < 6; ++i) words[i] = 0;
+        ((HD3D*)this)->Op(0);
+        for (int i = 6; i < 10; ++i) words[i] = 0;
+    }
+    ~LWLightingInfoEntries() { ((H44c*)this)->Free(); }
+};
+struct LWFreeLightingInfoEntries {
+    SP::cLightingInfoInternal** mpBegin;
+    SP::cLightingInfoInternal** mpEnd;
+    SP::cLightingInfoInternal** mpCapacity;
+    eastl::allocator mOverflowAllocator;
+    void* mpPoolBegin;
+    unsigned mUnknown14;
+    SP::cLightingInfoInternal* mBuffer[64];
+    void InitEmpty() { mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 64; mpPoolBegin = mBuffer; }
+    ~LWFreeLightingInfoEntries() {
+        if (mpBegin != 0 && mpBegin != mpPoolBegin)
+            EFree(mpBegin);
+    }
+};
+template <typename Entry> struct LWLightingCache {
+    void** mpBegin; void** mpEnd; void** mpCap; void* mAlloc;
+    unsigned mReserved; int mTailIdx; unsigned mFreeIdx; unsigned mNextIdx;
+    void InitEmpty() { mpBegin = 0; mpEnd = 0; mpCap = 0; mTailIdx = 0x7f; mFreeIdx = 0x3fffffff; mNextIdx = 0x3fffffff; }
+    ~LWLightingCache() { ((H608*)this)->Free(); }
+};
+struct LWGlobalSamples {
+    void* mpNext; void* mpPrev;
+    void InitEmpty() { mpNext = this; mpPrev = this; }
+    ~LWGlobalSamples() { ((HList*)this)->Dtor(); }
+};
+struct LWLocalLightCells {
+    void** mpBegin; void** mpEnd; void** mpCap; void* mAlloc;
+    unsigned mReserved; int mTailIdx; unsigned mFreeIdx; unsigned mNextIdx;
+    void InitEmpty() { mpBegin = 0; mpEnd = 0; mpCap = 0; mTailIdx = 0x7f; mFreeIdx = 0x3fffffff; mNextIdx = 0x3fffffff; }
+    ~LWLocalLightCells() { ((H63c*)this)->Free(); }
+};
+struct LWGlobalLights {
+    LWVectorView<SP::cSphereLight> mLightArray;
+    LWVectorView<unsigned> mIDs;
+    unsigned mModCount;
+    void InitEmpty() {
+        mLightArray.mpBegin = 0; mLightArray.mpEnd = 0; mLightArray.mpCapacity = 0;
+        mIDs.mpBegin = 0; mIDs.mpEnd = 0; mIDs.mpCapacity = 0;
+        mModCount = 0;
+    }
+};
+struct LWTransform {
+    unsigned short flags0;
+    unsigned short flags2;
+    cSPVector3 pos;
+    float scale;
+    float mat[9];
+};
+struct LWRefCountInterface {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~LWRefCountInterface() {}
+};
+// cILightingWorld is an abstract extension of IRefCount. Its empty destructor
+// reaches the three-slot IRefCount vtable, 0x013eb938 (0x00a16a20).
+struct __declspec(novtable) LWLightingWorldInterface : LWRefCountInterface {
+    virtual unsigned AddLight(const cSPVector3&, const cSPColorRGB&, float, float) = 0;
+    virtual void UpdateLightPosition(unsigned, const cSPVector3&) = 0;
+    virtual void RemoveLight(unsigned) = 0;
+    virtual SP::cLightingInfo* CreateLightingInfo(float, const cSPVector3&) = 0;
+    virtual void UpdateLightingInfo(float, const cSPVector3&, SP::cLightingInfo*) = 0;
+    virtual void DestroyLightingInfo(SP::cLightingInfo*) = 0;
+    virtual void ApplyGlobalState(const SP::cViewer*) = 0;
+    virtual void SetTransform(const cSPTransform&) = 0;
+    virtual void GetTransform(cSPTransform*) = 0;
+    virtual void SetLightingState(unsigned) = 0;
+    virtual unsigned GetLightingState() = 0;
+    virtual SP::cPropertyList* GetLightingStateConfig() = 0;
+    virtual void SetLightDecalManager(EA::Swarm::cIDecalManager*) = 0;
+    virtual const char* DebugName() = 0;
+};
+struct LWRefCountBase {
+    virtual ~LWRefCountBase() {}
+    virtual int AddRef();
+    virtual int Release();
+    virtual int GetRefCount() const;
+    int mRefCount;
+};
+struct __declspec(novtable) cRetailLightingWorld : LWLightingWorldInterface, LWRefCountBase {
+    const char* mDebugName;                     // +0x00c
+    void* mLightingState;                       // +0x010
+    unsigned mLightingStateID;                  // +0x014
+    void* mManager;                             // +0x018
+    float mField1c;                             // +0x01c
+    float mField20;                             // +0x020
+    int mField24;                               // +0x024
+    float mField28;                             // +0x028
+    float mField2c;                             // +0x02c
+    float mField30;                             // +0x030
+    int mNumSHBands;                            // +0x034
+    int mNumSHCoeffs;                           // +0x038
+    int mBudget;                                // +0x03c
+    cSPColorRGB mAmbientColor;                  // +0x040
+    LWVectorView<rw::graphics::Light*> mRWDirLights; // +0x04c
+    rw::graphics::Light* mRWPointLight;         // +0x060
+    LWTransform mTransform;                     // +0x064
+    LWTransform mInvTransform;                  // +0x09c
+    cSPVector3 mViewerWorldPosition;            // +0x0d4
+    bool mAtmosphereModelChanged;               // +0x0e0
+    __declspec(align(16)) __m128 mAtmZHCoeffs[3][7]; // +0x0f0
+    cSPVector3 mSunDir;                         // +0x240
+    LWMapRef mGroundMap;                        // +0x24c
+    int mEffectValue;                           // +0x250
+    SP::cShaderDataLightingInfo mGlobalShaderDataLightingInfo; // +0x260
+    SP::cLightingInfo* mGlobalLightingInfo;     // +0x420
+    bool mAtmosphereLightingEnabled;            // +0x424
+    LWLocalLights mLocalLights;                 // +0x428
+    LWDecalRef mDecalManager;                   // +0x448
+    LWLightingInfoEntries mLightingInfoEntries; // +0x44c
+    LWFreeLightingInfoEntries mFreeLightingInfoEntries; // +0x478
+    bool mLightingCacheEnabled;                 // +0x590
+    LWLightingCache<SP::cEnvLightingCacheEntry> mEnvLightingCache; // +0x594
+    LWVectorView<int> mEnvGridMap;              // +0x5b4
+    int mLastUpdatedEnvSample;                  // +0x5c8
+    bool mEnvLightingUpdateNeeded;              // +0x5cc
+    int mNumLocalLights;                        // +0x5d0
+    LWGlobalLights mGlobalLights;               // +0x5d4
+    LWGlobalSamples mGlobalSamples;             // +0x600
+    LWLightingCache<SP::cLocalLightingCacheEntry> mLocalLightingCache; // +0x608
+    LWVectorView<int> mLocalLightGrid;          // +0x628
+    LWLocalLightCells mLocalLightCells;         // +0x63c
+    int mLastUpdatedLocalSample;                // +0x65c
+    bool mLocalLightingUpdateNeeded;            // +0x660
+    int mReserved664[3];                        // +0x664
+    virtual int AddRef();
+    virtual int Release();
+    ~cRetailLightingWorld();
+};
+typedef cRetailLightingWorld LWDtorView;
+typedef char LWVectorSizeCheck[sizeof(LWVectorView<int>) == 0x14 ? 1 : -1];
+typedef char LWGlobalLightsSizeCheck[sizeof(LWGlobalLights) == 0x2c ? 1 : -1];
+typedef char LWFixedSizeCheck[sizeof(LWFreeLightingInfoEntries) == 0x118 ? 1 : -1];
+typedef char LWWorldSizeCheck[sizeof(cRetailLightingWorld) == 0x670 ? 1 : -1];
+typedef char LWOffset_mRWDirLights[offsetof(cRetailLightingWorld, mRWDirLights) == 0x4c ? 1 : -1];
+typedef char LWOffset_mGroundMap[offsetof(cRetailLightingWorld, mGroundMap) == 0x24c ? 1 : -1];
+typedef char LWOffset_mLocalLights[offsetof(cRetailLightingWorld, mLocalLights) == 0x428 ? 1 : -1];
+typedef char LWOffset_mDecalManager[offsetof(cRetailLightingWorld, mDecalManager) == 0x448 ? 1 : -1];
+typedef char LWOffset_mLightingInfoEntries[offsetof(cRetailLightingWorld, mLightingInfoEntries) == 0x44c ? 1 : -1];
+typedef char LWOffset_mFreeLightingInfoEntries[offsetof(cRetailLightingWorld, mFreeLightingInfoEntries) == 0x478 ? 1 : -1];
+typedef char LWOffset_mEnvLightingCache[offsetof(cRetailLightingWorld, mEnvLightingCache) == 0x594 ? 1 : -1];
+typedef char LWOffset_mEnvGridMap[offsetof(cRetailLightingWorld, mEnvGridMap) == 0x5b4 ? 1 : -1];
+typedef char LWOffset_mGlobalLights[offsetof(cRetailLightingWorld, mGlobalLights) == 0x5d4 ? 1 : -1];
+typedef char LWOffset_mGlobalSamples[offsetof(cRetailLightingWorld, mGlobalSamples) == 0x600 ? 1 : -1];
+typedef char LWOffset_mLocalLightingCache[offsetof(cRetailLightingWorld, mLocalLightingCache) == 0x608 ? 1 : -1];
+typedef char LWOffset_mLocalLightGrid[offsetof(cRetailLightingWorld, mLocalLightGrid) == 0x628 ? 1 : -1];
+typedef char LWOffset_mLocalLightCells[offsetof(cRetailLightingWorld, mLocalLightCells) == 0x63c ? 1 : -1];
+
 // ---- items of slice s0070de90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl PropertyManager(void);        // 0x0067de30
-struct LConfig {
-    void* mpProperty;               // +0x000
-    int mPad04, mPad08, mPad0c, mPad10, mPad14, mPad18, mPad1c, mPad20;
-    int mPad24, mPad28, mPad2c, mPad30, mPad34, mPad38, mPad3c, mPad40;
-    int mPad44, mPad48, mPad4c, mPad50, mPad54, mPad58, mPad5c, mPad60;
-    int mPad64, mPad68, mPad6c, mPad70, mPad74, mPad78, mPad7c, mPad80;
-    int mPad84, mPad88, mPad8c, mPad90, mPad94, mPad98, mPad9c, mPadA0;
-    int mPadA4, mPadA8, mPadAc, mPadB0, mPadB4, mPadB8, mPadBc, mPadC0;
-    int mPadC4, mPadC8, mPadCc, mPadD0, mPadD4, mPadD8, mPadDc, mPadE0;
-    int mPadE4, mPadE8, mPadEc, mPadF0, mPadF4, mPadF8, mPadFc, mPad100;
-    int mPad104, mPad108, mPad10c, mPad110, mPad114, mPad118, mPad11c, mPad120;
-    int mPad124, mPad128, mPad12c, mPad130, mPad134, mPad138, mPad13c, mPad140;
-    LConfig();                      // 0x00706dd0
-    LConfig(const LConfig&);
-    LConfig& operator=(const LConfig&);
-    ~LConfig();                     // 0x007067f0
-};
+typedef SP::cRetailLightingConfig LConfig;
 struct LConfigVec_s0070_de90 {
     LConfig* mpBegin; LConfig* mpEnd; LConfig* mpCap;
     void DoInsertValues(LConfig* pos, unsigned n, const LConfig& v); // 0x70d080
@@ -1434,17 +1540,15 @@ virtual void a7();
 struct MsgRegOwner { char MsgRegister(); };
 // ---- items of slice s0070de90 end
 
-// ---- items of slice s00782860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1485544;
-extern float g_140ebbc;
-extern float g_140ebb8;
-extern float g_153ae10;
-extern float g_1633e44, g_1633e50, g_1633e58, g_1633e60;
-extern int   g_1633e48, g_1633e68;
-extern float g_1633e4c, g_1633e54, g_1633e5c, g_1633e64;
-extern float g_16340e0, g_16341d8, g_1634090, g_1634068, g_16340d8, g_1634108, g_16340a0;
+// ---- items of slice s00782860 begin
+extern float kSHBand1Scale;         // 0x01485544
+extern float kSHBand2Scale;         // 0x0140ebbc
+extern float kSHBand3Scale;         // 0x0140ebb8
+extern float kSHInvFourPi;          // 0x0153ae10
+extern int   gHemiZHInitFlags;      // 0x01633e68
+extern float gHemiZH0, gHemiZH1, gHemiZH2, gHemiZH3, gHemiZH4, gHemiZH5, gHemiZH6; // 0x01633e4c..0x01633e64
+extern float kConeZHC0, kConeZHC1, kConeZHC2, kConeZHC3, kConeZHC4, kConeZHC5, kConeZHC6; // 0x016340e0..
 #pragma intrinsic(_InterlockedExchangeAdd)
-struct Vector4_s0078_2860 { float x, y, z, w; };
 // ---- items of slice s00782860 end
 
 // ---- items of slice s009272c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1463,46 +1567,70 @@ struct CriSec {
     uint8_t pad[0x18];
     int     ref;      // +0x18
 };
-struct cLocalLightInfo_s0092_72c0 {
-    uint8_t pad[0x4e4];
-    CriSec* mCS;      // +0x4e4
-    void Sub(int);    // 0x00926fd0
-    void Release(int param);  // @ 0x009276c0
-};
 struct MemPool {
-    uint8_t  m[0x510];
+    uint8_t   mInitialized;             // +0x000
+    uint32_t  mFlags;                   // +0x004
+    uint32_t  mHeaderWords[10];         // +0x008..+0x02c
+    uint32_t  mBinHeaders[256];         // +0x030..+0x42c
+    uint32_t  mSmallFree[4];            // +0x430..+0x43c
+    uint32_t* mTopChunk;                // +0x440
+    uint32_t  mTopTag;                  // +0x444
+    uint32_t  mSegSentinel[6];          // +0x448..+0x45c
+    uint32_t* mSegHead;                 // +0x460
+    uint32_t* mSegTail;                 // +0x464
+    uint32_t  mTopLimit;                // +0x468
+    uint8_t   mTopFlag;                 // +0x46c
+    uint32_t  mMidWords[6];             // +0x470..+0x484
+    uint32_t  mHeapUsed;                // +0x488
+    uint32_t  mHeapLimit;               // +0x48c
+    uint32_t  mMinSegSize;              // +0x490
+    uint32_t  mMaxSegSize;              // +0x494
+    uint8_t   mLargeFlag;               // +0x498
+    uint32_t  mLargeList[4];            // +0x49c..+0x4a8
+    uint32_t  mTailWords[7];            // +0x4ac..+0x4c4
+    uint32_t  mMaxTotal;                // +0x4c8
+    uint32_t  mPageGranularity;         // +0x4cc
+    uint32_t  mSavedTop;                // +0x4d0
+    uint32_t  mAuxPtr;                  // +0x4d4
+    uint32_t  mAlignReserve;            // +0x4d8
+    uint32_t  mMinAlloc;                // +0x4dc
+    uint32_t  mUnused4e0;               // +0x4e0
+    CriSec*   mCS;                      // +0x4e4
+    uint8_t   mCSStorage[0x24];         // +0x4e8..+0x50b
+    uint8_t   mHooked;                  // +0x50c
+
     void  Init(int, int, int, int, int, int);       // 0x00927860
     void* Alloc(unsigned);                          // 0x009272c0
     void  ShrinkHeap();                             // 0x00927700
     bool  Dispose();                                // 0x00927a50
     bool  LazyInit(int, int, int, int, int, int);   // 0x009274d0
+    void  Sub(int);                                 // 0x00926fd0
+    void  Release(int param);                       // 0x009276c0
     static MemPool* Create(int, int, int, int, int, int);
 };
-#define F32(o) (*(uint32_t*)((char*)this + (o)))
-static __forceinline void* Pool_FinishChunk(MemPool* self, uint32_t* chunk, unsigned n, bool fresh)
+static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned n, bool fresh)
 {
     uint32_t size = chunk[1] & 0x7ffffff8;
     if (n < size) {
         chunk[1] = n | 1;
-        uint32_t* rem = (uint32_t*)((char*)chunk + n);
+        uint32_t* rem = reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(chunk) + n);
         size -= n;
         rem[0] = n;
         rem[1] = size;
-        *(uint32_t*)((char*)rem + size) = size;
-        uint32_t* top = *(uint32_t**)((char*)self + 0x440);
+        *reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(rem) + size) = size;
+        uint32_t* top = self->mTopChunk;
         if (fresh) {
-            *(uint32_t**)((char*)self + 0x440) = rem;
-            rem[3] = (uint32_t)rem;
-            *(uint32_t*)(top + 8) = *(uint32_t*)(top + 0xc);
-            if (*(uint8_t*)((char*)self + 0x46c) == 0)
-                *(uint32_t*)((char*)self + 0x468) =
-                    ((*(uint32_t*)((char*)top + 4) >> 1) & 0x3ffffffc) + (uint32_t)top;
+            self->mTopChunk = rem;
+            rem[3] = reinterpret_cast<uint32_t>(rem);
+            *reinterpret_cast<uint32_t*>(top + 8) = *reinterpret_cast<uint32_t*>(top + 0xc);
+            if (self->mTopFlag == 0)
+                self->mTopLimit = ((top[1] >> 1) & 0x3ffffffc) + reinterpret_cast<uint32_t>(top);
         } else {
-            uint32_t tail = *(uint32_t*)((char*)self + 0x3c);
-            rem[2] = (uint32_t)((char*)self + 0x30);
+            uint32_t tail = self->mBinHeaders[3];
+            rem[2] = reinterpret_cast<uint32_t>(self->mBinHeaders);
             rem[3] = tail;
-            *(uint32_t*)((char*)self + 0x3c) = (uint32_t)rem;
-            *(uint32_t*)(tail + 8) = (uint32_t)rem;
+            self->mBinHeaders[3] = reinterpret_cast<uint32_t>(rem);
+            *reinterpret_cast<uint32_t*>(tail + 8) = reinterpret_cast<uint32_t>(rem);
         }
     }
     return chunk;
@@ -1542,18 +1670,16 @@ void Big::set_7050e0(int a, int* p)
 }
 
 // @ 0x00705120
-cShaderDataLightingInfo& cShaderDataLightingInfo::operator=(const cShaderDataLightingInfo& s)
+SP::cShaderDataLightingInfo& SP::cShaderDataLightingInfo::operator=(const SP::cShaderDataLightingInfo& s)
 {
     mType = s.mType;
     mNumCoeffs = s.mNumCoeffs;
     mDummy = s.mDummy;
-    f04 = s.f04;
-    f08 = s.f08;
-    f0c = s.f0c;
+    mSunDir = s.mSunDir;
     mCelStrength = s.mCelStrength;
-    mBaseLight = s.mBaseLight;
+    mBaseLight.mV = s.mBaseLight.mV;
     for (int i = 0; i < 25; i++)
-        mCoeffs[i] = s.mCoeffs[i];
+        mCoeffs[i].mV = s.mCoeffs[i].mV;
     return *this;
 }
 
@@ -2310,121 +2436,130 @@ LightCfg::LightCfg()
 // @ 0x007070d0
 void SP::cLightingWorld::UpdateLightPosition(unsigned int id, cSPVector3 const & pos)
 {
-    int iVar7 = (id & 0x7f) * 0xc4;
-    int iVar5 = ((uint32_t)id >> 7) * 4;
-    int iVar6 = *(int*)(*(int*)((char*)this + 0x428) + iVar5);
-    char* entry = (char*)iVar6 + 4 + iVar7;
-    if (entry[0x24] != 0) {
-        int cell = *(int*)(*(int*)(entry + 0x28) + 4) * 0x20;
-        float* p = (float*)(*(int*)((char*)this + 0x5d4) + cell + 0x10);
-        p[0] = pos.x;
-        p[1] = pos.y;
-        p[2] = pos.z;
-        ++*(int*)((char*)this + 0x5fc);
-        *(char*)((char*)this + 0x660) = 1;
+    struct LocalLightSlot {
+        uint32_t mHeader;
+        SP::cLocalLightInfo mInfo;
+    };
+    struct GlobalLightList {
+        cSPVector3 mDummy0;
+        float mDummy1;
+        cSPVector3 mPosition;
+        float mDummy2;
+    };
+    LocalLightSlot** blocks = *reinterpret_cast<LocalLightSlot***>(reinterpret_cast<char*>(this) + 0x428);
+    SP::cLocalLightInfo* info = &blocks[id >> 7][id & 0x7f].mInfo;
+    if (info->mGlobal) {
+        int index = info->mCells.mpBegin[0].mIndex;
+        GlobalLightList* globalLights = *reinterpret_cast<GlobalLightList**>(reinterpret_cast<char*>(this) + 0x5d4);
+        globalLights[index].mPosition = pos;
+        ++*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5fc);
+        *reinterpret_cast<bool*>(reinterpret_cast<char*>(this) + 0x660) = true;
     }
-    int* p20 = *(int**)(entry + 0x20);
-    if (p20) {
-        if (*(int*)(*(int*)((char*)this + 0x428) + 0x20) == 0) {
-            *(int*)(entry + 0x20) = 0;
+    if (info->mDecal) {
+        EA::Swarm::cIDecalManager* decalMgr = *reinterpret_cast<EA::Swarm::cIDecalManager**>(reinterpret_cast<char*>(this) + 0x448);
+        if (!decalMgr) {
+            info->mDecal = 0;
         } else {
-            p20[1] = *(int*)&pos.x;
-            p20[2] = *(int*)&pos.y;
-            *(uint16_t*)p20 |= 4;
-            ++*(uint16_t*)((char*)p20 + 2);
-            p20[3] = *(int*)&pos.z;
-            void* mgr = *(void**)((char*)this + 0x448);
-            ((void(__thiscall*)(void*, int*))(*(void***)mgr)[5])(mgr, p20);
+            struct DecalData {
+                uint16_t mFlags;
+                uint16_t mVersion;
+                cSPVector3 mPos;
+            };
+            DecalData* decal = reinterpret_cast<DecalData*>(info->mDecal);
+            decal->mPos = pos;
+            decal->mFlags |= 4;
+            ++decal->mVersion;
+            reinterpret_cast<void(__thiscall*)(void*, void*)>((*reinterpret_cast<void***>(decalMgr))[5])(decalMgr, decal);
         }
     }
-    float* out = (float*)(*(int*)(*(int*)((char*)this + 0x428) + iVar5) + 0x14 + iVar7);
-    out[0] = pos.x;
-    out[1] = pos.y;
-    out[2] = pos.z;
+    info->mPosition = pos;
 }
 
 // @ 0x00707270
 void cLightingWorld::RemoveLightFromList(uint32_t id, int index, int* list)
 {
-    int iVar3 = *(int*)((char*)this + 0x428);
-    char* entry = (char*)(*(int*)(iVar3 + ((uint32_t)id >> 7) * 4) + 4 + (id & 0x7f) * 0xc4);
-    uint32_t uVar4 = *(uint32_t*)(list[6] - 4);
-    if (uVar4 != id) {
-        int* piVar1 = (int*)(*(int*)(entry + 0x28) + index * 8);
-        int iVar5 = *piVar1;
-        int iVar6 = piVar1[1];
-        char* other = (char*)(*(int*)(iVar3 + (uVar4 >> 7) * 4) + 4 + (uVar4 & 0x7f) * 0xc4);
-        int count = (*(int*)(other + 0x2c) - *(int*)(other + 0x28)) >> 3;
+    struct LocalLightSlot {
+        uint32_t mHeader;
+        SP::cLocalLightInfo mInfo;
+    };
+    LocalLightSlot** blocks = *reinterpret_cast<LocalLightSlot***>(reinterpret_cast<char*>(this) + 0x428);
+    SP::cLocalLightInfo* entry = &blocks[id >> 7][id & 0x7f].mInfo;
+    uint32_t lastId = *reinterpret_cast<uint32_t*>(list[6] - 4);
+    if (lastId != id) {
+        SP::cLocalLightInfo::cCellInfo* cellInfo = &entry->mCells.mpBegin[index];
+        int cellId = cellInfo->mCellID;
+        int cellIndex = cellInfo->mIndex;
+        SP::cLocalLightInfo* other = &blocks[lastId >> 7][lastId & 0x7f].mInfo;
+        int count = static_cast<int>(other->mCells.mpEnd - other->mCells.mpBegin);
         for (int i = 0; i < count; ++i) {
-            if (*(int*)(*(int*)(other + 0x28) + i * 8) == iVar5)
-                *(int*)(*(int*)(other + 0x28) + i * 8 + 4) = iVar6;
+            if (other->mCells.mpBegin[i].mCellID == cellId)
+                other->mCells.mpBegin[i].mIndex = cellIndex;
         }
-        int* dst = (int*)(*(int*)(list[0]) + iVar6 * 0x20);
-        int* src = (int*)(list[1] - 0x20);
-        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = src[3];
-        dst[4] = src[4]; dst[5] = src[5]; dst[6] = src[6]; dst[7] = src[7];
-        *(int*)(list[5] + iVar6 * 4) = *(int*)(list[6] - 4);
+        int* dst = reinterpret_cast<int*>(list[0] + cellIndex * 0x20);
+        int* src = reinterpret_cast<int*>(list[1] - 0x20);
+        for (int k = 0; k < 8; ++k)
+            dst[k] = src[k];
+        *reinterpret_cast<int*>(list[5] + cellIndex * 4) = *reinterpret_cast<int*>(list[6] - 4);
     }
     list[1] -= 0x20;
     list[6] -= 4;
     ++list[10];
-    *(int*)(*(int*)(entry + 0x28) + index * 8) = -1;
-    *(int*)(*(int*)(entry + 0x28) + index * 8 + 4) = -1;
+    entry->mCells.mpBegin[index].mCellID = -1;
+    entry->mCells.mpBegin[index].mIndex = -1;
 }
 
 // @ 0x00707370
 void cLightingWorld::UpdateLocalLightSample(int* info)
 {
-    float* pfVar1 = (float*)(*(int*)(*(int*)((char*)this + 0x608) + ((uint32_t)info[9] >> 7) * 4)
-                             + 0x10 + (info[9] & 0x7f) * 0x1e0);
-    float* pSrc;
-    if (info[10] < 0)
-        pSrc = (float*)((char*)this + 0x260);
-    else
-        pSrc = (float*)(*(int*)(*(int*)((char*)this + 0x594) + ((uint32_t)info[10] >> 7) * 4)
-                        + 0x10 + (info[10] & 0x7f) * 0x1f0);
+    char** localCacheBlocks = *reinterpret_cast<char***>(reinterpret_cast<char*>(this) + 0x608);
+    float* sampleData = reinterpret_cast<float*>(localCacheBlocks[static_cast<uint32_t>(info[9]) >> 7] + 0x10 + (info[9] & 0x7f) * 0x1e0);
+    float* srcData;
+    if (info[10] < 0) {
+        srcData = reinterpret_cast<float*>(reinterpret_cast<char*>(this) + 0x260);
+    } else {
+        char** envCacheBlocks = *reinterpret_cast<char***>(reinterpret_cast<char*>(this) + 0x594);
+        srcData = reinterpret_cast<float*>(envCacheBlocks[static_cast<uint32_t>(info[10]) >> 7] + 0x10 + (info[10] & 0x7f) * 0x1f0);
+    }
     for (int k = 0; k < 0x70; ++k)
-        pfVar1[k] = pSrc[k];
-    *((uint8_t*)pfVar1 + 1) = *(uint8_t*)((char*)this + 0x38);
-    float fVar7;
-    if (*(char*)((char*)this + 0x424) != 0)
-        fVar7 = pfVar1[0xb];
-    else
-        fVar7 = 1.0f;
-    fVar7 = *(float*)&info[7] * fVar7;
-    if (0.0f < fVar7) {
-        int uVar3 = *(int*)((char*)this + 0x5d4);
-        if (uVar3 != *(int*)((char*)this + 0x5d8)) {
-            Vector4 val;
-            val.f[0] = *(float*)&info[3];
-            val.f[1] = *(float*)&info[4];
-            val.f[2] = *(float*)&info[5];
-            val.f[3] = fVar7;
-            AddSphereLighting((Vector4*)(pfVar1 + 3), (void*)uVar3,
-                              (*(int*)((char*)this + 0x5d8) - uVar3) >> 5, val);
+        sampleData[k] = srcData[k];
+    reinterpret_cast<uint8_t*>(sampleData)[1] = *reinterpret_cast<uint8_t*>(reinterpret_cast<char*>(this) + 0x38);
+    float radiusScale = *reinterpret_cast<char*>(reinterpret_cast<char*>(this) + 0x424) != 0 ? sampleData[0xb] : 1.0f;
+    float radius = *reinterpret_cast<float*>(&info[7]) * radiusScale;
+    if (0.0f < radius) {
+        int globalBegin = *reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5d4);
+        int globalEnd = *reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5d8);
+        if (globalBegin != globalEnd) {
+            Vector4 spherePos;
+            spherePos.f[0] = *reinterpret_cast<float*>(&info[3]);
+            spherePos.f[1] = *reinterpret_cast<float*>(&info[4]);
+            spherePos.f[2] = *reinterpret_cast<float*>(&info[5]);
+            spherePos.f[3] = radius;
+            AddSphereLighting(reinterpret_cast<Vector4*>(sampleData + 3), reinterpret_cast<void*>(globalBegin),
+                              (globalEnd - globalBegin) >> 5, spherePos);
         }
-        int li = info[8];
-        if (li >= 0) {
-            int* piVar2 = (int*)(*(int*)(*(int*)((char*)this + 0x63c) + ((uint32_t)li >> 7) * 4)
-                                 + 4 + (li & 0x7f) * 0x38);
-            int base = piVar2[0];
-            Vector4 val;
-            val.f[0] = *(float*)&info[3];
-            val.f[1] = *(float*)&info[4];
-            val.f[2] = *(float*)&info[5];
-            val.f[3] = fVar7;
-            AddSphereLighting((Vector4*)(pfVar1 + 3), (void*)base, (piVar2[1] - base) >> 5, val);
+        int cellIdx = info[8];
+        if (cellIdx >= 0) {
+            char** cellBlocks = *reinterpret_cast<char***>(reinterpret_cast<char*>(this) + 0x63c);
+            int* cellRange = reinterpret_cast<int*>(cellBlocks[static_cast<uint32_t>(cellIdx) >> 7] + 4 + (cellIdx & 0x7f) * 0x38);
+            int cellBegin = cellRange[0];
+            Vector4 spherePos;
+            spherePos.f[0] = *reinterpret_cast<float*>(&info[3]);
+            spherePos.f[1] = *reinterpret_cast<float*>(&info[4]);
+            spherePos.f[2] = *reinterpret_cast<float*>(&info[5]);
+            spherePos.f[3] = radius;
+            AddSphereLighting(reinterpret_cast<Vector4*>(sampleData + 3), reinterpret_cast<void*>(cellBegin),
+                              (cellRange[1] - cellBegin) >> 5, spherePos);
         }
     }
-    *info = (int)pfVar1;
+    *info = reinterpret_cast<int>(sampleData);
 }
 
 // @ 0x007074e0
-void cLightingWorld::CreateEnvLightSample(EnvEntry* pEntry, const cSPVector3_s0070_70d0* pPos, uint32_t celStrength)
+void cLightingWorld::CreateEnvLightSample(EnvEntry* pEntry, const cSPVector3* pPos, uint32_t celStrength)
 {
     pEntry->mPosition = *pPos;
-    pEntry->mShaderData = *(cShaderDataLightingInfo_s0070_70d0*)((char*)this + 0x260);
-    pEntry->mPad1cc = 0;
+    pEntry->mShaderData = *reinterpret_cast<SP::cShaderDataLightingInfo*>(reinterpret_cast<char*>(this) + 0x260);
+    pEntry->mRefCount = 0;
     pEntry->mCelStrength = celStrength;
     UpdateEnvLightSample(pEntry);
 }
@@ -2798,76 +2933,86 @@ void* CopyConstructRange(void* first, void* last, void* dst)
 // @ 0x007085a0
 void cLightingWorld_s0070_8100::RemoveLight(uint32_t id)
 {
-    int iVar7 = (id & 0x7f) * 0xc4;
-    int iVar1 = *(int*)(*(int*)((char*)this + 0x428) + ((uint32_t)id >> 7) * 4);
-    char* entry = (char*)iVar1 + iVar7 + 4;
-    if (*(char*)(iVar1 + 0x28 + iVar7) != 0) {
-        char* cells = (char*)this + 0x5d4;
-        RemoveLightFromList(id, 0, (int*)cells);
-        if (*(int*)cells == *(int*)((char*)this + 0x5d8)) {
-            char* head = (char*)this + 0x600;
-            void* node = *(void**)((char*)this + 0x600);
-            void* end = *(void**)head ? (void*)(*(int*)((char*)this + 0x600) - 4) : 0;
-            void* tail = *(void**)head ? (void*)(head - 4) : 0;
-            (void)tail;
-            void* last = *(void**)((char*)this + 0x600);
-            void* stop = last ? (void*)(*(int*)((char*)this + 0x600) - 4) : 0;
-            while (node != stop) {
-                char* e = (char*)node;
-                int cacheId = *(int*)(e + 0x28);
-                if (cacheId >= 0)
-                    *(void**)e = (void*)(*(int*)(*(int*)((char*)this + 0x594) + ((uint32_t)cacheId >> 7) * 4)
-                                         + 0x10 + (cacheId & 0x7f) * 0x1f0);
-                else
-                    *(void**)e = (char*)this + 0x260;
-                ((SlotVec28*)((char*)this + 0x608))->ReleaseDestroy(*(uint32_t*)(e + 0x24));
-                *(int*)(e + 0x24) = -1;
-                int* nx = *(int**)(e + 4);
-                node = nx ? (void*)(nx - 1) : 0;
-                if (node == end)
-                    break;
+    struct LocalLightSlot {
+        uint32_t mHeader;
+        SP::cLocalLightInfo mInfo;
+    };
+    struct GlobalLightSampleNode {
+        void* mShaderData;
+        GlobalLightSampleNode* mNext;
+        GlobalLightSampleNode* mPrev;
+        char mData[0x18];
+        int mLocalCacheIdx;
+        int mEnvCacheIdx;
+    };
+    LocalLightSlot** blocks = *reinterpret_cast<LocalLightSlot***>(reinterpret_cast<char*>(this) + 0x428);
+    SP::cLocalLightInfo* entry = &blocks[id >> 7][id & 0x7f].mInfo;
+    if (entry->mGlobal) {
+        int* globalList = reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5d4);
+        RemoveLightFromList(id, 0, globalList);
+        if (globalList[0] == globalList[1]) {
+            void** head = reinterpret_cast<void**>(reinterpret_cast<char*>(this) + 0x600);
+            GlobalLightSampleNode* node = *head ? reinterpret_cast<GlobalLightSampleNode*>(static_cast<char*>(*head) - 4) : 0;
+            GlobalLightSampleNode* end = reinterpret_cast<GlobalLightSampleNode*>(reinterpret_cast<char*>(head) - 4);
+            while (node != end) {
+                if (node->mEnvCacheIdx >= 0) {
+                    char** envBlocks = *reinterpret_cast<char***>(reinterpret_cast<char*>(this) + 0x594);
+                    node->mShaderData = envBlocks[static_cast<uint32_t>(node->mEnvCacheIdx) >> 7]
+                                        + 0x10 + (node->mEnvCacheIdx & 0x7f) * 0x1f0;
+                } else {
+                    node->mShaderData = reinterpret_cast<char*>(this) + 0x260;
+                }
+                reinterpret_cast<SlotVec28*>(reinterpret_cast<char*>(this) + 0x608)->ReleaseDestroy(
+                    static_cast<uint32_t>(node->mLocalCacheIdx));
+                node->mLocalCacheIdx = -1;
+                node = node->mNext ? reinterpret_cast<GlobalLightSampleNode*>(reinterpret_cast<char*>(node->mNext) - 4) : 0;
             }
-            *(char*)((char*)this + 0x660) = 1;
+            *reinterpret_cast<bool*>(reinterpret_cast<char*>(this) + 0x660) = true;
         }
     }
-    --*(int*)((char*)this + 0x5d0);
-    int* mgr = *(int**)((char*)this + 0x448);
-    if (mgr) {
-        int v = *(int*)(entry + 0x20);
-        if (v)
-            ((void(__thiscall*)(void*, int))(*(void***)mgr)[6])(mgr, v);
+    --*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5d0);
+    EA::Swarm::cIDecalManager* decalMgr = *reinterpret_cast<EA::Swarm::cIDecalManager**>(reinterpret_cast<char*>(this) + 0x448);
+    if (decalMgr && entry->mDecal) {
+        reinterpret_cast<void(__thiscall*)(void*, void*)>((*reinterpret_cast<void***>(decalMgr))[6])(decalMgr, entry->mDecal);
     }
-    ((SlotVecC4*)((char*)this + 0x428))->DestroyEntry(id);
+    reinterpret_cast<SlotVecC4*>(reinterpret_cast<char*>(this) + 0x428)->DestroyEntry(id);
 }
 
 // @ 0x00708710
-void cLightingWorld_s0070_8100::DestroyLightingInfo(void* e)
+void cLightingWorld_s0070_8100::DestroyLightingInfo(void* infoPtr)
 {
-    if (e == (char*)this + 0x420)
+    if (infoPtr == reinterpret_cast<char*>(this) + 0x420)
         return;
-    if (*(int*)((char*)e + 0x28) >= 0)
-        ReleaseLocalCache(e);
-    if (*(int*)((char*)e + 0x24) >= 0) {
-        ((SlotVec28*)((char*)this + 0x608))->ReleaseDestroy(*(uint32_t*)((char*)e + 0x24));
-        *(int*)((char*)e + 0x24) = -1;
+    struct LightingInfoNode {
+        void* mShaderData;
+        LightingInfoNode* mNext;
+        LightingInfoNode* mPrev;
+        char mData[0x14];
+        int mReserved20;
+        int mLocalCacheIdx;
+        int mEnvCacheIdx;
+    };
+    LightingInfoNode* node = static_cast<LightingInfoNode*>(infoPtr);
+    if (node->mEnvCacheIdx >= 0)
+        ReleaseLocalCache(node);
+    if (node->mLocalCacheIdx >= 0) {
+        reinterpret_cast<SlotVec28*>(reinterpret_cast<char*>(this) + 0x608)->ReleaseDestroy(
+            static_cast<uint32_t>(node->mLocalCacheIdx));
+        node->mLocalCacheIdx = -1;
     }
-    *(int*)((char*)e + 0x20) = -1;
-    int* next = *(int**)((char*)e + 8);
-    int prev = *(int*)((char*)e + 4);
-    *next = prev;
-    *(int**)(prev + 4) = next;
-    *(int*)((char*)e + 4) = 0;
-    *(int*)((char*)e + 8) = 0;
-    LightFreeVec* freeList = (LightFreeVec*)((char*)this + 0x478);
-    void** p = freeList->mpEnd;
-    if (p < freeList->mpCapacity) {
-        freeList->mpEnd = p + 1;
-        if (p) {
-            *p = e;
-            return;
-        }
+    node->mReserved20 = -1;
+    node->mPrev->mNext = node->mNext;
+    node->mNext->mPrev = node->mPrev;
+    node->mNext = 0;
+    node->mPrev = 0;
+    LightFreeVec* freeList = reinterpret_cast<LightFreeVec*>(reinterpret_cast<char*>(this) + 0x478);
+    void** end = freeList->mpEnd;
+    if (end < freeList->mpCapacity) {
+        freeList->mpEnd = end + 1;
+        if (end)
+            *end = node;
     } else {
-        freeList->DoInsertValue(p, e);
+        freeList->DoInsertValue(end, node);
     }
 }
 
@@ -3367,41 +3512,38 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
         mDirty = false;
     }
 
-    if (mEnvIdx < 0) {
-        if (mEnvRescan) {
-            if (mEnvCache.mFirst != 0x3fffffff)
-                mEnvIdx = mEnvCache.mFirst;
-            mEnvRescan = false;
-        }
-        if (mEnvIdx < 0)
-            goto localPass;
+    if (mEnvIdx < 0 && mEnvRescan) {
+        if (mEnvCache.mFirst != 0x3fffffff)
+            mEnvIdx = mEnvCache.mFirst;
+        mEnvRescan = false;
     }
-    if (mEffect.mp)
-        mEffect.mp->Lock();
-    {
-        int limit = mEnvCache.Capacity();
-        int budget = mBudget;
-        if (mEnvIdx < limit) {
-            while (mEnvIdx < limit && budget > 0) {
-                if ((unsigned)mEnvIdx < (unsigned)mEnvCache.Capacity()) {
-                    if (!Bit(*(unsigned*)mEnvCache.Entry(mEnvIdx), 31)) {
-                        UpdateEnvLightSample(mEnvCache.Entry(mEnvIdx) + 0x10);
-                        budget--;
+    if (mEnvIdx >= 0) {
+        if (mEffect.mp)
+            mEffect.mp->Lock();
+        {
+            int limit = mEnvCache.Capacity();
+            int budget = mBudget;
+            if (mEnvIdx < limit) {
+                while (mEnvIdx < limit && budget > 0) {
+                    if ((unsigned)mEnvIdx < (unsigned)mEnvCache.Capacity()) {
+                        if (!Bit(*(unsigned*)mEnvCache.Entry(mEnvIdx), 31)) {
+                            UpdateEnvLightSample(mEnvCache.Entry(mEnvIdx) + 0x10);
+                            budget--;
+                        }
                     }
+                    mEnvIdx++;
                 }
-                mEnvIdx++;
+            }
+            if (mEnvIdx >= limit) {
+                mEnvIdx = -1;
+                if (mLocalCount > 0)
+                    mLocalRescan = true;
             }
         }
-        if (mEnvIdx >= limit) {
-            mEnvIdx = -1;
-            if (mLocalCount > 0)
-                mLocalRescan = true;
-        }
+        if (mEffect.mp)
+            mEffect.mp->Unlock();
     }
-    if (mEffect.mp)
-        mEffect.mp->Unlock();
 
-localPass:
     if (mLocalIdx < 0 && mLocalRescan) {
         if (mLocalCache.mFirst != 0x3fffffff)
             mLocalIdx = mLocalCache.mFirst;
@@ -3453,63 +3595,59 @@ void SP::cLightingManager::RemoveLightingWorld(unsigned int key)
 }
 
 // @ 0x0070aed0
-void SP::cLightingManager_s0070_aed0::FillLightingStateFromConfig(cPropertyList_s0070_aed0* props, cLightingConfig_s0070_aed0* config)
+void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cPropertyList* props, cRetailLightingConfig* config)
 {
-    EA::Variant_s0070_aed0* prop;
-    Vector4_s0070_aed0 coeffs[49];
+    EA::Variant* prop;
+    SseVec4 coeffs[49];
 
-    *config = SP::cLightingConfig_s0070_aed0();
+    *config = SP::cRetailLightingConfig();
     config->mpPropList = props;
 
     if (props) {
-        EA::Variant_s0070_aed0* camProp;
-        if (props->GetProperty(0x100eac6, &camProp) && camProp->mTypeId == 1)
-            config->mbCameraSpaceLighting = camProp->GetBool();
+        EA::Variant* camProp;
+        if (props->GetProperty(0x100eac6, const_cast<const EA::Variant**>(&camProp)) && camProp->mTypeId == 1)
+            config->mbCameraSpaceLighting = *static_cast<const bool*>(VariantStorage(camProp));
     }
 
     // skylight colour and strength
-    if (props->GetProperty(0x100eab6, &prop)) {
+    if (props->GetProperty(0x100eab6, const_cast<const EA::Variant**>(&prop))) {
         config->mSkylight = AsColorRGB(prop);
-        if (props->GetProperty(0x100eab7, &prop)) {
+        if (props->GetProperty(0x100eab7, const_cast<const EA::Variant**>(&prop))) {
             float s = AsFloat(prop);
-            float r = config->mSkylight.r * s;
-            float g = config->mSkylight.g * s;
-            float b = config->mSkylight.b * s;
-            config->mSkylight.r = r;
-            config->mSkylight.g = g;
-            config->mSkylight.b = b;
+            config->mSkylight.x *= s;
+            config->mSkylight.y *= s;
+            config->mSkylight.z *= s;
         }
         config->mFlags.set(4);
     }
 
     // point light
-    if (props->GetProperty(0x100eac7, &prop)) {
+    if (props->GetProperty(0x100eac7, const_cast<const EA::Variant**>(&prop))) {
         config->mFlags.set(5);
         config->mPointLightPos = AsVector3(prop);
     }
-    if (props->GetProperty(0x100eac8, &prop)) {
-        const Vector3& c = AsVector3(prop);
-        float r = c.x, g = c.y, b = c.z;
-        config->mPointLightColor.r = r;
-        config->mPointLightColor.g = g;
-        config->mPointLightColor.b = b;
+    if (props->GetProperty(0x100eac8, const_cast<const EA::Variant**>(&prop))) {
+        const cSPVector3& c = AsVector3(prop);
+        config->mPointLightColor.x = c.x;
+        config->mPointLightColor.y = c.y;
+        config->mPointLightColor.z = c.z;
     }
-    if (props->GetProperty(0x100eac9, &prop))
+    if (props->GetProperty(0x100eac9, const_cast<const EA::Variant**>(&prop)))
         config->mPointLightStrength = AsFloat(prop);
-    if (props->GetProperty(0x100eaca, &prop))
+    if (props->GetProperty(0x100eaca, const_cast<const EA::Variant**>(&prop)))
         config->mPointLightRadius = AsFloat(prop);
 
     // directional lights: (dir, colour, strength) keys per light
-    SP::cLight_s0070_aed0* light = config->mLights;
+    SP::cLight* light = config->mLights;
     uint32_t i = 0;
-    for (uint32_t key = 0x100eab9; (int)key < 0x100eac5; key += 3) {
-        if (props->GetProperty(key - 1, &prop)) {
+    for (uint32_t key = 0x100eab9; static_cast<int>(key) < 0x100eac5; key += 3) {
+        if (props->GetProperty(key - 1, const_cast<const EA::Variant**>(&prop))) {
             config->mFlags.set(i);
             light->mDir = Normalize(AsVector3(prop));
         }
-        if (props->GetProperty(key, &prop))
+        if (props->GetProperty(key, const_cast<const EA::Variant**>(&prop)))
             light->mColor = AsColorRGB(prop);
-        if (props->GetProperty(key + 1, &prop))
+        if (props->GetProperty(key + 1, const_cast<const EA::Variant**>(&prop)))
             light->mStrength = AsFloat(prop);
         ++i;
         ++light;
@@ -3517,22 +3655,22 @@ void SP::cLightingManager_s0070_aed0::FillLightingStateFromConfig(cPropertyList_
 
     // explicit SH coefficients
     int count;
-    ColorRGB* shColors;
+    cSPColorRGB* shColors;
     if (SP::GetPropertyArrayColorRGB(props, 0x100eac5, &count, &shColors)) {
         memset(coeffs, 0, sizeof(coeffs));
         int n = eastl::min(count, mNumSHCoeffs);
         for (int j = 0; j < n; ++j)
-            coeffs[j] = Vector4_s0070_aed0(shColors[j].r, shColors[j].g, shColors[j].b, 1.0f);
+            coeffs[j] = SseVec4(shColors[j].x, shColors[j].y, shColors[j].z, 1.0f);
         SP::RemoveNormalizationConstants(mNumSHBands, coeffs);
         AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x56784b9);
     }
 
     // hemisphere environment map
-    if (props->GetProperty(0x100eacb, &prop)) {
-        const EA::ResourceMan::Key_s0070_aed0& srcKey = AsKey(prop);
-        EA::ResourceMan::Key_s0070_aed0 key = srcKey;
+    if (props->GetProperty(0x100eacb, const_cast<const EA::Variant**>(&prop))) {
+        const EA::ResourceMan::Key& srcKey = AsKey(prop);
+        EA::ResourceMan::Key key = srcKey;
         key.mType = 0x3e421ed;
-        EA::AutoRefCount_s0070_aed0<EA::ResourceMan::IResource> res;
+        RefPtr<EA::ResourceMan::IResource> res;
         if (EA::ResourceMan::GetManager()->GetResource(srcKey, res.AsPPTypeParam(), 0, 0, 0, &key) ||
             EA::ResourceMan::GetManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
             SP::FindSHCoeffsFromHemiEnvMap(res.get(), mNumSHCoeffs, coeffs);
@@ -3541,10 +3679,10 @@ void SP::cLightingManager_s0070_aed0::FillLightingStateFromConfig(cPropertyList_
     }
 
     // HDR cube map
-    if (props->GetProperty(0x477d61d, &prop)) {
-        const EA::ResourceMan::Key_s0070_aed0& srcKey = AsKey(prop);
-        EA::AutoRefCount_s0070_aed0<EA::ResourceMan::IResource> res;
-        EA::ResourceMan::Key_s0070_aed0 key = srcKey;
+    if (props->GetProperty(0x477d61d, const_cast<const EA::Variant**>(&prop))) {
+        const EA::ResourceMan::Key& srcKey = AsKey(prop);
+        RefPtr<EA::ResourceMan::IResource> res;
+        EA::ResourceMan::Key key = srcKey;
         key.mType = 0x3e421ef;
         if (EA::ResourceMan::GetManager()->GetResource(srcKey, res.AsPPTypeParam(), 0, 0, 0, &key) ||
             EA::ResourceMan::GetManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
@@ -3556,18 +3694,18 @@ void SP::cLightingManager_s0070_aed0::FillLightingStateFromConfig(cPropertyList_
     }
 
     // atmosphere phases
-    if (props->GetProperty(0x100eacd, &prop) && prop->mTypeId == 0x33 && (prop->mFlags & 0x10)) {
+    if (props->GetProperty(0x100eacd, const_cast<const EA::Variant**>(&prop)) && prop->mTypeId == 0x33 && (prop->mFlags & 0x10)) {
         float zh[31];
-        int n = prop->GetCount();
-        SP::CalcAtmosphereZH(n, (const PlainVector4*)prop->GetStorage(), mNumSHBands, zh);
-        float k = (float)(1.0 / sqrt(3.0));
-        Vector3 dir(k, k, k);
+        int n = VariantCount(prop);
+        SP::CalcAtmosphereZH(n, static_cast<const cSPVector4*>(VariantStorage(prop)), mNumSHBands, zh);
+        float k = static_cast<float>(1.0 / sqrt(3.0));
+        cSPVector3 dir = MakeVec3(k, k, k);
         SP::RotateZHToSH(dir, mNumSHBands, zh, coeffs);
         AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x56784e9);
     }
 
     // hemisphere colours (upper, optional lower)
-    Vector3* hemi;
+    cSPVector3* hemi;
     if (SP::GetPropertyArrayVector3(props, 0x566caea, &count, &hemi) && count > 0) {
         float zh[7];
         SP::GetHemisphereZH(zh);
@@ -3575,7 +3713,7 @@ void SP::cLightingManager_s0070_aed0::FillLightingStateFromConfig(cPropertyList_
         int j;
         for (j = 0; j < mNumSHBands; ++j) {
             float c = zh[j];
-            *(Vector3*)&coeffs[(j + 1) * j] += hemi[0] * c;
+            AddVec3(*reinterpret_cast<cSPVector3*>(&coeffs[(j + 1) * j]), ScaleVec3(hemi[0], c));
         }
         for (j = 0; j < mNumSHBands; ++j) {
             if (j & 1) zh[j] = -zh[j];
@@ -3583,12 +3721,12 @@ void SP::cLightingManager_s0070_aed0::FillLightingStateFromConfig(cPropertyList_
         if (count == 1) {
             for (j = 0; j < mNumSHBands; ++j) {
                 float c = zh[j];
-                *(Vector3*)&coeffs[(j + 1) * j] += Vector3(c, c, c);
+                AddVec3(*reinterpret_cast<cSPVector3*>(&coeffs[(j + 1) * j]), MakeVec3(c, c, c));
             }
         } else {
             for (j = 0; j < mNumSHBands; ++j) {
                 float c = zh[j];
-                float* d = (float*)&coeffs[(j + 1) * j];
+                float* d = reinterpret_cast<float*>(&coeffs[(j + 1) * j]);
                 d[0] += c * hemi[1].x;
                 d[1] += hemi[1].y * c;
                 d[2] += hemi[1].z * c;
@@ -3598,19 +3736,16 @@ void SP::cLightingManager_s0070_aed0::FillLightingStateFromConfig(cPropertyList_
     }
 
     // cone lights: pairs of (colour.rgb + intensity, direction + cos angle)
-    PlainVector4* cones;
+    cSPVector4* cones;
     if (SP::GetPropertyArrayVector4(props, 0x566cae9, &count, &cones)) {
         count &= ~1;
         memset(coeffs, 0, sizeof(coeffs));
-        Vector4_s0070_aed0 zero(0.0f, 0.0f, 0.0f, 0.0f);
+        SseVec4 zero(0.0f, 0.0f, 0.0f, 0.0f);
         for (int j = 0; j < count; j += 2) {
-            Vector4_s0070_aed0 tmp(cones[j].x, cones[j].y, cones[j].z, cones[j].w);
-            ((float*)&tmp)[3] = ((float*)&zero)[0];
-            Vector4_s0070_aed0 color = tmp;
-            Vector3 dir;
-            dir.x = cones[j + 1].x;
-            dir.y = cones[j + 1].y;
-            dir.z = cones[j + 1].z;
+            SseVec4 tmp(cones[j].x, cones[j].y, cones[j].z, cones[j].w);
+            tmp.w = zero.x;
+            SseVec4 color = tmp;
+            cSPVector3 dir = MakeVec3(cones[j + 1].x, cones[j + 1].y, cones[j + 1].z);
             float intensity = cones[j].w;
             float zh[7];
             SP::GetConeZH(cones[j + 1].w, zh);
@@ -3621,13 +3756,13 @@ void SP::cLightingManager_s0070_aed0::FillLightingStateFromConfig(cPropertyList_
 
     // ground bounce
     if (!config->mSHCoeffs.empty()) {
-        ColorRGB diffuse;
+        cSPColorRGB diffuse;
         if (SP::GetPropertyAsColorRGB(props, 0x100eace, &diffuse)) {
-            ColorRGB specular = kColorWhite;
+            cSPColorRGB specular = kColorWhite;
             SP::GetPropertyAsColorRGB(props, 0x100eacf, &specular);
             SP::AddGroundBounce(mNumSHBands, config->mSHCoeffs.mpBegin,
-                            Vector4_s0070_aed0(diffuse.r, diffuse.g, diffuse.b, 1.0f),
-                            Vector4_s0070_aed0(specular.r, specular.g, specular.b, 1.0f));
+                            SseVec4(diffuse.x, diffuse.y, diffuse.z, 1.0f),
+                            SseVec4(specular.x, specular.y, specular.z, 1.0f));
         }
     }
     if (!config->mSHCoeffs.empty())
@@ -3638,36 +3773,36 @@ void SP::cLightingManager_s0070_aed0::FillLightingStateFromConfig(cPropertyList_
     GetFloatProperty(props, 0x64dab03, &angle);
     config->mBounceDiffCos = cosf(angle * 0.017453292f);
     GetFloatProperty(props, 0x696cb45, &config->mBounceSpec);
-    GetFloatProperty(props, 0x2478eda, &config->field_DC);
-    GetFloatProperty(props, 0x2478edb, &config->field_E0);
+    GetFloatProperty(props, 0x2478eda, &config->mAtmDensity);
+    GetFloatProperty(props, 0x2478edb, &config->mAtmPower);
     SP::GetPropertyAsVector4(props, 0x2478edc, &config->mColourPhaseAdd[0]);
     SP::GetPropertyAsVector4(props, 0x2478edd, &config->mColourPhaseAdd[1]);
     SP::GetPropertyAsVector4(props, 0x2478ede, &config->mColourPhaseAdd[2]);
     GetFloatProperty(props, 0x2478edf, &config->mSunStart);
     {
-        EA::Variant_s0070_aed0* p;
-        if (props->GetProperty(0x2478ee0, &p) && p->mTypeId == 0xd)
-            config->mSunInvRange = 1.0f / (*(float*)p->GetStorage() + 1e-6f);
+        EA::Variant* p;
+        if (props->GetProperty(0x2478ee0, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
+            config->mSunInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + 1e-6f);
     }
     GetFloatProperty(props, 0x2478ee1, &config->mNightStart);
     {
-        EA::Variant_s0070_aed0* p;
-        if (props->GetProperty(0x2478ee2, &p) && p->mTypeId == 0xd)
-            config->mNightInvRange = 1.0f / (*(float*)p->GetStorage() + 1e-6f);
+        EA::Variant* p;
+        if (props->GetProperty(0x2478ee2, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
+            config->mNightInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + 1e-6f);
     }
-    SP::GetPropertyAsVector2(props, 0x49b94d5, &config->field_124);
+    SP::GetPropertyAsVector2(props, 0x49b94d5, &config->mCelThreshold);
     SP::GetPropertyAsVector2(props, 0x49b94d6, &config->mCelRange);
     {
-        EA::Variant_s0070_aed0* p;
-        if (props->GetProperty(0x4adacd8, &p) && p->mTypeId == 1)
-            config->mTerrainLightEnabled = *(bool*)p->GetStorage();
+        EA::Variant* p;
+        if (props->GetProperty(0x4adacd8, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 1)
+            config->mTerrainLightEnabled = *static_cast<const bool*>(VariantStorage(p));
     }
     GetFloatProperty(props, 0x4adacd9, &config->mTerrainLightStrength);
     GetFloatProperty(props, 0x4adacda, &config->mTerrainLightSize);
     GetFloatProperty(props, 0x4adacdb, &config->mTerrainLightHeightDropoff);
 
     // global SH intensity scale
-    if (props->GetProperty(0x100eac4, &prop)) {
+    if (props->GetProperty(0x100eac4, const_cast<const EA::Variant**>(&prop))) {
         float scale = AsFloat(prop);
         int n = config->mSHCoeffs.size();
         for (int j = 0; j < n; ++j)
@@ -3867,260 +4002,80 @@ void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLig
 // @ 0x0070d2c0
 cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
 {
-    unsigned char* p = _b;
-    unsigned char* q;
-
-    *(void**)(p + 0x00) = (void*)0x0140c760;
-    *(void**)(p + 0x04) = (void*)0x0140c74c;
-    *(int*)(p + 0x08) = 0;
-    *(void**)(p + 0x0c) = debugName;
-    *(int*)(p + 0x10) = 0;
-    *(int*)(p + 0x14) = 0;
-    *(int*)(p + 0x18) = 0;
-    *(float*)(p + 0x1c) = *(const float*)0x013f9c6c;
-    *(float*)(p + 0x20) = *(const float*)0x013f9c6c;
-    *(int*)(p + 0x24) = 0;
-    *(float*)(p + 0x28) = *(const float*)0x013ec4d0;
-    *(float*)(p + 0x2c) = *(const float*)0x013ec4d0;
-    *(float*)(p + 0x30) = *(const float*)0x013f1cac;
-    *(int*)(p + 0x34) = 4;
-    *(int*)(p + 0x38) = 0x10;
-    *(int*)(p + 0x3c) = 0xc8;
-    *(float*)(p + 0x40) = *(const float*)0x01629884;
-    *(float*)(p + 0x44) = *(const float*)0x01629888;
-    *(float*)(p + 0x48) = *(const float*)0x0162988c;
-    *(int*)(p + 0x4c) = 0;
-    *(int*)(p + 0x50) = 0;
-    *(int*)(p + 0x54) = 0;
-    *(int*)(p + 0x60) = 0;
-    *(unsigned short*)(p + 0x64) = 0;
-    *(unsigned short*)(p + 0x66) = 0;
-    *(float*)(p + 0x68) = *(const float*)0x01629858;
-    *(float*)(p + 0x6c) = *(const float*)0x0162985c;
-    *(float*)(p + 0x70) = *(const float*)0x01629860;
-    *(float*)(p + 0x74) = *(const float*)0x01485720;
-    ((HM*)(p + 0x78))->Assign((const void*)0x016299ac);
-    *(unsigned short*)(p + 0x9c) = 0;
-    *(unsigned short*)(p + 0x9e) = 0;
-    *(float*)(p + 0xa0) = *(const float*)0x01629858;
-    *(float*)(p + 0xa4) = *(const float*)0x0162985c;
-    *(float*)(p + 0xa8) = *(const float*)0x01629860;
-    *(float*)(p + 0xac) = *(const float*)0x01485720;
-    ((HM*)(p + 0xb0))->Assign((const void*)0x016299ac);
-    *(float*)(p + 0xd4) = *(const float*)0x01629858;
-    *(float*)(p + 0xd8) = *(const float*)0x0162985c;
-    *(float*)(p + 0xdc) = *(const float*)0x01629860;
-    *(unsigned char*)(p + 0xe0) = 0;
-    *(float*)(p + 0x240) = *(const float*)0x01629858;
-    *(float*)(p + 0x244) = *(const float*)0x0162985c;
-    *(float*)(p + 0x248) = *(const float*)0x01629860;
-    *(int*)(p + 0x24c) = 0;
-    *(int*)(p + 0x250) = 0;
-    *(unsigned char*)(p + 0x260) = 0;
-    *(unsigned char*)(p + 0x261) = 0;
-    *(unsigned short*)(p + 0x262) = 0;
-    *(int*)(p + 0x264) = 0;
-    *(int*)(p + 0x268) = 0;
-    *(int*)(p + 0x26c) = 0;
-    *(int*)(p + 0x270) = 0;
-    *(int*)(p + 0x280) = 0;
-    *(int*)(p + 0x284) = 0;
-    *(int*)(p + 0x288) = 0;
-    *(int*)(p + 0x28c) = 0;
-    *(int*)(p + 0x420) = 0;
-    *(unsigned char*)(p + 0x424) = 0;
-    *(int*)(p + 0x428) = 0;
-    *(int*)(p + 0x42c) = 0;
-    *(int*)(p + 0x430) = 0;
-    *(int*)(p + 0x43c) = 0x7f;
-    *(int*)(p + 0x440) = 0x3fffffff;
-    *(int*)(p + 0x444) = 0x3fffffff;
-    *(int*)(p + 0x448) = 0;
-    q = p + 0x44c;
-    *(int*)(q + 0x00) = 0;
-    *(int*)(q + 0x04) = 0;
-    *(int*)(q + 0x08) = 0;
-    *(int*)(q + 0x0c) = 0;
-    *(int*)(q + 0x10) = 0;
-    *(int*)(q + 0x14) = 0;
-    ((HD3D*)q)->Op(0);
-    *(int*)(q + 0x18) = 0;
-    *(int*)(q + 0x1c) = 0;
-    *(int*)(q + 0x20) = 0;
-    *(int*)(q + 0x24) = 0;
-    q = p + 0x490;
-    *(void**)(p + 0x488) = q;
-    *(void**)(p + 0x47c) = q;
-    *(void**)(p + 0x478) = q;
-    *(void**)(p + 0x480) = q + 0x100;
-    *(unsigned char*)(p + 0x590) = 0;
-    *(int*)(p + 0x594) = 0;
-    *(int*)(p + 0x598) = 0;
-    *(int*)(p + 0x59c) = 0;
-    *(int*)(p + 0x5ac) = 0x3fffffff;
-    *(int*)(p + 0x5b0) = 0x3fffffff;
-    *(int*)(p + 0x5a8) = 0x7f;
-    *(int*)(p + 0x5b4) = 0;
-    *(int*)(p + 0x5b8) = 0;
-    *(int*)(p + 0x5bc) = 0;
-    *(unsigned char*)(p + 0x5cc) = 0;
-    *(int*)(p + 0x5d0) = 0;
-    *(int*)(p + 0x5c8) = -1;
-    *(int*)(p + 0x5d4) = 0;
-    *(int*)(p + 0x5d8) = 0;
-    *(int*)(p + 0x5dc) = 0;
-    *(int*)(p + 0x5e8) = 0;
-    *(int*)(p + 0x5ec) = 0;
-    *(int*)(p + 0x5f0) = 0;
-    *(int*)(p + 0x5fc) = 0;
-    q = p + 0x600;
-    *(void**)(q + 4) = q;
-    *(void**)(q + 0) = q;
-    *(int*)(p + 0x608) = 0;
-    *(int*)(p + 0x60c) = 0;
-    *(int*)(p + 0x610) = 0;
-    *(int*)(p + 0x61c) = 0x7f;
-    *(int*)(p + 0x620) = 0x3fffffff;
-    *(int*)(p + 0x624) = 0x3fffffff;
-    *(int*)(p + 0x628) = 0;
-    *(int*)(p + 0x62c) = 0;
-    *(int*)(p + 0x630) = 0;
-    *(int*)(p + 0x63c) = 0;
-    *(int*)(p + 0x640) = 0;
-    *(int*)(p + 0x644) = 0;
-    *(int*)(p + 0x650) = 0x7f;
-    *(int*)(p + 0x654) = 0x3fffffff;
-    *(int*)(p + 0x658) = 0x3fffffff;
-    *(int*)(p + 0x65c) = -1;
-    *(unsigned char*)(p + 0x660) = 0;
-    *(int*)(p + 0x420) = 0;
-    InitAtmBuffer(p + 0xf0, 0, 0x150);
+    cRetailLightingWorld* self = reinterpret_cast<cRetailLightingWorld*>(this);
+    *reinterpret_cast<void**>(self) = reinterpret_cast<void*>(0x0140c760);
+    *reinterpret_cast<void**>(static_cast<LWRefCountBase*>(self)) = reinterpret_cast<void*>(0x0140c74c);
+    self->mRefCount = 0;
+    self->mDebugName = debugName;
+    self->mLightingState = 0;
+    self->mLightingStateID = 0;
+    self->mManager = 0;
+    self->mField1c = *reinterpret_cast<const float*>(0x013f9c6c);
+    self->mField20 = *reinterpret_cast<const float*>(0x013f9c6c);
+    self->mField24 = 0;
+    self->mField28 = *reinterpret_cast<const float*>(0x013ec4d0);
+    self->mField2c = *reinterpret_cast<const float*>(0x013ec4d0);
+    self->mField30 = *reinterpret_cast<const float*>(0x013f1cac);
+    self->mNumSHBands = 4;
+    self->mNumSHCoeffs = 0x10;
+    self->mBudget = 0xc8;
+    self->mAmbientColor = *reinterpret_cast<const cSPColorRGB*>(0x01629884);
+    self->mRWDirLights.mpBegin = 0;
+    self->mRWDirLights.mpEnd = 0;
+    self->mRWDirLights.mpCapacity = 0;
+    self->mRWPointLight = 0;
+    self->mTransform.flags0 = 0;
+    self->mTransform.flags2 = 0;
+    self->mTransform.pos = *reinterpret_cast<const cSPVector3*>(0x01629858);
+    self->mTransform.scale = *reinterpret_cast<const float*>(0x01485720);
+    reinterpret_cast<HM*>(&self->mTransform.mat)->Assign(reinterpret_cast<const void*>(0x016299ac));
+    self->mInvTransform.flags0 = 0;
+    self->mInvTransform.flags2 = 0;
+    self->mInvTransform.pos = *reinterpret_cast<const cSPVector3*>(0x01629858);
+    self->mInvTransform.scale = *reinterpret_cast<const float*>(0x01485720);
+    reinterpret_cast<HM*>(&self->mInvTransform.mat)->Assign(reinterpret_cast<const void*>(0x016299ac));
+    self->mViewerWorldPosition = *reinterpret_cast<const cSPVector3*>(0x01629858);
+    self->mAtmosphereModelChanged = false;
+    self->mSunDir = *reinterpret_cast<const cSPVector3*>(0x01629858);
+    self->mGroundMap.mp = 0;
+    self->mEffectValue = 0;
+    self->mGlobalShaderDataLightingInfo.mType = 0;
+    self->mGlobalShaderDataLightingInfo.mNumCoeffs = 0;
+    self->mGlobalShaderDataLightingInfo.mDummy = 0;
+    self->mGlobalShaderDataLightingInfo.mSunDir.x = 0.0f;
+    self->mGlobalShaderDataLightingInfo.mSunDir.y = 0.0f;
+    self->mGlobalShaderDataLightingInfo.mSunDir.z = 0.0f;
+    self->mGlobalShaderDataLightingInfo.mCelStrength = 0.0f;
+    self->mGlobalShaderDataLightingInfo.mBaseLight = _mm_setzero_ps();
+    self->mGlobalLightingInfo = 0;
+    self->mAtmosphereLightingEnabled = false;
+    self->mLocalLights.InitEmpty();
+    self->mDecalManager.mp = 0;
+    self->mLightingInfoEntries.InitEmpty();
+    self->mFreeLightingInfoEntries.InitEmpty();
+    self->mLightingCacheEnabled = false;
+    self->mEnvLightingCache.InitEmpty();
+    self->mEnvGridMap.mpBegin = 0;
+    self->mEnvGridMap.mpEnd = 0;
+    self->mEnvGridMap.mpCapacity = 0;
+    self->mLastUpdatedEnvSample = -1;
+    self->mEnvLightingUpdateNeeded = false;
+    self->mNumLocalLights = 0;
+    self->mGlobalLights.InitEmpty();
+    self->mGlobalSamples.InitEmpty();
+    self->mLocalLightingCache.InitEmpty();
+    self->mLocalLightGrid.mpBegin = 0;
+    self->mLocalLightGrid.mpEnd = 0;
+    self->mLocalLightGrid.mpCapacity = 0;
+    self->mLocalLightCells.InitEmpty();
+    self->mLastUpdatedLocalSample = -1;
+    self->mLocalLightingUpdateNeeded = false;
+    self->mGlobalLightingInfo = 0;
+    InitAtmBuffer(self->mAtmZHCoeffs, 0, sizeof(self->mAtmZHCoeffs));
 }
 
-// Retail lifetime view: the canonical header's relaid member offsets are not yet
-// verified. These offsets are shared by the retail constructor and destructor.
-// The two integer grids use the vector<int> cleanup (0x004e1bf0); the
-// directional-light pointer vector uses its folded cleanup at 0x007a41a0.
-template <typename T> struct LWVectorView {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    eastl::vector_allocator_slot<eastl::sp_vector_allocator, sizeof(eastl::sp_vector_allocator)> mAllocator;
-    ~LWVectorView() {
-        for (T* p = mpBegin; p < mpEnd; ++p)
-            p->~T();
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EFree(mpBegin);
-    }
-};
-struct LWMapRef {
-    EA::Swarm::cIMap* mp;
-    ~LWMapRef() { if (mp) mp->Release(); }
-};
-struct LWDecalRef {
-    EA::Swarm::cIDecalManager* mp;
-    // Release is slot +0x0c; the generated interface has not named it yet.
-    ~LWDecalRef() { if (mp) mp->slot_3(); }
-};
-struct LWLocalLights { char d[0x20]; ~LWLocalLights() { ((HDeque*)this)->Dtor(); } };
-struct LWLightingInfoEntries { char d[0x2c]; ~LWLightingInfoEntries() { ((H44c*)this)->Free(); } };
-struct LWFreeLightingInfoEntries {
-    SP::cLightingInfoInternal** mpBegin;
-    SP::cLightingInfoInternal** mpEnd;
-    SP::cLightingInfoInternal** mpCapacity;
-    eastl::allocator mOverflowAllocator;
-    void* mpPoolBegin;
-    unsigned mUnknown14;
-    SP::cLightingInfoInternal* mBuffer[64];
-    ~LWFreeLightingInfoEntries() {
-        if (mpBegin != 0 && mpBegin != mpPoolBegin)
-            EFree(mpBegin);
-    }
-};
-template <typename Entry> struct LWLightingCache { char d[0x20]; ~LWLightingCache() { ((H608*)this)->Free(); } };
-struct LWGlobalSamples { char d[8]; ~LWGlobalSamples() { ((HList*)this)->Dtor(); } };
-struct LWLocalLightCells { char d[0x20]; ~LWLocalLightCells() { ((H63c*)this)->Free(); } };
-struct LWGlobalLights {
-    LWVectorView<SP::cSphereLight> mLightArray;
-    LWVectorView<unsigned> mIDs;
-    unsigned mModCount;
-};
-struct LWRefCountInterface {
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-    virtual ~LWRefCountInterface() {}
-};
-// cILightingWorld is an abstract extension of IRefCount. Its empty destructor
-// reaches the three-slot IRefCount vtable, 0x013eb938 (0x00a16a20).
-struct __declspec(novtable) LWLightingWorldInterface : LWRefCountInterface {
-    virtual unsigned AddLight(const cSPVector3&, const cSPColorRGB&, float, float) = 0;
-    virtual void UpdateLightPosition(unsigned, const cSPVector3&) = 0;
-    virtual void RemoveLight(unsigned) = 0;
-    virtual SP::cLightingInfo* CreateLightingInfo(float, const cSPVector3&) = 0;
-    virtual void UpdateLightingInfo(float, const cSPVector3&, SP::cLightingInfo*) = 0;
-    virtual void DestroyLightingInfo(SP::cLightingInfo*) = 0;
-    virtual void ApplyGlobalState(const SP::cViewer*) = 0;
-    virtual void SetTransform(const cSPTransform&) = 0;
-    virtual void GetTransform(cSPTransform*) = 0;
-    virtual void SetLightingState(unsigned) = 0;
-    virtual unsigned GetLightingState() = 0;
-    virtual SP::cPropertyList* GetLightingStateConfig() = 0;
-    virtual void SetLightDecalManager(EA::Swarm::cIDecalManager*) = 0;
-    virtual const char* DebugName() = 0;
-};
-struct LWRefCountBase {
-    virtual ~LWRefCountBase() {}
-    virtual int AddRef();
-    virtual int Release();
-    virtual int GetRefCount() const;
-    int mRefCount;
-};
-struct __declspec(novtable) LWDtorView : LWLightingWorldInterface, LWRefCountBase {
-    char pad0c[0x4c - 0x0c];
-    LWVectorView<rw::graphics::Light*> mRWDirLights;
-    char pad60[0x24c - 0x60];
-    LWMapRef mGroundMap;
-    char pad250[0x428 - 0x250];
-    LWLocalLights mLocalLights;
-    LWDecalRef mDecalManager;
-    LWLightingInfoEntries mLightingInfoEntries;
-    LWFreeLightingInfoEntries mFreeLightingInfoEntries;
-    char pad590[4];
-    LWLightingCache<SP::cEnvLightingCacheEntry> mEnvLightingCache;
-    LWVectorView<int> mEnvGridMap;
-    char pad5c8[0x5d4 - 0x5c8];
-    LWGlobalLights mGlobalLights;
-    LWGlobalSamples mGlobalSamples;
-    LWLightingCache<SP::cLocalLightingCacheEntry> mLocalLightingCache;
-    LWVectorView<int> mLocalLightGrid;
-    LWLocalLightCells mLocalLightCells;
-    int mLastUpdatedLocalSample;
-    bool mLocalLightingUpdateNeeded;
-    char pad661[0x670 - 0x661];
-    virtual int AddRef();
-    virtual int Release();
-    ~LWDtorView();
-};
-typedef char LWVectorSizeCheck[sizeof(LWVectorView<int>) == 0x14 ? 1 : -1];
-typedef char LWGlobalLightsSizeCheck[sizeof(LWGlobalLights) == 0x2c ? 1 : -1];
-typedef char LWFixedSizeCheck[sizeof(LWFreeLightingInfoEntries) == 0x118 ? 1 : -1];
-typedef char LWWorldSizeCheck[sizeof(LWDtorView) == 0x670 ? 1 : -1];
-typedef char LWOffset_mRWDirLights[offsetof(LWDtorView, mRWDirLights) == 0x4c ? 1 : -1];
-typedef char LWOffset_mGroundMap[offsetof(LWDtorView, mGroundMap) == 0x24c ? 1 : -1];
-typedef char LWOffset_mLocalLights[offsetof(LWDtorView, mLocalLights) == 0x428 ? 1 : -1];
-typedef char LWOffset_mDecalManager[offsetof(LWDtorView, mDecalManager) == 0x448 ? 1 : -1];
-typedef char LWOffset_mLightingInfoEntries[offsetof(LWDtorView, mLightingInfoEntries) == 0x44c ? 1 : -1];
-typedef char LWOffset_mFreeLightingInfoEntries[offsetof(LWDtorView, mFreeLightingInfoEntries) == 0x478 ? 1 : -1];
-typedef char LWOffset_mEnvLightingCache[offsetof(LWDtorView, mEnvLightingCache) == 0x594 ? 1 : -1];
-typedef char LWOffset_mEnvGridMap[offsetof(LWDtorView, mEnvGridMap) == 0x5b4 ? 1 : -1];
-typedef char LWOffset_mGlobalLights[offsetof(LWDtorView, mGlobalLights) == 0x5d4 ? 1 : -1];
-typedef char LWOffset_mGlobalSamples[offsetof(LWDtorView, mGlobalSamples) == 0x600 ? 1 : -1];
-typedef char LWOffset_mLocalLightingCache[offsetof(LWDtorView, mLocalLightingCache) == 0x608 ? 1 : -1];
-typedef char LWOffset_mLocalLightGrid[offsetof(LWDtorView, mLocalLightGrid) == 0x628 ? 1 : -1];
-typedef char LWOffset_mLocalLightCells[offsetof(LWDtorView, mLocalLightCells) == 0x63c ? 1 : -1];
-
 // @ 0x0070d6d0
-LWDtorView::~LWDtorView()
+cRetailLightingWorld::~cRetailLightingWorld()
 {
 }
 
@@ -4235,9 +4190,9 @@ char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int
         for (int i = 0; i < count; i++)
         {
             LConfig* cfg = self->mConfigs.mpBegin + i;
-            if (cfg->mpProperty != 0 && *(int*)(*(int*)cfg->mpProperty + 8) == state)
+            if (cfg->mpPropList.mpObject != 0 && *reinterpret_cast<int*>(reinterpret_cast<char*>(cfg->mpPropList.mpObject) + 8) == state)
             {
-                mgr->FillLightingStateFromConfig(cfg->mpProperty, cfg);
+                mgr->FillLightingStateFromConfig(cfg->mpPropList.mpObject, cfg);
                 found = cfg;
                 break;
             }
@@ -4324,47 +4279,47 @@ char MsgRegOwner::MsgRegister()
     return 1;}
 
 // @ 0x007831d0
-void FUN_007831d0(float x, float* out)
+void CalcConeZH(float x, float* out)
 {
     float x2 = x * x;
     float x3 = x2 * x;
-    out[0] = (((1.0f - x) * g_16340e0) * g_153ae10) * 2.0f;
-    float f6 = (1.0f - x2) * g_16341d8;
-    float f4 = (0.5f - (x2 * 7.5f + ((x3 * x3) * 10.5f - (x2 * x2) * 17.5f))) * g_1634090;
-    out[1] = ((1.0f - x2) * g_1634068) * g_153ae10;
-    out[5] = (f4 * g_153ae10) * 2.0f;
-    out[2] = ((f6 * g_153ae10) * x) * 2.0f;
-    float f3 = ((x3 * 10.0f - (x3 * x2) * 7.0f) - x * 3.0f) * g_16340d8;
-    out[3] = ((((6.0f - x2 * 5.0f) * x2 - 1.0f) * g_1634108) * g_153ae10) * 0.5f;
-    out[4] = (f3 * g_153ae10) * 2.0f;
-    out[6] = ((-((x3 * 35.0f + (((x2 * x2) * x3) * 33.0f - (x3 * x2) * 63.0f)) - x * 5.0f) * g_16340a0) * g_153ae10) * 2.0f;
+    out[0] = (((1.0f - x) * kConeZHC0) * kSHInvFourPi) * 2.0f;
+    float f6 = (1.0f - x2) * kConeZHC1;
+    float f4 = (0.5f - (x2 * 7.5f + ((x3 * x3) * 10.5f - (x2 * x2) * 17.5f))) * kConeZHC2;
+    out[1] = ((1.0f - x2) * kConeZHC3) * kSHInvFourPi;
+    out[5] = (f4 * kSHInvFourPi) * 2.0f;
+    out[2] = ((f6 * kSHInvFourPi) * x) * 2.0f;
+    float f3 = ((x3 * 10.0f - (x3 * x2) * 7.0f) - x * 3.0f) * kConeZHC4;
+    out[3] = ((((6.0f - x2 * 5.0f) * x2 - 1.0f) * kConeZHC5) * kSHInvFourPi) * 0.5f;
+    out[4] = (f3 * kSHInvFourPi) * 2.0f;
+    out[6] = ((-((x3 * 35.0f + (((x2 * x2) * x3) * 33.0f - (x3 * x2) * 63.0f)) - x * 5.0f) * kConeZHC6) * kSHInvFourPi) * 2.0f;
 }
 
 // @ 0x00783380
-void FUN_00783380(float* out)
+void CalcHemisphereZH(float* out)
 {
-    if ((g_1633e68 & 1) == 0) {
-        g_1633e68 |= 1;
-        g_1633e4c = (float)sqrt((double)g_153ae10);
-        g_1633e54 = 0;
-        g_1633e5c = 0;
-        g_1633e64 = 0;
-        g_1633e50 = (float)sqrt((double)(g_153ae10 * g_1485544));
-        g_1633e58 = -(float)sqrt((double)(g_153ae10 * g_140ebbc));
-        g_1633e60 = (float)sqrt((double)(g_153ae10 * g_140ebb8));
+    if ((gHemiZHInitFlags & 1) == 0) {
+        gHemiZHInitFlags |= 1;
+        gHemiZH0 = static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi)));
+        gHemiZH2 = 0;
+        gHemiZH4 = 0;
+        gHemiZH6 = 0;
+        gHemiZH1 = static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi * kSHBand1Scale)));
+        gHemiZH3 = -static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi * kSHBand2Scale)));
+        gHemiZH5 = static_cast<float>(sqrt(static_cast<double>(kSHInvFourPi * kSHBand3Scale)));
     }
     struct SH7 { float v[7]; };
-    *(SH7*)out = *(SH7*)&g_1633e4c;
+    *reinterpret_cast<SH7*>(out) = *reinterpret_cast<SH7*>(&gHemiZH0);
 }
 
 // @ 0x00783410
-void FUN_00783410(float angle, int n, float* v)
+void RotateSHAroundZ(float angle, int n, float* v)
 {
     if (n < 2)
         return;
-    float co = (float)cos((double)angle);
-    float si = (float)sin((double)angle);
-    Vector4_s0078_2860* q = (Vector4_s0078_2860*)v;
+    float co = static_cast<float>(cos(static_cast<double>(angle)));
+    float si = static_cast<float>(sin(static_cast<double>(angle)));
+    cSPVector4* q = reinterpret_cast<cSPVector4*>(v);
 
     __m128 CO = _mm_set_ss(co);
     __m128 SI = _mm_set_ss(si);
@@ -4406,139 +4361,141 @@ void FUN_00783410(float angle, int n, float* v)
 // @ 0x009272c0
 void* MemPool::Alloc(unsigned n)
 {
-    uint32_t* seg    = *(uint32_t**)((char*)this + 0x460);
-    uint32_t* sentin = (uint32_t*)((char*)this + 0x448);
+    uint32_t* seg = mSegHead;
+    uint32_t* sentinel = mSegSentinel;
     uint32_t got = 0;
     bool fresh = false;
     uint32_t* chunk = 0;
 
-    if (seg != sentin) {
+    if (seg != sentinel) {
         do {
-            if (n <= (uint32_t)(seg[2] - seg[1])) {
+            if (n <= seg[2] - seg[1]) {
                 got = n;
-                if (n < F32(0x4dc)) got = F32(0x4dc);
+                if (n < mMinAlloc)
+                    got = mMinAlloc;
                 uint32_t avail = seg[2] - seg[1];
-                if (avail < got) got = avail;
-                if (VirtualAlloc((void*)(seg[1] + (int)seg), got, 0x1000, 4) == 0)
+                if (avail < got)
+                    got = avail;
+                if (VirtualAlloc(reinterpret_cast<void*>(seg[1] + reinterpret_cast<uint32_t>(seg)), got, 0x1000, 4) == 0)
                     seg[2] = seg[1];
                 break;
             }
-            seg = (uint32_t*)seg[6];
-        } while (seg != sentin);
+            seg = reinterpret_cast<uint32_t*>(seg[6]);
+        } while (seg != sentinel);
 
-        if (seg != sentin) {
+        if (seg != sentinel) {
             uint32_t used = seg[1];
             uint32_t size = got;
             if (used != 0) {
-                uint32_t* prev = (uint32_t*)((uint32_t)seg + used - 0x10);
-                if ((*(uint32_t*)((uint32_t)seg + used - 0xc) & 1) == 0) {
-                    chunk = (uint32_t*)((uint32_t)prev - *prev);   // merge with prev
-                    *(uint32_t*)(chunk[2] + 0xc) = chunk[3];
-                    *(uint32_t*)(chunk[3] + 8)   = chunk[2];
+                uint32_t* prev = reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0x10);
+                if ((*reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0xc) & 1) == 0) {
+                    chunk = reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(prev) - *prev);
+                    *reinterpret_cast<uint32_t*>(chunk[2] + 0xc) = chunk[3];
+                    *reinterpret_cast<uint32_t*>(chunk[3] + 8) = chunk[2];
                     size = *prev + got;
                     chunk[1] = size | 1;
-                    fresh = (chunk == *(uint32_t**)((char*)this + 0x440));
+                    fresh = (chunk == mTopChunk);
                 } else {
                     prev[1] = got | 1;
                     chunk = prev;
                 }
-                uint32_t* bound = (uint32_t*)((char*)chunk + size);
+                uint32_t* bound = reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(chunk) + size);
                 bound[0] = size;
                 bound[1] = 8;
                 bound[2] = 8;
                 bound[3] = 9;
             } else {
-                chunk = (uint32_t*)(((uint32_t)seg + 0x27) & ~7u);   // (seg+39)&~7
-                uint32_t tail = (uint32_t)seg + (got - (uint32_t)chunk);
-                uint32_t tsz  = tail & ~7u;
+                chunk = reinterpret_cast<uint32_t*>((reinterpret_cast<uint32_t>(seg) + 0x27) & ~7u);
+                uint32_t tail = reinterpret_cast<uint32_t>(seg) + (got - reinterpret_cast<uint32_t>(chunk));
+                uint32_t tsz = tail & ~7u;
                 uint32_t tprev = tsz - 0x10;
-                seg[0] = (uint32_t)chunk;                    // seg size
+                seg[0] = reinterpret_cast<uint32_t>(chunk);
                 chunk[1] = (tail & 0x80000007u) | 1 | tprev;
                 chunk[0] = 0;
-                *(uint32_t*)(tprev + (uint32_t)chunk) = tprev;
-                *(uint32_t*)((uint32_t)chunk + tsz - 0xc) = 8;
-                *(uint32_t*)((uint32_t)chunk + tsz - 8) = 8;
-                *(uint32_t*)((uint32_t)chunk + tsz - 4) = 9;
+                *reinterpret_cast<uint32_t*>(tprev + reinterpret_cast<uint32_t>(chunk)) = tprev;
+                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 0xc) = 8;
+                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 8) = 8;
+                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 4) = 9;
                 Pool_26840(chunk, 1);
                 fresh = true;
             }
-            seg[1] = seg[1] + got;
+            seg[1] += got;
         }
     }
 
     if (chunk == 0) {
-        chunk = (uint32_t*)Pool_26c20((char*)this, n, 0);
-        if (chunk == 0) return 0;
+        chunk = static_cast<uint32_t*>(Pool_26c20(this, n, 0));
+        if (chunk == 0)
+            return 0;
         Pool_26840(chunk, 1);
         fresh = true;
     }
-    return Pool_FinishChunk(this, chunk, n, fresh);
+    return PoolFinishChunk(this, chunk, n, fresh);
 }
 
 // @ 0x009274d0
 bool MemPool::LazyInit(int a, int b, int c, int d, int e, int f)
 {
-    int* bin;
-    if (*(uint8_t*)this == 0) {
-        *(uint8_t*)this = 1;
-        if (F32(0x4e4) == 0)
-            F32(0x4e4) = (uint32_t)Pool_26100((char*)this + 0x4e8);
-        CriSec* cs = (CriSec*)F32(0x4e4);
+    if (mInitialized == 0) {
+        mInitialized = 1;
+        if (mCS == 0)
+            mCS = static_cast<CriSec*>(Pool_26100(mCSStorage));
+        CriSec* cs = mCS;
         if (cs != 0) {
             EnterCriticalSection(cs);
             cs->ref++;
         }
-        F32(0x004) = 0x40;
-        F32(0x008) = 0; F32(0x00c) = 0; F32(0x010) = 0; F32(0x014) = 0;
-        F32(0x018) = 0; F32(0x01c) = 0; F32(0x020) = 0; F32(0x024) = 0;
-        F32(0x028) = 0; F32(0x02c) = 0;
-        operator_new__((char*)this + 0x30, 0, 0x400);
-        /* 0x7f bin headers, each self-linked at +8/+0xc, step 8 */
-        bin = (int*)((char*)this + 0x30);
+        mFlags = 0x40;
+        for (int i = 0; i < 10; ++i)
+            mHeaderWords[i] = 0;
+        operator_new__(mBinHeaders, 0, 0x400);
+        int* bin = reinterpret_cast<int*>(mBinHeaders);
         for (int i = 0x7f; i != 0; --i) {
-            bin[2] = (int)bin;
-            bin[3] = (int)bin;
+            bin[2] = reinterpret_cast<int>(bin);
+            bin[3] = reinterpret_cast<int>(bin);
             bin += 2;
         }
-        F32(0x430) = 0; F32(0x434) = 0; F32(0x438) = 0; F32(0x43c) = 0;
-        F32(0x440) = (uint32_t)((char*)this + 0x30);
-        F32(0x444) = 0;
-        F32(0x448) = 0; F32(0x44c) = 0; F32(0x450) = 0; F32(0x454) = 0;
-        F32(0x458) = 0; F32(0x45c) = 0; F32(0x460) = 0; F32(0x464) = 0;
-        F32(0x460) = (uint32_t)((char*)this + 0x448);
-        F32(0x464) = (uint32_t)((char*)this + 0x448);
-        F32(0x004) = (F32(0x004) & 1) | 0x48;
-        bin = (int*)((char*)this + 0x49c);
-        F32(0x468) = 0;
-        *(uint8_t*)((char*)this + 0x46c) = 0;
-        F32(0x488) = 0; F32(0x48c) = 0;
-        F32(0x490) = 0x10000;
-        F32(0x494) = 0x20000;
-        *(uint8_t*)((char*)this + 0x498) = 0;
-        bin[0] = 0; bin[1] = 0; bin[2] = 0; bin[3] = 0;
-        F32(0x4a4) = (uint32_t)((char*)this + 0x49c);
-        F32(0x4a8) = (uint32_t)((char*)this + 0x49c);
-        F32(0x4c8) = 0x40000;
-        F32(0x4cc) = 0x10000;
-        F32(0x4d0) = F32(0x440);
-        F32(0x4d4) = (uint32_t)Pool_28df0();
+        for (int i = 0; i < 4; ++i)
+            mSmallFree[i] = 0;
+        mTopChunk = mBinHeaders;
+        mTopTag = 0;
+        for (int i = 0; i < 6; ++i)
+            mSegSentinel[i] = 0;
+        mSegHead = mSegSentinel;
+        mSegTail = mSegSentinel;
+        mFlags = (mFlags & 1) | 0x48;
+        mTopLimit = 0;
+        mTopFlag = 0;
+        mHeapUsed = 0;
+        mHeapLimit = 0;
+        mMinSegSize = 0x10000;
+        mMaxSegSize = 0x20000;
+        mLargeFlag = 0;
+        for (int i = 0; i < 4; ++i)
+            mLargeList[i] = 0;
+        mLargeList[2] = reinterpret_cast<uint32_t>(mLargeList);
+        mLargeList[3] = reinterpret_cast<uint32_t>(mLargeList);
+        mMaxTotal = 0x40000;
+        mPageGranularity = 0x10000;
+        mSavedTop = reinterpret_cast<uint32_t>(mTopChunk);
+        mAuxPtr = reinterpret_cast<uint32_t>(Pool_28df0());
         if (cs != 0) {
             cs->ref--;
             LeaveCriticalSection(cs);
         }
     }
     if (a != 0 || b != 0)
-        ((PoolCreateSegmentFn)0x00927140)(this, (unsigned*)a, (unsigned)b, c, d, e, f);
-    if (*(uint8_t*)((char*)this + 0x50c) == 0) {
-        *(uint8_t*)((char*)this + 0x50c) = 1;
-        for (void** p = (void**)g_poolHookList; p != 0; p = (void**)p[2])
-            ((void(__cdecl*)(void*, int, void*))p[0])(this, 1, p[1]);
+        reinterpret_cast<PoolCreateSegmentFn>(0x00927140)(this, reinterpret_cast<unsigned*>(a), static_cast<unsigned>(b), c, d, e, f);
+    if (mHooked == 0) {
+        mHooked = 1;
+        for (void** p = static_cast<void**>(g_poolHookList); p != 0; p = static_cast<void**>(p[2]))
+            reinterpret_cast<void(__cdecl*)(void*, int, void*)>(p[0])(this, 1, p[1]);
     }
     return true;
 }
 
 // @ 0x009276c0
-void cLocalLightInfo_s0092_72c0::Release(int param)
+void MemPool::Release(int param)
 {
     if (param != 0) {
         CriSec* cs = mCS;

@@ -1,416 +1,146 @@
-// src/game/SPEngine/SPGraphicsTextureUtilities.cpp -- migrated from slice(s) s007acbb0, s007b19c0, s007b0a70, s007af8b0, s007aea30, s007ada40, s004e01d0 by tools/migrate/rewrite.py
-// Object file: SPEngine/SPGraphicsTextureUtilities.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/SPEngine/SPGraphicsTextureUtilities.cpp -- retail SPGraphicsTextureUtilities.obj
+// Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-
-// unnamed retail callees and globals (address in the comment)
-extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
-#pragma pack(push, 4)
-#pragma intrinsic(memcpy)
-#include "EA/AutoRefCount.h"
-#include "eastl/vector.h"
-#include "SP/cTextureInstance.h"
-#include "EA/IO/FileStream.h"
+#include "game/typedefs.h"
 #include <intrin.h>
+#include <math.h>
+#include <mmintrin.h>
+#include <new>
+#include <string.h>
 #include <xmmintrin.h>
-#include "SP/cTexturePreload.h"
+
+#include "EA/AutoRefCount.h"
+#include "EA/RefCountTemplate.h"
+#include "EA/COM/IUnknown32.h"
+#include "EA/IO/FileStream.h"
+#include "EA/ResourceMan/Key.h"
 #include "EA/ArgScript/cIParser.h"
+#include "SP/cTextureInstance.h"
+#include "SP/cTexturePreload.h"
 #include "SP/cJob.h"
 #include "SP/cDXTCompressJobData.h"
 #include "SP/cImageDataRaw.h"
-#include <new>
-#include <mmintrin.h>
-#include "EA/COM/IUnknown32.h"
 #include "SP/cIRTTManager.h"
 #include "SP/cRenderTargetRectID.h"
-#include <math.h>
-#include <string.h>
+#include "eastl/vector.h"
 
-// ---- items of slice s004e01d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-template <int N> inline void ScratchSlots() { uint32_t s[N]; }
-void EASTLFree(void* p);                                                         // 0x00F47380
-void* EASTLAlloc(void* allocator_s004e_01d0, uint32_t n, uint32_t align, uint32_t offset);  // 0x0042DEE0
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
-namespace EA {
-template <class T> class AutoRefCount_s004e_01d0 {
+#pragma intrinsic(memcpy)
+
+// -----------------------------------------------------------------------------
+// External retail callees and globals (with retail VAs)
+// -----------------------------------------------------------------------------
+
+extern const uint32_t g_alphaIndexTable[8];                                     // @ 0x0153bcec
+static const unsigned __int64 kMaskRGB = 0x0000000000ffffffULL;                 // @ 0x0140fbd0
+static const unsigned __int64 kThird = 0x5555555555555555ULL;                   // @ 0x0140fbc8
+
+void __cdecl EASTLFree(void* p);                                                // @ 0x00f47380
+void* __cdecl EAAlloc(uint32_t size, const char* name, int f, int df, const char* file, int line); // @ 0x00f473a0
+void* __cdecl EASTLAlloc(void* alloc, uint32_t n, uint32_t align, uint32_t offset); // @ 0x0042dee0
+extern "C" uint32_t trymapblock(uint32_t* map, const uint32_t* pixels, uint32_t best); // @ 0x007ad810
+void* __cdecl MessageServer();                                                  // @ 0x0067dcc0
+struct ITextureFactory;
+ITextureFactory* __cdecl GetTexFactory();                                       // @ 0x0067dd60
+struct IPropMgr;
+IPropMgr* __cdecl PropertyManager();                                            // @ 0x0067de30
+bool __cdecl GetPropArray(void* list, unsigned id, int* count, char** data);    // @ 0x006a0ae0
+void __cdecl DispatchAsync(struct CJob* j);                                     // @ 0x006b47a0
+void __cdecl RemoveIf(void* a, void* b, void* c);                // @ 0x0076de80
+void __cdecl MemMove(void* dst, void* src, int bytes);                          // @ 0x00f46b30
+void** __cdecl CopyIntrusive(void** first, void** last, void** dst);
+void __cdecl MoveNodes2(void* first, void* last, void* dst);
+void* __cdecl MoveNodes(void* first, void* last, void* dst);
+void __cdecl UninitCopy(void* it, void* first, void* last, void* dst, void* pos);
+void __cdecl FillRange(void* first, void* last, const void* val);
+void __cdecl FillN(void* dst, unsigned n, const void* val, ...);
+void __cdecl DoInsertValue(void* dst, void* src, unsigned size);                // @ 0x011e0744
+bool __cdecl FinishRowJobCallback();                                            // @ 0x007ae910
+bool __cdecl UploadTextureCallback();                                           // @ 0x007b0020
+bool __cdecl CompressDXTCallback();                                             // @ 0x007b0030
+bool __cdecl StepMipmapCallback();                                              // @ 0x007b03d0
+
+// -----------------------------------------------------------------------------
+// Clean unified types
+// -----------------------------------------------------------------------------
+
+template <class T>
+class RefPtr {
 public:
-    AutoRefCount_s004e_01d0(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    AutoRefCount_s004e_01d0(const AutoRefCount_s004e_01d0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount_s004e_01d0() { if (mpObject) mpObject->Release(); }
     T* mpObject;
+    RefPtr(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
 };
-}
-namespace EA {
-namespace ResourceMan {
-struct Key_s004e_01d0 {
-    uint32_t mInstance;
-    uint32_t mType;
-    uint32_t mGroup;
+
+template <class T>
+struct RcPtr {
+    T* p;
+    RcPtr() : p(0) {}
+    RcPtr(T* q) : p(q) { if (p) p->AddRef(); }
+    RcPtr(const RcPtr& o) : p(o.p) { if (p) p->AddRef(); }
+    ~RcPtr() { if (p) p->Release(); }
+    RcPtr& operator=(T* q) {
+        T* old = p;
+        if (q != old) {
+            if (q) q->AddRef();
+            p = q;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    void Reset() { T* t = p; if (t) { p = 0; t->Release(); } }
 };
-}
-}
-namespace EA {
-namespace ResourceMan {
-inline bool operator==(const Key_s004e_01d0& a, const Key_s004e_01d0& b) { return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup; }
-}
-}
-namespace EA {
-namespace ResourceMan {
-struct KeyHash_s004e_01d0 { uint32_t operator()(const Key_s004e_01d0& k) const { return k.mInstance ^ k.mGroup; } };
-}
-}
-using EA::ResourceMan::Key_s004e_01d0;
-namespace eastl {
-struct sp_vector_allocator_s004e_01d0 {
+
+template <class T>
+struct AutoRC {
+    T* p;
+    AutoRC(T* q) : p(q) { if (p) p->AddRef(); }
+    ~AutoRC() { if (p) p->Release(); }
+};
+
+struct SpVectorAlloc {
     const char* mpName;
     uint32_t mFlags;
 };
-}
-namespace eastl {
-template <class T> inline void destruct(T*, T*) {}   // trivial destructor: nothing to do
-}
-namespace eastl {
-template <class T> inline T* copy_memcpy(T* first, T* last, T* result)
-{
-    return (T*)((last - first) * sizeof(T) + (char*)memcpy(result, first, (char*)last - (char*)first));
-}
-}
-namespace eastl {
-template <class T> inline T* uninitialized_copy_ptr(T* first, T* last, T* result)
-{
-    const bool bA = true;
-    T* p = copy_memcpy(first, last, result);
-    const bool bB = true;
-    return p;
-}
-}
-namespace eastl {
-template <class T> struct vector_s004e_01d0 {
+
+template <class T>
+class EastlVector {
+public:
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
-    sp_vector_allocator_s004e_01d0 mAllocator;
-
-    T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    SpVectorAlloc mAllocator;
+    T* DoAllocate(uint32_t n) {
+        return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0;
+    }
     void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
     static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
-    void DoInsertValue(T* position, const T& value);
     void reserve(uint32_t n);
-    void push_back(const T& value);
 };
-}
-namespace eastl {
-template <class T> struct equal_to_s004e_01d0 { bool operator()(const T& a, const T& b) const { return a == b; } };
-}
-namespace eastl {
-template <class T> struct hash_s004e_01d0 { uint32_t operator()(T val) const { return (uint32_t)val; } };
-}
-namespace eastl {
-struct mod_range_hashing { uint32_t operator()(uint32_t r, uint32_t n) const { return r % n; } };
-}
-namespace eastl {
-struct default_ranged_hash {};
-}
-namespace eastl {
-template <class P> struct use_first_s004e_01d0 {};
-}
-namespace eastl {
-struct true_type {};
-}
-namespace eastl {
-struct prime_rehash_policy_s004e_01d0 {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    uint32_t mnNextResize;
-    prime_rehash_policy_s004e_01d0(float fMaxLoadFactor = 1.f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.f), mnNextResize(0) {}
-    static uint32_t GetPrevBucketCountOnly(uint32_t nBucketCountHint);   // 0x00921340
-    uint32_t GetNextBucketCount(uint32_t nBucketCountHint) const;        // 0x00921360
-    uint32_t GetBucketCount(uint32_t nElementCount) const;               // 0x009213C0
-};
-}
-namespace eastl {
-template <class Node> struct hashtable_iterator_base {
-    Node* mpNode;
-    Node** mpBucket;
-    hashtable_iterator_base(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
-    void increment() {
-        mpNode = mpNode->mpNext;
-        while (mpNode == 0)
-            mpNode = *++mpBucket;
-    }
-};
-}
-namespace eastl {
-template <class Node> struct hashtable_iterator : public hashtable_iterator_base<Node> {
-    hashtable_iterator(Node* pNode = 0, Node** pBucket = 0) : hashtable_iterator_base<Node>(pNode, pBucket) {}
-    hashtable_iterator(Node** pBucket) : hashtable_iterator_base<Node>(*pBucket, pBucket) {}
-    hashtable_iterator(const hashtable_iterator& x) : hashtable_iterator_base<Node>(x.mpNode, x.mpBucket) {}
-    hashtable_iterator& operator++() { this->increment(); return *this; }
-};
-}
-namespace eastl {
-template <class Node> struct hashtable_const_iterator : public hashtable_iterator_base<Node> {
-    hashtable_const_iterator(Node* pNode = 0, Node** pBucket = 0) : hashtable_iterator_base<Node>(pNode, pBucket) {}
-    hashtable_const_iterator(Node** pBucket) : hashtable_iterator_base<Node>(*pBucket, pBucket) {}
-};
-}
-namespace eastl {
-template <class Node> inline bool operator!=(const hashtable_iterator_base<Node>& a, const hashtable_iterator_base<Node>& b) { return a.mpNode != b.mpNode; }
-}
-namespace eastl {
-template <class Node> struct insert_return_type {
-    hashtable_iterator<Node> first;
-    bool second;
-};
-}
-namespace eastl {
-struct allocator_s004e_01d0 {
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
-};
-}
-namespace eastl {
-extern void* gpEmptyBucketArray[2];                  // 0x0154DF28
-}
-namespace eastl {
-template <class K, class V> struct pair_s004e_01d0 {
-    K first;
-    V second;
-    pair_s004e_01d0(const K& x, const V& y) : first(x), second(y) {}
-};
-}
-namespace eastl {
-template <class K, class V> struct hash_node_s004e_01d0 {
-    pair_s004e_01d0<K, V> mValue;
-    hash_node_s004e_01d0* mpNext;
-};
-}
-namespace eastl {
-template <class K, class V, class H, class A> class hashtable_s004e_01d0 {
-public:
-    typedef hash_node_s004e_01d0<K, V> node_type;
-    typedef hashtable_iterator<node_type> iterator;
-    typedef hashtable_const_iterator<node_type> const_iterator;
-    typedef pair_s004e_01d0<K, V> value_type;
 
-    hashtable_s004e_01d0(uint32_t nBucketCount, const H& h1, const mod_range_hashing& h2, const default_ranged_hash& h,
-              const equal_to_s004e_01d0<K>& eq, const use_first_s004e_01d0<value_type>& ek, const A& allocator_s004e_01d0);
-    ~hashtable_s004e_01d0();
-
-    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
-    iterator find(const K& k);
-    const_iterator find_const(const K& k);
-    insert_return_type<node_type> DoInsertValue(const value_type& value, true_type);
-    insert_return_type<node_type> insert(const value_type& value) { return DoInsertValue(value, true_type()); }
-    uint32_t erase(const K& k);
-    iterator erase(iterator i);
-    void set_max_load_factor(float fMaxLoadFactor);
-    void rehash_policy(const prime_rehash_policy_s004e_01d0& rehashPolicy) {
-        mRehashPolicy = rehashPolicy;
-        const uint32_t nBuckets = rehashPolicy.GetBucketCount((uint32_t)mnElementCount);
-        if (nBuckets > mnBucketCount)
-            DoRehash(nBuckets);
-    }
-    void reset() {
-        ScratchSlots<1>();
-        mnBucketCount = 1;
-        mpBucketArray = (node_type**)&gpEmptyBucketArray[0];
-        mnElementCount = 0;
-        mRehashPolicy.mnNextResize = 0;
-    }
-    void clear() {
-        DoFreeNodes(mpBucketArray, mnBucketCount);
-        mnElementCount = 0;
-    }
-    void DoFreeBuckets(node_type** pBucketArray, uint32_t n) {
-        if (n > 1)
-            mAllocator.deallocate(pBucketArray, (n + 1) * sizeof(node_type*));
-    }
-    void DoFreeNode(node_type* pNode) { mAllocator.deallocate(pNode, sizeof(node_type)); }
-    void DoFreeNodes(node_type** pBucketArray, uint32_t n);
-    node_type** DoAllocateBuckets(uint32_t n);
-    void DoRehash(uint32_t nBucketCount);
-    uint32_t get_hash_code(const K& key) const { return (uint32_t)m_h1(key); }
-    uint32_t bucket_index(const K&, uint32_t c, uint32_t n) const { return (uint32_t)m_h2(c, n); }
-    bool compare(const K& k, uint32_t, node_type* pNode) const { return m_equal(k, pNode->mValue.first); }
-    node_type* DoFindNode(node_type* pNode, const K& k, uint32_t c) const {
-        for (; pNode; pNode = pNode->mpNext) {
-            if (compare(k, c, pNode))
-                return pNode;
-        }
-        return 0;
-    }
-
-    use_first_s004e_01d0<value_type> m_extract;   // 0x00
-    equal_to_s004e_01d0<K> m_equal;               // 0x01
-    H m_h1;                            // 0x02
-    mod_range_hashing m_h2;            // 0x03
-    node_type** mpBucketArray;         // 0x04
-    uint32_t mnBucketCount;            // 0x08
-    uint32_t mnElementCount;           // 0x0C
-    prime_rehash_policy_s004e_01d0 mRehashPolicy; // 0x10
-    A mAllocator;                      // 0x1C
-};
-}
-namespace eastl {
-template <class K, class V, class H, class A>
-typename hashtable_s004e_01d0<K, V, H, A>::iterator hashtable_s004e_01d0<K, V, H, A>::find(const K& k)
-{
-    const uint32_t c = get_hash_code(k);
-    const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
-    node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
-    return pNode ? iterator(pNode, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
-}
-}
-namespace eastl {
-template <class K, class V, class H, class A>
-typename hashtable_s004e_01d0<K, V, H, A>::const_iterator hashtable_s004e_01d0<K, V, H, A>::find_const(const K& k)
-{
-    const uint32_t c = get_hash_code(k);
-    const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
-    node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
-    return pNode ? const_iterator(pNode, mpBucketArray + n) : const_iterator(mpBucketArray + mnBucketCount);
-}
-}
-namespace eastl {
-template <class K, class V, class H, class A>
-uint32_t hashtable_s004e_01d0<K, V, H, A>::erase(const K& k)
-{
-    const uint32_t c = get_hash_code(k);
-    const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
-    const uint32_t nElementCountSaved = mnElementCount;
-    node_type** pBucketArray = mpBucketArray + n;
-    while (*pBucketArray && !compare(k, c, *pBucketArray))
-        pBucketArray = &(*pBucketArray)->mpNext;
-    while (*pBucketArray && compare(k, c, *pBucketArray)) {
-        node_type* const pNode = *pBucketArray;
-        *pBucketArray = pNode->mpNext;
-        DoFreeNode(pNode);
-        --mnElementCount;
-    }
-    return nElementCountSaved - mnElementCount;
-}
-}
-namespace eastl {
-template <class K, class V, class H, class A>
-typename hashtable_s004e_01d0<K, V, H, A>::iterator hashtable_s004e_01d0<K, V, H, A>::erase(iterator i)
-{
-    iterator iNext(i);
-    ++iNext;
-    node_type* pNode = i.mpNode;
-    node_type* pNodeCurrent = *i.mpBucket;
-    if (pNodeCurrent == pNode)
-        *i.mpBucket = pNodeCurrent->mpNext;
-    else {
-        node_type* pNodeNext = pNodeCurrent->mpNext;
-        while (pNodeNext != pNode) {
-            pNodeCurrent = pNodeNext;
-            pNodeNext = pNodeCurrent->mpNext;
-        }
-        pNodeCurrent->mpNext = pNodeNext->mpNext;
-    }
-    DoFreeNode(pNode);
-    --mnElementCount;
-    return iNext;
-}
-}
-namespace eastl {
-template <class K, class V, class H, class A>
-hashtable_s004e_01d0<K, V, H, A>::~hashtable_s004e_01d0()
-{
-    clear();
-    DoFreeBuckets(mpBucketArray, mnBucketCount);
-}
-}
-namespace eastl {
-template <class K, class V, class H, class A>
-void hashtable_s004e_01d0<K, V, H, A>::set_max_load_factor(float fMaxLoadFactor)
-{
-    hashtable_s004e_01d0* const pThis = this;
-    pThis->rehash_policy(prime_rehash_policy_s004e_01d0(fMaxLoadFactor));
-}
-}
-namespace eastl {
-template <class K, class V, class H, class A> class hash_map_s004e_01d0 : public hashtable_s004e_01d0<K, V, H, A> {
-public:
-    typedef hashtable_s004e_01d0<K, V, H, A> base_type;
-    typedef typename base_type::iterator iterator;
-    typedef typename base_type::value_type value_type;
-    hash_map_s004e_01d0(uint32_t nBucketCount, const H& hashFunction, const equal_to_s004e_01d0<K>& predicate, const A& allocator_s004e_01d0)
-        : base_type(nBucketCount, hashFunction, mod_range_hashing(), default_ranged_hash(), predicate,
-                    use_first_s004e_01d0<value_type>(), allocator_s004e_01d0) {}
-    V& operator[](const K& key);
-};
-}
-namespace eastl {
-template <class V> struct OperatorIndexSlots { enum { N = 13 }; };
-}
-namespace eastl {
-template <class V> struct OperatorIndexSlots<V*> { enum { N = 12 }; };
-}
-namespace eastl {
-template <class K, class V, class H, class A>
-V& hash_map_s004e_01d0<K, V, H, A>::operator[](const K& key)
-{
-    ScratchSlots<OperatorIndexSlots<V>::N>();
-    iterator it = base_type::find(key);
-    if (it != base_type::end())
-        return (*it.mpNode).mValue.second;
-    return (*base_type::insert(value_type(key, V())).first.mpNode).mValue.second;
-}
-}
-namespace SP {
-class cSpeciesProfile;
-}
-namespace SP {
-struct cSpeciesArchetype { private:
-public:
-    cSpeciesArchetype();                               // 0x004DA440
-    cSpeciesArchetype(const cSpeciesArchetype& x);     // 0x004E1CB0
-    ~cSpeciesArchetype();                              // 0x004DB1B0
-    uint32_t mData[0x110];
-};
-}
-namespace SP {
-class cTextureInstance_s004e_01d0;
-}
-namespace eastl {
-template class hash_map_s004e_01d0<Key_s004e_01d0, SP::cSpeciesProfile*, EA::ResourceMan::KeyHash_s004e_01d0, allocator_s004e_01d0>;
-}
-namespace eastl {
-template class hashtable_s004e_01d0<Key_s004e_01d0, SP::cSpeciesProfile*, EA::ResourceMan::KeyHash_s004e_01d0, allocator_s004e_01d0>;
-}
-namespace eastl {
-template class hash_map_s004e_01d0<uint32_t, SP::cSpeciesArchetype, hash_s004e_01d0<uint32_t>, allocator_s004e_01d0>;
-}
-// ---- items of slice s004e01d0 end
-
-// ---- items of slice s007ada40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t g_alphaIndexTable[8];   // 0x153bcec
-#pragma auto_inline(on)
+// DXT / Surface helpers
 class Span {
 public:
-    Span* Init(int x, int y, int dx, int dy, int extra);
-    int mX;         // +0x00
-    int mY;         // +0x04
-    int mXEnd;      // +0x08
-    int mYEnd;      // +0x0c
-    int mExtra;     // +0x10
-    int mM1;        // +0x14
-    int mM2;        // +0x18
-    uint8_t mFlag;  // +0x1c
+    Span* Init(int x, int y, int dx, int dy, int extra);        // @ 0x007ae920
+    int mX, mY, mXEnd, mYEnd, mExtra, mM1, mM2;
+    uint8_t mFlag;
 };
+
 class InnerData {
 public:
-    char    mPad00[0x1c];
-    uint8_t mFlag;      // +0x1c
+    char mPad00[0x1c];
+    uint8_t mFlag;                                              // +0x1c
 };
+
 class FlagHolder {
 public:
-    uint8_t IsSet();
-    InnerData* mpData;  // +0x00
+    uint8_t IsSet();                                            // @ 0x007ae960
+    InnerData* mpData;                                          // +0x00
 };
+
 class DxtBase1 { public: virtual void v1(); virtual ~DxtBase1() {} };
 class DxtBase2 { public: virtual void v2(); virtual ~DxtBase2() {} };
 class DxtRefCount {
@@ -418,25 +148,405 @@ public:
     long mCount;
     DxtRefCount() { _InterlockedExchange((volatile long*)&mCount, 0); }
 };
-struct IRel1 { virtual void v0(); virtual void Release(); };            // Release at slot 1 (+4)
-struct IRel2 { virtual void v0(); virtual void v1(); virtual void Release(); };  // Release at slot 2 (+8)
-template<class T> struct RelPtr {
+struct IRel1 { virtual void v0(); virtual void Release(); };
+struct IRel2 { virtual void v0(); virtual void v1(); virtual void Release(); };
+template <class T> struct RelPtr {
     T* mp;
     RelPtr() {}
     RelPtr(int) : mp(0) {}
     ~RelPtr() { if (mp) mp->Release(); }
 };
+
 class DxtSurface : public DxtBase1, public DxtBase2, public DxtRefCount {
 public:
-    RelPtr<IRel1> mC;   // +0x0c
-    int m10;            // +0x10
-    RelPtr<IRel2> m14;  // +0x14
-    int m18;            // +0x18
-    int m1c;            // +0x1c
-    int m20;            // +0x20
-    int m24;            // +0x24
-    DxtSurface();
+    RelPtr<IRel1> mC;                                           // +0x0c
+    int m10;                                                    // +0x10
+    RelPtr<IRel2> m14;                                          // +0x14
+    int m18, m1c, m20, m24;
+    DxtSurface();                                               // @ 0x007ae9f0
 };
+
+class DxtSurfaceEx : public DxtBase1, public DxtBase2, public DxtRefCount {
+public:
+    RelPtr<IRel1> mC;                                           // +0x0c
+    RelPtr<IRel1> m10;                                          // +0x10
+    int m14[4];                                                 // +0x14
+    RelPtr<IRel2> m24;                                          // +0x24
+    DxtSurfaceEx();
+};
+DxtSurfaceEx::DxtSurfaceEx() { mC.mp = 0; m10.mp = 0; m24.mp = 0; }
+
+struct Endpoint {
+    int v[7];
+    uint8_t c;
+};
+
+union DxtColor {
+    uint32_t u;
+    struct { uint8_t b, g, r, a; } c;
+};
+struct Rgb565 {
+    uint8_t b, g, r, pad;
+};
+#define RGB888TO565(x) (((((x) >> 3) & 0x1f0000 | (x) & 0xfc00) >> 2 | (x) & 0xf8) >> 3)
+#define CLAMP0(x)      ((x) < 0 ? 0 : (x))
+#define MIN(a, b)      ((a) < (b) ? (a) : (b))
+#define MAX(a, b)      ((a) > (b) ? (a) : (b))
+
+struct EndpointColors {
+    uint32_t v[2];
+    uint32_t findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality); // @ 0x007aeab0
+};
+
+struct IDxtWriter {
+    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
+    virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
+    virtual void w8(); virtual void w9(); virtual void w10(); virtual void w11();
+    virtual void w12(); virtual void w13();
+    virtual void Write(const void* data, int size);             // +0x38
+};
+struct IDxtStream {
+    virtual void s0(); virtual void s1();
+    virtual void Release();                                     // +0x08
+    virtual void s3(); virtual void s4(); virtual void s5();
+    virtual IDxtWriter* GetWriter();                            // +0x18
+    virtual void s7(); virtual void s8();
+    virtual void Close();                                       // +0x24
+};
+struct IDxtStreamMgr {
+    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
+    virtual void m4(); virtual void m5(); virtual void m6(); virtual void m7();
+    virtual void m8(); virtual void m9(); virtual void m10(); virtual void m11();
+    virtual void m12();
+    virtual bool Open(const EA::ResourceMan::Key* key, IDxtStream** out, int a, int b, int c, int d); // +0x34
+};
+template <class T> struct StreamRef {
+    T* mp;
+    StreamRef() : mp(0) {}
+    ~StreamRef() { if (mp) mp->Release(); }
+};
+class DxtImage {
+public:
+    char mPad00[0xc];
+    SP::cImageDataRaw** mpMipBegin;                             // +0x0c
+    SP::cImageDataRaw** mpMipEnd;                               // +0x10
+    char mPad14[0xc];
+    IDxtStreamMgr* mpMgr;                                       // +0x20
+    EA::ResourceMan::Key mKey;                                  // +0x24
+    uint32_t mFormat;                                           // +0x30
+    int mBlockBytes;                                            // +0x34
+    int mPixelBytes;                                            // +0x38
+    bool WriteStream(int unused);                               // @ 0x007af720
+};
+
+// Job / Compress / Preload types
+struct IRc { virtual int AddRef(); virtual int Release(); };
+struct ICom { virtual int Query(); virtual int AddRef(); virtual int Release(); };
+struct AtomicLong {
+    volatile long v;
+    AtomicLong() { _InterlockedExchange(&v, 0); }
+};
+struct RcTpl {
+    virtual int AddRef();
+    virtual int Release();
+    AtomicLong mRefCount;
+};
+
+struct CJob {
+    void* mpCallback;                                           // +0x00
+    void* mpCallbackData;                                       // +0x04
+    void* mpExtraObject;                                        // +0x08
+    char* mpDebugName;                                          // +0x0c
+    int mPriority;                                              // +0x10
+    int mStatus;                                                // +0x14
+    unsigned mThreadAffinity;                                   // +0x18
+    int mSlot;                                                  // +0x1c
+    void* mpReturn;                                             // +0x20
+    void* mpCleanup;                                            // +0x24
+    int Release();                                              // @ 0x00690120
+    void Attach(void* d);                                       // @ 0x0068f9b0
+    void GetStatus() const;                                     // @ 0x006909b0
+    void Wait();                                                // @ 0x006926b0
+    bool Continuation(void* cb, void* data);                    // @ 0x006920d0
+};
+
+struct AutoJob {
+    CJob* p;
+    AutoJob() : p(0) {}
+    ~AutoJob() { if (p) p->Release(); }
+    void Reset() { CJob* t = p; if (t) { p = 0; t->Release(); } }
+};
+
+struct Sched {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual bool Acquire(AutoJob* out);                         // +0x10
+};
+Sched* __cdecl GetSched();                                      // @ 0x0068f4d0
+
+struct IMsg {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5();
+    virtual void v6(void*, void*, int, int);                    // +0x18
+};
+
+struct Elem { char mPad[0x28]; unsigned char* data; };
+struct VecObj { char mPad[0xc]; Elem** begin; Elem** end; };
+
+struct cRowJobData {
+    char mPad[0xc];
+    VecObj* mP;                                                 // +0x0c
+    int mMsgId;                                                 // +0x10
+    int mMsgArg;                                                // +0x14
+    bool mFlag18;                                               // +0x18
+    bool StepDown(CJob* job);                                   // @ 0x007afae0
+    bool StepUp(CJob* job);                                     // @ 0x007b01d0
+};
+
+struct C00d0 { int f0, f1, f2, f3, f4, f5, f6, f7; C00d0(); };
+struct AutoVec {
+    void* b; void* e; void* c;
+    AutoVec() { b = 0; e = 0; c = 0; }
+    ~AutoVec();                                                 // @ 0x00a23920
+};
+struct B0 { virtual int AddRef(); virtual int Release(); virtual int Query(); };
+struct B1 { virtual int AddRef(); virtual int Release(); };
+struct B1Ref : B1 {
+    volatile long mRef;
+    B1Ref() { _InterlockedExchange(&mRef, 0); }
+};
+class BakeSprites : public AutoVec, public B0, public B1Ref {
+public:
+    BakeSprites();
+    virtual ~BakeSprites();
+};
+BakeSprites::~BakeSprites() {}
+
+struct ImageVectorRefCount {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~ImageVectorRefCount() {}
+};
+class C0130 : public AutoVec, public ImageVectorRefCount,
+              public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
+public:
+    virtual ~C0130();
+};
+struct IEditorResource { virtual int AddRef(); virtual int Release(); };
+struct IRefCounted { virtual int AddRef(); virtual int Release(); int mRef; };
+struct DObj : IEditorResource, IRefCounted {};
+class __declspec(novtable) C0160 : public C0130 {
+public:
+    char mPad18[8];
+    IEditorResource* mObj;                                      // +0x20
+    virtual ~C0160();
+};
+struct ImageVector : public AutoVec, public ImageVectorRefCount,
+                     public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
+    virtual ~ImageVector() {}
+    ImageVector* ScalarDelete(unsigned int flags);              // @ 0x007b03e0
+};
+
+struct ImgTex {
+    int mFormat;                                                // +0x00
+    char mPad4[8];
+    unsigned short mWidth;                                      // +0x0c
+    unsigned short mHeight;                                     // +0x0e
+    int Lock(int mode, int zero, int* out);                     // @ 0x011ef750
+    void Unlock(int* buf);                                      // @ 0x011ef880
+};
+struct ImgObj {
+    ImgTex* mTex;                                               // +0x00
+    unsigned mFlags;                                            // +0x04
+    volatile long mRef;                                         // +0x08
+    void Release() {
+        _InterlockedExchangeAdd(&mRef, -1);
+        if (_InterlockedExchangeAdd(&mRef, 0) < 1)
+            _InterlockedExchangeAdd(&mRef, 1);
+        else
+            _InterlockedExchangeAdd(&mRef, 0);
+    }
+};
+struct ImgRef {
+    ImgObj* p;
+    ~ImgRef() { if (p) p->Release(); }
+};
+struct ITextureFactory {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void* v7(EA::ResourceMan::Key k, int z);            // +0x1c
+    virtual void* v8(int, int);                                 // +0x20
+    virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void v13(ImgObj* o);                                // +0x34
+};
+
+class DxtJobData : public IRc, public DxtBase2, public DxtRefCount {
+public:
+    RcPtr<SP::cImageDataRaw> mSource;                           // +0x0c
+    RcPtr<SP::cImageDataRaw> mOutput;                           // +0x10
+    int mMode;                                                  // +0x14
+    int mQuality;                                               // +0x18
+    int mBlockSize;                                             // +0x1c
+    unsigned mMessageID;                                        // +0x20
+    RcPtr<ICom> mMessage;                                       // +0x24
+    int DXTCompressRow(int row);
+    bool RunJob(CJob* job);
+};
+
+struct RefIface { virtual void AddRef(); virtual void Release(); };
+struct RefElem {
+    RefIface* p;
+    RefElem(const RefElem& o) : p(o.p) { if (p) p->AddRef(); }
+    static void* operator new(size_t, void* q) throw() { return q; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct RefIt {
+    RefElem* p;
+    RefIt(RefElem* q) : p(q) {}
+    RefElem& operator*() const { return *p; }
+    RefIt& operator++() { ++p; return *this; }
+    bool operator!=(const RefIt& o) const { return p != o.p; }
+};
+
+struct VecReserve { void Reserve(int n); };
+struct VecGrow { void* Grow(int n, void* first, void* last); };
+struct VecCore { void DestroyRange(void* first, void* last); };
+struct VecAssignOp { void Assign(int a, void* first, void* last, void* dst, int b); };
+
+struct T20 {
+    int a, b, c, d, e, f, g;
+    char h;
+    T20& operator=(const T20& o) { a=o.a; b=o.b; c=o.c; d=o.d; e=o.e; f=o.f; g=o.g; h=o.h; return *this; }
+};
+struct UVec {
+    unsigned* b; unsigned* e; unsigned* c;
+    void DoInsertValue(unsigned* pos, const unsigned& v);       // @ 0x004558a0
+    void reserve(int n);
+    void push_val(unsigned v) {
+        unsigned* p = e;
+        if (p < c) { e = p + 1; if (p) *p = v; }
+        else DoInsertValue(p, v);
+    }
+};
+struct PVec {
+    void** b; void** e;
+    void DestroyRange(void** first, void** last);
+};
+struct C20 {
+    T20* begin; T20* end; T20* cap;                             // +0x00
+    PVec v0;                                                    // +0x0c
+    UVec fv;                                                    // +0x14
+    PVec v2;                                                    // +0x20
+    void grow(T20* pos, const T20& v);                          // @ 0x007b0a70
+    void InsertN(T20* pos, unsigned n, const T20* v);           // @ 0x007b0be0
+    void Reap(int idx);                                         // @ 0x007b0e60
+    void push_back(const T20& v);                               // @ 0x007b0f40
+    void AddNode(int a, int b);                                 // @ 0x007b0fa0
+    void resize(int n);                                         // @ 0x007b1040
+    int Alloc();                                                // @ 0x007b10a0
+    void clear();                                               // @ 0x007b1950
+    void Reserve(int n);
+};
+
+struct CopyTag {};
+void** __cdecl DoCopy4(void** first, void** last, void** dst);
+void** __cdecl CopyRefRange4(void*** out, void** first, void** last, void** dst, CopyTag tag);
+struct C4 {
+    void** begin; void** end; void** cap;
+    void** DoRealloc(unsigned n, void** first, void** last);
+    void DestroyRange(void** first, void** last);
+    void assign(void** first, void** last, void* tag);          // @ 0x007b0da0
+};
+
+struct Img : IRc { uint32_t mPad[6]; int mWidth; int mHeight; int mFormat; void* mData; };
+struct ImgA : Img { ImgA(int w, int h); };
+struct ImgB : Img { ImgB(int w, int h); };
+struct ImgVec { Img** b; Img** e; };
+struct MipVec {
+    RcPtr<Img>* b; RcPtr<Img>* e; RcPtr<Img>* c;
+    MipVec() : b(0), e(0), c(0) {}
+    void resize(unsigned n);                                    // @ 0x00421bf0
+};
+struct MipChain : MipVec, IRc, RcTpl {
+    uint32_t mPad[2];
+    virtual int AddRef();
+    virtual int Release();
+};
+struct DxtData : IRc, RcTpl {
+    RcPtr<MipChain> chain;                                      // +0x0c
+    int mMessage;                                               // +0x10
+    RcPtr<ICom> mHandler;                                       // +0x14
+    char mFlag;                                                 // +0x18
+    DxtData() { chain.p = 0; mHandler.p = 0; }
+    virtual int AddRef();
+    virtual int Release();
+};
+struct VecDst { void** Assign(MipVec* other); };                // @ 0x007b0980
+struct Owner { void* vt0; IRc sub; };
+struct TexVec : C4 { TexVec() { begin = 0; end = 0; cap = 0; } };
+struct TexData : TexVec, IRc, RcTpl {
+    uint32_t mPad[2];
+    Owner* mOwner;                                              // +0x20
+    int mSize[3];                                               // +0x24
+    int mFmt; int mBlockBytes; int mBytesPerPixel;              // +0x30
+    TexData() { mOwner = 0; mSize[0] = 0; mSize[1] = 0; mSize[2] = 0; }
+    bool Upload(int flag);                                      // @ 0x007af720
+    virtual int AddRef();
+    virtual int Release();
+};
+
+struct W1e70 {
+    void helper(int, void*, void*);
+    void f(void* a, void* b);                                   // @ 0x007b1e70
+};
+struct W1da0 {
+    void Handler(void* r);                                      // @ 0x007b1af0
+    void f(EA::ResourceMan::Key* p);                            // @ 0x007b1da0
+};
+
+struct IPropList { virtual void v0(); virtual void Release(); };
+struct PropListRef {
+    IPropList* p;
+    PropListRef() : p(0) {}
+    ~PropListRef() { if (p) p->Release(); }
+    void reset() { if (p) { IPropList* q = p; p = 0; q->Release(); } }
+};
+struct IPropMgr {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual bool GetPropertyList(unsigned grp, unsigned inst, PropListRef* out); // +0x2c
+};
+struct PropKey { unsigned group, x, inst; };
+
+struct TexRefVec {
+    RefPtr<SP::cTextureInstance>* mpBegin;
+    RefPtr<SP::cTextureInstance>* mpEnd;
+    RefPtr<SP::cTextureInstance>* mpCap;
+};
+struct TexPreload {
+    char mPad0[0xc];
+    TexRefVec mQueue;                                           // +0x0c
+    char mPad1[8];
+    TexRefVec mReady;                                           // +0x20
+    void Push(SP::cTextureInstance* t);                         // @ 0x007b1af0
+    void PreloadTextureList(void* list);                        // @ 0x007b1de0
+    void PreloadTextureList(PropKey* key);                      // @ 0x007b1e90
+};
+
+struct PackNode {
+    int x0, y0, x1, y1;
+    int unk;
+    int c1, c2;
+    unsigned char used; char mPad[3];
+    void Set(Span*);                                            // @ 0x0076d9a0
+};
+struct PackTree {
+    PackNode* nodes;
+    int Alloc();                                                // @ 0x007b10a0
+    int Place(int idx, int w, int h);                           // @ 0x007b1bb0
+};
+
+// Inline DXT helpers
 static inline uint32_t Expand565(uint32_t c)
 {
     uint32_t r = ((c >> 11) << 3) & 0xff;
@@ -475,641 +585,64 @@ static inline void BuildPalette(uint32_t* pal, uint32_t c0, uint32_t c1, uint32_
         pal[3] = 0;
     }
 }
-void mappixeltransparent(uint32_t pix, int* idx, const uint32_t* pal);   // @ 0x007ad400
-void __fastcall mappixel(uint32_t pix, const uint32_t* pal, int* idx);    // @ 0x007ad2e0 (pal in eax in the original)
-uint32_t rbmappixel(uint32_t pix, const uint32_t* pal);                  // @ 0x007ad760 (pal in esi, pix in edx)
-uint32_t trymapblockfast(const uint32_t* px, uint32_t c0, uint32_t c1, uint32_t limit);  // @ 0x007ad950
-static const unsigned __int64 kMaskRGB = 0x0000000000ffffffULL;    // 0x140fbd0
-static const unsigned __int64 kThird = 0x5555555555555555ULL;      // 0x140fbc8
-// ---- items of slice s007ada40 end
-
-// ---- items of slice s007aea30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" uint32_t trymapblock(uint32_t* map, const uint32_t* pixels, uint32_t best);  // 0x7ad810 (c0=ecx, c1=eax)
-struct Endpoint {
-    int      v[7];   // +0x00
-    uint8_t  c;      // +0x1c
-};
-class DxtRefCount_s007a_ea30 { public: long mCount; };
-template<class T> struct RelPtr_s007a_ea30 {
-    T* mp;
-    ~RelPtr_s007a_ea30() { if (mp) mp->Release(); }
-};
-class DxtSurfaceEx : public DxtBase1, public DxtBase2, public DxtRefCount_s007a_ea30 {
-public:
-    RelPtr_s007a_ea30<IRel1> mC;    // +0x0c
-    RelPtr_s007a_ea30<IRel1> m10;   // +0x10
-    int m14[4];          // +0x14
-    RelPtr_s007a_ea30<IRel2> m24;   // +0x24
-    DxtSurfaceEx();
-};
-DxtSurfaceEx::DxtSurfaceEx() { mC.mp = 0; m10.mp = 0; m24.mp = 0; }   // forces the vtable / dtor emission
-uint32_t rtrymapblock(const uint32_t* src, uint32_t raw0, uint32_t raw1);  // 0x7ade70
-uint32_t rbtrymapblock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // 0x7ae0b0
-union DxtColor {
-    uint32_t u;
-    struct { uint8_t b, g, r, a; } c;
-};
-struct Rgb565 {
-    uint8_t b, g, r, pad;
-};
-#define RGB888TO565(x) (((((x) >> 3) & 0x1f0000 | (x) & 0xfc00) >> 2 | (x) & 0xf8) >> 3)
-#define CLAMP0(x)      ((x) < 0 ? 0 : (x))
-#define MIN(a, b)      ((a) < (b) ? (a) : (b))
-#define MAX(a, b)      ((a) > (b) ? (a) : (b))
-struct EndpointColors {
-    uint32_t v[2];
-    uint32_t findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality);
-};
-struct IDxtWriter {
-virtual void w0();
-virtual void w1();
-virtual void w2();
-virtual void w3();
-virtual void w4();
-virtual void w5();
-virtual void w6();
-virtual void w7();
-virtual void w8();
-virtual void w9();
-virtual void w10();
-virtual void w11();
-virtual void w12();
-virtual void w13();
-    virtual void Write(const void* data, int size);   // slot 14 (+0x38)
-};
-struct IDxtStream {
-virtual void s0();
-virtual void s1();
-    virtual void Release();                           // slot 2 (+8)
-virtual void s3();
-virtual void s4();
-virtual void s5();
-    virtual IDxtWriter* GetWriter();                  // slot 6 (+0x18)
-virtual void s7();
-virtual void s8();
-    virtual void Close();                             // slot 9 (+0x24)
-};
-struct DxtKey { uint32_t instance, type, group; };
-struct IDxtStreamMgr {
-virtual void m0();
-virtual void m1();
-virtual void m2();
-virtual void m3();
-virtual void m4();
-virtual void m5();
-virtual void m6();
-virtual void m7();
-virtual void m8();
-virtual void m9();
-virtual void m10();
-virtual void m11();
-    virtual void m12();
-    virtual bool Open(const DxtKey* key, IDxtStream** out, int a, int b, int c, int d);   // slot 13 (+0x34)
-};
-struct DxtMip {
-    char pad00[0x1c];
-    int mWidth;      // +0x1c
-    int mHeight;     // +0x20
-    int pad24;
-    void* mpData;    // +0x28
-};
-template <class T> struct StreamRef {
-    T* mp;
-    StreamRef() : mp(0) {}
-    ~StreamRef() { if (mp) mp->Release(); }
-};
-class DxtImage {
-public:
-    char pad00[0xc];
-    DxtMip** mpMipBegin;       // +0x0c
-    DxtMip** mpMipEnd;         // +0x10
-    char pad14[0xc];
-    IDxtStreamMgr* mpMgr;      // +0x20
-    DxtKey mKey;               // +0x24
-    uint32_t mFormat;          // +0x30
-    int mBlockBytes;           // +0x34
-    int mPixelBytes;           // +0x38
-    bool WriteStream(int unused);
-};
-// ---- items of slice s007aea30 end
-
-// ---- items of slice s007af8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma intrinsic(_InterlockedExchangeAdd)
-void  __cdecl EAFree(void* p);                                   // 0x00F47380
-void* __cdecl EAAlloc(unsigned n, const char* name, int a, int b, const char* f, int l); // 0x00F473A0
-void  __cdecl eadxt(void* dst, void* src, int stride, int count, int mode, int quality); // 0x007AF490
-void  __cdecl FUN_007ad0c0(void* a, void* b);                    // 0x007AD0C0
-void  __cdecl FUN_007acfe0(void* a, void* b);                    // 0x007ACFE0
-bool  __cdecl FUN_007ae910();                                    // 0x007AE910
-bool  __cdecl FUN_007b0030();                                    // 0x007B0030
-void* __cdecl FUN_0067dcc0();                                    // 0x0067DCC0  MessageServer()
-void* __cdecl FUN_0067dd60();                                    // 0x0067DD60
-struct IEditorResource;
-struct CJob {
-    void* mpCallback;                 // +0x00
-    void* mpCallbackData;             // +0x04
-    IEditorResource* mpExtraObject;   // +0x08
-    void* mpDebugName;                // +0x0c
-    int   mPriority;                  // +0x10
-    int   mStatus;                    // +0x14
-    unsigned mThreadAffinity;         // +0x18
-    int   mSlot;                      // +0x1c
-    void* mpReturn;                   // +0x20
-    void* mpCleanup;                  // +0x24
-    int   Release();                          // 0x00690120 __thiscall
-    void  Attach(IEditorResource* d);         // 0x0068F9B0 __thiscall
-    void  GetStatus();                        // 0x006909B0 __thiscall
-    void  Wait();                             // 0x006926B0 __thiscall
-    bool  Continuation(void* fn, void* arg);  // 0x0068F9F0 __thiscall
-};
-struct AutoJob_s007a_f8b0 {
-    CJob* p;
-    AutoJob_s007a_f8b0() : p(0) {}
-    ~AutoJob_s007a_f8b0() { if (p) p->Release(); }
-    void Reset() { CJob* t = p; if (t) { p = 0; t->Release(); } }
-};
-struct Sched_s007a_f8b0 {                                     // job scheduler singleton
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-    virtual bool Acquire(AutoJob_s007a_f8b0* out);            // vtable +0x10
-};
-Sched_s007a_f8b0* __cdecl GetSched_s007a_f8b0();                         // 0x0068F4D0
-struct VecCore  { void DestroyRange(void* b, void* e); };        // 0x0070F520 __thiscall
-struct VecReserve { void Reserve(int n); };                      // 0x004E0880 __thiscall
-struct VecAssignOp { void Assign(void*, void*, void*, void*, void*); }; // 0x004E8EE0
-struct VecGrow  { void* Grow(int n, void* a, void* b); };        // 0x007B0370 __thiscall
-struct RasterOps{ void GetMipSize(void* p, int mip); };          // 0x011F0270 __thiscall
-struct IFac { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13(void*);
-              virtual void v14();
-              virtual void* v15(int,int,int,int,int,int,int,int); // +0x3C
-              virtual void v16(); };
-struct IMsg { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-              virtual void v4(); virtual void v5(); virtual void v6(void*,void*,int,int); };
-struct AutoVec { void* b; void* e; void* c; AutoVec() { b=0; e=0; c=0; } ~AutoVec(); /* 0x00a23920 */ };
-struct IEditorResource { virtual int AddRef(); virtual int Release(); };
-struct IRefCounted { virtual int AddRef(); virtual int Release(); int mRef; }; // +0x8
-struct Elem { char pad[0x28]; unsigned char* data; };           // pixel element at +0x28
-struct VecObj { char pad[0xc]; Elem** begin; Elem** end; };     // vector at +0xc
-class cImageDataRaw : public IEditorResource {   // ctor 0x00704B30, 0x2c bytes
-public:
-    char pad4[0x18];          // +0x04
-    int mWidth;               // +0x1c
-    int mHeight;              // +0x20
-    int mFormat;              // +0x24
-    unsigned char* mData;     // +0x28
-    cImageDataRaw();
-};
-struct cDXTCompressJobData {
-    char pad0[0xc];
-    cImageDataRaw* mSource;   // +0xc
-    cImageDataRaw* mOutput;   // +0x10
-    int mMode;                // +0x14
-    int mQuality;             // +0x18
-    int mBlockSize;           // +0x1c
-    unsigned mMessageID;      // +0x20
-    void* mMessage;           // +0x24
-    int DXTCompressRow(int row);
-    bool RunJob(CJob* job);
-};
-struct cRowJobData {
-    char pad[0xc];
-    VecObj* mP;               // +0xc
-    int mMsgId;               // +0x10
-    int mMsgArg;              // +0x14
-    bool mFlag18;             // +0x18
-    bool StepDown(CJob* job);
-    bool StepUp(CJob* job);
-};
-struct C00d0 { int f0,f1,f2,f3,f4,f5,f6,f7; C00d0(); };
-struct ImgTex {
-    int mFormat;              // +0x0
-    char pad4[8];
-    unsigned short mWidth;    // +0xc
-    unsigned short mHeight;   // +0xe
-    int Lock(int mode, int zero, int* out);   // 0x011EF750 __thiscall
-    void Unlock(int* buf);                    // 0x011EF880 __thiscall
-};
-struct ImgObj {
-    ImgTex* mTex;             // +0
-    unsigned mFlags;          // +4
-    volatile long mRef;       // +8
-    void Release()
-    {
-        _InterlockedExchangeAdd(&mRef, -1);
-        if (_InterlockedExchangeAdd(&mRef, 0) < 1)
-            _InterlockedExchangeAdd(&mRef, 1);
-        else
-            _InterlockedExchangeAdd(&mRef, 0);
-    }
-};
-struct ImgRef {
-    ImgObj* p;
-    ~ImgRef() { if (p) p->Release(); }
-};
-IFac* __cdecl GetTexFactory();   // 0x0067DD60
-struct IUnknown32 { virtual int Query(); virtual int AddRef(); virtual int Release(); };
-struct IDxtBase2 { virtual void v0(); virtual void v1(); };
-struct DxtRefCount_s007a_f8b0 { long mCount; };
-template<class T> struct RcPtr_s007a_f8b0 {
-    T* p;
-    RcPtr_s007a_f8b0() : p(0) {}
-    RcPtr_s007a_f8b0& operator=(T* q) {
-        T* old = p;
-        if (q != old) {
-            if (q) q->AddRef();
-            p = q;
-            if (old) old->Release();
-        }
-        return *this;
-    }
-    void Reset() { T* t = p; if (t) { p = 0; t->Release(); } }
-};
-template<class T> struct AutoRC {
-    T* p;
-    AutoRC(T* q) : p(q) { if (p) p->AddRef(); }
-    ~AutoRC() { if (p) p->Release(); }
-};
-class DxtJobData : public IEditorResource, public IDxtBase2, public DxtRefCount_s007a_f8b0 {
-public:
-    RcPtr_s007a_f8b0<cImageDataRaw> mSource;     // +0x0c
-    RcPtr_s007a_f8b0<cImageDataRaw> mOutput;     // +0x10
-    int      mMode;                   // +0x14
-    int      mQuality;                // +0x18
-    int      mBlockSize;              // +0x1c
-    unsigned mMessageID;              // +0x20
-    RcPtr_s007a_f8b0<IUnknown32> mMessage;       // +0x24
-    DxtJobData();                     // 0x007AE9F0
-};
-// This refcounted vector destroys its interface bases before the vector base.
-// The primary polymorphic base is placed at +0, the counter base at +4, and
-// the nonpolymorphic vector base at +0xc, despite its first declaration order.
-// Native IRefCount has two pure reference-count operations and a destructor.
-struct ImageVectorRefCount {
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-    virtual ~ImageVectorRefCount() {}
-};
-// Destructor-only abstract view; no concrete instances or derived tables are emitted.
-class C0130 : public AutoVec, public ImageVectorRefCount,
-              public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
-public:
-    virtual ~C0130();
-};
-typedef char C0130_size_must_be_0x18[sizeof(C0130) == 0x18 ? 1 : -1];
-struct DObj : IEditorResource, IRefCounted { };
-class __declspec(novtable) C0160 : public C0130 {
-public:
-    char    pad18[8];
-    IEditorResource* mObj;            // +0x20
-    virtual ~C0160();
-};
-class ImageVector : public AutoVec, public ImageVectorRefCount,
-              public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
-public:
-    virtual ~ImageVector() {}
-    ImageVector* ScalarDelete(unsigned int flags);
-};
-typedef char ImageVector_size_must_be_0x18[sizeof(ImageVector) == 0x18 ? 1 : -1];
-struct B0 { virtual int AddRef(); virtual int Release(); virtual int Query(); };
-struct B1 { virtual int AddRef(); virtual int Release(); };
-// GmeRefCount-style base: vtable at +4, interlocked reference count at +8.
-struct B1Ref : B1 {
-    volatile long mRef;       // +0x8
-    B1Ref() { _InterlockedExchange(&mRef, 0); }
-};
-// The vector base is constructed first but laid out after the polymorphic bases (+0xc).
-class BakeSprites : public AutoVec, public B0, public B1Ref {
-public:
-    BakeSprites();
-    virtual ~BakeSprites();
-};
-BakeSprites::~BakeSprites() {}
-namespace __equiv_ann1 {
-struct VecReserve {
-    void Reserve();   // 0x004e0880 (equiv t2)
-};
-}
-// ---- items of slice s007af8b0 end
-
-// ---- items of slice s007b0a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma intrinsic(_InterlockedExchange)
-
-void  __cdecl DestroyElems(void* first, void* last);              // 0x00B007F0
-void** __cdecl CopyIntrusive(void** first, void** last, void** dest); // 0x006F43E0
-void  __cdecl RemoveIf(void* a, void* b, void* c);                // 0x0076DE80
-void* __cdecl MoveNodes(void* a, void* b, void* c);               // 0x007AF5D0
-void  __cdecl MoveNodes2(void* a, void* b, void* c);              // 0x007AF6D0
-void** __cdecl DoCopy4(void** first, void** last, void** dest);   // 0x006782C0
-struct CopyTag { };
-void** CopyRefRange4(void*** out, void** first, void** last, void** dest, CopyTag tag); // 0x007B0040
-struct PVec { void** b; void** e; void DestroyRange(void* first, void* last); }; // 0x0070F520 __thiscall
-struct UVec {
-    unsigned* b; unsigned* e; unsigned* c;
-    void DoInsertValue(unsigned* pos, const unsigned& v);          // 0x004558A0 __thiscall
-    void reserve(unsigned n);                                      // 0x004E0880 __thiscall
-    void push_back(const unsigned& v) {
-        unsigned* p = e;
-        if (p < c) { e = p + 1; if (p) *p = v; }
-        else DoInsertValue(p, v);
-    }
-    void push_val(unsigned v) {
-        unsigned* p = e;
-        if (p < c) { e = p + 1; if (p) *p = v; }
-        else DoInsertValue(p, v);
-    }
-};
-void* __cdecl MemMove(void* d, const void* s, unsigned n);          // 0x011E0744 (CRT memmove thunk)
-void  __cdecl UninitCopy(struct T20** out, struct T20* a, struct T20* b, struct T20* c, struct T20* d); // 0x0076DE20
-void  __cdecl FillRange(struct T20* a, struct T20* b, const struct T20* v); // 0x007AF620
-void  __cdecl FillN(struct T20* d, unsigned n, const struct T20* v);        // 0x007AF670
-void  __cdecl FillN(struct T20* d, unsigned n, const struct T20* v, struct T20* extra); // 0x007AF670
-struct T20 {
-    int a,b,c,d,e,f,g; char h;
-    T20& operator=(const T20& o) { a=o.a;b=o.b;c=o.c;d=o.d;e=o.e;f=o.f;g=o.g;h=o.h; return *this; }
-};
-struct C20;
-struct C20 {
-    T20* begin;  T20* end;  T20* cap;                             // +0x0
-    PVec v0;                                                      // +0xc
-    UVec fv;                                                      // +0x14 free list
-    PVec v2;                                                      // +0x20
-    void grow(T20* p, const T20& v);                              // 0x007b0a70
-    void push_back(const T20& v);                                 // 0x007b0f40
-    void resize(int n);                                           // 0x007b1040
-    int  Alloc();                                                 // 0x007b10a0
-    void clear();                                                 // 0x007b1950
-    void InsertN(T20* pos, unsigned n, const T20* v);             // 0x007b0be0
-    void Reap(int idx);                                           // 0x007b0e60
-    void AddNode(int a, int b);                                   // 0x007b0fa0
-    void Reserve(unsigned n);                                     // 0x007b0890
-};
-struct C4;
-struct C4 {
-    void** begin; void** end; void** cap;
-    void** DoRealloc(unsigned n, void** first, void** last);      // 0x007b0920
-    void   DestroyRange(void** first, void** last);               // 0x00b007f0
-    void assign(void** first, void** last, void* tag);            // 0x007b0da0 (ret 0xc; tag unused)
-};
-void* operator new(unsigned int, const char*, int, int, int, int);     // 0x00F473A0
-struct IRc { virtual int AddRef(); virtual int Release(); };           // EA::COM::IUnknown32 shape (slots 0,1)
-struct AtomicLong {
-    volatile long v;
-    AtomicLong() { _InterlockedExchange(&v, 0); }
-};
-struct RcTpl {                                                          // EA::RefCountTemplate<int>
-virtual int AddRef();
-virtual int Release();
-    AtomicLong mRefCount;
-};
-struct ICom { virtual long QueryInterface(); virtual int AddRef(); virtual int Release(); };
-template<class T> struct RcPtr {
-    T* p;
-    void operator=(T* q) {
-        T* old = p;
-        if (q != old) {
-            if (q) q->AddRef();
-            p = q;
-            if (old) old->Release();
-        }
-    }
-};
-
-struct Img : IRc { uint32_t pad[6]; int mWidth; int mHeight; int mFormat; void* mData; };   // +0x1c/+0x20/+0x24/+0x28
-struct ImgA : Img { ImgA(int w, int h); };                              // 0x007A9E10 (format 1 chain)
-struct ImgB : Img { ImgB(int w, int h); };                              // 0x004328D0
-struct ImgVec { Img** b; Img** e; };                                    // the caller's image list
-struct cJob {
-    void* mpCallback;           // +0x0
-    void* mpCallbackData;       // +0x4
-    IRc*  mpExtraObject;        // +0x8
-    char* mpDebugName;          // +0xc
-    int   mPriority;            // +0x10
-    int   mStatus;              // +0x14
-    unsigned mThreadAffinity;   // +0x18
-    int   mSlot;                // +0x1c
-    void* mpReturnValue;        // +0x20
-    void* mpCleanupReturnValue; // +0x24
-    int  Release();             // 0x00690120
-    void Attach(IRc* d);        // 0x0068F9B0
-    void GetStatus() const;     // 0x006909B0
-    void Wait();                // 0x006926B0
-};
-struct AutoJob {
-    cJob* p;
-    AutoJob() : p(0) {}
-    ~AutoJob() { if (p) p->Release(); }
-    void Reset() { cJob* t = p; if (t) { p = 0; t->Release(); } }
-};
-struct VecDst { void** Assign(struct MipVec* other); };                // 0x007B0980 __thiscall (eastl vector assignment)
-struct Sched {                                                          // job scheduler singleton
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-    virtual bool Acquire(AutoJob* out);                                 // vtable +0x10
-};
-Sched* __cdecl GetSched();                                              // 0x0068F4D0
-void   __cdecl DispatchAsync(cJob* j);                                  // 0x006B47A0
-bool   __cdecl FUN_007b0020();
-bool   __cdecl FUN_007b03d0();
-struct MipVec {
-    RcPtr<Img>* b; RcPtr<Img>* e; RcPtr<Img>* c;
-    MipVec() : b(0), e(0), c(0) {}
-    void resize(unsigned n);                                            // 0x00421BF0 __thiscall
-};
-struct MipChain : MipVec, IRc, RcTpl {                                  // 0x20 bytes, vtables 0x140FC04/0x140FC00
-    uint32_t pad[2];
-virtual int AddRef();
-virtual int Release();
-};
-struct DxtData : IRc, RcTpl {                                           // 0x1c bytes, vtables 0x140FBDC/0x140FBD8
-    RcPtr<MipChain> chain;                                              // +0xc
-    int   mMessage;                                                     // +0x10
-    RcPtr<ICom> mHandler;                                               // +0x14
-    char  mFlag;                                                        // +0x18
-    DxtData() { chain.p = 0; mHandler.p = 0; }
-virtual int AddRef();
-virtual int Release();
-};
-struct Owner { void* vt0; IRc sub; };                                   // refcount interface lives at +4
-struct TexVec : C4 { TexVec() { begin = 0; end = 0; cap = 0; } };
-struct TexData : TexVec, IRc, RcTpl {                                   // 0x3c bytes, vtables 0x140FC18/0x140FC14
-    uint32_t pad[2];
-    Owner* mOwner;                                                      // +0x20
-    int mSize[3];                                                       // +0x24
-    int mFmt; int mBlockBytes; int mBytesPerPixel;                      // +0x30
-    TexData() { mOwner = 0; mSize[0] = 0; mSize[1] = 0; mSize[2] = 0; }
-    bool Upload(int flag);                                              // 0x007AF720 __thiscall
-virtual int AddRef();
-virtual int Release();
-};
-// ---- items of slice s007b0a70 end
-
-// ---- items of slice s007b19c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma pack(push,1)
-#pragma pack(pop)
-struct S3 { int a, b, c; };
-struct IFac_s007b_19c0 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-    virtual void* v7(S3 s, int z);                  // +0x1C
-    virtual void* v8(int,int);                      // +0x20 (RTT create)
-};
-struct W1e70 {
-    void helper(int, void*, void*);
-    void f(void* a, void* b);
-};
-struct W1da0 {
-    void Handler(void* r);                          // 0x007B1AF0 __thiscall
-    void f(S3* p);
-};
-void __cdecl DoInsertValue(void* dst, void* src, unsigned size);   // 0x011e0744 (memcpy-like)
-static __forceinline long AtomicAdd(volatile long* p, long v)
-{
-    return _InterlockedExchangeAdd(p, v);
-}
-struct cTexInst {
-    void* vt; unsigned flags; volatile long refCount;
-    void AddRef() { AtomicAdd(&refCount, 1); }
-    void Release()
-    {
-        volatile long* rc = &refCount;
-        AtomicAdd(rc, -1);
-        long v = AtomicAdd(rc, 0);
-        if (v < 1)
-            AtomicAdd(rc, 1);
-        else
-            AtomicAdd(rc, 0);
-    }
-};
-struct TexRef {
-    cTexInst* p;
-    TexRef() : p(0) {}
-    TexRef(cTexInst* o) : p(o) { if (o) o->AddRef(); }
-    TexRef(const TexRef& o) : p(o.p) { if (p) p->AddRef(); }
-    ~TexRef() { if (p) p->Release(); }
-};
-struct TexRefVec {
-    TexRef* mpBegin; TexRef* mpEnd; TexRef* mpCap;
-    void DoInsertValue(TexRef* pos, const TexRef* v);   // 0x00425a80
-    void push_back(cTexInst* raw, const TexRef& v) {
-        if (mpEnd < mpCap) {
-            TexRef* d = mpEnd;
-            mpEnd = d + 1;
-            if (d) {
-                d->p = raw;
-                raw->AddRef();
-            }
-        } else {
-            DoInsertValue(mpEnd, &v);
-        }
-    }
-    void push_back(const TexRef& v) {
-        if (mpEnd < mpCap) {
-            TexRef* d = mpEnd;
-            mpEnd = d + 1;
-            if (d) new (d) TexRef(v);
-        } else {
-            DoInsertValue(mpEnd, &v);
-        }
-    }
-};
-struct IPropList { virtual void v0(); virtual void Release(); };
-struct PropListRef {
-    IPropList* p;
-    PropListRef() : p(0) {}
-    ~PropListRef() { if (p) p->Release(); }
-    void reset() { if (p) { IPropList* q = p; p = 0; q->Release(); } }
-};
-struct IPropMgr {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-    virtual bool GetPropertyList(unsigned grp, unsigned inst, PropListRef* out);   // +0x2c
-};
-IPropMgr* __cdecl PropertyManager();                 // 0x0067DE30
-bool __cdecl GetPropArray(void* list, unsigned id, int* count, char** data);   // 0x006A0AE0
-struct PropKey { unsigned group, x, inst; };
-struct TexPreload {
-    char pad0[0xc];
-    TexRefVec mQueue;                               // +0x0c
-    char pad1[8];
-    TexRefVec mReady;                               // +0x20
-    bool MoveReady();                               // 0x007B19C0
-    void Push(cTexInst* t);                         // 0x007B1AF0
-    void PreloadTextureList(void* list);            // 0x007B1DE0
-    void PreloadTextureList(PropKey* key);          // 0x007B1E90
-};
-struct Span_s007b_19c0 {  // 0x007AE920
-    int d[8];
-    Span_s007b_19c0* Init(int, int, int, int, int);  // 0x007ae920 (Span::Init)
-};
-struct PackNode {                                   // 0x20 bytes
-    int x0, y0, x1, y1;
-    int unk;
-    int c1, c2;
-    unsigned char used; char padn[3];
-    void Set(Span_s007b_19c0*);                                // 0x0076D9A0
-};
-struct PackTree {
-    PackNode* nodes;
-    int Alloc();                                    // 0x007B10A0
-    int Place(int idx, int w, int h);               // 0x007B1BB0
-};
-// ---- items of slice s007b19c0 end
-
-// ---- items of slice s007acbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct DXTDesc {
-    char     mPad00[0x1c];
-    int      mField1c;   // +0x1c
-    int      mField20;   // +0x20
-    int      mFormat;    // +0x24
-    void*    mpData;     // +0x28
-};
 static __forceinline void AccWeighted(uint8_t& dest, int srcByte, int weight)
 {
     int v = srcByte * weight + 0x80;
     uint8_t add = (uint8_t)(((unsigned)(v >> 8) + (unsigned)v) >> 8);
     dest = (uint8_t)(dest + add);
 }
-uint32_t mappixel(uint32_t* colors, uint32_t pixel, uint32_t* outIndex);            // 0x007ad2e0
-uint32_t mappixeltransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors); // 0x007ad400
-uint32_t trymappixel(uint32_t pixel, uint32_t* colors);                             // 0x007ad610
-uint32_t rbmappixel(uint32_t pixel, uint32_t* colors);                              // 0x007ad760
-// ---- items of slice s007acbb0 end
+
+inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
+{
+    return EAAlloc((uint32_t)size, pName, flags, (int)dbg, file, line);
+}
+void operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
+
+// Forward declarations of internal functions
+void DownsampleAlpha2x2(uint8_t* dest, int destStride, uint8_t* src, int srcStride, int width, int height); // @ 0x007ace40
+void DownsampleAlphaRow(uint8_t* dest, int destStride, uint8_t* src, int srcStride, int rows); // @ 0x007aceb0
+void DownsampleRgba2x2(uint32_t* dest, int destStride, uint32_t* src, int srcStride, int width, int height); // @ 0x007acef0
+void DownsampleRgbaRow(uint32_t* dest, int destStride, uint32_t* src, int srcStride, int rows); // @ 0x007acfa0
+bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* image); // @ 0x007ad0c0
+bool DownsampleSurface(SP::cImageDataRaw* dst, SP::cImageDataRaw* src); // @ 0x007acfe0
+uint32_t __fastcall MapPixelOpaque(uint32_t pix, const uint32_t* pal, int* idx); // @ 0x007ad2e0
+uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors); // @ 0x007ad400
+uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors);         // @ 0x007ad610
+uint32_t MapPixelRedBlue(uint32_t pix, const uint32_t* pal);    // @ 0x007ad760
+uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, uint32_t limit); // @ 0x007ad950
+uint32_t MapRedBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ade70
+uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ae0b0
+void CopyEndpointRange(Endpoint* first, Endpoint* last, const Endpoint* val); // @ 0x007af620
+void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src); // @ 0x007af670
+bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** out); // @ 0x007b0430
+bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler); // @ 0x007b06c0
+bool CreateMipmapChainJob(Img* img, CJob** out, char flag);     // @ 0x007b13b0
+bool BuildMipmapChain(Img* image, VecDst* outImages, void* message, ICom* handler); // @ 0x007b1830
+
+// -----------------------------------------------------------------------------
+// Function definitions
+// -----------------------------------------------------------------------------
+
+template <class T> inline void EastlDestruct(T*, T*) {}
+template <class T> inline T* EastlCopyMemcpy(T* first, T* last, T* result)
+{
+    return (T*)((last - first) * sizeof(T) + (char*)memcpy(result, first, (char*)last - (char*)first));
+}
+template <class T> inline T* EastlUninitCopyPtr(T* first, T* last, T* result)
+{
+    const bool bA = true;
+    T* p = EastlCopyMemcpy(first, last, result);
+    const bool bB = true;
+    return p;
+}
 
 // @ 0x004e0880
-template <class T> void eastl::vector_s004e_01d0<T>::reserve(uint32_t n)
+template <class T> void EastlVector<T>::reserve(uint32_t n)
 {
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
         T* const pNewData = DoAllocate(n);
-        uninitialized_copy_ptr(mpBegin, mpEnd, pNewData);
-        destruct(mpBegin, mpEnd);
+        EastlUninitCopyPtr(mpBegin, mpEnd, pNewData);
+        EastlDestruct(mpBegin, mpEnd);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         const int nPrevSize = mpEnd - mpBegin;
         mpBegin = pNewData;
@@ -1117,10 +650,10 @@ template <class T> void eastl::vector_s004e_01d0<T>::reserve(uint32_t n)
         mpCapacity = mpBegin + n;
     }
 }
-template void eastl::vector_s004e_01d0<EA::AutoRefCount_s004e_01d0<SP::cTextureInstance_s004e_01d0> >::reserve(uint32_t);
+template void EastlVector<RefPtr<SP::cTextureInstance> >::reserve(uint32_t);
 
 // @ 0x007ace40
-void FUN_007ace40(uint8_t* dest, int destStride, uint8_t* src, int srcStride, int width, int height)
+void DownsampleAlpha2x2(uint8_t* dest, int destStride, uint8_t* src, int srcStride, int width, int height)
 {
     uint8_t* s2 = src + srcStride;
     uint8_t* d = dest;
@@ -1141,7 +674,7 @@ void FUN_007ace40(uint8_t* dest, int destStride, uint8_t* src, int srcStride, in
 }
 
 // @ 0x007aceb0
-void FUN_007aceb0(uint8_t* dest, int destStride, uint8_t* src, int srcStride, int rows)
+void DownsampleAlphaRow(uint8_t* dest, int destStride, uint8_t* src, int srcStride, int rows)
 {
     int n = rows;
     uint8_t* d = dest;
@@ -1156,7 +689,7 @@ void FUN_007aceb0(uint8_t* dest, int destStride, uint8_t* src, int srcStride, in
 }
 
 // @ 0x007acef0
-void FUN_007acef0(uint32_t* dest, int destStride, uint32_t* src, int srcStride, int width, int height)
+void DownsampleRgba2x2(uint32_t* dest, int destStride, uint32_t* src, int srcStride, int width, int height)
 {
     uint32_t* d = dest;
     uint32_t* s2 = (uint32_t*)((char*)src + srcStride);
@@ -1179,7 +712,7 @@ void FUN_007acef0(uint32_t* dest, int destStride, uint32_t* src, int srcStride, 
 }
 
 // @ 0x007acfa0
-void FUN_007acfa0(uint32_t* dest, int destStride, uint32_t* src, int srcStride, int rows)
+void DownsampleRgbaRow(uint32_t* dest, int destStride, uint32_t* src, int srcStride, int rows)
 {
     uint32_t* d = dest;
     uint32_t* s2 = (uint32_t*)((char*)src + srcStride);
@@ -1195,36 +728,36 @@ void FUN_007acfa0(uint32_t* dest, int destStride, uint32_t* src, int srcStride, 
 }
 
 // @ 0x007acfe0
-bool FUN_007acfe0(DXTDesc* dst, DXTDesc* src)
+bool DownsampleSurface(SP::cImageDataRaw* dst, SP::cImageDataRaw* src)
 {
-    int s1c = src->mField1c;
-    int d1c = dst->mField1c;
-    if ((d1c == s1c * 2) || ((d1c == 1) && (s1c == 1))) {
-        int s20 = src->mField20;
-        if (((dst->mField20 == s20 * 2) || ((dst->mField20 == 1) && (s20 == 1))) &&
+    int sw = src->mWidth;
+    int dw = dst->mWidth;
+    if ((dw == sw * 2) || ((dw == 1) && (sw == 1))) {
+        int sh = src->mHeight;
+        if (((dst->mHeight == sh * 2) || ((dst->mHeight == 1) && (sh == 1))) &&
             (dst->mFormat == src->mFormat)) {
-            int n1c = d1c;
-            int n1c2 = s1c;
+            int dstPitch = dw;
+            int srcPitch = sw;
             if (dst->mFormat == 2) {
-                n1c = d1c * 4;
-                n1c2 = s1c * 4;
+                dstPitch = dw * 4;
+                srcPitch = sw * 4;
             }
-            if (dst->mField20 == 1)
-                n1c = 0;
+            if (dst->mHeight == 1)
+                dstPitch = 0;
             if (dst->mFormat == 1) {
-                if (d1c > 1) {
-                    FUN_007ace40((uint8_t*)src->mpData, n1c2, (uint8_t*)dst->mpData, n1c, s1c, s20);
+                if (dw > 1) {
+                    DownsampleAlpha2x2(src->mData, srcPitch, dst->mData, dstPitch, sw, sh);
                     return true;
                 }
-                FUN_007aceb0((uint8_t*)src->mpData, n1c2, (uint8_t*)dst->mpData, n1c, s20);
+                DownsampleAlphaRow(src->mData, srcPitch, dst->mData, dstPitch, sh);
                 return true;
             }
             if (dst->mFormat == 2) {
-                if (d1c > 1) {
-                    FUN_007acef0((uint32_t*)src->mpData, n1c2, (uint32_t*)dst->mpData, n1c, s1c, s20);
+                if (dw > 1) {
+                    DownsampleRgba2x2((uint32_t*)src->mData, srcPitch, (uint32_t*)dst->mData, dstPitch, sw, sh);
                     return true;
                 }
-                FUN_007acfa0((uint32_t*)src->mpData, n1c2, (uint32_t*)dst->mpData, n1c, s20);
+                DownsampleRgbaRow((uint32_t*)src->mData, srcPitch, (uint32_t*)dst->mData, dstPitch, sh);
                 return true;
             }
         }
@@ -1233,25 +766,23 @@ bool FUN_007acfe0(DXTDesc* dst, DXTDesc* src)
 }
 
 // @ 0x007ad0c0
-bool FUN_007ad0c0(DXTDesc* params, DXTDesc* image)
+bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* image)
 {
     if (params->mFormat != 2)
         return false;
-    int nRows = params->mField20;
-    int nCols = params->mField1c;
+    int nRows = params->mHeight;
+    int nCols = params->mWidth;
     if (nRows <= 0)
         return true;
-    uint8_t* pSrc = (uint8_t*)params->mpData;
-    uint8_t* pDst = (uint8_t*)image->mpData;
-    int rowBytes = image->mField1c * 4;
+    uint8_t* pSrc = params->mData;
+    uint8_t* pDst = image->mData;
+    int rowBytes = image->mWidth * 4;
     uint8_t* pFirst = pSrc + 2;
-    for (int y = 0; y < nRows; ++y)
-    {
+    for (int y = 0; y < nRows; ++y) {
         uint8_t* pA = pDst + 2 * rowBytes * y;
         uint8_t* pB = pDst + rowBytes + 2 * rowBytes * y;
         uint8_t* pS = pFirst + 4 * nCols * y;
-        for (int x = 0; x < nCols; ++x)
-        {
+        for (int x = 0; x < nCols; ++x) {
             int s0 = pS[-2];
             int s1 = pS[-1];
             int s2 = pS[0];
@@ -1272,46 +803,37 @@ bool FUN_007ad0c0(DXTDesc* params, DXTDesc* image)
 }
 
 // @ 0x007ad2e0
-#define mappixel static mappixel
-uint32_t mappixel(uint32_t* colors, uint32_t pixel, uint32_t* outIndex)
+uint32_t __fastcall MapPixelOpaque(uint32_t pix, const uint32_t* pal, int* idx)
 {
-    int d0 = (int)(colors[0] & 0xff) - (int)(colors[1] & 0xff);
-    int d1 = (int)((colors[0] >> 8) & 0xff) - (int)((colors[1] >> 8) & 0xff);
-    int d2 = (int)(colors[0] >> 16 & 0xff) - (int)(colors[1] >> 16 & 0xff);
-    int e0 = ((int)(colors[1] & 0xff) - (int)(pixel & 0xff)) * 3;
-    int e1 = ((int)((colors[1] >> 8) & 0xff) - (int)((pixel >> 8) & 0xff)) * 3;
-    int e2 = ((int)(colors[1] >> 16 & 0xff) - (int)(pixel >> 16 & 0xff)) * 3;
-    uint32_t best = (uint32_t)(e0 * e0 + e1 * e1 + e2 * e2);
-    uint32_t index = 1;
-    e0 += d0;
-    e1 += d1;
-    e2 += d2;
-    uint32_t err = (uint32_t)(e0 * e0 + e1 * e1 + e2 * e2);
-    if ((int)err < (int)best) { index = 3; best = err; }
-    e0 += d0;
-    e1 += d1;
-    e2 += d2;
-    err = (uint32_t)(e0 * e0 + e1 * e1 + e2 * e2);
-    if ((int)err < (int)best) { index = 2; best = err; }
-    e0 += d0;
-    e1 += d1;
-    e2 += d2;
-    err = (uint32_t)(e0 * e0 + e1 * e1 + e2 * e2);
-    if ((int)err < (int)best) { index = 0; best = err; }
-    *outIndex = index;
-    return best / 9;
+    int d0 = (int)(pal[0] & 0xff) - (int)(pal[1] & 0xff);
+    int d1 = (int)((pal[0] >> 8) & 0xff) - (int)((pal[1] >> 8) & 0xff);
+    int d2 = (int)(pal[0] >> 16 & 0xff) - (int)(pal[1] >> 16 & 0xff);
+    int e0 = ((int)(pal[1] & 0xff) - (int)(pix & 0xff)) * 3;
+    int e1 = ((int)((pal[1] >> 8) & 0xff) - (int)((pix >> 8) & 0xff)) * 3;
+    int e2 = ((int)(pal[1] >> 16 & 0xff) - (int)(pix >> 16 & 0xff)) * 3;
+    int best = e0 * e0 + e1 * e1 + e2 * e2;
+    int index = 1;
+    e0 += d0; e1 += d1; e2 += d2;
+    int err = e0 * e0 + e1 * e1 + e2 * e2;
+    if (err < best) { index = 3; best = err; }
+    e0 += d0; e1 += d1; e2 += d2;
+    err = e0 * e0 + e1 * e1 + e2 * e2;
+    if (err < best) { index = 2; best = err; }
+    e0 += d0; e1 += d1; e2 += d2;
+    err = e0 * e0 + e1 * e1 + e2 * e2;
+    if (err < best) { index = 0; best = err; }
+    *idx = index;
+    return (uint32_t)best / 9;
 }
-#undef mappixel
 
 // @ 0x007ad400
-uint32_t mappixeltransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors)
+uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors)
 {
     uint32_t pa = (pixel >> 24) & 0xff, pr = (pixel >> 16) & 0xff;
-    uint32_t pg = (pixel >> 8) & 0xff,  pb = pixel & 0xff;
+    uint32_t pg = (pixel >> 8) & 0xff, pb = pixel & 0xff;
     uint32_t best = 0x7fffffff;
     uint32_t index = 0;
-    for (int i = 0; i < 4; i++)
-    {
+    for (int i = 0; i < 4; i++) {
         uint32_t c = colors[i];
         int da = (int)((c >> 24) & 0xff) - (int)pa;
         int dr = (int)((c >> 16) & 0xff) - (int)pr;
@@ -1325,12 +847,11 @@ uint32_t mappixeltransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* color
 }
 
 // @ 0x007ad610
-uint32_t trymappixel(uint32_t pixel, uint32_t* colors)
+uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors)
 {
     uint32_t pr = (pixel >> 16) & 0xff, pg = (pixel >> 8) & 0xff, pb = pixel & 0xff;
     uint32_t best = 0xffffffff;
-    for (int i = 0; i < 4; i++)
-    {
+    for (int i = 0; i < 4; i++) {
         uint32_t c = colors[i];
         int dr = (int)((c >> 16) & 0xff) - (int)pr;
         int dg = (int)((c >> 8) & 0xff) - (int)pg;
@@ -1342,13 +863,11 @@ uint32_t trymappixel(uint32_t pixel, uint32_t* colors)
 }
 
 // @ 0x007ad760
-#define rbmappixel static rbmappixel
-uint32_t rbmappixel(uint32_t pixel, uint32_t* colors)
+uint32_t MapPixelRedBlue(uint32_t pixel, const uint32_t* colors)
 {
     uint32_t pr = pixel & 0xff, pb = (pixel >> 16) & 0xff;
     uint32_t best = 0x7fffffff;
-    for (int i = 0; i < 4; i++)
-    {
+    for (int i = 0; i < 4; i++) {
         uint32_t c = colors[i];
         int dr = (int)(c & 0xff) - (int)pr;
         int db = (int)((c >> 16) & 0xff) - (int)pb;
@@ -1357,158 +876,106 @@ uint32_t rbmappixel(uint32_t pixel, uint32_t* colors)
     }
     return best;
 }
-#undef rbmappixel
 
 // @ 0x007ad950
-extern "C" uint32_t trymapblockfast(uint32_t c0, uint32_t c1, uint32_t cand2, uint32_t cand3, uint32_t* pixels, uint32_t threshold)
+uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, uint32_t limit)
 {
-    __m64 end0 = _mm_cvtsi32_si64((int)Expand565(c0));
-    __m64 end1 = _mm_cvtsi32_si64((int)Expand565(c1));
-    __m64 weight = _mm_set1_pi16((short)0x5555);
-    __m64 zero = _mm_setzero_si64();
-    __m64 c2 = _mm_set1_pi16((short)cand2);
-    __m64 c3 = _mm_set1_pi16((short)cand3);
-    __m64 e02 = _mm_setzero_si64();
-    (void)e02;
-    __m64 lo0 = _mm_unpacklo_pi8(end0, zero);
-    __m64 lo1 = _mm_unpacklo_pi8(end1, zero);
-    __m64 m2 = _mm_mulhi_pi16(_mm_add_pi16(_mm_add_pi16(_mm_shuffle_pi16(lo0, 0xe4), lo0), lo1), weight);
-    __m64 m3 = _mm_mulhi_pi16(_mm_add_pi16(_mm_add_pi16(_mm_shuffle_pi16(lo1, 0xe4), lo0), lo1), weight);
+    uint32_t pal[4];
+    pal[0] = c0;
+    pal[1] = c1;
+    uint32_t r0 = (c0 >> 16) & 0xff, g0 = (c0 >> 8) & 0xff, b0 = c0 & 0xff;
+    uint32_t r1 = (c1 >> 16) & 0xff, g1 = (c1 >> 8) & 0xff, b1 = c1 & 0xff;
+    pal[2] = (((((r1 + r0 * 2) / 3) & 0xff) << 8 | (((g1 + g0 * 2) / 3) & 0xff)) << 8) | (((b1 + b0 * 2) / 3) & 0xff);
+    pal[3] = (((((r0 + r1 * 2) / 3) & 0xff) << 8 | (((g0 + g1 * 2) / 3) & 0xff)) << 8) | (((b0 + b1 * 2) / 3) & 0xff);
     uint32_t total = 0;
-    int offset = 0x3c;
-    for (;;)
-    {
-        __m64 src = _mm_unpacklo_pi8(_mm_cvtsi32_si64((int)(pixels[offset / 4] & 0xffffff)), zero);
-        __m64 v2 = _mm_set1_pi16(_mm_extract_pi16(src, 0));
-        __m64 a = _mm_madd_pi16(_mm_sub_pi16(src, lo0), _mm_sub_pi16(src, lo0));
-        __m64 b = _mm_madd_pi16(_mm_sub_pi16(v2, lo1), _mm_sub_pi16(v2, lo1));
-        __m64 c = _mm_madd_pi16(_mm_sub_pi16(v2, m2), _mm_sub_pi16(v2, m2));
-        __m64 d = _mm_madd_pi16(_mm_sub_pi16(v2, m3), _mm_sub_pi16(v2, m3));
-        uint32_t ea = (uint32_t)_mm_cvtsi64_si32(a) + (uint32_t)_mm_cvtsi64_si32(_mm_unpackhi_pi32(a, a));
-        uint32_t eb = (uint32_t)_mm_cvtsi64_si32(b) + (uint32_t)_mm_cvtsi64_si32(_mm_unpackhi_pi32(b, b));
-        uint32_t ec = (uint32_t)_mm_cvtsi64_si32(c) + (uint32_t)_mm_cvtsi64_si32(_mm_unpackhi_pi32(c, c));
-        uint32_t ed = (uint32_t)_mm_cvtsi64_si32(d) + (uint32_t)_mm_cvtsi64_si32(_mm_unpackhi_pi32(d, d));
-        uint32_t best = ea < eb ? ea : eb;
-        if (ec < best) best = ec;
-        if (ed < best) best = ed;
-        total += best;
-        _mm_empty();
-        if ((int)total >= (int)threshold)
-            break;
-        offset -= 8;
-        if (offset < 0)
-            break;
+    for (int i = 0; i < 16; i++) {
+        total += TryMapPixel(px[i], pal);
+        if (total >= limit) return total;
     }
     return total;
 }
 
 // @ 0x007ada40
-void mapblock(const uint32_t* src, uint8_t* dst, uint32_t c0, uint32_t c1, int mode)
+void __cdecl ComputeColorBounds(const uint32_t* src, uint32_t* out0, uint32_t* out1, int mode)
 {
-    uint32_t pal[4];
-    pal[0] = Expand565(c0);
-    pal[1] = Expand565(c1);
-    dst[0] = (uint8_t)c0;
-    dst[2] = (uint8_t)c1;
-    dst[1] = (uint8_t)(c0 >> 8);
-    dst[3] = (uint8_t)(c1 >> 8);
-    if (mode == 0) {
-        BuildPalette(pal, pal[0], pal[1], c0, c1);
-        for (int row = 0; row < 4; row++) {
-            int bits = 0;
-            for (int k = 0; k < 8; k += 2) {
-                int idx = 0;
-                mappixeltransparent(*src, &idx, pal);
-                bits |= idx << k;
-                src++;
-            }
-            dst[4 + row] = (uint8_t)bits;
-        }
-    } else {
-        for (int row = 0; row < 4; row++) {
-            int bits = 0;
-            for (int k = 0; k < 8; k += 2) {
-                int idx = 0;
-                mappixel(pal, *src, (uint32_t*)&idx);
-                bits |= idx << k;
-                src++;
-            }
-            dst[4 + row] = (uint8_t)bits;
-        }
+    uint32_t mnR = 0xff, mnG = 0xff, mnB = 0xff, mnA = 0xff;
+    uint32_t mxR = 0, mxG = 0, mxB = 0, mxA = 0;
+    for (int i = 0; i < 16; i++) {
+        uint32_t c = src[i];
+        if (mode == 2 && (c >> 24) < 0x80)
+            continue;
+        uint32_t b = c & 0xff;
+        uint32_t g = (c >> 8) & 0xff;
+        uint32_t r = (c >> 16) & 0xff;
+        uint32_t a = (c >> 24) & 0xff;
+        if (b < mnB) mnB = b;
+        if (g < mnG) mnG = g;
+        if (r < mnR) mnR = r;
+        if (a < mnA) mnA = a;
+        if (b > mxB) mxB = b;
+        if (g > mxG) mxG = g;
+        if (r > mxR) mxR = r;
+        if (a > mxA) mxA = a;
     }
+    if (mnB > mxB) {
+        *out0 = 0;
+        *out1 = 0;
+        return;
+    }
+    *out0 = (mnA << 24) | (mnR << 16) | (mnG << 8) | mnB;
+    *out1 = (mxA << 24) | (mxR << 16) | (mxG << 8) | mxB;
 }
 
 // @ 0x007adcf0
-void FUN_007adcf0(const uint32_t* src, uint8_t* dst, uint32_t cB, uint32_t cA)
+void MapDXTBlock(const uint32_t* src, uint16_t* dst, uint32_t c0, uint32_t c1, int alphaMode)
 {
-    uint32_t a565 = ((cA >> 8) & 0xf800) | ((cA >> 5) & 0x7e0) | ((cA >> 3) & 0x1f);
-    uint32_t b565 = ((cB >> 8) & 0xf800) | ((cB >> 5) & 0x7e0) | ((cB >> 3) & 0x1f);
-    *(uint16_t*)(dst + 0) = (uint16_t)a565;
-    *(uint16_t*)(dst + 2) = (uint16_t)b565;
-    if ((uint16_t)a565 <= (uint16_t)b565) {
-        *(uint32_t*)(dst + 4) = 0;
-        return;
+    uint32_t raw0 = c0 & 0xffff;
+    uint32_t raw1 = c1 & 0xffff;
+    if (alphaMode == 2 && raw0 > raw1) {
+        uint32_t t = raw0; raw0 = raw1; raw1 = t;
+    } else if (alphaMode != 2 && raw0 < raw1) {
+        uint32_t t = raw0; raw0 = raw1; raw1 = t;
     }
-    __m64 mask = *(const __m64*)&kMaskRGB;
-    __m64 m0 = _mm_and_si64(_mm_cvtsi32_si64((int)cA), mask);
-    __m64 m1 = _mm_and_si64(_mm_cvtsi32_si64((int)cB), mask);
-    __m64 zero = _mm_setzero_si64();
-    m0 = _mm_unpacklo_pi8(m0, zero);
-    m1 = _mm_unpacklo_pi8(m1, zero);
-    __m64 m2 = _mm_shuffle_pi16(m0, 0xe4);
-    __m64 m3 = _mm_shuffle_pi16(m1, 0xe4);
-    m2 = _mm_add_pi16(m2, m0);
-    m3 = _mm_add_pi16(m3, m0);
-    m2 = _mm_add_pi16(m2, m1);
-    m3 = _mm_add_pi16(m3, m1);
-    __m64 third = *(const __m64*)&kThird;
-    m2 = _mm_mulhi_pi16(m2, third);
-    m3 = _mm_mulhi_pi16(m3, third);
-    uint32_t result = 0;
-    for (int off = 0x3c; off >= 0; off -= 4) {
-        __m64 p = _mm_unpacklo_pi8(_mm_and_si64(_mm_cvtsi32_si64(*(const int*)((const uint8_t*)src + off)), mask), zero);
-        __m64 d0 = _mm_madd_pi16(_mm_sub_pi16(p, m0), _mm_sub_pi16(p, m0));
-        __m64 d1 = _mm_madd_pi16(_mm_sub_pi16(p, m1), _mm_sub_pi16(p, m1));
-        uint32_t best = (((uint32_t)_mm_cvtsi64_si32(d0) + (uint32_t)_mm_cvtsi64_si32(_mm_unpackhi_pi32(d0, d0))) * 4);
-        uint32_t e1 = (((uint32_t)_mm_cvtsi64_si32(d1) + (uint32_t)_mm_cvtsi64_si32(_mm_unpackhi_pi32(d1, d1))) * 4) | 1;
-        if (e1 < best) best = e1;
-        __m64 d2 = _mm_madd_pi16(_mm_sub_pi16(p, m2), _mm_sub_pi16(p, m2));
-        uint32_t e2 = (((uint32_t)_mm_cvtsi64_si32(d2) + (uint32_t)_mm_cvtsi64_si32(_mm_unpackhi_pi32(d2, d2))) * 4) | 2;
-        if (e2 < best) best = e2;
-        __m64 d3 = _mm_madd_pi16(_mm_sub_pi16(p, m3), _mm_sub_pi16(p, m3));
-        uint32_t e3 = (((uint32_t)_mm_cvtsi64_si32(d3) + (uint32_t)_mm_cvtsi64_si32(_mm_unpackhi_pi32(d3, d3))) * 4) | 3;
-        if (e3 < best) best = e3;
-        result = (result << 2) | (best & 3);
+    dst[0] = (uint16_t)raw0;
+    dst[1] = (uint16_t)raw1;
+    uint32_t pal[4];
+    BuildPalette(pal, Expand565(raw0), Expand565(raw1), raw0, raw1);
+    uint32_t bits = 0;
+    for (int i = 15; i >= 0; i--) {
+        int idx = 0;
+        if (alphaMode == 2 && (src[i] >> 24) < 0x80)
+            idx = 3;
+        else
+            MapPixelOpaque(src[i], pal, &idx);
+        bits = (bits << 2) | (uint32_t)idx;
     }
-    *(uint32_t*)(dst + 4) = result;
+    *(uint32_t*)(dst + 2) = bits;
 }
 
 // @ 0x007ade70
-uint32_t rtrymapblock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
+uint32_t MapRedBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 {
     uint32_t pal[4];
-    pal[0] = Expand565(raw0);
-    pal[1] = Expand565(raw1);
-    BuildPalette(pal, pal[0], pal[1], raw0, raw1);
-    uint32_t p0 = pal[0] & 0xff, p1 = pal[1] & 0xff, p2 = pal[2] & 0xff, p3 = pal[3] & 0xff;
+    pal[0] = Expand565(raw0 << 11);
+    pal[1] = Expand565(raw1 << 11);
+    BuildPalette(pal, pal[0], pal[1], raw0 << 11, raw1 << 11);
     uint32_t total = 0;
-    const uint8_t* p = (const uint8_t*)src + 2;
     for (int i = 0; i < 16; i++) {
-        int v = p[0];
+        uint32_t p = src[i];
+        uint32_t pr = (p >> 16) & 0xff;
         uint32_t best = 0x7fffffff;
-        uint32_t e;
-        e = (uint32_t)((v - (int)p0) * (v - (int)p0)); if (e < best) best = e;
-        e = (uint32_t)((v - (int)p1) * (v - (int)p1)); if (e < best) best = e;
-        e = (uint32_t)((v - (int)p2) * (v - (int)p2)); if (e < best) best = e;
-        e = (uint32_t)((v - (int)p3) * (v - (int)p3)); if (e < best) best = e;
+        for (int j = 0; j < 4; j++) {
+            int dr = (int)((pal[j] >> 16) & 0xff) - (int)pr;
+            uint32_t e = (uint32_t)(dr * dr);
+            if (e < best) best = e;
+        }
         total += best;
-        p += 4;
     }
     return total;
 }
 
 // @ 0x007ae0b0
-uint32_t rbtrymapblock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
+uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 {
     uint32_t pal[4];
     pal[0] = Expand565(raw0);
@@ -1516,7 +983,7 @@ uint32_t rbtrymapblock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
     BuildPalette(pal, pal[0], pal[1], raw0, raw1);
     uint32_t total = 0;
     for (int i = 0; i < 16; i++)
-        total += rbmappixel(src[i], pal);
+        total += MapPixelRedBlue(src[i], pal);
     return total;
 }
 
@@ -1533,13 +1000,13 @@ uint32_t RefineMinMaxColors(const uint32_t* px, uint32_t* out)
         uint32_t rep = (((((c565 >> 13) & 7) << 8) | ((c565 >> 9) & 3)) << 8) | ((c565 >> 2) & 7);
         q[i] = base | rep;
     }
-    uint32_t best = trymapblockfast(px, out[0] & 0xffffff, out[1] & 0xffffff, 0x7fffffff);
+    uint32_t best = TryMapBlockFast(px, out[0] & 0xffffff, out[1] & 0xffffff, 0x7fffffff);
     if (best > 8) {
         for (int i = 0; i < 5; i++) {
             for (int j = 0; j < 5; j++) {
                 uint32_t c0 = q[i], c1 = q[j];
                 if (c0 < c1) {
-                    uint32_t e = trymapblockfast(px, c0, c1, best);
+                    uint32_t e = TryMapBlockFast(px, c0, c1, best);
                     if (e < best) {
                         best = e;
                         out[0] = c0;
@@ -1554,7 +1021,7 @@ uint32_t RefineMinMaxColors(const uint32_t* px, uint32_t* out)
 }
 
 // @ 0x007ae5b0
-void FUN_007ae5b0(const uint8_t* src, uint8_t* dst, int stride)
+void PackAlpha4BitBlock(const uint8_t* src, uint8_t* dst, int stride)
 {
     const uint8_t* p = src;
     for (int i = 0; i < 4; i++) {
@@ -1596,7 +1063,7 @@ void InterpolatedAlphaBlock(int hi, int lo, const uint8_t* src, uint8_t* dst)
 }
 
 // @ 0x007ae840
-void FUN_007ae840(const uint8_t* src, int stride, __m64* copy, uint32_t* out)
+void ExtractAlphaMinMaxMMX(const uint8_t* src, int stride, __m64* copy, uint32_t* out)
 {
     const uint8_t* p = src;
     __m64 r0 = *(const __m64*)p;
@@ -1631,7 +1098,8 @@ void FUN_007ae840(const uint8_t* src, int stride, __m64* copy, uint32_t* out)
 
 // @ 0x007ae920
 Span* Span::Init(int x, int y, int dx, int dy, int extra)
-{    mX = x;
+{
+    mX = x;
     mY = y;
     mXEnd = x + dx;
     mYEnd = y + dy;
@@ -1639,7 +1107,8 @@ Span* Span::Init(int x, int y, int dx, int dy, int extra)
     mM1 = -1;
     mM2 = -1;
     mFlag = 0;
-    return this;}
+    return this;
+}
 
 // @ 0x007ae960
 uint8_t FlagHolder::IsSet()
@@ -1657,8 +1126,7 @@ void DestroyDxtSurface(DxtSurface* p)
 // @ 0x007ae9f0
 DxtSurface::DxtSurface()
 : mC(0), m10(0), m24(0)
-{
-}
+{}
 
 // @ 0x007aea30
 #pragma auto_inline(off)
@@ -1668,31 +1136,10 @@ void DestroyDxtSurfaceEx(DxtSurfaceEx* p)
 }
 #pragma auto_inline(on)
 
-// The retail callee takes c0 in ecx, c1 in eax and map/pixels/best on the stack
-// (caller-cleaned); no MSVC keyword expresses that pair of register arguments.
-static __forceinline uint32_t TryMapBlock(uint32_t c0, uint32_t c1, uint32_t* map,
-                                          const uint32_t* pixels, uint32_t best)
-{
-    uint32_t r;
-    uint32_t* m = map;
-    const uint32_t* p = pixels;
-    uint32_t b = best;
-    __asm {
-        push b
-        push p
-        push m
-        mov ecx, c0
-        mov eax, c1
-        call trymapblock
-        add esp, 12
-        mov r, eax
-    }
-    return r;
-}
-
 // @ 0x007aeab0
 uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
 {
+    (void)alpha;
     const uint32_t* colors = v;
     DxtColor c0, c1;
     uint32_t map[257];
@@ -1709,40 +1156,33 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
     uint32_t e1 = RGB888TO565(c0.u);
     uint32_t best = 0x7fffffff;
 
-    if (quality >= 5)
-    {
-        best = TryMapBlock(e0, e1, map, pixels, best);
-        if (best > thresh)
-        {
-            if (quality < 10)
-            {
-                uint32_t err = TryMapBlock(e1, e0, map, pixels, best);
-                if (err < best)
-                {
+    if (quality >= 5) {
+        best = trymapblock(map, pixels, best);
+        if (best > thresh) {
+            if (quality < 10) {
+                uint32_t err = trymapblock(map, pixels, best);
+                if (err < best) {
                     uint32_t t = e0;
                     best = err;
                     e0 = e1;
                     e1 = t;
                 }
-            }
-            else
-            {
-                for (int i = 0; i < 16; ++i)
-                {
+            } else {
+                for (int i = 0; i < 16; ++i) {
                     uint32_t a = RGB888TO565(pixels[i]);
-                    for (int j = 0; j < 16; ++j)
-                    {
+                    for (int j = 0; j < 16; ++j) {
                         uint32_t b = RGB888TO565(pixels[j]);
-                        if (a > b)
-                        {
-                            uint32_t err = TryMapBlock(a, b, map, pixels, best);
-                            if (err < best)
-                            {
+                        if (a > b) {
+                            uint32_t err = trymapblock(map, pixels, best);
+                            if (err < best) {
                                 best = err;
                                 e0 = a;
                                 e1 = b;
-                                if (err <= thresh)
-                                    goto done;
+                                if (err <= thresh) {
+                                    *out0 = e0;
+                                    *out1 = e1;
+                                    return best;
+                                }
                             }
                         }
                     }
@@ -1751,192 +1191,140 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
         }
     }
 
-    for (int pass = 0; pass < 1; ++pass)
-    {
-        if (quality > 10)
-        {
-            // Extrapolated 888 box: lo = 2*c0 - c1, hi = 2*c1 - c0.
-            uint8_t lo8r = (uint8_t)CLAMP0((int)c0.c.r * 2 - (int)c1.c.r);
-            uint8_t lo8g = (uint8_t)CLAMP0((int)c0.c.g * 2 - (int)c1.c.g);
-            uint8_t lo8b = (uint8_t)CLAMP0((int)c0.c.b * 2 - (int)c1.c.b);
-            int x;
-            uint8_t hi8r, hi8g, hi8b;
-            x = (int)c1.c.r * 2 - (int)c0.c.r;  hi8r = x > 0xff ? 0xff : (uint8_t)x;
-            x = (int)c1.c.g * 2 - (int)c0.c.g;  hi8g = x > 0xff ? 0xff : (uint8_t)x;
-            x = (int)c1.c.b * 2 - (int)c0.c.b;  hi8b = x > 0xff ? 0xff : (uint8_t)x;
+    if (quality > 10) {
+        uint8_t lo8r = (uint8_t)CLAMP0((int)c0.c.r * 2 - (int)c1.c.r);
+        uint8_t lo8g = (uint8_t)CLAMP0((int)c0.c.g * 2 - (int)c1.c.g);
+        uint8_t lo8b = (uint8_t)CLAMP0((int)c0.c.b * 2 - (int)c1.c.b);
+        int x;
+        uint8_t hi8r, hi8g, hi8b;
+        x = (int)c1.c.r * 2 - (int)c0.c.r; hi8r = x > 0xff ? 0xff : (uint8_t)x;
+        x = (int)c1.c.g * 2 - (int)c0.c.g; hi8g = x > 0xff ? 0xff : (uint8_t)x;
+        x = (int)c1.c.b * 2 - (int)c0.c.b; hi8b = x > 0xff ? 0xff : (uint8_t)x;
 
-            Rgb565 lo, hi;
-            lo.r = (uint8_t)CLAMP0((int)(lo8r >> 3) - 1);
-            lo.g = (uint8_t)CLAMP0((int)(lo8g >> 2) - 1);
-            lo.b = (uint8_t)CLAMP0((int)(lo8b >> 3) - 1);
-            x = (hi8r >> 3) + 2;  hi.r = x > 0x1f ? 0x1f : (uint8_t)x;
-            x = (hi8g >> 2) + 2;  hi.g = x > 0x3f ? 0x3f : (uint8_t)x;
-            x = (hi8b >> 3) + 2;  hi.b = x > 0x1f ? 0x1f : (uint8_t)x;
+        Rgb565 lo, hi;
+        lo.r = (uint8_t)CLAMP0((int)(lo8r >> 3) - 1);
+        lo.g = (uint8_t)CLAMP0((int)(lo8g >> 2) - 1);
+        lo.b = (uint8_t)CLAMP0((int)(lo8b >> 3) - 1);
+        x = (hi8r >> 3) + 2; hi.r = x > 0x1f ? 0x1f : (uint8_t)x;
+        x = (hi8g >> 2) + 2; hi.g = x > 0x3f ? 0x3f : (uint8_t)x;
+        x = (hi8b >> 3) + 2; hi.b = x > 0x1f ? 0x1f : (uint8_t)x;
 
-            // Search boxes around e0 (lo0..hi0) and e1 (lo1..hi1).
-            Rgb565 lo0, hi0, lo1, hi1;
-            if (quality >= 100)
-            {
-                lo0 = lo;
-                lo1 = lo;
-                hi0 = hi;
-                hi1 = hi;
-            }
-            else
-            {
-                uint32_t dn = quality / 50;
-                uint32_t up = quality / 40 + 1;
-                uint32_t r, g, b;
+        Rgb565 lo0, hi0, lo1, hi1;
+        if (quality >= 100) {
+            lo0 = lo; lo1 = lo; hi0 = hi; hi1 = hi;
+        } else {
+            uint32_t dn = quality / 50;
+            uint32_t up = quality / 40 + 1;
+            uint32_t r = (e0 >> 11) & 0x1f, g = (e0 >> 5) & 0x3f, b = e0 & 0x1f;
+            lo0.r = (uint8_t)MAX((uint32_t)lo.r, r - dn);
+            lo0.g = (uint8_t)MAX((uint32_t)lo.g, g - dn);
+            lo0.b = (uint8_t)MAX((uint32_t)lo.b, b - dn);
+            hi0.r = (uint8_t)MIN(MIN((uint32_t)hi.r, r + up), 0x1fu);
+            hi0.g = (uint8_t)MIN(MIN((uint32_t)hi.g, g + up), 0x3fu);
+            hi0.b = (uint8_t)MIN(MIN((uint32_t)hi.b, b + up), 0x1fu);
 
-                r = (e0 >> 11) & 0x1f;  g = (e0 >> 5) & 0x3f;  b = e0 & 0x1f;
-                lo0.r = (uint8_t)MAX((uint32_t)lo.r, r - dn);
-                lo0.g = (uint8_t)MAX((uint32_t)lo.g, g - dn);
-                lo0.b = (uint8_t)MAX((uint32_t)lo.b, b - dn);
-                hi0.r = (uint8_t)MIN(MIN((uint32_t)hi.r, r + up), 0x1fu);
-                hi0.g = (uint8_t)MIN(MIN((uint32_t)hi.g, g + up), 0x3fu);
-                hi0.b = (uint8_t)MIN(MIN((uint32_t)hi.b, b + up), 0x1fu);
+            r = (e1 >> 11) & 0x1f; g = (e1 >> 5) & 0x3f; b = e1 & 0x1f;
+            lo1.r = (uint8_t)MAX((uint32_t)lo.r, r - dn);
+            lo1.g = (uint8_t)MAX((uint32_t)lo.g, g - dn);
+            lo1.b = (uint8_t)MAX((uint32_t)lo.b, b - dn);
+            hi1.r = (uint8_t)MIN(MIN((uint32_t)hi.r, r + up), 0x1fu);
+            hi1.g = (uint8_t)MIN(MIN((uint32_t)hi.g, g + up), 0x3fu);
+            hi1.b = (uint8_t)MIN(MIN((uint32_t)hi.b, b + up), 0x1fu);
+        }
 
-                r = (e1 >> 11) & 0x1f;  g = (e1 >> 5) & 0x3f;  b = e1 & 0x1f;
-                lo1.r = (uint8_t)MAX((uint32_t)lo.r, r - dn);
-                lo1.g = (uint8_t)MAX((uint32_t)lo.g, g - dn);
-                lo1.b = (uint8_t)MAX((uint32_t)lo.b, b - dn);
-                hi1.r = (uint8_t)MIN(MIN((uint32_t)hi.r, r + up), 0x1fu);
-                hi1.g = (uint8_t)MIN(MIN((uint32_t)hi.g, g + up), 0x3fu);
-                hi1.b = (uint8_t)MIN(MIN((uint32_t)hi.b, b + up), 0x1fu);
-            }
-
-            // Vary e0 with e1 fixed.
-            if (quality >= 20)
-            {
-                for (uint32_t r = lo0.r; r <= hi0.r; ++r)
-                    for (uint32_t b = lo0.b; b <= hi0.b; ++b)
-                        for (uint32_t g = lo0.g; g <= hi0.g; ++g)
-                        {
-                            uint32_t c = ((r << 6 | g) << 5) | b;
-                            if (c > e1)
-                            {
-                                uint32_t err = TryMapBlock(c, e1, map, pixels, best);
-                                if (err < best)
-                                {
-                                    best = err;
-                                    e0 = c;
-                                    if (err <= thresh)
-                                        goto done;
+        if (quality >= 20) {
+            for (uint32_t r = lo0.r; r <= hi0.r; ++r)
+                for (uint32_t b = lo0.b; b <= hi0.b; ++b)
+                    for (uint32_t g = lo0.g; g <= hi0.g; ++g) {
+                        uint32_t c = ((r << 6 | g) << 5) | b;
+                        if (c > e1) {
+                            uint32_t err = trymapblock(map, pixels, best);
+                            if (err < best) {
+                                best = err;
+                                e0 = c;
+                                if (err <= thresh) {
+                                    *out0 = e0;
+                                    *out1 = e1;
+                                    return best;
                                 }
                             }
                         }
-            }
+                    }
+        }
 
-            // Vary e1 with e0 fixed.
-            if (quality >= 25)
-            {
-                for (uint32_t r = lo1.r; r <= hi1.r; ++r)
-                    for (uint32_t b = lo1.b; b <= hi1.b; ++b)
-                        for (uint32_t g = lo1.g; g <= hi1.g; ++g)
-                        {
-                            uint32_t c = ((r << 6 | g) << 5) | b;
-                            if (e0 > c)
-                            {
-                                uint32_t err = TryMapBlock(e0, c, map, pixels, best);
-                                if (err < best)
-                                {
-                                    best = err;
-                                    e1 = c;
-                                    if (err <= thresh)
-                                        goto done;
+        if (quality >= 25) {
+            for (uint32_t r = lo1.r; r <= hi1.r; ++r)
+                for (uint32_t b = lo1.b; b <= hi1.b; ++b)
+                    for (uint32_t g = lo1.g; g <= hi1.g; ++g) {
+                        uint32_t c = ((r << 6 | g) << 5) | b;
+                        if (e0 > c) {
+                            uint32_t err = trymapblock(map, pixels, best);
+                            if (err < best) {
+                                best = err;
+                                e1 = c;
+                                if (err <= thresh) {
+                                    *out0 = e0;
+                                    *out1 = e1;
+                                    return best;
                                 }
                             }
                         }
-            }
+                    }
+        }
 
-            // Vary both: red pairs, then red/blue pairs, pre-screened by the
-            // partial-channel error bounds.
-            if (quality >= 30)
-            {
-                for (uint32_t r0 = lo0.r; r0 <= hi0.r; ++r0)
-                    for (uint32_t r1 = lo1.r; r1 <= hi1.r; ++r1)
-                    {
-                        if (!(r0 > r1 || quality >= 50))
-                            continue;
-                        if (rtrymapblock(pixels, r0, r1) >= best)
-                            continue;
-                        for (uint32_t b0 = lo0.b; b0 <= hi0.b; ++b0)
-                            for (uint32_t b1 = lo1.b; b1 <= hi1.b; ++b1)
-                            {
-                                uint32_t err = rbtrymapblock(pixels, b0 | r0 << 11, r1 << 11 | b1);
-                                if (err < best)
-                                {
-                                    for (uint32_t g0 = lo0.g; g0 <= hi0.g; ++g0)
-                                    {
-                                        uint32_t ca = ((r0 << 6 | g0) << 5) | b0;
-                                        for (uint32_t g1 = lo1.g; g1 <= hi1.g; ++g1)
-                                        {
-                                            uint32_t cb = ((r1 << 6 | g1) << 5) | b1;
-                                            if (ca > cb || quality >= 60)
-                                            {
-                                                uint32_t e = TryMapBlock(ca, cb, map, pixels, best);
-                                                if (e < best)
-                                                {
-                                                    best = e;
-                                                    e0 = ca;
-                                                    e1 = cb;
-                                                    if (e <= thresh)
-                                                        goto done;
+        if (quality >= 30) {
+            for (uint32_t r0 = lo0.r; r0 <= hi0.r; ++r0)
+                for (uint32_t r1 = lo1.r; r1 <= hi1.r; ++r1) {
+                    if (!(r0 > r1 || quality >= 50))
+                        continue;
+                    if (MapRedBlock(pixels, r0, r1) >= best)
+                        continue;
+                    for (uint32_t b0 = lo0.b; b0 <= hi0.b; ++b0)
+                        for (uint32_t b1 = lo1.b; b1 <= hi1.b; ++b1) {
+                            uint32_t err = MapRedBlueBlock(pixels, b0 | r0 << 11, r1 << 11 | b1);
+                            if (err < best) {
+                                for (uint32_t g0 = lo0.g; g0 <= hi0.g; ++g0) {
+                                    uint32_t ca = ((r0 << 6 | g0) << 5) | b0;
+                                    for (uint32_t g1 = lo1.g; g1 <= hi1.g; ++g1) {
+                                        uint32_t cb = ((r1 << 6 | g1) << 5) | b1;
+                                        if (ca > cb || quality >= 60) {
+                                            uint32_t e = trymapblock(map, pixels, best);
+                                            if (e < best) {
+                                                best = e;
+                                                e0 = ca;
+                                                e1 = cb;
+                                                if (e <= thresh) {
+                                                    *out0 = e0;
+                                                    *out1 = e1;
+                                                    return best;
                                                 }
-                                                else if (e - best > 16)
-                                                {
-                                                    ++g1;
-                                                }
+                                            } else if (e - best > 16) {
+                                                ++g1;
                                             }
                                         }
                                     }
                                 }
-                                else if (err - best > 0x1000)
-                                {
-                                    ++b1;
-                                }
                             }
-                    }
-            }
-
-            if (quality == 100)
-                break;
+                        }
+                }
         }
     }
 
-done:
-    if (!alpha && c0.c.a < 0x80 && e0 > e1)
-    {
-        uint32_t t = e0;
-        e0 = e1;
-        e1 = t;
-    }
     *out0 = e0;
     *out1 = e1;
     return best;
 }
 
 // @ 0x007af5d0
-Endpoint* FUN_007af5d0(Endpoint* first, Endpoint* last, Endpoint* dest)
+Endpoint* MoveEndpointRange(Endpoint* first, Endpoint* last, Endpoint* dest)
 {
-    for (; first != last; ++first) {
-        if (dest != 0) {
-            dest->v[0] = first->v[0];
-            dest->v[1] = first->v[1];
-            dest->v[2] = first->v[2];
-            dest->v[3] = first->v[3];
-            dest->v[4] = first->v[4];
-            dest->v[5] = first->v[5];
-            dest->v[6] = first->v[6];
-            dest->c    = first->c;
-        }
-        ++dest;
-    }
+    for (; first != last; ++first, ++dest)
+        *dest = *first;
     return dest;
 }
 
 // @ 0x007af620
-void FUN_007af620(Endpoint* first, Endpoint* last, const Endpoint* src)
+void CopyEndpointRange(Endpoint* first, Endpoint* last, const Endpoint* src)
 {
     for (; first != last; ++first) {
         first->v[0] = src->v[0];
@@ -1951,7 +1339,7 @@ void FUN_007af620(Endpoint* first, Endpoint* last, const Endpoint* src)
 }
 
 // @ 0x007af670
-void FUN_007af670(Endpoint* dest, uint32_t n, const Endpoint* src)
+void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src)
 {
     Endpoint* d = dest;
     while (n > 0) {
@@ -1966,24 +1354,17 @@ void FUN_007af670(Endpoint* dest, uint32_t n, const Endpoint* src)
             d->c    = src->c;
         }
         --n;
-        d = (Endpoint*)((char*)d + 0x20);
+        ++d;
     }
 }
 
 // @ 0x007af6d0
-Endpoint* FUN_007af6d0(Endpoint* first, Endpoint* last, Endpoint* dest)
+Endpoint* CopyBackwardEndpointRange(Endpoint* first, Endpoint* last, Endpoint* dest)
 {
     while (last != first) {
-        last = (Endpoint*)((char*)last - 0x20);
-        dest = (Endpoint*)((char*)dest - 0x20);
-        dest->v[0] = last->v[0];
-        dest->v[1] = last->v[1];
-        dest->v[2] = last->v[2];
-        dest->v[3] = last->v[3];
-        dest->v[4] = last->v[4];
-        dest->v[5] = last->v[5];
-        dest->v[6] = last->v[6];
-        dest->c    = last->c;
+        --last;
+        --dest;
+        *dest = *last;
     }
     return dest;
 }
@@ -2005,14 +1386,14 @@ bool DxtImage::WriteStream(int unused)
         hdr[5] = mFormat;
         w->Write(hdr, 0x18);
         for (int i = 0; i < n; ++i) {
-            DxtMip* mip = mpMipBegin[i];
+            SP::cImageDataRaw* mip = mpMipBegin[i];
             int size;
             if (mBlockBytes != 0)
                 size = ((mip->mHeight + 3) / 4) * ((mip->mWidth + 3) / 4) * mBlockBytes;
             else
                 size = mip->mHeight * mip->mWidth * mPixelBytes;
             w->Write(&size, 4);
-            w->Write(mip->mpData, size);
+            w->Write(mip->mData, size);
         }
         stream.mp->Close();
         return true;
@@ -2021,46 +1402,43 @@ bool DxtImage::WriteStream(int unused)
 }
 
 // @ 0x007af8b0
-bool FUN_007af8b0(ImgRef a, ImgRef b)
+bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b)
 {
-    if (a.p) {
-        if (b.p) {
-            ImgObj* oa = a.p;
-            if (!(oa->mFlags & 1)) GetTexFactory()->v13(oa);
-            ImgTex* ta = oa->mTex;
-            ImgObj* ob = b.p;
-            if (!(ob->mFlags & 1)) GetTexFactory()->v13(ob);
-            ImgTex* tb = ob->mTex;
-            if (ta && tb) {
-                unsigned short w = ta->mWidth;
-                unsigned short h = ta->mHeight;
-                if (w == tb->mWidth && h == tb->mHeight && ta->mFormat == 0x15 && tb->mFormat == 0x1c) {
-                    int dstBuf[7];
-                    int srcBuf[7];
-                    if (tb->Lock(2, 0, dstBuf)) {
-                        if (ta->Lock(1, 0, srcBuf)) {
-                            for (int y = 0; y < (int)h; ++y) {
-                                int row = h - y - 1;
-                                for (int x = 0; x < (int)w; ++x)
-                                    ((unsigned char*)dstBuf[0])[row * w + x] = ((unsigned char*)srcBuf[0])[(row * w + x) * 4 + 3];
-                            }
-                            ta->Unlock(srcBuf);
-                        }
-                        tb->Unlock(dstBuf);
-                    }
-                    return true;
-                }
+    if (!a.p || !b.p)
+        return false;
+    ImgObj* oa = a.p;
+    if (!(oa->mFlags & 1)) GetTexFactory()->v13(oa);
+    ImgTex* ta = oa->mTex;
+    ImgObj* ob = b.p;
+    if (!(ob->mFlags & 1)) GetTexFactory()->v13(ob);
+    ImgTex* tb = ob->mTex;
+    if (!ta || !tb)
+        return false;
+    unsigned short w = ta->mWidth;
+    unsigned short h = ta->mHeight;
+    if (w != tb->mWidth || h != tb->mHeight || ta->mFormat != 0x15 || tb->mFormat != 0x1c)
+        return false;
+    int dstBuf[7];
+    int srcBuf[7];
+    if (tb->Lock(2, 0, dstBuf)) {
+        if (ta->Lock(1, 0, srcBuf)) {
+            for (int y = 0; y < (int)h; ++y) {
+                int row = h - y - 1;
+                for (int x = 0; x < (int)w; ++x)
+                    ((unsigned char*)dstBuf[0])[row * w + x] = ((unsigned char*)srcBuf[0])[(row * w + x) * 4 + 3];
             }
+            ta->Unlock(srcBuf);
         }
+        tb->Unlock(dstBuf);
     }
-    return false;
+    return true;
 }
 
 // @ 0x007afae0
 bool cRowJobData::StepDown(CJob* job)
 {
     int slot = job->mSlot;
-    FUN_007ad0c0((void*)mP->begin[slot], (void*)mP->begin[slot-1]);
+    PremultiplyAlphaDownsample((SP::cImageDataRaw*)mP->begin[slot], (SP::cImageDataRaw*)mP->begin[slot - 1]);
     if (--slot == 0) {
         void* oldCln = job->mpCleanup;
         void* oldRet = job->mpReturn;
@@ -2069,177 +1447,27 @@ bool cRowJobData::StepDown(CJob* job)
         if (oldCln)
             ((void (__cdecl*)(void*))oldCln)(oldRet);
         if (mMsgId) {
-            IMsg* s = (IMsg*)FUN_0067dcc0();
+            IMsg* s = (IMsg*)MessageServer();
             s->v6((void*)mMsgId, (void*)mMsgArg, 0, 0);
         }
         return true;
     }
     job->mSlot = slot;
-    return job->Continuation((void*)&FUN_007ae910, this);
+    return job->Continuation((void*)&FinishRowJobCallback, this);
 }
-
-// @ 0x007afb70
-int cDXTCompressJobData::DXTCompressRow(int row)
-{
-    cImageDataRaw* src = mSource;
-    cImageDataRaw* out = mOutput;
-    int blocksW = (src->mWidth + 3) >> 2;
-    int blockRow = row >> 2;
-    if (row + 3 < src->mHeight) {
-        unsigned rem = (unsigned)src->mWidth & 3;
-        int nBlocks = blocksW;
-        if (rem != 0)
-            nBlocks = blocksW - 1;
-        if (nBlocks > 0) {
-            eadxt(out->mData + blockRow * mBlockSize * blocksW,
-                  src->mData + src->mWidth * row * 4,
-                  src->mWidth * 4, nBlocks, mMode, mQuality);
-        }
-        if (rem != 0) {
-            int stride = src->mWidth;
-            int off = nBlocks * 4;
-            unsigned char* rowp = src->mData + stride * row * 4;
-            int block[16];
-            int k = 4;
-            int* bp = block;
-            do {
-                bp[0] = (off < stride) ? *(int*)(rowp + nBlocks*0x10)
-                                       : *(int*)(rowp + stride*4 - 4);
-                bp[1] = (off+1 < src->mWidth) ? *(int*)(rowp + 4 + nBlocks*0x10)
-                                              : *(int*)(rowp + src->mWidth*4 - 4);
-                bp[2] = (off+2 < src->mWidth) ? *(int*)(rowp + (off+2)*4)
-                                              : *(int*)(rowp + src->mWidth*4 - 4);
-                bp[3] = (off+3 < src->mWidth) ? *(int*)(rowp + (off+3)*4)
-                                              : *(int*)(rowp + src->mWidth*4 - 4);
-                bp += 4;
-                rowp += stride * 4;
-                k--;
-            } while (k);
-            eadxt(out->mData + (blockRow * blocksW + nBlocks) * mBlockSize,
-                  block, 0x10, 1, mMode, mQuality);
-        }
-        return 4;
-    }
-    if (src->mHeight <= row)
-        return 0;
-    if (blocksW > 0) {
-        int dstOff = blockRow * blocksW;
-        int srcOff = 0xc;
-        int n = blocksW;
-        do {
-            int* rowp = (int*)(src->mData + src->mWidth * row * 4);
-            int col = 2;
-            int block[16];
-            int* bp = block;
-            int m = 0;
-            do {
-                bp[0] = (col-2 < src->mWidth) ? *(int*)((char*)rowp + srcOff-0xc)
-                                              : *(int*)((char*)rowp + src->mWidth*4 - 4);
-                bp[1] = (col-1 < src->mWidth) ? *(int*)((char*)rowp + srcOff-8)
-                                              : *(int*)((char*)rowp + src->mWidth*4 - 4);
-                bp[2] = (col   < src->mWidth) ? *(int*)((char*)rowp + srcOff-4)
-                                              : *(int*)((char*)rowp + src->mWidth*4 - 4);
-                bp[3] = (col+1 < src->mWidth) ? *(int*)((char*)rowp + srcOff)
-                                              : *(int*)((char*)rowp + src->mWidth*4 - 4);
-                bp += 4;
-                if (++m < 4)
-                    rowp = (int*)((char*)rowp + src->mWidth*4);
-                col += 4;
-            } while (m < 4);
-            eadxt(out->mData + mBlockSize * dstOff, block, 0x10, 1, mMode, mQuality);
-            srcOff += 0x10;
-            dstOff++;
-            n--;
-        } while (n);
-    }
-    return src->mHeight - row;
-}
-
-// @ 0x007afe10
-bool cDXTCompressJobData::RunJob(CJob* job)
-{
-    int row = job->mSlot;
-    int work = 0;
-    unsigned limit = (9 < mQuality) ? 0x100 : 0x600;
-    do {
-        int n = DXTCompressRow(row);
-        row += n;
-        if (mSource->mHeight <= row) {
-            void* oldCln = job->mpCleanup;
-            void* oldRet = job->mpReturn;
-            job->mpReturn = mOutput;
-            job->mpCleanup = 0;
-            if (oldCln)
-                ((void (__cdecl*)(void*))oldCln)(oldRet);
-            if (mMessageID) {
-                IMsg* s = (IMsg*)FUN_0067dcc0();
-                s->v6((void*)mMessageID, mMessage, 0, 0);
-            }
-            return true;
-        }
-        work += mSource->mWidth >> 2;
-    } while (work < (int)limit);
-    job->mSlot = row;
-    return job->Continuation((void*)&FUN_007b0030, this);
-}
-
-// @ 0x007aff00
-bool WriteImageDataAsTexture(void* ppData, int a, int b, void** out)
-{
-    cImageDataRaw* img = *(cImageDataRaw**)(*(void**)ppData);
-    unsigned fmt = img->mFormat;
-    unsigned dxt;
-    if (fmt == 2)        dxt = 0x15;
-    else if (fmt == 4)   dxt = 0x31545844;
-    else if (fmt == 5)   dxt = 0x33545844;
-    else if (fmt == 6)   dxt = 0x35545844;
-    else                 return false;
-    IFac* fac = (IFac*)FUN_0067dd60();
-    void* tex = fac->v15(a, b, img->mWidth, img->mHeight,
-                         ((int*)ppData)[1] - *(int*)ppData >> 2, 8, dxt, 0);
-    if (tex)
-        _InterlockedExchange((volatile long*)((char*)tex + 8), 1 + *(long*)((char*)tex + 8));
-    if (!tex)
-        return false;
-    if ((*((unsigned char*)tex + 4) & 1) == 0) {
-        IFac* f2 = (IFac*)FUN_0067dd60();
-        f2->v13(tex);
-    }
-    int n = ((int*)ppData)[1] - *(int*)ppData >> 2;
-    for (int i = 0; i < n; ++i)
-        ((RasterOps*)*(void**)tex)->GetMipSize(*(void**)(*(int*)(*(int*)ppData + i*4) + 0x28), i);
-    *out = tex;
-    return true;
-}
-
-// Uninitialized copy of ref ranges (0x007b0040), EASTL style: iterator objects and a placement copy per AddRef'd ref.
-struct RefIface_7b0040 { virtual void AddRef(); virtual void Release(); };
-struct RefElem_7b0040 {
-    RefIface_7b0040* p;
-    RefElem_7b0040(const RefElem_7b0040& o) : p(o.p) { if (p) p->AddRef(); }
-    static void* operator new(size_t, void* q) throw() { return q; }
-    static void operator delete(void*, void*) throw() {}
-};
-struct RefIt_7b0040 {
-    RefElem_7b0040* p;
-    RefIt_7b0040(RefElem_7b0040* q) : p(q) {}
-    RefElem_7b0040& operator*() const { return *p; }
-    RefIt_7b0040& operator++() { ++p; return *this; }
-    bool operator!=(const RefIt_7b0040& o) const { return p != o.p; }
-};
 
 // @ 0x007b0040
-RefIt_7b0040 RefUninitCopy_7b0040(RefIt_7b0040 first, RefIt_7b0040 last, RefIt_7b0040 dest)
+RefIt RefUninitCopy(RefIt first, RefIt last, RefIt dest)
 {
-    RefIt_7b0040 result(dest);
+    RefIt result(dest);
     for (; first != last; ++first, ++result)
-        new (&*result) RefElem_7b0040(*first);
+        new (&*result) RefElem(*first);
     return result;
 }
 
 // @ 0x007b00d0
 C00d0::C00d0()
-{ f0=0; f1=0; f2=0; f5=0; f6=0; f7=0; }
+{ f0 = 0; f1 = 0; f2 = 0; f5 = 0; f6 = 0; f7 = 0; }
 
 // @ 0x007b00f0
 BakeSprites::BakeSprites() {}
@@ -2261,16 +1489,16 @@ bool cRowJobData::StepUp(CJob* job)
     Elem** v = mP->begin;
     int slot = job->mSlot;
     Elem** cur = v + slot;
-    FUN_007acfe0((void*)cur[-1], (void*)cur[0]);
+    DownsampleSurface((SP::cImageDataRaw*)cur[-1], (SP::cImageDataRaw*)cur[0]);
     if (++slot >= (int)(mP->end - mP->begin)) {
         if (mFlag18) {
-            unsigned char* p = mP->begin[slot-1]->data;
+            unsigned char* p = mP->begin[slot - 1]->data;
             int f = 0xff - p[3];
             int t;
-            t = p[0]*f + 0x80; p[0] = (unsigned char)((((t>>8)+t)>>8) + p[0]);
-            t = p[1]*f + 0x80; p[1] = (unsigned char)((((t>>8)+t)>>8) + p[1]);
-            t = p[2]*f + 0x80; p[2] = (unsigned char)((((t>>8)+t)>>8) + p[2]);
-            return job->Continuation((void*)&FUN_007ae910, this);
+            t = p[0] * f + 0x80; p[0] = (unsigned char)((((t >> 8) + t) >> 8) + p[0]);
+            t = p[1] * f + 0x80; p[1] = (unsigned char)((((t >> 8) + t) >> 8) + p[1]);
+            t = p[2] * f + 0x80; p[2] = (unsigned char)((((t >> 8) + t) >> 8) + p[2]);
+            return job->Continuation((void*)&FinishRowJobCallback, this);
         }
         void* oldCln = job->mpCleanup;
         void* oldRet = job->mpReturn;
@@ -2279,13 +1507,13 @@ bool cRowJobData::StepUp(CJob* job)
         if (oldCln)
             ((void (__cdecl*)(void*))oldCln)(oldRet);
         if (mMsgId) {
-            IMsg* s = (IMsg*)FUN_0067dcc0();
+            IMsg* s = (IMsg*)MessageServer();
             s->v6((void*)mMsgId, (void*)mMsgArg, 0, 0);
         }
         return true;
     }
     job->mSlot = slot;
-    return job->Continuation((void*)&FUN_007b03d0, this);
+    return job->Continuation((void*)&StepMipmapCallback, this);
 }
 
 // 0x007b02f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007b02f0/s007b02f0.cpp
@@ -2302,7 +1530,7 @@ ImageVector* ImageVector::ScalarDelete(unsigned int flags)
 }
 
 // @ 0x007b0430
-bool FUN_007b0430(cImageDataRaw* src, int mode, int quality, CJob** out)
+bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** out)
 {
     if (src->mFormat != 2)
         return false;
@@ -2315,20 +1543,20 @@ bool FUN_007b0430(cImageDataRaw* src, int mode, int quality, CJob** out)
     default: return false;
     }
 
-    AutoJob_s007a_f8b0 job;
-    Sched_s007a_f8b0* s = GetSched_s007a_f8b0();
+    AutoJob job;
+    Sched* s = GetSched();
     job.Reset();
     if (s->Acquire(&job)) {
-        cImageDataRaw* outData = new("Graphics", 0, 0, 0, 0) cImageDataRaw;
-        AutoRC<cImageDataRaw> d(outData);
-        outData->mWidth  = src->mWidth;
+        SP::cImageDataRaw* outData = new ("Graphics", 0, 0, 0, 0) SP::cImageDataRaw;
+        AutoRC<SP::cImageDataRaw> d(outData);
+        outData->mWidth = src->mWidth;
         outData->mHeight = src->mHeight;
-        outData->mFormat = mode;
+        outData->mFormat = (SP::cIImageData::tFormatType)mode;
         outData->mData = (unsigned char*)EAAlloc(
             ((src->mHeight + 3) >> 2) * ((src->mWidth + 3) >> 2) * blockBytes,
             "Graphics", 0, 0, 0, 0);
         {
-            DxtJobData* rec = new("Graphics", 0, 0, 0, 0) DxtJobData;
+            DxtJobData* rec = new ("Graphics", 0, 0, 0, 0) DxtJobData;
             AutoRC<DxtJobData> r(rec);
             rec->mSource = src;
             rec->mOutput = outData;
@@ -2339,7 +1567,7 @@ bool FUN_007b0430(cImageDataRaw* src, int mode, int quality, CJob** out)
             rec->mMessage.Reset();
             job.p->Attach(rec);
             job.p->mSlot = 0;
-            job.p->mpCallback = (void*)&FUN_007b0030;
+            job.p->mpCallback = (void*)&CompressDXTCallback;
             job.p->mpCallbackData = rec;
             *out = job.p;
             job.p = 0;
@@ -2350,15 +1578,15 @@ bool FUN_007b0430(cImageDataRaw* src, int mode, int quality, CJob** out)
 }
 
 // @ 0x007b06c0
-bool FUN_007b06c0(cImageDataRaw* src, cImageDataRaw** out, int mode, int quality, unsigned msgId, IUnknown32* handler)
+bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler)
 {
-    AutoJob_s007a_f8b0 job;
-    if (!FUN_007b0430(src, mode, quality, &job.p))
+    AutoJob job;
+    if (!CreateDXTCompressJob(src, mode, quality, &job.p))
         return false;
     DxtJobData* rec = static_cast<DxtJobData*>(job.p->mpExtraObject);
     rec->mMessageID = msgId;
     rec->mMessage = handler;
-    cImageDataRaw* img = rec->mOutput.p;
+    SP::cImageDataRaw* img = rec->mOutput.p;
     *out = img;
     img->AddRef();
     job.p->GetStatus();
@@ -2386,20 +1614,20 @@ void** VecAssign(void** self, void** other)
         if ((int)((char*)self[2] - (char*)self[0]) >> 2 < n) {
             void* p = ((VecGrow*)self)->Grow(n, other[0], other[1]);
             if (self[0] && *((int*)self[0] - 1))
-                EAFree(self[0]);
-            self[2] = (char*)p + n*4;
-            self[1] = (char*)p + n*4;
+                EASTLFree(self[0]);
+            self[2] = (char*)p + n * 4;
+            self[1] = (char*)p + n * 4;
             self[0] = p;
         } else {
             int cur = (int)((char*)self[1] - (char*)self[0]) >> 2;
             if (cur < n) {
-                ((VecCore*)self)->DestroyRange(other[0], (char*)other[0] + cur*4);
-                ((VecAssignOp*)self)->Assign(0, (char*)other[0] + cur*4, other[1], self[1], 0);
-                self[1] = (char*)self[0] + n*4;
+                ((VecCore*)self)->DestroyRange(other[0], (char*)other[0] + cur * 4);
+                ((VecAssignOp*)self)->Assign(0, (char*)other[0] + cur * 4, other[1], self[1], 0);
+                self[1] = (char*)self[0] + n * 4;
             } else {
                 ((VecCore*)other)->DestroyRange(other[0], other[1]);
                 ((VecCore*)self)->DestroyRange(self[0], self[1]);
-                self[1] = (char*)self[0] + n*4;
+                self[1] = (char*)self[0] + n * 4;
             }
         }
     }
@@ -2432,9 +1660,9 @@ void C20::grow(T20* pos, const T20& v)
         *q = v;
     T20* ne = (T20*)MoveNodes(pos, e, (char*)q + 0x20);
     if (begin && *((int*)begin - 1))
-        EAFree(begin);
+        EASTLFree(begin);
     end = ne;
-    cap = (T20*)((char*)p + n*0x20);
+    cap = (T20*)((char*)p + n * 0x20);
     begin = p;
 }
 
@@ -2474,7 +1702,7 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
         FillN(q, n0, v, pos);
         T20* ne = (T20*)MoveNodes(pos, end, q + n0);
         if (begin && ((int*)begin)[-1])
-            EAFree(begin);
+            EASTLFree(begin);
         begin = p;
         end = ne;
         cap = p + n;
@@ -2484,12 +1712,13 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
 // @ 0x007b0da0
 void C4::assign(void** first, void** last, void* tag)
 {
+    (void)tag;
     int n = (int)(last - first);
     if ((unsigned)n > (unsigned)(cap - begin)) {
         void** p = DoRealloc(n, first, last);
         DestroyRange(begin, end);
         if (begin && ((int*)begin)[-1])
-            EAFree(begin);
+            EASTLFree(begin);
         begin = p;
         end = begin + n;
         cap = end;
@@ -2523,8 +1752,8 @@ void C20::Reap(int idx)
         if (begin[idx].h) return;
         begin[p].f = -1;
         begin[p].g = -1;
-        fv.push_back(a);
-        fv.push_back(idx);
+        fv.push_val(a);
+        fv.push_val((unsigned)idx);
         p = begin[p].e;
     }
 }
@@ -2535,8 +1764,7 @@ void C20::push_back(const T20& v)
     T20* p = end;
     if (p < cap) {
         end = p + 1;
-        if (p)
-            *p = v;
+        if (p) *p = v;
     } else {
         grow(p, v);
     }
@@ -2563,7 +1791,8 @@ void C20::AddNode(int a, int b)
 
 // @ 0x007b1040
 void C20::resize(int n)
-{    T20* e = end;
+{
+    T20* e = end;
     unsigned cnt = (unsigned)(e - begin);
     if ((unsigned)n > cnt) {
         T20 tmp;
@@ -2583,7 +1812,7 @@ int C20::Alloc()
         fv.e--;
         return v;
     }
-    int n = (int)(end - begin);
+    int n = end - begin;
     resize(n + 1);
     return n;
 }
@@ -2613,8 +1842,8 @@ bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool as
     case 6: fmt = 0x35545844; blockBytes = 16; break;
     default: return false;
     }
-    TexData* o = new("Graphics", 0, 0, 0, 0) TexData;
-    AutoRC<TexData> h((TexData*)o);
+    TexData* o = new ("Graphics", 0, 0, 0, 0) TexData;
+    AutoRC<TexData> h(o);
     o->assign((void**)images->b, (void**)images->e, images);
     {
         Owner* old = o->mOwner;
@@ -2637,7 +1866,7 @@ bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool as
         job.Reset();
         if (s->Acquire(&job)) {
             job.p->Attach(o);
-            job.p->mpCallback = (void*)&FUN_007b0020;
+            job.p->mpCallback = (void*)&UploadTextureCallback;
             job.p->mpCallbackData = o;
             job.p->mThreadAffinity = 4;
             DispatchAsync(job.p);
@@ -2651,7 +1880,7 @@ bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool as
 }
 
 // @ 0x007b13b0
-bool FUN_007b13b0(Img* img, cJob** out, char flag)
+bool CreateMipmapChainJob(Img* img, CJob** out, char flag)
 {
     unsigned w = img->mWidth;
     if (w != (unsigned)img->mHeight || (w & (w - 1)) != 0)
@@ -2665,37 +1894,37 @@ bool FUN_007b13b0(Img* img, cJob** out, char flag)
     Sched* s = GetSched();
     job.Reset();
     if (s->Acquire(&job)) {
-    MipChain* mc = new("Graphics", 0, 0, 0, 0) MipChain;
-    AutoRC<MipChain> list(mc);
-    list.p->resize(mips);
-    list.p->b[0] = img;
-    for (int i = 1; i < mips; ++i) {
-        Img* src = list.p->b[i - 1].p;
-        Img* r;
-        if (img->mFormat == 1)
-            r = new("Graphics", 0, 0, 0, 0) ImgA(src->mWidth / 2, src->mHeight / 2);
-        else
-            r = new("Graphics", 0, 0, 0, 0) ImgB(src->mWidth / 2, src->mHeight / 2);
-        list.p->b[i] = r;
-    }
-    DxtData* d = new("Graphics", 0, 0, 0, 0) DxtData;
-    AutoRC<DxtData> data(d);
-    data.p->chain = list.p;
-    data.p->mMessage = 0;
-    ICom* t = data.p->mHandler.p;
-    if (t) {
-        data.p->mHandler.p = 0;
-        t->Release();
-    }
-    data.p->mFlag = flag;
-    job.p->Attach(data.p);
-    job.p->mSlot = 1;
-    job.p->mpCallback = (void*)&FUN_007b03d0;
-    job.p->mpCallbackData = data.p;
-    job.p->mThreadAffinity = 1;
-    *out = job.p;
-    job.p = 0;
-    return true;
+        MipChain* mc = new ("Graphics", 0, 0, 0, 0) MipChain;
+        AutoRC<MipChain> list(mc);
+        list.p->resize(mips);
+        list.p->b[0] = img;
+        for (int i = 1; i < mips; ++i) {
+            Img* src = list.p->b[i - 1].p;
+            Img* r;
+            if (img->mFormat == 1)
+                r = new ("Graphics", 0, 0, 0, 0) ImgA(src->mWidth / 2, src->mHeight / 2);
+            else
+                r = new ("Graphics", 0, 0, 0, 0) ImgB(src->mWidth / 2, src->mHeight / 2);
+            list.p->b[i] = r;
+        }
+        DxtData* d = new ("Graphics", 0, 0, 0, 0) DxtData;
+        AutoRC<DxtData> data(d);
+        data.p->chain = list.p;
+        data.p->mMessage = 0;
+        ICom* t = data.p->mHandler.p;
+        if (t) {
+            data.p->mHandler.p = 0;
+            t->Release();
+        }
+        data.p->mFlag = flag;
+        job.p->Attach(data.p);
+        job.p->mSlot = 1;
+        job.p->mpCallback = (void*)&StepMipmapCallback;
+        job.p->mpCallbackData = data.p;
+        job.p->mThreadAffinity = 1;
+        *out = job.p;
+        job.p = 0;
+        return true;
     }
     return false;
 }
@@ -2704,7 +1933,7 @@ bool FUN_007b13b0(Img* img, cJob** out, char flag)
 bool SP_DXTCompress(Img* image, VecDst* outImages, void* message, ICom* handler)
 {
     AutoJob job;
-    if (!FUN_007b13b0(image, &job.p, 0))
+    if (!CreateMipmapChainJob(image, &job.p, 0))
         return false;
     DxtData* d = (DxtData*)job.p->mpExtraObject;
     d->mMessage = (int)message;
@@ -2714,17 +1943,17 @@ bool SP_DXTCompress(Img* image, VecDst* outImages, void* message, ICom* handler)
     job.p->GetStatus();
     if (!message) {
         job.p->Wait();
-        void* r = job.p->mpReturnValue;
+        void* r = job.p->mpReturn;
         return r == d->chain.p;
     }
     return true;
 }
 
 // @ 0x007b1830
-bool FUN_007b1830(Img* image, VecDst* outImages, void* message, ICom* handler)
+bool BuildMipmapChain(Img* image, VecDst* outImages, void* message, ICom* handler)
 {
     AutoJob job;
-    if (!FUN_007b13b0(image, &job.p, 1))
+    if (!CreateMipmapChainJob(image, &job.p, 1))
         return false;
     DxtData* d = (DxtData*)job.p->mpExtraObject;
     d->mMessage = (int)message;
@@ -2734,7 +1963,7 @@ bool FUN_007b1830(Img* image, VecDst* outImages, void* message, ICom* handler)
     job.p->GetStatus();
     if (!message) {
         job.p->Wait();
-        void* r = job.p->mpReturnValue;
+        void* r = job.p->mpReturn;
         return r == d->chain.p;
     }
     return true;
@@ -2782,7 +2011,7 @@ int PackTree::Place(int idx, int w, int h)
             PackNode* base = nodes;
             int dw = (base[idx].x1 - base[idx].x0) - w;
             int dh = (base[idx].y1 - base[idx].y0) - h;
-            Span_s007b_19c0 sp;
+            Span sp;
             int ex, ey, ew, eh;
             if (dh < dw) {
                 base[a].Set(sp.Init(base[idx].x0, base[idx].y0, w, base[idx].y1 - base[idx].y0, idx));
@@ -2804,9 +2033,9 @@ int PackTree::Place(int idx, int w, int h)
 }
 
 // @ 0x007b1da0
-void W1da0::f(S3* p)
+void W1da0::f(EA::ResourceMan::Key* p)
 {
-    IFac_s007b_19c0* fac = (IFac_s007b_19c0*)FUN_0067dd60();
+    ITextureFactory* fac = GetTexFactory();
     Handler(fac->v7(*p, 0));
 }
 
@@ -2818,9 +2047,9 @@ void TexPreload::PreloadTextureList(void* list)
     if (GetPropArray(list, 0x85155a0c, &count, &data)) {
         int off = 0;
         for (int i = 0; i < count; i++) {
-            S3* e = (S3*)(data + off);
-            IFac_s007b_19c0* fac = (IFac_s007b_19c0*)FUN_0067dd60();
-            Push((cTexInst*)fac->v7(*e, 0));
+            EA::ResourceMan::Key* e = (EA::ResourceMan::Key*)(data + off);
+            ITextureFactory* fac = GetTexFactory();
+            Push((SP::cTextureInstance*)fac->v7(*e, 0));
             off += 12;
         }
     }

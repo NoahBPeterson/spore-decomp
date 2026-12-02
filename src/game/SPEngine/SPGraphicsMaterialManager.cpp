@@ -1,99 +1,263 @@
-// src/game/SPEngine/SPGraphicsMaterialManager.cpp -- migrated from slice(s) s00712e10, s00711de0, s00711220, s007101f0, s0070efa0, s0070de90, s006e51b0 by tools/migrate/rewrite.py
-// Object file: SPEngine/SPGraphicsMaterialManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/SPEngine/SPGraphicsMaterialManager.cpp
+// Object file: SPEngine/SPGraphicsMaterialManager.obj.
 
 #include "game/types.h"
-
-// unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
-extern "C" void ShaderStateUnlockHook();
-#include <math.h>
-#include "SP/cMaterialManager.h"
-#include <new>
-#include "EA/Thread/Mutex.h"
-#include "EA/Audio/FactoryBinarySampleData.h"
-#include "EA/ArgScript/cIFileParser.h"
-#include "EA/Audio/IPrimitive.h"
-#include "SP/cMaterialScriptState.h"
-#include <string.h>
 #include <intrin.h>
-#include "rw/core/arena/Arena.h"
+#include <math.h>
+#include <new>
+#include <string.h>
+
 #include "EA/ResourceMan/Key.h"
-#include "EA/ResourceMan/Resource.h"
 #include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
+#include "EA/Stopwatch.h"
+#include "EA/Thread/Mutex.h"
 #include "SP/cDirectPropertyList.h"
+#include "SP/cMaterialManager.h"
+#include "SP/cMaterialScriptState.h"
+#include "rw/core/arena/Arena.h"
+#include "rw/core/arena/ArenaExportedObject.h"
+
+using EA::ResourceMan::Resource;
+using EA::Stopwatch;
+using EA::Thread::Mutex;
+using SP::cDirectPropertyList;
 using rw::core::arena::Arena;
+
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
+extern "C" __declspec(nothrow) void* __cdecl memset(void*, int, unsigned int);
 #pragma function(memcpy)
 
-// ---- items of slice s006e51b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void ShaderStateUnlockHook();
+
+// ============================================================================
+// External retail globals & functions
+// ============================================================================
+
+extern int g_softState;                                 // 0x016f9110
+extern unsigned int g_shaderDirty[64];                  // 0x016f89f8
+extern unsigned int g_rasterDelta;                      // 0x016f8b00
+extern void* g_device;                                  // 0x016f89d0
+extern unsigned char g_dbg[8];
+extern unsigned g_dbg2;
+extern const char kMutexParams[];                       // 0x0140c860
+extern char g_mutexParams;                              // 0x0140c860
+extern const char gMutexParams[];                       // 0x0140c860
+extern "C" uint32_t g_1535f60;                          // 0x01535f60
+extern "C" uint32_t g_1535f6c;                          // 0x01535f6c
+extern uint32_t gGroupMaterialsA;                       // 0x01535f64
+extern uint32_t gGroupMaterialsB;                       // 0x01535f60
+extern void* gEmptyBucketArray[2];                      // 0x0154df28
+extern char vtblMaterialManagerA[];                     // 0x0140c908
+extern char vtblMaterialManagerB[];                     // 0x0140c904
+extern char vtblMaterialManagerBaseA[];                 // 0x013eb938
+extern char vtblMaterialManagerBaseB[];                 // 0x013ef094
+extern char gEmptyStringChars[];                        // 0x01667bac
+extern char gEmptyStringCharsEnd[];                     // 0x01667BAD
+extern "C" cDirectPropertyList* g_sAppProps;            // 0x015fd918
+
+#define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+static const char kAllocFile[] = ALLOC_FILE;
+
+extern void __cdecl ActiveState_SetTexture(int slot, int tex);
+extern void __cdecl FUN_011f7850();
+extern void __cdecl FUN_011f6920();
+extern void* __cdecl AllocatorAllocate(unsigned int n, const char* name, int flags, int dflags, const char* file, int line);
+void* __cdecl EAlloc(size_t n, const char* name, int a, unsigned b, const char* file, int line);
+void* __cdecl EAlloc8(size_t n, unsigned a, int b, int c, const char* d, int e, int f, int g);
+void __cdecl EFree2(void* p);
+void __cdecl EFree(void* p) throw();
+void* __cdecl EastlNew(uint32_t n, const char* name, int flags, int dbg, const char* file, int line);
+void __cdecl EastlFree(void* p) throw();
+void __cdecl operator delete[](void*);
+void operator_delete(void*);
+void* __cdecl operator new(size_t n, const char* name, int a, int b, int c, int d);
+
+void* __cdecl PropertyManager(void);
+void* __cdecl FindInMap(void* out, void* key);
+void* __cdecl GetResourceManager();
+void* __cdecl GetImageFactory();
+void* __cdecl ResGetManager(void);
+extern "C" void* GetManager67dcd0();
+void __cdecl D3D_FlushSomeStates(void);
+int __cdecl ResSize(void* p);
+void __cdecl ResCopy(void* dst, int n, void* out);
+void __cdecl ActiveStateFlushX(void);
+int __cdecl CreateVertexBuffer(unsigned flags, int b);
+void* __cdecl CreateCompiledState(void* vb);
+void __cdecl RegisterInvalidShader();
+void* __cdecl PropGetBoolStub();
+void* __cdecl PropGetIntStub();
+void __cdecl FreeStreamStub(void* s);
+void __cdecl FragDeclStub(void* s);
+void __cdecl MiscD(void*, int);
+int __cdecl ReadShaders_helper2(void*);
+void* __cdecl SpriteMgrA();
+void* __cdecl SpriteMgrB();
+void __cdecl DoNothing1();
+void __cdecl GetImageResourceStub();
+void __cdecl DoNothing2();
+void __cdecl DoNothing3();
+char __cdecl props_get(void* propList, unsigned id, void* out);
+void __cdecl make_the_buffer(void* self, unsigned flags);
+void make_the_buffer(void* self, unsigned flags)
+{
+    unsigned* vb = (unsigned*)CreateVertexBuffer(flags, 0);
+    vb[0x10d] |= 1; vb[0x10e] |= 1;
+    vb[0] |= 0x10; vb[1] |= 0x10;
+    vb[0x19] = 0x3f800000; vb[0x1a] = 0x3f800000; vb[0x1b] = 0x3f800000; vb[0x1c] = 0x3f800000;
+    vb[0x10f] = 0;
+    vb[0x10d] |= 2; vb[0x10e] |= 2; vb[0x110] = 0;
+    vb[0x10d] |= 4; vb[0x10e] |= 4; vb[0x111] = 0;
+    vb[0x10d] |= 8; vb[0x10e] |= 8; vb[0x112] = 0;
+    void* cs = CreateCompiledState(vb);
+    *(void**)((char*)self + 0x1b4) = cs;
+    *(char*)((char*)self + 0x1b8) = 1;
+    *(void**)((char*)self + 0x1bc) = cs;
+    *(int*)((char*)self + 0x1d0) = -1;
+    DoNothing1();
+    SpriteMgrA();
+    SpriteMgrB();
+    GetImageResourceStub();
+    DoNothing2();
+    DoNothing3();
+    if (*(int*)((char*)self + 0x208) == 0 && *(int*)((char*)self + 0x20c) == 0) {
+        *(int*)((char*)self + 0x20c) = 0;
+        *(int*)((char*)self + 0x208) = 0;
+    }
+    *(int*)((char*)self + 0x220) = 0;
+}
+void* __cdecl SpriteMgrA();
+void* __cdecl SpriteMgrB();
+void __cdecl DoNothing1();
+void __cdecl GetImageResourceStub();
+void __cdecl DoNothing2();
+void __cdecl DoNothing3();
+int __cdecl WriteUint32Stub(void* s, void* d, int n, int f);
+void __cdecl _eh_vector_constructor_iterator_(void* ptr, unsigned size, unsigned count, void* ctor, void* dtor);
+bool __cdecl SetCachingType(int type, void* res);
+void __cdecl ReleaseObject(void* p);
+void __cdecl DestroyRange(void* first, void* last);
+void* __cdecl MemMove(void* dst, const void* src, uint32_t n);
+void* __cdecl MemCopyThunk(void* dst, void* src, size_t n);
+void __cdecl CopyBackwardIntrusive(void*, void*, void*);
+int __cdecl ReadInt32Stub(void*, void*, int, int);
+int __cdecl ReadInt32(void* stream, int* out, int count, int endian);
+int __cdecl ReadExact(void* stream, void* buf, int size);
+void __cdecl ShaderAWrite(void*, int*);
+void __cdecl ShaderBWrite(void*, int*);
+void __cdecl MiscA(void*);
+void __cdecl MiscB(void*);
+void __cdecl WriteBlock(void*, void*, int);
+void __cdecl AssignRange(void* first, void* last, const void* tag);
+void __cdecl HashtableFind(const void* self, const uint32_t* key, void* out);
+void __cdecl HashtableInsert(const void* self, void* out, const void* value, uint8_t tag);
+void FUN_006fd7a0();
+void __cdecl FUN_006ff680(int i);
+void __cdecl ClearPSFragment(int i);
+void __stdcall GetExportedObjectByIndex(void* arena, int index, struct ExportedObject* out);
+void FUN_006f43e0(void** first, void** last, void** dest);
+
+extern "C" {
+void FUN_006fd7b0();
+int FUN_006bb1c0(const char* msg, int a, int b, int c);
+bool FUN_006e54c0(void* p);
+bool FUN_006e57a0(void* p);
+void FUN_006e5bd0(void* p);
+void* FUN_006e57d0();
+bool FUN_006e5d50(void* obj, uint32_t a, uint32_t b);
+void* FUN_006fd280();
+bool FUN_006fd300(void* p);
+bool FUN_006fd5d0(void* obj, uint32_t a, uint32_t b);
+void FUN_006ff3f0(void* stream);
+void FUN_006fc1f0(void* stream);
+void FUN_00711070(void* self);
+void FUN_007110f0(void* self);
+void FUN_0070fa60(void* begin, void* end);
+void FUN_0093a6c0(void* a, const void* b, uint32_t n);
+void FUN_0093a780(void* a, void* b, uint32_t n, int flags);
+void FUN_0047bf30(void* str, uint32_t n, char c);
+void* FUN_00f473a0(uint32_t n, const char* name, int a, int b, const char* file, int c);
+}
+
+void** AssignCopyA(void** first, void** last, void** dst);
+void** AssignCopyB(void** first, void** last, void** dst);
+void __cdecl CopyBackwardRef(void* first, void* last, void* resultEnd);
+void __cdecl UninitCopyRef(void* first, void* last, void* result);
+void __cdecl FillRef(void* first, void* last, const void* value);
+void __cdecl UninitFillRef(void* dst, uint32_t n, const void* value);
+void __fastcall VecA_Shrink(void* self, int, void* first, void* last);
+void __fastcall VecB_Shrink(void* self, int, void* first, void* last);
+void __fastcall VecA_Insert(void* self, int, void* position, uint32_t n, const void* value);
+void __fastcall VecB_Insert(void* self, int, void* position, uint32_t n, const void* value);
+void* __fastcall ReallocRef(void* self, int, uint32_t n, const void* first, const void* last);
+void* __cdecl AssignCopyRef(void* first, void* last, void* dst);
+void* __cdecl AssignMoveRef(void* out, void* first, void* last, void* dst, void* end);
+void __fastcall DestroyRange0(void* self, int, void* first, void* last);
+void __fastcall HashtableFind10(void* self, int, void* out, const uint32_t* key);
+void __fastcall HashtableInsert10(void* self, int, void* out, const void* value, const void* key);
+
+typedef void* (__thiscall *HashFindFn)(void* ht, void* out, const uint32_t* key);
+typedef void* (__thiscall *MapIndexFn)(void* map, const uint32_t* key);
+typedef long long (__thiscall *StopwatchElapsedFn)(void* self);
+typedef void (__cdecl *ShaderSetFn)(int id, const void* value, int flags);
+typedef void* (__cdecl *GetManagerFn)(void);
+typedef void (__thiscall *SetRasterFn)(void* state, int index, void* raster);
+typedef void (__thiscall *VecResizeFn)(void* self, uint32_t n);
+typedef bool (__thiscall *IsBusyFn)(void* self);
+
+// ============================================================================
+// Clean helper structs & views
+// ============================================================================
+
 struct Stream {
     void** vtbl;
     int Read(void* dst, int n) { return ((int(__fastcall*)(Stream*, int, void*, int))vtbl[12])(this, 0, dst, n); }
 };
-extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
-extern "C" __declspec(nothrow) void* __cdecl memset(void*, int, unsigned int);
-extern void* __cdecl AllocatorAllocate(unsigned int n, const char* name, int flags, int dflags,
-                                       const char* file, int line);              // 0xf473a0
-extern int          g_softState;       // 0x16f9110
-extern unsigned int g_shaderDirty[64]; // 0x16f89f8
-extern unsigned int g_rasterDelta;     // 0x16f8b00
-extern void __cdecl ActiveState_SetTexture(int slot, int tex);   // 0x11f1280
-extern void __cdecl FUN_011f7850();
-extern void __cdecl FUN_011f6920();
-struct Float3 {
-    float x, y, z;
-};
+void WriteUint32(Stream* s, const uint32_t* v, uint32_t n, int flags);
+void WriteUint16(Stream* s, const uint32_t* v, uint32_t n, int flags);
+bool ReadUint32(Stream* s, uint32_t* v, uint32_t n, int flags);
+bool ReadUint16(Stream* s, uint16_t* v, uint32_t n, int flags);
+
+struct Float3 { float x, y, z; };
 typedef void(__cdecl* SpriteDispatchFn)(unsigned short, unsigned short, int);
 struct SpriteDispatchSlot {
     SpriteDispatchFn fn;
-    char pad[28];
+    uint8_t mReserved[28];
 };
 struct SpriteRef {
-    unsigned short type;   // +0
-    unsigned short f1;     // +2
-    unsigned short f2;     // +4
-    unsigned short f3;     // +6
-    unsigned short f4;     // +8
-    unsigned short f5;     // +10
+    unsigned short type, f1, f2, f3, f4, f5;
 };
-extern SpriteDispatchSlot g_spriteDispatch[];   // 0x016fa604
+extern SpriteDispatchSlot g_spriteDispatch[];
+
 struct ShaderState;
 __declspec(noinline) void __fastcall ShaderState_Destroy(ShaderState* self);
-void operator_delete(void*);
-void __cdecl operator delete[](void*);   // 0xf47380
-static const char kAllocFile[] =
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+
 struct SprVec {
-    SpriteRef *b, *e, *c;     // begin / end / capacity
-    int al[2];                // allocator
-    SprVec() { b = 0; e = 0; c = 0; }          // 0x6e5790-style element constructor
-    ~SprVec();                                 // 0x7a41a0
-    void __thiscall Resize(unsigned int n);    // 0x6e5cd0
+    SpriteRef *b, *e, *c;
+    int al[2];
+    SprVec() { b = 0; e = 0; c = 0; }
+    ~SprVec();
+    void __thiscall Resize(unsigned int n);
     SpriteRef* begin() { return b; }
     SpriteRef* end() { return e; }
-    static __forceinline SpriteRef* CopyF(SpriteRef* f, SpriteRef* l, SpriteRef* d)
-    {
-        for (; f != l; ++f, ++d) {
-            *d = *f;
-        }
+    static __forceinline SpriteRef* CopyF(SpriteRef* f, SpriteRef* l, SpriteRef* d) {
+        for (; f != l; ++f, ++d) *d = *f;
         return d;
     }
-    __forceinline SpriteRef* erase(SpriteRef* first, SpriteRef* last)
-    {
+    __forceinline SpriteRef* erase(SpriteRef* first, SpriteRef* last) {
         SpriteRef* i = CopyF(last, e, first);
         e -= (last - first);
         return first;
     }
     void clear() { erase(begin(), end()); }
 };
-struct Res {                       // COM resource (IDirect3D*): Release is vtable slot 2, __stdcall
+
+struct Res {
     virtual long __stdcall QueryInterface(const void* iid, void** out);
     virtual unsigned long __stdcall AddRef();
     virtual unsigned long __stdcall Release();
-};
-struct Stream_s006e_51b0 {
-    void** vtbl;
-    int Read(void* dst, int n) { return ((int(__fastcall*)(Stream_s006e_51b0*, int, void*, int))vtbl[12])(this, 0, dst, n); }
 };
 struct Dev {
     void** vtbl;
@@ -103,21 +267,15 @@ struct Dev {
     void CreatePixelShader(const void* fn, Res** out) { ((long(__stdcall*)(Dev*, const void*, Res**))vtbl[0x1a8 / 4])(this, fn, out); }
 };
 struct ByteVec {
-    unsigned char *b, *e, *c;     // +0 / +4 / +8
-    int al;                       // +0xc
-    unsigned char* buf;           // +0x10 inline storage start
-    int pad;
-    unsigned char data[256];      // +0x18
+    unsigned char *b, *e, *c;
+    int al;
+    unsigned char* buf;
+    int mAlign;
+    unsigned char data[256];
     ByteVec() { b = data; e = data; c = data + 256; buf = data; }
-    ~ByteVec()
-    {
-        if (b && b != buf) {
-            operator delete[](b);
-        }
-    }
-    void __thiscall FillInsert(unsigned char* pos, unsigned int n, const unsigned char* val);   // 0x6e5a30
-    void Resize(unsigned int len)
-    {
+    ~ByteVec() { if (b && b != buf) operator delete[](b); }
+    void __thiscall FillInsert(unsigned char* pos, unsigned int n, const unsigned char* val);
+    void Resize(unsigned int len) {
         unsigned char zero;
         unsigned int size = e - b;
         if (len > size) {
@@ -134,183 +292,77 @@ struct ByteVec {
 struct Float3Vec {
     Float3 *b, *e, *c;
     int al[2];
-    void __thiscall FillInsert(Float3* pos, unsigned int n, const Float3* val);   // 0x6e5870
+    void __thiscall FillInsert(Float3* pos, unsigned int n, const Float3* val);
 };
-extern Float3* __cdecl CopyRange(Float3* first, Float3* last, Float3* dest);                           // 0xa11310
-extern void __cdecl UninitCopyImpl(Float3** result, Float3* a, Float3* b, Float3* c, Float3* d);     // 0x898b80
-extern void __cdecl CopyBackward(Float3* first, Float3* last, Float3* destEnd);                        // 0xabced0
-extern void __cdecl FillRange(Float3* first, Float3* last, const Float3* val);                         // 0xa177f0
+extern Float3* __cdecl CopyRange(Float3* first, Float3* last, Float3* dest);
+extern void __cdecl UninitCopyImpl(Float3** result, Float3* a, Float3* b, Float3* c, Float3* d);
+extern void __cdecl CopyBackward(Float3* first, Float3* last, Float3* destEnd);
+extern void __cdecl FillRange(Float3* first, Float3* last, const Float3* val);
+
 struct ShaderState {
-    char    pad0[0x14];
-    void*   dispatchCb;       // +0x14  SP::DirectShaderDispatchCallback
-    char    pad1[0x20];
-    int     f38, f3c, f40, f44;   // f3c: refcount
-    Res*    vs[16];               // +0x48
-    Res*    ps[16];               // +0x88
-    SprVec  tabA[16];             // +0xc8
-    SprVec  tabB[16];             // +0x208
+    uint8_t mHead[0x14];
+    void* dispatchCb;
+    uint8_t mMid[0x20];
+    int f38, f3c, f40, f44;
+    Res* vs[16];
+    Res* ps[16];
+    SprVec tabA[16];
+    SprVec tabB[16];
 
     Res* GetVS(int i) { return vs[i]; }
     Res* GetPS(int i) { return ps[i]; }
-    ShaderState();                // 0x6e57d0
-    ~ShaderState();               // 0x6e56b0
-    void Reset();                 // 0x6e5bd0
-    bool __thiscall BaseRead(Stream_s006e_51b0* s, int a, int b);   // 0x777840 SP::cShaderBase::Read
-    bool Read(Stream_s006e_51b0* s, int a, int b);                  // 0x6e5d50
+    ShaderState();
+    ~ShaderState();
+    void Reset();
+    bool __thiscall BaseRead(Stream* s, int a, int b);
+    bool Read(Stream* s, int a, int b);
 };
 int SP_DirectShaderDispatchCallback();
-extern Dev* g_d3dDevice;   // 0x16f89d0
+extern Dev* g_d3dDevice;
+
 struct TexBind {
-    int   slot;     // +0
-    int** tex;      // +4: pointer to a texture handle, or null
-    int   pad[2];
+    int slot;
+    int** tex;
+    int mReserved[2];
 };
 struct TexBindList {
-    int     count;
-    TexBind items[1];   // +4
+    int count;
+    TexBind items[1];
 };
 struct CurShader {
-    int pad;
-    int index;      // +4
+    int mReserved;
+    int index;
 };
-extern CurShader*   g_curShader;       // 0x16f6dac
-extern ShaderState* g_activeShader;    // 0x16f6568
-extern Res*         g_curVS;           // 0x16f6564
-extern Res*         g_curPS;           // 0x16f89cc
-extern TexBindList* g_texBinds;        // 0x16f6ddc
-// ---- items of slice s006e51b0 end
+extern CurShader* g_curShader;
+extern ShaderState* g_activeShader;
+extern Res* g_curVS;
+extern Res* g_curPS;
+extern TexBindList* g_texBinds;
 
-// ---- items of slice s0070de90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_device; // 0x016f89d0
-extern unsigned char g_dbg[8];
-extern unsigned g_dbg2;
-struct Mat { char _p[0x18]; unsigned mID; };   // cMaterialInternal: mID at +0x18
-struct cMaterialManager {
-    int  GetIDFromMaterial(Mat* m);
+struct Mat { uint8_t mHead[0x18]; unsigned mID; };
+struct MaterialManagerIdHelper {
+    int GetIDFromMaterial(Mat* m);
     void GetIDsFromMaterials(int n, Mat** mats, unsigned* ids);
 };
-struct RC3c  { void AddRef(); void Release(); };
-struct RC3b  { void AddRef(); void Release(); };
-struct RC14  { int _pad[5]; int mCount; };
+struct RC3c { void AddRef(); void Release(); };
+struct RC3b { void AddRef(); void Release(); };
+struct RC14 { int mHead[5]; int mCount; };
 struct AutoRef14 { RC14* mpObject; void WeakRelease(); };
-struct AutoRefA  { RC3c* mpObject; void Release(); };
-struct AutoRefB  { RC3b* mpObject; void Release(); };
+struct AutoRefA { RC3c* mpObject; void Release(); };
+struct AutoRefB { RC3b* mpObject; void Release(); };
 struct VObj {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual int  v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual int v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
 };
-struct Holder    { char _p[0xc]; VObj* mpObject; int Get(); };
-#define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* __cdecl EAlloc(size_t n, const char* name, int a, unsigned b, const char* file, int line); // 0x00f473a0
-void* __cdecl PropertyManager(void);        // 0x0067de30
-void __cdecl D3D_FlushSomeStates(void);                      // 0x006fd7b0
-int  __cdecl ResSize(void* p);                               // 0x00777740
-void __cdecl ResCopy(void* dst, int n, void* out);           // 0x00777720
-void* __cdecl EAlloc8(size_t n, unsigned a, int b, int c, const char* d, int e, int f, int g); // 0x00f473d0
-void __cdecl EFree2(void* p);                                // 0x00f47380
-void __cdecl ActiveStateFlushX(void);                        // 0x006fd790
-int  __cdecl CreateVertexBuffer(unsigned flags, int b);      // 0x007616f0
-void* __cdecl CreateCompiledState(void* vb);                 // 0x007617a0
-void __cdecl RegisterInvalidShader();                        // 0x00713f20
-void* __cdecl PropGetBoolStub();                             // 0x0041e920
-void* __cdecl PropGetIntStub();                              // 0x0041e990
-void* __cdecl SpriteMgrA();                                  // 0x00761b40
-void* __cdecl SpriteMgrB();                                  // 0x0067dd60
-void __cdecl DoNothing1();                                   // 0x00761150
-void __cdecl GetImageResourceStub();                         // 0x00576650
-void __cdecl DoNothing2();                                   // 0x0077e6d0
-void __cdecl DoNothing3();                                   // 0x0067d0c0
-int  __cdecl WriteUint32Stub(void* s, void* d, int n, int f); // 0x0093aa70
-void __cdecl FreeStreamStub(void* s);                        // 0x006fe430
-void __cdecl FragDeclStub(void* s);                          // 0x006fa480
-void __cdecl _eh_vector_constructor_iterator_(void* ptr, unsigned size, unsigned count, void* ctor, void* dtor);
-char __cdecl props_get(void* propList, unsigned id, void* out);
-void __cdecl make_the_buffer(void* self, unsigned flags);
-void make_the_buffer(void* self, unsigned flags)
-{
-    {
-        unsigned* vb = (unsigned*)CreateVertexBuffer(flags, 0);
-        vb[0x10d] |= 1;
-        vb[0x10e] |= 1;
-        vb[0] |= 0x10;
-        vb[1] |= 0x10;
-        vb[0x19] = 0x3f800000;
-        vb[0x1a] = 0x3f800000;
-        vb[0x1b] = 0x3f800000;
-        vb[0x1c] = 0x3f800000;
-        vb[0x10f] = 0;
-        vb[0x10d] |= 2; vb[0x10e] |= 2; vb[0x110] = 0;
-        vb[0x10d] |= 4; vb[0x10e] |= 4; vb[0x111] = 0;
-        vb[0x10d] |= 8; vb[0x10e] |= 8; vb[0x112] = 0;
-        void* cs = CreateCompiledState(vb);
-        *(void**)((char*)self + 0x1b4) = cs;
-        *(char*)((char*)self + 0x1b8) = 1;
-        *(void**)((char*)self + 0x1bc) = cs;
-        *(int*)((char*)self + 0x1d0) = -1;
-        DoNothing1();
-        void* m = SpriteMgrA();
-        void* mm = SpriteMgrB();
-        GetImageResourceStub();
-        DoNothing2();
-        DoNothing3();
-        if (*(int*)((char*)self + 0x208) == 0 && *(int*)((char*)self + 0x20c) == 0)
-        {
-            if (*(int*)((char*)self + 0x218) == 1)
-            {
-                *(int*)((char*)self + 0x20c) = 0;
-            }
-            else
-            {
-                *(int*)((char*)self + 0x20c) = 0;
-            }
-            *(int*)((char*)self + 0x208) = 0;
-        }
-        *(int*)((char*)self + 0x220) = 0;
-    }
-}
-namespace __equiv_ann1 {
-struct RC3b {
-    void AddRef();   // 0x006e54c0 (equiv t3)
-    void Release();   // 0x006fd300 (equiv t2)
-};
-}
-namespace __equiv_ann1 {
-struct RC3c {
-    void AddRef();   // 0x006e54c0 (equiv t3)
-    void Release();   // 0x006e57a0 (equiv t3)
-};
-}
-// ---- items of slice s0070de90 end
+struct Holder { uint8_t mHead[0xc]; VObj* mpObject; int Get(); };
 
-// ---- items of slice s0070efa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-    void AssignCopyA(...); // 0x0070e340
-    void AssignCopyB(...); // 0x0070e390
-void  __cdecl EFree(void* p) throw();                                                                  // 0x00f47380
-struct RC3c_s0070_efa0 {  // refcount at +0x3c
-    void AddRef();
-    void Release();
-};
-struct RC3b_s0070_efa0 {  // refcount at +0x3c (second family)
-    void AddRef();
-    void Release();
-};
-void** AssignCopyA(void** first, void** last, void** dst); // 0x0070e340
-void** AssignCopyB(void** first, void** last, void** dst); // 0x0070e390
 struct VecBase {
     void** mpBegin; void** mpEnd; void** mpCap;
-    void DestroyRange(void** first, void** last);   // 0x70f520
+    void DestroyRange(void** first, void** last);
 };
-// vectors of reference-counted pointers: the storage base frees the heap block, each vector releases its elements first
+struct VecARef { void** mpBegin; void** mpEnd; void** mpCap; };
+struct Vec16 { char* mpBegin; char* mpEnd; char* mpCap; void* mpAllocName; };
 struct RefPtrVecStorage {
     void** mpBegin; void** mpEnd; void** mpCap;
     ~RefPtrVecStorage() {
@@ -331,64 +383,39 @@ struct FVecA {
     VecBase mVec; void** mpAllocName; void** mp16;
     void Teardown();
 };
-struct FVecB { char _p[0x20]; void Teardown(); };
-struct FVecC { char _p[0x24]; void Teardown(); };
-struct HashNodeA { char _p[4]; RC3c_s0070_efa0* mpRef; HashNodeA* mpNext; };
-struct HashNodeB { char _p[4]; RC3b_s0070_efa0* mpRef; HashNodeB* mpNext; };
-struct Mutex  { void Lock(void* p); void Unlock(); };            // 0x009221b0 / 0x00922270
-void* __cdecl ResGetManager(void);                               // 0x0067dcd0
-void* __cdecl FindInMap(void* out, void* key);                   // 0x0070f690
-void* __cdecl MemCopyThunk(void* dst, void* src, size_t n);      // 0x011e0744
-void __cdecl CopyBackwardIntrusive(void*, void*, void*);         // 0x006f4450
-int  __cdecl ReadInt32Stub(void*, void*, int, int);              // 0x0093a780
-void __cdecl ShaderAWrite(void*, int*);                          // 0x006e6100
-void __cdecl ShaderBWrite(void*, int*);                          // 0x006fcf90
-void __cdecl MiscA(void*);                                        // 0x006ff170
-void __cdecl MiscB(void*);                                        // 0x006fbf70
-void __cdecl MiscD(void*, int);                                   // 0x006fc780
-int  __cdecl ReadShaders_helper2(void*);                          // 0x006ff750
-void __cdecl WriteBlock(void*, void*, int);                       // 0x0093a9a0
-struct Vec16 { char* mpBegin; char* mpEnd; char* mpCap; void* mpAllocName; };
-struct VecARef { void** mpBegin; void** mpEnd; void** mpCap; };
-namespace __equiv_ann1 {
-struct Mutex {
-    void Unlock();   // 0x00922270 (equiv t2)
-};
-}
-// ---- items of slice s0070efa0 end
+struct FVecB { uint8_t mStorage[0x20]; void Teardown(); };
+struct FVecC { uint8_t mStorage[0x24]; void Teardown(); };
+struct HashNodeA { uint8_t mHead[4]; RC3c* mpRef; HashNodeA* mpNext; };
+struct HashNodeB { uint8_t mHead[4]; RC3b* mpRef; HashNodeB* mpNext; };
 
-// ---- items of slice s007101f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl EastlNew(uint32_t n, const char* name, int flags, int dbg, const char* file, int line);  // 0x00F473A0
-void  __cdecl EastlFree(void* p);                                                                       // 0x00F47380
-void* __cdecl MemMove(void* dst, const void* src, uint32_t n);                                          // 0x011E0744
-void  __cdecl CopyBackwardRef(void* first, void* last, void* resultEnd);                                // 0x0070EC30
-void  __cdecl UninitCopyRef(void* first, void* last, void* result);                                     // 0x0070EB70
-void  __cdecl FillRef(void* first, void* last, const void* value);                                      // 0x0070EBB0
-void  __cdecl UninitFillRef(void* dst, uint32_t n, const void* value);                                  // 0x0070F570
-// THISCALL: the original passes the vector in ECX and the remaining args on the stack.
-void  __fastcall VecA_Shrink(void* self, int, void* first, void* last);                              // 0x0070FA60
-void  __fastcall VecB_Shrink(void* self, int, void* first, void* last);                              // 0x0070FAB0
-void  __fastcall VecA_Insert(void* self, int, void* position, uint32_t n, const void* value);        // 0x0070FB00
-void  __fastcall VecB_Insert(void* self, int, void* position, uint32_t n, const void* value);        // 0x0070FD50
-void* __fastcall ReallocRef(void* self, int, uint32_t n, const void* first, const void* last);       // 0x00710190
-void* __cdecl AssignCopyRef(void* first, void* last, void* dst);                                     // 0x006F43E0
-void* __cdecl AssignMoveRef(void* out, void* first, void* last, void* dst, void* end);               // 0x0070EA70
-void  __fastcall DestroyRange0(void* self, int, void* first, void* last);                            // 0x0070F520
-void  __fastcall HashtableFind10(void* self, int, void* out, const uint32_t* key);                   // 0x00645ED0
-void  __fastcall HashtableInsert10(void* self, int, void* out, const void* value, const void* key);  // 0x0070F5A0
-void  __cdecl DoInsertValuesRef(void* position, uint32_t n, const void* value);                        // 0x0070FB00 / 0x0070FD50
+struct MutexView {
+    int Lock(const void* params);
+    int Unlock();
+    void Construct(int a, int b);
+    void Destroy();
+};
+struct MutexGuard {
+    MutexView* m;
+    MutexGuard(MutexView* mu) : m(mu) { m->Lock(kMutexParams); }
+    ~MutexGuard() { m->Unlock(); }
+};
+struct MutexLock {
+    MutexView* mpMutex;
+    MutexLock(MutexView& m, const void* pTimeout) { mpMutex = &m; mpMutex->Lock(pTimeout); }
+    ~MutexLock() { mpMutex->Unlock(); }
+};
+
 struct RefObj14 {
-    char pad0[0x14];
-    int32_t mnRefCount;                       // +0x14
+    uint8_t mHead[0x14];
+    int32_t mnRefCount;
     void AddRef() { ++mnRefCount; }
     void Release() { if (mnRefCount > 1) --mnRefCount; }
 };
-struct AutoRef14_s0071_01f0 {
+struct AutoRef14Copy {
     RefObj14* mpObject;
-    AutoRef14_s0071_01f0(RefObj14* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    AutoRef14_s0071_01f0(const AutoRef14_s0071_01f0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    AutoRef14_s0071_01f0& operator=(const AutoRef14_s0071_01f0& x)
-    {
+    AutoRef14Copy(RefObj14* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    AutoRef14Copy(const AutoRef14Copy& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    AutoRef14Copy& operator=(const AutoRef14Copy& x) {
         RefObj14* pNew = x.mpObject;
         RefObj14* pOld = mpObject;
         if (pNew != pOld) {
@@ -398,30 +425,26 @@ struct AutoRef14_s0071_01f0 {
         }
         return *this;
     }
-    ~AutoRef14_s0071_01f0() { if (mpObject) mpObject->Release(); }
+    ~AutoRef14Copy() { if (mpObject) mpObject->Release(); }
 };
 struct VecFixed {
-    AutoRef14_s0071_01f0* mpBegin;      // +0x00
-    AutoRef14_s0071_01f0* mpEnd;        // +0x04
-    AutoRef14_s0071_01f0* mpCapacity;   // +0x08
-    uint32_t mAllocator[2];  // +0x0c (unused by this function)
-    void DoFree(AutoRef14_s0071_01f0* p, uint32_t) { if (p && ((int32_t*)p)[-1] != 0) EastlFree(p); }
+    AutoRef14Copy* mpBegin;
+    AutoRef14Copy* mpEnd;
+    AutoRef14Copy* mpCapacity;
+    uint32_t mAllocator[2];
+    void DoFree(AutoRef14Copy* p, uint32_t) { if (p && ((int32_t*)p)[-1] != 0) EastlFree(p); }
     uint32_t GetNewCapacity(uint32_t c) { return (c > 0) ? (c * 2) : 1; }
-    AutoRef14_s0071_01f0* DoAllocate(uint32_t n)
-    {
-        return n ? (AutoRef14_s0071_01f0*)EastlNew(n * sizeof(AutoRef14_s0071_01f0), "Graphics", 0, 0,
-                                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
-                 : 0;
+    AutoRef14Copy* DoAllocate(uint32_t n) {
+        return n ? (AutoRef14Copy*)EastlNew(n * sizeof(AutoRef14Copy), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
     }
-    void DoInsertValue(AutoRef14_s0071_01f0* position, const AutoRef14_s0071_01f0& value);
+    void DoInsertValue(AutoRef14Copy* position, const AutoRef14Copy& value);
 };
-template <class T> inline T* UninitializedMovePtr(T* first, T* last, T* dest)
-{
+template <class T> inline T* UninitializedMovePtr(T* first, T* last, T* dest) {
     return (T*)((last - first) * sizeof(T) + (char*)MemMove(dest, first, (uint32_t)((char*)last - (char*)first)));
 }
 struct RefObj8 {
-    char pad0[8];
-    volatile long mnRefCount;                 // +0x08 (EA::Thread::AtomicInt)
+    uint8_t mHead[8];
+    volatile long mnRefCount;
     void AddRef() { ++mnRefCount; }
     long AtomicAdd(long v) { return _InterlockedExchangeAdd(&mnRefCount, v); }
     void Release() {
@@ -430,194 +453,110 @@ struct RefObj8 {
         else AtomicAdd(0);
     }
 };
+typedef RefObj8 TextureRef;
 struct AutoRef8 {
     RefObj8* mpObject;
     AutoRef8(RefObj8* p = 0) : mpObject(p) {}
     AutoRef8(const AutoRef8& x) : mpObject(x.mpObject) {}
     ~AutoRef8() { if (mpObject) mpObject->Release(); }
 };
-struct RefPtrVecGrow {
-    void DoInsertValue(AutoRef8* position, const AutoRef8& value);
-};
+struct RefPtrVecGrow { void DoInsertValue(AutoRef8* position, const AutoRef8& value); };
 struct VecSp {
-    AutoRef8* mpBegin;       // +0x00
-    AutoRef8* mpEnd;         // +0x04
-    AutoRef8* mpCapacity;    // +0x08
-    uint32_t mAllocator[2];  // +0x0c
+    AutoRef8* mpBegin;
+    AutoRef8* mpEnd;
+    AutoRef8* mpCapacity;
+    uint32_t mAllocator[2];
     void push_back();
 };
 struct VecResizeA {
-    void* mpBegin;       // +0x00
-    void* mpEnd;         // +0x04
-    void* mpCapacity;    // +0x08
-    uint32_t mAllocator[2];
+    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
     int32_t size() const { return (int32_t)((char*)mpEnd - (char*)mpBegin) >> 2; }
     void resize(uint32_t n);
 };
 struct VecResizeB {
-    void* mpBegin;       // +0x00
-    void* mpEnd;         // +0x04
-    void* mpCapacity;    // +0x08
-    uint32_t mAllocator[2];
+    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
     int32_t size() const { return (int32_t)((char*)mpEnd - (char*)mpBegin) >> 2; }
     void resize(uint32_t n);
 };
 struct VecIns {
-    void* mpBegin;       // +0x00
-    void* mpEnd;         // +0x04
-    void* mpCapacity;    // +0x08
-    uint32_t mAllocator[2];
+    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
     void DoInsertValues(void* position, uint32_t n, const void* value);
 };
 struct VecAsn {
-    void* mpBegin;       // +0x00
-    void* mpEnd;         // +0x04
-    void* mpCapacity;    // +0x08
-    uint32_t mAllocator[2];
+    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
     void assign(const void* first, const void* last, const void* allocator);
 };
-struct Tex4 {
-    uint32_t mValue;
-    ~Tex4();
-};
+struct Tex4 { uint32_t mValue; ~Tex4(); };
 struct MapA {
-    uint32_t mField0;          // +0x00
-    uint32_t* mpBucketArray;   // +0x04
-    uint32_t mnBucketCount;    // +0x08
-    uint32_t mField0c;         // +0x0c
-    uint8_t mEnd[8];           // +0x10
+    uint32_t mFirst; uint32_t* mpBucketArray; uint32_t mnBucketCount; uint32_t mCount; uint8_t mEnd[8];
     Tex4& operator[](const uint32_t& key);
 };
-struct Mat4 {
-    uint32_t mValue;
-    ~Mat4();
-};
+struct Mat4 { uint32_t mValue; ~Mat4(); };
 struct MapB {
-    uint32_t mField0;          // +0x00
-    uint32_t* mpBucketArray;   // +0x04
-    uint32_t mnBucketCount;    // +0x08
-    uint32_t mField0c;         // +0x0c
-    uint8_t mEnd[8];           // +0x10
+    uint32_t mFirst; uint32_t* mpBucketArray; uint32_t mnBucketCount; uint32_t mCount; uint8_t mEnd[8];
     Mat4& operator[](const uint32_t& key);
 };
-struct MaterialManager {
-    char pad0[0x178];
-    uint32_t* mpBucketArray;   // +0x178
-    uint32_t mnBucketCount;    // +0x17c
-    char pad1[0x80];
+struct MaterialManagerQuery {
+    uint8_t mHead[0x178];
+    uint32_t* mpBucketArray;
+    uint32_t mnBucketCount;
+    uint8_t mTail[0x80];
     int32_t GetExternalReferences(int32_t count, uint32_t* ids, uint32_t* out0, uint32_t* out1, uint32_t* out2);
 };
-// ---- items of slice s007101f0 end
 
-// ---- items of slice s00711220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kMutexParams[];    // 0x0140C860
-void  __cdecl EastlFree(void* p) throw();                                                                     // 0xF47380
-void  __cdecl DestroyRange(void* first, void* last);                                                    // 0x0070F520
-void  __cdecl ReleaseObject(void* p);                                                                   // 0x00761170
 struct VecResize {
-    void* mpBegin;       // +0x00
-    void* mpEnd;         // +0x04
-    void* mpCapacity;    // +0x08
-    uint32_t mAllocator[2];
-    uint32_t size() const {
-        return (uint32_t)(((int32_t)((char*)mpEnd - (char*)mpBegin)) >> 2);
-    }
+    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
+    uint32_t size() const { return (uint32_t)(((int32_t)((char*)mpEnd - (char*)mpBegin)) >> 2); }
     void resize(uint32_t n);
-    void DestroyRange(void** first, void** last);   // 0x0070F520 (thiscall, ret 8)
-    void DoInsertValuesRef(void* position, uint32_t n, const void* value); // 0x0070FFA0 (ecx=vector, ret 0xc)
+    void DestroyRange(void** first, void** last);
+    void DoInsertValuesRef(void* position, uint32_t n, const void* value);
 };
 struct FreeNode {
-    int32_t m0;            // +0x00
-    int32_t m4;            // +0x04
-    int32_t m8;            // +0x08
-    char pad[0x20 - 0x0c];
-    FreeNode* mpNext;      // +0x20
+    int32_t m0, m4, m8;
+    uint8_t mBody[0x20 - 0x0c];
+    FreeNode* mpNext;
 };
 struct FixedClear {
-    uint8_t mCount;            // +0x00
-    char pad0[3];
-    void* mItems[6];           // +0x04 .. +0x1b
-    int32_t mFlag1c;           // +0x1c
-    void* mpBegin;             // +0x20
-    void* mpEnd;               // +0x24
+    uint8_t mCount;
+    uint8_t mAlign[3];
+    void* mItems[6];
+    int32_t mFlag1c;
+    void* mpBegin;
+    void* mpEnd;
     void clear();
 };
 struct TextureVec {
-    void* mpBegin;       // +0x00
-    void* mpEnd;         // +0x04
-    void* mpCapacity;    // +0x08
-    void* DoInsertValue();           // 0x00711170: appends a null element
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    void* DoInsertValue();
 };
-struct TextureRef {
-    char pad0[8];
-    int32_t mnRefCount;             // +0x08
-};
-struct Stream;
-void WriteUint32(Stream* s, const uint32_t* v, uint32_t n, int flags);   // 0x0093AA70 (cdecl)
-void WriteUint16(Stream* s, const uint32_t* v, uint32_t n, int flags);   // 0x0093A9D0 (cdecl)
-bool ReadUint32(Stream* s, uint32_t* v, uint32_t n, int flags);          // 0x0093A780 (cdecl)
-bool ReadUint16(Stream* s, uint16_t* v, uint32_t n, int flags);          // 0x0093A700 (cdecl)
-struct Mutex_s0071_1220 {
-    int Lock(const void* params);    // 0x009221B0 (thiscall, ret 4)
-    int Unlock();                    // 0x00922270 (thiscall)
-};
-struct MutexGuard {
-    Mutex_s0071_1220* m;
-    MutexGuard(Mutex_s0071_1220* mu) : m(mu) { m->Lock(kMutexParams); }
-    ~MutexGuard() { m->Unlock(); }
-};
-struct Arena_s0071_1220;
-struct Resource;
-struct ExternalRef {          // 0x10 bytes: SP::cMaterialManager::cExternalRef
-    uint32_t mSourceID;       // +0x00
-    uint16_t mIndex;          // +0x04
-    uint32_t mGroup;          // +0x08
-    uint32_t mInstance;       // +0x0c
+struct ExternalRef {
+    uint32_t mSourceID;
+    uint16_t mIndex;
+    uint32_t mGroup;
+    uint32_t mInstance;
 };
 struct SpFixedRefVec {
-    ExternalRef* mpBegin;     // +0x00
-    ExternalRef* mpEnd;       // +0x04
-    ExternalRef* mpCapacity;  // +0x08
-    uint32_t pad0c;           // +0x0c
-    uint32_t pad10;           // +0x10
-    uint32_t mHeap;           // +0x14
-    ExternalRef mBuffer[16];  // +0x18
-    SpFixedRefVec() : mHeap(0) {
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + 16;
-    }
-    ~SpFixedRefVec() {
-        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0)
-            EastlFree(mpBegin);
-    }
+    ExternalRef* mpBegin; ExternalRef* mpEnd; ExternalRef* mpCapacity;
+    uint32_t mAlloc0, mAlloc1, mHeap;
+    ExternalRef mBuffer[16];
+    SpFixedRefVec() : mHeap(0) { mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
+    ~SpFixedRefVec() { if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) EastlFree(mpBegin); }
 };
 struct FixedRefVec {
-    ExternalRef* mpBegin;     // +0x00
-    ExternalRef* mpEnd;       // +0x04
-    ExternalRef* mpCapacity;  // +0x08
-    uint32_t pad0c;           // +0x0c
-    ExternalRef* mpFixed;     // +0x10
-    uint32_t pad14;           // +0x14
-    ExternalRef mBuffer[16];  // +0x18
-    FixedRefVec(uint32_t n);  // 0x00711010 (thiscall, ret 4, returns this)
-    ~FixedRefVec() {
-        if (mpBegin && mpBegin != mpFixed)
-            EastlFree(mpBegin);
-    }
+    ExternalRef* mpBegin; ExternalRef* mpEnd; ExternalRef* mpCapacity;
+    uint32_t mAlloc0; ExternalRef* mpFixed; uint32_t mAlloc1;
+    ExternalRef mBuffer[16];
+    FixedRefVec(uint32_t n);
+    ~FixedRefVec() { if (mpBegin && mpBegin != mpFixed) EastlFree(mpBegin); }
 };
-struct ResKey {               // EA::ResourceMan::Key
-    uint32_t mInstance;
-    uint32_t mType;
-    uint32_t mGroup;
+struct ResKey {
+    uint32_t mInstance, mType, mGroup;
     ResKey() {}
     ResKey(uint32_t inst, uint32_t grp) : mInstance(inst), mType(0x2F4E681B), mGroup(grp) {}
 };
-struct KeyVec {               // eastl::vector<ResKey, sp_vector_allocator>
-    ResKey* mpBegin;
-    ResKey* mpEnd;
-    ResKey* mpCapacity;
-    void DoInsertValue(ResKey* pos, const ResKey& v);   // 0x004E3E10 (thiscall, ret 8)
+struct KeyVec {
+    ResKey* mpBegin; ResKey* mpEnd; ResKey* mpCapacity;
+    void DoInsertValue(ResKey* pos, const ResKey& v);
 };
 struct MatIter {
     uint32_t* mpNode;
@@ -630,248 +569,151 @@ struct MatIter {
         }
     }
 };
-struct VMHash { uint32_t erase(const uint32_t& key); };   // 0x00A460D0 (thiscall, ret 4)
+struct VMHash { uint32_t erase(const uint32_t& key); };
 struct MaterialManagerBig {
-    char pad0[0x178];
-    uint32_t* mpBucketArray;     // +0x178
-    uint32_t mnBucketCount;      // +0x17c
-    char pad1[0x34];
-    uint32_t mInvalidState;      // +0x1b4
-    char pad2[0x4c];
-    uint32_t mFlag204;           // +0x204
-    char pad3[0x50];
-    Mutex_s0071_1220 mMutex;                // +0x258
-    int32_t GetExternalReferences(int32_t n, uint32_t* ids, void* vec, void* extra);   // 0x00710790 (thiscall, ret 0x10)
+    uint8_t mHead[0x178];
+    uint32_t* mpBucketArray;
+    uint32_t mnBucketCount;
+    uint8_t mMid1[0x34];
+    uint32_t mInvalidState;
+    uint8_t mMid2[0x4c];
+    uint32_t mFlag204;
+    uint8_t mMid3[0x50];
+    MutexView mMutex;
+    int32_t GetExternalReferences(int32_t n, uint32_t* ids, void* vec, void* extra);
     int32_t WriteExternalReferences(int32_t n, uint32_t* ids, Stream* stream, void* extra);
     int32_t GetExternalReferenceKeys(int32_t n, uint32_t* ids, KeyVec* out, void* extra);
     int32_t ReadMaterials(Stream* stream, int32_t count, uint32_t* ids, void** pAutoList, ResKey* defKey);
     void UnregisterArenaContents(void* arena);
     void RemoveAllRegisteredMaterials();
 };
-struct Resource {
-    virtual void AddRef();       // slot 0
-    virtual void Release();      // slot 1
-    char pad[0x14];
-    Arena_s0071_1220* mpArena;              // +0x18
+struct ResourceRef {
+    virtual void AddRef();
+    virtual void Release();
+    uint8_t mHead[0x14];
+    Arena* mpArena;
 };
 struct ResPtr {
-    Resource* p;
+    ResourceRef* p;
     ResPtr() : p(0) {}
     ~ResPtr() { if (p) p->Release(); }
 };
 struct ResourceManager {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual bool GetResource(ResKey* key, ResPtr* out, int a, int b, int c, int d);   // slot 3
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual bool GetResource(ResKey* key, ResPtr* out, int a, int b, int c, int d);
 };
-ResourceManager* GetManager();                      // 0x0067DCD0
-bool SetCachingType(int type, void* res);           // 0x006AC040 (cdecl)
+ResourceManager* GetManager();
 struct SubDesc {
     uint32_t a, b;
-    SubDesc();                                      // 0x006C0FA0
-    ~SubDesc();                                     // 0x00C2E4E0
+    SubDesc();
+    ~SubDesc();
 };
 struct ExportDesc {
-    int32_t type;           // 0x2000b = material
-    int32_t object;
-    int32_t f2, f3, f4, f5;
+    int32_t type, object, f2, f3, f4, f5;
     SubDesc subs[4];
     ExportDesc(int32_t x) : type(0), object(0), f2(0), f3(0), f4(0), f5(0) { subs[0].a = 0; subs[0].b = x + 1; }
 };
-struct Arena_s0071_1220 {
-    int32_t GetNumExportedObjects();                                // 0x011E23A0
-    void GetExportedObjectByIndex(int32_t i, ExportDesc* out);      // 0x011E28E0 (thiscall, ret 8)
-};
-struct ArenaHolder { char pad[0x18]; Arena_s0071_1220* mpArena; };
+static inline void ReadArenaExport(Arena* a, int32_t i, ExportDesc* out) {
+    a->GetExportedObjectByIndex(i, reinterpret_cast<rw::core::arena::ArenaExportedObject*>(out));
+}
+struct ArenaHolder { uint8_t mHead[0x18]; Arena* mpArena; };
 struct AutoList {
-    AutoList();                                     // 0x00713F90
+    AutoList();
     virtual void AddRef();
-    void Add(Resource* r);                          // 0x00714050 (thiscall, ret 4)
+    void Add(ResourceRef* r);
 };
-void* operator new(size_t n, const char* name, int a, int b, int c, int d);     // 0x00F473A0
-// ---- items of slice s00711220 end
 
-// ---- items of slice s00711de0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_mutexParams;                  // DAT_0140C860 (relocated constant passed to Lock)
-extern "C" uint32_t g_1535f60;                                 // 0x1535f60
-extern "C" void*    GetManager67dcd0();                        // 0x67dcd0
-extern "C" void     FUN_006fd7b0();                            // 0x6fd7b0
-extern "C" int      FUN_006bb1c0(const char* msg, int a, int b, int c); // 0x6bb1c0
-extern "C" bool   FUN_006e54c0(void* p);                                  // 0x6E54C0 add-ref/release
-extern "C" bool   FUN_006e57a0(void* p);                                  // 0x6E57A0 ShaderState_Release
-extern "C" void   FUN_006e5bd0(void* p);                                  // 0x6E5BD0 ShaderState::Reset
-extern "C" void*  FUN_006e57d0();                                         // 0x6E57D0 ShaderState ctor
-extern "C" bool   FUN_006e5d50(void* obj, uint32_t a, uint32_t b);        // 0x6E5D50
-extern "C" void*  FUN_006fd280();                                         // 0x6FD280 shader-array ctor
-extern "C" bool   FUN_006fd300(void* p);                                  // 0x6FD300 refcount release
-extern "C" bool   FUN_006fd5d0(void* obj, uint32_t a, uint32_t b);        // 0x6FD5D0
-extern "C" void   FUN_006ff3f0(void* stream);                             // 0x6FF3F0
-extern "C" void   FUN_006fc1f0(void* stream);                             // 0x6FC1F0 ReadShaderCache
-extern "C" void   FUN_00711070(void* self);                               // 0x711070 VecResizeA::resize
-extern "C" void   FUN_007110f0(void* self);                               // 0x7110F0 VecResizeB::resize
-extern "C" void   FUN_0070fa60(void* begin, void* end);                   // 0x70FA60 VecA::Shrink
-extern "C" void   FUN_0093a6c0(void* a, const void* b, uint32_t n);       // 0x93A6C0 write blob
-extern "C" void   FUN_0093a780(void* a, void* b, uint32_t n, int flags);  // 0x93A780 read blob
-extern "C" void   FUN_0047bf30(void* str, uint32_t n, char c);            // string::resize
-extern "C" void*  memmove(void*, const void*, unsigned int);
-extern "C" uint32_t g_1535f6c;                                            // 0x1535F6C
-void __cdecl AssignRange(void* first, void* last, const void* tag); // 0x7106D0
-struct Mutex_s0071_1de0 {
-    char mData[0x40];
-    void Lock(const void* pTimeout);       // 0x9221B0
-    void Unlock();                          // 0x922270
-};
-struct MutexLock {
-    Mutex_s0071_1de0* mpMutex;
-    MutexLock(Mutex_s0071_1de0& m, const void* pTimeout) { mpMutex = &m; mpMutex->Lock(pTimeout); }
-    ~MutexLock() { mpMutex->Unlock(); }
-};
 struct MatMap {
-    char mData[0x40];                       // +0x174 in the manager
-    uint8_t& operator[](const uint32_t& key);   // 0x7129E0
+    uint8_t mData[0x40];
+    uint8_t& operator[](const uint32_t& key);
 };
-struct MaterialManager3 {
-    char pad0[0x174];
-    MatMap mMap;                            // +0x174
-    void* mpInvalidState;                   // +0x1b4
-    char pad1[0x258 - 0x1b8];
-    Mutex_s0071_1de0 mMutex;                           // +0x258
-
+struct MaterialManagerLookup {
+    uint8_t mHead[0x174];
+    MatMap mMap;
+    void* mpInvalidState;
+    uint8_t mTail[0x258 - 0x1b8];
+    MutexView mMutex;
     bool HasMaterial(uint32_t key);
     uint8_t* GetMaterial(uint32_t key);
     void GetMaterials(int32_t n, const uint32_t* keys, void** out);
     uint8_t* GetMaterialInstance(uint32_t key, void* param3);
 };
 struct TailVec {
-    void* mpBegin;         // +0x00
-    void* mpEnd;           // +0x04
-    void* mpCapacity;      // +0x08
-    char pad0[4];          // +0x0c
-    void* mpPoolBegin;     // +0x10
-    char pad1[4];          // +0x14
-    char mBuffer[16];      // +0x18 inline elements (4 x 4 bytes)
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    uint8_t mAlloc[4];
+    void* mpPoolBegin;
+    uint8_t mAlign[4];
+    char mBuffer[16];
     __declspec(noinline) TailVec(const TailVec& src);
-    void assign(void* first, void* last, const TailVec* src);  // 0x7106D0 (thiscall, ret 0xc)
+    void assign(void* first, void* last, const TailVec* src);
 };
 struct State27D0 {
-    uint32_t m0[9];        // +0x00
-    TailVec mVec;          // +0x24
+    uint32_t m0[9]; TailVec mVec;
     State27D0* CopyFrom(const State27D0& src);
 };
 struct State2850 {
-    uint32_t m0[9];        // +0x00
-    TailVec mVec;          // +0x24
+    uint32_t m0[9]; TailVec mVec;
     State2850* CopyFrom2(const State2850& a, const State2850& b);
 };
 static inline long AtomicAdd(volatile long* p, long v) { return _InterlockedExchangeAdd(p, v); }
-struct IFileParserW {                 // object at manager+0xc (vtable slots 1 and 3)
-    virtual void f0();
-    virtual void Release();           // +0x04
-    virtual void f2();
-    virtual void Flush();             // +0x0c
+struct IFileParserW {
+    virtual void f0(); virtual void Release(); virtual void f2(); virtual void Flush();
 };
-struct FixedClear_s0071_1de0 { void clear(); };  // 0x00711380 (thiscall)
-void FUN_006fd7a0();                  // 0x006fd7a0 (cdecl)
-void __cdecl FUN_006ff680(int i);     // 0x006ff680
-void __cdecl ClearPSFragment(int i);  // 0x006fc6a0
-struct MaterialManagerBig2 {
-    char pad00[0x0c];
-    IFileParserW* mpFileParser;   // +0x0c
-    char pad10[4];
-    char* mpInvalidTexture;       // +0x14 (cTextureInstance; refcount at +8)
-    char pad18[0x174 - 0x18];
-    MatMap mMap;             // +0x174 (bucket/anchor storage; +0x180 == mMap+0xc)
-    char* mpInvalidState;    // +0x1b4
-    FixedClear_s0071_1de0 mFixed;       // +0x1b8
-    char pad1b9[0x200 - 0x1b9];
-    int32_t mCount;          // +0x200
-    char pad204[0x258 - 0x204];
-    Mutex_s0071_1de0 mMutex;            // +0x258
+struct MaterialManagerCore {
+    uint8_t mHead[0x0c];
+    IFileParserW* mpFileParser;
+    uint8_t mMid1[4];
+    char* mpInvalidTexture;
+    uint8_t mMid2[0x174 - 0x18];
+    MatMap mMap;
+    char* mpInvalidState;
+    FixedClear mFixed;
+    uint8_t mMid3[0x200 - 0x1b9 - sizeof(FixedClear)];
+    int32_t mCount;
+    uint8_t mMid4[0x258 - 0x204];
+    MutexView mMutex;
 
     uint8_t ReadMaterials1184(void* stream);
     bool Shutdown();
     bool Update2670();
     void Update();
     void RemoveAllRegistered();
-    void RemoveAllRegisteredMaterials();   // 0x00711d10 (thiscall)
+    void RemoveAllRegisteredMaterials();
     void UnregisterArenaContents(void* arena);
 };
-namespace SP {
- struct cDirectPropertyList_s0071_1de0 { int GetIntProperty(uint32_t key) const; };   // 0x6a2660
-}
-extern "C" SP::cDirectPropertyList_s0071_1de0* g_sAppProps;                 // 0x15fd918 (_sAppProperties)
-void* __cdecl    FUN_00f473a0(uint32_t n, const char* name, int a, int b, const char* file, int c);
-typedef void* (__thiscall *HashFindFn)(void* ht, void* out, const uint32_t* key);
-typedef void* (__thiscall *MapIndexFn)(void* map, const uint32_t* key);
-typedef long long (__thiscall *StopwatchElapsedFn)(void* self);          // 0x0093A3A0
-typedef void      (__cdecl    *ShaderSetFn)(int id, const void* value, int flags); // 0x00777AE0
-typedef void*     (__cdecl    *GetManagerFn)(void);                      // 0x0067DD50
-typedef void      (__thiscall *SetRasterFn)(void* state, int index, void* raster); // 0x011EE6B0
-typedef void      (__thiscall *VecResizeFn)(void* self, uint32_t n);     // 0x00712280
-typedef bool      (__thiscall *IsBusyFn)(void* self);                    // vtable slot 0x28
 struct FreeNode24 {
-    int32_t m00;           // +0x00
-    char pad0[0x24 - 0x04];
-    void* mpBegin;         // +0x24
-    void* mpEnd;           // +0x28
-    char pad1[0x34 - 0x2c];
-    void* mpCapacity;      // +0x34
-    char pad2[0x4c - 0x38];
-    FreeNode24* mpNext;    // +0x4c
+    int32_t m00;
+    uint8_t mHead[0x24 - 0x04];
+    void* mpBegin; void* mpEnd;
+    uint8_t mMid[0x34 - 0x2c];
+    void* mpCapacity;
+    uint8_t mTail[0x4c - 0x38];
+    FreeNode24* mpNext;
 };
 struct HashStr {
-    char pad0[4];
-    uint32_t* mpBucketArray;   // +0x04 (relative to the embedded object)
-    uint32_t mnBucketCount;    // +0x08
-    uint32_t mnElementCount;   // +0x0c
-    void DoFreeNodes(uint32_t* pNodes, uint32_t n);   // 0x6A85B0
+    uint8_t mHead[4];
+    uint32_t* mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    void DoFreeNodes(uint32_t* pNodes, uint32_t n);
 };
 struct FreeNodeStr {
-    int32_t m00;           // +0x00
-    char pad0[0x24 - 0x04];
-    FreeNodeStr* mpNext;   // +0x24
-    // The embedded string hashtable lives at +0x04:
-    //   +0x08 bucket array, +0x0c bucket count, +0x10 element count
+    int32_t m00;
+    uint8_t mHead[0x24 - 0x04];
+    FreeNodeStr* mpNext;
 };
-// ---- items of slice s00711de0 end
 
-// ---- items of slice s00712e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t gGroupMaterialsA;                        // 0x01535F64
-extern uint32_t gGroupMaterialsB;                        // 0x01535F60
-extern void* gEmptyBucketArray[2];                       // 0x0154DF28
-extern char vtblMaterialManagerA[];                      // 0x0140C908
-extern char vtblMaterialManagerB[];                      // 0x0140C904
-extern char vtblMaterialManagerBaseA[];                  // 0x013EB938
-extern char vtblMaterialManagerBaseB[];                  // 0x013EF094
-extern char gEmptyStringChars[];                         // 0x01667BAC (empty string literal)
-extern char gEmptyStringCharsEnd[];                      // 0x01667BAD
-extern const char gMutexParams[];                        // 0x0140C860 (mutex parameter block; passed by address)
-void* __cdecl GetResourceManager();                      // 0x0067DCD0 EA::ResourceMan::GetManager
-void* __cdecl GetImageFactory();                         // 0x0067DD60
-int __cdecl ReadInt32(void* stream, int* out, int count, int endian);  // 0x0093A780
-int __cdecl ReadExact(void* stream, void* buf, int size);              // 0x0093A6C0
-struct Mutex_s0071_2e10 {
-    void Lock(const void* params);         // 0x009221B0
-    void Unlock();                         // 0x00922270
-    void Construct(int a, int b);          // 0x009222A0 (Mutex::Mutex)
-    void Destroy();                        // 0x00922130 (Mutex::~Mutex)
-};
-struct Stopwatch {
-    void Construct(int a, int b);          // 0x0093A560 (Stopwatch::Stopwatch)
-};
+struct StopwatchView { void Construct(int a, int b); };
 struct HashTable {
-    uint32_t pad0;
-    void** mpBuckets;                      // +4
-    uint32_t mnBuckets;                    // +8
-    uint32_t mnElements;                   // +0xC
-    float mfMaxLoad;                       // +0x10
-    float mfGrowth;                        // +0x14
-    uint32_t mnNextResize;                 // +0x18
-    uint32_t pad1c;
-
-    void InitEmpty()
-    {
+    uint32_t mHead;
+    void** mpBuckets;
+    uint32_t mnBuckets;
+    uint32_t mnElements;
+    float mfMaxLoad;
+    float mfGrowth;
+    uint32_t mnNextResize;
+    uint32_t mTail;
+    void InitEmpty() {
         mpBuckets = gEmptyBucketArray;
         mnBuckets = 1;
         mnElements = 0;
@@ -879,8 +721,6 @@ struct HashTable {
         mfGrowth = 2.0f;
         mnNextResize = 0;
     }
-
-    // distinct DoFreeNodes instantiations (void** buckets, uint count)
     void FreeNodes7112C0(void** a, uint32_t n);
     void FreeNodes70FF50(void** a, uint32_t n);
     void FreeNodes70FD00(void** a, uint32_t n);
@@ -889,221 +729,168 @@ struct HashTable {
     void FreeNodes693230(void** a, uint32_t n);
     void FreeNodes712320(void** a, uint32_t n);
 };
-struct TriWord {                           // small vector-like members destroyed without args
+struct TriWord {
     uint32_t a, b, c;
     void Destroy70F390();
     void Destroy70F320();
 };
-struct IRefCounted {
-    virtual void AddRef();                 // slot 0
-    virtual void Release();                // slot 1
-};
-struct ResourceObject {                    // object cached at cMaterialManager+0x204
-    virtual void AddRef();                 // slot 0
-    virtual void Release();                // slot 1
-    virtual void Slot2();
-    virtual void* QueryResource(uint32_t type);   // slot 3 (+0xC)
-    char pad[0x10];
-    void* mpArena;                         // +0x18
+struct IRefCounted { virtual void AddRef(); virtual void Release(); };
+struct ResourceObject {
+    virtual void AddRef(); virtual void Release(); virtual void Slot2();
+    virtual void* QueryResource(uint32_t type);
+    uint8_t mHead[0x10];
+    void* mpArena;
 };
 struct ResourceManagerStub {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6();
-    // slot 7 (+0x1C)
     virtual bool GetResource(const void* key, ResourceObject** out, int a, void* db, int b, int c);
 };
 struct ImageFactoryStub {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    // slot 8 (+0x20)
     virtual void* GetImage(int a, int b, int c);
 };
-struct StreamHolder {                      // result of the database lookup of the second key
-    virtual void s0(); virtual void s1();
-    virtual void Release();                // slot 2 (+8)
+struct StreamHolder {
+    virtual void s0(); virtual void s1(); virtual void Release();
     virtual void s3(); virtual void s4(); virtual void s5();
-    virtual void* GetStream();             // slot 6 (+0x18)
-    virtual void s7(); virtual void s8();
-    virtual void Close();                  // slot 9 (+0x24)
+    virtual void* GetStream();
+    virtual void s7(); virtual void s8(); virtual void Close();
 };
-struct ResourceDatabaseStub {              // parameter of the loader (slot 13 / +0x34)
+struct ResourceDatabaseStub {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
     virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
     virtual void s12();
     virtual bool GetStream(const void* key, StreamHolder** out, int a, int b, int c, int d);
 };
-struct ResourceKey {
-    uint32_t instance;
-    uint32_t type;
-    uint32_t group;
-};
-struct ExportElem {
-    int a, b;
-    ExportElem();                          // 0x006C0FA0
-    ~ExportElem();                         // 0x00C2E4E0
-};
+struct ResourceKey { uint32_t instance, type, group; };
+struct ExportElem { int a, b; ExportElem(); ~ExportElem(); };
 struct ExportedObject {
-    int type;                              // 0x2000B = texture
-    int value;
-    int pad8, padC, pad10, pad14;
+    int type, value, mReserved8, mReservedC, mReserved10, mReserved14;
     ExportElem elems[4];
 };
-void __stdcall GetExportedObjectByIndex(void* arena, int index, ExportedObject* out); // 0x011E28E0
-struct ImageRef {                          // AutoRefCount<cTextureInstance> slot
+struct ImageRef {
     void* mpObject;
-    void SetFromResource(void* res);       // 0x00576650 GetImageResource
+    void SetFromResource(void* res);
 };
-struct TexVec {                            // vector<AutoRefCount<cTextureInstance>> at entry+0x20
-    ImageRef* mpBegin;
-    ImageRef* mpEnd;
-    void resize(uint32_t n);               // 0x00711220
+struct TexVec {
+    ImageRef* mpBegin; ImageRef* mpEnd;
+    void resize(uint32_t n);
 };
 struct MaterialEntry;
-struct EntryRef {                          // AutoRefCount<cMaterialInternal> temp
+struct EntryRef {
     MaterialEntry* mp;
     inline EntryRef(MaterialEntry* p);
     inline ~EntryRef();
 };
-struct MaterialEntry {                     // SP::cMaterialInternal (the used part)
-    uint8_t mnFlags;                       // +0
-    uint8_t pad1[3];
-    uint32_t mFlags[4];                    // +4
-    int mnRefCount;                        // +0x14
-    uint32_t mnId;                         // +0x18
-    uint32_t mnExternalId;                 // +0x1C
-    TexVec mTextures;                      // +0x20
-    void Unregister();                     // 0x00711380 UnregisterMaterial
+struct MaterialEntry {
+    uint8_t mnFlags;
+    uint8_t mAlign[3];
+    uint32_t mFlags[4];
+    int mnRefCount;
+    uint32_t mnId;
+    uint32_t mnExternalId;
+    TexVec mTextures;
+    void Unregister();
 };
-inline EntryRef::EntryRef(MaterialEntry* p)
-{
+inline EntryRef::EntryRef(MaterialEntry* p) {
     mp = p;
-    if (p)
-        p->mnRefCount++;
+    if (p) p->mnRefCount++;
 }
-inline EntryRef::~EntryRef()
-{
-    if (mp && mp->mnRefCount > 1)
-        mp->mnRefCount--;
+inline EntryRef::~EntryRef() {
+    if (mp && mp->mnRefCount > 1) mp->mnRefCount--;
 }
-struct MaterialMap : HashTable {
-    MaterialEntry* operator_index(const uint32_t* key);   // 0x007129E0 hash_map::operator[]
-};
-struct HashIter {                          // eastl hashtable_iterator (node, bucket)
-    uint32_t* mpNode;
-    void** mpBucket;
-};
+struct MaterialMap : HashTable { MaterialEntry* operator_index(const uint32_t* key); };
+struct HashIter { uint32_t* mpNode; void** mpBucket; };
 struct StateIdMap : HashTable {
-    void find(HashIter* out, const uint32_t* key);        // 0x00645ED0 hashtable::find (writes both words)
-    int* operator_index(const uint32_t* key);             // 0x0070F9D0
+    void find(HashIter* out, const uint32_t* key);
+    int* operator_index(const uint32_t* key);
 };
-struct EntryVec {                          // fixed vector of AutoRefCount<cMaterialInternal> at +0x244
-    MaterialEntry** mpBegin;
-    MaterialEntry** mpEnd;
-    MaterialEntry** mpCapacity;
-    void DoDestroy(MaterialEntry** first, MaterialEntry** last);          // 0x0070E890
-    void DoAssignFromIterator(MaterialEntry** pos, EntryRef* value);      // 0x007103E0
-
-    inline void push_back(EntryRef& v)
-    {
+struct EntryVec {
+    MaterialEntry** mpBegin; MaterialEntry** mpEnd; MaterialEntry** mpCapacity;
+    void DoDestroy(MaterialEntry** first, MaterialEntry** last);
+    void DoAssignFromIterator(MaterialEntry** pos, EntryRef* value);
+    inline void push_back(EntryRef& v) {
         MaterialEntry** pos = mpEnd;
         if (pos < mpCapacity) {
             mpEnd = pos + 1;
-            if (pos) {
-                *pos = v.mp;
-                v.mp->mnRefCount++;
-            }
+            if (pos) { *pos = v.mp; v.mp->mnRefCount++; }
         } else {
             DoAssignFromIterator(pos, &v);
         }
     }
 };
-struct PtrVec {                            // fixed vector<void*> at +0x1d8
-    void** mpBegin;
-    void** mpEnd;
-    void** mpCapacity;
-    uint32_t mAllocator;                   // +0xC (allocator word)
-    void** mpLocal;                        // +0x10 (address of the inline buffer)
-    uint32_t mPad14;                       // +0x14 (buffer starts at +0x18)
-    void DoDestroy(void** first, void** last);   // 0x0070F520
+struct PtrVec {
+    void** mpBegin; void** mpEnd; void** mpCapacity;
+    uint32_t mAllocator;
+    void** mpLocal;
+    uint32_t mAlign14;
+    void DoDestroy(void** first, void** last);
 };
-struct cMaterialScriptState {
-    uint32_t pad0;                         // +0
-    ResourceObject* mInvalidTexture;       // +4
-    HashTable mMap8;                       // +8
-    HashTable mMap28;                      // +0x28
-    HashTable mMap48;                      // +0x48
-    HashTable mMap68;                      // +0x68
-    TriWord m88;                           // +0x88
-    uint32_t pad94, pad98;
-    HashTable mMap9C;                      // +0x9c
-    HashTable mMapBC;                      // +0xbc
-    TriWord mDC;                           // +0xdc
-    uint32_t padE8, padEC;
-    HashTable mMapF0;                      // +0xf0
-    char* mpLabelBegin;                    // +0x110
-    char* mpLabelEnd;                      // +0x114
-    char* mpLabelCapacity;                 // +0x118
-    char pad11C[0x20];
-    HashTable mMap13C;                     // +0x13c
-    uint32_t pad15C[2];
-
-    cMaterialScriptState();                // 0x007138F0
-    ~cMaterialScriptState();               // 0x00713560
+struct ScriptStateView {
+    uint32_t mReserved0;
+    ResourceObject* mInvalidTexture;
+    HashTable mMap8, mMap28, mMap48, mMap68;
+    TriWord m88;
+    uint32_t mReserved94, mReserved98;
+    HashTable mMap9C, mMapBC;
+    TriWord mDC;
+    uint32_t mReservedE8, mReservedEC;
+    HashTable mMapF0;
+    char* mpLabelBegin; char* mpLabelEnd; char* mpLabelCapacity;
+    uint8_t mMid11C[0x20];
+    HashTable mMap13C;
+    uint32_t mTail15C[2];
+    ScriptStateView();
+    ~ScriptStateView();
 };
-struct cMaterialManager_s0071_2e10 {
-    void* mpVtblA;                         // +0
-    void* mpVtblB;                         // +4
-    uint32_t pad8;                         // +8
-    IRefCounted* mpListener;               // +0xC
-    cMaterialScriptState mScriptState;     // +0x10
-    MaterialMap mMaterialsMap;             // +0x174
-    StateIdMap mCompiledStateToIDMap;      // +0x194
-    uint32_t pad1B4;
+struct MaterialManagerImpl {
+    void* mpVtblA;
+    void* mpVtblB;
+    uint32_t mReserved8;
+    IRefCounted* mpListener;
+    ScriptStateView mScriptState;
+    MaterialMap mMaterialsMap;
+    StateIdMap mCompiledStateToIDMap;
+    uint32_t mReserved1B4;
     uint8_t mb1B8;
-    uint8_t pad1B9[0x13];
-    uint32_t mn1CC;                        // +0x1CC
-    int32_t mn1D0;                         // +0x1D0
+    uint8_t mReserved1B9[0x13];
+    uint32_t mn1CC;
+    int32_t mn1D0;
     uint32_t mn1D4;
-    PtrVec mPtrVec;                        // +0x1D8
-    void* mLocalBuf[4];                    // +0x1F0
-    uint32_t mn200;                        // +0x200 material id
-    ResourceObject* mpResource;            // +0x204
-    Stopwatch mStopwatch;                  // +0x208
-    char pad209[0x17];
-    uint32_t mn220;                        // +0x220
+    PtrVec mPtrVec;
+    void* mLocalBuf[4];
+    uint32_t mn200;
+    ResourceObject* mpResource;
+    StopwatchView mStopwatch;
+    uint8_t mReserved209[0x17];
+    uint32_t mn220;
     uint32_t mn224, mn228, mn22C, mn230, mn234, mn238;
     uint8_t mb23C;
-    char pad23D[3];
-    uint32_t mnNextMaterialId;             // +0x240
-    EntryVec mRegistered;                  // +0x244
-    uint32_t pad250, pad254;
-    Mutex_s0071_2e10 mMutex;                          // +0x258
+    uint8_t mAlign23D[3];
+    uint32_t mnNextMaterialId;
+    EntryVec mRegistered;
+    uint32_t mReserved250, mReserved254;
+    MutexView mMutex;
 
-    cMaterialManager_s0071_2e10();                    // 0x00713A80
-    ~cMaterialManager_s0071_2e10();                   // 0x00713780
-    uint32_t GetIDFromCompiledState(uint32_t state, uint32_t id);   // 0x00712E10
-    void RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex,
-                          void** texRes);                           // 0x00712F50
-    bool ReadExternalReferences(ResourceDatabaseStub* db);          // 0x00713070
+    MaterialManagerImpl();
+    ~MaterialManagerImpl();
+    uint32_t GetIDFromCompiledState(uint32_t state, uint32_t id);
+    void RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex, void** texRes);
+    bool ReadExternalReferences(ResourceDatabaseStub* db);
 };
-// ---- items of slice s00712e10 end
-
-// ---- items of slice s00711de0_map begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl HashtableFind(const void* self, const uint32_t* key, void* out);   // 0x0070F690
-void __cdecl HashtableInsert(const void* self, void* out, const void* value, uint8_t tag); // 0x00712920
 struct MaterialInternal {
-    uint8_t mPresent;      // +0x00
-    char pad0[3];
-    void* mpState;         // +0x04
-    char pad1[0x18 - 0x08];
-    uint32_t mKey;         // +0x18
+    uint8_t mPresent;
+    uint8_t mAlign[3];
+    void* mpState;
+    uint8_t mReserved8[0x18 - 0x08];
+    uint32_t mKey;
 };
 struct MatMap2 {
-    char mData[0x40];
+    uint8_t mData[0x40];
     MaterialInternal& operator[](const uint32_t& key);
 };
-// ---- items of slice s00711de0_map end
 
 // @ 0x006e54d0
 void ShaderDispatch(int count, SpriteRef* refs, bool flag, int softState, bool dirty)
@@ -1326,13 +1113,13 @@ void ShaderState::Reset()
 }
 
 // @ 0x0070e2c0
-int cMaterialManager::GetIDFromMaterial(Mat* m)
+int MaterialManagerIdHelper::GetIDFromMaterial(Mat* m)
 {
     return m->mID;
 }
 
 // @ 0x0070e2d0
-void cMaterialManager::GetIDsFromMaterials(int n, Mat** mats, unsigned* ids)
+void MaterialManagerIdHelper::GetIDsFromMaterials(int n, Mat** mats, unsigned* ids)
 {
     for (int i = 0; i < n; i++)
         ids[i] = mats[i]->mID;
@@ -1522,13 +1309,13 @@ void RebuildResources2(int self)
     }
 }
 
-struct HashNode_0070e6b0 {
+struct HashNodePtr {
     void* mpKey;
     RC3c* mpRef;
     void* mpNext;
     static void* operator new(size_t, void* mem) { return mem; }
     static void operator delete(void*, void*) {}
-    HashNode_0070e6b0(void** s) : mpKey(s[0]), mpRef((RC3c*)s[1]) {
+    HashNodePtr(void** s) : mpKey(s[0]), mpRef((RC3c*)s[1]) {
         if (mpRef != 0)
             mpRef->AddRef();
     }
@@ -1537,7 +1324,7 @@ struct HashNode_0070e6b0 {
 // @ 0x0070e6b0
 void** __stdcall MakeHashNode(void** src)
 {    void** p = (void**)EAlloc(0xc, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-    new (p) HashNode_0070e6b0(src);
+    new (p) HashNodePtr(src);
     p[2] = 0;
     return p;}
 
@@ -1554,26 +1341,26 @@ void __stdcall RangeWeakRelease(RC14** first, RC14** last)
 }
 
 // Uninitialized copy of AddRef'd refs (0x0070e8c0), EASTL style: iterator objects and a placement copy per ref.
-struct MMRef_70e8c0 {
+struct MMRef {
     RC3c* p;
-    MMRef_70e8c0(const MMRef_70e8c0& o) : p(o.p) { if (p) p->AddRef(); }
+    MMRef(const MMRef& o) : p(o.p) { if (p) p->AddRef(); }
     static void* operator new(size_t, void* q) throw() { return q; }
     static void operator delete(void*, void*) throw() {}
 };
-struct MMRefIt_70e8c0 {
-    MMRef_70e8c0* p;
-    MMRefIt_70e8c0(MMRef_70e8c0* q) : p(q) {}
-    MMRef_70e8c0& operator*() const { return *p; }
-    MMRefIt_70e8c0& operator++() { ++p; return *this; }
-    bool operator!=(const MMRefIt_70e8c0& o) const { return p != o.p; }
+struct MMRefIt {
+    MMRef* p;
+    MMRefIt(MMRef* q) : p(q) {}
+    MMRef& operator*() const { return *p; }
+    MMRefIt& operator++() { ++p; return *this; }
+    bool operator!=(const MMRefIt& o) const { return p != o.p; }
 };
 
 // @ 0x0070e8c0
-MMRefIt_70e8c0 MMRefUninitCopy_70e8c0(MMRefIt_70e8c0 first, MMRefIt_70e8c0 last, MMRefIt_70e8c0 dest)
+MMRefIt MMRefUninitCopy(MMRefIt first, MMRefIt last, MMRefIt dest)
 {
-    MMRefIt_70e8c0 result(dest);
+    MMRefIt result(dest);
     for (; first != last; ++first, ++result)
-        new (&*result) MMRef_70e8c0(*first);
+        new (&*result) MMRef(*first);
     return result;
 }
 
@@ -1597,11 +1384,11 @@ void FillA(void** first, void** last, void** value)
 }
 
 // @ 0x0070e9a0
-void MMRefFillN_70e9a0(MMRefIt_70e8c0 first, unsigned n, const MMRef_70e8c0& value)
+void MMRefFillN(MMRefIt first, unsigned n, const MMRef& value)
 {
-    MMRefIt_70e8c0 cur(first);
+    MMRefIt cur(first);
     for (; 0 < n; --n, ++cur)
-        new (&*cur) MMRef_70e8c0(value);
+        new (&*cur) MMRef(value);
 }
 
 // @ 0x0070ea20
@@ -1623,25 +1410,25 @@ void FillB(void** first, void** last, void** value)
     }
 }
 
-struct AtomicRef_70ea70 {
+struct AtomicRef {
     void* p;
-    AtomicRef_70ea70(const AtomicRef_70ea70& o) : p(o.p) { if (p) _InterlockedIncrement((volatile long*)((char*)p + 8)); }
+    AtomicRef(const AtomicRef& o) : p(o.p) { if (p) _InterlockedIncrement((volatile long*)((char*)p + 8)); }
     static void* operator new(size_t, void* q) throw() { return q; }
     static void operator delete(void*, void*) throw() {}
 };
-struct AtomicIt_70ea70 {
-    AtomicRef_70ea70* p;
-    AtomicIt_70ea70(AtomicRef_70ea70* q) : p(q) {}
-    AtomicRef_70ea70& operator*() const { return *p; }
-    AtomicIt_70ea70& operator++() { ++p; return *this; }
-    bool operator!=(const AtomicIt_70ea70& o) const { return p != o.p; }
+struct AtomicIt {
+    AtomicRef* p;
+    AtomicIt(AtomicRef* q) : p(q) {}
+    AtomicRef& operator*() const { return *p; }
+    AtomicIt& operator++() { ++p; return *this; }
+    bool operator!=(const AtomicIt& o) const { return p != o.p; }
 };
 
 // @ 0x0070ea70
-AtomicIt_70ea70 UninitCopyAtomic8(AtomicIt_70ea70 first, AtomicIt_70ea70 last, AtomicIt_70ea70 dest)
-{    AtomicIt_70ea70 result(dest);
+AtomicIt UninitCopyAtomic8(AtomicIt first, AtomicIt last, AtomicIt dest)
+{    AtomicIt result(dest);
     for (; first != last; ++first, ++result)
-        new (&*result) AtomicRef_70ea70(*first);
+        new (&*result) AtomicRef(*first);
     return result;}
 
 // @ 0x0070eac0
@@ -1681,25 +1468,25 @@ void FillNAtomic8(void** dst, unsigned n, void** value)
     }
 }
 
-struct WeakRef_70eb70 {
+struct WeakRef {
     void* p;
-    WeakRef_70eb70(const WeakRef_70eb70& o) : p(o.p) { if (p) ++*(int*)((char*)p + 0x14); }
+    WeakRef(const WeakRef& o) : p(o.p) { if (p) ++*(int*)((char*)p + 0x14); }
     static void* operator new(size_t, void* q) throw() { return q; }
     static void operator delete(void*, void*) throw() {}
 };
-struct WeakIt_70eb70 {
-    WeakRef_70eb70* p;
-    WeakIt_70eb70(WeakRef_70eb70* q) : p(q) {}
-    WeakRef_70eb70& operator*() const { return *p; }
-    WeakIt_70eb70& operator++() { ++p; return *this; }
-    bool operator!=(const WeakIt_70eb70& o) const { return p != o.p; }
+struct WeakIt {
+    WeakRef* p;
+    WeakIt(WeakRef* q) : p(q) {}
+    WeakRef& operator*() const { return *p; }
+    WeakIt& operator++() { ++p; return *this; }
+    bool operator!=(const WeakIt& o) const { return p != o.p; }
 };
 
 // @ 0x0070eb70
-WeakIt_70eb70 UninitCopyWeak14(WeakIt_70eb70 first, WeakIt_70eb70 last, WeakIt_70eb70 dest)
-{    WeakIt_70eb70 result(dest);
+WeakIt UninitCopyWeak14(WeakIt first, WeakIt last, WeakIt dest)
+{    WeakIt result(dest);
     for (; first != last; ++first, ++result)
-        new (&*result) WeakRef_70eb70(*first);
+        new (&*result) WeakRef(*first);
     return result;
 }
 
@@ -1894,7 +1681,7 @@ VecA::~VecA()
     for (; first < last; ++first)
     {
         if (*first != 0)
-            ((RC3c_s0070_efa0*)*first)->Release();
+            ((RC3c*)*first)->Release();
     }
 }
 
@@ -1906,7 +1693,7 @@ VecB::~VecB()
     for (; first < last; ++first)
     {
         if (*first != 0)
-            ((RC3b_s0070_efa0*)*first)->Release();
+            ((RC3b*)*first)->Release();
     }
 }
 
@@ -2005,7 +1792,7 @@ bool cMaterialManager_HasMaterial(void* self, int key, unsigned flags)
     int found[3];
     if (flags == 0)
     {
-        Mutex* m = (Mutex*)((char*)self + 600);
+        MutexView* m = (MutexView*)((char*)self + 600);
         m->Lock((void*)0x0140c860);
         FindInMap(found, &key);
         int* vec = (int*)((char*)self + 0x174);
@@ -2053,7 +1840,7 @@ void** VecA::Shrink(void** arg1, void** arg2)
         do
         {
             if (*p != 0)
-                ((RC3c_s0070_efa0*)*p)->Release();
+                ((RC3c*)*p)->Release();
             ++p;
         } while (p < end);
     }
@@ -2074,7 +1861,7 @@ void** VecB::Shrink(void** first, void** last)
         do
         {
             if (*cur != 0)
-                ((RC3b_s0070_efa0*)*cur)->Release();
+                ((RC3b*)*cur)->Release();
             ++cur;
         } while (cur < end);
     }
@@ -2116,7 +1903,7 @@ void __stdcall HashChainDtorA(void** buckets, unsigned n)
         while (node != 0)
         {
             HashNodeA* p = node;
-            RC3c_s0070_efa0* ref = p->mpRef;
+            RC3c* ref = p->mpRef;
             node = p->mpNext;
             if (p->mpRef != 0)
                 ref->Release();
@@ -2159,7 +1946,7 @@ void __stdcall HashChainDtorB(void** buckets, unsigned n)
         while (node != 0)
         {
             HashNodeB* p = node;
-            RC3b_s0070_efa0* ref = p->mpRef;
+            RC3b* ref = p->mpRef;
             node = p->mpNext;
             if (p->mpRef != 0)
                 ref->Release();
@@ -2227,22 +2014,22 @@ Mat4& MapB::operator[](const uint32_t& key)
 }
 
 // @ 0x007103e0
-void VecFixed::DoInsertValue(AutoRef14_s0071_01f0* position, const AutoRef14_s0071_01f0& value)
+void VecFixed::DoInsertValue(AutoRef14Copy* position, const AutoRef14Copy& value)
 {
     if (mpEnd != mpCapacity) {
-        const AutoRef14_s0071_01f0* pValue = &value;
+        const AutoRef14Copy* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        ::new (mpEnd) AutoRef14_s0071_01f0(*(mpEnd - 1));
+        ::new (mpEnd) AutoRef14Copy(*(mpEnd - 1));
         CopyBackwardRef(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = GetNewCapacity(nPrevSize);
-        AutoRef14_s0071_01f0* const pNewData = DoAllocate(nNewSize);
-        AutoRef14_s0071_01f0* pNewEnd = UninitializedMovePtr(mpBegin, position, pNewData);
-        ::new (pNewEnd) AutoRef14_s0071_01f0(value);
+        AutoRef14Copy* const pNewData = DoAllocate(nNewSize);
+        AutoRef14Copy* pNewEnd = UninitializedMovePtr(mpBegin, position, pNewData);
+        ::new (pNewEnd) AutoRef14Copy(value);
         pNewEnd = UninitializedMovePtr(position, mpEnd, pNewEnd + 1);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
@@ -2320,7 +2107,7 @@ void VecAsn::assign(const void* first, const void* last, const void* allocator)
 }
 
 // @ 0x00710790
-int32_t MaterialManager::GetExternalReferences(int32_t count, uint32_t* ids, uint32_t* out0, uint32_t* out1, uint32_t* out2)
+int32_t MaterialManagerQuery::GetExternalReferences(int32_t count, uint32_t* ids, uint32_t* out0, uint32_t* out1, uint32_t* out2)
 {
     int32_t nFound = 0;
     for (int32_t i = 0; i < count; ++i) {
@@ -2536,10 +2323,10 @@ int32_t MaterialManagerBig::ReadMaterials(Stream* stream, int32_t count, uint32_
             SetCachingType(2, res.p);
             uint32_t idx = refs.mpBegin[j].mIndex & 0xFF;
             ExportDesc desc(0);
-            res.p->mpArena->GetExportedObjectByIndex(idx, &desc);
+            ReadArenaExport(res.p->mpArena, idx, &desc);
             if (desc.type == 0x2000B && desc.object != 0) {
                 // virtual slot 0x40/4 of the manager: (object, resource)
-                resolved = ((int32_t (__thiscall*)(MaterialManagerBig*, int32_t, Resource*))
+                resolved = ((int32_t (__thiscall*)(MaterialManagerBig*, int32_t, ResourceRef*))
                             (*(void***)this)[0x40 / 4])(this, desc.object, res.p);
                 if (pAutoList) {
                     if (*pAutoList == 0) {
@@ -2589,7 +2376,7 @@ void MaterialManagerBig::UnregisterArenaContents(void* arenaArg)
     int32_t cnt = arena->mpArena->GetNumExportedObjects();
     for (int32_t i = 0; i < cnt; ++i) {
         ExportDesc desc(i);
-        arena->mpArena->GetExportedObjectByIndex(i, &desc);
+        ReadArenaExport(arena->mpArena, i, &desc);
         if (desc.type == 0x2000B) {
             uint32_t key = (uint32_t)desc.object;
             ((VMHash*)((char*)this + 0x194))->erase(key);
@@ -2625,7 +2412,7 @@ void MaterialManagerBig::RemoveAllRegisteredMaterials()
 }
 
 // @ 0x00711de0
-uint8_t MaterialManagerBig2::ReadMaterials1184(void* stream)
+uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
 {
     char* const self = (char*)this;
     MutexLock lock(mMutex, &g_mutexParams);
@@ -2786,7 +2573,7 @@ void __stdcall DoFreeNodes24(FreeNode24** pArray, uint32_t n)
 }
 
 // @ 0x007123a0
-bool MaterialManagerBig2::Shutdown()
+bool MaterialManagerCore::Shutdown()
 {    RemoveAllRegisteredMaterials();
     mFixed.clear();
     if (mpFileParser) {
@@ -2814,7 +2601,7 @@ bool MaterialManagerBig2::Shutdown()
     return true;}
 
 // @ 0x00712450
-void MaterialManagerBig2::Update()
+void MaterialManagerCore::Update()
 {
     char* const self = (char*)this;
 
@@ -2872,7 +2659,7 @@ void MaterialManagerBig2::Update()
     ((VecResizeFn)0x00712280)(self + 0x244, (uint32_t)keep);
 
     // only re-create the material state when the configured budget changed
-    SP::cDirectPropertyList_s0071_1de0* props = g_sAppProps;
+    cDirectPropertyList* props = g_sAppProps;
     int a = props->GetIntProperty(0x1a34e253u);
     int b = props->GetIntProperty(0xe1408308u);
     if (b >= 0 && a > b)
@@ -2887,9 +2674,9 @@ void MaterialManagerBig2::Update()
 }
 
 // @ 0x00712670
-bool MaterialManagerBig2::Update2670()
+bool MaterialManagerCore::Update2670()
 {
-    SP::cDirectPropertyList_s0071_1de0* props = g_sAppProps;
+    cDirectPropertyList* props = g_sAppProps;
     int a = props->GetIntProperty(0x1a34e253u);
     int b = props->GetIntProperty(0xe1408308u);
     mCount = (b < 0 || a <= b) ? a : b;
@@ -2988,14 +2775,14 @@ void __stdcall DoFreeNodesStr2(FreeNodeStr** pArray, uint32_t n)
     }}
 
 // @ 0x00712ba0
-bool MaterialManager3::HasMaterial(uint32_t key)
+bool MaterialManagerLookup::HasMaterial(uint32_t key)
 {
     MutexLock lock(mMutex, &g_mutexParams);
     return mMap[key] != 0;
 }
 
 // @ 0x00712c20
-uint8_t* MaterialManager3::GetMaterial(uint32_t key)
+uint8_t* MaterialManagerLookup::GetMaterial(uint32_t key)
 {
     MutexLock lock(mMutex, &g_mutexParams);
     uint8_t* p = &mMap[key];
@@ -3009,7 +2796,7 @@ uint8_t* MaterialManager3::GetMaterial(uint32_t key)
 }
 
 // @ 0x00712cb0
-void MaterialManager3::GetMaterials(int32_t n, const uint32_t* keys, void** out)
+void MaterialManagerLookup::GetMaterials(int32_t n, const uint32_t* keys, void** out)
 {
     MutexLock lock(mMutex, &g_mutexParams);
     if (n > 0) {
@@ -3030,7 +2817,7 @@ void MaterialManager3::GetMaterials(int32_t n, const uint32_t* keys, void** out)
 }
 
 // @ 0x00712d60
-uint8_t* MaterialManager3::GetMaterialInstance(uint32_t key, void* param3)
+uint8_t* MaterialManagerLookup::GetMaterialInstance(uint32_t key, void* param3)
 {
     if (param3 == 0) {
         MutexLock lock(mMutex, &g_mutexParams);
@@ -3047,7 +2834,7 @@ uint8_t* MaterialManager3::GetMaterialInstance(uint32_t key, void* param3)
 }
 
 // @ 0x00712e10
-uint32_t cMaterialManager_s0071_2e10::GetIDFromCompiledState(uint32_t state, uint32_t id)
+uint32_t MaterialManagerImpl::GetIDFromCompiledState(uint32_t state, uint32_t id)
 {
     mMutex.Lock(gMutexParams);
     HashIter it;
@@ -3091,7 +2878,7 @@ uint32_t cMaterialManager_s0071_2e10::GetIDFromCompiledState(uint32_t state, uin
 // eastl intrusive-pointer copy dispatch (first,last,dest); AddRefs each copied handle.
 void FUN_006f43e0(void** first, void** last, void** dest);   // 0x006f43e0
 
-void cMaterialManager_s0071_2e10::RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex, void** texRes)
+void MaterialManagerImpl::RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex, void** texRes)
 {
     mMutex.Lock(gMutexParams);
     MaterialEntry* e = mMaterialsMap.operator_index(&key);
@@ -3111,7 +2898,7 @@ void cMaterialManager_s0071_2e10::RegisterMaterial(uint32_t key, int nFlags, con
 }
 
 // @ 0x00713070
-bool cMaterialManager_s0071_2e10::ReadExternalReferences(ResourceDatabaseStub* db)
+bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
 {
     mMutex.Lock(gMutexParams);
 
@@ -3197,10 +2984,10 @@ bool cMaterialManager_s0071_2e10::ReadExternalReferences(ResourceDatabaseStub* d
             ExportedObject obj;
             obj.type = 0;
             obj.value = 0;
-            obj.pad8 = 0;
-            obj.padC = 0;
-            obj.pad10 = 0;
-            obj.pad14 = 0;
+            obj.mReserved8 = 0;
+            obj.mReservedC = 0;
+            obj.mReserved10 = 0;
+            obj.mReserved14 = 0;
             obj.elems[0].a = 0;
             obj.elems[0].b = 1;
             GetExportedObjectByIndex(mpResource->mpArena, exportIndex, &obj);
@@ -3224,7 +3011,7 @@ bool cMaterialManager_s0071_2e10::ReadExternalReferences(ResourceDatabaseStub* d
 }
 
 // @ 0x00713560
-cMaterialScriptState::~cMaterialScriptState()
+ScriptStateView::~ScriptStateView()
 {
     mMap13C.FreeNodes7112C0(mMap13C.mpBuckets, mMap13C.mnBuckets);
     mMap13C.mnElements = 0;
@@ -3287,7 +3074,7 @@ cMaterialScriptState::~cMaterialScriptState()
 }
 
 // @ 0x00713780
-cMaterialManager_s0071_2e10::~cMaterialManager_s0071_2e10()
+MaterialManagerImpl::~MaterialManagerImpl()
 {
     mpVtblA = vtblMaterialManagerA;
     mpVtblB = vtblMaterialManagerB;
@@ -3316,7 +3103,7 @@ cMaterialManager_s0071_2e10::~cMaterialManager_s0071_2e10()
     if (mMaterialsMap.mnBuckets > 1)
         EastlFree(mMaterialsMap.mpBuckets);
 
-    mScriptState.~cMaterialScriptState();
+    mScriptState.~ScriptStateView();
 
     if (mpListener)
         mpListener->Release();
@@ -3325,9 +3112,9 @@ cMaterialManager_s0071_2e10::~cMaterialManager_s0071_2e10()
 }
 
 // @ 0x007138f0
-cMaterialScriptState::cMaterialScriptState()
+ScriptStateView::ScriptStateView()
 {
-    pad0 = 0;
+    mReserved0 = 0;
     mInvalidTexture = 0;
     mMap8.InitEmpty();
     mMap28.InitEmpty();
@@ -3349,18 +3136,18 @@ cMaterialScriptState::cMaterialScriptState()
 }
 
 // @ 0x00713a80
-cMaterialManager_s0071_2e10::cMaterialManager_s0071_2e10()
+MaterialManagerImpl::MaterialManagerImpl()
 {
     mpVtblA = 0;
     mpVtblB = vtblMaterialManagerBaseB;
-    pad8 = 0;
+    mReserved8 = 0;
     mpVtblA = vtblMaterialManagerA;
     mpVtblB = vtblMaterialManagerB;
     mpListener = 0;
     // mScriptState constructed here
     mMaterialsMap.InitEmpty();
     mCompiledStateToIDMap.InitEmpty();
-    pad1B4 = 0;
+    mReserved1B4 = 0;
     mn1D0 = -1;
     mn1D4 = 0;
     mPtrVec.mpLocal = &mLocalBuf[0];
