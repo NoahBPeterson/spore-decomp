@@ -235,13 +235,13 @@ struct FeedItem {
 
 // ---- items of slice s00668be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gFmt13f5c04[];   // 0x013f5c04
-extern int gVt14002a8;          // 0x014002a8
+extern int g_014002a8;         // Query object vtable
 extern "C" uint64_t __cdecl FUN_011e0970(uint64_t a, uint64_t b);     // 0x011e0970 _aulldiv
 extern int gVt13eb394;                                                // 0x013eb394
 int __cdecl WStr_Format(wchar_t* dst, const wchar_t* fmt, ...);   // 0x0041e050
 void* __cdecl FUN_007eb100(void* a);                              // 0x007eb100
 void* __cdecl EA_GetManager();                                    // 0x0067dcd0
-void* __cdecl DoInsertValue0066(void* dst, void* src, int nbytes); // 0x011e0744
+extern "C" void* __cdecl FUN_011e0744(void* dst, void* src, int nbytes); // memcpy
 void  __cdecl FUN_00642c70(void* self, int n);                    // 0x00642c70
 void  __cdecl FUN_006431b0(void* self, void* item, void* end);    // 0x006431b0
 struct Vec { void* begin; void* end; void* cap; };
@@ -288,7 +288,7 @@ struct FeedItem_s0066_8be0 {
     void FUN_00669410();
 };
 struct Item { int a; int b; int c; void* d; };
-struct Vec4 { void* begin; void* end; void* cap; void reserve(int count, void* p); };
+struct Vec4 { void* begin; void* end; void* cap; void FUN_004aa350(int count, void* p); };
 struct Obj9360 {
     void* vt;        // +0x00
     Vec4  v;         // +0x04
@@ -1377,7 +1377,7 @@ __declspec(noinline) void FeedItem_s0066_8be0::FUN_00668d90(Vec* out)
     local.cap = 0;
 
     QueryObj q;
-    q.vt = &gVt14002a8;
+    q.vt = &g_014002a8;
     q.vb = 0;
     q.ve = 0;
     q.vc = 0;
@@ -1423,12 +1423,17 @@ __declspec(noinline) void FeedItem_s0066_8be0::FUN_00668d90(Vec* out)
 // @ 0x00669360
 Obj9360* Obj9360::init(int p2, Vec* p3)
 {
-    vt = &gVt14002a8;
+    vt = &g_014002a8;
     int count = (int)((char*)p3->end - (char*)p3->begin) >> 2;
-    v.reserve(count, (char*)p3 + 0xc);
-    int nbytes = (int)((char*)p3->end - (char*)p3->begin);
-    void* r = DoInsertValue0066(v.begin, p3->begin, nbytes);
-    v.end = (char*)r + (nbytes >> 2) * 4;
+    Vec4& target = v;
+    target.FUN_004aa350(count, (char*)p3 + 0xc);
+    char* last = (char*)p3->end;
+    // Keep the source bounds loads in order.
+    _ReadWriteBarrier();
+    char* first = (char*)p3->begin;
+    int nbytes = last - first;
+    void* r = FUN_011e0744(target.begin, first, nbytes);
+    target.end = (char*)r + (nbytes >> 2) * 4;
     m18 = (void*)p2;
     return this;
 }
