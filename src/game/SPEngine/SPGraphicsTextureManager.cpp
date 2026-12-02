@@ -26,6 +26,11 @@ extern "C" char  FUN_006b4b60();
 #include "SP/cTextureInstanceInternal.h"
 #include <math.h>
 #include "rw/graphics/Raster.h"
+#include "EA/ResourceMan/DatabasePackedFile_v2.h"
+typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
+#include "EA/Allocator/FixedAllocatorBase.h"
+using EA::Allocator::FixedAllocatorBase;
+using SP::cJob;
 
 // ---- items of slice s007a8a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct TextureKey { int mKey; unsigned int mType; int mExtra; };
@@ -140,9 +145,6 @@ struct cNodeAllocator {
     Chunk* mpHeadChunk; // +0x10
     Chunk* Create();
 };
-struct Mutex {                      // EA::Thread::Mutex (0x009221b0 Lock, 0x00922270 Unlock)
-    int mData[6];
-};
 struct TexManager {
     void**        mpVT;             // +0x00
     int           mField04;         // +0x04
@@ -227,7 +229,6 @@ if (cur < 1) _InterlockedExchangeAdd(rc, 1);
 else _InterlockedExchangeAdd(rc, 0);
 }
 struct Empty16 { int a, b, c, d; Empty16(); };
-struct FixedAllocatorBase { bool AddCore(int, int); };
 // ---- items of slice s007a9ae0 end
 
 // ---- items of slice s007aabb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -248,16 +249,6 @@ struct ResourceKey {
     uint32_t mInstance;
     uint32_t mType;
     uint32_t mGroup;
-};
-class cJob {
-public:
-    void  Cancel(int bWait);   // 0x00692400
-    void  Wait();              // 0x006926b0
-    int   GetStatus();         // 0x00690120
-    int   AddRef();            // 0x0068f950
-    int   Release();           // 0x00690120
-private:
-    char mData[0x28];
 };
 struct HashIterator {
     void*  mpNode;

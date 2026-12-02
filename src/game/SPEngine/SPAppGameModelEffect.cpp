@@ -9,6 +9,10 @@
 #include "EA/Swarm/cTransform.h"
 #include <string.h>
 #include "SP/cGameModelDescription.h"
+#include "SP/cPropertyList.h"
+using SP::cPropertyList;
+#include "cSPUIAnimator.h"
+typedef cSPUIAnimator::cAnimationInfo cAnimationInfo;
 
 // ---- items of slice s007d3930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new[](size_t size);
@@ -389,7 +393,6 @@ virtual void w90();
     virtual void DestroyModel(struct cMWModel* m, unsigned char flag);                                // +0x170
 };
 struct ResKey { unsigned instanceID, typeID, groupID; };
-struct cPropertyList { int f0, f4; ResKey mKey; };                                  // key at +8,+0xc,+0x10
 struct cMWModel {                                     // retail layout (see 0x90 property list)
     cIModelWorld* mpWorld;                            // +0
     unsigned mFlags;                                  // +4
@@ -468,7 +471,6 @@ struct CtrlVec : CtrlVecBase {                        // eastl::vector<cSplitCon
     ~CtrlVec();
     void DoInsertValue(cSplitController* position, const cSplitController& value);
 };
-struct cAnimationInfo { float mAge, mInvLength, mCurveMultiplier; };   // size 0xc
 struct SplitListVec {                                 // eastl::vector<cSplitInstanceList>
     char* mpBegin; char* mpEnd; char* mpCapacity;
     void DestroyRange(char* first, char* last) throw();  // 0x7d5360

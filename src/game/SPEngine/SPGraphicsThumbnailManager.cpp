@@ -27,6 +27,12 @@
 #include "SP/cRenderer.h"
 #include "SP/cTextureManager.h"
 #include "SP/cILayer.h"
+#include "rw/graphics/Raster.h"
+using rw::graphics::Raster;
+using SP::cRenderTargetRectID;
+#include "EA/Messaging/IHandler.h"
+using EA::Messaging::IHandler;
+using SP::cIThumbnailManager;
 
 // ---- items of slice s00572580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct UintArray {
@@ -124,7 +130,6 @@ extern float DAT_016077c4;
 extern float DAT_016077c8;
 extern float DAT_01485720;       // 1.0f
 extern unsigned g_negNaN;        // 0xffffffff
-struct Raster { char pad[0x14]; };
 struct EmbeddedState {
     char pad[0x10];
     unsigned char m_hardStateDirty;   // +0x10
@@ -2271,7 +2276,6 @@ extern float g_fVecX;  // 0x01635640
     extern float g_fVecY; // 0x01635644
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);
 struct Vec3_s007b_de20 { float x, y, z; Vec3_s007b_de20(const float& a, const float& b, const float& c) { x = a; y = b; z = c; } Vec3_s007b_de20() {} };
-struct cRenderTargetRectID { int mPageID; int mAllocID; };
 struct cViewer_s007b_de20
 {
     uint32_t pad[0x5d];
@@ -2280,7 +2284,6 @@ struct cViewer_s007b_de20
     void Shutdown();       // 0x7c3ba0
     void Init(int arg);    // 0x7c4dd0
 };
-struct IHandler { virtual void h0(); };
 struct cMessageServer
 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -2378,7 +2381,6 @@ static inline void ReleaseTexture(cTextureInstance_s007b_de20*& slot)
             _InterlockedExchangeAdd(rc, 0);
     }
 }
-struct cIThumbnailManager { virtual void tm0(); };
 struct cRTTManager
 {
     virtual void r0(); virtual void r1(); virtual void r2(); virtual void r3(); virtual void r4();

@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Random/RandomLinearCongruential.h"
+using EA::Random::RandomLinearCongruential;
 #ifndef SPORE_S007CA950_H
 #endif  // SPORE_S007CA950_H
 
@@ -19,9 +21,6 @@ extern "C" void   FUN_007cdee0(float* v);                  // 0x007cdee0
 extern "C" void   FUN_007cda70(float* v);                  // 0x007cda70
 extern "C" double FUN_007cdb90(float* v);                  // 0x007cdb90
 #pragma intrinsic(_InterlockedExchangeAdd)
-struct RandomLinearCongruential {          // thiscall receiver at 0x016778dc
-    double RandomDoubleUniform();
-};
 extern RandomLinearCongruential sRandom;   // 0x016778dc
 struct IFilter {
     virtual void a0();

@@ -6,12 +6,9 @@
 #include "EA/Stopwatch.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
+using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s007da2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct RandomLinearCongruential {
-    void SetSeed(int);                       // 0x00936090
-    uint32_t RandomUint32Uniform();          // 0x009360b0
-};
 // ---- items of slice s007da2d0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)

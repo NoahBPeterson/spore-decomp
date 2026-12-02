@@ -25,6 +25,10 @@
 #include "EA/AutoRefCount.h"
 #include "SP/cLocalLightInfo.h"
 #include "SP/cMaterialManager.h"
+#include "rw/math/vpu/Vector2.h"
+using rw::math::vpu::Vector2;
+using SP::cLocalLightInfo;
+using SP::cLightingConfig;
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s007046e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -897,7 +901,6 @@ struct RBTree {
 // ---- items of slice s0070aed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gDefaultFloat;               // 0x015D1168
 void EastlFree(void* p) throw();  // 0x00F47380
-struct Vector2 { float x, y; };
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -1192,16 +1195,6 @@ struct FixedCellVector {
     FixedCellVector(const FixedCellVector& x);                           // 0x70c3a0
     void assign(const CellInfo* first, const CellInfo* last, int tag);   // 0x708340
 };
-struct cLocalLightInfo {
-    cSPVector3_s0070_c040 mColour;     // +0x00
-    float mSize;            // +0x0c
-    cSPVector3_s0070_c040 mPosition;   // +0x10
-    float mStrength;        // +0x1c
-    void* mDecal;           // +0x20
-    bool mGlobal;           // +0x24
-    FixedCellVector mCells; // +0x28
-    cLocalLightInfo(const cLocalLightInfo& x);
-};
 struct cLocalLightCellInit {
     bool mGlobal;            // +0x00
     bool mInUse;             // +0x01
@@ -1266,13 +1259,6 @@ virtual void m8();
 virtual void m9();
 virtual void m10();
     virtual void Unsubscribe(void* handler, int msg, int a3);
-};
-struct cLightingConfig {
-    unsigned char _d[0x144];
-    cLightingConfig();
-    cLightingConfig(const cLightingConfig&);
-    cLightingConfig& operator=(const cLightingConfig&);
-    ~cLightingConfig();
 };
 cLightingConfig* __cdecl ConfigUninitCopy(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst); // 0x00708500
 void             __cdecl ConfigDestruct(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst);   // 0x00706d60

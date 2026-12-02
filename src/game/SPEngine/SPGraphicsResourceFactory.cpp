@@ -25,6 +25,9 @@ extern "C" const float g_14853e0;   // 0x014853e0
 #include "rw/graphics/EmbeddedState.h"
 #include <xmmintrin.h>
 #include "SP/cJobLock.h"
+using rw::core::arena::Arena;
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 // ---- items of slice s00682f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RefCounted {
@@ -743,9 +746,6 @@ struct IRef {
     virtual void m6();       // +0x18
     virtual void m7();       // +0x1c
 };
-struct Arena {
-    void Release();          // 0x11e40a0
-};
 struct IResEd {
 virtual void e0();
 virtual void e1();
@@ -1302,7 +1302,6 @@ public:
 
 // ---- items of slice s007689a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-struct Key { uint a, b, c; };       // 12-byte resource key (read from owner+8)
 struct Stream {                     // EA::IO::IStream; Write is slot 0x38
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
     virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();

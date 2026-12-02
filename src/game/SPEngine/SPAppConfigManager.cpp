@@ -25,6 +25,9 @@ extern unsigned short gCfgTime24[];     // @ 0x13f39dc
 #include <string.h>
 #include "rw/graphics/Device.h"
 #include "EA/ArgScript/cIParser.h"
+using EA::ArgScript::cError;
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
 
 // ---- items of slice s005409d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int   FUN_00454d50(const void* table, int start, int end);     // @ 0x454d50
@@ -196,7 +199,6 @@ typedef float (__thiscall *VFnF1)(void*, void*);
 struct DirectPropertyList;
 extern DirectPropertyList* g_sAppProperties;   // 0x015fd918
 struct Str16 { char* a; char* b; char* c; char* d; void assign(const char*, const char*); };
-struct cError { Str16 mMessage; cError(const char* fmt, ...); cError(const cError&); };
 struct DirectPropertyList {
     void SetBoolProperty(int id, bool v);          // 0x006a17e0
     void SetIntProperty(int id, int v);            // 0x006a1880
@@ -1383,13 +1385,6 @@ struct cArguments_s007c_b590 {
 };
 }
 }
-struct sp_vector_allocator {
-    unsigned int mData[2];
-    void deallocate(void* p, unsigned int) {
-        if (p && ((unsigned int*)p)[-1])
-            EASTL_allocator_deallocate(p);
-    }
-};
 struct string8 {
     char* mpBegin;        // +0
     char* mpEnd;          // +4

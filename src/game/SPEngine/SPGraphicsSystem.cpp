@@ -21,6 +21,8 @@
 #include "SP/cIGraphicsSystem.h"
 #include "SP/cRenderTargetRectID.h"
 #include "SP/cTextureInstance.h"
+#include "SP/cTextRenderer.h"
+using SP::cTextRenderer;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags,
@@ -218,33 +220,6 @@ struct TextStyleStub {
     int   mField214;           // +0x214
     char pad218[0x224 - 0x218];
     unsigned int mColor;       // +0x224
-};
-struct cTextRenderer {
-    void* mBuffer0;            // +0x000
-    void* mBuffer1;            // +0x004
-    int   mField08;            // +0x008
-    bool  mInitialized;        // +0x00c
-    char  pad00d[3];
-    TextRenderWare* mRenderImpl; // +0x010
-    Layout* mLayout;           // +0x014
-    TextStyleStub* mTextStyle; // +0x018
-    bool  mStyleChanged;       // +0x01c
-    char  pad01d[0x168 - 0x01d];
-    char  mCriticalSection[24];// +0x168
-
-    void Init();               // 007a84d0
-    void CtorBody();           // 007a8390
-    void Release();            // 007a8530
-    void EnsureBuffers();      // 007a8310
-    void SetStyle(int style);  // 007a82a0
-    void SetStyleScale(float f);          // 007a82d0
-    void SetFontName(const wchar_t* name); // 007a8550
-    void SetFontSize(float size);          // 007a85a0
-    void SetColor(const float* rgb);       // 007a85e0
-    bool AllocDevice(void* obj);           // 007a8660
-    bool FreeDevice(void* obj);            // 007a8700
-    ~cTextRenderer();                      // 007a8790
-    void* InsertGlyph(void* position, void* value); // 007a8910
 };
 extern "C" void FUN_007a7d50(cTextRenderer*);
 // ---- items of slice s007a7d50 end

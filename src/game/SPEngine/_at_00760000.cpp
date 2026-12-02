@@ -20,6 +20,9 @@ extern float g_140dea0;
 #include "SP/cGraphicsResourceFactory.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
+#include "SP/cRenderTargetRectID.h"
+using SP::cRenderTargetRectID;
+using EA::Messaging::IHandlerRC;
 
 // ---- items of slice s00760ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Alloc16c8b44 {
@@ -652,14 +655,7 @@ extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
 extern char gEmptySpVec;   // 0x01667bac shared empty buffer
 extern "C" void* __cdecl App(void);                                               // 0x67dd10
 static inline void Deallocate(void* p) { EASTL_allocator_deallocate(p); }
-struct cRenderTargetRectID { int mPageID; int mAllocID; };
 struct RefCountV { virtual ~RefCountV(); int mRefCount; };
-struct IHandlerRC {
-    virtual ~IHandlerRC();
-    virtual bool HandleMessage(int msgId, void* payload);
-    virtual int  AddRef();
-    virtual int  Release();
-};
 struct SpVec {
     void* mBegin;
     void* mEnd;

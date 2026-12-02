@@ -39,6 +39,8 @@ extern void* AllocateGraphics(uint32_t sz, const char* tag, int, int, int, int);
 #include "SP/cPropertyList.h"
 #include <string.h>
 #include <stddef.h>
+#include "EA/Text/GlyphInfo.h"
+using EA::Text::GlyphInfo;
 
 // ---- items of slice s004103c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" extern void* vtbl_Editor_cEditorResource[];
@@ -629,9 +631,6 @@ struct S_00754ca0 {
 struct Mask5 {
   uint32_t d[4];
   uint32_t z;
-};
-struct GlyphInfo {
-  uint32_t a, b;
 };
 GlyphInfo* __cdecl do_copy(GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest);  // 0xac4440
 void* __cdecl eastl_copy(void* sret, GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest, const void* tag);  // 0x76ffd0

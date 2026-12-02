@@ -20,6 +20,9 @@
 #include "SP/cAsyncResourceManager.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Messaging/Server.h"
+#include "EA/Allocator/ZoneObject.h"
+using EA::Allocator::ZoneObject;
+using EA::Messaging::Server;
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t gSleepMs;               // 0x153fb30
@@ -834,16 +837,6 @@ void* operator new(unsigned int n, const char* name, int flags, unsigned int deb
                    const char* file, int line);   // 0x00f473a0
 void operator delete(void* p, const char* name, int flags, unsigned int debugFlags,
                      const char* file, int line);   // 0x00f47410
-struct ZoneObject {
-    static void* operator new(unsigned int n, const char* name, int flags = 0,
-                              unsigned int debugFlags = 0, const char* file = 0, int line = 0);   // 0x00926020
-    static void operator delete(void* p, const char* name, int flags, unsigned int debugFlags,
-                                const char* file, int line);   // 0x00926060
-};
-struct Server {
-    uint32_t pad[0xc8 / 4];
-    Server();   // 0x00884a20
-};
 struct ResourceManager : ZoneObject {
     uint32_t pad[0x178 / 4];
     ResourceManager(int);   // 0x008e20c0

@@ -17,6 +17,10 @@
 #include "SP/cClusterInfo.h"
 #include "cSPVector2.h"
 #include <intrin.h>
+using SP::cHeapEntry;
+using SP::cDualEdge;
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
 
 // ---- items of slice s0071f410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void Obj15_Init(void* p);                                  // 0x00720070
@@ -45,13 +49,6 @@ struct cFaceCluster {
     int mParentCluster;      // +0x20
     void* mPreviousDE;       // +0x24
 };                           // 0x28
-struct cHeapEntry { float mCost; int mHeapIndex; };
-struct cDualEdge {
-    float mCost;             // +0x00
-    int mHeapIndex;          // +0x04
-    int mClusters[2];        // +0x08
-    int mNextEdges[2];       // +0x10
-};                           // 0x18
 struct FaceVec { cFaceCluster* mpBegin; cFaceCluster* mpEnd; cFaceCluster* mpCap; int pad[2]; };
 struct DualVec { cDualEdge* mpBegin; cDualEdge* mpEnd; cDualEdge* mpCap; int pad[2]; };
 struct HeapVec { cHeapEntry** mpBegin; cHeapEntry** mpEnd; cHeapEntry** mpCap; int pad[2]; };
@@ -364,10 +361,6 @@ struct PairVec {  // eastl::vector<pair<fn, void*>> plus Vertex3D vector and boo
 
 // ---- items of slice s00724100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gTypeMask[];             // 0x0140d0ac
-struct IRefCount {
-    virtual int AddRef();
-    virtual int Release();
-};
 struct EltRef {
     int mCount;           // +0x00
     char* mpData;         // +0x04

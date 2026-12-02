@@ -22,6 +22,8 @@
 #include "SP/cShadowWorld.h"
 #include "SP/cTextRenderer.h"
 #include <xmmintrin.h>
+#include "rw/graphics/CompiledState.h"
+using rw::graphics::CompiledState;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  operator_delete(void* p);                            // 0x00f47380
@@ -431,7 +433,6 @@ struct cStaticBufferDraw : SingletonBaseStub {
 cStaticBufferDraw* gStaticBufferDraw;
 struct ShaderData;
 extern "C" void __cdecl SetShaderData(ShaderData* sd);        // 0x00777b50
-struct CompiledState { void Dispatch(); };                    // 0x011ee580 (rw::graphics::CompiledState)
 struct D3DDevice { void** vt; };
 typedef long (__stdcall* DrawPrimFn)(D3DDevice*, int type, int start, int count);
 typedef long (__stdcall* DrawIdxFn)(D3DDevice*, int type, int baseVertex, int minIndex, int numVerts, int startIndex, int primCount);
