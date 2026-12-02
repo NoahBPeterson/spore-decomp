@@ -212,9 +212,8 @@ struct cVec2 : public Vec2F {
     float& operator[](int i) { return (&x)[i]; }
 };
 
-// Retail nSPSkinner::cMesh is 0x1d0 bytes (dev header is 0x1bc due to +0x14 mNeighborEdgeHash shift)
+// nSPSkinner::cMesh with the retail methods this file calls (no dev names for them yet)
 struct cRetailMesh : public nSPSkinner::cMesh {
-    uint32_t mRetailExtension[5];                                            // extends sizeof to 0x1d0
     cRetailMesh();                                                           // 0x00507380
     cRetailMesh* CopyInit(const nSPSkinner::cMesh* src);                     // 0x00507c70
     void Prepare();                                                          // 0x00509450
@@ -701,7 +700,7 @@ void nSPSkinner::cPaintSystem::ProcessHit(nSPSkinner::cPaintParticle* particle, 
         Vec3F side;
         cRetailSkinObject* skin = (cRetailSkinObject*)mpEditorSkinPart;
         cRetailCreatureBlock* blocks = skin->mResource->mBlocks.mpBegin;
-        uint32_t triCode = mpBakedMesh->mUserData_V[particle->mPos.mTriIndex];
+        uint32_t triCode = mpBakedMesh->mUserData_T[particle->mPos.mTriIndex];
         switch (desc->mAlignment) {
         case 0:
         case 1:
@@ -1224,7 +1223,7 @@ void nSPSkinner::cPaintSystem::InitParticle(nSPSkinner::cPaintParticle* out, nSP
     Vec3F dir;
     cRetailSkinObject* skin = (cRetailSkinObject*)mpEditorSkinPart;
     cRetailCreatureBlock* blocks = skin->mResource->mBlocks.mpBegin;
-    uint32_t triCode = mpBakedMesh->mUserData_V[pos.mTriIndex];
+    uint32_t triCode = mpBakedMesh->mUserData_T[pos.mTriIndex];
     switch (desc->mInitialDirection) {
     case 0:
     case 1:

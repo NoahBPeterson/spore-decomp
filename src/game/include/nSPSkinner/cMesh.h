@@ -17,7 +17,9 @@ namespace nSPSkinner { class cAABBTree; struct cMeshPosition; struct edge_key; }
 
 namespace nSPSkinner {
 
-// dev size 0x16c -> retail size 0x1bc (re-laid from the PDB, unverified in retail)
+// dev size 0x16c -> retail size 0x1d0 (mNeighborEdgeHash is 0x28 bytes in retail, two 0x14-byte vectors, so every
+// member from mTextureCharts on sits 0x14 later than the re-laid dev layout; confirmed by instantiate.cpp's
+// byte-exact SkinnerMesh copy constructor 0x00507c70 and DiscoverCharts 0x0050a0a0)
 #pragma pack(push, 4)
 class cMesh : public EA::RefCountTemplate<int> /* +0x0 */ {
  public:
@@ -184,24 +186,24 @@ class cMesh : public EA::RefCountTemplate<int> /* +0x0 */ {
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mTextureIndices_TV; // 0x080 (dev 0x068) relaid
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mNeighborIndices_TE; // 0x094 (dev 0x078) relaid
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mNonManifoldEdgeIndices; // 0x0a8 (dev 0x088) relaid
-  unsigned char mNeighborEdgeHash[0x14] /* nSPSkinner::cHashBase<nSPSkinner::edge_key,unsigned int,15>: no hand template for nSPSkinner::cHashBase */; // 0x0bc (dev 0x098) relaid
-  eastl::vector<nSPSkinner::cMesh::texture_chart *,eastl::sp_vector_allocator> mTextureCharts; // 0x0d0 (dev 0x0a8) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mTextureChartTriIdxs; // 0x0e4 (dev 0x0b8) relaid
-  unsigned int total_chart_vbuffer_vertices;                   // 0x0f8 (dev 0x0c8) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mChartIterIDs_T; // 0x0fc (dev 0x0cc) relaid
-  eastl::vector<eastl::pair<unsigned int,unsigned int>,eastl::sp_vector_allocator> mTCInfos_TC; // 0x110 (dev 0x0dc) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mChartBoundaryIndices_TE; // 0x124 (dev 0x0ec) relaid
-  cSPBoundingBox mBounds;                                      // 0x138 (dev 0x0fc) relaid
-  nSPSkinner::cAABBTree* mAABBTree;                            // 0x150 (dev 0x114) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mCollarIndices; // 0x154 (dev 0x118) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mCutTriangles; // 0x168 (dev 0x128) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mUserData_T; // 0x17c (dev 0x138) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mUserData_V; // 0x190 (dev 0x148) relaid
-  eastl::vector<nSPSkinner::cMesh::scratch_info,eastl::sp_vector_allocator> mScratch; // 0x1a4 (dev 0x158) relaid
-  nSPSkinner::cMesh::scratch_users mScratchUser;               // 0x1b8 (dev 0x168) relaid
+  unsigned char mNeighborEdgeHash[0x28] /* nSPSkinner::cHashBase<nSPSkinner::edge_key,unsigned int,15>: no hand template; retail: bucket vector +0x0bc, node vector +0x0d0 */; // 0x0bc (dev 0x098)
+  eastl::vector<nSPSkinner::cMesh::texture_chart *,eastl::sp_vector_allocator> mTextureCharts; // 0x0e4 (dev 0x0a8)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mTextureChartTriIdxs; // 0x0f8 (dev 0x0b8)
+  unsigned int total_chart_vbuffer_vertices;                   // 0x10c (dev 0x0c8)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mChartIterIDs_T; // 0x110 (dev 0x0cc)
+  eastl::vector<eastl::pair<unsigned int,unsigned int>,eastl::sp_vector_allocator> mTCInfos_TC; // 0x124 (dev 0x0dc)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mChartBoundaryIndices_TE; // 0x138 (dev 0x0ec)
+  cSPBoundingBox mBounds;                                      // 0x14c (dev 0x0fc)
+  nSPSkinner::cAABBTree* mAABBTree;                            // 0x164 (dev 0x114)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mCollarIndices; // 0x168 (dev 0x118)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mCutTriangles; // 0x17c (dev 0x128)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mUserData_T; // 0x190 (dev 0x138)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mUserData_V; // 0x1a4 (dev 0x148)
+  eastl::vector<nSPSkinner::cMesh::scratch_info,eastl::sp_vector_allocator> mScratch; // 0x1b8 (dev 0x158)
+  nSPSkinner::cMesh::scratch_users mScratchUser;               // 0x1cc (dev 0x168)
 };
 #pragma pack(pop)
-// sizeof(cMesh) expected 0x1bc (unverified)
+typedef char cMesh_size_check[(sizeof(cMesh) == 0x1d0) ? 1 : -1];
 
 }  // namespace nSPSkinner
 

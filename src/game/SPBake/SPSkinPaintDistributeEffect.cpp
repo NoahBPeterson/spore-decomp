@@ -430,8 +430,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b, cComponentStats
         uint32_t tri = order[i];
         if (covered[tri] & 1)
             continue;
-        // Retail cMesh::mUserData_T sits at +0x190 (+0x14 past dev due to mNeighborEdgeHash), same offset as dev mUserData_V.
-        if (mesh->mUserData_V[tri] & 0x40)
+        if (mesh->mUserData_T[tri] & 0x40)
             continue;
 
         cMeshPosition tc;
@@ -458,9 +457,9 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b, cComponentStats
 
         if (mpDesc->mRegionFlags != 0xffffffff) {
             bool inRegion = false;
-            uint32_t flags = mesh->mUserData_V[tri] & mpDesc->mRegionFlags;
+            uint32_t flags = mesh->mUserData_T[tri] & mpDesc->mRegionFlags;
             if (flags != 0) {
-                uint32_t boneId = mesh->mUserData_V[tri] >> 16;
+                uint32_t boneId = mesh->mUserData_T[tri] >> 16;
                 cRetailCreatureBlock* bone = GetElement(rig, boneId);
                 if (bone != 0) {
                     if (numSpine == -1) {
@@ -522,7 +521,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b, cComponentStats
 
                     if (inRegion &&
                         (mpDesc->mSpineRange.x > 0.0f || mpDesc->mSpineRange.y < 1.0f)) {
-                        uint32_t spinePos = (mesh->mUserData_V[tri] >> 8) & 0xff;
+                        uint32_t spinePos = (mesh->mUserData_T[tri] >> 8) & 0xff;
                         float numSpineF = numSpine;
                         float spinePosF = spinePos;
                         if (numSpineF * mpDesc->mSpineRange.x > spinePosF ||
