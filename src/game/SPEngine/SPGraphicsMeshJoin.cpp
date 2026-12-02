@@ -208,13 +208,14 @@ struct Vec24 {  // eastl::vector<Vertex3D>
     void resize(uint32_t n, const Vertex3D* val);           // 0x7238b0
 };
 struct Xform56 { uint32_t w[14]; };  // cSPTransform, 0x38 bytes
-Xform56* __cdecl CopyXform(const Xform56* first, const Xform56* last, Xform56* dest);        // 0xf339d0
-void __cdecl UninitCopyXform(Xform56** out, const Xform56* first, const Xform56* last, Xform56* dest, int tag);  // 0xf337a0
+Xform56* __cdecl FUN_00f339d0(const Xform56* first, const Xform56* last, Xform56* dest);
+void __cdecl FUN_00f337a0(const Xform56** out, const Xform56* first, const Xform56* last,
+                        Xform56* dest, const Xform56* tag);
 struct Vec56 {  // eastl::vector<cSPTransform>
     Xform56* mpBegin;
     Xform56* mpEnd;
     Xform56* mpCapacity;
-    Xform56* AllocCopy(uint32_t n, const Xform56* first, const Xform56* last);  // 0x722990
+    Xform56* FUN_00722990(uint32_t n, const Xform56* first, const Xform56* last);
     void DoAssign(const Xform56* first, const Xform56* last, int tag);  // 0x723af0
 };
 struct VecInt {  // eastl::vector<int>
@@ -2987,12 +2988,12 @@ ChartRec& ChartRec::operator=(const ChartRec& o)
 }
 
 // @ 0x00723af0
-void Vec56::DoAssign(const Xform56* first, const Xform56* last, int tag)
+void Vec56::DoAssign(const Xform56* first, const Xform56* last, int)
 {
     uint32_t n = (uint32_t)(last - first);
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        Xform56* pNew = AllocCopy(n, first, last);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin);
+        Xform56* pNew = FUN_00722990(n, first, last);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
         mpBegin = pNew;
         Xform56* pNewEnd = pNew + n;
         mpEnd = pNewEnd;
@@ -3001,14 +3002,15 @@ void Vec56::DoAssign(const Xform56* first, const Xform56* last, int tag)
     }
     uint32_t size = (uint32_t)(mpEnd - mpBegin);
     if (n <= size) {
-        mpEnd = CopyXform(first, last, mpBegin);
+        mpEnd = FUN_00f339d0(first, last, mpBegin);
         return;
     }
     const Xform56* pMid = first + size;
-    CopyXform(first, pMid, mpBegin);
-    Xform56* out;
-    UninitCopyXform(&out, pMid, last, mpEnd, tag);
-    mpEnd = out;
+    FUN_00f339d0(first, pMid, mpBegin);
+    Xform56* dest = mpEnd;
+    _ReadWriteBarrier();
+    FUN_00f337a0(&last, pMid, last, dest, static_cast<const Xform56* const volatile&>(last));
+    mpEnd = const_cast<Xform56*>(last);
 }
 
 // @ 0x00723cf0
