@@ -95,7 +95,7 @@ void __cdecl fx_dump(FXTableBase* self)
     void* tbl = FUN_00a671f0(self->nameA, self->nameB, (uint32)g_fxCmptMeta_167583c);
     if (tbl == 0)
         return;
-    FUN_00a49e40(*(uint32*)((char*)self + 0xc), g_eapdB_16758b0, g_eapdA_16758ac,
+    FUN_00a49e40(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
                   *(int*)((char*)tbl + 0x30), *(void**)((char*)tbl + 0x38));
 }
 

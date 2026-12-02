@@ -897,7 +897,7 @@ void cScenarioPlayMode::SetState(int state)
         {
             cGameTimeManager* timeManager = GameTimeManager();
             timeManager->IncPauseGate(0x4bf38a7);
-            CalloutMessageBox(&g_15ada60, &g_15ada6c);
+            CalloutMessageBox(&g_15ada6c, &g_15ada60);
         }
         return;
     case 5:

@@ -5940,8 +5940,8 @@ PoolNode* PoolOwner::AllocNode(const uint32* src)
     if (node != 0) {
         freeList = node->next;
     } else {
-        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocName_13ebb38, 0, 0,
-                                       g_allocFile_13f09b4, 0xd1);
+        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocFile_13f09b4, 0, 0,
+                                       g_allocName_13ebb38, 0xd1);
     }
     float* dst = &node->f10;
     if (dst != 0) {
@@ -5964,8 +5964,8 @@ PoolNode* PoolOwner::AllocNodeTiny(const uint32* src)
     if (node != 0) {
         freeList = node->next;
     } else {
-        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocName_13ebb38, 0, 0,
-                                       g_allocFile_13f09b4, 0xd1);
+        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocFile_13f09b4, 0, 0,
+                                       g_allocName_13ebb38, 0xd1);
     }
     uint32* d = (uint32*)&node->f10;
     if (d != 0) {
@@ -6604,8 +6604,8 @@ void VVec::reserve(uint n)
     if (n > (uint)(((char*)this->mpCap_08 - (char*)this->mpBegin_00) / 0x38)) {
         void* mem;
         if (n != 0)
-            mem = EAAllocate(n * 0x38, g_allocName_13ebb38, 0, 0,
-                             g_allocFile_13f09b4, 0xd1);
+            mem = EAAllocate(n * 0x38, g_allocFile_13f09b4, 0, 0,
+                             g_allocName_13ebb38, 0xd1);
         else
             mem = 0;
         vect_copy(this->mpBegin_00, this->mpEnd_04, mem);
@@ -6746,8 +6746,8 @@ void* RBTree::copyNode(PoolElem* src, PoolElem* parent)
             this->mpFree_18 = (int*)dst->mpLink0_00;
         } else {
             const uint stride = mnStride_28;
-            dst = (PoolElem*)EAAllocate(stride, g_allocName_13ebb38, 0, 0,
-                                        g_allocFile_13f09b4, 0xd1);
+            dst = (PoolElem*)EAAllocate(stride, g_allocFile_13f09b4, 0, 0,
+                                        g_allocName_13ebb38, 0xd1);
         }
         uint32_t* const key = &dst->mKeyA_10;
         if (key) {

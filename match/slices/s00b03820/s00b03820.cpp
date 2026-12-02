@@ -78,8 +78,8 @@ PoolNode* PoolOwner::AllocNode(const uint32* src)
     if (node != 0) {
         freeList = node->next;
     } else {
-        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocName_13ebb38, 0, 0,
-                                       g_allocFile_13f09b4, 0xd1);
+        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocFile_13f09b4, 0, 0,
+                                       g_allocName_13ebb38, 0xd1);
     }
     float* dst = &node->f10;
     if (dst != 0) {
@@ -102,8 +102,8 @@ PoolNode* PoolOwner::AllocNodeTiny(const uint32* src)
     if (node != 0) {
         freeList = node->next;
     } else {
-        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocName_13ebb38, 0, 0,
-                                       g_allocFile_13f09b4, 0xd1);
+        node = (PoolNode*)FUN_00f473a0(chunkSize, g_allocFile_13f09b4, 0, 0,
+                                       g_allocName_13ebb38, 0xd1);
     }
     uint32* d = (uint32*)&node->f10;
     if (d != 0) {

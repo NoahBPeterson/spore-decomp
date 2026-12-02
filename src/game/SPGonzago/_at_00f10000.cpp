@@ -6982,7 +6982,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
         {
             cGameTimeManager_s00f1_9e70* timeManager = GameTimeManager_s00f1_9e70();
             timeManager->IncPauseGate(0x4bf38a7);
-            CalloutMessageBox(&g_15ada60, &g_15ada6c);
+            CalloutMessageBox(&g_15ada6c, &g_15ada60);
         }
         return;
     case 5:

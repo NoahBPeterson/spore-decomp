@@ -82,7 +82,7 @@ struct StrStub {
     void assign(const char* first, const char* last);        // 0x00454CB0
     StrStub& assignRange(const char* first, const char* last);   // 0x00942E50 (this slice)
     char* Allocate(unsigned capacity) {
-        return static_cast<char*>(EASTL_allocator_allocate(capacity, g_13ebb38, 0, 0, g_13f2150, 0xd1));
+        return static_cast<char*>(EASTL_allocator_allocate(capacity, g_13f2150, 0, 0, g_13ebb38, 0xd1));
     }
     void Deallocate() {
         if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPool)
