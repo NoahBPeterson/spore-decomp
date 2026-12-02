@@ -161,6 +161,11 @@ struct RBNode {
 };
 
 struct InsertTag { bool b; };
+struct InsertResult {
+    RBNode* first;
+    bool second;
+    InsertResult(RBNode* f, bool s) : first(f), second(s) {}
+};
 
 struct RBTreeMap {
     void* mpPool;
@@ -175,6 +180,7 @@ struct RBTreeMap {
     RBNode** erase(RBNode** outNext, RBNode* pos);
     RBNode** DoInsertValueImpl(RBNode** out, RBNode* parent, const void* value, char hasParent);
     void     DoInsertValue(RBNode** out, const void* value);
+    InsertResult DoInsertValue(const void* value, InsertTag);
 };
 
 // Local helper views for methods not declared on canonical headers or with ITracer-adjusted this
@@ -945,33 +951,40 @@ void EA::Trace::LogFilterGroupLevels::SetName(char const * name)
 }
 
 // @ 0x00924060
-void EA::Trace::RBTreeMap::DoInsertValue(EA::Trace::RBNode** out, const void* value)
+EA::Trace::InsertResult EA::Trace::RBTreeMap::DoInsertValue(const void* value, EA::Trace::InsertTag)
 {
     EA::Trace::RBNode* node = (EA::Trace::RBNode*)mAnchor.mpNodeParent;
-    EA::Trace::RBNode* parent = (EA::Trace::RBNode*)&mAnchor;
-    char less = 1;
+    EA::Trace::RBNode* spot = (EA::Trace::RBNode*)&mAnchor;
+    bool less = true;
     while (node) {
-        int c = _stricmp(*(const char**)value, node->mpKey);
-        less = c < 0;
-        parent = node;
-        if (less) node = node->mpLeft;
-        else      node = node->mpRight;
+        less = _stricmp(*(const char**)value, node->mpKey) < 0;
+        spot = node;
+        node = less ? node->mpLeft : node->mpRight;
     }
-    EA::Trace::RBNode* spot = parent;
+    EA::Trace::RBNode* parent = spot;
+    bool atBegin = false;
     if (less) {
-        if (parent == (EA::Trace::RBNode*)mAnchor.mpNodeLeft) {
-            DoInsertValueImpl(out, parent, value, 0);
-            return;
+        if (spot == (EA::Trace::RBNode*)mAnchor.mpNodeLeft)
+            atBegin = true;
+        else
+            spot = (EA::Trace::RBNode*)eastl_RBTreeDecrement(spot);
+    }
+    bool doInsert = true;
+    EA::Trace::RBNode* out;
+    if (!atBegin) {
+        if (_stricmp(spot->mpKey, *(const char**)value) < 0)
+            DoInsertValueImpl(&out, parent, value, 0);
+        else {
+            out = 0;
+            doInsert = false;
         }
-        spot = (EA::Trace::RBNode*)eastl_RBTreeDecrement(parent);
-    }
-    if (_stricmp(spot->mpKey, *(const char**)value) < 0) {
-        DoInsertValueImpl(out, parent, value, 0);
     } else {
-        if (out) *out = spot;
+        DoInsertValueImpl(&out, spot, value, 0);
     }
+    if (doInsert)
+        return EA::Trace::InsertResult(out, true);
+    return EA::Trace::InsertResult(spot, false);
 }
-
 // The dev-only base constructor the header declares is empty; the original's LogReporter ctor does not call it.
 namespace EA { namespace Trace { ILogReporter::ILogReporter() {} } }
 

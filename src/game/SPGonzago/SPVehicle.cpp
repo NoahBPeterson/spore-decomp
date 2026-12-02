@@ -3140,11 +3140,10 @@ int cVehicle::GetMode()
     if (mFieldD04 != 0)
         return 6;
     switch (mFieldB1c) {
-    case 0: {
-        uint8_t low = mFieldAF8;
-        uint8_t inverted = ~low;
-        return (inverted >> 2) & 1;
-    }
+    case 0:
+        if (mFieldAF8 & 4)
+            return 0;
+        return 1;
     case 1:
         return 2;
     }
@@ -3152,8 +3151,7 @@ int cVehicle::GetMode()
         return 7;
     if (mFieldAF8 & 1)
         return 4;
-    int masked = (mFieldAF8 & 2) != 0;
-    return 3 + masked * 2;
+    return (mFieldAF8 & 2) ? 5 : 3;
 }
 
 // @ 0x00c9eb60

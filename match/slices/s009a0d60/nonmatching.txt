@@ -6,7 +6,6 @@
 009a1530  26  Construct: placement of xor eax,eax among float stores
 009a15a0  169  channel sample scan: x87 uint->float compare schedule and spills
 009a1670  234  per-channel loop: arg setup / allshl schedule differs
-009a17d0  34  regalloc: slot copy-construct; `&mList` lands in esi (retail edi) and the memcpy tail loads begin before end whereas retail loads end, begin, dest, so the final store is `[esi+4]` not `[edi+4]`. The Allocate call + memcpy + mpEnd update are otherwise exact (55 insns both). c2force forces lst=edi and bytes=esi, but `reg dest eax` and `reg t221 ebx` are refused (interference), leaving the forced build 10 bytes off. Tried byte-pointer locals, reference/pointer dest and memcpy-return forms.
 009a1960  178  slot range destroy: strength-reduced induction var in original
 009a1b00  171  slot range destroy (__stdcall, ret 8): strength-reduced induction var in original; difftest WEAK after fixing calling convention (original is __stdcall, ours was cdecl)
 009a1c60  272  per-key variant lists: entry pointer induction var and spill layout; difftest PASS with --ignore-abi (the checker's "ecx read at entry" is the lea ecx,[ecx] alignment nop at 009a1c7d; declaration is right): 375 valid / 1000 inputs, 73.7% coverage; equiv still UNSUPPORTED (ecx false positive from alignment nop; not fixable by declaration)

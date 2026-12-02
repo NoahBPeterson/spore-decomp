@@ -180,6 +180,17 @@ void Ed::F410()
 }
 
 // ============================================================ 0x00edf4c0
+// Local static stand-in for 0x00edf2c0 (static helper taking p14 in EDI, (w, flag) on stack).
+static __declspec(noinline) void __cdecl f00edf2c0_edi(int p14, int p1, int p2)
+{
+    volatile int* vp1 = &p1;
+    volatile int* vp2 = &p2;
+    for (unsigned i = 0; i < 2; ++i) {
+        f00edf2c0(*vp1, *vp2);
+        f00edf2c0(p14, p14 + (int)i);
+    }
+}
+
 // @ 0x00edf4c0
 void Ed::F4C0()
 {
@@ -188,12 +199,10 @@ void Ed::F4C0()
     if (p14 == 0)
         return;
     int w = *(int*)(t + 0x18);
-    f00edf2c0(w, 1);
+    f00edf2c0_edi(p14, w, 1);
     SPUIHelpers_RemoveWindowCallback((void*)w, (void*)&f00edf370);
-    if (p14 != 0)
-        VC0((void*)(p14 + 0x24), 8);
-    if (p14 != 0)
-        VC0((void*)p14, 8);
+    VC0((void*)(*(int*)(t + 0x14) + 0x24), 8);
+    VC0((void*)(*(int*)(t + 0x14)), 8);
     *(int*)(t + 0x14) = 0;
 }
 

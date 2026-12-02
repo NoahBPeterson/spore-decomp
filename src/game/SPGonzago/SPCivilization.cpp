@@ -1045,8 +1045,9 @@ int cCivilization::FUN_00bf0d10(cNounEntity* v)
     cNounEntity** end = mVehiclesEnd;
     int count = 0;
     while (it != end) {
-        int x = Slot08(&v->mSpatial120);
-        if ((*it)->FUN_00c9fee0() == x) ++count;
+        cNounEntity* veh = *it;
+        volatile int x = Slot08(&v->mSpatial120);
+        if (veh->FUN_00c9fee0() == x) ++count;
         ++it;
     }
     return count;

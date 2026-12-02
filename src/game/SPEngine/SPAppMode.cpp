@@ -695,17 +695,23 @@ void SP::cApp::InsertAppMode(cAppModeInfo* position, const cAppModeInfo& value)
 // @ 0x007d8ff0
 bool SP::cApp::RemoveAppMode(unsigned id)
 {
+    int i = 0;
     int n = AppModeCount();
-    for (int i = 0; i < n; ++i) {
-        if (mAppModesBegin[i].mID == id) {
-            mAppModesBegin[i].mpMode->OnShutdown();
-            cAppModeInfo* remove = mAppModesBegin + i;
-            if (remove + 1 < mAppModesEnd)
-                cAppModeInfoAssignRange(remove + 1, mAppModesEnd, remove);
-            mAppModesEnd = mAppModesEnd - 1;
-            ModeInfoDestroy(mAppModesEnd);
-            return true;
-        }
+    if (n > 0) {
+        _ReadWriteBarrier();
+        do {
+            if (mAppModesBegin[i].mID == id) {
+                int off = i * (int)sizeof(cAppModeInfo);
+                IAppMode* mode = reinterpret_cast<cAppModeInfo*>(reinterpret_cast<char*>(mAppModesBegin) + off)->mpMode;
+                mode->OnShutdown();
+                cAppModeInfo* remove = reinterpret_cast<cAppModeInfo*>(reinterpret_cast<char*>(mAppModesBegin) + off);
+                if (remove + 1 < mAppModesEnd)
+                    cAppModeInfoAssignRange(remove + 1, mAppModesEnd, remove);
+                mAppModesEnd = mAppModesEnd - 1;
+                ModeInfoDestroy(mAppModesEnd);
+                return true;
+            }
+        } while (++i < n);
     }
     return false;
 }

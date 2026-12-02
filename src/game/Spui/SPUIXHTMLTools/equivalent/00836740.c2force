@@ -1,0 +1,4 @@
+# 0x00836740: c2's choices that make cl 15.00 build retail's bytes from SPUIXHTMLTools.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?FindByExt@ResFinder@@QAEIPA_W@Z 5 2 < 1
+order ?FindByExt@ResFinder@@QAEIPA_W@Z 4 14 < 15 < 13

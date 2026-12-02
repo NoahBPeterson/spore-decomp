@@ -59,3 +59,5 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?CopyRec7@@YAPAURec7@@PAU1@00@Z  00a78e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?RandomSymmetric@@YANM@Z  00a78f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ReadState@@YA_NPAUState@@PBUKeyList@@@Z  00a79660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?UnpackColor@cMapInfo@Swarm@EA@@QAE?AUVec4@23@HI@Z  00a754f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?MapInfo_DefaultRect44@@YGXPAM@Z  00a77bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

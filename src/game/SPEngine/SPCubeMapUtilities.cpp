@@ -29,10 +29,12 @@ int* __cdecl SP_CoordToIndex(int* out, int n, float* c)
 // @ 0x00684c50
 int __cdecl IndexToCoord_684c50(float* out, int n, int* c)
 {
+    float* __restrict o = out;
+    int* __restrict p = c;
     float inv = 1.0f / (float)n;
-    out[0] = ((float)c[0] + 0.5f) * inv;
-    out[2] = ((float*)c)[2];
-    out[1] = ((float)c[1] + 0.5f) * inv;
+    o[0] = ((float)p[0] + 0.5f) * inv;
+    ((int*)o)[2] = p[2];
+    o[1] = ((float)p[1] + 0.5f) * inv;
     return (int)out;
 }
 

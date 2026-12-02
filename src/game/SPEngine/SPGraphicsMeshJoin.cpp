@@ -1680,16 +1680,37 @@ void ChartHash::InsertI(int* out, int* key)
     out[1] = (int)slot;
 }
 
-// @ 0x00721d80
-void* __cdecl CopyChart68(void* dst, void* src)
-{
-    unsigned char* d = (unsigned char*)dst;
-    unsigned char* s = (unsigned char*)src;
-    for (int i = 0; i < 0x50; i += 4)
-        *(int*)(d + i) = *(int*)(s + i);
-    return dst;
-}
+struct CopyTag68 {};
+void __cdecl UninitCopy8_68(void** outEnd, const void* first, const void* last, void* dest, CopyTag68 tag);
 
+struct Vec8Copy68 : Vec8Buf {
+    void CopyFrom(const Vec8Copy68& o) {
+        Alloc((int)(o.mpEnd - o.mpBegin) >> 3, &o.mAllocator);
+        CopyTag68 tag;
+        void* outEnd;
+        UninitCopy8_68(&outEnd, o.mpBegin, o.mpEnd, mpBegin, tag);
+        mpEnd = (char*)outEnd;
+    }
+};
+
+struct Chart68Copy {
+    int i0;
+    float f04, f08, f0c, f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34;
+    int i38, i3c, i40, i44, i48, i4c;
+    Vec8Copy68 v50;
+    Chart68Copy* CopyChart68(const Chart68Copy& o);
+};
+
+// @ 0x00721d80
+Chart68Copy* Chart68Copy::CopyChart68(const Chart68Copy& o)
+{
+    i0 = o.i0;
+    f04 = o.f04; f08 = o.f08; f0c = o.f0c; f10 = o.f10; f14 = o.f14; f18 = o.f18; f1c = o.f1c;
+    f20 = o.f20; f24 = o.f24; f28 = o.f28; f2c = o.f2c; f30 = o.f30; f34 = o.f34;
+    i38 = o.i38; i3c = o.i3c; i40 = o.i40; i44 = o.i44; i48 = o.i48; i4c = o.i4c;
+    v50.CopyFrom(o.v50);
+    return this;
+}
 // @ 0x00722010
 void __cdecl InitChartHash(ChartHash* this_)
 {

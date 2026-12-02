@@ -148,17 +148,29 @@ void __stdcall ReleaseBuckets(Node** buckets, unsigned int count)
     }
 }
 
+static __forceinline void AssignSmartPtr_cb01e0(SmartPtr& sp, RefCounted* p)
+{
+    if (p != sp.mPtr) {
+        RefCounted* old = sp.mPtr;
+        if (p) p->AddRef();
+        sp.mPtr = p;
+        if (old) old->Release();
+    }
+}
+
 // @ 0x00cb01e0
 void CopyBoneSet(const cOrientation* src, BoneSet* dst)
 {
     for (int i = 0; i < 8; ++i) {
-        dst->mOrients[i] = src[i];
-        dst->mOrients[i].mAngle = src[i].mAngle;
-        dst->mOrients[i].mAxis = src[i].mAxis;
-        if (src[i].mFlags)
-            dst->mPtrs[i] = src[i].mTarget;
+        const cOrientation& s = src[i];
+        cOrientation& d = dst->mOrients[i];
+        d = s;
+        d.mAngle = s.mAngle;
+        d.mAxis = s.mAxis;
+        if (s.mFlags)
+            AssignSmartPtr_cb01e0(dst->mPtrs[i], s.mTarget);
         else
-            dst->mPtrs[i] = 0;
+            AssignSmartPtr_cb01e0(dst->mPtrs[i], 0);
     }
 }
 

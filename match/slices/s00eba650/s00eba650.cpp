@@ -62,35 +62,45 @@ static __forceinline Viewer* get_viewer(AppObj* app)
 // in `dir` and is copied into `d`, which is the array handed to the query and the
 // source of `len`; `dir` then receives the normalised direction handed to the query
 // as its direction argument.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+struct Vec3M {
+    float x, y, z;
+    Vec3M() {}
+    Vec3M(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vec3M(const Vec3M& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3M& operator=(const Vec3M& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+struct Vec3Pair { Vec3M dir; Vec3M d; };
+
 // @ 0x00eba650
 bool __cdecl advance_test(const Vec3* a, const Vec3* b)
 {
-    Vec3 d;
-    Vec3 dir;
-    dir.x = b->x - a->x;
-    dir.y = b->y - a->y;
-    dir.z = b->z - a->z;
-    d.x = dir.x;
-    d.y = dir.y;
-    d.z = dir.z;
+    Vec3Pair v;
+    v.d.x = b->x - a->x;
+    v.d.y = b->y - a->y;
+    float inv = 1.0f;
+    v.d.z = b->z - a->z;
+    v.dir = v.d;
 
-    float len = sqrtf(d.x * d.x + (d.y * d.y + d.z * d.z));
+    float len = sqrtf(v.d.x * v.d.x + (v.d.y * v.d.y + v.d.z * v.d.z));
     if (len < 1.5258789e-05f)
         return false;
 
-    float inv = 1.0f / len;
-    dir.x = d.x * inv;
-    dir.y = d.y * inv;
-    dir.z = d.z * inv;
+    inv /= len;
+    v.dir = Vec3M(v.d.x * inv, v.d.y * inv, v.d.z * inv);
 
-    ray_query(&d.x, &a->x, &dir.x)->resolve();
+    ray_query(&v.d.x, &a->x, &v.dir.x)->resolve();
 
-    if (d.x * d.x + (d.y * d.y + d.z * d.z) < 1.5258789e-05f)
+    float fy = v.d.y;
+    _ReadWriteBarrier();
+    if (v.d.x * v.d.x + (fy * fy + v.d.z * v.d.z) < 1.5258789e-05f)
         return false;
 
-    float e0 = d.x - a->x;
-    float e1 = d.y - a->y;
-    float e2 = d.z - a->z;
+    float e0 = v.d.x - a->x;
+    float e1 = v.d.y - a->y;
+    float e2 = v.d.z - a->z;
     if (sqrtf(e0 * e0 + (e1 * e1 + e2 * e2)) < len)
         return true;
     return false;

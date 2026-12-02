@@ -41,3 +41,6 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009d0b10@HostG@@QAEXXZ  009d0b10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?PushHeapIdx@@YAXPAUS_pushheap@@HHU1@ULessIdx_pushheap@@@Z  009d9d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?PushHeapWord@@YAXPAUS_pushheap@@HHU1@ULessWord_pushheap@@@Z  009d9e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009daef0@@YAXPAUElem@@0HUCompare@@@Z  009daef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009dafd0@@YAXPAUElem@@0HUCompare@@@Z  009dafd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Total@Track@@QAEMXZ  009dbd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

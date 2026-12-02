@@ -668,11 +668,11 @@ CitySummary* __fastcall FUN_00ff3360(CitySummary* ecx_this, void* edx, cCity* pC
 // @ 0x00ff3440
 CitySummary* __fastcall FUN_00ff3440(CitySummary* ecx_this)
 {
-    __m128 z = _mm_setzero_ps();
-    ecx_this->mId = -1;
-    ecx_this->mOwner = 0x53dbcf2;
-    _mm_store_ss((float*)&ecx_this->mRadius, z);
-    ecx_this->mEntries = 0;
+    *(volatile int*)&ecx_this->mId = -1;
+    *(volatile u32*)&ecx_this->mOwner = 0x53dbcf2;
+    *(volatile float*)&ecx_this->mRadius = 0.0f;
+    _ReadWriteBarrier();
+    *(Vector3* volatile*)&ecx_this->mEntries = 0;
     ecx_this->mEntriesEnd = 0;
     ecx_this->mEntriesCap = 0;
     ecx_this->mTallyA = 0;
@@ -680,6 +680,7 @@ CitySummary* __fastcall FUN_00ff3440(CitySummary* ecx_this)
     ecx_this->mV28.mBegin = 0;
     ecx_this->mV28.mEnd = 0;
     ecx_this->mV28.mCap = 0;
+    _ReadWriteBarrier();
     ecx_this->mV3C.mBegin = 0;
     ecx_this->mV3C.mEnd = 0;
     ecx_this->mV3C.mCap = 0;

@@ -1538,14 +1538,35 @@ void UpdateModelSlotEntry(int modelPtr, int slotValue, int keyValue)
     }
 }
 
+#pragma warning(push)
+#pragma warning(disable : 4291)
+struct Variant3DBoundingBoxPlaceTag {};
+inline void* operator new(unsigned int, void* p, Variant3DBoundingBoxPlaceTag) { return p; }
+
+struct Variant3DBoundingBoxBase {
+    char mOpaque0[0x10];
+    uint16_t mFlags;
+    uint16_t mTypeId;
+    __forceinline Variant3DBoundingBoxBase() {}
+    ~Variant3DBoundingBoxBase();
+    bool Construct(unsigned short type, unsigned short flags, const void* src, unsigned int width, unsigned int isAtomic); // 0x0093dd80
+};
+
+struct Variant3DBoundingBoxImpl : Variant3DBoundingBoxBase {
+    __forceinline Variant3DBoundingBoxImpl(int data) {
+        mTypeId = 0x39;
+        mFlags = 2;
+        Construct(0x39, 0, (const void*)data, 0x18, 1);
+    }
+};
+
 // @ 0x00754250
 Variant3D* Variant3D::InitBoundingBox(int data)
 {
-    mFlags = 2;
-    mTypeId = 0x39;
-    VariantSet(this, 0x39, 0, (const void*)data, 0x18, 1);
-    return this;
+    __assume(this != 0);
+    return (Variant3D*)new (this, Variant3DBoundingBoxPlaceTag()) Variant3DBoundingBoxImpl(data);
 }
+#pragma warning(pop)
 
 // @ 0x007542b0
 bool BuildPartModelJob(void* out, void* res)

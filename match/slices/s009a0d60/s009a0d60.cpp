@@ -653,6 +653,11 @@ void Vec8b::resize(uint n) {
 // ===========================================================================
 // @ 0x009a17d0  slot copy-construct
 // ===========================================================================
+static inline int* CopyInts_009a17d0(const int* first, const int* last, int* result) {
+  int bytes = (int)((const char*)last - (const char*)first);
+  return (int*)memcpy(result, first, (uint)bytes) + (last - first);
+}
+
 SlotObj* SlotObj::CopyConstruct(const SlotObj* o) {
   mState = o->mState;
   mBlock = o->mBlock;
@@ -661,10 +666,7 @@ SlotObj* SlotObj::CopyConstruct(const SlotObj* o) {
   mV4 = o->mV4; mV5 = o->mV5; mV6 = o->mV6;
   FVec* lst = &mList;
   lst->Allocate((uint)(o->mList.mpEnd - o->mList.mpBegin), &o->mList.mAlloc);
-  int* dest = lst->mpBegin;
-  int bytes = (int)o->mList.mpEnd - (int)o->mList.mpBegin;
-  int* d = (int*)memcpy(dest, o->mList.mpBegin, (uint)bytes);
-  lst->mpEnd = d + (bytes >> 2);
+  lst->mpEnd = CopyInts_009a17d0(o->mList.mpBegin, o->mList.mpEnd, lst->mpBegin);
   return this;
 }
 

@@ -45,7 +45,7 @@ public:
     void  FUN_00bbd0a0(int delta);                         // 0xbbd0a0
     int*  FUN_00bbd0e0(int* node, int param_3, int** param_4);  // 0xbbd0e0
 };
-template<class T> const T& MinT(const T& a, const T& b) { return a <= b ? a : b; }
+template<class T> const T& MinT(const T& a, const T& b) { return b < a ? b : a; }
 extern "C" void* __cdecl FUN_00b3d350();                       // SP::PlanetModel
 // ---- items of slice s00bbca30 end
 
@@ -54,7 +54,6 @@ void TObj::FUN_00bbd0a0(int delta)
 {
     FUN_00b3d350();
     int cap = 2000;
-    int& m = *(int*)((char*)this + 0x64);
-    m = m + delta;
-    m = MinT(m, cap);
+    *(int*)((char*)this + 0x64) += delta;
+    *(int*)((char*)this + 0x64) = MinT(*(int*)((char*)this + 0x64), cap);
 }

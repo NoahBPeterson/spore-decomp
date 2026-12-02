@@ -107,3 +107,6 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daded0@SP@@YA_NPAVcSPCreatureBase_s00da_dce0@1@HHHHPAIH@Z  00daded0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da9220@@YA_NHPAXPADHH@Z  00da9220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?AWARENESS_GREET_Activate@SP@@YA_NPAVcSPCreatureBase_s00da_dce0@1@HHHHPAUGreetBlock@1@H@Z  00daddd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da9f40@@YAMPAHIII@Z  00da9f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ??0Table_00db7fc0@@QAE@ABU0@@Z  00db7fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da9900@@YAMPAX@Z  00da9900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,3 +1,5 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s007ce500/s007ce500.cpp  ?SP_InitAppEffects@@YAXXZ  007cec80  /O2 /MD /Gy /EHsc /TP /arch:SSE2
 slices/s007ce500/s007ce500.cpp  ??0VecHolder@@QAE@XZ  007cef40  /O2 /MD /Gy /EHsc /TP /arch:SSE2
+slices/s007ce500/s007ce500.cpp  ??1DerivedPaint@@UAE@XZ  007ced20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS-
+slices/s007ce500/s007ce500.cpp  ?DestructRange_7cede0@@YAPAXPAUPropPair@@0PAD@Z  007cede0  /O2 /MD /Gy /EHsc /TP /arch:SSE2

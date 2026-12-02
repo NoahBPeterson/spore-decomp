@@ -746,17 +746,21 @@ bool cEventModifier_s00a3_8e40::AddPrimitive(uint32_t idx, cEventModifierPrimiti
 }
 }}  // namespace SP::Audio
 
-// @ 0x00a392d0
 namespace SP { namespace Audio {
+static inline cEventModifierPrimitive_s00a3_8e40*& PrimAt_a392d0(PrimVector& v, uint32_t i)
+{
+    return v.mpBegin[i];
+}
+// @ 0x00a392d0
 bool cEventModifier_s00a3_8e40::RemovePrimitive(uint32_t idx)
 {
-    if (idx >= 6) return false;
-    if (mEventModifiers.mpBegin[idx]) {
-        mEventModifiers.mpBegin[idx]->Shutdown();
-        mEventModifiers.mpBegin[idx] = 0;
-        return true;
-    }
-    return false;
+    if (idx >= 6)
+        return false;
+    if (!PrimAt_a392d0(mEventModifiers, idx))
+        return false;
+    PrimAt_a392d0(mEventModifiers, idx)->Shutdown();
+    PrimAt_a392d0(mEventModifiers, idx) = 0;
+    return true;
 }
 }}  // namespace SP::Audio
 

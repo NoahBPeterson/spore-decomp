@@ -177,6 +177,9 @@ template <class CharT> bool MatchPattern(const CharT* pElement, const CharT* pPa
 }
 }}  // namespace EA::Text
 
+extern "C" size_t __cdecl wcslen(const wchar_t*);
+#pragma intrinsic(wcslen)
+
 // @ 0x0093d470
 namespace EA {
 namespace Text {
@@ -188,7 +191,7 @@ bool WildcardMatch(wchar_t const * pString, wchar_t const * pPattern, bool bCase
         wchar_t  pStringLBuffer[384];
         wchar_t* pStringL;
         wchar_t* pStringLAllocated;
-        unsigned int nStringLLength = Strlen(pString);
+        unsigned int nStringLLength = (unsigned int)wcslen(pString);
 
         if (nStringLLength >= (sizeof(pStringLBuffer) / sizeof(pStringLBuffer[0]) - 1)) {
             pStringLAllocated = new ("EATextUtil/StringAllocated/char16[]", 0, 0, 0, 0) wchar_t[nStringLLength + 1];
@@ -203,7 +206,7 @@ bool WildcardMatch(wchar_t const * pString, wchar_t const * pPattern, bool bCase
         wchar_t  pPatternLBuffer[32];
         wchar_t* pPatternL;
         wchar_t* pPatternLAllocated;
-        unsigned int nPatternLLength = Strlen(pPattern);
+        unsigned int nPatternLLength = (unsigned int)wcslen(pPattern);
 
         if (nPatternLLength >= (sizeof(pPatternLBuffer) / sizeof(pPatternLBuffer[0]) - 1)) {
             pPatternLAllocated = new ("EATextUtil/PatternAllocated/char16[]", 0, 0, 0, 0) wchar_t[nPatternLLength + 1];

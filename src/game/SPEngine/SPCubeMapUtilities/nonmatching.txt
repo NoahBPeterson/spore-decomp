@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00684bf0 67 SP::CoordToIndex: complete, equivalence PASS (250 valid inputs, 100.0% coverage). Needs /fp:fast so cl emits the SSE scalar sequence (cvtsi2ss/mulss/cvttss2si) the original uses - without it cl falls back to x87 and an overflowing product converts to 0 instead of INT_MIN (0x80000000); register scheduling still differs.  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-00684c50  42  complete (out-of-slice): IndexToCoord; with /fp:fast it is PASS/400; without it cl contracts to SSE2 and 1-ulp rounding differs  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-  [equiv: PASS with /fp:fast (400 valid, 100%); FAIL (1 ulp) without]
 00684ca0 512 complete (out-of-slice): SP::WrapCubeFace; face-wrap table indexing/logic reconstructed but codegen differs  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: PASS 277 valid, 100% coverage]

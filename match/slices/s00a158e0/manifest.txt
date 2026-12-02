@@ -13,3 +13,4 @@ slices/s00a158e0/s00a158e0.cpp  ??0PlayerNode@@QAE@XZ 00a164d0    /O2 /MD /Gy /E
 slices/s00a158e0/s00a158e0.cpp  ?Queue@QNode@@QAEXHH@Z 00a16520    /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast
 slices/s00a158e0/s00a158e0.cpp  ?RunMeter@@YAHPADPAUMixCtx@@@Z 00a16820    /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast
 slices/s00a158e0/s00a158e0.cpp  ?ConstructPlayerNode@@YAXPAUPlayerNode@@H@Z 00a16870    /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast
+slices/s00a158e0/s00a158e0.cpp  ?Command@SinkImpl@@QAEXHPAH@Z  00a16020  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast

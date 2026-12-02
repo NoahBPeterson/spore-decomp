@@ -6215,9 +6215,137 @@ void SP::cModelWorld_s0074_a290_s0074_a290::FreeTransformedBuffer()
         eastl_dealloc(p);
 }
 
-// @ 0x0074b170
 SlotEntry_s0074_b170::SlotEntry_s0074_b170()
 { w[0] = 0; w[1] = 0; w[2] = 0; w[3] = 0; w[4] = 0; w[5] = 0; w[6] = 0; }
+
+namespace {
+struct PropList_b170 {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct AutoPropList_b170 {
+    PropList_b170* mp;
+    AutoPropList_b170() : mp(0) {}
+    ~AutoPropList_b170() {
+        PropList_b170* p = mp;
+        if (p) {
+            mp = 0;
+            p->Release();
+        }
+    }
+    AutoPropList_b170& operator=(const AutoPropList_b170& o) {
+        if (o.mp != mp) {
+            if (o.mp)
+                o.mp->AddRef();
+            PropList_b170* p = mp;
+            mp = o.mp;
+            if (p)
+                p->Release();
+        }
+        return *this;
+    }
+};
+struct LoadQueueEntry_b170 {
+    void*             mModel;          // +0x00
+    AutoPropList_b170 mPropertyList;   // +0x04
+    uint32_t          mInstanceID;     // +0x08
+    uint32_t          mGroupID;        // +0x0c
+    uint32_t          mFlags;          // +0x10
+    void*             mOnLoadCallback; // +0x14
+    void*             mUserData;       // +0x18
+    LoadQueueEntry_b170()
+        : mModel(0), mPropertyList(), mInstanceID(0), mGroupID(0),
+          mFlags(0), mOnLoadCallback(0), mUserData(0) {}
+};
+struct ModelInst_b170 {
+    virtual ~ModelInst_b170() {}
+    int mnRefCount;                    // +0x04
+};
+struct AutoModelInst_b170 {
+    ModelInst_b170* mp;
+    void Reset() {
+        ModelInst_b170* p = mp;
+        if (p) {
+            mp = 0;
+            int r = p->mnRefCount-- - 1;
+            if (r == 0) {
+                p->mnRefCount = 1;
+                delete p;
+            }
+        }
+    }
+};
+struct AutoJob_b170 {
+    ::cJob* mp;
+    void operator=(::cJob* p) {
+        if (mp != p) {
+            ::cJob* old = mp;
+            mp = p;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct ModelRef_b170 {
+    void*    mpWorld;                  // +0x00
+    uint32_t mFlags;                   // +0x04
+    char     pad08[0x38];              // +0x08
+    int      mnRefCount;               // +0x40
+};
+struct AutoModelRef_b170 {
+    ModelRef_b170* mp;
+    void operator=(ModelRef_b170* p) {
+        if (mp != p) {
+            ModelRef_b170* old = mp;
+            mp = p;
+            if (old) {
+                if (old->mnRefCount > 1) {
+                    --old->mnRefCount;
+                } else {
+                    bool b = ((old->mFlags >> 31) & 1) != 0;
+                    typedef void (__thiscall* DestroyFn)(void*, ModelRef_b170*, bool);
+                    void* pWorld = old->mpWorld;
+                    ((DestroyFn)(*(void***)pWorld)[0x170 / 4])(pWorld, old, b);
+                }
+            }
+        }
+    }
+};
+struct LoadingModel_b170 : public LoadQueueEntry_b170 {
+    bool                mIsActive;     // +0x1c
+    char                pad1d[3];      // +0x1d
+    AutoJob_b170        mModelsJob;    // +0x20
+    AutoJob_b170        mTexturesJob;  // +0x24
+    AutoModelRef_b170   mModelRef;     // +0x28
+    int                 mNextLoad;     // +0x2c
+    AutoJob_b170        mNextModel;    // +0x30
+    AutoModelInst_b170  mResults[6];   // +0x34..+0x48
+    int                 mLODs;         // +0x4c
+};
+}  // namespace
+
+// @ 0x0074b170
+void SP::cModelWorld::cLoadingModel::Cleanup()
+{
+    LoadingModel_b170* self = (LoadingModel_b170*)this;
+    if (!self->mIsActive)
+        return;
+    self->mIsActive = false;
+
+    self->mModelsJob = 0;
+    self->mTexturesJob = 0;
+
+    for (int i = 0; i < 6; ++i) {
+        self->mResults[i].Reset();
+    }
+    self->mNextLoad = 6;
+    self->mNextModel = 0;
+    self->mLODs = 0;
+
+    *(LoadQueueEntry_b170*)self = LoadQueueEntry_b170();
+
+    self->mModelRef = 0;
+}
 
 // @ 0x0074b2b0
 SP::cLoadQueue::~cLoadQueue()
