@@ -1,3 +1,0 @@
-# 0x00a27a40: c2's choices that make cl 15.00 build retail's bytes from AudioSystem.cpp (tools/c2force/c2force.py)
-scratch ?DoInsertValue@Rec24Vector@@QAEXPAURec24@@PBU2@@Z t223 eax
-scratch ?DoInsertValue@Rec24Vector@@QAEXPAURec24@@PBU2@@Z t212 ecx

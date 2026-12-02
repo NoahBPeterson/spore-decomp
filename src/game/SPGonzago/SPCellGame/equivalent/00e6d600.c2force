@@ -1,5 +1,0 @@
-# 0x00e6d600: c2's choices that make cl 15.00 build retail's bytes from SPCellGame.cpp (tools/c2force/c2force.py)
-scratch ?FUN_00e6d600@@YAXXZ t153 edx
-scratch ?FUN_00e6d600@@YAXXZ t159 ecx
-scratch ?FUN_00e6d600@@YAXXZ t142 eax
-order ?FUN_00e6d600@@YAXXZ 0 19 < 18

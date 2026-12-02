@@ -2,6 +2,4 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?RowEnd@SparseMatrix@@QAEXPAUIter@@H@Z  009737a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetCellUsedRange@IWinGrid@@QAE_NPAURect_s0097_3dd0@@@Z  00974510  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?DoNukeSubtree@CellsMatrix@@QAEXPAURBN@UTFWinControls@EA@@@Z  00976450  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Grid.cpp  ?EraseRow@CellsMatrix@@QAEXPAPAURBN@UTFWinControls@EA@@PAU234@@Z  00976770  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?GetMaxUsedColAndRow@SparseMatrix@@QAEHPAH@Z  00973980  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Grid.cpp  ?GetSelection@IWinGrid@@QAE_NPAUCellCoordinates@@PAH@Z  00974400  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

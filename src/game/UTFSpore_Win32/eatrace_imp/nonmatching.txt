@@ -1,6 +1,6 @@
 # va  diff-bytes  reason
 00925100 113 DisplayTraceDialog: complete; original re-reads msg from the stack instead of keeping it in ebp
-00925220 11 TraceHelper::TraceHelper: complete; arg load order (type/level in edx/ecx) and switch table placement
+00925220 11 TraceHelper::TraceHelper: complete; arg load order (type/level in edx/ecx) and switch table placement  [c2force row withdrawn 2026-12-02 (c2scope's return-value review): forcing leaves a value in edx:eax that our source does not return (it returns a 32-bit value); most likely a real return value its callers ignore (no direct retail caller reads it): declare the return type and return the value, then record again]
 00925370 106 hashtable::DoRehash: complete; ebp used for both bucket count and node temp in the original
 009255f0 133 TempTraceHelperMap::ReleaseHelpers: complete; iterator/register allocation differs
 009257e0 34 vector<TraceHelper*>::DoInsertValue: esi/edi swapped (this vs pos) [equiv: WEAK 116 valid inputs, memmove-heavy]

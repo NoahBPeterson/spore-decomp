@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPPropertyList.cpp  ?erase@VariantMap@SP@@QAEIABI@Z  006a2cb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyList.cpp  ?DoInsertValue@PropVector_s0061_3240@eastl@@QAEXPAU?$pair_s0061_3240@IUVariant_s0061_3240@EA@@@2@ABU32@@Z  00613240  /O2 /MD /Gy /TP /GS- /Isrc/game/include

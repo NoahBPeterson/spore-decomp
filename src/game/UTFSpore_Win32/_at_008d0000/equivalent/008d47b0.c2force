@@ -1,4 +1,0 @@
-# 0x008d47b0: c2's choices that make cl 15.00 build retail's bytes from _at_008d0000.cpp (tools/c2force/c2force.py)
-reg ?lookupFlags@SortedTable@@QAEHPAHPAI0@Z this edi
-scratch ?lookupFlags@SortedTable@@QAEHPAHPAI0@Z t235 ecx
-scratch ?lookupFlags@SortedTable@@QAEHPAHPAI0@Z t233 ecx

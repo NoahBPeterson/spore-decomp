@@ -41,3 +41,4 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?SampleAt@GaitTable@@QAEXMMMHHHH@Z  009e4600  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?EntryCopy@@YAPAUGaitKeyEntry@@PAU1@00@Z  009e4260  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ??0GaitKeyData@@QAE@XZ  009e1df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ??1AnimB@@QAE@XZ  009dfc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,4 +1,0 @@
-# 0x00613860: c2's choices that make cl 15.00 build retail's bytes from s00613240.cpp (tools/c2force/c2force.py)
-reg ?contains@cListenerSet@@QAE_NI@Z itEnd edi
-reg ?contains@cListenerSet@@QAE_NI@Z this esi
-scratch ?contains@cListenerSet@@QAE_NI@Z t83 ecx

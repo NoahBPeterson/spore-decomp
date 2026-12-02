@@ -1,3 +1,0 @@
-# 0x007b6010: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsThumbnailManager.cpp (tools/c2force/c2force.py)
-reg ?Run@RtJobA@@QAEXXZ local141 ecx
-reg ?Run@RtJobA@@QAEXXZ v ecx

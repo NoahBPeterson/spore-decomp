@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/eatrace_imp.cpp  ??0TraceHelper_s0092_45b0@Trace@EA@@QAE@IPBDHPBH@Z  00925220  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatrace_imp.cpp  ?DoInsertValue@HelperVec_s0092_5770@Trace@EA@@QAEXPAPAUTraceHelper_s0092_5770@23@PBQAU423@@Z  009257e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -1,5 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Assign@Rec44@@QAEPAU1@PBU1@@Z  009dbfd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Assign@Rec58@@QAEPAU1@PBU1@@Z  009dc050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?reserve@?$Vec_s009d_e8b0@UGaitItem@@@@QAEXH@Z  009df800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ??1AnimB@@QAE@XZ  009dfc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

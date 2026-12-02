@@ -23,3 +23,4 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?Dtor@SPUIMainWin@@QAEXXZ  00813ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?LowerBoundUShort@@YAPAGPAG00@Z  00813c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?AddElem@SPUIMainWin@@QAEXPAUWindowListener@@@Z  00815370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?ShutdownStringFactories@SPUIMainWin@@QAE_NXZ  008138e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
