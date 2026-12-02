@@ -2,7 +2,7 @@
 // Pushes the sphere's terrain/colour/ID arrays and scalars into the property bus at this+0xc
 // (vtable slot 5 = SetProperty(id, Variant*), slot 6 = RemoveProperty(id)).
 #include "types.h"
-#include <xmmintrin.h>
+#include "sse_helpers.h"
 
 struct Variant {
     uint32_t mData[4];
@@ -245,19 +245,10 @@ bool __stdcall HasSomething(int id)
     return FUN_00f32790(id) != 0;
 }
 
-// Clamp lo<=v<=hi with the scalar SSE min/max the retail body uses (maxss then minss).  Taking the
-// bounds by value forces them into stack slots.
-static __forceinline float ClampFloat(float v, float lo, float hi)
-{
-    __m128 t = _mm_load_ss(&v);
-    _mm_store_ss(&v, _mm_min_ss(_mm_max_ss(t, _mm_load_ss(&lo)), _mm_load_ss(&hi)));
-    return v;
-}
-
 // @ 0x00f33580
 void cSphere::SetScale(float value)
 {
-    mD4[0] = ClampFloat(value, 0.0f, 1.0f);
+    mD4[0] = SseClamp(value, 0.0f, 1.0f);
     Update(1);
 }
 
