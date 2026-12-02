@@ -19,7 +19,8 @@ namespace EA { namespace Swarm { class cDescription; class cIBone; class cICompo
 namespace EA {
 namespace Swarm {
 
-// dev size 0x190 -> retail size 0x198 (re-laid from the PDB, unverified in retail)
+// dev size 0x190 -> retail size 0x188 (retail has no mName: the dev-only eastl::string at +0x14 is absent, so
+// mSimTime..mSeed sit 0x10 lower than the dev layout; confirmed by EffectsWorld.cpp and VisualEffect.cpp)
 #pragma pack(push, 8)
 class cVisualEffect : public EA::Swarm::cIVisualEffect /* +0x0 */, public EA::Swarm::cComponentBase /* +0x4 */ {
  public:
@@ -116,43 +117,42 @@ class cVisualEffect : public EA::Swarm::cIVisualEffect /* +0x0 */, public EA::Sw
   cVisualEffect();                                                       // 0x00a83c00
   int RefCount() const;                                                  // dev only
   void SetLODParams(float const *, int);                                 // dev only
-  void ApplyParams();                                                    // dev only
+  void ApplyParams();                                                    // 0x00a828a0
 
  public:  // data (retail offsets)
-  int mRefCount;                                               // 0x010 relaid
-  eastl::basic_string<char,eastl::allocator> mName;            // 0x014 relaid
-  float mSimTime;                                              // 0x024 relaid
-  unsigned __int64 mEffectID;                                  // 0x028 relaid
-  int mDescID;                                                 // 0x030 relaid
-  EA::Swarm::cIVisualEffect::tTransitionType mStartTransition; // 0x034 relaid
-  EA::Swarm::cVisualEffectDescription* mDesc;                  // 0x038 relaid
-  unsigned char mFlags[0x4] /* eastl::bitset<13>: no hand template for eastl::bitset */; // 0x03c relaid
-  rw::math::fpu::Vector3Template<float,0> mWorldPosition;      // 0x040 relaid
-  rw::math::fpu::Vector3Template<float,0> mWorldUp;            // 0x04c relaid
-  int mCurrentLOD;                                             // 0x058 relaid
-  float mCurrentLODLerp;                                       // 0x05c relaid
-  rw::math::fpu::Vector2Template<float,0> mCurrentRange;       // 0x060 relaid
-  float mLODDistanceScale;                                     // 0x068 relaid
-  unsigned int mNotifyMessageID;                               // 0x06c relaid
-  unsigned int mNotifyMessageUserData;                         // 0x070 relaid
-  EA::Swarm::cTransform mRigidTransform;                       // 0x074 relaid
-  EA::Swarm::cTransform mSourceTransform;                      // 0x0ac relaid
-  EA::Swarm::cTransform mCmptRigidTransform;                   // 0x0e4 relaid
-  EA::Swarm::cTransform mCmptSourceTransform;                  // 0x11c relaid
-  eastl::vector<EA::Swarm::cVisualEffect::cComponentRec,eastl::sp_vector_allocator> mComponentRecs; // 0x154 relaid
-  EA::AutoRefCount<EA::Swarm::cIBone> mRigidBone;              // 0x168 (dev 0x164) relaid
-  unsigned int mRigidBoneModCount;                             // 0x16c (dev 0x168) relaid
-  EA::AutoRefCount<EA::Swarm::cIBone> mSourceBone;             // 0x170 (dev 0x16c) relaid
-  unsigned int mSourceBoneModCount;                            // 0x174 (dev 0x170) relaid
-  rw::math::fpu::Vector2Template<float,0> mLODSizeScale;       // 0x178 (dev 0x174) relaid
-  float mSizeScaleLOD;                                         // 0x180 (dev 0x17c) relaid
-  EA::Swarm::cIEffectsWorld* mWorld;                           // 0x184 (dev 0x180) relaid
-  EA::Swarm::cGlobalParams* mGlobalParams;                     // 0x188 (dev 0x184) relaid
-  EA::Swarm::cEffectParams* mParams;                           // 0x18c (dev 0x188) relaid
-  unsigned int mSeed;                                          // 0x190 (dev 0x18c) relaid
+  int mRefCount;                                               // 0x010
+  float mSimTime;                                              // 0x014 (dev 0x024)
+  unsigned __int64 mEffectID;                                  // 0x018 (dev 0x028)
+  int mDescID;                                                 // 0x020 (dev 0x030)
+  EA::Swarm::cIVisualEffect::tTransitionType mStartTransition; // 0x024 (dev 0x034)
+  EA::Swarm::cVisualEffectDescription* mDesc;                  // 0x028 (dev 0x038)
+  unsigned int mFlags /* eastl::bitset<13>: one 32-bit word, read and set as a dword in retail */; // 0x02c (dev 0x03c)
+  rw::math::fpu::Vector3Template<float,0> mWorldPosition;      // 0x030 (dev 0x040)
+  rw::math::fpu::Vector3Template<float,0> mWorldUp;            // 0x03c (dev 0x04c)
+  int mCurrentLOD;                                             // 0x048 (dev 0x058)
+  float mCurrentLODLerp;                                       // 0x04c (dev 0x05c)
+  rw::math::fpu::Vector2Template<float,0> mCurrentRange;       // 0x050 (dev 0x060)
+  float mLODDistanceScale;                                     // 0x058 (dev 0x068)
+  unsigned int mNotifyMessageID;                               // 0x05c (dev 0x06c)
+  unsigned int mNotifyMessageUserData;                         // 0x060 (dev 0x070)
+  EA::Swarm::cTransform mRigidTransform;                       // 0x064 (dev 0x074)
+  EA::Swarm::cTransform mSourceTransform;                      // 0x09c (dev 0x0ac)
+  EA::Swarm::cTransform mCmptRigidTransform;                   // 0x0d4 (dev 0x0e4)
+  EA::Swarm::cTransform mCmptSourceTransform;                  // 0x10c (dev 0x11c)
+  eastl::vector<EA::Swarm::cVisualEffect::cComponentRec,eastl::sp_vector_allocator> mComponentRecs; // 0x144 (dev 0x154)
+  EA::AutoRefCount<EA::Swarm::cIBone> mRigidBone;              // 0x158 (dev 0x164)
+  unsigned int mRigidBoneModCount;                             // 0x15c (dev 0x168)
+  EA::AutoRefCount<EA::Swarm::cIBone> mSourceBone;             // 0x160 (dev 0x16c)
+  unsigned int mSourceBoneModCount;                            // 0x164 (dev 0x170)
+  rw::math::fpu::Vector2Template<float,0> mLODSizeScale;       // 0x168 (dev 0x174)
+  float mSizeScaleLOD;                                         // 0x170 (dev 0x17c)
+  EA::Swarm::cIEffectsWorld* mWorld;                           // 0x174 (dev 0x180)
+  EA::Swarm::cGlobalParams* mGlobalParams;                     // 0x178 (dev 0x184)
+  EA::Swarm::cEffectParams* mParams;                           // 0x17c (dev 0x188)
+  unsigned int mSeed;                                          // 0x180 (dev 0x18c)
 };
 #pragma pack(pop)
-// sizeof(cVisualEffect) expected 0x198 (unverified)
+typedef char cVisualEffect_size_check[(sizeof(cVisualEffect) == 0x188) ? 1 : -1];
 
 }  // namespace Swarm
 }  // namespace EA
