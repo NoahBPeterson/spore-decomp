@@ -5,12 +5,13 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 
-namespace EA { namespace Swarm { class cIBone; struct cTransform; } }
+namespace EA { namespace COM { class IUnknown32; } }
+namespace EA { namespace Swarm { class cDescription; class cIEffectsManager; class cIEffectsWorld; struct cComponentStats; struct cEffectParams; struct cTransform; } }
 
 namespace EA {
 namespace Swarm {
 
-// dev size 0x4 -> retail size 0x4 (re-laid from the PDB, unverified in retail)
+// dev size 0x4 -> retail size 0x4 (15-slot cIComponent vtable confirmed by cVisualEffect 0x01457e14)
 #pragma pack(push, 4)
 class cIComponent {
  public:
@@ -19,22 +20,22 @@ class cIComponent {
     kParamInternalLODScale = 257,
     kMaxInternalParams = 258,
   };
-  // vtable retail address unknown ((retail vtable not located)): 15 retail slots, 15 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual void Start(int /* EA::Swarm::cIVisualEffect::tTransitionType */);        // slot 2, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual void Stop(int /* EA::Swarm::cIVisualEffect::tTransitionType */);         // slot 3, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual bool IsRunning() const;                                        // slot 4, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual void SetRigidTransform(EA::Swarm::cTransform const &);         // slot 5, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual void SetSourceTransform(EA::Swarm::cTransform const &);        // slot 6, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual void GetRigidTransform(EA::Swarm::cTransform *) const;         // slot 7, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual void GetSourceTransform(EA::Swarm::cTransform *) const;        // slot 8, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual void SetBone(EA::Swarm::cIBone *, int /* EA::Swarm::cIVisualEffect::tBoneType */); // slot 9, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual EA::Swarm::cIBone * GetBone(int /* EA::Swarm::cIVisualEffect::tBoneType */); // slot 10, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual void SetIsPaused(bool);                                        // slot 11, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual void SetIsHidden(bool);                                        // slot 12, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual bool GetIsPaused() const;                                      // slot 13, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
-  virtual bool GetIsHidden() const;                                      // slot 14, (no retail slot), pure (name from EA::Swarm::cVisualEffect)
+  // vtable 0x01457e14 (cVisualEffect {for `EA::Swarm::cIComponent'}): 15 retail slots, 15 dev slots
+  virtual void Init(EA::Swarm::cIEffectsWorld *, EA::Swarm::cIEffectsManager *, EA::Swarm::cEffectParams *); // slot 0
+  virtual void Shutdown();                                               // slot 1
+  virtual void Start(int /* EA::Swarm::cIVisualEffect::tTransitionType */); // slot 2
+  virtual void Stop(int /* EA::Swarm::cIVisualEffect::tTransitionType */);  // slot 3
+  virtual bool IsRunning() const;                                        // slot 4
+  virtual void ApplyEffect(float, float, EA::Swarm::cComponentStats *);  // slot 5
+  virtual void SetTransforms(EA::Swarm::cTransform const &, EA::Swarm::cTransform const &); // slot 6
+  virtual bool SetFloatParams(int /* EA::Swarm::cIVisualEffect::tFloatParamType */, float const *, int); // slot 7
+  virtual bool SetIntParams(int /* EA::Swarm::cIVisualEffect::tIntParamType */, int const *, int); // slot 8
+  virtual bool SetUnknownParam(int /* EA::Swarm::cIVisualEffect::tUnknownParamType */, EA::COM::IUnknown32 *); // slot 9
+  virtual void SetIsVisible(bool);                                       // slot 10
+  virtual void SetChainEffect(EA::Swarm::cIComponent *);                 // slot 11
+  virtual void SwitchDescription(EA::Swarm::cDescription *);             // slot 12
+  virtual int AddRef();                                                  // slot 13
+  virtual int Release();                                                 // slot 14
 
   cIComponent();                                                         // dev only
   bool SetFloatParamsInternal(EA::Swarm::cIComponent::tInternalParamType, float const *, int); // dev only

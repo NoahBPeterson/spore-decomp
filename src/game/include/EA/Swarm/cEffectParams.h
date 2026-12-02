@@ -12,7 +12,7 @@
 namespace EA {
 namespace Swarm {
 
-// dev size 0xcc -> retail size 0xd4 (re-laid from the PDB, unverified in retail)
+// dev size 0xcc -> retail size 0xd8 (retail has mIntParams[10], confirmed by VisualEffect.cpp / EffectsWorld.cpp)
 #pragma pack(push, 4)
 struct cEffectParams {
  public:
@@ -37,14 +37,14 @@ struct cEffectParams {
   cEffectParams(EA::Swarm::cEffectParams const &);                       // dev only
 
  public:  // data (retail offsets)
-  EA::Swarm::cEffectParams::cParamRec mFloatParams[25];        // 0x000 relaid
-  eastl::vector<float,eastl::sp_vector_allocator> mFloatParamStorage; // 0x064 relaid
-  EA::Swarm::cEffectParams::cParamRec mIntParams[9];           // 0x078 (dev 0x074) relaid
-  eastl::vector<int,eastl::sp_vector_allocator> mIntParamStorage; // 0x09c (dev 0x098) relaid
-  EA::AutoRefCount<EA::COM::IUnknown32> mUnknownParams[9];     // 0x0b0 (dev 0x0a8) relaid
+  EA::Swarm::cEffectParams::cParamRec mFloatParams[25];        // 0x000
+  eastl::vector<float,eastl::sp_vector_allocator> mFloatParamStorage; // 0x064
+  EA::Swarm::cEffectParams::cParamRec mIntParams[10];          // 0x078 (dev had 9)
+  eastl::vector<int,eastl::sp_vector_allocator> mIntParamStorage; // 0x0a0 (dev 0x098)
+  EA::AutoRefCount<EA::COM::IUnknown32> mUnknownParams[9];     // 0x0b4 (dev 0x0a8)
 };
 #pragma pack(pop)
-// sizeof(cEffectParams) expected 0xd4 (unverified)
+typedef char cEffectParams_size_check[(sizeof(cEffectParams) == 0xd8) ? 1 : -1];
 
 }  // namespace Swarm
 }  // namespace EA
