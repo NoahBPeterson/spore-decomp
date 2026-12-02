@@ -1,33 +1,33 @@
 # source  symbol  va  flags
-../src/game/SPCreatureAnim/creature_spore.cpp  ?RefreshWorldState@creature_mesh_instance_data@@QAEXXZ  009c8900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c90d0@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c90d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c9130@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c9130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c9170@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c9170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c9200@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c9200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c9230@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c9230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c9260@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c9260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c92e0@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c92e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c9340@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c9340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c93c0@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c93c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c9460@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c9460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c94c0@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c94c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c95e0@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c95e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009c9650@cEffectBlockCommand@@QAEXPAVcArguments_s009c_8a90@ArgScript@EA@@@Z  009c9650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Clear@creature_effect_s009c_8a90@nSPCreatureAnim@@QAEX_N@Z  009c96b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ??1creature_effect_s009c_8a90@nSPCreatureAnim@@QAE@XZ  009c9870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?OnRegister@cBlockBlockCommand_s009c_a4b0@?A0xe9673dc5@@QAEXPAUcIParser_s009c_a4b0@ArgScript@EA@@PAUcState_s009c_a4b0@45@@Z  009ca4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Init@creature_effect_s009c_a4b0@nSPCreatureAnim@@QAEXPAUcIVisualEffect@2@KK@Z  009caa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Init@creature_effect_s009c_a4b0@nSPCreatureAnim@@QAEXKKK@Z  009caa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ??0creature_effect_s009c_a4b0@nSPCreatureAnim@@QAE@XZ  009caac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?LookupEffect@creature_instance_data_full@nSPCreatureAnim@@QAEPAHK@Z  009cab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?FUN_009cabb0@@YAXPAUcreature_effect_s009c_a4b0@nSPCreatureAnim@@@Z  009cabb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ??4creature_effect_s009c_a4b0@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009cabd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?RemoveEffect@creature_instance_data_s009c_b3f0@nSPCreatureAnim@@QAEXPAUcreature_effect_s009c_b3f0@2@@Z  009cb460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?resize@effect_item_vec@nSPCreatureAnim@@QAEXK@Z  009cb8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cNumBlocksCommand@?A0xe9673dc5@@UAEXAAUcArguments@2@@Z  009cb9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cParentIndexCommand@nSPCreatureAnim@@UAEXAAUcArguments_s009c_cfe0@2@@Z  009ccfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cBlockBlockCommand_s009c_cfe0@nSPCreatureAnim@@UAEXAAUcArguments_s009c_cfe0@2@@Z  009cd040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Elem28ConstructRange@@YAXPAUElem28@@0PBU1@@Z  009c8970  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?SetWorldState@creature_mesh_instance_data@@QAEXXZ  009c8890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Elem28CopyFwd@@YAPAUElem28@@PAU1@00@Z  009c8510  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?Dispose@creature_mesh_instance_data@@QAEXXZ  009c8460  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?StopAll@CreatureEffect@nSPCreatureAnim@@QAEXXZ  009c8900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteName@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c90d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteVersion@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c9130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteJointPosition@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c9170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteLeftHanded@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c9200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteCal3DBoneName@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c9230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteCal3DOrigin@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c9260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecutePosition@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c92e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteEffectsOrigin@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c9340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteOrientation@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c93c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteBBoxMin@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c9460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteBBoxMax@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c94c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteCap@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c95e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?ExecuteDeform@BlockFieldCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009c9650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?Clear@CreatureEffect@nSPCreatureAnim@@QAEX_N@Z  009c96b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ??1CreatureEffect@nSPCreatureAnim@@QAE@XZ  009c9870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?OnRegister@cBlockBlockCommand@?A0x626422d7@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  009ca4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?Init@CreatureEffect@nSPCreatureAnim@@QAEXPAVcIVisualEffect@Swarm@EA@@KK@Z  009caa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?Init@CreatureEffect@nSPCreatureAnim@@QAEXKKK@Z  009caa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ??0CreatureEffect@nSPCreatureAnim@@QAE@XZ  009caac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?LookupEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAEPAUCreatureEffect@2@K@Z  009cab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?DeleteCreatureEffect@@YAXPAUCreatureEffect@nSPCreatureAnim@@@Z  009cabb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ??4CreatureEffect@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009cabd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?RemoveEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAEXPAUCreatureEffect@2@@Z  009cb460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?resize@WiggleStaticVec@nSPCreatureAnim@@QAEXK@Z  009cb8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cNumBlocksCommand@?A0x626422d7@@UAEXAAVcArguments@ArgScript@EA@@@Z  009cb9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cParentIndexCommand@nSPCreatureAnim@@UAEXAAVcArguments@ArgScript@EA@@@Z  009ccfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cBlockBlockCommand@nSPCreatureAnim@@UAEXAAVcArguments@ArgScript@EA@@@Z  009cd040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?Elem28ConstructRange@@YAXPAUElem28@nSPCreatureAnim@@0PBU12@@Z  009c8970  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?KillEffect@CreatureEffect@nSPCreatureAnim@@QAEXXZ  009c8890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?Elem28CopyFwd@@YAPAUElem28@nSPCreatureAnim@@PAU12@00@Z  009c8510  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?KillSound@CreatureEffect@nSPCreatureAnim@@QAEXXZ  009c8460  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

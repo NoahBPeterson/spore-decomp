@@ -1,32 +1,140 @@
 // src/game/Swarm/ParticlesDescription.cpp -- migrated from slice(s) s00aa3a30, s00aa2f00, s00aa5940, s00a9a630, s00a99640, s00a987c0, s00aa7470, s00aa4a10 by tools/migrate/rewrite.py
-// Object file: Swarm/ParticlesDescription.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
+// Object file: Swarm/ParticlesDescription.obj.  Types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cIParser.h"
+#include "EA/ArgScript/cState.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include <intrin.h>
 #include <string.h>
 #include <math.h>
-#include "EA/ArgScript/cIParser.h"
 #include <xmmintrin.h>
-#include "EA/ArgScript/cState.h"
 
-// slice s00aa5940's own sqrtf (the slice defines `static inline float sqrtf(float)`, which clashes with
-// <math.h>'s C declaration; the one call in 0x00aa5de0 is renamed to this by a manual edit)
-static inline float sqrtf_s00aa_5940(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
+static inline float FastSqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
 
-// ---- local stubs of slice s00aa2f00 (added by hand: the slice writes `namespace EA` and `{` on separate
-// lines, which rewrite.py's preamble parser reads as one item named after its first struct, so the stubs
-// the verbatim functions need were pruned; see work/migrate/report_s00aa2f00_ParticlesDescription.md)
-extern "C" void operator_delete__(void* p);             // 0x00f47380, the slices' global operator delete declaration
+extern "C" void operator_delete__(void* p);             // 0x00f47380, global operator delete
+extern "C" void __cdecl operator_delete_arr(void* p);   // 0x00f47380, global operator delete[]
+
+void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
+                   const char* file, int line);         // 0x00f473a0
+
+static inline uint8_t ClampUnitFloatToByte(float value)
+{
+    float clamped = value < 0.0f ? 0.0f : value;
+    clamped *= 255.0f;
+    if (clamped > 255.0f)
+        clamped = 255.0f;
+    return static_cast<uint8_t>(static_cast<int>(clamped + 0.5f));
+}
+
+// Retail EA::ArgScript::cIParser has a +1 slot shift from StartBlock (+0x8c) onward relative
+// to the dev header EA/ArgScript/cIParser.h; this interface matches the retail vtable layout.
+namespace EA {
+namespace ArgScript {
+
+class cBlockCommandBase;
+
+struct cArgScriptParser {
+    virtual void Slot00();
+    virtual void Slot01();
+    virtual void Slot02();
+    virtual void Slot03();
+    virtual void Slot04();
+    virtual void Slot05();
+    virtual void Slot06();
+    virtual void Slot07();
+    virtual void Slot08();
+    virtual void Slot09();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void Slot20();
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual void Slot23();
+    virtual void Slot24();
+    virtual void Slot25();
+    virtual void Slot26();
+    virtual void Slot27();
+    virtual void Slot28();
+    virtual void Slot29();
+    virtual void Slot30();
+    virtual void Slot31();
+    virtual void Slot32();
+    virtual void Slot33();
+    virtual void Slot34();
+    virtual void StartBlock(cBlockCommandBase* block);              // +0x8c (slot 35)
+    virtual void Slot36();
+    virtual void Slot37();
+    virtual float ParseFloat(const char* text);                     // +0x98 (slot 38)
+    virtual int ParseInt(const char* text);                         // +0x9c (slot 39)
+    virtual unsigned ParseUInt(const char* text);                   // +0xa0 (slot 40)
+    virtual float* ParseVector2(float* out, const char* text);      // +0xa4 (slot 41)
+    virtual float* ParseVector3(float* out, const char* text);      // +0xa8 (slot 42)
+    virtual void Slot43();
+    virtual float* ParseRGB(float* out, const char* text);          // +0xb0 (slot 44)
+};
+
+static inline cArgScriptParser* RetailParser(cIParser* parser)
+{
+    union {
+        cIParser* dev;
+        cArgScriptParser* retail;
+    } view;
+    view.dev = parser;
+    return view.retail;
+}
+
+class cBlockCommandBase : public cICommand {
+ public:
+    cIParser* mParser;                                              // +0x04
+    int mRefCount;                                                  // +0x08
+    cState* mChildState;                                            // +0x0c
+    uint32_t mCommands[8];                                          // +0x10 hash map
+    void OnRegister(cIParser* parser, cState* state);               // 0x0083c780
+    void SetChildState(cState* state);                              // 0x00fd9450
+    virtual ~cBlockCommandBase();                                   // +0x14 (slot 5)
+    virtual void AddCommand(const char* name, cICommand* command);  // +0x18 (slot 6)
+};
+
+template <typename T>
+class cCommandT : public cCommandStateT<T, cCommandBase> {
+ public:
+    cCommandT() {}
+};
+
+template <typename T>
+class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> {
+ public:
+    cBlockCommandT() {}
+};
+
+}  // namespace ArgScript
+}  // namespace EA
+
+namespace SP {
+void BitDoInsertFloat(float* begin, float* end, int count);         // 0x011e0744
+}
+
 namespace EA {
 namespace Swarm {
-struct Vector2 { float x, y; };
-struct Vector3 { float x, y, z; };
 
-extern Vector3 gDefaultVector;           // 0x016792c4
+typedef rw::math::fpu::Vector2Template<float, 0> Vec2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
+
+extern Vec3 gDefaultVector;              // 0x016792c4
 extern float gEmitR;                     // 0x01679158
 extern float gEmitG;                     // 0x0167915c
 extern float gEmitB;                     // 0x01679160
@@ -41,970 +149,571 @@ extern const float kFloatPos1e4;         // 0x013f0620
 extern const float kFloat5;              // 0x01486110
 extern const float kFloatQuarter;        // 0x013eb8a0
 
-struct SimpleVectorF
-{
+struct cSurfaceElementTail {
+    int a, b, c, d, e, f;
+};
+
+struct cSurfaceElement {
+    unsigned flags;                      // +0x00
+    unsigned reserved04;                 // +0x04
+    unsigned shape;                      // +0x08
+    unsigned kind;                       // +0x0c
+    float bounce;                        // +0x10
+    float frameBounce;                   // +0x14
+    float slide;                         // +0x18
+    float radius;                        // +0x1c
+    float death;                         // +0x20
+    float scout;                         // +0x24
+    float vertical;                      // +0x28
+    float killHeight;                    // +0x2c
+    float heightRange;                   // +0x30
+    float lifetime;                      // +0x34
+    float surfaceOffset;                 // +0x38
+    float surfaceStrength;               // +0x3c
+    int* offsetX;                        // +0x40
+    unsigned offsetY;                    // +0x44
+    unsigned effect;                     // +0x48
+    unsigned reserved4c;                 // +0x4c
+    unsigned reserved50;                 // +0x50
+    unsigned reserved54;                 // +0x54
+
+    void CopyFrom(const cSurfaceElement* src);                      // 0x00a87280
+};
+
+struct SimpleVectorF {
     float* mpBegin;
     float* mpEnd;
     float* mpCapacity;
+    void* mpAllocData[2];
+
     SimpleVectorF() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    __declspec(nothrow) ~SimpleVectorF();        // inlined below: retail 0x00aa32f0 frees it through a `call ext`
+    __declspec(nothrow) ~SimpleVectorF();
     void push_back(float value);
     void DoInsertValue(float* pEnd, const float& value);
+    void Assign(const SimpleVectorF& rhs);                          // 0x0050d4e0
+    void clear()
+    {
+        float* begin = mpBegin;
+        float* end   = mpEnd;
+        SP::BitDoInsertFloat(begin, end, 0);
+        mpEnd = begin;
+    }
 };
 
 SimpleVectorF::~SimpleVectorF()
 {
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);     // global operator delete (0x00f47380); `delete` here needs EH state in the caller
+    if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
+        operator_delete__(mpBegin);
 }
-struct SimpleVectorV3
+
+void SimpleVectorF::push_back(float value)
 {
-    Vector3* mpBegin;
-    Vector3* mpEnd;
-    Vector3* mpCapacity;
+    if (mpEnd < mpCapacity) {
+        float* p = mpEnd;
+        mpEnd = p + 1;
+        if (p)
+            *p = value;
+    } else {
+        DoInsertValue(mpEnd, value);
+    }
+}
+
+struct SimpleVectorV3 {
+    Vec3* mpBegin;
+    Vec3* mpEnd;
+    Vec3* mpCapacity;
+    void* mpAllocData[2];
+
     SimpleVectorV3() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    __declspec(nothrow) ~SimpleVectorV3();       // inlined below: retail 0x00aa32f0 frees it through a `call ext`
-    void push_back(const Vector3& value);
-    void Insert(Vector3* pEnd, const Vector3& value);
+    __declspec(nothrow) ~SimpleVectorV3();
+    void push_back(const Vec3& value);
+    void Insert(Vec3* pEnd, const Vec3& value);
+    void* erase(void* first, void* last);                           // 0x009e0480
+    void Assign(const SimpleVectorV3& rhs);                         // 0x006f5cd0
 };
+
 SimpleVectorV3::~SimpleVectorV3()
 {
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);     // global operator delete (0x00f47380); `delete` here needs EH state in the caller
+    if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
+        operator_delete__(mpBegin);
 }
-struct SimpleVectorW
+
+void SimpleVectorV3::push_back(const Vec3& value)
 {
+    if (mpEnd < mpCapacity) {
+        Vec3* p = mpEnd;
+        mpEnd = p + 1;
+        if (p)
+            *p = value;
+    } else {
+        Insert(mpEnd, value);
+    }
+}
+
+struct SimpleVectorW {
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
+    void* mpAllocData[2];
+
     SimpleVectorW() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    __declspec(nothrow) ~SimpleVectorW();        // the +0x16c vector: frees through a `call ext` in retail 0x00aa32f0
+    __declspec(nothrow) ~SimpleVectorW();
+    void Assign(const SimpleVectorW& rhs);                          // 0x00a9a3d0
 };
+
 SimpleVectorW::~SimpleVectorW()
 {
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-        operator_delete__((void*)mpBegin);
+    if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
+        operator_delete__(mpBegin);
 }
 
-struct cParticleState
-{
-    char      mPad000[8];
-    uint32_t  mFlags;
-    uint32_t  mFlags2;
-    float     mf10, mf14, mf18;
-    Vector2   mDelay;
-    Vector2   mTrigger;
-    char      mPad2c[0x7c - 0x2c];
-    float     mLoopTime;
-    uint16_t  mLoopMode;
-    char      mPad82[2];
-    float     mSpeedScale;
+struct cSurfaceVector {
+    cSurfaceElement* mpBegin;
+    cSurfaceElement* mpEnd;
+    cSurfaceElement* mpCapacity;
+    void* mpAllocData[2];
+
+    cSurfaceVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void FreeRange(cSurfaceElement* pBegin, cSurfaceElement* pEnd); // 0x00a87300
+    void Assign(const cSurfaceVector& rhs);                         // 0x00a87b90
+    void GrowInsert(cSurfaceElement* end, const cSurfaceElement* src); // 0x00a87d20
+    __declspec(nothrow) ~cSurfaceVector();
+
+    void push_back(const cSurfaceElement& elem)
+    {
+        cSurfaceElement* e = mpEnd;
+        if (e < mpCapacity) {
+            mpEnd = e + 1;
+            if (e != 0)
+                e->CopyFrom(&elem);
+        } else {
+            GrowInsert(e, &elem);
+        }
+    }
 };
 
-struct GmeRefCount
+cSurfaceVector::~cSurfaceVector()
 {
+    FreeRange(mpBegin, mpEnd);
+    if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
+        operator_delete__(mpBegin);
+}
+
+struct SimpleVectorTail {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* mpAllocData[2];
+
+    SimpleVectorTail() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __declspec(nothrow) ~SimpleVectorTail();
+    void AssignMove(const SimpleVectorTail& rhs);                   // 0x00a9a500
+};
+
+SimpleVectorTail::~SimpleVectorTail()
+{
+    if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
+        operator_delete__(mpBegin);
+}
+
+struct GmeRefCount {
     virtual void Cast();
     GmeRefCount() : mRefCount(0) {}
     __declspec(nothrow) ~GmeRefCount() {}
     int mRefCount;
 };
 
-struct cInlineDequeF
-{
-    float* mpBegin;
-    float* mpEnd;
-    float* mpCapacity;
-    cInlineDequeF() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    void FreeRange(float* pBegin, float* pEnd);
-    __declspec(nothrow) ~cInlineDequeF();        // inlined below: retail 0x00aa32f0 frees it through a `call ext`
-};
-cInlineDequeF::~cInlineDequeF()
-{
-    FreeRange(mpBegin, mpEnd);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);     // global operator delete (0x00f47380); `delete` here needs EH state in the caller
-}
-
-struct cParticlesDescription : GmeRefCount
-{
-    uint32_t         mFlags;
-    uint32_t         mFlags2;
-    float            mMinSize;
-    float            mMaxSize;
-    float            mf018;
-    Vector2          mEmitDelay;
-    Vector2          mTrigger;
-    float            mf02c;
-    float            mf030;
-    float            mf034;
-    float            mf038;
-    float            mf03c;
-    float            mf040;
-    float            mf044;
-    float            mf048;
-    float            mf04c;
-    float            mf050;
-    float            mf054;
-    float            mf058;
-    float            mf05c;
-    float            mf060;
-    float            mf064;
-    SimpleVectorF    mRateCurve;
-    char             mPad074[8];
-    float            mf07c;
-    uint16_t         mMode;
-    char             mPad082[2];
-    float            mf084;
-    SimpleVectorF    mSizeCurve;
-    char             mPad094[8];
-    float            mf09c;
-    SimpleVectorF    mAspectCurve;
-    char             mPad0ac[8];
-    float            mf0b4;
-    SimpleVectorF    mRotationCurve;
-    char             mPad0c4[8];
-    float            mf0cc;
-    float            mf0d0;
-    SimpleVectorV3   mColorCurve;
-    char             mPad0e0[8];
-    Vector3          mColorVary;
-    SimpleVectorF    mAlphaCurve;
-    char             mPad100[8];
-    float            mf108;
-    char             mPad10c[4];
-    int32_t          mi110;
-    int32_t          mi114;
-    char             mB118[4];
-    uint16_t         mW11c;
-    char             mPad11e[2];
-    float            mf120;
-    char             mPad124[4];
-    int32_t          mi128;
-    int32_t          mi12c;
-    uint8_t          mB130, mB131, mB132, mB133, mB134, mB135, mB136, mB137;
-    float            mf138;
-    Vector3          mV13c;
-    float            mf148, mf14c, mf150;
-    Vector3          mV154;
-    float            mf160, mf164, mf168;
-    SimpleVectorW    mWiggles;
-    char             mPad178[8];
-    uint8_t          mB180, mB181, mB182, mB183;
-    SimpleVectorV3   mLoopBoxColorCurve;
-    char             mPad190[8];
-    SimpleVectorF    mLoopBoxAlphaCurve;
-    char             mPad1a4[8];
-    cInlineDequeF    mCurve1ac;
-    char             mPad1b8[8];
-    float            mf1c0;
-    float            mf1c4;
-    float            mf1c8;
-    float            mf1cc;
-    float            mf1d0;
-    float            mf1d4;
-    float            mf1d8;
-    float            mf1dc;
-    float            mf1e0;
-    char             mPad1e4[4];
-    int32_t          mi1e8;
-    int32_t          mi1ec;
-    int32_t          mi1f0;
-    int32_t          mi1f4;
-    int32_t          mi1f8;
-    int32_t          mi1fc;
-    float            mf200;
-    float            mf204;
-    float            mf208;
-    float            mf20c;
-    float            mf210;
-    float            mf214;
-    float            mf218;
-    SimpleVectorF    mCurve21c;
-    char             mPad228[8];
-    uint8_t          mB230;
-    char             mPad231[3];
-    Vector3          mV234;
-    SimpleVectorF    mCurve240;
-    char             mPad24c[8];
-    float            mf254;
-    float            mf258;
-    SimpleVectorF    mCurve25c;
+struct cParticlesDescription : GmeRefCount {
+    uint32_t         mFlags;                // +0x008
+    uint32_t         mFlags2;               // +0x00c
+    float            mLifeMin;              // +0x010
+    float            mLifeMax;              // +0x014
+    float            mPreroll;              // +0x018
+    Vec2             mEmitDelay;            // +0x01c
+    Vec2             mTrigger;              // +0x024
+    float            mDir[6];               // +0x02c
+    float            mSpeedMin;             // +0x044
+    float            mSpeedMax;             // +0x048
+    float            mShape[6];             // +0x04c
+    float            mRingThickness;        // +0x064
+    SimpleVectorF    mRateCurve;            // +0x068
+    float            mLoopTime;             // +0x07c
+    uint16_t         mLoopMode;             // +0x080
+    float            mSpeedScale;           // +0x084
+    SimpleVectorF    mSizeCurve;            // +0x088
+    float            mSizeVary;             // +0x09c
+    SimpleVectorF    mAspectCurve;          // +0x0a0
+    float            mAspectVary;           // +0x0b4
+    SimpleVectorF    mRotationCurve;        // +0x0b8
+    float            mRotationVary;         // +0x0cc
+    float            mRotationOffset;       // +0x0d0
+    SimpleVectorV3   mColorCurve;           // +0x0d4
+    Vec3             mColorVary;            // +0x0e8
+    SimpleVectorF    mAlphaCurve;           // +0x0f4
+    float            mAlphaVary;            // +0x108
+    uint64_t         mTexture;              // +0x110 (natural 8-byte align)
+    uint8_t          mField118;             // +0x118
+    uint8_t          mDrawInfoType;         // +0x119
+    uint8_t          mField11a;             // +0x11a
+    uint8_t          mField11b;             // +0x11b
+    uint16_t         mW11c;                 // +0x11c
+    float            mf120;                 // +0x120
+    uint64_t         mMaterial;             // +0x128 (natural 8-byte align)
+    uint8_t          mB130;                 // +0x130
+    uint8_t          mOverrideSet;          // +0x131
+    uint8_t          mTileX;                // +0x132
+    uint8_t          mTileY;                // +0x133
+    uint8_t          mB134;                 // +0x134
+    uint8_t          mStart;                // +0x135
+    uint8_t          mCount;                // +0x136
+    uint8_t          mRandom;               // +0x137
+    float            mRateSpeed;            // +0x138
+    Vec3             mForceVec;             // +0x13c
+    float            mWorldWind;            // +0x148
+    float            mWorldGravity;         // +0x14c
+    float            mBombStrength;         // +0x150
+    Vec3             mBombOffset;           // +0x154
+    float            mDrag;                 // +0x160
+    float            mf164;                 // +0x164
+    float            mScrew;                // +0x168
+    SimpleVectorW    mWiggles;              // +0x16c
+    uint8_t          mBloomAlphaMin;        // +0x180
+    uint8_t          mBloomAlphaMax;        // +0x181
+    uint8_t          mBloomSizeMin;         // +0x182
+    uint8_t          mBloomSizeMax;         // +0x183
+    SimpleVectorV3   mLoopBoxColorCurve;    // +0x184
+    SimpleVectorF    mLoopBoxAlphaCurve;    // +0x198
+    cSurfaceVector   mSurfaces;             // +0x1ac
+    float            mBounce;               // +0x1c0
+    float            mInterval;             // +0x1c4
+    float            mStrength;             // +0x1c8
+    float            mScout;                // +0x1cc
+    float            mVertical;             // +0x1d0
+    float            mKillHeight;           // +0x1d4
+    float            mDeath;                // +0x1d8
+    float            mAboveHeight;          // +0x1dc
+    float            mBelowHeight;          // +0x1e0
+    int64_t          mPinToMapID;           // +0x1e8 (natural 8-byte align)
+    uint64_t         mSurface;              // +0x1f0
+    int64_t          mMapID;                // +0x1f8
+    float            mWalkDelayMin;         // +0x200
+    float            mWalkDelayMax;         // +0x204
+    float            mWalkStrengthMin;      // +0x208
+    float            mWalkStrengthMax;      // +0x20c
+    float            mWalkTurnMin;          // +0x210
+    float            mWalkTurnMax;          // +0x214
+    float            mWalkMix;              // +0x218
+    SimpleVectorF    mWalkCurve;            // +0x21c
+    uint8_t          mWalkMode;             // +0x230
+    Vec3             mAttractorPos;         // +0x234 (natural 4-byte align)
+    SimpleVectorF    mAttractorCurve;       // +0x240
+    float            mAttractorRange;       // +0x254
+    float            mKillRange;            // +0x258
+    SimpleVectorTail mCurve25c;             // +0x25c
 
     cParticlesDescription();
     virtual ~cParticlesDescription();
+    cParticlesDescription& operator=(const cParticlesDescription& other);
 };
 
-struct cEffectsParser;   // the TU's own definition (slice s00aa4a10) follows below
-struct cICommand
-{
-    virtual void AddRef();
-    virtual void Release();
-    virtual void Cast();
+struct cEffectsParserBase {
+    uint32_t mHeader[3];                    // +0x00..+0x0c
 };
-struct cCommandBase : cICommand
-{
-    cCommandBase();
-    void*                    mpParser;
-    int                      mRefCount;
+
+struct cEffectsParser : cEffectsParserBase, EA::ArgScript::cState {
+    unsigned long long GetResourceInstance(int kind, const char* name);
+    unsigned long long LookupSurface(const char* name);
+    void ParseDrawInfoOptions(EA::ArgScript::cArguments& args,
+                              EA::ArgScript::cArgScriptParser* parser,
+                              unsigned long long* pResource);
+    int64_t EffectsMapID(const char* name);                         // 0x00a6e600
+    cParticlesDescription* GetInheritedDescription(const char* const* args, int count,
+                                                   void* extra);    // 0x00a6f090
 };
-struct cGroupParticlesCommand : cCommandBase
-{
+
+struct cParticleParseState {
+    EA::ArgScript::cState mState;           // +0x00
+    uint32_t              mStateExtra;      // +0x04 (retail cState is 8 bytes)
+    cParticlesDescription mDesc;            // +0x08..+0x278
+    cEffectsParser*       mpParser;         // +0x278
+};
+
+struct cGroupParticlesCommand : EA::ArgScript::cCommandBase {
     cEffectsParser* mpEffectsParser;
     int             mFlags;
     cGroupParticlesCommand(int flags) : mFlags(flags) {}
 };
 
-void SimpleVectorF::push_back(float value)
-{
-    if (mpEnd < mpCapacity)
-    {
-        float* p = mpEnd;
-        mpEnd = p + 1;
-        if (p)
-            *p = value;
-    }
-    else
-    {
-        DoInsertValue(mpEnd, value);
-    }
-}
-
-void SimpleVectorV3::push_back(const Vector3& value)
-{
-    if (mpEnd < mpCapacity)
-    {
-        Vector3* p = mpEnd;
-        mpEnd = p + 1;
-        if (p)
-            *p = value;
-    }
-    else
-    {
-        Insert(mpEnd, value);
-    }
-}
-}
-}
-using namespace EA::Swarm;   // the slice's verbatim functions name its stubs unqualified (rewrite.py drops the directive)
-
-// ---- local stubs of slice s00aa3a30 (added by hand: the slice defines its command classes with the
-// DECL_CMD macro, which rewrite.py's preamble parser does not expand, so the classes were never emitted
-// and the verbatim Execute definitions bound to the TU's anonymous-namespace classes of the same name.
-// The classes get a _s00aa_3a30 suffix; the `pragmas` manual entries rename each definition's class.)
-struct cEffectsParser_s00aa_3a30;
-namespace EA {
-namespace Swarm {
-struct cParticleState_s00aa_3a30 {
-    uint8_t  pad00[0x10];
-    uint32_t mFlags;                // +0x10
-    uint32_t mFlags2;               // +0x14
-    float    mLifeMin;              // +0x18
-    float    mLifeMax;              // +0x1c
-    float    mPreroll;              // +0x20
-    uint8_t  pad24[0x34 - 0x24];
-    float    mDir[6];               // +0x34
-    float    mSpeedMin;             // +0x4c
-    float    mSpeedMax;             // +0x50
-    float    mShape[6];             // +0x54
-    float    mRingThickness;        // +0x6c
-    uint8_t  pad70[0x118 - 0x70];
-    uint64_t mTexture;              // +0x118
-    uint8_t  mField120;             // +0x120
-    uint8_t  mDrawInfoType;         // +0x121
-    uint8_t  mField122;             // +0x122
-    uint8_t  pad123[0x130 - 0x123];
-    uint64_t mMaterial;             // +0x130
-    uint8_t  pad138;
-    uint8_t  mOverrideSet;          // +0x139
-    uint8_t  mTileX;                // +0x13a
-    uint8_t  mTileY;                // +0x13b
-    uint8_t  pad13c;
-    uint8_t  mStart;                // +0x13d
-    uint8_t  mCount;                // +0x13e
-    uint8_t  mRandom;               // +0x13f
-    float    mRateSpeed;            // +0x140
-    uint8_t  pad144[0x1e4 - 0x144];
-    float    mAboveHeight;          // +0x1e4
-    float    mBelowHeight;          // +0x1e8
-    uint8_t  pad1ec[0x1f8 - 0x1ec];
-    uint64_t mSurface;              // +0x1f8
-    uint8_t  pad200[0x208 - 0x200];
-    float    mDelayMin;             // +0x208
-    float    mDelayMax;             // +0x20c
-    float    mStrengthMin;          // +0x210
-    float    mStrengthMax;          // +0x214
-    float    mTurnMin;              // +0x218
-    float    mTurnMax;              // +0x21c
-    float    mMix;                  // +0x220
-    uint8_t  pad224[0x278 - 0x224];
-    cEffectsParser_s00aa_3a30* mParser;        // +0x278
-};
-}
-}
-namespace EA { namespace ArgScript { class cArguments_s00aa_3a30; class cIParser_s00aa_3a30; } }
-struct cICommand_s00aa_3a30 {
-    virtual void AddRef();
-    virtual void Release();
-    virtual void Cast();
-};
-struct cCommandBase_s00aa_3a30 : cICommand_s00aa_3a30 {
-    EA::ArgScript::cIParser_s00aa_3a30* mParser;     // +0x04
-    int mRefCount;                                   // +0x08
-};
-struct cEffectsParser_s00aa_3a30 {
-    unsigned long long GetResourceInstance(int kind, const char* name);
-    unsigned long long LookupSurface(const char* name);
-    void ParseDrawInfoOptions(EA::ArgScript::cArguments_s00aa_3a30& args,
-                              EA::ArgScript::cIParser_s00aa_3a30* parser,
-                              unsigned long long* pResource);
-};
-struct cParticleCommandBase_s00aa_3a30 : cCommandBase_s00aa_3a30 {
-    EA::Swarm::cParticleState_s00aa_3a30* mState;     // +0x0c
-};
-struct cParticleSourceCommand_s00aa_3a30 : cParticleCommandBase_s00aa_3a30 { virtual void Execute(EA::ArgScript::cArguments_s00aa_3a30& args); };
-struct cParticleEmitCommand_s00aa_3a30 : cParticleCommandBase_s00aa_3a30 { virtual void Execute(EA::ArgScript::cArguments_s00aa_3a30& args); };
-struct cParticleForceCommand_s00aa_3a30 : cParticleCommandBase_s00aa_3a30 { virtual void Execute(EA::ArgScript::cArguments_s00aa_3a30& args); };
-struct cParticleLifeCommand_s00aa_3a30 : cParticleCommandBase_s00aa_3a30 { virtual void Execute(EA::ArgScript::cArguments_s00aa_3a30& args); };
-struct cParticleTextureCommand_s00aa_3a30 : cParticleCommandBase_s00aa_3a30 { virtual void Execute(EA::ArgScript::cArguments_s00aa_3a30& args); };
-struct cParticleFramesCommand_s00aa_3a30 : cParticleCommandBase_s00aa_3a30 { virtual void Execute(EA::ArgScript::cArguments_s00aa_3a30& args); };
-struct cParticleModelCommand_s00aa_3a30 : cParticleCommandBase_s00aa_3a30 { virtual void Execute(EA::ArgScript::cArguments_s00aa_3a30& args); };
-struct cParticleRateCommand_s00aa_3a30 : cParticleCommandBase_s00aa_3a30 { virtual void Execute(EA::ArgScript::cArguments_s00aa_3a30& args); };
-struct cParticleSurfaceCommand_s00aa_3a30 : cParticleCommandBase_s00aa_3a30 { virtual void Execute(EA::ArgScript::cArguments_s00aa_3a30& args); };
-
-// unnamed retail callees and globals (address in the comment)
-extern const char* kKeyword_015654d0;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654d8;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654d4;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654dc;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654e0;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654e4;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654e8;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654ec;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654f0;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654f4;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654f8;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_015654fc;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565500;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565504;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565508;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_0156550c;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565510;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565514;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565518;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_0156551c;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565520;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565524;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565528;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_0156552c;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565530;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565534;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565538;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_0156553c;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565540;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565544;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565548;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_0156554c;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565550;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565554;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565558;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_0156555c;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565560;   // keyword string pointer (data VA in the name)
-extern const char* kKeyword_01565564;   // keyword string pointer (data VA in the name)
-
-// ---- items of slice s00aa4a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float HK_REAL_ONE;     // 0x01485720 Havok hkReal 1.0, the default option value
-extern "C" float __cdecl ParseRangedFloat(void* parser, const char* text, float lo, float hi);      // 0x00840d50
-extern "C" float* __cdecl ParseRangedVector3(float* out, void* parser, const char* text, float lo,
-                                             float hi);                                            // 0x00840e10
-namespace EA {
-namespace ArgScript {
-struct cIParser_s00aa_4a10;
-}
-}
-namespace EA {
-namespace ArgScript {
-struct cState_s00aa_4a10;
-}
-}
-namespace EA {
-namespace ArgScript {
-struct cArguments_s00aa_4a10;
-}
-}
-namespace EA {
-namespace ArgScript {
-class cICommand_s00aa_4a10 { public:
-    virtual void AddRef();
-    virtual void Release();
-    virtual void Cast();
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cCommandBase_s00aa_4a10 : public cICommand_s00aa_4a10 { public:
-    cIParser_s00aa_4a10* mParser;
-    int mRefCount;
-    cCommandBase_s00aa_4a10();                                     // 0x0083c800
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cBlockCommandBase : public cICommand_s00aa_4a10 { public:
-    cIParser_s00aa_4a10* mParser;                                  // +0x04
-    int mRefCount;                                      // +0x08
-    cState_s00aa_4a10* mChildState;                                // +0x0c
-    uint32_t mCommands[8];                              // +0x10 hash map
-    void OnRegister(cIParser_s00aa_4a10* parser, cState_s00aa_4a10* state);   // 0x0083c780
-    void SetChildState(cState_s00aa_4a10* state);                  // 0x00fd9450
-virtual void v03();
-virtual void v04();
-virtual void v05();
-    virtual void AddCommand(const char* name, cICommand_s00aa_4a10* command);      // +0x18
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-template <typename T, typename Base> struct cCommandStateT_s00aa_4a10 : Base {
-    T* mState;                                          // +0x30 in a block command
-    cCommandStateT_s00aa_4a10() {}
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-template <typename T> class cCommandT : public cCommandStateT_s00aa_4a10<T, cCommandBase_s00aa_4a10> { public:
-    cCommandT() {}
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-template <typename T> class cBlockCommandT : public cCommandStateT_s00aa_4a10<T, cBlockCommandBase> { public:
-    cBlockCommandT() {}
-};
-}
-}
-namespace EA {
-namespace Swarm {
-struct cEffectsParser;
-}
-}
-namespace EA {
-namespace Swarm {
 void RegisterPathCommand(void* owner, void* a, void* b, void* c);   // 0x00a7a8d0, cdecl
-}
-}
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                 // 0x00f473a0
+extern "C" void ParseSurfaceOptions(const char* arg0, EA::ArgScript::cArguments* args,
+                                    cSurfaceElement* opts, cEffectsParser* parser); // 0x00a7d280
+extern "C" cSurfaceElement* __cdecl CopySurfaceRange(cSurfaceElement* first, cSurfaceElement* last,
+                                                     cSurfaceElement* dst); // 0x00a87470
+
+}  // namespace Swarm
+}  // namespace EA
+
+using namespace EA::Swarm;
+
+extern const char* kKeywordParticleColor;           // 0x015654d0
+extern const char* kKeywordParticleColor255;        // 0x015654d8
+extern const char* kKeywordParticleColour;          // 0x015654d4
+extern const char* kKeywordParticleColour255;       // 0x015654dc
+extern const char* kKeywordParticleAlpha;           // 0x015654e0
+extern const char* kKeywordParticleAlpha255;        // 0x015654e4
+extern const char* kKeywordParticleSize;            // 0x015654e8
+extern const char* kKeywordParticleAspect;          // 0x015654ec
+extern const char* kKeywordParticleRotate;          // 0x015654f0
+extern const char* kKeywordParticleSource;          // 0x015654f4
+extern const char* kKeywordParticleEmit;            // 0x015654f8
+extern const char* kKeywordParticleForce;           // 0x015654fc
+extern const char* kKeywordParticleWarp;            // 0x01565500
+extern const char* kKeywordParticleDirectedWalk;    // 0x01565504
+extern const char* kKeywordParticleRandomWalk;      // 0x01565508
+extern const char* kKeywordParticleStretch;         // 0x0156550c
+extern const char* kKeywordParticleLife;            // 0x01565510
+extern const char* kKeywordParticleRate;            // 0x01565514
+extern const char* kKeywordParticleInject;          // 0x01565518
+extern const char* kKeywordParticleMaintain;        // 0x0156551c
+extern const char* kKeywordParticleTexture;         // 0x01565520
+extern const char* kKeywordParticleModel;           // 0x01565524
+extern const char* kKeywordParticleMaterial;        // 0x01565528
+extern const char* kKeywordParticleFrames;          // 0x0156552c
+extern const char* kKeywordParticleAlignment;       // 0x01565530
+extern const char* kKeywordParticleLoopBoxColor;    // 0x01565534
+extern const char* kKeywordParticleLoopBoxAlpha;    // 0x01565538
+extern const char* kKeywordParticleLoopBoxColor255; // 0x0156553c
+extern const char* kKeywordParticleLoopBoxAlpha255; // 0x01565540
+extern const char* kKeywordParticleSurface;         // 0x01565544
+extern const char* kKeywordParticleMapEmit;         // 0x01565548
+extern const char* kKeywordParticleMapEmitColor;    // 0x0156554c
+extern const char* kKeywordParticleMapEmitColour;   // 0x01565550
+extern const char* kKeywordParticleMapCollide;      // 0x01565554
+extern const char* kKeywordParticleMapRepel;        // 0x01565558
+extern const char* kKeywordParticleMapAdvect;       // 0x0156555c
+extern const char* kKeywordParticleMapForce;        // 0x01565560
+extern const char* kKeywordParticlePhysics;         // 0x01565564
+
+extern const char kResetFlagLiteral[];              // 0x014119cc ("reset")
+extern const float HK_REAL_ONE;                     // 0x01485720
+extern const float gShapeDefault[3];                // 0x016792c4
+
+extern "C" float __cdecl ParseRangedFloat(void* parser, const char* text, float lo, float hi); // 0x00840d50
+extern "C" float* __cdecl ParseRangedVector3(float* out, void* parser, const char* text,
+                                             float lo, float hi);   // 0x00840e10
+void __stdcall ScaleCurve(void* dst, const void* src);              // 0x007ed1b0
+void __cdecl ScaleVec3Vec(SimpleVectorV3* curves, float scale);     // 0x007ecc30
+void PushWiggleTransform(float* v);                                 // 0x00a9a7a0
+
+float kPiOver180 = 0.017453292f;                    // 0x01679348
+float kTimeScale = 1.0f;                            // 0x016792c0
+float sSinTable[32];                                // 0x01677840 (16-entry sin/cos pairs)
+float kDefaultGravity[3] = {0.0f, 0.0f, -1.0f};     // 0x016792c4
+
+struct cEastlString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mpAlloc;
+    void assign(const char* begin, const char* end);                // 0x00454cb0
+};
+
+struct cParticleBBox {
+    Vec3 mMin;
+    Vec3 mMax;
+    void Set(float a, float b, float c);                            // 0x00a9a1c0
+    void SetSymmetric(float s);                                     // 0x006e9910
+    void ExpandToMin();                                             // helper slot
+};
+
+struct cVec3AssignHelper {
+    Vec3 mVec;
+    void From(const Vec3& v);                                       // 0x00a93c60
+};
+
 namespace {
-template <int N> struct cParticleCmdT : EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
+
+template <int N>
+struct cParticleCmdT : EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
     cParticleCmdT() {}
-    virtual void Execute(EA::ArgScript::cArguments_s00aa_4a10& args);
+    virtual void Execute(EA::ArgScript::cArguments& args);
 };
-}  // namespace
-namespace {
+
 struct cParticleEffectCommand : EA::ArgScript::cBlockCommandT<EA::Swarm::cEffectsParser> {
-    char mPad34[4];                 // +0x34
-    char mChildStateBase[0x2b0 - 0x38];   // +0x38 cState subobject (SetChildState target)
-    void* mStateCopy;               // +0x2b0 copy of mState
-    void OnRegister(EA::ArgScript::cIParser_s00aa_4a10* parser, EA::ArgScript::cState_s00aa_4a10* state);
-};
-}  // namespace
-namespace EA {
-namespace ArgScript {
-struct cArguments_s00aa_4a10 {
-    const char** MainArguments(int count);                                  // 0x00838320
-    const char** MainArguments(int* outCount, int minArgs, int maxArgs);    // 0x00838020
-    bool HasFlag(const char* name);                                         // 0x008380b0
-    const char** OptionArguments(const char* name, int minArgs);            // 0x00838330
-    const char* operator[](int index);                                      // 0x00837f20
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-#define PARSER_CAT2(a, b) a##b
-}
-}
-namespace EA {
-namespace ArgScript {
-#define PARSER_CAT(a, b) PARSER_CAT2(a, b)
-}
-}
-namespace EA {
-namespace ArgScript {
-#define PARSER_SLOT() virtual void PARSER_CAT(slot, __COUNTER__)();
-}
-}
-namespace EA {
-namespace ArgScript {
-struct cIParser_s00aa_4a10 {
-    PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT()
-    PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT()
-    PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT()
-    PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT()
-    PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT()
-    PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT()
-    PARSER_SLOT() PARSER_SLOT()
-    virtual float ParseFloat(const char* text);                     // +0x98
-    PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT() PARSER_SLOT()
-    virtual float* ParseVector(float* out, const char* text);       // +0xb0
-};
-}
-}
-namespace EA {
-namespace Swarm {
-struct Vec0C {
-    void* mBegin;            // +0x00
-    void* mEnd;              // +0x04
-    void* mEndCapacity;      // +0x08
-    void* erase(void* first, void* last);    // 0x009e0480
-};
-}
-}
-namespace EA {
-namespace Swarm {
-struct cEffectsParser {
-    char     pad000[0x10];
-    uint32_t mFlags;             // +0x10  feature bits
-    char     pad014[0xc8];
-    Vec0C    mCurves;            // +0xdc  alpha/colour curves
-    char     pad0e8[0x08];
-    float    mVary[3];           // +0xf0  "vary" range
-    char     pad0fc[0xcc];
-    float    mBounce;            // +0x1c8 "bounce"
-    float    mInterval;          // +0x1cc emit interval
-    float    mStrength;          // +0x1d0 force/warp strength
-    float    mScout;             // +0x1d4 "scout"
-    float    mVertical;          // +0x1d8 "vertical"
-    float    mKillHeight;        // +0x1dc "killHeight"
-    float    mDeath;             // +0x1e0 "death"
-    char     pad1e4[0x0c];
-    int64_t  mPinToMapID;        // +0x1f0 effects map id the effect is pinned to
-    char     pad1f8[0x08];
-    int64_t  mMapID;             // +0x200 effects map id of the effect
-    char     pad208[0x70];
-    cEffectsParser* mpParser;    // +0x278 owning parser
-    int64_t EffectsMapID(const char* name);     // 0x00a6e600
-};
-}
-}
-void __stdcall ScaleCurve(void* dst, const void* src);                                             // 0x007ed1b0
-void __cdecl FUN_007ecc30(EA::Swarm::Vec0C* curves, float scale);                                  // 0x007ecc30
-extern "C" char* __cdecl strstr_s00aa_4a10(const char* text, const char* find);
-namespace {
-struct cParticleModelCommand : EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
-    virtual void Execute(EA::ArgScript::cArguments_s00aa_4a10& args);
-};
-struct cParticleSourceCommand : EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
-    virtual void Execute(EA::ArgScript::cArguments_s00aa_4a10& args);
-};
-struct cParticleEmitCommand : EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
-    virtual void Execute(EA::ArgScript::cArguments_s00aa_4a10& args);
-};
-struct cParticleForceCommand : EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
-    virtual void Execute(EA::ArgScript::cArguments_s00aa_4a10& args);
-};
-struct cParticleWarpCommand : EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
-    virtual void Execute(EA::ArgScript::cArguments_s00aa_4a10& args);
-};
-struct cParticleAlphaCommand : EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
-    virtual void Execute(EA::ArgScript::cArguments_s00aa_4a10& args);
-};
-}  // namespace
-// ---- items of slice s00aa4a10 end
+    void*                   mUserData;              // +0x34
+    cParticleParseState     mChildState;            // +0x38..+0x2b8 (mDesc at +0x40, mpParser at +0x2b0)
+    cEastlString            mName;                  // +0x2b8..+0x2c8
+    char                    mPathFlagA;             // +0x2c8
+    char                    mPathFlagB;             // +0x2c9
 
-// ---- items of slice s00aa7470 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char  DAT_014119cc[];    // "reset"
-extern "C" void  operator_delete__(void* p);
-extern "C" int   FUN_00a87470(int a, int b, int c);
-extern "C" void  FUN_00a7d280(void* a, void* b, void* c, void* d);   // ParseSurfaceOptions
-#define VTP(obj, off)   (*(void**)((char*)(*(void**)(obj)) + (off)))
-struct CArgs {
-    void* MainArguments(int n);              // 0x838320
-    void* MainArgumentsX(void* out, int a, int b);  // 0x838020
-    char  HasFlag(const char* name);         // 0x8380b0
+    void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
+    void Execute(EA::ArgScript::cArguments& args);
 };
-struct StrAssign {
-    void FUN_00454cb0(const char* begin, const char* end);  // eastl::basic_string::assign
-};
-struct CmdObj {
-    void* FUN_00aa3460();     // ctor
-    void  FUN_00aa32f0();     // dtor
-};
-struct Parser {
-    void* FUN_00a6f090(void* args, int count, void* extra);  // GetInheritedDescription
-};
-struct XOp {   // generic thiscall helpers (1/2 pointer args) for eastl vectors etc.
-    void FUN_0050d4e0(const void* rhs);       // eastl::vector<float,..>::operator=
-    void FUN_006f5cd0(const void* rhs);       // vector_operator_assign_c
-    void FUN_00a9a3d0(const void* rhs);
-    void FUN_00a87b90(const void* rhs);
-    void FUN_00a9a500(const void* rhs);
-    void FUN_00a87280(const void* src);       // construct element at this
-    void FUN_00a87d20(void* end, const void* src);
-    void FUN_00a87300(int a, int b);
-};
-struct Self {
-    char raw[0x2e0];
-    Self* FUN_00aa7470(const Self* o);
-    void  FUN_00aa82e0(char p);
-    void  FUN_00aa8370(int p);
-    bool  FUN_00aa7fb0(int p2, int* p3, int p4);
-    void  FUN_00aa7910(void* args);
-    void  FUN_00aa7a80(void* args);
-};
-// ---- items of slice s00aa7470 end
 
-// ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct cParticleCommandBase : EA::ArgScript::cCommandT<EA::Swarm::cParticleParseState> {
+    EA::ArgScript::cArgScriptParser* Parser() const
+    {
+        return EA::ArgScript::RetailParser(mParser);
+    }
+};
+
+struct cParticleSourceCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleEmitCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleRandomWalkCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleLifeCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleMaterialCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleTextureCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleModelCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleFramesCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleSurfaceCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleMapEmitCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleMapCollideCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleMapRepelCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleMapAdvectCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleMapForceCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleColorCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleAlphaCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleSizeCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleAspectCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleRotateCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleForceCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleWarpCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleDirectedWalkCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticlePhysicsCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+
+}  // namespace
+
 struct Elem1C {
     float w[7];
 };
-// ---- items of slice s00a987c0 end
 
-// ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl operator_delete_arr(void* p);                       // 0x00f47380 operator delete[]
-extern float gSentinel_15653e0;                                              // 0x015653e0
+extern float gSentinel_15653e0;                     // 0x015653e0
+
 struct Rec7 {
-    uint32_t w0, w1, w2, w3, w4, w5, w6;    // 0x00..0x18
+    uint32_t w0, w1, w2, w3, w4, w5, w6;            // 0x00..0x18
 };
-extern "C" Rec7* __cdecl MoveRec7(Rec7* first, Rec7* last, Rec7* out);       // 0x00a7a930
-extern "C" Rec7  __cdecl RotateCopy(const Rec7* first, const Rec7* last, Rec7* dst, const Rec7* dstEnd);  // 0x00a99350
-extern "C" Rec7  __cdecl RotateCopy2(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
+
+extern "C" Rec7* __cdecl MoveRec7(Rec7* first, Rec7* last, Rec7* out); // 0x00a7a930
+extern "C" Rec7 __cdecl RotateCopy(const Rec7* first, const Rec7* last, Rec7* dst,
+                                   const Rec7* dstEnd);                // 0x00a99350
+extern "C" Rec7 __cdecl RotateCopy2(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
+
 struct RecVec {
-    Rec7* mpBegin;      // 0x00
-    Rec7* mpEnd;        // 0x04
-    Rec7* mpCap;        // 0x08
+    Rec7* mpBegin;                                  // 0x00
+    Rec7* mpEnd;                                    // 0x04
+    Rec7* mpCap;                                    // 0x08
 
-    uint32_t size() const { return (uint32_t)((char*)mpEnd - (char*)mpBegin) / 0x1c; }
-    uint32_t capacity() const { return (uint32_t)((char*)mpCap - (char*)mpBegin) / 0x1c; }
+    uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
+    uint32_t capacity() const { return static_cast<uint32_t>(mpCap - mpBegin); }
 
-    void    reserve(uint32_t n, const void* tag);            // 0x00a05830
-    void    UninitialisedFill(Rec7* out, uint32_t n, const Rec7* v); // 0x00a99410
+    void    reserve(uint32_t n, const void* tag);                      // 0x00a05830
+    void    UninitialisedFill(Rec7* out, uint32_t n, const Rec7* v);   // 0x00a99410
     Rec7*   AllocCopyN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a250
     Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a2b0
 
-    void    insert(Rec7* pos, uint32_t n, const Rec7& v);   // @ 0x00a99640
-    void    resize(uint32_t n);                             // @ 0x00a99a10
-    void    resizeZero(uint32_t n);                         // @ 0x00a99a90
-    RecVec* reserveFill(const RecVec* src);                 // @ 0x00a9a310
-    RecVec* reserveFill2(const RecVec* src);                // @ 0x00a9a370
-    RecVec* assign(const RecVec& src);                      // @ 0x00a9a3d0
-    RecVec* assignMove(const RecVec& src);                  // @ 0x00a9a500
+    void    insert(Rec7* pos, uint32_t n, const Rec7& v);              // @ 0x00a99640
+    void    resize(uint32_t n);                                        // @ 0x00a99a10
+    void    resizeZero(uint32_t n);                                    // @ 0x00a99a90
+    RecVec* reserveFill(const RecVec* src);                            // @ 0x00a9a310
+    RecVec* reserveFill2(const RecVec* src);                           // @ 0x00a9a370
+    RecVec* assign(const RecVec& src);                                 // @ 0x00a9a3d0
+    RecVec* assignMove(const RecVec& src);                             // @ 0x00a9a500
 };
-static inline void FreeCounted(void* p) {
+
+static inline void FreeCounted(void* p)
+{
     if (p) {
-        if (((int*)p)[-1] != 0)
+        if (reinterpret_cast<int*>(p)[-1] != 0)
             operator_delete_arr(p);
     }
 }
+
 struct Float6 {
     float v[6];
-    void Shift(float dx, float dy, float dz);        // 0x00a9a1c0
+    void Shift(float dx, float dy, float dz);                          // 0x00a9a1c0 (proved equiv)
 };
-// ---- items of slice s00a99640 end
 
-// ---- items of slice s00a9a630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl FUN_004aa350(int n, const void* src);                // 0x4aa350
-extern "C" void* __cdecl eastl_vector_insert(void* dst, const void* src,
-                                             unsigned bytes);                // 0x11e0744
+extern "C" void __cdecl ReserveFloatBuffer(int n, const void* src);    // 0x004aa350
+extern "C" float* __cdecl CopyFloatRange(float* dst, const float* src,
+                                         unsigned bytes);              // 0x011e0744
+
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
-typedef unsigned char byte;
+
 struct cElem {
-    float w;        // +0x00
-    float m[3];     // +0x04
-    float v[3];     // +0x10
+    float w;                                        // +0x00
+    float m[3];                                     // +0x04
+    float v[3];                                     // +0x10
 };
+
 struct cElemVec {
-    cElem* m_begin;     // +0x00
-    cElem* m_end;       // +0x04
-    cElem* m_cap;       // +0x08
+    cElem* m_begin;                                 // +0x00
+    cElem* m_end;                                   // +0x04
+    cElem* m_cap;                                   // +0x08
 
     void Insert(cElem* pos, const cElem* v);
     void push_back(const cElem* v);
 };
+
 struct cElemVector {
-    cElem     m_elem;               // +0x00
-    float*    m_begin;              // +0x1c
-    float*    m_end;                // +0x20
-    char      m_pad24[0x28 - 0x24];
-    void*     m_alloc;              // +0x28
-    char      m_pad2c[0x30 - 0x2c];
-    byte      m_30;                 // +0x30
+    cElem     m_elem;                               // +0x00
+    float*    m_begin;                              // +0x1c
+    float*    m_end;                                // +0x20
+    float*    m_cap;                                // +0x24
+    void*     m_alloc;                              // +0x28
+    void*     m_allocExtra;                         // +0x2c
+    uint8_t   m_30;                                 // +0x30
 
     cElemVector* operator=(const cElemVector* src);
 };
-// ---- items of slice s00a9a630 end
 
-// ---- items of slice s00aa5940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char* strstr_s00aa_5940(const char* s, const char* sub);
-namespace SP {
-void BitDoInsertFloat(float* begin, float* end, int count);   // 0x011e0744
-}
-namespace SP {
-template <class T> struct SimpleVector {
-  T*  mpBegin;
-  T*  mpEnd;
-  T*  mpCapacity;
-  void DoInsertValue(T* end, const T& v);
-  void clear()
-  {
-    T* begin = mpBegin;
-    T* end   = mpEnd;
-    SP::BitDoInsertFloat((float*)begin, (float*)end, 0);
-    int n = (int)end - (int)begin;
-    mpEnd += -(n >> 2);
-  }
-  void push_back(const T& v)
-  {
-    T* end = mpEnd;
-    if (end < mpCapacity) {
-      mpEnd = end + 1;
-      if (end) *end = v;
-    } else {
-      DoInsertValue(end, v);
-    }
-  }
-};
-}
-namespace EA {
-namespace ArgScript {
-class cArguments_s00aa_5940 { public:
-  const char** MainArguments(int* countOut, int minArgs, int maxArgs);  // 0x00838020 (EA::ArgScript::cArguments::MainArguments)
-  const char** OptionArguments(const char* name, int minArgs);  // 0x00838330 (EA::ArgScript::cArguments::OptionArguments)
-  const char** OptionArguments(const char* name, int* countOut, int minArgs, int maxArgs);  // 0x00838130 (EA::ArgScript::cArguments::OptionArguments)
-  bool  HasFlag(const char* name);  // 0x008380b0 (EA::ArgScript::cArguments::HasFlag)
-  const char* operator[](int index);
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-struct cArgEval {
-virtual void e00();
-virtual void e01();
-virtual void e02();
-virtual void e03();
-virtual void e04();
-virtual void e05();
-virtual void e06();
-virtual void e07();
-virtual void e08();
-virtual void e09();
-virtual void e10();
-virtual void e11();
-virtual void e12();
-virtual void e13();
-virtual void e14();
-virtual void e15();
-virtual void e16();
-virtual void e17();
-virtual void e18();
-virtual void e19();
-virtual void e20();
-virtual void e21();
-virtual void e22();
-virtual void e23();
-virtual void e24();
-virtual void e25();
-virtual void e26();
-virtual void e27();
-virtual void e28();
-virtual void e29();
-virtual void e30();
-virtual void e31();
-virtual void e32();
-virtual void e33();
-virtual void e34();
-virtual void e35();
-virtual void e36();
-virtual void e37();
-  virtual float Evaluate(const char* text);                    // +0x98
-  virtual void  e39();
-  virtual void  e40();
-  virtual void  e41();
-  virtual float* EvaluateVector(float* out, const char* text);// +0xa8
-};
-}
-}
-void FUN_00a9a7a0(float* v);         // 0x00a9a7a0 (wiggle transform setup)
-float g_piOver180 = 0.017453292f;    // 0x01679348
-float g_timeScale = 1.0f;            // 0x016792c0
-float g_sinTable[32];                // 0x01677840 (16-entry sin/cos pairs)
-float g_defaultGravity[3] = {0.0f, 0.0f, -1.0f};  // 0x016792c4
-// eastl::SimpleVector<float>: three pointers, clear() drops the whole range.
-struct FloatVec {
-  float* mpBegin;
-  float* mpEnd;
-  float* mpCapacity;
-
-  void DoInsertValue(float* end, const float& v);
-
-  void clear()
-  {
-    float* begin = mpBegin;
-    float* end   = mpEnd;
-    SP::BitDoInsertFloat(begin, end, 0);
-    int n = (int)end - (int)begin;
-    mpEnd += -(n >> 2);
-  }
-  void push_back(const float& v)
-  {
-    float* end = mpEnd;
-    if (end < mpCapacity) {
-      mpEnd = end + 1;
-      if (end) *end = v;
-    } else {
-      DoInsertValue(end, v);
-    }
-  }
-};
-
-struct Desc {
-  uint8_t p[0x280];
-
-  template <class T> T& at(unsigned off) { return *(T*)(p + off); }
-  FloatVec* vec(unsigned off) { return (FloatVec*)(p + off); }
-
-  // eastl/SimpleVector<float> push_back through the vector whose mpEnd is at endOff.
-  void pushFloat(unsigned endOff, unsigned capOff, float v)
-  {
-    (void)capOff;
-    ((FloatVec*)(p + endOff - 4))->push_back(v);
-  }
-  // Clear the float vector at [off,off+0xc): eastl DoInsertValue(begin,end,0) then mpEnd = begin.
-  void clearFloat(unsigned off)
-  {
-    FloatVec* v = (FloatVec*)(p + off);
-    v->clear();
-  }
-};
-struct cCommand {
-  uint8_t  pad00[0x04];
-  EA::ArgScript::cArgEval* mEval;      // +0x04
-  uint8_t  pad08[0x04];
-  Desc*    mDesc;       // +0x0c
-
-  void ExecuteColor(EA::ArgScript::cArguments_s00aa_5940* args);
-  void cParticleSizeExecute(EA::ArgScript::cArguments_s00aa_5940* args);
-  void cParticleAspectExecute(EA::ArgScript::cArguments_s00aa_5940* args);
-  void cParticleRotateExecute(EA::ArgScript::cArguments_s00aa_5940* args);
-  void cParticleForceExecute(EA::ArgScript::cArguments_s00aa_5940* args);
-  void cParticleWarpExecute(EA::ArgScript::cArguments_s00aa_5940* args);
-  void cParticleLifeExecute(EA::ArgScript::cArguments_s00aa_5940* args);
-};
-// ---- items of slice s00aa5940 end
-
-// ---- items of slice s00aa2f00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA
-{
-namespace ArgScript
-{
-// cArguments: the ArgScript argument list a command is executed with (0x00838000 range).
-class cArguments_s00aa_2f00
-{ public:
-    const char** MainArguments(int count);                       // 0x00838320
-    const char** OptionArguments(const char* name, int count);    // 0x00838330
-    const char** OptionArguments(const char* name, int* pCount, int min, int max);  // 0x00838130
-    bool         HasFlag(const char* flag);                      // 0x008380b0
-};
-
-// The expression evaluator the parser uses to turn argument text into numbers.
-struct cIArgEvaluator
-{
-#define PV(n) virtual void pv##n();
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
-    PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26)
-    PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
-    virtual float Float(const char* text);                       // +0x98
-    PV(39)
-    virtual int   Int(const char* text);                         // +0xa0
-#undef PV
-};
-}  // namespace ArgScript
-}  // namespace EA
-void* operator new(unsigned int size, const char* name, int flags, int debugFlags,
-                   const char* file, int line);
-// ---- items of slice s00aa2f00 end
-
-// ---- items of slice s00aa3a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gShapeDefault[3];            // 0x016792c4
-namespace EA {
-namespace ArgScript {
-class cIParser_s00aa_3a30 { public:
-virtual void pv00();
-virtual void pv01();
-virtual void pv02();
-virtual void pv03();
-virtual void pv04();
-virtual void pv05();
-virtual void pv06();
-virtual void pv07();
-virtual void pv08();
-virtual void pv09();
-virtual void pv10();
-virtual void pv11();
-virtual void pv12();
-virtual void pv13();
-virtual void pv14();
-virtual void pv15();
-virtual void pv16();
-virtual void pv17();
-virtual void pv18();
-virtual void pv19();
-virtual void pv20();
-virtual void pv21();
-virtual void pv22();
-virtual void pv23();
-virtual void pv24();
-virtual void pv25();
-virtual void pv26();
-virtual void pv27();
-virtual void pv28();
-virtual void pv29();
-virtual void pv30();
-virtual void pv31();
-virtual void pv32();
-virtual void pv33();
-virtual void pv34();
-virtual void pv35();
-virtual void pv36();
-virtual void pv37();
-    virtual float  ParseFloat(const char* text);                    // +0x98
-    virtual int    ParseInt(const char* text);                      // +0x9c
-    virtual unsigned ParseUInt(const char* text);                   // +0xa0
-    virtual float* ParseVector2(float* out, const char* text);      // +0xa4
-    virtual float* ParseVector3(float* out, const char* text);      // +0xa8
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cArguments_s00aa_3a30 { public:
-    const char** MainArguments(int minCount) const;                                 // 0x838320
-    const char** MainArguments(int* pCount, int minCount, int maxCount) const;      // 0x838020
-    const char** OptionArguments(const char* name, int count) const;                // 0x838330
-    const char** OptionArguments(const char* name, int* pCount, int minCount,
-                                 int maxCount) const;                               // 0x838130
-    bool HasFlag(const char* flag) const;                                           // 0x8380b0
-};
-}
-}
-using EA::ArgScript::cArguments_s00aa_3a30;
-using EA::ArgScript::cIParser_s00aa_3a30;
-struct Vector2_s00aa_3a30 { float x, y; };
-struct Vector3_s00aa_3a30 {
-    float x, y, z;
-    void Set(float a, float b, float c);        // 0x00a9a1c0
-    void SetSymmetric(float s);                 // 0x006e9910
-    void From(const Vector3_s00aa_3a30& v);                // 0x00a93c60
-};
 #define FLT_MAX 3.402823466e+38f
-// ---- items of slice s00aa3a30 end
 
 // @ 0x00a99350
 Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst)
@@ -1117,7 +826,7 @@ void cElemVec::push_back(const cElem* v)
 {
     cElem* p = m_end;
     if (p < m_cap) {
-        m_end = (cElem*)((char*)p + 0x1c);
+        m_end = p + 1;
         if (p != 0) {
             p->w = v->w;
             p->m[0] = v->m[0];
@@ -1136,71 +845,67 @@ void cElemVec::push_back(const cElem* v)
 cElemVector* cElemVector::operator=(const cElemVector* src)
 {
     m_elem = src->m_elem;
-    FUN_004aa350((int)(src->m_end - src->m_begin) >> 2, src->m_alloc);
-    unsigned bytes = (unsigned)((char*)src->m_end - (char*)src->m_begin);
-    void* p = eastl_vector_insert(m_begin, src->m_begin, bytes);
-    m_end = (float*)((char*)p + (bytes >> 2) * 4);
+    int count = src->m_end - src->m_begin;
+    ReserveFloatBuffer(count, src->m_alloc);
+    unsigned bytes = count * sizeof(float);
+    float* p = CopyFloatRange(m_begin, src->m_begin, bytes);
+    m_end = p + count;
     m_30 = src->m_30;
     return this;
 }
 
 // @ 0x00aa2fe0
-__declspec(noinline) float* ParseVector2(float* out, EA::ArgScript::cIArgEvaluator* evaluator, const char*** pArgs, int argCount)
+__declspec(noinline) float* ParseVector2(float* out, EA::ArgScript::cArgScriptParser* evaluator,
+                                         const char* const** pArgs, int argCount)
 {
-    out[0] = evaluator->Float((*pArgs)[0]);
+    out[0] = evaluator->ParseFloat((*pArgs)[0]);
     if (argCount > 1)
-        out[1] = evaluator->Float((*pArgs)[1]);
+        out[1] = evaluator->ParseFloat((*pArgs)[1]);
     else
         out[1] = out[0];
     return out;
 }
 
 // @ 0x00aa3040
-void ParseParticleState(EA::ArgScript::cArguments_s00aa_2f00* args, cParticleState* state, EA::ArgScript::cIArgEvaluator* evaluator)
+void ParseParticleState(EA::ArgScript::cArguments* args, cParticlesDescription* state,
+                        EA::ArgScript::cArgScriptParser* evaluator)
 {
-    int          argCount;
-    const char** argv;
-    uint16_t     mode;
+    int argCount;
+    const char* const* argv;
 
     if ((argv = args->OptionArguments("loop", &argCount, 1, 2)) != 0)
     {
-        state->mLoopTime = evaluator->Float(argv[0]);
-        mode = (argCount > 1) ? (uint16_t)evaluator->Int(argv[1]) : 0;
+        state->mLoopTime = evaluator->ParseFloat(argv[0]);
+        state->mLoopMode = (argCount > 1) ? evaluator->ParseInt(argv[1]) : 0;
     }
     else if ((argv = args->OptionArguments("single", &argCount, 0, 1)) != 0)
     {
         if (argCount <= 0)
             state->mLoopTime = kFloatHundredth;
         else
-            state->mLoopTime = evaluator->Float(argv[0]);
-        mode = 1;
+            state->mLoopTime = evaluator->ParseFloat(argv[0]);
+        state->mLoopMode = 1;
     }
     else if ((argv = args->OptionArguments("sustain", &argCount, 1, 2)) != 0)
     {
         state->mFlags |= 4;
-        state->mLoopTime = evaluator->Float(argv[0]);
-        mode = (argCount > 1) ? (uint16_t)evaluator->Int(argv[1]) : 1;
+        state->mLoopTime = evaluator->ParseFloat(argv[0]);
+        state->mLoopMode = (argCount > 1) ? evaluator->ParseInt(argv[1]) : 1;
     }
     else if ((argv = args->OptionArguments("hold", &argCount, 1, 2)) != 0)
     {
         state->mFlags |= 0x10000000;
-        state->mLoopTime = evaluator->Float(argv[0]);
-        mode = (argCount > 1) ? (uint16_t)evaluator->Int(argv[1]) : 1;
+        state->mLoopTime = evaluator->ParseFloat(argv[0]);
+        state->mLoopMode = (argCount > 1) ? evaluator->ParseInt(argv[1]) : 1;
     }
     else if ((argv = args->OptionArguments("kill", &argCount, 1, 2)) != 0)
     {
         state->mFlags  |= 0x08000000;
         state->mFlags2 |= 1;
-        state->mLoopTime = evaluator->Float(argv[0]);
-        mode = (argCount > 1) ? (uint16_t)evaluator->Int(argv[1]) : 1;
+        state->mLoopTime = evaluator->ParseFloat(argv[0]);
+        state->mLoopMode = (argCount > 1) ? evaluator->ParseInt(argv[1]) : 1;
     }
-    else
-    {
-        goto flags;
-    }
-    state->mLoopMode = mode;
 
-flags:
     if (args->HasFlag("sizeScale"))
         state->mFlags |= 0x100;
     if (args->HasFlag("areaScale"))
@@ -1209,14 +914,14 @@ flags:
         state->mFlags |= 0x400;
 
     if ((argv = args->OptionArguments("speedScale", 1)) != 0)
-        state->mSpeedScale = evaluator->Float(argv[0]);
+        state->mSpeedScale = evaluator->ParseFloat(argv[0]);
 
     if ((argv = args->OptionArguments("delay", &argCount, 1, 0x7fffffff)) != 0)
     {
         float v[2];
         ParseVector2(v, evaluator, &argv, argCount);
-        state->mDelay.x = v[0];
-        state->mDelay.y = v[1];
+        state->mEmitDelay.x = v[0];
+        state->mEmitDelay.y = v[1];
     }
     if ((argv = args->OptionArguments("trigger", &argCount, 1, 0x7fffffff)) != 0)
     {
@@ -1245,96 +950,91 @@ cParticlesDescription::~cParticlesDescription()
 // @ 0x00aa3460
 cParticlesDescription::cParticlesDescription()
 {
-    mFlags        = 0;
-    mFlags2       = 0;
-    mMinSize      = kFloat2;
-    mMaxSize      = kFloat2;
-    mf018         = 0.0f;
-    mEmitDelay.x  = kFloatMinus1;
-    mEmitDelay.y  = kFloatMinus1;
-    mTrigger.x    = kFloatMinus1;
-    mTrigger.y    = kFloatMinus1;
-    mf02c         = 0.0f;
-    mf030         = 0.0f;
-    mf034         = kFloat1;
-    mf038         = 0.0f;
-    mf03c         = 0.0f;
-    mf040         = kFloat1;
-    mf044         = 0.0f;
-    mf048         = 0.0f;
-    mf04c         = 0.0f;
-    mf050         = 0.0f;
-    mf054         = 0.0f;
-    mf058         = 0.0f;
-    mf05c         = 0.0f;
-    mf060         = 0.0f;
-    mf064         = kFloatMinus1;
-    mf07c         = kFloat1;
-    mMode         = 0;
-    mf084         = 0.0f;
-    mf09c         = 0.0f;
-    mf0b4         = 0.0f;
-    mf0cc         = 0.0f;
-    mf0d0         = 0.0f;
-    mColorVary    = gDefaultVector;
-    mf108         = 0.0f;
-    mi110         = -1;
-    mi114         = -1;
-    mB118[0]      = 0;
-    mB118[1]      = 0;
-    mB118[2]      = 0;
-    mB118[3]      = 0;
-    mW11c         = 0;
-    mf120         = 0.0f;
-    mi128         = -1;
-    mi12c         = -1;
-    mB130         = 0;
-    mB131         = 0;
-    mB132         = 1;
-    mB133         = 1;
-    mB134         = 0;
-    mB135         = 0;
-    mB136         = 0;
-    mB137         = 0;
-    mf138         = 0.0f;
-    mV13c         = gDefaultVector;
-    mf148         = 0.0f;
-    mf14c         = 0.0f;
-    mf150         = 0.0f;
-    mV154         = gDefaultVector;
-    mf160         = 0.0f;
-    mf164         = 0.0f;
-    mf168         = 0.0f;
-    mB180         = 0;
-    mB181         = 0xff;
-    mB182         = 0;
-    mB183         = 0xff;
-    mf1c0         = kFloat1;
-    mf1c4         = 0.0f;
-    mf1c8         = 0.0f;
-    mf1cc         = 0.0f;
-    mf1d0         = 0.0f;
-    mf1d4         = kFloatNeg1e9;
-    mf1d8         = 0.0f;
-    mf1dc         = kFloatNeg1e4;
-    mf1e0         = kFloatPos1e4;
-    mi1e8         = -1;
-    mi1ec         = -1;
-    mi1f0         = -1;
-    mi1f4         = -1;
-    mi1f8         = -1;
-    mi1fc         = -1;
-    mf200         = kFloat5;
-    mf204         = kFloat5;
-    mf208         = 0.0f;
-    mf20c         = 0.0f;
-    mf210         = kFloatQuarter;
-    mf214         = 0.0f;
-    mf218         = 0.0f;
-    mB230         = 2;
-    mV234         = gDefaultVector;
-    mf254         = kFloat1;
-    mf258         = 0.0f;
+    mFlags          = 0;
+    mFlags2         = 0;
+    mLifeMin        = kFloat2;
+    mLifeMax        = kFloat2;
+    mPreroll        = 0.0f;
+    mEmitDelay.x    = kFloatMinus1;
+    mEmitDelay.y    = kFloatMinus1;
+    mTrigger.x      = kFloatMinus1;
+    mTrigger.y      = kFloatMinus1;
+    mDir[0]         = 0.0f;
+    mDir[1]         = 0.0f;
+    mDir[2]         = kFloat1;
+    mDir[3]         = 0.0f;
+    mDir[4]         = 0.0f;
+    mDir[5]         = kFloat1;
+    mSpeedMin       = 0.0f;
+    mSpeedMax       = 0.0f;
+    mShape[0]       = 0.0f;
+    mShape[1]       = 0.0f;
+    mShape[2]       = 0.0f;
+    mShape[3]       = 0.0f;
+    mShape[4]       = 0.0f;
+    mShape[5]       = 0.0f;
+    mRingThickness  = kFloatMinus1;
+    mLoopTime       = kFloat1;
+    mLoopMode       = 0;
+    mSpeedScale     = 0.0f;
+    mSizeVary       = 0.0f;
+    mAspectVary     = 0.0f;
+    mRotationVary   = 0.0f;
+    mRotationOffset = 0.0f;
+    mColorVary      = gDefaultVector;
+    mAlphaVary      = 0.0f;
+    mTexture        = 0xffffffffffffffffULL;
+    mField118       = 0;
+    mDrawInfoType   = 0;
+    mField11a       = 0;
+    mField11b       = 0;
+    mW11c           = 0;
+    mf120           = 0.0f;
+    mMaterial       = 0xffffffffffffffffULL;
+    mB130           = 0;
+    mOverrideSet    = 0;
+    mTileX          = 1;
+    mTileY          = 1;
+    mB134           = 0;
+    mStart          = 0;
+    mCount          = 0;
+    mRandom         = 0;
+    mRateSpeed      = 0.0f;
+    mForceVec       = gDefaultVector;
+    mWorldWind      = 0.0f;
+    mWorldGravity   = 0.0f;
+    mBombStrength   = 0.0f;
+    mBombOffset     = gDefaultVector;
+    mDrag           = 0.0f;
+    mf164           = 0.0f;
+    mScrew          = 0.0f;
+    mBloomAlphaMin  = 0;
+    mBloomAlphaMax  = 0xff;
+    mBloomSizeMin   = 0;
+    mBloomSizeMax   = 0xff;
+    mBounce         = kFloat1;
+    mInterval       = 0.0f;
+    mStrength       = 0.0f;
+    mScout          = 0.0f;
+    mVertical       = 0.0f;
+    mKillHeight     = kFloatNeg1e9;
+    mDeath          = 0.0f;
+    mAboveHeight    = kFloatNeg1e4;
+    mBelowHeight    = kFloatPos1e4;
+    mPinToMapID     = -1;
+    mSurface        = 0xffffffffffffffffULL;
+    mMapID          = -1;
+    mWalkDelayMin   = kFloat5;
+    mWalkDelayMax   = kFloat5;
+    mWalkStrengthMin = 0.0f;
+    mWalkStrengthMax = 0.0f;
+    mWalkTurnMin    = kFloatQuarter;
+    mWalkTurnMax    = 0.0f;
+    mWalkMix        = 0.0f;
+    mWalkMode       = 2;
+    mAttractorPos   = gDefaultVector;
+    mAttractorRange = kFloat1;
+    mKillRange      = 0.0f;
 
     mRateCurve.push_back(kFloat30);
     mColorCurve.push_back(gDefaultVector);
@@ -1345,1109 +1045,996 @@ cParticlesDescription::cParticlesDescription()
 }
 
 // @ 0x00aa3a30
-#define cParticleSourceCommand cParticleSourceCommand_s00aa_3a30
-void cParticleSourceCommand::Execute(cArguments_s00aa_3a30& args)
+namespace {
+void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
 {
     args.MainArguments(0);
 
-    Vector3_s00aa_3a30 vMin, vMax;
-    vMin.x = gShapeDefault[0];
-    vMin.y = gShapeDefault[1];
-    vMin.z = gShapeDefault[2];
-    vMax.x = gShapeDefault[0];
-    vMax.y = gShapeDefault[1];
-    vMax.z = gShapeDefault[2];
+    cParticleBBox box;
+    box.mMin.x = gShapeDefault[0];
+    box.mMin.y = gShapeDefault[1];
+    box.mMin.z = gShapeDefault[2];
+    box.mMax.x = gShapeDefault[0];
+    box.mMax.y = gShapeDefault[1];
+    box.mMax.z = gShapeDefault[2];
 
-    mState->mFlags &= ~0x10u;
+    cParticlesDescription& desc = mState->mDesc;
+    desc.mFlags &= ~0x10u;
 
     if (!args.HasFlag("point")) {
-        const char** a;
+        const char* const* a;
         if ((a = args.OptionArguments("square", 1)) != 0) {
-            float f = mParser->ParseFloat(a[0]);
-            if (vMin.x != FLT_MAX && vMin.x != -FLT_MAX) {
-                vMin.x -= f;
-                vMin.y -= f;
-                vMax.x += f;
-                vMax.y += f;
+            float f = Parser()->ParseFloat(a[0]);
+            if (box.mMin.x != FLT_MAX && box.mMin.x != -FLT_MAX) {
+                box.mMin.x -= f;
+                box.mMin.y -= f;
+                box.mMax.x += f;
+                box.mMax.y += f;
             }
         } else if ((a = args.OptionArguments("quad", 1)) != 0) {
-            Vector2_s00aa_3a30 q;
-            mParser->ParseVector2(&q.x, a[0]);
-            if (vMin.x != FLT_MAX && vMin.x != -FLT_MAX) {
-                vMin.x -= q.x;
-                vMin.y -= q.y;
-                vMax.x += q.x;
-                vMax.y += q.y;
+            Vec2 q;
+            Parser()->ParseVector2(&q.x, a[0]);
+            if (box.mMin.x != FLT_MAX && box.mMin.x != -FLT_MAX) {
+                box.mMin.x -= q.x;
+                box.mMin.y -= q.y;
+                box.mMax.x += q.x;
+                box.mMax.y += q.y;
             }
         } else if ((a = args.OptionArguments("cube", 1)) != 0) {
-            float f = mParser->ParseFloat(a[0]);
-            vMin.SetSymmetric(f);
+            float f = Parser()->ParseFloat(a[0]);
+            box.SetSymmetric(f);
         } else if ((a = args.OptionArguments("box", 1)) != 0) {
-            mParser->ParseVector3(&vMin.x, a[0]);
-            vMax.From(vMin);
+            Parser()->ParseVector3(&box.mMin.x, a[0]);
+            box.mMax = box.mMin;
         } else if ((a = args.OptionArguments("circle", 1)) != 0) {
-            mState->mFlags |= 0x10u;
-            float f = mParser->ParseFloat(a[0]);
-            vMin.Set(f, f, 0.0f);
+            desc.mFlags |= 0x10u;
+            float f = Parser()->ParseFloat(a[0]);
+            box.Set(f, f, 0.0f);
         } else if ((a = args.OptionArguments("sphere", 1)) != 0) {
-            mState->mFlags |= 0x10u;
-            float f = mParser->ParseFloat(a[0]);
-            vMin.SetSymmetric(f);
+            desc.mFlags |= 0x10u;
+            float f = Parser()->ParseFloat(a[0]);
+            box.SetSymmetric(f);
         } else if ((a = args.OptionArguments("ellipse", 1)) != 0) {
-            mState->mFlags |= 0x10u;
-            mParser->ParseVector3(&vMin.x, a[0]);
-            vMax.From(vMin);
+            desc.mFlags |= 0x10u;
+            Parser()->ParseVector3(&box.mMin.x, a[0]);
+            box.mMax = box.mMin;
         } else if ((a = args.OptionArguments("ellipsoid", 1)) != 0) {
-            mState->mFlags |= 0x10u;
-            mParser->ParseVector3(&vMin.x, a[0]);
-            vMax.From(vMin);
+            desc.mFlags |= 0x10u;
+            Parser()->ParseVector3(&box.mMin.x, a[0]);
+            box.mMax = box.mMin;
         } else if ((a = args.OptionArguments("ring", 2)) != 0) {
-            float f = mParser->ParseFloat(a[0]);
-            mState->mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-            vMin.Set(f, f, 0.0f);
+            float f = Parser()->ParseFloat(a[0]);
+            desc.mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+            box.Set(f, f, 0.0f);
         } else if ((a = args.OptionArguments("torus", 2)) != 0) {
-            mParser->ParseVector3(&vMin.x, a[0]);
-            mState->mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-            vMax.From(vMin);
+            Parser()->ParseVector3(&box.mMin.x, a[0]);
+            desc.mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+            box.mMax = box.mMin;
         }
     }
 
-    const char** off = args.OptionArguments("offset", 1);
+    const char* const* off = args.OptionArguments("offset", 1);
     if (off != 0) {
-        Vector3_s00aa_3a30 o;
-        mParser->ParseVector3(&o.x, off[0]);
-        if (vMin.x != FLT_MAX && vMin.x != -FLT_MAX) {
-            vMin.x += o.x;
-            vMin.y += o.y;
-            vMin.z += o.z;
-            vMax.x += o.x;
-            vMax.y += o.y;
-            vMax.z += o.z;
+        Vec3 o;
+        Parser()->ParseVector3(&o.x, off[0]);
+        if (box.mMin.x != FLT_MAX && box.mMin.x != -FLT_MAX) {
+            box.mMin.x += o.x;
+            box.mMin.y += o.y;
+            box.mMin.z += o.z;
+            box.mMax.x += o.x;
+            box.mMax.y += o.y;
+            box.mMax.z += o.z;
         }
     }
 
-    mState->mShape[0] = vMin.x;
-    mState->mShape[1] = vMin.y;
-    mState->mShape[2] = vMin.z;
-    mState->mShape[3] = vMax.x;
-    mState->mShape[4] = vMax.y;
-    mState->mShape[5] = vMax.z;
+    desc.mShape[0] = box.mMin.x;
+    desc.mShape[1] = box.mMin.y;
+    desc.mShape[2] = box.mMin.z;
+    desc.mShape[3] = box.mMax.x;
+    desc.mShape[4] = box.mMax.y;
+    desc.mShape[5] = box.mMax.z;
 
     if (args.HasFlag("scaleParticles"))
-        mState->mFlags |= 0x800u;
+        desc.mFlags |= 0x800u;
     if (args.HasFlag("resetIncoming"))
-        mState->mFlags |= 0x4000000u;
+        desc.mFlags |= 0x4000000u;
 }
-#undef cParticleSourceCommand
 
 // @ 0x00aa3f30
-#define cParticleEmitCommand cParticleEmitCommand_s00aa_3a30
-void cParticleEmitCommand::Execute(cArguments_s00aa_3a30& args)
+void cParticleEmitCommand::Execute(EA::ArgScript::cArguments& args)
 {
     args.MainArguments(0);
 
+    cParticlesDescription& desc = mState->mDesc;
     int n;
-    const char** a = args.OptionArguments("speed", &n, 1, 0x7fffffff);
+    const char* const* a = args.OptionArguments("speed", &n, 1, 0x7fffffff);
     if (a != 0) {
         float w = 0.0f;
-        float v = mParser->ParseFloat(a[0]);
+        float v = Parser()->ParseFloat(a[0]);
         if (n > 1)
-            w = mParser->ParseFloat(a[1]);
-        mState->mSpeedMin = v - w;
-        mState->mSpeedMax = v + w;
+            w = Parser()->ParseFloat(a[1]);
+        desc.mSpeedMin = v - w;
+        desc.mSpeedMax = v + w;
     }
 
     a = args.OptionArguments("dir", &n, 1, 2);
     if (a != 0) {
-        Vector3_s00aa_3a30 d;
-        mParser->ParseVector3(&d.x, a[0]);
-        Vector3_s00aa_3a30 e;
+        Vec3 d;
+        Parser()->ParseVector3(&d.x, a[0]);
+        Vec3 e;
         e.x = gShapeDefault[0];
         e.y = gShapeDefault[1];
         e.z = gShapeDefault[2];
-        if (n > 1)
-            e = *(Vector3_s00aa_3a30*)mParser->ParseVector3(&e.x, a[1]);
+        if (n > 1) {
+            float parsed[3];
+            float* res = Parser()->ParseVector3(parsed, a[1]);
+            e.x = res[0];
+            e.y = res[1];
+            e.z = res[2];
+        }
 
         float len = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + 1e-8f);
         float nx = d.x * len;
         float ny = d.y * len;
         float nz = d.z * len;
-        mState->mDir[0] = nx;
-        mState->mDir[1] = ny;
-        mState->mDir[2] = nz;
-        mState->mDir[3] = nx;
-        mState->mDir[4] = ny;
-        mState->mDir[5] = nz;
+        desc.mDir[0] = nx;
+        desc.mDir[1] = ny;
+        desc.mDir[2] = nz;
+        desc.mDir[3] = nx;
+        desc.mDir[4] = ny;
+        desc.mDir[5] = nz;
 
-        if (mState->mDir[0] != FLT_MAX && mState->mDir[0] != -FLT_MAX) {
-            mState->mDir[0] -= e.x;
-            mState->mDir[1] -= e.y;
-            mState->mDir[2] -= e.z;
-            mState->mDir[3] += e.x;
-            mState->mDir[4] += e.y;
-            mState->mDir[5] += e.z;
+        if (desc.mDir[0] != FLT_MAX && desc.mDir[0] != -FLT_MAX) {
+            desc.mDir[0] -= e.x;
+            desc.mDir[1] -= e.y;
+            desc.mDir[2] -= e.z;
+            desc.mDir[3] += e.x;
+            desc.mDir[4] += e.y;
+            desc.mDir[5] += e.z;
         }
     }
 
     if (args.HasFlag("base"))
-        mState->mFlags |= 0x8u;
+        desc.mFlags |= 0x8u;
     if (args.HasFlag("scaleExisting"))
-        mState->mFlags |= 0x2000000u;
+        desc.mFlags |= 0x2000000u;
 }
-#undef cParticleEmitCommand
 
 // @ 0x00aa4180
-#define cParticleForceCommand cParticleForceCommand_s00aa_3a30
-void cParticleForceCommand::Execute(cArguments_s00aa_3a30& args)
+void cParticleRandomWalkCommand::Execute(EA::ArgScript::cArguments& args)
 {
     args.MainArguments(0);
-    mState->mFlags |= 0x80000u;
+    cParticlesDescription& desc = mState->mDesc;
+    desc.mFlags |= 0x80000u;
 
     int n;
-    const char** a = args.OptionArguments("delay", &n, 1, 2);
+    const char* const* a = args.OptionArguments("delay", &n, 1, 2);
     if (a != 0) {
-        float v = mParser->ParseFloat(a[0]);
+        float v = Parser()->ParseFloat(a[0]);
         float w = 0.0f;
         if (n > 1)
-            w = mParser->ParseFloat(a[1]);
-        mState->mDelayMin = v - w;
-        mState->mDelayMax = v + w;
+            w = Parser()->ParseFloat(a[1]);
+        desc.mWalkDelayMin = v - w;
+        desc.mWalkDelayMax = v + w;
     }
 
     a = args.OptionArguments("strength", &n, 1, 2);
     if (a != 0) {
-        float v = mParser->ParseFloat(a[0]);
+        float v = Parser()->ParseFloat(a[0]);
         float w = 0.0f;
         if (n > 1)
-            w = mParser->ParseFloat(a[1]);
-        mState->mStrengthMin = v - w;
-        mState->mStrengthMax = v + w;
+            w = Parser()->ParseFloat(a[1]);
+        desc.mWalkStrengthMin = v - w;
+        desc.mWalkStrengthMax = v + w;
     }
 
     a = args.OptionArguments("turn", &n, 1, 0x7fffffff);
     if (a != 0) {
-        mState->mTurnMin = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
+        desc.mWalkTurnMin = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
         if (n > 1)
-            mState->mTurnMax = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+            desc.mWalkTurnMax = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
         else
-            mState->mTurnMax = 0.0f;
+            desc.mWalkTurnMax = 0.0f;
     }
 
     a = args.OptionArguments("mix", 1);
     if (a != 0)
-        mState->mMix = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
+        desc.mWalkMix = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
 
     if (args.HasFlag("wait"))
-        mState->mFlags |= 0x100000u;
+        desc.mFlags |= 0x100000u;
 }
-#undef cParticleForceCommand
 
 // @ 0x00aa43c0
-#define cParticleLifeCommand cParticleLifeCommand_s00aa_3a30
-void cParticleLifeCommand::Execute(cArguments_s00aa_3a30& args)
+void cParticleLifeCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int n;
-    const char** a = args.MainArguments(&n, 1, 0x7fffffff);
+    const char* const* a = args.MainArguments(&n, 1, 0x7fffffff);
     float w = 0.0f;
-    float v = mParser->ParseFloat(a[0]);
+    float v = Parser()->ParseFloat(a[0]);
     if (n > 1)
-        w = mParser->ParseFloat(a[1]);
-    mState->mLifeMin = v - w;
-    mState->mLifeMax = v + w;
+        w = Parser()->ParseFloat(a[1]);
+    cParticlesDescription& desc = mState->mDesc;
+    desc.mLifeMin = v - w;
+    desc.mLifeMax = v + w;
 
-    const char** p = args.OptionArguments("preroll", 1);
+    const char* const* p = args.OptionArguments("preroll", 1);
     if (p != 0) {
-        mState->mPreroll = mParser->ParseFloat(p[0]);
+        desc.mPreroll = Parser()->ParseFloat(p[0]);
     } else {
-        mState->mPreroll = (v > 0.5f) ? v : 0.5f;
+        desc.mPreroll = (v > 0.5f) ? v : 0.5f;
     }
 
     if (args.HasFlag("propagateAlways"))
-        mState->mFlags2 |= 1u;
+        desc.mFlags2 |= 1u;
     else
-        mState->mFlags2 &= ~1u;
+        desc.mFlags2 &= ~1u;
     if (args.HasFlag("propagateIfKilled"))
-        mState->mFlags2 |= 2u;
+        desc.mFlags2 |= 2u;
     else
-        mState->mFlags2 &= ~2u;
+        desc.mFlags2 &= ~2u;
 }
-#undef cParticleLifeCommand
 
 // @ 0x00aa44f0
-#define cParticleTextureCommand cParticleTextureCommand_s00aa_3a30
-void cParticleTextureCommand::Execute(cArguments_s00aa_3a30& args)
+void cParticleMaterialCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    mState->mDrawInfoType = 0xf;
-    mState->mFlags &= ~0x200000u;
+    mState->mDesc.mDrawInfoType = 0xf;
+    mState->mDesc.mFlags &= ~0x200000u;
 
     int n;
-    const char** a = args.MainArguments(&n, 0, 1);
+    const char* const* a = args.MainArguments(&n, 0, 1);
     if (n > 0)
-        mState->mTexture = mState->mParser->GetResourceInstance(1, a[0]);
+        mState->mDesc.mTexture = mState->mpParser->GetResourceInstance(1, a[0]);
 
-    const char** p = args.OptionArguments("overrideSet", 1);
+    const char* const* p = args.OptionArguments("overrideSet", 1);
     if (p != 0)
-        mState->mOverrideSet = (uint8_t)mParser->ParseUInt(p[0]);
+        mState->mDesc.mOverrideSet = Parser()->ParseUInt(p[0]);
     else
-        mState->mOverrideSet = 0;
+        mState->mDesc.mOverrideSet = 0;
 
-    mState->mParser->ParseDrawInfoOptions(args, mParser, &mState->mTexture);
+    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mTexture);
 }
-#undef cParticleTextureCommand
 
 // @ 0x00aa45a0
-#define cParticleFramesCommand cParticleFramesCommand_s00aa_3a30
-void cParticleFramesCommand::Execute(cArguments_s00aa_3a30& args)
+void cParticleTextureCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    mState->mDrawInfoType = 0;
-    mState->mFlags &= ~0x200000u;
+    mState->mDesc.mDrawInfoType = 0;
+    mState->mDesc.mFlags &= ~0x200000u;
 
     int n;
-    const char** a = args.MainArguments(&n, 0, 1);
+    const char* const* a = args.MainArguments(&n, 0, 1);
     if (n > 0)
-        mState->mTexture = mState->mParser->GetResourceInstance(0, a[0]);
+        mState->mDesc.mTexture = mState->mpParser->GetResourceInstance(0, a[0]);
 
-    const char** t = args.OptionArguments("tile", &n, 1, 2);
+    const char* const* t = args.OptionArguments("tile", &n, 1, 2);
     if (t != 0) {
-        mState->mTileX = (uint8_t)mParser->ParseUInt(t[0]);
+        mState->mDesc.mTileX = Parser()->ParseUInt(t[0]);
         if (n > 1)
-            mState->mTileY = (uint8_t)mParser->ParseUInt(t[1]);
+            mState->mDesc.mTileY = Parser()->ParseUInt(t[1]);
         else
-            mState->mTileY = 1;
+            mState->mDesc.mTileY = 1;
     }
 
-    mState->mParser->ParseDrawInfoOptions(args, mParser, &mState->mTexture);
+    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mTexture);
 
-    const char** p = args.OptionArguments("overrideSet", 1);
+    const char* const* p = args.OptionArguments("overrideSet", 1);
     if (p != 0)
-        mState->mOverrideSet = (uint8_t)mParser->ParseUInt(p[0]);
+        mState->mDesc.mOverrideSet = Parser()->ParseUInt(p[0]);
     else
-        mState->mOverrideSet = 0;
+        mState->mDesc.mOverrideSet = 0;
 
     bool composite = args.HasFlag("acceptComposite");
-    unsigned* flags = &mState->mFlags;
+    unsigned* flags = &mState->mDesc.mFlags;
     if (composite)
         *flags |= 0x400000u;
     else
         *flags &= ~0x400000u;
 }
-#undef cParticleFramesCommand
 
 // @ 0x00aa46e0
-#define cParticleModelCommand cParticleModelCommand_s00aa_3a30
-void cParticleModelCommand::Execute(cArguments_s00aa_3a30& args)
+void cParticleModelCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    mState->mDrawInfoType = 0;
-    mState->mFlags |= 0x200000u;
+    mState->mDesc.mDrawInfoType = 0;
+    mState->mDesc.mFlags |= 0x200000u;
 
     int n;
-    const char** a = args.MainArguments(&n, 0, 1);
+    const char* const* a = args.MainArguments(&n, 0, 1);
     if (n > 0)
-        mState->mTexture = mState->mParser->GetResourceInstance(2, a[0]);
+        mState->mDesc.mTexture = mState->mpParser->GetResourceInstance(2, a[0]);
 
-    const char** p = args.OptionArguments("material", 1);
+    const char* const* p = args.OptionArguments("material", 1);
     if (p != 0) {
-        mState->mMaterial = mState->mParser->GetResourceInstance(1, p[0]);
-        mState->mDrawInfoType = 0xf;
+        mState->mDesc.mMaterial = mState->mpParser->GetResourceInstance(1, p[0]);
+        mState->mDesc.mDrawInfoType = 0xf;
     }
 
-    const char** q = args.OptionArguments("overrideSet", 1);
+    const char* const* q = args.OptionArguments("overrideSet", 1);
     if (q != 0)
-        mState->mOverrideSet = (uint8_t)mParser->ParseUInt(q[0]);
+        mState->mDesc.mOverrideSet = Parser()->ParseUInt(q[0]);
     else
-        mState->mOverrideSet = 0;
+        mState->mDesc.mOverrideSet = 0;
 
-    mState->mField122 |= 8;
-    mState->mParser->ParseDrawInfoOptions(args, mParser, &mState->mTexture);
+    mState->mDesc.mField11a |= 8;
+    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mTexture);
 }
-#undef cParticleModelCommand
 
 // @ 0x00aa47e0
-#define cParticleRateCommand cParticleRateCommand_s00aa_3a30
-void cParticleRateCommand::Execute(cArguments_s00aa_3a30& args)
+void cParticleFramesCommand::Execute(EA::ArgScript::cArguments& args)
 {
     args.MainArguments(0);
 
-    const char** p = args.OptionArguments("speed", 1);
+    const char* const* p = args.OptionArguments("speed", 1);
     if (p != 0)
-        mState->mRateSpeed = mParser->ParseFloat(p[0]);
+        mState->mDesc.mRateSpeed = Parser()->ParseFloat(p[0]);
 
     p = args.OptionArguments("count", 1);
     if (p != 0)
-        mState->mCount = (uint8_t)mParser->ParseUInt(p[0]);
+        mState->mDesc.mCount = Parser()->ParseUInt(p[0]);
 
     p = args.OptionArguments("start", 1);
     if (p != 0)
-        mState->mStart = (uint8_t)mParser->ParseUInt(p[0]);
+        mState->mDesc.mStart = Parser()->ParseUInt(p[0]);
 
     p = args.OptionArguments("random", 1);
     if (p != 0)
-        mState->mRandom = (uint8_t)mParser->ParseUInt(p[0]);
+        mState->mDesc.mRandom = Parser()->ParseUInt(p[0]);
 }
-#undef cParticleRateCommand
 
 // @ 0x00aa48e0
-#define cParticleSurfaceCommand cParticleSurfaceCommand_s00aa_3a30
-void cParticleSurfaceCommand::Execute(cArguments_s00aa_3a30& args)
+void cParticleSurfaceCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    const char** a = args.MainArguments(1);
-    mState->mSurface = mState->mParser->LookupSurface(a[0]);
+    const char* const* a = args.MainArguments(1);
+    cParticlesDescription& desc = mState->mDesc;
+    desc.mSurface = mState->mpParser->LookupSurface(a[0]);
 
     if (args.HasFlag("pinToSurface"))
-        mState->mFlags |= 0x20u;
+        desc.mFlags |= 0x20u;
 
-    const char** p = args.OptionArguments("belowHeight", 1);
+    const char* const* p = args.OptionArguments("belowHeight", 1);
     if (p != 0) {
-        mState->mFlags |= 0x40u;
-        mState->mBelowHeight = mParser->ParseFloat(p[0]);
+        desc.mFlags |= 0x40u;
+        desc.mBelowHeight = Parser()->ParseFloat(p[0]);
     }
 
     p = args.OptionArguments("aboveHeight", 1);
     if (p != 0) {
-        mState->mFlags |= 0x40u;
-        mState->mAboveHeight = mParser->ParseFloat(p[0]);
+        desc.mFlags |= 0x40u;
+        desc.mAboveHeight = Parser()->ParseFloat(p[0]);
     }
 
-    const char** q = args.OptionArguments("heightRange", 2);
+    const char* const* q = args.OptionArguments("heightRange", 2);
     if (q != 0) {
-        mState->mFlags |= 0x40u;
-        mState->mAboveHeight = mParser->ParseFloat(q[0]);
-        mState->mBelowHeight = mParser->ParseFloat(q[1]);
+        desc.mFlags |= 0x40u;
+        desc.mAboveHeight = Parser()->ParseFloat(q[0]);
+        desc.mBelowHeight = Parser()->ParseFloat(q[1]);
     }
 
     if (args.HasFlag("density"))
-        mState->mFlags |= 0x80u;
+        desc.mFlags |= 0x80u;
 }
-#undef cParticleSurfaceCommand
 
 // @ 0x00aa4a10
-void cParticleModelCommand::Execute(EA::ArgScript::cArguments_s00aa_4a10& args)
+void cParticleMapEmitCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    const char** argv = args.MainArguments(1);
-    mState->mMapID = mState->mpParser->EffectsMapID(argv[0]);
+    const char* const* argv = args.MainArguments(1);
+    mState->mDesc.mMapID = mState->mpParser->EffectsMapID(argv[0]);
 }
 
 // @ 0x00aa4a50
-namespace
-{
-void cParticleSourceCommand::Execute(EA::ArgScript::cArguments_s00aa_4a10& args)
+void cParticleMapCollideCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
-    const char** argv = args.MainArguments(&count, 0, 1);
+    const char* const* argv = args.MainArguments(&count, 0, 1);
+    cParticlesDescription& desc = mState->mDesc;
     if (count < 1)
-        mState->mPinToMapID = 0;
+        desc.mPinToMapID = 0;
     else
-        mState->mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
-    mState->mFlags |= 0x2000;
+        desc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
+    desc.mFlags |= 0x2000;
     if (args.HasFlag("pinToMap")) {
-        mState->mFlags |= 0x40000;
-        mState->mBounce = 0.0f;
+        desc.mFlags |= 0x40000;
+        desc.mBounce = 0.0f;
     } else {
-        const char** bounce = args.OptionArguments("bounce", 1);
+        const char* const* bounce = args.OptionArguments("bounce", 1);
         if (bounce)
-            mState->mBounce = (float)mParser->ParseFloat(bounce[0]);
+            desc.mBounce = Parser()->ParseFloat(bounce[0]);
     }
     if (args.HasFlag("killOutsideMap"))
-        mState->mFlags |= 0x20000;
-    const char** death = args.OptionArguments("death", 1);
+        desc.mFlags |= 0x20000;
+    const char* const* death = args.OptionArguments("death", 1);
     if (death)
-        mState->mDeath = (float)ParseRangedFloat(mParser, death[0], 0.0f, 1.0f);
-}
+        desc.mDeath = ParseRangedFloat(mParser, death[0], 0.0f, 1.0f);
 }
 
 // @ 0x00aa4b60
-namespace
-{
-void cParticleEmitCommand::Execute(EA::ArgScript::cArguments_s00aa_4a10& args)
+void cParticleMapRepelCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
-    const char** argv = args.MainArguments(&count, 2, 3);
+    const char* const* argv = args.MainArguments(&count, 2, 3);
+    cParticlesDescription& desc = mState->mDesc;
     const char* strength;
     if (count < 3) {
-        mState->mPinToMapID = 0;
-        mState->mInterval = (float)mParser->ParseFloat(argv[0]);
+        desc.mPinToMapID = 0;
+        desc.mInterval = Parser()->ParseFloat(argv[0]);
         strength = argv[1];
     } else {
-        mState->mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
-        mState->mInterval = (float)mParser->ParseFloat(argv[1]);
+        desc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
+        desc.mInterval = Parser()->ParseFloat(argv[1]);
         strength = argv[2];
     }
-    mState->mStrength = (float)mParser->ParseFloat(strength);
-    mState->mFlags |= 0x2000;
-    mState->mFlags |= 0x4000;
-    const char** scout = args.OptionArguments("scout", 1);
+    desc.mStrength = Parser()->ParseFloat(strength);
+    desc.mFlags |= 0x2000;
+    desc.mFlags |= 0x4000;
+    const char* const* scout = args.OptionArguments("scout", 1);
     if (scout)
-        mState->mScout = (float)mParser->ParseFloat(scout[0]);
-    const char** vertical = args.OptionArguments("vertical", 1);
+        desc.mScout = Parser()->ParseFloat(scout[0]);
+    const char* const* vertical = args.OptionArguments("vertical", 1);
     if (vertical)
-        mState->mVertical = (float)mParser->ParseFloat(vertical[0]);
-    const char** killHeight = args.OptionArguments("killHeight", 1);
+        desc.mVertical = Parser()->ParseFloat(vertical[0]);
+    const char* const* killHeight = args.OptionArguments("killHeight", 1);
     if (killHeight)
-        mState->mKillHeight = (float)mParser->ParseFloat(killHeight[0]);
+        desc.mKillHeight = Parser()->ParseFloat(killHeight[0]);
     if (args.HasFlag("killOutsideMap"))
-        mState->mFlags |= 0x20000;
-}
+        desc.mFlags |= 0x20000;
 }
 
 // @ 0x00aa4cc0
-namespace
-{
-void cParticleForceCommand::Execute(EA::ArgScript::cArguments_s00aa_4a10& args)
+void cParticleMapAdvectCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
-    const char** argv = args.MainArguments(&count, 1, 0x7fffffff);
-    mState->mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
-    mState->mFlags |= 0x2000;
-    mState->mFlags |= 0x8000;
-    const char** strength = args.OptionArguments("strength", 1);
+    const char* const* argv = args.MainArguments(&count, 1, 0x7fffffff);
+    mState->mDesc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
+    mState->mDesc.mFlags |= 0x2000;
+    mState->mDesc.mFlags |= 0x8000;
+    const char* const* strength = args.OptionArguments("strength", 1);
     if (strength)
-        mState->mStrength = mParser->ParseFloat(strength[0]);
+        mState->mDesc.mStrength = Parser()->ParseFloat(strength[0]);
     else
-        mState->mStrength = HK_REAL_ONE;
+        mState->mDesc.mStrength = HK_REAL_ONE;
     if (args.HasFlag("killOutsideMap"))
-        mState->mFlags |= 0x20000;
-}
+        mState->mDesc.mFlags |= 0x20000;
 }
 
 // @ 0x00aa4d70
-namespace
-{
-void cParticleWarpCommand::Execute(EA::ArgScript::cArguments_s00aa_4a10& args)
+void cParticleMapForceCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
-    const char** argv = args.MainArguments(&count, 1, 0x7fffffff);
-    mState->mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
-    mState->mFlags |= 0x2000;
-    mState->mFlags |= 0x10000;
-    const char** strength = args.OptionArguments("strength", 1);
+    const char* const* argv = args.MainArguments(&count, 1, 0x7fffffff);
+    mState->mDesc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
+    mState->mDesc.mFlags |= 0x2000;
+    mState->mDesc.mFlags |= 0x10000;
+    const char* const* strength = args.OptionArguments("strength", 1);
     if (strength)
-        mState->mStrength = mParser->ParseFloat(strength[0]);
+        mState->mDesc.mStrength = Parser()->ParseFloat(strength[0]);
     else
-        mState->mStrength = HK_REAL_ONE;
+        mState->mDesc.mStrength = HK_REAL_ONE;
     if (args.HasFlag("killOutsideMap"))
-        mState->mFlags |= 0x20000;
-}
+        mState->mDesc.mFlags |= 0x20000;
 }
 
 // @ 0x00aa4e50
-namespace
+void cParticleEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-void cParticleEffectCommand::OnRegister(EA::ArgScript::cIParser_s00aa_4a10* parser, EA::ArgScript::cState_s00aa_4a10* state)
-{
-    mState = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
+    mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
-    SetChildState((EA::ArgScript::cState_s00aa_4a10*)((char*)this + 0x38));
-    mStateCopy = mState;
-    AddCommand(kKeyword_015654d0, new ("ArgScript/ParticleColor", 0, 0, 0, 0) cParticleCmdT<0>());
-    AddCommand(kKeyword_015654d8, new ("ArgScript/ParticleColor255", 0, 0, 0, 0) cParticleCmdT<0>());
-    AddCommand(kKeyword_015654d4, new ("ArgScript/ParticleColour", 0, 0, 0, 0) cParticleCmdT<0>());
-    AddCommand(kKeyword_015654dc, new ("ArgScript/ParticleColour255", 0, 0, 0, 0) cParticleCmdT<0>());
-    AddCommand(kKeyword_015654e0, new ("ArgScript/ParticleAlpha", 0, 0, 0, 0) cParticleCmdT<1>());
-    AddCommand(kKeyword_015654e4, new ("ArgScript/ParticleAlpha255", 0, 0, 0, 0) cParticleCmdT<1>());
-    AddCommand(kKeyword_015654e8, new ("ArgScript/ParticleSize", 0, 0, 0, 0) cParticleCmdT<2>());
-    AddCommand(kKeyword_015654ec, new ("ArgScript/ParticleAspect", 0, 0, 0, 0) cParticleCmdT<3>());
-    AddCommand(kKeyword_015654f0, new ("ArgScript/ParticleRotate", 0, 0, 0, 0) cParticleCmdT<4>());
-    AddCommand(kKeyword_015654f4, new ("ArgScript/ParticleSource", 0, 0, 0, 0) cParticleCmdT<5>());
-    AddCommand(kKeyword_015654f8, new ("ArgScript/ParticleEmit", 0, 0, 0, 0) cParticleCmdT<6>());
-    AddCommand(kKeyword_015654fc, new ("ArgScript/ParticleForce", 0, 0, 0, 0) cParticleCmdT<7>());
-    AddCommand(kKeyword_01565500, new ("ArgScript/ParticleWarp", 0, 0, 0, 0) cParticleCmdT<8>());
-    AddCommand(kKeyword_01565504, new ("ArgScript/ParticleDirectedWalk", 0, 0, 0, 0) cParticleCmdT<9>());
-    AddCommand(kKeyword_01565508, new ("ArgScript/ParticleRandomWalk", 0, 0, 0, 0) cParticleCmdT<10>());
-    AddCommand(kKeyword_0156550c, new ("ArgScript/ParticleStretch", 0, 0, 0, 0) cParticleCmdT<11>());
-    AddCommand(kKeyword_01565510, new ("ArgScript/ParticleLife", 0, 0, 0, 0) cParticleCmdT<12>());
-    AddCommand(kKeyword_01565514, new ("ArgScript/ParticleRate", 0, 0, 0, 0) cParticleCmdT<13>());
-    AddCommand(kKeyword_01565518, new ("ArgScript/ParticleInject", 0, 0, 0, 0) cParticleCmdT<14>());
-    AddCommand(kKeyword_0156551c, new ("ArgScript/ParticleMaintain", 0, 0, 0, 0) cParticleCmdT<15>());
-    AddCommand(kKeyword_01565528, new ("ArgScript/ParticleMaterial", 0, 0, 0, 0) cParticleCmdT<16>());
-    AddCommand(kKeyword_01565520, new ("ArgScript/ParticleTexture", 0, 0, 0, 0) cParticleCmdT<17>());
-    AddCommand(kKeyword_01565524, new ("ArgScript/ParticleModel", 0, 0, 0, 0) cParticleCmdT<18>());
-    AddCommand(kKeyword_0156552c, new ("ArgScript/ParticleFrames", 0, 0, 0, 0) cParticleCmdT<19>());
-    AddCommand(kKeyword_01565530, new ("ArgScript/ParticleAlignment", 0, 0, 0, 0) cParticleCmdT<20>());
-    AddCommand(kKeyword_01565534, new ("ArgScript/ParticleLoopBoxColor", 0, 0, 0, 0) cParticleCmdT<21>());
-    AddCommand(kKeyword_0156553c, new ("ArgScript/ParticleLoopBoxColor255", 0, 0, 0, 0) cParticleCmdT<21>());
-    AddCommand(kKeyword_01565538, new ("ArgScript/ParticleLoopBoxAlpha", 0, 0, 0, 0) cParticleCmdT<22>());
-    AddCommand(kKeyword_01565540, new ("ArgScript/ParticleLoopBoxAlpha255", 0, 0, 0, 0) cParticleCmdT<22>());
-    AddCommand(kKeyword_01565544, new ("ArgScript/ParticleSurface", 0, 0, 0, 0) cParticleCmdT<23>());
-    AddCommand(kKeyword_01565548, new ("ArgScript/ParticleMapEmit", 0, 0, 0, 0) cParticleCmdT<24>());
-    AddCommand(kKeyword_0156554c, new ("ArgScript/ParticleMapEmitColor", 0, 0, 0, 0) cParticleCmdT<25>());
-    AddCommand(kKeyword_01565550, new ("ArgScript/ParticleMapEmitColour", 0, 0, 0, 0) cParticleCmdT<25>());
-    AddCommand(kKeyword_01565554, new ("ArgScript/ParticleMapCollide", 0, 0, 0, 0) cParticleCmdT<26>());
-    AddCommand(kKeyword_01565558, new ("ArgScript/ParticleMapRepel", 0, 0, 0, 0) cParticleCmdT<27>());
-    AddCommand(kKeyword_0156555c, new ("ArgScript/ParticleMapAdvect", 0, 0, 0, 0) cParticleCmdT<28>());
-    AddCommand(kKeyword_01565560, new ("ArgScript/ParticleMapForce", 0, 0, 0, 0) cParticleCmdT<29>());
-    AddCommand(kKeyword_01565564, new ("ArgScript/ParticlePhysics", 0, 0, 0, 0) cParticleCmdT<30>());
-    EA::Swarm::RegisterPathCommand(this, (char*)this + 0x2c8, (char*)this + 0x2c9, (char*)this + 0x29c);
-}
+    SetChildState(&mChildState.mState);
+    mChildState.mpParser = mState;
+    AddCommand(kKeywordParticleColor, new ("ArgScript/ParticleColor", 0, 0, 0, 0) cParticleCmdT<0>());
+    AddCommand(kKeywordParticleColor255, new ("ArgScript/ParticleColor255", 0, 0, 0, 0) cParticleCmdT<0>());
+    AddCommand(kKeywordParticleColour, new ("ArgScript/ParticleColour", 0, 0, 0, 0) cParticleCmdT<0>());
+    AddCommand(kKeywordParticleColour255, new ("ArgScript/ParticleColour255", 0, 0, 0, 0) cParticleCmdT<0>());
+    AddCommand(kKeywordParticleAlpha, new ("ArgScript/ParticleAlpha", 0, 0, 0, 0) cParticleCmdT<1>());
+    AddCommand(kKeywordParticleAlpha255, new ("ArgScript/ParticleAlpha255", 0, 0, 0, 0) cParticleCmdT<1>());
+    AddCommand(kKeywordParticleSize, new ("ArgScript/ParticleSize", 0, 0, 0, 0) cParticleCmdT<2>());
+    AddCommand(kKeywordParticleAspect, new ("ArgScript/ParticleAspect", 0, 0, 0, 0) cParticleCmdT<3>());
+    AddCommand(kKeywordParticleRotate, new ("ArgScript/ParticleRotate", 0, 0, 0, 0) cParticleCmdT<4>());
+    AddCommand(kKeywordParticleSource, new ("ArgScript/ParticleSource", 0, 0, 0, 0) cParticleCmdT<5>());
+    AddCommand(kKeywordParticleEmit, new ("ArgScript/ParticleEmit", 0, 0, 0, 0) cParticleCmdT<6>());
+    AddCommand(kKeywordParticleForce, new ("ArgScript/ParticleForce", 0, 0, 0, 0) cParticleCmdT<7>());
+    AddCommand(kKeywordParticleWarp, new ("ArgScript/ParticleWarp", 0, 0, 0, 0) cParticleCmdT<8>());
+    AddCommand(kKeywordParticleDirectedWalk, new ("ArgScript/ParticleDirectedWalk", 0, 0, 0, 0) cParticleCmdT<9>());
+    AddCommand(kKeywordParticleRandomWalk, new ("ArgScript/ParticleRandomWalk", 0, 0, 0, 0) cParticleCmdT<10>());
+    AddCommand(kKeywordParticleStretch, new ("ArgScript/ParticleStretch", 0, 0, 0, 0) cParticleCmdT<11>());
+    AddCommand(kKeywordParticleLife, new ("ArgScript/ParticleLife", 0, 0, 0, 0) cParticleCmdT<12>());
+    AddCommand(kKeywordParticleRate, new ("ArgScript/ParticleRate", 0, 0, 0, 0) cParticleCmdT<13>());
+    AddCommand(kKeywordParticleInject, new ("ArgScript/ParticleInject", 0, 0, 0, 0) cParticleCmdT<14>());
+    AddCommand(kKeywordParticleMaintain, new ("ArgScript/ParticleMaintain", 0, 0, 0, 0) cParticleCmdT<15>());
+    AddCommand(kKeywordParticleMaterial, new ("ArgScript/ParticleMaterial", 0, 0, 0, 0) cParticleCmdT<16>());
+    AddCommand(kKeywordParticleTexture, new ("ArgScript/ParticleTexture", 0, 0, 0, 0) cParticleCmdT<17>());
+    AddCommand(kKeywordParticleModel, new ("ArgScript/ParticleModel", 0, 0, 0, 0) cParticleCmdT<18>());
+    AddCommand(kKeywordParticleFrames, new ("ArgScript/ParticleFrames", 0, 0, 0, 0) cParticleCmdT<19>());
+    AddCommand(kKeywordParticleAlignment, new ("ArgScript/ParticleAlignment", 0, 0, 0, 0) cParticleCmdT<20>());
+    AddCommand(kKeywordParticleLoopBoxColor, new ("ArgScript/ParticleLoopBoxColor", 0, 0, 0, 0) cParticleCmdT<21>());
+    AddCommand(kKeywordParticleLoopBoxColor255, new ("ArgScript/ParticleLoopBoxColor255", 0, 0, 0, 0) cParticleCmdT<21>());
+    AddCommand(kKeywordParticleLoopBoxAlpha, new ("ArgScript/ParticleLoopBoxAlpha", 0, 0, 0, 0) cParticleCmdT<22>());
+    AddCommand(kKeywordParticleLoopBoxAlpha255, new ("ArgScript/ParticleLoopBoxAlpha255", 0, 0, 0, 0) cParticleCmdT<22>());
+    AddCommand(kKeywordParticleSurface, new ("ArgScript/ParticleSurface", 0, 0, 0, 0) cParticleCmdT<23>());
+    AddCommand(kKeywordParticleMapEmit, new ("ArgScript/ParticleMapEmit", 0, 0, 0, 0) cParticleCmdT<24>());
+    AddCommand(kKeywordParticleMapEmitColor, new ("ArgScript/ParticleMapEmitColor", 0, 0, 0, 0) cParticleCmdT<25>());
+    AddCommand(kKeywordParticleMapEmitColour, new ("ArgScript/ParticleMapEmitColour", 0, 0, 0, 0) cParticleCmdT<25>());
+    AddCommand(kKeywordParticleMapCollide, new ("ArgScript/ParticleMapCollide", 0, 0, 0, 0) cParticleCmdT<26>());
+    AddCommand(kKeywordParticleMapRepel, new ("ArgScript/ParticleMapRepel", 0, 0, 0, 0) cParticleCmdT<27>());
+    AddCommand(kKeywordParticleMapAdvect, new ("ArgScript/ParticleMapAdvect", 0, 0, 0, 0) cParticleCmdT<28>());
+    AddCommand(kKeywordParticleMapForce, new ("ArgScript/ParticleMapForce", 0, 0, 0, 0) cParticleCmdT<29>());
+    AddCommand(kKeywordParticlePhysics, new ("ArgScript/ParticlePhysics", 0, 0, 0, 0) cParticleCmdT<30>());
+    EA::Swarm::RegisterPathCommand(this, &mPathFlagA, &mPathFlagB, &mChildState.mDesc.mCurve25c);
 }
 
 // @ 0x00aa5810
-namespace
-{
-void cParticleAlphaCommand::Execute(EA::ArgScript::cArguments_s00aa_4a10& args)
+void cParticleColorCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
-    const char** argv = args.MainArguments(&count, 1, 0x7fffffff);
-    mState->mCurves.erase(mState->mCurves.mBegin, mState->mCurves.mEnd);
+    const char* const* argv = args.MainArguments(&count, 1, 0x7fffffff);
+    cParticlesDescription& desc = mState->mDesc;
+    desc.mColorCurve.erase(desc.mColorCurve.mpBegin, desc.mColorCurve.mpEnd);
     for (int i = 0; i < count; ++i) {
         float curve[3];
-        float* src = mParser->ParseVector(curve, argv[i]);
-        float* end = (float*)mState->mCurves.mEnd;
-        if (end < (float*)mState->mCurves.mEndCapacity) {
-            mState->mCurves.mEnd = end + 3;
+        float* src = Parser()->ParseRGB(curve, argv[i]);
+        Vec3* end = desc.mColorCurve.mpEnd;
+        if (end < desc.mColorCurve.mpCapacity) {
+            desc.mColorCurve.mpEnd = end + 1;
             if (end) {
-                end[0] = src[0];
-                end[1] = src[1];
-                end[2] = src[2];
+                end->x = src[0];
+                end->y = src[1];
+                end->z = src[2];
             }
         } else {
             ScaleCurve(end, src);
         }
     }
-    const char** vary = args.OptionArguments("vary", 1);
+    const char* const* vary = args.OptionArguments("vary", 1);
     if (vary) {
         float range[3];
         float* src = ParseRangedVector3(range, mParser, vary[0], 0.0f, 1.0f);
-        mState->mVary[0] = src[0];
-        mState->mVary[1] = src[1];
-        mState->mVary[2] = src[2];
+        desc.mColorVary.x = src[0];
+        desc.mColorVary.y = src[1];
+        desc.mColorVary.z = src[2];
     }
     const char* name = args[0];
-    if (strstr_s00aa_4a10(name, "255"))
-        FUN_007ecc30(&mState->mCurves, 0.0039215689f);
-}
+    if (strstr(name, "255"))
+        ScaleVec3Vec(&desc.mColorCurve, 0.0039215689f);
 }
 
 // @ 0x00aa5940
-void cCommand::ExecuteColor(EA::ArgScript::cArguments_s00aa_5940* args)
+void cParticleAlphaCommand::Execute(EA::ArgScript::cArguments& args)
 {
-  int count = 0;
-  const char** main = args->MainArguments(&count, 1, 0x7fffffff);
-  Desc* d = mDesc;
+    int count = 0;
+    const char* const* mainArgs = args.MainArguments(&count, 1, 0x7fffffff);
+    cParticlesDescription& desc = mState->mDesc;
 
-  d->clearFloat(0xfc);
+    desc.mAlphaCurve.clear();
 
-  for (int i = 0; i < count; ++i)
-    d->pushFloat(0x100, 0x104, mEval->Evaluate(main[i]));
+    for (int i = 0; i < count; ++i)
+        desc.mAlphaCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
 
-  const char** opt = args->OptionArguments("vary", 1);
-  if (opt)
-    d->at<float>(0x110) = ParseRangedFloat(mEval, *opt, 0.0f, 1.0f);
+    const char* const* opt = args.OptionArguments("vary", 1);
+    if (opt)
+        desc.mAlphaVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
 
-  const char* a0 = (*args)[0];
-  if (a0 && strstr_s00aa_5940(a0, "255")) {
-    float* begin = d->at<float*>(0xfc);
-    int n = (int)(d->at<float*>(0x100) - begin);
-    for (int i = 0; i < n; ++i)
-      begin[i] = begin[i] * 0.003921569f;
-  }
+    const char* name = args[0];
+    if (name && strstr(name, "255")) {
+        float* begin = desc.mAlphaCurve.mpBegin;
+        int n = desc.mAlphaCurve.mpEnd - begin;
+        for (int i = 0; i < n; ++i)
+            begin[i] = begin[i] * 0.003921569f;
+    }
 }
 
 // @ 0x00aa5ab0
-void cCommand::cParticleSizeExecute(EA::ArgScript::cArguments_s00aa_5940* args)
+void cParticleSizeCommand::Execute(EA::ArgScript::cArguments& args)
 {
-  int count = 0;
-  const char** main = args->MainArguments(&count, 1, 0x7fffffff);
-  Desc* d = mDesc;
+    int count = 0;
+    const char* const* mainArgs = args.MainArguments(&count, 1, 0x7fffffff);
+    cParticlesDescription& desc = mState->mDesc;
 
-  d->clearFloat(0x90);
+    desc.mSizeCurve.clear();
 
-  for (int i = 0; i < count; ++i) {
-    float value = mEval->Evaluate(main[i]);
-    d->vec(0x90)->push_back(value);
-  }
+    for (int i = 0; i < count; ++i)
+        desc.mSizeCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
 
-  const char** opt = args->OptionArguments("vary", 1);
-  if (opt)
-    d->at<float>(0xa4) = ParseRangedFloat(mEval, *opt, 0.0f, 1.0f);
+    const char* const* opt = args.OptionArguments("vary", 1);
+    if (opt)
+        desc.mSizeVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
 }
 
 // @ 0x00aa5bb0
-void cCommand::cParticleAspectExecute(EA::ArgScript::cArguments_s00aa_5940* args)
+void cParticleAspectCommand::Execute(EA::ArgScript::cArguments& args)
 {
-  int count = 0;
-  const char** main = args->MainArguments(&count, 1, 0x7fffffff);
-  Desc* d = mDesc;
+    int count = 0;
+    const char* const* mainArgs = args.MainArguments(&count, 1, 0x7fffffff);
+    cParticlesDescription& desc = mState->mDesc;
 
-  d->clearFloat(0xa8);
+    desc.mAspectCurve.clear();
 
-  for (int i = 0; i < count; ++i) {
-    float value = mEval->Evaluate(main[i]);
-    d->vec(0xa8)->push_back(value);
-  }
+    for (int i = 0; i < count; ++i)
+        desc.mAspectCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
 
-  const char** opt = args->OptionArguments("vary", 1);
-  if (opt)
-    d->at<float>(0xbc) = ParseRangedFloat(mEval, *opt, 0.0f, 1.0f);
+    const char* const* opt = args.OptionArguments("vary", 1);
+    if (opt)
+        desc.mAspectVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
 }
 
 // @ 0x00aa5cb0
-void cCommand::cParticleRotateExecute(EA::ArgScript::cArguments_s00aa_5940* args)
+void cParticleRotateCommand::Execute(EA::ArgScript::cArguments& args)
 {
-  int count = 0;
-  const char** main = args->MainArguments(&count, 1, 0x7fffffff);
-  Desc* d = mDesc;
+    int count = 0;
+    const char* const* mainArgs = args.MainArguments(&count, 1, 0x7fffffff);
+    cParticlesDescription& desc = mState->mDesc;
 
-  d->clearFloat(0xc0);
+    desc.mRotationCurve.clear();
 
-  for (int i = 0; i < count; ++i) {
-    float value = mEval->Evaluate(main[i]);
-    d->vec(0xc0)->push_back(value);
-  }
+    for (int i = 0; i < count; ++i)
+        desc.mRotationCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
 
-  const char** opt = args->OptionArguments("vary", 1);
-  if (opt)
-    d->at<float>(0xd4) = ParseRangedFloat(mEval, *opt, 0.0f, 1.0f);
+    const char* const* opt = args.OptionArguments("vary", 1);
+    if (opt)
+        desc.mRotationVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
 
-  const char** off = args->OptionArguments("offset", 2);
-  if (off)
-    d->at<float>(0xd8) = mEval->Evaluate(*off);
+    const char* const* off = args.OptionArguments("offset", 2);
+    if (off)
+        desc.mRotationOffset = Parser()->ParseFloat(*off);
 }
 
 // @ 0x00aa5de0
-void cCommand::cParticleForceExecute(EA::ArgScript::cArguments_s00aa_5940* args)
+void cParticleForceCommand::Execute(EA::ArgScript::cArguments& args)
 {
-  args->MainArguments((int*)0, 0, 0);
-  Desc* d = mDesc;
+    args.MainArguments(0, 0, 0);
+    cParticlesDescription& desc = mState->mDesc;
 
-  if (args->HasFlag("reset")) {
-    d->at<float>(0x144) = g_defaultGravity[0];
-    d->at<float>(0x148) = g_defaultGravity[1];
-    d->at<float>(0x14c) = g_defaultGravity[2];
-  }
-
-  {
-    const char** g = args->OptionArguments("gravity", 1);
-    if (g)
-      d->at<float>(0x14c) = d->at<float>(0x14c) - mEval->Evaluate(*g);
-  }
-
-  {
-    int cnt = 0;
-    const char** dir = args->OptionArguments("wind", &cnt, 1, 0x7fffffff);
-    if (dir) {
-      float tmp[3];
-      float* v = mEval->EvaluateVector(tmp, *dir);
-      float inv = 1.0f / sqrtf_s00aa_5940(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-08f);
-      float x = v[0] * inv, y = v[1] * inv, z = v[2] * inv;
-      if (cnt > 1) {
-        float s = mEval->Evaluate(dir[1]);
-        x *= s; y *= s; z *= s;
-      }
-      d->at<float>(0x144) += x;
-      d->at<float>(0x148) += y;
-      d->at<float>(0x14c) += z;
+    if (args.HasFlag("reset")) {
+        desc.mForceVec.x = kDefaultGravity[0];
+        desc.mForceVec.y = kDefaultGravity[1];
+        desc.mForceVec.z = kDefaultGravity[2];
     }
-  }
 
-  {
-    const char** ww = args->OptionArguments("worldWind", 1);
-    if (ww)
-      d->at<float>(0x150) = mEval->Evaluate(*ww);
-  }
-  {
-    const char** wg = args->OptionArguments("worldGravity", 1);
-    if (wg)
-      d->at<float>(0x154) = mEval->Evaluate(*wg);
-  }
-  {
-    int cnt = 0;
-    const char** air = args->OptionArguments("bomb", &cnt, 1, 2);
-    if (air) {
-      d->at<float>(0x158) = mEval->Evaluate(*air);
-      if (cnt > 1) {
-        float tmp[3];
-        float* v = mEval->EvaluateVector(tmp, air[1]);
-        d->at<float>(0x15c) = v[0];
-        d->at<float>(0x160) = v[1];
-        d->at<float>(0x164) = v[2];
-      }
+    {
+        const char* const* g = args.OptionArguments("gravity", 1);
+        if (g)
+            desc.mForceVec.z = desc.mForceVec.z - Parser()->ParseFloat(*g);
     }
-  }
-  {
-    int cnt = 0;
-    const char** bf = args->OptionArguments("drag", &cnt, 1, 2);
-    if (bf)
-      d->at<float>(0x168) = mEval->Evaluate(*bf);
-  }
 
-  int have = 0;
-  const char** rest = 0;
-  {
-    int cnt = 0;
-    const char** at = args->OptionArguments("attractor", &cnt, 3, 0x7fffffff);
-    if (at) {
-      float tmp[3];
-      float* v = mEval->EvaluateVector(tmp, *at);
-      d->at<float>(0x23c) = v[0];
-      d->at<float>(0x240) = v[1];
-      d->at<float>(0x244) = v[2];
-      have = cnt - 1;
-      rest = at + 1;
-    } else {
-      int c2 = 0;
-      rest = args->OptionArguments("presetAttractor", &c2, 2, 0x7fffffff);
-      if (!rest)
-        return;
-      have = c2;
+    {
+        int cnt = 0;
+        const char* const* dir = args.OptionArguments("wind", &cnt, 1, 0x7fffffff);
+        if (dir) {
+            float tmp[3];
+            float* v = Parser()->ParseVector3(tmp, *dir);
+            float inv = 1.0f / FastSqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-08f);
+            float x = v[0] * inv, y = v[1] * inv, z = v[2] * inv;
+            if (cnt > 1) {
+                float s = Parser()->ParseFloat(dir[1]);
+                x *= s; y *= s; z *= s;
+            }
+            desc.mForceVec.x += x;
+            desc.mForceVec.y += y;
+            desc.mForceVec.z += z;
+        }
     }
-  }
 
-  d->at<float>(0x25c) = mEval->Evaluate(*rest);
-  d->clearFloat(0x248);
+    {
+        const char* const* ww = args.OptionArguments("worldWind", 1);
+        if (ww)
+            desc.mWorldWind = Parser()->ParseFloat(*ww);
+    }
+    {
+        const char* const* wg = args.OptionArguments("worldGravity", 1);
+        if (wg)
+            desc.mWorldGravity = Parser()->ParseFloat(*wg);
+    }
+    {
+        int cnt = 0;
+        const char* const* air = args.OptionArguments("bomb", &cnt, 1, 2);
+        if (air) {
+            desc.mBombStrength = Parser()->ParseFloat(*air);
+            if (cnt > 1) {
+                float tmp[3];
+                float* v = Parser()->ParseVector3(tmp, air[1]);
+                desc.mBombOffset.x = v[0];
+                desc.mBombOffset.y = v[1];
+                desc.mBombOffset.z = v[2];
+            }
+        }
+    }
+    {
+        int cnt = 0;
+        const char* const* bf = args.OptionArguments("drag", &cnt, 1, 2);
+        if (bf)
+            desc.mDrag = Parser()->ParseFloat(*bf);
+    }
 
-  for (int i = 1; i < have; ++i)
-    d->pushFloat(0x24c, 0x250, mEval->Evaluate(rest[i]));
+    int have = 0;
+    const char* const* rest = 0;
+    {
+        int cnt = 0;
+        const char* const* at = args.OptionArguments("attractor", &cnt, 3, 0x7fffffff);
+        if (at) {
+            float tmp[3];
+            float* v = Parser()->ParseVector3(tmp, *at);
+            desc.mAttractorPos.x = v[0];
+            desc.mAttractorPos.y = v[1];
+            desc.mAttractorPos.z = v[2];
+            have = cnt - 1;
+            rest = at + 1;
+        } else {
+            int c2 = 0;
+            rest = args.OptionArguments("presetAttractor", &c2, 2, 0x7fffffff);
+            if (!rest)
+                return;
+            have = c2;
+        }
+    }
 
-  d->at<uint32_t>(0x10) |= 0x800000;
-  if (have > 0)
-    d->at<uint32_t>(0x10) |= 0x1000000;
-  else
-    d->at<uint32_t>(0x10) &= ~0x1000000u;
+    desc.mAttractorRange = Parser()->ParseFloat(*rest);
+    desc.mAttractorCurve.clear();
 
-  {
-    const char** kr = args->OptionArguments("killRange", 1);
-    if (kr)
-      d->at<float>(0x260) = mEval->Evaluate(*kr);
-  }
+    for (int i = 1; i < have; ++i)
+        desc.mAttractorCurve.push_back(Parser()->ParseFloat(rest[i]));
+
+    desc.mFlags |= 0x800000;
+    if (have > 0)
+        desc.mFlags |= 0x1000000;
+    else
+        desc.mFlags &= ~0x1000000u;
+
+    {
+        const char* const* kr = args.OptionArguments("killRange", 1);
+        if (kr)
+            desc.mKillRange = Parser()->ParseFloat(*kr);
+    }
 }
 
 // @ 0x00aa61c0
-void cCommand::cParticleWarpExecute(EA::ArgScript::cArguments_s00aa_5940* args)
+void cParticleWarpCommand::Execute(EA::ArgScript::cArguments& args)
 {
-  args->MainArguments((int*)0, 0, 0);
-  Desc* d = mDesc;
+    args.MainArguments(0, 0, 0);
+    cParticlesDescription& desc = mState->mDesc;
 
-  {
-    const char** s = args->OptionArguments("screw", 1);
-    if (s)
-      d->at<float>(0x170) = mEval->Evaluate(*s);
-  }
-  {
-    const char** sp = args->OptionArguments("spiral", 1);
-    if (sp) {
-      d->at<float>(0x170) = mEval->Evaluate(*sp);
-      d->at<uint32_t>(0x10) |= 0x20000000;
+    {
+        const char* const* s = args.OptionArguments("screw", 1);
+        if (s)
+            desc.mScrew = Parser()->ParseFloat(*s);
     }
-  }
-  {
-    const char** w = args->OptionArguments("wiggle", 4);
-    if (w) {
-      float amp = mEval->Evaluate(w[0]);
-      float freq = mEval->Evaluate(w[1]);
-      float phase = mEval->Evaluate(w[2]);
-      float rnd = ParseRangedFloat(mEval, w[3], 0.0f, 1.0f);
-
-      float scaled = g_timeScale * (0.5f * rnd) + 12582912.0f;
-      uint32_t idx = (uint32_t)scaled & 0xf;
-      float sc = g_sinTable[idx * 2];
-      float cc = g_sinTable[idx * 2 + 1];
-      float frac = 0.5f * rnd - (float)((int)scaled - 0x4b400000) * g_piOver180;
-
-      float w1 = -(((cc - (sc * frac) * 0.5f) * frac + sc) * phase);
-      float w2 = (cc - ((cc * frac) * 0.5f + sc) * frac) * phase;
-
-      float wig[5];
-      wig[0] = amp;   // amplitude
-      wig[1] = freq;  // frequency
-      wig[2] = 0.0f;
-      wig[3] = w2;
-      wig[4] = w1;
-      (void)frac;
-      FUN_00a9a7a0(wig);
+    {
+        const char* const* sp = args.OptionArguments("spiral", 1);
+        if (sp) {
+            desc.mScrew = Parser()->ParseFloat(*sp);
+            desc.mFlags |= 0x20000000;
+        }
     }
-  }
-  {
-    int cnt = 0;
-    const char** wd = args->OptionArguments("wiggleDir", &cnt, 2, 3);
-    if (wd) {
-      float x = mEval->Evaluate(wd[0]);
-      float tmp[3];
-      float* v = mEval->EvaluateVector(tmp, wd[1]);
-      float dir[3];
-      dir[0] = v[0]; dir[1] = v[1]; dir[2] = v[2];
-      float axis[3];
-      axis[0] = g_defaultGravity[0];
-      axis[1] = g_defaultGravity[1];
-      axis[2] = g_defaultGravity[2];
-      if (cnt > 2) {
-        float t2[3];
-        float* v2 = mEval->EvaluateVector(t2, wd[2]);
-        axis[0] = v2[0]; axis[1] = v2[1]; axis[2] = v2[2];
-      }
-      (void)x;
-      FUN_00a9a7a0(dir);
-    }
-  }
-  {
-    const char** ba = args->OptionArguments("bloomAlpha", 2);
-    if (ba) {
-      float v0 = mEval->Evaluate(ba[0]);
-      float c0 = v0 < 0.0f ? 0.0f : v0;
-      c0 *= 255.0f;
-      if (c0 > 255.0f) c0 = 255.0f;
-      d->at<uint8_t>(0x189) = (uint8_t)(int)(c0 + 0.5f);
+    {
+        const char* const* w = args.OptionArguments("wiggle", 4);
+        if (w) {
+            float amp = Parser()->ParseFloat(w[0]);
+            float freq = Parser()->ParseFloat(w[1]);
+            float phase = Parser()->ParseFloat(w[2]);
+            float rnd = ParseRangedFloat(mParser, w[3], 0.0f, 1.0f);
 
-      float v1 = mEval->Evaluate(ba[1]) * 0.0625f;
-      float c1 = v1 < 0.0f ? 0.0f : v1;
-      c1 *= 255.0f;
-      if (c1 > 255.0f) c1 = 255.0f;
-      d->at<uint8_t>(0x188) = (uint8_t)(int)(c1 + 0.5f);
-    }
-  }
-  {
-    const char** bs = args->OptionArguments("bloomSize", 2);
-    if (bs) {
-      float v0 = mEval->Evaluate(bs[0]);
-      float c0 = v0 < 0.0f ? 0.0f : v0;
-      c0 *= 255.0f;
-      if (c0 > 255.0f) c0 = 255.0f;
-      d->at<uint8_t>(0x18b) = (uint8_t)(int)(c0 + 0.5f);
+            float scaled = kTimeScale * (0.5f * rnd) + 12582912.0f;
+            int scaledInt = scaled;
+            uint32_t idx = scaledInt & 0xf;
+            float sc = sSinTable[idx * 2];
+            float cc = sSinTable[idx * 2 + 1];
+            float frac = 0.5f * rnd - (scaledInt - 0x4b400000) * kPiOver180;
 
-      float v1 = mEval->Evaluate(bs[1]) * 0.0625f;
-      float c1 = v1 < 0.0f ? 0.0f : v1;
-      c1 *= 255.0f;
-      if (c1 > 255.0f) c1 = 255.0f;
-      d->at<uint8_t>(0x18a) = (uint8_t)(int)(c1 + 0.5f);
+            float w1 = -(((cc - (sc * frac) * 0.5f) * frac + sc) * phase);
+            float w2 = (cc - ((cc * frac) * 0.5f + sc) * frac) * phase;
+
+            float wig[5];
+            wig[0] = amp;
+            wig[1] = freq;
+            wig[2] = 0.0f;
+            wig[3] = w2;
+            wig[4] = w1;
+            PushWiggleTransform(wig);
+        }
     }
-  }
+    {
+        int cnt = 0;
+        const char* const* wd = args.OptionArguments("wiggleDir", &cnt, 2, 3);
+        if (wd) {
+            Parser()->ParseFloat(wd[0]);
+            float tmp[3];
+            float* v = Parser()->ParseVector3(tmp, wd[1]);
+            float dir[3];
+            dir[0] = v[0]; dir[1] = v[1]; dir[2] = v[2];
+            float axis[3];
+            axis[0] = kDefaultGravity[0];
+            axis[1] = kDefaultGravity[1];
+            axis[2] = kDefaultGravity[2];
+            if (cnt > 2) {
+                float t2[3];
+                float* v2 = Parser()->ParseVector3(t2, wd[2]);
+                axis[0] = v2[0]; axis[1] = v2[1]; axis[2] = v2[2];
+            }
+            PushWiggleTransform(dir);
+        }
+    }
+    {
+        const char* const* ba = args.OptionArguments("bloomAlpha", 2);
+        if (ba) {
+            desc.mBloomAlphaMax = ClampUnitFloatToByte(Parser()->ParseFloat(ba[0]));
+            desc.mBloomAlphaMin = ClampUnitFloatToByte(Parser()->ParseFloat(ba[1]) * 0.0625f);
+        }
+    }
+    {
+        const char* const* bs = args.OptionArguments("bloomSize", 2);
+        if (bs) {
+            desc.mBloomSizeMax = ClampUnitFloatToByte(Parser()->ParseFloat(bs[0]));
+            desc.mBloomSizeMin = ClampUnitFloatToByte(Parser()->ParseFloat(bs[1]) * 0.0625f);
+        }
+    }
 }
 
 // @ 0x00aa6590
-void cCommand::cParticleLifeExecute(EA::ArgScript::cArguments_s00aa_5940* args)
+void cParticleDirectedWalkCommand::Execute(EA::ArgScript::cArguments& args)
 {
-  int count = 0;
-  const char** main = args->MainArguments(&count, 0, 0x7fffffff);
-  Desc* d = mDesc;
+    int count = 0;
+    const char* const* mainArgs = args.MainArguments(&count, 0, 0x7fffffff);
+    cParticlesDescription& desc = mState->mDesc;
 
-  for (int i = 0; i < count; ++i)
-    d->pushFloat(0x228, 0x22c, ParseRangedFloat(mEval, main[i], -1.0f, 1.0f));
+    for (int i = 0; i < count; ++i)
+        desc.mWalkCurve.push_back(ParseRangedFloat(mParser, mainArgs[i], -1.0f, 1.0f));
 
-  d->at<uint32_t>(0x10) |= 0x80000;
+    desc.mFlags |= 0x80000;
 
-  {
-    int cnt = 0;
-    const char** dl = args->OptionArguments("delay", &cnt, 1, 2);
-    if (dl) {
-      float lo = mEval->Evaluate(dl[0]);
-      float hi = 0.0f;
-      if (cnt > 1)
-        hi = mEval->Evaluate(dl[1]);
-      d->at<float>(0x208) = lo - hi;
-      d->at<float>(0x20c) = lo + hi;
+    {
+        int cnt = 0;
+        const char* const* dl = args.OptionArguments("delay", &cnt, 1, 2);
+        if (dl) {
+            float lo = Parser()->ParseFloat(dl[0]);
+            float hi = 0.0f;
+            if (cnt > 1)
+                hi = Parser()->ParseFloat(dl[1]);
+            desc.mWalkDelayMin = lo - hi;
+            desc.mWalkDelayMax = lo + hi;
+        }
     }
-  }
-  {
-    int cnt = 0;
-    const char** st = args->OptionArguments("strength", &cnt, 1, 2);
-    if (st) {
-      float lo = mEval->Evaluate(st[0]);
-      float hi = 0.0f;
-      if (cnt > 1)
-        hi = mEval->Evaluate(st[1]);
-      d->at<float>(0x210) = lo - hi;
-      d->at<float>(0x214) = lo + hi;
+    {
+        int cnt = 0;
+        const char* const* st = args.OptionArguments("strength", &cnt, 1, 2);
+        if (st) {
+            float lo = Parser()->ParseFloat(st[0]);
+            float hi = 0.0f;
+            if (cnt > 1)
+                hi = Parser()->ParseFloat(st[1]);
+            desc.mWalkStrengthMin = lo - hi;
+            desc.mWalkStrengthMax = lo + hi;
+        }
     }
-  }
-  {
-    int cnt = 0;
-    const char** rt = args->OptionArguments("randomTurn", &cnt, 1, 0x7fffffff);
-    if (!rt) {
-      d->at<uint32_t>(0x218) = 0;
-      d->at<uint32_t>(0x21c) = 0;
-    } else {
-      d->at<float>(0x218) = ParseRangedFloat(mEval, rt[0], 0.0f, 1.0f);
-      if (cnt < 2)
-        d->at<uint32_t>(0x21c) = 0;
-      else
-        d->at<float>(0x21c) = ParseRangedFloat(mEval, rt[1], 0.0f, 1.0f);
+    {
+        int cnt = 0;
+        const char* const* rt = args.OptionArguments("randomTurn", &cnt, 1, 0x7fffffff);
+        if (!rt) {
+            desc.mWalkTurnMin = 0.0f;
+            desc.mWalkTurnMax = 0.0f;
+        } else {
+            desc.mWalkTurnMin = ParseRangedFloat(mParser, rt[0], 0.0f, 1.0f);
+            if (cnt < 2)
+                desc.mWalkTurnMax = 0.0f;
+            else
+                desc.mWalkTurnMax = ParseRangedFloat(mParser, rt[1], 0.0f, 1.0f);
+        }
     }
-  }
 
-  d->at<uint8_t>(0x238) = 2;
-  if (args->HasFlag("sustain"))
-    d->at<uint8_t>(0x238) = 1;
-  if (args->HasFlag("loop"))
-    d->at<uint8_t>(0x238) = 0;
+    desc.mWalkMode = 2;
+    if (args.HasFlag("sustain"))
+        desc.mWalkMode = 1;
+    if (args.HasFlag("loop"))
+        desc.mWalkMode = 0;
 
-  {
-    const char** ir = args->OptionArguments("mix", 1);
-    if (ir)
-      d->at<float>(0x220) = ParseRangedFloat(mEval, *ir, 0.0f, 1.0f);
-  }
+    {
+        const char* const* ir = args.OptionArguments("mix", 1);
+        if (ir)
+            desc.mWalkMix = ParseRangedFloat(mParser, *ir, 0.0f, 1.0f);
+    }
 
-  if (args->HasFlag("wait"))
-    d->at<uint32_t>(0x10) |= 0x100000;
+    if (args.HasFlag("wait"))
+        desc.mFlags |= 0x100000;
 }
+
+}  // namespace
 
 // 0x00aa7470: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aa7470/s00aa7470_lifted.cpp
-Self* Self::FUN_00aa7470(const Self* o)
+cParticlesDescription& cParticlesDescription::operator=(const cParticlesDescription& other)
 {
-    char* t = raw;
-    const char* q = o->raw;
-    *(int*)(t + 8)   = *(const int*)(q + 8);
-    *(int*)(t + 0xc) = *(const int*)(q + 0xc);
-    *(int*)(t + 0x10)= *(const int*)(q + 0x10);
-    *(int*)(t + 0x14)= *(const int*)(q + 0x14);
-    *(float*)(t + 0x18) = *(const float*)(q + 0x18);
-    *(int*)(t + 0x1c)= *(const int*)(q + 0x1c);
-    *(int*)(t + 0x20)= *(const int*)(q + 0x20);
-    *(int*)(t + 0x24)= *(const int*)(q + 0x24);
-    *(int*)(t + 0x28)= *(const int*)(q + 0x28);
-    *(int*)(t + 0x38)= *(const int*)(q + 0x38);
-    *(int*)(t + 0x3c)= *(const int*)(q + 0x3c);
-    *(int*)(t + 0x40)= *(const int*)(q + 0x40);
-    *(int*)(t + 0x2c)= *(const int*)(q + 0x2c);
-    *(int*)(t + 0x30)= *(const int*)(q + 0x30);
-    *(int*)(t + 0x34)= *(const int*)(q + 0x34);
-    *(int*)(t + 0x44)= *(const int*)(q + 0x44);
-    *(int*)(t + 0x48)= *(const int*)(q + 0x48);
-    *(int*)(t + 0x58)= *(const int*)(q + 0x58);
-    *(int*)(t + 0x5c)= *(const int*)(q + 0x5c);
-    *(int*)(t + 0x60)= *(const int*)(q + 0x60);
-    *(int*)(t + 0x4c)= *(const int*)(q + 0x4c);
-    *(int*)(t + 0x50)= *(const int*)(q + 0x50);
-    *(int*)(t + 0x54)= *(const int*)(q + 0x54);
-    *(float*)(t + 0x64) = *(const float*)(q + 0x64);
-    ((XOp*)(t + 0x68))->FUN_0050d4e0(q + 0x68);
-    *(float*)(t + 0x7c) = *(const float*)(q + 0x7c);
-    *(short*)(t + 0x80) = *(const short*)(q + 0x80);
-    *(float*)(t + 0x84) = *(const float*)(q + 0x84);
-    ((XOp*)(t + 0x88))->FUN_0050d4e0(q + 0x88);
-    *(float*)(t + 0x9c) = *(const float*)(q + 0x9c);
-    ((XOp*)(t + 0xa0))->FUN_0050d4e0(q + 0xa0);
-    *(float*)(t + 0xb4) = *(const float*)(q + 0xb4);
-    ((XOp*)(t + 0xb8))->FUN_0050d4e0(q + 0xb8);
-    *(float*)(t + 0xcc) = *(const float*)(q + 0xcc);
-    *(float*)(t + 0xd0) = *(const float*)(q + 0xd0);
-    ((XOp*)(t + 0xd4))->FUN_006f5cd0(q + 0xd4);
-    *(int*)(t + 0xe8)= *(const int*)(q + 0xe8);
-    *(int*)(t + 0xec)= *(const int*)(q + 0xec);
-    *(int*)(t + 0xf0)= *(const int*)(q + 0xf0);
-    ((XOp*)(t + 0xf4))->FUN_0050d4e0(q + 0xf4);
-    *(float*)(t + 0x108) = *(const float*)(q + 0x108);
-    {
-        struct Blk32 { int v[8]; };
-        *(Blk32*)(t + 0x110) = *(const Blk32*)(q + 0x110);
-    }
-    *(unsigned char*)(t + 0x130) = *(const unsigned char*)(q + 0x130);
-    *(unsigned char*)(t + 0x131) = *(const unsigned char*)(q + 0x131);
-    *(unsigned char*)(t + 0x132) = *(const unsigned char*)(q + 0x132);
-    *(unsigned char*)(t + 0x133) = *(const unsigned char*)(q + 0x133);
-    *(unsigned char*)(t + 0x134) = *(const unsigned char*)(q + 0x134);
-    *(unsigned char*)(t + 0x135) = *(const unsigned char*)(q + 0x135);
-    *(unsigned char*)(t + 0x136) = *(const unsigned char*)(q + 0x136);
-    *(unsigned char*)(t + 0x137) = *(const unsigned char*)(q + 0x137);
-    *(float*)(t + 0x138) = *(const float*)(q + 0x138);
-    *(int*)(t + 0x13c)= *(const int*)(q + 0x13c);
-    *(int*)(t + 0x140)= *(const int*)(q + 0x140);
-    *(int*)(t + 0x144)= *(const int*)(q + 0x144);
-    *(float*)(t + 0x148) = *(const float*)(q + 0x148);
-    *(float*)(t + 0x14c) = *(const float*)(q + 0x14c);
-    *(float*)(t + 0x150) = *(const float*)(q + 0x150);
-    *(int*)(t + 0x154)= *(const int*)(q + 0x154);
-    *(int*)(t + 0x158)= *(const int*)(q + 0x158);
-    *(int*)(t + 0x15c)= *(const int*)(q + 0x15c);
-    *(float*)(t + 0x160) = *(const float*)(q + 0x160);
-    *(float*)(t + 0x164) = *(const float*)(q + 0x164);
-    *(float*)(t + 0x168) = *(const float*)(q + 0x168);
-    ((XOp*)(t + 0x16c))->FUN_00a9a3d0(q + 0x16c);
-    *(unsigned char*)(t + 0x180) = *(const unsigned char*)(q + 0x180);
-    *(unsigned char*)(t + 0x181) = *(const unsigned char*)(q + 0x181);
-    *(unsigned char*)(t + 0x182) = *(const unsigned char*)(q + 0x182);
-    *(unsigned char*)(t + 0x183) = *(const unsigned char*)(q + 0x183);
-    ((XOp*)(t + 0x184))->FUN_006f5cd0(q + 0x184);
-    ((XOp*)(t + 0x198))->FUN_0050d4e0(q + 0x198);
-    ((XOp*)(t + 0x1ac))->FUN_00a87b90(q + 0x1ac);
-    *(float*)(t + 0x1c0) = *(const float*)(q + 0x1c0);
-    *(float*)(t + 0x1c4) = *(const float*)(q + 0x1c4);
-    *(float*)(t + 0x1c8) = *(const float*)(q + 0x1c8);
-    *(float*)(t + 0x1cc) = *(const float*)(q + 0x1cc);
-    *(float*)(t + 0x1d0) = *(const float*)(q + 0x1d0);
-    *(float*)(t + 0x1d4) = *(const float*)(q + 0x1d4);
-    *(float*)(t + 0x1d8) = *(const float*)(q + 0x1d8);
-    *(int*)(t + 0x1dc)= *(const int*)(q + 0x1dc);
-    *(int*)(t + 0x1e0)= *(const int*)(q + 0x1e0);
-    *(int*)(t + 0x1e8)= *(const int*)(q + 0x1e8);
-    *(int*)(t + 0x1ec)= *(const int*)(q + 0x1ec);
-    *(int*)(t + 0x1f0)= *(const int*)(q + 0x1f0);
-    *(int*)(t + 0x1f4)= *(const int*)(q + 0x1f4);
-    *(int*)(t + 0x1f8)= *(const int*)(q + 0x1f8);
-    *(int*)(t + 0x1fc)= *(const int*)(q + 0x1fc);
-    *(int*)(t + 0x200)= *(const int*)(q + 0x200);
-    *(int*)(t + 0x204)= *(const int*)(q + 0x204);
-    *(int*)(t + 0x208)= *(const int*)(q + 0x208);
-    *(int*)(t + 0x20c)= *(const int*)(q + 0x20c);
-    *(float*)(t + 0x210) = *(const float*)(q + 0x210);
-    *(float*)(t + 0x214) = *(const float*)(q + 0x214);
-    *(float*)(t + 0x218) = *(const float*)(q + 0x218);
-    ((XOp*)(t + 0x21c))->FUN_0050d4e0(q + 0x21c);
-    *(unsigned char*)(t + 0x230) = *(const unsigned char*)(q + 0x230);
-    *(int*)(t + 0x234)= *(const int*)(q + 0x234);
-    *(int*)(t + 0x238)= *(const int*)(q + 0x238);
-    *(int*)(t + 0x23c)= *(const int*)(q + 0x23c);
-    {
-        const char* op = q + 0x240;
-        char* tp = t + 0x240;
-        ((XOp*)tp)->FUN_0050d4e0(op);
-        *(float*)(tp + 0x14) = *(const float*)(op + 0x14);
-        *(float*)(tp + 0x18) = *(const float*)(op + 0x18);
-    }
-    ((XOp*)(t + 0x25c))->FUN_00a9a500(q + 0x25c);
-    return this;
+    mFlags           = other.mFlags;
+    mFlags2          = other.mFlags2;
+    mLifeMin         = other.mLifeMin;
+    mLifeMax         = other.mLifeMax;
+    mPreroll         = other.mPreroll;
+    mEmitDelay       = other.mEmitDelay;
+    mTrigger         = other.mTrigger;
+    for (int i = 0; i < 6; ++i)
+        mDir[i]      = other.mDir[i];
+    mSpeedMin        = other.mSpeedMin;
+    mSpeedMax        = other.mSpeedMax;
+    for (int i = 0; i < 6; ++i)
+        mShape[i]    = other.mShape[i];
+    mRingThickness   = other.mRingThickness;
+    mRateCurve.Assign(other.mRateCurve);
+    mLoopTime        = other.mLoopTime;
+    mLoopMode        = other.mLoopMode;
+    mSpeedScale      = other.mSpeedScale;
+    mSizeCurve.Assign(other.mSizeCurve);
+    mSizeVary        = other.mSizeVary;
+    mAspectCurve.Assign(other.mAspectCurve);
+    mAspectVary      = other.mAspectVary;
+    mRotationCurve.Assign(other.mRotationCurve);
+    mRotationVary    = other.mRotationVary;
+    mRotationOffset  = other.mRotationOffset;
+    mColorCurve.Assign(other.mColorCurve);
+    mColorVary       = other.mColorVary;
+    mAlphaCurve.Assign(other.mAlphaCurve);
+    mAlphaVary       = other.mAlphaVary;
+    mTexture         = other.mTexture;
+    mField118        = other.mField118;
+    mDrawInfoType    = other.mDrawInfoType;
+    mField11a        = other.mField11a;
+    mField11b        = other.mField11b;
+    mW11c            = other.mW11c;
+    mf120            = other.mf120;
+    mMaterial        = other.mMaterial;
+    mB130            = other.mB130;
+    mOverrideSet     = other.mOverrideSet;
+    mTileX           = other.mTileX;
+    mTileY           = other.mTileY;
+    mB134            = other.mB134;
+    mStart           = other.mStart;
+    mCount           = other.mCount;
+    mRandom          = other.mRandom;
+    mRateSpeed       = other.mRateSpeed;
+    mForceVec        = other.mForceVec;
+    mWorldWind       = other.mWorldWind;
+    mWorldGravity    = other.mWorldGravity;
+    mBombStrength    = other.mBombStrength;
+    mBombOffset      = other.mBombOffset;
+    mDrag            = other.mDrag;
+    mf164            = other.mf164;
+    mScrew           = other.mScrew;
+    mWiggles.Assign(other.mWiggles);
+    mBloomAlphaMin   = other.mBloomAlphaMin;
+    mBloomAlphaMax   = other.mBloomAlphaMax;
+    mBloomSizeMin    = other.mBloomSizeMin;
+    mBloomSizeMax    = other.mBloomSizeMax;
+    mLoopBoxColorCurve.Assign(other.mLoopBoxColorCurve);
+    mLoopBoxAlphaCurve.Assign(other.mLoopBoxAlphaCurve);
+    mSurfaces.Assign(other.mSurfaces);
+    mBounce          = other.mBounce;
+    mInterval        = other.mInterval;
+    mStrength        = other.mStrength;
+    mScout           = other.mScout;
+    mVertical        = other.mVertical;
+    mKillHeight      = other.mKillHeight;
+    mDeath           = other.mDeath;
+    mAboveHeight     = other.mAboveHeight;
+    mBelowHeight     = other.mBelowHeight;
+    mPinToMapID      = other.mPinToMapID;
+    mSurface         = other.mSurface;
+    mMapID           = other.mMapID;
+    mWalkDelayMin    = other.mWalkDelayMin;
+    mWalkDelayMax    = other.mWalkDelayMax;
+    mWalkStrengthMin = other.mWalkStrengthMin;
+    mWalkStrengthMax = other.mWalkStrengthMax;
+    mWalkTurnMin     = other.mWalkTurnMin;
+    mWalkTurnMax     = other.mWalkTurnMax;
+    mWalkMix         = other.mWalkMix;
+    mWalkCurve.Assign(other.mWalkCurve);
+    mWalkMode        = other.mWalkMode;
+    mAttractorPos    = other.mAttractorPos;
+    mAttractorCurve.Assign(other.mAttractorCurve);
+    mAttractorRange  = other.mAttractorRange;
+    mKillRange       = other.mKillRange;
+    mCurve25c.AssignMove(other.mCurve25c);
+    return *this;
 }
 
+namespace {
 
-// ---- 0x58-byte surface element (see match/slices/s00a86b30) -----------------
-struct ElemTail2 {
-    int a, b, c, d, e, f;
-};
-struct Elem2 {
-    void* p0;
-    int   pad4;
-    void* p8;
-    void* pc;
-    float f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34;
-    void* p38;
-    void* p3c;
-    ElemTail2 tail;
-};
-extern "C" Elem2* __cdecl CopyRange3(Elem2* first, Elem2* last, Elem2* dst);   // 0x00a87470
-struct FreeRangeOps {
-    void FreeRange(Elem2* first, Elem2* last);                                     // 0x00a87300
-};
-// local surface-options block (0x58 bytes) built on the stack by the surface command
-struct SurfaceBlock {
-    unsigned flags;
-    unsigned dead04;
-    unsigned shape;
-    unsigned kind;
-    float bounce;
-    float frameBounce;
-    float slide;
-    float radius;
-    float death;
-    float scout;
-    float vertical;
-    float killHeight;
-    float heightRange;
-    float lifetime;
-    unsigned surfaceOffset;
-    unsigned surfaceStrength;
-    unsigned offsetX;
-    unsigned offsetY;
-    unsigned effect;
-    unsigned dead4c;
-    unsigned dead50;
-    unsigned dead54;
-    unsigned dead58;
-};
 // @ 0x00aa7910
-void Self::FUN_00aa7910(void* args)
+void cParticlePhysicsCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    char* s = raw;
-    CArgs* ca = (CArgs*)args;
-    void* mainArgs = ca->MainArguments(1);
-    SurfaceBlock opts;
+    const char* const* mainArgs = args.MainArguments(1);
+    cSurfaceElement opts;
     opts.flags = 0;
     opts.shape = 0xffffffffu;
     opts.kind = 0xffffffffu;
@@ -2467,67 +2054,52 @@ void Self::FUN_00aa7910(void* args)
     opts.offsetY = 0;
     opts.effect = 0;
 
-    if (ca->HasFlag(DAT_014119cc) != 0) {
-        char* iv = *(char**)(s + 0xc);
-        Elem2* e = *(Elem2**)(iv + 0x1b8);
-        Elem2* b = *(Elem2**)(iv + 0x1b4);
-        Elem2* r = CopyRange3(e, e, b);
-        ((FreeRangeOps*)(iv + 0x1b4))->FreeRange(b, *(Elem2**)(iv + 0x1b8));
-        *(Elem2**)(iv + 0x1b8) += e - b;
+    cParticlesDescription& desc = mState->mDesc;
+    if (args.HasFlag(kResetFlagLiteral) != 0) {
+        cSurfaceElement* end = desc.mSurfaces.mpEnd;
+        cSurfaceElement* begin = desc.mSurfaces.mpBegin;
+        CopySurfaceRange(end, end, begin);
+        desc.mSurfaces.FreeRange(begin, desc.mSurfaces.mpEnd);
+        desc.mSurfaces.mpEnd += end - begin;
     }
 
-    FUN_00a7d280(*(void**)mainArgs, args, (void*)&opts, *(void**)(*(char**)(s + 0xc) + 0x278));
+    ParseSurfaceOptions(mainArgs[0], &args, &opts, mState->mpParser);
 
-    {
-        char* iv = *(char**)(s + 0xc);
-        int  e = *(int*)(iv + 0x1b8);
-        int  cap = *(int*)(iv + 0x1bc);
-        if ((unsigned)e < (unsigned)cap) {
-            *(int*)(iv + 0x1b8) = e + 0x58;
-            if (e != 0)
-                ((XOp*)e)->FUN_00a87280((const void*)&opts);
-        } else {
-            ((XOp*)(iv + 0x1b4))->FUN_00a87d20((void*)e, (const void*)&opts);
-        }
-        *(unsigned int*)(iv + 0x10) |= 0x1000u;
-    }
+    desc.mSurfaces.push_back(opts);
+    desc.mFlags |= 0x1000u;
 
-    {
-        int p = (int)opts.offsetX;
-        if (p != 0 && *(int*)(p - 4) != 0)
-            operator_delete__((void*)p);
-    }
+    if (opts.offsetX != 0 && opts.offsetX[-1] != 0)
+        operator_delete__(opts.offsetX);
 }
 
 // @ 0x00aa7a80
-void Self::FUN_00aa7a80(void* args)
+void cParticleEffectCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    char* s = raw;
-    CArgs* ca = (CArgs*)args;
     int count = 0;
-    char cmdspace[0x260];
+    const char* const* mainArgs = args.MainArguments(&count, 1, 3);
 
-    void* puVar2 = ca->MainArgumentsX(&count, 1, 3);
+    const char* nameStart = mainArgs[0];
+    const char* nameEnd = nameStart;
+    while (*nameEnd != '\0')
+        ++nameEnd;
 
-    const char* pcVar1 = *(const char**)puVar2;
-    const char* pcVar3;
-    do { pcVar3 = pcVar1; pcVar1 = pcVar3 + 1; } while (*pcVar3 != '\0');
+    mName.assign(nameStart, nameEnd);
 
-    ((StrAssign*)(s + 0x2b8))->FUN_00454cb0(*(const char**)puVar2, pcVar3);
-
-    void* cmd = ((CmdObj*)cmdspace)->FUN_00aa3460();
-    ((Self*)(s + 0x40))->FUN_00aa7470((const Self*)cmd);
-    ((CmdObj*)cmdspace)->FUN_00aa32f0();
-
-    s[0x2c8] = 0;
-    s[0x2c9] = 0;
-
-    if (count > 1) {
-        void* desc = ((Parser*)(*(void**)(s + 0x30)))->FUN_00a6f090(puVar2, count, *(void**)(s + 0x34));
-        if (desc != 0)
-            ((Self*)(s + 0x40))->FUN_00aa7470((const Self*)desc);
+    {
+        cParticlesDescription defaultDesc;
+        mChildState.mDesc = defaultDesc;
     }
 
-    void* o = *(void**)(s + 4);
-    ((void(__thiscall*)(void*, void*))VTP(o, 0x8c))(o, this);
+    mPathFlagA = 0;
+    mPathFlagB = 0;
+
+    if (count > 1) {
+        cParticlesDescription* inherited = mState->GetInheritedDescription(mainArgs, count, mUserData);
+        if (inherited != 0)
+            mChildState.mDesc = *inherited;
+    }
+
+    EA::ArgScript::RetailParser(mParser)->StartBlock(this);
 }
+
+}  // namespace

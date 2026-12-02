@@ -1,30 +1,30 @@
 # source  symbol  va  flags
-../src/game/SPAudio/AudioSound.cpp  ?SetInstanceId@Sound_s00a1_a590@@QAEXI@Z  00a1ad20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?IsFlag2@Sound_s00a1_a590@@QAE_NXZ  00a1ad40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?PausedIgnoring@Sound@Audio@EA@@UAE_NI@Z  00a1ae00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?IsFlag80@Sound_s00a1_a590@@QAE_NXZ  00a1ae20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?GetDoubleC8@Sound_s00a1_a590@@QAENXZ  00a1ae40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?AttnHelper@Sound_s00a1_a590@@QAENXZ  00a1ae50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?RunningAttenuation@Sound_s00a1_a590@@QAEMXZ  00a1ae90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?Bit3@Sound_s00a1_a590@@QAEEXZ  00a1af50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?ShouldPauseForLowGain@Sound_s00a1_a590@@QAE_NM@Z  00a1af80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?Dispatch@SoundGraph@@QAE_NII@Z  00a1b1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?Tick@Sound_s00a1_a590@@QAEXMM@Z  00a1b230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?Contains@SoundGraph@@QAE_NPAX@Z  00a1b440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?Set@LerpF_s00a1_b480@@QAEXABMM@Z  00a1b660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?Pause@Sound_s00a1_b480@@QAEH_NIM0@Z  00a1bf50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?CalculateDistanceToListener@Sound_s00a1_b480@@QAE_NXZ  00a1c290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?ConfigurePrimitives@Sound@@QAE_NXZ  00a1c460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?Insert@NodePool@@QAEXPAX@Z  00a1cf10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?SetData@Sound@@QAEXIPAXI@Z  00a1d310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?GetPropertyInternal@Sound_s00a1_d400@@QAE_NIPAM@Z  00a1d400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?HasProperty@Sound_s00a1_d400@@QAE_NI@Z  00a1d6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?ReleaseAllCells@Sound74@@QAEXXZ  00a1e660  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?SetInstanceId@RetailAudioSound@@QAEXI@Z  00a1ad20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?HasInstanceId@RetailAudioSound@@QAE_NXZ  00a1ad40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?PausedIgnoringImpl@RetailAudioSound@@QAE_NI@Z  00a1ae00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?IsStopRequested@RetailAudioSound@@QAE_NXZ  00a1ae20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?GetStartTime@RetailAudioSound@@QAENXZ  00a1ae40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?AttnHelper@RetailAudioSound@@QAENXZ  00a1ae50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?RunningAttenuationImpl@RetailAudioSound@@QAEMXZ  00a1ae90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?Is3DFlag@RetailAudioSound@@QAEEXZ  00a1af50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?ShouldPauseForLowGainImpl@RetailAudioSound@@QAE_NM@Z  00a1af80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?DispatchGetProperty@IRetailAudioMixable@@QAE_NIPAM@Z  00a1b1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?TickImpl@RetailAudioSound@@QAEXMM@Z  00a1b230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?ContainsGroup@RetailAudioSound@@QAE_NI@Z  00a1b440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?Set@LerpFloat@@QAEXABMM@Z  00a1b660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?PauseImpl@RetailAudioSound@@QAEH_NIM0@Z  00a1bf50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?AttachToParent@RetailAudioSound@@QAE_NXZ  00a1c290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?ConfigurePrimitivesImpl@RetailAudioSound@@QAE_NXZ  00a1c460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?AllocateNode@FixedHashHeader@@QAEXPBUHashNodePair@@@Z  00a1cf10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?SetDataImpl@RetailAudioSound@@QAEXIPAXI@Z  00a1d310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?GetPropertyInternalImpl@RetailAudioSound@@QAE_NIPAM@Z  00a1d400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?DispatchHasProperty@IRetailAudioMixable@@QAE_NI@Z  00a1d6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?ReleaseAllCells@RetailAudioSound@@QAEXXZ  00a1e660  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?Release@Sound@Audio@EA@@UAEHXZ  00a37c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?PauseStateAllowed@Sound_s00a1_a590@@QAE_NID@Z  00a1adc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?ClearFlag1@Sound_s00a1_a590@@QAE_NXZ  00a1acd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?FUN_00a1ac70@@YGMHH@Z  00a1ac70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?ComputeGainAttenuation@Sound_s00a1_a590@@QAENMMMMM@Z  00a1afb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?PauseStateAllowed@RetailAudioSound@@QAE_NID@Z  00a1adc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?ClearFlag1@RetailAudioSound@@QAE_NXZ  00a1acd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?NoteToFrequencyRatio@@YGMHH@Z  00a1ac70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?ComputeGainAttenuationImpl@RetailAudioSound@@QAENMMMMM@Z  00a1afb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?Update@Envelope@Audio@EA@@QAEXM@Z  00a1b100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?RequestStop@Sound_s00a1_a590@@QAEXIE@Z  00a1aef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?PopFront@SoundGraph@@QAEXXZ  00a1b390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?RequestStopImpl@RetailAudioSound@@QAEXIE@Z  00a1aef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?PopFrontCell@RetailAudioSound@@QAEXXZ  00a1b390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
