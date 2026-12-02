@@ -17,6 +17,7 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Key { unsigned int a, b, c; };
@@ -186,19 +187,6 @@ inline void Stopwatch::Reset() {
   mAccLo = 0;
   mAccHi = 0;
 }
-struct Variant {
-  union {
-    void* mpValue;
-    unsigned uValue;
-    float fValue;
-    char raw[0x10];
-  };
-  unsigned short mFlags;      // +0x10
-  unsigned short mTypeId;     // +0x12
-  Variant() { mFlags = 0; mTypeId = 0; }
-  Variant& operator=(const Variant&);   // 0x00542b80
-  void Destruct(int);
-};
 struct IRefThing { virtual int AddRef(); virtual int Release(); };
 struct Elem {
   unsigned int first;      // +0x00
