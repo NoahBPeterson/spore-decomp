@@ -13,7 +13,7 @@ struct IRefObj {            // intrusive ref-counted object: vtbl[0]=AddRef, [1]
 };
 
 struct IEffect {            // effect instance (vtbl slots used by this slice)
-    virtual void v0();
+    virtual void AddRef();
     virtual void Release();                 // 0x04
     virtual void Start(int flag);           // 0x08
     virtual void Stop(int flag);            // 0x0c
@@ -41,10 +41,19 @@ struct EffectsMgr {
 };
 EffectsMgr* SP_EffectsManager();            // @0x67ddd0
 
+struct EffectPtr {
+    IEffect* mpObject;
+    __forceinline ~EffectPtr() { if (mpObject) mpObject->Release(); }
+    operator IEffect*() const { return mpObject; }
+    IEffect* operator->() const { return mpObject; }
+    EffectPtr& operator=(IEffect* p) { mpObject = p; return *this; }
+};
+
 struct Node {               // hash node: key, value, next
     int      key;
-    IEffect* value;
+    EffectPtr value;
     Node*    next;
+    __forceinline ~Node() {}
 };
 struct Iter { Node* node; Node** bucket; };
 inline bool operator!=(const Iter& a, const Iter& b) { return a.node != b.node; }
@@ -345,17 +354,23 @@ Node* HTable::allocNode(void* pairv)
     if (n) {
         n->key = pr->key;
         n->value = (IEffect*)pr->val;
-        if (n->value) ((IRefObj*)n->value)->AddRef();
+        if (n->value) n->value->AddRef();
     }
     n->next = 0;
     return n;
 }
 
+__forceinline void FreeNodeMemory(void* p)
+{
+    void* pMemory = p;
+    operator delete(pMemory);
+}
+
 // @ 0x45b6f0
 void HTable::freeNode(Node* n)
 {
-    if (n->value) ((IRefObj*)n->value)->Release();
-    operator delete[](n);
+    n->~Node();
+    FreeNodeMemory(n);
 }
 
 // 0x0045b750: not byte-exact; the byte-exact version is the lifted one in match/slices/s0045b750/s0045b750.cpp
