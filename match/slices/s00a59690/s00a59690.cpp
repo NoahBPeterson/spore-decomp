@@ -10,11 +10,15 @@
 //
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 
+#include <intrin.h>
+
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_16753f4[];
+extern "C" int g_167545c;  // outlet recursion count
 extern "C" char g_1675664[];
 extern "C" char g_16758b4[];
 extern "C" char g_16758b8[];
+extern "C" void* g_167562c;  // pdint class
 
 typedef unsigned char  uint8_t;
 typedef unsigned short uint16_t;
@@ -69,6 +73,7 @@ t_symbol* atom_getsymbol_at(t_symbol* out, int a, int b, void* atoms);          
 }}} // namespace EA::Audio::Eapd
 
 using EA::Audio::Eapd::t_symbol;
+extern "C" t_symbol g_16758c4;  // float symbol
 
 // ------------------------------------------------------------------------- Eapd globals (retail VAs)
 // Learned-class handles (sp*Class) and the well-known symbol singletons, all addressed absolutely.
@@ -180,11 +185,13 @@ uint8_t FUN_00a598d0()
 void* FUN_00a598f0(float f);
 void* FUN_00a598f0(float f)
 {
-    void* o = EA::Audio::Eapd::pd_new(g_spPdintClass);
+    void* o = EA::Audio::Eapd::pd_new(g_167562c);
     if (o != 0)
     {
         *(float*)((char*)o + 0x28) = f;
-        EA::Audio::Eapd::outlet_new(o, g_gFloatSymbol.s_name, g_gFloatSymbol2);
+        // Keep the payload store before the symbol loads.
+        _ReadWriteBarrier();
+        EA::Audio::Eapd::outlet_new(o, g_16758c4.s_name, g_16758c4.s_name2);
         EA::Audio::Eapd::floatinlet_new(o, (char*)o + 0x28);
     }
     return o;
@@ -194,14 +201,18 @@ void* FUN_00a598f0(float f)
 void FUN_00a59940(PdObject* o);
 void FUN_00a59940(PdObject* o)
 {
-    float f = *(float*)&o->mAt28;
-    int n = g_gOutletCount + 1;
-    if (n >= 1000)
-        return;
-    g_gOutletCount = n;
-    for (void* p = *(void**)((char*)o->pOb + 8); p != 0; p = *(void**)p)
-        EA::Audio::Eapd::outlet_float(*(void**)((char*)p + 4), (float)(int)f);
-    --g_gOutletCount;
+    const float f = (float)(int)*(float*)&o->mAt28;
+    void* const outletList = o->pOb;
+    const int depth = ++g_167545c;
+    if (depth < 1000) {
+        for (void* p = *(void**)((char*)outletList + 8); p != 0; p = *(void**)p)
+            EA::Audio::Eapd::outlet_float(*(void**)((char*)p + 4), f);
+        --g_167545c;
+        // Keep the decrement before the epilogue restores the outlet iterator.
+        _ReadWriteBarrier();
+    } else {
+        --g_167545c;
+    }
 }
 
 // @ 0x00a599a0

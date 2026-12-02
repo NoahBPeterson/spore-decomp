@@ -204,7 +204,9 @@ void hkMatrix3::add(const hkMatrix3& m)
 	m_el[5] = m.m_el[5] + m_el[5];
 	m_el[6] = m.m_el[6] + m_el[6];
 	m_el[7] = m.m_el[7] + m_el[7];
-	m_el[8] = m.m_el[8] + m_el[8];
+	// This element loads the destination operand first.
+	const float element8 = static_cast<const volatile float&>(m_el[8]);
+	m_el[8] = element8 + m.m_el[8];
 	m_el[9] = m.m_el[9] + m_el[9];
 	m_el[10] = m.m_el[10] + m_el[10];
 	m_el[11] = m.m_el[11] + m_el[11];
@@ -349,14 +351,17 @@ void hkMatrix3::changeBasis(const hkRotation& r)
 // @ 0x010821a0
 void hkQuaternion::normalize()
 {
-	// X87-PRECISION: the squared length and the reciprocal square root stay on the x87 stack (inline fsqrt).
-	hkX87Real len2 = (((hkX87Real)m_vec[0] * m_vec[0] + (hkX87Real)m_vec[1] * m_vec[1]) + (hkX87Real)m_vec[2] * m_vec[2])
-	                 + (hkX87Real)m_vec[3] * m_vec[3];
-	hkX87Real inv = (len2 == 0.0) ? 0.0 : 1.0 / sqrt(len2);
-	m_vec[0] = (float)(inv * m_vec[0]);
-	m_vec[1] = (float)(inv * m_vec[1]);
-	m_vec[2] = (float)(inv * m_vec[2]);
-	m_vec[3] = (float)(inv * m_vec[3]);
+	// X87-PRECISION: the squared length and the reciprocal square root stay on the x87 stack.
+	const float w = m_vec[3];
+	const float z = m_vec[2];
+	const float y = m_vec[1];
+	const float x = m_vec[0];
+	const float lengthSquared = ((x * x + y * y) + z * z) + w * w;
+	const float inverseLength = lengthSquared != 0.0f ? 1.0f / static_cast<float>(sqrt(lengthSquared)) : 0.0f;
+	m_vec[0] = inverseLength * m_vec[0];
+	m_vec[1] = inverseLength * m_vec[1];
+	m_vec[2] = inverseLength * m_vec[2];
+	m_vec[3] = inverseLength * m_vec[3];
 }
 
 // @ 0x01082210

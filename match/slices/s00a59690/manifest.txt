@@ -9,3 +9,5 @@ slices/s00a59690/s00a59690.cpp	?FUN_00a59ed0@@YAXPAUPdObject@@PAX111@Z	00a59ed0	
 slices/s00a59690/s00a59690.cpp	?FUN_00a5a000@@YAXPAUPdObject@@M@Z	00a5a000	/O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00a59690/s00a59690.cpp	?FUN_00a5a020@@YAXPAUPdObject@@PAX111@Z	00a5a020	/O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00a59690/s00a59690.cpp	?sel2_symbol@@YAXPAUPdObject@@HPAX@Z	00a5a3c0	/O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00a59690/s00a59690.cpp  ?FUN_00a598f0@@YAPAXM@Z  00a598f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00a59690/s00a59690.cpp  ?FUN_00a59940@@YAXPAUPdObject@@@Z  00a59940  /O2 /MD /Gy /TP /arch:SSE /fp:fast
