@@ -2545,37 +2545,36 @@ void __thiscall WM::UpdateVisuals()
     }
     SwapLists(&lE.n, &L2);
     if (b27) {
-        if (f58 != 0) {
-            if (f59 == 0 && b13) {
-                MergePending(&lD.n, &L1, &L2);
-                b13 = false;
-                goto L7cd;
-            }
-            for (Node* it = L1.next; it != &L1; it = it->next) {
-                DispEntry* e = (DispEntry*)it;
-                DispEntry* p = e->prevEntry;
-                if (p && !p->bActive) {
-                    e->prevEntry = p->prevEntry;
-                    if (p->bReplace && !e->bReplace) {
-                        e->bReplace = 1;
-                        e->chunks.Swap(&p->chunks);
+        if (f58 != 0 && f59 == 0 && b13) {
+            MergePending(&lD.n, &L1, &L2);
+            b13 = false;
+        } else {
+            if (f58 != 0) {
+                for (Node* it = L1.next; it != &L1; it = it->next) {
+                    DispEntry* e = (DispEntry*)it;
+                    DispEntry* p = e->prevEntry;
+                    if (p && !p->bActive) {
+                        e->prevEntry = p->prevEntry;
+                        if (p->bReplace && !e->bReplace) {
+                            e->bReplace = 1;
+                            e->chunks.Swap(&p->chunks);
+                        }
+                        p->link.prev->next = p->link.next;
+                        p->link.next->prev = p->link.prev;
+                        p->link.next = 0;
+                        p->link.prev = 0;
+                        PushBack(&L2, &p->link);
                     }
-                    p->link.prev->next = p->link.next;
-                    p->link.next->prev = p->link.prev;
-                    p->link.next = 0;
-                    p->link.prev = 0;
-                    PushBack(&L2, &p->link);
+                }
+                if (b13) {
+                    if (lD.n.next != &lD.n)
+                        AppendAll(&L1, &lD.n);
                 }
             }
-            if (b13) {
-                if (lD.n.next != &lD.n)
-                    AppendAll(&L1, &lD.n);
-            }
+            if (lD.n.next != &lD.n)
+                AppendAll(&L2, &lD.n);
+            SwapLists(&lD.n, &L1);
         }
-        if (lD.n.next != &lD.n)
-            AppendAll(&L2, &lD.n);
-        SwapLists(&lD.n, &L1);
-    L7cd:
         if (lE.n.next != &lE.n)
             AppendAll(&L2, &lE.n);
         f58 = 1;
