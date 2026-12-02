@@ -5,6 +5,5 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?SetDefinitionID@GameData_s00bf_cc80@@QAEXXZ  00bfd800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?Activate@cCommunity_s00bf_d9f0@@QAEXHPAURefObj@@@Z  00bfe450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?Deactivate@cCommunity_s00bf_d9f0@@QAEXXZ  00bfe4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff220@@YA_NPAUContainer@@PAH@Z  00bff220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?GetProgress@cCommunity_s00bf_d9f0@@QAEMXZ  00bfdff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?StarCopyCtorRange@@YAPAUStarRecord@@PAPAU1@PAU1@11@Z  00bf2840  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

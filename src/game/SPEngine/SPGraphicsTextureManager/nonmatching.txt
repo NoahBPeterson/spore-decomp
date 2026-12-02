@@ -1,6 +1,6 @@
 # va  diff-bytes  reason
 007a9680 83 deque range copy loop flags: /O2 /MD /Gy /EHsc /TP /GS-
-007a9880 34 refptr clear (lock xadd release); equiv: PASS (fixed ECX receiver: member of RefPtrSlot) flags: /O2 /MD /Gy /EHsc /TP /GS-
+007a9880 34 refptr clear (lock xadd release); equiv: PASS (fixed ECX receiver: member of RefPtrSlot) flags: /O2 /MD /Gy /EHsc /TP /GS-  [c2force row withdrawn 2026-12-02 (c2scope's return-value review): forcing leaves a value in eax that our source does not return (it returns void); most likely a real return value its callers ignore (no direct retail caller reads it): declare the return type and return the value, then record again]
 007a98b0 64 StallUntilLoaded: ten-dword arg list (value is arg10 at E+0x28), returns the out buffer; equiv: PASS 348 valid, 100% cov flags: /O2 /MD /Gy /EHsc /TP /GS-
 007a9ae0 225 deque map InsertAt: EASTL deque growth schedule differs flags: /O2 /MD /Gy /EHsc /TP
 007a9e10 68 property-list ctor: vtable/EH schedule flags: /O2 /MD /Gy /EHsc /TP

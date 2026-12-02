@@ -2,4 +2,3 @@
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Fn990@HubD@@QAEXXZ  00644990  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FindOrInsert@GridVec@@QAEPAUEntry14@@ABUKey12@@@Z  00648ce0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Launch@@YAXIII@Z  0064bc50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Find@MapFindSelf@@QAEXPAUOutPair@@PBU2@@Z  00646d10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

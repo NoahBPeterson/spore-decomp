@@ -1,3 +1,0 @@
-# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?lookupFlags@SortedTable@@QAEHPAHPAI0@Z  008d47b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?lookup400@SortedTable@@QAEHPAHPAI@Z  008d4850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Append@BoolVecOwner@@QAE_NHPAUBoolVec@@@Z  006aa0d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec208@@QAEPAU1@IPBX@Z  006a44d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

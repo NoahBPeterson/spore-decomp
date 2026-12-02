@@ -1,5 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Ctor@cFilterRes@@QAEPAU1@XZ  007b8b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run@RtJobA@@QAEXXZ  007b6010  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run@RtJobB@@QAEXXZ  007b63b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Init@cSplatJob_s007c_13f0@SPL@@QAEXABURefVectorA@2@PAXABURefVectorB@2@ABUSplatParams@2@ABUElem24Vector@2@PBURectID_s007c_13f0@2@1ABUXformVector@2@PAUFilterChainJob@2@@Z  007c1b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

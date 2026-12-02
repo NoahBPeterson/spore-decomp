@@ -2,7 +2,7 @@
 006135d0  121  find() result merge is threaded by cl (original keeps cmp it,end after merge)
 00613660  121  same as GetFloat
 006136f0  132  push esi/edi order at entry, epilogue tail layout [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#2 target, ret#4 esi, ret#4 edi]
-00613860  56  key param copied to a stack temp; reg alloc
+00613860  56  key param copied to a stack temp; reg alloc  [c2force row withdrawn 2026-12-02 (c2scope's return-value review): forcing leaves a value in edx:eax that our source does not return (it returns a 32-bit value); most likely a real return value its callers ignore (no direct retail caller reads it): declare the return type and return the value, then record again]
 00613ab0  88  insertKey now inlines FixedUIntSet::insert (__forceinline, so the inlined this is &mSet like the original) and carries the original's null write-slot guard on the append path (mpEnd advanced first, store skipped when pEnd is null); only the key parameter being copied to a stack temp (arg-home) remains [equiv PASS 204 valid, 100% cov]
 00613b10  78  weird it==it+1 check merge not threaded in original
 00613e50  390  deserializer: variant/key stack layout and slot reuse

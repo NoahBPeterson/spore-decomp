@@ -1,5 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??0Empty16@@QAE@XZ  007aa620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Clear@RefPtrSlot@@QAEXXZ  007a9880  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Clear@JobSlots@@QAEXXZ  007aa320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??0cLoadQueue_s007a_bc90@@QAE@XZ  007ac0f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -1,3 +1,0 @@
-# 0x0092aae0: c2's choices that make cl 15.00 build retail's bytes from EAClipboard.cpp (tools/c2force/c2force.py)
-reg ??0DataText16@Clipboard@EA@@QAE@PB_WH@Z len edi
-order ??0DataText16@Clipboard@EA@@QAE@PB_WH@Z 0 5 < 6 < 4
