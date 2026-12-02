@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00d7a020  60  InitEditorParams: partial six-dword forwarding helper; the original builds a 0x18-byte argument block on the stack and tail-enters 0xabedb0 without an explicit argument, while the reconstruction passes the block pointer; equiv FAIL (fake-arity)

@@ -136,8 +136,23 @@ struct cTurretStateTree {
 
     void NukeSubtree(cRBNodeBase* pNode);                       // 0x00d54ac0
 };
+class cInteraction;
+struct AgentPredicate {
+    cInteraction* mpOwner;
+    uint8_t mCheckMap;
+    uint8_t mReserved[3];
+};
+struct AgentFilterRange {
+    cSlotIterator mBegin;
+    cSlotIterator mEnd;
+    AgentPredicate mPredicate;
+    AgentFilterRange(const AgentFilterRange& other)
+        : mBegin(other.mBegin), mEnd(other.mEnd), mPredicate(other.mPredicate) {}
+};
 class cInteraction {
 public:
+    void RemoveAgent(AgentFilterRange range);                    // 0x00abedb0
+    void ForwardRemoveAgent(AgentFilterRange range);             // 0x00d7a020
     cInteraction();                                             // 0x00abf320
     ~cInteraction();                                            // 0x00abf190
 
@@ -799,9 +814,6 @@ inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return c
 }
 namespace SP {
 inline cSPVector3 operator*(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
-}
-namespace SP {
-void InitEditorParamsInner(uint32_t* params);        // 0x00abedb0
 }
 // ---- items of slice s00d79470 end
 
@@ -1962,16 +1974,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
 }  // namespace SP
 
 // @ 0x00d7a020
-namespace SP {
-void InitEditorParams(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
+void cInteraction::ForwardRemoveAgent(AgentFilterRange range)
 {
-    uint32_t params[6];
-    params[0] = a;
-    params[1] = b;
-    params[2] = c;
-    params[3] = d;
-    params[4] = e;
-    params[5] = f;
-    InitEditorParamsInner(params);
+    RemoveAgent(range);
 }
-}  // namespace SP
