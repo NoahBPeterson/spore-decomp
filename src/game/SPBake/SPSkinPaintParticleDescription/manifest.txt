@@ -10,3 +10,5 @@
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticlelifeCommand@?A0xf27fd280@@QAEXAAVcArguments@ArgScript@EA@@@Z  00538fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticlebumpColorCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  00539cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Resize16@ModifierVector@@QAEXI@Z  0053b520  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticlediffuseColorCommand@?A0xd43a74cb@@QAEXAAVcArguments@ArgScript@EA@@@Z  00539bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticlespecularColorCommand@?A0xd43a74cb@@QAEXAAVcArguments@ArgScript@EA@@@Z  00539c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

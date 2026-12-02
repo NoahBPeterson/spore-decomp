@@ -223,11 +223,18 @@ M& HashMap<K, M>::operator[](const K& key)
     return insert(value_type(key, M())).first.mpNode->mValue.second;
 }
 
-struct Key8 { uint32_t a, b; };
+// Keep the key's two words available to hashing, but copy its 64-bit value as a scalar.
+struct Key8 {
+    union {
+        uint64_t value;
+        struct { uint32_t a, b; };
+    };
+    __forceinline Key8(const Key8& other) : value(other.value) {}
+};
 
 // @ 0x0041CD60
 template struct HashMap<Key8, VirtualRefPtr>;
-// @ 0x0041CE60
+// @ 0x0041CE60 ??A?$HashMap@UKey8@@H@@QAEAAHABUKey8@@@Z
 template struct HashMap<Key8, int>;
 
 // ---- intrusive pointer with an atomic reference count --------------------------------------

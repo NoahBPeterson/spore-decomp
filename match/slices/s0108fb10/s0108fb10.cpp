@@ -510,14 +510,14 @@ void hkSphereMotionEx::setInertiaLocal(const hkMatrix3& inertia)
 		m_particleMinInertiaDiagInv = 0.0f;
 }
 
+static __forceinline float MinInertiaValue(float first, float second)
+{
+	return first < second ? first : second;
+}
+
 // @ 0x10909d0
 void hkSphereMotionEx::setInertiaInvLocal(const hkMatrix3& inertia)
 {
-	const float* m = (const float*)&inertia;
-	float f = m[5];
-	if (m[0] < f) f = m[0];
-	if (f < m[10])
-		m_particleMinInertiaDiagInv = f;
-	else
-		m_particleMinInertiaDiagInv = m[10];
+	m_particleMinInertiaDiagInv = MinInertiaValue(
+		MinInertiaValue(inertia.m_col0.x, inertia.m_col1.y), inertia.m_col2.z);
 }

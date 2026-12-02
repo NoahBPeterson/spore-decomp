@@ -27,6 +27,7 @@
 #include "eastl/string.h"
 
 #include <stddef.h>
+#include <string.h>
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
@@ -599,32 +600,17 @@ int __cdecl ConsoleScrollbarDrawable_CreateRenderables(EA::UTFWin::RenderContext
 }
 
 // @ 0x0096a620
-ChannelColorNode* __cdecl DoFindNode(ChannelColorNode* node, const char** pkey, uint32_t)
+ChannelColorNode* __stdcall DoFindNode(ChannelColorNode* node, const char** pkey, uint32_t)
 {
-  if (node == 0)
-    return 0;
-  const char* key = *pkey;
-  for (;;) {
-    const char* s = node->mKey;
-    int cmp;
-    for (;;) {
-      unsigned char x = static_cast<unsigned char>(s[0]);
-      unsigned char y = static_cast<unsigned char>(key[0]);
-      if (x != y) { cmp = (x < y) ? -1 : 1; break; }
-      if (x == 0) { cmp = 0; break; }
-      x = static_cast<unsigned char>(s[1]);
-      y = static_cast<unsigned char>(key[1]);
-      if (x != y) { cmp = (x < y) ? -1 : 1; break; }
-      s += 2;
-      key += 2;
-      if (x == 0) { cmp = 0; break; }
-    }
-    if (cmp == 0)
-      return node;
-    node = node->mpNext;
-    if (node == 0)
-      return 0;
+  if (node) {
+    const char* key = *pkey;
+    do {
+      if (strcmp(key, node->mKey) == 0)
+        return node;
+      node = node->mpNext;
+    } while (node);
   }
+  return 0;
 }
 
 // @ 0x0096a670

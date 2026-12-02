@@ -6,7 +6,6 @@
 00969f80 200 COMPLETE ConsoleWindow scroll-by; faithful; extended-precision float conversion / 4-arg thiscall layout differs (equiv UNSUPPORTED: 4-arg thiscall ABI).
 #
 # Batch rows (dec2 slice 19), all re-implemented to completeness this pass:
-0096a620 64  COMPLETE hashtable DoFindNode byte-compare loop; behaviour identical. Retail epilogue is `ret 0xc` (callee-pops) while the recorded symbol name is cdecl, so the ABI cannot be reproduced from a __cdecl definition; declared __cdecl to keep the symbol resolvable. (equiv FAIL: esp-after-return ABI).
 0096ab90 49  COMPLETE hashtable::find; computes FNV1_String8 hash, bucket index, DoFindNode, and packs the (node,bucket) pair into the out record. Scheduling/register allocation differ. (equiv FAIL: harness write fault on the packed out-pointer; ABI differs).
 0096a0a0 692 COMPLETE ConsoleWindow selection/scrollbar painter; full colour-table selection switch, the kind==3/4/1/6 rect cases, and the highlighted polygon variants are reproduced. Large residual diff is x87-vs-SSE float scheduling plus vectorised fill emission. (equiv FAIL: harness execution fault in the simulated RT UI primitives).
 0096a670 74  COMPLETE ConsoleWindow::Init; creates the WinScrollbar, sets range/step/track, installs the ScrollbarDrawable, and wires the drawable into the window. LayoutLines/register scheduling differ. (equiv FAIL: harness stubs the UI factories so return values diverge). [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#2 eax]

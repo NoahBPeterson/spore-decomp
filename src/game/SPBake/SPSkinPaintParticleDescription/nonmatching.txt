@@ -4,8 +4,6 @@
 005394e0 270 cSPSkinPaintParticleinitDirCommand::Execute complete; /Od slot order cascade (10+ locals) not reproduced
 00539720 316 cSPSkinPaintParticleattractCommand::Execute complete; /Od slot order cascade (10+ locals) not reproduced
 00539980 318 cSPSkinPaintParticlerestrictCommand::Execute complete; /Od slot order cascade (10+ locals) not reproduced
-00539bf0 13 cSPSkinPaintParticlediffuseColorCommand::Execute complete; only `this` vs pDesc slot swap (this forced below all named locals) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 memory]
-00539c70 13 cSPSkinPaintParticlespecularColorCommand::Execute complete; only `this` vs pDesc slot swap [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#2 return target]
 00539d70 237 cSPSkinPaintParticleinheritCommand::Execute complete; per-arg _stricmp loop + inherit-bit table; /Od slot order differs; equiv: UNSUPPORTED (0/1200 valid: original throws via _CxxThrowException on soup args)
 0053a030 245 cSPSkinPaintParticleEffectBlockCommand::Parse complete; name assign + Skinner description alloc + inherited copy
 0053a220 142 cSPSkinPaintParticleEffectBlockCommand::dtor complete; equiv: FAIL (5/5 valid mismatched, execution)

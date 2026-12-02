@@ -5277,8 +5277,8 @@ void cAppModeSpace_s00fd_cd40::FUN_00fdd320(int a1, void* a2)
     if (((V1c2*)obj)->Test1c(a2, 0))
         return;
 
-    void** r = FUN_00fdb230((void**)&a2, (uint32_t*)mpList170, (uint32_t*)&mpList170, (const uint32_t*)a2);
-    if (*(void**)r != (void*)&mpList170)
+    KeyList& missions = *reinterpret_cast<KeyList*>(&mpList170);
+    if (FindKey(missions.begin(), missions.end(), *static_cast<const KeyTriple*>(a2)).mpNode != &missions.mNode)
         return;
 
     ((cSelf_s00fd_cd40*)&mpList170)->FUN_00bbe910(&mpList170, a2);

@@ -140,7 +140,13 @@ virtual void j4();
 virtual void j5();
     virtual void Invoke(unsigned a, unsigned b, void* variant);  // +0x18
 };
-struct Obj507D0 { void F(uchar* out, unsigned key, Obj507D0Src* src); };  // 0x00b507d0
+struct InvokeFlagResult {
+    uchar value;
+    explicit InvokeFlagResult(uchar flag) : value(flag) {}
+    InvokeFlagResult(const InvokeFlagResult& other) : value(other.value) {}
+};
+extern "C" char g_14613c0[];
+struct Obj507D0 { InvokeFlagResult F(unsigned key, Obj507D0Src* src); }; // 0x00b507d0
 struct SweptSphere {
     Vec4  mStart;    // +0x00
     Vec4  mEnd;      // +0x10
@@ -2026,16 +2032,16 @@ void __thiscall Obj50780::F(unsigned param2, SVec* src)
 }
 
 // @ 0x00b507d0
-void __thiscall Obj507D0::F(uchar* out, unsigned key, Obj507D0Src* src)
+InvokeFlagResult __thiscall Obj507D0::F(unsigned key, Obj507D0Src* src)
 {
     struct Tmp { void* vt; float v; uchar flag; void* obj; };
     Tmp t;
-    t.vt = &g_vtblFB0;
+    t.vt = g_14613c0;
     t.flag = 0;
     t.v = src->f14;
     t.obj = src;
     ((IVarInvoke18*)this)->Invoke(key, 0, &t);
-    *out = t.flag;
+    return InvokeFlagResult(t.flag);
 }
 
 // @ 0x00b50820
