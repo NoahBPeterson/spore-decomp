@@ -2116,16 +2116,15 @@ bool ApplyDirectedImpulse(const ImpulseTable* tbl, const Vec3* dir, float magnit
 // @ 0x00a79660
 bool ReadState(State* dst, const KeyList* src)
 {
-    if (src->begin == src->end)
-        return false;
-    if (src->begin->f[6] != 0.0f)
-        return false;
-    dst->a = *(Vec3*)&src->begin->f[0];
-    dst->b = *(Vec3*)&src->begin->f[3];
-    float last = src->end[-1].f[6];
-    if (0.0f < last)
-        dst->g = last;
-    return true;
+    if (src->begin != src->end && src->begin->f[6] == 0.0f) {
+        dst->a = *(Vec3*)&src->begin->f[0];
+        dst->b = *(Vec3*)&src->begin->f[3];
+        float last = src->end[-1].f[6];
+        if (0.0f < last)
+            dst->g = last;
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00a796d0
