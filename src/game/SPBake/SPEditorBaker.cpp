@@ -40,6 +40,9 @@ extern bool gbLoadExtraResources;  // 0x015D115C
 #include "EA/IO/MemoryStream.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
+#include "EA/ResourceMan/Resource.h"
+using EA::ResourceMan::Resource;
+using EA::IO::FileStream;
 #pragma intrinsic(memcmp)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 
@@ -135,7 +138,6 @@ struct ReferenceHolder {
 
     ~ReferenceHolder();
 };
-struct Resource : IRefCounted {};
 struct IResourceManager {
     virtual void Unk00();
     virtual void Unk04();
@@ -4542,14 +4544,6 @@ struct MemoryStream {
     uint32_t GetSize();                                     // 0x00fc7e50
     void* GetData();                                        // 0x0093ba70
     void Destroy();                                         // 0x0093bde0
-};
-struct FileStream {
-    uint32_t pad[0x8c];
-    FileStream(const wchar_t* path);                        // 0x00931e10
-    bool Open(int a, int b, int c, int d);                  // 0x009318f0
-    void Write(const void* data, uint32_t size);            // 0x00931d30
-    void Close();                                           // 0x00931a70
-    ~FileStream();                                          // 0x00931e70
 };
 struct Transform_s0041_c1d0 {  // 0x00409930
     uint32_t pad[0x16];

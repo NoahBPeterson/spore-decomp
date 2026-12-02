@@ -12,6 +12,7 @@ extern "C" char g_16fa38c[];
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include <xmmintrin.h>
+using SP::cRenderTargetRectID;
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t g_15dea68;
@@ -24,11 +25,6 @@ extern float    g_transformLocal[16];  // 0x016fa4f0
 // ---- items of slice s005288f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_140e35c;                  // 0x0140e35c  render-target format (0x15)
 extern uint32_t g_15dea6c;
-struct cRenderTargetRectID {
-    int mPageID;      // +0x0
-    int mAllocID;     // +0x4
-    cRenderTargetRectID() : mPageID(-1), mAllocID(-1) {}
-};
 struct RwDevice {
 virtual void v00();
 virtual void v01();

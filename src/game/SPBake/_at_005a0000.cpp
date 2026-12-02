@@ -7,13 +7,14 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
 #include <math.h>
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s005a8d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);  // 0x00f47380
 inline void* operator new(size_t, void* p) { return p; }
-struct Quaternion { float x, y, z, w; };
 struct Matrix3 {
     float m[9];
     Matrix3& SetRotation(const Quaternion& q);   // 0x0041CB40

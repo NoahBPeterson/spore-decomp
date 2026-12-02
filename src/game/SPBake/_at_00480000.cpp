@@ -16,6 +16,8 @@
 #include "SP/cSPEditorLimbStructure.h"
 #include "SP/cSPEditorModel.h"
 #include <float.h>
+using SP::cSPEditorBlock;
+using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_ballVtbl0;
@@ -73,24 +75,12 @@ template<class T> struct AutoRefCount {             // EA::AutoRefCount<T>: one 
     T* operator->() const { return mpObject; }
 };
 struct cIModelWorld;                                // only used as a pointer here
-struct cSPEditorBlock {
-    char pad00[0x18];
-    AutoRefCount<cIModelWorld> mModelWorld;         // +0x18
-    cSPBoundingBox_s0048_2670 GetBBox(int mode, bool a, bool b);   // @ 0x44ae00
-};
 #define PV_s0048_2670(n) virtual void _v##n();
 struct IModelManager {
 virtual int AddRef();
 virtual int Release();
     PV_s0048_2670(2) PV_s0048_2670(3) PV_s0048_2670(4) PV_s0048_2670(5) PV_s0048_2670(6) PV_s0048_2670(7) PV_s0048_2670(8) PV_s0048_2670(9)
     virtual unsigned int GetGroupFlag(uint32_t groupID, int arg);   // +0x28
-};
-struct cMWModel {
-    void* mWorld;              // +0x00
-    uint32_t mFlags;           // +0x04
-    char pad08[0x38];
-    int mRefCount;             // +0x40
-    bitset<64> mGroups;        // +0x44
 };
 struct RotationBall {
     void** vptr;               // +0x00

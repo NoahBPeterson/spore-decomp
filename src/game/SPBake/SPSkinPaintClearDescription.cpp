@@ -7,6 +7,8 @@
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
 #include <stdarg.h>
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
 
@@ -19,15 +21,6 @@ extern const char* kSPSkinPaintSettingsName;    // "spSkinPaintSettings"
 inline void* operator new(unsigned int, void* p) { return p; }
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);                            // 0x00f473a0
-struct Vector3 {    // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3(float x_, float y_, float z_)
-    {
-        x = x_;
-        y = y_;
-        z = z_;
-    }
-};
 namespace EA {
 struct RefCountTemplateInt {        // EA::RefCountTemplate<int>
     virtual ~RefCountTemplateInt();

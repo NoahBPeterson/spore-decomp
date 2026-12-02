@@ -28,9 +28,14 @@ extern "C" char g_150cad8[];
 #include "cSkinpaintTextureExtractor.h"
 #include "rw/graphics/Raster.h"
 #include "SP/cStaticBufferDraw.h"
+#include "EA/Audio/Allocator.h"
+using EA::Audio::Allocator;
+#include "rw/graphics/VertexDescriptor.h"
+using rw::graphics::VertexDescriptor;
+#include "rw/graphics/CompiledState.h"
+using rw::graphics::CompiledState;
 
 // ---- items of slice s00425a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Allocator { const char* mpName; };
 void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // FUN_0042dee0
 void  __cdecl AllocatorDeallocate(void* block);                                                    // EASTL_allocator_deallocate
 struct AtomicRefCounted {
@@ -450,7 +455,6 @@ struct ResMgr {
 };
 ResMgr* GetResMgr();                                // 0067dd60
 void __fastcall AtomicRefCounted_Release(cTextureInstance* t);      // 00402420 (thiscall)
-struct VertexDescriptor {};
 struct VBDesc { char pad[0xf]; unsigned char stride; };    // [vb->+0]->+0xf = vertex stride
 struct VertexBuffer {
     VBDesc* desc;                                   // +0
@@ -477,7 +481,6 @@ extern ShaderObj* g_shader;                             // 016f6568
 int  __cdecl VertexDescriptor_AreEqual(const VertexDescriptor* a, const VertexDescriptor* b);   // 011f2e70
 void __fastcall ApplyVertexDescriptor(const VertexDescriptor* vd);                              // 011f2bc0 (thiscall)
 void __cdecl D3D9Sync();                                // 011f21a0
-struct CompiledState { void Dispatch(); };              // 011ee580
 struct Vec4 {
     float x, y, z, w;
     Vec4(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }

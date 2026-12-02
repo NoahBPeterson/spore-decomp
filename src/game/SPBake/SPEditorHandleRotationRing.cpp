@@ -15,6 +15,9 @@
 #include "SP/cSPEditorModel.h"
 #include "cSPMatrix3.h"
 #include "SP/cSPEditorLimbJoint.h"
+#include "SP/cPropertyList.h"
+using SP::cPropertyList;
+using SP::cSPEditorBlock;
 
 // ---- items of slice s0047e4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uintptr_t;
@@ -34,9 +37,6 @@ struct Bitset32 {
 struct Vector3 { float x, y, z; };
 struct cPropertyList;
 struct cSPEditorBlock;
-struct cPropertyList {
-    void** vptr;
-};
 struct cSPTransform_s0047_e4b0 {
     uint16_t pad0;                 // +0x00
     uint16_t mModificationCount;   // +0x02
@@ -89,10 +89,6 @@ struct cSPEditorHandle {
     cMWModel* GetOverdrawModel() { return mOverdrawModel; }
     void BaseConstruct();
     cSPEditorHandle* ConstructDerived();
-};
-struct cSPEditorBlock {
-    char pad[0x48];
-    float mPosX, mPosY, mPosZ;    // +0x48
 };
 struct ModelRef {
     cMWModel* p;

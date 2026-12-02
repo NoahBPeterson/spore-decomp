@@ -6,6 +6,7 @@
 #include "SP/eVerbIconCategory.h"
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
+using SP::cSPEditorVerbIconData;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   __cdecl Editor_GetConfigFromModelType(int modelType);       // 0x432f10
@@ -181,18 +182,6 @@ virtual void v10();
     virtual bool GetPropertyList(uint32_t propID, uint32_t groupID, void* out); // +0x2c
 };
 PropertyManager* GetPropertyManager_s004e_5d00();   // 0x0067de30 (SP::PropertyManager)
-struct cSPEditorVerbIconData {
-    cSPEditorVerbIconData();        // 0x005e5a70
-    virtual void AddRef();          // +0
-    virtual void Release();         // +4
-    virtual void v2();
-    virtual void v3();
-    virtual void SetPropertyList(PropertyList* pl); // +0x10
-    char pad[0x14];
-    float mLevel;                   // +0x18
-    float mMaxLevel;                // +0x1c
-    char pad2[0xc4 - 0x20];
-};
 typedef AutoRefCount<cSPEditorVerbIconData> VerbIconRef;
 struct IconVec {                    // eastl::vector<AutoRefCount<cSPEditorVerbIconData>>
     void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAlloc;

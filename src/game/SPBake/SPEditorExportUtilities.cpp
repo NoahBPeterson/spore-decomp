@@ -36,6 +36,11 @@ extern "C" char g_13ef09c[];
 #include <stddef.h>
 #include <math.h>
 #include <stdarg.h>
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
+using nSPSkinner::cMesh;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile* p, long v);
@@ -48,9 +53,6 @@ extern "C" long __cdecl _InterlockedExchangeAdd(long volatile* p, long v);
 struct Vector2 {
     float x, y;
     float& operator[](int i) { return (&x)[i]; }
-};
-struct Vector3 {
-    float x, y, z;
 };
 struct Vector4f {            // blend weights
     float w[4];
@@ -85,10 +87,6 @@ struct Transform {
     void SetScale(float s) { mScale = s; mnChanges++; }
     void SetRotation(const Matrix3& r) { mRotation = r; mFlags |= 2; mnChanges++; }
     void SetOffset(const Vector3& v) { mOffset = v; mFlags |= 4; mnChanges++; }
-};
-struct sp_vector_allocator {
-    const char* mpName;
-    int         mFlags;
 };
 struct AllocTag { AllocTag() {} };
 template <class T>
@@ -2590,15 +2588,6 @@ struct Vec_s0046_e450 {
     T* begin() const { return mpBegin; }
 };
 struct Vec2f { float x, y; };
-struct cMesh : DefaultRefCounted {
-    Vec_s0046_e450<Vec3f> mVertices;                 // +0x08
-    uint32_t pad1c[(0x30 - 0x1c) / 4];
-    Vec_s0046_e450<Vec2f> mTextureCoordinates;       // +0x30
-    uint32_t pad44[5];
-    Vec_s0046_e450<uint32_t> mVertexIndices_TV;      // +0x58
-    uint32_t pad6c[5];
-    Vec_s0046_e450<uint32_t> mTextureIndices_TV;     // +0x80
-};
 struct MeshRef_s0046_e450 {
     cMesh* p;
     MeshRef_s0046_e450() : p(0) {}

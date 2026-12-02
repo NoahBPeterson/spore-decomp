@@ -12,6 +12,7 @@
 #include "SP/cSPEditorHandleDeform.h"
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
+using SP::cMWModel;
 
 // Retail key offsets and property IDs from LoadTuningValues (0x005dbd20).
 // The generated cSPEditorTuning layout does not describe this retail version.
@@ -44,16 +45,6 @@ typedef uint8_t  u8;
 typedef int16_t  i16;
 struct Vec3 { float x, y, z; };
 struct Mat3 { float m[9]; Mat3* Assign(const void* src); };   // Assign 0x41cb40
-struct cMWModel {
-    char pad0[8];
-    u16 mFlags;      // +8
-    i16 mCount;      // +10
-    Vec3 mPos;       // +0xc
-    char pad18[4];   // +0x18
-    Mat3 mBasis;     // +0x1c
-    char pad40[4];   // +0x40
-    u32 mGroups[2];  // +0x44
-};
 struct cSPModelManager {
 virtual void v0();
 virtual void v1();

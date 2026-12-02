@@ -30,6 +30,8 @@
 #include "eastl/map.h"
 #include "cSPTransform.h"
 #include <xmmintrin.h>
+#include "EA/COM/IUnknown32.h"
+using EA::COM::IUnknown32;
 
 // ---- items of slice s00438440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -1801,11 +1803,6 @@ inline void CopyKeys(fixed_vector_s0044_1440<ResourceKey, N>& dst, int count, co
     for (int i = 0; i < count; i++)
         dst[i] = keys[i];
 }
-class IUnknown32 {
-public:
-    virtual int AddRef();
-    virtual int Release();
-};
 class IModelWorld_s0044_1440;
 struct cMWModel_s0044_1440 {
     IModelWorld_s0044_1440* mpWorld;                 // +0x00

@@ -6,6 +6,8 @@
 #include "nSPSkinner/cExportHelper.h"
 #include <stdio.h>
 #include "cSPQuaternion.h"
+typedef nSPSkinner::cExportHelper::node node;
+typedef nSPSkinner::cExportHelper::bone bone;
 
 // ---- items of slice s005002d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -54,17 +56,6 @@ struct cSPQuaternion_s0050_02d0 {
     float q[4];
     cSPQuaternion_s0050_02d0(const rwQuaternion& rw);               // 0x00501290
     const float& operator[](int i) const { return q[i]; }
-};
-struct node {                                            // 0x48 bytes
-    cSPVector3_s0050_02d0 p;                                        // +0
-    char pad[0x44 - 0xc];
-    uint jidx;                                           // +0x44
-};
-struct bone {                                            // 0x54 bytes
-    char pad[0x44];
-    bool mIsConnectorBone;                               // +0x44
-    char pad2[0x50 - 0x45];
-    uint jidx;                                           // +0x50
 };
 struct export_joint {                                    // 0xd8 bytes
     uint parent_jidx;                                    // +0

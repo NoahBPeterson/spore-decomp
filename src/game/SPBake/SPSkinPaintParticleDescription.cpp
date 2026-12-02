@@ -8,6 +8,8 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cState.h"
+#include "EA/Audio/Allocator.h"
+using EA::Audio::Allocator;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
@@ -535,7 +537,6 @@ struct Entry20 {
     float m[4];
     uint8_t mA, mB, mC, mD;
 };
-struct Allocator { void* mpPool; void* mpReserved; };
 template <typename T>
 struct SimpleVector {
     T* mpBegin;             // +0x00
