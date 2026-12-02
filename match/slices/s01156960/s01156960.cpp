@@ -33,7 +33,7 @@ struct System {
 };
 extern "C" System* g_system;      // 0x016e61a8
 // 0x016e8174 : mixer voice array (0x5c bytes per voice).
-extern "C" char g_mixvoices;      // 0x016e8174
+extern "C" void* g_mixvoices;     // 0x016e8174
 // 0x016f16f4 : audio library free function pointer.
 extern "C" void (*g_pFreeFn)(void*);   // 0x016f16f4
 // 0x016e7c74 : MPEG-2 LSF scalefactor band-index short table.
@@ -70,7 +70,7 @@ void* __cdecl operator_new_arr(void* p, int a, int b);          // 0x11e073e
 // @ 0x01156960
 extern "C" void MIX_setlowpass(int voice, float cutoff)
 {
-    char* v = (char*)&g_mixvoices + voice * 0x5c;
+    char* v = (char*)g_mixvoices + voice * 0x5c;
     if (cutoff < *(float*)0x01485720) {
         if (*(void**)(v + 0x54) == 0) {
             char* st = (char*)g_system->Alloc(0x28, g_strLowpass, 0x10, 0);
@@ -102,7 +102,7 @@ extern "C" void MIX_setlowpass(int voice, float cutoff)
 // @ 0x01156a60
 extern "C" void MIX_sethighpass(int voice, int cutoff)
 {
-    char* v = (char*)&g_mixvoices + voice * 0x5c;
+    char* v = (char*)g_mixvoices + voice * 0x5c;
     if (cutoff > 0) {
         if (*(void**)(v + 0x58) == 0) {
             char* st = (char*)g_system->Alloc(0x58, g_strHighpass, 0x10, 0);
@@ -132,7 +132,7 @@ extern "C" void MIX_sethighpass(int voice, int cutoff)
 // @ 0x01156b40
 extern "C" void MIX_filteradd(int voice, int unused, int* desc)
 {
-    char* v = (char*)&g_mixvoices + voice * 0x5c;
+    char* v = (char*)g_mixvoices + voice * 0x5c;
     char* st = (char*)g_system->Alloc(desc[1], g_strUserFilter, 0x10, 0);
     ((void (__cdecl*)(void*, int, int))desc[3])(st, desc[0], unused);
     *(u16*)(st + 0x18) = *(u16*)((char*)desc + 8);
