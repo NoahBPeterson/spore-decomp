@@ -6,237 +6,212 @@
 #include "game/types.h"
 #include "nSPCreatureAnim/latest_version/animation_static_data.h"
 
-// unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_new__(void* p, int a, int b);   // 0x011e073e (lib_crt placement init)
-extern "C" uint32_t FUN_009a4660(uint32_t a, uint32_t b); // 0x009a4660 BitMatch (defined in s009a4c70)
-extern char DAT_015507a8[];       // property-name table (0x1c stride, 20 entries)
+struct EventPropEntry {
+    uint32_t key;
+    int      values[6];
+};
 
-// ---- items of slice s009a7810 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  operator_new__(void* p, int a, int b);   // 0x011e073e (lib_crt placement init)
-extern "C" uint32_t FUN_009a4660(uint32_t a, uint32_t b); // 0x009a4660 BitMatch (defined in s009a4c70)
-extern char DAT_015507a8[];       // property-name table (0x1c stride, 20 entries)
+// unnamed retail callees and globals (address in the comment)
+extern "C" void     operator_new__(void* p, int a, int b);          // 0x011e073e (lib_crt placement init)
+extern "C" uint32_t BitDeposit(uint32_t mask, uint32_t bits);       // 0x009a4660
+extern EventPropEntry g_eventPropTable[20];                         // 0x015507a8 (0x1c stride, 20 entries)
+
 namespace nSPCreatureAnim {
 namespace converters {
-        void ConvertEvent_v11_v12(uint32_t* src, uint32_t* dst);
+    void ConvertEvent_v11_v12(uint32_t* src, uint32_t* dst);
+    void ConvertEvent_v9_v10(uint32_t* src, uint32_t* dst);
 }
 }
-namespace nSPCreatureAnim {
-namespace converters {
-        void ConvertEvent_v9_v10(uint32_t* src, uint32_t* dst);
-}
-}
-// ---- items of slice s009a7810 end
 
 // @ 0x009a8170
-uint32_t FUN_009a8170(uint32_t param_1, uint32_t param_2)
+uint32_t FUN_009a8170(uint32_t mask, uint32_t bits)
 {
-    uint32_t uVar2 = 0;
-    uint32_t uVar1 = 1;
-    while ((param_2 != 0) && (param_1 != 0)) {
-        uint32_t uVar3 = param_1 - 1 & param_1;
-        uVar2 = uVar2 | (uint32_t)(-(int32_t)((uVar1 & param_2) != 0) & (uVar3 ^ param_1));
-        param_2 = param_2 & ~uVar1;
-        uVar1 = uVar1 * 2;
-        param_1 = uVar3;
+    uint32_t result = 0;
+    uint32_t inBit = 1;
+    while ((bits != 0) && (mask != 0)) {
+        uint32_t nextMask = mask - 1 & mask;
+        result = result | (uint32_t)(-(int32_t)((inBit & bits) != 0) & (nextMask ^ mask));
+        bits = bits & ~inBit;
+        inBit = inBit * 2;
+        mask = nextMask;
     }
-    return uVar2;
+    return result;
 }
 
 // @ 0x009a81b0
-void nSPCreatureAnim::converters::ConvertEvent_v11_v12(uint32_t* param_1, uint32_t* param_2)
+void nSPCreatureAnim::converters::ConvertEvent_v11_v12(uint32_t* src, uint32_t* dst)
 {
-    *param_2 = *param_1;
-    uint32_t uVar1 = param_1[2] & 0xfffeefff;
-    param_2[10] = uVar1;
-    if ((param_1[2] & 0x1000) != 0) param_2[10] = uVar1 | 0x1000;
-    param_2[0xb] = param_1[5];
-    param_2[0xc] = param_1[6];
-    param_2[0xd] = param_1[7];
-    param_2[0xe] = param_1[8];
-    param_2[0xf] = param_1[9];
-    param_2[0x10] = param_1[10];
-    param_1[10] = 0;
-    param_2[0x11] = param_1[0xb];
-    param_2[0x13] = 0; param_2[0x14] = 0; param_2[0x15] = 0; param_2[0x16] = 0; param_2[0x17] = 0;
+    *dst = *src;
+    uint32_t flags = src[2] & 0xfffeefff;
+    dst[10] = flags;
+    if ((src[2] & 0x1000) != 0) dst[10] = flags | 0x1000;
+    dst[0xb] = src[5];
+    dst[0xc] = src[6];
+    dst[0xd] = src[7];
+    dst[0xe] = src[8];
+    dst[0xf] = src[9];
+    dst[0x10] = src[10];
+    src[10] = 0;
+    dst[0x11] = src[0xb];
+    dst[0x13] = 0; dst[0x14] = 0; dst[0x15] = 0; dst[0x16] = 0; dst[0x17] = 0;
     _ReadWriteBarrier();
-    *param_2 = *param_2 & 0xffffa7ff;
-    if ((*param_1 & 0x800) != 0) *param_2 = *param_2 | 0x4800;
-    if ((*param_1 & 0x1800) != 0) *param_2 = *param_2 | 0x1000;
-    uVar1 = param_1[1] & 0xfffeefff;
-    if ((param_1[1] & 0x1000) != 0) uVar1 = uVar1 | 0x1000;
-    param_2[7] = uVar1; param_2[4] = uVar1; param_2[1] = uVar1;
-    param_2[8] = param_1[3]; param_2[9] = param_1[4];
-    param_2[5] = param_1[3]; param_2[6] = param_1[4];
-    param_2[2] = param_1[3]; param_2[3] = param_1[4];
+    *dst = *dst & 0xffffa7ff;
+    if ((*src & 0x800) != 0) *dst = *dst | 0x4800;
+    if ((*src & 0x1800) != 0) *dst = *dst | 0x1000;
+    flags = src[1] & 0xfffeefff;
+    if ((src[1] & 0x1000) != 0) flags = flags | 0x1000;
+    dst[7] = flags; dst[4] = flags; dst[1] = flags;
+    dst[8] = src[3]; dst[9] = src[4];
+    dst[5] = src[3]; dst[6] = src[4];
+    dst[2] = src[3]; dst[3] = src[4];
 }
 
 // @ 0x009a8290
-void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* param_1, uint32_t* param_2)
+void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* src, uint32_t* dst)
 {
-    uint32_t* puVar1 = param_1;
-    uint32_t* puVar2 = param_2;
-    operator_new__(param_2, 0, 0x60);
-    param_2[7] = param_1[1];
-    param_2[9] = param_1[2];
-    param_2[10] = param_1[3];
-    uint32_t uVar7 = *param_1;
-    param_1[3] = 0;
+    operator_new__(dst, 0, 0x60);
+    dst[7] = src[1];
+    dst[9] = src[2];
+    dst[10] = src[3];
+    uint32_t srcFlags = *src;
+    src[3] = 0;
     uint32_t acc = 0;
     uint32_t bit = 1;
-    uint32_t uVar3 = 0x420;
-    while ((uVar7 != 0) && (uVar3 != 0)) {
-        uint32_t uVar5 = (uVar3 - 1) & uVar3;
-        uVar3 = uVar5 ^ uVar3;
-        uint32_t uVar6 = (uint32_t)(-(uint32_t)((uVar3 & uVar7) != 0) & bit);
+    uint32_t mask = 0x420;
+    while ((srcFlags != 0) && (mask != 0)) {
+        uint32_t nextMask = (mask - 1) & mask;
+        uint32_t lowBit = nextMask ^ mask;
+        uint32_t bitVal = (uint32_t)(-(int32_t)((lowBit & srcFlags) != 0) & bit);
         bit = bit << 1;
-        acc = acc | uVar6;
-        uVar7 = uVar7 & ~uVar3;
-        uVar3 = uVar5;
+        acc = acc | bitVal;
+        srcFlags = srcFlags & ~lowBit;
+        mask = nextMask;
     }
     uint32_t res = 0;
     uint32_t bit2 = 1;
-    uVar3 = 0xc0;
-    while ((acc != 0) && (uVar3 != 0)) {
-        uint32_t uVar5 = (uVar3 - 1) & uVar3;
-        res = res | (uint32_t)(-(uint32_t)((bit2 & acc) != 0) & (uVar5 ^ uVar3));
+    mask = 0xc0;
+    while ((acc != 0) && (mask != 0)) {
+        uint32_t nextMask = (mask - 1) & mask;
+        res = res | (uint32_t)(-(int32_t)((bit2 & acc) != 0) & (nextMask ^ mask));
         acc = acc & ~bit2;
         bit2 = bit2 * 2;
-        uVar3 = uVar5;
+        mask = nextMask;
     }
-    *puVar2 = *puVar2 | res;
-    uVar7 = *puVar2;
-    if ((*puVar1 & 0x201) == 0x201) {
-        if ((*puVar1 & 0x800) != 0) {
-            puVar2[0xb] = puVar1[4];
-            *puVar2 = uVar7 | 0x200;
+    *dst = *dst | res;
+    uint32_t dstFlags = *dst;
+    if ((*src & 0x201) == 0x201) {
+        if ((*src & 0x800) != 0) {
+            dst[0xb] = src[4];
+            *dst = dstFlags | 0x200;
         }
     } else {
-        puVar2[0xb] = puVar1[5];
-        uint32_t uVar4 = FUN_009a4660(0x6000, *puVar1);
-        uVar3 = FUN_009a8170(0x300, uVar4);
-        *puVar2 = uVar3 | uVar7;
+        dst[0xb] = src[5];
+        uint32_t extracted = BitDeposit(0x6000, *src);
+        *dst = FUN_009a8170(0x300, extracted) | dstFlags;
     }
-    if ((*puVar1 & 0xc0) == 0) {
-        *puVar2 = *puVar2 | 0x20;
-    } else if ((*puVar1 & 0xc0) == 0x80) {
-        *puVar2 = *puVar2 | 0x10;
+    if ((*src & 0xc0) == 0) {
+        *dst = *dst | 0x20;
+    } else if ((*src & 0xc0) == 0x80) {
+        *dst = *dst | 0x10;
     }
-    if ((*puVar1 & 0x100) != 0) *puVar2 = *puVar2 | 8;
-    if ((*puVar1 & 0x10000) != 0) *puVar2 = *puVar2 | 0x400;
-    uVar7 = *puVar1 & 0x201;
-    if (0x200 < uVar7) {
-        if (uVar7 != 0x201) return;
-        *puVar2 = *puVar2 | 3;
-        puVar2[1] = puVar2[1] | 0x12;
-        puVar2[2] = puVar2[2] | 0x4015;
+    if ((*src & 0x100) != 0) *dst = *dst | 8;
+    if ((*src & 0x10000) != 0) *dst = *dst | 0x400;
+
+    uint32_t typeBits = *src & 0x201;
+    if (typeBits > 0x200) {
+        if (typeBits != 0x201) return;
+        *dst = *dst | 3;
+        dst[1] = dst[1] | 0x12;
+        dst[2] = dst[2] | 0x4015;
         return;
     }
-    if (uVar7 == 0x200) {
-        *puVar2 = *puVar2 | 2;
-LAB_009a84a4:
-        puVar2[1] = puVar2[1] | 2;
+    if (typeBits == 0x200) {
+        *dst = *dst | 2;
+        dst[1] = dst[1] | 2;
         return;
     }
-    if (uVar7 == 0) goto LAB_009a84a4;
-    if (uVar7 != 1) return;
-    *puVar2 = *puVar2 | 1;
-    switch (*puVar1 & 6) {
-    case 0:
-        puVar2[1] = puVar2[1] | 9;
-        if ((*puVar1 & 0x1000) == 0) return;
-        puVar2[1] = puVar2[1] | 0x180;
+    if (typeBits == 0) {
+        dst[1] = dst[1] | 2;
         return;
-    case 2:
-        goto code_r0x009a8432;
-    case 4:
-        puVar2[1] = puVar2[1] | 0x15;
-        uVar7 = puVar2[1];
-        if ((*puVar1 & 0x8008) == 8) goto LAB_009a8478;
-        if ((*puVar1 & 0x8008) == 0x8000) { uVar7 = uVar7 | 0x400; goto LAB_009a847d; }
-        goto LAB_009a8480;
-    case 6:
-        break;
-    default:
-        goto LAB_009a84c2;
     }
-    puVar2[1] = puVar2[1] | 0x2000;
-code_r0x009a8432:
-    puVar2[1] = puVar2[1] | 2;
-    uVar7 = puVar2[1];
-    if ((*puVar1 & 0x8008) == 8) {
-LAB_009a8478:
-        uVar7 = uVar7 | 0x200;
-LAB_009a847d:
-        puVar2[1] = uVar7;
-    } else if ((*puVar1 & 0x8008) == 0x8000) {
-        uVar7 = uVar7 | 0x400;
-        goto LAB_009a847d;
+    if (typeBits != 1) return;
+
+    *dst = *dst | 1;
+    uint32_t subType = *src & 6;
+    if (subType == 0) {
+        dst[1] = dst[1] | 9;
+        if ((*src & 0x1000) != 0)
+            dst[1] = dst[1] | 0x180;
+        return;
     }
-LAB_009a8480:
-    if ((*puVar1 & 0x1000) != 0) puVar2[1] = puVar2[1] | 0x180;
-    if ((*puVar1 & 0x10) != 0) { *puVar2 = *puVar2 | 0x800; return; }
-LAB_009a84c2:
-    return;
+    if (subType == 4) {
+        dst[1] = dst[1] | 0x15;
+        if ((*src & 0x8008) == 8)
+            dst[1] = dst[1] | 0x200;
+        else if ((*src & 0x8008) == 0x8000)
+            dst[1] = dst[1] | 0x400;
+    } else if (subType == 2 || subType == 6) {
+        if (subType == 6)
+            dst[1] = dst[1] | 0x2000;
+        dst[1] = dst[1] | 2;
+        if ((*src & 0x8008) == 8)
+            dst[1] = dst[1] | 0x200;
+        else if ((*src & 0x8008) == 0x8000)
+            dst[1] = dst[1] | 0x400;
+    } else {
+        return;
+    }
+
+    if ((*src & 0x1000) != 0) dst[1] = dst[1] | 0x180;
+    if ((*src & 0x10) != 0) *dst = *dst | 0x800;
 }
 
 // 0x009a85c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009a85c0/s009a85c0.cpp
-int FUN_009a85c0(uint32_t* param_1, uint32_t* param_2)
+int* FindEventPropertyEntry(uint32_t* event, uint32_t* outCount) // 0x009a85c0
 {
-    uint32_t key = *param_1 & 0x100003;
-    switch (key) {
-    case 0:
-        key = param_1[1];
-        break;
-    case 1:
+    uint32_t key = *event & 0x100003;
+    if (key == 0) {
+        key = event[1];
+    } else if (key == 1) {
         key = 0x746f6f72;
-        break;
-    default:
-        goto LAB_009a8613;
+    } else {
+        if (outCount != 0) *outCount = 0;
+        return 0;
     }
-    {
-        uint32_t m = *param_1 & 0x801c00;
-        if ((m == 0x1800) || (m == 0x1c00)) key = param_1[2];
-    }
-    {
-        uint32_t off = 0;
-        int i = 0;
-        do {
-            if (*(uint32_t*)((DAT_015507a8) + off) == key) {
-                if (param_2 == 0) goto LAB_009a8650;
+
+    uint32_t mode = *event & 0x801c00;
+    if ((mode == 0x1800) || (mode == 0x1c00))
+        key = event[2];
+
+    for (int i = 0; i < 20; ++i) {
+        if (g_eventPropTable[i].key == key) {
+            if (outCount != 0) {
                 uint32_t c = 0;
-                int* q = (int*)(i * 0x1c + 0x15507ac);
-                do {
-                    if (*q == 0) break;
-                    c++;
-                    q++;
-                } while (c < 6);
-                *param_2 = c;
-LAB_009a8650:
-                return i * 0x1c + 0x15507ac;
+                while (c < 6 && g_eventPropTable[i].values[c] != 0)
+                    ++c;
+                *outCount = c;
             }
-            off += 0x1c;
-            i++;
-        } while (off < 0x230);
+            return g_eventPropTable[i].values;
+        }
     }
-LAB_009a8613:
-    if (param_2 != 0) *param_2 = 0;
+
+    if (outCount != 0) *outCount = 0;
     return 0;
 }
 
 // @ 0x009a8670
 namespace nSPCreatureAnim {
-unsigned long ComputeAnimationStaticDataSizeBytesForVersion(latest_version::animation_static_data * param_1)
+unsigned long ComputeAnimationStaticDataSizeBytesForVersion(latest_version::animation_static_data * anim)
 {
-    int param_1_v = (int)param_1;
-    uint32_t uVar2 = *(uint32_t*)(param_1_v + 4);
-    uint32_t uVar1 = *(uint32_t*)(param_1_v + 8);
-    if (uVar1 >= 0xe) return uVar2;
-    if (uVar1 <= 9) {
-        uVar2 = (*(int*)(param_1_v + 0x13c) * 0x60 + 3 + uVar2) & 0xfffffffc;
+    uint32_t sizeBytes = anim->SizeBytes;
+    uint32_t version = anim->Version;
+    if (version >= 0xe) return sizeBytes;
+    if (version <= 9) {
+        sizeBytes = (anim->NumEvents * 0x60 + 3 + sizeBytes) & 0xfffffffc;
     }
-    if (uVar1 <= 0xd) {
-        uVar2 = (uVar2 + 0x203) & 0xfffffffc;
+    if (version <= 0xd) {
+        sizeBytes = (sizeBytes + 0x203) & 0xfffffffc;
     }
-    return uVar2;
+    return sizeBytes;
 }
 }  // namespace nSPCreatureAnim

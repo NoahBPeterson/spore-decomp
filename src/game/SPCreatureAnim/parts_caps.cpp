@@ -1,100 +1,113 @@
-// src/game/SPCreatureAnim/parts_caps.cpp -- migrated from slice(s) s009feb30, s009fdb00, s009fb8e0, s009a7810 by tools/migrate/rewrite.py
-// Object file: SPCreatureAnim/parts_caps.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
-
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ebb38[];
-extern "C" char g_1448758[];
+// src/game/SPCreatureAnim/parts_caps.cpp
+// Object file: SPCreatureAnim/parts_caps.obj.
 
 #include <intrin.h>
 #include "game/types.h"
 #include <math.h>
 #include <string.h>
-#include "EA/ArgScript/cCommandBase.h"
-#include "nSPCreatureAnim/creature_instance_data.h"
+#include "EA/ResourceMan/KeyFilter.h"
+
+using EA::ResourceMan::KeyFilter;
+
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char kAllocFileSimulator[];                                                // 0x013ebb38
+extern "C" char kAllocTagPartsCaps[];                                                 // 0x01448758
+
+typedef unsigned char uint8;
+typedef unsigned int  uint32;
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32_t DAT_015506c8[];   // deform rbtree overload table
-
-// ---- items of slice s009a7810 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t DAT_015506c8[];   // deform rbtree overload table
-namespace nSPCreatureAnim {
-    int* GetAvailableDeformsForContextTarget(uint32_t* p, uint32_t* out);
-}
-// ---- items of slice s009a7810 end
-
-// ---- items of slice s009fb8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void   DoInsertValue(void* dst, void* src, int size);   // 0x011e0744
-extern void   RBTreeInsert(void* node, void* where, void* head, int left);  // 0x009216a0
-extern void*  g_1551774;   // 0x01551774  "deform"
-extern void*  g_14487f4;   // 0x014487f4  vftable
-typedef unsigned char  uint8;
-typedef unsigned int   uint32;
+extern uint32 g_DeformTable[];                                                        // 0x015506c8
+extern void   DoInsertValue(void* dst, void* src, int size);                          // 0x011e0744
+extern void   RBTreeInsert(void* node, void* where, void* head, int left);            // 0x009216a0
+extern void*  g_CmdDeformName;                                                        // 0x01551774  "deform"
+extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
 extern void*  operator_new(uint32 size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
-extern void   operator delete[](void* p);             // 0x00f47380
-typedef void  (__thiscall *vt_v_ii)(void*, int, int);
-struct CmdNew { void mctor(); };              // 0x0083c800 cCommandBase::cCommandBase
-struct cCmdObj {
-    void** vtbl;
-    char pad[0x2c];
-    int f30;
-    void SetAB(int a, int b);                 // 0x0083c780 (thiscall, ret 8)
-    void InitDeform(int a, int b);
-};
-struct Elem14 {
-    void* b;
-    void* e;
-    void* c;
-    uint32 pad;
-    uint32 val;
-    void assign(void* begin, void* end);   // 0x00454cb0
-    void RangeInitialize(int n);           // 0x00475ab0
-    Elem14* ElemCopy(const Elem14* src);
-};
-struct RBTreeX {
-    char pad0[4];
-    char head[0x10];
-    int  count;
-    void InsertIdx(void** out, void* where, uint32* key, char hint);
-};
-// ---- items of slice s009fb8e0 end
-
-// ---- items of slice s009fdb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void   ElemFree(void* p);                                       // 0x00f47380
-extern void   ErrorString(void* out, const char* fmt, ...);            // 0x0052df30
-extern __declspec(noreturn) void CxxThrowException(void* a, void* b);  // 0x011e0912
-extern void*  g_TI_cError;                                             // 0x014f9174
-extern char   g_emptyStr[];                                            // 0x01667bac
-extern float  g_1550b84;                                               // 0x01550b84
-extern void*  g_166c070;                                               // 0x0166c070
-extern void*  g_166c074;                                               // 0x0166c074
-extern void*  g_166c078;                                               // 0x0166c078
-extern void*  g_166c080;                                               // 0x0166c080
-extern void   ElemConstructRange(void** out, void* first, void* last, void* dst, void* extra); // 0x009fc5b0
-extern void*  ElemCopyRange(void* first, void* last, void* dst);       // 0x009fc8b0
-extern void   ElemDestroy3(void* a, void* b, void* c);                 // 0x009fc390
-extern void   ElemAssignFrom(void* first, void* last, const void* src);// 0x009fc680
-extern void*  ElemMove3(void* first, void* last, void* dst);           // 0x009fc970
-extern void*  CopyBackwardElem(void* first, void* last, void* result);                              // 0x009fca70
-extern void* RBTreeIncrement(void* node);                              // 0x00921580
-#define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-#define VT(o) (*(void***)(o))
+extern void   operator delete[](void* p);                                             // 0x00f47380
+extern "C" void __cdecl operator_delete__(void* p);                                   // 0x00f47380
+extern void   ElemFree(void* p);                                                      // 0x00f47380
+extern void   ErrorString(void* out, const char* fmt, ...);                           // 0x0052df30
+extern __declspec(noreturn) void CxxThrowException(void* a, void* b);                 // 0x011e0912
+extern void*  g_TI_cError;                                                            // 0x014f9174
+extern char   g_emptyStr[];                                                           // 0x01667bac
+extern float  g_ThresholdLimit;                                                       // 0x01550b84
+extern void*  g_CapabilitiesVec;                                                      // 0x0166c070
+extern void*  g_CapabilityNameMap;                                                    // 0x0166c074
+extern void*  g_DeformBlocksMap;                                                      // 0x0166c078
+extern void*  g_CapabilityExtraMap;                                                   // 0x0166c080
+extern void*  RBTreeIncrement(void* node);                                            // 0x00921580
 extern void*  EAAllocate(uint32 size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
-extern uint32 FNV1String8(const char* s, uint32 seed, int a);          // 0x00932e80
-extern uint32 PackFourCC(const char* s);                               // 0x009fc090
-struct TreeFind { void find(void* outIter, const uint32* key); };      // 0x00e5c780
+extern uint32 FNV1String8(const char* s, uint32 seed, int a);                         // 0x00932e80
+extern void   ElemDestroy3(void* a, void* b, void* c);                                // 0x009fc390
+extern void*  CopyBackwardElem(void* first, void* last, void* result);                // 0x009fca70
+extern bool   g_registered;                                                           // 0x0166cbd0
+extern float  g_maxAnimTime;                                                          // 0x01550b84
+extern "C" void __cdecl CompareCapabilityNames();                                     // 0x009fc080
+extern const char* g_cmdPriName;                                                      // 0x01551780
+extern const char* g_cmdCapName;                                                      // 0x01551770
+extern const char* g_cmdAggName;                                                      // 0x0155176c
+extern const char* g_cmdRmpName;                                                      // 0x01551784
+extern const char* g_cmdDefName;                                                      // 0x01551778
+
+#define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+
+namespace nSPCreatureAnim {
+    int* GetAvailableDeformsForContextTarget(uint32_t* contextFlags, uint32_t* outCount);
+}
+
+typedef void  (__thiscall *vt_v_ii)(void*, int, int);
+typedef float (__thiscall *Fn_fp)(void*, uint32);
+
+struct CmdNew {
+    void mctor(); // 0x0083c800 cCommandBase::cCommandBase
+};
+
+struct cCmdObj {
+    void**   vtbl;
+    uint32_t m04[11];
+    int      f30;
+    void SetAB(int a, int b);                 // 0x0083c780 (thiscall, ret 8)
+    void InitDeform(int a, int b);            // 0x009fc3e0
+};
+
+struct Elem14 {
+    void*  b;
+    void*  e;
+    void*  c;
+    uint32 allocFlag;
+    uint32 val;
+    void assign(void* begin, void* end);      // 0x00454cb0
+    void RangeInitialize(int n);              // 0x00475ab0
+    Elem14* ElemCopy(const Elem14* src);      // 0x009fc440
+};
+
+struct RBTreeNode {
+    RBTreeNode* left;     // +0x00
+    RBTreeNode* right;    // +0x04
+    RBTreeNode* parent;   // +0x08
+    uint32_t    color;    // +0x0c
+    uint32_t    keys[3];  // +0x10
+};
+
+struct RBTreeX {
+    void*      mAlloc;
+    void*      mHead[4];  // +0x04 (0x10 bytes)
+    int        count;     // +0x14
+    void InsertIdx(void** out, void* where, uint32* key, char hint); // 0x009fc4a0
+};
+
 struct cErr16 { void* p0; void* p1; void* p2; void* p3; };
-extern void   ElemFill(void* first, uint32 n, const void* value, void* extra);                 // 0x009fc6c0
-struct CapName;
+
 struct Str16 {
-    void* b;
-    void* e;
-    void* c;
-    uint32 pad;
+    void*  b;
+    void*  e;
+    void*  c;
+    uint32 allocFlag;
     Str16() : b(g_emptyStr), e(g_emptyStr), c(g_emptyStr + 1) {}
     void assign(const char* first, const char* last);                  // 0x00454cb0
     Str16& operator=(const char* s) { assign(s, s + strlen(s)); return *this; }
 };
+
 struct CapName {
     Str16  name;
     uint32 val;
@@ -107,11 +120,13 @@ struct CapName {
         return *this;
     }
 };
+
 typedef bool (*CapCmp)(const CapName&, const CapName&);
 extern void   insertion_sort_elem(void* first, void* last, CapCmp compare);                         // 0x009fcdb0
 extern void   insertion_sort_simple_elem(void* first, void* last, CapCmp compare);                  // 0x009fcef0
 extern void*  get_partition_elem(void* first, void* last, CapName pivot, CapCmp compare);            // 0x009fd5a0
 extern void   partial_sort_elem(void* first, void* middle, void* last, CapCmp compare);             // 0x009fd620
+
 struct CapVec {
     CapName* begin;
     CapName* end;
@@ -120,226 +135,245 @@ struct CapVec {
     void DoInsertValues(CapName* pos, uint32 n, const CapName& value);           // 0x009fdb00
     void erase(CapName* first, CapName* last);                                   // 0x009fda60
 };
+
 struct MapIdxA {
-    void* f0;
-    void* anchor0;
-    void* anchor1;
-    void* root;
-    void* f10;
+    void*  f0;
+    void*  anchor0;
+    void*  anchor1;
+    void*  root;
+    void*  f10;
     uint32 size;
     void* insert(const uint32& key);                                   // 0x009fd950
 };
+
 struct MapIdxB {
-    void* f0;
-    void* anchor0;
-    void* anchor1;
-    void* root;
-    void* f10;
+    void*  f0;
+    void*  anchor0;
+    void*  anchor1;
+    void*  root;
+    void*  f10;
     uint32 size;
     void* insert(const uint32& key);                                   // 0x009fd9e0
 };
-struct ThresholdTarget { char pad[0x1c]; float thr; };
-struct ArgArgs { uint32* MainArguments(int n); };                      // 0x00838320 thiscall ret 4
-typedef float (__thiscall *Fn_fp)(void*, uint32);
-#define EXEC_ARGS ArgArgs* args
-struct Node16 { char pad[0x14]; uint32 v0; uint32 v1; };
+
+struct TreeFind {
+    void find(void* outIter, const uint32* key);                       // 0x00e5c780
+};
+
+struct DeformBlockVec {
+    int* data;
+};
+
+struct ThresholdTarget {
+    uint32_t        m00;        // +0x00
+    uint32_t        key;        // +0x04
+    DeformBlockVec* blocks;     // +0x08
+    uint32_t        m0c[4];     // +0x0c..+0x1c
+    float           thr;        // +0x1c
+};
+
+struct ArgArgs {
+    uint32* MainArguments(int n);                                      // 0x00838320 thiscall ret 4
+};
+
+struct Node16 {
+    uint32_t m00[5];
+    uint32   v0;
+    uint32   v1;
+};
+
 struct cRemapCommand {
-    char pad[0xc];
-    void* p0c;
-    void Execute(EXEC_ARGS);
+    void*            vtbl;
+    void*            parser;
+    int              refCount;
+    ThresholdTarget* target;
+    void Execute(ArgArgs* args);                                       // 0x009fdec0
 };
+
 struct cDeformBlocksEnabledCommand {
-    char pad[0x30];
-    void* p30;
-    void Execute(bool enable);
+    uint32_t         m00[12];
+    ThresholdTarget* target;                                           // +0x30
+    void Execute(bool enable);                                         // 0x009fdf80
 };
+
+struct RawTreeNode {
+    RawTreeNode* left;      // +0x00
+    RawTreeNode* right;     // +0x04
+    RawTreeNode* parent;    // +0x08
+    uint32_t     color;     // +0x0c
+    uint32_t     key;       // +0x10
+    int*         value;     // +0x14
+};
+
 struct RawTree {
-    void* f0;
-    void* anchor;
-    char* minNode;
-    char* root;
-    uint8 color;
-    uint8 pad[3];
-    uint32 size;
+    void*        f0;
+    RawTreeNode* anchor;    // +0x04
+    RawTreeNode* minNode;   // +0x08
+    RawTreeNode* root;      // +0x0c
+    uint8        color;     // +0x10
+    uint32       size;      // +0x14
 };
+
 struct Nuke1 { void f(void* node); };                                  // 0x009a9600
 struct Nuke2 { void DoNukeSubtree(void* node); };                      // 0x005d9320
 struct VecErase { void f(void* a, void* b); };                         // 0x0083fd70
-struct cSetThresholdCommand {
-    char pad4[4];
-    void* p4;
-    char pad8[4];
-    ThresholdTarget* pc;
-    void Execute(EXEC_ARGS);
-};
-struct cAddCapabilityCommand {
-    char pad4[4];
-    void* p4;
-    char pad8[4];
-    ThresholdTarget* pc;
-    void Execute(EXEC_ARGS);
-};
-// ---- items of slice s009fdb00 end
 
-// ---- items of slice s009feb30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl operator_delete__(void* p);                 // 0x00f47380
-extern bool  g_registered;          // 0x0166cbd0
-extern float g_maxAnimTime;         // 0x01550b84
-extern "C" void __cdecl FUN_009fe010(void* begin, void* end, void* cb);   // 0x009fe010
-extern "C" void __cdecl FUN_009fc080();                                   // 0x009fc080 (callback)
-extern const char* g_cmdPriName;   // 0x01551780
-extern const char* g_cmdCapName;   // 0x01551770
-extern const char* g_cmdAggName;   // 0x0155176c
-extern const char* g_cmdRmpName;   // 0x01551784
-extern const char* g_cmdDefName;   // 0x01551778
+struct ParserObj {
+    void** vtbl;
+};
+
+struct cSetThresholdCommand {
+    void*            vtbl;
+    ParserObj*       p4;
+    int              refCount;
+    ThresholdTarget* pc;
+    void Execute(ArgArgs* args);                                       // 0x009fe350
+};
+
+struct cAddCapabilityCommand {
+    void*            vtbl;
+    void*            p4;
+    int              refCount;
+    ThresholdTarget* pc;
+    void Execute(ArgArgs* args);                                       // 0x009fe390
+};
+
 struct ResKey3 { int instance; int type; int group; };
-struct CmdBase {                                  // EA::ArgScript::cCommandBase, 0x10 bytes
+
+struct CmdBase {
     CmdBase();                                    // 0x0083c800
     virtual void Execute();
-    char pad[12];
+    uint32_t m04[3];
 };
-struct CmdProps : CmdBase { CmdProps(); char more[0x24]; };   // AppProps-style ctor, 0x34 bytes (0x0083cdd0)
+
+struct CmdProps : CmdBase {
+    CmdProps();
+    uint32_t m10[9];
+};
+
 struct PriCmd : CmdBase { virtual void Execute(); };          // vtbl 0x01448770
 struct CapCmd : CmdBase { virtual void Execute(); };          // vtbl 0x01448788
 struct AggCmd : CmdBase { virtual void Execute(); };          // vtbl 0x014487a0
 struct RmpCmd : CmdBase { virtual void Execute(); };          // vtbl 0x014487b8
 struct DefSpcBlkCmd : CmdProps { virtual void Execute(); };   // vtbl 0x014487d0
-struct ParseOpts {                                // eastl::string-like source name + parser state
-    int   id;                                     // 0x01ff0ee3
+
+struct ParseOpts {
+    int   id;
     int   a, b;
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
-    int   pad;
-    float duration;                               // written by the parser
+    int   allocFlag;
+    float duration;
 };
-struct Stream {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
+
+struct CapStream {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9();
     virtual void Seek(int a, int b);              // slot 10 (+0x28)
 };
-struct Record {                                   // object returned by the manager's lookup
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-    virtual void v5();
-    virtual Stream* GetStream();                  // slot 6 (+0x18)
-virtual void v7();
-virtual void v8();
+
+struct CapRecord {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5();
+    virtual CapStream* GetStream();               // slot 6 (+0x18)
+    virtual void v7(); virtual void v8();
     virtual void Close();                         // slot 9 (+0x24)
-virtual void v10();
-virtual void v11();
-virtual void v12();
-    virtual char Open(ResKey3* key, Record** out, int a, int b, int c, int d);   // slot 13 (+0x34)
+    virtual void v10(); virtual void v11(); virtual void v12();
+    virtual char Open(ResKey3* key, CapRecord** out, int a, int b, int c, int d); // slot 13 (+0x34)
 };
+
 struct Parser {
-    virtual void AddRef();                        // 0x00
-    virtual void v1();                            // 0x04
-    virtual void Reset();                         // 0x08
-    virtual void v3();                            // 0x0c
-    virtual void SetOptions(ParseOpts* o);        // 0x10
-    virtual void AddCommand(const char* name, CmdBase* cmd);   // 0x14
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-    virtual void SetMode(int a, int b);           // 0x28
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-    virtual void ParseStream(Stream* s);          // 0x4c
+    virtual void AddRef();                                    // 0x00
+    virtual void v1();                                        // 0x04
+    virtual void Reset();                                     // 0x08
+    virtual void v3();                                        // 0x0c
+    virtual void SetOptions(ParseOpts* o);                    // 0x10
+    virtual void AddCommand(const char* name, CmdBase* cmd);  // 0x14
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void SetMode(int a, int b);                       // 0x28
+    virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void ParseStream(CapStream* s);                   // 0x4c
 };
+
 struct ResMan {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13();
     virtual int  GetKeys(ResKey3** outVec, void* filter, int flags);   // slot 14 (+0x38)
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-    virtual Record* Lookup(ResKey3* key);         // slot 22 (+0x58)
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
+    virtual void v19(); virtual void v20(); virtual void v21();
+    virtual CapRecord* Lookup(ResKey3* key);                           // slot 22 (+0x58)
 };
-struct KeyFilter {                                // local filter object with a vtable and a type id
-    virtual void Dummy();
-    int   typeID;
-    ResKey3* mpBegin;                             // result vector (begin,end,cap)
+
+struct CapKeyFilter : KeyFilter {
+    int      typeID;
+    ResKey3* mpBegin;
     ResKey3* mpEnd;
     ResKey3* mpCap;
 };
-extern "C" ResMan* __cdecl GetManager();                                  // 0x0067dcd0
-extern "C" Parser* __cdecl CreateParser();                                // 0x008408d0
-extern "C" int __cdecl ReadInt32(Stream* s, int* dst, int count, int bigEndian);  // 0x0093a780
-extern "C" void __cdecl FUN_009fe6c0(Stream* s);                          // 0x009fe6c0
+
+extern "C" ResMan* __cdecl GetManager();                                               // 0x0067dcd0
+extern "C" Parser* __cdecl CreateParser();                                             // 0x008408d0
+extern "C" int __cdecl ReadInt32(CapStream* s, int* dst, int count, int bigEndian);    // 0x0093a780
+extern "C" void __cdecl ReadPartsCapsBinary(CapStream* s);                             // 0x009fe6c0
+
 struct ResList { ResKey3* begin; ResKey3* end; };
-extern ResList* g_resList;         // 0x0166c070
-// ---- items of slice s009feb30 end
+extern ResList* g_resList;                                                             // 0x0166c070
+
+uint32 PackFourCC(const char* p);
+void ElemConstructRange(Elem14** out, Elem14* begin, Elem14* end, Elem14* dst0);
+void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c);
+void ElemFill(Elem14* dst, unsigned n, Elem14* src);
+Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c);
+Elem14* ElemMove(Elem14* a, Elem14* b, Elem14* c);
+void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, Elem14*));
+void sort_elem(CapName* first, CapName* last, CapCmp compare);
 
 // 0x009a84f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009a84f0/s009a84f0.cpp
-int* rbtree_find(int* param_1, uint32_t param_2, int param_3, uint32_t* param_4)
+int* rbtree_find(int* table, uint32_t count, int targetId, uint32_t* outCount)
 {
-    uint32_t uVar3 = 0;
-    int* piVar1 = param_1;
-    if (param_2 != 0) {
+    uint32_t idx = 0;
+    int* entry = table;
+    if (count != 0) {
         do {
-            if (*piVar1 == param_3) {
-                if (param_4 == 0) return param_1 + uVar3 * 7 + 1;
-                uint32_t uVar2 = 0;
-                int* q = param_1 + uVar3 * 7 + 1;
+            if (*entry == targetId) {
+                if (outCount == 0)
+                    return table + idx * 7 + 1;
+                uint32_t len = 0;
+                int* q = table + idx * 7 + 1;
                 do {
-                    if (*q == 0) break;
-                    uVar2++;
+                    if (*q == 0)
+                        break;
+                    len++;
                     q++;
-                } while (uVar2 < 6);
-                *param_4 = uVar2;
-                return param_1 + uVar3 * 7 + 1;
+                } while (len < 6);
+                *outCount = len;
+                return table + idx * 7 + 1;
             }
-            uVar3++;
-            piVar1 += 7;
-        } while (uVar3 < param_2);
+            idx++;
+            entry += 7;
+        } while (idx < count);
     }
-    if (param_4 != 0) *param_4 = 0;
+    if (outCount != 0)
+        *outCount = 0;
     return 0;
 }
 
 // @ 0x009a8560
-int* nSPCreatureAnim::GetAvailableDeformsForContextTarget(uint32_t* param_1, uint32_t* param_2)
+int* nSPCreatureAnim::GetAvailableDeformsForContextTarget(uint32_t* contextFlags, uint32_t* outCount)
 {
-    if ((*param_1 & 0x101c03) == 0) {
-        return rbtree_find((int*)&DAT_015506c8, 8, (int)param_1[1], param_2);
+    if ((*contextFlags & 0x101c03) == 0) {
+        return rbtree_find((int*)&g_DeformTable, 8, (int)contextFlags[1], outCount);
     }
-    if ((*param_1 & 0x100003) == 1) {
-        return rbtree_find((int*)&DAT_015506c8, 8, 0x746f6f72, param_2);
+    if ((*contextFlags & 0x100003) == 1) {
+        return rbtree_find((int*)&g_DeformTable, 8, 0x746f6f72, outCount);
     }
-    if (param_2 != 0) *param_2 = 0;
+    if (outCount != 0)
+        *outCount = 0;
     return 0;
 }
 
@@ -366,11 +400,11 @@ void cCmdObj::InitDeform(int a, int b)
     void* cmd = operator_new(0x10, "ArgScript/Deform", 0, 0, 0, 0);
     if (cmd) {
         ((CmdNew*)cmd)->mctor();
-        *(void**)cmd = &g_14487f4;
+        *(void**)cmd = &vtbl_DeformCmd;
     } else {
         cmd = 0;
     }
-    ((vt_v_ii)this->vtbl[0x18 / 4])(this, (int)(size_t)g_1551774, (int)(size_t)cmd);
+    ((vt_v_ii)this->vtbl[0x18 / 4])(this, (int)(size_t)g_CmdDeformName, (int)(size_t)cmd);
 }
 
 // @ 0x009fc440
@@ -390,15 +424,16 @@ Elem14* Elem14::ElemCopy(const Elem14* src)
 // @ 0x009fc4a0
 void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
 {
-    int left = (hint == 0 && where != (void*)((char*)this + 4) && *key >= *(uint32*)((char*)where + 0x10)) ? 1 : 0;
-    void* node = operator_new(0x1c, (const char*)g_1448758, 0, 0, (const char*)g_13ebb38, 0xd1);
-    uint32* dst = (uint32*)((char*)node + 0x10);
+    RBTreeNode* whereNode = (RBTreeNode*)where;
+    int left = (hint == 0 && where != mHead && *key >= whereNode->keys[0]) ? 1 : 0;
+    RBTreeNode* node = (RBTreeNode*)operator_new(0x1c, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
+    uint32* dst = node->keys;
     if (dst) {
         dst[0] = key[0];
         dst[1] = key[1];
         dst[2] = key[2];
     }
-    RBTreeInsert(node, where, (char*)this + 4, left);
+    RBTreeInsert(node, where, &mHead, left);
     count = count + 1;
     *out = node;
     _ReadWriteBarrier();
@@ -408,15 +443,15 @@ void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
 void ElemConstructRange(Elem14** out, Elem14* begin, Elem14* end, Elem14* dst0)
 {
     Elem14* d = dst0;
-    for (Elem14* s = begin; s != end; s = (Elem14*)((char*)s + 0x14))
-        d->ElemCopy(s), d = (Elem14*)((char*)d + 0x14);
+    for (Elem14* s = begin; s != end; ++s, ++d)
+        d->ElemCopy(s);
     *out = d;
 }
 
 // @ 0x009fc680
 void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c)
 {
-    for (Elem14* p = a; p != b; p = (Elem14*)((char*)p + 0x14)) {
+    for (Elem14* p = a; p != b; ++p) {
         if (c != p)
             p->assign(c->b, c->e);
         p->val = c->val;
@@ -426,7 +461,7 @@ void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c)
 // @ 0x009fc6c0
 void ElemFill(Elem14* dst, unsigned n, Elem14* src)
 {
-    for (; n > 0; --n, dst = (Elem14*)((char*)dst + 0x14)) {
+    for (; n > 0; --n, ++dst) {
         if (dst) {
             dst->b = 0;
             dst->e = 0;
@@ -478,8 +513,8 @@ Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c)
             *((char*)c->b + len) = 0;
             c->val = a->val;
         }
-        a = (Elem14*)((char*)a + 0x14);
-        c = (Elem14*)((char*)c + 0x14);
+        ++a;
+        ++c;
     } while (a != b);
     return c;
 }
@@ -487,7 +522,7 @@ Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c)
 // @ 0x009fc970
 Elem14* ElemMove(Elem14* a, Elem14* b, Elem14* c)
 {
-    for (; a != b; a = (Elem14*)((char*)a + 0x14), c = (Elem14*)((char*)c + 0x14)) {
+    for (; a != b; ++a, ++c) {
         if (a != c)
             c->assign(a->b, a->e);
         c->val = a->val;
@@ -498,13 +533,14 @@ Elem14* ElemMove(Elem14* a, Elem14* b, Elem14* c)
 // @ 0x009fc9c0
 void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, Elem14*))
 {
+    Elem14* arr = (Elem14*)base;
     int parent = (end - 1) >> 1;
     if (end > pos) {
         do {
-            Elem14* pe = (Elem14*)(base + parent * 0x14);
+            Elem14* pe = &arr[parent];
             if (!cmp(pe, &v))
                 break;
-            Elem14* endE = (Elem14*)(base + end * 0x14);
+            Elem14* endE = &arr[end];
             if (pe != endE)
                 endE->assign(pe->b, pe->e);
             endE->val = pe->val;
@@ -512,7 +548,7 @@ void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, E
             parent = (parent - 1) >> 1;
         } while (end > pos);
     }
-    Elem14* slot = (Elem14*)(base + end * 0x14);
+    Elem14* slot = &arr[end];
     if (&v != slot)
         slot->assign(v.b, v.e);
     slot->val = v.val;
@@ -523,51 +559,50 @@ void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, E
 // @ 0x009fdb00
 void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
 {
-    if (n <= (uint32)((char*)cap - (char*)end) / 0x14) {
+    if (n <= (uint32)(cap - end)) {
         if (n > 0) {
             CapName temp(value);
-            uint32 nExtra = (uint32)((char*)end - (char*)pos) / 0x14;
+            uint32 nExtra = (uint32)(end - pos);
             if (n < nExtra) {
-                void* out = 0;
-                ElemConstructRange(&out, (char*)end - n * 0x14, (char*)end, (char*)end, (void*)pos);
-                end = (CapName*)((char*)end + n * 0x14);
-                CopyBackwardElem(out, (char*)end - n * 0x14, (char*)end);
-                ElemAssignFrom(pos, (char*)pos + n * 0x14, &temp);
+                Elem14* out = 0;
+                ElemConstructRange(&out, (Elem14*)(end - n), (Elem14*)end, (Elem14*)end);
+                end += n;
+                CopyBackwardElem(out, end - n, end);
+                ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + n), (Elem14*)&temp);
             }
             else {
                 uint32 nNew = n - nExtra;
-                ElemFill((char*)end, nNew, &temp, (void*)pos);
-                end = (CapName*)((char*)end + nNew * 0x14);
-                char* newEnd = (char*)end;
-                void* out = 0;
-                ElemConstructRange(&out, (void*)pos, (char*)newEnd - nNew * 0x14, newEnd, (void*)pos);
-                end = (CapName*)((char*)end + nExtra * 0x14);
-                ElemAssignFrom(pos, (char*)pos + nExtra * 0x14, &temp);
+                ElemFill((Elem14*)end, nNew, (Elem14*)&temp);
+                end += nNew;
+                CapName* newEnd = end;
+                Elem14* out = 0;
+                ElemConstructRange(&out, (Elem14*)pos, (Elem14*)(newEnd - nNew), (Elem14*)newEnd);
+                end += nExtra;
+                ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + nExtra), (Elem14*)&temp);
             }
         }
     }
     else {
-        uint32 nPrevSize = (uint32)((char*)end - (char*)begin) / 0x14;
+        uint32 nPrevSize = (uint32)(end - begin);
         uint32 nGrowSize = nPrevSize << 1;
         if (nPrevSize == 0)
             nGrowSize = 1;
         uint32 nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         CapName* pNewData = 0;
         if (nNewSize)
-            pNewData = (CapName*)EAAllocate(nNewSize * 0x14, "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1);
-        CapName* pNewEnd = (CapName*)ElemCopyRange(begin, pos, pNewData);
-        char* pNewEnd2 = (char*)pNewEnd;
+            pNewData = (CapName*)EAAllocate(nNewSize * sizeof(CapName), "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1);
+        CapName* pNewEnd = (CapName*)ElemCopyRange((Elem14*)begin, (Elem14*)pos, (Elem14*)pNewData);
         ElemDestroy3(begin, pos, pNewData);
-        ElemFill(pNewEnd2, n, &value, pNewEnd2);
-        char* pTail = pNewEnd2 + n * 0x14;
-        char* pOldEnd = (char*)end;
-        CapName* pRes = (CapName*)ElemCopyRange(pos, pOldEnd, pTail);
+        ElemFill((Elem14*)pNewEnd, n, (Elem14*)&value);
+        CapName* pTail = pNewEnd + n;
+        CapName* pOldEnd = end;
+        CapName* pRes = (CapName*)ElemCopyRange((Elem14*)pos, (Elem14*)pOldEnd, (Elem14*)pTail);
         ElemDestroy3(pos, pOldEnd, pTail);
         if (begin != 0 && *(uint32*)((char*)begin - 4) != 0)
             ElemFree(begin);
         begin = pNewData;
         end = pRes;
-        cap = (CapName*)((char*)pNewData + nNewSize * 0x14);
+        cap = pNewData + nNewSize;
     }
 }
 
@@ -575,13 +610,13 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
 void quick_sort_elem(CapName* first, CapName* last, int nDepth, CapCmp compare)
 {
     for (;;) {
-        uint32 nCount = (uint32)((char*)last - (char*)first) / 0x14;
+        uint32 nCount = (uint32)(last - first);
         if (nCount < 0x1d || nDepth < 1) {
             if (nDepth == 0)
                 partial_sort_elem(first, last, last, compare);
             return;
         }
-        CapName* mid = first + (ptrdiff_t)((uint32)((char*)last - (char*)first) / 0x14 / 2);
+        CapName* mid = first + (ptrdiff_t)(nCount / 2);
         CapName* lastMinus = last - 1;
         CapName* pivot;
         if (compare(*first, *mid)) {
@@ -608,12 +643,12 @@ void quick_sort_elem(CapName* first, CapName* last, int nDepth, CapCmp compare)
 }
 
 // @ 0x009fdec0
-void cRemapCommand::Execute(EXEC_ARGS)
+void cRemapCommand::Execute(ArgArgs* args)
 {
-    if (g_1550b84 >= *(float*)((char*)p0c + 0x1c))
+    if (g_ThresholdLimit >= target->thr)
         return;
-    void* tree = g_166c074;
-    uint32* a = (uint32*)args->MainArguments(2);
+    void* tree = g_CapabilityNameMap;
+    uint32* a = args->MainArguments(2);
     void* iter;
     uint32 hash;
     hash = FNV1String8((const char*)a[1], 0x811c9dc5, 1);
@@ -633,27 +668,27 @@ void cRemapCommand::Execute(EXEC_ARGS)
 // @ 0x009fdf80
 void cDeformBlocksEnabledCommand::Execute(bool enable)
 {
-    void* o = p30;
+    ThresholdTarget* o = target;
     if (!enable) {
-        if (*(float*)((char*)o + 0x1c) > g_1550b84) {
-            uint32 key = *(uint32*)((char*)o + 4);
-            uint32* n = (uint32*)((MapIdxB*)g_166c078)->insert(key);
-            n[0] = *(uint32*)((char*)o + 8);
-            *(int*)((char*)p30 + 8) = 0;
+        if (o->thr > g_ThresholdLimit) {
+            uint32 key = o->key;
+            DeformBlockVec** n = (DeformBlockVec**)((MapIdxB*)g_DeformBlocksMap)->insert(key);
+            *n = o->blocks;
+            target->blocks = 0;
         }
         else {
-            *(int*)((char*)o + 8) = 0;
+            o->blocks = 0;
         }
         return;
     }
-    int* q = *(int**)((char*)o + 8);
+    DeformBlockVec* q = o->blocks;
     if (q != 0) {
-        int x = *q;
-        if (x != 0 && *(int*)(x - 4) != 0)
-            ElemFree((void*)x);
+        int* x = q->data;
+        if (x != 0 && x[-1] != 0)
+            ElemFree(x);
         ElemFree(q);
     }
-    *(int**)((char*)p30 + 8) = 0;
+    target->blocks = 0;
 }
 
 // @ 0x009fe010
@@ -682,49 +717,49 @@ void sort_elem(CapName* first, CapName* last, CapCmp compare)
 void PurgeCapabilityTables()
 {
     {
-        CapVec* caps = (CapVec*)g_166c070;
-        void* r = ElemMove3(caps->begin, caps->end, caps->end);
+        CapVec* caps = (CapVec*)g_CapabilitiesVec;
+        Elem14* r = ElemMove((Elem14*)caps->begin, (Elem14*)caps->end, (Elem14*)caps->end);
         ((VecErase*)caps)->f(r, caps->end);
-        uint32 count = (uint32)((char*)caps->end - (char*)caps->begin) / 0x14;
-        caps->end = (CapName*)((char*)caps->end + count * 0x14);
+        uint32 count = (uint32)(caps->end - caps->begin);
+        caps->end += count;
     }
     {
-        RawTree* t = (RawTree*)g_166c074;
+        RawTree* t = (RawTree*)g_CapabilityNameMap;
         ((Nuke1*)t)->f(t->root);
-        t->minNode = (char*)t + 4;
+        t->minNode = (RawTreeNode*)&t->anchor;
         t->root = 0;
         t->color = 0;
         t->size = 0;
-        *(void**)((char*)t + 4) = (char*)t + 4;
+        t->anchor = (RawTreeNode*)&t->anchor;
     }
     {
-        RawTree* t = (RawTree*)g_166c080;
+        RawTree* t = (RawTree*)g_CapabilityExtraMap;
         ((Nuke2*)t)->DoNukeSubtree(t->root);
         t->root = 0;
-        *(void**)((char*)t + 4) = (char*)t + 4;
-        t->minNode = (char*)t + 4;
+        t->anchor = (RawTreeNode*)&t->anchor;
+        t->minNode = (RawTreeNode*)&t->anchor;
         t->color = 0;
         t->size = 0;
     }
     {
-        RawTree* t = (RawTree*)g_166c078;
-        char* anchor = (char*)t + 4;
-        char* node = t->minNode;
+        RawTree* t = (RawTree*)g_DeformBlocksMap;
+        RawTreeNode* anchor = (RawTreeNode*)&t->anchor;
+        RawTreeNode* node = t->minNode;
         while (node != anchor) {
-            int* v = *(int**)(node + 0x14);
+            int* v = node->value;
             if (v != 0) {
                 int x = *v;
                 if (x != 0 && *(int*)(x - 4) != 0)
                     ElemFree((void*)x);
                 ElemFree(v);
             }
-            node = (char*)RBTreeIncrement(node);
+            node = (RawTreeNode*)RBTreeIncrement(node);
         }
-        char* root = t->root;
+        RawTreeNode* root = t->root;
         while (root != 0) {
-            char* left = *(char**)root;
+            RawTreeNode* left = root->left;
             ((Nuke1*)t)->f(left);
-            char* right = *(char**)(root + 4);
+            RawTreeNode* right = root->right;
             ElemFree(root);
             root = right;
         }
@@ -732,7 +767,7 @@ void PurgeCapabilityTables()
         t->size = 0;
         t->minNode = anchor;
         t->root = 0;
-        *(void**)anchor = anchor;
+        t->anchor = anchor;
     }
 }
 
@@ -749,33 +784,33 @@ void CapVec::resize(uint32 n)
 }
 
 // @ 0x009fe350
-void cSetThresholdCommand::Execute(EXEC_ARGS)
+void cSetThresholdCommand::Execute(ArgArgs* args)
 {
-    uint32* a = (uint32*)args->MainArguments(1);
-    pc->thr = ((Fn_fp)VT(p4)[0x98 / 4])(p4, a[0]);
-    if (g_1550b84 < pc->thr)
+    uint32* a = args->MainArguments(1);
+    pc->thr = ((Fn_fp)p4->vtbl[0x98 / 4])(p4, a[0]);
+    if (g_ThresholdLimit < pc->thr)
         PurgeCapabilityTables();
 }
 
 // @ 0x009fe390
-void cAddCapabilityCommand::Execute(EXEC_ARGS)
+void cAddCapabilityCommand::Execute(ArgArgs* args)
 {
-    if (!(g_1550b84 >= pc->thr)) {
-    CapVec* v = (CapVec*)g_166c070;
-    const char** a = (const char**)args->MainArguments(2);
-    v->resize((int)((char*)v->end - (char*)v->begin) / 0x14 + 1);
-    v->end[-1].name = a[0];
-    uint32 fourcc = PackFourCC(a[1]);
-    v->end[-1].val = fourcc;
-    uint32 idx = (uint32)((int)((char*)v->end - (char*)v->begin) / 0x14 - 1);
-    uint32 h1 = FNV1String8((const char*)v->end[-1].name.b, 0x811c9dc5, 1);
-    uint32* n1 = (uint32*)((MapIdxA*)g_166c074)->insert(h1);
-    n1[0] = fourcc;
-    n1[1] = idx;
-    uint32 h2 = FNV1String8(a[1], 0x811c9dc5, 1);
-    uint32* n2 = (uint32*)((MapIdxA*)g_166c074)->insert(h2);
-    n2[0] = fourcc;
-    n2[1] = idx;
+    if (g_ThresholdLimit < pc->thr) {
+        CapVec* v = (CapVec*)g_CapabilitiesVec;
+        const char** a = (const char**)args->MainArguments(2);
+        v->resize((uint32)(v->end - v->begin) + 1);
+        v->end[-1].name = a[0];
+        uint32 fourcc = PackFourCC(a[1]);
+        v->end[-1].val = fourcc;
+        uint32 idx = (uint32)(v->end - v->begin - 1);
+        uint32 h1 = FNV1String8((const char*)v->end[-1].name.b, 0x811c9dc5, 1);
+        uint32* n1 = (uint32*)((MapIdxA*)g_CapabilityNameMap)->insert(h1);
+        n1[0] = fourcc;
+        n1[1] = idx;
+        uint32 h2 = FNV1String8(a[1], 0x811c9dc5, 1);
+        uint32* n2 = (uint32*)((MapIdxA*)g_CapabilityNameMap)->insert(h2);
+        n2[0] = fourcc;
+        n2[1] = idx;
     }
 }
 
@@ -785,7 +820,7 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
     if (g_resList->begin != g_resList->end)
         return true;
 
-    KeyFilter filter;
+    CapKeyFilter filter;
     filter.typeID = 0x7c19aa7a;
     filter.mpBegin = 0;
     filter.mpEnd = 0;
@@ -796,9 +831,9 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
         opts.id = 0x1ff0ee3;
         opts.a = 0;
         opts.b = 0;
-        opts.mpBegin = (char*)0x1667bac;
-        opts.mpEnd = (char*)0x1667bac;
-        opts.mpCapacity = (char*)0x1667bad;
+        opts.mpBegin = g_emptyStr;
+        opts.mpEnd = g_emptyStr;
+        opts.mpCapacity = g_emptyStr + 1;
         Parser* parser = CreateParser();
         if (parser)
             parser->AddRef();
@@ -813,15 +848,15 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
         parser->AddCommand(g_cmdDefName, new DefSpcBlkCmd);
 
         for (ResKey3* key = filter.mpBegin; key != filter.mpEnd; ++key) {
-            Record* rec = GetManager()->Lookup(key);
-            Record* opened = 0;
+            CapRecord* rec = GetManager()->Lookup(key);
+            CapRecord* opened = 0;
             if (rec) {
                 if (rec->Open(key, &opened, 1, 6, 1, 0)) {
-                    Stream* stream = opened->GetStream();
+                    CapStream* stream = opened->GetStream();
                     int tag;
                     ReadInt32(stream, &tag, 1, 0);
                     if (tag == 0x70637470) {
-                        FUN_009fe6c0(stream);
+                        ReadPartsCapsBinary(stream);
                     } else {
                         stream->Seek(0, 0);
                         opts.duration = 0.0f;
@@ -835,7 +870,7 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
                     ((CmdBase*)opened)->Execute();   // intrusive Release of the opened record
             }
         }
-        FUN_009fe010(g_resList->begin, g_resList->end, (void*)FUN_009fc080);
+        sort_elem((CapName*)g_resList->begin, (CapName*)g_resList->end, (CapCmp)CompareCapabilityNames);
         g_registered = true;
         parser->v3();
         parser->v1();

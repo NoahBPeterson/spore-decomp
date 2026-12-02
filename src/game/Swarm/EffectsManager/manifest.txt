@@ -1,32 +1,32 @@
 # source  symbol  va  flags
-../src/game/Swarm/EffectsManager.cpp  ?SetFlag@cEffectsManager@@QAEXHD@Z  00a6c940  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?GetFlag@cEffectsManager@@QAE_NH@Z  00a6c970  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?SetParams@cEffectsManager@@QAEXPBUFXParams@@@Z  00a6c9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?SetResources@cEffectsManager@@QAEXPAUICollBase@@@Z  00a6ca10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?SetComponent@cEffectsManager@@QAEXPAUICollBase@@H@Z  00a6ca90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?GetComponent@cEffectsManager@@QAEPAXH@Z  00a6cb10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?Comp8@cEffectsManager@@QAEXHHH@Z  00a6cb30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?Comp14@cEffectsManager@@QAEXMH@Z  00a6cb70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?ResetState@cEffectsManager@@QAEXXZ  00a6cba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?LookupA@cEffectsManager@@QAEPAXHHH@Z  00a6cc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?LookupB@cEffectsManager@@QAEPAXHHH@Z  00a6cc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?Decal30@cEffectsManager@@QAEXHHH@Z  00a6cc80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?Decal28@cEffectsManager@@QAEXHH@Z  00a6cca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?Coll10@cEffectsManager@@QAEXHHHH@Z  00a6ccc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?Decal34@cEffectsManager@@QAEXHHH@Z  00a6cd10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?Decal2c@cEffectsManager@@QAEXHH@Z  00a6cd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?Coll14@cEffectsManager@@QAEXHHH@Z  00a6cd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?GetS1c@cEffectsManager@@QAE_JH@Z  00a6cd70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?SetFlag@cEffectsManager@Swarm@EA@@QAEXHD@Z  00a6c940  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?GetFlag@cEffectsManager@Swarm@EA@@QAE_NH@Z  00a6c970  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?SetParams@cEffectsManager@Swarm@EA@@QAEXPBUFXParams@@@Z  00a6c9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?SetResources@cEffectsManager@Swarm@EA@@QAEXPAUICollBase@@@Z  00a6ca10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?SetComponent@cEffectsManager@Swarm@EA@@QAEXPAUICollBase@@H@Z  00a6ca90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?GetComponent@cEffectsManager@Swarm@EA@@QAEPAXH@Z  00a6cb10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?Comp8@cEffectsManager@Swarm@EA@@QAEXHHH@Z  00a6cb30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?Comp14@cEffectsManager@Swarm@EA@@QAEXMH@Z  00a6cb70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?ResetState@cEffectsManager@Swarm@EA@@QAEXXZ  00a6cba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?LookupA@cEffectsManager@Swarm@EA@@QAEPAXHHH@Z  00a6cc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?LookupB@cEffectsManager@Swarm@EA@@QAEPAXHHH@Z  00a6cc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?Decal30@cEffectsManager@Swarm@EA@@QAEXHHH@Z  00a6cc80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?Decal28@cEffectsManager@Swarm@EA@@QAEXHH@Z  00a6cca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?Coll10@cEffectsManager@Swarm@EA@@QAEXHHHH@Z  00a6ccc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?Decal34@cEffectsManager@Swarm@EA@@QAEXHHH@Z  00a6cd10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?Decal2c@cEffectsManager@Swarm@EA@@QAEXHH@Z  00a6cd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?Coll14@cEffectsManager@Swarm@EA@@QAEXHHH@Z  00a6cd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?GetS1c@cEffectsManager@Swarm@EA@@QAE_JH@Z  00a6cd70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?ScalarDeletingDestructor@GmeRefCount@@QAEHI@Z  00a6d000  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?GetStatsString@cEffectsManager_s00a6_d020@Swarm@EA@@QAEPBDXZ  00a6d640  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?FUN_00a6d840@cEffectsManager_s00a6_d020@Swarm@EA@@QAEIPBD@Z  00a6d840  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?FUN_00a6d8c0@Swarm@EA@@YAPAUCopyRec@12@PAU312@00@Z  00a6d8c0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?FUN_00a6db00@cEffectsManager_s00a6_d020@Swarm@EA@@QAE_NHHI@Z  00a6db00  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?SetRenderer@cEffectsManager_s00a6_d020@Swarm@EA@@QAEXPAUIRenderer@23@@Z  00a6ded0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?CreateWorld@cEffectsManager_s00a6_d020@Swarm@EA@@QAEPAUIWorld@23@II@Z  00a6df30  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?FUN_00a6d480@cEffectsManager_s00a6_d020@Swarm@EA@@QAEXXZ  00a6d480  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?DoUpdate@cEffectsManager@@QAEXII@Z  00a6c8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?GetStatsString@cEffectsManager@Swarm@EA@@QAEPBDXZ  00a6d640  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?GetWorldByName@cEffectsManager@Swarm@EA@@QAEIPBD@Z  00a6d840  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?CopyEffectInfos@Swarm@EA@@YAPAUCopyRec@12@PAU312@00@Z  00a6d8c0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?UseCollision@cEffectsManager@Swarm@EA@@QAE_NHHI@Z  00a6db00  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?SetRenderer@cEffectsManager@Swarm@EA@@QAEXPAUISwarmRenderer@23@@Z  00a6ded0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?CreateWorld@cEffectsManager@Swarm@EA@@QAEPAUIWorld@23@II@Z  00a6df30  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?ClearAllEffects@cEffectsManager@Swarm@EA@@QAEXXZ  00a6d480  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?DoUpdate@cEffectsManager@Swarm@EA@@QAEXII@Z  00a6c8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?ForEachRegA@Ctx@@QAEXI@Z  00a69310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?ForEachRegB@Ctx@@QAEXI@Z  00a69380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?FUN_00a6e3e0@cEffectsManager_s00a6_dfc0@Swarm@EA@@QAEXPAUVecBase@23@PAX@Z  00a6e3e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsManager.cpp  ?GetEffectInfo@cEffectsManager_s00a6_d020@Swarm@EA@@QAE_NHPBD@Z  00a6d730  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?FindEffects@cEffectsManager@Swarm@EA@@QAEXPAUVecBase@23@PAX@Z  00a6e3e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?GetEffectInfo@cEffectsManager@Swarm@EA@@QAE_NHPBD@Z  00a6d730  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

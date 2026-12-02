@@ -3,91 +3,272 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-
-// unnamed retail callees and globals (address in the comment)
-extern "C" float __cdecl FUN_009b01e0(float a, float b, float t);                  // smoothstep(a, b, t)
+#include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #include <stddef.h>
-#pragma intrinsic(sin, cos, atan2, sqrt)
 
-// ---- items of slice s009ec360 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
-struct Quat { float x, y, z, w; };
-struct Bone {
-    char pad000[0x19c];
-    Quat quat;                  // +0x19c
-    char pad1ac[0x23c - 0x1ac];
-    float turnLimit;            // +0x23c
+#pragma intrinsic(sin, cos, atan2, sqrt, fabs, pow)
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
+
+struct Quat {
+    float x, y, z, w;
+    Quat* __thiscall FromAxisSC(const Vec3* axis, float s, float c, int flag); // 0x009edcf0
 };
-extern "C" Vec3* __cdecl FUN_0099c1a0(Vec3* out, const Quat* q, const Vec3* v);   // QuaternionVectorTransform
-extern "C" float __cdecl FUN_009b01e0(float a, float b, float t);                  // smoothstep(a, b, t)
-// ---- items of slice s009ec360 end
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" Vec3* __cdecl FUN_0099c1a0(Vec3* out, const Quat* q, const Vec3* v);   // QuaternionVectorTransform
-
-// ---- items of slice s009eddc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma intrinsic(sqrt, atan2, pow)
-typedef unsigned char  u8;
-typedef unsigned int   u32;
-typedef int            i32;
-typedef float          f32;
-struct Vec3_s009e_ddc0 { f32 x, y, z; };
-struct Quat_s009e_ddc0 { f32 x, y, z, w; };
 struct Mat3 {
-    f32 m[9];
-    void __thiscall RotateY(f32 angle);                 // 0x009e5f50
+    float m[9];
+    void __thiscall RotateY(float angle);                                      // 0x009e5f50
+    void __thiscall SetAxisCosSin(const Vec3& axis, float c, float s);         // 0x009e6cf0
+    void BuildOuterProduct(const float* v, float a, float b);                  // 0x009e6cf0
 };
-extern "C" Vec3_s009e_ddc0* __cdecl FUN_0099c1a0_s009e_ddc0(Vec3_s009e_ddc0* out, const Quat_s009e_ddc0* q, const Vec3_s009e_ddc0* v);     // q.Rotate(v)
-extern "C" Quat_s009e_ddc0* __cdecl FUN_009a4f10(Quat_s009e_ddc0* out, const Mat3* m);                    // Quat from Mat3
-extern "C" void  __cdecl FUN_009a4a70(const Vec3_s009e_ddc0* v, Vec3_s009e_ddc0* perpA, Vec3_s009e_ddc0* perpB);     // orthonormal basis
-extern "C" void  __cdecl FUN_009e5c30(Mat3* out, const Mat3* a, const Mat3* b);     // a^T-conjugation of b
-extern i32 g_splineMinCount;    // DAT_01550a3c
-struct BoneOwner {              // *bone
-    u8  pad0[0x144];
-    Vec3_s009e_ddc0 pivot;                 // +0x144
+
+// unnamed retail callees and globals (address in the comment)
+extern "C" float __cdecl Smoothstep(float a, float b, float t);                                  // 0x009b01e0
+extern "C" Vec3* __cdecl QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v);     // 0x0099c1a0
+extern "C" Quat* __cdecl Matrix33ToQuaternion(Quat* out, const Mat3* m);                         // 0x009a4f10
+extern "C" void  __cdecl PerpPair(const Vec3* dir, Vec3* perpA, Vec3* perpB);                    // 0x009a4a70
+extern "C" void  __cdecl Matrix33Conjugate(Mat3* out, const Mat3* a, const Mat3* b);            // 0x009e5c30
+extern "C" Vec3* __cdecl SolvePlaneTarget(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d); // 0x009ed8c0
+extern "C" Quat* __cdecl QuaternionFromTwoVectors(Quat* out, const Vec3* a, const Vec3* b, int flag); // 0x009ac7a0
+
+extern int   g_splineMinCount;    // 0x01550a3c
+extern int   g_ikUseRatioScale;   // 0x0166bffc
+extern float g_ikRatioScale;      // 0x01550a58
+extern float g_ikPushRange;       // 0x01550a08
+extern float g_ikHeavyWeight;     // 0x01550a04
+extern float g_leashBase;         // 0x01550a10
+extern float g_leashExtra;        // 0x01550a14
+extern float g_leashAlt;          // 0x0166bff4
+extern int   g_collideFlag;       // 0x01550a68
+extern int   g_holdEnabled;       // 0x01550ad4
+extern float g_blend;             // 0x0166c000
+
+extern const float g_negOne;      // 0x013eb1bc (-1.0f)
+extern const float HK_REAL_ONE;   // 0x01485720
+extern const float g_IKConst70;   // 0x01470f1c
+extern const float g_IKConst84;   // 0x014853e0
+extern const float g_IKConst1c;   // 0x013ef61c
+
+// Retail nSPCreatureAnim::creature_body_static_data (0x468 bytes; differs from dev header layout)
+struct BodyStatic {
+    uint8_t  pad000[0x114];
+    float    radiusScale;               // +0x114
+    float    restQ[4];                  // +0x118
+    float    restRelQ[4];               // +0x128
+    uint8_t  pad138[0x144 - 0x138];
+    Vec3     pivot;                     // +0x144
+    uint32_t flags;                     // +0x150
+    uint8_t  pad154[0x204 - 0x154];
+    uint32_t first_child_bidx;          // +0x204
+    uint32_t num_children;              // +0x208
+    uint32_t num_all_children;          // +0x20c
+    uint8_t  pad210[0x344 - 0x210];
+    Vec3     offset;                    // +0x344
+    Vec3     local_pos;                 // +0x350
 };
-struct Bone_s009e_ddc0 {
-    BoneOwner* owner;           // +0x000
-    u8  pad4[4];
-    Bone_s009e_ddc0* next;                 // +0x008
-    u8  padc[0x38 - 0xc];
-    u8  dirty;                  // +0x038
-    u8  pad39[0x190 - 0x39];
-    Vec3_s009e_ddc0 pivotPos;              // +0x190  pos - quat.Rotate(owner->pivot * scale)
-    Quat_s009e_ddc0 quat;                  // +0x19c  world orientation
-    u8  pad1ac[4];
-    Vec3_s009e_ddc0 pos;                   // +0x1b0  world position
-    u8  pad1bc[0x244 - 0x1bc];
-    i32 noEase;                 // +0x244  (read on ctx->start)
-    u8  pad248[0x254 - 0x248];
-    f32 t;                      // +0x254  curve parameter
-    Vec3_s009e_ddc0 offset;                // +0x258  local offset from the curve point
-    Vec3_s009e_ddc0 splinePos;             // +0x264  point on the curve
-    Quat_s009e_ddc0 localRot;              // +0x270  local rotation relative to the curve frame
+
+// Retail nSPCreatureAnim::creature_body_instance_data (700 / 0x2bc bytes; differs from dev header layout)
+struct Body {
+    BodyStatic* static_data;            // +0x000
+    uint32_t    pad004;
+    Body*       parent;                 // +0x008
+    uint8_t     pad00c[0x38 - 0x0c];
+    uint8_t     dirty;                  // +0x038
+    uint8_t     pad039[0x78 - 0x39];
+    float       f078;                   // +0x078
+    uint8_t     pad07c[0x144 - 0x7c];
+    int         holdCount;              // +0x144
+    uint8_t     pad148[0x190 - 0x148];
+    Vec3        pivotPos;               // +0x190
+    Quat        quat;                   // +0x19c
+    uint8_t     goal_mode;              // +0x1ac (low 3 bits)
+    uint8_t     pad1ad[2];
+    uint8_t     goal_count;             // +0x1af (bidx for mode 2, count for modes 1/3)
+    Vec3        pos;                    // +0x1b0 (particle)
+    Vec3        particle_rest;          // +0x1bc
+    Vec3        particle_goal;          // +0x1c8
+    Vec3        prev;                   // +0x1d4
+    uint8_t     pad1e0[0x1fc - 0x1e0];
+    uint8_t     particle_valid;         // +0x1fc
+    uint8_t     push_out;               // +0x1fd
+    uint8_t     pad1fe[0x210 - 0x1fe];
+    float       boneRadius;             // +0x210
+    float       radius;                 // +0x214
+    uint8_t     pad218[0x234 - 0x218];
+    uint8_t     active;                 // +0x234
+    uint8_t     pad235[3];
+    int         solveMode;              // +0x238
+    float       turnLimit;              // +0x23c
+    uint32_t    pad240;
+    int         noEase;                 // +0x244
+    uint8_t     pad248[0x254 - 0x248];
+    float       t;                      // +0x254
+    Vec3        offset;                 // +0x258
+    Vec3        splinePos;              // +0x264
+    Quat        localRot;               // +0x270
+    uint8_t     pad280[0x2a0 - 0x280];
+    uint8_t     hasPlane;               // +0x2a0
+    uint8_t     pad2a1[3];
+    Vec3        planeN;                 // +0x2a4
+    Vec3        planeP;                 // +0x2b0
 };
-struct SplineCtx {
-    Bone_s009e_ddc0* end;                  // +0x00
-    Bone_s009e_ddc0* start;                // +0x04
-    u8  pad8[0x1c - 0x8];
-    Vec3_s009e_ddc0 endVel;                // +0x1c  (end-bone space)
-    Vec3_s009e_ddc0 endAcc;                // +0x28
-    Vec3_s009e_ddc0 endTan;                // +0x34
-    Vec3_s009e_ddc0 endUp;                 // +0x40
-    Vec3_s009e_ddc0 startVel;              // +0x4c  (start-bone space)
-    Vec3_s009e_ddc0 startAcc;              // +0x58
-    Vec3_s009e_ddc0 startTan;              // +0x64
-    Vec3_s009e_ddc0 startUp;               // +0x70
-    u8  pad7c[0x94 - 0x7c];
-    u32 flags;                  // +0x94  0x800: do not scale end derivatives by distance
-    u8  pad98[0xc8 - 0x98];
-    f32 length;                 // +0xc8
-    i32 count;                  // +0xcc
+
+struct SplineCtx {                      // one chain spline, 0x10c bytes
+    Body*    end;                       // +0x00
+    Body*    start;                     // +0x04
+    uint8_t  pad008[0x1c - 0x08];
+    Vec3     endVel;                    // +0x1c
+    Vec3     endAcc;                    // +0x28
+    Vec3     endTan;                    // +0x34
+    Vec3     endUp;                     // +0x40
+    Vec3     startVel;                  // +0x4c
+    Vec3     startAcc;                  // +0x58
+    Vec3     startTan;                  // +0x64
+    Vec3     startUp;                   // +0x70
+    uint8_t  pad07c[0x94 - 0x7c];
+    uint32_t flags;                     // +0x94  0x800: do not scale end derivatives by distance
+    uint8_t  pad098[0xc8 - 0x98];
+    float    length;                    // +0xc8
+    int      count;                     // +0xcc
+    uint8_t  pad0d0[0x10c - 0xd0];
 };
-struct ScaleSrc { u8 pad[0x70]; f32 scale; };
+
+// Retail nSPCreatureAnim::creature_instance_data (relevant IK fields)
+struct Creature {
+    uint8_t    pad000[0x70];
+    float      scale;                   // +0x070
+    uint8_t    pad074[0x24c - 0x74];
+    SplineCtx* splineCtxBegin;          // +0x24c
+    SplineCtx* splineCtxEnd;            // +0x250
+    uint8_t    pad254[0x2e4 - 0x254];
+    Body*      bodies;                  // +0x2e4
+    Body*      bodiesEnd;               // +0x2e8
+    uint8_t    pad2ec[0x168c - 0x2ec];
+    char       enabled;                 // +0x168c
+    uint8_t    pad168d[0x1794 - 0x168d];
+    char       hold;                    // +0x1794
+};
+
+struct IKWorldInfo {
+    uint8_t pad000[0x18];
+    Vec3    offset;                     // +0x18
+    uint8_t pad024[0x3c - 0x24];
+    Quat    orientation;                // +0x3c
+    uint8_t pad04c[0xe8 - 0x4c];
+    Vec3    position;                   // +0xe8
+    Vec3    up;                         // +0xf4
+};
+
+struct IKContext {
+    Creature* creature;                 // +0x00
+    Quat*     rootQuat;                 // +0x04
+    Vec3      planeNormal;              // +0x08
+    Vec3      planePoint;               // +0x14
+    float     d;                        // +0x20
+
+    void __thiscall Update(Body* p);                    // 0x009f1990
+    void __thiscall UpdateBone(Body* p);                // 0x009ecac0
+    void __thiscall WriteParticles(BodyStatic** ppBody);// 0x009f2970
+    void ComputeBodyParticles(Body* node);              // 0x009f1730
+    void FollowBodyRig(Body* node);                     // 0x009f16a0
+};
+
+struct ScaleSrc { uint8_t pad[0x70]; float scale; };
 struct ScaleOwner { ScaleSrc* src; };
-static __forceinline f32 Sqrt(f32 v) { return (f32)sqrt((double)v); }
-static __forceinline void SetColumns(Mat3& m, const f32* a, const f32* b, const f32* c)
+
+struct GoalState {
+    unsigned char mFlags;                               // +0x00
+    unsigned char mReserved;                            // +0x01
+    unsigned char mIndex;                               // +0x02
+    unsigned char mCount;                               // +0x03
+
+    void Reset();                                       // 0x009e6740
+    void MergeThisBIdx(unsigned childIdx);              // 0x009e6750
+    void MergeChild(unsigned childState, unsigned childIdx); // 0x009e67c0
+};
+
+struct IkBonePair {
+    Body*    mAim;                                      // +0x000
+    Body*    mTarget;                                   // +0x004
+    Vec3*    mAimSub;                                   // +0x008
+    Vec3*    mTargetSub;                                // +0x00c
+    float    mWeight;                                   // +0x010
+    float    mBoneALength;                              // +0x014
+    float    mBoneBLength;                              // +0x018
+    float    mPosA[3];                                  // +0x01c
+    float    mPosB[3];                                  // +0x028
+    float    mPosC[3];                                  // +0x034
+    float    mPosD[3];                                  // +0x040
+    float    mPosE[3];                                  // +0x04c
+    float    mPosF[3];                                  // +0x058
+    float    mPosG[3];                                  // +0x064
+    float    mPosH[3];                                  // +0x070
+    float    mPosI[3];                                  // +0x07c
+    float    mRadiiCacheA;                              // +0x088
+    float    mCachedALength;                            // +0x08c
+    float    mCachedBLength;                            // +0x090
+    unsigned mMode;                                     // +0x094
+    float    mCoef98;                                   // +0x098
+    float    mCoef9c;                                   // +0x09c
+    float    mCoefA0;                                   // +0x0a0
+    float    mCoefA4;                                   // +0x0a4
+    float    mCoefA8;                                   // +0x0a8
+    float    mCoefAc;                                   // +0x0ac
+    float    mCoefB0;                                   // +0x0b0
+    float    mCoefB4;                                   // +0x0b4
+    float    mCoefB8;                                   // +0x0b8
+    float    mCoefBc;                                   // +0x0bc
+    float    mCoefC0;                                   // +0x0c0
+    float    mCoefC4;                                   // +0x0c4
+    uint8_t  pad0c8[0x0cc - 0x0c8];
+    unsigned mCC;                                       // +0x0cc
+    unsigned mD0;                                       // +0x0d0
+    unsigned mD4;                                       // +0x0d4
+    uint8_t  pad0d8[0x108 - 0x0d8];
+    unsigned m108;                                      // +0x108
+
+    void Construct(Body* aim, Body* target, float weight, unsigned mode);            // 0x009e68f0
+    void ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* target,
+                     Vec3* targetSub, float bLen, float weight, unsigned mode);      // 0x009e6a20
+    void BuildCoefficients(float a, float b, float c, float d);                      // 0x009e6b40
+};
+
+struct IkCreature {
+    uint8_t  pad00[0x18c];
+    unsigned m18c;                                      // +0x18c
+    uint8_t  pad190[0x1c8 - 0x190];
+    float    m1c8;                                      // +0x1c8
+    float    m1cc;                                      // +0x1cc
+    float    m1d0;                                      // +0x1d0
+    uint8_t  pad1d4[0x1fc - 0x1d4];
+    uint8_t  m1fc;                                      // +0x1fc
+    uint8_t  m1fd;                                      // +0x1fd
+    uint8_t  pad1fe[0x224 - 0x1fe];
+    unsigned m224;                                      // +0x224
+    unsigned m228;                                      // +0x228
+    unsigned m22c;                                      // +0x22c
+    unsigned m230;                                      // +0x230
+    uint8_t  m234;                                      // +0x234
+    uint8_t  m235;                                      // +0x235
+    unsigned m238;                                      // +0x238
+    float    m23c;                                      // +0x23c
+    unsigned m240;                                      // +0x240
+    unsigned m244;                                      // +0x244
+    uint8_t  pad248[0x264 - 0x248];
+    float    m264;                                      // +0x264
+    float    m268;                                      // +0x268
+    float    m26c;                                      // +0x26c
+
+    void ClearIkCache();                                // 0x009e6c60
+};
+
+void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx); // 0x009eddc0
+void __stdcall IKRigidFollow(IKContext* ctx, Body* self);                // 0x009f09a0
+void AccumulateReference(Body* other, Body* self, float* ratio,
+                         Vec3* sumGoal, Vec3* sumCur, float* weight);    // 0x009ed370
+
+static __forceinline void SetColumns(Mat3& m, const float* a, const float* b, const float* c)
 {
     for (int i = 0; i < 3; i++) {
         m.m[i * 3 + 0] = a[i];
@@ -95,14 +276,16 @@ static __forceinline void SetColumns(Mat3& m, const f32* a, const f32* b, const 
         m.m[i * 3 + 2] = c[i];
     }
 }
-static __forceinline void QuatMul(Quat_s009e_ddc0& o, const Quat_s009e_ddc0& q, const Quat_s009e_ddc0& r)
+
+static __forceinline void QuatMul(Quat& o, const Quat& q, const Quat& r)
 {
     o.x = ((q.w * r.x + q.x * r.w) - q.z * r.y) + q.y * r.z;
     o.y = ((q.w * r.y + q.z * r.x) + q.y * r.w) - q.x * r.z;
     o.z = ((q.z * r.w - q.y * r.x) + q.w * r.z) + q.x * r.y;
     o.w = ((q.w * r.w - q.x * r.x) - q.y * r.y) - q.z * r.z;
 }
-static __forceinline void QuatToMat3(Mat3& o, f32 x, f32 y, f32 z, f32 w)
+
+static __forceinline void QuatToMat3(Mat3& o, float x, float y, float z, float w)
 {
     o.m[0] = 1.0f - (z * z + y * y) * 2.0f;
     o.m[1] = (y * x - w * z) * 2.0f;
@@ -114,13 +297,14 @@ static __forceinline void QuatToMat3(Mat3& o, f32 x, f32 y, f32 z, f32 w)
     o.m[7] = (w * x + z * y) * 2.0f;
     o.m[8] = 1.0f - (y * y + x * x) * 2.0f;
 }
-static __forceinline void UpdatePivotPos(Bone_s009e_ddc0* b, ScaleOwner* so)
+
+static __forceinline void UpdatePivotPos(Body* b, ScaleOwner* so)
 {
-    f32 s = so->src->scale;
-    f32 vx = b->owner->pivot.x * s;
-    f32 vy = b->owner->pivot.y * s;
-    f32 vz = b->owner->pivot.z * s;
-    f32 x = b->quat.x, y = b->quat.y, z = b->quat.z, w = b->quat.w;
+    float s = so->src->scale;
+    float vx = b->static_data->pivot.x * s;
+    float vy = b->static_data->pivot.y * s;
+    float vz = b->static_data->pivot.z * s;
+    float x = b->quat.x, y = b->quat.y, z = b->quat.z, w = b->quat.w;
     b->pivotPos.x = b->pos.x - ((((z * x + y * w) * vz + (y * x - z * w) * vy)
                                  + (-(z * z) + -(y * y)) * vx) * 2.0f + vx);
     b->pivotPos.y = b->pos.y - ((((z * y - x * w) * vz + (y * x + z * w) * vx)
@@ -128,380 +312,8 @@ static __forceinline void UpdatePivotPos(Bone_s009e_ddc0* b, ScaleOwner* so)
     b->pivotPos.z = b->pos.z - ((((z * y + x * w) * vy + (z * x - y * w) * vx)
                                  + (-(y * y) + -(x * x)) * vz) * 2.0f + vz);
 }
-// ---- items of slice s009eddc0 end
 
-// ---- items of slice s009f09a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   g_ikUseRatioScale;   // 0x0166bffc
-extern float g_ikRatioScale;      // 0x01550a58
-extern float g_ikPushRange;       // 0x01550a08
-extern float g_ikHeavyWeight;     // 0x01550a04
-#pragma intrinsic(sqrt)
-struct Vec3_s009f_09a0 {
-    float x, y, z;
-    Vec3_s009f_09a0& operator=(const Vec3_s009f_09a0& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
-struct Mat3_s009f_09a0 {
-    float m[9];
-    // rotation about a unit axis from (cos, sin); thiscall, ret 0xc
-    void SetAxisCosSin(const Vec3_s009f_09a0& axis, float c, float s);   // 0x009e6cf0
-};
-extern "C" void  __cdecl PerpPair(const Vec3_s009f_09a0* dir, Vec3_s009f_09a0* o1, Vec3_s009f_09a0* o2);          // 0x009a4a70
-struct BodyStatic {
-    uint32_t pad000[0x150 / 4];
-    uint32_t flags;               // +0x150
-    uint32_t pad154[(0x204 - 0x154) / 4];
-    uint32_t first_child_bidx;    // +0x204
-    uint32_t num_children;        // +0x208
-    uint32_t num_all_children;    // +0x20c
-};
-struct Body {                     // 700 bytes
-    BodyStatic* static_data;      // +0x000
-    uint8_t  pad004[0x1ac - 4];
-    uint8_t  goal_mode;           // +0x1ac (low 3 bits)
-    uint8_t  pad1ad[2];
-    uint8_t  goal_count;          // +0x1af (bidx for mode 2, count for modes 1/3)
-    Vec3_s009f_09a0     particle;            // +0x1b0
-    Vec3_s009f_09a0     particle_rest;       // +0x1bc
-    Vec3_s009f_09a0     particle_goal;       // +0x1c8
-    uint8_t  pad1d4[0x1fc - 0x1d4];
-    uint8_t  particle_valid;      // +0x1fc
-    uint8_t  push_out;            // +0x1fd
-    uint8_t  pad1fe[0x214 - 0x1fe];
-    float    radius;              // +0x214
-    uint8_t  pad218[700 - 0x218];
-};
-struct Creature {
-    uint8_t  pad000[0x2e4];
-    Body*    bodies;              // +0x2e4
-};
-struct IKCtx {
-    Creature* creature;           // +0x00
-};
-static __declspec(noinline) void AccumulateReference(Body* other, Body* self, float* ratio,
-                                                     Vec3_s009f_09a0* sumGoal, Vec3_s009f_09a0* sumCur, float* weight)
-{
-    Vec3_s009f_09a0 g;
-    g.x = other->particle_goal.x - self->particle_goal.x;
-    g.y = other->particle_goal.y - self->particle_goal.y;
-    g.z = other->particle_goal.z - self->particle_goal.z;
-    Vec3_s009f_09a0 c;
-    if (other->particle_valid == 0) {
-        c.x = other->particle_rest.x - self->particle_rest.x;
-        c.y = other->particle_rest.y - self->particle_rest.y;
-        c.z = other->particle_rest.z - self->particle_rest.z;
-    } else {
-        c.x = other->particle.x - self->particle.x;
-        c.y = other->particle.y - self->particle.y;
-        c.z = other->particle.z - self->particle.z;
-    }
-    float invC = 1.0f / (float)(sqrt(c.x * c.x + (c.y * c.y + c.z * c.z)) + 1e-08);
-    float lenG = sqrtf(g.x * g.x + (g.z * g.z + g.y * g.y));
-    float invG = 1.0f / (float)(lenG + 1e-08);
-    float w = (other->static_data->flags & 4) ? g_ikHeavyWeight : 1.0f;
-    float k = w * invG;
-    sumGoal->x += g.x * k;
-    sumGoal->y += g.y * k;
-    sumGoal->z += g.z * k;
-    k = w * invC;
-    sumCur->z = c.z * k + sumCur->z;
-    sumCur->x += c.x * k;
-    sumCur->y += c.y * k;
-    *ratio = (w * lenG) * invC + *ratio;
-    *weight += w;
-}
-// ---- items of slice s009f09a0 end
-
-// ---- items of slice s009f1990 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_leashBase;     // DAT_01550a10
-extern float g_leashExtra;    // DAT_01550a14
-extern float g_leashAlt;      // DAT_0166bff4
-extern int   g_collideFlag;   // DAT_01550a68
-struct Vec3_s009f_1990 {
-    float x, y, z;
-    Vec3_s009f_1990& operator=(const Vec3_s009f_1990& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
-struct Quat_s009f_1990;
-extern "C" Vec3_s009f_1990* __cdecl FUN_0099c1a0_s009f_1990(Vec3_s009f_1990* out, const Quat_s009f_1990* q, const Vec3_s009f_1990* v);       // 0x0099c1a0 q.Rotate(v)
-extern "C" Vec3_s009f_1990* __cdecl FUN_009ed8c0(const Vec3_s009f_1990* off, const Vec3_s009f_1990* n, const Vec3_s009f_1990* anchor, Vec3_s009f_1990* out, float d);
-extern "C" Quat_s009f_1990* __cdecl QuaternionFromTwoVectors(Quat_s009f_1990* out, const Vec3_s009f_1990* a, const Vec3_s009f_1990* b, int flag); // 0x009ac7a0
-struct Quat_s009f_1990 {
-    float x, y, z, w;
-    // 0x009edcf0: out(ecx) = quaternion from (axis*s ... c); ret 0x10
-    Quat_s009f_1990* __thiscall FromAxisSC(const Vec3_s009f_1990* axis, float s, float c, int flag);   // 0x009edcf0
-};
-struct IKBody {
-    uint32_t pad000[0x114 / 4];
-    float    radiusScale;         // +0x114
-    float    q[4];                // +0x118 orientation (4 floats; order x?,y,z,w by offset)
-    uint32_t pad128[10];
-    uint32_t flags;               // +0x150
-    uint32_t pad154[44];
-    uint32_t childStart;          // +0x204
-    uint32_t childCount;          // +0x208
-    uint32_t pad20c[78];
-    float    offset[3];           // +0x344
-};
-struct IKParticle;
-struct IKWorld {
-    uint32_t pad000[0x70 / 4];
-    float    scale;               // +0x70
-    uint32_t pad074[(0x2e4 - 0x74) / 4];
-    char*    particles;           // +0x2e4 (700-byte IKParticle array)
-    uint32_t pad2e8[(0x168c - 0x2e8) / 4];
-    char     enabled;             // +0x168c
-};
-struct IKParticle {
-    IKBody*     body;             // +0x000
-    uint32_t    pad004;
-    IKParticle* parent;           // +0x008
-    uint32_t    pad00c[11];
-    uint8_t     dirty;            // +0x038
-    uint8_t     pad039[0x78 - 0x39];
-    float       f078;             // +0x078
-    uint32_t    pad07c[(0x190 - 0x7c) / 4];
-    Vec3_s009f_1990        pivot;            // +0x190
-    Quat_s009f_1990        q;                // +0x19c
-    uint8_t     state;            // +0x1ac (low 3 bits = mode)
-    uint8_t     pad1ad[3];
-    Vec3_s009f_1990        pos;              // +0x1b0
-    Vec3_s009f_1990        rot;              // +0x1bc
-    uint32_t    pad1c8[3];
-    Vec3_s009f_1990        prev;             // +0x1d4
-    uint32_t    pad1e0[(0x214 - 0x1e0) / 4];
-    float       radius;           // +0x214
-    uint32_t    pad218[(0x234 - 0x218) / 4];
-    uint8_t     active;           // +0x234
-    uint8_t     pad235[0x2a0 - 0x235];
-    uint8_t     hasPlane;         // +0x2a0
-    uint8_t     pad2a1[3];
-    Vec3_s009f_1990        planeN;           // +0x2a4
-    Vec3_s009f_1990        planeP;           // +0x2b0
-};
-struct IKContext {
-    IKWorld* world;               // +0x00
-    Quat_s009f_1990*    rootQuat;            // +0x04
-    Vec3_s009f_1990     axis;                // +0x08
-    uint32_t pad14[3];
-    float    d;                   // +0x20
-
-    void __thiscall Update(IKParticle* p);   // 0x009f1990
-};
-static inline float rsqrt_fast(float x)
-{
-    union { float f; int i; } u;
-    u.i = 0x5f375a86 - (((int)x) >> 1);   // original uses the integer value of x (int)
-    float y = u.f;
-    return (1.5f - ((x * 0.5f) * y) * y) * y;
-}
-// ---- items of slice s009f1990 end
-
-// ---- items of slice s009f2970 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   g_holdEnabled;       // DAT_01550ad4
-extern float g_blend;             // DAT_0166c000
-struct IKParticle_s009f_2970;
-struct IKBody_s009f_2970 {
-    uint32_t pad000[0x128 / 4];
-    float    q[4];                // +0x128 orientation
-    uint32_t pad138[(0x204 - 0x138) / 4];
-    uint32_t childStart;          // +0x204
-    uint32_t childCount;          // +0x208
-    uint32_t pad20c[(0x344 - 0x20c) / 4];
-    float    offset[3];           // +0x344
-    float    velocity[3];         // +0x350
-};
-struct SplineCtx_s009f_2970;                 // 0x10c bytes, solved by 0x009eddc0
-struct IKWorld_s009f_2970 {
-    uint32_t pad000[0x70 / 4];
-    float    dt;                  // +0x70
-    uint32_t pad074[(0x24c - 0x74) / 4];
-    SplineCtx_s009f_2970* splineCtxBegin;    // +0x24c (array of 0x10c-byte spline contexts)
-    SplineCtx_s009f_2970* splineCtxEnd;      // +0x250
-    uint32_t pad254[(0x2e4 - 0x254) / 4];
-    char*    particlesBegin;      // +0x2e4 (700-byte IKParticle array)
-    char*    particlesEnd;        // +0x2e8
-    uint32_t pad2ec[(0x1794 - 0x2ec) / 4];
-    char     hold;                // +0x1794
-};
-struct IKParticle_s009f_2970 {
-    IKBody_s009f_2970*     body;             // +0x000
-    uint32_t    pad004;
-    IKParticle_s009f_2970* parent;           // +0x008
-    uint32_t    pad00c[11];
-    uint8_t     dirty;            // +0x038
-    uint8_t     pad039[0x144 - 0x39];
-    int         holdCount;        // +0x144
-    uint32_t    pad148[(0x190 - 0x148) / 4];
-    float       pivot[3];         // +0x190
-    float       q[4];             // +0x19c
-    uint8_t     state;            // +0x1ac (low 3 bits = mode)
-    uint8_t     pad1ad[3];
-    float       pos[3];           // +0x1b0
-    uint32_t    pad1bc[(0x238 - 0x1bc) / 4];
-    int         solveMode;        // +0x238
-};
-struct IKContext_s009f_2970 {
-    IKWorld_s009f_2970* world;               // +0x00
-    void __thiscall Update(IKParticle_s009f_2970* p);   // 0x009f1990
-    void __thiscall UpdateBone(IKParticle_s009f_2970* p);               // 0x009ecac0
-    void __thiscall WriteParticles(IKBody_s009f_2970** ppBody);         // 0x009f2970 (defined below as a
-                                                             // TU-local static: the context arrives in EDI)
-};
-struct SplineCtx_s009f_2970 {                 // one chain spline, 0x10c bytes
-    uint32_t pad000[0x94 / 4];
-    uint8_t  rescale;              // +0x94 (bit 0: the chain has to be re-fitted)
-    uint8_t  pad095[0x10c - 0x95];
-};
-void __stdcall FUN_009eddc0(IKContext_s009f_2970* owner, SplineCtx_s009f_2970* ctx);   // 0x009eddc0
-// ---- items of slice s009f2970 end
-
-// ---- items of slice s009e5f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_negOne;                            // 0x013eb1bc (-1.0f)
-extern const float HK_REAL_ONE;                         // 0x01485720
-extern const float g_IKConst70;                         // 0x01470f1c
-extern const float g_IKConst84;                         // 0x014853e0
-extern const float g_IKConst1c;                         // 0x013ef61c
-#pragma intrinsic(fabs)
-#pragma intrinsic(sin, cos)
-struct GoalState {
-    unsigned char mFlags;                               // +0x00
-    unsigned char mPad01;                               // +0x01
-    unsigned char mIndex;                               // +0x02
-    unsigned char mCount;                               // +0x03
-
-    void Reset();                                       // 0x009e6740
-    void MergeThisBIdx(unsigned childIdx);              // 0x009e6750
-    void MergeChild(unsigned childState, unsigned childIdx); // 0x009e67c0
-};
-struct IkBone {
-    unsigned char pad00[0x210];
-    float mBoneRadius;                                  // +0x210
-    unsigned char pad214[0x234 - 0x214];
-    unsigned char mDirty;                               // +0x234
-};
-struct IkBonePair {
-    IkBone*       mAim;                                 // +0x000
-    IkBone*       mTarget;                              // +0x004
-    IkBone*       mAimSub;                              // +0x008  = mAim + 0x1b0
-    IkBone*       mTargetSub;                           // +0x00c  = mTarget + 0x1b0 (Construct)
-                                                        //           or arg5 (ConstructEx)
-    float         mWeight;                              // +0x010
-    float         mBoneALength;                         // +0x014  = mAim->mBoneRadius
-    float         mBoneBLength;                         // +0x018  = mTarget->mBoneRadius
-    float         mPosA[3];                             // +0x01c
-    float         mPosB[3];                             // +0x028
-    float         mPosC[3];                             // +0x034
-    float         mPosD[3];                             // +0x040
-    float         mPosE[3];                             // +0x04c
-    float         mPosF[3];                             // +0x058
-    float         mPosG[3];                             // +0x064
-    float         mPosH[3];                             // +0x070
-    float         mPosI[3];                             // +0x07c
-    float         mRadiiCacheA;                         // +0x088
-    float         mCachedALength;                       // +0x08c  = mAim->mBoneRadius
-    float         mCachedBLength;                       // +0x090  = mTarget->mBoneRadius
-    unsigned      mMode;                                // +0x094
-    float         mCoef98;                              // +0x098
-    float         mCoef9c;                              // +0x09c
-    float         mCoefA0;                              // +0x0a0
-    float         mCoefA4;                              // +0x0a4
-    float         mCoefA8;                              // +0x0a8
-    float         mCoefAc;                              // +0x0ac
-    float         mCoefB0;                              // +0x0b0
-    float         mCoefB4;                              // +0x0b4
-    float         mCoefB8;                              // +0x0b8
-    float         mCoefBc;                              // +0x0bc
-    float         mCoefC0;                              // +0x0c0
-    float         mCoefC4;                              // +0x0c4
-    unsigned char pad0c8[(0x0cc - 0x0c8)];
-    unsigned      mCC;                                  // +0x0cc
-    unsigned      mD0;                                  // +0x0d0
-    unsigned      mD4;                                  // +0x0d4
-    unsigned char padD8[(0x108 - 0x0d8)];
-    unsigned      m108;                                 // +0x108
-
-    void Construct(IkBone* aim, IkBone* target, float weight, unsigned mode);      // 0x009e68f0
-    void ConstructEx(IkBone* aim, IkBone* aimSub, float aLen, IkBone* target,
-                     IkBone* targetSub, float bLen, float weight, unsigned mode); // 0x009e6a20
-    void BuildCoefficients(float a, float b, float c, float d);                    // 0x009e6b40
-};
-struct IkTiltMatrix {
-    float         el[9];                                // +0x000 .. +0x020
-
-    void BuildOuterProduct(const float* v, float a, float b);                      // 0x009e6cf0
-};
-struct IkCreature {
-    unsigned char pad00[0x18c];
-    unsigned      m18c;                                 // +0x18c
-    unsigned char pad190[0x1c8 - 0x190];
-    float         m1c8;                                 // +0x1c8
-    float         m1cc;                                 // +0x1cc
-    float         m1d0;                                 // +0x1d0
-    unsigned char pad1d4[0x1fc - 0x1d4];
-    unsigned char m1fc;                                 // +0x1fc
-    unsigned char m1fd;                                 // +0x1fd
-    unsigned char pad1fe[0x224 - 0x1fe];
-    unsigned      m224;                                 // +0x224
-    unsigned      m228;                                 // +0x228
-    unsigned      m22c;                                 // +0x22c
-    unsigned      m230;                                 // +0x230
-    unsigned char m234;                                 // +0x234
-    unsigned char m235;                                 // +0x235
-    unsigned      m238;                                 // +0x238
-    float         m23c;                                 // +0x23c
-    unsigned      m240;                                 // +0x240
-    unsigned      m244;                                 // +0x244
-    unsigned char pad248[0x264 - 0x248];
-    float         m264;                                 // +0x264
-    float         m268;                                 // +0x268
-    float         m26c;                                 // +0x26c
-
-    void ClearIkCache();                                // 0x009e6c60
-};
-// ---- items of slice s009e5f50 end
-
-// ---- items of slice s009ecac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Quat_s009e_cac0 {
-    float x, y, z, w;
-    Quat_s009e_cac0& operator=(const Quat_s009e_cac0& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
-};
-static __forceinline Vec3 operator-(const Vec3& a, const Vec3& b)
-{
-    Vec3 r;
-    r.x = a.x - b.x;
-    r.y = a.y - b.y;
-    r.z = a.z - b.z;
-    return r;
-}
-struct IkBodyDef {
-    u8   pad000[0x150];
-    u32  flags;                       // +0x150 (bit 2 = "heavy" weight)
-};
-struct IkBody {
-    IkBodyDef* def;                   // +0x000
-    u8   pad004[0x1b0 - 4];
-    Vec3 pos;                         // +0x1b0 current particle position
-    Vec3 rest;                        // +0x1bc rest particle position
-    Vec3 goal;                        // +0x1c8 goal particle position
-    u8   pad1d4[0x1fc - 0x1d4];
-    u8   valid;                       // +0x1fc particle has a valid current position
-};
-struct IkWorldInfo {
-    u8   pad000[0x18];
-    Vec3 offset;                      // +0x18
-    u8   pad024[0x3c - 0x24];
-    Quat_s009e_cac0 orientation;                 // +0x3c (world -> local rotation, applied inverted)
-    u8   pad04c[0xe8 - 0x4c];
-    Vec3 position;                    // +0xe8
-    Vec3 up;                          // +0xf4 (world-space plane normal)
-};
-struct IkContext {
-    IkWorldInfo* world;               // +0x00
-    Quat_s009e_cac0*        rootQuat;            // +0x04
-    Vec3         planeNormal;         // +0x08
-    Vec3         planePoint;          // +0x14
-    float        d;                   // +0x20 (planeNormal . planePoint)
-};
-static __forceinline Vec3 RotateByInverse(const Quat_s009e_cac0& q, const Vec3& v)
+static __forceinline Vec3 RotateByInverse(const Quat& q, const Vec3& v)
 {
     float x = q.x, y = q.y, z = q.z, w = q.w;
     Vec3 r;
@@ -510,51 +322,20 @@ static __forceinline Vec3 RotateByInverse(const Quat_s009e_cac0& q, const Vec3& 
     r.z = 2.0f * ((x * z + y * w) * v.x + (y * z - x * w) * v.y - (x * x + y * y) * v.z) + v.z;
     return r;
 }
-// ---- items of slice s009ecac0 end
 
-// ---- items of slice s009f16a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int   uint32;
-typedef unsigned char  uint8;
-struct BodyStatic_s009f_16a0 {
-    uint8  pad000[0x150];
-    uint32 flags;                 // +0x150
-    uint8  pad154[0x204 - 0x154];
-    uint32 first_child_bidx;      // +0x204
-    uint32 num_children;          // +0x208
-    uint8  pad20c[0x350 - 0x20c];
-    Vec3   local_pos;             // +0x350
-};
-struct Body_s009f_16a0 {                     // 700 bytes
-    BodyStatic_s009f_16a0* static_data;      // +0x000
-    uint8  pad004[0x190 - 4];
-    Vec3   pos;                   // +0x190
-    float  qx, qy, qz, qw;        // +0x19c
-    uint8  goal_mode;             // +0x1ac (low 3 bits)
-    uint8  pad1ad[0x1b0 - 0x1ad];
-    Vec3   particle;              // +0x1b0
-    Vec3   particle_rest;         // +0x1bc
-    Vec3   particle_goal;         // +0x1c8
-    uint8  pad1d4[700 - 0x1d4];
-};
-struct Creature_s009f_16a0 {
-    uint8  pad000[0x70];
-    float  scale;                 // +0x070
-    uint8  pad074[0x2e4 - 0x74];
-    Body_s009f_16a0*  bodies;                // +0x2e4
-};
-struct IKCtx_s009f_16a0 {
-    Creature_s009f_16a0* creature;           // +0x000
-    void ComputeBodyParticles(Body_s009f_16a0* node);   // 0x009f1730
-    void FollowBodyRig(Body_s009f_16a0* node);          // 0x009f16a0
-};
-void __stdcall IKRigidFollow(IKCtx_s009f_16a0* ctx, Body_s009f_16a0* body);   // 0x009f09a0
-// ---- items of slice s009f16a0 end
+static inline float rsqrt_fast(float x)
+{
+    union { float f; int i; } u;
+    u.i = 0x5f375a86 - (((int)x) >> 1);
+    float y = u.f;
+    return (1.5f - ((x * 0.5f) * y) * y) * y;
+}
 
 // @ 0x009e6740
 void GoalState::Reset()
 {
     mFlags = 4;
-    mPad01 = 0;
+    mReserved = 0;
     mIndex = 0xff;
     mCount = 0xff;
 }
@@ -589,71 +370,52 @@ void GoalState::MergeThisBIdx(unsigned childIdx)
 // @ 0x009e67c0
 void GoalState::MergeChild(unsigned childState, unsigned childIdx)
 {
-    if (((unsigned char)childState & 7) == 4)
+    if ((childState & 7) == 4)
         return;
 
+    unsigned char childMode = (unsigned char)(childState & 7);
+    unsigned char childCount = (unsigned char)(childState >> 24);
     switch (mFlags & 7)
     {
     case 3:
         if (childIdx != mIndex)
         {
-            mFlags = (unsigned char)((mFlags & 0xf9) | 1);
+            mFlags = (mFlags & 0xf9) | 1;
             mIndex = 0xff;
         }
         // fall through to the shared tail
     case 1:
-        switch ((unsigned char)childState & 7)
-        {
-        case 1:
-        case 3:
-            mCount = (unsigned char)(mCount + (childState >> 24));
-            return;
-        case 0:
-        case 2:
+        if (childMode == 1 || childMode == 3)
+            mCount = mCount + childCount;
+        else if (childMode == 0 || childMode == 2)
             ++mCount;
-            return;
-        }
         return;
     case 0:
-        mFlags = (unsigned char)((mFlags & 0xf9) | 1);
+        mFlags = (mFlags & 0xf9) | 1;
         mIndex = 0xff;
         mCount = 1;
-        switch ((unsigned char)childState & 7)
-        {
-        case 1:
-        case 3:
-            mCount = (unsigned char)((childState >> 24) + 1);
-            return;
-        case 0:
-        case 2:
+        if (childMode == 1 || childMode == 3)
+            mCount = childCount + 1;
+        else if (childMode == 0 || childMode == 2)
             mCount = 2;
-            return;
-        }
         return;
     case 2:
         mCount = 1;
         if (childIdx == mIndex)
-            mFlags = (unsigned char)((mFlags & 0xfb) | 3);
+            mFlags = (mFlags & 0xfb) | 3;
         else
         {
-            mFlags = (unsigned char)((mFlags & 0xf9) | 1);
+            mFlags = (mFlags & 0xf9) | 1;
             mIndex = 0xff;
         }
-        switch ((unsigned char)childState & 7)
-        {
-        case 1:
-        case 3:
-            mCount = (unsigned char)((childState >> 24) + 1);
-            return;
-        case 0:
-        case 2:
+        if (childMode == 1 || childMode == 3)
+            mCount = childCount + 1;
+        else if (childMode == 0 || childMode == 2)
             mCount = 2;
-            return;
-        }
         return;
     case 4:
-        mCount = (unsigned char)(childState >> 24);
-        mFlags = (unsigned char)((childState & 1) | 2);
+        mCount = childCount;
+        mFlags = (childState & 1) | 2;
         mIndex = (unsigned char)childIdx;
         return;
     default:
@@ -662,15 +424,13 @@ void GoalState::MergeChild(unsigned childState, unsigned childIdx)
 }
 
 // @ 0x009e68f0
-void IkBonePair::Construct(IkBone* aim, IkBone* target, float weight, unsigned mode)
+void IkBonePair::Construct(Body* aim, Body* target, float weight, unsigned mode)
 {
     mTarget = target;
     mAim = aim;
     mWeight = weight;
-    IkBone* const subA = (IkBone*)((char*)aim + 0x1b0);
-    IkBone* const subB = (IkBone*)((char*)target + 0x1b0);
-    mTargetSub = subB;
-    mAimSub = subA;
+    mTargetSub = &target->pos;
+    mAimSub = &aim->pos;
     mPosA[2] = 0.0f; mPosA[1] = 0.0f; mPosA[0] = 0.0f;
     mPosB[2] = 0.0f; mPosB[1] = 0.0f; mPosB[0] = 0.0f;
     mPosC[2] = 0.0f; mPosC[1] = 0.0f; mPosC[0] = 0.0f;
@@ -681,23 +441,21 @@ void IkBonePair::Construct(IkBone* aim, IkBone* target, float weight, unsigned m
     mPosH[2] = 0.0f; mPosH[1] = 0.0f; mPosH[0] = 0.0f;
     mPosI[2] = 0.0f; mPosI[1] = 0.0f; mPosI[0] = 0.0f;
 
-    // The two bone radii are cached twice: once as raw lengths in the +0x8c/+0x90 pair and
-    // once as the +0x14/+0x18 pair taken from that cache.
-    mCachedALength = aim->mBoneRadius;
-    mCachedBLength = target->mBoneRadius;
+    mCachedALength = aim->boneRadius;
+    mCachedBLength = target->boneRadius;
     mMode = mode;
-    mBoneALength = aim->mBoneRadius;
+    mBoneALength = aim->boneRadius;
     mCC = 0;
-    mBoneBLength = target->mBoneRadius;
+    mBoneBLength = target->boneRadius;
     mD0 = 0;
     mD4 = 0;
     m108 = 0;
-    aim->mDirty = 1;
-    target->mDirty = 1;
+    aim->active = 1;
+    target->active = 1;
 }
 
 // @ 0x009e6a20
-void IkBonePair::ConstructEx(IkBone* aim, IkBone* aimSub, float aLen, IkBone* target, IkBone* targetSub, float bLen, float weight, unsigned mode)
+void IkBonePair::ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* target, Vec3* targetSub, float bLen, float weight, unsigned mode)
 {
     mAim = aim;
     mTarget = target;
@@ -723,8 +481,8 @@ void IkBonePair::ConstructEx(IkBone* aim, IkBone* aimSub, float aLen, IkBone* ta
     mCachedBLength = bLen;
     mBoneALength = mCachedALength;
     mBoneBLength = mCachedBLength;
-    aim->mDirty = 1;
-    target->mDirty = 1;
+    aim->active = 1;
+    target->active = 1;
 }
 
 // @ 0x009e6b40
@@ -771,44 +529,41 @@ void IkCreatureClear(IkCreature* obj)
 }
 
 // @ 0x009e6cf0
-void IkTiltMatrix::BuildOuterProduct(const float* v, float a, float b)
+void Mat3::BuildOuterProduct(const float* v, float a, float b)
 {
-    float fVar1 = v[1];
-    float fVar2 = v[2];
-    float fVar3 = v[0];
+    float vy = v[1];
+    float vz = v[2];
+    float vx = v[0];
 
-    el[0] = (HK_REAL_ONE - fVar3 * fVar3) * a + fVar3 * fVar3;
-    float fVar4 = (HK_REAL_ONE - a) * fVar2;
-    float fVar6 = ((HK_REAL_ONE - a) * fVar1) * fVar3;
-    el[1] = fVar6 - fVar2 * b;
-    float fVar5 = fVar4 * fVar3;
-    el[2] = fVar1 * b + fVar5;
-    el[3] = fVar2 * b + fVar6;
-    fVar4 = fVar4 * fVar1;
-    el[7] = fVar3 * b + fVar4;
-    el[4] = (HK_REAL_ONE - fVar1 * fVar1) * a + fVar1 * fVar1;
-    el[5] = fVar4 - fVar3 * b;
-    el[6] = fVar5 - fVar1 * b;
-    el[8] = (HK_REAL_ONE - fVar2 * fVar2) * a + fVar2 * fVar2;
+    m[0] = (HK_REAL_ONE - vx * vx) * a + vx * vx;
+    float oneMinusA_z = (HK_REAL_ONE - a) * vz;
+    float oneMinusA_xy = ((HK_REAL_ONE - a) * vy) * vx;
+    m[1] = oneMinusA_xy - vz * b;
+    float oneMinusA_xz = oneMinusA_z * vx;
+    m[2] = vy * b + oneMinusA_xz;
+    m[3] = vz * b + oneMinusA_xy;
+    float oneMinusA_yz = oneMinusA_z * vy;
+    m[7] = vx * b + oneMinusA_yz;
+    m[4] = (HK_REAL_ONE - vy * vy) * a + vy * vy;
+    m[5] = oneMinusA_yz - vx * b;
+    m[6] = oneMinusA_xz - vy * b;
+    m[8] = (HK_REAL_ONE - vz * vz) * a + vz * vz;
 }
 
 // @ 0x009ec360
-void __cdecl ApplyConstraintRotation(Bone* bone, const Quat* target, const Vec3* tangent, const Vec3* up)
+void __cdecl ApplyConstraintRotation(Body* bone, const Quat* target, const Vec3* tangent, const Vec3* up)
 {
     float limit = bone->turnLimit;
     Quat* cur = &bone->quat;
     if (!(limit > 0.0f)) {
-        cur->x = target->x;
-        cur->y = target->y;
-        cur->z = target->z;
-        cur->w = target->w;
+        *cur = *target;
         return;
     }
 
     // where the tangent points now (a) and where it should point (b)
     Vec3 a, b, c;
-    FUN_0099c1a0(&a, cur, tangent);
-    FUN_0099c1a0(&b, target, tangent);
+    QuaternionVectorTransform(&a, cur, tangent);
+    QuaternionVectorTransform(&b, target, tangent);
 
     // axis between them (b x a), its squared length, and the step limit shrunk for tiny angles
     float cy = b.z * a.x - a.z * b.x;
@@ -820,10 +575,7 @@ void __cdecl ApplyConstraintRotation(Bone* bone, const Quat* target, const Vec3*
         step = (len2 * limit) * 999.99994f;
 
     if (step <= 1e-05f) {
-        cur->x = target->x;
-        cur->y = target->y;
-        cur->z = target->z;
-        cur->w = target->w;
+        *cur = *target;
         return;
     }
 
@@ -839,12 +591,8 @@ void __cdecl ApplyConstraintRotation(Bone* bone, const Quat* target, const Vec3*
     float ux = len * (cx * inv);
     float uz = (cz * inv) * len;
     float uy = (cy * inv) * len;
-    float n = (float)sqrt((uy * uy + (uz * uz + ux * ux)) + w * w);
-    Quat r;
-    r.x = ux;
-    r.y = uy;
-    r.z = uz;
-    r.w = w;
+    float n = sqrtf((uy * uy + (uz * uz + ux * ux)) + w * w);
+    Quat r = { ux, uy, uz, w };
     if (n != 0.0f) {
         float k = 1.0f / n;
         r.w = k * w;
@@ -861,10 +609,10 @@ void __cdecl ApplyConstraintRotation(Bone* bone, const Quat* target, const Vec3*
     t2.z = ((tw * r.z - tx * r.y) + tz * r.w) + ty * r.x;
     t2.w = ((tw * r.w - tx * r.x) - ty * r.y) - tz * r.z;
 
-    FUN_0099c1a0(&b, cur, up);
-    FUN_0099c1a0(&c, (const Quat*)&t2, up);
+    QuaternionVectorTransform(&b, cur, up);
+    QuaternionVectorTransform(&c, &t2, up);
     float d = c.y * b.y + (c.z * b.z + c.x * b.x);
-    float s = FUN_009b01e0(-0.7660444f, -0.17364818f, d);
+    float s = Smoothstep(-0.7660444f, -0.17364818f, d);
     if (s > 0.0f) {
         step = s * step;
         float qx = r.x * step;
@@ -889,10 +637,10 @@ void __cdecl ApplyConstraintRotation(Bone* bone, const Quat* target, const Vec3*
         q2.z = ((qz * tw - tx * qy) + qx * ty) + qw * tz;
         q2.w = ((qw * tw - tx * qx) - qy * ty) - qz * tz;
         Quat q3 = q2;
-        FUN_0099c1a0(&c, &q2, tangent);
+        QuaternionVectorTransform(&c, &q2, tangent);
         float half = ((float)angle * step) * 0.5f;
-        float sn = (float)sin((double)half);
-        float cs = (float)cos((double)half);
+        float sn = sinf(half);
+        float cs = cosf(half);
         c.x = c.x * sn;
         c.y = c.y * sn;
         c.z = c.z * sn;
@@ -902,33 +650,30 @@ void __cdecl ApplyConstraintRotation(Bone* bone, const Quat* target, const Vec3*
         cur->w = ((cs * q3.w - c.x * q3.x) - c.y * q3.y) - c.z * q3.z;
         return;
     }
-    cur->x = tx;
-    cur->y = target->y;
-    cur->z = target->z;
-    cur->w = target->w;
+    *cur = *target;
 }
 
 // @ 0x009ed370
-void AccumulateReference(IkBody* other, IkBody* self, float* ratio, Vec3* sumGoal, Vec3* sumCur, float* weight)
+void AccumulateReference(Body* other, Body* self, float* ratio, Vec3* sumGoal, Vec3* sumCur, float* weight)
 {
     Vec3 g;
-    g.x = other->goal.x - self->goal.x;
-    g.y = other->goal.y - self->goal.y;
-    g.z = other->goal.z - self->goal.z;
+    g.x = other->particle_goal.x - self->particle_goal.x;
+    g.y = other->particle_goal.y - self->particle_goal.y;
+    g.z = other->particle_goal.z - self->particle_goal.z;
     Vec3 c;
-    if (other->valid == 0) {
-        c.x = other->rest.x - self->rest.x;
-        c.y = other->rest.y - self->rest.y;
-        c.z = other->rest.z - self->rest.z;
+    if (other->particle_valid == 0) {
+        c.x = other->particle_rest.x - self->particle_rest.x;
+        c.y = other->particle_rest.y - self->particle_rest.y;
+        c.z = other->particle_rest.z - self->particle_rest.z;
     } else {
         c.x = other->pos.x - self->pos.x;
         c.y = other->pos.y - self->pos.y;
         c.z = other->pos.z - self->pos.z;
     }
-    float invC = 1.0f / (float)(sqrt(c.x * c.x + (c.y * c.y + c.z * c.z)) + 1e-08);
+    float invC = 1.0f / (sqrtf(c.x * c.x + (c.y * c.y + c.z * c.z)) + 1e-08f);
     float lenG = sqrtf(g.x * g.x + (g.z * g.z + g.y * g.y));
-    float invG = 1.0f / (float)(lenG + 1e-08);
-    float w = (other->def->flags & 4) ? g_ikHeavyWeight : 1.0f;
+    float invG = 1.0f / (lenG + 1e-08f);
+    float w = (other->static_data->flags & 4) ? g_ikHeavyWeight : 1.0f;
     float k = w * invG;
     sumGoal->x += g.x * k;
     sumGoal->y += g.y * k;
@@ -942,17 +687,10 @@ void AccumulateReference(IkBody* other, IkBody* self, float* ratio, Vec3* sumGoa
 }
 
 // @ 0x009ed560
-IkContext* BuildIKContext(IkContext* ctx, IkWorldInfo* world, Quat_s009e_cac0* rootQuat)
+IKContext* BuildIKContext(IKContext* ctx, IKWorldInfo* world, Quat* rootQuat)
 {
-    ctx->world = world;
+    ctx->creature = 0; // world pointer stored in creature slot
     ctx->rootQuat = rootQuat;
-
-    ctx->planeNormal.x = 0.0f;
-    ctx->planeNormal.y = 0.0f;
-    ctx->planeNormal.z = 0.0f;
-    ctx->planePoint.x = 0.0f;
-    ctx->planePoint.y = 0.0f;
-    ctx->planePoint.z = 0.0f;
 
     // Plane normal: the world up direction in the creature's frame.
     ctx->planeNormal = RotateByInverse(world->orientation, world->up);
@@ -971,32 +709,32 @@ IkContext* BuildIKContext(IkContext* ctx, IkWorldInfo* world, Quat_s009e_cac0* r
 }
 
 // @ 0x009eddc0
-void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
+void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
 {
-    Vec3_s009e_ddc0 tmp;
-    Vec3_s009e_ddc0 p0 = ctx->start->pos;
-    Bone_s009e_ddc0* end = ctx->end;
-    Vec3_s009e_ddc0 p1 = end->pos;
+    Vec3 tmp;
+    Vec3 p0 = ctx->start->pos;
+    Body* end = ctx->end;
+    Vec3 p1 = end->pos;
 
     // Start/end frames in world space.
-    Vec3_s009e_ddc0 tan0 = *FUN_0099c1a0_s009e_ddc0(&tmp, &ctx->start->quat, &ctx->startTan);
-    Vec3_s009e_ddc0 up0  = *FUN_0099c1a0_s009e_ddc0(&tmp, &ctx->start->quat, &ctx->startUp);
-    Vec3_s009e_ddc0 vel0, acc0, vel1, acc1;
+    Vec3 tan0 = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startTan);
+    Vec3 up0  = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startUp);
+    Vec3 vel0, acc0, vel1, acc1;
     if (ctx->count >= g_splineMinCount) {
-        vel0 = *FUN_0099c1a0_s009e_ddc0(&tmp, &ctx->start->quat, &ctx->startVel);
-        acc0 = *FUN_0099c1a0_s009e_ddc0(&tmp, &ctx->start->quat, &ctx->startAcc);
+        vel0 = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startVel);
+        acc0 = *QuaternionVectorTransform(&tmp, &ctx->start->quat, &ctx->startAcc);
     }
-    Vec3_s009e_ddc0 tan1 = *FUN_0099c1a0_s009e_ddc0(&tmp, &end->quat, &ctx->endTan);
-    Vec3_s009e_ddc0 up1  = *FUN_0099c1a0_s009e_ddc0(&tmp, &end->quat, &ctx->endUp);
+    Vec3 tan1 = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endTan);
+    Vec3 up1  = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endUp);
     if (ctx->count >= g_splineMinCount) {
-        vel1 = *FUN_0099c1a0_s009e_ddc0(&tmp, &end->quat, &ctx->endVel);
-        acc1 = *FUN_0099c1a0_s009e_ddc0(&tmp, &end->quat, &ctx->endAcc);
+        vel1 = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endVel);
+        acc1 = *QuaternionVectorTransform(&tmp, &end->quat, &ctx->endAcc);
     }
 
-    f32 blend = 1.0f;
+    float blend = 1.0f;
     if ((ctx->flags & 0x800) == 0) {
-        f32 dx = p1.x - p0.x, dy = p1.y - p0.y, dz = p1.z - p0.z;
-        blend = Sqrt(dx * dx + dy * dy + dz * dz) / ctx->length;
+        float dx = p1.x - p0.x, dy = p1.y - p0.y, dz = p1.z - p0.z;
+        blend = sqrtf(dx * dx + dy * dy + dz * dz) / ctx->length;
         if (blend > 0.0f) {
             if (blend > 1.0f)
                 blend = 1.0f;
@@ -1010,8 +748,8 @@ void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
     }
 
     Mat3 basis;
-    Vec3_s009e_ddc0 side;
-    Quat_s009e_ddc0 q0, q1;
+    Vec3 side;
+    Quat q0, q1;
 
     if (ctx->count < g_splineMinCount) {
         // ---------------- linear blend of the two end frames ----------------
@@ -1019,34 +757,34 @@ void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
         side.y = up0.z * tan0.x - tan0.z * up0.x;
         side.z = tan0.y * up0.x - up0.y * tan0.x;
         SetColumns(basis, &up0.x, &tan0.x, &side.x);
-        FUN_009a4f10(&q0, &basis);
+        Matrix33ToQuaternion(&q0, &basis);
 
         side.x = up1.y * tan1.z - up1.z * tan1.y;
         side.y = up1.z * tan1.x - tan1.z * up1.x;
         side.z = tan1.y * up1.x - up1.y * tan1.x;
         SetColumns(basis, &up1.x, &tan1.x, &side.x);
-        FUN_009a4f10(&q1, &basis);
+        Matrix33ToQuaternion(&q1, &basis);
 
         if (((q1.x * q0.x + q1.w * q0.w) + q1.z * q0.z) + q1.y * q0.y < 0.0f) {
             q1.x = -q1.x; q1.y = -q1.y; q1.z = -q1.z; q1.w = -q1.w;
         }
 
-        Bone_s009e_ddc0* b = ctx->start->next;
-        if (b == end->next)
+        Body* b = ctx->start->parent;
+        if (b == end->parent)
             return;
         do {
-            f32 t = b->t;
-            f32 s = 1.0f - t;
-            f32 px = p0.x * s + p1.x * t;
-            f32 pz = p0.z * s + p1.z * t;
-            f32 py = p0.y * s + p1.y * t;
-            f32 x = q0.x * s + q1.x * t;
-            f32 w = q0.w * s + q1.w * t;
-            f32 z = q0.z * s + q1.z * t;
-            f32 y = q0.y * s + q1.y * t;
-            f32 len = Sqrt(y * y + (z * z + (w * w + x * x)));
+            float t = b->t;
+            float s = 1.0f - t;
+            float px = p0.x * s + p1.x * t;
+            float pz = p0.z * s + p1.z * t;
+            float py = p0.y * s + p1.y * t;
+            float x = q0.x * s + q1.x * t;
+            float w = q0.w * s + q1.w * t;
+            float z = q0.z * s + q1.z * t;
+            float y = q0.y * s + q1.y * t;
+            float len = sqrtf(y * y + (z * z + (w * w + x * x)));
             if (len != 0.0f) {
-                f32 inv = 1.0f / len;
+                float inv = 1.0f / len;
                 y *= inv; z *= inv; w *= inv; x = inv * x;
             }
             b->splinePos.x = px;
@@ -1061,79 +799,79 @@ void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
             b->pos.z = ((((z * x - w * y) * 2.0f) * b->offset.x
                          + ((w * x + z * y) * 2.0f) * b->offset.y)
                         + (1.0f - (y * y + x * x) * 2.0f) * b->offset.z) + pz;
-            Quat_s009e_ddc0 q = { x, y, z, w };
+            Quat q = { x, y, z, w };
             QuatMul(b->quat, q, b->localRot);
             UpdatePivotPos(b, so);
             b->dirty = 1;
-            b = b->next;
-        } while (b != ctx->end->next);
+            b = b->parent;
+        } while (b != ctx->end->parent);
         return;
     }
 
     // ---------------- quintic Hermite spline with transported frame ----------------
-    Bone_s009e_ddc0* b = ctx->start->next;
-    if (b != end->next) {
+    Body* b = ctx->start->parent;
+    if (b != end->parent) {
         do {
-            f32 t = b->t;
+            float t = b->t;
             if (ctx->start->noEase == 0 && blend < 1.0f)
-                t = (f32)pow((double)t, (double)blend);
+                t = powf(t, blend);
 
-            f32 t2 = t * t;
-            f32 t3 = t2 * t;
-            f32 t4 = t3 * t;
-            f32 t5 = t4 * t;
-            f32 t4x15 = t4 * 15.0f;
+            float t2 = t * t;
+            float t3 = t2 * t;
+            float t4 = t3 * t;
+            float t5 = t4 * t;
+            float t4x15 = t4 * 15.0f;
 
             // position basis
-            f32 h1 = (t3 * 10.0f - t4x15) + t5 * 6.0f;
-            f32 h0 = ((1.0f - t3 * 10.0f) + t4x15) - t5 * 6.0f;
-            f32 h2 = ((t - t3 * 6.0f) + t4 * 8.0f) - t5 * 3.0f;
-            f32 h3 = (t4 * 7.0f - t3 * 4.0f) - t5 * 3.0f;
-            f32 h4 = (((t2 - t3 * 3.0f) + t4 * 3.0f) - t5) * 0.5f;
-            f32 h5 = ((t3 - t4 * 2.0f) + t5) * 0.5f;
-            Vec3_s009e_ddc0 sp;
+            float h1 = (t3 * 10.0f - t4x15) + t5 * 6.0f;
+            float h0 = ((1.0f - t3 * 10.0f) + t4x15) - t5 * 6.0f;
+            float h2 = ((t - t3 * 6.0f) + t4 * 8.0f) - t5 * 3.0f;
+            float h3 = (t4 * 7.0f - t3 * 4.0f) - t5 * 3.0f;
+            float h4 = (((t2 - t3 * 3.0f) + t4 * 3.0f) - t5) * 0.5f;
+            float h5 = ((t3 - t4 * 2.0f) + t5) * 0.5f;
+            Vec3 sp;
             sp.x = ((((p0.x * h0 + p1.x * h1) + vel0.x * h2) + vel1.x * h3) + acc0.x * h4) + acc1.x * h5;
             sp.y = ((((p0.y * h0 + p1.y * h1) + vel0.y * h2) + vel1.y * h3) + acc0.y * h4) + acc1.y * h5;
             sp.z = ((((p0.z * h0 + p1.z * h1) + vel0.z * h2) + vel1.z * h3) + acc0.z * h4) + acc1.z * h5;
 
             // derivative basis
-            f32 d1 = (t2 * 30.0f - t3 * 60.0f) + t4 * 30.0f;
-            f32 d0 = (t3 * 60.0f - t2 * 30.0f) - t4 * 30.0f;
-            f32 d2 = ((1.0f - t2 * 18.0f) + t3 * 32.0f) - t4x15;
-            f32 d3 = (t3 * 28.0f - t2 * 12.0f) - t4x15;
-            f32 d5 = ((t2 * 3.0f - t3 * 8.0f) + t4 * 5.0f) * 0.5f;
-            f32 d4 = (((t * 2.0f - t2 * 9.0f) + t3 * 12.0f) - t4 * 5.0f) * 0.5f;
-            Vec3_s009e_ddc0 dv;
+            float d1 = (t2 * 30.0f - t3 * 60.0f) + t4 * 30.0f;
+            float d0 = (t3 * 60.0f - t2 * 30.0f) - t4 * 30.0f;
+            float d2 = ((1.0f - t2 * 18.0f) + t3 * 32.0f) - t4x15;
+            float d3 = (t3 * 28.0f - t2 * 12.0f) - t4x15;
+            float d5 = ((t2 * 3.0f - t3 * 8.0f) + t4 * 5.0f) * 0.5f;
+            float d4 = (((t * 2.0f - t2 * 9.0f) + t3 * 12.0f) - t4 * 5.0f) * 0.5f;
+            Vec3 dv;
             dv.x = ((((p0.x * d0 + p1.x * d1) + vel0.x * d2) + vel1.x * d3) + acc0.x * d4) + acc1.x * d5;
             dv.z = ((((p0.z * d0 + p1.z * d1) + vel0.z * d2) + vel1.z * d3) + acc0.z * d4) + acc1.z * d5;
             dv.y = ((((p0.y * d0 + p1.y * d1) + vel0.y * d2) + vel1.y * d3) + acc0.y * d4) + acc1.y * d5;
 
-            f32 inv = 1.0f / (Sqrt(dv.z * dv.z + (dv.y * dv.y + dv.x * dv.x)) + 1e-08f);
-            Vec3_s009e_ddc0 tan;
+            float inv = 1.0f / (sqrtf(dv.z * dv.z + (dv.y * dv.y + dv.x * dv.x)) + 1e-08f);
+            Vec3 tan;
             tan.x = dv.x * inv;
             tan.z = inv * dv.z;
             tan.y = inv * dv.y;
 
             // rotation taking the previous tangent onto the new one
-            f32 c = (tan.z * tan0.z + tan.y * tan0.y) + tan0.x * tan.x;
-            f32 ax = tan.z * tan0.y - tan.y * tan0.z;
-            f32 ay = tan0.z * tan.x - tan.z * tan0.x;
-            f32 az = tan.y * tan0.x - tan0.y * tan.x;
-            f32 s = Sqrt(ax * ax + (az * az + ay * ay));
+            float c = (tan.z * tan0.z + tan.y * tan0.y) + tan0.x * tan.x;
+            float ax = tan.z * tan0.y - tan.y * tan0.z;
+            float ay = tan0.z * tan.x - tan.z * tan0.x;
+            float az = tan.y * tan0.x - tan0.y * tan.x;
+            float s = sqrtf(ax * ax + (az * az + ay * ay));
             if (s != 0.0f) {
-                f32 r = 1.0f / s;
+                float r = 1.0f / s;
                 ax = r * ax;
                 ay = ay * r;
                 az = az * r;
             }
             Mat3 rot;
             if (s > 0.0f) {
-                f32 omc = 1.0f - c;
-                f32 azomc = az * omc;
-                f32 ayomcax = (ay * omc) * ax;
-                f32 ays = ay * s;
-                f32 ayazomc = ay * azomc;
-                f32 sax = s * ax;
+                float omc = 1.0f - c;
+                float azomc = az * omc;
+                float ayomcax = (ay * omc) * ax;
+                float ays = ay * s;
+                float ayazomc = ay * azomc;
+                float sax = s * ax;
                 rot.m[0] = (1.0f - ax * ax) * c + ax * ax;
                 rot.m[1] = ayomcax - az * s;
                 rot.m[2] = ays + azomc * ax;
@@ -1149,27 +887,26 @@ void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
                 rot.m[6] = 0.0f; rot.m[7] = 0.0f; rot.m[8] = 1.0f;
             } else {
                 // antiparallel: half turn about any axis perpendicular to tan0
-                Vec3_s009e_ddc0 axis, other;
-                axis.x = 0.0f; axis.y = 0.0f; axis.z = 0.0f;
-                FUN_009a4a70(&tan0, &axis, &other);
-                f32 x = axis.x, y = axis.y, z = axis.z;
-                f32 xy2 = (y * x) * 2.0f;
-                f32 y0 = y * 0.0f;
-                f32 zx2 = (z * x) * 2.0f;
-                f32 yz2 = (y * z) * 2.0f;
+                Vec3 axis = { 0.0f, 0.0f, 0.0f };
+                Vec3 other;
+                PerpPair(&tan0, &axis, &other);
+                float x = axis.x, y = axis.y, z = axis.z;
+                float xy2 = (y * x) * 2.0f;
+                float zx2 = (z * x) * 2.0f;
+                float yz2 = (y * z) * 2.0f;
                 rot.m[0] = x * x - (1.0f - x * x);
-                rot.m[1] = xy2 - z * 0.0f;
-                rot.m[3] = z * 0.0f + xy2;
+                rot.m[1] = xy2;
+                rot.m[2] = zx2;
+                rot.m[3] = xy2;
                 rot.m[4] = y * y - (1.0f - y * y);
-                rot.m[5] = yz2 - x * 0.0f;
-                rot.m[2] = y0 + zx2;
-                rot.m[7] = x * 0.0f + yz2;
-                rot.m[6] = zx2 - y0;
+                rot.m[5] = yz2;
+                rot.m[6] = zx2;
+                rot.m[7] = yz2;
                 rot.m[8] = z * z - (1.0f - z * z);
             }
 
             tan0 = tan;
-            Vec3_s009e_ddc0 up;
+            Vec3 up;
             up.x = (up0.x * rot.m[0] + rot.m[2] * up0.z) + rot.m[1] * up0.y;
             up.y = (rot.m[3] * up0.x + rot.m[5] * up0.z) + rot.m[4] * up0.y;
             up.z = (rot.m[6] * up0.x + rot.m[8] * up0.z) + rot.m[7] * up0.y;
@@ -1180,21 +917,21 @@ void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
             side.y = up.z * tan.x - tan.z * up.x;
             side.z = tan.y * up.x - up.y * tan.x;
             SetColumns(basis, &up.x, &tan.x, &side.x);
-            FUN_009a4f10(&q1, &basis);
+            Matrix33ToQuaternion(&q1, &basis);
 
-            f32 ox = b->offset.x, oy = b->offset.y, oz = b->offset.z;
+            float ox = b->offset.x, oy = b->offset.y, oz = b->offset.z;
             b->pos.x = sp.x + ((oy * basis.m[1] + oz * basis.m[2]) + ox * basis.m[0]);
             b->pos.y = ((ox * basis.m[3] + oy * basis.m[4]) + oz * basis.m[5]) + sp.y;
             b->pos.z = ((ox * basis.m[6] + oy * basis.m[7]) + oz * basis.m[8]) + sp.z;
             QuatMul(b->quat, q1, b->localRot);
             UpdatePivotPos(b, so);
             b->dirty = 1;
-            b = b->next;
-        } while (b != ctx->end->next);
+            b = b->parent;
+        } while (b != ctx->end->parent);
     }
 
     // ---------------- spread the remaining twist over the chain ----------------
-    Vec3_s009e_ddc0 axis;
+    Vec3 axis;
     axis.y = up0.z * up1.x - up1.z * up0.x;
     axis.x = up1.z * up0.y - up1.y * up0.z;
     axis.z = up1.y * up0.x - up0.y * up1.x;
@@ -1203,18 +940,18 @@ void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
         step.m[1] = 0.0f; step.m[2] = 0.0f; step.m[3] = 0.0f;
         step.m[5] = 0.0f; step.m[6] = 0.0f; step.m[7] = 0.0f;
         step.m[8] = 1.0f; step.m[4] = 1.0f; step.m[0] = 1.0f;
-        f32 y = axis.y * tan1.y + axis.z * tan1.z + tan1.x * axis.x;
-        f32 x = up1.x * up0.x + (up1.y * up0.y + up1.z * up0.z);
-        step.RotateY((f32)(atan2(y, x) / ctx->count));
+        float y = axis.y * tan1.y + axis.z * tan1.z + tan1.x * axis.x;
+        float x = up1.x * up0.x + (up1.y * up0.y + up1.z * up0.z);
+        step.RotateY(atan2f(y, x) / ctx->count);
         Mat3 accum = step;
 
-        Bone_s009e_ddc0* n = ctx->start->next;
-        if (n == ctx->end->next)
+        Body* n = ctx->start->parent;
+        if (n == ctx->end->parent)
             return;
         do {
             Mat3 local, conj, rq, rt, rm;
             QuatToMat3(local, n->localRot.x, n->localRot.y, n->localRot.z, n->localRot.w);
-            FUN_009e5c30(&conj, &local, &accum);
+            Matrix33Conjugate(&conj, &local, &accum);
 
             QuatToMat3(rq, n->quat.x, n->quat.y, n->quat.z, n->quat.w);
             // rt = rq * conj
@@ -1238,10 +975,10 @@ void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
             rm.m[7] = (rt.m[8] * rq.m[5] + rt.m[7] * rq.m[4]) + rq.m[3] * rt.m[6];
             rm.m[8] = (rt.m[8] * rq.m[8] + rt.m[7] * rq.m[7]) + rq.m[6] * rt.m[6];
 
-            f32 dx = n->pos.x - n->splinePos.x;
-            f32 dz = n->pos.z - n->splinePos.z;
-            f32 dy = n->pos.y - n->splinePos.y;
-            f32 yz = dz * rm.m[5] + dy * rm.m[4];
+            float dx = n->pos.x - n->splinePos.x;
+            float dz = n->pos.z - n->splinePos.z;
+            float dy = n->pos.y - n->splinePos.y;
+            float yz = dz * rm.m[5] + dy * rm.m[4];
             n->pos.y = n->splinePos.y + (yz + rm.m[3] * dx);
             n->pos.x = ((dx * rm.m[0] + dz * rm.m[2]) + dy * rm.m[1]) + n->splinePos.x;
             n->pos.z = n->splinePos.z + ((dz * rm.m[8] + dy * rm.m[7]) + rm.m[6] * dx);
@@ -1253,7 +990,7 @@ void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
             n->pivotPos.y = n->splinePos.y + ((dz * rm.m[5] + dy * rm.m[4]) + rm.m[3] * dx);
             n->pivotPos.z = n->splinePos.z + ((dz * rm.m[8] + dy * rm.m[7]) + rm.m[6] * dx);
 
-            n->quat = *FUN_009a4f10(&q1, &rt);
+            n->quat = *Matrix33ToQuaternion(&q1, &rt);
 
             // accum = accum * step
             Mat3 next;
@@ -1266,23 +1003,19 @@ void __stdcall FUN_009eddc0(ScaleOwner* so, SplineCtx* ctx)
             next.m[6] = (accum.m[8] * step.m[6] + accum.m[7] * step.m[3]) + accum.m[6] * step.m[0];
             next.m[7] = (accum.m[8] * step.m[7] + accum.m[7] * step.m[4]) + accum.m[6] * step.m[1];
             next.m[8] = (accum.m[8] * step.m[8] + accum.m[7] * step.m[5]) + accum.m[6] * step.m[2];
-            n = n->next;
+            n = n->parent;
             accum = next;
-        } while (n != ctx->end->next);
+        } while (n != ctx->end->parent);
     }
 }
 
 // @ 0x009f09a0
-void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
+void __stdcall IKRigidFollow(IKContext* ctx, Body* self)
 {
-    Vec3_s009f_09a0  sumGoal;                // a
-    float weight;
-    float ratio;
-    Vec3_s009f_09a0  sumCur;                 // b
-    sumGoal.x = 0.0f; sumGoal.y = 0.0f; sumGoal.z = 0.0f;
-    sumCur.x = 0.0f;  sumCur.y = 0.0f;  sumCur.z = 0.0f;
-    ratio = 0.0f;
-    weight = 0.0f;
+    Vec3  sumGoal = { 0.0f, 0.0f, 0.0f };
+    Vec3  sumCur  = { 0.0f, 0.0f, 0.0f };
+    float ratio   = 0.0f;
+    float weight  = 0.0f;
 
     switch (self->goal_mode & 7) {
     case 0:
@@ -1325,7 +1058,7 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
 
     // R: rotation taking sumCur onto sumGoal
     float c = (sumCur.x * sumGoal.x + sumCur.z * sumGoal.z) + sumCur.y * sumGoal.y;
-    Vec3_s009f_09a0 axis;
+    Vec3 axis;
     axis.x = sumCur.y * sumGoal.z - sumCur.z * sumGoal.y;
     axis.y = sumCur.z * sumGoal.x - sumGoal.z * sumCur.x;
     axis.z = sumGoal.y * sumCur.x - sumCur.y * sumGoal.x;
@@ -1336,7 +1069,7 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
         axis.y = inv * axis.y;
         axis.z = inv * axis.z;
     }
-    Mat3_s009f_09a0 R;
+    Mat3 R;
     if (s > 0.0f) {
         float x = axis.x, y = axis.y, z = axis.z;
         float yy = y * y;
@@ -1364,8 +1097,8 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
         R.m[3] = 0.0f; R.m[4] = 1.0f; R.m[5] = 0.0f;
         R.m[6] = 0.0f; R.m[7] = 0.0f; R.m[8] = 1.0f;
     } else {
-        Vec3_s009f_09a0 perp, other;
-        perp.x = 0.0f; perp.y = 0.0f; perp.z = 0.0f;
+        Vec3 perp = { 0.0f, 0.0f, 0.0f };
+        Vec3 other;
         PerpPair(&sumCur, &perp, &other);
         R.SetAxisCosSin(perp, -1.0f, 0.0f);
     }
@@ -1377,14 +1110,14 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
     v[0] = sumGoal.x * k;
     v[1] = sumGoal.y * k;
     v[2] = sumGoal.z * k;
-    Mat3_s009f_09a0 O;
+    Mat3 O;
     for (uint32_t i = 0; i < 3; ++i) {
         float vi = v[i];
         O.m[i * 3 + 0] = vi * sumGoal.x;
         O.m[i * 3 + 1] = vi * sumGoal.y;
         O.m[i * 3 + 2] = vi * sumGoal.z;
     }
-    Mat3_s009f_09a0 S;
+    Mat3 S;
     {
         float* r = S.m;
         int n = 3;
@@ -1394,13 +1127,13 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
         } while (--n != 0);
     }
     S.m[0] = t; S.m[4] = t; S.m[8] = t;
-    Mat3_s009f_09a0 C;
+    Mat3 C;
     for (int i = 0; i < 3; ++i) {
         C.m[i]     = S.m[i] + O.m[i];
         C.m[3 + i] = O.m[3 + i] + S.m[3 + i];
         C.m[6 + i] = O.m[6 + i] + S.m[6 + i];
     }
-    Mat3_s009f_09a0 M;
+    Mat3 M;
     M.m[0] = (C.m[2] * R.m[6] + C.m[1] * R.m[3]) + C.m[0] * R.m[0];
     M.m[1] = (R.m[1] * C.m[0] + C.m[2] * R.m[7]) + C.m[1] * R.m[4];
     M.m[2] = (R.m[2] * C.m[0] + C.m[2] * R.m[8]) + C.m[1] * R.m[5];
@@ -1417,8 +1150,8 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
         Body* o = &ctx->creature->bodies[start + i];
         uint32_t mode = o->goal_mode & 7;
         if (mode == 0) {
-            if ((uint8_t)(self->goal_mode & 7) == 2) {
-                o->particle = o->particle_goal;
+            if ((self->goal_mode & 7) == 2) {
+                o->pos = o->particle_goal;
                 o->particle_valid = 1;
                 continue;
             }
@@ -1426,15 +1159,15 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
             continue;
         }
 
-        Vec3_s009f_09a0 d;
+        Vec3 d;
         if (o->particle_valid == 0) {
             d.x = o->particle_rest.x - self->particle_rest.x;
             d.y = o->particle_rest.y - self->particle_rest.y;
             d.z = o->particle_rest.z - self->particle_rest.z;
         } else {
-            d.x = o->particle.x - self->particle.x;
-            d.y = o->particle.y - self->particle.y;
-            d.z = o->particle.z - self->particle.z;
+            d.x = o->pos.x - self->pos.x;
+            d.y = o->pos.y - self->pos.y;
+            d.z = o->pos.z - self->pos.z;
         }
 
         float px, py, pz;
@@ -1443,9 +1176,9 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
             float ry = (R.m[3] * d.x + d.z * R.m[5]) + d.y * R.m[4];
             float rz = (R.m[6] * d.x + d.z * R.m[8]) + d.y * R.m[7];
             if (ratio <= 1.0f) {
-                o->particle.x = rx + self->particle_goal.x;
-                o->particle.y = self->particle_goal.y + ry;
-                o->particle.z = self->particle_goal.z + rz;
+                o->pos.x = rx + self->particle_goal.x;
+                o->pos.y = self->particle_goal.y + ry;
+                o->pos.z = self->particle_goal.z + rz;
                 o->particle_valid = 1;
                 continue;
             }
@@ -1458,9 +1191,9 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
             float rx = (d.x * M.m[0] + d.z * M.m[2]) + d.y * M.m[1];
             float ry = (M.m[3] * d.x + d.z * M.m[5]) + d.y * M.m[4];
             float rz = (M.m[6] * d.x + d.z * M.m[8]) + d.y * M.m[7];
-            o->particle.x = rx + self->particle_goal.x;
-            o->particle.y = self->particle_goal.y + ry;
-            o->particle.z = self->particle_goal.z + rz;
+            o->pos.x = rx + self->particle_goal.x;
+            o->pos.y = self->particle_goal.y + ry;
+            o->pos.z = self->particle_goal.z + rz;
             if (o->push_out == 0 || !(ratio < 1.0f)) {
                 o->particle_valid = 1;
                 continue;
@@ -1471,32 +1204,32 @@ void __stdcall IKRigidFollow(IKCtx* ctx, Body* self)
             rz = rz - sumGoal.z * proj;
             float inv = 1.0f / (sqrtf(rx * rx + ry * ry + rz * rz) + 1e-08f);
             float rad = o->radius;
-            Vec3_s009f_09a0 push;
+            Vec3 push;
             push.x = (rx * inv) * rad;
             push.y = (ry * inv) * rad;
             push.z = (rz * inv) * rad;
-            float w = FUN_009b01e0(0.0f, g_ikPushRange, 1.0f - ratio);
-            px = push.x * w + o->particle.x;
-            py = push.y * w + o->particle.y;
-            pz = push.z * w + o->particle.z;
+            float w = Smoothstep(0.0f, g_ikPushRange, 1.0f - ratio);
+            px = push.x * w + o->pos.x;
+            py = push.y * w + o->pos.y;
+            pz = push.z * w + o->pos.z;
         }
-        o->particle.z = pz;
-        o->particle.y = py;
-        o->particle.x = px;
+        o->pos.z = pz;
+        o->pos.y = py;
+        o->pos.x = px;
         o->particle_valid = 1;
     }
 }
 
 // @ 0x009f16a0
-void IKCtx_s009f_16a0::FollowBodyRig(Body_s009f_16a0* node)
+void IKContext::FollowBodyRig(Body* node)
 {
-    uint32 count = node->static_data->num_children;
+    uint32_t count = node->static_data->num_children;
     if (count == 0)
         return;
-    uint32 start = node->static_data->first_child_bidx;
-    Body_s009f_16a0* bodies = creature->bodies;
-    for (uint32 i = 0; i < count; ++i) {
-        Body_s009f_16a0* body = &bodies[start + i];
+    uint32_t start = node->static_data->first_child_bidx;
+    Body* bodies = creature->bodies;
+    for (uint32_t i = 0; i < count; ++i) {
+        Body* body = &bodies[start + i];
         if ((body->goal_mode & 7) == 4)
             continue;
         if ((node->goal_mode & 7) == 1)
@@ -1507,25 +1240,25 @@ void IKCtx_s009f_16a0::FollowBodyRig(Body_s009f_16a0* node)
 }
 
 // @ 0x009f1730
-void IKCtx_s009f_16a0::ComputeBodyParticles(Body_s009f_16a0* node)
+void IKContext::ComputeBodyParticles(Body* node)
 {
-    uint32 count = node->static_data->num_children;
+    uint32_t count = node->static_data->num_children;
     if (count == 0)
         return;
-    uint32 start = node->static_data->first_child_bidx;
-    Body_s009f_16a0* bodies = creature->bodies;
+    uint32_t start = node->static_data->first_child_bidx;
+    Body* bodies = creature->bodies;
     float scale = creature->scale;
-    for (uint32 i = 0; i < count; ++i) {
-        Body_s009f_16a0* body = &bodies[start + i];
+    for (uint32_t i = 0; i < count; ++i) {
+        Body* body = &bodies[start + i];
         if ((body->goal_mode & 7) == 4)
             continue;
-        BodyStatic_s009f_16a0* sd = body->static_data;
+        BodyStatic* sd = body->static_data;
         if (sd->flags & 8) {
             ComputeBodyParticles(body);
             continue;
         }
 
-        float qx = node->qx, qy = node->qy, qz = node->qz, qw = node->qw;
+        float qx = node->quat.x, qy = node->quat.y, qz = node->quat.z, qw = node->quat.w;
         float axs = sd->local_pos.x * scale;
         float ays = sd->local_pos.y * scale;
         float azs = sd->local_pos.z * scale;
@@ -1549,9 +1282,9 @@ void IKCtx_s009f_16a0::ComputeBodyParticles(Body_s009f_16a0* node)
         body->particle_goal.x = px;
         body->particle_goal.y = py;
         body->particle_goal.z = pz;
-        body->particle.x = px;
-        body->particle.y = py;
-        body->particle.z = pz;
+        body->pos.x = px;
+        body->pos.y = py;
+        body->pos.z = pz;
 
         IKRigidFollow(this, body);
         FollowBodyRig(body);
@@ -1559,26 +1292,26 @@ void IKCtx_s009f_16a0::ComputeBodyParticles(Body_s009f_16a0* node)
 }
 
 // @ 0x009f1990
-void __thiscall IKContext::Update(IKParticle* p)
+void __thiscall IKContext::Update(Body* p)
 {
-    float t4c, t30, t34, t38;
-    Vec3_s009f_1990 v1;
+    float curLen, slideX, slideY, slideZ;
+    Vec3 v1;
 
-    if ((p->state & 7) == 4)
+    if ((p->goal_mode & 7) == 4)
         return;
 
-    uint32_t flagsBit = (p->body->flags >> 3) & 1;
-    IKParticle* parent = p->parent;
+    uint32_t flagsBit = (p->static_data->flags >> 3) & 1;
+    Body* parent = p->parent;
 
     if (flagsBit == 0 && p->active != 0) {
         p->prev = p->pos;
 
-        bool near_ = ((p->state & 7) == 0) && ((p->body->flags & 4) != 0);
+        bool near_ = ((p->goal_mode & 7) == 0) && ((p->static_data->flags & 4) != 0);
         float lo = g_leashBase;
-        if (((p->state & 7) == 0) && ((p->body->flags & 2) == 0) && ((parent->body->flags & 2) != 0))
+        if (((p->goal_mode & 7) == 0) && ((p->static_data->flags & 2) == 0) && ((parent->static_data->flags & 2) != 0))
             lo = 0.0f;
         float hi = near_ ? g_leashExtra : g_leashAlt;
-        if (((p->body->flags & 0x80) != 0) || ((parent->body->flags & 0x80) != 0)) {
+        if (((p->static_data->flags & 0x80) != 0) || ((parent->static_data->flags & 0x80) != 0)) {
             lo = 0.0f;
             hi = 0.0f;
         }
@@ -1586,7 +1319,7 @@ void __thiscall IKContext::Update(IKParticle* p)
         // The original squares the x difference unrounded (x87) and the y/z differences
         // after rounding them to float (SSE); dx is double and vy/vz volatile to keep that rounding.
         double dx = (double)p->pos.x - (double)parent->pos.x;
-        Vec3_s009f_1990 c;
+        Vec3 c;
         c.x = (float)dx;
         volatile float vy = p->pos.y - parent->pos.y;
         volatile float vz = p->pos.z - parent->pos.z;
@@ -1594,13 +1327,13 @@ void __thiscall IKContext::Update(IKParticle* p)
         c.z = vz;
         float maxLen = (lo + 1.0f) * p->radius;
         float len = (float)(sqrt(dx * dx + (double)(c.y * c.y) + (double)(c.z * c.z)) + 1e-08f);
-        t4c = len;
+        curLen = len;
         if (len > maxLen) {
             float s = maxLen / len;
             p->pos.x = c.x * s + parent->pos.x;
             p->pos.y = parent->pos.y + c.y * s;
             p->pos.z = parent->pos.z + c.z * s;
-            t4c = maxLen;
+            curLen = maxLen;
         } else {
             float minLen = (1.0f - hi) * p->radius;
             if (len < minLen) {
@@ -1608,41 +1341,41 @@ void __thiscall IKContext::Update(IKParticle* p)
                 p->pos.x = parent->pos.x + c.x * s;
                 p->pos.y = parent->pos.y + c.y * s;
                 p->pos.z = parent->pos.z + c.z * s;
-                t4c = minLen;
+                curLen = minLen;
             }
         }
 
-        if (g_collideFlag != 0 && near_ && world->enabled != 0) {
-            Vec3_s009f_1990 n;
-            float d;
+        if (g_collideFlag != 0 && near_ && creature->enabled != 0) {
+            Vec3 n;
+            float planeD;
             if (p->hasPlane == 0) {
-                n = axis;
-                d = world->scale * p->body->radiusScale + this->d;
+                n = planeNormal;
+                planeD = creature->scale * p->static_data->radiusScale + this->d;
             } else {
                 n = p->planeP;
-                d = (p->planeN.z * n.z + p->planeN.y * n.y) + p->planeN.x * n.x;
+                planeD = (p->planeN.z * n.z + p->planeN.y * n.y) + p->planeN.x * n.x;
             }
-            float sc = world->scale;
-            Vec3_s009f_1990 loc;
-            loc.x = p->body->offset[0] * sc;
-            loc.y = p->body->offset[1] * sc;
-            loc.z = p->body->offset[2] * sc;
-            Vec3_s009f_1990* r = FUN_0099c1a0_s009f_1990(&v1, &p->q, &loc);
-            d = ((r->z * n.z + r->y * n.y) + n.x * r->x) + d;
-            if (((p->pos.z * n.z + p->pos.y * n.y) + n.x * p->pos.x) < d) {
-                Vec3_s009f_1990 a = parent->pos;
+            float sc = creature->scale;
+            Vec3 loc;
+            loc.x = p->static_data->offset.x * sc;
+            loc.y = p->static_data->offset.y * sc;
+            loc.z = p->static_data->offset.z * sc;
+            Vec3* r = QuaternionVectorTransform(&v1, &p->quat, &loc);
+            planeD = ((r->z * n.z + r->y * n.y) + n.x * r->x) + planeD;
+            if (((p->pos.z * n.z + p->pos.y * n.y) + n.x * p->pos.x) < planeD) {
+                Vec3 a = parent->pos;
                 c.x = p->pos.x - a.x;
                 c.y = p->pos.y - a.y;
                 c.z = p->pos.z - a.z;
                 float proj = (c.z * n.z + c.y * n.y) + c.x * n.x;
-                float blend = FUN_009b01e0(t4c * -0.9396926f, t4c * -0.70710677f, proj);
-                Vec3_s009f_1990 sl;
+                float blend = Smoothstep(curLen * -0.9396926f, curLen * -0.70710677f, proj);
+                Vec3 sl;
                 if (blend > 0.0f) {
-                    Vec3_s009f_1990 tmp;
-                    Vec3_s009f_1990* s = FUN_009ed8c0(&v1, &n, &a, &tmp, d);
-                    t38 = s->x;
-                    t34 = s->y;
-                    t30 = s->z;
+                    Vec3 tmp;
+                    Vec3* s = SolvePlaneTarget(&v1, &n, &a, &tmp, planeD);
+                    slideX = s->x;
+                    slideY = s->y;
+                    slideZ = s->z;
                 }
                 float rx = v1.x, ry = v1.y, rz = v1.z;
                 if (blend < 1.0f) {
@@ -1650,7 +1383,7 @@ void __thiscall IKContext::Update(IKParticle* p)
                     if (fabsf(proj) <= 1e-06f)
                         k = 1.0f;
                     else
-                        k = (((d - a.z * n.z) - a.y * n.y) - a.x * n.x) / proj;
+                        k = (((planeD - a.z * n.z) - a.y * n.y) - a.x * n.x) / proj;
                     rx = c.x * k + a.x;
                     rz = c.z * k + a.z;
                     ry = c.y * k + a.y;
@@ -1658,57 +1391,51 @@ void __thiscall IKContext::Update(IKParticle* p)
                         v1.x = c.x * 0.7f;
                         v1.y = c.y * 0.7f;
                         v1.z = c.z * 0.7f;
-                        Vec3_s009f_1990* s = FUN_009ed8c0(&c, &n, &a, &sl, d);
+                        Vec3* s = SolvePlaneTarget(&c, &n, &a, &sl, planeD);
                         rx = s->x;
                         ry = s->y;
                         rz = s->z;
                     }
                 }
-                if (blend != 0.0f) {
-                    if (blend == 1.0f) {
-                        p->pos.x = t38;
-                        p->pos.y = t34;
-                        p->pos.z = t30;
-                        goto children;
+                if (blend == 1.0f) {
+                    p->pos.x = slideX;
+                    p->pos.y = slideY;
+                    p->pos.z = slideZ;
+                } else {
+                    if (blend != 0.0f) {
+                        float ib = 1.0f - blend;
+                        rx = rx * ib + slideX * blend;
+                        ry = ry * ib + slideY * blend;
+                        rz = rz * ib + slideZ * blend;
                     }
-                    float ib = 1.0f - blend;
-                    rx = rx * ib + t38 * blend;
-                    ry = ry * ib + t34 * blend;
-                    rz = rz * ib + t30 * blend;
+                    p->pos.z = rz;
+                    p->pos.y = ry;
+                    p->pos.x = rx;
                 }
-                p->pos.z = rz;
-                p->pos.y = ry;
-                p->pos.x = rx;
             }
         }
     }
 
-children:
     {
-        uint32_t n = p->body->childCount;
-        if (n != 0) {
-            uint32_t i = 0;
-            do {
-                Update((IKParticle*)(world->particles + (p->body->childStart + i) * 700));
-                i++;
-            } while (i < n);
-        }
+        uint32_t n = p->static_data->num_children;
+        for (uint32_t i = 0; i < n; ++i)
+            Update(&creature->bodies[p->static_data->first_child_bidx + i]);
     }
 
     if (flagsBit != 0)
         return;
 
     if (p->active != 0) {
-        if (p->f078 <= 0.0f && (p->state & 7) != 0) {
-            IKParticle* top1 = 0;
-            IKParticle* top2 = 0;
-            if (p->body->childCount != 0) {
-                IKParticle* c = (IKParticle*)(world->particles + p->body->childStart * 700);
-                int cnt = p->body->childCount;
+        if (p->f078 <= 0.0f && (p->goal_mode & 7) != 0) {
+            Body* top1 = 0;
+            Body* top2 = 0;
+            if (p->static_data->num_children != 0) {
+                Body* c = &creature->bodies[p->static_data->first_child_bidx];
+                int cnt = p->static_data->num_children;
                 do {
-                    if ((c->state & 7) != 4) {
-                        IKParticle* a = top1;
-                        IKParticle* b = top2;
+                    if ((c->goal_mode & 7) != 4) {
+                        Body* a = top1;
+                        Body* b = top2;
                         top1 = c;
                         if (a != 0) {
                             float r = c->radius;
@@ -1723,18 +1450,18 @@ children:
                             }
                         }
                     }
-                    c = (IKParticle*)((char*)c + 700);
+                    ++c;
                 } while (--cnt != 0);
             }
 
-            Vec3_s009f_1990 d1, e1, ax;
-            Quat_s009f_1990 qq;
+            Vec3 d1, e1;
+            Quat qq;
             d1.x = top1->pos.x - p->pos.x;
             d1.y = top1->pos.y - p->pos.y;
             d1.z = top1->pos.z - p->pos.z;
-            e1.x = top1->rot.x - p->rot.x;
-            e1.y = top1->rot.y - p->rot.y;
-            e1.z = top1->rot.z - p->rot.z;
+            e1.x = top1->particle_rest.x - p->particle_rest.x;
+            e1.y = top1->particle_rest.y - p->particle_rest.y;
+            e1.z = top1->particle_rest.z - p->particle_rest.z;
             QuaternionFromTwoVectors(&qq, &e1, &d1, 0);
 
             if (top2 != 0) {
@@ -1745,15 +1472,15 @@ children:
                     d1.y = d1.y * len;
                     d1.z = d1.z * len;
                 }
-                Vec3_s009f_1990 g;
+                Vec3 g;
                 g.x = top2->pos.x - p->pos.x;
                 g.y = top2->pos.y - p->pos.y;
                 g.z = top2->pos.z - p->pos.z;
-                e1.x = top2->rot.x - p->rot.x;
-                e1.y = top2->rot.y - p->rot.y;
-                e1.z = top2->rot.z - p->rot.z;
-                Vec3_s009f_1990 h;
-                FUN_0099c1a0_s009f_1990(&h, &qq, &e1);
+                e1.x = top2->particle_rest.x - p->particle_rest.x;
+                e1.y = top2->particle_rest.y - p->particle_rest.y;
+                e1.z = top2->particle_rest.z - p->particle_rest.z;
+                Vec3 h;
+                QuaternionVectorTransform(&h, &qq, &e1);
                 float s1 = ((h.x * g.x + h.z * g.z) + h.y * g.y) -
                            ((h.x * d1.x + h.z * d1.z) + h.y * d1.y) *
                            ((g.x * d1.x + g.z * d1.z) + g.y * d1.y);
@@ -1763,8 +1490,8 @@ children:
                 float m = s2 * s2 + s1 * s1;
                 if (1e-05f < m) {
                     float y = rsqrt_fast(m);
-                    Quat_s009f_1990 q2;
-                    Quat_s009f_1990* r = q2.FromAxisSC(&d1, y * s1, y * s2, 0);
+                    Quat q2;
+                    Quat* r = q2.FromAxisSC(&d1, y * s1, y * s2, 0);
                     float a = qq.w * r->x;
                     float b = qq.y * r->z;
                     float c = qq.z * r->y;
@@ -1778,133 +1505,131 @@ children:
                 }
             }
 
-            Quat_s009f_1990* R = rootQuat;
+            Quat* R = rootQuat;
             float rw = R->w;
-            float f20 = ((qq.w * R->x + qq.x * rw) - qq.z * R->y) + qq.y * R->z;
-            float f22 = ((qq.w * R->y + qq.z * R->x) + qq.y * rw) - qq.x * R->z;
-            float f24 = ((qq.z * rw - qq.y * R->x) + qq.w * R->z) + qq.x * R->y;
-            IKBody* b = p->body;
-            float b0 = b->q[0], b1 = b->q[1], b2 = b->q[2], b3 = b->q[3];
-            float f27 = ((qq.w * R->w - qq.x * R->x) - qq.y * R->y) - qq.z * R->z;
-            p->q.x = ((f27 * b0 + f20 * b3) - f24 * b1) + f22 * b2;
-            p->q.y = ((f27 * b1 + f24 * b0) + f22 * b3) - f20 * b2;
-            p->q.z = ((f24 * b3 - f22 * b0) + f27 * b2) + f20 * b1;
-            p->q.w = ((f27 * b3 - f20 * b0) - f22 * b1) - f24 * b2;
+            float rx = ((qq.w * R->x + qq.x * rw) - qq.z * R->y) + qq.y * R->z;
+            float ry = ((qq.w * R->y + qq.z * R->x) + qq.y * rw) - qq.x * R->z;
+            float rz = ((qq.z * rw - qq.y * R->x) + qq.w * R->z) + qq.x * R->y;
+            BodyStatic* b = p->static_data;
+            float b0 = b->restQ[0], b1 = b->restQ[1], b2 = b->restQ[2], b3 = b->restQ[3];
+            float rqw = ((qq.w * R->w - qq.x * R->x) - qq.y * R->y) - qq.z * R->z;
+            p->quat.x = ((rqw * b0 + rx * b3) - rz * b1) + ry * b2;
+            p->quat.y = ((rqw * b1 + rz * b0) + ry * b3) - rx * b2;
+            p->quat.z = ((rz * b3 - ry * b0) + rqw * b2) + rx * b1;
+            p->quat.w = ((rqw * b3 - rx * b0) - ry * b1) - rz * b2;
         }
 
-        float sc = world->scale;
-        IKBody* b = p->body;
-        float qw = p->q.w;
-        float qy = p->q.y;
-        float o0 = b->offset[0] * sc;
-        float o1 = b->offset[1] * sc;
-        float o2 = b->offset[2] * sc;
-        float qx = p->q.x;
-        float qz = p->q.z;
-        p->pivot.x = p->pos.x -
+        float sc = creature->scale;
+        BodyStatic* b = p->static_data;
+        float qw = p->quat.w;
+        float qy = p->quat.y;
+        float o0 = b->offset.x * sc;
+        float o1 = b->offset.y * sc;
+        float o2 = b->offset.z * sc;
+        float qx = p->quat.x;
+        float qz = p->quat.z;
+        p->pivotPos.x = p->pos.x -
                      ((((qz * qx + qy * qw) * o2 + (qy * qx - qz * qw) * o1) +
                        (-(qz * qz) + -(qy * qy)) * o0) * 2.0f + o0);
-        p->pivot.y = p->pos.y -
+        p->pivotPos.y = p->pos.y -
                      ((((-(qz * qz) + -(qx * qx)) * o1 + (qz * qy - qx * qw) * o2) +
                        (qy * qx + qz * qw) * o0) * 2.0f + o1);
-        p->pivot.z = p->pos.z -
+        p->pivotPos.z = p->pos.z -
                      ((((-(qy * qy) + -(qx * qx)) * o2 + (qz * qy + qx * qw) * o1) +
                        (qz * qx - qy * qw) * o0) * 2.0f + o2);
         p->dirty = 1;
     } else {
-        IKBody* b = p->body;
-        float sc = world->scale;
-        Vec3_s009f_1990 loc;
-        loc.x = b->offset[0] * sc;
-        loc.y = b->offset[1] * sc;
-        loc.z = b->offset[2] * sc;
-        Vec3_s009f_1990* r = FUN_0099c1a0_s009f_1990(&v1, &p->q, &loc);
+        BodyStatic* b = p->static_data;
+        float sc = creature->scale;
+        Vec3 loc;
+        loc.x = b->offset.x * sc;
+        loc.y = b->offset.y * sc;
+        loc.z = b->offset.z * sc;
+        Vec3* r = QuaternionVectorTransform(&v1, &p->quat, &loc);
         float ry = r->y, rz = r->z;
-        p->pivot.x = p->pos.x - r->x;
-        p->pivot.y = p->pos.y - ry;
-        p->pivot.z = p->pos.z - rz;
+        p->pivotPos.x = p->pos.x - r->x;
+        p->pivotPos.y = p->pos.y - ry;
+        p->pivotPos.z = p->pos.z - rz;
         p->dirty = 1;
     }
 }
 
 // @ 0x009f2970
-static void __stdcall WriteParticlesImpl(IKContext_s009f_2970* self, IKBody_s009f_2970** ppBody)
+static void __stdcall WriteParticlesImpl(IKContext* self, BodyStatic** ppBody)
 {
-    // the child count is latched, but the handle itself is re-read every iteration
-    uint32_t const count = (*ppBody)->childCount;
+    uint32_t const count = (*ppBody)->num_children;
     for (uint32_t i = 0; i < count; ++i)
-        self->UpdateBone((IKParticle_s009f_2970*)(self->world->particlesBegin + ((*ppBody)->childStart + i) * 700));
+        self->UpdateBone(&self->creature->bodies[(*ppBody)->first_child_bidx + i]);
 
-    int n = (int)(self->world->splineCtxEnd - self->world->splineCtxBegin);
+    int n = (int)(self->creature->splineCtxEnd - self->creature->splineCtxBegin);
     if (n != 0) {
         int idx = 0;
         do {
-            SplineCtx_s009f_2970* ctx = self->world->splineCtxBegin + idx;   // re-read: the callee may grow the array
-            if (ctx->rescale & 1)
-                FUN_009eddc0(self, ctx);
+            SplineCtx* ctx = self->creature->splineCtxBegin + idx;   // re-read: the callee may grow the array
+            if (ctx->flags & 1)
+                ReconstructSpineSpline((ScaleOwner*)self, ctx);
             ++idx;
         } while (--n != 0);
     }
 }
 
 // @ 0x009f2a00
-void __stdcall IKSolveParticles(IKContext_s009f_2970* ctx, IKParticle_s009f_2970* root)
+void __stdcall IKSolveParticles(IKContext* ctx, Body* root)
 {
-    uint32_t count = root->body->childCount;
+    uint32_t count = root->static_data->num_children;
     for (uint32_t i = 0; i < count; i++)
-        ctx->Update((IKParticle_s009f_2970*)(ctx->world->particlesBegin + (root->body->childStart + i) * 700));
+        ctx->Update(&ctx->creature->bodies[root->static_data->first_child_bidx + i]);
 
-    unsigned int n = (unsigned int)((ctx->world->particlesEnd - ctx->world->particlesBegin) / 700);
+    unsigned int n = (unsigned int)(ctx->creature->bodiesEnd - ctx->creature->bodies);
     if (n <= 1)
         return;
     n -= 1;
-    int off = 700;
+    Body* P = ctx->creature->bodies + 1;
     do {
-        IKParticle_s009f_2970* P = (IKParticle_s009f_2970*)(ctx->world->particlesBegin + off);
-        if ((P->state & 7) == 4) {
-            IKBody_s009f_2970* bone = P->body;
-            IKParticle_s009f_2970* Q = P->parent;
+        if ((P->goal_mode & 7) == 4) {
+            BodyStatic* bone = P->static_data;
+            Body* Q = P->parent;
             int mode = P->solveMode;
             bool compute = true;
             if (mode == 0) {
-                if (g_holdEnabled != 0 && ctx->world->hold != 0) {
+                if (g_holdEnabled != 0 && ctx->creature->hold != 0) {
                     P->holdCount++;
                     compute = false;
                 } else {
-                    float b0 = bone->q[0], b1 = bone->q[1], b2 = bone->q[2], b3 = bone->q[3];
-                    float q0 = Q->q[0], q1 = Q->q[1], q2 = Q->q[2], q3 = Q->q[3];
+                    float b0 = bone->restRelQ[0], b1 = bone->restRelQ[1], b2 = bone->restRelQ[2], b3 = bone->restRelQ[3];
+                    float q0 = Q->quat.x, q1 = Q->quat.y, q2 = Q->quat.z, q3 = Q->quat.w;
                     float r0 = ((q0 * b3 + b0 * q3) - q2 * b1) + q1 * b2;
                     float r1 = ((q1 * b3 + q2 * b0) + b1 * q3) - b2 * q0;
                     float r2 = ((q2 * b3 - q1 * b0) + b1 * q0) + b2 * q3;
                     float r3 = ((b3 * q3 - q0 * b0) - q1 * b1) - b2 * q2;
-                    P->q[3] = r3;
-                    P->q[0] = r0;
-                    P->q[1] = r1;
-                    P->q[2] = r2;
+                    P->quat.w = r3;
+                    P->quat.x = r0;
+                    P->quat.y = r1;
+                    P->quat.z = r2;
                     P->holdCount = 0;
                 }
             } else if (mode == 2) {
-                float b0 = bone->q[0], b1 = bone->q[1], b2 = bone->q[2], b3 = bone->q[3];
-                float q0 = Q->q[0], q1 = Q->q[1], q2 = Q->q[2], q3 = Q->q[3];
+                float b0 = bone->restRelQ[0], b1 = bone->restRelQ[1], b2 = bone->restRelQ[2], b3 = bone->restRelQ[3];
+                float q0 = Q->quat.x, q1 = Q->quat.y, q2 = Q->quat.z, q3 = Q->quat.w;
                 if (g_blend <= 0.0f) {
                     float r0 = ((b0 * q3 + q0 * b3) - b1 * q2) + b2 * q1;
                     float r1 = ((q2 * b0 + b1 * q3) + q1 * b3) - b2 * q0;
                     float r2 = ((q2 * b3 - q1 * b0) + b2 * q3) + b1 * q0;
                     float r3 = ((q3 * b3 - b0 * q0) - q1 * b1) - b2 * q2;
-                    P->q[3] = r3;
-                    P->q[0] = r0;
-                    P->q[1] = r1;
-                    P->q[2] = r2;
+                    P->quat.w = r3;
+                    P->quat.x = r0;
+                    P->quat.y = r1;
+                    P->quat.z = r2;
                 } else {
                     float s = 1.0f - g_blend;
                     float n1 = (((b3 * q1 + q3 * b1) + q2 * b0) - q0 * b2) * s;
                     float n2 = (((q2 * b3 - b0 * q1) + q0 * b1) + q3 * b2) * s;
                     float n3 = (((q3 * b3 - b0 * q0) - q1 * b1) - q2 * b2) * s;
                     float n0 = (((b0 * q3 + q0 * b3) - q2 * b1) + b2 * q1) * s;
-                    float p0 = P->q[0] * g_blend;
-                    float p1 = P->q[1] * g_blend;
-                    float p2 = P->q[2] * g_blend;
-                    float p3 = P->q[3] * g_blend;
+                    float p0 = P->quat.x * g_blend;
+                    float p1 = P->quat.y * g_blend;
+                    float p2 = P->quat.z * g_blend;
+                    float p3 = P->quat.w * g_blend;
                     if (0.0f <= ((p0 * n0 + p3 * n3) + p2 * n2) + p1 * n1) {
                         p2 = p2 + n2;
                         p3 = p3 + n3;
@@ -1924,50 +1649,50 @@ void __stdcall IKSolveParticles(IKContext_s009f_2970* ctx, IKParticle_s009f_2970
                         p2 = p2 * len;
                         p3 = p3 * len;
                     }
-                    P->q[0] = p0;
-                    P->q[1] = p1;
-                    P->q[2] = p2;
-                    P->q[3] = p3;
+                    P->quat.x = p0;
+                    P->quat.y = p1;
+                    P->quat.z = p2;
+                    P->quat.w = p3;
                 }
                 P->holdCount = 0;
             }
             if (compute && P->holdCount == 0) {
-                IKBody_s009f_2970* body = P->body;
-                IKWorld_s009f_2970* w = ctx->world;
-                float dt = w->dt;
-                float q3 = Q->q[3];
-                float q1 = Q->q[1];
-                float vx = body->velocity[0] * dt;
-                float vy = body->velocity[1] * dt;
-                float vz = body->velocity[2] * dt;
-                float q0 = Q->q[0];
-                float q2 = Q->q[2];
-                float px = Q->pivot[0];
-                float py = Q->pivot[1];
-                P->pos[2] = Q->pivot[2] +
+                BodyStatic* body = P->static_data;
+                Creature* w = ctx->creature;
+                float dt = w->scale;
+                float q3 = Q->quat.w;
+                float q1 = Q->quat.y;
+                float vx = body->local_pos.x * dt;
+                float vy = body->local_pos.y * dt;
+                float vz = body->local_pos.z * dt;
+                float q0 = Q->quat.x;
+                float q2 = Q->quat.z;
+                float px = Q->pivotPos.x;
+                float py = Q->pivotPos.y;
+                P->pos.z = Q->pivotPos.z +
                     ((((-(q1 * q1) + -(q0 * q0)) * vz + (q2 * q1 + q0 * q3) * vy) +
                       (q2 * q0 - q1 * q3) * vx) * 2.0f + vz);
-                P->pos[1] = py + ((((-(q2 * q2) + -(q0 * q0)) * vy + (q2 * q1 - q0 * q3) * vz) +
+                P->pos.y = py + ((((-(q2 * q2) + -(q0 * q0)) * vy + (q2 * q1 - q0 * q3) * vz) +
                                    (q1 * q0 + q2 * q3) * vx) * 2.0f + vy);
-                P->pos[0] = ((((q2 * q0 + q1 * q3) * vz + (q1 * q0 - q2 * q3) * vy) +
+                P->pos.x = ((((q2 * q0 + q1 * q3) * vz + (q1 * q0 - q2 * q3) * vy) +
                               (-(q2 * q2) + -(q1 * q1)) * vx) * 2.0f + vx) + px;
 
-                body = P->body;
-                float dt2 = w->dt;
-                float s3 = P->q[3];
-                float s1 = P->q[1];
-                float wx = body->offset[0] * dt2;
-                float wy = body->offset[1] * dt2;
-                float wz = body->offset[2] * dt2;
-                float s0 = P->q[0];
-                float s2 = P->q[2];
-                P->pivot[0] = P->pos[0] -
+                body = P->static_data;
+                float dt2 = w->scale;
+                float s3 = P->quat.w;
+                float s1 = P->quat.y;
+                float wx = body->offset.x * dt2;
+                float wy = body->offset.y * dt2;
+                float wz = body->offset.z * dt2;
+                float s0 = P->quat.x;
+                float s2 = P->quat.z;
+                P->pivotPos.x = P->pos.x -
                     ((((s2 * s0 + s1 * s3) * wz + (s1 * s0 - s2 * s3) * wy) +
                       (-(s2 * s2) + -(s1 * s1)) * wx) * 2.0f + wx);
-                P->pivot[1] = P->pos[1] -
+                P->pivotPos.y = P->pos.y -
                     ((((-(s2 * s2) + -(s0 * s0)) * wy + (s2 * s1 - s0 * s3) * wz) +
                       (s1 * s0 + s2 * s3) * wx) * 2.0f + wy);
-                P->pivot[2] = P->pos[2] -
+                P->pivotPos.z = P->pos.z -
                     ((((-(s1 * s1) + -(s0 * s0)) * wz + (s2 * s1 + s0 * s3) * wy) +
                       (s2 * s0 - s1 * s3) * wx) * 2.0f + wz);
                 P->dirty = 1;
@@ -1975,7 +1700,7 @@ void __stdcall IKSolveParticles(IKContext_s009f_2970* ctx, IKParticle_s009f_2970
         } else {
             P->holdCount = 0;
         }
-        off += 700;
+        ++P;
         n -= 1;
     } while (n != 0);
 }

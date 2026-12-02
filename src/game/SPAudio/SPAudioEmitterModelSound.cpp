@@ -15,541 +15,124 @@ struct cEmitterModelSound {
 };
 // ---- items of slice s00a36d60 end
 
-// ---- items of slice s00a37dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float f_01485720;        // 0x1485720  1.0f
-extern float f_013f11c0;        // 0x13f11c0  1e-6
-extern float f_013eb1bc;        // 0x13eb1bc -1.0f
-extern float f_013ef548;        // 0x13ef548
-extern char  g_014533fc;        // 0x14533fc vtable
-extern char  g_014533b0;        // 0x14533b0 vtable
-extern char  g_014533a8;        // 0x14533a8 vtable
-extern char  g_01453e60;        // 0x1453e60 vtable
-extern char  g_013ef094;        // 0x13ef094 vtable
-typedef unsigned char  u8;
-typedef unsigned int   u32;
-typedef unsigned __int64 u64;
-#define VFN(p, off) ((*(void***)(p))[(off) / 4])
-float __cdecl fabsf(float);                       // CRT fabsf
-void  __cdecl opDelete(void* p) throw();   // 0xf47380 operator delete
-inline void* operator new(unsigned int, void* p) { return p; }  // placement new
-void* __cdecl GetSystemAT();              // 0xa206f0 EA::Audio::GetSystemAT
-namespace EA {
-namespace Audio {
-class ResponseCurve_s00a3_7dd0 { public:
-    ResponseCurve_s00a3_7dd0();                                       // 0xa1aa50
-    bool  InitFromConfiguration(void* cfg, u32 key);       // 0xa1a9d0
-    float GetOutputValue(float x);                         // 0xa1a110
-};
-}
-}
 namespace SP {
 namespace Audio {
-class cEmitterModelSound_s00a3_7dd0 { public:
-    char pad[0x1000];
 
-    bool Init();                    // 0xa37f20
-    bool Shutdown();                // 0xa37fe0
-    bool SetPaused(char b);         // 0xa38030
-    bool Start(u32 a, u32 b);       // 0xa38080  (double dt arg)
-    bool Stop();                    // 0xa381d0
-    void SetFlags(u32 v);           // 0xa38290
-    void SetConfiguration(void* cfg); // 0xa382c0
-    bool SetProperty(int id, float v, u32 a); // 0xa38310
-    bool SetData(u32 a, u32 b, u32 c);        // 0xa383b0
-    void ReadTuningValues();        // 0xa383f0
-    int  ShouldTick();              // 0xa38490
-    void Tick(u32 a, float dt);     // 0xa384d0
-    bool CreateEmitter(u32 key, void* p, void** out); // 0xa38900
-    bool Create(u32 a, u32 b);      // 0xa38a50
-    ~cEmitterModelSound_s00a3_7dd0();          // 0xa38b30
-    cEmitterModelSound_s00a3_7dd0();           // 0xa38c70
-};  // namespace SP::Audio
-}
-}
-// ---- items of slice s00a37dd0 end
+extern float gOneFloat;        // 0x1485720  1.0f
+extern float gEpsilonFloat;    // 0x13f11c0  1e-6f
+extern float gNegOneFloat;     // 0x13eb1bc -1.0f
+extern float gDefaultGain;     // 0x13ef548
 
-// @ 0x00a37b70
-float cEmitterModelSound::ComputeGainAttenuation(void*, void*, void*, void*)
-{
-    return 1.0f;
-}
-
-// @ 0x00a37f20
-namespace SP { namespace Audio {
-bool cEmitterModelSound_s00a3_7dd0::Init()
-{
-    char* self = (char*)this;
-    *(volatile u32*)(self + 0x30) |= 1;
-    ((void(__thiscall*)(void*))VFN(self, 0x44))(self);
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a37fe0
-namespace SP { namespace Audio {
-bool cEmitterModelSound_s00a3_7dd0::Shutdown()
-{
-    char* self = (char*)this;
-    if (!(*(u8*)(self + 0x30) & 1)) return false;
-
-    void* p;
-    if (*(void**)(self + 0xc) != 0) {
-        if ((p = *(void**)(self + 0xc)) != 0) {
-            *(void**)(self + 0xc) = 0;
-            ((void(__thiscall*)(void*))VFN(p, 4))(p);
-        }
-    }
-    if (*(void**)(self + 0x10) != 0) {
-        if ((p = *(void**)(self + 0x10)) != 0) {
-            *(void**)(self + 0x10) = 0;
-            ((void(__thiscall*)(void*))VFN(p, 4))(p);
-        }
-    }
-    *(u32*)(self + 0x30) &= ~1u;
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a38030
-namespace SP { namespace Audio {
-bool cEmitterModelSound_s00a3_7dd0::SetPaused(char b)
-{
-    char* self = (char*)this;
-    if (b != 0) {
-        if (*(char*)(self + 0x1c) != 0) { *(char*)(self + 0x1c) = b; return true; }
-    } else if (*(char*)(self + 0x1c) == 0)
-        goto done;
-    {
-    void* e;
-    if ((e = *(void**)(self + 0xc)) != 0)
-        ((void(__thiscall*)(void*, char))VFN(e, 0x1c))(e, b);
-    if ((e = *(void**)(self + 0x10)) != 0)
-        ((void(__thiscall*)(void*, char))VFN(e, 0x1c))(e, b);
-    }
-done:
-    *(char*)(self + 0x1c) = b;
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a38080
-namespace SP { namespace Audio {
-bool cEmitterModelSound_s00a3_7dd0::Start(u32 a, u32 b)
-{
-    char* self = (char*)this;
-    double dt;
-    *(u64*)&dt = ((u64)b << 32) | a;
-    if (*(u8*)(self + 0x30) & 0x40) {
-        char r = 1;
-        void* e1 = *(void**)(self + 0xc);
-        if (e1) r = ((bool(__thiscall*)(void*, u32, u32))VFN(e1, 0x14))(e1, a, b);
-        void* e2 = *(void**)(self + 0x10);
-        if (e2) {
-            if (((bool(__thiscall*)(void*, u32, u32))VFN(e2, 0x14))(e2, a, b) && r) return true;
-            r = 0;
-        }
-        return r != 0;
-    }
-    *(u32*)(self + 0x30) |= 0x40;
-    char* edi = self - 4;
-    void* at = GetSystemAT();
-    if (at) {
-        ((void(__thiscall*)(void*, void*))VFN(at, 0x70))(at, edi);
-        *(u32*)(edi + 0x34) |= 2;
-    }
-    ((void(__thiscall*)(void*))VFN(edi, 0))(edi);
-    // zero the two emitter lerp states
-    char* e = self;
-    *(float*)(e + 0xde8) = 0.0f;
-    *(float*)(e + 0xde4) = 0.0f;
-    *(float*)(e + 0xdec) = 0.0f;
-    *(float*)(e + 0xdf4) = 0.0f;
-    *(float*)(e + 0xdf0) = 0.0f;
-    *(float*)(e + 0xdf8) = 0.0f;
-    *(float*)(e + 0xe00) = 0.0f;
-    *(float*)(e + 0xdfc) = 0.0f;
-    *(float*)(e + 0xe04) = 0.0f;
-    *(float*)(e + 0xe0c) = 0.0f;
-    *(float*)(e + 0xe08) = 0.0f;
-    *(float*)(e + 0xe10) = 0.0f;
-    float c = f_013ef548;
-    ((void(__thiscall*)(void*, float, float))VFN(edi, 8))(edi, c, c);
-
-    void* e1 = *(void**)(self + 0xc);
-    if (e1 && !((bool(__thiscall*)(void*, u32, u32))VFN(e1, 0x14))(e1, a, b)) return false;
-    void* e2 = *(void**)(self + 0x10);
-    if (e2 && !((bool(__thiscall*)(void*, u32, u32))VFN(e2, 0x14))(e2, a, b)) return false;
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a381d0
-namespace SP { namespace Audio {
-bool cEmitterModelSound_s00a3_7dd0::Stop()
-{
-    char* self = (char*)this;
-    if (!(*(u8*)(self + 0x30) & 0x40)) return false;
-    void* e;
-    if ((e = *(void**)(self + 0xc)) != 0) {
-        ((void(__thiscall*)(void*))VFN(e, 0x18))(e);
-        e = *(void**)(self + 0xc);
-        ((void(__thiscall*)(void*, u32))VFN(e, 0x38))(e, 0);
-    }
-    if ((e = *(void**)(self + 0x10)) != 0) {
-        ((void(__thiscall*)(void*))VFN(e, 0x18))(e);
-        e = *(void**)(self + 0x10);
-        ((void(__thiscall*)(void*, u32))VFN(e, 0x38))(e, 0);
-    }
-    if (*(void**)(self + 0x14) != 0) {
-        void* at = GetSystemAT();
-        ((void(__thiscall*)(void*, u32, void*, u32, u32, u32))VFN(at, 0x128))
-            (at, 0x3a129ee, *(void**)(self + 0x14), 0, 0, 0);
-    }
-    if (*(void**)(self + 0x18) != 0) {
-        void* at = GetSystemAT();
-        ((void(__thiscall*)(void*, u32, void*, u32, u32, u32))VFN(at, 0x128))
-            (at, 0x3a129ee, *(void**)(self + 0x18), 0, 0, 0);
-    }
-    *(u32*)(self + 0x30) &= ~0x40u;
-    char* edi = self - 4;
-    if (*(u8*)(self + 0x30) & 2) {
-        *(u32*)(edi + 0x34) &= ~2u;
-        void* at = GetSystemAT();
-        ((void(__thiscall*)(void*, void*))VFN(at, 0x74))(at, edi);
-    }
-    ((void(__thiscall*)(void*))VFN(edi, 4))(edi);
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a38290
-namespace SP { namespace Audio {
-void cEmitterModelSound_s00a3_7dd0::SetFlags(u32 v)
-{
-    char* self = (char*)this;
-    *(u32*)(self + 0x2c) = v;
-    void* e;
-    if ((e = *(void**)(self + 0xc)) != 0)
-        ((void(__thiscall*)(void*, u32))VFN(e, 0x24))(e, v);
-    if ((e = *(void**)(self + 0x10)) != 0)
-        ((void(__thiscall*)(void*, u32))VFN(e, 0x24))(e, v);
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a382c0
-namespace SP { namespace Audio {
-void cEmitterModelSound_s00a3_7dd0::SetConfiguration(void* cfg)
-{
-    char* self = (char*)this;
-    void* old = *(void**)(self + 0x34);
-    if (cfg != old) {
-        if (cfg) ((void(__thiscall*)(void*))VFN(cfg, 0))(cfg);
-        *(void**)(self + 0x34) = cfg;
-        if (old) ((void(__thiscall*)(void*))VFN(old, 4))(old);
-    }
-    void* e;
-    if ((e = *(void**)(self + 0xc)) != 0)
-        ((void(__thiscall*)(void*, void*))VFN(e, 0x38))(e, cfg);
-    if ((e = *(void**)(self + 0x10)) != 0)
-        ((void(__thiscall*)(void*, void*))VFN(e, 0x38))(e, cfg);
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a38310
-namespace SP { namespace Audio {
-bool cEmitterModelSound_s00a3_7dd0::SetProperty(int id, float v, u32 a)
-{
-    char* self = (char*)this;
-    switch (id) {
-    case 0x25df0108: *(float*)(self + 0x3c) = v; return true;
-    case 0x26341ede: *(float*)(self + 0x38) = v; return true;
-    case 0x71bc3009: *(float*)(self + 0x40) = v; return true;
-    }
-    void* e;
-    if ((e = *(void**)(self + 0xc)) != 0)
-        ((bool(__thiscall*)(void*, int, float, u32))VFN(e, 0x2c))(e, id, v, a);
-    if ((e = *(void**)(self + 0x10)) != 0)
-        ((bool(__thiscall*)(void*, int, float, u32))VFN(e, 0x2c))(e, id, v, a);
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a383b0
-namespace SP { namespace Audio {
-bool cEmitterModelSound_s00a3_7dd0::SetData(u32 a, u32 b, u32 c)
-{
-    char* self = (char*)this;
-    void* e;
-    if ((e = *(void**)(self + 0xc)) != 0)
-        ((bool(__thiscall*)(void*, u32, u32, u32))VFN(e, 0x34))(e, a, b, c);
-    if ((e = *(void**)(self + 0x10)) != 0)
-        ((bool(__thiscall*)(void*, u32, u32, u32))VFN(e, 0x34))(e, a, b, c);
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a383f0
-namespace SP { namespace Audio {
-void cEmitterModelSound_s00a3_7dd0::ReadTuningValues()
-{
-    char* self = (char*)this;
-    void* cfg = *(void**)(self + 0x34);
-    ((EA::Audio::ResponseCurve_s00a3_7dd0*)(self + 0x54))->InitFromConfiguration(cfg, 0x1e344549);
-    cfg = *(void**)(self + 0x34);
-    ((EA::Audio::ResponseCurve_s00a3_7dd0*)(self + 0x3b8))->InitFromConfiguration(cfg, 0x578422ba);
-    cfg = *(void**)(self + 0x34);
-    ((EA::Audio::ResponseCurve_s00a3_7dd0*)(self + 0x71c))->InitFromConfiguration(cfg, 0x1e34454a);
-    cfg = *(void**)(self + 0x34);
-    ((EA::Audio::ResponseCurve_s00a3_7dd0*)(self + 0xa80))->InitFromConfiguration(cfg, 0x578422b9);
-
-    void* c = *(void**)(self + 0x34);
-    ((void(__thiscall*)(void*, u32, void*))VFN(c, 0x30))(c, 0x5b1939b1, self + 0x44);
-    c = *(void**)(self + 0x34);
-    ((void(__thiscall*)(void*, u32, void*))VFN(c, 0x30))(c, 0x2c4f23d4, self + 0x48);
-    c = *(void**)(self + 0x34);
-    ((void(__thiscall*)(void*, u32, void*))VFN(c, 0x30))(c, 0x5b1939b2, self + 0x4c);
-    c = *(void**)(self + 0x34);
-    ((void(__thiscall*)(void*, u32, void*))VFN(c, 0x30))(c, 0x2c4f23d7, self + 0x50);
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a38490
-namespace SP { namespace Audio {
-int cEmitterModelSound_s00a3_7dd0::ShouldTick()
-{
-    char* self = (char*)this;
-    void* e = *(void**)(self + 0xc);
-    if (e != 0) {
-        if (!((char(__thiscall*)(void*))VFN(e, 0x48))(e)) return 0;
-    }
-    e = *(void**)(self + 0x10);
-    if (e != 0) {
-        if (!((char(__thiscall*)(void*))VFN(e, 0x48))(e)) return 0;
-    }
-    return 1;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a384d0
-namespace SP { namespace Audio {
-void cEmitterModelSound_s00a3_7dd0::Tick(u32 a, float dt)
-{
-    char* self = (char*)this;
-    if (*(u8*)(self + 0x20) != 0) return;
-
-    if (*(void**)(self + 0x10) != 0) {
-        float desired = ((EA::Audio::ResponseCurve_s00a3_7dd0*)(self + 0x58))->GetOutputValue(*(float*)(self + 0x3c));
-        float time = *(float*)(self + 0x48);
-        *(float*)(self + 0xde8) = desired;
-        float d = fabsf(desired - *(float*)(self + 0xdec));
-        if (time == 0.0f || d < f_013f11c0) {
-            *(float*)(self + 0xdec) = desired;
-        } else {
-            *(float*)(self + 0xdf0) = d / time;
-        }
-
-        float des2 = ((EA::Audio::ResponseCurve_s00a3_7dd0*)(self + 0x3bc))->GetOutputValue(*(float*)(self + 0x3c));
-        float time2 = *(float*)(self + 0x4c);
-        *(float*)(self + 0xdf4) = des2;
-        float d2 = fabsf(des2 - *(float*)(self + 0xdf8));
-        if (time2 == 0.0f || d2 < f_013f11c0) {
-            *(float*)(self + 0xdf8) = des2;
-        } else {
-            *(float*)(self + 0xdfc) = d2 / time2;
-        }
-
-        {
-            float cur = *(float*)(self + 0xdec);
-            float des = *(float*)(self + 0xde8);
-            if (cur != des) {
-                float delta = des - cur;
-                float sign = (delta < 0.0f) ? f_013eb1bc : f_01485720;
-                float step = *(float*)(self + 0xdf0) * dt;
-                float ad = fabsf(delta);
-                if (ad < step) step = ad;
-                *(float*)(self + 0xdec) = step * sign + cur;
-            }
-        }
-        {
-            float cur = *(float*)(self + 0xdf8);
-            float des = *(float*)(self + 0xdf4);
-            if (cur != des) {
-                float delta = des - cur;
-                float sign = (delta < 0.0f) ? f_013eb1bc : f_01485720;
-                float step = *(float*)(self + 0xdfc) * dt;
-                float ad = fabsf(delta);
-                if (ad < step) step = ad;
-                *(float*)(self + 0xdf8) = step * sign + cur;
-            }
-        }
-        void* e = *(void**)(self + 0x10);
-        float arg1 = *(float*)(self + 0xdf8) * *(float*)(self + 0x44);
-        float arg0 = *(float*)(self + 0xdec) * *(float*)(self + 0x40);
-        ((void(__thiscall*)(void*, u32, float, u32))VFN(e, 0x2c))(e, 0x25df0108, arg0, 1);
-        ((void(__thiscall*)(void*, u32, float, u32))VFN(e, 0x2c))(e, 0x71bc3009, arg1, 1);
-    }
-
-    if (*(void**)(self + 0x14) != 0) {
-        float desired = ((EA::Audio::ResponseCurve_s00a3_7dd0*)(self + 0x720))->GetOutputValue(*(float*)(self + 0x3c));
-        float time = *(float*)(self + 0x50);
-        *(float*)(self + 0xe00) = desired;
-        float d = fabsf(desired - *(float*)(self + 0xe04));
-        if (time == 0.0f || d < f_013f11c0) {
-            *(float*)(self + 0xe04) = desired;
-        } else {
-            *(float*)(self + 0xe08) = d / time;
-        }
-
-        float des2 = ((EA::Audio::ResponseCurve_s00a3_7dd0*)(self + 0xa84))->GetOutputValue(*(float*)(self + 0x3c));
-        float time2 = *(float*)(self + 0x54);
-        *(float*)(self + 0xe0c) = des2;
-        float d2 = fabsf(des2 - *(float*)(self + 0xe10));
-        if (time2 == 0.0f || d2 < f_013f11c0) {
-            *(float*)(self + 0xe10) = des2;
-        } else {
-            *(float*)(self + 0xe14) = d2 / time2;
-        }
-
-        {
-            float cur = *(float*)(self + 0xe04);
-            float des = *(float*)(self + 0xe00);
-            if (cur != des) {
-                float delta = des - cur;
-                float sign = (delta < 0.0f) ? f_013eb1bc : f_01485720;
-                float step = *(float*)(self + 0xe08) * dt;
-                float ad = fabsf(delta);
-                if (ad < step) step = ad;
-                *(float*)(self + 0xe04) = step * sign + cur;
-            }
-        }
-        {
-            float cur = *(float*)(self + 0xe10);
-            float des = *(float*)(self + 0xe0c);
-            if (cur != des) {
-                float delta = des - cur;
-                float sign = (delta < 0.0f) ? f_013eb1bc : f_01485720;
-                float step = *(float*)(self + 0xe14) * dt;
-                float ad = fabsf(delta);
-                if (ad < step) step = ad;
-                *(float*)(self + 0xe10) = step * sign + cur;
-            }
-        }
-        void* e = *(void**)(self + 0x14);
-        float arg1 = *(float*)(self + 0xe10) * *(float*)(self + 0x44);
-        float arg0 = *(float*)(self + 0xe04) * *(float*)(self + 0x40);
-        ((void(__thiscall*)(void*, u32, float, u32))VFN(e, 0x2c))(e, 0x25df0108, arg0, 1);
-        ((void(__thiscall*)(void*, u32, float, u32))VFN(e, 0x2c))(e, 0x71bc3009, arg1, 1);
-    }
-}
-}}  // namespace SP::Audio
-
-struct LocalEmitterRef {
-    void* p;
-    LocalEmitterRef() : p(0) {}
-    ~LocalEmitterRef() { if (p) ((void(__thiscall*)(void*))VFN(p, 4))(p); }
+struct IAudioEmitter {
+    virtual void AddRef() = 0;                                    // +0x00
+    virtual void Release() = 0;                                   // +0x04
+    virtual bool Init() = 0;                                      // +0x08
+    virtual void Slot0C() = 0;                                    // +0x0c
+    virtual bool Bind() = 0;                                      // +0x10
+    virtual bool Start(uint32_t a, uint32_t b) = 0;               // +0x14
+    virtual void Stop() = 0;                                      // +0x18
+    virtual void SetPaused(char b) = 0;                           // +0x1c
+    virtual void Slot20() = 0;                                    // +0x20
+    virtual void SetFlagsOrModel(uint32_t v) = 0;                 // +0x24
+    virtual void SetDescriptor(void** desc) = 0;                  // +0x28
+    virtual bool SetProperty(int id, float v, uint32_t a) = 0;    // +0x2c
+    virtual void Slot30() = 0;                                    // +0x30
+    virtual bool SetData(uint32_t a, uint32_t b, uint32_t c) = 0; // +0x34
+    virtual void SetConfiguration(void* cfg) = 0;                 // +0x38
+    virtual void SetLooping(bool loop) = 0;                       // +0x3c
+    virtual void Slot40() = 0;                                    // +0x40
+    virtual void Slot44() = 0;                                    // +0x44
+    virtual char ShouldTick() = 0;                                // +0x48
 };
 
-// @ 0x00a38900
-namespace SP { namespace Audio {
-bool cEmitterModelSound_s00a3_7dd0::CreateEmitter(u32 key, void* p, void** out)
-{
-    char* self = (char*)this;
-    void* sys;
-    if (!out || !(sys = GetSystemAT())) return false;
+struct IAudioConfig {
+    virtual void AddRef() = 0;                                    // +0x00
+    virtual void Release() = 0;                                   // +0x04
+    virtual void Slot08() = 0;
+    virtual void Slot0C() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1C() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2C() = 0;
+    virtual void GetFloat(uint32_t key, float* out) = 0;          // +0x30
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3C() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual bool GetUInt32(uint32_t key, uint32_t* out) = 0;      // +0x4c
+};
 
-    LocalEmitterRef lref;
-    if (!((bool(__thiscall*)(void*, u32, void**))VFN(sys, 0x180))(sys, 0x1a527db, &lref.p))
-        return false;
-    // fill descriptor {key, 0x1a527db, 0x21407ee}
-    void* desc[3];
-    desc[0] = (void*)key;
-    desc[1] = (void*)0x1a527db;
-    desc[2] = (void*)0x21407ee;
-    ((void(__thiscall*)(void*, void**))VFN(lref.p, 0x28))(lref.p, desc);
-    void* ext = *(void**)(self + 0x38);
-    ((void(__thiscall*)(void*, void*))VFN(lref.p, 0x38))(lref.p, ext);
-    ((void(__thiscall*)(void*, void*))VFN(lref.p, 0x24))(lref.p, p);
-    if (!((bool(__thiscall*)(void*))VFN(lref.p, 8))(lref.p)) return false;
-    if (!((bool(__thiscall*)(void*))VFN(lref.p, 0x10))(lref.p)) return false;
-    ((void(__thiscall*)(void*, bool))VFN(lref.p, 0x3c))(lref.p, (*(u32*)(self + 0x34) & 0x100) == 0x100);
-    ((void(__thiscall*)(void*))VFN(lref.p, 0))(lref.p);
-    *out = lref.p;
-    return true;
-}
-}}  // namespace SP::Audio
-
-// @ 0x00a38a50
-namespace SP { namespace Audio {
-bool cEmitterModelSound_s00a3_7dd0::Create(u32 a, u32 b)
-{
-    char* self = (char*)this;
-    void* cfg = *(void**)(self + 0x34);
-    u32 tmp = 0;
-    if (!((bool(__thiscall*)(void*, u32, u32*))VFN(cfg, 0x4c))(cfg, 0x701ed91e, &tmp))
-        return false;
-    if (tmp == 0) return false;
-
-    void* at = GetSystemAT();
-    void* em;
-    em = ((void*(__thiscall*)(void*))VFN(at, 0xb8))(at);
-    *(void**)(self + 0x14) = em;
-    void* old = *(void**)(self + 0xc);
-    if (old) {
-        *(void**)(self + 0xc) = 0;
-        ((void(__thiscall*)(void*))VFN(old, 4))(old);
+struct IAudioSystem {
+    void* vtbl;
+    template <typename Fn>
+    __forceinline Fn Slot(unsigned offset) const
+    {
+        return reinterpret_cast<Fn>(static_cast<void**>(vtbl)[offset / 4]);
     }
-    if (!CreateEmitter(a, *(void**)(self + 0x14), (void**)(self + 0xc)))
-        return false;
-
-    if (tmp == 2) {
-        at = GetSystemAT();
-        em = ((void*(__thiscall*)(void*))VFN(at, 0xb8))(at);
-        *(void**)(self + 0x18) = em;
-        old = *(void**)(self + 0x10);
-        if (old) {
-            *(void**)(self + 0x10) = 0;
-            ((void(__thiscall*)(void*))VFN(old, 4))(old);
-        }
-        if (!CreateEmitter(a, *(void**)(self + 0x18), (void**)(self + 0x10)))
-            return false;
+    __forceinline void RegisterTickable(void* obj)
+    {
+        Slot<void(__thiscall*)(void*, void*)>(0x70)(this, obj);
     }
-    return true;
-}
-}}  // namespace SP::Audio
+    __forceinline void UnregisterTickable(void* obj)
+    {
+        Slot<void(__thiscall*)(void*, void*)>(0x74)(this, obj);
+    }
+    __forceinline void* CreateModel()
+    {
+        return Slot<void*(__thiscall*)(void*)>(0xb8)(this);
+    }
+    __forceinline void SendMsg(uint32_t id, void* arg, uint32_t a, uint32_t b, uint32_t c)
+    {
+        Slot<void(__thiscall*)(void*, uint32_t, void*, uint32_t, uint32_t, uint32_t)>(0x128)(this, id, arg, a, b, c);
+    }
+    __forceinline bool CreateObject(uint32_t id, IAudioEmitter** out)
+    {
+        typedef bool(__thiscall* Fn)(void*, uint32_t, IAudioEmitter**);
+        return static_cast<Fn*>(vtbl)[0x180 / 4](this, id, out);
+    }
+};
 
-// Constructor/destructor view of cEmitterModelSound: same layout, with the bases and members retail
-// constructs and destroys (interface at +0, vtable base at +4, ref-counted base at +8).
-namespace SP { namespace Audio {
-struct __declspec(novtable) EmIface0 { virtual void e0(); };
-struct EmBase4 { virtual void f0(); };
-struct EmRC { virtual ~EmRC() {} int mRefCount; EmRC() : mRefCount(0) {} };
+IAudioSystem* __cdecl GetSystemAT();  // 0xa206f0 EA::Audio::GetSystemAT
+
+struct __declspec(novtable) EmIface0 {
+    virtual void e0();
+    virtual void Release();
+    virtual void SetGain(float a, float b);
+};
+
+struct EmRC {
+    virtual ~EmRC() {}
+    int mRefCount;
+    EmRC() : mRefCount(0) {}
+};
+
+template <typename T>
 struct EmRef {
-    void* p;
+    T* p;
     EmRef() : p(0) {}
-    ~EmRef() { if (p) ((void(__thiscall*)(void*))VFN(p, 4))(p); }
+    ~EmRef() { if (p) p->Release(); }
     void Reset()
     {
-        void* t = p;
+        T* t = p;
         if (t) {
             p = 0;
-            ((void(__thiscall*)(void*))VFN(t, 4))(t);
+            t->Release();
         }
     }
 };
-struct EmCurve {
-    void* mBegin;
-    char pad04[0xc];
-    void* mPool;
-    char pad14[0x364 - 0x14];
-    EmCurve();    // 0xa1aa50
-    ~EmCurve() { if (mBegin && mBegin != mPool) opDelete(mBegin); }
-};
+
 struct EmTuning {
     float f3c, f40, f44, f48, f4c, f50, f54;
     EmTuning()
     {
         float zero = 0.0f;
-        float one = f_01485720;
+        float one = gOneFloat;
         f3c = zero;
         f40 = one;
         f44 = one;
@@ -559,43 +142,472 @@ struct EmTuning {
         f54 = zero;
     }
 };
+
+struct LerpChannel {
+    float current;
+    float desired;
+    float rate;
+};
+
+void __cdecl opDelete(void* p) throw();  // 0xf47380 operator delete
+
+struct ResponseCurveInline {
+    void*    mBegin;
+    uint32_t mReserved[3];
+    void*    mPool;
+    uint32_t mStorage[(0x364 - 0x14) / 4];
+    ResponseCurveInline()
+    {
+        reinterpret_cast<EA::Audio::ResponseCurve*>(this)->EA::Audio::ResponseCurve::ResponseCurve();
+    }
+    ~ResponseCurveInline()
+    {
+        if (mBegin && mBegin != mPool)
+            opDelete(mBegin);
+    }
+    bool InitFromConfiguration(IAudioConfig* cfg, uint32_t key)
+    {
+        return reinterpret_cast<EA::Audio::ResponseCurve*>(this)->InitFromConfiguration(
+            reinterpret_cast<EA::Audio::IConfiguration*>(cfg), key);
+    }
+    float GetOutputValue(float x) const
+    {
+        return reinterpret_cast<const EA::Audio::ResponseCurve*>(this)->GetOutputValue(x);
+    }
+};
+
+class EmitterModelSoundView;
+
+struct EmBase4 {
+    virtual void f0();
+    __forceinline EmitterModelSoundView* Owner();
+    bool Init();                                                  // 0xa37f20
+    bool Shutdown();                                              // 0xa37fe0
+    bool SetPaused(char b);                                       // 0xa38030
+    bool Start(uint32_t a, uint32_t b);                           // 0xa38080
+    bool Stop();                                                  // 0xa381d0
+    void SetFlags(uint32_t v);                                    // 0xa38290
+    void SetConfiguration(IAudioConfig* cfg);                     // 0xa382c0
+    bool SetProperty(int id, float v, uint32_t a);                // 0xa38310
+    bool SetData(uint32_t a, uint32_t b, uint32_t c);             // 0xa383b0
+    void ReadTuningValues();                                      // 0xa383f0
+    int  ShouldTick();                                            // 0xa38490
+    void Tick(uint32_t a, float dt);                              // 0xa384d0
+    bool CreateEmitter(uint32_t key, void* p, IAudioEmitter** out); // 0xa38900
+    bool Create(uint32_t a, uint32_t b);                          // 0xa38a50
+};
+
 class EmitterModelSoundView : public EmIface0, public EmBase4, public EmRC {
 public:
-    EmRef mRef10;
-    EmRef mRef14;
-    u32 f18, f1c;
-    u8 f20;
-    u32 f24, f28, f2c, f30, mFlags34;
-    EmRef mRef38;
-    EmTuning mTuning;
-    EmCurve mCurve58;
-    EmCurve mCurve3bc;
-    EmCurve mCurve720;
-    EmCurve mCurveA84;
-    EmitterModelSoundView();          // 0xa38c70
-    virtual ~EmitterModelSoundView();  // 0xa38b30
+    EmRef<IAudioEmitter>     mEmitter1;    // +0x10 (base+0x0c)
+    EmRef<IAudioEmitter>     mEmitter2;    // +0x14 (base+0x10)
+    void*                    mModel1;      // +0x18 (base+0x14)
+    void*                    mModel2;      // +0x1c (base+0x18)
+    char                     mPaused;      // +0x20 (base+0x1c)
+    uint32_t                 mDisabled;    // +0x24 (base+0x20)
+    uint32_t                 mReserved28;  // +0x28 (base+0x24)
+    uint32_t                 mReserved2c;  // +0x2c (base+0x28)
+    uint32_t                 mFlags;       // +0x30 (base+0x2c)
+    uint32_t                 mStateFlags;  // +0x34 (base+0x30)
+    EmRef<IAudioConfig>      mConfig;      // +0x38 (base+0x34)
+    EmTuning                 mTuning;      // +0x3c..+0x57
+    ResponseCurveInline      mCurve58;     // +0x58
+    ResponseCurveInline      mCurve3bc;    // +0x3bc
+    ResponseCurveInline      mCurve720;    // +0x720
+    ResponseCurveInline      mCurveA84;    // +0xa84
+    LerpChannel              mLerp1A;      // +0xde8
+    LerpChannel              mLerp1B;      // +0xdf4
+    LerpChannel              mLerp2A;      // +0xe00
+    LerpChannel              mLerp2B;      // +0xe0c
+
+    EmitterModelSoundView();               // 0xa38c70
+    virtual ~EmitterModelSoundView();      // 0xa38b30
     virtual void e0();
     virtual void f0();
 };
+
+__forceinline EmitterModelSoundView* EmBase4::Owner()
+{
+    __assume(this != 0);
+    return static_cast<EmitterModelSoundView*>(this);
+}
+
+static __forceinline void UpdateLerpChannel(
+    const ResponseCurveInline& curve, float input, float time, float dt, LerpChannel& ch)
+{
+    float desired = curve.GetOutputValue(input);
+    ch.desired = desired;
+    float d = fabsf(desired - ch.current);
+    if (time == 0.0f || d < gEpsilonFloat) {
+        ch.current = desired;
+    } else {
+        ch.rate = d / time;
+    }
+    if (ch.current != ch.desired) {
+        float delta = ch.desired - ch.current;
+        float sign = (delta < 0.0f) ? gNegOneFloat : gOneFloat;
+        float step = ch.rate * dt;
+        float ad = fabsf(delta);
+        if (ad < step) step = ad;
+        ch.current = step * sign + ch.current;
+    }
+}
+
+}  // namespace Audio
+}  // namespace SP
+
+// @ 0x00a37b70
+float cEmitterModelSound::ComputeGainAttenuation(void*, void*, void*, void*)
+{
+    return 1.0f;
+}
+
+// @ 0x00a37f20
+namespace SP { namespace Audio {
+bool EmBase4::Init()
+{
+    EmitterModelSoundView* self = Owner();
+    *reinterpret_cast<volatile uint32_t*>(&self->mStateFlags) |= 1;
+    typedef void(__thiscall* ReadTuningFn)(EmBase4*);
+    (*reinterpret_cast<ReadTuningFn**>(this))[0x44 / 4](this);
+    return true;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a37fe0
+namespace SP { namespace Audio {
+bool EmBase4::Shutdown()
+{
+    EmitterModelSoundView* self = Owner();
+    if (!(static_cast<uint8_t>(self->mStateFlags) & 1)) return false;
+
+    IAudioEmitter* p;
+    if (self->mEmitter1.p != 0) {
+        if ((p = self->mEmitter1.p) != 0) {
+            self->mEmitter1.p = 0;
+            p->Release();
+        }
+    }
+    if (self->mEmitter2.p != 0) {
+        if ((p = self->mEmitter2.p) != 0) {
+            self->mEmitter2.p = 0;
+            p->Release();
+        }
+    }
+    self->mStateFlags &= ~1u;
+    return true;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a38030
+namespace SP { namespace Audio {
+bool EmBase4::SetPaused(char b)
+{
+    EmitterModelSoundView* self = Owner();
+    if (b != 0 && self->mPaused != 0) {
+        self->mPaused = b;
+        return true;
+    }
+    if (b != 0 || self->mPaused != 0) {
+        if (self->mEmitter1.p != 0)
+            self->mEmitter1.p->SetPaused(b);
+        if (self->mEmitter2.p != 0)
+            self->mEmitter2.p->SetPaused(b);
+    }
+    self->mPaused = b;
+    return true;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a38080
+namespace SP { namespace Audio {
+bool EmBase4::Start(uint32_t a, uint32_t b)
+{
+    EmitterModelSoundView* self = Owner();
+    if (static_cast<uint8_t>(self->mStateFlags) & 0x40) {
+        char r = 1;
+        if (self->mEmitter1.p) r = self->mEmitter1.p->Start(a, b);
+        if (self->mEmitter2.p) {
+            if (self->mEmitter2.p->Start(a, b) && r) return true;
+            r = 0;
+        }
+        return r != 0;
+    }
+    self->mStateFlags |= 0x40;
+    IAudioSystem* at = GetSystemAT();
+    if (at) {
+        at->RegisterTickable(self);
+        self->mStateFlags |= 2;
+    }
+    self->e0();
+    self->mLerp1A.desired = 0.0f;
+    self->mLerp1A.current = 0.0f;
+    self->mLerp1A.rate = 0.0f;
+    self->mLerp1B.desired = 0.0f;
+    self->mLerp1B.current = 0.0f;
+    self->mLerp1B.rate = 0.0f;
+    self->mLerp2A.desired = 0.0f;
+    self->mLerp2A.current = 0.0f;
+    self->mLerp2A.rate = 0.0f;
+    self->mLerp2B.desired = 0.0f;
+    self->mLerp2B.current = 0.0f;
+    self->mLerp2B.rate = 0.0f;
+    float c = gDefaultGain;
+    self->SetGain(c, c);
+
+    if (self->mEmitter1.p && !self->mEmitter1.p->Start(a, b)) return false;
+    if (self->mEmitter2.p && !self->mEmitter2.p->Start(a, b)) return false;
+    return true;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a381d0
+namespace SP { namespace Audio {
+bool EmBase4::Stop()
+{
+    struct SoundState {
+        void*          vtbl;
+        EmRC           mRC;
+        IAudioEmitter* mEmitter1;
+        IAudioEmitter* mEmitter2;
+        void*          mModel1;
+        void*          mModel2;
+        char           mPaused;
+        uint32_t       mDisabled;
+        uint32_t       mReserved28;
+        uint32_t       mReserved2c;
+        uint32_t       mFlags;
+        uint32_t       mStateFlags;
+    };
+    SoundState* self = reinterpret_cast<SoundState*>(this);
+    if (!(static_cast<uint8_t>(self->mStateFlags) & 0x40)) return false;
+    IAudioEmitter* e;
+    if ((e = self->mEmitter1) != 0) {
+        e->Stop();
+        self->mEmitter1->SetConfiguration(0);
+    }
+    if ((e = self->mEmitter2) != 0) {
+        e->Stop();
+        self->mEmitter2->SetConfiguration(0);
+    }
+    if (self->mModel1 != 0) {
+        IAudioSystem* at = GetSystemAT();
+        at->SendMsg(0x3a129ee, self->mModel1, 0, 0, 0);
+    }
+    if (self->mModel2 != 0) {
+        IAudioSystem* at = GetSystemAT();
+        at->SendMsg(0x3a129ee, self->mModel2, 0, 0, 0);
+    }
+    self->mStateFlags &= ~0x40u;
+    EmitterModelSoundView* owner = Owner();
+    if (static_cast<uint8_t>(self->mStateFlags) & 2) {
+        owner->mStateFlags &= ~2u;
+        IAudioSystem* at = GetSystemAT();
+        at->UnregisterTickable(owner);
+    }
+    owner->Release();
+    return true;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a38290
+namespace SP { namespace Audio {
+void EmBase4::SetFlags(uint32_t v)
+{
+    EmitterModelSoundView* self = Owner();
+    self->mFlags = v;
+    if (self->mEmitter1.p != 0)
+        self->mEmitter1.p->SetFlagsOrModel(v);
+    if (self->mEmitter2.p != 0)
+        self->mEmitter2.p->SetFlagsOrModel(v);
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a382c0
+namespace SP { namespace Audio {
+void EmBase4::SetConfiguration(IAudioConfig* cfg)
+{
+    EmitterModelSoundView* self = Owner();
+    IAudioConfig* old = self->mConfig.p;
+    if (cfg != old) {
+        if (cfg) cfg->AddRef();
+        self->mConfig.p = cfg;
+        if (old) old->Release();
+    }
+    if (self->mEmitter1.p != 0)
+        self->mEmitter1.p->SetConfiguration(cfg);
+    if (self->mEmitter2.p != 0)
+        self->mEmitter2.p->SetConfiguration(cfg);
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a38310
+namespace SP { namespace Audio {
+bool EmBase4::SetProperty(int id, float v, uint32_t a)
+{
+    EmitterModelSoundView* self = Owner();
+    switch (id) {
+    case 0x25df0108: self->mTuning.f40 = v; return true;
+    case 0x26341ede: self->mTuning.f3c = v; return true;
+    case 0x71bc3009: self->mTuning.f44 = v; return true;
+    }
+    if (self->mEmitter1.p != 0)
+        self->mEmitter1.p->SetProperty(id, v, a);
+    if (self->mEmitter2.p != 0)
+        self->mEmitter2.p->SetProperty(id, v, a);
+    return true;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a383b0
+namespace SP { namespace Audio {
+bool EmBase4::SetData(uint32_t a, uint32_t b, uint32_t c)
+{
+    EmitterModelSoundView* self = Owner();
+    IAudioEmitter* e;
+    if ((e = self->mEmitter1.p) != 0)
+        e->SetData(a, b, c);
+    if ((e = self->mEmitter2.p) != 0)
+        e->SetData(a, b, c);
+    return true;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a383f0
+namespace SP { namespace Audio {
+void EmBase4::ReadTuningValues()
+{
+    EmitterModelSoundView* self = Owner();
+    self->mCurve58.InitFromConfiguration(self->mConfig.p, 0x1e344549);
+    self->mCurve3bc.InitFromConfiguration(self->mConfig.p, 0x578422ba);
+    self->mCurve720.InitFromConfiguration(self->mConfig.p, 0x1e34454a);
+    self->mCurveA84.InitFromConfiguration(self->mConfig.p, 0x578422b9);
+
+    self->mConfig.p->GetFloat(0x5b1939b1, &self->mTuning.f48);
+    self->mConfig.p->GetFloat(0x2c4f23d4, &self->mTuning.f4c);
+    self->mConfig.p->GetFloat(0x5b1939b2, &self->mTuning.f50);
+    self->mConfig.p->GetFloat(0x2c4f23d7, &self->mTuning.f54);
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a38490
+namespace SP { namespace Audio {
+int EmBase4::ShouldTick()
+{
+    EmitterModelSoundView* self = Owner();
+    IAudioEmitter* e = self->mEmitter1.p;
+    if (e != 0 && !e->ShouldTick())
+        return 0;
+    e = self->mEmitter2.p;
+    if (e != 0 && !e->ShouldTick())
+        return 0;
+    return 1;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a384d0
+namespace SP { namespace Audio {
+void EmBase4::Tick(uint32_t a, float dt)
+{
+    (void)a;
+    EmitterModelSoundView* self = Owner();
+    if (self->mDisabled != 0) return;
+
+    if (self->mEmitter2.p != 0) {
+        UpdateLerpChannel(self->mCurve58, self->mTuning.f40, self->mTuning.f4c, dt, self->mLerp1A);
+        UpdateLerpChannel(self->mCurve3bc, self->mTuning.f40, self->mTuning.f50, dt, self->mLerp1B);
+        float arg1 = self->mLerp1B.current * self->mTuning.f48;
+        float arg0 = self->mLerp1A.current * self->mTuning.f44;
+        self->mEmitter2.p->SetProperty(0x25df0108, arg0, 1);
+        self->mEmitter2.p->SetProperty(0x71bc3009, arg1, 1);
+    }
+
+    if (self->mModel1 != 0) {
+        UpdateLerpChannel(self->mCurve720, self->mTuning.f40, self->mTuning.f54, dt, self->mLerp2A);
+        UpdateLerpChannel(self->mCurveA84, self->mTuning.f40, self->mTuning.f54, dt, self->mLerp2B);
+        float arg1 = self->mLerp2B.current * self->mTuning.f48;
+        float arg0 = self->mLerp2A.current * self->mTuning.f44;
+        IAudioEmitter* e = static_cast<IAudioEmitter*>(self->mModel1);
+        e->SetProperty(0x25df0108, arg0, 1);
+        e->SetProperty(0x71bc3009, arg1, 1);
+    }
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a38900
+namespace SP { namespace Audio {
+bool EmBase4::CreateEmitter(uint32_t key, void* p, IAudioEmitter** out)
+{
+    EmitterModelSoundView* self = Owner();
+    IAudioSystem* sys;
+    if (!out || !(sys = GetSystemAT())) return false;
+
+    EmRef<IAudioEmitter> lref;
+    if (!sys->CreateObject(0x1a527db, &lref.p))
+        return false;
+    void* desc[3];
+    desc[0] = reinterpret_cast<void*>(key);
+    desc[1] = reinterpret_cast<void*>(0x1a527db);
+    desc[2] = reinterpret_cast<void*>(0x21407ee);
+    lref.p->SetDescriptor(desc);
+    void* ext = *reinterpret_cast<void**>(&self->mTuning.f3c);
+    lref.p->SetConfiguration(ext);
+    lref.p->SetFlagsOrModel(reinterpret_cast<uint32_t>(p));
+    if (!lref.p->Init()) return false;
+    if (!lref.p->Bind()) return false;
+    lref.p->SetLooping((*reinterpret_cast<uint32_t*>(&self->mConfig.p) & 0x100) == 0x100);
+    lref.p->AddRef();
+    *out = lref.p;
+    return true;
+}
+}}  // namespace SP::Audio
+
+// @ 0x00a38a50
+namespace SP { namespace Audio {
+bool EmBase4::Create(uint32_t a, uint32_t b)
+{
+    (void)b;
+    EmitterModelSoundView* self = Owner();
+    uint32_t tmp = 0;
+    if (!self->mConfig.p->GetUInt32(0x701ed91e, &tmp))
+        return false;
+    if (tmp == 0) return false;
+
+    IAudioSystem* at = GetSystemAT();
+    self->mModel1 = at->CreateModel();
+    if (self->mEmitter1.p)
+        self->mEmitter1.Reset();
+    if (!CreateEmitter(a, self->mModel1, &self->mEmitter1.p))
+        return false;
+
+    if (tmp == 2) {
+        at = GetSystemAT();
+        self->mModel2 = at->CreateModel();
+        if (self->mEmitter2.p)
+            self->mEmitter2.Reset();
+        if (!CreateEmitter(a, self->mModel2, &self->mEmitter2.p))
+            return false;
+    }
+    return true;
+}
 }}  // namespace SP::Audio
 
 // @ 0x00a38b30
 namespace SP { namespace Audio {
 EmitterModelSoundView::~EmitterModelSoundView()
 {
-    if (mFlags34 & 1) {
-        if (mRef10.p != 0) mRef10.Reset();
-        if (mRef14.p != 0) mRef14.Reset();
-        mFlags34 &= ~1u;
+    if (mStateFlags & 1) {
+        if (mEmitter1.p != 0) mEmitter1.Reset();
+        if (mEmitter2.p != 0) mEmitter2.Reset();
+        mStateFlags &= ~1u;
     }
 }
 }}  // namespace SP::Audio
 
-
 // @ 0x00a38c70
 namespace SP { namespace Audio {
 EmitterModelSoundView::EmitterModelSoundView()
-: f18(0), f1c(0), f20(0), f24(0), f28(0), f2c(0), f30(0), mFlags34(0)
+: mModel1(0), mModel2(0), mPaused(0), mDisabled(0), mReserved28(0), mReserved2c(0), mFlags(0), mStateFlags(0)
 {
 }
 }}  // namespace SP::Audio
