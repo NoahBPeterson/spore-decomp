@@ -20,6 +20,7 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 #include "types.h"
 #include <math.h>
+#include <intrin.h>
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -244,7 +245,7 @@ struct ReservedMap {
     }
 
     ReservedPair* insert(ReservedPair* pos, const ReservedPair& v);       // 0x00cc7c90
-    bool          eraseKey(const u32& key);                               // 0x00cc7e60
+    unsigned      eraseKey(const u32& key);                               // 0x00cc7e60
     void          DoInsertValueGrow(ReservedPair* pos, const ReservedPair& v); // 0x00cc7aa0
     ReservedPair* DoAssignFromIterator(ReservedPair* first, ReservedPair* last, random_access_iterator_tag); // 0x00cc7d20
     ReservedPair* DoReallocateFromIterator(u32 n, ReservedPair* first, random_access_iterator_tag); // 0x00cc7bf0
@@ -568,16 +569,19 @@ ReservedPair* ReservedMap::DoAssignFromIterator(ReservedPair* first, ReservedPai
 // ===========================================================================
 // @ 0x00cc7e60  eastl fixed_vector_map::erase(key)
 // ===========================================================================
-bool ReservedMap::eraseKey(const u32& key)
+unsigned ReservedMap::eraseKey(const u32& key)
 {
     ReservedPair* last = mpEnd;
     ReservedPair* it = (ReservedPair*)LowerBoundPairs(mpBegin, last, &key, mCompare);
     if (it == last || key < it->mKey || it == it + 1)
         it = last;
-    if (it == last)
-        return false;
-    if (it + 1 < last)
-        Copy3D(it + 1, last, it);
-    mpEnd -= 1;
-    return true;
+    // Preserve the completed lookup before beginning the range erasure.
+    _ReadWriteBarrier();
+    if (it != last) {
+        if (it + 1 < last)
+            Copy3D(it + 1, last, it);
+        mpEnd -= 1;
+        return 1;
+    }
+    return 0;
 }
