@@ -17,6 +17,7 @@ extern "C" void FUN_00a64870();
 #include "EA/Variant.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ResourceMan/KeyFilter.h"
+using EA::ArgScript::cArguments;
 
 // Hand-kept views for the 0x00a64cf0/0x00a64ed0 rows (landed earlier from another slice).  They sit outside the
 // slice block because rewrite.py drops an item that only other items use (cNodeEx18/cPair18 are used by cIter18 only).
@@ -147,10 +148,6 @@ public:
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
 void  EAFree(void* p); // 0x00f47380
-struct cArguments {
-  int NumArguments();            // 0x00837f30
-  const char* operator[](int);   // 0x00837f20
-};
 struct S2 {
   bool FUN_006854b0(int param);
   void FUN_006854e0(int unused, int* param);

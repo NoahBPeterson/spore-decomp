@@ -20,6 +20,7 @@
 #include <new>
 #include <intrin.h>
 #include <xmmintrin.h>
+using EA::Audio::Envelope;
 
 // ---- items of slice s00a1c460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -545,14 +546,6 @@ struct Sound_s00a1_a590 : SoundAttenuation {
     double AttnHelper();
     uint8_t Bit3();  // 0x00a1af50 (Sound::Bit3)
     bool   PauseStateAllowed(uint32_t idx, char flag);  // 0x00a1adc0 (Sound::PauseStateAllowed)
-};
-struct Envelope {
-    float    mEnvelope[6];  // +0x00
-    int32_t  mPhase;        // +0x18
-    uint8_t  mbStarted;     // +0x1c
-    float    mElapsedTime;  // +0x20
-
-    void Update(float dt);
 };
 struct CurveEval {
     float   mf[6];   // +0x00

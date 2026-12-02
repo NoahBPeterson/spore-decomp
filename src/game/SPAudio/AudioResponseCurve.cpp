@@ -9,6 +9,7 @@
 #include "EA/Audio/Envelope.h"
 #include "EA/Audio/ResourceInstrumentBank.h"
 #include "EA/Audio/Sound.h"
+typedef EA::Audio::ResponseCurve::ResponseCurveData ResponseCurveData;
 
 // ---- items of slice s009515e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -40,13 +41,6 @@ extern void  f_00f96e70(void* a, void* b, void* c);                     // cdecl
 extern void  f_00c50ad0(void* a, void* b, void* c);                     // cdecl (plain ret)
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-struct ResponseCurveData {
-    float mfInputValue;          // 0x00
-    float mfOutputValue;         // 0x04
-    float mfPreviousInputValue;  // 0x08
-    float mfPreviousOutputValue; // 0x0c
-    float mfDeltaRatio;          // 0x10
-};
 struct ResponseCurve {
     ResponseCurveData* mpBegin;   // 0x000
     ResponseCurveData* mpEnd;     // 0x004

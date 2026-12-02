@@ -55,6 +55,14 @@ extern "C" char g_1452970[];
 #include <float.h>
 #include "cSPUIAnimator.h"
 #include "cSPUILayout.h"
+using EA::Audio::ISystem;
+using EA::Audio::VoiceContainer;
+#include "rw/core/filesys/DeviceDriver.h"
+using rw::core::filesys::DeviceDriver;
+using EA::Messaging::IHandlerRC;
+using EA::Audio::Submix;
+#include "EA/IO/IStream.h"
+using EA::IO::IStream;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
@@ -479,10 +487,6 @@ template<class R, class A1, class A2, class A3> static inline R vc(void* o, int 
 template<class R, class A1, class A2, class A3, class A4>
 static inline R vc(void* o, int off, A1 a1, A2 a2, A3 a3, A4 a4)
 { return ((R (__thiscall*)(void*, A1, A2, A3, A4))(*(void***)o)[off / 4])(o, a1, a2, a3, a4); }
-struct ISystem {
-    virtual void vInit();
-    virtual ~ISystem();
-};
 struct System : ISystem {
     u8       pad_04[4];                // +0x04
     void*    mAutoMsg;                 // +0x08 (IHandlerRC subobject)
@@ -505,7 +509,6 @@ void __cdecl sub_112c620();                     // 0x0112c620
 void __stdcall sub_112ccc0(int a, void* b);     // 0x0112ccc0
 struct MuteParams { double d0; float fParam; float fMute; float f3; };
 struct PluginIface { void Call112ccc0(int a, void* b); };    // 0x0112ccc0 (thiscall)
-struct VoiceContainer { void* FindPlugin(u32 id); };         // 0x00a34230
 struct EHNode { int key; void* value; EHNode* next; };
 struct EInsertRes;
 struct ERehashInfo { int bNeed; u32 nNew; };
@@ -603,7 +606,6 @@ __forceinline ElemList::~ElemList()
     anchor.prev = 0;
 }
 struct Elem20 { u32 d0, d1, d2, d3; void* ref; };
-struct DeviceDriver { void ctor(const char* name); };           // 0x011e5d80
 struct Mutex_s00a2_3360 {
     u32 a;
     void ctor(int a, int b);           // 0x009222a0
@@ -938,12 +940,6 @@ virtual void m7();
     virtual void Register(void* handler, unsigned id);        // +0x24
 };
 Server* GetMessagingServer();                                  // 0x00883860
-struct IHandlerRC {
-    virtual void h0();
-    virtual void h1();
-    virtual void AddRef();       // +8
-    virtual void Release();      // +0xc
-};
 struct ISystem0 {
     virtual void i0();
 };
@@ -1092,11 +1088,6 @@ struct HashBase {
 };
 template<class R, class A1> static inline R vc_s00a2_a020(void* o, int off, A1 a1)
 { return ((R (__thiscall*)(void*, A1))(*(void***)o)[off / 4])(o, a1); }
-struct Submix {
-    void* vftable;                       // +0
-    void  DisconnectFromSubmix();        // 0x00a21390
-    bool  ConnectToSubmix(Submix* o);    // 0x00a27ed0
-};
 struct SysLike { void* vftable; bool ConnectSubmixTree(); };
 struct HashFindStub { void find(void* sret, const void* key); };   // 0x00645ed0
 struct BoolTag { bool b; };                                        // 1-byte by-value tag
@@ -2417,22 +2408,6 @@ public:
     virtual int Release();              // +0x08
 };
 void* __cdecl ZoneAlloc(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00926020
-struct IStream { private:
-public:
-virtual void v0();
-virtual void v4();
-virtual void v8();
-virtual void vc();
-virtual void v10();
-virtual void v14();
-    virtual void Close();                                   // +0x18
-    virtual uint32_t GetSize();                             // +0x1c
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-    virtual uint32_t Read(void* buf, uint32_t size);        // +0x30
-};
 class IResource {
 public:
 virtual void v0();

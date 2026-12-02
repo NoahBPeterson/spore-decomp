@@ -12,6 +12,8 @@ extern "C" extern float g_two;                    // 0x1470f1c
 #include <math.h>
 #include <string.h>
 #include <new>
+#include "EA/ResourceMan/Manager.h"
+typedef EA::ResourceMan::Manager::InternalDatabaseList::Iterator Iterator;
 
 // ---- items of slice s00a68140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" extern char g_vtbl_1403934[];          // 0x01403934
@@ -771,7 +773,6 @@ inline void AllocatorFree(void* a, void* p)
 }
 struct HashNode { uint32_t mKey; void* mValue; HashNode* mpNext; };
 struct KeyValue { uint32_t mKey; void* mValue; };
-struct Iterator { HashNode* mpNode; HashNode** mpBucket; };
 class FixedPool_s00a6_70b0 {
 public:
     NamedAllocator mInitAllocator;       // +0x00

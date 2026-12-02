@@ -12,6 +12,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
 #include <math.h>
+using EA::Audio::ResponseCurve;
+using SP::cViewer;
+using EA::Audio::IConfiguration;
 
 // ---- items of slice s00a3bc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V3(float a, float b, float c) : x(a), y(b), z(c) {}
@@ -22,21 +25,6 @@ struct M33 { float m[9]; };
 extern const V3 kZeroVec;                          // 0x0166eae0..e8
 extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
 class IConfiguration;
-struct ResponseCurve {
-    ResponseCurve();                               // 0x00a1aa50 thiscall
-    ~ResponseCurve() { if (mpBegin != 0 && mpBegin != mpCapacity) FUN_00f47380(mpBegin); }
-    bool InitFromConfiguration(IConfiguration* pConfig, uint32_t tag);   // 0x00a1a9d0 thiscall ret 8
-    float GetOutputValue(float x);                 // 0x00a1a110
-    bool GetMinInput(float* out);                  // 0x00a1a1c0
-    bool GetMaxInput(float* out);                  // 0x00a1a1a0
-    void*    mpBegin;                              // +0x00
-    void*    mpEnd;                                // +0x04
-    uint32_t m08;                                  // +0x08
-    uint32_t m0c;                                  // +0x0c
-    void*    mpCapacity;                           // +0x10
-    uint32_t m14;                                  // +0x14
-    uint8_t  pad18[0x364 - 0x18];                  // +0x18
-};
 class IHandler;
 struct MessageServer {
     virtual void pad0() {} virtual void pad1() {} virtual void pad2() {} virtual void pad3() {}
@@ -46,9 +34,6 @@ struct MessageServer {
     virtual void AddHandler(IHandler* pHandler, uint32_t id);    // slot 9 (+0x24)
 };
 MessageServer* GetMessageServer();                 // 0x0067dcc0
-struct cViewer {
-    void GetCameraLocationInfo(V3* pos, V3* a, V3* b, V3* c);   // 0x007c3d30
-};
 class cRefCountBase {
 public:
     virtual void Release();
@@ -93,19 +78,6 @@ public:
     AutoRefCount() : mpPtr(0) {}
     ~AutoRefCount() { T* p = mpPtr; if (p) p->Release(); }
     T* operator->() const { return mpPtr; }
-};
-class IConfiguration {
-public:
-    virtual void v00();
-    virtual void Release();                                                   // slot 1 (+0x04)
-    virtual void v08() {} virtual void v0c() {} virtual void v10() {}
-    virtual void GetConfiguration(uint32_t id, AutoRefCount<IConfiguration>* pOut, uint32_t tag);  // +0x14
-    virtual bool GetBool(uint32_t id);                                        // +0x18
-    virtual void v1c() {} virtual void v20() {}
-    virtual void SetPointer(uint32_t id, void* pValue);                       // +0x24
-    virtual void v28() {} virtual void v2c() {} virtual void v30() {} virtual void v34() {}
-    virtual void v38() {} virtual void v3c() {} virtual void v40() {}
-    virtual bool QueryValue(uint32_t id, void* pOutA, void* pOutB);           // +0x44
 };
 struct cMicrophoneMessage {
     uint32_t mA;                                   // +0x00
