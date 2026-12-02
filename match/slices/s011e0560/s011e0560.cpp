@@ -283,12 +283,15 @@ int __cdecl rw_Arena_DestructNext(void* arena)
 // @ 0x011e2500
 int __stdcall UnfixContext_FindBaseObject(void* ctx, int id, int* outIndex)
 {
+    int count = *(int*)((char*)ctx + 0x24);
     int* base = *(int**)((char*)ctx + 0x30);
     int* p = base;
-    int* end = base + *(int*)((char*)ctx + 0x24) * 6;
+    int* end = base + count * 6;
     while (p != end) {
         if (*p == id) {
-            *outIndex = (int)(((char*)p - (char*)base) / 0x18);
+            _ReadWriteBarrier();
+            int* currentBase = *(int**)((char*)ctx + 0x30);
+            *outIndex = (int)(((char*)p - (char*)currentBase) / 0x18);
             return 1;
         }
         p += 6;
