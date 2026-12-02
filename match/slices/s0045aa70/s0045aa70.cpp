@@ -24,13 +24,25 @@ struct IEffect {            // effect instance (vtbl slots used by this slice)
     virtual void v2c(); virtual void SetIsHidden(bool hidden); // slot 12, +0x30
 };
 
+struct Vector3 {
+    float v[3];
+    float& operator[](int i) { return v[i]; }
+};
+struct Matrix3 {
+    uint32_t v[9];
+    uint32_t& operator[](int i) { return v[i]; }
+};
+template<int N> inline void ScratchSlots() { uint32_t slots[N]; }
+
 struct XformMsg {           // 0x38 bytes; ctor @0x434040
     uint16_t flags;         // |4 = has position, |2 = has matrix
-    int16_t  count;
-    float    pos[3];
+    uint16_t count;
+    Vector3  pos;
     float    scale;         // +0x10
-    uint32_t mat[9];        // +0x14
+    Matrix3  mat;        // +0x14
     XformMsg();
+    void SetPos(const Vector3& v) { pos = v; flags |= 4; ++count; }
+    void SetMat(const Matrix3& m) { mat = m; flags |= 2; ++count; }
 };
 
 struct EffectsMgr {
@@ -119,8 +131,8 @@ struct cContentValidationSummarizer {
     IEffect* Find(int key);                               // 0x45b210
     void Play0(int key, int mode);                        // 0x45ae10
     void PlayFrom(int key, int mode, char* src, int key2);// 0x45ae40
-    void PlayPosMat(int key, int mode, float* pos, uint32_t* mat); // 0x45aed0
-    void PlayPos(int key, int mode, float* pos);          // 0x45af60
+    void PlayPosMat(int key, int mode, const Vector3* pos, const Matrix3* mat); // 0x45aed0
+    void PlayPos(int key, int mode, const Vector3* pos);          // 0x45af60
     void Start(int key);                                  // 0x45afc0
     void Stop(int key);                                   // 0x45b000
     void SetXform(int key, void* msg);                    // 0x45b040
@@ -222,21 +234,21 @@ void cContentValidationSummarizer::PlayFrom(int key, int mode, char* src, int ke
 }
 
 // @ 0x45aed0
-void cContentValidationSummarizer::PlayPosMat(int key, int mode, float* pos, uint32_t* mat)
+void cContentValidationSummarizer::PlayPosMat(int key, int mode, const Vector3* pos, const Matrix3* mat)
 {
     XformMsg m;
-    m.pos[0] = pos[0]; m.pos[1] = pos[1]; m.pos[2] = pos[2];
-    for (int i = 0; i < 9; i++) m.mat[i] = mat[i];
-    m.flags |= 6; m.count += 2;
+    ScratchSlots<12>(); // Reserved inline-constructor locals in this /Od module.
+    m.SetPos(*pos);
+    m.SetMat(*mat);
     Play(key, mode, &m, 0);
 }
 
 // @ 0x45af60
-void cContentValidationSummarizer::PlayPos(int key, int mode, float* pos)
+void cContentValidationSummarizer::PlayPos(int key, int mode, const Vector3* pos)
 {
     XformMsg m;
-    m.pos[0] = pos[0]; m.pos[1] = pos[1]; m.pos[2] = pos[2];
-    m.flags |= 4; m.count += 1;
+    ScratchSlots<12>(); // Reserved inline-constructor locals in this /Od module.
+    m.SetPos(*pos);
     Play(key, mode, &m, 0);
 }
 
