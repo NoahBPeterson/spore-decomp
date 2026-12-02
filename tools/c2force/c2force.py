@@ -41,6 +41,8 @@ import argparse, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfil
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "tools", "ci"), os.path.join(ROOT, "tools", "matching")]
 import run_all as R             # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import retreview as RV        # noqa: E402
 import fingerprint as F         # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -554,6 +556,13 @@ def possible_missing_return(sym, dirs, code):
     return tg[0] if rets and all(sets_eax(k) for k in rets) else None
 
 
+def read_text(path):
+    try:
+        return open(path, errors="replace").read()
+    except OSError:
+        return None
+
+
 def score(obj, sym, fp):
     secs, syms = F.parse_coff(obj)
     name = R.resolve(syms, sym)
@@ -659,11 +668,15 @@ def verify(src, sym, va, flags, directives, fp, fps=None, verbose=False, keep=No
         if tb:
             return "names point elsewhere than retail: " + "; ".join(tb), info
     secs, syms = F.parse_coff(obj)
-    info["code"] = bytes(F.extract(secs, syms, name)[0])
+    code, rel = F.extract(secs, syms, name)
+    info["code"] = bytes(code)
     sobj, sout = compile_stock(src, flags, listing=True)
     if sobj is None:
         return "stock compile failed: " + sout.strip()[-600:], info
     sst, _ = score(sobj, sym, fp)
+    ssecs, ssyms = F.parse_coff(sobj)
+    sname = R.resolve(ssyms, sym)
+    stock_code, stock_rel = F.extract(ssecs, ssyms, sname) if sname else (None, set())
     ws = uninit_reads(os.path.dirname(sobj), name)
     shutil.rmtree(os.path.dirname(sobj), ignore_errors=True)
     if keep is None:
@@ -671,6 +684,16 @@ def verify(src, sym, va, flags, directives, fp, fps=None, verbose=False, keep=No
     if sst == "PASS":
         return "BYTE-EXACT without the directives: record it as a manifest row instead", info
     info["stock"] = sst
+    # the return-value review (c2scope's; retreview.py): a value forcing left in eax / edx that our source does not
+    # return is REVIEW, not an equivalent
+    rv, how = RV.review(sym, code, rel, stock_code, stock_rel, ["%s %s %s" % d for d in dirs],
+                        read_text(os.path.join(ROOT, "match", src)), va)
+    info["return_notes"] = [x for s, _r, x in rv if s == "NOTE"]
+    for x in info["return_notes"]:
+        log("  return value NOTE: %s" % x)
+    bad = [x for s, _r, x in rv if s == "REVIEW"]
+    if bad:
+        return "return-value REVIEW: " + " | ".join(bad), info
     if ws:
         # a value read before it is written is whatever the register or slot holds, and a forced choice decides
         # which: retail's bytes could then come from a source missing an initialiser

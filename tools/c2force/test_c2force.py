@@ -15,6 +15,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import retreview as RV  # noqa: E402
 import c2force as C  # noqa: E402
 
 try:
@@ -324,6 +325,55 @@ class Observe(Tmp):
         self.assertEqual(res[0][2:], ("skip", "missing"))
         self.assertEqual(len(bad), 1)
 
+
+
+class ReturnReview(unittest.TestCase):
+    """the return-value review (retreview.py, c2scope's): forcing must not leave a value our source does not return"""
+
+    FORCED = bytes.fromhex("b801000000c3")          # mov eax, 1; ret
+    OTHER = bytes.fromhex("b901000000c3")           # mov ecx, 1; ret
+
+    def sev(self, sym, stock):
+        return [s for s, _r, _x in RV.review(sym, self.FORCED, set(), stock, set(), ["reg F x eax"])[0]]
+
+    def test_void_with_a_forced_eax_is_review(self):
+        self.assertEqual(self.sev("?f@@YAXXZ", self.OTHER), ["REVIEW"])
+
+    def test_void_whose_stock_compile_leaves_the_same_is_a_note(self):
+        self.assertEqual(self.sev("?f@@YAXXZ", self.FORCED), ["NOTE"])
+
+    def test_int_return_uses_eax(self):
+        self.assertEqual(self.sev("?f@@YAHXZ", self.OTHER), [])
+
+    def test_a_tail_call_leaves_no_ret(self):
+        code = bytes.fromhex("b801000000e900000000")      # mov eax, 1; jmp <relocated>
+        self.assertEqual(RV.review("?f@@YAXXZ", code, {6, 7, 8, 9}, self.OTHER, set(), [])[0], [])
+
+    def test_unknown_return_type_fails(self):
+        self.assertEqual(self.sev("@FUN_00401000@4", self.OTHER), ["REVIEW"])
+
+    def test_return_kind_from_the_source(self):
+        for text, kind in (('// @ 0x00401000\nextern "C" int FUN_00401000(int* s)\n{', "int"),
+                           ("// @ 0x00401000\nvoid* Tree::m(void* a1)\n{", "int"),
+                           ("// @ 0x00401000\nvoid __fastcall f(int a)\n{", "void"),
+                           ("// @ 0x00401000  note\nstatic float g(void)\n{", "x87"),
+                           ("// @ 0x00401000\nunsigned __int64 h(void)\n{", "int64"),
+                           ("// @ 0x00401000\nFooBar k(void)\n{", None),
+                           ('extern "C" bool __cdecl FUN_00401000(int a4);\nextern "C" bool __cdecl FUN_00401000(int a4)\n{',
+                            "int")):
+            self.assertEqual(RV.source_return_kind(text, 0x401000, "_FUN_00401000")[0], kind, text)
+        rv, _how = RV.review("_f", self.FORCED, set(), self.OTHER, set(), [], "// @ 0x00401000\nvoid f(void)\n{",
+                             0x401000)
+        self.assertEqual([s for s, _r, _x in rv], ["REVIEW"])
+
+    def test_return_kinds_from_names(self):
+        for sym, kind in (("?f@C@@QAEXH@Z", "void"), ("??0A@@QAE@XZ", "int"), ("??1A@@QAE@XZ", "void"),
+                          ("?h@@YA_NXZ", "int"), ("?k@@YA_JXZ", "int64"), ("?s@C@@SAMXZ", "x87"),
+                          ("?v@@YA?AVFoo@@XZ", "other"),
+                          ("?DoInsertValue@?$vector_s00f4_baa0@UcBrushVertex_s00f4_baa0@SP@@Usp_vector_allocator_s00f4"
+                           "_baa0@eastl@@@eastl@@QAEXPAUcBrushVertex_s00f4_baa0@SP@@ABU34@@Z", "void"),
+                          ("??$?8D@eastl@@YA_NABU?$basic_string@D@0@0@Z", "int")):
+            self.assertEqual(RV.return_kind(sym)[0], kind, sym)
 
 if __name__ == "__main__":
     unittest.main()
