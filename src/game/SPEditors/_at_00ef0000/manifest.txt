@@ -114,3 +114,5 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef0b80@Strategy@@QAEXXZ  00ef0b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef40d0@@YIXPAUcAssetPanel@@@Z  00ef40d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7ca0@@YAHRAUBucketCountNode@@RCRAU1@PBU1@@Z  00ef7ca0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efcde0@@YIXPAX@Z  00efcde0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef8820@CEditor_s00ef_7d90@@QAE_NH@Z  00ef8820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

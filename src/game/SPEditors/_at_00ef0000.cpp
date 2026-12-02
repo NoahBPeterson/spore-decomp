@@ -6935,13 +6935,27 @@ void* FUN_00ef8770(int param_1, unsigned param_2, int* param_3)
     return (void*)param_1;
 }
 
+struct EditorKeyIterator {
+    void* mpNode;
+    void** mpBucket;
+    EditorKeyIterator(const EditorKeyIterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+};
+
+struct EditorKeyTable {
+    void* mUnused;
+    void** mpBuckets;
+    unsigned mBucketCount;
+    EditorKeyIterator Find(const int& key); // 0x00a23ef0
+    __forceinline bool Contains(int key) {
+        EditorKeyIterator result = Find(key);
+        return result.mpNode != mpBuckets[mBucketCount];
+    }
+};
+
 // @ 0x00ef8820
 bool CEditor_s00ef_7d90::FUN_00ef8820(int param_2)
 {
-    int param_1 = (int)this;
-    int local_8[2];
-    ((Stub*)((char*)param_1 + 0x5c))->FUN_00a23ef0(local_8, &param_2);
-    return local_8[0] != *(int*)(*(int*)(param_1 + 0x60) + *(int*)(param_1 + 0x64) * 4);
+    return ((EditorKeyTable*)((char*)this + 0x5c))->Contains(param_2);
 }
 
 // @ 0x00ef8860
@@ -8154,21 +8168,21 @@ int __cdecl FUN_00efcd90()
     return 0;
 }
 
+static __forceinline void* EditorInterfaceCast(void* object)
+{
+    if (object)
+        return (void*)((FN1_ir)((*(void***)object)[3]))(object, 0x175cdc9);
+    return 0;
+}
+
 // @ 0x00efcde0
 void __fastcall FUN_00efcde0(void* p)
 {
-    void* r;
-    if (p == 0)
-        r = 0;
-    else
-        r = (void*)((FN0_i)((*(void***)p)[3]))(p);
+    void* r = EditorInterfaceCast(p);
     if (*(void**)((char*)r + 0x54) != 0) {
-        void* q = *(void**)((char*)r + 0x54);
-        if (q != 0)
-            q = (void*)((FN0_i)((*(void***)q)[3]))(q);
-        else
-            q = (void*)FUN_00d20430(0);
-        ((FN2_ii)((*(void***)q)[0x15]))(q, 0, 0);
+        _ReadWriteBarrier();
+        void* q = EditorInterfaceCast(*(void**)((char*)r + 0x54));
+        ((FN1_i)((*(void***)q)[0x15]))(q, 0);
     }
 }
 
