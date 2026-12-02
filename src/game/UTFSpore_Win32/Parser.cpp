@@ -466,8 +466,8 @@ struct cMacroRefPtr {
     ~cMacroRefPtr() { Release(); }
 };
 
-// Retail cIParser interface: retail has ParseStreamNoThrow at slot 18 (+0x48), shifting slots >= 18
-// by +1 (+4 bytes) relative to the dev header EA/ArgScript/cIParser.h.
+// Retail cIParser interface (vtable 0x0141c930): ParseFileNoThrow 0x00841220 is slot 18 (+0x48) and
+// ParseStreamNoThrow 0x00841290 is slot 19 (+0x4c), as in EA/ArgScript/cIParser.h.
 struct cRetailIParser {
     virtual int AddRef();                                                            // +0x00
     virtual int Release();                                                           // +0x04
@@ -487,8 +487,8 @@ struct cRetailIParser {
     virtual void ParseStream(EA::IO::IStream* pStream);                              // +0x3c
     virtual void ParseCommand(const char* pCommand);                                 // +0x40
     virtual void InstantiateMacro(const char* pName, cArguments* pArgs);             // +0x44
-    virtual bool ParseStreamNoThrow(EA::IO::IStream* pStream);                       // +0x48
-    virtual bool ParseFileNoThrow(const char* pPath);                                // +0x4c
+    virtual bool ParseFileNoThrow(const char* pPath);                                // +0x48
+    virtual bool ParseStreamNoThrow(EA::IO::IStream* pStream);                       // +0x4c
     virtual bool ParseCommandNoThrow(const char* pCommand);                          // +0x50
     virtual bool InstantiateMacroNoThrow(const char* pName, cArguments* pArgs);      // +0x54
     virtual const char* LastErrorString() const;                                     // +0x58
