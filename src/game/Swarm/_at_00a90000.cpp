@@ -27,6 +27,8 @@ extern "C" char g_1458714[];
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
 #include "EA/Swarm/cTransform.h"
+#include "EA/Random/RandomLinearCongruential.h"
+using EA::Random::RandomLinearCongruential;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
@@ -1518,7 +1520,6 @@ extern float g_HalfPi;         // 0x01565424
 extern float g_Inv;            // 0x01678ffc
 extern float g_Mat9[9];        // 0x01679010
 struct Vec3_s00a9_ddd0 { float x, y, z; };
-struct RandomLinearCongruential { double RandomDoubleUniform(); };
 extern RandomLinearCongruential g_Random_s00a9_ddd0;   // 0x016778dc (sRandom_Swarm)
 static inline double RandRange(double lo, double hi)
 {
