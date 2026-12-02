@@ -1,554 +1,245 @@
-// src/game/SPAudio/eapdtime.cpp -- migrated from slice(s) s00a5fff0, s00a5f070, s00a5e0f0 by tools/migrate/rewrite.py
-// Object file: SPAudio/eapdtime.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
-
-// addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00a59db0();
+// src/game/SPAudio/eapdtime.cpp -- EA::Audio::Eapd timing objects (delay, metro, line, timer, pipe).
+// Object file: SPAudio/eapdtime.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "EA/Random/RandomLinearCongruential.h"
 
-// ---- items of slice s00a5e0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool  clock_ispaused(void* clock);                                       // 0xa491d0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  clock_delay(void* clock, float f);                                 // 0xa491e0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  clock_unset(void* clock);                                          // 0xa490b0
-}
-}
-}
-// ---- items of slice s00a5e0f0 end
 
-// ---- items of slice s00a5f070 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
 struct t_class;
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
+struct t_clock;
+struct t_inlet;
+struct t_outlet;
+
 struct t_symbol {
-    uint32_t    mHash;    // +0
-    const char* mpName;   // +4
+    uint32_t    mHash;    // +0x00
+    const char* mpName;   // +0x04
 };
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {
-    int a_type;                 // +0
+
+struct t_atom {           // 0x0c bytes
+    int a_type;           // +0x00
     union {
-        float    w_float;       // +4
-        t_symbol w_symbol;      // +4
+        float    w_float;   // +0x04
+        t_symbol w_symbol;  // +0x04
     } a_w;
 };
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_outlet;
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_outconnect {         // 8
-    t_outconnect* oc_next;    // +0
-    t_outlet*     oc_to;      // +4
+
+struct t_outconnect {     // 0x08 bytes
+    t_outconnect* oc_next;  // +0x00
+    t_outlet*     oc_to;    // +0x04
 };
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_outlet {             // 0x1c
+
+struct t_outlet {         // 0x1c bytes
     void*         o_owner;        // +0x00
     t_outlet*     o_next;         // +0x04
     t_outconnect* o_connections;  // +0x08
     t_symbol      o_symfrom;      // +0x0c
     t_symbol      o_symto;        // +0x14
 };
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern int       gOutletCount;             // 0x167545c
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_symbol  gFloatSymbol;             // 0x16758c4
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_symbol  gBangSymbol;              // 0x16758b4
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_class*  spDelayClass;             // 0x1675800
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_class*  spMetroClass;             // 0x16757f4
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_class*  spLineClass;              // 0x16757f8
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_class*  spTimerClass;             // 0x16757f0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_symbol* gensym(t_symbol* out, const char* s);                          // 0xa675f0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_class*  class_new6(t_symbol name, void* newmethod, void* freemethod,
-                     int size, int flags, int a1);                        // 0xa48e50
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
-                     int size, int flags, int a1, int a2);               // 0xa48ea0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_class*  class_new8(t_symbol name, void* newmethod, void* freemethod,
-                     int size, int flags, int a1, int a2, int a3);       // 0xa48f00
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool class_doaddfloat(t_class* c, void* fn);                             // 0xa47f30
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool class_addbang(t_class* c, void* fn);                                // 0xa47f10
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool class_addcreator(void* fn, t_symbol name, int a1, int a2);          // 0xa48e00
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool class_addmethod1(t_class* c, void* fn, t_symbol name, int a1);      // 0xa48a30
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool class_addmethod2(t_class* c, void* fn, t_symbol name, int a1, int a2);  // 0xa48a80
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* pd_new(t_class* c);                                                // 0xa49390
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* clock_new(void* pd, void* fn);                                     // 0xa49080
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  clock_pause(void* c);                                              // 0xa49170
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  clock_unpause(void* c);                                            // 0xa491a0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-double clock_getlogicaltime();                                           // 0xa49210
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-double clock_gettimesince(double t);                                     // 0xa49220
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-double clock_getlogicaltimeafter(float t);                               // 0xa49240
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  clock_free(void* c);                                              // 0xa49260
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* outlet_new(void* owner, t_symbol name);                            // 0xa49d30
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  outlet_float(void* o, float f);                                    // 0xa49570
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  outlet_bang(void* o);                                              // 0xa49da0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  outlet_symbol(void* o, t_symbol a, t_symbol b);                    // 0xa49df0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* inlet_new(void* owner, void* dest, t_symbol a, t_symbol b);        // 0xa49740
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* floatinlet_new(void* owner, void* dest);                           // 0xa49a00
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* memcpy(void* dst, const void* src, unsigned n);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* metro_new(float f);                       // 0xa5f460 (freemethod)
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  metro_stop(char* x);                      // 0xa5f3f0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  metro_tick(char* x);                      // 0xa5f300
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  metro_float(char* x, float f);            // 0xa5f340
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  spin_bang(char* x);                       // 0xa5efd0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  spin_stop(char* x);                       // 0xa5f000
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  spin_float(char* x, float f);             // 0xa5f030
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  timer_start(char* x);                     // 0xa5fbf0
-}
-}
-}
-// ---- items of slice s00a5f070 end
 
-// ---- items of slice s00a5fff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  freebytes(void* p, int n);                                         // 0xa49650
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void   pipe_tick(char* x);                                               // 0xa5ff10
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void*  getbytes(int n, const char* tag);                                 // 0xa49610
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void   pd_free(void* p);                                                 // 0xa493d0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void*  symbolinlet_new(void* owner, void* dest);                         // 0xa49ab0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool   class_addlist(t_class* c, void* fn);                              // 0xa47f70
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_symbol  gSymbolSymbol;             // 0x1675894
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_class*  spPipeClass;              // 0x16757fc
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool delay_setup();                                                      // 0xa5f1e0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool metro_setup();                                                      // 0xa5f540
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool line_setup();                                                       // 0xa5fae0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool timer_setup();                                                      // 0xa5fd70
-}
-}
-}
-// ---- items of slice s00a5fff0 end
+struct t_gobj {           // 0x08 bytes
+    t_class* g_pd;        // +0x00
+    t_gobj*  g_next;      // +0x04
+};
+
+struct t_object : t_gobj {  // 0x28 bytes
+    void*     te_binbuf;    // +0x08
+    t_outlet* te_outlet;    // +0x0c
+    t_inlet*  te_inlet;     // +0x10
+    int16_t   te_xpix;      // +0x14
+    int16_t   te_ypix;      // +0x16
+    int16_t   te_width;     // +0x18
+    uint32_t  te_type;      // +0x1c
+    void*     te_instance;  // +0x20
+    void*     te_owner;     // +0x24
+};
+
+struct t_delay {          // 0x30 bytes
+    t_object x_obj;       // +0x00
+    t_clock* x_clock;     // +0x28
+    float    x_deltime;   // +0x2c
+};
+
+struct t_metro {          // 0x34 bytes
+    t_object x_obj;       // +0x00
+    t_clock* x_clock;     // +0x28
+    float    x_deltime;   // +0x2c
+    int      x_hit;       // +0x30
+};
+
+struct t_line {           // 0x70 bytes
+    t_object  x_obj;            // +0x00
+    t_clock*  x_clock;          // +0x28
+    t_outlet* x_out;            // +0x2c
+    t_outlet* x_bangout;        // +0x30
+    double    x_targettime;     // +0x38
+    float     x_targetval;      // +0x40
+    double    x_prevtime;       // +0x48
+    float     x_setval;         // +0x50
+    int       x_gotinlet;       // +0x54
+    float     x_grain;          // +0x58
+    double    x_1overtimediff;  // +0x60
+    float     x_in1val;         // +0x68
+};
+
+struct t_timer {          // 0x38 bytes
+    t_object x_obj;       // +0x00
+    double   x_settime;   // +0x28
+    char     x_paused;    // +0x30
+};
+
+struct t_pipeout {        // 0x10 bytes
+    t_atom    p_atom;     // +0x00
+    t_outlet* p_outlet;   // +0x0c
+};
+
+struct t_hang {           // 0x14 bytes (variable tail of t_atom)
+    t_hang* h_next;       // +0x00
+    float   h_delay;      // +0x04
+    t_atom  h_atoms[1];   // +0x08
+};
+
+struct t_pipe {           // 0x58 bytes
+    t_object   x_obj;       // +0x00
+    int        x_n;         // +0x28
+    int        x_maxhang;   // +0x2c
+    float      x_deltime;   // +0x30
+    double     x_lasttime;  // +0x38
+    t_pipeout* x_vec;       // +0x40
+    t_hang*    x_pool;      // +0x44
+    t_hang*    x_hang;      // +0x48
+    t_hang*    x_freehang;  // +0x4c
+    t_clock*   x_clock;     // +0x50
+};
+
+extern int      gOutletCount;     // 0x0167545c
+extern t_symbol gSymbolSymbol;    // 0x01675894
+extern t_symbol gBangSymbol;      // 0x016758b4
+extern t_symbol gFloatSymbol;     // 0x016758c4
+extern t_class* spTimerClass;     // 0x016757f0
+extern t_class* spMetroClass;     // 0x016757f4
+extern t_class* spLineClass;      // 0x016757f8
+extern t_class* spPipeClass;      // 0x016757fc
+extern t_class* spDelayClass;     // 0x01675800
+
+t_symbol* gensym(t_symbol* out, const char* s);                                // 0x00a675f0
+t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
+                     int size, int flags, int a1, int a2);                     // 0x00a48ea0
+t_class*  class_new8(t_symbol name, void* newmethod, void* freemethod,
+                     int size, int flags, int a1, int a2, int a3);             // 0x00a48f00
+bool      class_doaddfloat(t_class* c, void* fn);                              // 0x00a47f30
+bool      class_addbang(t_class* c, void* fn);                                 // 0x00a47f10
+bool      class_addlist(t_class* c, void* fn);                                 // 0x00a47f70
+bool      class_addcreator(void* fn, t_symbol name, int a1, int a2);           // 0x00a48e00
+bool      class_addmethod1(t_class* c, void* fn, t_symbol name, int a1);       // 0x00a48a30
+bool      class_addmethod2(t_class* c, void* fn, t_symbol name, int a1, int a2); // 0x00a48a80
+void*     pd_new(t_class* c);                                                  // 0x00a49390
+void      pd_free(void* p);                                                    // 0x00a493d0
+void*     getbytes(int n, const char* tag);                                    // 0x00a49610
+void      freebytes(void* p, int n);                                           // 0x00a49650
+t_clock*  clock_new(void* pd, void* fn);                                       // 0x00a49080
+void      clock_unset(t_clock* c);                                             // 0x00a490b0
+void      clock_pause(t_clock* c);                                             // 0x00a49170
+void      clock_unpause(t_clock* c);                                           // 0x00a491a0
+bool      clock_ispaused(t_clock* c);                                          // 0x00a491d0
+void      clock_delay(t_clock* c, float f);                                    // 0x00a491e0
+double    clock_getlogicaltime();                                              // 0x00a49210
+double    clock_gettimesince(double t);                                        // 0x00a49220
+double    clock_getlogicaltimeafter(float t);                                  // 0x00a49240
+void      clock_free(t_clock* c);                                              // 0x00a49260
+t_outlet* outlet_new(t_object* owner, t_symbol name);                          // 0x00a49d30
+void      outlet_float(t_outlet* o, float f);                                  // 0x00a49570
+void      outlet_bang(t_outlet* o);                                            // 0x00a49da0
+void      outlet_symbol(t_outlet* o, t_symbol s);                              // 0x00a49df0
+t_inlet*  inlet_new(t_object* owner, void* dest, t_symbol a, t_symbol b);      // 0x00a49740
+t_inlet*  floatinlet_new(t_object* owner, float* dest);                        // 0x00a49a00
+t_inlet*  symbolinlet_new(t_object* owner, t_symbol* dest);                    // 0x00a49ab0
+
+void      delay_tick(t_delay* x);                                              // 0x00a59db0 (ICF-folded bang outlet)
+void*     metro_new(float f);                                                  // 0x00a5f480
+void      timer_start(t_timer* x);                                             // 0x00a5fbf0
+
+void      metro_free(t_metro* x);
+void      pipe_tick(t_pipe* x);
 
 // @ 0x00a5efd0
-namespace EA { namespace Audio { namespace Eapd {
-void spin_bang(char* x)
+void spin_bang(t_delay* x)
 {
-    if (!clock_ispaused(*(void**)(x + 0x28)))
-        clock_delay(*(void**)(x + 0x28), *(float*)(x + 0x2c));
+    if (!clock_ispaused(x->x_clock))
+        clock_delay(x->x_clock, x->x_deltime);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f000
-namespace EA { namespace Audio { namespace Eapd {
-void spin_stop(char* x)
+void spin_stop(t_delay* x)
 {
-    if (!clock_ispaused(*(void**)(x + 0x28)))
-        clock_unset(*(void**)(x + 0x28));
+    if (!clock_ispaused(x->x_clock))
+        clock_unset(x->x_clock);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f030
-namespace EA { namespace Audio { namespace Eapd {
-void spin_float(char* x, float f)
+void spin_float(t_delay* x, float f)
 {
     if (f < 0.0f)
         f = 0.0f;
-    if (!clock_ispaused(*(void**)(x + 0x28)))
-        *(float*)(x + 0x2c) = f;
+    if (!clock_ispaused(x->x_clock))
+        x->x_deltime = f;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f070
-namespace EA { namespace Audio { namespace Eapd {
-void delay_doaddfloat(char* x, float f)
+void delay_doaddfloat(t_delay* x, float f)
 {
-    if (!clock_ispaused(*(void**)(x + 0x28))) {
+    if (!clock_ispaused(x->x_clock)) {
         float t = f;
         if (0.0f > f)
             t = 0.0f;
-        if (!clock_ispaused(*(void**)(x + 0x28)))
-            *(float*)(x + 0x2c) = t;
-        if (!clock_ispaused(*(void**)(x + 0x28)))
-            clock_delay(*(void**)(x + 0x28), *(float*)(x + 0x2c));
+        if (!clock_ispaused(x->x_clock))
+            x->x_deltime = t;
+        if (!clock_ispaused(x->x_clock))
+            clock_delay(x->x_clock, x->x_deltime);
     }
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f0e0
-namespace EA { namespace Audio { namespace Eapd {
-void delay_pause(char* x, float f)
+void delay_pause(t_delay* x, float f)
 {
     if (f != 0.0f) {
-        clock_pause(*(void**)(x + 0x28));
+        clock_pause(x->x_clock);
         return;
     }
-    clock_unpause(*(void**)(x + 0x28));
+    clock_unpause(x->x_clock);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f120
-namespace EA { namespace Audio { namespace Eapd {
 void* delay_new(float f)
 {
-    char* x = (char*)pd_new(spDelayClass);
+    t_delay* x = (t_delay*)pd_new(spDelayClass);
     if (x) {
-        *(void**)(x + 0x28) = clock_new(x, (void*)FUN_00a59db0);
+        x->x_clock = clock_new(x, (void*)delay_tick);
         t_symbol sym;
         t_symbol sym2;
         t_symbol* s = gensym(&sym, "bang");
-        outlet_new(x, *s);
+        outlet_new(&x->x_obj, *s);
         t_symbol* s2 = gensym(&sym, "ft1");
         t_symbol* s3 = gensym(&sym2, "float");
-        inlet_new(x, x, *s3, *s2);
+        inlet_new(&x->x_obj, &x->x_obj, *s3, *s2);
     }
     if (x) {
         float t = f;
         if (0.0f > f)
             t = 0.0f;
-        if (!clock_ispaused(*(void**)(x + 0x28)))
-            *(float*)(x + 0x2c) = t;
+        if (!clock_ispaused(x->x_clock))
+            x->x_deltime = t;
     }
     return x;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f1e0
-namespace EA { namespace Audio { namespace Eapd {
-void metro_free(char* x);
 bool delay_setup()
 {
     t_symbol sym;
     spDelayClass = class_new7(*gensym(&sym, "delay"), (void*)delay_new, (void*)metro_free,
-                              0x30, 0, 5, 0);
+                              sizeof(t_delay), 0, 5, 0);
     bool ok = spDelayClass != 0;
     ok &= 1;
     ok &= class_addcreator((void*)delay_new, *gensym(&sym, "del"), 5, 0);
@@ -559,82 +250,68 @@ bool delay_setup()
     ok &= class_addmethod2(spDelayClass, (void*)delay_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f300
-namespace EA { namespace Audio { namespace Eapd {
-void metro_tick(char* x)
+void metro_tick(t_metro* x)
 {
-    *(int*)(x + 0x30) = 0;
-    outlet_bang(*(void**)(x + 0xc));
-    if (*(int*)(x + 0x30) == 0)
-        clock_delay(*(void**)(x + 0x28), *(float*)(x + 0x2c));
+    x->x_hit = 0;
+    outlet_bang(x->x_obj.te_outlet);
+    if (x->x_hit == 0)
+        clock_delay(x->x_clock, x->x_deltime);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f340
-namespace EA { namespace Audio { namespace Eapd {
-void metro_float(char* x, float f)
+void metro_float(t_metro* x, float f)
 {
-    if (clock_ispaused(*(void**)(x + 0x28)))
+    if (clock_ispaused(x->x_clock))
         return;
     if (f != 0.0f) {
-        *(int*)(x + 0x30) = 0;
-        outlet_bang(*(void**)(x + 0xc));
-        if (*(int*)(x + 0x30) == 0)
-            clock_delay(*(void**)(x + 0x28), *(float*)(x + 0x2c));
-        *(int*)(x + 0x30) = 1;
+        x->x_hit = 0;
+        outlet_bang(x->x_obj.te_outlet);
+        if (x->x_hit == 0)
+            clock_delay(x->x_clock, x->x_deltime);
+        x->x_hit = 1;
         return;
     }
-    clock_unset(*(void**)(x + 0x28));
-    *(int*)(x + 0x30) = 1;
+    clock_unset(x->x_clock);
+    x->x_hit = 1;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f3c0
-namespace EA { namespace Audio { namespace Eapd {
-void metro_bang(char* x)
+void metro_bang(t_metro* x)
 {
-    if (!clock_ispaused(*(void**)(x + 0x28)))
+    if (!clock_ispaused(x->x_clock))
         metro_float(x, 1.0f);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f3f0
-namespace EA { namespace Audio { namespace Eapd {
-void metro_stop(char* x)
+void metro_stop(t_metro* x)
 {
-    if (!clock_ispaused(*(void**)(x + 0x28)))
+    if (!clock_ispaused(x->x_clock))
         metro_float(x, 0.0f);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f420
-namespace EA { namespace Audio { namespace Eapd {
-void metro_ft1(char* x, float f)
+void metro_ft1(t_metro* x, float f)
 {
     if (f < 1.0f)
         f = 1.0f;
-    if (!clock_ispaused(*(void**)(x + 0x28)))
-        *(float*)(x + 0x2c) = f;
+    if (!clock_ispaused(x->x_clock))
+        x->x_deltime = f;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f460
-namespace EA { namespace Audio { namespace Eapd {
-void metro_free(char* x)
+void metro_free(t_metro* x)
 {
-    clock_free(*(void**)(x + 0x28));
+    clock_free(x->x_clock);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f540
-namespace EA { namespace Audio { namespace Eapd {
 bool metro_setup()
 {
     t_symbol sym;
     spMetroClass = class_new7(*gensym(&sym, "metro"), (void*)metro_new, (void*)metro_free,
-                              0x34, 0, 5, 0);
+                              sizeof(t_metro), 0, 5, 0);
     bool ok = spMetroClass != 0;
     ok &= 1;
     ok &= class_addbang(spMetroClass, (void*)metro_bang);
@@ -644,16 +321,14 @@ bool metro_setup()
     ok &= class_addmethod2(spMetroClass, (void*)delay_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f630
-namespace EA { namespace Audio { namespace Eapd {
-void line_tick(char* x)
+void line_tick(t_line* x)
 {
     double time = clock_getlogicaltime();
-    double linediff = -clock_gettimesince(*(double*)(x + 0x38));
-    float val = *(float*)(x + 0x40);
-    t_outlet* lst = *(t_outlet**)(x + 0x2c);
+    double linediff = -clock_gettimesince(x->x_targettime);
+    float val = x->x_targetval;
+    t_outlet* lst = x->x_out;
     gOutletCount++;
     if (linediff < 1e-09) {
         if (gOutletCount < 1000) {
@@ -664,11 +339,11 @@ void line_tick(char* x)
             }
         }
         gOutletCount--;
-        outlet_bang(*(void**)(x + 0x30));
+        outlet_bang(x->x_bangout);
         return;
     }
-    double inc = ((time - *(double*)(x + 0x48)) * (val - *(float*)(x + 0x50))) * *(double*)(x + 0x60);
-    float  f   = *(float*)(x + 0x50) + (float)inc;
+    double inc = ((time - x->x_prevtime) * (val - x->x_setval)) * x->x_1overtimediff;
+    float  f   = x->x_setval + (float)inc;
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
         while (oc) {
@@ -677,153 +352,137 @@ void line_tick(char* x)
         }
     }
     gOutletCount--;
-    if (*(float*)(x + 0x58) <= linediff)
-        linediff = *(float*)(x + 0x58);
-    clock_delay(*(void**)(x + 0x28), (float)linediff);
+    if (x->x_grain <= linediff)
+        linediff = x->x_grain;
+    clock_delay(x->x_clock, (float)linediff);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f750
-namespace EA { namespace Audio { namespace Eapd {
-void line_float(char* x, float f)
+void line_float(t_line* x, float f)
 {
-    if (clock_ispaused(*(void**)(x + 0x28)))
+    if (clock_ispaused(x->x_clock))
         return;
     double now = clock_getlogicaltime();
-    float  min = *(float*)(x + 0x68);
-    if (*(int*)(x + 0x54) != 0 && min > 0.0f) {
+    float  min = x->x_in1val;
+    if (x->x_gotinlet != 0 && min > 0.0f) {
         float v;
-        if (now > *(double*)(x + 0x38))
-            v = *(float*)(x + 0x40);
+        if (now > x->x_targettime)
+            v = x->x_targetval;
         else
-            v = (*(float*)(x + 0x40) - *(float*)(x + 0x50)) *
-                (float)(now - *(double*)(x + 0x48)) *
-                *(float*)(x + 0x60) + *(float*)(x + 0x50);
-        *(float*)(x + 0x50) = v;
-        *(double*)(x + 0x48) = now;
-        *(double*)(x + 0x38) = clock_getlogicaltimeafter(min);
-        *(float*)(x + 0x40) = f;
+            v = (x->x_targetval - x->x_setval) *
+                (float)(now - x->x_prevtime) *
+                (float)x->x_1overtimediff + x->x_setval;
+        x->x_setval = v;
+        x->x_prevtime = now;
+        x->x_targettime = clock_getlogicaltimeafter(min);
+        x->x_targetval = f;
         line_tick(x);
-        *(int*)(x + 0x54) = 0;
-        double period = *(double*)(x + 0x38) - now;
-        *(double*)(x + 0x60) = 1.0 / period;
-        float a = *(float*)(x + 0x58);
-        float b = *(float*)(x + 0x68);
+        x->x_gotinlet = 0;
+        double period = x->x_targettime - now;
+        x->x_1overtimediff = 1.0 / period;
+        float a = x->x_grain;
+        float b = x->x_in1val;
         if (b < a)
             a = b;
-        clock_delay(*(void**)(x + 0x28), a);
-        *(int*)(x + 0x54) = 0;
+        clock_delay(x->x_clock, a);
+        x->x_gotinlet = 0;
         return;
     }
-    clock_unset(*(void**)(x + 0x28));
-    *(float*)(x + 0x50) = f;
-    *(float*)(x + 0x40) = f;
+    clock_unset(x->x_clock);
+    x->x_setval = f;
+    x->x_targetval = f;
     gOutletCount++;
     if (gOutletCount < 1000) {
-        t_outconnect* oc = *(t_outconnect**)(*(char**)(x + 0x2c) + 8);
+        t_outconnect* oc = x->x_out->o_connections;
         while (oc) {
             outlet_float(oc->oc_to, f);
             oc = oc->oc_next;
         }
     }
     gOutletCount--;
-    *(int*)(x + 0x54) = 0;
+    x->x_gotinlet = 0;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f8b0
-namespace EA { namespace Audio { namespace Eapd {
-void line_ft1(char* x, float f)
+void line_ft1(t_line* x, float f)
 {
-    if (clock_ispaused(*(void**)(x + 0x28)))
+    if (clock_ispaused(x->x_clock))
         return;
-    *(float*)(x + 0x68) = f;
-    *(int*)(x + 0x54) = 1;
+    x->x_in1val = f;
+    x->x_gotinlet = 1;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f8e0
-namespace EA { namespace Audio { namespace Eapd {
-void line_stop(char* x)
+void line_stop(t_line* x)
 {
-    if (clock_ispaused(*(void**)(x + 0x28)))
+    if (clock_ispaused(x->x_clock))
         return;
-    *(float*)(x + 0x40) = *(float*)(x + 0x50);
-    clock_unset(*(void**)(x + 0x28));
+    x->x_targetval = x->x_setval;
+    clock_unset(x->x_clock);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f910
-namespace EA { namespace Audio { namespace Eapd {
-void line_set(char* x, float f)
+void line_set(t_line* x, float f)
 {
-    if (clock_ispaused(*(void**)(x + 0x28)))
+    if (clock_ispaused(x->x_clock))
         return;
-    clock_unset(*(void**)(x + 0x28));
-    *(float*)(x + 0x50) = f;
-    *(float*)(x + 0x40) = f;
+    clock_unset(x->x_clock);
+    x->x_setval = f;
+    x->x_targetval = f;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f950
-namespace EA { namespace Audio { namespace Eapd {
-void line_pause(char* x, float f)
+void line_pause(t_line* x, float f)
 {
     if (f != 0.0f) {
-        if (clock_ispaused(*(void**)(x + 0x28)))
+        if (clock_ispaused(x->x_clock))
             return;
-        clock_pause(*(void**)(x + 0x28));
-        *(double*)(x + 0x38) = -clock_gettimesince(*(double*)(x + 0x38));
-        *(double*)(x + 0x48) = -clock_gettimesince(*(double*)(x + 0x48));
+        clock_pause(x->x_clock);
+        x->x_targettime = -clock_gettimesince(x->x_targettime);
+        x->x_prevtime = -clock_gettimesince(x->x_prevtime);
         return;
     }
-    if (clock_ispaused(*(void**)(x + 0x28))) {
-        *(double*)(x + 0x38) =
-            clock_getlogicaltimeafter((float)*(double*)(x + 0x38));
-        *(double*)(x + 0x48) =
-            clock_getlogicaltimeafter((float)*(double*)(x + 0x48));
-        clock_unpause(*(void**)(x + 0x28));
+    if (clock_ispaused(x->x_clock)) {
+        x->x_targettime = clock_getlogicaltimeafter((float)x->x_targettime);
+        x->x_prevtime = clock_getlogicaltimeafter((float)x->x_prevtime);
+        clock_unpause(x->x_clock);
     }
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5f9f0
-namespace EA { namespace Audio { namespace Eapd {
 void* line_new(float f0, float f1)
 {
-    char* x = (char*)pd_new(spLineClass);
+    t_line* x = (t_line*)pd_new(spLineClass);
     if (x) {
-        *(float*)(x + 0x50) = f0;
-        *(float*)(x + 0x40) = f0;
-        *(double*)(x + 0x60) = 1.0;
-        *(int*)(x + 0x54) = 0;
-        *(void**)(x + 0x28) = clock_new(x, (void*)line_tick);
+        x->x_setval = f0;
+        x->x_targetval = f0;
+        x->x_1overtimediff = 1.0;
+        x->x_gotinlet = 0;
+        x->x_clock = clock_new(x, (void*)line_tick);
         double t = clock_getlogicaltime();
-        *(double*)(x + 0x48) = t;
-        *(double*)(x + 0x38) = t;
+        x->x_prevtime = t;
+        x->x_targettime = t;
         if (f1 <= 0.0f)
             f1 = 20.0f;
-        *(float*)(x + 0x58) = f1;
-        *(void**)(x + 0x2c) = outlet_new(x, gFloatSymbol);
-        *(void**)(x + 0x30) = outlet_new(x, gBangSymbol);
+        x->x_grain = f1;
+        x->x_out = outlet_new(&x->x_obj, gFloatSymbol);
+        x->x_bangout = outlet_new(&x->x_obj, gBangSymbol);
         t_symbol sym;
         t_symbol sym2;
         t_symbol* s = gensym(&sym, "ft1");
         t_symbol* s2 = gensym(&sym2, "float");
-        inlet_new(x, x, *s2, *s);
-        floatinlet_new(x, x + 0x58);
+        inlet_new(&x->x_obj, &x->x_obj, *s2, *s);
+        floatinlet_new(&x->x_obj, &x->x_grain);
     }
     return x;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5fae0
-namespace EA { namespace Audio { namespace Eapd {
 bool line_setup()
 {
     t_symbol sym;
-    spLineClass = class_new8(*gensym(&sym, "line"), (void*)line_new, (void*)metro_new,
-                             0x70, 0, 5, 5, 0);
+    spLineClass = class_new8(*gensym(&sym, "line"), (void*)line_new, (void*)metro_free,
+                             sizeof(t_line), 0, 5, 5, 0);
     bool ok = spLineClass != 0;
     ok &= 1;
     ok &= class_addmethod2(spLineClass, (void*)line_ft1, *gensym(&sym, "ft1"), 1, 0);
@@ -833,16 +492,14 @@ bool line_setup()
     ok &= class_addmethod2(spLineClass, (void*)line_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5fc10
-namespace EA { namespace Audio { namespace Eapd {
-void timer_bang(char* x)
+void timer_bang(t_timer* x)
 {
-    if (*(char*)(x + 0x30) != 0)
+    if (x->x_paused != 0)
         return;
-    float elapsed = (float)clock_gettimesince(*(double*)(x + 0x28));
-    t_outlet* lst = *(t_outlet**)(x + 0xc);
+    float elapsed = (float)clock_gettimesince(x->x_settime);
+    t_outlet* lst = x->x_obj.te_outlet;
     gOutletCount++;
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
@@ -853,53 +510,47 @@ void timer_bang(char* x)
     }
     gOutletCount--;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5fc80
-namespace EA { namespace Audio { namespace Eapd {
-void timer_pause(char* x, float f)
+void timer_pause(t_timer* x, float f)
 {
     if (0.0f != f) {
-        if (*(char*)(x + 0x30) == 0) {
-            *(double*)(x + 0x28) = clock_gettimesince(*(double*)(x + 0x28));
-            *(char*)(x + 0x30) = 1;
+        if (x->x_paused == 0) {
+            x->x_settime = clock_gettimesince(x->x_settime);
+            x->x_paused = 1;
         }
         return;
     }
-    if (*(char*)(x + 0x30) != 0) {
-        *(double*)(x + 0x28) =
-            clock_getlogicaltimeafter(-(float)*(double*)(x + 0x28));
-        *(char*)(x + 0x30) = 0;
+    if (x->x_paused != 0) {
+        x->x_settime = clock_getlogicaltimeafter(-(float)x->x_settime);
+        x->x_paused = 0;
     }
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5fce0
-namespace EA { namespace Audio { namespace Eapd {
 void* timer_new()
 {
-    char* x = (char*)pd_new(spTimerClass);
+    t_timer* x = (t_timer*)pd_new(spTimerClass);
     if (x) {
-        *(char*)(x + 0x30) = 0;
-        *(double*)(x + 0x28) = (double)clock_getlogicaltime();
+        x->x_paused = 0;
+        x->x_settime = clock_getlogicaltime();
         t_symbol sym;
         t_symbol sym2;
         t_symbol* s = gensym(&sym, "float");
-        outlet_new(x, *s);
+        outlet_new(&x->x_obj, *s);
         t_symbol* s2 = gensym(&sym, "bang2");
         t_symbol* s3 = gensym(&sym2, "bang");
-        inlet_new(x, x, *s3, *s2);
+        inlet_new(&x->x_obj, &x->x_obj, *s3, *s2);
     }
     return x;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5fd70
-namespace EA { namespace Audio { namespace Eapd {
 bool timer_setup()
 {
     t_symbol sym;
-    spTimerClass = class_new7(*gensym(&sym, "timer"), (void*)timer_new, (void*)0, 0x38, 0, 5, 0);
+    spTimerClass = class_new7(*gensym(&sym, "timer"), (void*)timer_new, 0,
+                              sizeof(t_timer), 0, 5, 0);
     bool ok = spTimerClass != 0;
     ok &= 1;
     ok &= class_addbang(spTimerClass, (void*)timer_bang);
@@ -907,63 +558,59 @@ bool timer_setup()
     ok &= class_addmethod2(spTimerClass, (void*)timer_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5fe20
-namespace EA { namespace Audio { namespace Eapd {
-void pipe_list(char* x, t_symbol s, int argc, t_atom* argv)
+void pipe_list(t_pipe* x, t_symbol s, int argc, t_atom* argv)
 {
-    char* q = *(char**)(x + 0x4c);
+    t_hang* q = x->x_freehang;
     if (!q)
         return;
-    *(char**)(x + 0x4c) = *(char**)q;
-    *(int*)q = 0;
-    if (argc > *(int*)(x + 0x28))
-        argc = *(int*)(x + 0x28);
+    x->x_freehang = q->h_next;
+    q->h_next = 0;
+    if (argc > x->x_n)
+        argc = x->x_n;
     int i;
     for (i = 0; i < argc; i++) {
-        memcpy(q + 8 + i * 0xc, (char*)argv + i * 0xc, 0xc);
+        q->h_atoms[i] = argv[i];
     }
-    for (; i < *(int*)(x + 0x28); i++) {
-        memcpy(q + 8 + i * 0xc, *(char**)(x + 0x40) + i * 0x10, 0xc);
+    for (; i < x->x_n; i++) {
+        q->h_atoms[i] = x->x_vec[i].p_atom;
     }
-    if (*(int*)(x + 0x48) == 0) {
-        *(float*)(q + 4) = *(float*)(x + 0x30);
-        clock_delay(*(void**)(x + 0x50), *(float*)(x + 0x30));
-        *(char**)(x + 0x48) = q;
-        *(double*)(x + 0x38) = (double)clock_getlogicaltime();
+    if (x->x_hang == 0) {
+        q->h_delay = x->x_deltime;
+        clock_delay(x->x_clock, x->x_deltime);
+        x->x_hang = q;
+        x->x_lasttime = clock_getlogicaltime();
         return;
     }
-    *(float*)(q + 4) = (float)clock_gettimesince(*(double*)(x + 0x38));
-    char* p = *(char**)(x + 0x48);
-    char* n = *(char**)p;
+    q->h_delay = (float)clock_gettimesince(x->x_lasttime);
+    t_hang* p = x->x_hang;
+    t_hang* n = p->h_next;
     while (n) {
         p = n;
-        n = *(char**)n;
+        n = n->h_next;
     }
-    *(char**)p = q;
-    *(double*)(x + 0x38) = (double)clock_getlogicaltime();
+    p->h_next = q;
+    x->x_lasttime = clock_getlogicaltime();
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5ff10
-namespace EA { namespace Audio { namespace Eapd {
-void pipe_tick(char* x)
+void pipe_tick(t_pipe* x)
 {
-    char* q = *(char**)(x + 0x48);
-    *(char**)(x + 0x48) = *(char**)q;
-    *(char**)q = *(char**)(x + 0x4c);
-    int n = *(int*)(x + 0x28) - 1;
-    *(char**)(x + 0x4c) = q;
+    t_hang* q = x->x_hang;
+    x->x_hang = q->h_next;
+    q->h_next = x->x_freehang;
+    int n = x->x_n - 1;
+    x->x_freehang = q;
     for (; n >= 0; n--) {
-        char* e = q + (n * 3 + 3) * 4;
-        int   kind = *(int*)(e - 4);
+        t_atom* atom = &q->h_atoms[n];
+        int kind = atom->a_type;
         if (kind == 1) {
-            float v = *(float*)e;
+            float v = atom->a_w.w_float;
             gOutletCount++;
             if (gOutletCount < 1000) {
-                void* o = *(void**)(*(char**)(x + 0x40) + n * 0x10 + 0xc);
-                t_outconnect* oc = *(t_outconnect**)((char*)o + 8);
+                t_outlet* o = x->x_vec[n].p_outlet;
+                t_outconnect* oc = o->o_connections;
                 while (oc) {
                     outlet_float(oc->oc_to, v);
                     oc = oc->oc_next;
@@ -973,75 +620,64 @@ void pipe_tick(char* x)
             continue;
         }
         if (kind == 2) {
-            outlet_symbol(*(void**)(*(char**)(x + 0x40) + n * 0x10 + 0xc),
-                          *(t_symbol*)e, *(t_symbol*)(e + 4));
+            outlet_symbol(x->x_vec[n].p_outlet, atom->a_w.w_symbol);
         }
     }
-    char* head = *(char**)(x + 0x48);
+    t_hang* head = x->x_hang;
     if (head != 0)
-        clock_delay(*(void**)(x + 0x50), *(float*)(head + 4));
+        clock_delay(x->x_clock, head->h_delay);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5fff0
-namespace EA { namespace Audio { namespace Eapd {
-void pipe_flush(void* x)
+void pipe_flush(t_pipe* x)
 {
-    while (*(int*)((char*)x + 0x48) != 0)
-        pipe_tick((char*)x);
-    clock_unset(*(void**)((char*)x + 0x50));
+    while (x->x_hang != 0)
+        pipe_tick(x);
+    clock_unset(x->x_clock);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a60020
-namespace EA { namespace Audio { namespace Eapd {
-void pipe_clear(char* x)
+void pipe_clear(t_pipe* x)
 {
-    clock_unset(*(void**)(x + 0x50));
-    while (*(void**)(x + 0x48) != 0) {
-        char* e = *(char**)(x + 0x48);
-        *(void**)(x + 0x48) = *(void**)e;
-        *(void**)e = *(void**)(x + 0x4c);
-        *(char**)(x + 0x4c) = e;
+    clock_unset(x->x_clock);
+    while (x->x_hang != 0) {
+        t_hang* e = x->x_hang;
+        x->x_hang = e->h_next;
+        e->h_next = x->x_freehang;
+        x->x_freehang = e;
     }
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a60050
-namespace EA { namespace Audio { namespace Eapd {
-void pipe_pause(char* x, float f)
+void pipe_pause(t_pipe* x, float f)
 {
     if (0.0f != f) {
-        if (!clock_ispaused(*(void**)(x + 0x50))) {
-            *(double*)(x + 0x38) = clock_gettimesince(*(double*)(x + 0x38));
-            clock_pause(*(void**)(x + 0x50));
+        if (!clock_ispaused(x->x_clock)) {
+            x->x_lasttime = clock_gettimesince(x->x_lasttime);
+            clock_pause(x->x_clock);
         }
         return;
     }
-    if (clock_ispaused(*(void**)(x + 0x50))) {
-        *(double*)(x + 0x38) = clock_getlogicaltimeafter(-(float)*(double*)(x + 0x38));
-        clock_unpause(*(void**)(x + 0x50));
+    if (clock_ispaused(x->x_clock)) {
+        x->x_lasttime = clock_getlogicaltimeafter(-(float)x->x_lasttime);
+        clock_unpause(x->x_clock);
     }
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a600d0
-namespace EA { namespace Audio { namespace Eapd {
-void pipe_free(char* x)
+void pipe_free(t_pipe* x)
 {
-    if (*(void**)(x + 0x40) != 0)
-        freebytes(*(void**)(x + 0x40), *(int*)(x + 0x28) << 4);
-    if (*(void**)(x + 0x44) != 0) {
-        int sz = (*(int*)(x + 0x28) - 1) * 0xc + 0x14;
-        freebytes(*(void**)(x + 0x44), sz * *(int*)(x + 0x2c));
+    if (x->x_vec != 0)
+        freebytes(x->x_vec, x->x_n * sizeof(t_pipeout));
+    if (x->x_pool != 0) {
+        int sz = (x->x_n - 1) * sizeof(t_atom) + sizeof(t_hang);
+        freebytes(x->x_pool, sz * x->x_maxhang);
     }
-    if (*(void**)(x + 0x50) != 0)
-        clock_free(*(void**)(x + 0x50));
+    if (x->x_clock != 0)
+        clock_free(x->x_clock);
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a60130
-namespace EA { namespace Audio { namespace Eapd {
 void* pipe_new(void* a, void* b, int argc, t_atom* argv)
 {
     float v1 = 0.0f;
@@ -1069,11 +705,11 @@ void* pipe_new(void* a, void* b, int argc, t_atom* argv)
         local.a_w.w_float = 0.0f;
     }
 
-    char*  pipe  = (char*)pd_new(spPipeClass);
-    char*  out   = (char*)getbytes(n << 4, "EAPd/t_pipeout");
-    int    recsz = n * 0xc + 8;
-    char*  hang  = (char*)getbytes(recsz * m, "EAPd/t_hang");
-    void*  clock = clock_new(pipe, (void*)pipe_tick);
+    t_pipe*    pipe  = (t_pipe*)pd_new(spPipeClass);
+    t_pipeout* out   = (t_pipeout*)getbytes(n * sizeof(t_pipeout), "EAPd/t_pipeout");
+    int        recsz = n * sizeof(t_atom) + 8;
+    t_hang*    hang  = (t_hang*)getbytes(recsz * m, "EAPd/t_hang");
+    t_clock*   clock = clock_new(pipe, (void*)pipe_tick);
 
     if (pipe == 0)
         return pipe;
@@ -1082,18 +718,18 @@ void* pipe_new(void* a, void* b, int argc, t_atom* argv)
         return pipe;
     }
 
-    *(int*)(pipe + 0x28)   = n;
-    *(int*)(pipe + 0x2c)   = m;
-    *(float*)(pipe + 0x30) = v1;
-    *(char**)(pipe + 0x40) = out;
-    *(char**)(pipe + 0x44) = hang;
-    *(void**)(pipe + 0x48) = 0;
-    *(char**)(pipe + 0x4c) = hang;
-    *(void**)(pipe + 0x50) = clock;
+    pipe->x_n        = n;
+    pipe->x_maxhang  = m;
+    pipe->x_deltime  = v1;
+    pipe->x_vec      = out;
+    pipe->x_pool     = hang;
+    pipe->x_hang     = 0;
+    pipe->x_freehang = hang;
+    pipe->x_clock    = clock;
 
     for (int i = 0; i < n; i++) {
-        char*   rec = out + i * 0x10;
-        t_atom* at  = argv + i;
+        t_pipeout* rec = &out[i];
+        t_atom*    at  = &argv[i];
 
         if (at->a_type == 2) {
             t_symbol  tmp;
@@ -1102,44 +738,40 @@ void* pipe_new(void* a, void* b, int argc, t_atom* argv)
                 at->a_type      = 1;
                 at->a_w.w_float = 0.0f;
             } else {
-                *(void**)(rec + 0xc) = outlet_new(pipe, gSymbolSymbol);
+                rec->p_outlet = outlet_new(&pipe->x_obj, gSymbolSymbol);
                 if (i != 0)
-                    symbolinlet_new(pipe, rec + 4);
+                    symbolinlet_new(&pipe->x_obj, &rec->p_atom.a_w.w_symbol);
             }
         }
         if (at->a_type == 1) {
-            *(void**)(rec + 0xc) = outlet_new(pipe, gFloatSymbol);
+            rec->p_outlet = outlet_new(&pipe->x_obj, gFloatSymbol);
             if (i != 0)
-                floatinlet_new(pipe, rec + 4);
+                floatinlet_new(&pipe->x_obj, &rec->p_atom.a_w.w_float);
         }
-        *(int*)(rec + 0) = at->a_type;
-        *(int*)(rec + 4) = *(int*)((char*)at + 4);
-        *(int*)(rec + 8) = *(int*)((char*)at + 8);
+        rec->p_atom = *at;
     }
 
-    floatinlet_new(pipe, pipe + 0x30);
+    floatinlet_new(&pipe->x_obj, &pipe->x_deltime);
 
-    char* p = *(char**)(pipe + 0x4c);
-    char* e = (char*)((m - 1) * recsz + (int)p);
-    while (p < e) {
-        *(char**)p = p + recsz;
-        p += recsz;
+    t_hang* p = pipe->x_freehang;
+    for (int i = 0; i < m - 1; i++) {
+        t_hang* next = (t_hang*)((char*)p + recsz);
+        p->h_next = next;
+        p = next;
     }
-    *(void**)e = 0;
+    p->h_next = 0;
 
     return pipe;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a60390
-namespace EA { namespace Audio { namespace Eapd {
 bool pipe_setup()
 {
     t_symbol  s;
     t_symbol* sym;
 
     sym = gensym(&s, "pipe");
-    spPipeClass = class_new7(*sym, (void*)pipe_new, (void*)pipe_free, 0x58, 0, 9, 0);
+    spPipeClass = class_new7(*sym, (void*)pipe_new, (void*)pipe_free, sizeof(t_pipe), 0, 9, 0);
     bool ok = spPipeClass != 0;
     ok &= 1;
     ok &= class_addlist(spPipeClass, (void*)pipe_list);
@@ -1151,12 +783,8 @@ bool pipe_setup()
     ok &= class_addmethod2(spPipeClass, (void*)pipe_pause, *sym, 1, 0);
     return ok;
 }
-}}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a60470
-namespace EA {
-namespace Audio {
-namespace Eapd {
 bool x_time_setup()
 {
     bool ok = delay_setup() & 1;
@@ -1166,6 +794,7 @@ bool x_time_setup()
     ok = pipe_setup() & ok;
     return ok;
 }
-}
-}
-}  // namespace EA::Audio::Eapd
+
+}  // namespace Eapd
+}  // namespace Audio
+}  // namespace EA

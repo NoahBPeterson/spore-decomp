@@ -1,637 +1,540 @@
-// src/game/UTFSpore_Win32/Button.cpp -- migrated from slice(s) s00966b20, s00965230, s009656d0, s00964190, s00962ff0 by tools/migrate/rewrite.py
-// Object file: UTFSpore_Win32/Button.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/UTFSpore_Win32/Button.cpp -- UTFWinControls WinButton and ButtonDrawable
+// Object file: UTFSpore_Win32/Button.obj.  Each function keeps its '// @ 0xVA' marker.
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
-extern "C" char g_1441058[];
-extern "C" char g_1441070[];
-extern "C" char g_1441088[];
-extern "C" char g_14410b0[];
-extern "C" char g_1441120[];
-extern "C" char g_1441240[];
-
+#include <new>
 #include "game/types.h"
+#include "EA/RectT.h"
 #include "EA/Text/LineLayout.h"
-#include "EA/UTFWin/RenderContext.h"
+#include "EA/Text/LineMetrics.h"
+#include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
-#include "EA/UTFWin/Window.h"
+#include "EA/UTFWin/cDropShadowDescriptor.h"
+#include "EA/UTFWin/CustomDrawable.h"
+#include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/Image.h"
-#include "EA/Stopwatch.h"
-using EA::Text::LineLayout;
+#include "EA/UTFWin/ISerializable.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/MultiHeapObject.h"
+#include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/Transform.h"
+#include "EA/UTFWin/WindowMgr.h"
+#include "EA/UTFWin/WindowNode.h"
+#include "EA/UTFWinControls/IButtonDrawable.h"
+#include "EA/UTFWinControls/IWinButton.h"
 
-// ---- items of slice s00962ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct WinButtonX {
-    int   GetSlot(uint32_t i);                          // 0x964020
-    void  SetSlot(uint32_t i, int v);                   // 0x963fd0
-    int   GetCaptionColor();                            // 0x964000
-};
-struct FlexFlag {
-    int  GetEffectFlag();                       // 0x963f60
-    void SetEffectFlag(uint32_t m, bool on);    // 0x963f70
-};
-struct Cap { void SelectCaptionColor(); };
-// ---- items of slice s00962ff0 end
+// Retail vtables relocated here (kept as named externs where explicit vtable stores are needed).
+extern "C" char vtbl_IUnknown32[];                   // 0x013eb938
+extern "C" char vtbl_ButtonDrawable_IButtonDrawable[]; // 0x01441058
+extern "C" char vtbl_ButtonDrawable_ISerializable[]; // 0x01441070
+extern "C" char vtbl_ButtonDrawable_IDrawable[];     // 0x01441088
+extern "C" char vtbl_WinButton_IWinButton[];         // 0x014410b0
+extern "C" char vtbl_WinButton_IWindow[];            // 0x01441120
+extern "C" char vtbl_WinButton_ISerializable[];      // 0x01441240
 
-// ---- items of slice s00964190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define F(T, o) (*(T*)((char*)this + (o)))
-template <class T> inline const T& eastl_max(const T& a, const T& b) { return b < a ? a : b; }
-struct Msg {
-    uint32_t src, dst, id;
-    uint32_t p0, p1, p2, p3;
-};
-struct DropShadow {
-    void SetMode1(uint32_t);               // 0x00830280
-    void SetMode2(uint32_t);               // 0x00830150
-    void F96e740(uint32_t h, uint32_t a, uint32_t b, int r, uint32_t c, uint32_t ch, bool flag);  // 0x0096e740
-};
-struct Typesetter {
-    int  F89dc00(const uint16_t* text, int len, float l, float t, float r, float b, void* style, void* layout, int flags);  // 0x0089dc00
-    void LayoutLine(const uint16_t* text, int len, float x, float y, void* style);  // 0x0089db20
-};
-struct StyleManager {
-    void* GetStyle(uint32_t id, int arg);  // 0x00894670
-};
-StyleManager* __cdecl GetStyleManager(bool create);                              // 0x00885bd0
-struct RenderContext { uint32_t Begin2D(int arg); };                              // 0x0095bc10
-struct RenderContext;
-struct IObjVt {
-    virtual void s0();
-    virtual void s4();
-    virtual void s8();
-    virtual void sc();
-    virtual void* V10();
-    virtual void s14();
-    virtual void s18();
-    virtual void s1c();
-    virtual void s20();
-    virtual void s24();
-    virtual void s28();
-    virtual void s2c();
-    virtual void s30();
-    virtual void s34();
-    virtual void s38();
-    virtual void s3c();
-    virtual void s40();
-    virtual void s44();
-    virtual void s48();
-    virtual void s4c();
-    virtual void s50();
-    virtual void s54();
-    virtual void s58();
-    virtual void s5c();
-    virtual void s60();
-    virtual void s64();
-    virtual void s68();
-    virtual void s6c();
-    virtual void s70();
-    virtual void s74();
-    virtual void s78();
-    virtual void s7c();
-    virtual void s80();
-    virtual void s84();
-    virtual void s88();
-    virtual bool V8c();
-};
-struct IWinVt;
-struct IFocusMgr {
-    virtual void s0();
-    virtual void s4();
-    virtual void s8();
-    virtual void sc();
-    virtual void s10();
-    virtual void s14();
-    virtual void s18();
-    virtual void s1c();
-    virtual void s20();
-    virtual void s24();
-    virtual void s28();
-    virtual void s2c();
-    virtual void s30();
-    virtual void s34();
-    virtual void s38();
-    virtual void s3c();
-    virtual void s40();
-    virtual void s44();
-    virtual void s48();
-    virtual void s4c();
-    virtual void s50();
-    virtual IWinVt* GetFocus(int);
-    virtual void SetFocus(int, IWinVt*);
-    virtual void ReleaseFocus(int, IWinVt*);
-};
-struct IWinVt {
-    virtual void s0();
-    virtual void s4();
-    virtual void s8();
-    virtual void sc();
-    virtual void s10();
-    virtual IObjVt* GetObj();
-    virtual void s18();
-    virtual void s1c();
-    virtual uint32_t V20();
-    virtual void s24();
-    virtual uint32_t GetFlags();
-    virtual void s2c();
-    virtual void s30();
-    virtual void s34();
-    virtual void s38();
-    virtual void s3c();
-    virtual void s40();
-    virtual void s44();
-    virtual void s48();
-    virtual void s4c();
-    virtual void s50();
-    virtual void s54();
-    virtual void SetFlags(uint32_t);
-    virtual void s5c();
-    virtual void s60();
-    virtual void s64();
-    virtual void s68();
-    virtual void s6c();
-    virtual void s70();
-    virtual void s74();
-    virtual void s78();
-    virtual void SetFlag(uint32_t, bool);
-    virtual void s80();
-    virtual void s84();
-    virtual void s88();
-    virtual void s8c();
-    virtual void V90();
-    virtual void s94();
-    virtual void s98();
-    virtual void s9c();
-    virtual void sa0();
-    virtual void sa4();
-    virtual void sa8();
-    virtual void sac();
-    virtual void Vb0(void*);
-    virtual void sb4();
-    virtual void sb8();
-    virtual void sbc();
-    virtual void sc0();
-    virtual void sc4();
-    virtual void sc8();
-    virtual void scc();
-    virtual void sd0();
-    virtual void sd4();
-    virtual void sd8();
-    virtual void sdc();
-    virtual void se0();
-    virtual void se4();
-    virtual void se8();
-    virtual void sec();
-    virtual void sf0();
-    virtual void sf4();
-    virtual void sf8();
-    virtual void sfc();
-    virtual void s100();
-    virtual void s104();
-    virtual void s108();
-    virtual void s10c();
-    virtual void s110();
-    virtual void Send(Msg*);
-};
-struct IBtnVt {
-    virtual void s0();
-    virtual void s4();
-    virtual void s8();
-    virtual void sc();
-    virtual void s10();
-    virtual void s14();
-    virtual void s18();
-    virtual void s1c();
-    virtual void s20();
-    virtual void s24();
-    virtual void SetFlag(uint32_t, bool);
-};
-struct IPrimVt {
-    virtual void s0();
-    virtual void s4();
-    virtual void s8();
-    virtual void sc();
-    virtual void s10();
-    virtual void s14();
-    virtual void s18();
-    virtual void s1c();
-    virtual void s20();
-    virtual void s24();
-    virtual void s28();
-    virtual void s2c();
-    virtual void s30();
-    virtual void s34();
-    virtual void s38();
-    virtual void s3c();
-    virtual void s40();
-    virtual void s44();
-    virtual void s48();
-    virtual void V4c(int, void*);
-    virtual void s50();
-    virtual void s54();
-    virtual void s58();
-    virtual void s5c();
-    virtual void s60();
-    virtual void s64();
-    virtual void s68();
-    virtual void s6c();
-    virtual void s70();
-    virtual void s74();
-    virtual void s78();
-    virtual void s7c();
-    virtual void s80();
-    virtual void s84();
-    virtual void V88(uint32_t);
-    virtual void s8c();
-    virtual void s90();
-    virtual void V94(uint32_t);
-    virtual void V98();
-    virtual void V9c();
-};
-struct IPainterVt {
-    virtual void s0();
-    virtual void s4();
-    virtual void s8();
-    virtual void sc();
-    virtual void Paint(void*, void*, void*);
-    virtual void s14();
-    virtual void GetSize(float*, int, int);
-};
-struct WB : IPrimVt, IWinVt {
-    IWinVt* W() { return (IWinVt*)((char*)this + 4); }
-    IBtnVt* Btn() { return (IBtnVt*)((char*)this + 0x20c); }
-    IPrimVt* P() { return (IPrimVt*)this; }
-    IFocusMgr* Mgr() { return *(IFocusMgr**)((char*)this + 0x34); }
-    bool OnButtonClicked(int a);
-    bool OnKeyDown(int a, int b, int c);
-    bool OnKeyUp(int a, int b, int c);
-    bool OnMouseDown(int a, int b, int c, uint32_t f);
-    bool OnMouseUp(int a, int b, int c, uint32_t f);
-    bool OnFocusChange(int a, void* w);
-    bool OnTick();
-    void SerUpdate();
-    bool OnRebuild(RenderContext* rc);
-    bool CalcSize(int a, float* out);
-    void WindowSerUpdate();                       // 0x009614a0
-    void WindowOnPaint(RenderContext* rc);        // 0x00960310
-};
-// ---- items of slice s00964190 end
+// Retail float constants used for button sprite-sheet UVs.
+extern const float kQuarter;                         // 0x013eb8a0 (0.25f)
+extern const float kSixth;                           // 0x01440f84 (1/6)
+extern const float kOne;                             // 0x01485720 (1.0f)
 
-// ---- items of slice s009656d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kOne;                // 0x01485720 = 1.0f
-namespace EA {
-namespace UTFWin {
-struct Image_s0096_56d0 { uint32_t pad[8]; };
-}
-}
-namespace EA {
-namespace UTFWin {
-struct Point2 { float x, y; };
-}
-}
-namespace EA {
-namespace UTFWin {
-struct Graphics2D {
-    virtual void v0();
-    virtual void SetColor(uint32_t color);
-    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
-    virtual void v14();
-    virtual void FillQuad(Point2& tl, Point2& tr, Point2& br, Point2& bl);
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21();
-    virtual void DrawImageScaled(const float* area, const Image_s0096_56d0* image, const float* texCoords);
-};
-}
-}
-namespace EA {
-namespace UTFWin {
-struct RenderContext_s0096_56d0 {
-    Graphics2D* __thiscall Begin2D(int flags);   // 0x95bc10
-};
-}
-}
-namespace EA {
-namespace UTFWin {
-namespace Drawing {
-void __cdecl BltEdgeStretch(Graphics2D* g, const float* rect, const float* src, const Image_s0096_56d0* image,
-                            const float* uv, float sx, float sy);   // 0x95d000
-}
-}
-}
-struct Rect4 { float x1, y1, x2, y2; Rect4(float a, float b, float c, float d) : x1(a), y1(b), x2(c), y2(d) {} };
-static __forceinline void FillRectR(EA::UTFWin::Graphics2D* g, const Rect4& r) {
-    EA::UTFWin::Point2 tl = { r.x1, r.y1 };
-    EA::UTFWin::Point2 tr = { r.x2, r.y1 };
-    EA::UTFWin::Point2 br = { r.x2, r.y2 };
-    EA::UTFWin::Point2 bl = { r.x1, r.y2 };
-    g->FillQuad(tl, tr, br, bl);
-}
-static __forceinline void FillRect(EA::UTFWin::Graphics2D* g, float l, float t, float r, float b) {
-    Rect4 rc(l, t, r, b);
-    FillRectR(g, rc);
-}
-namespace EA {
-namespace UTFWinControls {
-struct DrawState { uint32_t flags; };
-}
-}
-namespace EA {
-namespace UTFWinControls {
-class ButtonDrawable { public:
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual bool GetSourceRect(uint32_t flags, float* out);   // +0x20
-    uint32_t pad[3];                    // +0x04 (second base, refcount ...)
-    UTFWin::Image_s0096_56d0* mpImage;             // +0x10
-    bool mbTileable;                    // +0x14
-    void __thiscall Paint(UTFWin::RenderContext_s0096_56d0* ctx, const float* rc, const DrawState* st);
-};
-}
-}
-// ---- items of slice s009656d0 end
+// UTFWin heap allocation helpers (retail MultiHeapObject pool).
+extern "C" void* __cdecl GetDefaultWinAllocator();                                             // 0x009512c0
+extern "C" void* __cdecl AllocAligned(uint32_t size, uint32_t align,
+                                      const char* name, void* heap);                           // 0x009512d0
 
-// ---- items of slice s00965230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma pack(push, 4)
-#pragma pack(pop)
 namespace EA {
 namespace Text {
-struct TextStyle_s0096_5230;
-}
-}
-namespace EA {
-namespace Text {
-class LineLayout_s0096_5230;
-}
-}
-namespace EA {
-namespace Text {
-class StyleManager_s0096_5230;
-}
-}
-namespace EA {
-namespace Text {
-class Typesetter_s0096_5230;
-}
-}
-namespace EA {
-namespace Text {
-StyleManager_s0096_5230* GetStyleManager_s0096_5230(bool);
-}
-}
-namespace EA {
-namespace Text {
-class StyleManager_s0096_5230 {
+
+class StyleManager {
  public:
-  TextStyle_s0096_5230 const* GetStyle(unsigned int id, TextStyle_s0096_5230* p) const;  // +0x0 0x00894670
+  TextStyle* GetStyle(unsigned int id, TextStyle* pOut) const;  // 0x00894670
 };
-}
-}
+
+StyleManager* __cdecl GetStyleManager(bool create);             // 0x00885bd0
+
+}  // namespace Text
+}  // namespace EA
+
 namespace EA {
-namespace Text {
-class LineLayout_s0096_5230 {
- public:
-  void Clear(bool b);  // +0x0 0x0089cbc0
+namespace UTFWin {
+
+struct Point2 {
+  float x;
+  float y;
 };
-}
-}
-namespace EA {
-namespace Text {
-class Typesetter_s0096_5230 {
- public:
-  int   LayoutLine(wchar_t const* text, unsigned int len, float x, float y,
-                   TextStyle_s0096_5230 const* style);  // +0x0
-  int   LayoutParagraph(wchar_t const* text, unsigned int len, float x, float y, float maxW,
-                        float maxH, TextStyle_s0096_5230 const* style, LineLayout_s0096_5230* pLine, int flag);
-  void* GetLineLayout();  // 0x008976a0 (EA::Text::Typesetter::GetLineLayout)
-};
-}
-}
-struct RectF {
-  RectF() {}
-  RectF(float l, float t, float r, float b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
-  float Width() const { return mRight - mLeft; }
-  float Height() const { return mBottom - mTop; }
-  float mLeft, mTop, mRight, mBottom;
-};
-struct LayoutResult {
-  char  mPad0[8];
-  float mF08;  // +0x08
-  char  mPad1[4];
-  float mF10;  // +0x10
-  float mF14;  // +0x14
-};
-struct Vec2f {
-  float x, y;
-};
-struct IDrawable {
+
+// Local Draw2D view for virtual slots that are undeclarable in Draw2D.h (FillQuad / Blt).
+struct Draw2DOps {
   virtual void v0();
-  virtual void v1();
+  virtual void SetColor(uint32_t color);
   virtual void v2();
   virtual void v3();
   virtual void v4();
   virtual void v5();
-  virtual void v6(Vec2f* pSize, int a, int b);  // +0x18
+  virtual void v6();
+  virtual void v7();
+  virtual void v8();
+  virtual void v9();
+  virtual void v10();
+  virtual void v11();
+  virtual void v12();
+  virtual void v13();
+  virtual void v14();
+  virtual void FillQuad(Point2& tl, Point2& tr, Point2& br, Point2& bl);
+  virtual void v16();
+  virtual void v17();
+  virtual void v18();
+  virtual void v19();
+  virtual void v20();
+  virtual void v21();
+  virtual void DrawImageScaled(const float* area, const Image* image, const float* texCoords);
 };
-struct IWinButtonBase {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-  virtual void SetLayoutRect(RectF const* pRect);  // +0x6c
+
+namespace Drawing {
+void __cdecl BltEdgeStretch(Draw2DOps* g, const float* rect, const float* src, const Image* image,
+                            const float* uv, float sx, float sy);  // 0x0095d000
+}  // namespace Drawing
+
+// Retail Drawable vtable (EA/UTFWin/IDrawable.h carries IStdDrawable's slots instead of IDrawable's).
+struct DrawableInterface {
+  virtual int AddRef();
+  virtual int Release();
+  virtual ~DrawableInterface();
+  virtual void* AsInterface(EA::COM::InterfaceId);
+  virtual void CreateRenderables(RenderContext* rc, const RectT<float>* rect, const void* drawParams);  // +0x10
+  virtual void HitTest();
+  virtual void GetNaturalSize(Point2* outSize, int a, int b);  // +0x18
 };
-class WinButton {
+
+// Retail IWindow virtual slots (EA/UTFWin/IWindow.h omits the 67 IWindow slots).
+struct WindowInterface : public IWindow {
+  virtual IWindow* GetParent();                             // slot 4  (+0x10)
+  virtual WindowMgr* GetManager();                          // slot 5  (+0x14)
+  virtual unsigned int GetInstanceId();                     // slot 6  (+0x18)
+  virtual unsigned int GetId();                             // slot 7  (+0x1c)
+  virtual unsigned int GetCommandId();                      // slot 8  (+0x20)
+  virtual unsigned int GetCursor();                         // slot 9  (+0x24)
+  virtual unsigned int GetFlags();                          // slot 10 (+0x28)
+  virtual int GetState();                                   // slot 11 (+0x2c)
+  virtual unsigned int GetShadeColor();                     // slot 12 (+0x30)
+  virtual const RectT<float>& GetArea();                    // slot 13 (+0x34)
+  virtual const RectT<float>& GetPhysicalArea();            // slot 14 (+0x38)
+  virtual const wchar_t* GetText();                         // slot 15 (+0x3c)
+  virtual unsigned int GetTextStyle();                      // slot 16 (+0x40)
+  virtual const wchar_t* GetComment();                      // slot 17 (+0x44)
+  virtual void* GetRenderer();                              // slot 18 (+0x48)
+  virtual void* GetShader();                                // slot 19 (+0x4c)
+  virtual void SetId(unsigned int);                         // slot 20 (+0x50)
+  virtual void SetCommandId(unsigned int);                  // slot 21 (+0x54)
+  virtual void SetState(int);                               // slot 22 (+0x58)
+  virtual void SetShadeColor(unsigned int);                 // slot 23 (+0x5c)
+  virtual void SetArea(const RectT<float>&);                // slot 24 (+0x60)
+  virtual void SetPosition(float, float);                   // slot 25 (+0x64)
+  virtual void SetSize(float, float);                       // slot 26 (+0x68)
+  virtual void SetPhysicalArea(const RectT<float>&);        // slot 27 (+0x6c)
+  virtual void SetPhysicalPosition(float, float);           // slot 28 (+0x70)
+  virtual void SetPhysicalSize(float, float);               // slot 29 (+0x74)
+  virtual void SetCursor(unsigned int);                     // slot 30 (+0x78)
+  virtual void SetFlag(unsigned int, bool);                 // slot 31 (+0x7c)
+  virtual void SetText(const wchar_t*);                     // slot 32 (+0x80)
+  virtual void SetTextStyle(unsigned int);                  // slot 33 (+0x84)
+  virtual void SetRenderer(void*);                          // slot 34 (+0x88)
+  virtual void SetShader(void*);                            // slot 35 (+0x8c)
+  virtual void Invalidate();                                // slot 36 (+0x90)
+  virtual void InvalidateLayout();                          // slot 37 (+0x94)
+  virtual void InvalidateTransform();                       // slot 38 (+0x98)
+  virtual void BeginFading();                               // slot 39 (+0x9c)
+  virtual void EndFading();                                 // slot 40 (+0xa0)
+  virtual unsigned int GetFillColor();                      // slot 41 (+0xa4)
+  virtual DrawableInterface* GetFill();                     // slot 42 (+0xa8)
+  virtual void SetFillColor(unsigned int);                  // slot 43 (+0xac)
+  virtual void SetFill(DrawableInterface*);                 // slot 44 (+0xb0)
+  virtual void* GetUserData(unsigned int);                  // slot 45 (+0xb4)
+  virtual void SetUserData(unsigned int, void*);            // slot 46 (+0xb8)
+  virtual void IsPointInWindow();                           // slot 47 (+0xbc)
+  virtual void WindowToScreen();                            // slot 48 (+0xc0)
+  virtual void ScreenToWindow();                            // slot 49 (+0xc4)
+  virtual void ScreenToWindow2();                           // slot 50 (+0xc8)
+  virtual void** ChildBegin(void** outIter);                // slot 51 (+0xcc)
+  virtual void** ChildEnd(void** outIter);                  // slot 52 (+0xd0)
+};
+
+// Primary vtable interface of retail Window / WinButton (+0x00).
+struct WindowPrimaryInterface : public ISerializable {
+  virtual bool Init();                                      // slot 6  (+0x18)
+  virtual bool Shutdown();                                  // slot 7  (+0x1c)
+  virtual bool DoMessage(const Message&);                   // slot 8  (+0x20)
+  virtual bool OnRebuild(RenderContext&);                   // slot 9  (+0x24)
+  virtual void slot10();
+  virtual void slot11();
+  virtual void slot12();
+  virtual void slot13();
+  virtual void slot14();
+  virtual void slot15();
+  virtual void slot16();
+  virtual void slot17();
+  virtual void slot18();
+  virtual void slot19(int, void*);                          // slot 19 (+0x4c)
+  virtual void slot20();
+  virtual void slot21();
+  virtual void slot22();
+  virtual void slot23();
+  virtual void slot24();
+  virtual void slot25();
+  virtual void slot26();
+  virtual void slot27();
+  virtual void slot28();
+  virtual void slot29();
+  virtual void slot30();
+  virtual void slot31();
+  virtual void slot32();
+  virtual void slot33();
+  virtual void slot34(uint32_t);                            // slot 34 (+0x88)
+  virtual void slot35();
+  virtual void slot36();
+  virtual void OnTrigger(uint32_t flags);                   // slot 37 (+0x94)
+  virtual void slot38();                                    // slot 38 (+0x98)
+  virtual void Refresh();                                   // slot 39 (+0x9c)
+  virtual void SelectCaptionColor();                        // slot 40 (+0xa0)
+};
+
+// Retail EA::UTFWin::Window layout (0x20c bytes; EA/UTFWin/Window.h has dev 0x1f8 layout).
+#pragma pack(push, 4)
+class WindowBase : public WindowPrimaryInterface, public WindowInterface {
  public:
-  void EmbeddedCalcSize(char flag);  // 0x00965230
-  void Refresh();                    // 0x009653f0
+  void ConstructWindow();                                   // 0x00962a10 (EA::UTFWin::Window::Window)
+  void DestroyWindow();                                     // 0x00962740 (EA::UTFWin::Window::~Window)
+  void WindowOnRebuild(RenderContext* rc);                  // 0x00960310 (EA::UTFWin::Window::OnRebuild)
 
- private:
-  void*         mVT0;                       // 0x000
-  void*         mVT1;                       // 0x004
-  void*         mUnk08;                     // 0x008
-  void*         mVT2;                       // 0x00c
-  void*         mObj10;                     // 0x010
-  char          mPad14[0x88 - 0x14];
-  RectF         mWindowRect;                // 0x088
-  char          mPad98[0xb0 - 0x98];
-  wchar_t*      mTextBegin;                 // 0x0b0
-  wchar_t*      mTextEnd;                   // 0x0b4
-  char          mPadB8[0xc0 - 0xb8];
-  unsigned int  mStyleId;                   // 0x0c0
-  char          mPadC4[0x1e0 - 0xc4];
-  IDrawable*    mDrawable;                  // 0x1e0
-  char          mPad1E4[0x218 - 0x1e4];
-  unsigned int  mFlags;                     // 0x218
-  int           mAlignment;                 // 0x21c
-  char          mPad220[0x228 - 0x220];
-  RectF         mDrawableRect;              // 0x228
-  RectF         mCaptionRect;               // 0x238
-  float         mCaptionOffsets[4];         // 0x248
-  char          mPad258[0x280 - 0x258];
-  char          mTypesetter[0x7b0 - 0x280]; // 0x280 opaque Typesetter
-  char          mLineLayout[0x840 - 0x7b0]; // 0x7b0 opaque LineLayout
-  char          mPad840[0x858 - 0x840];
-  unsigned int  mLineHeight;                // 0x858
+  WindowNode mWindowNode;                                   // +0x008 .. +0x027
+  int mRefCount;                                            // +0x028
+  uint32_t mFlags;                                          // +0x02c
+  uint32_t mInstanceId;                                     // +0x030
+  WindowMgr* mpWinMgr;                                      // +0x034
+  WindowBase* mpWinParent;                                  // +0x038
+  eastl::intrusive_list_node mChildList;                    // +0x03c .. +0x043
+  uint32_t mWinProcPool[8];                                 // +0x044 .. +0x063
+  uint32_t mWinProcList[4];                                 // +0x064 .. +0x073
+  int mInvalidationSpinCount;                               // +0x074
+  DisplayListEntry* mpDLEnt;                                // +0x078
+  uint32_t mId;                                             // +0x07c
+  uint32_t mCommandId;                                      // +0x080
+  uint32_t mRenderFlags;                                    // +0x084
+  RectT<float> mArea;                                       // +0x088 .. +0x097
+  RectT<float> mPhysicalArea;                               // +0x098 .. +0x0a7
+  uint32_t mCursor;                                         // +0x0a8
+  uint32_t mState;                                          // +0x0ac
+  eastl::basic_string<wchar_t, eastl::allocator> mText;     // +0x0b0 .. +0x0bf
+  uint32_t mTextStyle;                                      // +0x0c0
+  Transform mLocalXform;                                    // +0x0c4 .. +0x107
+  Transform mInvLocalXform;                                 // +0x108 .. +0x14b
+  Transform mRenderXform;                                   // +0x14c .. +0x18f
+  Transform mInvGlobalXform;                                // +0x190 .. +0x1d3
+  uint32_t mGlobalShadeColor;                               // +0x1d4
+  uint32_t mShadeColor;                                     // +0x1d8
+  uint32_t mFillColor;                                      // +0x1dc
+  DrawableInterface* mpFillDrawable;                        // +0x1e0
+  IShader* mpShader;                                        // +0x1e4
+  IRenderer* mpRenderer;                                    // +0x1e8
+  uint32_t mUserData[8];                                    // +0x1ec .. +0x20b
 };
-// ---- items of slice s00965230 end
+#pragma pack(pop)
+typedef char sizeof_check_WindowBase[(sizeof(WindowBase) == 0x20c) ? 1 : -1];
 
-// ---- items of slice s00966b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_009512c0();                                  // 0x9512c0
-extern "C" void  __cdecl FUN_00951330(void* p);                            // 0x951330
-extern float    g_13eb8a0;
-#define F_s0096_6b20(o, off)  (*(uint32_t*)((uint8_t*)(o) + (off)))
-#define FB(o, off) (*(uint8_t*)((uint8_t*)(o) + (off)))
-#define FF(o, off) (*(float*)((uint8_t*)(o) + (off)))
-extern "C" void* __cdecl FUN_009512d0(uint32_t size, uint32_t align,
-                                      const char* name, void* heap);       // 0x9512d0
-struct S_962740 { void __thiscall m(); };                                  // 0x962740
-struct S_962a10 { void* __thiscall m(); };                                  // 0x962a10
-struct S_830150 { void __thiscall m(uint32_t); };                          // 0x830150 SetMode2
-struct S_8323d0 { void __thiscall m(); };                                  // 0x8323d0
-struct S_89c540 { void __thiscall m(); };                                  // 0x89c540
-struct S_89d820 { void __thiscall m(int); };                               // 0x89d820
-struct S_898bd0 { void __thiscall m(int); };                               // 0x898bd0
-static inline void VCALL0(void* o, int off) {
-    ((void (__thiscall*)(void*))(*(void***)o)[off / 4])(o);
+}  // namespace UTFWin
+}  // namespace EA
+
+namespace {
+
+template <class T>
+inline const T& MaxValue(const T& a, const T& b) {
+  return b < a ? a : b;
 }
-static inline uint32_t VCALL0R(void* o, int off) {
-    return ((uint32_t (__thiscall*)(void*))(*(void***)o)[off / 4])(o);
+
+static __forceinline void FillRect(EA::UTFWin::Draw2DOps* g, float l, float t, float r, float b) {
+  EA::UTFWin::Point2 tl = { l, t };
+  EA::UTFWin::Point2 tr = { r, t };
+  EA::UTFWin::Point2 br = { r, b };
+  EA::UTFWin::Point2 bl = { l, b };
+  g->FillQuad(tl, tr, br, bl);
 }
-static inline void VCALL1(void* o, int off, uint32_t a) {
-    ((void (__thiscall*)(void*, uint32_t))(*(void***)o)[off / 4])(o, a);
+
+static inline EA::UTFWin::Draw2DOps* BeginDraw2DOps(EA::UTFWin::RenderContext* ctx) {
+  return reinterpret_cast<EA::UTFWin::Draw2DOps*>(&ctx->Begin2D(0));
 }
-static inline void* VCALL1P(void* o, int off, uint32_t a) {
-    return ((void* (__thiscall*)(void*, uint32_t))(*(void***)o)[off / 4])(o, a);
-}
-static inline void VCALL2(void* o, int off, uint32_t a, uint32_t b) {
-    ((void (__thiscall*)(void*, uint32_t, uint32_t))(*(void***)o)[off / 4])(o, a, b);
-}
-struct S_966b20 { uint8_t __thiscall m(uint32_t, float*); };
-struct S_966bb0 { uint8_t __thiscall m(uint32_t, float*); };
-struct S_966c70 { void     __thiscall m(); };
-struct S_966dc0 { void*    __thiscall m(); };
-struct S_966df0 { void*    __thiscall m(uint8_t); };
-struct S_966e40 { void     __thiscall m(); };
-struct S_966f90 { void*    __thiscall m(); };
-struct S_967120 { void*    __thiscall m(uint8_t); };
-extern uint32_t g_1440f84;
-extern uint32_t g_1485720;
-struct DrawableStd {
-    uint32_t v00, v04, v08, v0c, v10;
-    uint8_t  v14, pad[3];
+
+}  // namespace
+
+namespace EA {
+namespace UTFWinControls {
+
+struct DrawState {
+  uint32_t flags;
 };
-struct BasicFactoryStd  { DrawableStd* __thiscall CreateInstance(uint32_t, void*); };
-struct BasicFactoryRadio{ DrawableStd* __thiscall CreateInstance(uint32_t, void*); };
-// ---- items of slice s00966b20 end
+
+struct DrawParams {
+  uint32_t flags;
+  uint32_t unused;
+  uint32_t fillColor;
+  uint32_t shadeColor;
+};
+
+// Base subobjects matching ButtonDrawable's retail multiple-inheritance layout (+0x00, +0x04, +0x0c).
+struct ButtonDrawablePrimaryBase {
+  virtual void v00();
+  virtual void v04();
+  virtual void v08();
+  virtual void v0c();
+  virtual void v10();
+  virtual void v14();
+  virtual void v18();
+  virtual void v1c();
+  virtual bool GetSourceRect(uint32_t flags, float* out);  // +0x20
+};
+
+struct ButtonDrawableSerializableBase {
+  virtual void v00();
+  int mRefCount;
+  ButtonDrawableSerializableBase() : mRefCount(0) {}
+};
+
+struct ButtonDrawableIfaceBase {
+  virtual void v00();
+};
+
+struct ButtonDrawableMembers {
+  UTFWin::Image* mpImage;  // +0x10
+  bool mbTileable;         // +0x14
+  ButtonDrawableMembers() : mpImage(0), mbTileable(false) {}
+};
+
+class ButtonDrawable
+    : public ButtonDrawablePrimaryBase,
+      public ButtonDrawableSerializableBase,
+      public ButtonDrawableIfaceBase {
+ public:
+  ButtonDrawable();                                                                          // 0x00966dc0
+  void* ScalarDeletingDestructor(uint8_t flags);                                             // 0x00966df0
+  void CreateRenderables(UTFWin::RenderContext* ctx, const float* rc, const DrawState* st);  // 0x009656d0
+
+  ButtonDrawableMembers mFields;  // +0x10
+};
+typedef char sizeof_check_ButtonDrawable[(sizeof(ButtonDrawable) == 0x18) ? 1 : -1];
+
+class ButtonDrawableStandard : public ButtonDrawable {
+ public:
+  bool GetSourceRect(uint32_t stateFlags, float* outRect);  // 0x00966b20
+};
+
+class ButtonDrawableRadio : public ButtonDrawable {
+ public:
+  bool GetSourceRect(uint32_t stateFlags, float* outRect);  // 0x00966bb0
+};
+
+// Flat POD representation of ButtonDrawable (0x18 bytes) for factory allocation.
+struct ButtonDrawablePod {
+  uint32_t mDrawableVtbl;
+  uint32_t mSerializableVtbl;
+  uint32_t mRefCount;
+  uint32_t mButtonDrawableVtbl;
+  UTFWin::Image* mpImage;
+  uint8_t mbTileable;
+};
+typedef char sizeof_check_ButtonDrawablePod[(sizeof(ButtonDrawablePod) == 0x18) ? 1 : -1];
+
+struct BasicFactory_ButtonDrawableStandard {
+  ButtonDrawablePod* CreateInstance(uint32_t classId, void* heap);  // 0x00966ed0
+};
+
+struct BasicFactory_ButtonDrawableRadio {
+  ButtonDrawablePod* CreateInstance(uint32_t classId, void* heap);  // 0x00966f30
+};
+
+// Concrete retail EA::UTFWinControls::WinButton (0x888 bytes).
+#pragma pack(push, 4)
+class WinButton : public UTFWin::WindowBase, public IWinButton {
+ public:
+  WinButton* Construct();                                                   // 0x00966f90
+  void Destroy();                                                           // 0x00966e40
+  void* ScalarDeletingDestructor(uint8_t flags);                            // 0x00967120
+  static IWinButton* __cdecl CreateDefault(uint32_t buttonType,
+                                           uint32_t buttonFlags,
+                                           uint32_t groupId);               // 0x009671c0
+
+  virtual unsigned int GetButtonState() const;                              // 0x00963f60 (IWinButton slot 8)
+  virtual void SetButtonStateFlag(unsigned int mask, bool on);              // 0x00963f70 (IWinButton slot 10)
+  virtual unsigned int GetButtonCaptionColor(unsigned int index) const;     // 0x00964020 (IWinButton slot 18)
+  virtual void SetButtonCaptionColor(unsigned int index, unsigned int color); // 0x00963fd0 (IWinButton slot 19)
+
+  unsigned int GetCaptionColor();                                           // 0x00964000
+  virtual void SelectCaptionColor();                                        // 0x00964040
+  bool OnMouseDown(int a, int b, int c, uint32_t flags);                    // 0x009643c0
+  bool OnMouseUp(int a, int b, int c, uint32_t flags);                      // 0x00964450
+  bool OnRebuild(UTFWin::RenderContext* rc);                                // 0x00964c90
+  bool CalcSize(int queryType, float* outSize);                             // 0x00964f10
+  void EmbeddedCalcSize(char multiline);                                    // 0x00965230
+  virtual void Refresh();                                                   // 0x009653f0
+  void UpdateState();                                                       // 0x00966c70
+
+  bool mbNeedsUpdate;                                                       // +0x210
+  uint32_t mButtonType;                                                     // +0x214
+  uint32_t mButtonFlags;                                                    // +0x218
+  uint32_t mAlignment;                                                      // +0x21c
+  uint32_t mGroupId;                                                        // +0x220
+  uint32_t mCurrentCaptionColor;                                            // +0x224
+  RectT<float> mDrawableRect;                                               // +0x228
+  RectT<float> mCaptionRect;                                                // +0x238
+  float mCaptionBorder[4];                                                  // +0x248
+  float mCaptionOffset[2];                                                  // +0x258
+  uint32_t mCaptionColors[kBtnCaptionColorCount];                           // +0x260
+  Text::Typesetter mTypesetter;                                             // +0x280
+  Text::LineLayout mLineLayout;                                             // +0x7b0
+  UTFWin::cDropShadowDescriptor mDropShadow;                                // +0x860
+};
+#pragma pack(pop)
+typedef char sizeof_check_WinButton[(sizeof(WinButton) == 0x888) ? 1 : -1];
+
+}  // namespace UTFWinControls
+}  // namespace EA
+
+using EA::RectT;
+using EA::Text::LineLayout;
+using EA::Text::LineMetrics;
+using EA::Text::StyleManager;
+using EA::Text::TextStyle;
+using EA::Text::Typesetter;
+using EA::UTFWin::Draw2D;
+using EA::UTFWin::Draw2DOps;
+using EA::UTFWin::DrawableInterface;
+using EA::UTFWin::Image;
+using EA::UTFWin::MultiHeapObject;
+using EA::UTFWin::Point2;
+using EA::UTFWin::RenderContext;
+using EA::UTFWin::WindowBase;
+using EA::UTFWin::WindowInterface;
+using EA::UTFWinControls::BasicFactory_ButtonDrawableRadio;
+using EA::UTFWinControls::BasicFactory_ButtonDrawableStandard;
+using EA::UTFWinControls::ButtonDrawable;
+using EA::UTFWinControls::ButtonDrawablePod;
+using EA::UTFWinControls::ButtonDrawableRadio;
+using EA::UTFWinControls::ButtonDrawableStandard;
+using EA::UTFWinControls::DrawParams;
+using EA::UTFWinControls::DrawState;
+using EA::UTFWinControls::IButtonDrawable;
+using EA::UTFWinControls::IWinButton;
+using EA::UTFWinControls::WinButton;
+
+namespace {
+
+struct RawVtableSlots {
+  void* primary;
+  void* window;
+};
+
+static __forceinline void SetButtonDrawableVtables(ButtonDrawable* self) {
+  void** slots = reinterpret_cast<void**>(self);
+  slots[0] = vtbl_ButtonDrawable_IDrawable;
+  slots[1] = vtbl_ButtonDrawable_ISerializable;
+  slots[3] = vtbl_ButtonDrawable_IButtonDrawable;
+}
+
+static __forceinline void ResetButtonDrawableVtables(ButtonDrawable* self) {
+  void** slots = reinterpret_cast<void**>(self);
+  slots[3] = vtbl_IUnknown32;
+  slots[1] = vtbl_IUnknown32;
+  slots[0] = vtbl_IUnknown32;
+}
+
+static __forceinline void SetWinButtonVtables(WinButton* self) {
+  void** slots = reinterpret_cast<void**>(self);
+  slots[0] = vtbl_WinButton_ISerializable;
+  slots[1] = vtbl_WinButton_IWindow;
+  slots[0x20c / 4] = vtbl_WinButton_IWinButton;
+}
+
+static __forceinline void ResetIWinButtonVtable(WinButton* self) {
+  void** slots = reinterpret_cast<void**>(self);
+  slots[0x20c / 4] = vtbl_IUnknown32;
+}
+
+}  // namespace
 
 // @ 0x00963f60
-int FlexFlag::GetEffectFlag()
+unsigned int WinButton::GetButtonState() const
 {
-    return *(int*)((char*)this - 0x160);
+    return mState;
 }
 
 // @ 0x00963f70
-struct FlexFlagVt_963f70 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20();
-    virtual void SetFlags(uint32_t f);   // +0x24
-};
-void FlexFlag::SetEffectFlag(uint32_t m, bool on)
+void WinButton::SetButtonStateFlag(unsigned int mask, bool on)
 {
-    uint32_t v = *(uint32_t*)((char*)this - 0x160);
+    unsigned int state = mState;
     if (on)
-        v |= m;
+        state |= mask;
     else
-        v &= ~m;
-    ((FlexFlagVt_963f70*)this)->SetFlags(v);
+        state &= ~mask;
+    SetButtonState(state);
 }
 
 // @ 0x00963fd0
-void WinButtonX::SetSlot(uint32_t i, int v)
+void WinButton::SetButtonCaptionColor(unsigned int index, unsigned int color)
 {
-    if (i < 8 && *(int*)((char*)this + 0x54 + i * 4) != v) {
-        *(int*)((char*)this + 0x54 + i * 4) = v;
-        int* base = (int*)((char*)this - 0x20c);
-        (*(void(__thiscall**)(int*))((char*)*base + 0xa0))(base);
+    if (index < kBtnCaptionColorCount && mCaptionColors[index] != color) {
+        mCaptionColors[index] = color;
+        SelectCaptionColor();
     }
 }
 
 // @ 0x00964000
-int WinButtonX::GetCaptionColor()
+unsigned int WinButton::GetCaptionColor()
 {
-    if (*(char*)((char*)this + 0x210) != 0)
-        (*(void(__thiscall**)(void*))((char*)*(void**)this + 0xa0))(this);
-    return *(int*)((char*)this + 0x224);
+    if (mbNeedsUpdate)
+        SelectCaptionColor();
+    return mCurrentCaptionColor;
 }
 
 // @ 0x00964020
-int WinButtonX::GetSlot(uint32_t i)
+unsigned int WinButton::GetButtonCaptionColor(unsigned int index) const
 {
-    if (i < 8)
-        return *(int*)((char*)this + 0x54 + i * 4);
+    if (index < kBtnCaptionColorCount)
+        return mCaptionColors[index];
     return 0;
 }
 
 // @ 0x00964040
-void Cap::SelectCaptionColor()
+void WinButton::SelectCaptionColor()
 {
-    void* self = this;
-    uint32_t v = (*(uint32_t(__thiscall**)(void*))((char*)*(void**)self + 0x28))(self);
-    uint32_t xf = *(uint32_t*)((char*)self + 0x3c);
-    char c2 = (char)((xf >> 4) | (v >> 1)) & 1;
-    (void)c2;
+    uint32_t winFlags = GetFlags();
+    uint32_t stateFlags = mChildList.mpNext ? 1 : 0;  // partial stub
+    (void)winFlags;
+    (void)stateFlags;
 }
 
 // @ 0x009643c0
-bool WB::OnMouseDown(int a, int b, int c, uint32_t f)
+bool WinButton::OnMouseDown(int, int, int, uint32_t flags)
 {
-    if (!(f & 8) || (f & 0x30))
+    if (!(flags & 8) || (flags & 0x30))
         return false;
-    if (Mgr()->GetFocus(1) != this)
-        Mgr()->SetFocus(1, this);
-    uint32_t fl = F(uint32_t, 0xac);
-    if (!(fl & 2) && (fl & 8)) {
-        Btn()->SetFlag(2, 1);
-        if (F(uint8_t, 0x218) & 1)
-            P()->V94(f);
+    if (mpWinMgr->GetCaptureTarget(1) != this)
+        mpWinMgr->SetCaptureTarget(1, this);
+    uint32_t state = mState;
+    if (!(state & kBtnStateFlagDepressed) && (state & kBtnStateFlagHighlighted)) {
+        SetButtonStateFlag(kBtnStateFlagDepressed, true);
+        if ((mButtonFlags & kBtnFlagTriggerOnDown) != 0)
+            OnTrigger(flags);
     }
     return true;
 }
 
 // @ 0x00964450
-bool WB::OnMouseUp(int a, int b, int c, uint32_t f)
+bool WinButton::OnMouseUp(int, int, int, uint32_t flags)
 {
-    if (!(f & 8)) {
-        if (Mgr()->GetFocus(1) == this)
-            Mgr()->ReleaseFocus(1, this);
-        if (F(uint32_t, 0xac) & 2) {
-            Btn()->SetFlag(2, 0);
-            if (!(F(uint8_t, 0x218) & 1))
-                P()->V94(f);
+    if (!(flags & 8)) {
+        if (mpWinMgr->GetCaptureTarget(1) == this)
+            mpWinMgr->ReleaseCapture(1, this);
+        if (mState & kBtnStateFlagDepressed) {
+            SetButtonStateFlag(kBtnStateFlagDepressed, false);
+            if (!(mButtonFlags & kBtnFlagTriggerOnDown))
+                OnTrigger(flags);
         }
         return true;
     }
@@ -639,57 +542,57 @@ bool WB::OnMouseUp(int a, int b, int c, uint32_t f)
 }
 
 // @ 0x00964c90
-bool WB::OnRebuild(RenderContext* rc)
+bool WinButton::OnRebuild(RenderContext* rc)
 {
-    P()->V9c();
-    void* painter = F(void*, 0x1e0);
+    Refresh();
+    DrawableInterface* painter = mpFillDrawable;
     if (painter == 0) {
-        WindowOnPaint(rc);
+        WindowOnRebuild(rc);
     } else {
-        uint32_t f = F(uint32_t, 0xac);
-        bool b2 = (f >> 2) & 1;
-        bool b1 = (f >> 1) & 1;
-        bool b3 = (f >> 3) & 1;
-        uint32_t wf = W()->GetFlags();
-        uint32_t st[4];
-        st[0] = 0;
-        st[1] = 0;
-        st[2] = F(uint32_t, 0x1dc);
-        st[3] = F(uint32_t, 0x1d8);
-        if (!((wf >> 1) & 1))
-            st[0] = 1;
-        int type = F(int, 0x214);
-        if (type == 2 || type == 3) {
-            if (b3) st[0] = 2;
-            if (b2) st[0] |= 8;
-            if (b1) st[0] |= 3;
-        } else if (b1) {
-            st[0] = 3;
-        } else if (b3) {
-            st[0] = 2;
+        uint32_t state = mState;
+        bool isSelected = (state >> 2) & 1;
+        bool isDepressed = (state >> 1) & 1;
+        bool isHighlighted = (state >> 3) & 1;
+        uint32_t winFlags = GetFlags();
+        DrawParams drawParams;
+        drawParams.flags = 0;
+        drawParams.unused = 0;
+        drawParams.fillColor = mFillColor;
+        drawParams.shadeColor = mShadeColor;
+        if (!((winFlags >> 1) & 1))
+            drawParams.flags = 1;
+        uint32_t type = mButtonType;
+        if (type == kBtnTypeToggle || type == kBtnTypeRadio) {
+            if (isHighlighted) drawParams.flags = 2;
+            if (isSelected) drawParams.flags |= 8;
+            if (isDepressed) drawParams.flags |= 3;
+        } else if (isDepressed) {
+            drawParams.flags = 3;
+        } else if (isHighlighted) {
+            drawParams.flags = 2;
         }
-        ((IPainterVt*)painter)->Paint(rc, (char*)this + 0x228, st);
+        painter->CreateRenderables(rc, &mDrawableRect, &drawParams);
     }
-    if (F(uint16_t*, 0xb0) != F(uint16_t*, 0xb4)) {
-        StyleManager* sm = GetStyleManager(true);
-        if (sm) {
-            char* style = (char*)sm->GetStyle(F(uint32_t, 0xc0), 0);
+    if (mText.mpBegin != mText.mpEnd) {
+        StyleManager* styleManager = EA::Text::GetStyleManager(true);
+        if (styleManager) {
+            TextStyle* style = styleManager->GetStyle(mTextStyle, 0);
             if (style) {
-                uint32_t oldv = *(uint32_t*)(style + 0x224);
-                *(uint32_t*)(style + 0x224) = F(uint32_t, 0x224);
-                float l = F(float, 0x258) + F(float, 0x238);
-                float t = F(float, 0x25c) + F(float, 0x23c);
-                float r = F(float, 0x258) + F(float, 0x240);
-                float b = F(float, 0x25c) + F(float, 0x244);
-                LineLayout* ll = (LineLayout*)((char*)this + 0x7b0);
-                ll->Clear(1);
-                Typesetter* ts = (Typesetter*)((char*)this + 0x280);
-                int res = ts->F89dc00(F(uint16_t*, 0xb0), (F(int, 0xb4) - F(int, 0xb0)) >> 1, l, t, r, b, style, ll, 0x14);
-                uint32_t h = rc->Begin2D(0);
-                bool flag = W()->GetObj()->V8c();
-                ((DropShadow*)((char*)this + 0x860))->F96e740(h, F(uint32_t, 0x7dc), F(uint32_t, 0x804), res,
-                                                             F(uint32_t, 0x224), *F(uint16_t*, 0xb0), flag);
-                *(uint32_t*)(style + 0x224) = oldv;
+                uint32_t savedColor = style->mColor;
+                style->mColor = mCurrentCaptionColor;
+                float left = mCaptionOffset[0] + mCaptionRect.mLeft;
+                float top = mCaptionOffset[1] + mCaptionRect.mTop;
+                float right = mCaptionOffset[0] + mCaptionRect.mRight;
+                float bottom = mCaptionOffset[1] + mCaptionRect.mBottom;
+                mLineLayout.Clear(true);
+                unsigned int glyphCount = mTypesetter.LayoutParagraph(
+                    mText.mpBegin, mText.length(), left, top, right, bottom, style, mLineLayout, 0x14);
+                Draw2D& draw2d = rc->Begin2D(0);
+                bool colorLocalized = GetManager()->ColorLocalized();
+                mDropShadow.DrawTextGlyphs(draw2d, mLineLayout.mGlyphArray.mpBegin,
+                                           mLineLayout.mGlyphLayoutInfoArray.mpBegin, glyphCount,
+                                           mCurrentCaptionColor, *mText.mpBegin, colorLocalized);
+                style->mColor = savedColor;
             }
         }
     }
@@ -697,187 +600,186 @@ bool WB::OnRebuild(RenderContext* rc)
 }
 
 // @ 0x00964f10
-bool WB::CalcSize(int a, float* out)
+bool WinButton::CalcSize(int queryType, float* outSize)
 {
-    if (a != 0)
+    if (queryType != 0)
         return false;
-    out[0] = eastl_max(F(float, 0x90) - F(float, 0x88), 14.0f);
-    out[1] = eastl_max(F(float, 0x94) - F(float, 0x8c), 14.0f);
-    float lxy[2];
-    lxy[0] = 0.0f;
-    lxy[1] = 0.0f;
-    void* obj = F(void*, 0x1e0);
-    if (obj)
-        ((IPainterVt*)obj)->GetSize(lxy, 0, 0);
-    if ((obj == 0 || (lxy[0] == 0.0f && lxy[1] == 0.0f)) && F(uint16_t*, 0xb0) == F(uint16_t*, 0xb4))
+    outSize[0] = MaxValue(mArea.mRight - mArea.mLeft, 14.0f);
+    outSize[1] = MaxValue(mArea.mBottom - mArea.mTop, 14.0f);
+    Point2 naturalSize;
+    naturalSize.x = 0.0f;
+    naturalSize.y = 0.0f;
+    DrawableInterface* drawable = mpFillDrawable;
+    if (drawable)
+        drawable->GetNaturalSize(&naturalSize, 0, 0);
+    if ((drawable == 0 || (naturalSize.x == 0.0f && naturalSize.y == 0.0f)) &&
+        mText.mpBegin == mText.mpEnd)
         return false;
-    float pw = out[0];
-    float tx = 0.0f, ty = 0.0f;
-    float fv7 = 0.0f, fv8 = 0.0f;
-    if (F(uint16_t*, 0xb0) != F(uint16_t*, 0xb4)) {
-        StyleManager* sm = GetStyleManager(true);
-        if (sm) {
-            char* style = (char*)sm->GetStyle(F(uint32_t, 0xc0), 0);
+    float preferredWidth = outSize[0];
+    float textHeight = 0.0f;
+    float textWidth = 0.0f;
+    if (mText.mpBegin != mText.mpEnd) {
+        StyleManager* styleManager = EA::Text::GetStyleManager(true);
+        if (styleManager) {
+            TextStyle* style = styleManager->GetStyle(mTextStyle, 0);
             if (style) {
-                float bh = F(float, 0x240) - F(float, 0x238);
-                if (bh < 1.0f)
-                    bh = 100.0f;
-                LineLayout* ll = (LineLayout*)((char*)this + 0x7b0);
-                Typesetter* ts = (Typesetter*)((char*)this + 0x280);
-                ll->Clear(1);
-                ts->F89dc00(F(uint16_t*, 0xb0), (F(int, 0xb4) - F(int, 0xb0)) >> 1, 0.0f, 0.0f, bh, 10000.0f, style, ll, 0);
-                if (F(uint32_t, 0x858) < 2) {
-                    ll->Clear(1);
-                    ts->LayoutLine(F(uint16_t*, 0xb0), (F(int, 0xb4) - F(int, 0xb0)) >> 1, 0.0f, 0.0f, style);
+                float boxWidth = mCaptionRect.mRight - mCaptionRect.mLeft;
+                if (boxWidth < 1.0f)
+                    boxWidth = 100.0f;
+                mLineLayout.Clear(true);
+                mTypesetter.LayoutParagraph(mText.mpBegin, mText.length(), 0.0f, 0.0f,
+                                            boxWidth, 10000.0f, style, mLineLayout, 0);
+                if (mLineLayout.mLineCount < 2) {
+                    mLineLayout.Clear(true);
+                    mTypesetter.LayoutLine(mText.mpBegin, mText.length(), 0.0f, 0.0f, style);
                 }
-                float cnt = (float)F(uint32_t, 0x858);
-                tx = (F(float, 0x848) + F(float, 0x254)) + F(float, 0x24c);
-                ty = ((F(float, 0x850) - F(float, 0x854)) * cnt + F(float, 0x250)) + F(float, 0x248);
-                fv7 = tx;
-                fv8 = ty;
+                float lineCount = (float)mLineLayout.mLineCount;
+                textWidth = (mLineLayout.mLineMetrics.mfSpace + mCaptionBorder[3]) + mCaptionBorder[1];
+                textHeight = ((mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent) * lineCount +
+                              mCaptionBorder[2]) + mCaptionBorder[0];
             }
         }
     }
-    if (!(F(uint8_t, 0x218) & 2)) {
-        pw = eastl_max(lxy[0], fv8);
+    if (!(mButtonFlags & kBtnFlagFixedWidth)) {
+        preferredWidth = MaxValue(naturalSize.x, textHeight);
     } else {
-        uint32_t m = F(uint32_t, 0x21c);
-        if (m != 0) {
-            if (m > 2) {
-                if (m == 3)
-                    pw = lxy[0];
+        uint32_t alignment = mAlignment;
+        if (alignment != 0) {
+            if (alignment > kBtnAlignmentRight) {
+                if (alignment == kBtnAlignmentCenter)
+                    preferredWidth = naturalSize.x;
             } else {
-                pw = fv8 + lxy[0];
+                preferredWidth = textHeight + naturalSize.x;
             }
         }
     }
-    float ph = eastl_max(lxy[1], fv7);
-    out[0] = eastl_max(pw, 14.0f);
-    out[1] = eastl_max(ph, 14.0f);
+    float preferredHeight = MaxValue(naturalSize.y, textWidth);
+    outSize[0] = MaxValue(preferredWidth, 14.0f);
+    outSize[1] = MaxValue(preferredHeight, 14.0f);
     return true;
 }
 
 // @ 0x00965230
-void WinButton::EmbeddedCalcSize(char flag)
+void WinButton::EmbeddedCalcSize(char multiline)
 {
-  if (mTextBegin == mTextEnd) return;
-  EA::Text::StyleManager_s0096_5230* pStyleManager = EA::Text::GetStyleManager_s0096_5230(true);
-  if (pStyleManager == 0) return;
-  EA::Text::TextStyle_s0096_5230 const* pStyle = pStyleManager->GetStyle(mStyleId, 0);
-  if (pStyle == 0) return;
+    if (mText.mpBegin == mText.mpEnd)
+        return;
+    StyleManager* styleManager = EA::Text::GetStyleManager(true);
+    if (styleManager == 0)
+        return;
+    TextStyle* style = styleManager->GetStyle(mTextStyle, 0);
+    if (style == 0)
+        return;
 
-  float scale = 1.0f;
-  LayoutResult* pInfo;
+    float scale = 1.0f;
+    LineMetrics* metrics;
 
-  if (flag != 0) {
-    EA::Text::LineLayout_s0096_5230* pLine = (EA::Text::LineLayout_s0096_5230*)mLineLayout;
-    pLine->Clear(true);
-    ((EA::Text::Typesetter_s0096_5230*)((char*)this + 0x280))
-        ->LayoutParagraph(mTextBegin, (unsigned int)(mTextEnd - mTextBegin), mCaptionRect.mLeft,
-                          mCaptionRect.mTop, mCaptionRect.mRight, 100000.0f, pStyle, pLine, 0);
-    scale = (float)mLineHeight;
-    pInfo = (LayoutResult*)((char*)this + 0x840);
-  } else {
-    EA::Text::Typesetter_s0096_5230* pTypesetter = (EA::Text::Typesetter_s0096_5230*)((char*)this + 0x280);
-    pTypesetter->LayoutLine(mTextBegin, (unsigned int)(mTextEnd - mTextBegin), mCaptionRect.mLeft,
-                            mCaptionRect.mTop, pStyle);
-    pInfo = (LayoutResult*)((char*)pTypesetter->GetLineLayout() + 0x90);
-  }
+    if (multiline != 0) {
+        mLineLayout.Clear(true);
+        mTypesetter.LayoutParagraph(mText.mpBegin, mText.length(), mCaptionRect.mLeft,
+                                    mCaptionRect.mTop, mCaptionRect.mRight, 100000.0f,
+                                    style, mLineLayout, 0);
+        scale = (float)mLineLayout.mLineCount;
+        metrics = &mLineLayout.mLineMetrics;
+    } else {
+        mTypesetter.LayoutLine(mText.mpBegin, mText.length(), mCaptionRect.mLeft,
+                               mCaptionRect.mTop, style);
+        metrics = &mTypesetter.GetLineLayout().mLineMetrics;
+    }
 
-  RectF r;
-  r.mLeft = mWindowRect.mLeft;
-  r.mTop = mWindowRect.mTop;
-  r.mBottom = (pInfo->mF10 - pInfo->mF14) * scale + mWindowRect.Height() + mCaptionRect.mTop -
-              mCaptionRect.mBottom + mWindowRect.mTop;
-  r.mRight = mWindowRect.Width() + pInfo->mF08 + mCaptionRect.mLeft - mCaptionRect.mRight +
-             mWindowRect.mLeft;
-  IWinButtonBase* pBase = (IWinButtonBase*)((char*)this + 4);
-  pBase->SetLayoutRect(&r);
+    RectT<float> rect;
+    rect.mLeft = mArea.mLeft;
+    rect.mTop = mArea.mTop;
+    rect.mBottom = (metrics->mfBaseline - metrics->mfDescent) * scale +
+                   (mArea.mBottom - mArea.mTop) + mCaptionRect.mTop -
+                   mCaptionRect.mBottom + mArea.mTop;
+    rect.mRight = (mArea.mRight - mArea.mLeft) + metrics->mfSpace + mCaptionRect.mLeft -
+                  mCaptionRect.mRight + mArea.mLeft;
+    SetPhysicalArea(rect);
 }
 
 // @ 0x009653f0
 void WinButton::Refresh()
 {
-  mDrawableRect.mLeft = 0.0f;
-  mDrawableRect.mTop = 0.0f;
-  mDrawableRect.mRight = mWindowRect.Width();
-  mDrawableRect.mBottom = mWindowRect.Height();
+    float width = mArea.mRight - mArea.mLeft;
+    float height = mArea.mBottom - mArea.mTop;
 
-  mCaptionRect.mLeft = 0.0f;
-  mCaptionRect.mTop = 0.0f;
-  mCaptionRect.mRight = mWindowRect.Width();
-  mCaptionRect.mBottom = mWindowRect.Height();
+    mDrawableRect.mLeft = 0.0f;
+    mDrawableRect.mTop = 0.0f;
+    mDrawableRect.mRight = width;
+    mDrawableRect.mBottom = height;
 
-  float w = mWindowRect.Width();
-  float h = mWindowRect.Height();
+    mCaptionRect.mLeft = 0.0f;
+    mCaptionRect.mTop = 0.0f;
+    mCaptionRect.mRight = width;
+    mCaptionRect.mBottom = height;
 
-  if ((mFlags & 6) != 0) {
-    Vec2f size;
-    size.x = 0.0f;
-    size.y = 0.0f;
-    IDrawable* pDrawable = mDrawable;
-    if (pDrawable != 0) pDrawable->v6(&size, 0, 0);
-    if ((mFlags & 2) != 0 && w > size.x) {
-      switch (mAlignment) {
-        case 1:
-          mDrawableRect.mLeft = 0.0f;
-          mDrawableRect.mRight = size.x;
-          mCaptionRect.mLeft = size.x;
-          mCaptionRect.mRight = w;
-          break;
-        case 2:
-          mDrawableRect.mLeft = w - size.x;
-          mDrawableRect.mRight = w;
-          mCaptionRect.mLeft = 0.0f;
-          mCaptionRect.mRight = w - size.x;
-          break;
-        case 3: {
-          float l = (w - size.x) * 0.5f;
-          mDrawableRect.mLeft = l;
-          mDrawableRect.mRight = l + size.x;
-          mCaptionRect.mLeft = l;
-          mCaptionRect.mRight = l + size.x;
-          break;
+    if ((mButtonFlags & (kBtnFlagFixedWidth | kBtnFlagFixedHeight)) != 0) {
+        Point2 size;
+        size.x = 0.0f;
+        size.y = 0.0f;
+        DrawableInterface* drawable = mpFillDrawable;
+        if (drawable != 0)
+            drawable->GetNaturalSize(&size, 0, 0);
+        if ((mButtonFlags & kBtnFlagFixedWidth) != 0 && width > size.x) {
+            switch (mAlignment) {
+            case kBtnAlignmentLeft:
+                mDrawableRect.mLeft = 0.0f;
+                mDrawableRect.mRight = size.x;
+                mCaptionRect.mLeft = size.x;
+                mCaptionRect.mRight = width;
+                break;
+            case kBtnAlignmentRight:
+                mDrawableRect.mLeft = width - size.x;
+                mDrawableRect.mRight = width;
+                mCaptionRect.mLeft = 0.0f;
+                mCaptionRect.mRight = width - size.x;
+                break;
+            case kBtnAlignmentCenter: {
+                float left = (width - size.x) * 0.5f;
+                mDrawableRect.mLeft = left;
+                mDrawableRect.mRight = left + size.x;
+                mCaptionRect.mLeft = left;
+                mCaptionRect.mRight = left + size.x;
+                break;
+            }
+            }
         }
-      }
+        if ((mButtonFlags & kBtnFlagFixedHeight) != 0 && height > size.y) {
+            float top = (height - size.y) * 0.5f;
+            mDrawableRect.mTop = top;
+            mDrawableRect.mBottom = top + size.y;
+        }
     }
-    if ((mFlags & 4) != 0 && h > size.y) {
-      float t = (h - size.y) * 0.5f;
-      mDrawableRect.mTop = t;
-      mDrawableRect.mBottom = t + size.y;
-    }
-  }
 
-  mCaptionRect.mLeft += mCaptionOffsets[0];
-  mCaptionRect.mTop += mCaptionOffsets[1];
-  mCaptionRect.mRight -= mCaptionOffsets[2];
-  mCaptionRect.mBottom -= mCaptionOffsets[3];
+    mCaptionRect.mLeft += mCaptionBorder[0];
+    mCaptionRect.mTop += mCaptionBorder[1];
+    mCaptionRect.mRight -= mCaptionBorder[2];
+    mCaptionRect.mBottom -= mCaptionBorder[3];
 }
 
 // @ 0x009656d0
-namespace EA { namespace UTFWinControls {
-void __thiscall ButtonDrawable::Paint(UTFWin::RenderContext_s0096_56d0* ctx, const float* rc, const DrawState* st)
+void ButtonDrawable::CreateRenderables(RenderContext* ctx, const float* rc, const DrawState* st)
 {
-    using namespace UTFWin;
-    if (mpImage) {
+    if (mFields.mpImage) {
         float src[4];
         if (GetSourceRect(st->flags, src)) {
-            Graphics2D* g = ctx->Begin2D(0);
+            Draw2DOps* g = BeginDraw2DOps(ctx);
             g->SetColor(0xffffffff);
-            if (mbTileable) {
+            if (mFields.mbTileable) {
                 float edge[4];
                 edge[0] = 0.33333334f;
                 edge[1] = 0.33333334f;
                 edge[2] = 0.6666667f;
                 edge[3] = 0.6666667f;
-                Drawing::BltEdgeStretch(g, rc, src, mpImage, edge, kOne, kOne);
+                EA::UTFWin::Drawing::BltEdgeStretch(g, rc, src, mFields.mpImage, edge, kOne, kOne);
             } else {
-                g->DrawImageScaled(rc, mpImage, src);
+                g->DrawImageScaled(rc, mFields.mpImage, src);
             }
             return;
         }
     }
-    Graphics2D* g = ctx->Begin2D(0);
+    Draw2DOps* g = BeginDraw2DOps(ctx);
     g->SetColor(0xffffffff);
     uint32_t flags = st->flags;
     uint32_t state = flags & 7;
@@ -941,297 +843,254 @@ void __thiscall ButtonDrawable::Paint(UTFWin::RenderContext_s0096_56d0* ctx, con
         break;
     }
 }
-}}  // namespace EA::UTFWinControls
 
 // @ 0x00966b20
-uint8_t S_966b20::m(uint32_t param_2, float* param_3)
+bool ButtonDrawableStandard::GetSourceRect(uint32_t stateFlags, float* outRect)
 {
-    if (F_s0096_6b20(this, 0x10) != 0) {
-        uint32_t v = 0;
-        switch (param_2 & 7) {
-        case 0: v = (((uint8_t)param_2 & 8) | 4) >> 2; break;
-        case 1: v = 0; break;
-        case 2: v = 2; break;
-        case 3: v = 3; break;
+    if (mFields.mpImage != 0) {
+        uint32_t cell = 0;
+        switch (stateFlags & 7) {
+        case 0: cell = (((uint8_t)stateFlags & 8) | 4) >> 2; break;
+        case 1: cell = 0; break;
+        case 2: cell = 2; break;
+        case 3: cell = 3; break;
         }
-        param_3[0] = (float)v * g_13eb8a0;
-        param_3[1] = 0.0f;
-        param_3[2] = (float)(v + 1) * g_13eb8a0;
-        param_3[3] = *(float*)&g_1485720;
-        return 1;
+        outRect[0] = (float)cell * kQuarter;
+        outRect[1] = 0.0f;
+        outRect[2] = (float)(cell + 1) * kQuarter;
+        outRect[3] = kOne;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00966bb0
-uint8_t S_966bb0::m(uint32_t param_2, float* param_3)
+bool ButtonDrawableRadio::GetSourceRect(uint32_t stateFlags, float* outRect)
 {
-    if (F_s0096_6b20(this, 0x10) != 0) {
-        uint32_t v = 0;
-        switch (param_2 & 7) {
+    if (mFields.mpImage != 0) {
+        uint32_t cell = 0;
+        uint32_t selectedOffset = (stateFlags & 8) ? 3u : 0u;
+        switch (stateFlags & 7) {
         case 0:
-        case 1: v = (uint32_t)(-(int)(((uint8_t)(param_2 & 8)) != 0)) & 3; break;
-        case 2: v = ((uint32_t)(-(int)(((uint8_t)(param_2 & 8)) != 0)) & 3) + 1; break;
-        case 3: v = ((uint32_t)(-(int)(((uint8_t)(param_2 & 8)) != 0)) & 3) + 2; break;
+        case 1: cell = selectedOffset; break;
+        case 2: cell = selectedOffset + 1; break;
+        case 3: cell = selectedOffset + 2; break;
         }
-        param_3[0] = (float)v * *(float*)&g_1440f84;
-        param_3[1] = 0.0f;
-        param_3[2] = (float)(v + 1) * *(float*)&g_1440f84;
-        param_3[3] = *(float*)&g_1485720;
-        return 1;
+        outRect[0] = (float)cell * kSixth;
+        outRect[1] = 0.0f;
+        outRect[2] = (float)(cell + 1) * kSixth;
+        outRect[3] = kOne;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00966c70
-void S_966c70::m()
+void WinButton::UpdateState()
 {
-    uint8_t* this_ = (uint8_t*)this;
-    if (FB(this_, 0x210) == 0)
+    if (!mbNeedsUpdate)
         return;
 
-    void* sub4 = this_ + 4;
-    void** vt = *(void***)sub4;
-    uint32_t fn = ((uint32_t*)vt)[0x7c / 4];
-    FB(this_, 0x210) = 0;
-    ((void (__thiscall*)(void*, int, int))fn)(sub4, 8, 0);
+    mbNeedsUpdate = false;
+    SetFlag(8, false);
 
-    VCALL0(this_, 0x9c);
-    VCALL0(this_, 0xa0);
+    Refresh();
+    SelectCaptionColor();
 
-    uint8_t* child = *(uint8_t**)(this_ + 0x38);
-    if (child != 0 && F_s0096_6b20(this_, 0x214) == 3 &&
-        (FB(this_, 0xac) & 4) != 0 && F_s0096_6b20(this_, 0x220) != 0) {
-        void* begin;
-        VCALL1(child + 4, 0xcc, (uint32_t)&begin);
-        void* end;
-        uint32_t* endp = (uint32_t*)VCALL1P(child + 4, 0xd0, (uint32_t)&end);
-        while (begin != (void*)*endp) {
-            uint8_t* node = (uint8_t*)begin;
-            uint8_t* obj = node - 4;
-            if (obj != 0) {
-                void* cast = VCALL1P(obj, 0x0c, 0x8ed27e7a);
-                if (cast != 0 && cast != (void*)(this_ + 0x20c)) {
-                    if (VCALL0R(cast, 0x40) == F_s0096_6b20(this_, 0x220) &&
-                        (VCALL0R(cast, 0x20) & 0x20) == 0) {
-                        VCALL2(cast, 0x28, 4, 0);
+    WindowBase* parent = mpWinParent;
+    if (parent != 0 && mButtonType == kBtnTypeRadio &&
+        (mState & kBtnStateFlagSelected) != 0 && mGroupId != 0) {
+        void* iter;
+        parent->ChildBegin(&iter);
+        void* endStorage;
+        void** endPtr = parent->ChildEnd(&endStorage);
+        while (iter != *endPtr) {
+            eastl::intrusive_list_node* node = reinterpret_cast<eastl::intrusive_list_node*>(iter);
+            WindowInterface* childWin = reinterpret_cast<WindowInterface*>(reinterpret_cast<char*>(node) - 4);
+            if (childWin != 0) {
+                IWinButton* sibling = reinterpret_cast<IWinButton*>(
+                    childWin->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a)));
+                if (sibling != 0 && sibling != static_cast<IWinButton*>(this)) {
+                    if (sibling->GetButtonGroupID() == mGroupId &&
+                        (sibling->GetButtonState() & kBtnStateFlagNewRadioSelection) == 0) {
+                        sibling->SetButtonStateFlag(kBtnStateFlagSelected, false);
                     }
                 }
             }
-            begin = *(void**)node;
-            endp = (uint32_t*)VCALL1P(child + 4, 0xd0, (uint32_t)&end);
+            iter = node->mpNext;
+            endPtr = parent->ChildEnd(&endStorage);
         }
     }
 
-    VCALL2(this_ + 0x20c, 0x28, 0x20, 0);
-    VCALL0(this_ + 4, 0x90);
+    SetButtonStateFlag(kBtnStateFlagNewRadioSelection, false);
+    Invalidate();
 }
 
-// UI::ButtonDrawableRadio's layout: an interface at +0, two Resource::Async bases at +4 and +0xc.
-struct BDRIface_s0096 { virtual void i0(); };
-struct BDRAsyncA_s0096 { virtual void a0(); uint32_t m08; BDRAsyncA_s0096() : m08(0) {} };
-struct BDRAsyncB_s0096 { virtual void b0(); };
-struct BDRFields_s0096 { uint32_t m10; uint8_t m14; BDRFields_s0096() : m10(0), m14(0) {} };
-struct ButtonDrawableRadio_s0096 : BDRIface_s0096, BDRAsyncA_s0096, BDRAsyncB_s0096 {
-    BDRFields_s0096 mFields;
-    virtual void i0();
-};
-inline void* operator new(size_t, S_966dc0* where) { __assume(where != 0); return where; }
-
 // @ 0x00966dc0
-void* S_966dc0::m()
+ButtonDrawable::ButtonDrawable()
 {
-    return new (this) ButtonDrawableRadio_s0096;
 }
 
 // @ 0x00966df0
-void* S_966df0::m(uint8_t param_2)
+void* ButtonDrawable::ScalarDeletingDestructor(uint8_t flags)
 {
-    void* this_ = this;
-    void* img = (void*)F_s0096_6b20(this_, 0x10);
-    F_s0096_6b20(this_, 0x00) = (int)g_1441088;
-    F_s0096_6b20(this_, 0x04) = (int)g_1441070;
-    F_s0096_6b20(this_, 0x0c) = (int)g_1441058;
+    Image* img = mFields.mpImage;
+    SetButtonDrawableVtables(this);
     if (img != 0)
-        VCALL0(img, 0x04);
-    F_s0096_6b20(this_, 0x0c) = (int)g_13eb938;
-    F_s0096_6b20(this_, 0x04) = (int)g_13eb938;
-    F_s0096_6b20(this_, 0x00) = (int)g_13eb938;
-    if ((param_2 & 1) != 0)
-        FUN_00951330(this_);
-    return this_;
+        img->Release();
+    ResetButtonDrawableVtables(this);
+    if ((flags & 1) != 0)
+        MultiHeapObject::operator delete(this);
+    return this;
 }
 
 // @ 0x00966e40
-void S_966e40::m()
+void WinButton::Destroy()
 {
-    void* this_ = this;
-    S_8323d0* ll = (S_8323d0*)((uint8_t*)this_ + 0x7b0);
-    F_s0096_6b20(this_, 0x00) = (int)g_1441240;
-    F_s0096_6b20(this_, 0x04) = (int)g_1441120;
-    F_s0096_6b20(this_, 0x20c) = (int)g_14410b0;
-    ll->m();
-    ((S_89c540*)((uint8_t*)this_ + 0x280))->m();
-    F_s0096_6b20(this_, 0x20c) = (int)g_13eb938;
-    ((S_962740*)this_)->m();
+    __assume(this != 0);
+    LineLayout* ll = &mLineLayout;
+    SetWinButtonVtables(this);
+    ll->~LineLayout();
+    mTypesetter.~Typesetter();
+    ResetIWinButtonVtable(this);
+    DestroyWindow();
 }
 
 // @ 0x00966ed0
-DrawableStd* BasicFactoryStd::CreateInstance(uint32_t, void* heap)
+ButtonDrawablePod* BasicFactory_ButtonDrawableStandard::CreateInstance(uint32_t, void* heap)
 {
     if (heap == 0)
-        heap = FUN_009512c0();
-    DrawableStd* p = (DrawableStd*)FUN_009512d0(
+        heap = GetDefaultWinAllocator();
+    ButtonDrawablePod* p = (ButtonDrawablePod*)AllocAligned(
         0x18, 4, "UTFWin/EA::UTFWinControls::ButtonDrawableStandard", heap);
     if (p != 0) {
-        p->v04 = 0x13fa72c;
-        p->v08 = 0;
-        p->v0c = 0x13fa72c;
-        p->v10 = 0;
-        p->v14 = 0;
-        p->v00 = 0x141788c;
-        p->v04 = 0x1417874;
-        p->v0c = 0x141785c;
+        p->mSerializableVtbl = 0x13fa72c;
+        p->mRefCount = 0;
+        p->mButtonDrawableVtbl = 0x13fa72c;
+        p->mpImage = 0;
+        p->mbTileable = 0;
+        p->mDrawableVtbl = 0x141788c;
+        p->mSerializableVtbl = 0x1417874;
+        p->mButtonDrawableVtbl = 0x141785c;
     }
     return p;
 }
 
 // @ 0x00966f30
-DrawableStd* BasicFactoryRadio::CreateInstance(uint32_t, void* heap)
+ButtonDrawablePod* BasicFactory_ButtonDrawableRadio::CreateInstance(uint32_t, void* heap)
 {
     if (heap == 0)
-        heap = FUN_009512c0();
-    DrawableStd* p = (DrawableStd*)FUN_009512d0(
+        heap = GetDefaultWinAllocator();
+    ButtonDrawablePod* p = (ButtonDrawablePod*)AllocAligned(
         0x18, 4, "UTFWin/EA::UTFWinControls::ButtonDrawableRadio", heap);
     if (p != 0) {
-        p->v04 = 0x13fa72c;
-        p->v08 = 0;
-        p->v0c = 0x13fa72c;
-        p->v10 = 0;
-        p->v14 = 0;
-        p->v00 = 0x14178b0;
-        p->v04 = 0x1417874;
-        p->v0c = 0x141785c;
+        p->mSerializableVtbl = 0x13fa72c;
+        p->mRefCount = 0;
+        p->mButtonDrawableVtbl = 0x13fa72c;
+        p->mpImage = 0;
+        p->mbTileable = 0;
+        p->mDrawableVtbl = 0x14178b0;
+        p->mSerializableVtbl = 0x1417874;
+        p->mButtonDrawableVtbl = 0x141785c;
     }
     return p;
 }
 
 // @ 0x00966f90
-void* S_966f90::m()
+WinButton* WinButton::Construct()
 {
-    void* this_ = this;
-    ((S_962a10*)this_)->m();
-    F_s0096_6b20(this_, 0x20c) = 0x1440fe8;
-    F_s0096_6b20(this_, 0x00) = 0x1441240;
-    F_s0096_6b20(this_, 0x04) = 0x1441120;
-    F_s0096_6b20(this_, 0x20c) = 0x14410b0;
-    F_s0096_6b20(this_, 0x214) = 1;
-    F_s0096_6b20(this_, 0x21c) = 1;
-    FB(this_, 0x210) = 0;
-    F_s0096_6b20(this_, 0x218) = 0;
-    F_s0096_6b20(this_, 0x220) = 0;
-    F_s0096_6b20(this_, 0x224) = 0;
-    FF(this_, 0x228) = 0.0f;
-    FF(this_, 0x22c) = 0.0f;
-    FF(this_, 0x230) = 1.0f;
-    FF(this_, 0x234) = 1.0f;
-    FF(this_, 0x238) = 0.0f;
-    FF(this_, 0x23c) = 0.0f;
-    FF(this_, 0x240) = 1.0f;
-    FF(this_, 0x244) = 1.0f;
-    FF(this_, 0x248) = 1.0f;
-    FF(this_, 0x24c) = 1.0f;
-    FF(this_, 0x250) = 1.0f;
-    FF(this_, 0x254) = 1.0f;
-    FF(this_, 0x258) = 1.0f;
-    FF(this_, 0x25c) = 1.0f;
-    ((S_89d820*)((uint8_t*)this_ + 0x280))->m(0);
-    ((S_898bd0*)((uint8_t*)this_ + 0x7b0))->m(0);
-    {
-        uint8_t* l = (uint8_t*)this_ + 0x860;
-        F_s0096_6b20(l, 0x00) = 0;
-        F_s0096_6b20(l, 0x04) = 2;
-        F_s0096_6b20(l, 0x08) = 3;
-        FF(l, 0x14) = 0.0f;
-        FF(l, 0x18) = 0.0f;
-        FF(l, 0x0c) = 0.0f;
-        FF(l, 0x10) = 0.0f;
-        F_s0096_6b20(l, 0x24) = 0;
+    ConstructWindow();
+    SetWinButtonVtables(this);
+    mButtonType = kBtnTypeStandard;
+    mAlignment = kBtnAlignmentLeft;
+    mbNeedsUpdate = false;
+    mButtonFlags = kBtnFlagDefault;
+    mGroupId = 0;
+    mCurrentCaptionColor = 0;
+    mDrawableRect.mLeft = 0.0f;
+    mDrawableRect.mTop = 0.0f;
+    mDrawableRect.mRight = 1.0f;
+    mDrawableRect.mBottom = 1.0f;
+    mCaptionRect.mLeft = 0.0f;
+    mCaptionRect.mTop = 0.0f;
+    mCaptionRect.mRight = 1.0f;
+    mCaptionRect.mBottom = 1.0f;
+    mCaptionBorder[0] = 1.0f;
+    mCaptionBorder[1] = 1.0f;
+    mCaptionBorder[2] = 1.0f;
+    mCaptionBorder[3] = 1.0f;
+    mCaptionOffset[0] = 1.0f;
+    mCaptionOffset[1] = 1.0f;
+    new (&mTypesetter) Typesetter(0);
+    new (&mLineLayout) LineLayout(0);
+    mDropShadow.mSize = 0;
+    mDropShadow.mStrength = 2;
+    mDropShadow.mQuality = 3;
+    mDropShadow.mSizeX = 0.0f;
+    mDropShadow.mSizeY = 0.0f;
+    mDropShadow.mOffsetX = 0.0f;
+    mDropShadow.mOffsetY = 0.0f;
+    mDropShadow.mColor = 0;
+    mDropShadow.SetStrength(2);
+    for (unsigned int i = 0; i < kBtnCaptionColorCount; ++i)
+        mCaptionColors[i] = 0;
+    mState |= (mFlags >> 1) & 1;
+    if (!mbNeedsUpdate) {
+        mbNeedsUpdate = true;
+        SetFlag(8, true);
     }
-    ((S_830150*)((uint8_t*)this_ + 0x860))->m(2);
-    F_s0096_6b20(this_, 0x260) = 0;
-    F_s0096_6b20(this_, 0x264) = 0;
-    F_s0096_6b20(this_, 0x268) = 0;
-    F_s0096_6b20(this_, 0x26c) = 0;
-    F_s0096_6b20(this_, 0x270) = 0;
-    F_s0096_6b20(this_, 0x274) = 0;
-    F_s0096_6b20(this_, 0x278) = 0;
-    F_s0096_6b20(this_, 0x27c) = 0;
-    F_s0096_6b20(this_, 0xac) |= (F_s0096_6b20(this_, 0x2c) >> 1) & 1;
-    if (FB(this_, 0x210) == 0) {
-        void* s4 = (uint8_t*)this_ + 4;
-        void** vt = *(void***)s4;
-        void (__thiscall* fn)(void*, int, int) =
-            (void (__thiscall*)(void*, int, int))vt[0x7c / 4];
-        FB(this_, 0x210) = 1;
-        fn(s4, 8, 1);
-    }
-    return this_;
+    return this;
 }
 
 // @ 0x00967120
-void* S_967120::m(uint8_t param_2)
+void* WinButton::ScalarDeletingDestructor(uint8_t flags)
 {
-    void* this_ = this;
-    S_8323d0* ll = (S_8323d0*)((uint8_t*)this_ + 0x7b0);
-    F_s0096_6b20(this_, 0x00) = (int)g_1441240;
-    F_s0096_6b20(this_, 0x04) = (int)g_1441120;
-    F_s0096_6b20(this_, 0x20c) = (int)g_14410b0;
-    ll->m();
-    ((S_89c540*)((uint8_t*)this_ + 0x280))->m();
-    F_s0096_6b20(this_, 0x20c) = (int)g_13eb938;
-    ((S_962740*)this_)->m();
-    if ((param_2 & 1) != 0)
-        FUN_00951330(this_);
-    return this_;
+    __assume(this != 0);
+    LineLayout* ll = &mLineLayout;
+    SetWinButtonVtables(this);
+    ll->~LineLayout();
+    mTypesetter.~Typesetter();
+    ResetIWinButtonVtable(this);
+    DestroyWindow();
+    if ((flags & 1) != 0)
+        MultiHeapObject::operator delete(this);
+    return this;
 }
 
 // @ 0x009671c0
-extern "C" void* __cdecl FUN_009671c0(uint32_t param_1, uint32_t param_2, uint32_t param_3)
+IWinButton* __cdecl WinButton::CreateDefault(uint32_t buttonType, uint32_t buttonFlags, uint32_t groupId)
 {
-    void* heap = FUN_009512c0();
-    void* p = FUN_009512d0(0x888, 4, "UTFWin/WinButton", heap);
-    if (p == 0)
+    void* heap = GetDefaultWinAllocator();
+    void* mem = AllocAligned(sizeof(WinButton), 4, "UTFWin/WinButton", heap);
+    if (mem == 0)
         return 0;
-    uint8_t* obj = (uint8_t*)((S_966f90*)p)->m();
-    if (obj == 0)
+    WinButton* button = reinterpret_cast<WinButton*>(mem)->Construct();
+    if (button == 0)
         return 0;
-    uint8_t* sub = obj + 0x20c;
-    if (sub != 0) {
-        VCALL1(sub, 0x1c, param_1);
-        VCALL1(sub, 0x30, param_2);
-        VCALL1(sub, 0x44, param_3);
+    IWinButton* iface = button;
+    if (iface != 0) {
+        iface->SetButtonType(buttonType);
+        iface->SetButtonFlags(buttonFlags);
+        iface->SetButtonGroupID(groupId);
 
-        void* heap2 = FUN_009512c0();
-        DrawableStd* d = (DrawableStd*)FUN_009512d0(
-            0x18, 4, "UTFWin/ButtonDrawableStandard", heap2);
-        uint8_t* dp;
-        if (d == 0) {
-            dp = 0;
-        } else {
-            dp = (uint8_t*)d + 0x0c;
-            d->v04 = 0x13fa72c;
-            d->v08 = 0;
-            d->v0c = 0x13fa72c;
-            d->v10 = 0;
-            d->v14 = 0;
-            d->v00 = 0x141788c;
-            d->v04 = 0x1417874;
-            d->v0c = 0x141785c;
+        void* drawableHeap = GetDefaultWinAllocator();
+        ButtonDrawablePod* drawable = reinterpret_cast<ButtonDrawablePod*>(AllocAligned(
+            sizeof(ButtonDrawablePod), 4, "UTFWin/ButtonDrawableStandard", drawableHeap));
+        IButtonDrawable* drawableIface = 0;
+        if (drawable != 0) {
+            drawableIface = reinterpret_cast<IButtonDrawable*>(&drawable->mButtonDrawableVtbl);
+            drawable->mSerializableVtbl = 0x13fa72c;
+            drawable->mRefCount = 0;
+            drawable->mButtonDrawableVtbl = 0x13fa72c;
+            drawable->mpImage = 0;
+            drawable->mbTileable = 0;
+            drawable->mDrawableVtbl = 0x141788c;
+            drawable->mSerializableVtbl = 0x1417874;
+            drawable->mButtonDrawableVtbl = 0x141785c;
         }
-        VCALL1(sub, 0x60, (uint32_t)dp);
-        VCALL2(sub, 0x4c, 0, 0xff00044a);
-        VCALL2(sub, 0x4c, 3, 0xff0055e6);
+        iface->SetDrawable(drawableIface);
+        iface->SetButtonCaptionColor(kBtnCaptionColorEnabled, 0xff00044a);
+        iface->SetButtonCaptionColor(kBtnCaptionColorHighlighted, 0xff0055e6);
     }
-    return sub;
+    return iface;
 }

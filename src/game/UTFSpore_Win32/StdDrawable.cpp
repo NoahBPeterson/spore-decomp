@@ -1,168 +1,156 @@
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
-extern "C" char g_13fa72c[];
-extern "C" char g_141a7fc[];
-extern "C" char g_1440e14[];
-extern "C" char g_1445200[];
-extern "C" char g_1445240[];
-extern "C" char g_1445280[];
-extern "C" char g_1445298[];
-extern "C" char g_14452e0[];
-extern "C" char g_154fbe4[];
-extern "C" char g_154fbe8[];
-extern "C" char g_154fbec[];
-extern "C" char g_154fbf0[];
-extern "C" char g_154fbf4[];
-extern "C" char g_154fbf8[];
-extern "C" char g_154fbfc[];
-extern "C" char g_154fc00[];
-extern "C" char g_154fc04[];
-extern "C" char g_154fc08[];
-extern "C" char g_154fc0c[];
-extern "C" char g_154fc10[];
-extern "C" char g_154fc14[];
-extern "C" char g_154fc18[];
-extern "C" char g_154fc1c[];
-extern "C" char g_154fc20[];
-extern "C" char g_154fc24[];
-extern "C" char g_154fc28[];
-extern "C" char g_154fc2c[];
-extern "C" char g_154fc30[];
-extern "C" char g_154fc34[];
-extern "C" char g_154fc38[];
-extern "C" char g_154fc3c[];
-extern "C" char g_154fc40[];
-extern "C" char g_154fc44[];
-extern "C" char g_154fc48[];
-extern "C" char g_154fc4c[];
-extern "C" char g_154fc50[];
-extern "C" char g_154fc54[];
-extern "C" char g_154fc58[];
-extern "C" char g_154fc5c[];
-extern "C" char g_154fc60[];
-extern "C" char g_154fc64[];
-extern "C" char g_154fc68[];
-extern "C" char g_154fc6c[];
-extern "C" char g_154fc70[];
-extern "C" char g_154fc74[];
-
 #include "game/types.h"
+#include "EA/RectT.h"
+#include "EA/UTFWin/Draw2D.h"
+#include "EA/UTFWin/Image.h"
+#include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/SerPropertyInfo.h"
+#include "EA/UTFWin/cDropShadowDescriptor.h"
+#include <intrin.h>
 #include <math.h>
 #pragma intrinsic(sqrt)
 
-// unnamed retail callees and globals (address in the comment)
-extern "C" void  FUN_0095c5f0(void*, void*, void*, void*, float, float, int, int); // 0x95c5f0
-extern "C" void  FUN_0095ca40(void*, void*, void*, void*, float*, float, float);   // 0x95ca40
-extern "C" void  FUN_0095d000(void*, void*, void*, void*, float*, float, float);   // 0x95d000 BltEdgeStretch
-extern "C" void  FUN_0095d780(void*, void*, int, int, float);                      // 0x95d780 DrawStdButton
-extern "C" void  FUN_0095da40(void*, void*, int, float);                           // 0x95da40
-extern "C" double FUN_011e0906(double);                       // floor
+// Vtable symbols and static serialization metadata relocated by retail
+extern "C" char vtbl_IUnknown32[];                   // 0x013eb938 (ICF-shared base vtable)
+extern "C" char vtbl_CustomDrawable_ISerializable[]; // 0x013fa72c
+extern "C" char vtbl_IStdDrawable[];                 // 0x01445200
+extern "C" char vtbl_StdDrawable_IStdDrawable[];     // 0x01445240
+extern "C" char vtbl_StdDrawable_ISerializable[];    // 0x01445280
+extern "C" char vtbl_StdDrawable_IDrawable[];        // 0x01445298
 
-struct RenderContext { int* Begin2D(int mode); };            // 0x95bc10 EA::UTFWin::RenderContext::Begin2D (thiscall)
-struct ShadowDesc32;
-void __cdecl CopyWithQualityAdjustment(ShadowDesc32* dst, ShadowDesc32* src, int quality); // 0x96e3a0
-struct ShadowDesc32 {
-    int   m00;      // +0x00 mode
-    int   m04;      // +0x04
-    int   m08;      // +0x08
-    float f0c;
-    float f10;
-    float f14;
-    float f18;
-    int   m1c;
-    int   m20;
-    int   m24;
-    void SetMode2(int);   // 0x830150
+extern EA::UTFWin::SerCustomPropInfo sDropShadowCustomProp; // 0x0141a7fc
+extern EA::UTFWin::SerCustomPropInfo sAreaCustomProp;       // 0x01440e14
+extern EA::UTFWin::SerCustomPropInfo sHitMaskCustomProp;    // 0x014452e0
+extern EA::UTFWin::SerPropertyInfo sStdDrawablePropInfo[7]; // 0x0154fbd0
+
+namespace EA {
+namespace UTFWin {
+namespace Drawing {
+void BltTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, float, float, int, int);              // 0x0095c5f0
+void BltEdgeTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const float*, float, float);      // 0x0095ca40
+void BltEdgeStretch(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const float*, float, float);    // 0x0095d000
+void DrawStdButton(Draw2D&, const RectT<float>&, int, int, float);                                             // 0x0095d780
+void DrawBevel(Draw2D&, const RectT<float>&, int, float);                                                      // 0x0095da40
+}  // namespace Drawing
+}  // namespace UTFWin
+}  // namespace EA
+
+struct HitMask {
+    virtual int AddRef() = 0;                 // +0x00
+    virtual int Release() = 0;                // +0x04
+    virtual ~HitMask() {}                     // +0x08
+    virtual void* AsInterface(unsigned) = 0;  // +0x0c
+    virtual const int* GetSize() = 0;         // +0x10
+    virtual bool HitTest(const int* pt) = 0;  // +0x14
 };
-struct ShadowDescC : ShadowDesc32 {
-    void Init()
-    {
-        m00 = 0;
-        m04 = 2;
-        m08 = 3;
-        f14 = 0.0f;
-        f18 = 0.0f;
-        f0c = 0.0f;
-        f10 = 0.0f;
-        m24 = 0;
-        SetMode2(2);
-    }
+
+inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
+
+static inline void InitDropShadow(EA::UTFWin::cDropShadowDescriptor& shadow)
+{
+    shadow.mSize = 0;
+    shadow.mStrength = 2;
+    shadow.mQuality = 3;
+    shadow.mSizeX = 0.0f;
+    shadow.mSizeY = 0.0f;
+    shadow.mOffsetX = 0.0f;
+    shadow.mOffsetY = 0.0f;
+    shadow.mColor = 0;
+    shadow.SetStrength(2); // 0x00830150
+}
+
+template <typename T>
+static inline void OrderedStore(volatile T& dst, T val)
+{
+    dst = val;
+}
+
+struct CustomDrawableSubobj {
+    void* vDrawable;      // +0x00
+    void* vSerializable;  // +0x04
+    int   mRefCount;      // +0x08
 };
-struct StdDrawableBase0 {
-    void* v[4];                     // +0x00 vtable ptrs (0,4,8,c)
+
+struct IStdDrawableSubobj {
+    void* vIStdDrawable;            // +0x00 (StdDrawable +0x0c)
+    EA::UTFWin::Image* mpImage[8];  // +0x04 (StdDrawable +0x10)
+
+    void SetImageAt(unsigned idx, EA::UTFWin::Image* img); // 0x00987970
+    EA::UTFWin::Image* GetImageAt(unsigned idx);           // 0x009879b0
+};
+
+struct StdDrawableBase0 : CustomDrawableSubobj, IStdDrawableSubobj {
     StdDrawableBase0()
     {
-        *(void* volatile*)&v[1] = (void*)g_13fa72c;
-        v[2] = 0;
-        *(void* volatile*)&v[3] = (void*)g_1445200;
+        OrderedStore<void*>(vSerializable, vtbl_CustomDrawable_ISerializable);
+        mRefCount = 0;
+        OrderedStore<void*>(vIStdDrawable, vtbl_IStdDrawable);
     }
 };
+
 struct StdDrawableBase : StdDrawableBase0 {
     StdDrawableBase()
     {
-        *(void* volatile*)&v[0] = (void*)g_1445298;
-        *(void* volatile*)&v[1] = (void*)g_1445280;
-        *(void* volatile*)&v[3] = (void*)g_1445240;
+        OrderedStore<void*>(vDrawable, vtbl_StdDrawable_IDrawable);
+        OrderedStore<void*>(vSerializable, vtbl_StdDrawable_ISerializable);
+        OrderedStore<void*>(vIStdDrawable, vtbl_StdDrawable_IStdDrawable);
     }
 };
-struct StdDrawable : StdDrawableBase {
-    void* mpImage[8];               // +0x10
-    int   mScalingType;             // +0x30
-    float mAreaL, mAreaT, mAreaR, mAreaB;  // +0x34
-    float mScaleX, mScaleY;         // +0x44
-    void* mHitMask;                 // +0x4c
-    float mBevelWidth;              // +0x50
-    ShadowDescC  mShadow;           // +0x54
 
-    void  SetImageAt(unsigned idx, void* img);     // 0x987970
-    void* GetImageAt(unsigned idx);                // 0x9879b0
-    void* GetImageForState(unsigned st);           // 0x9879f0
-    ~StdDrawable();                                // 0x987b10
-    void  draw_with_image(int* sink, void* p3, void* p4);   // 0x987bf0
-    void  CreateRenderables(void* ctx, float* rect, unsigned* flags);  // 0x987d40
-    bool  HitTest(float* rect, int* pt, int unused);                   // 0x9880e0
-    bool  QueryAttribute(int id, unsigned* out);                       // 0x9883c0
-    bool  GetNaturalSize(float* out, int state, int unused);           // 0x9883f0
-    StdDrawable();                                                     // 0x988420
+struct StdDrawable : StdDrawableBase {
+    int   mScalingType;                    // +0x30
+    float mAreaL, mAreaT, mAreaR, mAreaB;  // +0x34
+    float mScaleX, mScaleY;                // +0x44
+    HitMask* mHitMask;                     // +0x4c
+    float mBevelWidth;                     // +0x50
+    EA::UTFWin::cDropShadowDescriptor mShadow; // +0x54
+
+    EA::UTFWin::Image* GetImageForState(unsigned state); // 0x009879f0
+    ~StdDrawable();                                      // 0x00987b10
+    void draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::RectT<float>& rect, EA::UTFWin::Image* img); // 0x00987bf0
+    void CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::RectT<float>& rect, unsigned* flags);  // 0x00987d40
+    bool HitTest(const EA::RectT<float>& rect, const int* pt, int unused);                                  // 0x009880e0
+    bool QueryAttribute(int id, unsigned* out);                                                             // 0x009883c0
+    bool GetNaturalSize(float* out, int state, int unused);                                                 // 0x009883f0
+    StdDrawable();                                                                                          // 0x00988420
 };
 
 // @ 0x00987970
-void StdDrawable::SetImageAt(unsigned idx, void* img)
+void IStdDrawableSubobj::SetImageAt(unsigned idx, EA::UTFWin::Image* img)
 {
     if (idx >= 8)
         return;
     if (img)
-        (*(void(__thiscall**)(void*))*(void**)img)(img);
-    void* old = *(void**)((char*)this + 4 + idx * 4);
+        img->AddRef();
+    EA::UTFWin::Image* old = mpImage[idx];
     if (old)
-        (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
-    *(void**)((char*)this + 4 + idx * 4) = img;
+        old->Release();
+    mpImage[idx] = img;
 }
 
 // @ 0x009879b0
-void* StdDrawable::GetImageAt(unsigned idx)
+EA::UTFWin::Image* IStdDrawableSubobj::GetImageAt(unsigned idx)
 {
     if (idx >= 8)
         return 0;
-    return *(void**)((char*)this + 4 + idx * 4);
+    return mpImage[idx];
 }
 
 // @ 0x009879f0
-void* StdDrawable::GetImageForState(unsigned st)
+EA::UTFWin::Image* StdDrawable::GetImageForState(unsigned state)
 {
-    switch (st & 7) {
+    switch (state & 7) {
     case 0:
-        if ((st & 8) != 0 && mpImage[4] != 0)
+        if ((state & 8) != 0 && mpImage[4] != 0)
             return mpImage[4];
         break;
     case 1:
-        if ((st & 8) != 0 && mpImage[5] != 0)
+        if ((state & 8) != 0 && mpImage[5] != 0)
             return mpImage[5];
         if (mpImage[1] != 0)
             return mpImage[1];
         break;
     case 2:
-        if ((st & 8) != 0) {
+        if ((state & 8) != 0) {
             if (mpImage[6] != 0)
                 return mpImage[6];
             if (mpImage[4] != 0)
@@ -172,7 +160,7 @@ void* StdDrawable::GetImageForState(unsigned st)
             return mpImage[2];
         break;
     case 3:
-        if ((st & 8) != 0) {
+        if ((state & 8) != 0) {
             if (mpImage[7] != 0)
                 return mpImage[7];
             if (mpImage[4] != 0)
@@ -188,206 +176,208 @@ void* StdDrawable::GetImageForState(unsigned st)
 // @ 0x00987b10
 StdDrawable::~StdDrawable()
 {
-    v[0] = (void*)g_1445298;
-    v[1] = (void*)g_1445280;
-    v[3] = (void*)g_1445240;
+    vDrawable = vtbl_StdDrawable_IDrawable;
+    vSerializable = vtbl_StdDrawable_ISerializable;
+    vIStdDrawable = vtbl_StdDrawable_IStdDrawable;
     for (int i = 0; i < 8; i++) {
         if (mpImage[i])
-            (*(void(__thiscall**)(void*))((char*)*(void**)mpImage[i] + 4))(mpImage[i]);
+            mpImage[i]->Release();
         mpImage[i] = 0;
     }
     if (mHitMask)
-        (*(void(__thiscall**)(void*))((char*)*(void**)mHitMask + 4))(mHitMask);
-    v[3] = (void*)g_13eb938;
-    v[1] = (void*)g_13eb938;
-    v[0] = (void*)g_13eb938;
+        mHitMask->Release();
+    vIStdDrawable = vtbl_IUnknown32;
+    vSerializable = vtbl_IUnknown32;
+    vDrawable = vtbl_IUnknown32;
 }
 
 // @ 0x00987bf0
-void StdDrawable::draw_with_image(int* sink, void* p3, void* p4)
+void StdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::RectT<float>& rect, EA::UTFWin::Image* img)
 {
-    float edge[8];
-    edge[4] = mAreaL;
-    edge[5] = mAreaT;
-    edge[2] = 1.0f;
-    edge[3] = 1.0f;
-    edge[6] = 1.0f - mAreaR;
-    edge[7] = 1.0f - mAreaB;
-    edge[0] = 0.0f;
-    edge[1] = 0.0f;
+    EA::RectT<float> uvRect;
+    uvRect.mLeft = 0.0f;
+    uvRect.mTop = 0.0f;
+    uvRect.mRight = 1.0f;
+    uvRect.mBottom = 1.0f;
+
+    float edge[4];
+    edge[0] = mAreaL;
+    edge[1] = mAreaT;
+    edge[2] = 1.0f - mAreaR;
+    edge[3] = 1.0f - mAreaB;
+
     switch (mScalingType) {
     case 1:
-        (*(void(__thiscall**)(int*, void*, void*, float*))((char*)*sink + 0x58))(sink, p3, p4, edge);
+        draw2D.Blt(rect, img, uvRect);
         return;
     case 2:
-        FUN_0095d000(sink, p3, edge, p4, &edge[4], mScaleX, mScaleY);
+        EA::UTFWin::Drawing::BltEdgeStretch(draw2D, rect, uvRect, img, edge, mScaleX, mScaleY);
         return;
     case 3:
-        FUN_0095c5f0(sink, p3, edge, p4, mScaleX, mScaleY, 0, 0);
+        EA::UTFWin::Drawing::BltTiled(draw2D, rect, uvRect, img, mScaleX, mScaleY, 0, 0);
         return;
     case 4:
-        FUN_0095ca40(sink, p3, edge, p4, &edge[4], mScaleX, mScaleY);
+        EA::UTFWin::Drawing::BltEdgeTiled(draw2D, rect, uvRect, img, edge, mScaleX, mScaleY);
         return;
     }
 }
 
 // @ 0x00987d40
-void StdDrawable::CreateRenderables(void* ctx, float* rect, unsigned* flags)
+void StdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::RectT<float>& rect, unsigned* flags)
 {
-    int* piVar8 = ((RenderContext*)ctx)->Begin2D(0);
-    (*(void(__thiscall**)(int*, int))((char*)*piVar8 + 4))(piVar8, -1);
-    int image = (int)GetImageForState(*flags);
+    EA::UTFWin::Draw2D& draw2D = ctx.Begin2D(0);
+    draw2D.SetColor(0xffffffffu);
+    EA::UTFWin::Image* image = GetImageForState(*flags);
     if (image != 0) {
-        ShadowDesc32 sd;
-        sd.m00 = 0;
-        sd.m04 = 2;
-        sd.m08 = 3;
-        sd.f0c = 0.0f;
-        sd.f10 = 0.0f;
-        sd.f14 = 0.0f;
-        sd.f18 = 0.0f;
-        sd.m24 = 0;
-        sd.SetMode2(2);
-        CopyWithQualityAdjustment(&sd, &mShadow, 0);
-        float amp  = *(float*)&sd.m20;
-        float bias = *(float*)&sd.m1c;
-        float rad1 = (float)sqrt((double)(sd.f14 * sd.f14 + sd.f18 * sd.f18)) + 1.0f;
-        float cu   = (-sd.f14 + sd.f14) * 0.5f;
-        float cv   = (-sd.f18 + sd.f18) * 0.5f;
-        float du   = sd.f18 - cv, dv = sd.f14 - cu;
-        float rad2 = dv * dv + du * du + 1.0f;
-        unsigned baseColor = (unsigned)sd.m24 & 0xffffff;
-        for (float u = -sd.f14; u <= sd.f14; u += 1.0f) {
-            float v = -sd.f18;
-            if (!(v <= sd.f18))
+        EA::UTFWin::cDropShadowDescriptor sd;
+        InitDropShadow(sd);
+        EA::UTFWin::cDropShadowDescriptor::CopyWithQualityAdjustment(&sd, &mShadow, EA::UTFWin::cDropShadowDescriptor::kText);
+        float amp = sd.mSaturation;
+        float bias = sd.mSmoothness;
+        float rad1 = sqrt(sd.mSizeX * sd.mSizeX + sd.mSizeY * sd.mSizeY) + 1.0f;
+        float centerU = (-sd.mSizeX + sd.mSizeX) * 0.5f;
+        float centerV = (-sd.mSizeY + sd.mSizeY) * 0.5f;
+        float spanU = sd.mSizeY - centerV;
+        float spanV = sd.mSizeX - centerU;
+        float rad2 = spanV * spanV + spanU * spanU + 1.0f;
+        unsigned baseColor = sd.mColor & 0xffffffu;
+        for (float u = -sd.mSizeX; u <= sd.mSizeX; u += 1.0f) {
+            float v = -sd.mSizeY;
+            if (!(v <= sd.mSizeY))
                 continue;
-            float a = (float)FUN_011e0906((double)(u + sd.f0c));   // hoisted floor: only once the inner loop runs
-            for (; v <= sd.f18; v += 1.0f) {
-                float b = (float)FUN_011e0906((double)(v + sd.f10));
-                if (a != 0.0f || b != 0.0f) {
-                    float r[4];
-                    r[0] = rect[0] + a;
-                    r[1] = rect[1] + b;
-                    r[2] = rect[2] + a;
-                    r[3] = rect[3] + b;
-                    float eu = u - cu, ev = v - cv;
+            float dx = floor(u + sd.mOffsetX); // hoisted floor: only once the inner loop runs
+            for (; v <= sd.mSizeY; v += 1.0f) {
+                float dy = floor(v + sd.mOffsetY);
+                if (dx != 0.0f || dy != 0.0f) {
+                    EA::RectT<float> shifted;
+                    shifted.mLeft = rect.mLeft + dx;
+                    shifted.mTop = rect.mTop + dy;
+                    shifted.mRight = rect.mRight + dx;
+                    shifted.mBottom = rect.mBottom + dy;
+                    float eu = u - centerU;
+                    float ev = v - centerV;
                     float t = (amp / rad1) * (1.0f - (eu * eu + ev * ev) / rad2) + bias;
                     if (t < 0.0f) t = 0.0f;
                     else if (t > 1.0f) t = 1.0f;
-                    unsigned alpha = (unsigned)(t * 255.0f);
-                    (*(void(__thiscall**)(int*, int))((char*)*piVar8 + 4))(piVar8, (alpha << 24) + baseColor);
-                    draw_with_image(piVar8, r, (void*)image);
+                    unsigned alpha = static_cast<unsigned>(t * 255.0f);
+                    draw2D.SetColor((alpha << 24) + baseColor);
+                    draw_with_image(draw2D, shifted, image);
                 }
             }
         }
-        (*(void(__thiscall**)(int*, int))((char*)*piVar8 + 4))(piVar8, -1);
-        draw_with_image(piVar8, rect, (void*)image);
+        draw2D.SetColor(0xffffffffu);
+        draw_with_image(draw2D, rect, image);
         return;
     }
-    FUN_0095d780(piVar8, rect, (int)flags[2], *flags & 0xf, 3.0f);
+    EA::UTFWin::Drawing::DrawStdButton(draw2D, rect, flags[2], *flags & 0xf, 3.0f);
     if ((*flags & 0x10) != 0)
-        FUN_0095da40(piVar8, rect, -1, mBevelWidth);
+        EA::UTFWin::Drawing::DrawBevel(draw2D, rect, -1, mBevelWidth);
 }
 
 // @ 0x009880e0
-bool StdDrawable::HitTest(float* rect, int* pt, int unused)
+bool StdDrawable::HitTest(const EA::RectT<float>& rect, const int* pt, int unused)
 {
     (void)unused;
-    int local_18 = pt[0];
-    int local_14 = pt[1];
-    if (!(local_18 > -1 && (float)local_18 < rect[2] - rect[0]))
+    int hitPt[2];
+    hitPt[0] = pt[0];
+    hitPt[1] = pt[1];
+    float rectW = rect.mRight - rect.mLeft;
+    float rectH = rect.mBottom - rect.mTop;
+    if (!(hitPt[0] > -1 && hitPt[0] < rectW))
         return false;
-    if (!(local_14 > -1 && (float)local_14 < rect[3] - rect[1]))
+    if (!(hitPt[1] > -1 && hitPt[1] < rectH))
         return false;
     if (mHitMask == 0)
         return true;
-    int* pi = (int*)(*(int(__thiscall**)(void*))((char*)*(void**)mHitMask + 0x10))(mHitMask);
-    unsigned st = (unsigned)mScalingType;
-    int iVar2 = pi[0];
-    int iVar3 = pi[1];
-    switch (st) {
+
+    const int* maskSize = mHitMask->GetSize();
+    int scalingType = mScalingType;
+    int maskW = maskSize[0];
+    int maskH = maskSize[1];
+    switch (scalingType) {
     case 1:
-        local_18 = (int)((float)(pt[0] * iVar2) / (rect[2] - rect[0]));
-        local_14 = (int)((float)(pt[1] * iVar3) / (rect[3] - rect[1]));
+        hitPt[0] = static_cast<int>((pt[0] * maskW) / rectW);
+        hitPt[1] = static_cast<int>((pt[1] * maskH) / rectH);
         break;
     case 2:
     case 4: {
-        float fStack_4 = (1.0f - mAreaB) * (float)iVar3;
-        float fVar13 = mAreaL * (float)iVar2;
-        float fVar8  = (1.0f - mAreaR) * (float)iVar2;
-        float fVar14 = mAreaT * (float)iVar3;
-        float fVar6  = (rect[2] - rect[0]) - ((float)iVar2 - fVar8);
-        float fVar12 = (rect[3] - rect[1]) - ((float)iVar3 - fStack_4);
-        float fVar9 = fVar13;
-        if (fVar6 - fVar13 < 0.0f) {
-            fVar6 = (fVar6 + fVar13) * 0.5f;
-            fVar9 = fVar6;
+        float maskWf = maskW;
+        float maskHf = maskH;
+        float srcBottom = (1.0f - mAreaB) * maskHf;
+        float srcLeft = mAreaL * maskWf;
+        float srcRight = (1.0f - mAreaR) * maskWf;
+        float srcTop = mAreaT * maskHf;
+        float dstRight = rectW - (maskWf - srcRight);
+        float dstBottom = rectH - (maskHf - srcBottom);
+        float dstLeft = srcLeft;
+        if (dstRight - srcLeft < 0.0f) {
+            dstRight = (dstRight + srcLeft) * 0.5f;
+            dstLeft = dstRight;
         }
-        float fVar10 = fVar12 - fVar14;
-        if (fVar10 < 0.0f) {
-            fVar6 = (fVar6 + fVar9) * 0.5f;
-            fVar9 = fVar6;
+        float dstSpanY = dstBottom - srcTop;
+        if (dstSpanY < 0.0f) {
+            dstRight = (dstRight + dstLeft) * 0.5f;
+            dstLeft = dstRight;
         }
-        local_18 = pt[0];
-        float fVar11 = (float)local_18;
-        if (fVar9 <= fVar11) {
-            if (fVar11 <= fVar6) {
-                float fVar7 = fVar8 - fVar13;
-                if (fVar6 - fVar9 <= 0.0f || fVar7 <= 0.0f) {
-                    local_18 = (int)(fVar8 + fVar13) / 2;
-                } else if (st == 2) {
-                    local_18 = (int)(((fVar11 - fVar9) * fVar7) / (fVar6 - fVar9) + fVar13);
+        hitPt[0] = pt[0];
+        float px = hitPt[0];
+        if (dstLeft <= px) {
+            if (px <= dstRight) {
+                float srcSpanX = srcRight - srcLeft;
+                if (dstRight - dstLeft <= 0.0f || srcSpanX <= 0.0f) {
+                    hitPt[0] = static_cast<int>(srcRight + srcLeft) / 2;
+                } else if (scalingType == 2) {
+                    hitPt[0] = static_cast<int>(((px - dstLeft) * srcSpanX) / (dstRight - dstLeft) + srcLeft);
                 } else {
-                    local_18 = (int)(fVar11 - fVar9) % (int)fVar7 + (int)fVar13;
+                    hitPt[0] = static_cast<int>(px - dstLeft) % static_cast<int>(srcSpanX) + static_cast<int>(srcLeft);
                 }
             } else {
-                local_18 = (int)((fVar11 - fVar6) + fVar8);
+                hitPt[0] = static_cast<int>((px - dstRight) + srcRight);
             }
         }
-        local_14 = pt[1];
-        float fVar9b = (float)local_14;
-        if (fVar14 <= fVar9b) {
-            if (fVar12 < fVar9b) {
-                local_14 = (int)((fVar9b - fVar12) + fStack_4);
+        hitPt[1] = pt[1];
+        float py = hitPt[1];
+        if (srcTop <= py) {
+            if (dstBottom < py) {
+                hitPt[1] = static_cast<int>((py - dstBottom) + srcBottom);
             } else {
-                float fVar6b = fStack_4 - fVar14;
-                if (fVar10 <= 0.0f || fVar6b <= 0.0f) {
-                    local_14 = (int)(fStack_4 + fVar14) / 2;
-                } else if (st == 2) {
-                    local_14 = (int)(((fVar9b - fVar14) * fVar6b) / fVar10 + fVar14);
+                float srcSpanY = srcBottom - srcTop;
+                if (dstSpanY <= 0.0f || srcSpanY <= 0.0f) {
+                    hitPt[1] = static_cast<int>(srcBottom + srcTop) / 2;
+                } else if (scalingType == 2) {
+                    hitPt[1] = static_cast<int>(((py - srcTop) * srcSpanY) / dstSpanY + srcTop);
                 } else {
-                    local_14 = (int)(fVar9b - fVar14) % (int)fVar6b + (int)fVar14;
+                    hitPt[1] = static_cast<int>(py - srcTop) % static_cast<int>(srcSpanY) + static_cast<int>(srcTop);
                 }
             }
         }
         break;
     }
     case 3:
-        local_18 = pt[0] % iVar2;
-        local_14 = pt[1] % iVar3;
+        hitPt[0] = pt[0] % maskW;
+        hitPt[1] = pt[1] % maskH;
         break;
     }
-    return (*(unsigned(__thiscall**)(void*, int*))((char*)*(void**)mHitMask + 0x14))(mHitMask, &local_18);
+    return mHitMask->HitTest(hitPt);
 }
 
 // @ 0x009883c0
 bool StdDrawable::QueryAttribute(int id, unsigned* out)
 {
-    if (id != 0x19c46fb)     // attribute id for "has hit mask" (name guessed)
+    if (id != 0x19c46fb) // kAttrHasHitMask
         return false;
     *out = (mHitMask != 0);
     return true;
 }
 
-
 // @ 0x009883f0
 bool StdDrawable::GetNaturalSize(float* out, int state, int unused)
 {
     (void)unused;
-    void* img = GetImageForState((unsigned)state);
+    EA::UTFWin::Image* img = GetImageForState(state);
     if (img != 0) {
-        out[0] = (float)*(int*)((char*)img + 0x1c);   // image width
-        out[1] = (float)*(int*)((char*)img + 0x20);   // image height
+        out[0] = *reinterpret_cast<const int*>(img->mSize);     // image width
+        out[1] = *reinterpret_cast<const int*>(img->mSize + 4); // image height
         return true;
     }
     return false;
@@ -396,59 +386,64 @@ bool StdDrawable::GetNaturalSize(float* out, int state, int unused)
 // @ 0x00988420
 StdDrawable::StdDrawable()
 {
-    // volatile stores keep the original's order (vtable stores first, then the members)
-    *(volatile int*)&mScalingType = 1;
-    *(volatile float*)&mAreaL = 0.33333334f;
-    *(volatile float*)&mAreaT = 0.33333334f;
-    *(volatile float*)&mAreaR = 0.33333334f;
-    *(volatile float*)&mAreaB = 0.33333334f;
-    *(volatile float*)&mScaleX = 1.0f;
-    *(volatile float*)&mScaleY = 1.0f;
-    *(void* volatile*)&mHitMask = 0;
-    *(volatile float*)&mBevelWidth = 6.0f;
-    mShadow.Init();
+    OrderedStore(mScalingType, 1);
+    OrderedStore(mAreaL, 0.33333334f);
+    OrderedStore(mAreaT, 0.33333334f);
+    OrderedStore(mAreaR, 0.33333334f);
+    OrderedStore(mAreaB, 0.33333334f);
+    OrderedStore(mScaleX, 1.0f);
+    OrderedStore(mScaleY, 1.0f);
+    OrderedStore<HitMask*>(mHitMask, 0);
+    OrderedStore(mBevelWidth, 6.0f);
+    InitDropShadow(mShadow);
     for (int i = 0; i < 8; i++)
         mpImage[i] = 0;
 }
 
 // @ 0x01300c50
-void init_154fbe4()
+void init_StdDrawablePropInfo()
 {
-    *(int*)g_154fbe4 = 8;
-    *(int*)g_154fbe8 = 0;
-    *(int*)g_154fbec = 0;
-    *(int*)g_154fbf0 = 0xef3c000a;
-    *(short*)g_154fbf4 = 9;
-    *(int*)g_154fbf8 = 0x30;
-    *(int*)g_154fbfc = 1;
-    *(int*)g_154fc00 = 0;
-    *(int*)g_154fc04 = 0;
-    *(int*)g_154fc08 = 0xef3c000b;
-    *(short*)g_154fc0c = 0x11;
-    *(int*)g_154fc10 = 0x44;
-    *(int*)g_154fc14 = 1;
-    *(int*)g_154fc18 = 0;
-    *(void**)g_154fc1c = (void*)g_1440e14;
-    *(int*)g_154fc20 = 0xef3c000c;
-    *(short*)g_154fc24 = 0x14;
-    *(int*)g_154fc28 = 0x34;
-    *(int*)g_154fc2c = 1;
-    *(int*)g_154fc30 = 0;
-    *(void**)g_154fc34 = (void*)g_14452e0;
-    *(int*)g_154fc38 = 0xf3c000d;
-    *(short*)g_154fc3c = 0x13;
-    *(int*)g_154fc40 = 0x4c;
-    *(int*)g_154fc44 = 1;
-    *(int*)g_154fc48 = 0;
-    *(int*)g_154fc4c = 0;
-    *(int*)g_154fc50 = 0xf3c000e;
-    *(short*)g_154fc54 = 0xb;
-    *(int*)g_154fc58 = 0x50;
-    *(int*)g_154fc5c = 1;
-    *(int*)g_154fc60 = 0;
-    *(void**)g_154fc64 = (void*)g_141a7fc;
-    *(int*)g_154fc68 = 0x39a69e6;
-    *(short*)g_154fc6c = 0x14;
-    *(int*)g_154fc70 = 0x54;
-    *(int*)g_154fc74 = 1;
+    sStdDrawablePropInfo[0].count = 8;
+
+    sStdDrawablePropInfo[1].name = 0;
+    sStdDrawablePropInfo[1].custom = 0;
+    sStdDrawablePropInfo[1].id = 0xef3c000a;
+    sStdDrawablePropInfo[1].type = 9;
+    sStdDrawablePropInfo[1].offset = 0x30;
+    sStdDrawablePropInfo[1].count = 1;
+
+    sStdDrawablePropInfo[2].name = 0;
+    sStdDrawablePropInfo[2].custom = 0;
+    sStdDrawablePropInfo[2].id = 0xef3c000b;
+    sStdDrawablePropInfo[2].type = 0x11;
+    sStdDrawablePropInfo[2].offset = 0x44;
+    sStdDrawablePropInfo[2].count = 1;
+
+    sStdDrawablePropInfo[3].name = 0;
+    sStdDrawablePropInfo[3].custom = &sAreaCustomProp;
+    sStdDrawablePropInfo[3].id = 0xef3c000c;
+    sStdDrawablePropInfo[3].type = 0x14;
+    sStdDrawablePropInfo[3].offset = 0x34;
+    sStdDrawablePropInfo[3].count = 1;
+
+    sStdDrawablePropInfo[4].name = 0;
+    sStdDrawablePropInfo[4].custom = &sHitMaskCustomProp;
+    sStdDrawablePropInfo[4].id = 0xf3c000d;
+    sStdDrawablePropInfo[4].type = 0x13;
+    sStdDrawablePropInfo[4].offset = 0x4c;
+    sStdDrawablePropInfo[4].count = 1;
+
+    sStdDrawablePropInfo[5].name = 0;
+    sStdDrawablePropInfo[5].custom = 0;
+    sStdDrawablePropInfo[5].id = 0xf3c000e;
+    sStdDrawablePropInfo[5].type = 0xb;
+    sStdDrawablePropInfo[5].offset = 0x50;
+    sStdDrawablePropInfo[5].count = 1;
+
+    sStdDrawablePropInfo[6].name = 0;
+    sStdDrawablePropInfo[6].custom = &sDropShadowCustomProp;
+    sStdDrawablePropInfo[6].id = 0x39a69e6;
+    sStdDrawablePropInfo[6].type = 0x14;
+    sStdDrawablePropInfo[6].offset = 0x54;
+    sStdDrawablePropInfo[6].count = 1;
 }

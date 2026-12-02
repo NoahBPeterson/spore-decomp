@@ -1,981 +1,584 @@
-// src/game/UTFSpore_Win32/Page.cpp -- migrated from slice(s) s008ec360, s008eb250 by tools/migrate/rewrite.py
-// Object file: UTFSpore_Win32/Page.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/UTFSpore_Win32/Page.cpp -- EA::XHTML::Layout::Page, layout item constructors, and text-style cache
+// Object file: UTFSpore_Win32/Page.obj.  Each function keeps its '// @ 0xVA' marker.
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1437dc4[];
-extern "C" char g_1437e18[];
-extern "C" char g_1437e58[];
-extern "C" char g_1437e8c[];
-
-#include "game/types.h"
-#include "EA/XHTML/Layout/Page.h"
-#include "EA/Allocator/StackAllocator.h"
-#include <string.h>
-#include "EA/XHTML/DOM/Document.h"
-#include "EA/XHTML/Style/Stylesheet.h"
-#include "EA/Text/Typesetter.h"
 #include <new>
 #include <stddef.h>
+#include <string.h>
+#include "game/types.h"
+#include "EA/Allocator/StackAllocator.h"
+#include "EA/AutoRefCount.h"
+#include "EA/COM/IUnknown32.h"
+#include "EA/Drawing/IDrawContext.h"
+#include "EA/RectT.h"
+#include "EA/Text/TextStyle.h"
+#include "EA/Text/Typesetter.h"
+#include "EA/XHTML/DOM/Document.h"
+#include "EA/XHTML/DOM/LinkState.h"
+#include "EA/XHTML/Layout/Page.h"
+#include "EA/XHTML/Style/Stylesheet.h"
+#include "eastl/allocator.h"
+#include "eastl/fixed_vector.h"
+#include "eastl/list.h"
 
-// ---- items of slice s008eb250 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_1437c00[];
-namespace eastl {
-struct intrusive_list_node_s008e_b250 {
-    intrusive_list_node_s008e_b250* mpNext;
-    intrusive_list_node_s008e_b250* mpPrev;
-    void Destroy();  // 0x00620230
-};  // namespace eastl
-}
+// Retail vtables relocated here for layout item constructors and destructors.
+extern "C" char vtbl_ContainerItem[];  // 0x01437c00
+extern "C" char vtbl_InlineItem[];     // 0x01437dc4
+extern "C" char vtbl_TableCell[];      // 0x01437e18
+extern "C" char vtbl_TableGroup[];     // 0x01437e58
+extern "C" char vtbl_TableRow[];       // 0x01437e8c
+
 namespace EA {
-namespace Allocator {
-class StackAllocator_s008e_b250 {
-public:
-    unsigned int mnDefaultBlockSize;  // +0x00
-    void* mpCurrentBlock;             // +0x04
-    char* mpCurrentBlockEnd;          // +0x08
-    char* mpCurrentObjectBegin;       // +0x0c
-    char* mpCurrentObjectEnd;         // +0x10
-    void* mpCoreAllocationFunction;   // +0x14
-    void* mpCoreFreeFunction;         // +0x18
-    void* mpCoreFunctionContext;      // +0x1c
-    void* mpTopBookmark;              // +0x20
-};  // namespace Allocator
-}
-}
+
+template <typename T>
+struct Point2DT {
+    T mX;
+    T mY;
+};
+
+}  // namespace EA
+
 namespace EA {
 namespace XHTML {
+
+namespace Resource {
+
+struct JobInfo {
+    int mStatus;           // +0x00
+    int mJobId;            // +0x04
+    unsigned char mFlag8;  // +0x08
+    int mReserved0c;       // +0x0c
+    int mResult;           // +0x10
+};
+
+class IResourceProvider {
+public:
+    virtual void vf00();
+    virtual void Request(uint32_t* pJobIdOut, const wchar_t* pURL, void* pCallback,
+                         void* pContext, void* pErrorListener, int flag);  // +0x04
+    virtual void CancelJob(uint32_t jobId);                                // +0x08
+};
+
+}  // namespace Resource
+
 namespace Style {
-class StyleState { public:
-    uint32_t pad000[0x37c / 4];
-    int mFloat;                      // +0x37c
-    uint32_t pad380;
-    int mPosition;                   // +0x384
-    uint32_t pad388[(0x3a8 - 0x388) / 4];
-    int mDisplay;                    // +0x3a8
-    int mWhiteSpace;                 // +0x3ac
-    int mListStyleType;              // +0x3b0
-    const wchar_t* mListStyleImage;  // +0x3b4
-    uint32_t pad3b8[(0x450 - 0x3b8) / 4];
-};  // namespace Style
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Text {
-struct TextStyle { uint32_t mData[0x27c / 4]; };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Text {
-class Typesetter {
-public:
-    uint32_t mData[0x240 / 4];
-    void Reset(bool bReset);
-    void SetWidth(float fLineWidth, float x, float y);
-    int LayoutLine(const wchar_t* pText, unsigned int nLength, float fLineWidth, float fY,
-                   const TextStyle* pStyle);
-    void* GetLineLayout();
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Page_s008e_b250;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Item;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class ContainerItem;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Block;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Border;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Background;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class TextStyleHashtable;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class ImageRequester {
-public:
-    virtual ~ImageRequester();
-    virtual void vf04();
-    virtual void OnImageRequest(void* pArg);
-    void* mpVf1;            // +0x04
-    unsigned int mnJobId;   // +0x08
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Item : public eastl::intrusive_list_node_s008e_b250 {
-public:
-    Item(Page_s008e_b250* pPage, int itemType);  // 0x008EAE40
-    virtual ~Item();
-    virtual void vf04();
-    virtual void vf08();
-    virtual void vf0c();
-    virtual void vf10();
-    virtual void vf14(void* pCtx);
-    virtual void vf18();
 
-    Page_s008e_b250* mpPage;                   // +0x0c
-    int mItemType;                  // +0x10
-    unsigned int mSelectableIndex;  // +0x14
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class TextItem : public Item {
-public:
-    TextItem(Page_s008e_b250* pPage, const wchar_t* pText, int nLength);  // 0x008EB6F0
-    wchar_t* mpCharData;  // +0x18
-    int mLength;          // +0x1c
-    void* mpTextStyle;    // +0x20
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class ContainerItem : public Item {
-public:
-    __forceinline ContainerItem(Page_s008e_b250* pPage, int type) : Item(pPage, type) {}
-    eastl::intrusive_list_node_s008e_b250 mChildItems;  // +0x18
-    void* mpElement;                         // +0x20
-    void* mStyleRules;                       // +0x24
-    unsigned int mnRuleCount;                // +0x28
-    int mDisplay;                            // +0x2c
-    int mPosition;                           // +0x30
-    int mPlacement;                          // +0x34
-    unsigned int mFgColor;                   // +0x38
-    unsigned int mBgColor;                   // +0x3c
-    Border* mpBorder;                        // +0x40
-    Background* mpBackground;                // +0x44
-    uint32_t mParaStyle[(0x50 - 0x48) / 4];
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Block : public ContainerItem {
-public:
-    Block(Page_s008e_b250* pPage, void* pElement, int type);  // 0x008E7F90
-    uint32_t pad50[(0xc4 - 0x50) / 4];
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class InlineItem : public ContainerItem {
-public:
-    InlineItem(Page_s008e_b250* pPage, void* pElement, int type);  // 0x008EBC50
-    uint32_t pad50[(0x5c - 0x50) / 4];
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class TableCell : public Block {
-public:
-    TableCell(Page_s008e_b250* pPage, void* pElement);  // 0x008EBCA0
-    int mRowSpan;      // +0xc4
-    int mColSpan;      // +0xc8
-    int mRow;          // +0xcc
-    int mCol;          // +0xd0
-    float mMinWidth;   // +0xd4
-    float mMaxWidth;   // +0xd8
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class TableRow : public ContainerItem {
-public:
-    TableRow(Page_s008e_b250* pPage, void* pElement);  // 0x008EC170
-    uint32_t pad50[(0x5c - 0x50) / 4];
-    void* mpCellsBegin;     // +0x5c
-    void* mpCellsEnd;       // +0x60
-    void* mpCellsCapacity;  // +0x64
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class TableGroup : public ContainerItem {
-public:
-    TableGroup(Page_s008e_b250* pPage, void* pElement, int type);  // 0x008EBD00
-    uint32_t pad50[3];
-    void* mpField5c;  // +0x5c
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class RefItem {
-public:
-    virtual void vf0();
-    virtual void Release(int flag);
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Page_s008e_b250 {
-public:
-    EA::Allocator::StackAllocator_s008e_b250 mAllocator;  // +0x00
-    uint32_t pad24[(0x3c - 0x24) / 4];
-    Item* mpRootItem;  // +0x3c
-    void* mpLastWS;    // +0x40
-    uint32_t pad44[(0x258 - 0x44) / 4];
-    void* mpResources;       // +0x258
-    void* mpImageRequester;  // +0x25c
-    void* mpFocusItem;       // +0x260
-    uint32_t pad264[2];
-    unsigned int mSelStart;  // +0x26c
-    unsigned int mSelEnd;    // +0x270
-    unsigned int mSelMin;    // +0x274
-    unsigned int mSelMax;    // +0x278
-    uint32_t pad27c[(0x2a0 - 0x27c) / 4];
-
-    void Render(Text::Typesetter* pTS, const float* pRect, const void* pState);  // 0x008EB870
-    void* GetResource(int index);                                                // 0x008EB960
-    void* GetTextStyle(const Style::StyleState& s);                              // 0x008EC580
-    void NotifyImagesAbandoned();                                                // 0x008EB7A0
-    void SetImageRequester(void* pNew, int flag);                                // 0x008EB7E0
-    void SetChildItem(unsigned int index, void* pItem);                          // 0x008EB910
-    void ImageRequestCallback(int* pMsg);                                        // 0x008EB980
-    void SetSelectionRange(unsigned int a, unsigned int b);                      // 0x008EBA20
-    void CreateAttributeStyles(void* pElement, void* pOut);                      // 0x008EBDE0
-    static void DestroyItem(ContainerItem* pItem);                               // 0x008EBD50
-};
-}
-}
-}
-void CreateAttributeStyleFn(unsigned int a, unsigned int b, void* pPage, const void* pState,
-                            int flag, void* pListener);
-unsigned int StyleAttr_GetKind(void* pAttr);
-void RenderingContext_Ctor(void* pCtx, void* pTS, const float* pRect, const void* pState);  // 0x008EE810
-void Typesetter_Dtor(void* pCtx);          // 0x0089C540
-// both are __thiscall in retail (ecx = the context): member declarations give cl that calling shape
-struct RenderingContextRaw_s008e_b250 {
-    void __thiscall Ctor(void* pTS, const float* pRect, const void* pState) const;
-    void __thiscall TypesetterDtor() const;
-};
-void* Page_GetSelectionInterface(void* pPage);  // 0x008E2810
-unsigned int ComputeStyleHash(const void* pStyle);  // 0x00894440
-bool TextStyle_Equals(const void* a, const void* b);  // 0x008942A0
-void* TextStyle_CopyCtor(void* pDst, const void* pSrc);  // 0x008945A0
-struct IntrusiveListReceiver { void* next; void* prev; void Destroy(); }; // 0x00620230
-void* EAAllocate(unsigned int nSize, const char* pName, int a, int b, const char* pFile, int line);
-using EA::XHTML::Style::StyleState;
-struct SizeNode {
-    virtual void vf0();
-    virtual void vf1();
-    virtual int GetSize();
-};
-struct NodeSizeIter {
-    int mValue;    // +0x00
-    void* mpNode;  // +0x04
-    int mCount;    // +0x08
-    int mTotal;    // +0x0c
-    NodeSizeIter* Init(void* pNode, int a, int b);
-};
-struct IntRange {
-    int* mpBegin;
-    int* mpEnd;
-};
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class TextStyleHashtable {
-public:
-    void DoRehash(unsigned int nNewBucketCount);                     // 0x008EBB30
-    void* AllocNode(const void* pStyle);                            // 0x008EC0E0
-    static void* __stdcall FindNodeInBucket(void* pNode, const void* pStyle,
-                                           unsigned int hash);  // 0x008EC130
-    void Find(void* pOut, const void* pStyle);                      // 0x008EC200
-    void DoInsertValue(void* pOut, const void* pStyle);             // 0x008EC280
-    void* Destroy(unsigned char flags);                             // 0x008EC1C0
-
-    void* mVptr;                 // +0x00
-    void** mpBuckets;            // +0x04
-    unsigned int mnBucketCount;  // +0x08
-    unsigned int mnSize;         // +0x0c
-    uint32_t mAllocator0;        // +0x10
-    uint32_t mAllocator1;        // +0x14
-    union {
-        struct { void* mListNext; void* mpFreeList; };
-        IntrusiveListReceiver mList18; // +0x18
-    };
-    uint32_t pad20;              // +0x20
-    uint32_t pad24;              // +0x24
-    void* mpPoolEnd;             // +0x28
-    unsigned int mPoolStorage;   // +0x2c
-    void* mpPoolBegin;           // +0x30
-    void* mpPoolBegin2;          // +0x34
-    uint32_t pad38[(0x5c - 0x38) / 4];
-    void* mpSecondary;           // +0x5c
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-typedef char TextStyleHashtable_prefix_size_check[(sizeof(TextStyleHashtable) == 0x60) ? 1 : -1];
-}
-}
-}
-using EA::XHTML::Layout::TextStyleHashtable;
-int Hashtable_GetNextBucketCount(unsigned int nSize)
-{
-    return (int)nSize;
-}
-void Hashtable_GetRehashHint(void* pOut, unsigned int nBucketCount, unsigned int nSize, int a);
-// ---- items of slice s008eb250 end
-
-// ---- items of slice s008ec360 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int u32;
-typedef unsigned char u8;
-namespace eastl {
-struct intrusive_list_node_s008e_c360 {
-    intrusive_list_node_s008e_c360* mpNext;
-    intrusive_list_node_s008e_c360* mpPrev;
-};
-}
-namespace eastl {
-class allocator_s008e_c360 { public:
-    allocator_s008e_c360() {}
-    void deallocate(void* p) { operator delete(p); }
-};
-}
-namespace eastl {
-template <typename T, int N>
-class fixed_vector_s008e_c360 {
-public:
-    // eastl fixed_vector in-situ init: begin = end = pool = buffer, capacity = buffer + N.
-    fixed_vector_s008e_c360()
-    {
-        mpPoolBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpBegin = mBuffer;
-        mpCapacity = mpBegin + N;
-    }
-
-    T* mpBegin;                    // +0x00
-    T* mpEnd;                      // +0x04
-    T* mpCapacity;                 // +0x08
-    allocator_s008e_c360 mOverflowAllocator;  // +0x0c
-    T* mpPoolBegin;                // +0x10
-    u32 mUnused;                   // +0x14
-    T mBuffer[N];                  // +0x18
-
-    int size() const { return (int)(mpEnd - mpBegin); }
-
-    // slow push (0x00899480): __thiscall, (T* pEnd, const T* pValue)
-    void DoPushBack(T* pEnd, const T* pValue);
-
-    // vector grow (0x00962210): __thiscall, (T* pEnd, void** pOut)
-    void Grow(T* pEnd, void** pOut);
-
-    // eastl::vector::erase (0x00E25BD0): __thiscall, (T* first, T* last)
-    void erase(T* pFirst, T* pLast);
-
-    // Vec2b::Free (0x008E2B20): __thiscall, ()
-    void Free();
-
-    void push_back(T& v)
-    {
-        T* p = mpEnd;
-        if (p < mpCapacity) {
-            mpEnd = p + 1;
-            if (p)
-                *p = v;
-        } else {
-            DoPushBack(p, &v);
-        }
-    }
-};
-}
-namespace EA {
-namespace Allocator {
-class StackAllocator_s008e_c360 {
-public:
-    StackAllocator_s008e_c360(void* p, u32 a, void* f1, void* f2, void* ctx);  // 0x00928CD0
-    ~StackAllocator_s008e_c360();                                              // 0x00928DC0
-    void Reset(void* p);                                            // 0x00928C40
-    bool AllocateNewBlock(u32 nSize);                               // 0x00928BA0
-
-    __forceinline void* Malloc(u32 nSize)
-    {
-        if ((mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)nSize < 0) {
-            if (!AllocateNewBlock(nSize))
-                return 0;
-        }
-        char* p = mpCurrentObjectBegin;
-        mpCurrentObjectBegin = p + nSize;
-        mpCurrentObjectEnd = p + nSize;
-        return p;
-    }
-
-    u32 mnDefaultBlockSize;          // +0x00
-    void* mpCurrentBlock;            // +0x04
-    char* mpCurrentBlockEnd;         // +0x08
-    char* mpCurrentObjectBegin;      // +0x0c
-    char* mpCurrentObjectEnd;        // +0x10
-    void* mpCoreAllocationFunction;  // +0x14
-    void* mpCoreFreeFunction;        // +0x18
-    void* mpCoreFunctionContext;     // +0x1c
-    void* mpTopBookmark;             // +0x20
-};  // namespace Allocator
-}
-}
-namespace EA {
-namespace Text {
-class Typesetter_s008e_c360 {
-public:
-    ~Typesetter_s008e_c360();  // 0x0089C540
-    u32 mData[0x530 / 4];
-};  // namespace Text
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Page_s008e_c360;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Item_s008e_c360;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class PickingContext;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class StackingContext;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class ImageRequester_s008e_c360;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class TextStyleHashtable_s008e_c360;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace DOM {
-class Node;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace DOM {
-class Element;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Selector;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Property;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Rule;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class PropertyList { public:
-    Property* mpFirst;  // +0x00
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class PropertyCollection { public:
-    PropertyList mList[2];  // +0x00, +0x04
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Property { public:
-    u32 mKind;         // +0x00
-    Property* mpNext;  // +0x04
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Rule { public:
-    Rule* mpNext;                // +0x00
-    Selector* mpSelectors;       // +0x04
-    PropertyCollection* mpProperties;  // +0x08
-    int mSpecificity;            // +0x0c
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class StyleState_s008e_c360 {
-public:
-    StyleState_s008e_c360(const Layout::Page_s008e_c360* pPage);  // 0x008FBE00
-    ~StyleState_s008e_c360();                          // 0x008E8650
-    u8 mData[0x450];
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
 class Selector {
 public:
     virtual void vf00();
     virtual bool Matches(DOM::Element* pElement, int flag);  // +0x04
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-struct RectF {
-    float l, t, r, b;
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class IRefCounted {
+
+class Property {
 public:
-    virtual void vf00();
-    virtual void vf04();
+    uint32_t mKind;    // +0x00
+    Property* mpNext;  // +0x04
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Item_s008e_c360 : public eastl::intrusive_list_node_s008e_c360 {
+
+class PropertyList {
 public:
+    Property* mpFirst;  // +0x00
+};
+
+class PropertyCollection {
+public:
+    PropertyList mList[2];  // +0x00, +0x04
+};
+
+class Rule {
+public:
+    Rule* mpNext;                      // +0x00
+    Selector* mpSelectors;             // +0x04
+    PropertyCollection* mpProperties;  // +0x08
+    int mSpecificity;                  // +0x0c
+};
+
+class StyleState {
+public:
+    StyleState(const Layout::Page* pPage);  // 0x008fbe00
+    ~StyleState();                          // 0x008e8650
+
+    uint32_t mHeader[3];                    // +0x000
+    EA::Text::TextStyle mTextStyle;         // +0x00c (0x278 bytes -> +0x284)
+    uint32_t mBoxFields[(0x37c - 0x284) / 4];
+    int mFloat;                             // +0x37c
+    int mClearFloat;                        // +0x380
+    int mPosition;                          // +0x384
+    uint32_t mBoxOffsets[(0x3a8 - 0x388) / 4];
+    int mDisplay;                           // +0x3a8
+    int mWhiteSpace;                        // +0x3ac
+    int mListStyleType;                     // +0x3b0
+    const wchar_t* mListStyleImage;         // +0x3b4
+    uint32_t mTail[(0x450 - 0x3b8) / 4];
+};
+typedef char sizeof_check_StyleState[(sizeof(StyleState) == 0x450) ? 1 : -1];
+
+}  // namespace Style
+
+namespace DOM {
+
+struct AttrNode {
+    uint32_t mHeader;       // +0x00
+    AttrNode* mpNextLink;   // +0x04 (intrusive link at +0x04 -> next AttrNode is link - 4)
+    uint32_t mExtra[5];     // +0x08..+0x1b
+    uint32_t mValue;        // +0x1c
+};
+
+class Link {
+public:
+    uint32_t mHeader[3];  // +0x00..+0x0b
+    LinkState mState;     // +0x0c
+};
+
+class Element {
+public:
+    const wchar_t* GetAttrValue(const wchar_t* pName);  // 0x008e45b0
+
+    uint32_t mNodeFields[7];  // +0x00..+0x1b
+    uint32_t mAttrAnchor;     // +0x1c
+    AttrNode* mpFirstAttrLink; // +0x20
+    uint32_t mField24;        // +0x24
+    uint32_t mTagId;          // +0x28
+    uint32_t mField2c;        // +0x2c
+    int mHoverState;          // +0x30
+};
+
+class Node {
+public:
+    Element* AsElement();  // 0x008e52f0
+    Node* Parent();        // 0x00ff0420
+};
+
+struct DocumentSelectionHost {
     virtual void vf00();
     virtual void vf04();
     virtual void vf08();
-    virtual void vf0c(StackingContext* ctx, Style::StyleState_s008e_c360* state);  // +0x0c
-    virtual void vf10(RectF* pRect);                                    // +0x10
+    virtual void vf0c();
+    virtual void vf10();
     virtual void vf14();
-    virtual char vf18(PickingContext* ctx, u32* out);                   // +0x18
-
-    Page_s008e_c360* mpPage;             // +0x0c
-    int mItemType;            // +0x10
-    u32 mSelectableIndex;     // +0x14
+    virtual void vf18();
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void DispatchNotification(int* pEvent, int flag);  // +0x24
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class ImageRequester_s008e_c360 {
-public:
-    virtual void vf00();
-    virtual void Request(char* pOut, const wchar_t* pURL, void* pCallback, void* pArg,
-                         void* pListener, int flag);  // +0x04
-    void* mpNextLoading;  // +0x04
-    u32 mnJobId;          // +0x08
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-struct Stylesheet : public IRefCounted {
-    u32 mPad[0x28 / 4];     // +0x04 .. +0x2b
-    Style::Rule* mpFirst;   // +0x2c
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-struct Document : public IRefCounted {
-    u32 mPad0[0x20 / 4];    // +0x04 .. +0x23
-    void* mField24;         // +0x24
-    u32 mPad28;             // +0x28
-    void* mField2c;         // +0x2c
-    u32 mPad30[0x14 / 4];   // +0x30 .. +0x43
-    void* mField44;         // +0x44
-    void* mField48;         // +0x48
-    void* mField4c;         // +0x4c
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class TextStyleHashtable_s008e_c360 {
-public:
-    // Empty eastl hash/predicate tags. A user-provided (no-op) default constructor stops the
-    // compiler from materialising and zero-initialising the temporaries the enclosing ctor
-    // passes by reference (which would clobber ecx in Page::Page).
-    struct HashTag { HashTag() {} };
-    typedef HashTag EqTag;
 
-    // Node-pool descriptor handed to CommitInit (0x008EC020).
-    struct PoolDesc {
-        void* mpPoolBegin;      // +0x00
-        void* mp04;             // +0x04
-        void* mp08;             // +0x08
-        void* mp0c;             // +0x0c
-        u32   mnNodeSize;       // +0x10
-        void* mpInlineBuckets;  // +0x14
-    };
+}  // namespace DOM
 
-    // eastl::prime_rehash_policy (a temporary copy is used to size the table).
-    struct Policy {
-        float mfMaxLoad;  // +0x00
-        float mfGrowth;   // +0x04
-        u32   mVal08;     // +0x08
-
-        u32 NextBucketCount(u32 nElementCount);  // 0x009213C0
-    };
-
-    TextStyleHashtable_s008e_c360(const HashTag& h, const EqTag& e = HashTag());  // 0x008EC6B0
-    void DoRehash(u32 nNewBucketCount);                          // 0x008EBB30
-    void DoInsertValue(void* pOut, const void* pKey, const void* pFlag); // 0x008EC280
-    void Find(void* pOut, const void* pKey);                     // 0x008EC200
-    void DoFreeNodes(void* pBuckets, u32 count);                 // 0x008EBBE0
-    void CommitInit(void* pBuckets, void* a2, void* a3, void* a4, void* a5,
-                    void* a6, PoolDesc* pDesc);                  // 0x008EC020
-
-    void* mVptr;             // +0x00
-    void** mpBuckets;        // +0x04
-    u32 mnBucketCount;       // +0x08
-    u32 mnSize;              // +0x0c
-    float mfMaxLoad;         // +0x10
-    float mfGrowth;          // +0x14
-    u32 mVal18;              // +0x18
-    void* mpFreeList;        // +0x1c
-    u32 mPad20;              // +0x20
-    void* mpPoolBegin;       // +0x24
-    void* mpPoolEnd;         // +0x28
-    u32 mnNodeSize;          // +0x2c
-    void* mpInlineBuckets;   // +0x30
-    u32 mPad34[0x41];        // +0x34 .. +0x137
-    u8 mPool[0x9f00];        // +0x138
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
 namespace Layout {
-typedef eastl::fixed_vector_s008e_c360<Style::Rule*, 16> RuleVec;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class Page_s008e_c360 : public EA::Allocator::StackAllocator_s008e_c360 {
-public:
-    Page_s008e_c360();    // 0x008EC790
-    ~Page_s008e_c360();   // 0x008EC810
 
-    void Layout();                                                          // 0x008EC360
-    char Pick(const void* screenRect, u32* out);                            // 0x008EC4F0
-    void* GetTextStyle(const Style::StyleState_s008e_c360* s);                         // 0x008EC580
-    void LoadImage(ImageRequester_s008e_c360* pRequester, const wchar_t* pURL);        // 0x008EC5E0
-    void SetViewportSize(float w, float h);                                 // 0x008EC8C0
-    int AddResourceSlot();                                                  // 0x008EC910
-    void CreateLayoutItems(DOM::Element* pElement, RuleVec* pOut);          // 0x008EC970
-    void FilterRuleList(DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut);  // 0x008ECC10
-    char SetCurrentNode(DOM::Node* pNew);                                   // 0x008ECC90
+class Background;
+class Block;
+class Border;
+class ContainerItem;
+class PickingContext;
+class StackingContext;
+struct PickResult;
 
-    void NotifyImagesAbandoned();                                           // 0x008EB7A0
-    void DestroyItem(Item_s008e_c360* pItem);                                          // 0x008EBD50
-    void CreateAttributeStyles(DOM::Element* pElement, Style::PropertyList* pOut);  // 0x008EBDE0
-
-    Document* mpDocument;                        // +0x24
-    Stylesheet* mpBuiltInStyles;                 // +0x28
-    int mViewportW;                              // +0x2c
-    int mViewportH;                              // +0x30
-    int mPageW;                                  // +0x34
-    int mPageH;                                  // +0x38
-    Item_s008e_c360* mpRootItem;                            // +0x3c
-    Item_s008e_c360* mpLastWS;                              // +0x40
-    eastl::fixed_vector_s008e_c360<void*, 127> mResourceTable;  // +0x44
-    void* mpResources;                           // +0x258
-    ImageRequester_s008e_c360* mpImageRequester;            // +0x25c
-    Item_s008e_c360* mpFocusItem;                           // +0x260
-    DOM::Node* mSelectableCount;                 // +0x264
-    u32 mCursorPos;                              // +0x268
-    u32 mSelStart;                               // +0x26c
-    u32 mSelEnd;                                 // +0x270
-    u32 mSelMin;                                 // +0x274
-    u32 mSelMax;                                 // +0x278
-    TextStyleHashtable_s008e_c360 mStyleCache;              // +0x27c
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class StackingContext { public:
-    u32 mOwner;                        // +0x000
-    EA::Text::Typesetter_s008e_c360 mTypesetter;  // +0x004
-    RectF mContextRect;                // +0x534
-    float mf544;                       // +0x544
-    RectF mBoundsRect;                 // +0x548
-    float mf558;                       // +0x558
-    float mf55c;                       // +0x55c
-    float mf560;                       // +0x560
-    float mf564;                       // +0x564
-    float mf568;                       // +0x568
-    float mf56c;                       // +0x56c
-    float mf570;                       // +0x570
-    u8 mb574;                          // +0x574
-    u8 mPad575[3];                     // +0x575
-    void* mpFloatsHead;                // +0x578
-    void* mpFloatsTail;                // +0x57c
-    void* mf580;                       // +0x580
-
-    StackingContext(u32 owner);                // 0x008EFAD0
-    void SetContextRect(const RectF& r);       // 0x008EFC80
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class PickingContext { public:
-    PickingContext(const void* screenRect);    // 0x008EE240
-    EA::Text::Typesetter_s008e_c360 mTypesetter;          // +0x000
-    u32 mPad530[(0x564 - 0x530) / 4];
-    void* mVecBegin564;                        // +0x564
-    void* mVecEnd568;                          // +0x568
-    void* mVecCap56c;                          // +0x56c
-    u32 mPad570;
-    void* mpInline574;                         // +0x574
-    u32 mPad578[(0xb84 - 0x578) / 4];
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
 struct WString {
     wchar_t* mpBegin;     // +0x00
     wchar_t* mpEnd;       // +0x04
     wchar_t* mpCapacity;  // +0x08
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace DOM {
-class Element {
-public:
-    const wchar_t* GetAttrValue(const wchar_t* pName);  // 0x008E45B0
+
+struct ItemList : public eastl::intrusive_list_node {
+    void Destroy();  // 0x00620230 (eastl::intrusive_list_base::~intrusive_list_base)
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace DOM {
-class Node {
-public:
-    Element* AsElement();  // 0x008E52F0
-    Node* Parent();        // 0x00FF0420
+
+// Raw stack storage for RenderingContext (constructed conditionally in Page::Render).
+struct RenderingContextStorage {
+    void Construct(EA::Drawing::IDrawContext* pDraw,
+                   const EA::RectT<float>* pClipRect,
+                   const EA::RectT<float>* pViewRect);  // 0x008ee810
+
+    void DestroyTypesetter()
+    {
+        reinterpret_cast<EA::Text::Typesetter*>(mTypesetterBuf)->~Typesetter();
+    }
+
+    EA::Drawing::IDrawContext* mpDC;      // +0x000
+    unsigned char mTypesetterBuf[0x530];  // +0x004
+    unsigned char mStateBuf[0x44];        // +0x534
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace DOM {
-void ResolveRelativeURL(Layout::WString* pOut, const void* pBase, const wchar_t* pURL);  // 0x008E3FA0
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-void* GetResourceProvider();                      // 0x008FE480
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-int IntRange_Equals(void* a, void* b);            // 0x008EBA70
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-void ImageRequestCallback_8ec010();               // 0x008EC010
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
+typedef char sizeof_check_RenderingContextStorage[(sizeof(RenderingContextStorage) == 0x578) ? 1 : -1];
+
+class ImageRequester {
+public:
+    virtual void vf00();
+    virtual void OnImageLoaded(int result);  // +0x04
+
+    ImageRequester* mpNextLoading;           // +0x04
+    uint32_t mnJobId;                        // +0x08
+};
+
+class Item : public eastl::intrusive_list_node {
+public:
+    Item(Page* pPage, int itemType);                                           // 0x008eae40
+    virtual ~Item();                                                           // +0x00
+    virtual void Dispose();                                                    // +0x04
+    virtual void Measure();                                                    // +0x08
+    virtual void LayoutFlow(StackingContext* ctx, Style::StyleState* state);   // +0x0c
+    virtual void PlaceControls(EA::RectT<float>* pRect);                       // +0x10
+    virtual void Render(RenderingContextStorage* pCtx);                        // +0x14
+    virtual char Pick(PickingContext* ctx, uint32_t* out);                     // +0x18
+
+    Page* mpPage;                   // +0x0c
+    int mItemType;                  // +0x10
+    unsigned int mSelectableIndex;  // +0x14
+};
+
+class TextItem : public Item {
+public:
+    TextItem(Page* pPage, const wchar_t* pText, int nLength);  // 0x008eb6f0
+
+    const wchar_t* mpCharData;  // +0x18
+    int mLength;                // +0x1c
+    void* mpTextStyle;          // +0x20
+};
+
+class ContainerItem : public Item {
+public:
+    __forceinline ContainerItem(Page* pPage, int type) : Item(pPage, type) {}
+
+    ItemList mChildItems;         // +0x18
+    DOM::Element* mpElement;      // +0x20
+    void* mStyleRules;            // +0x24
+    unsigned int mnRuleCount;     // +0x28
+    int mDisplay;                 // +0x2c
+    int mPosition;                // +0x30
+    int mPlacement;               // +0x34
+    unsigned int mFgColor;        // +0x38
+    unsigned int mBgColor;        // +0x3c
+    Border* mpBorder;             // +0x40
+    Background* mpBackground;     // +0x44
+    uint32_t mParaStyle[2];       // +0x48..+0x4f
+};
+
+class Block : public ContainerItem {
+public:
+    Block(Page* pPage, DOM::Element* pElement, int type);  // 0x008e7f90
+
+    bool mbOutOfFlow;               // +0x50
+    int mFloat;                     // +0x54
+    float mVerticalOffset;          // +0x58
+    Block* mpNextFloat;             // +0x5c
+    Block* mpNextOOF;               // +0x60
+    EA::RectT<float> mOuterRect;    // +0x64
+    EA::RectT<float> mBorderRect;   // +0x74
+    EA::RectT<float> mPaddingRect;  // +0x84
+    EA::RectT<float> mContentRect;  // +0x94
+    EA::RectT<float> mPickRect;     // +0xa4
+    EA::RectT<float> mBorderWidth;  // +0xb4
+};
+typedef char sizeof_check_Block[(sizeof(Block) == 0xc4) ? 1 : -1];
+
+class InlineItem : public ContainerItem {
+public:
+    InlineItem(Page* pPage, DOM::Element* pElement, int type);  // 0x008ebc50
+
+    uint32_t mInlineFields[3];  // +0x50..+0x5b
+};
+
+class TableCell : public Block {
+public:
+    TableCell(Page* pPage, DOM::Element* pElement);  // 0x008ebca0
+
+    int mRowSpan;     // +0xc4
+    int mColSpan;     // +0xc8
+    int mRow;         // +0xcc
+    int mCol;         // +0xd0
+    float mMinWidth;  // +0xd4
+    float mMaxWidth;  // +0xd8
+};
+
+class TableRow : public ContainerItem {
+public:
+    TableRow(Page* pPage, DOM::Element* pElement);   // 0x008ec170
+    void* ScalarDeletingDestructor(unsigned char flags);  // 0x008ec1c0
+
+    uint32_t mRowHeader[3];  // +0x50..+0x5b
+    int* mpCellsBegin;       // +0x5c
+    int* mpCellsEnd;         // +0x60
+    int* mpCellsCapacity;    // +0x64
+};
+
+class TableGroup : public ContainerItem {
+public:
+    TableGroup(Page* pPage, DOM::Element* pElement, int type);  // 0x008ebd00
+
+    uint32_t mGroupHeader[3];  // +0x50..+0x5b
+    int mGroupType;            // +0x5c
+};
+
+struct TextStyleHashNode {
+    EA::Text::TextStyle mStyle;  // +0x000 (0x278 bytes)
+    TextStyleHashNode* mpNext;   // +0x278
+};
+typedef char sizeof_check_TextStyleHashNode[(sizeof(TextStyleHashNode) == 0x27c) ? 1 : -1];
+
+struct TextStyleHashIter {
+    TextStyleHashNode* mpNode;
+    TextStyleHashNode** mpBucket;
+};
+
+struct TextStyleHashInsertResult {
+    TextStyleHashNode* mpNode;
+    TextStyleHashNode** mpBucket;
+    bool mbInserted;
+};
+
+struct RehashHint {
+    bool mbNeedRehash;
+    unsigned int mnNewBuckets;
+};
+
 struct FixedPool {
     void* mpHead;  // +0x00
-    void init(void* pBegin, u32 nSize, u32 nNodeSize, u32 nAlign, u32 nFlags);  // 0x00921260
+    void init(void* pBegin, uint32_t nSize, uint32_t nNodeSize, uint32_t nAlign, uint32_t nFlags);  // 0x00921260
 };
+
+// eastl::fixed_hash_set<EA::Text::TextStyle, 64, 64, 1, ...> storage inside Page::mStyleCache.
+class TextStyleHashtable {
+public:
+    struct HashTag { HashTag() {} };
+    typedef HashTag EqTag;
+
+    struct PoolDesc {
+        void* mpPoolBegin;      // +0x00
+        void* mpCursor;         // +0x04
+        void* mpPoolEnd;        // +0x08
+        void* mpOverflow;       // +0x0c
+        uint32_t mnNodeSize;    // +0x10
+        void* mpInlineBuckets;  // +0x14
+    };
+
+    struct Policy {
+        float mfMaxLoad;  // +0x00
+        float mfGrowth;   // +0x04
+        uint32_t mNextResize;  // +0x08
+
+        uint32_t NextBucketCount(uint32_t nElementCount);  // 0x009213c0
+    };
+
+    TextStyleHashtable(const HashTag& h, const EqTag& e = HashTag());            // 0x008ec6b0
+    void DoRehash(unsigned int nNewBucketCount);                                 // 0x008ebb30
+    TextStyleHashNode* AllocNode(const EA::Text::TextStyle* pStyle);             // 0x008ec0e0
+    static TextStyleHashNode* __stdcall FindNodeInBucket(
+        TextStyleHashNode* pNode, const EA::Text::TextStyle* pStyle,
+        unsigned int hash);                                                      // 0x008ec130
+    void Find(TextStyleHashIter* pOut, const EA::Text::TextStyle* pStyle);       // 0x008ec200
+    void DoInsertValue(TextStyleHashInsertResult* pOut,
+                       const EA::Text::TextStyle* pStyle);                       // 0x008ec280
+    void DoInsertValueFlag(TextStyleHashInsertResult* pOut,
+                           const EA::Text::TextStyle* pKey,
+                           const void* pFlag);                                   // 0x008ec280
+    void DoFreeNodes(void* pBuckets, uint32_t count);                            // 0x008ebbe0
+    void CommitInit(void* pBuckets, const void* a2, void* a3, void* a4,
+                    const void* a5, void* a6, PoolDesc* pDesc);                  // 0x008ec020
+
+    uint32_t mHashBase;                     // +0x000
+    TextStyleHashNode** mpBuckets;          // +0x004
+    unsigned int mnBucketCount;             // +0x008
+    unsigned int mnSize;                    // +0x00c
+    float mfMaxLoad;                        // +0x010
+    float mfGrowth;                         // +0x014
+    uint32_t mnNextResize;                  // +0x018
+    void* mpFreeList;                       // +0x01c
+    uint32_t mPoolHeader;                   // +0x020
+    void* mpPoolBegin;                      // +0x024
+    void* mpPoolEnd;                        // +0x028
+    unsigned int mnNodeSize;                // +0x02c
+    void* mpInlineBuckets;                  // +0x030
+    void* mInlineBucketStorage[0x41];       // +0x034 .. +0x137
+    TextStyleHashNode mNodePool[64];        // +0x138 .. +0xa037
+};
+
+class StackingContext {
+public:
+    StackingContext(Item* pOwner);                   // 0x008efad0
+    void SetContextRect(const EA::RectT<float>& r);  // 0x008efc80
+
+    Item* mpOwner;                   // +0x000
+    EA::Text::Typesetter mTypesetter; // +0x004
+    EA::RectT<float> mContextRect;   // +0x534
+    float mf544;                     // +0x544
+    EA::RectT<float> mBoundsRect;    // +0x548
+    float mf558;                     // +0x558
+    float mf55c;                     // +0x55c
+    float mf560;                     // +0x560
+    float mf564;                     // +0x564
+    float mf568;                     // +0x568
+    float mf56c;                     // +0x56c
+    float mf570;                     // +0x570
+    uint8_t mbAtLineBreak;           // +0x574
+    void* mpFloatsHead;              // +0x578
+    void* mpFloatsTail;              // +0x57c
+    void* mpOutOfFlow;               // +0x580
+};
+
+class PickingContext {
+public:
+    PickingContext(const void* screenRect);  // 0x008ee240
+
+    EA::Text::Typesetter mTypesetter;  // +0x000
+    EA::RectT<float> mContextRect;     // +0x530
+    EA::RectT<float> mViewRect;        // +0x540
+    uint32_t mPickState[5];            // +0x550..+0x563
+    void* mpPickBegin;                 // +0x564
+    void* mpPickEnd;                   // +0x568
+    void* mpPickCap;                   // +0x56c
+    uint32_t mPickAlloc;               // +0x570
+    void* mpInlineBuffer;              // +0x574
+    uint32_t mInlineStorage[(0xb84 - 0x578) / 4];
+};
+
+typedef eastl::fixed_vector<Style::Rule*, 16, true> RuleVec;
+
+struct FixedRuleVector : public RuleVec {
+    FixedRuleVector()
+    {
+        mpPoolBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCapacity = mpBegin + 16;
+    }
+};
+
+struct ResourceTableOps : public eastl::fixed_vector<EA::AutoRefCount<EA::COM::IUnknown32>, 127, true> {
+    void InitInPlace()
+    {
+        mpPoolBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCapacity = mpBegin + 127;
+    }
+    void Grow(EA::AutoRefCount<EA::COM::IUnknown32>* pEnd, EA::COM::IUnknown32** pOut);  // 0x00962210
+    void Erase(EA::AutoRefCount<EA::COM::IUnknown32>* pFirst,
+               EA::AutoRefCount<EA::COM::IUnknown32>* pLast);                            // 0x00e25bd0
+    void Free();                                                                         // 0x008e2b20
+};
+
+// Helper subclass for Page::Pick (commented UNDECLARABLE in EA/XHTML/Layout/Page.h).
+class PagePicker : public Page {
+public:
+    char Pick(const void* screenRect, uint32_t* out);  // 0x008ec4f0
+};
+
+// External helpers called by Page methods.
+Resource::IResourceProvider* GetResourceProvider();                                      // 0x008fe480
+void ImageRequestCallbackThunk();                                                        // 0x008ec010
+void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
+void CollectElementRules(Page* pPage, const DOM::Element* pElement, RuleVec* pOut);      // 0x008ec970
+void FilterRuleList(Page* pPage, const DOM::Element* pElement,
+                    RuleVec* pIn, RuleVec* pOut);                                        // 0x008ecc10
+
+}  // namespace Layout
+
+namespace DOM {
+void ResolveRelativeURL(Layout::WString* pOut, const wchar_t* pBase, const wchar_t* pURL);  // 0x008e3fa0
+}  // namespace DOM
+
+}  // namespace XHTML
+}  // namespace EA
+
+// External helpers in the global namespace.
+void CreateAttributeStyleFn(unsigned int propId, unsigned int attrValue,
+                            EA::XHTML::Layout::Page* pPage,
+                            EA::XHTML::Style::PropertyList* pOut,
+                            int flag, void* pListener);
+unsigned int StyleAttr_GetKind(const EA::XHTML::DOM::AttrNode* pAttr);
+EA::XHTML::DOM::DocumentSelectionHost* Page_GetSelectionInterface(EA::XHTML::DOM::Document* pDoc);  // 0x008e2810
+unsigned int ComputeStyleHash(const EA::Text::TextStyle* pStyle);                                  // 0x00894440
+bool TextStyle_Equals(const EA::Text::TextStyle* a, const EA::Text::TextStyle* b);                 // 0x008942a0
+EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
+                                                         const EA::Text::TextStyle* pSrc);         // 0x008945a0
+void* EAAllocate(unsigned int nSize, const char* pName, int a, int b,
+                 const char* pFile, int line);
+void Hashtable_GetRehashHint(EA::XHTML::Layout::RehashHint* pOut,
+                             unsigned int nBucketCount, unsigned int nSize, int a);
+
+static inline int Hashtable_GetNextBucketCount(unsigned int nSize)
+{
+    return static_cast<int>(nSize);
 }
+
+struct SizeNode {
+    virtual void vf0();
+    virtual void vf1();
+    virtual int GetSize();
+
+    SizeNode* mpNext;  // +0x04
+};
+
+struct NodeSizeIter {
+    int mValue;        // +0x00
+    SizeNode* mpNode;  // +0x04
+    int mCount;        // +0x08
+    int mTotal;        // +0x0c
+
+    NodeSizeIter* Init(SizeNode* pNode, int a, int b);  // 0x008eb720
+};
+
+struct IntRange {
+    int* mpBegin;
+    int* mpEnd;
+};
+
+int IntRange_Equals(IntRange* a, IntRange* b);  // 0x008eba70
+
+namespace {
+
+static __forceinline void SetObjectVtable(void* obj, void* vtbl)
+{
+    *reinterpret_cast<void**>(obj) = vtbl;
 }
+
+static __forceinline EA::Point2DT<int>& PageViewportSize(EA::XHTML::Layout::Page* p)
+{
+    return *reinterpret_cast<EA::Point2DT<int>*>(p->mViewportSize);
 }
-namespace EA {
-namespace XHTML {
-namespace Layout {
-void* Hashtable_PrimeRehash(u32 n);    // 0x00921340
+
+static __forceinline EA::Point2DT<int>& PageSizeRef(EA::XHTML::Layout::Page* p)
+{
+    return *reinterpret_cast<EA::Point2DT<int>*>(p->mPageSize);
 }
+
+static __forceinline EA::XHTML::Layout::TextStyleHashtable* PageStyleCache(EA::XHTML::Layout::Page* p)
+{
+    return reinterpret_cast<EA::XHTML::Layout::TextStyleHashtable*>(p->mStyleCache);
 }
+
+static __forceinline EA::XHTML::Layout::ResourceTableOps* PageResourceTable(EA::XHTML::Layout::Page* p)
+{
+    return static_cast<EA::XHTML::Layout::ResourceTableOps*>(&p->mResourceTable);
 }
-using EA::XHTML::Style::StyleState_s008e_c360;
-using EA::XHTML::Style::Rule;
-using EA::XHTML::Style::PropertyList;
-using EA::XHTML::Style::PropertyCollection;
-using EA::XHTML::Style::Property;
-// ---- items of slice s008ec360 end
+
+static __forceinline EA::XHTML::DOM::AttrNode* AttrNodeFromLink(EA::XHTML::DOM::AttrNode* link)
+{
+    if (!link)
+        return 0;
+    return reinterpret_cast<EA::XHTML::DOM::AttrNode*>(reinterpret_cast<char*>(link) - 4);
+}
+
+}  // namespace
 
 // @ 0x008eb6f0
-EA::XHTML::Layout::TextItem::TextItem(EA::XHTML::Layout::Page_s008e_b250* pPage, const wchar_t* pText, int nLength)
-: EA::XHTML::Layout::Item(pPage, 1)
+EA::XHTML::Layout::TextItem::TextItem(EA::XHTML::Layout::Page* pPage, const wchar_t* pText, int nLength)
+    : EA::XHTML::Layout::Item(pPage, 1)
 {
-    mpCharData = (wchar_t*)pText;
+    mpCharData = pText;
     mLength = nLength;
     mpTextStyle = 0;
 }
 
 // @ 0x008eb720
-NodeSizeIter* NodeSizeIter::Init(void* pNode, int a, int b)
+NodeSizeIter* NodeSizeIter::Init(SizeNode* pNode, int a, int b)
 {
     mValue = 0;
     mpNode = pNode;
     mCount = a;
     mTotal = b;
     while (pNode) {
-        mTotal += ((SizeNode*)pNode)->GetSize();
-        pNode = *(void**)((char*)pNode + 4);
+        mTotal += pNode->GetSize();
+        pNode = pNode->mpNext;
     }
     return this;
 }
@@ -983,103 +586,101 @@ NodeSizeIter* NodeSizeIter::Init(void* pNode, int a, int b)
 // @ 0x008eb760
 bool IsSpace(wchar_t c)
 {
-    unsigned short u = (unsigned short)c;
-    return u == 0x20 || u == 9 || u == 0x0c || u == 0x0d || u == 0x0a || u == 0x200b;
+    return c == 0x20 || c == 9 || c == 0x0c || c == 0x0d || c == 0x0a || c == 0x200b;
 }
 
 // @ 0x008eb7a0
-void EA::XHTML::Layout::Page_s008e_b250::NotifyImagesAbandoned()
+void EA::XHTML::Layout::Page::CancelLoads()
 {
-    if (mpImageRequester) {
-        void* p = mpResources;
-        while (p) {
-            void* pArg = *(void**)((char*)p + 8);
-            ((EA::XHTML::Layout::ImageRequester*)mpImageRequester)->OnImageRequest(pArg);
-            p = mpResources;
+    if (mpResourceProvider) {
+        ImageRequester* req = mpImagesLoading;
+        while (req) {
+            mpResourceProvider->CancelJob(req->mnJobId);
+            req = mpImagesLoading;
         }
     }
 }
 
 // @ 0x008eb7e0
-void EA::XHTML::Layout::Page_s008e_b250::SetImageRequester(void* pNew, int flag)
+void EA::XHTML::Layout::Page::SetActiveLink(EA::XHTML::DOM::Link* pLink, EA::XHTML::DOM::LinkState state)
 {
-    if (mpFocusItem) {
-        *(int*)((char*)mpFocusItem + 0xc) = 1;
+    if (mpActiveLink) {
+        mpActiveLink->mState = EA::XHTML::DOM::LinkState_Link;
     }
-    mpFocusItem = pNew;
-    if (pNew) {
-        *(int*)((char*)pNew + 0xc) = flag;
+    mpActiveLink = pLink;
+    if (pLink) {
+        pLink->mState = state;
     }
 }
 
 // @ 0x008eb870
-void EA::XHTML::Layout::Page_s008e_b250::Render(Text::Typesetter* pTS, const float* pRect, const void* pState)
+void EA::XHTML::Layout::Page::Render(EA::Drawing::IDrawContext* pDraw,
+                                     const EA::RectT<float>& clipRect,
+                                     const EA::RectT<float>& viewRect)
 {
-    char ctx[0x578];
-    char* const pRaw = ctx;
+    RenderingContextStorage ctx;
     if (mpRootItem) {
-        ((const RenderingContextRaw_s008e_b250*)pRaw)->Ctor(pTS, pRect, pState);
-        mpRootItem->vf14(pRaw);
-        ((const RenderingContextRaw_s008e_b250*)(pRaw + 4))->TypesetterDtor();
+        ctx.Construct(pDraw, &clipRect, &viewRect);
+        mpRootItem->Render(&ctx);
+        ctx.DestroyTypesetter();
         return;
     }
-    ((void (__thiscall*)(void*, int))*(int*)(*(int*)pTS + 4))(pTS, 0x7fffffff);
-    const float* pFloats = (const float*)pState;
-    ((void (__thiscall*)(void*, float, float, float, float))*(int*)(*(int*)pTS + 0x38))(pTS, pFloats[0], pFloats[1],
-                                                                        pFloats[2], pFloats[3]);
+    pDraw->SetColor(0x7fffffff);
+    pDraw->Fill(viewRect.mLeft, viewRect.mTop, viewRect.mRight, viewRect.mBottom);
 }
 
 // @ 0x008eb910
-void EA::XHTML::Layout::Page_s008e_b250::SetChildItem(unsigned int index, void* pItem)
-{    int nCount = (int)(*(char**)((char*)this + 0x48) - *(char**)((char*)this + 0x44)) >> 2;
-    if (index >= (unsigned int)nCount)
+void EA::XHTML::Layout::Page::SetResource(unsigned int index, EA::COM::IUnknown32* pResource)
+{
+    unsigned int nCount = mResourceTable.size();
+    if (index >= nCount)
         return;
-    void** pSlot = *(void** volatile*)((char*)this + 0x44) + index;
-    void* pOld = *pSlot;
-    if (pItem == pOld)
+    EA::AutoRefCount<EA::COM::IUnknown32>* pSlot =
+        *static_cast<EA::AutoRefCount<EA::COM::IUnknown32>* volatile*>(&mResourceTable.mpBegin) + index;
+    EA::COM::IUnknown32* pOld = pSlot->mpObject;
+    if (pResource == pOld)
         return;
-    if (pItem)
-        ((EA::XHTML::Layout::RefItem*)pItem)->vf0();
-    *pSlot = pItem;
+    if (pResource)
+        pResource->AddRef();
+    pSlot->mpObject = pResource;
     if (pOld)
-        ((void (__thiscall*)(void*))(*(void***)pOld)[1])(pOld);
+        pOld->Release();
 }
 
 // @ 0x008eb980
-void EA::XHTML::Layout::Page_s008e_b250::ImageRequestCallback(int* pMsg)
+void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::JobInfo* pMsg)
 {
-    if (!mpResources)
+    if (!mpImagesLoading)
         return;
-    char** pSlot = (char**)&mpResources;
-    int key = pMsg[1];
-    char* pNode;
+    ImageRequester** pSlot = &mpImagesLoading;
+    uint32_t jobId = static_cast<uint32_t>(pMsg->mJobId);
+    ImageRequester* pNode;
     for (;;) {
         pNode = *pSlot;
-        if (*(int*)(pNode + 8) == key)
+        if (pNode->mnJobId == jobId)
             break;
-        if (*(void**)(pNode + 4) == 0)
+        if (pNode->mpNextLoading == 0)
             return;
-        pSlot = (char**)(pNode + 4);
+        pSlot = &pNode->mpNextLoading;
     }
-    if (pMsg[0] == 2)
-        (*(void (**)(void*, int))(*(int*)pNode + 4))(pNode, pMsg[4]);
+    if (pMsg->mStatus == 2)
+        pNode->OnImageLoaded(pMsg->mResult);
     else
-        (*(void (**)(void*, int))(*(int*)pNode + 4))(pNode, 0);
-    if (pMsg[0] != 4 && ((char*)pMsg)[8] == 0) {
-        void* pObj = Page_GetSelectionInterface(*(void**)((char*)this + 0x24));
-        int local[2];
-        local[0] = 6;
-        local[1] = (int)pObj;
-        (*(void (**)(void*, int*, int))(*(int*)pObj + 0x24))(pObj, local, 1);
+        pNode->OnImageLoaded(0);
+    if (pMsg->mStatus != 4 && pMsg->mFlag8 == 0) {
+        DOM::DocumentSelectionHost* pHost = Page_GetSelectionInterface(mpDocument.mpObject);
+        int eventData[2];
+        eventData[0] = 6;
+        eventData[1] = reinterpret_cast<int>(pHost);
+        pHost->DispatchNotification(eventData, 1);
     }
-    *pSlot = *(char**)((char*)*pSlot + 4);
+    *pSlot = (*pSlot)->mpNextLoading;
 }
 
 // @ 0x008eba70
 int IntRange_Equals(IntRange* a, IntRange* b)
-{    int nB = (int)((char*)b->mpEnd - (char*)b->mpBegin);
-    int nA = (int)((char*)a->mpEnd - (char*)a->mpBegin);
-    if (((nB ^ nA) & 0xfffffffc) == 0) {
+{
+    if ((b->mpEnd - b->mpBegin) == (a->mpEnd - a->mpBegin)) {
         int* p = a->mpBegin;
         int* pEnd = a->mpEnd;
         int* q = b->mpBegin;
@@ -1093,26 +694,28 @@ int IntRange_Equals(IntRange* a, IntRange* b)
         }
         return 0;
     }
-    return 1;}
+    return 1;
+}
 
 // @ 0x008ebb30
 void EA::XHTML::Layout::TextStyleHashtable::DoRehash(unsigned int nNewBucketCount)
 {
-    void** pBucketsNew = (void**)Hashtable_GetNextBucketCount(nNewBucketCount);
+    TextStyleHashNode** pBucketsNew =
+        reinterpret_cast<TextStyleHashNode**>(Hashtable_GetNextBucketCount(nNewBucketCount));
     for (unsigned int i = 0; i < mnBucketCount; i++) {
-        int nNode = (int)(uintptr_t)mpBuckets[i];
-        while (nNode) {
-            unsigned int h = ComputeStyleHash((void*)(nNode - 8));
-            mpBuckets[i] = *(void**)(nNode + 0x278);
-            *(void**)(nNode + 0x278) = pBucketsNew[h % nNewBucketCount];
-            pBucketsNew[h % nNewBucketCount] = (void*)nNode;
-            nNode = (int)(uintptr_t)mpBuckets[i];
+        TextStyleHashNode* pNode = mpBuckets[i];
+        while (pNode) {
+            unsigned int h = ComputeStyleHash(&pNode->mStyle);
+            mpBuckets[i] = pNode->mpNext;
+            pNode->mpNext = pBucketsNew[h % nNewBucketCount];
+            pBucketsNew[h % nNewBucketCount] = pNode;
+            pNode = mpBuckets[i];
         }
     }
-    void** pOld = mpBuckets;
-    if (mnBucketCount > 1 && pOld != (void**)mpPoolBegin2) {
-        if ((void**)mpPoolBegin <= pOld && pOld < (void**)mpPoolEnd) {
-            *pOld = mpFreeList;
+    TextStyleHashNode** pOld = mpBuckets;
+    if (mnBucketCount > 1 && pOld != mpInlineBuckets) {
+        if (mpPoolBegin <= pOld && pOld < mpPoolEnd) {
+            *reinterpret_cast<void**>(pOld) = mpFreeList;
             mpFreeList = pOld;
             mpBuckets = pBucketsNew;
             mnBucketCount = nNewBucketCount;
@@ -1125,10 +728,12 @@ void EA::XHTML::Layout::TextStyleHashtable::DoRehash(unsigned int nNewBucketCoun
 }
 
 // @ 0x008ebc50
-EA::XHTML::Layout::InlineItem::InlineItem(EA::XHTML::Layout::Page_s008e_b250* pPage, void* pElement, int type)
-: EA::XHTML::Layout::ContainerItem(pPage, type)
+EA::XHTML::Layout::InlineItem::InlineItem(EA::XHTML::Layout::Page* pPage,
+                                          EA::XHTML::DOM::Element* pElement,
+                                          int type)
+    : EA::XHTML::Layout::ContainerItem(pPage, type)
 {
-    eastl::intrusive_list_node_s008e_b250& node = mChildItems;
+    eastl::intrusive_list_node& node = mChildItems;
     node.mpPrev = &node;
     node.mpNext = &node;
     mStyleRules = 0;
@@ -1139,27 +744,30 @@ EA::XHTML::Layout::InlineItem::InlineItem(EA::XHTML::Layout::Page_s008e_b250* pP
     mpBorder = 0;
     mpBackground = 0;
     mpElement = pElement;
-    *(void**)this = (void*)g_1437dc4;
+    SetObjectVtable(this, vtbl_InlineItem);
 }
 
 // @ 0x008ebca0
-EA::XHTML::Layout::TableCell::TableCell(EA::XHTML::Layout::Page_s008e_b250* pPage, void* pElement)
-: EA::XHTML::Layout::Block(pPage, pElement, 7)
+EA::XHTML::Layout::TableCell::TableCell(EA::XHTML::Layout::Page* pPage,
+                                        EA::XHTML::DOM::Element* pElement)
+    : EA::XHTML::Layout::Block(pPage, pElement, 7)
 {
     mRowSpan = 1;
     mColSpan = 1;
     mRow = 0;
     mCol = 0;
-    *(void**)this = (void*)g_1437e18;
+    SetObjectVtable(this, vtbl_TableCell);
     mMinWidth = 0.0f;
     mMaxWidth = 0.0f;
 }
 
 // @ 0x008ebd00
-EA::XHTML::Layout::TableGroup::TableGroup(EA::XHTML::Layout::Page_s008e_b250* pPage, void* pElement, int type)
-: EA::XHTML::Layout::ContainerItem(pPage, 9)
+EA::XHTML::Layout::TableGroup::TableGroup(EA::XHTML::Layout::Page* pPage,
+                                          EA::XHTML::DOM::Element* pElement,
+                                          int type)
+    : EA::XHTML::Layout::ContainerItem(pPage, 9)
 {
-    eastl::intrusive_list_node_s008e_b250& node = mChildItems;
+    eastl::intrusive_list_node& node = mChildItems;
     node.mpPrev = &node;
     node.mpNext = &node;
     mStyleRules = 0;
@@ -1170,144 +778,135 @@ EA::XHTML::Layout::TableGroup::TableGroup(EA::XHTML::Layout::Page_s008e_b250* pP
     mpBorder = 0;
     mpBackground = 0;
     mpElement = pElement;
-    *(void**)this = (void*)g_1437e58;
-    mpField5c = (void*)type;
+    SetObjectVtable(this, vtbl_TableGroup);
+    mGroupType = type;
 }
 
 // @ 0x008ebd50
-void EA::XHTML::Layout::Page_s008e_b250::DestroyItem(EA::XHTML::Layout::ContainerItem* pItem)
+void EA::XHTML::Layout::Page::DestroyLayoutItems(EA::XHTML::Layout::Item* pItem)
 {
     if (!pItem)
         return;
     if (pItem->mItemType <= 1)
         return;
-    eastl::intrusive_list_node_s008e_b250* pNode = pItem->mChildItems.mpNext;
-    eastl::intrusive_list_node_s008e_b250* pAnchor = &pItem->mChildItems;
+    ContainerItem* pContainer = static_cast<ContainerItem*>(pItem);
+    eastl::intrusive_list_node* pNode = pContainer->mChildItems.mpNext;
+    eastl::intrusive_list_node* pAnchor = &pContainer->mChildItems;
     while (pNode != pAnchor) {
-        eastl::intrusive_list_node_s008e_b250* pNext = pNode->mpNext;
-        EA::XHTML::Layout::ContainerItem* pChild = (EA::XHTML::Layout::ContainerItem*)((char*)pNode - 8);
-        EA::XHTML::Layout::Page_s008e_b250::DestroyItem(pChild);
+        eastl::intrusive_list_node* pNext = pNode->mpNext;
+        Item* pChild = static_cast<Item*>(pNode);
+        DestroyLayoutItems(pChild);
         pNode = pNext;
     }
-    (*(void (**)(EA::XHTML::Layout::ContainerItem*))(*(int*)pItem + 4))(pItem);
+    pContainer->Dispose();
 }
 
 // @ 0x008ebde0
-void EA::XHTML::Layout::Page_s008e_b250::CreateAttributeStyles(void* pElement, void* pOut)
+void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Element* pElement,
+                                                    EA::XHTML::Style::PropertyList& out)
 {
-    void* pListener = *(void**)((char*)*(void**)((char*)this + 0x24) + 0x44);
-    char* pCur = (char*)pElement + 0x20;
-    if (*(void**)pCur)
-        pCur = *(char**)pCur - 4;
-    else
-        pCur = 0;
-    for (;;) {
-        char* pAnchor = (char*)pElement + 0x1c;
-        if (pCur == pAnchor)
-            return;
-        unsigned int attr = *(unsigned int*)((char*)pElement + 0x28);
+    void* pListener = mpDocument->mpErrorListener;
+    const DOM::AttrNode* pCur = AttrNodeFromLink(pElement->mpFirstAttrLink);
+    const DOM::AttrNode* pAnchor = reinterpret_cast<const DOM::AttrNode*>(&pElement->mAttrAnchor);
+    while (pCur != pAnchor) {
+        unsigned int tagId = pElement->mTagId;
         unsigned int kind = StyleAttr_GetKind(pCur);
         switch (kind) {
         case 7:
-            if (attr == 0x10 || attr == 0x11 || attr == 0x12 || attr == 9)
-                CreateAttributeStyleFn(0x36, *(unsigned int*)(pCur + 0x1c), this, pOut, 1,
-                                       pListener);
+            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
+                CreateAttributeStyleFn(0x36, pCur->mValue, this, &out, 1, pListener);
             break;
         case 8:
-            if (attr == 0x10 || attr == 0x11 || attr == 0x12 || attr == 9)
-                CreateAttributeStyleFn(0x37, *(unsigned int*)(pCur + 0x1c), this, pOut, 1,
-                                       pListener);
+            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
+                CreateAttributeStyleFn(0x37, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x10:
-            if (attr == 0xf)
-                CreateAttributeStyleFn(4, *(unsigned int*)(pCur + 0x1c), this, pOut, 1, pListener);
+            if (tagId == 0xf)
+                CreateAttributeStyleFn(4, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x1d:
-            if (attr == 0x10 || attr == 9)
-                CreateAttributeStyleFn(0x2e, *(unsigned int*)(pCur + 0x1c), this, pOut, 1,
-                                       pListener);
+            if (tagId == 0x10 || tagId == 9)
+                CreateAttributeStyleFn(0x2e, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x1e:
-            if (attr == 0x10 || attr == 0x11 || attr == 0x12)
-                CreateAttributeStyleFn(0x48, *(unsigned int*)(pCur + 0x1c), this, pOut, 1,
-                                       pListener);
+            if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
+                CreateAttributeStyleFn(0x48, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x20:
-            if (attr == 0x12)
-                CreateAttributeStyleFn(0x12, *(unsigned int*)(pCur + 0x1c), this, pOut, 1,
-                                       pListener);
+            if (tagId == 0x12)
+                CreateAttributeStyleFn(0x12, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x21:
-            if (attr == 2 || attr == 0x10 || attr == 0x12)
-                CreateAttributeStyleFn(10, *(unsigned int*)(pCur + 0x1c), this, pOut, 1, pListener);
+            if (tagId == 2 || tagId == 0x10 || tagId == 0x12)
+                CreateAttributeStyleFn(10, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x22:
-            if (attr == 2 || attr == 0x10 || attr == 0x11 || attr == 0x12)
-                CreateAttributeStyleFn(9, *(unsigned int*)(pCur + 0x1c), this, pOut, 1, pListener);
+            if (tagId == 2 || tagId == 0x10 || tagId == 0x11 || tagId == 0x12)
+                CreateAttributeStyleFn(9, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x23:
-            if (attr == 2)
-                CreateAttributeStyleFn(8, *(unsigned int*)(pCur + 0x1c), this, pOut, 1, pListener);
+            if (tagId == 2)
+                CreateAttributeStyleFn(8, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x27:
-            if (attr == 0xe || attr == 0x10)
-                CreateAttributeStyleFn(0x14, *(unsigned int*)(pCur + 0x1c), this, pOut, 1,
-                                       pListener);
+            if (tagId == 0xe || tagId == 0x10)
+                CreateAttributeStyleFn(0x14, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x28:
-            if (attr == 0xf)
-                CreateAttributeStyleFn(8, *(unsigned int*)(pCur + 0x1c), this, pOut, 1, pListener);
+            if (tagId == 0xf)
+                CreateAttributeStyleFn(8, pCur->mValue, this, &out, 1, pListener);
             break;
         case 0x29:
-            if (attr == 0xf)
-                CreateAttributeStyleFn(0, *(unsigned int*)(pCur + 0x1c), this, pOut, 1, pListener);
+            if (tagId == 0xf)
+                CreateAttributeStyleFn(0, pCur->mValue, this, &out, 1, pListener);
             break;
         default:
             break;
         }
-        if (*(void**)(pCur + 4))
-            pCur = *(char**)(pCur + 4) - 4;
-        else
-            pCur = 0;
+        pCur = AttrNodeFromLink(pCur->mpNextLink);
     }
 }
 
-// 0x008ec0e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008ec0e0/s008ec0e0.cpp
-void* EA::XHTML::Layout::TextStyleHashtable::AllocNode(const void* pStyle)
+// 0x008ec0e0: not byte-exact; the byte-exact version is in match/slices/s008ec0e0/s008ec0e0.cpp
+EA::XHTML::Layout::TextStyleHashNode* EA::XHTML::Layout::TextStyleHashtable::AllocNode(
+    const EA::Text::TextStyle* pStyle)
 {
-    void* pNode = mpFreeList;
-    if (!pNode) {
-        pNode = EAAllocate(mPoolStorage, "EASTL", 0, 0,
-                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
-                           "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                           0xd1);
+    void* pMem = mpFreeList;
+    if (!pMem) {
+        pMem = EAAllocate(mnNodeSize, "EASTL", 0, 0,
+                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
+                          "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                          0xd1);
     } else {
-        mpFreeList = *(void**)pNode;
+        mpFreeList = *reinterpret_cast<void**>(pMem);
     }
-    if (pNode)
-        pNode = TextStyle_CopyCtor(pNode, pStyle);
-    *(void**)((char*)pNode + 0x278) = 0;
+    TextStyleHashNode* pNode = 0;
+    if (pMem)
+        pNode = TextStyle_CopyCtor(pMem, pStyle);
+    pNode->mpNext = 0;
     return pNode;
 }
 
 // @ 0x008ec130
-void* EA::XHTML::Layout::TextStyleHashtable::FindNodeInBucket(void* pNode, const void* pStyle, unsigned int hash)
+EA::XHTML::Layout::TextStyleHashNode* __stdcall EA::XHTML::Layout::TextStyleHashtable::FindNodeInBucket(
+    TextStyleHashNode* pNode, const EA::Text::TextStyle* pStyle, unsigned int hash)
 {
     for (;;) {
         if (!pNode)
             return 0;
-        if (TextStyle_Equals(pStyle, pNode))
+        if (TextStyle_Equals(pStyle, &pNode->mStyle))
             break;
-        pNode = *(void**)((char*)pNode + 0x278);
+        pNode = pNode->mpNext;
     }
     return pNode;
 }
 
 // @ 0x008ec170
-EA::XHTML::Layout::TableRow::TableRow(EA::XHTML::Layout::Page_s008e_b250* pPage, void* pElement)
-: EA::XHTML::Layout::ContainerItem(pPage, 8)
+EA::XHTML::Layout::TableRow::TableRow(EA::XHTML::Layout::Page* pPage,
+                                      EA::XHTML::DOM::Element* pElement)
+    : EA::XHTML::Layout::ContainerItem(pPage, 8)
 {
-    eastl::intrusive_list_node_s008e_b250& node = mChildItems;
+    eastl::intrusive_list_node& node = mChildItems;
     node.mpPrev = &node;
     node.mpNext = &node;
     mStyleRules = 0;
@@ -1318,108 +917,112 @@ EA::XHTML::Layout::TableRow::TableRow(EA::XHTML::Layout::Page_s008e_b250* pPage,
     mpBorder = 0;
     mpBackground = 0;
     mpElement = pElement;
-    *(void**)this = (void*)g_1437e8c;
-    void** pCells = &mpCellsBegin;
+    SetObjectVtable(this, vtbl_TableRow);
+    int** pCells = &mpCellsBegin;
     pCells[0] = 0;
     pCells[1] = 0;
     pCells[2] = 0;
 }
 
 // @ 0x008ec1c0
-void* EA::XHTML::Layout::TextStyleHashtable::Destroy(unsigned char flags)
+void* EA::XHTML::Layout::TableRow::ScalarDeletingDestructor(unsigned char flags)
 {
-    if (mpSecondary && *(int*)((char*)mpSecondary - 4) != 0)
-        operator delete[]((char*)mpSecondary);
-    mList18.Destroy();
-    mVptr = (void*)g_1437c00; // Block base vtable
+    if (mpCellsBegin && mpCellsBegin[-1] != 0)
+        operator delete[](mpCellsBegin);
+    mChildItems.Destroy();
+    SetObjectVtable(this, vtbl_ContainerItem);
     if (flags & 1)
         operator delete[](this);
     return this;
 }
 
 // @ 0x008ec200
-void EA::XHTML::Layout::TextStyleHashtable::Find(void* pOut, const void* pStyle)
+void EA::XHTML::Layout::TextStyleHashtable::Find(TextStyleHashIter* pOut,
+                                                 const EA::Text::TextStyle* pStyle)
 {
     unsigned int h = ComputeStyleHash(pStyle);
     unsigned int bucket = h % mnBucketCount;
-    void* pNode = FindNodeInBucket(mpBuckets[bucket], pStyle, h);
+    TextStyleHashNode* pNode = FindNodeInBucket(mpBuckets[bucket], pStyle, h);
     if (pNode) {
-        *(void**)pOut = pNode;
-        *(void**)((char*)pOut + 4) = &mpBuckets[bucket];
+        pOut->mpNode = pNode;
+        pOut->mpBucket = &mpBuckets[bucket];
     } else {
-        *(void**)pOut = mpBuckets[mnBucketCount];
-        *(void**)((char*)pOut + 4) = &mpBuckets[mnBucketCount];
+        pOut->mpNode = mpBuckets[mnBucketCount];
+        pOut->mpBucket = &mpBuckets[mnBucketCount];
     }
 }
 
 // @ 0x008ec280
-void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(void* pOut, const void* pStyle)
+void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertResult* pOut,
+                                                          const EA::Text::TextStyle* pStyle)
 {
     unsigned int h = ComputeStyleHash(pStyle);
     unsigned int bucket = h % mnBucketCount;
-    void* pNode = FindNodeInBucket(mpBuckets[bucket], pStyle, h);
+    TextStyleHashNode* pNode = FindNodeInBucket(mpBuckets[bucket], pStyle, h);
     if (pNode) {
-        *(void**)((char*)pOut + 4) = &mpBuckets[bucket];
-        *(void**)pOut = pNode;
-        *(char*)((char*)pOut + 8) = 0;
+        pOut->mpBucket = &mpBuckets[bucket];
+        pOut->mpNode = pNode;
+        pOut->mbInserted = false;
         return;
     }
-    char local[8];
-    Hashtable_GetRehashHint(local, mnBucketCount, mnSize, 1);
-    void* pNew = AllocNode(pStyle);
-    if (local[0]) {
-        unsigned int nNew = *(unsigned int*)(local + 4);
-        bucket = h % nNew;
-        DoRehash(nNew);
+    RehashHint hint;
+    Hashtable_GetRehashHint(&hint, mnBucketCount, mnSize, 1);
+    TextStyleHashNode* pNew = AllocNode(pStyle);
+    if (hint.mbNeedRehash) {
+        bucket = h % hint.mnNewBuckets;
+        DoRehash(hint.mnNewBuckets);
     }
-    *(void**)((char*)pNew + 0x278) = mpBuckets[bucket];
+    pNew->mpNext = mpBuckets[bucket];
     mpBuckets[bucket] = pNew;
     mnSize += 1;
-    *(void**)pOut = pNew;
-    *(void**)((char*)pOut + 4) = &mpBuckets[bucket];
-    *(char*)((char*)pOut + 8) = 1;
+    pOut->mpNode = pNew;
+    pOut->mpBucket = &mpBuckets[bucket];
+    pOut->mbInserted = true;
 }
 
 // @ 0x008ec360
-void EA::XHTML::Layout::Page_s008e_c360::Layout()
+void EA::XHTML::Layout::Page::Layout()
 {
     if (!mpRootItem)
         return;
-    if (mViewportW <= 0)
+    EA::Point2DT<int>& vp = PageViewportSize(this);
+    if (vp.mX <= 0)
         return;
-    if (mViewportH <= 0)
+    if (vp.mY <= 0)
         return;
 
-    EA::XHTML::Layout::StackingContext ctx((u32)mpRootItem);
-    EA::XHTML::Layout::RectF rect;
-    rect.l = 0.0f;
-    rect.t = 0.0f;
-    rect.r = (float)mViewportW;
-    rect.b = (float)mViewportH;
-    mPageH = 0;
-    mPageW = 0;
+    StackingContext ctx(mpRootItem);
+    EA::RectT<float> rect;
+    rect.mLeft = 0.0f;
+    rect.mTop = 0.0f;
+    rect.mRight = static_cast<float>(vp.mX);
+    rect.mBottom = static_cast<float>(vp.mY);
+    EA::Point2DT<int>& pageSize = PageSizeRef(this);
+    pageSize.mY = 0;
+    pageSize.mX = 0;
     ctx.SetContextRect(rect);
 
-    StyleState_s008e_c360 state(this);
-    mpRootItem->vf0c(&ctx, &state);
+    Style::StyleState state(this);
+    mpRootItem->LayoutFlow(&ctx, &state);
 
-    rect.l = 0.0f;
-    rect.t = 0.0f;
-    rect.r = (float)mViewportW;
-    rect.b = (float)mViewportH;
-    mpRootItem->vf10(&rect);
+    rect.mLeft = 0.0f;
+    rect.mTop = 0.0f;
+    rect.mRight = static_cast<float>(vp.mX);
+    rect.mBottom = static_cast<float>(vp.mY);
+    mpRootItem->PlaceControls(&rect);
 
     if (mpRootItem->mItemType == 3) {
+        Block* pRootBlock = static_cast<Block*>(mpRootItem);
         rect = ctx.mBoundsRect;
-        float w = *(float*)((char*)mpRootItem + 0x7c) - *(float*)((char*)mpRootItem + 0x74);
-        float h = *(float*)((char*)mpRootItem + 0x70) - *(float*)((char*)mpRootItem + 0x68);
-        mPageW = (int)(w > rect.r ? w : rect.r);
-        mPageH = (int)(h > rect.b ? h : rect.b);
+        float w = pRootBlock->mBorderRect.mRight - pRootBlock->mBorderRect.mLeft;
+        float h = pRootBlock->mOuterRect.mBottom - pRootBlock->mOuterRect.mTop;
+        pageSize.mX = static_cast<int>(w > rect.mRight ? w : rect.mRight);
+        pageSize.mY = static_cast<int>(h > rect.mBottom ? h : rect.mBottom);
     }
 }
 
 // @ 0x008ec4f0
-char EA::XHTML::Layout::Page_s008e_c360::Pick(const void* screenRect, u32* out)
+char EA::XHTML::Layout::PagePicker::Pick(const void* screenRect, uint32_t* out)
 {
     out[0] = 0;
     out[1] = 0;
@@ -1428,195 +1031,197 @@ char EA::XHTML::Layout::Page_s008e_c360::Pick(const void* screenRect, u32* out)
     out[6] = 0;
     if (!mpRootItem)
         return 0;
-    EA::XHTML::Layout::PickingContext ctx(screenRect);
-    char r = mpRootItem->vf18(&ctx, out);
-    if (ctx.mVecBegin564 && ctx.mVecBegin564 != ctx.mpInline574)
-        operator delete(ctx.mVecBegin564);
-    return r;
+    PickingContext ctx(screenRect);
+    char result = mpRootItem->Pick(&ctx, out);
+    if (ctx.mpPickBegin && ctx.mpPickBegin != ctx.mpInlineBuffer)
+        operator delete(ctx.mpPickBegin);
+    return result;
 }
 
 // @ 0x008ec580
-void* EA::XHTML::Layout::Page_s008e_c360::GetTextStyle(const StyleState_s008e_c360* s)
+EA::Text::TextStyle* EA::XHTML::Layout::Page::GetTextStyle(EA::XHTML::Style::StyleState& state)
 {
-    void* local[3];
-    EA::XHTML::Layout::TextStyleHashtable_s008e_c360* pCache = &mStyleCache;
-    const void* key = (const char*)s + 0xc;
-    pCache->Find(local, key);
-    if (local[0] == ((void**)pCache->mpBuckets)[pCache->mnBucketCount]) {
-        ((unsigned char*)&s)[0] = 0;                 // s = (StyleState*)((u32)s & 0xffffff00)
-        pCache->DoInsertValue(local, key, (const void*)s);
+    TextStyleHashInsertResult res;
+    TextStyleHashtable* pCache = PageStyleCache(this);
+    const EA::Text::TextStyle* key = &state.mTextStyle;
+    TextStyleHashIter iter;
+    pCache->Find(&iter, key);
+    if (iter.mpNode == pCache->mpBuckets[pCache->mnBucketCount]) {
+        pCache->DoInsertValueFlag(&res, key, 0);
+        return &res.mpNode->mStyle;
     }
-    return local[0];
+    return &iter.mpNode->mStyle;
 }
 
 // @ 0x008ec5e0
-void EA::XHTML::Layout::Page_s008e_c360::LoadImage(EA::XHTML::Layout::ImageRequester_s008e_c360* pRequester, const wchar_t* pURL)
+void EA::XHTML::Layout::Page::LoadImage(EA::XHTML::Layout::ImageRequester* pRequester,
+                                        const wchar_t* pURL)
 {
-    if (!mpImageRequester)
+    if (!mpResourceProvider)
         return;
 
     wchar_t buf[96];
-    EA::XHTML::Layout::WString url;
+    WString url;
     url.mpBegin = buf;
     url.mpEnd = buf;
     url.mpCapacity = buf + 96;
     buf[0] = 0;
     const wchar_t* pBuf = buf;
 
-    const wchar_t* pBase = (const wchar_t*)mpDocument->mField4c;
+    const wchar_t* pBase = mpDocument->mpBaseURI;
     if (!pBase)
-        pBase = (const wchar_t*)mpDocument->mField48;
+        pBase = mpDocument->mpDocumentURI;
     DOM::ResolveRelativeURL(&url, pBase, pURL);
 
-    pRequester->mpNextLoading = mpResources;
-    mpResources = pRequester;
+    pRequester->mpNextLoading = mpImagesLoading;
+    mpImagesLoading = pRequester;
 
-    mpImageRequester->Request((char*)pRequester + 8, url.mpBegin,
-                              (void*)&EA::XHTML::Layout::ImageRequestCallback_8ec010, this,
-                              mpDocument->mField44, 0);
+    mpResourceProvider->Request(&pRequester->mnJobId, url.mpBegin,
+                                reinterpret_cast<void*>(&ImageRequestCallbackThunk), this,
+                                mpDocument->mpErrorListener, 0);
 
-    wchar_t* pData = (wchar_t*)url.mpBegin;
-    if ((int)((unsigned int)(url.mpCapacity - pData) & 0xfffffffe) > 2) {
+    wchar_t* pData = url.mpBegin;
+    if (static_cast<int>(static_cast<unsigned int>(url.mpCapacity - pData) & 0xfffffffe) > 2) {
         if (pData && pData != pBuf)
             operator delete(pData);
     }
 }
 
 // @ 0x008ec6b0
-EA::XHTML::Layout::TextStyleHashtable_s008e_c360::TextStyleHashtable_s008e_c360(const HashTag& h, const EqTag& e)
+EA::XHTML::Layout::TextStyleHashtable::TextStyleHashtable(const HashTag& h, const EqTag& e)
 {
-    EA::XHTML::Layout::FixedPool pool;
+    FixedPool pool;
     pool.mpHead = 0;
-    pool.init((char*)this + 0x138, 0x9f00, 0x27c, 4, 0);
+    pool.init(mNodePool, sizeof(mNodePool), sizeof(TextStyleHashNode), 4, 0);
 
     PoolDesc desc;
-    desc.mpPoolBegin = (char*)this + 0x138;
-    desc.mp04 = (char*)this + 0x138;
-    desc.mp08 = (char*)this + 0xa038;
-    desc.mp0c = 0;
-    desc.mnNodeSize = 0x27c;
-    desc.mpInlineBuckets = (char*)this + 0x34;
+    desc.mpPoolBegin = mNodePool;
+    desc.mpCursor = mNodePool;
+    desc.mpPoolEnd = mNodePool + 64;
+    desc.mpOverflow = 0;
+    desc.mnNodeSize = sizeof(TextStyleHashNode);
+    desc.mpInlineBuckets = mInlineBucketStorage;
 
-    void* pBuckets = EA::XHTML::Layout::Hashtable_PrimeRehash(0x40);
-    this->CommitInit(pBuckets, (void*)&h, (void*)&desc, (void*)&desc, (void*)&e,
-                     (void*)&desc, &desc);
+    void* pBuckets = Hashtable_PrimeRehash(0x40);
+    CommitInit(pBuckets, &h, &desc, &desc, &e, &desc, &desc);
 
     Policy pol;
     pol.mfMaxLoad = 10000.0f;
     pol.mfGrowth = 2.0f;
-    pol.mVal08 = 0;
+    pol.mNextResize = 0;
     mfMaxLoad = 10000.0f;
     mfGrowth = 2.0f;
-    mVal18 = 0;
-    u32 n = pol.NextBucketCount(mnSize);
+    mnNextResize = 0;
+    uint32_t n = pol.NextBucketCount(mnSize);
     if (n > mnBucketCount)
         DoRehash(n);
 }
 
 // @ 0x008ec790
-EA::XHTML::Layout::Page_s008e_c360::Page_s008e_c360()
-: EA::Allocator::StackAllocator_s008e_c360(0, 0xffffffffu, 0, 0, 0),
-      mpDocument(0),
-      mpBuiltInStyles(0),
-      mpRootItem(0),
-      mResourceTable(),
-      mpResources(0),
-      mpImageRequester((EA::XHTML::Layout::ImageRequester_s008e_c360*)EA::XHTML::Layout::GetResourceProvider()),
-      mpFocusItem(0),
-      mSelectableCount(0),
-      mSelStart(0),
-      mSelEnd(0),
-      mSelMin(0),
-      mSelMax(0),
-      mStyleCache(EA::XHTML::Layout::TextStyleHashtable_s008e_c360::HashTag())
+EA::XHTML::Layout::Page::Page()
+    : mAllocator(0, 0xffffffffu, 0, 0, 0)
 {
+    mpDocument.mpObject = 0;
+    mpBuiltInStyles.mpObject = 0;
+    mpRootItem = 0;
+    PageResourceTable(this)->InitInPlace();
+    mpImagesLoading = 0;
+    mpResourceProvider = GetResourceProvider();
+    mpActiveLink = 0;
+    mpHoverNode = 0;
+    mCursorPos = 0;
+    mAnchorPos = 0;
+    mSelectionStart = 0;
+    mSelectionEnd = 0;
+    new (PageStyleCache(this)) TextStyleHashtable(TextStyleHashtable::HashTag());
 }
 
 // @ 0x008ec810
-EA::XHTML::Layout::Page_s008e_c360::~Page_s008e_c360()
+EA::XHTML::Layout::Page::~Page()
 {
-    NotifyImagesAbandoned();
-    DestroyItem(mpRootItem);
+    CancelLoads();
+    DestroyLayoutItems(mpRootItem);
 
-    eastl::fixed_vector_s008e_c360<void*, 127>& table = mResourceTable;
-    EA::XHTML::Layout::TextStyleHashtable_s008e_c360& c = mStyleCache;
+    ResourceTableOps* table = PageResourceTable(this);
+    TextStyleHashtable* cache = PageStyleCache(this);
 
-    table.erase(table.mpBegin, table.mpEnd);
+    table->Erase(table->mpBegin, table->mpEnd);
+    mAllocator.Reset();
 
-    EA::Allocator::StackAllocator_s008e_c360::Reset(0);
+    cache->DoFreeNodes(cache->mpBuckets, cache->mnBucketCount);
 
-    c.DoFreeNodes(c.mpBuckets, c.mnBucketCount);
-
-    void* pBuckets = c.mpBuckets;
-    c.mnSize = 0;
-    if (c.mnBucketCount > 1 && pBuckets != c.mpInlineBuckets) {
-        if (pBuckets >= c.mpPoolBegin && pBuckets < c.mpPoolEnd) {
-            *(void**)pBuckets = c.mpFreeList;
-            c.mpFreeList = pBuckets;
+    void* pBuckets = cache->mpBuckets;
+    cache->mnSize = 0;
+    if (cache->mnBucketCount > 1 && pBuckets != cache->mpInlineBuckets) {
+        if (pBuckets >= cache->mpPoolBegin && pBuckets < cache->mpPoolEnd) {
+            *reinterpret_cast<void**>(pBuckets) = cache->mpFreeList;
+            cache->mpFreeList = pBuckets;
         } else {
             operator delete(pBuckets);
         }
     }
 
-    table.Free();
+    table->Free();
 
-    if (mpBuiltInStyles)
-        mpBuiltInStyles->vf04();
-    if (mpDocument)
-        mpDocument->vf04();
+    if (mpBuiltInStyles.mpObject)
+        mpBuiltInStyles.mpObject->Release();
+    if (mpDocument.mpObject)
+        mpDocument.mpObject->Release();
 }
 
 // @ 0x008ec8c0
-void EA::XHTML::Layout::Page_s008e_c360::SetViewportSize(float w, float h)
+void EA::XHTML::Layout::Page::SetViewportSize(float w, float h)
 {
-    if (w != (float)mViewportW || h != (float)mViewportH) {
-        mViewportW = (int)w;
-        mViewportH = (int)h;
+    EA::Point2DT<int>* __restrict vp = &PageViewportSize(this);
+    if (w != (float)vp->mX || h != (float)vp->mY) {
+        vp->mX = (int)w;
+        vp->mY = (int)h;
         if (mpRootItem)
             Layout();
     }
 }
 
 // @ 0x008ec910
-int EA::XHTML::Layout::Page_s008e_c360::AddResourceSlot()
+unsigned int EA::XHTML::Layout::Page::AllocateResourceSlot()
 {
-    void** pEnd = mResourceTable.mpEnd;
-    eastl::fixed_vector_s008e_c360<void*, 127>* pv = &mResourceTable;
-    EA::XHTML::Layout::IRefCounted* pObj = 0;
-    int n = (int)(pv->mpEnd - pv->mpBegin);
+    ResourceTableOps* pv = PageResourceTable(this);
+    EA::AutoRefCount<EA::COM::IUnknown32>* pEnd = pv->mpEnd;
+    EA::COM::IUnknown32* pObj = 0;
+    unsigned int n = pv->size();
     if (pEnd < pv->mpCapacity) {
         pv->mpEnd = pEnd + 1;
         if (pEnd)
-            *pEnd = 0;
+            pEnd->mpObject = 0;
     } else {
-        pv->Grow(pEnd, (void**)&pObj);
+        pv->Grow(pEnd, &pObj);
         if (pObj)
-            pObj->vf04();
+            pObj->Release();
     }
     return n;
 }
 
 // @ 0x008ecc90
-char EA::XHTML::Layout::Page_s008e_c360::SetCurrentNode(DOM::Node* pNew)
+bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
 {
-    if (pNew == mSelectableCount)
-        return 0;
+    DOM::Node* pNewNode = const_cast<DOM::Node*>(pNew);
+    if (pNewNode == mpHoverNode)
+        return false;
 
-    char bChanged = 0;
+    bool bChanged = false;
 
-    for (DOM::Node* n = mSelectableCount; n; n = n->Parent()) {
+    for (DOM::Node* n = mpHoverNode; n; n = n->Parent()) {
         DOM::Element* e = n->AsElement();
         if (!e)
             continue;
 
-        EA::XHTML::Layout::RuleVec rules, a, b;
+        FixedRuleVector rules, a, b;
 
-        CreateLayoutItems(e, &rules);
-        FilterRuleList(e, &rules, &a);
-        *(int*)((char*)e + 0x30) = 0;
-        FilterRuleList(e, &rules, &b);
-        if (EA::XHTML::Layout::IntRange_Equals(&a, &b))
-            bChanged = 1;
+        CollectElementRules(this, e, &rules);
+        FilterRuleList(this, e, &rules, &a);
+        e->mHoverState = 0;
+        FilterRuleList(this, e, &rules, &b);
+        if (IntRange_Equals(reinterpret_cast<IntRange*>(&a), reinterpret_cast<IntRange*>(&b)))
+            bChanged = true;
 
         if (a.mpBegin && a.mpBegin != a.mpPoolBegin)
             operator delete(a.mpBegin);
@@ -1626,33 +1231,31 @@ char EA::XHTML::Layout::Page_s008e_c360::SetCurrentNode(DOM::Node* pNew)
             operator delete(rules.mpBegin);
     }
 
-    mSelectableCount = pNew;
-    if (!pNew)
+    mpHoverNode = pNewNode;
+    if (!pNewNode)
         return bChanged;
 
-    for (DOM::Node* n = pNew; n; n = n->Parent()) {
+    for (DOM::Node* n = pNewNode; n; n = n->Parent()) {
         DOM::Element* e = n->AsElement();
         if (!e)
             continue;
 
-        EA::XHTML::Layout::RuleVec rules, a, b;
+        FixedRuleVector rules, a, b;
 
-        CreateLayoutItems(e, &rules);
-        FilterRuleList(e, &rules, &a);
-        *(int*)((char*)e + 0x30) = 1;
-        FilterRuleList(e, &rules, &b);
+        CollectElementRules(this, e, &rules);
+        FilterRuleList(this, e, &rules, &a);
+        e->mHoverState = 1;
+        FilterRuleList(this, e, &rules, &b);
 
-        int nA = (int)((char*)a.mpEnd - (char*)a.mpBegin);
-        int nB = (int)((char*)b.mpEnd - (char*)b.mpBegin);
-        if (((nA ^ nB) & 0xfffffffc) != 0) {
-            bChanged = 1;
+        if (a.size() != b.size()) {
+            bChanged = true;
         } else {
-            int* p = (int*)b.mpBegin;
-            int* pEnd = (int*)b.mpEnd;
-            int* q = (int*)((char*)p + ((char*)a.mpBegin - (char*)b.mpBegin));
+            Style::Rule** p = b.mpBegin;
+            Style::Rule** pEnd = b.mpEnd;
+            Style::Rule** q = a.mpBegin;
             while (p != pEnd) {
                 if (*p != *q) {
-                    bChanged = 1;
+                    bChanged = true;
                     break;
                 }
                 ++p;
