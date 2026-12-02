@@ -180,7 +180,8 @@ may still edit them, but a regenerate would undo the fix, so the same pull reque
 `src/game/include/overrides/<the header's path>.json` (for `nSPSkinner/cMesh.h`, `overrides/nSPSkinner/cMesh.json`),
 holding `{"<class>": {entry}}` in the format of `tools/migrate/layout_overrides.json` (`remove`, `retype`, `insert`,
 `vtable_insert`, `decl_overrides`, with the `evidence`; the existing files are examples). The check fails a change to a
-generated header's code without it (`tools/ci/override_check.py`); comment-only changes need none.
+generated header's code without it (`tools/ci/override_check.py`); comment-only changes need none, and a
+pure regenerate after a generator fix gets a maintainer's `header-regenerated` label instead.
 
 ## Rules
 
