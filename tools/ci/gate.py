@@ -160,6 +160,17 @@ def main():
                 st = fres[(path, va)]
                 neq += st == "EQUIV"
                 tag = "EQUIV" if st == "EQUIV" else "FAIL"
+                if st.startswith("BYTE-EXACT without the directives"):
+                    # stock cl builds retail's bytes now (a header or source change helped): not a failure, the row
+                    # only needs to become a manifest row
+                    st, tag = ("byte-exact now without its directives: add a manifest row, then delete this "
+                               "row, %s and %s" % (os.path.relpath(C2F.bundle_path(path, va), ROOT),
+                                                   os.path.relpath(C2F.directives_path(path, va), ROOT))), "STALE"
+                elif tag == "FAIL":
+                    # usually a change to the source or a header it includes moved the code under the directives
+                    st += ("; re-derive the directives against the current source (tools/c2force/c2force.py try "
+                           "... -v shows each line's verdict), or, if no directives reach retail's bytes, delete the "
+                           "row: this check then lists it as removed")
                 out.append({"va": "%08x" % va, "src": src, "result": st, "tag": tag, "kind": "equivalent",
                             "proof": "c2force"})
                 print("%-5s %08x  %s  (c2force)%s" % (tag, va, src, "" if st == "EQUIV" else "  " + st))

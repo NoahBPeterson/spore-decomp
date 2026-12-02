@@ -24,8 +24,10 @@ Per relocation:
               identical copies); not an error
   thunk       retail calls a one-instruction `jmp` to the expected function; not an error
   disagree    retail uses a different address
-  reordered   the function uses exactly the expected addresses, at swapped places (independent stores in another
-              order): same behaviour, byte-exact only because addresses are masked
+  reordered   the function uses exactly the expected addresses, at swapped places, and only identical stores of one
+              value swap: same behaviour, byte-exact only because addresses are masked
+  swapped     the expected addresses at swapped places where the order can matter (call arguments, loads, stores
+              of different values): targets.reorder cannot tell it from a wrong source
   weak        a qualified-name, import or CRT match disagrees (another instantiation of the same template, or
               another copy of a CRT routine)
   unresolved  no name evidence (string literals and other data local to the object are listed apart as local)
@@ -127,12 +129,11 @@ def audit_row(exp, fp, coff, fname, va, annots=(), sid=None):
         else:
             verdict = "disagree"
         out.append((off - lo, s.name, verdict, want, actual, how))
-    # The same addresses used in a different order (two independent stores swapped): the behaviour is the same, but
-    # the bytes match only because the addresses are masked. Not a wrong target.
-    bad = [x for x in out if x[2] == "disagree"]
-    if bad and sorted(x[3] for x in bad) == sorted(x[4] for x in bad):
-        out = [x[:2] + ("reordered",) + x[3:] if x[2] == "disagree" else x for x in out]
-    return out
+    # The same addresses used in a different order: "reordered" when only identical stores of one value swap (the
+    # behaviour is the same), else "swapped" (targets.reorder)
+    relocated = {off - lo + k for off, _si, typ in sec.relocs if lo <= off < hi and typ in (REL_DIR32, REL_REL32)
+                 for k in range(4)}
+    return TG.reorder(out, sec.data[lo:hi], relocated)
 
 
 def jmp_to(img, va):
@@ -151,7 +152,7 @@ def main():
     ap.add_argument("manifests", nargs="+")
     ap.add_argument("--va", nargs="*", help="only these addresses")
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--show", nargs="*", default=["disagree", "reordered", "unresolved", "ambiguous"],
+    ap.add_argument("--show", nargs="*", default=["disagree", "swapped", "reordered", "unresolved", "ambiguous"],
                     help="verdicts to print per relocation")
     a = ap.parse_args()
     fps = {int(r["va"], 16): r for r in F_load()}
@@ -190,7 +191,7 @@ def main():
             continue
         c = Counter(v for _o, _n, v, _w, _a, _h in res)
         tot.update(c)
-        per_fn["disagree" if c["disagree"] else "reordered" if c["reordered"] else
+        per_fn["disagree" if c["disagree"] else "swapped" if c["swapped"] else "reordered" if c["reordered"] else
                "unresolved" if c["unresolved"] or c["ambiguous"] else "clean"] += 1
         for o, n, v, w, act, how in res:
             if v in a.show:

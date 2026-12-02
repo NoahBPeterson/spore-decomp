@@ -12,10 +12,16 @@ per slice, and the linker folds identical code, so "every use agrees" would misf
 A name carrying the checked function's own address (a placeholder like U_01351e60_5_30) is no evidence. Anything
 else is not checked (imports, CRT helpers, data local to the object, names with no recorded address).
 
+A relocation to a place inside the function itself (a jump-table entry, the table, a byte table: cl's $LN labels) is
+checked against the same place in retail's function (audit A4): a table whose entries are permuted, cases with
+identical bodies in another order, would otherwise match.
+
 Per relocation: agree, folded (retail uses a byte-identical copy of the named function, by the fingerprints), thunk
-(retail calls a one-instruction `jmp` to the named function), disagree, or reordered (the function uses exactly the expected addresses at swapped places:
-independent stores in another order, same behaviour). tools/ci/target_audit.py is the fuller maintainer version
-(more name evidence, needs the game image).
+(retail calls a one-instruction `jmp` to the named function), disagree, reordered (the expected addresses at swapped
+places, proved harmless: stores that make the same writes in another order, or the operands of a commutative
+operation; see reorder()) or swapped (the expected addresses at swapped places where the order can matter, such as
+two call arguments: a failure).
+tools/ci/target_audit.py is the fuller maintainer version (more name evidence, needs the game image).
 """
 import glob, hashlib, os, re, struct, sys
 from collections import defaultdict
@@ -245,25 +251,286 @@ def check(fp, obj, fname, fps=None, src=None):
         if not lo <= off < hi or typ not in (REL_DIR32, REL_REL32) or not all(o + k in mb for k in range(4)):
             continue
         s = coff.syms[si]
+        ours = struct.unpack_from("<I", sec.data, off)[0]           # the addend our object stores in the field
+        field = int.from_bytes(bytes(mb[o + k] for k in range(4)), "little")
+        disp = field - (1 << 32) if field & 0x80000000 else field
+        at = (s.value + ours - lo) & 0xFFFFFFFF                     # where our field points, from our function's start
+        if s.secno == fsym.secno and at < fp["size"]:
+            # a place in this function (a jump-table entry, the table itself, a byte table, the function's own start):
+            # retail's field must point at the same place in retail's function (audit A4)
+            actual = field if typ == REL_DIR32 else (va + o + 4 + disp) & 0xFFFFFFFF
+            out.append((o, s.name, same_target(fps, va + at, actual) if fps else
+                        "agree" if va + at == actual else "disagree", va + at, actual, "label"))
+            continue
         want, how = claim(s.name, va, slice_of(src))
         if want is None:
             continue
-        ours = struct.unpack_from("<I", sec.data, off)[0]           # the addend our object stores in the field
-        field = int.from_bytes(bytes(mb[o + k] for k in range(4)), "little")
         if typ == REL_DIR32:
             actual = (field - ours) & 0xFFFFFFFF
         else:   # REL32: target = S + A - (P + 4)
-            disp = field - (1 << 32) if field & 0x80000000 else field
             actual = (va + o + 4 + disp - ours) & 0xFFFFFFFF
         verdict = same_target(fps, want, actual) if fps else "agree" if want == actual else "disagree"
         out.append((o, s.name, verdict, want, actual, how))
-    bad = [x for x in out if x[2] == "disagree"]
-    if bad and sorted(x[3] for x in bad) == sorted(x[4] for x in bad):
-        out = [x[:2] + ("reordered",) + x[3:] if x[2] == "disagree" else x for x in out]
-    return out
+    code = sec.data[lo:hi]
+    relocated = {off - lo + k for off, _si, typ in sec.relocs if lo <= off < hi and typ in (REL_DIR32, REL_REL32)
+                 for k in range(4)}
+    # every place in the function a relocation points at, from any section (jump tables, exception handling data):
+    # the only places an indirect jump can reach (reorder())
+    entries = {(coff.syms[si].value + struct.unpack_from("<I", x.data, off)[0] - lo) & 0xFFFFFFFF
+               for x in coff.sections if not x.discard for off, si, typ in x.relocs
+               if typ in (REL_DIR32, REL_REL32) and coff.syms[si].secno == fsym.secno and off + 4 <= len(x.data)}
+    return reorder(out, code, relocated, {e for e in entries if e < fp["size"]})
+
+
+# Stores that write their memory operand and leave their source as it was. fstp/fistp pop the FPU stack, so two
+# identical ones store different values; capstone marks fst's memory operand as read, so these go by mnemonic.
+_STORES = {"mov", "movss", "movsd", "movaps", "movups", "movapd", "movupd", "movq", "movd", "movdqa", "movdqu",
+           "movnti", "movntps", "fst", "fist"}
+_FAMILY = {p: r for r, parts in (("eax", "al ah ax"), ("ecx", "cl ch cx"), ("edx", "dl dh dx"), ("ebx", "bl bh bx"),
+                                 ("esi", "si"), ("edi", "di"), ("ebp", "bp"), ("esp", "sp"))
+           for p in parts.split() + [r]}
+
+
+def reorder(out, code, relocated, entries=None):
+    """check()'s findings with each set of disagreeing sites that use the expected addresses at swapped places
+    (the same addresses, as a multiset) marked "reordered" when the swap cannot change behaviour, else "swapped".
+
+    A swap of address operands is behaviour-preserving only in narrow cases. memcpy(g_A, g_B, n) in place of
+    retail's memcpy(g_B, g_A, n) swaps two pushes; `g_A = x; ++x; g_B = x` swaps two stores of different values; both
+    keep every masked byte. So "reordered" needs a proof for every swapped site, of one of two kinds:
+      - stores (_harmless): whole stores to absolute addresses that make retail's writes in another order, the same
+        (address, value) pairs (one value stored twice, `g_A = x; g_B = x`, or each address with its own
+        address-valued immediate, `g_A = &V; g_B = &W`), no two overlapping, with nothing between the first and the
+        last that reads or writes other memory, branches, calls, writes a stored register, or is a branch target;
+      - commuted operands (_commuted): a load and the commutative operation on its register after it (X*Y for
+        Y*X), with nothing between them that touches that register, other memory or the control flow, and no
+        branch into the pair. Several pairs on the same two addresses form one group; each pair is proved alone.
+    Other swaps are "swapped": the check cannot tell them from a wrong source, and putting the source in retail's
+    order makes them agree.
+    code: our function's bytes; relocated: the offsets in it of every relocated byte; entries: the offsets in it
+    that any relocation points at (jump tables, exception handling), the only places an indirect jump can reach; None
+    when unknown (then any indirect jump fails the proofs)."""
+    bad = [x for x in out if x[2] == "disagree" and x[5] != "label"]     # a label in another place stays one
+    if not bad:
+        return out
+    # sites that share an address form one group; a group whose addresses agree as multisets is a swap
+    groups, owner = [], {}
+    for x in bad:
+        g = {owner[a] for a in (x[3], x[4]) if a in owner}
+        merged = [x] + [y for k in g for y in groups[k]]
+        for k in g:
+            groups[k] = []
+        groups.append(merged)
+        for y in merged:
+            owner[y[3]] = owner[y[4]] = len(groups) - 1
+    groups = [g for g in groups if g and sorted(y[3] for y in g) == sorted(y[4] for y in g)]
+    if not groups:
+        return out
+    ins = _disasm(code)
+    # one instruction's fields in two groups (`g_A = &V`: its address and its value) are judged together
+    k = 0
+    while k < len(groups):
+        at = {_at(ins, y[0]) for y in groups[k]} - {None}
+        j = next((j for j in range(k + 1, len(groups)) if at & {_at(ins, y[0]) for y in groups[j]}), None)
+        if j is None:
+            k += 1
+        else:
+            groups[k] = groups[k] + groups.pop(j)
+    verdict = {}
+    for g in groups:
+        v = "reordered" if _proven(code, relocated, g, ins, entries) else "swapped"
+        verdict.update((y[0], v) for y in g)
+    return [x[:2] + (verdict[x[0]],) + x[3:] if x[2] == "disagree" and x[0] in verdict else x for x in out]
+
+
+def _proven(code, relocated, g, ins, entries=None):
+    """is every swap in group g (findings) harmless? Commuted pairs, two sites that trade addresses, are taken out
+    one at a time; the sites left must be stores in another order, or none. (reorder())"""
+    left = sorted(g)
+    for x in sorted(g):
+        if x in left:
+            y = next((y for y in left if y[0] != x[0] and y[3] == x[4] and y[4] == x[3] and
+                      _commuted(code, relocated, [x[0], y[0]], ins, entries)), None)
+            if y is not None:
+                left.remove(x)
+                left.remove(y)
+    return not left or _harmless(code, relocated, left, ins, entries)
+
+
+def _disasm(code):
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    return list(md.disasm(bytes(code), 0))
+
+
+def _at(ins, s):
+    """the index of the instruction holding byte s, or None"""
+    return next((n for n, i in enumerate(ins) if i.address <= s < i.address + i.size), None)
+
+
+def _entered(ins, relocated, entries, lo, hi):
+    """can control reach an instruction in (lo, hi] other than from the one before it? A jump or call with that
+    target, an address a relocation points there (entries: a jump table, an exception handler's continuation), or,
+    with entries unknown, any indirect jump. An indirect call reaches a function's entry, and a jump or call whose
+    target is relocated reaches its symbol (in this function only through entries)."""
+    import capstone
+    from capstone import x86 as X
+    if entries is not None and any(lo < e <= hi for e in entries):
+        return True
+    for i in ins:
+        jump, call = i.group(capstone.CS_GRP_JUMP), i.group(capstone.CS_GRP_CALL)
+        if not (jump or call):
+            continue
+        if not i.operands or i.operands[0].type != X.X86_OP_IMM:
+            if jump and entries is None:
+                return True                                   # an indirect jump: its targets are unknown
+            continue
+        if any(b in relocated for b in range(i.address, i.address + i.size)):
+            continue                                          # its target is a symbol, not a place in this code
+        if lo < i.operands[0].imm <= hi:
+            return True
+    return False
+
+
+def _quiet(ins, ks, frame, regs, fpu, reads):
+    """do the instructions ins[k], k in ks, leave a reordered set alone? No jump, call, return, interrupt or string
+    instruction; no memory operand but the stack's; no write to a register of the families in regs (with reads, no
+    read either); with fpu, no x87 or MMX instruction."""
+    import capstone
+    from capstone import x86 as X
+    stack = {"esp", "ebp"} if frame else {"esp"}
+    for k in ks:
+        i = ins[k]
+        if (i.group(capstone.CS_GRP_JUMP) or i.group(capstone.CS_GRP_CALL) or i.group(capstone.CS_GRP_RET) or
+                i.group(capstone.CS_GRP_INT) or i.mnemonic.startswith(("rep", "movs", "stos", "lods", "cmps", "scas"))):
+            return False
+        if any(o.type == X.X86_OP_MEM and i.reg_name(o.mem.base) not in stack for o in i.operands):
+            return False
+        rd, wr = i.regs_access()
+        names = {i.reg_name(r) for r in list(rd) + list(wr)}
+        if {_FAMILY.get(i.reg_name(r), i.reg_name(r)) for r in (list(rd) + list(wr) if reads else wr)} & regs:
+            return False
+        if fpu and (i.mnemonic.startswith("f") or i.mnemonic == "emms" or
+                    any(n and n.startswith(("st", "mm")) for n in names)):
+            return False
+    return True
+
+
+def _harmless(code, relocated, g, ins=None, entries=None):
+    """are the instructions holding these sites (findings) whole stores to absolute addresses that make retail's
+    writes in another order: the same (address, value) pairs, no two addresses overlapping, nothing between the first
+    and the last that could see the order, and no branch into them? (reorder())"""
+    import capstone
+    from capstone import x86 as X
+    from collections import Counter
+    ins = ins if ins is not None else _disasm(code)
+    by = {y[0]: y for y in g}
+    at = [_at(ins, s) for s in by]
+    if None in at:
+        return False
+    idx = sorted(set(at))
+    ours, theirs, spans, src = Counter(), Counter(), [], set()
+    for k in idx:
+        i = ins[k]
+        ops = i.operands
+        if i.mnemonic not in _STORES or not ops or ops[0].type != X.X86_OP_MEM or ops[0].mem.base or ops[0].mem.index:
+            return False
+        if i.disp_size != 4:
+            return False
+        d = i.address + i.disp_offset                         # the address field
+        v = i.address + i.imm_offset if i.imm_size == 4 else None   # an immediate value's field
+        mine = {s for s in by if i.address <= s < i.address + i.size}
+        if d not in mine or not mine <= {d, v}:
+            return False
+        if any(b in relocated for b in range(i.address, i.address + i.size) if not any(s <= b < s + 4 for s in mine)):
+            return False
+        if i.mnemonic in ("fst", "fist"):
+            if len(ops) != 1:
+                return False
+            src.add("st")
+        elif len(ops) != 2 or not ops[0].access & capstone.CS_AC_WRITE or ops[0].access & capstone.CS_AC_READ:
+            return False
+        elif ops[1].type == X.X86_OP_REG:
+            src.add(_FAMILY.get(i.reg_name(ops[1].reg), i.reg_name(ops[1].reg)))
+        elif ops[1].type != X.X86_OP_IMM:
+            return False
+        shape = bytearray(code[i.address:i.address + i.size])
+        for s in mine:
+            shape[s - i.address:s - i.address + 4] = bytes(4)
+        val = by.get(v)
+        ours[(bytes(shape), by[d][3], val[3] if val else None)] += 1
+        theirs[(bytes(shape), by[d][4], val[4] if val else None)] += 1
+        spans.append((by[d][3], ops[0].size))
+    if ours != theirs:
+        return False                                          # other values at the swapped addresses
+    spans.sort()
+    if any(a + n > b for (a, n), (b, _m) in zip(spans, spans[1:])):
+        return False                                          # overlapping stores: their order decides the bytes
+    frame = bytes(code[:3]) == b"\x55\x8b\xec"                # push ebp; mov ebp, esp: ebp addresses the frame
+    return (not _entered(ins, relocated, entries, ins[idx[0]].address, ins[idx[-1]].address) and
+            _quiet(ins, [k for k in range(idx[0] + 1, idx[-1]) if k not in idx], frame, src - {"st"}, "st" in src,
+                   False))
+
+
+# A load and a commutative operation on the same register: `fld [X]; fmul [Y]` is X*Y, the swap is Y*X
+_COMMUTE = {"fld": {"fmul", "fadd"}, "mov": {"add", "imul", "and", "or", "xor"}, "movss": {"mulss", "addss"},
+            "movsd": {"mulsd", "addsd"}}
+
+
+def _commuted(code, relocated, sites, ins=None, entries=None):
+    """are these two address fields the operands of a load and the commutative operation on its register after it,
+    with the same operand size (X*Y in place of retail's Y*X, which IEEE and integer arithmetic make equal, flags
+    included), nothing between them that touches that register (the x87 stack, for fld), other memory or the control
+    flow, and no branch into the pair? (reorder())"""
+    from capstone import x86 as X
+    if len(sites) != 2:
+        return False
+    ins = ins if ins is not None else _disasm(code)
+    k = [_at(ins, s) for s in sorted(sites)]
+    if None in k or k[1] <= k[0]:
+        return False
+    a, b = ins[k[0]], ins[k[1]]
+    if b.mnemonic not in _COMMUTE.get(a.mnemonic, ()):
+        return False
+    for i, s in zip((a, b), sorted(sites)):
+        m = [o for o in i.operands if o.type == X.X86_OP_MEM]
+        if (len(m) != 1 or m[0].mem.base or m[0].mem.index or i.disp_size != 4 or i.address + i.disp_offset != s or
+                any(x in relocated for x in range(i.address, i.address + i.size) if not s <= x < s + 4)):
+            return False
+    ma = [o for o in a.operands if o.type == X.X86_OP_MEM][0]
+    mb = [o for o in b.operands if o.type == X.X86_OP_MEM][0]
+    if ma.size != mb.size:
+        return False
+    if a.mnemonic == "fld":
+        if len(b.operands) != 1:                              # fmul m: st0 *= m
+            return False
+        regs, fpu = set(), True
+    else:
+        ra, rb = a.operands[0], b.operands[0]
+        if not (ra.type == rb.type == X.X86_OP_REG and ra.reg == rb.reg and len(a.operands) == len(b.operands) == 2
+                and b.operands[1].type == X.X86_OP_MEM):
+            return False
+        regs, fpu = {_FAMILY.get(a.reg_name(ra.reg), a.reg_name(ra.reg))}, False
+    frame = bytes(code[:3]) == b"\x55\x8b\xec"
+    return (not _entered(ins, relocated, entries, a.address, b.address) and
+            _quiet(ins, range(k[0] + 1, k[1]), frame, regs, fpu, True))
 
 
 def describe(findings):
     """one line per disagreement, for the check's output"""
-    return ["+%d %s: the name says 0x%08x (%s), retail uses 0x%08x" % (o, n, w, how, a)
-            for o, n, v, w, a, how in findings if v == "disagree"]
+    out = []
+    for o, n, v, w, a, how in findings:
+        if v == "disagree" and how == "label":
+            out.append("+%d %s: our code points at 0x%08x, inside this function, where retail points at 0x%08x: a "
+                       "jump-table entry (or another reference into the function) that reaches other code; put the "
+                       "cases in retail's order (bodies that differ only in a string or a pointer may be permuted "
+                       "alike, but this check cannot tell)" % (o, n, w, a))
+        elif v == "disagree":
+            out.append("+%d %s: the name says 0x%08x (%s), retail uses 0x%08x" % (o, n, w, how, a))
+        elif v == "swapped":
+            out.append("+%d %s: the name says 0x%08x (%s), retail uses 0x%08x here and 0x%08x at another place in "
+                       "this function: the same addresses in another order, which this check cannot tell from a wrong "
+                       "source (only stores making the same writes, or a commutative operation's operands, may swap); "
+                       "put them in retail's order" % (o, n, w, how, a, w))
+    return out
