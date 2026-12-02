@@ -291,11 +291,11 @@ struct DrawParam {
     int index; // +0x04
 };
 
-extern void* g_vt_async;
-extern void* g_vt_lru;
-extern void* g_vt_dd0;
-extern void* g_vt_dd1;
-extern void* g_vt_dd2;
+extern "C" char g_13fa72c[];
+extern "C" char g_14095cc[];
+extern "C" char g_1441df8[];
+extern "C" char g_1441de0[];
+extern "C" char g_1441db8[];
 extern void* g_vt_sub20c_b;
 extern void* g_vt_wd0;
 extern void* g_vt_wd1;
@@ -316,7 +316,7 @@ public:
     void* AsInterface(uint32_t type);                                    // 0x0096ba00
     bool  GetNaturalSize(Vec2* dst, int state, int index);               // 0x0096ba30
     void* BaseAsInterface(uint32_t type);                                // 0x00951240
-    void  Init();                                                        // 0x0096e000
+    DialogDrawable();                                                     // 0x0096e000
     void  CreateRenderables(DialogRenderContext*, const RectF*, const DrawParam*); // 0x0096d6d0
 };
 
@@ -1437,15 +1437,15 @@ void IWinDialog::AutoSize()
 }
 
 // @ 0x0096e000
-void DialogDrawable::Init()
+DialogDrawable::DialogDrawable()
 {
-    uint32_t* const p = (uint32_t*)this;
-    *(uint32_t volatile*)(p + 1) = (uint32_t)(void*)&g_vt_async;
-    *(uint32_t volatile*)(p + 2) = 0;
-    *(uint32_t volatile*)(p + 3) = (uint32_t)(void*)&g_vt_lru;
-    mVtable0 = (void*)&g_vt_dd0;
-    mVtable1 = (void*)&g_vt_dd1;
-    mVtable2 = (void*)&g_vt_dd2;
+    // Retain the base-interface transitions before installing the derived tables.
+    reinterpret_cast<void* volatile&>(mVtable1) = g_13fa72c;
+    reinterpret_cast<uint32_t volatile&>(mRefCount) = 0;
+    reinterpret_cast<void* volatile&>(mVtable2) = g_14095cc;
+    mVtable0 = g_1441df8;
+    mVtable1 = g_1441de0;
+    mVtable2 = g_1441db8;
     mnBackgroundFillColor = 0xff7f7f7fu;
     mnBackImageBlitMode = 0;
     for (int i = 0; i < kComponentCount; ++i)
