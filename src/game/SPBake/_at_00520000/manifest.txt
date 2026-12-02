@@ -16,3 +16,4 @@
 ../src/game/SPBake/_at_00520000.cpp  ??0?$VectorBase_s0052_c230@U?$pair_s0052_c230@HM@eastl@@@eastl@@QAE@IABUsp_vector_allocator_s0052_c230@@@Z  0052ce90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?make_heap@eastl@@YAXPAU?$pair_s0052_c230@HM@1@0USecondGreater@1@@Z  0052cf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?adjust_heap@eastl@@YAXPAU?$pair_s0052_c230@HM@1@HHHU21@USecondGreater@1@@Z  0052cf80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?resize@PairVec@@QAEXIABUPairIF@@@Z  0052ae30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
