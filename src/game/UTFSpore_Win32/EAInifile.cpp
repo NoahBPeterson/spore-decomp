@@ -4,10 +4,13 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_143e7d8[];
+extern "C" char g_13ebb38[];
+extern "C" char g_13f2150[];
 
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
+#include "eastl/map.h"
 #include <string.h>
 #include "hkMonitorStreamAnalyzer.h"
 typedef hkMonitorStreamAnalyzer::Node Node;
@@ -114,8 +117,9 @@ extern "C" void WString_copy(void*, const void*, unsigned);
 extern "C" int Vsscanf16(void*, void*, void*);
 extern "C" int  EA_Text_ConvertEncoding8(void*, int, int, void*);
 extern "C" void CharString_append(void*, const char*, const char*);
-extern "C" int  WString_compare(const void*, const void*);
-extern "C" void* RBTreeInsert(void*, void*, void*, int);
+extern "C" int CompareWideStringRanges_005e9260(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*);
+extern "C" void LinkRBTreeNode_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
+extern "C" void* EASTL_allocator_allocate(unsigned, const char*, int, unsigned, const char*, int);
 extern "C" void* RbtreeFind(void* tree, const void* key);
 typedef unsigned short char16_t;
 char gEmptyString16;
@@ -230,6 +234,10 @@ struct WString_s0093_4260 {
     void AllocateSelf(int n);                         // 0x00429760
     int length() const { return (int)(mpEnd - mpBegin); }
 };
+inline bool operator<(const WString_s0093_4260& left, const WString_s0093_4260& right)
+{
+    return CompareWideStringRanges_005e9260(left.mpBegin, left.mpEnd, right.mpBegin, right.mpEnd) < 0;
+}
 __forceinline void* operator new(unsigned, void* p) { return p; }  // placement new
 struct PairStr;
 PairStr* __cdecl uninitialized_move(PairStr* first, PairStr* last, PairStr* dest);  // 0x00933a50
@@ -244,6 +252,7 @@ struct PairVec {                                  // eastl::vector<PairStr>
 struct PairPos {                                  // pair<WString, long>
     WString_s0093_4260 first; long second;
     PairPos(const WString_s0093_4260& a, const long& b);     // 0x008d6580
+    PairPos(const PairPos& other);                         // 0x009337f0
     ~PairPos() { first.DeallocateSelf(); }
 };
 struct PairStr {                                  // pair<const WString, WString>
@@ -785,18 +794,32 @@ void __stdcall DestroyPairRange(WString* first, WString* last)
     }
 }
 
+struct RBTreeHelper : eastl::rbtree<WString_s0093_4260, PairPos, eastl::less<WString_s0093_4260>,
+                                 eastl::allocator, eastl::use_first<PairPos>, true, true> {
+    struct InsertIterator {
+        node_type* mpNode;
+        explicit InsertIterator(node_type* node) : mpNode(node) {}
+        InsertIterator(const InsertIterator& other) : mpNode(other.mpNode) {}
+    };
+    InsertIterator Insert(node_type* parent, const PairPos& value, bool forceLeft);
+};
+
 // @ 0x00933e50
-void RbtreeInsertHelper(char* tree, void** out, char* hint, WString* key, char flag)
+RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairPos& value, bool forceLeft)
 {
-    int less = 0;
-    if (flag == 0 && hint != tree + 4) {
-        if (WString_compare(key, hint + 0x10) >= 0) less = 1;
-    }
-    void* node = operator_new_ea(0x24, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
-    if (node) WString_ctor((WString*)((char*)node + 0x10), key);
-    RBTreeInsert(tree + 4, hint, node, less);
-    ++*(int*)(tree + 0x14);
-    *out = node;
+    enum Side { kLeft, kRight };
+    Side side;
+    if (forceLeft || parent == &mAnchor || mCompare(value.first, parent->mValue.first))
+        side = kLeft;
+    else
+        side = kRight;
+
+    node_type* const node = static_cast<node_type*>(
+        EASTL_allocator_allocate(sizeof(node_type), g_13f2150, 0, 0, g_13ebb38, 0xd1));
+    ::new (&node->mValue) PairPos(value);
+    LinkRBTreeNode_009216a0(node, parent, &mAnchor, side);
+    ++mnSize;
+    return InsertIterator(node);
 }
 
 // @ 0x00933ef0

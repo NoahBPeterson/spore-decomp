@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?Insert@RBTreeHelper@@QAE?AUInsertIterator@1@PAU?$rbtree_node@UPairPos@@@eastl@@ABUPairPos@@_N@Z  00933e50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
