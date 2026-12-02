@@ -18,6 +18,8 @@ extern "C" char g_154877c[];
 #include "EA/UTFWin/ISerializable.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/MultiHeapObject.h"
+using EA::UTFWin::MultiHeapObject;
 extern "C" void __cdecl VisitWindowTreeDepthFirst(void *, void *, void *); // 0x807d30
 extern "C" void __cdecl VisitCallback_30020();                             // 0x830020
 
@@ -26,7 +28,6 @@ static inline void** Vtbl(void* o) { return *(void***)o; }
 template <class F> static F VFn(void* o, int byteOff) {
     return (F)(*(void**)((char*)Vtbl(o) + byteOff));
 }
-struct MultiHeapObject {};
 struct IDrawable { virtual void d0(); };
 struct ISerializable2 { virtual void s0(); };
 struct CustomDrawable : IDrawable, ISerializable2, MultiHeapObject {

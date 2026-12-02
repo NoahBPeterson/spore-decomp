@@ -62,6 +62,8 @@ extern "C" char g_1542844[];
 #include "EA/Messaging/Server.h"
 #include "EA/Stopwatch.h"
 #include <intrin.h>
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
 
 // ---- items of slice s007f8540_od begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct AnimMgr {
@@ -260,7 +262,6 @@ struct C_7fb000 { char pad[4]; void Base(); void Dtor(); };
 struct C_7fb290 { char pad[4]; void Base(); void Dtor(); };
 struct SubC_7fb320 { void Dtor(); };
 struct C_7fb320 { char pad[4]; void Mid(); void Base(); void Dtor(); };
-struct IWindow { virtual void a0(); virtual void Release(); };
 struct Sub10_7fb110 { void Dtor(); };
 struct Sub4_7fb110 { void Dtor(); };
 struct C_7fb110 {

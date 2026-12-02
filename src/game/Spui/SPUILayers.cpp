@@ -24,6 +24,8 @@ extern "C" char g_1417e18[];
 #include "cSPUIResourcesKeyFilter.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include "SP/cMWModel.h"
+using SP::cMWModel;
 
 // ---- items of slice s0080d670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -166,7 +168,6 @@ void* __cdecl  ModelManagerGet();             // 0x67dd80
 void  __fastcall Fun_82e4b0(void*, void*);    // 0x82e4b0
 void  __fastcall Fun_82e4c0(void*, void*);    // 0x82e4c0
 
-struct cMWModel { u8 pad[0x40]; i32 mRefCount; u8 pad44[4]; };
 struct cSPUILayeredObject_s0080_e6b0 {
     void**  vtbl;        // +0
     i32     mRefCount;   // +4 (base RefCount)

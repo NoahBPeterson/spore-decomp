@@ -23,6 +23,8 @@
 #include "SP/cPropertyManager.h"
 #include <intrin.h>
 #include "EA/Stopwatch.h"
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 // ---- items of slice s0081c9c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VTSLOT(p, off) ((*(void***)(p))[(off) / 4])
@@ -1845,7 +1847,6 @@ static inline void AssignCaption(WStrE& str, ARC& btn) {
 // ---- items of slice s00820cc0 end
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Key { unsigned int a, b, c; };
 struct UIObj {
 virtual void s0();
 virtual void s1();

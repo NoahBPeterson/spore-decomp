@@ -8,6 +8,10 @@
 #include <string.h>
 #include "EA/Allocator/StackAllocator.h"
 #include <intrin.h>
+typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
+#include "EA/IO/IStream.h"
+using EA::IO::IStream;
+using EA::Allocator::StackAllocator;
 
 // ---- items of slice s00829bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned short g_abWord;   // 0x141a154
@@ -111,7 +115,6 @@ struct SerAlloc {
   TempAlloc mAlloc;   // +0x04
   void* Allocate(uint32_t align, uint32_t size);
 };
-struct Bookmark { void* mpNext; void* mpA; void* mpB; };
 struct StackAlloc {
   char pad0[8];
   uint32_t mLimit;   // +0x08
@@ -248,15 +251,6 @@ struct SerializeHelper_s0082_cd30 {
     Prop* ParseProp(Token* tok);                                           // 0x0082D480
     Prop* ParseProps(Token* tok);                                          // 0x0082D7B0
 };
-struct IStream {
-    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0C();
-    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1C();
-    virtual void s20();
-    virtual int GetPosition(int whence);                 // +0x24
-    virtual int SetPosition(int pos, int whence);        // +0x28
-    virtual int s2C();
-    virtual int Read(void* dst, int size);               // +0x30
-};
 struct SerTypeInfo {                                     // per-type serialization record
     char mPad[0x1c];
     void (*mpFinish)(void* instance);                    // +0x1c
@@ -305,36 +299,6 @@ struct Bookmark_s0082_cd30 {
     Bookmark_s0082_cd30* mpPrev;       // +0x00
     char* mpAddress;        // +0x04
     char* mpObjectEnd;      // +0x08
-};
-struct StackAllocator {
-    char mPad0[4];
-    char* mpCurrentBlock;       // +0x04
-    char* mpCurrentBlockEnd;    // +0x08
-    char* mpObjectBegin;        // +0x0c
-    char* mpObjectCursor;       // +0x10
-    char mPad14[0x0c];
-    Bookmark_s0082_cd30* mpTopBookmark;    // +0x20
-    void AllocateNewBlock(int flags);                       // @ 0x82B0D0
-    void FreeToBlock(char* address);                        // @ 0x928C40
-    // Pop the top bookmark (the inlined tail used when parsing ends without a fatal error).
-    bool PopBookmark()
-    {
-        Bookmark_s0082_cd30* bm = mpTopBookmark;
-        if (bm == 0)
-            return false;
-        char* address = bm->mpAddress;
-        char* objectEnd = bm->mpObjectEnd;
-        mpTopBookmark = bm->mpPrev;
-        if (mpCurrentBlock < address && address < mpCurrentBlockEnd) {
-            mpObjectBegin = address;
-            mpObjectCursor = address;
-            mpObjectCursor = objectEnd;
-            return true;
-        }
-        FreeToBlock(address);
-        mpObjectCursor = objectEnd;
-        return true;
-    }
 };
 struct AllocScope {
     char mPad[4];

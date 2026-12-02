@@ -16,6 +16,7 @@ extern "C" char g_15451ec[];
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "cSPUILayoutObjectCollection.h"
+using EA::Stopwatch;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void sOnEnterEscKeys(int a, int b, int c);
@@ -190,13 +191,6 @@ void __cdecl SetDropShadowQuality(int q, int level);     // 0x96e500
 // ---- items of slice s008133f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl GetManager();
 static inline void** Vtbl(void* o) { return *(void***)o; }
-struct Stopwatch {
-    uint64_t mnStartTime;                   // +0x0
-    uint64_t mnTotalElapsedTime;            // +0x8
-    int      mnUnits;                       // +0x10
-    float    mfCyclesToUnitsCoefficient;    // +0x14
-    void  Stop();                           // 0x0093a2e0
-};
 struct TimerSource { void Stop(); };        // 0x008e2b20
 struct MainWinBase { void Dtor(); };        // 0x00962740
 extern char g_vt_13eb394[];                 // 0x013eb394

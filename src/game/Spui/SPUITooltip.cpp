@@ -6,6 +6,8 @@
 #include <intrin.h>
 #include "cSPUITooltipWinProc.h"
 #include "cSPUILayout.h"
+#include "EA/UTFWin/MultiHeapObject.h"
+using EA::UTFWin::MultiHeapObject;
 
 // unnamed retail callees and globals (address in the comment)
 extern char  g_vtblTooltipMgr;   // 0x141aec8
@@ -148,7 +150,6 @@ static cSPUITooltipManager* GetTooltipMgr() {
 }
 struct IWinProc { virtual void wp0(); };
 struct ISerializable { virtual void se0(); };
-struct MultiHeapObject {};
 struct CustomWinProc : IWinProc, ISerializable, MultiHeapObject {
     int mRefCount;
     CustomWinProc() : mRefCount(0) {}
