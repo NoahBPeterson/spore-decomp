@@ -264,6 +264,13 @@ jobs:
           touched = sorted(({v for v, m in eq_added} | (proof_changed & heads)) - forced)
           with open(os.path.join(os.path.dirname(sys.argv[4]), "equiv_touched.txt"), "w") as f:
               f.write("".join(v + "\n" for v in touched))
+          # Proven-equivalent rows this pull request removes whose function is now neither byte-exact nor equivalent:
+          # a row nobody could repair would otherwise disappear without anyone being told
+          dropped_eq = sorted(v for v, ms in eq_base.items() if ms and v not in heads and v not in passed and v not in keep)
+          if dropped_eq:
+              print("Proven-equivalent rows this pull request removes, leaving their functions unmatched (%d): %s%s"
+                    % (len(dropped_eq), ", ".join("`0x%s`" % v for v in dropped_eq[:20]),
+                       " and %d more" % (len(dropped_eq) - 20) if len(dropped_eq) > 20 else ""))
           if reproof:
               print("Proven-equivalent rows for functions already byte-exact or already proven on main, so not new (%d): %s%s"
                     % (len(reproof), ", ".join("`0x%s`" % v for v in reproof[:20]),
