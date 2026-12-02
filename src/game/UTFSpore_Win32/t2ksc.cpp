@@ -1,130 +1,32 @@
-// src/game/UTFSpore_Win32/t2ksc.cpp -- migrated from slice(s) s008c9000, s008c7c40, s008c6e80 by tools/migrate/rewrite.py
-// Object file: UTFSpore_Win32/t2ksc.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/UTFSpore_Win32/t2ksc.cpp -- FontFusion / T2K scan converter.
+// Object file: UTFSpore_Win32/t2ksc.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
 
-// unnamed retail callees and globals (address in the comment)
-extern int*        gOutlineRows;                    // param_1 reload
-
-// ---- items of slice s008c6e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef void* tsiAlloc;
-struct T2KReader;
-void tsi_DeAllocMem(tsiAlloc a, void* p);           // 0x008D1440
-struct T2KNode {
-    int x;                                          // 0x000 (halved for the bbox)
-    int y;                                          // 0x004
-    T2KNode* mpNext;                                // 0x008
-};
-struct T2KOutline {
-    uint32_t pad_00[0x40/4];                        // 0x000..0x040
-    int      a_40;                                  // 0x040
-    int      b_44;                                  // 0x044
-    int      c_48;                                  // 0x048
-    int      d_4c;                                  // 0x04c
-};
-extern T2KOutline* gOutlineOut;                     // ebx in ComputeOutlineBBox
-extern int*        gOutlineRows;                    // param_1 reload
-struct T2KReader {
-    uint32_t  pad_000[0x214/4];                     // 0x000..0x214
-    uint32_t  ringCapacity;                         // 0x214
-    uint32_t  ringStart;                            // 0x218
-    uint32_t  readCursor;                           // 0x21c
-    uint32_t  pad_220[3];                           // 0x220..0x22c
-    int       mpErrorContext;                       // 0x22c
-    uint8_t   pad_230[0x217c - 0x230];              // 0x230..0x217c
-    T2KNode*  m_inlineNodes[0x20];                  // 0x217c inline node table (32 entries)
-    T2KNode** mppNodes;                             // 0x21fc node table pointer
-    int       mnNodeCount2;                         // 0x2200
-    int       mnNodeCount;                          // 0x2204
-    uint8_t   pad_2208[0x2234 - 0x2208];            // 0x2208..0x2234
-    tsiAlloc  mpAllocator;                          // 0x2234
-
-    void AllocFreeNodes(int count);                 // 0x008C77D0
-    void ComputeScanBBox();                         // 0x008C79C0
-};
-void __fastcall ComputeOutlineBBox(int* rows, int pass);    // 0x008C7BE0
-// ---- items of slice s008c6e80 end
-
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern T2KOutline* gOutlineOut;                     // ebx in ComputeOutlineBBox
-
-// ---- items of slice s008c7c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* AllocFreeNodes(void);          /* 0x008c77d0 */
-extern int   util_FixDiv(int a, int b);     /* 0x008d16d0 */
-extern int   util_FixMul(int a, int b);     /* 0x008d1590 */
-/* T2K / Font Fusion rasterizer edge builders (drawLine & cubic/conic flattening). */
-
-typedef unsigned char  uchar;
-typedef unsigned int   uint;
-typedef struct RasNode {
-    int             x;
-    struct RasNode* next;
-} RasNode;
-typedef struct Ras {
-    int       lastX;              /* 0x000 */
-    int       lastY;              /* 0x004 */
-    uchar     pad_008[0x050 - 0x008];
-    int       clip;               /* 0x050 */
-    uchar     pad_054[0x0d4 - 0x054];
-    RasNode** bucketA;            /* 0x0d4 */
-    uchar     pad_0d8[0x164 - 0x0d8];
-    RasNode** bucketB;            /* 0x164 */
-    uchar     pad_168[0x174 - 0x168];
-    RasNode*  freeCur;            /* 0x174 */
-    RasNode*  freeEnd;            /* 0x178 */
-    uchar     pad_17c[0x2208 - 0x17c];
-    int       deviationLimit;     /* 0x2208 */
-    uchar     pad_220c[0x2211 - 0x220c];
-    uchar     enabled;            /* 0x2211 */
-    uchar     pad_2212[0x221c - 0x2212];
-    short*    xCoords;            /* 0x221c */
-    short*    yCoords;            /* 0x2220 */
-    short     numPoints;          /* 0x2224 */
-    int*      flagsA;             /* 0x2228 */
-    int*      flagsB;             /* 0x222c */
-    char*     onCurve;            /* 0x2230 */
-} Ras;
-void draw3rdDegreeBezierInner(Ras* ras, int maxDev, int x0, int y0, int x1, int y1,
-                              int x2, int y2, int x3, int y3);
-#define NEW_NODE(node)                                                  \
-    do {                                                                \
-        (node) = ras->freeCur;                                          \
-        if (ras->freeEnd <= (node)) (node) = (RasNode*)AllocFreeNodes();\
-        ras->freeCur = ras->freeCur + 1;                                \
-    } while (0)
-/* Insert a node holding `value` into the sorted bucket list. */
-#define INSERT_NODE(bucket, value)                                      \
-    do {                                                                \
-        cur = *(bucket);                                                \
-        NEW_NODE(node);                                                 \
-        (node)->x = (value);                                            \
-        if (cur == 0 || (value) < cur->x) {                             \
-            (node)->next = cur;                                         \
-            *(bucket) = (node);                                         \
-        }                                                               \
-        else {                                                          \
-            prev = cur->next;                                           \
-            while (prev != 0 && prev->x <= (value)) {                   \
-                cur  = prev;                                            \
-                prev = prev->next;                                      \
-            }                                                           \
-            (node)->next = prev;                                        \
-            cur->next = (node);                                         \
-        }                                                               \
-    } while (0)
-
-// ---- items of slice s008c7c40 end
-// ---- items of slice s008c7c40 end
-
-// ---- items of slice s008c9000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint8_t uint8;
 typedef int32_t int32;
-struct tsiMemObject;
+
+struct tsiScanConv;
+
+struct tsiMemObject {              // size 0xb0 (matches tsimem.cpp)
+    unsigned long stamp1;          // +0x00
+    long numPointers;              // +0x04  slots in use
+    long maxPointers;              // +0x08  slots allocated
+    void** base;                   // +0x0c  slot table
+    int env[16];                   // +0x10  setjmp buffer
+    void* fast_base[7];            // +0x50  seven cacheable fast blocks (4=scanConv, 5=bitmap)
+    unsigned long fast_size[7];    // +0x6c  size each fast block was allocated with
+    int fast_free[7];              // +0x88  non-zero when the fast block is free
+    unsigned long ii;              // +0xa4  next slot to search from
+    unsigned long state;           // +0xa8
+    unsigned long stamp2;          // +0xac
+};
+
 struct T2KInterSectType {          // size 0x8
     long coordinate25Dot6_flag1;   // 2 * coordinate (26.6) + direction flag
     T2KInterSectType* next;
 };
+
 struct tsiScanConv {               // size 0x2238 (dev PDB)
     long prevX0;                   // +0x0
     long prevY0;                   // +0x4
@@ -181,10 +83,51 @@ struct tsiScanConv {               // size 0x2238 (dev PDB)
     char* onCurve;                 // +0x2230
     tsiMemObject* mem;             // +0x2234
 };
-typedef void* (*FF_GetCacheMemoryPtr)(void* theCache, long size);
-void* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 tag);   // 0x008d14d0
-void ComputeScanBBox(tsiScanConv* t);                              // 0x008c79c0
-#define T2K_SCAN_BITMAP 5
+
+enum {
+    T2K_FB_SC        = 4,
+    T2K_SCAN_BITMAP  = 5
+};
+
+typedef uint8* (*FF_GetCacheMemoryPtr)(void* theCache, long size);
+
+void   tsi_DeAllocMem(tsiMemObject* mem, void* p);                      // 0x008d1440
+uint8* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 tag);        // 0x008d14d0
+long   util_FixDiv(long a, long b);                                     // 0x008d16d0
+long   util_FixMul(long a, long b);                                     // 0x008d1590
+
+extern tsiScanConv* gOutlineOut;                                        // ebx in ComputeOutlineBBox
+extern long*        gOutlineRows;                                       // second coordinate array
+
+T2KInterSectType* AllocFreeNodes(tsiScanConv* sc);                      // 0x008c77d0
+void ComputeScanBBox(tsiScanConv* t);                                   // 0x008c79c0
+void draw3rdDegreeBezierInner(tsiScanConv* sc, long maxDev,
+                              long x0, long y0, long x1, long y1,
+                              long x2, long y2, long x3, long y3);      // 0x008c83b0
+
+static void InsertEdgeNode(tsiScanConv* sc, T2KInterSectType** bucket, long value)
+{
+    T2KInterSectType* cur = *bucket;
+    T2KInterSectType* node = sc->free;
+    if (sc->freeEnd <= node) {
+        node = AllocFreeNodes(sc);
+    }
+    sc->free = sc->free + 1;
+    node->coordinate25Dot6_flag1 = value;
+    if (cur == 0 || value < cur->coordinate25Dot6_flag1) {
+        node->next = cur;
+        *bucket = node;
+    } else {
+        T2KInterSectType* next = cur->next;
+        while (next != 0 && next->coordinate25Dot6_flag1 <= value) {
+            cur = next;
+            next = next->next;
+        }
+        node->next = next;
+        cur->next = node;
+    }
+}
+
 static int CountInterSections(int count, T2KInterSectType* p, long lo, long hi)
 {
     if (p != 0) {
@@ -210,6 +153,7 @@ static int CountInterSections(int count, T2KInterSectType* p, long lo, long hi)
     }
     return count;
 }
+
 static int IsStub(long y, long maxIndex, T2KInterSectType** edgeHead, T2KInterSectType** otherEdgeHead,
                   long x1, long x2, long minIndex)
 {
@@ -245,6 +189,7 @@ static int IsStub(long y, long maxIndex, T2KInterSectType** edgeHead, T2KInterSe
         return 0;
     return 1;
 }
+
 static __inline uint8 MixGrey(int a, int d)
 {
     int wd = 63 - d;
@@ -253,14 +198,7 @@ static __inline uint8 MixGrey(int a, int d)
     wa = (63 * 63 + 1) - wa * wa;
     return (uint8)((a * wa + d * wd) / (wa + wd));
 }
-struct tsiMemObject {
-    uint32_t pad00[0x18];           // +0x00
-    tsiScanConv* currentScanConv;   // +0x60 scan converter owning the cached bitmap
-    void* cachedBitmap;             // +0x64
-    uint32_t pad18[0x0c];           // +0x68
-    int scanConvKept;               // +0x98 scan converter was cached, do not free it
-    int bitmapKept;                 // +0x9c bitmap was cached, do not free it
-};
+
 // @ 0x008c7960
 static __declspec(noinline) void FreeAllNodes(tsiScanConv* t)
 {
@@ -270,29 +208,30 @@ static __declspec(noinline) void FreeAllNodes(tsiScanConv* t)
         tsi_DeAllocMem(t->mem, t->freeMemBlocks);
     t->freeMemBlockMaxCount = 0;
 }
-// ---- items of slice s008c9000 end
 
 // @ 0x008c77d0
-void T2KReader::AllocFreeNodes(int count)
+T2KInterSectType* AllocFreeNodes(tsiScanConv* sc)
 {
-    (void)count;
+    (void)sc;
+    return 0;
 }
 
 // @ 0x008c79c0
-void T2KReader::ComputeScanBBox()
+void ComputeScanBBox(tsiScanConv* t)
 {
+    (void)t;
 }
 
 // @ 0x008c7be0
-void __fastcall ComputeOutlineBBox(int* rows, int pass)
+void __fastcall ComputeOutlineBBox(long* rows, int pass)
 {
-    T2KOutline* out = gOutlineOut;
+    tsiScanConv* out = gOutlineOut;
     for (int which = 0; which < 2; ++which) {
-        int seed = *rows;
-        int lo = seed;
-        int hi = seed;
+        long seed = *rows;
+        long lo = seed;
+        long hi = seed;
         for (int i = 1; i <= pass; ++i) {
-            int v = rows[i];
+            long v = rows[i];
             if (v > hi) {
                 hi = v;
             } else if (v < lo) {
@@ -300,328 +239,292 @@ void __fastcall ComputeOutlineBBox(int* rows, int pass)
             }
         }
         if (which == 0) {
-            out->a_40 = lo;
-            out->b_44 = hi;
+            out->outlineXMin = lo;
+            out->outlineXMax = hi;
             rows = gOutlineRows;
         } else {
-            out->c_48 = lo;
-            out->d_4c = hi;
+            out->outlineYMin = lo;
+            out->outlineYMax = hi;
         }
     }
 }
 
 // @ 0x008c7c40
-void __fastcall drawLine(void* unused, Ras* ras, int param_3, int param_4, int param_5, int param_6)
+void __fastcall drawLine(void* unused, tsiScanConv* sc, long x0, long y0, long x1, long y1)
 {
-    RasNode*  node;
-    RasNode*  cur;
-    RasNode*  prev;
-    RasNode** local_1c;
-    int       iVar3;
-    int       uVar4;
-    int       iVar5;
-    int       value;
-    uint      uVar8;
-    int       iVar9;
-    uchar     local_2d;
-    int       local_2c;
-    int       local_28;
-    int       local_24;
-    int       local_20;
-    int       local_18;
-    int       local_14;
-    int       local_10;
-    int       local_c;
-    uchar     bVar7;
+    (void)unused;
+    long startX = 0;
+    long startY = 0;
+    long endX = 0;
+    long endY = 0;
+    long dir = 0;
 
-    local_18 = 0;
-    local_20 = 0;
-    local_28 = 0;
-    local_24 = 0;
-    local_2d = 0;
-    if (ras->enabled != 0) {
-        if (param_3 < param_5) {
-            local_2c = param_5 - param_3;
-            uVar8 = ((uint)param_3 + 0x1fU) & 0xffffffc0U;
-            iVar9 = (int)uVar8 + 0x20;
-            local_24 = param_3;
-            local_20 = param_4;
-            local_28 = param_5;
-            local_18 = param_6;
-            local_2d = 1;
-            if ((((uchar)param_3 & 0x3f) == 0x20) && (ras->lastX < param_3)) {
-                iVar9 = (int)uVar8 + 0x60;
+    if (sc->doXEdges != 0 && x0 != x1) {
+        long dx;
+        long scanX;
+        if (x0 < x1) {
+            long aligned = (x0 + 31) & ~63;
+            dx = x1 - x0;
+            scanX = aligned + 32;
+            startX = x0;
+            startY = y0;
+            endX = x1;
+            endY = y1;
+            dir = 1;
+            if ((x0 & 0x3f) == 0x20 && sc->prevX0 < x0) {
+                scanX = aligned + 96;
+            }
+        } else {
+            dir = 0;
+            dx = x0 - x1;
+            scanX = ((x1 + 31) & ~63) + 32;
+            startX = x1;
+            startY = y1;
+            endX = x0;
+            endY = y0;
+            if ((x0 & 0x3f) == 0x20 && x0 < sc->prevX0) {
+                endX = x0 - 1;
             }
         }
-        else {
-            if (param_3 <= param_5) {
-                local_28 = 0;
-                goto LAB_008c7ec1;
-            }
-            local_2d = 0;
-            local_2c = param_3 - param_5;
-            iVar9 = (int)((((uint)param_5 + 0x1fU) & 0xffffffc0U)) + 0x20;
-            local_24 = param_5;
-            local_20 = param_6;
-            local_28 = param_3;
-            local_18 = param_4;
-            if ((((uchar)param_3 & 0x3f) == 0x20) && (param_3 < ras->lastX)) {
-                local_28 = param_3 - 1;
-            }
-        }
-        if (iVar9 <= local_28) {
-            local_1c = ras->bucketB + (iVar9 >> 6);
-            iVar3 = local_18 - local_20;
-            if ((ras->clip == 0) ||
-                ((local_2c < 0xb504) && (iVar3 < 0xb504) && (-0xb504 < iVar3))) {
-                local_14 = (iVar9 - local_24) * iVar3;
+        if (scanX <= endX) {
+            T2KInterSectType** edgeBucket = sc->xEdgeHead + (scanX >> 6);
+            long dySpan = endY - startY;
+            if (sc->couldOverflowIntegerMath == 0 ||
+                (dx < 0xb504 && dySpan < 0xb504 && -0xb504 < dySpan)) {
+                long num = (scanX - startX) * dySpan;
                 do {
-                    value = (local_14 / local_2c + local_20) * 2 | (int)local_2d;
-                    INSERT_NODE(local_1c, value);
-                    local_14 = local_14 + iVar3 * 0x40;
-                    iVar9 = iVar9 + 0x40;
-                    local_1c = local_1c + 1;
-                } while (iVar9 <= local_28);
-            }
-            else {
-                local_14 = iVar9 - local_24;
+                    long value = ((num / dx + startY) * 2) | dir;
+                    InsertEdgeNode(sc, edgeBucket, value);
+                    num += dySpan * 64;
+                    scanX += 64;
+                    edgeBucket++;
+                } while (scanX <= endX);
+            } else {
+                long offset = scanX - startX;
                 do {
-                    uVar4 = util_FixDiv(local_14, local_2c);
-                    iVar5 = util_FixMul(iVar3, uVar4);
-                    value = (iVar5 + local_20) * 2 | (int)local_2d;
-                    INSERT_NODE(local_1c, value);
-                    local_14 = local_14 + 0x40;
-                    iVar9 = iVar9 + 0x40;
-                    local_1c = local_1c + 1;
-                } while (iVar9 <= local_28);
+                    long ratio = util_FixDiv(offset, dx);
+                    long stepY = util_FixMul(dySpan, ratio);
+                    long value = ((stepY + startY) * 2) | dir;
+                    InsertEdgeNode(sc, edgeBucket, value);
+                    offset += 64;
+                    scanX += 64;
+                    edgeBucket++;
+                } while (scanX <= endX);
             }
         }
     }
-LAB_008c7ec1:
-    bVar7 = (uchar)param_4;
-    if (param_4 < param_6) {
-        uVar8 = ((uint)param_4 + 0x1fU) & 0xffffffc0U;
-        local_2c = param_6 - param_4;
-        iVar9 = (int)uVar8 + 0x20;
-        local_2d = 1;
-        if (((bVar7 & 0x3f) == 0x20) && (ras->lastY < param_4)) {
-            iVar9 = (int)uVar8 + 0x60;
+
+    long dy;
+    long scanY;
+    long roundBias = 0;
+    if (y0 < y1) {
+        long aligned = (y0 + 31) & ~63;
+        dy = y1 - y0;
+        scanY = aligned + 32;
+        dir = 1;
+        if ((y0 & 0x3f) == 0x20 && sc->prevY0 < y0) {
+            scanY = aligned + 96;
         }
-        local_28 = param_5;
-        local_24 = param_3;
-        local_20 = param_4;
-        local_18 = param_6;
-        if (param_5 < param_3) goto LAB_008c7f5e;
-        iVar3 = local_2c - 1;
+        endX = x1;
+        startX = x0;
+        startY = y0;
+        endY = y1;
+        if (x1 >= x0) {
+            roundBias = dy - 1;
+        }
+    } else if (y1 < y0) {
+        dy = y0 - y1;
+        scanY = ((y1 + 31) & ~63) + 32;
+        dir = 0;
+        endY = y0;
+        if ((y0 & 0x3f) == 0x20 && y0 < sc->prevY0) {
+            endY = y0 - 1;
+        }
+        endX = x0;
+        startX = x1;
+        startY = y1;
+        if (x0 < x1) {
+            roundBias = dy - 1;
+        }
+    } else {
+        scanY = ((y0 + 31) & ~63) + 32;
+        dy = 0;
     }
-    else {
-        if (param_6 < param_4) {
-            local_2c = param_4 - param_6;
-            iVar9 = (int)((((uint)param_6 + 0x1fU) & 0xffffffc0U)) + 0x20;
-            local_2d = 0;
-            local_18 = param_4;
-            if (((bVar7 & 0x3f) == 0x20) && (param_4 < ras->lastY)) {
-                local_18 = param_4 - 1;
-            }
-            local_28 = param_3;
-            local_24 = param_5;
-            local_20 = param_6;
-            if (param_3 < param_5) {
-                iVar3 = local_2c - 1;
-                goto LAB_008c7f60;
-            }
-        }
-        else {
-            iVar9 = (int)((((uint)param_4 + 0x1fU) & 0xffffffc0U)) + 0x20;
-            local_2c = 0;
-        }
-LAB_008c7f5e:
-        iVar3 = 0;
-    }
-LAB_008c7f60:
-    if (iVar9 <= local_18) {
-        local_1c = ras->bucketA + (iVar9 >> 6);
-        if (local_2c == 0) {
-            if ((bVar7 & 0x3f) == 0x20) {
-                if (param_3 == param_5) goto LAB_008c8201;
-                local_2c = 0;
-                do {
-                    iVar9 = param_5;
-                    if (local_2c == 0) {
-                        if (param_3 < param_5) {
-                            iVar9 = param_3;
+
+    if (scanY <= endY) {
+        T2KInterSectType** edgeBucket = sc->yEdgeHead + (scanY >> 6);
+        if (dy == 0) {
+            if ((y0 & 0x3f) == 0x20 && x0 != x1) {
+                for (int endIdx = 0; endIdx < 2; endIdx++) {
+                    long endpointX = x1;
+                    long flag;
+                    if (endIdx == 0) {
+                        if (x0 < x1) {
+                            endpointX = x0;
                         }
-                        uVar8 = 1;
-                    }
-                    else {
-                        if (param_5 < param_3) {
-                            iVar9 = param_3;
+                        flag = 1;
+                    } else {
+                        if (x1 < x0) {
+                            endpointX = x0;
                         }
-                        uVar8 = 0;
+                        flag = 0;
                     }
-                    value = iVar9 * 2 | (int)uVar8;
-                    INSERT_NODE(local_1c, value);
-                    local_2c = local_2c + 1;
-                } while (local_2c < 2);
+                    InsertEdgeNode(sc, edgeBucket, (endpointX * 2) | flag);
+                }
             }
-        }
-        else {
-            local_28 = local_28 - local_24;
-            if ((ras->clip == 0) ||
-                ((local_2c < 0xb504) && (local_28 < 0xb504) && (-0xb504 < local_28))) {
-                local_10 = (iVar9 - local_20) * local_28;
-                local_c = local_10 + iVar3;
-                local_20 = iVar3 - local_10;
+        } else {
+            long dxSpan = endX - startX;
+            if (sc->couldOverflowIntegerMath == 0 ||
+                (dy < 0xb504 && dxSpan < 0xb504 && -0xb504 < dxSpan)) {
+                long num = (scanY - startY) * dxSpan;
+                long posNum = num + roundBias;
+                long negNum = roundBias - num;
                 do {
-                    if (local_10 < 0) {
-                        iVar3 = -(local_20 / local_2c);
-                    }
-                    else {
-                        iVar3 = local_c / local_2c;
-                    }
-                    value = (local_24 + iVar3) * 2 | (int)local_2d;
-                    INSERT_NODE(local_1c, value);
-                    local_10 = local_10 + local_28 * 0x40;
-                    local_20 = local_20 + local_28 * -0x40;
-                    local_c = local_c + local_28 * 0x40;
-                    iVar9 = iVar9 + 0x40;
-                    local_1c = local_1c + 1;
-                } while (iVar9 <= local_18);
-            }
-            else {
-                local_10 = iVar9 - local_20;
+                    long deltaX = (num < 0) ? -(negNum / dy) : (posNum / dy);
+                    long value = ((startX + deltaX) * 2) | dir;
+                    InsertEdgeNode(sc, edgeBucket, value);
+                    num += dxSpan * 64;
+                    negNum -= dxSpan * 64;
+                    posNum += dxSpan * 64;
+                    scanY += 64;
+                    edgeBucket++;
+                } while (scanY <= endY);
+            } else {
+                long offset = scanY - startY;
                 do {
-                    uVar4 = util_FixDiv(local_10, local_2c);
-                    iVar3 = util_FixMul(local_28, uVar4);
-                    value = (iVar3 + local_24) * 2 | (int)local_2d;
-                    INSERT_NODE(local_1c, value);
-                    local_10 = local_10 + 0x40;
-                    iVar9 = iVar9 + 0x40;
-                    local_1c = local_1c + 1;
-                } while (iVar9 <= local_18);
+                    long ratio = util_FixDiv(offset, dy);
+                    long deltaX = util_FixMul(dxSpan, ratio);
+                    long value = ((deltaX + startX) * 2) | dir;
+                    InsertEdgeNode(sc, edgeBucket, value);
+                    offset += 64;
+                    scanY += 64;
+                    edgeBucket++;
+                } while (scanY <= endY);
             }
         }
     }
-    if (param_3 != param_5) {
-        ras->lastX = param_3;
+
+    if (x0 != x1) {
+        sc->prevX0 = x0;
     }
-LAB_008c8201:
-    if (param_4 != param_6) {
-        ras->lastY = param_4;
+    if (y0 != y1) {
+        sc->prevY0 = y0;
     }
 }
 
 // @ 0x008c8220
-void drawParabola(Ras* ras, int x0, int y0, int x1, int y1, int x2, int y2)
+void drawParabola(tsiScanConv* sc, long x0, long y0, long x1, long y1, long x2, long y2)
 {
-    int  frame[112];
-    int* fp;
-    int  iVar1;
-    int  iVar2;
-    int  iVar3;
-    int  level;
+    long frame[112];
+    long* fp;
+    long devX;
+    long devY;
+    long level;
 
-    iVar1 = (x0 + x2 - 2 * x1) >> 2;
-    if (iVar1 < 0) {
-        iVar1 = -iVar1;
+    devX = (x0 + x2 - 2 * x1) >> 2;
+    if (devX < 0) {
+        devX = -devX;
     }
-    iVar2 = (y0 + y2 - 2 * y1) >> 2;
-    if (iVar2 < 0) {
-        iVar2 = -iVar2;
+    devY = (y0 + y2 - 2 * y1) >> 2;
+    if (devY < 0) {
+        devY = -devY;
     }
-    if (iVar1 < iVar2) {
-        iVar1 = iVar2;
+    if (devX < devY) {
+        devX = devY;
     }
     level = 0;
-    while (ras->deviationLimit < iVar1) {
-        level = level + 1;
-        iVar1 = iVar1 >> 2;
+    while (sc->maxError < devX) {
+        level++;
+        devX >>= 2;
     }
     fp = frame;
     for (;;) {
-        while (0 < level) {
-            level = level - 1;
-            iVar1 = (x2 + 2 + x1 * 2 + x0) >> 2;
-            fp[0] = iVar1;
-            iVar3 = (y2 + 2 + y1 * 2 + y0) >> 2;
-            fp[1] = iVar3;
+        while (level > 0) {
+            level--;
+            long midX = (x2 + 2 + x1 * 2 + x0) >> 2;
+            long midY = (y2 + 2 + y1 * 2 + y0) >> 2;
+            fp[0] = midX;
+            fp[1] = midY;
             fp[2] = (x0 + 1 + x1) >> 1;
             fp[3] = (y0 + 1 + y1) >> 1;
             fp[4] = x0;
             fp[5] = y0;
-            x1 = (x2 + 1 + x1) >> 1;
             fp[6] = level;
-            fp = fp + 7;
+            fp += 7;
+            x1 = (x2 + 1 + x1) >> 1;
             y1 = (y2 + 1 + y1) >> 1;
-            y0 = iVar3;
-            x0 = iVar1;
+            x0 = midX;
+            y0 = midY;
         }
-        drawLine(ras->onCurve, ras, x2, y2, x0, y0);
-        if (fp <= frame) break;
+        drawLine(sc->onCurve, sc, x2, y2, x0, y0);
+        if (fp <= frame)
+            break;
         level = fp[-1];
         y0 = fp[-2];
         x0 = fp[-3];
         y1 = fp[-4];
         x1 = fp[-5];
         y2 = fp[-6];
-        fp = fp - 7;
+        fp -= 7;
         x2 = fp[0];
     }
 }
 
 // @ 0x008c83b0
-void draw3rdDegreeBezierInner(Ras* ras, int maxDev, int x0, int y0, int x1, int y1, int x2, int y2, int x3, int y3)
+void draw3rdDegreeBezierInner(tsiScanConv* sc, long maxDev,
+                              long x0, long y0, long x1, long y1,
+                              long x2, long y2, long x3, long y3)
 {
-    int  frame[144];
-    int* fp;
-    int  iVar3;
-    int  iVar4;
-    int  iVar5;
-    int  iVar6;
-    int  iVar7;
-    int  iVar9;
-    int  level;
+    long frame[144];
+    long* fp;
+    long dev;
+    long level;
 
-    iVar3 = ((x1 - x0) - x2 + x3) * 3 + 4 >> 3;
-    if (iVar3 < 0) iVar3 = -iVar3;
-    if (maxDev < iVar3) maxDev = iVar3;
-    iVar3 = ((y1 - y0) - y2 + y3) * 3 + 4 >> 3;
-    if (iVar3 < 0) iVar3 = -iVar3;
-    if (maxDev < iVar3) maxDev = iVar3;
+    dev = (((x1 - x0) - x2 + x3) * 3 + 4) >> 3;
+    if (dev < 0)
+        dev = -dev;
+    if (maxDev < dev)
+        maxDev = dev;
+    dev = (((y1 - y0) - y2 + y3) * 3 + 4) >> 3;
+    if (dev < 0)
+        dev = -dev;
+    if (maxDev < dev)
+        maxDev = dev;
     level = 0;
-    while (ras->deviationLimit < maxDev) {
-        level = level + 1;
-        maxDev = maxDev >> 2;
+    while (sc->maxError < maxDev) {
+        level++;
+        maxDev >>= 2;
     }
     fp = frame;
     for (;;) {
-        while (0 < level) {
-            iVar6 = x1 + x2 + 1 >> 1;
-            iVar5 = x0 + 1 + x3 >> 1;
-            iVar3 = x0 + (x1 + x2) * 3 + 4 + x3 >> 3;
-            fp[0] = iVar3;
-            level = level - 1;
-            iVar4 = y0 + (y1 + y2) * 3 + 4 + y3 >> 3;
-            fp[1] = iVar4;
-            fp[2] = iVar5 + 1 + iVar6 >> 1;
-            iVar9 = y2 + 1 + y3 >> 1;
-            iVar7 = y1 + y2 + 1 >> 1;
-            fp[3] = iVar9 + 1 + iVar7 >> 1;
-            fp[4] = iVar5;
-            fp[5] = iVar9;
+        while (level > 0) {
+            long centerMidX = (x1 + x2 + 1) >> 1;
+            long chordMidX = (x0 + 1 + x3) >> 1;
+            long splitX = (x0 + (x1 + x2) * 3 + 4 + x3) >> 3;
+            long splitY = (y0 + (y1 + y2) * 3 + 4 + y3) >> 3;
+            long rightMidY = (y2 + 1 + y3) >> 1;
+            long centerMidY = (y1 + y2 + 1) >> 1;
+            level--;
+            fp[0] = splitX;
+            fp[1] = splitY;
+            fp[2] = (chordMidX + 1 + centerMidX) >> 1;
+            fp[3] = (rightMidY + 1 + centerMidY) >> 1;
+            fp[4] = chordMidX;
+            fp[5] = rightMidY;
             fp[6] = x3;
             fp[7] = y3;
             fp[8] = level;
-            x1 = x0 + 1 + x1 >> 1;
-            y1 = y0 + 1 + y1 >> 1;
-            x2 = iVar6 + 1 + x1 >> 1;
-            fp = fp + 9;
-            y2 = y1 + 1 + iVar7 >> 1;
-            x3 = iVar3;
-            y3 = iVar4;
+            fp += 9;
+            x1 = (x0 + 1 + x1) >> 1;
+            y1 = (y0 + 1 + y1) >> 1;
+            x2 = (centerMidX + 1 + x1) >> 1;
+            y2 = (y1 + 1 + centerMidY) >> 1;
+            x3 = splitX;
+            y3 = splitY;
         }
-        drawLine(ras->onCurve, ras, x0, y0, x3, y3);
-        if (fp <= frame) break;
+        drawLine(sc->onCurve, sc, x0, y0, x3, y3);
+        if (fp <= frame)
+            break;
         level = fp[-1];
         y3 = fp[-2];
         y2 = fp[-4];
@@ -629,163 +532,142 @@ void draw3rdDegreeBezierInner(Ras* ras, int maxDev, int x0, int y0, int x1, int 
         x1 = fp[-7];
         x2 = fp[-5];
         y0 = fp[-8];
-        fp = fp - 9;
+        fp -= 9;
         x0 = fp[0];
         x3 = fp[6];
     }
 }
 
 // @ 0x008c8600
-void FUN_008c8600(Ras* ras, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9)
+void draw3rdDegreeBezierOuter(tsiScanConv* sc,
+                              long x0, long y0, long x1, long y1,
+                              long x2, long y2, long x3, long y3)
 {
-    int maxDev;
-    int dev1;
-    int dev3;
-    int d1;
-    int d2;
-    int iVar1;
-    int iVar2;
-    int iVar3;
+    long devX = (((x1 - x0) - x3 + x2) * 3 + 4) >> 3;
+    if (devX < 0)
+        devX = -devX;
+    long devY = (((y1 - y0) - y3 + y2) * 3 + 4) >> 3;
+    if (devY < 0)
+        devY = -devY;
+    long maxDev = ((devX < devY ? devY : devX) + 2) >> 2;
 
-    d1 = (param_4 - param_2 - param_8 + param_6) * 3 + 4 >> 3;
-    if (d1 < 0) d1 = -d1;
-    d2 = (param_5 - param_3 - param_9 + param_7) * 3 + 4 >> 3;
-    if (d2 < 0) d2 = -d2;
-    maxDev = ((d1 < d2 ? d2 : d1) + 2) >> 2;
+    long splitX = (x0 + (x1 + x2) * 3 + 4 + x3) >> 3;
+    long splitY = (y0 + (y1 + y2) * 3 + 4 + y3) >> 3;
 
-    dev1 = (param_2 + (param_4 + param_6) * 3 + 4 + param_8) >> 3;
-    dev3 = (param_3 + (param_5 + param_7) * 3 + 4 + param_9) >> 3;
+    long leftMidY = (y0 + 1 + y1) >> 1;
+    long centerMidY = (y1 + y2 + 1) >> 1;
+    long leftCtrlXSum = ((x1 + x2 + 1) >> 1) + ((x0 + x1 + 1) >> 1) + 1;
 
-    iVar1 = (param_3 + 1 + param_5) >> 1;
-    iVar3 = (param_5 + param_7 + 1) >> 1;
-    iVar2 = ((param_4 + param_6 + 1) >> 1) + ((param_2 + param_4 + 1) >> 1) + 1;
+    draw3rdDegreeBezierInner(sc, maxDev,
+                             x0, y0,
+                             (x0 + 1 + x1) >> 1, leftMidY,
+                             leftCtrlXSum >> 1,
+                             (leftMidY + 1 + centerMidY) >> 1,
+                             splitX, splitY);
 
-    draw3rdDegreeBezierInner(ras, maxDev,
-                             param_2, param_3,
-                             (param_2 + 1 + param_4) >> 1, iVar1,
-                             iVar2 >> 1,
-                             (iVar1 + 1 + iVar3) >> 1,
-                             dev1, dev3);
-
-    iVar1 = (param_7 + 1 + param_9) >> 1;
-    draw3rdDegreeBezierInner(ras, maxDev,
-                             dev1, dev3,
-                             ((param_4 + ((param_6 + param_8 + 1) >> 1)) + 1) >> 1,
-                             iVar1 + 1 + iVar3 >> 1,
-                             (param_6 + param_8 + 1) >> 1,
-                             (param_7 + param_9 + 1) >> 1,
-                             param_8, param_9);
+    long rightMidY = (y2 + 1 + y3) >> 1;
+    draw3rdDegreeBezierInner(sc, maxDev,
+                             splitX, splitY,
+                             (x1 + ((x2 + x3 + 1) >> 1) + 1) >> 1,
+                             (rightMidY + 1 + centerMidY) >> 1,
+                             (x2 + x3 + 1) >> 1,
+                             (y2 + y3 + 1) >> 1,
+                             x3, y3);
 }
 
 // @ 0x008c8720
-void Make3rdDegreeEdgeList(Ras* ras)
+void Make3rdDegreeEdgeList(tsiScanConv* sc)
 {
-    int*  iVar2;
-    int*  iVar3;
-    char* iVar4;
-    int   iVar5;
-    int   iVar6;
-    int   iVar7;
-    int   iVar8;
-    int   iVar9;
-    int   iVar10;
-    int   iVar11;
-    int   iVar12;
-    int   iVar13;
-    int   iVar14;
-    int   iVar15;
-    int   local_8;
-    char  cVar1;
+    long* xCoords = sc->x;
+    long* yCoords = sc->y;
+    char* onCurve = sc->onCurve;
+    int numContours = sc->numberOfContours;
 
-    iVar2 = ras->flagsA;
-    iVar3 = ras->flagsB;
-    iVar4 = ras->onCurve;
-    local_8 = 0;
-    if (0 < (int)ras->numPoints) {
-        do {
-            iVar13 = (int)ras->xCoords[local_8];
-            iVar11 = (int)ras->yCoords[local_8];
-            iVar15 = (iVar11 - iVar13) + 1;
-            cVar1 = *(char*)(iVar13 + iVar4);
-            iVar10 = iVar13;
-            iVar7 = iVar11;
-            while (iVar14 = iVar10, cVar1 == '\0') {
-                iVar10 = iVar14 + 1;
-                iVar7 = iVar14;
-                cVar1 = *(char*)(iVar14 + 1 + iVar4);
+    for (int contour = 0; contour < numContours; contour++) {
+        int startPt = sc->startPoint[contour];
+        int endPt = sc->endPoint[contour];
+        int remaining = (endPt - startPt) + 1;
+        int curPt = startPt;
+        int prevPt = endPt;
+
+        while (onCurve[curPt] == '\0') {
+            prevPt = curPt;
+            curPt++;
+        }
+
+        long curX = xCoords[curPt];
+        long curY = yCoords[curPt];
+
+        if ((curX & 0x3f) == 0x20) {
+            long prevX = xCoords[prevPt];
+            sc->prevX0 = prevX;
+            bool nudgeX = (onCurve[prevPt] == '\0');
+            if (!nudgeX && prevX == curX) {
+                if (prevPt != startPt && onCurve[prevPt - 1] != '\0') {
+                    sc->prevX0 = xCoords[prevPt - 1];
+                }
+                nudgeX = (sc->prevX0 == curX);
             }
-            iVar10 = *(int*)(iVar2 + iVar14 * 4);
-            iVar5 = *(int*)(iVar3 + iVar14 * 4);
-            if (((uchar)iVar10 & 0x3f) == 0x20) {
-                iVar6 = *(int*)(iVar2 + iVar7 * 4);
-                ras->lastX = iVar6;
-                if (*(char*)(iVar7 + iVar4) == '\0') {
-LAB_008c87ec:
-                    iVar10 = iVar10 + -1;
-                    *(int*)(iVar2 + iVar14 * 4) = iVar10;
-                }
-                else if (iVar6 == iVar10) {
-                    if ((iVar7 != iVar13) && (*(char*)(iVar7 + -1 + iVar4) != '\0')) {
-                        ras->lastX = *(int*)(iVar2 + -4 + iVar7 * 4);
-                    }
-                    if (ras->lastX == iVar10) goto LAB_008c87ec;
-                }
+            if (nudgeX) {
+                curX--;
+                xCoords[curPt] = curX;
             }
-            if (((uchar)iVar5 & 0x3f) == 0x20) {
-                iVar6 = *(int*)(iVar3 + iVar7 * 4);
-                ras->lastY = iVar6;
-                if (*(char*)(iVar7 + iVar4) == '\0') {
-LAB_008c8839:
-                    *(int*)(iVar3 + iVar14 * 4) = iVar5 + -1;
-                    iVar5 = iVar5 + -1;
+        }
+
+        if ((curY & 0x3f) == 0x20) {
+            long prevY = yCoords[prevPt];
+            sc->prevY0 = prevY;
+            bool nudgeY = (onCurve[prevPt] == '\0');
+            if (!nudgeY && prevY == curY) {
+                if (prevPt != startPt && onCurve[prevPt - 1] != '\0') {
+                    sc->prevY0 = yCoords[prevPt - 1];
                 }
-                else if (iVar6 == iVar5) {
-                    if ((iVar7 != iVar13) && (*(char*)(iVar7 + -1 + iVar4) != '\0')) {
-                        ras->lastY = *(int*)(iVar3 + -4 + iVar7 * 4);
-                    }
-                    if (ras->lastY == iVar5) goto LAB_008c8839;
-                }
+                nudgeY = (sc->prevY0 == curY);
             }
-            while (0 < iVar15) {
-                iVar14 = iVar14 + 1;
-                if (iVar11 < iVar14) {
-                    iVar14 = iVar13;
-                }
-                iVar7 = *(int*)(iVar2 + iVar14 * 4);
-                iVar6 = *(int*)(iVar3 + iVar14 * 4);
-                if (*(char*)(iVar14 + iVar4) == '\0') {
-                    iVar12 = iVar14 + 1;
-                    if (iVar11 < iVar14 + 1) {
-                        iVar12 = iVar13;
-                    }
-                    iVar14 = iVar12 + 1;
-                    if (iVar11 < iVar12 + 1) {
-                        iVar14 = iVar13;
-                    }
-                    iVar8 = *(int*)(iVar3 + iVar14 * 4);
-                    iVar9 = *(int*)(iVar2 + iVar14 * 4);
-                    FUN_008c8600(ras, iVar10, iVar5, iVar7, iVar6,
-                                 *(int*)(iVar2 + iVar12 * 4),
-                                 *(int*)(iVar3 + iVar12 * 4), iVar9, iVar8);
-                    iVar15 = iVar15 + -3;
-                    iVar10 = iVar9;
-                    iVar5 = iVar8;
-                }
-                else {
-                    drawLine(iVar4, ras, iVar10, iVar5, iVar7, iVar6);
-                    iVar15 = iVar15 + -1;
-                    iVar10 = iVar7;
-                    iVar5 = iVar6;
-                }
+            if (nudgeY) {
+                curY--;
+                yCoords[curPt] = curY;
             }
-            local_8 = local_8 + 1;
-        } while (local_8 < (int)ras->numPoints);
+        }
+
+        while (remaining > 0) {
+            curPt++;
+            if (curPt > endPt) {
+                curPt = startPt;
+            }
+            long nextX = xCoords[curPt];
+            long nextY = yCoords[curPt];
+            if (onCurve[curPt] == '\0') {
+                int ctrl2Pt = curPt + 1;
+                if (ctrl2Pt > endPt) {
+                    ctrl2Pt = startPt;
+                }
+                curPt = ctrl2Pt + 1;
+                if (curPt > endPt) {
+                    curPt = startPt;
+                }
+                long endBezierX = xCoords[curPt];
+                long endBezierY = yCoords[curPt];
+                draw3rdDegreeBezierOuter(sc, curX, curY, nextX, nextY,
+                                         xCoords[ctrl2Pt], yCoords[ctrl2Pt],
+                                         endBezierX, endBezierY);
+                remaining -= 3;
+                curX = endBezierX;
+                curY = endBezierY;
+            } else {
+                drawLine(onCurve, sc, curX, curY, nextX, nextY);
+                remaining--;
+                curX = nextX;
+                curY = nextY;
+            }
+        }
     }
 }
 
 // @ 0x008c9000
 void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMemoryPtr funcptr, void* theCache, int bitRange255, uint8* remapBits, int emboldenDir)
 {
+    (void)xWeightIsOne;
     unsigned char greyScaleLevel = t->greyScaleLevel;
     long xmin, xmax, ymin, ymax;
     long left, right, top, bottom, width, height, rowBytes, N;
@@ -828,20 +710,14 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
     N = rowBytes * height;
     baseAddr = 0;
     if (funcptr != 0)
-        baseAddr = (uint8*)funcptr(theCache, N);
+        baseAddr = funcptr(theCache, N);
     if (funcptr == 0 || baseAddr == 0) {
-        baseAddr = (uint8*)tsi_FastAllocN(t->mem, N, T2K_SCAN_BITMAP);
+        baseAddr = tsi_FastAllocN(t->mem, N, T2K_SCAN_BITMAP);
         t->internal_baseAddr = 1;
     }
     t->baseAddr = baseAddr;
-    {
-        long i, n4 = N >> 2;
-        long* lp = (long*)baseAddr;
-        for (i = 0; i < n4; i++)
-            lp[i] = 0;
-        for (i <<= 2; i < N; i++)
-            baseAddr[i] = 0;
-    }
+    for (long i = 0; i < N; i++)
+        baseAddr[i] = 0;
 
     if (t->minYIndex <= t->maxYIndex && t->maxYIndex >= bottom)
         t->maxYIndex = bottom - 1;
@@ -874,13 +750,8 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
                     rowPtr[ix1] += (uint8)(((x2 & 63) - (x1 & 63)) * 2);
                 } else {
                     rowPtr[ix1] += (uint8)((63 - (x1 & 63)) * 2);
-                    ix1++;
-                    if (ix1 < ix2 && ((long)(rowPtr + ix1) & 1)) {
+                    for (ix1++; ix1 < ix2; ix1++)
                         rowPtr[ix1] = 126;
-                        ix1++;
-                    }
-                    for (; ix1 < ix2; ix1 += 2)
-                        *(unsigned short*)(rowPtr + ix1) = 0x7e7e;
                     rowPtr[ix2] = (uint8)((x2 & 63) * 2);
                 }
                 p = q->next;
@@ -980,13 +851,8 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
                         rowPtr[b1] |= mask & (uint8)(0xff80 >> (ix2 & 7));
                     } else {
                         rowPtr[b1] |= mask;
-                        b1++;
-                        if (b1 < b2 && ((long)(rowPtr + b1) & 1)) {
+                        for (b1++; b1 < b2; b1++)
                             rowPtr[b1] = 0xff;
-                            b1++;
-                        }
-                        for (; b1 < b2; b1 += 2)
-                            *(unsigned short*)(rowPtr + b1) = 0xffff;
                         rowPtr[b2] = (uint8)(0xff80 >> (ix2 & 7));
                     }
                 }
@@ -1033,21 +899,20 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
                         !(baseAddr[(i2 >> 3) + rowOff] & (0x80 >> (i2 & 7)))) {
                         long xa = c1 >> 1;
                         long xb = q->coordinate25Dot6_flag1 >> 1;
-                        if (!t->includeStubs &&
-                            IsStub(y, bottom, t->yEdgeHead, t->xEdgeHead, (xa - 32) >> 6, (xb + 32) >> 6, top))
-                            goto nextX;
-                        if (t->smartDropout) {
-                            if (xa > xmid)
-                                xa = (xa + xb - 2) >> 1;
-                            else
-                                xa = (xa + xb + 1) >> 1;
+                        if (t->includeStubs ||
+                            !IsStub(y, bottom, t->yEdgeHead, t->xEdgeHead, (xa - 32) >> 6, (xb + 32) >> 6, top)) {
+                            if (t->smartDropout) {
+                                if (xa > xmid)
+                                    xa = (xa + xb - 2) >> 1;
+                                else
+                                    xa = (xa + xb + 1) >> 1;
+                            }
+                            xa = (xa >> 6) - left;
+                            baseAddr[(xa >> 3) + rowOff] |= (uint8)(0x80 >> (xa & 7));
+                            weDidDropouts = 1;
                         }
-                        xa = (xa >> 6) - left;
-                        baseAddr[(xa >> 3) + rowOff] |= (uint8)(0x80 >> (xa & 7));
-                        weDidDropouts = 1;
                     }
                 }
-            nextX:
                 p = q->next;
                 if (p == 0)
                     break;
@@ -1092,20 +957,19 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
                         !(baseAddr[(height - i2 + top - 1) * rowBytes + (col >> 3)] & bit)) {
                         long yb = q->coordinate25Dot6_flag1 >> 1;
                         long ya = c1 >> 1;
-                        if (!t->includeStubs &&
-                            IsStub(x, right, t->xEdgeHead, t->yEdgeHead, (ya - 32) >> 6, (yb + 32) >> 6, left))
-                            goto nextY;
-                        if (t->smartDropout) {
-                            if (ya > ymid)
-                                ya = (ya + yb - 2) >> 1;
-                            else
-                                ya = (ya + yb + 1) >> 1;
+                        if (t->includeStubs ||
+                            !IsStub(x, right, t->xEdgeHead, t->yEdgeHead, (ya - 32) >> 6, (yb + 32) >> 6, left)) {
+                            if (t->smartDropout) {
+                                if (ya > ymid)
+                                    ya = (ya + yb - 2) >> 1;
+                                else
+                                    ya = (ya + yb + 1) >> 1;
+                            }
+                            baseAddr[(height - (ya >> 6) + top - 1) * rowBytes + (col >> 3)] |= bit;
+                            weDidDropouts = 1;
                         }
-                        baseAddr[(height - (ya >> 6) + top - 1) * rowBytes + (col >> 3)] |= bit;
-                        weDidDropouts = 1;
                     }
                 }
-            nextY:
                 p = q->next;
                 if (p == 0)
                     break;
@@ -1124,8 +988,8 @@ void tsi_DeleteScanConv(tsiScanConv* t)
     if (t == 0)
         return;
     if (t->baseAddr != 0) {
-        if ((void*)t->baseAddr == t->mem->cachedBitmap)
-            t->mem->bitmapKept = 1;
+        if (t->baseAddr == t->mem->fast_base[T2K_SCAN_BITMAP])
+            t->mem->fast_free[T2K_SCAN_BITMAP] = 1;
         else
             tsi_DeAllocMem(t->mem, t->baseAddr);
     }
@@ -1135,8 +999,8 @@ void tsi_DeleteScanConv(tsiScanConv* t)
     if (t->yBase != t->yBaseBuffer)
         tsi_DeAllocMem(t->mem, t->yBase);
     tsiMemObject* mem = t->mem;
-    if (t == mem->currentScanConv)
-        mem->scanConvKept = 1;
+    if (t == mem->fast_base[T2K_FB_SC])
+        mem->fast_free[T2K_FB_SC] = 1;
     else
         tsi_DeAllocMem(mem, t);
 }

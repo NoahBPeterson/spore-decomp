@@ -1,30 +1,30 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/Window.cpp  ?FUN_00925e60@HashHolder@Trace@EA@@QAEXXZ  00925e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?GetAt34@Window@@QAEHXZ  0095f9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?AllDescendants@Window@@QAE_ND@Z  0095fbb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?AllocPair@@YGPAXPAX@Z  00960550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?GetIdAddr@Win@@QAEXPAPAX@Z  00961270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?NotifyTree@Win@@QAEXXZ  00961450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?DestroyProcAndRecompute@Iface4@@QAEXH@Z  00961a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?SerUpdateTrue@Win@@QAE_NH@Z  00961b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?FUN_00961d50@@YA_NPAUWin@@@Z  00961d50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?FUN_00961e20@@YA_NPAX0@Z  00961e20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?f@S962530@@QAEXHH@Z  00962530  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?ChildBegin@Win@@QAE?AVWindowIterator@UTFWin@EA@@XZ  00961260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?ClearChildren@Window_s0095_ff20@@QAEXXZ  00960280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?RecomputeFlags@Win@@QAEXXZ  009613e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?FindChild@Window@@QAEXXZ  0095fc50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?Shutdown@Window@UTFWin@EA@@UAE_NXZ  00961e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?Destroy@WinProcPool@@QAEXXZ  00925e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?GetParent@WindowLayout@@UAEPAUIRetailWindow@@XZ  0095f9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?AllAncestorsFocusable@WindowLayout@@QAE_ND@Z  0095fbb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?AllocUserDataNode@@YGPAUUserDataNode@@PAUUserDataEntry@@@Z  00960550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?ChildEnd@WindowLayout@@UAEXPAPAUintrusive_list_node@eastl@@@Z  00961270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?InvalidateRecursive@WindowLayout@@QAEXXZ  00961450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?RemoveProc@WindowLayout@@UAEXPAVIWinProc@UTFWin@EA@@@Z  00961a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?SerRead@WindowLayout@@QAE_NH@Z  00961b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?WindowSerUpdateWrapper@@YA_NPAUWindowLayout@@@Z  00961d50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?WinProcListMarshallerRead@@YA_NPAUSerItem@UTFWin@EA@@PBU123@@Z  00961e20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?SetUserData@WindowLayout@@UAEXIPAVIUnknown32@COM@EA@@@Z  00962530  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?ChildBegin@WindowLayout@@UAE?AVWindowIterator@UTFWin@EA@@XZ  00961260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?ChildDeleteAll@WindowLayout@@UAEXXZ  00960280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?CheckWinProcsForTick@WindowLayout@@QAEXXZ  009613e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?RemoveChildFocus@WindowLayout@@QAEXXZ  0095fc50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?Shutdown@WindowLayout@@UAE_NXZ  00961e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?AsInterface@Window@UTFWin@EA@@UAEPAXW4InterfaceId@COM@3@@Z  0095f960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?Release@Window@@QAEHXZ  0095f9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?SetA8@Window@@QAEXH@Z  0095fd60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?Test30Slot48@Window@@QAEHH@Z  0095fb20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?Test30Slot54@Window@@QAEHH@Z  0095fb60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?IsChild@Window@UTFWin@EA@@UAE_NPAVIWindow@23@@Z  0095fad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?RemoveAllProcs@Window@UTFWin@EA@@QAEXXZ  00961ae0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?FUN_009616f0@@YA_NPAIPAXPAD1@Z  009616f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?Find60@Win@@QAEPAXPAX@Z  009613a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?f@S962580@@QAEXHH@Z  00962580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?f@S9625b0@@QAEHHHH@Z  009625b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?Dispatch14@Window_s0095_ff20@@QAE_NPAX@Z  009602c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?Set1E4@Window_s0095_ff20@@QAEXPAX@Z  00960050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?Release@WindowLayout@@UAEHXZ  0095f9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?SetState@WindowLayout@@UAEXH@Z  0095fd60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?HasFocus@WindowLayout@@UAEHH@Z  0095fb20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?HasCapture@WindowLayout@@UAEHH@Z  0095fb60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?IsChild@WindowLayout@@UAE_NPAUIRetailWindow@@@Z  0095fad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?RemoveAllProcs@WindowLayout@@QAEXXZ  00961ae0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?Write@WinProcListMarshaller@UTFWin@EA@@SA_NAAUSerItem@23@ABU423@ABUSerPropertyInfo@23@AAVISerializer@23@@Z  009616f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?NextProc@WindowLayout@@UAEPAVIWinProc@UTFWin@EA@@PAV234@@Z  009613a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?GetChild@WindowLayout@@UAEPAUIRetailWindow@@I_N@Z  00962580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?GetChildAs@WindowLayout@@UAEPAXIW4InterfaceId@COM@EA@@_N@Z  009625b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?Resend@WindowLayout@@UAE_NABVMessage@UTFWin@EA@@@Z  009602c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?SetRenderer@WindowLayout@@UAEXPAVIRenderer@UTFWin@EA@@@Z  00960050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

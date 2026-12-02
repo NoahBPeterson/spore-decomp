@@ -1,306 +1,310 @@
-// src/game/UTFSpore_Win32/CSSParser.cpp -- migrated from slice(s) s008f85e0, s008f43f0, s008f2660, s008f16c0, s008f9220, s008f7690, s008f55f0, s008f3530 by tools/migrate/rewrite.py
-// Object file: UTFSpore_Win32/CSSParser.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
-
-// addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_008f2810();
-extern "C" char g_1439a48[];
+// src/game/UTFSpore_Win32/CSSParser.cpp -- EA::XHTML::Style::CSSParser, StyleState setters, and property helpers.
+// Object file: UTFSpore_Win32/CSSParser.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-extern "C" size_t __cdecl wcslen(const wchar_t*);
-#pragma intrinsic(wcslen)
 #include <intrin.h>
-
-// unnamed retail callees and globals (address in the comment)
-extern "C" char    gTokStart[];         // 0x01667b04
-extern "C" int     gTokFlag;            // 0x01667b08
-extern "C" char    gIdentPred[];        // 0x01439ac4
-extern "C" char Fn8f2e10(void* key, void* elem);   // 0x008f2e10
-extern "C" char Fn8f2e90(void* elem, void* key);   // 0x008f2e90
-extern "C" char Fn8f34d0(void* pred);              // 0x008f34d0
-extern "C" char Fn8f3480(void* pred);              // 0x008f3480
-__declspec(dllimport) int __cdecl iswctype(unsigned int ch, unsigned int kind);
+#include <math.h>
 #include <stddef.h>
+#include "eastl/allocator.h"
+#include "eastl/string.h"
+#include "eastl/hash_map.h"
 #include "EA/Allocator/StackAllocator.h"
+#include "EA/Text/FontStyle.h"
+#include "EA/Text/TextStyle.h"
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
-#include <math.h>
 
-// ---- items of slice s008f3530 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned short wchar16;
-extern "C" wchar16 gEmptyStr[1];        // 0x01667bac
-extern "C" wchar16 gEmptyStrEnd;        // 0x01667bae
-extern "C" char    gTokStart[];         // 0x01667b04
-extern "C" int     gTokFlag;            // 0x01667b08
-extern "C" char    gIdentPred[];        // 0x01439ac4
-extern "C" char Fn8f2e10(void* key, void* elem);   // 0x008f2e10
-extern "C" char Fn8f2e90(void* elem, void* key);   // 0x008f2e90
-extern "C" char Fn8f34d0(void* pred);              // 0x008f34d0
-extern "C" char Fn8f3480(void* pred);              // 0x008f3480
-__declspec(dllimport) int __cdecl iswctype(unsigned int ch, unsigned int kind);
-struct WStr2 { void push_back(wchar16 c); };       // 0x004f6510 (eastl wstring)
-struct CharStream {
-    wchar16* scanPos;   // +0
-    wchar16* scanEnd;   // +4
-    wchar16* lineBegin; // +8
-    int      lineCount; // +0xc
+extern "C" {
+size_t __cdecl wcslen(const wchar_t*);
+#pragma intrinsic(wcslen)
+int    __cdecl wcscmp(const wchar_t*, const wchar_t*);
+void*  __cdecl memcpy(void* dst, const void* src, unsigned int n);            // 0x011e0744
+__declspec(dllimport) int    __cdecl iswctype(unsigned int ch, unsigned int kind);
+__declspec(dllimport) int    __cdecl tolower(int);
+__declspec(dllimport) double __cdecl wcstod(const wchar_t* s, wchar_t** end);
 
-    void* Fn8f38b0(wchar16* s);  // ctor from string
-    int   Fn8f35d0();  // skip to ';' or '}'
-    void  Fn8f36c0();            // consume one EOL
-    char  Fn8f3830();            // skip whitespace
-    int   Fn8f3640(void* pred);  // skip until pred matches
-    int   Fn8f3710(void* pred);  // skip until pred matches
-    char  Fn8f39e0(int c);       // match a single wchar
-    char  Fn8f3a10(int);         // match a digit
-    void  Fn8f3a40(int);         // match digits while in range
-    int   Fn8f3d20(int c);       // match a string up to terminator c
-    __declspec(noinline) char Fn8f3a80();            // MatchEscape (stub)
-};
-struct CSSParser {
-    void* Fn8f3900(int p1, wchar16* begin, wchar16* end);
-    void* Fn8f3970(int p1, wchar16* begin, int count);
-    __declspec(noinline) char Fn8f4290();
-    void  Fn8f42d0();
-    void  Fn8f4320();
-    char  Fn8f4360(int tok);
-    char  Fn8f43a0(wchar16* str);
-    __declspec(noinline) void Fn8f3d90();            // Advance (stub)
-};
-// ---- items of slice s008f3530 end
+void StyleState_SetBackgroundImage();                                         // 0x008f2810
+extern char    gAttrDashVtable[];                                             // 0x01439a48
+extern char    gPropFunc0Vtable[];                                            // 0x01439a54
+extern char    gPropFuncURLVtable[];                                          // 0x01439a60
+extern char    gFontFamilyVtable[];                                           // 0x01439a6c
+extern wchar_t gEmptyStr[1];                                                  // 0x01667bac
+extern wchar_t gEmptyStrEnd;                                                  // 0x01667bae
+extern char    gTokStart[];                                                   // 0x01667b04
+extern int     gTokFlag;                                                      // 0x01667b08
+extern char    gIdentPred[];                                                  // 0x01439ac4
+extern const char gPropertyTable[];                                           // 0x0154d020
+extern const unsigned char gUnitsTable[];                                     // 0x0154d2e0
+extern const char gPseudoTable[];                                             // 0x0154d7a8
+extern char    gPropVtable[];
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" wchar16 gEmptyStr[1];        // 0x01667bac
-extern "C" wchar16 gEmptyStrEnd;        // 0x01667bae
+void __cdecl OpaqueAdvance(void*);                                            // 0x008f3d90
+}
 
-// ---- items of slice s008f55f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Allocator {
-class StackAllocator_s008f_55f0 {  // size 0x24
-public:
-    bool AllocateNewBlock(unsigned int nSize);  // 0x00928ba0
-    unsigned int mnDefaultBlockSize;            // +0x0
-    void* mpCurrentBlock;                       // +0x4
-    char* mpCurrentBlockEnd;                    // +0x8
-    char* mpCurrentObjectBegin;                 // +0xc
-    char* mpCurrentObjectEnd;                   // +0x10
-};  // namespace Allocator
-}
-}
-inline void* operator new(unsigned int nSize, EA::Allocator::StackAllocator_s008f_55f0* a) {  // 0x008e2540
-    nSize = (nSize + 7) & ~7u;
-    if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin - nSize) < 0) {
-        if (!a->AllocateNewBlock(nSize))
-            return 0;
+
+// Thin subclass exposing retail StackAllocator::AllocateNewBlock returning bool (0x00928ba0;
+// dev header EA/Allocator/StackAllocator.h declares it returning void at 0x0082b0d0).
+class cStackAllocator : public StackAllocator {
+ public:
+    bool AllocateNewBlockBool(unsigned int nSize);                            // 0x00928ba0
+
+    void* AllocateBytes(unsigned int size)
+    {
+        if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(size) < 0) {
+            if (!AllocateNewBlockBool(size))
+                return 0;
+        }
+        char* p = mpCurrentObjectBegin;
+        mpCurrentObjectBegin = p + size;
+        mpCurrentObjectEnd = p + size;
+        return p;
     }
-    char* p = a->mpCurrentObjectBegin;
-    a->mpCurrentObjectBegin = p + nSize;
-    a->mpCurrentObjectEnd = a->mpCurrentObjectBegin;
-    return p;
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-using EA::Allocator::StackAllocator_s008f_55f0;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-enum CSSToken {  // only the tokens used here
-    TokenIdent = 3, TokenColon = 9, TokenCloseBracket = 0x10, TokenEquals = 0x11, TokenDot = 0x12,
-    TokenOpenBracket = 0xf, TokenStar = 0x16, TokenString = 5, TokenIncludes = 0x19, TokenDashMatch = 0x1a,
-    TokenPound = 6
 };
+
+}  // namespace Allocator
+}  // namespace EA
+
+inline void* operator new(unsigned int nSize, EA::Allocator::cStackAllocator* a)
+{
+    nSize = (nSize + 7) & ~7u;
+    return a->AllocateBytes(nSize);
 }
-}
-}
+
 namespace EA {
 namespace XHTML {
 namespace Style {
-struct String {  // eastl::basic_string<wchar_t, eastl::allocator>, size 0x10
-    wchar_t* mpBegin;     // +0x0
-    wchar_t* mpEnd;       // +0x4
-    wchar_t* mpCapacity;  // +0x8
-    void* mpAllocName;    // +0xc
-    void push_back(wchar_t c);  // 0x004f6510
-    void swap(String& x) {
+
+using EA::Allocator::cStackAllocator;
+
+enum CSSToken {
+    TokenWS = 2,
+    TokenIdent = 3,
+    TokenNumber = 4,
+    TokenString = 5,
+    TokenPound = 6,
+    TokenAt = 7,
+    TokenColon = 9,
+    TokenSemicolon = 10,
+    TokenOpenParen = 0xb,
+    TokenOpenBracket = 0xf,
+    TokenCloseBracket = 0x10,
+    TokenEquals = 0x11,
+    TokenDot = 0x12,
+    TokenComma = 0x13,
+    TokenStar = 0x16,
+    TokenPercent = 0x18,
+    TokenIncludes = 0x19,
+    TokenDashMatch = 0x1a
+};
+
+enum Units {
+    Unit_Number = 0,
+    Unit_Pixels = 1,
+    Unit_Points = 2,
+    Unit_Picas = 3,
+    Unit_Millimeters = 4,
+    Unit_Centimeters = 5,
+    Unit_Inches = 6,
+    Unit_Ems = 7,
+    Unit_Exs = 8,
+    Unit_Percentage = 9,
+    Unit_Auto = 10,
+    Unit_Inherit = 11,
+    Unit_BorderSize = 12,
+    Unit_Unset = 13
+};
+
+struct Length {
+    Length() {}
+    Length(float value, Units units) : mValue(value), mUnits(units) {}
+    float mValue;      // +0x0
+    Units mUnits;      // +0x4
+};
+
+struct Edge {
+    Length mMargin;             // +0x00
+    Length mPadding;            // +0x08
+    Length mBorder;             // +0x10
+    int mBorderStyle;           // +0x18
+    unsigned int mBorderColor;  // +0x1c
+};
+
+struct SymbolEntry {
+    const wchar_t* mpName;      // +0x00
+    union {
+        int mInt;
+        float mFloat;
+    };                          // +0x04
+};
+
+static inline void SwapPtr(wchar_t*& a, wchar_t*& b)
+{
+    wchar_t* t = a;
+    a = b;
+    b = t;
+}
+
+struct cWideString : public eastl::basic_string<wchar_t, eastl::allocator> {
+    void push_back(wchar_t c);                                                // 0x004f6510
+    void trim();                                                              // 0x0057eda0
+
+    void swap(cWideString& x)
+    {
+        SwapPtr(mpBegin, x.mpBegin);
+        SwapPtr(mpEnd, x.mpEnd);
+        SwapPtr(mpCapacity, x.mpCapacity);
+    }
+
+    void swapWithTemp(cWideString& x)
+    {
         wchar_t* t;
         t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;
         t = mpEnd; mpEnd = x.mpEnd; x.mpEnd = t;
         t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
     }
+
+    void Empty()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct Reader {  // CSSTokenReader, size 0x24
-    wchar_t* mScanPos;   // +0x0
-    wchar_t* mScanEnd;   // +0x4
-    int mLineBegin;      // +0x8
-    int mCurrentLine;    // +0xc
-    String mMatchText;   // +0x10
-    int mResult;         // +0x20
-    bool MatchEscape();  // 0x008f3a80
+
+struct IErrorListener {
+    virtual void Slot0();
+    virtual void OnError(void* code, const wchar_t* sourceURI, int line,
+                         unsigned int col, const wchar_t* lineText);
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
+
+extern uint32_t AppendWide(void* dst, const wchar_t* src, uint32_t maxChars);
+extern const uint8_t gEdgeMap[];
+
+bool WStrLess_KeyElem(const wchar_t* key, const SymbolEntry* elem);           // 0x008f2e10
+bool WStrLess_ElemKey(const SymbolEntry* elem, const wchar_t* key);           // 0x008f2e90
+const SymbolEntry* UpperBound(const SymbolEntry* begin, const SymbolEntry* end,
+                              const wchar_t* const* key);                     // 0x008f3530
+const SymbolEntry* LowerBound(const SymbolEntry* begin, const SymbolEntry* end,
+                              const wchar_t* const* key);                     // 0x008f3580
+__declspec(noinline) void EqualRange(const SymbolEntry** out, const SymbolEntry* first,
+                                     const SymbolEntry* last, const wchar_t* const* key); // 0x008f3790
+uint32_t MakeColor(uint8_t p1, uint8_t p2, uint8_t p3, uint8_t p4);           // 0x008f2ce0
+void __fastcall DestroyCSSParser(void* pThis);                                // 0x008e2ed0
+void __fastcall ClearStylesheet(Stylesheet* pSheet);                          // 0x008f9ed0
+void __fastcall InsertImportURL(Stylesheet* pSheet, int, const wchar_t** pos,
+                                const wchar_t** val);                         // 0x00899480
+
 struct Once {
     Once() {}
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-__forceinline void NameScanStatics() {
+
+__forceinline void NameScanStatics()
+{
     static Once s1;
     static Once s2;
     static Once s3;
 }
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Selector {  // base of every selector node, size 0x8
-public:
+
+class Selector {
+ public:
     Selector() : mpNext(0) {}
     virtual void Matches() {}
-    Selector* mpNext;  // +0x4
+    Selector* mpNext;           // +0x4
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class TypeSelector : public Selector {  // vtable 0x014399dc
-public:
+
+class TypeSelector : public Selector {
+ public:
     TypeSelector(const wchar_t* name) : mName(name) {}
     virtual void Matches() {}
-    const wchar_t* mName;  // +0x8
+    const wchar_t* mName;       // +0x8
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class IdSelector : public Selector {  // vtable 0x014399f4
-public:
+
+class IdSelector : public Selector {
+ public:
     IdSelector(const wchar_t* name) : mName(name) {}
     virtual void Matches() {}
-    const wchar_t* mName;  // +0x8
+    const wchar_t* mName;       // +0x8
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class PseudoSelector : public Selector {  // vtable 0x01439a00
-public:
+
+class PseudoSelector : public Selector {
+ public:
     PseudoSelector(int kind) : mKind(kind) {}
     virtual void Matches() {}
-    int mKind;  // +0x8
+    int mKind;                  // +0x8
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class AttrExistsSelector : public Selector {  // vtable 0x01439a24
-public:
+
+class AttrExistsSelector : public Selector {
+ public:
     AttrExistsSelector(const wchar_t* name) : mName(name) {}
     virtual void Matches() {}
-    const wchar_t* mName;  // +0x8
+    const wchar_t* mName;       // +0x8
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class ClassSelector : public Selector {  // vtable 0x014399e8, caches the length of the name
-public:
-    __forceinline ClassSelector(const wchar_t* name) : mName(name) {
+
+class ClassSelector : public Selector {
+ public:
+    __forceinline ClassSelector(const wchar_t* name) : mName(name)
+    {
         const wchar_t* p = name;
         if (p) {
             while (*p++) {}
-            mLength = (int)(p - (name + 1));
+            mLength = static_cast<int>(p - (name + 1));
         } else {
             mLength = -1;
         }
     }
     virtual void Matches() {}
-    const wchar_t* mName;  // +0x8
-    int mLength;           // +0xc
+    const wchar_t* mName;       // +0x8
+    int mLength;                // +0xc
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class AttrEqualsSelector : public Selector {  // vtable 0x01439a30
-public:
-    AttrEqualsSelector(const wchar_t* name, const wchar_t* value);  // 0x008f2420
+
+class AttrEqualsSelector : public Selector {
+ public:
+    AttrEqualsSelector(const wchar_t* name, const wchar_t* value);            // 0x008f2420
     virtual void Matches() {}
     const wchar_t* mName;
     const wchar_t* mValue;
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class AttrIncludesSelector : public Selector {  // vtable 0x01439a3c
-public:
-    AttrIncludesSelector(const wchar_t* name, const wchar_t* value);  // 0x008f2440
+
+class AttrIncludesSelector : public Selector {
+ public:
+    AttrIncludesSelector(const wchar_t* name, const wchar_t* value);          // 0x008f2440
     virtual void Matches() {}
     const wchar_t* mName;
     const wchar_t* mValue;
     int mValueLen;
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class AttrDashSelector : public Selector {  // vtable 0x01439a48
-public:
-    AttrDashSelector(const wchar_t* name, const wchar_t* value);  // 0x008f24a0
+
+class AttrDashSelector : public Selector {
+ public:
+    AttrDashSelector(const wchar_t* name, const wchar_t* value);              // 0x008f24a0
     virtual void Matches() {}
     const wchar_t* mName;
     const wchar_t* mValue;
     int mValueLen;
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class SelectorList { public:  // head/tail of a singly linked node list
-    Selector* mpFirst;  // +0x0
-    Selector* mpLast;   // +0x4
-    void Append(Selector* p);  // 0x008f24f0
-    void AppendInline(Selector* p) {
+
+struct AttrDashNode {
+    void* mpVtable;             // +0x00
+    Selector* mpNext;           // +0x04
+    const wchar_t* mName;       // +0x08
+    const wchar_t* mValue;      // +0x0c
+    int mLength;                // +0x10
+
+    AttrDashNode* InitDash(const wchar_t* name, const wchar_t* value);        // 0x008f24a0
+};
+
+class SelectorList {
+ public:
+    Selector* mpFirst;          // +0x0
+    Selector* mpLast;           // +0x4
+
+    void Append(Selector* p);                                                 // 0x008f24f0
+    void AppendInline(Selector* p)
+    {
         if (mpLast) {
             mpLast->mpNext = p;
             mpLast = p;
@@ -310,1329 +314,495 @@ class SelectorList { public:  // head/tail of a singly linked node list
         }
     }
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class CSSParser_s008f_55f0 {
-public:
-    bool ParseSimpleSelector(SelectorList* pList);  // 0x008f5960
 
-private:
-    void Advance();                                 // 0x008f3d90
-    wchar_t* TokenValue();                          // 0x008f2f80
-    bool SkipSpace();                               // 0x008f4290
-    bool MatchToken(int token);                     // 0x008f4360
-    void Error(unsigned int code);                  // 0x008f2f10
-    bool MatchSymbol(const void* pTable, int* pValue);  // 0x008f5200
-    void Consume() {
-        mTokenValue.swap(mReader.mMatchText);
-        Advance();  // 0x008f3d90 (EA::XHTML::Style::CSSParser::Advance)
-    }
+class StyleState {
+ public:
+    void SetFontFamilies(const wchar_t** names, int count);                   // 0x008f26b0
+    void SetFontWeight(float weight);                                         // 0x008f2740
+    void SetFontWeight(int weight);                                           // 0x008f2760
+    void SetFontSize(Length size);                                            // 0x008f2780
+    void SetStretch(float stretch);                                           // 0x008f27a0
+    void SetFontSmoothThresh(Length thresh);                                  // 0x008f27c0
+    void SetBackgroundColor(unsigned int color);                              // 0x008f27f0
+    void SetDecorationFlags(unsigned short set, unsigned short mask);         // 0x008f28c0
+    void SetVerticalAlign(Length align);                                      // 0x008f2910
+    void SetMargin(Length len, int edge);                                     // 0x008f29b0
+    void SetPadding(Length len, int edge);                                    // 0x008f2a20
+    void SetBorderWidth(Length len, int edge);                                // 0x008f2a90
+    void SetBorderColor(unsigned int color, int edge);                        // 0x008f2b00
+    void SetBorderStyle(int style, int edge);                                 // 0x008f2b40
+    void SetBorderSpacing(Length len);                                        // 0x008f2bc0
+    void SetHeight(Length len);                                               // 0x008f2c10
+    void SetBoxOffset(Length len, int index);                                 // 0x008f2c60
 
-    wchar_t* mpSourceURI;      // +0x00
-    Reader mReader;            // +0x04
-    int mToken;                // +0x28
-    int mTokenLine;            // +0x2c
-    unsigned int mTokenLineStart;  // +0x30
-    unsigned int mTokenPos;    // +0x34
-    String mTokenValue;        // +0x38
-    void* mpErrorListener;     // +0x48
-    StackAllocator_s008f_55f0* mAllocator;  // +0x4c
+    StyleState* mpBase;                         // +0x000
+    void* mpPage;                               // +0x004
+    bool mbFontChanged;                         // +0x008
+    EA::Text::TextStyle mTextStyle;             // +0x00c
+    Length mFontSize;                           // +0x284
+    unsigned int mFgColor;                      // +0x28c
+    Length mLineHeight;                         // +0x290
+    Length mFontSmoothThresh;                   // +0x298
+    wchar_t* mpBackgroundImage;                 // +0x2a0
+    int mBackgroundRepeat;                      // +0x2a4
+    int mBackgroundAttachment;                  // +0x2a8
+    Length mBackgroundPosX;                     // +0x2ac
+    Length mBackgroundPosY;                     // +0x2b4
+    unsigned int mBgColor;                      // +0x2bc
+    unsigned int mColorInherited;               // +0x2c0
+    Length mWordSpacing;                        // +0x2c4
+    Length mLetterSpacing;                      // +0x2cc
+    Length mVerticalAlign;                      // +0x2d4
+    int mVerticalAlignKW;                       // +0x2dc
+    int mTextTransform;                         // +0x2e0
+    Length mTextIndent;                         // +0x2e4
+    Edge mEdges[4];                             // +0x2ec
+    Length mBoxWidth;                           // +0x36c
+    Length mBoxHeight;                          // +0x374
+    int mFloat;                                 // +0x37c
+    int mClearFloat;                            // +0x380
+    int mPosition;                              // +0x384
+    Length mBoxOffset[4];                       // +0x388
+    int mDisplay;                               // +0x3a8
+    int mWhitespaceMode;                        // +0x3ac
+    int mListStyleType;                         // +0x3b0
+    wchar_t* mListStyleImage;                   // +0x3b4
+    int mListStylePosition;                     // +0x3b8
+    eastl::hash_map<const wchar_t*, int> mFonts;  // +0x3bc
+    eastl::hash_map<const wchar_t*, int> mColors; // +0x3dc
+    eastl::hash_map<const wchar_t*, int> mRules;  // +0x3fc
+    Length mBorderSpacingH;                     // +0x41c
+    Length mBorderSpacingV;                     // +0x424
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-extern const char gPseudoTable[];  // 0x0154d7a8
-}
-}
-}
-// ---- items of slice s008f55f0 end
 
-// ---- items of slice s008f7690 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Allocator {
-class StackAllocator_s008f_7690;  // namespace Allocator
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-using EA::Allocator::StackAllocator_s008f_7690;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-enum Units {
-    Unit_Number = 0, Unit_Pixels = 1, Unit_Points = 2, Unit_Picas = 3, Unit_Millimeters = 4,
-    Unit_Centimeters = 5, Unit_Inches = 6, Unit_Ems = 7, Unit_Exs = 8, Unit_Percentage = 9,
-    Unit_Auto = 10, Unit_Inherit = 11, Unit_BorderSize = 12, Unit_Unset = 13
+union PropertySetter {
+    void* mpRaw;
+    void (__thiscall* mpFnInt)(char*, int);
+    void (__thiscall* mpFnUint)(char*, unsigned int);
+    void (__thiscall* mpFnFloat)(char*, float);
+    void (__thiscall* mpFn2UShort)(char*, unsigned short, unsigned short);
+    void (__thiscall* mpFn2Uint)(char*, unsigned int, unsigned int);
+    void (__thiscall* mpFn3Uint)(char*, unsigned int, unsigned int, unsigned int);
+    void (__thiscall* mpFnFont)(char*, wchar_t**, int);
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct Length {  // size 0x8
-    Length(float value, Units units) : mValue(value), mUnits(units) {}
-    float mValue;  // +0x0
-    Units mUnits;  // +0x4
+
+class Property {
+ public:
+    void* mpVtable;             // +0x00
+    Property* mpNext;           // +0x04
+    PropertySetter mSetter;     // +0x08
+    int mAdj;                   // +0x0c
+    int mVBaseOff;              // +0x10
+    int mVDispOff;              // +0x14
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class StyleState;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Property {  // size 0x8
-public:
-    virtual void Apply(StyleState* pState) const;
-    Property* mpNext;  // +0x4
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class PropertyList {  // size 0x4
-public:
-    void Add(Property* p) {
+
+class PropertyList {
+ public:
+    PropertyList() : mpFirst(0) {}
+    void Add(Property* p)
+    {
         p->mpNext = mpFirst;
         mpFirst = p;
     }
-    Property* mpFirst;  // +0x0
+    Property* mpFirst;          // +0x00
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-template <class T>
-Property* CreatePropertyFunc(StackAllocator_s008f_7690* pAllocator, void (StyleState::*pSetter)(T), T arg);
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class StyleState {
-public:
-    void SetHeight(Length len);  // 0x008f2c10: writes mHeight (+0x374 value, +0x378 units)
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct MatchText {  // eastl::basic_string<wchar_t> (only the begin pointer is used here)
-    const wchar_t* mpBegin;  // +0x0
-    char mRest[0xc];         // +0x4
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class CSSParser_s008f_7690 {
-public:
-    bool ParseBoxHeight(PropertyList* pList);  // 0x008f7f20
 
-private:
-    void Advance();                     // 0x008f3d90
-    bool MatchLength(Length* pLength);  // 0x008f5560
+struct PropFunc_0 : public Property {
+};
 
-    wchar_t* mpSourceURI;      // +0x00
-    char mReaderStream[0x10];  // +0x04 CSSTokenReader: stream, mLineBegin, mCurrentLine
-    MatchText mMatchText;      // +0x14 CSSTokenReader::mMatchText
-    char mReaderResult[4];     // +0x24 CSSTokenReader::mResult
-    int mToken;                // +0x28 CSSToken
-    char mTokenRest[0x20];     // +0x2c
-    StackAllocator_s008f_7690* mAllocator;  // +0x4c
+struct PropFunc_Int : public Property {
+    int mValue;                 // +0x18
+    void ApplyVirtual(char* pTarget);                                         // 0x008f25b0
 };
-}
-}
-}
-// ---- items of slice s008f7690 end
 
-// ---- items of slice s008f9220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int wcscmp(const wchar_t*, const wchar_t*);
-namespace EA {
-namespace Allocator {
-class StackAllocator_s008f_9220 {  // size 0x24
-public:
-    StackAllocator_s008f_9220() {}
-    StackAllocator_s008f_9220(int, int, int, int, int);    // 0x00928cd0
-    ~StackAllocator_s008f_9220() { Reset(); }
-    bool AllocateNewBlock(unsigned int nSize);   // 0x00928ba0
-    void Init(int, int, int, int, int);          // 0x00928b00
-    void Reset();                                // 0x00928dc0
-    unsigned int mnDefaultBlockSize;  // +0x0
-    void* mpCurrentBlock;             // +0x4
-    char* mpCurrentBlockEnd;          // +0x8
-    char* mpCurrentObjectBegin;       // +0xc
-    char* mpCurrentObjectEnd;         // +0x10
-    char _padExtra[0x10];             // +0x14..0x23 (size 0x24)
-};  // namespace Allocator
-}
-}
-namespace EA {
-namespace XHTML {
-namespace DOM {
-class Node {  // non-polymorphic DOM node (layout only)
-public:
-    Node* Parent();                                    // 0xff0420
-    const wchar_t* GetAttrValue(const wchar_t* name);  // 0x8e45b0
-    char _pad0[0x14];
-    Node* mpParent;              // +0x14
-    char _pad1[0x18];            // +0x18..0x2f
-    int mField30;                // +0x30
-    const wchar_t* mpTagName;    // +0x34
-    const wchar_t* mpId;         // +0x38
-    char _pad2[4];               // +0x3c
-    void* mpField40;             // +0x40
-};  // namespace DOM
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-using EA::XHTML::DOM::Node;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Selector_s008f_9220 {
-public:
-    Selector_s008f_9220() : mpNext(0) {}
-    virtual ~Selector_s008f_9220();
-    virtual bool Match(Node* pNode, bool bDeep);
-    virtual void* Slot2() { return 0; }
-    void Append(Selector_s008f_9220* p);   // 0x008f9fa0
-    Selector_s008f_9220* mpNext;           // +0x4
+struct PropFunc_Uint : public Property {
+    uint32_t mValue;            // +0x18
+    void Apply(char* pTarget);                                                // 0x008f2d70
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class StylesheetBase {
-public:
-    StylesheetBase() : mField4(0) {}
-    virtual ~StylesheetBase() {}
-    int mField4;  // +0x4
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Stylesheet_s008f_9220 : public StylesheetBase {
-public:
-    Stylesheet_s008f_9220(void* p);
-    // @ 0x008f9e20 Stylesheet::~Stylesheet (deleting dtor inlined)
-    virtual ~Stylesheet_s008f_9220() {
-        mAllocator.Reset();
-        if (mVecBegin != 0 && mVecBegin != (void**)mField44)
-            operator delete(mVecBegin);
-    }
-    void AddRule(const wchar_t* pName, void* pDecl);  // 0x008f9cd0
-    void AddRule2(Selector_s008f_9220* pSel, void* pDecl);       // 0x008f9c20
-    void AppendNode(void* pNode);                     // 0x008f9bf0
-    void Clear();                                     // 0x008f9ed0
-    void InsertRuleAt(void** pos, void** val);  // 0x00899480
 
-    EA::Allocator::StackAllocator_s008f_9220 mAllocator;  // +0x8
-    void* mpFirst;      // +0x2c
-    void* mpLast;       // +0x30
-    void** mVecBegin;   // +0x34
-    void** mVecEnd;     // +0x38
-    void** mVecCap;     // +0x3c
-    void* mField40;     // +0x40
-    void* mField44;     // +0x44
-    void* mField48;     // +0x48
-    char mInline[0x20]; // +0x4c
-    void* mField6c;     // +0x6c
+struct PropFunc_Float : public Property {
+    float mValue;               // +0x18
+    void Apply(char* pTarget);                                                // 0x008f2d90
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct String_s008f_9220 {  // eastl::basic_string<wchar_t>
-    wchar_t* mpBegin;     // +0x0
-    wchar_t* mpEnd;       // +0x4
-    wchar_t* mpCapacity;  // +0x8
-    void* mpAllocName;    // +0xc
-    void swap(String_s008f_9220& x) {
-        wchar_t* t;
-        t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;
-        t = mpEnd; mpEnd = x.mpEnd; x.mpEnd = t;
-        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
-    }
-    void Empty() {
-        if (mpBegin != mpEnd) {
-            *mpBegin = L'\0';
-            mpEnd = mpBegin;
-        }
-    }
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct Reader_s008f_9220 {  // CSSTokenReader, size 0x24
-    wchar_t* mScanPos;    // +0x0
-    wchar_t* mScanEnd;    // +0x4
-    int mLineBegin;       // +0x8
-    int mCurrentLine;     // +0xc
-    String_s008f_9220 mMatchText;    // +0x10
-    int mResult;          // +0x20
-    void SetDefault(void* pStatic);        // 0x008f35d0
-    void SetConsume(const wchar_t* pEnd);  // 0x008f3640
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class CSSParser_s008f_9220 {
-public:
-    bool Parse(Stylesheet_s008f_9220* pSheet);  // 0x008f9220
 
-private:
-    void Advance();                                     // 0x008f3d90
-    bool SkipSpace();                                   // 0x008f4290
-    bool ParseImportURL();                              // 0x008f43f0
-    wchar_t* TokenValue();                              // 0x008f2f80
-    void Error(unsigned int code);                      // 0x008f2f10
-    void* ParseSelectorList(Stylesheet_s008f_9220* pSheet);        // 0x008f61f0
-    bool ParsePropertyCollection(void* pSelectorList);  // 0x008f8e00
+struct PropFunc_2UShort : public Property {
+    uint16_t mA;                // +0x18
+    uint16_t mB;                // +0x1a
+    void Apply(char* pTarget);                                                // 0x008f2db0
+};
 
-    wchar_t* mpSourceURI;          // +0x00
-    Reader_s008f_9220 mReader;                // +0x04
-    int mToken;                    // +0x28
-    int mTokenLine;                // +0x2c
-    unsigned int mTokenLineStart;  // +0x30
-    unsigned int mTokenPos;        // +0x34
-    String_s008f_9220 mTokenValue;            // +0x38
-    void* mpErrorListener;         // +0x48
-    EA::Allocator::StackAllocator_s008f_9220* mAllocator;  // +0x4c
+struct PropFunc_3Uint : public Property {
+    uint32_t mA;                // +0x18
+    uint32_t mB;                // +0x1c
+    uint32_t mC;                // +0x20
+    void Apply(char* pTarget);                                                // 0x008f2dd0
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-}
-}
-}
-// ---- items of slice s008f9220 end
 
-// ---- items of slice s008f16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class PropNodeX {
-public:
-    uint32_t mVtable;                      // +0x00
-    uint32_t mField04;                     // +0x04
-    uint32_t mField08;                     // +0x08
-    uint32_t mField0c;                     // +0x0c
-    int mLength;                           // +0x10
+struct PropFunc_2Uint : public Property {
+    uint32_t mA;                // +0x18
+    uint32_t mB;                // +0x1c
+    void Apply(char* pTarget);                                                // 0x008f2df0
+};
 
-    PropNodeX* F_8f2440(int a, const uint16_t* str);        // 0x008f2440
-    PropNodeX* F_8f24a0(int a, const uint16_t* str);        // 0x008f24a0
+struct PropFunc_Length : public Property {
+    Length mValue;              // +0x18
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-struct ListNodeX {
-    uint32_t mField0;                      // +0x00
-    uint32_t mField4;                      // +0x04
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class HeadTailX {
-public:
-    ListNodeX* mpHead;                     // +0x00
-    ListNodeX* mpTail;                     // +0x04
 
-    void F_8f24f0(ListNodeX* node);                         // 0x008f24f0
+struct PropFunc_LengthEdge : public Property {
+    Length mValue;              // +0x18
+    int mEdge;                  // +0x20
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class PoolX {
-public:
-    uint8_t pad00[0x08];
-    int mField08;                          // +0x08
-    int mField0c;                          // +0x0c
-    int mField10;                          // +0x10
-    uint8_t pad14[0x04];
 
-    bool F_928ba0(uint32_t size);                           // 0x00928ba0
+struct PropFunc_UintEdge : public Property {
+    unsigned int mValue;        // +0x18
+    int mEdge;                  // +0x1c
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-class PoolNodeX {
-public:
-    uint32_t mVtable;                      // +0x00
-    uint32_t mField04;                     // +0x04
-    uint32_t mField08;                     // +0x08
-    uint32_t mField0c;                     // +0x0c
-    uint32_t mField10;                     // +0x10
-    uint32_t mField14;                     // +0x14
-    uint32_t mField18;                     // +0x18
-    uint32_t mField1c;                     // +0x1c
 
-    void F_8f25b0(int offset);             // 0x008f25b0
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-PoolNodeX* FUN_008f2550(PoolX* pool, uint32_t a, uint32_t b, uint32_t c, uint32_t d);
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-PoolNodeX* FUN_008f25f0(PoolX* pool, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);
-}
-}
-}
-// ---- items of slice s008f16c0 end
+struct PropFunc_FontFamily : public Property {
+    wchar_t* mNames[8];         // +0x18
+    int mCount;                 // +0x38
 
-// ---- items of slice s008f2660 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* memcpy(void* dst, const void* src, unsigned int n);   // 0x011e0744 thunk
-__declspec(dllimport) int __cdecl tolower(int);
-namespace EA {
-namespace Allocator {
-class StackAllocator_s0092_8b00 {
-public:
-    bool AllocateNewBlock(unsigned int size);
+    void Apply(char* pTarget);                                                // 0x008f2660
+};
 
-    void* Allocate(unsigned int size)
-    {
-        if ((int)(mEnd - mCur) - (int)size < 0) {
-            if (!AllocateNewBlock(size))
-                return 0;
-        }
-        void* p = (void*)mCur;
-        mCur = (uint32_t)p + size;
-        mPos = (uint32_t)p + size;
-        return p;
-    }
-
-    uint32_t pad0;    // +0
-    uint32_t pad4;    // +4
-    uint32_t mEnd;    // +8
-    uint32_t mCur;    // +0xc
-    uint32_t mPos;    // +0x10
-};  // namespace Allocator
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-extern uint32_t AppendWide(void* dst, const wchar_t* src, uint32_t maxChars);
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-extern const uint8_t gEdgeMap[];
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct Length_s008f_2660 {
-    float mValue;   // +0
-    int   mUnits;   // +4
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct Edge {           // size 0x20
-    Length_s008f_2660       mMargin;       // +0x0
-    Length_s008f_2660       mPadding;      // +0x8
-    Length_s008f_2660       mBorder;       // +0x10
-    int          mBorderStyle;  // +0x18
-    unsigned int mBorderColor;  // +0x1c
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct FontStyle {      // size 0x224
-    wchar_t mFamilyName[8][32];   // +0x0 .. +0x200   8 names of 32 wchars
-    float   mfSize;               // +0x200
-    int     mStyle;               // +0x204
-    float   mfWeight;             // +0x208
-    int     mVariant;             // +0x20c
-    int     mPitch;               // +0x210
-    int     mSmooth;              // +0x214
-    int     mEffect;              // +0x218
-    float   mfEffectX;            // +0x21c
-    float   mfEffectY;            // +0x220
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct TextStyle : FontStyle {    // size 0x278
-    unsigned int mColor;            // +0x224
-    unsigned int mColorBackground;  // +0x228
-    unsigned int mEffectBaseColor;  // +0x22c
-    unsigned int mEffectColor;      // +0x230
-    unsigned int mHighLightColor;   // +0x234
-    unsigned int mnDecorationFlags; // +0x238
-    int mDirection;                 // +0x23c
-    int mOrientation;               // +0x240
-    int mHAlignment;                // +0x244
-    int mVAlignment;                // +0x248
-    int mJustify;                   // +0x24c
-    int mTextWrap;                  // +0x250
-    int mTextOverflow;              // +0x254
-    int mEmphasisStyle;             // +0x258
-    int mEmphasisPosition;          // +0x25c
-    int mDigitSubstitution;         // +0x260
-    int mPasswordMode;              // +0x264
-    float mfStretch;                // +0x268
-    float mfLetterSpacing;          // +0x26c
-    float mfWordSpacing;            // +0x270
-    float mfLineSpace;              // +0x274
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class StyleState_s008f_2660 {
-public:
-    void SetFontFamilies(const wchar_t** names, int count);           // 0x008f26b0
-    void SetFontWeight(float weight);                                 // 0x008f2740
-    void SetFontWeight(int weight);                                   // 0x008f2760
-    void SetFontSize(Length_s008f_2660 size);                                    // 0x008f2780
-    void SetStretch(float stretch);                                   // 0x008f27a0
-    void SetFontSmoothThresh(Length_s008f_2660 thresh);                          // 0x008f27c0
-    void SetBackgroundColor(unsigned int color);                      // 0x008f27f0
-    void SetDecorationFlags(unsigned short set, unsigned short mask); // 0x008f28c0
-    void SetVerticalAlign(Length_s008f_2660 align);                              // 0x008f2910
-    void SetMargin(Length_s008f_2660 len, int edge);                             // 0x008f29b0
-    void SetPadding(Length_s008f_2660 len, int edge);                            // 0x008f2a20
-    void SetBorderWidth(Length_s008f_2660 len, int edge);                        // 0x008f2a90
-    void SetBorderColor(unsigned int color, int edge);                // 0x008f2b00
-    void SetBorderStyle(int style, int edge);                         // 0x008f2b40
-    void SetBorderSpacing(Length_s008f_2660 len);                                // 0x008f2bc0
-    void SetBoxOffset(Length_s008f_2660 len, int index);                         // 0x008f2c60
-
-    StyleState_s008f_2660* mpBase;         // +0x0
-    void*       mpPage;         // +0x4
-    bool        mbFontChanged;  // +0x8
-    TextStyle   mTextStyle;     // +0xc
-    Length_s008f_2660      mFontSize;      // +0x284
-    unsigned int mFgColor;      // +0x28c
-    Length_s008f_2660      mLineHeight;    // +0x290
-    Length_s008f_2660      mFontSmoothThresh;   // +0x298
-    wchar_t*    mpBackgroundImage;   // +0x2a0
-    int         mBackgroundRepeat;   // +0x2a4
-    int         mBackgroundAttachment; // +0x2a8
-    Length_s008f_2660      mBackgroundPosX;     // +0x2ac
-    Length_s008f_2660      mBackgroundPosY;     // +0x2b4
-    unsigned int mBgColor;           // +0x2bc
-    unsigned int mColorInherited;    // +0x2c0
-    Length_s008f_2660      mWordSpacing;        // +0x2c4
-    Length_s008f_2660      mLetterSpacing;      // +0x2cc
-    Length_s008f_2660      mVerticalAlign;      // +0x2d4
-    int         mVerticalAlignKW;    // +0x2dc
-    int         mTextTransform;      // +0x2e0
-    Length_s008f_2660      mTextIndent;         // +0x2e4
-    Edge        mEdges[4];           // +0x2ec
-    Length_s008f_2660      mBoxWidth;           // +0x36c
-    Length_s008f_2660      mBoxHeight;          // +0x374
-    int         mFloat;              // +0x37c
-    int         mClearFloat;         // +0x380
-    int         mPosition;           // +0x384
-    Length_s008f_2660      mBoxOffset[4];       // +0x388
-    int         mDisplay;            // +0x3a8
-    int         mWhitespaceMode;     // +0x3ac
-    int         mListStyleType;      // +0x3b0
-    wchar_t*    mListStyleImage;     // +0x3b4
-    int         mListStylePosition;  // +0x3b8
-    uint32_t    pad3bc[(0x41c - 0x3bc) / 4];
-    Length_s008f_2660      mBorderSpacingH;     // +0x41c
-    Length_s008f_2660      mBorderSpacingV;     // +0x424
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct PropArg {
-    uint32_t mPad0;    // +0
-    uint32_t mPad4;    // +4
-    void*    mpFn;     // +8
-    uint32_t mCtx;     // +0xc
-    uint32_t mTable;   // +0x10
-    uint32_t mMode;    // +0x14
-    char     mBuf18[0x20];  // +0x18
-    uint32_t mArg38;   // +0x38
-    void Fn8f2660(int arg);
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Property_s008f_2660 { public:
-    void*     mpVtable;   // +0
-    Property_s008f_2660* mpNext;     // +4
-    void*     mpSetter;   // +8
-    void*     mpContext;  // +0xc
-    void*     mpArg0;     // +0x10
-    void*     mpArg1;     // +0x14
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-extern char gPropVtable[];
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-Property_s008f_2660* CreatePropertyFunc_uint_EdgeIndex(EA::Allocator::StackAllocator_s0092_8b00* a,
-                                            void* setter, void* ctx, void* p4, void* p5,
-                                            unsigned int value, int edge);
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct PropFunc_Uint  : Property_s008f_2660 { uint32_t mValue; void Apply(int index); };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct PropFunc_Float : Property_s008f_2660 { float    mValue; void Apply(int index); };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct PropFunc_2UShort : Property_s008f_2660 { uint16_t mA; uint16_t mB; void Apply(int index); };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct PropFunc_3Uint : Property_s008f_2660 { uint32_t mA; uint32_t mB; uint32_t mC; void Apply(int index); };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct PropFunc_2Uint : Property_s008f_2660 { uint32_t mA; uint32_t mB; void Apply(int index); };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct CharStream_s008f_2660 {
-    wchar_t* mpPos;   // +0
-    wchar_t* mpEnd;   // +4
-    wchar_t NextChar();               // 0x008f2fe0
-    bool    MatchChar(unsigned int c);     // 0x008f3000
-    bool    CopyWideLine(const wchar_t* src, wchar_t* dst, unsigned int maxLen);  // 0x008f2d10
-    bool    MatchAscii(const char* s);    // 0x008f3480
-    bool    MatchWide(const wchar_t* s);  // 0x008f34d0
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class CSSParser_s008f_2660 {
-public:
-    wchar_t* TokenValue();                                // 0x008f2f80
-    bool SetEdgePropertiesLength(int* list, Length_s008f_2660* values, int mode,
-                                 void* p5, void* p6, void* p7, void* p8);   // 0x008f31f0
-    bool SetEdgePropertiesUint(int* list, unsigned int* values, int mode,
-                               void* p5, void* p6, void* p7, void* p8);     // 0x008f32d0
-
-    uint32_t    pad0[(0x38) / 4];
-    wchar_t*    mTokenBegin;   // +0x38
-    wchar_t*    mTokenEnd;     // +0x3c
-    uint32_t    pad40[(0x4c - 0x40) / 4];
-    EA::Allocator::StackAllocator_s0092_8b00* mAllocator;   // +0x4c
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct TextRun {
-    void*    mpText0;      // +0
-    uint32_t pad4[(0x2c - 0x4) / 4];
-    int      mField2c;     // +0x2c
-    wchar_t* mpTextBegin;  // +0x30
-    wchar_t* mpTextEnd;    // +0x34
-    uint32_t pad38[(0x48 - 0x38) / 4];
-    void*    mpPresenter;  // +0x48
-    void Fn8f2f10(void* arg);
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-bool WStrLess_KeyElem(const wchar_t* key, const wchar_t** elem);
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-bool WStrLess_ElemKey(const wchar_t** elem, const wchar_t* key);
-}
-}
-}
-// ---- items of slice s008f2660 end
-
-// ---- items of slice s008f43f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char gFontFamilyVtable[];             // 0x01439a6c
-extern const unsigned char gUnitsTable[];    // 0x0154d2e0
-__declspec(dllimport) double __cdecl wcstod(const wchar_t* s, wchar_t** end);
-namespace EA {
-namespace XHTML {
-namespace Style {
-typedef EA::Allocator::StackAllocator_s0092_8b00 StackAllocator;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-enum CSSToken_s008f_43f0 { TokenWS = 2, TokenIdent_s008f_43f0 = 3, TokenNumber = 4, TokenString_s008f_43f0 = 5,
-                TokenOpenParen = 0xb, TokenComma = 0x13, TokenPercent = 0x18 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct String_s008f_43f0 {
-    wchar_t* mpBegin;      // +0
-    wchar_t* mpEnd;        // +4
-    wchar_t* mpCapacity;   // +8
-
-    void Empty()
-    {
-        if (mpBegin != mpEnd) {
-            *mpBegin = 0;
-            mpEnd = mpBegin;
-        }
-    }
-
-    void swap(String_s008f_43f0& o)
-    {
-        wchar_t* t;
-        t = mpBegin; mpBegin = o.mpBegin; o.mpBegin = t;
-        t = mpEnd; mpEnd = o.mpEnd; o.mpEnd = t;
-        t = mpCapacity; mpCapacity = o.mpCapacity; o.mpCapacity = t;
-    }
-
-    void push_back(wchar_t c);   // 0x004f6510
-    void trim();                 // 0x0057eda0
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Property_s008f_43f0 { public:
-    void*     mpVtable;   // +0
-    Property_s008f_43f0* mpNext;     // +4
-    void*     mpSetter;   // +8
-    void*     mpContext;  // +0xc
-    void*     mpArg0;     // +0x10
-    void*     mpArg1;     // +0x14
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
 struct PropCtx {
-    void* mpFn;    // +0
-    void* mpCtx;   // +4
-    void* mpArg0;  // +8
-    void* mpArg1;  // +0xc
+    void* mpFn;                 // +0x0
+    int mAdj;                   // +0x4
+    int mVBaseOff;              // +0x8
+    int mVDispOff;              // +0xc
 
-    PropCtx(void* fn, void* ctx, void* arg0, void* arg1)
+    PropCtx(void* fn, int adj, int vbase, int vdisp)
+        : mpFn(fn), mAdj(adj), mVBaseOff(vbase), mVDispOff(vdisp) {}
+};
+
+template <class T>
+Property* CreatePropertyFunc(cStackAllocator* pAllocator, void (StyleState::*pSetter)(T), T arg);
+
+Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj,
+                               int vbase, int vdisp);                         // 0x008f2550
+Property* CreateURLPropertyFunc(cStackAllocator* pool, PropCtx ctx, void* url); // 0x008f25f0
+Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj,
+                                 int vbase, int vdisp, int arg);              // 0x008f25f0
+Property* CreatePropertyFunc_float(cStackAllocator* a, void* setter, int adj,
+                                   int vbase, int vdisp, float value);        // 0x008f3020
+Property* CreatePropertyFunc_Length(cStackAllocator* a, void* setter, int adj,
+                                    int vbase, int vdisp, Length value);      // 0x008f3090
+Property* CreatePropertyFunc_ushort_ushort(cStackAllocator* a, void* setter, int adj,
+                                           int vbase, int vdisp,
+                                           unsigned short v, unsigned short u); // 0x008f3100
+Property* CreatePropertyFunc_Length_EdgeIndex(cStackAllocator* a, void* setter, int adj,
+                                              int vbase, int vdisp,
+                                              Length value, int edge);        // 0x008f3170
+Property* CreatePropertyFunc_uint(cStackAllocator* a, void* setter, int adj,
+                                  int vbase, int vdisp, unsigned int value);  // 0x008f33a0
+Property* CreatePropertyFunc_uint_EdgeIndex(cStackAllocator* a, void* setter, int adj,
+                                            int vbase, int vdisp,
+                                            unsigned int value, int edge);    // 0x008f3410
+
+struct CSSTokenReader {
+    wchar_t* mpScanPos;         // +0x00
+    wchar_t* mpScanEnd;         // +0x04
+    wchar_t* mpLineBegin;       // +0x08
+    int mCurrentLine;           // +0x0c
+    cWideString mMatchText;     // +0x10
+    int mResult;                // +0x20
+
+    bool    CopyWideLine(const wchar_t* src, wchar_t* dst, unsigned int maxLen); // 0x008f2d10
+    wchar_t NextChar();                                                       // 0x008f2fe0
+    bool    MatchChar(unsigned int c);                                        // 0x008f3000
+    bool    MatchAscii(const char* s);                                        // 0x008f3480
+    bool    MatchWide(const wchar_t* s);                                      // 0x008f34d0
+    int     SkipToSemicolonOrBrace();                                         // 0x008f35d0
+    int     SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
+    void    SkipLine();                                                       // 0x008f36c0
+    int     SkipUntilAscii(const char* pred);                                 // 0x008f3710
+    char    SkipWhitespace();                                                 // 0x008f3830
+    __declspec(noinline) void* Init(wchar_t* s);                              // 0x008f38b0
+    char    MatchCharPush(int c);                                             // 0x008f39e0
+    char    MatchDigitPush(int);                                              // 0x008f3a10
+    void    MatchDigitsPush(int);                                             // 0x008f3a40
+    __declspec(noinline) char MatchEscape();                                  // 0x008f3a80
+    int     MatchString(int c);                                               // 0x008f3d20
+};
+
+class CSSParser {
+ public:
+    void*    InitRange(cStackAllocator* pAlloc, wchar_t* begin, wchar_t* end); // 0x008f3900
+    void*    InitCount(cStackAllocator* pAlloc, wchar_t* begin, int count);   // 0x008f3970
+    void     Error(void* code);                                               // 0x008f2f10
+    void     ErrorCode(unsigned int code);                                    // 0x008f2f10
+    wchar_t* TokenValue();                                                    // 0x008f2f80
+    bool     SetEdgePropertiesLength(Property** list, Length* values, int mode,
+                                     void* setter, int adj, int vbase, int vdisp); // 0x008f31f0
+    bool     SetEdgePropertiesUint(Property** list, unsigned int* values, int mode,
+                                   void* setter, int adj, int vbase, int vdisp); // 0x008f32d0
+    __declspec(noinline) void Advance();                                      // 0x008f3d90
+    __declspec(noinline) char SkipSpace();                                    // 0x008f4290
+    __declspec(noinline) void SkipDeclaration();                              // 0x008f42d0
+    void     SkipBlock();                                                     // 0x008f4320
+    char     MatchToken(int tok);                                             // 0x008f4360
+    char     MatchIdent(const wchar_t* str);                                  // 0x008f43a0
+    bool     MatchURL();                                                      // 0x008f43f0
+    bool     ParseFontFamily(PropertyList* pList);                            // 0x008f4600
+    bool     ParseFontVariant(PropertyList* pList);                           // 0x008f47e0
+    bool     ParseBackgroundImage(PropertyList* pList);                       // 0x008f4890
+    bool     ParseBackgroundAttachment(PropertyList* pList);                  // 0x008f4930
+    bool     ParseListStyleImage(PropertyList* pList);                        // 0x008f49e0
+    bool     ParseListStylePosition(PropertyList* pList);                     // 0x008f4aa0
+    bool     ParseCounterReset(PropertyList* pList);                          // 0x008f4b80
+    bool     ParseCounterIncrement(PropertyList* pList);                      // 0x008f4da0
+    bool     ParseDirection(PropertyList* pList);                             // 0x008f4fc0
+    bool     ParseTextOverflow(PropertyList* pList);                          // 0x008f5080
+    void     MatchSymbolUnits(const void* pTable, Units* pOut);               // 0x008f5140
+    bool     MatchSymbolPseudo(const void* pTable, int* pValue);              // 0x008f5200
+    bool     MatchSymbolBackgroundRepeat(const SymbolEntry* pTable, float* pValue); // 0x008f53e0
+    bool     MatchSymbolProp(const void* pDef, int* pOut);                    // 0x008f5500
+    bool     MatchLength(Length* p);                                          // 0x008f5560
+    bool     ParseSimpleSelector(SelectorList* pList);                        // 0x008f5960
+    void*    ParseSelectorList(Stylesheet* pSheet);                           // 0x008f61f0
+    bool     ParseBoxHeight(PropertyList* pList);                             // 0x008f7f20
+    bool     ParsePropertyValue(int propID, PropertyList* pList);             // 0x008f85e0
+    static bool ParsePropertyByID(int propID, wchar_t* pSource, cStackAllocator* pAllocator,
+                                  PropertyList* pList, Units units,
+                                  IErrorListener* pErrorListener);            // 0x008f8cb0
+    bool     ParseProperty(PropertyList* pList);                              // 0x008f8d50
+    bool     ParsePropertyCollection(void* pRule);                            // 0x008f8e00
+    bool     Parse(Stylesheet* pSheet);                                       // 0x008f9220
+
+    // Property value parser declarations (defined in other regions / units)
+    bool ParseFontStyle(PropertyList* pList);                                 // 0x008f6340
+    bool ParseFontStretch(PropertyList* pList);                               // 0x008f63b0
+    bool ParseFontWeight(PropertyList* pList);                                // 0x008f6420
+    bool ParseFontSize(PropertyList* pList);                                  // 0x008f64f0
+    bool ParseFontEffect(PropertyList* pList);                                // 0x008f6620
+    bool ParseFont(PropertyList* pList);                                      // 0x008f66a0
+    bool ParseColor(PropertyList* pList);                                     // 0x008f69a0
+    bool ParseBackgroundColor(PropertyList* pList);                           // 0x008f6a00
+    bool ParseBackgroundRepeat(PropertyList* pList);                          // 0x008f6a60
+    bool ParseBackgroundPosition(PropertyList* pList);                        // 0x008f6ad0
+    bool ParseBackground(PropertyList* pList);                                // 0x008f6da0
+    bool ParseWordSpacing(PropertyList* pList);                               // 0x008f6eb0
+    bool ParseLetterSpacing(PropertyList* pList);                             // 0x008f6f50
+    bool ParseTextDecoration(PropertyList* pList);                            // 0x008f6ff0
+    bool ParseVerticalAlign(PropertyList* pList);                             // 0x008f7130
+    bool ParseTextTransform(PropertyList* pList);                             // 0x008f7200
+    bool ParseTextAlign(PropertyList* pList);                                 // 0x008f7270
+    bool ParseTextIndent(PropertyList* pList);                                // 0x008f72e0
+    bool ParseLineHeight(PropertyList* pList);                                // 0x008f7380
+    bool ParseMarginEdge(PropertyList* pList, int iEdge);                     // 0x008f7430
+    bool ParseMargin(PropertyList* pList);                                    // 0x008f7500
+    bool ParsePaddingEdge(PropertyList* pList, int iEdge);                    // 0x008f7610
+    bool ParsePadding(PropertyList* pList);                                   // 0x008f7690
+    bool ParseBorderWidthEdge(PropertyList* pList, int iEdge);                // 0x008f7740
+    bool ParseBorderWidth(PropertyList* pList);                               // 0x008f7820
+    bool ParseBorderColorEdge(PropertyList* pList, int iEdge);                // 0x008f7a00
+    bool ParseBorderColor(PropertyList* pList);                               // 0x008f7a70
+    bool ParseBorderStyleEdge(PropertyList* pList, int iEdge);                // 0x008f7b00
+    bool ParseBorderStyleAll(PropertyList* pList);                            // 0x008f7b70
+    bool ParseBorderEdge(PropertyList* pList, int iEdge);                     // 0x008f7c30
+    bool ParseBorderStyle(PropertyList* pList);                               // 0x008f7e50
+    bool ParseBoxWidth(PropertyList* pList);                                  // 0x008f7ff0
+    bool ParseFloat(PropertyList* pList);                                     // 0x008f8060
+    bool ParseClear(PropertyList* pList);                                     // 0x008f80d0
+    bool ParseDisplay(PropertyList* pList);                                   // 0x008f8140
+    bool ParseListStyle(PropertyList* pList);                                 // 0x008f81b0
+    bool ParsePosition(PropertyList* pList);                                  // 0x008f82d0
+    bool ParseBoxEdge(PropertyList* pList, int iEdge);                        // 0x008f8340
+    bool ParseBorderSpacing(PropertyList* pList);                             // 0x008f8400
+    bool ParseFontSmooth(PropertyList* pList);                                // 0x008f8510
+
+    void Consume()
     {
-        mpFn = fn; mpCtx = ctx; mpArg0 = arg0; mpArg1 = arg1;
+        mTokenValue.swap(mReader.mMatchText);
+        Advance();
     }
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct PropFontFamily {
-    void*           mpVtable;    // +0
-    PropFontFamily* mpNext;      // +4
-    void*           mpSetter;    // +8
-    void*           mpContext;   // +0xc
-    void*           mpArg0;      // +0x10
-    void*           mpArg1;      // +0x14
-    wchar_t*        mNames[8];   // +0x18
-    int             mCount;      // +0x38
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct Length_s008f_43f0 {
-    float mValue;   // +0
-    int   mUnits;   // +4
-};
-}
-}
-}
-EA::XHTML::Style::Property_s008f_43f0* CreateURLPropertyFunc(
-    EA::Allocator::StackAllocator_s0092_8b00* a, EA::XHTML::Style::PropCtx ctx, void* url);
-void EqualRange(void* out, const void* first, const void* last, const void* key);
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct Reader_s008f_43f0 {
-    wchar_t* mScanPos;     // +0
-    wchar_t* mScanEnd;     // +4
-    wchar_t* mLineBegin;   // +8
-    int      mCurrentLine; // +0xc
-    String_s008f_43f0   mMatchText;   // +0x10
-    int      mResult;      // +0x1c
-    int      mPad20;       // +0x20
 
-    char SkipWhitespace();   // 0x008f3830
-    char MatchEscape();      // 0x008f3a80
+    wchar_t* mpSourceURI;               // +0x00
+    CSSTokenReader mReader;             // +0x04 (size 0x24)
+    int mToken;                         // +0x28
+    int mTokenLine;                     // +0x2c
+    wchar_t* mTokenLineStart;           // +0x30
+    wchar_t* mTokenPos;                 // +0x34
+    cWideString mTokenValue;            // +0x38
+    IErrorListener* mpErrorListener;    // +0x48
+    cStackAllocator* mAllocator;        // +0x4c
+    cWideString mConvertedText;         // +0x50
+    Units mDefaultUnits;                // +0x60
 };
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class CSSParser_s008f_43f0 {
-public:
-    // --- external members defined in other translation units ---
-    char     SkipSpace();                        // 0x008f4290
-    void     Advance();                          // 0x008f3d90
-    char     MatchIdent(const wchar_t* p);       // 0x008f43a0
-    void     Error(int code);                    // 0x008f2f10
-    wchar_t* TokenValue();                       // 0x008f2f80
-    void     MatchSymbolUnits(const void* pTable, unsigned int* pOut);  // 0x008f5140
 
-    // --- the functions in this slice ---
-    bool MatchURL();                                              // 0x008f43f0
-    bool ParseFontFamily(Property_s008f_43f0** pList);                       // 0x008f4600
-    bool ParseFontVariant(Property_s008f_43f0** pList);                      // 0x008f47e0
-    bool ParseBackgroundImage(Property_s008f_43f0** pList);                  // 0x008f4890
-    bool ParseBackgroundAttachment(Property_s008f_43f0** pList);             // 0x008f4930
-    bool ParseListStyleImage(Property_s008f_43f0** pList);                   // 0x008f49e0
-    bool ParseListStylePosition(Property_s008f_43f0** pList);                // 0x008f4aa0
-    bool ParseCounterReset(Property_s008f_43f0** pList);                     // 0x008f4b80
-    bool ParseCounterIncrement(Property_s008f_43f0** pList);                 // 0x008f4da0
-    bool ParseDirection(Property_s008f_43f0** pList);                        // 0x008f4fc0
-    bool ParseTextOverflow(Property_s008f_43f0** pList);                     // 0x008f5080
-    bool MatchSymbolBackgroundRepeat(const void* pTable, float* pValue);  // 0x008f53e0
-    bool MatchLength(Length_s008f_43f0* p);                                  // 0x008f5560
-
-    // --- fields (absolute offsets from `this`) ---
-    int         mPad00;           // +0x00
-    Reader_s008f_43f0      mReader;          // +0x04 (size 0x24)
-    int         mToken;           // +0x28
-    int         mTokenLine;       // +0x2c
-    wchar_t*    mTokenLineStart;  // +0x30
-    wchar_t*    mTokenPos;        // +0x34
-    String_s008f_43f0      mTokenValue;      // +0x38
-    int         mPad44;           // +0x44
-    void*       mpErrorListener;  // +0x48
-    StackAllocator* mAllocator;   // +0x4c
-    String_s008f_43f0      mExtra;           // +0x50
-    int         mPad5c;           // +0x5c
-    int         mDefaultUnits;    // +0x60
-};
-}
-}
-}
-// ---- items of slice s008f43f0 end
-
-// ---- items of slice s008f85e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const char gPropertyTable[];  // 0x0154d020
-namespace EA {
-namespace Allocator {
-class StackAllocator_s008f_85e0;  // namespace Allocator
-}
-}
-extern "C" wchar16 gEmptyString[1];  // 0x01667bac
-extern "C" wchar16 gEmptyStringEnd;  // 0x01667bae
-void __fastcall Fn8e2ed0(void* pThis);
-namespace EA {
-namespace XHTML {
-namespace Style {
-using EA::Allocator::StackAllocator_s008f_85e0;
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-static inline void SwapPtr(wchar16*& a, wchar16*& b) {
-    wchar16* t = a; a = b; b = t;
-}
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct String_s008f_85e0 {              // size 0x10
-    wchar16* mpBegin;        // +0x00
-    wchar16* mpEnd;          // +0x04
-    wchar16* mpCapacity;     // +0x08
-    void* mpAllocName;       // +0x0c
-    void swap(String_s008f_85e0& x) {
-        SwapPtr(mpBegin, x.mpBegin);
-        SwapPtr(mpEnd, x.mpEnd);
-        SwapPtr(mpCapacity, x.mpCapacity);
-    }
-    void Empty() {
-        if (mpBegin != mpEnd) {
-            *mpBegin = 0;
-            mpEnd = mpBegin;
-        }
-    }
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class Property_s008f_85e0 { public:        // size 0x8
-    void* mpVptr;        // +0x00
-    Property_s008f_85e0* mpNext;    // +0x04
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class PropertyList_s008f_85e0 {  // size 0x4
-public:
-    PropertyList_s008f_85e0() : mpFirst(0) {}
-    Property_s008f_85e0* mpFirst;  // +0x00
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-struct CharStream_s008f_85e0 {          // size 0x24
-    wchar16* mpScanPos;      // +0x00
-    wchar16* mpScanEnd;      // +0x04
-    wchar16* mpLineBegin;    // +0x08
-    int mLineCount;          // +0x0c
-    String_s008f_85e0 mMatchText;       // +0x10
-    int mResult;             // +0x20
-    void* Fn8f38b0(wchar16* pSource);  // 0x008f38b0
-};
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Style {
-class CSSParser_s008f_85e0 {
-public:
-    // -- the five functions of this slice -----------------------------------------------
-    bool ParsePropertyValue(int propID, PropertyList_s008f_85e0* pList);  // 0x008f85e0
-    static bool ParsePropertyByID(int propID, wchar16* pSource, StackAllocator_s008f_85e0* pAllocator,
-                                  PropertyList_s008f_85e0* pList, Units units,
-                                  void* pErrorListener);  // 0x008f8cb0
-    bool ParseProperty(PropertyList_s008f_85e0* pList);              // 0x008f8d50
-    bool ParsePropertyCollection(void* pRule);            // 0x008f8e00
-    static bool ParsePropertyCollectionFrom(wchar16* pSource, StackAllocator_s008f_85e0* pAllocator,
-                                            Property_s008f_85e0** ppHeads,
-                                            void* pErrorListener);  // 0x008f9000
-
-private:
-    // -- parser infrastructure ----------------------------------------------------------
-    void Advance();                            // 0x008f3d90
-    void Error(unsigned int nCode);            // 0x008f2f10
-    bool SkipSpace();                          // 0x008f4290
-    void Fn8f42d0();                           // 0x008f42d0
-    bool Fn8f4360(int token);                  // 0x008f4360
-    bool MatchSymbol(const void* pDef, int* pOut);  // 0x008f5500
-
-    // -- property value parsers ---------------------------------------------------------
-    bool ParseFontFamily(PropertyList_s008f_85e0* pList);          // 0x008f4600
-    bool ParseFontVariant(PropertyList_s008f_85e0* pList);         // 0x008f47e0
-    bool ParseFontWeight(PropertyList_s008f_85e0* pList);          // 0x008f6420
-    bool ParseFontSize(PropertyList_s008f_85e0* pList);            // 0x008f64f0
-    bool ParseFontSmooth(PropertyList_s008f_85e0* pList);          // 0x008f8510
-    bool ParseFont(PropertyList_s008f_85e0* pList);                // 0x008f66a0
-    bool ParseColor(PropertyList_s008f_85e0* pList);               // 0x008f69a0
-    bool ParseBackgroundColor(PropertyList_s008f_85e0* pList);     // 0x008f6a00
-    bool ParseBackgroundImage(PropertyList_s008f_85e0* pList);     // 0x008f4890
-    bool ParseBackgroundRepeat(PropertyList_s008f_85e0* pList);    // 0x008f6a60
-    bool ParseBackgroundAttachment(PropertyList_s008f_85e0* pList);  // 0x008f4930
-    bool ParseBackgroundPosition(PropertyList_s008f_85e0* pList);  // 0x008f6ad0
-    bool ParseBackground(PropertyList_s008f_85e0* pList);          // 0x008f6da0
-    bool ParseWordSpacing(PropertyList_s008f_85e0* pList);         // 0x008f6eb0
-    bool ParseLetterSpacing(PropertyList_s008f_85e0* pList);       // 0x008f6f50
-    bool ParseTextDecoration(PropertyList_s008f_85e0* pList);      // 0x008f6ff0
-    bool ParseVerticalAlign(PropertyList_s008f_85e0* pList);       // 0x008f7130
-    bool ParseTextIndent(PropertyList_s008f_85e0* pList);          // 0x008f72e0
-    bool ParseTextOverflow(PropertyList_s008f_85e0* pList);        // 0x008f5080
-    bool ParseLineHeight(PropertyList_s008f_85e0* pList);          // 0x008f7380
-    bool ParseMarginEdge(PropertyList_s008f_85e0* pList, int iEdge);   // 0x008f7430
-    bool ParseMargin(PropertyList_s008f_85e0* pList);              // 0x008f7500
-    bool ParsePaddingEdge(PropertyList_s008f_85e0* pList, int iEdge);  // 0x008f7610
-    bool ParsePadding(PropertyList_s008f_85e0* pList);             // 0x008f7690
-    bool ParseBorderWidthEdge(PropertyList_s008f_85e0* pList, int iEdge);  // 0x008f7740
-    bool ParseBorderWidth(PropertyList_s008f_85e0* pList);         // 0x008f7820
-    bool ParseBorderColorEdge(PropertyList_s008f_85e0* pList, int iEdge);  // 0x008f7a00
-    bool ParseBorderColor(PropertyList_s008f_85e0* pList);         // 0x008f7a70
-    bool ParseBorderStyle(PropertyList_s008f_85e0* pList);         // 0x008f7e50
-    bool ParseBoxHeight(PropertyList_s008f_85e0* pList);           // 0x008f7f20
-    bool ParseListStyleImage(PropertyList_s008f_85e0* pList);      // 0x008f49e0
-    bool ParseListStylePosition(PropertyList_s008f_85e0* pList);   // 0x008f4aa0
-    bool ParseListStyle(PropertyList_s008f_85e0* pList);           // 0x008f81b0
-    bool ParsePosition(PropertyList_s008f_85e0* pList);            // 0x008f82d0
-    bool ParseBoxEdge(PropertyList_s008f_85e0* pList, int iEdge);  // 0x008f8340
-    bool ParseBorderSpacing(PropertyList_s008f_85e0* pList);       // 0x008f8400
-    bool ParseDirection(PropertyList_s008f_85e0* pList);           // 0x008f4fc0
-
-    bool Fn8f6340(PropertyList_s008f_85e0* pList);                 // 0x008f6340
-    bool Fn8f63b0(PropertyList_s008f_85e0* pList);                 // 0x008f63b0
-    bool Fn8f6620(PropertyList_s008f_85e0* pList);                 // 0x008f6620
-    bool Fn8f7200(PropertyList_s008f_85e0* pList);                 // 0x008f7200
-    bool Fn8f7270(PropertyList_s008f_85e0* pList);                 // 0x008f7270
-    bool Fn8f7b00(PropertyList_s008f_85e0* pList, int iEdge);      // 0x008f7b00
-    bool Fn8f7b70(PropertyList_s008f_85e0* pList);                 // 0x008f7b70
-    bool Fn8f7c30(PropertyList_s008f_85e0* pList, int iEdge);      // 0x008f7c30
-    bool Fn8f7ff0(PropertyList_s008f_85e0* pList);                 // 0x008f7ff0
-    bool Fn8f8060(PropertyList_s008f_85e0* pList);                 // 0x008f8060
-    bool Fn8f80d0(PropertyList_s008f_85e0* pList);                 // 0x008f80d0
-    bool Fn8f8140(PropertyList_s008f_85e0* pList);                 // 0x008f8140
-    bool Fn8f4b80(PropertyList_s008f_85e0* pList);                 // 0x008f4b80
-    bool Fn8f4da0(PropertyList_s008f_85e0* pList);                 // 0x008f4da0
-
-    wchar16* mpSourceURI;  // +0x00
-    CharStream_s008f_85e0 mReader;    // +0x04
-    int mToken;            // +0x28  (CSSToken)
-    int mTokenLine;        // +0x2c
-    unsigned mTokenLineStart;  // +0x30
-    unsigned mTokenPos;        // +0x34
-    String_s008f_85e0 mTokenValue;    // +0x38
-    void* mpErrorListener;  // +0x48
-    StackAllocator_s008f_85e0* mAllocator;  // +0x4c
-    String_s008f_85e0 mConvertedText;   // +0x50
-    Units mDefaultUnits;     // +0x60
-};
-}
-}
-}
-// ---- items of slice s008f85e0 end
+int PeekToken(CSSParser* self, int unused);                                   // 0x008f3c40
 
 // @ 0x008f24a0
-namespace EA { namespace XHTML { namespace Layout {
-PropNodeX* PropNodeX::F_8f24a0(int a, const uint16_t* str)
+AttrDashNode* AttrDashNode::InitDash(const wchar_t* name, const wchar_t* value)
 {
-    mField04 = 0;
-    mVtable = (int)g_1439a48;
-    mField08 = (uint32_t)a;
-    mField0c = (uint32_t)str;
-    mLength = str ? (int)wcslen((const wchar_t*)str) : -1;
+    mpNext = 0;
+    mpVtable = gAttrDashVtable;
+    mName = name;
+    mValue = value;
+    mLength = value ? static_cast<int>(wcslen(value)) : -1;
     return this;
 }
-}}}  // namespace EA::XHTML::Layout
 
 // @ 0x008f24f0
-namespace EA { namespace XHTML { namespace Layout {
-void HeadTailX::F_8f24f0(ListNodeX* node)
+void SelectorList::Append(Selector* node)
 {
-    if (mpTail) {
-        mpTail->mField4 = (uint32_t)node;
-        mpTail = node;
+    if (mpLast) {
+        mpLast->mpNext = node;
+        mpLast = node;
     } else {
-        mpHead = node;
-        mpTail = node;
+        mpFirst = node;
+        mpLast = node;
     }
 }
-}}}  // namespace EA::XHTML::Layout
 
-extern "C" char g_1439a54[];   // 0x01439a54 vtable
 // @ 0x008f2550
-namespace EA { namespace XHTML { namespace Layout {
-PoolNodeX* FUN_008f2550(PoolX* pool, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp)
 {
-    if ((pool->mField08 - pool->mField0c) - 0x18 >= 0 || pool->F_928ba0(0x18)) {
-        PoolNodeX* node = (PoolNodeX*)pool->mField0c;
-        pool->mField0c = (int)((char*)node + 0x18);
-        pool->mField10 = (int)((char*)node + 0x18);
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || pool->AllocateNewBlockBool(0x18)) {
+        Property* node = static_cast<Property*>(static_cast<void*>(pool->mpCurrentObjectBegin));
+        pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x18;
+        pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
         if (node != 0) {
-            node->mField04 = 0;
-            node->mVtable = (uint32_t)g_1439a54;
+            node->mpNext = 0;
+            node->mpVtable = gPropFunc0Vtable;
             _ReadWriteBarrier();
-            node->mField08 = a;
+            node->mSetter.mpRaw = setter;
             _ReadWriteBarrier();
-            node->mField0c = b;
+            node->mAdj = adj;
             _ReadWriteBarrier();
-            node->mField10 = c;
+            node->mVBaseOff = vbase;
             _ReadWriteBarrier();
-            node->mField14 = d;
+            node->mVDispOff = vdisp;
             return node;
         }
     }
     return 0;
 }
-}}}  // namespace EA::XHTML::Layout
 
 // @ 0x008f25b0
-namespace EA { namespace XHTML { namespace Layout {
-void PoolNodeX::F_8f25b0(int offset)
+void PropFunc_Int::ApplyVirtual(char* pTarget)
 {
-    int index;
-    if (mField14 == 0) {
-        index = mField0c + offset;
+    char* self;
+    if (mVDispOff == 0) {
+        self = pTarget + mAdj;
     } else {
-        char* entry = *(char**)(mField10 + offset);
-        index = *(int*)(entry + mField14) + mField0c + mField10 + offset;
+        char* vbasePtr = *static_cast<char**>(static_cast<void*>(pTarget + mVBaseOff));
+        int delta = *static_cast<int*>(static_cast<void*>(vbasePtr + mVDispOff));
+        self = pTarget + mVBaseOff + mAdj + delta;
     }
-    typedef void (__thiscall *Handler)(void* self, int arg);
-    ((Handler)mField08)((void*)index, mField18);
+    mSetter.mpFnInt(self, mValue);
 }
-}}}  // namespace EA::XHTML::Layout
 
 // @ 0x008f25f0
-namespace EA { namespace XHTML { namespace Layout {
-PoolNodeX* FUN_008f25f0(PoolX* pool, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e)
+Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg)
 {
-    if ((pool->mField08 - pool->mField0c) - 0x20 < 0) {
-        if (!pool->F_928ba0(0x20))
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 < 0) {
+        if (!pool->AllocateNewBlockBool(0x20))
             return 0;
     }
-    PoolNodeX* node = (PoolNodeX*)pool->mField0c;
-    pool->mField0c = (int)((char*)node + 0x20);
-    pool->mField10 = (int)((char*)node + 0x20);
+    PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
+    pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x20;
+    pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
     if (!node)
         return 0;
-    node->mField04 = 0;
-    node->mVtable = 0x01439a60;
-    node->mField08 = a;
-    node->mField0c = b;
-    node->mField10 = c;
-    node->mField14 = d;
-    node->mField18 = e;
+    node->mpNext = 0;
+    node->mpVtable = gPropFuncURLVtable;
+    node->mSetter.mpRaw = setter;
+    node->mAdj = adj;
+    node->mVBaseOff = vbase;
+    node->mVDispOff = vdisp;
+    node->mValue = arg;
     return node;
 }
-}}}  // namespace EA::XHTML::Layout
 
 // @ 0x008f2660
-namespace EA { namespace XHTML { namespace Style {
-void PropArg::Fn8f2660(int arg)
+void PropFunc_FontFamily::Apply(char* pTarget)
 {
-    typedef void (__thiscall* FnT)(void* self, void* a, void* b);
-    void* self;
-    if (mMode == 0) {
-        self = (void*)(mCtx + arg);
+    char* self;
+    if (mVDispOff == 0) {
+        self = pTarget + mAdj;
     } else {
-        int   slot  = *(int*)(mTable + arg);
-        int   delta = *(int*)(slot + mMode);
-        self = (void*)(mTable + arg + mCtx + delta);
+        char* vbasePtr = *static_cast<char**>(static_cast<void*>(pTarget + mVBaseOff));
+        int delta = *static_cast<int*>(static_cast<void*>(vbasePtr + mVDispOff));
+        self = pTarget + mVBaseOff + mAdj + delta;
     }
-    ((FnT)mpFn)(self, mBuf18, (void*)mArg38);
+    mSetter.mpFnFont(self, mNames, mCount);
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f26b0
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetFontFamilies(const wchar_t** names, int count)
+void StyleState::SetFontFamilies(const wchar_t** names, int count)
 {
     for (unsigned int i = 0; i < 8; ++i) {
-        wchar_t* dst = mTextStyle.mFamilyName[i];
-        if (i < (unsigned int)count)
-            EA::XHTML::Style::AppendWide(dst, names[i], 0x20);
+        wchar_t* dst = mTextStyle.mFamilyNameArray[i];
+        if (i < static_cast<unsigned int>(count))
+            AppendWide(dst, names[i], 0x20);
         else
             dst[0] = 0;
     }
     mbFontChanged = 1;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2740
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetFontWeight(float weight)
+void StyleState::SetFontWeight(float weight)
 {
     mTextStyle.mfWeight = weight;
     mbFontChanged = 1;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2760
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetFontWeight(int weight)
+void StyleState::SetFontWeight(int weight)
 {
-    mTextStyle.mfWeight = (float)weight;
+    mTextStyle.mfWeight = static_cast<float>(weight);
     mbFontChanged = 1;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2780
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetFontSize(Length_s008f_2660 size)
+void StyleState::SetFontSize(Length size)
 {
     mFontSize.mValue = size.mValue;
     mFontSize.mUnits = size.mUnits;
     mbFontChanged = 1;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f27a0
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetStretch(float stretch)
+void StyleState::SetStretch(float stretch)
 {
     mTextStyle.mfStretch = stretch;
     mbFontChanged = 1;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f27c0
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetFontSmoothThresh(Length_s008f_2660 thresh)
+void StyleState::SetFontSmoothThresh(Length thresh)
 {
     mFontSmoothThresh.mValue = thresh.mValue;
     mFontSmoothThresh.mUnits = thresh.mUnits;
     mbFontChanged = 1;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f27f0
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetBackgroundColor(unsigned int color)
+void StyleState::SetBackgroundColor(unsigned int color)
 {
     mColorInherited = color;
     mBgColor = color;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f28c0
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetDecorationFlags(unsigned short set, unsigned short mask)
+void StyleState::SetDecorationFlags(unsigned short set, unsigned short mask)
 {
-    mTextStyle.mnDecorationFlags = (unsigned int)set | (mTextStyle.mnDecorationFlags & ~(unsigned int)mask);
+    mTextStyle.mnDecorationFlags = static_cast<unsigned int>(set) | (mTextStyle.mnDecorationFlags & ~static_cast<unsigned int>(mask));
     mbFontChanged = 1;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2910
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetVerticalAlign(Length_s008f_2660 align)
+void StyleState::SetVerticalAlign(Length align)
 {
     mVerticalAlign.mValue = align.mValue;
     mVerticalAlign.mUnits = align.mUnits;
-    mVerticalAlignKW = 8;   // "length" keyword marker
+    mVerticalAlignKW = 8;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f29b0
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetMargin(Length_s008f_2660 len, int edge)
+void StyleState::SetMargin(Length len, int edge)
 {
     if (edge == 4) {
         mEdges[0].mMargin.mValue = len.mValue;
@@ -1644,16 +814,14 @@ void StyleState_s008f_2660::SetMargin(Length_s008f_2660 len, int edge)
         mEdges[3].mMargin.mValue = len.mValue;
         mEdges[3].mMargin.mUnits = len.mUnits;
     } else {
-        Length_s008f_2660* p = &mEdges[edge].mMargin;
+        Length* p = &mEdges[edge].mMargin;
         p->mValue = len.mValue;
         p->mUnits = len.mUnits;
     }
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2a20
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetPadding(Length_s008f_2660 len, int edge)
+void StyleState::SetPadding(Length len, int edge)
 {
     if (edge == 4) {
         mEdges[0].mPadding.mValue = len.mValue;
@@ -1665,16 +833,14 @@ void StyleState_s008f_2660::SetPadding(Length_s008f_2660 len, int edge)
         mEdges[3].mPadding.mValue = len.mValue;
         mEdges[3].mPadding.mUnits = len.mUnits;
     } else {
-        Length_s008f_2660* p = &mEdges[edge].mPadding;
+        Length* p = &mEdges[edge].mPadding;
         p->mValue = len.mValue;
         p->mUnits = len.mUnits;
     }
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2a90
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetBorderWidth(Length_s008f_2660 len, int edge)
+void StyleState::SetBorderWidth(Length len, int edge)
 {
     if (edge == 4) {
         mEdges[0].mBorder.mValue = len.mValue;
@@ -1686,16 +852,14 @@ void StyleState_s008f_2660::SetBorderWidth(Length_s008f_2660 len, int edge)
         mEdges[3].mBorder.mValue = len.mValue;
         mEdges[3].mBorder.mUnits = len.mUnits;
     } else {
-        Length_s008f_2660* p = &mEdges[edge].mBorder;
+        Length* p = &mEdges[edge].mBorder;
         p->mValue = len.mValue;
         p->mUnits = len.mUnits;
     }
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2b00
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetBorderColor(unsigned int color, int edge)
+void StyleState::SetBorderColor(unsigned int color, int edge)
 {
     if (edge == 4) {
         for (int i = 0; i < 4; ++i)
@@ -1704,11 +868,9 @@ void StyleState_s008f_2660::SetBorderColor(unsigned int color, int edge)
         mEdges[edge].mBorderColor = color;
     }
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2b40
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetBorderStyle(int style, int edge)
+void StyleState::SetBorderStyle(int style, int edge)
 {
     if (edge == 4) {
         for (int i = 0; i < 4; ++i)
@@ -1717,30 +879,24 @@ void StyleState_s008f_2660::SetBorderStyle(int style, int edge)
         mEdges[edge].mBorderStyle = style;
     }
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2bc0
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetBorderSpacing(Length_s008f_2660 len)
+void StyleState::SetBorderSpacing(Length len)
 {
     mBorderSpacingH.mValue = len.mValue;
     mBorderSpacingH.mUnits = len.mUnits;
     mBorderSpacingV.mValue = len.mValue;
     mBorderSpacingV.mUnits = len.mUnits;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2c60
-namespace EA { namespace XHTML { namespace Style {
-void StyleState_s008f_2660::SetBoxOffset(Length_s008f_2660 len, int index)
+void StyleState::SetBoxOffset(Length len, int index)
 {
     mBoxOffset[index].mValue = len.mValue;
     mBoxOffset[index].mUnits = len.mUnits;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2ce0
-namespace EA { namespace XHTML { namespace Style {
 uint32_t MakeColor(uint8_t p1, uint8_t p2, uint8_t p3, uint8_t p4)
 {
     uint32_t v = p1;
@@ -1749,11 +905,9 @@ uint32_t MakeColor(uint8_t p1, uint8_t p2, uint8_t p3, uint8_t p4)
     v = (v << 8) | p4;
     return v;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2d10
-namespace EA { namespace XHTML { namespace Style {
-bool CharStream_s008f_2660::CopyWideLine(const wchar_t* src, wchar_t* dst, unsigned int maxLen)
+bool CSSTokenReader::CopyWideLine(const wchar_t* src, wchar_t* dst, unsigned int maxLen)
 {
     if (src != 0) {
         unsigned int i = 0;
@@ -1773,84 +927,69 @@ bool CharStream_s008f_2660::CopyWideLine(const wchar_t* src, wchar_t* dst, unsig
     }
     return false;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2d70
-namespace EA { namespace XHTML { namespace Style {
-void PropFunc_Uint::Apply(int index)
+void PropFunc_Uint::Apply(char* pTarget)
 {
-    ((void (__thiscall*)(void*, unsigned int))mpSetter)((char*)mpContext + index, mValue);
+    mSetter.mpFnUint(pTarget + mAdj, mValue);
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2d90
-namespace EA { namespace XHTML { namespace Style {
-void PropFunc_Float::Apply(int index)
+void PropFunc_Float::Apply(char* pTarget)
 {
-    ((void (__thiscall*)(void*, float))mpSetter)((char*)mpContext + index, mValue);
+    mSetter.mpFnFloat(pTarget + mAdj, mValue);
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2db0
-namespace EA { namespace XHTML { namespace Style {
-void PropFunc_2UShort::Apply(int index)
+void PropFunc_2UShort::Apply(char* pTarget)
 {
-    ((void (__thiscall*)(void*, unsigned short, unsigned short))mpSetter)((char*)mpContext + index, mA, mB);
+    mSetter.mpFn2UShort(pTarget + mAdj, mA, mB);
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2dd0
-namespace EA { namespace XHTML { namespace Style {
-void PropFunc_3Uint::Apply(int index)
+void PropFunc_3Uint::Apply(char* pTarget)
 {
-    ((void (__thiscall*)(void*, unsigned int, unsigned int, unsigned int))mpSetter)((char*)mpContext + index, mA, mB, mC);
+    mSetter.mpFn3Uint(pTarget + mAdj, mA, mB, mC);
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2df0
-namespace EA { namespace XHTML { namespace Style {
-void PropFunc_2Uint::Apply(int index)
+void PropFunc_2Uint::Apply(char* pTarget)
 {
-    ((void (__thiscall*)(void*, unsigned int, unsigned int))mpSetter)((char*)mpContext + index, mA, mB);
+    mSetter.mpFn2Uint(pTarget + mAdj, mA, mB);
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2e10
-namespace EA { namespace XHTML { namespace Style {
-bool WStrLess_KeyElem(const wchar_t* key, const wchar_t** elem)
+bool WStrLess_KeyElem(const wchar_t* key, const SymbolEntry* elem)
 {
-    const wchar_t* e = *elem;
+    const wchar_t* e = elem->mpName;
     wchar_t c = *key;
     while (c != 0) {
         wchar_t ck = c;
         if (ck <= 0xff)
-            ck = (wchar_t)tolower((unsigned char)ck);
+            ck = static_cast<wchar_t>(tolower(static_cast<unsigned char>(ck)));
         wchar_t ce = *e;
         if (ce <= 0xff)
-            ce = (wchar_t)tolower((unsigned char)ce);
+            ce = static_cast<wchar_t>(tolower(static_cast<unsigned char>(ce)));
         if (ck != ce)
             break;
         c = *++key;
         ++e;
     }
-    bool nl = *key < *e;
-    return nl;
+    return *key < *e;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2e90
-namespace EA { namespace XHTML { namespace Style {
-bool WStrLess_ElemKey(const wchar_t** elem, const wchar_t* key)
+bool WStrLess_ElemKey(const SymbolEntry* elem, const wchar_t* key)
 {
-    const wchar_t* e = *elem;
+    const wchar_t* e = elem->mpName;
     wchar_t c = *e;
     while (c != 0) {
         wchar_t ce = c;
         if (ce <= 0xff)
-            ce = (wchar_t)tolower((unsigned char)ce);
+            ce = static_cast<wchar_t>(tolower(static_cast<unsigned char>(ce)));
         wchar_t ck = *key;
         if (ck <= 0xff)
-            ck = (wchar_t)tolower((unsigned char)ck);
+            ck = static_cast<wchar_t>(tolower(static_cast<unsigned char>(ck)));
         if (ce != ck)
             break;
         c = *++e;
@@ -1858,268 +997,234 @@ bool WStrLess_ElemKey(const wchar_t** elem, const wchar_t* key)
     }
     return *e < *key;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2f10
-namespace EA { namespace XHTML { namespace Style {
-void TextRun::Fn8f2f10(void* arg)
+void CSSParser::Error(void* code)
 {
-    if (mpPresenter == 0)
+    if (mpErrorListener == 0)
         return;
-    wchar_t* text = mpTextBegin;
+    const wchar_t* text = mTokenLineStart;
     wchar_t buf[0x100];
     buf[0] = 0;
-    ((CharStream_s008f_2660*)((char*)this + 4))->CopyWideLine(text, buf, 0x100);
-    void** vt = *(void***)mpPresenter;
-    typedef void (__thiscall* PresentFn)(void*, void*, void*, int, int, void*);
-    ((PresentFn)vt[1])(mpPresenter, arg, mpText0, mField2c,
-                       (unsigned int)((const char*)mpTextEnd - (const char*)text) >> 1,
-                       text != 0 ? (void*)buf : 0);
+    mReader.CopyWideLine(text, buf, 0x100);
+    mpErrorListener->OnError(code, mpSourceURI, mTokenLine,
+                             static_cast<unsigned int>(mTokenPos - text),
+                             text != 0 ? buf : 0);
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2f80
-namespace EA { namespace XHTML { namespace Style {
-wchar_t* CSSParser_s008f_2660::TokenValue()
+wchar_t* CSSParser::TokenValue()
 {
-    EA::Allocator::StackAllocator_s0092_8b00* a = mAllocator;
-    unsigned int nBytes = (unsigned int)(((char*)mTokenEnd - (char*)mTokenBegin) >> 1) * 2;
-    unsigned int size = (nBytes + 9) & 0xfffffff8;
-    void* p;
-    if ((int)(a->mEnd - a->mCur) - (int)size < 0 && !a->AllocateNewBlock(size)) {
-        p = 0;
-    } else {
-        p = (void*)a->mCur;
-        a->mCur = (uint32_t)p + size;
-        a->mPos = (uint32_t)p + size;
-    }
-    memcpy(p, mTokenBegin, nBytes);
-    *(wchar_t*)((char*)p + nBytes) = 0;
-    return (wchar_t*)p;
+    cStackAllocator* a = mAllocator;
+    unsigned int nChars = static_cast<unsigned int>(mTokenValue.mpEnd - mTokenValue.mpBegin);
+    unsigned int nBytes = nChars * sizeof(wchar_t);
+    unsigned int size = (nBytes + 9) & ~7u;
+    wchar_t* p = static_cast<wchar_t*>(a->AllocateBytes(size));
+    memcpy(p, mTokenValue.mpBegin, nBytes);
+    p[nChars] = 0;
+    return p;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f2fe0
-namespace EA { namespace XHTML { namespace Style {
-wchar_t CharStream_s008f_2660::NextChar()
+wchar_t CSSTokenReader::NextChar()
 {
-    wchar_t* p = mpPos;
-    if (p < mpEnd) {
+    wchar_t* p = mpScanPos;
+    if (p < mpScanEnd) {
         wchar_t c = *p;
-        mpPos = p + 1;
+        mpScanPos = p + 1;
         return c;
     }
     return 0;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f3000
-namespace EA { namespace XHTML { namespace Style {
-bool CharStream_s008f_2660::MatchChar(unsigned int c)
+bool CSSTokenReader::MatchChar(unsigned int c)
 {
-    wchar_t* p = mpPos;
-    if (p < mpEnd && c == (unsigned int)*p) {
-        mpPos = p + 1;
+    wchar_t* p = mpScanPos;
+    if (p < mpScanEnd && c == static_cast<unsigned int>(*p)) {
+        mpScanPos = p + 1;
         return true;
     }
     return false;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f3020
-namespace EA { namespace XHTML { namespace Style {
-Property_s008f_2660* CreatePropertyFunc_float(EA::Allocator::StackAllocator_s0092_8b00* a, void* setter, void* ctx, void* p4, void* p5, float value)
+Property* CreatePropertyFunc_float(cStackAllocator* a, void* setter, int adj, int vbase, int vdisp, float value)
 {
-    unsigned int size = (sizeof(Property_s008f_2660) + sizeof(float) + 7) & ~7u;
-    Property_s008f_2660* p = (Property_s008f_2660*)a->Allocate(size);
+    unsigned int size = (sizeof(PropFunc_Float) + 7) & ~7u;
+    PropFunc_Float* p = static_cast<PropFunc_Float*>(a->AllocateBytes(size));
     if (p != 0) {
         p->mpNext = 0;
-        p->mpVtable = (void*)gPropVtable;
-        p->mpSetter = setter;
-        p->mpContext = ctx;
-        p->mpArg0 = p4;
-        p->mpArg1 = p5;
-        *(float*)((char*)p + 0x18) = value;
+        p->mpVtable = gPropVtable;
+        p->mSetter.mpRaw = setter;
+        p->mAdj = adj;
+        p->mVBaseOff = vbase;
+        p->mVDispOff = vdisp;
+        p->mValue = value;
     }
     return p;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f3090
-namespace EA { namespace XHTML { namespace Style {
-Property_s008f_2660* CreatePropertyFunc_Length(EA::Allocator::StackAllocator_s0092_8b00* a, void* setter, void* ctx, void* p4, void* p5, Length_s008f_2660 value)
+Property* CreatePropertyFunc_Length(cStackAllocator* a, void* setter, int adj, int vbase, int vdisp, Length value)
 {
-    unsigned int size = (sizeof(Property_s008f_2660) + sizeof(Length_s008f_2660) + 7) & ~7u;
-    Property_s008f_2660* p = (Property_s008f_2660*)a->Allocate(size);
+    unsigned int size = (sizeof(PropFunc_Length) + 7) & ~7u;
+    PropFunc_Length* p = static_cast<PropFunc_Length*>(a->AllocateBytes(size));
     if (p != 0) {
         p->mpNext = 0;
-        p->mpVtable = (void*)gPropVtable;
+        p->mpVtable = gPropVtable;
         _ReadWriteBarrier();
-        p->mpSetter = setter;
+        p->mSetter.mpRaw = setter;
         _ReadWriteBarrier();
-        p->mpContext = ctx;
+        p->mAdj = adj;
         _ReadWriteBarrier();
-        p->mpArg0 = p4;
+        p->mVBaseOff = vbase;
         _ReadWriteBarrier();
-        p->mpArg1 = p5;
-        *(Length_s008f_2660*)((char*)p + 0x18) = value;
+        p->mVDispOff = vdisp;
+        p->mValue = value;
         return p;
     }
     return 0;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f3100
-namespace EA { namespace XHTML { namespace Style {
-Property_s008f_2660* CreatePropertyFunc_ushort_ushort(EA::Allocator::StackAllocator_s0092_8b00* a, void* setter, void* ctx, void* p4, void* p5, unsigned short v, unsigned short u)
+Property* CreatePropertyFunc_ushort_ushort(cStackAllocator* a, void* setter, int adj, int vbase, int vdisp, unsigned short v, unsigned short u)
 {
-    unsigned int size = (sizeof(Property_s008f_2660) + 2 + 2 + 7) & ~7u;
-    Property_s008f_2660* p = (Property_s008f_2660*)a->Allocate(size);
+    unsigned int size = (sizeof(PropFunc_2UShort) + 7) & ~7u;
+    PropFunc_2UShort* p = static_cast<PropFunc_2UShort*>(a->AllocateBytes(size));
     if (p != 0) {
         p->mpNext = 0;
-        p->mpVtable = (void*)gPropVtable;
+        p->mpVtable = gPropVtable;
         _ReadWriteBarrier();
-        p->mpSetter = setter;
+        p->mSetter.mpRaw = setter;
         _ReadWriteBarrier();
-        p->mpContext = ctx;
+        p->mAdj = adj;
         _ReadWriteBarrier();
-        p->mpArg0 = p4;
+        p->mVBaseOff = vbase;
         _ReadWriteBarrier();
-        p->mpArg1 = p5;
-        *(unsigned short*)((char*)p + 0x18) = v;
-        *(unsigned short*)((char*)p + 0x1a) = u;
+        p->mVDispOff = vdisp;
+        p->mA = v;
+        p->mB = u;
         return p;
     }
     return 0;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f3170
-namespace EA { namespace XHTML { namespace Style {
-Property_s008f_2660* CreatePropertyFunc_Length_EdgeIndex(EA::Allocator::StackAllocator_s0092_8b00* a, void* setter, void* ctx, void* p4, void* p5, Length_s008f_2660 value, int edge)
+Property* CreatePropertyFunc_Length_EdgeIndex(cStackAllocator* a, void* setter, int adj, int vbase, int vdisp, Length value, int edge)
 {
-    unsigned int size = (sizeof(Property_s008f_2660) + sizeof(Length_s008f_2660) + sizeof(int) + 7) & ~7u;
-    Property_s008f_2660* p = (Property_s008f_2660*)a->Allocate(size);
+    unsigned int size = (sizeof(PropFunc_LengthEdge) + 7) & ~7u;
+    PropFunc_LengthEdge* p = static_cast<PropFunc_LengthEdge*>(a->AllocateBytes(size));
     if (p != 0) {
         p->mpNext = 0;
-        p->mpVtable = (void*)gPropVtable;
+        p->mpVtable = gPropVtable;
         _ReadWriteBarrier();
-        p->mpSetter = setter;
+        p->mSetter.mpRaw = setter;
         _ReadWriteBarrier();
-        p->mpContext = ctx;
+        p->mAdj = adj;
         _ReadWriteBarrier();
-        p->mpArg0 = p4;
+        p->mVBaseOff = vbase;
         _ReadWriteBarrier();
-        p->mpArg1 = p5;
-        *(Length_s008f_2660*)((char*)p + 0x18) = value;
-        *(int*)((char*)p + 0x20) = edge;
+        p->mVDispOff = vdisp;
+        p->mValue = value;
+        p->mEdge = edge;
         return p;
     }
     return 0;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f31f0
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_2660::SetEdgePropertiesLength(int* list, Length_s008f_2660* values, int mode, void* p5, void* p6, void* p7, void* p8)
+bool CSSParser::SetEdgePropertiesLength(Property** list, Length* values, int mode, void* setter, int adj, int vbase, int vdisp)
 {
     if (mode == 0)
         return false;
     if (mode == 1) {
-        Property_s008f_2660* p = CreatePropertyFunc_Length_EdgeIndex(mAllocator, p5, p6, p7, p8, values[0], 4);
-        p->mpNext = (Property_s008f_2660*)*list;
-        *list = (int)p;
+        Property* p = CreatePropertyFunc_Length_EdgeIndex(mAllocator, setter, adj, vbase, vdisp, values[0], 4);
+        p->mpNext = *list;
+        *list = p;
         return true;
     }
     for (int i = 0; i < 4; ++i) {
         int edge = gEdgeMap[mode * 4 + i];
-        Property_s008f_2660* p = CreatePropertyFunc_Length_EdgeIndex(mAllocator, p5, p6, p7, p8, values[edge], i);
-        p->mpNext = (Property_s008f_2660*)*list;
-        *list = (int)p;
+        Property* p = CreatePropertyFunc_Length_EdgeIndex(mAllocator, setter, adj, vbase, vdisp, values[edge], i);
+        p->mpNext = *list;
+        *list = p;
     }
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f32d0
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_2660::SetEdgePropertiesUint(int* list, unsigned int* values, int mode, void* p5, void* p6, void* p7, void* p8)
+bool CSSParser::SetEdgePropertiesUint(Property** list, unsigned int* values, int mode, void* setter, int adj, int vbase, int vdisp)
 {
     if (mode == 0)
         return false;
     if (mode == 1) {
-        Property_s008f_2660* p = CreatePropertyFunc_uint_EdgeIndex(mAllocator, p5, p6, p7, p8, values[0], 4);
-        p->mpNext = (Property_s008f_2660*)*list;
-        *list = (int)p;
+        Property* p = CreatePropertyFunc_uint_EdgeIndex(mAllocator, setter, adj, vbase, vdisp, values[0], 4);
+        p->mpNext = *list;
+        *list = p;
         return true;
     }
     for (int i = 0; i < 4; ++i) {
         int edge = gEdgeMap[mode * 4 + i];
-        Property_s008f_2660* p = CreatePropertyFunc_uint_EdgeIndex(mAllocator, p5, p6, p7, p8, values[edge], i);
-        p->mpNext = (Property_s008f_2660*)*list;
-        *list = (int)p;
+        Property* p = CreatePropertyFunc_uint_EdgeIndex(mAllocator, setter, adj, vbase, vdisp, values[edge], i);
+        p->mpNext = *list;
+        *list = p;
     }
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f33a0
-namespace EA { namespace XHTML { namespace Style {
-Property_s008f_2660* CreatePropertyFunc_uint(EA::Allocator::StackAllocator_s0092_8b00* a, void* setter, void* ctx, void* p4, void* p5, unsigned int value)
+Property* CreatePropertyFunc_uint(cStackAllocator* a, void* setter, int adj, int vbase, int vdisp, unsigned int value)
 {
-    unsigned int size = (sizeof(Property_s008f_2660) + sizeof(unsigned int) + 7) & ~7u;
-    Property_s008f_2660* p = (Property_s008f_2660*)a->Allocate(size);
+    unsigned int size = (sizeof(PropFunc_Uint) + 7) & ~7u;
+    PropFunc_Uint* p = static_cast<PropFunc_Uint*>(a->AllocateBytes(size));
     if (p != 0) {
         p->mpNext = 0;
-        p->mpVtable = (void*)gPropVtable;
+        p->mpVtable = gPropVtable;
         _ReadWriteBarrier();
-        p->mpSetter = setter;
+        p->mSetter.mpRaw = setter;
         _ReadWriteBarrier();
-        p->mpContext = ctx;
+        p->mAdj = adj;
         _ReadWriteBarrier();
-        p->mpArg0 = p4;
+        p->mVBaseOff = vbase;
         _ReadWriteBarrier();
-        p->mpArg1 = p5;
-        *(unsigned int*)((char*)p + 0x18) = value;
+        p->mVDispOff = vdisp;
+        p->mValue = value;
         return p;
     }
     return 0;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f3410
-namespace EA { namespace XHTML { namespace Style {
-Property_s008f_2660* CreatePropertyFunc_uint_EdgeIndex(EA::Allocator::StackAllocator_s0092_8b00* a, void* setter, void* ctx, void* p4, void* p5, unsigned int value, int edge)
+Property* CreatePropertyFunc_uint_EdgeIndex(cStackAllocator* a, void* setter, int adj, int vbase, int vdisp, unsigned int value, int edge)
 {
-    unsigned int size = (sizeof(Property_s008f_2660) + sizeof(unsigned int) + sizeof(int) + 7) & ~7u;
-    Property_s008f_2660* p = (Property_s008f_2660*)a->Allocate(size);
+    unsigned int size = (sizeof(PropFunc_UintEdge) + 7) & ~7u;
+    PropFunc_UintEdge* p = static_cast<PropFunc_UintEdge*>(a->AllocateBytes(size));
     if (p != 0) {
         p->mpNext = 0;
-        p->mpVtable = (void*)gPropVtable;
+        p->mpVtable = gPropVtable;
         _ReadWriteBarrier();
-        p->mpSetter = setter;
+        p->mSetter.mpRaw = setter;
         _ReadWriteBarrier();
-        p->mpContext = ctx;
+        p->mAdj = adj;
         _ReadWriteBarrier();
-        p->mpArg0 = p4;
+        p->mVBaseOff = vbase;
         _ReadWriteBarrier();
-        p->mpArg1 = p5;
-        *(unsigned int*)((char*)p + 0x18) = value;
-        *(int*)((char*)p + 0x1c) = edge;
+        p->mVDispOff = vdisp;
+        p->mValue = value;
+        p->mEdge = edge;
         return p;
     }
     return 0;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f3480
-namespace EA { namespace XHTML { namespace Style {
-bool CharStream_s008f_2660::MatchAscii(const char* s)
+bool CSSTokenReader::MatchAscii(const char* s)
 {
     int i = 0;
     if (s[0] != 0) {
-        wchar_t* end = mpEnd;
-        wchar_t* base = mpPos;
+        wchar_t* end = mpScanEnd;
+        wchar_t* base = mpScanPos;
         do {
             wchar_t ch = (base + i < end) ? base[i] : 0;
             if (s[i] != ch)
@@ -2127,19 +1232,17 @@ bool CharStream_s008f_2660::MatchAscii(const char* s)
             ++i;
         } while (s[i] != 0);
     }
-    mpPos += i;
+    mpScanPos += i;
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f34d0
-namespace EA { namespace XHTML { namespace Style {
-bool CharStream_s008f_2660::MatchWide(const wchar_t* s)
+bool CSSTokenReader::MatchWide(const wchar_t* s)
 {
     int i = 0;
     if (s[0] != 0) {
-        wchar_t* end = mpEnd;
-        wchar_t* base = mpPos;
+        wchar_t* end = mpScanEnd;
+        wchar_t* base = mpScanPos;
         do {
             wchar_t ch = (base + i < end) ? base[i] : 0;
             if (s[i] != ch)
@@ -2147,303 +1250,274 @@ bool CharStream_s008f_2660::MatchWide(const wchar_t* s)
             ++i;
         } while (s[i] != 0);
     }
-    mpPos += i;
+    mpScanPos += i;
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f3530
-wchar16** Fn8f3530(char* begin, char* end, void* key)
+const SymbolEntry* UpperBound(const SymbolEntry* begin, const SymbolEntry* end, const wchar_t* const* key)
 {
-    int n = (int)(end - begin) >> 3;
-    if (n <= 0) return (wchar16**)begin;
+    int n = end - begin;
+    if (n <= 0)
+        return begin;
     do {
         int mid = n >> 1;
-        char* elem = begin + mid * 8;
-        if (!Fn8f2e10(*(wchar16**)key, elem)) {
-            begin = elem + 8;
+        const SymbolEntry* elem = begin + mid;
+        if (!WStrLess_KeyElem(*key, elem)) {
+            begin = elem + 1;
             n = n + (-1 - mid);
         } else {
             n = mid;
         }
     } while (n > 0);
-    return (wchar16**)begin;
+    return begin;
 }
 
 // @ 0x008f3580
-wchar16** Fn8f3580(char* begin, char* end, void* key)
+const SymbolEntry* LowerBound(const SymbolEntry* begin, const SymbolEntry* end, const wchar_t* const* key)
 {
-    int n = (int)(end - begin) >> 3;
-    if (n <= 0) return (wchar16**)begin;
+    int n = end - begin;
+    if (n <= 0)
+        return begin;
     do {
         int mid = n >> 1;
-        char* elem = begin + mid * 8;
-        if (Fn8f2e90(elem, *(wchar16**)key)) {
-            begin = elem + 8;
+        const SymbolEntry* elem = begin + mid;
+        if (WStrLess_ElemKey(elem, *key)) {
+            begin = elem + 1;
             n = n + (-1 - mid);
         } else {
             n = mid;
         }
     } while (n > 0);
-    return (wchar16**)begin;
+    return begin;
 }
 
 // @ 0x008f35d0
-int CharStream::Fn8f35d0()
+int CSSTokenReader::SkipToSemicolonOrBrace()
 {
-    wchar16* p = scanPos;
+    wchar_t* p = mpScanPos;
     for (;;) {
-        wchar16 c = *p;
-        if (c == 0x3b) return 1;
-        if (c == 0x7d) return 1;
-        wchar16* e = scanEnd;
+        wchar_t c = *p;
+        if (c == L';') return 1;
+        if (c == L'}') return 1;
+        wchar_t* e = mpScanEnd;
         if (e <= p) return 0;
-        if (c == 0xd) {
+        if (c == L'\r') {
             p = p + 1;
-            scanPos = p;
-            if (p < e && *p == 10) {
+            mpScanPos = p;
+            if (p < e && *p == L'\n') {
                 p = p + 1;
-                scanPos = p;
+                mpScanPos = p;
             }
-            p = scanPos;
-            lineCount = lineCount + 1;
-            lineBegin = p;
-        } else if (c == 10) {
-            wchar16* q = p + 1;
-            lineCount = lineCount + 1;
-            if (q < e) { }
+            p = mpScanPos;
+            mCurrentLine = mCurrentLine + 1;
+            mpLineBegin = p;
+        } else if (c == L'\n') {
+            wchar_t* q = p + 1;
+            mCurrentLine = mCurrentLine + 1;
             p = q;
-            lineBegin = p;
-            scanPos = p;
+            mpLineBegin = p;
+            mpScanPos = p;
         } else {
             p = p + 1;
-            scanPos = p;
+            mpScanPos = p;
         }
     }
 }
 
 // @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-// @ 0x008f3640
-int CharStream::Fn8f3640(void* pred)
+int CSSTokenReader::SkipUntilWide(const wchar_t* pred)
 {
     for (;;) {
-        if (Fn8f34d0(pred) != 0) return 1;
-        wchar16* p = scanPos;
-        wchar16* e = scanEnd;
+        if (MatchWide(pred)) return 1;
+        wchar_t* p = mpScanPos;
+        wchar_t* e = mpScanEnd;
         if (e <= p) return 0;
-        if (*p == 0xd) {
-            wchar16* q = p + 1;
-            scanPos = q;
-            if (q < e && *q == 10) scanPos = p + 2;
-            lineCount = lineCount + 1;
-            lineBegin = scanPos;
+        if (*p == L'\r') {
+            wchar_t* q = p + 1;
+            mpScanPos = q;
+            if (q < e && *q == L'\n') mpScanPos = p + 2;
+            mCurrentLine = mCurrentLine + 1;
+            mpLineBegin = mpScanPos;
+        } else if (*p == L'\n') {
+            mCurrentLine = mCurrentLine + 1;
+            mpScanPos = p + 1;
+            mpLineBegin = p + 1;
         } else {
-            if (e <= p) return 0;
-            if (*p == 10) {
-                lineCount = lineCount + 1;
-                scanPos = p + 1;
-                lineBegin = p + 1;
-            } else {
-                if (e <= p) return 0;
-                scanPos = p + 1;
-            }
+            mpScanPos = p + 1;
         }
     }
 }
 
 // @ 0x008f36c0
-void CharStream::Fn8f36c0()
+void CSSTokenReader::SkipLine()
 {
     for (;;) {
-        wchar16* p = scanPos;
-        if (scanEnd <= p) return;
-        if (*p == 0xd) {
-            scanPos = p + 1;
-            wchar16* q = scanPos;
-            if (q < scanEnd && *q == 10) scanPos = q + 1;
-            lineCount = lineCount + 1;
-            lineBegin = scanPos;
+        wchar_t* p = mpScanPos;
+        if (mpScanEnd <= p) return;
+        if (*p == L'\r') {
+            mpScanPos = p + 1;
+            wchar_t* q = mpScanPos;
+            if (q < mpScanEnd && *q == L'\n') mpScanPos = q + 1;
+            mCurrentLine = mCurrentLine + 1;
+            mpLineBegin = mpScanPos;
             return;
         }
-        if (*p == 10) {
-            lineCount = lineCount + 1;
-            scanPos = p + 1;
-            lineBegin = p + 1;
+        if (*p == L'\n') {
+            mCurrentLine = mCurrentLine + 1;
+            mpScanPos = p + 1;
+            mpLineBegin = p + 1;
             return;
         }
-        scanPos = p + 1;
+        mpScanPos = p + 1;
     }
 }
 
 // @ 0x008f3710
-int CharStream::Fn8f3710(void* pred)
+int CSSTokenReader::SkipUntilAscii(const char* pred)
 {
     for (;;) {
-        if (Fn8f3480(pred) != 0) return 1;
-        wchar16* p = scanPos;
-        wchar16* e = scanEnd;
+        if (MatchAscii(pred)) return 1;
+        wchar_t* p = mpScanPos;
+        wchar_t* e = mpScanEnd;
         if (e <= p) return 0;
-        if (*p == 0xd) {
-            wchar16* q = p + 1;
-            scanPos = q;
-            if (q < e && *q == 10) scanPos = p + 2;
-            lineCount = lineCount + 1;
-            lineBegin = scanPos;
+        if (*p == L'\r') {
+            wchar_t* q = p + 1;
+            mpScanPos = q;
+            if (q < e && *q == L'\n') mpScanPos = p + 2;
+            mCurrentLine = mCurrentLine + 1;
+            mpLineBegin = mpScanPos;
+        } else if (*p == L'\n') {
+            mCurrentLine = mCurrentLine + 1;
+            mpScanPos = p + 1;
+            mpLineBegin = p + 1;
         } else {
-            if (e <= p) return 0;
-            if (*p == 10) {
-                lineCount = lineCount + 1;
-                scanPos = p + 1;
-                lineBegin = p + 1;
-            } else {
-                if (e <= p) return 0;
-                scanPos = p + 1;
-            }
+            mpScanPos = p + 1;
         }
     }
 }
 
 // @ 0x008f3790
-void Fn8f3790(void* out, const void* first, const void* last, const void* key)
+void EqualRange(const SymbolEntry** out, const SymbolEntry* first, const SymbolEntry* last, const wchar_t* const* key)
 {
-    (void)first; (void)last;
-    *(void**)out = *(void**)key;
-    *((void**)out + 1) = *(void**)key;
+    out[0] = LowerBound(first, last, key);
+    out[1] = UpperBound(first, last, key);
 }
 
 // @ 0x008f3830
-char CharStream::Fn8f3830()
+char CSSTokenReader::SkipWhitespace()
 {
     char any = 0;
     for (;;) {
-        wchar16* p = scanPos;
-        wchar16* e = scanEnd;
+        wchar_t* p = mpScanPos;
+        wchar_t* e = mpScanEnd;
         if (e <= p) return any;
-        if (*p == 0xd) {
-            wchar16* q = p + 1;
-            scanPos = q;
-            if (q < e && *q == 10) scanPos = p + 2;
-            lineCount = lineCount + 1;
-            lineBegin = scanPos;
+        if (*p == L'\r') {
+            wchar_t* q = p + 1;
+            mpScanPos = q;
+            if (q < e && *q == L'\n') mpScanPos = p + 2;
+            mCurrentLine = mCurrentLine + 1;
+            mpLineBegin = mpScanPos;
             any = 1;
-        } else if (*p == 10) {
-            lineCount = lineCount + 1;
-            scanPos = p + 1;
-            lineBegin = p + 1;
+        } else if (*p == L'\n') {
+            mCurrentLine = mCurrentLine + 1;
+            mpScanPos = p + 1;
+            mpLineBegin = p + 1;
             any = 1;
         } else {
             if (iswctype(*p, 8) == 0) return any;
-            scanPos = p + 1;
+            mpScanPos = p + 1;
             any = 1;
         }
     }
 }
 
 // @ 0x008f38b0
-void* CharStream::Fn8f38b0(wchar16* s)
+void* CSSTokenReader::Init(wchar_t* s)
 {
-    char* c = (char*)this;
-    wchar16* e = s;
+    wchar_t* e = s;
     while (*e != 0) e++;
-    *(void**)(c + 4) = e;
-    *(void**)(c + 0) = s;
-    *(void**)(c + 8) = s;
-    *(int*)(c + 0xc) = 1;
+    mpScanEnd = e;
+    mpScanPos = s;
+    mpLineBegin = s;
+    mCurrentLine = 1;
     _ReadWriteBarrier();
-    void* g = (void*)gEmptyStr;
-    *(void**)(c + 0x10) = g;
-    *(void**)(c + 0x14) = g;
-    *(void**)(c + 0x18) = (void*)&gEmptyStrEnd;
-    *(void**)(c + 0x20) = 0;
+    wchar_t* g = gEmptyStr;
+    mMatchText.mpBegin = g;
+    mMatchText.mpEnd = g;
+    mMatchText.mpCapacity = &gEmptyStrEnd;
+    mResult = 0;
     return this;
 }
 
 // @ 0x008f3900
-void* CSSParser::Fn8f3900(int p1, wchar16* begin, wchar16* end)
+void* CSSParser::InitRange(cStackAllocator* pAlloc, wchar_t* begin, wchar_t* end)
 {
-    char* c = (char*)this;
-    *(int*)(c + 0) = 0;
-    *(void**)(c + 4) = begin;
-    *(void**)(c + 0xc) = begin;
-    *(int*)(c + 0x10) = 1;
-    *(void**)(c + 8) = end;
-    wchar16* ep = gEmptyStr;
-    void* ga = (void*)gEmptyStr;
-    void* ge = (void*)&gEmptyStrEnd;
-    *(void**)(c + 0x14) = ga;
-    *(void**)(c + 0x18) = ga;
-    *(void**)(c + 0x1c) = ge;
-    *(int*)(c + 0x24) = 0;
-    *(int*)(c + 0x28) = 0;
-    *(int*)(c + 0x2c) = 0;
-    *(int*)(c + 0x30) = 0;
-    *(int*)(c + 0x34) = 0;
-    *(void**)(c + 0x40) = ge;
-    *(void**)(c + 0x38) = ga;
-    *(void**)(c + 0x3c) = ga;
-    *(int*)(c + 0x4c) = p1;
-    *(int*)(c + 0x48) = 0;
-    *(void**)(c + 0x58) = ge;
-    *(void**)(c + 0x50) = ga;
-    *(void**)(c + 0x54) = ga;
-    *(int*)(c + 0x60) = 0;
+    mpSourceURI = 0;
+    mReader.mpScanPos = begin;
+    mReader.mpLineBegin = begin;
+    mReader.mCurrentLine = 1;
+    mReader.mpScanEnd = end;
+    wchar_t* ga = gEmptyStr;
+    wchar_t* ge = &gEmptyStrEnd;
+    mReader.mMatchText.mpBegin = ga;
+    mReader.mMatchText.mpEnd = ga;
+    mReader.mMatchText.mpCapacity = ge;
+    mReader.mResult = 0;
+    mToken = 0;
+    mTokenLine = 0;
+    mTokenLineStart = 0;
+    mTokenPos = 0;
+    mTokenValue.mpCapacity = ge;
+    mTokenValue.mpBegin = ga;
+    mTokenValue.mpEnd = ga;
+    mAllocator = pAlloc;
+    mpErrorListener = 0;
+    mConvertedText.mpCapacity = ge;
+    mConvertedText.mpBegin = ga;
+    mConvertedText.mpEnd = ga;
+    mDefaultUnits = Unit_Number;
     return this;
 }
 
 // @ 0x008f3970
-void* CSSParser::Fn8f3970(int p1, wchar16* begin, int count)
+void* CSSParser::InitCount(cStackAllocator* pAlloc, wchar_t* begin, int count)
 {
-    char* c = (char*)this;
-    *(int*)(c + 0) = 0;
-    *(void**)(c + 4) = begin;
-    *(void**)(c + 0xc) = begin;
-    *(int*)(c + 0x10) = 1;
-    *(void**)(c + 8) = begin + count;
-    void* ga = (void*)gEmptyStr;
-    *(void**)(c + 0x14) = ga;
-    *(void**)(c + 0x18) = ga;
-    *(void**)(c + 0x1c) = (void*)&gEmptyStrEnd;
-    *(int*)(c + 0x24) = 0;
-    *(int*)(c + 0x28) = 0;
-    *(int*)(c + 0x2c) = 0;
-    *(int*)(c + 0x30) = 0;
-    *(int*)(c + 0x34) = 0;
-    *(void**)(c + 0x40) = (void*)&gEmptyStrEnd;
-    *(void**)(c + 0x38) = ga;
-    *(void**)(c + 0x3c) = ga;
-    *(int*)(c + 0x4c) = p1;
-    *(int*)(c + 0x48) = 0;
-    *(void**)(c + 0x58) = (void*)&gEmptyStrEnd;
-    *(void**)(c + 0x50) = ga;
-    *(void**)(c + 0x54) = ga;
-    *(int*)(c + 0x60) = 0;
+    mpSourceURI = 0;
+    mReader.mpScanPos = begin;
+    mReader.mpLineBegin = begin;
+    mReader.mCurrentLine = 1;
+    mReader.mpScanEnd = begin + count;
+    wchar_t* ga = gEmptyStr;
+    wchar_t* ge = &gEmptyStrEnd;
+    mReader.mMatchText.mpBegin = ga;
+    mReader.mMatchText.mpEnd = ga;
+    mReader.mMatchText.mpCapacity = ge;
+    mReader.mResult = 0;
+    mToken = 0;
+    mTokenLine = 0;
+    mTokenLineStart = 0;
+    mTokenPos = 0;
+    mTokenValue.mpCapacity = ge;
+    mTokenValue.mpBegin = ga;
+    mTokenValue.mpEnd = ga;
+    mAllocator = pAlloc;
+    mpErrorListener = 0;
+    mConvertedText.mpCapacity = ge;
+    mConvertedText.mpBegin = ga;
+    mConvertedText.mpEnd = ga;
+    mDefaultUnits = Unit_Number;
     return this;
 }
 
 // @ 0x008f39e0
-char CharStream::Fn8f39e0(int c)
+char CSSTokenReader::MatchCharPush(int c)
 {
-    if (scanPos < scanEnd) {
-        wchar16 ch = *scanPos;
-        if (c == (int)ch) {
-            ((WStr2*)((char*)this + 0x10))->push_back(ch);
-            scanPos = scanPos + 1;
+    if (mpScanPos < mpScanEnd) {
+        wchar_t ch = *mpScanPos;
+        if (c == static_cast<int>(ch)) {
+            mMatchText.push_back(ch);
+            mpScanPos = mpScanPos + 1;
             return 1;
         }
     }
@@ -2451,14 +1525,14 @@ char CharStream::Fn8f39e0(int c)
 }
 
 // @ 0x008f3a10
-char CharStream::Fn8f3a10(int)
+char CSSTokenReader::MatchDigitPush(int)
 {
-    if (scanPos < scanEnd) {
-        wchar16 ch = *scanPos;
+    if (mpScanPos < mpScanEnd) {
+        wchar_t ch = *mpScanPos;
         int t = ch;
         if (t >= 0x30 && t <= 0x39) {
-            ((WStr2*)((char*)this + 0x10))->push_back(ch);
-            scanPos = scanPos + 1;
+            mMatchText.push_back(ch);
+            mpScanPos = mpScanPos + 1;
             return 1;
         }
     }
@@ -2466,145 +1540,129 @@ char CharStream::Fn8f3a10(int)
 }
 
 // @ 0x008f3a40
-void CharStream::Fn8f3a40(int)
+void CSSTokenReader::MatchDigitsPush(int)
 {
-    while (scanPos < scanEnd) {
-        wchar16 ch = *scanPos;
+    while (mpScanPos < mpScanEnd) {
+        wchar_t ch = *mpScanPos;
         int t = ch;
         if (t < 0x30 || t > 0x39) break;
-        ((WStr2*)((char*)this + 0x10))->push_back(ch);
-        scanPos = scanPos + 1;
+        mMatchText.push_back(ch);
+        mpScanPos = mpScanPos + 1;
     }
 }
 
 // @ 0x008f3a80
-char CharStream::Fn8f3a80()
+char CSSTokenReader::MatchEscape()
 {
     return 0;
 }
 
 // @ 0x008f3c40
-int Fn8f3c40(void* self, int a)
+int PeekToken(CSSParser* self, int unused)
 {
-    (void)a;
-    return *(volatile int*)((char*)self + 0x28);
+    (void)unused;
+    volatile int& token = self->mToken;
+    return token;
 }
 
 // @ 0x008f3d20
-int CharStream::Fn8f3d20(int c)
+int CSSTokenReader::MatchString(int c)
 {
-    char* r = (char*)this;
-    wchar16* b = *(wchar16**)(r + 0x10);
-    if (b != *(wchar16**)(r + 0x14)) {
-        *b = 0;
-        *(wchar16**)(r + 0x14) = b;
-    }
-    wchar16 term = (wchar16)c;
+    mMatchText.Empty();
+    wchar_t term = static_cast<wchar_t>(c);
     for (;;) {
-        wchar16* p = *(wchar16**)(r + 0);
-        if (p < *(wchar16**)(r + 4) && *p == term) {
-            *(wchar16**)(r + 0) = p + 1;
+        wchar_t* p = mpScanPos;
+        if (p < mpScanEnd && *p == term) {
+            mpScanPos = p + 1;
             return 1;
         }
-        if (Fn8f3a80()) continue;
-        p = *(wchar16**)(r + 0);
-        if (p >= *(wchar16**)(r + 4)) return 0;
-        ((WStr2*)(r + 0x10))->push_back(*p);
-        *(wchar16**)(r + 0) = p + 1;
+        if (MatchEscape()) continue;
+        p = mpScanPos;
+        if (p >= mpScanEnd) return 0;
+        mMatchText.push_back(*p);
+        mpScanPos = p + 1;
     }
 }
 
-extern "C" void __cdecl OpaqueAdvance_8f3d90(void*);
 // @ 0x008f3d90
-void CSSParser::Fn8f3d90()
+void CSSParser::Advance()
 {
-    *(volatile int*)((char*)this + 0x28) = *(volatile int*)((char*)this + 0x28);
-    OpaqueAdvance_8f3d90(this);
+    volatile int& token = mToken;
+    token = token;
+    OpaqueAdvance(this);
 }
 
 // @ 0x008f4290
-char CSSParser::Fn8f4290()
+char CSSParser::SkipSpace()
 {
-    char* c = (char*)this;
     char r = 0;
-    if (*(int*)(c + 0x28) == 2) {
+    if (mToken == TokenWS) {
         r = 1;
         do {
-            if (*(wchar16**)(c + 0x38) != *(wchar16**)(c + 0x3c)) {
-                **(wchar16**)(c + 0x38) = 0;
-                *(wchar16**)(c + 0x3c) = *(wchar16**)(c + 0x38);
-            }
-            Fn8f3d90();
-        } while (*(int*)(c + 0x28) == 2);
+            mTokenValue.Empty();
+            Advance();
+        } while (mToken == TokenWS);
     }
     return r;
 }
 
 // @ 0x008f42d0
-void CSSParser::Fn8f42d0()
+void CSSParser::SkipDeclaration()
 {
-    char* c = (char*)this;
-    CharStream* r = (CharStream*)(c + 4);
     if ((gTokFlag & 1) == 0) gTokFlag = gTokFlag | 1;
-    r->Fn8f35d0();
-    wchar16* p = r->scanPos;
-    short c3b = 0x3b;
-    if (p < r->scanEnd && *p == (wchar16)c3b) r->scanPos = p + 1;
-    Fn8f4290();
+    mReader.SkipToSemicolonOrBrace();
+    wchar_t* p = mReader.mpScanPos;
+    if (p < mReader.mpScanEnd && *p == L';') mReader.mpScanPos = p + 1;
+    SkipSpace();
 }
 
 // @ 0x008f4320
-void CSSParser::Fn8f4320()
+void CSSParser::SkipBlock()
 {
-    char* c = (char*)this;
-    CharStream* r = (CharStream*)(c + 4);
-    r->Fn8f3640(&gIdentPred);
-    wchar16* p = r->scanPos;
-    if (p < r->scanEnd && *p == 0x7d) r->scanPos = p + 1;
-    Fn8f4290();
-    Fn8f3d90();
+    mReader.SkipUntilWide(L"}");
+    wchar_t* p = mReader.mpScanPos;
+    if (p < mReader.mpScanEnd && *p == L'}') mReader.mpScanPos = p + 1;
+    SkipSpace();
+    Advance();
 }
 
 // @ 0x008f4360
-char CSSParser::Fn8f4360(int tok)
+char CSSParser::MatchToken(int tok)
 {
-    char* c = (char*)this;
-    if (*(int*)(c + 0x28) != tok) return 0;
-    void* t;
-    t = *(void**)(c + 0x38); *(void**)(c + 0x38) = *(void**)(c + 0x14); *(void**)(c + 0x14) = t;
-    t = *(void**)(c + 0x3c); *(void**)(c + 0x3c) = *(void**)(c + 0x18); *(void**)(c + 0x18) = t;
-    t = *(void**)(c + 0x40); *(void**)(c + 0x40) = *(void**)(c + 0x1c); *(void**)(c + 0x1c) = t;
-    Fn8f3d90();
+    if (mToken != tok) return 0;
+    wchar_t* t;
+    t = mTokenValue.mpBegin; mTokenValue.mpBegin = mReader.mMatchText.mpBegin; mReader.mMatchText.mpBegin = t;
+    t = mTokenValue.mpEnd; mTokenValue.mpEnd = mReader.mMatchText.mpEnd; mReader.mMatchText.mpEnd = t;
+    t = mTokenValue.mpCapacity; mTokenValue.mpCapacity = mReader.mMatchText.mpCapacity; mReader.mMatchText.mpCapacity = t;
+    Advance();
     return 1;
 }
 
 // @ 0x008f43a0
-char CSSParser::Fn8f43a0(wchar16* str)
+char CSSParser::MatchIdent(const wchar_t* str)
 {
-    char* c = (char*)this;
-    if (*(int*)(c + 0x28) != 3) return 0;
-    wchar16* q = *(wchar16**)(c + 0x14);
+    if (mToken != TokenIdent) return 0;
+    const wchar_t* q = mReader.mMatchText.mpBegin;
     int r;
     for (;;) {
-        wchar16 a = str[0];
+        wchar_t a = str[0];
         if (a != q[0]) { r = (a < q[0]) ? -1 : 1; break; }
         if (a == 0) { r = 0; break; }
-        wchar16 b = str[1];
+        wchar_t b = str[1];
         if (b != q[1]) { r = (b < q[1]) ? -1 : 1; break; }
         str += 2; q += 2;
         if (b == 0) { r = 0; break; }
     }
     if (r != 0) return 0;
-    Fn8f3d90();
+    Advance();
     return 1;
 }
 
 // @ 0x008f43f0
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_43f0::MatchURL()
+bool CSSParser::MatchURL()
 {
     SkipSpace();
-    if (mToken != TokenIdent_s008f_43f0)
+    if (mToken != TokenIdent)
         return false;
     if (wcscmp(L"url", mReader.mMatchText.mpBegin) != 0)
         return false;
@@ -2617,100 +1675,89 @@ bool CSSParser_s008f_43f0::MatchURL()
     mReader.SkipWhitespace();
 
     wchar_t quote = 0;
-    if (mReader.mScanPos < mReader.mScanEnd && *mReader.mScanPos == L'"') {
+    if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L'"') {
         quote = L'"';
-        mReader.mScanPos += 1;
-    } else if (mReader.mScanPos < mReader.mScanEnd && *mReader.mScanPos == L'\'') {
+        mReader.mpScanPos += 1;
+    } else if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L'\'') {
         quote = L'\'';
-        mReader.mScanPos += 1;
+        mReader.mpScanPos += 1;
     }
 
     mReader.mMatchText.Empty();
 
     if (quote == 0) {
-        while (mReader.mScanPos < mReader.mScanEnd) {
-            if (mReader.mScanPos < mReader.mScanEnd && *mReader.mScanPos == L')') {
-                mReader.mScanPos += 1;
+        while (mReader.mpScanPos < mReader.mpScanEnd) {
+            if (*mReader.mpScanPos == L')') {
+                mReader.mpScanPos += 1;
                 break;
             }
             if (!mReader.MatchEscape()) {
-                if (mReader.mScanPos >= mReader.mScanEnd || iswctype(*mReader.mScanPos, 0x157) == 0) {
-                    Error(0x23b0000);
+                if (mReader.mpScanPos >= mReader.mpScanEnd || iswctype(*mReader.mpScanPos, 0x157) == 0) {
+                    ErrorCode(0x23b0000);
                     break;
                 }
-                mReader.mMatchText.push_back(*mReader.mScanPos);
-                mReader.mScanPos += 1;
+                mReader.mMatchText.push_back(*mReader.mpScanPos);
+                mReader.mpScanPos += 1;
             }
         }
         mReader.mMatchText.trim();
     } else {
-        while (mReader.mScanPos < mReader.mScanEnd) {
-            if (mReader.mScanPos < mReader.mScanEnd && *mReader.mScanPos == quote) {
-                mReader.mScanPos += 1;
+        while (mReader.mpScanPos < mReader.mpScanEnd) {
+            if (*mReader.mpScanPos == quote) {
+                mReader.mpScanPos += 1;
                 break;
             }
             if (!mReader.MatchEscape()) {
-                if (mReader.mScanPos >= mReader.mScanEnd || iswctype(*mReader.mScanPos, 0x157) == 0) {
-                    Error(0x23b0000);
+                if (mReader.mpScanPos >= mReader.mpScanEnd || iswctype(*mReader.mpScanPos, 0x157) == 0) {
+                    ErrorCode(0x23b0000);
                     break;
                 }
-                mReader.mMatchText.push_back(*mReader.mScanPos);
-                mReader.mScanPos += 1;
+                mReader.mMatchText.push_back(*mReader.mpScanPos);
+                mReader.mpScanPos += 1;
             }
         }
 
         SkipSpace();
-        if (mReader.mScanPos < mReader.mScanEnd && *mReader.mScanPos == L')')
-            mReader.mScanPos += 1;
+        if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L')')
+            mReader.mpScanPos += 1;
         else
-            Error(0x23b0004);
+            ErrorCode(0x23b0004);
     }
 
     mTokenValue.swap(mReader.mMatchText);
     Advance();
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f4600
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_43f0::ParseFontFamily(Property_s008f_43f0** pList)
+bool CSSParser::ParseFontFamily(PropertyList* pList)
 {
-    EA::Allocator::StackAllocator_s0092_8b00* a = mAllocator;
+    cStackAllocator* a = mAllocator;
     int count = 0;
-    PropFontFamily* prop;
-    if ((int)(a->mEnd - a->mCur) - 0x40 < 0 && !a->AllocateNewBlock(0x40)) {
-        prop = 0;
-    } else {
-        prop = (PropFontFamily*)a->mCur;
-    }
+    PropFunc_FontFamily* prop = static_cast<PropFunc_FontFamily*>(a->AllocateBytes(0x40));
     if (prop != 0) {
-        a->mCur = (uint32_t)prop + 0x40;
-        a->mPos = (uint32_t)prop + 0x40;
-        prop->mpSetter  = (void*)0x8f26b0;
-        prop->mpContext = 0;
-        prop->mpArg0    = 0;
-        prop->mpVtable  = gFontFamilyVtable;
-        prop->mpNext    = 0;
-        prop->mpArg1    = 0;
-        prop->mCount    = 0;
+        prop->mSetter.mpRaw = static_cast<void*>(StyleState_SetBackgroundImage);
+        prop->mAdj = 0;
+        prop->mVBaseOff = 0;
+        prop->mpVtable = gFontFamilyVtable;
+        prop->mpNext = 0;
+        prop->mVDispOff = 0;
+        prop->mCount = 0;
     }
 
     for (;;) {
-        if (mToken == TokenIdent_s008f_43f0) {
-            mTokenValue.swap(mReader.mMatchText);
-        } else if (mToken == TokenString_s008f_43f0) {
+        if (mToken == TokenIdent || mToken == TokenString) {
             mTokenValue.swap(mReader.mMatchText);
         } else {
             break;
         }
         Advance();
 
-        unsigned int nChars = (unsigned int)(mTokenValue.mpEnd - mTokenValue.mpBegin);
-        unsigned int cbName = nChars * 2;
-        wchar_t* name = (wchar_t*)mAllocator->Allocate((cbName + 9) & 0xfffffff8);
+        unsigned int nChars = static_cast<unsigned int>(mTokenValue.mpEnd - mTokenValue.mpBegin);
+        unsigned int cbName = nChars * sizeof(wchar_t);
+        wchar_t* name = static_cast<wchar_t*>(mAllocator->AllocateBytes((cbName + 9) & ~7u));
         memcpy(name, mTokenValue.mpBegin, cbName);
-        *(wchar_t*)((char*)name + cbName) = 0;
+        name[nChars] = 0;
 
         if (prop->mCount < 8) {
             prop->mNames[prop->mCount] = name;
@@ -2735,75 +1782,67 @@ bool CSSParser_s008f_43f0::ParseFontFamily(Property_s008f_43f0** pList)
         }
     }
 
-    prop->mpNext = (PropFontFamily*)*pList;
-    *pList = (Property_s008f_43f0*)prop;
+    prop->mpNext = pList->mpFirst;
+    pList->mpFirst = prop;
     return count > 0;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f4890
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_43f0::ParseBackgroundImage(Property_s008f_43f0** pList)
+bool CSSParser::ParseBackgroundImage(PropertyList* pList)
 {
-    Property_s008f_43f0* p;
+    Property* p;
     if (MatchURL()) {
-        p = CreateURLPropertyFunc(mAllocator, PropCtx((void*)FUN_008f2810, 0, 0, 0), TokenValue());
+        p = CreateURLPropertyFunc(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), TokenValue());
     } else if (MatchIdent(L"none")) {
-        p = CreateURLPropertyFunc(mAllocator, PropCtx((void*)FUN_008f2810, 0, 0, 0), 0);
+        p = CreateURLPropertyFunc(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), 0);
     } else {
         return false;
     }
 
-    p->mpNext = *pList;
-    *pList = p;
+    p->mpNext = pList->mpFirst;
+    pList->mpFirst = p;
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f53e0
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_43f0::MatchSymbolBackgroundRepeat(const void* pTable, float* pValue)
+bool CSSParser::MatchSymbolBackgroundRepeat(const SymbolEntry* pTable, float* pValue)
 {
-    if (mToken == TokenIdent_s008f_43f0) {
+    if (mToken == TokenIdent) {
         const wchar_t* key = mReader.mMatchText.mpBegin;
-        const void* range[2];
-        EqualRange(range, pTable, (const char*)pTable + 0x58, &key);
+        const SymbolEntry* range[2];
+        EqualRange(range, pTable, pTable + 11, &key);
 
-        if ((const char*)range[0] + 8 == (const char*)range[1]) {
-            *pValue = *(const float*)((const char*)range[0] + 4);
+        if (range[0] + 1 == range[1]) {
+            *pValue = range[0]->mFloat;
             Advance();
             return true;
         }
     }
     return false;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f5560
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_43f0::MatchLength(Length_s008f_43f0* p)
+bool CSSParser::MatchLength(Length* p)
 {
     if (mToken == TokenNumber) {
-        p->mValue = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+        p->mValue = static_cast<float>(wcstod(mReader.mMatchText.mpBegin, 0));
         Advance();
         p->mUnits = mDefaultUnits;
 
         if (mToken == TokenPercent) {
-            mTokenValue.swap(mReader.mMatchText);
+            mTokenValue.swapWithTemp(mReader.mMatchText);
             Advance();
-            p->mUnits = 9;
+            p->mUnits = Unit_Percentage;
         } else {
-            MatchSymbolUnits(gUnitsTable, (unsigned int*)&p->mUnits);
+            MatchSymbolUnits(gUnitsTable, &p->mUnits);
         }
         return true;
     }
     return false;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f5960
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_55f0::ParseSimpleSelector(SelectorList* pList)
+bool CSSParser::ParseSimpleSelector(SelectorList* pList)
 {
     bool bStar = false;
     if (mToken == TokenIdent) {
@@ -2818,19 +1857,15 @@ bool CSSParser_s008f_55f0::ParseSimpleSelector(SelectorList* pList)
     for (;;) {
         if (mToken == TokenPound) {
             NameScanStatics();
-            // MatchName: collect name characters (and escapes) into mMatchText
-            if (mReader.mMatchText.mpBegin != mReader.mMatchText.mpEnd) {
-                *mReader.mMatchText.mpBegin = 0;
-                mReader.mMatchText.mpEnd = mReader.mMatchText.mpBegin;
-            }
+            mReader.mMatchText.Empty();
             do {
-                while (mReader.mScanPos < mReader.mScanEnd) {
-                    unsigned int c = (unsigned short)*mReader.mScanPos;
+                while (mReader.mpScanPos < mReader.mpScanEnd) {
+                    unsigned int c = static_cast<unsigned short>(*mReader.mpScanPos);
                     if (!(c - 0x61 < 0x1a || c - 0x41 < 0x1a || c == 0x5f || c - 0x30 < 10 || c - 0xa1 < 0x5f ||
                           c == 0x2d))
                         break;
-                    mReader.mMatchText.push_back((wchar_t)c);
-                    mReader.mScanPos += 1;
+                    mReader.mMatchText.push_back(static_cast<wchar_t>(c));
+                    mReader.mpScanPos += 1;
                 }
             } while (mReader.MatchEscape());
             if ((mReader.mMatchText.mpEnd - mReader.mMatchText.mpBegin) != 0) {
@@ -2838,7 +1873,7 @@ bool CSSParser_s008f_55f0::ParseSimpleSelector(SelectorList* pList)
                 pList->AppendInline(new (mAllocator) IdSelector(TokenValue()));
                 Advance();
             } else {
-                Error(0x23b0007);
+                ErrorCode(0x23b0007);
                 Advance();
             }
         } else if (mToken == TokenDot) {
@@ -2847,52 +1882,49 @@ bool CSSParser_s008f_55f0::ParseSimpleSelector(SelectorList* pList)
                 Consume();
                 pList->AppendInline(new (mAllocator) ClassSelector(TokenValue()));
             } else {
-                Error(0x23b0007);
+                ErrorCode(0x23b0007);
             }
         } else if (mToken == TokenColon) {
             Consume();
             int kind;
-            if (MatchSymbol(gPseudoTable, &kind))
+            if (MatchSymbolPseudo(gPseudoTable, &kind))
                 pList->AppendInline(new (mAllocator) PseudoSelector(kind));
             else
-                Error(0x23b0009);
+                ErrorCode(0x23b0009);
         } else if (mToken == TokenOpenBracket) {
             Consume();
             SkipSpace();
             if (MatchToken(TokenIdent)) {
                 wchar_t* name = TokenValue();
                 SkipSpace();
-                Selector* node;
+                Selector* node = 0;
                 if (MatchToken(TokenEquals)) {
                     SkipSpace();
-                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString)) {
-                        Error(0x23b0008);
-                        goto closeBracket;
-                    }
-                    node = new (mAllocator) AttrEqualsSelector(name, TokenValue());
+                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString))
+                        ErrorCode(0x23b0008);
+                    else
+                        node = new (mAllocator) AttrEqualsSelector(name, TokenValue());
                 } else if (MatchToken(TokenIncludes)) {
                     SkipSpace();
-                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString)) {
-                        Error(0x23b0008);
-                        goto closeBracket;
-                    }
-                    node = new (mAllocator) AttrIncludesSelector(name, TokenValue());
+                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString))
+                        ErrorCode(0x23b0008);
+                    else
+                        node = new (mAllocator) AttrIncludesSelector(name, TokenValue());
                 } else if (MatchToken(TokenDashMatch)) {
                     SkipSpace();
-                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString)) {
-                        Error(0x23b0008);
-                        goto closeBracket;
-                    }
-                    node = new (mAllocator) AttrDashSelector(name, TokenValue());
+                    if (!MatchToken(TokenIdent) && !MatchToken(TokenString))
+                        ErrorCode(0x23b0008);
+                    else
+                        node = new (mAllocator) AttrDashSelector(name, TokenValue());
                 } else {
                     node = new (mAllocator) AttrExistsSelector(name);
                 }
-                pList->Append(node);
+                if (node)
+                    pList->Append(node);
             }
-        closeBracket:
             SkipSpace();
             if (!MatchToken(TokenCloseBracket))
-                Error(0x23b0004);
+                ErrorCode(0x23b0004);
         } else {
             break;
         }
@@ -2901,17 +1933,15 @@ bool CSSParser_s008f_55f0::ParseSimpleSelector(SelectorList* pList)
         return false;
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f7f20
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_7690::ParseBoxHeight(PropertyList* pList)
+bool CSSParser::ParseBoxHeight(PropertyList* pList)
 {
     Length value(0.0f, Unit_Auto);
     bool bAuto = false;
-    if (mToken == 3 /* TokenIdent */) {
+    if (mToken == TokenIdent) {
         const wchar_t* pAuto = L"auto";
-        const wchar_t* pText = mMatchText.mpBegin;
+        const wchar_t* pText = mReader.mMatchText.mpBegin;
         bool bMismatch = false;
         wchar_t c;
         do {
@@ -2940,22 +1970,20 @@ bool CSSParser_s008f_7690::ParseBoxHeight(PropertyList* pList)
     pList->Add(CreatePropertyFunc(mAllocator, &StyleState::SetHeight, value));
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f85e0
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_85e0::ParsePropertyValue(int propID, PropertyList_s008f_85e0* pList)
+bool CSSParser::ParsePropertyValue(int propID, PropertyList* pList)
 {
     bool ok;
     SkipSpace();
     switch (propID) {
-    case 0x3a: ok = Fn8f6340(pList); break;
+    case 0x3a: ok = ParseFontStyle(pList); break;
     case 0x00: ok = ParseFontFamily(pList); break;
-    case 0x01: ok = Fn8f63b0(pList); break;
+    case 0x01: ok = ParseFontStretch(pList); break;
     case 0x02: ok = ParseFontVariant(pList); break;
     case 0x03: ok = ParseFontWeight(pList); break;
     case 0x04: ok = ParseFontSize(pList); break;
-    case 0x06: ok = Fn8f6620(pList); break;
+    case 0x06: ok = ParseFontEffect(pList); break;
     case 0x07: ok = ParseFont(pList); break;
     case 0x08: ok = ParseColor(pList); break;
     case 0x09: ok = ParseBackgroundColor(pList); break;
@@ -2968,8 +1996,8 @@ bool CSSParser_s008f_85e0::ParsePropertyValue(int propID, PropertyList_s008f_85e
     case 0x10: ok = ParseLetterSpacing(pList); break;
     case 0x11: ok = ParseTextDecoration(pList); break;
     case 0x12: ok = ParseVerticalAlign(pList); break;
-    case 0x13: ok = Fn8f7200(pList); break;
-    case 0x14: ok = Fn8f7270(pList); break;
+    case 0x13: ok = ParseTextTransform(pList); break;
+    case 0x14: ok = ParseTextAlign(pList); break;
     case 0x15: ok = ParseTextIndent(pList); break;
     case 0x17: ok = ParseLineHeight(pList); break;
     case 0x18: ok = ParseMarginEdge(pList, 0); break;
@@ -2992,22 +2020,22 @@ bool CSSParser_s008f_85e0::ParsePropertyValue(int propID, PropertyList_s008f_85e
     case 0x28: ok = ParseBorderColorEdge(pList, 2); break;
     case 0x29: ok = ParseBorderColorEdge(pList, 3); break;
     case 0x2f: ok = ParseBorderColor(pList); break;
-    case 0x2a: ok = Fn8f7b00(pList, 0); break;
-    case 0x2b: ok = Fn8f7b00(pList, 1); break;
-    case 0x2c: ok = Fn8f7b00(pList, 2); break;
-    case 0x2d: ok = Fn8f7b00(pList, 3); break;
-    case 0x30: ok = Fn8f7b70(pList); break;
-    case 0x31: ok = Fn8f7c30(pList, 0); break;
-    case 0x32: ok = Fn8f7c30(pList, 1); break;
-    case 0x33: ok = Fn8f7c30(pList, 2); break;
-    case 0x34: ok = Fn8f7c30(pList, 3); break;
-    case 0x35: ok = Fn8f7c30(pList, 4); break;
+    case 0x2a: ok = ParseBorderStyleEdge(pList, 0); break;
+    case 0x2b: ok = ParseBorderStyleEdge(pList, 1); break;
+    case 0x2c: ok = ParseBorderStyleEdge(pList, 2); break;
+    case 0x2d: ok = ParseBorderStyleEdge(pList, 3); break;
+    case 0x30: ok = ParseBorderStyleAll(pList); break;
+    case 0x31: ok = ParseBorderEdge(pList, 0); break;
+    case 0x32: ok = ParseBorderEdge(pList, 1); break;
+    case 0x33: ok = ParseBorderEdge(pList, 2); break;
+    case 0x34: ok = ParseBorderEdge(pList, 3); break;
+    case 0x35: ok = ParseBorderEdge(pList, 4); break;
     case 0x36: ok = ParseBorderStyle(pList); break;
     case 0x37: ok = ParseBoxHeight(pList); break;
-    case 0x38: ok = Fn8f7ff0(pList); break;
-    case 0x39: ok = Fn8f8060(pList); break;
-    case 0x3b: ok = Fn8f80d0(pList); break;
-    case 0x3c: ok = Fn8f8140(pList); break;
+    case 0x38: ok = ParseBoxWidth(pList); break;
+    case 0x39: ok = ParseFloat(pList); break;
+    case 0x3b: ok = ParseClear(pList); break;
+    case 0x3c: ok = ParseDisplay(pList); break;
     case 0x3d: ok = ParseListStyleImage(pList); break;
     case 0x3e: ok = ParseListStylePosition(pList); break;
     case 0x3f: ok = ParseListStyle(pList); break;
@@ -3016,8 +2044,8 @@ bool CSSParser_s008f_85e0::ParsePropertyValue(int propID, PropertyList_s008f_85e
     case 0x42: ok = ParseBoxEdge(pList, 1); break;
     case 0x43: ok = ParseBoxEdge(pList, 2); break;
     case 0x44: ok = ParseBoxEdge(pList, 3); break;
-    case 0x47: ok = Fn8f4b80(pList); break;
-    case 0x46: ok = Fn8f4da0(pList); break;
+    case 0x47: ok = ParseCounterReset(pList); break;
+    case 0x46: ok = ParseCounterIncrement(pList); break;
     case 0x48: ok = ParseBorderSpacing(pList); break;
     case 0x4e: ok = ParseDirection(pList); break;
     case 0x05: ok = ParseFontSmooth(pList); break;
@@ -3036,37 +2064,36 @@ bool CSSParser_s008f_85e0::ParsePropertyValue(int propID, PropertyList_s008f_85e
     case 0x54:
     case 0x55:
     case 0x56:
-        Error(0x23b0023);
-        Fn8f42d0();
+        ErrorCode(0x23b0023);
+        SkipDeclaration();
         return false;
     default:
-        Error(0x23b0021);
-        Fn8f42d0();
+        ErrorCode(0x23b0021);
+        SkipDeclaration();
         return false;
     }
     if (!ok) {
-        Error(0x23b0022);
-        Fn8f42d0();
+        ErrorCode(0x23b0022);
+        SkipDeclaration();
         return false;
     }
     SkipSpace();
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f8cb0
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_85e0::ParsePropertyByID(int propID, wchar16* pSource, StackAllocator_s008f_85e0* pAllocator, PropertyList_s008f_85e0* pList, Units units, void* pErrorListener)
+bool CSSParser::ParsePropertyByID(int propID, wchar_t* pSource, cStackAllocator* pAllocator,
+                                  PropertyList* pList, Units units, IErrorListener* pErrorListener)
 {
-    CSSParser_s008f_85e0 parser;
+    CSSParser parser;
     parser.mpSourceURI = 0;
-    parser.mReader.Fn8f38b0(pSource);
-    parser.mTokenValue.mpBegin = gEmptyString;
-    parser.mTokenValue.mpEnd = gEmptyString;
-    parser.mTokenValue.mpCapacity = &gEmptyStringEnd;
-    parser.mConvertedText.mpBegin = gEmptyString;
-    parser.mConvertedText.mpEnd = gEmptyString;
-    parser.mConvertedText.mpCapacity = &gEmptyStringEnd;
+    parser.mReader.Init(pSource);
+    parser.mTokenValue.mpBegin = gEmptyStr;
+    parser.mTokenValue.mpEnd = gEmptyStr;
+    parser.mTokenValue.mpCapacity = &gEmptyStrEnd;
+    parser.mConvertedText.mpBegin = gEmptyStr;
+    parser.mConvertedText.mpEnd = gEmptyStr;
+    parser.mConvertedText.mpCapacity = &gEmptyStrEnd;
     parser.mDefaultUnits = units;
     parser.mToken = 0;
     parser.mTokenLine = 0;
@@ -3076,126 +2103,122 @@ bool CSSParser_s008f_85e0::ParsePropertyByID(int propID, wchar16* pSource, Stack
     parser.mpErrorListener = pErrorListener;
     parser.Advance();
     bool result = parser.ParsePropertyValue(propID, pList);
-    Fn8e2ed0(&parser);
+    DestroyCSSParser(&parser);
     return result;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f8d50
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_85e0::ParseProperty(PropertyList_s008f_85e0* pList)
+bool CSSParser::ParseProperty(PropertyList* pList)
 {
     int propID;
     SkipSpace();
-    if (!MatchSymbol(gPropertyTable, &propID)) {
-        if (mToken == 3) {
-            Error(0x23b0021);
+    if (!MatchSymbolProp(gPropertyTable, &propID)) {
+        if (mToken == TokenIdent) {
+            ErrorCode(0x23b0021);
             return false;
         }
-        Fn8f42d0();
-        Error(0x23b0021);
+        SkipDeclaration();
+        ErrorCode(0x23b0021);
         return false;
     }
     SkipSpace();
-    if (mToken == 9) {
+    if (mToken == TokenColon) {
         mTokenValue.swap(mReader.mMatchText);
         Advance();
         return ParsePropertyValue(propID, pList);
     }
-    Fn8f42d0();
+    SkipDeclaration();
     return true;
 }
-}}}  // namespace EA::XHTML::Style
 
 // @ 0x008f9220
-namespace EA { namespace XHTML { namespace Style {
-bool CSSParser_s008f_9220::Parse(Stylesheet_s008f_9220* pSheet)
+bool CSSParser::Parse(Stylesheet* pSheet)
 {
     if (mToken == 0)
         Advance();
     SkipSpace();
     for (;;) {
         if (mToken == 0) {
-            pSheet->Clear();
+            ClearStylesheet(pSheet);
             return true;
         }
         if (mToken == 1)
             return false;
-        if (mToken == 7) {  // '@'
+        if (mToken == TokenAt) {
             mTokenValue.swap(mReader.mMatchText);
             Advance();
-            if (mToken != 3 || wcscmp(L"import", mReader.mMatchText.mpBegin) != 0) {
-                Error(0x23b0024);
+            if (mToken != TokenIdent || wcscmp(L"import", mReader.mMatchText.mpBegin) != 0) {
+                ErrorCode(0x23b0024);
                 if ((gTokFlag & 1) == 0) gTokFlag = gTokFlag | 1;
-                mReader.SetDefault(&gTokStart);
-                if (mReader.mScanPos < mReader.mScanEnd && *mReader.mScanPos == L';')
-                    mReader.mScanPos += 1;
-                while (mToken == 2) {
+                mReader.SkipToSemicolonOrBrace();
+                if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L';')
+                    mReader.mpScanPos += 1;
+                while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
                 }
             } else {
                 Advance();
-                while (mToken == 2) {
+                while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
                 }
-                if (!ParseImportURL()) {
-                    if (mToken != 5) {
-                        Error(0x23b000b);
+                if (!MatchURL()) {
+                    if (mToken != TokenString) {
+                        ErrorCode(0x23b000b);
                         return false;
                     }
                     mTokenValue.swap(mReader.mMatchText);
                     Advance();
                 }
-                void* v = TokenValue();
-                while (mToken == 2) {
+                const wchar_t* v = TokenValue();
+                while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
                 }
-                if (mToken == 10) {  // ';'
+                if (mToken == TokenSemicolon) {
                     mTokenValue.swap(mReader.mMatchText);
                     Advance();
                     SkipSpace();
-                    if (pSheet->mVecEnd < pSheet->mVecCap) {
-                        void** p = pSheet->mVecEnd;
-                        pSheet->mVecEnd = p + 1;
-                        if (p) *p = v;      // retail stores only when the old end pointer is non-null
+                    if (pSheet->mImportURLs.mpEnd < pSheet->mImportURLs.mpCapacity) {
+                        const wchar_t** p = pSheet->mImportURLs.mpEnd;
+                        pSheet->mImportURLs.mpEnd = p + 1;
+                        if (p) *p = v;
                     } else {
-                        pSheet->InsertRuleAt(pSheet->mVecEnd, &v);
+                        InsertImportURL(pSheet, 0, pSheet->mImportURLs.mpEnd, &v);
                     }
                 } else {
-                    Error(0x23b000b);
+                    ErrorCode(0x23b000b);
                     if ((gTokFlag & 1) == 0) gTokFlag = gTokFlag | 1;
-                    mReader.SetDefault(&gTokStart);
-                    if (mReader.mScanPos < mReader.mScanEnd && *mReader.mScanPos == L';')
-                        mReader.mScanPos += 1;
+                    mReader.SkipToSemicolonOrBrace();
+                    if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L';')
+                        mReader.mpScanPos += 1;
                     SkipSpace();
                 }
             }
         } else {
             void* pSel = ParseSelectorList(pSheet);
             if (pSel == 0) {
-                Error(0x23b000a);
-                mReader.SetConsume(L"}");
-                if (mReader.mScanPos < mReader.mScanEnd && *mReader.mScanPos == L'}')
-                    mReader.mScanPos += 1;
-                while (mToken == 2) {
+                ErrorCode(0x23b000a);
+                mReader.SkipUntilWide(L"}");
+                if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L'}')
+                    mReader.mpScanPos += 1;
+                while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
                 }
                 Advance();
             } else if (!ParsePropertyCollection(pSel)) {
-                mReader.SetConsume(L"}");
-                if (mReader.mScanPos < mReader.mScanEnd && *mReader.mScanPos == L'}')
-                    mReader.mScanPos += 1;
-                while (mToken == 2) {
+                mReader.SkipUntilWide(L"}");
+                if (mReader.mpScanPos < mReader.mpScanEnd && *mReader.mpScanPos == L'}')
+                    mReader.mpScanPos += 1;
+                while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
                 }
                 Advance();
             } else {
-                while (mToken == 2) {
+                while (mToken == TokenWS) {
                     mTokenValue.Empty();
                     Advance();
                 }
@@ -3203,4 +2226,7 @@ bool CSSParser_s008f_9220::Parse(Stylesheet_s008f_9220* pSheet)
         }
     }
 }
-}}}  // namespace EA::XHTML::Style
+
+}  // namespace Style
+}  // namespace XHTML
+}  // namespace EA

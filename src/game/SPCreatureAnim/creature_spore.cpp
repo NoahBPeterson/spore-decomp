@@ -7,849 +7,853 @@
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
-#include "nSPCreatureAnim/creature_instance_data.h"
-#include "checkerlib/vector_3.h"
-#include "checkerlib/vector_4.h"
-#include "checkerlib/matrix_3x3.h"
-#include "nSPCreatureAnim/creature_body_static_data.h"
-#include "nSPCreatureAnim/creature_static_data.h"
-#include "EA/ArgScript/cArguments.h"
-#include "EA/ArgScript/cIParser.h"
-#include "nSPCreatureAnim/creature_effect.h"
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+#include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
+#include "EA/ArgScript/cIParser.h"
+#include "EA/ArgScript/cState.h"
+#include "EA/COM/IUnknown32.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cMWModel.h"
-using SP::cMWModel;
 #include "SP/cIModelWorld.h"
-using SP::cIModelWorld;
-using nSPCreatureAnim::creature_instance_data;
 #include "nSPSkinner/cExportHelper.h"
+#include "nSPCreatureAnim/creature_instance_data.h"
+#include "nSPCreatureAnim/creature_body_static_data.h"
+#include "nSPCreatureAnim/creature_static_data.h"
+#include "nSPCreatureAnim/creature_effect.h"
+
+using EA::ArgScript::cArguments;
+using EA::ArgScript::cCommandBase;
+using EA::ArgScript::cCommandStateT;
+using EA::ArgScript::cIBlockCommand;
+using EA::ArgScript::cICommand;
+using EA::ArgScript::cIParser;
+using EA::ArgScript::cState;
+using EA::COM::IUnknown32;
+using EA::Swarm::cIVisualEffect;
+using SP::cIModelWorld;
+using SP::cMWModel;
 typedef nSPSkinner::cExportHelper::bone bone;
 
-// ---- items of slice s009c8a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#undef SPPV8
-#undef SPPV4
-#undef SPPV2
-#undef SPPV
-#undef SPVJOIN
-#undef SPVJOIN_
-namespace checkerlib {
-class vector_3_s009c_8a90 { public:
-    float x, y, z;
-    vector_3_s009c_8a90& operator=(const vector_3_s009c_8a90& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
-}
-namespace checkerlib {
-class vector_4_s009c_8a90 { public:
-    float x, y, z, w;
-};
-}
-namespace checkerlib {
-inline vector_3_s009c_8a90 operator+(const vector_3_s009c_8a90& a, const vector_3_s009c_8a90& b) { vector_3_s009c_8a90 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
-}
-namespace checkerlib {
-inline vector_3_s009c_8a90 operator-(const vector_3_s009c_8a90& a, const vector_3_s009c_8a90& b) { vector_3_s009c_8a90 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
-}
-namespace checkerlib {
-inline vector_3_s009c_8a90 operator*(const vector_3_s009c_8a90& a, float s) { vector_3_s009c_8a90 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
-}
-namespace checkerlib {
-vector_3_s009c_8a90* QuaternionVectorTransform(vector_3_s009c_8a90* out, const vector_4_s009c_8a90* q, const vector_3_s009c_8a90* v);         // 0x0099c1a0
-}
-namespace checkerlib {
-vector_3_s009c_8a90* QuaternionVectorTransformInverse(vector_3_s009c_8a90* out, const vector_4_s009c_8a90* q, const vector_3_s009c_8a90* v);  // 0x0099c310
-}
-namespace EA {
-namespace Hash {
-uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int charCase);   // 0x00932e80
-}
-}
-struct BlockFlags;
-void __cdecl FUN_009fc220(BlockFlags*);                                  // 0x009fc220
-struct BlockDef;
-checkerlib::vector_3_s009c_8a90* __cdecl ScaledOffset(checkerlib::vector_3_s009c_8a90* out, BlockDef* b, float t);      // 0x009b53f0
-struct BlockDef {
-    char      name[0x104];       // +0x000
-    uint32_t  hash;              // +0x104
-    uint32_t  pad_108;
-    checkerlib::vector_3_s009c_8a90  center;            // +0x10c
-    checkerlib::vector_4_s009c_8a90  orient;            // +0x118
-    uint32_t  pad_128[(0x138 - 0x128) / 4];
-    checkerlib::vector_3_s009c_8a90  half;              // +0x138
-    checkerlib::vector_3_s009c_8a90  local;             // +0x144
-    BlockFlags* flags() { return (BlockFlags*)((char*)this + 0x150); }
-    uint32_t  pad_150[(0x1fc - 0x150) / 4];
-    int       parent;            // +0x1fc
-    uint32_t  pad_200;
-    int       childMark;         // +0x204
-    int       refCount;          // +0x208
-    uint32_t  pad_20c[(0x330 - 0x20c) / 4];
-    checkerlib::vector_3_s009c_8a90  offset;            // +0x330
-    uint32_t  pad_33c[(0x344 - 0x33c) / 4];
-    checkerlib::vector_3_s009c_8a90  parentLocal;       // +0x344
-    checkerlib::vector_3_s009c_8a90  parentOffset;      // +0x350
-    checkerlib::vector_3_s009c_8a90  scaled;            // +0x35c
-    float     scaledLen;         // +0x368
-    float     limit;             // +0x36c
-    uint32_t  pad_370[(0x378 - 0x370) / 4];
-    float     scale;             // +0x378
-    uint32_t  pad_37c[(0x468 - 0x37c) / 4];
-};
-struct BlockOwner {
-    uint32_t  pad_000[0x384 / 4];
-    BlockDef* blocks;            // +0x384
-};
-struct CreatureCommandState {
-    uint32_t     pad_000;
-    int          count;          // +0x04
-    uint32_t     pad_008[2];
-    checkerlib::vector_3_s009c_8a90     anchor;         // +0x10
-    checkerlib::vector_3_s009c_8a90     anchor2;        // +0x1c
-    checkerlib::vector_3_s009c_8a90     boxMin;         // +0x28
-    checkerlib::vector_3_s009c_8a90     boxMax;         // +0x34
-    BlockDef*    block;          // +0x40
-    BlockOwner*  owner;          // +0x44
-};
-__forceinline checkerlib::vector_3_s009c_8a90 QuaternionVectorTransformInverse(const checkerlib::vector_4_s009c_8a90& q, const checkerlib::vector_3_s009c_8a90& v)
-{
-    checkerlib::vector_3_s009c_8a90 r;
-    float nxw = -(q.x * q.w), nzw = -(q.z * q.w), nxx = -(q.x * q.x);
-    float yx = q.y * q.x, zy = q.z * q.y, yw = q.y * q.w, zx = q.z * q.x;
-    float nyy = -(q.y * q.y), nzz = -(q.z * q.z);
-    r.x = (((yx - nzw) * v.y + (zx + -yw) * v.z) + (nzz + nyy) * v.x) * 2.0f + v.x;
-    r.y = (((nzz + nxx) * v.y + (zy - nxw) * v.z) + (yx + nzw) * v.x) * 2.0f + v.y;
-    r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - -yw) * v.x) * 2.0f + v.z;
-    return r;
-}
-namespace {
-
-struct cBlockBlockCommand {
-    uint32_t              pad_000[12];
-    CreatureCommandState* mState;       // +0x30
-
-    void OnEndBlock(bool bCancel);      // 0x009c8a90
-};
-
-}  // namespace
-#define SPVJOIN_(a, b) a##b
-#define SPVJOIN(a, b) SPVJOIN_(a, b)
-#define SPPV virtual void SPVJOIN(vfn_, __COUNTER__)();
-#define SPPV2 SPPV SPPV
-#define SPPV4 SPPV2 SPPV2
-#define SPPV8 SPPV4 SPPV4
-namespace EA {
-namespace ArgScript {
-class cArguments_s009c_8a90 {
- public:
-    char const* const* MainArguments(int count) const;          // 0x00838320
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cIParser_s009c_8a90 {
- public:
-    SPPV8 SPPV8 SPPV8 SPPV8 SPPV4 SPPV            // +0x00 .. +0x90
-    virtual bool  ParseBool(const char* s);       // +0x94
-    virtual float ParseFloat(const char* s);      // +0x98
-    virtual int   ParseInt(const char* s);        // +0x9c
-};
-}
-}
-struct EffectEntryTable {
-    unsigned long mCount;                                                          // +0x000
-    unsigned char pad_004[0xa0];
-    bool FUN_0099c4a0(unsigned long id, unsigned long value, float a, float b);    // 0x0099c4a0
-};
-struct EffectDef {
-    char          mName[0x1c];                                 // +0x000
-    checkerlib::vector_3_s009c_8a90      mVec01c;                                     // +0x01c
-    unsigned char pad_028[0x118 - 0x028];
-    float         mQuat[4];                                    // +0x118
-    unsigned char pad_128[0x158 - 0x128];
-    unsigned long mIds[0x20];                                  // +0x158
-    unsigned char mFlags[0x20];                                // +0x1d8
-    unsigned char pad_1f8[0x220 - 0x1f8];
-    char          mName2[0x104];                               // +0x220
-    checkerlib::vector_3_s009c_8a90      mVec324;                                     // +0x324
-    checkerlib::vector_3_s009c_8a90      mVec330;                                     // +0x330
-    unsigned char pad_33c[4];
-    unsigned char mBool340;                                    // +0x340
-    unsigned char pad_341[0x380 - 0x341];
-    EffectEntryTable mEntries;                                 // +0x380
-};
-struct EffectCommandState {
-    unsigned char pad_000[8];
-    int           mCount;                                      // +0x008
-    unsigned char pad_00c[4];
-    checkerlib::vector_3_s009c_8a90      mVec10;                                      // +0x010
-    checkerlib::vector_3_s009c_8a90      mVec1c;                                      // +0x01c
-    checkerlib::vector_3_s009c_8a90      mVec28;                                      // +0x028
-    checkerlib::vector_3_s009c_8a90      mVec34;                                      // +0x034
-    EffectDef*    mpDef;                                       // +0x040
-};
-struct cEffectBlockCommand {
-    unsigned char             pad_000[4];
-    EA::ArgScript::cIParser_s009c_8a90*  mpParser;                        // +0x004
-    unsigned char             pad_008[4];
-    EffectCommandState*       mpState;                         // +0x00c
-
-    void FUN_009c90d0(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c90d0
-    void FUN_009c9130(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c9130
-    void FUN_009c9170(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c9170
-    void FUN_009c9200(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c9200
-    void FUN_009c9230(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c9230
-    void FUN_009c9260(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c9260
-    void FUN_009c92e0(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c92e0
-    void FUN_009c9340(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c9340
-    void FUN_009c93c0(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c93c0
-    void FUN_009c9460(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c9460
-    void FUN_009c94c0(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c94c0
-    void FUN_009c95e0(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c95e0
-    void FUN_009c9650(EA::ArgScript::cArguments_s009c_8a90* a);            // 0x009c9650
-};
-unsigned long __cdecl FeedbackLookupName(const char* name);     // 0x009fc0f0
-namespace nSPCreatureAnim {
-struct cMWModel_s009c_8a90;
-}
-namespace nSPCreatureAnim {
-struct IUnknown {
-    virtual int AddRef();
-    virtual int Release();
-    virtual void* Cast(unsigned long type);
-};
-}
-namespace nSPCreatureAnim {
-struct cIVisualEffect : IUnknown {};
-}
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009c_8a90 {
-    int AddRef();                                               // 0x00a17060
-    int Release();                                              // 0x009c4cc0
-};
-}
-namespace nSPCreatureAnim {
-struct IModelWorld {
-    SPPV8 SPPV8 SPPV8 SPPV8 SPPV8 SPPV8 SPPV8 SPPV8 SPPV8 SPPV8 SPPV8 SPPV4   // +0x000 ..
-    virtual void DestroyModel(cMWModel_s009c_8a90* model, bool flag);                     // +0x170
-};
-}
-namespace nSPCreatureAnim {
-struct cMWModel_s009c_8a90 {
-    IModelWorld*  mpWorld;                                      // +0x000
-    unsigned long mFlags;                                       // +0x004
-    unsigned char pad_008[0x40 - 0x008];
-    int           mnRefCount;                                   // +0x040
-
-    int AddRef() { return ++mnRefCount; }
-    int Release()
-    {
-        if (mnRefCount > 1) {
-            mnRefCount = mnRefCount - 1;
-            return mnRefCount;
-        }
-        mpWorld->DestroyModel(this, (bool)((mFlags >> 31) & 1));
-        return 0;
-    }
-};
-}
-namespace nSPCreatureAnim {
-template <class T> struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    AutoRefCount(T* p) : mpObject(p) {}
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    AutoRefCount& operator=(T* p)
-    {
-        if (p != mpObject) {
-            T* old = mpObject;
-            if (p) p->AddRef();
-            mpObject = p;
-            if (old) old->Release();
-        }
-        return *this;
-    }
-    operator T*() const { return mpObject; }
-};
-}
-namespace nSPCreatureAnim {
-struct creature_effect_s009c_8a90 {
-    unsigned long key;                                          // 0x000
-    unsigned long id;                                           // 0x004
-    unsigned long bidx;                                         // 0x008
-    checkerlib::vector_3_s009c_8a90      local_pos;                                    // 0x00c
-    checkerlib::vector_4_s009c_8a90      local_rot;                                    // 0x018
-    bool          f28;                                          // 0x028
-    bool          f29;                                          // 0x029
-    unsigned char pad_2a[2];
-    float         f2c;                                          // 0x02c
-    bool          f30;                                          // 0x030
-    unsigned char pad_31[3];
-    unsigned long d34;                                          // 0x034
-    unsigned long d38;                                          // 0x038
-    unsigned long d3c;                                          // 0x03c
-    unsigned long d40;                                          // 0x040
-    unsigned long d44;                                          // 0x044
-    union {
-        long  i;                                                // 0x048
-        float f;
-    } data48;
-    AutoRefCount<creature_instance_data_s009c_8a90> ref4c;                 // 0x04c
-    AutoRefCount<creature_instance_data_s009c_8a90> ref50;                 // 0x050
-    AutoRefCount<creature_instance_data_s009c_8a90> ref54;                 // 0x054
-    unsigned long d58;                                          // 0x058
-    unsigned long d5c;                                          // 0x05c
-    unsigned long d60;                                          // 0x060
-    checkerlib::vector_3_s009c_8a90      src_pos_rand;                                 // 0x064
-    unsigned long d70;                                          // 0x070
-    unsigned long d74;                                          // 0x074
-    AutoRefCount<creature_instance_data_s009c_8a90> ref78;                 // 0x078
-    unsigned long d7c;                                          // 0x07c
-    checkerlib::vector_3_s009c_8a90      dst_pos_rand;                                 // 0x080
-    AutoRefCount<cIVisualEffect> effect;                        // 0x08c
-    AutoRefCount<cMWModel_s009c_8a90>       model;                         // 0x090
-    unsigned long sound_id;                                     // 0x094
-    checkerlib::vector_3_s009c_8a90      last_sound_pos;                               // 0x098
-    AutoRefCount<IUnknown>       unknown;                       // 0x0a4
-    unsigned long da8;                                          // 0x0a8
-
-    void SetWorldState();                                       // 0x009c8890 (creature_mesh_instance_data)
-    void Dispose();                                             // 0x009c8460 (creature_mesh_instance_data)
-    void Clear(bool bAll);                                      // 0x009c96b0
-    ~creature_effect_s009c_8a90();                                         // 0x009c9870
-};
-}
-// ---- items of slice s009c8a90 end
-
-// ---- items of slice s009c9910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace checkerlib {
-class vector_3_s009c_9910 {
-public:
-    float x, y, z;
-    vector_3_s009c_9910() {}
-    vector_3_s009c_9910(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-    vector_3_s009c_9910& operator*=(float s)
-    {
-        x *= s; y *= s; z *= s;
-        return *this;
-    }
-};
-}
-namespace checkerlib {
-class vector_4_s009c_9910 {
-public:
-    float x, y, z, w;
-    vector_4_s009c_9910() {}
-    vector_4_s009c_9910(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
-};
-}
-namespace checkerlib {
-class matrix_3x3_s009c_9910 {
-public:
-    float el[9];
-};
-}
-namespace checkerlib {
-inline vector_3_s009c_9910 operator+(const vector_3_s009c_9910& a, const vector_3_s009c_9910& b) { return vector_3_s009c_9910(a.x + b.x, a.y + b.y, a.z + b.z); }
-}
-namespace checkerlib {
-__forceinline vector_3_s009c_9910 operator-(const vector_3_s009c_9910& a, const vector_3_s009c_9910& b) { return vector_3_s009c_9910(a.x - b.x, a.y - b.y, a.z - b.z); }
-}
-namespace checkerlib {
-inline vector_3_s009c_9910 operator*(float s, const vector_3_s009c_9910& a) { return vector_3_s009c_9910(s * a.x, s * a.y, s * a.z); }
-}
-namespace checkerlib {
-inline float Length2(const vector_3_s009c_9910& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
-}
-namespace checkerlib {
-inline vector_4_s009c_9910 QuaternionConjugate(const vector_4_s009c_9910& q) { return vector_4_s009c_9910(-q.x, -q.y, -q.z, q.w); }
-}
-namespace checkerlib {
-inline vector_4_s009c_9910 QuaternionProduct(const vector_4_s009c_9910& a, const vector_4_s009c_9910& b)
-{
-    vector_4_s009c_9910 r;
-    r.x = ((b.x * a.w + b.w * a.x) - a.z * b.y) + a.y * b.z;
-    r.y = ((a.y * b.w + a.z * b.x) + b.y * a.w) - b.z * a.x;
-    r.z = ((a.z * b.w - a.y * b.x) + b.z * a.w) + b.y * a.x;
-    r.w = ((b.w * a.w - b.x * a.x) - a.y * b.y) - b.z * a.z;
-    return r;
-}
-}
-namespace checkerlib {
-vector_3_s009c_9910 QuaternionVectorTransform(const vector_4_s009c_9910& q, const vector_3_s009c_9910& v); // 0x0099c1a0
-}
-namespace checkerlib {
-matrix_3x3_s009c_9910 QuaternionToMatrix(const vector_4_s009c_9910& q);                          // 0x009a46a0
-}
-struct XformMsg {
-    uint16_t flags;
-    uint16_t count;
-    checkerlib::vector_3_s009c_9910 pos;
-    float scale;
-    checkerlib::matrix_3x3_s009c_9910 rot;
-    XformMsg(); // 0x00434040
-    void SetPos(const checkerlib::vector_3_s009c_9910& v) { pos = v; flags |= 4; ++count; }
-    void SetScale(float s) { scale = s; ++count; }
-    void SetRot(const checkerlib::matrix_3x3_s009c_9910& m) { rot = m; flags |= 2; ++count; }
-};
-class IEffect {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual bool IsPlaying();              // +0x10
-    virtual void v14();
-    virtual void SetXform(XformMsg* msg);  // +0x18
-    virtual void v1c();
-    virtual void GetXform(XformMsg* msg);  // +0x20
-};
-struct XformTarget {
-    uint32_t pad00[2];
-    XformMsg msg; // +0x08
-};
-struct ReadyFlag {
-    uint32_t pad00[3];
-    bool mbReady; // +0x0c
-};
-typedef bool (*EffectCallback)(void* data, checkerlib::vector_3_s009c_9910* pos, checkerlib::matrix_3x3_s009c_9910* rot);
-struct cAnimEffect {
-    uint32_t pad00[2];
-    uint32_t mBoneIndex;          // +0x08
-    checkerlib::vector_3_s009c_9910 mOffset;             // +0x0c
-    checkerlib::vector_4_s009c_9910 mRotation;           // +0x18
-    uint8_t pad28;
-    bool mbScaleWithCreature;     // +0x29
-    uint8_t pad2a[2];
-    float mScale;                 // +0x2c
-    bool mbEventLocated;          // +0x30
-    uint8_t pad31[3];
-    uint32_t mEventFlags;         // +0x34
-    uint32_t mLocFlags;           // +0x38
-    uint32_t mLocFlags2;          // +0x3c
-    uint32_t pad40;
-    uint32_t mLocFlags3;          // +0x44
-    uint32_t mEventValue;         // +0x48 (float bits)
-    ReadyFlag* mpCreature;        // +0x4c
-    ReadyFlag* mpCreature2;       // +0x50
-    ReadyFlag* mpCreature3;       // +0x54
-    uint32_t mBone;               // +0x58
-    uint32_t mBone2;              // +0x5c
-    uint32_t pad60;
-    checkerlib::vector_3_s009c_9910 mDirection;          // +0x64
-    int mOrientMode;              // +0x70
-    int mScaleMode;               // +0x74
-    ReadyFlag* mpColorCreature;   // +0x78
-    uint32_t mColorBone;          // +0x7c
-    checkerlib::vector_3_s009c_9910 mColor;              // +0x80
-    IEffect* mpEffect;            // +0x8c
-    XformTarget* mpXformTarget;   // +0x90
-    uint32_t mSoundHandle;        // +0x94
-    checkerlib::vector_3_s009c_9910 mLastSoundPos;       // +0x98
-    void* mpCallbackData;         // +0xa4
-    EffectCallback mpCallback;    // +0xa8
-};
-struct BoneStatic {
-    uint8_t pad[0x154];
-    uint8_t mFlags; // +0x154
-};
-class BoneAnimState {
-public:
-    void SetFloatParam(uint32_t id, int a, float value, float weight); // 0x0099c4a0
-};
-struct creature_bone {             // 700 bytes
-    BoneStatic* mpStatic;          // +0x00
-    uint32_t pad04[3];
-    checkerlib::vector_3_s009c_9910 pos;                  // +0x10
-    checkerlib::vector_4_s009c_9910 rot;                  // +0x1c
-    uint32_t pad2c[(0xa0 - 0x2c) / 4];
-    BoneAnimState mAnimState;      // +0xa0
-    uint8_t padA1[700 - 0xa1];
-};
-bool IsSoundPlaying(uint32_t handle);                         // 0x009fbdd0
-void SetSoundPosition(uint32_t handle, const checkerlib::vector_3_s009c_9910* pos);  // 0x009fbe50
-float GetSoundValue(uint32_t handle);                         // 0x009fbe20
-void SetEffectScale(IEffect* effect, float scale);            // 0x009fbd50
-void SetEffectColor(IEffect* effect, const checkerlib::vector_3_s009c_9910* color);  // 0x009fbcd0
-void SetEffectAlpha(IEffect* effect, float alpha);            // 0x009fbcf0
-namespace nSPCreatureAnim {
-bool ComputeEventLocationState(char randomize, uint32_t evFlags, uint32_t locFlags, uint32_t value,
-                               void* owner, ReadyFlag* creature, uint32_t boneIdx, checkerlib::vector_3_s009c_9910* pos,
-                               checkerlib::vector_3_s009c_9910* pos2, checkerlib::vector_4_s009c_9910* outQuat, float* outScalar,
-                               checkerlib::vector_3_s009c_9910* outVec, checkerlib::vector_3_s009c_9910* dirIn, checkerlib::vector_3_s009c_9910* dirIn2, int p15); // 0x009a59e0
-}
-namespace nSPCreatureAnim {
-class creature_instance_data_s009c_9910 {
-public:
-    uint32_t pad00[6];
-    checkerlib::vector_3_s009c_9910 pos;                       // +0x18
-    uint32_t pad24[(0x3c - 0x24) / 4];
-    checkerlib::vector_4_s009c_9910 rot;                       // +0x3c
-    uint32_t pad4c[(0x70 - 0x4c) / 4];
-    float scale;                        // +0x70
-    uint32_t pad74[(0x2e4 - 0x74) / 4];
-    creature_bone* mBonesBegin;         // +0x2e4
-    creature_bone* mBonesEnd;           // +0x2e8
-
-    uint32_t BoneCount() const { return (uint32_t)(mBonesEnd - mBonesBegin); }
-
-    bool UpdateEffect(cAnimEffect* effect);  // 0x009c9910 (nSPCreatureAnim::creature_instance_data::UpdateEffect)
-};
-}
-// ---- items of slice s009c9910 end
-
-// ---- items of slice s009cbee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace nSPCreatureAnim {
-struct creature_static_data_s009c_bee0;
-}
-namespace nSPCreatureAnim {
-template <class T> static inline T& at(void* p, int off) { return *(T*)((char*)p + off); }
-}
-namespace nSPCreatureAnim {
-struct StaticDataStub {
-    void Clear(int);              // 0x9c1dc0 creature_static_data::Clear
-};
-}
-namespace nSPCreatureAnim {
-struct BodyStub {
-    void Clear();                 // 0x9b3180 creature_body_static_data::Clear
-};
-}
-namespace nSPCreatureAnim {
-struct BodyVecStub {
-    void resize(unsigned n);      // 0x9cb840 eastl::vector<creature_body_static_data>::resize
-};
-}
-namespace nSPCreatureAnim {
-struct WiggleVecStub {
-    void resize(unsigned n);      // 0x9cb8f0 eastl::vector<creature_body_wiggle_static_data>::resize
-};
-}
-struct PollenKey { uint32_t instance; uint32_t type; uint32_t group; };
-const wchar_t* __cdecl GetAssetName(PollenKey* key);                         // 0x552580 SP::Pollen::GetAssetName
-uint32_t __cdecl InitVerbCollection(uint32_t v);                             // 0x4bb860
-int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...);                // 0x9399c0
-int __cdecl appendW(wchar_t* dst, const wchar_t* src, int cap);              // 0x92cb90
-void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 0x6b8db0
-int __cdecl Snprintf8(char* dst, int cap, const char* fmt, ...);             // 0x9384e0
-float* __cdecl matrix_to_quaternion(float* outQuat, float* inMat3x3);        // 0x9a4f10
-void __cdecl NormalizeFlags(void* p);                                        // 0x9fc220 (on body+0x150)
-float* __cdecl ComputeBodyVector(float* out, void* body, float scale);       // 0x9b53f0
-void __cdecl FinishNoBranches(void* sd);                                     // 0x9cbdb0
-char __cdecl PostProcess(void* sd);                                          // 0x9c4a30
-namespace nSPCreatureAnim {
-#define BF(o) at<float>(b, (o))
-}
-namespace nSPCreatureAnim {
-#define BU(o) at<uint32_t>(b, (o))
-}
-// ---- items of slice s009cbee0 end
-
-// ---- items of slice s009c7ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void AudioSetFlag(void* sound, char flag);               // 0x009fbd10
-extern "C" void AudioSetListener2(void* param, char flag);          // 0x009fbd70
-extern "C" int  AudioQueryB(void* param);                           // 0x009fbe00
-#pragma intrinsic(fabs)
-inline float Abs(float v) { return (float)fabs((double)v); }
-typedef unsigned int  uint;
+typedef unsigned int uint;
 typedef unsigned long ulong;
-#define VPAD(n) virtual void vpad##n()
-struct IRefObj {
-VPAD(0);
-VPAD(1);
-VPAD(2);
-VPAD(3);
-VPAD(4);
-VPAD(5);
-VPAD(6);
-VPAD(7);
-VPAD(8);
-VPAD(9);
-VPAD(10);
-VPAD(11);
-VPAD(12);
-VPAD(13);
-VPAD(14);
-VPAD(15);
-VPAD(16);
-VPAD(17);
-VPAD(18);
-VPAD(19);
-VPAD(20);
-VPAD(21);
-VPAD(22);
-VPAD(23);
-VPAD(24);
-VPAD(25);
-VPAD(26);
-VPAD(27);
-VPAD(28);
-VPAD(29);
-VPAD(30);
-VPAD(31);
-VPAD(32);
-VPAD(33);
-VPAD(34);
-VPAD(35);
-VPAD(36);
-VPAD(37);
-VPAD(38);
-VPAD(39);
-VPAD(40);
-VPAD(41);
-VPAD(42);
-VPAD(43);
-VPAD(44);
-VPAD(45);
-VPAD(46);
-VPAD(47);
-VPAD(48);
-VPAD(49);
-VPAD(50);
-VPAD(51);
-VPAD(52);
-VPAD(53);
-VPAD(54);
-VPAD(55);
-VPAD(56);
-VPAD(57);
-VPAD(58);
-VPAD(59);
-VPAD(60);
-VPAD(61);
-VPAD(62);
-VPAD(63);
-VPAD(64);
-VPAD(65);
-VPAD(66);
-VPAD(67);
-VPAD(68);
-VPAD(69);
-VPAD(70);
-VPAD(71);
-VPAD(72);
-VPAD(73);
-VPAD(74);
-VPAD(75);
-VPAD(76);
-VPAD(77);
-VPAD(78);
-VPAD(79);
-VPAD(80);
-VPAD(81);
-VPAD(82);
-VPAD(83);
-VPAD(84);
-VPAD(85);
-VPAD(86);
-VPAD(87);
-VPAD(88);
-VPAD(89);
-VPAD(90);
-    virtual void Release(int complete);          // +0x170
-};
-struct RefObject : IRefObj {
-    unsigned char pad_004[0x3c];
-    int RefCount;                                // +0x40
-};
-struct Elem28 {
-    uint  key;                                   // +0x00
-    uint  idx;                                   // +0x04
-    float f[8];                                  // +0x08
-};
-template <class T>
-struct sp_vector {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    unsigned char mAllocatorSlot[8];
 
-    ulong size()  const { return (ulong)(mpEnd - mpBegin); }
-    bool  empty() const { return mpBegin == mpEnd; }
-    T*    begin()       { return mpBegin; }
-    T*    end()         { return mpEnd; }
-    T&    operator[](ulong i) { return mpBegin[i]; }
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3f;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quat4f;
+typedef rw::math::fpu::Matrix33Template<float, 0> Mat33f;
 
-    void SetBodyCount(ulong n);                  // 0x009c8170 (ret 4)
-    void erase(T* first, T* last);               // 0x009c6d20
-    void resize(T* end, ulong n, const T* v);    // 0x009c6d70
-};
-struct body_static_data {
-    unsigned char pad_000[0x10c];
-    float rx;                                    // +0x10c
-    float ry;                                    // +0x110
-    float rz;                                    // +0x114
-    unsigned char pad_118[0x130 - 0x118];
-    float c130;                                  // +0x130
-    float c134;                                  // +0x134
-    float c138;                                  // +0x138
-    float c13c;                                  // +0x13c
-    float c140;                                  // +0x140
-    float rest_center[3];                        // +0x144
-    ulong flags_150;                             // +0x150
-    unsigned char pad_154[0x1f8 - 0x154];
-    ulong f1f8;                                  // +0x1f8
-    ulong f1fc;                                  // +0x1fc
-    ulong f200;                                  // +0x200
-    unsigned char pad_204[0x208 - 0x204];
-    ulong f208;                                  // +0x208
-    unsigned char pad_20c[0x21c - 0x20c];
-    ulong bone_idx;                              // +0x21c
-    unsigned char pad_220[0x324 - 0x220];
-    float loc[3];                                // +0x324
-};
-struct creature_static_data {
-    unsigned char pad_000[0x37c];
-    ulong num_bones_with_mesh_parts;             // +0x37c
-    bool  block_default_deforms_hack;            // +0x380
-    unsigned char pad_381[3];
-    body_static_data* BodiesBegin;               // +0x384
-    body_static_data* BodiesEnd;                 // +0x388
-};
-struct body_mesh_data {                          // 0x14
-    float     local_origin[3];                   // +0x00
-    cMWModel* model;                             // +0x0c
-    ulong     modcount;                          // +0x10
-};
-struct ResKey { ulong a, b, c; };
-struct creature_mesh_instance_data {
-    struct mesh_data {
-        cMWModel*       model;                   // +0x00
-        ulong           modcount;                // +0x04
-        sp_vector<bone> posed_xforms;            // +0x08 (0x14 -> +0x1c)
-        void Clear();                            // 0x009c6c30
-        void Assign(cMWModel* m);                // 0x00478db0 (thiscall ret 4)
-    };
+inline Vec3f MakeVec3(float x, float y, float z) { Vec3f r; r.x = x; r.y = y; r.z = z; return r; }
+inline Quat4f MakeQuat(float x, float y, float z, float w) { Quat4f r; r.x = x; r.y = y; r.z = z; r.w = w; return r; }
+inline Vec3f Vec3Add(const Vec3f& a, const Vec3f& b) { return MakeVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vec3f Vec3Sub(const Vec3f& a, const Vec3f& b) { return MakeVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec3f Vec3Scale(const Vec3f& a, float s) { return MakeVec3(a.x * s, a.y * s, a.z * s); }
+inline float Vec3Length2(const Vec3f& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
+inline Quat4f QuatConjugate(const Quat4f& q) { return MakeQuat(-q.x, -q.y, -q.z, q.w); }
+inline Quat4f QuatProduct(const Quat4f& a, const Quat4f& b) {
+  Quat4f r;
+  r.x = ((b.x * a.w + b.w * a.x) - a.z * b.y) + a.y * b.z;
+  r.y = ((a.y * b.w + a.z * b.x) + b.y * a.w) - b.z * a.x;
+  r.z = ((a.z * b.w - a.y * b.x) + b.z * a.w) + b.y * a.x;
+  r.w = ((b.w * a.w - b.x * a.x) - a.y * b.y) - b.z * a.z;
+  return r;
+}
 
-    creature_instance_data* creature;            // +0x00
-    cIModelWorld*           world;               // +0x04
-    mesh_data               mesh_lo;             // +0x08
-    bool  force_not_in_world;                    // +0x24
-    bool  enable_auto_eye_lookat;                // +0x25
-    unsigned short pad_26;                       // +0x26
-    sp_vector<body_mesh_data> BodyMeshes;        // +0x28
-
-    creature_mesh_instance_data* ctor();         // 0x009c8200
-    __declspec(noinline) void Clear();            // 0x009c7ff0
-    bool Bind(creature_instance_data* c, cIModelWorld* w, void* unused,
-              ResKey* key, bool eye_lookat);     // 0x009c8050 (ret 0x14)
-    void SetWorldState();                        // 0x009c8890
-    bool Init(creature_instance_data* c, cIModelWorld* w, void* data); // 0x009c8230 (ret 0x10)
-    void Dispose();                              // 0x009c8460
-    void RefreshWorldState();                    // 0x009c8900
-
-    static void MinClearance(float* minOut, creature_static_data* sd);        // 0x009c8630
-    static void MinClearanceIdx(float* minOut, uint* idxOut, creature_static_data* sd); // 0x009c86e0
-    static void BodyToWorld(float* out, uint* outIdx, body_static_data* b);     // 0x009c87e0
+struct ZeroVec3 : Vec3f {
+  ZeroVec3() { z = 0.0f; y = 0.0f; x = 0.0f; }
+  ZeroVec3& operator=(const ZeroVec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+  ZeroVec3& operator=(const Vec3f& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-struct body_mesh_data;
-struct Vec3 { float x, y, z; };
-Vec3 QuaternionVectorTransform(const float* q, const float* v);       // 0x0099c1a0 (3-float sret, ret 8)
-// ---- items of slice s009c7ff0 end
 
-// ---- items of slice s009ca4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct IdentityQuat : Quat4f {
+  IdentityQuat() { z = 0.0f; y = 0.0f; x = 0.0f; w = 1.0f; }
+  IdentityQuat& operator=(const IdentityQuat& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+};
+
+// ---- External CRT / runtime / math / audio declarations
+extern "C" __declspec(dllimport) void* __cdecl fopen(const char*, const char*);
+extern "C" __declspec(dllimport) char* __cdecl fgets(char*, int, void*);
+extern "C" __declspec(dllimport) int __cdecl fclose(void*);
+extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
+extern "C" __declspec(dllimport) int __cdecl fprintf(void*, const char*, ...);
+extern "C" __declspec(dllimport) void* __cdecl __iob_func(void);
+
 void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-inline void* operator new(unsigned int size, const char* name, int a, int b, int c, int d)
-{
-    return EAAllocate(size, name, a, b, c, d);
+inline void* operator new(unsigned int size, const char* name, int a, int b, int c, int d) {
+  return EAAllocate(size, name, a, b, c, d);
 }
 inline void* operator new(unsigned int, void* p) { return p; }
-void __cdecl operator delete(void*);        // 0x00f47380
+void __cdecl operator delete(void*);  // 0x00f47380
+
+extern "C" void AudioSetFlag(cIVisualEffect* fx, char flag);  // 0x009fbd10
+extern "C" void AudioSetListener2(ulong soundId, char flag);  // 0x009fbd70
+extern "C" int AudioQueryB(ulong soundId);                    // 0x009fbe00
+
+#pragma intrinsic(fabs)
+inline float Abs(float v) { return (float)fabs((double)v); }
+
 namespace EA {
-namespace ArgScript {
-struct cIParser_s009c_a4b0;
+namespace Hash {
+uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int charCase);  // 0x00932e80
 }
 }
-namespace EA {
-namespace ArgScript {
-struct cState_s009c_a4b0;
+
+Vec3f* QuaternionVectorTransform(Vec3f* out, const Quat4f* q, const Vec3f* v);         // 0x0099c1a0
+Vec3f* QuaternionVectorTransformInverse(Vec3f* out, const Quat4f* q, const Vec3f* v);  // 0x0099c310
+Vec3f QuaternionVectorTransformVal(const Quat4f& q, const Vec3f& v);                   // 0x0099c1a0
+Vec3f QuaternionVectorTransformPtr(const float* q, const float* v);                    // 0x0099c1a0
+Mat33f QuaternionToMatrix(const Quat4f& q);                                            // 0x009a46a0
+
+__forceinline Vec3f QuaternionVectorTransformInverseInline(const Quat4f& q, const Vec3f& v) {
+  Vec3f r;
+  float nxw = -(q.x * q.w), nzw = -(q.z * q.w), nxx = -(q.x * q.x);
+  float yx = q.y * q.x, zy = q.z * q.y, yw = q.y * q.w, zx = q.z * q.x;
+  float nyy = -(q.y * q.y), nzz = -(q.z * q.z);
+  r.x = (((yx - nzw) * v.y + (zx + -yw) * v.z) + (nzz + nyy) * v.x) * 2.0f + v.x;
+  r.y = (((nzz + nxx) * v.y + (zy - nxw) * v.z) + (yx + nzw) * v.x) * 2.0f + v.y;
+  r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - -yw) * v.x) * 2.0f + v.z;
+  return r;
 }
-}
-namespace EA {
-namespace ArgScript {
-struct cArguments_s009c_a4b0;
-}
-}
-namespace EA {
-namespace ArgScript {
-class cICommand_s009c_a4b0 { public:
-    virtual int AddRef();                       // +0x00
-    virtual int Release();                      // +0x04
-    virtual void* Cast(unsigned long type);     // +0x08
-    virtual void ParseLine(void* line);         // +0x0c
-    virtual void Execute(cArguments_s009c_a4b0& args);     // +0x10
+
+// Retail constants (SPCreatureAnim/creature_spore)
+extern const float kFloatOne;             // 0x01485720 (1.0f)
+extern const float kFloatHalf;            // 0x01471064 (0.5f)
+extern const float kFloatTwo;             // 0x01470f1c (2.0f)
+extern const float kFloatSmall;           // 0x013eb960 (0.01f)
+extern const float kFloatMax;             // 0x01447408 (FLT_MAX)
+extern const float kFootClearanceRatio;   // 0x0155123c
+extern const char kFormatString[];        // 0x013f5b98 ("%s")
+extern const char kDefaultFootName[];     // 0x014478ac
+extern const char kFootJointFormat[];     // 0x0144789c
+
+extern const char* kCmdKeywordName;       // 0x01550fe4
+extern const char* kCmdKeywordIsPlant;    // 0x01550fec
+extern const char* kCmdKeywordCalRootIdx; // 0x01550fcc
+extern const char* kCmdKeywordNumBlocks;  // 0x01550ff0
+extern const char* kCmdKeywordBlock;      // 0x01550fc4
+extern void* g_vtbl_crncmd;               // 0x014474f8
+extern void* g_vtbl_isplant;              // 0x0144745c
+extern void* g_vtbl_calrtblki;            // 0x01447474
+extern void* g_vtbl_numblk;               // 0x0144748c
+extern void* g_vtbl_blkblk;               // 0x014474a4
+
+struct PollenKey {
+  uint32_t instance;
+  uint32_t type;
+  uint32_t group;
 };
+
+const wchar_t* __cdecl GetAssetName(PollenKey* key);                         // 0x00552580
+uint32_t __cdecl InitVerbCollection(uint32_t v);                             // 0x004bb860
+int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...);                // 0x009399c0
+int __cdecl appendW(wchar_t* dst, const wchar_t* src, int cap);              // 0x0092cb90
+void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 0x006b8db0
+int __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);        // 0x009384e0
+float* __cdecl matrix_to_quaternion(float* outQuat, float* inMat3x3);        // 0x009a4f10
+unsigned long __cdecl FeedbackLookupName(const char* name);                  // 0x009fc0f0
+void __cdecl SplitPathTail(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
+int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
+void __cdecl FinalizePartCaps(void* caps);                                   // 0x009b3010
+void __cdecl ClearCreatureStaticData(void* data, int bAll);                  // 0x009c1dc0
+void __cdecl InitCommandBase(void* p);                                       // 0x0083c800
+void __cdecl InitBlockCommandBase(void* p);                                  // 0x0083cdd0
+void* __cdecl FreeIndexMapNode(void* node, void* map);                       // 0x009a9600
+
+// Retail ArgScript::cIParser has +1 vtable slot from StartBlock onward
+// (StartBlock slot 35 = +0x8c, ParseBool slot 37 = +0x94, ParseFloat slot 38 = +0x98, ParseInt slot 39 = +0x9c).
+struct CreatureArgParser {
+  virtual int AddRef();                                           // 00 (+0x00)
+  virtual int Release();                                          // 01 (+0x04)
+  virtual bool Init();                                            // 02 (+0x08)
+  virtual bool Shutdown();                                        // 03 (+0x0c)
+  virtual void SetState(void* state);                             // 04 (+0x10)
+  virtual void RegisterCommand(const char* keyword, void* cmd);   // 05 (+0x14)
+  virtual void Slot06();                                          // 06
+  virtual void Slot07();                                          // 07
+  virtual void Slot08();                                          // 08
+  virtual void Slot09();                                          // 09
+  virtual void SetMinMaxVersion(int minV, int maxV);              // 10 (+0x28)
+  virtual void Slot11();                                          // 11
+  virtual void ParseBegin();                                      // 12 (+0x30)
+  virtual int ParseEnd(int failed);                               // 13 (+0x34)
+  virtual void Slot14();
+  virtual void Slot15();
+  virtual void Slot16();
+  virtual void Slot17();
+  virtual void Slot18();
+  virtual void Slot19();
+  virtual void Slot20();
+  virtual void Slot21();
+  virtual void Slot22();
+  virtual void Slot23();
+  virtual void Slot24();
+  virtual void Slot25();
+  virtual void Slot26();
+  virtual void Slot27();
+  virtual void Slot28();
+  virtual void Slot29();
+  virtual void Slot30();
+  virtual void Slot31();
+  virtual void Slot32();
+  virtual void Slot33();
+  virtual void Slot34();
+  virtual void StartBlock(void* cmd);                             // 35 (+0x8c)
+  virtual void Slot36();                                          // 36 (+0x90)
+  virtual bool ParseBool(const char* s);                          // 37 (+0x94)
+  virtual float ParseFloat(const char* s);                        // 38 (+0x98)
+  virtual int ParseInt(const char* s);                            // 39 (+0x9c)
+};
+
+// Extended parser interface for ParseFileNoThrow (+0x48) / LastErrorString (+0x58)
+struct CreatureFileParser {
+  virtual int AddRef();                                           // 00 (+0x00)
+  virtual int Release();                                          // 01 (+0x04)
+  virtual bool Init();                                            // 02 (+0x08)
+  virtual bool Shutdown();                                        // 03 (+0x0c)
+  virtual void SetState(void* state);                             // 04 (+0x10)
+  virtual void RegisterCommand(const char* keyword, void* cmd);   // 05 (+0x14)
+  virtual void Slot06();
+  virtual void Slot07();
+  virtual void Slot08();
+  virtual void Slot09();
+  virtual void SetMinMaxVersion(int minV, int maxV);              // 10 (+0x28)
+  virtual void Slot11();
+  virtual void ParseBegin();                                      // 12 (+0x30)
+  virtual int ParseEnd(int failed);                               // 13 (+0x34)
+  virtual void Slot14();
+  virtual void Slot15();
+  virtual void Slot16();
+  virtual void Slot17();
+  virtual char ParseFileNoThrow(const char* path);                // 18 (+0x48)
+  virtual void Slot19();
+  virtual void Slot20();
+  virtual void Slot21();
+  virtual char* LastErrorString();                                // 22 (+0x58)
+};
+
+CreatureFileParser* __cdecl CreateArgScriptParser();  // 0x008408d0
+
+// Retail SP::cIModelWorld has DestroyModel at slot 92 (+0x170)
+struct RetailModelWorld {
+  virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+  virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+  virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+  virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+  virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+  virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+  virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+  virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+  virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+  virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+  virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+  virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+  virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51();
+  virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55();
+  virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+  virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63();
+  virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67();
+  virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71();
+  virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75();
+  virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+  virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83();
+  virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87();
+  virtual void s88(); virtual void s89(); virtual void s90(); virtual void s91();
+  virtual void DestroyModel(cMWModel* model, bool flag);  // slot 92 (+0x170)
+};
+
+inline void ReleaseModelInline(cMWModel* m) {
+  if (m->mRefCount > 1) {
+    m->mRefCount = m->mRefCount - 1;
+    return;
+  }
+  ((RetailModelWorld*)m->mWorld)->DestroyModel(m, (bool)((*(const unsigned long*)m->mFlags >> 31) & 1));
 }
-}
+
+// ---- EA::ArgScript block command base (no header in src/game/include)
 namespace EA {
 namespace ArgScript {
-class cCommandBase_s009c_a4b0 : public cICommand_s009c_a4b0 { public:
-    cIParser_s009c_a4b0*   mParser;                // +0x04
-    int         mRefCount;              // +0x08
-    cCommandBase_s009c_a4b0();                     // 0x0083c800
+
+class cBlockCommandBase : public cIBlockCommand {
+ public:
+  cIParser* mParser;      // +0x04
+  int mRefCount;          // +0x08
+  cState* mChildState;    // +0x0c
+  uint32_t mCommands[8];  // +0x10
+  void OnRegister(cIParser* parser, cState* state);  // 0x0083c780
 };
-}
-}
-namespace EA {
-namespace ArgScript {
-class cIBlockCommand_s009c_a4b0 : public cICommand_s009c_a4b0 { public:
-    virtual cState_s009c_a4b0* GetChildState();    // +0x14
+
+template <typename T>
+class cCommandT : public cCommandStateT<T, cCommandBase> {
+ public:
+  cCommandT() {}
 };
-}
-}
-namespace EA {
-namespace ArgScript {
-class cBlockCommandBase : public cIBlockCommand_s009c_a4b0 { public:
-    cIParser_s009c_a4b0*     mParser;              // +0x04
-    int           mRefCount;            // +0x08
-    cState_s009c_a4b0*       mChildState;          // +0x0c
-    unsigned long mCommands[8];         // +0x10
-    void OnRegister(cIParser_s009c_a4b0* parser, cState_s009c_a4b0* state);                  // 0x0083c780
-    virtual void AddCommand(const char* keyword, cICommand_s009c_a4b0* command);  // +0x18
+
+template <typename T>
+class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> {
+ public:
+  cBlockCommandT() {}
 };
-}
-}
-namespace EA {
-namespace ArgScript {
-template <typename T, typename Base> struct cCommandStateT_s009c_a4b0 : Base {
-    T* mState;                          // block: +0x30, command: +0x0c
-    cCommandStateT_s009c_a4b0() {}
+
+}  // namespace ArgScript
+}  // namespace EA
+
+namespace BlockKeywords {
+extern const char* name;            // 0x01550fe4
+extern const char* instanceId;      // 0x01550fe8
+extern const char* version;         // 0x01551020
+extern const char* parentIndex;     // 0x01550ff8
+extern const char* symmetricIndex;  // 0x01551018
+extern const char* jointPosition;   // 0x01550fdc
+extern const char* submeshIndex;    // 0x01551014
+extern const char* leftHanded;      // 0x0155101c
+extern const char* cal3DBoneName;   // 0x01550fd0
+extern const char* cal3DOrigin;     // 0x01550fd4
+extern const char* position;        // 0x01550ffc
+extern const char* effectsOrigin;   // 0x01551000
+extern const char* orientation;     // 0x01550ff4
+extern const char* bBoxMin;         // 0x01550fc0
+extern const char* bBoxMax;         // 0x01550fbc
+extern const char* mass;            // 0x01550fe0
+extern const char* scale;           // 0x01551004
+extern const char* soundIDFoot;     // 0x01551008
+extern const char* soundIDMouth;    // 0x0155100c
+extern const char* soundIDWeapon;   // 0x01551010
+extern const char* cap;             // 0x01550fc8
+extern const char* deformChannel;   // 0x01550fd8
+}  // namespace BlockKeywords
+
+// ---- Unified retail SPCreatureAnim types
+// Note: Retail layouts of creature_effect (0xac vs dev 0xb8), creature_body_static_data (0x468 vs dev 0x44c),
+// creature_static_data (Bodies at +0x384 vs dev +0x380), and creature_instance_data (Effects at +0x17a0 vs dev +0x2fc4)
+// differ from the dev-PDB headers under src/game/include/nSPCreatureAnim/.
+
+namespace nSPCreatureAnim {
+
+struct RetailCreatureInstanceData;
+struct RetailBodyStaticData;
+struct RetailCreatureStaticData;
+struct CreatureEffect;
+
+struct DeformSlot {
+  float mass;
+  uint32_t id;
+  float minVal;
+  uint32_t flags;
+  float maxVal;
 };
-}
-}
-namespace EA {
-namespace ArgScript {
-template <typename T> class cCommandT : public cCommandStateT_s009c_a4b0<T, cCommandBase_s009c_a4b0> { public:
-    cCommandT() {}
+
+struct DeformEntries {
+  uint32_t mCount;          // +0x00
+  DeformSlot mSlots[8];     // +0x04 .. +0xa3
+  bool AddDeformEntry(unsigned long id, unsigned long value, float a, float b);  // 0x0099c4a0
 };
-}
-}
-namespace EA {
-namespace ArgScript {
-template <typename T> class cBlockCommandT : public cCommandStateT_s009c_a4b0<T, cBlockCommandBase> { public:
-    cBlockCommandT() {}
+
+struct PartCaps {
+  uint32_t flags0;          // +0x00 (+0x150)
+  uint32_t flags1;          // +0x04 (+0x154)
+  uint32_t ids[32];         // +0x08 (+0x158)
+  uint8_t levels[32];       // +0x88 (+0x1d8)
+  void Set(unsigned long fourcc, int flag);  // 0x009b3090
 };
-}
-}
-using EA::ArgScript::cIParser_s009c_a4b0;
-using EA::ArgScript::cState_s009c_a4b0;
-using EA::ArgScript::cArguments_s009c_a4b0;
+
+void __cdecl BehaviorTableDedup(PartCaps* caps);  // 0x009fc220
+Vec3f* __cdecl ScaledOffset(Vec3f* out, RetailBodyStaticData* b, float t);  // 0x009b53f0
+
+// Retail creature_body_static_data (0x468 bytes)
+struct RetailBodyStaticData {
+  char name[0x104];                       // +0x000
+  uint32_t instance_id;                   // +0x104
+  uint32_t group_id;                      // +0x108
+  Vec3f rest_center;                      // +0x10c
+  Quat4f rest_orientation;                // +0x118
+  Quat4f rest_parent_rel_orientation;     // +0x128 (z=+0x130, w=+0x134)
+  Vec3f local_half_extents;               // +0x138
+  Vec3f local_original_r;                 // +0x144
+  PartCaps caps;                          // +0x150 (0xa8 bytes -> +0x1f8)
+  int bidx;                               // +0x1f8
+  int parent_bidx;                        // +0x1fc
+  int symmetric_bidx;                     // +0x200
+  int first_child_bidx;                   // +0x204
+  int num_children;                       // +0x208
+  int num_all_children;                   // +0x20c
+  RetailBodyStaticData* parent;           // +0x210
+  RetailBodyStaticData* first_child;      // +0x214
+  uint32_t reserved218;                   // +0x218
+  unsigned long bone_idx;                 // +0x21c
+  char submesh_bone_name[0x104];          // +0x220
+  Vec3f submesh_origin;                   // +0x324
+  Vec3f effects_origin;                   // +0x330
+  int submesh_idx;                        // +0x33c
+  bool left_handed;                       // +0x340
+  Vec3f local_joint_r;                    // +0x344
+  Vec3f parent_local_joint_r;             // +0x350
+  Vec3f foot_chain_rest_r;                // +0x35c
+  float foot_chain_rest_r_len;            // +0x368
+  float workspace_radius;                 // +0x36c
+  uint8_t flags370;                       // +0x370
+  uint8_t flags371;                       // +0x371
+  uint16_t flags372;                      // +0x372
+  float mass;                             // +0x374
+  float block_scale;                      // +0x378
+  float block_scale_fraction;             // +0x37c
+  DeformEntries block_default_deforms;    // +0x380 (0xa4 bytes -> +0x424)
+  float hip_height;                       // +0x424
+  uint32_t foot_chain_foot_bidx;          // +0x428
+  uint8_t foot_chain_root_joint_bidx;     // +0x42c
+  uint8_t tail_align[3];                  // +0x42d
+  uint32_t tail_fields[14];               // +0x430 .. +0x467
+
+  void Clear();  // 0x009b3180
+};
+
+// Retail creature_body_wiggle_static_data (0x28 bytes)
+struct WiggleStaticData {
+  uint32_t key;       // +0x00
+  uint32_t idx;       // +0x04
+  float scale;        // +0x08
+  ZeroVec3 pos;       // +0x0c
+  IdentityQuat rot;   // +0x18
+};
+
+struct Elem28 {
+  uint key;           // +0x00
+  uint idx;           // +0x04
+  float f[8];         // +0x08
+};
+
+static const char* const kEastlAllocatorFile =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+
+void* __fastcall BodyDefaultConstruct(void* self);                                               // 0x009b3cd0
+void BodyCopyConstruct(RetailBodyStaticData* dst, const RetailBodyStaticData* src);              // 0x009b3e40
+void BodyFillN(RetailBodyStaticData* dst, unsigned long n, const RetailBodyStaticData* value);   // 0x009c0a70
+RetailBodyStaticData* BodyCopyRange(const RetailBodyStaticData* first, const RetailBodyStaticData* last,
+                                    RetailBodyStaticData* dst);                                  // 0x009c84d0
+void BodyMoveRange(void* a, void* b, void* c, void* d, void* e);                                 // 0x009be710
+void BodyCopyBackward(RetailBodyStaticData* dst, RetailBodyStaticData* first,
+                      RetailBodyStaticData* last);                                               // 0x009c8580
+void BodyFillRange(RetailBodyStaticData* first, RetailBodyStaticData* last,
+                   const RetailBodyStaticData* value);                                           // 0x009ca480
+void __cdecl BodyMoveBackward(void* first, void* last, void* dst);                               // 0x009b4310
+
+void WiggleMoveRange(WiggleStaticData* dst, WiggleStaticData* first, WiggleStaticData* last);    // 0x009be750
+void __cdecl WiggleMoveBackward(void* first, void* last, void* dst);                             // 0x009bed40
+
+struct BodyStaticVec {
+  RetailBodyStaticData* mpBegin;
+  RetailBodyStaticData* mpEnd;
+  RetailBodyStaticData* mpCapacity;
+  uint32_t mAlloc[2];
+
+  void insert(RetailBodyStaticData* position, unsigned long n, const RetailBodyStaticData& value);  // 0x009caee0
+  void resize(unsigned long n);                                                                     // 0x009cb840
+};
+
+struct WiggleStaticVec {
+  WiggleStaticData* mpBegin;
+  WiggleStaticData* mpEnd;
+  WiggleStaticData* mpCapacity;
+  uint32_t mAlloc[2];
+
+  void insert(WiggleStaticData* position, unsigned long n, const WiggleStaticData& value);  // 0x009cb0d0
+  void resize(unsigned long n);                                                             // 0x009cb8f0
+};
+
+// Retail creature_static_data (Bodies at +0x384, mWiggles at +0x398, foot count at +0x3c8, flags at +0x3f0..+0x3f5)
+struct RetailCreatureStaticData {
+  wchar_t name[260];               // +0x000
+  char filename[260];              // +0x208
+  uint32_t uidLo;                  // +0x30c
+  uint32_t uidHi;                  // +0x310
+  uint32_t reserved314;            // +0x314
+  uint32_t instance_id;            // +0x318
+  uint32_t group_id;               // +0x31c
+  uint32_t type_id;                // +0x320
+  Vec3f skin_colors[3];            // +0x324
+  long RefCount;                   // +0x348
+  uint32_t BranchPredicates;       // +0x34c
+  uint32_t ComputedBranchPredicates;  // +0x350
+  Vec3f local_aabb_origin;         // +0x354
+  Vec3f local_aabb_extent;         // +0x360
+  float aabb_size;                 // +0x36c
+  float avg_leg_length;            // +0x370
+  uint32_t submesh_root_bone_idx;  // +0x374
+  uint32_t num_bones_with_mesh_parts;  // +0x378
+  uint32_t num_bones_aux;          // +0x37c
+  bool block_default_deforms_hack; // +0x380
+  uint8_t align381[3];             // +0x381
+  BodyStaticVec Bodies;            // +0x384 (0x14 bytes -> +0x398)
+  WiggleStaticVec mWiggles;        // +0x398 (0x14 bytes -> +0x3ac)
+  uint32_t mid_fields[7];          // +0x3ac .. +0x3c7
+  int foot_count;                  // +0x3c8
+  uint32_t post_foot[9];           // +0x3cc .. +0x3ef
+  int has_submesh_root;            // +0x3f0
+  uint8_t flag_3f4;                // +0x3f4
+  uint8_t flag_3f5;                // +0x3f5
+};
+
+struct BlockIndexMapNode {
+  BlockIndexMapNode* left;
+  BlockIndexMapNode* right;
+  BlockIndexMapNode* parent;
+  int color;
+  uint32_t key;
+  uint32_t value;
+};
+
+struct BlockIndexMap {
+  unsigned long* get(const unsigned long* key);  // 0x00a2e060
+  uint32_t words[6];
+};
+
+// Shared parser state for creature .block ArgScript files
+struct CreatureBlockParseState {
+  uint32_t stateId;                       // +0x00
+  int blockIndex;                         // +0x04
+  int capCount;                           // +0x08
+  int reserved0c;                         // +0x0c
+  Vec3f position;                         // +0x10
+  Vec3f jointPosition;                    // +0x1c
+  Vec3f boxMin;                           // +0x28
+  Vec3f boxMax;                           // +0x34
+  RetailBodyStaticData* currentBlock;     // +0x40
+  RetailCreatureStaticData* staticData;   // +0x44
+  BlockIndexMap blockIndexMap;            // +0x48
+};
+
+// Ref-counting smart pointer for CreatureEffect fields
+template <class T>
+struct EffectRefCount {
+  T* mpObject;
+  EffectRefCount() : mpObject(0) {}
+  EffectRefCount(T* p) : mpObject(p) {}
+  ~EffectRefCount() {
+    if (mpObject) mpObject->Release();
+  }
+  EffectRefCount& operator=(T* p) {
+    if (p != mpObject) {
+      T* old = mpObject;
+      if (p) p->AddRef();
+      mpObject = p;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+  operator T*() const { return mpObject; }
+};
+
+template <>
+struct EffectRefCount<cMWModel> {
+  cMWModel* mpObject;
+  EffectRefCount() : mpObject(0) {}
+  EffectRefCount(cMWModel* p) : mpObject(p) {}
+  ~EffectRefCount() {
+    if (mpObject) ReleaseModelInline(mpObject);
+  }
+  void ResetInline() {
+    if (mpObject) {
+      cMWModel* old = mpObject;
+      mpObject = 0;
+      ReleaseModelInline(old);
+    }
+  }
+  EffectRefCount& operator=(cMWModel* p);  // 0x00478db0
+  operator cMWModel*() const { return mpObject; }
+};
+
+struct XformMsg {
+  uint16_t flags;
+  uint16_t count;
+  Vec3f pos;
+  float scale;
+  Mat33f rot;
+  XformMsg();  // 0x00434040
+  void SetPos(const Vec3f& v) { pos = v; flags |= 4; ++count; }
+  void SetScale(float s) { scale = s; ++count; }
+  void SetRot(const Mat33f& m) { rot = m; flags |= 2; ++count; }
+};
+
+struct EffectTransformHost {
+  void* world;
+  uint32_t flags;
+  XformMsg msg;  // +0x08 (same offset as SP::cMWObject::mTransform)
+};
+
+class IVisualEffectXform {
+ public:
+  virtual int AddRef();
+  virtual int Release();
+  virtual void Start();
+  virtual void Stop();
+  virtual bool IsPlaying();              // +0x10
+  virtual void SetRigidXform();
+  virtual void SetXform(XformMsg* msg);  // +0x18
+  virtual void GetRigidXform();
+  virtual void GetXform(XformMsg* msg);  // +0x20
+};
+
+typedef bool (*EffectCallback)(IUnknown32* data, Vec3f* pos, Mat33f* rot);
+
+// Retail creature_effect (0xac bytes)
+struct CreatureEffect {
+  unsigned long key;                                     // 0x000
+  unsigned long id;                                      // 0x004
+  unsigned long bidx;                                    // 0x008
+  ZeroVec3 local_pos;                                    // 0x00c
+  IdentityQuat local_rot;                                // 0x018
+  bool allow_dupes;                                      // 0x028
+  bool scale_with_creature;                              // 0x029
+  float scale;                                           // 0x02c
+  bool event_info_valid;                                 // 0x030
+  unsigned long event_flags;                             // 0x034
+  unsigned long loc_flags;                               // 0x038
+  unsigned long loc_flags2;                              // 0x03c
+  unsigned long loc_flags_scale;                         // 0x040
+  unsigned long loc_flags3;                              // 0x044
+  union {
+    long i;
+    float f;
+  } event_data;                                          // 0x048
+  EffectRefCount<RetailCreatureInstanceData> ref4c;      // 0x04c
+  EffectRefCount<RetailCreatureInstanceData> ref50;      // 0x050
+  EffectRefCount<RetailCreatureInstanceData> ref54;      // 0x054
+  unsigned long source_pos_bidx;                         // 0x058
+  unsigned long source_rot_bidx;                         // 0x05c
+  unsigned long source_scale_bidx;                       // 0x060
+  ZeroVec3 src_pos_rand;                                 // 0x064
+  int orient_mode;                                       // 0x070
+  int scale_mode;                                        // 0x074
+  EffectRefCount<RetailCreatureInstanceData> ref78;      // 0x078
+  unsigned long dest_bidx;                               // 0x07c
+  ZeroVec3 dst_pos_rand;                                 // 0x080
+  EffectRefCount<cIVisualEffect> effect;                 // 0x08c
+  EffectRefCount<cMWModel> model;                        // 0x090
+  unsigned long sound_id;                                // 0x094
+  ZeroVec3 last_sound_pos;                               // 0x098
+  EffectRefCount<IUnknown32> unknown;                    // 0x0a4
+  EffectCallback set_unknown_posrot;                     // 0x0a8
+
+  CreatureEffect();                                                              // 0x009caac0
+  __declspec(noinline) ~CreatureEffect();                                        // 0x009c9870
+  CreatureEffect& operator=(const CreatureEffect& o);                            // 0x009cabd0
+  __declspec(noinline) void KillSound();                                         // 0x009c8460
+  __declspec(noinline) void KillEffect();                                        // 0x009c8890
+  void StopAll();                                                                // 0x009c8900
+  __declspec(noinline) void Clear(bool bAll);                                    // 0x009c96b0
+  void Init(cIVisualEffect* p, unsigned long bidx_, unsigned long id_);          // 0x009caa40
+  void Init(unsigned long soundId, unsigned long bidx_, unsigned long id_);      // 0x009caa90
+};
+
+struct EffectNode {
+  unsigned long key;      // +0x00
+  CreatureEffect* value;  // +0x04
+  EffectNode* next;       // +0x08
+};
+
+struct EffectPair {
+  unsigned long first;
+  CreatureEffect* second;
+};
+
+struct EffectHashIterator {
+  EffectNode* mpNode;      // +0x00
+  EffectNode** mpBucket;   // +0x04
+  EffectHashIterator() {}
+  EffectHashIterator(EffectNode* n, EffectNode** b) { mpBucket = b; mpNode = n; }
+  EffectHashIterator(const EffectHashIterator& o) { mpBucket = o.mpBucket; mpNode = o.mpNode; }
+  EffectHashIterator& operator=(const EffectHashIterator& o) {
+    mpNode = o.mpNode;
+    mpBucket = o.mpBucket;
+    return *this;
+  }
+};
+
+struct EffectRangeOut {
+  EffectNode* first;
+  EffectNode** firstBucket;
+  EffectNode* last;
+  EffectNode** lastBucket;
+};
+
+struct RehashInfo {
+  unsigned char doRehash;
+  unsigned long newBucketCount;
+};
+
+struct EffectRehashPolicy {
+  unsigned char bytes[0x0c];
+  void insert(RehashInfo* out, unsigned long nBucketCount,
+              unsigned long nElementCount, int bForce);  // 0x00921440
+};
+
+struct EffectHashTable {
+  void* mpHead;                    // +0x00
+  EffectNode** mpBucketArray;      // +0x04
+  unsigned long mnBucketCount;     // +0x08
+  unsigned long mnElementCount;    // +0x0c
+  EffectRehashPolicy policy;       // +0x10
+  EffectNode* mpFreeList;          // +0x1c
+  uint32_t mAllocator[3];          // +0x20
+  unsigned long mnNodeSize;        // +0x2c
+  EffectNode* mpInlineNode;        // +0x30
+
+  EffectHashIterator find(const unsigned long& key) const;                                 // 0x00645ed0
+  EffectHashIterator* insert(EffectHashIterator* out, const EffectPair* v, bool bRehash);  // 0x009cae00
+  void Rehash(unsigned long nNewBucketCount);                                              // 0x00a22220
+  EffectRangeOut* equal_range(EffectRangeOut* out, const unsigned long* key);              // 0x009a6dd0
+  EffectHashIterator erase(EffectHashIterator position);                                   // 0x00b51640
+};
+
+struct EffectFreeList {
+  typedef CreatureEffect* value_type;
+  CreatureEffect** mpBegin;
+  CreatureEffect** mpEnd;
+  CreatureEffect** mpCapacity;
+  void DoInsertValue(CreatureEffect** pos, CreatureEffect* const& value);  // 0x00a80dd0
+  void push_back(CreatureEffect* const& value) {
+    if (mpEnd < mpCapacity)
+      ::new ((void*)mpEnd++) value_type(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+
+extern EffectFreeList* g_EffectFreeList;  // 0x0166c068
+
+class BoneAnimState {
+ public:
+  void SetFloatParam(uint32_t id, int a, float value, float weight);  // 0x0099c4a0
+};
+
+// Retail creature_body_instance_data (700 = 0x2bc bytes)
+struct RetailCreatureBone {
+  RetailBodyStaticData* mpStatic;  // +0x00
+  uint32_t hierarchy[3];           // +0x04
+  Vec3f pos;                       // +0x10
+  Quat4f rot;                      // +0x1c
+  uint32_t mid_state[(0xa0 - 0x2c) / 4];
+  BoneAnimState mAnimState;        // +0xa0
+  uint8_t tail_state[700 - 0xa1];
+};
+
+// Retail creature_instance_data (pos +0x18, rot +0x3c, scale +0x70, bones +0x2e4, Effects +0x17a0)
+struct RetailCreatureInstanceData {
+  RetailCreatureStaticData* static_data;  // +0x00
+  RetailCreatureBone* root;               // +0x04
+  uint32_t active_flags;                  // +0x08
+  bool mbReady;                           // +0x0c
+  uint32_t pre_pos[2];                    // +0x10
+  Vec3f pos;                              // +0x18
+  uint32_t between_pos_rot[(0x3c - 0x24) / 4];
+  Quat4f rot;                             // +0x3c
+  uint32_t between_rot_scale[(0x70 - 0x4c) / 4];
+  float scale;                            // +0x70
+  uint32_t between_scale_bones[(0x2e4 - 0x74) / 4];
+  RetailCreatureBone* mBonesBegin;        // +0x2e4
+  RetailCreatureBone* mBonesEnd;          // +0x2e8
+  uint32_t between_bones_effects[(0x17a0 - 0x2ec) / 4];
+  EffectHashTable effects;                // +0x17a0
+
+  uint32_t BoneCount() const { return (uint32_t)(mBonesEnd - mBonesBegin); }
+
+  int AddRef();   // 0x00a17060
+  int Release();  // 0x009c4cc0
+
+  bool UpdateEffect(CreatureEffect* effect);  // 0x009c9910
+  CreatureEffect* LookupEffect(unsigned long key);  // 0x009cab60
+  CreatureEffect* AllocateEffect(unsigned long key, bool bFlag, EffectHashIterator* pOut);  // 0x009cb300
+  __declspec(noinline) EffectHashIterator EraseEffect(EffectHashIterator pos);              // 0x009cb3f0
+  void RemoveEffect(CreatureEffect* p);                                                     // 0x009cb460
+  void ClearAllEffects();                                                                   // 0x009cb4f0
+  void AttachEffect(EffectHashIterator* out, RetailCreatureInstanceData* src,
+                    EffectNode* node, EffectNode** bucket,
+                    unsigned long bidx, EffectHashIterator* pOut);                          // 0x009cb5a0
+};
+
+bool IsSoundPlaying(uint32_t handle);                           // 0x009fbdd0
+void SetSoundPosition(uint32_t handle, const Vec3f* pos);       // 0x009fbe50
+float GetSoundValue(uint32_t handle);                           // 0x009fbe20
+void SetEffectScale(IVisualEffectXform* effect, float scale);   // 0x009fbd50
+void SetEffectColor(IVisualEffectXform* effect, const Vec3f* color);  // 0x009fbcd0
+void SetEffectAlpha(IVisualEffectXform* effect, float alpha);   // 0x009fbcf0
+
+bool ComputeEventLocationState(char randomize, uint32_t evFlags, uint32_t locFlags, uint32_t value,
+                               RetailCreatureInstanceData* owner, RetailCreatureInstanceData* creature,
+                               uint32_t boneIdx, Vec3f* pos, Vec3f* pos2, Quat4f* outQuat,
+                               float* outScalar, Vec3f* outVec, Vec3f* dirIn, Vec3f* dirIn2, int p15);  // 0x009a59e0
+
+void AppendSyntheticFootBodies(float* pos, uint* idx, RetailCreatureStaticData* sd);  // 0x009cb9f0
+void AddMissingFootBodies(RetailCreatureStaticData* sd);                                       // 0x009cbdb0
+
+struct cParentIndexCommand {
+  CreatureArgParser* parser;        // +0x04
+  int mRefCount;                    // +0x08
+  CreatureBlockParseState* state;   // +0x0c
+  virtual void Execute(cArguments& args);  // 0x009ccfe0
+};
+
+struct cBlockBlockCommand {
+  CreatureArgParser* parser;        // +0x04
+  int mRefCount;                    // +0x08
+  cState* mChildState;              // +0x0c
+  uint32_t mCommands[8];            // +0x10
+  CreatureBlockParseState* state;   // +0x30
+  virtual void Execute(cArguments& args);  // 0x009cd040
+};
+
+struct creature_mesh_instance_data {
+  static void MinClearance(float* minOut, RetailCreatureStaticData* sd);                   // 0x009c8630
+  static void MinClearanceIdx(float* minOut, uint* idxOut, RetailCreatureStaticData* sd);  // 0x009c86e0
+  static void BodyToWorld(float* out, uint* outIdx, RetailBodyStaticData* b);              // 0x009c87e0
+};
+
+}  // namespace nSPCreatureAnim
+
+using nSPCreatureAnim::creature_mesh_instance_data;
+using nSPCreatureAnim::CreatureBlockParseState;
+using nSPCreatureAnim::CreatureEffect;
+using nSPCreatureAnim::Elem28;
+using nSPCreatureAnim::RetailBodyStaticData;
+using nSPCreatureAnim::RetailCreatureInstanceData;
+using nSPCreatureAnim::RetailCreatureStaticData;
+
+// Field sub-command host for creature .block ArgScript entries
+struct BlockFieldCommand {
+  void* vtbl;                         // +0x00
+  CreatureArgParser* mpParser;        // +0x04
+  int mRefCount;                      // +0x08
+  CreatureBlockParseState* mpState;   // +0x0c
+
+  void ExecuteName(cArguments* a);           // 0x009c90d0
+  void ExecuteVersion(cArguments* a);        // 0x009c9130
+  void ExecuteJointPosition(cArguments* a);  // 0x009c9170
+  void ExecuteLeftHanded(cArguments* a);     // 0x009c9200
+  void ExecuteCal3DBoneName(cArguments* a);  // 0x009c9230
+  void ExecuteCal3DOrigin(cArguments* a);    // 0x009c9260
+  void ExecutePosition(cArguments* a);       // 0x009c92e0
+  void ExecuteEffectsOrigin(cArguments* a);  // 0x009c9340
+  void ExecuteOrientation(cArguments* a);    // 0x009c93c0
+  void ExecuteBBoxMin(cArguments* a);        // 0x009c9460
+  void ExecuteBBoxMax(cArguments* a);        // 0x009c94c0
+  void ExecuteCap(cArguments* a);            // 0x009c95e0
+  void ExecuteDeform(cArguments* a);         // 0x009c9650
+};
+
 namespace {
 
-struct cBlockBlockState;                        // the creature-block parser state (the +0x30 member)
-
-struct cBlockBlockCommand_s009c_a4b0 : EA::ArgScript::cBlockCommandT<cBlockBlockState> {
-    void OnRegister(cIParser_s009c_a4b0* parser, cState_s009c_a4b0* state);
+struct cBlockBlockCommand : EA::ArgScript::cBlockCommandT<CreatureBlockParseState> {
+  void OnEndBlock(bool bCancel);                      // 0x009c8a90
+  void OnRegister(cIParser* parser, cState* state);   // 0x009ca4b0
 };
 
-// One sub-command class per block field; each only overrides Execute.
-#define BLOCK_COMMAND(Name)                                                       \
-    struct c##Name##Command : EA::ArgScript::cCommandT<cBlockBlockCommand_s009c_a4b0> {      \
-        c##Name##Command() {}                                                      \
-        virtual void Execute(cArguments_s009c_a4b0& args);                                   \
-    };
+#define BLOCK_COMMAND(Name)                                                  \
+  struct c##Name##Command : EA::ArgScript::cCommandT<cBlockBlockCommand> {   \
+    c##Name##Command() {}                                                    \
+    virtual void Execute(cArguments* args);                                  \
+  };
 
 BLOCK_COMMAND(Name)
 BLOCK_COMMAND(InstanceId)
@@ -873,809 +877,44 @@ BLOCK_COMMAND(SoundIDMouth)
 BLOCK_COMMAND(SoundIDWeapon)
 BLOCK_COMMAND(Cap)
 BLOCK_COMMAND(Deform)
-}  // namespace
-namespace BlockKeywords {
-extern const char* name;                    // 0x01550fe4 "name"
-}
-namespace BlockKeywords {
-extern const char* instanceId;              // 0x01550fe8
-}
-namespace BlockKeywords {
-extern const char* version;                 // 0x01551020
-}
-namespace BlockKeywords {
-extern const char* parentIndex;             // 0x01550ff8
-}
-namespace BlockKeywords {
-extern const char* symmetricIndex;          // 0x01551018
-}
-namespace BlockKeywords {
-extern const char* jointPosition;           // 0x01550fdc
-}
-namespace BlockKeywords {
-extern const char* submeshIndex;            // 0x01551014
-}
-namespace BlockKeywords {
-extern const char* leftHanded;              // 0x0155101c
-}
-namespace BlockKeywords {
-extern const char* cal3DBoneName;           // 0x01550fd0
-}
-namespace BlockKeywords {
-extern const char* cal3DOrigin;             // 0x01550fd4
-}
-namespace BlockKeywords {
-extern const char* position;                // 0x01550ffc
-}
-namespace BlockKeywords {
-extern const char* effectsOrigin;           // 0x01551000
-}
-namespace BlockKeywords {
-extern const char* orientation;             // 0x01550ff4
-}
-namespace BlockKeywords {
-extern const char* bBoxMin;                 // 0x01550fc0
-}
-namespace BlockKeywords {
-extern const char* bBoxMax;                 // 0x01550fbc
-}
-namespace BlockKeywords {
-extern const char* mass;                    // 0x01550fe0
-}
-namespace BlockKeywords {
-extern const char* scale;                   // 0x01551004
-}
-namespace BlockKeywords {
-extern const char* soundIDFoot;             // 0x01551008
-}
-namespace BlockKeywords {
-extern const char* soundIDMouth;            // 0x0155100c
-}
-namespace BlockKeywords {
-extern const char* soundIDWeapon;           // 0x01551010
-}
-namespace BlockKeywords {
-extern const char* cap;                     // 0x01550fc8
-}
-namespace BlockKeywords {
-extern const char* deformChannel;           // 0x01550fd8
-}
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009c_a4b0;
-}
-namespace nSPCreatureAnim {
-struct cMWModel;
-}
-namespace nSPCreatureAnim {
-template <class T> struct AutoRefCount_s009c_a4b0 {
-    T* mpObject;
-    AutoRefCount_s009c_a4b0() : mpObject(0) {}
-    AutoRefCount_s009c_a4b0(T* p) : mpObject(p) {}
-    AutoRefCount_s009c_a4b0& operator=(T* p)
-    {
-        if (p != mpObject) {
-            T* old = mpObject;
-            if (p) p->AddRef();
-            mpObject = p;
-            if (old) old->Release();
-        }
-        return *this;
-    }
-    operator T*() const { return mpObject; }
-};
-}
-namespace nSPCreatureAnim {
-template <> struct AutoRefCount_s009c_a4b0<cMWModel> {
-    cMWModel* mpObject;
-    AutoRefCount_s009c_a4b0() : mpObject(0) {}
-    AutoRefCount_s009c_a4b0(cMWModel* p) : mpObject(p) {}
-    AutoRefCount_s009c_a4b0& operator=(cMWModel* p);       // 0x00478db0
-    operator cMWModel*() const { return mpObject; }
-};
-}
-namespace nSPCreatureAnim {
-struct vector_3 {
-    float x, y, z;
-    vector_3() { z = 0.0f; y = 0.0f; x = 0.0f; }
-    vector_3& operator=(const vector_3& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
-}
-namespace nSPCreatureAnim {
-struct vector_4 {
-    float x, y, z, w;
-    vector_4() { z = 0.0f; y = 0.0f; x = 0.0f; w = 1.0f; }
-    vector_4& operator=(const vector_4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
-};
-}
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009c_a4b0 {
-    int AddRef();                               // 0x00a17060
-    int Release();                              // 0x009c4cc0
-};
-}
-namespace nSPCreatureAnim {
-struct creature_effect_s009c_a4b0 {
-    unsigned long key;                                  // 0x000
-    unsigned long id;                                   // 0x004
-    unsigned long bidx;                                 // 0x008
-    vector_3      local_pos;                            // 0x00c
-    vector_4      local_rot;                            // 0x018
-    bool          f28;                                  // 0x028
-    bool          f29;                                  // 0x029
-    unsigned char pad_2a[2];
-    float         f2c;                                  // 0x02c
-    bool          f30;                                  // 0x030
-    unsigned char pad_31[3];
-    unsigned long d34;                                  // 0x034
-    unsigned long d38;                                  // 0x038
-    unsigned long d3c;                                  // 0x03c
-    unsigned long d40;                                  // 0x040
-    unsigned long d44;                                  // 0x044
-    union {
-        long  i;                                        // 0x048
-        float f;
-    } data48;
-    AutoRefCount_s009c_a4b0<creature_instance_data_s009c_a4b0> ref4c;         // 0x04c
-    AutoRefCount_s009c_a4b0<creature_instance_data_s009c_a4b0> ref50;         // 0x050
-    AutoRefCount_s009c_a4b0<creature_instance_data_s009c_a4b0> ref54;         // 0x054
-    unsigned long d58;                                  // 0x058
-    unsigned long d5c;                                  // 0x05c
-    unsigned long d60;                                  // 0x060
-    vector_3      src_pos_rand;                         // 0x064
-    unsigned long d70;                                  // 0x070
-    unsigned long d74;                                  // 0x074
-    AutoRefCount_s009c_a4b0<creature_instance_data_s009c_a4b0> ref78;         // 0x078
-    unsigned long d7c;                                  // 0x07c
-    vector_3      dst_pos_rand;                         // 0x080
-    AutoRefCount_s009c_a4b0<cIVisualEffect> effect;                // 0x08c
-    AutoRefCount_s009c_a4b0<cMWModel>       model;                 // 0x090
-    unsigned long sound_id;                             // 0x094
-    vector_3      last_sound_pos;                       // 0x098
-    AutoRefCount_s009c_a4b0<IUnknown>       unknown;               // 0x0a4
-    unsigned long da8;                                  // 0x0a8
 
-    creature_effect_s009c_a4b0();                                  // 0x009caac0
-    ~creature_effect_s009c_a4b0();                                 // 0x009c9870
-    creature_effect_s009c_a4b0& operator=(const creature_effect_s009c_a4b0& o);   // 0x009cabd0
-    void Clear(bool bAll);                              // 0x009c96b0
-    void Init(cIVisualEffect* p, unsigned long bidx, unsigned long id);        // 0x009caa40
-    void Init(unsigned long soundId, unsigned long bidx, unsigned long id);    // 0x009caa90
-};
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-struct hashtable_iterator {
-    void* mpNode;       // +0x00
-    void* mpBucket;     // +0x04
-};  // namespace eastl
-}
-}
-namespace nSPCreatureAnim {
-using eastl::hashtable_iterator;
-}
-namespace nSPCreatureAnim {
-struct effect_node {
-    unsigned long     key;                  // +0x00
-    creature_effect_s009c_a4b0*  value;                // +0x04
-    effect_node*      next;                 // +0x08
-};
-}
-namespace nSPCreatureAnim {
-struct effect_pair {
-    unsigned long     first;                // key
-    creature_effect_s009c_a4b0*  second;               // value
-};
-}
-namespace nSPCreatureAnim {
-struct RehashInfo {
-    unsigned char doRehash;         // +0x00
-    unsigned long newBucketCount;   // +0x04
-};
-}
-namespace nSPCreatureAnim {
-struct effect_rehash_policy {
-    unsigned char bytes[0x0c];
-    void insert(RehashInfo* out, unsigned long nBucketCount,
-                unsigned long nElementCount, int bForce);   // 0x00921440
-};
-}
-namespace nSPCreatureAnim {
-struct effect_table {
-    void*                 pad_00;           // +0x00
-    void**                mpBucketArray;    // +0x04
-    unsigned long         mnBucketCount;    // +0x08
-    unsigned long         mnElementCount;   // +0x0c
-    effect_rehash_policy  policy;           // +0x10
-    void*                 mpFreeList;       // +0x1c
-    unsigned char         pad_20[0x0c];     // +0x20
-    unsigned long         mnNodeSize;       // +0x2c
+#undef BLOCK_COMMAND
 
-    hashtable_iterator find(const unsigned long& key) const;            // 0x00645ed0
-    hashtable_iterator* insert(hashtable_iterator* out, const effect_pair* v, bool bRehash);  // 0x009cae00
-    void Rehash(unsigned long nNewBucketCount);                        // 0x00a22220
-};
-}
-namespace nSPCreatureAnim {
-struct EffectFreeList {
-    creature_effect_s009c_a4b0** mpBegin;
-    creature_effect_s009c_a4b0** mpEnd;
-};
-}
-namespace nSPCreatureAnim {
-extern EffectFreeList* g_EffectFreeList;    // 0x0166c068
-}
-namespace nSPCreatureAnim {
-struct creature_instance_data_full : creature_instance_data_s009c_a4b0 {
-    unsigned char pad_000[0x17a0];
-    effect_table  effects;                              // +0x17a0
-
-    int* LookupEffect(unsigned long key);                                       // 0x009cab60
-    creature_effect_s009c_a4b0* AllocateEffect(unsigned long key, bool bFlag, hashtable_iterator* pOut);  // 0x009cb300
-};
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-static const char* const kAllocator = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-struct BlockDef_s009c_a4b0 {
-    unsigned char bytes[0x468];
-};
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void  FUN_009b3e40(BlockDef_s009c_a4b0* dst, const BlockDef_s009c_a4b0* src);                    // copy-construct one
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void  FUN_009c0a70(BlockDef_s009c_a4b0* dst, unsigned long n, const BlockDef_s009c_a4b0* value); // fill_n
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void* FUN_009c84d0(const BlockDef_s009c_a4b0* first, const BlockDef_s009c_a4b0* last, BlockDef_s009c_a4b0* dst);  // copy -> dst+n
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void  FUN_009be710(void* a, void* b, void* c, void* d, void* e);
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void  FUN_009c8580(BlockDef_s009c_a4b0* dst, BlockDef_s009c_a4b0* first, BlockDef_s009c_a4b0* last);
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void  FUN_009ca480(BlockDef_s009c_a4b0* first, BlockDef_s009c_a4b0* last, const BlockDef_s009c_a4b0* value);
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-struct BlockDefVec {
-    BlockDef_s009c_a4b0* mpBegin;          // +0x00
-    BlockDef_s009c_a4b0* mpEnd;            // +0x04
-    BlockDef_s009c_a4b0* mpCapacity;       // +0x08
-
-    void insert(BlockDef_s009c_a4b0* position, unsigned long n, const BlockDef_s009c_a4b0& value);    // 0x009caee0
-};
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-struct EffectItem {
-    unsigned char bytes[0x28];
-};
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void  FUN_009be750(EffectItem* dst, EffectItem* first, EffectItem* last);   // move-construct range
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void* FUN_009c8510(EffectItem* first, EffectItem* last, EffectItem* dst);   // copy -> dst+n
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void  FUN_009c89d0(EffectItem* first, unsigned long n, const EffectItem* value, EffectItem* pos);
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void  FUN_009c85c0(EffectItem* first, EffectItem* last);                    // destroy range
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-void  FUN_009c8970(EffectItem* first, EffectItem* last, const EffectItem* value);  // fill
-}
-}
-namespace nSPCreatureAnim {
-namespace eastl {
-struct EffectItemVec {
-    EffectItem* mpBegin;        // +0x00
-    EffectItem* mpEnd;          // +0x04
-    EffectItem* mpCapacity;     // +0x08
-
-    void insert(EffectItem* position, unsigned long n, const EffectItem& value);    // 0x009cb0d0
-};
-}
-}
-// ---- items of slice s009ca4b0 end
-
-// ---- items of slice s009cb3f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float DAT_01485720;    // 1.0f
-extern const float DAT_01471064;    // 0.5f
-extern const float DAT_01470f1c;    // 2.0f
-extern const float DAT_013eb960;    // 0.01f
-extern const float DAT_01447408;    // 3.4028235e+38 (FLT_MAX)
-extern const float DAT_0155123c;    // 3.4028235e+38
-extern const char  DAT_013f5b98[];  // "%s"
-extern const char  DAT_014478ac[];
-extern const char  DAT_0144789c[];
-int  __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);   // 0x009384e0
-void* __fastcall FUN_009b3cd0(void* self);                               // 0x009b3cd0 construct default element (ret 0)
-void __cdecl FUN_009b4310(void* first, void* last, void* dst);           // 0x009b4310 eastl::move (0x468)
-void __cdecl FUN_009bed40(void* first, void* last, void* dst);           // 0x009bed40 eastl::move (0x28)
-void __cdecl FUN_009c8630(float* out, int data);                         // 0x009c8630
-void __cdecl FUN_009c86e0(float* out, int* idx, int data);               // 0x009c86e0
-void __cdecl FUN_009c87e0(void* out, int* idx, int elem);                // 0x009c87e0
-namespace nSPCreatureAnim {
-struct creature_effect_s009c_b3f0;
-}
-namespace nSPCreatureAnim {
-struct effect_node_s009c_b3f0 {
-    unsigned long    key;       // +0x00
-    creature_effect_s009c_b3f0* value;     // +0x04
-    effect_node_s009c_b3f0*     next;      // +0x08
-};
-}
-namespace nSPCreatureAnim {
-struct hashtable_iterator_s009c_b3f0 {
-    effect_node_s009c_b3f0*  mpNode;       // +0x00
-    effect_node_s009c_b3f0** mpBucket;     // +0x04
-    hashtable_iterator_s009c_b3f0() {}
-    hashtable_iterator_s009c_b3f0(effect_node_s009c_b3f0* n, effect_node_s009c_b3f0** b) { mpBucket = b; mpNode = n; }
-    hashtable_iterator_s009c_b3f0(const hashtable_iterator_s009c_b3f0& o)
-    { mpBucket = o.mpBucket; mpNode = o.mpNode; }
-    hashtable_iterator_s009c_b3f0& operator=(const hashtable_iterator_s009c_b3f0& o)
-    { mpNode = o.mpNode; mpBucket = o.mpBucket; return *this; }
-};
-}
-namespace nSPCreatureAnim {
-struct range_out {
-    effect_node_s009c_b3f0*  first;        // +0x00
-    effect_node_s009c_b3f0** firstBucket;  // +0x04
-    effect_node_s009c_b3f0*  last;         // +0x08
-    effect_node_s009c_b3f0** lastBucket;   // +0x0c
-};
-}
-namespace nSPCreatureAnim {
-struct effect_table_s009c_b3f0 {
-    void*           pad_00;         // +0x00
-    effect_node_s009c_b3f0**   mpBucketArray;  // +0x04
-    unsigned long   mnBucketCount;  // +0x08
-    unsigned long   mnElementCount; // +0x0c
-    unsigned char   pad_10[0x0c];   // +0x10 rehash policy
-    effect_node_s009c_b3f0*    mpFreeList;     // +0x1c
-    unsigned char   pad_20[0x0c];   // +0x20
-    effect_node_s009c_b3f0*    mpInlineNode;   // +0x30
-
-    range_out* equal_range(range_out* out, const unsigned long* key);   // 0x009a6dd0
-    hashtable_iterator_s009c_b3f0 erase(hashtable_iterator_s009c_b3f0 position);              // 0x00b51640
-};
-}
-namespace nSPCreatureAnim {
-struct effect_free_list {
-    typedef creature_effect_s009c_b3f0* value_type;
-    creature_effect_s009c_b3f0** mpBegin;      // +0x00
-    creature_effect_s009c_b3f0** mpEnd;        // +0x04
-    creature_effect_s009c_b3f0** mpCapacity;   // +0x08
-    void DoInsertValue(creature_effect_s009c_b3f0** pos, creature_effect_s009c_b3f0* const& value);   // 0x00a80dd0
-    void push_back(creature_effect_s009c_b3f0* const& value)
-    {
-        if (mpEnd < mpCapacity)
-            ::new((void*)mpEnd++) value_type(value);
-        else
-            DoInsertValue(mpEnd, value);
-    }
-};
-}
-namespace nSPCreatureAnim {
-extern effect_free_list* g_EffectFreeList_s009c_b3f0;      // 0x0166c068
-}
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009c_b3f0;
-}
-namespace nSPCreatureAnim {
-template <class T> struct AutoRefCount_s009c_b3f0 {
-    T* mpObject;
-    AutoRefCount_s009c_b3f0() : mpObject(0) {}
-    AutoRefCount_s009c_b3f0(T* p) : mpObject(p) {}
-    AutoRefCount_s009c_b3f0& operator=(T* p)
-    {
-        if (p != mpObject) {
-            T* old = mpObject;
-            if (p) p->AddRef();
-            mpObject = p;
-            if (old) old->Release();
-        }
-        return *this;
-    }
-    operator T*() const { return mpObject; }
-};
-}
-namespace nSPCreatureAnim {
-template <> struct AutoRefCount_s009c_b3f0<cMWModel> {
-    cMWModel* mpObject;
-    AutoRefCount_s009c_b3f0() : mpObject(0) {}
-    AutoRefCount_s009c_b3f0(cMWModel* p) : mpObject(p) {}
-    AutoRefCount_s009c_b3f0& operator=(cMWModel* p);       // 0x00478db0
-    operator cMWModel*() const { return mpObject; }
-};
-}
-namespace nSPCreatureAnim {
-struct float3 { float x, y, z; };
-}
-namespace nSPCreatureAnim {
-struct float4 { float x, y, z, w; };
-}
-namespace nSPCreatureAnim {
-struct creature_effect_s009c_b3f0 {
-    unsigned long key;                                  // 0x000
-    unsigned long id;                                   // 0x004
-    unsigned long bidx;                                 // 0x008
-    vector_3      local_pos;                            // 0x00c
-    vector_4      local_rot;                            // 0x018
-    bool          f28;                                  // 0x028
-    bool          f29;                                  // 0x029
-    unsigned char pad_2a[2];
-    float         f2c;                                  // 0x02c
-    bool          f30;                                  // 0x030
-    unsigned char pad_31[3];
-    unsigned long d34;                                  // 0x034
-    unsigned long d38;                                  // 0x038
-    unsigned long d3c;                                  // 0x03c
-    unsigned long d40;                                  // 0x040
-    unsigned long d44;                                  // 0x044
-    union { long i; float f; } data48;                  // 0x048
-    AutoRefCount_s009c_b3f0<creature_instance_data_s009c_b3f0> ref4c;         // 0x04c
-    AutoRefCount_s009c_b3f0<creature_instance_data_s009c_b3f0> ref50;         // 0x050
-    AutoRefCount_s009c_b3f0<creature_instance_data_s009c_b3f0> ref54;         // 0x054
-    unsigned long d58;                                  // 0x058
-    unsigned long d5c;                                  // 0x05c
-    unsigned long d60;                                  // 0x060
-    vector_3      src_pos_rand;                         // 0x064
-    unsigned long d70;                                  // 0x070
-    unsigned long d74;                                  // 0x074
-    AutoRefCount_s009c_b3f0<creature_instance_data_s009c_b3f0> ref78;         // 0x078
-    unsigned long d7c;                                  // 0x07c
-    vector_3      dst_pos_rand;                         // 0x080
-    AutoRefCount_s009c_b3f0<cIVisualEffect> effect;                // 0x08c
-    AutoRefCount_s009c_b3f0<cMWModel>       model;                 // 0x090
-    unsigned long sound_id;                             // 0x094
-    vector_3      last_sound_pos;                       // 0x098
-    AutoRefCount_s009c_b3f0<IUnknown>       unknown;               // 0x0a4
-    unsigned long da8;                                  // 0x0a8
-
-    void Clear(bool bAll);                              // 0x009c96b0
-    creature_effect_s009c_b3f0& operator=(const creature_effect_s009c_b3f0& o);   // 0x009cabd0
-};
-}
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009c_b3f0 {
-    int AddRef();                                       // 0x0099cab0
-    int Release();  // 0x009c4cc0 (nSPCreatureAnim::creature_instance_data::Release)
-    unsigned char pad_000[0x384];
-    unsigned char bodyVec[0x0c];                        // 0x384 (begin/end/cap)
-    unsigned char pad_390[0x3c8 - 0x390];
-    unsigned long counter_3c8;                          // 0x3c8
-    unsigned char pad_3cc[0x3f5 - 0x3cc];
-    unsigned char flag_3f5;                             // 0x3f5
-    unsigned char pad_3f6[0x17a0 - 0x3f6];
-    effect_table_s009c_b3f0  effects;                              // 0x17a0
-
-    bool UpdateEffect(creature_effect_s009c_b3f0* p);              // 0x009c9910
-
-    creature_effect_s009c_b3f0* AllocateEffect(unsigned long key, bool bFlag,
-                                    hashtable_iterator_s009c_b3f0* pOut);                  // 0x009cb300
-    hashtable_iterator_s009c_b3f0 EraseEffect(hashtable_iterator_s009c_b3f0 position);        // 0x009cb3f0
-    void RemoveEffect(creature_effect_s009c_b3f0* p);                                      // 0x009cb460
-    void ClearAllEffects();                                                     // 0x009cb4f0
-    void AttachEffect(hashtable_iterator_s009c_b3f0* out, creature_instance_data_s009c_b3f0* src,
-                      effect_node_s009c_b3f0* node, effect_node_s009c_b3f0** bucket,
-                      unsigned long bidx, hashtable_iterator_s009c_b3f0* pOut);            // 0x009cb5a0
-};
-}
-namespace nSPCreatureAnim {
-struct body_flags_150 {
-    unsigned char flags;                // +0x00
-    unsigned char pad_01[0xa7];
-    void Set(unsigned long fourcc, int flag);   // 0x009b3090
-};
-}
-namespace nSPCreatureAnim {
-struct creature_body_static_data_s009c_b3f0 {
-    char          name[0x104];          // 0x000
-    unsigned long instance_id;          // 0x104
-    unsigned long group_id;             // 0x108
-    float3        rest_center;          // 0x10c
-    float4        rest_orientation;     // 0x118
-    unsigned char pad_128[0x138 - 0x128];
-    float         f138;                 // 0x138
-    float         f13c;                 // 0x13c
-    float         f140;                 // 0x140
-    unsigned char pad_144[0x150 - 0x144];
-    body_flags_150 f150;                // 0x150
-    unsigned long f1f8;                 // 0x1f8
-    unsigned long f1fc;                 // 0x1fc
-    unsigned long f200;                 // 0x200
-    unsigned char pad_204[0x208 - 0x204];
-    unsigned long f208;                 // 0x208
-    unsigned char pad_20c[0x21c - 0x20c];
-    unsigned long f21c;                 // 0x21c
-    char          foot_name[0x104];     // 0x220
-    unsigned char pad_324[0x350 - 0x324];
-    float         out350;               // 0x350
-    float         out354;               // 0x354
-    float         out358;               // 0x358
-    unsigned char pad_35c[0x36c - 0x35c];
-    float         f36c;                 // 0x36c
-    unsigned char pad_370[0x378 - 0x370];
-    float         f378;                 // 0x378
-    float         f37c;                 // 0x37c
-    unsigned char pad_380[0x468 - 0x380];
-
-    void Clear();                       // 0x009b3180
-};
-}
-namespace nSPCreatureAnim {
-struct body_static_vec {
-    typedef creature_body_static_data_s009c_b3f0 elem_t;
-    elem_t* mpBegin;         // +0x00
-    creature_body_static_data_s009c_b3f0* mpEnd;           // +0x04
-    creature_body_static_data_s009c_b3f0* mpCapacity;      // +0x08
-
-    void insert(creature_body_static_data_s009c_b3f0* position, unsigned long n,
-                creature_body_static_data_s009c_b3f0* value);                          // 0x009caee0
-    void resize(unsigned long n);                                       // 0x009cb840
-};
-}
-namespace nSPCreatureAnim {
-struct effect_item {
-    unsigned char pad_00[0x0c];
-    vector_3      a;            // 0x0c
-    vector_4      b;            // 0x18
-};
-}
-namespace nSPCreatureAnim {
-struct effect_item_vec {
-    effect_item* mpBegin;       // +0x00
-    effect_item* mpEnd;         // +0x04
-    effect_item* mpCapacity;    // +0x08
-
-    void insert(effect_item* position, unsigned long n, effect_item* value);   // 0x009cb0d0
-    void resize(unsigned long n);                                       // 0x009cb8f0
-};
-}
-namespace {
-
-struct cArguments {
-    void* MainArguments(int n);                 // 0x00838320
-};
-
-struct cIParser {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-    virtual unsigned long GetBlockCount(unsigned long id);   // +0x9c
-};
-
-struct cBlockState;                             // the +0xc member's type
 struct cNumBlocksCommand {
-    cIParser*     mParser;      // +0x04
-    int           mRefCount;    // +0x08
-    cBlockState*  mState;       // +0x0c
+  CreatureArgParser* mParser;         // +0x04
+  int mRefCount;                      // +0x08
+  CreatureBlockParseState* mState;    // +0x0c
 
-    virtual void Execute(cArguments& args);      // 0x009cb9b0
+  virtual void Execute(cArguments& args);  // 0x009cb9b0
 };
 
 }  // namespace
-// ---- items of slice s009cb3f0 end
 
-// ---- items of slice s009ccfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" __declspec(dllimport) void* __cdecl fopen(const char*, const char*);
-extern "C" __declspec(dllimport) char* __cdecl fgets(char*, int, void*);
-extern "C" __declspec(dllimport) int   __cdecl fclose(void*);
-extern "C" __declspec(dllimport) int   __cdecl sprintf(char*, const char*, ...);
-extern "C" __declspec(dllimport) int   __cdecl fprintf(void*, const char*, ...);
-extern "C" __declspec(dllimport) void* __cdecl __iob_func(void);
-extern unsigned long g_01550fe4;   // "crncmd" name entry
-extern unsigned long g_01550fec;   // "isplant" name entry
-extern unsigned long g_01550fcc;   // "cal3DRootBlockIndex" name entry
-extern unsigned long g_01550ff0;   // "numBlocks" name entry
-extern unsigned long g_01550fc4;   // "block" name entry
-extern void* g_vtbl_crncmd;        // 0x014474f8
-extern void* g_vtbl_isplant;       // 0x0144745c
-extern void* g_vtbl_calrtblki;     // 0x01447474
-extern void* g_vtbl_numblk;        // 0x0144748c
-extern void* g_vtbl_blkblk;        // 0x014474a4
-void  __cdecl FUN_009a9b70(const char* path, int cap, char* out, char** tail);   // 0x009a9b70
-int   __cdecl nSPCreatureAnim_FinalizeCreature(void* creature);                  // 0x009c4a30
-void  __cdecl FUN_009b3010(void* elem);                                          // 0x009b3010
-void  __cdecl FUN_009cbdb0(char* instance);                                      // 0x009cbdb0
-void  __cdecl FUN_009c1dc0(void* data, int bAll);                                // 0x009c1dc0 creature_static_data::Clear
-void* __cdecl EA_ArgScript_CreateParser();                                       // 0x008408d0
-void  __cdecl EA_ArgScript_cCommandBase_ctor(void* p);                           // 0x0083c800
-void  __cdecl EA_ArgScript_AppPropsFields_ctor(void* p);                         // 0x0083cdd0
-void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-struct ulong_map {
-    unsigned long* __thiscall get(const unsigned long* key); // 0x00a2e060
-};
-void* __cdecl map_node_free(void* node, void* key);                              // 0x009a9600
-void  __cdecl operator_delete(void* p);                                          // 0x00f47380 ??3
-extern "C" __declspec(dllimport) char* __cdecl strrchr_s009c_cfe0(const char*, int);
-extern "C" __declspec(dllimport) char* __cdecl strstr_s009c_cfe0(const char*, const char*);
-namespace nSPCreatureAnim {
-struct creature_body_static_data_s009c_cfe0;             // retail size 0x468
-}
-namespace nSPCreatureAnim {
-struct cArguments_s009c_cfe0 {
-    unsigned long* __thiscall MainArguments(int n);          // 0x00838320
-};
-}
-namespace nSPCreatureAnim {
-struct cIParser_s009c_cfe0 {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-    virtual unsigned long GetBlockCount(unsigned long id);    // vtable +0x9c
-virtual void v40();
-virtual void v41();
-virtual void v42();
-virtual void v43();
-    virtual void v44();
-};
-}
-namespace nSPCreatureAnim {
-struct creature_static_data_s009c_cfe0 {
-    char  pad_000[0x208];
-    char  name[0x104];                  // 0x208 (wide chars)
-    char  pad_30c[0x384 - 0x30c];
-    creature_body_static_data_s009c_cfe0* bodies_begin;   // 0x384
-    creature_body_static_data_s009c_cfe0* bodies_end;     // 0x388
-    creature_body_static_data_s009c_cfe0* bodies_cap;     // 0x38c
-    char  pad_390[0x3c8 - 0x390];
-    int   count_3c8;                    // 0x3c8
-    char  pad_3cc[0x3f0 - 0x3cc];
-    int   flag_3f0;                     // 0x3f0
-};
-}
-namespace nSPCreatureAnim {
-struct cParentIndexCommand {
-    cIParser_s009c_cfe0* parser;                   // +4
-    char      pad_08[4];
-    char*     state;                    // +0xc
-    virtual void Execute(cArguments_s009c_cfe0& args);          // 0x009ccfe0
-};
-}
-namespace nSPCreatureAnim {
-struct cBlockBlockCommand_s009c_cfe0 {
-    cIParser_s009c_cfe0* parser;                   // +4
-    char      pad_08[0x30 - 0x08];
-    char*     state;                    // +0x30
-    virtual void Execute(cArguments_s009c_cfe0& args);          // 0x009cd040
-};
-}
-namespace nSPCreatureAnim {
-struct body_clear_t {
-    void __thiscall Clear0();                        // 0x009b3180
-};
-}
-// ---- items of slice s009ccfe0 end
+// ---- Function definitions
 
 // @ 0x009c8460
-void creature_mesh_instance_data::Dispose()
+namespace nSPCreatureAnim {
+void CreatureEffect::KillSound()
 {
-    if (*(void**)((char*)this + 0x94)) {
-        if (!*(char*)((char*)this + 0x30) ||
-            (*(ulong*)((char*)this + 0x34) & 0x800020) != 0x800000) {
+    if (sound_id) {
+        if (!event_info_valid || (event_flags & 0x800020) != 0x800000) {
             char flag = 1;
-            if (*(char*)((char*)this + 0x30) &&
-                (*(unsigned char*)((char*)this + 0x34) & 0x10))
+            if (event_info_valid && (event_flags & 0x10))
                 flag = 0;
-            AudioSetListener2(*(void**)((char*)this + 0x94), flag);
+            AudioSetListener2(sound_id, flag);
         }
-        AudioQueryB(*(void**)((char*)this + 0x94));
-        *(void**)((char*)this + 0x94) = 0;
+        AudioQueryB(sound_id);
+        sound_id = 0;
     }
 }
+}  // namespace nSPCreatureAnim
 
 // @ 0x009c8510
 Elem28* Elem28CopyFwd(Elem28* first, Elem28* last, Elem28* dst)
-{    if (first != last) {
-        float* d = (float*)((char*)dst + 0x14);
-        float* s = (float*)((char*)first + 0x14);
+{
+    if (first != last) {
+        float* d = &dst->f[3];
+        float* s = &first->f[3];
         do {
             if (dst) {
                 dst->key = first->key;
@@ -1683,8 +922,8 @@ Elem28* Elem28CopyFwd(Elem28* first, Elem28* last, Elem28* dst)
                 d[-3] = s[-3]; d[-2] = s[-2]; d[-1] = s[-1];
                 d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4];
             }
-            first = (Elem28*)((char*)first + 0x28); s += 10;
-            dst   = (Elem28*)((char*)dst + 0x28);   d += 10;
+            ++first; s += 10;
+            ++dst;   d += 10;
         } while (first != last);
     }
     return dst;
@@ -1693,59 +932,50 @@ Elem28* Elem28CopyFwd(Elem28* first, Elem28* last, Elem28* dst)
 // @ 0x009c85c0
 void Elem28CopyBack(Elem28* first, Elem28* last, Elem28* dstEnd)
 {
-    if (last != first) {
-        float* d = (float*)((char*)dstEnd + 0x14);
-        float* s = (float*)((char*)last + 0x14);
-        do {
-            last   = (Elem28*)((char*)last   - 0x28); s -= 10;
-            dstEnd = (Elem28*)((char*)dstEnd - 0x28); d -= 10;
-            dstEnd->key = last->key;
-            dstEnd->idx = last->idx;
-            d[-3] = s[-3]; d[-2] = s[-2]; d[-1] = s[-1];
-            d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4];
-        } while (last != first);
+    while (last != first) {
+        --last;
+        --dstEnd;
+        *dstEnd = *last;
     }
 }
 
 // @ 0x009c8630
-void creature_mesh_instance_data::MinClearance(float* minOut, creature_static_data* sd)
+void creature_mesh_instance_data::MinClearance(float* minOut, RetailCreatureStaticData* sd)
 {
-    int n = (int)((char*)sd->BodiesEnd - (char*)sd->BodiesBegin);
-    n = n / 0x468;
+    int n = sd->Bodies.mpEnd - sd->Bodies.mpBegin;
     if (n > 0) {
-        body_static_data* b = sd->BodiesBegin;
+        RetailBodyStaticData* b = sd->Bodies.mpBegin;
         do {
-            if (b->flags_150 & 8) {
-                float a0 = Abs(b->c130);
-                float a1 = Abs(b->c134);
-                float a2 = Abs(b->c138);
-                float h = b->rz - ((b->c13c * a1 + b->c140 * a2) + b->c138 * a0);
+            if (b->caps.flags0 & 8) {
+                float a0 = Abs(b->rest_parent_rel_orientation.z);
+                float a1 = Abs(b->rest_parent_rel_orientation.w);
+                float a2 = Abs(b->local_half_extents.x);
+                float h = b->rest_center.z - ((b->local_half_extents.y * a1 + b->local_half_extents.z * a2) + b->local_half_extents.x * a0);
                 if (h < *minOut)
                     *minOut = h;
             }
-            b = (body_static_data*)((char*)b + 0x468);
+            ++b;
             --n;
         } while (n);
     }
 }
 
 // @ 0x009c86e0
-void creature_mesh_instance_data::MinClearanceIdx(float* minOut, uint* idxOut, creature_static_data* sd)
+void creature_mesh_instance_data::MinClearanceIdx(float* minOut, uint* idxOut, RetailCreatureStaticData* sd)
 {
-    int n = (int)((char*)sd->BodiesEnd - (char*)sd->BodiesBegin);
-    n = n / 0x468;
+    int n = sd->Bodies.mpEnd - sd->Bodies.mpBegin;
     int i = 0;
     if (n > 0) {
-        body_static_data* base = sd->BodiesBegin;
+        RetailBodyStaticData* base = sd->Bodies.mpBegin;
         do {
-            body_static_data* b = (body_static_data*)((char*)base + i * 0x468);
-            if (b->f208 == 0 && (b->flags_150 & 2) && !(b->flags_150 & 4)) {
-                float h = b->rz - ((b->c13c * Abs(b->c134)
-                                  + b->c140 * Abs(b->c138))
-                                 + Abs(b->c130) * b->c138);
+            RetailBodyStaticData* b = base + i;
+            if (b->num_children == 0 && (b->caps.flags0 & 2) && !(b->caps.flags0 & 4)) {
+                float h = b->rest_center.z - ((b->local_half_extents.y * Abs(b->rest_parent_rel_orientation.w)
+                                             + b->local_half_extents.z * Abs(b->local_half_extents.x))
+                                            + Abs(b->rest_parent_rel_orientation.z) * b->local_half_extents.x);
                 if (h < *minOut) {
                     *minOut = h;
-                    *idxOut = (uint)i;
+                    *idxOut = i;
                 }
             }
             ++i;
@@ -1754,68 +984,68 @@ void creature_mesh_instance_data::MinClearanceIdx(float* minOut, uint* idxOut, c
 }
 
 // @ 0x009c87e0
-void creature_mesh_instance_data::BodyToWorld(float* out, uint* outIdx, body_static_data* b)
+void creature_mesh_instance_data::BodyToWorld(float* out, uint* outIdx, RetailBodyStaticData* b)
 {
-    if ((b->flags_150 & 0x60) == 0) {
-        *outIdx = (uint)b->f1f8;
-        Vec3 v = QuaternionVectorTransform((const float*)((const char*)b + 0x118),
-                                           b->rest_center);
-        out[0] = b->rx - v.x;
-        out[1] = b->ry - v.y;
-        out[2] = b->rz - v.z;
+    if ((b->caps.flags0 & 0x60) == 0) {
+        *outIdx = b->bidx;
+        Vec3f v = QuaternionVectorTransformPtr(&b->rest_orientation.x, &b->local_original_r.x);
+        out[0] = b->rest_center.x - v.x;
+        out[1] = b->rest_center.y - v.y;
+        out[2] = b->rest_center.z - v.z;
         return;
     }
-    *outIdx = (uint)b->f1fc;
-    out[0] = b->rx;
-    out[1] = b->ry;
-    out[2] = b->rz;
+    *outIdx = b->parent_bidx;
+    out[0] = b->rest_center.x;
+    out[1] = b->rest_center.y;
+    out[2] = b->rest_center.z;
 }
 
 // @ 0x009c8890
-void creature_mesh_instance_data::SetWorldState()
-{    if (!(*(char*)((char*)this + 0x30) &&
-          (*(ulong*)((char*)this + 0x34) & 0x800020) == 0x800000)) {
-        void* sound = (void*)*(void**)((char*)this + 0x8c);
-        if (sound) {
+namespace nSPCreatureAnim {
+void CreatureEffect::KillEffect()
+{
+    if (!(event_info_valid && (event_flags & 0x800020) == 0x800000)) {
+        cIVisualEffect* fx = effect.mpObject;
+        if (fx) {
             char flag = 1;
-            if (*(char*)((char*)this + 0x30) &&
-                (*(unsigned char*)((char*)this + 0x34) & 0x10))
+            if (event_info_valid && (event_flags & 0x10))
                 flag = 0;
-            AudioSetFlag(sound, flag);
+            AudioSetFlag(fx, flag);
         }
     }
-    void* obj = (void*)*(void**)((char*)this + 0x8c);
+    cIVisualEffect* obj = effect.mpObject;
     if (obj) {
-        *(void**)((char*)this + 0x8c) = 0;
-        ((IRefObj*)obj)->vpad1();
+        effect.mpObject = 0;
+        obj->Release();
     }
 }
+}  // namespace nSPCreatureAnim
 
 // @ 0x009c8900
-void creature_mesh_instance_data::RefreshWorldState()
+namespace nSPCreatureAnim {
+void CreatureEffect::StopAll()
 {
-    void* sfx = (void*)*(void**)((char*)this + 0x94);
-    if (sfx) {
+    if (sound_id) {
         char flag = 1;
-        if (*(char*)((char*)this + 0x30) &&
-            (*(unsigned char*)((char*)this + 0x34) & 0x10))
+        if (event_info_valid && (event_flags & 0x10))
             flag = 0;
-        AudioSetListener2(sfx, flag);
+        AudioSetListener2(sound_id, flag);
     }
-    sfx = (void*)*(void**)((char*)this + 0x8c);
-    if (sfx) {
+    cIVisualEffect* fx = effect.mpObject;
+    if (fx) {
         char flag = 1;
-        if (*(char*)((char*)this + 0x30) &&
-            (*(unsigned char*)((char*)this + 0x34) & 0x10))
+        if (event_info_valid && (event_flags & 0x10))
             flag = 0;
-        AudioSetFlag(sfx, flag);
+        AudioSetFlag(fx, flag);
     }
 }
+}  // namespace nSPCreatureAnim
 
 // @ 0x009c8970
 void Elem28ConstructRange(Elem28* first, Elem28* last, const Elem28* src)
-{    if (first != last) {
-        float* d = (float*)((char*)first + 0x14);
+{
+    if (first != last) {
+        float* d = &first->f[3];
         do {
             first->key = src->key;
             ((uint*)d)[-4] = src->idx;
@@ -1825,26 +1055,17 @@ void Elem28ConstructRange(Elem28* first, Elem28* last, const Elem28* src)
             ++first;
             d += 10;
         } while (first != last);
-    }}
+    }
+}
 
 // @ 0x009c89d0
 void Elem28FillN(Elem28* dst, ulong n, const Elem28* src)
 {
-    if (!n)
-        return;
-    float* d = (float*)((char*)dst + 0x14);
-    do {
-        Elem28* p = (Elem28*)(d - 5);
-        if (p) {
-            p->key = src->key;
-            p->idx = src->idx;
-            const float* s = src->f;
-            d[-3] = s[0]; d[-2] = s[1]; d[-1] = s[2];
-            d[0] = s[3]; d[1] = s[4]; d[2] = s[5]; d[3] = s[6]; d[4] = s[7];
-        }
-        --n;
-        d += 10;
-    } while (n);
+    while (n--) {
+        if (dst)
+            *dst = *src;
+        ++dst;
+    }
 }
 
 // @ 0x009c8a90
@@ -1853,149 +1074,143 @@ void cBlockBlockCommand::OnEndBlock(bool bCancel)
     if (bCancel)
         return;
 
-    CreatureCommandState* s = mState;
-    BlockDef* b = s->block;
-    checkerlib::vector_3_s009c_8a90 tmp;
-    checkerlib::vector_3_s009c_8a90 mid = (s->boxMax + s->boxMin) * 0.5f;
+    CreatureBlockParseState* s = mState;
+    RetailBodyStaticData* b = s->currentBlock;
+    Vec3f tmp;
+    Vec3f mid = Vec3Scale(Vec3Add(s->boxMax, s->boxMin), 0.5f);
 
-    const checkerlib::vector_3_s009c_8a90* r = checkerlib::QuaternionVectorTransform(&tmp, &b->orient, &mid);
+    const Vec3f* r = QuaternionVectorTransform(&tmp, &b->rest_orientation, &mid);
     s = mState;
-    checkerlib::vector_3_s009c_8a90 c = *r + s->anchor;
-    b->center.x = c.x; b->center.y = c.y; b->center.z = c.z;
+    Vec3f c = Vec3Add(*r, s->position);
+    b->rest_center = c;
 
-    checkerlib::vector_3_s009c_8a90 d = s->anchor - c;
-    r = QuaternionVectorTransformInverse(&tmp, &b->orient, &d);
-    b->local = *r;
+    Vec3f d = Vec3Sub(s->position, c);
+    r = QuaternionVectorTransformInverse(&tmp, &b->rest_orientation, &d);
+    b->local_original_r = *r;
 
     s = mState;
-    b->half = (s->boxMax - s->boxMin) * 0.5f;
-    if (b->half.x <= 0.0f) b->half.x = 0.5f;
-    if (b->half.y <= 0.0f) b->half.y = 0.5f;
-    if (b->half.z <= 0.0f) b->half.z = 0.5f;
+    b->local_half_extents = Vec3Scale(Vec3Sub(s->boxMax, s->boxMin), 0.5f);
+    if (b->local_half_extents.x <= 0.0f) b->local_half_extents.x = 0.5f;
+    if (b->local_half_extents.y <= 0.0f) b->local_half_extents.y = 0.5f;
+    if (b->local_half_extents.z <= 0.0f) b->local_half_extents.z = 0.5f;
 
-    FUN_009fc220(b->flags());
-    int parentIdx = b->parent;
-    b->childMark = -1;
-    b->refCount = 0;
+    nSPCreatureAnim::BehaviorTableDedup(&b->caps);
+    int parentIdx = b->parent_bidx;
+    b->first_child_bidx = -1;
+    b->num_children = 0;
 
     if (parentIdx != -1) {
-        BlockDef* p = mState->owner->blocks + parentIdx;
-        p->refCount++;
+        RetailBodyStaticData* p = mState->staticData->Bodies.mpBegin + parentIdx;
+        p->num_children++;
         s = mState;
-        // anchor2 relative to the parent block / this block, rotated by that block's orientation
-        checkerlib::vector_3_s009c_8a90 vp, vb;
-        vp.x = s->anchor2.x - p->center.x; vp.y = s->anchor2.y - p->center.y; vp.z = s->anchor2.z - p->center.z;
-        checkerlib::vector_3_s009c_8a90 rp = QuaternionVectorTransformInverse(p->orient, vp);
-        b->parentOffset.x = rp.x; b->parentOffset.y = rp.y; b->parentOffset.z = rp.z;
-        vb.x = s->anchor2.x - b->center.x; vb.y = s->anchor2.y - b->center.y; vb.z = s->anchor2.z - b->center.z;
-        checkerlib::vector_3_s009c_8a90 rb = QuaternionVectorTransformInverse(b->orient, vb);
-        b->parentLocal.x = rb.x; b->parentLocal.y = rb.y; b->parentLocal.z = rb.z;
-        r = ScaledOffset(&tmp, b, 1.0f);
-        b->scaled = *r;
-        b->scaledLen = (float)sqrt(b->scaled.x * b->scaled.x + b->scaled.y * b->scaled.y
-                                   + b->scaled.z * b->scaled.z);
+        Vec3f vp = Vec3Sub(s->jointPosition, p->rest_center);
+        b->parent_local_joint_r = QuaternionVectorTransformInverseInline(p->rest_orientation, vp);
+        Vec3f vb = Vec3Sub(s->jointPosition, b->rest_center);
+        b->local_joint_r = QuaternionVectorTransformInverseInline(b->rest_orientation, vb);
+        r = nSPCreatureAnim::ScaledOffset(&tmp, b, 1.0f);
+        b->foot_chain_rest_r = *r;
+        b->foot_chain_rest_r_len = sqrt(b->foot_chain_rest_r.x * b->foot_chain_rest_r.x
+                                        + b->foot_chain_rest_r.y * b->foot_chain_rest_r.y
+                                        + b->foot_chain_rest_r.z * b->foot_chain_rest_r.z);
     }
 
-    b->limit = FLT_MAX;
-    if (b->hash == (uint32_t)-1) {
+    b->workspace_radius = FLT_MAX;
+    if (b->instance_id == 0xffffffffu) {
         if (b->name[0] == '0' && b->name[1] == 'x')
-            b->hash = strtol(b->name, 0, 16);
+            b->instance_id = strtol(b->name, 0, 16);
         else
-            b->hash = EA::Hash::FNV1_String8(b->name, 0x811c9dc5, 1);
+            b->instance_id = EA::Hash::FNV1_String8(b->name, 0x811c9dc5, 1);
     }
 
-    float sc = b->scale;
-    CreatureCommandState* st = mState;
-    b->offset.x = b->offset.x * sc;
-    b->offset.y = sc * b->offset.y;
-    b->offset.z = b->offset.z * sc;
-    b->offset.x = b->local.x + b->offset.x;
-    b->offset.y = b->local.y + b->offset.y;
-    b->offset.z = b->local.z + b->offset.z;
-    st->count++;
+    float sc = b->block_scale;
+    CreatureBlockParseState* st = mState;
+    b->effects_origin.x = b->local_original_r.x + b->effects_origin.x * sc;
+    b->effects_origin.y = b->local_original_r.y + sc * b->effects_origin.y;
+    b->effects_origin.z = b->local_original_r.z + b->effects_origin.z * sc;
+    st->blockIndex++;
 }
 
 // @ 0x009c90d0
-void cEffectBlockCommand::FUN_009c90d0(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteName(cArguments* a)
 {
-    strcpy(mpState->mpDef->mName, *a->MainArguments(1));
+    strcpy(mpState->currentBlock->name, *a->MainArguments(1));
 }
 
 // @ 0x009c9130
-void cEffectBlockCommand::FUN_009c9130(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteVersion(cArguments* a)
 {
     a->MainArguments(1);
 }
 
 // @ 0x009c9170
-void cEffectBlockCommand::FUN_009c9170(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteJointPosition(cArguments* a)
 {
     char const* const* v = a->MainArguments(3);
-    mpState->mVec1c.x = mpParser->ParseFloat(v[0]);
-    mpState->mVec1c.y = mpParser->ParseFloat(v[1]);
-    mpState->mVec1c.z = mpParser->ParseFloat(v[2]);
+    mpState->jointPosition.x = mpParser->ParseFloat(v[0]);
+    mpState->jointPosition.y = mpParser->ParseFloat(v[1]);
+    mpState->jointPosition.z = mpParser->ParseFloat(v[2]);
 }
 
 // @ 0x009c9200
-void cEffectBlockCommand::FUN_009c9200(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteLeftHanded(cArguments* a)
 {
     char const* const* v = a->MainArguments(1);
-    mpState->mpDef->mBool340 = mpParser->ParseBool(v[0]);
+    mpState->currentBlock->left_handed = mpParser->ParseBool(v[0]);
 }
 
 // @ 0x009c9230
-void cEffectBlockCommand::FUN_009c9230(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteCal3DBoneName(cArguments* a)
 {
-    strcpy(mpState->mpDef->mName2, *a->MainArguments(1));
+    strcpy(mpState->currentBlock->submesh_bone_name, *a->MainArguments(1));
 }
 
 // @ 0x009c9260
-void cEffectBlockCommand::FUN_009c9260(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteCal3DOrigin(cArguments* a)
 {
     char const* const* v = a->MainArguments(3);
-    {   // the destination subobject is re-bound (address taken) for every component
-        checkerlib::vector_3_s009c_8a90* dst = &mpState->mpDef->mVec324;
+    {
+        Vec3f* dst = &mpState->currentBlock->submesh_origin;
         dst->x = mpParser->ParseFloat(v[0]);
     }
     {
-        checkerlib::vector_3_s009c_8a90* dst = &mpState->mpDef->mVec324;
+        Vec3f* dst = &mpState->currentBlock->submesh_origin;
         dst->y = mpParser->ParseFloat(v[1]);
     }
     {
-        checkerlib::vector_3_s009c_8a90* dst = &mpState->mpDef->mVec324;
+        Vec3f* dst = &mpState->currentBlock->submesh_origin;
         dst->z = mpParser->ParseFloat(v[2]);
     }
 }
 
 // @ 0x009c92e0
-void cEffectBlockCommand::FUN_009c92e0(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecutePosition(cArguments* a)
 {
     char const* const* v = a->MainArguments(3);
-    mpState->mVec10.x = mpParser->ParseFloat(v[0]);
-    mpState->mVec10.y = mpParser->ParseFloat(v[1]);
-    mpState->mVec10.z = mpParser->ParseFloat(v[2]);
+    mpState->position.x = mpParser->ParseFloat(v[0]);
+    mpState->position.y = mpParser->ParseFloat(v[1]);
+    mpState->position.z = mpParser->ParseFloat(v[2]);
 }
 
 // @ 0x009c9340
-void cEffectBlockCommand::FUN_009c9340(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteEffectsOrigin(cArguments* a)
 {
     char const* const* v = a->MainArguments(3);
     {
-        checkerlib::vector_3_s009c_8a90* dst = &mpState->mpDef->mVec330;
+        Vec3f* dst = &mpState->currentBlock->effects_origin;
         dst->x = mpParser->ParseFloat(v[0]);
     }
     {
-        checkerlib::vector_3_s009c_8a90* dst = &mpState->mpDef->mVec330;
+        Vec3f* dst = &mpState->currentBlock->effects_origin;
         dst->y = mpParser->ParseFloat(v[1]);
     }
     {
-        checkerlib::vector_3_s009c_8a90* dst = &mpState->mpDef->mVec330;
+        Vec3f* dst = &mpState->currentBlock->effects_origin;
         dst->z = mpParser->ParseFloat(v[2]);
     }
 }
 
 // @ 0x009c93c0
-void cEffectBlockCommand::FUN_009c93c0(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteOrientation(cArguments* a)
 {
     char const* const* v = a->MainArguments(4);
     float q[4];
@@ -2003,77 +1218,77 @@ void cEffectBlockCommand::FUN_009c93c0(EA::ArgScript::cArguments_s009c_8a90* a)
     q[1] = mpParser->ParseFloat(v[1]);
     q[2] = mpParser->ParseFloat(v[2]);
     q[3] = mpParser->ParseFloat(v[3]);
-    float* dst = mpState->mpDef->mQuat;
-    dst[0] = q[0];
-    dst[1] = q[1];
-    dst[2] = q[2];
-    dst[3] = q[3];
+    Quat4f* dst = &mpState->currentBlock->rest_orientation;
+    dst->x = q[0];
+    dst->y = q[1];
+    dst->z = q[2];
+    dst->w = q[3];
 }
 
 // @ 0x009c9460
-void cEffectBlockCommand::FUN_009c9460(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteBBoxMin(cArguments* a)
 {
     char const* const* v = a->MainArguments(3);
-    mpState->mVec28.x = mpParser->ParseFloat(v[0]);
-    mpState->mVec28.y = mpParser->ParseFloat(v[1]);
-    mpState->mVec28.z = mpParser->ParseFloat(v[2]);
+    mpState->boxMin.x = mpParser->ParseFloat(v[0]);
+    mpState->boxMin.y = mpParser->ParseFloat(v[1]);
+    mpState->boxMin.z = mpParser->ParseFloat(v[2]);
 }
 
 // @ 0x009c94c0
-void cEffectBlockCommand::FUN_009c94c0(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteBBoxMax(cArguments* a)
 {
     char const* const* v = a->MainArguments(3);
-    mpState->mVec34.x = mpParser->ParseFloat(v[0]);
-    mpState->mVec34.y = mpParser->ParseFloat(v[1]);
-    mpState->mVec34.z = mpParser->ParseFloat(v[2]);
+    mpState->boxMax.x = mpParser->ParseFloat(v[0]);
+    mpState->boxMax.y = mpParser->ParseFloat(v[1]);
+    mpState->boxMax.z = mpParser->ParseFloat(v[2]);
 }
 
 // @ 0x009c95e0
-void cEffectBlockCommand::FUN_009c95e0(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteCap(cArguments* a)
 {
     char const* const* v = a->MainArguments(2);
-    if (mpState->mCount < 0x20) {
-        mpState->mpDef->mIds[mpState->mCount] = FeedbackLookupName(v[0]);
-        mpState->mpDef->mFlags[mpState->mCount] = (unsigned char)mpParser->ParseInt(v[1]);
-        ++mpState->mCount;
+    if (mpState->capCount < 0x20) {
+        mpState->currentBlock->caps.ids[mpState->capCount] = FeedbackLookupName(v[0]);
+        mpState->currentBlock->caps.levels[mpState->capCount] = mpParser->ParseInt(v[1]);
+        ++mpState->capCount;
     }
 }
 
 // @ 0x009c9650
-void cEffectBlockCommand::FUN_009c9650(EA::ArgScript::cArguments_s009c_8a90* a)
+void BlockFieldCommand::ExecuteDeform(cArguments* a)
 {
     char const* const* v = a->MainArguments(2);
-    mpState->mpDef->mEntries.FUN_0099c4a0(mpParser->ParseInt(v[0]), 0,
-                                          mpParser->ParseFloat(v[1]), 1.0f);
+    mpState->currentBlock->block_default_deforms.AddDeformEntry(
+        mpParser->ParseInt(v[0]), 0, mpParser->ParseFloat(v[1]), 1.0f);
 }
 
 // @ 0x009c96b0
 namespace nSPCreatureAnim {
-void creature_effect_s009c_8a90::Clear(bool bAll)
+void CreatureEffect::Clear(bool bAll)
 {
     if (!bAll) {
-        SetWorldState();
-        Dispose();
-        model = 0;
+        KillEffect();
+        KillSound();
+        model.ResetInline();
         unknown = 0;
-        da8 = 0;
+        set_unknown_posrot = 0;
     }
     id = 0;
     bidx = 0;
-    f29 = false;
-    f2c = 1.0f;
-    f30 = false;
-    d34 = 0;
-    d40 = 0;
-    d3c = 0;
-    d38 = 0;
-    data48.i = 0;
+    scale_with_creature = false;
+    scale = 1.0f;
+    event_info_valid = false;
+    event_flags = 0;
+    loc_flags_scale = 0;
+    loc_flags2 = 0;
+    loc_flags = 0;
+    event_data.i = 0;
     ref54 = 0;
     ref50 = ref54.mpObject;
     ref4c = ref50.mpObject;
-    d58 = d5c = d60 = 0xffffffff;
+    source_pos_bidx = source_rot_bidx = source_scale_bidx = 0xffffffff;
     ref78 = 0;
-    d7c = 0xffffffff;
+    dest_bidx = 0xffffffff;
     local_pos.x = 0.0f;
     _ReadWriteBarrier();
     local_pos.y = 0.0f;
@@ -2083,16 +1298,16 @@ void creature_effect_s009c_8a90::Clear(bool bAll)
     local_rot.z = 0.0f;
     local_rot.w = 1.0f;
     unknown = 0;
-    da8 = 0;
+    set_unknown_posrot = 0;
     effect = 0;
-    model = 0;
+    model.ResetInline();
     sound_id = 0;
 }
 }  // namespace nSPCreatureAnim
 
 // @ 0x009c9870
 namespace nSPCreatureAnim {
-creature_effect_s009c_8a90::~creature_effect_s009c_8a90()
+CreatureEffect::~CreatureEffect()
 {
     key = 0xffffffff;
     Clear(false);
@@ -2101,145 +1316,137 @@ creature_effect_s009c_8a90::~creature_effect_s009c_8a90()
 
 // @ 0x009c9910
 namespace nSPCreatureAnim {
-bool creature_instance_data_s009c_9910::UpdateEffect(cAnimEffect* effect)
+bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
 {
     bool result = false;
-    checkerlib::vector_3_s009c_9910 pos;
+    Vec3f pos;
+    IVisualEffectXform* fx = (IVisualEffectXform*)eff->effect.mpObject;
 
-    if (effect->mbEventLocated) {
-        if (effect->mpEffect && effect->mpEffect->IsPlaying())
+    if (eff->event_info_valid) {
+        if (fx && fx->IsPlaying())
             result = true;
-        if (effect->mSoundHandle && IsSoundPlaying(effect->mSoundHandle))
+        if (eff->sound_id && IsSoundPlaying(eff->sound_id))
             result = true;
-        if ((effect->mpCreature && !effect->mpCreature->mbReady) ||
-            (effect->mpCreature2 && !effect->mpCreature2->mbReady) ||
-            (effect->mpCreature3 && !effect->mpCreature3->mbReady))
+        if ((eff->ref4c.mpObject && !eff->ref4c.mpObject->mbReady) ||
+            (eff->ref50.mpObject && !eff->ref50.mpObject->mbReady) ||
+            (eff->ref54.mpObject && !eff->ref54.mpObject->mbReady))
             result = false;
-        if (effect->mpColorCreature && !effect->mpColorCreature->mbReady) {
-            result = false;
-            return result;
+        if (eff->ref78.mpObject && !eff->ref78.mpObject->mbReady) {
+            return false;
         }
         if (result) {
             float scalar = 1.0f;
             float alpha = 1.0f;
             bool bUsePos2;
-            checkerlib::vector_3_s009c_9910 pos2;
-            checkerlib::vector_4_s009c_9910 quat;
-            checkerlib::vector_3_s009c_9910 colorPos;
-            checkerlib::vector_3_s009c_9910 colorPos2;
-            checkerlib::vector_4_s009c_9910 colorQuat;
-            uint32_t flags = effect->mEventFlags;
+            Vec3f pos2;
+            Quat4f quat;
+            Vec3f colorPos;
+            Vec3f colorPos2;
+            Quat4f colorQuat;
+            uint32_t flags = eff->event_flags;
             if (flags & 0x105800) {
-                if ((flags & 0x8000) && effect->mOrientMode != 0)
-                    bUsePos2 = false;
-                else
-                    bUsePos2 = true;
-                ComputeEventLocationState(0, flags, effect->mLocFlags, effect->mEventValue, this,
-                                          effect->mpCreature, effect->mBone, &pos,
+                bUsePos2 = !((flags & 0x8000) && eff->orient_mode != 0);
+                ComputeEventLocationState(0, flags, eff->loc_flags, eff->event_data.i, this,
+                                          eff->ref4c.mpObject, eff->source_pos_bidx, &pos,
                                           bUsePos2 ? &pos2 : 0,
-                                          effect->mOrientMode == 0 ? &quat : 0,
-                                          effect->mScaleMode == 0 ? &scalar : 0,
-                                          &effect->mDirection, &pos, &pos2, 0);
-                if (effect->mOrientMode == 1)
-                    ComputeEventLocationState(0, effect->mEventFlags, effect->mLocFlags2,
-                                              effect->mEventValue, this, effect->mpCreature2,
-                                              effect->mBone2, 0, bUsePos2 ? 0 : &pos2, &quat,
-                                              effect->mScaleMode == 1 ? &scalar : 0, 0, &pos,
+                                          eff->orient_mode == 0 ? &quat : 0,
+                                          eff->scale_mode == 0 ? &scalar : 0,
+                                          &eff->src_pos_rand, &pos, &pos2, 0);
+                if (eff->orient_mode == 1)
+                    ComputeEventLocationState(0, eff->event_flags, eff->loc_flags2,
+                                              eff->event_data.i, this, eff->ref50.mpObject,
+                                              eff->source_rot_bidx, 0, bUsePos2 ? 0 : &pos2, &quat,
+                                              eff->scale_mode == 1 ? &scalar : 0, 0, &pos,
                                               &pos2, 0);
-                if (effect->mScaleMode == 2)
-                    ComputeEventLocationState(0, effect->mEventFlags, effect->mLocFlags2,
-                                              effect->mEventValue, this, effect->mpCreature2,
-                                              effect->mBone2, 0, 0, 0, &scalar, 0, &pos, &pos2, 0);
+                if (eff->scale_mode == 2)
+                    ComputeEventLocationState(0, eff->event_flags, eff->loc_flags2,
+                                              eff->event_data.i, this, eff->ref50.mpObject,
+                                              eff->source_rot_bidx, 0, 0, 0, &scalar, 0, &pos, &pos2, 0);
             }
-            if (effect->mEventFlags & 0x2000)
-                ComputeEventLocationState(0, effect->mEventFlags, effect->mLocFlags3,
-                                          effect->mEventValue, this, effect->mpColorCreature,
-                                          effect->mColorBone, &colorPos, &colorPos2, &colorQuat,
-                                          &alpha, &effect->mColor, &colorPos, &colorPos2, 0);
-            if (effect->mpEffect) {
-                if (effect->mEventFlags & 0x104800) {
+            if (eff->event_flags & 0x2000)
+                ComputeEventLocationState(0, eff->event_flags, eff->loc_flags3,
+                                          eff->event_data.i, this, eff->ref78.mpObject,
+                                          eff->dest_bidx, &colorPos, &colorPos2, &colorQuat,
+                                          &alpha, &eff->dst_pos_rand, &colorPos, &colorPos2, 0);
+            if (fx) {
+                if (eff->event_flags & 0x104800) {
                     XformMsg msg;
-                    effect->mpEffect->GetXform(&msg);
-                    if (effect->mEventFlags & 0x800)
+                    fx->GetXform(&msg);
+                    if (eff->event_flags & 0x800)
                         msg.SetPos(pos);
-                    if (effect->mEventFlags & 0x4000) {
-                        checkerlib::matrix_3x3_s009c_9910 rotMatrix = checkerlib::QuaternionToMatrix(checkerlib::QuaternionConjugate(quat));
+                    if (eff->event_flags & 0x4000) {
+                        Mat33f rotMatrix = QuaternionToMatrix(QuatConjugate(quat));
                         msg.SetRot(rotMatrix);
                     }
-                    if (effect->mEventFlags & 0x100000)
+                    if (eff->event_flags & 0x100000)
                         msg.SetScale(scalar);
-                    effect->mpEffect->SetXform(&msg);
+                    fx->SetXform(&msg);
                 }
-                if (effect->mEventFlags & 0x1000)
-                    SetEffectScale(effect->mpEffect, scalar);
-                if (effect->mEventFlags & 0x2000) {
-                    SetEffectColor(effect->mpEffect, &colorPos);
-                    SetEffectAlpha(effect->mpEffect, 1.0f);
+                if (eff->event_flags & 0x1000)
+                    SetEffectScale(fx, scalar);
+                if (eff->event_flags & 0x2000) {
+                    SetEffectColor(fx, &colorPos);
+                    SetEffectAlpha(fx, 1.0f);
                 }
             }
-            if (effect->mSoundHandle) {
-                if ((effect->mEventFlags & 0x800) &&
-                    checkerlib::Length2(pos - effect->mLastSoundPos) >= 0.25f) {
-                    SetSoundPosition(effect->mSoundHandle, &pos);
-                    effect->mLastSoundPos.x = pos.x;
-                    effect->mLastSoundPos.y = pos.y;
-                    effect->mLastSoundPos.z = pos.z;
+            if (eff->sound_id) {
+                if ((eff->event_flags & 0x800) &&
+                    Vec3Length2(Vec3Sub(pos, eff->last_sound_pos)) >= 0.25f) {
+                    SetSoundPosition(eff->sound_id, &pos);
+                    eff->last_sound_pos = pos;
                 }
-                uint32_t evFlags = effect->mEventFlags;
-                if ((evFlags & 0x400) && effect->mBone < BoneCount()) {
-                    creature_bone& bone = mBonesBegin[effect->mBone];
-                    if (bone.mpStatic->mFlags & 0x20) {
+                uint32_t evFlags = eff->event_flags;
+                if ((evFlags & 0x400) && eff->source_pos_bidx < BoneCount()) {
+                    RetailCreatureBone& b = mBonesBegin[eff->source_pos_bidx];
+                    if (b.mpStatic->caps.flags1 & 0x20) {
                         float weight = 1.0f;
                         if ((evFlags & 0x300) == 0x200)
-                            weight = *(float*)&effect->mEventValue;
-                        bone.mAnimState.SetFloatParam(0x4d5bf589, 1, GetSoundValue(effect->mSoundHandle), weight);
+                            weight = eff->event_data.f;
+                        b.mAnimState.SetFloatParam(0x4d5bf589, 1, GetSoundValue(eff->sound_id), weight);
                     }
                 }
             }
         }
     } else {
-        checkerlib::vector_4_s009c_9910 q;
-        if (effect->mBoneIndex < BoneCount()) {
-            creature_bone& bone = mBonesBegin[effect->mBoneIndex];
-            pos.x = effect->mOffset.x;
-            pos.y = effect->mOffset.y;
-            pos.z = effect->mOffset.z;
-            if (effect->mbScaleWithCreature)
-                pos *= scale;
-            checkerlib::vector_3_s009c_9910 local = bone.pos + checkerlib::QuaternionVectorTransform(bone.rot, pos);
-            pos = checkerlib::QuaternionVectorTransform(rot, local) + this->pos;
-            q = checkerlib::QuaternionProduct(checkerlib::QuaternionProduct(rot, bone.rot), effect->mRotation);
+        Quat4f q;
+        if (eff->bidx < BoneCount()) {
+            RetailCreatureBone& b = mBonesBegin[eff->bidx];
+            pos = eff->local_pos;
+            if (eff->scale_with_creature)
+                pos = Vec3Scale(pos, scale);
+            Vec3f local = Vec3Add(b.pos, QuaternionVectorTransformVal(b.rot, pos));
+            pos = Vec3Add(QuaternionVectorTransformVal(rot, local), this->pos);
+            q = QuatProduct(QuatProduct(rot, b.rot), eff->local_rot);
         } else {
-            pos = this->pos + checkerlib::QuaternionVectorTransform(rot, effect->mOffset);
-            q = checkerlib::QuaternionProduct(rot, effect->mRotation);
+            pos = Vec3Add(this->pos, QuaternionVectorTransformVal(rot, eff->local_pos));
+            q = QuatProduct(rot, eff->local_rot);
         }
-        checkerlib::matrix_3x3_s009c_9910 rotMatrix = checkerlib::QuaternionToMatrix(checkerlib::QuaternionConjugate(q));
+        Mat33f rotMatrix = QuaternionToMatrix(QuatConjugate(q));
 
-        if (effect->mpEffect && effect->mpEffect->IsPlaying()) {
+        if (fx && fx->IsPlaying()) {
             result = true;
             XformMsg msg;
-            effect->mpEffect->GetXform(&msg);
+            fx->GetXform(&msg);
             msg.SetPos(pos);
             msg.SetRot(rotMatrix);
-            if (effect->mbScaleWithCreature)
-                msg.SetScale(scale * effect->mScale);
-            effect->mpEffect->SetXform(&msg);
+            if (eff->scale_with_creature)
+                msg.SetScale(scale * eff->scale);
+            fx->SetXform(&msg);
         }
-        if (effect->mpCallbackData && effect->mpCallback &&
-            effect->mpCallback(effect->mpCallbackData, &pos, &rotMatrix))
+        if (eff->unknown.mpObject && eff->set_unknown_posrot &&
+            eff->set_unknown_posrot(eff->unknown.mpObject, &pos, &rotMatrix))
             result = true;
-        if (effect->mSoundHandle && IsSoundPlaying(effect->mSoundHandle)) {
+        if (eff->sound_id && IsSoundPlaying(eff->sound_id)) {
             result = true;
-            if (checkerlib::Length2(pos - effect->mLastSoundPos) >= 0.25f) {
-                SetSoundPosition(effect->mSoundHandle, &pos);
-                effect->mLastSoundPos.x = pos.x;
-                effect->mLastSoundPos.y = pos.y;
-                effect->mLastSoundPos.z = pos.z;
+            if (Vec3Length2(Vec3Sub(pos, eff->last_sound_pos)) >= 0.25f) {
+                SetSoundPosition(eff->sound_id, &pos);
+                eff->last_sound_pos = pos;
             }
         }
-        if (effect->mpXformTarget) {
-            effect->mpXformTarget->msg.SetPos(pos);
-            effect->mpXformTarget->msg.SetRot(rotMatrix);
+        if (eff->model.mpObject) {
+            EffectTransformHost* target = (EffectTransformHost*)eff->model.mpObject;
+            target->msg.SetPos(pos);
+            target->msg.SetRot(rotMatrix);
             result = true;
         }
     }
@@ -2248,13 +1455,13 @@ bool creature_instance_data_s009c_9910::UpdateEffect(cAnimEffect* effect)
 }  // namespace nSPCreatureAnim
 
 // @ 0x009ca4b0
-void cBlockBlockCommand_s009c_a4b0::OnRegister(cIParser_s009c_a4b0* parser, cState_s009c_a4b0* state)
+void cBlockBlockCommand::OnRegister(cIParser* parser, cState* state)
 {
-    mState = (cBlockBlockState*)state;
+    mState = (CreatureBlockParseState*)state;
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
 
 #define REGISTER(Name, keyword) \
-    AddCommand(BlockKeywords::keyword, new ("ArgScript/" #Name, 0, 0, 0, 0) c##Name##Command())
+    RegisterCommand(BlockKeywords::keyword, new ("ArgScript/" #Name, 0, 0, 0, 0) c##Name##Command())
 
     REGISTER(Name, name);
     REGISTER(InstanceId, instanceId);
@@ -2284,7 +1491,7 @@ void cBlockBlockCommand_s009c_a4b0::OnRegister(cIParser_s009c_a4b0* parser, cSta
 
 // @ 0x009caa40
 namespace nSPCreatureAnim {
-void creature_effect_s009c_a4b0::Init(cIVisualEffect* p, unsigned long bidx_, unsigned long id_)
+void CreatureEffect::Init(cIVisualEffect* p, unsigned long bidx_, unsigned long id_)
 {
     Clear(false);
     id = id_;
@@ -2295,7 +1502,7 @@ void creature_effect_s009c_a4b0::Init(cIVisualEffect* p, unsigned long bidx_, un
 
 // @ 0x009caa90
 namespace nSPCreatureAnim {
-void creature_effect_s009c_a4b0::Init(unsigned long soundId, unsigned long bidx_, unsigned long id_)
+void CreatureEffect::Init(unsigned long soundId, unsigned long bidx_, unsigned long id_)
 {
     Clear(false);
     id = id_;
@@ -2306,8 +1513,8 @@ void creature_effect_s009c_a4b0::Init(unsigned long soundId, unsigned long bidx_
 
 // @ 0x009caac0
 namespace nSPCreatureAnim {
-creature_effect_s009c_a4b0::creature_effect_s009c_a4b0()
-: local_pos(), local_rot(), ref4c(), ref50(), ref54(),
+CreatureEffect::CreatureEffect()
+    : local_pos(), local_rot(), ref4c(), ref50(), ref54(),
       src_pos_rand(), ref78(), dst_pos_rand(), effect(), model(),
       last_sound_pos(), unknown()
 {
@@ -2317,71 +1524,71 @@ creature_effect_s009c_a4b0::creature_effect_s009c_a4b0()
 
 // @ 0x009cab60
 namespace nSPCreatureAnim {
-int* creature_instance_data_full::LookupEffect(unsigned long key)
+CreatureEffect* RetailCreatureInstanceData::LookupEffect(unsigned long key)
 {
-    effect_table& t = effects;
+    EffectHashTable& t = effects;
     unsigned long k = key;
-    hashtable_iterator it = t.find(k);
+    EffectHashIterator it = t.find(k);
     if (it.mpNode != t.mpBucketArray[t.mnBucketCount])
-        return *(int**)((char*)it.mpNode + 4);
+        return it.mpNode->value;
     return 0;
 }
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cabb0
-void __cdecl FUN_009cabb0(nSPCreatureAnim::creature_effect_s009c_a4b0* p)
+void __cdecl DeleteCreatureEffect(nSPCreatureAnim::CreatureEffect* p)
 {
     if (!p)
         return;
-    p->~creature_effect_s009c_a4b0();
+    p->~CreatureEffect();
     operator delete(p);
 }
 
 // @ 0x009cabd0
 namespace nSPCreatureAnim {
-creature_effect_s009c_a4b0& creature_effect_s009c_a4b0::operator=(const creature_effect_s009c_a4b0& o)
+CreatureEffect& CreatureEffect::operator=(const CreatureEffect& o)
 {
     key = o.key;
     id = o.id;
     bidx = o.bidx;
     local_pos = o.local_pos;
     local_rot = o.local_rot;
-    f28 = o.f28;
-    f29 = o.f29;
-    f2c = o.f2c;
-    f30 = o.f30;
-    d34 = o.d34;
-    d38 = o.d38;
-    d3c = o.d3c;
-    d40 = o.d40;
-    d44 = o.d44;
-    data48.i = o.data48.i;
-    data48.f = o.data48.f;
+    allow_dupes = o.allow_dupes;
+    scale_with_creature = o.scale_with_creature;
+    scale = o.scale;
+    event_info_valid = o.event_info_valid;
+    event_flags = o.event_flags;
+    loc_flags = o.loc_flags;
+    loc_flags2 = o.loc_flags2;
+    loc_flags_scale = o.loc_flags_scale;
+    loc_flags3 = o.loc_flags3;
+    event_data.i = o.event_data.i;
+    event_data.f = o.event_data.f;
     ref4c = o.ref4c.mpObject;
     ref50 = o.ref50.mpObject;
     ref54 = o.ref54.mpObject;
-    d58 = o.d58;
-    d5c = o.d5c;
-    d60 = o.d60;
+    source_pos_bidx = o.source_pos_bidx;
+    source_rot_bidx = o.source_rot_bidx;
+    source_scale_bidx = o.source_scale_bidx;
     src_pos_rand = o.src_pos_rand;
-    d70 = o.d70;
-    d74 = o.d74;
+    orient_mode = o.orient_mode;
+    scale_mode = o.scale_mode;
     ref78 = o.ref78.mpObject;
-    d7c = o.d7c;
+    dest_bidx = o.dest_bidx;
     dst_pos_rand = o.dst_pos_rand;
     effect = o.effect.mpObject;
     model = o.model.mpObject;
     sound_id = o.sound_id;
     last_sound_pos = o.last_sound_pos;
     unknown = o.unknown.mpObject;
-    da8 = o.da8;
+    set_unknown_posrot = o.set_unknown_posrot;
     return *this;
 }
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cae00
 namespace nSPCreatureAnim {
-hashtable_iterator* effect_table::insert(hashtable_iterator* out, const effect_pair* v, bool)
+EffectHashIterator* EffectHashTable::insert(EffectHashIterator* out, const EffectPair* v, bool)
 {
     RehashInfo pr;
     policy.insert(&pr, mnBucketCount, mnElementCount, 1);
@@ -2390,13 +1597,12 @@ hashtable_iterator* effect_table::insert(hashtable_iterator* out, const effect_p
 
     unsigned long n = v->first % mnBucketCount;
 
-    effect_node* node;
+    EffectNode* node;
     if (mpFreeList) {
-        node = (effect_node*)mpFreeList;
-        mpFreeList = *(void**)mpFreeList;
+        node = mpFreeList;
+        mpFreeList = *(EffectNode**)mpFreeList;
     } else {
-        node = (effect_node*)EAAllocate(mnNodeSize, "EASTL", 0, 0,
-            (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        node = (EffectNode*)EAAllocate(mnNodeSize, "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1);
     }
     if (node) {
         node->key = v->first;
@@ -2404,21 +1610,24 @@ hashtable_iterator* effect_table::insert(hashtable_iterator* out, const effect_p
     }
     node->next = 0;
 
-    effect_node* bucket = (effect_node*)mpBucketArray[n];
+    EffectNode* bucket = mpBucketArray[n];
+    bool linked = false;
     if (bucket) {
-        effect_node* p = bucket;
+        EffectNode* p = bucket;
         do {
             if (v->first == p->key) {
                 node->next = p->next;
                 p->next = node;
-                goto done;
+                linked = true;
+                break;
             }
             p = p->next;
         } while (p);
     }
-    node->next = bucket;
-    mpBucketArray[n] = node;
-done:
+    if (!linked) {
+        node->next = bucket;
+        mpBucketArray[n] = node;
+    }
     mnElementCount++;
     out->mpNode = node;
     out->mpBucket = &mpBucketArray[n];
@@ -2427,21 +1636,21 @@ done:
 }  // namespace nSPCreatureAnim
 
 // @ 0x009caee0
-namespace nSPCreatureAnim { namespace eastl {
-void BlockDefVec::insert(BlockDef_s009c_a4b0* position, unsigned long n, const BlockDef_s009c_a4b0& value)
+namespace nSPCreatureAnim {
+void BodyStaticVec::insert(RetailBodyStaticData* position, unsigned long n, const RetailBodyStaticData& value)
 {
-    if ((unsigned long)(mpCapacity - mpEnd) / 0x468 < n) {
-        unsigned long size = (unsigned long)(mpEnd - mpBegin) / 0x468;
+    if ((unsigned long)(mpCapacity - mpEnd) < n) {
+        unsigned long size = mpEnd - mpBegin;
         unsigned long newCap = size * 2;
         if (size == 0) newCap = 1;
         unsigned long want = size + n;
         if (want > newCap) newCap = want;
-        BlockDef_s009c_a4b0* newBegin = newCap
-            ? (BlockDef_s009c_a4b0*)EAAllocate(newCap * 0x468, "EASTL", 0, 0, (int)kAllocator, 0xd1) : 0;
-        BlockDef_s009c_a4b0* mid = (BlockDef_s009c_a4b0*)FUN_009c84d0(mpBegin, position, newBegin);
-        FUN_009c0a70(mid, n, &value);
-        BlockDef_s009c_a4b0* newEnd = (BlockDef_s009c_a4b0*)FUN_009c84d0(position, mpEnd, mid + n);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
+        RetailBodyStaticData* newBegin = newCap
+            ? (RetailBodyStaticData*)EAAllocate(newCap * sizeof(RetailBodyStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
+        RetailBodyStaticData* mid = BodyCopyRange(mpBegin, position, newBegin);
+        BodyFillN(mid, n, &value);
+        RetailBodyStaticData* newEnd = BodyCopyRange(position, mpEnd, mid + n);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete(mpBegin);
         mpBegin = newBegin;
         mpEnd = newEnd;
@@ -2450,77 +1659,76 @@ void BlockDefVec::insert(BlockDef_s009c_a4b0* position, unsigned long n, const B
     }
     if (n == 0)
         return;
-    BlockDef_s009c_a4b0 tmp;
-    FUN_009b3e40(&tmp, &value);
-    BlockDef_s009c_a4b0* oldEnd = mpEnd;
-    unsigned long roomAtEnd = (unsigned long)(mpEnd - position) / 0x468;
+    RetailBodyStaticData tmp;
+    BodyCopyConstruct(&tmp, &value);
+    RetailBodyStaticData* oldEnd = mpEnd;
+    unsigned long roomAtEnd = mpEnd - position;
     if (n < roomAtEnd) {
-        BlockDef_s009c_a4b0* split = oldEnd - n;
-        FUN_009be710(&tmp, oldEnd, oldEnd, split, &tmp);
+        RetailBodyStaticData* split = oldEnd - n;
+        BodyMoveRange(&tmp, oldEnd, oldEnd, split, &tmp);
         mpEnd += n;
-        FUN_009c8580(position, split, oldEnd);
-        FUN_009ca480(position, position + n, &tmp);
+        BodyCopyBackward(position, split, oldEnd);
+        BodyFillRange(position, position + n, &tmp);
         return;
     }
-    FUN_009c0a70(oldEnd, n - roomAtEnd, &tmp);
+    BodyFillN(oldEnd, n - roomAtEnd, &tmp);
     mpEnd += (n - roomAtEnd);
-    FUN_009be710(&tmp, position, oldEnd - n, oldEnd, &tmp);
+    BodyMoveRange(&tmp, position, oldEnd - n, oldEnd, &tmp);
     mpEnd += roomAtEnd;
-    FUN_009ca480(position, oldEnd, &tmp);
+    BodyFillRange(position, oldEnd, &tmp);
 }
-}}  // namespace nSPCreatureAnim::eastl
+}  // namespace nSPCreatureAnim
 
 // @ 0x009cb0d0
-namespace nSPCreatureAnim { namespace eastl {
-void EffectItemVec::insert(EffectItem* position, unsigned long n, const EffectItem& value)
+namespace nSPCreatureAnim {
+void WiggleStaticVec::insert(WiggleStaticData* position, unsigned long n, const WiggleStaticData& value)
 {
-    if ((unsigned long)(mpCapacity - mpEnd) / 0x28 < n) {
-        unsigned long size = (unsigned long)(mpEnd - mpBegin) / 0x28;
+    if ((unsigned long)(mpCapacity - mpEnd) < n) {
+        unsigned long size = mpEnd - mpBegin;
         unsigned long newCap = size * 2;
         if (size == 0) newCap = 1;
         unsigned long want = size + n;
         if (want > newCap) newCap = want;
-        EffectItem* newBegin = newCap
-            ? (EffectItem*)EAAllocate(newCap * 0x28, "EASTL", 0, 0, (int)kAllocator, 0xd1) : 0;
-        EffectItem* mid = (EffectItem*)FUN_009c8510(mpBegin, position, newBegin);
-        FUN_009c89d0(mid, n, &value, position);
-        EffectItem* newEnd = (EffectItem*)FUN_009c8510(position, mpEnd, mid + n);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
+        WiggleStaticData* newBegin = newCap
+            ? (WiggleStaticData*)EAAllocate(newCap * sizeof(WiggleStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
+        Elem28* mid = Elem28CopyFwd((Elem28*)mpBegin, (Elem28*)position, (Elem28*)newBegin);
+        Elem28FillN(mid, n, (const Elem28*)&value);
+        Elem28* newEnd = Elem28CopyFwd((Elem28*)position, (Elem28*)mpEnd, mid + n);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete(mpBegin);
         mpBegin = newBegin;
-        mpEnd = newEnd;
+        mpEnd = (WiggleStaticData*)newEnd;
         mpCapacity = newBegin + newCap;
         return;
     }
     if (n == 0)
         return;
-    EffectItem tmp;
-    FUN_009be750(&tmp, (EffectItem*)&value, (EffectItem*)&value + 1);
-    EffectItem* oldEnd = mpEnd;
-    unsigned long roomAtEnd = (unsigned long)(mpEnd - position) / 0x28;
+    WiggleStaticData tmp = value;
+    WiggleStaticData* oldEnd = mpEnd;
+    unsigned long roomAtEnd = mpEnd - position;
     if (n < roomAtEnd) {
-        EffectItem* split = oldEnd - n;
-        FUN_009be750(split, split, oldEnd);
+        WiggleStaticData* split = oldEnd - n;
+        WiggleMoveRange(split, split, oldEnd);
         mpEnd += n;
-        FUN_009c85c0(position, split);
-        FUN_009c8970(position, split, &tmp);
+        Elem28CopyBack((Elem28*)position, (Elem28*)split, (Elem28*)oldEnd);
+        Elem28ConstructRange((Elem28*)position, (Elem28*)split, (const Elem28*)&tmp);
         return;
     }
-    FUN_009c89d0(oldEnd, n - roomAtEnd, &tmp, position);
+    Elem28FillN((Elem28*)oldEnd, n - roomAtEnd, (const Elem28*)&tmp);
     mpEnd += (n - roomAtEnd);
-    FUN_009be750(position, oldEnd - n, oldEnd);
+    WiggleMoveRange(position, oldEnd - n, oldEnd);
     mpEnd += roomAtEnd;
-    FUN_009c8970(position, oldEnd, &tmp);
+    Elem28ConstructRange((Elem28*)position, (Elem28*)oldEnd, (const Elem28*)&tmp);
 }
-}}  // namespace nSPCreatureAnim::eastl
+}  // namespace nSPCreatureAnim
 
 // @ 0x009cb300
 namespace nSPCreatureAnim {
-creature_effect_s009c_a4b0* creature_instance_data_full::AllocateEffect(unsigned long key, bool bFlag, hashtable_iterator* pOut)
+CreatureEffect* RetailCreatureInstanceData::AllocateEffect(unsigned long key, bool bFlag, EffectHashIterator* pOut)
 {
-    effect_table& t = effects;
+    EffectHashTable& t = effects;
     unsigned long k = key;
-    hashtable_iterator it = t.find(k);
+    EffectHashIterator it = t.find(k);
     if (!bFlag) {
         if (it.mpNode != t.mpBucketArray[t.mnBucketCount]) {
             if (pOut) *pOut = it;
@@ -2528,32 +1736,32 @@ creature_effect_s009c_a4b0* creature_instance_data_full::AllocateEffect(unsigned
         }
     }
     EffectFreeList* fl = g_EffectFreeList;
-    creature_effect_s009c_a4b0* p;
+    CreatureEffect* p;
     if (fl->mpBegin == fl->mpEnd) {
-        p = (creature_effect_s009c_a4b0*)EAAllocate(0xac, "Anim/cid/new_ce", 0, 0, 0, 0);
+        p = (CreatureEffect*)EAAllocate(sizeof(CreatureEffect), "Anim/cid/new_ce", 0, 0, 0, 0);
         if (p)
-            p = new (p) creature_effect_s009c_a4b0();
+            p = new (p) CreatureEffect();
         else
             p = 0;
     } else {
         p = *--fl->mpEnd;
     }
-    effect_pair v;
+    EffectPair v;
     v.first = k;
     v.second = p;
     t.insert(&it, &v, false);
     if (pOut) *pOut = it;
     p->key = key;
-    p->f28 = bFlag;
+    p->allow_dupes = bFlag;
     return p;
 }
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cb3f0
 namespace nSPCreatureAnim {
-hashtable_iterator_s009c_b3f0 creature_instance_data_s009c_b3f0::EraseEffect(hashtable_iterator_s009c_b3f0 pos)
+EffectHashIterator RetailCreatureInstanceData::EraseEffect(EffectHashIterator pos)
 {
-    g_EffectFreeList_s009c_b3f0->push_back(pos.mpNode->value);
+    g_EffectFreeList->push_back(pos.mpNode->value);
     pos.mpNode->value->Clear(false);
     return effects.erase(pos);
 }
@@ -2561,23 +1769,23 @@ hashtable_iterator_s009c_b3f0 creature_instance_data_s009c_b3f0::EraseEffect(has
 
 // @ 0x009cb460
 namespace nSPCreatureAnim {
-void creature_instance_data_s009c_b3f0::RemoveEffect(creature_effect_s009c_b3f0* p)
+void RetailCreatureInstanceData::RemoveEffect(CreatureEffect* p)
 {
     if (!p)
         return;
     unsigned long key = p->key;
-    effect_table_s009c_b3f0* t = &effects;
-    range_out range;
+    EffectHashTable* t = &effects;
+    EffectRangeOut range;
     t->equal_range(&range, &key);
     if (range.first == t->mpBucketArray[t->mnBucketCount])
         return;
-    effect_node_s009c_b3f0* node = range.first;
-    effect_node_s009c_b3f0** bucket = range.firstBucket;
+    EffectNode* node = range.first;
+    EffectNode** bucket = range.firstBucket;
     if (node == range.last)
         return;
     do {
         if (node->value == p) {
-            new (&range) hashtable_iterator_s009c_b3f0(EraseEffect(hashtable_iterator_s009c_b3f0(node, bucket)));
+            new (&range) EffectHashIterator(EraseEffect(EffectHashIterator(node, bucket)));
             return;
         }
         node = node->next;
@@ -2589,24 +1797,24 @@ void creature_instance_data_s009c_b3f0::RemoveEffect(creature_effect_s009c_b3f0*
 
 // @ 0x009cb4f0
 namespace nSPCreatureAnim {
-void creature_instance_data_s009c_b3f0::ClearAllEffects()
+void RetailCreatureInstanceData::ClearAllEffects()
 {
-    effect_node_s009c_b3f0** buckets = effects.mpBucketArray;
-    effect_node_s009c_b3f0** bucket = buckets;
-    effect_node_s009c_b3f0* node = *bucket;
+    EffectNode** buckets = effects.mpBucketArray;
+    EffectNode** bucket = buckets;
+    EffectNode* node = *bucket;
     if (!node) {
         do {
             bucket++;
         } while (*bucket == 0);
         node = *bucket;
     }
-    effect_node_s009c_b3f0* end = buckets[effects.mnBucketCount];
+    EffectNode* end = buckets[effects.mnBucketCount];
     if (node != end) {
-        hashtable_iterator_s009c_b3f0 it;
+        EffectHashIterator it;
         do {
-            g_EffectFreeList_s009c_b3f0->push_back(node->value);
+            g_EffectFreeList->push_back(node->value);
             node->value->Clear(false);
-            it = effects.erase(hashtable_iterator_s009c_b3f0(node, bucket));
+            it = effects.erase(EffectHashIterator(node, bucket));
             node = it.mpNode;
             bucket = it.mpBucket;
         } while (node != end);
@@ -2616,70 +1824,73 @@ void creature_instance_data_s009c_b3f0::ClearAllEffects()
 
 // @ 0x009cb5a0
 namespace nSPCreatureAnim {
-void creature_instance_data_s009c_b3f0::AttachEffect(hashtable_iterator_s009c_b3f0* out, creature_instance_data_s009c_b3f0* src, effect_node_s009c_b3f0* node, effect_node_s009c_b3f0** bucket, unsigned long bidx, hashtable_iterator_s009c_b3f0* pOut)
+void RetailCreatureInstanceData::AttachEffect(EffectHashIterator* out, RetailCreatureInstanceData* src, EffectNode* node, EffectNode** bucket, unsigned long bidx, EffectHashIterator* pOut)
 {
     if (!src) {
         out->mpNode = 0;
         out->mpBucket = 0;
         return;
     }
-    effect_node_s009c_b3f0** end = &src->effects.mpBucketArray[src->effects.mnBucketCount];
-    if (node == *end)
-        goto fail;
-    {
-        creature_effect_s009c_b3f0* old = node->value;
-        if (!old)
-            goto fail;
-        creature_effect_s009c_b3f0* ne = AllocateEffect(old->key, old->f28, pOut);
-        if (!ne)
-            goto fail;
-        *ne = *old;
-        ne->bidx = bidx;
-        if (ne->ref4c.mpObject == src) {
-            ne->ref4c = this;
-            ne->d58 = (ne->d58 == old->bidx) ? bidx : 1;
-        }
-        if (ne->ref50.mpObject == src) {
-            ne->ref50 = this;
-            ne->d5c = (ne->d5c == old->bidx) ? bidx : 1;
-        }
-        if (ne->ref54.mpObject == src) {
-            ne->ref54 = this;
-            ne->d60 = (ne->d60 == old->bidx) ? bidx : 1;
-        }
-        if (ne->ref78.mpObject == src) {
-            ne->ref78 = this;
-            ne->d7c = (ne->d7c == old->bidx) ? bidx : 1;
-        }
-        if (old->effect.mpObject) {
-            cIVisualEffect* p = old->effect.mpObject;
-            old->effect.mpObject = 0;
-            p->Release();
-        }
-        old->model = 0;
-        old->sound_id = 0;
-        if (old->unknown.mpObject) {
-            IUnknown* p = old->unknown.mpObject;
-            old->unknown.mpObject = 0;
-            p->Release();
-        }
-        *out = EraseEffect(hashtable_iterator_s009c_b3f0(node, bucket));
+    EffectNode** end = &src->effects.mpBucketArray[src->effects.mnBucketCount];
+    if (node == *end) {
+        out->mpNode = *end;
+        out->mpBucket = end;
         return;
     }
-fail:
-    out->mpNode = *end;
-    out->mpBucket = end;
+    CreatureEffect* old = node->value;
+    if (!old) {
+        out->mpNode = *end;
+        out->mpBucket = end;
+        return;
+    }
+    CreatureEffect* ne = AllocateEffect(old->key, old->allow_dupes, pOut);
+    if (!ne) {
+        out->mpNode = *end;
+        out->mpBucket = end;
+        return;
+    }
+    *ne = *old;
+    ne->bidx = bidx;
+    if (ne->ref4c.mpObject == src) {
+        ne->ref4c = this;
+        ne->source_pos_bidx = (ne->source_pos_bidx == old->bidx) ? bidx : 1;
+    }
+    if (ne->ref50.mpObject == src) {
+        ne->ref50 = this;
+        ne->source_rot_bidx = (ne->source_rot_bidx == old->bidx) ? bidx : 1;
+    }
+    if (ne->ref54.mpObject == src) {
+        ne->ref54 = this;
+        ne->source_scale_bidx = (ne->source_scale_bidx == old->bidx) ? bidx : 1;
+    }
+    if (ne->ref78.mpObject == src) {
+        ne->ref78 = this;
+        ne->dest_bidx = (ne->dest_bidx == old->bidx) ? bidx : 1;
+    }
+    if (old->effect.mpObject) {
+        cIVisualEffect* p = old->effect.mpObject;
+        old->effect.mpObject = 0;
+        p->Release();
+    }
+    old->model = 0;
+    old->sound_id = 0;
+    if (old->unknown.mpObject) {
+        IUnknown32* p = old->unknown.mpObject;
+        old->unknown.mpObject = 0;
+        p->Release();
+    }
+    *out = EraseEffect(EffectHashIterator(node, bucket));
 }
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cb760
 namespace nSPCreatureAnim {
-void __cdecl FUN_009cb760(creature_instance_data_s009c_b3f0* self)
+void __cdecl UpdateAllEffects(RetailCreatureInstanceData* self)
 {
-    effect_table_s009c_b3f0& t = self->effects;
-    effect_node_s009c_b3f0** buckets = t.mpBucketArray;
-    effect_node_s009c_b3f0** bucket = buckets;
-    effect_node_s009c_b3f0* node = *bucket;
+    EffectHashTable& t = self->effects;
+    EffectNode** buckets = t.mpBucketArray;
+    EffectNode** bucket = buckets;
+    EffectNode* node = *bucket;
     if (!node) {
         bucket++;
         node = *bucket;
@@ -2689,12 +1900,12 @@ void __cdecl FUN_009cb760(creature_instance_data_s009c_b3f0* self)
         }
     }
     if (node != buckets[t.mnBucketCount]) {
-        hashtable_iterator_s009c_b3f0 it;
+        EffectHashIterator it;
         do {
             if (!node->value || !self->UpdateEffect(node->value)) {
-                g_EffectFreeList_s009c_b3f0->push_back(node->value);
+                g_EffectFreeList->push_back(node->value);
                 node->value->Clear(false);
-                it = t.erase(hashtable_iterator_s009c_b3f0(node, bucket));
+                it = t.erase(EffectHashIterator(node, bucket));
                 node = it.mpNode;
                 bucket = it.mpBucket;
             } else {
@@ -2709,36 +1920,33 @@ void __cdecl FUN_009cb760(creature_instance_data_s009c_b3f0* self)
 
 // @ 0x009cb840
 namespace nSPCreatureAnim {
-void body_static_vec::resize(unsigned long n)
+void BodyStaticVec::resize(unsigned long n)
 {
-    unsigned char pad_fill[0x468];
-    pad_fill[0] = 0;
     if (n > (unsigned long)(mpEnd - mpBegin)) {
-        uint32_t raw[0x11a];
-        FUN_009b3cd0(raw);
-        insert(mpEnd, n - (unsigned long)(mpEnd - mpBegin), (elem_t*)raw);
+        RetailBodyStaticData defaultElem;
+        BodyDefaultConstruct(&defaultElem);
+        insert(mpEnd, n - (mpEnd - mpBegin), defaultElem);
         return;
     }
-    elem_t* p = mpBegin + n;
-    FUN_009b4310(mpEnd, mpEnd, p);
+    RetailBodyStaticData* p = mpBegin + n;
+    BodyMoveBackward(mpEnd, mpEnd, p);
     mpEnd -= mpEnd - p;
-    pad_fill[0] = 1;
 }
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cb8f0
 namespace nSPCreatureAnim {
-void effect_item_vec::resize(unsigned long n)
+void WiggleStaticVec::resize(unsigned long n)
 {
-    effect_item* begin = mpBegin;
-    effect_item* end = mpEnd;
+    WiggleStaticData* begin = mpBegin;
+    WiggleStaticData* end = mpEnd;
     if (n > (unsigned long)(end - begin)) {
-        effect_item tmp;
-        insert(end, n - (unsigned long)(end - begin), &tmp);
+        WiggleStaticData tmp;
+        insert(end, n - (unsigned long)(end - begin), tmp);
         return;
     }
-    effect_item* p = begin + n;
-    FUN_009bed40(end, end, p);
+    WiggleStaticData* p = begin + n;
+    WiggleMoveBackward(end, end, p);
     mpEnd -= (end - p);
 }
 }  // namespace nSPCreatureAnim
@@ -2746,482 +1954,353 @@ void effect_item_vec::resize(unsigned long n)
 // @ 0x009cb9b0
 void cNumBlocksCommand::Execute(cArguments& args)
 {
-    void* p = args.MainArguments(1);
-    unsigned long n = mParser->GetBlockCount(*(unsigned long*)p);
-    ((nSPCreatureAnim::body_static_vec*)(*(unsigned long*)((char*)mState + 0x44) + 0x384))->resize(n);
+    const char* const* p = args.MainArguments(1);
+    unsigned long n = mParser->ParseInt(*p);
+    mState->staticData->Bodies.resize(n);
 }
 
 // @ 0x009cb9f0
 namespace nSPCreatureAnim {
-void FUN_009cb9f0(float* pos, unsigned long* idx, char* instance)
+void AppendSyntheticFootBodies(float* pos, uint* idx, RetailCreatureStaticData* sd)
 {
-    unsigned long base = *(unsigned long*)(instance + 0x384);
-    unsigned long v = *(unsigned long*)(base + (*idx) * 0x468 + 0x200);
-    long count = (long)(*(unsigned long*)(instance + 0x388) - base) / 0x468;
-    long want = count + (v != 0xffffffff ? 1 : 0) + 1;
+    RetailBodyStaticData* base = sd->Bodies.mpBegin;
+    unsigned long sym = base[*idx].symmetric_bidx;
+    long count = sd->Bodies.mpEnd - base;
+    long want = count + (sym != 0xffffffff ? 1 : 0) + 1;
 
-    ((body_static_vec*)(instance + 0x384))->resize((unsigned long)want);
+    sd->Bodies.resize(want);
 
-    bool bVar6 = false;
-    if ((long)count >= (long)want) {
-        *(unsigned char*)(instance + 0x3f5) = 0;
+    bool isSecondFoot = false;
+    if (count >= want) {
+        sd->flag_3f5 = 0;
         return;
     }
-    unsigned long off = count * 0x468;
     do {
-        creature_body_static_data_s009c_b3f0* e =
-            (creature_body_static_data_s009c_b3f0*)(*(unsigned long*)(instance + 0x384) + off);
+        RetailBodyStaticData* e = &sd->Bodies.mpBegin[count];
         e->Clear();
-        Snprintf8(e->name, 0x104, DAT_013f5b98, DAT_014478ac);
-        Snprintf8(e->foot_name, 0x104, DAT_0144789c, count);
-        e->f378 = DAT_01485720;
+        Snprintf8(e->name, 0x104, kFormatString, kDefaultFootName);
+        Snprintf8(e->submesh_bone_name, 0x104, kFootJointFormat, count);
+        e->block_scale = kFloatOne;
         e->group_id = 0x40600000;
         e->instance_id = 0x6b2c0771;
-        e->f1f8 = count;
-        e->f21c = 0xffffffff;
-        e->f37c = DAT_01471064;
-        if (v == 0xffffffff) {
-            e->f200 = 0xffffffff;
-            e->f1fc = *idx;
+        e->bidx = count;
+        e->bone_idx = 0xffffffff;
+        e->block_scale_fraction = kFloatHalf;
+        if (sym == 0xffffffff) {
+            e->symmetric_bidx = -1;
+            e->parent_bidx = *idx;
         } else {
-            e->f1fc = bVar6 ? v : *idx;
-            e->f200 = bVar6 ? want - 2 : want - 1;
+            e->parent_bidx = isSecondFoot ? sym : *idx;
+            e->symmetric_bidx = isSecondFoot ? want - 2 : want - 1;
         }
-        e->rest_center.x = pos[0];
+        e->rest_center.x = isSecondFoot ? -pos[0] : pos[0];
         e->rest_center.y = pos[1];
         e->rest_center.z = pos[2];
-        if (bVar6)
-            e->rest_center.x = -pos[0];
-        e->f138 = DAT_013eb960;
-        e->f13c = DAT_013eb960;
-        e->f140 = DAT_013eb960;
-        e->f150.Set(0x746f6f66, 1);
-        e->f36c = DAT_01447408;
-        unsigned long pi = e->f1fc;
-        creature_body_static_data_s009c_b3f0* par =
-            (creature_body_static_data_s009c_b3f0*)(*(unsigned long*)(instance + 0x384) + pi * 0x468);
-        par->f208 += 1;
+        e->local_half_extents.x = kFloatSmall;
+        e->local_half_extents.y = kFloatSmall;
+        e->local_half_extents.z = kFloatSmall;
+        e->caps.Set(0x746f6f66, 1);
+        e->workspace_radius = kFloatMax;
 
-        float dx = e->rest_center.x - par->rest_center.x;
-        float dy = e->rest_center.y - par->rest_center.y;
-        float dz = e->rest_center.z - par->rest_center.z;
-        float qx = par->rest_orientation.x;
-        float qy = par->rest_orientation.y;
-        float qz = par->rest_orientation.z;
-        float qw = par->rest_orientation.w;
+        RetailBodyStaticData* par = &sd->Bodies.mpBegin[e->parent_bidx];
+        par->num_children += 1;
 
-        float t0 = (qy * qx - -(qz * qw)) * dy + (qz * qx + -(qy * qw)) * dz
-                 + (-(qz * qz) + -(qy * qy)) * dx;
-        float t1 = (-(qz * qz) + -(qx * qx)) * dy + (qz * qy - -(qx * qw)) * dz
-                 + (qy * qx + -(qz * qw)) * dx;
-        float t2 = (-(qy * qy) + -(qx * qx)) * dz + (qz * qy + -(qx * qw)) * dy
-                 + (qz * qx - -(qy * qw)) * dx;
-        e->out350 = t0 * DAT_01470f1c + dx;
-        e->out354 = t1 * DAT_01470f1c + dy;
-        e->out358 = t2 * DAT_01470f1c + dz;
+        Vec3f delta = Vec3Sub(e->rest_center, par->rest_center);
+        e->parent_local_joint_r = QuaternionVectorTransformInverseInline(par->rest_orientation, delta);
 
-        *(unsigned long*)(instance + 0x3c8) += 1;
+        sd->foot_count += 1;
         count++;
-        off += 0x468;
-        bVar6 = true;
-    } while ((long)count < (long)want);
-    *(unsigned char*)(instance + 0x3f5) = 0;
+        isSecondFoot = true;
+    } while (count < want);
+    sd->flag_3f5 = 0;
 }
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cbdb0
 namespace nSPCreatureAnim {
-void FUN_009cbdb0(char* instance)
+void AddMissingFootBodies(RetailCreatureStaticData* sd)
 {
-    float best = DAT_01447408;
-    float limit = DAT_01447408;
-    int   index = -1;
+    float best = kFloatMax;
+    float limit = kFloatMax;
+    uint index = 0xffffffff;
 
-    FUN_009c8630(&best, (int)instance);
-    FUN_009c86e0(&limit, &index, (int)instance);
+    creature_mesh_instance_data::MinClearance(&best, sd);
+    creature_mesh_instance_data::MinClearanceIdx(&limit, &index, sd);
     float prev = limit;
 
-    if (index == -1)
+    if (index == 0xffffffff)
         return;
     do {
         if (!(best > limit))
             return;
-        if (!((best - prev) * DAT_0155123c > limit - prev))
+        if (!((best - prev) * kFootClearanceRatio > limit - prev))
             return;
-        creature_body_static_data_s009c_b3f0* e =
-            (creature_body_static_data_s009c_b3f0*)(*(unsigned long*)(instance + 0x384) + index * 0x468);
-        index = -1;
-        vector_3 p;
-        p.x = 0.0f;
-        p.y = 0.0f;
-        p.z = 0.0f;
-        if (e->f150.flags & 2) {
-            FUN_009c87e0(&p, &index, (int)e);
-            if (index != -1)
-                FUN_009cb9f0(&p.x, (unsigned long*)&index, instance);
+        RetailBodyStaticData* e = &sd->Bodies.mpBegin[index];
+        index = 0xffffffff;
+        Vec3f p = MakeVec3(0.0f, 0.0f, 0.0f);
+        if (e->caps.flags0 & 2) {
+            creature_mesh_instance_data::BodyToWorld(&p.x, &index, e);
+            if (index != 0xffffffff)
+                AppendSyntheticFootBodies(&p.x, &index, sd);
         }
-        limit = DAT_01447408;
-        index = -1;
-        FUN_009c86e0(&limit, &index, (int)instance);
-    } while (index != -1);
+        limit = kFloatMax;
+        index = 0xffffffff;
+        creature_mesh_instance_data::MinClearanceIdx(&limit, &index, sd);
+    } while (index != 0xffffffff);
 }
 }  // namespace nSPCreatureAnim
 
-// @ 0x009cbee0
+// Source asset record layouts for InitCreatureStaticDataFromResource
 namespace nSPCreatureAnim {
-char InitCreatureStaticDataFromResource(creature_static_data_s009c_bee0* sdp, void* res)
+
+struct AssetBodyRecord {
+  uint16_t flags00;
+  short jointNodeIdx;          // +0x02
+  short parentIdx;             // +0x04
+  short symmetricIdx;          // +0x06
+  uint16_t bodyFlags;          // +0x08
+  uint8_t submeshIdx;          // +0x0a
+  uint8_t bodyType;            // +0x0b
+  uint16_t capStart;           // +0x0c
+  uint16_t deformStart;        // +0x0e
+  uint8_t capCount;            // +0x10
+  uint8_t deformCount;         // +0x11
+  uint16_t align12;            // +0x12
+  float bbox[6];               // +0x14 .. +0x2b
+  float scale;                 // +0x2c
+  float rotRows[3][3];         // +0x30 .. +0x53
+  Vec3f center;                // +0x54 .. +0x5f
+  Vec3f effectsOffset;         // +0x60 .. +0x6b
+  float scaleFraction;         // +0x6c
+  uint32_t extra70[4];         // +0x70 .. +0x7f
+  union {
+    float f;
+    uint32_t u;
+  } hipOrFootParam;            // +0x80
+  uint32_t groupId;            // +0x84
+  uint32_t instanceId;         // +0x88
+};
+
+struct AssetWiggleRecord {
+  uint32_t bodyIdx;            // +0x00
+  uint32_t key;                // +0x04
+  Vec3f offset;                // +0x08 .. +0x13
+  float rotRows[3][3];         // +0x14 .. +0x37
+};
+
+struct CreatureAssetResource {
+  uint32_t header[2];          // +0x00
+  uint32_t instanceId;         // +0x08
+  uint32_t reserved0c;         // +0x0c
+  uint32_t groupId;            // +0x10
+  uint32_t reserved14;         // +0x14
+  uint32_t verbTypeId;         // +0x18
+  uint32_t preSkin[7];         // +0x1c .. +0x37
+  Vec3f skinColors[3];         // +0x38 .. +0x5b
+  uint32_t mid[15];            // +0x5c .. +0x97
+  AssetBodyRecord* bodiesBegin;   // +0x98
+  AssetBodyRecord* bodiesEnd;     // +0x9c
+  uint32_t bodiesTail[3];         // +0xa0 .. +0xab
+  uint32_t* capIds;               // +0xac
+  uint32_t capIdsTail[4];         // +0xb0 .. +0xbf
+  uint8_t* capLevels;             // +0xc0
+  uint32_t capLevelsTail[4];      // +0xc4 .. +0xd3
+  float* deformMasses;            // +0xd4
+  uint32_t deformMassTail[4];     // +0xd8 .. +0xe7
+  float* deformMins;              // +0xe8
+  uint32_t deformMinTail[4];      // +0xec .. +0xfb
+  float* deformMaxs;              // +0xfc
+  uint32_t deformMaxTail[4];      // +0x100 .. +0x10f
+  uint32_t resourceFlags;         // +0x110
+  AssetWiggleRecord* wigglesBegin; // +0x114
+  AssetWiggleRecord* wigglesEnd;   // +0x118
+};
+
+// @ 0x009cbee0
+char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAssetResource* r)
 {
-    char* sd = (char*)sdp;
-    uint8_t* r = (uint8_t*)res;
     uint32_t boneMap[255];
 
-    ((StaticDataStub*)sd)->Clear(0);
-    at<uint32_t>(sd, 0x318) = at<uint32_t>(r, 8);        // instance_id
-    at<uint32_t>(sd, 0x31c) = at<uint32_t>(r, 0x10);     // group_id
-    at<uint32_t>(sd, 0x320) = InitVerbCollection(at<uint32_t>(r, 0x18));  // type_id
+    ClearCreatureStaticData(sd, 0);
+    sd->instance_id = r->instanceId;
+    sd->group_id = r->groupId;
+    sd->type_id = InitVerbCollection(r->verbTypeId);
 
     PollenKey key;
-    key.instance = at<uint32_t>(r, 8);
+    key.instance = r->instanceId;
     key.type = 0x30bdee3;
-    uint32_t baseGroup = at<uint32_t>(r, 0x10) & 0xe0ffffff;
+    uint32_t baseGroup = r->groupId & 0xe0ffffff;
     key.group = baseGroup;
     const wchar_t* assetName = GetAssetName(&key);
     if (assetName) {
-        const wchar_t* suffix = L"";
-        if (baseGroup != at<uint32_t>(r, 0x10)) suffix = L" (baby)";
-        Sprintf16((wchar_t*)sd, L"%s%s", assetName, suffix);
+        const wchar_t* suffix = (baseGroup != r->groupId) ? L" (baby)" : L"";
+        Sprintf16(sd->name, L"%s%s", assetName, suffix);
     } else {
-        appendW((wchar_t*)sd, L"No Pollen Metadata", 0x104);
+        appendW(sd->name, L"No Pollen Metadata", 0x104);
     }
-    WideToNarrow((wchar_t*)sd, sd + 0x208, 0x100);  // filename
+    WideToNarrow(sd->name, sd->filename, 0x100);
 
-    // skin_colors[3] (vector_3 each) at +0x324
-    {
-        float* src = (float*)(r + 0x38);
-        float* dst = (float*)(sd + 0x324);
-        for (int i = 3; i != 0; --i) {
-            dst[0] = src[0];
-            dst[1] = src[1];
-            dst[2] = src[2];
-            src += 3;
-            dst += 3;
-        }
-    }
+    for (int i = 0; i < 3; ++i)
+        sd->skin_colors[i] = r->skinColors[i];
 
-    int numBodies = (at<int>(r, 0x9c) - at<int>(r, 0x98)) / 0x8c;
-    char* bodiesVec = sd + 0x384;  // eastl::vector<creature_body_static_data> Bodies (begin at +0x384, end at +0x388)
-    ((BodyVecStub*)bodiesVec)->resize(numBodies);
+    int numBodies = r->bodiesEnd - r->bodiesBegin;
+    sd->Bodies.resize(numBodies);
 
-    int meshBones = 0;  // num_bones_with_mesh_parts
+    int meshBones = 0;
     if (numBodies != 0) {
-        short s = at<short>(at<char*>(r, 0x98), 4);
+        short s = r->bodiesBegin[0].parentIdx;
         if (s != -1) {
             meshBones = s;
-            at<int>(sd, 0x3f0) = 1;
+            sd->has_submesh_root = 1;
         }
     }
-    at<int>(sd, 0x378) = meshBones;
-    at<uint8_t>(sd, 0x380) = 0;
-    at<uint8_t>(sd, 0x3f5) = at<uint8_t>(r, 0x110) & 1;
+    sd->num_bones_with_mesh_parts = meshBones;
+    sd->block_default_deforms_hack = false;
+    sd->flag_3f5 = r->resourceFlags & 1;
 
-    {
-        int srcOff = 0;
-        for (int i = 0; i < numBodies; ++i) {
-            char* sb = at<char*>(r, 0x98) + srcOff;  // source body record, stride 0x8c
-            int bidx;
-            if (i < meshBones)
-                bidx = i + 1;
-            else
-                bidx = -(int)(i != meshBones) & i;
-            char* b = at<char*>(bodiesVec, 0) + bidx * 0x468;
-            ((BodyStub*)b)->Clear();
-            BU(0x108) = at<uint32_t>(sb, 0x84);  // group_id
-            uint32_t instId = at<uint32_t>(sb, 0x88);
-            BU(0x104) = instId;                  // instance_id
-            uint32_t grpId = BU(0x108);
-            BU(0x1f8) = bidx;                    // caps.bidx
-            BU(0x21c) = i;                       // source index
-            Snprintf8(b, 0x104, "0x%08x!0x%08x.prop", grpId, instId);
-            Snprintf8(b + 0x220, 0x104, "joint_b%d_n%d", bidx, (int)at<short>(sb, 2));
-            BF(0x424) = 0.0f;                    // mHipHeight__SCALABLE
-            BU(0x428) = 0;                       // foot_chain_foot_bidx
-            at<uint8_t>(b, 0x42c) = 0;           // foot_chain_root_joint_bidx
-            if (at<uint8_t>(sb, 8) & 0x20) BF(0x424) = at<float>(sb, 0x80);
-            if (at<uint8_t>(sb, 8) & 0x40) BU(0x428) = at<uint32_t>(sb, 0x80);
-            if (at<uint16_t>(sb, 8) & 0x400) at<uint8_t>(b, 0x42c) = 1;
-            at<uint8_t>(b, 0x370) = (uint8_t)(~(uint8_t)(at<uint16_t>(sb, 8) >> 9) & 1);  // left_handed
-            at<uint8_t>(b, 0x371) = (uint8_t)(at<uint16_t>(sb, 8) >> 0xb) & 1;
-            BF(0x378) = at<float>(sb, 0x2c);     // local_joint_r.y
-            BF(0x37c) = at<float>(sb, 0x6c);     // local_joint_r.z
+    for (int i = 0; i < numBodies; ++i) {
+        AssetBodyRecord* sb = &r->bodiesBegin[i];
+        int bidx = (i < meshBones) ? (i + 1) : ((i == meshBones) ? 0 : i);
+        RetailBodyStaticData* b = &sd->Bodies.mpBegin[bidx];
+        b->Clear();
+        b->group_id = sb->groupId;
+        b->instance_id = sb->instanceId;
+        b->bidx = bidx;
+        b->bone_idx = i;
+        Snprintf8(b->name, 0x104, "0x%08x!0x%08x.prop", b->group_id, b->instance_id);
+        Snprintf8(b->submesh_bone_name, 0x104, "joint_b%d_n%d", bidx, sb->jointNodeIdx);
+        b->hip_height = 0.0f;
+        b->foot_chain_foot_bidx = 0;
+        b->foot_chain_root_joint_bidx = 0;
+        if (sb->bodyFlags & 0x20) b->hip_height = sb->hipOrFootParam.f;
+        if (sb->bodyFlags & 0x40) b->foot_chain_foot_bidx = sb->hipOrFootParam.u;
+        if (sb->bodyFlags & 0x400) b->foot_chain_root_joint_bidx = 1;
+        b->flags370 = (~(sb->bodyFlags >> 9)) & 1;
+        b->flags371 = (sb->bodyFlags >> 0xb) & 1;
+        b->block_scale = sb->scale;
+        b->block_scale_fraction = sb->scaleFraction;
 
-            float cz = at<float>(sb, 0x5c);
-            float cy = at<float>(sb, 0x58);
-            float cx = at<float>(sb, 0x54);
-            float scale = at<float>(sb, 0x2c);
-            float e0 = at<float>(sb, 0x14) * scale;
-            float e1 = at<float>(sb, 0x18) * scale;
-            float e2 = at<float>(sb, 0x1c) * scale;
-            float e3 = at<float>(sb, 0x20) * scale;
-            float e4 = at<float>(sb, 0x24) * scale;
-            float e5 = at<float>(sb, 0x28) * scale;
+        float sc = sb->scale;
+        float e0 = sb->bbox[0] * sc, e1 = sb->bbox[1] * sc, e2 = sb->bbox[2] * sc;
+        float e3 = sb->bbox[3] * sc, e4 = sb->bbox[4] * sc, e5 = sb->bbox[5] * sc;
+
+        float m[9];
+        for (int k = 0; k < 3; ++k) {
+            m[k] = sb->rotRows[k][0];
+            m[k + 3] = sb->rotRows[k][1];
+            m[k + 6] = sb->rotRows[k][2];
+        }
+        float qbuf[4];
+        float* q = matrix_to_quaternion(qbuf, m);
+        b->rest_orientation = MakeQuat(q[0], q[1], q[2], q[3]);
+
+        Vec3f halfMid = MakeVec3((e3 + e0) * 0.5f, (e4 + e1) * 0.5f, (e5 + e2) * 0.5f);
+        Vec3f rotatedMid = QuaternionVectorTransformVal(b->rest_orientation, halfMid);
+        b->rest_center = Vec3Add(rotatedMid, sb->center);
+        Vec3f centerDelta = Vec3Sub(sb->center, b->rest_center);
+        b->local_original_r = QuaternionVectorTransformInverseInline(b->rest_orientation, centerDelta);
+
+        b->local_half_extents = MakeVec3((e3 - e0) * 0.5f, (e4 - e1) * 0.5f, (e5 - e2) * 0.5f);
+        if (b->local_half_extents.x <= 0.0f) b->local_half_extents.x = 0.1f;
+        if (b->local_half_extents.y <= 0.0f) b->local_half_extents.y = 0.1f;
+        if (b->local_half_extents.z <= 0.0f) b->local_half_extents.z = 0.1f;
+
+        b->submesh_origin = MakeVec3(0.0f, 0.0f, 0.0f);
+        b->effects_origin = Vec3Add(b->local_original_r, Vec3Scale(sb->effectsOffset, sc));
+
+        for (uint32_t k = 0; k < sb->capCount; ++k) {
+            b->caps.ids[k] = r->capIds[sb->capStart + k];
+            b->caps.levels[k] = r->capLevels[sb->capStart + k];
+        }
+        BehaviorTableDedup(&b->caps);
+        if (b->caps.flags1 & 4) ++sd->foot_count;
+
+        b->submesh_idx = (sb->submeshIdx == 0) ? -1 : sb->submeshIdx;
+        b->left_handed = ((sb->bodyFlags >> 8) & 1) != 0;
+
+        uint32_t nDeform = sb->deformCount;
+        b->block_default_deforms.mCount = (nDeform > 8) ? 8 : nDeform;
+        for (uint32_t k = 0; k < nDeform; ++k) {
+            uint16_t base = sb->deformStart;
+            float mass = r->deformMasses[base + k];
+            b->block_default_deforms.mSlots[k].mass = mass;
+            b->block_default_deforms.mSlots[k].minVal = r->deformMins[base + k];
+            b->block_default_deforms.mSlots[k].maxVal = r->deformMaxs[base + k];
+            if (mass == 0.0f) sd->block_default_deforms_hack = true;
+        }
+
+        short parent = sb->parentIdx;
+        if (parent == -1) {
+            b->parent_bidx = -1;
+        } else {
+            int pi = parent;
+            b->parent_bidx = (pi < meshBones) ? (pi + 1) : ((pi == meshBones) ? 0 : pi);
+        }
+        b->symmetric_bidx = sb->symmetricIdx;
+        b->first_child_bidx = -1;
+        b->num_children = 0;
+        b->workspace_radius = FLT_MAX;
+    }
+
+    for (int i = 0; i < numBodies; ++i) {
+        RetailBodyStaticData* b = &sd->Bodies.mpBegin[i];
+        AssetBodyRecord* sb = &r->bodiesBegin[b->bone_idx];
+        if (b->parent_bidx != -1) {
+            RetailBodyStaticData* pb = &sd->Bodies.mpBegin[b->parent_bidx];
+            ++pb->num_children;
+            Vec3f jointPos = sb->center;
+            if (sb->bodyType == 5 && sb->parentIdx > -1) {
+                AssetBodyRecord* ps = &r->bodiesBegin[sb->parentIdx];
+                jointPos = Vec3Scale(Vec3Add(jointPos, ps->center), 0.5f);
+            }
+            b->parent_local_joint_r = QuaternionVectorTransformInverseInline(pb->rest_orientation, Vec3Sub(jointPos, pb->rest_center));
+            b->local_joint_r = QuaternionVectorTransformInverseInline(b->rest_orientation, Vec3Sub(jointPos, b->rest_center));
+            Vec3f tmp;
+            ScaledOffset(&tmp, b, 1.0f);
+            b->foot_chain_rest_r = tmp;
+            b->foot_chain_rest_r_len = sqrtf(Vec3Length2(tmp));
+        }
+    }
+
+    if (sd->foot_count == 0 && sd->has_submesh_root == 0)
+        AddMissingFootBodies(sd);
+    char ok = FinalizeCreatureStaticData(sd);
+    if (sd->flag_3f4 == 0) sd->flag_3f5 = 0;
+
+    if (ok != 0) {
+        unsigned count = sd->Bodies.mpEnd - sd->Bodies.mpBegin;
+        for (unsigned i = 0; i < count; ++i) {
+            RetailBodyStaticData* bb = &sd->Bodies.mpBegin[i];
+            if (bb->bone_idx < 0xff) boneMap[bb->bone_idx] = bb->bidx;
+        }
+
+        unsigned nWig = r->wigglesEnd - r->wigglesBegin;
+        sd->mWiggles.resize(nWig);
+        for (unsigned wi = 0; wi < nWig; ++wi) {
+            AssetWiggleRecord* w = &r->wigglesBegin[wi];
+            uint32_t bi = boneMap[w->bodyIdx];
+            WiggleStaticData* e = &sd->mWiggles.mpBegin[wi];
+            AssetBodyRecord* sb = &r->bodiesBegin[w->bodyIdx];
+            RetailBodyStaticData* b = &sd->Bodies.mpBegin[bi];
+            e->idx = bi;
+            e->key = w->key;
+            e->scale = sb->scale;
+            e->pos.x = b->local_original_r.x + sb->scale * w->offset.x;
+            e->pos.y = b->local_original_r.y + sb->scale * w->offset.y;
+            e->pos.z = b->local_original_r.z + sb->scale * w->offset.z;
 
             float m[9];
-            m[1] = 0; m[2] = 0; m[3] = 0; m[5] = 0; m[6] = 0; m[7] = 0;
-            m[8] = 1.0f; m[4] = 1.0f; m[0] = 1.0f;
-            {
-                int k = 0, k1;
-                float* p = (float*)(sb + 0x38);
-                do {
-                    k1 = k + 1;
-                    m[k] = p[-2];
-                    m[k + 3] = p[-1];
-                    m[k + 6] = p[0];
-                    k = k1;
-                    p += 3;
-                } while (k1 < 3);
+            for (int k = 0; k < 3; ++k) {
+                m[k] = w->rotRows[k][0];
+                m[k + 3] = w->rotRows[k][1];
+                m[k + 6] = w->rotRows[k][2];
             }
             float qbuf[4];
             float* q = matrix_to_quaternion(qbuf, m);
-            BF(0x118) = q[0];  // rest orientation quaternion
-            BF(0x11c) = q[1];
-            BF(0x120) = q[2];
-            BF(0x124) = q[3];
-
-            float qy = BF(0x11c);
-            float hx = (e4 + e1) * 0.5f;
-            float hy = (e3 + e0) * 0.5f;
-            float hz = (e5 + e2) * 0.5f;
-            float qw = BF(0x124);
-            float qx = BF(0x118);
-            float qyqw = qy * qw;
-            float qxqw = qx * qw;
-            float qz = BF(0x120);
-            float qzqw = qz * qw;
-            float nqxqx = -(qx * qx);
-            float qzqx = qz * qx;
-            float qzqy = qz * qy;
-            float t = ((((-(qy * qy) + nqxqx) * hz + (qzqy + qxqw) * hx) + (qzqx - qyqw) * hy) * 2.0f + hz) + cz;
-            float dz = cz - t;
-            BF(0x114) = t;                       // rest_center.z
-            t = ((((qzqx + qyqw) * hz + (qy * qx - qzqw) * hx) + (-(qz * qz) + -(qy * qy)) * hy) * 2.0f + hy) + cx;
-            float dx = cx - t;
-            float ty = ((((-(qz * qz) + nqxqx) * hx + (qzqy - qxqw) * hz) + (qy * qx + qzqw) * hy) * 2.0f + hx) + cy;
-            BF(0x10c) = t;                       // rest_center.x
-            BF(0x110) = ty;                      // rest_center.y
-            float dy = cy - ty;
-
-            qx = BF(0x118);
-            qw = BF(0x124);
-            float nxw = -(qx * qw);
-            qy = BF(0x11c);
-            float nyw = -(qy * qw);
-            qz = BF(0x120);
-            float nxx = -(qx * qx);
-            float nzw = -(qz * qw);
-            BF(0x144) = (((-(qz * qz) + -(qy * qy)) * dx + (qy * qx - nzw) * dy) + (qz * qx + nyw) * dz) * 2.0f + dx;
-            BF(0x148) = (((qy * qx + nzw) * dx + (-(qz * qz) + nxx) * dy) + (qz * qy - nxw) * dz) * 2.0f + dy;
-            BF(0x14c) = (((qz * qx - nyw) * dx + (-(qy * qy) + nxx) * dz) + (qz * qy + nxw) * dy) * 2.0f + dz;
-            BF(0x138) = (e3 - e0) * 0.5f;
-            BF(0x140) = (e5 - e2) * 0.5f;
-            BF(0x13c) = (e4 - e1) * 0.5f;
-            for (int k = 0x324; k < 0x330; ++k) at<uint8_t>(b, k) = 0;
-            float sc = at<float>(sb, 0x2c);
-            float px = at<float>(sb, 0x64);
-            float py = at<float>(sb, 0x68);
-            float* ext = &BF(0x138);
-            float yx = BF(0x148);
-            float yy = BF(0x14c);
-            BF(0x330) = at<float>(sb, 0x60) * sc + BF(0x144);
-            BF(0x334) = yx + px * sc;
-            BF(0x338) = yy + py * sc;
-            for (int k = 3; k != 0; --k) {
-                if (*ext <= 0.0f) *ext = 0.1f;
-                ++ext;
-            }
-
-            uint32_t nApp = at<uint8_t>(sb, 0x10);
-            if (nApp != 0) {
-                float* fp = &BF(0x158);
-                uint32_t k = 0;
-                do {
-                    *fp = at<float*>(r, 0xac)[at<uint16_t>(sb, 0xc) + k];
-                    uint8_t v = at<uint8_t*>(r, 0xc0)[at<uint16_t>(sb, 0xc) + k];
-                    ++k;
-                    at<uint8_t>(b, 0x1d6 + k) = v;
-                    ++fp;
-                } while (k < nApp);
-            }
-            NormalizeFlags(b + 0x150);
-            if (BU(0x154) & 4) ++at<int>(sd, 0x3c8);
-
-            uint32_t v = at<uint8_t>(sb, 0xa);
-            if (v == 0) v = 0xffffffff;
-            BU(0x33c) = v;
-            at<uint8_t>(b, 0x340) = at<uint8_t>(sb, 9) & 1;
-
-            uint32_t nMass = at<uint8_t>(sb, 0x11);
-            BU(0x380) = (nMass > 8) ? 8 : nMass;
-            if (at<uint8_t>(sb, 0x11) != 0) {
-                float* fp = &BF(0x38c);
-                uint32_t k = 0;
-                do {
-                    uint16_t base = at<uint16_t>(sb, 0xe);
-                    fp[0] = at<float*>(r, 0xe8)[base + k];
-                    fp[2] = at<float*>(r, 0xfc)[base + k];
-                    float mass = at<float*>(r, 0xd4)[base + k];
-                    fp[-2] = mass;
-                    if (mass == 0.0f) at<uint8_t>(sd, 0x380) = 1;
-                    ++k;
-                    fp += 5;
-                } while (k < at<uint8_t>(sb, 0x11));
-            }
-
-            short parent = at<short>(sb, 4);
-            if (parent == -1) {
-                BU(0x1fc) = 0xffffffff;
-            } else {
-                int pi = parent;
-                if (pi < meshBones)
-                    BU(0x1fc) = pi + 1;
-                else
-                    BU(0x1fc) = -(int)(pi != meshBones) & pi;
-            }
-            srcOff += 0x8c;
-            BU(0x200) = (int)at<short>(sb, 6);
-            BU(0x204) = 0xffffffff;
-            BU(0x208) = 0;
-            BU(0x36c) = 0x7f7fffffu;  // FLT_MAX
-        }
-    }
-
-    // second pass: child offsets relative to parents
-    if ((unsigned)numBodies != 0) {
-        int off = 0;
-        unsigned remaining = numBodies;
-        do {
-            char* begin = at<char*>(bodiesVec, 0);
-            char* b = begin + off;
-            char* sb = at<char*>(r, 0x98) + BU(0x21c) * 0x8c;
-            if (BU(0x1fc) != 0xffffffff) {
-                int poff = BU(0x1fc) * 0x468;
-                char* pb = begin + poff;
-                ++at<int>(pb, 0x208);  // num_children
-                float px = at<float>(sb, 0x54);
-                float py = at<float>(sb, 0x58);
-                float pz = at<float>(sb, 0x5c);
-                if (at<uint8_t>(sb, 0xb) == 5 && at<short>(sb, 4) > -1) {
-                    char* ps = at<char*>(r, 0x98) + at<short>(sb, 4) * 0x8c;
-                    py = (at<float>(ps, 0x58) + py) * 0.5f;
-                    pz = (at<float>(ps, 0x5c) + pz) * 0.5f;
-                    px = (px + at<float>(ps, 0x54)) * 0.5f;
-                }
-                float dy = py - at<float>(pb, 0x110);
-                float dx = px - at<float>(pb, 0x10c);
-                float qy = at<float>(pb, 0x11c);
-                float dz = pz - at<float>(pb, 0x114);
-                float qw = at<float>(pb, 0x124);
-                float qx = at<float>(pb, 0x118);
-                float nxw = -(qx * qw);
-                float qz = at<float>(pb, 0x120);
-                float nxx = -(qx * qx);
-                float nzw = -(qz * qw);
-                float qzqy = qz * qy;
-                float nyw = -(qy * qw);
-                at<float>(b, 0x350) = (((qy * qx - nzw) * dy + (qz * qx + nyw) * dz) + (-(qz * qz) + -(qy * qy)) * dx) * 2.0f + dx;
-                at<float>(b, 0x354) = (((-(qz * qz) + nxx) * dy + (qzqy - nxw) * dz) + (qy * qx + nzw) * dx) * 2.0f + dy;
-                at<float>(b, 0x358) = (((qz * qx - nyw) * dx + (-(qy * qy) + nxx) * dz) + (qzqy + nxw) * dy) * 2.0f + dz;
-
-                float ex = px - at<float>(b, 0x10c);
-                float cqy = at<float>(b, 0x124);
-                float cqx = at<float>(b, 0x11c);
-                float ey = py - at<float>(b, 0x110);
-                float ez = pz - at<float>(b, 0x114);
-                float cqw = at<float>(b, 0x118);
-                float cqz = at<float>(b, 0x120);
-                float ncqwy = -(cqw * cqy);
-                float ncqzy = -(cqz * cqy);
-                float ncqww = -(cqw * cqw);
-                float ncqxy = -(cqx * cqy);
-                at<float>(b, 0x344) = (((cqx * cqw - ncqzy) * ey + (cqz * cqw + ncqxy) * ez) + (-(cqz * cqz) + -(cqx * cqx)) * ex) * 2.0f + ex;
-                at<float>(b, 0x348) = (((-(cqz * cqz) + ncqww) * ey + (cqz * cqx - ncqwy) * ez) + (cqx * cqw + ncqzy) * ex) * 2.0f + ey;
-                at<float>(b, 0x34c) = (((-(cqx * cqx) + ncqww) * ez + (cqz * cqx + ncqwy) * ey) + (cqz * cqw - ncqxy) * ex) * 2.0f + ez;
-
-                float tmp[4];
-                float* out = ComputeBodyVector(tmp, b, 1.0f);
-                at<float>(b, 0x35c) = out[0];
-                at<float>(b, 0x360) = out[1];
-                at<float>(b, 0x364) = out[2];
-                at<float>(b, 0x368) = sqrtf(at<float>(b, 0x35c) * at<float>(b, 0x35c) +
-                                                       at<float>(b, 0x360) * at<float>(b, 0x360) +
-                                                       at<float>(b, 0x364) * at<float>(b, 0x364));
-            }
-            off += 0x468;
-        } while (--remaining != 0);
-    }
-
-    if (at<int>(sd, 0x3c8) == 0 && at<int>(sd, 0x3f0) == 0) FinishNoBranches(sd);
-    char ok = PostProcess(sd);
-    if (at<uint8_t>(sd, 0x3f4) == 0) at<uint8_t>(sd, 0x3f5) = 0;
-
-    if (ok != 0) {
-        unsigned count = (at<int>(bodiesVec, 4) - at<int>(bodiesVec, 0)) / 0x468;
-        for (unsigned i = 0; i < count; ++i) {
-            // recompute each time like the original
-            char* bb = at<char*>(bodiesVec, 0) + i * 0x468;
-            uint32_t srcIdx = at<uint32_t>(bb, 0x21c);
-            if (srcIdx < 0xff) boneMap[srcIdx] = at<uint32_t>(bb, 0x1f8);
-            count = (at<int>(bodiesVec, 4) - at<int>(bodiesVec, 0)) / 0x468;
-        }
-
-        unsigned nWig = (at<int>(r, 0x118) - at<int>(r, 0x114)) / 0x38;
-        char* wigVec = sd + 0x398;  // eastl::vector<creature_body_wiggle_static_data> mWiggles
-        ((WiggleVecStub*)wigVec)->resize(nWig);
-        if (nWig != 0) {
-            int srcOff = 0;
-            int dstOff = 0;
-            do {
-                float* w = (float*)(at<char*>(r, 0x114) + srcOff);  // source wiggle record, stride 0x38
-                uint32_t bi = boneMap[((uint32_t*)w)[0]];
-                char* e = at<char*>(wigVec, 0) + dstOff;           // dest wiggle, stride 0x28
-                char* sb = at<char*>(r, 0x98) + ((uint32_t*)w)[0] * 0x8c;
-                char* b = at<char*>(bodiesVec, 0);
-                at<uint32_t>(e, 4) = bi;
-                at<uint32_t>(e, 0) = ((uint32_t*)w)[1];
-                at<float>(e, 8) = at<float>(sb, 0x2c);
-                float sc = at<float>(sb, 0x2c);
-                float w3 = w[3];
-                float w4 = w[4];
-                float by = at<float>(b, bi * 0x468 + 0x148);
-                float bz = at<float>(b, bi * 0x468 + 0x14c);
-                at<float>(e, 0xc) = at<float>(b, bi * 0x468 + 0x144) + sc * w[2];
-                at<float>(e, 0x10) = by + w3 * sc;
-                at<float>(e, 0x14) = bz + w4 * sc;
-
-                float m[9];
-                m[1] = 0; m[2] = 0; m[3] = 0; m[5] = 0; m[6] = 0; m[7] = 0;
-                m[8] = 1.0f; m[4] = 1.0f; m[0] = 1.0f;
-                {
-                    int k = 0, k1;
-                    float* p = w + 7;
-                    do {
-                        k1 = k + 1;
-                        m[k] = p[-2];
-                        m[k + 3] = p[-1];
-                        m[k + 6] = p[0];
-                        k = k1;
-                        p += 3;
-                    } while (k1 < 3);
-                }
-                float qbuf[4];
-                float* q = matrix_to_quaternion(qbuf, m);
-                srcOff += 0x38;
-                at<float>(e, 0x18) = q[0];
-                dstOff += 0x28;
-                at<float>(e, 0x1c) = q[1];
-                --nWig;
-                at<float>(e, 0x20) = q[2];
-                at<float>(e, 0x24) = q[3];
-            } while (nWig != 0);
+            e->rot.x = q[0];
+            e->rot.y = q[1];
+            e->rot.z = q[2];
+            e->rot.w = q[3];
         }
     }
     return ok;
@@ -3229,183 +2308,142 @@ char InitCreatureStaticDataFromResource(creature_static_data_s009c_bee0* sdp, vo
 }  // namespace nSPCreatureAnim
 
 // @ 0x009ccfe0
-void nSPCreatureAnim::cParentIndexCommand::Execute(cArguments_s009c_cfe0& args)
+void nSPCreatureAnim::cParentIndexCommand::Execute(cArguments& args)
 {
-    unsigned long* av = args.MainArguments(1);
-    int v = (int)parser->GetBlockCount(*av);
+    const char* const* av = args.MainArguments(1);
+    int v = parser->ParseInt(*av);
     if (v == -1) {
-        *(int*)(*(int*)(state + 0x40) + 0x1fc) = -1;
+        state->currentBlock->parent_bidx = -1;
         return;
     }
     unsigned long key = (unsigned long)v;
-    unsigned long* r = ((ulong_map*)(state + 0x48))->get(&key);
-    *(int*)(*(int*)(state + 0x40) + 0x1fc) = (int)*r;
+    unsigned long* r = state->blockIndexMap.get(&key);
+    state->currentBlock->parent_bidx = (int)*r;
 }
 
 // @ 0x009cd040
-void nSPCreatureAnim::cBlockBlockCommand_s009c_cfe0::Execute(cArguments_s009c_cfe0& args)
+void nSPCreatureAnim::cBlockBlockCommand::Execute(cArguments& args)
 {
-    unsigned long* av = args.MainArguments(1);
-    *(int*)(state + 8) = 0;
-    *(int*)(state + 0x40) = *(int*)(state + 4) * 0x468
-                          + *(int*)(*(int*)(state + 0x44) + 0x384);
-    ((body_clear_t*)*(void**)(state + 0x40))->Clear0();
-    *(int*)(*(int*)(state + 0x40) + 0x108) = 0x40626000;
-    *(int*)(*(int*)(state + 0x40) + 0x104) = -1;
-    *(int*)(*(int*)(state + 0x40) + 0x1f8) = *(int*)(state + 4);
-    *(int*)(*(int*)(state + 0x40) + 0x200) = -2;
-    unsigned long v = parser->GetBlockCount(*av);
-    *(unsigned long*)(*(int*)(state + 0x40) + 0x21c) = v;
-    char* cur = *(char**)(state + 0x40);
-    unsigned long* r = ((ulong_map*)(state + 0x48))->get((unsigned long*)(cur + 0x21c));
-    *r = *(unsigned long*)(cur + 0x1f8);
-    (*(void(__thiscall**)(cIParser_s009c_cfe0*, void*))(*(char**)parser + 0x8c))(parser, this);
+    const char* const* av = args.MainArguments(1);
+    state->capCount = 0;
+    state->currentBlock = state->staticData->Bodies.mpBegin + state->blockIndex;
+    state->currentBlock->Clear();
+    state->currentBlock->group_id = 0x40626000;
+    state->currentBlock->instance_id = 0xffffffff;
+    state->currentBlock->bidx = state->blockIndex;
+    state->currentBlock->symmetric_bidx = -2;
+    unsigned long v = parser->ParseInt(*av);
+    state->currentBlock->bone_idx = v;
+    RetailBodyStaticData* cur = state->currentBlock;
+    unsigned long* r = state->blockIndexMap.get(&cur->bone_idx);
+    *r = cur->bidx;
+    parser->StartBlock(this);
 }
 
 // @ 0x009cd110
-int __cdecl FUN_009cd110(nSPCreatureAnim::creature_static_data_s009c_cfe0* param_1, const char* param_2)
+int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData, const char* filePath)
 {
-    char local_679 = 0;
-    void* fp;
-    char local_610[16];
-    char local_600[0x1c8];
-    char acStack_438[1036];
-    char local_674[0x400];
-    void* local_628;
-    void* local_620 = 0;
-    int   local_61c = 0;
-    int   local_618 = 0;
+    char parsedOk = 0;
+    char headerLine[16];
+    char dirBuffer[0x1c8];
+    char errMessage[1036];
+    nSPCreatureAnim::BlockIndexMapNode* mapRoot = 0;
 
-    fp = fopen(param_2, "r");
+    void* fp = fopen(filePath, "r");
     if (fp == 0)
         return 0;
-    fgets(local_610, 0xd, fp);
+    fgets(headerLine, 0xd, fp);
     fclose(fp);
-    FUN_009c1dc0(param_1, 0);
+    ClearCreatureStaticData(staticData, 0);
 
-    {
-        char* s = (char*)param_2;
-        char* d = param_1->name;
-        char c;
-        do { c = *s; d[(int)(s - (char*)param_2)] = c; ++s; } while (c != 0);
-    }
+    strcpy(staticData->filename, filePath);
     {
         char* tail;
-        FUN_009a9b70(param_2, 0x200, local_600, &tail);
-        char* dot = strrchr_s009c_cfe0(tail, '.');
+        SplitPathTail(filePath, 0x200, dirBuffer, &tail);
+        char* dot = strrchr(tail, '.');
         *dot = 0;
-        char* d = param_1->name;
-        while (tail != dot + 1) {
-            *(short*)d = (short)*tail++;
-            d += 2;
-        }
+        wchar_t* dst = staticData->name;
+        while (tail != dot + 1)
+            *dst++ = *tail++;
     }
 
-    // build the block manager object
-    char* base = local_674;
-    *(void**)(base + 0x00) = base;
-    *(int*) (base + 0x0c) = 0x1ff0ee3;
-    *(int*) (base + 0x10) = 0;
-    *(int*) (base + 0x14) = 0;
-    for (int i = 0; i < 12; ++i) *(int*)(base + 0x20 + i * 4) = 0;  // zero 12-float block
-    *(void**)(base + 0x58) = param_1;
-    *(void**)(base + 0x48) = base;              // local_624 = local_628
-    *(void**)(base + 0x4c) = 0;                 // local_620
-    *(int*) (base + 0x50) = 0;                  // local_61c
-    *(int*) (base + 0x54) = 0;                  // local_618
+    CreatureBlockParseState parseState;
+    memset(&parseState, 0, sizeof(parseState));
+    parseState.stateId = 0x1ff0ee3;
+    parseState.staticData = staticData;
 
-    if (strstr_s009c_cfe0(local_610, "group blocks") == 0) {
-        void* parser = EA_ArgScript_CreateParser();
-        if (parser != 0)
-            (*(void(__cdecl**)(void*))(*(char**)parser))(parser);
-        (*(void(__cdecl**)(void*))(*(char**)parser + 8))(parser);
-        (*(void(__cdecl**)(void*, void*))(*(char**)parser + 0x10))(parser, base + 0x0c);
-        (*(void(__cdecl**)(void*, int, int))(*(char**)parser + 0x28))(parser, 4, 5);
+    if (strstr(headerLine, "group blocks") == 0) {
+        CreatureFileParser* parser = CreateArgScriptParser();
+        if (parser != 0) {
+            parser->AddRef();
+            parser->Init();
+            parser->SetState(&parseState);
+            parser->SetMinMaxVersion(4, 5);
 
-        void* cmd;
-        cmd = EAAllocate(0x10, "Anim/crncmd", 0, 0, 0, 0);
-        if (cmd == 0) cmd = 0;
-        else { EA_ArgScript_cCommandBase_ctor(cmd); *(void**)cmd = g_vtbl_crncmd; }
-        (*(void(__cdecl**)(void*, unsigned long, void*))(*(char**)parser + 0x14))
-            (parser, g_01550fe4, cmd);
+            void** cmd;
+            cmd = (void**)EAAllocate(0x10, "Anim/crncmd", 0, 0, 0, 0);
+            if (cmd) { InitCommandBase(cmd); *cmd = g_vtbl_crncmd; }
+            parser->RegisterCommand(kCmdKeywordName, cmd);
 
-        cmd = EAAllocate(0x10, "Anim/isplantcmd", 0, 0, 0, 0);
-        if (cmd == 0) cmd = 0;
-        else { EA_ArgScript_cCommandBase_ctor(cmd); *(void**)cmd = g_vtbl_isplant; }
-        (*(void(__cdecl**)(void*, unsigned long, void*))(*(char**)parser + 0x14))
-            (parser, g_01550fec, cmd);
+            cmd = (void**)EAAllocate(0x10, "Anim/isplantcmd", 0, 0, 0, 0);
+            if (cmd) { InitCommandBase(cmd); *cmd = g_vtbl_isplant; }
+            parser->RegisterCommand(kCmdKeywordIsPlant, cmd);
 
-        cmd = EAAllocate(0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
-        if (cmd == 0) cmd = 0;
-        else { EA_ArgScript_cCommandBase_ctor(cmd); *(void**)cmd = g_vtbl_calrtblki; }
-        (*(void(__cdecl**)(void*, unsigned long, void*))(*(char**)parser + 0x14))
-            (parser, g_01550fcc, cmd);
+            cmd = (void**)EAAllocate(0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
+            if (cmd) { InitCommandBase(cmd); *cmd = g_vtbl_calrtblki; }
+            parser->RegisterCommand(kCmdKeywordCalRootIdx, cmd);
 
-        cmd = EAAllocate(0x10, "Anim/numblkcmd", 0, 0, 0, 0);
-        if (cmd == 0) cmd = 0;
-        else { EA_ArgScript_cCommandBase_ctor(cmd); *(void**)cmd = g_vtbl_numblk; }
-        (*(void(__cdecl**)(void*, unsigned long, void*))(*(char**)parser + 0x14))
-            (parser, g_01550ff0, cmd);
+            cmd = (void**)EAAllocate(0x10, "Anim/numblkcmd", 0, 0, 0, 0);
+            if (cmd) { InitCommandBase(cmd); *cmd = g_vtbl_numblk; }
+            parser->RegisterCommand(kCmdKeywordNumBlocks, cmd);
 
-        cmd = EAAllocate(0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
-        if (cmd == 0) cmd = 0;
-        else { EA_ArgScript_AppPropsFields_ctor(cmd); *(void**)cmd = g_vtbl_blkblk; }
-        (*(void(__cdecl**)(void*, unsigned long, void*))(*(char**)parser + 0x14))
-            (parser, g_01550fc4, cmd);
+            cmd = (void**)EAAllocate(0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
+            if (cmd) { InitBlockCommandBase(cmd); *cmd = g_vtbl_blkblk; }
+            parser->RegisterCommand(kCmdKeywordBlock, cmd);
 
-        (*(void(__cdecl**)(void*))(*(char**)parser + 0x30))(parser);
-        char ok = (*(char(__cdecl**)(void*, void*))(*(char**)parser + 0x48))(parser, local_674);
-        local_679 = ok;
-        if (ok == 0) {
-            char* msg = (*(char*(__cdecl**)(void*))(*(char**)parser + 0x58))(parser);
-            sprintf(acStack_438, "error occurred: '%s'\n", msg);
-            fprintf((char*)__iob_func() + 0x40, "%s", acStack_438);
-        }
-        (*(void(__cdecl**)(void*, int))(*(char**)parser + 0x34))(parser, ok == 0);
-        (*(void(__cdecl**)(void*))(*(char**)parser + 0xc))(parser);
-        if (parser != 0)
-            (*(void(__cdecl**)(void*))(*(char**)parser + 4))(parser);
-
-        int bodyBytes = (int)((char*)param_1->bodies_end - (char*)param_1->bodies_begin);
-        int n = bodyBytes / 0x468;
-        if (n != 0) {
-            int off = 0;
-            do {
-                int* p = (int*)((char*)param_1->bodies_begin + off + 0x200);
-                if (*p != -2 && *p != -1) {
-                    unsigned long* r = ((ulong_map*)base)->get((unsigned long*)p);
-                    *p = (int)*r;
-                }
-                off += 0x468;
-            } while (--n != 0);
-            ok = 0;
-            local_679 = ok;
-        }
-        if (ok != 0) {
-            int bodyBytes2 = (int)((char*)param_1->bodies_end - (char*)param_1->bodies_begin);
-            int n2 = bodyBytes2 / 0x468;
-            if (n2 != 0) {
-                int off2 = 0;
-                do {
-                    FUN_009b3010((char*)param_1->bodies_begin + off2 + 0x150);
-                    if ((*(unsigned char*)((char*)param_1->bodies_begin + off2 + 0x154) & 4) != 0)
-                        ++param_1->count_3c8;
-                    off2 += 0x468;
-                } while (--n2 != 0);
+            parser->ParseBegin();
+            parsedOk = parser->ParseFileNoThrow(filePath);
+            if (parsedOk == 0) {
+                char* msg = parser->LastErrorString();
+                sprintf(errMessage, "error occurred: '%s'\n", msg);
+                fprintf((char*)__iob_func() + 0x40, "%s", errMessage);
             }
-            if (param_1->count_3c8 == 0 && param_1->flag_3f0 == 0)
-                FUN_009cbdb0((char*)param_1);
-            local_679 = (char)nSPCreatureAnim_FinalizeCreature(param_1);
+            parser->ParseEnd(parsedOk == 0);
+            parser->Shutdown();
+            parser->Release();
+        }
+
+        int n = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin;
+        for (int i = 0; i < n; ++i) {
+            int& sym = staticData->Bodies.mpBegin[i].symmetric_bidx;
+            if (sym != -2 && sym != -1) {
+                unsigned long key = sym;
+                unsigned long* r = parseState.blockIndexMap.get(&key);
+                sym = *r;
+            }
+        }
+        if (n != 0)
+            parsedOk = 0;
+
+        if (parsedOk != 0) {
+            int n2 = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin;
+            for (int i = 0; i < n2; ++i) {
+                RetailBodyStaticData* b = &staticData->Bodies.mpBegin[i];
+                FinalizePartCaps(&b->caps);
+                if (b->caps.flags1 & 4)
+                    ++staticData->foot_count;
+            }
+            if (staticData->foot_count == 0 && staticData->has_submesh_root == 0)
+                nSPCreatureAnim::AddMissingFootBodies(staticData);
+            parsedOk = FinalizeCreatureStaticData(staticData);
         }
     }
-    {
-        void* node = local_620;
-        while (node != 0) {
-            map_node_free(node, (void*)base);
-            void* next = *(void**)((char*)node + 4);
-            operator_delete(node);
-            node = next;
-        }
+
+    while (mapRoot != 0) {
+        FreeIndexMapNode(mapRoot, &parseState.blockIndexMap);
+        nSPCreatureAnim::BlockIndexMapNode* next = mapRoot->right;
+        operator delete(mapRoot);
+        mapRoot = next;
     }
-    return local_679;
+    return parsedOk;
 }
