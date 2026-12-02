@@ -137,6 +137,9 @@ jobs:
       - name: Take the pull request's contribution files
         run: python3 tools/ci/pr_files.py "${{ steps.refs.outputs.base }}" "${{ steps.refs.outputs.head }}" --changed-out "$RUNNER_TEMP/changed.txt"
 
+      - name: A fixed generated header carries its generator entry
+        run: python3 tools/ci/override_check.py "${{ steps.refs.outputs.base }}" "${{ steps.refs.outputs.head }}" | tee -a "$GITHUB_STEP_SUMMARY"; exit ${PIPESTATUS[0]}
+
       - name: Find the manifests the change can affect
         id: affected
         run: |

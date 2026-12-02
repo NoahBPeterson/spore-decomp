@@ -176,8 +176,11 @@ header, reorder declarations, split or merge files: all welcome. The only condit
 function that matched before must still match.
 
 Headers under `src/game/include/` were generated from the developers' debug database and say "do not hand-edit". You
-may still edit them; say what you changed and why in the pull request, and maintainers will carry confirmed layout fixes
-into the generator's inputs so they are not lost.
+may still edit them, but a regenerate would undo the fix, so the same pull request adds the generator's entry for it:
+`src/game/include/overrides/<the header's path>.json` (for `nSPSkinner/cMesh.h`, `overrides/nSPSkinner/cMesh.json`),
+holding `{"<class>": {entry}}` in the format of `tools/migrate/layout_overrides.json` (`remove`, `retype`, `insert`,
+`vtable_insert`, `decl_overrides`, with the `evidence`; the existing files are examples). The check fails a change to a
+generated header's code without it (`tools/ci/override_check.py`); comment-only changes need none.
 
 ## Rules
 
