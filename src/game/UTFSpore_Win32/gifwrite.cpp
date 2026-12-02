@@ -13,14 +13,6 @@ extern "C" int           __stdcall gtell(void* f);                 // 0x0087d570
 extern "C" void*         __cdecl   memset(void* dst, int v, size_t n);
 extern "C" void*         __cdecl   memcpy(void* dst, const void* src, size_t n);
 
-// ---- items of slice s0084cd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*         __stdcall galloc(size_t n);              // 0x0087d4a0
-extern "C" unsigned char __stdcall gfree(void* p);                 // 0x0087d4c0
-extern "C" int           __stdcall gwrite(void* f, const void* buf, unsigned n); // 0x0087d510
-extern "C" int           __stdcall gseek(void* f, long off, int whence);    // 0x0087d540
-extern "C" int           __stdcall gtell(void* f);                 // 0x0087d570
-extern "C" void*         __cdecl   memset(void* dst, int v, size_t n);
-extern "C" void*         __cdecl   memcpy(void* dst, const void* src, size_t n);
 struct GifFileType {
     int  SWidth;                 // 0x00
     int  SHeight;                // 0x04
@@ -42,6 +34,7 @@ struct GifFileType {
     int  ImageCount;             // 0x44
     void* Private;               // 0x48
 };
+
 struct EGifPrivate {
     int  FileState;              // 0x00
     int  FileHandle;             // 0x04
@@ -54,26 +47,64 @@ struct EGifPrivate {
     int  CrntCode;               // 0x20
     int  CrntShiftState;         // 0x24
     int  CrntShiftDWord;         // 0x28
-    int  Reserved2c;             // 0x2c
+    int  PixelCount;             // 0x2c
     void* fd;                    // 0x30
-    unsigned char Buf[256];      // 0x34
+    union {
+        unsigned char Buf[256];  // 0x34
+        struct {
+            int  Reserved34;
+            int  FrameStartPos;  // 0x38
+        };
+    };
     void* HashTable;             // 0x134
     unsigned char Masks[9];      // 0x138
 };
-struct GIFWriteInfo {            // 0x18
-    int  f00, f04, f08, f0c, f10;   // 0x00..0x13
-    void* file;                     // 0x14
-};
+
 struct GIFWriteFile {           // 0x10
-    int  pos;                   // 0x00
-    int  f04;                   // 0x04
-    int  f08;                   // 0x08
-    void* egif;                 // 0x0c
+    int  width;                 // 0x00
+    int  maxWidth;              // 0x04
+    int  maxHeight;             // 0x08
+    GifFileType* egif;          // 0x0c
 };
-int  __cdecl EGifCloseFile(void* g);                       // 0x0084ceb0
+
+struct GIFWriteInfo {           // 0x18
+    int  f00;
+    int  f04;
+    int  f08;
+    int  frameIndex;            // 0x0c
+    void* fd;                   // 0x10
+    GIFWriteFile* file;         // 0x14
+};
+
+struct GIFColorBGRA {
+    unsigned char b;
+    unsigned char g;
+    unsigned char r;
+    unsigned char a;
+};
+
+struct GIFImageDesc {
+    int  reserved00[4];         // 0x00..0x0c
+    int  width;                 // 0x10
+    int  height;                // 0x14
+    int  bpp;                   // 0x18
+    int  colorRes;              // 0x1c
+    int  reserved20;            // 0x20
+    int  paletteCount;          // 0x24
+    GIFColorBGRA palette[256];  // 0x28..0x427
+    int  reserved428[4];        // 0x428..0x437
+    int  useTransparency;       // 0x438
+    int  reserved43c[5];        // 0x43c..0x44f
+    int  left;                  // 0x450
+    int  top;                   // 0x454
+    unsigned char reserved458[0x2a60 - 0x458];
+    float fps;                  // 0x2a60
+};
+
+int   __cdecl EGifCloseFile(void* g);                       // 0x0084ceb0
 void* __cdecl EGifOpenFileHandle(void* f);                 // 0x0084d060
 void* __cdecl _InitHashTable(void);                        // 0x0084cfd0
-int  __cdecl EGifSetupCompress(void* g);                   // 0x0084d4c0
+
 static int gif_bufout(EGifPrivate* p, int c)
 {
     if (c == 0x100) {
@@ -98,22 +129,29 @@ static int gif_bufout(EGifPrivate* p, int c)
     }
     return 1;
 }
-// ---- items of slice s0084cd70 end
 
 // @ 0x0084cde0
 int __cdecl GifPutNetscapeBlock(void* f)
 {
-    unsigned char buf[8];
-    buf[0] = 0x21;
-    buf[1] = 0xff;
-    buf[2] = 0x0b;
-    gwrite(f, buf, 3);
+    union {
+        unsigned char bytes[8];
+        struct {
+            unsigned char size;
+            unsigned char id;
+            unsigned short loopCount;
+            unsigned char term;
+        } sub;
+    } buf;
+    buf.bytes[0] = 0x21;
+    buf.bytes[1] = 0xff;
+    buf.bytes[2] = 0x0b;
+    gwrite(f, buf.bytes, 3);
     gwrite(f, "NETSCAPE2.0", 11);
-    buf[0] = 3;
-    buf[1] = 1;
-    *(unsigned short*)(buf + 2) = 0;
-    buf[4] = 0;
-    return gwrite(f, buf, 5) != 0;
+    buf.sub.size = 3;
+    buf.sub.id = 1;
+    buf.sub.loopCount = 0;
+    buf.sub.term = 0;
+    return gwrite(f, buf.bytes, 5) != 0;
 }
 
 // @ 0x0084ce40
@@ -175,7 +213,7 @@ int __stdcall GIF_wclose(GIFWriteInfo* info)
     int r = 0;
     if (info) {
         if (info->file) {
-            EGifCloseFile(((GIFWriteFile*)info->file)->egif);
+            EGifCloseFile(info->file->egif);
             gfree(info->file);
         }
         r = gfree(info);
@@ -207,44 +245,44 @@ void _InsertHashTable(unsigned int * table, unsigned int key, int value)
 // @ 0x0084d060
 void* __cdecl EGifOpenFileHandle(void* f)
 {
-    char* g = (char*)galloc(0x4c);
+    GifFileType* g = (GifFileType*)galloc(sizeof(GifFileType));
     if (!g)
         return 0;
-    *(int*)(g + 0x28) = 0;
-    *(int*)(g + 0x24) = 0;
-    *(int*)(g + 0x20) = 0;
-    *(int*)(g + 0x1c) = 0;
-    *(int*)(g + 0x18) = 0;
-    *(int*)(g + 0x14) = 0;
-    *(int*)(g + 0x10) = 0;
-    *(int*)(g + 0x0c) = 0;
-    *(int*)(g + 0x08) = 0;
-    *(int*)(g + 0x04) = 0;
-    *(int*)(g + 0x00) = 0;
-    *(int*)(g + 0x40) = 0;
-    *(int*)(g + 0x3c) = 0;
+    g->ImageColorRes = 0;
+    g->ImageInterlace = 0;
+    g->ImageHeight = 0;
+    g->ImageWidth = 0;
+    g->ImageTop = 0;
+    g->ImageLeft = 0;
+    g->AspectByte = 0;
+    g->SBackGroundColor = 0;
+    g->SColorResolution = 0;
+    g->SHeight = 0;
+    g->SWidth = 0;
+    g->SavedImageColorMap = 0;
+    g->ImageColorMap = 0;
     if (gwrite(f, "GIF87a", 6) == 0) {
         gfree(g);
         return 0;
     }
-    char* p = (char*)galloc(0x144);
+    EGifPrivate* p = (EGifPrivate*)galloc(sizeof(EGifPrivate));
     if (!p)
         return 0;
-    *(void**)(g + 0x48) = p;
-    *(int*)(p + 0x04) = 0;
-    *(void**)(p + 0x30) = f;
-    *(int*)(p + 0x00) = 1;
-    *(unsigned char*)(p + 0x138) = 0;
-    *(unsigned char*)(p + 0x139) = 1;
-    *(unsigned char*)(p + 0x13a) = 3;
-    *(unsigned char*)(p + 0x13b) = 7;
-    *(unsigned char*)(p + 0x13c) = 0xf;
-    *(unsigned char*)(p + 0x13d) = 0x1f;
-    *(unsigned char*)(p + 0x13e) = 0x3f;
-    *(unsigned char*)(p + 0x13f) = 0x7f;
-    *(unsigned char*)(p + 0x140) = 0xff;
-    *(void**)(p + 0x134) = _InitHashTable();
-    return *(void**)(p + 0x134) ? g : 0;
+    g->Private = p;
+    p->FileHandle = 0;
+    p->fd = f;
+    p->FileState = 1;
+    p->Masks[0] = 0;
+    p->Masks[1] = 1;
+    p->Masks[2] = 3;
+    p->Masks[3] = 7;
+    p->Masks[4] = 0xf;
+    p->Masks[5] = 0x1f;
+    p->Masks[6] = 0x3f;
+    p->Masks[7] = 0x7f;
+    p->Masks[8] = 0xff;
+    p->HashTable = _InitHashTable();
+    return p->HashTable ? g : 0;
 }
 
 // @ 0x0084d140
@@ -326,26 +364,26 @@ int EGifCompressOutput(EGifPrivate* p, int code)
 }
 
 // @ 0x0084d430
-int __stdcall GIF_wopen(void** ppInfo, void* f, int p3, int p4)
+int __stdcall GIF_wopen(GIFWriteInfo** ppInfo, void* f, int p3, int p4)
 {
     (void)p3;
     (void)p4;
-    GIFWriteInfo* info = (GIFWriteInfo*)galloc(0x18);
+    GIFWriteInfo* info = (GIFWriteInfo*)galloc(sizeof(GIFWriteInfo));
     int ok = 0;
     if (info) {
         info->f00 = 0;
         info->f04 = 0;
         info->f08 = 0;
         info->file = 0;
-        info->f10 = (int)f;
-        info->f0c = -1;
+        info->fd = f;
+        info->frameIndex = -1;
         *ppInfo = info;
-        info->file = (void*)galloc(0x10);
-        ((GIFWriteFile*)info->file)->egif = EGifOpenFileHandle((void*)info->f10);
-        *(int*)((char*)((GIFWriteFile*)info->file)->egif + 0x38) = gtell((void*)info->f10);
-        ((GIFWriteFile*)info->file)->pos = gtell((void*)info->f10);
-        ((GIFWriteFile*)info->file)->f04 = 0;
-        ((GIFWriteFile*)info->file)->f08 = 0;
+        info->file = (GIFWriteFile*)galloc(sizeof(GIFWriteFile));
+        info->file->egif = (GifFileType*)EGifOpenFileHandle(info->fd);
+        info->file->egif->Reserved38 = gtell(info->fd);
+        info->file->width = gtell(info->fd);
+        info->file->maxWidth = 0;
+        info->file->maxHeight = 0;
         ok = 1;
     }
     return ok;
@@ -395,7 +433,7 @@ int EGifCompressLine(GifFileType* g, unsigned char* line, int len)
     for (;;) {
         if (i >= len) {
             p->CrntCode = crnt;
-            if (p->Reserved2c != 0)
+            if (p->PixelCount != 0)
                 return 1;
             if (EGifCompressOutput(p, crnt) == 0)
                 return 0;
@@ -442,7 +480,7 @@ int EGifCompressLine(GifFileType* g, unsigned char* line, int len)
 int __cdecl EGifPutImageDesc(GifFileType* g, int left, int top, int width, int height, int interlace, int colorRes, void* cmap)
 {
     EGifPrivate* p = (EGifPrivate*)g->Private;
-    if (((p->FileState & 4) != 0 && p->Reserved2c > 0) || (p->FileState & 1) == 0)
+    if (((p->FileState & 4) != 0 && p->PixelCount > 0) || (p->FileState & 1) == 0)
         return 0;
     g->ImageWidth = width;
     g->ImageLeft = left < 0 ? 0 : left;
@@ -487,63 +525,59 @@ int __cdecl EGifPutImageDesc(GifFileType* g, int left, int top, int width, int h
     if (g->ImageColorMap == 0 && g->SavedImageColorMap == 0)
         return 0;
     p->FileState |= 4;
-    p->Reserved2c = width * height;
+    p->PixelCount = width * height;
     EGifSetupCompress(g);
     return 1;
 }
 
 // @ 0x0084d8d0
-bool __stdcall GIF_write(void* info_, void* desc_, int param_3, int param_4)
+bool __stdcall GIF_write(GIFWriteInfo* info, GIFImageDesc* desc, const unsigned char* srcPixels, int rowStride)
 {
-    char* info = (char*)info_;
-    char* desc = (char*)desc_;
-    char* wf = *(char**)(info + 0x14);
-    char* g = *(char**)(wf + 0xc);
-    char* priv;
-    unsigned char* pixels = (unsigned char*)param_3;
+    GIFWriteFile* wf = info->file;
+    GifFileType* g = wf->egif;
+    EGifPrivate* priv;
+    const unsigned char* pixels = srcPixels;
     bool ok = false;
 
-    if (*(int*)(desc + 0x18) > 8)
+    if (desc->bpp > 8)
         return false;
     if (g == 0)
         return false;
-    unsigned char* line = (unsigned char*)galloc(*(unsigned int*)(desc + 0x10));
+    unsigned char* line = (unsigned char*)galloc((unsigned int)desc->width);
     if (line == 0)
         return false;
     ok = true;
-    priv = *(char**)(g + 0x48);
+    priv = (EGifPrivate*)g->Private;
 
-    if (*(int*)(info + 0xc) == -1) {
-        *(int*)(priv + 0x2c) = -1;
-        gseek(*(void**)(info + 0x10), *(int*)(priv + 0x38), 0);
+    if (info->frameIndex == -1) {
+        priv->PixelCount = -1;
+        gseek(info->fd, priv->FrameStartPos, 0);
         unsigned char pal[0x300];
         memset(pal, 0, 0x300);
-        int n = *(int*)(desc + 0x24);
-        char* pu = desc + 0x29;
+        int n = desc->paletteCount;
         unsigned char* pv = pal;
         for (int k = 0; k < n; k++) {
-            int flag = *(int*)(desc + 0x438);
-            pv[0] = pu[1];
-            pv[1] = pu[0];
-            pv[2] = pu[-1];
-            if (flag != 0 && (unsigned char)pu[2] < 0x40 && *(int*)(priv + 0x2c) < 0)
-                *(int*)(priv + 0x2c) = k;
+            const GIFColorBGRA& entry = desc->palette[k];
+            pv[0] = entry.r;
+            pv[1] = entry.g;
+            pv[2] = entry.b;
+            if (desc->useTransparency != 0 && entry.a < 0x40 && priv->PixelCount < 0)
+                priv->PixelCount = k;
             pv += 3;
-            pu += 4;
         }
-        if (EGifPutScreenDesc((GifFileType*)g, *(int*)(desc + 0x10), *(int*)(desc + 0x14),
-                              *(int*)(desc + 0x1c),
-                              ((*(int*)(priv + 0x2c) < 0) ? 0 : *(int*)(priv + 0x2c)),
-                              *(int*)(desc + 0x1c), pal) == 0)
+        if (EGifPutScreenDesc(g, desc->width, desc->height,
+                              desc->colorRes,
+                              (priv->PixelCount < 0) ? 0 : priv->PixelCount,
+                              desc->colorRes, pal) == 0)
             ok = false;
-        *(int*)(wf + 8) = *(int*)(desc + 0x14);
-        *(int*)(wf + 4) = *(int*)(desc + 0x10);
-        *(int*)(priv + 0x38) = gtell(*(void**)(info + 0x10));
+        wf->maxHeight = desc->height;
+        wf->maxWidth = desc->width;
+        priv->FrameStartPos = gtell(info->fd);
     }
 
-    gseek(*(void**)(info + 0x10), *(int*)(priv + 0x38), 0);
-    int transparent = *(int*)(priv + 0x2c);
-    float fdelay = *(float*)(desc + 0x2a60);
+    gseek(info->fd, priv->FrameStartPos, 0);
+    int transparent = priv->PixelCount;
+    float fdelay = desc->fps;
     int delay = 10;
     if (fdelay != 0.0f) {
         delay = (int)(100.0f / fdelay + 0.5f);
@@ -554,59 +588,60 @@ bool __stdcall GIF_write(void* info_, void* desc_, int param_3, int param_4)
     }
     if (transparent >= 0 || fdelay != 0.0f) {
         unsigned char ext[4];
-        *(unsigned short*)ext = (unsigned short)delay;
+        ext[0] = (unsigned char)delay;
+        ext[1] = (unsigned char)(delay >> 8);
         ext[2] = (unsigned char)transparent;
-        ext[3] = (unsigned char)((transparent >= 0) | 8);
-        if (EGifPutExtension((GifFileType*)g, 0xf9, 4, ext) == 0)
+        ext[3] = (unsigned char)((int)(transparent >= 0) | 8);
+        if (EGifPutExtension(g, 0xf9, 4, ext) == 0)
             ok = false;
     }
-    if (*(int*)(wf + 4) < *(int*)(desc + 0x10) || *(int*)(wf + 8) < *(int*)(desc + 0x14)) {
-        int pos = gtell(*(void**)(info + 0x10));
-        if (EGifUpdateLSD(*(void**)(info + 0x10), pos, *(int*)(desc + 0x14), pos) == 0)
+    if (wf->maxWidth < desc->width || wf->maxHeight < desc->height) {
+        int pos = gtell(info->fd);
+        if (EGifUpdateLSD(info->fd, pos, desc->height, pos) == 0)
             ok = false;
-        *(int*)(wf + 4) = *(int*)(desc + 0x10);
-        *(int*)(wf + 8) = *(int*)(desc + 0x14);
+        wf->maxWidth = desc->width;
+        wf->maxHeight = desc->height;
     }
-    if (EGifPutImageDesc((GifFileType*)g, *(int*)(desc + 0x450), *(int*)(desc + 0x454),
-                         *(int*)(desc + 0x10), *(int*)(desc + 0x14), 0,
-                         *(int*)(desc + 0x1c), 0) == 0)
+    if (EGifPutImageDesc(g, desc->left, desc->top,
+                         desc->width, desc->height, 0,
+                         desc->colorRes, 0) == 0)
         ok = false;
 
     int rows = 0;
-    while (rows < *(int*)(desc + 0x14)) {
+    while (rows < desc->height) {
         if (!ok)
             break;
         int x = 0;
         unsigned char* dst = line;
-        while (x < *(int*)(desc + 0x10)) {
+        while (x < desc->width) {
             unsigned char b = pixels[x];
-            if (*(unsigned char*)(desc + 0x2b + (unsigned)b * 4) < 0x40 && transparent >= 0)
+            if (desc->palette[b].a < 0x40 && transparent >= 0)
                 b = (unsigned char)transparent;
             dst[x] = b;
             x++;
         }
-        if ((*(unsigned char*)(g + 0x48) & 1) == 0) {
+        if (((unsigned int)g->Private & 1) == 0) {
             ok = false;
         } else {
-            int len = *(int*)(desc + 0x10);
+            int len = desc->width;
             if (len == 0)
-                len = *(int*)(g + 0x1c);
-            *(int*)(priv + 0x2c) -= len;
-            if (*(int*)(priv + 0x2c) < 0) {
+                len = g->ImageWidth;
+            priv->PixelCount -= len;
+            if (priv->PixelCount < 0) {
                 ok = false;
             } else {
-                unsigned char mask = (unsigned char)priv[*(int*)(priv + 8) + 0x138];
+                unsigned char mask = priv->Masks[priv->BitsPerPixel];
                 for (int m = 0; m < len; m++)
                     line[m] &= mask;
-                if (EGifCompressLine((GifFileType*)g, line, len) == 0)
+                if (EGifCompressLine(g, line, len) == 0)
                     ok = false;
             }
         }
-        pixels += param_4;
+        pixels += rowStride;
         rows++;
     }
     gfree(line);
-    *(int*)(priv + 0x38) = gtell(*(void**)(info + 0x10));
-    *(int*)(info + 0xc) = *(int*)(info + 0xc) + 1;
+    priv->FrameStartPos = gtell(info->fd);
+    info->frameIndex = info->frameIndex + 1;
     return ok;
 }

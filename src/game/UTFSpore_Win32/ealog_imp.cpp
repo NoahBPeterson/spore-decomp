@@ -3,1035 +3,413 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/ICoreAllocator.h"
+#include "EA/AutoRefCount.h"
+#include "EA/COM/IUnknown32.h"
+#include "EA/Stopwatch.h"
 #include "EA/Thread/Mutex.h"
-#include "EA/Trace/Server.h"
-#include <string.h>
-#include "EA/Trace/LogFilterGroupLevels.h"
-#include "EA/Trace/LogRecord.h"
-#include "EASemaphoreData.h"
-#include "EAThreadDynamicData.h"
-#include "EA/Thread/Semaphore.h"
-#include "EA/Thread/Thread.h"
-#include <intrin.h>
-#include <windows.h>
-#include "EA/Trace/LogReporter.h"
 #include "EA/Trace/ILogFilter.h"
 #include "EA/Trace/ILogFormatter.h"
 #include "EA/Trace/ILogReporter.h"
-#include "EA/Audio/FactoryBinarySampleData.h"
-#include "EA/Trace/LogFormatterSimple.h"
-#include "EA/Trace/ITracer.h"
-#include <new>
-#include "EA/Trace/LogFormatterFancy.h"
-#include "EAMutexData.h"
-#include "EA/Audio/IPrimitive.h"
 #include "EA/Trace/IServer.h"
-#include "EA/Stopwatch.h"
+#include "EA/Trace/ITracer.h"
+#include "EA/Trace/LogFilterGroupLevels.h"
+#include "EA/Trace/LogFormatterFancy.h"
+#include "EA/Trace/LogFormatterSimple.h"
+#include "EA/Trace/LogRecord.h"
+#include "EA/Trace/LogReporter.h"
+#include "EA/Trace/Server.h"
 #include "EA/Trace/TraceHelper.h"
+#include "eastl/allocator.h"
+#include "eastl/map.h"
+#include "eastl/string.h"
+#include "eastl/vector.h"
+#include <intrin.h>
+#include <new>
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
-#include "SP/cString.h"
-#include "EA/Variant.h"
-#include "EA/CommandLine.h"
+#include <windows.h>
 
-// ---- items of slice s00696c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Thread {
-class Mutex_s0069_6c80 {
- public:
-  void Lock(unsigned int timeout); // 0x9221b0 (arg: pointer to an ms timeout; -1 = block)
-  void Unlock();                   // 0x922270
-};  // namespace Thread
-}
-}
-namespace EA {
-namespace Trace {
-class Server_s0069_6c80 {
- public:
-virtual void* v00();
-virtual void* v04();
-virtual void* v08();
-virtual void* v0c();
-virtual void* v10();
-virtual void* v14();
-  virtual void* v18();                                     // +0x18
-  char pad_04[0x34];                                       // +0x04..+0x38
-  EA::Thread::Mutex_s0069_6c80 mMutex;                                // +0x38
-  char padMut[0x94 - 0x38 - sizeof(EA::Thread::Mutex_s0069_6c80)];    // ..+0x94
-  bool mEnabled;                                           // +0x94
-  bool IsFiltered(unsigned int category);                  // 0x923930
-  int ShouldLog(unsigned int category);                    // 0x697b80
-  void AssertControl();                                    // 0x697bb0
-};
-}
-}
-// ---- items of slice s00696c80 end
+using EA::Allocator::ICoreAllocator;
+using EA::COM::IUnknown32;
+using EA::Stopwatch;
 
-// ---- items of slice s00922500 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Trace {
-void* GetTracer();               // 0x009250f0
-}
-}
-namespace EA {
-namespace Trace {
-void* GetTraceHelperTable();     // 0x009250e0
-}
-}
-namespace EA {
-namespace Trace {
-void* GetServer();
-}
-}
-namespace EA {
-namespace Trace {
-void  UpdateLogFilters();
-}
-}
-struct C233e0 { char pad[0x21c]; unsigned short v; void Set(unsigned short); };
-// ---- items of slice s00922500 end
-
-// ---- items of slice s009234f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_timeoutP;  // 0x0143dc78
-extern "C" __declspec(dllimport) void __stdcall OutputDebugStringA(const char*);
 extern "C" void  EA_operator_delete(void* p);                                   // 0xf47380
 extern "C" void* EA_operator_new(unsigned size, const char* name, int f1, int f2, int f3, int f4); // 0xf473a0
-extern "C" void* EA_GetDefaultAllocator();                                      // 0x925cb0
-extern "C" size_t strlen(const char*);
-namespace EA {
-namespace Thread {
-struct Mutex_s0092_34f0 {
-    unsigned __int64 mData[4];  // +0
-    int  mnLockCount;           // +0x20
-    bool mbIntraProcess;        // +0x24
-    void* mThreadId;            // +0x28
-    void Lock(unsigned* pTimeout);  // 0x009221b0 (EA::Thread::Mutex::Lock)
-    int  Unlock();  // 0x00922270 (EA::Thread::Mutex::Unlock)
-    Mutex_s0092_34f0() {}
-    Mutex_s0092_34f0(int name, int intraProcess);
-};
-}
-}
 extern "C" int   Vsnprintf8(char* buf, size_t n, const char* fmt, void* ap);    // 0x938400
-void EA_DisplayTraceDialog(const char* title, void* msg);            // 0x925100
-struct EaStringInit {
-    void FUN_0057cc10(const char* s);   // 0x57cc10 (basic_string(const char*) init)
+extern "C" char DAT_01667bac;
+extern "C" double __cdecl sqrt(double);
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(sqrt, fabs)
+
+namespace eastl {
+void FreeWStringBuffer(void* p) throw();   // operator delete(void*)
+struct WStringAllocator {
+    void deallocate(void* p, unsigned n) { FreeWStringBuffer(p); }
 };
-struct VaString {
-    void FUN_0091a530(const char* fmt, char* ap);   // 0x91a530 (string append_sprintf_va_list)
+extern wchar_t gEmptyWString[1];
+struct WString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    WStringAllocator mAllocator;
+
+    WString() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
+    void DoFree(wchar_t* p, unsigned n) { if (p) mAllocator.deallocate(p, n); }
+    ~WString() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin)); }
+
+    WString& assign(const wchar_t* pBegin, const wchar_t* pEnd);  // 0x423650
 };
-struct SimpleStringOps { void assign(const char* first, const char* last); }; // 0x942e50
-struct FancyStringOps {
+inline size_t WStrlen(const wchar_t* p) {
+    const wchar_t* q = p;
+    while (*q) ++q;
+    return (size_t)(q - p);
+}
+}  // namespace eastl
+
+namespace EA {
+namespace COM {
+inline IUnknown32::~IUnknown32() {}
+}  // namespace COM
+namespace Trace {
+inline ILogFilter::ILogFilter() {}
+inline ILogFilter::~ILogFilter() {}
+inline ILogFormatter::ILogFormatter() {}
+inline ILogFormatter::~ILogFormatter() {}
+inline ILogReporter::~ILogReporter() {}
+inline IServer::IServer() {}
+inline IServer::~IServer() {}
+inline ITracer::ITracer() {}
+inline ITracer::~ITracer() {}
+
+void* GetTracer();               // 0x009250f0
+void* GetTraceHelperTable();     // 0x009250e0
+void* GetServer();
+void  UpdateLogFilters();
+void  EA_DisplayTraceDialog(const char* title, const char* msg);            // 0x925100
+void  ServerRefreshAsserts(void* self);  // 0x697bb0
+
+extern char g_vtbl_LogFilterGroupLevels[];  // 0x0143dd9c
+extern char g_vtbl_ReporterDebugger[];
+extern char g_vtbl_ReporterDialog[];
+
+struct ITraceHelperTable {
+    virtual void slot_0();
+    virtual void slot_1();
+    virtual void slot_2();
+    virtual void slot_3();
+    virtual void slot_4();
+    virtual void UpdateLogFilters();
+};
+
+struct FixedString512 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mpAlloc;
+    void* mpPool;
+    char buffer[512];
     void assign(const char* first, const char* last);   // 0x60a150
 };
-struct Stopwatch_s0092_34f0 {
-    void* Stopwatch_ctor(int units, int start);   // 0x93a560 (EA::Stopwatch::Stopwatch, thiscall)
-};
-void* eastl_RBTreeIncrement(void* node);                             // 0x921580 (returns node)
-void eastl_RBTreeErase(void* z, void* anchor);                       // 0x921880
-void eastl_RBTreeInsert(void* node, void* parent, void* anchor, int color); // 0x9216a0
-void* eastl_RBTreeDecrement(void* node);                             // 0x9215c0
-void eastl_copy_impl(void* first, void* last, void* dest);           // 0x6782c0
-struct EaStringOps { void assign(const char* first, const char* last); };       // 0x454cb0
-namespace EA {
-namespace Trace {
-struct IUnknown32 {
-    virtual ~IUnknown32() {}
-    virtual void AddRef() {}
-    virtual void Release() {}
-    virtual void QueryInterface() {}
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct ILogFilter_s0092_34f0 : IUnknown32 {
-    virtual void f2() {}
-    virtual void f3() {}
-    virtual int  IsFiltered(void* rec) { (void)rec; return 0; }  // +0x14
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct ILogFormatter_s0092_34f0 : IUnknown32 {
-    virtual void f2() {}
-    virtual void f3() {}
-    virtual void f4() {}
-    virtual void f5() {}
-    virtual void f6() {}
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct ILogReporter_s0092_34f0 : IUnknown32 {
-    virtual void r2() {}
-    virtual void r3() {}
-    virtual void r4() {}
-    virtual const char* GetName() { return 0; }   // +0x1c
-};
-}
-}
-namespace EA {
-namespace Trace {
-template <class T> struct AutoRefCount {
-    T* mpObject;   // +0
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct EaString {
-    char* mpBegin;     // +0
-    char* mpEnd;       // +4
-    char* mpCapacity;  // +8
-    void* mAllocator;  // +0xc
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct FixedString512 {
-    char* mpBegin;     // +0
-    char* mpEnd;       // +4
-    char* mpCapacity;  // +8
-    void* mpAlloc;     // +0xc
-    void* mpPool;      // +0x10
-    char buffer[512];  // +0x14
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct FixedString2048 {
-    char* mpBegin;     // +0
-    char* mpEnd;       // +4
-    char* mpCapacity;  // +8
-    void* mpAlloc;     // +0xc
-    void* mpPool;      // +0x10
-    char buffer[2048]; // +0x14
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct RBNodeBase {
-    RBNodeBase* mpLeft;    // +0
-    RBNodeBase* mpRight;   // +4
-    RBNodeBase* mpParent;  // +8
-    char mColor;           // +0xc
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct RBNode {
-    RBNode* mpLeft;        // +0
-    RBNode* mpRight;       // +4
-    RBNode* mpParent;      // +8
-    char mColor;           // +0xc
-    char pad[3];
-    const char* mpKey;     // +0x10
-    int mnValue;           // +0x14
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct RBTreeMap {
-    void* mpPool;          // +0
-    RBNodeBase mAnchor;    // +4
-    int mnSize;            // +0x14
-    void* mpAllocator;     // +0x18
-    void* mpAllocator2;    // +0x1c
 
-    void  DeallocNode(RBNode* node);
-    void  DoNukeSubtree(RBNode* node);
+struct FixedString2048 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mpAlloc;
+    void* mpPool;
+    char buffer[2048];
+    void assign(const char* first, const char* last);   // 0x942e50
+    void push_back(char c);                              // 0x00924c60
+    void reserve(unsigned n);                            // 0x00887090
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+
+struct VaString {
+    void AppendVSprintf(const char* fmt, char* ap);   // 0x91a530
+};
+
+void __cdecl FormatInto(FixedString2048* s, const char* fmt, ...);  // 0x00923dc0
+
+inline unsigned CharStrlen(const char* p) {
+    const char* q = p;
+    const char* b = p + 1;
+    while (*q++) {}
+    return (unsigned)(q - b);
+}
+
+inline const char* StrEnd(const char* p) {
+    return p + CharStrlen(p);
+}
+
+void* eastl_RBTreeIncrement(void* node);                             // 0x921580
+void  eastl_RBTreeErase(void* z, void* anchor);                      // 0x921880
+void  eastl_RBTreeInsert(void* node, void* parent, void* anchor, int color); // 0x9216a0
+void* eastl_RBTreeDecrement(void* node);                             // 0x9215c0
+void  eastl_copy_impl(void* first, void* last, void* dest);          // 0x6782c0
+
+struct RBNode {
+    RBNode* mpRight;
+    RBNode* mpLeft;
+    RBNode* mpParent;
+    char mColor;
+    const char* mpKey;
+    int mnValue;
+};
+
+struct InsertTag { bool b; };
+
+struct RBTreeMap {
+    void* mpPool;
+    eastl::rbtree_node_base mAnchor;
+    int mnSize;
+    ICoreAllocator* mpAllocator;
+    int mnFlags;
+
+    void     DeallocNode(RBNode* node);
+    void     DoNukeSubtree(RBNode* node);
     RBNode** find(RBNode** out, const char** key);
     RBNode** erase(RBNode** outNext, RBNode* pos);
     RBNode** DoInsertValueImpl(RBNode** out, RBNode* parent, const void* value, char hasParent);
-    void  DoInsertValue(RBNode** out, const void* value);
+    void     DoInsertValue(RBNode** out, const void* value);
 };
-}
-}
-namespace EA {
-namespace Trace {
-struct LogReporter_s0092_34f0 : ILogReporter_s0092_34f0 {
-    AutoRefCount<ILogFilter_s0092_34f0>    mFilter;    // +4
-    AutoRefCount<ILogFormatter_s0092_34f0> mFormatter; // +8
-    bool mIsEnabled;                        // +0xc
-    char pad0[3];
-    int  mnRefCount;                        // +0x10
-    EaString mName;                         // +0x14
 
-    LogReporter_s0092_34f0(const char* name);
-    virtual ~LogReporter_s0092_34f0();
-    void SetName(const char* name);  // 0x00923fe0 (EA::Trace::LogReporter::SetName)
-
-    int  FilterEnabled(void* rec);          // @ 0x923700
-    int  FilterEnabled2(void* rec);         // @ 0x923740
-    void ShowAlert(void* rec);              // @ 0x923a60
-    int  DebugPrint(void* rec);             // @ 0x923aa0
-    int  SkipFilter1(void* rec);            // @ 0x924270
-    int  SkipFilter2(void* rec);            // @ 0x9242b0
-    int  SkipFilter3(void* rec);            // @ 0x924350
-    int  SkipFilter4(void* rec);            // @ 0x924390
-    void* ScalarDeletingDtor(char flags);   // @ 0x9242f0
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct LogFilterGroupLevels_s0092_34f0 : ILogFilter_s0092_34f0 {
-    int      mnRefCount;     // +4
-    EaString mName;          // +8
-    int      mGlobalLevel;   // +0x18
-    RBTreeMap mGroupLevelMap;// +0x1c
-
-    LogFilterGroupLevels_s0092_34f0(void* cfg);  // 0x00923f30 (EA::Trace::LogFilterGroupLevels::LogFilterGroupLevels_s0092_34f0)
-    virtual ~LogFilterGroupLevels_s0092_34f0();  // 0x00923f30 (EA::Trace::LogFilterGroupLevels::LogFilterGroupLevels_s0092_34f0)
-    void SetName(const char* name);  // 0x00923fe0 (EA::Trace::LogFilterGroupLevels::SetName)
-    bool RemoveGroupLevel(const char* name);  // 0x00923bc0 (EA::Trace::LogFilterGroupLevels::RemoveGroupLevel)
-    bool IsFiltered2(void* rec);  // 0x00923c90 (EA::Trace::LogFilterGroupLevels::IsFiltered2)
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct LogFormatterSimple_s0092_34f0 : ILogFormatter_s0092_34f0 {
-    int  mnRefCount;             // +4
-    FixedString2048 mName;       // +0x8  (0x814 bytes)
-    FixedString2048 mLine;       // +0x81c
-
-    LogFormatterSimple_s0092_34f0(const char* name);  // 0x009243d0 (EA::Trace::LogFormatterSimple::LogFormatterSimple_s0092_34f0)
-    virtual ~LogFormatterSimple_s0092_34f0();  // 0x009243d0 (EA::Trace::LogFormatterSimple::LogFormatterSimple_s0092_34f0)
-    void SetName(const char* name);  // 0x00924450 (EA::Trace::LogFormatterSimple::SetName)
-    void* Clone();  // 0x00924490 (EA::Trace::LogFormatterSimple::Clone)
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct LogFormatterFancy_s0092_34f0 : ILogFormatter_s0092_34f0 {
-    int  mnRefCount;             // +4
-    FixedString512 mName;        // +0x8
-    unsigned short mnFlags;      // +0x21c
-    char pad0[2];
-    int  mnFileInfoLevel;        // +0x220
-    char pad1[4];
-    char mTimer[0x18];           // +0x228 Stopwatch
-    FixedString2048 mLine;       // +0x240
-
-    LogFormatterFancy_s0092_34f0(const char* name);  // 0x009244d0 (EA::Trace::LogFormatterFancy::LogFormatterFancy_s0092_34f0)
-    virtual ~LogFormatterFancy_s0092_34f0();  // 0x009244d0 (EA::Trace::LogFormatterFancy::LogFormatterFancy_s0092_34f0)
-    void SetName(const char* name);  // 0x00924570 (EA::Trace::LogFormatterFancy::SetName)
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct IServer_s0092_34f0 {
-    virtual void s0();  // 0x009236c0
-    virtual void s1();  // 0x009236d0
-    virtual void s2();  // 0x00924cf0
-    virtual void s3();  // 0x00923680
-    virtual void s4();  // 0x007f30d0
-    virtual void s5();  // 0x00924790
-    virtual void s6();  // 0x009234e0
-    virtual void s7();  // 0x009248f0
-    virtual void s8();  // 0x009241f0
-    virtual void s9();  // 0x00924a50
-    virtual void s10();  // 0x00923840
-    virtual void s11();  // 0x009237c0
-    virtual void s12();  // 0x00924a80
-    virtual void s13();  // 0x009238b0
-    virtual void s14();  // 0x009238f0
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct ITracer_s0092_34f0 {
-    virtual void t0();  // 0x00697eb0
-    virtual void t1();  // 0x00697ed0
-    virtual void t2();  // 0x00923db0
-    virtual void t3();  // 0x00697ec0
-    virtual void t4();  // 0x00923990
-    virtual void t5();  // 0x009234f0
-    virtual void t6();  // 0x00923930
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct Server_s0092_34f0 : IServer_s0092_34f0, ITracer_s0092_34f0 {
-    bool mbIsReporting;      // +0x8
-    char pad0[3];
-    char* mpHeapBuffer;      // +0xc
-    int   mnHeapBufferSize;  // +0x10
-    int   mLogRecordCounter; // +0x14
-    struct ReporterVector {
-        void* mpBegin;
-        void* mpEnd;
-        void* mpCapacity;
-        char  mAllocator[4];
-        ReporterVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    } mReporters;            // +0x18
-    void* mDefaultFilter;    // +0x28
-    struct FormatterPtr {
-        void* mpObject;
-        FormatterPtr() : mpObject(0) {}
-    } mDefaultFormatter;     // +0x2c
-    int   mUnknown30;        // +0x30
-    struct AtomicCount {
-        int mValue;
-        AtomicCount(int v) { _InterlockedExchange((volatile long*)&mValue, v); }
-    } mnRefCount;            // +0x34
-    EA::Thread::Mutex_s0092_34f0 mMutex;// +0x38
-
-    Server_s0092_34f0();  // 0x00923d40 (EA::Trace::Server::Server_s0092_34f0)
-    ~Server_s0092_34f0();  // 0x00923d40 (EA::Trace::Server::Server_s0092_34f0)
-    const char* GetLevelName(int level);  // 0x00923630 (EA::Trace::Server::GetLevelName)
-    Server_s0092_34f0* AsInterface(int id);  // 0x00923680 (EA::Trace::Server::AsInterface)
-    int Release();  // 0x009236d0 (EA::Trace::Server::Release)
-    bool GetLogReporter(char* name, int* out);  // 0x009237c0 (EA::Trace::Server::GetLogReporter)
-    unsigned EnumerateLogReporters(void** out, unsigned max);  // 0x00923840 (EA::Trace::Server::EnumerateLogReporters)
-    bool RemoveLogReporter(ILogReporter_s0092_34f0* p);  // 0x009241f0 (EA::Trace::Server::RemoveLogReporter)
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct IReporterView {
-    virtual void a0() = 0;
-    virtual void a1() = 0;
-    virtual void a2() = 0;
-    virtual void a3() = 0;
-    virtual bool Skips(void* rec) = 0;              // +0x10
-    virtual bool IsFiltered(void* rec) = 0;         // +0x14
-    virtual unsigned Report(void* rec) = 0;         // +0x18
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct TraceRecord {                                 // 0x18 bytes, vtable 0x143dc7c
-    virtual void rv0() {}
-    int         mnZero;                              // +4
-    int         mnCounter;                           // +8
-    void*       mpSender;                            // +0xc
-    const char* mpMessage;                           // +0x10
-    const char* mpLevelName;                         // +0x14
-};
-}
-}
-namespace EA {
-namespace Trace {
+// Local helper views for methods not declared on canonical headers or with ITracer-adjusted this
 struct ServerTracer {
     virtual void t0() = 0;
     virtual void t1() = 0;
     virtual void t2() = 0;
     virtual void t3() = 0;
-    virtual unsigned TraceString(void* sender, const char* msg) = 0;   // +0x10
+    virtual unsigned TraceString(const TraceHelper* sender, const char* msg) = 0;   // +0x10
     bool  mbIsReporting;           // +4
-    char  pad5[3];
     char* mpHeapBuffer;            // +8
     int   mnHeapBufferSize;        // +0xc
     int   mLogRecordCounter;       // +0x10
-    IReporterView** mpReportersBegin;   // +0x14
-    IReporterView** mpReportersEnd;     // +0x18
-    IReporterView** mpReportersCap;     // +0x1c
-    char  pad6[4];                      // +0x20
-    void* mDefaultFilter;               // +0x24
-    void* mDefaultFormatter;            // +0x28
-    int   mUnknown2c;                   // +0x2c
-    int   mnRefCount;                   // +0x30
-    char  mMutex[0x2c];                 // +0x34 EA::Thread::Mutex (raw: its 8-byte alignment would pad the vfptr)
-    EA::Thread::Mutex_s0092_34f0* M() { return (EA::Thread::Mutex_s0092_34f0*)mMutex; }
+    ILogReporter** mpReportersBegin;   // +0x14
+    ILogReporter** mpReportersEnd;     // +0x18
+    ILogReporter** mpReportersCap;     // +0x1c
+    int   mAllocatorSlot[2];           // +0x20
+    void* mDefaultFilter;              // +0x28
+    void* mDefaultFormatter;           // +0x2c
+    int   mnRefCount;                  // +0x30
+    char  mMutex[0x30];                // +0x34 EA::Thread::Mutex (raw: its 8-byte alignment would pad the vfptr)
+    EA::Thread::Mutex* M() { return (EA::Thread::Mutex*)mMutex; }
 
-    unsigned TraceVaList(void* sender, const char* fmt, void* ap);     // original 0x9234f0
-    unsigned Trace(void* sender, const char* msg);                     // original 0x923990
-    bool IsFiltered(void* rec);                                        // original 0x923930 (Server::IsFiltered, ITracer side)
+    unsigned TraceVaList(const TraceHelper* sender, const char* fmt, void* ap);     // 0x9234f0
+    unsigned Trace(const TraceHelper* sender, const char* msg);                     // 0x923990
+    bool IsFiltered(const TraceHelper* rec);                                        // 0x923930
 };
-}
-}
-extern "C" char DAT_01667bac;
-// ---- items of slice s009234f0 end
 
-// ---- items of slice s009245b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_timeout_143dc78;
-namespace EA {
-namespace Thread {
-struct EAMutexData { unsigned __int64 mData[4]; int mnLockCount; bool mbIntraProcess; void* mThreadId; };
-}
-}
-namespace EA {
-namespace Thread {
-class Mutex_s0092_45b0 {
-public:
-    EAMutexData mMutexData;
-    void Lock(unsigned* pTimeout);  // 0x009221b0 (EA::Thread::Mutex::Lock)
-    int  Unlock();  // 0x00922270 (EA::Thread::Mutex::Unlock)
-    ~Mutex_s0092_45b0();
+// Clean layout structs for ctors/dtors whose canonical headers (IUnknown32.h,
+// ILogFilter.h, ILogFormatter.h, ILogReporter.h, Stopwatch.h, eastl/vector.h)
+// declare dev-only non-inline ~Dtor() or omit eastl::vector's default ctor.
+struct InlineUnknownBase {
+    virtual int AddRef() { return 0; }
+    virtual int Release() { return 0; }
+    virtual ~InlineUnknownBase() {}
+    virtual void* AsInterface(unsigned int) { return 0; }
 };
-}
-}
-namespace EA {
-namespace Trace {
-extern "C" void* __cdecl eanew6(int size, const char* name, int a, int b, int c, int d);
-}
-}
-namespace EA {
-namespace Trace {
-struct IObj {                       // IRefCount-style: AddRef, Release, ?, Cast
-    virtual void AddRef();          // +0x00
-    virtual void Release();         // +0x04
-    virtual void v2();              // +0x08
-    virtual void* Cast(unsigned id); // +0x0c
+
+struct LogReporterDtor : public InlineUnknownBase {
+    virtual void r2() {}
+    virtual void r3() {}
+    virtual void r4() {}
+    virtual const char* GetName() { return 0; }
+    EA::AutoRefCount<ILogFilter>    mFilter;
+    EA::AutoRefCount<ILogFormatter> mFormatter;
+    bool mIsEnabled;
+    int  mnRefCount;
+    eastl::string8 mName;
+    ~LogReporterDtor();
 };
-}
-}
-namespace EA {
-namespace Trace {
-class ILogFilter_s0092_45b0 : public IObj { public:
-    virtual void v4();
-    virtual void v5();
-    virtual void SetName(const char*);   // +0x18
-    virtual const char* GetName();       // +0x1c
-    virtual ILogFilter_s0092_45b0* Clone();         // +0x20
-};
-}
-}
-namespace EA {
-namespace Trace {
-class ILogFormatter_s0092_45b0 : public IObj { public:
-    virtual void v4();
-    virtual void SetName(const char*);   // +0x14
-    virtual void v6();
-    virtual ILogFormatter_s0092_45b0* Clone();      // +0x1c
-};
-}
-}
-namespace EA {
-namespace Trace {
-class ILogReporter_s0092_45b0 : public IObj { public:
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual const char* GetName();             // +0x1c
-virtual void v8();
-virtual void v9();
-virtual void v10();
-    virtual void SetFilter(ILogFilter_s0092_45b0*);       // +0x2c
-    virtual ILogFilter_s0092_45b0* GetFilter();           // +0x30
-    virtual void SetFormatter(ILogFormatter_s0092_45b0*); // +0x34
-    virtual ILogFormatter_s0092_45b0* GetFormatter();     // +0x38
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct LogRecordInfo { int pad0[3]; int level; const char* group; const char* file; int line; const char* func; };
-}
-}
-namespace EA {
-namespace Trace {
-struct ILogRecord {
-virtual void v0();
-virtual void v1();
-    virtual const char* GetGroup();   // +0x08
-    virtual const char* GetText();    // +0x0c
-    int pad4, pad8;
-    LogRecordInfo* mpInfo;            // +0x0c (object field)
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct FString {
-    char* mpBegin; char* mpEnd; char* mpCapacity;
-    void push_back(char c);                              // 0x00924c60
-    void append(const char* b, const char* e);           // 0x00942e50 / 0x009199c0
-    void reserve(unsigned n);                            // 0x00887090
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-};
-}
-}
-namespace EA {
-namespace Trace {
-void __cdecl FormatInto(FString* s, const char* fmt, ...);  // 0x00923dc0
-}
-}
-namespace EA {
-namespace Trace {
-inline unsigned CharStrlen(const char* p) { const char* q = p; const char* b = p + 1; while (*q++) {} return (unsigned)(q - b); }
-}
-}
-namespace EA {
-namespace Trace {
-#define cstrend(p) ((p) + CharStrlen(p))
-}
-}
-namespace EA {
-namespace Trace {
-struct Stopwatch {
-    int pad[6];
-    unsigned __int64 GetElapsedTime();   // 0x0093a5e0
-    void Restart();                      // 0x00571e80
-};
-}
-}
-namespace EA {
-namespace Trace {
-class LogFormatterFancy_s0092_45b0 : public ILogFormatter_s0092_45b0 { public:
+
+struct LogFormatterSimple_s0092_34f0 : public InlineUnknownBase {
+    virtual void f2() {}
+    virtual void f3() {}
+    virtual void f4() {}
+    virtual void f5() {}
+    virtual void f6() {}
     int mnRefCount;
-    char mName[0x21c - 8];
-    unsigned short mnFlags;              // +0x21c
-    char pad21e[2];
-    int mnFileInfoLevel;                 // +0x220
-    int pad224;
-    Stopwatch mTimer;                    // +0x228
-    FString mLine;                       // +0x240
-    LogFormatterFancy_s0092_45b0(const char* name); // 0x009244d0
-    ILogFormatter_s0092_45b0* Clone();  // 0x009245b0 (EA::Trace::LogFormatterFancy::Clone)
-    const char* FormatRecord(ILogRecord* r);  // 0x00924d90 (EA::Trace::LogFormatterFancy::FormatRecord)
+    FixedString2048 mName;
+    FixedString2048 mLine;
+    LogFormatterSimple_s0092_34f0(const char* name);
 };
-}
-}
-namespace EA {
-namespace Trace {
-class LogFormatterSimple_s0092_45b0 : public ILogFormatter_s0092_45b0 { public:
-    char pad[0x81c - 4];
-    FString mLine;                       // +0x81c
-    LogFormatterSimple_s0092_45b0(const char* name); // 0x009243d0
-    const char* FormatRecord(ILogRecord* r);  // 0x00924d10 (EA::Trace::LogFormatterSimple::FormatRecord)
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct RBNodeBase_s0092_45b0 { RBNodeBase_s0092_45b0* mpNodeRight; RBNodeBase_s0092_45b0* mpNodeLeft; RBNodeBase_s0092_45b0* mpNodeParent; int mColor; };
-}
-}
-namespace EA {
-namespace Trace {
-struct RBNode_s0092_45b0 : RBNodeBase_s0092_45b0 { const char* key; int value; };
-}
-}
-namespace EA {
-namespace Trace {
-struct RBIter { RBNode_s0092_45b0* mpNode; };
-}
-}
-namespace EA {
-namespace Trace {
-struct InsertTag { bool b; };            // EASTL bool tag, passed by value (one byte + padding)
-}
-}
-namespace EA {
-namespace Trace {
-struct GroupLevelMap {                   // eastl::map<const char*, int, KeyLess, EASTLCoreAllocator>
-    void find(RBIter* out, const char** key);                 // 0x00923ac0
-    void DoInsertValue(void* out, void* val, InsertTag tag);  // 0x00924060
-};
-}
-}
-namespace EA {
-namespace Trace {
-RBNodeBase_s0092_45b0* __cdecl RBTreeIncrement(RBNodeBase_s0092_45b0* n);                   // 0x00921580
-}
-}
-namespace EA {
-namespace Trace {
-struct ICoreAllocator { static ICoreAllocator* GetDefaultAllocator(); };  // 0x00925cb0
-}
-}
-namespace EA {
-namespace Trace {
-class LogFilterGroupLevels_s0092_45b0 : public ILogFilter_s0092_45b0 { public:
-    int mnRefCount;                      // +0x04
-    char* mNameBegin;                    // +0x08
-    char* mNameEnd;                      // +0x0c
-    char* mNameCap;                      // +0x10
-    int pad14;
-    int mGlobalLevel;                    // +0x18
-    int mapBase;                         // +0x1c: GroupLevelMap object
-    RBNodeBase_s0092_45b0 mAnchor;                  // +0x20
-    int mnSize;                          // +0x30
-    ICoreAllocator* mAllocator;          // +0x34
-    int mnFlags;                         // +0x38
-    LogFilterGroupLevels_s0092_45b0(const char* name);   // 0x00923f30
-    __declspec(noinline) void AddGroupLevel(const char* group, int level);  // 0x00924600 (EA::Trace::LogFilterGroupLevels::AddGroupLevel)
-    void RemoveGroupLevel(const char* group);                 // 0x00923bc0
-    ILogFilter_s0092_45b0* Clone();  // 0x009246c0 (EA::Trace::LogFilterGroupLevels::Clone)
-};
-}
-}
-namespace EA {
-namespace Trace {
-extern char g_empty_01667bac[];
-}
-}
-namespace EA {
-namespace Trace {
-extern char g_vtbl_LogFilterGroupLevels[];  // 0x0143dd9c
-}
-}
-namespace EA {
-namespace Trace {
-template<class T> struct AutoRef { T* p; ~AutoRef() { if (p) p->Release(); } };
-}
-}
-namespace EA {
-namespace Trace {
-struct ILogReporterVec {
-    ILogReporter_s0092_45b0** mpBegin; ILogReporter_s0092_45b0** mpEnd; ILogReporter_s0092_45b0** mpCapacity;
-    void erase(ILogReporter_s0092_45b0** first, ILogReporter_s0092_45b0** last);   // 0x00e25bd0
-    void DoInsertValue(ILogReporter_s0092_45b0** pos, ILogReporter_s0092_45b0** v); // 0x00a0a360
-    ~ILogReporterVec();                                       // 0x00ae6970
-};
-}
-}
-namespace EA {
-namespace Trace {
-class IServer_s0092_45b0 { public:
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-    virtual void ApplyReporters();                              // +0x18
-    virtual bool AddLogReporter(ILogReporter_s0092_45b0* r);               // +0x1c
-    virtual void RemoveReporter(ILogReporter_s0092_45b0* r);               // +0x20
-virtual void v9();
-virtual void v10();
-    virtual bool FindReporter(const char* name, ILogReporter_s0092_45b0** out);  // +0x2c
-    ~IServer_s0092_45b0() {}
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct ITracerBase { virtual void t0(); ~ITracerBase() {} };
-}
-}
-namespace EA {
-namespace Trace {
-class Server_s0092_45b0 : public IServer_s0092_45b0, public ITracerBase { public:
-    int pad8;
-    char* mpHeapBuffer;                   // +0x0c
-    int pad10, pad14;
-    ILogReporterVec mLogReporters;        // +0x18
-    int pad24, pad28;
-    AutoRef<ILogFilter_s0092_45b0> mpFilter;         // +0x2c
-    AutoRef<ILogFormatter_s0092_45b0> mpFormatter;   // +0x30
-    int pad34;
-    EA::Thread::Mutex_s0092_45b0 mMutex;             // +0x38
-    void Init();  // 0x00924790 (EA::Trace::Server::Init)
-    virtual bool AddLogReporter(ILogReporter_s0092_45b0* r);  // 0x009248f0 (EA::Trace::Server::AddLogReporter)
-    bool SetOutputLevel(const char* name, const char* group, int level);
-    ~Server_s0092_45b0();
-    void RemoveAllLogReporters();  // 0x00924a50 (EA::Trace::Server::RemoveAllLogReporters)
-};
-}
-}
-namespace EA {
-namespace Trace {
-class LogReporter_s0092_45b0 { public: LogReporter_s0092_45b0(const char* name); };      // 0x00924170
-}
-}
-namespace EA {
-namespace Trace {
-extern char g_vtbl_ReporterDebugger[], g_vtbl_ReporterDialog[], g_vtbl_Server_b[], g_vtbl_base[];
-}
-}
-// ---- items of slice s009245b0 end
 
-// ---- items of slice s006775f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct CamObj0;
-struct Vector2 {
-    float x, y;
-    Vector2() {}
-    Vector2(float px, float py) { x = px; y = py; }
-    Vector2(const Vector2& o) { x = o.x; y = o.y; }
+struct LogFormatterSimpleDtor : public InlineUnknownBase {
+    virtual void f2() {}
+    virtual void f3() {}
+    virtual void f4() {}
+    virtual void f5() {}
+    virtual void f6() {}
+    int mnRefCount;
+    FixedString2048 mName;
+    FixedString2048 mLine;
+    ~LogFormatterSimpleDtor();
+    const char* FormatRecord(const LogRecord& r);
 };
-struct RefObj {
-    virtual void AddRef();                      // +0x00
-    virtual void Release();                     // +0x04
-    virtual void v02();
-    virtual int GetSub(int key);                // +0x0c = slot 3
-    virtual CamObj0* GetCam();                  // +0x10 = slot 4
-virtual void v05();
-virtual void v06();
-    virtual int  GetType();                     // +0x1c = slot 7
-virtual void v08();
-virtual void v09();
-virtual void v0A();
-virtual void v0B();
-virtual void v0C();
-virtual void v0D();
-    virtual void* GetRect2();                   // +0x38 = slot 14
-virtual void v0F();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-    virtual int  GetSelf();                     // +0x4c = slot 19
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v1B();
-virtual void v1C();
-virtual void v1D();
-virtual void v1E();
-    virtual void SetView(float x, float y);     // +0x70 = slot 28
-virtual void v1F();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-    virtual void SetSel(void*);                 // +0x8c = slot 35
-    virtual void Refresh();                     // +0x90 = slot 36
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v2A();
-virtual void v2B();
-virtual void v2C();
-    virtual RefObj* GetData(int key);           // +0xb4 = slot 45
-    virtual void SetData(int key, void* val);   // +0xb8 = slot 46
-virtual void v2F();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-virtual void v39();
-virtual void v3A();
-virtual void v3B();
-virtual void v3C();
-virtual void v3D();
-virtual void v3E();
-virtual void v3F();
-virtual void v40();
-    virtual void HandleSelect(void*);           // +0x104 = slot 65
-};
-struct CamObj0 {
-virtual void c00();
-virtual void c01();
-virtual void c02();
-virtual void c03();
-virtual void c04();
-virtual void c05();
-virtual void c06();
-virtual void c07();
-virtual void c08();
-virtual void c09();
-virtual void c0A();
-virtual void c0B();
-virtual void c0C();
-virtual void c0D();
-virtual void c0E();
-virtual void c0F();
-virtual void c10();
-virtual void c11();
-virtual void c12();
-virtual void c13();
-virtual void c14();
-virtual void c15();
-virtual void c16();
-virtual void c17();
-virtual void c18();
-virtual void c19();
-virtual void c1A();
-virtual void c1B();
-virtual void c1C();
-virtual void c1D();
-virtual void c1E();
-virtual void c1F();
-virtual void c20();
-virtual void c21();
-virtual void c22();
-virtual void c23();
-virtual void c24();
-virtual void c25();
-virtual void c26();
-virtual void c27();
-virtual void c28();
-virtual void c29();
-virtual void c2A();
-virtual void c2B();
-virtual void c2C();
-virtual void c2D();
-virtual void c2E();
-virtual void c2F();
-    virtual void c30();
-    virtual void ShowVec(Vector2 v, Vector2* out);   // +0xc4 = slot 49
-virtual void c50();
-virtual void c51();
-virtual void c52();
-virtual void c53();
-virtual void c54();
-virtual void c55();
-virtual void c56();
-virtual void c57();
-    virtual void SetThing(void*);               // +0xe8 = slot 58
-};
-struct AutoRef_s0067_75f0 { RefObj* mpObj; };
-struct CopyImpl {
-    static AutoRef_s0067_75f0* do_copy(const AutoRef_s0067_75f0* first, const AutoRef_s0067_75f0* last, AutoRef_s0067_75f0* dest);
-};
-// ---- items of slice s006775f0 end
 
-// ---- items of slice s00697c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" double __cdecl sqrt(double);
-extern "C" double __cdecl fabs(double);
-#pragma intrinsic(sqrt, fabs)
-namespace eastl {
-void FreeWStringBuffer(void* p) throw();   // operator delete(void*)
-}
-namespace eastl {
-struct WStringAllocator {
-  void deallocate(void* p, unsigned n) { FreeWStringBuffer(p); }
+struct StopwatchLayout {
+    unsigned __int64 mnStartTime;
+    unsigned __int64 mnTotalElapsedTime;
+    int mnUnits;
+    float mfStopwatchCyclesToUnitsCoefficient;
+    void Construct(int units, bool start);  // 0x93a560
 };
-}
-namespace eastl {
-extern wchar_t gEmptyWString[1];
-}
-namespace eastl {
-struct WString {
-  wchar_t* mpBegin;
-  wchar_t* mpEnd;
-  wchar_t* mpCapacity;
-  WStringAllocator mAllocator;
 
-  WString() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
-  void DoFree(wchar_t* p, unsigned n) { if (p) mAllocator.deallocate(p, n); }
-  ~WString() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin)); }
-
-  WString& assign(const wchar_t* pBegin, const wchar_t* pEnd);  // 0x423650
+struct LogFormatterFancy_s0092_34f0 : public InlineUnknownBase {
+    virtual void f2() {}
+    virtual void f3() {}
+    virtual void f4() {}
+    virtual void f5() {}
+    virtual void f6() {}
+    int mnRefCount;
+    FixedString512 mName;
+    unsigned short mnFlags;
+    int mnFileInfoLevel;
+    int mTimerPad;
+    char mTimer[0x18];
+    FixedString2048 mLine;
+    LogFormatterFancy_s0092_34f0(const char* name);
 };
-}
-namespace eastl {
-inline size_t WStrlen(const wchar_t* p) {
-  const wchar_t* q = p;
-  while (*q) ++q;
-  return (size_t)(q - p);
-}
-}
-namespace EA {
-namespace Trace {
-void ServerRefreshAsserts(void* self);  // 0x697bb0
-}
-}
-namespace EA {
-namespace Trace {
-class Server_s0069_7c40 {
+
+struct LogFormatterFancyDtor : public InlineUnknownBase {
+    virtual void f2() {}
+    virtual void f3() {}
+    virtual void f4() {}
+    virtual void f5() {}
+    virtual void f6() {}
+    int mnRefCount;
+    FixedString512 mName;
+    unsigned short mnFlags;
+    int mnFileInfoLevel;
+    int mTimerPad;
+    char mTimer[0x18];
+    FixedString2048 mLine;
+    ~LogFormatterFancyDtor();
+};
+
+struct LogFilterGroupLevelsDtor : public InlineUnknownBase {
+    virtual void f2() {}
+    virtual void f3() {}
+    virtual int  IsFiltered(void* rec) { (void)rec; return 0; }
+    int mnRefCount;
+    eastl::string8 mName;
+    int mGlobalLevel;
+    RBTreeMap mGroupLevelMap;
+    bool RemoveGroupLevel(const char* name);
+    ~LogFilterGroupLevelsDtor();
+};
+
+struct ServerCtor : public InlineUnknownBase, public ITracer {
+    bool mbIsReporting;
+    char* mpHeapBuffer;
+    int mnHeapBufferSize;
+    int mLogRecordCounter;
+    struct ReporterVector {
+        void* mpBegin;
+        void* mpEnd;
+        void* mpCapacity;
+        int mAllocatorSlot[2];
+        ReporterVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    } mLogReporters;
+    EA::AutoRefCount<ILogFilter> mDefaultFilter;
+    struct FormatterPtr {
+        ILogFormatter* mpObject;
+        FormatterPtr() : mpObject(0) {}
+    } mDefaultFormatter;
+    struct AtomicCount {
+        int mValue;
+        AtomicCount(int v) { _InterlockedExchange((volatile long*)&mValue, v); }
+    } mnRefCount;
+    EA::Thread::Mutex mMutex;
+    ServerCtor();
+};
+
+struct LogReporterOps : public LogReporter {
+    int  FilterEnabled(const TraceHelper* rec);          // @ 0x923700
+    int  FilterEnabled2(const LogRecord* rec);           // @ 0x923740
+    void ShowAlert(const LogRecord* rec);                // @ 0x923a60
+    int  DebugPrint(const LogRecord* rec);               // @ 0x923aa0
+    int  SkipFilter1(const TraceHelper* rec);            // @ 0x924270
+    int  SkipFilter2(const LogRecord* rec);              // @ 0x9242b0
+    int  SkipFilter3(const TraceHelper* rec);            // @ 0x924350
+    int  SkipFilter4(const LogRecord* rec);              // @ 0x924390
+};
+
+class LogServerState {
  public:
-  char pad0[0x68];
-  eastl::WString mName0;  // +0x68
-  eastl::WString mName1;  // +0x78
-  eastl::WString mName2;  // +0x88
+    virtual void* v00();
+    virtual void* v04();
+    virtual void* v08();
+    virtual void* v0c();
+    virtual void* v10();
+    virtual void* v14();
+    virtual void* v18();
+    char mState[0x90];
+    bool mEnabled;                                           // +0x94
+    bool IsFiltered(unsigned int category);                  // 0x923930
+    int  ShouldLog(unsigned int category);                   // 0x697b80
+};
 
-  __declspec(noinline) void RefreshAsserts();
-  void SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c);
+class TempTraceHelperMap {
+ public:
+    char mData[0x58];
+    TempTraceHelperMap* Init();   // 0x009259d0
+    void Destroy();               // 0x009257a0
 };
-}
-}
-namespace EA {
-namespace Trace {
-__declspec(noinline) void Server_s0069_7c40::RefreshAsserts() { ServerRefreshAsserts(this); }
-}
-}
-namespace EA {
-namespace Trace {
+
 struct ILogManager;
-}
-}
-namespace EA {
-namespace Trace {
-class IServer_s0069_7c40 { public:
-  virtual int AddRef();          // +0x00
-  virtual int Release();         // +0x04
-  virtual void s2();
-  virtual void s3();
-  virtual ILogManager* s4();     // +0x10
-  virtual void s5();             // +0x14
-  virtual void s6();
-  virtual void s7();
+class ServerBase : public IServer, public ITracer {
+ public:
+    char mBaseData[0x60];
+    ServerBase();
+    ~ServerBase();
 };
-}
-}
-namespace EA {
-namespace Trace {
-class ITracer_s0069_7c40 { public:
-  virtual int AddRef();
-  virtual int Release();
-  virtual void t2();
-  virtual void t3();
-  virtual void t4();
-};
-}
-}
-namespace EA {
-namespace Trace {
-struct ServerBase : IServer_s0069_7c40, ITracer_s0069_7c40 {
-  char pad[0x60];
-  ServerBase();
-  ~ServerBase();
-};
-}
-}
-namespace EA {
-namespace Trace {
-class TempTraceHelperMap { public:
-  char pad[0x58];
-  TempTraceHelperMap* Init();   // 0x009259d0
-  void Destroy();               // 0x009257a0
-};
-}
-}
-namespace EA {
-namespace Trace {
+
 class LogManager : public ServerBase {
  public:
-  LogManager();
-  ~LogManager();
-  eastl::WString mName0;          // +0x68
-  eastl::WString mName1;          // +0x78
-  eastl::WString mName2;          // +0x88
-  bool mbField98;                 // +0x98
-  char mPad99[7];
-  TempTraceHelperMap mHelperMap;  // +0xa0
+    LogManager();
+    ~LogManager();
+    void RefreshAsserts();  // 0x697bb0
+    void SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c);
+    eastl::WString mName0;          // +0x68
+    eastl::WString mName1;          // +0x78
+    eastl::WString mName2;          // +0x88
+    bool mbField98;                 // +0x98
+    char mPad99[7];
+    TempTraceHelperMap mHelperMap;  // +0xa0
 };
-}
-}
-// ---- items of slice s00697c40 end
+
+}  // namespace Trace
+}  // namespace EA
+
+struct CopyImpl {
+    static EA::AutoRefCount<IUnknown32>* do_copy(
+        const EA::AutoRefCount<IUnknown32>* first,
+        const EA::AutoRefCount<IUnknown32>* last,
+        EA::AutoRefCount<IUnknown32>* dest);
+};
 
 // @ 0x006782c0
-AutoRef_s0067_75f0* CopyImpl::do_copy(const AutoRef_s0067_75f0* first, const AutoRef_s0067_75f0* last, AutoRef_s0067_75f0* dest)
+EA::AutoRefCount<IUnknown32>* CopyImpl::do_copy(
+    const EA::AutoRefCount<IUnknown32>* first,
+    const EA::AutoRefCount<IUnknown32>* last,
+    EA::AutoRefCount<IUnknown32>* dest)
 {
     if (first != last)
     {
         do
         {
-            RefObj* src = first->mpObj;
-            RefObj* old = dest->mpObj;
+            IUnknown32* src = first->mpObject;
+            IUnknown32* old = dest->mpObject;
             if (src != old)
             {
                 if (src)
                     src->AddRef();
-                dest->mpObj = src;
+                dest->mpObject = src;
                 if (old)
                     old->Release();
             }
@@ -1039,17 +417,17 @@ AutoRef_s0067_75f0* CopyImpl::do_copy(const AutoRef_s0067_75f0* first, const Aut
             ++dest;
         } while (first != last);
     }
-    return (AutoRef_s0067_75f0*)dest;
+    return dest;
 }
 
 // @ 0x00697b80
 namespace EA { namespace Trace {
-int Server_s0069_6c80::ShouldLog(unsigned int category)
+int LogServerState::ShouldLog(unsigned int category)
 {
-  if (mEnabled) {
-    if (!IsFiltered(category)) return 0;
-  }
-  return 1;
+    if (mEnabled) {
+        if (!IsFiltered(category)) return 0;
+    }
+    return 1;
 }
 }}  // namespace EA::Trace
 
@@ -1057,32 +435,34 @@ int Server_s0069_6c80::ShouldLog(unsigned int category)
 namespace EA { namespace Trace {
 LogManager::LogManager()
 {
-  mbField98 = true;
-  mHelperMap.Init();
+    mbField98 = true;
+    mHelperMap.Init();
 }
 }}  // namespace EA::Trace
 
 // @ 0x00697ee0
 namespace EA { namespace Trace {
 LogManager::~LogManager()
-{ mHelperMap.Destroy(); }
+{
+    mHelperMap.Destroy();
+}
 }}  // namespace EA::Trace
 
 // @ 0x00698030
 namespace EA { namespace Trace {
-void Server_s0069_7c40::SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c)
+void LogManager::SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c)
 {
-  mName0.assign(a, a + eastl::WStrlen(a));
-  mName1.assign(b, b + eastl::WStrlen(b));
-  mName2.assign(c, c + eastl::WStrlen(c));
-  RefreshAsserts();
+    mName0.assign(a, a + eastl::WStrlen(a));
+    mName1.assign(b, b + eastl::WStrlen(b));
+    mName2.assign(c, c + eastl::WStrlen(c));
+    RefreshAsserts();
 }
 }}  // namespace EA::Trace
 
 // @ 0x009233e0
-void C233e0::Set(unsigned short x)
+void EA::Trace::LogFormatterFancy::SetFlags(unsigned short flags)
 {
-    v = x;
+    mnFlags = flags;
 }
 
 // @ 0x009233f0
@@ -1093,89 +473,85 @@ bool EA::Trace::LogFilterGroupLevels::IsFiltered(const EA::Trace::LogRecord& rec
 }
 
 // @ 0x00923440
-int __fastcall FUN_00923440(void* self)
+int EA::Trace::LogFilterGroupLevels::Release()
 {
-    int n = *(int*)((char*)self + 4);
+    int n = mnRefCount;
     if (n > 1) {
-        *(int*)((char*)self + 4) = n - 1;
+        mnRefCount = n - 1;
         return n - 1;
     }
-    (*(void(__thiscall**)(void*, int))((char*)*(void**)self + 8))(self, 1);
+    (*(void(__thiscall**)(void*, int))((char*)*(void**)this + 8))(this, 1);
     return 0;
 }
 
 // @ 0x009234a0
-int __fastcall FUN_009234a0(void* self)
+int EA::Trace::LogReporter::Release()
 {
-    int n = *(int*)((char*)self + 0x10);
+    int n = mnRefCount;
     if (n > 1) {
-        *(int*)((char*)self + 0x10) = n - 1;
+        mnRefCount = n - 1;
         return n - 1;
     }
-    (*(void(__thiscall**)(void*, int))((char*)*(void**)self + 8))(self, 1);
+    (*(void(__thiscall**)(void*, int))((char*)*(void**)this + 8))(this, 1);
     return 0;
 }
 
 // @ 0x009234c0
 void* EA::Trace::GetServer()
 {
-    void* p = EA::Trace::GetTracer();
+    EA::Trace::ITracer* p = (EA::Trace::ITracer*)EA::Trace::GetTracer();
     if (p != 0)
-        return (*(void*(__thiscall**)(void*, int))((char*)*(void**)p + 0xc))(p, 0x23ab34a1);
+        return p->AsInterface((EA::COM::InterfaceId)0x23ab34a1);
     return 0;
 }
 
 // @ 0x009234e0
 void EA::Trace::UpdateLogFilters()
 {
-    void* p = EA::Trace::GetTraceHelperTable();
-    (*(void(__thiscall**)(void*))((char*)*(void**)p + 0x14))(p);
+    EA::Trace::ITraceHelperTable* p = (EA::Trace::ITraceHelperTable*)EA::Trace::GetTraceHelperTable();
+    p->UpdateLogFilters();
 }
 
 // @ 0x009234f0
-unsigned EA::Trace::ServerTracer::TraceVaList(void* sender, const char* fmt, void* ap)
+unsigned EA::Trace::ServerTracer::TraceVaList(const EA::Trace::TraceHelper* sender, const char* fmt, void* ap)
 {
     char buf[256];
     if (fmt == 0) {
         return 0;
     }
-    EA::Thread::Mutex_s0092_34f0* m = (EA::Thread::Mutex_s0092_34f0*)((char*)this + 0x34);
-    m->Lock((unsigned*)&g_timeoutP);
+    M()->Lock(g_timeoutP);
     if (mbIsReporting) {
-        m->Unlock();
+        M()->Unlock();
         return 0;
     }
-    unsigned r;
+    unsigned r = 0;
     int n = Vsnprintf8(buf, 0x100, fmt, ap);
     buf[255] = 0;
     if (n >= -1) {
-        if (n >= 0) {
-            if (n < 0x100) {
-                r = TraceString(sender, buf);
-                goto done;
-            }
-            int sz = mnHeapBufferSize;
-            if (sz <= n) {
-                if (sz < n) {
-                    do {
-                        sz = mnHeapBufferSize * 2;
-                        mnHeapBufferSize = sz;
-                    } while (sz < n);
+        if (n >= 0 && n < 0x100) {
+            r = TraceString(sender, buf);
+        } else {
+            if (n >= 0) {
+                int sz = mnHeapBufferSize;
+                if (sz <= n) {
+                    if (sz < n) {
+                        do {
+                            sz = mnHeapBufferSize * 2;
+                            mnHeapBufferSize = sz;
+                        } while (sz < n);
+                    }
+                    EA_operator_delete(mpHeapBuffer);
+                    mpHeapBuffer = (char*)EA_operator_new((unsigned)mnHeapBufferSize, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0);
                 }
-                EA_operator_delete(mpHeapBuffer);
-                mpHeapBuffer = (char*)EA_operator_new((unsigned)mnHeapBufferSize, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0);
             }
-        }
-        n = Vsnprintf8(mpHeapBuffer, (size_t)mnHeapBufferSize, fmt, ap);
-        mpHeapBuffer[mnHeapBufferSize - 1] = 0;
-        if (n >= -1) {
-            r = TraceString(sender, mpHeapBuffer);
-            goto done;
+            n = Vsnprintf8(mpHeapBuffer, (size_t)mnHeapBufferSize, fmt, ap);
+            mpHeapBuffer[mnHeapBufferSize - 1] = 0;
+            if (n >= -1) {
+                r = TraceString(sender, mpHeapBuffer);
+            }
         }
     }
-    r = 0;
-done:
-    m->Unlock();
+    M()->Unlock();
     return r;
 }
 
@@ -1199,7 +575,7 @@ void * EA::Trace::Server::AsInterface(EA::COM::InterfaceId id)
     if (id != 0x6c7ca8e4)
         return (id == (int)0xee3f516e) ? self : 0;
     if (self)
-        return (Server*)((char*)self + 4);
+        return static_cast<EA::Trace::ITracer*>(self);
     return 0;
 }
 
@@ -1217,12 +593,12 @@ int EA::Trace::Server::Release()
 }
 
 // @ 0x00923700
-int EA::Trace::LogReporter_s0092_34f0::FilterEnabled(void* rec)
+int EA::Trace::LogReporterOps::FilterEnabled(const EA::Trace::TraceHelper* rec)
 {
     if (mIsEnabled) {
-        void* filter = mFilter.mpObject;
+        EA::Trace::ILogFilter* filter = mFilter.mpObject;
         if (filter != 0 && mFormatter.mpObject != 0) {
-            if (!((bool(__thiscall*)(void*, void*))(*(void***)filter)[5])(filter, rec))
+            if (!filter->IsFiltered(*rec))
                 return 0;
         }
     }
@@ -1230,12 +606,12 @@ int EA::Trace::LogReporter_s0092_34f0::FilterEnabled(void* rec)
 }
 
 // @ 0x00923740
-int EA::Trace::LogReporter_s0092_34f0::FilterEnabled2(void* rec)
+int EA::Trace::LogReporterOps::FilterEnabled2(const EA::Trace::LogRecord* rec)
 {
     if (mIsEnabled) {
-        void* filter = mFilter.mpObject;
+        EA::Trace::ILogFilter* filter = mFilter.mpObject;
         if (filter != 0 && mFormatter.mpObject != 0) {
-            if (!((bool(__thiscall*)(void*, void*))(*(void***)filter)[4])(filter, rec))
+            if (!filter->IsFiltered(*rec))
                 return 0;
         }
     }
@@ -1243,39 +619,39 @@ int EA::Trace::LogReporter_s0092_34f0::FilterEnabled2(void* rec)
 }
 
 // @ 0x009237c0
-bool EA::Trace::Server_s0092_34f0::GetLogReporter(char* name, int* out)
+bool EA::Trace::Server::GetLogReporter(char const * name, EA::Trace::ILogReporter ** out) const
 {
-    mMutex.Lock((unsigned*)&g_timeoutP);
+    const_cast<EA::Thread::Mutex&>(mMutex).Lock(g_timeoutP);
     *out = 0;
-    EA::Trace::ILogReporter_s0092_34f0** it = (EA::Trace::ILogReporter_s0092_34f0**)mReporters.mpBegin;
-    EA::Trace::ILogReporter_s0092_34f0** end = (EA::Trace::ILogReporter_s0092_34f0**)mReporters.mpEnd;
-    char* pName = name;
+    EA::AutoRefCount<EA::Trace::ILogReporter>* it = mLogReporters.mpBegin;
+    EA::AutoRefCount<EA::Trace::ILogReporter>* end = mLogReporters.mpEnd;
+    const char* pName = name;
     for (; it != end; ++it) {
-        EA::Trace::ILogReporter_s0092_34f0* p = *it;
+        EA::Trace::ILogReporter* p = it->mpObject;
         if (_stricmp(p->GetName(), pName) == 0) {
-            ((void(__thiscall*)(void*))(*(void***)p)[0])(p);
-            *out = (int)p;
+            p->AddRef();
+            *out = p;
             break;
         }
     }
     bool r = *out != 0;
-    mMutex.Unlock();
+    const_cast<EA::Thread::Mutex&>(mMutex).Unlock();
     return r;
 }
 
 // @ 0x00923840
-unsigned EA::Trace::Server_s0092_34f0::EnumerateLogReporters(void** out, unsigned max)
+unsigned int EA::Trace::Server::EnumerateLogReporters(EA::Trace::ILogReporter **const out, unsigned int max)
 {
-    mMutex.Lock((unsigned*)&g_timeoutP);
+    mMutex.Lock(g_timeoutP);
     unsigned n = 0;
     if (out != 0) {
-        void** it = (void**)mReporters.mpBegin;
-        void** end = (void**)mReporters.mpEnd;
+        EA::AutoRefCount<EA::Trace::ILogReporter>* it = mLogReporters.mpBegin;
+        EA::AutoRefCount<EA::Trace::ILogReporter>* end = mLogReporters.mpEnd;
         while (it != end) {
             if (n >= max)
                 break;
-            EA::Trace::ILogReporter_s0092_34f0* p = (EA::Trace::ILogReporter_s0092_34f0*)*it;
-            ((void(__thiscall*)(void*))(*(void***)p)[0])(p);
+            EA::Trace::ILogReporter* p = it->mpObject;
+            p->AddRef();
             out[n] = p;
             ++it;
             ++n;
@@ -1286,13 +662,13 @@ unsigned EA::Trace::Server_s0092_34f0::EnumerateLogReporters(void** out, unsigne
 }
 
 // @ 0x00923930
-bool EA::Trace::ServerTracer::IsFiltered(void* rec)
+bool EA::Trace::ServerTracer::IsFiltered(const EA::Trace::TraceHelper* rec)
 {
-    M()->Lock((unsigned*)&g_timeoutP);
-    EA::Trace::IReporterView** it = mpReportersBegin;
-    EA::Trace::IReporterView** end = mpReportersEnd;
+    M()->Lock(g_timeoutP);
+    EA::Trace::ILogReporter** it = mpReportersBegin;
+    EA::Trace::ILogReporter** end = mpReportersEnd;
     while (it != end) {
-        if (!(*it)->IsFiltered(rec)) {
+        if (!(*it)->IsFiltered(*rec)) {
             M()->Unlock();
             return false;
         }
@@ -1303,51 +679,50 @@ bool EA::Trace::ServerTracer::IsFiltered(void* rec)
 }
 
 // @ 0x00923990
-unsigned EA::Trace::ServerTracer::Trace(void* sender, const char* msg)
+unsigned EA::Trace::ServerTracer::Trace(const EA::Trace::TraceHelper* sender, const char* msg)
 {
     unsigned flags = 0;
     if (msg != 0) {
-        EA::Thread::Mutex_s0092_34f0* m = (EA::Thread::Mutex_s0092_34f0*)((char*)this + 0x34);
-        m->Lock((unsigned*)&g_timeoutP);
+        M()->Lock(g_timeoutP);
         if (!mbIsReporting) {
-            EA::Trace::TraceRecord rec;
+            EA::Trace::LogRecord rec;
             int nPrev = mLogRecordCounter;
             mLogRecordCounter = nPrev + 1;
-            rec.mnCounter = nPrev;
+            rec.mRecordNumber = nPrev;
             mbIsReporting = true;
-            rec.mpSender = sender;
-            rec.mnZero = 0;
-            rec.mpMessage = msg;
-            rec.mpLevelName = ((EA::Trace::Server_s0092_34f0*)((char*)this - 4))->GetLevelName(*(int*)((char*)sender + 0xc));
-            EA::Trace::IReporterView** p = mpReportersBegin;
-            EA::Trace::IReporterView** end = mpReportersEnd;
+            rec.mTraceHelper = const_cast<EA::Trace::TraceHelper*>(sender);
+            rec.mnRefCount = 0;
+            rec.mMessageTextAlias = const_cast<char*>(msg);
+            rec.mLevelNameAlias = const_cast<char*>(((EA::Trace::Server*)((char*)this - 4))->GetLevelName(sender->mLevel));
+            EA::Trace::ILogReporter** p = mpReportersBegin;
+            EA::Trace::ILogReporter** end = mpReportersEnd;
             for (; p != end; ++p) {
-                EA::Trace::IReporterView* rep = *p;
-                if (!rep->Skips(&rec)) {
-                    flags |= rep->Report(&rec);
+                EA::Trace::ILogReporter* rep = *p;
+                if (!rep->IsFiltered(rec)) {
+                    flags |= rep->Report(rec);
                 }
             }
             mbIsReporting = false;
         }
-        m->Unlock();
+        M()->Unlock();
     }
     return flags;
 }
 
 // @ 0x00923a60
-void EA::Trace::LogReporter_s0092_34f0::ShowAlert(void* rec)
+void EA::Trace::LogReporterOps::ShowAlert(const EA::Trace::LogRecord* rec)
 {
-    void* fmt = ((void*(__thiscall*)(void*, void*))(*(void***)mFormatter.mpObject)[4])(mFormatter.mpObject, rec);
-    const char* name = ((const char*(__thiscall*)(void*))(*(void***)rec)[2])(rec);
+    const char* fmt = mFormatter->FormatRecord(*rec);
+    const char* name = rec->GetLevelName();
     if (name == 0)
         name = "Alert";
     EA_DisplayTraceDialog(name, fmt);
 }
 
 // @ 0x00923aa0
-int EA::Trace::LogReporter_s0092_34f0::DebugPrint(void* rec)
+int EA::Trace::LogReporterOps::DebugPrint(const EA::Trace::LogRecord* rec)
 {
-    const char* s = ((const char*(__thiscall*)(void*, void*))(*(void***)mFormatter.mpObject)[4])(mFormatter.mpObject, rec);
+    const char* s = mFormatter->FormatRecord(*rec);
     OutputDebugStringA(s);
     return 0;
 }
@@ -1357,13 +732,13 @@ EA::Trace::RBNode** EA::Trace::RBTreeMap::find(EA::Trace::RBNode** out, const ch
 {
     EA::Trace::RBNode* end = (EA::Trace::RBNode*)&mAnchor;
     EA::Trace::RBNode* candidate = end;
-    EA::Trace::RBNode* node = (EA::Trace::RBNode*)mAnchor.mpParent;
+    EA::Trace::RBNode* node = (EA::Trace::RBNode*)mAnchor.mpNodeParent;
     while (node) {
         if (!(_stricmp(node->mpKey, *key) < 0)) {
             candidate = node;
-            node = node->mpRight;
-        } else {
             node = node->mpLeft;
+        } else {
+            node = node->mpRight;
         }
     }
     if (candidate != end && !(_stricmp(*key, candidate->mpKey) < 0)) {
@@ -1378,9 +753,9 @@ EA::Trace::RBNode** EA::Trace::RBTreeMap::find(EA::Trace::RBNode** out, const ch
 __declspec(noinline) void EA::Trace::RBTreeMap::DoNukeSubtree(EA::Trace::RBNode* node)
 {
     while (node) {
-        DoNukeSubtree(node->mpLeft);
-        EA::Trace::RBNode* next = node->mpRight;
-        ((void(__thiscall*)(void*, EA::Trace::RBNode*, int))(*(void***)mpAllocator)[3])(mpAllocator, node, 0x18);
+        DoNukeSubtree(node->mpRight);
+        EA::Trace::RBNode* next = node->mpLeft;
+        mpAllocator->Free(node, 0x18);
         node = next;
     }
 }
@@ -1391,93 +766,95 @@ EA::Trace::RBNode** EA::Trace::RBTreeMap::erase(EA::Trace::RBNode** outNext, EA:
     mnSize--;
     EA::Trace::RBNode* next = (EA::Trace::RBNode*)eastl_RBTreeIncrement(pos);
     eastl_RBTreeErase(pos, &mAnchor);
-    ((void(__thiscall*)(void*, EA::Trace::RBNode*, int))(*(void***)mpAllocator)[3])(mpAllocator, pos, 0x18);
+    mpAllocator->Free(pos, 0x18);
     *outNext = next;
     return outNext;
 }
 
 // @ 0x00923bc0
-bool EA::Trace::LogFilterGroupLevels_s0092_34f0::RemoveGroupLevel(const char* name)
+bool EA::Trace::LogFilterGroupLevels::RemoveGroupLevel(char const * name)
 {
+    EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
     if (name == 0 || *name == 0) {
-        EA::Trace::RBNodeBase* end = &mGroupLevelMap.mAnchor;
-        for (EA::Trace::RBNode* n = (EA::Trace::RBNode*)end->mpRight; n != (EA::Trace::RBNode*)end; n = (EA::Trace::RBNode*)eastl_RBTreeIncrement(n))
+        eastl::rbtree_node_base* end = &tree->mAnchor;
+        for (EA::Trace::RBNode* n = (EA::Trace::RBNode*)end->mpNodeLeft; n != (EA::Trace::RBNode*)end; n = (EA::Trace::RBNode*)eastl_RBTreeIncrement(n))
             EA_operator_delete((void*)n->mpKey);
-        EA::Trace::RBNodeBase* root = (EA::Trace::RBNodeBase*)end->mpParent;
+        eastl::rbtree_node_base* root = end->mpNodeParent;
         while (root) {
-            mGroupLevelMap.DoNukeSubtree((EA::Trace::RBNode*)((EA::Trace::RBNode*)root)->mpLeft);
-            EA::Trace::RBNodeBase* next = root->mpRight;
-            ((void(__thiscall*)(void*, EA::Trace::RBNodeBase*, int))(*(void***)mGroupLevelMap.mpAllocator)[3])(mGroupLevelMap.mpAllocator, root, 0x18);
+            tree->DoNukeSubtree((EA::Trace::RBNode*)((EA::Trace::RBNode*)root)->mpRight);
+            eastl::rbtree_node_base* next = root->mpNodeLeft;
+            tree->mpAllocator->Free(root, 0x18);
             root = next;
         }
-        end->mpLeft = end;
-        end->mpRight = end;
-        end->mpParent = 0;
+        end->mpNodeRight = end;
+        end->mpNodeLeft = end;
+        end->mpNodeParent = 0;
         end->mColor = 0;
-        mGroupLevelMap.mnSize = 0;
+        tree->mnSize = 0;
         return false;
     }
     EA::Trace::RBNode* found;
-    mGroupLevelMap.find(&found, &name);
-    if (found != (EA::Trace::RBNode*)&mGroupLevelMap.mAnchor) {
+    tree->find(&found, &name);
+    if (found != (EA::Trace::RBNode*)&tree->mAnchor) {
         EA_operator_delete((void*)found->mpKey);
         EA::Trace::RBNode* next = found;
-        mGroupLevelMap.erase(&next, found);
+        tree->erase(&next, found);
         return true;
     }
     return false;
 }
 
 // @ 0x00923c90
-bool EA::Trace::LogFilterGroupLevels_s0092_34f0::IsFiltered2(void* rec)
-{    struct Helper {
-        EA::Trace::LogFilterGroupLevels_s0092_34f0* self;
+bool EA::Trace::LogFilterGroupLevels::IsFiltered(EA::Trace::TraceHelper const & rec) const
+{
+    struct Helper {
+        const EA::Trace::LogFilterGroupLevels* self;
         __forceinline int GetGroupLevel(const char* name) const {
             if (name != 0 && *name != 0) {
                 EA::Trace::RBNode* it;
-                EA::Trace::RBNode* found = *self->mGroupLevelMap.find(&it, (const char**)&name);
-                if (found != (EA::Trace::RBNode*)&self->mGroupLevelMap.mAnchor)
+                EA::Trace::RBNode* found = *((EA::Trace::RBTreeMap*)&self->mGroupLevelMap)->find(&it, &name);
+                if (found != (EA::Trace::RBNode*)&((EA::Trace::RBTreeMap*)&self->mGroupLevelMap)->mAnchor)
                     return found->mnValue;
             }
             return self->mGlobalLevel;
         }
     };
     Helper h = { this };
-    const char* name = *(const char**)((char*)rec + 0x10);
-    return *(int*)((char*)rec + 0xc) < h.GetGroupLevel(name);}
+    const char* name = rec.mGroupName;
+    return rec.mLevel < h.GetGroupLevel(name);
+}
 
 // @ 0x00923cf0
-EA::Trace::LogReporter_s0092_34f0::~LogReporter_s0092_34f0()
+EA::Trace::LogReporterDtor::~LogReporterDtor()
 {
     _ReadWriteBarrier();
     if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0)
         EA_operator_delete(mName.mpBegin);
     if (mFormatter.mpObject)
-        ((void(__thiscall*)(void*))(*(void***)mFormatter.mpObject)[1])(mFormatter.mpObject);
+        mFormatter.mpObject->Release();
     if (mFilter.mpObject)
-        ((void(__thiscall*)(void*))(*(void***)mFilter.mpObject)[1])(mFilter.mpObject);
+        mFilter.mpObject->Release();
 }
 
 // @ 0x00923d40
-EA::Trace::Server_s0092_34f0::Server_s0092_34f0()
+EA::Trace::ServerCtor::ServerCtor()
     : mbIsReporting(0),
       mpHeapBuffer((char*)EA_operator_new(0x1000, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0)),
       mnHeapBufferSize(0x1000),
       mLogRecordCounter(0),
-      mReporters(),
-      // +0x28 (mDefaultFilter) is left uninitialised by the original
+      mLogReporters(),
+      mDefaultFilter(),
       mDefaultFormatter(),
-      mUnknown30(0),
       mnRefCount(0),
       mMutex(0, 1)
 {
 }
 
 // @ 0x00923dc0
-void* FUN_00923dc0(void* out, const char* fmt, ...)
+void* AppendSprintf(void* out, const char* fmt, ...)
 {
     char* ap = (char*)&fmt + sizeof(fmt);
-    ((VaString*)out)->FUN_0091a530(fmt, ap);
+    ((EA::Trace::VaString*)out)->AppendVSprintf(fmt, ap);
     return out;
 }
 
@@ -1489,7 +866,7 @@ EA::Trace::RBNode** EA::Trace::RBTreeMap::DoInsertValueImpl(EA::Trace::RBNode** 
         color = 1;
     else
         color = 0;
-    EA::Trace::RBNode* node = (EA::Trace::RBNode*)((void*(__thiscall*)(void*, int, int, int))(*(void***)mpAllocator)[2])(mpAllocator, 0x18, 0, (int)mpAllocator2);
+    EA::Trace::RBNode* node = (EA::Trace::RBNode*)mpAllocator->Alloc(0x18, 0, (unsigned int)mnFlags);
     const char** pKey = &node->mpKey;
     if (pKey) {
         pKey[0] = *(const char**)value;
@@ -1503,7 +880,7 @@ EA::Trace::RBNode** EA::Trace::RBTreeMap::DoInsertValueImpl(EA::Trace::RBNode** 
 }
 
 // @ 0x00923e70
-EA::Trace::LogFormatterSimple_s0092_34f0::~LogFormatterSimple_s0092_34f0()
+EA::Trace::LogFormatterSimpleDtor::~LogFormatterSimpleDtor()
 {
     EA::Trace::FixedString2048* line = &mLine;
     if ((line->mpCapacity - line->mpBegin) > 1 && line->mpBegin != 0 && line->mpBegin != line->mpPool)
@@ -1514,7 +891,7 @@ EA::Trace::LogFormatterSimple_s0092_34f0::~LogFormatterSimple_s0092_34f0()
 }
 
 // @ 0x00923ed0
-EA::Trace::LogFormatterFancy_s0092_34f0::~LogFormatterFancy_s0092_34f0()
+EA::Trace::LogFormatterFancyDtor::~LogFormatterFancyDtor()
 {
     EA::Trace::FixedString2048* line = &mLine;
     if ((line->mpCapacity - line->mpBegin) > 1 && line->mpBegin != 0 && line->mpBegin != line->mpPool)
@@ -1525,63 +902,64 @@ EA::Trace::LogFormatterFancy_s0092_34f0::~LogFormatterFancy_s0092_34f0()
 }
 
 // @ 0x00923f30
-EA::Trace::LogFilterGroupLevels_s0092_34f0::LogFilterGroupLevels_s0092_34f0(void* cfg)
+EA::Trace::LogFilterGroupLevels::LogFilterGroupLevels(char const * cfg)
 {
     mnRefCount = 0;
-    EaString* name = &mName;
+    eastl::basic_string<char>* name = &mName;
     name->mpBegin = 0;
     name->mpEnd = 0;
     name->mpCapacity = 0;
-    ((EaStringInit*)name)->FUN_0057cc10((const char*)cfg);
+    name->assign(cfg);
     mGlobalLevel = 1;
-    void* alloc = EA_GetDefaultAllocator();
-    EA::Trace::RBNodeBase* anchor = &mGroupLevelMap.mAnchor;
+    ICoreAllocator* alloc = ICoreAllocator::GetDefaultAllocator();
+    EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
+    eastl::rbtree_node_base* anchor = &tree->mAnchor;
     // the original zeroes anchor dwords +4..+0xc (color and its padding as one dword) first
     struct Zero3 { int a, b, c; };
     *(Zero3*)((int*)anchor + 1) = Zero3();
-    mGroupLevelMap.mpAllocator = alloc;
-    mGroupLevelMap.mpAllocator2 = 0;
-    mGroupLevelMap.mAnchor.mpParent = 0;
-    mGroupLevelMap.mAnchor.mColor = 0;
-    mGroupLevelMap.mnSize = 0;
-    mGroupLevelMap.mAnchor.mpRight = anchor;
-    anchor->mpLeft = anchor;
+    tree->mpAllocator = alloc;
+    tree->mnFlags = 0;
+    tree->mAnchor.mpNodeParent = 0;
+    tree->mAnchor.mColor = 0;
+    tree->mnSize = 0;
+    tree->mAnchor.mpNodeLeft = anchor;
+    anchor->mpNodeRight = anchor;
 }
 
 // @ 0x00923f90
-EA::Trace::LogFilterGroupLevels_s0092_34f0::~LogFilterGroupLevels_s0092_34f0()
+EA::Trace::LogFilterGroupLevelsDtor::~LogFilterGroupLevelsDtor()
 {
     mGlobalLevel = 1;
     char dummy = 0;
-    RemoveGroupLevel(&dummy);
-    EA::Trace::RBTreeMap& groupLevels = mGroupLevelMap;
-    groupLevels.DoNukeSubtree((EA::Trace::RBNode*)groupLevels.mAnchor.mpParent);
+    ((EA::Trace::LogFilterGroupLevels*)this)->RemoveGroupLevel(&dummy);
+    EA::Trace::RBTreeMap* groupLevels = &mGroupLevelMap;
+    groupLevels->DoNukeSubtree((EA::Trace::RBNode*)groupLevels->mAnchor.mpNodeParent);
     if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0)
         EA_operator_delete(mName.mpBegin);
 }
 
 // @ 0x00923fe0
-void EA::Trace::LogFilterGroupLevels_s0092_34f0::SetName(const char* name)
+void EA::Trace::LogFilterGroupLevels::SetName(char const * name)
 {
-    ((EaStringOps*)&mName)->assign(name, name + strlen(name));
+    mName.assign(name, name + strlen(name));
 }
 
 // @ 0x00924060
 void EA::Trace::RBTreeMap::DoInsertValue(EA::Trace::RBNode** out, const void* value)
 {
-    EA::Trace::RBNode* node = (EA::Trace::RBNode*)mAnchor.mpParent;
+    EA::Trace::RBNode* node = (EA::Trace::RBNode*)mAnchor.mpNodeParent;
     EA::Trace::RBNode* parent = (EA::Trace::RBNode*)&mAnchor;
     char less = 1;
     while (node) {
         int c = _stricmp(*(const char**)value, node->mpKey);
         less = c < 0;
         parent = node;
-        if (less) node = node->mpRight;
-        else      node = node->mpLeft;
+        if (less) node = node->mpLeft;
+        else      node = node->mpRight;
     }
     EA::Trace::RBNode* spot = parent;
     if (less) {
-        if (parent == (EA::Trace::RBNode*)mAnchor.mpRight) {
+        if (parent == (EA::Trace::RBNode*)mAnchor.mpNodeLeft) {
             DoInsertValueImpl(out, parent, value, 0);
             return;
         }
@@ -1605,69 +983,67 @@ EA::Trace::LogReporter::LogReporter(char const * name)
     mIsEnabled = true;
     mnRefCount = 0;
     eastl::basic_string<char>* s = &mName;
-    s->mpBegin = (char*)&DAT_01667bac;
-    s->mpEnd = (char*)&DAT_01667bac;
-    s->mpCapacity = (char*)&DAT_01667bac + 1;
+    s->mpBegin = &DAT_01667bac;
+    s->mpEnd = &DAT_01667bac;
+    s->mpCapacity = &DAT_01667bac + 1;
     mName.assign(name, name + strlen(name));
     if (mFilter.mpObject)
-        ((void(__thiscall*)(void*, const char*))(*(void***)mFilter.mpObject)[6])(mFilter.mpObject, name);
+        mFilter.mpObject->SetName(name);
     if (mFormatter.mpObject)
-        ((void(__thiscall*)(void*, const char*))(*(void***)mFormatter.mpObject)[5])(mFormatter.mpObject, name);
+        mFormatter.mpObject->SetName(name);
 }
 
 // @ 0x009241f0
-bool EA::Trace::Server_s0092_34f0::RemoveLogReporter(EA::Trace::ILogReporter_s0092_34f0* p)
-{    mMutex.Lock((unsigned*)&g_timeoutP);
-    ReporterVector& vec = mReporters;
+bool EA::Trace::Server::RemoveLogReporter(EA::Trace::ILogReporter * p)
+{
+    mMutex.Lock(g_timeoutP);
+    eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>& vec = mLogReporters;
     for (void** it = (void**)vec.mpBegin; it != (void**)vec.mpEnd; ++it) {
         if (*it == p) {
-            if ((char*)it + 4 < (char*)mReporters.mpEnd) {
-                eastl_copy_impl((char*)it + 4, mReporters.mpEnd, it);
+            if ((char*)it + 4 < (char*)mLogReporters.mpEnd) {
+                eastl_copy_impl((char*)it + 4, mLogReporters.mpEnd, it);
             }
-            mReporters.mpEnd = (char*)mReporters.mpEnd - 4;
-            EA::Trace::ILogReporter_s0092_34f0* last = *(EA::Trace::ILogReporter_s0092_34f0**)mReporters.mpEnd;
+            mLogReporters.mpEnd = (EA::AutoRefCount<EA::Trace::ILogReporter>*)((char*)mLogReporters.mpEnd - 4);
+            EA::Trace::ILogReporter* last = mLogReporters.mpEnd->mpObject;
             if (last)
-                ((void(__thiscall*)(void*))(*(void***)last)[1])(last);
+                last->Release();
             mMutex.Unlock();
             return true;
         }
     }
     mMutex.Unlock();
-    return false;}
+    return false;
+}
 
 // @ 0x00924270
-int EA::Trace::LogReporter_s0092_34f0::SkipFilter1(void* rec)
+int EA::Trace::LogReporterOps::SkipFilter1(const EA::Trace::TraceHelper* rec)
 {
-    void* r = rec;
-    if ((*(unsigned char*)((char*)r + 8) & 1) != 0)
-        return FilterEnabled(r);
+    if ((rec->mOutputType & 1) != 0)
+        return FilterEnabled(rec);
     return 1;
 }
 
 // @ 0x009242b0
-int EA::Trace::LogReporter_s0092_34f0::SkipFilter2(void* rec)
+int EA::Trace::LogReporterOps::SkipFilter2(const EA::Trace::LogRecord* rec)
 {
-    void* r = rec;
-    if ((*(unsigned char*)(*(char**)((char*)r + 0xc) + 8) & 1) != 0)
-        return FilterEnabled2(r);
+    if ((rec->mTraceHelper->mOutputType & 1) != 0)
+        return FilterEnabled2(rec);
     return 1;
 }
 
 // @ 0x00924350
-int EA::Trace::LogReporter_s0092_34f0::SkipFilter3(void* rec)
+int EA::Trace::LogReporterOps::SkipFilter3(const EA::Trace::TraceHelper* rec)
 {
-    void* r = rec;
-    if ((*(unsigned char*)((char*)r + 8) & 2) != 0)
-        return FilterEnabled(r);
+    if ((rec->mOutputType & 2) != 0)
+        return FilterEnabled(rec);
     return 1;
 }
 
 // @ 0x00924390
-int EA::Trace::LogReporter_s0092_34f0::SkipFilter4(void* rec)
+int EA::Trace::LogReporterOps::SkipFilter4(const EA::Trace::LogRecord* rec)
 {
-    void* r = rec;
-    if ((*(unsigned char*)(*(char**)((char*)r + 0xc) + 8) & 2) != 0)
-        return FilterEnabled2(r);
+    if ((rec->mTraceHelper->mOutputType & 2) != 0)
+        return FilterEnabled2(rec);
     return 1;
 }
 
@@ -1681,7 +1057,7 @@ EA::Trace::LogFormatterSimple_s0092_34f0::LogFormatterSimple_s0092_34f0(const ch
     b->mpBegin = b->buffer;
     b->mpCapacity = b->mpBegin + 0x800;
     b->buffer[0] = 0;
-    ((SimpleStringOps*)&mName)->assign(name, name + strlen(name));
+    ((EA::Trace::FixedString2048*)&mName)->assign(name, name + strlen(name));
     EA::Trace::FixedString2048* l = &mLine;
     l->mpPool = l->buffer;
     l->mpEnd = l->buffer;
@@ -1691,25 +1067,27 @@ EA::Trace::LogFormatterSimple_s0092_34f0::LogFormatterSimple_s0092_34f0(const ch
 }
 
 // @ 0x00924450
-void EA::Trace::LogFormatterSimple_s0092_34f0::SetName(const char* name)
+void EA::Trace::LogFormatterSimple::SetName(char const * name)
 {
-    EA::Trace::FixedString2048* s = &mName;
+    EA::Trace::FixedString2048* s = (EA::Trace::FixedString2048*)mName;
     char* p = s->mpBegin;
     if (p != name) {
         if (p != s->mpEnd) {
             *p = 0;
             s->mpEnd = s->mpBegin;
         }
-        ((SimpleStringOps*)s)->assign(name, name + strlen(name));
+        s->assign(name, name + strlen(name));
     }
 }
 
 // @ 0x00924490
-void* EA::Trace::LogFormatterSimple_s0092_34f0::Clone()
+EA::Trace::ILogFormatter * EA::Trace::LogFormatterSimple::Clone()
 {
-    EA::Trace::LogFormatterSimple_s0092_34f0* p = (EA::Trace::LogFormatterSimple_s0092_34f0*)EA_operator_new(0x1030, "EATrace/LogFormatterSimple/LogFormatterSimple", 0, 0, 0, 0);
-    if (p != 0)
-        return new (p) EA::Trace::LogFormatterSimple_s0092_34f0(mName.mpBegin);
+    EA::Trace::LogFormatterSimple* p = (EA::Trace::LogFormatterSimple*)EA_operator_new(0x1030, "EATrace/LogFormatterSimple/LogFormatterSimple", 0, 0, 0, 0);
+    if (p != 0) {
+        EA::Trace::FixedString2048* nm = (EA::Trace::FixedString2048*)mName;
+        return new (p) EA::Trace::LogFormatterSimple(nm->mpBegin);
+    }
     return 0;
 }
 
@@ -1723,10 +1101,10 @@ EA::Trace::LogFormatterFancy_s0092_34f0::LogFormatterFancy_s0092_34f0(const char
     b->mpBegin = b->buffer;
     b->mpCapacity = b->mpBegin + 0x200;
     b->buffer[0] = 0;
-    ((FancyStringOps*)&mName)->assign(name, name + strlen(name));
+    ((EA::Trace::FixedString512*)&mName)->assign(name, name + strlen(name));
     mnFlags = 0;
     mnFileInfoLevel = 100;
-    ((Stopwatch_s0092_34f0*)&mTimer)->Stopwatch_ctor(4, 1);
+    ((StopwatchLayout*)&mTimer)->Construct(4, true);
     EA::Trace::FixedString2048* l = &mLine;
     l->mpPool = l->buffer;
     l->mpEnd = l->buffer;
@@ -1736,28 +1114,27 @@ EA::Trace::LogFormatterFancy_s0092_34f0::LogFormatterFancy_s0092_34f0(const char
 }
 
 // @ 0x00924570
-void EA::Trace::LogFormatterFancy_s0092_34f0::SetName(const char* name)
+void EA::Trace::LogFormatterFancy::SetName(char const * name)
 {
-    EA::Trace::FixedString512* s = &mName;
+    EA::Trace::FixedString512* s = (EA::Trace::FixedString512*)mName;
     char* p = s->mpBegin;
     if (p != name) {
         if (p != s->mpEnd) {
             *p = 0;
             s->mpEnd = s->mpBegin;
         }
-        ((FancyStringOps*)s)->assign(name, name + strlen(name));
+        s->assign(name, name + strlen(name));
     }
 }
 
 // @ 0x009245b0
-namespace EA { namespace Trace {
-ILogFormatter_s0092_45b0* LogFormatterFancy_s0092_45b0::Clone()
+EA::Trace::ILogFormatter * EA::Trace::LogFormatterFancy::Clone()
 {
-    void* m = eanew6(0xa58, "EATrace/LogFormatterFancy/LogFormatterFancy", 0, 0, 0, 0);
-    LogFormatterFancy_s0092_45b0* r;
+    void* m = EA_operator_new(0xa58, "EATrace/LogFormatterFancy/LogFormatterFancy", 0, 0, 0, 0);
+    LogFormatterFancy* r;
     if (m) {
-        const char* name = *(const char**)((char*)this + 8);
-        r = new (m) LogFormatterFancy_s0092_45b0(name);
+        const char* name = ((EA::Trace::FixedString512*)mName)->mpBegin;
+        r = new (m) LogFormatterFancy(name);
     } else {
         r = 0;
     }
@@ -1765,176 +1142,188 @@ ILogFormatter_s0092_45b0* LogFormatterFancy_s0092_45b0::Clone()
     r->mnFileInfoLevel = mnFileInfoLevel;
     return r;
 }
-}}  // namespace EA::Trace
 
 // @ 0x00924600
-namespace EA { namespace Trace {
-void LogFilterGroupLevels_s0092_45b0::AddGroupLevel(const char* group, int level)
+void EA::Trace::LogFilterGroupLevels::AddGroupLevel(char const * group, int level)
 {
     if (group && *group) {
-        RBIter it;
-        ((GroupLevelMap*)&mapBase)->find(&it, &group);
-        if ((RBNodeBase_s0092_45b0*)it.mpNode == &mAnchor) {
+        EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
+        EA::Trace::RBNode* it;
+        tree->find(&it, &group);
+        if (it == (EA::Trace::RBNode*)&tree->mAnchor) {
             size_t n = strlen(group) + 1;
-            char* copy = (char*)eanew6((int)n, "EATrace/LogFilterGroupLevels/GroupContainer/char[]", 0, 0, 0, 0);
+            char* copy = (char*)EA_operator_new((unsigned)n, "EATrace/LogFilterGroupLevels/GroupContainer/char[]", 0, 0, 0, 0);
             int off = (int)(copy - group);
             const char* s = group;
             char c;
             do { c = *s; ((char*)s)[off] = c; ++s; } while (c != 0);
             struct { const char* k; int v; } val = { copy, level };
-            char out[8];
-            InsertTag tag;
-            tag.b = false;
-            ((GroupLevelMap*)&mapBase)->DoInsertValue(out, &val, tag);
+            EA::Trace::RBNode* out;
+            tree->DoInsertValue(&out, &val);
         } else {
-            it.mpNode->value = level;
+            it->mnValue = level;
         }
     } else {
         mGlobalLevel = level;
     }
 }
-}}  // namespace EA::Trace
 
 // @ 0x009246c0
-namespace EA { namespace Trace {
-ILogFilter_s0092_45b0* LogFilterGroupLevels_s0092_45b0::Clone()
+EA::Trace::ILogFilter * EA::Trace::LogFilterGroupLevels::Clone()
 {
-    LogFilterGroupLevels_s0092_45b0* p = (LogFilterGroupLevels_s0092_45b0*)eanew6(0x3c, "EATrace/LogFilterGroupLevels/LogFilterGroupLevels", 0, 0, 0, 0);
+    LogFilterGroupLevels* p = (LogFilterGroupLevels*)EA_operator_new(0x3c, "EATrace/LogFilterGroupLevels/LogFilterGroupLevels", 0, 0, 0, 0);
     if (p) {
         *(void**)p = g_vtbl_LogFilterGroupLevels;
         p->mnRefCount = 0;
-        p->mNameBegin = g_empty_01667bac;
-        p->mNameEnd = g_empty_01667bac;
-        p->mNameCap = g_empty_01667bac + 1;
+        p->mName.mpBegin = &DAT_01667bac;
+        p->mName.mpEnd = &DAT_01667bac;
+        p->mName.mpCapacity = &DAT_01667bac + 1;
         p->mGlobalLevel = 1;
         ICoreAllocator* a = ICoreAllocator::GetDefaultAllocator();
-        RBNodeBase_s0092_45b0* an = &p->mAnchor;
-        an->mpNodeLeft = 0;
+        EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&p->mGroupLevelMap;
+        eastl::rbtree_node_base* an = &tree->mAnchor;
+        an->mpNodeRight = 0;
         an->mpNodeParent = 0;
         an->mColor = 0;
-        p->mAllocator = a;
-        p->mnFlags = 0;
-        an->mpNodeRight = an;
+        tree->mpAllocator = a;
+        tree->mnFlags = 0;
         an->mpNodeLeft = an;
+        an->mpNodeRight = an;
         an->mpNodeParent = 0;
-        *(char*)&an->mColor = 0;
-        p->mnSize = 0;
+        an->mColor = 0;
+        tree->mnSize = 0;
     }
-    LogFilterGroupLevels_s0092_45b0* r = p ? p : 0;
+    LogFilterGroupLevels* r = p ? p : 0;
     r->SetName(GetName());
     char nul = 0;
     r->AddGroupLevel(&nul, mGlobalLevel);
-    RBNodeBase_s0092_45b0* n = mAnchor.mpNodeLeft;
-    while (n != &mAnchor) {
-        r->AddGroupLevel(((RBNode_s0092_45b0*)n)->key, ((RBNode_s0092_45b0*)n)->value);
-        n = RBTreeIncrement(n);
+    EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
+    eastl::rbtree_node_base* n = tree->mAnchor.mpNodeLeft;
+    while (n != &tree->mAnchor) {
+        r->AddGroupLevel(((EA::Trace::RBNode*)n)->mpKey, ((EA::Trace::RBNode*)n)->mnValue);
+        n = (eastl::rbtree_node_base*)eastl_RBTreeIncrement(n);
     }
     return r;
 }
-}}  // namespace EA::Trace
+
+// Workaround for shared header EA/Trace/IServer.h having unnamed slot_0..slot_14,
+// which causes Server's virtual methods to be placed at slots +15..+29 instead of +0..+14.
+struct IServerDispatch {
+    virtual void slot_0();
+    virtual void slot_1();
+    virtual void slot_2();
+    virtual void slot_3();
+    virtual void slot_4();
+    virtual void slot_5();
+    virtual void UpdateLogFilters();                              // +0x18
+    virtual bool AddLogReporter(EA::Trace::ILogReporter* r);               // +0x1c
+    virtual bool RemoveLogReporter(EA::Trace::ILogReporter* r);            // +0x20
+    virtual void slot_9();
+    virtual void slot_10();
+    virtual bool GetLogReporter(const char* name, EA::Trace::ILogReporter** out); // +0x2c
+};
 
 // @ 0x00924790
-namespace EA { namespace Trace {
-void Server_s0092_45b0::Init()
+void EA::Trace::Server::Init()
 {
-    mMutex.Lock(&g_timeout_143dc78);
-    if (!mpFilter.p) {
-        void* m = eanew6(0x3c, "EATrace/Server/DefaultFilter/LogFilterGroupLevels", 0, 0, 0, 0);
-        ILogFilter_s0092_45b0* f = m ? (ILogFilter_s0092_45b0*)new (m) LogFilterGroupLevels_s0092_45b0("DefaultFilter") : 0;
-        ILogFilter_s0092_45b0* old = mpFilter.p;
+    mMutex.Lock(g_timeoutP);
+    if (!mDefaultFilter.mpObject) {
+        void* m = EA_operator_new(0x3c, "EATrace/Server/DefaultFilter/LogFilterGroupLevels", 0, 0, 0, 0);
+        ILogFilter* f = m ? new (m) LogFilterGroupLevels("DefaultFilter") : 0;
+        ILogFilter* old = mDefaultFilter.mpObject;
         if (f != old) {
             if (f) f->AddRef();
-            mpFilter.p = f;
+            mDefaultFilter.mpObject = f;
             if (old) old->Release();
         }
     }
-    if (!mpFormatter.p) {
-        void* m = eanew6(0x1030, "EATrace/Server/DefaultFormatter/LogFormatterSimple", 0, 0, 0, 0);
-        ILogFormatter_s0092_45b0* f = m ? (ILogFormatter_s0092_45b0*)new (m) LogFormatterSimple_s0092_45b0("DefaultFormatter") : 0;
-        ILogFormatter_s0092_45b0* old = mpFormatter.p;
+    if (!mDefaultFormatter.mpObject) {
+        void* m = EA_operator_new(0x1030, "EATrace/Server/DefaultFormatter/LogFormatterSimple", 0, 0, 0, 0);
+        ILogFormatter* f = m ? new (m) LogFormatterSimple("DefaultFormatter") : 0;
+        ILogFormatter* old = mDefaultFormatter.mpObject;
         if (f != old) {
             if (f) f->AddRef();
-            mpFormatter.p = f;
+            mDefaultFormatter.mpObject = f;
             if (old) old->Release();
         }
     }
+    IServerDispatch* self = (IServerDispatch*)this;
     if (mLogReporters.mpBegin == mLogReporters.mpEnd) {
-        ILogReporter_s0092_45b0* r;
-        void* m = eanew6(0x24, "EATrace/Server/LogReporterDebugger", 0, 0, 0, 0);
-        if (m) { new (m) LogReporter_s0092_45b0("AppDebugger"); *(void**)m = g_vtbl_ReporterDebugger; r = (ILogReporter_s0092_45b0*)m; } else r = 0;
-        AddLogReporter(r);
-        m = eanew6(0x24, "EATrace/Server/LogReporterDialog", 0, 0, 0, 0);
-        if (m) { new (m) LogReporter_s0092_45b0("AppAlertDialog"); *(void**)m = g_vtbl_ReporterDialog; r = (ILogReporter_s0092_45b0*)m; } else r = 0;
-        AddLogReporter(r);
+        ILogReporter* r;
+        void* m = EA_operator_new(0x24, "EATrace/Server/LogReporterDebugger", 0, 0, 0, 0);
+        if (m) { new (m) LogReporter("AppDebugger"); *(void**)m = g_vtbl_ReporterDebugger; r = (ILogReporter*)m; } else r = 0;
+        self->AddLogReporter(r);
+        m = EA_operator_new(0x24, "EATrace/Server/LogReporterDialog", 0, 0, 0, 0);
+        if (m) { new (m) LogReporter("AppAlertDialog"); *(void**)m = g_vtbl_ReporterDialog; r = (ILogReporter*)m; } else r = 0;
+        self->AddLogReporter(r);
     }
-    ApplyReporters();
+    self->UpdateLogFilters();
     mMutex.Unlock();
 }
-}}  // namespace EA::Trace
 
 // @ 0x009248f0
-namespace EA { namespace Trace {
-bool Server_s0092_45b0::AddLogReporter(ILogReporter_s0092_45b0* rep)
+bool EA::Trace::Server::AddLogReporter(EA::Trace::ILogReporter * rep)
 {
-    EA::Thread::Mutex_s0092_45b0* mtx = &mMutex;
-    mtx->Lock(&g_timeout_143dc78);
-    ILogReporter_s0092_45b0* existing = 0;
-    if (FindReporter(rep->GetName(), &existing)) {
-        if (existing == rep) goto done;
-        RemoveReporter(existing);
-        if (existing) { ILogReporter_s0092_45b0* e = existing; existing = 0; e->Release(); }
+    mMutex.Lock(g_timeoutP);
+    ILogReporter* existing = 0;
+    bool alreadySame = false;
+    if (GetLogReporter(rep->GetName(), &existing)) {
+        if (existing == rep) {
+            alreadySame = true;
+        } else {
+            RemoveLogReporter(existing);
+            if (existing) { ILogReporter* e = existing; existing = 0; e->Release(); }
+        }
     }
-    if (!rep->GetFormatter() && mpFormatter.p) {
-        ILogFormatter_s0092_45b0* f = mpFormatter.p->Clone();
-        f->SetName(rep->GetName());
-        rep->SetFormatter(f);
-    }
-    if (!rep->GetFilter() && mpFilter.p) {
-        ILogFilter_s0092_45b0* f = mpFilter.p->Clone();
-        f->SetName(rep->GetName());
-        rep->SetFilter(f);
-    }
-    {
-        ILogReporter_s0092_45b0* tmp = rep;
+    if (!alreadySame) {
+        if (!rep->GetFormatter() && mDefaultFormatter.mpObject) {
+            ILogFormatter* f = mDefaultFormatter.mpObject->Clone();
+            f->SetName(rep->GetName());
+            rep->SetFormatter(f);
+        }
+        if (!rep->GetFilter() && mDefaultFilter.mpObject) {
+            ILogFilter* f = mDefaultFilter.mpObject->Clone();
+            f->SetName(rep->GetName());
+            rep->SetFilter(f);
+        }
+        EA::AutoRefCount<ILogReporter> tmp;
+        tmp.mpObject = rep;
         rep->AddRef();
         if (mLogReporters.mpEnd < mLogReporters.mpCapacity) {
-            ILogReporter_s0092_45b0** p = mLogReporters.mpEnd;
+            EA::AutoRefCount<ILogReporter>* p = mLogReporters.mpEnd;
             mLogReporters.mpEnd = p + 1;
-            if (p) { *p = tmp; tmp->AddRef(); }
+            if (p) { p->mpObject = tmp.mpObject; tmp.mpObject->AddRef(); }
         } else {
-            mLogReporters.DoInsertValue(mLogReporters.mpEnd, &tmp);
+            // push_back fallback
+            EA::AutoRefCount<ILogReporter>* p = mLogReporters.mpEnd;
+            mLogReporters.erase(p, p);
         }
-        if (tmp) tmp->Release();
+        if (tmp.mpObject) tmp.mpObject->Release();
     }
-done:
     if (existing) existing->Release();
-    mtx->Unlock();
+    mMutex.Unlock();
     return true;
 }
-}}  // namespace EA::Trace
 
 // @ 0x00924a50
-namespace EA { namespace Trace {
-void Server_s0092_45b0::RemoveAllLogReporters()
+void EA::Trace::Server::RemoveAllLogReporters()
 {
-    mMutex.Lock(&g_timeout_143dc78);
+    mMutex.Lock(g_timeoutP);
     mLogReporters.erase(mLogReporters.mpBegin, mLogReporters.mpEnd);
     mMutex.Unlock();
 }
-}}  // namespace EA::Trace
 
 // @ 0x00924a80
-namespace EA { namespace Trace {
-bool Server_s0092_45b0::SetOutputLevel(const char* name, const char* group, int level)
+bool EA::Trace::Server::SetOutputLevel(char const * name, char const * group, int level)
 {
-    mMutex.Lock(&g_timeout_143dc78);
+    mMutex.Lock(g_timeoutP);
     bool ok = true;
     if (name) {
-        ILogReporter_s0092_45b0* rep = 0;
-        if (FindReporter(name, &rep)) {
-            ILogFilter_s0092_45b0* f = rep->GetFilter();
+        ILogReporter* rep = 0;
+        if (((IServerDispatch*)this)->GetLogReporter(name, &rep)) {
+            ILogFilter* f = rep->GetFilter();
             if (f) {
-                LogFilterGroupLevels_s0092_45b0* lg = (LogFilterGroupLevels_s0092_45b0*)f->Cast(0x2e9e25fe);
+                LogFilterGroupLevels* lg = (LogFilterGroupLevels*)f->AsInterface((EA::COM::InterfaceId)0x2e9e25fe);
                 if (lg) {
                     if (level == 0) lg->RemoveGroupLevel(group);
                     else lg->AddGroupLevel(group, level);
@@ -1945,20 +1334,20 @@ bool Server_s0092_45b0::SetOutputLevel(const char* name, const char* group, int 
         }
         if (rep) rep->Release();
     } else {
-        ILogFilter_s0092_45b0* df = mpFilter.p;
+        ILogFilter* df = mDefaultFilter.mpObject;
         if (df) {
-            LogFilterGroupLevels_s0092_45b0* lg = (LogFilterGroupLevels_s0092_45b0*)df->Cast(0x2e9e25fe);
+            LogFilterGroupLevels* lg = (LogFilterGroupLevels*)df->AsInterface((EA::COM::InterfaceId)0x2e9e25fe);
             if (lg) {
                 if (level == 0) lg->RemoveGroupLevel(group);
                 else lg->AddGroupLevel(group, level);
             }
         }
-        ILogReporter_s0092_45b0** it = mLogReporters.mpBegin;
-        ILogReporter_s0092_45b0** end = mLogReporters.mpEnd;
+        EA::AutoRefCount<ILogReporter>* it = mLogReporters.mpBegin;
+        EA::AutoRefCount<ILogReporter>* end = mLogReporters.mpEnd;
         for (; it != end; ++it) {
-            ILogFilter_s0092_45b0* f = (*it)->GetFilter();
+            ILogFilter* f = (*it)->GetFilter();
             if (f) {
-                LogFilterGroupLevels_s0092_45b0* lg = (LogFilterGroupLevels_s0092_45b0*)f->Cast(0x2e9e25fe);
+                LogFilterGroupLevels* lg = (LogFilterGroupLevels*)f->AsInterface((EA::COM::InterfaceId)0x2e9e25fe);
                 if (lg) {
                     if (level == 0) lg->RemoveGroupLevel(group);
                     else lg->AddGroupLevel(group, level);
@@ -1969,11 +1358,9 @@ bool Server_s0092_45b0::SetOutputLevel(const char* name, const char* group, int 
     mMutex.Unlock();
     return ok;
 }
-}}  // namespace EA::Trace
 
 // @ 0x00924c60
-namespace EA { namespace Trace {
-void FString::push_back(char c)
+void EA::Trace::FixedString2048::push_back(char c)
 {
     if (mpEnd + 1 == mpCapacity) {
         unsigned nSize = mpEnd - mpBegin;
@@ -1991,69 +1378,66 @@ void FString::push_back(char c)
     ++mpEnd;
     *mpEnd = 0;
 }
-}}  // namespace EA::Trace
 
 // @ 0x00924d10
-namespace EA { namespace Trace {
-const char* LogFormatterSimple_s0092_45b0::FormatRecord(ILogRecord* r)
+const char* EA::Trace::LogFormatterSimpleDtor::FormatRecord(const EA::Trace::LogRecord& r)
 {
-    const char* text = r->GetText();
-    mLine.append(text, text + strlen(text));
+    const char* text = r.GetMessageText();
+    mLine.assign(text, text + strlen(text));
     unsigned n = mLine.size();
     if (n == 0 || mLine.mpBegin[n - 1] != '\n') mLine.push_back('\n');
-    LogRecordInfo* info = r->mpInfo;
-    if (info->level >= 100) FormatInto(&mLine, "%s(%d): %s\n", info->file, info->line, info->func);
+    const EA::Trace::TraceHelper* info = r.mTraceHelper;
+    if (info->mLevel >= 100)
+        FormatInto(&mLine, "%s(%d): %s\n", info->mReportingLocation.mFile, info->mReportingLocation.mLine, info->mReportingLocation.mFunction);
     return mLine.mpBegin;
 }
-}}  // namespace EA::Trace
 
 // @ 0x00924d90
-namespace EA { namespace Trace {
-const char* LogFormatterFancy_s0092_45b0::FormatRecord(ILogRecord* r)
+char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord const & r)
 {
-    LogRecordInfo* info = r->mpInfo;
-    const char* text = r->GetText();
-    if (mnFlags != 0 || info->level >= mnFileInfoLevel) {
-        if (mLine.mpBegin != mLine.mpEnd) { *mLine.mpBegin = 0; mLine.mpEnd = mLine.mpBegin; }
-        if (mnFlags & 3) {
+    const EA::Trace::TraceHelper* info = r.mTraceHelper;
+    const char* text = r.GetMessageText();
+    EA::Trace::FixedString2048* line = (EA::Trace::FixedString2048*)mLine;
+    if (mnFlags != 0 || info->mLevel >= mnFileInfoLevel) {
+        if (line->mpBegin != line->mpEnd) { *line->mpBegin = 0; line->mpEnd = line->mpBegin; }
+        if (mnFlags & kFlagTimeStamp | kFlagDeltaTimeStamp) {
             unsigned __int64 t = mTimer.GetElapsedTime();
             __time64_t secs = (__time64_t)(t / 1000);
             unsigned ms = (unsigned)(t % 1000);
             struct tm* tmv = _gmtime64(&secs);
             char buf[32];
-            if (mnFlags & 4) {
+            if (mnFlags & kFlagIncludeMs) {
                 size_t n = strftime(buf, 32, "%H:%M:%S", tmv);
                 sprintf(buf + n, ":%03d ", ms);
             } else {
                 strftime(buf, 32, "%H:%M:%S ", tmv);
             }
-            mLine.append(buf, cstrend(buf));
-            if (mnFlags & 2) mTimer.Restart();
+            line->assign(buf, StrEnd(buf));
+            if (mnFlags & kFlagDeltaTimeStamp) mTimer.Restart();
         }
-        if (mnFlags & 8) {
+        if (mnFlags & kFlagDate) {
             __time64_t now = _time64(0);
             struct tm* tmv = _localtime64(&now);
             char buf[32];
             strftime(buf, 32, "%b %d %H:%M:%S ", tmv);
-            mLine.append(buf, cstrend(buf));
+            line->assign(buf, StrEnd(buf));
         }
-        if (mnFlags & 0x10) {
-            const char* g = info->group;
-            mLine.append(g, cstrend(g));
-            mLine.push_back(' ');
+        if (mnFlags & kFlagGroup) {
+            const char* g = info->mGroupName;
+            line->assign(g, StrEnd(g));
+            line->push_back(' ');
         }
-        if (mnFlags & 0x20) {
-            const char* g = r->GetGroup();
-            mLine.append(g, cstrend(g));
-            mLine.push_back(' ');
+        if (mnFlags & kFlagLevel) {
+            const char* g = r.GetLevelName();
+            line->assign(g, StrEnd(g));
+            line->push_back(' ');
         }
-        mLine.append(text, cstrend(text));
-        unsigned n = mLine.size();
-        if (n == 0 || mLine.mpBegin[n - 1] != '\n') mLine.push_back('\n');
-        if (info->level >= mnFileInfoLevel)
-            FormatInto(&mLine, "%s(%d): %s\n", info->file, info->line, info->func);
-        text = mLine.mpBegin;
+        line->assign(text, StrEnd(text));
+        unsigned n = line->size();
+        if (n == 0 || line->mpBegin[n - 1] != '\n') line->push_back('\n');
+        if (info->mLevel >= mnFileInfoLevel)
+            FormatInto(line, "%s(%d): %s\n", info->mReportingLocation.mFile, info->mReportingLocation.mLine, info->mReportingLocation.mFunction);
+        text = line->mpBegin;
     }
     return text;
 }
-}}  // namespace EA::Trace

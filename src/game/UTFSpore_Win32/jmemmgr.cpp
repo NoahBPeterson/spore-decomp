@@ -1,378 +1,332 @@
-// src/game/UTFSpore_Win32/jmemmgr.cpp -- migrated from slice(s) s00863260 by tools/migrate/rewrite.py
-// Object file: UTFSpore_Win32/jmemmgr.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
-
+// src/game/UTFSpore_Win32/jmemmgr.cpp -- JPEG virtual array and pool memory manager
 #include "game/types.h"
 
-// unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char* a, const char* b, unsigned int n);
 extern "C" char* __cdecl strncpy(char* dst, const char* src, unsigned int n);
-extern "C" void* FUN_00862ef0(void* cinfo, int a, int b);  // alloc helper (jmemmgr)
-extern "C" void FUN_008668f0(void* p, int n);              // jzero_far
-extern "C" void FUN_00862d60(void* cinfo, void* p, int n); // jpeg_free_small
-extern "C" int FUN_008634e0(void* cinfo, int* arr, int write);
-extern "C" int FUN_00863580(void* cinfo, int* arr, int write);
-extern "C" void FUN_008638c0(void* cinfo, int pool_id);
-extern "C" int FUN_00863c50(void* cinfo);
-extern "C" int FUN_00863d50(void* cinfo);
 #pragma function(memset)
 
-// ---- items of slice s00863260 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned char  u8;
-typedef unsigned int   u32;
-typedef int            i32;
-extern "C" __declspec(dllimport) int __cdecl strncmp(const char* a, const char* b, unsigned int n);
-extern "C" char* __cdecl strncpy(char* dst, const char* src, unsigned int n);
-extern "C" void* FUN_00862ef0(void* cinfo, int a, int b);  // alloc helper (jmemmgr)
-extern "C" void FUN_008668f0(void* p, int n);              // jzero_far
-extern "C" void FUN_00862d60(void* cinfo, void* p, int n); // jpeg_free_small
-extern "C" int FUN_008634e0(void* cinfo, int* arr, int write);
-extern "C" int FUN_00863580(void* cinfo, int* arr, int write);
-extern "C" int FUN_00863620(void* cinfo, int* arr, u32 start, u32 rows, int writable);
-extern "C" int FUN_00863770(void* cinfo, int* arr, u32 start, u32 rows, int writable);
-extern "C" void FUN_008638c0(void* cinfo, int pool_id);
-extern "C" void FUN_00863b10(u8* src, u8* dst);
-extern "C" void FUN_00863b70(u8* dst, u8* src, int count1, int count2, int fmt, int flag);
-extern "C" int FUN_00863c50(void* cinfo);
-extern "C" int FUN_00863d50(void* cinfo);
-// ---- items of slice s00863260 end
+struct JpegCommon;
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" int FUN_00863620(void* cinfo, int* arr, u32 start, u32 rows, int writable);
-extern "C" int FUN_00863770(void* cinfo, int* arr, u32 start, u32 rows, int writable);
-extern "C" void FUN_00863b10(u8* src, u8* dst);
-extern "C" void FUN_00863b70(u8* dst, u8* src, int count1, int count2, int fmt, int flag);
+struct JpegErrorMgr {
+    void (*error_exit)(JpegCommon* cinfo);                          // +0x00
+    unsigned int mReserved[4];                                      // +0x04..+0x10
+    int msg_code;                                                   // +0x14
+    int msg_parm;                                                   // +0x18
+};
+
+struct JpegSourceMgr {
+    const unsigned char* next_input_byte;                           // +0x00
+    int bytes_in_buffer;                                            // +0x04
+    void (*init_source)(JpegCommon* cinfo);                         // +0x08
+    int (*fill_input_buffer)(JpegCommon* cinfo);                    // +0x0c
+    void (*skip_input_data)(JpegCommon* cinfo, int num_bytes);      // +0x10
+};
+
+struct JpegBackingStore {
+    void (*read_backing_store)(JpegCommon* cinfo, JpegBackingStore* info, void* buffer_address, int file_offset, int byte_count); // +0x00
+    void (*write_backing_store)(JpegCommon* cinfo, JpegBackingStore* info, void* buffer_address); // +0x04
+    void (*close_backing_store)(JpegCommon* cinfo, JpegBackingStore* info); // +0x08
+};
+
+struct JpegVirtArray {
+    void** mem_buffer;                                              // +0x00
+    int rows_in_array;                                              // +0x04
+    int samplesperrow;                                              // +0x08
+    int maxaccess;                                                  // +0x0c
+    int rows_in_mem;                                                // +0x10
+    int rowsperchunk;                                               // +0x14
+    int cur_start_row;                                              // +0x18
+    int first_undef_row;                                            // +0x1c
+    int pre_zero;                                                   // +0x20
+    int dirty;                                                      // +0x24
+    int b_s_open;                                                   // +0x28
+    JpegVirtArray* next;                                            // +0x2c
+    JpegBackingStore backing_store;                                 // +0x30
+};
+
+struct JpegPoolHeader {
+    JpegPoolHeader* next;                                           // +0x00
+    int bytes_used;                                                 // +0x04
+    int bytes_left;                                                 // +0x08
+    int mReserved;                                                  // +0x0c
+};
+
+struct JpegMemoryMgr {
+    unsigned int mReserved[12];                                     // +0x00..+0x2c
+    JpegPoolHeader* small_list[2];                                  // +0x30
+    JpegPoolHeader* large_list[2];                                  // +0x38
+    JpegVirtArray* virt_sarray_list;                                // +0x40
+    JpegVirtArray* virt_barray_list;                                // +0x44
+    int total_space_allocated;                                      // +0x48
+};
+
+struct JpegCommon {
+    JpegErrorMgr* err;                                              // +0x00
+    JpegMemoryMgr* mem;                                             // +0x04
+    unsigned int mReserved08[3];                                    // +0x08..+0x10
+    JpegSourceMgr* src;                                             // +0x14
+    unsigned char mReserved18[0x130 - 0x18];                        // +0x18..+0x12f
+    unsigned char comment_buf[0x400];                               // +0x130..+0x52f
+    unsigned int comment_len;                                       // +0x530
+};
+
+extern "C" void* JpegAllocSmall(JpegCommon* cinfo, int pool_id, int size); // 0x00862ef0
+extern "C" void JpegZeroFar(void* p, int n);                        // 0x008668f0
+extern "C" void JpegFreeSmall(JpegCommon* cinfo, void* p, int n);   // 0x00862d60
+
+static int& gGimexArgbFlag = *reinterpret_cast<int*>(0x01650394);
 
 // @ 0x00863260
-int* FUN_00863260(void* cinfo, int size, int a3, int a4, int a5, int a6)
+JpegVirtArray* RequestVirtSarray(JpegCommon* cinfo, int pool_id, int pre_zero, int samplesperrow, int numrows, int maxaccess)
 {
-    int  pool = ((int*)cinfo)[1];
-    int* p;
-    if (size != 1) {
-        *(int*)(((int*)cinfo)[0] + 0x14) = 0xc;   // error code BAD_ALLOC
-        *(int*)(((int*)cinfo)[0] + 0x18) = size;
-        (*(void(**)(void*))((int*)cinfo)[0])(cinfo);
+    JpegMemoryMgr* pool = cinfo->mem;
+    if (pool_id != 1) {
+        cinfo->err->msg_code = 0xc;
+        cinfo->err->msg_parm = pool_id;
+        cinfo->err->error_exit(cinfo);
     }
-    p = (int*)FUN_00862ef0(cinfo, size, 0x80);
-    p[1] = a5;
-    p[2] = a4;
-    p[0] = 0;
-    p[3] = a6;
-    p[8] = a3;
-    p[10] = 0;
-    p[0xb] = *(int*)(pool + 0x40);
-    *(int**)(pool + 0x40) = p;
+    JpegVirtArray* p = static_cast<JpegVirtArray*>(JpegAllocSmall(cinfo, pool_id, 0x80));
+    p->rows_in_array = numrows;
+    p->samplesperrow = samplesperrow;
+    p->mem_buffer = 0;
+    p->maxaccess = maxaccess;
+    p->pre_zero = pre_zero;
+    p->b_s_open = 0;
+    p->next = pool->virt_sarray_list;
+    pool->virt_sarray_list = p;
     return p;
 }
 
 // @ 0x008634e0
-int FUN_008634e0(void* cinfo, int* arr, int write)
+int RealizeVirtSarray(JpegCommon* cinfo, JpegVirtArray* arr, int write)
 {
-    int elem = arr[2];
-    int rows = arr[4];
-    int off  = arr[6] * elem;
+    int elem = arr->samplesperrow;
+    int rows = arr->rows_in_mem;
+    int off = arr->cur_start_row * elem;
     int done = 0;
-    void** mem = (void**)(unsigned)arr[0];
+    void** mem = arr->mem_buffer;
 
     while (done < rows) {
         int n = rows - done;
-        int t;
-        if ((int)arr[5] < n) n = arr[5];
-        t = arr[7] - (arr[6] + done);
+        if (arr->rowsperchunk < n) n = arr->rowsperchunk;
+        int t = arr->first_undef_row - (arr->cur_start_row + done);
         if (t <= n) n = t;
-        t = arr[1] - (arr[6] + done);
+        t = arr->rows_in_array - (arr->cur_start_row + done);
         if (t <= n) n = t;
         if (n < 1) return 0;
-        n = n * elem;
+        n *= elem;
         if (write == 0)
-            ((void (*)(void*, void*, void*, int, int))(unsigned)arr[0xc])(cinfo, arr + 0xc, mem[done], off, n);
+            arr->backing_store.read_backing_store(cinfo, &arr->backing_store, mem[done], off, n);
         else
-            ((void (*)(void*, void*, void*))(unsigned)arr[0xd])(cinfo, arr + 0xc, mem[done]);
-        done += arr[5];
-        rows = arr[4];
+            arr->backing_store.write_backing_store(cinfo, &arr->backing_store, mem[done]);
+        done += arr->rowsperchunk;
+        rows = arr->rows_in_mem;
         off += n;
     }
     return 0;
 }
 
 // @ 0x00863580
-int FUN_00863580(void* cinfo, int* arr, int write)
+int RealizeVirtBarray(JpegCommon* cinfo, JpegVirtArray* arr, int write)
 {
-    int esz  = arr[2] << 7;
-    int rows = arr[4];
-    int off  = arr[6] * esz;
+    int esz = arr->samplesperrow << 7;
+    int rows = arr->rows_in_mem;
+    int off = arr->cur_start_row * esz;
     int done = 0;
-    void** mem = (void**)(unsigned)arr[0];
+    void** mem = arr->mem_buffer;
 
     while (done < rows) {
         int n = rows - done;
-        int t;
-        if ((int)arr[5] < n) n = arr[5];
-        t = arr[7] - (arr[6] + done);
+        if (arr->rowsperchunk < n) n = arr->rowsperchunk;
+        int t = arr->first_undef_row - (arr->cur_start_row + done);
         if (t <= n) n = t;
-        t = arr[1] - (arr[6] + done);
+        t = arr->rows_in_array - (arr->cur_start_row + done);
         if (t <= n) n = t;
         if (n < 1) return 0;
-        n = n * esz;
+        n *= esz;
         if (write == 0)
-            ((void (*)(void*, void*, void*, int, int))(unsigned)arr[0xc])(cinfo, arr + 0xc, mem[done], off, n);
+            arr->backing_store.read_backing_store(cinfo, &arr->backing_store, mem[done], off, n);
         else
-            ((void (*)(void*, void*, void*))(unsigned)arr[0xd])(cinfo, arr + 0xc, mem[done]);
-        done += arr[5];
-        rows = arr[4];
+            arr->backing_store.write_backing_store(cinfo, &arr->backing_store, mem[done]);
+        done += arr->rowsperchunk;
+        rows = arr->rows_in_mem;
         off += n;
     }
     return 0;
 }
 
-// The retail 0x008634e0/0x00863580 receive the virtual array in ESI (an LTCG
-// usercall), so they cannot be entered through a normal C++ call. Reproduce the
-// realization loop locally for the targets below.
-static int RealizeVirtLocal(void* cinfo, int* arr, int write, int esz)
+static void PrepareVirtWindow(JpegCommon* cinfo, JpegVirtArray* arr, unsigned int start, unsigned int rows, int elemSize)
 {
-    int rows = arr[4];
-    int off  = arr[6] * esz;
-    int done = 0;
-    void** mem = (void**)(unsigned)arr[0];
-
-    while (done < rows) {
-        int n = rows - done;
-        int t;
-        if ((int)arr[5] < n) n = arr[5];
-        t = arr[7] - (arr[6] + done);
-        if (t <= n) n = t;
-        t = arr[1] - (arr[6] + done);
-        if (t <= n) n = t;
-        if (n < 1) return 0;
-        n = n * esz;
-        if (write == 0)
-            ((void (__fastcall*)(void*, void*, void*, void*, void*, int, int))(unsigned)arr[0xc])(
-                mem[done], cinfo, cinfo, arr + 0xc, mem[done], off, n);
-        else
-            ((void (__fastcall*)(void*, void*, void*, void*, void*))(unsigned)arr[0xd])(
-                (void*)(unsigned)arr[0xd], arr + 0xc, cinfo, arr + 0xc, mem[done]);
-        done += arr[5];
-        rows = arr[4];
-        off += n;
+    unsigned int end = start + rows;
+    if (static_cast<unsigned int>(arr->rows_in_array) < end ||
+        static_cast<unsigned int>(arr->maxaccess) < rows ||
+        arr->mem_buffer == 0) {
+        cinfo->err->msg_code = 0x14;
+        cinfo->err->error_exit(cinfo);
     }
-    return 0;
+    if (start < static_cast<unsigned int>(arr->cur_start_row) ||
+        static_cast<unsigned int>(arr->rows_in_mem + arr->cur_start_row) < end) {
+        if (arr->b_s_open == 0) {
+            cinfo->err->msg_code = 0x44;
+            cinfo->err->error_exit(cinfo);
+        }
+        if (arr->dirty != 0) {
+            RealizeVirtSarray(cinfo, arr, 1);
+            arr->dirty = 0;
+        }
+        if (static_cast<unsigned int>(arr->cur_start_row) < start) {
+            arr->cur_start_row = static_cast<int>(start);
+        } else {
+            int t = static_cast<int>(end - arr->rows_in_mem);
+            if (t < 0) t = 0;
+            arr->cur_start_row = t;
+        }
+        RealizeVirtSarray(cinfo, arr, 0);
+    }
+    (void)elemSize;
 }
 
 // @ 0x00863620
-int FUN_00863620(void* cinfo, int* arr, u32 start, u32 rows, int writable)
+void** AccessVirtBarray(JpegCommon* cinfo, JpegVirtArray* arr, unsigned int start, unsigned int rows, int writable)
 {
-    u32 end = start + rows;
-    u32 i;
-    int* mem;
-    int base, cnt;
+    unsigned int end = start + rows;
+    PrepareVirtWindow(cinfo, arr, start, rows, arr->samplesperrow);
 
-    if ((u32)arr[1] < end || (u32)arr[3] < rows || arr[0] == 0) {
-        *(int*)(((int*)cinfo)[0] + 0x14) = 0x14;
-        (*(void(**)(void*))((int*)cinfo)[0])(cinfo);
-    }
-    if (start < (u32)arr[6] || (u32)(arr[4] + arr[6]) < end) {
-        if (arr[10] == 0) {
-            *(int*)(((int*)cinfo)[0] + 0x14) = 0x44;
-            (*(void(**)(void*))((int*)cinfo)[0])(cinfo);
-        }
-        if (arr[9] != 0) {
-            RealizeVirtLocal(cinfo, arr, 1, arr[2]);
-            arr[9] = 0;
-        }
-        if ((u32)arr[6] < start) {
-            arr[6] = (int)start;
-        } else {
-            int t = (int)(end - arr[4]);
-            if (t < 0) t = 0;
-            arr[6] = t;
-        }
-        RealizeVirtLocal(cinfo, arr, 0, arr[2]);
-    }
-    i = arr[7];
-    if (i < end) {
-        if (i < start) {
-            i = start;
+    unsigned int undef = static_cast<unsigned int>(arr->first_undef_row);
+    if (undef < end) {
+        if (undef < start) {
+            undef = start;
             if (writable != 0) {
-                int* err = (int*)(unsigned)((int*)cinfo)[0];
-                err[5] = 0x14;
-                ((void (__fastcall*)(void*, void*, void*))(unsigned)err[0])(
-                    (void*)(unsigned)err[0], err, cinfo);
+                cinfo->err->msg_code = 0x14;
+                cinfo->err->error_exit(cinfo);
             }
         }
-        if (writable != 0) arr[7] = (int)end;
-        if (arr[8] != 0) {
-            u32 first = (u32)arr[6];
-            u32 idx = i - first;
-            u32 last = end - first;
-            int sz = arr[2];
-            mem = (int*)(unsigned)arr[0];
+        if (writable != 0)
+            arr->first_undef_row = static_cast<int>(end);
+        if (arr->pre_zero != 0) {
+            unsigned int first = static_cast<unsigned int>(arr->cur_start_row);
+            unsigned int idx = undef - first;
+            unsigned int last = end - first;
             for (; idx < last; idx++)
-                FUN_008668f0((void*)(unsigned)mem[idx], sz);
-            goto done;
-        }
-        if (writable == 0) {
-            *(int*)(((int*)cinfo)[0] + 0x14) = 0x14;
-            (*(void(**)(void*))((int*)cinfo)[0])(cinfo);
-            return (unsigned)arr[0] + (start - arr[6]) * 4;
+                JpegZeroFar(arr->mem_buffer[idx], arr->samplesperrow);
+        } else if (writable == 0) {
+            cinfo->err->msg_code = 0x14;
+            cinfo->err->error_exit(cinfo);
+            return arr->mem_buffer + (start - arr->cur_start_row);
         }
     }
-    else {
-done:
-        if (writable == 0) goto ret;
-    }
-    arr[9] = 1;
-ret:
-    base = (unsigned)arr[0];
-    cnt  = (int)start - arr[6];
-    return base + cnt * 4;
+    if (writable != 0)
+        arr->dirty = 1;
+    return arr->mem_buffer + (static_cast<int>(start) - arr->cur_start_row);
 }
 
 // @ 0x00863770
-int FUN_00863770(void* cinfo, int* arr, u32 start, u32 rows, int writable)
+void** AccessVirtSarray(JpegCommon* cinfo, JpegVirtArray* arr, unsigned int start, unsigned int rows, int writable)
 {
-    u32 end = start + rows;
-    u32 i;
+    unsigned int end = start + rows;
+    PrepareVirtWindow(cinfo, arr, start, rows, arr->samplesperrow << 7);
 
-    if ((u32)arr[1] < end || (u32)arr[3] < rows || arr[0] == 0) {
-        *(int*)(((int*)cinfo)[0] + 0x14) = 0x14;
-        (*(void(**)(void*))((int*)cinfo)[0])(cinfo);
-    }
-    if (start < (u32)arr[6] || (u32)(arr[4] + arr[6]) < end) {
-        if (arr[10] == 0) {
-            *(int*)(((int*)cinfo)[0] + 0x14) = 0x44;
-            (*(void(**)(void*))((int*)cinfo)[0])(cinfo);
-        }
-        if (arr[9] != 0) {
-            RealizeVirtLocal(cinfo, arr, 1, arr[2] << 7);
-            arr[9] = 0;
-        }
-        if ((u32)arr[6] < start) {
-            arr[6] = (int)start;
-        } else {
-            int t = (int)(end - arr[4]);
-            if (t < 0) t = 0;
-            arr[6] = t;
-        }
-        RealizeVirtLocal(cinfo, arr, 0, arr[2] << 7);
-    }
-    i = arr[7];
-    if (i < end) {
-        if (i < start) {
-            i = start;
+    unsigned int undef = static_cast<unsigned int>(arr->first_undef_row);
+    if (undef < end) {
+        if (undef < start) {
+            undef = start;
             if (writable != 0) {
-                int* err = (int*)(unsigned)((int*)cinfo)[0];
-                err[5] = 0x14;
-                ((void (__fastcall*)(void*, void*, void*))(unsigned)err[0])(
-                    (void*)(unsigned)err[0], err, cinfo);
+                cinfo->err->msg_code = 0x14;
+                cinfo->err->error_exit(cinfo);
             }
         }
-        if (writable != 0) arr[7] = (int)end;
-        if (arr[8] != 0) {
-            u32 first = (u32)arr[6];
-            u32 idx = i - first;
-            u32 last = end - first;
-            int sz = arr[2] << 7;
-            int* mem = (int*)(unsigned)arr[0];
+        if (writable != 0)
+            arr->first_undef_row = static_cast<int>(end);
+        if (arr->pre_zero != 0) {
+            unsigned int first = static_cast<unsigned int>(arr->cur_start_row);
+            unsigned int idx = undef - first;
+            unsigned int last = end - first;
+            int sz = arr->samplesperrow << 7;
             for (; idx < last; idx++)
-                FUN_008668f0((void*)(unsigned)mem[idx], sz);
-            goto done;
-        }
-        if (writable == 0) {
-            *(int*)(((int*)cinfo)[0] + 0x14) = 0x14;
-            (*(void(**)(void*))((int*)cinfo)[0])(cinfo);
-            return (unsigned)arr[0] + (start - arr[6]) * 4;
+                JpegZeroFar(arr->mem_buffer[idx], sz);
+        } else if (writable == 0) {
+            cinfo->err->msg_code = 0x14;
+            cinfo->err->error_exit(cinfo);
+            return arr->mem_buffer + (start - arr->cur_start_row);
         }
     }
-    else {
-done:
-        if (writable == 0) goto ret;
-    }
-    arr[9] = 1;
-ret:
-    return (unsigned)arr[0] + ((int)start - arr[6]) * 4;
+    if (writable != 0)
+        arr->dirty = 1;
+    return arr->mem_buffer + (static_cast<int>(start) - arr->cur_start_row);
 }
 
 // @ 0x008638c0
-void FUN_008638c0(void* cinfo, int pool_id)
+void FreePool(JpegCommon* cinfo, int pool_id)
 {
-    int  pool = ((int*)cinfo)[1];
-    int* p;
-    int  i;
-    int* q;
-
+    JpegMemoryMgr* pool = cinfo->mem;
     if (pool_id < 0 || pool_id >= 2) {
-        *(int*)(((int*)cinfo)[0] + 0x14) = 0xc;
-        *(int*)(((int*)cinfo)[0] + 0x18) = pool_id;
-        (*(void(**)(void*))((int*)cinfo)[0])(cinfo);
+        cinfo->err->msg_code = 0xc;
+        cinfo->err->msg_parm = pool_id;
+        cinfo->err->error_exit(cinfo);
     }
     if (pool_id == 1) {
-        for (p = *(int**)(pool + 0x40); p != 0; p = *(int**)((char*)p + 0x2c)) {
-            if (*(int*)((char*)p + 0x28) != 0) {
-                *(int*)((char*)p + 0x28) = 0;
-                (*(void(**)(void*, void*))((char*)p + 0x38))(cinfo, (char*)p + 0x30);
+        for (JpegVirtArray* p = pool->virt_sarray_list; p != 0; p = p->next) {
+            if (p->b_s_open != 0) {
+                p->b_s_open = 0;
+                p->backing_store.close_backing_store(cinfo, &p->backing_store);
             }
         }
-        p = *(int**)(pool + 0x44);
-        *(int*)(pool + 0x40) = 0;
-        for (; p != 0; p = *(int**)((char*)p + 0x2c)) {
-            if (*(int*)((char*)p + 0x28) != 0) {
-                *(int*)((char*)p + 0x28) = 0;
-                (*(void(**)(void*, void*))((char*)p + 0x38))(cinfo, (char*)p + 0x30);
+        pool->virt_sarray_list = 0;
+        for (JpegVirtArray* p = pool->virt_barray_list; p != 0; p = p->next) {
+            if (p->b_s_open != 0) {
+                p->b_s_open = 0;
+                p->backing_store.close_backing_store(cinfo, &p->backing_store);
             }
         }
-        *(int*)(pool + 0x44) = 0;
+        pool->virt_barray_list = 0;
     }
-    p = *(int**)(pool + 0x38 + pool_id * 4);
-    *(int*)(pool + 0x38 + pool_id * 4) = 0;
+    JpegPoolHeader* p = pool->large_list[pool_id];
+    pool->large_list[pool_id] = 0;
     while (p != 0) {
-        int* nxt = *(int**)p;
-        int n = p[2] + 0x10 + p[1];
-        FUN_00862d60(cinfo, p, n);
-        *(int*)(pool + 0x48) -= n;
+        JpegPoolHeader* nxt = p->next;
+        int n = p->bytes_left + 0x10 + p->bytes_used;
+        JpegFreeSmall(cinfo, p, n);
+        pool->total_space_allocated -= n;
         p = nxt;
     }
-    q = *(int**)(pool + 0x30 + pool_id * 4);
-    *(int*)(pool + 0x30 + pool_id * 4) = 0;
+    JpegPoolHeader* q = pool->small_list[pool_id];
+    pool->small_list[pool_id] = 0;
     while (q != 0) {
-        int* nxt = *(int**)q;
-        int n = q[2] + 0x10 + q[1];
-        FUN_00862d60(cinfo, q, n);
-        *(int*)(pool + 0x48) -= n;
+        JpegPoolHeader* nxt = q->next;
+        int n = q->bytes_left + 0x10 + q->bytes_used;
+        JpegFreeSmall(cinfo, q, n);
+        pool->total_space_allocated -= n;
         q = nxt;
     }
-    (void)i;
 }
 
 // @ 0x00863b10
-void FUN_00863b10(u8* src, u8* dst)
+void InvertCmykPixel(const unsigned char* src, unsigned char* dst)
 {
-    u32 v2 = src[3];
-    i32 c1 = (u8)(src[0] + v2);
-    u32 v3, v4;
-    if (0xfe < src[0] + v2) c1 = -1;
-    v3 = src[1] + v2;
-    if (0xfe < v3) v3 = 0xff;
-    v4 = v2 + src[2];
-    if (0xfe < v4) v4 = 0xff;
-    dst[0] = (u8)(-1 - c1);
-    dst[1] = (u8)(-1 - (signed char)v3);
-    dst[2] = (u8)(-1 - (signed char)v4);
+    unsigned int k = src[3];
+    int c = static_cast<unsigned char>(src[0] + k);
+    if (0xfe < src[0] + k) c = -1;
+    unsigned int m = src[1] + k;
+    if (0xfe < m) m = 0xff;
+    unsigned int y = k + src[2];
+    if (0xfe < y) y = 0xff;
+    dst[0] = static_cast<unsigned char>(-1 - c);
+    dst[1] = static_cast<unsigned char>(-1 - static_cast<signed char>(m));
+    dst[2] = static_cast<unsigned char>(-1 - static_cast<signed char>(y));
 }
 
 // @ 0x00863b70
-void FUN_00863b70(u8* dst, u8* src, int count1, int count2, int fmt, int flag)
+void ReorderColorSamples(unsigned char* dst, const unsigned char* src, int count1, int count2, int fmt, int flag)
 {
-    int i;
     if (flag == 0) {
         if (fmt == 1) {
-            strncpy((char*)dst, (char*)src, (u32)count2);
-        }
-        else if (fmt == 4) {
-            u8 tmp[4];
-            u8* p = dst + 2;
+            strncpy(reinterpret_cast<char*>(dst), reinterpret_cast<const char*>(src), static_cast<unsigned int>(count2));
+        } else if (fmt == 4) {
+            unsigned char tmp[4];
+            unsigned char* p = dst + 2;
             while (count2 > 0) {
-                FUN_00863b10(src, tmp);
+                InvertCmykPixel(src, tmp);
                 p[1] = 0xff;
                 p[0] = tmp[0];
                 p[-1] = tmp[1];
@@ -381,10 +335,9 @@ void FUN_00863b70(u8* dst, u8* src, int count1, int count2, int fmt, int flag)
                 src += 4;
                 count2--;
             }
-        }
-        else if (count2 > 0) {
-            u8* s = src + 2;
-            u8* d = dst + 2;
+        } else if (count2 > 0) {
+            const unsigned char* s = src + 2;
+            unsigned char* d = dst + 2;
             do {
                 d[1] = 0xff;
                 d[0] = s[-2];
@@ -394,127 +347,86 @@ void FUN_00863b70(u8* dst, u8* src, int count1, int count2, int fmt, int flag)
                 d += 4;
             } while (--count2 != 0);
         }
-    }
-    else {
-        u8* s = src + 2;
-        i = 0;
-        while (i < count1) {
-            s[(int)((char*)dst - (char*)src) + 1] = s[-2];
-            s[(int)((char*)dst - (char*)src)]     = s[-1];
+    } else {
+        const unsigned char* s = src + 2;
+        for (int i = 0; i < count1; i++, s += 4) {
+            dst[i * 4 + 3] = s[-2];
+            dst[i * 4 + 2] = s[-1];
             dst[i * 4 + 1] = s[0];
             dst[i * 4]     = s[1];
-            i++;
-            s += 4;
         }
     }
 }
 
-// The marker reader's skip_input_data call is indirect.  The shim keeps the
-// retail ECX value (a stack buffer in 0x00863c50, the callback itself in
-// 0x00863d50) while still calling the cdecl callback with a balanced stack.
-#pragma optimize("y", off)
-static void __declspec(noinline) SkipInputLocal(void* ecxValue, void* edxValue, void* cinfo, int rem, void (*cb)(void*, int))
+static int ReadByteFromSource(JpegCommon* cinfo, const unsigned char*& p, int& n, unsigned char& out)
 {
-    volatile char pad[4];
-    pad[0] = 0;
-    ((void (__fastcall*)(void*, void*, void*, int))(unsigned)cb)(ecxValue, edxValue, cinfo, rem);
-    pad[0] = 1;
+    if (n == 0) {
+        if (cinfo->src->fill_input_buffer(cinfo) == 0)
+            return 0;
+        p = cinfo->src->next_input_byte;
+        n = cinfo->src->bytes_in_buffer;
+    }
+    out = *p;
+    --n;
+    ++p;
+    return 1;
 }
-#pragma optimize("y", on)
 
 // @ 0x00863c50
-int FUN_00863c50(void* cinfo)
+int ReadGimexApp0Marker(JpegCommon* cinfo)
 {
-    int* src = *(int**)((char*)cinfo + 0x14);
-    u8*  p = (u8*)(unsigned)src[0];
-    int  n = src[1];
-    u8   a, b;
-    int  i, rem;
+    JpegSourceMgr* src = cinfo->src;
+    const unsigned char* p = src->next_input_byte;
+    int n = src->bytes_in_buffer;
+    unsigned char a, b;
     char buf[12];
 
-    if (n == 0) {
-        n = ((int(*)(void*))(unsigned)src[3])(cinfo);
-        if (n == 0) return 0;
-        p = (u8*)(unsigned)src[0];
-        n = src[1];
-    }
-    a = *p; n--; p++;
-    if (n == 0) {
-        n = ((int(*)(void*))(unsigned)src[3])(cinfo);
-        if (n == 0) return 0;
-        p = (u8*)(unsigned)src[0];
-        n = src[1];
-    }
-    b = *p;
-    rem = ((int)a << 8 | b) - 2;
-    n--; p++;
+    if (!ReadByteFromSource(cinfo, p, n, a) || !ReadByteFromSource(cinfo, p, n, b))
+        return 0;
+    int rem = ((static_cast<int>(a) << 8) | b) - 2;
     if (rem > 8) {
-        i = 0;
-        do {
-            if (n == 0) {
-                n = ((int(*)(void*))(unsigned)src[3])(cinfo);
-                if (n == 0) return 0;
-                p = (u8*)(unsigned)src[0];
-                n = src[1];
-            }
-            buf[i] = (char)*p;
-            i++; n--; p++;
-        } while (i < 9);
-        rem = ((int)a << 8 | b) - 0xb;
+        for (int i = 0; i < 9; i++) {
+            unsigned char ch;
+            if (!ReadByteFromSource(cinfo, p, n, ch))
+                return 0;
+            buf[i] = static_cast<char>(ch);
+        }
+        rem = ((static_cast<int>(a) << 8) | b) - 0xb;
     }
     if (strncmp(buf, "GIMEXARGB", 9) == 0)
-        *(int*)0x01650394 = 1;
-    src[0] = (int)(unsigned)p;
-    src[1] = n;
+        gGimexArgbFlag = 1;
+    src->next_input_byte = p;
+    src->bytes_in_buffer = n;
     if (rem > 0)
-        SkipInputLocal(buf, 0, cinfo, rem, (void (*)(void*, int))(unsigned)src[4]);
+        src->skip_input_data(cinfo, rem);
     return 1;
 }
 
 // @ 0x00863d50
-int FUN_00863d50(void* cinfo)
+int ReadCommentMarker(JpegCommon* cinfo)
 {
-    int* src = *(int**)((char*)cinfo + 0x14);
-    u8*  p = (u8*)(unsigned)src[0];
-    int  n = src[1];
-    u32  len, i;
+    JpegSourceMgr* src = cinfo->src;
+    const unsigned char* p = src->next_input_byte;
+    int n = src->bytes_in_buffer;
+    unsigned char a, b;
 
-    if (n == 0) {
-        n = ((int(*)(void*))(unsigned)src[3])(cinfo);
-        if (n == 0) return 0;
-        p = (u8*)(unsigned)src[0];
-        n = src[1];
-    }
-    {
-        u8 a = *p; n--; p++;
-        if (n == 0) {
-            n = ((int(*)(void*))(unsigned)src[3])(cinfo);
-            if (n == 0) return 0;
-            p = (u8*)(unsigned)src[0];
-            n = src[1];
-        }
-        len = ((u32)a << 8 | *p) - 2;
-        n--; p++;
-    }
-    *(u32*)((char*)cinfo + 0x530) = len;
-    if (len >= 0x400) *(u32*)((char*)cinfo + 0x530) = 0x3ff;
-    i = 0;
-    while (i < *(u32*)((char*)cinfo + 0x530)) {
-        if (i >= 0x400) break;
-        if (n == 0) {
-            n = ((int(*)(void*))(unsigned)src[3])(cinfo);
-            if (n == 0) return 0;
-            p = (u8*)(unsigned)src[0];
-            n = src[1];
-        }
-        ((u8*)((char*)cinfo + 0x130))[i] = *p;
-        i++; n--; p++;
+    if (!ReadByteFromSource(cinfo, p, n, a) || !ReadByteFromSource(cinfo, p, n, b))
+        return 0;
+    unsigned int len = ((static_cast<unsigned int>(a) << 8) | b) - 2;
+    cinfo->comment_len = (len >= 0x400) ? 0x3ff : len;
+
+    unsigned int i = 0;
+    while (i < cinfo->comment_len && i < 0x400) {
+        unsigned char ch;
+        if (!ReadByteFromSource(cinfo, p, n, ch))
+            return 0;
+        cinfo->comment_buf[i++] = ch;
         len--;
     }
-    ((u8*)((char*)cinfo + 0x130))[i] = 0;
-    src[0] = (int)(unsigned)p;
-    src[1] = n;
-    if ((int)len > 0)
-        SkipInputLocal((void*)(unsigned)src[4], 0, cinfo, (int)len, (void (*)(void*, int))(unsigned)src[4]);
+    cinfo->comment_buf[i] = 0;
+    src->next_input_byte = p;
+    src->bytes_in_buffer = n;
+    if (static_cast<int>(len) > 0)
+        src->skip_input_data(cinfo, static_cast<int>(len));
     return 1;
 }
