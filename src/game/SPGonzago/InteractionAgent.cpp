@@ -1396,6 +1396,38 @@ struct Big {                                            // 0x38 bytes
 // @ 0x0047bb70
 Big::Big(const Big& o) : a(o.a), b(o.b), v(o.v), mat(o.mat) {}
 
+template<class T> struct RecordCopyIterator {
+    T* p;
+    RecordCopyIterator(T* q) : p(q) {}
+    T& operator*() const { return *p; }
+    RecordCopyIterator& operator++() { ++p; return *this; }
+};
+
+template<class T> inline bool operator!=(RecordCopyIterator<T> a, RecordCopyIterator<T> b)
+{
+    return a.p != b.p;
+}
+
+template<class T> __forceinline RecordCopyIterator<T> CopyRecordRange(
+    RecordCopyIterator<T> first, RecordCopyIterator<T> last, RecordCopyIterator<T> dest)
+{
+    RecordCopyIterator<T> cur(dest);
+    for (; first != last; ++first, ++cur)
+        ::new((void*)&*cur) T(*first);
+    // The original inlined iterator layers leave these unused stack slots.
+    ScratchSlots<14>();
+    return cur;
+}
+
+// @ 0x00475c60
+Big* UninitializedCopyRecordRange(Big* first, Big* last, Big* dest)
+{
+    const RecordCopyIterator<Big> i(CopyRecordRange(
+        RecordCopyIterator<Big>(first), RecordCopyIterator<Big>(last), RecordCopyIterator<Big>(dest)));
+    Big* unused;
+    return i.p;
+}
+
 // @ 0x0047bbf0
 Obj29C::Obj29C(const Obj29C& o)
 : m0(o.m0), m4(o.m4), mA4(o.mA4), mCC(o.mCC), mD0(o.mD0), mD4(o.mD4), mD8(o.mD8), mDC(o.mDC),
