@@ -1,6 +1,5 @@
-// src/game/UTFSpore_Win32/FileParser.cpp -- migrated from slice(s) s0092f220, s00840250, s0083f140 by tools/migrate/rewrite.py
-// Object file: UTFSpore_Win32/FileParser.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/UTFSpore_Win32/FileParser.cpp
+// Object file: UTFSpore_Win32/FileParser.obj.
 
 #include "game/types.h"
 extern "C" void _ReadWriteBarrier(void);
@@ -8,116 +7,66 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/Stopwatch.h"
 #include <stddef.h>
 #include "EA/ArgScript/cIParser.h"
+#include "eastl/allocator.h"
+#include "eastl/string.h"
 
-// unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
+extern "C" void* __cdecl memset(void*, int, unsigned);
+extern "C" unsigned __int64 __rdtsc(void);
 extern char gEmptyString[]; // 0x01667bac
 extern "C" void* __cdecl Messaging_GetServer();
+void __cdecl operator delete[](void*) throw();
 
-// ---- items of slice s0083f140 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl GetElapsedTimeFloat();
-extern "C" unsigned __int64 __rdtsc(void);
 typedef unsigned int   uint32;
 typedef unsigned short uint16;
+
 static const char g_allocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static const char g_allocName[] = "ArgScript";
-void  __cdecl HashNodeAlloc(void* out, int nBuckets, int nElem, int flag);  // 0x00921440
-void* __cdecl MakeFileNotifyNode(int* key);                         // 0x0083fb40
-void  __cdecl HashDoRehash(void* bucketArray, int n);                       // 0x0083f9b0
-void  __cdecl HashFindFileNotify(void* self, void* out, void* key);   // 0x007e2ea0
+
+void  __cdecl HashNodeAlloc(void* out, int nBuckets, int nElem, int flag); // 0x00921440
+void* __cdecl MakeFileNotifyNode(int* key);                                // 0x0083fb40
+void  __cdecl HashDoRehash(void* bucketArray, int n);                      // 0x0083f9b0
+void  __cdecl HashFindFileNotify(void* self, void* out, void* key);        // 0x007e2ea0
 int   __cdecl HashFindNode(const void* key, void* node);                   // 0x00554fb0
-namespace eastl {
-class allocator_s0083_f140 { public: unsigned char pad[4]; };
-}
-namespace eastl {
-struct string8_s0083_f140 {
-    char* mpBegin; char* mpEnd; char* mpCapacity; allocator_s0083_f140 mAllocator;
-    string8_s0083_f140() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    string8_s0083_f140(const char* first, const char* last) {
-        unsigned n = (unsigned)(last - first) + 1;
-        if (n <= 1) { mpBegin = gEmptyString; mpCapacity = gEmptyString + 1; }
-        else { mpBegin = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1); mpCapacity = mpBegin + n; }
-        memcpy(mpBegin, first, (unsigned)(last - first));
-        mpEnd = mpBegin + (last - first);
-        *mpEnd = 0;
-    }
-    void RangeInitialize(unsigned n);
-    void assign(const string8_s0083_f140& x);  // 0x0060bcd0 (eastl::string8::assign)
-    void assign(const char* first, const char* last);   // 0x00454cb0
-    ~string8_s0083_f140(); // 0x00530670
-};
-}
-namespace eastl {
-bool operator==(const string8_s0083_f140& s, const char* lit);   // 0x00555020
-}
-struct cIParser { void** vftable; };
-extern "C" cIParser* __cdecl CreateParser();
-struct Stopwatch {
-    long long mnStartTime;                     // +0x00
-    long long mnTotalElapsedTime;              // +0x08
-    int       mnUnits;                         // +0x10
-    float     mfCyclesToUnitsCoefficient;      // +0x14
-    long long GetElapsedTimeFloat();           // 0x0093a3a0
-    void      Reset() { mnStartTime = 0; mnTotalElapsedTime = 0; }
-};
+int*  __cdecl DestroySpecsRange(int* first, int* last);                    // 0x009fc390
+void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val);  // 0x0083fa80
+void** __fastcall InputFileSpecCopy(void** self, int, void** src);         // 0x0083fae0
+void  __cdecl MakeCaseInsensitive2(const char* p, eastl::string8* s);      // 0x00840cc0
+void  __cdecl IterateWatchersStub(void* map);
+void  __cdecl HashResetNotifyStub(void* map);
+
 union LARGE_INTEGER {
     long long QuadPart;
     struct { int LowPart; int HighPart; };
 };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INTEGER* counter);
+
 struct ParseFilesMessage {
-    int   mnFailed;         // +0x00
-    int   mnPad04;          // +0x04
-    void* mpFileParser;     // +0x08
-    int   mnPad0C;          // +0x0c
-    void* mpParser;         // +0x10
+    int   mnFailed;     // +0x00
+    int   mnReserved04; // +0x04
+    void* mpFileParser; // +0x08
+    int   mnReserved0c; // +0x0c
+    void* mpParser;     // +0x10
 };
-int* __cdecl DestroySpecsRange(int* first, int* last);   // 0x009fc390
-// ---- items of slice s0083f140 end
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
+// Stopwatch has no cleanup in retail; keep its canonical layout and constructor.
+inline EA::Stopwatch::~Stopwatch() {}
 
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val);  // 0x0083fa80 (stays in the slice: not this object's)
-void** __fastcall InputFileSpecCopy(void** self, int, void** src);  // 0x0083fae0 (stays in the slice: not this object's)
-
-// ---- items of slice s00840250 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace eastl {
-struct allocator_s0084_0250 { unsigned char pad[4]; };
-}
-namespace eastl {
-struct string8_s0084_0250 {
-    char* mpBegin; char* mpEnd; char* mpCapacity; allocator_s0084_0250 mAllocator;
-    string8_s0084_0250() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    void assign(const char* first, const char* last);
-    void append(const char* first, const char* last);  // 0x00616960 (eastl::string8::append)
-    void resize(unsigned n, char c);
-    void append_sprintf_va_list(const char* fmt, void* args);
-    ~string8_s0084_0250();
-};
-}
-void  __cdecl MakeCaseInsensitive2(const char* p, eastl::string8_s0084_0250* s);    // 0x00840cc0
-void  __cdecl FileParser_ShutdownStub(void* self);
-void  __cdecl HashFreeNotifyStub(void* bucketArray, int bucketCount);
-void  __cdecl VectorFreeSpecsStub(int* self);
-void  __cdecl IterateWatchersStub(void* map);
-void  __cdecl HashResetNotifyStub(void* map);
-// ---- items of slice s00840250 end
-
-// ---- items of slice s0092f220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl memset(void*, int, unsigned);
-extern "C" bool __cdecl DirectoryExists(const unsigned short*);   // 0x009322b0
-extern "C" unsigned FUN_00922930();
+// Win32 / FileWatcher declarations
+extern "C" bool __cdecl DirectoryExists(const unsigned short*); // 0x009322b0
+extern "C" unsigned GetCurrentThreadIdCallback();               // 0x00922930
 extern void* g_pfnTable;             // 0x01668f20
-extern void* g_pfnReadDirectory;     // 0x00fcc210 (function pointer)
+extern void* g_pfnReadDirectory;     // 0x00fcc210
 extern char  g_vtbl_143e540;         // primary vtable
 extern char  g_vtbl_13fc474;         // base vtable
+
 typedef void* HANDLE;
 typedef unsigned long DWORD;
 typedef int BOOL;
+
 struct OVERLAPPED_ {
     uint32_t Internal;
     uint32_t InternalHigh;
@@ -125,66 +74,262 @@ struct OVERLAPPED_ {
     uint32_t OffsetHigh;
     void*    hEvent;
 };
+
 extern "C" __declspec(dllimport) HANDLE __stdcall CreateEventA(void*, BOOL, BOOL, const char*);
 extern "C" __declspec(dllimport) HANDLE __stdcall CreateFileW(const unsigned short*, DWORD, DWORD, void*, DWORD, DWORD, HANDLE);
-extern "C" __declspec(dllimport) BOOL __stdcall CloseHandle(HANDLE);
-extern "C" __declspec(dllimport) BOOL __stdcall CancelIo(HANDLE);
-extern "C" __declspec(dllimport) DWORD __stdcall WaitForMultipleObjectsEx(DWORD, const HANDLE*, BOOL, DWORD, BOOL);
-extern "C" __declspec(dllimport) DWORD __stdcall WaitForMultipleObjects(DWORD, const HANDLE*, BOOL, DWORD);
+extern "C" __declspec(dllimport) BOOL   __stdcall CloseHandle(HANDLE);
+extern "C" __declspec(dllimport) BOOL   __stdcall CancelIo(HANDLE);
+extern "C" __declspec(dllimport) DWORD  __stdcall WaitForMultipleObjectsEx(DWORD, const HANDLE*, BOOL, DWORD, BOOL);
+extern "C" __declspec(dllimport) DWORD  __stdcall WaitForMultipleObjects(DWORD, const HANDLE*, BOOL, DWORD);
 extern "C" __declspec(dllimport) HANDLE __stdcall FindFirstChangeNotificationW(const unsigned short*, BOOL, DWORD);
-extern "C" __declspec(dllimport) BOOL __stdcall FindNextChangeNotification(HANDLE);
-extern "C" __declspec(dllimport) BOOL __stdcall FindCloseChangeNotification(HANDLE);
-extern "C" __declspec(dllimport) DWORD __stdcall GetLongPathNameW(const unsigned short*, unsigned short*, DWORD);
-int  ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2);
+extern "C" __declspec(dllimport) BOOL   __stdcall FindNextChangeNotification(HANDLE);
+extern "C" __declspec(dllimport) BOOL   __stdcall FindCloseChangeNotification(HANDLE);
+extern "C" __declspec(dllimport) DWORD  __stdcall GetLongPathNameW(const unsigned short*, unsigned short*, DWORD);
+int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2);
+
 struct ThreadRef {
-    void* mpData;                    // +0
-    void  Init();                    // 0x00743B50
-    int   WaitStatus(void* out);     // 0x00922A10
-    void  Release();                 // 0x00922E10
-    void  Notify(const void* n, int);        // 0x00922940
+    void* mpData;                                  // +0x00
+    void  Init();                                  // 0x00743B50
+    int   WaitStatus(void* out);                   // 0x00922A10
+    void  Release();                               // 0x00922E10
+    void  Notify(const void* n, int);              // 0x00922940
     void* StartThread(void*, void*, void*, void*); // 0x009231A0
 };
+
 struct ThreadParams {
     uint32_t f0, f1, f2, f3;
     unsigned char f4;
     void* f5;
-    void InitParams();               // 0x00922900
+    void InitParams(); // 0x00922900
 };
-struct FileWatcher {
-    void*         m_vtbl;            // +0x000
-    bool          m_bActive;         // +0x004
-    unsigned short m_path[0x101];    // +0x006 (compiler pads +0x005)
-    uint32_t      m_flags;           // +0x208
-    uint32_t      m_shareMode;       // +0x20c
-    void*         m_callback;        // +0x210
-    void*         m_callbackData;    // +0x214
-    HANDLE        m_hChange;         // +0x218
-    HANDLE        m_hEvent;          // +0x21c
-    ThreadRef     m_thread;          // +0x220
-    HANDLE        m_hFile;           // +0x224
-    OVERLAPPED_   m_ov;              // +0x228
-    bool          m_bRunning;        // +0x23c
 
-    FileWatcher* Construct();
-    bool  SetFlags(uint32_t f);
-    bool  SetShareMode(uint32_t f);
-    bool  SetPath(const unsigned short* p);
-    short* Reset0();
-    bool  Stop();                    // 0x0092F5F0
-    void  Worker(uint32_t filter);   // 0x0092F650
-    void  Watch(uint32_t mode, const unsigned short* path); // 0x0092F8B0
-    bool  Close();                   // 0x0092F9E0
-    bool  Start();                   // 0x0092FAF0
-    uint32_t Arm(uint32_t);          // 0x0092FBE0
-    void  Destroy();                 // 0x0092FC50
-    FileWatcher* DestroyScalar(unsigned char flags); // 0x0092FC80
+struct FileWatcher {
+    void*          m_vtbl;         // +0x000
+    bool           m_bActive;      // +0x004
+    unsigned short m_path[0x101];  // +0x006
+    uint32_t       m_flags;        // +0x208
+    uint32_t       m_shareMode;    // +0x20c
+    void*          m_callback;     // +0x210
+    void*          m_callbackData; // +0x214
+    HANDLE         m_hChange;      // +0x218
+    HANDLE         m_hEvent;       // +0x21c
+    ThreadRef      m_thread;       // +0x220
+    HANDLE         m_hFile;        // +0x224
+    OVERLAPPED_    m_ov;           // +0x228
+    bool           m_bRunning;     // +0x23c
+
+    FileWatcher* Construct();                                    // 0x0092f960
+    bool         SetFlags(uint32_t f);                           // 0x0092fa90
+    bool         SetShareMode(uint32_t f);                       // 0x0092fac0
+    bool         SetPath(const unsigned short* p);               // 0x0092fa50
+    bool         Stop();                                         // 0x0092f5f0
+    void         Worker(uint32_t filter);                        // 0x0092f650
+    void         Watch(uint32_t mode, const unsigned short* path); // 0x0092f8b0
+    bool         Close();                                        // 0x0092f9e0
+    bool         Start();                                        // 0x0092faf0
+    uint32_t     Arm(uint32_t);                                  // 0x0092fbe0
+    void         Destroy();                                      // 0x0092fc50
+    FileWatcher* DestroyScalar(unsigned char flags);             // 0x0092fc80
 };
-// ---- items of slice s0092f220 end
+
+struct FileParserInterface { virtual ~FileParserInterface(); };
+struct FileParserHandler {
+    virtual ~FileParserHandler();
+    virtual bool HandleMessage(unsigned message, void* data);
+    virtual int  AddRef();
+    virtual int  Release();
+    int referenceCount;
+};
+
+struct FileParserRegistration : FileParserInterface, FileParserHandler {
+    bool initialized; // +0xc; handler base at +4
+    bool Init();      // 0x0083f630
+};
+
+struct FileParserMessageServer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void RegisterHandler(FileParserHandler* handler, unsigned message); // slot 8 (+0x20)
+};
+
+struct FileChangeNotificationRef {
+    virtual ~FileChangeNotificationRef();
+    char         mNotificationData[0x23c];
+    volatile int mRefCount; // +0x240
+
+    int Release()
+    {
+        int count = --mRefCount;
+        if (count == 0) {
+            mRefCount = 1;
+            delete this;
+        }
+        return count;
+    }
+};
+
+struct FileNotifyRefPtr {
+    FileChangeNotificationRef* p;
+    __forceinline ~FileNotifyRefPtr()
+    {
+        if (p) p->Release();
+    }
+};
+
+struct FileNotifyKeyBuf {
+    int mBegin, mEnd, mCap;
+    __forceinline ~FileNotifyKeyBuf()
+    {
+        if ((mCap - mBegin) > 1 && mBegin)
+            EASTL_allocator_deallocate((void*)mBegin);
+    }
+};
+
+struct FileNotifyHashNode {
+    FileNotifyKeyBuf mKey;       // +0x00
+    int              mReserved;  // +0x0c
+    FileNotifyRefPtr mValue;     // +0x10
+    __declspec(noinline) ~FileNotifyHashNode();
+};
+
+extern void* gEmptyWatcherBuckets[]; // 0x0154df28
+
+struct FPRefMember {
+    EA::ArgScript::cIParser* mp;
+    FPRefMember() : mp(0) {}
+    ~FPRefMember() { if (mp) mp->Release(); }
+};
+
+struct FPInputFileSpec {
+    eastl::string8 mPath;
+    unsigned short mFlags;
+    unsigned short mReserved12;
+};
+
+struct FPSpecVec {
+    FPInputFileSpec* mpBegin;
+    FPInputFileSpec* mpEnd;
+    FPInputFileSpec* mpCapEnd;
+    unsigned char    mAllocator[8]; // eastl::sp_vector_allocator, not outer padding
+    FPSpecVec() : mpBegin(0), mpEnd(0), mpCapEnd(0) {}
+    void DestroyRange(FPInputFileSpec* first, FPInputFileSpec* last) throw();
+    ~FPSpecVec()
+    {
+        DestroyRange(mpBegin, mpEnd);
+        FPInputFileSpec* b = mpBegin;
+        if (b && ((unsigned*)b)[-1])
+            delete[] (char*)b;
+    }
+};
+
+struct FPWatcherMap {
+    void*    mpAllocator;
+    void**   mpBuckets;
+    unsigned mnBuckets;
+    unsigned mnElements;
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    FPWatcherMap()
+    {
+        mfMaxLoadFactor = 1.0f;
+        mfGrowthFactor = 2.0f;
+        mnBuckets = 1;
+        mpBuckets = gEmptyWatcherBuckets;
+        mnElements = 0;
+        mnNextResize = 0;
+    }
+    void FreeNodes(void** buckets, unsigned count);
+    ~FPWatcherMap()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        unsigned n = mnBuckets;
+        mnElements = 0;
+        void** b = mpBuckets;
+        if (n > 1)
+            delete[] (char*)b;
+    }
+};
+
+// The generated messaging headers omit pure-virtual markers. These lifetime
+// views preserve the actual IHandlerRC -> IHandler chain and abstract tables:
+// constructor phase 0x013eb384; final IHandler phase 0x013eb394.
+struct FileParserHandlerView {
+    virtual ~FileParserHandlerView() {}
+    virtual bool HandleMessage(unsigned message, void* data) = 0;
+};
+
+struct FileParserHandlerRCView : FileParserHandlerView {
+    virtual ~FileParserHandlerRCView() {}
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+
+// The canonical cIFileParser header still has unnamed, void-typed slots. This
+// view records the native twelve-slot contract without changing its consumers.
+struct FileParserInterfaceView {
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual bool Init();
+    virtual bool Shutdown();
+    virtual void SetParser(EA::ArgScript::cIParser* parser);
+    virtual EA::ArgScript::cIParser* Parser();
+    virtual void ClearFilePaths();
+    virtual void AddFilePath(const char* path, unsigned flags);
+    virtual bool ParseFiles();
+    virtual void SetFilesModified();
+    virtual bool FilesModified() const;
+    virtual void SetAutoParseEnabled(bool enabled);
+};
+
+struct cFileParser : FileParserInterfaceView, FileParserHandlerRCView {
+    int           mRefCount;          // +0x08
+    bool          mActive;            // +0x0c
+    FPRefMember   mParser;            // +0x10
+    FPSpecVec     mSpecs;             // +0x14
+    unsigned char mFilesModified;     // +0x28
+    unsigned char mAutoParseEnabled;  // +0x29
+    FPWatcherMap  mWatchers;          // +0x2c
+    uint32_t      mWatcherState[2];   // +0x48..+0x4f
+    EA::Stopwatch mTimer;             // +0x50
+
+    __declspec(noinline) cFileParser();
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual bool Init();
+    virtual bool Shutdown();
+    virtual void SetParser(EA::ArgScript::cIParser* parser);
+    virtual EA::ArgScript::cIParser* Parser();
+    virtual void ClearFilePaths();
+    virtual void AddFilePath(const char* path, unsigned flags);
+    virtual bool ParseFiles();
+    virtual void SetFilesModified();
+    virtual bool FilesModified() const;
+    virtual void SetAutoParseEnabled(bool enabled);
+    virtual bool HandleMessage(unsigned message, void* data);
+    __declspec(noinline) virtual ~cFileParser();
+};
+
+typedef char FPInputFileSpecSize[(sizeof(FPInputFileSpec) == 0x14) ? 1 : -1];
+typedef char FPSpecVecSize[(sizeof(FPSpecVec) == 0x14) ? 1 : -1];
+typedef char FPWatcherMapSize[(sizeof(FPWatcherMap) == 0x1c) ? 1 : -1];
+typedef char FPPrimaryInterfaceSize[(sizeof(FileParserInterfaceView) == 4) ? 1 : -1];
+typedef char FPHandlerInterfaceSize[(sizeof(FileParserHandlerRCView) == 4) ? 1 : -1];
+typedef char FPViewSize[(sizeof(cFileParser) == 0x68) ? 1 : -1];
+typedef char FPHandlerEnd[(offsetof(cFileParser, mRefCount) == 8) ? 1 : -1];
+typedef char FPParserOffset[(offsetof(cFileParser, mParser) == 0x10) ? 1 : -1];
+typedef char FPSpecsOffset[(offsetof(cFileParser, mSpecs) == 0x14) ? 1 : -1];
+typedef char FPModifiedOffset[(offsetof(cFileParser, mFilesModified) == 0x28) ? 1 : -1];
+typedef char FPAutoParseOffset[(offsetof(cFileParser, mAutoParseEnabled) == 0x29) ? 1 : -1];
+typedef char FPWatchersOffset[(offsetof(cFileParser, mWatchers) == 0x2c) ? 1 : -1];
+typedef char FPTimerOffset[(offsetof(cFileParser, mTimer) == 0x50) ? 1 : -1];
+
+extern "C" EA::ArgScript::cIParser* __cdecl CreateParser();
 
 // @ 0x0083f5e0
 int __fastcall FileParser_Release(int* self)
 {
-    int* rc = self + 2;           // mRefCount at +0x8
+    int* rc = self + 2; // mRefCount at +0x8
     *rc = *rc - 1;
     int r = *rc;
     if (r == 0) {
@@ -199,29 +344,11 @@ unsigned char __fastcall FileParser_HandleMessage(int* self, int, int msg, int)
 {
     if (msg != 0x6f41f272)
         return 0;
-    *((unsigned char*)self + 0x24) = 1;      // mFilesModified
-    if (*((unsigned char*)self + 0x25))      // mAutoParseEnabled
+    *((unsigned char*)self + 0x24) = 1; // mFilesModified
+    if (*((unsigned char*)self + 0x25)) // mAutoParseEnabled
         ((void(__thiscall*)(int*))(*(void***)((char*)self - 4))[8])((int*)((char*)self - 4));
     return 1;
 }
-
-struct FileParserInterface { virtual ~FileParserInterface(); };
-struct FileParserHandler {
-    virtual ~FileParserHandler();
-    virtual bool HandleMessage(unsigned message, void* data);
-    virtual int AddRef();
-    virtual int Release();
-    int referenceCount;
-};
-struct FileParserRegistration : FileParserInterface, FileParserHandler {
-    bool initialized; // +0xc; handler base at +4
-    bool Init();
-};
-struct FileParserMessageServer {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void RegisterHandler(FileParserHandler* handler, unsigned message); // slot8 (+0x20)
-};
 
 // @ 0x0083f630
 bool FileParserRegistration::Init()
@@ -259,35 +386,30 @@ bool __fastcall FileParser_Shutdown(int* self)
 }
 
 // @ 0x0083f6f0
-void __fastcall FileParser_SetParser(int* self, int, cIParser* p)
+void __fastcall FileParser_SetParser(int* self, int, EA::ArgScript::cIParser* p)
 {
-    cIParser* old = (cIParser*)self[4];
+    EA::ArgScript::cIParser* old = (EA::ArgScript::cIParser*)self[4];
     if (old)
-        ((void(__thiscall*)(cIParser*))(*(void***)old)[3])(old);
-    old = (cIParser*)self[4];
+        old->Shutdown();
+    old = (EA::ArgScript::cIParser*)self[4];
     if (p != old) {
         if (p)
-            ((void(__thiscall*)(cIParser*))(*(void***)p)[0])(p);
+            p->AddRef();
         self[4] = (int)p;
         if (old)
-            ((void(__thiscall*)(cIParser*))(*(void***)old)[1])(old);
+            old->Release();
     }
-    old = (cIParser*)self[4];
+    old = (EA::ArgScript::cIParser*)self[4];
     if (old)
-        ((void(__thiscall*)(cIParser*))(*(void***)old)[2])(old);
+        old->Init();
 }
 
-struct IParserRef_83f740 {
-    virtual int AddRef();     // +0x00
-    virtual int Release();    // +0x04
-    virtual void Init();      // +0x08
-};
 // @ 0x0083f740
-cIParser* __fastcall FileParser_Parser(int* self)
+EA::ArgScript::cIParser* __fastcall FileParser_Parser(int* self)
 {
     if (self[4] == 0) {
-        IParserRef_83f740* p = (IParserRef_83f740*)CreateParser();
-        IParserRef_83f740* old = (IParserRef_83f740*)self[4];
+        EA::ArgScript::cIParser* p = CreateParser();
+        EA::ArgScript::cIParser* old = (EA::ArgScript::cIParser*)self[4];
         if (p != old) {
             if (p)
                 p->AddRef();
@@ -295,69 +417,54 @@ cIParser* __fastcall FileParser_Parser(int* self)
             if (old)
                 old->Release();
         }
-        ((IParserRef_83f740*)self[4])->Init();
+        ((EA::ArgScript::cIParser*)self[4])->Init();
     }
-    return (cIParser*)self[4];
+    return (EA::ArgScript::cIParser*)self[4];
 }
 
 // @ 0x0083f790
-bool __fastcall FileParser_ParseFiles(int* self)
+bool __fastcall FileParser_ParseFiles(cFileParser* self)
 {
     bool failed = false;
     float total = 0.0f;
-    cIParser* pParser = (cIParser*)self[4];
+    EA::ArgScript::cIParser* pParser = self->mParser.mp;
     if (pParser != 0) {
-        ((void(__thiscall*)(cIParser*))(*(void***)pParser)[12])(pParser);
-        for (unsigned i = 0; i < (unsigned)((int)(self[6] - self[5]) / 0x14); ++i) {
-            Stopwatch& t = *(Stopwatch*)((char*)self + 0x50);
+        pParser->ParseBegin();
+        for (unsigned i = 0; i < (unsigned)(self->mSpecs.mpEnd - self->mSpecs.mpBegin); ++i) {
+            EA::Stopwatch& t = self->mTimer;
             if (t.mnStartTime == 0) {
                 if (t.mnUnits == 1) {
-                    t.mnStartTime = (long long)__rdtsc();
+                    t.mnStartTime = __rdtsc();
                 } else {
                     LARGE_INTEGER counter;
                     QueryPerformanceCounter(&counter);
-                    t.mnStartTime = counter.QuadPart;
+                    t.mnStartTime = (unsigned __int64)counter.QuadPart;
                 }
             }
-            int* spec = (int*)((char*)self[5] + i * 0x14);
+            FPInputFileSpec* spec = &self->mSpecs.mpBegin[i];
             try {
-                ((void(__thiscall*)(cIParser*, void*))(*(void***)pParser)[14])(pParser, (void*)*spec);
+                pParser->ParseFile(spec->mPath.mpBegin);
             } catch (...) {
-                if (*((unsigned char*)spec + 0x10) & 1)
+                if (spec->mFlags & 1)
                     failed = true;
             }
-            total += (float)t.GetElapsedTimeFloat() * t.mfCyclesToUnitsCoefficient;
-            t.Reset();
+            total += t.GetElapsedTimeFloat() * t.mfStopwatchCyclesToUnitsCoefficient;
+            t.mnStartTime = 0;
+            t.mnTotalElapsedTime = 0;
         }
         int* server = (int*)Messaging_GetServer();
         if (server) {
             ParseFilesMessage msg;
-            msg.mpParser = (void*)self[4];
+            msg.mpParser = pParser;
             msg.mpFileParser = self;
             msg.mnFailed = failed;
             ((void(__thiscall*)(int*, int, ParseFilesMessage*, int))(*(void***)server)[5])(
                 server, 0x4b3bc676, &msg, 0);
         }
     }
-    *((unsigned char*)self + 0x28) = 0;
+    self->mFilesModified = 0;
     return !failed;
 }
-
-struct FileChangeNotificationRef {
-    virtual ~FileChangeNotificationRef();
-    char mNotificationData[0x23c];
-    volatile int mRefCount; // +0x240
-
-    int Release()
-    {
-        int count = --mRefCount;
-        if (count == 0) {
-            mRefCount = 1;
-            delete this;
-        }
-        return count;
-    }
-};
 
 // @ 0x0083f8f0
 void __fastcall RefRelease(int** p)
@@ -383,29 +490,8 @@ int** __fastcall RefAssign(int** self, int, int** other)
     return self;
 }
 
-struct RefPtr_83fa00 {
-    FileChangeNotificationRef* p;
-    __forceinline ~RefPtr_83fa00()
-    {
-        if (p) p->Release();
-    }
-};
-struct Buf_83fa00 {
-    int mBegin, mEnd, mCap;
-    __forceinline ~Buf_83fa00()
-    {
-        if ((mCap - mBegin) > 1 && mBegin)
-            EASTL_allocator_deallocate((void*)mBegin);
-    }
-};
-struct HashNode_83fa00 {
-    Buf_83fa00    mKey;     // +0x00
-    int           mPad;     // +0x0c
-    RefPtr_83fa00 mValue;   // +0x10
-    __declspec(noinline) ~HashNode_83fa00();
-};
 // @ 0x0083fa00
-HashNode_83fa00::~HashNode_83fa00()
+FileNotifyHashNode::~FileNotifyHashNode()
 {
 }
 
@@ -440,16 +526,18 @@ int* __cdecl UninitCopySpecs(int* first, int* last, int* dst)
 
 // @ 0x0083fcd0
 int* __cdecl CopyBackwardSpecs(int* first, int* last, int* dst)
-{    while (first != last) {
+{
+    while (first != last) {
         if (first != dst) {
-            eastl::string8_s0083_f140* f = (eastl::string8_s0083_f140*)first;
-            ((eastl::string8_s0083_f140*)dst)->assign(f->mpBegin, f->mpEnd);
+            eastl::string8* f = (eastl::string8*)first;
+            ((eastl::string8*)dst)->assign(f->mpBegin, f->mpEnd);
         }
         *(uint16*)(dst + 4) = *(uint16*)(first + 4);
         first += 5;
         dst += 5;
     }
-    return dst;}
+    return dst;
+}
 
 // @ 0x0083fd20
 int* __cdecl CopyBackwardSpecsRev(int* first, int* last, int* dst)
@@ -458,8 +546,8 @@ int* __cdecl CopyBackwardSpecsRev(int* first, int* last, int* dst)
         last -= 5;
         dst -= 5;
         if (last != dst) {
-            eastl::string8_s0083_f140* f = (eastl::string8_s0083_f140*)last;
-            ((eastl::string8_s0083_f140*)dst)->assign(f->mpBegin, f->mpEnd);
+            eastl::string8* f = (eastl::string8*)last;
+            ((eastl::string8*)dst)->assign(f->mpBegin, f->mpEnd);
         }
         *(uint16*)(dst + 4) = *(uint16*)(last + 4);
     }
@@ -513,7 +601,7 @@ void __stdcall DoFreeNodesFileNotify(char** bucketArray, unsigned bucketCount)
         while (node) {
             char* cur = node;
             node = *(char**)(node + 0x14);
-            ((HashNode_83fa00*)cur)->~HashNode_83fa00();
+            ((FileNotifyHashNode*)cur)->~FileNotifyHashNode();
             EASTL_allocator_deallocate(cur);
         }
         *(char**)((char*)bucketArray + i * 4) = 0;
@@ -545,8 +633,8 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val)
         InputFileSpecCopy((void**)end, 0, (void**)(end - 0x14));
         CopyBackwardSpecsRev((int*)pos, (int*)(end - 0x14), (int*)end);
         if (value != (char*)pos)
-            ((eastl::string8_s0083_f140*)pos)->assign(((eastl::string8_s0083_f140*)value)->mpBegin,
-                                           ((eastl::string8_s0083_f140*)value)->mpEnd);
+            ((eastl::string8*)pos)->assign(((eastl::string8*)value)->mpBegin,
+                                           ((eastl::string8*)value)->mpEnd);
         *(uint16*)((char*)pos + 0x10) = *(uint16*)(value + 0x10);
         self[1] += 0x14;
         return pos;
@@ -569,140 +657,8 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val)
     return pos;
 }
 
-void __cdecl operator delete[](void*) throw();
-extern void* gEmptyWatcherBuckets[];   // 0x0154df28
-
-struct FPRefMember {
-    EA::ArgScript::cIParser* mp;
-    FPRefMember() : mp(0) {}
-    ~FPRefMember() { if (mp) mp->Release(); }
-};
-struct FPInputFileSpec {
-    eastl::string8_s0083_f140 mPath;
-    unsigned short mFlags;
-    unsigned short mPad12;
-};
-struct FPSpecVec {
-    FPInputFileSpec* mpBegin;
-    FPInputFileSpec* mpEnd;
-    FPInputFileSpec* mpCapEnd;
-    unsigned char mAllocator[8]; // eastl::sp_vector_allocator, not outer padding
-    FPSpecVec() : mpBegin(0), mpEnd(0), mpCapEnd(0) {}
-    void DestroyRange(FPInputFileSpec* first, FPInputFileSpec* last) throw();   // per-element string dtor loop
-    ~FPSpecVec()
-    {
-        DestroyRange(mpBegin, mpEnd);
-        FPInputFileSpec* b = mpBegin;
-        if (b && ((unsigned*)b)[-1])
-            delete[] (char*)b;
-    }
-};
-struct FPWatcherMap {
-    void* mpAllocator;
-    void** mpBuckets;
-    unsigned mnBuckets;
-    unsigned mnElements;
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    unsigned mnNextResize;
-    FPWatcherMap()
-    {
-        mfMaxLoadFactor = 1.0f;
-        mfGrowthFactor = 2.0f;
-        mnBuckets = 1;
-        mpBuckets = gEmptyWatcherBuckets;
-        mnElements = 0;
-        mnNextResize = 0;
-    }
-    void FreeNodes(void** buckets, unsigned count);
-    ~FPWatcherMap()
-    {
-        FreeNodes(mpBuckets, mnBuckets);
-        unsigned n = mnBuckets;
-        mnElements = 0;
-        void** b = mpBuckets;
-        if (n > 1)
-            delete[] (char*)b;
-    }
-};
-// Stopwatch has no cleanup in retail; keep its canonical layout and constructor.
-inline EA::Stopwatch::~Stopwatch() {}
-// The generated messaging headers omit pure-virtual markers. These lifetime
-// views preserve the actual IHandlerRC -> IHandler chain and abstract tables:
-// constructor phase 0x013eb384; final IHandler phase 0x013eb394.
-struct FileParserHandlerView {
-    virtual ~FileParserHandlerView() {}
-    virtual bool HandleMessage(unsigned message, void* data) = 0;
-};
-struct FileParserHandlerRCView : FileParserHandlerView {
-    virtual ~FileParserHandlerRCView() {}
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-};
-
-// The canonical cIFileParser header still has unnamed, void-typed slots. This
-// view records the native twelve-slot contract without changing its consumers.
-// SetFilesModified/FilesModified are descriptive names inferred from +0x28.
-struct FileParserInterfaceView {
-    virtual int AddRef();
-    virtual int Release();
-    virtual bool Init();
-    virtual bool Shutdown();
-    virtual void SetParser(EA::ArgScript::cIParser* parser);
-    virtual EA::ArgScript::cIParser* Parser();
-    virtual void ClearFilePaths();
-    virtual void AddFilePath(const char* path, unsigned flags);
-    virtual bool ParseFiles();
-    virtual void SetFilesModified();
-    virtual bool FilesModified() const;
-    virtual void SetAutoParseEnabled(bool enabled);
-};
-struct FPDtorView : FileParserInterfaceView, FileParserHandlerRCView {
-    int mRefCount;
-    bool mActive;
-    char pad0d[3];
-    FPRefMember mParser;
-    FPSpecVec mSpecs;
-    unsigned char mFlag28;
-    unsigned char mFlag29;
-    char pad2a[0x2c - 0x2a];
-    FPWatcherMap mWatchers;
-    char pad48[0x50 - 0x48];
-    EA::Stopwatch mTimer;
-    __declspec(noinline) FPDtorView();
-    virtual int AddRef();
-    virtual int Release();
-    virtual bool Init();
-    virtual bool Shutdown();
-    virtual void SetParser(EA::ArgScript::cIParser* parser);
-    virtual EA::ArgScript::cIParser* Parser();
-    virtual void ClearFilePaths();
-    virtual void AddFilePath(const char* path, unsigned flags);
-    virtual bool ParseFiles();
-    virtual void SetFilesModified();
-    virtual bool FilesModified() const;
-    virtual void SetAutoParseEnabled(bool enabled);
-    virtual bool HandleMessage(unsigned message, void* data);
-    __declspec(noinline) virtual ~FPDtorView();
-};
-
-typedef char FPInputFileSpecSize[(sizeof(FPInputFileSpec) == 0x14) ? 1 : -1];
-typedef char FPSpecVecSize[(sizeof(FPSpecVec) == 0x14) ? 1 : -1];
-typedef char FPWatcherMapSize[(sizeof(FPWatcherMap) == 0x1c) ? 1 : -1];
-typedef char FPPrimaryInterfaceSize[(sizeof(FileParserInterfaceView) == 4) ? 1 : -1];
-typedef char FPHandlerInterfaceSize[(sizeof(FileParserHandlerRCView) == 4) ? 1 : -1];
-typedef char FPViewSize[(sizeof(FPDtorView) == 0x68) ? 1 : -1];
-// A four-byte primary interface followed by the four-byte handler occupies +0..7.
-typedef char FPHandlerEnd[(offsetof(FPDtorView, mRefCount) == 8) ? 1 : -1];
-typedef char FPParserOffset[(offsetof(FPDtorView, mParser) == 0x10) ? 1 : -1];
-typedef char FPSpecsOffset[(offsetof(FPDtorView, mSpecs) == 0x14) ? 1 : -1];
-typedef char FPModifiedOffset[(offsetof(FPDtorView, mFlag28) == 0x28) ? 1 : -1];
-typedef char FPAutoParseOffset[(offsetof(FPDtorView, mFlag29) == 0x29) ? 1 : -1];
-typedef char FPWatchersOffset[(offsetof(FPDtorView, mWatchers) == 0x2c) ? 1 : -1];
-typedef char FPTimerOffset[(offsetof(FPDtorView, mTimer) == 0x50) ? 1 : -1];
-
 // @ 0x00840250
-FPDtorView::~FPDtorView()
+cFileParser::~cFileParser()
 {
     if (mActive)
         Shutdown();
@@ -718,17 +674,21 @@ void __fastcall FileParser_ClearFilePaths(int* self)
 // @ 0x00840420
 void __fastcall FileParser_AddFilePath(int* self, int, char* path, int flags)
 {
-    eastl::string8_s0084_0250 s;
+    eastl::string8 s;
+    s.mpBegin = gEmptyString;
+    s.mpEnd = gEmptyString;
+    s.mpCapacity = gEmptyString + 1;
     const char* end = path;
     while (*end) ++end;
     s.assign(path, end);
     MakeCaseInsensitive2(path, &s);
-    (void)self; (void)flags;
+    (void)self;
+    (void)flags;
 }
 
 // @ 0x00840700
-FPDtorView::FPDtorView()
-    : mRefCount(0), mActive(false), mFlag28(0), mFlag29(0),
+cFileParser::cFileParser()
+    : mRefCount(0), mActive(false), mFilesModified(0), mAutoParseEnabled(0),
       mTimer(EA::Stopwatch::kUnitsSeconds, false)
 {
 }
@@ -742,7 +702,7 @@ void FileWatcher::Worker(uint32_t bWatchSubtree)
 
     m_hChange = CreateEventA(0, 0, 0, 0);
     if (m_hChange == 0) return;
-    m_ov.hEvent = m_hChange;   // +0x238 mirrors +0x218
+    m_ov.hEvent = m_hChange; // +0x238 mirrors +0x218
     uint32_t notify = share & 1;
     while (m_bRunning) {
         DWORD bytesReturned = 0;
@@ -889,7 +849,7 @@ bool FileWatcher::Start()
     m_bRunning = true;
     ThreadParams params;
     params.InitParams();
-    unsigned threadId = FUN_00922930();
+    unsigned threadId = GetCurrentThreadIdCallback();
     m_thread.StartThread(&params, 0, (void*)threadId, this);
     return true;
 }
@@ -897,7 +857,7 @@ bool FileWatcher::Start()
 // @ 0x0092fbe0
 uint32_t FileWatcher::Arm(uint32_t)
 {
-    void FUN_00fcc210();
+    void ReadDirectoryChangesW_Ptr(); // 0x00fcc210
     const unsigned short* path = m_path;
     uint32_t f = m_flags;
     uint32_t mode = 0;
@@ -907,7 +867,7 @@ uint32_t FileWatcher::Arm(uint32_t)
     if (f & 0x10) mode |= 4;
     if (f & 0x20) mode |= 8;
     if (f != 0) {
-        if (g_pfnTable != 0 && FUN_00fcc210 != 0) {
+        if (g_pfnTable != 0 && ReadDirectoryChangesW_Ptr != 0) {
             Worker(mode);
             return 0;
         }

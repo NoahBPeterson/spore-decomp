@@ -1,29 +1,29 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?FUN_007a93b0@@YAXXZ  007a93b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetTexture@cTextureManager@@QAEXHHH@Z  007a93c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?HasTexture@cTextureManager@@QAEXHH@Z  007a93f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?PresentD3D9Device@@YAXXZ  007a93b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetTexture@TextureManagerImpl@@QAEXHHH@Z  007a93c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?HasTexture@TextureManagerImpl@@QAEXHH@Z  007a93f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetKeyFromTexture@cTextureManager@SP@@UAE?AVKey@ResourceMan@EA@@PBVcTextureInstance@2@@Z  007a9420  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetResourceForTexture@cTextureManager@@QAEPAXPAX@Z  007a9450  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateTextureEx@cTextureManager@@QAEXHHHHHIHH@Z  007a94f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?RegisterGameTexture@cTextureManager@@QAEXHH@Z  007a9540  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?FUN_007a95b0@@YGXHD@Z  007a95b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTexture@cTextureManager@@QAEXHH@Z  007a95e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?UnregisterArena@cTextureManager_s007a_abb0@@QAEXPAX@Z  007aaf90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetResourceForTexture@TextureManagerImpl@@QAEPAXPAX@Z  007a9450  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateTextureEx@TextureManagerImpl@@QAEXHHHHHIHH@Z  007a94f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?RegisterGameTexture@TextureManagerImpl@@QAEXHH@Z  007a9540  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?SetTextureModifiedFlag@@YGXHD@Z  007a95b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTexture@TextureManagerImpl@@QAEXHH@Z  007a95e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?UnregisterArena@TextureManagerImpl@@QAEXPAX@Z  007aaf90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ClearEntries@cLoadQueue@@QAEXXZ  007ab090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTexture@cTextureManager_s007a_abb0@@QAE_NUResourceKey@@@Z  007ab6c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTexture@TextureManagerImpl@@QAE_NUTextureKey@@@Z  007ab6c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetC@RefHolder@@QAEIXZ  008332a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetE@RefHolder@@QAEIXZ  008332d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateNode@TexTable@@QAEPAUTexNode@@PBX@Z  008337d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Clear@TexTable@@QAEXPAPAUTexNode@@I@Z  00833a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateNode@TextureHashTable@@QAEPAUTextureNodeRecord@@PBX@Z  008337d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Clear@TextureHashTable@@QAEXPAPAUTextureNodeRecord@@I@Z  00833a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Dtor@TexMgr@@QAEXXZ  00833a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??1TexMgrJobs@@QAE@XZ  007a9620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?FUN_00834000@TexLoader_834000@@QAEXPAXH0@Z  00834000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??1TextureManagerJobs@@QAE@XZ  007a9620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?DispatchCounterUpdate@TextureLoaderStub@@QAEXPAXH0@Z  00834000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?PushBack@DequeMap@@QAEXPAH@Z  007aa850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?HasTexture@cTextureManager_s007a_abb0@@QAE_NUResourceKey@@@Z  007ab5f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Rehash@Hashtable@@QAEXI@Z  00833300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateTexture@cTextureManager@@QAEXHHHIIH@Z  007a9470  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?RemoveMatching@DequeOwner@@QAEXPAH@Z  007a9840  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?FUN_007a9d70@@YAPAUDequeIterator@@PAU1@U1@11@Z  007a9d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Create@cNodeAllocator@@QAEPAUChunk@@XZ  007aa800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?HasTexture@TextureManagerImpl@@QAE_NUTextureKey@@@Z  007ab5f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Rehash@IntHashTableRehash@@QAEXI@Z  00833300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateTexture@TextureManagerImpl@@QAEXHHHIIH@Z  007a9470  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?RemoveMatching@DequeContainer@@QAEXPAH@Z  007a9840  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?DequeCopyBackward@@YAPAUDequeIterator@@PAU1@U1@11@Z  007a9d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Create@cNodeAllocator@@QAEPAUTextureInstanceNode@@XZ  007aa800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??YDequeIter2@@QAEAAU0@H@Z  007a9a80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?WriteTexture@cTextureManager@@QAEDHHD@Z  007a9730  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?WriteTexture@TextureManagerImpl@@QAEDHHD@Z  007a9730  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -1,36 +1,36 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0AbilityB@@QAE@PAUAbHeld@@HHH@Z  0073aa70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetController@CtrlHolder@@QAEXPAUCtrlObj@@@Z  0073ab40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetActive@cModelInstance_s0073_a110@SP@@QAE_NHH_NM0@Z  0073ac20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Animate@cModelInstance_s0073_afb0@SP@@QAEXM@Z  0073afb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?MoveToTime@cModelInstance_s0073_afb0@SP@@QAEXHHM@Z  0073b190  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetNumBones@cModelInstance_s0073_afb0@SP@@QAEHXZ  0073b7e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetBoneTable@cModelInstance_s0073_afb0@SP@@QAEXHPBUcMDBoneTransform@2@@Z  0073b800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetDynamicDraw@cModelInstance_s0073_afb0@SP@@QAEXPAX_N@Z  0073b8e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DestroyElems@@YAPAUBigElem@@PAU1@00@Z  0073c3b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0AbilityC@@QAE@PAURefObjV@@H@Z  0073cac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0AbilityD@@QAE@PAURefObjV@@HH@Z  0073cb40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetActive@cModelAnimData@SP@@QAE_NHH_NM0@Z  0073ac20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Animate@cModelAnimData@SP@@QAEXM@Z  0073afb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?MoveToTime@cModelAnimData@SP@@QAEXHHM@Z  0073b190  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetNumBones@cModelAnimData@SP@@QAEHXZ  0073b7e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetBoneTable@cModelAnimData@SP@@QAEXHPBUcMDBoneTransform@2@@Z  0073b800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetDynamicDraw@cModelInstanceRetail@SP@@QAEXPAX_N@Z  0073b8e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DestroyElems@@YAPAUcSkinBinding@@PAU1@00@Z  0073c3b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0AbilityC@@QAE@PAURCObj@@H@Z  0073cac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0AbilityD@@QAE@PAURCObj@@HH@Z  0073cb40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0PartTransform@@QAE@ABU0@@Z  0073f1c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ReleaseRange@@YGXPAURCItem@@0@Z  0073f2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Dispatch@ModelInstanceDispatch@@QAEHHH@Z  0073fd20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?copy_backward8@@YAPAUT8@@PAU1@00@Z  0073fe50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0BindingSet@@QAE@XZ  007400f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??1BindingContainer@@QAE@XZ  007402e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetArray@ArrayHolder@@QAEXPAUDynArray@@@Z  00740370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?push_back@Vec12Vector@@QAEXABUVec12@@@Z  007411b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?StallUntilLoaded@cLoadQueueS@@QAEXPAUUIntVec@@@Z  00741710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DoInsertValue@Vec8@@QAEXPAURefPair8@@PBU2@@Z  007418f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ConstructFromArenaResource@cMI_Construct@@QAE_NPAUResBase@@@Z  00741a40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?insert@Vec8@@QAEPAURefPair8@@PAU2@PBU2@@Z  00741aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?MapInsert@Map8@@QAEPAURefPair8_s0074_2b30@@PAU2@0@Z  00742ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?copy_backward_ref@@YAPAURefPair@@PAU1@00@Z  0073f440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ReleaseRange@@YGXPAUcSkinBinding@@0@Z  0073f2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Dispatch@cModelInstanceRetail@SP@@QAEHHH@Z  0073fd20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?copy_backward8@@YAPAUcIntPair@@PAU1@00@Z  0073fe50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0cModelAnimData@SP@@QAE@XZ  007400f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??1cBindingContainer@@QAE@XZ  007402e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetArray@cModelInstanceRetail@SP@@QAEXPAUcDynArray@@@Z  00740370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?push_back@cVecInt3Vector@@QAEXABUcVecInt3@@@Z  007411b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?StallUntilLoaded@cLoadQueue@@QAEXPAUcUIntVector@@@Z  00741710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DoInsertValue@cRefPairVector@@QAEXPAUcRefPair@@PBU2@@Z  007418f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ConstructFromArenaResource@cModelInstanceRetail@SP@@QAE_NPAUcSrcModel@@@Z  00741a40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?insert@cRefPairVector@@QAEPAUcRefPair@@PAU2@PBU2@@Z  00741aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?MapInsert@cRefPairMap@@QAEPAUcRefPairAR@@PAU2@0@Z  00742ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?copy_backward_ref@@YAPAUcRefPair@@PAU1@00@Z  0073f440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??1AbilityA@@QAE@XZ  0073a9e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??1AbilityB@@QAE@XZ  0073aae0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetAnimationMoveToTimes@cModelInstance_s0073_a110@SP@@QAEHHPAHD@Z  0073abb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??1cModelInstance_s0074_03c0@@QAE@XZ  00741040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?CopyPairs@@YAPAUPairPtr@@PAU1@00@Z  0073c410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ReleasePairs@@YAPAUPairPtr@@PAU1@00@Z  0073c450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Notify@cModelInstance_s0073_afb0@SP@@QAEXPAUcNotifyOther@2@@Z  0073bab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetAnimationResource@cMI@@QAEXPAURC_s0074_2b30@@@Z  00742cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetAnimationMoveToTimes@cModelAnimData@SP@@QAEHHPAHD@Z  0073abb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??1cModelInstanceRetail@SP@@QAE@XZ  00741040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?CopyPairs@@YAPAUcRefPair@@PAU1@00@Z  0073c410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ReleasePairs@@YAPAUcRefPair@@PAU1@00@Z  0073c450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Notify@cModelAnimData@SP@@QAEXPAUcNotifyOther@2@@Z  0073bab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetAnimationResource@cModelAnimData@SP@@QAEXPAUcIRefCount@@@Z  00742cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ValidateA@@YI_NPAD@Z  0073fe80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Test@BBoxTest@@QAEHPBUAABB@@@Z  0073f110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Test@cBBoxTest@@QAEHPBUcBBoxAligned@@@Z  0073f110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1,428 +1,435 @@
-// src/game/SPEngine/SPGraphicsBufferDraw.cpp -- migrated from slice(s) s006de020, s006dd250 by tools/migrate/rewrite.py
-// Object file: SPEngine/SPGraphicsBufferDraw.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/SPEngine/SPGraphicsBufferDraw.cpp
+// Object file: SPEngine/SPGraphicsBufferDraw.obj.
 
 #include "game/types.h"
 #include "rw/graphics/VertexBuffer.h"
+#include "rw/graphics/VertexDescriptor.h"
+#include "rw/graphics/IndexBuffer.h"
+
+struct StreamSourceCache {
+  void* mpVertexBuffer;
+  int mOffsetInBytes;
+  int mStride;
+};
+
+struct ID3D9Shader {
+  virtual void Reserved0();
+  virtual void Reserved1();
+  virtual void Reserved2();
+  virtual void Reserved3();
+  virtual void Reserved4();
+  virtual int Apply(void* state);                                             // +0x14
+};
+
+struct ID3D9Device {
+  void* mpVtable;
+  void SetStreamSource(int stream, void* vb, int offset, int stride) {
+    typedef void (__thiscall* Fn)(void*, int, void*, int, int);
+    ((Fn*)mpVtable)[400 / 4](this, stream, vb, offset, stride);
+  }
+  void SetIndices(void* ib) {
+    typedef void (__thiscall* Fn)(void*, void*);
+    ((Fn*)mpVtable)[0x1a0 / 4](this, ib);
+  }
+  void DrawPrimitive(int primType, uint32_t startVertex, int primCount) {
+    typedef void (__thiscall* Fn)(void*, int, uint32_t, int);
+    ((Fn*)mpVtable)[0x144 / 4](this, primType, startVertex, primCount);
+  }
+  void DrawIndexedPrimitive(int primType, int baseVertexIndex, uint32_t minVertexIndex,
+                            int numVertices, int startIndex, int primCount) {
+    typedef void (__thiscall* Fn)(void*, int, int, uint32_t, int, int, int);
+    ((Fn*)mpVtable)[0x148 / 4](this, primType, baseVertexIndex, minVertexIndex,
+                               numVertices, startIndex, primCount);
+  }
+};
+
+struct RenderTargetDesc {
+  uint32_t mReserved[3];
+  uint16_t mWidth;                                                            // +0x0c
+  uint16_t mHeight;                                                           // +0x0e
+};
+
+struct BufferDrawTargetContext {
+  uint32_t mReserved[16];
+  RenderTargetDesc* mpTargetDesc;                                             // +0x40
+};
+
+struct DrawStats {
+  uint32_t mReserved[8];
+  int mVertexCount;                                                           // +0x20
+  int mIndexCount;                                                            // +0x24
+  int mDrawCallCount;                                                         // +0x28
+};
+
+struct AppPropertiesState {
+  uint32_t mReserved[15];
+  const uint32_t* mpFlags;                                                    // +0x3c (offset 0x110 -> index 0x44)
+};
 
 // unnamed retail callees and globals (address in the comment)
-extern void* g_d3d9Device;            // _m_d3d9Device_ActiveState...
-extern void* g_shader;               // _m_shader_ActiveState...
-extern int   g_softStateUpdated;     // _m_softStateUpdated...
-extern int   g_activeVertexDesc;     // _m_vertexDescriptor_ActiveState...
-extern int   DAT_016f9138, DAT_016f913c, DAT_016f9140, DAT_016f8afc;
-extern int   DAT_016f9144[];         // table up to 0x016f9168
+extern ID3D9Device* g_d3d9Device;                                             // _m_d3d9Device_ActiveState
+extern ID3D9Shader* g_shader;                                                 // _m_shader_ActiveState
+extern int g_softStateUpdated;                                                // _m_softStateUpdated
+extern rw::graphics::VertexDescriptor* g_activeVertexDesc;                    // _m_vertexDescriptor_ActiveState
+extern int DAT_016f9138, DAT_016f913c, DAT_016f9140, DAT_016f8afc;
+extern StreamSourceCache DAT_016f9144[];                                      // table up to 0x016f9168
 extern void* DAT_016079a0;
-extern void* DAT_016079a4;
-#include <xmmintrin.h>
+extern rw::graphics::IndexBuffer* DAT_016079a4;
+extern int DAT_016f9200;
 
-// ---- items of slice s006dd250 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int  __cdecl FUN_011f3620(int a, int b, int c);
-struct VBi {
-    uint32_t FUN_011f3620(uint32_t a, uint32_t b, uint32_t c);  // 0x011F3620
-};
-struct VertexBuffer {
-    int* Lock(int a, int* b, int c, int d, int e);  // 0x006DD250
-    int* Unlock();                                  // 0x011F36A0
-};
-int  __cdecl FUN_011f4f20(int a, void* out);
-void __cdecl FUN_011f4fd0(void* p);
-int  __cdecl VertexDescriptor_AreEqual(void* a, void* b);
-void __cdecl VertexBuffer_Unlock(void* vb);
-void __cdecl VecBool_DoInsertValue(void* a, void* b, uint32_t n);   // eastl::vector<bool> helper
-void __fastcall FUN_006dd8b0(void* self);
-int* __cdecl FUN_006dd250(void* self, int a, int* b, int c, int d, int e);
-struct VertexDesc { void Refresh(); };   // out-of-line 0x011f2bc0
-struct CBufferDraw { void IssueDraw(int param_2); int Lock(int count, void* out, uint32_t* stride, int flag); bool FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7); };
-// ---- items of slice s006dd250 end
+extern AppPropertiesState* _sAppProperties;
 
-// ---- items of slice s006de020 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int* g_bufferDraw = 0;          // 0x01607728 cBufferDrawImpl singleton
-int* _sAppProperties = 0;
-int __cdecl FUN_011f1120();
-void __cdecl FUN_006dd8b0();
-void __cdecl FUN_006dd540(int a);
-void __cdecl FUN_006ddd80(int a, int b, int c, int d);
-int __cdecl FUN_006dd9b0(void* self, int count, void* out, uint32_t* stride, int flag);
+void __cdecl VecBool_DoInsertValue(void* dst, void* src, uint32_t size);
 void __cdecl CompiledState_Dispatch(void* cs);
 void __cdecl GlobalState_D3D9Sync();
-int DAT_016f9200 = 0;
-struct Rec13
-{
-    int a, b;               // +0, +4
-    float c;                // +8
-    int d;                  // +c
-    float e, f, g, h, i, j, k;   // +10..+28
-    int l;                  // +2c
-    float m;                // +30
-    Rec13& operator=(const Rec13& src);   // 0x006de7f0
+BufferDrawTargetContext* __cdecl GetRenderContext();                          // 0x011f1120
+void __cdecl SubmitBufferDrawQuad(int primType, int state, int arg2, int stats); // 0x006ddd80
+void __cdecl FlushActiveBuffers();                                            // 0x006dd8b0
+void __cdecl IssueDrawActive(int stats);                                      // 0x006dd540
+
+class CBufferDraw {
+ public:
+  rw::graphics::VertexBuffer* mVertexBuffers[12];                             // +0x000
+  rw::graphics::IndexBuffer* mpIndexBuffer;                                   // +0x030
+  rw::graphics::VertexDescriptor* mVertexDescs[12];                           // +0x034
+  rw::graphics::IndexBuffer::Locked mIndexLocked;                             // +0x064
+  uint32_t mVertexWritePos[12];                                               // +0x070
+  uint32_t mVertexDrawPos[12];                                                // +0x0a0
+  uint32_t mStripLastVertex[12];                                              // +0x0d0
+  uint32_t mStripPrevVertex[12];                                              // +0x100
+  uint32_t mStripHeadPtr[12];                                                 // +0x130
+  uint32_t mStripTailPtr[12];                                                 // +0x160
+  uint8_t mbVertexLocked;                                                     // +0x190
+  uint8_t mReserved191[3];
+  int mIndexWritePos;                                                         // +0x194
+  int mIndexDrawPos;                                                          // +0x198
+  uint8_t mbIndexLocked;                                                      // +0x19c
+  uint8_t mReserved19D[3];
+  int mActiveSlot;                                                            // +0x1a0
+  int mPrimitiveType;                                                         // +0x1a4
+  uint32_t mReserved1A8[2];
+  uint8_t mbActive;                                                           // +0x1b0
+
+  void IssueDraw(DrawStats* stats);                                           // 0x006dd540
+  int Lock(int vertexCount, void** outVertices, uint32_t* outStride, DrawStats* stats); // 0x006dd9b0
+  bool LockIndexed(int vertexCount, void** outVertices, uint32_t* outStride,
+                   int indexCount, int* outIndices, DrawStats* stats);        // 0x006ddb40
+  void Unlock();                                                              // 0x006dd8b0
 };
-Rec13& Rec13::operator=(const Rec13& src)   // @ 0x006de7f0
-{
-    a = src.a;
-    b = src.b;
-    c = src.c;
-    d = src.d;
-    e = src.e;
-    f = src.f;
-    g = src.g;
-    h = src.h;
-    i = src.i;
-    j = src.j;
-    k = src.k;
-    l = src.l;
-    m = src.m;
-    return *this;
-}
-// ---- items of slice s006de020 end
+
+extern CBufferDraw* g_bufferDraw;                                             // 0x01607728
 
 // @ 0x006dd250
-int* __cdecl FUN_006dd250(void* self, int param_2, int* param_3, int param_4, int param_5, int param_6) // @ 0x006dd250
+rw::graphics::VertexBuffer* LockVertexBatch(
+    rw::graphics::VertexBuffer* vb, uint32_t flags,
+    rw::graphics::VertexBuffer::BatchIterator* outIter,
+    int, uint32_t startVertex, uint32_t numVertices)
 {
-    int* p = (int*)self;
-    if (param_6 == 0)
-        param_6 = p[3];
-    int iVar1 = FUN_011f3620(param_2, (p[2] + param_5) * (uint32_t)*(uint8_t*)(*p + 0xf),
-                             (uint32_t)*(uint8_t*)(*p + 0xf) * param_6);
-    if (iVar1 == 0)
-        return 0;
-    *param_3 = iVar1;
-    param_3[1] = (int)p;
-    return p;
+  if (numVertices == 0)
+    numVertices = vb->m_numVertices;
+  uint32_t stride = vb->m_desc->m_stride;
+  void* locked = vb->D3D9Lock(flags, (vb->m_base + startVertex) * stride,
+                              stride * numVertices);
+  if (!locked)
+    return 0;
+  outIter->m_lockedBuffer = locked;
+  outIter->m_vb = vb;
+  return vb;
 }
 
 // @ 0x006dd2a0
-void FUN_006dd2a0(void* param_1) // @ 0x006dd2a0
+void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor* desc)
 {
-    if (g_activeVertexDesc != 0)
-    {
-        if (VertexDescriptor_AreEqual((void*)g_activeVertexDesc, param_1) != 0)
-            goto done;
-    }
-    g_softStateUpdated = g_softStateUpdated | 0x100000;
-done:
-    g_activeVertexDesc = (int)param_1;
-    ((VertexDesc*)param_1)->Refresh();
+  if (!g_activeVertexDesc || !rw::graphics::VertexDescriptor::AreEqual(g_activeVertexDesc, desc))
+    g_softStateUpdated |= 0x100000;
+  g_activeVertexDesc = desc;
+  desc->D3D9Set();
 }
 
 // @ 0x006dd540
-void CBufferDraw::IssueDraw(int param_2)
+void CBufferDraw::IssueDraw(DrawStats* stats)
 {
-    char* p = (char*)this;
-    int* dev = (int*)g_d3d9Device;
-    int iVar3 = *(int*)(p + 0x1a0);
-    if (iVar3 == 0xc)
-        return;
-    if (*(int*)(p + 0x1a4) == 6)
-        return;
-    int iVar5 = *(int*)(p + 0x194) - *(int*)(p + 0x198);
-    int iVar8 = *(int*)(p + 0x70 + iVar3 * 4) - *(int*)(p + 0xa0 + iVar3 * 4);
-    if (iVar8 == 0)
-        return;
-    FUN_006dd2a0(*(void**)(p + 0x34 + iVar3 * 4));
-    // shader->vtable[5](DAT_016079a0)
-    iVar3 = ((int(__thiscall*)(void*, void*))((void**)g_shader)[0x14/4])(g_shader, DAT_016079a0);
-    if (iVar3 == 0)
-        return;
-    g_softStateUpdated = 0;
-    int* piVar9 = *(int**)(p + *(int*)(p + 0x1a0) * 4);
-    iVar3 = piVar9[1];
-    uint32_t uVar4 = (uint32_t)*(uint8_t*)(*piVar9 + 0xf);
-    if (DAT_016f9138 != iVar3 || DAT_016f913c != 0 || DAT_016f9140 != (int)uVar4)
-    {
-        ((void(__thiscall*)(void*, int, int, int, int))((void**)dev)[400/4])(dev, 0, iVar3, 0, uVar4);
-        DAT_016f913c = 0;
-        DAT_016f9138 = iVar3;
-        DAT_016f9140 = uVar4;
-    }
-    int iStack_c = 1;
-    piVar9 = DAT_016f9144;
-    do
-    {
-        if (*piVar9 != 0)
-        {
-            ((void(__thiscall*)(void*, int, int, int, int))((void**)dev)[400/4])(dev, iStack_c, 0, 0, 0);
-            *piVar9 = 0;
-            piVar9[1] = 0;
-            piVar9[2] = 0;
-        }
-        iStack_c = iStack_c + 1;
-        piVar9 = piVar9 + 3;
-    } while ((int)piVar9 < 0x16f9168);
+  ID3D9Device* dev = g_d3d9Device;
+  int slot = mActiveSlot;
+  if (slot == 0xc || mPrimitiveType == 6)
+    return;
 
-    iStack_c = 0;
-    if (*(int*)(p + 0x1a4) == 3)
-        iStack_c = *(int*)DAT_016079a4;
-    else if (0 < iVar5)
-        iStack_c = **(int**)(p + 0x30);
-    if (DAT_016f8afc != iStack_c)
-    {
-        ((void(__thiscall*)(void*, int))((void**)dev)[0x1a0/4])(dev, iStack_c);
-        DAT_016f8afc = iStack_c;
-    }
+  int indexCount = mIndexWritePos - mIndexDrawPos;
+  int vertexCount = (int)(mVertexWritePos[slot] - mVertexDrawPos[slot]);
+  if (vertexCount == 0)
+    return;
 
-    uint32_t uVar10 = 0, uVar11 = 0;
-    void (*pcVar7)(void*, int, int, int) = 0;
-    switch (*(int*)(p + 0x1a4))
-    {
-    case 0:
-        ((void(__thiscall*)(void*, int, int, int))((void**)dev)[0x144/4])
-            (dev, 1, *(int*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4), iVar8);
-        goto deflt;
-    case 1:
-        uVar11 = *(uint32_t*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4);
-        uVar10 = 2;
-        pcVar7 = *(void(**)(void*, int, int, int))((void**)dev + 0x144/4);
-        break;
-    case 2:
-        if (iStack_c != 0)
-        {
-            ((void(__thiscall*)(void*, int, int, int, int, int, int))((void**)dev)[0x148/4])
-                (dev, 4, *(int*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4), 0, iVar8,
-                 *(int*)(*(int*)(p + 0x30) + 4) + *(int*)(p + 0x198), iVar5 / 3);
-            goto deflt;
-        }
-        uVar11 = *(uint32_t*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4);
-        uVar10 = 4;
-        pcVar7 = *(void(**)(void*, int, int, int))((void**)dev + 0x144/4);
-        break;
-    case 3:
-        ((void(__thiscall*)(void*, int, int, int, int, int, int))((void**)dev)[0x148/4])
-            (dev, 4, *(int*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4), 0, iVar8,
-             *(int*)((char*)DAT_016079a4 + 4), iVar8 / 2);
-        *(int*)(param_2 + 0x24) += (iVar8 * 3) / 2;
-        goto deflt;
-    case 4:
-        if (iStack_c != 0)
-        {
-            ((void(__thiscall*)(void*, int, int, int, int, int, int))((void**)dev)[0x148/4])
-                (dev, 5, *(int*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4), 0, iVar8,
-                 *(int*)(*(int*)(p + 0x30) + 4) + *(int*)(p + 0x198), iVar5 + -2);
-            goto deflt;
-        }
-        uVar11 = *(uint32_t*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4);
-        uVar10 = 5;
-        pcVar7 = *(void(**)(void*, int, int, int))((void**)dev + 0x144/4);
-        break;
-    case 5:
-        if (iStack_c != 0)
-        {
-            ((void(__thiscall*)(void*, int, int, int, int, int, int))((void**)dev)[0x148/4])
-                (dev, 6, *(int*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4), 0, iVar8,
-                 *(int*)(*(int*)(p + 0x30) + 4) + *(int*)(p + 0x198), iVar5 + -2);
-            goto deflt;
-        }
-        uVar11 = *(uint32_t*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4);
-        uVar10 = 6;
-        pcVar7 = *(void(**)(void*, int, int, int))((void**)dev + 0x144/4);
-        break;
-    default:
-        goto deflt;
+  SetActiveVertexDescriptor(mVertexDescs[slot]);
+  if (g_shader->Apply(DAT_016079a0) == 0)
+    return;
+
+  g_softStateUpdated = 0;
+  rw::graphics::VertexBuffer* vb = mVertexBuffers[mActiveSlot];
+  void* d3dVB = vb->m_d3dVB;
+  uint32_t stride = vb->m_desc->m_stride;
+  if (DAT_016f9138 != (int)(size_t)d3dVB || DAT_016f913c != 0 || DAT_016f9140 != (int)stride) {
+    dev->SetStreamSource(0, d3dVB, 0, (int)stride);
+    DAT_016f913c = 0;
+    DAT_016f9138 = (int)(size_t)d3dVB;
+    DAT_016f9140 = (int)stride;
+  }
+
+  StreamSourceCache* cache = DAT_016f9144;
+  for (int stream = 1; (size_t)cache < 0x016f9168; ++stream, ++cache) {
+    if (cache->mpVertexBuffer != 0) {
+      dev->SetStreamSource(stream, 0, 0, 0);
+      cache->mpVertexBuffer = 0;
+      cache->mOffsetInBytes = 0;
+      cache->mStride = 0;
     }
-    pcVar7(dev, uVar10, uVar11, iVar3);
-deflt:
-    *(int*)(param_2 + 0x20) += iVar8;
-    *(int*)(param_2 + 0x24) += iVar5;
-    *(int*)(param_2 + 0x28) += 1;
-    *(int*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4) = *(int*)(p + 0x70 + *(int*)(p + 0x1a0) * 4);
-    *(int*)(p + 0x198) = *(int*)(p + 0x194);
+  }
+
+  void* d3dIB = 0;
+  if (mPrimitiveType == 3)
+    d3dIB = DAT_016079a4->m_d3dIB;
+  else if (indexCount > 0)
+    d3dIB = mpIndexBuffer->m_d3dIB;
+
+  if (DAT_016f8afc != (int)(size_t)d3dIB) {
+    dev->SetIndices(d3dIB);
+    DAT_016f8afc = (int)(size_t)d3dIB;
+  }
+
+  int primType = 0;
+  uint32_t startVertex = 0;
+  bool bDrawNonIndexed = false;
+
+  switch (mPrimitiveType) {
+  case 0:
+    dev->DrawPrimitive(1, mVertexDrawPos[mActiveSlot], vertexCount);
+    break;
+  case 1:
+    startVertex = mVertexDrawPos[mActiveSlot];
+    primType = 2;
+    bDrawNonIndexed = true;
+    break;
+  case 2:
+    if (d3dIB != 0) {
+      dev->DrawIndexedPrimitive(4, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
+                                (int)mpIndexBuffer->m_base + mIndexDrawPos, indexCount / 3);
+    } else {
+      startVertex = mVertexDrawPos[mActiveSlot];
+      primType = 4;
+      bDrawNonIndexed = true;
+    }
+    break;
+  case 3:
+    dev->DrawIndexedPrimitive(4, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
+                              (int)DAT_016079a4->m_base, vertexCount / 2);
+    stats->mIndexCount += (vertexCount * 3) / 2;
+    break;
+  case 4:
+    if (d3dIB != 0) {
+      dev->DrawIndexedPrimitive(5, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
+                                (int)mpIndexBuffer->m_base + mIndexDrawPos, indexCount - 2);
+    } else {
+      startVertex = mVertexDrawPos[mActiveSlot];
+      primType = 5;
+      bDrawNonIndexed = true;
+    }
+    break;
+  case 5:
+    if (d3dIB != 0) {
+      dev->DrawIndexedPrimitive(6, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
+                                (int)mpIndexBuffer->m_base + mIndexDrawPos, indexCount - 2);
+    } else {
+      startVertex = mVertexDrawPos[mActiveSlot];
+      primType = 6;
+      bDrawNonIndexed = true;
+    }
+    break;
+  default:
+    break;
+  }
+
+  if (bDrawNonIndexed)
+    dev->DrawPrimitive(primType, startVertex, (int)(size_t)d3dVB);
+
+  stats->mVertexCount += vertexCount;
+  stats->mIndexCount += indexCount;
+  stats->mDrawCallCount += 1;
+  mVertexDrawPos[mActiveSlot] = mVertexWritePos[mActiveSlot];
+  mIndexDrawPos = mIndexWritePos;
 }
 
 // @ 0x006dd8b0
-void __fastcall FUN_006dd8b0(void* self)
+void CBufferDraw::Unlock()
 {
-    char* p = (char*)self;
-    if (*(char*)(p + 400) != '\0')
-    {
-        int iVar1 = *(int*)(p + 0x1a0);
-        if (*(int*)(p + 0x160 + iVar1 * 4) == 0)
-        {
-            *(uint32_t*)(p + 0xd0 + iVar1 * 4) = 0;
-        }
-        else
-        {
-            uint32_t size = (uint32_t)*(uint8_t*)(*(int*)(p + 0x34 + iVar1 * 4) + 0xf);
-            if (*(int*)(p + 0x130 + iVar1 * 4) != 0)
-            {
-                VecBool_DoInsertValue(*(void**)(p + 0x130 + iVar1 * 4),
-                                      *(void**)(p + 0xd0 + iVar1 * 4), size);
-                iVar1 = *(int*)(p + 0x130 + *(int*)(p + 0x1a0) * 4);
-                VecBool_DoInsertValue((void*)(iVar1 + size), (void*)(iVar1 + size * 2), size);
-                *(uint32_t*)(p + 0x130 + *(int*)(p + 0x1a0) * 4) = 0;
-            }
-            *(uint32_t*)(p + 0xd0 + *(int*)(p + 0x1a0) * 4) =
-                *(uint32_t*)(p + 0x100 + *(int*)(p + 0x1a0) * 4);
-            VecBool_DoInsertValue(*(void**)(p + 0xd0 + *(int*)(p + 0x1a0) * 4),
-                                  *(void**)(p + 0x160 + *(int*)(p + 0x1a0) * 4), size);
-            *(uint32_t*)(p + 0x160 + *(int*)(p + 0x1a0) * 4) = 0;
-        }
-        VertexBuffer_Unlock(*(void**)(p + *(int*)(p + 0x1a0) * 4));
-        *(uint8_t*)(p + 400) = 0;
+  if (mbVertexLocked != 0) {
+    int slot = mActiveSlot;
+    if (mStripTailPtr[slot] == 0) {
+      mStripLastVertex[slot] = 0;
+    } else {
+      uint32_t stride = mVertexDescs[slot]->m_stride;
+      if (mStripHeadPtr[slot] != 0) {
+        VecBool_DoInsertValue((void*)mStripHeadPtr[slot], (void*)mStripLastVertex[slot], stride);
+        uint32_t headPtr = mStripHeadPtr[mActiveSlot];
+        VecBool_DoInsertValue((void*)(headPtr + stride), (void*)(headPtr + stride * 2), stride);
+        mStripHeadPtr[mActiveSlot] = 0;
+      }
+      mStripLastVertex[mActiveSlot] = mStripPrevVertex[mActiveSlot];
+      VecBool_DoInsertValue((void*)mStripLastVertex[mActiveSlot],
+                            (void*)mStripTailPtr[mActiveSlot], stride);
+      mStripTailPtr[mActiveSlot] = 0;
     }
-    if (*(char*)(p + 0x19c) != '\0')
-    {
-        FUN_011f4fd0(p + 100);
-        *(uint8_t*)(p + 0x19c) = 0;
-    }
+    mVertexBuffers[mActiveSlot]->Unlock();
+    mbVertexLocked = 0;
+  }
+  if (mbIndexLocked != 0) {
+    mpIndexBuffer->Unlock(mIndexLocked);
+    mbIndexLocked = 0;
+  }
 }
 
 // @ 0x006dd9b0
-int CBufferDraw::Lock(int param_2, void* param_3, uint32_t* param_4, int param_5)
+int CBufferDraw::Lock(int vertexCount, void** outVertices, uint32_t* outStride, DrawStats* stats)
 {
-    char* p = (char*)this;
-    bool bVar2;
-    if (*(char*)(p + 0x1b0) == '\0' || *(int*)(p + 0x1a4) != 4)
-        bVar2 = false;
-    else
-        bVar2 = true;
-    int iVar3 = 0;
-    int local_4 = 0;
-    int iVar5 = param_2;
-    if (bVar2 && *(int*)(p + 0xd0 + *(int*)(p + 0x1a0) * 4) != 0)
-    {
-        iVar3 = 2;
-        local_4 = 2;
-        iVar5 = param_2 + 2;
-    }
-    if (0x1ff8 < *(int*)(p + 0x70 + *(int*)(p + 0x1a0) * 4) + iVar5)
-    {
-        if (*(char*)(p + 0x1b0) != '\0')
-            this->IssueDraw(param_5);
-        *(uint32_t*)(p + 0x70 + *(int*)(p + 0x1a0) * 4) = 0;
-        *(uint32_t*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4) = 0;
-        iVar5 = iVar5 - iVar3;
-        local_4 = 0;
-        *(uint32_t*)(p + 0xd0 + *(int*)(p + 0x1a0) * 4) = 0;
-        if (0x1ff8 < iVar5)
-            iVar5 = 0x1ff8;
-    }
-    iVar3 = *(int*)(p + 0x70 + *(int*)(p + 0x1a0) * 4);
-    int* piVar1 = *(int**)(p + *(int*)(p + 0x1a0) * 4);
-    int n = iVar5;
-    if (iVar5 == 0)
-        n = piVar1[3];
-    iVar3 = ((VBi*)piVar1)->FUN_011f3620((iVar3 != 0) * 4 + 4 | 2,
-                         (piVar1[2] + iVar3) * (uint32_t)*(uint8_t*)(*piVar1 + 0xf),
-                         (uint32_t)*(uint8_t*)(*piVar1 + 0xf) * n);
-    if (iVar3 == 0)
-        return 0;
-    uint32_t uVar4 = (uint32_t)*(uint8_t*)(**(int**)(p + *(int*)(p + 0x1a0) * 4) + 0xf);
-    int* piVar1b = (int*)(p + 0x70 + *(int*)(p + 0x1a0) * 4);
-    *piVar1b = *piVar1b + iVar5;
-    *(uint8_t*)(p + 400) = 1;
-    if (bVar2)
-    {
-        *(uint32_t*)(p + 0x160 + *(int*)(p + 0x1a0) * 4) = (iVar5 + -1) * uVar4 + iVar3;
-        if (*(int*)(p + 0xd0 + *(int*)(p + 0x1a0) * 4) != 0)
-            *(uint32_t*)(p + 0x130 + *(int*)(p + 0x1a0) * 4) = iVar3;
-        iVar3 = uVar4 * local_4 + iVar3;
-        iVar5 = iVar5 - local_4;
-    }
-    *(int*)param_3 = iVar3;
-    *param_4 = uVar4;
-    return iVar5;
+  bool bStripJoin = (mbActive != 0 && mPrimitiveType == 4);
+  int prefixCount = 0;
+  int requestCount = vertexCount;
+  if (bStripJoin && mStripLastVertex[mActiveSlot] != 0) {
+    prefixCount = 2;
+    requestCount = vertexCount + 2;
+  }
+
+  if ((int)mVertexWritePos[mActiveSlot] + requestCount > 0x1ff8) {
+    if (mbActive != 0)
+      IssueDraw(stats);
+    mVertexWritePos[mActiveSlot] = 0;
+    mVertexDrawPos[mActiveSlot] = 0;
+    requestCount -= prefixCount;
+    prefixCount = 0;
+    mStripLastVertex[mActiveSlot] = 0;
+    if (requestCount > 0x1ff8)
+      requestCount = 0x1ff8;
+  }
+
+  uint32_t writePos = mVertexWritePos[mActiveSlot];
+  rw::graphics::VertexBuffer* vb = mVertexBuffers[mActiveSlot];
+  uint32_t lockCount = requestCount ? (uint32_t)requestCount : vb->m_numVertices;
+  uint32_t stride = vb->m_desc->m_stride;
+  uint8_t* lockedPtr = (uint8_t*)vb->D3D9Lock((writePos != 0) * 4 + 4 | 2,
+                                              (vb->m_base + writePos) * stride,
+                                              stride * lockCount);
+  if (!lockedPtr)
+    return 0;
+
+  uint32_t activeStride = mVertexBuffers[mActiveSlot]->m_desc->m_stride;
+  mVertexWritePos[mActiveSlot] += requestCount;
+  mbVertexLocked = 1;
+
+  if (bStripJoin) {
+    mStripTailPtr[mActiveSlot] = (uint32_t)(size_t)(lockedPtr + (requestCount - 1) * activeStride);
+    if (mStripLastVertex[mActiveSlot] != 0)
+      mStripHeadPtr[mActiveSlot] = (uint32_t)(size_t)lockedPtr;
+    lockedPtr += activeStride * prefixCount;
+    requestCount -= prefixCount;
+  }
+
+  *outVertices = lockedPtr;
+  *outStride = activeStride;
+  return requestCount;
 }
 
 // @ 0x006ddb40
-bool CBufferDraw::FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7)
+bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* outStride,
+                              int indexCount, int* outIndices, DrawStats* stats)
 {
-    void* self = this;
-    char* p = (char*)this;
-    int iVar3 = param_5;
-    int iVar2 = param_2;
-    if (param_2 < 0x1ff9 && param_5 < 0xbfd1)
-    {
-        if (0x1ff8 < *(int*)(p + 0x70 + *(int*)(p + 0x1a0) * 4) + param_2 ||
-            0xbfd0 < *(int*)(p + 0x194) + param_5)
-        {
-            if (*(char*)(p + 0x1b0) != '\0')
-                ((CBufferDraw*)self)->IssueDraw(param_7);
-            *(uint32_t*)(p + 0x70 + *(int*)(p + 0x1a0) * 4) = 0;
-            *(uint32_t*)(p + 0xa0 + *(int*)(p + 0x1a0) * 4) = 0;
-            *(uint32_t*)(p + 0x194) = 0;
-            *(uint32_t*)(p + 0x198) = 0;
-        }
-        int iVar4 = *(int*)(p + 0x70 + *(int*)(p + 0x1a0) * 4);
-        int local_8[2];
-        void* vb = *(void**)(p + *(int*)(p + 0x1a0) * 4);
-        int* r = ((VertexBuffer*)vb)->Lock((iVar4 != 0) * 4 + 4 | 2, local_8, (int)&param_2, iVar4, iVar2);
-        if (r != 0)
-        {
-            if (FUN_011f4f20(2, p + 100) != 0)
-            {
-                *(int*)param_3 = local_8[0];
-                *param_4 = (uint32_t)*(uint8_t*)(**(int**)(p + *(int*)(p + 0x1a0) * 4) + 0xf);
-                int iv = *(int*)(p + 100);
-                iv = iv + *(int*)(p + 0x194) * 2;
-                *param_6 = iv;
-                *(int*)(p + 0x194) += iVar3;
-                int* piVar1 = (int*)(p + 0x70 + *(int*)(p + 0x1a0) * 4);
-                *(uint8_t*)(p + 0x19c) = 1;
-                *piVar1 = *piVar1 + iVar2;
-                *(uint8_t*)(p + 400) = 1;
-                return true;
-            }
-            ((VertexBuffer*)vb)->Unlock();
-        }
-        return false;
-    }
+  if (vertexCount >= 0x1ff9 || indexCount >= 0xbfd1)
     return false;
+
+  if ((int)mVertexWritePos[mActiveSlot] + vertexCount > 0x1ff8 ||
+      mIndexWritePos + indexCount > 0xbfd0) {
+    if (mbActive != 0)
+      IssueDraw(stats);
+    mVertexWritePos[mActiveSlot] = 0;
+    mVertexDrawPos[mActiveSlot] = 0;
+    mIndexWritePos = 0;
+    mIndexDrawPos = 0;
+  }
+
+  uint32_t writePos = mVertexWritePos[mActiveSlot];
+  rw::graphics::VertexBuffer::BatchIterator batch;
+  rw::graphics::VertexBuffer* vb = mVertexBuffers[mActiveSlot];
+  uint32_t lockedStride = (uint32_t)vertexCount;
+  if (!vb->Lock((writePos != 0) * 4 + 4 | 2, batch, lockedStride, writePos, (uint32_t)vertexCount))
+    return false;
+
+  if (mpIndexBuffer->Lock(2, mIndexLocked) != 0) {
+    *outVertices = batch.m_lockedBuffer;
+    *outStride = mVertexBuffers[mActiveSlot]->m_desc->m_stride;
+    *outIndices = (int)(size_t)mIndexLocked.indices + mIndexWritePos * 2;
+    mIndexWritePos += indexCount;
+    mbIndexLocked = 1;
+    mVertexWritePos[mActiveSlot] += vertexCount;
+    mbVertexLocked = 1;
+    return true;
+  }
+
+  vb->Unlock();
+  return false;
 }
 
 // @ 0x006de020
-void FUN_006de020(int param_1, int param_2, int param_3)
+void DrawFullscreenQuad(int compiledState, int arg2, int stats)
 {
-    int uVar1 = DAT_016f9200;
-    DAT_016f9200 = 3;
-    float local_18 = 0.0f;
-    float local_14 = 0.0f;
-    if (*(int*)(*(int*)((char*)_sAppProperties + 0x3c) + 0x110) != 0)
-    {
-        int iVar2 = FUN_011f1120();
-        local_18 = -1.0f / (float)*(uint16_t*)(*(int*)(iVar2 + 0x40) + 0xc);
-        iVar2 = FUN_011f1120();
-        local_14 = 1.0f / (float)*(uint16_t*)(*(int*)(iVar2 + 0x40) + 0xe);
-    }
-    *(int*)((char*)g_bufferDraw + 0x1a0) = 1;
-    float* local_10 = 0;
-    uint32_t local_c = 0;
-    int iVar2 = FUN_006dd9b0(g_bufferDraw, 4, &local_10, &local_c, 0);
-    if (iVar2 != 4)
-    {
-        FUN_006dd8b0();
-        DAT_016f9200 = uVar1;
-        return;
-    }
-    local_10[0] = local_18 - 1.0f;
-    local_10[1] = local_14 - 1.0f;
-    local_10[2] = 0.0f;
-    local_10[3] = 0.0f;
-    local_10[4] = 1.0f;
-    local_10[5] = local_18 + 1.0f;
-    local_10[6] = local_14 - 1.0f;
-    local_10[7] = 0.0f;
-    local_10[8] = 1.0f;
-    local_10[9] = 1.0f;
-    local_10[10] = local_18 + 1.0f;
-    local_10[0xb] = local_14 + 1.0f;
-    local_10[0xc] = 0.0f;
-    local_10[0xd] = 1.0f;
-    local_10[0xf] = local_18 - 1.0f;
-    local_10[0xe] = 0.0f;
-    local_10[0x10] = local_14 + 1.0f;
-    local_10[0x11] = 0.0f;
-    local_10[0x12] = 0.0f;
-    local_10[0x13] = 0.0f;
-    if (param_2 != 0)
-    {
-        FUN_006ddd80(5, param_1, param_2, param_3);
-        DAT_016f9200 = uVar1;
-        return;
-    }
-    FUN_006dd8b0();
-    CompiledState_Dispatch(*(void**)(param_1 + 4));
-    GlobalState_D3D9Sync();
-    *(int*)((char*)g_bufferDraw + 0x1a4) = 5;
-    FUN_006dd540(param_3);
-    DAT_016f9200 = uVar1;
+  int prevMode = DAT_016f9200;
+  DAT_016f9200 = 3;
+  float offsetX = 0.0f;
+  float offsetY = 0.0f;
+  if (_sAppProperties->mpFlags[0x110 / 4] != 0) {
+    BufferDrawTargetContext* ctx = GetRenderContext();
+    offsetX = -1.0f / (float)ctx->mpTargetDesc->mWidth;
+    ctx = GetRenderContext();
+    offsetY = 1.0f / (float)ctx->mpTargetDesc->mHeight;
+  }
+
+  g_bufferDraw->mActiveSlot = 1;
+  float* verts = 0;
+  uint32_t stride = 0;
+  int lockedCount = g_bufferDraw->Lock(4, (void**)&verts, &stride, 0);
+  if (lockedCount != 4) {
+    FlushActiveBuffers();
+    DAT_016f9200 = prevMode;
+    return;
+  }
+
+  verts[0] = offsetX - 1.0f;
+  verts[1] = offsetY - 1.0f;
+  verts[2] = 0.0f;
+  verts[3] = 0.0f;
+  verts[4] = 1.0f;
+  verts[5] = offsetX + 1.0f;
+  verts[6] = offsetY - 1.0f;
+  verts[7] = 0.0f;
+  verts[8] = 1.0f;
+  verts[9] = 1.0f;
+  verts[10] = offsetX + 1.0f;
+  verts[11] = offsetY + 1.0f;
+  verts[12] = 0.0f;
+  verts[13] = 1.0f;
+  verts[14] = 0.0f;
+  verts[15] = offsetX - 1.0f;
+  verts[16] = offsetY + 1.0f;
+  verts[17] = 0.0f;
+  verts[18] = 0.0f;
+  verts[19] = 0.0f;
+
+  if (arg2 != 0) {
+    SubmitBufferDrawQuad(5, compiledState, arg2, stats);
+    DAT_016f9200 = prevMode;
+    return;
+  }
+
+  FlushActiveBuffers();
+  CompiledState_Dispatch(*(void**)(compiledState + 4));
+  GlobalState_D3D9Sync();
+  g_bufferDraw->mPrimitiveType = 5;
+  IssueDrawActive(stats);
+  DAT_016f9200 = prevMode;
 }
