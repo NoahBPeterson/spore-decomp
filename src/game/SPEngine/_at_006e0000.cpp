@@ -5,6 +5,8 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cICommand.h"
+using EA::ArgScript::cICommand;
 
 // Retail globals whose names are not known yet (address in the comment).
 extern int   DAT_0170a6b4;   // 0x0170a6b4: head of the vertex buffer list
@@ -20,16 +22,6 @@ void* SP_CheatManager();     // 0x0067de20 (equiv t2)
 
 // Local stand-ins for the command classes. CreateBufferCheats is still non-matching and uses these shapes, so they stay.
 // TODO(rewrite): replace with EA::ArgScript::cICommand / cCommandBase once CreateBufferCheats matches.
-struct cICommand {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void Register(void* arg);   // +0x1c
-};
 struct cCommandBase : cICommand {
     cCommandBase();   // 0x0083c800
     int mFields[3];

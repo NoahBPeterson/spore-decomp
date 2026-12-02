@@ -27,6 +27,7 @@ extern "C" void* FUN_0067dd50();
 #include <stdlib.h>
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
+using SP::cTextRenderer;
 
 // ---- items of slice s006e6100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inner {
@@ -1732,11 +1733,6 @@ struct IWeakObj {                      // weak-release at slot 2 (vtable+8)
     virtual void v0();
     virtual void v1();
     virtual void Release();            // slot 2
-};
-struct cTextRenderer {                 // SP::cTextRenderer at +0x204
-    char pad[0x100];
-    cTextRenderer();                   // 0x7a8390
-    ~cTextRenderer();                  // 0x7a8790
 };
 template<class T>
 struct evec_s006e_e1f0 {

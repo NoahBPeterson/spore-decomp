@@ -12,6 +12,7 @@
 #include "SP/cShadowWorld.h"
 #include "SP/cViewer.h"
 #include <stddef.h>
+using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
 extern void* FUN_0067dd50();
@@ -197,9 +198,6 @@ extern int   g_16fa248, g_16fa244, g_16fa24c;
 extern int   g_16fa210, g_16fa20c, g_16fa214;
 extern float g_140e8f8;
 #pragma intrinsic(_InterlockedExchangeAdd)
-struct cPropertyList {
-    bool GetDescription(uint32_t key);
-};
 struct Raster {
     int mField0;                    // +0x0 (raster handle / vtable word)
 };

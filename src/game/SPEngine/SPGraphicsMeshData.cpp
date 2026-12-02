@@ -5,6 +5,11 @@
 #include "game/types.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+using EA::IO::IStream;
+#include "SP/cFaceCluster.h"
+using SP::cFaceCluster;
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
 
 // ---- items of slice s0071e390 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_PrimTab5c[10];         // 0x0140cf5c
@@ -75,23 +80,6 @@ struct Mesh {
     Prim14* mpPrimBegin;            // +0x30
     Prim14* mpPrimEnd;              // +0x34
 };
-struct IStream {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-    virtual void Write(const void* data, unsigned size);        // +0x38
-};
 bool WriteUint16(IStream* s, const void* data, unsigned count, int endian);   // 0x0093a9d0
 void WriteUint32(IStream* s, const void* data, unsigned count, int endian);   // 0x0093aa70
 void WriteBytes(IStream* s, const void* data, unsigned count);                // 0x0093a9a0 (operator<<)
@@ -154,11 +142,6 @@ struct MeshPrims {
     char pad_00[0x30];
     Prim14* mpPrimBegin;            // +0x30
     Prim14* mpPrimEnd;              // +0x34
-};
-struct cFaceCluster {               // 0x14 bytes
-    int mKind;                      // 4 by default
-    int m1, m2, m3, m4;
-    cFaceCluster() : mKind(4), m1(0), m2(0), m3(0), m4(0) {}
 };
 cFaceCluster* UninitCopyFC(cFaceCluster** out, cFaceCluster* first, cFaceCluster* last,
                            cFaceCluster* dest, cFaceCluster* ref);                   // 0x008f05f0
@@ -238,7 +221,6 @@ struct VecDescr {
     char* mpEnd;            // +0x0c
     char* mpCapacity;       // +0x10
 };
-struct Vector3 { float x, y, z; };
 struct Rend {
     virtual void v0() = 0;                          // +0x00
     virtual void v1() = 0;                          // +0x04

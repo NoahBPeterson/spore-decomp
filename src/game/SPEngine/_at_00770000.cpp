@@ -23,6 +23,7 @@ extern "C" char g_140e698[];
 #include "SP/cILayer.h"
 #include "EA/RefCountTemplate.h"
 #include <math.h>
+using rw::graphics::CompiledState;
 
 // ---- items of slice s0076fdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SortElem {
@@ -602,9 +603,6 @@ struct TexHash {                       // 0x20 bytes, at +0x140
     uint32_t mnRehash;
     uint32_t pad1;
     int* Find(const ResKey* key);      // 0x6f6630 operator[]
-};
-struct CompiledState {
-    void Dispatch();   // 0x11ee580
 };
 struct ActiveState {
     static void SetTexture(int slot, void* tex);   // 0x11f1280

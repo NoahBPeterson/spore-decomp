@@ -14,10 +14,10 @@ extern "C" char g_1453948[];
 #include "EA/ArgScript/cIParser.h"
 #include <string.h>
 #include <intrin.h>
+using EA::ArgScript::cError;
 
 // ---- items of slice s007df780 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPVector3_s007d_f780 { float x, y, z; };
-struct cError { cError(const char*); };
 struct cSafeDynamicKernelStorage {
     int mKernelType;            // +0x0
     void* mKernelData;          // +0x4

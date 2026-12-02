@@ -20,6 +20,11 @@ extern "C" char g_1675ff8[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include <stdio.h>
 #include "SP/cString.h"
+using EA::Swarm::cEffectParams;
+#include "cSPUIAnimator.h"
+typedef cSPUIAnimator::cAnimationInfo cAnimationInfo;
+typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
+using EA::Random::RandomLinearCongruential;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
@@ -248,10 +253,6 @@ virtual void w12();
     virtual void AddRef();                                               // +0x34
     virtual void Release();                                              // +0x38
 };
-struct cEffectParams {
-    void* vtbl; char pad[0xcc];
-    ~cEffectParams();                                 // 0x7d4ae0
-};
 struct cSplitController {                             // size 0x40
     cTransform mLocalXform;                           // +0
     cEffectParams* mParams;                           // +0x38
@@ -285,7 +286,6 @@ struct CtrlVec : CtrlVecBase {                        // eastl::vector<cSplitCon
 inline void CtrlDestroyValues(cSplitController* first, cSplitController* last) {
     for (; first < last; ++first) first->~cSplitController();
 }
-struct cAnimationInfo { float mAge, mInvLength, mCurveMultiplier; };   // size 0xc
 struct AnimIter {                                     // eastl::generic_iterator<cAnimationInfo*> (non-POD: returned via hidden pointer)
     cAnimationInfo* mpNode;
     AnimIter(cAnimationInfo* p) : mpNode(p) {}
@@ -497,7 +497,6 @@ struct ListVector {
     void resize(size_type n);                                                                         // @ 0x007d7560
     void erase(cSplitInstanceList* first, cSplitInstanceList* last);                                  // @ 0x007d7280 (ecx=this)
 };
-struct cParamRec { unsigned short mOffset; unsigned short mCount; };
 struct IUnknown32 { void** vftable; };
 struct AutoRefCountIUnknown {
     IUnknown32* mpObject;
@@ -631,10 +630,6 @@ extern void* vtbl_MsgDerived[];             // 0x01452a38
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_InterlockedExchange)
 typedef void* HMODULE;
-struct RandomLinearCongruential {
-    void SetSeed(int);                       // 0x00936090
-    uint32_t RandomUint32Uniform();          // 0x009360b0
-};
 extern RandomLinearCongruential g_sRandom;   // 0x016778dc (EA::Swarm::sRandom)
 void* SP_ConfigManager();                    // 0x0067dd30
 struct IConfigManager {

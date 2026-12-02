@@ -17,12 +17,11 @@ extern float g_140e8f8;
 #include <intrin.h>
 #include <stddef.h>
 #include <math.h>
+#include "SP/cPropertyList.h"
+using SP::cPropertyList;
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s0077ff30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cPropertyList {
-    bool GetDescription(uint32_t key);
-};
 struct Raster {
     int mField0;                    // +0x0 (raster handle / vtable word)
 };

@@ -23,6 +23,11 @@ extern "C" char g_1403750[];
 #include "EA/Thread/Thread.h"
 #include <string.h>
 #include "SP/cIJobManager.h"
+#include "EA/COM/IUnknown32.h"
+using EA::COM::IUnknown32;
+using SP::JobDependencyNode;
+using SP::JobThreadNode;
+using SP::cJobThread;
 
 // ---- items of slice s0068e670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl SemaphorePost(void* self, int n);        // 0x0922740
@@ -128,10 +133,6 @@ public:
 };
 }
 }
-struct IUnknown32 {
-    virtual int AddRef();           // +0
-    virtual int Release();          // +4
-};
 template <class T>
 struct EAVector_s0068_f670 {
     T* mpBegin;                     // +0
@@ -152,18 +153,10 @@ struct cJobData;
 class cJobManager;
 struct cJobThread;
 struct cJobLink;
-struct JobDependencyNode {
-    JobDependencyNode* mpNext;      // +0
-    JobDependencyNode* mpPrev;      // +4
-};
 struct JobWaitNode {
     JobWaitNode* mpNext;            // +0
     JobWaitNode* mpPrev;            // +4
     EA::Thread::Semaphore_s0068_f670 mSemaphore; // +8
-};
-struct JobThreadNode {
-    JobThreadNode* mpNext;          // +0
-    JobThreadNode* mpPrev;          // +4
 };
 struct cJob {
     void* mpCallback;               // +0x00
@@ -197,15 +190,6 @@ struct cJobData : cJobDataNode_s0068_f670, cJob {
     IntrusiveList mDependents;      // +0x40
     int mRealPriority;              // +0x48
     int mRefCount;                  // +0x4c
-};
-struct cJobThread : JobThreadNode, JobWaitNode {
-    void* mThreadHandle;            // +0x20
-    void* mThreadId;                // +0x24
-    cJobManager* mpJobManager;      // +0x28
-    unsigned int mAffinity;         // +0x2c
-    int mCurrentPriority;           // +0x30
-    cJobData* mCurrentJob;          // +0x34
-    bool mbExit;                    // +0x38
 };
 struct cJobLink : JobDependencyNode {
     JobDependencyNode mDependentLink;  // +0x8

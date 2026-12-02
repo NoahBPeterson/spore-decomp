@@ -10,6 +10,7 @@
 #include <string.h>
 #include <new>
 #include "SP/cMessageCommandDispatcher.h"
+using SP::cMessageCommandDispatcher;
 
 // ---- items of slice s00688dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uint32;
@@ -590,12 +591,6 @@ public:
     void* operator new(unsigned s) { return EAAllocate(s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
     void ProcessToken(WStr_s0068_b150* a, WStr_s0068_b150* b);        // 0x0068A320
     bool ConvertCommandToString(int pCmd, IParamSet* pSet, WStr_s0068_b150* out);  // 0x0068B150
-};
-class cMessageCommandDispatcher : public IRefCounted {
-public:
-    uint32_t mBase[0x11];  // +0x04..+0x48
-    cMessageCommandDispatcher();                // 0x00689D40 (defined elsewhere)
-    void* operator new(unsigned s) { return EAAllocate(s, "App/cMessageCommandDispatcher", 0, 0, 0, 0); }
 };
 struct ICommandServerVt {
     virtual void i0();

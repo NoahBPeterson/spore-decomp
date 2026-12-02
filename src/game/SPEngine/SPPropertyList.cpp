@@ -24,6 +24,8 @@ extern "C" long _InterlockedExchange(volatile long*, long);
 #include "SP/cPollinator.h"
 #include <intrin.h>
 #include "eastl/allocator.h"
+#include "EA/COM/IFactory.h"
+using EA::COM::IFactory;
 
 // ---- items of slice s006a11b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -1219,7 +1221,6 @@ virtual int slot0c();
     virtual int slot14();
     virtual uint32_t GetSize();             // 0x18
 };
-struct IFactory { virtual void slot0(); virtual int AddRef(); virtual int Release(); };
 // @ 0x00614280
 void cAssetCache::AddAsset(u64 id, const void* data)
 {

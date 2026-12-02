@@ -26,6 +26,9 @@ extern "C" void Fill16b(void* begin, int n, void* tmp, const void* value);   // 
 #include "EA/ResourceMan/Factory.h"
 #include <intrin.h>
 #include "EA/ArgScript/cExprFunction.h"
+using SP::cPropertyManager;
+#include "SP/cHashFunction.h"
+using SP::cHashFunction;
 
 // ---- items of slice s006a32a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Variant {
@@ -52,17 +55,6 @@ public:
 };
 }
 }
-struct cPropertyManager {
-    uint8_t  pad0[0x114];
-    char*    mVecBegin;         // +0x114
-    char*    mVecEnd;           // +0x118
-    uint16_t mPad2[2];
-    uint8_t  mInAppProperties;  // +0x1d0  (retail appears shifted; used as +0x1e8 below)
-
-    int  GetSupportedTypes(uint32_t* p, unsigned n);  // 0x006a3400
-    int  Count();                                      // 0x006a39a0
-    bool GetAt(int idx, uint32_t* out);                // 0x006a39d0
-};
 struct cCommandStub {
     void Forward(int a, int b);     // 0x006a3310
 };
@@ -965,7 +957,6 @@ struct cAppPropsCmd {                                                           
     virtual void Execute(cArguments_s006a_9470* args);
     char pad[0x30];
 };
-struct cHashFunction { virtual void Eval(); int f4; cHashFunction() : f4(0) {} };            // size 8
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 struct cPropertyManager_s006a_9470 {
     void* vtbl;                    // +0

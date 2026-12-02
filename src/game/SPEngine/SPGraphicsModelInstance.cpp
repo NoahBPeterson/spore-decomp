@@ -16,6 +16,10 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 #include <new>
 #include <math.h>
 #include "rw/graphics/EmbeddedState.h"
+#include "rw/BaseResourceDescriptor.h"
+using rw::BaseResourceDescriptor;
+#include "rw/graphics/CompiledState.h"
+using rw::graphics::CompiledState;
 
 // ---- items of slice s0073a110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -444,11 +448,6 @@ struct cModelInstance_GetArenaResource {
     ArenaResource* mResource;   // +0xc4
     int GetArenaResource();
 };
-struct BaseResourceDescriptor {
-    uint32_t m_size, m_alignment;
-    BaseResourceDescriptor();         // 0x006c0fa0
-    ~BaseResourceDescriptor();        // 0x00c2e4e0
-};
 struct RwResource { uint32_t a, b, c, d; };
 struct ExportedObj {
     uint32_t  type;    // +0x0  (0xff0000 == exported mesh)
@@ -796,7 +795,6 @@ struct DynDraw {
     ElemVec mElems;                    // +0x50
 };
 struct Pair8 { unsigned a, b; };
-struct CompiledState { void Dispatch(); };                  // rw::graphics::CompiledState::Dispatch @0x11ee580
 struct ShaderDataObj {
     void Push();                                            // 0x7789d0 rw::graphics::ShaderDataState_Push
 };

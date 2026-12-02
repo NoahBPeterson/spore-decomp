@@ -22,6 +22,7 @@ extern "C" void ShaderStateUnlockHook();
 #include "EA/ResourceMan/Resource.h"
 #include "EA/ResourceMan/Manager.h"
 #include "SP/cDirectPropertyList.h"
+using rw::core::arena::Arena;
 #pragma function(memcpy)
 
 // ---- items of slice s006e51b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -498,11 +499,6 @@ struct MapB {
     uint32_t mField0c;         // +0x0c
     uint8_t mEnd[8];           // +0x10
     Mat4& operator[](const uint32_t& key);
-};
-struct Arena {
-    void* mpUnk;
-    int32_t GetNumExportedObjects();
-    void GetExportedObjectByIndex(int32_t index, void* out);
 };
 struct MaterialManager {
     char pad0[0x178];

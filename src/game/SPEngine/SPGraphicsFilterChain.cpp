@@ -8,6 +8,8 @@
 #include <math.h>
 #include "rw/graphics/EmbeddedState.h"
 #include <string.h>
+#include "SP/cShaderDataCustom.h"
+using SP::cShaderDataCustom;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
@@ -440,11 +442,6 @@ static __forceinline void SetSizeConst(cState_s006f_54a0* self, float w, float h
 #pragma intrinsic(_ReadWriteBarrier)
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);
-class cShaderDataCustom {
-public:
-  char pad[0x100];
-  void Init();  // 0x0077d170
-};
 struct FilterElem28 {
   uint8_t  mFlags;      // +0x00
   uint8_t  mDest;       // +0x01

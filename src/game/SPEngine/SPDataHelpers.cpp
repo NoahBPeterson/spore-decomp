@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/KeyFilter.h"
+#include "SP/cDirectPropertyList.h"
+using SP::cDirectPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemsetT(void*, int, uint32_t);                   // 0x011e073e
@@ -417,9 +419,6 @@ struct DatabasePackedFile : DPFBase, IRefCounted {
     void Construct(const wchar_t* name, void* alloc);            // 0x008d9f80
 };
 extern "C" void* GetManager_s0068_70a0();                                     // 0x0067dcd0
-struct cDirectPropertyList {
-    bool GetDescription(uint32_t) const;                           // 0x006a25a0
-};
 extern "C" cDirectPropertyList* g_propList;                        // 0x015fd918
 struct WStrT {
     wchar_t* mBegin;

@@ -10,6 +10,7 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
+using SP::cPropertyList;
 
 // ---- items of slice s007d85b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cAppToggleHandler {
@@ -43,7 +44,6 @@ struct Vec3 { float x, y, z; };
 struct tLerpAngle  { float mCurrent; float mTarget; int mSteps; float mMinChange; };   // 0x10
 struct tLerpVector { Vec3 mCurrent; Vec3 mTarget; int mSteps; float mMinChange; };     // 0x20
 struct cSPMatrix3_s007d_9460 { float m[9]; };
-struct cPropertyList { void** vftable; };
 struct cMouseCameraController {           // size 0x124
     void** mIfaceVtbl;                    // +0x00
     void** mHandlerVtbl;                  // +0x04

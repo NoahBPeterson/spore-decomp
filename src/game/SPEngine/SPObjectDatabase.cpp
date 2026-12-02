@@ -34,6 +34,7 @@ extern "C" void FUN_005766e0(void*);
 #include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "cSPVector4.h"
+using SP::cObjectDatabase;
 
 // ---- items of slice s0069d090 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char kName_PointerPtr[];                              // 0x1403974
@@ -132,9 +133,6 @@ struct Cdf20 {
     void* p1c;              // +0x1c
     float f20;              // +0x20
     bool begin(char flag);
-};
-struct cObjectDatabase {
-    VP vt0; VP vt4; VP vt8; VP pad_c; VP vt10; VP pad14; void* p18; void* p1c; float f20;
 };
 // the destructor's view of cObjectDatabase: four bases (vtables restored on exit, last base first), the owner
 // reference at +0x18 (released through the interface at its +4) and the reference at +0x1c (vtable slot 1)

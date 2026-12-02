@@ -17,6 +17,7 @@ extern void  sub_f47380(void* p);                                               
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cString.h"
+using rw::core::arena::Arena;
 
 // ---- items of slice s006c1cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -28,9 +29,6 @@ struct LightMgr {
     u32 Create(u32 a, u32 b, int c, int d, int e, int f, int g, int h);
 };
 extern void  sub_11fb220(u32);                                // free
-struct Arena {
-    void Release();                                           // 0x011e40a0 (rw::core::arena::Arena::Release)
-};
 extern u32   sub_6c24b0(void*, void*, void*, int, int, int, const char*);
 // editor resources: a base with a virtual interface (vtable 0x13eb938) and a reference to an object released through
 // vtable slot 1; the destructors unwind through the reference member and the base, so they build EH frames

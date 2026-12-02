@@ -3,6 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "rw/oldanimation/Controller.h"
+using rw::oldanimation::Controller;
+#include "rw/BaseResourceDescriptor.h"
+using rw::BaseResourceDescriptor;
+#include "rw/ResourceDescriptor.h"
+using rw::ResourceDescriptor;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
@@ -590,26 +596,9 @@ void FUN_00756fc0(RefVector* a, RefVector* b) {
 // ---- items of slice s0075a550 (verbatim; no canonical class) ----
 struct B4 { unsigned char b[4]; };
 
-struct Controller {
-    void*    mpFrameList;       // +0x00
-    void*    mpVtbl;            // +0x04
-    char*    mpData;            // +0x08
-    B4       mFlags;            // +0x0c
-    int      mFrameStride;      // +0x10  bytes per frame
-    int      mNumFrames;        // +0x14
-    int      mDirty;            // +0x18
-    void* Alloc(unsigned size, int nAdd, int numFrames, B4 flags, int hasFrames);  // 0x011fda60
-};
 
 // rw::BaseResourceDescriptor: {size, alignment}; its ctor/dtor are out of line so that arrays of
 // it go through __ehvec_ctor / __ehvec_dtor as in the original.
-struct BaseResourceDescriptor {
-    unsigned mSize;
-    unsigned mAlign;
-    BaseResourceDescriptor();            // 0x006c0fa0
-    ~BaseResourceDescriptor();           // 0x00c2e4e0
-};
-struct ResourceDescriptor { BaseResourceDescriptor d[4]; };
 
 // an interpolator element (stride mInterpolatorStride).  A 4-byte non-polymorphic
 // base puts the vfptr at +4, matching the original's `mov edx,[ecx+4]` virtual calls.
