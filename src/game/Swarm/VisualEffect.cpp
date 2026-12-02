@@ -1,235 +1,391 @@
-// src/game/Swarm/VisualEffect.cpp -- migrated from slice(s) s00a83c00, s00a820e0, s00a81110 by tools/migrate/rewrite.py
-// Object file: Swarm/VisualEffect.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/Swarm/VisualEffect.cpp -- migrated from slice(s) s00a83c00, s00a820e0, s00a81110
+// Object file: Swarm/VisualEffect.obj.  Uses canonical headers under src/game/include.
+// Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "EA/Swarm/cVisualEffect.h"
+#include "EA/COM/IUnknown32.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Swarm/cDescription.h"
+#include "EA/Swarm/cEffectParams.h"
+#include "EA/Swarm/cGlobalParams.h"
 #include "EA/Swarm/cIComponent.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIEffectsWorld.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cVisualEffect.h"
+#include "EA/Swarm/cVisualEffectDescription.h"
+#include "cSPMatrix3.h"
+#include "cSPTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #include <xmmintrin.h>
-#include "EA/Swarm/cEffectParams.h"
-#include "cSPTransform.h"
-#include "EA/Swarm/cTransform.h"
+#include <new>
 #include <string.h>
 #include <intrin.h>
-using EA::Swarm::cTransform;
+
+#pragma intrinsic(_ReadWriteBarrier)
+
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2f;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3f;
 typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
 
-// ---- items of slice s00a81110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int   u32;
-typedef unsigned short u16;
-struct Matrix3 { float m[9]; };                        // 0x24
 namespace EA {
 namespace Swarm {
-float SmoothStepClamp(float x, float lo, float hi);    // 0x00a81de0
+float SmoothStepClamp(float x, float lo, float hi); // 0x00a81de0
 }
 }
-static inline float SmoothClamp(float x, float lo, float hi) {
+
+static inline float SmoothClamp(float x, float lo, float hi)
+{
     x = x > lo ? x : lo;
     x = x < hi ? x : hi;
     return x;
 }
-// ---- items of slice s00a81110 end
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern const float DAT_01485720;                       // 1.0f
-extern const float DAT_013eb1bc;
-extern const float DAT_01677a2c, DAT_01677a30, DAT_01677a34;
-extern const float DAT_01677a04, DAT_01677a08, DAT_01677a0c;
-extern const float DAT_016779fc, DAT_01677a00;
-extern char  DAT_01677ad8[];                           // identity Matrix3
+static inline uint32_t ReadBitset32(const unsigned char (&bits)[4])
+{
+    uint32_t value;
+    memcpy(&value, bits, sizeof(value));
+    return value;
+}
 
-// ---- items of slice s00a820e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_16779fc[];
-extern "C" char g_1677a00[];
-extern "C" void* FUN_00883860();                     // EA::Messaging::GetServer, 0x00883860
-typedef unsigned char  u8;
-typedef signed   int   i32;
-typedef void (__thiscall *Fn0v)(void*);
-typedef void (__thiscall *Fn1)(void*, int);
-typedef void (__thiscall *Fn2)(void*, int, int);
-typedef void (__thiscall *Fn3)(void*, int, int, int);
-typedef int  (__thiscall *Fn0i)(void*);
-typedef int  (__thiscall *Fn2i)(void*, int, int);
-typedef void (__thiscall *FnF2)(void*, float, float, int*);
-static inline void* comp(void* elem) { return *(void**)((char*)elem + 0x38); }
-struct cSPTransformOps {
-    void FUN_00537dc0(const void* src);              // Assign, 0x00537dc0, thiscall ret 4
-};
-extern "C" void* FUN_00f473a0(u32 size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-struct RandomLCG {
-    void FUN_00936090(u32 seed);                     // SetSeed, 0x00936090
-};
-extern RandomLCG g_rngLCG;                           // 0x016778dc
-struct cEffectParams {
-    u8 data[0xd8];
-    void FUN_007d55e0();                             // ctor, 0x007d55e0
-    void FUN_007d4620(int idx, void* val);           // UnknownStore, 0x007d4620, ret 8
-    bool GetIntParam(int idx, int* outPtr, u32* outCount);
-};
-struct cVisualEffect {
-    void*  vft0;                                     // 0x00
-    void*  vft1;                                     // 0x04 (second base subobject)
-    u8     pad08[0x18];                              // 0x08
-    i32    m20;                                      // 0x20 (packed name/id)
-    i32    m24;                                      // 0x24 simulation time
-    i32    m28;                                      // 0x28 description
-    u32    m2c;                                      // 0x2c state flags
-    u8     pad30[0x20];                              // 0x30
-    u32    m50;                                      // 0x50
-    u32    m54;                                      // 0x54
-    u32    m58;                                      // 0x58
-    i32    m5c;                                      // 0x5c notification id
-    i32    m60;                                      // 0x60 notification user data
-    float  mf64[0x12];                               // 0x64 rigid transform + source-transform head
-    u8     padAC[0x94];                              // 0xac
-    char*  p140;                                     // 0x140
-    char*  p144;                                     // 0x144 component list begin
-    char*  p148;                                     // 0x148 component list end
-    u8     pad14C[0xc];                              // 0x14c
-    void*  p158;                                     // 0x158
-    i32    m15c;                                     // 0x15c
-    void*  p160;                                     // 0x160
-    i32    m164;                                     // 0x164
-    u8     pad168[0xc];                              // 0x168
-    void*  p174;                                     // 0x174 world/entity table
-    void*  p178;                                     // 0x178 LOD object
-    cEffectParams* p17c;                             // 0x17c effect params
-    i32    m180;                                     // 0x180 seed
+// Retail constants, vtables, and external helpers (address in comment).
+extern const float g_one;                            // 0x01485720 (1.0f)
+extern const float g_zero;                           // 0x013eb1bc (0.0f)
+extern const Vector3f g_defaultPosition;             // 0x01677a2c
+extern const Vector3f g_defaultWorldUp;              // 0x01677a04
+extern const float g_defaultRangeMin;                // 0x016779fc
+extern const float g_defaultRangeMax;                // 0x01677a00
+extern const uint32_t g_defaultRangeMinBits;         // 0x016779fc
+extern const uint32_t g_defaultRangeMaxBits;         // 0x01677a00
+extern const cSPMatrix3 g_identityMatrix3;           // 0x01677ad8
+extern const float g_prerollTimeStep;                // 0x01457e0c
 
-    void SetIsHidden(u8 hidden);
-    void SetBone(void* bone, int which);
-    void* GetBone(int which);
-    void SetVectorParams(int a, int b, int c);
-    u32* GetVectorParams(u32 idx, u32* count);
-    u32* GetFloatParams(u32 idx, u32* count);
-    u32* GetIntParams(u32 idx, u32* count);
-    u32  GetUnknownParam(u32 idx);
-    void SetIsVisible(int visible);
-    void SetDescription(int desc);
-    void UpdateDescription(int desc);
-    bool CheckIfStopped();
-    void SelectDescriptionState(int idx);
-    void PrerollEffect(int unused, int* stats);
-    void Start(int param);
-    void SetRigidTransform(const void* src);
-    void SetSourceTransform(const void* src);
-    void GetTransform(void* out);
-    void GetSourceTransform(void* out);
-    void ApplyParams();
-    void ApplyCursorControl(float* p);
-    bool SetUnknownParam(u32 idx, void* val);
+extern void* g_visualEffectVtable;                   // 0x01457e50
+extern void* g_visualEffectComponentVtable;          // 0x01457e14
+extern void* g_visualEffectRefCountVtable;           // 0x01457e10
+extern void* g_refCountBaseVtable;                   // 0x013ef094
+extern void* g_componentBaseVtable;                  // 0x013f21d4
+extern void* g_componentBaseRefCountVtable;          // 0x013f2194
+
+extern EA::Random::RandomLinearCongruential g_swarmRng; // 0x016778dc
+extern "C" EA::Messaging::Server* EA_Messaging_GetServer(); // 0x00883860
+extern "C" void* EAAllocate(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
+extern "C" void EASTLDeallocate(void* p);            // 0x00f47380
+
+// Interface mirror of EA::Swarm::cIBone (src/game/include/EA/Swarm/cIBone.h has unnamed slots).
+class IBoneMethods {
+ public:
+  virtual void GetTransformSlot(); // slot 0 (+0x00)
+  virtual int AddRef();            // slot 1 (+0x04)
+  virtual int Release();           // slot 2 (+0x08)
 };
-static inline void setTimeFlag(u32& flags, cVisualEffect* self, bool on)
+
+// Interface mirror of EA::Swarm::cIComponent's real 15-slot vtable (from cVisualEffect.h lines 90-104;
+// src/game/include/EA/Swarm/cIComponent.h currently mirrors cIVisualEffect's slots instead).
+struct EffectParamsRetail;
+class IEffectsWorldMethods;
+
+class IComponentMethods {
+ public:
+  virtual void Init(IEffectsWorldMethods* world, EA::Swarm::cIEffectsManager* mgr,
+                    EffectParamsRetail* params);                                                // slot 0  (+0x00)
+  virtual void Shutdown();                                                                      // slot 1  (+0x04)
+  virtual void Start(int transition);                                                           // slot 2  (+0x08)
+  virtual void Stop(int transition);                                                            // slot 3  (+0x0c)
+  virtual bool IsRunning() const;                                                               // slot 4  (+0x10)
+  virtual void ApplyEffect(float deltaTime, float lodLerp, int* stats);                         // slot 5  (+0x14)
+  virtual void SetTransforms(const cSPTransform& rigid, const cSPTransform& source);            // slot 6  (+0x18)
+  virtual bool SetFloatParams(uint32_t type, const float* data, int count);                     // slot 7  (+0x1c)
+  virtual bool SetIntParams(uint32_t type, const int* data, int count);                         // slot 8  (+0x20)
+  virtual bool SetUnknownParam(uint32_t type, EA::COM::IUnknown32* value);                      // slot 9  (+0x24)
+  virtual void SetIsVisible(bool visible);                                                      // slot 10 (+0x28)
+  virtual void SetChainEffect(IComponentMethods* chain);                                        // slot 11 (+0x2c)
+  virtual void SwitchDescription(EA::Swarm::cDescription* desc);                                // slot 12 (+0x30)
+  virtual int AddRef();                                                                         // slot 13 (+0x34)
+  virtual int Release();                                                                        // slot 14 (+0x38)
+};
+
+// Mirror of EA::RefCountTemplate<int> subobject at cVisualEffect + 0x08.
+class RefCountSlot {
+ public:
+  virtual void DestroySelf(int deleting); // slot 0 (+0x00)
+  int mnRefCount;                         // +0x04 (cVisualEffect + 0x0c)
+};
+
+class ComponentBaseRetail : public IComponentMethods, public RefCountSlot {
+};
+
+// Retail cIEffectsWorld resource directory layouts used by Init and SelectDescriptionState.
+struct EffectsBundleLayout {
+    uint32_t mHeader0;
+    uint32_t mHeader4;
+    uint32_t mHeader8;
+    eastl::VectorBase<EA::Swarm::cDescription*, eastl::sp_vector_allocator>* mComponentDescs; // +0x0c
+    uint32_t mMeta10[9];
+    EA::Swarm::cVisualEffectDescription* mEffectDescs;                                        // +0x34
+};
+
+struct EffectsDirectoryLayout {
+    uint32_t mHeader[11];
+    EffectsBundleLayout** mBundles; // +0x2c
+};
+
+class IEffectsWorldMethods {
+ public:
+  virtual void Slot0();                               // slot 0  (+0x00)
+  virtual void Slot1();                               // slot 1  (+0x04)
+  virtual void Slot2();                               // slot 2  (+0x08)
+  virtual void Slot3();                               // slot 3  (+0x0c)
+  virtual int GetWorldKind();                         // slot 4  (+0x10)
+  virtual void Slot5();                               // slot 5  (+0x14)
+  virtual void Slot6();                               // slot 6  (+0x18)
+  virtual void Slot7();                               // slot 7  (+0x1c)
+  virtual void Slot8();                               // slot 8  (+0x20)
+  virtual void Slot9();                               // slot 9  (+0x24)
+  virtual void Slot10();                              // slot 10 (+0x28)
+  virtual EA::Swarm::cGlobalParams* GetGlobalParams();// slot 11 (+0x2c)
+  virtual EffectsDirectoryLayout* GetDirectory();     // slot 12 (+0x30)
+};
+
+// Retail cEffectParams layout (size 0xd8: mIntParams[10], vs dev header cEffectParams.h size 0xd4 with [9]).
+struct EffectParamsRetail {
+    cParamRec mFloatParams[25];                                               // +0x00
+    eastl::VectorBase<float, eastl::sp_vector_allocator> mFloatParamStorage;  // +0x64
+    cParamRec mIntParams[10];                                                 // +0x78
+    eastl::VectorBase<int, eastl::sp_vector_allocator> mIntParamStorage;      // +0xa0
+    EA::COM::IUnknown32* mUnknownParams[9];                                   // +0xb4
+
+    EffectParamsRetail();                                                     // 0x007d55e0
+    ~EffectParamsRetail();                                                    // 0x007d4ae0
+    void UnknownStore(int idx, EA::COM::IUnknown32* val);                     // 0x007d4620
+    bool GetIntParam(int idx, int** outPtr, uint32_t* outCount);              // 0x00a826c0
+    bool FloatStore(int index, const float* data, int count);                 // 0x00a83fd0
+    bool IntStore(int index, const int* data, int count);                     // 0x00a84040
+};
+typedef char sizeof_check_EffectParamsRetail[(sizeof(EffectParamsRetail) == 0xd8) ? 1 : -1];
+
+// Retail cVisualEffect::cComponentRec layout (size 0x5c).
+struct ComponentRecLayout {
+    cSPTransform mLocalXform;                                                 // +0x00
+    IComponentMethods* mComponent;                                            // +0x38
+    uint32_t mDescRecIndex;                                                   // +0x3c
+    float mTimeScale;                                                         // +0x40
+    uint32_t mFlags;                                                          // +0x44
+    eastl::VectorBase<int, eastl::sp_vector_allocator> mStateDescIndices;     // +0x48
+};
+typedef char sizeof_check_ComponentRecLayout[(sizeof(ComponentRecLayout) == 0x5c) ? 1 : -1];
+
+struct ComponentRecVector {
+    ComponentRecLayout* mpBegin;
+    ComponentRecLayout* mpEnd;
+    ComponentRecLayout* mpCapacity;
+    void* mAlloc;
+    void* mAllocExtra;
+
+    void DestroyRange(ComponentRecLayout* first, ComponentRecLayout* last);   // 0x00a70980
+};
+
+ComponentRecLayout* CopyComponentRecRange(ComponentRecLayout* first,
+                                          ComponentRecLayout* last,
+                                          ComponentRecLayout* dst);           // 0x00a71260
+
+// Primary cIVisualEffect vtable mirror (26 slots) typed with retail cSPTransform / IBoneMethods.
+class IVisualEffectMethods {
+ public:
+  virtual int AddRef();                                                       // slot 0  (+0x00)
+  virtual int Release();                                                      // slot 1  (+0x04)
+  virtual void Start(int transition);                                         // slot 2  (+0x08)
+  virtual void Stop(EA::Swarm::cIVisualEffect::tTransitionType transition);   // slot 3  (+0x0c)
+  virtual bool IsRunning() const;                                             // slot 4  (+0x10)
+  virtual void SetRigidTransform(const cSPTransform& src);                    // slot 5  (+0x14)
+  virtual void SetSourceTransform(const cSPTransform& src);                   // slot 6  (+0x18)
+  virtual void GetRigidTransform(cSPTransform* out) const;                    // slot 7  (+0x1c)
+  virtual void GetSourceTransform(cSPTransform* out) const;                   // slot 8  (+0x20)
+  virtual void SetBone(IBoneMethods* bone, int which);                        // slot 9  (+0x24)
+  virtual IBoneMethods* GetBone(int which);                                   // slot 10 (+0x28)
+  virtual void SetIsPaused(bool paused);                                      // slot 11 (+0x2c)
+  virtual void SetIsHidden(bool hidden);                                      // slot 12 (+0x30)
+  virtual bool GetIsPaused() const;                                           // slot 13 (+0x34)
+  virtual bool GetIsHidden() const;                                           // slot 14 (+0x38)
+  virtual void SetSeed(uint32_t seed);                                        // slot 15 (+0x3c)
+  virtual bool SetVectorParams(uint32_t type, const float* data, int count);  // slot 16 (+0x40)
+  virtual bool SetFloatParams(uint32_t type, const float* data, int count);   // slot 17 (+0x44)
+  virtual bool SetIntParams(uint32_t type, const int* data, int count);       // slot 18 (+0x48)
+  virtual bool SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val);       // slot 19 (+0x4c)
+  virtual const float* GetVectorParams(uint32_t idx, uint32_t* count);        // slot 20 (+0x50)
+  virtual const float* GetFloatParams(uint32_t idx, uint32_t* count);         // slot 21 (+0x54)
+  virtual const int* GetIntParams(uint32_t idx, uint32_t* count);             // slot 22 (+0x58)
+  virtual EA::COM::IUnknown32* GetUnknownParam(uint32_t idx);                 // slot 23 (+0x5c)
+  virtual unsigned __int64 GetEffectID();                                     // slot 24 (+0x60)
+  virtual void SetNotifyMessage(uint32_t msgId, uint32_t userData);           // slot 25 (+0x64)
+};
+
+// Retail EA::Swarm::cVisualEffect layout (size 0x188: dev-only eastl::string mName at +0x14 is
+// absent in retail, shifting mEffectID..mSeed by -0x10 relative to src/game/include/EA/Swarm/cVisualEffect.h).
+#pragma pack(push, 8)
+class VisualEffectRetail : public IVisualEffectMethods, public ComponentBaseRetail {
+ public:
+  int mRefCount;                                                              // +0x10
+  float mSimTime;                                                             // +0x14
+  unsigned __int64 mEffectID;                                                 // +0x18
+  int mDescID;                                                                // +0x20
+  int mStartTransition;                                                       // +0x24
+  const EA::Swarm::cVisualEffectDescription* mDesc;                           // +0x28
+  uint32_t mFlags;                                                            // +0x2c
+  Vector3f mWorldPosition;                                                    // +0x30
+  Vector3f mWorldUp;                                                          // +0x3c
+  int mCurrentLOD;                                                            // +0x48
+  float mCurrentLODLerp;                                                      // +0x4c
+  union {
+      Vector2f mCurrentRange;
+      struct { uint32_t mCurrentRangeMinBits; uint32_t mCurrentRangeMaxBits; };
+  };                                                                          // +0x50
+  float mLODDistanceScale;                                                    // +0x58
+  uint32_t mNotifyMessageID;                                                  // +0x5c
+  uint32_t mNotifyMessageUserData;                                            // +0x60
+  cSPTransform mRigidTransform;                                               // +0x64
+  cSPTransform mSourceTransform;                                              // +0x9c
+  cSPTransform mCmptRigidTransform;                                           // +0xd4
+  cSPTransform mCmptSourceTransform;                                          // +0x10c
+  ComponentRecVector mComponentRecs;                                          // +0x144
+  IBoneMethods* mRigidBone;                                                   // +0x158
+  uint32_t mRigidBoneModCount;                                                // +0x15c
+  IBoneMethods* mSourceBone;                                                  // +0x160
+  uint32_t mSourceBoneModCount;                                               // +0x164
+  Vector2f mLODSizeScale;                                                     // +0x168
+  float mSizeScaleLOD;                                                        // +0x170
+  IEffectsWorldMethods* mWorld;                                               // +0x174
+  EA::Swarm::cGlobalParams* mGlobalParams;                                    // +0x178
+  EffectParamsRetail* mParams;                                                // +0x17c
+  uint32_t mSeed;                                                             // +0x180
+
+  virtual int Release();                                                      // 0x00a81d80
+  virtual unsigned __int64 GetEffectID();                                     // 0x00a81db0
+  virtual void Init(IEffectsWorldMethods* world, EA::Swarm::cIEffectsManager* mgr,
+                    EffectParamsRetail* params);                              // 0x00a81e50
+  virtual void Stop(EA::Swarm::cIVisualEffect::tTransitionType flag);         // 0x00a82050
+  virtual void SetIsHidden(bool hidden);                                      // 0x00a820e0
+  virtual void SetBone(IBoneMethods* bone, int which);                        // 0x00a82130
+  virtual IBoneMethods* GetBone(int which);                                   // 0x00a821c0
+  virtual bool SetVectorParams(uint32_t type, const float* data, int count);  // 0x00a821e0
+  virtual const float* GetVectorParams(uint32_t idx, uint32_t* count);        // 0x00a82200
+  virtual const float* GetFloatParams(uint32_t idx, uint32_t* count);         // 0x00a82260
+  virtual const int* GetIntParams(uint32_t idx, uint32_t* count);             // 0x00a822b0
+  virtual EA::COM::IUnknown32* GetUnknownParam(uint32_t idx);                 // 0x00a82300
+  virtual void SetIsVisible(bool visible);                                    // 0x00a82330
+  void SetDescription(const EA::Swarm::cVisualEffectDescription* desc);       // 0x00a82370
+  void UpdateDescription(const EA::Swarm::cVisualEffectDescription* desc);    // 0x00a823e0
+  bool CheckIfStopped();                                                      // 0x00a82430
+  void SelectDescriptionState(int idx);                                       // 0x00a82500
+  void PrerollEffect(int unused, int* stats);                                 // 0x00a825c0
+  virtual void Start(int param);                                              // 0x00a82700
+  virtual void SetRigidTransform(const cSPTransform& src);                    // 0x00a82830
+  virtual void SetSourceTransform(const cSPTransform& src);                   // 0x00a82850
+  virtual void GetRigidTransform(cSPTransform* out) const;                    // 0x00a82870
+  virtual void GetSourceTransform(cSPTransform* out) const;                   // 0x00a82880
+  void ApplyParams();                                                         // 0x00a828a0
+  void ApplyCursorControl(const float* ray);                                  // 0x00a82a10
+  virtual bool SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val);       // 0x00a82cc0
+  virtual bool IsRunning() const;                                             // 0x00a83ee0
+  virtual bool SetFloatParams(uint32_t type, const float* data, int count);   // 0x00a840c0
+  virtual bool SetIntParams(uint32_t type, const int* data, int count);       // 0x00a84200
+  virtual void Shutdown();                                                    // 0x00a84330
+};
+#pragma pack(pop)
+typedef char sizeof_check_VisualEffectRetail[(sizeof(VisualEffectRetail) == 0x188) ? 1 : -1];
+
+// Non-polymorphic mirror of VisualEffectRetail for explicit vptr initialization in Construct (0x00a83c00).
+#pragma pack(push, 8)
+struct VisualEffectStorage {
+    void* vftVisualEffect;                                                    // +0x00
+    void* vftComponent;                                                       // +0x04
+    void* vftRefCount;                                                        // +0x08
+    int mnRefCount;                                                           // +0x0c
+    int mRefCount;                                                            // +0x10
+    float mSimTime;                                                           // +0x14
+    union {
+        unsigned __int64 mEffectID;
+        struct { uint32_t mEffectIDLow; uint32_t mEffectIDHigh; };
+    };                                                                        // +0x18
+    uint32_t mDescID;                                                         // +0x20
+    float mStartTransitionFloat;                                              // +0x24
+    const EA::Swarm::cVisualEffectDescription* mDesc;                         // +0x28
+    uint32_t mFlags;                                                          // +0x2c
+    Vector3f mWorldPosition;                                                  // +0x30
+    Vector3f mWorldUp;                                                        // +0x3c
+    int mCurrentLOD;                                                          // +0x48
+    float mCurrentLODLerp;                                                    // +0x4c
+    Vector2f mCurrentRange;                                                   // +0x50
+    float mLODDistanceScale;                                                  // +0x58
+    uint32_t mNotifyMessageID;                                                // +0x5c
+    uint32_t mNotifyMessageUserData;                                          // +0x60
+    cSPTransform mRigidTransform;                                             // +0x64
+    cSPTransform mSourceTransform;                                            // +0x9c
+    cSPTransform mCmptRigidTransform;                                         // +0xd4
+    cSPTransform mCmptSourceTransform;                                        // +0x10c
+    ComponentRecVector mComponentRecs;                                        // +0x144
+    IBoneMethods* mRigidBone;                                                 // +0x158
+    uint32_t mRigidBoneModCount;                                              // +0x15c
+    IBoneMethods* mSourceBone;                                                // +0x160
+    uint32_t mSourceBoneModCount;                                             // +0x164
+    Vector2f mLODSizeScale;                                                   // +0x168
+    float mSizeScaleLOD;                                                      // +0x170
+    IEffectsWorldMethods* mWorld;                                             // +0x174
+    EA::Swarm::cGlobalParams* mGlobalParams;                                  // +0x178
+    EffectParamsRetail* mParams;                                              // +0x17c
+    uint32_t mSeed;                                                           // +0x180
+
+    VisualEffectStorage* Construct();                                         // 0x00a83c00
+};
+#pragma pack(pop)
+typedef char sizeof_check_VisualEffectStorage[(sizeof(VisualEffectStorage) == 0x188) ? 1 : -1];
+
+struct EffectStopNotifyMsg {
+    uint32_t mUserData;
+    VisualEffectRetail* mpEffect;
+    int mReserved;
+};
+
+struct EffectStartNotifyMsg {
+    uint32_t mUserData;
+    int mField04;
+    int mEventType;
+    int mField0c;
+    VisualEffectRetail* mpEffect;
+    int mField14;
+    int mReserved;
+};
+
+static inline void SetCursorActiveFlag(uint32_t& flags, VisualEffectRetail* self, bool on)
 {
     if (on) {
         flags |= 0x2000;
         _ReadWriteBarrier();
-        self->m180 = *(i32*)(self->m28 + 0x40);
+        self->mSeed = self->mDesc->mSeed;
         return;
     }
     flags &= ~0x2000;
     _ReadWriteBarrier();
-    self->m180 = *(i32*)(self->m28 + 0x40);
+    self->mSeed = self->mDesc->mSeed;
 }
-// ---- items of slice s00a820e0 end
-
-// ---- items of slice s00a83c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Matrix3_s00a8_3c00;
-extern const Matrix3_s00a8_3c00 DAT_01677ad8_s00a8_3c00;                             // identity 3x3
-struct Matrix3_s00a8_3c00 {
-    float m[9];
-    Matrix3_s00a8_3c00& operator=(const Matrix3_s00a8_3c00& o);                      // 0x0041cb40
-};
-template <class T> struct SpVector {
-    T*       mpBegin;
-    T*       mpEnd;
-    T*       mpCapacity;
-    uint32_t mAlloc[2];
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    void resize(int n);                                        // 0x004afc80 / 0x004cd3c0
-};
-struct cEffectParams_s00a8_3c00 {                                         // retail size 0xd8
-    cParamRec mFloatParams[25];                                // +0x00
-    SpVector<float> mFloatParamStorage;                        // +0x64
-    cParamRec mIntParams[10];                                  // +0x78
-    SpVector<int> mIntParamStorage;                            // +0xa0
-    uint32_t  mUnknown[9];                                     // +0xb4
-
-    cEffectParams_s00a8_3c00();                                           // 0x007d55e0
-    ~cEffectParams_s00a8_3c00();                                          // 0x007d4ae0
-    bool FloatStore(int index, const float* data, int count);  // 0x00a83fd0
-    bool IntStore(int index, const int* data, int count);      // 0x00a84040
-};
-struct cComponentRec {                                         // 0x5c
-    cTransform mLocalXform;                                    // +0x00
-    void*      mComponent;                                     // +0x38
-    uint32_t   mDescRecIndex;                                  // +0x3c
-    float      mTimeScale;                                     // +0x40
-    uint32_t   mFlags;                                         // +0x44
-    uint32_t   mStateDescIndices[5];                           // +0x48
-};
-struct cIComponent {
-    virtual void Init(void*, void*, void*);
-    virtual void Shutdown();
-    virtual void Start(int);
-    virtual void Stop(int);
-    virtual bool IsRunning();
-    virtual void ApplyEffect(float, float, void*);
-    virtual void SetTransforms(const cTransform&, const cTransform&);
-    virtual bool SetFloatParams(u32, const float*, int);       // +0x1c
-    virtual bool SetIntParams(u32, const int*, int);           // +0x20
-};
-void* EAAllocate(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-void* EAAllocate(uint32_t size, const char* name, int a, int b,
-                 const char* file, int line);                  // same, EASTL allocator form
-void  operator delete(void* p);                                // 0x00f47380
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);
-inline void* operator new(size_t, void* p) { return p; }
-inline void  operator delete(void*, void*) {}
-struct Destr40980 { void __thiscall call(void* begin, void* end); };   // 0xa70980
-#define FUN_00a70980(v, b, e) (((Destr40980*)(v))->call((b), (e)))
-void* FUN_00a71260(void* a, void* b, void* c);
-void  FUN_00a82500(void* self, int v);                         // SelectDescriptionState
-void  FUN_00a82a10(void* self, const void* v);                 // ApplyCursorControl
-struct cVisualEffect_s00a8_3c00 {                                         // 0x188
-    char raw[0x188];
-    cVisualEffect_s00a8_3c00* Construct();                                // 0x00a83c00
-    int  IsRunning() const;                                    // 0x00a83ee0
-    char SetFloatParams(u32 type, const float* data, int count);// 0x00a840c0
-    char SetIntParams(u32 type, const int* data, int count);   // 0x00a84200
-};
-struct cComponentBaseSub {
-    char raw[0x184];
-    void Destruct();                                           // 0x00a83f40
-    void Shutdown();                                           // 0x00a84330
-};
-typedef void (__thiscall *VtblFn)(void*);
-static inline void CallVtbl1(void* obj) { ((VtblFn*)(*(void***)obj))[1](obj); }
-static inline void CallVtbl2(void* obj) { ((VtblFn*)(*(void***)obj))[2](obj); }
-typedef void (__thiscall *VtblFnI)(void*, int);
-static inline void CallVtbl3(void* obj, int a) { ((VtblFnI*)(*(void***)obj))[3](obj, a); }
-extern char g_vtbl_0x1457e50[];
-extern char g_vtbl_0x1457e14[];
-extern char g_vtbl_0x1457e10[];
-extern char g_vtbl_0x13ef094[];
-extern char g_vtbl_0x13f21d4[];
-extern char g_vtbl_0x13f2194[];
-// ---- items of slice s00a83c00 end
 
 // @ 0x00a81d80
-int EA::Swarm::cVisualEffect::Release()
+int VisualEffectRetail::Release()
 {
-    if (--*(int*)((char*)this + 0x10) > 0)
-        return *(int*)((char*)this + 0x10);
-    ((void(__thiscall*)(char*, int))(*(void***)((char*)this + 8))[0])((char*)this + 8, 1);
+    if (--mRefCount > 0)
+        return mRefCount;
+    static_cast<RefCountSlot*>(this)->DestroySelf(1);
     return 0;
 }
 
 // @ 0x00a81db0
-unsigned __int64 EA::Swarm::cVisualEffect::GetEffectID()
+unsigned __int64 VisualEffectRetail::GetEffectID()
 {
-    return *(unsigned __int64*)((char*)this + 0x18);
+    return mEffectID;
 }
 
 // @ 0x00a81de0
@@ -242,158 +398,157 @@ float EA::Swarm::SmoothStepClamp(float x, float lo, float hi)
 }
 
 // @ 0x00a81e50
-void EA::Swarm::cVisualEffect::Init(EA::Swarm::cIEffectsWorld * desc, EA::Swarm::cIEffectsManager * a1, EA::Swarm::cEffectParams * a2)
+void VisualEffectRetail::Init(IEffectsWorldMethods* world, EA::Swarm::cIEffectsManager* mgr,
+                              EffectParamsRetail* params)
 {
-    char* p = (char*)static_cast<EA::Swarm::cIComponent *>(this);
-    float one = DAT_01485720;
+    float one = g_one;
 
-    *(u32*)(p + 0x28) = 0;
-    *(u32*)(p + 0x44) = 0;
+    mFlags = 0;
+    mCurrentLOD = 0;
 
-    *(Matrix3*)(p + 0x74) = *(Matrix3*)DAT_01677ad8;
-    *(float*)(p + 0x70) = one;
-    *(float*)(p + 0x64) = DAT_01677a2c;
-    *(float*)(p + 0x68) = DAT_01677a30;
-    *(float*)(p + 0x6c) = DAT_01677a34;
-    *(u16*)(p + 0x62) = 0;
-    *(u16*)(p + 0x60) = 0;
+    mRigidTransform.mRotation = g_identityMatrix3;
+    mRigidTransform.mScale = one;
+    mRigidTransform.mTranslation.x = g_defaultPosition.x;
+    mRigidTransform.mTranslation.y = g_defaultPosition.y;
+    mRigidTransform.mTranslation.z = g_defaultPosition.z;
+    mRigidTransform.mModificationCount = 0;
+    mRigidTransform.mFlags = 0;
 
-    *(Matrix3*)(p + 0xac) = *(Matrix3*)DAT_01677ad8;
-    *(float*)(p + 0xa8) = one;
-    *(float*)(p + 0x9c) = DAT_01677a2c;
-    *(float*)(p + 0xa0) = DAT_01677a30;
-    *(float*)(p + 0xa4) = DAT_01677a34;
-    *(u16*)(p + 0x98) = 0;
-    *(u16*)(p + 0x9a) = 0;
+    mSourceTransform.mRotation = g_identityMatrix3;
+    mSourceTransform.mScale = one;
+    mSourceTransform.mTranslation.x = g_defaultPosition.x;
+    mSourceTransform.mTranslation.y = g_defaultPosition.y;
+    mSourceTransform.mTranslation.z = g_defaultPosition.z;
+    mSourceTransform.mFlags = 0;
+    mSourceTransform.mModificationCount = 0;
 
-    *(Matrix3*)(p + 0xe4) = *(Matrix3*)DAT_01677ad8;
-    *(float*)(p + 0xe0) = one;
-    *(float*)(p + 0xd4) = DAT_01677a2c;
-    *(float*)(p + 0xd8) = DAT_01677a30;
-    *(float*)(p + 0xdc) = DAT_01677a34;
-    *(u16*)(p + 0xd0) = 0;
-    *(u16*)(p + 0xd2) = 0;
+    mCmptRigidTransform.mRotation = g_identityMatrix3;
+    mCmptRigidTransform.mScale = one;
+    mCmptRigidTransform.mTranslation.x = g_defaultPosition.x;
+    mCmptRigidTransform.mTranslation.y = g_defaultPosition.y;
+    mCmptRigidTransform.mTranslation.z = g_defaultPosition.z;
+    mCmptRigidTransform.mFlags = 0;
+    mCmptRigidTransform.mModificationCount = 0;
 
-    *(Matrix3*)(p + 0x11c) = *(Matrix3*)DAT_01677ad8;
-    *(float*)(p + 0x118) = one;
-    *(float*)(p + 0x10c) = DAT_01677a2c;
-    *(float*)(p + 0x110) = DAT_01677a30;
-    *(float*)(p + 0x114) = DAT_01677a34;
-    *(u16*)(p + 0x10a) = 0;
-    *(u16*)(p + 0x108) = 0;
+    mCmptSourceTransform.mRotation = g_identityMatrix3;
+    mCmptSourceTransform.mScale = one;
+    mCmptSourceTransform.mTranslation.x = g_defaultPosition.x;
+    mCmptSourceTransform.mTranslation.y = g_defaultPosition.y;
+    mCmptSourceTransform.mTranslation.z = g_defaultPosition.z;
+    mCmptSourceTransform.mModificationCount = 0;
+    mCmptSourceTransform.mFlags = 0;
 
-    *(float*)(p + 0x164) = DAT_013eb1bc;
-    *(float*)(p + 0x16c) = DAT_013eb1bc;
-    *(float*)(p + 0x54)  = one;
+    mLODSizeScale.x = g_zero;
+    mSizeScaleLOD = g_zero;
+    mLODDistanceScale = one;
 
-    *(void**)(p + 0x170) = desc;
-    void** vt = *(void***)desc;
-    *(float*)(p + 0x174) = ((float(__thiscall*)(void*))vt[11])(desc);   // slot 0x2c
-    int kind = ((int(__thiscall*)(void*))vt[4])(desc);                  // slot 0x10
+    mWorld = world;
+    mGlobalParams = world->GetGlobalParams();
+    int kind = world->GetWorldKind();
 
-    if (kind == 1 || kind == 3) *(u32*)(p + 0x28) |= 1u;
-    else                        *(u32*)(p + 0x28) &= ~1u;
-    if (kind == 3)              *(u32*)(p + 0x28) |= 2u;
-    else                        *(u32*)(p + 0x28) &= ~2u;
+    if (kind == 1 || kind == 3)
+        mFlags |= 1u;
+    else
+        mFlags &= ~1u;
+    if (kind == 3)
+        mFlags |= 2u;
+    else
+        mFlags &= ~2u;
 
-    *(float*)(p + 0x4c) = DAT_016779fc;
-    *(float*)(p + 0x50) = DAT_01677a00;
-    *(float*)(p + 0x2c) = DAT_01677a2c;
-    *(float*)(p + 0x30) = DAT_01677a30;
-    *(float*)(p + 0x34) = DAT_01677a34;
-    *(float*)(p + 0x38) = DAT_01677a04;
-    *(float*)(p + 0x3c) = DAT_01677a08;
-    *(float*)(p + 0x40) = DAT_01677a0c;
+    mCurrentRange.x = g_defaultRangeMin;
+    mCurrentRange.y = g_defaultRangeMax;
+    mWorldPosition.x = g_defaultPosition.x;
+    mWorldPosition.y = g_defaultPosition.y;
+    mWorldPosition.z = g_defaultPosition.z;
+    mWorldUp.x = g_defaultWorldUp.x;
+    mWorldUp.y = g_defaultWorldUp.y;
+    mWorldUp.z = g_defaultWorldUp.z;
 }
 
 // @ 0x00a82050
-void EA::Swarm::cVisualEffect::Stop(EA::Swarm::cIVisualEffect::tTransitionType flag)
+void VisualEffectRetail::Stop(EA::Swarm::cIVisualEffect::tTransitionType flag)
 {
-    ::cVisualEffect* self = (::cVisualEffect*)this;
-    u32* desc = (u32*)self->m28;
-    if (desc == 0) return;
+    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
+    if (desc == 0)
+        return;
 
-    int b = flag;
-    if (b == 0) {
-        bool hard = ((*desc >> 5) & 1) != 0;
-        if (hard) b = 1;
+    int transition = flag;
+    if (transition == 0) {
+        bool hard = ((ReadBitset32(desc->mFlags) >> EA::Swarm::cVisualEffectDescription::kFlagHardStopAlways) & 1) != 0;
+        if (hard)
+            transition = 1;
     }
 
-    cComponentRec* rec = (cComponentRec*)self->p144;
-    cComponentRec* end = (cComponentRec*)self->p148;
+    ComponentRecLayout* rec = mComponentRecs.mpBegin;
+    ComponentRecLayout* end = mComponentRecs.mpEnd;
     for (; rec != end; ++rec)
-        ((cIComponent*)rec->mComponent)->Stop(b);
+        rec->mComponent->Stop(transition);
 
-    if (b != 0) self->m2c &= 0xfffff9ffu;
-    else        self->m2c |= 0x400u;
+    if (transition != 0)
+        mFlags &= 0xfffff9ffu;
+    else
+        mFlags |= 0x400u;
 }
 
 // @ 0x00a820e0
-void EA::Swarm::cVisualEffect::SetIsHidden(bool hidden)
+void VisualEffectRetail::SetIsHidden(bool hidden)
 {
-    if (hidden == (u8)((((unsigned int *)&mEffectID)[1] >> 1) & 1))
+    if (hidden == static_cast<uint8_t>((mFlags >> 1) & 1))
         return;
-    typedef void (__thiscall *SetVisibleFn)(void*, bool);
-    void** vt = *(void***)((char*)this + 4);
-    SetVisibleFn setVisible = (SetVisibleFn)vt[0x28 / 4];
-    return setVisible((char*)this + 4, !hidden);
+    return static_cast<IComponentMethods*>(this)->SetIsVisible(!hidden);
 }
 
 // @ 0x00a82130
-void cVisualEffect::SetBone(void* bone, int which)
+void VisualEffectRetail::SetBone(IBoneMethods* bone, int which)
 {
-    if (which == 1) {
-        void* old = p160;
+    if (which == EA::Swarm::cIVisualEffect::kBoneSource) {
+        IBoneMethods* old = mSourceBone;
         if (bone != old) {
             if (bone)
-                ((Fn0v)(*(void***)bone)[1])(bone);
-            p160 = bone;
+                bone->AddRef();
+            mSourceBone = bone;
             if (old)
-                ((Fn0v)(*(void***)old)[2])(old);
+                old->Release();
         }
-        m164 = 0;
+        mSourceBoneModCount = 0;
         return;
     }
-    void* old = p158;
+    IBoneMethods* old = mRigidBone;
     if (bone != old) {
         if (bone)
-            ((Fn0v)(*(void***)bone)[1])(bone);
-        p158 = bone;
+            bone->AddRef();
+        mRigidBone = bone;
         if (old)
-            ((Fn0v)(*(void***)old)[2])(old);
+            old->Release();
     }
-    m15c = 0;
+    mRigidBoneModCount = 0;
 }
 
 // @ 0x00a821c0
-void* cVisualEffect::GetBone(int which)
+IBoneMethods* VisualEffectRetail::GetBone(int which)
 {
-    if (which == 1)
-        return p160;
-    return p158;
+    if (which == EA::Swarm::cIVisualEffect::kBoneSource)
+        return mSourceBone;
+    return mRigidBone;
 }
 
 // @ 0x00a821e0
-void cVisualEffect::SetVectorParams(int a, int b, int c)
-{    void** vt = *(void***)this;
-    int* pc = &c;
-    *pc = c * 3;
-    _ReadWriteBarrier();
-    Fn3 f = (Fn3)*((void* volatile*)vt + 0x44 / 4);
-    f(this, a, b, c);}
+bool VisualEffectRetail::SetVectorParams(uint32_t type, const float* data, int count)
+{
+    return SetFloatParams(type, data, count * 3);
+}
 
 // @ 0x00a82200
-u32* cVisualEffect::GetVectorParams(u32 idx, u32* count)
+const float* VisualEffectRetail::GetVectorParams(uint32_t idx, uint32_t* count)
 {
-    if (idx <= 0x19 && p17c) {
-        u16 n = *(u16*)((char*)p17c + 2 + idx * 4);
+    if (idx <= 0x19 && mParams) {
+        uint16_t n = mParams->mFloatParams[idx].mCount;
         if (n) {
-            int d = 3;
-            if (n % d == 0) {
+            int stride = 3;
+            if (n % stride == 0) {
                 if (count)
-                    *count = n / d;
-                return (u32*)(*(int*)((char*)p17c + 0x64) +
-                              *(u16*)((char*)p17c + idx * 4) * 4);
+                    *count = n / stride;
+                return mParams->mFloatParamStorage.mpBegin + mParams->mFloatParams[idx].mOffset;
             }
         }
     }
@@ -401,597 +556,590 @@ u32* cVisualEffect::GetVectorParams(u32 idx, u32* count)
 }
 
 // @ 0x00a82260
-u32* cVisualEffect::GetFloatParams(u32 idx, u32* count)
+const float* VisualEffectRetail::GetFloatParams(uint32_t idx, uint32_t* count)
 {
-    if (idx <= 0x19 && p17c) {
-        u16 n = *(u16*)((char*)p17c + 2 + idx * 4);
+    if (idx <= 0x19 && mParams) {
+        uint16_t n = mParams->mFloatParams[idx].mCount;
         if (n) {
             if (count)
                 *count = n;
-            return (u32*)(*(int*)((char*)p17c + 0x64) +
-                          *(u16*)((char*)p17c + idx * 4) * 4);
+            return mParams->mFloatParamStorage.mpBegin + mParams->mFloatParams[idx].mOffset;
         }
     }
     return 0;
 }
 
 // @ 0x00a822b0
-u32* cVisualEffect::GetIntParams(u32 idx, u32* count)
+const int* VisualEffectRetail::GetIntParams(uint32_t idx, uint32_t* count)
 {
-    if (idx <= 0xa && p17c) {
-        u16 n = *(u16*)((char*)p17c + 0x7a + idx * 4);
+    if (idx <= 0xa && mParams) {
+        uint16_t n = mParams->mIntParams[idx].mCount;
         if (n) {
             if (count)
                 *count = n;
-            return (u32*)(*(int*)((char*)p17c + 0xa0) +
-                          *(u16*)((char*)p17c + 0x78 + idx * 4) * 4);
+            return mParams->mIntParamStorage.mpBegin + mParams->mIntParams[idx].mOffset;
         }
     }
     return 0;
 }
 
 // @ 0x00a82300
-u32 cVisualEffect::GetUnknownParam(u32 idx)
+EA::COM::IUnknown32* VisualEffectRetail::GetUnknownParam(uint32_t idx)
 {
-    if (idx <= 9 && p17c)
-        return *(u32*)((char*)p17c + 0xb4 + idx * 4);
+    if (idx <= 9 && mParams)
+        return mParams->mUnknownParams[idx];
     return 0;
 }
 
 // @ 0x00a82330
-void cVisualEffect::SetIsVisible(int visible)
+void VisualEffectRetail::SetIsVisible(bool visible)
 {
-    if (!(u8)visible)
-        m28 |= 2;
+    if (!visible)
+        mFlags |= 2;
     else
-        m28 &= ~2;
-    char* e = p140;
-    char* end = p144;
-    for (; e != end; e += 0x5c) {
-        void* c = comp(e);
-        ((Fn1)(*(void***)c)[0x28 / 4])(c, visible);
-    }
+        mFlags &= ~2;
+    ComponentRecLayout* rec = mComponentRecs.mpBegin;
+    ComponentRecLayout* end = mComponentRecs.mpEnd;
+    for (; rec != end; ++rec)
+        rec->mComponent->SetIsVisible(visible);
 }
 
 // @ 0x00a82370
-void cVisualEffect::SetDescription(int desc)
+void VisualEffectRetail::SetDescription(const EA::Swarm::cVisualEffectDescription* desc)
 {
-    m28 = desc;
-    m5c = *(i32*)(desc + 8);
-    if (*(i32*)(desc + 0x1c) != *(i32*)(desc + 0x20))
-        m2c |= 0x800;
+    mDesc = desc;
+    mNotifyMessageID = desc->mNotifyMessageID;
+    if (desc->mLODDistances.mpBegin != desc->mLODDistances.mpEnd)
+        mFlags |= 0x800;
     else
-        m2c &= ~0x800;
+        mFlags &= ~0x800;
     _ReadWriteBarrier();
-    setTimeFlag(m2c, this, *(float*)(m28 + 0x14) != 0.0f);
+    SetCursorActiveFlag(mFlags, this, mDesc->mCursorActiveDistance != 0.0f);
 }
 
 // @ 0x00a823e0
-void cVisualEffect::UpdateDescription(int desc)
+void VisualEffectRetail::UpdateDescription(const EA::Swarm::cVisualEffectDescription* desc)
 {
-    int* d = (int*)desc;
-    m28 = desc;
-    m5c = d[2];
-    if (d[7] != d[8])
-        m2c |= 0x800;
+    mDesc = desc;
+    mNotifyMessageID = desc->mNotifyMessageID;
+    if (desc->mLODDistances.mpBegin != desc->mLODDistances.mpEnd)
+        mFlags |= 0x800;
     else
-        m2c &= ~0x800;
-    m50 = *(u32*)g_16779fc;
+        mFlags &= ~0x800;
+    mCurrentRangeMinBits = g_defaultRangeMinBits;
     _ReadWriteBarrier();
-    m54 = *(u32*)g_1677a00;
-    m180 = *(i32*)(m28 + 0x40);
+    mCurrentRangeMaxBits = g_defaultRangeMaxBits;
+    mSeed = mDesc->mSeed;
 }
 
 // @ 0x00a82430
-bool cVisualEffect::CheckIfStopped()
+bool VisualEffectRetail::CheckIfStopped()
 {
-    u32 f = m2c;
+    uint32_t f = mFlags;
     if (!(f & 0x200))
         return true;
-    if (m20 < 0)
+    if (mDescID < 0)
         return true;
-    if (!(f & 0x400) && (*(u32*)m28 & 0x10))
+    if (!(f & 0x400) && (ReadBitset32(mDesc->mFlags) & 0x10))
         return false;
-    char* end = p148;
-    for (char* e = p144; e != end; e += 0x5c) {
-        if ((*(u32*)(e + 0x44) & 1) == 0) {
-            void* c = comp(e);
-            if (((Fn0i)(*(void***)c)[0x10 / 4])(c))
+    ComponentRecLayout* end = mComponentRecs.mpEnd;
+    for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
+        if ((rec->mFlags & 1) == 0) {
+            if (rec->mComponent->IsRunning())
                 return false;
         }
     }
-    ((Fn1)(*(void***)this)[0xc / 4])(this, 1);
-    if (m5c) {
-        void* srv = FUN_00883860();
+    Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+    if (mNotifyMessageID) {
+        EA::Messaging::Server* srv = EA_Messaging_GetServer();
         if (srv) {
-            struct Msg { i32 id; void* obj; i32 zero; } msg;
-            msg.id = m60;
-            msg.obj = this;
-            msg.zero = 0;
-            ((Fn3)(*(void***)srv)[0x14 / 4])(srv, m5c, (int)&msg, 0);
+            EffectStopNotifyMsg msg;
+            msg.mUserData = mNotifyMessageUserData;
+            msg.mpEffect = this;
+            msg.mReserved = 0;
+            srv->MessageSend(mNotifyMessageID, &msg, 0);
         }
     }
     return true;
 }
 
 // @ 0x00a82500
-void cVisualEffect::SelectDescriptionState(int idx)
+void VisualEffectRetail::SelectDescriptionState(int idx)
 {
-    char* end = p148;
-    for (char* e = p144; e != end; e += 0x5c) {
-        if (!*(void**)(e + 0x38))
+    ComponentRecLayout* end = mComponentRecs.mpEnd;
+    for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
+        if (!rec->mComponent)
             continue;
-        if (!((*(u32*)(e + 0x44) >> 3) & 0x1))
+        if (!((rec->mFlags >> 3) & 0x1))
             continue;
         if (idx < 0)
             continue;
-        if (idx >= (*(i32*)(e + 0x4c) - *(i32*)(e + 0x48)) >> 2)
+        if (idx >= static_cast<int>(rec->mStateDescIndices.mpEnd - rec->mStateDescIndices.mpBegin))
             continue;
         if (idx > 0)
-            m2c |= 8;
-        i32 id = *(i32*)(*(i32*)(e + 0x48) + idx * 4);
-        int name = m20;
-        void** wvt = *(void***)p174;
-        int objs = ((Fn0i)wvt[0x30 / 4])(p174);
-        int bundle = *(i32*)(*(i32*)(objs + 0x2c) + (name >> 24) * 4);
-        int entry = id * 0x84 +
-                    *(i32*)((name & 0xffffff) * 0x58 + *(i32*)(bundle + 0x34) + 0x44);
-        int arr = *(i32*)(bundle + 0xc);
-        int v = *(i32*)(*(i32*)(arr + *(i32*)entry * 0x14) + *(i32*)(entry + 0x80) * 4);
-        if (v) {
-            void* c = comp(e);
-            ((Fn1)(*(void***)c)[0x30 / 4])(c, v);
-        }
+            mFlags |= 8;
+        int descRecIndex = rec->mStateDescIndices.mpBegin[idx];
+        int descId = mDescID;
+        EffectsDirectoryLayout* dir = mWorld->GetDirectory();
+        EffectsBundleLayout* bundle = dir->mBundles[descId >> 24];
+        EA::Swarm::cVisualEffectDescription::cDescriptionRec* entry =
+            &bundle->mEffectDescs[descId & 0xffffff].mDescriptionRecs.mpBegin[descRecIndex];
+        EA::Swarm::cDescription* desc =
+            bundle->mComponentDescs[entry->mCmptType].mpBegin[entry->mDescIndex];
+        if (desc)
+            rec->mComponent->SwitchDescription(desc);
     }
 }
 
 // @ 0x00a825c0
-void cVisualEffect::PrerollEffect(int unused, int* stats)
+void VisualEffectRetail::PrerollEffect(int unused, int* stats)
 {
-    float step = *(float*)0x01457e0c;
-    float t = *(float*)(m28 + 0x3c);
+    float step = g_prerollTimeStep;
+    float t = mDesc->mTimestepPreroll;
     if (!(t > 0.0f))
         return;
     do {
-        float f = (step > t) ? t : step;
-        char* end = p148;
-        for (char* e = p144; e != end; e += 0x5c) {
-            void* c = comp(e);
+        float dt = (step > t) ? t : step;
+        ComponentRecLayout* end = mComponentRecs.mpEnd;
+        for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
+            IComponentMethods* cmpt = rec->mComponent;
             stats[2]++;
-            if (((Fn0i)(*(void***)c)[0x10 / 4])(c)) {
-                u32 fl = *(u32*)(e + 0x44);
-                float b;
+            if (cmpt->IsRunning()) {
+                uint32_t fl = rec->mFlags;
+                float lodLerp;
                 stats[3]++;
                 if (!(fl & 0x80))
-                    b = *(float*)((char*)this + 0x4c);
+                    lodLerp = mCurrentLODLerp;
                 else if (!(fl & 0x100))
-                    b = 1.0f;
+                    lodLerp = 1.0f;
                 else
-                    b = 0.0f;
-                float amount = *(float*)(e + 0x40) * f;
-                ((FnF2)(*(void***)c)[0x14 / 4])(c, amount, b, stats);
+                    lodLerp = 0.0f;
+                float amount = rec->mTimeScale * dt;
+                cmpt->ApplyEffect(amount, lodLerp, stats);
             }
         }
-        t -= f;
+        t -= dt;
     } while (t > 0.0f);
 }
 
 // @ 0x00a826c0
-bool cEffectParams::GetIntParam(int idx, int* outPtr, u32* outCount)
+bool EffectParamsRetail::GetIntParam(int idx, int** outPtr, uint32_t* outCount)
 {
-    u16 n = *(u16*)((char*)this + 0x7a + idx * 4);
+    uint16_t n = mIntParams[idx].mCount;
     if (n) {
         *outCount = n;
-        int tbl = *(int*)((char*)this + 0xa0);
-        *outPtr = tbl + *(u16*)((char*)this + 0x78 + idx * 4) * 4;
+        *outPtr = mIntParamStorage.mpBegin + mIntParams[idx].mOffset;
         return true;
     }
     return false;
 }
 
 // @ 0x00a82700
-void cVisualEffect::Start(int param)
+void VisualEffectRetail::Start(int param)
 {
-    int desc = m28;
+    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
     if (!desc)
         return;
-    u32 f = m2c;
+    uint32_t f = mFlags;
     if ((f & 0x2000) && !(f & 0x10))
         return;
     if ((f & 0x200) && !(f & 0x400))
         return;
-    if (*(float*)(desc + 0x3c) > 0.0f && param == 1) {
-        m2c |= 0x1000;
-        m24 = 0;
+    if (desc->mTimestepPreroll > 0.0f && param == 1) {
+        mFlags |= 0x1000;
+        mStartTransition = 0;
     } else {
-        m24 = param;
+        mStartTransition = param;
     }
-    if (m180)
-        g_rngLCG.FUN_00936090(m180);
-    char* end = p148;
-    for (char* e = p144; e != end; e += 0x5c) {
-        void* c = comp(e);
-        ((Fn1)(*(void***)c)[0x8 / 4])(c, param);
-    }
-    if (m5c) {
-        void* srv = FUN_00883860();
+    if (mSeed)
+        g_swarmRng.SetSeed(mSeed);
+    ComponentRecLayout* end = mComponentRecs.mpEnd;
+    for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec)
+        rec->mComponent->Start(param);
+    if (mNotifyMessageID) {
+        EA::Messaging::Server* srv = EA_Messaging_GetServer();
         if (srv) {
-            struct Msg { i32 id; i32 pad0; i32 type; i32 pad1; void* obj; i32 pad2; i32 zero; } msg;
-            msg.id = m60;
-            msg.type = 1;
-            msg.obj = this;
-            msg.zero = 0;
-            ((Fn3)(*(void***)srv)[0x14 / 4])(srv, m5c, (int)&msg, 0);
+            EffectStartNotifyMsg msg;
+            msg.mUserData = mNotifyMessageUserData;
+            msg.mEventType = 1;
+            msg.mpEffect = this;
+            msg.mReserved = 0;
+            srv->MessageSend(mNotifyMessageID, &msg, 0);
         }
     }
-    u32 f2 = m2c;
+    uint32_t f2 = mFlags;
     if (!(f2 & 0x200) && (f2 & 8)) {
         SelectDescriptionState(0);
-        m2c &= ~8;
+        mFlags &= ~8;
     }
-    m2c |= 0x200;
-    m2c &= ~0x480;
-    m2c |= 0x100;
+    mFlags |= 0x200;
+    mFlags &= ~0x480;
+    mFlags |= 0x100;
 }
 
 // @ 0x00a82830
-void cVisualEffect::SetRigidTransform(const void* src)
+void VisualEffectRetail::SetRigidTransform(const cSPTransform& src)
 {
-    ((cSPTransformOps*)mf64)->FUN_00537dc0(src);
-    m2c |= 4;
+    mRigidTransform = src;
+    mFlags |= 4;
 }
 
 // @ 0x00a82850
-void cVisualEffect::SetSourceTransform(const void* src)
+void VisualEffectRetail::SetSourceTransform(const cSPTransform& src)
 {
-    ((cSPTransformOps*)((char*)this + 0x9c))->FUN_00537dc0(src);
-    m2c |= 4;
+    mSourceTransform = src;
+    mFlags |= 4;
 }
 
 // @ 0x00a82870
-void cVisualEffect::GetTransform(void* out)
+void VisualEffectRetail::GetRigidTransform(cSPTransform* out) const
 {
-    ((cSPTransformOps*)out)->FUN_00537dc0(mf64);
+    *out = mRigidTransform;
 }
 
 // @ 0x00a82880
-void cVisualEffect::GetSourceTransform(void* out)
+void VisualEffectRetail::GetSourceTransform(cSPTransform* out) const
 {
-    ((cSPTransformOps*)out)->FUN_00537dc0((char*)this + 0x9c);
+    *out = mSourceTransform;
 }
 
 // 0x00a828a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a828a0/s00a828a0.cpp
-void cVisualEffect::ApplyParams()
+void VisualEffectRetail::ApplyParams()
 {
-    cEffectParams* p = p17c;
+    EffectParamsRetail* p = mParams;
     if (!p)
         return;
     for (int i = 0; i < 0x19; i++) {
-        if (*(u16*)((char*)p + 2 + i * 4) == 0)
+        if (p->mFloatParams[i].mCount == 0)
             continue;
-        char* end = p148;
-        for (char* e = p144; e != end; e += 0x5c) {
-            if (*(u32*)(e + 0x44) & 0x20)
+        ComponentRecLayout* end = mComponentRecs.mpEnd;
+        for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
+            if (rec->mFlags & 0x20)
                 continue;
-            void* c = comp(e);
-            ((Fn3)(*(void***)c)[0x1c / 4])(c, i,
-                *(int*)((char*)p + 0x64) + *(u16*)((char*)p + i * 4) * 4,
-                *(u16*)((char*)p + 2 + i * 4));
+            rec->mComponent->SetFloatParams(
+                i, p->mFloatParamStorage.mpBegin + p->mFloatParams[i].mOffset, p->mFloatParams[i].mCount);
         }
     }
     for (int i = 0; i < 0xa; i++) {
-        if (*(u16*)((char*)p + 0x7a + i * 4) == 0)
+        if (p->mIntParams[i].mCount == 0)
             continue;
-        char* end = p148;
-        for (char* e = p144; e != end; e += 0x5c) {
-            if (*(u32*)(e + 0x44) & 0x20)
+        ComponentRecLayout* end = mComponentRecs.mpEnd;
+        for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
+            if (rec->mFlags & 0x20)
                 continue;
-            void* c = comp(e);
-            ((Fn3)(*(void***)c)[0x20 / 4])(c, i,
-                *(int*)((char*)p + 0xa0) + *(u16*)((char*)p + 0x78 + i * 4) * 4,
-                *(u16*)((char*)p + 0x7a + i * 4));
+            rec->mComponent->SetIntParams(
+                i, p->mIntParamStorage.mpBegin + p->mIntParams[i].mOffset, p->mIntParams[i].mCount);
         }
-        if (i == 3)
-            SelectDescriptionState(*(i32*)(*(i32*)((char*)p + 0xa0) +
-                                           *(u16*)((char*)p + 0x84) * 4));
+        if (i == EA::Swarm::cIVisualEffect::kParamSelectState)
+            SelectDescriptionState(p->mIntParamStorage.mpBegin[p->mIntParams[3].mOffset]);
     }
     for (int i = 0; i < 9; i++) {
-        i32 v = *(i32*)((char*)p + 0xb4 + i * 4);
+        EA::COM::IUnknown32* v = p->mUnknownParams[i];
         if (!v)
             continue;
-        char* end = p148;
-        for (char* e = p144; e != end; e += 0x5c) {
-            if (*(u32*)(e + 0x44) & 0x20)
+        ComponentRecLayout* end = mComponentRecs.mpEnd;
+        for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
+            if (rec->mFlags & 0x20)
                 continue;
-            void* c = comp(e);
-            ((Fn2)(*(void***)c)[0x24 / 4])(c, i, v);
+            rec->mComponent->SetUnknownParam(i, v);
         }
     }
 }
 
 // @ 0x00a82a10
-void cVisualEffect::ApplyCursorControl(float* p)
+void VisualEffectRetail::ApplyCursorControl(const float* ray)
 {
-    float a = mf64[15];                              // +0xa0
-    float b = mf64[16];                              // +0xa4
-    float c = mf64[17];                              // +0xa8
-    if (((u8*)this)[0x64] & 2) {
-        float x = mf64[11] * c + mf64[8] * b + mf64[5] * a;
-        float y = mf64[12] * c + mf64[9] * b + mf64[6] * a;
-        float z = mf64[13] * c + mf64[10] * b + mf64[7] * a;
+    float a = mSourceTransform.mTranslation.x;
+    float b = mSourceTransform.mTranslation.y;
+    float c = mSourceTransform.mTranslation.z;
+    if (mRigidTransform.mFlags & cSPTransform::kHasRotation) {
+        float x = mRigidTransform.mRotation.zAxis.x * c
+                + mRigidTransform.mRotation.yAxis.x * b
+                + mRigidTransform.mRotation.xAxis.x * a;
+        float y = mRigidTransform.mRotation.zAxis.y * c
+                + mRigidTransform.mRotation.yAxis.y * b
+                + mRigidTransform.mRotation.xAxis.y * a;
+        float z = mRigidTransform.mRotation.zAxis.z * c
+                + mRigidTransform.mRotation.yAxis.z * b
+                + mRigidTransform.mRotation.xAxis.z * a;
         a = x;
         b = y;
         c = z;
     }
-    float m = mf64[4];
-    float qx = mf64[1] + m * a;
-    float qy = mf64[2] + m * b;
-    float qz = mf64[3] + m * c;
-    float dx = p[0] - qx;
-    float dy = p[1] - qy;
-    float dz = p[2] - qz;
-    float num = (p[5] * dz + p[4] * dy) + p[3] * dx;
-    float den = (p[5] * p[5] + p[4] * p[4]) + p[3] * p[3];
+    float scale = mRigidTransform.mScale;
+    float qx = mRigidTransform.mTranslation.x + scale * a;
+    float qy = mRigidTransform.mTranslation.y + scale * b;
+    float qz = mRigidTransform.mTranslation.z + scale * c;
+    float dx = ray[0] - qx;
+    float dy = ray[1] - qy;
+    float dz = ray[2] - qz;
+    float num = (ray[5] * dz + ray[4] * dy) + ray[3] * dx;
+    float den = (ray[5] * ray[5] + ray[4] * ray[4]) + ray[3] * ray[3];
     float s = -(num / den);
-    dx += p[3] * s;
-    dy += p[4] * s;
-    dz += p[5] * s;
+    dx += ray[3] * s;
+    dy += ray[4] * s;
+    dz += ray[5] * s;
     float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
 
-    i32 desc = m28;
-    u32 fl = m2c;
-    u8 cur = (u8)((fl >> 4) & 1);
-    u8 hit = cur;
-    if (*(u32*)desc & 0x20000) {
-        void* q = p178;
-        if ((*(u32*)((char*)q + 0xb8) & *(u32*)((char*)q + 0xb4)) & 1) {
-            if (*(float*)(desc + 0x14) > dist)
+    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
+    uint32_t fl = mFlags;
+    uint8_t cur = static_cast<uint8_t>((fl >> 4) & 1);
+    uint8_t hit = cur;
+    uint32_t descFlags = ReadBitset32(desc->mFlags);
+    if (descFlags & 0x20000) {
+        EA::Swarm::cGlobalParams* gp = mGlobalParams;
+        if ((gp->mButtonChangedFlags & gp->mButtonFlags) & 1) {
+            if (desc->mCursorActiveDistance > dist)
                 hit = 1;
             else
                 hit = 0;
         }
-    } else if (*(u32*)desc & 0x40000) {
-        if (*(float*)(desc + 0x14) > dist) {
-            void* q = p178;
-            if ((*(u32*)((char*)q + 0xb8) & *(u32*)((char*)q + 0xb4)) & 1)
+    } else if (descFlags & 0x40000) {
+        if (desc->mCursorActiveDistance > dist) {
+            EA::Swarm::cGlobalParams* gp = mGlobalParams;
+            if ((gp->mButtonChangedFlags & gp->mButtonFlags) & 1)
                 hit = cur == 0;
         }
     } else {
-        hit = *(float*)(desc + 0x14) > dist;
+        hit = desc->mCursorActiveDistance > dist;
     }
     if (hit != cur) {
         if (hit) {
-            m2c |= 0x10;
-            u32 f2 = m2c;
+            mFlags |= 0x10;
+            uint32_t f2 = mFlags;
             if (!(f2 & 0x200) || (f2 & 0x400))
-                ((Fn1)(*(void***)this)[0x8 / 4])(this, 0);
+                Start(0);
         } else {
-            m2c &= ~0x10;
-            u32 f2 = m2c;
+            mFlags &= ~0x10;
+            uint32_t f2 = mFlags;
             if ((f2 & 0x200) && !(f2 & 0x400))
-                ((Fn1)(*(void***)this)[0xc / 4])(this, 0);
+                Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
         }
     }
 }
 
 // @ 0x00a82cc0
-bool cVisualEffect::SetUnknownParam(u32 idx, void* val)
+bool VisualEffectRetail::SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val)
 {
-    if (!p174)
+    if (!mWorld)
         return false;
-    if (m28 && (*(u32*)m28 & 0x80))
+    if (mDesc && (ReadBitset32(mDesc->mFlags) & 0x80))
         return false;
     bool any = false;
     if (idx > 9)
         return false;
-    if (!p17c) {
-        cEffectParams* p = (cEffectParams*)FUN_00f473a0(0xd8, "Swarm/EffectParams", 0, 0, 0, 0);
-        if (p)
-            p->FUN_007d55e0();
-        p17c = p;
+    if (!mParams) {
+        void* mem = EAAllocate(sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
+        EffectParamsRetail* p = mem ? new (mem) EffectParamsRetail() : 0;
+        mParams = p;
     }
-    p17c->FUN_007d4620(idx, val);
-    char* end = p148;
-    for (char* e = p144; e != end; e += 0x5c) {
-        if (*(u32*)(e + 0x44) & 0x20)
+    mParams->UnknownStore(idx, val);
+    ComponentRecLayout* end = mComponentRecs.mpEnd;
+    for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
+        if (rec->mFlags & 0x20)
             continue;
-        void* c = comp(e);
-        if (((Fn2i)(*(void***)c)[0x24 / 4])(c, idx, (int)val))
+        if (rec->mComponent->SetUnknownParam(idx, val))
             any = true;
     }
     return any;
 }
 
 // @ 0x00a83c00
-cVisualEffect_s00a8_3c00* cVisualEffect_s00a8_3c00::Construct()
+VisualEffectStorage* VisualEffectStorage::Construct()
 {
-    char* p = (char*)this;
-    *(void**)(p + 0x08) = g_vtbl_0x13ef094;
-    *(void**)(p + 0x0c) = 0;
-    *(void**)(p + 0x04) = g_vtbl_0x13f21d4;
-    *(void**)(p + 0x08) = g_vtbl_0x13f2194;
-    *(void**)(p + 0x00) = g_vtbl_0x1457e50;
-    *(void**)(p + 0x04) = g_vtbl_0x1457e14;
-    *(void**)(p + 0x08) = g_vtbl_0x1457e10;
-    *(int*)(p + 0x10) = 0;
-    *(float*)(p + 0x24) = 0.0f;
-    *(void**)(p + 0x28) = 0;
-    *(uint32_t*)(p + 0x18) = 0xffffffffu;
-    *(uint32_t*)(p + 0x1c) = 0xffffffffu;
-    *(uint32_t*)(p + 0x20) = 0xffffffffu;
-    *(uint32_t*)(p + 0x2c) = 0;
-    *(float*)(p + 0x30) = DAT_01677a2c;
-    *(float*)(p + 0x34) = DAT_01677a30;
-    *(float*)(p + 0x38) = DAT_01677a34;
-    *(float*)(p + 0x3c) = DAT_01677a04;
-    *(float*)(p + 0x40) = DAT_01677a08;
-    *(float*)(p + 0x44) = DAT_01677a0c;
-    *(float*)(p + 0x4c) = 0.0f;
-    *(uint32_t*)(p + 0x48) = 0;
-    *(float*)(p + 0x50) = DAT_016779fc;
-    *(float*)(p + 0x54) = DAT_01677a00;
-    *(float*)(p + 0x58) = DAT_01485720;
-    *(uint32_t*)(p + 0x5c) = 0;
-    *(uint32_t*)(p + 0x60) = 0;
+    vftRefCount = &g_refCountBaseVtable;
+    mnRefCount = 0;
+    vftComponent = &g_componentBaseVtable;
+    vftRefCount = &g_componentBaseRefCountVtable;
+    vftVisualEffect = &g_visualEffectVtable;
+    vftComponent = &g_visualEffectComponentVtable;
+    vftRefCount = &g_visualEffectRefCountVtable;
+    mRefCount = 0;
+    mStartTransitionFloat = 0.0f;
+    mDesc = 0;
+    mEffectIDLow = 0xffffffffu;
+    mEffectIDHigh = 0xffffffffu;
+    mDescID = 0xffffffffu;
+    mFlags = 0;
+    mWorldPosition = g_defaultPosition;
+    mWorldUp = g_defaultWorldUp;
+    mCurrentLODLerp = 0.0f;
+    mCurrentLOD = 0;
+    mCurrentRange.x = g_defaultRangeMin;
+    mCurrentRange.y = g_defaultRangeMax;
+    mLODDistanceScale = g_one;
+    mNotifyMessageID = 0;
+    mNotifyMessageUserData = 0;
 
-    *(uint16_t*)(p + 0x66) = 0;
-    *(uint16_t*)(p + 0x64) = 0;
-    *(float*)(p + 0x68) = DAT_01677a2c;
-    *(float*)(p + 0x6c) = DAT_01677a30;
-    *(float*)(p + 0x70) = DAT_01677a34;
-    *(float*)(p + 0x74) = DAT_01485720;
-    ((Matrix3_s00a8_3c00*)(p + 0x78))->operator=(DAT_01677ad8_s00a8_3c00);
+    mRigidTransform.mModificationCount = 0;
+    mRigidTransform.mFlags = 0;
+    mRigidTransform.mTranslation = g_defaultPosition;
+    mRigidTransform.mScale = g_one;
+    mRigidTransform.mRotation = g_identityMatrix3;
 
-    *(uint32_t*)(p + 0x9c) = 0;
-    *(float*)(p + 0xa0) = DAT_01677a2c;
-    *(float*)(p + 0xa4) = DAT_01677a30;
-    *(float*)(p + 0xa8) = DAT_01677a34;
-    *(float*)(p + 0xac) = DAT_01485720;
-    ((Matrix3_s00a8_3c00*)(p + 0xb0))->operator=(DAT_01677ad8_s00a8_3c00);
+    mSourceTransform.mFlags = 0;
+    mSourceTransform.mModificationCount = 0;
+    mSourceTransform.mTranslation = g_defaultPosition;
+    mSourceTransform.mScale = g_one;
+    mSourceTransform.mRotation = g_identityMatrix3;
 
-    *(uint32_t*)(p + 0xd4) = 0;
-    *(float*)(p + 0xd8) = DAT_01677a2c;
-    *(float*)(p + 0xdc) = DAT_01677a30;
-    *(float*)(p + 0xe0) = DAT_01677a34;
-    *(float*)(p + 0xe4) = DAT_01485720;
-    ((Matrix3_s00a8_3c00*)(p + 0xe8))->operator=(DAT_01677ad8_s00a8_3c00);
+    mCmptRigidTransform.mFlags = 0;
+    mCmptRigidTransform.mModificationCount = 0;
+    mCmptRigidTransform.mTranslation = g_defaultPosition;
+    mCmptRigidTransform.mScale = g_one;
+    mCmptRigidTransform.mRotation = g_identityMatrix3;
 
-    *(uint32_t*)(p + 0x10c) = 0;
-    *(float*)(p + 0x110) = DAT_01677a2c;
-    *(float*)(p + 0x114) = DAT_01677a30;
-    *(float*)(p + 0x118) = DAT_01677a34;
-    *(float*)(p + 0x11c) = DAT_01485720;
-    ((Matrix3_s00a8_3c00*)(p + 0x120))->operator=(DAT_01677ad8_s00a8_3c00);
+    mCmptSourceTransform.mFlags = 0;
+    mCmptSourceTransform.mModificationCount = 0;
+    mCmptSourceTransform.mTranslation = g_defaultPosition;
+    mCmptSourceTransform.mScale = g_one;
+    mCmptSourceTransform.mRotation = g_identityMatrix3;
 
-    float s = DAT_013eb1bc;
-    *(uint32_t*)(p + 0x144) = 0;
-    *(uint32_t*)(p + 0x148) = 0;
-    *(uint32_t*)(p + 0x14c) = 0;
-    *(uint32_t*)(p + 0x158) = 0;
-    *(uint32_t*)(p + 0x15c) = 0;
-    *(uint32_t*)(p + 0x160) = 0;
-    *(uint32_t*)(p + 0x164) = 0;
-    *(float*)(p + 0x168) = s;
-    *(float*)(p + 0x16c) = s;
-    *(uint32_t*)(p + 0x174) = 0;
-    *(uint32_t*)(p + 0x178) = 0;
-    *(uint32_t*)(p + 0x17c) = 0;
-    *(uint32_t*)(p + 0x180) = 0;
-    *(float*)(p + 0x170) = s;
+    float zero = g_zero;
+    mComponentRecs.mpBegin = 0;
+    mComponentRecs.mpEnd = 0;
+    mComponentRecs.mpCapacity = 0;
+    mRigidBone = 0;
+    mRigidBoneModCount = 0;
+    mSourceBone = 0;
+    mSourceBoneModCount = 0;
+    mLODSizeScale.x = zero;
+    mLODSizeScale.y = zero;
+    mWorld = 0;
+    mGlobalParams = 0;
+    mParams = 0;
+    mSeed = 0;
+    mSizeScaleLOD = zero;
     return this;
 }
 
 // @ 0x00a83ee0
-bool EA::Swarm::cVisualEffect::IsRunning() const
+bool VisualEffectRetail::IsRunning() const
 {
-    u32 f = *(const u32*)((const char*)this + 0x2c);
+    uint32_t f = mFlags;
     bool running = ((f >> 9) & 1) != 0;
     bool paused = ((f >> 13) & 1) != 0;
     return running || paused;
 }
 
 // @ 0x00a840c0
-char cVisualEffect_s00a8_3c00::SetFloatParams(u32 type, const float* data, int count)
+bool VisualEffectRetail::SetFloatParams(uint32_t type, const float* data, int count)
 {
-    char* p = (char*)this;
-    if (*(void**)(p + 0x174) == 0) return 0;
-    void** desc = *(void***)(p + 0x28);
-    if (desc != 0 && ((*(const u32*)desc >> 7) & 1)) return 0;
-    if (count < 1) return 0;
+    if (mWorld == 0)
+        return false;
+    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
+    if (desc != 0 && ((ReadBitset32(desc->mFlags) >> 7) & 1))
+        return false;
+    if (count < 1)
+        return false;
     if (type > 0x19) {
         if (type == 0x101) {
-            *(float*)(p + 0x168) = data[1];
-            *(float*)(p + 0x16c) = data[4];
+            mLODSizeScale.x = data[1];
+            mLODSizeScale.y = data[4];
         }
-        return 0;
+        return false;
     }
-    if (*(void**)(p + 0x17c) == 0) {
-        void* mem = EAAllocate(0xd8, "Swarm/EffectParams", 0, 0, 0, 0);
-        if (mem) { new (mem) cEffectParams_s00a8_3c00(); }
-        *(void**)(p + 0x17c) = mem;
+    if (mParams == 0) {
+        void* mem = EAAllocate(sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
+        if (mem)
+            new (mem) EffectParamsRetail();
+        mParams = static_cast<EffectParamsRetail*>(mem);
     }
-    if (!((cEffectParams_s00a8_3c00*)*(void**)(p + 0x17c))->FloatStore((int)type, data, count)) return 0;
+    if (!mParams->FloatStore(static_cast<int>(type), data, count))
+        return false;
     if (type == 0xb) {
-        if ((*(const u32*)(p + 0x2c) >> 13) & 1) FUN_00a82a10(p, data);
+        if ((mFlags >> 13) & 1)
+            ApplyCursorControl(data);
     } else if (type == 0x13) {
-        *(float*)(p + 0x58) = *data;
+        mLODDistanceScale = *data;
     }
-    cComponentRec* rec = *(cComponentRec**)(p + 0x144);
-    char changed = 0;
-    if (rec != *(cComponentRec**)(p + 0x148)) {
+    ComponentRecLayout* rec = mComponentRecs.mpBegin;
+    bool changed = false;
+    if (rec != mComponentRecs.mpEnd) {
         do {
             if (((rec->mFlags >> 5) & 1) == 0) {
-                char r = ((cIComponent*)rec->mComponent)->SetFloatParams(type, data, count);
-                if (r || changed) changed = 1;
+                bool r = rec->mComponent->SetFloatParams(type, data, count);
+                if (r || changed)
+                    changed = true;
             }
-            rec = (cComponentRec*)((char*)rec + 0x5c);
-        } while (rec != *(cComponentRec**)(p + 0x148));
+            ++rec;
+        } while (rec != mComponentRecs.mpEnd);
     }
     return changed;
 }
 
 // @ 0x00a84200
-char cVisualEffect_s00a8_3c00::SetIntParams(u32 type, const int* data, int count)
+bool VisualEffectRetail::SetIntParams(uint32_t type, const int* data, int count)
 {
-    char* p = (char*)this;
-    if (*(void**)(p + 0x174) == 0) return 0;
-    void** desc = *(void***)(p + 0x28);
-    if (desc != 0 && ((*(const u32*)desc >> 7) & 1)) return 0;
-    if (count < 1) return 0;
-    if (type > 0xa) return 0;
-    if (*(void**)(p + 0x17c) == 0) {
-        void* mem = EAAllocate(0xd8, "Swarm/EffectParams", 0, 0, 0, 0);
-        if (mem) { new (mem) cEffectParams_s00a8_3c00(); }
-        *(void**)(p + 0x17c) = mem;
+    if (mWorld == 0)
+        return false;
+    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
+    if (desc != 0 && ((ReadBitset32(desc->mFlags) >> 7) & 1))
+        return false;
+    if (count < 1)
+        return false;
+    if (type > 0xa)
+        return false;
+    if (mParams == 0) {
+        void* mem = EAAllocate(sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
+        if (mem)
+            new (mem) EffectParamsRetail();
+        mParams = static_cast<EffectParamsRetail*>(mem);
     }
-    if (!((cEffectParams_s00a8_3c00*)*(void**)(p + 0x17c))->IntStore((int)type, data, count)) return 0;
-    if (type == 3) FUN_00a82500(p, data[0]);
-    cComponentRec* rec = *(cComponentRec**)(p + 0x144);
-    char changed = 0;
-    if (rec != *(cComponentRec**)(p + 0x148)) {
+    if (!mParams->IntStore(static_cast<int>(type), data, count))
+        return false;
+    if (type == 3)
+        SelectDescriptionState(data[0]);
+    ComponentRecLayout* rec = mComponentRecs.mpBegin;
+    bool changed = false;
+    if (rec != mComponentRecs.mpEnd) {
         do {
             if (((rec->mFlags >> 5) & 1) == 0) {
-                char r = ((cIComponent*)rec->mComponent)->SetIntParams(type, data, count);
-                if (r || changed) changed = 1;
+                bool r = rec->mComponent->SetIntParams(type, data, count);
+                if (r || changed)
+                    changed = true;
             }
-            rec = (cComponentRec*)((char*)rec + 0x5c);
-        } while (rec != *(cComponentRec**)(p + 0x148));
+            ++rec;
+        } while (rec != mComponentRecs.mpEnd);
     }
     return changed;
 }
 
 // @ 0x00a84330
-void cComponentBaseSub::Shutdown()
+void VisualEffectRetail::Shutdown()
 {
-    char* p = (char*)this;
-    if ((*(const u32*)(p + 0x28) >> 9) & 1) {
-        CallVtbl3(*(void**)(p - 4), 1);
-    }
-    void* params = *(void**)(p + 0x178);
-    *(uint32_t*)(p + 0x170) = 0;
-    *(uint32_t*)(p + 0x174) = 0;
+    if ((mFlags >> 9) & 1)
+        Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+    EffectParamsRetail* params = mParams;
+    mWorld = 0;
+    mGlobalParams = 0;
     if (params != 0) {
-        ((cEffectParams_s00a8_3c00*)params)->~cEffectParams_s00a8_3c00();            // 0x007d4ae0
-        operator delete(params);
-        *(uint32_t*)(p + 0x178) = 0;
+        params->~EffectParamsRetail();
+        EASTLDeallocate(params);
+        mParams = 0;
     }
-    *(uint32_t*)(p + 0x24) = 0;
-    void* a = *(void**)(p + 0x154);
-    if (a != 0) { *(uint32_t*)(p + 0x154) = 0; CallVtbl2(a); }
-    void* b = *(void**)(p + 0x15c);
-    if (b != 0) { *(uint32_t*)(p + 0x15c) = 0; CallVtbl2(b); }
-    *(uint32_t*)(p + 0x14) = 0xffffffffu;
-    *(uint32_t*)(p + 0x18) = 0xffffffffu;
-    *(uint32_t*)(p + 0x1c) = 0xffffffffu;
-    *(uint32_t*)(p + 0x28) &= ~0x800u;
-    char* vec = p + 0x140;
-    char* begin = *(char**)vec;
-    char* end = *(char**)(vec + 4);
-    for (char* rec = begin; rec < end; rec += 0x5c) {
-        void* c = *(void**)(rec + 0x38);
-        if (c != 0) CallVtbl1(c);
+    mDesc = 0;
+    IBoneMethods* rigidBone = mRigidBone;
+    if (rigidBone != 0) {
+        mRigidBone = 0;
+        rigidBone->Release();
     }
-    void* t = FUN_00a71260(end, end, begin);
-    FUN_00a70980(vec, t, end);
-    *(char**)(vec + 4) += (end - begin) * 0x9c / 0x5c - (end - begin);
+    IBoneMethods* sourceBone = mSourceBone;
+    if (sourceBone != 0) {
+        mSourceBone = 0;
+        sourceBone->Release();
+    }
+    mEffectID = 0xffffffffffffffffui64;
+    mDescID = -1;
+    mFlags &= ~0x800u;
+    ComponentRecLayout* begin = mComponentRecs.mpBegin;
+    ComponentRecLayout* end = mComponentRecs.mpEnd;
+    for (ComponentRecLayout* rec = begin; rec < end; ++rec) {
+        IComponentMethods* cmpt = rec->mComponent;
+        if (cmpt != 0)
+            cmpt->Shutdown();
+    }
+    ComponentRecLayout* tail = CopyComponentRecRange(end, end, begin);
+    mComponentRecs.DestroyRange(tail, end);
+    mComponentRecs.mpEnd = begin;
 }
