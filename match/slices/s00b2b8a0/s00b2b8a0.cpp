@@ -207,28 +207,38 @@ void __cdecl FUN_00b2b8a0(Obj** first, int, int hole, int, Obj* val, float x, fl
 // ===========================================================================
 // 0x00b2ba70 — copy_backward over 0x18-byte elements (last -> first, dest end)
 // ===========================================================================
-// @ 0x00b2ba70
-extern "C" void* __cdecl FUN_00b2ba70(void* dst, void* first, void* last)
-{
-  char* d = (char*)dst;
-  char* l = (char*)last;
-  if (first == last)
-    return d;
-  do {
-    l -= 0x18;
-    d -= 0x18;
-    *(void**)d = *(void**)l;
-    Obj* nb = *(Obj**)(l + 0x10);
-    Obj* ob = *(Obj**)(d + 0x10);
-    if (nb != ob) {
-      if (nb) nb->addref();
-      *(Obj**)(d + 0x10) = nb;
-      if (ob) ob->release();
+// Records copied by the distribution container. The opaque fields are not assigned.
+struct DistributionRecord {
+  unsigned id;
+  unsigned reserved04;
+  unsigned group;
+  unsigned flags;
+  Obj* object;
+  unsigned reserved14;
+
+  DistributionRecord& operator=(const DistributionRecord& other) {
+    id = other.id;
+    _ReadWriteBarrier();
+    Obj* next = other.object;
+    Obj* old = object;
+    if (next != old) {
+      if (next) next->addref();
+      object = next;
+      if (old) old->release();
     }
-    *(void**)(d + 8) = *(void**)(l + 8);
-    *(void**)(d + 0xc) = *(void**)(l + 0xc);
-  } while (l != first);
-  return d;
+    group = other.group;
+    flags = other.flags;
+    return *this;
+  }
+};
+
+// @ 0x00b2ba70
+DistributionRecord* CopyDistributionRecordsBackward(
+    DistributionRecord* first, DistributionRecord* last, DistributionRecord* result)
+{
+  while (last != first)
+    *--result = *--last;
+  return result;
 }
 
 // ===========================================================================

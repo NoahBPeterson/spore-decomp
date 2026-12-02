@@ -3,3 +3,4 @@ slices/s00b2b8a0/s00b2b8a0.cpp  ?FUN_00b2bf10@S@@QAEXD@Z  00b2bf10  /O2 /MD /Gy 
 slices/s00b2b8a0/s00b2b8a0.cpp  ?FUN_00b2bb90@S@@QAEXXZ  00b2bb90  /O2 /MD /Gy /EHsc /TP
 slices/s00b2b8a0/s00b2b8a0.cpp  ?FUN_00b2c2a0@S@@QAEPAXPAX0@Z  00b2c2a0  /O2 /MD /Gy /EHsc /TP
 slices/s00b2b8a0/s00b2b8a0.cpp  ?FUN_00b2bf40@S@@QAEXPAX@Z  00b2bf40  /O2 /MD /Gy /EHsc /TP
+slices/s00b2b8a0/s00b2b8a0.cpp  ?CopyDistributionRecordsBackward@@YAPAUDistributionRecord@@PAU1@00@Z  00b2ba70  /O2 /MD /Gy /EHsc /TP
