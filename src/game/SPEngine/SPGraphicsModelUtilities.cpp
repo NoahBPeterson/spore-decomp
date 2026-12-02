@@ -1,846 +1,891 @@
-// src/game/SPEngine/SPGraphicsModelUtilities.cpp -- migrated from slice(s) s007571a0, s00756280, s0042dee0, s004298f0, s007553c0, s00754310, s00753270, s00430ca0, s00430320, s0042d560, s004103c0 by tools/migrate/rewrite.py
-// Object file: SPEngine/SPGraphicsModelUtilities.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
-
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
-extern "C" char g_13ef094[];
-extern "C" char g_13f1ab0[];
-extern "C" char g_140d9d4[];
-extern "C" char g_140d9d8[];
+// src/game/SPEngine/SPGraphicsModelUtilities.cpp
+// Object file: SPEngine/SPGraphicsModelUtilities.obj.
+// Canonical headers under src/game/include are used for all available types.
 
 #include "game/types.h"
-
-// unnamed retail callees and globals (address in the comment)
-extern "C" extern void* vtbl_Editor_cEditorResource[];
-extern "C" extern void* vtbl_Graphics_BakeSprites[];
-extern "C" extern void* vtbl_Simulator_cCreatureAbility[];
-extern "C" extern void* vtbl_BakeJob_Final0[];   // 0x013eb928
-extern "C" extern void* vtbl_BakeJob_Final1[];   // 0x013eb924
-extern uint32_t    GetBakeContext(uint32_t id);           // 0x006b1f90
-extern void        BakeOne(uint32_t item, uint32_t flag); // 0x00756280
-extern void*       __fastcall GetRefSlot(void* ref);      // 0x0041d940
-extern void        __fastcall QueueSubmit(void* ref, void* job);   // 0x004223f0
-extern void        __fastcall QueueSubmit2(void* ref, void* job);  // 0x0068f9b0
-extern void        __fastcall ReleaseRef(void* p);        // 0x00690120
-extern void        __fastcall FlushRef(void* p);          // 0x006909b0
-extern void        __fastcall AssignRef(void* dst, void* src);   // 0x0041cd10
-extern void        Publish(void* x);                      // 0x00430900
-extern bool        RunBake(void** outRef, void* list, uint32_t a, uint32_t b, void* c, void* d,
-                           uint32_t e, void* f, uint32_t g, uint32_t h, void* i, void* j);  // 0x007573a0
-extern void* ThreadedObjectNew();                         // ctor 0x0077d1d0
-extern void* PropertyListNew();                           // ctor 0x006a1c40
-extern void* AllocateGraphics(uint32_t sz, const char* tag, int, int, int, int);
 #include <intrin.h>
 #include <new>
-#include "SP/cModelInstance.h"
-#include "EA/Variant.h"
-#include "SP/cJob.h"
-#include "SP/cPropertyList.h"
 #include <string.h>
 #include <stddef.h>
-#include "EA/Text/GlyphInfo.h"
-using EA::Text::GlyphInfo;
 
-// ---- items of slice s004103c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+#include "EA/COM/IRefCount.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/Text/GlyphInfo.h"
+#include "EA/Variant.h"
+#include "SP/cArenaResource.h"
+#include "SP/cGameModelResource.h"
+#include "SP/cIJobManager.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cITextureManager.h"
+#include "SP/cJob.h"
+#include "SP/cModelInstance.h"
+#include "SP/cPropertyList.h"
+#include "rw/core/arena/Arena.h"
+#include "rw/core/arena/ArenaExportedObject.h"
+
+#pragma intrinsic(_InterlockedExchange)
+#pragma intrinsic(_InterlockedExchangeAdd)
+#pragma intrinsic(_InterlockedIncrement)
+
+using EA::COM::IRefCount;
+using EA::ResourceMan::Key;
+using EA::Text::GlyphInfo;
+using EA::Variant;
+using rw::core::arena::Arena;
+using rw::core::arena::ArenaExportedObject;
+using SP::cArenaResource;
+using SP::cGameModelResource;
+using SP::cIJobManager;
+using SP::cIPropertyManager;
+using SP::cITextureManager;
+using SP::cJob;
+using SP::cModelInstance;
+using SP::cPropertyList;
+
+// Retail vtable / relocation symbols
+extern "C" char vtbl_CS553Obj_1[];        // 0x0140d9d4
+extern "C" char vtbl_CS553Obj_0[];        // 0x0140d9d8
 extern "C" extern void* vtbl_Editor_cEditorResource[];
 extern "C" extern void* vtbl_Graphics_BakeSprites[];
 extern "C" extern void* vtbl_Simulator_cCreatureAbility[];
-extern "C" extern void* vtbl_BakeJob_Final0[];   // 0x013eb928
-extern "C" extern void* vtbl_BakeJob_Final1[];   // 0x013eb924
+extern "C" extern void* vtbl_BakeJob_Final0[];       // 0x013eb928
+extern "C" extern void* vtbl_BakeJob_Final1[];       // 0x013eb924
+extern "C" char vtbl_BehaviorMessage[];              // 0x013eb90c
+extern "C" char vtbl_MessageBasicRC5[];              // 0x013eb844
+
+// External retail helpers and allocators
+void* operator new(unsigned int, const char*, int, int, int, int);                  // 0x00f473a0
+void  operator delete(void*, const char*, int, int, int, int);
+void  EASTL_allocator_deallocate(void* p) throw();                                   // 0x00f47380
+void* __cdecl EASTL_allocator_allocate(size_t n, const char* name, int flags, int a, const char* file, int line); // 0x00f473a0
+void* __cdecl EASTL_allocator_allocate_aligned(size_t n, size_t align, size_t off, const char* name, int flags, int a, const char* file, int line); // 0x00f473d0
+
+static const char kEastlAllocatorFile[] =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+
+struct EastlAllocatorStub { int unused; };
+void* __cdecl AllocatorAllocate(EastlAllocatorStub* a, unsigned size, unsigned align, unsigned off);
+
+extern uint32_t    GetBakeContext(uint32_t id);                                      // 0x006b1f90
+extern void        BakeModelSlot(uint32_t item, uint32_t flag);                      // 0x00756280
+extern void*       __fastcall GetRefSlot(void* ref);                                 // 0x0041d940
+extern void        __fastcall QueueSubmit(void* ref, void* job);                     // 0x004223f0
+extern void        __fastcall QueueSubmit2(void* ref, void* job);                    // 0x0068f9b0
+extern void        __fastcall ReleaseRef(void* p);                                   // 0x00690120
+extern void        __fastcall FlushRef(void* p);                                     // 0x006909b0
+extern void        __fastcall AssignRef(void* dst, void* src);                       // 0x0041cd10
+extern void        PublishBakeResult(void* x);                                       // 0x00430900
+extern bool        RunModelBake(void** outRef, void* list, uint32_t a, uint32_t b, void* c, void* d,
+                                uint32_t e, void* f, uint32_t g, uint32_t h, void* i, void* j); // 0x007573a0
+extern void*       ThreadedObjectNew();                                              // 0x0077d1d0
+extern void*       PropertyListNew();                                                // 0x006a1c40
+extern void*       AllocateGraphics(uint32_t sz, const char* tag, int, int, int, int);
+
+extern cIPropertyManager* GetPropertyManager();                                      // 0x0067de30
+extern void*              GetResourceManager();                                      // 0x0067dcd0
+extern void*              GetMessageServer();                                        // 0x0067dcc0
+extern void*              GetTextureManager();                                       // 0x0067dd60
+extern cIJobManager*      GetJobManager();                                           // 0x0068f4d0
+extern cPropertyList*     g_AppProperties;                                           // 0x015fd918
+extern uint32_t           g_UnusedPropGlobal;                                        // 0x015fd918
+
+// Additional external retail functions
+extern "C" char     GetPropertyAsFloatArray(void* obj, int key, int* count, float** out); // 0x006a08b0
+extern "C" char     GetPropertyAsIntArray(void* obj, int key, int* count, void** out);    // 0x006a07d0
+extern "C" void*    MakeKDTreeFromMesh(void* a, int b, int c, int d, void* e);            // 0x0072d5a0
+extern "C" void*    CreateKDTreeForeign(void* a, void* b);                                // 0x00762250
+extern "C" unsigned RegisterKDTreeAsset(void* a, void* b, void* c, int d,
+                                        void* e, int f, const char* g);                   // 0x006c24b0
+extern "C" char     SetCachingType(int a, void* b);                                       // 0x006ac040
+extern "C" void     __stdcall eh_vec_ctor_kd(void* p, unsigned sz, int n, void* ctor, void* dtor); // 0x011e0b85
+extern "C" void     __stdcall eh_vec_dtor_kd(void* p, unsigned sz, int n, void* dtor);             // 0x011e0b22
+extern "C" void     BaseResourceDescriptor_ctor(void* p);                                 // 0x006c0fa0
+extern "C" void     ReadText_dtor(void* p);                                               // 0x00c2e4e0
+extern "C" void     __cdecl eh_vec_ctor_006c0fa0(void* p, unsigned sz, unsigned n, void* ctor);
+extern "C" void     __cdecl eh_vec_dtor(void* p, unsigned sz, unsigned n, void* dtor);
+
+void InitModelVariantA(void*);                                                       // 0x007387f0
+void InitModelVariantB(void*, int);                                                  // 0x007389c0
+void FinalizeModelVariant(void*);                                                    // 0x00738900
+void PrepareModelFallback(void*, void*, int, int);                                   // 0x006b4b60
+char FindEltArrayIndices(int, int, void*, void*, void*, void*, int);                 // 0x0071ded0
+void UpdateModelElement(int, int, void*);                                            // 0x00738610
+void VariantSet(void* self, int, int, const void*, int, int);                        // 0x0093dd80
+void VariantSetKey(Variant* v, const Key* k);                                        // 0x00422f40
+bool GetPropertyAsKey(void* list, uint32_t id, Key* out);                            // 0x006a1250
+bool UnregisterResourceKey(const Key* k);                                            // 0x006ad030
+bool RegisterResourceKey(const Key* k, void* res);                                   // 0x006acfe0
+bool GetRwModelAsGameMeshesNoCache(void* obj);                                       // 0x00757d20
+void* CreateCPUBlendModel(void* obj);                                                // 0x00759280
+void SetPropertyListParent(cPropertyList* list, cPropertyList* parent);              // 0x006a1710
+cPropertyList* CreatePropertyList();                                                 // 0x006a1c40
+bool TryGetUIntProperty(cPropertyList* list, uint32_t propId, int* out);             // 0x00410370
+float* VariantGetFloat(Variant* v);                                                  // 0x0041ea70
+void** GetPropertyListOutPtr(cPropertyList** p);                                     // 0x0041d870
+
+bool CreateModelInstanceFromKey(const Key* k, cModelInstance** out, uint32_t flags); // 0x00754960
+bool RegisterModelResource(void* self, uint32_t id, uint32_t instance);              // 0x00754310
+bool BuildPartModelJob(void* out, void* res);                                        // 0x007542b0
+void ApplyModelFlags(int modelPtr, unsigned char flags);                             // 0x00753dc0
+void BuildKDTreeResource(void** dst, void* src);                                     // 0x00753fe0
+void ReleaseCountedObject(struct CountedRecord* rec);                                // 0x00753fc0
+void AssignGlyphVec(void* dst, const void* src);                                     // 0x007552e0
+void AssignElem7cVec(void* dst, const void* src);                                    // 0x0041f320
+void AssignVecA(void* dst, const void* src);                                         // 0x0041ebe0
+void CopyModelProps6(cPropertyList* list, void* dst, int n);                         // 0x00753e00
+void BuildModelSlot(int* self, uint32_t value);                                      // 0x00756280
+void* ConstructGameModelResource(void* mem);                                         // 0x007004d0
+void CopyGameModelSubMesh(void* dst, void* src, int flags, void* ctx);               // 0x0072c0a0
+void BuildGameModelMesh(int a1, void* obj, int a3, int a4);                          // 0x0072c100
+void* CopyRefPtrRange(void* a, void* b, void* c);                                    // 0x006df700
+void __stdcall ReleaseAutoRefRange(void* range, void* end);                          // 0x0059c410
+int  FindMeshSlotIndex(void* self, int a, int b, int c, int d);                      // 0x0071ddc0
+int  GetMeshSlotCount(void* self, int a);                                            // 0x0071dd80
+void AllocMeshSlotBuffer(int n, int sz, void* out);                                  // 0x00720190
+char LoadModelTextureSlot(int a, int b, char c);                                     // 0x007559a0
+void JobContinuationStep();                                                          // 0x007553b0
+void JobFinishStep();                                                                // 0x00755560
+int  GetDOMNodeType(void* n);                                                        // 0x00fc7e50
+bool AddJobContinuation(cJob* job, void* fn, void* arg);                             // 0x0068f9f0
+void AddJobWeakDependency(cJob* job, void* dep);                                     // 0x006913c0
+void AddJobAfter(cJob* job, cJob* prev);                                             // 0x00691380
+void AddJobRef(cJob* job);                                                           // 0x0068f950
+void ReleaseJobRef(cJob* job);                                                       // 0x00690120
+void SetJobExtra(cJob* job, void* obj);                                              // 0x0068f9b0
+void SubmitJob(cJob* job);                                                           // 0x006909b0
+
+extern char kMeshJobCallbackMain, kMeshJobCallbackFinish, kMeshJobCallbackExtra;      // 0x00757390, 0x00754fe0, 0x007564a0
+extern char kMeshJobCallbackSlotA, kMeshJobCallbackSlotB, kMeshJobCallbackSlotC;     // 0x00757170, 0x00757180, 0x00757190
+extern char kMeshJobCallbackSlotD, kMeshJobCallbackSlotE;                            // 0x00754c00, 0x00756b40
+
+// ---- Helpers & Vtable Slot Wrappers ----
+
+#define VSLOT(o, off) ((*(void***)(o))[(off) / 4])
+typedef int (__thiscall* VF0)(void*);
+typedef int (__thiscall* VF1)(void*, int);
+typedef int (__thiscall* VF2)(void*, int, int);
+typedef int (__thiscall* VF3)(void*, int, int, int);
+typedef int (__thiscall* VF6)(void*, int, int, int, int, int, int);
+static inline int vc0(void* o, int off) { return ((VF0)VSLOT(o, off))(o); }
+static inline int vc1(void* o, int off, int a) { return ((VF1)VSLOT(o, off))(o, a); }
+static inline int vc2(void* o, int off, int a, int b) { return ((VF2)VSLOT(o, off))(o, a, b); }
+static inline int vc2p(void* o, int off, void* a, void* b) { return ((VF2)VSLOT(o, off))(o, (int)a, (int)b); }
+static inline int vc3(void* o, int off, int a, int b, int c) { return ((VF3)VSLOT(o, off))(o, a, b, c); }
+static inline int vc6(void* o, int off, int a, int b, int c, int d, int e, int f) {
+    return ((VF6)VSLOT(o, off))(o, a, b, c, d, e, f);
+}
+
+typedef void (__thiscall* PFN_v)(void*);
+static inline void AddRef0(void* o) { if (o) ((PFN_v)(*(void***)o)[0])(o); }
+static inline void Release0(void* o) { if (o) ((PFN_v)(*(void***)o)[1])(o); }
+
+static inline void RefReleaseCore(void* o) {
+    if (!o) return;
+    volatile long* rc = (volatile long*)((char*)o + 4);
+    long old = _InterlockedExchangeAdd(rc, -1);
+    if (old == 1) {
+        _InterlockedExchange(rc, 1);
+        ((void(__thiscall*)(void*, int))(*(void***)o)[0])(o, 1);
+    }
+}
+
+static inline void FreeBuffer(void* p) {
+    if (p && *(int*)((char*)p - 4) != 0) EASTL_allocator_deallocate(p);
+}
+
+// ---- Local Types (classes not in src/game/include) ----
+
+struct PtrVector {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+};
+
 struct ThreadedObject {
-    void** vptr; volatile long mnRefCount;
+    void** vptr;
+    volatile long mnRefCount;
     void Release();
 };
-struct PtrVector { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; };
-struct RC { volatile long n; RC() { _InterlockedExchange(&n, 0); } };
-struct SubBase { void** vp; SubBase() { vp = vtbl_Simulator_cCreatureAbility; } };
-struct SubIface : SubBase { RC rc; };
-struct JobBase0 { void** vp; JobBase0() { vp = vtbl_Editor_cEditorResource; } };
-struct JobBase1 : JobBase0 { JobBase1() { vp = vtbl_Graphics_BakeSprites; } };
-struct BakeJob : JobBase1 {
-    SubIface iface;           // +4 (vptr), +8 (refcount)
-    bool     mbDone;          // +0xC
-    uint32_t mKeyLow;         // +0x10
-    uint32_t mKeyHigh;        // +0x14
+
+struct RefCountField {
+    volatile long n;
+    RefCountField() { _InterlockedExchange(&n, 0); }
+};
+
+struct BakeSubBase {
+    void** vp;
+    BakeSubBase() { vp = vtbl_Simulator_cCreatureAbility; }
+};
+
+struct BakeSubIface : BakeSubBase {
+    RefCountField rc;
+};
+
+struct BakeJobBase0 {
+    void** vp;
+    BakeJobBase0() { vp = vtbl_Editor_cEditorResource; }
+};
+
+struct BakeJobBase1 : BakeJobBase0 {
+    BakeJobBase1() { vp = vtbl_Graphics_BakeSprites; }
+};
+
+struct BakeJob : BakeJobBase1 {
+    BakeSubIface iface;
+    bool mbDone;
+    uint32_t mKeyLow;
+    uint32_t mKeyHigh;
     BakeJob(uint32_t keyLow, uint32_t keyHigh);
 };
-struct Interface { virtual void v0(); virtual void v1(); };  // slot 0 = AddRef, slot 1 = Release
-struct Queue {              // vtable slots used: 0x10, 0x20, 0x24
+
+struct BakeQueue {
     virtual void q0(); virtual void q1(); virtual void q2(); virtual void q3();
-    virtual void q4(uint32_t arg);       // +0x10
+    virtual void PushRefSlot(uint32_t arg);  // +0x10
     virtual void q5(); virtual void q6(); virtual void q7();
-    virtual void q8();                   // +0x20
-    virtual void q9();                   // +0x24
+    virtual void BeginBatch();               // +0x20
+    virtual void EndBatch();                 // +0x24
 };
-struct PropertyList { virtual void AddRef(); virtual void Release(); };
-struct EditorMgr {          // vtable slots 0x2c, 0x34
+
+struct EditorManager {
     virtual void e0(); virtual void e1(); virtual void e2(); virtual void e3();
     virtual void e4(); virtual void e5(); virtual void e6(); virtual void e7();
     virtual void e8(); virtual void e9(); virtual void e10();
     virtual void RegisterProperties(uint32_t id, uint32_t key, void* ref);   // +0x2c
     virtual void e12();
-    virtual void SetPropertyList(PropertyList* pl, uint32_t a, uint32_t b);  // +0x34
+    virtual void SetPropertyList(cPropertyList* pl, uint32_t a, uint32_t b); // +0x34
 };
-struct ServiceHub { virtual void h0(); virtual void h1(); virtual void h2(); virtual void h3();
-                    virtual void h4(); virtual void h5(); virtual void h6(); virtual void h7();
-                    virtual void h8(); virtual void h9(); virtual void Prepare(); /* +0x28 */ };
-extern ServiceHub* GetServiceHub();                       // 0x0067dd40
-extern EditorMgr*  GetEditorMgr();                        // 0x0067de30
-extern uint32_t    GetBakeContext(uint32_t id);           // 0x006b1f90
-extern void        BakeOne(uint32_t item, uint32_t flag); // 0x00756280
-extern void        InitThreadedObject(ThreadedObject* o, uint32_t a, uint32_t b);   // 0x00430450
-extern Queue*      GetQueue();                            // 0x0068f4d0
-extern void*       __fastcall GetRefSlot(void* ref);      // 0x0041d940
-extern void        __fastcall QueueSubmit(void* ref, void* job);   // 0x004223f0
-extern void        __fastcall QueueSubmit2(void* ref, void* job);  // 0x0068f9b0
-extern void        __fastcall ReleaseRef(void* p);        // 0x00690120
-extern void        __fastcall FlushRef(void* p);          // 0x006909b0
-extern void        __fastcall AssignRef(void* dst, void* src);   // 0x0041cd10
-extern void        Publish(void* x);                      // 0x00430900
-extern bool        RunBake(void** outRef, void* list, uint32_t a, uint32_t b, void* c, void* d,
-                           uint32_t e, void* f, uint32_t g, uint32_t h, void* i, void* j);  // 0x007573a0
-extern void* ThreadedObjectNew();                         // ctor 0x0077d1d0
-extern void* PropertyListNew();                           // ctor 0x006a1c40
-extern void* AllocateGraphics(uint32_t sz, const char* tag, int, int, int, int);
+
+struct ServiceHub {
+    virtual void h0(); virtual void h1(); virtual void h2(); virtual void h3();
+    virtual void h4(); virtual void h5(); virtual void h6(); virtual void h7();
+    virtual void h8(); virtual void h9();
+    virtual void Prepare();                  // +0x28
+};
+
+extern ServiceHub*    GetServiceHub();                                     // 0x0067dd40
+extern EditorManager* GetEditorMgr();                                      // 0x0067de30
+extern void           InitThreadedObject(ThreadedObject* o, uint32_t a, uint32_t b); // 0x00430450
+extern BakeQueue*     GetBakeQueue();                                      // 0x0068f4d0
+
 struct BakeRequest {
-    char pad0[0x228];
+    char mOpaque0[0x228];
     uint32_t mKeyLow;            // +0x228
-    uint32_t pad1;
+    uint32_t mReserved1;
     uint32_t mKeyHigh;           // +0x230
-    uint32_t pad2;
+    uint32_t mReserved2;
     uint16_t mFlags;             // +0x238
-    char pad3[0x338 - 0x23A];
+    char mOpaque3[0x338 - 0x23A];
     PtrVector mMainList;         // +0x338
     PtrVector mEditorList;       // +0x34c
-    char pad4[0x388 - 0x360];
+    char mOpaque4[0x388 - 0x360];
     uint32_t mOptions;           // +0x388
-    char pad5[0x3dc - 0x38c];
+    char mOpaque5[0x3dc - 0x38c];
     uint32_t mEditorOptions;     // +0x3dc
-    char pad6[0x424 - 0x3e0];
+    char mOpaque6[0x424 - 0x3e0];
     bool mbPrepared;             // +0x424
     bool mbPublishMain;          // +0x425
 
     bool Bake();
 };
-// ---- items of slice s004103c0 end
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern ServiceHub* GetServiceHub();                       // 0x0067dd40
-extern EditorMgr*  GetEditorMgr();                        // 0x0067de30
-extern void        InitThreadedObject(ThreadedObject* o, uint32_t a, uint32_t b);   // 0x00430450
-extern Queue*      GetQueue();                            // 0x0068f4d0
-
-// ---- items of slice s0042d560 begin (TODO(rewrite): local stubs, replace by canonical classes)
-template <int N> inline void PadN() { uint32_t s[N]; }
+template <int N> inline void StackPadN() { uint32_t s[N]; }
 struct KeyPair { int key; void* value; };
 inline bool LessInt(const int& a, const int& b) { return a < b; }
-// ---- items of slice s0042d560 end
 
-// ---- items of slice s00430320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma intrinsic(_InterlockedExchange)
-void EASTL_allocator_deallocate(void* p);                                       // 0x00F47380
-void* operator new(unsigned int, const char*, int, int, int, int);              // 0x00F473A0
-struct Object {
-    virtual int AddRef();
-    virtual int Release();
-};
-struct PropertyListValue {
-    uint32_t pad00[4];
-    uint16_t pad10;
-    uint16_t type;   // +0x12 (0xd = float)
-    float* GetFloat();   // 0x0041EA70
-};
-struct PropertyList_s0043_0320 : Object {
-virtual void v08();
-virtual void v0C();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1C();
-virtual void v20();
-    virtual bool GetProperty(uint32_t id, PropertyListValue** dst);   // +0x24
-};
 struct PropertyListPtr {
-    PropertyList_s0043_0320* mpObject;
+    cPropertyList* mpObject;
     PropertyListPtr() : mpObject(0) {}
     ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
-    PropertyList_s0043_0320** OutImpl();    // 0x0041D870
-    PropertyList_s0043_0320** Out() { return OutImpl(); }
-    PropertyList_s0043_0320** AsPointer() {
+    cPropertyList** Out() { return (cPropertyList**)GetPropertyListOutPtr(&mpObject); }
+    cPropertyList** AsPointer() {
         if (mpObject) {
-            PropertyList_s0043_0320* const pTemp = mpObject;
+            cPropertyList* const pTemp = mpObject;
             mpObject = 0;
             pTemp->Release();
         }
         return &mpObject;
     }
 };
+
 struct GroupKey {
     uint32_t slot : 8;
     uint32_t kind : 8;
     uint32_t rest : 16;
 };
-inline GroupKey MakeGroupKey(GroupKey base, uint8_t kind, uint8_t slot)
-{
+
+inline GroupKey MakeGroupKey(GroupKey base, uint8_t kind, uint8_t slot) {
     base.kind = kind;
     base.slot = slot;
     return base;
 }
+
 struct PropManager {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0C();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1C();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList_s0043_0320** dst);   // +0x2C
-    static PropManager* GetImpl();   // 0x0067DE30
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList** dst); // +0x2C
+    static PropManager* GetImpl(); // 0x0067de30
 };
-bool TryGetUIntProperty(PropertyList_s0043_0320* list, uint32_t propId, int* out);   // 0x00410370
+
 struct TextureHandle;
-struct TextureManager {   // 0x0067DD60
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0C();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1C();
-    virtual TextureHandle* GetTexture(uint32_t instanceID, uint32_t groupID, int flags);   // +0x20
-    static TextureManager* GetImpl();
+struct LegacyTextureManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
+    virtual TextureHandle* GetTexture(uint32_t instanceID, uint32_t groupID, int flags); // +0x20
+    static LegacyTextureManager* GetImpl(); // 0x0067dd60
 };
-void* GetUnusedManagerA();   // 0x0067DDA0
-void* GetUnusedManagerB();   // 0x0067DD40
+
+void* GetUnusedManagerA(); // 0x0067dda0
+void* GetUnusedManagerB(); // 0x0067dd40
+
 struct Material {
-    uint32_t pad[28];
-    Material();   // 0x0040D010 (size 0x70)
-    void SetTexture(int stage, TextureHandle* tex);   // 0x0077CB10
-    void SetFilterA(int stage, int mode);             // 0x00777A60
-    void SetFilterB(int stage, int mode);             // 0x00777A80
-    void SetFilterC(int stage, int mode);             // 0x00777AA0
+    uint32_t mOpaque[28];
+    Material();   // 0x0040d010 (size 0x70)
+    void SetTexture(int stage, TextureHandle* tex);   // 0x0077cb10
+    void SetFilterA(int stage, int mode);             // 0x00777a60
+    void SetFilterB(int stage, int mode);             // 0x00777a80
+    void SetFilterC(int stage, int mode);             // 0x00777aa0
 };
+
 struct MaterialParams {
-    uint32_t pad[3];
+    uint32_t mOpaque[3];
     uint8_t flag;      // +0x0C
     float a;           // +0x10
     float b;           // +0x14
     float c;           // +0x18
-    MaterialParams();  // 0x00432CF0 (size 0x20)
+    MaterialParams();  // 0x00432cf0 (size 0x20)
 };
+
 struct MaterialList {
-    uint32_t pad[2];
+    uint32_t mOpaque[2];
     void** mpBegin;    // +8
-    void resize(unsigned n);                // 0x004CD3C0
+    void resize(unsigned n);                // 0x004cd3c0
     void push_back(Material* const& m);     // 0x00454860
 };
-struct Alloc { const char* name; uint32_t flags; };
+
+struct EastlAllocTag { const char* name; uint32_t flags; };
 struct ResKey2 { uint32_t a, b; ResKey2() : a(0xffffffff), b(0xffffffff) {} };
+
 struct KeyProvider {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0C();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1C();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2C();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3C();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-virtual void v4C();
-virtual void v50();
-virtual void v54();
-virtual void v58();
-virtual void v5C();
-virtual void v60();
-virtual void v64();
-virtual void v68();
-virtual void v6C();
-virtual void v70();
-virtual void v74();
-virtual void v78();
-virtual void v7C();
-virtual void v80();
-virtual void v84();
-virtual void v88();
-virtual void v8C();
-virtual void v90();
-virtual void v94();
-virtual void v98();
-virtual void v9C();
-virtual void vA0();
-virtual void vA4();
-virtual void vA8();
-virtual void vAC();
-virtual void vB0();
-virtual void vB4();
-virtual void vB8();
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2C();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3C();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4C();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5C();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6C();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7C();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8C();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9C();
+    virtual void vA0(); virtual void vA4(); virtual void vA8(); virtual void vAC();
+    virtual void vB0(); virtual void vB4(); virtual void vB8();
     virtual void FillKey(ResKey2* key);   // +0xBC
-    static KeyProvider* Get();   // 0x0067DD40
+    static KeyProvider* Get();            // 0x0067dd40
 };
+
 struct Notifier {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0C();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1C();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2C();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-    virtual void Post(ResKey2* key, uint32_t a, uint32_t b, uint32_t evt, uint32_t c, uint8_t d);   // +0x3C
-    static Notifier* Get();   // 0x0067DDB0
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2C();
+    virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void Post(ResKey2* key, uint32_t a, uint32_t b, uint32_t evt, uint32_t c, uint8_t d); // +0x3C
+    static Notifier* Get();               // 0x0067ddb0
 };
+
 struct RefCountedAbility {
     RefCountedAbility() : mRefCount(0) {}
     virtual ~RefCountedAbility() {}
-    int mRefCount;   // +4
+    int mRefCount;
 };
+
 struct SimpleAbility : RefCountedAbility {
     SimpleAbility();
-    int mKind;       // +8
+    int mKind;
 };
+
 struct EmptyTag { EmptyTag() {} };
+
 struct RcObject {
     uint32_t vtbl;
-    int mRefCount;     // +4
+    int mRefCount;
     int AddRef() { return mRefCount++ + 1; }
-    void Release();    // 0x00453540
+    void Release(); // 0x00453540
 };
+
 struct RcPtr {
     RcObject* mp;
     RcPtr(RcObject* p) : mp(p) { if (mp) mp->AddRef(); }
     ~RcPtr() { if (mp) mp->Release(); }
 };
+
 struct OwnedVec {
-    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap; Alloc a;
-    OwnedVec(const EmptyTag& = EmptyTag());   // 0x00540470
-    ~OwnedVec();                     // 0x00432D60
-    void push_back(const RcPtr& p); // 0x004E0E80
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap; EastlAllocTag a;
+    OwnedVec(const EmptyTag& = EmptyTag()); // 0x00540470
+    ~OwnedVec();                            // 0x00432d60
+    void push_back(const RcPtr& p);         // 0x004e0e80
 };
+
 struct VecAbility : SimpleAbility {
-    OwnedVec mVec;    // +0x0C
-    static void operator delete(void* p) { int u0, u1, u2, u3, u4, u5, u6, u7; EASTL_allocator_deallocate(p); }
+    OwnedVec mVec;
+    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
 };
+
 struct Item8 { uint32_t a, b; };
-struct ItemVec {            // 20 bytes
-    Item8* mpBegin; Item8* mpEnd; Item8* mpCap; Alloc a;
+struct ItemVec {
+    Item8* mpBegin; Item8* mpEnd; Item8* mpCap; EastlAllocTag a;
     int size() const { return (int)(mpEnd - mpBegin); }
 };
+
 struct ItemVecVec {
-    ItemVec* mpBegin; ItemVec* mpEnd; ItemVec* mpCap; Alloc a;
-    ItemVecVec(const EmptyTag&);   // 0x00540470
-    ~ItemVecVec();                 // 0x00432DE0
+    ItemVec* mpBegin; ItemVec* mpEnd; ItemVec* mpCap; EastlAllocTag a;
+    ItemVecVec(const EmptyTag&); // 0x00540470
+    ~ItemVecVec();               // 0x00432de0
     int size() const { return (int)(mpEnd - mpBegin); }
 };
+
 struct HandleRef { uint32_t v; };
 struct HandleVec {
-    HandleRef* mpBegin; HandleRef* mpEnd; HandleRef* mpCap; Alloc a;
-    HandleVec(const EmptyTag& = EmptyTag());    // 0x00540470
-    ~HandleVec();                  // 0x0041EB80
-    void push_back(const Item8& v);   // 0x0041EF20
+    HandleRef* mpBegin; HandleRef* mpEnd; HandleRef* mpCap; EastlAllocTag a;
+    HandleVec(const EmptyTag& = EmptyTag()); // 0x00540470
+    ~HandleVec();                            // 0x0041eb80
+    void push_back(const Item8& v);          // 0x0041ef20
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     HandleRef& back() { return mpBegin[size() - 1]; }
 };
-void RegisterHandle(HandleRef h, uint32_t id);   // 0x00756280 (cdecl)
-struct AbilityBuilder {
-    void Collect(uint32_t instanceID, ItemVecVec& out);   // 0x007A0EE0
-};
-RcObject* CreateRcObject(int a, int b, float* data, int size);   // 0x0079AB90 (cdecl)
-void FinishBuild(void* out, HandleVec* refs, uint32_t a, uint32_t b, uint32_t c, int, int, int, int,
-                 uint32_t d, int, uint32_t e);   // 0x007573A0 (cdecl)
-// ---- items of slice s00430320 end
 
-// ---- items of slice s00430ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned size, const char* name, int, int, int, int);
-struct IObject {
-    virtual void Destroy();
-    virtual void Release();
+void RegisterHandle(HandleRef h, uint32_t id); // 0x00756280
+struct AbilityBuilder {
+    void Collect(uint32_t instanceID, ItemVecVec& out); // 0x007a0ee0
 };
+RcObject* CreateRcObject(int a, int b, float* data, int size); // 0x0079ab90
+void FinishBuild(void* out, HandleVec* refs, uint32_t a, uint32_t b, uint32_t c, int, int, int, int,
+                 uint32_t d, int, uint32_t e); // 0x007573a0
+
 struct Service {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void Begin();   // +0x20
-    virtual void End();     // +0x24
+    virtual void Begin(); // +0x20
+    virtual void End();   // +0x24
 };
-struct ObjectHeader {       // first base: vptr + 8 bytes
+
+struct ObjectHeader {
     virtual void AddRef();
     virtual void Release();
-    int pad[2];
+    int mHeaderData[2];
 };
+
 struct PtrVec {
-    IObject** begin;
-    IObject** end;
-    IObject** cap;
+    IRefCount** begin;
+    IRefCount** end;
+    IRefCount** cap;
     void __thiscall resize(int n);
     int size() { return (int)(end - begin); }
-    IObject** at(int i) { return begin + i; }
+    IRefCount** at(int i) { return begin + i; }
 };
-struct BakeTarget : ObjectHeader, PtrVec {   // PtrVec at +0x0c
+
+struct BakeTarget : ObjectHeader, PtrVec {};
+
+struct GraphicsBakeSprites : ObjectHeader, PtrVec {
+    int mExtra[2];
+    GraphicsBakeSprites();
 };
-struct Graphics_BakeSprites : ObjectHeader, PtrVec {
-    int pad2[2];
-    Graphics_BakeSprites();
-};
+
 Service* GetServiceHost();
-void Resolve(void* out, PtrVec* vec, int, int);
-void BakeOne(void* src, void* slot, int level, int arg, int, int);
+void ResolveSprites(void* out, PtrVec* vec, int, int);
+void BakeSpriteOne(void* src, void* slot, int level, int arg, int, int);
+
 struct ServiceRef {
     Service* s;
     void Init(Service* x) { s = x; }
     void Begin() { s->Begin(); }
     void End() { s->End(); }
 };
+
 struct BakerRef {
-    Graphics_BakeSprites* p;
+    GraphicsBakeSprites* p;
     void AddRef() { p->AddRef(); }
     void Release() { p->Release(); }
 };
-// ---- items of slice s00430ca0 end
 
-// ---- items of slice s00753270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char GetPropertyAsFloatArray_ar(void* obj, int key, int* count, float** out); // 0x006a08b0
-extern "C" char GetPropertyAsIntArray_ar(void* obj, int key, int* count, void** out);    // 0x006a07d0
-extern "C" void* FUN_0072d5a0(void* a, int b, int c, int d, void* e);       // 0x0072d5a0
-extern "C" void* FUN_00762250(void* a, void* b);                            // 0x00762250
-extern "C" unsigned FUN_006c24b0_kd(void* a, void* b, void* c, int d,
-                                        void* e, int f, const char* g);     // 0x006c24b0
-extern "C" char SetCachingType_kd(int a, void* b);                      // 0x006ac040
-extern "C" void __stdcall eh_vec_ctor_kd(void* p, unsigned sz, int n, void* ctor, void* dtor); // 0x011e0b85
-extern "C" void __stdcall eh_vec_dtor_kd(void* p, unsigned sz, int n, void* dtor);             // 0x011e0b22
-extern "C" void  BaseResourceDescriptor_ctor_kd(void* p);               // 0x006c0fa0
-extern "C" void  ReadText_dtor_kd(void* p);                             // 0x00c2e4e0
-void FUN_007387f0(void*);
-void FUN_007389c0(void*, int);
-void FUN_00738900(void*);
-void FUN_006b4b60(void*, void*, int, int);
-char FUN_0071ded0(int, int, void*, void*, void*, void*, int);
-void FUN_00738610(int, int, void*);
-void FUN_0093dd80_754250(int, int, int, int, int);
-void* __cdecl operator_new_753d10(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
-struct ARec_ar {
-  float  f0;    // +0x00
-  uint8_t m4;   // +0x04
-  uint8_t m5;   // +0x05
-  uint8_t m6;   // +0x06
-  char   pad7;  // +0x07
+struct ModelPropRecord {
+    float f0;    // +0x00
+    uint8_t m4;  // +0x04
+    uint8_t m5;  // +0x05
+    uint8_t m6;  // +0x06
+    char mReserved7;
 };
-struct RC_00753fc0 {
-  void* p;
-  volatile int n;
-};
-typedef void* (__thiscall* Fn762250_kd)(void* self, void* arg0);        // 0x00762250
-struct KDTreeForeign_kd {
-  virtual void kv0();
-  virtual void kv1();
-};
-class Stub_754110 {
- public:
-  char pad_0[0x64];
-  void* m064;
-  void* m068;
-  bool FUN_00754110(int arg);
-};
-struct S_754250 {
-  char pad_0[0x10];
-  uint16_t m10;
-  uint16_t m12;
-  S_754250* FUN_00754250(int param_2);
-};
-typedef void (__thiscall* ConstructVariantFn)(void* self, int, int, int, int, int);
-// ---- items of slice s00753270 end
 
-// ---- items of slice s00754310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char vtbl_BehaviorMessage[];  // 0x13eb90c
-extern char vtbl_MessageBasicRC5[];  // 0x13eb844
-bool FUN_00754960(void*, void*, void*);
-void FUN_006acfe0(void*, void*);
-void FUN_0067dd60();
-class RefT_007545b0 {
+struct CountedRecord {
+    void* p;
+    volatile int n;
+};
+
+struct KDTreeForeign {
+    virtual void kv0();
+    virtual void kv1();
+};
+
+class ModelSlotHelper {
  public:
-  virtual int AddRef();
-  virtual int Release();
+    char mOpaque0[0x64];
+    void* m064;
+    void* m068;
+    bool PrepareFallback(int arg); // 0x00754110
 };
-typedef int(__thiscall* VF0)(void*);
-typedef int(__thiscall* VF1)(void*, int);
-typedef int(__thiscall* VF2)(void*, int, int);
-typedef int(__thiscall* VF3)(void*, int, int, int);
-typedef int(__thiscall* VF6)(void*, int, int, int, int, int, int);
-#define VSLOT(o, off) ((*(void***)(o))[(off) / 4])
-static inline int vc0(void* o, int off) { return ((VF0)VSLOT(o, off))(o); }
-static inline int vc1(void* o, int off, int a) { return ((VF1)VSLOT(o, off))(o, a); }
-static inline int vc2(void* o, int off, int a, int b) { return ((VF2)VSLOT(o, off))(o, a, b); }
-static inline int vc3(void* o, int off, int a, int b, int c) { return ((VF3)VSLOT(o, off))(o, a, b, c); }
-static inline int vc6(void* o, int off, int a, int b, int c, int d, int e, int f) {
-  return ((VF6)VSLOT(o, off))(o, a, b, c, d, e, f);
-}
-struct Ref {
-  void* p;
-  Ref() : p(0) {}
-  explicit Ref(void* q) : p(q) {
-    if (p) vc0(p, 0);
-  }
-  ~Ref() {
-    if (p) vc0(p, 4);
-  }
-  void reset() {
-    void* o = p;
-    if (o) {
-      p = 0;
-      vc0(o, 4);
+
+struct Variant3D {
+    char mOpaque0[0x10];
+    uint16_t mFlags;
+    uint16_t mTypeId;
+    Variant3D* InitBoundingBox(int data); // 0x00754250
+};
+
+struct AutoRef {
+    void* p;
+    AutoRef() : p(0) {}
+    explicit AutoRef(void* q) : p(q) { if (p) AddRef0(p); }
+    ~AutoRef() { if (p) Release0(p); }
+    void reset() {
+        void* o = p;
+        if (o) {
+            p = 0;
+            Release0(o);
+        }
     }
-  }
 };
-void operator delete(void*, const char*, int, int, int, int);
-struct Key {
-  uint32_t a, b, c;
+
+struct ModelResource {
+    virtual void Destroy(int flag);
+    int rc;
+    char mOpaque[0x100 - 8];
+    ModelResource();          // 0x00740e90
+    void Attach(void* ref);   // 0x00742b30
+    bool Load(void* ref);     // 0x00741a40
 };
-struct Variant {
-  uint32_t data[4];
-  uint16_t mFlags;
-  uint16_t mTypeId;
-  Variant() : mFlags(0), mTypeId(0) {}
-  ~Variant() {
-    if (mFlags & 4) Destruct(0);
-  }
-  void SetKey(const Key* k);  // 0x422f40 operator=<Key>
-  void Destruct(int a);  // 0x93db80
-  void Set(int type, int a, const void* src, int n, int m);  // 0x93dd80
-};
-struct Res {
-  virtual void Destroy(int flag);
-  int rc;
-  char pad[0x100 - 8];
-  Res();  // 0x740e90
-  void Attach(void* ref);  // 0x742b30
-  bool Load(void* ref);  // 0x741a40
-  void ReleaseOut();  // 0x73a820
-};
-struct ResPtr {
-  Res* p;
-  explicit ResPtr(Res* q) : p(q) {
-    if (p) p->rc++;
-  }
-  ~ResPtr() {
-    if (p) {
-      if (--p->rc == 0) {
-        p->rc = 1;
-        p->Destroy(1);
-      }
+
+struct ModelResourcePtr {
+    ModelResource* p;
+    explicit ModelResourcePtr(ModelResource* q) : p(q) { if (p) p->rc++; }
+    ~ModelResourcePtr() {
+        if (p) {
+            if (--p->rc == 0) {
+                p->rc = 1;
+                p->Destroy(1);
+            }
+        }
     }
-  }
 };
-void* __cdecl PropertyManager();  // 0x67de30
-void* __cdecl GetManager();  // 0x67dcd0 (EA::ResourceMan)
-void* __cdecl MessageServer();  // 0x67dcc0
-bool __cdecl GetPropertyAsKey(void* list, uint32_t id, Key* out);  // 0x6a1250
-bool __cdecl FUN_006ad030(const Key* k);
-bool __cdecl FUN_006acfe0_k(const Key* k, void* res);  // 0x6acfe0
-bool __cdecl GetRwModelAsGameMeshesNoCache(void* obj);  // 0x757d20
-void* __cdecl FUN_00759280(void* obj);
-void __cdecl SetCachingType(int type, void* obj);  // 0x6ac040
-bool __cdecl FUN_007542b0(void* out, Res* r);
-class cPropertyList {
- public:
-  cPropertyList();  // 0x6a1c40
-  void SetParent(void* parent);  // 0x6a1710
+
+struct ModelPreloadState {
+    char mOpaque0[0x44];
+    cGameModelResource* mModelResource; // +0x44
+    char mOpaque48[0x100 - 0x48];
+    IRefCount* mKDTree;                 // +0x100
+    bool OnKDTreeReady(cJob* job);
 };
-struct cJob {
-  char pad[0x18];
-  uint32_t m18;
-  uint32_t mSlot;  // +0x1c
-  void Continuation(void* fn, void* arg);  // 0x68f9f0
-  void FUN_006913c0(int v);
+
+struct CreateModelInstanceJob {
+    Key mKey;       // +0x00..+0x0b
+    uint32_t m0c;
+    uint32_t m10;
+    uint32_t m14;
+    uint32_t m18;
+    void* mProvider; // +0x1c
+    void* mLoaded;   // +0x20
+    bool CreateJob(void* out);
+    bool AttemptToCreateJob(cJob* job);
 };
-struct S_007544e0 {
-  char pad_11c[0x11c];
-  char m11c[0x18];  // +0x11c .. 0x134
-  char m134[4];
-  void* m138;  // +0x138 (counted)
-  char pad_13c[4];
-  S_007544e0();  // FUN_007004d0
+
+struct ModelTextureBatch {
+    char mOpaque[0xc];
+    uint32_t* mpBegin;  // +0x0c
+    uint32_t* mpEnd;    // +0x10
+    char mOpaque14[0x64 - 0x14];
+    void* mTarget;      // +0x64
+    void ProcessSlot(cJob* job);
 };
-struct S_007545b0 {
-  char pad_0[0x44];
-  void* m044;  // +0x44
-  char pad_48[0x100 - 0x48];
-  RefT_007545b0* m100;  // +0x100
-  bool FUN_007545b0(int param_2);
+
+struct BehaviorMessage {
+    void* vtbl;
+    volatile long rc;
+    uint32_t f08, f0c, f10, f14, f18, f1c;
+    uint32_t mReserved20[4];
+    uint32_t id;
+    uint32_t mReserved34;
+    uint32_t f38;
+    void Destruct(); // 0x00421cf0
 };
-struct S_00754770 {
-  uint32_t m00, m04, m08;
-  uint32_t m0c;
-  uint32_t m10;
-  uint32_t m14;
-  uint32_t m18;
-  void* m1c;
-  void* m20;
-  bool FUN_00754770(void* out);
+
+struct ModelPropUpdateJob {
+    char mOpaque0[0xc];
+    uint32_t mGroupId;     // +0x0c
+    uint32_t mReserved10;
+    uint32_t mSlotIds[4];  // +0x14
+    float mWeights[4];     // +0x24
+    char mOpaque34[0x44 - 0x34];
+    cGameModelResource* mModel; // +0x44
+    char mOpaque48[0x104 - 0x48];
+    cPropertyList* mPropList;   // +0x104
+    bool UpdateProps(int unused);
 };
-struct S_00754c20 {
-  char pad[0xc];
-  uint32_t* mpBegin;  // +0xc
-  uint32_t* mpEnd;  // +0x10
-  char pad14[0x64 - 0x14];
-  void* m64;  // +0x64
-  void FUN_00754c20(cJob* job);
-};
-struct Msg {
-  void* vtbl;  // +0
-  volatile long rc;  // +4
-  uint32_t f08, f0c, f10, f14, f18, f1c;
-  uint32_t pad20[4];
-  uint32_t id;  // +0x30
-  uint32_t pad34;
-  uint32_t f38;  // +0x38
-  void Destruct();  // 0x421cf0
-};
-struct S_00754ca0 {
-  char pad0[0xc];
-  uint32_t m0c;  // +0xc
-  uint32_t pad10;
-  uint32_t m14[4];  // +0x14: per-slot key instance
-  float m24[4];  // +0x24: per-slot weights
-  char pad34[0x44 - 0x34];
-  char* m44;  // +0x44 model data
-  char pad48[0x104 - 0x48];
-  void* m104;  // +0x104 property list
-  bool FUN_00754ca0(int unused);
-};
+
 struct Mask5 {
-  uint32_t d[4];
-  uint32_t z;
+    uint32_t d[4];
+    uint32_t z;
 };
-GlyphInfo* __cdecl do_copy(GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest);  // 0xac4440
-void* __cdecl eastl_copy(void* sret, GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest, const void* tag);  // 0x76ffd0
+
+GlyphInfo* __cdecl CopyGlyphRange(GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest); // 0x00ac4440
+void* __cdecl EastlCopyGlyphs(void* sret, GlyphInfo* first, GlyphInfo* last, GlyphInfo* dest, const void* tag); // 0x0076ffd0
+
 struct GlyphVec {
-  GlyphInfo* mpBegin;
-  GlyphInfo* mpEnd;
-  GlyphInfo* mpCapacity;
-  GlyphInfo* DoRealloc(unsigned n, GlyphInfo* first, GlyphInfo* last);  // 0x754f80
-  GlyphVec& Assign(const GlyphVec& x);  // the original operator=; named so the checker can find it
+    GlyphInfo* mpBegin;
+    GlyphInfo* mpEnd;
+    GlyphInfo* mpCapacity;
+    GlyphInfo* DoRealloc(unsigned n, GlyphInfo* first, GlyphInfo* last); // 0x00754f80
+    GlyphVec& Assign(const GlyphVec& x);
 };
-// ---- items of slice s00754310 end
 
-// ---- items of slice s007553c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-char FUN_007559a0(int, int, char);
-void* GetManager_755d40();
-void FUN_007553b0();
-void FUN_00755560();
-void FUN_00429e00(int, unsigned int, int);
-int FUN_006df700(int, int, int);
-void __stdcall FUN_0059c410(int, int);
-void FUN_0041f320(void*, void*);
-void FUN_007552e0(void*, void*);
-char FUN_00754310(void*, int, int);
-int FUN_00fc7e50(void*);
-char FUN_0068f9f0(void*, void*, void*);   // cJob::Continuation
-void FUN_006913c0(void*, void*);          // cJob::AddWeakDependency
-void* FUN_007004d0(void*);
-void FUN_0072c100(int, void*, int, int);
-void* operator_new_f473a0(unsigned, const char*, int, int, int, int);
-void operator_delete_f47380(void*) throw();
-struct Callee {
-  void  v0();
-  void  v1(void* a);
-  void  v2(void* a, void* b);
-  void  v3(void* a, void* b, void* c);
-  void  v5(void* a, void* b, void* c, void* d, void* e);
-  void  v8(void* a, void* b, void* c, void* d, void* e, void* f, void* g, void* h);
-  void* p0();
-  void* p1(void* a);
-  char  c2(void* a, void* b);
-  char  c3(void* a, void* b, void* c);
-  char  c5(void* a, void* b, void* c, void* d, void* e);
-  char  c6(void* a, void* b, void* c, void* d, void* e, void* f);
+struct ModelJobExt {
+    void ResizeRefVec(unsigned int);       // 0x0041ee90
+    void AssignRefPtr(void*);              // 0x006df280
+    void SetRefPtr(void*);                 // 0x0041d8b0
+    void PushElem20(void*);                // 0x0041f7d0
+    void GetSlotHandle(void*);             // 0x004728e0
+    void AssignHandle(void*);              // 0x00424f70
+    int  ReleaseJob();                     // 0x00690120
+    int  AddRefJob();                      // 0x0068f950
+    void ReleaseAutoRefRangeExt(void*, void*); // 0x0059c410
+    int  GetNodeType();                    // 0x00fc7e50
+    void AddWeakDep(void*);                // 0x006913c0
+    bool AddContinuation(void*, void*);    // 0x0068f9f0
+    void ResizeMeshRefVec(unsigned int, int); // 0x00755570
+    void AssignElem7c(void*);              // 0x0041f320
+    void* AssignGlyphs(void*);             // 0x007552e0
 };
-#define VTSLOT(p, off) ((*(void***)(p))[((off) / 4)])
-struct TC1 { void FUN_0041f320(void* a); void FUN_007552e0(void* a); };
-typedef void (__thiscall *PFN_v)(void*);
-static inline void Add0(void* o) { if (o) ((PFN_v)(*(void***)o)[0])(o); }
-static inline void Rel0(void* o) { if (o) ((PFN_v)(*(void***)o)[1])(o); }
-static inline void Add4(void* o) { if (o) { void* b = (char*)o + 4; ((PFN_v)(*(void***)b)[0])(b); } }
-static inline void Rel4(void* o) { if (o) { void* b = (char*)o + 4; ((PFN_v)(*(void***)b)[1])(b); } }
-static inline void RefReleaseCore(void* o) {
-  if (!o) return;
-  volatile long* rc = (volatile long*)((char*)o + 4);
-  long old = _InterlockedExchangeAdd(rc, -1);
-  if (old == 1) {
-    _InterlockedExchange(rc, 1);
-    ((void(__thiscall*)(void*, int))(*(void***)o)[0])(o, 1);
-  }
-}
-static inline void ClearRefVec(void** pBegin, void** pEnd) {
-  void* r = (void*)FUN_006df700((int)*pEnd, (int)*pEnd, (int)*pBegin);
-  FUN_0059c410((int)r, (int)*pEnd);
-  *pEnd = *pBegin;
-}
-static inline void FreeBuffer(void* p) {
-  if (p && *(int*)((char*)p - 4) != 0) operator_delete_f47380(p);
-}
-struct CS553 {
-  void* mpV0;         // +0x00
-  void* mpV1;         // +0x04
-  int   mAtom;        // +0x08
-  void* mpBegin;      // +0x0c
-  void* mpEnd;        // +0x10
-  void* mpCap;        // +0x14
-  void* m18;          // +0x18
-  void* m1c;          // +0x1c
-  void* m20;          // +0x20
-  void* mInline[16];  // +0x24 .. +0x63
-  void* m64;          // +0x64
-  void* m68;          // +0x68
 
-  void f55c80(void* job);
+struct PartHolder {
+    virtual void vfunc(int);
+    int mRefCount;
+    char mOpaque08[0x58 - 8];
+    PartHolder(PartHolder const* other); // 0x0040f070
 };
-struct CS553Base0 { void* mpV; CS553Base0() { mpV = (void*)g_13f1ab0; } ~CS553Base0() { mpV = (void*)g_13eb938; } };
+
+struct JobRef {
+    cJob* p;
+    JobRef() : p(0) {}
+    JobRef(cJob* q) : p(q) { if (p) AddJobRef(p); }
+    ~JobRef() { if (p) ReleaseJobRef(p); }
+    JobRef& operator=(const JobRef& o) {
+        cJob* t = o.p;
+        if (t != p) {
+            if (t) AddJobRef(t);
+            cJob* old = p;
+            p = t;
+            if (old) ReleaseJobRef(old);
+        }
+        return *this;
+    }
+    cJob** operator&() { if (p) { cJob* o = p; p = 0; ReleaseJobRef(o); } return &p; }
+    cJob* operator->() const { return p; }
+};
+
+struct ModelBakeTask {
+    virtual void a0();
+    virtual void a1();
+    virtual void Destroy(int);
+    char mOpaque0[0x6c - 4];
+    ModelBakeTask(int, int);
+    bool StartJob(JobRef* out); // 0x007564b0
+};
+
+struct ModelMeshLoader {
+    virtual void a0(); virtual void a1(); virtual void a2();
+    virtual int QueryModel(unsigned int id);
+    virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();
+    virtual void a8(void*, int, int, int, int);
+};
+
+struct ModelMeshLoaderOwner {
+    char mOpaque0[0x104];
+    ModelMeshLoader* mLoader; // +0x104
+    int mArg;                 // +0x108
+    void LoadMesh(void* arg); // 0x00755fe0
+};
+
+struct RefPtrVector {
+    int* mBegin;
+    int* mEnd;
+    void DoInsertN(int pos, unsigned int n, int val); // 0x00429e00
+    void Resize(unsigned int count, int fillValue);   // 0x00755570
+};
+
+struct ModelRegionBuilder {
+    char mOpaque00[0x0c];
+    uint32_t mModelId;            // +0x0c
+    char mOpaque10[0x04];
+    uint32_t mSlotInstanceIds[4]; // +0x14
+    float mSlotWeights[4];        // +0x24
+    int mSlotFlags[4];            // +0x34
+    IRefCount* mSlotModels[4];    // +0x44
+    char mOpaque54[0x84 - 0x54];
+    void** mpSourceHolder;        // +0x84
+    char mOpaque88[0x10];
+    int mField98;                 // +0x98
+    char mVec9c[0x14];            // +0x9c
+    char mFieldB0;                // +0xb0
+    char mReservedB1[3];
+    void* mSlotHolders[4];        // +0xb4
+    char mFieldC4;                // +0xc4
+    char mFieldC5;                // +0xc5
+    char mReservedC6[2];
+    char mVecC8[0x14];            // +0xc8
+    char mGlyphDC[0x14];          // +0xdc
+    char mOpaqueF0[0x100 - 0xf0];
+    IRefCount* mpKDTree;          // +0x100
+    void* mField108;              // +0x108
+
+    bool BuildKDTree(cJob* job);  // 0x00756c70
+    bool BuildGameModel(cJob* job); // 0x00756d80
+};
+
+struct ModelSlotRecord {
+    int m10, m14;
+    uint16_t m18, m1a;
+    IRefCount* mpRef;
+};
+
+struct MeshSlotHeader {
+    int a, b, c, d, e;
+    void* base;
+    uint16_t g, stride;
+    IRefCount* p;
+};
+
+struct IntVecObj {
+    IntVecObj(int a, int const* b); // 0x00723720
+};
+
+struct CS553Base0 {
+    void* mpV;
+    CS553Base0() { mpV = (void*)vtbl_Graphics_BakeSprites; }
+    ~CS553Base0() { mpV = (void*)vtbl_Editor_cEditorResource; }
+};
+
 struct CS553Base1 {
-  void* mpV;
-  int mAtom;
-  CS553Base1() { mpV = (void*)g_13ef094; volatile long* p = (volatile long*)&mAtom; _InterlockedExchange(p, 0); }
-  ~CS553Base1() { mpV = (void*)g_13ef094; }
+    void* mpV;
+    int mAtom;
+    CS553Base1() {
+        mpV = (void*)vtbl_Simulator_cCreatureAbility;
+        volatile long* p = (volatile long*)&mAtom;
+        _InterlockedExchange(p, 0);
+    }
+    ~CS553Base1() { mpV = (void*)vtbl_Simulator_cCreatureAbility; }
 };
+
 struct CS553Vec {
-  void* mpBegin;
-  void* mpEnd;
-  void* mpCap;
-  void* m18;
-  void* m1c;
-  void* m20;
-  void* mInline[16];
-  CS553Vec(void* owner) {
-    ((CS553Base0*)owner)->mpV = (void*)g_140d9d8;
-    ((CS553Base1*)((char*)owner + 4))->mpV = (void*)g_140d9d4;
-    void** b = mInline; mpBegin = b; mpEnd = b; m20 = 0; mpCap = b + 16;
-  }
-  ~CS553Vec() { DestroyRange(mpBegin, mpEnd); FreeBuffer(mpBegin); }
-  void DestroyRange(void* b, void* e) throw();   // 0x0070f520
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCap;
+    void* m18;
+    void* m1c;
+    void* m20;
+    void* mInline[16];
+    CS553Vec(void* owner) {
+        ((CS553Base0*)owner)->mpV = (void*)vtbl_CS553Obj_0;
+        ((CS553Base1*)((char*)owner + 4))->mpV = (void*)vtbl_CS553Obj_1;
+        void** b = mInline;
+        mpBegin = b;
+        mpEnd = b;
+        m20 = 0;
+        mpCap = b + 16;
+    }
+    ~CS553Vec() { DestroyRange(mpBegin, mpEnd); FreeBuffer(mpBegin); }
+    void DestroyRange(void* b, void* e) throw(); // 0x0070f520
 };
+
 struct CS553RefBase { virtual void Slot0(); };
 struct CS553RefIface { virtual void AddRef(); virtual void Release(); };
 struct CS553RefHolder : CS553RefBase, CS553RefIface {};
-struct CS553Ref4 {
-  CS553RefHolder* mp;
-  CS553Ref4(CS553RefHolder* o) : mp(o) { if (o) o->AddRef(); }
-  ~CS553Ref4() { if (mp) mp->Release(); }
-};
-struct CS553Ref0 {
-  void* mp;
-  CS553Ref0(void* o) : mp(o) { Add0(o); }
-  ~CS553Ref0() { Rel0(mp); }
-};
-struct CS553Obj : CS553Base0, CS553Base1 {
-  CS553Vec mVec;     // +0x0c
-  CS553Ref4 m64;     // +0x64
-  CS553Ref0 m68;     // +0x68
-  CS553Obj(void* a1, void* a2);
-  ~CS553Obj();
-};
-class IFoo_755d40 {
- public:
-  virtual void a0();
-  virtual void a1();
-  virtual void a2();
-  virtual int a3(unsigned int id);
-  virtual void a4();
-  virtual void a5();
-  virtual void a6();
-  virtual void a7();
-  virtual void a8(void*, int, int, int, int);
-};
-struct cJob_755520 {
-  char pad_0[0x18];
-  int mThreadAffinity;  // +0x18
-  bool Continuation(void* fn, void* arg);
-};
-struct X_755520 {
-  bool FUN_00754770(cJob_755520* job);
-  bool FUN_00755520(cJob_755520* job);
-};
-struct V_755570 {
-  int* mBegin;
-  int* mEnd;
-  void FUN_00755570(unsigned int param_2, int param_3);
-};
-class S_755fe0 {
- public:
-  char pad_0[0x104];
-  IFoo_755d40* m104;  // +0x104
-  int m108;           // +0x108
-  void FUN_00755fe0(void* arg);
-};
-struct CMdl {
-  uint32_t pad00[6];    // +0x00 .. +0x17
-  void* m18;            // +0x18
-  void* m1c;            // +0x1c
-  uint32_t pad20[0x11]; // +0x20 .. +0x63
-  void* m64;            // +0x64
-  void* m68;            // +0x68
-  uint32_t pad6c[0x1d]; // +0x6c .. +0xdf
-  void* mE0;            // +0xe0
-  uint32_t pade4[4];    // +0xe4 .. +0xf3
-  void* mF4;            // +0xf4
-  void* mF8;            // +0xf8
-  uint32_t padfc[3];    // +0xfc .. +0x107
-  void* m108;           // +0x108
-  uint32_t pad10c[0xc]; // +0x10c .. +0x13b
-  int   m13c;           // +0x13c
-};
-// ---- items of slice s007553c0 end
 
-// ---- items of slice s004298f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma intrinsic(_InterlockedIncrement)
-struct Alloc_s0042_98f0 { int unused; };
-void* __cdecl AllocatorAllocate(Alloc_s0042_98f0* a, unsigned size, unsigned align, unsigned off);
-struct tag { tag() {} };
+struct CS553Ref4 {
+    CS553RefHolder* mp;
+    CS553Ref4(CS553RefHolder* o) : mp(o) { if (o) o->AddRef(); }
+    ~CS553Ref4() { if (mp) mp->Release(); }
+};
+
+struct CS553Ref0 {
+    void* mp;
+    CS553Ref0(void* o) : mp(o) { AddRef0(o); }
+    ~CS553Ref0() { Release0(mp); }
+};
+
+struct CS553Obj : CS553Base0, CS553Base1 {
+    CS553Vec mVec;     // +0x0c
+    CS553Ref4 m64;     // +0x64
+    CS553Ref0 m68;     // +0x68
+    CS553Obj(void* a1, void* a2);
+    ~CS553Obj();
+};
+
+struct CS553 {
+    void* mpV0;         // +0x00
+    void* mpV1;         // +0x04
+    int   mAtom;        // +0x08
+    void* mpBegin;      // +0x0c
+    void* mpEnd;        // +0x10
+    void* mpCap;        // +0x14
+    void* m18;          // +0x18
+    void* m1c;          // +0x1c
+    void* m20;          // +0x20
+    void* mInline[16];  // +0x24 .. +0x63
+    void* m64;          // +0x64
+    void* m68;          // +0x68
+    void f55c80(void* job);
+};
+
+struct ThreadedRef {
+    void* vtable;
+    volatile long mnRefCount;
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release();
+};
+
+struct RefPtrEntry {
+    ThreadedRef* p;
+    RefPtrEntry(const RefPtrEntry& o) : p(o.p) { if (p) p->AddRef(); }
+    ~RefPtrEntry() { if (p) p->Release(); }
+    RefPtrEntry& operator=(ThreadedRef* x); // 0x0041d8b0
+};
+
+struct TagType { TagType() {} };
+
 struct Rec56 {
     uint32_t d[14];
     Rec56() {}
-    Rec56(const Rec56& o) throw();            // 0x40ce80
-    Rec56& operator=(const Rec56& o) throw(); // 0x537dc0
+    Rec56(const Rec56& o) throw();            // 0x0040ce80
+    Rec56& operator=(const Rec56& o) throw(); // 0x00537dc0
 };
+
 struct GIt {
     Rec56* mIterator;
     GIt(Rec56* const& x) : mIterator(x) {}
     Rec56& operator*() const { return *mIterator; }
     GIt& operator++() { ++mIterator; return *this; }
 };
+
 inline bool operator!=(GIt a, GIt b) { return a.mIterator != b.mIterator; }
-void __cdecl FillN56(GIt first, unsigned n, const Rec56* value, tag);          // 0x42e680
-Rec56* __cdecl UninitCopyA56(Rec56* first, Rec56* last, Rec56* dest);               // 0x42e510
-inline void uninitialized_fill_n56(Rec56* first, uint32_t n, const Rec56& value)
-{
-    FillN56(GIt(first), n, &value, tag());
+void __cdecl FillN56(GIt first, unsigned n, const Rec56* value, TagType);    // 0x0042e680
+Rec56* __cdecl UninitCopyA56(Rec56* first, Rec56* last, Rec56* dest);        // 0x0042e510
+Rec56* __cdecl UninitCopy56(Rec56* first, Rec56* last, Rec56* dest);         // 0x00429ce0
+GIt __cdecl UninitCopyIt56(GIt first, GIt last, GIt dest, TagType);          // 0x00429d80
+
+inline void uninitialized_fill_n56(Rec56* first, uint32_t n, const Rec56& value) {
+    FillN56(GIt(first), n, &value, TagType());
 }
-GIt __cdecl UninitCopyIt56(GIt first, GIt last, GIt dest, tag);  // 0x00429d80 (defined below; used by a stub's inline body)
-inline void uninitialized_copy_it56(Rec56* first, Rec56* last, Rec56* result)
-{
-    const GIt i(UninitCopyIt56(GIt(first), GIt(last), GIt(result), tag()));
+inline void uninitialized_copy_it56(Rec56* first, Rec56* last, Rec56* result) {
+    UninitCopyIt56(GIt(first), GIt(last), GIt(result), TagType());
 }
-inline Rec56* copy_backward_impl56(Rec56* first, Rec56* last, Rec56* resultEnd)
-{
+inline Rec56* copy_backward56(Rec56* first, Rec56* last, Rec56* resultEnd) {
     while (last != first) {
         --last;
         --resultEnd;
@@ -848,422 +893,72 @@ inline Rec56* copy_backward_impl56(Rec56* first, Rec56* last, Rec56* resultEnd)
     }
     return resultEnd;
 }
-inline Rec56* copy_backward56(Rec56* first, Rec56* last, Rec56* resultEnd)
-{
-    const bool bOutputIsPointer = false;
-    const bool bInputIsPointer = false;
-    const bool bHasTrivialCopy = false;
-    return copy_backward_impl56(first, last, resultEnd);
+inline void fill56(Rec56* first, Rec56* last, const Rec56& value) {
+    for (; first != last; ++first) *first = value;
 }
-inline void fill56(Rec56* first, Rec56* last, const Rec56& value)
-{
-    for (; first != last; ++first)
-        *first = value;
-}
+
 struct Vec56 {
-    Rec56* mpBegin; Rec56* mpEnd; Rec56* mpCapacity; Alloc_s0042_98f0 mAllocator;
+    Rec56* mpBegin; Rec56* mpEnd; Rec56* mpCapacity; EastlAllocatorStub mAllocator;
     inline Rec56* DoAllocate(uint32_t n) {
         return n ? (Rec56*)AllocatorAllocate(&mAllocator, n * sizeof(Rec56), 4, 0) : 0;
     }
-    inline void deallocate(void* p, uint32_t n) {
-        if (((uint32_t*)p)[-1]) { void* q = p; EASTL_allocator_deallocate(q); }
+    inline void deallocate(void* p, uint32_t) {
+        if (((uint32_t*)p)[-1]) EASTL_allocator_deallocate(p);
     }
     inline void DoFree(Rec56* p, uint32_t n) { if (p) deallocate(p, n * sizeof(Rec56)); }
     void DoInsertValues(Rec56* position, uint32_t n, const Rec56& value);
 };
-struct ThreadedObject_s0042_98f0 {
-    void* vtable; volatile long mnRefCount;
-    void AddRef() { _InterlockedIncrement(&mnRefCount); }
-    void Release();
-};
-struct Ref_s0042_98f0 {
-    ThreadedObject_s0042_98f0* p;
-    Ref_s0042_98f0(const Ref_s0042_98f0& o) : p(o.p) { if (p) p->AddRef(); }
-    ~Ref_s0042_98f0() { if (p) p->Release(); }
-    Ref_s0042_98f0& operator=(ThreadedObject_s0042_98f0* x);       // 0x41d8b0
-};
+
 struct GRef {
-    Ref_s0042_98f0* mIterator;
-    GRef(Ref_s0042_98f0* const& x) : mIterator(x) {}
+    RefPtrEntry* mIterator;
+    GRef(RefPtrEntry* const& x) : mIterator(x) {}
 };
-GRef __cdecl UninitMoveRef(GRef first, GRef last, GRef dest, tag);       // 0x47c800
-void __cdecl FillNRef(GRef first, unsigned n, Ref_s0042_98f0* value, tag);          // 0x42e7e0
-Ref_s0042_98f0* __cdecl UninitCopyRefs(Ref_s0042_98f0* first, Ref_s0042_98f0* last, Ref_s0042_98f0* dest);           // 0x423f50
-void __cdecl FillRef(Ref_s0042_98f0* first, Ref_s0042_98f0* last, Ref_s0042_98f0* value);                  // 0x42d430
-inline void uninitialized_copy_it(Ref_s0042_98f0* first, Ref_s0042_98f0* last, Ref_s0042_98f0* result)
-{
-    UninitMoveRef(GRef(first), GRef(last), GRef(result), tag());
-}
-inline void uninitialized_fill_n_ref(Ref_s0042_98f0* first, uint32_t n, Ref_s0042_98f0* value)
-{
-    FillNRef(GRef(first), n, value, tag());
-}
-inline Ref_s0042_98f0* copy_backward_impl(Ref_s0042_98f0* first, Ref_s0042_98f0* last, Ref_s0042_98f0* resultEnd)
-{
-    while (last != first) {
-        --last;
-        --resultEnd;
-        *resultEnd = last->p;
-    }
-    return resultEnd;
-}
-inline Ref_s0042_98f0* copy_backward_r(Ref_s0042_98f0* first, Ref_s0042_98f0* last, Ref_s0042_98f0* resultEnd)
-{
-    const bool bOutputIsPointer = false;
-    const bool bInputIsPointer = false;
-    const bool bHasTrivialCopy = false;
-    return copy_backward_impl(first, last, resultEnd);
-}
-inline Ref_s0042_98f0* copy_memcpy(Ref_s0042_98f0* first, Ref_s0042_98f0* last, Ref_s0042_98f0* result)
-{
-    return (Ref_s0042_98f0*)memcpy(result, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
-}
-inline Ref_s0042_98f0* uninitialized_copy_ptr(Ref_s0042_98f0* first, Ref_s0042_98f0* last, Ref_s0042_98f0* result)
-{
-    const bool bA = true;
-    Ref_s0042_98f0* p = copy_memcpy(first, last, result);
-    const bool bB = true;
-    return p;
-}
+
+GRef __cdecl UninitMoveRef(GRef first, GRef last, GRef dest, TagType);                // 0x0047c800
+void __cdecl FillNRef(GRef first, unsigned n, RefPtrEntry* value, TagType);           // 0x0042e7e0
+RefPtrEntry* __cdecl UninitCopyRefs(RefPtrEntry* first, RefPtrEntry* last, RefPtrEntry* dest); // 0x00423f50
+void __cdecl FillRef(RefPtrEntry* first, RefPtrEntry* last, RefPtrEntry* value);      // 0x0042d430
+
 struct RefVector {
-    Ref_s0042_98f0* mpBegin; Ref_s0042_98f0* mpEnd; Ref_s0042_98f0* mpCapacity; Alloc_s0042_98f0 mAllocator;
-    inline Ref_s0042_98f0* DoAllocate(uint32_t n) {
-        return n ? (Ref_s0042_98f0*)AllocatorAllocate(&mAllocator, n * sizeof(Ref_s0042_98f0), 4, 0) : 0;
+    RefPtrEntry* mpBegin; RefPtrEntry* mpEnd; RefPtrEntry* mpCapacity; EastlAllocatorStub mAllocator;
+    inline RefPtrEntry* DoAllocate(uint32_t n) {
+        return n ? (RefPtrEntry*)AllocatorAllocate(&mAllocator, n * sizeof(RefPtrEntry), 4, 0) : 0;
     }
-    inline void deallocate(void* p, uint32_t n) {
-        if (((uint32_t*)p)[-1]) { void* q = p; EASTL_allocator_deallocate(q); }
+    inline void deallocate(void* p, uint32_t) {
+        if (((uint32_t*)p)[-1]) EASTL_allocator_deallocate(p);
     }
-    inline void DoFree(Ref_s0042_98f0* p, uint32_t n) { if (p) deallocate(p, n * sizeof(Ref_s0042_98f0)); }
-    void DoInsertN(Ref_s0042_98f0* position, uint32_t n, Ref_s0042_98f0* value);
+    inline void DoFree(RefPtrEntry* p, uint32_t n) { if (p) deallocate(p, n * sizeof(RefPtrEntry)); }
+    void DoInsertN(RefPtrEntry* position, uint32_t n, RefPtrEntry* value);
 };
-// ---- items of slice s004298f0 end
 
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-Rec56* __cdecl UninitCopy56(Rec56* first, Rec56* last, Rec56* dest);  // 0x00429ce0 (stays in the slice: not this object's)
-
-// ---- items of slice s0042dee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const char kEastlAllocatorFile[] =
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-void* __cdecl EASTL_allocator_allocate(size_t n, const char* name, int flags, int a, const char* file, int line);        // 0x00F473A0
-void* __cdecl EASTL_allocator_allocate_aligned(size_t n, size_t align, size_t off, const char* name, int flags, int a, const char* file, int line); // 0x00F473D0
 struct Elem12 { uint32_t a, b, c; };
 struct Elem12List {
-    uint32_t pad[6];
+    uint32_t mReserved[6];
     uint32_t allocator;               // +0x18
     struct Node { uint32_t links[4]; Elem12 value; };   // 0x1C bytes
     Node* AllocateNode(const Elem12& v);
 };
-// ---- items of slice s0042dee0 end
 
-// ---- items of slice s00756280 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma intrinsic(_InterlockedExchangeAdd)
-void* operator new(unsigned int, const char*, int, unsigned int, unsigned int, int);   // 0x00f473a0
-int   FUN_0071ddc0(void* self, int a, int b, int c, int d);
-int   FUN_0071dd80(void* self, int a);
-void  FUN_00720190(int n, int sz, void* out);
-void* FUN_0072c0a0(void* a, void* b, int c, void* d);
-char  FUN_006ac040(int a, void* b);            // SP::SetCachingType
-char  FUN_006acfe0(unsigned int* s, char* obj);
-void* FUN_006df700(void* a, void* b, void* c);
-void  FUN_00753dc0(void* holder, int flags);
-void  FUN_00753fe0(void** dst, void* src);
-struct Ext {
-  void   FUN_0041ee90(unsigned int);           // RefVector::resize
-  void   FUN_006df280(void*);                  // RefPtr::AssignRefPtr
-  void   FUN_0041d8b0(void*);
-  void** FUN_00742f60(void const*);            // Map8::GetOrAdd
-  void*  FUN_011edcf0(int);                    // D3D9GetShaderData
-  void   FUN_00755570(unsigned int, int);      // V_755570::FUN_00755570
-  void   FUN_0041f320(void*);                  // Vec_Elem7c_operator_assign
-  void*  FUN_007552e0(void*);                  // GlyphVec::Assign
-  void   FUN_0041f7d0(void*);                  // Vec_Elem20_push_back
-  void*  FUN_004728e0(void*);
-  void   FUN_00424f70(void*);                  // Handle_Assign
-  int    FUN_00690120();                       // cJob::Release
-  int    FUN_0068f950();                       // cJob::AddRef
-  int    FUN_006909b0();                       // cJob::GetStatus
-  int    FUN_00768530();                       // CB24::AddRef (refcount at +8)
-  int    FUN_0067da30();                       // CB24::Release
-  int    FUN_00432be0();                       // Obj140::AddRef (refcount at +4)
-  int    FUN_00763250();                       // Obj140::Release
-  void   FUN_0068f9b0(void*);                  // cJob::sub_68f9b0
-  void   FUN_006913c0(void*);                  // cJob::AddWeakDependency
-  bool   FUN_0068f9f0(void*, void*);           // cJob::Continuation
-  void   FUN_0059c410(void*, void*);           // ReleaseAutoRefRange (ecx = &range)
-  int    FUN_00fc7e50();                       // EA::XHTML::DOM::Node::Type
+struct RCObj {
+    void* vptr;
+    long refcount;
 };
-struct IObject_s0075_6280 {
-  virtual int AddRef();
-  virtual int Release();
-};
-struct PartHolder {
-  virtual void vfunc(int);
-  int mRefCount;                        // +0x04
-  char pad_08[0x58 - 8];
-  PartHolder(PartHolder const* other);  // 0x0040f070
-};
-struct cJobRef;
-struct cJob_s0075_6280 {
-  void (*mpCallback)(void*);    // +0x00
-  void* mpCallbackData;         // +0x04
-  char pad_08[0x10];
-  int mFlags;                   // +0x18
-  int mSlot;                    // +0x1c
-};
-struct cJobRef {
-  cJob_s0075_6280* p;
-  cJobRef() : p(0) {}
-  cJobRef(cJobRef const& o) {
-    p = o.p;
-    if (p) ((Ext*)p)->FUN_0068f950();
-  }
-  ~cJobRef() { if (p) ((Ext*)p)->FUN_00690120(); }
-  cJobRef& operator=(const cJobRef& o) {
-    cJob_s0075_6280* t = o.p;
-    if (t != p) {
-      if (t) ((Ext*)t)->FUN_0068f950();
-      cJob_s0075_6280* old = p;
-      p = t;
-      if (old) ((Ext*)old)->FUN_00690120();
-    }
-    return *this;
-  }
-};
-class X_7565a0 {
- public:
-  virtual void a0();
-  virtual void a1();
-  virtual void a2(int);
-  char pad_0[0x6c - 4];
-  X_7565a0(int, int);
-  bool FUN_007564b0(cJobRef* out);
-};
-struct CModelRegion {
-  char pad_00[0x0c];
-  int  mField0c;          // +0x0c
-  char pad_10[0x04];
-  int  mSlotInt;          // +0x14  (array, stride 4)
-  char pad_18[0x0c];
-  float mSlotFloat;       // +0x24  (array, stride 4)
-  char pad_28[0x0c];
-  int  mSlotFlags;        // +0x34  (array, stride 4)
-  char pad_38[0x0c];
-  void* mSlotJob;         // +0x44  (array of IObject*, stride 4)
-  char pad_48[0x0c];
-  char mMeshCtx;          // +0x54
-  char pad_55[0x2f];      // -> +0x84
-  void** mpPtr84;         // +0x84
-  char pad_88[0x10];      // -> +0x98
-  int  mField98;          // +0x98
-  char pad_9c[0x14];      // -> +0xb0
-  char mFieldB0;          // +0xb0
-  char pad_b1[0x03];
-  void* mSlotHolder;      // +0xb4  (array of PartHolder*, stride 4)
-  char pad_b8[0x0c];      // -> +0xc4
-  char mFieldC4;          // +0xc4
-  char mFieldC5;          // +0xc5
-  char pad_c6[0x02];
-  char mVecC8;            // +0xc8
-  char pad_c9[0x13];      // -> +0xdc
-  char mGlyphDC;          // +0xdc
-  char pad_dd[0x03];      // -> +0xe0
-  char mGlyphE0;          // +0xe0
-  char pad_e1[0x13];      // -> +0xf4
-  char mVecF4;            // +0xf4
-  char pad_f5[0x0b];      // -> +0x100
-  void* mp100;            // +0x100
-  void* mField108;        // +0x108
 
-  bool FUN_00756a20(cJob_s0075_6280* job);
-  bool FUN_00756b50(cJob_s0075_6280* job);
-  bool FUN_00756c70(cJob_s0075_6280* job);
-  bool FUN_00756d80(cJob_s0075_6280* job);
-};
-struct Obj140 {
-  void* mpVtbl;               // +0x00  (0x0140c464)
-  int   mRefCount;            // +0x04
-  char pad_08[0x18 - 8];
-  void* mVecBegin18;          // +0x18
-  void* mVecEnd1c;            // +0x1c
-  char pad_20[0xf4 - 0x20];
-  char mVecF4;                // +0xf4
-  char pad_f5[0x13];          // -> +0x108
-  char mVec108;               // +0x108
-  char pad_109[0x37];         // -> +0x140
-  Obj140* FUN_007004d0();     // 0x007004d0
-};
-struct VObj {
-  virtual void AddRef();
-  virtual void Release();
-};
-struct Obj140Ref {
-  Obj140* p;
-  Obj140Ref(Obj140* o) : p(o) { if (p) ((VObj*)p)->AddRef(); }
-  ~Obj140Ref() { if (p) ((VObj*)p)->Release(); }
-};
-struct Tmp56280 {
-  int   a;      // +0x00
-  int   b;      // +0x04
-  int   c;      // +0x08
-  int   d;      // +0x0c
-  int   e;      // +0x10
-  void* base;   // +0x14
-  uint16_t g;   // +0x18
-  uint16_t stride;  // +0x1a
-  void* p;      // +0x1c
-};
-struct Slot7562 {
-  int   m10;       // +0x00
-  int   m14;       // +0x04
-  uint16_t m18;    // +0x08
-  uint16_t m1a;    // +0x0a
-  IObject_s0075_6280* mpRef;  // +0x0c
-};
-struct F3 {
-  int a;   // +0
-  int b;   // +4
-  int c;   // +8
-  F3& operator=(F3 const& o) { a = o.a; b = o.b; c = o.c; return *this; }
-};
-struct IntVecObj {
-  IntVecObj(int a, int const* b);       // 0x00723720
-};
-// ---- items of slice s00756280 end
-
-// ---- items of slice s007571a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl eh_vec_ctor_006c0fa0(void* p, unsigned sz, unsigned n, void* ctor);
-extern "C" void  __cdecl eh_vec_dtor(void* p, unsigned sz, unsigned n, void* dtor);
-extern char FUN_00757390, FUN_00754fe0, FUN_007564a0, FUN_00757170, FUN_00757180, FUN_00757190, FUN_00754c00, FUN_00756b40;
-struct RCObj;
-struct RCObj { void* vptr; long refcount; };
 static inline void RCAddRef(RCObj* p) {
     if (p) _InterlockedIncrement(&p->refcount);
 }
-struct Arena {
-    int  GetNumExportedObjects();
-    void GetExportedObjectByIndex(int i, void* out);
-};
-struct ArenaHolder { char pad[0x18]; Arena* pArena; };
-typedef unsigned int u32;
-void* operator new(unsigned size, const char* name, int flags, unsigned dbg, const char* file, int line);   // 0x00f473a0
-struct MeshJob;
-struct cJob_s0075_71a0 {
-    void* mpCallback;       // +0x00
-    void* mpCallbackData;   // +0x04
-    char  pad08[0x10];
-    u32   mThreadAffinity;  // +0x18
-    int   mSlot;            // +0x1c
-    u32   pad20[2];
-    void AddRef();                  // 0x0068f950
-    void Release();                 // 0x00690120
-    void SetExtra(void* obj);       // 0x0068f9b0 (ret 4)
-    void After(cJob_s0075_71a0* prev);         // 0x00691380 (ret 4)
-    void Submit();                  // 0x006909b0
-};
-struct JobRef {
-    cJob_s0075_71a0* p;
-    JobRef() : p(0) {}
-    JobRef(cJob_s0075_71a0* q) : p(q) { if (p) p->AddRef(); }
-    ~JobRef() { if (p) p->Release(); }
-    JobRef& operator=(const JobRef& o)
-    {
-        if (o.p != p) {
-            cJob_s0075_71a0* old = p;
-            if (o.p) o.p->AddRef();
-            p = o.p;
-            if (old) old->Release();
-        }
-        return *this;
+
+static inline void RCRelease2(RCObj* p) {
+    if (p && _InterlockedDecrement(&p->refcount) == 0) {
+        _InterlockedExchange(&p->refcount, 1);
+        ((void (__thiscall*)(RCObj*, int))(*(void***)p)[0])(p, 1);
     }
-    cJob_s0075_71a0** operator&() { if (p) { cJob_s0075_71a0* o = p; p = 0; o->Release(); } return &p; }
-    cJob_s0075_71a0* operator->() const { return p; }
-};
-struct Property {
-    void* data;             // +0x00 (inline value or pointer)
-    u32   pad04[3];
-    u32   flags;            // +0x10
-    short type;             // +0x12 is the high half of flags
-};
-struct PropList {
-    virtual void AddRef();
-    virtual void Release();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-    virtual bool GetProperty(u32 id, Property** out);   // 0x24
-    void SetParent(PropList* parent);                    // 0x006a1710 (ret 4)
-};
-struct cPropertyList_s0075_71a0 : PropList {
-    u32 pad04[13];                                       // sizeof == 0x38
-    cPropertyList_s0075_71a0();                                     // 0x006a1c40
-};
-struct PropMgr {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-    virtual bool GetPropList(u32 a, u32 b, PropList** out);       // 0x2c
-    virtual void v30();
-    virtual void RegisterPropList(PropList* l, u32 a, u32 b);     // 0x34
-};
-PropMgr* GetPropMgr();      // 0x0067de30
-extern PropList* g_AppProperties;   // 0x015fd918
-struct JobMgr {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-    virtual bool CreateJob(cJob_s0075_71a0** out);     // 0x10
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-    virtual void Begin();                   // 0x20
-    virtual void End();                     // 0x24
-};
-JobMgr* GetJobMgr();        // 0x0068f4d0
-template <class T> struct ARC {
-    T* p;
-    ARC(T* q) : p(q) { if (p) p->AddRef(); }
-    ~ARC() { if (p) p->Release(); }
-    T** operator&() { if (p) { T* o = p; p = 0; o->Release(); } return &p; }
-    T* operator->() const { return p; }
-    ARC& operator=(T* q)
-    {
-        T* old = p;
-        if (q != old) {
-            if (q) q->AddRef();
-            p = q;
-            if (old) old->Release();
-        }
-        return *this;
-    }
-};
-struct VecA {
-    void Assign(const VecA* src);   // 0x0041ebe0 (ret 4)
-};
-struct VecB {
-    void Assign(const void* src);   // 0x0041f320 (ret 4)
-};
-struct VecC {
-    void Assign(const void* src);   // 0x007552e0 (ret 4)
-};
-void CopyProps6(PropList* list, void* dst, int n);    // 0x00753e00 (cdecl)
-struct Sub4 { void* vptr; };   // second base at +4 of the arg10 object
+}
+
+struct Sub4 { void* vptr; };
 struct SubRef {
     Sub4* p;
-    SubRef& operator=(Sub4* q)
-    {
+    SubRef& operator=(Sub4* q) {
         Sub4* old = p;
         if (q != old) {
             if (q) ((void(__thiscall*)(void*))(*(void***)((char*)q + 4))[0])((char*)q + 4);
@@ -1273,49 +968,57 @@ struct SubRef {
         return *this;
     }
 };
-static inline void RCRelease2(RCObj* p) {
-    if (p && _InterlockedDecrement(&p->refcount) == 0) {
-        _InterlockedExchange(&p->refcount, 1);
-        ((void (__thiscall*)(RCObj*, int))(*(void***)p)[0])(p, 1);
+
+template <class T> struct AutoRefCountLocal {
+    T* p;
+    AutoRefCountLocal(T* q) : p(q) { if (p) p->AddRef(); }
+    ~AutoRefCountLocal() { if (p) p->Release(); }
+    T** operator&() { if (p) { T* o = p; p = 0; o->Release(); } return &p; }
+    T* operator->() const { return p; }
+    AutoRefCountLocal& operator=(T* q) {
+        T* old = p;
+        if (q != old) {
+            if (q) q->AddRef();
+            p = q;
+            if (old) old->Release();
+        }
+        return *this;
     }
-}
-struct MeshJob {
+};
+
+struct MeshJobData {
     virtual void AddRef();
     virtual void Release();
     void* vptr2;            // +0x04
-    char  pad08[4];
-    u32   mId3;             // +0x0c
-    u32   mId4;             // +0x10
-    u32   mIds[4];          // +0x14
+    char  mReserved08[4];
+    uint32_t mId3;          // +0x0c
+    uint32_t mId4;          // +0x10
+    uint32_t mIds[4];       // +0x14
     float mSlotWeight[4];   // +0x24
     int   mSlotInt[4];      // +0x34
-    char  pad44[0x10];
-    u32   mProps[6];        // +0x54
-    char  pad6c[0x84 - 0x6c];
-    VecA  mVec84;           // +0x84
-    char  pad85[0x14 - 1];
+    char  mReserved44[0x10];
+    uint32_t mProps[6];     // +0x54
+    char  mReserved6c[0x84 - 0x6c];
+    char  mVec84[0x14];     // +0x84
     RCObj* mp98;            // +0x98
-    VecA  mVec9c;           // +0x9c
-    char  pad9d[0x14 - 1];
+    char  mVec9c[0x14];     // +0x9c
     bool  mbB0;             // +0xb0
-    char  padB1[0xc4 - 0xb1];
+    char  mReservedB1[0xc4 - 0xb1];
     bool  mbC4;             // +0xc4
     bool  mbC5;             // +0xc5
-    char  padC6[2];
-    VecB  mVecC8;           // +0xc8
-    char  padC9[0x14 - 1];
-    VecC  mVecDc;           // +0xdc
-    char  padDd[0x14 - 1];
+    char  mReservedC6[2];
+    char  mVecC8[0x14];     // +0xc8
+    char  mVecDc[0x14];     // +0xdc
     bool  mbF0;             // +0xf0
-    char  padF1[3];
-    u32   mKey[3];          // +0xf4
-    char  padOth[0x104 - 0x100];
-    PropList* mpList;       // +0x104
+    char  mReservedF1[3];
+    uint32_t mKey[3];       // +0xf4
+    char  mReserved100[4];
+    cPropertyList* mpList;  // +0x104
     SubRef mSub108;         // +0x108
-    MeshJob();              // 0x00755070 (thiscall, returns this)
+    MeshJobData();          // 0x00755070
 };
-struct Key12 { u32 a, b, c; };
-// ---- items of slice s007571a0 end
+
+// ---- Functions ----
 
 // @ 0x004103c0
 bool BakeRequest::Bake()
@@ -1331,12 +1034,12 @@ bool BakeRequest::Bake()
 
     unsigned n = (unsigned)(mMainList.mpEnd - mMainList.mpBegin);
     for (unsigned i = 0; i < n; ++i)
-        BakeOne(mMainList.mpBegin[i], 0x9cff27c);
+        BakeModelSlot(mMainList.mpBegin[i], 0x9cff27c);
 
     if (hasEditor) {
         unsigned m = (unsigned)(mEditorList.mpEnd - mEditorList.mpBegin);
         for (unsigned i = 0; i < m; ++i)
-            BakeOne(mEditorList.mpBegin[i], 0x9cff27c);
+            BakeModelSlot(mEditorList.mpBegin[i], 0x9cff27c);
     }
 
     ThreadedObject* threaded = 0;
@@ -1352,22 +1055,22 @@ bool BakeRequest::Bake()
     }
     InitThreadedObject(threaded, keyLow, keyHigh);
 
-    Queue* queue = GetQueue();
+    BakeQueue* queue = GetBakeQueue();
     void* mem2 = AllocateGraphics(0x18, "Graphics", 0, 0, 0, 0);
     BakeJob* job = mem2 ? new (mem2) BakeJob(keyLow, keyHigh) : 0;
     if (job)
-        ((Interface*)job)->v0();
-    queue->q8();
-    queue->q4((uint32_t)GetRefSlot(&result));
+        ((IRefCount*)job)->AddRef();
+    queue->BeginBatch();
+    queue->PushRefSlot((uint32_t)GetRefSlot(&result));
     QueueSubmit(result, job);
     QueueSubmit2(result, job);
     *(uint32_t*)((char*)result + 0x18) = 1;
-    queue->q9();
+    queue->EndBatch();
 
     if (mbPublishMain) {
         void* tmp = 0;
         uint32_t flags = (keyHigh & 0xffff00ff) | (0x7e << 8);
-        Publish(RunBake /* placeholder: see nonmatching.txt */ ? GetRefSlot(&tmp) : 0);
+        PublishBakeResult(RunModelBake ? GetRefSlot(&tmp) : 0);
         if (tmp) {
             FlushRef(result);
             AssignRef(&result, tmp);
@@ -1379,14 +1082,14 @@ bool BakeRequest::Bake()
 
     if (hasEditor) {
         void* tmp = 0;
-        PropertyList* props = 0;
+        cPropertyList* props = 0;
         uint32_t flags = (keyHigh & 0xffff00ff) | (0x71 << 8);
-        EditorMgr* ed = GetEditorMgr();
+        EditorManager* ed = GetEditorMgr();
         ed->RegisterProperties(0x4529f96f, flags, GetRefSlot(&tmp));
         void* pm = AllocateGraphics(0x38, "Editor", 0, 0, 0, 0);
-        PropertyList* newProps = pm ? (PropertyList*)PropertyListNew() : 0;
+        cPropertyList* newProps = pm ? (cPropertyList*)PropertyListNew() : 0;
         if (newProps != props) {
-            PropertyList* old = props;
+            cPropertyList* old = props;
             if (newProps)
                 newProps->AddRef();
             props = newProps;
@@ -1395,69 +1098,54 @@ bool BakeRequest::Bake()
         }
         ed = GetEditorMgr();
         ed->SetPropertyList(props, keyLow, flags);
-        queue->q8();
-        queue->q4((uint32_t)GetRefSlot(&result));
+        queue->BeginBatch();
+        queue->PushRefSlot((uint32_t)GetRefSlot(&result));
         QueueSubmit(result, job);
         QueueSubmit2(result, job);
-        queue->q9();
+        queue->EndBatch();
         if (tmp)
             ReleaseRef(tmp);
         void* out = 0;
-        if (!RunBake(&out, &mEditorList, keyLow, flags, 0, &mEditorOptions, 0, &mOptions, 0, ctx, 0, result)) {
-            if (props)
-                props->Release();
-            if (out)
-                ReleaseRef(out);
-            if (job)
-                ((Interface*)job)->v1();
-            if (threaded)
-                threaded->Release();
-            if (result)
-                ReleaseRef(result);
+        if (!RunModelBake(&out, &mEditorList, keyLow, flags, 0, &mEditorOptions, 0, &mOptions, 0, ctx, 0, result)) {
+            if (props) props->Release();
+            if (out) ReleaseRef(out);
+            if (job) ((IRefCount*)job)->Release();
+            if (threaded) threaded->Release();
+            if (result) ReleaseRef(result);
             return false;
         }
         FlushRef(out);
         AssignRef(&out, out);
-        if (props)
-            props->Release();
-        if (out)
-            ReleaseRef(out);
+        if (props) props->Release();
+        if (out) ReleaseRef(out);
     }
 
     uint32_t flags2 = (keyHigh & 0xffff00ff) | (0x71 << 8);
     uint32_t unusedKey = keyLow;
     void* out2 = 0;
-    (void)flags2; (void)unusedKey;
-    bool ok = RunBake(&out2, &mMainList, keyLow, keyHigh, threaded, 0, 0, &mOptions, 0, ctx, &unusedKey, result);
+    (void)flags2;
+    bool ok = RunModelBake(&out2, &mMainList, keyLow, keyHigh, threaded, 0, 0, &mOptions, 0, ctx, &unusedKey, result);
     if (!ok) {
-        if (out2)
-            ReleaseRef(out2);
-        if (job)
-            ((Interface*)job)->v1();
-        if (threaded)
-            threaded->Release();
-        if (result)
-            ReleaseRef(result);
+        if (out2) ReleaseRef(out2);
+        if (job) ((IRefCount*)job)->Release();
+        if (threaded) threaded->Release();
+        if (result) ReleaseRef(result);
         return false;
     }
     FlushRef(out2);
     if (out2 != result) {
         void* old = result;
         if (out2)
-            ReleaseRef(out2);   // stands in for AddRef (FUN_0068f950)
+            ReleaseRef(out2);
         result = out2;
         if (old)
             ReleaseRef(old);
     }
     FlushRef(out2);
-    if (out2)
-        ReleaseRef(out2);
-    if (job)
-        ((Interface*)job)->v1();
-    if (threaded)
-        threaded->Release();
-    if (result)
-        ReleaseRef(result);
+    if (out2) ReleaseRef(out2);
+    if (job) ((IRefCount*)job)->Release();
+    if (threaded) threaded->Release();
+    if (result) ReleaseRef(result);
     return true;
 }
 
@@ -1471,7 +1159,7 @@ BakeJob::BakeJob(uint32_t keyLow, uint32_t keyHigh)
     mKeyHigh = keyHigh;
 }
 
-// 0x004298f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004298f0/s004298f0_lifted.cpp
+// @ 0x004298f0
 void Vec56::DoInsertValues(Rec56* position, uint32_t n, const Rec56& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
@@ -1508,34 +1196,43 @@ void Vec56::DoInsertValues(Rec56* position, uint32_t n, const Rec56& value)
 }
 
 // @ 0x00429e00
-void RefVector::DoInsertN(Ref_s0042_98f0* position, uint32_t n, Ref_s0042_98f0* value)
+void RefVector::DoInsertN(RefPtrEntry* position, uint32_t n, RefPtrEntry* value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const Ref_s0042_98f0 temp(*value);
+            const RefPtrEntry temp(*value);
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            Ref_s0042_98f0* const pEnd = mpEnd;
+            RefPtrEntry* const pEnd = mpEnd;
             if (n < nExtra) {
-                uninitialized_copy_it(mpEnd - n, mpEnd, mpEnd);
+                UninitMoveRef(GRef(mpEnd - n), GRef(mpEnd), GRef(mpEnd), TagType());
                 mpEnd += n;
-                copy_backward_r(position, pEnd - n, pEnd);
-                FillRef(position, position + n, (Ref_s0042_98f0*)&temp);
+                RefPtrEntry* src = pEnd - n;
+                RefPtrEntry* dst = pEnd;
+                while (src != position) {
+                    --src;
+                    --dst;
+                    *dst = src->p;
+                }
+                FillRef(position, position + n, (RefPtrEntry*)&temp);
             } else {
-                uninitialized_fill_n_ref(mpEnd, n - nExtra, (Ref_s0042_98f0*)&temp);
+                FillNRef(GRef(mpEnd), n - nExtra, (RefPtrEntry*)&temp, TagType());
                 mpEnd += n - nExtra;
                 UninitCopyRefs(position, pEnd, mpEnd);
                 mpEnd += nExtra;
-                FillRef(position, pEnd, (Ref_s0042_98f0*)&temp);
+                FillRef(position, pEnd, (RefPtrEntry*)&temp);
             }
         }
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        Ref_s0042_98f0* const pNewData = DoAllocate(nNewSize);
-        Ref_s0042_98f0* pNewEnd = uninitialized_copy_ptr(mpBegin, position, pNewData);
-        uninitialized_fill_n_ref(pNewEnd, n, value);
-        pNewEnd = uninitialized_copy_ptr(position, mpEnd, pNewEnd + n);
+        RefPtrEntry* const pNewData = DoAllocate(nNewSize);
+        size_t headBytes = (size_t)((char*)position - (char*)mpBegin);
+        RefPtrEntry* pNewEnd = (RefPtrEntry*)memcpy(pNewData, mpBegin, headBytes) + (position - mpBegin);
+        FillNRef(GRef(pNewEnd), n, value, TagType());
+        pNewEnd += n;
+        size_t tailBytes = (size_t)((char*)mpEnd - (char*)position);
+        pNewEnd = (RefPtrEntry*)memcpy(pNewEnd, position, tailBytes) + (mpEnd - position);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -1554,7 +1251,7 @@ KeyPair* LowerBound(KeyPair* first, KeyPair* last, const KeyPair& value)
         if (LessInt(mid->key, value.key)) { ++mid; first = mid; n = n - (half + 1); }
         else n = half;
     }
-    PadN<1>();
+    StackPadN<1>();
     return first;
 }
 
@@ -1591,20 +1288,19 @@ void PostEditorEvent(uint32_t a, uint32_t b, uint32_t c, uint8_t d)
 // @ 0x00430450
 void BuildMaterials(MaterialList* pList, uint32_t instanceID, GroupKey baseKey)
 {
-    extern uint32_t g_Unused015FD918;
-    uint32_t savedGlobal = g_Unused015FD918;
+    uint32_t savedGlobal = g_UnusedPropGlobal;
+    (void)savedGlobal;
     int variant = 0;
     PropertyListPtr pProps;
-    bool ok;
     if (PropManager::GetImpl()->GetPropertyList(instanceID, *(uint32_t*)&baseKey, pProps.AsPointer())) {
-        ok = TryGetUIntProperty(pProps.mpObject, 0x4c6ba3c, &variant);
+        TryGetUIntProperty(pProps.mpObject, 0x4c6ba3c, &variant);
     }
     GroupKey key0 = MakeGroupKey(baseKey, 0x29, 0);
     GroupKey key1 = MakeGroupKey(baseKey, 0x29, 1);
     GroupKey key2 = MakeGroupKey(baseKey, 0x29, 2);
-    TextureManager* pTexMgr = TextureManager::GetImpl();
-    void* unusedA = GetUnusedManagerA();
-    void* unusedB = GetUnusedManagerB();
+    LegacyTextureManager* pTexMgr = LegacyTextureManager::GetImpl();
+    GetUnusedManagerA();
+    GetUnusedManagerB();
     Material* pMaterial = new ("Graphics", 0, 0, 0, 0) Material;
     TextureHandle* tex0 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key0, 0);
     pMaterial->SetTexture(0, tex0);
@@ -1660,10 +1356,10 @@ void BuildAbility(void* pOut, uint32_t instanceID, uint32_t propInstance, uint32
     float radius = 25.0f;
     PropertyListPtr pProps;
     if (PropManager::GetImpl()->GetPropertyList(propInstance, propGroup, pProps.Out())) {
-        PropertyList_s0043_0320* pList = pProps.mpObject;
-        PropertyListValue* pValue;
-        if (pList && pList->GetProperty(0xf9efb9, &pValue) && pValue->type == 0xd)
-            radius = *pValue->GetFloat();
+        cPropertyList* pList = pProps.mpObject;
+        Variant* pValue;
+        if (pList && pList->GetProperty(0xf9efb9, &pValue) && pValue->mTypeId == Variant::kTypeFloat)
+            radius = *VariantGetFloat(pValue);
     }
     float r = radius - radius / 5.0f;
     HandleVec refs((EmptyTag()));
@@ -1701,480 +1397,443 @@ void BakeSpriteTextureMips(void* out, int level, int arg, BakeTarget* target)
     if (level >= 0) {
         svc.Init(GetServiceHost());
         svc.Begin();
-        baker.p = new ("Graphics/SpriteTextureMIPs", 0, 0, 0, 0) Graphics_BakeSprites();
+        baker.p = new ("Graphics/SpriteTextureMIPs", 0, 0, 0, 0) GraphicsBakeSprites();
         if (baker.p) baker.AddRef();
-        Resolve(out, baker.p, 0, 0);
+        ResolveSprites(out, baker.p, 0, 0);
         target->resize(baker.p->size());
         for (i = 0, n = target->size(); i < n; ++i) {
-            IObject** slot = target->at(i);
+            IRefCount** slot = target->at(i);
             if (*slot) {
-                IObject* old = *slot;
+                IRefCount* old = *slot;
                 *slot = 0;
                 old->Release();
             }
-            BakeOne(*baker.p->at(i), slot, level, arg, 0, 0);
+            BakeSpriteOne(*baker.p->at(i), slot, level, arg, 0, 0);
         }
         if (baker.p) baker.Release();
         svc.End();
     } else {
-        Resolve(out, target, 0, 0);
+        ResolveSprites(out, target, 0, 0);
     }
 }
 
 // @ 0x00753dc0
-void FUN_00753dc0(int param_1, unsigned char param_2)
+void ApplyModelFlags(int modelPtr, unsigned char flags)
 {
-  if ((param_2 & 2) != 0) {
-    FUN_007387f0((void*)param_1);
-  } else if ((param_2 & 4) != 0) {
-    FUN_007389c0((void*)param_1, 1);
-  }
-  if ((param_2 & 8) != 0) {
-    FUN_00738900((void*)param_1);
-  }
+    if ((flags & 2) != 0) {
+        InitModelVariantA((void*)modelPtr);
+    } else if ((flags & 4) != 0) {
+        InitModelVariantB((void*)modelPtr, 1);
+    }
+    if ((flags & 8) != 0) {
+        FinalizeModelVariant((void*)modelPtr);
+    }
 }
 
 // @ 0x00753e00
-void FUN_00753e00(void* propSet, ARec_ar* dst, int n)
+void CopyModelProps6(cPropertyList* propSet, void* dstPtr, int n)
 {
-  {
-    int    count;
-    float* src;
-    if (GetPropertyAsFloatArray_ar(propSet, 0x61b99cd, &count, &src)) {
-      if (n < count)
-        count = n;
-      for (int i = 0; i < count; ++i)
-        dst[i].f0 = src[i];
-      for (int i = count; i < n; ++i)   // fill remainder from src[0]
-        dst[i].f0 = src[0];
+    ModelPropRecord* dst = (ModelPropRecord*)dstPtr;
+    {
+        int count;
+        float* src;
+        if (GetPropertyAsFloatArray(propSet, 0x61b99cd, &count, &src)) {
+            if (n < count) count = n;
+            for (int i = 0; i < count; ++i) dst[i].f0 = src[i];
+            for (int i = count; i < n; ++i) dst[i].f0 = src[0];
+        }
     }
-  }
-  {
-    int    count;
-    void*  src;
-    if (GetPropertyAsIntArray_ar(propSet, 0x61b99ce, &count, &src)) {
-      if (n < count)
-        count = n;
-      for (int i = 0; i < count; ++i)
-        dst[i].m5 = *(uint8_t*)((char*)src + i * 4);
-      for (int i = count; i < n; ++i)
-        dst[i].m5 = *(uint8_t*)src;
+    {
+        int count;
+        int* src;
+        if (GetPropertyAsIntArray(propSet, 0x61b99ce, &count, (void**)&src)) {
+            if (n < count) count = n;
+            for (int i = 0; i < count; ++i) dst[i].m5 = (uint8_t)src[i];
+            for (int i = count; i < n; ++i) dst[i].m5 = (uint8_t)src[0];
+        }
     }
-  }
-  {
-    int    count;
-    void*  src;
-    if (GetPropertyAsIntArray_ar(propSet, 0x61b99cf, &count, &src)) {
-      if (n < count)
-        count = n;
-      for (int i = 0; i < count; ++i) {
-        const int v = *(int*)((char*)src + i * 4);
-        dst[i].m4 = (uint8_t)(v >> 3);
-        dst[i].m6 = (uint8_t)(v & 7);
-      }
-      for (int i = count; i < n; ++i) {
-        const int v = *(int*)src;
-        dst[i].m4 = (uint8_t)(v >> 3);
-        dst[i].m6 = (uint8_t)(v & 7);
-      }
+    {
+        int count;
+        int* src;
+        if (GetPropertyAsIntArray(propSet, 0x61b99cf, &count, (void**)&src)) {
+            if (n < count) count = n;
+            for (int i = 0; i < count; ++i) {
+                dst[i].m4 = (uint8_t)(src[i] >> 3);
+                dst[i].m6 = (uint8_t)(src[i] & 7);
+            }
+            for (int i = count; i < n; ++i) {
+                dst[i].m4 = (uint8_t)(src[0] >> 3);
+                dst[i].m6 = (uint8_t)(src[0] & 7);
+            }
+        }
     }
-  }
 }
 
 // @ 0x00753fc0
-void FUN_00753fc0(RC_00753fc0* param_1)
+void ReleaseCountedObject(CountedRecord* rec)
 {
-  int n = (param_1->n += -1);
-  if (n == 0) {
-    param_1->n = 1;
-    _ReadWriteBarrier();
-    // vtable slot 0 (deleting dtor) called thiscall on the record itself: the original's `ecx`
-    // at the call is `this`, not a register-allocation choice (hybrid 2026-10-12).
-    typedef void(__thiscall *Fn)(RC_00753fc0*, int);
-    (*(Fn*)param_1->p)(param_1, 1);
-  }
+    int n = (rec->n += -1);
+    if (n == 0) {
+        rec->n = 1;
+        _ReadWriteBarrier();
+        typedef void(__thiscall *Fn)(CountedRecord*, int);
+        (*(Fn*)rec->p)(rec, 1);
+    }
 }
 
 // @ 0x00753fe0
-void FUN_00753fe0(void* param_1, void* param_2)
+void BuildKDTreeResource(void** dst, void* src)
 {
-  // The original zeroes the first six dwords with individual stores; MSVC folds
-  // any zero-init here into a memset whose stack cleanup it then mis-emits, so
-  // leave the scratch block uninitialised and let the EH vector ctor below fill
-  // the descriptor array at +0x18.
-  char local[0x44];
-  void* const arg_dst = param_1;   // snapshot args before any frame-shifting call
-  void* const arg_src = param_2;
+    char local[0x44];
+    eh_vec_ctor_kd(local + 0x18, 8, 4, (void*)BaseResourceDescriptor_ctor, (void*)ReadText_dtor);
 
-  eh_vec_ctor_kd((char*)local + 0x18, 8, 4, (void*)BaseResourceDescriptor_ctor_kd,
-                     (void*)ReadText_dtor_kd);
+    if (MakeKDTreeFromMesh(src, 0, 0, 0x10, local) != 0) {
+        void* mem = operator new(0x4c, "Graphics", 0, 0, 0, 0);
+        KDTreeForeign* kd = mem ? (KDTreeForeign*)CreateKDTreeForeign(mem, local) : 0;
+        if (kd != 0)
+            ((IRefCount*)kd)->AddRef();
 
-  char* loc = (char*)local;
-  void* res = (void*)FUN_0072d5a0(arg_src, 0, 0, 0x10, loc);
-  if (res != 0) {
-    void* mem = operator_new_753d10(0x4c, "Graphics", 0, 0, 0, 0);
-    KDTreeForeign_kd* kd = 0;
-    if (mem != 0)
-      kd = (KDTreeForeign_kd*)((Fn762250_kd)FUN_00762250)((void*)mem, loc);
-    if (kd != 0)
-      (*(void(__thiscall**)(KDTreeForeign_kd*))(*(void***)kd)[0])(kd);
+        RegisterKDTreeAsset(dst, kd, local, 1, local, 1, "RenderAsset/KDTree");
+        SetCachingType(2, *dst);
+        if (kd != 0)
+            ((IRefCount*)kd)->Release();
+    }
 
-    FUN_006c24b0_kd(arg_dst, kd, loc, 1, loc, 1, "RenderAsset/KDTree");
-    SetCachingType_kd(2, *(void**)arg_dst);
-    if (kd != 0)
-      (*(void(__thiscall**)(KDTreeForeign_kd*))(*(void***)kd)[1])(kd);
-  }
-
-  eh_vec_dtor_kd(loc + 0x18, 8, 4, (void*)ReadText_dtor_kd);
+    eh_vec_dtor_kd(local + 0x18, 8, 4, (void*)ReadText_dtor);
 }
 
 // @ 0x00754110
-bool Stub_754110::FUN_00754110(int arg)
+bool ModelSlotHelper::PrepareFallback(int arg)
 {
-  FUN_006b4b60(m068, m064, 0, 0);
-  return true;
+    (void)arg;
+    PrepareModelFallback(m068, m064, 0, 0);
+    return true;
 }
 
 // @ 0x007541b0
-void FUN_007541b0(int param_1, int param_2, int param_3)
-{  struct {
-    int found[2];
-    int limits[2];
-    int keys[2];
-    int span[2];
-  } p;
-  p.span[0] = 8;
-  p.span[1] = 8;
-  p.limits[0] = 2;
-  p.limits[1] = 2;
-  p.keys[1] = param_3;
-  p.found[0] = -1;
-  p.found[1] = -1;
-  p.keys[0] = param_2;
-  char c = (char)FUN_0071ded0(param_1, 2, p.found, p.span, p.keys, p.limits, 0);
-  if (c != 0) {
-    *(int*)(p.found[1] * 0x20 + 4 + *(int*)(param_1 + 8)) = param_2;
-    FUN_00738610(param_1, 1, p.found);
-    return;
-  }
-  if (p.found[1] >= 0) {
-    *(int*)(p.found[1] * 0x20 + 4 + *(int*)(param_1 + 8)) = param_2;
-  }}
+void UpdateModelSlotEntry(int modelPtr, int slotValue, int keyValue)
+{
+    struct {
+        int found[2];
+        int limits[2];
+        int keys[2];
+        int span[2];
+    } p;
+    p.span[0] = 8;
+    p.span[1] = 8;
+    p.limits[0] = 2;
+    p.limits[1] = 2;
+    p.keys[1] = keyValue;
+    p.found[0] = -1;
+    p.found[1] = -1;
+    p.keys[0] = slotValue;
+    char found = FindEltArrayIndices(modelPtr, 2, p.found, p.span, p.keys, p.limits, 0);
+    if (found != 0) {
+        *(int*)(p.found[1] * 0x20 + 4 + *(int*)(modelPtr + 8)) = slotValue;
+        UpdateModelElement(modelPtr, 1, p.found);
+        return;
+    }
+    if (p.found[1] >= 0) {
+        *(int*)(p.found[1] * 0x20 + 4 + *(int*)(modelPtr + 8)) = slotValue;
+    }
+}
 
 // @ 0x00754250
-S_754250* S_754250::FUN_00754250(int param_2)
+Variant3D* Variant3D::InitBoundingBox(int data)
 {
-  m10 = 2;
-  m12 = 0x39;
-  ((ConstructVariantFn)FUN_0093dd80_754250)(this, 0x39, 0, param_2, 0x18, 1);
-  return this;
+    mFlags = 2;
+    mTypeId = 0x39;
+    VariantSet(this, 0x39, 0, (const void*)data, 0x18, 1);
+    return this;
 }
 
 // @ 0x007542b0
-bool FUN_007542b0(int param_1, int param_2)
+bool BuildPartModelJob(void* out, void* res)
 {
-  void (FUN_00753fc0)(void*);
-  if (param_2 != 0) {
-    ++*(int*)(param_2 + 4);
-    void* fn = *(void**)(param_1 + 0x24);
-    void* a = *(void**)(param_1 + 0x20);
-    *(int*)(param_1 + 0x20) = param_2;
-    *(void**)(param_1 + 0x24) = (void*)&FUN_00753fc0;
-    if (fn != 0) {
-      ((void(__cdecl*)(void*))fn)(a);
+    void (*releaseFn)(CountedRecord*) = ReleaseCountedObject;
+    if (res != 0) {
+        ++*(int*)((char*)res + 4);
+        void* fn = *(void**)((char*)out + 0x24);
+        void* a = *(void**)((char*)out + 0x20);
+        *(void**)((char*)out + 0x20) = res;
+        *(void**)((char*)out + 0x24) = (void*)releaseFn;
+        if (fn != 0) {
+            ((void(__cdecl*)(void*))fn)(a);
+        }
+    } else {
+        void* fn = *(void**)((char*)out + 0x24);
+        void* a = *(void**)((char*)out + 0x20);
+        *(void**)((char*)out + 0x20) = 0;
+        *(void**)((char*)out + 0x24) = 0;
+        if (fn != 0) {
+            ((void(__cdecl*)(void*))fn)(a);
+            return true;
+        }
     }
-  } else {
-    void* fn = *(void**)(param_1 + 0x24);
-    void* a = *(void**)(param_1 + 0x20);
-    *(void**)(param_1 + 0x20) = 0;
-    *(void**)(param_1 + 0x24) = 0;
-    if (fn != 0) {
-      ((void(__cdecl*)(void*))fn)(a);
-      return true;
-    }
-  }
-  return true;
+    return true;
 }
 
 // @ 0x00754310
-bool SP_RegisterModel_00754310(void* self, uint32_t id, uint32_t instance)
+bool RegisterModelResource(void* self, uint32_t id, uint32_t instance)
 {
-  Key key;
-  key.a = id;
-  key.b = 0xe6bce5;
-  key.c = instance;
-  Ref list;
-  void* pm = PropertyManager();
-  list.reset();
-  if (!(char)vc3(pm, 0x2c, 0xf5895eae, 0x44a7f6af, (int)&list.p)) return false;
-  if (!FUN_006acfe0_k(&key, self)) return false;
-  Ref plr(new ("Graphics", 0, 0, 0, 0) cPropertyList());
-  cPropertyList* pl = (cPropertyList*)plr.p;
-  pl->SetParent(list.p);
-  {
-    Variant v;
-    v.SetKey(&key);
-    vc2(pl, 0x14, 0xf9efbb, (int)&v);
-  }
-  vc3(PropertyManager(), 0x34, (int)pl, id, instance);
-  return true;
+    Key key;
+    key.mInstance = id;
+    key.mType = 0xe6bce5;
+    key.mGroup = instance;
+    AutoRef list;
+    void* pm = GetPropertyManager();
+    list.reset();
+    if (!(char)vc3(pm, 0x2c, 0xf5895eae, 0x44a7f6af, (int)&list.p)) return false;
+    if (!RegisterResourceKey(&key, self)) return false;
+    AutoRef plr(CreatePropertyList());
+    cPropertyList* pl = (cPropertyList*)plr.p;
+    SetPropertyListParent(pl, (cPropertyList*)list.p);
+    {
+        Variant v;
+        VariantSetKey(&v, &key);
+        pl->SetProperty(0xf9efbb, v);
+    }
+    vc3(GetPropertyManager(), 0x34, (int)pl, id, instance);
+    return true;
 }
 
 // @ 0x007544e0
-void FUN_007544e0(void* src, uint32_t id, uint32_t instance)
+struct GameModelAllocProxy {
+    char mOpaque[0x140];
+    GameModelAllocProxy(); // 0x007004d0
+};
+void RegisterGameModelWithBox(void* src, uint32_t id, uint32_t instance)
 {
-  S_007544e0* m = new ("Graphics", 0, 0, 0, 0) S_007544e0();
-  void* old = m->m138;
-  if (src != old) {
-    if (src) vc0(src, 0);
-    m->m138 = src;
-    if (old) vc0(old, 4);
-  }
-  vc2(src, 0x14, (int)m->m11c, (int)m->m134);
-  SP_RegisterModel_00754310(m, id, instance);
+    cGameModelResource* model = (cGameModelResource*)new ("Graphics", 0, 0, 0, 0) GameModelAllocProxy();
+    void** dyn = (void**)&model->mDynamicDraw;
+    void* old = *dyn;
+    if (src != old) {
+        if (src) vc0(src, 0);
+        *dyn = src;
+        if (old) vc0(old, 4);
+    }
+    vc2p(src, 0x14, &model->mBoundingBox, &model->mBoundingRadius);
+    RegisterModelResource(model, id, instance);
 }
 
 // @ 0x007545b0
-bool S_007545b0::FUN_007545b0(int param_2)
+bool ModelPreloadState::OnKDTreeReady(cJob* job)
 {
-  int v = *(int*)(param_2 + 0x1c);
-  if (v == 0) {
-    if (m100 != 0) {
-      FUN_006acfe0((char*)this + 0xf4, m100);
-      int* slot = (int*)(*(int*)((char*)this + 0x44) + 0x13c);
-      RefT_007545b0* piVar2 = m100;
-      RefT_007545b0* piVar3 = (RefT_007545b0*)*slot;
-      if (piVar2 != piVar3) {
-        if (piVar2 != 0) piVar2->AddRef();
-        *slot = (int)piVar2;
-        if (piVar3 != 0) piVar3->Release();
-      }
+    if (job->mSlot == 0 && mKDTree != 0) {
+        RegisterResourceKey((const Key*)((char*)this + 0xf4), mKDTree);
+        IRefCount* next = mKDTree;
+        IRefCount* prev = (IRefCount*)mModelResource->mKDTreeSource.mpObject;
+        if (next != prev) {
+            if (next != 0) next->AddRef();
+            *(IRefCount**)&mModelResource->mKDTreeSource = next;
+            if (prev != 0) prev->Release();
+        }
     }
-  }
-  return true;
+    return true;
 }
 
 // @ 0x00754620
-bool FUN_00754620(uint32_t id, uint32_t instance)
+bool UnregisterModelById(uint32_t id, uint32_t instance)
 {
-  Ref list;
-  void* pm = PropertyManager();
-  list.reset();
-  if ((char)vc3(pm, 0x2c, id, instance, (int)&list.p)) {
-    void* pm2 = PropertyManager();
-    vc1(pm2, 0x38, (int)list.p);
-    Key k;
-    k.a = 0;
-    k.b = 0;
-    k.c = 0;
-    for (int i = 0; i < 4; i++) {
-      if (GetPropertyAsKey(list.p, 0xf9efbb + i, &k)) FUN_006ad030(&k);
+    AutoRef list;
+    void* pm = GetPropertyManager();
+    list.reset();
+    if ((char)vc3(pm, 0x2c, id, instance, (int)&list.p)) {
+        void* pm2 = GetPropertyManager();
+        vc1(pm2, 0x38, (int)list.p);
+        Key k;
+        k.mInstance = 0;
+        k.mType = 0;
+        k.mGroup = 0;
+        for (int i = 0; i < 4; i++) {
+            if (GetPropertyAsKey(list.p, 0xf9efbb + i, &k)) UnregisterResourceKey(&k);
+        }
+        return true;
     }
-    return true;
-  }
-  Key key;
-  key.a = id;
-  key.b = 0xe6bce5;
-  key.c = instance;
-  return FUN_006ad030(&key);
+    Key key;
+    key.mInstance = id;
+    key.mType = 0xe6bce5;
+    key.mGroup = instance;
+    return UnregisterResourceKey(&key);
 }
 
 // @ 0x00754770
-bool S_00754770::FUN_00754770(void* out)
+bool CreateModelInstanceJob::CreateJob(void* out)
 {
-  void* prov = m1c;
-  if (prov && !m20) {
-    Ref* r = (Ref*)&m20;
-    r->reset();
-    vc1(prov, 0x14, (int)&m20);
-  }
-  if (!m20) return false;
-  ResPtr res(new ("Graphics", 0, 0, 0, 0) Res());
-  bool ok;
-  if (m10 == 0xe6bce5) {
-    res.p->Attach(m20);
-    ok = FUN_007542b0(out, res.p);
-  } else if (m10 == 0x2f4e681b) {
-    void* obj = m20;
-    if (!(m18 & 1) && GetRwModelAsGameMeshesNoCache(obj)) {
-      void* x = FUN_00759280(obj);
-      Key k;
-      k.a = m0c;
-      k.b = m10;
-      k.c = m14;
-      k.b = 0xe6bce5;
-      FUN_006acfe0_k(&k, x);
-      SetCachingType(2, obj);
-      SetCachingType(4, x);
-      res.p->Attach(x);
-      ok = FUN_007542b0(out, res.p);
-    } else {
-      SetCachingType(4, obj);
-      if (!res.p->Load(obj)) return false;
-      ok = FUN_007542b0(out, res.p);
+    if (mProvider && !mLoaded) {
+        AutoRef* r = (AutoRef*)&mLoaded;
+        r->reset();
+        vc1(mProvider, 0x14, (int)&mLoaded);
     }
-  } else {
-    return false;
-  }
-  return ok;
+    if (!mLoaded) return false;
+    ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
+    bool ok;
+    if (mKey.mType == 0xe6bce5) {
+        res.p->Attach(mLoaded);
+        ok = BuildPartModelJob(out, res.p);
+    } else if (mKey.mType == 0x2f4e681b) {
+        void* obj = mLoaded;
+        if (!(m18 & 1) && GetRwModelAsGameMeshesNoCache(obj)) {
+            void* x = CreateCPUBlendModel(obj);
+            Key k = mKey;
+            k.mType = 0xe6bce5;
+            RegisterResourceKey(&k, x);
+            SetCachingType(2, obj);
+            SetCachingType(4, x);
+            res.p->Attach(x);
+            ok = BuildPartModelJob(out, res.p);
+        } else {
+            SetCachingType(4, obj);
+            if (!res.p->Load(obj)) return false;
+            ok = BuildPartModelJob(out, res.p);
+        }
+    } else {
+        return false;
+    }
+    return ok;
 }
 
 // @ 0x00754960
-bool FUN_00754960_impl(Key* key, Res** out, uint32_t flags)
+bool CreateModelInstanceImpl(Key* key, ModelResource** out, uint32_t flags)
 {
-  Ref ref;
-  void* mgr = GetManager();
-  ref.reset();
-  if (!(char)vc6(mgr, 0x0c, (int)key, (int)&ref.p, 0, 0, 0, 0)) return false;
-  ResPtr res(new ("Graphics", 0, 0, 0, 0) Res());
-  if (key->b == 0xe6bce5) {
-    res.p->Attach(ref.p);
-  } else if (key->b == 0x2f4e681b) {
-    void* obj = ref.p;
-    if (!(flags & 1) && GetRwModelAsGameMeshesNoCache(obj)) {
-      void* x = FUN_00759280(obj);
-      Key k = *key;
-      k.b = 0xe6bce5;
-      FUN_006acfe0_k(&k, x);
-      SetCachingType(2, obj);
-      SetCachingType(4, x);
-      res.p->Attach(x);
+    AutoRef ref;
+    void* mgr = GetResourceManager();
+    ref.reset();
+    if (!(char)vc6(mgr, 0x0c, (int)key, (int)&ref.p, 0, 0, 0, 0)) return false;
+    ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
+    if (key->mType == 0xe6bce5) {
+        res.p->Attach(ref.p);
+    } else if (key->mType == 0x2f4e681b) {
+        void* obj = ref.p;
+        if (!(flags & 1) && GetRwModelAsGameMeshesNoCache(obj)) {
+            void* x = CreateCPUBlendModel(obj);
+            Key k = *key;
+            k.mType = 0xe6bce5;
+            RegisterResourceKey(&k, x);
+            SetCachingType(2, obj);
+            SetCachingType(4, x);
+            res.p->Attach(x);
+        } else {
+            SetCachingType(4, obj);
+            if (!res.p->Load(obj)) return false;
+        }
     } else {
-      SetCachingType(4, obj);
-      if (!res.p->Load(obj)) return false;
+        return false;
     }
-  } else {
-    return false;
-  }
-  *out = res.p;
-  res.p->rc++;
-  return true;
+    *out = res.p;
+    res.p->rc++;
+    return true;
 }
 
 // @ 0x00754ba0
 namespace SP {
-bool CreateModelInstance(unsigned int a1, unsigned int a2, cModelInstance ** a3, unsigned int a4)
+bool CreateModelInstance(unsigned int instanceId, unsigned int groupId, cModelInstance** outInstance, unsigned int flags)
 {
-    int a3_v = (int)a3;
-  struct K {
-    int a;
-    int b;
-    int c;
-  } k;
-  k.a = a1;
-  k.b = 0xe6bce5;
-  k.c = a2;
-  if (FUN_00754960(&k, (void*)a3_v, (void*)a4)) {
-    return true;
-  }
-  k.b = 0x2f4e681b;
-  return FUN_00754960(&k, (void*)a3_v, (void*)a4);
+    Key k;
+    k.mInstance = instanceId;
+    k.mType = 0xe6bce5;
+    k.mGroup = groupId;
+    if (CreateModelInstanceFromKey(&k, outInstance, flags)) {
+        return true;
+    }
+    k.mType = 0x2f4e681b;
+    return CreateModelInstanceFromKey(&k, outInstance, flags);
 }
-}  // namespace SP
+} // namespace SP
 
 // @ 0x00754c20
-void S_00754c20::FUN_00754c20(cJob* job)
+void ModelTextureBatch::ProcessSlot(cJob* job)
 {
-  uint32_t slot = job->mSlot;
-  uint32_t n = (uint32_t)(mpEnd - mpBegin);
-  if (slot < n) {
-    void* srv = (void*)((void* (__cdecl*)())FUN_0067dd60)();
-    if (!(m64 && srv) || (char)vc3(srv, 0x44, (int)mpBegin[slot], (int)m64, 1)) {
-      job->mSlot = slot + 1;
-      job->Continuation((void*)0x753fa0, this);
+    uint32_t slot = job->mSlot;
+    uint32_t n = (uint32_t)(mpEnd - mpBegin);
+    if (slot < n) {
+        void* srv = GetTextureManager();
+        if (!(mTarget && srv) || (char)vc3(srv, 0x44, (int)mpBegin[slot], (int)mTarget, 1)) {
+            job->mSlot = slot + 1;
+            job->Continuation((bool(__cdecl*)(cJob&, void*))0x753fa0, this);
+        }
+    } else {
+        job->Continuation((bool(__cdecl*)(cJob&, void*))0x754300, this);
     }
-  } else {
-    job->Continuation((void*)0x754300, this);
-  }
 }
 
 // @ 0x00754ca0
-bool S_00754ca0::FUN_00754ca0(int)
+bool ModelPropUpdateJob::UpdateProps(int)
 {
-  for (int i = 0; i < 4; i++) {
-    if (m24[i] != 0.0f) {
-      Key k;
-      k.a = m0c;
-      k.b = 0xe6bce5;
-      k.c = m14[i];
-      Variant v;
-      v.data[0] = k.a;
-      v.data[1] = k.b;
-      v.data[2] = k.c;
-      v.mTypeId = 0x20;
-      v.mFlags = 0;
-      vc2(m104, 0x14, 0xf9efbb + i, (int)&v);
+    for (int i = 0; i < 4; i++) {
+        if (mWeights[i] != 0.0f) {
+            Key k;
+            k.mInstance = mGroupId;
+            k.mType = 0xe6bce5;
+            k.mGroup = mSlotIds[i];
+            Variant v;
+            v.mGeneric.mData[0] = 0; // initialized below
+            VariantSetKey(&v, &k);
+            mPropList->SetProperty(0xf9efbb + i, v);
+        }
     }
-  }
-  char* model = m44;
-  if (model) {
-    void* p = m104;
-    {
-      Variant tmp;
-      Variant* r = ((Variant * (__thiscall*)(Variant*, void*)) 0x754250)(&tmp, model + 0x11c);
-      vc2(p, 0x14, 0xf9efba, (int)r);
+    if (mModel) {
+        Variant tmp;
+        Variant3D* r = ((Variant3D*(__thiscall*)(Variant*, void*))0x754250)(&tmp, &mModel->mBoundingBox);
+        mPropList->SetProperty(0xf9efba, *(Variant*)r);
+
+        Variant f;
+        f.mFloat = mModel->mBoundingRadius;
+        f.mTypeId = Variant::kTypeFloat;
+        f.mFlags = Variant::kfInvariant;
+        mPropList->SetProperty(0xf9efb9, f);
     }
-    {
-      Variant f;
-      *(float*)&f.data[0] = *(float*)(model + 0x134);
-      f.mTypeId = 0xd;
-      f.mFlags = 2;
-      vc2(m104, 0x14, 0xf9efb9, (int)&f);
+    Mask5 mask;
+    mask.d[0] = mask.d[1] = mask.d[2] = mask.d[3] = 0;
+    mask.z = 0;
+    for (int i = 0; i < 4; i++) {
+        uint32_t bits = 0;
+        Variant* pv;
+        if (mPropList && mPropList->GetProperty(0x452027c + i, &pv) && pv->mTypeId == Variant::kTypeUint32) {
+            uint32_t* q = (pv->mFlags & 0x30) ? (uint32_t*)pv->mPointer.mpData : &pv->mUint32;
+            bits = *q;
+        }
+        if (bits & 2) mask.d[i] = 0xffffffff;
     }
-  }
-  Mask5 mask;
-  mask.d[0] = mask.d[1] = mask.d[2] = mask.d[3] = 0;
-  mask.z = 0;
-  for (int i = 0; i < 4; i++) {
-    uint32_t bits = 0;
-    Variant* pv;
-    if (m104 && (char)vc2(m104, 0x24, 0x452027c + i, (int)&pv) && pv->mTypeId == 0xa) {
-      uint32_t* q = (uint32_t*)pv;
-      if (pv->mFlags & 0x30) q = *(uint32_t**)pv;
-      bits = *q;
-    }
-    if (bits & 2) mask.d[i] = 0xffffffff;
-  }
-  Variant out;
-  out.Set(9, 0x98, &mask, 4, 5);
-  vc2(m104, 0x14, 0x60cbbef, (int)&out);
-  Msg msg;
-  msg.id = 0xf62def;
-  msg.vtbl = vtbl_BehaviorMessage;
-  msg.rc = 0;
-  msg.vtbl = vtbl_MessageBasicRC5;
-  msg.f38 = 0;
-  char* plc = (char*)m104;
-  msg.f08 = *(uint32_t*)(plc + 0xc);
-  msg.f18 = *(uint32_t*)(plc + 8);
-  msg.f10 = *(uint32_t*)(plc + 0x10);
-  vc3(MessageServer(), 0x14, 0xf62def, (int)&msg, 0);
-  msg.Destruct();
-  return true;
+    Variant out;
+    VariantSet(&out, 9, 0x98, &mask, 4, 5);
+    mPropList->SetProperty(0x60cbbef, out);
+    BehaviorMessage msg;
+    msg.id = 0xf62def;
+    msg.rc = 0;
+    msg.vtbl = vtbl_MessageBasicRC5;
+    msg.f38 = 0;
+    char* plc = (char*)mPropList;
+    msg.f08 = *(uint32_t*)(plc + 0xc);
+    msg.f18 = *(uint32_t*)(plc + 8);
+    msg.f10 = *(uint32_t*)(plc + 0x10);
+    vc3(GetMessageServer(), 0x14, 0xf62def, (int)&msg, 0);
+    msg.Destruct();
+    return true;
 }
 
 // @ 0x007552e0
 GlyphVec& GlyphVec::Assign(const GlyphVec& x)
 {
-  if (&x != this) {
-    const unsigned nNewSize = (unsigned)(x.mpEnd - x.mpBegin);
-    if (nNewSize > (unsigned)(mpCapacity - mpBegin)) {
-      GlyphInfo* pNewData = DoRealloc(nNewSize, x.mpBegin, x.mpEnd);
-      if (mpBegin && ((int*)mpBegin)[-1] != 0) delete[] mpBegin;
-      mpBegin = pNewData;
-      mpCapacity = pNewData + nNewSize;
-      mpEnd = pNewData + nNewSize;
-    } else if (nNewSize > (unsigned)(mpEnd - mpBegin)) {
-      do_copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-      char sret[4];
-      eastl_copy(sret, x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd, &x);
-      mpEnd = mpBegin + nNewSize;
-    } else {
-      do_copy(x.mpBegin, x.mpEnd, mpBegin);
-      mpEnd = mpBegin + nNewSize;
+    if (&x != this) {
+        const unsigned nNewSize = (unsigned)(x.mpEnd - x.mpBegin);
+        if (nNewSize > (unsigned)(mpCapacity - mpBegin)) {
+            GlyphInfo* pNewData = DoRealloc(nNewSize, x.mpBegin, x.mpEnd);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0) delete[] mpBegin;
+            mpBegin = pNewData;
+            mpCapacity = pNewData + nNewSize;
+            mpEnd = pNewData + nNewSize;
+        } else if (nNewSize > (unsigned)(mpEnd - mpBegin)) {
+            CopyGlyphRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            char sret[4];
+            EastlCopyGlyphs(sret, x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd, &x);
+            mpEnd = mpBegin + nNewSize;
+        } else {
+            CopyGlyphRange(x.mpBegin, x.mpEnd, mpBegin);
+            mpEnd = mpBegin + nNewSize;
+        }
     }
-  }
-  return *this;
+    return *this;
 }
 
 // @ 0x007553c0
@@ -2189,258 +1848,248 @@ CS553Obj::~CS553Obj()
 }
 
 // @ 0x00755520
-bool X_755520::FUN_00755520(cJob_755520* job)
+bool CreateModelInstanceJob::AttemptToCreateJob(cJob* job)
 {
-  if (FUN_00754770(job)) {
-    return true;
-  }
-  job->mThreadAffinity = 0x80000000;
-  return job->Continuation((void*)&FUN_007553b0, this);
+    if (CreateJob(job)) {
+        return true;
+    }
+    job->mThreadAffinity = 0x80000000;
+    return job->Continuation((bool(__cdecl*)(cJob&, void*))&JobContinuationStep, this);
 }
 
 // @ 0x00755570
-void V_755570::FUN_00755570(unsigned int param_2, int param_3)
+void RefPtrVector::Resize(unsigned int newSize, int fillValue)
 {
-  int* param_1 = (int*)this;
-  int iVar2 = param_1[1];
-  unsigned int uVar3 = (unsigned int)((iVar2 - *param_1) >> 2);
-  if (param_2 > uVar3) {
-    ((void (__thiscall*)(void*, int, unsigned int, int))FUN_00429e00)(this, iVar2, param_2 - uVar3, param_3);
-    return;
-  }
-  int iVar1 = *param_1 + param_2 * 4;
-  int uVar4 = FUN_006df700(iVar2, iVar2, iVar1);
-  ((Ext*)this)->FUN_0059c410((void*)uVar4, (void*)param_1[1]);
-  param_1[1] = param_1[1] + ((iVar2 - iVar1 >> 2) * -4);
+    int* endPtr = mEnd;
+    unsigned int curSize = (unsigned int)((endPtr - mBegin));
+    if (newSize > curSize) {
+        DoInsertN((int)endPtr, newSize - curSize, fillValue);
+        return;
+    }
+    int* targetEnd = mBegin + newSize;
+    void* rangeEnd = CopyRefPtrRange(endPtr, endPtr, targetEnd);
+    ((ModelJobExt*)this)->ReleaseAutoRefRangeExt(rangeEnd, mEnd);
+    mEnd = (int*)((char*)mEnd + ((endPtr - targetEnd) * -4));
 }
 
 // @ 0x007555d0
-void FUN_007555d0(void* self)
-{ (void)self; }
+void ModelNoop(void* self)
+{
+    (void)self;
+}
 
 // @ 0x00755810
-char FUN_00755810(int a1, int a2, int a3, void* a4, int a5, int a6)
+char BuildAndRegisterGameModel(int a1, uint32_t id, uint32_t instance, void* refPtr, int elem7cSrc, int glyphSrc)
 {
-  CMdl* obj = 0;
-  void* mem = operator_new_f473a0(0x140, "Graphics", 0, 0, 0, 0);
-  if (mem) obj = (CMdl*)FUN_007004d0(mem);
-  Add0(obj);
-  FUN_0072c100(a1, obj, -1, 0);
-  if (a4) {
-    ClearRefVec(&obj->mF4, &obj->mF8);
-    void* ref = a4;
-    _InterlockedExchangeAdd((volatile long*)((char*)ref + 4), 1);
-    int cnt = (int)(((char*)obj->m1c - (char*)obj->m18) >> 2);
-    ((V_755570*)((char*)obj + 0xf4))->FUN_00755570((unsigned)cnt, (int)ref);
-    RefReleaseCore(ref);
-  }
-  if (a5) ((TC1*)((char*)obj + 0x108))->FUN_0041f320((void*)a5);
-  if (a6) ((TC1*)((char*)obj + 0xe0))->FUN_007552e0((void*)a6);
-  char r = FUN_00754310(obj, a2, a3);
-  Rel0(obj);
-  return r;
+    void* mem = operator new(0x140, "Graphics", 0, 0, 0, 0);
+    cGameModelResource* obj = mem ? (cGameModelResource*)ConstructGameModelResource(mem) : 0;
+    obj->AddRef();
+    BuildGameModelMesh(a1, obj, -1, 0);
+    if (refPtr) {
+        void* begin = obj->mMaterialInfo.mpBegin;
+        void* end = obj->mMaterialInfo.mpEnd;
+        void* r = CopyRefPtrRange(end, end, begin);
+        ReleaseAutoRefRange(r, end);
+        obj->mMaterialInfo.mpEnd = obj->mMaterialInfo.mpBegin;
+        _InterlockedExchangeAdd((volatile long*)((char*)refPtr + 4), 1);
+        int cnt = (int)(obj->mMeshes[1] - obj->mMeshes[0]) / 4; // mesh count
+        ((RefPtrVector*)&obj->mMaterialInfo)->Resize((unsigned)cnt, (int)refPtr);
+        RefReleaseCore(refPtr);
+    }
+    if (elem7cSrc) AssignElem7cVec(&obj->mAnimSources, (void*)elem7cSrc);
+    if (glyphSrc) AssignGlyphVec(&obj->mBoneRanges, (void*)glyphSrc);
+    char ok = RegisterModelResource(obj, id, instance);
+    obj->Release();
+    return ok;
 }
 
 // @ 0x00755c80
 void CS553::f55c80(void* job)
 {
-  void* mgr = GetManager();
-  if (m20) { void* p = m20; m20 = 0; Rel0(p); }
-  if (m1c) { void* p = m1c; m1c = 0; Rel0(p); }
-  ((void(__thiscall*)(void*, void*, void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0x10))
-      (mgr, &mpBegin, &m1c, &m20, 0, 0, 0, 0, 0);
-  void* r = m1c;
-  if (r) {
-    void* n = ((void*(__thiscall*)(void*, void*))VTSLOT(r, 0xc))(r, (void*)0x3a212ac);
-    if (n) {
-      ((Ext*)job)->FUN_006913c0((void*)((Ext*)n)->FUN_00fc7e50());
+    void* mgr = GetResourceManager();
+    if (m20) { void* p = m20; m20 = 0; Release0(p); }
+    if (m1c) { void* p = m1c; m1c = 0; Release0(p); }
+    ((void(__thiscall*)(void*, void*, void*, void*, void*, void*, void*, void*, void*))VSLOT(mgr, 0x10))
+        (mgr, &mpBegin, &m1c, &m20, 0, 0, 0, 0, 0);
+    void* r = m1c;
+    if (r) {
+        void* n = ((void*(__thiscall*)(void*, void*))VSLOT(r, 0xc))(r, (void*)0x3a212ac);
+        if (n) {
+            ((ModelJobExt*)job)->AddWeakDep((void*)((ModelJobExt*)n)->GetNodeType());
+        }
     }
-  }
-  *(int*)((char*)job + 0x18) = 1;
-  ((Ext*)job)->FUN_0068f9f0((void*)FUN_00755560, this);
+    *(int*)((char*)job + 0x18) = 1;
+    ((ModelJobExt*)job)->AddContinuation((void*)JobFinishStep, this);
 }
 
 // @ 0x00755fe0
-void S_755fe0::FUN_00755fe0(void* arg)
+void ModelMeshLoaderOwner::LoadMesh(void* arg)
 {
-  (void)arg;
-  GetManager();
-  int uVar1 = m108;
-  IFoo_755d40* piVar2 = m104;
-  if (piVar2 != 0) {
-    int iVar3 = piVar2->a3(0xe6bce5);
-    if (iVar3 != 0) {
-      FUN_007559a0(iVar3, uVar1, 1);
-      return;
+    (void)arg;
+    GetResourceManager();
+    int argVal = mArg;
+    ModelMeshLoader* loader = mLoader;
+    if (loader != 0) {
+        int res = loader->QueryModel(0xe6bce5);
+        if (res != 0) {
+            LoadModelTextureSlot(res, argVal, 1);
+            return;
+        }
     }
-  }
-  FUN_006b4b60(piVar2, (void*)uVar1, 0, 0);
+    PrepareModelFallback(loader, (void*)argVal, 0, 0);
 }
 
 // @ 0x00756280
-void FUN_00756280(int* self, uint32_t value)
+void BuildModelSlot(int* self, uint32_t value)
 {
-  int idx = FUN_0071ddc0(self, 0x15, 0, 6, 8);
-  if (idx < 0) {
-    int n = FUN_0071dd80(self, 8);
-    if (n == 0) {
-      int cnt = (*(int*)((char*)self + 0x34) - *(int*)((char*)self + 0x30)) / 0x14;
-      n = 0;
-      if (cnt > 0) {
-        int* p = (int*)(*(int*)((char*)self + 0x30) + 0x10);
-        do {
-          if (n < *p) n = *p;
-          p = (int*)((char*)p + 0x14);
-          cnt--;
-        } while (cnt != 0);
-      }
-      n = n + 1;
+    int idx = FindMeshSlotIndex(self, 0x15, 0, 6, 8);
+    if (idx < 0) {
+        int n = GetMeshSlotCount(self, 8);
+        if (n == 0) {
+            int cnt = (*(int*)((char*)self + 0x34) - *(int*)((char*)self + 0x30)) / 0x14;
+            n = 0;
+            if (cnt > 0) {
+                int* p = (int*)(*(int*)((char*)self + 0x30) + 0x10);
+                do {
+                    if (n < *p) n = *p;
+                    p = (int*)((char*)p + 0x14);
+                    cnt--;
+                } while (cnt != 0);
+            }
+            n = n + 1;
+        }
+        MeshSlotHeader tmp;
+        tmp.a = 0x15; tmp.b = 0; tmp.c = 6; tmp.d = 8;
+        tmp.e = 0; tmp.base = 0; tmp.g = 0; tmp.stride = 0; tmp.p = 0;
+        AllocMeshSlotBuffer(n, 4, &tmp.e);
+        for (int i = 0; i < n; i++) {
+            uint32_t* elem = (uint32_t*)((char*)tmp.base + (uint32_t)tmp.stride * i);
+            *elem = value;
+        }
+        ((ModelJobExt*)((char*)self + 8))->PushElem20(&tmp);
+        if (tmp.p) tmp.p->Release();
+    } else {
+        char* rec = (char*)(*(int*)((char*)self + 8)) + idx * 0x20;
+        int f10 = *(int*)(rec + 0x10);
+        IRefCount* ref = *(IRefCount**)(rec + 0x1c);
+        if (ref) ref->AddRef();
+        uint32_t v = value;
+        IntVecObj* iv = new ("Graphics", 0, 0, 0, 0) IntVecObj(f10, (int const*)&v);
+        ModelSlotRecord buf;
+        ((ModelJobExt*)iv)->GetSlotHandle(&buf);
+        ((ModelJobExt*)(rec + 0x10))->AssignHandle(&buf);
+        if (buf.mpRef) buf.mpRef->Release();
+        if (ref) ref->Release();
     }
-    Tmp56280 tmp;
-    tmp.a = 0x15; tmp.b = 0; tmp.c = 6; tmp.d = 8;
-    tmp.e = 0; tmp.base = 0; tmp.g = 0; tmp.stride = 0; tmp.p = 0;
-    FUN_00720190(n, 4, &tmp.e);
-    for (int i = 0; i < n; i++) {
-      int off = (uint32_t)tmp.stride * i;
-      *(uint32_t*)(off + (int)tmp.base) = value;
-    }
-    ((Ext*)((char*)self + 8))->FUN_0041f7d0(&tmp);   // vector push_back
-    if (tmp.p) ((IObject_s0075_6280*)tmp.p)->Release();
-  } else {
-    char* rec = (char*)(*(int*)((char*)self + 8)) + idx * 0x20;
-    int f10 = *(int*)(rec + 0x10);
-    IObject_s0075_6280* ref = *(IObject_s0075_6280**)(rec + 0x1c);
-    if (ref) ref->AddRef();
-    uint32_t v = value;
-    IntVecObj* iv = new ("Graphics", 0, 0, 0, 0) IntVecObj(f10, (int const*)&v);
-    Slot7562 buf;
-    ((Ext*)iv)->FUN_004728e0(&buf);
-    ((Ext*)(rec + 0x10))->FUN_00424f70(&buf);
-    if (buf.mpRef) buf.mpRef->Release();
-    if (ref) ref->Release();
-  }
 }
 
 // @ 0x007565a0
-bool FUN_007565a0(int param_1, int param_2, cJobRef* param_3)
+bool StartModelBakeTask(int a, int b, JobRef* outJob)
 {
-  if (param_1 != 0 && param_2 != 0) {
-    X_7565a0* p = new ("Graphics", 0, 0, 0, 0) X_7565a0(param_1, param_2);
-    if (p != 0) {
-      if (p->FUN_007564b0(param_3)) {
-        return 1;
-      }
-      p->a2(1);
+    if (a != 0 && b != 0) {
+        ModelBakeTask* p = new ("Graphics", 0, 0, 0, 0) ModelBakeTask(a, b);
+        if (p != 0) {
+            if (p->StartJob(outJob)) {
+                return true;
+            }
+            p->Destroy(1);
+        }
     }
-  }
-  return 0;
+    return false;
 }
 
 // @ 0x00756c70
-bool CModelRegion::FUN_00756c70(cJob_s0075_6280* job)
+bool ModelRegionBuilder::BuildKDTree(cJob* job)
 {
-  int slot = job->mSlot;
-  void** pslot = (void**)((char*)this + 0xb4 + slot * 4);
-  void* cur = *pslot;
-  if (cur == 0) {
-    if (*(int*)((char*)this + 0x34 + slot * 4) == 0) {
-      ((Ext*)pslot)->FUN_006df280(*(void**)((char*)this + 0x84));
-    } else {
-      PartHolder* ph = new ("Graphics", 0, 0, 0, 0)
-          PartHolder(*(PartHolder**)*(void**)((char*)this + 0x84));
-      ((Ext*)pslot)->FUN_0041d8b0(ph);
-      FUN_00753dc0(*pslot, *(int*)((char*)this + 0x34 + slot * 4));
+    int slot = job->mSlot;
+    void** pslot = &mSlotHolders[slot];
+    if (*pslot == 0) {
+        if (mSlotFlags[slot] == 0) {
+            ((ModelJobExt*)pslot)->AssignRefPtr(mpSourceHolder);
+        } else {
+            PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder(*(PartHolder**)mpSourceHolder);
+            ((ModelJobExt*)pslot)->SetRefPtr(ph);
+            ApplyModelFlags((int)*pslot, (unsigned char)mSlotFlags[slot]);
+        }
     }
-  }
-  void* h = *pslot;
-  void** p100 = (void**)((char*)this + 0x100);
-  if (*p100) {
-    IObject_s0075_6280* t = (IObject_s0075_6280*)*p100;
-    *p100 = 0;
-    t->Release();
-  }
-  FUN_00753fe0(p100, h);
-  void* d = *p100;
-  if (d) {
-    *(F3*)((char*)d + 8) = *(F3*)((char*)this + 0xf4);
-  }
-  return true;
+    if (mpKDTree) {
+        IRefCount* t = mpKDTree;
+        mpKDTree = 0;
+        t->Release();
+    }
+    BuildKDTreeResource((void**)&mpKDTree, *pslot);
+    if (mpKDTree) {
+        *(Key*)((char*)mpKDTree + 8) = *(Key*)mOpaqueF0;
+    }
+    return true;
 }
 
 // @ 0x00756d80
-bool CModelRegion::FUN_00756d80(cJob_s0075_6280* job)
+bool ModelRegionBuilder::BuildGameModel(cJob* job)
 {
-  Obj140* p = 0;
-  void** pslot = (void**)((char*)this + 0xb4 + job->mSlot * 4);
-  if (*pslot == 0) {
-    if (*(int*)((char*)this + 0x34 + job->mSlot * 4) == 0) {
-      ((Ext*)pslot)->FUN_006df280(*(void**)((char*)this + 0x84));
-    } else {
-      void* P = *(void**)((char*)this + 0x84);
-      PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder(*(PartHolder**)P);
-      ((Ext*)pslot)->FUN_0041d8b0(ph);
-      FUN_00753dc0(*pslot, *(int*)((char*)this + 0x34 + job->mSlot * 4));
+    int slot = job->mSlot;
+    void** pslot = &mSlotHolders[slot];
+    if (*pslot == 0) {
+        if (mSlotFlags[slot] == 0) {
+            ((ModelJobExt*)pslot)->AssignRefPtr(mpSourceHolder);
+        } else {
+            PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder(*(PartHolder**)mpSourceHolder);
+            ((ModelJobExt*)pslot)->SetRefPtr(ph);
+            ApplyModelFlags((int)*pslot, (unsigned char)mSlotFlags[slot]);
+        }
     }
-  }
-  p = new ("Graphics", 0, 0, 0, 0) Obj140;
-  if (p) p = p->FUN_007004d0();
-  Obj140Ref obj(p);
-  FUN_006ac040(4, obj.p);
-  void* ctx;
-  if (mFieldB0 == 0) ctx = 0;
-  else ctx = (char*)this + 0x9c;
-  FUN_0072c0a0(*pslot, obj.p, -1, ctx);
-  if (mField98 != 0) {
-    int a = *(int*)((char*)obj.p + 0xf4);
-    int b = *(int*)((char*)obj.p + 0xf8);
-    void* cp = FUN_006df700((void*)b, (void*)b, (void*)a);
-    ((Ext*)((char*)obj.p + 0xf4))->FUN_0059c410(cp, *(void**)((char*)obj.p + 0xf8));
-    *(int*)((char*)obj.p + 0xf8) = *(int*)((char*)obj.p + 0xf8) + ((b - a) >> 2) * -4;
-    ((Ext*)((char*)obj.p + 0xf4))->FUN_00755570(
-        (unsigned int)((*(int*)((char*)obj.p + 0x1c) - *(int*)((char*)obj.p + 0x18)) >> 2),
-        (int)((char*)this + 0x98));
-  }
-  if ((*(int*)((char*)this + 0x34 + job->mSlot * 4) & 2) == 0) {
-    if (mFieldC4 != 0) {
-      ((Ext*)((char*)obj.p + 0x108))->FUN_0041f320((void*)((char*)this + 0xc8));
+    void* mem = operator new(0x140, "Graphics", 0, 0, 0, 0);
+    cGameModelResource* raw = mem ? (cGameModelResource*)ConstructGameModelResource(mem) : 0;
+    AutoRefCountLocal<cGameModelResource> obj(raw);
+    SetCachingType(4, obj.p);
+    void* ctx = (mFieldB0 == 0) ? 0 : (void*)mVec9c;
+    CopyGameModelSubMesh(*pslot, obj.p, -1, ctx);
+    if (mField98 != 0) {
+        void* begin = obj.p->mMaterialInfo.mpBegin;
+        void* end = obj.p->mMaterialInfo.mpEnd;
+        void* cp = CopyRefPtrRange(end, end, begin);
+        ReleaseAutoRefRange(cp, end);
+        obj.p->mMaterialInfo.mpEnd = obj.p->mMaterialInfo.mpBegin;
+        ((RefPtrVector*)&obj.p->mMaterialInfo)->Resize(
+            (unsigned int)((obj.p->mMeshes[1] - obj.p->mMeshes[0]) >> 2),
+            (int)&mField98);
     }
-    if (mFieldC5 != 0) {
-      ((Ext*)((char*)obj.p + 0xe0))->FUN_007552e0((void*)((char*)this + 0xdc));
+    if ((mSlotFlags[slot] & 2) == 0) {
+        if (mFieldC4 != 0) AssignElem7cVec(&obj.p->mAnimSources, mVecC8);
+        if (mFieldC5 != 0) AssignGlyphVec(&obj.p->mBoneRanges, mGlyphDC);
     }
-  }
-  void* old = *(void**)((char*)this + 0x44 + job->mSlot * 4);
-  if ((void*)obj.p != old) {
-    if (obj.p) ((VObj*)obj.p)->AddRef();
-    *(void**)((char*)this + 0x44 + job->mSlot * 4) = obj.p;
-    if (old) ((VObj*)old)->Release();
-  }
-  unsigned int arr[3];
-  arr[0] = *(unsigned int*)((char*)this + 0x0c);
-  arr[1] = 0xe6bce5;
-  arr[2] = *(unsigned int*)((char*)this + 0x14 + job->mSlot * 4);
-  FUN_006acfe0(arr, (char*)obj.p);
-  return true;
+    IRefCount* old = mSlotModels[slot];
+    if ((IRefCount*)obj.p != old) {
+        if (obj.p) obj.p->AddRef();
+        mSlotModels[slot] = (IRefCount*)obj.p;
+        if (old) old->Release();
+    }
+    Key key;
+    key.mInstance = mModelId;
+    key.mType = 0xe6bce5;
+    key.mGroup = mSlotInstanceIds[slot];
+    RegisterResourceKey(&key, obj.p);
+    return true;
 }
 
 // @ 0x007573a0
-bool __cdecl FUN_007573a0(cJob_s0075_71a0** pJob, VecA* vecSrc, u32 id3, u32 id4, RCObj* rc5, VecA* vec6, PropList* listArg, VecB* arg8, VecC* arg9, Sub4* arg10, Key12* key, cJob_s0075_71a0* chain)
+bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_t id4, RCObj* rc5, void* vec6, cPropertyList* listArg, void* arg8, void* arg9, Sub4* arg10, Key* key, cJob* chain)
 {
-    ARC<PropList> list(listArg);
+    AutoRefCountLocal<cPropertyList> list(listArg);
     if (!list.p) {
-        PropMgr* pm = GetPropMgr();
-        pm->GetPropList(id3, id4, &list);
+        PropManager* pm = PropManager::GetImpl();
+        pm->GetPropertyList(id3, id4, &list);
         if (!list.p) {
-            list = new ("Graphics", 0, 0, 0, 0) cPropertyList_s0075_71a0;
-            ARC<PropList> parent(0);
-            PropMgr* pm2 = GetPropMgr();
-            if (pm2->GetPropList(0xabf001c6, 0x44a7f6af, &parent))
-                list.p->SetParent(parent.p);
-            GetPropMgr()->RegisterPropList(list.p, id3, id4);
+            list = CreatePropertyList();
+            AutoRefCountLocal<cPropertyList> parent(0);
+            if (PropManager::GetImpl()->GetPropertyList(0xabf001c6, 0x44a7f6af, &parent))
+                SetPropertyListParent(list.p, parent.p);
+            ((EditorManager*)PropManager::GetImpl())->SetPropertyList(list.p, id3, id4);
         }
     }
 
-    ARC<MeshJob> obj(new ("Graphics", 0, 0, 0, 0) MeshJob);
-    obj->mVec84.Assign(vecSrc);
+    AutoRefCountLocal<MeshJobData> obj(new ("Graphics", 0, 0, 0, 0) MeshJobData);
+    AssignVecA(obj->mVec84, vecSrc);
     {
         RCObj* old = obj->mp98;
         if (rc5 != old) {
@@ -2451,7 +2100,7 @@ bool __cdecl FUN_007573a0(cJob_s0075_71a0** pJob, VecA* vecSrc, u32 id3, u32 id4
     }
     obj->mbB0 = false;
     if (vec6) {
-        obj->mVec9c.Assign(vec6);
+        AssignVecA(obj->mVec9c, vec6);
         obj->mbB0 = true;
     }
     obj->mSub108 = arg10;
@@ -2459,31 +2108,25 @@ bool __cdecl FUN_007573a0(cJob_s0075_71a0** pJob, VecA* vecSrc, u32 id3, u32 id4
     obj->mbC5 = false;
     if (key) {
         obj->mbF0 = true;
-        obj->mKey[0] = key->a;
-        obj->mKey[1] = key->b;
-        obj->mKey[2] = key->c;
+        obj->mKey[0] = key->mInstance;
         obj->mKey[1] = 0x2f4e681b;
+        obj->mKey[2] = key->mGroup;
     } else {
         obj->mbF0 = false;
     }
     if (arg8) {
-        obj->mVecC8.Assign(arg8);
+        AssignElem7cVec(obj->mVecC8, arg8);
         obj->mbC4 = true;
     }
     if (arg9) {
-        obj->mVecDc.Assign(arg9);
+        AssignGlyphVec(obj->mVecDc, arg9);
         obj->mbC5 = true;
     }
     obj->mId3 = id3;
     obj->mId4 = id4;
-    u32 base = id4 & 0xffffff00;
-    obj->mIds[0] = base;
-    base = (base & 0xffffff01) | 1;
-    obj->mIds[1] = base;
-    base = (base & 0xffffff02) | 2;
-    obj->mIds[2] = base;
-    base = (base & 0xffffff03) | 3;
-    obj->mIds[3] = base;
+    uint32_t base = id4 & 0xffffff00;
+    for (int i = 0; i < 4; ++i)
+        obj->mIds[i] = base | i;
     obj->mSlotWeight[0] = -1.0f;
     obj->mSlotWeight[1] = 0.0f;
     obj->mSlotWeight[2] = 0.0f;
@@ -2492,38 +2135,33 @@ bool __cdecl FUN_007573a0(cJob_s0075_71a0** pJob, VecA* vecSrc, u32 id3, u32 id4
     bool found = false;
     for (int i = 0; i < 4; ++i) {
         if (list.p) {
-            Property* prop;
-            if (list->GetProperty(0x2e765cf + i, &prop) && prop->type == 0xd) {
-                float* v = (float*)prop;
-                if (prop->flags & 0x30) v = *(float**)prop;
+            Variant* prop;
+            if (list->GetProperty(0x2e765cf + i, &prop) && prop->mTypeId == Variant::kTypeFloat) {
+                float* v = (prop->mFlags & 0x30) ? (float*)prop->mPointer.mpData : &prop->mFloat;
                 found = true;
                 obj->mSlotWeight[i] = *v;
             }
             if (list.p) {
-                Property* prop2;
-                if (list->GetProperty(0x452027c + i, &prop2) && prop2->type == 0xa) {
-                    int* v2 = (int*)prop2;
-                    if (prop2->flags & 0x30) v2 = *(int**)prop2;
+                Variant* prop2;
+                if (list->GetProperty(0x452027c + i, &prop2) && prop2->mTypeId == Variant::kTypeUint32) {
+                    int* v2 = (prop2->mFlags & 0x30) ? (int*)prop2->mPointer.mpData : &prop2->mInt32;
                     obj->mSlotInt[i] = *v2;
                 }
             }
         }
     }
     if (!found) {
-        int i = 0;
-        do {
-            Property* prop3;
-            if (g_AppProperties && g_AppProperties->GetProperty(0x2e765cf + i, &prop3) && prop3->type == 0xd) {
-                float* v = (float*)prop3;
-                if (prop3->flags & 0x30) v = *(float**)prop3;
+        for (int i = 0; i < 4; ++i) {
+            Variant* prop3;
+            if (g_AppProperties && g_AppProperties->GetProperty(0x2e765cf + i, &prop3) && prop3->mTypeId == Variant::kTypeFloat) {
+                float* v = (prop3->mFlags & 0x30) ? (float*)prop3->mPointer.mpData : &prop3->mFloat;
                 obj->mSlotWeight[i] = *v;
             }
-            ++i;
-        } while (i < 4);
+        }
     }
-    CopyProps6(list.p, obj->mProps, 6);
+    CopyModelProps6(list.p, obj->mProps, 6);
     {
-        PropList* old = obj->mpList;
+        cPropertyList* old = obj->mpList;
         if (list.p != old) {
             if (list.p) list.p->AddRef();
             obj->mpList = list.p;
@@ -2531,26 +2169,26 @@ bool __cdecl FUN_007573a0(cJob_s0075_71a0** pJob, VecA* vecSrc, u32 id3, u32 id4
         }
     }
 
-    JobMgr* jm = GetJobMgr();
+    Service* jm = GetServiceHost();
     jm->Begin();
-    if (jm->CreateJob(pJob)) {
-        (*pJob)->mpCallback = &FUN_00757390;
+    if (((cIJobManager*)jm)->CreateJob(pJob)) {
+        (*pJob)->mpCallback = (void(*)())&kMeshJobCallbackMain;
         (*pJob)->mpCallbackData = obj.p;
         (*pJob)->mThreadAffinity = 0x80000000;
-        (*pJob)->SetExtra(obj.p);
+        SetJobExtra(*pJob, obj.p);
         JobRef jobA;
-        jm->CreateJob(&jobA.p);
-        jobA->mpCallback = &FUN_00754fe0;
+        ((cIJobManager*)jm)->CreateJob(&jobA.p);
+        jobA->mpCallback = (void(*)())&kMeshJobCallbackFinish;
         jobA->mpCallbackData = obj.p;
-        jobA->SetExtra(obj.p);
+        SetJobExtra(jobA.p, obj.p);
         jobA->mThreadAffinity = 1;
         JobRef jobB;
         if (arg9) {
-            jm->CreateJob(&jobB.p);
-            jobB->mpCallback = &FUN_007564a0;
+            ((cIJobManager*)jm)->CreateJob(&jobB.p);
+            jobB->mpCallback = (void(*)())&kMeshJobCallbackExtra;
             jobB->mpCallbackData = obj.p;
             jobB->mThreadAffinity = 1;
-            jobB->SetExtra(obj.p);
+            SetJobExtra(jobB.p, obj.p);
         }
         JobRef jobC;
         JobRef jobD;
@@ -2558,74 +2196,74 @@ bool __cdecl FUN_007573a0(cJob_s0075_71a0** pJob, VecA* vecSrc, u32 id3, u32 id4
             JobRef prev(*pJob);
             JobRef jobE;
             if (0.0f < obj->mSlotWeight[i]) {
-                jm->CreateJob(&jobE.p);
-                jobE->mpCallback = &FUN_00757170;
+                ((cIJobManager*)jm)->CreateJob(&jobE.p);
+                jobE->mpCallback = (void(*)())&kMeshJobCallbackSlotA;
                 jobE->mpCallbackData = obj.p;
                 jobE->mSlot = i;
                 jobE->mThreadAffinity = 0x80000000;
-                jobE->After(prev.p);
-                jobE->SetExtra(obj.p);
-                jobE->Submit();
+                AddJobAfter(jobE.p, prev.p);
+                SetJobExtra(jobE.p, obj.p);
+                SubmitJob(jobE.p);
                 prev = jobE;
             }
             if (obj->mSlotWeight[i] != 0.0f) {
                 if (i == 2 && obj->mbF0) {
-                    jm->CreateJob(&jobC);
-                    jobC->mpCallback = &FUN_00757180;
+                    ((cIJobManager*)jm)->CreateJob(&jobC);
+                    jobC->mpCallback = (void(*)())&kMeshJobCallbackSlotB;
                     jobC->mpCallbackData = obj.p;
                     jobC->mSlot = 2;
                     jobC->mThreadAffinity = 0x80000000;
-                    jobC->SetExtra(obj.p);
-                    jobC->After(prev.p);
-                    jobC->Submit();
+                    SetJobExtra(jobC.p, obj.p);
+                    AddJobAfter(jobC.p, prev.p);
+                    SubmitJob(jobC.p);
                     prev = jobC;
                 }
                 JobRef jobF;
-                jm->CreateJob(&jobF.p);
-                jobF->mpCallback = &FUN_00757190;
+                ((cIJobManager*)jm)->CreateJob(&jobF.p);
+                jobF->mpCallback = (void(*)())&kMeshJobCallbackSlotC;
                 jobF->mpCallbackData = obj.p;
                 jobF->mSlot = i;
                 jobF->mThreadAffinity = 1;
-                jobF->SetExtra(obj.p);
-                jobF->After(prev.p);
-                jobF->Submit();
+                SetJobExtra(jobF.p, obj.p);
+                AddJobAfter(jobF.p, prev.p);
+                SubmitJob(jobF.p);
                 prev = jobF;
                 if (i == 0 && obj->mbF0) {
-                    jm->CreateJob(&jobD);
-                    jobD->mpCallback = &FUN_00754c00;
+                    ((cIJobManager*)jm)->CreateJob(&jobD);
+                    jobD->mpCallback = (void(*)())&kMeshJobCallbackSlotD;
                     jobD->mpCallbackData = obj.p;
                     jobD->mSlot = 0;
                     jobD->mThreadAffinity = 0x80000000;
-                    jobD->SetExtra(obj.p);
-                    jobD->After(prev.p);
+                    SetJobExtra(jobD.p, obj.p);
+                    AddJobAfter(jobD.p, prev.p);
                     prev = jobD;
                 }
                 if (jobB.p) {
                     JobRef jobG;
-                    jm->CreateJob(&jobG.p);
-                    jobG->mpCallback = &FUN_00756b40;
+                    ((cIJobManager*)jm)->CreateJob(&jobG.p);
+                    jobG->mpCallback = (void(*)())&kMeshJobCallbackSlotE;
                     jobG->mpCallbackData = obj.p;
                     jobG->mSlot = i;
                     jobG->mThreadAffinity = 1;
-                    jobG->SetExtra(obj.p);
-                    jobG->After(prev.p);
-                    jobG->Submit();
-                    jobB->After(jobG.p);
+                    SetJobExtra(jobG.p, obj.p);
+                    AddJobAfter(jobG.p, prev.p);
+                    SubmitJob(jobG.p);
+                    AddJobAfter(jobB.p, jobG.p);
                 }
-                jobA->After(prev.p);
+                AddJobAfter(jobA.p, prev.p);
             }
         }
         if (jobD.p) {
-            jobD->After(jobC.p);
-            jobD->Submit();
+            AddJobAfter(jobD.p, jobC.p);
+            SubmitJob(jobD.p);
         }
-        jobA->Submit();
+        SubmitJob(jobA.p);
         if (jobB.p) {
-            jobB->After(jobA.p);
-            jobB->Submit();
-            if (chain) chain->After(jobB.p);
+            AddJobAfter(jobB.p, jobA.p);
+            SubmitJob(jobB.p);
+            if (chain) AddJobAfter(chain, jobB.p);
         } else if (chain) {
-            chain->After(jobA.p);
+            AddJobAfter(chain, jobA.p);
         }
     }
     jm->End();
@@ -2633,24 +2271,20 @@ bool __cdecl FUN_007573a0(cJob_s0075_71a0** pJob, VecA* vecSrc, u32 id3, u32 id4
 }
 
 // @ 0x00757d20
-int __cdecl FUN_00757d20(ArenaHolder* h)
+int __cdecl HasAnimatedMeshExport(cArenaResource* res)
 {
-    Arena* a = *(Arena**)((char*)h + 0x18);
-    int n = a->GetNumExportedObjects();
+    Arena* a = res->mData;
+    int n = (int)a->GetNumExportedObjects();
     if (n <= 0) return 0;
     for (int i = 0; i < n; ++i) {
         char buf[0x38];
-        *(int*)(buf + 0) = 0;
-        *(int*)(buf + 4) = 0;
-        *(int*)(buf + 0xc) = 0;
-        *(int*)(buf + 0x10) = 0;
-        *(int*)(buf + 0x14) = 0;
-        *(int*)(buf + 8) = 0;
+        ArenaExportedObject* exported = (ArenaExportedObject*)buf;
+        memset(buf, 0, 0x18);
         eh_vec_ctor_006c0fa0(buf + 0x18, 8, 4, (void*)0);
         *(int*)(buf + 0x18) = 0;
         *(int*)(buf + 0x1c) = 1;
-        a->GetExportedObjectByIndex(i, buf);
-        bool hit = (*(int*)buf == 0x200af);
+        a->GetExportedObjectByIndex((unsigned int)i, exported);
+        bool hit = (exported->typeId == 0x200af);
         eh_vec_dtor(buf + 0x18, 8, 4, (void*)0);
         if (hit) return 1;
     }

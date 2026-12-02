@@ -1,73 +1,100 @@
-// src/game/SPEngine/SPAppGameModelDescription.cpp -- migrated from slice(s) s007d3930, s007d2a30, s007d19c0, s007d03f0 by tools/migrate/rewrite.py
-// Object file: SPEngine/SPAppGameModelDescription.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/SPEngine/SPAppGameModelDescription.cpp
+// Object file: SPEngine/SPAppGameModelDescription.obj.
 
 #include "game/types.h"
+#include <math.h>
+#include <intrin.h>
+#include <new>
 #include "SP/cGameModelDescription.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cIParser.h"
-#include <math.h>
-#include "EA/IO/IStream.h"
-#include <intrin.h>
 #include "EA/ArgScript/cError.h"
+#include "EA/IO/IStream.h"
 #include "EA/Swarm/cEffectParams.h"
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
+#include "eastl/string.h"
+
+#pragma intrinsic(sin, cos)
+#undef SUBCOMMAND
+
+using EA::ArgScript::cArguments;
+using EA::ArgScript::cCommandBase;
+using EA::IO::IStream;
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_1636ef4, g_1636ef8, g_1636efc;
-extern char g_empty1[];   // 0x01667bac (equiv t3)
-extern char g_empty2[];   // 0x01667bad (equiv t3)
+extern char g_empty1[];   // 0x01667bac
+extern char g_empty2[];   // 0x01667bad
+extern float kFX2Pi;      // 0x0163703c
+extern const char* kVisibleCommands[];                   // 0x0153d728
+extern const char* kDeformHandleCommands[];              // 0x0153d678
+extern const char* kModelSplitterTypeCommands[];         // 0x0153d7c8
+extern const char* kModelSplitterFuzzyModeCommands[];    // 0x0153d7e8
+extern const char* kSplitCommandsEnum[];                 // 0x0153d820
+extern void* g_cmdGameModel;                             // 0x0153d644
+extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
+extern "C" char g_1411f48[];                             // 0x01411f48
 
-// ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl RBTreeInsert(void* node, void* parent, void* anchor, int f); // 0x009216a0
-void* __cdecl EAlloc(uint32_t, const char*, int, int, const char*, int);   // 0x00f473a0
-inline void* operator new(unsigned int, void* p) { return p; }
-struct Matrix3 {
-    float m[9];
-    void Assign(const Matrix3& o);   // 0x0041cb40 thiscall
-};
+extern "C" void __cdecl RBTreeInsert(void* node, void* parent, void* anchor, int f); // 0x009216a0
+void* __cdecl EAlloc(uint32_t, const char*, int, int, const char*, int);             // 0x00f473a0
+void* operator new[](size_t size);
+void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);
+void  operator delete(void* p, const char* pName, int a, int b, const char* file, int line);
+void  operator delete(void* p);                                                       // 0x00f47380
+void  operator delete[](void* p);
+void  EADelete(void* p);                                                              // 0x00f47380
+void* EANew(int size, const char* name, int a, int b, int c, int d);                  // 0x00f473a0
+
 static float g_1485720 = 1.0f;
 static void* s_vt_1411f04[1];
+
+struct Matrix3 {
+    float m[9];
+    void Assign(const Matrix3& o);   // 0x0041cb40
+};
+
 struct SVec {
-    float* b; float* e; float* c; char alloc[4];
-    SVec& operator=(const SVec& o);   // external
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    void* mAlloc1;
+    void* mAlloc2;
+    SVec& operator=(const SVec& o);
+    void DoInsertValue(void* pos, const void* v);        // 0x007e1340
 };
-struct cSPTransform_s007d_03f0 {
-    char pad[0x38];
-    cSPTransform_s007d_03f0& operator=(const cSPTransform_s007d_03f0& o);   // external 0x00537dc0
+
+struct ModelTransform {
+    float mData[0x38 / 4];
+    ModelTransform& operator=(const ModelTransform& o) {
+        for (int i = 0; i < 0x38 / 4; ++i) mData[i] = o.mData[i];
+        return *this;
+    }
 };
+
 struct TreeThing {
-    TreeThing& operator=(const TreeThing& o);   // external 0x007d0b80
+    uint32_t mWords[7];
+    TreeThing& operator=(const TreeThing& o);   // 0x007d0b80
 };
+
 struct RBTreeW {
     void* Insert(void* out, void* parent, int* value, char flag);
 };
+
 bool RI32(void* stream, void* dst, int count, int flag);   // 0x0093a780
 bool RU16(void* stream, void* dst, int count, int flag);   // 0x0093a700
 bool RBytes(void* stream, void* dst, int count);           // 0x0093a6c0
-struct IByteStream {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-virtual void s10();
-virtual void s11();
-    virtual int ReadAt(void* dst, int n);                  // slot 12 (offset 0x30)
-};
+void* __cdecl ReadI32_93a780(void* stream, void* p, int n, int endian);   // 0x0093a780
+void* __cdecl ReadU8_93a6c0(void* stream, void* p, int n);                // 0x0093a6c0
+
 struct RBTreeFind {
-    void* DoInsert(void* out, const int* key, int value);  // 0x007d0850 (ret 0xc)
+    void* DoInsert(void* out, const int* key, int value);  // 0x007d0850
 };
+
 struct S0D60 {
     uint8_t b0;
-    char pad1[3];
+    uint8_t m01[3];
     int f4;
     uint16_t f8, fa;
     float fc, f10, f14, f18;
@@ -76,6 +103,7 @@ struct S0D60 {
     TreeThing t4c;
     S0D60& operator=(const S0D60& o);
 };
+
 S0D60& S0D60::operator=(const S0D60& o)
 {
     b0 = o.b0;
@@ -93,41 +121,66 @@ S0D60& S0D60::operator=(const S0D60& o)
     t4c = o.t4c;
     return *this;
 }
+
+template <class T>
+struct ModelVec {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    void* mAlloc1;
+    void* mAlloc2;
+};
+
+struct Vec20 {
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc1; void* mAlloc2;
+    Vec20* CopySplitControllerVector(const Vec20* src);   // 0x007d2580
+    Vec20* CopyAnimationCurveVector(const Vec20* src);    // 0x007d2740
+};
+
+namespace SP {
+namespace EA { namespace Swarm {
+class cEffectsParser {
+public:
+    long long MapFindC(const char* s, int idx);   // 0x00a6ebd0
+};
+} }
+}
+
+struct AnimCurve;
+struct SplitCtrl;
+
 struct cGameModelDescription {
     void* vftable;
     int mRefCount;
     int mStateID;
-    int mFlags;
+    uint32_t mFlags;
     float mSize;
     float mCX, mCY, mCZ;
     float mAlpha;
-    int mInstanceID;
-    int mGroupID;
-    int mWorldID;
-    void* a30; void* a34; void* a38;
-    char pad3c[4];
-    void* a40;
-    void* a44; void* a48; void* a4c;
-    char pad50[4];
-    void* a54;
-    void* a58; void* a5c; void* a60;
-    char pad64[8];
-    void* a6c; void* a70; void* a74;
-    char pad78[8];
-    int a80;
-    uint8_t a84, a85;
-    char pad86[2];
-    int a88;
+    uint32_t mInstanceID;
+    uint32_t mGroupID;
+    uint32_t mWorldID;
+    ModelVec<AnimCurve> mAnimationCurves;    // +0x30
+    ModelVec<SplitCtrl> mModelSplitters;     // +0x44
+    ModelVec<SplitCtrl> mSplitControllers;   // +0x58
+    Vec20 mGroups;                           // +0x6c
+    uint32_t mFlagsToSet;      // +0x80
+    uint8_t mPickLevel;        // +0x84
+    uint8_t mOverrideSet;      // +0x85
+    uint8_t m86[2];            // +0x86
+    uint32_t field88;          // +0x88
     cGameModelDescription();
+    cGameModelDescription(const cGameModelDescription* src);
     ~cGameModelDescription();
+    cGameModelDescription* Assign(cGameModelDescription* src);
 };
-void* __cdecl ReadI32_93a780(void* stream, void* p, int n, int endian);   // 0x0093a780
-void* __cdecl ReadU8_93a6c0(void* stream, void* p, int n);                // 0x0093a6c0
-struct RdElem { int32_t a; uint8_t b; uint8_t c; uint8_t pad[2]; };
+
+struct RdElem { int32_t a; uint8_t b; uint8_t c; uint8_t m06[2]; };
 struct RdVec {
     RdElem* mpBegin;
-    void Resize(unsigned n);   // 0x007cf630 thiscall ret 4
+    void Resize(unsigned n);   // 0x007cf630
 };
+
 struct S1140 {
     float f0, f4;
     SVec v8;
@@ -135,27 +188,28 @@ struct S1140 {
     float f20;
     int f24;
     uint8_t f28;
-    char pad29[3];
+    uint8_t m29[3];
     S1140(const S1140& o);
 };
+
 struct S2C {
     int a, b;
     SVec v;
-    char pad18[4];
     float f1c, f20;
     int f24;
     uint8_t f28;
-    char pad29[3];
+    uint8_t m29[3];
 };
+
 struct S68 {
     uint8_t b0;
-    char pad1[3];
+    uint8_t m01[3];
     int f4;
-    cSPTransform_s007d_03f0 t8;
+    ModelTransform t8;
     int f40, f44, f48;
     TreeThing t4c;
 };
-void EADelete(void* p);   // 0x00f47380
+
 struct EAString16 {
     void* mBegin; void* mEnd; void* mCapacity;
     ~EAString16() {
@@ -165,74 +219,71 @@ struct EAString16 {
 };
 struct NameKey { unsigned int a, b, c; };
 struct Vec3 { float x, y, z; };
-struct cArguments;
-struct ModelObjV {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-virtual void s10();
-virtual void s11();
-virtual void s12();
-virtual void s13();
-virtual void s14();
-virtual void s15();
-virtual void s16();
-virtual void s17();
-virtual void s18();
-virtual void s19();
-virtual void s20();
-virtual void s21();
-virtual void s22();
-virtual void s23();
-virtual void s24();
-virtual void s25();
-virtual void s26();
-virtual void s27();
-virtual void s28();
-virtual void s29();
-virtual void s30();
-virtual void s31();
-virtual void s32();
-virtual void s33();
-virtual void s34();
-virtual void s35();
-virtual void s36();
-virtual void s37();
-    virtual float GetF(const void* in);             // slot 38 (0x98)
-virtual void s39();
-virtual void s40();
-virtual void s41();
-virtual void s42();
-virtual void s43();
-    virtual void GetVec(Vec3* out, const void* in); // slot 44 (0xb0)
+
+// EA::ArgScript::cIParser retail vtable is shifted +1 slot (+4B) relative to dev header
+struct ArgParser {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v30();
+    virtual void v31();
+    virtual void v32();
+    virtual void v33();
+    virtual void v34();
+    virtual void StartBlock(void* cmd);                       // slot 35 (+0x8c)
+    virtual void StartMetaBlock();                            // slot 36 (+0x90)
+    virtual char ParseBool(const char* s);                    // slot 37 (+0x94)
+    virtual float ParseFloat(const char* s);                  // slot 38 (+0x98)
+    virtual int ParseInt(const char* s);                      // slot 39 (+0x9c)
+    virtual uint32_t ParseUInt(const char* s);                // slot 40 (+0xa0)
+    virtual void v41();
+    virtual void* ParseVector3(void* out, const char* s);     // slot 42 (+0xa8)
+    virtual void v43();
+    virtual void GetVec(Vec3* out, const void* in);           // slot 44 (+0xb0)
 };
-struct cEffectsParser {
+
+struct EffectsParserProxy {
     void AddAnonDescription(cArguments* args, int type, cGameModelDescription* d, int flag);  // 0x00a6fd40
     void AddDescription(cArguments* args, const void* key, int type, int flag);               // 0x00a6fc30
 };
+
 struct EAError { EAError(const char* msg); };
-struct cArguments {
-    char** MainArguments(int* count, int a, int b);  // 0x00838020
-    void** MainArguments(int);                       // 0x00838320
-    bool   HasFlag(const char*);                     // 0x008380b0
-    char** OptionArguments(const char* name, int);   // 0x00838330
-};
+
 EAString16* EAConvertToString16(EAString16* out, const char* in, int len);   // 0x0093c5a0
 void        SPKeyFromName(NameKey* out, const void* name, int a, int b);     // 0x0068d840
-void*       EANew(int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 typedef void (__thiscall *ReleaseFn)(void* self, int flag);
-struct cGroupGameModelCommand { void Execute(cArguments* args); };
+
 struct AppProps { AppProps(); };   // 0x0083cdd0
 struct GameModelEffect : AppProps {
     GameModelEffect();
-    char pad4[0x34];
+    uint32_t m04[13];
     int f34;
     char desc[0x8c];
     int fc4;
@@ -240,296 +291,125 @@ struct GameModelEffect : AppProps {
     void* pcc;
     void* pd0;
 };
-struct GameModelSizeCommand { void Execute(cArguments* args); };
-typedef float (__thiscall *ModelGetFFn)(void* self, const void* in);
+
 struct V3 { int a, b, c; };
 struct ObjV {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-virtual void s10();
-virtual void s11();
-virtual void s12();
-virtual void s13();
-virtual void s14();
-virtual void s15();
-virtual void s16();
-virtual void s17();
-virtual void s18();
-virtual void s19();
-virtual void s20();
-virtual void s21();
-virtual void s22();
-virtual void s23();
-virtual void s24();
-virtual void s25();
-virtual void s26();
-virtual void s27();
-virtual void s28();
-virtual void s29();
-virtual void s30();
-virtual void s31();
-virtual void s32();
-virtual void s33();
-virtual void s34();
-virtual void s35();
-virtual void s36();
-virtual void s37();
-virtual void s38();
-virtual void s39();
-virtual void s40();
-virtual void s41();
-virtual void s42();
-virtual void s43();
+    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
     virtual V3 Get(const void* in);   // slot 44
 };
-struct CmdBase { void Execute(cArguments* args); };
-namespace __equiv_ann1 {
-struct AppProps {
-    AppProps();   // 0x0083cdd0 (equiv t2)
-};
-}
-// ---- items of slice s007d03f0 end
 
-// ---- items of slice s007d19c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-struct Vec20 { void* p0; void* p1; void* p2; void* p3; void* p4; };
-}
-extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);   // IAT 0x13cc4cc: isdigit
-extern const char* kVisibleCommands[];                   // 0x153d728
-extern const char* kDeformHandleCommands[];              // 0x153d678
-extern const char* kModelSplitterTypeCommands[];         // 0x153d7c8
-extern const char* kModelSplitterFuzzyModeCommands[];    // 0x153d7e8
-extern void* g_cmdGameModel; // 0x153d644
-#pragma intrinsic(sin, cos)
-#undef SUBCOMMAND
-void  operator delete[](void* p);
+struct GameModelState {
+    void* vtbl;                   // +0x00
+    cGameModelDescription mDesc;  // +0x04
+    SP::EA::Swarm::cEffectsParser* mKernelParser; // +0x90
+};
+
+struct ModelCommandBase : cCommandBase {
+    GameModelState* mState;       // +0x0c
+};
+
+struct cGroupGameModelCommand { void Execute(cArguments* args); };
+struct GameModelSizeCommand {
+    void* mVtbl;
+    void* mParser;
+    int mRefCount;
+    GameModelState* mState;
+    void Execute(cArguments* args);
+};
+struct CmdBase {
+    void* mVtbl;
+    void* mParser;
+    int mRefCount;
+    GameModelState* mState;
+    void Execute(cArguments* args);
+};
+
+struct cGameModelAlphaCommand : ModelCommandBase {
+    void Execute(cArguments& args);
+};
+struct cGameModelVisibleCommand : ModelCommandBase {
+    void Execute(cArguments& args);
+};
+struct cGameModelFlagsCommand : ModelCommandBase {
+    void Execute(cArguments& args);
+};
+struct cGameModelNameCommand : ModelCommandBase {
+    void Execute(cArguments& args);
+};
+struct cGameModelWorldCommand : ModelCommandBase {
+    void Execute(cArguments& args);
+};
+struct cGameModelDeformCommand : ModelCommandBase {
+    void Execute(cArguments& args);
+};
+struct cGameModelSplitterCommand : ModelCommandBase {
+    void Execute(cArguments& args);
+};
+struct cGameModelAnimateCommand : ModelCommandBase {
+    void Execute(cArguments& args);
+};
+struct cGameModelSplitCommand : ModelCommandBase {
+    void Execute(cArguments& args);
+};
+
+struct cGameModelEffectCommand : cCommandBase {
+    void* mChildState;            // +0x0c
+    char  mCommands[0x20];        // +0x10
+    void* mField30;               // +0x30
+    GameModelState mGameModelState; // +0x34
+    eastl::string16 mDescName;    // +0xc8
+    void OnEndBlock(char b);      // 0x007d2ee0
+    void Execute(cArguments& args); // 0x007d41f0
+};
+
 namespace eastl {
 extern wchar_t gEmptyString16[2];
-}
-namespace eastl {
 template <typename T> struct EmptyStr;
-}
-namespace eastl {
 template <> struct EmptyStr<wchar_t> { static wchar_t* Get() { return gEmptyString16; } };
 }
-namespace eastl {
-class allocator_s007d_19c0 { public: void deallocate(void* p) { operator delete[](p); } };
-}
-namespace eastl {
-template <typename T, typename Allocator = allocator_s007d_19c0>
-class basic_string_s007d_19c0 {
-public:
-    T* mpBegin; T* mpEnd; T* mpCapacity; Allocator mAllocator;
-    basic_string_s007d_19c0() : mpBegin(EmptyStr<T>::Get()), mpEnd(EmptyStr<T>::Get()), mpCapacity(EmptyStr<T>::Get() + 1) {}
-    ~basic_string_s007d_19c0() { DeallocateSelf(); }
-    const T* c_str() const { return mpBegin; }
-    void DeallocateSelf() { if (mpCapacity - mpBegin > 1) DoFree(mpBegin); }
-    void DoFree(T* p) { if (p) mAllocator.deallocate(p); }
-};
-}
-namespace eastl {
-typedef basic_string_s007d_19c0<wchar_t> string16_s007d_19c0;
-}
-namespace eastl {
-template <typename T, typename Allocator = allocator_s007d_19c0>
-class basic_string_member {
-public:
-    T* mpBegin; T* mpEnd; T* mpCapacity; Allocator mAllocator;
-    basic_string_member() : mpBegin(EmptyStr<T>::Get()), mpEnd(EmptyStr<T>::Get()), mpCapacity(EmptyStr<T>::Get() + 1) {}
-    ~basic_string_member() { DeallocateSelf(); }
-    const T* c_str() const { return mpBegin; }
-    void DeallocateSelf() { if ((char*)mpCapacity - (char*)mpBegin > 1) DoFree(mpBegin); }
-    void DoFree(T* p) { if (p) mAllocator.deallocate(p); }
-};
-}
-namespace eastl {
-typedef basic_string_member<wchar_t> string16_member;
-}
-namespace EA {
-eastl::string16_s007d_19c0 ConvertToString16(const char* p, int length = -1);          // 0x93c5a0
-}
-namespace EA {
-struct ResourceKey { uint32_t a, b, c; };
-}
-namespace EA {
-void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);      // 0x68d840
-}
-namespace EA {
-namespace ArgScript {
-class cArguments_s007d_19c0 {
-public:
-    const char** MainArguments(int n);                          // 0x838320
-    const char** MainArguments(int* count, int min, int max);   // 0x838020
-    const char** OptionArguments(const char* name, int n);      // 0x838330
-    bool HasFlag(const char* name);                             // 0x8380b0
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cIParser_s007d_19c0 { public:
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-    virtual void v36();
-    virtual char  v37(const char* s);   // +0x94
-    virtual float v38(const char* s);   // +0x98
-    virtual void  v39();                // +0x9c
-    virtual uint32_t v40(const char* s);   // +0xa0
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-uint32_t ParseEnum(const char* value, const char** table);                  // 0x840bb0
-}
-}
-namespace EA {
-namespace ArgScript {
-class cCommandBase_s007d_19c0 { public:
-virtual void c0();
-virtual void c1();
-virtual void c2();
-virtual void c3();
-    virtual void c4();
-    virtual void AddCommand(void* key, void* cmd);   // +0x18
-    cIParser_s007d_19c0* mParser;   // +0x4
-    int mRefCount;       // +0x8
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cBlockCommandBase : public cCommandBase_s007d_19c0 { public:
-    void* mChildState;         // +0xc
-    char  mCommands[0x20];     // +0x10 (hash_map)
-};
-}
-}
-namespace EA {
-namespace IO {
-class IStream_s007d_19c0;
-}
-}
-namespace EA {
-namespace IO {
-bool ReadInt32(IStream_s007d_19c0* s, int32_t* p, unsigned n, int endian);   // 0x93a780
-}
-}
-struct VecOps {
-    void InitSplit(unsigned n, void* alloc);        // 0x7d1c60
-    void InitCurve(unsigned n, void* alloc);        // 0x7d1c00
-    void InitSplitter(unsigned n, void* alloc);     // 0x6a40a0
-    void InitGroup(unsigned n, void* alloc);        // 0x4aa350
-};
-void* VecAssignSplit(void* out, void* a, void* b, void* c, void* d);  // 0x7d0dd0
-void* VecAssignCurve(void* out, void* a, void* b, void* c, void* d);  // 0x7d11b0
-void* VecAssignSplitter(void* out, void* a, void* b, void* c, void* d); // 0x76ffd0
-void* VecInsertGroup(void* pos, void* first, unsigned bytes); // 0x11e0744
-namespace SP {
-struct Vec20_s007d_19c0 {
-    void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc1; void* mAlloc2;
-    Vec20_s007d_19c0* CopySplitControllerVector(const Vec20_s007d_19c0* src);   // 0x7d2580
-    Vec20_s007d_19c0* CopyAnimationCurveVector(const Vec20_s007d_19c0* src);    // 0x7d2740
-};
-}
-namespace SP {
-extern char g_vtblDescBase[];      // 0x13ef094
-}
-namespace SP {
-extern char g_vtblDescDerived[];   // 0x1411f04
-}
-namespace SP {
-namespace EA { namespace Swarm {
-class cEffectsParser {
-public:
-    long long MapFindC(const char* s, int idx);   // 0x00a6ebd0
-};
-} }
 
-struct cGameModelDescription_s007d_19c0 {
-    void*    vtbl;            // +0x00
-    int      mRefCount;       // +0x04
-    int      mStateID;        // +0x08
-    uint32_t mFlags;          // +0x0c
-    float    mSize;           // +0x10
-    float    mColourX;        // +0x14
-    float    mColourY;        // +0x18
-    float    mColourZ;        // +0x1c
-    float    mAlpha;          // +0x20
-    uint32_t mInstanceID;     // +0x24
-    uint32_t mGroupID;        // +0x28
-    uint32_t mWorldID;        // +0x2c
-    Vec20_s007d_19c0    mAnimationCurves;  // +0x30
-    Vec20_s007d_19c0    mModelSplitters;   // +0x44
-    Vec20_s007d_19c0    mSplitControllers; // +0x58
-    Vec20_s007d_19c0    mGroups;           // +0x6c
-    uint32_t mFlagsToSet;     // +0x80
-    uint8_t  mPickLevel;      // +0x84
-    uint8_t  mOverrideSet;    // +0x85
-    uint8_t  pad86[2];        // +0x86
-    uint32_t field88;         // +0x88
-    EA::Swarm::cEffectsParser* mKernelParser;  // +0x8c
-    cGameModelDescription_s007d_19c0(const cGameModelDescription_s007d_19c0* src);  // 0x7d2830
-    ~cGameModelDescription_s007d_19c0();                                  // 0x7d0f60
-};
+namespace EA {
+eastl::string16 ConvertToString16(const char* p, int length = -1);          // 0x0093c5a0
+struct ResourceKey { uint32_t a, b, c; };
+void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);     // 0x0068d840
+namespace ArgScript {
+uint32_t ParseEnum(const char* value, const char** table);                  // 0x00840bb0
 }
-namespace SP {
-struct cGameModelState {
-    void* vtbl;                   // +0x00
-    cGameModelDescription_s007d_19c0 mDesc;  // +0x04
-};
+namespace IO {
+bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);                // 0x0093a780
 }
+}
+
+struct VecOps {
+    void InitSplit(unsigned n, void* alloc);        // 0x007d1c60
+    void InitCurve(unsigned n, void* alloc);        // 0x007d1c00
+    void InitSplitter(unsigned n, void* alloc);     // 0x006a40a0
+    void InitGroup(unsigned n, void* alloc);        // 0x004aa350
+};
+void* VecAssignSplit(void* out, void* a, void* b, void* c, void* d);  // 0x007d0dd0
+void* VecAssignCurve(void* out, void* a, void* b, void* c, void* d);  // 0x007d11b0
+void* VecAssignSplitter(void* out, void* a, void* b, void* c, void* d); // 0x0076ffd0
+void* VecInsertGroup(void* pos, void* first, unsigned bytes);           // 0x011e0744
+
 namespace SP {
+extern char g_vtblDescBase[];      // 0x013ef094
+extern char g_vtblDescDerived[];   // 0x01411f04
 struct Matrix33 {
     union {
         float    m[9];
-        uint32_t bits[9];   // same storage; retail stores RotateZ results via int registers
+        uint32_t bits[9];
     };
 };
-}
-namespace SP {
 struct cTransform {
     uint16_t mFlags;              // +0x00
     uint16_t mModificationCount;  // +0x02
@@ -539,75 +419,26 @@ struct cTransform {
     void RotateZ(float angle);
 };
 }
-namespace SP {
-struct cSplitController_s007d_19c0 { uint32_t mKernel; uint8_t mType; uint8_t mFuzzy; uint16_t pad; };
-}
+
+struct SplitModelRef { uint32_t mKernel; uint8_t mType; uint8_t mFuzzy; uint16_t m06; };
+
 struct UVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
     void* a1;
     void* a2;
-    void resize(unsigned n);                             // 0x4afc80
-    void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x4558a0
+    void resize(unsigned n);                             // 0x004afc80
+    void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x004558a0
 };
-struct SVec_s007d_19c0 {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    void* a1;
-    void* a2;
-    void DoInsertValue(void* pos, const void* v);        // 0x7e1340
-};
-int  FindModelKernel(const char* name, int type);        // 0xa6ebd0
-struct cError_s007d_19c0 {
-    uint32_t m0, m1;
-    cError_s007d_19c0(const char* fmt, ...);                            // 0x52df30 (cdecl ctor)
-    cError_s007d_19c0(const cError_s007d_19c0&);                        // dev only
-};
-struct cGameModelAlphaCommand : EA::ArgScript::cCommandBase_s007d_19c0 {
-    SP::cGameModelState* mState;   // +0xc
-    void Execute(EA::ArgScript::cArguments_s007d_19c0& args);
-};
-struct cGameModelVisibleCommand : EA::ArgScript::cCommandBase_s007d_19c0 {
-    SP::cGameModelState* mState;
-    void Execute(EA::ArgScript::cArguments_s007d_19c0& args);
-};
-struct cGameModelFlagsCommand : EA::ArgScript::cCommandBase_s007d_19c0 {
-    SP::cGameModelState* mState;
-    void Execute(EA::ArgScript::cArguments_s007d_19c0& args);
-};
-struct cGameModelNameCommand : EA::ArgScript::cCommandBase_s007d_19c0 {
-    SP::cGameModelState* mState;
-    void Execute(EA::ArgScript::cArguments_s007d_19c0& args);
-};
-struct cGameModelWorldCommand : EA::ArgScript::cCommandBase_s007d_19c0 {
-    SP::cGameModelState* mState;
-    void Execute(EA::ArgScript::cArguments_s007d_19c0& args);
-};
-struct cGameModelDeformCommand : EA::ArgScript::cCommandBase_s007d_19c0 {
-    SP::cGameModelState* mState;
-    void Execute(EA::ArgScript::cArguments_s007d_19c0& args);
-};
-struct cGameModelSplitterCommand : EA::ArgScript::cCommandBase_s007d_19c0 {
-    SP::cGameModelState* mState;
-    void Execute(EA::ArgScript::cArguments_s007d_19c0& args);
-};
-struct cGameModelEffectCommand : EA::ArgScript::cBlockCommandBase {
-    uint32_t             field30;          // +0x30
-    SP::cGameModelState  mGameModelState;  // +0x34
-    eastl::string16_member mDescName;     // +0xc8
-    void OnRegister(void* parser, void* childState);
-    ~cGameModelEffectCommand();
-};
-// ---- items of slice s007d19c0 end
 
-// ---- items of slice s007d2a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new[](size_t size);
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
-void  operator delete(void* p, const char* pName, int a, int b, const char* file, int line);  // matching delete for the EA new
-void  operator delete(void* p);                                                  // 0xf47380
-struct FloatVec {                       // eastl::vector<float, sp_vector_allocator>
+struct ModelError {
+    uint32_t m0, m1;
+    ModelError(const char* fmt, ...);                    // 0x0052df30
+    ModelError(const ModelError&);
+};
+
+struct FloatVec {
     float* mpBegin; float* mpEnd; float* mpCapacity; void* mAlloc1; void* mAlloc2;
     void destroy() { if (mpBegin) operator delete[](mpBegin); mpBegin = mpEnd = mpCapacity = 0; }
     void copy_from(const FloatVec& o) {
@@ -620,7 +451,8 @@ struct FloatVec {                       // eastl::vector<float, sp_vector_alloca
     }
     FloatVec& operator=(const FloatVec& o) { if (this != &o) copy_from(o); return *this; }
 };
-struct cAnimationCurve {                // size 0x2c
+
+struct AnimCurve {                      // size 0x2c
     float mX;
     float mY;
     FloatVec mCurve;                    // +0x08
@@ -628,309 +460,129 @@ struct cAnimationCurve {                // size 0x2c
     float mB;                           // +0x20
     float mC;                           // +0x24
     uint8_t mMode;                      // +0x28
-};
-struct cSPTransform_s007d_2a30 {                   // size 0x38
-    float m[0x38 / 4];
-    cSPTransform_s007d_2a30& operator=(const cSPTransform_s007d_2a30& o) {
-        for (int i = 0; i < 0x38 / 4; ++i) m[i] = o.m[i];
-        return *this;
-    }
-};
-struct cSplitController {               // size 0x68
-    uint8_t mFlags;                     // +0x00
-    uint32_t mType;                     // +0x04
-    cSPTransform_s007d_2a30 mTransform;            // +0x08
-    uint32_t m40, m44, m48;             // +0x40
-    FloatVec mCurve;                    // +0x4c
-};
-template <class T> struct Vec {
-    T* mpBegin; T* mpEnd; T* mpCapacity; void* mAlloc1; void* mAlloc2;
-};
-struct cGameModelDescription_s007d_2a30 {
-    void* vtbl; int mRefCount; int mStateID; uint32_t mFlags;
-    float mSize; float mColourX, mColourY, mColourZ; float mAlpha;
-    uint32_t mInstanceID, mGroupID, mWorldID;
-    Vec<cAnimationCurve> mAnimationCurves;   // +0x30
-    Vec<cSplitController> mModelSplitters;   // +0x44
-    Vec<cSplitController> mSplitControllers; // +0x58
-    Vec<float> mGroups;                      // +0x6c
-    uint32_t mFlagsToSet; uint8_t mPickLevel, mOverrideSet, pad86[2]; uint32_t field88;
-    cGameModelDescription_s007d_2a30* Assign(cGameModelDescription_s007d_2a30* src);  // 0x007d35b0 (cGameModelDescription::Assign)
-};
-void  AnimRangeDtor(cAnimationCurve* first, cAnimationCurve* last);              // 0x7d08e0
-cAnimationCurve* AnimRangeCopyCtor(cAnimationCurve* dst, cAnimationCurve* first, cAnimationCurve* last); // 0x7d1230
-void  AnimRangeAssign(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dst);   // 0x7d0630
-void  AnimMoveRange(cAnimationCurve* dst, cAnimationCurve* src, cAnimationCurve* srcEnd);     // 0x7d1450
-void  AnimFill(cAnimationCurve* first, unsigned n, const cAnimationCurve* value);            // 0x7d1380
-cAnimationCurve* AnimAllocate(unsigned n);                                                  // 0x7d2610
-void  AnimUninitCopy(cAnimationCurve** dst, cAnimationCurve* first, cAnimationCurve* last,
-                     cAnimationCurve* pos, cAnimationCurve* junk);               // 0x7d11b0
-void  SplitRangeDtor(cSplitController* first, cSplitController* last);           // 0x7d0b30
-cSplitController* SplitRangeCopyCtor(cSplitController* dst, cSplitController* first, cSplitController* last); // 0x7d0e50
-void  SplitRangeAssign(cSplitController* first, cSplitController* last, cSplitController* dst);   // 0x7d0a00
-void  SplitMoveRange(cSplitController* dst, cSplitController* src, cSplitController* srcEnd);     // 0x7d1510
-void  SplitFill(cSplitController* first, unsigned n, const cSplitController* value);             // 0x7d14b0
-cSplitController* SplitAllocate(unsigned n);                                                 // 0x7d2500
-void  SplitUninitCopy(cSplitController** dst, cSplitController* first, cSplitController* last,
-                      cSplitController* pos, cSplitController* junk);            // 0x7d0dd0
-void  SplitVecDtor(cSplitController* p);                                         // 0x7d0d60
-void  FloatVecAssign(void* dst, void* src);                                      // 0x50d4e0
-void  CopyState(void* dst, void* src);                                           // 0x7d2830
-void  AddDescription(void* a, void* b, int c, void* d);                          // 0xa6f9c0
-struct cGameModelEffectCommand_s007d_2a30 {
-    char pad[0x30];
-    void* mField30;        // +0x30
-    char  mState[0x94];    // +0x34
-    uint8_t* mStringBegin; // +0xc8
-    uint8_t* mStringEnd;   // +0xcc
-    void OnEndBlock(char b);  // 0x007d2ee0 (cGameModelEffectCommand::OnEndBlock)
-};
-// ---- items of slice s007d2a30 end
-
-// ---- items of slice s007d3930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kFX2Pi;                                           // 0x163703c
-extern const char* kSplitCommandsEnum[];                       // 0x153d820
-namespace EA {
-namespace IO {
-bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);   // 0x93a780
-}
-}
-namespace EA {
-namespace ArgScript {
-class cArguments_s007d_3930 {
-public:
-    const char** MainArguments(int n);  // 0x00838320 (EA::ArgScript::cArguments::MainArguments)
-    const char** MainArguments(int* count, int min, int max);  // 0x00838020 (EA::ArgScript::cArguments::MainArguments)
-    const char** OptionArguments(const char* name, int n);  // 0x00838330 (EA::ArgScript::cArguments::OptionArguments)
-    const char** OptionArguments(const char* name, int* count, int min, int max);  // 0x00838130 (EA::ArgScript::cArguments::OptionArguments)
-    bool HasFlag(const char* name);  // 0x008380b0 (EA::ArgScript::cArguments::HasFlag)
-};
-}
-}
-bool ReadBytes(void* s, void* p, unsigned n);                  // 0x93a6c0
-void* ReadIntVector(void* stream, void* vec);                  // 0x7d27d0
-uint32_t FNVHash(const char* s, uint32_t seed, int a);         // 0x932e80
-void* sub_7d10d0(void* stream, void* vec);                     // 0x7d10d0
-void* sub_7d4190(void* stream, void* vec);                     // 0x7d4190
-void* sub_53bc90(void* stream, void* vec);                     // 0x53bc90
-void* sub_7d35b0(void* self, const void* src);                 // 0x7d35b0 operator=
-void  sub_454cb0(void* str, const char* first, const char* last); // 0x454cb0 string assign
-void* sub_a6f090(void* parser, const char** av, int count, int which); // 0xa6f090
-void  sub_7d3670(void* vec, const void* elem);                 // 0x7d3670 push_back
-void  sub_455660(void* vec, const float* value);               // 0x455660 push_back
-int   sub_a6eb60(const char* name, int n);                     // 0xa6eb60
-void* sub_f47380(void* p);                                     // 0xf47380 allocator deallocate
-struct IStream_s007d_3930 {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-virtual void s10();
-virtual void s11();
-    virtual int Read(void* dst, uint32_t size);   // +0x30
-};
-namespace SP {
-struct cAnimationCurve_s007d_3930 {
-    float mX, mY;
-    Vec20 mCurve;          // +0x08
-    float mA, mB, mC;      // +0x1c
-    uint8_t mMode;         // +0x28
-    cAnimationCurve_s007d_3930() {     // inlined default ctor (zeroes the live fields)
+    AnimCurve() {
         mX = 0; mY = 0;
-        mCurve.p0 = 0; mCurve.p1 = 0; mCurve.p2 = 0;
+        mCurve.mpBegin = 0; mCurve.mpEnd = 0; mCurve.mpCapacity = 0;
         mA = 0; mB = 0; mC = 0;
         mMode = 0;
     }
-    ~cAnimationCurve_s007d_3930() {    // inlined vector teardown
-        if (mCurve.p0 && *(int*)((char*)mCurve.p0 - 4))
-            operator delete[](mCurve.p0);
+    ~AnimCurve() {
+        if (mCurve.mpBegin && ((int*)mCurve.mpBegin)[-1])
+            operator delete[](mCurve.mpBegin);
     }
 };
-}
-namespace SP {
-struct cGameModelDescription_s007d_3930 {
-    void* vtbl; int mRefCount; int mStateID; uint32_t mFlags;
-    float mSize; float mColourX, mColourY, mColourZ; float mAlpha;
-    uint32_t mInstanceID, mGroupID, mWorldID;
-    Vec20 mAnimationCurves, mModelSplitters, mSplitControllers, mGroups;
-    uint32_t mFlagsToSet; uint8_t mPickLevel, mOverrideSet, pad86[2]; uint32_t field88;
-    cGameModelDescription_s007d_3930();           // 0x7d1010
-    ~cGameModelDescription_s007d_3930();          // 0x7d0f60
+
+struct SplitCtrl {                      // size 0x68
+    uint8_t mFlags;                     // +0x00
+    uint32_t mType;                     // +0x04
+    ModelTransform mTransform;          // +0x08
+    uint32_t m40, m44, m48;             // +0x40
+    FloatVec mCurve;                    // +0x4c
 };
-}
-namespace SP {
-struct cError {
-    cError(const char* fmt, ...);      // 0x52df30
-    ~cError();
-};
-}
+
+void  AnimRangeDtor(AnimCurve* first, AnimCurve* last);
+AnimCurve* AnimRangeCopyCtor(AnimCurve* dst, AnimCurve* first, AnimCurve* last);
+void  AnimRangeAssign(AnimCurve* first, AnimCurve* last, AnimCurve* dst);
+void  AnimMoveRange(AnimCurve* dst, AnimCurve* src, AnimCurve* srcEnd);
+void  AnimFill(AnimCurve* first, unsigned n, const AnimCurve* value);
+AnimCurve* AnimAllocate(unsigned n);
+void  AnimUninitCopy(AnimCurve** dst, AnimCurve* first, AnimCurve* last, AnimCurve* pos, AnimCurve* junk);
+void  SplitRangeDtor(SplitCtrl* first, SplitCtrl* last);
+SplitCtrl* SplitRangeCopyCtor(SplitCtrl* dst, SplitCtrl* first, SplitCtrl* last);
+void  SplitRangeAssign(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dst);
+void  SplitMoveRange(SplitCtrl* dst, SplitCtrl* src, SplitCtrl* srcEnd);
+void  SplitFill(SplitCtrl* first, unsigned n, const SplitCtrl* value);
+SplitCtrl* SplitAllocate(unsigned n);
+void  SplitUninitCopy(SplitCtrl** dst, SplitCtrl* first, SplitCtrl* last, SplitCtrl* pos, SplitCtrl* junk);
+void  SplitVecDtor(SplitCtrl* p);
+void  FloatVecAssign(void* dst, void* src);
+void  CopyState(void* dst, void* src);
+void  AddDescription(void* a, void* b, int c, void* d);
+
+bool ReadBytes(void* s, void* p, unsigned n);                  // 0x0093a6c0
+void* ReadIntVector(void* stream, void* vec);                  // 0x007d27d0
+uint32_t FNVHash(const char* s, uint32_t seed, int a);         // 0x00932e80
+void* sub_7d10d0(void* stream, void* vec);
+void* sub_7d4190(void* stream, void* vec);
+void* sub_53bc90(void* stream, void* vec);
+void* sub_7d35b0(void* self, const void* src);
+void  sub_454cb0(void* str, const char* first, const char* last);
+void* sub_a6f090(void* parser, const char** av, int count, int which);
+void  sub_7d3670(void* vec, const void* elem);
+void  sub_455660(void* vec, const float* value);
+int   sub_a6eb60(const char* name, int n);
+void* sub_f47380(void* p);
+
 struct AnimVec {
-    void* mpBegin; void* mpEnd; void* mpCapacity; void* a1; void* a2;
-    void resize(unsigned n);   // 0x7d3770
+    AnimCurve* mpBegin; AnimCurve* mpEnd; AnimCurve* mpCapacity; void* a1; void* a2;
+    void resize(unsigned n);
 };
+
 struct Comp {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-virtual void v39();
-virtual void v40();
-virtual void v41();
-virtual void v42();
-virtual void v43();
-virtual void v44();
-virtual void v45();
-virtual void v46();
-virtual void v47();
-virtual void v48();
-virtual void v49();
-virtual void v50();
-virtual void v51();
-virtual void v52();
-virtual void v53();
-virtual void v54();
-virtual void v55();
-virtual void v56();
-virtual void v57();
-virtual void v58();
-virtual void v59();
-virtual void v60();
-virtual void v61();
-virtual void v62();
-virtual void v63();
-virtual void v64();
-virtual void v65();
-virtual void v66();
-virtual void v67();
-virtual void v68();
-virtual void v69();
-virtual void v70();
-virtual void v71();
-virtual void v72();
-virtual void v73();
-virtual void v74();
-virtual void v75();
-virtual void v76();
-virtual void v77();
-virtual void v78();
-virtual void v79();
-virtual void v80();
-virtual void v81();
-virtual void v82();
-virtual void v83();
-virtual void v84();
-virtual void v85();
-virtual void v86();
-virtual void v87();
-virtual void v88();
-virtual void v89();
-virtual void v90();
+    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
+    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
+    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51();
+    virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55();
+    virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59();
+    virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63();
+    virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67();
+    virtual void v68(); virtual void v69(); virtual void v70(); virtual void v71();
+    virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75();
+    virtual void v76(); virtual void v77(); virtual void v78(); virtual void v79();
+    virtual void v80(); virtual void v81(); virtual void v82(); virtual void v83();
+    virtual void v84(); virtual void v85(); virtual void v86(); virtual void v87();
+    virtual void v88(); virtual void v89(); virtual void v90();
     virtual void SetOwner(void* owner, int flag);   // +0x16c
 };
-struct Wrapper { void* mpComp; void Func(); };
-struct cGameModelState_s007d_3930 { void* vtbl; SP::cGameModelDescription_s007d_3930 mDesc; };
-struct cGameModelAnimateCommand {
-    void* mParser;         // +0x4
-    cGameModelState_s007d_3930* mState;   // +0xc
-    void Execute(EA::ArgScript::cArguments_s007d_3930& args);
-};
-struct cXform {                       // SP::cTransform, at cSplitTxf+8
-    uint16_t mFlags;                  // +0x00
-    uint16_t mModCount;               // +0x02
-    float    mTrans[3];               // +0x04
-    float    mScale;                  // +0x10
-    float    mRot[9];                 // +0x14
-    void RotateZ(float a);            // 0x7d1ac0
-    void RotateY(float a);            // 0x6b9050
-    void PreRotateX(float a);         // 0x5a2d90
+struct Wrapper { Comp* mpComp; void Func(); };
+
+struct cXform {
+    uint16_t mFlags;
+    uint16_t mModCount;
+    float    mTrans[3];
+    float    mScale;
+    float    mRot[9];
+    void RotateZ(float a);
+    void RotateY(float a);
+    void PreRotateX(float a);
 };
 struct MapEntry { void* node; uint8_t inserted; };
-struct RbAnchorNode {   // eastl::rbtree_node_base (a slice does not include src/game/include)
+struct RbAnchorNode {
     RbAnchorNode* mpNodeRight;
     RbAnchorNode* mpNodeLeft;
     RbAnchorNode* mpNodeParent;
     char mColor;
 };
-struct cRBT {                         // eastl::rbtree<uint32,...> at cSplitTxf+0x4c
-    uint32_t mCompare;                 // +0x00  (the comparator)
-    RbAnchorNode mAnchor;   // +0x04  {right, left = begin, parent = root, color}
-    uint32_t mnSize;                   // +0x14
-    uint32_t mAllocator;               // +0x18
-    void Insert(MapEntry* out, const int* key, uint8_t flag);   // 0x7d0850
-    void Nuke(void* sub);                                        // 0x9a9600
+struct cRBT {
+    uint32_t mCompare;
+    RbAnchorNode mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    void Insert(MapEntry* out, const int* key, uint8_t flag);
+    void Nuke(void* sub);
 };
-struct cSplitTxf {                    // ctor 0x7d0670
-    int32_t  field00;                 // +0x00
-    int32_t  mCount;                  // +0x04
-    cXform   xf;                      // +0x08
-    float    mOrigin[3];              // +0x40
-    cRBT     map;                     // +0x4c
-    void Init();                      // 0x7d0670
+struct cSplitTxf {
+    int32_t  field00;
+    int32_t  mCount;
+    cXform   xf;
+    float    mOrigin[3];
+    cRBT     map;
+    void Init();
 };
-struct cStateOps { void Finalize(void* txf); };   // 0x7d36f0
-struct cGameModelSplitCommand {
-    void* mParser;                    // +0x04
-    void* field08;
-    cGameModelState_s007d_3930* mState;          // +0x0c
-    void Execute(EA::ArgScript::cArguments_s007d_3930& args);
-};
-struct cGameModelEffectCommand_s007d_3930 {
-    void* mParser;              // +0x04  (cIParser*, used for the final vcall)
-    void* mField30;             // +0x30  inherited-source pointer
-    void* mVtbl34;              // +0x34
-    void* mDesc;                // +0x38  owned cGameModelDescription
-    void* mFieldC4;             // +0xc4
-    void* mName;                // +0xc8  eastl::string
-    void  Execute(EA::ArgScript::cArguments_s007d_3930& args);  // 0x007d41f0 (cGameModelEffectCommand::Execute)
-};
-// ---- items of slice s007d3930 end
+struct cStateOps { void Finalize(void* txf); };
 
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-IStream_s007d_3930* ReadAnimationCurves(IStream_s007d_3930* stream, AnimVec* vec);  // 0x007d40f0 (stays in the slice: not this object's)
-
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-void Read_007d0c10(void* stream, RBTreeFind* tree);  // 0x007d0c10 (stays in the slice: not this object's)
+IStream* ReadAnimationCurves(IStream* stream, AnimVec* vec);
+void Read_007d0c10(void* stream, RBTreeFind* tree);
 
 // @ 0x007d05b0
 void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
@@ -945,7 +597,6 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
     if ((int*)((char*)node + 0x10) != 0)
         *(int*)((char*)node + 0x10) = *value;
     RBTreeInsert(node, parent, (char*)this + 4, insertLeft);
-    // Keep the output-argument load before the count update, as in the native tail.
     void* o = *(void* volatile*)&out;
     ((volatile uint32_t*)this)[5] += 1;
     *(void**)o = node;
@@ -953,17 +604,18 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
 }
 
 // @ 0x007d0c80
-void ReadC80(void* stream, char* p)
+void ReadC80(void* stream, S68* dst)
 {
-    RBytes(stream, p, 1);
-    RI32(stream, p + 4, 1, 0);
-    char* q = p + 8;
-    RU16(stream, q, 1, 0);
-    RI32(stream, q + 0x10, 1, 0);
-    ((IByteStream*)stream)->ReadAt(q + 0x14, 0x24);
-    ((IByteStream*)stream)->ReadAt(q + 4, 0xc);
-    Read_007d0c10(stream, (RBTreeFind*)(p + 0x4c));
-    ((IByteStream*)stream)->ReadAt(p + 0x40, 0xc);
+    RBytes(stream, dst, 1);
+    RI32(stream, &dst->f4, 1, 0);
+    IStream* s = (IStream*)stream;
+    ModelTransform* t = &dst->t8;
+    RU16(stream, t, 1, 0);
+    RI32(stream, &t->mData[4], 1, 0);
+    s->Read(&t->mData[5], 0x24);
+    s->Read(&t->mData[1], 0xc);
+    Read_007d0c10(stream, (RBTreeFind*)&dst->t4c);
+    s->Read(&dst->f40, 0xc);
 }
 
 // @ 0x007d1010
@@ -981,14 +633,14 @@ cGameModelDescription::cGameModelDescription()
     mInstanceID = 0;
     mGroupID = 0;
     mWorldID = 0;
-    a30 = 0; a34 = 0; a38 = 0;
-    a44 = 0; a48 = 0; a4c = 0;
-    a58 = 0; a5c = 0; a60 = 0;
-    a6c = 0; a70 = 0; a74 = 0;
-    a80 = 0;
-    a84 = 0;
-    a85 = 0;
-    a88 = 0;
+    mAnimationCurves.mpBegin = 0; mAnimationCurves.mpEnd = 0; mAnimationCurves.mpCapacity = 0;
+    mModelSplitters.mpBegin = 0; mModelSplitters.mpEnd = 0; mModelSplitters.mpCapacity = 0;
+    mSplitControllers.mpBegin = 0; mSplitControllers.mpEnd = 0; mSplitControllers.mpCapacity = 0;
+    mGroups.mpBegin = 0; mGroups.mpEnd = 0; mGroups.mpCapacity = 0;
+    mFlagsToSet = 0;
+    mPickLevel = 0;
+    mOverrideSet = 0;
+    field88 = 0;
 }
 
 // @ 0x007d10d0
@@ -1029,27 +681,25 @@ S2C* CopyRange12C0(S2C* first, S2C* last, S2C* dst)
         dst->f20 = first->f20;
         dst->f24 = first->f24;
         dst->f28 = first->f28;
-        first = (S2C*)((char*)first + 0x2c);
-        dst = (S2C*)((char*)dst + 0x2c);
+        ++first;
+        ++dst;
     }
     return dst;
 }
 
 // @ 0x007d1320
-char* CopyRange1320(char* first, char* last, char* dst)
+S68* CopyRange1320(S68* first, S68* last, S68* dst)
 {
     while (first != last) {
-        S68* d = (S68*)dst;
-        S68* s = (S68*)first;
-        d->b0 = s->b0;
-        d->f4 = s->f4;
-        d->t8 = s->t8;
-        d->f40 = s->f40;
-        d->f44 = s->f44;
-        d->f48 = s->f48;
-        d->t4c = s->t4c;
-        first += 0x68;
-        dst += 0x68;
+        dst->b0 = first->b0;
+        dst->f4 = first->f4;
+        dst->t8 = first->t8;
+        dst->f40 = first->f40;
+        dst->f44 = first->f44;
+        dst->f48 = first->f48;
+        dst->t4c = first->t4c;
+        ++first;
+        ++dst;
     }
     return dst;
 }
@@ -1065,7 +715,7 @@ void AssignRange1380(S2C* first, S2C* last, S2C* src)
         first->f20 = src->f20;
         first->f24 = src->f24;
         first->f28 = src->f28;
-        first = (S2C*)((char*)first + 0x2c);
+        ++first;
     }
 }
 
@@ -1073,8 +723,8 @@ void AssignRange1380(S2C* first, S2C* last, S2C* src)
 S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst)
 {
     while (last != first) {
-        last = (S2C*)((char*)last - 0x2c);
-        dst = (S2C*)((char*)dst - 0x2c);
+        --last;
+        --dst;
         dst->a = last->a;
         dst->b = last->b;
         dst->v = last->v;
@@ -1087,37 +737,33 @@ S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst)
 }
 
 // @ 0x007d14b0
-void AssignRange14B0(char* first, char* last, char* src)
+void AssignRange14B0(S68* first, S68* last, S68* src)
 {
     while (first != last) {
-        S68* d = (S68*)first;
-        S68* s = (S68*)src;
-        d->b0 = s->b0;
-        d->f4 = s->f4;
-        d->t8 = s->t8;
-        d->f40 = s->f40;
-        d->f44 = s->f44;
-        d->f48 = s->f48;
-        d->t4c = s->t4c;
-        first += 0x68;
+        first->b0 = src->b0;
+        first->f4 = src->f4;
+        first->t8 = src->t8;
+        first->f40 = src->f40;
+        first->f44 = src->f44;
+        first->f48 = src->f48;
+        first->t4c = src->t4c;
+        ++first;
     }
 }
 
 // @ 0x007d1510
-char* CopyBack1510(char* first, char* last, char* dst)
+S68* CopyBack1510(S68* first, S68* last, S68* dst)
 {
     while (last != first) {
-        last -= 0x68;
-        dst -= 0x68;
-        S68* d = (S68*)dst;
-        S68* s = (S68*)last;
-        d->b0 = s->b0;
-        d->f4 = s->f4;
-        d->t8 = s->t8;
-        d->f40 = s->f40;
-        d->f44 = s->f44;
-        d->f48 = s->f48;
-        d->t4c = s->t4c;
+        --last;
+        --dst;
+        dst->b0 = last->b0;
+        dst->f4 = last->f4;
+        dst->t8 = last->t8;
+        dst->f40 = last->f40;
+        dst->f44 = last->f44;
+        dst->f48 = last->f48;
+        dst->t4c = last->t4c;
     }
     return dst;
 }
@@ -1127,9 +773,9 @@ void cGroupGameModelCommand::Execute(cArguments* args)
 {
     int self = (int)this;
     int count = 0;
-    char** argv = args->MainArguments(&count, 0, 1);
+    const char* const* argv = args->MainArguments(&count, 0, 1);
     if (count != 0) {
-        ((cEffectsParser*)*(int*)(self + 0xc))->AddDescription(args, argv[0], 0x25, 0);
+        ((EffectsParserProxy*)*(int*)(self + 0xc))->AddDescription(args, argv[0], 0x25, 0);
         return;
     }
 
@@ -1139,26 +785,27 @@ void cGroupGameModelCommand::Execute(cArguments* args)
     if (desc != 0)
         desc->mRefCount++;
 
-    char** a = args->OptionArguments("name", 1);
+    ArgParser* parser = *(ArgParser**)(self + 4);
+    const char* const* a = args->OptionArguments("name", 1);
     if (a == 0)
         throw EAError("Need at least -name for anonymous modelEffect");
-    NameKey key; key.a = 0; key.b = 0; key.c = 0;
+    NameKey key = {0, 0, 0};
     {
         EAString16 s;
         EAConvertToString16(&s, a[0], -1);
         SPKeyFromName(&key, s.mBegin, 0, 0);
     }
-    desc->mInstanceID = (int)key.a;
-    desc->mGroupID = (int)key.c;
+    desc->mInstanceID = key.a;
+    desc->mGroupID = key.c;
 
     a = args->OptionArguments("size", 1);
     if (a != 0)
-        desc->mSize = (*(ModelObjV**)(self + 4))->GetF(a[0]);
+        desc->mSize = parser->ParseFloat(a[0]);
 
     a = args->OptionArguments("color", 1);
     if (a != 0) {
         Vec3 v;
-        (*(ModelObjV**)(self + 4))->GetVec(&v, a[0]);
+        parser->GetVec(&v, a[0]);
         desc->mCX = v.x;
         desc->mCY = v.y;
         desc->mCZ = v.z;
@@ -1166,50 +813,48 @@ void cGroupGameModelCommand::Execute(cArguments* args)
 
     a = args->OptionArguments("alpha", 1);
     if (a != 0)
-        desc->mAlpha = (*(ModelObjV**)(self + 4))->GetF(a[0]);
+        desc->mAlpha = parser->ParseFloat(a[0]);
 
     a = args->OptionArguments("world", 1);
     if (a != 0) {
-        NameKey key; key.a = 0; key.b = 0; key.c = 0;
+        NameKey worldKey = {0, 0, 0};
         {
             EAString16 s;
             EAConvertToString16(&s, a[0], -1);
-            SPKeyFromName(&key, s.mBegin, 0, 0);
+            SPKeyFromName(&worldKey, s.mBegin, 0, 0);
         }
-        desc->mWorldID = (int)key.a;
+        desc->mWorldID = worldKey.a;
     }
 
     a = args->OptionArguments("group", 1);
     if (a != 0) {
-        NameKey key; key.a = 0; key.b = 0; key.c = 0;
+        NameKey groupKey = {0, 0, 0};
         {
             EAString16 s;
             EAConvertToString16(&s, a[0], -1);
-            SPKeyFromName(&key, s.mBegin, 0, 0);
+            SPKeyFromName(&groupKey, s.mBegin, 0, 0);
         }
-        desc->mGroupID = (int)key.a;
+        desc->mGroupID = groupKey.a;
     }
 
     a = args->OptionArguments("message", 1);
     if (a != 0) {
-        NameKey key; key.a = 0; key.b = 0; key.c = 0;
+        NameKey msgKey = {0, 0, 0};
         {
             EAString16 s;
             EAConvertToString16(&s, a[0], -1);
-            SPKeyFromName(&key, s.mBegin, 0, 0);
+            SPKeyFromName(&msgKey, s.mBegin, 0, 0);
         }
-        desc->a88 = (int)key.a;
+        desc->field88 = msgKey.a;
         desc->mFlags |= 4;
     }
 
-    ((cEffectsParser*)*(int*)(self + 0xc))->AddAnonDescription(args, 0x25, desc, 0);
+    ((EffectsParserProxy*)*(int*)(self + 0xc))->AddAnonDescription(args, 0x25, desc, 0);
     if (--desc->mRefCount == 0) {
         desc->mRefCount = 1;
         ((ReleaseFn)(desc->vftable))(desc, 1);
     }
 }
-
-extern "C" char g_1411f48[];   // 0x01411f48 GameModelEffect vtable
 
 // @ 0x007d18c0
 GameModelEffect::GameModelEffect()
@@ -1228,54 +873,51 @@ GameModelEffect::GameModelEffect()
 // @ 0x007d1910
 void GameModelSizeCommand::Execute(cArguments* args)
 {
-    int self = (int)this;
-    int vtbl = **(int**)(self + 4);
-    void** a = args->MainArguments(1);
-    *(float*)(*(int*)(self + 0xc) + 0x14) = ((ModelGetFFn)*(void**)(vtbl + 0x98))(*(void**)(self + 4), *a);
+    typedef float (__thiscall *ModelGetFFn)(void* self, const char* in);
+    void* vtbl = *(void**)mParser;
+    const char* const* a = args->MainArguments(1);
+    mState->mDesc.mSize = ((ModelGetFFn)((void**)vtbl)[0x98 / 4])(mParser, *a);
     bool fixed = args->HasFlag("fixed");
-    unsigned int* pf = (unsigned int*)(*(int*)(self + 0xc) + 0x10);
+    uint32_t* pf = &mState->mDesc.mFlags;
     if (fixed)
         *pf |= 0x10;
     else
-        *pf &= ~0x10;
+        *pf &= ~0x10u;
 }
 
 // @ 0x007d1970
 void CmdBase::Execute(cArguments* args)
 {
-    struct DstLayout { char mPad00[0x18]; int mVal[3]; };
-    struct CmdLayout { void* m00; void* mParser; void* m08; DstLayout* mDst; };
-    CmdLayout* self = (CmdLayout*)this;
-    void** vtbl = *(void***)self->mParser;
-    void** a = args->MainArguments(1);
+    void** vtbl = *(void***)mParser;
+    const char* const* a = args->MainArguments(1);
     V3 tmp;
-    V3* p = ((V3*(__thiscall*)(void*, V3*, const void*))vtbl[0xb0 / 4])(self->mParser, &tmp, *a);
-    int* dst = self->mDst->mVal;
+    V3* p = ((V3*(__thiscall*)(void*, V3*, const char*))vtbl[0xb0 / 4])(mParser, &tmp, *a);
+    int* dst = (int*)&mState->mDesc.mCX;
     dst[0] = p->a;
     dst[1] = p->b;
     dst[2] = p->c;
 }
 
 // @ 0x007d19c0
-void cGameModelAlphaCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args)
+void cGameModelAlphaCommand::Execute(cArguments& args)
 {
-    mState->mDesc.mAlpha = mParser->v38(args.MainArguments(1)[0]);
+    mState->mDesc.mAlpha = ((ArgParser*)mParser)->ParseFloat(args.MainArguments(1)[0]);
 }
 
 // @ 0x007d19f0
-void cGameModelVisibleCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args)
+void cGameModelVisibleCommand::Execute(cArguments& args)
 {
-    const char** av = args.MainArguments(1);
-    char b = mParser->v37(av[0]);
+    const char* const* av = args.MainArguments(1);
+    char b = ((ArgParser*)mParser)->ParseBool(av[0]);
     uint32_t* p = &mState->mDesc.mFlags;
     if (b) *p |= 8; else *p &= ~8u;
 }
 
 // @ 0x007d1a30
-void cGameModelFlagsCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args)
+void cGameModelFlagsCommand::Execute(cArguments& args)
 {
     int count;
-    const char** av = args.MainArguments(&count, 1, 0x7fffffff);
+    const char* const* av = args.MainArguments(&count, 1, 0x7fffffff);
     for (int i = 0; i < count; ++i) {
         uint32_t e = EA::ArgScript::ParseEnum(av[i], kVisibleCommands);
         if (e < 0x20)
@@ -1307,24 +949,24 @@ void SP::cTransform::RotateZ(float angle)
 }
 
 // @ 0x007d1cc0
-void cGameModelNameCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args)
+void cGameModelNameCommand::Execute(cArguments& args)
 {
-    eastl::string16_s007d_19c0 s = EA::ConvertToString16(args.MainArguments(1)[0], -1);
+    eastl::string16 s = EA::ConvertToString16(args.MainArguments(1)[0], -1);
     EA::ResourceKey key;
     EA::SPKeyFromName(&key, s.c_str(), 0, 0);
     mState->mDesc.mInstanceID = key.a;
     mState->mDesc.mGroupID = key.c;
-    const char** msg = args.OptionArguments("message", 1);
+    const char* const* msg = args.OptionArguments("message", 1);
     if (msg) {
-        eastl::string16_s007d_19c0 s2 = EA::ConvertToString16(msg[0], -1);
+        eastl::string16 s2 = EA::ConvertToString16(msg[0], -1);
         EA::ResourceKey key2;
         EA::SPKeyFromName(&key2, s2.c_str(), 0, 0);
         mState->mDesc.field88 = key2.a;
         mState->mDesc.mFlags |= 4;
     }
-    const char** ov = args.OptionArguments("overrideSet", 1);
+    const char* const* ov = args.OptionArguments("overrideSet", 1);
     if (ov)
-        mState->mDesc.mOverrideSet = mParser->v40(ov[0]);
+        mState->mDesc.mOverrideSet = (uint8_t)((ArgParser*)mParser)->ParseUInt(ov[0]);
     else
         mState->mDesc.mOverrideSet = 0;
     if (args.HasFlag("noAttachments"))
@@ -1332,27 +974,27 @@ void cGameModelNameCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args)
 }
 
 // @ 0x007d1e40
-void cGameModelWorldCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args)
+void cGameModelWorldCommand::Execute(cArguments& args)
 {
-    eastl::string16_s007d_19c0 s = EA::ConvertToString16(args.MainArguments(1)[0], -1);
+    eastl::string16 s = EA::ConvertToString16(args.MainArguments(1)[0], -1);
     EA::ResourceKey key = {0, 0, 0};
     EA::SPKeyFromName(&key, s.c_str(), 0, 0);
     mState->mDesc.mWorldID = key.a;
 }
 
 // @ 0x007d2330
-void cGameModelDeformCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args)
+void cGameModelDeformCommand::Execute(cArguments& args)
 {
     int count;
-    const char** av = args.MainArguments(&count, 1, 0x7fffffff);
+    const char* const* av = args.MainArguments(&count, 1, 0x7fffffff);
     for (int i = 0; i < count; ++i) {
         uint32_t v;
         if (g_13cc4cc_isdigit((unsigned char)av[i][0]))
-            v = mParser->v40(av[i]);
+            v = ((ArgParser*)mParser)->ParseUInt(av[i]);
         else
             v = EA::ArgScript::ParseEnum(av[i], kDeformHandleCommands);
-        uint32_t* end = (uint32_t*)mState->mDesc.mGroups.mpEnd;
         UVec* g = (UVec*)&mState->mDesc.mGroups;
+        uint32_t* end = g->mpEnd;
         if (end < g->mpCapacity) {
             g->mpEnd = end + 1;
             if (end) *end = v;
@@ -1363,44 +1005,38 @@ void cGameModelDeformCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args
 }
 
 // @ 0x007d23d0
-void cGameModelSplitterCommand::Execute(EA::ArgScript::cArguments_s007d_19c0& args)
+void cGameModelSplitterCommand::Execute(cArguments& args)
 {
-    const char** av = args.MainArguments(3);
-    SP::cSplitController_s007d_19c0 sc;
-    sc.mKernel = (uint32_t)mState->mDesc.mKernelParser->MapFindC(av[0], 0x10);
+    const char* const* av = args.MainArguments(3);
+    SplitModelRef sc;
+    sc.mKernel = (uint32_t)mState->mKernelParser->MapFindC(av[0], 0x10);
     int kernel = sc.mKernel;
     if (kernel < 0)
-        throw cError_s007d_19c0("Unknown split model kernel: %s", av[0]);
+        throw ModelError("Unknown split model kernel: %s", av[0]);
     sc.mType  = (uint8_t)EA::ArgScript::ParseEnum(av[1], kModelSplitterTypeCommands);
     sc.mFuzzy = (uint8_t)EA::ArgScript::ParseEnum(av[2], kModelSplitterFuzzyModeCommands);
-    SVec_s007d_19c0* v = (SVec_s007d_19c0*)&mState->mDesc.mModelSplitters;
-    void* end = v->mpEnd;
-    if (end < v->mpCapacity) {
-        v->mpEnd = (char*)end + 8;
-        if (end) {
-            uint32_t second = ((uint32_t*)&sc)[1];
-            *(uint32_t*)end = (uint32_t)kernel;
-            *((uint32_t*)end + 1) = second;
-        }
+    SVec* v = (SVec*)&mState->mDesc.mModelSplitters;
+    SplitModelRef* end = (SplitModelRef*)v->mpEnd;
+    if (end < (SplitModelRef*)v->mpCapacity) {
+        v->mpEnd = (float*)(end + 1);
+        if (end) *end = sc;
     } else {
         v->DoInsertValue(end, &sc);
     }
 }
 
-// Destruction view of cGameModelEffectCommand (0x007d2490): no own vtable store on entry (novtable); the description
-// name is freed (nothrow), the game model description at +0x38 is destroyed (0x7d0f60), then the block command base.
-void GmecFree_7d2490(void* p) throw();   // 0xf47380
-struct GmecName_7d2490 {
+void ModelEffectFree(void* p) throw();   // 0x00f47380
+struct ModelEffectName {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAlloc;
-    ~GmecName_7d2490() { if ((char*)mpCapacity - (char*)mpBegin > 1 && mpBegin) GmecFree_7d2490(mpBegin); }
+    ~ModelEffectName() { if ((char*)mpCapacity - (char*)mpBegin > 1 && mpBegin) ModelEffectFree(mpBegin); }
 };
-struct GmecDesc_7d2490 { char d[0xc8 - 0x38]; ~GmecDesc_7d2490(); };   // 0x7d0f60
-struct GmecBase_7d2490 { virtual void v0(); char d[0x2c]; ~GmecBase_7d2490(); };   // cBlockCommandBase, 0x83cd90
-struct __declspec(novtable) cGameModelEffectCommandView_7d2490 : GmecBase_7d2490 {
+struct ModelEffectDesc { char d[0xc8 - 0x38]; ~ModelEffectDesc(); };
+struct ModelEffectBase { virtual void v0(); char d[0x2c]; ~ModelEffectBase(); };
+struct __declspec(novtable) cGameModelEffectCommandView_7d2490 : ModelEffectBase {
     uint32_t        field30;          // +0x30
     uint32_t        field34;          // +0x34
-    GmecDesc_7d2490 mDesc;            // +0x38
-    GmecName_7d2490 mDescName;        // +0xc8
+    ModelEffectDesc mDesc;            // +0x38
+    ModelEffectName mDescName;        // +0xc8
     ~cGameModelEffectCommandView_7d2490();
 };
 
@@ -1410,14 +1046,14 @@ cGameModelEffectCommandView_7d2490::~cGameModelEffectCommandView_7d2490()
 }
 
 // @ 0x007d2580
-SP::Vec20_s007d_19c0* SP::Vec20_s007d_19c0::CopySplitControllerVector(const Vec20_s007d_19c0* src)
+Vec20* Vec20::CopySplitControllerVector(const Vec20* src)
 {
     ((VecOps*)this)->InitSplit(
-        (unsigned)(((char*)((const void**)src)[1] - (char*)((const void**)src)[0]) / 0x68),
-        (char*)src + 0xc);
+        (unsigned)(((SplitCtrl*)src->mpEnd - (SplitCtrl*)src->mpBegin)),
+        (void*)&src->mAlloc1);
     void* tmp = 0;
-    VecAssignSplit(&tmp, ((void**)src)[0], ((void**)src)[1], *(void**)this, (void*)src);
-    *(void**)((char*)this + 4) = tmp;
+    VecAssignSplit(&tmp, src->mpBegin, src->mpEnd, mpBegin, (void*)src);
+    mpEnd = tmp;
     return this;
 }
 
@@ -1425,7 +1061,7 @@ SP::Vec20_s007d_19c0* SP::Vec20_s007d_19c0::CopySplitControllerVector(const Vec2
 void SWARM_GameModelAddCommands(void* unused, void* server, int* parserVtbl)
 {
     cGameModelEffectCommand* effect = 0;
-    cGroupGameModelCommand*   group  = 0;
+    cGroupGameModelCommand*  group  = 0;
     if (parserVtbl) {
         ((void(__thiscall*)(void*, void*, void*))((*(void***)server)[0x14 / 4]))(server, g_cmdGameModel, effect);
     }
@@ -1433,14 +1069,14 @@ void SWARM_GameModelAddCommands(void* unused, void* server, int* parserVtbl)
 }
 
 // @ 0x007d2740
-SP::Vec20_s007d_19c0* SP::Vec20_s007d_19c0::CopyAnimationCurveVector(const Vec20_s007d_19c0* src)
+Vec20* Vec20::CopyAnimationCurveVector(const Vec20* src)
 {
     ((VecOps*)this)->InitCurve(
-        (unsigned)(((char*)((const void**)src)[1] - (char*)((const void**)src)[0]) / 0x2c),
-        (char*)src + 0xc);
+        (unsigned)(((AnimCurve*)src->mpEnd - (AnimCurve*)src->mpBegin)),
+        (void*)&src->mAlloc1);
     void* tmp = 0;
-    VecAssignCurve(&tmp, ((void**)src)[0], ((void**)src)[1], *(void**)this, (void*)src);
-    *(void**)((char*)this + 4) = tmp;
+    VecAssignCurve(&tmp, src->mpBegin, src->mpEnd, mpBegin, (void*)src);
+    mpEnd = tmp;
     return this;
 }
 
@@ -1448,51 +1084,48 @@ SP::Vec20_s007d_19c0* SP::Vec20_s007d_19c0::CopyAnimationCurveVector(const Vec20
 void* ReadIntVector(void* stream, void* vec)
 {
     int count;
-    EA::IO::ReadInt32((EA::IO::IStream_s007d_19c0*)stream, &count, 1, 0);
+    EA::IO::ReadInt32(stream, &count, 1, 0);
     UVec* v = (UVec*)vec;
     v->resize((unsigned)count);
     for (unsigned i = 0; i < (unsigned)count; ++i)
-        EA::IO::ReadInt32((EA::IO::IStream_s007d_19c0*)stream, (int32_t*)&v->mpBegin[i], 1, 0);
+        EA::IO::ReadInt32(stream, (int32_t*)&v->mpBegin[i], 1, 0);
     return stream;
 }
 
 // @ 0x007d2830
-SP::cGameModelDescription_s007d_19c0::cGameModelDescription_s007d_19c0(const cGameModelDescription_s007d_19c0* src)
+cGameModelDescription::cGameModelDescription(const cGameModelDescription* src)
 {
-    vtbl = SP::g_vtblDescBase;
+    vftable = SP::g_vtblDescBase;
     mRefCount = 0;
-    mStateID = *(int*)(src ? (const char*)src + 8 : 0);
-    vtbl = SP::g_vtblDescDerived;
+    mStateID = src ? src->mStateID : 0;
+    vftable = SP::g_vtblDescDerived;
     mFlags = src->mFlags;
     mSize = src->mSize;
-    mColourX = src->mColourX;
-    mColourY = src->mColourY;
-    mColourZ = src->mColourZ;
+    mCX = src->mCX;
+    mCY = src->mCY;
+    mCZ = src->mCZ;
     mAlpha = src->mAlpha;
     mInstanceID = src->mInstanceID;
     mGroupID = src->mGroupID;
     mWorldID = src->mWorldID;
-    mAnimationCurves.CopyAnimationCurveVector(&src->mAnimationCurves);
+    ((Vec20*)&mAnimationCurves)->CopyAnimationCurveVector((const Vec20*)&src->mAnimationCurves);
     ((VecOps*)&mModelSplitters)->InitSplitter(
-        (unsigned)(((char*)((const void**)&src->mModelSplitters)[1] -
-                    (char*)((const void**)&src->mModelSplitters)[0]) >> 3),
-        (char*)&src->mModelSplitters + 0xc);
+        (unsigned)((SplitModelRef*)src->mModelSplitters.mpEnd - (SplitModelRef*)src->mModelSplitters.mpBegin),
+        (void*)&src->mModelSplitters.mAlloc1);
     {
         void* tmp = 0;
-        VecAssignSplitter(&tmp, ((void**)&src->mModelSplitters)[0], ((void**)&src->mModelSplitters)[1],
-                          *(void**)&mModelSplitters, (void*)src);
-        *(void**)((char*)&mModelSplitters + 4) = tmp;
+        VecAssignSplitter(&tmp, src->mModelSplitters.mpBegin, src->mModelSplitters.mpEnd,
+                          mModelSplitters.mpBegin, (void*)src);
+        mModelSplitters.mpEnd = (SplitCtrl*)tmp;
     }
-    mSplitControllers.CopySplitControllerVector(&src->mSplitControllers);
+    ((Vec20*)&mSplitControllers)->CopySplitControllerVector((const Vec20*)&src->mSplitControllers);
     ((VecOps*)&mGroups)->InitGroup(
-        (unsigned)(((char*)((const void**)&src->mGroups)[1] -
-                    (char*)((const void**)&src->mGroups)[0]) >> 2),
-        (char*)&src->mGroups + 0xc);
+        (unsigned)((uint32_t*)src->mGroups.mpEnd - (uint32_t*)src->mGroups.mpBegin),
+        (void*)&src->mGroups.mAlloc1);
     {
-        unsigned bytes = (unsigned)((char*)((const void**)&src->mGroups)[1] -
-                                    (char*)((const void**)&src->mGroups)[0]);
-        void* end = VecInsertGroup(*(void**)&mGroups, ((void**)&src->mGroups)[0], bytes);
-        *(void**)((char*)&mGroups + 4) = (char*)end + ((int)bytes >> 2) * 4;
+        unsigned bytes = (unsigned)((char*)src->mGroups.mpEnd - (char*)src->mGroups.mpBegin);
+        uint32_t* end = (uint32_t*)VecInsertGroup(mGroups.mpBegin, src->mGroups.mpBegin, bytes);
+        mGroups.mpEnd = end + (bytes >> 2);
     }
     mFlagsToSet = src->mFlagsToSet;
     mPickLevel = src->mPickLevel;
@@ -1501,31 +1134,7 @@ SP::cGameModelDescription_s007d_19c0::cGameModelDescription_s007d_19c0(const cGa
 }
 
 // @ 0x007d2a30
-void AnimDoInsertValue(Vec<cAnimationCurve>* v, cAnimationCurve* pos, unsigned n, cAnimationCurve* value)
-{
-    unsigned cap = (unsigned)((v->mpEnd - v->mpBegin));
-    if (cap >= n) {
-        if (n) {
-            unsigned count = (unsigned)((v->mpEnd - pos) / 1);
-            (void)count;
-        }
-        return;
-    }
-    unsigned oldN = (unsigned)(v->mpEnd - v->mpBegin);
-    unsigned newCap = oldN * 2; if (oldN == 0) newCap = 1;
-    unsigned need = oldN + n; if (need > newCap) newCap = need; else if (newCap < need) newCap = need;
-    cAnimationCurve* buf = newCap ? (cAnimationCurve*)(void*)operator new(newCap * sizeof(cAnimationCurve), "App", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    cAnimationCurve* mid = AnimRangeCopyCtor(buf, v->mpBegin, pos);
-    AnimRangeAssign(pos, v->mpEnd, mid);
-    AnimFill(mid, n, value);
-    cAnimationCurve* end = AnimRangeCopyCtor(mid + n, pos, v->mpEnd);
-    if (v->mpBegin) operator delete[](v->mpBegin);
-    v->mpBegin = buf; v->mpEnd = end; v->mpCapacity = buf + newCap;
-}
-
-// @ 0x007d2c70
-void SplitDoInsertValue(Vec<cSplitController>* v, cSplitController* pos, unsigned n, cSplitController* value)
+void AnimDoInsertValue(ModelVec<AnimCurve>* v, AnimCurve* pos, unsigned n, AnimCurve* value)
 {
     unsigned cap = (unsigned)(v->mpEnd - v->mpBegin);
     if (cap >= n) {
@@ -1536,41 +1145,67 @@ void SplitDoInsertValue(Vec<cSplitController>* v, cSplitController* pos, unsigne
         return;
     }
     unsigned oldN = (unsigned)(v->mpEnd - v->mpBegin);
-    unsigned newCap = oldN * 2; if (oldN == 0) newCap = 1;
-    unsigned need = oldN + n; if (need > newCap) newCap = need;
-    cSplitController* buf = newCap ? (cSplitController*)(void*)operator new(newCap * sizeof(cSplitController), "App", 0, 0,
+    unsigned newCap = oldN ? oldN * 2 : 1;
+    unsigned need = oldN + n;
+    if (need > newCap) newCap = need;
+    AnimCurve* buf = newCap ? (AnimCurve*)operator new(newCap * sizeof(AnimCurve), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    cSplitController* mid = SplitRangeCopyCtor(buf, v->mpBegin, pos);
+    AnimCurve* mid = AnimRangeCopyCtor(buf, v->mpBegin, pos);
+    AnimRangeAssign(pos, v->mpEnd, mid);
+    AnimFill(mid, n, value);
+    AnimCurve* end = AnimRangeCopyCtor(mid + n, pos, v->mpEnd);
+    if (v->mpBegin) operator delete[](v->mpBegin);
+    v->mpBegin = buf; v->mpEnd = end; v->mpCapacity = buf + newCap;
+}
+
+// @ 0x007d2c70
+void SplitDoInsertValue(ModelVec<SplitCtrl>* v, SplitCtrl* pos, unsigned n, SplitCtrl* value)
+{
+    unsigned cap = (unsigned)(v->mpEnd - v->mpBegin);
+    if (cap >= n) {
+        if (n) {
+            unsigned count = (unsigned)(v->mpEnd - pos);
+            (void)count;
+        }
+        return;
+    }
+    unsigned oldN = (unsigned)(v->mpEnd - v->mpBegin);
+    unsigned newCap = oldN ? oldN * 2 : 1;
+    unsigned need = oldN + n;
+    if (need > newCap) newCap = need;
+    SplitCtrl* buf = newCap ? (SplitCtrl*)operator new(newCap * sizeof(SplitCtrl), "App", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    SplitCtrl* mid = SplitRangeCopyCtor(buf, v->mpBegin, pos);
     SplitRangeAssign(pos, v->mpEnd, mid);
     SplitFill(mid, n, value);
-    cSplitController* end = SplitRangeCopyCtor(mid + n, pos, v->mpEnd);
+    SplitCtrl* end = SplitRangeCopyCtor(mid + n, pos, v->mpEnd);
     if (v->mpBegin) operator delete[](v->mpBegin);
     v->mpBegin = buf; v->mpEnd = end; v->mpCapacity = buf + newCap;
 }
 
 // @ 0x007d2ee0
-void cGameModelEffectCommand_s007d_2a30::OnEndBlock(char b)
+void cGameModelEffectCommand::OnEndBlock(char b)
 {
     if (b == 0) {
         void* s = operator new(0x8c, "Swarm", 0, 0, 0, 0);
-        if (s) CopyState(s, &mState[4]);
+        if (s) CopyState(s, &mGameModelState.mDesc);
         else s = 0;
-        AddDescription(mField30, mStringBegin, 0x25, s);
+        AddDescription(mField30, mDescName.mpBegin, 0x25, s);
     }
-    if (mStringBegin != mStringEnd) {
-        *mStringBegin = 0;
-        mStringEnd = mStringBegin;
+    if (mDescName.mpBegin != mDescName.mpEnd) {
+        *mDescName.mpBegin = 0;
+        mDescName.mpEnd = mDescName.mpBegin;
     }
 }
 
 // @ 0x007d2f90
-Vec<cAnimationCurve>* AnimVecAssign(Vec<cAnimationCurve>* self, Vec<cAnimationCurve>* src)
+ModelVec<AnimCurve>* AnimVecAssign(ModelVec<AnimCurve>* self, ModelVec<AnimCurve>* src)
 {
     if (src == self) return self;
     unsigned n = (unsigned)(src->mpEnd - src->mpBegin);
     unsigned cap = (unsigned)(self->mpCapacity - self->mpBegin);
     if (cap < n) {
-        cAnimationCurve* buf = (cAnimationCurve*)AnimAllocate(n);
+        AnimCurve* buf = AnimAllocate(n);
         AnimRangeDtor(self->mpBegin, self->mpEnd);
         if (self->mpBegin) operator delete[](self->mpBegin);
         self->mpBegin = buf; self->mpEnd = buf + n; self->mpCapacity = buf + n;
@@ -1590,13 +1225,13 @@ Vec<cAnimationCurve>* AnimVecAssign(Vec<cAnimationCurve>* self, Vec<cAnimationCu
 }
 
 // @ 0x007d30d0
-Vec<cSplitController>* SplitVecAssign(Vec<cSplitController>* self, Vec<cSplitController>* src)
+ModelVec<SplitCtrl>* SplitVecAssign(ModelVec<SplitCtrl>* self, ModelVec<SplitCtrl>* src)
 {
     if (src == self) return self;
     unsigned n = (unsigned)(src->mpEnd - src->mpBegin);
     unsigned cap = (unsigned)(self->mpCapacity - self->mpBegin);
     if (cap < n) {
-        cSplitController* buf = (cSplitController*)SplitAllocate(n);
+        SplitCtrl* buf = SplitAllocate(n);
         SplitRangeDtor(self->mpBegin, self->mpEnd);
         if (self->mpBegin) operator delete[](self->mpBegin);
         self->mpBegin = buf; self->mpEnd = buf + n; self->mpCapacity = buf + n;
@@ -1616,10 +1251,10 @@ Vec<cSplitController>* SplitVecAssign(Vec<cSplitController>* self, Vec<cSplitCon
 }
 
 // @ 0x007d3210
-void AnimVecInsert(Vec<cAnimationCurve>* v, cAnimationCurve* pos, cAnimationCurve* value)
+void AnimVecInsert(ModelVec<AnimCurve>* v, AnimCurve* pos, AnimCurve* value)
 {
     if (v->mpEnd != v->mpCapacity) {
-        cAnimationCurve* p = (pos <= value && value < v->mpEnd) ? value + 1 : value;
+        AnimCurve* p = (pos <= value && value < v->mpEnd) ? value + 1 : value;
         if (v->mpEnd) AnimRangeDtor(v->mpEnd - 1, v->mpEnd);
         AnimMoveRange(pos, v->mpEnd - 1, v->mpEnd);
         *pos = *p; pos->mCurve = p->mCurve; pos->mA = p->mA; pos->mB = p->mB; pos->mC = p->mC; pos->mMode = p->mMode;
@@ -1628,21 +1263,21 @@ void AnimVecInsert(Vec<cAnimationCurve>* v, cAnimationCurve* pos, cAnimationCurv
     }
     unsigned oldN = (unsigned)(v->mpEnd - v->mpBegin);
     unsigned newCap = oldN ? oldN * 2 : 1;
-    cAnimationCurve* buf = newCap ? (cAnimationCurve*)(void*)operator new(newCap * sizeof(cAnimationCurve), "App", 0, 0,
+    AnimCurve* buf = newCap ? (AnimCurve*)operator new(newCap * sizeof(AnimCurve), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    cAnimationCurve* mid = AnimRangeCopyCtor(buf, v->mpBegin, pos);
+    AnimCurve* mid = AnimRangeCopyCtor(buf, v->mpBegin, pos);
     AnimRangeAssign(pos, v->mpEnd, mid);
     *mid = *value; mid->mCurve = value->mCurve; mid->mA = value->mA; mid->mB = value->mB; mid->mC = value->mC; mid->mMode = value->mMode;
-    cAnimationCurve* end = AnimRangeCopyCtor(mid + 1, pos, v->mpEnd);
+    AnimCurve* end = AnimRangeCopyCtor(mid + 1, pos, v->mpEnd);
     if (v->mpBegin) operator delete[](v->mpBegin);
     v->mpBegin = buf; v->mpEnd = end; v->mpCapacity = buf + newCap;
 }
 
 // @ 0x007d33e0
-void SplitVecInsert(Vec<cSplitController>* v, cSplitController* pos, cSplitController* value)
+void SplitVecInsert(ModelVec<SplitCtrl>* v, SplitCtrl* pos, SplitCtrl* value)
 {
     if (v->mpEnd != v->mpCapacity) {
-        cSplitController* p = (pos <= value && value < v->mpEnd) ? value + 1 : value;
+        SplitCtrl* p = (pos <= value && value < v->mpEnd) ? value + 1 : value;
         if (v->mpEnd) SplitVecDtor(v->mpEnd - 1);
         SplitMoveRange(pos, v->mpEnd - 1, v->mpEnd);
         pos->mFlags = p->mFlags; pos->mType = p->mType; pos->mTransform = p->mTransform;
@@ -1650,27 +1285,27 @@ void SplitVecInsert(Vec<cSplitController>* v, cSplitController* pos, cSplitContr
         v->mpEnd = v->mpEnd + 1;
         return;
     }
-    unsigned oldN = (unsigned)(v->mpEnd - v->mpBegin);
+    unsigned oldN = v->mpEnd - v->mpBegin;
     unsigned newCap = oldN ? oldN * 2 : 1;
-    cSplitController* buf = newCap ? (cSplitController*)(void*)operator new(newCap * sizeof(cSplitController), "App", 0, 0,
+    SplitCtrl* buf = newCap ? (SplitCtrl*)operator new(newCap * sizeof(SplitCtrl), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    cSplitController* mid = SplitRangeCopyCtor(buf, v->mpBegin, pos);
+    SplitCtrl* mid = SplitRangeCopyCtor(buf, v->mpBegin, pos);
     SplitRangeAssign(pos, v->mpEnd, mid);
     mid->mFlags = value->mFlags; mid->mType = value->mType; mid->mTransform = value->mTransform;
     mid->m40 = value->m40; mid->m44 = value->m44; mid->m48 = value->m48; mid->mCurve = value->mCurve;
-    cSplitController* end = SplitRangeCopyCtor(mid + 1, pos, v->mpEnd);
+    SplitCtrl* end = SplitRangeCopyCtor(mid + 1, pos, v->mpEnd);
     if (v->mpBegin) operator delete[](v->mpBegin);
     v->mpBegin = buf; v->mpEnd = end; v->mpCapacity = buf + newCap;
 }
 
-// 0x007d35b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007d35b0/s007d35b0.cpp
-cGameModelDescription_s007d_2a30* cGameModelDescription_s007d_2a30::Assign(cGameModelDescription_s007d_2a30* src)
+// 0x007d35b0
+cGameModelDescription* cGameModelDescription::Assign(cGameModelDescription* src)
 {
-    cGameModelDescription_s007d_2a30* self = this;
+    cGameModelDescription* self = this;
     self->mStateID = src ? src->mStateID : 0;
     self->mFlags = src->mFlags;
     self->mSize = src->mSize;
-    self->mColourX = src->mColourX; self->mColourY = src->mColourY; self->mColourZ = src->mColourZ;
+    self->mCX = src->mCX; self->mCY = src->mCY; self->mCZ = src->mCZ;
     self->mAlpha = src->mAlpha;
     self->mInstanceID = src->mInstanceID;
     self->mGroupID = src->mGroupID;
@@ -1687,13 +1322,12 @@ cGameModelDescription_s007d_2a30* cGameModelDescription_s007d_2a30::Assign(cGame
 }
 
 // @ 0x007d3770
-void AnimVecResize(Vec<cAnimationCurve>* v, unsigned n)
+void AnimVecResize(ModelVec<AnimCurve>* v, unsigned n)
 {
-    cAnimationCurve* begin = v->mpBegin;
-    cAnimationCurve* end = v->mpEnd;
+    AnimCurve* begin = v->mpBegin;
+    AnimCurve* end = v->mpEnd;
     if ((unsigned)(end - begin) < n) {
-        cAnimationCurve tmp;
-        unsigned i;
+        AnimCurve tmp;
         tmp.mX = 0; tmp.mY = 0;
         tmp.mCurve.mpBegin = tmp.mCurve.mpEnd = tmp.mCurve.mpCapacity = 0; tmp.mCurve.mAlloc1 = tmp.mCurve.mAlloc2 = 0;
         tmp.mA = 0; tmp.mB = 0; tmp.mC = 0; tmp.mMode = 0;
@@ -1703,113 +1337,100 @@ void AnimVecResize(Vec<cAnimationCurve>* v, unsigned n)
 }
 
 // @ 0x007d3860
-void SplitVecResize(Vec<cSplitController>* v, unsigned n)
+void SplitVecResize(ModelVec<SplitCtrl>* v, unsigned n)
 {
-    cSplitController* begin = v->mpBegin;
-    cSplitController* end = v->mpEnd;
+    SplitCtrl* begin = v->mpBegin;
+    SplitCtrl* end = v->mpEnd;
     if ((unsigned)(end - begin) < n) {
-        cSplitController tmp;
+        SplitCtrl tmp;
         tmp.mFlags = 0; tmp.mType = 0;
-        for (int i = 0; i < 0x38 / 4; ++i) tmp.mTransform.m[i] = 0;
+        for (int i = 0; i < 0x38 / 4; ++i) tmp.mTransform.mData[i] = 0;
         tmp.m40 = tmp.m44 = tmp.m48 = 0;
         tmp.mCurve.mpBegin = tmp.mCurve.mpEnd = tmp.mCurve.mpCapacity = 0; tmp.mCurve.mAlloc1 = tmp.mCurve.mAlloc2 = 0;
         SplitDoInsertValue(v, end, n - (unsigned)(end - begin), &tmp);
         tmp.mCurve.destroy();
-    } else {
-        // shrink: destroy [begin+n, end)
     }
 }
 
 // @ 0x007d3930
-void cGameModelAnimateCommand::Execute(EA::ArgScript::cArguments_s007d_3930& args)
+void cGameModelAnimateCommand::Execute(cArguments& args)
 {
     int count;
-    const char** av = args.MainArguments(&count, 1, 0x7fffffff);
+    const char* const* av = args.MainArguments(&count, 1, 0x7fffffff);
 
-    // Append a default-constructed animation curve to the description's curve
-    // list; `e` then points at the copy that now sits at the end of that list.
-    SP::cAnimationCurve_s007d_3930 curve;
+    AnimCurve curve;
     sub_7d3670(&mState->mDesc.mAnimationCurves, &curve);
-    char* e = (char*)mState->mDesc.mAnimationCurves.p1 - 0x2c;
+    AnimCurve* e = mState->mDesc.mAnimationCurves.mpEnd - 1;
+    ArgParser* parser = (ArgParser*)mParser;
 
     for (int i = 0; i < count; ++i) {
-        float f = ((float(__thiscall*)(void*, const char*))
-                   ((*(void***)mParser)[0x98 / 4]))(mParser, av[i]);
-        sub_455660(e + 8, &f);
+        float f = parser->ParseFloat(av[i]);
+        sub_455660(&e->mCurve, &f);
     }
 
     int n;
-    const char** length = args.OptionArguments("length", &n, 1, 2);
+    const char* const* length = args.OptionArguments("length", &n, 1, 2);
     if (length) {
-        float f = ((float(__thiscall*)(void*, const char*))
-                   ((*(void***)mParser)[0x98 / 4]))(mParser, length[0]);
-        *(float*)(e + 0x00) = f;
-        *(float*)(e + 0x04) = f;
+        float f = parser->ParseFloat(length[0]);
+        e->mX = f;
+        e->mY = f;
         if (n > 1) {
-            float g = ((float(__thiscall*)(void*, const char*))
-                       ((*(void***)mParser)[0x98 / 4]))(mParser, length[1]);
-            *(float*)(e + 0x00) = *(float*)(e + 0x00) - g;
-            *(float*)(e + 0x04) = *(float*)(e + 0x04) + g;
+            float g = parser->ParseFloat(length[1]);
+            e->mX -= g;
+            e->mY += g;
         }
     }
-    const char** channel = args.OptionArguments("channel", 1);
-    if (channel)
-        *(uint32_t*)(e + 0x24) = FNVHash(channel[0], 0x811c9dc5, 1);
-    else
-        *(uint32_t*)(e + 0x24) = 0;
-    if (args.HasFlag("sustain")) *(uint8_t*)(e + 0x28) = 1;
-    else if (args.HasFlag("single")) *(uint8_t*)(e + 0x28) = 2;
-    else if (args.HasFlag("loop")) *(uint8_t*)(e + 0x28) = 0;
-    const char** vary = args.OptionArguments("vary", 1);
+    const char* const* channel = args.OptionArguments("channel", 1);
+    e->mC = channel ? FNVHash(channel[0], 0x811c9dc5, 1) : 0;
+    if (args.HasFlag("sustain")) e->mMode = 1;
+    else if (args.HasFlag("single")) e->mMode = 2;
+    else if (args.HasFlag("loop")) e->mMode = 0;
+    const char* const* vary = args.OptionArguments("vary", 1);
     if (vary)
-        *(float*)(e + 0x1c) = ((float(__thiscall*)(void*, const char*))
-                               ((*(void***)mParser)[0x98 / 4]))(mParser, vary[0]);
-    const char** ss = args.OptionArguments("speedScale", 1);
+        e->mA = parser->ParseFloat(vary[0]);
+    const char* const* ss = args.OptionArguments("speedScale", 1);
     if (ss)
-        *(float*)(e + 0x20) = ((float(__thiscall*)(void*, const char*))
-                               ((*(void***)mParser)[0x98 / 4]))(mParser, ss[0]);
+        e->mB = parser->ParseFloat(ss[0]);
 }
 
 // @ 0x007d3b60
-void cGameModelSplitCommand::Execute(EA::ArgScript::cArguments_s007d_3930& args)
+void cGameModelSplitCommand::Execute(cArguments& args)
 {
     int count;
-    const char** av = args.MainArguments(&count, 2, 0x7fffffff);
+    const char* const* av = args.MainArguments(&count, 2, 0x7fffffff);
 
     cSplitTxf txf;
     txf.Init();
+    ArgParser* parser = (ArgParser*)mParser;
 
     unsigned kind = (unsigned char)EA::ArgScript::ParseEnum(av[0], kSplitCommandsEnum);
     int i = 2;
     if (kind == 0) {
-        txf.mCount = (*(int*)((char*)mState + 0x4c) - *(int*)((char*)mState + 0x48)) >> 3;
+        txf.mCount = (int)((SplitModelRef*)mState->mDesc.mModelSplitters.mpEnd - (SplitModelRef*)mState->mDesc.mModelSplitters.mpBegin);
     } else if (kind == 1) {
         if (count < 3)
-            throw SP::cError("Either meta particle or at least one split index unspecified");
+            throw ModelError("Either meta particle or at least one split index unspecified");
         txf.mCount = sub_a6eb60(av[1], 2);
         if (txf.mCount < 0)
-            throw SP::cError("Unknown meta particle: %s", av[1]);
+            throw ModelError("Unknown meta particle: %s", av[1]);
         for (; i < count; ++i) {
-            int v = ((int(__thiscall*)(void*, const char*))
-                     ((*(void***)mParser)[0x9c / 4]))(mParser, av[i]);
+            int v = parser->ParseInt(av[i]);
             MapEntry out;
             txf.map.Insert(&out, &v, 0);
         }
     } else if (kind == 2) {
         for (i = 1; i < count; ++i) {
-            int v = ((int(__thiscall*)(void*, const char*))
-                     ((*(void***)mParser)[0x9c / 4]))(mParser, av[i]);
+            int v = parser->ParseInt(av[i]);
             MapEntry out;
             txf.map.Insert(&out, &v, 0);
         }
     } else {
-        throw SP::cError("Unimplemented split command");
+        throw ModelError("Unimplemented split command");
     }
 
-    const char** parg = args.OptionArguments("origin", 1);
+    const char* const* parg = args.OptionArguments("origin", 1);
     if (parg) {
-        float* v = (float*)((void*(__thiscall*)(void*, const char*))
-                            ((*(void***)mParser)[0xa8 / 4]))(mParser, parg[0]);
+        float* v = (float*)parser->ParseVector3(0, parg[0]);
         float x = v[0], y = v[1], z = v[2];
         float s = txf.xf.mScale;
         float t0 = txf.xf.mTrans[0] + (txf.xf.mRot[0] * (s*x) + txf.xf.mRot[3] * (s*y) + txf.xf.mRot[6] * (s*z));
@@ -1824,16 +1445,14 @@ void cGameModelSplitCommand::Execute(EA::ArgScript::cArguments_s007d_3930& args)
     }
     parg = args.OptionArguments("offset", 1);
     if (parg) {
-        float* v = (float*)((void*(__thiscall*)(void*, const char*))
-                            ((*(void***)mParser)[0xa8 / 4]))(mParser, parg[0]);
+        float* v = (float*)parser->ParseVector3(0, parg[0]);
         txf.xf.mTrans[0] += v[0];
         txf.xf.mTrans[1] += v[1];
         txf.xf.mTrans[2] += v[2];
         txf.xf.mFlags |= 4;
         txf.xf.mModCount += 1;
     }
-#define SPLIT_ANGLE(slot) \
-    ((float(__thiscall*)(void*, const char*))((*(void***)mParser)[0x98 / 4]))(mParser, (slot)) * kFX2Pi
+#define SPLIT_ANGLE(slot) (parser->ParseFloat(slot) * kFX2Pi)
     parg = args.OptionArguments("rotateZ", 1);
     if (parg) txf.xf.RotateZ(SPLIT_ANGLE(parg[0]));
     parg = args.OptionArguments("rotateY", 1);
@@ -1860,10 +1479,9 @@ void cGameModelSplitCommand::Execute(EA::ArgScript::cArguments_s007d_3930& args)
     }
 #undef SPLIT_ANGLE
 
-    ((cStateOps*)((char*)mState + 0x5c))->Finalize(&txf);
+    ((cStateOps*)&mState->mDesc.mSplitControllers)->Finalize(&txf);
 
-    // drain the temporary rbtree of split indices
-    void** node = *(void***)((char*)&txf + 0x58);
+    void** node = (void**)txf.map.mAnchor.mpNodeParent;
     while (node) {
         txf.map.Nuke(*node);
         void** next = (void**)node[1];
@@ -1873,62 +1491,60 @@ void cGameModelSplitCommand::Execute(EA::ArgScript::cArguments_s007d_3930& args)
 }
 
 // @ 0x007d40f0
-IStream_s007d_3930* ReadAnimationCurves(IStream_s007d_3930* stream, AnimVec* vec)
+IStream* ReadAnimationCurves(IStream* stream, AnimVec* vec)
 {
     int count;
     EA::IO::ReadInt32(stream, &count, 1, 0);
     vec->resize((unsigned)count);
     for (unsigned i = 0; i < (unsigned)count; ++i) {
-        char* e = (char*)vec->mpBegin + i * 0x2c;
+        AnimCurve* e = vec->mpBegin + i;
         stream->Read(e, 8);
-        ReadIntVector(stream, e + 8);
-        EA::IO::ReadInt32(stream, (int32_t*)(e + 0x1c), 1, 0);
-        EA::IO::ReadInt32(stream, (int32_t*)(e + 0x20), 1, 0);
-        EA::IO::ReadInt32(stream, (int32_t*)(e + 0x24), 1, 0);
-        ReadBytes(stream, e + 0x28, 1);
+        ReadIntVector(stream, &e->mCurve);
+        EA::IO::ReadInt32(stream, (int32_t*)&e->mA, 1, 0);
+        EA::IO::ReadInt32(stream, (int32_t*)&e->mB, 1, 0);
+        EA::IO::ReadInt32(stream, (int32_t*)&e->mC, 1, 0);
+        ReadBytes(stream, &e->mMode, 1);
     }
     return stream;
 }
 
 // @ 0x007d41f0
-void cGameModelEffectCommand_s007d_3930::Execute(EA::ArgScript::cArguments_s007d_3930& args)
+void cGameModelEffectCommand::Execute(cArguments& args)
 {
     int count;
-    const char** av = args.MainArguments(&count, 1, 3);
+    const char* const* av = args.MainArguments(&count, 1, 3);
 
     const char* s = av[0];
     const char* end = s;
     while (*end) ++end;
-    sub_454cb0((char*)this + 0xc8, s, end);
+    sub_454cb0(&mDescName, s, end);
 
-    SP::cGameModelDescription_s007d_3930 tmp;
-    mVtbl34 = (void*)0x30bac64;
-    sub_7d35b0((char*)this + 0x38, &tmp);
-    mFieldC4 = (void*)0;
-
-    *(void**)((char*)this + 0xc4) = mField30;
+    cGameModelDescription tmp;
+    mGameModelState.vtbl = (void*)0x30bac64;
+    sub_7d35b0(&mGameModelState.mDesc, &tmp);
+    mGameModelState.mKernelParser = (SP::EA::Swarm::cEffectsParser*)mField30;
     if (count > 1) {
-        void* inh = sub_a6f090(mField30, av, count, 0x25);
+        void* inh = sub_a6f090(mField30, (const char**)av, count, 0x25);
         if (inh)
-            sub_7d35b0((char*)this + 0x38, inh);
+            sub_7d35b0(&mGameModelState.mDesc, inh);
     }
-    ((void(__thiscall*)(void*))((*(void***)mParser)[0x8c / 4]))(this);
+    ((ArgParser*)mParser)->StartBlock(this);
 }
 
 // @ 0x007d4300
-void __cdecl ReadDescription(void* stream, int version, SP::cGameModelDescription_s007d_3930* desc)
+void __cdecl ReadDescription(void* stream, int version, cGameModelDescription* desc)
 {
     int value;
     EA::IO::ReadInt32(stream, &value, 1, 0);
     desc->mFlags = (uint32_t)value & 0x3f;
     EA::IO::ReadInt32(stream, (int32_t*)&desc->mSize, 1, 0);
-    ((IStream_s007d_3930*)stream)->Read(&desc->mColourX, 0xc);
+    ((IStream*)stream)->Read(&desc->mCX, 0xc);
     EA::IO::ReadInt32(stream, (int32_t*)&desc->mAlpha, 1, 0);
     EA::IO::ReadInt32(stream, (int32_t*)&desc->mInstanceID, 1, 0);
     EA::IO::ReadInt32(stream, (int32_t*)&desc->mGroupID, 1, 0);
     EA::IO::ReadInt32(stream, (int32_t*)&desc->mWorldID, 1, 0);
 
-    ReadAnimationCurves((IStream_s007d_3930*)stream, (AnimVec*)&desc->mAnimationCurves);
+    ReadAnimationCurves((IStream*)stream, (AnimVec*)&desc->mAnimationCurves);
     sub_7d10d0(stream, &desc->mModelSplitters);
     sub_7d4190(stream, &desc->mSplitControllers);
     sub_53bc90(stream, &desc->mGroups);
@@ -1948,12 +1564,17 @@ void __cdecl ReadDescription(void* stream, int version, SP::cGameModelDescriptio
 
 // @ 0x007d44a0
 void Wrapper::Func()
-{ ((Comp*)mpComp)->SetOwner(this, 1); }
+{ mpComp->SetOwner(this, 1); }
+
+struct ModelStateDesc {
+    uint32_t mWords[0x8c / 4];
+    ModelStateDesc();
+};
 
 // @ 0x007d44c0
 void* MakeState(void* a, int b)
 {
-    SP::cGameModelDescription_s007d_3930* d = new ("Swarm", 0, 0, 0, 0) SP::cGameModelDescription_s007d_3930();
-    ReadDescription(a, b, d);
+    ModelStateDesc* d = new ("Swarm", 0, 0, 0, 0) ModelStateDesc();
+    ReadDescription(a, b, (cGameModelDescription*)d);
     return d;
 }

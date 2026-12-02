@@ -2,25 +2,25 @@
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006af5c0@@YGXPAX@Z  006af5c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006af940@@YI_NH@Z  006af940  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006afae0@@YIXPAX@Z  006afae0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?f@Cfb20@@QAE_NPAX00@Z  006afb20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?OpenRecord@CacheOwnerProxy@@QAE_NPAX00@Z  006afb20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006afb60@@YIXPAX@Z  006afb60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?f@Cfb860@@QAEDPAH@Z  006afbe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?HasKey@CacheKeyCheck@@QAEDPAH@Z  006afbe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006b05d0@@YG_NPAX@Z  006b05d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?A@Cache@@QAEXPAUKey12@@H@Z  006b0ce0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?B@Cache@@QAEXPAUKey12@@@Z  006b0d20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?C@Cache@@QAEXPAUKey12@@@Z  006b0d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?Shutdown@Cache@@QAEXXZ  006b1860  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006afe80@@YIXPAD@Z  006afe80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ??1ResCacheEntry_6af8a0@@QAE@XZ  006af8a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ??1ResCacheEntry_6afa10@@QAE@XZ  006afa10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ??0RcObj_6aff70@@QAE@PAX0@Z  006aff70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ??0Obj_6af960@@QAE@PAX0@Z  006af960  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?A@ResourceCache@@QAEXPAVKey@ResourceMan@EA@@H@Z  006b0ce0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?B@ResourceCache@@QAEXPAVKey@ResourceMan@EA@@@Z  006b0d20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?C@ResourceCache@@QAEXPAVKey@ResourceMan@EA@@@Z  006b0d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?Shutdown@ResourceCache@@QAEXXZ  006b1860  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?FlushStream@ResourceCache@@QAEXXZ  006afe80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ??1CacheRecordProxy@@QAE@XZ  006af8a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ??1CacheRecordProxyEx@@QAE@XZ  006afa10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ??0CacheRecordRefAdapter@@QAE@PAX0@Z  006aff70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ??0CacheRecordAdapter@@QAE@PAX0@Z  006af960  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006b00a0@@YAPAXHH@Z  006b00a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?Init@Cache@@QAEXXZ  006b17a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ??1CacheMgrDtorView_6b1ab0@@QAE@XZ  006b1ab0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?Init@ResourceCache@@QAEXXZ  006b17a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ??1ResourceCacheDtor@@QAE@XZ  006b1ab0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006b08a0@@YGPAXPAX0@Z  006b08a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006b0020@@YI_NPAD@Z  006b0020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?serialize@C_006af670@@QAEXPAX@Z  006af670  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?f@V5d0@@QAE_N_NPAX0@Z  006af5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006b02b0@@YIXPAD@Z  006b02b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPResourceCache.cpp  ?FUN_006afcb0@@YIXPA_J@Z  006afcb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?serialize@CacheEntrySerializer@@QAEXPAX@Z  006af670  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?f@CacheLinkNode@@QAE_N_NPAX0@Z  006af5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?Drain@LockFreeQueue@@QAEXXZ  006b02b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?ClearFreeList@LockFreeQueue@@QAEXXZ  006afcb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
