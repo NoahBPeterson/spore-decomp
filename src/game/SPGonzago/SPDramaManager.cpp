@@ -255,6 +255,15 @@ struct RefMap {
         else if (it == it + 1) it = e;
         return it;
     }
+    __forceinline PairUR* FindByReference(const u32& key)
+    {
+        PairUR* const end = mpEnd;
+        PairUR* it = LowerBound(mpBegin, end, &key, mbFlag);
+        if (it != end && key >= it->mKey && it != it + 1)
+            return it;
+        return end;
+    }
+
     void DestroyMembers();           // 0x00d4b4b0
 };
 struct IEventVtbl {
@@ -2168,14 +2177,13 @@ void DElemVec::insert(DElem* pos, const DElem* value)
 // @ 0x00d4cf10
 void* SP::cDramaEventInstanceData_s00d4_bc60::FUN_00d4cf10(u32 a, u32 b)
 {
-    PairUR* const e = mGameDataMap5c.mpEnd;
-    PairUR* it = LowerBound(mGameDataMap5c.mpBegin, e, &a, mGameDataMap5c.mbFlag);
-    if (it == e || a < it->mKey) it = e;
-    else if (it == it + 1) it = e;
-    if (it == e) return 0;
-    void* v = it->mValue;
-    if (v == 0) return 0;
-    return ((IInterface*)v)->AsInterface(b);
+    PairUR* const end = mGameDataMap5c.mpEnd;
+    PairUR* it = mGameDataMap5c.FindByReference(a);
+    if (it != end) {
+        if (IInterface* value = static_cast<IInterface*>(it->mValue))
+            return value->AsInterface(b);
+    }
+    return 0;
 }
 
 // @ 0x00d4cf70
