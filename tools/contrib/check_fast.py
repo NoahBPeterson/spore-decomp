@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """check.py --fast: score the function on a cheap unit before compiling the whole file (ported from Mount & Blade's
-tools/matching/chk_fast.py, 058a0c6d; the units are c2scope's, tools/matching/cheapunit.py).
+tools/matching/chk_fast.py, 058a0c6d and 67f3a306; the units are c2scope's, tools/matching/cheapunit.py).
 
 A cheap unit keeps the function exactly as the whole file has it. pch: the file's text before the function, up to a
-file-scope point, is compiled once into a precompiled header (/Yc, cached in work/check_fast/pch) and each compile
-parses only the rest (/Yu). trim: the file-scope function definitions the function does not reach by name are left
+file-scope point, is compiled once into a precompiled header (/Yc, cached in work/check_fast/pch with the headers'
+state) and each compile parses only the rest (/Yu). A head that does not compile alone falls back to /Yc over the
+whole file, then to earlier points (cheapunit.build_pch); a failed /Yc is cached too, so it is not retried every run.
+`#line` directives keep the file's line numbers, so an assert's __LINE__ is the same. trim: the file-scope function definitions the function does not reach by name are left
 out. Units are tried cheapest first: pch+trim, pch, trim.
 
 Nothing is trusted unchecked:
@@ -76,30 +78,41 @@ def _write(path, data):
     os.replace(tmp, path)
 
 
-def _pch(u, flags, srcdir):
-    key = _h(u.pch_source(), " ".join(flags), srcdir)
-    d = os.path.join(CACHE, "pch")
-    pch = os.path.join(d, key + ".pch")
-    if os.path.exists(pch):
-        return pch
-    os.makedirs(d, exist_ok=True)
-    tag = "%s_%d" % (key, os.getpid())
-    srcf, obj, tmp = (os.path.join(d, tag + x) for x in (".cpp", ".obj", ".pch"))
-    open(srcf, "w").write(u.pch_source())
-    r = S.cl_run(["/nologo", "/c", *flags, S.INCLUDE, "/I" + S.winpath(srcdir), "/Yc", "/Fp" + S.winpath(tmp),
-                  "/Zm400", "/Fo" + S.winpath(obj), S.winpath(srcf)])
-    for f in (srcf, obj):
-        if os.path.exists(f):
-            os.remove(f)
-    if r.returncode or not os.path.exists(tmp):
-        raise RuntimeError("the precompiled header did not build: " + " ".join((r.stdout + r.stderr).split())[-200:])
-    os.replace(tmp, pch)
-    return pch
+def _yc(flags, srcdir, sig):
+    """build_pch's builder: /Yc of `source` into a .pch cached in work/check_fast/pch, keyed by the source, the flags
+    and the headers' state (a header edit builds a new one). A failed /Yc is cached too (a .fail file beside it), so a
+    head that does not compile alone is not retried on every run."""
+    def build(u, source):
+        key = _h(source, " ".join(flags), srcdir, sig)
+        d = os.path.join(CACHE, "pch")
+        pch, fail = os.path.join(d, key + ".pch"), os.path.join(d, key + ".fail")
+        if os.path.exists(pch):
+            u.pch = pch
+            return
+        if os.path.exists(fail):
+            raise RuntimeError(open(fail).read())
+        os.makedirs(d, exist_ok=True)
+        tag = "%s_%d" % (key, os.getpid())
+        srcf, obj, tmp = (os.path.join(d, tag + x) for x in (".cpp", ".obj", ".pch"))
+        open(srcf, "w").write(source)
+        r = S.cl_run(["/nologo", "/c", *flags, S.INCLUDE, "/I" + S.winpath(srcdir), "/Yc", "/Fp" + S.winpath(tmp),
+                      *CU.ZM, "/Fo" + S.winpath(obj), S.winpath(srcf)])
+        for f in (srcf, obj):
+            if os.path.exists(f):
+                os.remove(f)
+        if r.returncode or not os.path.exists(tmp):
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            why = " ".join((r.stdout + r.stderr).split())[-400:]
+            _write(fail, why)
+            raise RuntimeError(why)
+        os.replace(tmp, pch)
+        u.pch = pch
+    return build
 
 
 def _compile(u, text, flags, srcdir):
-    """(obj, seconds) of the cheap unit, or (None, why)"""
-    pch = _pch(u, flags, srcdir) if u.pch_at is not None else None
+    """(obj, seconds) of the cheap unit, or (None, why); u's precompiled header is already built"""
     d = os.path.join(CACHE, "units")
     os.makedirs(d, exist_ok=True)
     tag = "%s_%d" % (u.kind.replace("+", "_"), os.getpid())
@@ -109,8 +122,8 @@ def _compile(u, text, flags, srcdir):
         return None, "the unit does not reproduce the file"
     open(p, "w").write(t)
     args = ["/nologo", "/c", *flags, S.INCLUDE, "/I" + S.winpath(srcdir)]
-    if pch:
-        args += ["/Yu", "/Fp" + S.winpath(pch), "/Zm400"]
+    if u.pch_at is not None:
+        args += ["/Yu", "/Fp" + S.winpath(u.pch), *CU.ZM]
     t0 = time.time()
     r = S.cl_run(args + ["/Fo" + S.winpath(obj), S.winpath(p)])
     secs = time.time() - t0
@@ -143,11 +156,12 @@ def score(src, ident, va, flags, fp, log=print):
     if sp is None:
         log("fast: no file-scope definition after the marker: the whole file")
         return None
-    cands = CU.candidates(text, "", sp[0], sp[1], sp[0])
+    cands = CU.unit_for(text, sp)            # #line keeps the file's line numbers (an assert's __LINE__)
     if not cands:
         log("fast: nothing to precompile or trim: the whole file")
         return None
     srcdir, sig = os.path.dirname(os.path.abspath(src)), include_sig(src)
+    yc = _yc(flags, srcdir, sig)
     for u in cands:
         key = _h(os.path.relpath(src, ROOT), "%x" % va, u.kind, u.head(), " ".join(flags), sig)
         vp = os.path.join(CACHE, "val", key + ".json")
@@ -157,11 +171,13 @@ def score(src, ident, va, flags, fp, log=print):
             v = None
         if v is not None and not v["ok"]:
             continue
-        try:
-            obj, secs = _compile(u, text, flags, srcdir)
-        except RuntimeError as e:
-            _write(vp, json.dumps({"ok": False, "why": str(e)}))
-            continue
+        if u.pch_at is not None:
+            try:
+                CU.build_pch(u, yc)
+            except RuntimeError as e:
+                _write(vp, json.dumps({"ok": False, "why": str(e)[:600]}))
+                continue
+        obj, secs = _compile(u, text, flags, srcdir)
         if obj is None:
             if v is None:
                 _write(vp, json.dumps({"ok": False, "why": secs}))

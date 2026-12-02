@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Cheaper units for compiling one function of a big translation unit (check.py --fast, tools/contrib/check_fast.py).
 
-Vendored from vs2005-cpp (c2scope) d7f8ee0: tools/cheapunit.py up to candidates() (the file-scope structure, the trim
-plan and Unit), with the three helpers it takes from tools/helpersweep.py (match_brace, DEF, functions). The parts of
-cheapunit.py that read c2scope's traced listings are left out: check_fast.py compares objects with
-tools/ci/fingerprint.py instead. Its own docstring follows.
+Vendored from vs2005-cpp (c2scope) 76ec941: tools/cheapunit.py up to unit_for() (the file-scope structure, the trim
+plan, Unit, build_pch's fallbacks and #line), with the three helpers it takes from tools/helpersweep.py (match_brace,
+DEF, functions). The parts that read c2scope's traced listings, and span_of's lookup by name, are left out:
+check_fast.py compares objects with tools/ci/fingerprint.py instead. Its own docstring follows.
 
 Cheaper units for a search that compiles one function's variants many times (rwsweep, converge).
 
@@ -23,7 +23,14 @@ No transformation is trusted: Unit.check compiles the unmodified function throug
 bytes with the full unit's (and the instruction keys); a unit that does not reproduce them is not used. A compile
 server cannot take /Yu (it refuses /Y* options), so pch units compile locally; rwsweep picks the
 fastest unit that reproduces the bytes, the full unit included, by the measured baseline times.
-"""
+
+A head that does not compile alone (a template it uses needs a type completed after the target) gets its pch from
+/Yc over the whole unit, else from an earlier point (build_pch). `#line` directives keep the full unit's line
+numbers (and with a path its file name) after the places a cheap unit changes. unit_for(text, span, path) is the
+plain entry for a caller with a source and a function span (chk.py --fast); docs/c2/tracer.md "Big units".
+
+Also here: where the body of a function that is not defined in the unit is (template instantiations, inline members
+of headers), so a tool can say so up front instead of failing late (body_location)."""
 import os, re
 
 HDRSTOP = "\n#pragma hdrstop\n"
@@ -78,6 +85,10 @@ def functions(text):
 
 
 
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# file-scope structure
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -239,18 +250,72 @@ def _cut(text, spans, a, b):
 
 class Unit:
     """One way to compile the variants of `text` (the unit before the variant edits, as rwsweep's apply() takes it)
-    whose edits all fall in [lo, hi). pre: the text apply() puts before the unit (the helper prelude)."""
+    whose edits all fall in [lo, hi). pre: the text apply() puts before the unit (the helper prelude).
 
-    def __init__(self, kind, text, pre, lo, hi, pch_at=None, cut=()):
+    lines: `#line` directives keep every line at its number in the full unit (pre + text, or the variant) after the
+    places where the cheap unit breaks the line structure: `#pragma hdrstop` and each removed definition (and the
+    tail after a variant that added or removed lines), so __LINE__ (an assert's line argument is an immediate in the
+    code) is the full unit's. path: the file name too (`#line 1 "<path>"` first, so __FILE__ is the original's; it
+    must exist: a /FAsc listing opens the file #line names, C1083 otherwise). line0: the number of text's first line
+    (default: after pre's lines, as pre + text compiles). #line does not change where cl looks for a quoted include
+    (the directory of the file actually compiled; verified on 13.10.3052 and 14.00): a caller that compiles the cheap
+    unit from another directory still passes /I<the source's directory> (cl_extra())."""
+
+    def __init__(self, kind, text, pre, lo, hi, pch_at=None, cut=(), lines=False, path=None, line0=None):
         self.kind, self.text, self.pre, self.lo, self.hi = kind, text, pre, lo, hi
         self.pch_at, self.cut = pch_at, sorted(cut)
+        self.lines, self.path = bool(lines or path), os.path.abspath(path) if path else None
+        self.line0 = line0 if line0 is not None else (1 if path else pre.count("\n") + 1)
         self.pch = None             # the .pch path once built
+        self.pch_whole = False      # the .pch was made by compiling the whole unit with /Yc (build_pch)
+        self.pch_failed = []        # [(point, line, mode, why)] of the pch attempts that did not build (build_pch)
         self.secs = None            # the measured baseline compile time
         self.why = None             # why it was not used
 
+    # -- text
+
+    def line_of(self, pos):
+        """The full unit's line number of text[pos]."""
+        return self.line0 + self.text.count("\n", 0, pos)
+
+    def src_line(self, pos):
+        """The line of text[pos] in the source itself (what the reports say: the prelude not counted)."""
+        return 1 + self.text.count("\n", 0, pos)
+
+    def _line(self, pos, delta=0):
+        """The #line directive that gives the text from pos on its full-unit line numbers."""
+        return "#line %d%s\n" % (self.line_of(pos) + delta,
+                                 ' "%s"' % self.path.replace("\\", "/") if self.path else "")
+
+    def _seg(self, a, b, delta=0):
+        """text[a:b] without the removed definitions inside it (each replaced by a line break; with `lines` also a
+        #line for what follows; delta: the lines the variant added before this part)."""
+        if not self.lines:
+            return _cut(self.text, self.cut, a, b)
+        out, k = [], a
+        for s, e in self.cut:
+            if s < a or e > b:
+                continue
+            out.append(self.text[k:s])
+            out.append("\n" + self._line(e, delta))
+            k = e
+        out.append(self.text[k:b])
+        return "".join(out)
+
+    def _start(self):
+        if not self.path:
+            return self.pre
+        return self.pre + ("" if not self.pre or self.pre.endswith("\n") else "\n") + self._line(0)
+
+    def _head(self):
+        """The cheap unit's text before the span (through `#pragma hdrstop` and the text after it, for a pch unit)."""
+        if self.pch_at is None:
+            return self._start() + self._seg(0, self.lo)
+        return self.pch_source() + (self._line(self.pch_at) if self.lines else "") + self._seg(self.pch_at, self.lo)
+
     def head(self):
         """The unit's text before the span (the part a pch unit compiles once)."""
-        return self.pre + _cut(self.text, self.cut, 0, self.lo)
+        return self._start() + self._seg(0, self.lo)
 
     def make(self, variant):
         """The cheap unit's text for one variant (apply(text, edits)); None when its edits leave [lo, hi)."""
@@ -262,14 +327,17 @@ class Unit:
                 variant[len(pre):len(pre) + self.lo] != t[:self.lo]:
             return None
         mid = variant[len(pre) + self.lo:len(variant) - n_tail]
-        if self.pch_at is not None:
-            a = pre + _cut(t, self.cut, 0, self.pch_at) + HDRSTOP + _cut(t, self.cut, self.pch_at, self.lo)
-        else:
-            a = pre + _cut(t, self.cut, 0, self.lo)
-        return a + mid + _cut(t, self.cut, self.hi, len(t))
+        delta = mid.count("\n") - t.count("\n", self.lo, self.hi)
+        return self._head() + mid + self._seg(self.hi, len(t), delta)
 
-    def pch_source(self):
-        return self.pre + _cut(self.text, self.cut, 0, self.pch_at) + HDRSTOP
+    def pch_source(self, whole=False):
+        """What /Yc compiles: the text up to `#pragma hdrstop` at pch_at; whole: the unit (without variant edits)
+        after it too, so the templates the head uses are instantiated at the end of the unit, where the types they
+        need are complete (the precompiled header still holds the compiler's state at the hdrstop)."""
+        src = self._start() + self._seg(0, self.pch_at) + HDRSTOP
+        if whole:
+            src += (self._line(self.pch_at) if self.lines else "") + self._seg(self.pch_at, len(self.text))
+        return src
 
     def cl(self):
         """Extra cl arguments for a variant compile."""
@@ -277,31 +345,127 @@ class Unit:
             return []
         return ["/Yu", "/Fp" + self.pch] + ZM
 
+    def cl_extra(self):
+        """/I<the source's directory> for a unit with a path: its quoted includes resolve from a copy elsewhere."""
+        return ["/I" + os.path.dirname(os.path.abspath(self.path))] if self.path else []
+
     def describe(self):
         parts = []
         if self.pch_at is not None:
-            parts.append("pch of %d of %d bytes" % (self.pch_at, len(self.text)))
+            parts.append("pch of %d of %d bytes, to line %d%s" % (
+                self.pch_at, len(self.text), self.src_line(self.pch_at),
+                ", /Yc over the whole unit" if self.pch_whole else ""))
+        if self.pch_failed:
+            parts.append("%d pch attempt%s before failed: %s" % (
+                len(self.pch_failed), "" if len(self.pch_failed) == 1 else "s",
+                "; ".join("line %d %s: %s" % (ln, mode, why[:160]) for _p, ln, mode, why in self.pch_failed)))
         if self.cut:
             parts.append("%d unreached definitions removed (%d bytes)" % (len(self.cut), sum(e - s for s, e in self.cut)))
+        if self.lines:
+            parts.append("#line")
         return self.kind + (" (" + ", ".join(parts) + ")" if parts else "")
 
 
 ZM = ["/Zm400"]      # a precompiled header of 200+ headers passes 13.10's default PCH memory (C1076 / C3859)
+PCH_TRIES = 5        # build_pch: attempts at most (the point, its whole-unit /Yc, then earlier points)
+LINES = True         # candidates() / unit_for(): #line directives by default (tracer.md "Big units")
 
 
-def candidates(text, pre, lo, hi, d=None):
+def pch_attempts(u, tries=PCH_TRIES):
+    """[(point, whole)] build_pch tries for u, in order: u's point with the head alone, the same point with /Yc over
+    the whole unit, then earlier file-scope points (the one before, then 2, 4, 8 .. points back) with the head
+    alone; at most `tries`."""
+    pts = [p for p in file_scope_points(u.text) if 0 < p < u.pch_at] + [u.pch_at]
+    n = len(pts) - 1
+    out, step = [(u.pch_at, False), (u.pch_at, True)], 1
+    while n - step >= 0 and len(out) < tries:
+        out.append((pts[n - step], False))
+        step *= 2
+    return out[:tries]
+
+
+def build_pch(u, build, tries=PCH_TRIES, log=None):
+    """Make u's precompiled header, with fallbacks. build(u, source) compiles `source` with /Yc into u.pch and raises
+    RuntimeError (with cl's errors) when it does not build. The attempts are pch_attempts(u). A head that does not
+    compile alone (Mount & Blade 0x4e6a70: `template class std::vector<Skin>;` before the target makes the head's end
+    instantiate vector<ArrSet>::size, and ArrSet is complete only after the target: vector(516) C2036) builds with /Yc
+    over the whole unit; else an earlier point. Sets u.pch_at / u.pch_whole to the attempt that built and
+    u.pch_failed to [(point, line, mode, why)] of those before it; log(msg) hears of each failure. Raises
+    RuntimeError (every attempt's reason) when none builds, u.pch_at then back where it was."""
+    p0, failed = u.pch_at, []
+    for p, whole in pch_attempts(u, tries):
+        u.pch_at, u.pch_whole = p, whole
+        mode = "whole unit" if whole else "head"
+        try:
+            build(u, u.pch_source(whole))
+            u.pch_failed = failed
+            return u
+        except (RuntimeError, OSError) as e:
+            why = " ".join(str(e).split())
+            # the first error (file name and line, not the whole path), not the instantiation notes after it
+            m = re.search(r"(?:\S*?([^\s\\/]+\(\d+\)) : )?((?:fatal )?error C\d+:.{0,160})", why)
+            why = ((m.group(1) + " : " if m.group(1) else "") + m.group(2)) if m else why[-200:]
+            failed.append((p, u.src_line(p), mode, why))
+            if log:
+                log("pch at line %d (%s) did not build: %s" % (u.src_line(p), mode, why[:200]))
+    u.pch_at, u.pch_whole, u.pch_failed = p0, False, failed
+    raise RuntimeError("no precompiled header built (%d attempts): %s" % (
+        len(failed), " | ".join("line %d %s: %s" % (ln, mode, why[:160]) for _p, ln, mode, why in failed)))
+
+
+def candidates(text, pre, lo, hi, d=None, lines=None, path=None, line0=None):
     """The cheap units to try for a span [lo, hi) of text, cheapest first (the full unit is not among them).
-    d: where the target's definition starts (the pch point is never after it)."""
+    d: where the target's definition starts (the pch point is never after it). lines / path / line0: Unit's #line
+    options (lines: LINES by default)."""
+    kw = dict(lines=LINES if lines is None else lines, path=path, line0=line0)
     lim = min(lo, d if d is not None else lo)
     pts = [p for p in file_scope_points(text) if p <= lim]
     cut = trim_plan(text, lo, hi)
     out = []
     if pts and pts[-1] > 0:
         p = pts[-1]
-        out.append(Unit("pch+trim", text, pre, lo, hi, pch_at=p, cut=[c for c in cut if c[1] <= p or c[0] >= hi]))
-        out.append(Unit("pch", text, pre, lo, hi, pch_at=p))
+        out.append(Unit("pch+trim", text, pre, lo, hi, pch_at=p, cut=[c for c in cut if c[1] <= p or c[0] >= hi],
+                        **kw))
+        out.append(Unit("pch", text, pre, lo, hi, pch_at=p, **kw))
     if cut:
-        out.append(Unit("trim", text, pre, lo, hi, cut=cut))
+        out.append(Unit("trim", text, pre, lo, hi, cut=cut, **kw))
     return [u for u in out if u.kind != "pch+trim" or u.cut]
 
 
+def span_of(text, where):
+    """(start, end) of a file-scope function definition: the first one that ends after `where`, a position in text
+    (inside the definition, or before it as a `// @ 0x<va>` marker is), (here a name gives None:
+    c2scope's lookup by name is not vendored). None when there is none."""
+    fns = sorted(_fs_functions(text), key=lambda f: f[2])
+    if isinstance(where, str):      # a name: c2scope looks it up with rwsweep, which is not vendored
+        return None
+    for _name, _q, hs, _b, e in fns:
+        if e > where:
+            return hs, e
+    return None
+
+
+def unit_for(text, span, path=None, lines=None, kinds=None):
+    """The cheap units for one function of a source as it is (no rwsweep prelude, no variant model). span: the
+    function's (start, end) in text, or what span_of takes (a position, a name). -> [Unit] cheapest first (pch+trim,
+    pch, trim; `kinds` keeps only those); [] when nothing can be precompiled or removed.
+
+        for u in cheapunit.unit_for(text, (lo, hi), path=src):
+            if u.pch_at is not None:
+                cheapunit.build_pch(u, my_yc)          # my_yc(u, source): cl /Yc /Fp<u.pch> /Zm400 on source
+            open(tmp, "w").write(u.make(edited))       # edited: text with changes inside the span only
+            cl ... + u.cl() + u.cl_extra() + [tmp]     # /Yu /Fp.. /Zm400 and /I<the source's directory>
+
+    path: the source's path (#line names it, so __FILE__ and the line numbers are the source's; cl_extra() gives
+    /I<its directory> for quoted includes, which #line does not move). lines: #line directives (default LINES).
+    The span is widened back to a file-scope point (an edit may put a helper just before the definition); the pch
+    point is never after the definition's start. Check a unit against the full compile (the target's code bytes and
+    relocations) before trusting it, as rwsweep does."""
+    if not isinstance(span, tuple):
+        span = span_of(text, span)
+        if span is None:
+            return []
+    start, end = span
+    lo = max([p for p in file_scope_points(text) if p <= start] or [0])
+    out = candidates(text, "", lo, end, start, lines=lines, path=path, line0=1 if path else None)
+    return [u for u in out if not kinds or u.kind in kinds]
