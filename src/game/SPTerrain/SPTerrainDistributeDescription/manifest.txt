@@ -1,13 +1,13 @@
 # source  symbol  va  flags
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?FUN_00f63120@@YAXHH@Z  00f63120  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?OnRegister@cTerrainDistributeCommand@@QAEXHH@Z  00f633a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ??4cTerrainDistributeDescription_s00f6_3a50@SP@@QAEAAU01@ABU01@@Z  00f63a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?SP_WriteDescription@@YAXPAXPBUcTerrainDistributeDescription@SP@@@Z  00f63120  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?OnRegister@cTerrainDistributeCommand@@QAEXPAXPAD@Z  00f633a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ??4cTerrainDistributeDescription@SP@@QAEAAU01@ABU01@@Z  00f63a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?resize@EffectVector@SP@@QAEXI@Z  00f63ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?SP_ReadDescription@@YAXPAXHPAUcTerrainDistributeDescription_s00f6_3a50@SP@@@Z  00f63d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?FUN_00f63360@@YIXPAUTerrainFacingCommand@@HPAVcArguments@ArgScript@EA@@@Z  00f63360  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?FUN_00f631e0@@YIXHHHH@Z  00f631e0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?FUN_00f63280@@YIXPAUTerrainLevelCommand@@HPAVcArguments@ArgScript@EA@@@Z  00f63280  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?FUN_00f62e60@@YIXPAUcTerrainDistributeDescription@@@Z  00f62e60  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?Execute@cEffectCommand@@QAEXPAUcArgScriptArgs@@@Z  00f63b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?FUN_00f63190@@YIIPAUcTerrainDistributeCommand@@@Z  00f63190  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?FUN_00f631f0@@YIXHHPAVcArguments@ArgScript@EA@@@Z  00f631f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?SP_ReadDescription@@YAXPAXHPAUcTerrainDistributeDescription@SP@@@Z  00f63d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?cTDFacingCommand_Execute@@YIXPAUcTerrainSubCommand@@HPAVcArguments@ArgScript@EA@@@Z  00f63360  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?cTDLevelCommand_OnRegister@@YIXPAUcTerrainLevelCommand@@HPAX1@Z  00f631e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?cTDLevelCommand_Execute@@YIXPAUcTerrainLevelCommand@@HPAVcArguments@ArgScript@EA@@@Z  00f63280  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?SP_cTerrainDistributeDescription_dtor@@YIXPAUcTerrainDistributeDescription@SP@@@Z  00f62e60  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?Execute@cTerrainDistributeCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f63b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?cTerrainDistributeCommand_ctor@@YIPAUcTerrainDistributeCommand@@PAU1@@Z  00f63190  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?cTDDebugCommand_Execute@@YIXPAUcTerrainSubCommand@@HPAVcArguments@ArgScript@EA@@@Z  00f631f0  /O2 /MD /Gy /TP /Isrc/game/include

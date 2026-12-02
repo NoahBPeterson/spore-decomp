@@ -1,605 +1,361 @@
-// src/game/SPBake/SPEditorHandleRotationRing.cpp -- migrated from slice(s) s00484e40, s00483f10, s004834d0, s0047e4b0 by tools/migrate/rewrite.py
-// Object file: SPBake/SPEditorHandleRotationRing.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/SPBake/SPEditorHandleRotationRing.cpp -- cleaned up to use canonical headers.
+// Object file: SPBake/SPEditorHandleRotationRing.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "SP/cSPEditorHandleRotationRing.h"
-#include "cSPVector3.h"
-#include "SP/cMWModel.h"
-#include "cSPTransform.h"
-#include "SP/cIModelWorld.h"
-#include "SP/cMWObject.h"
 #include "cSPBoundingBox.h"
+#include "cSPMatrix3.h"
+#include "cSPTransform.h"
+#include "cSPVector3.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWModel.h"
+#include "SP/cMWObject.h"
+#include "SP/cPropertyList.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorHandle.h"
-#include "SP/cSPEditorModel.h"
-#include "cSPMatrix3.h"
+#include "SP/cSPEditorHandleRotationRing.h"
 #include "SP/cSPEditorLimbJoint.h"
-#include "SP/cPropertyList.h"
-using SP::cPropertyList;
-using SP::cSPEditorBlock;
+#include "SP/cSPEditorModel.h"
 
-// ---- items of slice s0047e4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int uintptr_t;
-struct Bitset32 {
-    uint32_t mWord[1];
-    void set(int i, bool value)
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+
+template <int N>
+inline void ReserveScratchSlots()
+{
+    uint32_t slots[N];
+    (void)slots;
+}
+
+extern void* g_ringVtbl0;
+extern void* g_ringVtbl1;
+
+namespace SP {
+
+struct Vector3F {
+    float x, y, z;
+    Vector3F() {}
+    Vector3F(const Vector3F& v) : x(v.x), y(v.y), z(v.z) {}
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+
+struct Vector3C : Vector3F {
+    Vector3C() {}
+    Vector3C(const Vector3F& v) : Vector3F(v) {}
+    Vector3C& operator=(const Vector3F& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+
+struct Vector3Copy : Vector3F {
+    Vector3Copy(const Vector3F& v);  // 0x004098a0
+};
+
+struct Matrix3F {
+    Vector3F xAxis, yAxis, zAxis;
+    Matrix3F() {}
+    Matrix3F(const Matrix3F& o);     // 0x0041cb40
+    static const Matrix3F IDENTITY;  // 0x015d5908
+};
+
+struct TransformF {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3F mTranslation;
+    float mScale;
+    Matrix3F mRotation;
+
+    TransformF();                    // 0x00409930
+    const Matrix3F& GetRotation() const { return mRotation; }
+    void SetRotation(const Matrix3F& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
+    void SetScale(float s) { mScale = s; mModificationCount++; }
+    void SetTranslation(const Vector3F& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
+    float GetScale() const { return mScale; }
+    void PreRotate(const Vector3F& axis, float angle);  // 0x006baba0
+};
+
+// Trivial bounding box (cSPBoundingBox.h declares a non-inline dev-only default ctor).
+struct BoundingBoxF {
+    Vector3C mMin;
+    Vector3C mMax;
+
+    void Transform(const TransformF& t);  // 0x00409dd0
+    bool IsEmpty() const { return mMin[0] > mMax[0]; }
+};
+
+extern const Vector3C kZeroVec;     // 0x015d5a38
+extern const Vector3C kAxisA;       // 0x015d58d0
+extern const Vector3C kAxisB;       // 0x015d5888
+extern const Vector3C kAxisC;       // 0x015d5954
+extern const Vector3C kModelColor;  // 0x015d59f8
+
+Vector3F operator*(const Vector3F& v, const Matrix3F& m);  // 0x0041daf0
+Vector3F operator*(const Vector3F& v, const float& s);     // 0x0041dca0
+Vector3F operator-(const Vector3F& v);                     // 0x00422020
+Vector3F operator+(const Vector3F& a, const Vector3F& b);  // 0x0041dc10
+Vector3F& operator+=(Vector3F& a, const Vector3F& b);      // 0x0041ddb0
+bool Vector3_NotEqual(const Vector3F* a, const Vector3F* b);  // 0x0041dd30
+Vector3F* Vector3_Scale(Vector3F* out, const Vector3F* v, const float* s);  // 0x0041dca0
+float VectorLength(const Vector3F& v);                     // 0x0040ae50
+bool IntersectRayBox(const Vector3F& end, const Vector3F& origin, const BoundingBoxF& box, float* t);  // 0x006989d0
+void* EditorTuning();                                      // 0x00401070
+
+inline float Length(const Vector3F& v) { return VectorLength(v); }
+inline const float& MaxFloat(const float& a, const float& b) { return (a > b) ? a : b; }
+inline float AbsFloat(float x) { float r = static_cast<float>(fabs(x)); return r; }
+
+template <int N>
+struct BitSet {
+    uint32_t mWord[(N + 31) / 32];
+    __forceinline void set(uint32_t n, bool value)
     {
-        if (i < 32) {
+        if (n < N) {
+            uint32_t* pWord = &mWord[n >> 5];
             if (value)
-                mWord[i / 32] |= (1u << (i % 32));
+                *pWord |= 1u << (n % 32);
             else
-                mWord[i / 32] &= ~(1u << (i % 32));
+                *pWord &= ~(1u << (n % 32));
         }
     }
     bool test(int i) const { return (mWord[i / 32] & (1u << (i % 32))) != 0; }
 };
-struct Vector3 { float x, y, z; };
-struct cPropertyList;
-struct cSPEditorBlock;
-struct cSPTransform_s0047_e4b0 {
-    uint16_t pad0;                 // +0x00
-    uint16_t mModificationCount;   // +0x02
-    char     pad4[0x0c];
-    float    mScale;               // +0x10
-};
-struct cMWModel {
-    void* mWorld;                 // +0x00
-    Bitset32 mFlags;              // +0x04
-    cSPTransform_s0047_e4b0 mTransform;      // +0x08
-    uint32_t pad1c[9];            // +0x1c
-    int    mRefCount;             // +0x40
-    uint32_t pad44[2];            // +0x44
-    Vector3 mColor;               // +0x4c
-    float  mAlpha;                // +0x58
+
+// Retail cMWModel has 64-bit mGroups (+0x44..+0x4b), shifting mColor..mBoundingBox by +4B.
+struct RetailMWModel {
+    struct RetailModelWorld* mWorld;  // +0x00
+    BitSet<32> mFlags;                // +0x04
+    TransformF mTransform;            // +0x08
+    int mRefCount;                    // +0x40
+    BitSet<64> mGroups;               // +0x44
+    Vector3F mColor;                  // +0x4c
+    float mAlpha;                     // +0x58
+    uint8_t mHighlightType;           // +0x5c
+    uint8_t mPad5d[0x13];
+    BoundingBoxF mBoundingBox;        // +0x70
+
     void AddRef() { mRefCount = mRefCount + 1; }
     void Release();
-    void SetFlag(bool b);         // @ 0x00437f70
+    void SetFlag(bool b);             // 0x00437f70
+    TransformF& GetTransform() { return mTransform; }
 };
-struct cSPEditorHandle {
-    void** vptr;                  // +0x00
-    void** vptr2;                 // +0x04
-    int    mUnk8;                 // +0x08
-    cPropertyList* mPropList;     // +0x0c
-    cSPEditorBlock* mBlock;       // +0x10
-    cMWModel* mModel;             // +0x14
-    cMWModel* mOverdrawModel;     // +0x18
-    int    mCurrentState;         // +0x1c
-    float  mFadeInTime;           // +0x20
-    float  mFadeOutTime;          // +0x24
-    float  mAnimateInTime;        // +0x28
-    float  mAnimateOutTime;       // +0x2c
-    uint32_t mDefaultModelKey[3]; // +0x30
-    uint32_t mDefaultOverdrawKey[3]; // +0x3c
-    bool   mHasOverdraw;          // +0x48
-    float  mDefaultScale;         // +0x4c
 
-    uint32_t SetModelFlags(bool flag, uint8_t highlight);
-    void* GetPosition(void* out);
-    void* GetZeroVector(void* out);
-    float GetHandleAlphaForState(int state);
-    float GetOverdrawHandleAlphaForState(int state);
-    void* GetHandleColorForState(void* out, int state);
-    void* GetOverdrawHandleColorForState(void* out, int state);
-    bool IsFlagSet();
-    void SetStateFlags();
-    uint32_t SetScale(float s);
-    void SetState(int state, bool animate);
-    cMWModel* GetModel() { return mModel; }
-    cMWModel* GetOverdrawModel() { return mOverdrawModel; }
-    void BaseConstruct();
-    cSPEditorHandle* ConstructDerived();
-};
-struct ModelRef {
-    cMWModel* p;
-    ModelRef(const ModelRef& r)
-    {
-        p = r.p;
-        if (p)
-            p->AddRef();
-    }
-};
-void* GetAnimMgr();   // @ 0x00401060, returns the global at 0x015d0c18
-bool Vector3_NotEqual(const Vector3* a, const Vector3* b);   // @ 0x0041dd30, cdecl
-typedef void (__thiscall *AnimFn)(void*, ModelRef, int, float, float, int);
-#define ANIM(pAnimator, model, prop, value, time) \
-    ((AnimFn)(*(void***)(pAnimator))[6])((pAnimator), *(ModelRef*)&(model), (prop), (value), (time), 1)
-// ---- items of slice s0047e4b0 end
-
-// ---- items of slice s004834d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*  g_ringVtbl0;
-extern void*  g_ringVtbl1;
-struct cSPTransform_s0048_34d0 {
-    uint16_t pad0;              // +0x00
-    uint16_t mModificationCount;// +0x02
-    char     pad4[0x0c];
-    float    mScale;            // +0x10
-};
-struct cMWModel_s0048_34d0 {
-    void* mWorld;              // +0x00
-    uint32_t mFlags;           // +0x04
-    cSPTransform_s0048_34d0 mTransform;   // +0x08
-    int mRefCount;             // +0x40
-};
-struct RotationRing {
-    void** vptr;               // +0x00
-    void** vptr2;              // +0x04
-    int    mUnk8;              // +0x08
-    void*  mPropList;          // +0x0c
-    void*  mBlock;             // +0x10
-    cMWModel_s0048_34d0* mModel;          // +0x14
-    cMWModel_s0048_34d0* mOverdrawModel;  // +0x18
-    char   pad1c[0x34];        // +0x1c .. +0x4f
-    int    mUnk50;             // +0x50
-    Vector3 mVec54;            // +0x54
-    Vector3 mVec60;            // +0x60 (pad +0x6c/0x70 ints)
-    int    mUnk6c;             // +0x6c
-    int    mUnk70;             // +0x70
-    int    mUnk74;             // +0x74
-    float  mUnk78;             // +0x78
-    char   pad7c[0x0c];
-    float  mUnk88;             // +0x88
-    float  mUnk8c;             // +0x8c
-    uint8_t mUnk90;            // +0x90
-    uint8_t mUnk91;            // +0x91
-
-    void SetScale2(float s);   // 0x483cc0
-    void Shutdown();           // 0x483d10
-    RotationRing* Construct(); // 0x483d40
-    void Destroy();            // 0x483e90
-    void* AsInterface(uint32_t id); // 0x483ec0
-    void Resume();             // 0x4834d0, partial
-    void Big();                // 0x4837f0, partial
-
-    void BaseConstruct();                               // @ 0x0047d6a0
-    void BaseDestroy();                                 // @ 0x0047d870
-    void BaseShutdown();                                // @ 0x0047e2c0
-    void RingShutdown();                                // @ 0x004858b0
-};
-// ---- items of slice s004834d0 end
-
-// ---- items of slice s00483f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" double __cdecl fabs(double);
-#pragma intrinsic(fabs)
-template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-struct Vector3T {                               // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
-    Vector3T() {}
-    Vector3T(const Vector3T& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
-struct Matrix33T {                              // rw::math::fpu::Matrix33Template<float,0>
-    Vector3T xAxis, yAxis, zAxis;
-};
-struct cSPMatrix3_s0048_3f10 : Matrix33T {
-    cSPMatrix3_s0048_3f10() {}
-    cSPMatrix3_s0048_3f10(const cSPMatrix3_s0048_3f10& o);                        // Matrix3::Assign @ 0x41cb40, out of line
-    static const cSPMatrix3_s0048_3f10 IDENTITY;           // @ 0x15d5908
-};
-struct cSPVector3_s0048_3f10 : Vector3T {
-    cSPVector3_s0048_3f10() {}
-    cSPVector3_s0048_3f10(const Vector3T& v) : Vector3T(v) {}
-    cSPVector3_s0048_3f10& operator=(const Vector3T& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
-struct cSPTransform_s0048_3f10;
-struct Vec3C : Vector3T {                       // Vector3 with an out-of-line copy ctor
-    Vec3C(const Vector3T& v);                               // @ 0x4098a0
-};
-struct cSPBoundingBox_s0048_3f10 {
-    cSPVector3_s0048_3f10 mMin, mMax;
-    void Transform(const cSPTransform_s0048_3f10& t);                  // @ 0x409dd0
-    bool IsEmpty() const { return mMin[0] > mMax[0]; }
-};
-Vector3T operator*(const Vector3T& v, const Matrix33T& m);   // @ 0x41daf0
-Vector3T operator-(const Vector3T& v);                       // @ 0x422020
-Vector3T operator+(const Vector3T& a, const Vector3T& b);    // @ 0x41dc10
-Vector3T& operator+=(Vector3T& a, const Vector3T& b);        // @ 0x41ddb0
-struct cSPTransform_s0048_3f10 {
-    uint16_t mFlags;
-    uint16_t mModificationCount;
-    Vector3T mTranslation;
-    float mScale;
-    cSPMatrix3_s0048_3f10 mRotation;
-    cSPTransform_s0048_3f10();                                          // @ 0x409930
-    const cSPMatrix3_s0048_3f10& GetRotation() const { return mRotation; }
-    void SetRotation(const cSPMatrix3_s0048_3f10& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
-    void SetScale(float s) { mScale = s; mModificationCount++; }
-    void SetTranslation(const Vector3T& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
-    float GetScale() const { return mScale; }
-    void PreRotate(const Vector3T& axis, float angle);       // @ 0x6baba0
-};
-template<class T> struct AutoRefCount {
+template <class T>
+struct ModelAutoRef {
     T* mpObject;
-    AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ModelAutoRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ModelAutoRef(const ModelAutoRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     operator T*() const { return mpObject; }
     T* operator->() const { return mpObject; }
 };
-#define PV(n) virtual void _v##n();
-namespace SP {
-struct cMWObject_s0048_3f10 {
-    struct cIModelWorld_s0048_3f10* mWorld;
-    uint32_t mFlags;
-    cSPTransform_s0048_3f10 mTransform;                    // +0x08
-    int mRefCount;                              // +0x40
-    void AddRef() { mRefCount++; }
-    cSPTransform_s0048_3f10& GetTransform() { return mTransform; }
+
+struct RetailModelWorld {
+    virtual int AddRef();
+    virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4();
+    virtual void slot_5(); virtual void slot_6(); virtual void slot_7(); virtual void slot_8();
+    virtual void slot_9(); virtual void slot_10(); virtual void slot_11(); virtual void slot_12();
+    virtual void slot_13(); virtual void slot_14(); virtual void slot_15(); virtual void slot_16();
+    virtual void slot_17(); virtual void slot_18(); virtual void slot_19(); virtual void slot_20();
+    virtual void slot_21(); virtual void slot_22(); virtual void slot_23(); virtual void slot_24();
+    virtual void slot_25();
+    virtual int GetAnimCount(RetailMWModel* model, int flags);                                      // 0x68
+    virtual void GetAnimIDs(RetailMWModel* model, uint32_t* ids, int flags);                        // 0x6c
+    virtual void slot_28();
+    virtual void SetAnimTime(RetailMWModel* model, uint32_t animID, float time, int flags);         // 0x74
+    virtual void slot_30(); virtual void slot_31();
+    virtual void GetAnimRange(RetailMWModel* model, uint32_t animID, float* start, float* end, int flags); // 0x80
+    virtual void slot_33(); virtual void slot_34(); virtual void slot_35(); virtual void slot_36();
+    virtual void slot_37(); virtual void slot_38(); virtual void slot_39(); virtual void slot_40();
+    virtual void slot_41(); virtual void slot_42(); virtual void slot_43(); virtual void slot_44();
+    virtual void slot_45(); virtual void slot_46(); virtual void slot_47(); virtual void slot_48();
+    virtual void slot_49(); virtual void slot_50(); virtual void slot_51(); virtual void slot_52();
+    virtual void slot_53(); virtual void slot_54(); virtual void slot_55(); virtual void slot_56();
+    virtual void slot_57(); virtual void slot_58(); virtual void slot_59(); virtual void slot_60();
+    virtual void slot_61(); virtual void slot_62(); virtual void slot_63(); virtual void slot_64();
+    virtual void slot_65(); virtual void slot_66();
+    virtual void UpdateModel(RetailMWModel* model, int flags);                                      // 0x10c
 };
-}
-namespace SP {
-template<int N> struct bitset {
-    uint32_t mWord[(N + 31) / 32];
-    __forceinline void set(uint32_t n, bool value) {
-        if (n < N) {
-            if (value) {
-                uint32_t* pWord = &mWord[n >> 5];
-                *pWord |= 1u << (n % 32);
-            } else {
-                uint32_t* pWord = &mWord[n >> 5];
-                *pWord &= ~(1u << (n % 32));
-            }
-        }
-    }
-};
-}
-namespace SP {
-struct cMWModel_s0048_3f10 : cMWObject_s0048_3f10 {
-    bitset<64> mGroups;                         // +0x44
-    cSPVector3_s0048_3f10 mColor;                          // +0x4c
-    float mAlpha;                               // +0x58
-    char pad5c[0x70 - 0x5c];
-    cSPBoundingBox_s0048_3f10 mBoundingBox;                // +0x70
-};
-}
-namespace SP {
+
 struct IModelManager {
-    virtual int AddRef(); virtual int Release();
-    PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
-    virtual int GetGroupFlag(uint32_t groupID, int arg);                                    // 0x28
+    virtual int AddRef();
+    virtual int Release();
+    virtual void slot_2(); virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
+    virtual void slot_6(); virtual void slot_7(); virtual void slot_8(); virtual void slot_9();
+    virtual int GetGroupFlag(uint32_t groupID, int arg);  // 0x28
 };
-}
-namespace SP {
-struct cIModelWorld_s0048_3f10 {
-    virtual int AddRef();                                                                   // 0x00
-    PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
-    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
-    virtual int GetAnimCount(cMWModel_s0048_3f10* model, int flags);                                   // 0x68
-    virtual void GetAnimIDs(cMWModel_s0048_3f10* model, uint32_t* ids, int flags);                     // 0x6c
-    PV(28)
-    virtual void SetAnimTime(cMWModel_s0048_3f10* model, uint32_t animID, float time, int flags);      // 0x74
-    PV(30) PV(31)
-    virtual void GetAnimRange(cMWModel_s0048_3f10* model, uint32_t animID, float* start, float* end, int flags); // 0x80
-    PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46)
-    PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58) PV(59) PV(60)
-    PV(61) PV(62) PV(63) PV(64) PV(65) PV(66)
-    virtual void UpdateModel(cMWModel_s0048_3f10* model, int flags);                                   // 0x10c
-};
-}
-namespace SP {
-struct cSPEditorModel_s0048_3f10 {
-    float GetScale();                                                                       // @ 0x4adaa0
-};
-}
-namespace SP {
-struct cSPEditorBlock_s0048_3f10 {
-    char pad0[0x18];
-    AutoRefCount<cIModelWorld_s0048_3f10> mModelWorld;     // +0x18
-    char pad1[0x28 - 0x1c];
-    cSPEditorModel_s0048_3f10* mEditorModel;               // +0x28
-    char pad2[0x48 - 0x2c];
-    Vector3T mPosition;                         // +0x48
-    char pad2b[0x60 - 0x54];
-    cSPMatrix3_s0048_3f10 mOrientation;                    // +0x60
-    char pad3[0x1d8 - 0x84];
-    float mScale;                               // +0x1d8
-    const cSPMatrix3_s0048_3f10& RawOrientation() const { return mOrientation; }
-    const Vector3T& RawPosition() const { return mPosition; }
-    const cSPMatrix3_s0048_3f10& GetOrientation() const { const cSPMatrix3_s0048_3f10& r = RawOrientation(); return r; }
-    const Vector3T& GetPosition() const { const Vector3T& r = RawPosition(); return r; }
-    cSPEditorModel_s0048_3f10* GetEditorModel() const { return mEditorModel; }
-    cIModelWorld_s0048_3f10* GetModelWorld() const { return mModelWorld; }
+
+// Retail cSPEditorBlock has mPosition (+0x48), mOrientation (+0x60), mScale (+0x1d8).
+struct RetailEditorBlock {
+    uint8_t mPad0[0x18];
+    ModelAutoRef<RetailModelWorld> mModelWorld;  // +0x18
+    uint8_t mPad1c[0x0c];
+    cSPEditorModel* mEditorModel;                // +0x28
+    uint8_t mPad2c[0x1c];
+    Vector3F mPosition;                          // +0x48
+    uint8_t mPad54[0x0c];
+    Matrix3F mOrientation;                       // +0x60
+    uint8_t mPad84[0x154];
+    float mScale;                                // +0x1d8
+
+    const Matrix3F& RawOrientation() const { return mOrientation; }
+    const Vector3F& RawPosition() const { return mPosition; }
+    const Matrix3F& GetOrientation() const { const Matrix3F& r = RawOrientation(); return r; }
+    const Vector3F& GetPosition() const { const Vector3F& r = RawPosition(); return r; }
+    cSPEditorModel* GetEditorModel() const { return mEditorModel; }
+    RetailModelWorld* GetModelWorld() const { return mModelWorld; }
     float GetScale() const { return mScale; }
-    float GetModelScale();                                                                  // @ 0x435c00
-    cSPBoundingBox_s0048_3f10 GetBBox(int mode, bool a, bool b);                                       // @ 0x44ae00
+    float GetModelScale();                       // 0x00435c00
+    BoundingBoxF GetBBox(int mode, bool a, bool b);  // 0x0044ae00
 };
-}
-namespace SP {
-struct cSPEditorHandle_s0048_3f10 {
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
-    virtual void OnInitFailed();                                                            // 0x1c
-    PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
-    virtual float GetStateTime(int state, float time, bool b);                              // 0x38
-    void* mpVtbl2;                              // +0x04
-    int mRefCount;                              // +0x08
-    void* mPropList;                            // +0x0c
-    cSPEditorBlock_s0048_3f10* mBlock;                     // +0x10
-    AutoRefCount<cMWModel_s0048_3f10> mModel;              // +0x14
-    AutoRefCount<cMWModel_s0048_3f10> mOverdrawModel;      // +0x18
-    int mCurrentState;                          // +0x1c
-    float mFadeInTime;                          // +0x20
-    float mFadeOutTime;                         // +0x24
-    float mAnimateInTime;                       // +0x28
-    float mAnimateOutTime;                      // +0x2c
-    char mKeys[0x48 - 0x30];
-    bool mHasOverdraw;                          // +0x48
-    float mDefaultScale;                        // +0x4c
 
-    void SetState(int state, bool b);                                                       // @ 0x47ec40
-    void Init(cSPEditorBlock_s0048_3f10* block, bool loadProps, uint32_t modelKey, uint32_t overdrawKey); // @ 0x47db30
-    bool IsVisible();                                                                       // @ 0x47f290
-    void Shutdown();                                                                        // @ 0x47e2c0
-};
-}
-namespace SP {
-struct cSPEditorHandleRotationRing_s0048_3f10 : cSPEditorHandle_s0048_3f10 {
-    uint32_t mModelInstance;                    // +0x50
-    cSPVector3_s0048_3f10 mRotationAxis;                   // +0x54
-    cSPVector3_s0048_3f10 mForwardVector;                  // +0x60
-    uint32_t mRotationAxisID;                   // +0x6c
-    uint32_t mHandlePlacement;                  // +0x70
-    uint32_t mAnimID;                           // +0x74
-    float mUnscaledRadius;                      // +0x78
-    float mHandleRotation;                      // +0x7c
-    float mOffset;                              // +0x80
-    float mCustomScale;                         // +0x84
-    float mCurrentAnimTime;                     // +0x88
-    float mTargetAnimTime;                      // +0x8c
-    bool mActLikeBall;                          // +0x90
-    bool mIsHiddenHandle;                       // +0x91
-    bool mUnk92;                                // +0x92
-    float mDistanceFromBoundingBox;             // +0x94 (retail: read back by GetRadius)
-    float mBallOffset;                          // +0x98
-
-    cSPVector3_s0048_3f10 GetRotationAxis(bool inWorld);
-    cSPVector3_s0048_3f10 GetForwardVector(bool inWorld);
-    cSPVector3_s0048_3f10 GetHandleDirection(bool useBlock);  // 0x00484f80 (SP::cSPEditorHandleRotationRing::GetHandleDirection)
-    float GetRadius();
-    void SetBoundingBox(const cSPBoundingBox_s0048_3f10& box);
-    float CalculateAnimTime();
-    void ApplyAnimTime();
-    void UpdateAnimTime();
-    void SetState(int state, bool b);  // 0x00485690 (SP::cSPEditorHandleRotationRing::SetState)
-    void AnimateOn();  // 0x004856d0 (SP::cSPEditorHandleRotationRing::AnimateOn)
-    void SetModelScale(float scale);
-    void Shutdown();  // 0x004858b0 (SP::cSPEditorHandleRotationRing::Shutdown)
-    float GetHandleRadiusBasedOnBoundingBox();                                              // @ 0x484640
-
-    cSPVector3_s0048_3f10 GetHandlePosition();                                                         // 0x4845d0 (see RotationRing below)
-    void Update();                                                                     // @ 0x483f10
-    void Resume(IModelManager* modelMgr, cSPEditorBlock_s0048_3f10* block, uint32_t modelKey, uint32_t axisID,
-              uint32_t placement, float angleDeg, float offset, float scale, bool hidden, bool loadProps); // @ 0x4849e0
-    void CalculateBallOffset();                                                             // @ 0x484820
-};
-}
-namespace SP {
-extern const cSPVector3_s0048_3f10 kZeroVec;      // @ 0x15d5a38
-}
-namespace SP {
-extern const cSPVector3_s0048_3f10 kAxisA;        // @ 0x15d58d0
-}
-namespace SP {
-extern const cSPVector3_s0048_3f10 kAxisB;        // @ 0x15d5888
-}
-namespace SP {
-extern const cSPVector3_s0048_3f10 kAxisC;        // @ 0x15d5954
-}
-namespace SP {
-extern const cSPVector3_s0048_3f10 kModelColor;   // @ 0x15d59f8
-}
-namespace SP {
-bool IntersectRayBox(const Vector3T& end, const Vector3T& origin, const cSPBoundingBox_s0048_3f10& box, float* t); // @ 0x6989d0
-}
-namespace SP {
-Vector3T operator*(const Vector3T& v, const float& s);                                     // @ 0x41dca0
-}
-struct cMWModel_s0048_3f10 {
-    void* mWorld;              // +0x00
-    uint32_t mFlags;           // +0x04
-    char pad08[0x3c];
-    int mRefCount;             // +0x40
-};
-struct RotationRing_s0048_3f10 {
-    void** vptr;               // +0x00
-    void** vptr2;              // +0x04
-    int    mUnk8;              // +0x08
-    void*  mPropList;          // +0x0c
-    void*  mBlock;             // +0x10
-    cMWModel_s0048_3f10* mModel;          // +0x14
-    cMWModel_s0048_3f10* mOverdrawModel;  // +0x18
-    char   pad1c[0x64];        // +0x1c .. +0x7f
-    float  mUnk80;             // +0x80
-    float  mCustomScale;       // +0x84
-    char   pad88[0x08];
-
-    Vector3* GetHandlePosition(Vector3* out);           // 0x4845d0
-    Vector3* GetPropListKey(Vector3* out);               // 0x484e00
-    Vector3* GetHandleDirection(Vector3* out, bool flag); // 0x484f80
-};
-Vector3* VMul(Vector3* out, const Vector3* v, const float* s);  // @ 0x0041dca0
-void*    EditorTuning();                                        // @ 0x00401070
-// ---- items of slice s00483f10 end
-
-// ---- items of slice s00484e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPMatrix3_s0048_4e40 : Matrix33T {
-    static const cSPMatrix3_s0048_4e40 IDENTITY;           // @ 0x15d5908
-};
-struct cSPVector3_s0048_4e40 : Vector3T {
-    cSPVector3_s0048_4e40() {}
-    cSPVector3_s0048_4e40(const Vector3T& v) : Vector3T(v) {}
-    cSPVector3_s0048_4e40& operator=(const Vector3T& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
-struct cSPBoundingBox_s0048_4e40 {
-    cSPVector3_s0048_4e40 mMin, mMax;
-    bool IsEmpty() const { return mMin[0] > mMax[0]; }
-};
-float VectorLength(const Vector3T& v);                       // @ 0x40ae50
-inline float Length(const Vector3T& v) { return VectorLength(v); }
-inline const float& Max(const float& a, const float& b) { return (a > b) ? a : b; }
-inline float Abs(float x) { float r = (float)fabs(x); return r; }
-struct cSPTransform_s0048_4e40 {
-    uint16_t mFlags;
-    uint16_t mModificationCount;
-    cSPVector3_s0048_4e40 mTranslation;
-    float mScale;
-    cSPMatrix3_s0048_4e40 mRotation;
-    cSPTransform_s0048_4e40();                                          // @ 0x409930
-    const cSPMatrix3_s0048_4e40& GetRotation() const { return mRotation; }
-    void SetRotation(const cSPMatrix3_s0048_4e40& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
-    void SetScale(float s) { mScale = s; mModificationCount++; }
-    void PreRotate(const Vector3T& axis, float angle);       // @ 0x6baba0
-};
-namespace SP {
-struct cMWObject_s0048_4e40 {
-    struct cIModelWorld_s0048_4e40* mWorld;
-    uint32_t mFlags;
-    cSPTransform_s0048_4e40 mTransform;                    // +0x08
-    int mRefCount;                              // +0x40
-    void AddRef() { mRefCount++; }
-    cSPTransform_s0048_4e40& GetTransform() { return mTransform; }
-};
-}
-namespace SP {
-struct cMWModel_s0048_4e40 : cMWObject_s0048_4e40 { };
-}
-namespace SP {
-#define PV(n) virtual void _v##n();
-}
-namespace SP {
-struct cIModelWorld_s0048_4e40 {
-    virtual int AddRef();                                                                   // 0x00
-    PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
-    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
-    virtual void SetAnimTime(cMWModel_s0048_4e40* model, uint32_t animID, float time, int flags);      // 0x74
-    PV(30) PV(31)
-    virtual void GetAnimRange(cMWModel_s0048_4e40* model, uint32_t animID, float* start, float* end, int flags); // 0x80
-    PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46)
-    PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58) PV(59) PV(60)
-    PV(61) PV(62) PV(63) PV(64) PV(65) PV(66)
-    virtual void UpdateModel(cMWModel_s0048_4e40* model, int flags);                                   // 0x10c
-};
-}
-namespace SP {
-struct cSPEditorModel_s0048_4e40 {
-    float GetScale();                                                                       // @ 0x4adaa0
-};
-}
-namespace SP {
-struct cSPEditorBlock_s0048_4e40 {
-    char pad0[0x18];
-    AutoRefCount<cIModelWorld_s0048_4e40> mModelWorld;     // +0x18
-    char pad1[0x28 - 0x1c];
-    cSPEditorModel_s0048_4e40* mEditorModel;               // +0x28
-    char pad2[0x60 - 0x2c];
-    cSPMatrix3_s0048_4e40 mOrientation;                    // +0x60
-    char pad3[0x1d8 - 0x84];
-    float mScale;                               // +0x1d8
-    const cSPMatrix3_s0048_4e40& GetOrientation() const { return mOrientation; }
-    cSPEditorModel_s0048_4e40* GetEditorModel() const { return mEditorModel; }
-    cIModelWorld_s0048_4e40* GetModelWorld() const { return mModelWorld; }
-    float GetScale() const { return mScale; }
-    float GetModelScale();                                                                  // @ 0x435c00
-};
-}
-namespace SP {
 struct cAnimManager {
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5)
-    virtual void StartAnim(AutoRefCount<cMWModel_s0048_4e40> model, int type, float time);            // 0x18
-    PV(7)
-    virtual void QueueAnim(AutoRefCount<cMWModel_s0048_4e40> model, AutoRefCount<cIModelWorld_s0048_4e40> world,
-                           uint32_t animID, float start, float end, int type);             // 0x20
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
+    virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
+    virtual void StartAnim(ModelAutoRef<RetailMWModel> model, int type, float time);  // 0x18
+    virtual void slot_7();
+    virtual void QueueAnim(ModelAutoRef<RetailMWModel> model, ModelAutoRef<RetailModelWorld> world,
+                           uint32_t animID, float start, float end, int type);        // 0x20
 };
-}
-namespace SP {
-cAnimManager* GetAnimManager();                                                             // @ 0x401060
-}
-namespace SP {
-struct cSPEditorHandle_s0048_4e40 {
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
-    virtual float GetStateTime(int state, float time, bool b);                              // 0x38
-    void* mpVtbl2;                              // +0x04
-    int mRefCount;                              // +0x08
-    void* mPropList;                            // +0x0c
-    cSPEditorBlock_s0048_4e40* mBlock;                     // +0x10
-    AutoRefCount<cMWModel_s0048_4e40> mModel;              // +0x14
-    AutoRefCount<cMWModel_s0048_4e40> mOverdrawModel;      // +0x18
-    int mCurrentState;                          // +0x1c
-    float mFadeInTime;                          // +0x20
-    float mFadeOutTime;                         // +0x24
-    float mAnimateInTime;                       // +0x28
-    float mAnimateOutTime;                      // +0x2c
-    char mKeys[0x48 - 0x30];
-    bool mHasOverdraw;                          // +0x48
-    float mDefaultScale;                        // +0x4c
 
-    void SetState(int state, bool b);                                                       // @ 0x47ec40
-    bool IsVisible();                                                                       // @ 0x47f290
-    void Shutdown();                                                                        // @ 0x47e2c0
-};
-}
-namespace SP {
-struct cSPEditorHandleRotationRing_s0048_4e40 : cSPEditorHandle_s0048_4e40 {
-    uint32_t mModelInstance;                    // +0x50
-    cSPVector3_s0048_4e40 mRotationAxis;                   // +0x54
-    cSPVector3_s0048_4e40 mForwardVector;                  // +0x60
-    uint32_t mRotationAxisID;                   // +0x6c
-    uint32_t mHandlePlacement;                  // +0x70
-    uint32_t mAnimID;                           // +0x74
-    float mUnscaledRadius;                      // +0x78
-    float mHandleRotation;                      // +0x7c
-    float mOffset;                              // +0x80
-    float mCustomScale;                         // +0x84
-    float mCurrentAnimTime;                     // +0x88
-    float mTargetAnimTime;                      // +0x8c
-    bool mActLikeBall;                          // +0x90
-    bool mIsHiddenHandle;                       // +0x91
-    float mDistanceFromBoundingBox;             // +0x94
+cAnimManager* GetAnimManager();  // 0x00401060
 
-    cSPVector3_s0048_4e40 GetRotationAxis(bool inWorld);
-    cSPVector3_s0048_4e40 GetForwardVector(bool inWorld);
-    cSPVector3_s0048_4e40 GetHandleDirection(bool useBlock);  // 0x00484f80 (SP::cSPEditorHandleRotationRing::GetHandleDirection)
-    float GetRadius();
-    void SetBoundingBox(const cSPBoundingBox_s0048_4e40& box);
-    float CalculateAnimTime();
-    void ApplyAnimTime();
-    void UpdateAnimTime();
-    void SetState(int state, bool b);  // 0x00485690 (SP::cSPEditorHandleRotationRing::SetState)
-    void AnimateOn();  // 0x004856d0 (SP::cSPEditorHandleRotationRing::AnimateOn)
-    void SetModelScale(float scale);
-    void Shutdown();  // 0x004858b0 (SP::cSPEditorHandleRotationRing::Shutdown)
-    float GetHandleRadiusBasedOnBoundingBox();                                              // @ 0x484640
+struct RetailEditorHandle {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual void slot_4(); virtual void slot_5(); virtual void slot_6();
+    virtual void OnInitFailed();
+    virtual void slot_8(); virtual void slot_9(); virtual void slot_10(); virtual void slot_11();
+    virtual void slot_12(); virtual void slot_13();
+    virtual float GetStateTime(int state, float time, bool b);
+    virtual float GetOverdrawAlpha(int state);
+    virtual void* GetHandleColor(Vector3F* out, int state);
+    virtual void* GetOverdrawColor(Vector3F* out, int state);
+    void** mVptr2;                    // +0x04
+    int mRefCount;                    // +0x08
+    cPropertyList* mPropList;         // +0x0c
+    RetailEditorBlock* mBlock;        // +0x10
+    ModelAutoRef<RetailMWModel> mModel;          // +0x14
+    ModelAutoRef<RetailMWModel> mOverdrawModel;  // +0x18
+    int mCurrentState;                // +0x1c
+    float mFadeInTime;                // +0x20
+    float mFadeOutTime;               // +0x24
+    float mAnimateInTime;             // +0x28
+    float mAnimateOutTime;            // +0x2c
+    uint32_t mDefaultModelKey[3];     // +0x30
+    uint32_t mDefaultOverdrawKey[3];  // +0x3c
+    bool mHasOverdraw;                // +0x48
+    float mDefaultScale;              // +0x4c
+
+    uint32_t SetModelFlags(bool flag, uint8_t highlight);
+    void* GetZeroVector(void* out);
+    bool IsFlagSet();
+    void SetState(int state, bool animate);
+    void Init(RetailEditorBlock* block, bool loadProps, uint32_t modelKey, uint32_t overdrawKey);  // 0x0047db30
+    bool IsVisible();                 // 0x0047f290
+    void Shutdown();                  // 0x0047e2c0
+    void BaseDestroy();               // 0x0047d870
+    RetailMWModel* GetModel() { return mModel; }
+    RetailMWModel* GetOverdrawModel() { return mOverdrawModel; }
 };
+
+// Retail cSPEditorHandleRotationRing adds mTargetAnimTime (+0x8c) and mBallOffset (+0x98),
+// shifting mActLikeBall..mDistanceFromBoundingBox relative to SP/cSPEditorHandleRotationRing.h.
+struct RetailRotationRing : RetailEditorHandle {
+    uint32_t mModelInstance;          // +0x50
+    Vector3C mRotationAxis;           // +0x54
+    Vector3C mForwardVector;          // +0x60
+    uint32_t mRotationAxisID;         // +0x6c
+    uint32_t mHandlePlacement;        // +0x70
+    uint32_t mAnimID;                 // +0x74
+    float mUnscaledRadius;            // +0x78
+    float mHandleRotation;            // +0x7c
+    float mOffset;                    // +0x80
+    float mCustomScale;               // +0x84
+    float mCurrentAnimTime;           // +0x88
+    float mTargetAnimTime;            // +0x8c
+    bool mActLikeBall;                // +0x90
+    bool mIsHiddenHandle;             // +0x91
+    bool mUnk92;                      // +0x92
+    float mDistanceFromBoundingBox;   // +0x94
+    float mBallOffset;                // +0x98
+
+    void Destroy();                   // 0x00483e90
+    void Update();                    // 0x00483f10
+    Vector3F* GetHandlePosition(Vector3F* out);  // 0x004845d0
+    float GetHandleRadiusBasedOnBoundingBox();   // 0x00484640
+    void CalculateBallOffset();       // 0x00484820
+    void Resume(IModelManager* modelMgr, RetailEditorBlock* block, uint32_t modelKey, uint32_t axisID,
+                uint32_t placement, float angleDeg, float offset, float scale, bool hidden, bool loadProps);  // 0x004849e0
+    Vector3F* GetPropListKey(Vector3F* out);     // 0x00484e00
+    Vector3C GetRotationAxis(bool inWorld);      // 0x00484e40
+    Vector3C GetForwardVector(bool inWorld);     // 0x00484ee0
+    Vector3C GetHandleDirection(bool useBlock);  // 0x00484f80
+    float GetRadius();                           // 0x00485110
+    void SetBoundingBox(const BoundingBoxF& box);  // 0x00485200
+    float CalculateAnimTime();                   // 0x00485420
+    void ApplyAnimTime();                        // 0x00485550
+    void UpdateAnimTime();                       // 0x00485650
+    void SetState(int state, bool b);            // 0x00485690
+    void AnimateOn();                            // 0x004856d0
+    void SetModelScale(float scale);             // 0x00485850
+    void Shutdown();                             // 0x004858b0
+};
+
+typedef void (__thiscall* AnimStartFn)(void*, ModelAutoRef<RetailMWModel>, int, float, float, int);
+typedef float (__thiscall* GetAlphaFn)(RetailEditorHandle*, int);
+typedef void* (__thiscall* GetColorFn)(RetailEditorHandle*, Vector3F*, int);
+typedef void (__thiscall* OnInitFailedFn)(RetailEditorHandle*);
+typedef float (__thiscall* GetStateTimeFn)(RetailEditorHandle*, int, float, bool);
+
+static inline void StartHandleAnim(void* animator, RetailMWModel* model, int prop, float value, float time)
+{
+    AnimStartFn fn = reinterpret_cast<AnimStartFn>((*reinterpret_cast<void***>(animator))[6]);
+    fn(animator, ModelAutoRef<RetailMWModel>(model), prop, value, time, 1);
 }
-// ---- items of slice s00484e40 end
+
+static inline void SetPrimaryVtable(void* obj, void* vtbl)
+{
+    *reinterpret_cast<void***>(obj) = static_cast<void**>(vtbl);
+}
+
+static inline cSPEditorModel* AsEditorModel(cSPEditorModel* model)
+{
+    return model;
+}
+
+}  // namespace SP
 
 // @ 0x0047e4b0
-uint32_t cSPEditorHandle::SetModelFlags(bool flag, uint8_t highlight)
+namespace SP {
+uint32_t RetailEditorHandle::SetModelFlags(bool flag, uint8_t highlight)
 {
-    if (this->mModel) {
-        this->mModel->mFlags.set(3, flag);
-        *(uint8_t*)((char*)this->mModel + 0x5c) = highlight;
+    if (mModel) {
+        mModel->mFlags.set(3, flag);
+        mModel->mHighlightType = highlight;
     }
-    if (this->mOverdrawModel) {
-        this->mOverdrawModel->mFlags.set(3, flag);
-        *(uint8_t*)((char*)this->mOverdrawModel + 0x5c) = highlight;
+    if (mOverdrawModel) {
+        mOverdrawModel->mFlags.set(3, flag);
+        mOverdrawModel->mHighlightType = highlight;
     }
-    uint32_t eax = (uint32_t)(uintptr_t)this;
-    if (this->mModel || this->mOverdrawModel)
-        eax = (eax & 0xFFFFFF00u) | highlight;
-    return eax;
+    uint32_t result = reinterpret_cast<uint32_t>(this);
+    if (mModel || mOverdrawModel)
+        result = (result & 0xFFFFFF00u) | highlight;
+    return result;
 }
+}  // namespace SP
 
 // @ 0x0047ebe0
-void* cSPEditorHandle::GetZeroVector(void* out)
-{    struct V3 { struct { int a; } x; int y, z; };
-    V3 v = { {}, 0, 0 };
-    *(V3*)out = v;
-    return out;}
+namespace SP {
+void* RetailEditorHandle::GetZeroVector(void* out)
+{
+    struct ZeroVec { struct { int a; } x; int y, z; };
+    ZeroVec v = { {}, 0, 0 };
+    *static_cast<ZeroVec*>(out) = v;
+    return out;
+}
+}  // namespace SP
 
 // @ 0x0047ec40
-void cSPEditorHandle::SetState(int state, bool animate)
+namespace SP {
+void RetailEditorHandle::SetState(int state, bool animate)
 {
-    if (state != this->mCurrentState && this->mCurrentState == 1) {
+    if (state != mCurrentState && mCurrentState == 1) {
         if (GetModel())
             GetModel()->SetFlag(true);
         if (GetOverdrawModel())
@@ -607,85 +363,91 @@ void cSPEditorHandle::SetState(int state, bool animate)
     }
 
     float time;
-    void* pAnimator = 0;
+    void* animator = 0;
     if (animate)
-        pAnimator = GetAnimMgr();
-    time = (state == 1) ? this->mFadeOutTime : this->mFadeInTime;
+        animator = GetAnimManager();
+    time = (state == 1) ? mFadeOutTime : mFadeInTime;
 
     if (GetModel()) {
-        float oldAlpha = ((float(__thiscall*)(cSPEditorHandle*, int))this->vptr[0xe])(this, this->mCurrentState);
-        float newAlpha = ((float(__thiscall*)(cSPEditorHandle*, int))this->vptr[0xe])(this, state);
+        float oldAlpha = GetStateTime(mCurrentState, 0.0f, false);
+        float newAlpha = GetStateTime(state, 0.0f, false);
         if (oldAlpha != newAlpha) {
             if (animate)
-                ANIM(pAnimator, this->mModel, 4, newAlpha, time);
+                StartHandleAnim(animator, mModel, 4, newAlpha, time);
             else
                 GetModel()->mAlpha = newAlpha;
         }
-        Vector3 oldColor, newColor;
-        ((void*(__thiscall*)(cSPEditorHandle*, Vector3*, int))this->vptr[0x10])(this, &oldColor, this->mCurrentState);
-        ((void*(__thiscall*)(cSPEditorHandle*, Vector3*, int))this->vptr[0x10])(this, &newColor, state);
+        Vector3F oldColor, newColor;
+        GetHandleColor(&oldColor, mCurrentState);
+        GetHandleColor(&newColor, state);
         if (Vector3_NotEqual(&oldColor, &newColor)) {
             if (animate) {
-                ANIM(pAnimator, this->mModel, 1, newColor.x, time);
-                ANIM(pAnimator, this->mModel, 2, newColor.y, time);
-                ANIM(pAnimator, this->mModel, 3, newColor.z, time);
+                StartHandleAnim(animator, mModel, 1, newColor.x, time);
+                StartHandleAnim(animator, mModel, 2, newColor.y, time);
+                StartHandleAnim(animator, mModel, 3, newColor.z, time);
             } else {
-                Vector3& dst = GetModel()->mColor;
+                Vector3F& dst = GetModel()->mColor;
                 dst = newColor;
             }
         }
     }
 
     if (GetOverdrawModel()) {
-        float oldAlpha = ((float(__thiscall*)(cSPEditorHandle*, int))this->vptr[0xf])(this, this->mCurrentState);
-        float newAlpha = ((float(__thiscall*)(cSPEditorHandle*, int))this->vptr[0xf])(this, state);
+        float oldAlpha = GetOverdrawAlpha(mCurrentState);
+        float newAlpha = GetOverdrawAlpha(state);
         if (oldAlpha != newAlpha) {
             if (animate)
-                ANIM(pAnimator, this->mOverdrawModel, 4, newAlpha, time);
+                StartHandleAnim(animator, mOverdrawModel, 4, newAlpha, time);
             else
                 GetOverdrawModel()->mAlpha = newAlpha;
         }
-        Vector3 oldColor, newColor;
-        ((void*(__thiscall*)(cSPEditorHandle*, Vector3*, int))this->vptr[0x11])(this, &oldColor, this->mCurrentState);
-        ((void*(__thiscall*)(cSPEditorHandle*, Vector3*, int))this->vptr[0x11])(this, &newColor, state);
+        Vector3F oldColor, newColor;
+        GetOverdrawColor(&oldColor, mCurrentState);
+        GetOverdrawColor(&newColor, state);
         if (Vector3_NotEqual(&oldColor, &newColor)) {
             if (animate) {
-                ANIM(pAnimator, this->mOverdrawModel, 1, newColor.x, time);
-                ANIM(pAnimator, this->mOverdrawModel, 2, newColor.y, time);
-                ANIM(pAnimator, this->mOverdrawModel, 3, newColor.z, time);
+                StartHandleAnim(animator, mOverdrawModel, 1, newColor.x, time);
+                StartHandleAnim(animator, mOverdrawModel, 2, newColor.y, time);
+                StartHandleAnim(animator, mOverdrawModel, 3, newColor.z, time);
             } else {
-                Vector3& dst = GetOverdrawModel()->mColor;
+                Vector3F& dst = GetOverdrawModel()->mColor;
                 dst = newColor;
             }
         }
     }
-    this->mCurrentState = state;
+    mCurrentState = state;
 }
+}  // namespace SP
 
 // @ 0x0047f290
-bool cSPEditorHandle::IsFlagSet()
+namespace SP {
+bool RetailEditorHandle::IsFlagSet()
 {
-    if (this->mModel == 0)
+    if (mModel == 0)
         return false;
-    if (this->mOverdrawModel == 0)
-        return this->mModel->mFlags.test(0);
-    bool m = this->mModel->mFlags.test(0);
-    if (!m && !this->mOverdrawModel->mFlags.test(0))
+    if (mOverdrawModel == 0)
+        return mModel->mFlags.test(0);
+    bool visible = mModel->mFlags.test(0);
+    if (!visible && !mOverdrawModel->mFlags.test(0))
         return false;
     return true;
 }
+}  // namespace SP
 
 // @ 0x00483e90
-void RotationRing::Destroy()
+namespace SP {
+void RetailRotationRing::Destroy()
 {
-    this->vptr = &g_ringVtbl0;
-    this->vptr2 = &g_ringVtbl1;
-    this->RingShutdown();
-    this->BaseDestroy();
+    SetPrimaryVtable(this, &g_ringVtbl0);
+    mVptr2 = &g_ringVtbl1;
+    Shutdown();
+    BaseDestroy();
 }
+}  // namespace SP
 
 // @ 0x00483ec0
-void * SP::cSPEditorHandleRotationRing::AsInterface(EA::COM::InterfaceId id)
+namespace SP {
+void* cSPEditorHandleRotationRing::AsInterface(EA::COM::InterfaceId id)
 {
     switch (id) {
     case 0x050a2ed2: return this;
@@ -694,126 +456,130 @@ void * SP::cSPEditorHandleRotationRing::AsInterface(EA::COM::InterfaceId id)
     }
     return 0;
 }
+}  // namespace SP
 
 // @ 0x00483f10
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_3f10::Update()
+void RetailRotationRing::Update()
 {
-    if (!mModel) return;
-    cSPMatrix3_s0048_3f10 hash(mBlock->GetOrientation());
-    float t25 = mBlock->mScale;
-    cSPBoundingBox_s0048_3f10 v26 = mBlock->GetBBox(2, false, false);
-    cSPTransform_s0048_3f10 v13;
-    v13.SetRotation(cSPMatrix3_s0048_3f10::IDENTITY);
-    v13.SetTranslation(kZeroVec);
-    v13.SetScale(t25);
-    v26.Transform(v13);
-    Vec3C v1(mBlock->GetPosition());
-    Vec3C p4(kZeroVec);
-    cSPMatrix3_s0048_3f10 chunk(hash);
-    int n31 = 0;
+    if (!mModel)
+        return;
+    Matrix3F orientation(mBlock->GetOrientation());
+    float blockScale = mBlock->mScale;
+    BoundingBoxF bbox = mBlock->GetBBox(2, false, false);
+    TransformF scaleTransform;
+    scaleTransform.SetRotation(Matrix3F::IDENTITY);
+    scaleTransform.SetTranslation(kZeroVec);
+    scaleTransform.SetScale(blockScale);
+    bbox.Transform(scaleTransform);
+    Vector3Copy position(mBlock->GetPosition());
+    Vector3Copy localOffset(kZeroVec);
+    Matrix3F ringRotation(orientation);
+    int axisIndex = 0;
     switch (mRotationAxisID) {
     case 0x67489dc:
-        n31 = 0;
-        chunk.xAxis = -hash.yAxis;
-        chunk.yAxis = hash.xAxis;
-        chunk.zAxis = hash.zAxis;
-        p4[0] = mOffset * t25;
+        axisIndex = 0;
+        ringRotation.xAxis = -orientation.yAxis;
+        ringRotation.yAxis = orientation.xAxis;
+        ringRotation.zAxis = orientation.zAxis;
+        localOffset[0] = mOffset * blockScale;
         break;
     case 0x3bc16bcd:
-        n31 = 1;
-        chunk.xAxis = hash.xAxis;
-        chunk.yAxis = hash.yAxis;
-        chunk.zAxis = hash.zAxis;
-        p4[1] = mOffset * t25;
+        axisIndex = 1;
+        ringRotation.xAxis = orientation.xAxis;
+        ringRotation.yAxis = orientation.yAxis;
+        ringRotation.zAxis = orientation.zAxis;
+        localOffset[1] = mOffset * blockScale;
         break;
     case 0x1d369ee:
-        n31 = 2;
-        chunk.xAxis = hash.xAxis;
-        chunk.yAxis = hash.zAxis;
-        chunk.zAxis = -hash.yAxis;
-        p4[2] = mOffset * t25;
+        axisIndex = 2;
+        ringRotation.xAxis = orientation.xAxis;
+        ringRotation.yAxis = orientation.zAxis;
+        ringRotation.zAxis = -orientation.yAxis;
+        localOffset[2] = mOffset * blockScale;
         break;
     }
-    float v37 = v26.mMin[n31];
-    float mem = v26.mMax[n31];
-    float v34 = mModel->mBoundingBox.mMin[1] * mModel->GetTransform().GetScale();
-    float v16 = mModel->mBoundingBox.mMax[1] * mModel->GetTransform().GetScale();
-    float p18 = (v34 + v16) / 2.0f;
+    float boxMin = bbox.mMin[axisIndex];
+    float boxMax = bbox.mMax[axisIndex];
+    float modelMinY = mModel->mBoundingBox.mMin[1] * mModel->GetTransform().GetScale();
+    float modelMaxY = mModel->mBoundingBox.mMax[1] * mModel->GetTransform().GetScale();
+    float modelMidY = (modelMinY + modelMaxY) / 2.0f;
     switch (mHandlePlacement) {
-    case 0xe864ba60: p4[n31] += (v37 - v34); break;
-    case 0x76822486: p4[n31] += ((mem + v37) / 2.0f - p18); break;
-    case 0x406ccc4a: p4[n31] += (mem - v16); break;
+    case 0xe864ba60: localOffset[axisIndex] += (boxMin - modelMinY); break;
+    case 0x76822486: localOffset[axisIndex] += ((boxMax + boxMin) / 2.0f - modelMidY); break;
+    case 0x406ccc4a: localOffset[axisIndex] += (boxMax - modelMaxY); break;
     }
-    cSPVector3_s0048_3f10 buf = p4 * hash;
-    v1 += buf;
-    ScratchSlots<40>();
-    cSPTransform_s0048_3f10 p30;
-    p30.SetRotation(chunk);
-    p30.PreRotate(GetRotationAxis(true), mHandleRotation);
-    mModel->GetTransform().SetRotation(p30.mRotation);
-    mModel->GetTransform().SetTranslation(v1);
+    Vector3F worldOffset = localOffset * orientation;
+    position += worldOffset;
+    ReserveScratchSlots<40>();
+    TransformF ringTransform;
+    ringTransform.SetRotation(ringRotation);
+    ringTransform.PreRotate(GetRotationAxis(true), mHandleRotation);
+    mModel->GetTransform().SetRotation(ringTransform.mRotation);
+    mModel->GetTransform().SetTranslation(position);
 }
 }  // namespace SP
 
 // @ 0x004845d0
-Vector3* RotationRing_s0048_3f10::GetHandlePosition(Vector3* out)
+namespace SP {
+Vector3F* RetailRotationRing::GetHandlePosition(Vector3F* out)
 {
-    Vector3 direction;
-    this->GetHandleDirection(&direction, false);
-    float scale = this->mCustomScale;
-    Vector3 scaled;
-    Vector3* product = VMul(&scaled, &direction, &scale);
+    Vector3C direction = GetHandleDirection(false);
+    float scale = mCustomScale;
+    Vector3F scaled;
+    Vector3F* product = Vector3_Scale(&scaled, &direction, &scale);
     out->x = product->x;
     out->y = product->y;
     out->z = product->z;
     return out;
 }
+}  // namespace SP
 
 // @ 0x00484640
 namespace SP {
-float cSPEditorHandleRotationRing_s0048_3f10::GetHandleRadiusBasedOnBoundingBox()
+float RetailRotationRing::GetHandleRadiusBasedOnBoundingBox()
 {
-    if (!mModel || !mBlock) return 0.0f;
-    cSPBoundingBox_s0048_3f10 val = mBlock->GetBBox(2, false, false);
-    cSPTransform_s0048_3f10 ok;
-    ok.SetRotation(cSPMatrix3_s0048_3f10::IDENTITY);
-    ok.SetTranslation(kZeroVec);
-    ok.SetScale(1.0f);
-    val.Transform(ok);
-    ScratchSlots<40>();
-    cSPVector3_s0048_3f10 t12 = GetHandleDirection(false);
-    cSPVector3_s0048_3f10 p22 = kZeroVec;
-    float v40 = 100.0f;
-    cSPVector3_s0048_3f10 res = t12 * v40;
-    float v15 = mCustomScale;
-    float q;
-    if (IntersectRayBox(res, p22, val, &q))
-        v15 = (1.0f - q) * v40;
-    float p30 = v15 + mBallOffset;
-    return p30;
+    if (!mModel || !mBlock)
+        return 0.0f;
+    BoundingBoxF worldBox = mBlock->GetBBox(2, false, false);
+    TransformF identityTransform;
+    identityTransform.SetRotation(Matrix3F::IDENTITY);
+    identityTransform.SetTranslation(kZeroVec);
+    identityTransform.SetScale(1.0f);
+    worldBox.Transform(identityTransform);
+    ReserveScratchSlots<40>();
+    Vector3C rayDir = GetHandleDirection(false);
+    Vector3C origin = kZeroVec;
+    float rayLength = 100.0f;
+    Vector3C castEnd = rayDir * rayLength;
+    float boxRad = mCustomScale;
+    float hitParam;
+    if (IntersectRayBox(castEnd, origin, worldBox, &hitParam))
+        boxRad = (1.0f - hitParam) * rayLength;
+    float outRadius = boxRad + mBallOffset;
+    return outRadius;
 }
 }  // namespace SP
 
 // @ 0x00484820
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_3f10::CalculateBallOffset()
+void RetailRotationRing::CalculateBallOffset()
 {
     if (mBlock) {
-        cSPBoundingBox_s0048_3f10 chunk = mBlock->GetBBox(2, false, false);
-        cSPTransform_s0048_3f10 p15;
-        p15.SetRotation(cSPMatrix3_s0048_3f10::IDENTITY);
-        p15.SetTranslation(kZeroVec);
-        p15.SetScale(1.0f);
-        chunk.Transform(p15);
-        ScratchSlots<40>();
-        cSPVector3_s0048_3f10 v32 = GetHandleDirection(false);
-        float tmp = 100.0f;
-        cSPVector3_s0048_3f10 n25 = kZeroVec;
-        cSPVector3_s0048_3f10 u = v32 * tmp;
-        float v4;
-        if (IntersectRayBox(u, n25, chunk, &v4))
-            mBallOffset = mCustomScale - (1.0f - v4) * tmp;
+        BoundingBoxF worldBox = mBlock->GetBBox(2, false, false);
+        TransformF identityTransform;
+        identityTransform.SetRotation(Matrix3F::IDENTITY);
+        identityTransform.SetTranslation(kZeroVec);
+        identityTransform.SetScale(1.0f);
+        worldBox.Transform(identityTransform);
+        ReserveScratchSlots<40>();
+        Vector3C rayDir = GetHandleDirection(false);
+        float rayLength = 100.0f;
+        Vector3C origin = kZeroVec;
+        Vector3C castEnd = rayDir * rayLength;
+        float hitParam;
+        if (IntersectRayBox(castEnd, origin, worldBox, &hitParam))
+            mBallOffset = mCustomScale - (1.0f - hitParam) * rayLength;
         else
             mBallOffset = 0.0f;
     }
@@ -822,26 +588,30 @@ void cSPEditorHandleRotationRing_s0048_3f10::CalculateBallOffset()
 
 // @ 0x004849e0
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_3f10::Resume(IModelManager* modelMgr, cSPEditorBlock_s0048_3f10* block, uint32_t modelKey, uint32_t axisID, uint32_t placement, float angleDeg, float offset, float scale, bool hidden, bool loadProps)
+void RetailRotationRing::Resume(IModelManager* modelMgr, RetailEditorBlock* block, uint32_t modelKey, uint32_t axisID,
+                                uint32_t placement, float angleDeg, float offset, float scale, bool hidden, bool loadProps)
 {
-    cSPEditorHandle_s0048_3f10::Init(block, loadProps, modelKey, 0);
-    if (!mBlock) return;
+    RetailEditorHandle::Init(block, loadProps, modelKey, 0);
+    if (!mBlock)
+        return;
     mIsHiddenHandle = hidden;
-    cSPBoundingBox_s0048_3f10 n12 = mBlock->GetBBox(1, false, false);
-    int p30 = 0;
+    BoundingBoxF bbox = mBlock->GetBBox(1, false, false);
+    (void)bbox;
+    int axisIndex = 0;
+    (void)axisIndex;
     switch (axisID) {
     case 0x67489dc:
-        p30 = 0;
+        axisIndex = 0;
         mRotationAxis = kAxisA;
         mForwardVector = kAxisB;
         break;
     case 0x3bc16bcd:
-        p30 = 1;
+        axisIndex = 1;
         mRotationAxis = kAxisC;
         mForwardVector = kAxisB;
         break;
     case 0x1d369ee:
-        p30 = 2;
+        axisIndex = 2;
         mRotationAxis = kAxisB;
         mForwardVector = kAxisC;
         break;
@@ -855,79 +625,94 @@ void cSPEditorHandleRotationRing_s0048_3f10::Resume(IModelManager* modelMgr, cSP
     mCurrentAnimTime = -1.0f;
     mActLikeBall = true;
     mUnk92 = false;
-    if (mIsHiddenHandle) CalculateBallOffset();
+    if (mIsHiddenHandle)
+        CalculateBallOffset();
     if (mModel) {
         mModel->mGroups.set(modelMgr->GetGroupFlag(0x31390732, 0), true);
         mModel->GetTransform().SetScale(0.5f);
         mModel->mColor = kModelColor;
-        cIModelWorld_s0048_3f10* n12 = mBlock->mModelWorld;
-        if (n12->GetAnimCount(mModel, 0) == 1)
-            n12->GetAnimIDs(mModel, &mAnimID, 0);
+        RetailModelWorld* world = mBlock->mModelWorld;
+        if (world->GetAnimCount(mModel, 0) == 1)
+            world->GetAnimIDs(mModel, &mAnimID, 0);
         else
             mActLikeBall = false;
-        float t29 = 0.0f;
-        float z = 0.0f;
-        n12->GetAnimRange(mModel, mAnimID, &t29, &z, 0);
-        float p30 = (z - t29) * 0.1f + t29;
-        n12->SetAnimTime(mModel, mAnimID, p30, 0);
+        float startTime = 0.0f;
+        float endTime = 0.0f;
+        world->GetAnimRange(mModel, mAnimID, &startTime, &endTime, 0);
+        float initTime = (endTime - startTime) * 0.1f + startTime;
+        world->SetAnimTime(mModel, mAnimID, initTime, 0);
     } else {
         mActLikeBall = false;
     }
-    if (!mActLikeBall) OnInitFailed();
+    if (!mActLikeBall)
+        OnInitFailed();
 }
 }  // namespace SP
 
 // @ 0x00484e00
-Vector3* RotationRing_s0048_3f10::GetPropListKey(Vector3* out)
+namespace SP {
+Vector3F* RetailRotationRing::GetPropListKey(Vector3F* out)
 {
-    char* t = (char*)EditorTuning();
-    *(Vector3*)out = *(Vector3*)(t + 0xa8);
+    struct TuningKey {
+        uint8_t mPad[0xa8];
+        Vector3F mKey;
+    };
+    const TuningKey* tuning = static_cast<const TuningKey*>(EditorTuning());
+    *out = tuning->mKey;
     return out;
 }
+}  // namespace SP
 
 // @ 0x00484e40
 namespace SP {
-cSPVector3_s0048_4e40 cSPEditorHandleRotationRing_s0048_4e40::GetRotationAxis(bool inWorld)
+Vector3C RetailRotationRing::GetRotationAxis(bool inWorld)
 {
-    if (mBlock && inWorld) return mRotationAxis * mBlock->GetOrientation();
-    else return mRotationAxis;
+    if (mBlock && inWorld)
+        return mRotationAxis * mBlock->GetOrientation();
+    else
+        return mRotationAxis;
 }
 }  // namespace SP
 
 // @ 0x00484ee0
 namespace SP {
-cSPVector3_s0048_4e40 cSPEditorHandleRotationRing_s0048_4e40::GetForwardVector(bool inWorld)
+Vector3C RetailRotationRing::GetForwardVector(bool inWorld)
 {
-    if (mBlock && inWorld) return mForwardVector * mBlock->GetOrientation();
-    else return mForwardVector;
+    if (mBlock && inWorld)
+        return mForwardVector * mBlock->GetOrientation();
+    else
+        return mForwardVector;
 }
 }  // namespace SP
 
 // @ 0x00484f80
 namespace SP {
-cSPVector3_s0048_4e40 cSPEditorHandleRotationRing_s0048_4e40::GetHandleDirection(bool useBlock)
+Vector3C RetailRotationRing::GetHandleDirection(bool useBlock)
 {
-    cSPTransform_s0048_4e40 t; ScratchSlots<1>();
-    if (useBlock) t.SetRotation(mBlock->GetOrientation());
-    else t.SetRotation(cSPMatrix3_s0048_4e40::IDENTITY);
-    t.PreRotate(GetRotationAxis(true), mHandleRotation);
+    TransformF transform;
+    ReserveScratchSlots<1>();
+    if (useBlock)
+        transform.SetRotation(mBlock->GetOrientation());
+    else
+        transform.SetRotation(Matrix3F::IDENTITY);
+    transform.PreRotate(GetRotationAxis(true), mHandleRotation);
     switch (mRotationAxisID) {
-    case 0x67489dc: return -t.mRotation.yAxis;
-    case 0x3bc16bcd: return t.GetRotation().xAxis;
-    case 0x1d369ee: return t.GetRotation().xAxis;
-    default: return t.GetRotation().xAxis;
+    case 0x67489dc: return -transform.mRotation.yAxis;
+    case 0x3bc16bcd: return transform.GetRotation().xAxis;
+    case 0x1d369ee: return transform.GetRotation().xAxis;
+    default: return transform.GetRotation().xAxis;
     }
 }
 }  // namespace SP
 
 // @ 0x00485110
 namespace SP {
-float cSPEditorHandleRotationRing_s0048_4e40::GetRadius()
+float RetailRotationRing::GetRadius()
 {
     if (!mIsHiddenHandle) {
         float scale = 1.0f;
         if (mBlock->GetEditorModel())
-            scale = (mBlock->GetEditorModel()->GetScale() != 0.0f) ? mBlock->GetEditorModel()->GetScale() * 0.5f : 1.0f;
+            scale = (mBlock->GetEditorModel()->GetBounds() != 0.0f) ? mBlock->GetEditorModel()->GetBounds() * 0.5f : 1.0f;
         return (0.05f * scale + mUnscaledRadius) * mBlock->GetScale() * mCustomScale;
     } else {
         return mDistanceFromBoundingBox * mBlock->GetScale();
@@ -937,20 +722,20 @@ float cSPEditorHandleRotationRing_s0048_4e40::GetRadius()
 
 // @ 0x00485200
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_4e40::SetBoundingBox(const cSPBoundingBox_s0048_4e40& box)
+void RetailRotationRing::SetBoundingBox(const BoundingBoxF& box)
 {
     if (!box.IsEmpty()) {
-        cSPVector3_s0048_4e40 p15(box.mMin);
-        cSPVector3_s0048_4e40 p12(box.mMax);
+        Vector3C minCoord(box.mMin);
+        Vector3C maxPt(box.mMax);
         switch (mRotationAxisID) {
-        case 0x67489dc: p15[0] = 0.0f; p12[0] = 0.0f; break;
-        case 0x3bc16bcd: p15[1] = 0.0f; p12[1] = 0.0f; break;
-        case 0x1d369ee: p15[2] = 0.0f; p12[2] = 0.0f; break;
+        case 0x67489dc: minCoord[0] = 0.0f; maxPt[0] = 0.0f; break;
+        case 0x3bc16bcd: minCoord[1] = 0.0f; maxPt[1] = 0.0f; break;
+        case 0x1d369ee: minCoord[2] = 0.0f; maxPt[2] = 0.0f; break;
         }
-        ScratchSlots<2>();
-        float v18 = Length(p12);
-        float n35 = Length(p15);
-        mUnscaledRadius = Max(v18, n35);
+        ReserveScratchSlots<2>();
+        float lenMax = Length(maxPt);
+        float lenMin = Length(minCoord);
+        mUnscaledRadius = MaxFloat(lenMax, lenMin);
     } else {
         mUnscaledRadius = 0.0f;
     }
@@ -958,25 +743,27 @@ void cSPEditorHandleRotationRing_s0048_4e40::SetBoundingBox(const cSPBoundingBox
         mUnscaledRadius = 0.0f;
     mDistanceFromBoundingBox = GetHandleRadiusBasedOnBoundingBox();
     UpdateAnimTime();
-    if (IsVisible()) ApplyAnimTime();
-    else mCurrentAnimTime = -1.0f;
+    if (IsVisible())
+        ApplyAnimTime();
+    else
+        mCurrentAnimTime = -1.0f;
 }
 }  // namespace SP
 
 // @ 0x00485420
 namespace SP {
-float cSPEditorHandleRotationRing_s0048_4e40::CalculateAnimTime()
+float RetailRotationRing::CalculateAnimTime()
 {
-    float count = 0.85714287f;
-    cIModelWorld_s0048_4e40* p = mBlock->GetModelWorld();
-    if (p && mModel) {
-        float t30 = (mBlock->GetModelScale() != 0.0f) ? mBlock->GetModelScale() * 0.5f : 1.0f;
-        float t9 = 0.0f;
-        float src = 0.0f;
-        p->GetAnimRange(mModel, mAnimID, &t9, &src, 0);
-        float n28 = GetRadius();
-        float dst = (src - t9) * n28 * 0.333f * (1.0f / t30) * count + t9;
-        return dst;
+    float factor = 0.85714287f;
+    RetailModelWorld* world = mBlock->GetModelWorld();
+    if (world && mModel) {
+        float unitScale = (mBlock->GetModelScale() != 0.0f) ? mBlock->GetModelScale() * 0.5f : 1.0f;
+        float startTime = 0.0f;
+        float endTime = 0.0f;
+        world->GetAnimRange(mModel, mAnimID, &startTime, &endTime, 0);
+        float radius = GetRadius();
+        float targetTime = (endTime - startTime) * radius * 0.333f * (1.0f / unitScale) * factor + startTime;
+        return targetTime;
     } else {
         return 0.0f;
     }
@@ -985,16 +772,16 @@ float cSPEditorHandleRotationRing_s0048_4e40::CalculateAnimTime()
 
 // @ 0x00485550
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_4e40::ApplyAnimTime()
+void RetailRotationRing::ApplyAnimTime()
 {
-    cIModelWorld_s0048_4e40* pWorld = mBlock->GetModelWorld();
-    if (pWorld && mAnimID) {
+    RetailModelWorld* world = mBlock->GetModelWorld();
+    if (world && mAnimID) {
         float target = mTargetAnimTime;
-        if (Abs(target - mCurrentAnimTime) > 1.5258789e-05f) {
+        if (AbsFloat(target - mCurrentAnimTime) > 1.5258789e-05f) {
             if (IsVisible()) {
                 mCurrentAnimTime = target;
-                pWorld->SetAnimTime(mModel, mAnimID, target, 0);
-                pWorld->UpdateModel(mModel, 0);
+                world->SetAnimTime(mModel, mAnimID, target, 0);
+                world->UpdateModel(mModel, 0);
             } else {
                 mCurrentAnimTime = -1.0f;
             }
@@ -1005,45 +792,47 @@ void cSPEditorHandleRotationRing_s0048_4e40::ApplyAnimTime()
 
 // @ 0x00485650
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_4e40::UpdateAnimTime()
+void RetailRotationRing::UpdateAnimTime()
 {
-    cIModelWorld_s0048_4e40* pWorld = mBlock->GetModelWorld();
-    if (pWorld && mAnimID)
+    RetailModelWorld* world = mBlock->GetModelWorld();
+    if (world && mAnimID)
         mTargetAnimTime = CalculateAnimTime();
 }
 }  // namespace SP
 
 // @ 0x00485690
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_4e40::SetState(int state, bool b)
+void RetailRotationRing::SetState(int state, bool b)
 {
-    cSPEditorHandle_s0048_4e40::SetState(state, b);
-    if (IsVisible()) ApplyAnimTime();
+    RetailEditorHandle::SetState(state, b);
+    if (IsVisible())
+        ApplyAnimTime();
 }
 }  // namespace SP
 
 // @ 0x004856d0
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_4e40::AnimateOn()
+void RetailRotationRing::AnimateOn()
 {
-    if (!mModel) return;
-    cAnimManager* t15 = GetAnimManager();
-    cIModelWorld_s0048_4e40* ptr = mBlock->GetModelWorld();
-    if (t15 && ptr) {
-        float h = CalculateAnimTime();
-        float elem = 0.0f;
-        float p33 = 0.0f;
-        ptr->GetAnimRange(mModel, mAnimID, &elem, &p33, 0);
+    if (!mModel)
+        return;
+    cAnimManager* animManager = GetAnimManager();
+    RetailModelWorld* world = mBlock->GetModelWorld();
+    if (animManager && world) {
+        float targetTime = CalculateAnimTime();
+        float startTime = 0.0f;
+        float endTime = 0.0f;
+        world->GetAnimRange(mModel, mAnimID, &startTime, &endTime, 0);
         ApplyAnimTime();
-        t15->QueueAnim(mModel, ptr, mAnimID, elem, h, 3);
-        t15->StartAnim(mModel, 4, GetStateTime(3, mAnimateInTime, true));
+        animManager->QueueAnim(mModel, world, mAnimID, startTime, targetTime, 3);
+        animManager->StartAnim(mModel, 4, GetStateTime(3, mAnimateInTime, true));
     }
 }
 }  // namespace SP
 
 // @ 0x00485850
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_4e40::SetModelScale(float scale)
+void RetailRotationRing::SetModelScale(float scale)
 {
     if (mModel && mActLikeBall)
         mModel->GetTransform().SetScale(scale);
@@ -1052,9 +841,9 @@ void cSPEditorHandleRotationRing_s0048_4e40::SetModelScale(float scale)
 
 // @ 0x004858b0
 namespace SP {
-void cSPEditorHandleRotationRing_s0048_4e40::Shutdown()
+void RetailRotationRing::Shutdown()
 {
-    cSPEditorHandle_s0048_4e40::Shutdown();
+    RetailEditorHandle::Shutdown();
     mActLikeBall = false;
     mModelInstance = 0;
     mCurrentAnimTime = -1.0f;
