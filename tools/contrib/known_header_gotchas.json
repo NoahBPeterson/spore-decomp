@@ -1,0 +1,906 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "header": "EA/UTFWin/Window.h",
+      "types": [
+        "Window",
+        "EA::UTFWin::Window"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x1f8 vs retail 0x20c; mComment absent & fields reordered (mFlags +0x2c, mArea +0x88, mText +0xb0)",
+      "details": "Generated dev-PDB layout is 0x1f8 bytes with dev field ordering and mComment present. Retail EA::UTFWin::Window is 0x20c bytes: mFlags +0x2c, mpWinMgr +0x34, mpWinParent +0x38, mChildList +0x3c, mWinProcPool +0x44, mWinProcList +0x64, mInvalidationSpinCount +0x74, mpDLEnt +0x78, mPhysicalArea +0x88, mArea +0x98, mCursor +0xa8, mState +0xac, mText +0xb0, mTextStyle +0xc0, mLocalXform..mInvGlobalXform +0xc4..+0x1d3, mGlobalShadeColor +0x1d4, mShadeColor +0x1d8, mFillColor +0x1dc, mpFillDrawable +0x1e0, mpShader +0x1e4, mpRenderer +0x1e8, mUserData +0x1ec..+0x20b."
+    },
+    {
+      "header": "EA/UTFWin/IWindow.h",
+      "types": [
+        "IWindow",
+        "EA::UTFWin::IWindow"
+      ],
+      "kind": "missing-slots",
+      "summary": "only declares IUnknown32 (4 slots); omits 67-71 IWindow virtual slots (only on concrete Window.h)",
+      "details": "Inherits EA::COM::IUnknown32 (4 slots) but omits the 67-71 IWindow virtual slots that are only declared on concrete EA/UTFWin/Window.h."
+    },
+    {
+      "header": "EA/UTFWin/WindowMgr.h",
+      "types": [
+        "WindowMgr",
+        "EA::UTFWin::WindowMgr"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x828 vs retail 0x838; Mutex alignment (+4..+8) & 0x10-byte eastl::list shift fields",
+      "details": "Empty non-virtual IWindowMgr base causes 4-byte MSVC padding after vptr before 8-byte aligned Mutex, shifting early fields by +4..+8; retail eastl::list with core allocator is 0x10 bytes vs 0x0c in eastl/list.h, shifting later fields (total size 0x838 vs dev 0x828)."
+    },
+    {
+      "header": "EA/UTFWin/IWindowMgr.h",
+      "types": [
+        "IWindowMgr",
+        "EA::UTFWin::IWindowMgr"
+      ],
+      "kind": "layout-shift",
+      "summary": "empty non-virtual base causes 4B MSVC padding before WindowMgr Mutex, shifting early fields +4..+8",
+      "details": "Empty non-virtual IWindowMgr base causes 4-byte MSVC padding after vptr before 8-byte aligned Mutex in WindowMgr, shifting early fields by +4..+8 (WindowMgr retail size 0x838 vs dev 0x828)."
+    },
+    {
+      "header": "EA/UTFWin/IRenderer.h",
+      "types": [
+        "IRenderer",
+        "EA::UTFWin::IRenderer"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "uses unnamed slot_0..slot_6 placeholders (NeedsPrepass/CreateData/FreeData/RenderBatch at slots 3..6)",
+      "details": "Uses unnamed slot_0..slot_6 placeholders instead of named virtuals (NeedsPrepass at slot 3 / +0x0c, CreateData at slot 4 / +0x10, FreeData at slot 5 / +0x14, RenderBatch at slot 6 / +0x18)."
+    },
+    {
+      "header": "EA/UTFWinControls/IWinText.h",
+      "types": [
+        "IWinText",
+        "EA::UTFWinControls::IWinText",
+        "WinText",
+        "EA::UTFWinControls::WinText"
+      ],
+      "kind": "vtable-shift",
+      "summary": "retail shifts vtable slots 7..13 by +1 (GetCalcSize slot 8 +0x20, SetTextColor 10, Border 13/14)",
+      "details": "Retail shifts vtable slots 7..13 by +1 relative to the dev PDB header: GetCalcSize is slot 8 (+0x20, taking 3 args), SetTextColor is slot 10 (+0x28), GetTextBorder is slot 13 (+0x34), SetTextBorder is slot 14 (+0x38)."
+    },
+    {
+      "header": "EA/UTFWinTools/ISerAutoUpdate.h",
+      "types": [
+        "ISerAutoUpdate",
+        "EA::UTFWinTools::ISerAutoUpdate"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "slots 4 and 5 (Register/Unregister) are unnamed slot_4()/slot_5()",
+      "details": "Slots 4 (+0x10) and 5 (+0x14), corresponding to Register and Unregister, are declared as unnamed slot_4() / slot_5()."
+    },
+    {
+      "header": "cISPUIBehaviorTimeFunction.h",
+      "types": [
+        "cISPUIBehaviorTimeFunction"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "19 unnamed slot_0..slot_18 virtuals shift derived cSPUIBehaviorTimeFunction virtuals by +0x48",
+      "details": "Declares 19 unnamed slot_0()..slot_18() virtuals (18 unnamed plus dtor at slot 2), causing derived cSPUIBehaviorTimeFunction named virtuals to append and shift by +0x48 (+0x60/+0x74/+0x84 instead of retail +0x18/+0x2c/+0x3c)."
+    },
+    {
+      "header": "cSPUIBehaviorTimeFunction.h",
+      "types": [
+        "cSPUIBehaviorTimeFunction"
+      ],
+      "kind": "vtable-shift",
+      "summary": "base unnamed slots shift named virtuals by +0x48 (+0x60/+0x74/+0x84 vs retail +0x18/+0x2c/+0x3c)",
+      "details": "Inherits 19 unnamed slot_0..slot_18 virtuals from cISPUIBehaviorTimeFunction, shifting cSPUIBehaviorTimeFunction named virtuals by +0x48 (+0x60/+0x74/+0x84 instead of retail +0x18/+0x2c/+0x3c)."
+    },
+    {
+      "header": "cSPUIAnimator.h",
+      "types": [
+        "cSPUIAnimator",
+        "cAnimation",
+        "cSPUIAnimator::cAnimation"
+      ],
+      "kind": "size-mismatch",
+      "summary": "missing retail bool mbActive at +0x1c (ends at 0x1c); cAnimation::mActionFunc erased to void(*)()",
+      "details": "Missing retail bool mbActive at +0x1c (generated header ends at 0x1c), and cAnimation::mActionFunc is erased to void (*)()."
+    },
+    {
+      "header": "cSPUIWindowAnimationTargetScale.h",
+      "types": [
+        "cSPUIWindowAnimationTargetScale"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev header has 1D scalar mTargetScale/mFromScale (0xc); retail stores 2D X/Y scales (0x14)",
+      "details": "Dev header has 1D scalar float mTargetScale / mFromScale (sizeof 0xc bytes); retail stores 2D X/Y scales (sizeof 0x14 bytes)."
+    },
+    {
+      "header": "cSPUILayoutManager.h",
+      "types": [
+        "cSPUILayoutManager"
+      ],
+      "kind": "layout-shift",
+      "summary": "retail eastl::rbtree is 0x18 vs 0x1c, placing mWorldsHiddenCount at +0x24 & mObjectCollections +0x28",
+      "details": "mWorldsHiddenCount is at +0x24 and mObjectCollections at +0x28 in retail because eastl::rbtree is 0x18 bytes in retail vs 0x1c in eastl/map.h."
+    },
+    {
+      "header": "cSPUILayeredObject.h",
+      "types": [
+        "cSPUILayeredObject"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x68 omits ptr at +0x28 & RectT at +0x64..+0x73 (flags at +0x60..+0x65 vs retail +0x74..+0x78)",
+      "details": "Dev header (0x68 bytes) omits a pointer at +0x28 and 16-byte RectT<float> at +0x64..+0x73, placing bool flags at +0x60..+0x65 instead of retail +0x74..+0x78 (retail size 0x7c); base virtual mismatch also affects derived layouts."
+    },
+    {
+      "header": "cISPUIBehaviorAction.h",
+      "types": [
+        "cISPUIBehaviorAction"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "unnamed slot_N base virtuals duplicate ISerializable slots & append derived virtuals",
+      "details": "Unnamed slot_N virtuals duplicate EA::UTFWin::ISerializable slots and cause derived virtuals to append instead of overriding."
+    },
+    {
+      "header": "cISPUIBehaviorEvent.h",
+      "types": [
+        "cISPUIBehaviorEvent"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "unnamed slot_N base virtuals append derived virtuals instead of overriding",
+      "details": "Unnamed slot_N virtuals cause derived cSPUIBehaviorEvent* virtuals to append instead of overriding base slots."
+    },
+    {
+      "header": "cISPUIBehaviorPredicate.h",
+      "types": [
+        "cISPUIBehaviorPredicate"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "duplicate unnamed slots after ISerializable shift SetEvent from +0x30 to +0x60",
+      "details": "Appends duplicate unnamed slot_N virtuals after EA::UTFWin::ISerializable, shifting derived slots such as SetEvent from retail +0x30 to +0x60."
+    },
+    {
+      "header": "cISPUIBehaviorValueInterpolator.h",
+      "types": [
+        "cISPUIBehaviorValueInterpolator"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "unnamed slot_N base virtuals append derived virtuals instead of overriding",
+      "details": "Unnamed slot_N virtuals cause derived value interpolator virtuals to append instead of overriding base slots."
+    },
+    {
+      "header": "EA/Swarm/cVisualEffect.h",
+      "types": [
+        "cVisualEffect",
+        "EA::Swarm::cVisualEffect"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev-only mName (+0x14, 0x10B) absent in retail, shifting all later fields +0x10 (0x198 vs 0x188)",
+      "details": "Dev-only eastl::basic_string<char> mName at +0x14 (0x10 bytes) is absent in retail, shifting every subsequent member by +0x10 (header sizeof 0x198 vs retail 0x188)."
+    },
+    {
+      "header": "EA/Swarm/cEffectParams.h",
+      "types": [
+        "cEffectParams",
+        "EA::Swarm::cEffectParams"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev has mIntParams[9] (0xd4) vs retail mIntParams[10] (0xd8); shifts mIntParamStorage/mUnknownParams +4",
+      "details": "Dev header has mIntParams[9] (sizeof 0xd4); retail has mIntParams[10] (sizeof 0xd8), shifting mIntParamStorage (+0xa0 retail vs +0x9c dev) and mUnknownParams (+0xb4 retail vs +0xb0 dev)."
+    },
+    {
+      "header": "EA/Swarm/cIComponent.h",
+      "types": [
+        "cIComponent",
+        "EA::Swarm::cIComponent"
+      ],
+      "kind": "vtable-shift",
+      "summary": "15 virtual slots mirror cIVisualEffect instead of cIComponent's actual slots (Init..Release)",
+      "details": "Its 15 virtual slots mistakenly mirror EA::Swarm::cIVisualEffect instead of cIComponent's actual 15 slots (Init at slot 0 through Release at slot 14)."
+    },
+    {
+      "header": "EA/ArgScript/cIParser.h",
+      "types": [
+        "cIParser",
+        "EA::ArgScript::cIParser"
+      ],
+      "kind": "vtable-shift",
+      "summary": "retail vtable shifted +1 slot (+4B) from slot 18 (ParseStreamNoThrow +0x48) through StartBlock..ParseInt",
+      "details": "Retail vtable is shifted +1 slot (+4 bytes) relative to the dev header starting at slot 18 (+0x48 ParseStreamNoThrow, +0x4c ParseFileNoThrow, +0x50 ParseCommandNoThrow, +0x54 InstantiateMacroNoThrow, +0x7c PushNamespace, +0x80 PopNamespace, +0x84 PurgeNamespace) and continuing through StartBlock (+0x8c slot 35), StartMetaBlock (+0x90 slot 36), ParseFloat (+0x98 slot 38), and ParseInt (+0x9c slot 39)."
+    },
+    {
+      "header": "EA/ArgScript/cState.h",
+      "types": [
+        "cState",
+        "EA::ArgScript::cState"
+      ],
+      "kind": "missing-slots",
+      "summary": "dev header has no virtual methods, but retail initializes a vptr (e.g. +0x34 in DistributeEffectCommand)",
+      "details": "Dev header declares no virtual methods, whereas retail (e.g. 0x0052f7c0) initializes a vptr at +0x34 inside cSPSkinPaintDistributeEffectCommand."
+    },
+    {
+      "header": "SP/cSPEditorPaintTheme.h",
+      "types": [
+        "cSPEditorPaintTheme",
+        "SP::cSPEditorPaintTheme"
+      ],
+      "kind": "size-mismatch",
+      "summary": "+0x100 shift from 0x11c-byte fixed_vector_map<int, tSPEditorPaint, 8> (retail 0x1a0 vs dev 0xa0)",
+      "details": "Retail replaces mPropTheme with a 0x11c-byte fixed_vector_map<int, tSPEditorPaint, 8>, shifting all following members by +0x100 (retail sizeof 0x1a0 vs dev 0xa0)."
+    },
+    {
+      "header": "SP/cSPEditorBlock.h",
+      "types": [
+        "cSPEditorBlock",
+        "SP::cSPEditorBlock"
+      ],
+      "kind": "layout-shift",
+      "summary": "mPaintMap at +0x4c8 in retail vs +0x3ec in dev (+0xdc shift from fixed_vector_map growth)",
+      "details": "mPaintMap is at +0x4c8 in retail vs +0x3ec in the dev header (+0xdc shift from retail fixed_vector_map growth)."
+    },
+    {
+      "header": "SP/cIMaterialManager.h",
+      "types": [
+        "cIMaterialManager",
+        "SP::cIMaterialManager"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "29 unnamed slot_0..slot_28 virtuals append cMaterialManager::GetMaterial at slot 35+ vs retail 10",
+      "details": "Declares 29 virtuals with 28 unnamed slot_0..slot_28() placeholders, causing derived SP::cMaterialManager::GetMaterial to append at slot 35+ instead of retail slot 10 (+0x28)."
+    },
+    {
+      "header": "SP/cMaterialManager.h",
+      "types": [
+        "cMaterialManager",
+        "SP::cMaterialManager"
+      ],
+      "kind": "vtable-shift",
+      "summary": "inherits 29 unnamed slots from cIMaterialManager, shifting GetMaterial to slot 35+ vs retail 10 (+0x28)",
+      "details": "Inherits 29 unnamed slot_0..slot_28() virtuals from SP::cIMaterialManager, appending GetMaterial at slot 35+ instead of retail slot 10 (+0x28)."
+    },
+    {
+      "header": "SP/cITextureManager.h",
+      "types": [
+        "cITextureManager",
+        "SP::cITextureManager"
+      ],
+      "kind": "vtable-shift",
+      "summary": "retail vtable shifted +1 slot from GetTexture onward (+0x1c, +0x20, +0x24, +0x34, +0x40, +0x58)",
+      "details": "Retail vtable is shifted +1 slot (+4 bytes) from GetTexture onward (retail slots at +0x1c, +0x20, +0x24, +0x34, +0x40, +0x58)."
+    },
+    {
+      "header": "nSPSkinner/cMeshAORender.h",
+      "types": [
+        "cMeshAORender",
+        "nSPSkinner::cMeshAORender"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev header is 0x10B; retail is 0x14B with AutoRefCount<Resource> mResource at +0x10",
+      "details": "Dev header is 0x10 bytes; retail is 0x14 bytes with EA::AutoRefCount<EA::ResourceMan::Resource> mResource at +0x10."
+    },
+    {
+      "header": "nSPSkinner/cPaintRenderer.h",
+      "types": [
+        "cPaintRenderer",
+        "nSPSkinner::cPaintRenderer"
+      ],
+      "kind": "size-mismatch",
+      "summary": "retail adds 2 bools at +0x34d/+0x34e after mWriteToDisk (+0x34c) & Init takes 10 params vs 9",
+      "details": "Retail has two extra bool fields at +0x34d and +0x34e after mWriteToDisk (+0x34c), and Init takes 10 parameters in retail vs 9 in dev."
+    },
+    {
+      "header": "cSkinpaintTextureExtractor.h",
+      "types": [
+        "cSkinpaintTextureExtractor"
+      ],
+      "kind": "layout-shift",
+      "summary": "retail ctor takes 7th bool at +0x2a; 0x0051c640 is Start() (header comment lists HandleMessage)",
+      "details": "Retail ctor takes a 7th bool parameter stored at +0x2a, and 0x0051c640 is Start() (header comment misattributes it to HandleMessage)."
+    },
+    {
+      "header": "nSPSkinner/cPaintSystem.h",
+      "types": [
+        "cPaintSystem",
+        "nSPSkinner::cPaintSystem"
+      ],
+      "kind": "size-mismatch",
+      "summary": "retail reads +0x7e (1B past dev mIsAOEnabled +0x7d) and SetOutputTextures takes 7 params (vs 6)",
+      "details": "Retail reads a field at +0x7e (1 byte past dev mIsAOEnabled at +0x7d) and SetOutputTextures takes 7 parameters in retail (0x00522ad0 adds bool boostBudget stored at +0x7a) versus 6 in the dev header."
+    },
+    {
+      "header": "SP/cConfigManager.h",
+      "types": [
+        "cConfigManager",
+        "SP::cConfigManager"
+      ],
+      "kind": "vtable-shift",
+      "summary": "retail has +3 extra vtable slots before SetOption/GetOption/SavePreferences (11/12/15 vs dev 8/9/12)",
+      "details": "Retail SP::cConfigManager has 21 slots vs 17 dev slots (+3 extra slots before SetOption/GetOption/SavePreferences: retail slots 11/12/15 vs dev slots 8/9/12; trailing slot_17..slot_20 unnamed)."
+    },
+    {
+      "header": "SP/cMWModel.h",
+      "types": [
+        "cMWModel",
+        "SP::cMWModel"
+      ],
+      "kind": "layout-shift",
+      "summary": "retail mGroups bitset is 64-bit (+0x44..+0x4b vs 32-bit in dev), shifting mColor/mAlpha to +0x4c..+0x58",
+      "details": "Retail SP::cMWModel has a 64-bit group bitset at +0x44..+0x4b (vs 32-bit unsigned char mGroups[4] in dev header), shifting mColor/mAlpha and later fields by +4 (+0x4c..+0x58)."
+    },
+    {
+      "header": "SP/cModelManager.h",
+      "types": [
+        "cModelManager",
+        "SP::cModelManager"
+      ],
+      "kind": "vtable-shift",
+      "summary": "inherits unnamed slot_0..slot_15 from cIModelManager, shifting own virtuals by +15 slots (+0x3c)",
+      "details": "Inherits unnamed slot_0..slot_15() from SP/cIModelManager.h without matching names, appending and shifting SP::cModelManager's own virtual methods by +15 slots (+0x3c)."
+    },
+    {
+      "header": "nSPSkinner/cPaintBrushDescription.h",
+      "types": [
+        "cPaintBrushDescription",
+        "nSPSkinner::cPaintBrushDescription"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "has unnamed slot_0/slot_1/slot_3 virtuals and vtbl-overlap conflict in dev-PDB layout",
+      "details": "Declares 4 virtuals with unnamed slot_0/slot_1/slot_3 placeholders and carries a vtbl-overlap conflict against retail view s0051f0b0 (dev 0x9c -> re-laid 0xac)."
+    },
+    {
+      "header": "eastl/fixed_vector.h",
+      "types": [
+        "fixed_vector",
+        "eastl::fixed_vector"
+      ],
+      "kind": "size-mismatch",
+      "summary": "bOverflow==false omits 4B mOverflowAllocator (0x14 header vs 0x18 in unspecialized template)",
+      "details": "Hand-maintained eastl::fixed_vector<T, N, bOverflow> always includes 4-byte mOverflowAllocator at +0x0c (0x18 header); retail bOverflow==false omits it (0x14 header, shifting mBuffer to +0x14 and shrinking enclosing structs like VoiceContainer by 4B per vector)."
+    },
+    {
+      "header": "SP/cWeatherManager.h",
+      "types": [
+        "cWeatherManager",
+        "SP::cWeatherManager"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev/re-laid header is 0x160B; retail evidence s00fc31f0 is 0x1a0B with member shifts [0, 64, 68]",
+      "details": "Generated header on upstream/main is 0x160 bytes (unverified), whereas retail evidence view s00fc31f0 is 0x1a0 bytes with 14 shared members rejected at shifts [0, 64, 68]."
+    },
+    {
+      "header": "EA/UTFWin/IDrawable.h",
+      "types": [
+        "IDrawable",
+        "EA::UTFWin::IDrawable"
+      ],
+      "kind": "vtable-shift",
+      "summary": "slots 4-7 declare IStdDrawable methods instead of IDrawable's CreateRenderables/HitTest/GetNaturalSize",
+      "details": "Declares EA::UTFWinControls::IStdDrawable virtuals at slots 4-7 (GetImage/SetImage/GetScalingType/SetScalingType) instead of EA::UTFWin::IDrawable's actual slots (slot 4 CreateRenderables +0x10, slot 5 HitTest +0x14, slot 6 GetNaturalSize +0x18, slot 7 QueryAttribute +0x1c, present on EA/UTFWin/CustomDrawable.h)."
+    },
+    {
+      "header": "SP/cPropertyManager.h",
+      "types": [
+        "cPropertyManager",
+        "SP::cPropertyManager"
+      ],
+      "kind": "vtable-shift",
+      "summary": "retail vtable shifted +2 slots (+8B): GetPropertyList at slots 11/12 (+0x2c/+0x30) vs dev 9/10",
+      "details": "Retail vtable is shifted +2 slots (+8 bytes) relative to the dev PDB header: GetPropertyName(uint32_t) is at slot 7 (+0x1c vs dev slot 5), GetPropertyList(uint,uint,cPropertyList**) is at slot 11 (+0x2c vs dev slot 9), and GetPropertyList(uint,cPropertyList**) is at slot 12 (+0x30 vs dev slot 10)."
+    },
+    {
+      "header": "SP/cIPropertyManager.h",
+      "types": [
+        "cIPropertyManager",
+        "SP::cIPropertyManager"
+      ],
+      "kind": "vtable-shift",
+      "summary": "retail vtable shifted +2 slots (+8B): GetPropertyList at slots 11/12 (+0x2c/+0x30) vs dev 9/10",
+      "details": "Retail interface vtable is shifted +2 slots (+8 bytes) relative to the dev PDB header (GetPropertyList at slots 11/12, +0x2c/+0x30, instead of dev slots 9/10)."
+    },
+    {
+      "header": "SP/cITerrainSphere.h",
+      "types": [
+        "cITerrainSphere",
+        "SP::cITerrainSphere"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "57 unnamed slot_0..slot_56 virtuals shift cTerrainSphere overrides by +0xe4; Dirty/Relevel differ",
+      "details": "Declares 57 unnamed slot_0..slot_56 virtuals so SP::cTerrainSphere's named virtuals do not override base slots and are appended after +0xe4. Retail also has Relevel(int,int) (ret 8) vs 0-arg Relevel(), and Dirty(byte) at slot 18 (+0x48) vs dev slot 17 (+0x44)."
+    },
+    {
+      "header": "SP/cTerrainSphere.h",
+      "types": [
+        "cTerrainSphere",
+        "SP::cTerrainSphere"
+      ],
+      "kind": "vtable-shift",
+      "summary": "inherits 57 unnamed slots from cITerrainSphere (+0xe4 shift); retail Relevel(int,int) and Dirty +0x48",
+      "details": "Inherits 57 unnamed slot_0..slot_56 virtuals from SP/cITerrainSphere.h, shifting named overrides by +0xe4. Retail calls Relevel(int,int) (0x00fa43e0, ret 8) vs dev 0-arg Relevel(), and Dirty(byte) at slot 18 (+0x48) vs dev slot 17."
+    },
+    {
+      "header": "SP/cTerrainStateMgr.h",
+      "types": [
+        "cTerrainStateMgr",
+        "SP::cTerrainStateMgr"
+      ],
+      "kind": "layout-shift",
+      "summary": "major retail layout divergence: mStateParms 0x2ec (+0x08), RenderState 0x2b8 (+0x2f4), total >=0xc40",
+      "details": "Dev header has mStateParms (0x320 at +0x008), mStateOutputParms (0x338 at +0x328), mDoUpdate at +0x660, total 0x6d0. Retail has mStateParms 0x2ec at +0x008, RenderState 0x2b8 at +0x2f4, mDoUpdate at +0x5ac, mpPlanetProps +0x5b0, mpIceLavaEffect +0x5fc, plus float mHeights[101] at +0x628 and three 0x180B tables (total >=0xc40)."
+    },
+    {
+      "header": "nSPSkinner/cMesh.h",
+      "types": [
+        "cMesh",
+        "nSPSkinner::cMesh"
+      ],
+      "kind": "layout-shift",
+      "summary": "retail mNeighborEdgeHash is 0x28B (vs dev 0x14B), shifting mTextureCharts..mScratchUser by +0x14",
+      "details": "Dev header declares mNeighborEdgeHash[0x14] at +0x0bc (sizeof=0x1bc). Retail has 0x28B mNeighborEdgeHash (+0x0bc..+0x0e3), shifting mTextureCharts (+0x0e4) through mScratchUser (+0x1cc) by +0x14 bytes (sizeof=0x1d0). Nested texture_chart/chart_packing_row/scratch_info match retail."
+    },
+    {
+      "header": "EA/UTFWinExtras/cXHTMLFrameSet.h",
+      "types": [
+        "cXHTMLFrameSet",
+        "EA::UTFWinExtras::cXHTMLFrameSet"
+      ],
+      "kind": "layout-shift",
+      "summary": "omits CustomWinProc base (+8B shift to mFrameMap +0x0c) and 4 trailing cursor IDs (retail 0x64 vs 0x4c)",
+      "details": "Dev header (0x4c) omits EA::UTFWin::CustomWinProc base (+0x00..+0x0b), shifting mFrameMap (+0x0c), mJobQueue (+0x24), mpFrameFactory (+0x50) by +8B, and omits 4 trailing uint32_t cursor IDs at +0x54..+0x60 (retail size 0x64)."
+    },
+    {
+      "header": "EA/Audio/Eapd/IVoiceManager.h",
+      "types": [
+        "IVoiceManager",
+        "EA::Audio::Eapd::IVoiceManager"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "slot 1 is unnamed void slot_1() instead of retail double GetVoiceTime()",
+      "details": "Vtable slot 1 is generated as virtual void slot_1(); retail EA::Audio::Eapd::System::Update/UpdateNoTime invoke slot 1 returning double (GetVoiceTime())."
+    },
+    {
+      "header": "SP/Feed/HandshakeData.h",
+      "types": [
+        "HandshakeData",
+        "SP::Feed::HandshakeData"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev header is 0x20B; retail adds an int field at +0x20",
+      "details": "Dev PDB size is 0x20 (mScreenName +0x00, mnNextID +0x10, mnUserID +0x18); retail adds an int field (mnField20) at +0x20 (confirmed by exact 0x005460d0)."
+    },
+    {
+      "header": "SP/Feed/HandshakeParser.h",
+      "types": [
+        "HandshakeParser",
+        "SP::Feed::HandshakeParser"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev size 0x44 vs retail 0x4c: inserts ptr at +0x28 (+4B shift) and uint mCurListID at +0x3c (+8B shift)",
+      "details": "Dev PDB size is 0x44; retail size is 0x4c: inserts FeedList* at +0x28 (shifting mpHandshakeData..mpCurFeed by +4 to +0x2c..+0x38) and uint mCurListID at +0x3c (shifting mbInAuthor..mBitesRead by +8 to +0x40..+0x48)."
+    },
+    {
+      "header": "SP/Feed/AtomEntry.h",
+      "types": [
+        "AtomEntry",
+        "SP::Feed::AtomEntry"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev size 0x80 vs retail 0x118 (mLinkMap +0x8c, mThumbLink +0xa8 vs +0x34)",
+      "details": "Dev PDB size is 0x80 (mThumbLink +0x34..mTagSet +0x68); retail size is 0x118 with mLinkMap at +0x8c, mThumbLink +0xa8 (+0x74), mAssetLink +0xb8, mnAssetType +0xc8, mTags +0xe0, mUintList +0xf8."
+    },
+    {
+      "header": "cSPUILayout.h",
+      "types": [
+        "cSPUILayout"
+      ],
+      "kind": "size-mismatch",
+      "summary": "layout 0x18B is exact, but unsigned char mResourceKey[12] triggers MSVC /GS stack cookies in /O2",
+      "details": "Layout size 0x18 matches retail, but declaring mResourceKey as unsigned char[12] instead of EA::ResourceMan::Key makes MSVC /GS emit __security_cookie prologues when cSPUILayout is stack-allocated in /O2 functions."
+    },
+    {
+      "header": "EA/RectT.h",
+      "types": [
+        "RectT",
+        "EA::RectT"
+      ],
+      "kind": "size-mismatch",
+      "summary": "missing user copy ctor: passing RectT<float> by value emits integer mov instead of retail x87 fld/fstp",
+      "details": "Hand-maintained EA::RectT<T> lacks a user-defined copy constructor; passing EA::RectT<float> by value emits trivial integer mov copies instead of retail's x87 fld/fstp stores."
+    },
+    {
+      "header": "nSPCreatureAnim/dynamics_foot.h",
+      "types": [
+        "dynamics_foot",
+        "nSPCreatureAnim::dynamics_foot"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0xf0B vs retail 0x108B (+0x18 growth: 12B vector at +0x18 + two curve ptrs at +0x64/+0x68)",
+      "details": "Dev header sizeof is 0xf0 vs retail 0x108 (+0x18). Retail inserts a 12-byte vector at +0x18 and two curve pointers at +0x64/+0x68, shifting mBodyIdx (+0x44->+0x58), mCreature (+0xb0->+0xc8), mPhl (+0xe8->+0x100), and mPhu (+0xec->+0x104)."
+    },
+    {
+      "header": "nSPCreatureAnim/creature_effect.h",
+      "types": [
+        "creature_effect",
+        "nSPCreatureAnim::creature_effect"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0xb8B vs retail 0xacB (-0x0c: quaternion local_rot at +0x18 instead of 0x24B matrix_3x3)",
+      "details": "Dev header sizeof is 0xb8 (matrix_3x3 local_rot at +0x18). Retail sizeof is 0xac: stores 0x10B quaternion vector_4 at +0x18 plus scale_with_creature (+0x29) and scale (+0x2c), shifting allow_dupes/event_info_valid to +0x30, EventTypeAndFlags +0x34, effect +0x8c, model +0x90, sound_id +0x94, and set_unknown_posrot +0xa8."
+    },
+    {
+      "header": "nSPCreatureAnim/creature_body_static_data.h",
+      "types": [
+        "creature_body_static_data",
+        "nSPCreatureAnim::creature_body_static_data"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x44cB vs retail 0x468B (+0x1c stride growth; rest_orientation quat +0x118, bidx +0x1f8)",
+      "details": "Dev header sizeof is 0x44c vs retail stride 0x468 (+0x1c). Retail stores quaternion rest_orientation at +0x118, caps at +0x150, bidx at +0x1f8 (vs dev +0x238), anim_group at +0x430, and limb lengths at +0x434..+0x43c (vs dev +0x41c..+0x424)."
+    },
+    {
+      "header": "nSPCreatureAnim/creature_body_instance_data.h",
+      "types": [
+        "creature_body_instance_data",
+        "nSPCreatureAnim::creature_body_instance_data"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev sizeof 0x2b0B vs retail element stride 0x2bcB (+0x0c larger in retail)",
+      "details": "Dev header sizeof is 0x2b0 bytes whereas retail element stride in creature_instance_data::Bodies is 0x2bc bytes (+0x0c growth)."
+    },
+    {
+      "header": "nSPCreatureAnim/creature_static_data.h",
+      "types": [
+        "creature_static_data",
+        "nSPCreatureAnim::creature_static_data"
+      ],
+      "kind": "layout-shift",
+      "summary": "retail Bodies vector shifted +4B (+0x384 vs dev +0x380), mWiggles at +0x398",
+      "details": "Dev header places Bodies at +0x380 whereas retail places Bodies at +0x384 (+4 shift), mWiggles at +0x398, foot count at +0x3c8, and flags at +0x3f0/+0x3f4/+0x3f5."
+    },
+    {
+      "header": "nSPCreatureAnim/creature_instance_data.h",
+      "types": [
+        "creature_instance_data",
+        "nSPCreatureAnim::creature_instance_data"
+      ],
+      "kind": "layout-shift",
+      "summary": "major layout shift: Bodies +0x2e4 (dev +0x25c), Effects +0x17a0 (dev +0x2fc4); HitBody takes 5 args",
+      "details": "Dev re-laid header is 0x3154B (EventFilterBidx +0x224, Bodies +0x25c, mWalk +0x2dd4, Effects +0x2fc4). Retail places EventFilterBidx +0x2ac, DataEvents +0x2b0, Bodies +0x2e4, mWalk +0x15b8..+0x1638, Effects +0x17a0 (driven by retail gait_record shrinking from 0x2b64 to 0x12c0). HitBody takes 5 args in retail vs 2 in dev."
+    },
+    {
+      "header": "nSPCreatureAnim/group_gait.h",
+      "types": [
+        "group_gait",
+        "nSPCreatureAnim::group_gait"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x84B vs retail 0xa0B: adds 0x14B Vec<GaitPath> at +0x20 + 2 tuning floats (+0x74/+0x78)",
+      "details": "Dev/re-laid header is 0x84 bytes vs retail 0xa0: retail adds a 0x14-byte Vec<GaitPath> at +0x20 after mFeet (+0x0c) and two extra float tuning params (VerticalDist +0x74, WalkRunShape +0x78), shifting the 26 floats to +0x34..+0x9b and mAtKey to +0x9c."
+    },
+    {
+      "header": "nSPCreatureAnim/group_foot.h",
+      "types": [
+        "group_foot",
+        "nSPCreatureAnim::group_foot"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev 0x08B vs retail 0x0cB: retail adds 4-byte int index at +0x08",
+      "details": "Dev/re-laid header is 0x08 bytes whereas retail group_foot is 0x0c bytes with an additional int index at +0x08."
+    },
+    {
+      "header": "nSPCreatureAnim/gait_record_instance_data.h",
+      "types": [
+        "gait_record_instance_data",
+        "nSPCreatureAnim::gait_record_instance_data"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev 0x8cB vs retail 0xb4B: encloses 0xa0B retail group_gait at +0x08 + 0x0cB blend-pair tail",
+      "details": "Dev/re-laid header is 0x8c bytes vs retail 0xb4: embeds retail 0xa0-byte group_gait at +0x08 plus a 0x0c-byte blend-pair tail (float gain; group_gait* a, *b) at +0xa8."
+    },
+    {
+      "header": "nSPCreatureAnim/gait_record.h",
+      "types": [
+        "gait_record",
+        "nSPCreatureAnim::gait_record"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x2b64B vs retail 0x12c0B: stores gait_record_static_data*[6][4] ptrs (0x60B) instead of by-value",
+      "details": "Dev/re-laid header is 0x2b64 bytes (by-value gait_record_static_data[6][4] = 0x1ce0B at +0x1c). Retail is 0x12c0 bytes: stores pointers (0x60B) at +0x1c, shifting mStyleWeight to +0x7c, mPrevStyleWeight +0xdc, mStyleTransitionFrames +0x13c, mGaitData[24] +0x140, and mInterpolationTarget +0x1220."
+    },
+    {
+      "header": "SP/Pollen/cAssetMetadata.h",
+      "types": [
+        "cAssetMetadata",
+        "SP::Pollen::cAssetMetadata"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0xa8B vs retail 0xd8B: adds parent IDs (+0x38/+0x40), mLastModified +0x50, mbIsShareable +0x74",
+      "details": "Dev PDB size is 0xa8 (mnTimeStamp +0x38..mTagList +0x90). Retail is 0xd8: inserts mnParentAssetID +0x38, mnOriginalParentAssetID +0x40, mnTimeStamp +0x48, mLastModified +0x50, mAuthorStr +0x58, mnServerAuthorID +0x68, mnLocalAuthorID +0x70, mbIsShareable +0x74, mNameStr +0x78, mSummaryStr +0x88, mFeedURITable +0x98, mTagList +0xac, mConsequenceTraits +0xc0."
+    },
+    {
+      "header": "SP/Pollen/cAssetDirectory.h",
+      "types": [
+        "cAssetDirectory",
+        "SP::Pollen::cAssetDirectory"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0xe4B vs retail 0x120B: inserts EA::Thread::Mutex at +0x08 (+0x34 shift) + mPendingAssets2",
+      "details": "Dev PDB size is 0xe4 (mbInited +0x04, mLocalKey +0x08). Retail is 0x120: inserts mField4 +0x04 and EA::Thread::Mutex mMutex +0x08, shifting mbInited +0x38, mLocalKey +0x3c, mServerId +0x5c, mPendingAssets +0x7c, mPendingAssets2 +0x9c, mnAssetWriteCount +0xbc, mWriteTimer +0xc0, mAuthorMapA/B +0xe0/+0x100."
+    },
+    {
+      "header": "SP/Pollen/cAuthManager.h",
+      "types": [
+        "cAuthManager",
+        "SP::Pollen::cAuthManager"
+      ],
+      "kind": "vtable-shift",
+      "summary": "GetScreenName() and GetUserEAId() are virtual in retail (slots 14/+0x38 and 16/+0x40) vs non-virtual",
+      "details": "Dev header declares GetScreenName() and GetUserEAId() as non-virtual methods, whereas retail invokes them virtually at slots 14 (+0x38) and 16 (+0x40)."
+    },
+    {
+      "header": "SP/cSerializedEditorModel.h",
+      "types": [
+        "cSerializedEditorModel",
+        "SP::cSerializedEditorModel"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev 0x44B vs retail 0x80B (+0x3c tail; cascades +0x3c into cRuntimeCreatureResource/cEditorResource)",
+      "details": "Dev header sizeof is 0x44 bytes vs retail 0x80 bytes (+0x3c tail, confirmed by exact 0x0046a630/0x0046a7c0), cascading +0x3c into SP/cRuntimeCreatureResource.h and SP/cEditorResource.h."
+    },
+    {
+      "header": "SP/cRuntimeCreatureResource.h",
+      "types": [
+        "cRuntimeCreatureResource",
+        "SP::cRuntimeCreatureResource"
+      ],
+      "kind": "layout-shift",
+      "summary": "mBlocks shifted +0x3c (+0x98 retail vs +0x5c dev) due to retail 0x80B cSerializedEditorModel",
+      "details": "Dev header places mBlocks at +0x5c; retail places mBlocks at +0x98 (+0x3c shift cascading from 0x80B retail cSerializedEditorModel, confirmed by exact 0x0046a630/0x004680c0/0x0046c900/0x00525360)."
+    },
+    {
+      "header": "SP/cEditorResource.h",
+      "types": [
+        "cEditorResource",
+        "SP::cEditorResource"
+      ],
+      "kind": "layout-shift",
+      "summary": "mBlocks shifted +0x3c (+0x98 retail vs +0x5c dev) due to retail 0x80B cSerializedEditorModel",
+      "details": "Dev header places mBlocks at +0x5c; retail places mBlocks at +0x98 (+0x3c shift cascading from 0x80B retail cSerializedEditorModel)."
+    },
+    {
+      "header": "SP/cRuntimeCreatureBlock.h",
+      "types": [
+        "cRuntimeCreatureBlock",
+        "SP::cRuntimeCreatureBlock"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev 0x80B vs retail 0x8cB (+0x0c tail)",
+      "details": "Dev header sizeof is 0x80 bytes vs retail stride 0x8c bytes (+0x0c tail, confirmed by exact 0x00460b50/0x00460bf0/0x0046c900/0x00525360)."
+    },
+    {
+      "header": "SP/cSkinObject.h",
+      "types": [
+        "cSkinObject",
+        "SP::cSkinObject"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0xb8B vs retail 0xbcB (+4B shift: mTextureSubRects +0x90, mBakedParts +0xa4)",
+      "details": "Dev header places mTextureSubRects at +0x8c and mBakedParts at +0xa0 (sizeof 0xb8); retail shifts them +4 to +0x90 and +0xa4 (sizeof 0xbc, cascading +4 into SP/cSPEditorSkinPart.h)."
+    },
+    {
+      "header": "SP/cSPEditorSkinPart.h",
+      "types": [
+        "cSPEditorSkinPart",
+        "SP::cSPEditorSkinPart"
+      ],
+      "kind": "layout-shift",
+      "summary": "mOrderedBlocks (+0x0c0) and mDiffuseTex (+0x0fc) shifted +4B relative to dev (+0x0bc/+0x0f8)",
+      "details": "Cascading +4B shift from retail 0xbcB cSkinObject moves mOrderedBlocks to +0x0c0 and mDiffuseTex to +0x0fc (vs dev +0x0bc and +0x0f8, confirmed by exact 0x0046c900/0x0046eae0)."
+    },
+    {
+      "header": "nSPSkinner/cPaintRequest.h",
+      "types": [
+        "cPaintRequest",
+        "nSPSkinner::cPaintRequest"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x78B vs retail 0x7cB: +1 bool inserted before mUseEditorAOCache (+0x6a), shifting tail +4B",
+      "details": "Dev header has mUseEditorAOCache at +0x69, mComplete +0x6b, mPhongExponent..mGlossFactor +0x6c..+0x74 (sizeof 0x78). Retail inserts 1 bool before mUseEditorAOCache (+0x6a), shifting mComplete to +0x6c and mPhongExponent..mGlossFactor to +0x70..+0x78 (sizeof 0x7c)."
+    },
+    {
+      "header": "SP/cEditorExportCreatureBlock.h",
+      "types": [
+        "cEditorExportCreatureBlock",
+        "SP::cEditorExportCreatureBlock"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x28cB vs retail 0x29cB (+0x10: adds mSymmetric +0x0dc and cSPVector3 mEffectsOrigin +0x0fc)",
+      "details": "Dev header sizeof is 0x28c vs retail 0x29c: retail inserts int mSymmetric at +0x0dc (+4B) and cSPVector3 mEffectsOrigin at +0x0fc (+12B), shifting mJointPosition..mPartModel to +0x0e0..+0x298."
+    },
+    {
+      "header": "SP/cSPEditorExportCreatureModel.h",
+      "types": [
+        "cSPEditorExportCreatureModel",
+        "SP::cSPEditorExportCreatureModel"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x40B vs retail 0x44B: inserts bool mbIsPlant at +0x20, shifting mRootBlockIndex..mModelWorld +4B",
+      "details": "Dev header sizeof is 0x40 (mRootBlockIndex +0x20..mModelWorld +0x3c). Retail is 0x44: inserts bool mbIsPlant at +0x20, shifting mRootBlockIndex (+0x24), mBlocks (+0x28), mSkinModel (+0x3c), and mModelWorld (+0x40) by +4B."
+    },
+    {
+      "header": "SP/cIModelWorld.h",
+      "types": [
+        "cIModelWorld",
+        "SP::cIModelWorld"
+      ],
+      "kind": "missing-slots",
+      "summary": "dev header has 90 slots (0..89); retail DestroyModel is at slot 92 (+0x170)",
+      "details": "Generated header declares only 90 virtual slots (0..89), whereas retail calls DestroyModel at slot 92 (+0x170)."
+    },
+    {
+      "header": "EA/Audio/Sound.h",
+      "types": [
+        "Sound",
+        "EA::Audio::Sound"
+      ],
+      "kind": "layout-shift",
+      "summary": "dev 0x1478B vs retail 0x1e10B (mConfiguration +0xe4, mEnvelope +0xc94, 5 ResponseCurves, shifted vtbl)",
+      "details": "Dev PDB size is 0x1478 vs retail 0x1e10: mConfiguration shifts +0x28 to +0xe4, mPropertySet +0xf8, mEnvelope +0xc94 (+0x634), mFlags +0xce4, a 5th ResponseCurve (+0xcec..+0x1a7c) shifts mPauseCount to +0x1de0 (+0x99c) and mPerformanceLevel to +0x1e0c. Primary vtable 0x01452878 is also misaligned from slot 16+."
+    },
+    {
+      "header": "EA/Audio/IPrimitive.h",
+      "types": [
+        "IPrimitive",
+        "EA::Audio::IPrimitive"
+      ],
+      "kind": "vtable-shift",
+      "summary": "retail omits dev-only Name() at slot 7 (+0x1c), shifting Value()..GetOwner() up by -4B (slots 7..12)",
+      "details": "Header retains dev-only virtual char const* Name() at slot 7 (+0x1c). Retail omits it (confirmed byte-exact in AudioSound/SPAudioAmbienceLayer): Value() is slot 7 (+0x1c), IsDirty() slot 8 (+0x20), SetDirty() slot 9 (+0x24), Update(float,int) slot 10 (+0x28), Register(bool) slot 11 (+0x2c), GetOwner() slot 12 (+0x30)."
+    },
+    {
+      "header": "EA/Audio/IConfiguration.h",
+      "types": [
+        "IConfiguration",
+        "EA::Audio::IConfiguration"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "20 unnamed slot_0..slot_19 virtuals cause ConfigurationAggregate named virtuals to append at slots 20..39",
+      "details": "Declares 20 unnamed slot_0..slot_19 virtuals so EA::Audio::ConfigurationAggregate's named virtuals do not override slots 0..19 and are appended at slots 20..39 (+0x50..+0x9c)."
+    },
+    {
+      "header": "EA/Audio/ConfigurationAggregate.h",
+      "types": [
+        "ConfigurationAggregate",
+        "EA::Audio::ConfigurationAggregate"
+      ],
+      "kind": "vtable-shift",
+      "summary": "inherits 20 unnamed slots from IConfiguration.h, shifting named virtuals by +0x50 (slots 20..39)",
+      "details": "Inherits 20 unnamed slot_0..slot_19 virtuals from EA/Audio/IConfiguration.h without matching names, appending named virtuals at slots 20..39 (+0x50..+0x9c) instead of overriding slots 0..19."
+    },
+    {
+      "header": "EA/Audio/IEmitter.h",
+      "types": [
+        "IEmitter",
+        "EA::Audio::IEmitter"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "all vtable slots are unnamed slot_0..slot_N placeholders",
+      "details": "All virtual methods are generated as unnamed slot_0..slot_N placeholders, preventing typed virtual dispatch through the header directly."
+    },
+    {
+      "header": "EA/Audio/ISystem.h",
+      "types": [
+        "ISystem",
+        "EA::Audio::ISystem"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "all vtable slots are unnamed slot_0..slot_N placeholders",
+      "details": "All virtual methods are generated as unnamed slot_0..slot_N placeholders, preventing typed virtual dispatch through the header directly."
+    },
+    {
+      "header": "EA/Audio/IMixable.h",
+      "types": [
+        "IMixable",
+        "EA::Audio::IMixable"
+      ],
+      "kind": "unnamed-slots",
+      "summary": "all vtable slots are unnamed slot_0..slot_N placeholders",
+      "details": "All virtual methods are generated as unnamed slot_0..slot_N placeholders, preventing typed virtual dispatch through the header directly."
+    },
+    {
+      "header": "EA/UTFWinExtras/WinXHTML.h",
+      "types": [
+        "WinXHTML",
+        "EA::UTFWinExtras::WinXHTML"
+      ],
+      "kind": "layout-shift",
+      "summary": "inherits dev 0x1f8B CustomWindow (+0x14 retail shift + 4 tail fields); redeclared IWindow shifts vtbl",
+      "details": "Inherits dev CustomWindow (0x1f8 vs retail 0x20c), shifting IFormControlMgr (+0x20c), EventListener (+0x210), mbRefresh (+0x214), mPage (+0x218), and trailing fields by +0x14; retail adds 4 fields at +0xa8d8..+0xa8e4 and omits SetDefaultCursor/SetLinkCursor/CancelLoad. Redeclaring IWindow virtuals on WinXHTML shifts OnMouseMove to +0x150 vs retail +0x44."
+    },
+    {
+      "header": "EA/UTFWinControls/WinGrid.h",
+      "types": [
+        "WinGrid",
+        "EA::UTFWinControls::WinGrid"
+      ],
+      "kind": "size-mismatch",
+      "summary": "dev 0xa80B (IWinGrid +0x1f8) vs retail 0xa90B (IWinGrid +0x20c from retail 0x20cB CustomWindow)",
+      "details": "Dev header has sizeof 0xa80 with IWinGrid base at +0x1f8; retail allocation is 0xa90 bytes with IWinGrid at +0x20c due to retail 0x20cB CustomWindow."
+    },
+    {
+      "header": "EA/Allocator/StackAllocator.h",
+      "types": [
+        "StackAllocator",
+        "EA::Allocator::StackAllocator"
+      ],
+      "kind": "size-mismatch",
+      "summary": "AllocateNewBlock(unsigned int) is declared void, whereas retail (0x00928ba0) returns bool",
+      "details": "Line 47 declares void AllocateNewBlock(unsigned int) (0x0082b0d0), whereas retail (0x00928ba0) returns bool."
+    },
+    {
+      "header": "EA/ResourceMan/PFHoleTable.h",
+      "types": [
+        "PFHoleTable",
+        "EA::ResourceMan::PFHoleTable"
+      ],
+      "kind": "size-mismatch",
+      "summary": "DBPF v1 layout (0x20B, 32-bit mExtent); DBPF v2 embeds 0x28B 64-bit hole tables",
+      "details": "Matches DBPF v1 (0x20 bytes, 32-bit long mExtent), whereas DatabasePackedFile_v2 embeds two 0x28-byte 64-bit hole tables at +0x550 and +0x578."
+    },
+    {
+      "header": "EA/ResourceMan/PFRecordInfo.h",
+      "types": [
+        "PFRecordInfo",
+        "EA::ResourceMan::PFRecordInfo"
+      ],
+      "kind": "size-mismatch",
+      "summary": "DBPF v1 layout (0x10B, 32-bit mnPosition); DBPF v2 uses 0x14B 64-bit record info",
+      "details": "Matches DBPF v1 (0x10 bytes, 32-bit mnPosition), whereas DatabasePackedFile_v2 uses a 0x14-byte record info with 64-bit file position (posLo/posHi at +0x00..+0x07)."
+    },
+    {
+      "header": "EA/ResourceMan/PFIndexModifiable.h",
+      "types": [
+        "PFIndexModifiable",
+        "EA::ResourceMan::PFIndexModifiable"
+      ],
+      "kind": "vtable-shift",
+      "summary": "DBPF v1 Validate takes 2 uints; DBPF v2 slot 16 (+0x40) Validate takes 4 dwords (64-bit bounds)",
+      "details": "For DatabasePackedFile_v2 (exact match 0x006bca70), PFIndexModifiable::Validate at slot 16 (+0x40) takes 4 dwords (64-bit bounds) rather than DBPF v1's 2 unsigned ints."
+    },
+    {
+      "header": "EA/LimitStopwatch.h",
+      "types": [
+        "LimitStopwatch",
+        "EA::LimitStopwatch"
+      ],
+      "kind": "size-mismatch",
+      "summary": "declares dev-only ~LimitStopwatch() dtor; retail is trivially destructible (adds EH unwind in /Od)",
+      "details": "Declares a non-trivial dev-only ~LimitStopwatch(), whereas retail EA::LimitStopwatch is trivially destructible; embedding it in a class with EH-unwound members adds an extra unwind state in /Od constructors."
+    },
+    {
+      "header": "EA/DateTime/DateTime.h",
+      "types": [
+        "DateTime",
+        "EA::DateTime::DateTime"
+      ],
+      "kind": "size-mismatch",
+      "summary": "declares dev-only operator=; under /Od /Ob1 it adds a 4B temp slot vs retail trivial 8B copy",
+      "details": "Declares dev-only operator=(DateTime const &); under /Od /Ob1, an inline operator= allocates an extra 4-byte this temp slot compared to retail's trivial 8-byte copy."
+    },
+    {
+      "header": "SP/cSerializedEditorBlock.h",
+      "types": [
+        "cSerializedEditorBlock",
+        "SP::cSerializedEditorBlock"
+      ],
+      "kind": "size-mismatch",
+      "summary": "layout 0x1d8B is exact, but non-inline default ctors on cSPVector3/cSPMatrix3 emit 21 extra calls in /Od",
+      "details": "Layout matches retail 0x1d8 bytes, but member types (cSPVector3/cSPMatrix3/cSPColorRGB) declare non-inline dev default constructors, causing MSVC /Od to emit 21 default-ctor calls in copy constructors where retail emits none."
+    },
+    {
+      "header": "cSPBoundingBox.h",
+      "types": [
+        "cSPBoundingBox"
+      ],
+      "kind": "size-mismatch",
+      "summary": "declares non-inline dev-only default ctor (emits unwanted ctor calls in exact matches)",
+      "details": "Declares a non-inline dev-only default constructor cSPBoundingBox(), emitting an unwanted constructor call in exact matches where retail treats it as trivially constructible."
+    }
+  ]
+}
