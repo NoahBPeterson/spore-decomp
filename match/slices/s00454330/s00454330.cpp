@@ -16,7 +16,7 @@ struct Vector3 { float x, y, z; };
 
 // ---- external callees (not in this slice) ----
 void  __cdecl  RefPtr_CopyBackward(void* first, void* last, void* destEnd);          // 0x4571d0
-void* __fastcall Slot_Init0(void* self);                                              // 0x41d050
+void* __fastcall Slot_Init_0041d050(void* self);
 void* __fastcall Slot_Init_4fc4a0(void* self);                                        // 0x4fc4a0
 void* __cdecl  Tree_LowerBound(void* b, void* e, const int* key, bool cmpflag);       // 0x456410
 struct TransObj { char m[0x1c]; };                                                    // SP::Trans
@@ -94,7 +94,8 @@ cRefCounted** __fastcall PtrVec_Erase(PtrVecOps* self, int, cRefCounted** positi
 // @ 0x00454400
 void* __fastcall SlotInit_Wrapper(void* self)
 {
-    Slot_Init0(self);
+    uint32_t_ unused[4];  // Reserve the original /Od frame slots.
+    Slot_Init_0041d050(self);
     return self;
 }
 
@@ -204,6 +205,7 @@ void __fastcall HashVec8_reserve(HashVec8* self, int, unsigned n)
 // @ 0x00454730
 void* __fastcall SlotInit_Wrapper2(void* self)
 {
+    uint32_t_ unused[4];  // Reserve the original /Od frame slots.
     Slot_Init_4fc4a0(self);  // 0x4fc4a0
     return self;
 }
