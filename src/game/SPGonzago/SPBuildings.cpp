@@ -39,6 +39,8 @@ extern "C" char g_157a1f8[];
 #include "SP/cInteractionTarget.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cTurret.h"
+using SP::cSPTimer;
+using SP::cGonzagoTimer;
 
 // Retail stream interfaces used by the building serializers.
 struct BuildingArchiveStreamHolder {
@@ -116,11 +118,6 @@ class cCombatant {
 class cCity_s00bc_c010 {
  public:
     void* __thiscall GetCivilization();                        // 0x00bd9bf0 ret
-};
-class cSPTimer {
- public:
-    char __thiscall IsRunning();                               // 0x00feba90 ret
-    int  __thiscall GetElapsedTime();                          // 0x00bc3190 ret
 };
 class cGameNounManager_s00bc_c010 {
  public:
@@ -826,9 +823,6 @@ void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
 void  FreeObj(void* p);                                      // 0x00f47380 operator delete
 float GetPropertyFloat(u32 id, int a, void* b, float fDef);  // 0x00bcea30
 void  Fn_00bcebc0(void);                                     // 0x00bcebc0
-struct cGonzagoTimer {
-    u32 mData[8];
-};
 struct cWString {
     wchar_t* mpBegin;    // +0x00
     wchar_t* mpEnd;      // +0x04

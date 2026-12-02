@@ -20,6 +20,9 @@ extern "C" char g_15661a8[];
 #include "SP/cGameNounManager.h"
 #include <string.h>
 #include <xmmintrin.h>
+#include "SP/cInteractionAgent.h"
+using SP::cInteractionAgent;
+using SP::cInteractionTarget;
 
 // ---- items of slice s00abf0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct AgentFilterRange;
@@ -159,17 +162,6 @@ struct tAgentInterface {
     virtual void v58();                                         // 0x58
     virtual void v5c();                                         // 0x5c
     virtual void v60();                                         // 0x60
-};
-struct cInteractionAgent : tAgentInterface {
-};
-struct cInteractionTarget {
-    virtual void v00();                                         // 0x00
-    virtual void v04();                                         // 0x04
-    virtual void v08();                                         // 0x08
-    virtual void Attach(void* pOwner);                          // 0x0c
-    virtual void v10();                                         // 0x10
-    virtual void Release();                                     // 0x14
-    virtual void AddRef();                                      // 0x18
 };
 struct tWideStringSlot {                // 16-byte element of the stack name list
     wchar_t* mpBegin;                   // +0x00

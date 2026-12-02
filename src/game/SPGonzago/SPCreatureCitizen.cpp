@@ -41,6 +41,9 @@ extern "C" char g_146ad60[];
 #include <math.h>
 #include <string.h>
 #include "sse_helpers.h"
+using SP::cSpeciesArchetype;
+using SP::cAnimatingCreature;
+using SP::cSPTimer;
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_1687A00;   // 0x01687a00
@@ -136,16 +139,6 @@ class cObj0xA8C {
 public:
     uint8_t  mPad0[0x5fc];      // +0x000
     uint32_t mn05FC;            // +0x5fc
-};
-class cSpeciesArchetype {
-public:
-    uint8_t mPad0[0x388];       // +0x000
-    uint8_t mb0388;             // +0x388
-};
-class cAnimatingCreature {
-public:
-    uint8_t mPad0[0x17c];       // +0x000
-    void*   mp017C;             // +0x17c
 };
 class cBehaviorStimuliOwner {
 public:
@@ -395,21 +388,6 @@ public:
     virtual void v08();
     virtual void* Query(const void* pType);     // 0x0c
     virtual void v10();
-};
-class cSPTimer {
-public:
-    virtual void Start();
-    virtual void Stop();
-    virtual bool IsRunning();
-    virtual void SetElapsed(uint64_t nElapsed);
-    virtual uint64_t GetElapsedTime();
-
-    void* mVftable;                             // 0x00
-    int mRefCount;                              // 0x04
-    uint64_t mElapsedTime;                      // 0x08
-    uint8_t mBaseTime;                          // 0x10
-    uint8_t mPad11[0x03];                       // 0x11
-    uint32_t mBaseTimeHigh;                     // 0x14
 };
 class cSpatialObject : public IRefCounted_s00c2_2fc0 {
 public:

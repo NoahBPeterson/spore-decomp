@@ -32,6 +32,11 @@ extern "C" char g_15a5a54[];
 #include "SP/cSpeciesProfile.h"
 #include "SP/cConfigManager.h"
 #include "SP/cSPPaletteItem.h"
+using SP::cPropertyList;
+using EA::Stopwatch;
+#include "rw/math/vpu/Vector4.h"
+using rw::math::vpu::Vector4;
+using SP::cSPPaletteItem;
 
 // ---- items of slice s00e36150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RectF {
@@ -630,10 +635,6 @@ void* __cdecl FUN_004df400();                    // 0x004df400
 bool __cdecl ResourceKeyNotEqual(const Key_s00e3_7f90* pKey, const Key_s00e3_7f90* pOther);  // 0x005f78f0
 void __stdcall FUN_006428c0(void* pData);        // 0x006428c0
 void __stdcall AssignCardView(cAutoRef* pRef, void* pView);            // 0x00b5f950
-class cPropertyList {
-public:
-    bool GetDescription(uint32_t nKey);          // 0x006a25a0
-};
 void* __stdcall operator_new(uint32_t nSize, const char* pType,
                              uint32_t a, uint32_t b, uint32_t c,
                              uint32_t d);        // 0x00f473a0
@@ -778,7 +779,6 @@ struct cSPUIAnimator_s00e3_8ce0 {
   u8   RemoveAnimation(void* wnd, s32 id);            // 0x007f6210
   void AddAnimation(void* target, void* ref, s32 a);  // 0x007f8d10
 };
-struct Stopwatch { u8 pad[0x08]; };
 struct IVec {
   u8    pad00[0x0c];
   u32*  data;                            // +0x0c
@@ -2169,10 +2169,6 @@ struct RefPtrFixedVector6 {
         resize(n);
     }
 };
-struct Vector4 {
-    float x, y, z, w;
-    Vector4(const Vector4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
-};
 extern const Vector4 kTimelineColorDefault;  // 0x015a5880 = (1, 1, 1, 0)
 struct TimelineStaticInfo;                   // 0x0154df28 (static object)
 extern TimelineStaticInfo gTimelineStaticInfo;
@@ -2495,9 +2491,6 @@ public:
     void      SetVisibility(int visible);                  // 0x00810590
     IWindow_s00e4_4200*  FindWindowByID(uint32_t id, bool recursive); // 0x008105b0
     void      Shutdown(int everything);                    // 0x00811ad0
-};
-struct cSPPaletteItem : Object_s00e4_4200 {
-    void Shutdown();                                       // 0x005c6710
 };
 struct RefCountBase {
     virtual int AddRef();                                  // +0x00

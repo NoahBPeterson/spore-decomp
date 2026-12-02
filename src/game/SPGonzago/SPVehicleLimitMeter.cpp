@@ -12,6 +12,7 @@
 extern const char   kEditorAllocName[];// 0x013eb430
 #include <math.h>
 #include <wchar.h>
+using SP::cCity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -38,10 +39,6 @@ struct IRefS {
     virtual void Slot8();                        // 0x08
 };
 struct Civ;
-struct cCity {
-    Civ* GetCivilization();                      // 0x00bd9bf0
-    int  GetVehicleSpecialty();                  // 0x00bd81d0
-};
 struct Civ {
     int FUN_00bf1fd0(int a);                     // 0x00bf1fd0
     int FUN_00bf0c60(int a, int b, int c, int d); // 0x00bf0c60

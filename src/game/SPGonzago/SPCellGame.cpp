@@ -25,6 +25,8 @@
 #define GAME_SP_CCELLMODE_H
 #include "SP/cSPFluidParticles.h"
 #include "SP/cCellMode.h"
+#include "rw/math/vpu/Vector2.h"
+using rw::math::vpu::Vector2;
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
@@ -1517,11 +1519,6 @@ int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB);
 // ---- items of slice s00e6db70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // FloorToInt: the vetted SseFloorToInt in sse_helpers.h
 
-struct Vector2 {
-    float x, y;
-    Vector2() {}
-    Vector2(float x_, float y_) : x(x_), y(y_) {}
-};
 struct Vector3_s00e6_db70 {
     float x, y, z;
     Vector3_s00e6_db70() {}

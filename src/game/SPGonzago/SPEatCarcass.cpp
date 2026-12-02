@@ -12,6 +12,7 @@
 #include <math.h>
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
+using SP::cTribe;
 
 // ---- items of slice s00d70080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -440,10 +441,6 @@ virtual void vf0();
     u8   mbB5f;              // +0xb5f
     char pad_b60[0x1014 - 0xb60];
     cTribe* mpTribe;         // +0x1014
-};
-class cTribe {
-public:
-    void SetStimuli(int a, int b, float c, void* d);     // 0x00c8f470
 };
 struct AutoRef {
     cSPCreatureBase* mp;

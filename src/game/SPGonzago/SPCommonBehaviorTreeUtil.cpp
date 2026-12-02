@@ -14,6 +14,10 @@
 #include "SP/cSpatialObject.h"
 #include <math.h>
 #include "SP/cGameNounManager.h"
+using SP::cAnimState;
+#include "cSPUIAnimator.h"
+typedef cSPUIAnimator::cAnimation cAnimation;
+using SP::cActionCircle;
 
 // ---- items of slice s00d990a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
@@ -41,19 +45,9 @@ public:
     int32_t GetDamageState();                                         // 0x008e7f80 (reads +0x34)
     uint8_t mOpaque[0x15];                                            // +0x00 .. +0x14
 };
-class cAnimState {
-public:
-    uint8_t mPad00[8];
-    float mfProgress;                                                 // +0x08
-};
 class cAnimationPlayer {
 public:
     cAnimState* Play(uint32_t nAnimID, uint32_t nFlags);              // 0x00bc96a0
-};
-class cAnimation {
-public:
-    uint8_t mPad00[8];
-    cAnimationPlayer mPlayer;                                         // +0x08
 };
 class cActionSlot {
 public:
@@ -61,16 +55,6 @@ public:
     void* mpField04;                                                  // +0x04
     uint8_t mPad08[4];
     Vector3 mPos;                                                     // +0x0c
-};
-class cActionCircle {
-public:
-    uint8_t mPad00[0x14];
-    Vector3 mPos;                                                     // +0x14
-    uint8_t mPad20[0x30];                                             // +0x20 .. +0x4f
-    cActionSlot* mpBegin;                                             // +0x50
-    cActionSlot* mpEnd;                                               // +0x54
-    uint8_t mPad58[0x0c];                                             // +0x58 .. +0x63
-    cActionSlot* SlotAt(uint32_t nIndex);                             // 0x00af9ff0
 };
 class cCreatureTree {
 public:

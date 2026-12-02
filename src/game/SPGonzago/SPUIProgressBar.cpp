@@ -13,6 +13,12 @@
 #include "cSPUILayoutManager.h"
 #include "cSPUIPropertyLayout.h"
 #include "SP/cTribe.h"
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+using EA::Variant;
+typedef cSPUIAnimator::cAnimationTimer cAnimationTimer;
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[2];                                    // 0x01667bac
@@ -23,26 +29,6 @@ extern float gShadeSecondDuration;                                  // 0x016ac54
 extern float gBoundaryRampDuration;                                 // 0x016ac354
 
 // ---- items of slice s00e28f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct IRefCount {
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-};
-struct Variant {
-    uint32_t mValue[4];
-    uint16_t mFlags;
-    uint16_t mTypeId;
-
-    Variant() : mFlags(0), mTypeId(0) {}
-    ~Variant() { if (mFlags & 4) Destruct(0); }
-    void Destruct(int full);                        // 0x0093db80
-    Variant& operator=(const unsigned int& v);      // 0x00427fd0 (operator=<unsigned int>)
-    Variant& operator=(const float& v);             // 0x00428060 (operator=<float>)
-};
-struct cAnimationTimer {                            // cSPUIAnimator::cAnimationTimer, 8 bytes
-    virtual void TimerSlot0();
-    IRefCount* mpTimeFunction;                      // AutoRefCount<cISPUIBehaviorTimeFunction>
-    ~cAnimationTimer() { if (mpTimeFunction) mpTimeFunction->Release(); }
-};
 struct __declspec(align(64)) cAnimation {           // cSPUIAnimator::cAnimation, 0x80 bytes
     virtual void AnimSlot0();
     void* mActionFunc;                              // +0x4
@@ -83,28 +69,6 @@ struct IWinProcContainer {
     virtual void S1();
     virtual void S2();
     virtual cSPUIMaterialWinProc* Cast(uint32_t id);                // +0x0c
-};
-struct IWindow {
-virtual void S00();
-virtual void S01();
-virtual void S02();
-virtual void S03();
-virtual void S04();
-virtual void S05();
-virtual void S06();
-virtual void S07();
-virtual void S08();
-virtual void S09();
-virtual void S0a();
-virtual void S0b();
-virtual void S0c();
-virtual void S0d();
-virtual void S0e();
-virtual void S0f();
-virtual void S10();
-virtual void S11();
-virtual void S12();
-    virtual IWinProcContainer* GetWinProcContainer();             // +0x4c
 };
 class cSPUILayout_s00e2_8f40 { public:
     IWindow* FindWindowByID(uint32_t id, bool recursive);           // 0x008105b0

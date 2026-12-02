@@ -18,12 +18,18 @@
 #include "SP/cTypeDef.h"
 #include <intrin.h>
 #include <string.h>
+#include "rw/math/vpu/Vector4.h"
+using rw::math::vpu::Vector4;
+#include "EA/LimitStopwatch.h"
+using EA::LimitStopwatch;
+using SP::cCameraManager;
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
 
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t gForceTimelineMode;                         // @ 0x16acdf0
 
 // ---- items of slice s00e44200 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector4 { float x, y, z, w; };
 struct Object {
     virtual int  AddRef();                                 // +0x00
     virtual int  Release();                                // +0x04
@@ -445,12 +451,6 @@ class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
     uint32_t OnLayoutMessage(int a, int* msg);              // 0x00e463d0
 };
 struct AnimatorS { void Update(); };                        // 0x007f63b0
-struct LimitStopwatch {
-    bool IsTimeUp();                                        // 0x005ff1c0
-};
-struct cCameraManager {
-    int ActiveControllerIndex();                            // 0x0098f940
-};
 struct RenderCtx {
     void* Begin2D(void* mode);                              // 0x0095bc10
     void  End2D();                                          // 0x0095bb20
@@ -842,7 +842,6 @@ extern wchar_t* g_015a5b30;
 extern wchar_t* g_015a5b50;
 void* operator new(unsigned int, const char*, int, int, int, int);
 void operator delete[](void*);   // 0x00f47380
-struct IWinProc { virtual void wp0(); };
 struct Key3 { uint32_t a, b, c; };
 struct KeyPtr { int a, b, c; void* d; };
 struct V3 { float x, y, z; };

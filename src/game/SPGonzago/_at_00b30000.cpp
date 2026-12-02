@@ -13,6 +13,10 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cLocomotiveObject.h"
 #include <float.h>
+using SP::cSPEditorPhysicsWorld;
+using EA::ArgScript::cCommandBase;
+#include "EA/UTFWinTools/ISerAutoUpdate.h"
+typedef EA::UTFWinTools::ISerAutoUpdate::IListener IListener;
 
 // ---- items of slice s00b35300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint8_t  u8;
@@ -129,14 +133,6 @@ struct Listed : RefObj {
     virtual void Detach();                               // 0x38
     char pad[0x10];
     LNode* node;                                         // 0x14
-};
-struct cSPEditorPhysicsWorld {
-    char pad[0x174];
-    cSPEditorPhysicsWorld();                             // 0x7c3f70
-    ~cSPEditorPhysicsWorld();                            // 0x7c4000
-    void Init(int);                                      // 0x7c4dd0
-    void SetMode(int a, int b);                          // 0x7c3ce0
-    void Shutdown();                                     // 0x7c3ba0
 };
 struct SceneB {                                          // FUN_00b3d320 result
     PropList* Fn2();                                     // 0xb1de80
@@ -625,11 +621,6 @@ virtual void l9();
 virtual void l10();
     virtual void Apply(u32_s00b3_ac20 id);                            // 0x30 (12)
 };
-struct cCommandBase {
-    int cb[3];
-    cCommandBase();                                         // 0x0083c800
-    virtual ~cCommandBase() {}
-};
 struct cViewManagerCommand : cCommandBase { virtual void Run() {} };
 struct cSuperHighLODCheat  : cCommandBase { virtual void Run() {} };
 struct CheatManager {
@@ -641,7 +632,6 @@ virtual void c4();
     virtual void c5();
     virtual void AddCheat(const char* name, cCommandBase* cmd, int flags);  // 0x18
 };
-struct IListener { virtual void l0(); };
 struct MessageServer {
 virtual void s0();
 virtual void s1();

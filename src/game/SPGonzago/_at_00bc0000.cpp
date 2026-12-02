@@ -56,6 +56,10 @@ extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 #include "SP/cSPTimer.h"
 #include "SP/cTribeTool.h"
 #include "SP/cVehicle.h"
+using SP::cSPGameDataUFO;
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+using EA::Variant;
 #pragma pack(push, 4)
 
 // ---- items of slice s00bbf630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -75,9 +79,6 @@ extern "C" void* FUN_010212a0();                                                
 extern "C" void* FUN_01021370();                                                               // 0x01021370 GetPlayerHomePlanet
 extern "C" void* FUN_0067de30();                                                               // 0x0067de30 PropertyManager
 extern "C" float g_kEpsilon;   // 0x014666c0
-struct cSPGameDataUFO {
-    int AddRef();      // 0x00801920
-};
 struct Property {
     void*    mpData;      // +0x00
     uint32_t pad04[3];
@@ -1582,10 +1583,6 @@ struct WEHolder {
 // ---- items of slice s00bc74d0 end
 
 // ---- items of slice s00bc8400 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct IRefCount {
-    virtual void AddRef();          // vtbl+0x00
-    virtual void Release();         // vtbl+0x04
-};
 struct cGrid {
     unsigned mLevel;    // +0x00
     unsigned m04;       // +0x04
@@ -2237,14 +2234,6 @@ struct cGonzagoTimer_s00bc_b0b0 {
     uint32_t m[0x20 / 4];                                                       // vptr + 7 words
     cGonzagoTimer_s00bc_b0b0();                                                            // 0x00b63890
     ~cGonzagoTimer_s00bc_b0b0();                                                           // 0x00b638b0
-};
-struct Variant {                // 0x14 bytes; flags/type words live at +0x10/+0x12
-    uint32_t m[4];              // +0x00  (payload, left untouched)
-    uint16_t mFlags;            // +0x10
-    uint16_t mTypeId;           // +0x12
-    Variant() : mFlags(0), mTypeId(0) {}
-    ~Variant() { if (mFlags & 4) Destruct(false); }
-    void Destruct(bool free);                                                   // 0x0093db80
 };
 struct Vector3f { float x, y, z; };
 struct RefPtr {                 // refcounted payload holder (released by its dtor)

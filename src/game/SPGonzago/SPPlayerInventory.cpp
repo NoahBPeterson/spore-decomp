@@ -27,6 +27,7 @@ extern "C" void  __cdecl FUN_0093aa70(void* stream, const void* src, int count, 
 #include "SP/cPropertyList.h"
 #include "SP/cVarListSerializer.h"
 #include <string.h>
+using SP::cDataSerializationInfo;
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00ff3190 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -341,7 +342,6 @@ struct VObj { void** vt; };
 typedef void* (__thiscall *FnVp0)(void*);
 struct IStream;
 bool __cdecl EA_IO_ReadInt32(void* s, void* p, uint32_t n, int endian);         // 0x0093a780
-struct cDataSerializationInfo { char d[0x14]; };
 class cVarListSerializer_s00ff_4d50 {
 public:
     cDataSerializationInfo mInfos[128];  // +0x0000

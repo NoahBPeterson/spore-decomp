@@ -16,6 +16,9 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <new>
 #include <intrin.h>
 #include <math.h>
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
+using SP::cCombatant;
 
 // ---- items of slice s00c404c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int     u32;
@@ -32,7 +35,6 @@ void* __cdecl   SP_PlanetModel();                                         // 0x0
 bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
 bool  __cdecl   EA_IO_ReadInt32(void* io, void* p, u32 count, i32 flags);          // 0x0093a780
 struct RelObj;      // reference counted object: vtable slot 1 == Release
-struct Key { u32 w[3]; };                                     // 0x0c bytes
 struct Vector3 {                                              // 0x0c bytes
     f32 x, y, z;
     Vector3() {}
@@ -73,11 +75,6 @@ struct cInteractableObject {
     bool InitFromDefinition(void* p, i32 a, u32 b);           // 0x00c3fc80 (ret 0xc)
     void FUN_00c3f9a0(void* arg);                             // 0x00c3f9a0
     void Destroy(i32 arg);                                    // 0x00c3fa70
-};
-struct cCombatant {
-    u8   mBytes_00[0xc8];
-    void Ctor_00bfd4e0();                                     // 0x00bfd4e0
-    void Dtor_00bfcd00();                                     // 0x00bfcd00
 };
 struct OrnModelImpl;
 typedef void (__thiscall *OrnModelFn)(OrnModelImpl* self, void* model, i32 flag);

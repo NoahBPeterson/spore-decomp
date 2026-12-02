@@ -24,6 +24,7 @@ extern "C" char g_13f09b4[];
 #include "EA/ResourceMan/Key.h"
 #include <stddef.h>
 #include <new>
+using SP::cCityData;
 
 // unnamed retail callees and globals (address in the comment)
 extern char DAT_015aeb58;
@@ -676,11 +677,6 @@ struct cTextHolder {
 
     void SetText40(const cWString* src);   // 0x00ff14f0
     void SetText50(const cWString* src);   // 0x00ff1510
-};
-struct cCityData {
-    u8 mPad0000[0x38];
-
-    ~cCityData();                  // 0x00ff13c0
 };
 struct cCivData {
     u8           mPad0000[0x28];

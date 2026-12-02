@@ -17,6 +17,7 @@ extern "C" char g_13f6b3c[];
 #include <float.h>
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+using SP::cModelInstance;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s00e8e0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -144,23 +145,6 @@ virtual void va0();
 virtual void va4();
 virtual void va8();
     virtual void* GetHighlightObject();              // +0xac
-};
-struct cModelInstance {                    // renderable instance a view owns
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-    virtual void v30();
-    void SetTransform(const cSPTransform_s00e8_e0d0& transform);    // render transform lives at +8
-    uint32_t mDrawFlags[8];                // +0x44 bit array (32..63)
 };
 struct cSimulatorObject {                  // the simulation side a view drives
 virtual void v00();

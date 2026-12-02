@@ -42,6 +42,11 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "cSPQuaternion.h"
+using SP::cDirectPropertyList;
+using SP::cSPTimer;
+using EA::Stopwatch;
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
 
 struct CastingArchiveStreamHolder {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
@@ -391,7 +396,6 @@ struct cGameNounManager {
     void __thiscall RemoveNoun(Plant* noun);                                        // 0xb225d0
     Plant* __thiscall CreateNoun(Vector3* pos, void* profile, uint32_t scale, int a, int b, int c); // 0xb23940
 };
-struct cDirectPropertyList { int __thiscall GetIntProperty(uint32_t id); };         // 0x6a2660
 IApp*             SP_App();                                         // 0x67dd10
 cPlanetModel*     SP_PlanetModel();                                 // 0xb3d350
 cGameNounManager* SP_NounManager_s00ac_f4c0();                                 // 0xb3d300
@@ -998,12 +1002,6 @@ public:
     virtual void Slot11c();                         // +0x11c
     virtual void* Slot120();                        // +0x120
 };
-class cSPTimer {
-public:
-    int64_t GetElapsedTime();       // 0x00bc3190
-    void Restart();                 // 0x00bc3130
-    uint8_t mPad00[0x10];
-};
 class cCity_s00d5_d880 {
 public:
     IGameObject* GetCivilization();     // 0x00d2f9a0 region
@@ -1210,10 +1208,6 @@ template <class R, class A, class B> static inline R VC2(void* o, int slot, A a,
     typedef R(__thiscall * Fn)(void*, A, B);
     return ((Fn)(*(void***)o)[slot])(o, a, b);
 }
-struct Stopwatch {
-    void Restart();                // 0x571e80
-    u64 GetElapsedTime();          // 0x93a5e0
-};
 struct Timer {
     bool IsRunning();              // 0xfeba90
     u64 GetElapsedTime();          // 0xbc3190
@@ -1659,7 +1653,6 @@ template <class T> struct AutoRefCount {
         return *this;
     }
 };
-struct sp_vector_allocator { const char* mpName; uint32_t mFlags; };
 template <class T> struct SpVector {
     T* mpBegin;                       // +0x00
     T* mpEnd;                         // +0x04

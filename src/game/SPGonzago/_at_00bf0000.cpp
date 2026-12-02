@@ -31,6 +31,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <stddef.h>
 #include <string.h>
 #include <intrin.h>
+using SP::cCivilization;
 
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -248,65 +249,6 @@ public:
     int   FUN_00bd7fc0(int pid);             // 0x00bd7fc0 (ret 4)
     void  FUN_00be9850(int pid, float v);    // 0x00be9850 (ret 8)
     int   FUN_00c9fee0();                    // 0x00c9fee0 (ret)
-};
-class cCivilization : public RCObject
-{
-public:
-    void  FUN_00bf0be0(void* noun);                       // 0x00bf0be0
-    int   FUN_00bf0c60(int spec, int continent, int flag, bool zero) const;  // 0x00bf0c60
-    int   FUN_00bf0cf0(int continent, int flag, int zero);            // 0x00bf0cf0
-    int   FUN_00bf0d10(cNounEntity* v);                   // 0x00bf0d10
-    bool  FUN_00bf0db0(void* c);                          // 0x00bf0db0
-    int   Write(void* stream) const;                      // 0x00bf0e00
-    int   FUN_00bf0f10();                                 // 0x00bf0f10
-    int   FUN_00bf0f40();                                 // 0x00bf0f40
-    void  UpdateCityMusicPosition();                      // 0x00bf0f90
-    void  FUN_00bf1070();                                 // 0x00bf1070
-    void  FUN_00bf1170();                                 // 0x00bf1170
-    void  FUN_00bf1270();                                 // 0x00bf1270
-    void  FUN_00bf14b0();                                 // 0x00bf14b0
-    __declspec(noinline) bool  SuperweaponOnCooldown(int w);   // 0x00bf1790
-    __declspec(noinline) float GetSuperweaponCooldown(int w);  // 0x00bf17f0
-    float FUN_00bf1880(float which);                      // 0x00bf1880
-    bool  FUN_00bf19c0(cCivilization* civ);               // 0x00bf19c0
-    int   FUN_00bf01f0(int a, int b);                     // 0x00bf01f0 (ret 8)
-    int   FUN_00bf0130(int flag);                         // 0x00bf0130 (ret 4)
-    void  FUN_00bf0a60(void* noun);                       // 0x00bf0a60 (ret 4)
-    int   FUN_00bfdf80();                                 // 0x00bfdf80 (ret)
-
-    // data (retail offsets). The 4 bytes before pad50 are the inherited vptr.
-    uint32_t  pad50[(0x9c - 0x04) / 4];       // +0x04..0x9b
-    cNounEntity** mCitiesBegin;               // +0x9c
-    cNounEntity** mCitiesEnd;                 // +0xa0
-    uint32_t  mCitiesCap;                     // +0xa4
-    uint32_t  padA8[(0xb0 - 0xa8) / 4];       // +0xa8..0xaf
-    cNounEntity** mVehiclesBegin;             // +0xb0
-    cNounEntity** mVehiclesEnd;               // +0xb4
-    uint32_t  mVehiclesCap;                   // +0xb8
-    uint32_t  padBC[(0xc4 - 0xbc) / 4];       // +0xbc
-    float     mPrimaryColor[3];               // +0xc4 (r,g,b)
-    uint32_t  padD0[(0x208 - 0xd0) / 4];      // +0xd0..0x207
-    SPTimer   mTimer208;                      // +0x208
-    SPTimer   mTimer228;                      // +0x228
-    uint32_t  pad248[(0x274 - 0x248) / 4];    // +0x248..0x273
-    void*     mpCityMusic;                    // +0x274
-    uint32_t  pad278[(0x2f8 - 0x278) / 4];    // +0x278..0x2f7
-    void*     mp2f8;                          // +0x2f8
-    uint32_t  pad2fc;                         // +0x2fc
-    SPTimer   mTimer300;                      // +0x300
-    uint32_t  pad320[(0x454 - 0x320) / 4];    // +0x320..0x453
-    void*     mp454;                          // +0x454
-    uint32_t  pad458[(0x46c - 0x458) / 4];    // +0x458..0x46b
-    cCivilization* mNemesisCiv;               // +0x46c
-    TimerOwner** mpField470;                  // +0x470 (one timer owner per superweapon)
-    uint32_t  pad474[(0x490 - 0x474) / 4];    // +0x474..0x48f
-    SPTimer*  mSuperweaponCooldown;           // +0x490 (array of SPTimer, stride 0x20)
-    uint32_t  pad494[(0x4b8 - 0x494) / 4];    // +0x494..0x4b7
-    int       mForceMinDiploCount;            // +0x4b8
-    int       pad4bc;                         // +0x4bc
-    int       mMilitaryCaptureCount;          // +0x4c0
-    int       mReligiousCaptureCount;         // +0x4c4
-    int       mEconomicCaptureCount;          // +0x4c8
 };
 int GetPlayerEmpireOrMinus1();                            // 0x00b1f9d0
 int GetCurrentGameMode();                                 // 0x00b5b800

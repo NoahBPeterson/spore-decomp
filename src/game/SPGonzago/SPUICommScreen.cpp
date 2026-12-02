@@ -26,6 +26,7 @@ extern "C" char g_1667bae[];
 #include <math.h>
 #include <intrin.h>
 #include "SP/cPlanet.h"
+using SP::cTexturePreload;
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00dd1280 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -818,12 +819,6 @@ class cSPUILayout_s00dd_3ed0 { public:                                        //
     IWindow* FindWindowByID(uint32_t id, bool recursive);          // 0x008105b0
     int* FUN_0098f5a0();                                           // 0x0098f5a0
     cSPUILayout_s00dd_3ed0();                                                 // 0x00810000
-};
-struct cTexturePreload {                                    // refcount at +0 / +4
-    virtual int AddRef();
-    virtual int Release();
-    char data[0x30];
-    cTexturePreload(int arg);                               // 0x007b07e0
 };
 struct cString_s00dd_3ed0 {                                            // SP::cString, 0x14 bytes
     uint32_t d[5];

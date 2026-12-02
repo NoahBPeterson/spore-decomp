@@ -40,6 +40,16 @@
 #include "SP/cModifiers.h"
 #include "sse_helpers.h"
 #include <float.h>    // FLT_MAX
+#include "SP/cCity.h"
+using SP::cCity;
+#include "SP/cILocomotion.h"
+using SP::cILocomotion;
+#include "SP/cPropertyList.h"
+using SP::cPropertyList;
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+using SP::cString;
+using EA::Random::RandomLinearCongruential;
 
 // unnamed retail callees and globals (address in the comment)
 extern void* gBehaviorResourceBlock;
@@ -60,14 +70,6 @@ public:
     void* GetPlayerCivilization();
     void* GetGameDataVector(void* pFilterA, void* pFilterB, void* pFilterC,
                             void* pFilterD, void* pOutput);
-};
-class cCity {
-public:
-    void* GetCivilization();
-};
-class cILocomotion : public IRefCounted {
-public:
-    uint8_t mPad14[0x04];                       // 0x14
 };
 class cUFOLocomotion : public cILocomotion {
 public:
@@ -125,13 +127,6 @@ public:
     uint8_t mPad00[0x04];                       // 0x00
     void** mpBegin;                             // 0x04
     void** mpEnd;                               // 0x08
-};
-class cPropertyList {
-public:
-    virtual void v00();
-    virtual void Release();
-    virtual void v08();
-    virtual void v0c();
 };
 void* NounManager();
 void* LookupResource(void* pKey);
@@ -4272,10 +4267,6 @@ struct Vec3_s00d9_bee0 {
 extern "C" void* __cdecl FUN_00b3d2b0(void* a, u32 b);
 extern "C" void* __cdecl FUN_00b3d4c0_s00d9_bee0(int a, void* b, void* c);
 struct cSPCreatureBase_s00d9_bee0;
-struct IRefCount {
-    virtual void AddRef();                               // +0x00 (slot 0)
-    virtual void Release();                              // +0x04 (slot 1)
-};
 struct ICreatureNoun : VPad_s00d9_bee0<6, IRefCount> {              // slots 0x08..0x1c
     virtual u32 GetNounID();                             // +0x20 (slot 8)
 };
@@ -4809,16 +4800,6 @@ virtual void v15();
     virtual void Register(int mode, PFRecordRead* record, int arg); // +0x44
 };
 ResourceManager* GetManager();                     // 0x0067dcd0
-struct cString {
-    char mBytes[0x14];
-    cString() { for (int i = 0; i < 0x14; i++) mBytes[i] = 0; }
-    cString(const cString& other) { for (int i = 0; i < 0x14; i++) mBytes[i] = other.mBytes[i]; }
-    cString& operator=(const cString& other) {
-        for (int i = 0; i < 0x14; i++) mBytes[i] = other.mBytes[i];
-        return *this;
-    }
-    ~cString() {}
-};
 struct SubEntry {
     uint        mMaskLo[5];     // +0x00
     uint        mMaskHi[5];     // +0x14
@@ -5080,9 +5061,6 @@ static void* StimulusObject(void* stimuli)
 // ---- items of slice s00d83230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned char gAvatarIdleSuppressed;                  // 0x0169e381
 const int kAvatarIdleGuid = 0x27844ad;
-struct RandomLinearCongruential {
-    unsigned int RandomUint32Uniform(unsigned int n);        // 0x00a68fb0
-};
 extern RandomLinearCongruential gRandom;                     // 0x01601760
 struct AnimProvider {
 virtual void v00();

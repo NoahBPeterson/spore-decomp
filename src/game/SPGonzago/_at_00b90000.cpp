@@ -34,6 +34,7 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "SP/cSpatialObject.h"
 #include "SP/cCity.h"
 #include "SP/cSpeciesProfile.h"
+using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00b8f230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
@@ -871,10 +872,6 @@ public:
     int GetIntProperty(u32 id) const; // 0x006a2660
 };
 extern cDirectPropertyList_s00b9_81a0* g_AppProperties;   // 0x015fd918
-class RandomLinearCongruential {
-public:
-    u32 RandomUint32Uniform(u32 n);   // 0x00a68fb0
-};
 extern RandomLinearCongruential g_Random;      // 0x016888e8
 void __cdecl FUN_00d1bef0(int value);          // 0x00d1bef0
 // ---- items of slice s00b981a0 end

@@ -18,6 +18,8 @@
 #include <float.h>
 #include <new>
 #include "sse_helpers.h"
+using SP::cGameNounManager;
+using SP::cLocalInputState;
 
 // ---- items of slice s00d20620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct tVec3 { float x, y, z; };
@@ -233,16 +235,9 @@ struct cPlanetModel {
     Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* in);  // 0x00b815a0
     Vec3* FUN_00b81630(Vec3* out, const Vec3* in);                // 0x00b81630
 };
-struct cGameNounManager {
-    cAvatar* GetAvatar();                              // 0x00b1fdb0
-};
 struct cViewer {
     Matrix44 mCameraToWorldTransform;   // +0x00
     void GetCameraLocationInfo(Vec3* pos, Vec3* dir, Vec3* up, Vec3* right);  // 0x007c3d30
-};
-struct cLocalInputState {
-    char data[0x48];
-    void OnMouseDown(unsigned int id, float x, float y, unsigned int flags);  // 0x00697ab0
 };
 struct ICamBase { void* mVptr; };
 struct IGB1 { void* mVptr; };

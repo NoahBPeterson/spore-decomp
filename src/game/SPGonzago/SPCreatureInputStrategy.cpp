@@ -29,6 +29,8 @@
 #include "SP/cPropertyList.h"
 #include "SP/cConfigManager.h"
 #include "SP/cPlanet.h"
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
@@ -195,10 +197,6 @@ typedef unsigned char u8;
 struct IEmpty {};
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
-struct IRefCount {                                       // +0x00 AddRef, +0x04 Release
-    virtual void AddRef();
-    virtual void Release();
-};
 struct IVtB8 : VPad<46, IEmpty> {                        // +0xb8
     virtual void* v_b8(u32);
 };

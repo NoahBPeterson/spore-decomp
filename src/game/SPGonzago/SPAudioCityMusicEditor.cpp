@@ -12,6 +12,11 @@ extern uint32_t     gEditorSoundHandles[6];   // 0x01487198
 extern uint32_t     gListBase1440aec; // 0x01440aec
 #include <math.h>
 #include "SP/cGameNounManager.h"
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+#include "EA/Audio/IConfiguration.h"
+using EA::Audio::IConfiguration;
+using SP::cGameNounManager;
 
 // ---- items of slice s00e9fca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float  gConst13ec478;    // 0x013ec478
@@ -29,10 +34,6 @@ struct Vector3 {
     float x, y, z;
     Vector3() {}
     Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-};
-struct IRefCount {
-    virtual void AddRef();                        // 0x00
-    virtual void Release();                       // 0x04
 };
 struct IWnd {
     virtual void AddRef();                        // 0x00
@@ -64,16 +65,6 @@ struct IThumb {
     virtual int  Slot28();                        // 0x28
     PV                                            // 0x2c
     virtual int  Slot30();                        // 0x30
-};
-struct IConfiguration {
-    virtual void AddRef();                        // 0x00
-    virtual void Release();                       // 0x04
-    PV4 PV                                        // 0x08..0x18
-    virtual void Slot1c(uint id, void** out);     // 0x1c
-    PV2                                           // 0x20, 0x24
-    virtual void Slot28(uint id, int* out);       // 0x28
-    PV                                            // 0x2c
-    virtual void Slot30(uint id, void** out);     // 0x30
 };
 struct AudioSystem {
     PV4 PV                                        // 0x00..0x10
@@ -441,9 +432,6 @@ struct cCityMusicHandler {
 struct cPlayerCivilization {
     char      mPad[0x274];
     IObject*  mpMusic;   // +0x274
-};
-struct cGameNounManager {
-    void* GetPlayerCivilization();                                   // 0x00b25fb0
 };
 extern "C" void* operator_new(u32 n, const char* tag, int a, int b, const char* file, int line);
 extern "C" void* memcpy(void* d, const void* s, u32 n);

@@ -17,6 +17,7 @@ extern "C" char g_147f2c8[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
+using SP::cGonzagoSubsystem;
 
 // ---- items of slice s00ba9810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSortTriple {                                                    // 12-byte sort / run key
@@ -274,13 +275,6 @@ public:
     virtual void* Slot00();                         // +0x000
     virtual void Release();                         // +0x004
     virtual void Release2();                        // +0x008
-};
-class cGonzagoSubsystem {
-public:
-    cGonzagoSubsystem();                            // 0x00b5b960
-    virtual void Slot00();
-    virtual void Slot04();
-    uint8_t mPad00[0x18];       // +0x004
 };
 class cCivilization;
 class cGameNounManager {

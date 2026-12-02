@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
+#include "SP/cPropertyList.h"
+using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
@@ -59,26 +61,6 @@ public:
     uint8_t  mbFlags;                                           // 0x010
     uint8_t  mPad011;                                           // 0x011
     uint16_t mnType;                                            // 0x012
-};
-class cPropertyList {
-public:
-    __forceinline cPropertyList()
-    {
-        _InterlockedExchange(&mnRefCount, 0);
-        mnField08 = 0;
-        mnField0C = 0;
-        mnField10 = 0;
-    }
-virtual void p00();
-virtual void p04();
-virtual void p08();
-    virtual void* GetProperty(uint32_t nKey);                   // 0x00c
-    virtual void* GetPropertyValue(uint32_t nKey, void** ppValue);  // 0x024
-
-    volatile long mnRefCount;                                   // 0x004
-    uint32_t mnField08;                                         // 0x008
-    uint32_t mnField0C;                                         // 0x00c
-    uint32_t mnField10;                                         // 0x010
 };
 class cAutoRefCount {
 public:

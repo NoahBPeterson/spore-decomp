@@ -1,5 +1,7 @@
 #include "game/types.h"
 #include <math.h>
+#include "SP/cGameData.h"
+using SP::cGameData;
 
 namespace SP {
 struct cMassArg;
@@ -64,14 +66,6 @@ struct cSPUIPosse {
     void** mpItemEnd;     // +0xa8
     char   pad_ac[0x1e4 - 0xac];
     u8     mbFlag;        // +0x1e4
-};
-struct cGameData {
-    char pad00[0xb1c];
-    int  mContinent;   // +0xb1c
-    int  mCivIndex;    // +0xb20
-    char pad24[0xb68 - 0xb24];
-    void* mpField_b68; // +0xb68
-    void* mpField_b6c; // +0xb6c
 };
 struct CDS {
     void*  mpVtbl;                    // +0x00

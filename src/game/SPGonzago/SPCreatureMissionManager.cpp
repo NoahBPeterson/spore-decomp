@@ -8,6 +8,7 @@
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+using SP::cVarListSerializer;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" bool  __cdecl X_WriteUint32(void*, const void*, int, int);        // 0x0093aa70
@@ -83,12 +84,6 @@ public:
 };
 extern SP::cDataSerializerGeneric gCreatureMissionSerializer;  // 0x01582d30
 
-struct cVarListSerializer {
-    u8   mData[0xa14];
-    void Ctor(void* pObject, void* pVarList, u32 signature);   // 0x00692f90
-    bool SerializeWrite(void* stream);                         // 0x00692900
-    bool SerializeRead(void* stream);                          // 0x00693e10
-};
 extern void* g_CreatureMissionManager;     // 0x00169e230
 class cSPMissionManagerBase {
 public:

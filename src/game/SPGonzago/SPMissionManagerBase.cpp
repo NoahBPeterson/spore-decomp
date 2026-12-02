@@ -9,6 +9,9 @@
 #include "SP/cStringTokenTranslator.h"
 #include <math.h>
 #include <xmmintrin.h>
+using SP::cVarListSerializer;
+#include "eastl/map.h"
+using eastl::rbtree_node_base;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" bool __cdecl WriteUint32(void* stream, const void* src, int count, int endian);  // 0x0093aa70
@@ -250,11 +253,6 @@ virtual void g70();
 virtual void g74();
     virtual void Step();              // +0x78
 };
-struct cVarListSerializer {
-    unsigned mData[0x40 / 4];
-    cVarListSerializer(void* object, unsigned listId, unsigned id);  // 0x00692f90
-    void Serialize(ISerializer* s);                                  // 0x00692900
-};
 struct InsUIntARC {
     void Ins(InsIt* out, NodeUIntARC* value, int flags);                             // 0x00b6f940
 };
@@ -317,12 +315,6 @@ struct Vec3F {
   Vec3F() {}
   Vec3F& operator=(const Vec3F& v) { x = v.x; y = v.y; z = v.z; return *this; }
   Vec3F(const Vec3F& v) : x(v.x), y(v.y), z(v.z) {}
-};
-struct rbtree_node_base {
-  rbtree_node_base* mpNodeRight;
-  rbtree_node_base* mpNodeLeft;
-  rbtree_node_base* mpNodeParent;
-  char mColor;
 };
 struct wstr {
   wchar_t* mpBegin;

@@ -8,6 +8,9 @@
 #include "EA/Text/Typesetter.h"
 #include "SP/cLocomotiveObject.h"
 #include <math.h>
+#include "EA/ResourceMan/DatabasePackedFile_v2.h"
+typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
+using EA::Text::Typesetter;
 
 // ---- items of slice s00958a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint8_t u8;
@@ -150,16 +153,6 @@ template <class T> struct Ref {
     operator T*() const { return p; }
 };
 struct ListHead { Node n; ListHead() { n.prev = &n; n.next = &n; } ~ListHead(); };      // dtor 0x620230
-struct Mutex {
-    Mutex(int a, int b);   // 0x9222a0
-    ~Mutex();
-    u32 pad[12];
-};
-struct Typesetter {
-    Typesetter(int a);     // 0x89d820
-    ~Typesetter();
-    u32 pad[0x14c];
-};
 struct WM {
     virtual ~WM();
     virtual void s01();

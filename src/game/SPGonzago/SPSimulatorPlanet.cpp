@@ -41,6 +41,12 @@
 #include "SP/cVehicle.h"
 #include "SP/cVehicleData.h"
 #include "SP/cITerrainSphere.h"
+using SP::cDataSerializationInfo;
+using SP::cGonzagoTimer;
+using SP::cSPTimer;
+using SP::cEmpire;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_15b6160;      // [0x015b6160] variable-list table used when writing
@@ -60,7 +66,6 @@ struct IStream;
 bool __cdecl EA_IO_WriteUint32(void* s, const void* p, uint32_t n, int endian); // 0x0093aa70
 bool __cdecl EA_IO_ReadInt32(void* s, void* p, uint32_t n, int endian);         // 0x0093a780
 void* __cdecl operator_new(uint32_t size, const char* tag, int a, int b, int c, int d); // 0x00f473a0
-struct cDataSerializationInfo { char d[0x14]; };
 class cVarListSerializer {
 public:
     cDataSerializationInfo mInfos[128];  // +0x0000
@@ -85,14 +90,6 @@ struct cRefCounted {
     virtual void Dtor();                 // vt[0]
     virtual void AddRef();               // vt[4]
     virtual void Release();              // vt[8]
-};
-struct cGonzagoTimer {
-    void __thiscall ctor();                    // 0x00b63890
-    void __thiscall dtor();                    // 0x00b638b0
-    void __thiscall Start();                   // 0x00bc30f0
-    void __thiscall Restart();                 // 0x00bc3130
-    long long __thiscall GetElapsedTime();     // 0x00bc3190
-    char pad[0x40];
 };
 struct cColonySimulator {
     void* mpVtbl;                            // +0x00
@@ -431,7 +428,6 @@ struct cArtifactParams {
 };
 struct cSub1e4   { void FUN_007d01d0(u32, u32); };  // 0x007d01d0
 struct cField1b0 { void FUN_00ebdc20(void*, f32); };// 0x00ebdc20
-struct cSPTimer  { u8 mBytes[0x20]; void Restart(); };// 0x00bc3130
 struct cSPSimPlanetHighLOD_s00ff_5d20 {
     void FUN_00ff6190();                       // 0x00ff6190
     void FUN_00ff6290();                       // 0x00ff6290
@@ -1308,13 +1304,6 @@ public:
     void* GetEmpireByID(void* pAvatar);     // 0x00ba9370
 };
 cStarManager_s00ff_b180* __cdecl StarManager_s00ff_b180();        // 0x00b3d2a0
-class cEmpire {
-public:
-    uint8_t mPad00[0x54];                   // +0x000
-    void*   mp54;                           // +0x054 avatar
-
-    bool IsHostileToPlayer();               // 0x00c309e0
-};
 class cRelationshipManager {
 public:
     void RecordEvent(uint32_t nKey, void* pFrom, void* pTo, float fValue);   // 0x00d06240
@@ -1677,7 +1666,6 @@ struct Vector3 {
     bool operator!=(const Vector3& v) const { return x != v.x || y != v.y || z != v.z; }
 };
 extern const Vector3 kZeroVector;                                  // 0x016db418
-struct Quaternion { float x, y, z, w; };
 struct ResourceKey_s00ff_6a50 { uint32_t instanceID, typeID, groupID; };
 extern const ResourceKey_s00ff_6a50 kPlayerColorKey;                          // 0x01572b54
 struct string16 {

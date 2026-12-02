@@ -25,6 +25,10 @@ extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 #include "SP/cTribe.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanet.h"
+using SP::cSPTimer;
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
+using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00d54ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gInteractionAgentTypeInfo;                         // 0x013f94d4
@@ -35,10 +39,6 @@ class cCombatant {
 public:
     int GetDamageState();                                       // 0x008e7f80
     bool IsHostileAlive();                                      // 0x00bfc600
-};
-class cSPTimer {
-public:
-    void Stop();                                                // 0x00bc3110
 };
 class cInteractionAgent {
 public:
@@ -427,11 +427,6 @@ struct Vector3_s00d5_57f0 {
     Vector3_s00d5_57f0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3_s00d5_57f0(const Vector3_s00d5_57f0& o) : x(o.x), y(o.y), z(o.z) {}
 };
-struct sp_vector_allocator {
-    const char* mpName;
-    uint32_t mFlags;
-    sp_vector_allocator() {}
-};
 template <class T> struct SpVector {
     T* mpBegin;
     T* mpEnd;
@@ -551,9 +546,6 @@ struct cPlanetModel {
 cPlanetModel* PlanetModel();        // 0x00b3d350
 struct Matrix3 { float m[9]; };
 void __cdecl MatrixFromTwoVectors(Matrix3* out, const Vector3_s00d5_57f0* a, const Vector3_s00d5_57f0* b);  // 0x0069b1c0
-struct RandomLinearCongruential {
-    uint32_t RandomUint32Uniform(uint32_t range);   // 0x00a68fb0
-};
 void FUN_00d55060(int count, Vec3Vector& out, Vector3_s00d5_57f0 p, Vector3_s00d5_57f0 d1, Vector3_s00d5_57f0 d2, float r);
 void FUN_00d552c0(int count, Vec3Vector& out, Vector3_s00d5_57f0 p, Vector3_s00d5_57f0 d1, Vector3_s00d5_57f0 d2, float r);
 void FUN_00d554f0(int count, Vec3Vector& out, Vector3_s00d5_57f0 p, Vector3_s00d5_57f0 d1, Vector3_s00d5_57f0 d2, float r);

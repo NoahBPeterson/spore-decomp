@@ -21,6 +21,10 @@ extern "C" char g_1465dc8[];
 #include "SP/cTelemetry.h"
 #include <math.h>
 #include "EA/Random/RandomLinearCongruential.h"
+#include "eastl/map.h"
+using eastl::rbtree_node_base;
+#include "EA/IO/IStream.h"
+using EA::IO::IStream;
 
 extern "C" void _ReadWriteBarrier();
 
@@ -551,12 +555,6 @@ struct SpotVector {
     void clear() { erase(mpBegin, mpEnd); }
 };
 struct false_type {};
-struct rbtree_node_base {
-    rbtree_node_base* mpNodeRight;
-    rbtree_node_base* mpNodeLeft;
-    rbtree_node_base* mpNodeParent;
-    char              mColor;
-};
 struct ContinentPair {
     u32 first;
     int second;
@@ -1013,18 +1011,6 @@ struct GameObj {
 struct Rng {
   double Next();        // 0x9360d0 RandomDoubleUniform
   unsigned NextU(unsigned n); // 0xa68fb0 RandomUint32Uniform
-};
-struct IStream {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-  virtual void* GetData();      // +0x1c
-  virtual void* S20();          // +0x20
-  virtual void* S18();          // +0x18
 };
 struct IWriter {
 virtual void s0();

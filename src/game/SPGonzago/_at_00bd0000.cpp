@@ -45,6 +45,7 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+using SP::cGonzagoTimer;
 
 // unnamed retail callees and globals (address in the comment)
 extern float gVec3Zero[3];         // 0x0168b66c .. 0x0168b674
@@ -151,9 +152,6 @@ void* GetCurrentGameMode();                                            // 0x00b5
 void* BehaviorManager();                                               // 0x00b3d260
 void* NounManager();                                                   // 0x00b3d300
 extern "C" void _ReadWriteBarrier(void);
-struct cGonzagoTimer {
-    u32 mData[8];
-};
 struct cWString {
     wchar_t* mpBegin;    // +0x00
     wchar_t* mpEnd;      // +0x04

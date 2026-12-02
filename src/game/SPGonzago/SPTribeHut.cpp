@@ -35,6 +35,13 @@ extern "C" char g_157c4fc[];
 #include "SP/cCommunity.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPCreatureCitizen.h"
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
+using SP::cInteractionTarget;
+using SP::cGonzagoTimer;
+using SP::cSPCreatureCitizen;
 
 // ---- items of slice s005718f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -121,8 +128,6 @@ struct PropDesc {
 extern uint8_t g_TribeGameMode;                                  // 0x01654c02
 extern void* g_01699998;                                         // 0x01699998
 extern void* g_TribeCullExtents;                                 // 0x0157c3b4
-struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 struct PlanetModelT {
     int     ClassifyPoint(const Vector3* dir);                               // 0x00b82fc0 (ret 4)
     Vector3 SurfacePoint(const Vector3& dir);                                // 0x00b81630 (ret 8, sret)
@@ -212,13 +217,6 @@ struct cSpatialObject {
     char      mPad0a8[0x10];                            // +0x0a8
     CompactObj mSub;                                    // +0x0b8 (abs +0x0ec)
 };
-struct cInteractionTarget {
-    virtual void i00();
-    cInteractionTarget();                               // 0x00ac03d0
-    ~cInteractionTarget();                              // 0x00ac0520
-    void* Cast(int type);                               // 0x00ac0320
-    char  mData[0x14];
-};
 struct cCombatant {
     virtual void c00();
     cCombatant();                                       // 0x00bfd4e0
@@ -232,11 +230,6 @@ struct RefPtr {
     T* p;
     RefPtr() : p(0) {}
     ~RefPtr() { if (p) ((RefCounted*)p)->Release(); }
-};
-struct cGonzagoTimer {
-    cGonzagoTimer();                                    // 0x00b63890
-    ~cGonzagoTimer();                                   // 0x00b638b0
-    char mData[0x10];
 };
 struct cTribeHut : cGameData, cSpatialObject, cInteractionTarget, cCombatant {
     cTribeHut();                                        // 0x00c9bf90
@@ -851,9 +844,6 @@ struct HutXformMsg {
 };
 struct cRelationshipManager {
     float RecordEvent(uint32_t nEvent, int nSource, uint32_t nTag, float fValue);  // 00d06240
-};
-struct cSPCreatureCitizen {
-    uint32_t GetTribe();                             // 00c22f50
 };
 static void* const kMsgVtable  = (void*)0x013eb844;
 static const void* const kCitizenKey = (const void*)0x018eb4b7;

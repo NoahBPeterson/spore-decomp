@@ -13,6 +13,7 @@
 #include "SP/cModelWorld.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cSPCreatureCitizen.h"
+using SP::cSpatialObject;
 
 // ---- items of slice s00d70080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -260,11 +261,6 @@ class cPlanetMgr {                                           // creature->mB20
 class cSubQuery {                                            // creature->mSub5c
  public:
     PV_s00d7_5400(0)
-};
-class cSpatialObject : public IWin {                         // creature->mSpatial34
- public:
-    void*  FUN_00cee330();                                   // 0x00cee330
-    double FUN_00cee380();                                   // 0x00cee380
 };
 class cOrderRecord;
 class cAgentOrderManager {                                   // creature->mB4c

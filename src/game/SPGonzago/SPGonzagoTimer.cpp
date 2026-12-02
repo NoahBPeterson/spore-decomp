@@ -2,6 +2,7 @@
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSPTimer.h"
 #include "SP/cVarListSerializer.h"
+using SP::cVarListSerializer;
 
 // unnamed retail callees and globals (address in the comment)
 extern void __cdecl FUN_00b63880();
@@ -26,12 +27,6 @@ struct cGonzagoTimer : CSBase {
     void Write(void* ser);          // 0x00b638d0
     uchar Read(void* ser);          // 0x00b63930
     void AddElapsed(int v);         // 0x00b638c0
-};
-struct cVarListSerializer {
-    char data[0xa14];
-    cVarListSerializer(void* obj, void* info, unsigned sig);  // 0x00692f90
-    void Serialize(void* ser);                                 // 0x00692900
-    uchar SerializeB(void* ser);                               // 0x00693e10
 };
 
 // @ 0x00b63890

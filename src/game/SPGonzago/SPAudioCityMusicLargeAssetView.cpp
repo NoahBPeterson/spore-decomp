@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "cSPUILayout.h"
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MessageServer();                                             // 0x0067dcc0
@@ -66,15 +68,6 @@ public:
     virtual void v08();
     virtual void* Query(const void* pType);     // 0x0c
     virtual void v10();
-};
-class IWinProc {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void ProcessMessage(void* pMessage);    // 0x10
-    virtual void v14();
 };
 class ILargeAssetView_s00ea_1900 {
 public:

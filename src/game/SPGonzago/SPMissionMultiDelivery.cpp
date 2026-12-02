@@ -34,6 +34,10 @@ extern "C" char g_16919cc[];
 #include "SP/cPlanetModel.h"
 #include "SP/cStarRecord.h"
 #include <math.h>
+using SP::cPlanet;
+#include "cSPUIPropertyLayout.h"
+typedef cSPUIPropertyLayout::cProperty cProperty;
+using SP::cPropertyList;
 
 // ---- items of slice s00c4a850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ResourceKey {
@@ -66,36 +70,7 @@ struct cVec {
 
     void     DoInsertValue(T* pPos, const T& rValue);       // 0x00aea5d0
 };
-struct cPlanet {
-    char     mPad000[0x13c];                                // +0x000
-    void*    mpData13C;                                     // +0x13c
-    char     mPad140[0x2c];                                 // +0x140
-};
 struct cPlanetRecord;
-struct cProperty {
-    void*     mpValue;                                      // +0x00
-    uint32_t  mPad04;                                       // +0x04
-    uint32_t  mCount;                                       // +0x08
-    uint32_t  mPad0c;                                       // +0x0c
-    uint16_t  mFlags;                                       // +0x10
-    uint16_t  mType;                                        // +0x12
-
-    bool*     GetBool();                                    // 0x0041e920
-    int32_t*  GetInt();                                     // 0x0041e990
-};
-struct cPropertyList {
-    virtual void        v00();                              // +0x00
-    virtual void        v04();                              // +0x04
-    virtual void        v08();                              // +0x08
-    virtual void        v0c();                              // +0x0c
-    virtual void        v10();                              // +0x10
-    virtual void        v14();                              // +0x14
-    virtual void        v18();                              // +0x18
-    virtual void        v1c();                              // +0x1c
-    virtual void        v20();                              // +0x20
-    virtual bool        Find(uint32_t nKey, cProperty** ppOut);   // +0x24
-    virtual cProperty*  Get(uint32_t nKey);                 // +0x28
-};
 struct cSPMission;
 struct cSPMissionMultiDelivery;
 struct cPlanetSearch;

@@ -7,6 +7,10 @@
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cSPUIAssetBrowserCallback.h"
 #include <stddef.h>
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
+#include "SP/Pollen/cAssetMetadata.h"
+using SP::Pollen::cAssetMetadata;
 
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t kSaveDialogLayoutKey[];
@@ -26,15 +30,6 @@ public:
     virtual void v08();
     virtual void* Query(const void* pType);     // 0x0c
     virtual void v10();
-};
-class IWinProc {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void ProcessMessage(void* pMessage);    // 0x10
-    virtual void v14();
 };
 class IWindow : public IRefCounted {
 public:
@@ -124,10 +119,6 @@ public:
     bool Init(cSPUILayout_s00ea_1900* pLayout);
     void SetMusic(cPlayerCityMusic* pMusic);
     void Shutdown();
-};
-class cAssetMetadata : public IRefCounted {
-public:
-    cAssetMetadata();
 };
 class cMessageServer {
 public:

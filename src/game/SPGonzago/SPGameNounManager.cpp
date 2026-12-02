@@ -39,6 +39,7 @@ extern "C" char g_145ef78[];
 #include "SP/cTribePlanner.h"
 #include "SP/cVisiblePlanet.h"
 #include "EA/Messaging/AutoHandler.h"
+using EA::UTFWin::Window;
 
 // unnamed retail callees and globals (address in the comment)
 extern void* gVtblPressureA;
@@ -160,10 +161,6 @@ void  ReadInt32(void* pStream, int* pValues, int nCount, int flags);          //
 class WindowSerializable : public RCObj {
 };
 class WindowFace : public IFat {
-};
-class Window : public WindowSerializable, public WindowFace {
-public:
-    Window();                                   // 0x00962a10
 };
 struct ListEntry {
     virtual int  AddRef();     // +0x00

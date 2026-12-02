@@ -50,6 +50,10 @@ extern "C" char g_1579e2c[];
 #include "SP/cLocalizedString.h"
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
+using SP::cEmpire;
+using SP::cPlanetRecord;
+using SP::cTerrainSphere;
+typedef SP::cGameNounManager::tGameDataVector tGameDataVector;
 
 // ---- items of slice s00423110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Elem38 {
@@ -208,20 +212,6 @@ template <class T> struct intrusive_ptr {
         return &mpObject;
     }
 };
-struct cEmpire {
-    uint32_t pad00[0x84 / 4];
-    uint32_t mPoliticalID;      // +0x84
-};
-struct cPlanetRecord {
-    struct Elem12 { uint32_t a, b, c; };
-    uint32_t pad00[0x2c / 4];
-    uint32_t mFlags;            // +0x2c
-    uint32_t pad30[(0xd0 - 0x30) / 4];
-    Elem12*  mpPlantsBegin;     // +0xd0
-    Elem12*  mpPlantsEnd;       // +0xd4
-    uint32_t GetID();           // 0x00ce6950
-    uint32_t PlantCount() { return (uint32_t)(mpPlantsEnd - mpPlantsBegin); }
-};
 struct ByteVector {                                          // eastl::vector, sp_vector_allocator
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -253,13 +243,6 @@ struct cTerrainEntry {
 };
 struct cTerrainEntryMap {
     cTerrainEntry& operator[](const uint32_t& key);   // 0x00ba4e60
-};
-struct cTerrainSphere {
-    uint32_t pad00[0x11c0 / 4];
-    cTerrainEntryMap mEntries;        // +0x11c0
-    void SetTerraformLevel(uint32_t planetID, int level);   // 0x00c83090
-    bool HasMusic(uint32_t id);       // 0x00c772c0
-    void PlayMusic(uint32_t id);      // 0x00c77bf0
 };
 struct cGameData;
 struct ILocatorSub {
@@ -361,10 +344,6 @@ struct GameDataPtrVector {
         if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
-};
-struct tGameDataVector {
-    bool              mbDirty;   // +0x0
-    GameDataPtrVector mData;     // +0x4
 };
 struct cGameNounManager {
     tGameDataVector* GetGameDataVector(void (*create)(), void (*f2)(), void (*filter)(), void (*f4)(),

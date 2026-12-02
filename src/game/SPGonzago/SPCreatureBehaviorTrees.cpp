@@ -21,6 +21,11 @@
 #include <new>
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+using SP::cTribe;
+#include "EA/Text/GlyphLayoutInfo.h"
+using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" extern float g_f1;            // 0x01485720 (1.0f)
@@ -287,10 +292,6 @@ struct Vec3 {
     float x, y, z;
 };
 struct cSPCreatureBase;
-struct IRefCount {
-    virtual void AddRef();                               // +0x00 (slot 0)
-    virtual void Release();                              // +0x04 (slot 1)
-};
 struct ICreatureNoun : VPad<6, IRefCount> {              // slots 0x08..0x1c
     virtual u32 GetNounID();                             // +0x20 (slot 8)
 };
@@ -1326,13 +1327,6 @@ virtual void v11();
     cSPCreatureCitizen* GetTargetAsCreature();     // 0x00c0ee70
     void    SetInteractionTarget(float f);         // 0x00c0b970
 };
-struct cTribe {
-    char  mPad00[0x2c8];
-    float mF2c8;                                   // +0x2c8
-    char  mPad2cc[0x556 - 0x2cc];
-    u8    mF556;                                   // +0x556
-    u32   GetAdultPopulation();                    // 0x00c8f370
-};
 struct cGameNounManager_s00da_5900 {
     cTribe* GetPlayerTribe();                      // 0x00bfc5f0 (reads +0x70)
 };
@@ -2037,10 +2031,6 @@ void* EAAllocate(unsigned int size, const char* name, int flags, int debugFlags,
 void __cdecl EastlFree(void* p);                                   // 0x00f47380
 #define EASTL_FILE                                                            \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-struct GlyphLayoutInfo {
-    int   i0;                        // +0x00
-    float f1, f2, f3, f4, f5, f6, f7; // +0x04 .. +0x1c
-};
 struct Cmp3 { float a, b, c; };      // 12-byte by-value sort predicate
 extern "C" void  FUN_00d9d8d0(void** out, GlyphLayoutInfo* a, GlyphLayoutInfo* b, GlyphLayoutInfo* c,
                               GlyphLayoutInfo* d);

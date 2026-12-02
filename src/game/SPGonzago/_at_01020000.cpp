@@ -5,6 +5,12 @@
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
+#include "SP/cVarListSerializer.h"
+using SP::cVarListSerializer;
+#include "SP/cStar.h"
+using SP::cStar;
+#include "SP/cPropertyList.h"
+using SP::cPropertyList;
 
 extern char g_014996a8[];                       // 0x14996a8 vtable
 extern char g_014996a4[];                       // 0x14996a4 vtable
@@ -46,13 +52,6 @@ public:
     void** mpEnd;                               // 0x004
     void** mpCapacity;                          // 0x008
 };
-class cVarListSerializer {
-public:
-    cVarListSerializer(void* pOwner, const char* pName, int32_t nFlags);
-    void Serialize(void* pData);
-
-    uint8_t mPad000[0xa14];                     // 0x000
-};
 class cSPBackgroundSimManager {
 public:
     void Read(cVarListSerializer* pSerializer);
@@ -72,10 +71,6 @@ public:
     uint8_t mPad02c[0x1c];                      // 0x02c
 };
 cSPBackgroundSimManager* g_pBackgroundSim = nullptr;        // 0x16dda8c
-class cStar {
-public:
-    cDispatchObject* GetSolarSystem();
-};
 class cSolarSystem {
 public:
     void Tick(int32_t nDelta);
@@ -123,7 +118,6 @@ virtual void q7();
     virtual void q8();
     virtual bool GetProperty(uint id, void** out);       // +0x24
 };
-struct cPropertyList : GetsProperty {};
 bool GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** data);   // 0x006a08b0
 struct cEmpire;
 struct InvMeter {

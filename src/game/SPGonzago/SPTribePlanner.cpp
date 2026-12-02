@@ -19,6 +19,8 @@
 #include "SP/cCombatant.h"
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
+using EA::Random::RandomLinearCongruential;
+using SP::cCombatant;
 
 // unnamed retail callees and globals (address in the comment)
 extern int* FUN_00bca2c0(void);                                                  // 0x00bca2c0
@@ -472,9 +474,6 @@ struct cEventLog {
     int PostFeedbackEvent(unsigned a, unsigned b, int c, int d, int e, int f);   // 0x00dd8640
 };
 cEventLog* EventLog();                              // 0x00b3d3e0
-struct RandomLinearCongruential {
-    unsigned RandomUint32Uniform(unsigned n);       // 0x00a68fb0
-};
 extern RandomLinearCongruential g_random;           // 0x01601760
 bool HasPendingOrder(cTribePlanData_s00ce_1390* plan, int orderType);   // 0x00ce0b60
 void* FUN_00ac80d0(void* p, uint32_t type);                  // 0x00ac80d0
@@ -1065,11 +1064,6 @@ struct Vec3_s00ce_4e10 {
     float mX;
     float mY;
     float mZ;
-};
-class cCombatant {
-public:
-    int32_t GetDamageState();                       // 0x00bca... (inlined by the caller)
-    uint32_t mPad00[0x48];                          // +0x00 .. +0x11f
 };
 class cGameObject {
 public:

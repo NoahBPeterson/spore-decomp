@@ -15,6 +15,8 @@ extern "C" char g_149c67c[];
 #include "SP/cPropertyManager.h"
 #include "SP/cSPPlanetaryArtifact.h"
 #include <intrin.h>
+using SP::cSPMission;
+using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, uint32_t n);                     // 0x11e0744 (static CRT memmove)
@@ -789,11 +791,6 @@ public:
 
 // ---- items of slice s0107b260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
-class cSPMission {
-public:
-    uint8_t mnPad00[0x17c];       // +0x000
-    cSPMission* mpParentMission;  // +0x17c
-};
 class cPropertyValue {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
@@ -802,13 +799,6 @@ public:
     uint16_t mnType;             // +0x012
     float* GetFloat();           // 0x0041ea70
     int32_t* GetInt();           // 0x0041e990
-};
-class cPropertyList {
-public:
-    VSLOT(0)
-    virtual void Release();                                            // +0x04
-    VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8)
-    virtual bool FindProperty(uint32_t nKey, cPropertyValue** ppValue); // +0x24
 };
 class cPropertyManager {
 public:

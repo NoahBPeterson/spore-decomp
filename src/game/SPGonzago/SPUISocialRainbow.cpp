@@ -21,6 +21,9 @@ extern "C" char g_13f6b3c[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include <stddef.h>
+using EA::UTFWin::Image;
+#include "EA/UTFWin/IRenderable.h"
+using EA::UTFWin::IRenderable;
 extern const float gRotationAngle;
 
 // ---- items of slice s00e22860 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -261,13 +264,6 @@ struct IWinProc : public IUnknown32 {
 struct IViewBehavior : public IUnknown32 {
 };
 struct IViewBehavior2 : public IUnknown32 {
-};
-struct Image : public IUnknown32 {
-    uint mPad[5];                            // +0x08
-    int mWidth;                              // +0x1c
-    int mHeight;                             // +0x20
-};
-struct IRenderable : public IUnknown32 {
 };
 struct IViewEffect : public IUnknown32 {
     virtual void Stop(bool bImmediate);      // +0x0c

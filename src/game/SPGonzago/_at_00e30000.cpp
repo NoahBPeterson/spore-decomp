@@ -23,6 +23,10 @@ extern "C" char g_13f6b3c[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include <stddef.h>
+#include "SP/cSPAssetData.h"
+using SP::cSPAssetData;
+#include "SP/cSPUIAssetView.h"
+using SP::cSPUIAssetView;
 
 // unnamed retail callees and globals (address in the comment)
 extern const float gRotationAngle;
@@ -83,17 +87,6 @@ public:
     void AddAnimation(void* pAnimation, void* pTarget, int nKind);  // 0x007f8d10 (cSPUIAnimator::AddAnimation)
     void RemoveAnimation(void* pTarget, int nIndex);  // 0x007f6210 (cSPUIAnimator::RemoveAnimation)
     void Update();  // 0x007f63b0 (cSPUIAnimator::Update)
-};
-class cSPAssetData : public IRefCounted {
-public:
-    virtual void v14();
-    virtual void v18();
-    bool IsDiscovered();
-    uint8_t mPad18[0x08];
-};
-class cSPUIAssetView : public IWindow {
-public:
-    void Bind(IWindow* pParent, cSPAssetData* pData, int a, int b);
 };
 class cMessageTarget {
 public:

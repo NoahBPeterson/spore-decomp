@@ -42,6 +42,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/cSpeciesProfile.h"
 #include "SP/cTelemetry.h"
 #include "SP/cTelemetryItem.h"
+using SP::cGameNounManager;
 #pragma warning(disable: 4035)
 #pragma warning(default: 4035)
 
@@ -408,11 +409,6 @@ public:
     cAvatarProfile* GetAvatarProfile();              // 0x004df420
 };
 cEditorSpeciesManager* GetEditorSpeciesManager();    // 0x00401090
-class cGameNounManager {
-public:
-    cAvatar*        GetAvatar();                     // 0x00b1fdb0
-    cTerrainSphere* GetCurrentTerrainSphere();       // 0x00f67d90
-};
 cGameNounManager* NounManager();                     // 0x00b3d300
 class cAvatarMood {
 public:

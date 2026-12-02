@@ -10,6 +10,9 @@
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSpatialObject.h"
 #include <math.h>
+using EA::ResourceMan::Key;
+#include "EA/Swarm/cIVisualEffect.h"
+using EA::Swarm::cIVisualEffect;
 
 // ---- items of slice s00c91a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -212,12 +215,6 @@ struct cTribeToolView_s00d0_c010 {
 #define FI32(p, off)  (*(int32_t*)((char*)(p) + (off)))
 #define FU32(p, off)  (*(uint32_t*)((char*)(p) + (off)))
 #define FF32(p, off)  (*(float*)((char*)(p) + (off)))
-class Key {                                  // EA::ResourceMan::Key  (0xc)
-public:
-    uint32_t mInstance;                      // +0x0
-    uint32_t mType;                          // +0x4
-    uint32_t mGroup;                         // +0x8
-};
 struct Vec3 { float x, y, z; };
 struct Matrix33 { float m[9]; };
 struct XformMsg {
@@ -228,27 +225,6 @@ struct XformMsg {
     Matrix33 mRotation;                      // +0x14
     XformMsg();                              // 0x00434040
     void SetPosition(const Vec3* p);         // 0x00571d40
-};
-struct cIVisualEffect {
-    virtual int  AddRef();
-    virtual int  Release();
-    virtual void Start(int);
-    virtual void Stop(int);
-    virtual bool IsRunning();
-    virtual void SetTransform(XformMsg*);
-    virtual void Move(XformMsg*);
-    virtual void Method20(XformMsg*);
-    virtual bool Method24(int, void*);
-    virtual void Method2c();
-    virtual int  Method58();
-    virtual int  Method5c();
-    virtual int  Method60();
-    virtual int  Method64(void*);
-    virtual void* Method68(void*, int);
-    virtual void Method6c(void*, int, int);
-    virtual void Method70(void*, void*, int, float, int);
-    virtual void Method74();
-    virtual void Method7c(void*, float);
 };
 struct EffectInfo {
     int32_t mId;                             // +0x00

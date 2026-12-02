@@ -10,6 +10,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPGameDataUFO.h"
+using SP::cPropertyList;
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00bbb9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -268,18 +269,6 @@ extern "C" uint  g_0168a490;   // 0x0168a490
 struct AutoRef {
     virtual void AddRef();     // vtable +0x00
     virtual void Release();    // vtable +0x04
-};
-struct cPropertyList {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-    virtual void v20();
-    virtual bool GetProperty(uint32_t id, void** out);          // vtable +0x24
 };
 struct PtrVector {
     void** mpBegin;    // +0x00

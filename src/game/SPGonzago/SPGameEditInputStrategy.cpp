@@ -32,6 +32,8 @@ extern "C" char g_1667bae[];
 #include <intrin.h>
 #include "EA/DateTime/DateTime.h"
 #include "EA/ResourceMan/KeyFilter.h"
+using EA::ArgScript::cArgumentSpec;
+using EA::ArgScript::cArguments;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void operator_delete(void* p);                    // 0x00f47380
@@ -194,23 +196,6 @@ struct cTerrainCursor {
 };
 struct cParser;
 struct cArguments;
-struct cArgumentSpec {
-    uint8_t mPad00[0xc8];                                   // +0x00 .. +0xc7
-
-    void  Init(bool bFlag);                                 // 0x0083a9f0
-    void  Parse(cArguments* pArguments, cParser* pParser);   // 0x0083b9d0
-    void  Done();                                           // 0x00405050
-    const char* HelpString(const char* pName, int32_t nFlags);   // 0x0083a2f0
-};
-struct cArguments {
-    uint8_t mPad00[0x40];                                   // +0x00 .. +0x3f
-
-    void  Init();                                           // 0x00837ff0
-    void  Done();                                           // 0x00837fa0
-    void  SplitIntoArguments(const wchar_t* pText);         // 0x008383c0
-    void* MainArguments(int32_t nMin);                      // 0x00838320
-    void* MainArguments(void** ppOut, int32_t nA, int32_t nB);   // 0x00838020
-};
 struct cParser {
     virtual void  v000();                                   // +0x00
     virtual void  v004();                                   // +0x04

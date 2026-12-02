@@ -22,6 +22,10 @@ extern "C" char g_1495c98[];
 #include "SP/cVehicle.h"
 #include "SP/cSPMission.h"
 #include "eastl/string.h"
+#include "SP/cSPGameDataUFO.h"
+using SP::cSPGameDataUFO;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -99,10 +103,6 @@ public:
     int32_t GetTravelCharge(int32_t nFrom, int32_t nTo);
     void TravelToStarCharge(int32_t nStarIndex);
     cDispatchObject* GetPlayerInventory();
-};
-class cSPGameDataUFO {
-public:
-    void PopToDestination();
 };
 class cPlayerInventory {
 public:
@@ -287,7 +287,6 @@ void  operator delete[](void* p);                                               
 extern "C" size_t __cdecl strlen(const char* p);
 #define EASTL_SIM_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 namespace Math {
 struct Vector3 : public ::Vector3 {
     Vector3(const ::Vector3& v);                                // 0x004098A0

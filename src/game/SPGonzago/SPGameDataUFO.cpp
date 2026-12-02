@@ -39,6 +39,11 @@ extern float       g_kEpsilon;     // 0x0146bb74
 #include "SP/cViewer.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPTimer.h"
+using SP::cVarListSerializer;
+#include "EA/Messaging/IHandler.h"
+using EA::Messaging::IHandler;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00c368c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -220,11 +225,6 @@ struct CInteractable {
 struct Big28 {
   void* Init();                           // 0x0105d180
 };
-struct cVarListSerializer {
-  u32 mData[0xa14 / 4];                   // +0x000
-  void Ctor(void* owner, void* list, u32 sig);  // 0x00692f90
-  u8   Serialize(void* stream);                 // 0x00692900
-};
 // ---- items of slice s00c368c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -325,9 +325,6 @@ class cPropertyList {
 template <class T>
 struct AutoRefCount {
   T* mpObject;
-};
-struct IHandler {
-  virtual void v000();
 };
 class cUFOKinestheticsTuning : public IHandler {
  public:
@@ -772,7 +769,6 @@ struct Vector3_s00c3_cd60 {
     float Dot(const Vector3_s00c3_cd60& o) const { return x * o.x + y * o.y + z * o.z; }
     float SquaredLength() const { return x * x + y * y + z * z; }
 };
-struct Quaternion { float x, y, z, w; };
 struct Matrix3 { float m[9]; };
 Vector3_s00c3_cd60 Vector3_Normalize(const Vector3_s00c3_cd60& v);                 // 0x436ce0
 Matrix3 Quaternion_ToMatrix(const Quaternion& q);            // 0x4a9b40

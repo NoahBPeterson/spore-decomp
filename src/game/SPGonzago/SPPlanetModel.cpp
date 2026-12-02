@@ -25,6 +25,11 @@ extern "C" char g_13ef094[];
 #include "SP/cCivilization.h"
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
+using SP::cPlanet;
+using SP::cCivilization;
+using SP::cCity;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
@@ -678,7 +683,6 @@ __forceinline float Clamp(float value, float minValue, float maxValue)
     return value;
 }
 inline const float& Max(const float& a, const float& b) { return (a < b) ? b : a; }
-struct sp_vector_allocator { uint32_t mFlags; sp_vector_allocator() {} };
 template <typename T>
 struct vector {
     T* mpBegin; T* mpEnd; T* mpCapacity; sp_vector_allocator mAllocator;
@@ -1728,10 +1732,6 @@ public:
     RCSub*   mpRefObject;                      // +0x24
     bool     mbActive;                         // +0x28
 };
-class cPlanet {
-public:
-    void SetRampEnabled(bool bEnabled);        // 0x00fbd6b0
-};
 class IWorldEditor {
 public:
 virtual void v00();
@@ -1895,29 +1895,6 @@ public:
     void EraseRange(LandRoute* pFirst, LandRoute* pLast);      // 0x00b897d0
     void Clear() { EraseRange(mpBegin, mpEnd); }
 };
-class cCivilization {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3c();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-    virtual int GetID();                       // +0x4c
-};
 class IPositionSource {
 public:
 virtual void v00();
@@ -1932,34 +1909,6 @@ virtual void v20();
 virtual void v24();
 virtual void v28();
     virtual const SVector3* GetPosition();     // +0x2c
-};
-class cCity {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3c();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-    virtual int GetOwnerID(bool bPrimary);     // +0x4c
-    char              pad04[0x34 - 0x04];
-    IPositionSource   mNodeValue;              // +0x34
-    char              pad38[0x120 - 0x38];
-    IPositionSource   mPosition;               // +0x120
-    cCivilization*    GetCivilization();       // 0x00bd9bf0
 };
 struct GraphNodeValue {
     uint32_t mValue[3];

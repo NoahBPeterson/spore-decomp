@@ -24,6 +24,7 @@
 #include <string.h>
 #include "SP/cViewer.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+using SP::cSPTimer;
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_nounListUFO[];           // 0x018ebadc
@@ -160,12 +161,6 @@ public:
 class cEffects {
 public:
     void Tick(float fSeconds);      // 0x00ebe3e0
-};
-class cSPTimer {
-public:
-    uint64_t GetElapsedTime();      // 0x00bc3190
-    void     Restart();             // 0x00bc3130
-    uint32_t mPad00[8];             // +0x00
 };
 class tMessageServer {
 public:

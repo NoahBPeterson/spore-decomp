@@ -31,6 +31,8 @@ extern float gMinusOneFloat;                                        // 0x013eb1b
 #include "EA/Stopwatch.h"
 #include <intrin.h>
 #include "SP/FunctionalMatch/Constraint.h"
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -1029,11 +1031,6 @@ ILightMgr* LightingManager();                    // 0x0067dd90
 IModelMgr* ModelManager();                       // 0x0067dd80
 IModelWorld* ModelWorld();                       // 0x0067dd50
 ILayerMgr* LayerManager();                       // 0x0067cb20
-struct sp_vector_allocator {
-    const char* mpName;
-    uint32_t mFlags;
-    sp_vector_allocator() {}
-};
 inline void FreeArray(void* p)
 {
     if (p) {

@@ -18,6 +18,8 @@ extern "C" char g_1476a7c[];   // "UI/PosseItem"
 #include <string.h>
 #include <ctype.h>
 #include <intrin.h>
+#include "SP/cString.h"
+using SP::cString;
 
 // ---- items of slice s00cc7fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -499,7 +501,6 @@ void* __cdecl FUN_00bfc5f0(void* nounManager);                       // 0x00bfc5
 bool  __cdecl FUN_00c8e870(void* tribe);                             // 0x00c8e870
 bool  __cdecl FUN_00c8e850(void* tribe);                             // 0x00c8e850
 void* __cdecl FUN_00cd40b0();                                        // 0x00cd40b0 cTribeModeStrategy::Instance
-struct cString { void* mpText; uint32_t mPad[4]; };
 struct S006b5770 { void __thiscall ctor(u32 a, u32 b, const wchar_t* s); }; // cString ctor 0x6b5770
 struct S006b55c0 { const wchar_t* __thiscall GetText(); };                  // cString::GetText 0x6b55c0
 struct S006b5240 { void __thiscall dtor(); };                              // cString dtor 0x6b5240

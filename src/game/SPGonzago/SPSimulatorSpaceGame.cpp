@@ -25,6 +25,9 @@
 #include "SP/cPlayer.h"
 #include "SP/cPropertyManager.h"
 #include <intrin.h>
+using SP::cSolarSystem;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00bb9950 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -175,9 +178,6 @@ struct cTerrainSphere {
 };
 struct cStarMap {
     void FilterHelperRebuildAll();             // 0x01048ce0
-};
-struct cSolarSystem {
-    void ActivateGraphics(int on);             // 0x00c86c70
 };
 struct cSimulatorUniverse {
     void AdjustAwareness(void* a, int b);      // 0x01014a80
@@ -555,7 +555,6 @@ extern const float   kNearTargetDist;  // 0x015b6898  state-6 approach threshold
 extern const float   kNearPosDist;     // 0x01477fc0  300.0f
 extern const float   kOrbitSpeed;      // 0x016dc720  per-UFO orbit angle seed scale
 struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 extern const Vector3 kYAxis;           // 0x015b64c4  (0,1,0)
 extern const Vector3 kZAxis;           // 0x015b64d0  (0,0,1)
 extern float g_1495390;                // 0x01495390  orientation tolerance

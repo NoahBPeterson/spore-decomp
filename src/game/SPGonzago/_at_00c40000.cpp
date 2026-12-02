@@ -27,6 +27,13 @@ extern "C" char g_146dfc8[];
 #include "SP/cTribe.h"
 #include <intrin.h>
 #include <new>
+using SP::cGameData;
+#include "cSPUIPropertyLayout.h"
+typedef cSPUIPropertyLayout::cProperty cProperty;
+using SP::cPropertyList;
+using SP::cSPTimer;
+using SP::cHerd;
+using SP::cSimPlanetLowLOD;
 
 // ---- items of slice s00c4a850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ResourceKey {
@@ -59,42 +66,12 @@ struct cVec {
 
     void     DoInsertValue(T* pPos, const T& rValue);       // 0x00aea5d0
 };
-struct cGameData {
-    virtual void       AddRef();                            // +0x00
-    virtual void       Release();                           // +0x04
-    virtual void       v08();                               // +0x08
-    virtual cGameData* Cast(uint32_t nType);                // +0x0c
-};
 struct cPlanet {
     char     mPad000[0x13c];                                // +0x000
     void*    mpData13C;                                     // +0x13c
     char     mPad140[0x2c];                                 // +0x140
 };
 struct cPlanetRecord;
-struct cProperty {
-    void*     mpValue;                                      // +0x00
-    uint32_t  mPad04;                                       // +0x04
-    uint32_t  mCount;                                       // +0x08
-    uint32_t  mPad0c;                                       // +0x0c
-    uint16_t  mFlags;                                       // +0x10
-    uint16_t  mType;                                        // +0x12
-
-    bool*     GetBool();                                    // 0x0041e920
-    int32_t*  GetInt();                                     // 0x0041e990
-};
-struct cPropertyList {
-    virtual void        v00();                              // +0x00
-    virtual void        v04();                              // +0x04
-    virtual void        v08();                              // +0x08
-    virtual void        v0c();                              // +0x0c
-    virtual void        v10();                              // +0x10
-    virtual void        v14();                              // +0x14
-    virtual void        v18();                              // +0x18
-    virtual void        v1c();                              // +0x1c
-    virtual void        v20();                              // +0x20
-    virtual bool        Find(uint32_t nKey, cProperty** ppOut);   // +0x24
-    virtual cProperty*  Get(uint32_t nKey);                 // +0x28
-};
 struct cSPMission;
 struct cPlanetSearch;
 struct cSPMission {
@@ -337,11 +314,6 @@ struct IMissionVtbl : IMission4 {
 struct IMission6 : VPad<6, IMissionVtbl> {
     virtual bool IsPhaseComplete();                              // 0x18c
 };
-struct cSPTimer {                                            // 0x30 bytes
-    u8        pad00[0x30];
-    void      Restart();                                     // 0x00bc3130
-    long long GetElapsedTime();                              // 0x00bc3190
-};
 struct cHerd;
 struct cHerdPtrVector {
     cHerd** mpBegin;                                         // +0x00
@@ -367,11 +339,6 @@ class cCreatureBase {
     void* GetSpeciesProfile();                               // 0x00c0bbd0
     int   GetDamageState();                                  // 0x008e7f80
     void* GetHerd();                                         // 0x00c04590
-};
-struct cHerd {
-    u8              pad00[0x40];
-    cCreatureBase** mpMembers_40;                            // +0x40
-    cCreatureBase** mpMembersEnd_44;                         // +0x44
 };
 struct cVoidPtrVector {
     void** mpBegin;                                          // +0x00
@@ -406,11 +373,6 @@ struct cPlanetEco {                                          // object stored at
     Vec3*  mpVecB_d0;                                        // +0xd0
     Vec3*  mpVecBEnd_d4;                                     // +0xd4
     void   SetBiostabilizer(void* key);                      // 0x00b8e040
-};
-class cSimPlanetLowLOD {
-  public:
-    void FUN_00c830f0(int dt);                               // 0x00c830f0
-    void FUN_00c7e2f0(int a);                                // 0x00c7e2f0
 };
 class cPlanet_s00c4_cb90 {
   public:

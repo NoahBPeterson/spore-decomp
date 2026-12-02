@@ -17,6 +17,8 @@
 #include "SP/cSPTimer.h"
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
 
 // ---- items of slice s00c982a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -165,7 +167,6 @@ class cTribe_s00c9_82a0
 
 // ---- items of slice s00c9afb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_TribeFoodProps;                                   // 0x0157c320
-struct Vector3 { float x, y, z; };
 struct RefCounted {
     virtual int   AddRef();                 // +0x00
     virtual void  Release();                // +0x04

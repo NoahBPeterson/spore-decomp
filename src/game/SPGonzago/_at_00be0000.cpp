@@ -28,6 +28,9 @@ extern "C" char g_1567e48[];
 #include "SP/cCivilization.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
+using SP::cSPTimer;
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
 
 // ---- items of slice s00bea930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct rbNodeBase {
@@ -55,13 +58,6 @@ struct IntTreeMap {                     // sizeof 0x1c
     void clear() { DoNukeSubtree(mAnchor.mpNodeParent); reset(); }
 };
 template <class T> const T& emin(const T& a, const T& b) { return a < b ? a : b; }
-struct cSPTimer {                               // 0x20 bytes (embedded in Slot80 at +0x30/+0x50)
-    char pad[0x20];
-    bool             FUN_feba90();              // 0x00feba90
-    unsigned __int64 FUN_bc3190();              // 0x00bc3190
-    void             FUN_bc30f0();              // 0x00bc30f0
-    void             FUN_bc3130();              // 0x00bc3130
-};
 struct Notifier { char pad0[0xa4]; void* p0xa4; void RemoveListener(void* o, int v); };
 Notifier* GetNotifier();                        // 0x00b3d480
 class Veh;
@@ -544,7 +540,6 @@ virtual void v1c();
 bool GetPropertyAsVector3(PropList* l, uint32_t id, Raw3* out);                 // 0x006a1110 cdecl
 bool GetPropertyAsVector3Array(PropList* l, uint32_t id, int* n, Vector3_s00be_e450** v);  // 0x006a0990 cdecl
 bool GetPropertyAsBytes(PropList* l, uint32_t id, uint32_t* n, uint8_t** p);    // 0x006a0760 cdecl
-struct sp_vector_allocator { uint32_t mData[2]; };
 struct SpVector_s00be_e450 {
     Vector3_s00be_e450* mpBegin;
     Vector3_s00be_e450* mpEnd;

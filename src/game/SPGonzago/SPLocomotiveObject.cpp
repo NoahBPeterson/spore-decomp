@@ -17,6 +17,12 @@
 #include "SP/cSPMission.h"
 #include "SP/cStarManager.h"
 #include "SP/cStarRecord.h"
+#include "SP/cCityWalls.h"
+using SP::cCityWalls;
+#include "SP/cSpatialObject.h"
+using SP::cSpatialObject;
+#include "SP/cCity.h"
+using SP::cCity;
 
 // ---- items of slice s00c432e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -72,58 +78,6 @@ inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.
 inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
 struct PodVec3 {    // trivially copyable (integer-register copies)
     float x, y, z;
-};
-struct cCityWalls {
-    char pad[0x25c];
-    float mOuterRadius;                               // +0x25c
-    const PodVec3& GetWallPosition(Vector3& out, const Vector3& towards, int flag);   // 0xbec660 (sret)
-    const PodVec3& RequestPosition(Vector3& out, int mode);                           // 0xbec2d0 (sret)
-};
-struct cSpatialObject {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-    virtual const Vector3& GetPosition();             // +0x2c
-};
-struct cCity {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3c();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-virtual void v4c();
-virtual void v50();
-virtual void v54();
-virtual void v58();
-virtual void v5c();
-virtual void v60();
-virtual void v64();
-virtual void v68();
-    virtual cCityWalls* GetCityWalls();               // +0x6c
-    char pad04[0x120 - 4 - 4 * 0];
-    cSpatialObject mSpatial;                          // +0x120 (secondary base)
 };
 struct cRandomGlobal { float RandomDouble(); };        // 0x009360d0 (thiscall)
 struct cRoad

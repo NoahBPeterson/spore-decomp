@@ -65,6 +65,14 @@ extern "C" char g_168bd4c[];
 #include "SP/cVehicle.h"
 #include <stdlib.h>
 #include "SP/cCityTerritory.h"
+#include "rw/math/vpu/Vector4.h"
+using rw::math::vpu::Vector4;
+using SP::cGonzagoTimer;
+typedef SP::cCity::tCultureTargetInfo tCultureTargetInfo;
+using SP::cAnimatingCreature;
+using SP::cDirectPropertyList;
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" extern double sqrt(double);
@@ -483,12 +491,6 @@ struct Vector3 {
     float y;                                                // +0x04
     float z;                                                // +0x08
 };
-struct Vector4 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-    float w;                                                // +0x0c
-};
 struct Quaternion {
     float x;                                                // +0x00
     float y;                                                // +0x04
@@ -666,40 +668,10 @@ struct cActionTarget {
     char    mPad000[0xc4];                                  // +0x000 .. +0xc3
     Vector3 mPosition;                                      // +0xc4
 };
-struct cGonzagoTimer {
-    virtual ~cGonzagoTimer();                               // +0x00
-
-    void Reset();                                           // 0x00bc3170
-    void Stop();                                            // 0x00bc3110
-
-    uint32_t mRefCount;                                     // +0x04
-    uint32_t mElapsedTime[2];                               // +0x08
-    uint32_t mField10[2];                                   // +0x10
-    uint8_t  mbRunning;                                     // +0x18
-    uint32_t mpTimeFunction;                                // +0x1c
-};
 struct cCulturalTarget {
     void*   mpVtbl;                                         // +0x000
     char    mPad004[0x1d4];                                 // +0x004 .. +0x1d7
     int32_t mState;                                         // +0x1d8
-};
-struct tCultureTargetInfo {
-    int32_t mBucketMaxPopulation[2];                        // +0x00
-    int32_t mBucketPopulation[2];                           // +0x08
-    int32_t mBucketEmigration[2];                           // +0x10
-    int32_t mBucketImmigration[2];                          // +0x18
-    bool    mbClearEverything;                              // +0x20
-    char    mPad21[3];                                      // +0x21
-    float   mAngryCrowdFraction;                            // +0x24
-    float   mDancingCrowdFraction;                          // +0x28
-    float   mIndifferentCrowdFraction;                      // +0x2c
-    cGonzagoTimer mConvertCheckTimer;                       // +0x30
-    cGonzagoTimer mConvertedTimer;                          // +0x50
-    cSlotObject* mpAttackTarget;                            // +0x70
-    bool    mbAttackTargetChanged;                          // +0x74
-    char    mPad75[3];                                      // +0x75
-    void*   mpCultureObject;                                // +0x78
-    char    mPad7c[4];                                      // +0x7c
 };
 struct cCityPartner {
     void*   mpInterCityRoad;                                // +0x00 (first dword is the empire id)
@@ -755,9 +727,6 @@ struct cModeHelper {
     virtual void v6c();                                     // +0x6c
     virtual void v70();                                     // +0x70
     virtual cCreatureDisplay* GetDisplay();                  // +0x74
-};
-struct cAnimatingCreature {
-    void Release();                                         // 0x00a05270
 };
 struct cSectionObject {
     void OnCityChanged(cCity_s00bd_91e0* pCity, int32_t nValue);       // 0x00ff2810
@@ -4116,9 +4085,6 @@ virtual void d17();
 virtual void d18();
     virtual void* Vfn4c(void* p);                            // +0x4c
 };
-struct cDirectPropertyList {
-    int GetIntProperty(unsigned int id) const;               // 0x006a2660
-};
 struct cRandomGlobal {
     unsigned int RandomUint32Uniform(unsigned int n);        // 0x00a68fb0
 };
@@ -4333,7 +4299,6 @@ extern const char NounNameB[];
 extern const char NounNameC[];
 extern char kSimulatorTag[];                         // 0x013f09b4 "Simulator"
 struct Vec3_s00be_6f90 { float x, y, z; Vec3_s00be_6f90() {} Vec3_s00be_6f90(const Vec3_s00be_6f90& o) : x(o.x), y(o.y), z(o.z) {} };
-struct Key  { u32 a, b, c; Key() {} Key(const Key& o) : a(o.a), b(o.b), c(o.c) {} };
 struct RefObj { virtual void AddRef(); virtual void Release(); };
 template <class T> struct AutoRef {
     T* p;

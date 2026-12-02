@@ -19,6 +19,7 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SP/cGameNounManager.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cTribe.h"
+using SP::cCommunity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -338,9 +339,6 @@ struct AbilityCreature {
 };
 struct cGameNounManager_s00d1_f650 {
     void* GetPlayerTribe();                    // 0x00bfc5f0
-};
-struct cCommunity {
-    void* GetLeader();                         // 0x00c00650
 };
 typedef unsigned     (__thiscall *CreatureTypeVfn)(void*);         // vftable slot 0x20
 typedef AbilityInfo* (__thiscall *ResolveAbilityVfn)(void*, int);  // vftable slot 0xb4

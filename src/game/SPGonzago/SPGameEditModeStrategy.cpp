@@ -16,6 +16,12 @@ extern "C" char g_13ebc58[];
 #include "SP/cSpatialObject.h"
 #include <stdlib.h>
 #include "EA/DateTime/DateTime.h"
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  *GameInputManager();                                   // 0x00b3d250
@@ -275,43 +281,12 @@ extern int gLevelEditorActive;           // 0x0169dca4
 void* operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line); // 0x00f473a0
 #define VS1(n) virtual void n();
 #define VS4(n) VS1(n##0) VS1(n##1) VS1(n##2) VS1(n##3)
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-};
-struct Quaternion {
-    float x, y, z, w;
-};
 class IObject {
 public:
     virtual int AddRef();               // +0x00
     virtual int Release();              // +0x04
     virtual void v08();
     virtual void* Cast(uint32_t typeID); // +0x0c
-};
-class IWindow {
-public:
-    VS4(a)
-    VS4(b)
-    VS1(c0)
-    virtual void SetValue(int value, bool b); // +0x24
-    virtual uint32_t GetFlags();               // +0x28
-    VS1(c3)
-    VS1(d0)
-    virtual uint32_t GetText(int index);       // +0x34
-    VS1(d2)
-    VS1(d3)
-    virtual int GetSelection();                // +0x40
-    VS4(e)
-    VS4(f)
-    virtual void SetArea(float x, float y);    // +0x64
-    VS1(g2)
-    VS1(g3)
-    VS1(h0)
-    VS1(h1)
-    VS1(h2)
-    virtual void SetFlag(int flag, int value); // +0x7c
 };
 class cSPUILayout_s00d1_afe0 {
 public:

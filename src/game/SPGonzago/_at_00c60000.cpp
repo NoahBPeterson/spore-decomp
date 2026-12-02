@@ -53,6 +53,10 @@ extern "C" char g_1578618[];
 #include "SP/cCityData.h"
 #include "SP/cCivData.h"
 #include <string.h>
+using SP::cPropertyList;
+#include "rw/math/vpu/Vector4.h"
+using rw::math::vpu::Vector4;
+using SP::cGameData;
 
 // ---- items of slice s00c602b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -88,10 +92,6 @@ struct cProperty {
     uint16_t pad00[9];              // +0x00
     uint16_t mwType;                // +0x12 (property type tag; 9 == int)
     int* GetInt();                  // 0x0041e990
-};
-struct cPropertyList {
-    PV8 PV
-    virtual bool Find(uint32_t id, cProperty** ppOut);     // +0x24
 };
 struct cMissionVtbl {
     PV32 PV8 PV                                             // +0x000 .. +0x0a0
@@ -1004,11 +1004,6 @@ struct Ctrl {
     void FlushOrientation();        // 0x00c66c10
     void Approach();                // 0x00c66e60
 };
-struct Vector4 {
-    float x, y, z, w;
-    Vector4() {}
-    Vector4(const Vector4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
-};
 struct Vector4Array {
     Vector4* mpBegin;
     Vector4* mpEnd;
@@ -1277,13 +1272,6 @@ struct cGameData_s00c6_8280 {
     char  pad08[0x34 - 0x08];
     cGameData_s00c6_8280();                                  // 0x00b18660
     ~cGameData_s00c6_8280();                                 // 0x00b184c0
-};
-struct cGameData {
-    void* mVt0;                                   // +0x00
-    void* mVt4;                                   // +0x04
-    char  pad08[0x34 - 0x08];
-    cGameData();                                  // 0x00b18660
-    ~cGameData();                                 // 0x00b184c0
 };
 struct cCombatant {
     void* mVt;

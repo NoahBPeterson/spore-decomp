@@ -40,6 +40,11 @@ extern "C" char g_149c230[];      // CmdObj vtable
 #include "SP/cSPSpaceToolData.h"
 #include "SP/cStar.h"
 #include "SP/cStarManager.h"
+using SP::cGameNounManager;
+#include "EA/UTFWinControls/IWinText.h"
+using EA::UTFWinControls::IWinText;
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
 
 // ---- items of slice s00435d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Recorder {
@@ -434,7 +439,6 @@ struct Blk28 {
     Blk28& operator=(const Blk28& src);     // 0x010685a0
     Blk28* Destroy(u8 flags);               // 0x010687d0
 };
-struct cGameNounManager { void* GetPlayerCivilization(); };
 struct cGameData {
     float FUN_00fe67b0();
     void* FUN_00fe42a0();
@@ -2971,42 +2975,6 @@ virtual void _vec();
 }
 }
 using EA::UTFWin::IWindow_s0106_91e0;
-class IWinText {
-public:
-    virtual int AddRef();                                            // +0x0
-    virtual int Release();                                           // +0x4
-virtual void _v08();
-virtual void _v0c();
-virtual void _v10();
-virtual void _v14();
-virtual void _v18();
-virtual void _v1c();
-virtual void _v20();
-virtual void _v24();
-virtual void _v28();
-virtual void _v2c();
-virtual void _v30();
-virtual void _v34();
-virtual void _v38();
-virtual void _v3c();
-virtual void _v40();
-virtual void _v44();
-virtual void _v48();
-virtual void _v4c();
-virtual void _v50();
-virtual void _v54();
-virtual void _v58();
-virtual void _v5c();
-virtual void _v60();
-virtual void _v64();
-virtual void _v68();
-virtual void _v6c();
-virtual void _v70();
-virtual void _v74();
-    virtual void _v78();
-    virtual void SetFlag(int flag, bool value);                      // +0x7c
-    virtual void SetCaption(const wchar_t* caption);                 // +0x80
-};
 class IWindowManager {
 public:
 virtual void _v00();
@@ -5684,7 +5652,6 @@ template <class T> struct AutoRef_s0107_8120 {
         return *this;
     }
 };
-struct IWinProc { virtual int AddRef(); virtual int Release(); };
 struct IWindow_s0107_8120 {
     virtual int AddRef();                                            // +0x00
     virtual int Release();                                           // +0x04

@@ -32,6 +32,15 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 #include <new>
+#include "SP/cMWModel.h"
+using SP::cMWModel;
+#include "SP/cIModelWorld.h"
+using SP::cIModelWorld;
+using SP::cPropertyList;
+#include "SP/cSPEditorHandle.h"
+using SP::cSPEditorHandle;
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
 
 // ---- items of slice s0040ccb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class Property {
@@ -171,101 +180,8 @@ class hkRigidBody_s0044_8fa0 { public: void setPosition(const hkVector4_s0044_8f
 struct XformRec {
     uint16_t flags; uint16_t version; Vector3 pos;
 };
-struct cMWModel {
-    char pad0[8];
-    XformRec mXform;
-};
-struct cIModelWorld {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-virtual void v39();
-virtual void v40();
-virtual void v41();
-virtual void v42();
-virtual void v43();
-virtual void v44();
-virtual void v45();
-virtual void v46();
-virtual void v47();
-virtual void v48();
-virtual void v49();
-virtual void v50();
-virtual void v51();
-virtual void v52();
-virtual void v53();
-virtual void v54();
-virtual void v55();
-virtual void v56();
-virtual void v57();
-virtual void v58();
-virtual void v59();
-virtual void v60();
-virtual void v61();
-virtual void v62();
-virtual void v63();
-virtual void v64();
-virtual void v65();
-virtual void v66();
-    virtual bool v67(cMWModel* m, void* bbox);   // +0x10c
-    virtual bool v68(cMWModel* m, void* bbox);   // +0x110
-};
-struct cPropertyList {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-    virtual bool HasProperty(uint32_t id);
-};
 struct cSPEditorModel {
     bool IsSymmetryEnabled();                                      // 0x004adc40
-};
-struct cSPEditorHandle {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-    virtual void Update();                                         // +0x14
 };
 struct cSPBoundingBox_s0044_8fa0 {  // 0x00409c00
     cSPBoundingBox_s0044_8fa0();
@@ -395,10 +311,6 @@ extern "C" unsigned int __cdecl strlen(const char* p);                          
 #pragma intrinsic(strlen)
 void* EASTL_Allocate(void* alloc, uint32_t n, uint32_t align, uint32_t flags); // @ 0x0042dee0
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-struct sp_vector_allocator {
-    uint32_t mDummy;
-    void deallocate(void* p, uint32_t) { void* q = p; EASTL_allocator_deallocate(q); }
-};
 struct Counted { void Release(); };                                  // 0x40f360
 struct AutoRefCount_s0047_2b80 {
     Counted* mpObject;

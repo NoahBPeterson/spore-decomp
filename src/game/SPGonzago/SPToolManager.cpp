@@ -32,6 +32,11 @@
 #include "SP/cCivData.h"
 #include "SP/cPropertyManager.h"
 #include <math.h>
+using SP::cSpatialObject;
+#include "SP/cInteraction.h"
+using SP::cInteraction;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 extern "C" void _ReadWriteBarrier(void);
 extern float     DAT_014853bc;               // 0x014853bc
 extern float     _HK_REAL_ONE;               // 0x01485720
@@ -497,18 +502,6 @@ public:
     virtual void SetParamBlock(void* pBlock);
     virtual void v24();
     virtual void v28();
-};
-class cSpatialObject : public IRefCounted {
-public:
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-};
-class cInteraction : public IRefCounted {
-public:
 };
 class cEffectInfo : public IRefCounted {
 public:
@@ -1060,11 +1053,6 @@ struct Vector3 {
     Vector3() {}
     Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
     bool operator!=(const Vector3& b) const { return x != b.x || y != b.y || z != b.z; }
-};
-struct Quaternion {
-    float x, y, z, w;
-    Quaternion() {}
-    Quaternion(const Quaternion& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
 struct Matrix3 { float m[9]; };
 Quaternion QuaternionFromMatrix33(const Matrix3& m, float tolerance);   // 0x00472b80

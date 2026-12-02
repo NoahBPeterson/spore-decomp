@@ -33,6 +33,9 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "SP/cTotemPole.h"
 #include "EA/Text/Font.h"
 #include "SP/cSolarSystem.h"
+#include "EA/UTFWin/Transform.h"
+using EA::UTFWin::Transform;
+using SP::cCombatant;
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Ser {
@@ -450,13 +453,6 @@ struct cSPVector3_s00c8_8e30 {
 struct Quat { float x, y, z, w; };
 struct BBox { Vec3 mn; Vec3 mx; };
 struct Matrix3 { float m[9]; };
-struct Transform {
-    uint16_t flags;
-    uint16_t version;
-    Vec3     pos;
-    float    scale;
-    Matrix3  rot;
-};
 extern cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern cSPVector3_s00c8_8e30 g_vec16952a0;   // 0x016952a0
 void*         FUN_0059aed0(void* out, void* key, void* owner);  // 0x0059aed0
@@ -620,9 +616,6 @@ struct RandomLCG {
   u32    NextUint32(u32 range);                  // 0x00a68fb0
 };
 extern RandomLCG gMathRandom;                    // 0x01601760
-struct cCombatant {
-  u32 GetDamageState();          // 0x008e7f80
-};
 struct cMember {
   void**      mpVtbl_00;         // 0x00
   u8          mPad_04[0x11c];

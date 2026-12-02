@@ -36,6 +36,8 @@ extern "C" char g_15b4148[];
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
+using SP::cPropertyList;
+using EA::ResourceMan::Key;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // unnamed retail callees and globals (address in the comment)
@@ -706,11 +708,6 @@ public:
 class cController {
 public:
     void AwardAchievement(uint32_t nAchievement);
-};
-class cPropertyList {
-public:
-    virtual void v00();
-    virtual void Release();
 };
 class cInventory {
 public:
@@ -3133,12 +3130,6 @@ enum eRecordType {
     kTypeCreature = 0x66787bc,  // creature/species record
     kTypePlanetA  = 0x7ce1750,  // planet record
     kTypePlanetB  = 0x7ce3cb0,  // planet record (alternate class)
-};
-struct Key {
-    uint32_t mTypeID;           // +0x00
-    uint32_t mGroupID;          // +0x04
-    uint32_t mInstanceID;       // +0x08
-    Key() : mTypeID(0), mGroupID(0), mInstanceID(0) {}
 };
 struct ISubsystem;                                   // cAppModeSpace +4 (cGonzagoSubsystem)
 struct IMessageServer_s00fe_2ab0 {

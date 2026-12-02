@@ -28,6 +28,8 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "SP/cGameNounManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cCivilization.h"
+using SP::cSPTimer;
+using SP::cCombatant;
 
 // ---- items of slice s00e86d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;
@@ -260,10 +262,6 @@ struct cCityFeedbackView {
 };
 #define VC4(R, o, off, T1, a1, T2, a2, T3, a3, T4, a4) \
     ((R (__thiscall*)(void*, T1, T2, T3, T4))VS(o, off))((void*)(o), (a1), (a2), (a3), (a4))
-struct cSPTimer {                        // 0x00bc3130 Restart
-    u32 mData[8];                        // +0x00..+0x1f
-    void Restart();                      // 0x00bc3130
-};
 struct cBuildingSub {                    // embedded sub-object at cBuildingData +0x34
     virtual void s00();
 };
@@ -276,9 +274,6 @@ struct cXform {                          // object returned by cBuildingView vta
     float mField4c;                      // +0x4c
     float mField50;                      // +0x50
     float mField54;                      // +0x54
-};
-struct cCombatant {                      // 0x008e7f80 GetDamageState
-    int GetDamageState();                // 0x008e7f80
 };
 struct PropRef {                         // 0x0041ea70 GetFloat
     u8    mPad_12[0x12];
