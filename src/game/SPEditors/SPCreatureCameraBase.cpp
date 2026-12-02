@@ -32,6 +32,7 @@
 #include "SP/cTexturePreload.h"
 #include <float.h>
 #include <intrin.h>
+typedef SP::cCreatureCameraBase::tCameraData tCameraData;
 
 // ---- items of slice s00623f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 { float x, y, z; Vector3() {} Vector3(float a, float b, float c) : x(a), y(b), z(c) {} };
@@ -320,31 +321,6 @@ struct cTransform {
   void RotateY(float a);        // 0x4099b0
   void PreRotateX(float a);     // 0x5a2d90
   cTransform& operator=(const cTransform& x);  // 0x537dc0
-};
-struct tCameraData {
-  float dt;                          // +0x00
-  cVec3 platformPosition;            // +0x04
-  cVec3 platformVelocity;            // +0x10
-  cQuat platformOrientation;         // +0x1c
-  cVec3 avatarPosition;              // +0x2c
-  float currentPlayerTheta;          // +0x38
-  float currentPlayerPitch;          // +0x3c
-  float currentPlayerDistance;       // +0x40
-  cVec3 desiredPosition;             // +0x44
-  cVec3 desiredLookAt;               // +0x50
-  float mDesiredLookAtXOffset;       // +0x5c
-  float mDesiredLookAtYOffset;       // +0x60
-  cVec3 newPlatformPosition;         // +0x64
-  cVec3 newPlatformVelocity;         // +0x70
-  cQuat newPlatformOrientation;      // +0x7c
-  float desiredPlayerTheta;          // +0x8c
-  float desiredPlayerPitch;          // +0x90
-  float desiredPlayerDistance;       // +0x94
-  float nonPenetratingPhi;           // +0x98
-  bool  bPenetrating;                // +0x9c
-  cVec3 currentPreTranslate;         // +0xa0
-  cVec3 desiredPreTranslate;         // +0xac
-  bool  bTransitioning;              // +0xb8
 };
 class cICameraController { public: virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); };
 class IRef2_s0062_5e70 {

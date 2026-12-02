@@ -11,6 +11,7 @@
 #include "SP/cSPPlayModeAnimLoadInfo.h"
 #include "SP/cSPPlayModeAnimPanelInfo.h"
 #include "SP/cSPPlayModeBGMgr.h"
+using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
 extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
@@ -19,14 +20,6 @@ extern const float gTooltipX;              // 0x1486110
 extern const float gTooltipY;              // 0x13f6ad8
 
 // ---- items of slice s0062da00_ui begin (TODO(rewrite): local stubs, replace by canonical classes)
-class cString {
- public:
-  uint32_t mData[5];
-  cString();
-  ~cString();
-  void Load(uint32_t table, uint32_t group, const wchar_t* def);
-  const wchar_t* c_str();
-};
 struct AnimLoadInfo {
   uint32_t pad[2];
   uint32_t mAnimID;        // +0x08

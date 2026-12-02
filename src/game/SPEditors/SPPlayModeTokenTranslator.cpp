@@ -15,6 +15,7 @@
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
+using SP::cStringTokenTranslator;
 
 // ---- items of slice s00634490 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memmove(void*, const void*, size_t);
@@ -24,11 +25,6 @@ struct wstring16 {
     wchar_t* mpCapacity;
     uint32_t mAlloc;
     wstring16& operator=(const wchar_t* p);   // 0x005c3d90
-};
-struct cStringTokenTranslator {
-    virtual void v0();
-    uint32_t pad;
-    cStringTokenTranslator();     // 0x006b5870
 };
 struct cPlayModeTokenTranslator : cStringTokenTranslator {
     uint32_t pageCurrent;         // +0x08

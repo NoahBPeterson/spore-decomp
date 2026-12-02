@@ -29,6 +29,8 @@ extern char gEmptyString[];  // 0x01667bac
 #include "SP/cJobResultMessage.h"
 #include "SP/cPollinator.h"
 #include "SP/cPollinatorCheat.h"
+#include "eastl/list.h"
+using eastl::ListNodeBase;
 
 // ---- items of slice s0060b730 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -119,10 +121,6 @@ struct AtomicInt_s0060_b730 {
 };
 }
 }
-struct ListNodeBase {
-  ListNodeBase* mpNext;
-  ListNodeBase* mpPrev;
-};
 namespace EA {
 namespace IO {
 class IStream_s0060_b730 {

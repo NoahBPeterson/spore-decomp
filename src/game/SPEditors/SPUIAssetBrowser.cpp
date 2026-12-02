@@ -32,6 +32,8 @@ extern "C" char g_13ff800[];
 #include "SP/cSPUIFeedList.h"
 #include "SP/cSPUISporeGuidePage.h"
 #include "SP/cSPUIAssetBrowserLaunch.h"
+#include "EA/UTFWin/IModalWindowCallback.h"
+using EA::UTFWin::IModalWindowCallback;
 
 // ---- items of slice s00644b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* EASTL_allocator_allocate(size_t, const char*, int, int, const char*, int); // 0x00f473a0
@@ -1817,7 +1819,6 @@ struct EventMessage {                // id 0x54495773
     uint8_t mBrowserIndex;           // +0x33
 };
 struct IHandlerBase { virtual void h0(); };
-struct IModalWindowCallback { virtual void m0(); };
 class cSPUIAssetBrowser_s0064_c8e0 : public IHandlerBase, public IModalWindowCallback {
 public:
     uint32_t pad08[5];

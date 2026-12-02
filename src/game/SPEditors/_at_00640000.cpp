@@ -8,6 +8,8 @@
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cSPUIAssetVerbs.h"
 #include <intrin.h>
+using SP::cSPUIAssetGrid;
+using SP::cSPUIAssetVerbs;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void FUN_0093a560();        // EA::Stopwatch::Stopwatch(this, units, running)  @ 0x93a560
@@ -21,10 +23,6 @@ extern "C" void FUN_0093a560();        // EA::Stopwatch::Stopwatch(this, units, 
 extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
 extern uint32_t g_140042c;             // 0x0140042c: value word written into a fresh FlagKey
 extern void* gEmptyBucketArray;                                                  // 0x154df28 (empty hashtable sentinel)
-struct cSPUIAssetGrid {
-    void Dtor();       // @ 0x00647f40
-    void* Ctor();      // @ 0x00648730
-};
 // ---- items of slice s00647f40 end
 
 // ---- items of slice s0064bc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -123,10 +121,6 @@ struct SpVector {
     AssetKey* mpCap;      // +0x08
     void DoInsertKey(AssetKey* pos, const AssetKey* value);  // 0x004e3e10
     AssetKey* Erase(AssetKey* first, AssetKey* last);        // 0x0050f740
-};
-struct cSPUIAssetVerbs {
-    bool IsVerb(int verb);                     // 0x00656740
-    void SetSelection(int a, int b, int c);    // 0x006571e0
 };
 void  __fastcall FUN_00801360(void* self);                        // 0x00801360
 void* __cdecl App();                                              // 0x0067dd10

@@ -18,6 +18,7 @@
 #include "SP/cSPPalettePageUI.h"
 #include "SP/cPropertyList.h"
 #include "EA/AutoRefCount.h"
+using SP::cSPPalettePage;
 
 // ---- items of slice s005c7500 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pEditor;  // 0x015fd918
@@ -253,12 +254,6 @@ struct SwatchInfo {
 // ---- items of slice s005c7500 end
 
 // ---- items of slice s005c85d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class cSPPalettePage {
- public:
-  bool CommonInit(int a, int b);
-  bool Init(int a, int b, int c, int d, float e);
-  void ProcessPagePart(int a, void* b, int c);
-};
 // ---- items of slice s005c85d0 end
 
 // 0x005c7f50: not byte-exact; the byte-exact version is the lifted one in match/slices/s005c7f50/s005c7f50.cpp

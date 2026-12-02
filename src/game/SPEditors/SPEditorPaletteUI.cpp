@@ -22,6 +22,8 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
+using SP::cString;
+using SP::cSPPaletteCategory;
 
 // ---- items of slice s005ca070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n); // 0x011e0744
@@ -252,20 +254,6 @@ class sp_vec {  // vector<T, sp_vector_allocator>: begin/end/capacity + 2-word a
   }
 };  // namespace eastl
 }
-class cString {
- public:
-  const wchar_t* GetText();  // 0x006b55c0
-};
-class cSPPaletteCategory {  // retail layout (RefCountVTemplate + IUnknown32 bases)
- public:
-  char pad0[0x34];
-  eastl::sp_vec<cSPPaletteCategory*> mSubCategories;  // +0x34 (really AutoRefCount elements)
-  char pad48[0x5c - 0x48];
-  cString mCategoryName;                              // +0x5c
-  char pad6c[0x7c - 0x5c - 0x14];
-  Key_s005c_a070 mButtonImageKey;                                // +0x7c
-  cSPPaletteCategory* GetSubCategory(int index);      // 0x005cae30
-};
     void* operator new(unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
 // ---- items of slice s005ca070 end
 

@@ -24,6 +24,8 @@
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "cSPUILayout.h"
+using SP::cStringTokenTranslator;
+using SP::cSPPlayMode;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -36,11 +38,6 @@ struct wstring16 {
     wchar_t* mpCapacity;
     uint32_t mAlloc;
     wstring16& operator=(const wchar_t* p);   // 0x005c3d90
-};
-struct cStringTokenTranslator {
-    virtual void v0();
-    uint32_t pad;
-    cStringTokenTranslator();     // 0x006b5870
 };
 struct cPlayModeTokenTranslator : cStringTokenTranslator {
     uint32_t pageCurrent;         // +0x08
@@ -96,15 +93,6 @@ virtual char* GetSaveInfo();
     void OnLayout(int a, int b);                                        // 0x00B267F0
 };
 class cPlayModeUI2 { public: void SetEnabled(uint32_t id, bool b); };   // 0x00634EF0
-class cSPPlayMode {
-public:
-    void WakeupCreature();                                              // 0x0062A760
-    void FUN_00628810();                                                // 0x00628810
-    void SetAllBabySitUp();                                             // 0x00629220
-    char pad0[0xc]; cPlayModeUI2* mpUI;                                 // +0xc
-    char pad1[0x1d - 0x10]; uint8_t mB1d, mB1e;                         // +0x1d, +0x1e
-    char pad2[0x28 - 0x1f]; float mF28, mF2c, mF30;                     // +0x28..
-};
 class cSPPlayModeAnimation2 {
 public:
 virtual void v0();

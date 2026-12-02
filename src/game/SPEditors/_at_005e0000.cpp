@@ -44,6 +44,8 @@
 #include "SP/cSPEditorVerbIcon.h"
 #include "cSPVerbIconRollover.h"
 #include <xmmintrin.h>
+using SP::cPropertyList;
+using SP::cString;
 
 // ---- items of slice s005dfbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -284,19 +286,6 @@ struct Property {
     uint16_t mnType;  // +0x12
 };  // namespace App
 }
-class cPropertyList {
- public:
-    virtual int AddRef();
-    virtual int Release();
-virtual void q08();
-virtual void q0c();
-virtual void q10();
-virtual void q14();
-virtual void q18();
-    virtual bool HasProperty(uint32_t id);                                 // +0x1c
-    virtual void q20();
-    virtual bool GetProperty(uint32_t id, App::Property*& result);          // +0x24
-};
 class IPropertyManager {
  public:
 virtual void m00();
@@ -315,13 +304,6 @@ virtual void m24();
 IPropertyManager* PropertyManager();                                       // 0x0067de30
 bool GetPropertyAsKeyInstance(cPropertyList* list, uint32_t id, uint32_t* value);  // 0x006a12a0
 bool GetPropertyArrayKey(cPropertyList* list, uint32_t id, int* count, void** keys);  // 0x006a0ae0
-class cString {
- public:
-    cString();                        // 0x006b5060
-    ~cString();                       // 0x006b5240
-    const wchar_t* c_str() const;     // 0x006b55c0
-    uint32_t mData[5];
-};
 bool GetPropertyAsText(cPropertyList* list, uint32_t id, cString& out);   // 0x006a1360
 class IEditorWidget {
  public:

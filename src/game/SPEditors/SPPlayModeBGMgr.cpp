@@ -24,16 +24,14 @@
 #include "SP/cTribePlanner.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cVisiblePlanet.h"
+using SP::cString;
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+using SP::cSPPlayModeBGInfo;
+using SP::cIGonzagoSubsystem;
+using SP::cGonzagoSubsystem;
 
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class cString {
- public:
-  uint32_t mData[5];
-  cString();
-  ~cString();
-  void Load(uint32_t table, uint32_t group, const wchar_t* def);
-  const wchar_t* c_str();
-};
 struct IWindow {
 virtual void v0();
 virtual void v1();
@@ -144,10 +142,6 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
 void* operator new(size_t, const char*, int, int, int, int);
 inline void* operator new(size_t, void* p) { return p; }
-struct IRefCount {
-    virtual int AddRef();
-    virtual int Release();
-};
 template <class T> struct AutoRef {
     T* mpObject;
     AutoRef() : mpObject(0) {}
@@ -181,13 +175,6 @@ struct RefCountVBase {
     virtual int Release();
     int mRefCount;
     RefCountVBase() : mRefCount(0) {}
-};
-struct cSPPlayModeBGInfo : RefCountVBase {
-    uint32_t mEntryEffectID;
-    uint32_t mThumbNailID;
-    uint32_t mOrderNumber;
-    uint32_t mLightingID;
-    cSPPlayModeBGInfo() {}
 };
 struct UIWindow {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
@@ -418,24 +405,9 @@ public:
     TransitionWindow() {}
     WindowFace* Face() { return static_cast<WindowFace*>(this); }
 };
-struct cIGonzagoSubsystem {
-virtual void g0();
-virtual void g1();
-virtual void g2();
-virtual void g3();
-virtual void g4();
-virtual void g5();
-};
 struct RefCountSub {
     virtual int  AddRef();
     virtual void Release();
-};
-class cGonzagoSubsystem : public cIGonzagoSubsystem, public RefCountSub {
-public:
-    cGonzagoSubsystem();      // 0x00b5b960
-    ~cGonzagoSubsystem();     // 0x00b5b9a0
-private:
-    char pad00[0x14];         // 0x08..0x1b
 };
 class PaintHandler {
 public:

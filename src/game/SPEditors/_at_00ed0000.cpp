@@ -10,6 +10,7 @@
 #include "cSPUIAnimator.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
+using SP::cString;
 
 // ---- items of slice s00ed1880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void* (__thiscall* FV_v)(void*);
@@ -1070,7 +1071,6 @@ extern "C" char g_13ec458[];
 extern "C" char g_148a478[];   // cScenarioEditModeScriptActsBarUI vftable
 extern "C" char g_148a470[];   // cScenarioEditModeScriptActsBarUI IHandler vftable
 #pragma intrinsic(_ReadWriteBarrier)
-struct cString { char x[0x20]; };
 typedef void* (__thiscall *FnPII)(void*, int, int);
 extern void* operator_new(uint32_t size, const char* name, int, int, const char*, int); // 0x00f473a0
 struct cSPEditorNamingBase {

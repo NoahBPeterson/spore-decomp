@@ -6,6 +6,9 @@
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cSPAssetData.h"
+#include "SP/Pollen/cAssetMetadata.h"
+using SP::Pollen::cAssetMetadata;
+using SP::cSPAssetData;
 
 // ---- items of slice s006414e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ResourceKey {
@@ -14,25 +17,6 @@ struct ResourceKey {
     ResourceKey(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
 };
 struct IRefCounted { virtual int AddRef(); virtual int Release(); };
-struct cAssetMetadata : IRefCounted {
-    uint64_t* FUN_005507a0();     // 0x005507A0
-    uint64_t* FUN_00550840();     // 0x00550840
-    uint64_t* FUN_00550860();     // 0x00550860
-    uint64_t  FUN_005508a0();     // 0x005508A0
-    bool      FUN_00550970();     // 0x00550970
-};
-struct cSPAssetData {
-virtual int v00();
-virtual int v01();
-virtual int v02();
-virtual int v03();
-virtual int v04();
-virtual int v05();
-virtual int v06();
-virtual int v07();
-virtual int v08();
-    virtual uint32_t GetAssetType();   // +0x24
-};
 struct cSPAssetDataOTDB : cSPAssetData {
     uint32_t mKeyInstance;       // +4
     uint32_t mTypeID;            // +8

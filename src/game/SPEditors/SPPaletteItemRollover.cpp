@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "cSPUILayout.h"
 
 // Declaration-only base view. No object or vtable is emitted here.
 class cSPUIPropertyLayout {
@@ -16,10 +17,6 @@ class cSPUIPropertyLayout {
 };
 
 // Embedded layout object at +0x0c (vtable at +0).
-class cSPUILayout {
- public:
-  void* FindWindowByID(int id, int flag);  // 0x008105b0
-};
 
 // Read a virtual-method pointer out of an object's vtable at byte offset n.
 template <typename Fn>

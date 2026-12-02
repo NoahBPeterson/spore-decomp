@@ -32,6 +32,12 @@
 #include "SP/cString.h"
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cSPPlayMode_Creature.h"
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
+using SP::cSPPlayModeUI;
+using SP::cString;
+using SP::cSPPlayModeAnimPanelInfo;
+using SP::cSPPlayModeAnimLoadInfo;
 
 // ---- items of slice s00627d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -503,29 +509,6 @@ struct PanelVector {
   uint32_t mAllocator;
   uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
-struct IWindow {
-  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-  virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-  virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-  virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-  virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
-  virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
-  virtual void v30();
-  virtual void SetFlag(int flag, bool value);          // +0x7c
-  virtual void SetCaption(const wchar_t* text);        // +0x80
-  virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
-  virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42();
-  virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
-  virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52();
-  virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57();
-  virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62();
-  virtual void v63(); virtual void v64();
-  virtual void SetWinProc(void* proc);                 // +0x104
-};
-struct cSPPlayModeUI {
-  IWindow* FindPlayModeUIWindow(uint32_t id);
-  void SetUIGroupVisible(uint32_t group, bool visible);
-};
 struct UITooltip {
   virtual void AddRef();
   virtual void Release();
@@ -592,14 +575,6 @@ class cSPPlayModeAnimation_s0062_da00__ui {
 
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ResourceKey;
-class cString {
- public:
-  uint32_t mData[5];
-  cString();
-  ~cString();
-  void Load(uint32_t table, uint32_t group, const wchar_t* def);
-  const wchar_t* c_str();
-};
 struct RefCountVTemplate {
   int mRefCount;
   RefCountVTemplate() : mRefCount(0) {}
@@ -638,15 +613,6 @@ struct LoadInfoVector_s0062_e7e0 {
   ~LoadInfoVector_s0062_e7e0();     // out of line (0x005c7f10)
   void DoInsertValue(cSPPlayModeAnimLoadInfo** pos, cSPPlayModeAnimLoadInfo* const& v);   // 0x005c8480
 };
-class cSPPlayModeAnimPanelInfo : public RefCountVTemplate {
- public:
-  uint32_t mOrder;                  // +0x08
-  uint32_t mIconID;                 // +0x0c
-  uint32_t mIconShadowID;           // +0x10
-  LoadInfoVector_s0062_e7e0 mAnimLoadInfo;     // +0x14
-  uint32_t mPad24;                  // +0x24
-  virtual ~cSPPlayModeAnimPanelInfo();
-};
 struct PanelVector_s0062_e7e0 {
   cSPPlayModeAnimPanelInfo** mpBegin;
   cSPPlayModeAnimPanelInfo** mpEnd;
@@ -679,19 +645,6 @@ class cSPPlayModeAnimation_s0062_e7e0 {
   void Init(void* editorBase, cSPPlayModeUI_s0062_e7e0* ui);  // 0x0062f2a0 (cSPPlayModeAnimation::Init)
 };
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
-class cSPPlayModeAnimLoadInfo : public RefCountVTemplate {
- public:
-  uint32_t mAnimID;           // +0x08
-  uint32_t mAnimBabyID;       // +0x0c
-  float mAnimBabySpeed;       // +0x10
-  float mAnimBabyDelay;       // +0x14
-  uint32_t mImage[4];         // +0x18
-  uint32_t mIconID;           // +0x28
-  uint32_t mProp[4];          // +0x2c (loaded from 0x703212d, 0x70338db, 0x70338e4, 0x70338e9)
-  cString mName;              // +0x3c
-  virtual ~cSPPlayModeAnimLoadInfo();
-  cSPPlayModeAnimLoadInfo() {}
-};
 // cSPPlayModeBGMgr (retail layout: mUI moved to +0x34)
 struct BGInfoVector { void** mpBegin; void** mpEnd; void** mpCapacity; uint32_t mAllocator; };
 struct BGInfo { uint32_t pad[2]; uint32_t mEffectID; uint32_t pad2; uint32_t mType; uint32_t mLightID; };   // +8, +0x10, +0x14

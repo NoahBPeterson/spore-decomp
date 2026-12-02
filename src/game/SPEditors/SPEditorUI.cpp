@@ -28,6 +28,12 @@
 #include "EA/Audio/IPrimitive.h"
 #include "SP/cSPPaletteItemUIOneClickPaint.h"
 #include "SP/cStarManager.h"
+#include "eastl/allocator.h"
+using eastl::allocator;
+using SP::cSPUIAssetBrowserCallback;
+using EA::UTFWin::IWinProc;
+#include "EA/Messaging/IHandlerRC.h"
+using EA::Messaging::IHandlerRC;
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t g_15d86fc;
@@ -1337,7 +1343,6 @@ struct HandlerSub {
 extern bool gbSkipSave;                                                  // 0x016a0f28
 typedef wchar_t char16;
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
-struct allocator { allocator() {} };
 struct string16 {
     char16* mpBegin;
     char16* mpEnd;
@@ -1461,12 +1466,6 @@ struct cMessage;
 struct cMessageSet { cInsertResult insert(cMessage* const& value); };        // 0x00a18440
 struct cSubPanel { void HandleMessage(void* pMessage); };                // 0x00de6e80
 struct cMessage { uint32_t pad[2]; int mValue; };                        // +08
-class cSPUIAssetBrowserCallback { public: virtual void _cb0(); };
-class IWinProc { public: virtual void _wp0(); };
-class IHandlerRC {
-public:
-    virtual bool DoMessage(uint32_t messageID, void* pMessage) = 0;
-};
 class cSPEditorUI : public cSPUIAssetBrowserCallback, public IWinProc, public IHandlerRC {
 public:
     uint32_t pad0C[(0x38 - 0xc) / 4];

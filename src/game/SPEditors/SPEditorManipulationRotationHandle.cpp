@@ -16,6 +16,8 @@
 #include <stddef.h>
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 #ifndef SP_EDITOR_MANIP_SCAFFOLD_H
 #endif  // SP_EDITOR_MANIP_SCAFFOLD_H
 
@@ -580,7 +582,6 @@ struct Vector3_s005a_8d20 {
     Vector3_s005a_8d20 operator-(const Vector3_s005a_8d20& b) const { return Vector3_s005a_8d20(x - b.x, y - b.y, z - b.z); }
     float Dot(const Vector3_s005a_8d20& b) const { return x * b.x + y * b.y + z * b.z; }
 };
-struct Quaternion { float x, y, z, w; };
 struct Matrix3_s005a_8d20 {
     float m[9];
     Matrix3_s005a_8d20& SetRotation(const Quaternion& q);   // 0x0041CB40
