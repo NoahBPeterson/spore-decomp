@@ -142,72 +142,16 @@ struct ComponentRecVectorOps : public eastl::vector<cVisualEffect::cComponentRec
     void DestroyRange(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last); // 0x00a70980
 };
 
-// Retail EA::Swarm::cVisualEffect omits dev-only mName (+0x14, 0x10B), shifting later members by -0x10 (sizeof 0x188).
-#pragma pack(push, 8)
-class cRetailVisualEffect : public cIVisualEffect, public cComponentBase {
- public:
-    virtual int AddRef();                                                       // slot 0, 0x00923490
-    virtual int Release();                                                      // slot 1, 0x00a81d80
-    virtual void Start(cIVisualEffect::tTransitionType);                        // slot 2, 0x00a82700
-    virtual void Stop(cIVisualEffect::tTransitionType);                         // slot 3, 0x00a82050
-    virtual bool IsRunning() const;                                             // slot 4, 0x00a83ee0
 
-    cRetailVisualEffect* Ctor();                                                // 0x00a83c00
-    bool CheckIfStopped();                                                      // 0x00a82430
-    void SetDescription(const cVisualEffectDescription* desc);                  // 0x00a82370
-    void UpdateDescription(const cVisualEffectDescription* desc);               // 0x00a823e0
-    void ApplyParams();                                                         // 0x00a828a0
-
- public:
-    int mRefCount;                                                              // +0x10
-    float mSimTime;                                                             // +0x14
-    union {
-        struct { int mEffectIDLo; int mEffectIDHi; };
-        unsigned __int64 mEffectID;                                             // +0x18
-    };
-    union {
-        int mDescID;                                                            // +0x20
-        struct { char mDescIDBytes[3]; signed char mDescPage; };                // +0x23
-    };
-    cIVisualEffect::tTransitionType mStartTransition;                           // +0x24
-    cVisualEffectDescription* mDesc;                                            // +0x28
-    unsigned int mFlags;                                                        // +0x2c
-    Vector3Template<float, 0> mWorldPosition;                                   // +0x30
-    Vector3Template<float, 0> mWorldUp;                                         // +0x3c
-    int mCurrentLOD;                                                            // +0x48
-    float mCurrentLODLerp;                                                      // +0x4c
-    Vector2Template<float, 0> mCurrentRange;                                    // +0x50
-    float mLODDistanceScale;                                                    // +0x58
-    unsigned int mNotifyMessageID;                                              // +0x5c
-    unsigned int mNotifyMessageUserData;                                        // +0x60
-    cTransform mRigidTransform;                                                 // +0x64
-    cTransform mSourceTransform;                                                // +0x9c
-    cTransform mCmptRigidTransform;                                             // +0xd4
-    cTransform mCmptSourceTransform;                                            // +0x10c
-    ComponentRecVectorOps mComponentRecs;                                       // +0x144
-    EA::AutoRefCount<cIBone> mRigidBone;                                        // +0x158
-    unsigned int mRigidBoneModCount;                                            // +0x15c
-    EA::AutoRefCount<cIBone> mSourceBone;                                       // +0x160
-    unsigned int mSourceBoneModCount;                                           // +0x164
-    Vector2Template<float, 0> mLODSizeScale;                                    // +0x168
-    float mSizeScaleLOD;                                                        // +0x170
-    cIEffectsWorld* mWorld;                                                     // +0x174
-    cGlobalParams* mGlobalParams;                                               // +0x178
-    cEffectParams* mParams;                                                     // +0x17c
-    unsigned int mSeed;                                                         // +0x180
-};
-#pragma pack(pop)
-typedef char cRetailVisualEffect_size_check[(sizeof(cRetailVisualEffect) == 0x188) ? 1 : -1];
-
-struct VEVec : public eastl::VectorBase<cRetailVisualEffect*, eastl::sp_vector_allocator> {
-    void DoInsertValue(cRetailVisualEffect** pos, cRetailVisualEffect* const& v); // 0xa0a360
+struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocator> {
+    void DoInsertValue(cVisualEffect** pos, cVisualEffect* const& v); // 0xa0a360
     void Dtor();                                                                // 0xae6970
-    void erase(cRetailVisualEffect** first, cRetailVisualEffect** last);        // 0xe25bd0
+    void erase(cVisualEffect** first, cVisualEffect** last);        // 0xe25bd0
     void clear() { erase(mpBegin, mpEnd); }
-    void Add(cRetailVisualEffect* const& v)
+    void Add(cVisualEffect* const& v)
     {
         if (mpEnd < mpCapacity) {
-            cRetailVisualEffect** e = mpEnd;
+            cVisualEffect** e = mpEnd;
             mpEnd = e + 1;
             if (e) *e = v;
         } else {
@@ -311,26 +255,26 @@ struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
     eastl::string8 mDebugName;                                                  // +0x94
 
     void StopStopped();                                                         // 0x00a70330
-    void ForEachActive(void (*fn)(cRetailVisualEffect*, void*), void* user, int mode); // 0x00a70370
+    void ForEachActive(void (*fn)(cVisualEffect*, void*), void* user, int mode); // 0x00a70370
     static void __stdcall UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
     cEffectsWorld(unsigned flags, const void* params);                          // 0x00a70780
     ~cEffectsWorld();                                                           // 0x00a70870
     bool Teardown();                                                            // 0x00a709e0
     void DeactivateUnusedVisualEffects();                                       // 0x00a70a40
     void DeactivateAll();                                                       // 0x00a70af0
-    cRetailVisualEffect* NewVisualEffect();                                     // 0x00a70bb0
+    cVisualEffect* NewVisualEffect();                                     // 0x00a70bb0
     void SetRenderer(GmeRefCount* renderer);                                    // 0x00a70da0
     void* CreateInternalEffect(unsigned a, unsigned b, const void* params);     // 0x00a70ec0
     void CreateComponentFromDescription(cVisualEffectDescription::cDescriptionRec* desc, cVisualEffect::cComponentRec* slot, cIComponent** out, cEffectParams* params, unsigned int name); // 0x00a70fd0
     void ActivateNewVisualEffects(int tag);                                     // 0x00a711c0
-    bool CreateEffectForDescription(int type, int name, cRetailVisualEffect** out); // 0x00a71360
-    cRetailVisualEffect* CreateInternalEffectByIndex(unsigned int name, int page, const cEffectParams* params); // 0x00a71410
+    bool CreateEffectForDescription(int type, int name, cVisualEffect** out); // 0x00a71360
+    cVisualEffect* CreateInternalEffectByIndex(unsigned int name, int page, const cEffectParams* params); // 0x00a71410
     cIComponent* ResolveEffect(int type, int name, int page, cEffectParams* params); // 0x00a714f0
     void GetActiveEffectInfo(EffectInfoVector* out, const char* filter, int level); // 0x00a71580
-    void ReleaseEffectInfo(cRetailVisualEffect* effect);                        // 0x00a71910
+    void ReleaseEffectInfo(cVisualEffect* effect);                        // 0x00a71910
     void SelectEffects(int type);                                               // 0x00a719c0
-    void UpdateVisualEffect(cRetailVisualEffect* effect, int lod, int flag);    // 0x00a71a00
-    void ResetVisualEffectDescription(cRetailVisualEffect* effect);             // 0x00a71f90
+    void UpdateVisualEffect(cVisualEffect* effect, int lod, int flag);    // 0x00a71a00
+    void ResetVisualEffectDescription(cVisualEffect* effect);             // 0x00a71f90
     void ResetVisualEffectDescriptions(int type);                               // 0x00a72010
     void RecreateActiveVisualEffects(int type);                                 // 0x00a72060
     void SetState(int state);                                                   // 0x00a720b0
@@ -458,7 +402,7 @@ void cEffectsWorld::StopStopped()
     int* it = mActive.mpBegin;
     if (it != mActive.mpEnd) {
         do {
-            cRetailVisualEffect* ve = mVE.mpBegin[*it];
+            cVisualEffect* ve = mVE.mpBegin[*it];
             if (ve->mRefCount == 1)
                 ve->Stop(cIVisualEffect::kHardTransition);
             ++it;
@@ -468,14 +412,14 @@ void cEffectsWorld::StopStopped()
 }
 
 // @ 0x00a70370
-void cEffectsWorld::ForEachActive(void (*fn)(cRetailVisualEffect*, void*), void* user, int mode)
+void cEffectsWorld::ForEachActive(void (*fn)(cVisualEffect*, void*), void* user, int mode)
 {
     int count = mActive.mpEnd - mActive.mpBegin;
     unsigned i = 0;
     if (count != 0) {
         do {
             int id = mActive.mpBegin[i];
-            cRetailVisualEffect* ve = mVE.mpBegin[id];
+            cVisualEffect* ve = mVE.mpBegin[id];
             if (!(mode < 2 && ((ve->mFlags >> 5) & 1)) &&
                 !(mode < 1 && ((ve->mFlags >> 6) & 1)) &&
                 !(mode < 2 && !((ve->mFlags >> 9) & 1))) {
@@ -698,11 +642,11 @@ bool cEffectsWorld::Teardown()
         return true;
     v0c(5);
     mInitialized = false;
-    cRetailVisualEffect** it = mVE.mpBegin;
+    cVisualEffect** it = mVE.mpBegin;
     if (it != mVE.mpEnd) {
         do {
             (*it)->Shutdown();
-            if (cRetailVisualEffect* ve = *it) {
+            if (cVisualEffect* ve = *it) {
                 *it = 0;
                 ve->Release();
             }
@@ -741,10 +685,10 @@ void cEffectsWorld::DeactivateUnusedVisualEffects()
 // @ 0x00a70af0
 void cEffectsWorld::DeactivateAll()
 {
-    for (cRetailVisualEffect** it = mVE.mpBegin; it != mVE.mpEnd; ++it) {
+    for (cVisualEffect** it = mVE.mpBegin; it != mVE.mpEnd; ++it) {
         (*it)->Stop(cIVisualEffect::kHardTransition);
         (*it)->Shutdown();
-        cRetailVisualEffect* ve = *it;
+        cVisualEffect* ve = *it;
         if (ve != 0) {
             *it = 0;
             ve->Release();
@@ -758,17 +702,17 @@ void cEffectsWorld::DeactivateAll()
 }
 
 // @ 0x00a70bb0
-cRetailVisualEffect* cEffectsWorld::NewVisualEffect()
+cVisualEffect* cEffectsWorld::NewVisualEffect()
 {
     if (mNew.mpBegin != mNew.mpEnd) {
         mPending.Add(*(mNew.mpEnd - 1));
         --mNew.mpEnd;
         return mVE.mpBegin[*(mPending.mpEnd - 1)];
     }
-    cRetailVisualEffect* ve = 0;
-    void* mem = EAAllocate(sizeof(cRetailVisualEffect), "Swarm/VisualEffect", 0, 0, 0, 0);
+    cVisualEffect* ve = 0;
+    void* mem = EAAllocate(sizeof(cVisualEffect), "Swarm/VisualEffect", 0, 0, 0, 0);
     if (mem != 0)
-        ve = static_cast<cRetailVisualEffect*>(mem)->Ctor();
+        ve = new (mem) cVisualEffect;
     mPending.Add(mVE.mpEnd - mVE.mpBegin);
     if (ve)
         ve->AddRef();
@@ -846,7 +790,7 @@ void* cEffectsWorld::CreateInternalEffect(unsigned a, unsigned b, const void* pa
     int index = mManager->ResolveName(a, b);
     if (index < 0)
         return 0;
-    cRetailVisualEffect* ve = NewVisualEffect();
+    cVisualEffect* ve = NewVisualEffect();
     ve->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
     ve->mFlags |= 0x40;
     if (params != 0) {
@@ -889,7 +833,7 @@ void cEffectsWorld::CreateComponentFromDescription(cVisualEffectDescription::cDe
     const int type = desc->mCmptType;
     const int page = static_cast<int>(name) >> 24;
     if (type == 0) {
-        cRetailVisualEffect* const effect = NewVisualEffect();
+        cVisualEffect* const effect = NewVisualEffect();
         cIComponent* const comp = static_cast<cIComponent*>(effect);
         comp->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), params);
         const unsigned int id = static_cast<unsigned int>(desc->mDescIndex);
@@ -1014,17 +958,22 @@ cVisualEffect::cComponentRec* CopyTransformBackward(cVisualEffect::cComponentRec
 }
 
 // @ 0x00a71360
-bool cEffectsWorld::CreateEffectForDescription(int type, int name, cRetailVisualEffect** out)
+bool cEffectsWorld::CreateEffectForDescription(int type, int name, cVisualEffect** out)
 {
     if (out == 0 || mState == 5)
         return false;
     const int resolved = mManager->ResolveName(type, name);
     if (resolved < 0)
         return false;
-    cRetailVisualEffect* const effect = NewVisualEffect();
+    cVisualEffect* const effect = NewVisualEffect();
     effect->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
-    effect->mEffectIDLo = type;
-    effect->mEffectIDHi = name;
+    union {
+        unsigned __int64 mID;
+        struct { int mType; int mName; } mParts;
+    } id;
+    id.mParts.mType = type;
+    id.mParts.mName = name;
+    effect->mEffectID = id.mID;
     effect->mDescID = resolved;
     effect->SetDescription(&mManager->mpTables[resolved >> 24]->mpRecords[resolved & 0xffffff]);
     ActivateNewVisualEffects(0);
@@ -1034,7 +983,7 @@ bool cEffectsWorld::CreateEffectForDescription(int type, int name, cRetailVisual
 }
 
 // @ 0x00a71410
-cRetailVisualEffect* cEffectsWorld::CreateInternalEffectByIndex(unsigned int name, int page, const cEffectParams* params)
+cVisualEffect* cEffectsWorld::CreateInternalEffectByIndex(unsigned int name, int page, const cEffectParams* params)
 {
     int resolved;
     if ((name & 0xff000000) == 0x7f000000) {
@@ -1047,7 +996,7 @@ cRetailVisualEffect* cEffectsWorld::CreateInternalEffectByIndex(unsigned int nam
         resolved = static_cast<int>(name | (static_cast<unsigned int>(page) << 24));
     }
 
-    cRetailVisualEffect* const effect = NewVisualEffect();
+    cVisualEffect* const effect = NewVisualEffect();
     static_cast<cIComponent*>(effect)->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
     effect->mFlags |= 0x40;
     if (params != 0) {
@@ -1065,7 +1014,7 @@ cRetailVisualEffect* cEffectsWorld::CreateInternalEffectByIndex(unsigned int nam
 cIComponent* cEffectsWorld::ResolveEffect(int type, int name, int page, cEffectParams* params)
 {
     if (type == 0) {
-        cRetailVisualEffect* const effect = CreateInternalEffectByIndex(static_cast<unsigned int>(name), page, params);
+        cVisualEffect* const effect = CreateInternalEffectByIndex(static_cast<unsigned int>(name), page, params);
         return effect ? static_cast<cIComponent*>(effect) : 0;
     }
     cIComponent* found = 0;
@@ -1086,7 +1035,7 @@ void cEffectsWorld::GetActiveEffectInfo(EffectInfoVector* out, const char* filte
 
     const unsigned int count = static_cast<unsigned int>(mActive.mpEnd - mActive.mpBegin);
     for (unsigned int i = 0; i < count; ++i) {
-        cRetailVisualEffect* const effect = mVE.mpBegin[mActive.mpBegin[i]];
+        cVisualEffect* const effect = mVE.mpBegin[mActive.mpBegin[i]];
         if (level < 2 && ((effect->mFlags >> 5) & 1) != 0)
             continue;
         if (level < 1 && ((effect->mFlags >> 6) & 1) != 0)
@@ -1099,7 +1048,7 @@ void cEffectsWorld::GetActiveEffectInfo(EffectInfoVector* out, const char* filte
         name.Reset();
         if (!mManager->mpTables[effect->mDescID >> 24]->UseCollision(
                 static_cast<unsigned int>(effect->mDescID) & 0xffffff, &name)) {
-            name.sprintf("0x%08x", effect->mEffectIDLo, effect->mEffectIDHi);
+            name.sprintf("0x%08x", effect->mEffectID);
         }
         if (filter != 0 && !WildcardMatch(name.mpBegin, filter, false))
             continue;
@@ -1173,9 +1122,9 @@ void ComponentRecVectorOps::Insert(cVisualEffect::cComponentRec* pos, const cVis
 }
 
 // @ 0x00a71910
-void cEffectsWorld::ReleaseEffectInfo(cRetailVisualEffect* effect)
+void cEffectsWorld::ReleaseEffectInfo(cVisualEffect* effect)
 {
-    ComponentRecVectorOps* const vec = &effect->mComponentRecs;
+    ComponentRecVectorOps* const vec = static_cast<ComponentRecVectorOps*>(&effect->mComponentRecs);
     int count = vec->mpEnd - vec->mpBegin;
     if (count != 0) {
         cVisualEffect::cComponentRec* t = vec->mpBegin;
@@ -1204,15 +1153,15 @@ void cEffectsWorld::SelectEffects(int type)
     if (it == mActive.mpEnd)
         return;
     do {
-        cRetailVisualEffect* const effect = mVE.mpBegin[*it];
-        if (type < 0 || type == effect->mDescPage)
+        cVisualEffect* const effect = mVE.mpBegin[*it];
+        if (type < 0 || type == (effect->mDescID >> 24))
             ReleaseEffectInfo(effect);
         ++it;
     } while (it != mActive.mpEnd);
 }
 
 // @ 0x00a71a00
-void cEffectsWorld::UpdateVisualEffect(cRetailVisualEffect* effect, int lod, int flag)
+void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
 {
     unsigned int handle = static_cast<unsigned int>(effect->mDescID);
     if (static_cast<int>(handle) >= 0) {
@@ -1332,7 +1281,7 @@ void cEffectsWorld::UpdateVisualEffect(cRetailVisualEffect* effect, int lod, int
                                 if (slot != 0)
                                     ::new(slot) cVisualEffect::cComponentRec(out.mRec);
                             } else {
-                                effect->mComponentRecs.Insert(effect->mComponentRecs.mpEnd, &out.mRec);
+                                static_cast<ComponentRecVectorOps&>(effect->mComponentRecs).Insert(effect->mComponentRecs.mpEnd, &out.mRec);
                             }
                         }
                         if (out.mRec.mStateDescIndices.mpBegin != 0 && *(out.mRec.mStateDescIndices.mpBegin - 1) != 0)
@@ -1362,7 +1311,7 @@ void cEffectsWorld::UpdateVisualEffect(cRetailVisualEffect* effect, int lod, int
 }
 
 // @ 0x00a71f90
-void cEffectsWorld::ResetVisualEffectDescription(cRetailVisualEffect* effect)
+void cEffectsWorld::ResetVisualEffectDescription(cVisualEffect* effect)
 {
     unsigned __int64 id = effect->mEffectID;
     int a = static_cast<int>(id);
@@ -1390,8 +1339,8 @@ void cEffectsWorld::ResetVisualEffectDescriptions(int type)
     int* p = mActive.mpBegin;
     if (p != mActive.mpEnd) {
         do {
-            cRetailVisualEffect* effect = mVE.mpBegin[*p];
-            if (type < 0 || type == effect->mDescPage)
+            cVisualEffect* effect = mVE.mpBegin[*p];
+            if (type < 0 || type == (effect->mDescID >> 24))
                 ResetVisualEffectDescription(effect);
             ++p;
         } while (p != mActive.mpEnd);
@@ -1405,8 +1354,8 @@ void cEffectsWorld::RecreateActiveVisualEffects(int type)
     int* p = mActive.mpBegin;
     if (p != mActive.mpEnd) {
         do {
-            cRetailVisualEffect* effect = mVE.mpBegin[*p];
-            if (type < 0 || type == effect->mDescPage) {
+            cVisualEffect* effect = mVE.mpBegin[*p];
+            if (type < 0 || type == (effect->mDescID >> 24)) {
                 ReleaseEffectInfo(effect);
                 ResetVisualEffectDescription(effect);
             }
@@ -1438,14 +1387,14 @@ void cEffectsWorld::SetState(int state)
         bool isPaused = (state == 3);
         if (isPaused)
             DeactivateUnusedVisualEffects();
-        for (cRetailVisualEffect** v = mVE.mpBegin; v != mVE.mpEnd; ++v) {
+        for (cVisualEffect** v = mVE.mpBegin; v != mVE.mpEnd; ++v) {
             (*v)->SetIsHidden(isPaused);
             (*v)->SetIsPaused(isPaused);
         }
     }
     if (state == 1 || mState == 1) {
         bool isActive = (state == 1);
-        for (cRetailVisualEffect** v = mVE.mpBegin; v != mVE.mpEnd; ++v)
+        for (cVisualEffect** v = mVE.mpBegin; v != mVE.mpEnd; ++v)
             (*v)->SetIsPaused(isActive);
     }
     mState = state;

@@ -224,8 +224,9 @@ class IVisualEffectMethods {
   virtual void SetNotifyMessage(uint32_t msgId, uint32_t userData);           // slot 25 (+0x64)
 };
 
-// Retail EA::Swarm::cVisualEffect layout (size 0x188: dev-only eastl::string mName at +0x14 is
-// absent in retail, shifting mEffectID..mSeed by -0x10 relative to src/game/include/EA/Swarm/cVisualEffect.h).
+// Retail EA::Swarm::cVisualEffect layout (size 0x188, the same as src/game/include/EA/Swarm/cVisualEffect.h now
+// that the header drops the dev-only mName). Still local because its methods are typed with this file's mirrors
+// (cSPTransform, IBoneMethods, IEffectsWorldMethods, EffectParamsRetail) and its rows are named after it.
 #pragma pack(push, 8)
 class VisualEffectRetail : public IVisualEffectMethods, public ComponentBaseRetail {
  public:

@@ -13,10 +13,10 @@
 ../src/game/Swarm/EffectsWorld.cpp  ??4cComponentRec@cVisualEffect@Swarm@EA@@QAEAAU0123@ABU0123@@Z  00a70f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?CopyTransformRange@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a71260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?CopyTransformBackward@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a712e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?CreateEffectForDescription@cEffectsWorld@@QAE_NHHPAPAVcRetailVisualEffect@@@Z  00a71360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?CreateEffectForDescription@cEffectsWorld@@QAE_NHHPAPAVcVisualEffect@Swarm@EA@@@Z  00a71360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?ResolveEffect@cEffectsWorld@@QAEPAVcIComponent@Swarm@EA@@HHHPAUcEffectParams@34@@Z  00a714f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?SelectEffects@cEffectsWorld@@QAEXH@Z  00a719c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/EffectsWorld.cpp  ?ResetVisualEffectDescription@cEffectsWorld@@QAEXPAVcRetailVisualEffect@@@Z  00a71f90  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?ResetVisualEffectDescription@cEffectsWorld@@QAEXPAVcVisualEffect@Swarm@EA@@@Z  00a71f90  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?ResetVisualEffectDescriptions@cEffectsWorld@@QAEXH@Z  00a72010  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?RecreateActiveVisualEffects@cEffectsWorld@@QAEXH@Z  00a72060  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?ActivateNewVisualEffects@cEffectsWorld@@QAEXH@Z  00a711c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
