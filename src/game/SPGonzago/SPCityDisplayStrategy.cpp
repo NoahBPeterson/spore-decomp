@@ -1771,13 +1771,13 @@ void CDS::SetVehicleTask(cGameData* data, cGameData* vehicle)
     case 2:  taskID = 0x5d68851; break;
     case 3:  taskID = 0x5d688bc; break;
     case 4:  taskID = 0x5d68bb2; break;
-    case 5:  taskID = 0x5d68c25; break;
-    case 6:  taskID = 0x6032276; break;
-    case 7:  taskID = 0x5d68c7e; break;
-    case 8:  taskID = 0x5d68eed; break;
     case 9:
     case 10:
-    case 11: taskID = 0x5d68f22; break;
+    case 11: taskID = 0x5d68c25; break;
+    case 5:  taskID = 0x6032276; break;
+    case 6:  taskID = 0x5d68c7e; break;
+    case 7:  taskID = 0x5d68eed; break;
+    case 8:  taskID = 0x5d68f22; break;
     default:
         ((CVehicleIcon_ce94*)data)->ClearTask(0);
         return;

@@ -1904,11 +1904,11 @@ bool cSPUIPosseItem_s00e2_1880::OnFocusChange(uint32_t nArg1, int32_t nReason, I
             return false;
         v0b8(3);
         return false;
-    case 2:
+    case 3:
         if (!Contains((const uint32_t*)mpField13c, (const uint32_t*)pWindow))
             v0b8(1);
         return false;
-    case 3:
+    case 2:
         if (Contains((const uint32_t*)mpField13c, (const uint32_t*)pWindow)) {
             if (mFieldA2 || bCtrl)
                 return false;

@@ -791,10 +791,10 @@ char cSPCreatureBase::FUN_00c22ca0(int nType)
 void cSPCreatureBase::FUN_00c22cb0(uint32_t nVox)
 {
     switch (nVox) {
-    case 0:
-        FUN_00c1d640("vcode_go_eat", 2, 0); return;
     case 3:
         FUN_00c1d640("vsoc_get_tool_rack", 2, 0); return;
+    case 0:
+        FUN_00c1d640("vcode_go_eat", 2, 0); return;
     case 7:
     case 8:
     case 10:

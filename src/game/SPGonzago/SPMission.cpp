@@ -3711,24 +3711,24 @@ void SPObject::FUN_00c48a90(WStr* out)
 void SPObject::FUN_00c48ae0(WStr* out)
 {
     switch (mKindF8) {
-    case 0:
-        out->append(((CStr*)g_168ee94)->GetText());
-        break;
     case 1:
-        out->append(((CStr*)g_168eea8)->GetText());
+        out->append(((CStr*)g_168ee94)->GetText());
         return;
     case 2:
-        out->append(((CStr*)g_168eebc)->GetText());
+        out->append(((CStr*)g_168eea8)->GetText());
         return;
     case 3:
-        out->append(((CStr*)g_168eed0)->GetText());
+        out->append(((CStr*)g_168eebc)->GetText());
         return;
     case 4:
-        out->append(((CStr*)g_168eee4)->GetText());
+        out->append(((CStr*)g_168eed0)->GetText());
         return;
     case 5:
-        out->append(((CStr*)g_168eef8)->GetText());
+        out->append(((CStr*)g_168eee4)->GetText());
         return;
+    case 0:
+        out->append(((CStr*)g_168eef8)->GetText());
+        break;
     }
 }
 

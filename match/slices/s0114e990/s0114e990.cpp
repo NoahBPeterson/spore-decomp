@@ -569,17 +569,15 @@ int __cdecl PausePreProcess(Pause* self, int /*a2*/, char force, u32 length)
         {
             self->mPauseState = 0;
             self->muSampleCursor = self->muSampleLimit;
+            self->mSamplesRemaining = 0;
         }
-        else
+        else if (self->mfPauseControl == 0.0f)
         {
-            if (self->mfPauseControl != 0.0f)
-                goto resume;
             self->mPauseState = 2;
+            self->mSamplesRemaining = 0;
         }
-        self->mSamplesRemaining = 0;
     }
 
-resume:
     if (self->mfPauseControl == 0.0f)
     {
         if (self->mPauseState == 0 || self->mPauseState == 1)
@@ -590,16 +588,9 @@ resume:
     switch (self->mPauseState)
     {
     case 2:
+    case 3:
         self->mSamplesRemaining = 0x40;
         // fall through
-    case 3:
-    {
-        u32 out = self->mSamplesRemaining;
-        if ((s32)out > (s32)length)
-            out = length;
-        self->mOutputSamplesRequested = (u16)out;
-        return (int)out;
-    }
     case 1:
     {
         u32 out = self->mSamplesRemaining;

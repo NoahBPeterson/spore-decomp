@@ -571,15 +571,14 @@ bool cTransferState::IsHandledType(cTransferType* p) const {
   switch (p->mType - 1) {
     case 0:
     case 1:
-      return false;
-    case 2:
-    case 3:
-      return true;
     case 4:
     case 5:
     case 6:
     case 7:
     case 8:
+      return true;
+    case 2:
+    case 3:
       return false;
     default:
       return false;

@@ -266,8 +266,7 @@ void FUN_00b32970(u32 fromMode, int mode)
     switch (mode) {
     case kMode01: event = 0x26b05664; break;
     case kMode02: event = 0x24947c07; break;
-    case kMode03: event = 0x2ab05c28; break;
-    case kMode04:
+    case kMode04: event = 0x2ab05c28; break;
     case kMode05: event = 0x2887b6de; break;
     default:
         return;
@@ -480,7 +479,6 @@ void FUN_00b32f60(int mode)
     case kMode00: mapped = kMode01; break;
     case kMode01: mapped = kMode02; break;
     case kMode02: mapped = kMode04; break;
-    case kMode03: mapped = kMode05; break;
     case kMode04: mapped = kMode05; break;
     default:      mapped = 0xffffffff; break;
     }

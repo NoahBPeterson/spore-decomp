@@ -375,9 +375,9 @@ void cEventModifierPrimitiveSurfaceType::ModifyEvent(
     uint32 v = 0;
     if (!pCmd->GetUint32(0x39fa376u, &v)) return;
     switch (v) {
+    case 3u:           Append(pDst, nCapacity, (char*)"_grass", false);  return;
     case 1u:           Append(pDst, nCapacity, (char*)"_wade", false);   return;
     case 2u:           Append(pDst, nCapacity, (char*)"_splash", false); return;
-    case 3u:           Append(pDst, nCapacity, (char*)"_grass", false);  return;
     case 4u:           Append(pDst, nCapacity, (char*)"_ice", false);    return;
     case 5u:           Append(pDst, nCapacity, (char*)"_lava", false);   return;
     case 0x2fe99727u:  Append(pDst, nCapacity, (char*)"_sand", false);   return;

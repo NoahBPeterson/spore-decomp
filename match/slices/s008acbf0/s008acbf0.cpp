@@ -297,10 +297,11 @@ void fnt_SZP(TTExecCtx* c)
     int idx = *c->mStack;
     TTZone* z = (TTZone*)((char*)c->mZones + idx * 0x2c);
     switch (*(unsigned*)&c->mOpcode) {
-    case 0x13:
     case 0x16:
         *(TTZone* volatile*)((char*)c + 0x10) = z;
         *(TTZone* volatile*)((char*)c + 0x0c) = z;
+        // fall through: SZPS sets all three zone pointers, SZP0 only the first
+    case 0x13:
         *(TTZone* volatile*)((char*)c + 0x08) = z;
         break;
     case 0x14:
@@ -321,8 +322,8 @@ void fnt_SetRoundMode(TTExecCtx* c)
     case 0x19: *p = fnt_RoundToHalfGrid; return;
     case 0x3d: *p = fnt_RoundToDoubleGrid; return;
     case 0x7a: *p = fnt_RoundOff; return;
-    case 0x7c: *p = fnt_RoundUpToGrid; return;
     case 0x7d: *p = fnt_RoundDownToGrid; return;
+    case 0x7c: *p = fnt_RoundUpToGrid; return;
     }
 }
 

@@ -232,10 +232,10 @@ int __cdecl FUN_00ec6b20(RmKey* key)
         break;
     case 6:
         switch (key->mGroup) {
-        case 0x19: return 0xaaa0051;
-        case 0x32: return 0xaaa0052;
-        case 0x4b: return 0xaaa0053;
-        case 100:  return 0xaaa0054;
+        case 100:  return 0xaaa0051;
+        case 0x4b: return 0xaaa0052;
+        case 0x32: return 0xaaa0053;
+        case 0x19: return 0xaaa0054;
         }
         break;
     }

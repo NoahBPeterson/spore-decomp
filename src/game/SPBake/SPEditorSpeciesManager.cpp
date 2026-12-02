@@ -5898,13 +5898,13 @@ namespace SP {
 void cEditorEventQueue::QueueEvent(cEditorEvent* pEvent)
 {
     switch (pEvent->mType) {
-    case 0: {
+    case 1: {
         EA::AutoRefCount_s004e_01d0<cEditorEvent> ref(pEvent);
         ScratchSlots<6>();
         mEvents.push_back(ref);
         break;
     }
-    case 1: {
+    case 0: {
         EA::AutoRefCount_s004e_01d0<cEditorEvent> ref(pEvent);
         ScratchSlots<6>();
         mEvents.push_back(ref);

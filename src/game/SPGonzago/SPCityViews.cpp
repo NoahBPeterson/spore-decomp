@@ -2426,13 +2426,13 @@ void SP::cCitySoundLoopView_s00e8_99b0::HandleSimulationUpdate(u32, u32)
         case 4:
             ((IObj*)EffectsManagerPtr())->v2C(0xbd61f72b, 0, ref->AsPPTypeParam());
             break;
-        case 5:
+        case 6:
             ((IObj*)EffectsManagerPtr())->v2C(0xef2700b6, 0, ref->AsPPTypeParam());
             break;
-        case 6:
+        case 7:
             ((IObj*)EffectsManagerPtr())->v2C(0x62019f3a, 0, ref->AsPPTypeParam());
             break;
-        case 7:
+        case 5:
             ((IObj*)EffectsManagerPtr())->v2C(0x60d7cad6, 0, ref->AsPPTypeParam());
             break;
         }

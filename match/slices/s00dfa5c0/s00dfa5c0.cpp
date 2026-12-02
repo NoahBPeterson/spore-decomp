@@ -792,11 +792,11 @@ void UI::FUN_b470(int a)
     case 1:
         FUN_9990();
         break;
-    case 5:
-        FUN_9a70();
-        break;
     case 7:
         FUN_9a00();
+        break;
+    case 5:
+        FUN_9a70();
         break;
     default:
         FUN_ab20(true);

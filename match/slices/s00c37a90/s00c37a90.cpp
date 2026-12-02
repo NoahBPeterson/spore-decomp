@@ -704,10 +704,10 @@ float cSPGameDataUFO::GetStandardSpeedForAltitude()
 {    float fBase;
     switch (mUFOType) {
     case 0:  fBase = g_pPlanetTuning->mf068; break;
-    case 1:  fBase = g_pPlanetTuning->mf078; break;
+    case 3:  fBase = g_pPlanetTuning->mf078; break;
     case 2:  fBase = g_pPlanetTuning->mf070; break;
-    case 3:  fBase = g_pPlanetTuning->mf08c; break;
-    case 4:  fBase = g_pPlanetTuning->mf074; break;
+    case 4:  fBase = g_pPlanetTuning->mf08c; break;
+    case 1:  fBase = g_pPlanetTuning->mf074; break;
     default: fBase = g_pPlanetTuning->mf06c; break;
     }
     fBase *= PlanetDistanceScale(*(const Vector3Val_00c38900*)&mNextPosition);

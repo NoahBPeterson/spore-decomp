@@ -156,8 +156,8 @@ void FUN_00ec8d80(int param_1)
 void FUN_00ec8e50(int param_1, int param_2)
 {
     switch (param_1) {
-    case 1: case 5: FUN_00ec8370(param_2); return;
-    case 2: FUN_00ec8780(param_2); return;
+    case 2: FUN_00ec8370(param_2); return;
+    case 1: case 5: FUN_00ec8780(param_2); return;
     case 3: case 4: FUN_00ec81b0(param_2); return;
     case 6: FUN_00ec8d20(param_2); return;
     case 7: case 8: FUN_00ec8d80(param_2); break;
