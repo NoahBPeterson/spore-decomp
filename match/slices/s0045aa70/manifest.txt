@@ -7,3 +7,4 @@ slices/s0045aa70/s0045aa70.cpp  ??1cContentValidationSummarizer@@QAE@XZ  0045ab0
 slices/s0045aa70/s0045aa70.cpp  ?freeNode@HTable@@QAEXPAUNode@@@Z  0045b6f0  /Od /Ob1 /MD /Gy /EHsc /TP
 slices/s0045aa70/s0045aa70.cpp  ?PlayPos@cContentValidationSummarizer@@QAEXHHPBUVector3@@@Z  0045af60  /Od /Ob1 /MD /Gy /EHsc /TP
 slices/s0045aa70/s0045aa70.cpp  ?PlayPosMat@cContentValidationSummarizer@@QAEXHHPBUVector3@@PBUMatrix3@@@Z  0045aed0  /Od /Ob1 /MD /Gy /EHsc /TP
+slices/s0045aa70/s0045aa70.cpp  ?SetXformFrom@cContentValidationSummarizer@@QAEXHPBUTransformSource@@@Z  0045b080  /Od /Ob1 /MD /Gy /EHsc /TP
