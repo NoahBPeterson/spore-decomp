@@ -2995,11 +2995,16 @@ bool __cdecl WriteObjectLists(ISerializer* pWriter, cVector<CObjectList>& items)
 // @ 0x00c761c0
 void __cdecl WriteU32Vector(ISerializer* pWriter, cVector<U32>& items)
 {
-    U32 nCount = (U32)(items.mpEnd - items.mpBegin);
-    IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
+    U32 count = (U32)(items.mpEnd - items.mpBegin);
+    ISerializerStream* __restrict holder = pWriter->GetStreamHolder();
+    U32 value = count;
+    EA_IO_Stream* stream = holder->GetStream();
+    IO_WriteUint32(stream, &value, 1, 0);
     for (U32* pItem = items.mpBegin, *pEnd = items.mpEnd; pItem != pEnd; ++pItem) {
-        U32 nValue = *pItem;
-        IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nValue, 1, 0);
+        holder = pWriter->GetStreamHolder();
+        value = *pItem;
+        stream = holder->GetStream();
+        IO_WriteUint32(stream, &value, 1, 0);
     }
     pWriter->EndItem();
 }

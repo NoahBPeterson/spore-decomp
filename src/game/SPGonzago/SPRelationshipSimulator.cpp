@@ -1151,8 +1151,9 @@ void __thiscall tRelSub::FUN_00d03b10(tRelNode* pNode)
         FUN_00d03b10(pNode->mpFirst);
         tRelChild* pChild = pNode->mpChildList;
         tRelNode* pNext = pNode->mpNext;
+        tRelChainSub& sub = pNode->mSub;
         while (pChild) {
-            pNode->mSub.DoNukeSubtree(pChild->mId);
+            sub.DoNukeSubtree(pChild->mId);
             tRelChild* pChildNext = pChild->mpNext;
             delete[] pChild;
             pChild = pChildNext;

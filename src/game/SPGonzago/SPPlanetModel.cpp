@@ -2279,14 +2279,26 @@ S18* FUN_00b7f630(const S18* first, const S18* last, S18* dst)
 // @ 0x00b7f710
 S24a* FUN_00b7f710(const S24a* first, const S24a* last, S24a* dst)
 {
-    while (first != last) {
-        if (dst) {
-            dst->a = first->a; dst->b = first->b; dst->c = first->c; dst->d = first->d;
-            dst->e = first->e; dst->f = first->f; dst->g = first->g; dst->h = first->h;
-            dst->i = first->i;
-        }
-        first++;
-        dst++;
+    if (first != last) {
+        float* destination = &dst->h;
+        const float* source = &first->h;
+        do {
+            if (dst) {
+                dst->a = first->a;
+                destination[-6] = source[-6];
+                destination[-5] = source[-5];
+                destination[-4] = source[-4];
+                reinterpret_cast<int*>(destination)[-3] = reinterpret_cast<const int*>(source)[-3];
+                destination[-2] = source[-2];
+                destination[-1] = source[-1];
+                destination[0] = source[0];
+                reinterpret_cast<int*>(destination)[1] = reinterpret_cast<const int*>(source)[1];
+            }
+            ++first;
+            source += sizeof(S24a) / sizeof(*source);
+            ++dst;
+            destination += sizeof(S24a) / sizeof(*destination);
+        } while (first != last);
     }
     return dst;
 }

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00c8db30  107  eastl::vector<Vector3> read loop: complete definition, but register allocation / scheduling diverge (207 vs 219 bytes).  [equiv UNSUPPORTED: 0/400 valid inputs, they fault reading unmodelled vector memory]
 00c8dc10  530  TP_AddSegment: complete; control-flow and register allocation diverge around the eastl value-insert path and the extents/bounding-radius recompute. [equiv WEAK: 219 valid inputs, 36.4% coverage, no mismatch]
 00c8e310  133  F8e310 stream writer: complete; target reuses the incoming argument home slot for the first uint32 local (no extra frame slot), we allocate a distinct slot (extra push). [equiv UNSUPPORTED: 0/400 valid inputs fault on unmodelled IStream chains]
 00c8e490   33  cTribe relation release helper: complete; the compiler value-propagates the null planet path straight into the tail test, so no xor/jmp materialisation as in the target.  [equiv WEAK: 400 valid inputs, 50.0% coverage, no mismatch]
