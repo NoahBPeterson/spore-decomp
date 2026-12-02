@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <string.h>
 #include <new>
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
 
 // ---- items of slice s004b0490 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct V3 { float x, y, z; };
@@ -18,7 +20,6 @@ struct Vec24 {
     B24* Erase24(B24* dst, B24* end);     // 0x4b0490
     void Other(void* a, void** b);        // 0x4b2030
 };
-struct sp_vector_allocator { };
 void* AllocatorAllocate(const void* allocator, unsigned size, unsigned align, unsigned flags); // 0x42dee0
 void AllocatorDeallocate(void* p);                                                             // 0xf47380
 struct AutoRef {

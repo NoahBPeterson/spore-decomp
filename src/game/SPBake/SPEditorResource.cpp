@@ -3,12 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
 
 // ---- items of slice s00525360 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct sp_vector_allocator {
-    uint32_t mFlags[2];
-    void* allocate(uint32_t n, uint32_t align, uint32_t ofs);
-};
 template <typename T> struct VectorBase {
     T* mpBegin;
     T* mpEnd;

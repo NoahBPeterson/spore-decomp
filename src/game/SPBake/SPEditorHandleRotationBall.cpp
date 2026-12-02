@@ -8,15 +8,11 @@
 #include "cSPVector3.h"
 #include "SP/cMWModel.h"
 #include "SP/cSPEditorHandleDeform.h"
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+using SP::cMWModel;
 
 // ---- items of slice s00482670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 { float x, y, z; };
-struct cMWModel {
-    void* mWorld;              // +0x00
-    uint32_t mFlags;           // +0x04
-    char pad08[0x3c];
-    int mRefCount;             // +0x40
-};
 struct RotationBall {
     void** vptr;               // +0x00
     void** vptr2;              // +0x04

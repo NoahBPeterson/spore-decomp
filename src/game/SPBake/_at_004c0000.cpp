@@ -16,6 +16,8 @@ extern "C" char g_13f05a8[];
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
@@ -1124,7 +1126,6 @@ template <class T> struct VectorT {                  // eastl::vector<T> (0x14 b
     void FUN_004c0b80();                             // 0x004c0b80  dtor
 };
 struct Alloc { uint32_t pad[3]; };
-struct Vector3 { float x; float y; float z; };
 struct VectorU32 {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
     bool empty();                                    // 0x00526430

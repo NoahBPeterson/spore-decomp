@@ -21,6 +21,12 @@
 #include "SP/cSPEditorModelValidity.h"
 #include "SP/eModelType.h"
 #include "eastl/vector.h"
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
+#include "eastl/map.h"
+using eastl::rbtree_node_base;
+#include "hkMonitorStreamAnalyzer.h"
+typedef hkMonitorStreamAnalyzer::Node Node;
 
 // ---- items of slice s004e95e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct DeclareParam { int key; int a; int b; };
@@ -1275,7 +1281,6 @@ inline Key* FindIfPred(Key* first, Key* last, KeyPred pred)
 void* __cdecl EASTL_Allocate(void* alloc, size_t n, size_t align, size_t offset);  // 0x0042DEE0
 void  __cdecl EASTL_allocator_deallocate(void* p);                                 // 0x00F47380
 template <int N> inline void ScratchSlots_s004f_6630() { uint32_t s[N]; }
-struct sp_vector_allocator { const char* mpName; };
 namespace EA {
 namespace ResourceMan {
 struct Key_s004f_6630 {
@@ -1336,19 +1341,10 @@ struct Elem16Vector {
             deallocate(p, n * sizeof(Elem16_s004f_6630));
     }
 };
-struct rbtree_node_base {
-    rbtree_node_base* mpNodeRight;
-    rbtree_node_base* mpNodeLeft;
-    rbtree_node_base* mpNodeParent;
-    char mColor;
-};
 struct value_type {
     uint32_t first;
     Elem16Vector second;
     value_type(const uint32_t& a, const Elem16Vector& b) : first(a), second(b) {}
-};
-struct Node : rbtree_node_base {
-    value_type mValue;
 };
 struct MapIterator {
     Node* mpNode;

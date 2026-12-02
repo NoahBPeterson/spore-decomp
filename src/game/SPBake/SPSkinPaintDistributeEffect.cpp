@@ -4,26 +4,18 @@
 
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Swarm/cIComponent.h"
+using EA::Swarm::cIComponent;
+#include "EA/Swarm/cComponentBase.h"
+using EA::Swarm::cComponentBase;
+#include "eastl/allocator.h"
+using eastl::allocator;
 
 // ---- items of slice s00530db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cIComponent {
-    cIComponent() {}
-    virtual ~cIComponent() {}
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void Stop(int immediate);   // +0x0c
-};
 struct RefCountTemplate {
     int mRefCount;
     RefCountTemplate() : mRefCount(0) {}
     virtual ~RefCountTemplate() {}
-    virtual int AddRef();
-    virtual int Release();
-};
-struct cComponentBase : cIComponent, RefCountTemplate {
-    cComponentBase() {}
-    virtual ~cComponentBase() {}
     virtual int AddRef();
     virtual int Release();
 };
@@ -127,7 +119,6 @@ struct RandomLinearCongruential {
     double RandomDoubleUniform();             // 0x009360d0
 };
 extern RandomLinearCongruential sRandom;      // 0x016778dc (Swarm random)
-struct allocator {};
 template <class T> void uninitialized_fill_n_ptr(T* p, uint32_t n, const T& value);  // 0x004fc960 / 0x005334d0
 struct UIntVectorBase {
     uint32_t* mpBegin;

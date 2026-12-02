@@ -17,16 +17,10 @@ extern int   FUN_00458b80(int id);                  // 0x00458b80
 extern float kOne;                                  // 0x01485720
 #include <xmmintrin.h>
 #include <math.h>
+using SP::cSPEditorEconomy;
 
 // ---- items of slice s004575d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Float4 { float x, y, z, w; };
-struct cSPEditorEconomy {                  // refcounted, vptr +0, count +4
-    virtual void v0();
-    virtual int GetWealth(int arg);        // +4
-    int mRefCount;
-    void AddRef() { int r = mRefCount + 1; mRefCount = mRefCount + 1; (void)r; }
-    void Release();                        // 0x00453540 (RefCountTemplate<int>::Release)
-};
 class cSPUILayout_s0045_75d0 { public:                       // vtable: +4 AddRef, +8 Release
     virtual void v0();
     virtual int AddRef();

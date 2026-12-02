@@ -56,6 +56,11 @@ extern "C" double __cdecl fabs(double);
 #include "SP/cMWObject.h"
 #include "SP/cModelVertexData.h"
 #include "SP/cSPEditorTrianglePinningInfo.h"
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+using EA::ResourceMan::Key;
+#include "EA/Text/Typesetter.h"
+typedef EA::Text::Typesetter::Item Item;
 
 // ---- items of slice s00435d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Recorder {
@@ -1202,11 +1207,6 @@ float    Dot3(const float* a, const float* b);                                  
 void PlaneFromPointNormal(Plane* out, const Vector3_s0049_9410* p, const Vector3_s0049_9410* n);       // 0x44e510
 bool IntersectRayPlane(const Vector3_s0049_9410* o, const Vector3_s0049_9410* d, const Plane* p, float* t); // 0x44e640
 struct IBase0 { virtual void b0(); };
-struct IRefCount {
-    virtual void r0();
-    int mnRefCount;
-    int AddRef() { return mnRefCount++ + 1; }
-};
 struct RefObj_s0049_9410 : IBase0, IRefCount { };
 struct RefObj_s0049_9410;
 struct SkinMgr;
@@ -1534,11 +1534,6 @@ cMessageManager* MessageManager();                                  // 0x0040105
 extern int GetRecorderState();
 extern void KillSetiEffects(int a, int b);
 extern void GetBoolProperty(void* props, unsigned int id, bool* out);   // 0x407190 cdecl
-struct Key {
-    uint32_t mInstance;   // +0x0
-    uint32_t mType;       // +0x4
-    uint32_t mGroup;      // +0x8
-};
 struct ResKeySource {
     char pad0[0xc];
     Key GetKey(int mode, int arg);
@@ -4500,11 +4495,6 @@ struct PtrVector {
     T** cap_;
     int size() const { return (int)(end_ - begin_); }
     T*& operator[](int i) { return *(begin_ + i); }
-};
-struct Item {
-    uint32_t pad[0x2d];
-    int linked;                  // +0xb4
-    void Update();               // 0x482670
 };
 struct ModelData {
     uint32_t pad0[4];

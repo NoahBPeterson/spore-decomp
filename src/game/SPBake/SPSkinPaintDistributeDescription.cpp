@@ -13,6 +13,8 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cState.h"
 #include <stdarg.h>
+#include "EA/Swarm/cDescription.h"
+using EA::Swarm::cDescription;
 
 // unnamed retail callees and globals (address in the comment)
 extern const char* kDistributeParticleKeyword;      // "particle"
@@ -479,10 +481,6 @@ struct VectorIF {
 // The original instantiation returns its output iterator through a hidden return slot: the first
 // (last-pushed) argument is the address of the slot, which receives the advanced dest pointer.
 void uninitialized_copy(PairIF** out, const PairIF* first, const PairIF* last, PairIF* dest, bool tag); // @ 0x005311a0
-struct cDescription {
-    void* mVT;
-    int mRefCount;
-};
 struct cSPSkinPaintDistributeDescription_s0053_00d0 : cDescription {
     string mEffect;                           // +0x08
     int mParticleDescId;                      // +0x18

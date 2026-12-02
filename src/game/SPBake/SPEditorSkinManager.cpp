@@ -16,6 +16,11 @@
 #include "SP/cRuntimeCreatureResource.h"
 #include "SP/cSkinObject.h"
 #include <intrin.h>
+#include "nSPSkinner/cExportHelper.h"
+typedef nSPSkinner::cExportHelper::node node;
+typedef nSPSkinner::cExportHelper::bone bone;
+typedef nSPSkinner::cExportHelper::export_joint export_joint;
+using SP::cMeshData;
 #pragma pack(push, 4)
 
 // ---- items of slice s004c3230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -581,30 +586,6 @@ struct cSPMatrix3_s0050_02d0 {
     rwMatrix33 rw;
     cSPMatrix3_s0050_02d0(const rwMatrix33& o) { rw = o; }
 };
-struct node {                                            // 0x48 bytes
-    cSPVector3_s0050_02d0 p;                                        // +0
-    char pad[0x44 - 0xc];
-    uint jidx;                                           // +0x44
-};
-struct bone {                                            // 0x54 bytes
-    char pad[0x44];
-    bool mIsConnectorBone;                               // +0x44
-    char pad2[0x50 - 0x45];
-    uint jidx;                                           // +0x50
-};
-struct export_joint {                                    // 0xd8 bytes
-    uint parent_jidx;                                    // +0
-    uint nidx;                                           // +4
-    uint bidx;                                           // +8
-    uint type;                                           // +0xc
-    SPVector<uint> child_jidxs;                          // +0x10 (fixed_vector header)
-    char pad[0x48 - 0x20];
-    cSPVector3_s0050_02d0 abs_p;                                    // +0x48
-    cSPMatrix3_s0050_02d0 abs_R;                                    // +0x54
-    cSPVector3_s0050_02d0 rel_p;                                    // +0x78
-    cSPMatrix3_s0050_02d0 rel_R;                                    // +0x84
-    char pad2[0xd8 - 0xa8];
-};
 struct cMeshVertexRef { uint vertex; uint pad; uint uv; };            // 12 bytes
 struct cSubMesh {
     char pad[0x6c];
@@ -616,20 +597,6 @@ struct cVec2 {
     float x, y;
     cVec2() { x = 0.0f; y = 0.0f; }
     const float& operator[](int i) const { return (&x)[i]; }
-};
-struct cMeshData {
-    char pad[8];
-    cSPVector3_s0050_02d0* mpPositions;                             // +8
-    char pad1[0x1c - 0xc];
-    cSPVector3_s0050_02d0* mpNormals;                               // +0x1c
-    char pad2[0x30 - 0x20];
-    SPVector<cVec2> uvs;                                 // +0x30
-    char pad3[0x58 - 0x40];
-    SPVector<uint> indices;                              // +0x58
-    char pad4[0xe4 - 0x68];
-    SPVector<cSubMesh*> submeshes;                       // +0xe4
-    char pad5[0x10c - 0xf4];
-    uint material;                                       // +0x10c
 };
 struct cSkinWeights { unsigned char bone[4]; float weight[4]; uint pad; };   // 0x14 bytes per vertex
 class cExportHelper {

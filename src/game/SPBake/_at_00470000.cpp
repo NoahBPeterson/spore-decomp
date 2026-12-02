@@ -2,6 +2,10 @@
 // (cSPEditorHandleBallConnector) destructor/interface query, built /Od /Ob1 /arch:SSE.
 
 #include "game/types.h"
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+#include "SP/cPropertyList.h"
+using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_const_zero;   // 0x015d4578 (equiv t3)
@@ -23,12 +27,8 @@ struct Bitset32 {
     }
     bool test(int i) const { return (mWord[i / 32] & (1u << (i % 32))) != 0; }
 };
-struct Vector3 { float x, y, z; };
 struct cPropertyList;
 struct cSPEditorBlock;
-struct cPropertyList {
-    void** vptr;
-};
 struct cSPTransform_s0047_e4b0 {
     uint16_t pad0;                 // +0x00
     uint16_t mModificationCount;   // +0x02

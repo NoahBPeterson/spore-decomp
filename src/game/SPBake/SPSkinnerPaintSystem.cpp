@@ -21,6 +21,10 @@
 #include "nSPSkinner/cPaintParticle.h"
 #include "SP/cRuntimeCreatureBlock.h"
 #include "SP/cRuntimeCreatureResource.h"
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
+#include "SP/cMeshData.h"
+using SP::cMeshData;
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_1485720;   // 1.0f
@@ -547,9 +551,6 @@ struct Y {
 // ---- items of slice s005241e0 end
 
 // ---- items of slice s00524a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct sp_vector_allocator {
-    uint32_t mFlags;                 // 4-byte allocator state (vector header is 0x10 bytes)
-};
 template <typename T> struct VectorBase {
     T* mpBegin;
     T* mpEnd;
@@ -600,7 +601,6 @@ struct cRigModel : DefaultRefCounted {
     uint32_t pad08[0x24];
     VectorBase<cRigBlock> mBlocks;      // +0x98
 };
-struct cMeshData : DefaultRefCounted {};
 struct cSkinnerFactory;
 struct cSkinnerSource {
     uint32_t pad00[2];

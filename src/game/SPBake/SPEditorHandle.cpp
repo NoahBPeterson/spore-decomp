@@ -8,6 +8,14 @@
 #include "SP/cPropertyList.h"
 #include "SP/cSPEditorBlock.h"
 #include "cSPTransform.h"
+using SP::cMWModel;
+using SP::cPropertyList;
+using SP::cSPEditorHandle;
+using SP::cSPEditorBlock;
+#include "EA/COM/IUnknown32.h"
+using EA::COM::IUnknown32;
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t g_modelGroup;                                       // 0x015d4308
@@ -27,49 +35,6 @@ struct IModelWorld0 { virtual void a0(); virtual void a1(); virtual void a2();
 struct IModelWorld1 : VPad<18, IModelWorld0> { virtual void RegisterModel(cMWModel* m); };
 struct IModelWorld2 : VPad<68, IModelWorld1> { virtual void ReleaseModel(cMWModel* m, int flag); };
 typedef IModelWorld2 cIModelWorld;
-struct cMWModel {
-    cIModelWorld* mWorld;         // +0x00
-    uint32_t mFlags;              // +0x04
-    char   pad_08[0x38];
-    int    mRefCount;             // +0x40
-    void Release();               // 0x40f360
-    void SetFlag(int v);          // 0x437f70 (thiscall, ret 4)
-};
-struct cPropertyList {
-    void** vptr;                  // +0x00
-};
-struct cSPEditorHandle {
-    void** vptr;                  // +0x00
-    void** vptr2;                 // +0x04
-    int    mUnk8;                 // +0x08
-    cPropertyList* mPropList;     // +0x0c
-    cSPEditorBlock* mBlock;       // +0x10
-    cMWModel* mModel;             // +0x14
-    cMWModel* mOverdrawModel;     // +0x18
-    int    mCurrentState;         // +0x1c
-    float  mFadeInTime;           // +0x20
-    float  mFadeOutTime;          // +0x24
-    float  mAnimateInTime;        // +0x28
-    float  mAnimateOutTime;       // +0x2c
-    uint32_t mDefaultModelKey[3]; // +0x30
-    uint32_t mDefaultOverdrawKey[3]; // +0x3c
-    bool   mHasOverdraw;          // +0x48
-    float  mDefaultScale;         // +0x4c
-
-    cSPEditorHandle* Construct();
-    void* AsInterface(uint32_t id);
-    void  Destroy();
-    void  LoadProps();
-    void  Init(cSPEditorBlock* block, bool loadProps, uint32_t modelKey, uint32_t overdrawKey);
-    void  Shutdown();
-};
-struct cSPEditorBlock {
-    char  pad_00[0x0c];
-    void* mPropList;              // +0x0c (unused here)
-    char  pad_10[0x08];
-    void* mModelWorld;            // +0x18  cIModelWorld*
-    uint32_t mInstance;           // +0x1c
-};
 void*  PropertyManager();                                                   // @ 0x0067de30
 void   GetFloatProperty(cPropertyList* pl, uint32_t key, float* out);       // @ 0x0040cf10
 void   GetPropertyAsKey(cPropertyList* pl, uint32_t key, void* out);        // @ 0x006a1250
@@ -79,10 +44,6 @@ inline void* WorldSlot(cMWModel* p, int slot)
 {
     return ((void**)(*(void**)p->mWorld))[slot];
 }
-struct IUnknown32 {
-    virtual void AddRef();
-    virtual void Release();
-};
 template <class T> struct AutoRefCount {
     T* mpObject;
     AutoRefCount& operator=(T* pNew)
@@ -202,7 +163,6 @@ struct Bitset32_s0047_e4b0 {
     }
     bool test(int i) const { return (mWord[i / 32] & (1u << (i % 32))) != 0; }
 };
-struct Vector3 { float x, y, z; };
 struct cSPEditorBlock_s0047_e4b0;
 struct cSPTransform_s0047_e4b0 {
     uint16_t pad0;                 // +0x00
