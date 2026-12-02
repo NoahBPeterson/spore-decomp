@@ -8,6 +8,7 @@
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/ResourceMan/Key.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern const char kEditorAllocName[];                                 // 0x013eb430
@@ -21,16 +22,6 @@ using SP::cSPEditorEconomy;
 
 // ---- items of slice s004575d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Float4 { float x, y, z, w; };
-class cSPUILayout_s0045_75d0 { public:                       // vtable: +4 AddRef, +8 Release
-    virtual void v0();
-    virtual int AddRef();
-    virtual int Release();
-    cSPUILayout_s0045_75d0* Construct();              // 0x00810000 (thiscall, returns this)
-    bool Init(const void* key, bool b, unsigned int id);                  // 0x008120d0 (ret 0xc)
-    bool SetParentWin(void* parent, bool b, unsigned int id);             // 0x008121b0 (ret 0xc)
-    void Shutdown(unsigned int flags);                                    // 0x00811ad0 (ret 8)
-    void* FindWindowByID(unsigned int id, bool recursive) const;          // 0x008105b0 (ret 8)
-};
 struct IWinX {                             // EA::UTFWin::IWindow slots used here
     virtual int AddRef();                  // +0
     virtual int Release();                 // +4
@@ -145,14 +136,14 @@ IWinX* CreateTextWindow(IWinX* parent);                               // 0x00806
 void* GetAllocContext();                                              // 0x009512c0
 void* AllocNamed(unsigned int size, int align, const char* name, void* ctx);   // 0x009512d0 (cdecl)
 void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
-void* operator_new_named(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (cdecl)
+void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 struct cSPEditorBudget {
     char pad0[0x14];
     unsigned short mCurrencyChar;           // +0x14
     char pad16[2];
     int mActualWealth;                      // +0x18
     char pad1c[0x34 - 0x1c];
-    ARCv<cSPUILayout_s0045_75d0> mLayout;              // +0x34
+    ARCv<cSPUILayout> mLayout;                          // +0x34
     EconomyPtr mEconomy;                    // +0x38
     ARCv<IWinX> mWinBudget;                 // +0x3c
     ARCv<cSPUITooltipWinProc_s0045_75d0> mTooltip;     // +0x40
@@ -241,10 +232,9 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
     ((MessageServer*)SP_MessageServer())->RegisterHandler(this, 0x3150c27);
     ((MessageServer*)SP_MessageServer())->RegisterHandler(this, 0x522f9cd);
     ((MessageServer*)SP_MessageServer())->RegisterHandler(this, 0x522f9ce);
-    cSPUILayout_s0045_75d0* raw = (cSPUILayout_s0045_75d0*)operator_new_named(0x18, kEditorAllocName, 0, 0, 0, 0);
-    mLayout = raw ? raw->Construct() : 0;
-    mLayout.get()->Init(key, true, 0x5b598fa);
-    mLayout.get()->SetParentWin(parent, true, 0x5b598fa);
+    mLayout = new (kEditorAllocName, 0, 0, 0, 0) cSPUILayout();
+    mLayout.get()->Init(*(const EA::ResourceMan::Key*)key, true, 0x5b598fa);
+    mLayout.get()->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
     mWinBudget = (IWinX*)mLayout.get()->FindWindowByID(0x41e98c3, true);
     mActualWealth = mEconomy.mpObject->GetWealth(0);
     mDisplayWindows.Add(&mWinBudget);
@@ -288,8 +278,8 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
 void SP::cSPEditorBudget::Shutdown()
 {
     if (mLayout.get()) {
-        ((cSPUILayout_s0045_75d0*)mLayout.get())->Shutdown(1);
-        (ARCv<cSPUILayout_s0045_75d0>&)mLayout = 0;
+        mLayout.get()->Shutdown(true);
+        (ARCv<cSPUILayout>&)mLayout = 0;
     }
     ((MessageServer*)SP_MessageServer())->Send(this, 0x522f9ce, 0xffffd8f1);
     ((MessageServer*)SP_MessageServer())->Send(this, 0x522f9cd, 0xffffd8f1);
