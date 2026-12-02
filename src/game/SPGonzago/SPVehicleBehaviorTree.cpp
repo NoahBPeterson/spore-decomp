@@ -56,6 +56,7 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include "SP/cMovingFormation.h"
 #include <float.h>
 #include <string.h>
+using SP::cCombatant;
 #pragma pack(push,1)
 #pragma pack(pop)
 
@@ -812,29 +813,6 @@ virtual void vc4();
     virtual void MoveTo(const cSPVector3_s00dd_0230& dst, float a, float b, bool rel);   // +0xe0
     virtual void MoveAround(const cSPVector3_s00dd_0230& c, float r);                    // +0xe4
     virtual void MoveTowards(const cSPVector3_s00dd_0230& dst);                          // +0xe8
-};
-class cCombatant : public IRefCounted {
-public:
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-    virtual float GetRadius();                          // +0x14
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3c();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-virtual void v4c();
-    virtual void v50(void* pTarget);                    // +0x50 (slot 20)
-    float GetStat();                                    // 0x00bfc400 (thiscall)
 };
 class cCity_s00dd_0230 : public IRefCounted {
 public:

@@ -11,6 +11,9 @@ extern "C" char g_16c45b4[];
 #include <stdlib.h>
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSpatialObject.h"
+using SP::cSpatialObject;
+#include "SP/cAnimatingCreature.h"
+using SP::cAnimatingCreature;
 
 // unnamed retail callees and globals (address in the comment)
 extern int* gListSentinel;        // 0x016b44f0
@@ -207,23 +210,6 @@ struct ModelKey {
 };
 struct cMethodTable {
     void* mSlots[0x80];
-};
-class cSpatialObject {
-public:
-    void* mpMethods;                            // 0x00
-    union {
-        uint32_t mFlags;                        // 0x04
-        uint8_t mFlagByte;                      // 0x04
-    };
-
-    void* GetComponent(uint32_t nKey) {
-        return ((void* (*)(void*, uint32_t))((cMethodTable*)mpMethods)->mSlots[0xb8 >> 2])(this, nKey);
-    }
-};
-class cAnimatingCreature {
-public:
-    uint8_t mPad000[0x80];                      // 0x000
-    float mfEffectValue;                        // 0x080
 };
 struct Frame {
     cMethodTable* mpMethods;                    // 0x00

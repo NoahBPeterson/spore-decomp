@@ -10,6 +10,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
+#include "hkMonitorStreamAnalyzer.h"
+typedef hkMonitorStreamAnalyzer::Node Node;
 
 // ---- items of slice s00e85dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 {
@@ -51,19 +53,6 @@ inline Vector3 operator*(const Vector3& v, const Matrix3& m) {
 }
 struct NodePos {
   int x, y, z;
-};
-struct Node {
-  union {
-    NodePos pos;              // +0x00
-    Node* freeNext;
-  };
-  float f;                    // +0x0c
-  Node* parent;               // +0x10
-  Node* next;                 // +0x14
-  union {
-    Node* right;              // +0x18
-    int data;
-  };
 };
 struct SpherePool {
   int count;                  // +0x00

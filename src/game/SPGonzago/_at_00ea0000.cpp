@@ -12,6 +12,8 @@
 #include <intrin.h>
 #include "EA/Stopwatch.h"
 #include <math.h>
+using SP::cGameNounManager;
+using SP::cVarListSerializer;
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00eaa9a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -233,7 +235,6 @@ struct SpatialView {
     void f00c8a420();
     bool Write(void* stream);                               // 0x00c88a90
 };
-struct cGameNounManager { void* GetAvatar(); };
 struct cSpatialObject {
     void* vtbl;             // +0x00
     float x;                // +0x04  (outer +0x38)
@@ -251,11 +252,6 @@ struct GameDataView {
     void ctor();
     void dtor();
     bool Write(void* stream);                               // 0x00b18590
-};
-struct cVarListSerializer {
-    void Construct(void* owner, void* fieldName, uint32_t id);   // 0x00692f90
-    bool Serialize(void* stream);                                // 0x00692900
-    uint8_t mData[0xa14];
 };
 extern "C" AudioSysAT* Audio_GetSystemAT();                   // 0x00a206f0
 extern "C" void FUN_00657240(int a, int handle, const Vec3* pos);  // 0x00657240

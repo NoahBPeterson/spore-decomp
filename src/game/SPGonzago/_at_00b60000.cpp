@@ -28,6 +28,11 @@ extern "C" char g_14613b8[];
 #include "SP/cStringTokenTranslator.h"
 #include "sse_helpers.h"
 #include <string.h>
+using SP::cGonzagoTimer;
+using SP::cSpeciesProfile;
+#include "eastl/map.h"
+using eastl::rbtree_node_base;
+using SP::cStringTokenTranslator;
 
 // unnamed retail callees and globals (address in the comment)
 extern char gSig2;   // 0x0156ad88
@@ -44,18 +49,6 @@ struct CSBase {
     void Init(void (*cb)());
     char IsRunning();            // 0x00feba90
     long long GetElapsedTime();  // 0x00bc3190
-};
-struct cGonzagoTimer : CSBase {
-    char  pad04[4];
-    long long mElapsed;  // +0x08
-    long long mBase;     // +0x10
-    int   mPad18;        // +0x18
-    void* mGetMs;        // +0x1c
-    cGonzagoTimer();
-    ~cGonzagoTimer();
-    void Write(void* ser);          // 0x00b638d0
-    uchar Read(void* ser);          // 0x00b63930
-    void AddElapsed(int v);         // 0x00b638c0
 };
 extern char gSig2;   // 0x0156ad88
 extern "C" __declspec(dllimport) unsigned __stdcall IsDlgButtonChecked(void* hwnd, int id);
@@ -1224,9 +1217,6 @@ struct cObjBase {                                       // anything with slot +0
     virtual void  b08();
     virtual void* b0c(u32 key);                         // +0x0c
 };
-struct cSpeciesProfile {
-    void GetUiName(WString* out);                       // 0x004da330
-};
 struct cSpeciesInfo {
     u8  pad000[0x15c];
     int m15c;                                           // +0x15c
@@ -1932,12 +1922,6 @@ struct Vec3F {
   Vec3F& operator=(const Vec3F& v) { x = v.x; y = v.y; z = v.z; return *this; }
   Vec3F(const Vec3F& v) : x(v.x), y(v.y), z(v.z) {}
 };
-struct rbtree_node_base {
-  rbtree_node_base* mpNodeRight;
-  rbtree_node_base* mpNodeLeft;
-  rbtree_node_base* mpNodeParent;
-  char mColor;
-};
 rbtree_node_base* RBTreeIncrement(const rbtree_node_base* pNode);  // @ 0x921580
 void RBTreeInsert(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, int side);  // @ 0x9216a0
 struct wstr {
@@ -2037,14 +2021,6 @@ struct PropMgr {
   virtual bool GetPropertyList(unsigned int id, PropList** out);  // +0x30
 };
 PropMgr* GetPropMgr();  // @ 0x67de30
-struct cStringTokenTranslator {
-  int mRefCount;
-  cStringTokenTranslator();  // @ 0x6b5870
-  virtual ~cStringTokenTranslator();
-  virtual void AddRef();
-  virtual void Release();
-  virtual bool Translate(const wchar_t* token, wstr* out);
-};
 struct StrNode_s00b6_e3d0 : rbtree_node_base {
   unsigned int key;
   const wchar_t* val;

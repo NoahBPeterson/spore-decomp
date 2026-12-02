@@ -38,6 +38,12 @@ extern "C" char g_1667bae[];
 #include "SP/cTribePlanner.h"
 #include "SP/cITerrainSphere.h"
 #include <intrin.h>
+using SP::cTribe;
+using SP::cGameNounManager;
+using SP::cCommunity;
+using SP::cPropertyList;
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void*  GetGameTerrainCursor();                 // 0x00b30d70
@@ -327,13 +333,6 @@ void* FUN_00ac79d0(void* self);                      // 0x00ac79d0
 void  SP_NormalizedSafe(cSPVector3_s00cd_5550* out, const cSPVector3_s00cd_5550* in); // 0x00449c20
 void* SP_QuaternionToMatrix(void* out, const void* q); // 0x004a9b40
 void* SP_EffectsManager();                           // 0x0067ddd0
-struct cTribe {
-    uint32_t GetAdultPopulation();   // 0x00c8f3a0  thiscall
-    uint32_t GetMaxPopulation();     // 0x00c8eae0  thiscall
-};
-struct cGameNounManager {
-    void* GetPlayerTribe();          // 0x00bfc5f0  thiscall, no args
-};
 struct cHintMgr;
 struct cRefObj_s00cd_68d0;
 namespace SP { struct TribeObjectTable; }
@@ -424,9 +423,6 @@ struct ElemRef {
     uint32_t m4;              // +4
     RefObj* volatile mp8;     // +8  (volatile reproduces cl's load ordering)
     unsigned char m0c;        // +0xc
-};
-struct cCommunity {
-    void* GetLeader();                       // 0x00c00650  thiscall, returns [this+0x11c]
 };
 struct LeaderSub {
 virtual void v00();
@@ -1460,13 +1456,6 @@ struct cTerraformingManager {
     void Commit()                                                // 0x00bbc400
     {
         VSLOT_s00cd_d500(void (__thiscall*)(cTerraformingManager*), this, 0x00)(this);
-    }
-};
-struct cPropertyList {
-    void** mpVtbl_00;
-    void Release()
-    {
-        VSLOT_s00cd_d500(void (__thiscall*)(cPropertyList*), this, 0x04)(this);
     }
 };
 float GetPropertyFloat(cPropertyList* pList, u32 nKey, float fDefault); // 0x004e1c70
@@ -3500,10 +3489,6 @@ struct UTFWinMessage {
     int mCommandID;                                                          // +0x0c
     uint32_t pad10[2];
     uint32_t mData18;                                                        // +0x18
-};
-struct IWinProc {
-    VSLOT_s00cd_bb10(0) VSLOT_s00cd_bb10(1) VSLOT_s00cd_bb10(2)
-    virtual bool HandleUIMessage(void* window, const UTFWinMessage& message) = 0;
 };
 struct cStrategyBase0 { virtual void _s0(); };
 namespace SP {

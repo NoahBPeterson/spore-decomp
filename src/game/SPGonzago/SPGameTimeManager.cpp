@@ -11,6 +11,7 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include <new>
+using SP::cGonzagoSubsystem;
 
 // ---- items of slice s00642530 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; uint32_t color; };
@@ -208,11 +209,6 @@ struct cGonzagoSubsystemBase {
     virtual void s19();                     // 0x00b5b8e0
 };
 struct cRefCountBase { virtual ~cRefCountBase(); int mnRefCount; };
-struct cGonzagoSubsystem : cGonzagoSubsystemBase, cRefCountBase {
-    int mPre, mPost, mCurTrans, mPhase;
-    cGonzagoSubsystem();                    // 00b5b960
-    ~cGonzagoSubsystem();                   // 00b5b9a0
-};
 struct MessageServer { virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
                        virtual void Post(unsigned msgId, int data, int flag); };
 MessageServer* __cdecl GetMessageServer();                    // 00883860

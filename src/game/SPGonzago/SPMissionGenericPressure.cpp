@@ -15,6 +15,8 @@
 #include "SP/cSPMission.h"
 #include "SP/cSPMissionHappinessEvent.h"
 #include "SP/cTerrainSphere.h"
+#include "SP/cHerd.h"
+using SP::cHerd;
 
 // ---- items of slice s00c54f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -33,11 +35,6 @@ struct cSubMissionVector {
     cSubMission** mpBegin;                      // 0x00
     cSubMission** mpEnd;                        // 0x04
     cSubMission** mpCapacity;                   // 0x08
-};
-struct cHerd {
-    uint8_t mPad000[0x40];                      // 0x000
-    void** mpSpeciesBegin;                      // 0x040
-    void** mpSpeciesEnd;                        // 0x044
 };
 struct cHerdVector {
     void Clear();

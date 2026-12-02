@@ -14,6 +14,9 @@
 #include "SP/cPlanet.h"
 #include "SP/cSPSwatch.h"
 #include "cSPUILayout.h"
+using SP::cCombatant;
+#include "SP/cCivilization.h"
+using SP::cCivilization;
 
 // ---- items of slice s00e35370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PAD_VIRT(n) virtual void _v##n()
@@ -70,9 +73,6 @@ PAD_VIRT(4c);
 PAD_VIRT(50);
 PAD_VIRT(54);
     /* 58h */ virtual bool IsPlayerOwned();
-};
-struct cCombatant {
-    int GetDamageState();                              // 0x008E7F80
 };
 struct cGameObject;
 struct cGameObject {
@@ -150,7 +150,6 @@ struct cHoverVehicle : cGameObject {             // FUN_00e34ef0 result
     bool IsMoving();                             // 0x00BD8630
     void UpdateHover();                          // 0x00BD84E0
 };
-struct cCivilization : cGameObject {};
 typedef cGameObject* ObjectRef;                  // EA::AutoRefCount<cSpatialObject>
 cVehicleInfo* __cdecl GetVehicle(ObjectRef* ref);                 // 0x00BD8440
 cGameObject*  __cdecl GetSelectable(cGameObject* obj);            // 0x00C9F060

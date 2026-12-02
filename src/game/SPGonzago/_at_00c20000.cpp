@@ -33,6 +33,8 @@ extern char DAT_01654c10;                       // 0x01654c10
 #include "SP/cNest.h"
 #include "SP/cOrnament.h"
 #include "SP/cSpatialObject.h"
+#include "EA/UTFWin/Transform.h"
+using EA::UTFWin::Transform;
 
 // ---- items of slice s00c278e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -673,7 +675,6 @@ enum {
     kSpatialObjectType   = 0x01186577,   // cSpatialObject::TYPE
 };
 struct BoundingBox { Vector3 mMin; Vector3 mMax; };
-struct Transform { uint32_t data[0x38 / 4]; Transform(); };            // ctor 0x00409930
 class cSpatialObject {
 public:
 virtual void v00();

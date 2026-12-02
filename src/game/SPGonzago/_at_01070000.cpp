@@ -13,78 +13,12 @@
 #include "SP/cPropertyManager.h"
 #include "SP/cSPMission.h"
 #include "SP/cSPPlanetaryArtifact.h"
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
+using SP::cPropertyList;
 
 // ---- items of slice s01074bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-struct IWindow {
-virtual void s00();
-virtual void s04();
-virtual void s08();
-virtual void s0c();
-    virtual IWindow* Get10();                                        // 0x10
-virtual void s14();
-virtual void s18();
-virtual void s1c();
-virtual void s20();
-virtual void s24();
-virtual void s28();
-virtual void s2c();
-virtual void s30();
-virtual void s34();
-virtual void s38();
-virtual void s3c();
-virtual void s40();
-virtual void s44();
-virtual void s48();
-virtual void s4c();
-virtual void s50();
-virtual void s54();
-virtual void s58();
-virtual void s5c();
-virtual void s60();
-virtual void s64();
-virtual void s68();
-virtual void s6c();
-virtual void s70();
-virtual void s74();
-virtual void s78();
-    virtual void SetVisible(int a, int b);                           // 0x7c
-virtual void s80();
-virtual void s84();
-virtual void s88();
-virtual void s8c();
-virtual void s90();
-virtual void s94();
-virtual void s98();
-virtual void s9c();
-virtual void sA0();
-virtual void sA4();
-virtual void sA8();
-virtual void sAC();
-virtual void sB0();
-virtual void sB4();
-virtual void sB8();
-virtual void sBC();
-virtual void sC0();
-virtual void sC4();
-virtual void sC8();
-virtual void sCC();
-virtual void sD0();
-virtual void sD4();
-virtual void sD8();
-    virtual void FDC(void* p);                                       // 0xdc
-virtual void sE0();
-virtual void sE4();
-virtual void sE8();
-virtual void sEC();
-    virtual IWindow* F0(uint id, int flag);                          // 0xf0
-virtual void sF4();
-virtual void sF8();
-virtual void sFC();
-virtual void s100();
-virtual void s104();
-    virtual void F108(void* p);                                      // 0x108
-};
 struct cString {
     char d[0x14]; const wchar_t* GetText(int flags);    // 0x006b55c0 (ret 4)
     void Load(uint a, const wchar_t* b, int c);         // 0x006b54b0 (ret 0xc)
@@ -202,13 +136,6 @@ public:
     uint16_t mnType;             // +0x012
     float* GetFloat();           // 0x0041ea70
     int32_t* GetInt();           // 0x0041e990
-};
-class cPropertyList {
-public:
-    VSLOT(0)
-    virtual void Release();                                            // +0x04
-    VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8)
-    virtual bool FindProperty(uint32_t nKey, cPropertyValue** ppValue); // +0x24
 };
 class cPropertyManager {
 public:

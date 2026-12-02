@@ -46,6 +46,8 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/Allocator/StackAllocator.h"
+typedef EA::Allocator::StackAllocator::Block Block;
 #pragma intrinsic(sqrt)
 
 
@@ -118,7 +120,6 @@ struct HashTable
     void __thiscall FreeChains(HashNode** buckets, u32 count);
     void* __thiscall GetOrCreate(const u32* key);
 };
-struct Block { u32 q[8]; };
 struct Vec3 { float x, y, z; };
 struct World
 {

@@ -11,18 +11,17 @@
 #include "SP/cStar.h"
 #include <math.h>
 #include <stddef.h>
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+using SP::cGameNounManager;
+using SP::cStarManager;
+using SP::cEmpire;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-};
 inline Vector3 operator*(const Vector3& v, float s)
 {
     Vector3 r;
@@ -201,24 +200,11 @@ virtual void v05();
     uint32_t mLastErrorID;                                       // +0x170
     float FUN_0104bdb0();                                        // 0x0104bdb0 (first scalar, ecx = this)
 };
-class cGameNounManager {
-public:
-    void* GetGameDataVector(void* fn1, void* fn2, void* fn3, void* fn4, void* key);  // 0x00b21340
-};
 class cGameDataVector {
 public:
     void* mpAllocator;                                            // +0x00
     cGameObject** mpBegin;                                        // +0x04
     cGameObject** mpEnd;                                          // +0x08
-};
-class cStarManager {
-public:
-    class cEmpire* GetEmpireByID(uint32_t empireID);               // 0x00ba9370
-};
-class cEmpire {
-public:
-    uint32_t pad00[(0x58 - 0x00) / 4];
-    int mType;                                                     // +0x58
 };
 struct tShipListNode {                                             // intrusive list node
     tShipListNode* mpNext;                                         // +0x00

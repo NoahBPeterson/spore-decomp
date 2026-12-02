@@ -24,6 +24,8 @@ extern "C" char g_1601760[];
 #include "SP/cPropertyList.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cGameData.h"
+using SP::cSPTimer;
+using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00b8d190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -63,10 +65,6 @@ struct cStreamObj {
 struct cOutStream {
     PV8
     virtual cStreamObj* GetStreamObj();     // +0x20
-};
-class cSPTimer {
-public:
-    uint64_t GetElapsedTime();              // 0x00bc3190
 };
 class cGonzagoTimer {
 public:
@@ -236,10 +234,6 @@ virtual void vf8();
 };
 struct PropListPtr {
     cPropertyList* mpObject;
-};
-struct RandomLinearCongruential {
-    unsigned RandomUint32Uniform(unsigned n);                 // 0x00a68fb0
-    double RandomDoubleUniform();                             // 0x009360d0
 };
 extern RandomLinearCongruential g_random;                     // 0x01601760
 void* SpaceGameGet();                                         // 0x01002bd0

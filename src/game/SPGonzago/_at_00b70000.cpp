@@ -28,6 +28,9 @@ extern "C" char g_13ebb38[];
 #include "SP/cModelManager.h"
 #include "SP/cSpatialObject.h"
 #include <emmintrin.h>
+#include "EA/UTFWin/ISerializer.h"
+using EA::UTFWin::ISerializer;
+using SP::cIGonzagoSubsystem;
 
 // ---- items of slice s00b6f4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IRefLite {
@@ -113,20 +116,6 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual IStreamHandle* GetStream();               // slot 6 (+0x18)
-};
-struct ISerializer {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-    virtual void EndItem();                           // slot 7  (+0x1c)
-    virtual ISerializerStream* GetStreamHolder();     // slot 8  (+0x20)
-    virtual void v9();                                // slot 9  (+0x24)
-    virtual IRefLite* ReadObject(unsigned classid, IRefLite** out, int flags); // slot 10 (+0x28)
-    virtual void WriteObject(IRefLite* obj);          // slot 11 (+0x2c)
 };
 struct HashFind {
     HashIt* find(HashIt* out, const unsigned* key);                                  // 0x00645ed0
@@ -530,9 +519,6 @@ virtual void  Slot45();
     virtual void  Slot51();          // 51 (0xcc)
     virtual void  Slot52();          // 52 (0xd0)
     virtual void  Slot53();          // 53 (0xd4)
-};
-struct cIGonzagoSubsystem {
-    virtual void SubsystemSlot0();
 };
 struct cRefCountBase {
     virtual void AddRef();           // slot 0

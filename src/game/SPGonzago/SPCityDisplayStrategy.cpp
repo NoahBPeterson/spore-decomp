@@ -21,6 +21,8 @@ extern "C" char g_1477e3c[];
 #include "SP/cCivilization.h"
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
+using SP::cPlanet;
+using SP::cCivilization;
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s00ae3ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -918,10 +920,6 @@ public:
     RCSub*   mpRefObject;                      // +0x24
     bool     mbActive;                         // +0x28
 };
-class cPlanet {
-public:
-    void SetRampEnabled(bool bEnabled);        // 0x00fbd6b0
-};
 class IWorldEditor {
 public:
 virtual void v00();
@@ -1084,29 +1082,6 @@ public:
     uint32_t   mAllocator;                     // +0x0c
     void EraseRange(LandRoute* pFirst, LandRoute* pLast);      // 0x00b897d0
     void Clear() { EraseRange(mpBegin, mpEnd); }
-};
-class cCivilization {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3c();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-    virtual int GetID();                       // +0x4c
 };
 class IPositionSource {
 public:

@@ -9,6 +9,8 @@
 #include "SP/cModelInstance.h"
 #include <math.h>
 #include <string.h>
+using SP::cSpatialObject;
+using SP::cAnimatingCreature;
 
 // unnamed retail callees and globals (address in the comment)
 extern void* gVtableEgg;
@@ -61,23 +63,6 @@ struct cDispatchObject {
     char CallChar(int nSlot) {
         return ((char (*)(void*))mpMethods->mSlots[nSlot >> 2])(this);
     }
-};
-class cSpatialObject {
-public:
-    void* mpMethods;                            // 0x00
-    union {
-        uint32_t mFlags;                        // 0x04
-        uint8_t mFlagByte;                      // 0x04
-    };
-
-    void* GetComponent(uint32_t nKey) {
-        return ((void* (*)(void*, uint32_t))((cMethodTable*)mpMethods)->mSlots[0xb8 >> 2])(this, nKey);
-    }
-};
-class cAnimatingCreature {
-public:
-    uint8_t mPad000[0x80];                      // 0x000
-    float mfEffectValue;                        // 0x080
 };
 struct Frame {
     cMethodTable* mpMethods;                    // 0x00

@@ -27,6 +27,7 @@ extern "C" char g_1470128[];
 #include "SP/cPropertyList.h"
 #include "SP/cTerrainSphere.h"
 #include <math.h>
+using SP::cTerrainSphere;
 
 // ---- items of slice s00c5e260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vtbl { void* p[64]; };
@@ -366,10 +367,6 @@ struct cGameNoun {
     uint8_t padA4[0x148 - 0xa4];
     cNounFlagBlock mFlagBlock;      // +0x148
     void FUN_00c6f770(uint32_t type, int32_t arg2, int32_t arg3);  // 0x00c6f770
-};
-struct cTerrainSphere {
-    bool FUN_00c772c0(uint32_t id);     // 0x00c772c0
-    void FUN_00c77bf0(uint32_t id);     // 0x00c77bf0
 };
 struct cGameNounManager_s00c6_02b0 {
     cGameNoun* CreateNoun(uint32_t type);   // 0x00b20c60

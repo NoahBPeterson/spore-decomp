@@ -28,10 +28,14 @@ extern float g_defaultColorB;   // 0x15a89c8
 #include "SP/cSolarSystem.h"
 #include "SP/cStar.h"
 #include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
+using SP::cSpatialObject;
+#include "EA/Swarm/cIVisualEffect.h"
+using EA::Swarm::cIVisualEffect;
+using SP::cGonzagoTimer;
 
 // ---- items of slice s00e91ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct V3 { float x, y, z; };
-struct Key { uint32_t mInstance, mType, mGroup; };
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 void* __cdecl operator_new_sp(unsigned int size, const char* pName,
@@ -44,15 +48,6 @@ void* FUN_00efe5a0();                                                    // 0x00
 extern float g_defaultColorR;   // 0x15a89c0
 extern float g_defaultColorG;   // 0x15a89c4
 extern float g_defaultColorB;   // 0x15a89c8
-struct cSpatialObject {
-    char pad_00[0x50];
-    uint32_t mFlags50;                       // +0x50
-    char pad_54[0x70 - 0x54];
-    Key mModelKey;                           // +0x70
-    char pad_7c[0xc0 - 0x7c];
-
-    void* GetDataRaw(uint32_t id);           // vtable +0xb8
-};
 class cSpatialObjectView {
 public:
 virtual void v00();
@@ -148,27 +143,6 @@ struct XformMsg_s00e9_2ca0 {
     XformMsg_s00e9_2ca0();                              // 0x00434040
     void SetPosition(const Vec3* p);         // 0x00571d40
 };
-struct cIVisualEffect {
-    virtual int  AddRef();
-    virtual int  Release();
-    virtual void Start(int);
-    virtual void Stop(int);
-    virtual bool IsRunning();
-    virtual void SetTransform(XformMsg_s00e9_2ca0*);
-    virtual void Move(XformMsg_s00e9_2ca0*);
-    virtual void Method20(XformMsg_s00e9_2ca0*);
-    virtual bool Method24(int, void*);
-    virtual void Method2c();
-    virtual int  Method58();
-    virtual int  Method5c();
-    virtual int  Method60();
-    virtual int  Method64(void*);
-    virtual void* Method68(void*, int);
-    virtual void Method6c(void*, int, int);
-    virtual void Method70(void*, void*, int, float, int);
-    virtual void Method74();
-    virtual void Method7c(void*, float);
-};
 struct XformMsg {
     uint16_t mFlags;                         // +0x00  bit 2 translation, bit 1 rotation
     uint16_t mModCount;                      // +0x02
@@ -222,20 +196,6 @@ struct cSpatialObject_s00e9_2ca0 {
     void  c8aa60_f();                        // 0x00c8aa60
     bool  c888c0_f();                        // 0x00c888c0
     void  c89d60_f(void* msg);               // 0x00c89d60
-};
-struct cGonzagoTimer {
-    void*    mField00;                       // +0x00 (vptr)
-    uint32_t mRefCount;                      // +0x04
-    uint64_t mElapsedTime;                   // +0x08
-    uint64_t mBaseTime;                      // +0x10
-    uint8_t  mRunning;                       // +0x18
-    char     pad_19[3];
-    void*    mGetTime;                       // +0x1c
-    cGonzagoTimer();
-    ~cGonzagoTimer() throw();
-    void Restart();
-    uint64_t GetElapsedTime();
-    void Cancel();
 };
 class cSpatialObjectView_s00e9_2ca0 {
 public:

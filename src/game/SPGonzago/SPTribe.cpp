@@ -48,6 +48,9 @@ extern "C" char g_1695460[];
 #include "SP/cGonzagoTimer.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPTimer.h"
+using SP::cTribePlanner;
+using SP::cPropertyManager;
+using SP::cReservationGrid;
 
 // ---- items of slice s00c8db30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
@@ -1675,10 +1678,6 @@ struct cRelationshipManager {
 struct cStrategyResult {
   void Finish();                                // 0x00ccc400
 };
-struct cTribePlanner {
-  u8     mPad_000[0x34];
-  void** mpVtable34;       // cTribePlanner+0x34
-};
 struct cPos4ec {
   u8   mPad_000[0x4ec];
   Vec3_s00c9_3a40 mPos;               // 0x4ec
@@ -2475,9 +2474,6 @@ struct cGameNounManager_s00c9_9140 {
     void* mpVtbl;
     void* __thiscall CreateNoun(unsigned type);        // 0xb20c60
     void  __thiscall AttachNoun(void* noun);           // 0xb1fe00
-};
-struct cPropertyManager {
-    void* mpVtbl;
 };
 struct cTerraformingManager {
     void* mpVtbl;
@@ -3605,9 +3601,6 @@ struct cBundle {                        // cGameBundleContainer at +0x20c
 };
 struct cBundleMgr { void Add(float amount, cBundle* b, int type); };           // 0x00ac7ab0
 cBundleMgr* BundleManager();            // 0x00b3d2b0
-struct cReservationGrid {
-    float ComputeGridResolution(float res, float zero);    // 0x00cc7830
-};
 struct cTimer {
     uint32_t mData;
     void Restart();                                        // 0x00bc3130

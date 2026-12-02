@@ -6,6 +6,9 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cPropertyList.h"
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+using SP::cPropertyList;
 
 // ---- items of slice s0050f8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots() { unsigned int s[N]; }
@@ -153,7 +156,6 @@ inline void Destruct(T* first, T* last)
     for (; first < last; ++first)
         first->~T();
 }// ---------------------------------------------------------------------------
-struct Vector3 { float x, y, z; Vector3() {} Vector3(const Vector3&); };  // 0x004098a0
 struct T24 { Vector3 v[2]; };
 struct FixedVec {
     uint32_t* mpBegin;
@@ -556,16 +558,6 @@ struct Hashtable {
     HashIter find(const void* key);         // va 00685f30
     HashIter erase(HashIter i);             // va 006859b0
     HashIterPair insert(const void* value, const void* hint); // va 00685f90
-};
-struct cPropertyList {
-    void* vtbl;                 // +0x00
-    volatile int mRef;          // +0x04
-    uint32_t f08, f0c, f10, f14;
-    Hashtable mPropertyMap;     // +0x18 (embedded hashtable: FreeNodes on this)
-    void* mModCount;            // +0x30 (retail: pointer to a refcounted object)
-    uint32_t f34;               // +0x34
-    bool Read(void* stream);    // 0x006a2f60
-    cPropertyList();            // 0x006a1c40 (Editor::cPropertyList ctor, out of slice)
 };
 // the destructor's view of cPropertyList: the editor-resource base (vtable 0x13eb938 restored on exit), the property
 // hashtable at +0x18 destroyed by its out-of-line destructor (0x00685ed0), and the modification-count reference at

@@ -48,6 +48,7 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include <float.h>
 #include "SP/cSPTimer.h"
 #include "SP/cVarListSerializer.h"
+using SP::cString;
 extern SP::cDataSerializerGeneric gCreatureMissionSerializerList[]; // 0x01572560
 
 // ---- items of slice s00c2f830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -116,13 +117,6 @@ extern "C" u32*  __fastcall Property_GetUInt(void*);       // 0x0041ea00
 #define VT_BASE              (int)g_146aff0
 #define VT_BASE_2            (int)g_146afdc
 #define VT_BASE_3            (int)g_146afcc
-struct cString {
-    cString();                                                  // 0x006b5060
-    cString(u32 table, u32 instance, const wchar_t* fallback);  // 0x006b5770
-    ~cString();                                                 // 0x006b5240
-    const wchar_t* c_str();                                     // 0x006b55c0
-    u32 mTable; u32 mInstance; u32 pad08; u32 pad0c; u32 pad10;
-};
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
     void assign(const wchar_t* b, const wchar_t* e);   // 0x00423650

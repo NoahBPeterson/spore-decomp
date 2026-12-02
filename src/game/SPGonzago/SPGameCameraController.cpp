@@ -8,6 +8,8 @@
 extern "C" unsigned int __cdecl strlen(const char* p);                          // inlined (intrinsic)
 #include <stdarg.h>
 #include <math.h>
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
 #pragma intrinsic(strlen)
 
 // ---- items of slice s00472b80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -15,10 +17,6 @@ void* EASTL_Allocate(void* alloc, uint32_t n, uint32_t align, uint32_t flags); /
 void  EASTL_allocator_deallocate(void* p);                                      // @ 0x00f47380
 extern "C" unsigned int __cdecl strlen(const char* p);                          // inlined (intrinsic)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-struct sp_vector_allocator {
-    uint32_t mDummy;
-    void deallocate(void* p, uint32_t) { void* q = p; EASTL_allocator_deallocate(q); }
-};
 struct Counted { void Release(); };                                  // 0x40f360
 struct AutoRefCount {
     Counted* mpObject;

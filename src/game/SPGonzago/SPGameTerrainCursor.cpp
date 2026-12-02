@@ -4,13 +4,14 @@
 
 #include "game/types.h"
 #include "SP/cDirectPropertyList.h"
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_167e898;        // 0x0167e898  cCursorMessageHandler singleton
 extern void* g_167e7a4;        // 0x0167e7a4  cursor object singleton
 
 // ---- items of slice s00b308f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 { float x, y, z; };
 #define G0  virtual void z00();
 #define G1  G0  virtual void z01();
 #define G2  G1  virtual void z02();

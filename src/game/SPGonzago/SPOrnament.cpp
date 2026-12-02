@@ -40,6 +40,8 @@ extern "C" char g_146c56c[];
 #include "SP/cStarManager.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTotemPole.h"
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
 extern const void* sOrnamentFields;
@@ -236,7 +238,6 @@ void  __cdecl   FUN_00f47380(void* p);                                    // 0x0
 void  __cdecl   FUN_00571d90(void* self);                                 // 0x00571d90
 extern "C" f64 pow(f64 base, f64 exp);
 struct RelObj;      // reference counted object: vtable slot 1 == Release
-struct Key { u32 w[3]; };                                     // 0x0c bytes
 struct RelObj {
     void Release() { (**(void (__thiscall**)(void*))(*(void***)this + 1))(this); }
 };

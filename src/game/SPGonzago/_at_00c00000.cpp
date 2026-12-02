@@ -8,6 +8,8 @@
 #include <math.h>
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t g_168d248;              // 0x0168d248  application mode (0..4)
@@ -185,7 +187,6 @@ struct CreatureBase_c22210 {
   void FUN_00c042e0();           // 0x00c042e0 (thiscall)
 };
 struct Matrix33T { float m[9]; };
-struct Quaternion { float x, y, z, w; };
 struct XformMsg_s00c0_45a0 {
   unsigned short mFlags;    // +0x0
   unsigned short mSeq;      // +0x2

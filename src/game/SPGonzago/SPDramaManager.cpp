@@ -25,6 +25,9 @@ extern "C" char g_147b278[];
 #include "EA/COM/IFactory.h"
 #include <math.h>
 #include <intrin.h>
+using SP::cVarListSerializer;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
@@ -681,11 +684,6 @@ struct cRainStormEvent_s00d4_d5c0       { bool Write(void* stream); };  // 0x00d
 struct cSeaMonsterEvent_s00d4_d5c0      { bool Write(void* stream); };  // 0x00d4de20
 struct cTribeFoodRaidEvent   { bool Write(void* stream); };  // 0x00d4deb0
 struct cMeteorStrikeEvent    { bool Write(void* stream); };  // 0x00d4df40
-struct cVarListSerializer {
-    u8 m_data[0xa14];
-    void ctor_00692f90(void* obj, const char* name, u32 sig);  // 0x692f90
-    bool serialize_00692900(void* stream);                     // 0x692900
-};
 struct cGonzagoTimer {
     u8 m_data[0x20];
     void dtor_00b638b0();     // 0xb638b0
@@ -1270,7 +1268,6 @@ struct Matrix3 {
     Matrix3(const Matrix3& src);            // 0x0041cb40 copy ctor
 };
 struct EffectHolder;
-struct Quaternion { float x, y, z, w; };    // SP::Quaternion, 16 bytes
 extern const Vec3_s00d4_f2e0    gZeroVec;              // 0x0169e494 default translation
 extern const Matrix3 gIdentityMat;          // 0x0169e4d4 default basis
 struct Transform {

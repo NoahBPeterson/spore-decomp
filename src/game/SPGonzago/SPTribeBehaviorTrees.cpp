@@ -29,6 +29,17 @@ extern "C" char g_147c2c4[];
 #include <string.h>
 #include <stddef.h>
 #include "SP/cReservationGrid.h"
+using SP::cSPTimer;
+using SP::cGameNounManager;
+using SP::cCombatant;
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
+#include "EA/UTFWin/Image.h"
+using EA::UTFWin::Image;
+#include "EA/Messaging/IHandlerRC.h"
+using EA::Messaging::IHandlerRC;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00d9dce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -608,10 +619,6 @@ struct Obj0xc0 {
     void* V_2c()      { return (*(void* (__thiscall**)(void*))(*(char**)this + 0x2c))(this); }
     void  FUN_00c41d60(void* p);
     void  FUN_00c41d90(void* p);
-};
-struct cSPTimer {
-    u8 mData[0x20];
-    void Restart();
 };
 struct cSub558 {
     u8 mData[0x10];
@@ -2372,10 +2379,6 @@ public:
     Vec3_s00db_3e90* DirectionToSurfacePosition(Vec3_s00db_3e90* pOut, const Vec3_s00db_3e90* pDirection);  // 0x00b815a0 (cPlanetModel::DirectionToSurfacePosition)
     float GetWaterHeight();  // 0x00b7e390 (cPlanetModel::GetWaterHeight)
 };
-class cGameNounManager : public IRefCounted {
-public:
-    void* GetNounByKey(uint32_t nKey);
-};
 class cBehaviorStimuli_s00db_3e90 {
 public:
     void* GetAny();
@@ -2448,10 +2451,6 @@ public:
 class cTribe_s00db_3e90 {
 public:
     void* GetToolOfType(int nType);  // 0x00c8f6e0 (cTribe::GetToolOfType)
-};
-class cCombatant {
-public:
-    int GetDamageState();
 };
 void operator_delete__(void* pMemory);
 void* ResizablePoolGet(uint32_t nHandle);
@@ -2971,11 +2970,6 @@ struct Rectangle {
 };
 }
 class IWindow;
-class IWinProc {
-public:
-    virtual int AddRef();
-    virtual int Release();
-};
 class Object {
 public:
     virtual int AddRef();                        // 0x00
@@ -3047,11 +3041,6 @@ public:
     virtual void vfc();
     virtual void v100();
     virtual void AddWinProc(IWinProc* pWinProc);               // 0x104
-};
-class Image {
-public:
-    virtual int AddRef();
-    virtual int Release();
 };
 class UILayout;
 template <class T> class AutoRefCount_s00e1_1ab0 {
@@ -3319,12 +3308,6 @@ struct IconMap {                       // eastl::map<uint32, cIconInfo>
     IconMapIterator find(const uint32& key);                       // 0x00e5c780
     IconMapIterator begin() { return IconMapIterator(mAnchorLeft); }
     IconMapIterator end() { return IconMapIterator((IconMapNode*)&mAnchorRight); }
-};
-class IHandlerRC {
-public:
-    virtual int AddRef();
-    virtual int Release();
-    virtual bool HandleMessage(uint32 messageID, void* pMessage);
 };
 class MinimapWinPrimary {
 public:
@@ -5159,9 +5142,6 @@ extern float gGroupMaxSpeed;   // 0x0157206c
 #pragma intrinsic(sqrt)
 inline float sqrtf_s00db_86a0(float x) { return (float)sqrt((double)x); }
 #define PV_s00db_86a0(n) virtual void pad##n();
-struct Quaternion {
-    float x, y, z, w;
-};
 struct Matrix3 {
     float m[3][3];
 };

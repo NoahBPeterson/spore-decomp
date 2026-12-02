@@ -20,6 +20,7 @@
 #include "SP/cSolarSystem.h"
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
+using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
@@ -405,13 +406,6 @@ virtual void _v64();
 virtual void _v68();
     virtual void _v6c();
     virtual cSearchSource* GetInner();                 // +0x70
-};
-struct cMWModel {
-    PV16 PV16 PV16 PV16 PV16 PV8 PV4
-    uint32_t mu04;                                     // +0x04
-    uint8_t  pad08[0x38];                              // +0x08
-    int  mRefCount;                                    // +0x40
-    virtual void Destroy(int flags);                   // +0x170
 };
 struct RBNode {
     RBNode*  mpLeft;      // +0x00

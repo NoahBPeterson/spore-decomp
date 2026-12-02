@@ -11,6 +11,7 @@
 #include "SP/cVarListSerializer.h"
 #pragma warning(disable: 4100)
 #include <intrin.h>
+using SP::cEmpire;
 
 // ---- items of slice s00c59540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -156,10 +157,6 @@ public:
 class cGameData : public cSpatialObject {
 public:
     uint8_t mPad34[0x100];                  // 0x34 .. 0x134
-};
-class cEmpire : public IRefCounted {
-public:
-    uint8_t mPad14[0x28];
 };
 class cMissionStep : public IRefCounted {
 public:

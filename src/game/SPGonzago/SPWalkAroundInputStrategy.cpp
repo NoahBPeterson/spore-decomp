@@ -9,6 +9,15 @@
 #include "SP/cPropertyManager.h"
 #include "SP/cSPMission.h"
 #include "SP/cSPPlanetaryArtifact.h"
+#include "nSPSkinner/cPaintVarEvalList.h"
+typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
+using SP::cSPMission;
+#include "EA/UTFWinControls/IWinText.h"
+using EA::UTFWinControls::IWinText;
+using SP::cSPPlanetaryArtifact;
+using SP::cInputStrategy;
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
 
 // ---- items of slice s0107c1e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3
@@ -176,7 +185,6 @@ struct StateBuilder
                        BoolVec* v, int k);      // FUN_00b1c8d0
     ~StateBuilder();                  // 0x0083c750 EA::ArgScript::cCommandBase::~cCommandBase
 };
-struct Entry { uint32_t id, z, w; };
 struct EntryVec
 {
     Entry* b;
@@ -227,11 +235,6 @@ struct cWalkAroundInputStrategy_s0107_c4b0
 
 // ---- items of slice s0107b260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
-class cSPMission {
-public:
-    uint8_t mnPad00[0x17c];       // +0x000
-    cSPMission* mpParentMission;  // +0x17c
-};
 template <class T>
 class AutoRefCount_s0107_b260 {
 public:
@@ -316,34 +319,11 @@ public:
     uint8_t mnPad04[0x178];         // +0x004
     cSPMission* mpParentMission;    // +0x17c
 };
-class IWinText {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3)
-    virtual void Release();      // +0x10
-    uint8_t mnPad14[0x64c];      // +0x014
-    float mHighlightAlpha;       // +0x660
-};
-class cSPPlanetaryArtifact {
-public:
-    VSLOT(0)
-    virtual void Release();      // +0x04
-};
-class cInputStrategy {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3)
-    virtual ~cInputStrategy();
-    uint8_t mnPad04[0x38];       // +0x004
-};
 class cSPUICursorStrategy {
 public:
     VSLOT(0) VSLOT(1)
     virtual ~cSPUICursorStrategy();
     uint8_t mnPad04[4];          // +0x004
-};
-class IWinProc {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2)
-    virtual ~IWinProc();
 };
 class IHandlerRC_s0107_b260 {
 public:

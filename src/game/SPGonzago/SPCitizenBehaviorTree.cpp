@@ -33,6 +33,8 @@ extern "C" char g_1601760[];
 #include "SP/cAnimatingCreature.h"
 #include <string.h>
 #include <intrin.h>
+using SP::cAnimatingCreature;
+using SP::cCity;
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s00d90640 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -880,17 +882,6 @@ public:
     virtual void SetOrientation(const cVector4* pOrientation);  // +0x3c
     PV16 PV16 PV4 PV2 PV_s00d9_5c40                             // +0x40 .. +0xd8
     virtual void RequestMove(void* pRequest);        // +0xdc
-};
-class cAnimatingCreature {
-public:
-    void Detach(int32_t nMode);                      // 0x00a02b00
-    uint8_t m_pad000[0x64];                          // +0x00
-    bool m_bFlag64;                                  // +0x64
-};
-class cCity {
-public:
-    void* GetMembers();                              // 0x00c8e810 (cTribe::GetMembers)
-    cBuildingState* GetBuildingState(int32_t nIndex); // 0x00bd8d60
 };
 class cGateCitizen {
 public:

@@ -17,6 +17,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUIAnimationSequence.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cTribe.h"
+using SP::cStarManager;
 
 // ---- items of slice s00e2cb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -322,9 +323,6 @@ struct cGameNounManager {
     Owner* GetPlayerTribe();            // 0xbfc5f0
     Civ* FindCivById(int id);           // FUN_00b25f40
     Sphere* GetCurrentTerrainSphere();  // 0xf67d90
-};
-struct cStarManager {
-    void* GetEmpireByID(int id);   // 0x00ba9370
 };
 struct cRelationshipManager {
     float CalculateRelationshipAbsolute(int a, int b, int c);

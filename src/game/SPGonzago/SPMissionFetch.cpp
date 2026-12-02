@@ -14,6 +14,7 @@
 #include "SP/cVarListSerializer.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
+using SP::cDataSerializationInfo;
 
 struct cKeyVector {                    // eastl::vector<EA::ResourceMan::Key>-like, 0x14 bytes
     EA::ResourceMan::Key* mpBegin;     // +0x00
@@ -359,10 +360,6 @@ public:
     void OnComplete();                                  // 0x00c52ea0
     void SetFetchState(int32_t nState);                 // 0x00c5ed90
     void Expire();                                      // 0x00c471c0
-};
-class cDataSerializationInfo {
-public:
-    uint8_t mnData[0x14];
 };
 class cVarListSerializer {
 public:

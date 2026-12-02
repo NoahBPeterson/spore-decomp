@@ -15,6 +15,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t kIntFormat[];                      // 0x013f01bc
 #include <math.h>
+using SP::cPlanet;
 
 // ---- items of slice s00c602b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -68,17 +69,6 @@ struct cMissionVtbl {
 struct cPlanetType {
     uint32_t pad00[2];
     uint32_t mHash;                 // +0x08
-};
-struct cPlanet {
-    void* mpVftable;                // +0x00
-    uint32_t mFlags;                // +0x04
-    uint32_t pad08[2];              // +0x08
-    uint32_t mKey[3];               // +0x0c (EA::ResourceMan::Key)
-    float mBounds[3];               // +0x1c
-    uint8_t pad28[0x90 - 0x28];
-    cPlanetType* mpType;            // +0x90
-    uint8_t pad94[0x13c - 0x94];
-    void* mpStarRecord;             // +0x13c
 };
 struct cToolID {
     uint32_t mGroup;                // +0x00

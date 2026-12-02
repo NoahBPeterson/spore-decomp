@@ -44,6 +44,8 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+using SP::cCivilization;
+using SP::cCity;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 
 // ---- items of slice s00b8bb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -316,29 +318,6 @@ public:
     void EraseRange(LandRoute* pFirst, LandRoute* pLast);      // 0x00b897d0
     void Clear() { EraseRange(mpBegin, mpEnd); }
 };
-class cCivilization {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3c();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-    virtual int GetID();                       // +0x4c
-};
 class IPositionSource {
 public:
 virtual void v00();
@@ -353,34 +332,6 @@ virtual void v20();
 virtual void v24();
 virtual void v28();
     virtual const SVector3* GetPosition();     // +0x2c
-};
-class cCity {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-virtual void v2c();
-virtual void v30();
-virtual void v34();
-virtual void v38();
-virtual void v3c();
-virtual void v40();
-virtual void v44();
-virtual void v48();
-    virtual int GetOwnerID(bool bPrimary);     // +0x4c
-    char              pad04[0x34 - 0x04];
-    IPositionSource   mNodeValue;              // +0x34
-    char              pad38[0x120 - 0x38];
-    IPositionSource   mPosition;               // +0x120
-    cCivilization*    GetCivilization();       // 0x00bd9bf0
 };
 struct GraphNodeValue {
     uint32_t mValue[3];

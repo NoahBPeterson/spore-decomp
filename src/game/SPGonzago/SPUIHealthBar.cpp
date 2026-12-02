@@ -11,6 +11,7 @@
 #include "SP/cString.h"
 #include <string.h>
 #include <intrin.h>
+using SP::cCivilization;
 
 // ---- items of slice s00e06220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -80,21 +81,6 @@ public:
 };
 void* __cdecl operator new(uint32_t nSize, const char* pName, int32_t a, int32_t b,
                            int32_t c, int32_t d);           // 0x00f473a0
-class cCivilization {
-public:
-    virtual void AddRef();                       // +0x00
-    virtual void Release();                      // +0x04
-
-    uint32_t m_nFlags04;                         // +0x04
-    uint8_t m_pad008[0x82];                      // +0x08
-    bool m_bNotPlayable;                         // +0x8a
-    bool m_bVisible;                             // +0x8b
-    uint8_t m_pad08c[0x20c];                     // +0x8c
-    int32_t m_nStage;                            // +0x298
-    int32_t m_nPanelIndex;                       // +0x29c
-
-    int32_t GetTurn();                           // 0x00bf01e0
-};
 class cCommManager {
 public:
     bool IsActive();                             // 0x00ae9390

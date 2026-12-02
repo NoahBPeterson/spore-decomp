@@ -25,6 +25,8 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "SP/cPropertyManager.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVehicle.h"
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00e93c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -378,7 +380,6 @@ enum GameModeIDs {
 };
 enum VehicleLocomotion { kVehicleLand = 0, kVehicleWater = 1, kVehicleAir = 2 };
 struct Vector3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 struct Matrix3 {
     float m[3][3];   // rows: x axis, y axis, z axis
     Matrix3& Assign(const Matrix3& other);   // 0x0041CB40

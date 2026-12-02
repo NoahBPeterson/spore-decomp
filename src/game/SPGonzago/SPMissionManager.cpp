@@ -134,6 +134,9 @@ public:
 
 // ---- items of slice s00fec590 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "sse_helpers.h"
+using SP::cSPTimer;
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
 extern float g_k1000;                 // 0x013ec5b4 1000.0f
 extern void* g_vtbl_013eb384;         // 0x013eb384 ??_7cListenerBase@@6B@
 extern void* g_vtbl_01494964;         // 0x01494964 cSPMissionManager vtable (+0x00)
@@ -261,10 +264,6 @@ public:
     uint32_t m20;               // +0x20
     uint32_t m24;               // +0x24
     uint32_t m28;               // +0x28
-};
-class cSPTimer {
-public:
-    bool IsRunning();                       // 0x00feba90
 };
 struct tTimerValue {
     uint32_t      m00;          // +0x00
@@ -1129,10 +1128,6 @@ extern "C" void* __cdecl FUN_00fee2b0(void*, void*, void*);
 struct IEmpty {};
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
-struct IRefCount {
-    virtual void AddRef();                               // +0x00 (slot 0)
-    virtual void Release();                              // +0x04 (slot 1)
-};
 struct IHTTPRequest {
     virtual void FUN_00(int);                            // +0x00 (slot 0)
 };

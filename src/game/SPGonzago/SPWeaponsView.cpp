@@ -23,6 +23,11 @@ extern "C" char g_14767d0[];
 #include "SP/cSpatialObject.h"
 #include <wchar.h>
 #include <string.h>
+using SP::cDefaultAoEArea;
+using SP::cGameNounManager;
+using SP::cSPSpaceToolData;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -37,14 +42,6 @@ public:
     virtual void v08();
     virtual void* Query(const void* pType);     // 0x0c
     virtual void v10();
-};
-class cDefaultAoEArea : public IRefCounted {
-public:
-    virtual void v14();
-    virtual uint32_t GetNoteEffectID();
-    virtual void v1c();
-    virtual void v20();
-    uint8_t mPad18[0x1c];
 };
 class cEffectInfo : public IRefCounted {
 public:
@@ -95,10 +92,6 @@ public:
     virtual uint32_t GetEffectId();                 // 0x1c
     virtual void v20();
     uint8_t mPad18[0x1c];
-};
-class cGameNounManager {
-public:
-    void* GetGameDataVector(void* pA, void* pB, void* pC, void* pD, const void* pType);
 };
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void* operator_new(size_t nSize, const char* pName, int a);
@@ -223,9 +216,6 @@ struct EffectUpdate {
     Matrix33 mOrientation;                           // 0x14
     float    mScale;                                 // 0x38
 };
-struct cSPSpaceToolData {
-    u8 IsInContext();                                // 0x0104cb70
-};
 struct cSpatialObject {
     void* mpVtbl;                                    // 0x000
     char  pad004[0x134 - 0x004];
@@ -318,7 +308,6 @@ struct Vector3_s00cc_4270 {
     }
     static const Vector3_s00cc_4270 ZERO;     // 0x0169b048
 };
-struct Quaternion { float x, y, z, w; };
 struct Matrix3 {
     float m[9];
     Matrix3() {}

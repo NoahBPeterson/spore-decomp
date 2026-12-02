@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
+using SP::cAnimatingCreature;
 
 // ---- items of slice s00e8d0e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
@@ -67,11 +68,6 @@ public:
     void* GetComponent(uint32_t nKey) {
         return ((void* (__thiscall*)(void*, uint32_t))((cMethodTable*)mpMethods)->mSlots[0x0c >> 2])(this, nKey);
     }
-};
-class cAnimatingCreature {
-public:
-    uint8_t mPad000[0x80];                      // 0x000
-    float mfEffectValue;                        // 0x080
 };
 struct Frame {
     cMethodTable* mpMethods;                    // 0x00

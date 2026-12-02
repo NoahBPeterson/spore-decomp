@@ -15,6 +15,9 @@
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include <string.h>
+using SP::cGameNounManager;
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_gameModeTribe2;    // 0x01654c02
@@ -82,9 +85,6 @@ struct AbilityCreature {
     unsigned char  FUN_00c0c0e0();             // 0x00c0c0e0
     int            FUN_00c22dc0();             // 0x00c22dc0
 };
-struct cGameNounManager {
-    void* GetPlayerTribe();                    // 0x00bfc5f0
-};
 struct cTribe {
     int   GetToolOfType(int type);             // 0x00c8f6e0
 };
@@ -102,7 +102,6 @@ extern float kTier1Height;     // 0x01582e3c
 extern float kTier2Height;     // 0x01582e40
 #pragma pack(push, 4)
 #pragma pack(pop)
-struct Vector3 { float x, y, z; };
 class cAvatar;
 class cTerrainSphere {
 public:

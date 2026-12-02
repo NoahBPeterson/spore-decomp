@@ -10,6 +10,10 @@
 #include "SP/cPlanet.h"
 #include "SP/cStarManager.h"
 #include "SP/cString.h"
+#include "eastl/map.h"
+using eastl::rbtree_node_base;
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t g_016a0958;      // next instance id
@@ -218,12 +222,6 @@ class cFeedbackEvent : public IRefBase, public RefCountBase {
     bool test(int n) const { return ((mFlags >> n) & 1) != 0; }
     void set(int n) { mFlags |= 1u << n; }
 };
-struct rbtree_node_base {
-    rbtree_node_base* mpNodeRight;   // +0x00
-    rbtree_node_base* mpNodeLeft;    // +0x04
-    rbtree_node_base* mpNodeParent;  // +0x08
-    char mColor;                     // +0x0c
-};
 struct EventNode : rbtree_node_base {
     uint32_t mKey;        // +0x10
     cFeedbackEvent* mValue;  // +0x14
@@ -383,10 +381,6 @@ struct cFeedbackEvent_s00dd_6a70 {
     EventString mText;                // +0x68
     char     pad074[0x04];            // +0x74
     cSPUILayout_s00dd_6a70* mpLayout;            // +0x78
-};
-struct IRefCount {                    // AutoRefCount<...>::mpObject points here
-    virtual void AddRef();            // slot 0
-    virtual void Release();           // slot 1
 };
 float SPUIHelpers_GetElapsedSeconds();   // 0x00805080
 EventNodeBase* eastl_RBTreeIncrement(EventNodeBase*);          // 0x00921580

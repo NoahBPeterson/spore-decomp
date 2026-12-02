@@ -57,6 +57,8 @@ extern char g_157e888;   // [0x0157e888]
 #include "SP/cSPGameDataUFO.h"
 #include "SP/cAttachment.h"
 #include "SP/cTribe.h"
+using SP::cDataSerializationInfo;
+using SP::cCity;
 
 // ---- items of slice s00cb2f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VObj { void** vt; };
@@ -90,7 +92,6 @@ struct cSpatialObject {
     char  pad00[0x1000];
     void __thiscall Write(IStream* s);   // 0x00c88a90
 };
-struct cDataSerializationInfo { char d[0x14]; };
 class cVarListSerializer {
 public:
     cDataSerializationInfo mInfos[128]; // +0x0000
@@ -2866,9 +2867,6 @@ struct cTribeMemberList {
     cRefObj**   mpEnd;                                        // +0x04
     cRefObj**   mpCap;                                        // +0x08
     const char* mAllocName;                                   // +0x0c
-};
-struct cCity {
-    void* GetCityHall();                                      // 0x00bd9b40: [this+0x320]
 };
 struct cTribe : cCity {
     cTribeMemberList* GetMembers();                           // 0x00c8e810: this+0x340

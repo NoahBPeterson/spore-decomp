@@ -21,6 +21,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <intrin.h>
+using SP::cActionCircle;
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
@@ -289,16 +290,6 @@ public:
     void* mpField04;                                                  // +0x04
     uint8_t mPad08[4];
     Vector3 mPos;                                                     // +0x0c
-};
-class cActionCircle {
-public:
-    uint8_t mPad00[0x14];
-    Vector3 mPos;                                                     // +0x14
-    uint8_t mPad20[0x30];                                             // +0x20 .. +0x4f
-    cActionSlot* mpBegin;                                             // +0x50
-    cActionSlot* mpEnd;                                               // +0x54
-    uint8_t mPad58[0x0c];                                             // +0x58 .. +0x63
-    cActionSlot* SlotAt(uint32_t nIndex);                             // 0x00af9ff0
 };
 class cCreatureTree {
 public:

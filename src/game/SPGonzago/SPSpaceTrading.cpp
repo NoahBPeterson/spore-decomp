@@ -30,6 +30,13 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 #include "SP/cTerrainSphere.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+#include "SP/cGonzagoSubsystem.h"
+using SP::cGonzagoSubsystem;
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+using SP::cGonzagoTimer;
+using SP::cSPTimer;
+using SP::cGameNounManager;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s010393a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -391,10 +398,6 @@ struct cNPCStore_s0103_b3e0 {
     uint32_t pad58;
     bool mMarked;                                                            // +0x5c
 };
-struct cGonzagoSubsystem {
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6)
-    cGonzagoSubsystem();
-};
 namespace SP {
 void cGonzagoSubsystem_ctor(cGonzagoSubsystem* pThis);                        // 0x00b5b960
 }
@@ -594,7 +597,6 @@ typedef unsigned int   u32;
 #define VC0(R, o, off)  ((R (__thiscall*)(void*))VS(o, off))((void*)(o))
 #define VC3(R, o, off, T1, a1, T2, a2, T3, a3) \
     ((R (__thiscall*)(void*, T1, T2, T3))VS(o, off))((void*)(o), (a1), (a2), (a3))
-struct Vector3 { float x, y, z; };
 struct RBTree {
     u32    mField00;      // +0x00
     void*  mAnchorLeft;   // +0x04  (self pointer)
@@ -632,11 +634,6 @@ struct cNPCStoreVec {
     void* mpEnd;       // +4
     void* mpCapacity;  // +8
     void  clearRange(void* first, void* last);   // 0x0103c4f0
-};
-struct cGonzagoTimer {
-    u32 mData[8];           // +0x00 .. +0x20
-    cGonzagoTimer();        // 0x00b63890
-    ~cGonzagoTimer();       // 0x00b638b0
 };
 void FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);  // 0x00571db0 (EA::Messaging::RemoveHandler)
 struct cGonzagoTimerVec {
@@ -1746,10 +1743,6 @@ struct ItemVec_s0103_dee0 {
         }
     }
 };
-struct cSPTimer {
-    void Restart();                // 0x00bc3130
-    unsigned long long GetElapsedTime();   // 0x00bc2e50
-};
 struct ItemStore {
     uint8_t  mPad00[0x2c];         // +0x00
     cSPTimer mTimer;               // +0x2c
@@ -1790,9 +1783,6 @@ virtual void v26();
 virtual void v27();
     virtual void v28();
     virtual bool HasItem(const char* pName);       // +0x74
-};
-struct cGameNounManager {
-    void* GetAvatar();                             // 0x00b1fdb0
 };
 struct cSPSimulatorSpaceGame {
     cInventory* GetPlayerInventory();              // 0x00a1ad60

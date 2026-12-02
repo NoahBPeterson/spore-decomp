@@ -24,20 +24,17 @@ extern const float kRadiusForOtherKinds;   // 0x015b8e14
 #include "SP/cPlanetModel.h"
 #include "SP/cSpatialObject.h"
 #include <xmmintrin.h>
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+#include "rw/math/vpu/Quaternion.h"
+using rw::math::vpu::Quaternion;
+using SP::cSPTimer;
+using SP::cCivData;
+#include "rw/math/vpu/Vector2.h"
+using rw::math::vpu::Vector2;
 
 // ---- items of slice s0105e6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char uchar;
-struct Vector3 {
-    float x;
-    float y;
-    float z;
-};
-struct Quaternion {
-    float x;
-    float y;
-    float z;
-    float w;
-};
 extern Vector3* __cdecl Vector3_Normalize(Vector3* out, const Vector3* v);
 extern Vector3* __cdecl normalized_safe(Vector3* out, const Vector3* v);
 extern Vector3* __cdecl ClosestPointOnSegment(Vector3* out, const Vector3* a, const Vector3* b,
@@ -214,12 +211,6 @@ public:
 extern cSPVector3_s0105_f2d0 g_vSolarAxisX;          // 0x015b8d9c = (1, 0, 0)
 extern cSPVector3_s0105_f2d0 g_vSolarAxisY;          // 0x015b8da8 = (0, 1, 0)
 extern cSPVector3_s0105_f2d0 g_vSolarAxisZ;          // 0x015b8db4 = (0, 0, 1)
-class cSPTimer {
-public:
-    void Restart();                                      // 0x00bc3130
-    uint64_t GetElapsedTime();                           // 0x00bc3190
-    uint8_t mnPad000[0x48];                              // opaque timer payload
-};
 class cUFODockState {                                    // lives at ship + 0x628
 public:
     void UpdateDockedParent();                           // 0x00bc3170
@@ -228,10 +219,6 @@ public:
 class cUFOWaypoint {                                     // referenced by +0x75c
 public:
     cSPVector3_s0105_f2d0* GetPosition();                           // vtable slot +0x2c
-};
-class cCivData {                                         // referenced by +0x764
-public:
-    cSPVector3_s0105_f2d0* GetCities();                             // 0x005c65e0
 };
 class cUFOShipState {
 public:
@@ -390,10 +377,6 @@ struct Vector3_s0106_0df0 {
     Vector3_s0106_0df0 Cross(const Vector3_s0106_0df0& o) const { return Vector3_s0106_0df0(y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x); }
 
     static const Vector3_s0106_0df0 ZERO;     // 0x016E2114
-};
-struct Vector2 {
-    float x, y;
-    Vector2(float ax, float ay) : x(ax), y(ay) {}
 };
 struct Quaternion_s0106_0df0 {
     float x, y, z, w;

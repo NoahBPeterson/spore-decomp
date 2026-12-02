@@ -12,6 +12,8 @@ extern "C" char g_1486518[];      // vtable of Simulator::cBundleView
 extern float kEffectNearDist;      // 0x01581338
 extern float kOneF;                // 0x01485720  1.0f
 #include <math.h>
+#include "EA/UTFWin/Transform.h"
+using EA::UTFWin::Transform;
 
 // ---- items of slice s00e8c120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short     u16;
@@ -31,17 +33,6 @@ struct XformMsg {
     float scale;      // +0x10
     Mat3  rot;        // +0x14
     XformMsg();       // 0x00434040
-};
-struct Transform {
-    u16   flags;
-    u16   count;
-    Vec3  pos;
-    float scale;
-    Mat3  rot;
-    Transform();                                  // 0x00409930
-    void SetB(const Vec3& up, const Vec3& dir);   // 0x006ba840 (MatOwner::SetB)
-    void SetPosition(const Vec3& v) { flags |= 4; ++count; pos = v; }
-    void SetScale(float s) { scale = s; ++count; }
 };
 extern float kEffectNearDist;      // 0x01581338
 extern u32   kFadeTableA;          // 0x01486408

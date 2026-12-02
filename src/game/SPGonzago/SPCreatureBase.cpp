@@ -60,6 +60,10 @@ extern int    g_15716d8[];
 #include "cSPTransform.h"
 #include "cSPVector3.h"
 #include <xmmintrin.h>
+#include "EA/ResourceMan/DatabasePackedFile.h"
+using EA::ResourceMan::DatabasePackedFile;
+using EA::Random::RandomLinearCongruential;
+using SP::cSPTimer;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s00c0bd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -98,9 +102,6 @@ struct CreatureBaseMgr {
 };
 struct GameNounManager_s00c0_bd70 {
   void* GetAvatar();                                           // 0x00b1fdb0
-};
-struct DatabasePackedFile {
-  void* GetLocation();                                         // 0x00a42730
 };
 struct behavior_stimuli {
   void* Play(uint32_t a, uint32_t b);                           // 0x00bc96a0
@@ -1691,10 +1692,6 @@ struct cCombatantSlot {
     int mSecondaryKey;              // 0x04
     uint8_t mPad08[0x18];           // 0x08
     cCombatant* mpCombatant;        // 0x20
-};
-class RandomLinearCongruential {
-public:
-    uint32_t RandomUint32Uniform(int nRange);
 };
 RandomLinearCongruential RandomGet();
 void CreatureUpdateTransform(const Vec3* pPosition, int bFlag);
@@ -4074,12 +4071,6 @@ struct ResourceKey_s00c0_7480 {
     uint32_t instanceID, typeID, groupID;
     ResourceKey_s00c0_7480() {}
     ResourceKey_s00c0_7480(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
-};
-struct cSPTimer {
-    uint32_t data[8];
-    void Restart();                 // 0x00bc3130
-    bool IsRunning();               // 0x00feba90
-    uint64_t GetElapsedTime();      // 0x00bc3190
 };
 struct cSpeciesProfile_s00c0_7480 {
     uint32_t pad[0x504 / 4];

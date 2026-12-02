@@ -23,6 +23,8 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include <math.h>
 #include "SP/cCombatant.h"
 #include "SP/cLocomotiveObject.h"
+#include "SP/cSPTimer.h"
+using SP::cSPTimer;
 
 // ---- items of slice s00da5900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;
@@ -643,10 +645,6 @@ struct Obj0xc0 {
     void* V_2c()      { return (*(void* (__thiscall**)(void*))(*(char**)this + 0x2c))(this); }
     void  FUN_00c41d60(void* p);
     void  FUN_00c41d90(void* p);
-};
-struct cSPTimer {
-    u8 mData[0x20];
-    void Restart();
 };
 struct cSub558 {
     u8 mData[0x10];

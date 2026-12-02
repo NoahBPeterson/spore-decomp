@@ -36,6 +36,9 @@ extern "C" char g_16e1b14[];
 #include "SP/cSPPlanetaryArtifact.h"
 #include "SP/cCombatant.h"
 #include "SP/cCityVisualizer.h"
+using SP::cSPMission;
+#include "EA/Text/Typesetter.h"
+typedef EA::Text::Typesetter::Item Item;
 
 // ---- items of slice s010527f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -904,10 +907,6 @@ class cUFO {
 public:
     uint8_t pad00[0x714];
     int field714;                              // +0x714
-};
-class cSPMission {
-public:
-    uint32_t GetMissionID();                   // 0x01030e10
 };
 class cSPSpaceInventoryItem_s0105_a110 {
 public:
@@ -2454,15 +2453,6 @@ struct Unk {
     virtual void p0();
     virtual void p1();
     virtual void Release();
-};
-struct Item {
-    P(i0) P(i1) P(i2) P(i3) P(i4) P(i5)
-    virtual int GetN();                // +0x18
-    char pad4[0x10 - 4];
-    int f10;
-    int type;
-    char pad18[0x20 - 0x18];
-    int f20;
 };
 struct Inv {
     P4(a) P4(b) P4(c) P4(d) P4(e) P4(f)

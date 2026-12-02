@@ -68,6 +68,7 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+using SP::cVarListSerializer;
 
 // ---- items of slice s00c35810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_Zero15812d0;      // 0x015812d0
@@ -551,13 +552,6 @@ public:
     virtual void v08();
     virtual void* Query(const void* pType);   // 0x0c
     virtual void v10();
-};
-class cVarListSerializer {
-public:
-    cVarListSerializer(void* pOwner, const void* pFields, int nFlags);
-    bool Serialize(void* pData);
-    int GetFields(int nFlags);
-    uint8_t mPad00[0x414];
 };
 struct ModelKey {
     uint32_t typeID;                // 0x00

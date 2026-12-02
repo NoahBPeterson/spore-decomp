@@ -16,6 +16,8 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/UTFWin/ISerializer.h"
+using EA::UTFWin::ISerializer;
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_146c388[];
@@ -63,21 +65,6 @@ public:
     virtual IOStream* GetStream();         // 0x20
     virtual void GetStream2();             // 0x24
     virtual void ReadBlock(void* pDest, uint nCount);   // 0x34
-};
-class ISerializer {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual bool Serialize(void* pData);
-    virtual int GetFields(int nFlags);
-    virtual IOStream* GetStream();
-    virtual void ReadBlock(void* pDest, int nCount);
 };
 void ReadInt32(IOStream* pStream, void* pDest, int nCount, int bFlag);
 struct GameplayStreamHolder {

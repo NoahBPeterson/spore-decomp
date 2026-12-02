@@ -39,6 +39,9 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "SP/cCommunity.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cCombatant.h"
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
+using SP::cGonzagoTimer;
 
 // ---- items of slice s01330060 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -49,7 +52,6 @@ typedef eastl::string8_s0133_0060 string8_s0133_0060;
 
 // ---- items of slice s00bfb020 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const int g_modelTypeToKeyMap[13];    // 0x0146946c
-struct Key { uint32_t a, b, c; };
 struct CivHelper
 {
     uint32_t m_pad[7];                       // +0x00 (size 0x1c)
@@ -604,15 +606,6 @@ public:
     virtual void b0();
     void FUN_00c2e4e0();             // 0x00c2e4e0
     void FUN_00b6ee10();             // 0x00b6ee10
-};
-class cGonzagoTimer {
-public:
-    char mData[0x20];
-    cGonzagoTimer();                                 // 0x00b63890
-    ~cGonzagoTimer();                                // 0x00b638b0
-    void Start();                                    // 0x00bc30f0
-    unsigned __int64 GetElapsedTime();               // 0x00bc3190
-    void Restart();                                  // 0x00bc3130
 };
 class TreeAnchor {
 public:

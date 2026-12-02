@@ -30,6 +30,11 @@ extern "C" char g_16925c8[];
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+using SP::cVarListSerializer;
+using SP::cSpatialObject;
+using SP::cGameData;
+using SP::cEmpire;
+using SP::cSPMission;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_01021260();                        // current active planet
@@ -511,45 +516,12 @@ extern SP::cDataSerializerGeneric gMissionMultiStepSerializerList[]; // 0x015768
 
 void ReadInt32(IOStream* pStream, void* pDest, int nCount, int bFlag);
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
-class cVarListSerializer {
-public:
-    cVarListSerializer(void* pOwner, const void* pFields, int nFlags);
-    bool Serialize(void* pData);
-    int GetFields(int nFlags);
-    uint8_t mPad00[0x414];
-};
-class cSpatialObject : public IRefCounted_s00c5_a580 {
-public:
-    virtual void v14();
-    virtual void v18();
-    virtual Vec3_s00c5_a580* GetPosition();            // 0x1c
-    virtual void v20();
-    uint8_t mPad18[0x1c];
-};
-class cGameData : public cSpatialObject {
-public:
-    uint8_t mPad34[0x100];                  // 0x34 .. 0x134
-};
-class cEmpire : public IRefCounted_s00c5_a580 {
-public:
-    uint8_t mPad14[0x28];
-};
 class cMissionStep : public IRefCounted_s00c5_a580 {
 public:
     virtual void OnActivate();              // 0x114
     virtual void OnDeactivate();            // 0x17c
     virtual int GetStepState();             // 0x60
     uint8_t mPad14[0x20];
-};
-class cSPMission : public cGameData {
-public:
-    bool IsActive();                        // 0x00
-    bool Init();
-    void Accept();
-    uint32_t GetTargetPlanet();
-    cEmpire* GetOwnerEmpire();
-
-    uint8_t mPad134[0x0bc];                 // 0x134 .. 0x1f0
 };
 class cMissionMultiStep : public cSPMission {
 public:

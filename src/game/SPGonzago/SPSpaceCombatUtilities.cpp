@@ -17,6 +17,8 @@ extern "C" char g_1499570[];
 #include "SP/cSPGameDataUFO.h"
 #include "SP/cSPMission.h"
 #include "SP/cStarManager.h"
+using SP::cSPMission;
+using SP::cEmpire;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_01002bd0(void);          // SP::SpaceGameGet()
@@ -364,7 +366,6 @@ struct cSPGameDataUFO {
     void SetOrientation(void* scaledNormal, void* orientation);  // 0x00c3aa40 (ret 8)
 };
 struct MissionVec { Obj4c** begin; Obj4c** end; Obj4c** cap; };
-struct cSPMission  { Obj4c* GetTargetPlanet(); bool IsActive(); };
 struct cSPMissionManager {
     MissionVec* GetMissionList();            // 0x00fedd50
 };
@@ -396,7 +397,6 @@ struct cStarManager {
     int    m_885c90();                       // 0x00885c90
     Obj4c* GetEmpireByID(int id);            // 0x00ba9370
 };
-struct cEmpire { bool IsHostileToPlayer(); };   // 0x00c309e0
 struct Inventory;
 struct SpaceGame {
     Inventory* GetPlayerInventory();   // 0x00a1ad60

@@ -19,6 +19,8 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+using SP::cSpatialObject;
+using SP::cEmpire;
 
 // ---- items of slice s00c5a580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -77,21 +79,9 @@ public:
     int GetFields(int nFlags);
     uint8_t mPad00[0x414];
 };
-class cSpatialObject : public IRefCounted {
-public:
-    virtual void v14();
-    virtual void v18();
-    virtual Vec3* GetPosition();            // 0x1c
-    virtual void v20();
-    uint8_t mPad04[0x30];                   // 0x04 .. 0x34
-};
 class cGameData : public cSpatialObject {
 public:
     uint8_t mPad34[0x100];                  // 0x34 .. 0x134
-};
-class cEmpire : public IRefCounted {
-public:
-    uint8_t mPad14[0x28];
 };
 class cCivData : public IRefCounted {
 public:

@@ -17,6 +17,9 @@ extern const float    kZeroPoint1;                           // 0x01488874  (0.1
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cSpatialObject.h"
+#include "EA/Swarm/cIVisualEffect.h"
+using EA::Swarm::cIVisualEffect;
+using SP::cGonzagoTimer;
 
 // ---- items of slice s00e93c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t  gGameModeSentinel;                           // 0x01654c04
@@ -255,27 +258,6 @@ struct XformMsg {
     XformMsg();                              // 0x00434040
     void SetPosition(const Vec3* p);         // 0x00571d40
 };
-struct cIVisualEffect {
-    virtual int  AddRef();
-    virtual int  Release();
-    virtual void Start(int);
-    virtual void Stop(int);
-    virtual bool IsRunning();
-    virtual void SetTransform(XformMsg*);
-    virtual void Move(XformMsg*);
-    virtual void Method20(XformMsg*);
-    virtual bool Method24(int, void*);
-    virtual void Method2c();
-    virtual int  Method58();
-    virtual int  Method5c();
-    virtual int  Method60();
-    virtual int  Method64(void*);
-    virtual void* Method68(void*, int);
-    virtual void Method6c(void*, int, int);
-    virtual void Method70(void*, void*, int, float, int);
-    virtual void Method74();
-    virtual void Method7c(void*, float);
-};
 struct EffectInfo {
     int32_t mId;                             // +0x00
     int32_t mOwner;                          // +0x04
@@ -320,20 +302,6 @@ struct cSpatialObject {
     void  c8aa60_f();                        // 0x00c8aa60
     bool  c888c0_f();                        // 0x00c888c0
     void  c89d60_f(void* msg);               // 0x00c89d60
-};
-struct cGonzagoTimer {
-    void*    mField00;                       // +0x00 (vptr)
-    uint32_t mRefCount;                      // +0x04
-    uint64_t mElapsedTime;                   // +0x08
-    uint64_t mBaseTime;                      // +0x10
-    uint8_t  mRunning;                       // +0x18
-    char     pad_19[3];
-    void*    mGetTime;                       // +0x1c
-    cGonzagoTimer();
-    ~cGonzagoTimer() throw();
-    void Restart();
-    uint64_t GetElapsedTime();
-    void Cancel();
 };
 class cSpatialObjectView_s00e9_2ca0 {
 public:

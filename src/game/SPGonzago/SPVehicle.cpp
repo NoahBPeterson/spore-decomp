@@ -66,6 +66,9 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cTribe.h"
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cSPSpaceToolData.h"
+using SP::cString;
+using SP::cSPTimer;
+using SP::cLocomotiveObject;
 
 extern float g_negmask;                                 // 0x013eb8b0 (0x80000000 sign mask)
 
@@ -393,12 +396,6 @@ extern const float kHalf;                   // 0x01471064
 extern const float kRealOne;                // 0x01485720
 extern const uint32_t kRadiusTable1[];      // 0x01474a28
 extern const uint32_t kRadiusTable2[];      // 0x014749ec
-struct cString {                                     // retail SP::cString (0x14 bytes)
-    uint32_t d[5];
-    cString();                                       // 006b5060
-    cString(const cString& o);                       // 006b56f0
-    ~cString();                                      // 006b5240
-};
 struct Float3 { float x, y, z; };
 struct Vt05 {
 virtual void v00();
@@ -1998,11 +1995,6 @@ struct cPathLocomotion_s00ca_8710 {
 struct EastlString_s00ca_8710 {
     EastlString_s00ca_8710* append_sprintf(const char* format, ...);
 };
-struct cSPTimer {
-    uint8_t pad00[0x20];
-    uint64_t GetElapsedTime();   // 0x00bc3190
-    bool IsRunning();            // 0x00feba90
-};
 struct IntQueue {
     uint8_t pad00[0x18];
     int* mpEnd;                  // +0x18
@@ -2495,9 +2487,6 @@ struct Vector3_s00ca_ded0 {
 };
 inline Vector3_s00ca_ded0 operator*(const Vector3_s00ca_ded0& a, float s) { return Vector3_s00ca_ded0(a.x * s, a.y * s, a.z * s); }
 extern Vector3_s00ca_ded0 kZeroVector_s00ca_ded0;         // 0x0169A37C (0, 0, 0)
-struct cLocomotiveObject {
-    uint32_t pad00[0x34 / 4];
-};
 struct cCreatureFlyer {
     uint32_t pad00[0x34 / 4];
     cLocomotiveObject mLocomotion;                    // +0x34

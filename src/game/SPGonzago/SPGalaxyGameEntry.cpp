@@ -48,6 +48,18 @@ extern "C" char g_1667bae[];
 #include "SP/cSPUIAssetBrowserCallback.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/ArgScript/cArgumentSpec.h"
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
+#include "eastl/allocator.h"
+using eastl::sp_vector_allocator;
+#include "EA/UTFWinControls/IWinTextEdit.h"
+using EA::UTFWinControls::IWinTextEdit;
+using eastl::allocator;
+using SP::cSPUIAssetBrowserCallback;
+#include "EA/Messaging/IHandlerRC.h"
+using EA::Messaging::IHandlerRC;
+using EA::Random::RandomLinearCongruential;
+using EA::LimitStopwatch;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s00ddf990 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -839,7 +851,6 @@ struct cGameEntryOwner {
     void FUN_00df9510(void);        // 0x00df9510
 };
 cGameEntryOwner* __cdecl FUN_00df5f40_s00de_5040(void);   // 0x00df5f40
-struct IWinProc { virtual void w00(); virtual void w04(); virtual void w08(); };
 union VariantPayload {
     uint8_t  mbValue;            // +0x00  inline bool
     void*    mpData;             // +0x00  indirect payload
@@ -4378,11 +4389,6 @@ struct IModel : IRef {
     virtual int GetModelType(int a, int b);                       // +0x13c
     virtual void Attach(ILight* light, int a, int b);             // +0x140
 };
-struct sp_vector_allocator {
-    const char* mpName;
-    uint32_t mFlags;
-    sp_vector_allocator() {}
-};
 inline void FreeArray(void* p)
 {
     if (p) {
@@ -5902,12 +5908,6 @@ extern IPrefs* g_sAppPreferences;               // 0x015fd91c
 void GetBoolProperty(IPrefs* p, uint32_t id, bool* out);   // 0x00407190
 int GetSaveArea(uint32_t id);                              // 0x006b1f90
 void SaveResource(void* prefs, int area, char flag);       // 0x006b1d50
-struct IWinTextEdit {
-    PV8 PV8 PV4 PV
-    virtual const wchar_t* GetText();                          // +0x54
-    PV2
-    virtual void SetText(const wchar_t* text, int len);        // +0x60
-};
 IWinTextEdit* InterfaceCastTextEdit(IWindow_s00df_3be0* w);   // 0x005febd0
 struct cGalaxyGameEntryUIHost {
     uint8_t pad00[8];
@@ -7172,7 +7172,6 @@ extern bool gbSkipSave;                                                  // 0x01
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 typedef wchar_t char16;
 struct ResourceKey_s00de_8ad0 { uint32_t instanceID, typeID, groupID; };
-struct allocator { allocator() {} };
 struct string16 {
     char16* mpBegin;
     char16* mpEnd;
@@ -7348,12 +7347,7 @@ struct cMessage_s00de_8ad0;
 struct cMessageSet { cInsertResult insert(cMessage_s00de_8ad0* const& value); };        // 0x00a18440
 struct cSubPanel { void HandleMessage(void* pMessage); };                // 0x00de6e80
 struct cMessage_s00de_8ad0 { uint32_t pad[2]; int mValue; };                        // +08
-class cSPUIAssetBrowserCallback { public: virtual void _cb0(); };
 class IWinProc_s00de_8ad0 { public: virtual void _wp0(); };
-class IHandlerRC {
-public:
-    virtual bool DoMessage(uint32_t messageID, void* pMessage) = 0;
-};
 class cSPEditorUI : public cSPUIAssetBrowserCallback, public IWinProc_s00de_8ad0, public IHandlerRC {
 public:
     uint32_t pad0C[(0x38 - 0xc) / 4];
@@ -8209,19 +8203,6 @@ namespace SP {
 }
 Vector3_s00df_8730 RandomPointInBox(const BoundingBox& box);          // 0x00df5f50
 void GetScaledMouse(float* x, float* y);                   // 0x00804ed0
-struct RandomLinearCongruential {
-    uint32_t RandomUint32Uniform(uint32_t nLimit);         // 0x00a68fb0
-    double RandomDoubleUniform();                          // 0x009360d0
-    double RandomDoubleUniform(double limit)
-    {
-        double r = RandomDoubleUniform() * limit;
-        if (r >= limit)
-            return limit;
-        if (r < 0.0)
-            return 0.0;
-        return r;
-    }
-};
 extern RandomLinearCongruential g_SPRandom;                // 0x01601760
 struct Stopwatch_s00df_8730 {
     uint64_t mnStartTime;
@@ -8235,16 +8216,6 @@ struct Stopwatch_s00df_8730 {
     float GetElapsedTimeFloat() const
     {
         return (float)(int64_t)GetElapsedTime() * mfStopwatchCyclesToUnitsCoefficient;
-    }
-};
-struct LimitStopwatch : Stopwatch_s00df_8730 {
-    uint64_t mnEndTime;
-    void SetTimeLimit(uint32_t nLimit, bool bStartImmediately);   // 0x0093a480
-    bool IsTimeUp() const
-    {
-        uint64_t t;
-        QueryPerformanceCounter(&t);
-        return (int64_t)(mnEndTime - t) < 0;
     }
 };
 struct cIVisualEffect_s00df_8730 {

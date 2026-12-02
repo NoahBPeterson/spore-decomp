@@ -7,6 +7,8 @@
 #include "SP/cSpatialObject.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+#include "EA/UTFWin/Transform.h"
+using EA::UTFWin::Transform;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 // no <math.h>: slice s00cb2480 supplies its own inline `sqrtf`, which <math.h> also declares (C2084);
 // both slices declare `sqrt` themselves.
@@ -109,10 +111,6 @@ struct Loco {                 // SP::cLocomotiveObject sub-object (at owner + 0x
     Vec3* GetVelocity();      // 0xd20610
     Goal* GetGoal();          // 0xc41ec0
     bool IsNearGoal();        // 0xc42e20
-};
-struct Transform {
-    char d[0x3c];
-    Transform();   // 0x409930
 };
 struct Mesh {
     char pad00[0x40];

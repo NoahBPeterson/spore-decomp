@@ -95,6 +95,9 @@ extern "C" char g_1578618[];
 #include <stdlib.h>
 #include "SP/cHerd.h"
 #include "SP/cCityData.h"
+using EA::Random::RandomLinearCongruential;
+using SP::cGameData;
+using SP::cDirectPropertyList;
 
 // ---- items of slice s00c44080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -660,9 +663,6 @@ struct TokenTranslator {                                // *0x016e0d08
 extern TokenTranslator* g_pTokenTranslator;             // 0x016e0d08
 extern cString_s006b_47a0 g_MissionLabel010030;         // 0x0168f010
 extern cString_s006b_47a0 g_MissionLabel01002F;         // 0x0168ef34
-struct RandomLinearCongruential {
-    uint32_t RandomUint32Uniform(uint32_t range);       // 0x00a68fb0
-};
 extern RandomLinearCongruential g_Random;               // 0x01601760
 struct cPlanetList;                                     // raw planet record range
 struct PlanetNameHolder {                               // *(*cPlanet+0x13c)
@@ -1268,12 +1268,6 @@ struct cVec {
 
     void     DoInsertValue(T* pPos, const T& rValue);       // 0x00aea5d0
 };
-struct cGameData {
-    virtual void       AddRef();                            // +0x00
-    virtual void       Release();                           // +0x04
-    virtual void       v08();                               // +0x08
-    virtual cGameData* Cast(uint32_t nType);                // +0x0c
-};
 static inline void AppendBanner(cVec<EA::AutoRefCount<cGameData> >& entries, cGameData* object)
 {
     EA::AutoRefCount<cGameData> value;
@@ -1771,9 +1765,6 @@ struct GenParams {
     float m34;                                // +0x34
     float m38;                                // +0x38
     float m3c;                                // +0x3c
-};
-struct cDirectPropertyList {
-    int GetIntProperty(unsigned id);          // 0x006a2660
 };
 extern cDirectPropertyList* g_pAppProperties; // 0x015fd918
 struct Clue {

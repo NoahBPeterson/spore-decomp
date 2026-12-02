@@ -13,6 +13,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
+using SP::cGameNounManager;
 
 // ---- items of slice s00d60ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -64,9 +65,6 @@ struct cAvatar {
 struct cDramaManager {
     char mPad00[0x6c];
     u32  mMode6c;                             // +0x6c  bit 4 = "idle actives allowed"
-};
-struct cGameNounManager {
-    cAvatar* GetAvatar();                     // 0x00b1fdb0
 };
 cGameNounManager* __cdecl NounManager();                  // 0x00b3d300
 void*             __cdecl FUN_00d51660();                 // 0x00d51660

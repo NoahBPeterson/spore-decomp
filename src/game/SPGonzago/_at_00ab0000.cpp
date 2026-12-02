@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "SP/cInteraction.h"
 #include "SP/cInteractionTarget.h"
+#include "SP/cInteractionAgent.h"
+using SP::cInteractionAgent;
+using SP::cInteractionTarget;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
@@ -167,17 +170,6 @@ struct tAgentInterface {
     virtual void v58();                                         // 0x58
     virtual void v5c();                                         // 0x5c
     virtual void v60();                                         // 0x60
-};
-struct cInteractionAgent : tAgentInterface {
-};
-struct cInteractionTarget {
-    virtual void v00();                                         // 0x00
-    virtual void v04();                                         // 0x04
-    virtual void v08();                                         // 0x08
-    virtual void Attach(void* pOwner);                          // 0x0c
-    virtual void v10();                                         // 0x10
-    virtual void Release();                                     // 0x14
-    virtual void AddRef();                                      // 0x18
 };
 struct tWideStringSlot {                // 16-byte element of the stack name list
     wchar_t* mpBegin;                   // +0x00

@@ -22,6 +22,9 @@
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include <string.h>
+using SP::cSPTimer;
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t       gEmptyString16;    // 0x01667bac eastl::gEmptyString16 (L"")
@@ -233,12 +236,6 @@ virtual void vbc();
 class cSPUILayout_s00d2_bd00 {
 public:
     void* FindWindowByID(int32_t nId, int32_t nSearchChildren);   // 0x008105b0
-};
-class cSPTimer {
-public:
-    void Start();                               // 0x00bc30f0
-    bool IsRunning();                           // 0x00feba90
-    uint64_t GetElapsedTime();                  // 0x00bc3190
 };
 class cSPUIGlobalUI {
 public:
@@ -642,7 +639,6 @@ extern unsigned short g_018ac46e;  // 0x018ac46e  hint-bar label id
 extern unsigned short g_018ac464;  // 0x018ac464  hint-bar label id
 #pragma pack(push, 4)
 #pragma pack(pop)
-struct Vector3 { float x, y, z; };
 struct Matrix3Rows { float m[9]; };
 class cAvatar_s00d2_dd20;
 class cTerrainSphere {

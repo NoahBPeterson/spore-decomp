@@ -71,6 +71,9 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+using SP::cVarListSerializer;
+using SP::cOrnament;
+using SP::cHitSphere;
 
 // unnamed retail callees and globals (address in the comment)
 extern const void* sInteractableFields;
@@ -123,13 +126,6 @@ public:
 };
 void ReadInt32(IOStream* pStream, void* pDest, int nCount, int bFlag);
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
-class cVarListSerializer {
-public:
-    cVarListSerializer(void* pOwner, const void* pFields, int nFlags);
-    bool Serialize(void* pData);
-    int GetFields(int nFlags);
-    uint8_t mPad00[0x414];
-};
 class cSpatialObject : public IRefCounted {
 public:
     virtual void v14();
@@ -204,24 +200,6 @@ public:
     bool Init(void* pData, int a, int b);
     int GetFieldValues(int nFlags);
     void RemoveOwner();
-};
-class cOrnament : public cGameData {
-public:
-    uint8_t mPad54[0x1c0];
-};
-class cHitSphere : public cOrnament {
-public:
-    float mRadius;                  // 0x214
-    float mMaxScreenSize;           // 0x218
-    float mMinScreenSize;           // 0x21c
-    float mMinDistance;             // 0x220
-    float mMaxDistance;             // 0x224
-    cGameData* mpDelegate;          // 0x228
-    uint8_t mbKeepPinnedToPlanet;   // 0x22c
-
-    cHitSphere();
-    bool Write(void* pData);
-    int GetDelegateLowerBound(int nOffset);
 };
 class cInteractableObject : public cGameData {
 public:

@@ -45,6 +45,12 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+#include "rw/math/vpu/Vector3.h"
+using rw::math::vpu::Vector3;
+#include "EA/UTFWin/Transform.h"
+using EA::UTFWin::Transform;
+using SP::cSpatialObject;
+using SP::cGameNounManager;
 #pragma intrinsic(sqrt)
 
 
@@ -55,19 +61,7 @@ extern const float kDefaultPointX;     // 0x016e42d0
 extern const float kDefaultPointY;     // 0x016e42d4
 extern const float kDefaultPointZ;     // 0x016e42d8
 extern const float kDefaultPointW;     // 0x016e42dc
-struct Vector3 { float x, y, z; };
 extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
-struct Transform {
-    uint16_t mFlags;        // +0x00
-    uint16_t mChangeCount;  // +0x02
-    Vector3  mOffset;       // +0x04
-    float    mScale;        // +0x10
-    uint32_t pad14[(0x38 - 0x14) / 4];
-
-    Transform(const Transform& other);                 // 0x0040CE80
-    void SetScale(float scale) { mScale = scale; mChangeCount++; }
-    void SetOffset(const Vector3& offset) { mOffset = offset; mFlags |= 4; mChangeCount++; }
-};
 Vector3* normalized_safe(Vector3* out, const Vector3* v);   // 0x00449c20 (cdecl)
 struct IProps;
 bool GetBoolProperty(IProps* props, uint32_t id, bool* out);  // 0x00407190 (cdecl)
@@ -101,19 +95,6 @@ struct cCollisionMesh {
     uint32_t GetNumVertices() const { return (uint32_t)(mpTrisEnd - mpTrisBegin); }
 };
 struct cOwnerObj { uint8_t pad[0x90]; IProps* mpProps; };   // +0x90 property list
-struct cSpatialObject {
-    uint8_t   pad00[0x34];
-    uint32_t  mFlags;       // +0x34
-    Vector3   mCenter;      // +0x38
-    float     mRadius;      // +0x44
-    uint8_t   pad48[0x6c - 0x48];
-    void*     mpMeshOwner;  // +0x6c
-    cOwnerObj* mpOwner;     // +0x70
-    uint8_t   pad74[0x88 - 0x74];
-    int       mType;        // +0x88
-
-    Transform* GetTransform();   // 0x00b73e70
-};
 struct ObjectList {
     cSpatialObject** mpBegin;
     cSpatialObject** mpEnd;
@@ -248,9 +229,6 @@ struct cNounGameData {
 struct cGameDataArray {
     uint32_t mCount;                           // +0x00
     void*    mpBegin;                          // +0x04
-};
-struct cGameNounManager {
-    cGameDataArray* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, void* f5);  // 0x00b21340
 };
 cGameNounManager* NounManager();                                            // 0x00b3d300
 void* FindNounGameData(void* list, const Vector3* pos, int flag);           // 0x00ac9310

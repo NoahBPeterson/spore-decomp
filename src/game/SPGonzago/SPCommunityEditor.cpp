@@ -42,6 +42,12 @@ extern "C" char g_14792a4[];
 #include "SP/cTribeTool.h"
 #include "SP/cVehicle.h"
 #include "SP/cRelationshipManager.h"
+using SP::cGameData;
+using SP::cSPPaletteUI;
+using SP::cGameNounManager;
+using SP::cSPEditorBudget;
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 // ---- items of slice s004215f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Unknown { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* Query(uint32_t iid); };
@@ -174,10 +180,6 @@ public:
     virtual void v08();
     virtual void* Query(const void* pType);   // 0x0c
     virtual void v10();
-};
-class cGameData : public IRefCounted_s00bf_4170 {
-public:
-    uint8_t mPad14[0x20];
 };
 class cEditorObject : public cGameData {
 public:
@@ -504,13 +506,6 @@ public:
     uint8_t pad04[0x298 - 4];
     cSpatialObject* mpSpecific_298;                       // +0x298
 };
-class cSPPaletteUI {
-public:
-virtual void AddRef();
-virtual void Release();
-    uint32_t data[(0x6c - 4) / 4];
-    int GetCurrentCategoryIndex();                        // 0x005ca9c0
-};
 class cEmpire {
 public:
     void SetUFOKey(const ResourceKey*);                   // 0x00c35740
@@ -527,10 +522,6 @@ public:
 class cSPLivingUniverse {
 public:
     bool FUN_00c70b50();                                  // 0x00c70b50
-};
-class cGameNounManager {
-public:
-    void* GetPlayerTribe();                               // (0x00bfc5f0 path)
 };
 class cCommunityEditor_s00d0_91c0 {
 public:
@@ -1062,12 +1053,6 @@ class cEditorEconomy {
 public:
     virtual void Dtor(int flags);
     uint32_t mnRefCount;                   // +0x4
-};
-class cSPEditorBudget {
-public:
-    virtual void Dtor();
-    uint32_t mnRefCount;                   // +0x4
-    void Shutdown();                       // 0x004581d0
 };
 template <class T> class AutoRefCount {
 public:
@@ -3878,7 +3863,6 @@ struct tBuildingLinkEffect {
     unsigned mTimer;                                                        // +0x24
     bool mTicked;                                                           // +0x28
 };
-struct Key { int a, b; };
 struct Node { Node* r; Node* l; Node* p; int color; Key key; tBuildingLinkEffect value; };
 struct Iter { Node* node; Iter() {} };
 struct LinkMap {                                                            // eastl::map<pair<int,int>, tBuildingLinkEffect>

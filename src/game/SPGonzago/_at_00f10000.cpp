@@ -30,6 +30,8 @@ extern "C" char g_148c114[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <stdlib.h>
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
 extern const char g_148bfc8[];                // 0x0148bfc8 "TriggerConfigScenarioMode"
@@ -152,7 +154,6 @@ struct cCreatureModeInputStrategy {
     void   FUN_00d342d0();                        // 0x00d342d0
     void   SetInputPriorityStrategy(int s);       // 0x00d33ec0
 };
-struct Key { u32 a, b, c; };
 class cSPUILayout_s00f1_14a0 : public CObj { public:
     void* ctor();                                              // 0x00810000
     bool Init(const Key& key, bool b, u32 id);                 // 0x008120d0

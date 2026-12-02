@@ -7,6 +7,7 @@
 #include "SP/cInteractionAgent.h"
 #include "SP/cInteractionTarget.h"
 #include <math.h>
+typedef SP::cInteraction::cAgentData cAgentData;
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void _ReadWriteBarrier();
@@ -133,10 +134,6 @@ struct cInteractionAgent {
 struct cInteraction_s00ab_e110;
 struct cInteraction;
 struct cInteractionAgent;
-struct cAgentData {
-  int mState;           // +0x00
-  u32 mSleepTimeout;    // +0x04
-};
 struct AgentNode {
   AgentNode* mpLeft;        // +0x00
   AgentNode* mpRight;       // +0x04

@@ -30,6 +30,10 @@ extern char gGameModeSpace;                      // 0x01654c10
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
+using SP::cPlanet;
+using SP::cSPMission;
+#include "SP/cSPObjectTemplateDB.h"
+typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
 
 // ---- items of slice s00e98bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -130,10 +134,6 @@ public:
 class cSPMissionManager_s00e9_8bd0 {
 public:
     cMissionList* GetMissionList();              // 0x00fedd50
-};
-class cPlanet {
-public:
-    uint8_t m_pad[8];
 };
 class cSpatialObject {
 public:
@@ -785,13 +785,6 @@ virtual void v60();
 virtual void v61();
     virtual bool IsFlagged();                         // +0xf8
 };
-struct cSPMission : cSPMissionVtbl
-{
-    void* vfuncF8() { return (void*)(uint32_t)IsFlagged(); }
-    bool  IsActive();                                 // 0x00c44c80
-    void* GetTargetPlanet();                          // 0x00970b30
-    void* GetItemKey(uint32_t key);                   // vtable +0x0c
-};
 struct MissionList
 {
     cSPMission** mpBegin;            // +0x00
@@ -1398,21 +1391,6 @@ __forceinline void EnsureEffect(IEffect_s00e9_a7c0*& slot, uint32_t id)
 }
 void __fastcall FUN_00c37230(cSPGameDataUFO* ufo, void* dummy,
                              ResourceKey* key, bool* flag);              // 0x00c37230 (ret 8)
-struct AssetInfo {
-    float mPosition[3];                                                  // +0x00
-    IRefObject* mpObject;                                                // +0x0c AddRef'd when copied
-    __forceinline AssetInfo() : mpObject(0) {}
-    __forceinline AssetInfo(const AssetInfo& src)
-    {
-        mPosition[0] = src.mPosition[0];
-        mPosition[1] = src.mPosition[1];
-        mPosition[2] = src.mPosition[2];
-        mpObject = src.mpObject;
-        if (mpObject)
-            mpObject->AddRef();
-    }
-    AssetInfo& operator=(const AssetInfo& src);                          // 0x0065cd70 (ret 4)
-};
 AssetInfo* FUN_0065ce10(AssetInfo* first, AssetInfo* last, AssetInfo* dest);  // 0x0065ce10
 AssetInfo* FUN_00e990f0(AssetInfo* first, AssetInfo* last, AssetInfo* dest);  // 0x00e990f0
 void FUN_0065c750(AssetInfo* first, AssetInfo* last, AssetInfo* dest);        // 0x0065c750

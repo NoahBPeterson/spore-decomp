@@ -10,6 +10,7 @@
 #include "SP/cSPMission.h"
 #include "SP/cStarManager.h"
 #include "SP/cVarListSerializer.h"
+using SP::cGameData;
 
 // ---- items of slice s00c4a850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ResourceKey {
@@ -41,12 +42,6 @@ struct cVec {
     }
 
     void     DoInsertValue(T* pPos, const T& rValue);       // 0x00aea5d0
-};
-struct cGameData {
-    virtual void       AddRef();                            // +0x00
-    virtual void       Release();                           // +0x04
-    virtual void       v08();                               // +0x08
-    virtual cGameData* Cast(uint32_t nType);                // +0x0c
 };
 struct cPlanet {
     char     mPad000[0x13c];                                // +0x000

@@ -12,6 +12,10 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 #include <math.h>
 #include "SP/cRelationshipManager.h"
 #include "SP/cViewer.h"
+#include "SP/cSPAssetData.h"
+using SP::cSPAssetData;
+#include "SP/cSPUIAssetView.h"
+using SP::cSPUIAssetView;
 
 // ---- items of slice s00e1fb20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -936,17 +940,6 @@ public:
     void AddAnimation(void* pAnimation, void* pTarget, int nKind);  // 0x007f8d10 (cSPUIAnimator::AddAnimation)
     void RemoveAnimation(void* pTarget, int nIndex);  // 0x007f6210 (cSPUIAnimator::RemoveAnimation)
     void Update();  // 0x007f63b0 (cSPUIAnimator::Update)
-};
-class cSPAssetData : public IRefCounted {
-public:
-    virtual void v14();
-    virtual void v18();
-    bool IsDiscovered();
-    uint8_t mPad18[0x08];
-};
-class cSPUIAssetView : public IWindow_s00e2_f6e0 {
-public:
-    void Bind(IWindow_s00e2_f6e0* pParent, cSPAssetData* pData, int a, int b);
 };
 class cMessageTarget {
 public:
