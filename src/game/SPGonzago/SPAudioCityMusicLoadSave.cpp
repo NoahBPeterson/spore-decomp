@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "cSPUILayout.h"
+#include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/Server.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cSPUIAssetBrowserCallback.h"
 #include <stddef.h>
@@ -280,15 +282,30 @@ struct LoadSaveIface8 {
 };
 // ---- items of slice s00ea28f0 end
 
-// Retail constructor 00ea2170 installs the asset-browser callback at +8.
-// Its callback clears the pending-browser byte at whole-object +0x24.
+namespace SP { namespace Audio {
+class cCityMusicViewer {
+public:
+    bool Init_00ea4f00(cSPUILayout* layout); // 0x00ea4f00
+    void SetNoteSounds(bool enabled);       // 0x00ea4330
+};
+}}
+extern const EA::ResourceMan::Key g_015a8bfc;
+extern const EA::ResourceMan::Key g_015a8c08;
+extern "C" EA::Messaging::Server* FUN_0067dcc0();
+
+// Retail constructor 00ea2170 installs callback bases at +8, +0xc and +0x10.
 namespace RetailCityMusic {
 class cCityMusicLoadSave : public EA::RefCountVTemplate<int>,
-    public SP::cSPUIAssetBrowserCallback {
+    public SP::cSPUIAssetBrowserCallback, public IWinProc,
+    public EA::Messaging::IHandler {
 public:
-    uint8_t mPad0c[0x18];
+    cPlayerCityMusic* mpMusic;
+    SP::Audio::cCityMusicViewer* mpViewer;
+    cSPUILayout* mpThumbnailLayout;
+    cSPUILayout* mpSaveDialogLayout;
     uint8_t mbWaitingForAssetBrowser;
     void Load();
+    bool Init();
 };
 }
 
@@ -392,22 +409,21 @@ void* cCityMusicLoadSave::QueryKey(uint32_t nKey)
 }
 
 // @ 0x00ea2310
-void cCityMusicLoadSave::Init()
+bool RetailCityMusic::cCityMusicLoadSave::Init()
 {
-    if (!mpSaveDialogLayout->Init(kSaveDialogLayoutKey, 1, 0x5b598fau))
-        return;
-    if (!mpThumbnailLayout->Init(kThumbnailLayoutKey, 1, 0x5b598fau))
-        return;
-    if (!mpViewer->Init(mpThumbnailLayout))
-        return;
-
-    mpSaveDialogLayout->SetVisibility(false);
-    ResetMusicViewer();
-
-    cMessageServer* pServer = MessageServer();
-    pServer->RegisterHandler(this, 0x50b4709u);
-    pServer = MessageServer();
-    pServer->RegisterHandler(this, 0x5132389u);
+    bool initialized = false;
+    if (mpSaveDialogLayout->Init(g_015a8bfc, true, 0x5b598fau) &&
+        mpThumbnailLayout->Init(g_015a8c08, true, 0x5b598fau) &&
+        mpViewer->Init_00ea4f00(mpThumbnailLayout))
+    {
+        mpSaveDialogLayout->SetVisibility(false);
+        mpViewer->SetNoteSounds(false);
+        EA::Messaging::IHandler* handler = this;
+        FUN_0067dcc0()->AddHandler(handler, 0x50b4709u);
+        FUN_0067dcc0()->AddHandler(handler, 0x5132389u);
+        initialized = true;
+    }
+    return initialized;
 }
 
 // @ 0x00ea23a0
