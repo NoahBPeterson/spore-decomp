@@ -151,11 +151,19 @@ void AlignInfo4::Advance4(const AlignInfo4* other)
     e[3].Advance(&other->e[3]);
 }
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x011e2050
 int g_16f2978;
 void* __fastcall rw_addref_if_first(void* p)
 {
-    if (g_16f2978++ == 0)
+    int oldCount = g_16f2978;
+    _ReadWriteBarrier();
+    unsigned int updatedCount = static_cast<unsigned int>(g_16f2978) + 1;
+    _ReadWriteBarrier();
+    g_16f2978 = static_cast<int>(updatedCount);
+    if (oldCount == 0)
         FUN_011eaaa0();
     return p;
 }
