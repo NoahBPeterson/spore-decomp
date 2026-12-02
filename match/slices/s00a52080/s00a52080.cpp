@@ -43,6 +43,13 @@ struct VoiceManager {
   virtual void S19(int o, int a, int b);                // +0x1c
 };
 
+struct ControlObject {
+  char mObjectHeader[0x28];
+  t_symbol mSymbol;
+  int mVoiceHandle;
+  char mRegistered;
+};
+
 // ---- globals ----
 extern int   gOutletCount;          // 0x167545c
 extern void* spMtofClass;           // 0x167550c
@@ -307,18 +314,17 @@ void __cdecl FUN_00a527b0(char* obj, int sym, int a)
 }
 
 // @ 0x00a527f0
-void* __cdecl FUN_00a527f0(int sym, int a)
+void* __cdecl FUN_00a527f0(t_symbol symbol)
 {
-  char* p = (char*)EA::Audio::Eapd::pd_new(spControlClass);
-  p[0x34] = 0;
-  *(int*)(p + 0x28) = sym;
-  *(int*)(p + 0x2c) = a;
-  if (sym != (int)gEmptySymbol.s_name) {
-    int r = ((VoiceManager*)EA::Audio::Eapd::GetVoiceManager())
-              ->Add(sym, a, p + 0x30);
-    p[0x34] = (char)r;
+  ControlObject* control = static_cast<ControlObject*>(EA::Audio::Eapd::pd_new(spControlClass));
+  control->mRegistered = 0;
+  control->mSymbol = symbol;
+  if (control->mSymbol.s_name != gEmptySymbol.s_name) {
+    VoiceManager* manager = static_cast<VoiceManager*>(EA::Audio::Eapd::GetVoiceManager());
+    control->mRegistered = manager->Add(reinterpret_cast<int>(control->mSymbol.s_name),
+                                        control->mSymbol.s_thing, &control->mVoiceHandle);
   }
-  return p;
+  return control;
 }
 
 void __cdecl FUN_00a52840(char* obj, t_symbol s, int argc, int* argv);

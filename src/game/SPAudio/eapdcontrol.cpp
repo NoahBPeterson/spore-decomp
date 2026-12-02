@@ -48,7 +48,7 @@ extern void* spControlClass;        // 0x1675518
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __cdecl FUN_00a52780(char* obj);  // 0x00a52780 (stays in the slice: not this object's)
 void __cdecl FUN_00a527b0(char* obj, int sym, int a);  // 0x00a527b0 (stays in the slice: not this object's)
-void* __cdecl FUN_00a527f0(int sym, int a);  // 0x00a527f0 (stays in the slice: not this object's)
+void* __cdecl FUN_00a527f0(t_symbol symbol);  // 0x00a527f0 (stays in the slice: not this object's)
 void __cdecl FUN_00a528b0(char* obj, int a, int b, int argc, int* argv);  // 0x00a528b0 (stays in the slice: not this object's)
 
 // @ 0x00a528e0
