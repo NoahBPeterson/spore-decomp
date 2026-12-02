@@ -1,0 +1,2 @@
+# 0x00bf2840: c2's choices that make cl 15.00 build retail's bytes from _at_00bf0000.cpp (tools/c2force/c2force.py)
+spill ?StarCopyCtorRange@@YAPAUStarRecord@@PAPAU1@PAU1@11@Z last

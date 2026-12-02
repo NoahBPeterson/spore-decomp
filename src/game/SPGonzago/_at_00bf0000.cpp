@@ -2505,25 +2505,34 @@ bool CallSlot1cForEach(void* arg, void* map)
 // @ 0x00bf2840
 StarRecord* StarCopyCtorRange(StarRecord** out, StarRecord* first, StarRecord* last, StarRecord* dst)
 {
+    // Keep the source cursor in its incoming slot when the copy reuses its register.
+    StarRecord* volatile& cursor = first;
+    StarRecord* src = first;
     *out = dst;
-    while (first != last)
+    if (src != last)
     {
-        if (dst != 0)
+        do
         {
-            dst->vptr = (int)g_1465d54;
-            dst->pad04 = 0;
-            dst->f08 = first->f08;
-            dst->f0c = first->f0c;
-            dst->f10 = first->f10;
-            dst->f14 = first->f14;
-            dst->f18 = first->f18;
-            dst->f1c = first->f1c;
-            dst->vptr = (int)g_1464450;
-        }
-        first = (StarRecord*)((char*)first + 0x20);
-        dst = (StarRecord*)((char*)dst + 0x20);
+            if (dst != 0)
+            {
+                dst->vptr = (int)g_1465d54;
+                dst->pad04 = 0;
+                dst->f08 = src->f08;
+                dst->f0c = src->f0c;
+                dst->f10 = src->f10;
+                dst->f14 = src->f14;
+                dst->f18 = src->f18;
+                dst->f1c = src->f1c;
+                dst->vptr = (int)g_1464450;
+                _ReadWriteBarrier();
+                src = cursor;
+            }
+            ++src;
+            ++dst;
+            cursor = src;
+        } while (src != last);
+        *out = dst;
     }
-    *out = dst;
     return (StarRecord*)out;
 }
 
