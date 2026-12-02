@@ -32,6 +32,8 @@ extern "C" char g_143f444[];
 #include "EA/Thread/Thread.h"
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
+#include "eastl/list.h"
+using eastl::ListNodeBase;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -129,10 +131,6 @@ struct AtomicInt_s0060_b730 {
 };
 }
 }
-struct ListNodeBase {
-  ListNodeBase* mpNext;
-  ListNodeBase* mpPrev;
-};
 namespace EA {
 namespace IO {
 class IStream_s0060_b730 {

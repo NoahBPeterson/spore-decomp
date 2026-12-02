@@ -13,6 +13,8 @@
 #include "EA/UTFWinControls/WinGrid.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
+#include "eastl/list.h"
+using eastl::intrusive_list_node;
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_negMask;        // 0x013eb8b0  (-x sign flip); 0x013ec4d8 for WatchWindow ctor
@@ -297,10 +299,6 @@ struct WinGrid : ControlBase, IWinGrid {                // 0xa90 bytes
 struct StdDrawable : IDrawable {                        // 0x7c bytes
     StdDrawable();                                       // 0x00988420
     uint32_t mBody[0x1e];
-};
-struct intrusive_list_node {
-    intrusive_list_node* mpNext;
-    intrusive_list_node* mpPrev;
 };
 struct string16 {                                        // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;

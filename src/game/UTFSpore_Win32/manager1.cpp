@@ -21,6 +21,8 @@ extern "C" __declspec(dllimport) long long __cdecl _time64(long long* timer);   
 #include "EA/Sockets/Error.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/Sockets/Socket.h"
+using EA::Sockets::DatagramSocket;
+using EA::Sockets::StreamSocket;
 
 // ---- items of slice s0094bb50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);             // kernel32
@@ -93,18 +95,6 @@ struct Manager {
     bool SetManualDialupResult(int r);            // 0x0094CA60
 };
 Manager* spManagerForDial;   // 0x0166AA74
-struct DatagramSocket {
-    char  mPad08[8];
-    void* mpVtbl08;      // +8
-    char  mPadRest[0x84 - 0xc];          // +0xc..+0x84
-    DatagramSocket();                    // 0x0094E920
-};
-struct StreamSocket {
-    char  mPad08[8];
-    void* mpVtbl08;      // +8
-    char  mPadRest[0x88 - 0xc];          // +0xc..+0x88
-    StreamSocket();                      // 0x0094E9A0
-};
 inline void* operator new(size_t size, const char* pName, int a3, int a4, const char* file, int line)
 {
     return operator_new(size, pName, a3, a4, file, line);

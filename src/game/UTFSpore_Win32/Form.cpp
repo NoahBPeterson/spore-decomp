@@ -15,6 +15,7 @@ extern "C" void* __cdecl FUN_011e073e(void* p, int nVal, unsigned int nSize);
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "EA/IO/FileStream.h"
 #include <intrin.h>
+using EA::XHTML::DOM::Document;
 
 // ---- items of slice s008fb7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class Page;
@@ -301,20 +302,6 @@ struct Attr {                 // sizeof 0x20
     void* mpOwner;            // 0x14
     u16*  mpName;             // 0x18
     u16*  mpValue;            // 0x1c
-};
-struct Document {             // sizeof 0x50
-    u32 mField00[2];          // 0x00
-    u8  mAllocator[0x24];     // 0x08  allocator block (only its address is used)
-    u8  mbDocumentChanged;    // 0x2c
-    u8  _pad2d[3];            // 0x2d
-    u32 mField30;             // 0x30
-    u32 mField34;             // 0x34
-    IFormControlMgr* mpFormControlMgr; // 0x38
-    void* mpEventListener;    // 0x3c
-    u32 mField40;             // 0x40
-    u32 mField44;             // 0x44
-    const u16* mpDocumentURI; // 0x48
-    const u16* mpBaseURI;     // 0x4c
 };
 struct IFormControlMgr {
 virtual void Vf00();

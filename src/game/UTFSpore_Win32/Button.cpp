@@ -18,6 +18,7 @@ extern "C" char g_1441240[];
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/Stopwatch.h"
+using EA::Text::LineLayout;
 
 // ---- items of slice s00962ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct WinButtonX {
@@ -43,9 +44,6 @@ struct DropShadow {
     void SetMode1(uint32_t);               // 0x00830280
     void SetMode2(uint32_t);               // 0x00830150
     void F96e740(uint32_t h, uint32_t a, uint32_t b, int r, uint32_t c, uint32_t ch, bool flag);  // 0x0096e740
-};
-struct LineLayout {
-    void Clear(int all);  // 0x0089cbc0
 };
 struct Typesetter {
     int  F89dc00(const uint16_t* text, int len, float l, float t, float r, float b, void* style, void* layout, int flags);  // 0x0089dc00

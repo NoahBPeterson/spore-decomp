@@ -11,6 +11,8 @@ extern "C" char g_14422f8[];
 #include "rw/graphics/BuildState.h"
 #include "EA/Stopwatch.h"
 #include <math.h>
+#include "EA/Text/GlyphLayoutInfo.h"
+using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)
 extern int  FUN_011f2e70(void*, void*);
@@ -128,7 +130,6 @@ struct ExtBase {
     void dtor980420();      // 0x980420 Navigator::~Navigator
     void ctor980430();      // 0x980430 ExplicitNavigator ctor
 };
-struct GlyphLayoutInfo { unsigned char b[0x20]; };
 struct GlyphVec {
     unsigned v[3];
     void insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val);   // 0x96e540

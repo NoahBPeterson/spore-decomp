@@ -14,6 +14,11 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cError.h"
 #include <string.h>
+using EA::ArgScript::cArgInfo;
+using EA::ArgScript::cEnumParseInfo;
+typedef EA::ArgScript::cArguments::cOptionArgInfo cOptionArgInfo;
+using EA::ArgScript::cArguments;
+using EA::ArgScript::cError;
 
 // ---- items of slice s00837820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(strlen_s0083_7820)
@@ -225,25 +230,6 @@ struct vec {
     sp_vector_allocator_s0083_9950 mAllocator;
 };
 }
-struct cArgInfo {
-    int mType;                       // +0x00
-    eastl::string8_s0083_9950 mName;            // +0x04
-    void* mLocation;                 // +0x14
-    bool mIsDependent;               // +0x18
-    int mFlagToSet;                  // +0x1c
-
-    cArgInfo(const cArgInfo& x);     // 0x00838ab0
-    cArgInfo& operator=(const cArgInfo& x) {
-        mType = x.mType;
-        if (&mName != &x.mName)
-            mName.assign(x.mName.mpBegin, x.mName.mpEnd);
-        mLocation = x.mLocation;
-        mIsDependent = x.mIsDependent;
-        mFlagToSet = x.mFlagToSet;
-        return *this;
-    }
-};
-struct cEnumParseInfo { char* mToken; int mValue; };
 struct cEnumSpec {
     eastl::string8_s0083_9950 mName;            // +0x00
     cEnumParseInfo* mEnumInfo;       // +0x10
@@ -400,22 +386,6 @@ struct cOptionsSpec_s0083_a9f0 {
     int            mFlagToSet;       // +0x34
 };
 typedef eastl::vec_s0083_a9f0<cOptionsSpec_s0083_a9f0> VecOptionsSpec_s0083_a9f0;
-struct cOptionArgInfo {
-    char* mName; int mFirstArgumentIndex; int mNumArguments; bool mProcessed;
-};
-struct cArguments {
-    eastl::vec_s0083_a9f0<char>              mArgStorage;         // +0x00
-    eastl::vec_s0083_a9f0<char*>             mArguments;          // +0x10
-    eastl::vec_s0083_a9f0<cOptionArgInfo>    mOptionArguments;    // +0x20
-    int                           mMainArgumentsStart; // +0x30
-    int                           mNumMainArguments;   // +0x34
-
-    cArguments();                                                          // 0x00837ff0
-    ~cArguments();
-    void SplitIntoArguments(const char* s);                                // 0x008383c0
-    int  NumArguments();                                                   // 0x00837f30
-    char* operator[](int i);                                               // 0x00837f20
-};
 struct ArgParser { void** vtbl; };
 struct cArgumentSpec_s0083_a9f0 {
     eastl::string8_s0083_a9f0 mCommandName;        // +0x00
@@ -650,7 +620,6 @@ cOptionsSpec_s0083_b810* __cdecl UninitCopySpec(cOptionsSpec_s0083_b810* first, 
 cOptionsSpec_s0083_b810* __cdecl DestroyOptionsRange(cOptionsSpec_s0083_b810* first, cOptionsSpec_s0083_b810* last, cOptionsSpec_s0083_b810* result);  // 0x0083a310
 cOptionsSpec_s0083_b810* __cdecl CopyOptionsRange(cOptionsSpec_s0083_b810* first, cOptionsSpec_s0083_b810* last, cOptionsSpec_s0083_b810* result);     // 0x0083a900
 cOptionsSpec_s0083_b810* __cdecl CopyBackwardOptionsRange(cOptionsSpec_s0083_b810* first, cOptionsSpec_s0083_b810* last, cOptionsSpec_s0083_b810* destEnd); // 0x0083a970
-struct cError { cError(const char* s); };
 template <> void eastl::vec_s0083_b810<cEnumSpec_s0083_b810>::push_back(const cEnumSpec_s0083_b810& value);   // 0x0083a830
 static const char kTokenDelims[] = " \t\n";
 // ---- items of slice s0083b810 end

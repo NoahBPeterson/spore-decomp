@@ -13,6 +13,9 @@ extern "C" char g_143cf5c[];
 #include <intrin.h>
 #include "EA/Dasm/DisassemblerX86.h"
 #include "EA/Debug/ReportWriter.h"
+#include "EA/ResourceMan/FactoryBinary.h"
+typedef EA::ResourceMan::FactoryBinary::Context Context;
+using EA::Debug::ReportWriter;
 
 // ---- items of slice s00916960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SpriteList {
@@ -172,12 +175,6 @@ typedef int BOOL;
 typedef unsigned long DWORD;
 typedef const char* LPCSTR;
 typedef unsigned __int64 DWORD64;
-struct Context {
-    char pad00[0xb8];
-    void* Eip;                  // +0xb8
-    char padbc[8];
-    DWORD Esp;                  // +0xc4
-};
 struct ExceptionPointers {
     void* ExceptionRecord;      // +0
     Context* ContextRecord;     // +4
@@ -194,43 +191,6 @@ void EA_Text_StrncpyUTF8ToUTF16(void* dst, unsigned n, const void* src, int len)
 unsigned __int64 GetModuleBase(int);                 // 0x91a1d0
 void* FUN_00932060(const void* name);                // 0x932060
 void  FUN_00943570(void* p);                         // 0x943570
-struct ReportWriter {
-    virtual void r00();
-    virtual void r01(void* dst, int n);        // +0x04
-    virtual bool r02(const char* path);        // +0x08
-    virtual void r03();                        // +0x0c
-    virtual void r04(const char* section);     // +0x10
-    virtual void r05();                        // +0x14
-    virtual void r06(const char* section);     // +0x18
-    virtual void r07(const char* section);     // +0x1c
-    virtual void r08(const char* text, int v); // +0x20
-    virtual void r09();                        // +0x24
-    virtual void r10(const char* name, const char* value); // +0x28
-virtual void r11();
-virtual void r12();
-virtual void r13();
-    virtual int  r14();                        // +0x38
-
-    // out-of-line members
-    void WriteCallStack(Context* ctx);                         // 0x91fca0
-    void WriteStackMemoryView(DWORD esp, unsigned n);          // 0x91fe60
-    void WriteDisassembly(void* start, unsigned n, void* eip); // 0x91f400
-    void WriteSystemInfo();                                    // 0x91ef30
-    void WriteApplicationInfo();                               // 0x91f300
-    void WriteRegisterValues(Context* ctx);                    // 0x91fa10
-    void WriteModuleList();                                    // 0x91f7c0
-    void WriteRegisterMemoryView(Context* ctx);                // 0x91fbd0
-    int  GetTimeString(char* buf, unsigned n, void* tm);       // 0x91eca0
-    int  GetDateString(char* buf, unsigned n, void* tm);       // 0x91ecf0
-    int  GetAddressLocationString(void* addr, char* buf, unsigned n); // 0x91ee80
-    void Construct();        // 0x91e970
-    void Destroy();          // 0x91fe40
-
-    char mPath[256];       // +0x04
-    void* mpFile;          // +0x104
-    char mBuffer[1024];    // +0x108
-    int mnSectionDepth;    // +0x508
-};
 struct HandlerNode { HandlerNode* mpNext; HandlerNode* mpPrev; void* mClient; };
 struct FixedVectorPtr {
     ReportWriter** mpBegin;      // +0

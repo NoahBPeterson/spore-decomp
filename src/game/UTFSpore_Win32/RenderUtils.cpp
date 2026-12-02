@@ -9,6 +9,13 @@
 #include "EA/UTFWin/IRenderer.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/Text/Typesetter.h"
+#include "hkMonitorStreamAnalyzer.h"
+typedef hkMonitorStreamAnalyzer::Node Node;
+#include "EA/Allocator/FixedAllocatorBase.h"
+typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
+using EA::UTFWin::IRenderable;
+#include "EA/UTFWin/DisplayListEntry.h"
+typedef EA::UTFWin::DisplayListEntry::RenderData RenderData;
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_1471064, g_1485720, g_1470f1c, g_13eb1bc_f;
@@ -16,7 +23,6 @@ extern const float g_1471064, g_1485720, g_1470f1c, g_13eb1bc_f;
 // ---- items of slice s0095b310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint8_t u8;
 typedef uint32_t u32;
-struct Node { Node* next; Node* prev; };
 struct V2 {
     float x, y;
     V2() {}
@@ -73,7 +79,6 @@ struct IWin {
     virtual bool vAccepts(IWin* w);                    // vtbl+0xf8 (62)
 };
 struct ChunkItem { IRel* obj; u32 b; };
-struct Chunk { Chunk* next; int count; ChunkItem items[5]; void __thiscall Swap(Chunk* o); };   // Swap 0x95ba90
 typedef uint16_t u16;
 struct RectF {
     float x0, y0, x1, y1;
@@ -85,12 +90,6 @@ struct Xform {
     void __thiscall Multiply(const Xform* o);                       // 0x95f860
 };
 struct RenderCtx;
-struct IRenderable {
-    virtual void AddRef();                                          // +0
-    virtual void Release();                                         // +4
-    virtual void r2();
-    virtual void Render(RenderCtx* c);                              // +0xc
-};
 struct IRenderMode {
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
     virtual void Begin();                                           // +0x10
@@ -123,12 +122,6 @@ struct Batch2D : Base2D {
     Builder b;                                                       // +0x24
     Batch2D(void* a) : Base2D(a) {}
     IRenderable* __thiscall Take();                                  // 0x9557c0
-};
-struct RenderData {                                                  // 0x5c
-    Xform xf;                                                        // +0
-    float r0, r1, r2, r3;                                            // +0x44 clip rect
-    u32 shade;                                                       // +0x54
-    void* rdata;                                                     // +0x58
 };
 struct DispEntry {                                                   // 0x100
     Node link;                                                       // +0

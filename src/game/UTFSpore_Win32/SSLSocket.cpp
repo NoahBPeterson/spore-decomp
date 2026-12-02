@@ -27,6 +27,7 @@ extern "C" int   __cdecl Fn0117ccd0(void* ssl, int n);                     // 0x
 extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x011B1E50
 extern "C" void* __fastcall Fn00ff0420(void* p);                           // 0x00FF0420
 #include <intrin.h>
+using EA::Allocator::ICoreAllocator;
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd)
 
 // ---- items of slice s0094fb80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -39,12 +40,6 @@ extern "C" void  __cdecl Fn01181810(void* ssl, void* session);             // 0x
 #define I32(p,o)     (*(int*)((char*)(p)+(o)))
 #define PTR(p,o)     (*(void**)((char*)(p)+(o)))
 void  __cdecl operator_delete__(void*) throw();                                     // 0x00F47380
-struct ICoreAllocator {
-    virtual void v00();
-    virtual void* AllocA(unsigned size, const char* name, int flags, unsigned align, int off); // +4
-    virtual void* AllocB(unsigned size, const char* name, int flags);                           // +8
-    virtual void  Free(void* p, int flags);                                                     // +0xc
-};
 struct Ext_s0094_fb80 {
     void* ctor(int a, int b);               // 0x009222A0 Mutex::Mutex
     int   Lock(const void* nm);             // 0x009221B0 Mutex::Lock

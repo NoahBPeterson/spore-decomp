@@ -28,6 +28,9 @@ extern char vtbl_ElemSysGui[];          // 0x1436da8
 #include <wctype.h>
 #include "EA/Allocator/StackAllocator.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
+#include "EA/COM/IFactory.h"
+using EA::COM::IFactory;
+using EA::Allocator::StackAllocator;
 
 // ---- items of slice s008e1d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __cdecl wcslen(const wchar_t* s);
@@ -162,12 +165,6 @@ struct CAlloc {
     virtual void* Alloc(unsigned size, const char* name, unsigned flags);   // +8
     virtual void Free(void* p, unsigned size);                              // +0xc
 };
-struct IFactory {
-    virtual void* Del(unsigned flags);
-    virtual void OnAdded();
-    virtual void OnRemoved();
-    volatile long mRef;     // +4
-};
 struct FEntry {
     IFactory* mp;
     int mPriority;
@@ -248,11 +245,6 @@ struct IDBList {
     char d[0x78];
     IDBList(CAlloc* a);     // 0x8de8e0
     ~IDBList();             // 0x8e1420
-};
-struct StackAllocator {
-    char d[0x20];
-    StackAllocator(CAlloc* a, unsigned size, unsigned align);   // 0x925f30
-    ~StackAllocator();                                          // 0x925e60
 };
 struct Mutex2 {
     char d[0x30];

@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cJob.h"
+using SP::cJob;
 
 // unnamed retail callees and globals (address in the comment)
 extern void FUN_00852ff0(void*);           // 0x00852ff0
@@ -13,18 +15,6 @@ extern void FUN_00852ff0(void*);           // 0x00852ff0
 
 // ---- items of slice s008544e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cTerrainExport;
-struct cJob {
-    void** mVtbl;                    // +0x00
-    int    m04;
-    int    m08;
-    int    m0C;
-    int    m10;
-    int    m14;                      // error code
-    int    m18;                      // error arg0
-    int    m1C;                      // error arg1
-    int    m20;                      // error arg2
-    void   Error() { ((void(__thiscall*)(cJob*))mVtbl[0])(this); }
-};
 struct cSlot {
     void* pfn0;                      // +0x00 = 0x00854b60
     void* pfn4;                      // +0x04 = 0x00854d10

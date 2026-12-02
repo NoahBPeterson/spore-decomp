@@ -17,6 +17,7 @@
 #include "EA/Allocator/ZoneObject.h"
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
+using EA::ArgScript::cError;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -188,10 +189,6 @@ extern void* gEmptyBucketArray[];       // 0x0154df28
 extern float gOne;                      // 0x01485720
 extern float gTwo;                      // 0x01470f1c
 typedef unsigned long ulong32;
-struct cError {
-    cError(const char* fmt, ...);          // 0x0052df30 (variadic ctor, this pushed)
-    cError(const cError&);
-};
 static const char g_allocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static const char g_allocName[] = "ArgScript";

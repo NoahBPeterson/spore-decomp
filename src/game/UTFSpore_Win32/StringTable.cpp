@@ -14,26 +14,16 @@ extern "C" void  operator_delete(void*) throw();   // 0x00f47380
 #include <intrin.h>
 #include <string.h>
 #include <new>
+#include "EA/COM/IUnknown32.h"
+using EA::COM::IUnknown32;
+#include "EA/ResourceMan/KeyFilter.h"
+using EA::ResourceMan::KeyFilter;
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(size_t, const char*, int, int, int, int);
 typedef unsigned int uint;
 struct Key { uint mInstance; uint mType; uint mGroup; };
-struct IUnknown32 {
-  virtual void AddRef();
-  virtual void Release();
-  virtual void v08();
-  virtual void* Cast(uint type);
-  virtual void v10();
-  virtual void v14();
-  virtual void v18();
-  virtual void v1c();
-  virtual void v20();
-  virtual void v24();
-  virtual void v28();
-  virtual void v2c();
-};
 struct ResourceBase {
   virtual ~ResourceBase();
   volatile long mRefCount;   // +0x04
@@ -86,7 +76,6 @@ struct S99890 {
   uint mIndex;              // +0x0c
   bool f(unsigned* key);
 };
-struct KeyFilter { virtual ~KeyFilter() {} };
 struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
   char alloc[4];
   void** mpBucketArray;             // +0x04 (in filter)

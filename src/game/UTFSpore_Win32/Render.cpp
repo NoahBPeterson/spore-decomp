@@ -1,10 +1,11 @@
 // src/game/UTFSpore_Win32/Render.cpp
 
 #include "game/types.h"
+#include "hkMonitorStreamAnalyzer.h"
+typedef hkMonitorStreamAnalyzer::Node Node;
 
 typedef uint8_t u8;
 typedef uint32_t u32;
-struct Node { Node* next; Node* prev; };
 
 struct IRel { virtual void r0(); virtual void Release(); };   // vtbl+4
 // A Chunk holds at most kChunkCapacity items before another one is allocated.

@@ -25,12 +25,13 @@ extern char vtbl_IStream_default[];           // 0x13f3a68
 extern char vtbl_PFRecordRead[];              // 0x1436900
 extern char vtbl_PFRecordRead_IStream[];      // 0x14368c4
 #include <string.h>
+using EA::ResourceMan::Key;
+using EA::ResourceMan::DatabasePackedFile;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
 
 // ---- items of slice s008dc1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uint32;
 typedef unsigned short uint16;
-struct Key { uint32 mInstance; uint32 mType; uint32 mGroup; };   // 0xc
 struct IAllocator {
     virtual void a0();                          // +0x00
     virtual void a1();                          // +0x04
@@ -39,30 +40,6 @@ struct IAllocator {
     virtual void a4();                          // +0x10
 };
 struct PFRecordInfo { uint32 mf[4]; };          // 0x10
-struct DatabasePackedFile {                     // 0x384
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-    virtual IAllocator* GetAllocator();         // +0x48
-    bool ReadFileSpan(void* dst, unsigned offset, int size);            // 0x8d9050
-    bool WriteFileSpan(const void* src, unsigned offset, int size);     // 0x8d90e0
-    bool DecompressRecord(uint16 type, unsigned src, unsigned a, unsigned b, void* out); // 0x8d9320
-};
 struct PFRecordOwner {
 virtual void o00();
 virtual void o01();

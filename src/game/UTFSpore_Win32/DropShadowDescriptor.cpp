@@ -10,6 +10,8 @@ extern "C" void* g_vec1c0[];                   // 0x166b1c0 (eastl vector<bool>)
 extern "C" void* g_vec1d4[];                   // 0x166b1d4 (eastl vector<GlyphLayoutInfo>)
 extern "C" void  FUN_011e0744(void*, void*, unsigned);          // vector<bool>::DoInsertValue
 #include <math.h>
+#include "EA/Text/GlyphLayoutInfo.h"
+using EA::Text::GlyphLayoutInfo;
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s0096e3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -34,7 +36,6 @@ struct BoolVec {
     void* v[3];
     void FUN_006eea80(unsigned n);   // 0x6eea80 vector resize (thiscall)
 };
-struct GlyphLayoutInfo { unsigned char b[0x20]; };
 struct GlyphVec {
     unsigned v[3];
     void insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val);   // 0x96e540

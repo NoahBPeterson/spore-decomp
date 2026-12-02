@@ -30,14 +30,11 @@ extern "C" char g_1436a00[];
 #include "EA/ResourceMan/PFRecordWrite.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/SharedLibrary.h"
+#include "rw/graphics/DeviceInfo.h"
+using rw::graphics::DeviceInfo;
+using EA::ResourceMan::Key;
 
 // ---- items of slice s008d1b30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct DeviceInfo {
-    int type;
-    int unused;
-    unsigned index;
-    wchar_t name[32];
-};
 struct IDirectInput8W_ {
     virtual long __stdcall QueryInterface(void*, void**);
     virtual long __stdcall AddRef();
@@ -786,7 +783,6 @@ extern char vtbl_PFRecordWrite[];             // 0x1436968
 extern char vtbl_PFRecordWrite_IStream[];     // 0x143692c
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
 typedef unsigned int   uint32;
-struct Key { uint32 mInstance; uint32 mType; uint32 mGroup; };   // 0xc
 struct IAllocator {
     virtual void a0();                          // +0x00
     virtual void a1();                          // +0x04

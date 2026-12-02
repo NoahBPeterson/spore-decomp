@@ -23,6 +23,7 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
+using EA::ResourceMan::PFRecordInfo;
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
@@ -603,7 +604,6 @@ struct HoleSet_s008d_c1a0 {
     void Release(unsigned pos, int size);       // 0x8dc000 (defined in s008daff0)
     int  GetTotalSize() { return mTree.GetTotalSize(); }
 };
-struct PFRecordInfo { uint32 mf[4]; };          // 0x10
 struct DatabasePackedFile_s008d_c1a0 {                     // 0x384
 virtual void v00();
 virtual void v01();

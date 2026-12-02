@@ -25,6 +25,7 @@ extern "C" int   __cdecl strcmp(const char*, const char*);
 #include "EA/Sockets/DatagramSocket.h"
 #include "EA/Sockets/IPAddress.h"
 #include "EA/Sockets/StreamSocket.h"
+using EA::Sockets::IPAddress;
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd, _InterlockedExchange)
 #pragma intrinsic(strcmp)
 
@@ -111,10 +112,6 @@ struct Error {
     Error() {}
     Error(int t) { mErrorType = t; mErrorString[0] = 0; }
 };                               // size 0x24
-struct IPAddress {
-    int          mUnused;        // +0x00
-    unsigned int mAddress;       // +0x04
-};
 struct fd_set_t {
     unsigned int fd_count;              // +0x00
     unsigned int fd_array[64];          // +0x04
