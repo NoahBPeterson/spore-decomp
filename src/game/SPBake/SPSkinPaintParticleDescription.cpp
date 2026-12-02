@@ -579,19 +579,19 @@ void cSPSkinPaintParticlerestrictCommand::Execute(EA::ArgScript::cArguments& arg
 // @ 0x00539bf0
 void cSPSkinPaintParticlediffuseColorCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
+    nSPSkinner::cPaintBrushDescription* obj = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 1);
-    brush->mDiffuseBlend = EA::Swarm::ParseEnum(argv[0], kAlphaNames);
+    const char* const* list = args.MainArguments(&count, 1, 1);
+    obj->mDiffuseBlend = EA::Swarm::ParseEnum(list[0], kAlphaNames);
 }
 
 // @ 0x00539c70
 void cSPSkinPaintParticlespecularColorCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
+    nSPSkinner::cPaintBrushDescription* obj = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 1);
-    brush->mSpecularBlend = EA::Swarm::ParseEnum(argv[0], kAlphaNames);
+    const char* const* list = args.MainArguments(&count, 1, 1);
+    obj->mSpecularBlend = EA::Swarm::ParseEnum(list[0], kAlphaNames);
 }
 
 // @ 0x00539cf0
