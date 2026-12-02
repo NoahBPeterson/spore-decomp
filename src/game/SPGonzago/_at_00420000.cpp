@@ -79,7 +79,7 @@ struct Key16 {
     Key16(const Key16& o);
 };
 struct Slot {
-    Key16* Lookup(void* pTemp, Key16 key);   // 0x00425600
+    Key16 Lookup_00425600(Key16 key);
 };
 struct SlotIter {
     int p;
@@ -937,8 +937,7 @@ RangeIter HashSet::Build(SlotIter it, Key16 key, int a, int b)
 {
     if (it.p == b)
         return RangeIter(it, key, a, b);
-    unsigned int tmp[5];
-    key = *((Slot*)it.p)->Lookup(tmp, key);
+    key = ((Slot*)it.p)->Lookup_00425600(key);
     it.Advance();
     return RangeIter(it, key, a, b);
 }

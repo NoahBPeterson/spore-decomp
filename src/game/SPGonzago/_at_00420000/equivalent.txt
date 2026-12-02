@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/_at_00420000.cpp  ?Build@HashSet@@QAE?AURangeIter@@USlotIter@@UKey16@@HH@Z  00420390  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
