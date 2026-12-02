@@ -28,6 +28,7 @@ extern "C" char g_1524c60[];
 #include "SP/cSPPlayMode.h"
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
+using SP::cString;
 
 // ---- items of slice s0063d9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cAutoHandler { uint32_t a, b, c, d, e; };
@@ -315,11 +316,6 @@ struct Stopwatch {
 };
 struct cProfScope { void End(); };                       // 0x0067C420
 cProfScope* __stdcall BeginProfScope(int a, int b);      // 0x0067CAC0
-struct cString {   // 0x14 bytes (retail)
-    uint32_t pad[5];
-    cString();                                                       // 0x006B5060
-    ~cString();                                                      // 0x006B5240
-};
 struct cSPPlayModeUI {   // retail layout (partial)
     uint32_t pad0[0x44 / 4];
     bool mbLayoutInit;                              // +0x44

@@ -13,6 +13,7 @@
 #include <string.h>
 #include <new>
 #include <float.h>
+using SP::cSPEditorBlock;
 
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // EA 6-arg operator new (0x00f473a0)
@@ -496,11 +497,6 @@ void FUN_00f47380(void* p);                          // 0x00f47380  operator del
 void* FUN_0044ae00(void* blk, int a, int b);         // 0x0044ae00  cSPEditorBlock::GetBBox
 void* FUN_005bd7c0(void* self, void* out, float a,
                    float b, float c);                // 0x005bd7c0  PickPlaneOfSymmetry
-struct cSPEditorBlock {
-  virtual void v0();
-  virtual void AddRef();
-  virtual void Release();
-};
 struct cSPEditorLimbStructure {
   void Release();                 // 0x00488980
   void Destroy();                 // 0x00488900

@@ -29,6 +29,7 @@
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPUIAssetGrid.h"
 #include <intrin.h>
+using EA::UTFWin::IDrawable;
 
 // ---- items of slice s005beaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -89,11 +90,6 @@ bool IsReservedID(unsigned short id);  // FUN_004f56f0
 struct cResourceFilter {
   // @ 0x005BF8C0
   bool IsValid(const EA::ResourceMan::Key_s005b_eaf0& unused, const EA::ResourceMan::Key_s005b_eaf0* key);
-};
-class IDrawable {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
-  virtual void SetHighlight(int a);                             // +0x1c
 };
 class IWindow {
  public:

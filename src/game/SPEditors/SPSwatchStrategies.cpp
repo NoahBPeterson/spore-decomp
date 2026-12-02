@@ -50,6 +50,8 @@
 #include "EA/Stopwatch.h"
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
+#include "nSPSkinner/cPaintVarEvalList.h"
+typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // ---- items of slice s005f16d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
@@ -3609,13 +3611,6 @@ void* __cdecl FUN_005c6810(void*, int*, int, int);                 // 0x005c6810
 void* __cdecl FUN_00805070(int);                                   // 0x00805070 GetLayoutManager
 void* __cdecl FUN_00810620(void*);                                 // 0x00810620 GetWorldMainWindow
 void* __cdecl FUN_00962a10(void*);                                 // 0x00962a10 Window::Window
-struct Entry {
-    void* a;         // +0x00
-    void* b;         // +0x04
-    int   cat;       // +0x08
-    int   page;      // +0x0c
-    int   sub;       // +0x10
-};
 struct Container {
     char   pad00[8];
     int    f08;                 // +0x08

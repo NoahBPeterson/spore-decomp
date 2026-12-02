@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "nSPSkinner/cPaintVarEvalList.h"
+typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // ---- items of slice s00642530 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void EASTL_allocator_deallocate(void*); // 0x00f47380
@@ -72,7 +74,6 @@ struct PoolList {
 // ---- items of slice s00643b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
 #define AT(T, off) (*(T*)((char*)this + (off)))
-struct Entry { uint32_t a, b, c, d; };
 struct EvTree {
     uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
     Iter find(const uint32_t& k);

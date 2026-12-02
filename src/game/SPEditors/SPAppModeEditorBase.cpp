@@ -92,6 +92,13 @@ static inline float InlineSqrt(float x) { return (float)sqrt((double)x); }
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cTexturePreload.h"
 #include <stddef.h>
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+using SP::cLocalInputState;
+using EA::Messaging::IHandlerRC;
+#include "eastl/map.h"
+using eastl::rbtree_node_base;
+using EA::Stopwatch;
 
 // ---- items of slice s005718f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -573,10 +580,6 @@ struct IObject {
     virtual void* Cast(uint32_t id);   // +0x00
     virtual int AddRef();              // +0x04
     virtual int Release();             // +0x08
-};
-struct IRefCount {
-    virtual int AddRef();     // +0x00
-    virtual int Release();    // +0x04
 };
 template <typename T>
 struct AutoRefCount {
@@ -4652,10 +4655,6 @@ struct cIntVec {
 // ---- items of slice s00583c50 end
 
 // ---- items of slice s00585330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cLocalInputState {
-    void OnKeyDown(int a, int b);   // 0x00697a50
-    void OnKeyUp(int a, int b);     // 0x00697a80
-};
 struct cAppModeEditorBase_s0058_5330 {
     char pad0[0x30];
     int mCurrentMouseDown;    // +0x30
@@ -7816,15 +7815,11 @@ struct cIAppMode_s0057_ce80            { virtual void vIAppMode(); };
 struct cILayer_s0057_ce80              { virtual void vILayer(); };
 class cIHintProcessor_s0057_ce80      { public: virtual void vIHint(); };
 struct cISPEditorNameProvider_s0057_ce80 { virtual void vIName(); };
-struct IHandlerRC           { virtual void vIHandler(); };
 struct RefCountVTemplateInt { virtual void vRef(); int mRefCount; RefCountVTemplateInt() : mRefCount(0) {} };
 struct cIUnknownBase7       { virtual void vBase7(); };
 struct WString {                                      // eastl::basic_string<wchar_t> (16 bytes)
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
     WString() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
-};
-struct rbtree_node_base {
-    rbtree_node_base* mpNodeRight; rbtree_node_base* mpNodeLeft; rbtree_node_base* mpNodeParent; char mColor;
 };
 struct RbMap {                                        // eastl::map<K,V> header (24 bytes)
     rbtree_node_base mAnchor; uint32_t mnSize; uint32_t mAllocator;
@@ -7837,10 +7832,6 @@ struct RbMap {                                        // eastl::map<K,V> header 
 struct cLocalInputState_s0057_ce80 {
     uint32_t d[0x12];
     cLocalInputState_s0057_ce80();   // 0x00697960: memset(this, 0, 0x48)
-};
-struct Stopwatch {
-    uint32_t d[6];
-    Stopwatch(int units, int startNow);   // 0x0093a560
 };
 namespace SP {
 class cAppModeEditorBase_s0057_ce80;

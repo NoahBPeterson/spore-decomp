@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <intrin.h>
+#include "EA/Messaging/IMessageRC.h"
+using EA::Messaging::IMessageRC;
 
 namespace Simulator {
 class cAnimatingCreature {
@@ -46,10 +48,6 @@ protected:
     T mnRefCount;   // +0x8 when preceded by one vptr
 };  // namespace EA
 }
-struct IMessageRC {
-    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
-    virtual void m4(); virtual void m5(); virtual void m6(); virtual void m7();
-};
 namespace SP {
 enum eAnimatedEvent { kAnimatedEvent0 = 0 };
 }

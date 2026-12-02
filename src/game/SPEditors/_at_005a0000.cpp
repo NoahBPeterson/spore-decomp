@@ -41,19 +41,13 @@ extern char vtbl_5a2300_b;
 #include "cSPVector3.h"
 #include "SP/cSPEditorTuning.h"
 #include <intrin.h>
+using SP::cLocalInputState;
 #pragma intrinsic(fabs)
 
 // ---- items of slice s005a1920 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
 inline float Abs(float x) { float r = (float)fabs(x); return r; }
 struct Vec3 { float x, y, z; };
-struct cLocalInputState {
-    char pad[0x40];
-    bool OnKeyDown(int key, int x);         // 0x00697a50
-    bool OnKeyUp(int key, int x);           // 0x00697a80
-    bool OnMouseUp(int a, float x, float y, int b);   // 0x00697af0
-    unsigned int OnMouseWheel(int a, float b, float x, int y);  // 0x00697b40
-};
 struct Cam {
     char  pad0[0x14];
     float m14;          // +0x14

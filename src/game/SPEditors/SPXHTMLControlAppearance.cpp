@@ -7,6 +7,10 @@ extern "C" char g_13fd3fc[];
 
 #include "game/types.h"
 #include <intrin.h>
+#include "EA/UTFWinExtras/WinXHTML.h"
+using EA::UTFWinExtras::WinXHTML;
+#include "EA/UTFWin/Image.h"
+using EA::UTFWin::Image;
 
 // ---- items of slice s00621830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13ec458[];
@@ -26,10 +30,6 @@ struct ControlDrawable {
   uint32_t  mId;          // +0x00
   Drawable* mpDrawable;   // +0x04
   void AddRefIfAny() { if (mpDrawable) ((void(__thiscall*)(Drawable*))Vt(mpDrawable)[0])(mpDrawable); }
-};
-struct WinXHTML {
-  void SetFormControlDrawable(uint32_t id, Drawable* p);
-  void SetScrollbarDrawable(int which, void* p);
 };
 struct DESC1 { uint32_t hash; uint32_t kind;  int* owner; };
 struct DESC2 { uint32_t hash; uint32_t magic; int* owner; };
@@ -97,7 +97,6 @@ struct ref_ptr {
   T* operator->() const { return mp; }
   operator T*() const { return mp; }
 };
-struct Image : RefObj {};
 struct HitMask : RefObj {};
 struct ImageSet {
   virtual void v0();

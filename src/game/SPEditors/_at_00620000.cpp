@@ -34,6 +34,17 @@ extern void* gAppearance1520f9c;  // 0x15f5f9c
 #include "SP/cSPPlayModeBGMgr.h"
 #include "SP/cSPPlayModePhotoBrowser.h"
 #include "SP/cSPPlayModeUI.h"
+using SP::cString;
+using EA::UTFWin::IWindow;
+using SP::cSPPlayModeUI;
+#include "SP/cSPPlayModeAnimPanelInfo.h"
+using SP::cSPPlayModeAnimPanelInfo;
+#include "SP/cSPPlayModeAnimLoadInfo.h"
+using SP::cSPPlayModeAnimLoadInfo;
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+using SP::cJob;
+using SP::cPlayModePhoto;
 
 // ---- items of slice s00621830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl EA_Free(void* p);                                              // 0xf47380
@@ -373,14 +384,6 @@ class cSPCasual_Path : public RefCountVTemplate {
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int gResourceTypeFilter;              // 0x01522db0
 struct ResourceKey;
-class cString {
- public:
-  uint32_t mData[5];
-  cString();
-  ~cString();
-  void Load(uint32_t table, uint32_t group, const wchar_t* def);
-  const wchar_t* c_str();
-};
 struct RefCountVTemplate_s0062_e7e0 {
   int mRefCount;
   RefCountVTemplate_s0062_e7e0() : mRefCount(0) {}
@@ -388,50 +391,8 @@ struct RefCountVTemplate_s0062_e7e0 {
   virtual int AddRef() { return ++mRefCount; }
   virtual int Release();
 };
-struct IWindow {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-  virtual void v30();
-  virtual void SetFlag(int flag, bool value);          // +0x7c
-  virtual void SetCaption(const wchar_t* text);        // +0x80
-};
 struct UITooltip {
   void SetText(const wchar_t* text, int a, int b);    // cSPUITooltipWinProc::SetText
-};
-struct cSPPlayModeUI {
-  IWindow* FindPlayModeUIWindow(uint32_t id);
-  void SetUIGroupVisible(uint32_t group, bool visible);
-  bool IsUIGroupEnabled(uint32_t group);
-  void SetAnimButtonsEnabled(bool enabled);
-  void SetExpansionAnimButtonsEnabled(bool enabled);
 };
 class cSPPlayModeAnimLoadInfo;
 struct LoadInfoVector {
@@ -442,15 +403,6 @@ struct LoadInfoVector {
   LoadInfoVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~LoadInfoVector();     // out of line (0x005c7f10)
   void DoInsertValue(cSPPlayModeAnimLoadInfo** pos, cSPPlayModeAnimLoadInfo* const& v);   // 0x005c8480
-};
-class cSPPlayModeAnimPanelInfo : public RefCountVTemplate_s0062_e7e0 {
- public:
-  uint32_t mOrder;                  // +0x08
-  uint32_t mIconID;                 // +0x0c
-  uint32_t mIconShadowID;           // +0x10
-  LoadInfoVector mAnimLoadInfo;     // +0x14
-  uint32_t mPad24;                  // +0x24
-  virtual ~cSPPlayModeAnimPanelInfo();
 };
 struct PanelVector {
   cSPPlayModeAnimPanelInfo** mpBegin;
@@ -512,27 +464,10 @@ virtual void v13();
   virtual int GetKeys(KeyVector* out, KeyFilter* filter, int flags);   // +0x38
 };
 IResourceManager* GetResourceManager();      // 0x008de1a0
-class cSPPlayModeAnimLoadInfo : public RefCountVTemplate_s0062_e7e0 {
- public:
-  uint32_t mAnimID;           // +0x08
-  uint32_t mAnimBabyID;       // +0x0c
-  float mAnimBabySpeed;       // +0x10
-  float mAnimBabyDelay;       // +0x14
-  uint32_t mImage[4];         // +0x18
-  uint32_t mIconID;           // +0x28
-  uint32_t mProp[4];          // +0x2c (loaded from 0x703212d, 0x70338db, 0x70338e4, 0x70338e9)
-  cString mName;              // +0x3c
-  virtual ~cSPPlayModeAnimLoadInfo();
-  cSPPlayModeAnimLoadInfo() {}
-};
 // ---- items of slice s0062e7e0 end
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
-struct IRefCount {
-    virtual int AddRef();
-    virtual int Release();
-};
 template <class T> struct AutoRef {
     T* mpObject;
     AutoRef() : mpObject(0) {}
@@ -593,22 +528,6 @@ virtual void v1C();
 virtual void v1D();
 virtual void v1E();
     virtual void SetVisible(bool visible, bool animate);
-};
-struct cJob {
-    int ContinueJob();         // 0x0068f970
-    void Cancel(int);          // 0x00692400
-    void AddRef();             // 0x0068f950
-    void Release();            // 0x00690120
-};
-struct cPlayModePhoto {
-    virtual void d0();
-    virtual int AddRef();
-    virtual int Release();
-    uint32_t pad[0x30 / 4 - 1];
-    AutoRef<cJob> writeJob;    // +0x30 (retail layout; PDB has it at the same place)
-    AutoRef<cJob> loadJob;     // +0x34
-    uint8_t bIsSelected;       // +0x38
-    uint8_t bIsLoaded;         // +0x39
 };
 struct UIImage : IRefCount {
     uint32_t pad[4];

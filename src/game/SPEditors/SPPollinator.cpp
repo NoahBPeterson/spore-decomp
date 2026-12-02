@@ -30,6 +30,8 @@
 #include "SP/Pollen/cYouTubeAuthenticationTransaction.h"
 #include "SP/Pollen/cYouTubeVideoURLTransaction.h"
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
+#include "SP/Pollen/cITransaction.h"
+using SP::Pollen::cITransaction;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -554,11 +556,6 @@ struct allocator_s0060_f910 {
     void deallocate(void* p) { EASTL_allocator_deallocate(p); }
 };  // namespace eastl
 }
-struct cITransaction {
-    virtual void v0();
-    virtual void AddRef();   // +0x4
-    virtual void Release();  // +0x8
-};
 template <class T>
 struct AutoRefCount {
     T* mpObject;

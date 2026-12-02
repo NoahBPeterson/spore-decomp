@@ -62,6 +62,12 @@ extern "C" char g_148b964[];
 #include "EA/LimitStopwatch.h"
 #include <xmmintrin.h>
 #include <intrin.h>
+using SP::cString;
+using SP::cStarRecord;
+using SP::cGameInfo;
+using EA::Stopwatch;
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // unnamed retail callees and globals (address in the comment)
@@ -137,13 +143,6 @@ public:
     virtual void v63();
     virtual void v64();
     virtual void AddWinProc(void* p);
-};
-struct cString {
-    cString();                                                          // 0x006B5060
-    void Load(uint32_t tableID, uint32_t instanceID, const wchar_t* fallback);   // 0x006B54B0
-    const wchar_t* c_str();                                             // 0x006B55C0
-    ~cString();                                                         // 0x006B5240
-    uint32_t pad[5];
 };
 class cSPUILayout_s0063_aa90 {
 public:
@@ -1587,49 +1586,6 @@ class cSPUILayout_s00df_47b0 { public:
     uint32_t pad[3];
     IWindow_s00df_47b0* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
 };
-struct cStarRecord {
-    uint32_t pad[0x16];
-    uint32_t m58;
-    uint32_t Get58();                  // 0x00989360 (returns m58)
-    void Reset(int flags);             // 0x00bbaa80
-};
-struct cGameInfo {
-    uint32_t pad00[8];
-    string16_s00df_47b0 mName;          // +0x20
-    uint32_t pad30[7];
-    ResourceKey mKey4C;      // +0x4c
-    uint32_t pad58[3];
-    ResourceKey mKey64;      // +0x64
-    ResourceKey mKey70;      // +0x70
-    uint32_t mStarID;        // +0x7c
-    uint32_t pad80[5];
-    ResourceKey mKey94;      // +0x94
-    int mA0;                 // +0xa0
-    int mA4;                 // +0xa4
-    int mA8;                 // +0xa8
-    uint32_t padac;
-    int mB0;                 // +0xb0
-    cStarRecord* GetStarRecord();   // 0x00de4610
-};
-struct Stopwatch {
-    uint64_t mnStartTime;      // +0x00
-    uint64_t mnTotalElapsed;   // +0x08
-    int mnUnits;               // +0x10 (1 = CPU cycles)
-    float mfCyclesToUnits;     // +0x14
-    uint64_t GetStopwatchCycle()
-    {
-        if (mnUnits == 1)
-            return __rdtsc();
-        int64_t t;
-        QueryPerformanceCounter(&t);
-        return (uint64_t)t;
-    }
-    void Restart()
-    {
-        mnStartTime = GetStopwatchCycle();
-        mnTotalElapsed = 0;
-    }
-};
 struct cGalaxyGameEntryUIStateMachine {
     uint32_t pad00[0xa];
     cSPUILayout_s00df_47b0 mLayout;                       // +0x28
@@ -1727,7 +1683,6 @@ struct cSPUILayout_s00df_5670 {
     void  dtor();                                      // 0x00811fe0
     void  ctor();                                      // 0x00810000
 };
-struct IRefCount { virtual void r00(); virtual void r04(); };
 struct IWinNode : IRefCount {
 virtual void  v08();
 virtual void  v0c(int b);

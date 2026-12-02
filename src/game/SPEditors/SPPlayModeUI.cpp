@@ -30,6 +30,7 @@ extern "C" char g_13fe714[];
 #include "SP/cStringTokenTranslator.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
+using SP::cSPEditorNaming;
 
 // ---- items of slice s006354c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class IWindow {
@@ -576,7 +577,6 @@ struct cSPUILayout_s0063_73e0 {
     IWindow_s0063_73e0* FindWindowByID(uint32_t id, bool recurse);       // 0x008105B0
     void Shutdown(bool b);                                    // 0x00811AD0
 };
-struct cSPEditorNaming { void ResetParentWin(); };            // 0x005BFB70
 struct IOther_s0063_73e0 {
     virtual void o00(); virtual void o01(); virtual void o02(); virtual void o03(); virtual void o04();
     virtual void o05(); virtual void o06(); virtual void o07(); virtual void o08(); virtual void o09();

@@ -50,6 +50,8 @@ extern "C" char g_16c780c[];
 #include <algorithm>
 #include "SP/cHerd.h"
 #include "SP/cVehicle.h"
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
 
 // ---- items of slice s00edfed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Elem {
@@ -1011,11 +1013,6 @@ public:
 };
 IWindowManager* __cdecl WindowManager();                                  // 0x0067caa0
 IWindowManager* __cdecl GetUTFWinManager();                               // 0x00957f30
-class IWinProc {
-public:
-    PV4 PV2
-    virtual bool HandleUIMessage(IWindow_s00ee_4390* window, const Message& msg) = 0;
-};
 template <class T>
 struct AutoRefCount {
     T* mpObject;

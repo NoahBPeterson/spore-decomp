@@ -50,6 +50,8 @@ int __fastcall FUN_0065c9a0_int(void* self, void* dummy, void* win); // 0x0065c9
 #include "SP/cSPPalette.h"
 #include "SP/cSPPaletteUI.h"
 #include <math.h>
+#include "nSPSkinner/cPaintVarEvalList.h"
+typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // ---- items of slice s0065bf20 begin (TODO(rewrite): local stubs, replace by canonical classes)
     void GetElapsedSeconds(...); // 0x00805080
@@ -1185,13 +1187,6 @@ void* __cdecl FUN_0092a7a0(void*, int);                            // 0x0092a7a0
 void* __cdecl FUN_00929c60(void*);                                 // 0x00929c60 Cancel
 void* __cdecl FUN_00571db0(void*, void*, void*, void*, void*);     // 0x00571db0 RemoveHandler
 void* __cdecl FUN_005cb180(void*, char);                           // 0x005cb180 SetVisible
-struct Entry {
-    void* a;         // +0x00
-    void* b;         // +0x04
-    int   cat;       // +0x08
-    int   page;      // +0x0c
-    int   sub;       // +0x10
-};
 struct Container {
     char   pad00[8];
     int    f08;                 // +0x08

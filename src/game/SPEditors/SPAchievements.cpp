@@ -21,6 +21,7 @@ extern char g_1529330;   // [0x01529330]
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+using SP::cVarListSerializer;
 #pragma intrinsic(strlen, wcscmp, wcslen)
 
 // ---- items of slice s00674640 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -33,11 +34,6 @@ void WriteIntVal(int* io, int v) {
     void* w = (void*)((FnVp0)((VObj*)o)->vt[0x18 / 4])(o);
     EA_IO_WriteUint32(w, &v, 1, 0);
 }
-struct cVarListSerializer {
-    char data[0x18];
-    cVarListSerializer(void* owner, void* key, int id);  // 0x00692f90
-    void Serialize(int* io);                             // 0x00692900
-};
 struct CVarList {
     char pad[0xc];
     int* mpBegin;  // +0xc

@@ -15,6 +15,7 @@
 #include "cSPUILayoutManager.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
+using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00598340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gEditorUnlockGroup;                                                         // 0x0150d514
@@ -71,9 +72,6 @@ struct PropListPtr {
         }
         return &mpObject;
     }
-};
-struct RandomLinearCongruential {
-    uint32_t RandomUint32Uniform(uint32_t nLimit);    // 0x00a68fb0
 };
 extern RandomLinearCongruential gRandom;              // 0x01601760
 void random_shuffle(uint32_t* first, uint32_t* last, RandomLinearCongruential& rng);  // 0x00afb8a0

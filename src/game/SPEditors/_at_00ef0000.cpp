@@ -53,6 +53,10 @@ extern int g_15acc34;                                  // 0x015ACC34
 #include "EA/Stopwatch.h"
 #include "EA/Variant.h"
 #include "SP/cViewer.h"
+using SP::cString;
+#include "EA/UTFWin/IWinProc.h"
+using EA::UTFWin::IWinProc;
+using EA::Stopwatch;
 
 // ---- items of slice s00eef810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -974,9 +978,6 @@ struct AutoRefCount_s00ef_40d0 {
 extern uchar __cdecl UI_CalloutMessageBox(void* self, int msg);              // 0x00809db0
 extern void __cdecl SP_GetPropertyAsKey(void* bag, int key, ResKey* out);    // 0x006a1250
 extern uint DAT_015acdf4;      // shared resource type hash
-struct cString {
-    int mStorage[5];        // 0x00..0x13
-};
 struct cLayerKeyProvider {
     void*    mpVtbl;        // 0x000
     int      m04;           // 0x004
@@ -1090,7 +1091,6 @@ struct Point {
     Point(float ax, float ay) : x(ax), y(ay) {}
     Point(const Point& o) : x(o.x), y(o.y) {}
 };
-struct IWinProc { virtual void wp00(); };
 struct IWindow {
     virtual int  AddRef();                                         // +0x00
     virtual int  Release();                                        // +0x04
@@ -2479,10 +2479,6 @@ struct cTutorialPage {
 };
 extern void FUN_00ef7a00(cTutorialPage* page);   // 0x00ef7a00 (thiscall on page)
 void FUN_00ef8860();                              // 0x00ef8860
-struct Stopwatch {
-    char data[0x18];
-    Stopwatch(int units, bool start);                                     // 0x0093a560
-};
 struct LimitStopwatch : Stopwatch {
     uint64_t mnEndTime;
     void SetTimeLimit(unsigned limit, bool startTimer);                   // 0x0093a480 (ret 8: two dword args)

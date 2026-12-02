@@ -13,6 +13,7 @@ extern float g_one;  // 0x01485720
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSPPaletteItem.h"
 #include "SP/cSPPalettePage.h"
+using SP::cSPPaletteItem;
 
 // ---- items of slice s005c85d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_half;  // 0x01471064 (0.5f, the grid-cell centring bias)
@@ -140,11 +141,6 @@ class cSPPalettePageUI : public cUIVtblA, public cUIVtblB {
   void Shutdown();                // 0x005c8cc0
   void Accept(int value);         // 0x005c8d30
   cRefObj* GetAndAssign(int a1, AutoRefCount_s005c_85d0<cRefObj>* out, int a3, int a4);  // 0x005c8c50
-};
-struct cSPPaletteItem {  // refcounted palette entry stored in mItems
-  virtual void Accept(int value);
-  int AddRef();
-  int Release();
 };
 struct PagePartSource {
   uint8_t mPad00[0x14];

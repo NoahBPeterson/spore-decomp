@@ -16,6 +16,8 @@
 #include "cSPUIAnimator.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
 inline void* __cdecl operator new(size_t, void* p) { return p; }   // placement new (restore: the <new> suite is hidden by the guard)
 
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -504,7 +506,6 @@ extern "C" void  EASTL_allocator_deallocate(void* p);                   // 0xf47
 extern unsigned int g_layoutKeyId;                                      // 0x01525e7c
 extern const char g_assetViewName[];                                    // 0x013f6b3c
 extern const unsigned int g_msgIds[3];                                  // 0x013ffaec
-struct IRefCount { virtual int AddRef(); virtual int Release(); };
 struct EntryView_s0065_15a0 : EntryPrimary, IRefCount {};   // IRefCount at +0x10
 struct EntryData_s0065_15a0 : IRefCount {};
 template <typename T>

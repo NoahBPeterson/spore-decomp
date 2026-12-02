@@ -13,6 +13,8 @@
 #include <intrin.h>
 #include <string.h>
 #include <math.h>
+#include "EA/Random/RandomLinearCongruential.h"
+using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s0059d300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
@@ -68,7 +70,6 @@ public:
     AnimVecS mAnimations;                             // +0xc
 };
 }
-struct RandomLinearCongruential { double RandomDoubleUniform(); };
 extern RandomLinearCongruential sMathRandom;   // 0x1601760
 namespace SP {
 extern void* GetManagerImpl();                                    // 0x0067dcd0

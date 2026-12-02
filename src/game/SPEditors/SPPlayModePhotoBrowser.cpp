@@ -28,15 +28,14 @@
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "cSPUILayout.h"
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+using SP::cSPPlayModeUI;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t, const char*, int, int, int, int);
 inline void* operator new(size_t, void* p) { return p; }
-struct IRefCount {
-    virtual int AddRef();
-    virtual int Release();
-};
 template <class T> struct AutoRef {
     T* mpObject;
     AutoRef() : mpObject(0) {}
@@ -54,15 +53,6 @@ template <class T> struct SPVec {
     T* erase(T* first, T* last);
     T* insert(T* pos, const T& v);
     void DoInsertValueEnd(T* pos, const T& v);
-};
-struct cSPPlayModeUI {
-    void* FindPlayModeUIWindow(uint32_t id);
-    void* FindEditorUIWindow(uint32_t id);
-    void SetUIGroupVisible(uint32_t id, bool v);
-    void SetEditorUIGroupVisible(uint32_t id, bool v);
-    void SetEditorUIEnabled(uint32_t id, bool v);
-    void SetEnabled(uint32_t id, bool v);
-    void ToggleUIGroup(uint32_t id, bool v);
 };
 struct cJob {
     int ContinueJob();         // 0x0068f970

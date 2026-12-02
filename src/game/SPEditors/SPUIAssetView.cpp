@@ -8,6 +8,7 @@
 #include "cSPUILayout.h"
 #include "SP/cPropertyList.h"
 #include <math.h>
+using SP::cPropertyList;
 
 // ---- items of slice s00656310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EA_operator_new(int size, const char* name, int a, int b, int c, int d);
@@ -223,7 +224,6 @@ class cSPUILayout_s0065_a070 { public:
     void  Init(const void* key, int a, int id);  // 0x008120d0 (cSPUILayout::Init)
     void  Shutdown(int flag);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
-struct cPropertyList { char GetDescription(int key); };
 extern cPropertyList* g_pAppProperties;                // 0x15fd918
 struct G {
     void FUN_00834930(int a);
