@@ -10,218 +10,132 @@
 #include "SP/Feed/HandshakeData.h"
 #include "SP/Feed/HandshakeParser.h"
 #include "SP/Feed/Person.h"
+#include "EA/IO/IStream.h"
+#include "EA/RefCountVTemplate.h"
 #include "EA/Variant.h"
+#include "eastl/allocator.h"
+#include "eastl/string.h"
+#include "eastl/vector.h"
+#include "eastl/vector_map.h"
 #include <string.h>
 #include <wchar.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 extern wchar_t gEmptyString16[];
+extern char gEmptyString[];                                                      // 0x01667bac
+extern wchar_t gFeedWhitespace[];                                                // 0x013f3ae0
+extern const wchar_t* gAttrRel;                                                  // 0x013f396c  L"rel"
+extern const wchar_t* gAttrTerm;                                                 // 0x013f3970  L"term"
 extern "C" __declspec(dllimport) long wcstol(const wchar_t* s, wchar_t** end, int base);
+extern "C" __declspec(dllimport) unsigned long wcstoul(const wchar_t* s, wchar_t** end, int base);
+extern "C" void XML_StopParser(XML_ParserStruct* p, unsigned char resumable);
 #pragma intrinsic(wcscmp)
 
-// ---- items of slice s00545220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" __declspec(dllimport) unsigned long wcstoul(const wchar_t* s, wchar_t** end, int base);
 typedef unsigned int size_type;
-typedef int off_type;
-struct XML_ParserStruct_s0054_5220;
-typedef XML_ParserStruct_s0054_5220* XML_Parser;
-void* operator new(unsigned int size);
+typedef long off_type;
 inline void* operator new(unsigned int, void* p) { return p; }
-inline size_type CharStrlen(const wchar_t* s) {
-    const wchar_t* p = s;
-    while (*p) ++p;
-    return (size_type)(p - s);
-}
-namespace eastl {
-class allocator_s0054_5220 { public:
-    allocator_s0054_5220() {}
-    void deallocate(void* p, size_type) { delete[] (char*)p; }
-};
-}
-namespace eastl {
-template <typename T, typename A = allocator_s0054_5220>
-struct basic_string_s0054_5220 {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    A mAllocator;
 
-    basic_string_s0054_5220(const A& allocator_s0054_5220 = A()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator_s0054_5220) {
-        mpBegin = (T*)gEmptyString16;
-        mpEnd = mpBegin;
-        mpCapacity = mpBegin + 1;
-    }
-    ~basic_string_s0054_5220() { DeallocateSelf(); }
-    // 0x004237d0 (wchar_t): inline, but /Ob1 leaves it out of line; its inlined helpers'
-    // locals still reserve frame slots in callers that try to inline it.
-    void DeallocateSelf() {
-        if ((mpCapacity - mpBegin) > 1)
-            DoFree(mpBegin, mpCapacity - mpBegin);
-    }
-    void DoFree(T* p, size_type n) {
-        if (p)
-            mAllocator.deallocate(p, n * sizeof(T));
-    }
-    void clear() {
-        if (mpBegin != mpEnd) {
-            *mpBegin = 0;
-            mpEnd = mpBegin;
-        }
-    }
-    basic_string_s0054_5220& assign(const T* pBegin, const T* pEnd);   // 0x00423650
-    basic_string_s0054_5220& operator=(const T* p) { return assign(p, p + CharStrlen(p)); }
-    basic_string_s0054_5220& operator=(const basic_string_s0054_5220& x) {
-        if (&x != this)
-            assign(x.mpBegin, x.mpEnd);
-        return *this;
-    }
-    const T* c_str() const { return mpBegin; }
-    enum { npos = (size_type)-1 };
-    void resize(size_type n);                                                    // 0x00429520
-    basic_string_s0054_5220& erase(size_type position = 0, size_type n = npos);            // 0x004228e0
-    size_type find_first_not_of(const T* p, size_type position, size_type n) const;  // 0x00547900
-    size_type find_first_not_of(const T* p, size_type position = 0) const {
-        return find_first_not_of(p, position, CharStrlen(p));
-    }
-    size_type find_last_not_of(const T* p, size_type position, size_type n) const;   // 0x00547970
-    size_type find_last_not_of(const T* p, size_type position = npos) const {
-        return find_last_not_of(p, position, CharStrlen(p));
-    }
-    basic_string_s0054_5220& sprintf(const T* pFormat, ...);           // 0x00472fe0 (char)
-};
-}
-typedef eastl::basic_string_s0054_5220<wchar_t> string16;
-typedef eastl::basic_string_s0054_5220<char> string8;
-namespace EA {
-template <typename T> class RefCountVTemplate_s0054_5220 {
-public:
-    RefCountVTemplate_s0054_5220() : mRefCount(0) {}
-    virtual ~RefCountVTemplate_s0054_5220() {}
-    virtual int AddRef();
-    virtual int Release();
-    T mRefCount;
-};
-}
-namespace EA {
-namespace IO {
-enum PositionType_s0054_5220 { kPositionTypeBegin_s0054_5220, kPositionTypeCurrent_s0054_5220, kPositionTypeEnd_s0054_5220 };
-}
-}
-namespace EA {
-namespace IO {
-class IStream_s0054_5220 {
-public:
-    virtual ~IStream_s0054_5220() {}
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-    virtual unsigned int GetType() const = 0;
-    virtual int GetAccessFlags() const = 0;
-    virtual int GetState() const = 0;
-    virtual bool Close() = 0;
-    virtual size_type GetSize() const = 0;
-    virtual bool SetSize(size_type size) = 0;
-    virtual off_type GetPosition(PositionType_s0054_5220 positionType = kPositionTypeBegin_s0054_5220) const = 0;
-    virtual bool SetPosition(off_type position, PositionType_s0054_5220 positionType = kPositionTypeBegin_s0054_5220) = 0;
-    virtual size_type GetAvailable() const = 0;
-    virtual size_type Read(void* pData, size_type nSize) = 0;
-    virtual bool Flush() = 0;
-    virtual bool Write(const void* pData, size_type nSize) = 0;
-};
-}
-}
-extern "C" void XML_StopParser(XML_Parser p, unsigned char resumable);
 namespace EA {
 namespace StdC {
-unsigned __int64 StrtoU64(const wchar_t* s, wchar_t** end, int base);   // 0x0092d710
+unsigned __int64 StrtoU64(const wchar_t* s, wchar_t** end, int base);            // 0x0092d710
 }
 }
-unsigned int FNVHash(const char* s, unsigned int seed, int lowercase);   // 0x00932e80
-namespace SP {
-namespace Feed {
-enum FeedType { kFeedTypeUser_s0054_5220 = 2 };
+
+unsigned int FNVHash(const char* s, unsigned int seed, int lowercase);           // 0x00932e80
+unsigned int FNV1_String16(const wchar_t* s, unsigned int hash, int lowercase);  // 0x00932f30
+bool IsFeedFeatureEnabled(int index);                                            // 0x00685520
+eastl::string8* __cdecl String8_CtorSprintf(eastl::string8* self, int tag, const char* fmt, ...); // 0x00472f50
+void __cdecl EA_Free(void* p);                                                   // 0x00f47380
+void* EASTL_Allocate(void* alloc, unsigned int size, int align, int flags);      // 0x0042dee0
+
+namespace eastl {
+
+template <typename T>
+inline const T& min_alt(const T& a, const T& b) {
+    return b < a ? b : a;
 }
-}
-namespace SP {
-namespace Feed {
-FeedType GetFeedTypeFromURI(const char* uri);                             // 0x005419c0
-}
-}
-namespace SP {
-namespace Feed {
-void ParseDateTime(const string16& s, __int64* pTime);                   // 0x00541680
-}
-}
-namespace SP {
-namespace Feed {
-struct HandshakeData_s0054_5220 {
-    string16 mScreenName;           // +0x00
-    unsigned __int64 mnNextID;      // +0x10
-    unsigned __int64 mnUserID;      // +0x18
-    int mnField20;                  // +0x20
+
+const wchar_t* CharTypeStringFindFirstNotOf(const wchar_t* p1Begin, const wchar_t* p1End,
+                                            const wchar_t* p2Begin, const wchar_t* p2End);   // 0x005497e0
+const wchar_t* CharTypeStringRFindFirstNotOf(const wchar_t* p1RBegin, const wchar_t* p1REnd,
+                                             const wchar_t* p2Begin, const wchar_t* p2End);  // 0x00549840
+
+struct WideStringOps : public basic_string<wchar_t, allocator> {
+    enum { npos = static_cast<size_type>(-1) };
+    void resize(size_type n);                                                    // 0x00429520
+    WideStringOps& erase(size_type position = 0, size_type n = npos);            // 0x004228e0
+    size_type find_first_not_of(const wchar_t* p, size_type position, size_type n) const;
+    size_type find_last_not_of(const wchar_t* p, size_type position, size_type n) const;
 };
-}
-}
-namespace SP {
-namespace Feed {
-struct FeedDescription_s0054_5220 {            // 0x70 bytes
-    FeedDescription_s0054_5220();              // implicit (inline) destructor
-    string16 mAuthor;               // +0x00
-    unsigned __int64 mnAuthorID;    // +0x10
-    string16 mTitle;                // +0x18
-    string16 mSubtitle;             // +0x28
-    __int64 mUpdated;               // +0x38
-    unsigned int mnSubCount;        // +0x40
-    string8 mLinkURL;               // +0x44
-    string8 mID;                    // +0x54
-    unsigned int mnIDHash;          // +0x64
-    int mFeedType;                  // +0x68
-    unsigned int pad6C;
-};
-}
-}
-namespace SP {
-namespace Feed {
-struct FeedList {                   // eastl::vector<FeedDescription, sp_vector_allocator>
-    FeedDescription_s0054_5220* mpBegin;
-    FeedDescription_s0054_5220* mpEnd;
-    FeedDescription_s0054_5220* mpCapacity;
-    unsigned int mAllocator;
-    FeedDescription_s0054_5220& push_back() {
-        if (mpEnd < mpCapacity)
-            ::new (mpEnd++) FeedDescription_s0054_5220();
-        else
-            DoInsertValue(mpEnd, FeedDescription_s0054_5220());
-        return *(mpEnd - 1);
+
+template <typename T>
+inline void DestroyString(basic_string<T, allocator>& s) {
+    if ((s.mpCapacity - s.mpBegin) > 1) {
+        T* p = s.mpBegin;
+        size_type n = s.mpCapacity - s.mpBegin;
+        delete[] static_cast<char*>(static_cast<void*>(p));
+        (void)n;
     }
-    void DoInsertValue(FeedDescription_s0054_5220* position, const FeedDescription_s0054_5220& value);
-    FeedDescription_s0054_5220& back() { return *(mpEnd - 1); }
-    FeedDescription_s0054_5220* erase(FeedDescription_s0054_5220* first, FeedDescription_s0054_5220* last);   // 0x00548a30
-    void clear() { erase(mpBegin, mpEnd); }
+}
+
+template <typename T, typename Allocator>
+struct FeedVectorOps : public vector<T, Allocator> {
+    void push_back() {
+        if (this->mpEnd < this->mpCapacity)
+            ::new (this->mpEnd++) T();
+        else
+            DoInsertValue(this->mpEnd, T());
+    }
+    void DoInsertValue(T* position, const T& value);
+    T* EraseRange(T* first, T* last);
+    T& back() { return *(this->mpEnd - 1); }
+    void clear() { this->erase(this->mpBegin, this->mpEnd); }
 };
-}
-}
+
+}  // namespace eastl
+
 namespace SP {
 namespace Feed {
-extern const wchar_t* kRelAttr;     // L"rel"
+
+eFeedType GetFeedTypeFromURI(const char* uri);                                   // 0x005419c0
+void ParseDateTime(const eastl::string16& s, __int64* pTime);                    // 0x00541680
+extern const wchar_t* kRelAttr;                                                  // L"rel"
+extern const wchar_t* kTypeAttr;                                                 // L"type"
+extern const wchar_t* kHrefAttr;                                                 // L"href"
+
+typedef eastl::FeedVectorOps<FeedDescription, eastl::sp_vector_allocator> FeedList;
+
+inline FeedDescription::~FeedDescription() {
+    eastl::DestroyString(mID);
+    eastl::DestroyString(mLinkURL);
+    eastl::DestroyString(mSubtitle);
+    eastl::DestroyString(mTitle);
+    eastl::DestroyString(mAuthor);
 }
+
+FeedDescription* RelocateFeedDescriptions(FeedDescription* first, FeedDescription* last, FeedDescription* dst); // 0x0054a3c0
+
+static inline bool HasHeapAllocationHeader(const FeedDescription* ptr) {
+    const unsigned int* words = static_cast<const unsigned int*>(static_cast<const void*>(ptr));
+    return words[-1] != 0;
 }
-namespace SP {
-namespace Feed {
-extern const wchar_t* kTypeAttr;    // L"type"
+
+static inline void AssignString16(eastl::string16& dst, const eastl::string16& src) {
+    if (&src != &dst)
+        dst.assign(src.mpBegin, src.mpEnd);
 }
-}
-namespace SP {
-namespace Feed {
-extern const wchar_t* kHrefAttr;    // L"href"
-}
-}
-namespace SP {
-namespace Feed {
-class HandshakeParser_s0054_5220 : public EA::RefCountVTemplate_s0054_5220<int>, public EA::IO::IStream_s0054_5220 {
+
+// Retail HandshakeData adds mnField20 at +0x20 past dev PDB's 0x20-byte HandshakeData.
+struct HandshakeDataRetail : public HandshakeData {
+    int mnField20;                                                               // +0x20
+};
+
+// Retail HandshakeParser adds mpList28 (+0x28) and mCurListID (+0x3c) relative to dev PDB's HandshakeParser.h.
+class HandshakeParserRetail : public EA::RefCountVTemplate<int>, public EA::IO::IStream {
 public:
-    HandshakeParser_s0054_5220();
-    virtual ~HandshakeParser_s0054_5220();
+    HandshakeParserRetail();
+    virtual ~HandshakeParserRetail();
     virtual int AddRef();
     virtual int Release();
     virtual unsigned int GetType() const;
@@ -230,14 +144,14 @@ public:
     virtual bool Close();
     virtual size_type GetSize() const;
     virtual bool SetSize(size_type size);
-    virtual off_type GetPosition(EA::IO::PositionType_s0054_5220 positionType) const;
-    virtual bool SetPosition(off_type position, EA::IO::PositionType_s0054_5220 positionType);
+    virtual off_type GetPosition(EA::IO::PositionType positionType) const;
+    virtual bool SetPosition(off_type position, EA::IO::PositionType positionType);
     virtual size_type GetAvailable() const;
     virtual size_type Read(void* pData, size_type nSize);
     virtual bool Flush();
     virtual bool Write(const void* pData, size_type nSize);
 
-    bool SetLists(FeedList* pMyFeeds, FeedList* pSubscriptions, FeedList* pList28, HandshakeData_s0054_5220* pData);
+    bool SetLists(FeedList* pMyFeeds, FeedList* pSubscriptions, FeedList* pList28, HandshakeDataRetail* pData);
     bool ResetParser();
     bool Open();
     void StartDoc();
@@ -261,520 +175,102 @@ public:
     void EndField20();
     void EndScreenName();
 
-    static void StartElementHandler(void* ud, const wchar_t* name, const wchar_t** attrs);  // 0x00546160
-    static void EndElementHandler(void* ud, const wchar_t* name);             // 0x005462f0
-    static void CharacterDataHandler(void* ud, const wchar_t* s, int len);    // 0x00546600
+    static void StartElementHandler(void* ud, const wchar_t* name, const wchar_t** attrs); // 0x00546160
+    static void EndElementHandler(void* ud, const wchar_t* name);                          // 0x005462f0
+    static void CharacterDataHandler(void* ud, const wchar_t* s, int len);                 // 0x00546600
 
-    XML_Parser mpXMLParser;             // +0x0c
-    string16 mCharacterData;            // +0x10
-    FeedList* mpMyFeeds;                // +0x20
-    FeedList* mpSubscriptions;          // +0x24
-    FeedList* mpList28;                 // +0x28
-    HandshakeData_s0054_5220* mpHandshakeData;     // +0x2c
-    bool mbInDoc;                       // +0x30
-    FeedList* mpCurList;                // +0x34
-    FeedDescription_s0054_5220* mpCurFeed;         // +0x38
-    unsigned int mCurListID;            // +0x3c
-    bool mbInAuthor;                    // +0x40
-    bool mbOpen;                        // +0x41
-    int mParseStatus;                   // +0x44
-    long mBitesRead;                    // +0x48
+    XML_ParserStruct* mpXMLParser;                                               // +0x0c
+    eastl::string16 mCharacterData;                                              // +0x10
+    FeedList* mpMyFeeds;                                                         // +0x20
+    FeedList* mpSubscriptions;                                                   // +0x24
+    FeedList* mpList28;                                                          // +0x28
+    HandshakeDataRetail* mpHandshakeData;                                        // +0x2c
+    bool mbInDoc;                                                                // +0x30
+    FeedList* mpCurList;                                                         // +0x34
+    FeedDescription* mpCurFeed;                                                  // +0x38
+    unsigned int mCurListID;                                                     // +0x3c
+    bool mbInAuthor;                                                             // +0x40
+    bool mbOpen;                                                                 // +0x41
+    XML_Status mParseStatus;                                                     // +0x44
+    long mBitesRead;                                                             // +0x48
 };
-}
-}
-// ---- items of slice s00545220 end
 
-// ---- items of slice s00547e90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  operator_delete__(void*); // 0x00f47380
-void* FUN_0042dee0(void* alloc, int size, int align, int flags); // @ 0x42dee0
-void* FUN_0054a2d0(int a, int b, int c, char d);   // @ 0x54a2d0 lower_bound
-int   FUN_0054a3c0(int a, int b, int c);           // @ 0x54a3c0 relocate
-int   FUN_00549500(int a);                         // @ 0x549500 ctor 0x70
-void  FUN_005496a0(int a);                         // @ 0x5496a0 move 0x70
-struct FeedElemMove {
-    void MoveFrom(void* src);      // 0x005496a0 (thiscall, ret 4)
+struct LinkNode {                                                                // eastl::pair<const wchar_t*, unsigned int>
+    const wchar_t* mpKey;                                                        // +0x00
+    unsigned int mnValue;                                                        // +0x04
 };
-struct FeedElemDtor {
-    void Destroy();                // 0x00547840 (thiscall, ret 0)
+
+struct LinkRange {
+    LinkNode* first;                                                             // +0x00
+    LinkNode* second;                                                            // +0x04
 };
-static int Cmp16(const unsigned short* a, const unsigned short* b)
-{
+
+LinkNode* LowerBoundLinkNode(LinkNode* first, LinkNode* last, const wchar_t* const* key, AtomParser::char16less cmp); // 0x0054a2d0
+
+struct LinkMap : public eastl::vector_map<const wchar_t*, unsigned int, AtomParser::char16less> {
+    LinkRange* FindRange(LinkRange* outRange, const wchar_t* const* key);        // 0x00548910
+};
+
+extern LinkMap gLinkMap;                                                         // 0x015e2f54
+
+struct LinkStringMap : public eastl::vector_map<unsigned int, eastl::string8> {
+    eastl::string8* FindOrInsert(const int* key);                                // 0x00546930
+};
+
+// Retail AtomEntry is 0x118 bytes (dev PDB AtomEntry.h is 0x80 bytes) with mLinkMap at +0x8c.
+struct AtomEntryRetail {
+    eastl::string8 mID;                                                          // +0x00
+    unsigned __int64 mnAssetID;                                                  // +0x10
+    eastl::string16 mTitle;                                                      // +0x18
+    __int64 mUpdated;                                                            // +0x28
+    EA::AutoRefCount<Person> mpAuthor;                                           // +0x30
+    unsigned int mRetailFields34[22];                                            // +0x34..+0x8b
+    LinkStringMap mLinkMap;                                                      // +0x8c
+};
+
+struct AtomParserImageOps : public AtomParser {
+    void StartImage1(const wchar_t** attrs);                                     // 0x00543b90
+    void StartImage2(const wchar_t** attrs);                                     // 0x00543bb0
+    void StartImage3(const wchar_t** attrs);                                     // 0x00543bd0
+    void StartImage4(const wchar_t** attrs);                                     // 0x00543bf0
+    void StartImage(const wchar_t** attrs, int mode);                            // 0x00543c10
+};
+
+static int CompareWideString(const wchar_t* a, const wchar_t* b) {
     for (;;) {
-        if (*b != *a) return *b < *a ? -1 : 1;
-        if (*b == 0) return 0;
-        a++; b++;
+        if (*b != *a)
+            return *b < *a ? -1 : 1;
+        if (*b == 0)
+            return 0;
+        ++a;
+        ++b;
     }
 }
-struct Obj43 {
-    char mPad[0x200];
 
-    void  FUN_00547e90(int* pos, int* value);
-    void  FUN_00548180();
-    void  FUN_005481d0(int* pos, int* value);
-    void  FUN_00548400();
-    void  FUN_00548450(int pos, int value);
-    void* FUN_00548690(int* param_2, int* param_3);
-    void* FUN_00548740(int* param_2, int* param_3);
-    int   FUN_00548860(int param_2, int* param_3);
-    void* FUN_00548910(int* param_2, int* param_3);
-    int   FUN_00548a30(int param_2, int param_3);
-    void  FUN_00548b10(int param_2, int param_3);
-};
-// ---- items of slice s00547e90 end
-
-// ---- items of slice s00546160 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char  gEmptyString[];        // @ 0x1667bac
-extern short gFeedEndTable[];       // @ 0x13f3ae0
-unsigned int FNV1_String16(const wchar_t* s, unsigned int hash, int b); // 0x00932f30
-short* FUN_00547900(const void* table, int a, int b);
-short* FUN_00547970(const void* table, int a, int b);
-void   FUN_004228e0(int a, unsigned int b);
-int    FUN_00685520(int a);
-void   StringResizeW(int n);
-void FUN_00545ad0(...);
-void FUN_00545aa0(...);
-void FUN_005459a0(...);
-void FUN_00545ca0(...);
-void FUN_00545bd0(...);
-void FUN_00545dc0(...);
-void FUN_00545b20(...);
-void FUN_00545bf0(...);
-void FUN_00545cc0(...);
-void FUN_00545ce0(...);
-void FUN_00545d30(...);
-void FUN_00545d80(...);
-void FUN_00545c10(...);
-void FUN_00545c60(...);
-void FUN_00545fa0(...);
-void FUN_00546020(...);
-void FUN_00546050(...);
-void FUN_00546090(...);
-void FUN_005460d0(...);
-void FUN_00546110(...);
-struct Obj42 {
-    char mPad[0x200];
-    int* FUN_00546630();                       // ctor
-    void FUN_00546800();                       // push_back 0x34
-    int  FUN_00546880(int pos);                // erase one 0x34
-    unsigned int* FUN_00546930(unsigned int* key); // vector_map operator[]
-    void FUN_00546a60(void* value);            // push_back 0x10
-    void FUN_00546b70();                       // push_back 0x118
-    int* FUN_00546c20();                       // ctor of 0x118 entry
-    void InsertLink(int* pos, void* value);    // 0x00547a10 (thiscall)
-    int* InsertMap(int* pos, void* value);     // 0x00547d80 (thiscall)
-    void Insert16(int* pos, void* value);      // 0x00547e90 (thiscall)
-    void Insert118(int* pos, void* value);     // 0x00548450 (thiscall)
-};
-// ---- items of slice s00546160 end
-
-// ---- items of slice s00543590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t* gAttrRel;        // 0x013f396c  L"rel"
-extern const wchar_t* gAttrTerm;       // 0x013f3970  L"term"
-void* __cdecl String8_CtorSprintf(void* self, int tag, const char* fmt, ...); // 0x00472f50
-void  __cdecl EA_Free(void* p);                                              // 0x00f47380
-struct Alloc {                       // empty allocator: passed by reference (1-byte temp)
-    char mDummy;
-    Alloc() {}
-};
-struct String8 {                     // eastl::basic_string<char>: 0x10 bytes
-    char* mpBegin;                   // +0x00
-    char* mpEnd;                     // +0x04
-    char* mpCapacity;                // +0x08
-    char* mpAllocator;               // +0x0c
-    void assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
-};
-struct String16 {                    // eastl::basic_string<wchar_t>: 0x0c bytes
-    wchar_t* mpBegin;                // +0x00
-    wchar_t* mpEnd;                  // +0x04
-    wchar_t* mpCapacity;             // +0x08
-    String16(const wchar_t* p, const Alloc& a = Alloc());  // 0x0041df50 (by value: sret)
-    void FreeBuffer();                                     // 0x004237d0
-    ~String16() { FreeBuffer(); }
-};
-struct LinkNode {                    // eastl::pair<const wchar_t*, unsigned int>
-    const wchar_t* mpKey;            // +0x00
-    unsigned int   mnValue;          // +0x04
-};
-struct LinkRange {                   // iterator pair returned by find()
-    LinkNode* first;                 // +0x00
-    LinkNode* second;                // +0x04
-};
-struct LinkMap {                     // vector_map<const wchar_t*, unsigned int, char16less>
-    LinkNode* mpBegin;               // +0x00
-    LinkNode* mpEnd;                 // +0x04
-    LinkNode* mpCapacity;            // +0x08
-    void find(LinkRange& out, const wchar_t* const& key);  // 0x00548910
-};
-extern LinkMap gLinkMap;             // 0x015e2f54
-struct LinkStringMap {               // vector_map<unsigned int, String8, less<unsigned int>>
-    String8* mpBegin;                // +0x00
-    String8* mpEnd;                  // +0x04
-    String8* mpCapacity;             // +0x08
-    String8* op_index(const void* key);                    // 0x00546930
-};
-struct TagList {                     // vector<String16>
-    String16* mpBegin;               // +0x00
-    String16* mpEnd;                 // +0x04
-    String16* mpCapacity;            // +0x08
-    void push_back(const String16& v);                     // 0x00546a60
-};
-struct UintList {                    // vector<unsigned long>
-    unsigned long* mpBegin;          // +0x00
-    unsigned long* mpEnd;            // +0x04
-    unsigned long* mpCapacity;       // +0x08
-    void push_back(const unsigned long& v);                // 0x00546b00
-};
-struct AtomEntry40 {
-    char mPad00[0x8c];
-    LinkStringMap mLinkMap;          // +0x8c
-    char mPad98[0x10];
-    String8 mThumbLink;              // +0xa8
-    String8 mAssetLink;              // +0xb8
-    unsigned int mnAssetType;        // +0xc8
-    char mPadCC[0x14];
-    TagList mTags;                   // +0xe0
-    char mPadEC[0x0c];
-    UintList mUintList;              // +0xf8
-};
-struct AtomDocument40 {
-    char mPad00[0x50];
-    String8 mSelfLink;               // +0x50
-};
-namespace EA {
-template <typename T>
-class AutoRefCount_s0054_3590 {
- public:
-    T* mpObject;                     // +0x00
-    T* get() const { return mpObject; }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-};
-}
-struct Ctx40 {
-    char mPad00[0x20];
-    EA::AutoRefCount_s0054_3590<AtomDocument40> mpDocument;  // +0x20
-    bool mbInDoc;                                 // +0x24
-    char mPad25[3];
-    AtomEntry40* mpCurEntry;                      // +0x28
-
-    void FUN_00543b90(int* attrs);
-    void FUN_00543bb0(int* attrs);
-    void FUN_00543bd0(int* attrs);
-    void FUN_00543bf0(int* attrs);
-    void FUN_00543590(int* attrs);
-    void FUN_005439d0(int* attrs);
-    void FUN_00543c10(int* attrs, int mode);
-};
-// ---- items of slice s00543590 end
-
-// ---- items of slice s00546f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-template<int N> inline void ScratchSlots() { unsigned int s[N]; }
-typedef int ptrdiff_t;
-void* EASTL_Allocate(void* pAllocator, unsigned int n, unsigned int alignment, unsigned int offset);  // 0x0042dee0
-namespace eastl {
-class allocator_s0054_6f80 { public:
-    allocator_s0054_6f80() {}
-    void deallocate(void* p, size_type) { delete[] (char*)p; }
-};
-}
-namespace eastl {
-struct container_allocator {
-    unsigned int mData[2];
-    void deallocate(void* p, size_type) { delete[] (char*)p; }
-};
-}
-namespace eastl {
-struct sp_vector_allocator_s0054_6f80 {
-    unsigned int mData[2];
-    void deallocate(void* p, size_type) {
-        if (((unsigned int*)p)[-1])
-            delete[] (char*)p;
-    }
-};
-}
-namespace eastl {
-template <typename T> inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
-}
-namespace eastl {
-template <typename T, typename A = allocator_s0054_6f80>
-struct basic_string_s0054_6f80 {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    A mAllocator;
-
-    enum { npos = (size_type)-1 };
-    basic_string_s0054_6f80(const A& allocator_s0054_6f80 = A()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator_s0054_6f80) {
-        mpBegin = (T*)gEmptyString16;
-        mpEnd = mpBegin;
-        mpCapacity = mpBegin + 1;
-    }
-    basic_string_s0054_6f80(const basic_string_s0054_6f80& x);
-    ~basic_string_s0054_6f80() { DeallocateSelf(); }
-    void DeallocateSelf() {
-        if ((mpCapacity - mpBegin) > 1)
-            DoFree(mpBegin, mpCapacity - mpBegin);
-    }
-    void DoFree(T* p, size_type n) {
-        if (p)
-            mAllocator.deallocate(p, n * sizeof(T));
-    }
-    basic_string_s0054_6f80& operator=(const basic_string_s0054_6f80& x);
-
-    size_type find_first_not_of(const T* p, size_type position, size_type n) const;
-    size_type find_last_not_of(const T* p, size_type position, size_type n) const;
-};
-}
-namespace eastl {
-typedef basic_string_s0054_6f80<wchar_t> string16_s0054_6f80;
-}
-namespace eastl {
-typedef basic_string_s0054_6f80<char> string8_s0054_6f80;
-}
-namespace eastl {
-const wchar_t* CharTypeStringFindFirstNotOf(const wchar_t* p1Begin, const wchar_t* p1End,
-                                            const wchar_t* p2Begin, const wchar_t* p2End);   // 0x005497e0
-}
-namespace eastl {
-const wchar_t* CharTypeStringRFindFirstNotOf(const wchar_t* p1RBegin, const wchar_t* p1REnd,
-                                             const wchar_t* p2Begin, const wchar_t* p2End);  // 0x00549840
-}
-namespace eastl {
-template <typename T1, typename T2> struct pair_s0054_6f80 {
-    T1 first;
-    T2 second;
-    pair_s0054_6f80(const T1& x, const T2& y) : first(x), second(y) {}
-};
-}
-namespace eastl {
-template <typename Key, typename Value, typename Compare>
-class map_value_compare { public:
-    Compare c;
-    bool operator()(const Value& a, const Value& b) const { return c(a.first, b.first); }
-};
-}
-namespace eastl {
-template <typename T, typename Allocator>
-struct VectorBase_s0054_6f80 {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    Allocator mAllocator;
-    ~VectorBase_s0054_6f80() {
-        if (mpBegin)
-            mAllocator.deallocate(mpBegin, (mpCapacity - mpBegin) * sizeof(T));
-    }
-    T* DoAllocate(size_type n) {
-        return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), __alignof(T), 0) : 0;
-    }
-    void DoFree(T* p, size_type n) {
-        if (p)
-            mAllocator.deallocate(p, n * sizeof(T));
-    }
-    size_type GetNewCapacity(size_type currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-};
-}
-namespace eastl {
-template <typename T> T* uninitialized_copy_ptr(T* first, T* last, T* result);
-}
-namespace eastl {
-template <typename T, typename Allocator = container_allocator>
-class vector_s0054_6f80 : public VectorBase_s0054_6f80<T, Allocator> { public:
-    typedef VectorBase_s0054_6f80<T, Allocator> base_type;
-    using base_type::mpBegin;
-    using base_type::mpEnd;
-    using base_type::mpCapacity;
-    using base_type::mAllocator;
-
-    ~vector_s0054_6f80() { DoDestroyValues(mpBegin, mpEnd); }
-    void DoDestroyValues(T* first, T* last) {
-        for (; first < last; ++first)
-            first->~T();
-    }
-    T* begin() { return mpBegin; }
-    T* end() { return mpEnd; }
-    size_type size() const { return (size_type)(mpEnd - mpBegin); }
-    size_type capacity() const { return (size_type)(mpCapacity - mpBegin); }
-    void reserve(size_type n) {
-        if (n > (size_type)(mpCapacity - mpBegin)) {
-            T* const pNewData = this->DoAllocate(n);
-            eastl::uninitialized_copy_ptr(mpBegin, mpEnd, pNewData);
-            ScratchSlots<8>();   // frame of the (declined) inline uninitialized_copy
-            this->DoFree(mpBegin, (size_type)(mpCapacity - mpBegin));
-            const ptrdiff_t nPrevSize = mpEnd - mpBegin;
-            mpBegin = pNewData;
-            mpEnd = pNewData + nPrevSize;
-            mpCapacity = mpBegin + n;
-        }
-    }
-    void push_back() {
-        if (mpEnd < mpCapacity)
-            ::new (mpEnd++) T();
-        else
-            DoInsertValue(mpEnd, T());  // 0x00621fc0 (eastl::vector::DoInsertValue)
-    }
-    T* insert(T* position, const T& value) {
-        const ptrdiff_t n = position - mpBegin;
-        if ((mpEnd == mpCapacity) || (position != mpEnd))
-            DoInsertValue(position, value);  // 0x00621fc0 (eastl::vector::DoInsertValue)
-        else
-            ::new (mpEnd++) T(value);
-        return mpBegin + n;
-    }
-    void DoInsertValue(T* position, const T& value);  // 0x00621fc0 (eastl::vector::DoInsertValue)
-};
-}
-namespace eastl {
-template <typename Key, typename T, typename Compare>
-class vector_map_s0054_6f80 : public vector_s0054_6f80<pair_s0054_6f80<Key, T> > { public:
-    typedef vector_s0054_6f80<pair_s0054_6f80<Key, T> > base_type;
-    typedef pair_s0054_6f80<Key, T> value_type;
-    typedef value_type* iterator;
-    typedef map_value_compare<Key, value_type, Compare> value_compare;
-    using base_type::mpBegin;
-    using base_type::mpEnd;
-    value_compare mValueCompare;
-
-    pair_s0054_6f80<iterator, bool> insert(const value_type& value);
-    iterator insert(iterator position, const value_type& value);
-};
-}
-namespace eastl {
-template <typename ForwardIterator, typename T, typename Compare>
-ForwardIterator lower_bound(ForwardIterator first, ForwardIterator last, const T& value, Compare compare);
-}
-namespace EA {
-struct Variant_s0054_6f80 {
-    struct Generic { unsigned int mData[4]; };
-    union {
-        Generic mGeneric;
-        int mInt32;
-    };
-    unsigned short mFlags;          // +0x10
-    unsigned short mTypeId;         // +0x12
-    enum { kFlagAllocated = 4 };
-    Variant_s0054_6f80() : mFlags(0), mTypeId(0) {}
-    Variant_s0054_6f80(const Variant_s0054_6f80& x);                                     // 0x00548d90 (via Link)
-    ~Variant_s0054_6f80() {
-        if (mFlags & kFlagAllocated)
-            Destruct(false);  // 0x0093db80 (EA::Variant::Destruct)
-    }
-    Variant_s0054_6f80& operator=(const Variant_s0054_6f80& x);                          // 0x00542b80
-    void Destruct(bool bReconstruct);                              // 0x0093db80
-};
-}
-namespace SP {
-namespace Feed {
-using eastl::string16_s0054_6f80;
-}
-}
-namespace SP {
-namespace Feed {
-using eastl::string8_s0054_6f80;
-}
-}
-namespace SP {
-namespace Feed {
-struct Link {
-    string16_s0054_6f80 mName;                 // +0x00
-    string16_s0054_6f80 mType;                 // +0x10
-    EA::Variant_s0054_6f80 mValue;             // +0x20
-};
-}
-}
-namespace SP {
-namespace Feed {
-struct FeedDescription_s0054_6f80 {            // 0x70 bytes; implicit destructor
-    FeedDescription_s0054_6f80();
-    string16_s0054_6f80 mAuthor;               // +0x00
-    unsigned __int64 mnAuthorID;    // +0x10
-    string16_s0054_6f80 mTitle;                // +0x18
-    string16_s0054_6f80 mSubtitle;             // +0x28
-    __int64 mUpdated;               // +0x38
-    unsigned int mnSubCount;        // +0x40
-    string8_s0054_6f80 mLinkURL;               // +0x44
-    string8_s0054_6f80 mID;                    // +0x54
-    unsigned int mnIDHash;          // +0x64
-    int mFeedType;                  // +0x68
-    unsigned int pad6C;
-};
-}
-}
-namespace SP {
-namespace Feed {
-typedef eastl::pair_s0054_6f80<unsigned int, string8_s0054_6f80> IDString;   // 0x14 bytes
-}
-}
-namespace eastl {
-using SP::Feed::Link;
-}
-namespace eastl {
-using SP::Feed::FeedDescription_s0054_6f80;
-}
-namespace eastl {
-using SP::Feed::IDString;
-}
-namespace eastl {
-struct char16less {
-    bool operator()(const wchar_t* a, const wchar_t* b) const { return wcscmp(a, b) < 0; }
-};
-}
-namespace eastl {
-typedef vector_map_s0054_6f80<const wchar_t*, unsigned int, char16less> NameIDMap;
-}
-namespace eastl {
-template <typename Key, typename T, typename Compare>
-typename vector_map_s0054_6f80<Key, T, Compare>::iterator
-vector_map_s0054_6f80<Key, T, Compare>::insert(iterator position, const value_type& value) {
-    iterator itLB;
-    if ((position != this->end()) && mValueCompare(value, *position))
-        itLB = lower_bound(this->begin(), position, value.first, mValueCompare);
-    else
-        itLB = lower_bound(position, this->end(), value.first, mValueCompare);
-    if ((itLB == this->end()) || mValueCompare(value, *itLB))
-        itLB = base_type::insert(itLB, value);
-    ScratchSlots<2>();   // frame of the declined inline base_type::insert
-    return itLB;
-}
-}
-namespace eastl {
-typedef pair_s0054_6f80<const wchar_t*, unsigned int> NameID;
-}
-namespace eastl {
-struct MemFn12 { unsigned int mData[3]; };   // mem_fun1_t<void, AtomParser, const wchar_t**>
-}
-namespace eastl {
-typedef vector_map_s0054_6f80<const wchar_t*, MemFn12, char16less> NameFnMap;
-}
-namespace eastl {
-template void vector_s0054_6f80<Link, sp_vector_allocator_s0054_6f80>::DoInsertValue(Link*, const Link&);
-}
-namespace eastl {
-template struct pair_s0054_6f80<unsigned int, string8_s0054_6f80>;
-}
-// ---- items of slice s00546f80 end
+}  // namespace Feed
+}  // namespace SP
 
 // @ 0x00543b90
-void Ctx40::FUN_00543b90(int* attrs)
-{ FUN_00543c10(attrs, 1); }
+void SP::Feed::AtomParserImageOps::StartImage1(const wchar_t** attrs)
+{ StartImage(attrs, 1); }
 
 // @ 0x00543bb0
-void Ctx40::FUN_00543bb0(int* attrs)
-{ FUN_00543c10(attrs, 2); }
+void SP::Feed::AtomParserImageOps::StartImage2(const wchar_t** attrs)
+{ StartImage(attrs, 2); }
 
 // @ 0x00543bd0
-void Ctx40::FUN_00543bd0(int* attrs)
-{ FUN_00543c10(attrs, 3); }
+void SP::Feed::AtomParserImageOps::StartImage3(const wchar_t** attrs)
+{ StartImage(attrs, 3); }
 
 // @ 0x00543bf0
-void Ctx40::FUN_00543bf0(int* attrs)
-{ FUN_00543c10(attrs, 4); }
+void SP::Feed::AtomParserImageOps::StartImage4(const wchar_t** attrs)
+{ StartImage(attrs, 4); }
 
 // @ 0x00543c10
-void Ctx40::FUN_00543c10(int* attrs, int mode)
+void SP::Feed::AtomParserImageOps::StartImage(const wchar_t** attrs, int mode)
 {
     if (mbInDoc) {
-        const wchar_t** p = (const wchar_t**)attrs;
+        const wchar_t** p = attrs;
         const wchar_t* pRel = 0;
         const wchar_t* pTerm = 0;
         while (*p != 0) {
@@ -789,15 +285,17 @@ void Ctx40::FUN_00543c10(int* attrs, int mode)
         }
         if (mpCurEntry != 0 && pRel != 0 && pTerm != 0) {
             LinkRange res;
-            gLinkMap.find(res, pRel);
-            LinkNode* it = (res.first != res.second) ? res.first : gLinkMap.mpEnd;
-            if (it != gLinkMap.mpEnd) {
+            gLinkMap.FindRange(&res, &pRel);
+            LinkNode* endNode = static_cast<LinkNode*>(static_cast<void*>(gLinkMap.mpEnd));
+            LinkNode* it = (res.first != res.second) ? res.first : endNode;
+            if (it != endNode) {
                 unsigned int type = it->mnValue;
                 if (type == 0x2f7d0004) {
                     unsigned char tag = 0;
-                    String8 local;
-                    String8* src = (String8*)String8_CtorSprintf(&local, tag, "%ls", pTerm);
-                    String8* dst = mpCurEntry->mLinkMap.op_index(&mode);
+                    eastl::string8 local;
+                    eastl::string8* src = String8_CtorSprintf(&local, tag, "%ls", pTerm);
+                    AtomEntryRetail* entry = static_cast<AtomEntryRetail*>(static_cast<void*>(mpCurEntry));
+                    eastl::string8* dst = entry->mLinkMap.FindOrInsert(&mode);
                     if (src != dst)
                         dst->assign(src->mpBegin, src->mpEnd);
                     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin)
@@ -810,7 +308,7 @@ void Ctx40::FUN_00543c10(int* attrs, int mode)
 
 // 0x005459a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005459a0/s005459a0.cpp
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::StartDoc()
+void HandshakeParserRetail::StartDoc()
 {
     if (mpMyFeeds && mpSubscriptions && mpList28) {
         mpMyFeeds->clear();
@@ -827,7 +325,7 @@ void HandshakeParser_s0054_5220::StartDoc()
 
 // @ 0x00545aa0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndDoc()
+void HandshakeParserRetail::EndDoc()
 {
     mpCurList = 0;
     mpCurFeed = 0;
@@ -837,7 +335,7 @@ void HandshakeParser_s0054_5220::EndDoc()
 
 // @ 0x00545ad0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::StartFeed()
+void HandshakeParserRetail::StartFeed()
 {
     if (mpCurList) {
         mpCurList->push_back();
@@ -848,14 +346,14 @@ void HandshakeParser_s0054_5220::StartFeed()
 
 // @ 0x00545b20
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndFeed()
+void HandshakeParserRetail::EndFeed()
 {
     if (mpCurFeed) {
         mpCurFeed->mFeedType = GetFeedTypeFromURI(mpCurFeed->mID.c_str());
-        if (mpCurFeed->mFeedType == kFeedTypeUser_s0054_5220 && mpCurFeed->mnAuthorID == mpHandshakeData->mnUserID)
-            mpCurFeed->mFeedType = 7;
+        if (mpCurFeed->mFeedType == kFeedTypeUser && mpCurFeed->mnAuthorID == mpHandshakeData->mnUserID)
+            mpCurFeed->mFeedType = kFeedTypeMyCreations;
         if (mCurListID == 0x725b8629)
-            mpCurFeed->mFeedType = 11;
+            mpCurFeed->mFeedType = static_cast<eFeedType>(11);
         mpCurFeed = 0;
     }
 }
@@ -863,7 +361,7 @@ void HandshakeParser_s0054_5220::EndFeed()
 
 // @ 0x00545bd0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::StartAuthor()
+void HandshakeParserRetail::StartAuthor()
 {
     mbInAuthor = true;
 }
@@ -871,7 +369,7 @@ void HandshakeParser_s0054_5220::StartAuthor()
 
 // @ 0x00545bf0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndAuthor()
+void HandshakeParserRetail::EndAuthor()
 {
     mbInAuthor = false;
 }
@@ -879,16 +377,16 @@ void HandshakeParser_s0054_5220::EndAuthor()
 
 // @ 0x00545c10
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndName()
+void HandshakeParserRetail::EndName()
 {
     if (mpCurFeed)
-        mpCurFeed->mAuthor = mCharacterData;
+        AssignString16(mpCurFeed->mAuthor, mCharacterData);
 }
 }}  // namespace SP::Feed
 
 // @ 0x00545c60
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndAuthorID()
+void HandshakeParserRetail::EndAuthorID()
 {
     if (mpCurFeed)
         mpCurFeed->mnAuthorID = EA::StdC::StrtoU64(mCharacterData.c_str(), 0, 10);
@@ -897,7 +395,7 @@ void HandshakeParser_s0054_5220::EndAuthorID()
 
 // @ 0x00545ca0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::BeginList(FeedList* pList, unsigned int listID)
+void HandshakeParserRetail::BeginList(FeedList* pList, unsigned int listID)
 {
     mpCurList = pList;
     mCurListID = listID;
@@ -906,7 +404,7 @@ void HandshakeParser_s0054_5220::BeginList(FeedList* pList, unsigned int listID)
 
 // @ 0x00545cc0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndList()
+void HandshakeParserRetail::EndList()
 {
     mpCurList = 0;
     mCurListID = 0;
@@ -915,25 +413,25 @@ void HandshakeParser_s0054_5220::EndList()
 
 // @ 0x00545ce0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndTitle()
+void HandshakeParserRetail::EndTitle()
 {
     if (mpCurFeed)
-        mpCurFeed->mTitle = mCharacterData;
+        AssignString16(mpCurFeed->mTitle, mCharacterData);
 }
 }}  // namespace SP::Feed
 
 // @ 0x00545d30
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndSubtitle()
+void HandshakeParserRetail::EndSubtitle()
 {
     if (mpCurFeed)
-        mpCurFeed->mSubtitle = mCharacterData;
+        AssignString16(mpCurFeed->mSubtitle, mCharacterData);
 }
 }}  // namespace SP::Feed
 
 // @ 0x00545d80
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndSubcount()
+void HandshakeParserRetail::EndSubcount()
 {
     if (mpCurFeed)
         mpCurFeed->mnSubCount = wcstoul(mCharacterData.c_str(), 0, 10);
@@ -942,7 +440,7 @@ void HandshakeParser_s0054_5220::EndSubcount()
 
 // @ 0x00545dc0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::StartLink(const wchar_t** attrs)
+void HandshakeParserRetail::StartLink(const wchar_t** attrs)
 {
     if (mpCurFeed) {
         const wchar_t** attr = attrs;
@@ -967,7 +465,7 @@ void HandshakeParser_s0054_5220::StartLink(const wchar_t** attrs)
 
 // @ 0x00545fa0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndId()
+void HandshakeParserRetail::EndId()
 {
     if (mpCurFeed) {
         mpCurFeed->mID.sprintf("%ls", mCharacterData);
@@ -978,7 +476,7 @@ void HandshakeParser_s0054_5220::EndId()
 
 // @ 0x00546020
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndUpdated()
+void HandshakeParserRetail::EndUpdated()
 {
     if (mpCurFeed)
         ParseDateTime(mCharacterData, &mpCurFeed->mUpdated);
@@ -987,7 +485,7 @@ void HandshakeParser_s0054_5220::EndUpdated()
 
 // @ 0x00546050
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndNextID()
+void HandshakeParserRetail::EndNextID()
 {
     if (mpHandshakeData)
         mpHandshakeData->mnNextID = EA::StdC::StrtoU64(mCharacterData.c_str(), 0, 10);
@@ -996,7 +494,7 @@ void HandshakeParser_s0054_5220::EndNextID()
 
 // @ 0x00546090
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndUserID()
+void HandshakeParserRetail::EndUserID()
 {
     if (mpHandshakeData)
         mpHandshakeData->mnUserID = EA::StdC::StrtoU64(mCharacterData.c_str(), 0, 10);
@@ -1005,7 +503,7 @@ void HandshakeParser_s0054_5220::EndUserID()
 
 // @ 0x005460d0
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndField20()
+void HandshakeParserRetail::EndField20()
 {
     if (mpHandshakeData)
         mpHandshakeData->mnField20 = wcstol(mCharacterData.c_str(), 0, 10);
@@ -1014,155 +512,162 @@ void HandshakeParser_s0054_5220::EndField20()
 
 // @ 0x00546110
 namespace SP { namespace Feed {
-void HandshakeParser_s0054_5220::EndScreenName()
+void HandshakeParserRetail::EndScreenName()
 {
     if (mpHandshakeData)
-        mpHandshakeData->mScreenName = mCharacterData;
+        AssignString16(mpHandshakeData->mScreenName, mCharacterData);
 }
 }}  // namespace SP::Feed
 
 // 0x00546160: not byte-exact; the byte-exact version is the lifted one in match/slices/s00546160/s00546160_lifted.cpp
-void FUN_00546160(int param_1, const wchar_t* name, int* attrs)
+void SP::Feed::HandshakeParserRetail::StartElementHandler(void* userData, const wchar_t* name, const wchar_t** attrs)
 {
-    StringResizeW(0);
-    unsigned int u = FNV1_String16(name, 0x811c9dc5, 0);
-    if (u < 0x8231a2b4) {
-        if (u == 0x8231a2b3) { FUN_00545ad0(); return; }
-        if (0x5cca0010 < u) {
-            if (u == 0x603ddcb1) { FUN_00545ca0(*(int*)(param_1 + 0x24), 0x603ddcb1); return; }
-            if (u != 0x725b8629) return;
-            if ((char)FUN_00685520(2) == 0) return;
-            FUN_00545ca0(*(int*)(param_1 + 0x24), 0x725b8629);
+    HandshakeParserRetail* parser = static_cast<HandshakeParserRetail*>(userData);
+    eastl::WideStringOps* charData = static_cast<eastl::WideStringOps*>(&parser->mCharacterData);
+    charData->resize(0);
+    unsigned int tagHash = FNV1_String16(name, 0x811c9dc5, 0);
+    if (tagHash < 0x8231a2b4) {
+        if (tagHash == 0x8231a2b3) { parser->StartFeed(); return; }
+        if (0x5cca0010 < tagHash) {
+            if (tagHash == 0x603ddcb1) { parser->BeginList(parser->mpSubscriptions, 0x603ddcb1); return; }
+            if (tagHash != 0x725b8629) return;
+            if (!IsFeedFeatureEnabled(2)) return;
+            parser->BeginList(parser->mpSubscriptions, 0x725b8629);
             return;
         }
-        if (u == 0x5cca0010) { FUN_005459a0(); return; }
-        if (u == 0x820aba1) { FUN_00545dc0(attrs); return; }
-        if (u != 0xedb4507) return;
+        if (tagHash == 0x5cca0010) { parser->StartDoc(); return; }
+        if (tagHash == 0x820aba1) { parser->StartLink(attrs); return; }
+        if (tagHash != 0xedb4507) return;
     } else {
-        if (u < 0xe1c70ecf) {
-            if (u == 0xe1c70ece) { FUN_00545dc0(attrs); return; }
-            if (u != 0xc3753dfe) {
-                if (u != 0xca02b5a2) return;
-                FUN_00545ca0(*(int*)(param_1 + 0x28), 0xca02b5a2);
+        if (tagHash < 0xe1c70ecf) {
+            if (tagHash == 0xe1c70ece) { parser->StartLink(attrs); return; }
+            if (tagHash != 0xc3753dfe) {
+                if (tagHash != 0xca02b5a2) return;
+                parser->BeginList(parser->mpList28, 0xca02b5a2);
                 return;
             }
-            FUN_00545ad0();
+            parser->StartFeed();
             return;
         }
-        if (u != 0xecce3150) {
-            if (u != 0xffb4ae9f) return;
-            FUN_00545ca0(*(int*)(param_1 + 0x20), 0xffb4ae9f);
+        if (tagHash != 0xecce3150) {
+            if (tagHash != 0xffb4ae9f) return;
+            parser->BeginList(parser->mpMyFeeds, 0xffb4ae9f);
             return;
         }
     }
-    FUN_00545bd0();
+    parser->StartAuthor();
 }
 
 // 0x005462f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005462f0/s005462f0.cpp
-void FUN_005462f0(int param_1, const wchar_t* name)
+void SP::Feed::HandshakeParserRetail::EndElementHandler(void* userData, const wchar_t* name)
 {
-    short* local_14 = gFeedEndTable;
-    while (*local_14 != 0) local_14 = local_14 + 1;
-    unsigned int uVar1 = (unsigned int)FUN_00547900(gFeedEndTable, 0, (int)(local_14 - gFeedEndTable));
-    FUN_004228e0(0, uVar1);
-    short* local_20 = gFeedEndTable;
-    while (*local_20 != 0) local_20 = local_20 + 1;
-    uVar1 = 0xffffffff;
-    int iVar2 = (int)FUN_00547970(gFeedEndTable, -1, (int)(local_20 - gFeedEndTable));
-    FUN_004228e0(iVar2 + 1, uVar1);
+    HandshakeParserRetail* parser = static_cast<HandshakeParserRetail*>(userData);
+    eastl::WideStringOps* charData = static_cast<eastl::WideStringOps*>(&parser->mCharacterData);
+    const wchar_t* wsEnd = gFeedWhitespace;
+    while (*wsEnd != 0)
+        ++wsEnd;
+    size_type firstNonWs = charData->find_first_not_of(gFeedWhitespace, 0, wsEnd - gFeedWhitespace);
+    charData->erase(0, firstNonWs);
+    wsEnd = gFeedWhitespace;
+    while (*wsEnd != 0)
+        ++wsEnd;
+    size_type lastNonWs = charData->find_last_not_of(gFeedWhitespace, eastl::WideStringOps::npos, wsEnd - gFeedWhitespace);
+    charData->erase(lastNonWs + 1, eastl::WideStringOps::npos);
 
-    unsigned int u = FNV1_String16(name, 0x811c9dc5, 0);
-    if (0x714baa66 < u) {
-        if (u < 0xce191a63) {
-            if (u != 0xce191a62) {
-                if (u < 0x97bbab5d) {
-                    if (u == 0x97bbab5c) { FUN_00545c60(); return; }
-                    if (u == 0x725b8629) { FUN_00545cc0(); return; }
-                    if (u != 0x8231a2b3) {
-                        if (u != 0x845b3524) return;
-                        FUN_00546050(); return;
+    unsigned int tagHash = FNV1_String16(name, 0x811c9dc5, 0);
+    if (0x714baa66 < tagHash) {
+        if (tagHash < 0xce191a63) {
+            if (tagHash != 0xce191a62) {
+                if (tagHash < 0x97bbab5d) {
+                    if (tagHash == 0x97bbab5c) { parser->EndAuthorID(); return; }
+                    if (tagHash == 0x725b8629) { parser->EndList(); return; }
+                    if (tagHash != 0x8231a2b3) {
+                        if (tagHash != 0x845b3524) return;
+                        parser->EndNextID(); return;
                     }
-                } else if (u != 0xc3753dfe) {
-                    if (u != 0xcb74142a) return;
-                    FUN_00546020(); return;
+                } else if (tagHash != 0xc3753dfe) {
+                    if (tagHash != 0xcb74142a) return;
+                    parser->EndUpdated(); return;
                 }
-                FUN_00545b20(); return;
+                parser->EndFeed(); return;
             }
         } else {
-            if (0xe647c99b < u) {
-                if (u == 0xecce3150) { FUN_00545bf0(); return; }
-                if (u != 0xffb4ae9f) return;
-                FUN_00545cc0(); return;
+            if (0xe647c99b < tagHash) {
+                if (tagHash == 0xecce3150) { parser->EndAuthor(); return; }
+                if (tagHash != 0xffb4ae9f) return;
+                parser->EndList(); return;
             }
-            if (u == 0xe647c99b) { FUN_00546110(); return; }
-            if (u != 0xd6360d71) {
-                if (u != 0xdce0e62d) return;
-                FUN_00545ce0(); return;
+            if (tagHash == 0xe647c99b) { parser->EndScreenName(); return; }
+            if (tagHash != 0xd6360d71) {
+                if (tagHash != 0xdce0e62d) return;
+                parser->EndTitle(); return;
             }
         }
-        FUN_00545d30(); return;
+        parser->EndSubtitle(); return;
     }
-    if (u == 0x714baa66) { FUN_00545d80(); return; }
-    if (u < 0x2f8b3bf5) {
-        if (u != 0x2f8b3bf4) {
-            if (0x13f23f45 < u) {
-                if (u != 0x1966dc85) { if (u != 0x1ea2edbc) return; FUN_00545ce0(); return; }
-                FUN_00545fa0(); return;
+    if (tagHash == 0x714baa66) { parser->EndSubcount(); return; }
+    if (tagHash < 0x2f8b3bf5) {
+        if (tagHash != 0x2f8b3bf4) {
+            if (0x13f23f45 < tagHash) {
+                if (tagHash != 0x1966dc85) { if (tagHash != 0x1ea2edbc) return; parser->EndTitle(); return; }
+                parser->EndId(); return;
             }
-            if (u == 0x13f23f45) { FUN_00545d80(); return; }
-            if (u == 0x214b72f) { FUN_00546020(); return; }
-            if (u != 0x7319b23) { if (u != 0xedb4507) return; FUN_00545bf0(); return; }
+            if (tagHash == 0x13f23f45) { parser->EndSubcount(); return; }
+            if (tagHash == 0x214b72f) { parser->EndUpdated(); return; }
+            if (tagHash != 0x7319b23) { if (tagHash != 0xedb4507) return; parser->EndAuthor(); return; }
         }
-        FUN_00545c10();
+        parser->EndName();
     } else {
-        if (u < 0x5cca0011) {
-            if (u == 0x5cca0010) { FUN_00545aa0(); return; }
-            if (u != 0x3b6a85ad) {
-                if (u == 0x4cc1948a) { FUN_00546090(); return; }
-                if (u != 0x5be92a85) return;
-                FUN_005460d0(); return;
+        if (tagHash < 0x5cca0011) {
+            if (tagHash == 0x5cca0010) { parser->EndDoc(); return; }
+            if (tagHash != 0x3b6a85ad) {
+                if (tagHash == 0x4cc1948a) { parser->EndUserID(); return; }
+                if (tagHash != 0x5be92a85) return;
+                parser->EndField20(); return;
             }
-            FUN_00545c60(); return;
+            parser->EndAuthorID(); return;
         }
-        if (u == 0x603ddcb1) { FUN_00545cc0(); return; }
-        if (u != 0x687720a6) return;
-        FUN_00545fa0();
+        if (tagHash == 0x603ddcb1) { parser->EndList(); return; }
+        if (tagHash != 0x687720a6) return;
+        parser->EndId();
     }
 }
 
 // @ 0x00546630
-int* Obj42::FUN_00546630()
+namespace SP { namespace Feed {
+FeedDescription::FeedDescription()
 {
-    int* p = (int*)this;
-    p[0] = 0; p[1] = 0; p[2] = 0;
-    p[0] = (int)gEmptyString; p[1] = p[0]; p[2] = p[0] + 2;
-    p[4] = -1; p[5] = -1;
-    int* q = p + 6;
-    q[0] = 0; p[7] = 0; p[8] = 0;
-    q[0] = (int)gEmptyString; p[7] = q[0]; p[8] = q[0] + 2;
-    q = p + 10;
-    q[0] = 0; p[0xb] = 0; p[0xc] = 0;
-    q[0] = (int)gEmptyString; p[0xb] = q[0]; p[0xc] = q[0] + 2;
-    p[0xe] = 0; p[0xf] = 0; p[0x10] = -1;
-    q = p + 0x11;
-    q[0] = 0; p[0x12] = 0; p[0x13] = 0;
-    q[0] = (int)gEmptyString; p[0x12] = q[0]; p[0x13] = q[0] + 1;
-    q = p + 0x15;
-    q[0] = 0; p[0x16] = 0; p[0x17] = 0;
-    q[0] = (int)gEmptyString; p[0x16] = q[0]; p[0x17] = q[0] + 1;
-    p[0x19] = 0; p[0x1a] = 0;
-    return p;
+    mAuthor.mpBegin = gEmptyString16;
+    mAuthor.mpEnd = gEmptyString16;
+    mAuthor.mpCapacity = gEmptyString16 + 1;
+    mnAuthorID = ~0ULL;
+    mTitle.mpBegin = gEmptyString16;
+    mTitle.mpEnd = gEmptyString16;
+    mTitle.mpCapacity = gEmptyString16 + 1;
+    mSubtitle.mpBegin = gEmptyString16;
+    mSubtitle.mpEnd = gEmptyString16;
+    mSubtitle.mpCapacity = gEmptyString16 + 1;
+    mUpdated = 0;
+    mnSubCount = ~0u;
+    mLinkURL.mpBegin = gEmptyString;
+    mLinkURL.mpEnd = gEmptyString;
+    mLinkURL.mpCapacity = gEmptyString + 1;
+    mID.mpBegin = gEmptyString;
+    mID.mpEnd = gEmptyString;
+    mID.mpCapacity = gEmptyString + 1;
+    mnIDHash = 0;
+    mFeedType = kFeedTypeUnset;
 }
+}}  // namespace SP::Feed
 
 // @ 0x00547640
 namespace eastl {
-template void vector_s0054_6f80<FeedDescription_s0054_6f80, sp_vector_allocator_s0054_6f80>::push_back()
-;
+template void FeedVectorOps<SP::Feed::FeedDescription, sp_vector_allocator>::push_back();
 }  // namespace eastl
 
 // @ 0x00547900
 namespace eastl {
-template <> size_type basic_string_s0054_6f80<wchar_t, allocator_s0054_6f80>::find_first_not_of(const wchar_t* p, size_type position, size_type n) const
+size_type WideStringOps::find_first_not_of(const wchar_t* p, size_type position, size_type n) const
 {
     if (position <= (size_type)(mpEnd - mpBegin)) {
         const wchar_t* const pResult = CharTypeStringFindFirstNotOf(mpBegin + position, mpEnd, p, p + n);
@@ -1175,7 +680,7 @@ template <> size_type basic_string_s0054_6f80<wchar_t, allocator_s0054_6f80>::fi
 
 // @ 0x00547970
 namespace eastl {
-template <> size_type basic_string_s0054_6f80<wchar_t, allocator_s0054_6f80>::find_last_not_of(const wchar_t* p, size_type position, size_type n) const
+size_type WideStringOps::find_last_not_of(const wchar_t* p, size_type position, size_type n) const
 {
     const size_type nLength = (size_type)(mpEnd - mpBegin);
     if (nLength) {
@@ -1189,74 +694,77 @@ template <> size_type basic_string_s0054_6f80<wchar_t, allocator_s0054_6f80>::fi
 }  // namespace eastl
 
 // @ 0x00548910
-void* Obj43::FUN_00548910(int* param_2, int* param_3)
+SP::Feed::LinkRange* SP::Feed::LinkMap::FindRange(LinkRange* outRange, const wchar_t* const* key)
 {
-    int* p = (int*)this;
-    int* it = (int*)FUN_0054a2d0(p[0], p[1], (int)param_3, *(char*)(p + 5));
-    if (it != (int*)p[1]) {
-        int cmp = Cmp16((const unsigned short*)*it, (const unsigned short*)*param_3);
+    LinkNode* beginNode = static_cast<LinkNode*>(static_cast<void*>(mpBegin));
+    LinkNode* endNode = static_cast<LinkNode*>(static_cast<void*>(mpEnd));
+    LinkNode* it = LowerBoundLinkNode(beginNode, endNode, key, mCompare);
+    if (it != endNode) {
+        int cmp = CompareWideString(it->mpKey, *key);
         if (cmp >= 0) {
-            param_2[0] = (int)it;
-            param_2[1] = (int)(it + 2);
-            return param_2;
+            outRange->first = it;
+            outRange->second = it + 1;
+            return outRange;
         }
     }
-    param_2[0] = (int)it;
-    param_2[1] = (int)it;
-    return param_2;
+    outRange->first = it;
+    outRange->second = it;
+    return outRange;
 }
 
 // 0x00548a30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00548a30/s00548a30.cpp
-int Obj43::FUN_00548a30(int param_2, int param_3)
+namespace eastl {
+template <> SP::Feed::FeedDescription*
+FeedVectorOps<SP::Feed::FeedDescription, sp_vector_allocator>::EraseRange(
+    SP::Feed::FeedDescription* first, SP::Feed::FeedDescription* last)
 {
-    int base = (int)this;
-    int end = *(int*)(base + 4);
-    int dst = param_2;
-    for (int cur = param_3; cur != end; cur = cur + 0x70) {
-        ((FeedElemMove*)dst)->MoveFrom((void*)cur);
-        dst = dst + 0x70;
-    }
-    int stop = *(int*)(base + 4);
-    for (unsigned cur = (unsigned)dst; cur < (unsigned)stop; cur = cur + 0x70)
-        ((FeedElemDtor*)cur)->Destroy();
-    *(int*)(base + 4) = *(int*)(base + 4) + ((param_3 - param_2) / 0x70) * -0x70;
-    return param_2;
+    SP::Feed::FeedDescription* dst = first;
+    for (SP::Feed::FeedDescription* cur = last; cur != mpEnd; ++cur, ++dst)
+        *dst = *cur;
+    for (SP::Feed::FeedDescription* cur = dst; cur < mpEnd; ++cur)
+        cur->~FeedDescription();
+    mpEnd -= (last - first);
+    return first;
 }
+}  // namespace eastl
 
 // @ 0x00548b10
-void Obj43::FUN_00548b10(int param_2, int param_3)
+namespace eastl {
+template <> void
+FeedVectorOps<SP::Feed::FeedDescription, sp_vector_allocator>::DoInsertValue(
+    SP::Feed::FeedDescription* position, const SP::Feed::FeedDescription& value)
 {
-    int* v = (int*)this;
-    if (v[1] == v[2]) {
-        int old = (v[1] - *v) / 0x70;
-        int cap = old == 0 ? 1 : old << 1;
-        int newBuf = cap == 0 ? 0 : (int)FUN_0042dee0((char*)v + 0xc, cap * 0x70, 8, 0);
-        int iVar1 = FUN_0054a3c0(*v, param_2, newBuf);
-        int uVar2;
-        if (iVar1 == 0) uVar2 = 0;
-        else uVar2 = (int)FUN_00549500(param_3);
-        (void)uVar2;
-        int iVar3 = FUN_0054a3c0(param_2, v[1], iVar1 + 0x70);
-        iVar1 = *v;
-        if (iVar1 != 0 && *(int*)(iVar1 - 4) != 0) operator_delete__((void*)iVar1);
-        *v = newBuf;
-        v[1] = iVar3;
-        v[2] = cap * 0x70 + newBuf;
+    if (mpEnd == mpCapacity) {
+        size_type oldSize = mpEnd - mpBegin;
+        size_type newCap = oldSize == 0 ? 1 : oldSize * 2;
+        SP::Feed::FeedDescription* newBuf = newCap == 0
+            ? 0
+            : static_cast<SP::Feed::FeedDescription*>(EASTL_Allocate(&mAllocatorSlot, newCap * sizeof(SP::Feed::FeedDescription), 8, 0));
+        SP::Feed::FeedDescription* splitPos = SP::Feed::RelocateFeedDescriptions(mpBegin, position, newBuf);
+        if (splitPos)
+            ::new (splitPos) SP::Feed::FeedDescription(value);
+        SP::Feed::FeedDescription* newEnd = SP::Feed::RelocateFeedDescriptions(position, mpEnd, splitPos + 1);
+        if (mpBegin && SP::Feed::HasHeapAllocationHeader(mpBegin))
+            EA_Free(mpBegin);
+        mpBegin = newBuf;
+        mpEnd = newEnd;
+        mpCapacity = newBuf + newCap;
     } else {
-        int src = param_3;
-        if ((unsigned int)param_2 <= (unsigned int)param_3
-            && (unsigned int)param_3 < (unsigned int)v[1])
-            src = param_3 + 0x70;
-        if (v[1] != 0) FUN_00549500(v[1] - 0x70);
-        int cur = v[1] - 0x70;
-        while (cur != param_2) {
-            cur = cur - 0x70;
-            FUN_005496a0(cur);
+        const SP::Feed::FeedDescription* src = &value;
+        if (position <= src && src < mpEnd)
+            src = src + 1;
+        if (mpEnd)
+            ::new (mpEnd) SP::Feed::FeedDescription(*(mpEnd - 1));
+        SP::Feed::FeedDescription* cur = mpEnd - 1;
+        while (cur != position) {
+            --cur;
+            *(cur + 1) = *cur;
         }
-        FUN_005496a0(src);
-        v[1] = v[1] + 0x70;
+        *position = *src;
+        ++mpEnd;
     }
 }
+}  // namespace eastl
 
 // @ 0x005497e0
 namespace eastl {

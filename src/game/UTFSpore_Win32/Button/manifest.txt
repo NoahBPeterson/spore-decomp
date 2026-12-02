@@ -1,12 +1,12 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/Button.cpp  ?GetEffectFlag@FlexFlag@@QAEHXZ  00963f60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?SetSlot@WinButtonX@@QAEXIH@Z  00963fd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?GetCaptionColor@WinButtonX@@QAEHXZ  00964000  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?GetSlot@WinButtonX@@QAEHI@Z  00964020  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?m@S_966df0@@QAEPAXE@Z  00966df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?m@S_966e40@@QAEXXZ  00966e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?m@S_967120@@QAEPAXE@Z  00967120  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?OnMouseDown@WB@@QAE_NHHHI@Z  009643c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?OnMouseUp@WB@@QAE_NHHHI@Z  00964450  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?m@S_966dc0@@QAEPAXXZ  00966dc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/Button.cpp  ?SetEffectFlag@FlexFlag@@QAEXI_N@Z  00963f70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?GetButtonState@WinButton@UTFWinControls@EA@@UBEIXZ  00963f60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?SetButtonCaptionColor@WinButton@UTFWinControls@EA@@UAEXII@Z  00963fd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?GetCaptionColor@WinButton@UTFWinControls@EA@@QAEIXZ  00964000  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?GetButtonCaptionColor@WinButton@UTFWinControls@EA@@UBEII@Z  00964020  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?ScalarDeletingDestructor@ButtonDrawable@UTFWinControls@EA@@QAEPAXE@Z  00966df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?Destroy@WinButton@UTFWinControls@EA@@QAEXXZ  00966e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?ScalarDeletingDestructor@WinButton@UTFWinControls@EA@@QAEPAXE@Z  00967120  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?OnMouseDown@WinButton@UTFWinControls@EA@@QAE_NHHHI@Z  009643c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?OnMouseUp@WinButton@UTFWinControls@EA@@QAE_NHHHI@Z  00964450  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ??0ButtonDrawable@UTFWinControls@EA@@QAE@XZ  00966dc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Button.cpp  ?SetButtonStateFlag@WinButton@UTFWinControls@EA@@UAEXI_N@Z  00963f70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
