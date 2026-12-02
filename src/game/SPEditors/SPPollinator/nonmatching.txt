@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 0060d210 32 regalloc: AtomicRef::~AtomicRef complete; retail emits dec esi after the lock xadd and keeps the count in esi/pointer copy in edx; cl 15.00 emits sub edx,1 (or add reg,-1) and picks different registers. Tried n-1 in the initializer, --n, n--, n-=1, n==1, unsigned and if(n>0) wrappers (work/scratch/dectest*.cpp): cl only emits dec when a separate signed compare follows (test;jg), never dec;jne
-0060d240 31 regalloc: AtomicRef::reset complete; same dec-vs-sub register difference as 0060d210 (dec esi after the lock xadd), and the original keeps an inner test ecx,ecx;je delete-this null check after the xchg that cl folds away
 0060d3c0 39 deque DoReallocPtrArray: complete; only register assignment of mpPtrArray/mItBegin node differs
 0060d7a0 8 Pollinator::cJobResultMessage ctor: complete; mov edx,1 is scheduled after the add ecx,4
 006103d0 90 SP::cPollinator::GetAssetFeed candidate (137 B): behaviorally complete; register allocation and the inlined deque fast path differ.

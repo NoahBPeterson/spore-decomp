@@ -6,7 +6,6 @@
 00c31ed0 WEAK 122 valid inputs (need 200), 8.9% coverage; insertion sort helper (mAllies/reachability); float compare + move-construct reconstruction (766 vs 349 bytes)
 00c32030 FAIL 5/5 valid inputs mismatched (execution); sorted-insert returning pointer: the two GetCities (0x5c65e0) calls, the da/db delta triples with the SSE subss/mulss dot products and the FUN_00c31080(pos,a,c) pair selection returning pa/pb/pc are reconstructed; residual is load order and compare form - retail reads *pb into esi/ebx before *pa into edi/ecx, keeps da at [esp+0xc..0x14] with db in xmm0..2 and emits `comiss xmm3,xmm4; jbe`, ours loads pa first and renders `comiss xmm4,xmm3; jb` (302 vs 299 bytes)
 00c32160 FAIL 5/5 valid inputs mismatched (first: xmm6 untouched by original); sorted merge/insert of range; SSE register (xmm6) save/use mismatch (346 vs 343 bytes)
-00c322c0 PASS 400/400 valid inputs, 100.0% coverage; flag-bit test returning u8; MSVC emits `test/setne` where original does `and eax,1; neg/sbb/neg` normalisation and double `and ecx,0x1f` shift-count mask (26 diff)
 00c322f0 FAIL 5/5 valid inputs mismatched (execution); large empire/economy update; multiple thiscall helper ABI reconstructions and register allocation (595 vs 800 bytes)
 00c32610 UNSUPPORTED 0/400 valid inputs (fault(read) 383, fault(write) 17); turret-health / property lookup; property-manager thiscall chain arg ABI mismatch (101 vs 147 bytes)
 00c326b0 WEAK 342 valid inputs (need 200), 16.9% coverage; UFO/empire lookup path; thiscall arg plumbing and register scheduling (206 vs 236 bytes)

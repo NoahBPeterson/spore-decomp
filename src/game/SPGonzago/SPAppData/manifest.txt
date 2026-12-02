@@ -20,3 +20,5 @@
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4bb10@@YAXXZ  00e4bb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?AdjustPointers@cFieldWalker@@QAEXPAXPADPAUcTypeDef@@@Z  00e4add0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?DebugNameFromSPID@@YAPBDH@Z  00e4bf30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4ac90@@YGIPAII@Z  00e4ac90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4c330@@YADHPAX@Z  00e4c330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

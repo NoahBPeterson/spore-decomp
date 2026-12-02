@@ -642,7 +642,7 @@ void fnt_IUP(TTExecCtx* c)
 }
 
 // @ 0x008ad850
-TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point)
+static TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point)
 {
     TTZone* z;
     int idx;
@@ -676,7 +676,7 @@ TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point)
 }
 
 // @ 0x008ad950
-void fnt_SHP_Common(TTExecCtx* c, int dy, int dx)
+static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
 {
     TTZone* z = c->mZp2;
     short reps = c->mRepeat;
@@ -705,7 +705,7 @@ void fnt_SHP(TTExecCtx* c)
 {
     int dx, dy, point;
     fnt_SH_Common(c, &dx, &dy, &point);
-    fnt_SHP_Common(c, dy, dx);
+    fnt_SHP_Common(c, dx, dy);
 }
 
 // @ 0x008ada00

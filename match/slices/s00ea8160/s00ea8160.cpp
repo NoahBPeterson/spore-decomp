@@ -3,6 +3,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00ea5420();
+extern "C" void FUN_00ea7020();
 extern "C" char g_13eb394[];
 extern "C" char g_13eb938[];
 extern "C" char g_13ef094[];
@@ -471,7 +472,7 @@ void AudioObj::FUN_00ea8af0(float f, int a)
         int* vec = nm->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420,
                                          FUN_00acdff0, FUN_00b1e500,
                                          (const void*)0x018c43e8);
-        AbilityA* ab = Ability_7040(vec + 1, pos, 0x00ea7020);
+        AbilityA* ab = Ability_7040(vec + 1, pos, (int)FUN_00ea7020);
         if (ab != 0) {
             float* q = ab->mPos.GetPos();
             Vec3f pv = { pos[0], pos[1], pos[2] };

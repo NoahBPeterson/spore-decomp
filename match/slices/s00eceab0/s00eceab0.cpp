@@ -299,6 +299,14 @@ int FUN_00ecf400(int param_1, int param_2, int* param_3)
 
 // 0x00ecf6d0 receives an interior pointer (object base is 0x6c lower) as ecx, with all
 // message arguments on the stack: model it as a thiscall member.
+#define C2B(p, off, a, b) ((void(__thiscall*)(void*, int, bool))((*(void***)(p))[(off) / 4]))(p, a, b)
+static inline void SetWinFlag_00ecf6d0(char* base, unsigned id, bool flag)
+{
+    if (*(char*)(base + 0x79) == 0) {
+        int* w = (int*)((LayoutQuery*)*(void**)(base + 0x50))->FindWindowByID(id, true);
+        if (w) C2B(w, 0x7c, 1, flag);
+    }
+}
 struct SwatchMsgHandler {
     bool FUN_00ecf6d0(int msg, int arg2, int arg3);
 };
@@ -311,34 +319,16 @@ bool SwatchMsgHandler::FUN_00ecf6d0(int msg, int arg2, int arg3)
     char* param_1 = (char*)this;
     if (K0((int*)msg, 0x1c) == (int)0x4a1cb6e) {
         int u = *(int*)(param_1 - 0x20);
-        _ReadWriteBarrier();
-        ((ValueSink*)FUN_00401020())->SetValue(u, *(float*)0x13f9bb0);
+        ((ValueSink*)FUN_00401020())->SetValue(u, 1.0e12f);
     }
     char* base = param_1 - 0x6c;
-    int c;
-    int b;
-    *(char*)&b = 1;
+    bool b = true;
     if (K0((int*)base, 0x28) == (int)0x867a9ee9)
-        *(char*)&b = 0;
-    *(char*)&c = *(int*)(param_1 - 0x5c) != -1;
-    if (*(char*)(base + 0x79) == 0) {
-        int* w = (int*)((LayoutQuery*)*(void**)(base + 0x50))->FindWindowByID(0x7b6b2cd, true);
-        if (w) C2(w, 0x7c, 1, c);
-    }
-    *(char*)&c = *(int*)(param_1 - 0x5c) != -1;
-    if (*(char*)(base + 0x79) == 0) {
-        int* w = (int*)((LayoutQuery*)*(void**)(base + 0x50))->FindWindowByID(0x4a1cb6d, true);
-        if (w) C2(w, 0x7c, 1, c);
-        if (*(char*)(base + 0x79) == 0) {
-            w = (int*)((LayoutQuery*)*(void**)(base + 0x50))->FindWindowByID(0x73272b0, true);
-            if (w) C2(w, 0x7c, 1, b);
-        }
-    }
-    *(char*)&c = *(int*)(param_1 - 0x5c) != -1;
-    if (*(char*)(base + 0x79) == 0) {
-        int* w = (int*)((LayoutQuery*)*(void**)(base + 0x50))->FindWindowByID(0x7464588, true);
-        if (w) C2(w, 0x7c, 1, c);
-    }
+        b = false;
+    SetWinFlag_00ecf6d0(base, 0x7b6b2cd, *(int*)(param_1 - 0x5c) != -1);
+    SetWinFlag_00ecf6d0(base, 0x4a1cb6d, *(int*)(param_1 - 0x5c) != -1);
+    SetWinFlag_00ecf6d0(base, 0x73272b0, b);
+    SetWinFlag_00ecf6d0(base, 0x7464588, *(int*)(param_1 - 0x5c) != -1);
     if (!*(char*)(param_1 + 0xc))
         ((H834a00*)*(int*)(param_1 + 0x10))->fn(0);
     *(char*)(param_1 + 0xc) = 1;

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cLocalInputState.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -480,14 +481,9 @@ void Cam::ClearVtables()
     *(void**)this = &vtbl_5a2300_b;
 }
 
-// @ 0x005a6e00
-float FUN_005a6e00(float x)
-{
-    double d = x;
-    if (d > 1.0 || !(d <= 1.0)) d = 1.0;
-    else if (d < 0.0) d = 0.0;
-    return (float)d;
-}
+// @ 0x005a6e00 ?SseClamp01@@YAMM@Z
+// Out-of-line emission of the vetted SseClamp01 helper (sse_helpers.h).
+float (*Keep_SseClamp01)(float) = &SseClamp01;
 
 // @ 0x005a7900
 namespace SP {

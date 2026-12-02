@@ -190,6 +190,11 @@ class fixed_hashtable_allocator { public:
     fixed_pool_with_overflow mPool;   // +0
     void* mpBucketBuffer;             // +0x14
     fixed_hashtable_allocator() {}
+    void deallocate(void* p, uint32_t)
+    {
+        if (p != mpBucketBuffer)
+            mPool.deallocate(p);
+    }
 };
 
 }  // namespace eastl
@@ -260,13 +265,17 @@ struct StepSet {
     }
     void DoFreeBuckets(StepNode** pBucketArray, uint32_t n)
     {
-        if (n > 1 && (void*)pBucketArray != mAllocator.mpBucketBuffer)
-            mAllocator.mPool.deallocate(pBucketArray);
+        if (n > 1)
+            mAllocator.deallocate(pBucketArray, n * sizeof(void*));
     }
-    ~StepSet()
+    void clear()
     {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
+    }
+    ~StepSet()
+    {
+        clear();
         DoFreeBuckets(mpBucketArray, mnBucketCount);
     }
 };

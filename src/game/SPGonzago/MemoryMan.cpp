@@ -1084,20 +1084,19 @@ char XmlTextReader::Read()
     while (t->mpFirstToken == 0) {
         uint32 n = t->mpInputStream->Read(t->mpTokenBufferStart, 0x2000);
         t->mnTokenBufferBytes = n;
-        if ((int)n < 0)
-            goto readfail;
-        if (n < 0x2000)
-            t->mbEndOfStream = 1;
-        if (!XML_Parse(t->mpParser, (const char*)t->mpTokenBufferStart, (int)n, t->mbEndOfStream))
-            goto parsefail;
+        if ((int)n >= 0) {
+            if (n < 0x2000)
+                t->mbEndOfStream = 1;
+            if (!XML_Parse(t->mpParser, (const char*)t->mpTokenBufferStart, (int)n, t->mbEndOfStream)) {
+                t->mResultCode = t->MapError(FUN_00903b40(t->mpParser));
+                return 0;
+            }
+        } else {
+            t->mResultCode = 2;
+            return 0;
+        }
     }
     return 1;
-parsefail:
-    t->mResultCode = t->MapError(FUN_00903b40(t->mpParser));
-    return 0;
-readfail:
-    t->mResultCode = 2;
-    return 0;
 }
 
 // @ 0x009013e0

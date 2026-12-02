@@ -205,8 +205,11 @@ struct cCivilization_s00cf_eeb0 : cGameData_s00cf_eeb0 {
     void CancelPurchase();                                  // 0x00bef5f0
     cCivProfile* GetProfile();                              // 0x00bef950
     void AcceptPeace();                                     // 0x00bf07c0
+    struct CityArray { cCity_s00cf_eeb0** mpBegin; };
+    CityArray* GetCityArray();                              // 0x00bef6c0
+    int GetCityCount();                                     // 0x00bf01e0
     int FUN_00bf0f40();                                     // 0x00bf0f40
-    int IsAtWarWith(cGameData_s00cf_eeb0* other);           // 0x00bf0110
+    bool IsAtWarWith(cCity_s00cf_eeb0* other, int mode);    // 0x00bf0110
 };
 struct cGameNounManager_s00cf_eeb0 {
     cCivilization_s00cf_eeb0* GetPlayerCivilization();                 // 0x00b25fb0
@@ -343,27 +346,40 @@ SP::cCivilization_s00cf_e160* __thiscall cCivRefTable::SetEntry(int32_t index, S
 namespace SP {
 int GetTributeAmount(cCivilization_s00cf_eeb0* civ, cCity_s00cf_eeb0* city)
 {
-    int amount = (civ->GetPoliticalID() + 2) * 0x320;
-    cRelationshipManager_s00cf_eeb0* rel = RelationshipManager();
-    int attitude = rel->GetAttitude(civ->GetPoliticalID(), city->GetPoliticalID(), 1);
-    switch (attitude) {
+    cCivilization_s00cf_eeb0* ownerCiv = city->GetCivilization();
+    int amount = (ownerCiv->GetCityCount() + 2) * 0x320;
+    switch (RelationshipManager()->GetAttitude(civ->GetPoliticalID(), ownerCiv->GetPoliticalID(), 1)) {
+    case 0: amount += 0; break;
     case 1: amount += 0x190; break;
     case 2: amount += 0x320; break;
     case 3: amount += 0x4b0; break;
     case 4: amount += 0x640; break;
     }
-    if (civ->GetProfile()->mProfile504 != 0) {
-        if (!civ->IsAtWarWith((cGameData_s00cf_eeb0*)civ->GetProfile()->mProfile504))
-            amount += 0x640;
-    }
-    if ((unsigned)civ->FUN_00bf0f40() - 2 < 2) {
-        switch ((unsigned)city->FUN_00bf0f40() - 1) {
+    cCity_s00cf_eeb0* firstCity = civ->GetCityArray()->mpBegin[0];
+    if (firstCity != 0 && !ownerCiv->IsAtWarWith(firstCity, -1))
+        amount += 0x640;
+    switch (civ->FUN_00bf0f40()) {
+    case 0:
+        switch (ownerCiv->FUN_00bf0f40()) {
         case 0: amount += 0x320; break;
+        case 1: amount += 0; break;
         case 2: amount += 0x640; break;
         }
-    } else {
-        if (civ->FUN_00bf0f40() == 0)
-            amount += 0x190;
+        break;
+    case 1:
+        switch (ownerCiv->FUN_00bf0f40()) {
+        case 0: amount += 0x640; break;
+        case 1: amount += 0x320; break;
+        case 2: amount += 0; break;
+        }
+        break;
+    case 2:
+        switch (ownerCiv->FUN_00bf0f40()) {
+        case 0: amount += 0; break;
+        case 1: amount += 0x640; break;
+        case 2: amount += 0x320; break;
+        }
+        break;
     }
     return amount;
 }

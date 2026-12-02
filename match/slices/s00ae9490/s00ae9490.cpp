@@ -604,9 +604,9 @@ void* GmeEditorRes::Destroy(u8 flags)
 // @ 0x00ae9c90
 u8 FUN_00ae9c90(int eventId)
 {
+    u8 result = 0;
     void* data = 0;
     ((EventLogObj*)SP_EventLog())->FUN_00dd69f0(eventId, 0, 0, 0, &data);
-    u8 result = 0;
     if (data)
     {
         void* obj = vt1(data, 0x0c / 4, 0x5760e04);
@@ -614,8 +614,7 @@ u8 FUN_00ae9c90(int eventId)
         {
             vt0(obj, 0);
             result = 1;
-            Sphere* ts = (Sphere*)SP_NounManager()->FUN_00f67d90();
-            ts->FUN_00c77bf0(0x57f6a86);
+            ((Sphere*)SP_NounManager()->FUN_00f67d90())->FUN_00c77bf0(0x57f6a86);
             if (SP_GetUniverseContext() == 2)
             {
                 void* cities = (*(CivDataObj**)((char*)obj + 0x10))->FUN_005c65e0();

@@ -1395,6 +1395,20 @@ bool IRetailAudioMixable::DispatchHasProperty(uint32_t key)
     return ht->find(key).node != end;
 }
 
+struct PlacementTag_00a1d710 {};
+inline void* operator new(size_t, void* p, PlacementTag_00a1d710) throw() { return p; }
+
+struct IRetailAudioPrimitive_00a1d710 {
+    virtual void Slot00();
+    virtual void Slot01();
+    virtual void Slot02();
+    virtual void Slot03();
+    virtual void Slot04();
+    virtual void Slot05();
+    virtual void Slot06();
+    virtual float GetValue(); // +0x1c
+};
+
 // @ 0x00a1d710
 bool RetailAudioSound::CompareProperties(RetailAudioSound* other)
 {
@@ -1414,18 +1428,20 @@ bool RetailAudioSound::CompareProperties(RetailAudioSound* other)
         if (fabs(other->mAverageSpeed - mAverageSpeed) > 0.2f)
             return false;
     } else {
-        HashTableIter it1 = mPrimitivesMap.find(kPitchPropertyKey);
-        if (it1.node == mPrimitivesMap.mpBuckets[mPrimitivesMap.mnBuckets])
+        FixedHashSmall* map1 = &mPrimitivesMap;
+        HashTableIter it = map1->find(kPitchPropertyKey);
+        if (it.node == map1->mpBuckets[map1->mnBuckets])
             return true;
-        IRetailAudioPrimitive* prim1 = ((PrimHashNode*)it1.node)->prim;
+        IRetailAudioPrimitive_00a1d710* prim1 = (IRetailAudioPrimitive_00a1d710*)((PrimHashNode*)it.node)->prim;
 
-        HashTableIter it2 = other->mPrimitivesMap.find(kPitchPropertyKey);
-        if (it2.node == other->mPrimitivesMap.mpBuckets[other->mPrimitivesMap.mnBuckets])
+        FixedHashSmall* map2 = &other->mPrimitivesMap;
+        new (&it, PlacementTag_00a1d710()) HashTableIter(map2->find(kPitchPropertyKey));
+        if (it.node == map2->mpBuckets[map2->mnBuckets])
             return true;
-        IRetailAudioPrimitive* prim2 = ((PrimHashNode*)it2.node)->prim;
+        IRetailAudioPrimitive_00a1d710* prim2 = (IRetailAudioPrimitive_00a1d710*)((PrimHashNode*)it.node)->prim;
 
-        float val1 = prim1->GetValue(0);
-        float val2 = prim2->GetValue(0);
+        float val1 = prim1->GetValue();
+        float val2 = prim2->GetValue();
         if (fabs(val1 - val2) > 0.2f)
             return false;
     }

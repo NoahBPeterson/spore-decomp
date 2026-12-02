@@ -656,7 +656,7 @@ struct RDD {
     void*   FindById(void* id);                              // 0x00a24970
     void*   FindAndCall1(void* id, void* a, void* b, void* c, void* d); // 0x00a24a90
     int     FindAndCall2(void* id, void* a, void* b, void* c, void* d); // 0x00a24b40
-    long long FindAndCall3(void* id, void* a, void* b, void* c, void* d, void* e); // 0x00a24bf0
+    long long FindAndCall3(void* id, long long ab, void* c, void* d, void* e); // 0x00a24bf0
     void*   FindAndCall4(void* id);  // 0x00a24cb0
     long long FindAndCall5(void* id); // 0x00a24d60
 
@@ -6292,13 +6292,13 @@ int __thiscall RDD::FindAndCall2(void* id, void* a, void* b, void* c, void* d)
 }
 
 // @ 0x00a24bf0
-long long __thiscall RDD::FindAndCall3(void* id, void* a, void* b, void* c, void* d, void* e)
+long long __thiscall RDD::FindAndCall3(void* id, long long ab, void* c, void* d, void* e)
 {
-    (void)b; (void)d; (void)e;
+    (void)d; (void)e;
     ScopedTimer timer((float*)((char*)this + 0x5c));
     void* p = FindById(id);
     return (p != 0 && vc<void*>(p, 0x18) != 0)
-        ? vc<bool>(vc<void*>(p, 0x18), 0x28, a, c) : 0;
+        ? vc<bool>(vc<void*>(p, 0x18), 0x28, (void*)(int)ab, c) : 0;
 }
 
 // @ 0x00a24cb0

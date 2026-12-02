@@ -3,5 +3,4 @@
 00999640 200 complete SerializationService::RemovePlugin; register allocation differs
 00999890 19 complete finder-compare helper; add ecx,4 placement differs
 00999930 367 complete StringMan::Manager::Open; frame is 16-byte aligned (and esp) when filter local present, not reproduced
-00999d30 23 complete FactoryStringTableXml::CreateResource; key-copy/count schedule differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#5 edi]
 00999dd0 382 complete SpVec::insert(pos,n,value); register allocation and this-reload differ

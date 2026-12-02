@@ -1582,16 +1582,24 @@ struct FixedPtrVector {  // fixed_vector<void*, 40> (+0x30 in the retail transac
   uint32_t pad[2];
   uint32_t mOverflow;
   uint32_t mBuffer[40];
-  FixedPtrVector() : mpBegin((void**)mBuffer), mpEnd((void**)mBuffer), mpCapacity((void**)mBuffer + 40), mOverflow(0) {}
+  FixedPtrVector() : mOverflow(0) {
+    mpBegin = (void**)mBuffer;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + 40;
+  }
 };
 }
 }
 namespace SP {
 namespace Pollen {
+struct Field_00618d40 {
+  uint32_t v;
+  Field_00618d40(uint32_t x) : v(x) {}
+};
 class cFeedTransactionBase : public cITransaction_s0061_8150 {  // retail layout, size 0xec
  public:
   uint32_t mpFeed;       // +0x8
-  uint32_t mFeedType;    // +0xc
+  Field_00618d40 mFeedType;    // +0xc
   uint32_t mnIntParam;   // +0x10
   uint32_t mnCount;      // +0x14
   uint32_t mUnk18;       // +0x18
@@ -2446,19 +2454,23 @@ struct hash_set_u64_s0061_a650 {  // eastl::hash_set<uint64_t>, 0x20 bytes
     mLoadFactor = 1.0f;
     mGrowFactor = 2.0f;
     mnBucketCount = 1;
+    mpBucketArray = &gEmptyBucketArray;
     mnElementCount = 0;
     pad0 = 0;
-    mpBucketArray = &gEmptyBucketArray;
   }
 };
 }
 }
 namespace SP {
 namespace Pollen {
+struct OpType_0061a970 {
+  int v;
+  OpType_0061a970(int x) : v(x) {}
+};
 class cEditFeedTransaction_s0061_a650 : public cITransaction_s0061_a650 {
  public:
   uint32_t mpFeed;         // +0x8
-  int mOpType;             // +0xc
+  OpType_0061a970 mOpType; // +0xc
   string8_s0061_a650 mFeedURI;        // +0x10
   string8_s0061_a650 mFeedDescription;  // +0x20
   hash_set_u64_s0061_a650 mAssetsToAdd;     // +0x30

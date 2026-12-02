@@ -60,17 +60,20 @@ void ThreadGroup::AddRemoveThread(HANDLE h, char bAdd)
     EnterCriticalSection(&mCS);
     if (bAdd) {
         for (unsigned i = 0; i < 16; ++i) {
-            if (mThreads[i] == 0) { mThreads[i] = h; LeaveCriticalSection(&mCS); return; }
+            if (mThreads[i] == 0) {
+                mThreads[i] = h;
+                LeaveCriticalSection(&mCS);
+                return;
+            }
         }
         CloseHandle(h);
-        LeaveCriticalSection(&mCS);
-        return;
-    }
-    for (unsigned i = 0; i < 16; ++i) {
-        if (mThreads[i] == h) {
-            CloseHandle(h);
-            mThreads[i] = 0;
-            break;
+    } else {
+        for (unsigned i = 0; i < 16; ++i) {
+            if (mThreads[i] == h) {
+                CloseHandle(h);
+                mThreads[i] = 0;
+                break;
+            }
         }
     }
     LeaveCriticalSection(&mCS);

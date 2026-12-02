@@ -16,7 +16,7 @@ using SP::cGonzagoSubsystem;
 // ---- items of slice s00642530 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; uint32_t color; };
 struct Tag {};
-struct Iter { RBNode* n; Iter() {} Iter(const Iter& o) : n(o.n) {} };
+struct Iter { RBNode* n; Iter() {} Iter(const Iter& o) : n(o.n) {} Iter(RBNode* p, uint32_t& mappedValue) : n(p) { mappedValue = 0; } };
 struct UUNode : RBNode { uint32_t key; uint32_t val; };
 struct MapUU { uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
     Iter DoInsertValueHint(Iter hint, const uint32_t* kv, Tag);
@@ -293,9 +293,8 @@ uint32_t* MapUU::operator_idx(const uint32_t* k)
     }
     if (pEnd == &anchor || *k < ((UUNode*)pEnd)->key) {
         uint32_t kv[2];
-        kv[0] = *k; kv[1] = 0;
-        Iter hi; hi.n = pEnd;
-        Iter it = DoInsertValueHint(hi, kv, Tag());
+        kv[0] = *k;
+        Iter it = DoInsertValueHint(Iter(pEnd, kv[1]), kv, Tag());
         pEnd = it.n;
     }
     return &((UUNode*)pEnd)->val;

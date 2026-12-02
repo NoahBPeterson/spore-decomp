@@ -6,5 +6,4 @@
 00643740 33 PoolList ctor (fixed_pool x2): complete; original shares one xor eax,eax zero for stores and pushes
 00643840 158 Hub ctor: complete; original keeps redundant node-init stores (left/parent/color) that mine dead-store eliminates [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
 00643940 186 Hub::Clear: complete; original erase(begin,end) copy loop is not folded away and this stays in ebx
-00643a40 15 map<uint,uint>::operator[]: complete; only the placement of kv[1]=0 store differs
 00643ac0 61 frame: map<Key3,AutoRef>::operator[]: complete; retail builds the lower_bound result in the arg slot and has the iterator/tag temporaries share it (frame 0x10) while cl gives the Tag/KV/v temporaries their own 0x14 frame and reloads the found node from [eax] after the insert call; size 138 vs 140

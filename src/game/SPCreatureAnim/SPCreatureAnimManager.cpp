@@ -7408,10 +7408,11 @@ void SL71::v099e0(void* pos, unsigned count, void* val)
 // @ 0x00a09cf0
 void** SL71::v09cf0(void** out, void* where, unsigned* key, char flag)
 {
+    void** __restrict pOut = out;
     char* self = (char*)this;
     int b;
     if (flag == 0 && where != (void*)(self + 4) &&
-        *(unsigned*)((char*)where + 0x10) <= *key)
+        *key >= *(unsigned*)((char*)where + 0x10))
         b = 1;
     else
         b = 0;
@@ -7427,8 +7428,8 @@ void** SL71::v09cf0(void** out, void* where, unsigned* key, char flag)
     }
     FUN_009216a0(node, where, self + 4, b);
     *(int*)(self + 0x14) += 1;
-    *out = node;
-    return out;
+    *pOut = node;
+    return pOut;
 }
 
 // @ 0x00a09e70

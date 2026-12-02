@@ -525,7 +525,7 @@ virtual void da8();
 struct cAgentOrderManager {
     int FindSlot(int a, int b, int c, int d);                    // 0x00bca0c0
 };
-struct cSPCreatureCitizen_s00da_6880 : Crt {
+struct cSPCreatureCitizen_s00da_6880_Base : Crt {
     char      mPad004[0x34 - 0x04];                              // +0x04
     StimTimer mTimer34;                                          // +0x34
     char      mPad038[0x58 - 0x38];                              // +0x38
@@ -537,7 +537,8 @@ struct cSPCreatureCitizen_s00da_6880 : Crt {
     char      mPad136[0x330 - 0x136];                            // +0x136
     u8        mFlag330;                                          // +0x330
     char      mPad331[0x5a8 - 0x331];                            // +0x331
-    Combatant mCombat;                                           // +0x5a8
+};
+struct cSPCreatureCitizen_s00da_6880 : cSPCreatureCitizen_s00da_6880_Base, Combatant {
     char      mPad5ac[0xb48 - 0x5ac];                            // +0x5ac
     cAgentOrderManager* mpOrders;                                // +0xb48
     cBehaviorTreeData_s00da_6880*  mpBTree;                                 // +0xb4c
@@ -1026,7 +1027,7 @@ float __cdecl FUN_00da6880(cSPCreatureCitizen_s00da_6880* c, u32 a, u32 b, u8 fl
                 if (s->v20() == 0x18eb45e || s->mSubC0.v58() != 0) {
                     if (stim != 0)
                         stim->GetAny();
-                    stim->mTarget = &s->mCombat;
+                    stim->mTarget = static_cast<Combatant*>(s);
                     stim->mF18 = 7;
                     *out = 1;
                     return 1.0f;

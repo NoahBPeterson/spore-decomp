@@ -1,7 +1,5 @@
 # va  diff  reason
 00a62ec0   53  custom-register ABI: `iface` arrives in edi, sym/sym2/p4/p5 on the stack; cannot be expressed in plain C++ without naked asm [equiv UNSUPPORTED 0/400 valid, fault(read)] [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 esp]
-00a62f80   29  local creator: custom edi-ABI tail-call into x_input_new after InstanceCreate; only reloc/reg-allocation differs [equiv UNSUPPORTED 0/400 valid, fault(read)]
-00a62fc0   29  local creator (bang): custom edi-ABI tail-call into x_input_new; register allocation differs [equiv UNSUPPORTED 0/400 valid, fault(read)]
 00a63000   33  global creator: custom edi-ABI tail-call into x_input_new after InputCreate; arg load order differs [equiv UNSUPPORTED 0/400 valid, fault(read)]
 00a63030   33  global creator (symbol): custom edi-ABI tail-call into x_input_new after InputCreate [equiv UNSUPPORTED 0/400 valid, fault(read)]
 00a63060   33  global creator (bang): custom edi-ABI tail-call into x_input_new after InputCreate [equiv UNSUPPORTED 0/400 valid, fault(read)]

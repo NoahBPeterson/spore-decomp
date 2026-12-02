@@ -1151,29 +1151,33 @@ void cUIHints::ActivateHint(unsigned int id) {
   }
 }
 
+static __forceinline void ClearCurrentHint_0067c8c0(cUIHints* self, bool reset) {
+  if (self->mCur != 0) {
+    if (self->mCur->mTypeInstance == 0x1f9e21e8) reset = true;
+    self->mCur->mState = reset ? 0 : 1;
+    self->mCur->mTimer = 0.0f;
+    self->SetVisibility(0, self->mCur);
+  }
+  self->mCur = 0;
+}
+
 // @ 0x0067c8c0
 void cUIHints::SetHintState(unsigned int id, bool active) {
   cHint** pCurrent = mHintList.mpBegin;
   cHint** pRangeEnd = mHintList.mpEnd;
-  cHint* pHint = 0;
   while (pCurrent != pRangeEnd) {
-    pHint = *pCurrent;
-    if (pHint->mTriggerID == id) break;
+    cHint* pHint = *pCurrent;
+    if (pHint->mTriggerID == id) {
+      if (mCur == pHint) {
+        ClearCurrentHint_0067c8c0(this, active);
+        return;
+      }
+      pHint->mTimer = 0.0f;
+      pHint->mState = (active == false);
+      return;
+    }
     ++pCurrent;
   }
-  if (pCurrent == pRangeEnd) return;
-  if (mCur == pHint) {
-    if (pHint != 0) {
-      if (pHint->mTypeInstance == 0x1f9e21e8) active = true;
-      pHint->mState = (active == false);
-      pHint->mTimer = 0.0f;
-      SetVisibility(0, mCur);
-    }
-    mCur = 0;
-    return;
-  }
-  pHint->mTimer = 0.0f;
-  pHint->mState = (active == false);
 }
 
 // @ 0x0067c960

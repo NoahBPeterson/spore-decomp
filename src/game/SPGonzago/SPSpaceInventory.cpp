@@ -1339,8 +1339,12 @@ void cSpaceInventory_s00c8_7be0::AddCargoSlots(int count)
             pItem->mItemType = 3;
             pItem->SetItemID(kDefaultItemID);
             pItem->mItemCount = 1;
+            _ReadWriteBarrier();
             cSpaceInventoryItem_s00c8_7be0* pKeep = pItem;
-            pItem->AddRef();
+            {
+                cSpaceInventoryItem_s00c8_7be0* __restrict pR = pItem;
+                pR->AddRef();
+            }
             if (pVec->mpEnd < pVec->mpCapacity) {
                 AutoRefCount<cSpaceInventoryItem_s00c8_7be0>* pSlot = (AutoRefCount<cSpaceInventoryItem_s00c8_7be0>*)pVec->mpEnd++;
                 if (pSlot) {

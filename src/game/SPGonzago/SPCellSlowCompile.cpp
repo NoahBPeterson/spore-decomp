@@ -773,9 +773,8 @@ uint32_t __cdecl FUN_00e831d0(int mode)
 namespace SP {
 cVec3* __cdecl FUN_00e83350(cVec3* pOut, cLayoutOwner* pOwner)
 {
+    cVec3* __restrict pDst = pOut;
     cVec3* pSrc = &pOwner->mpLayout->mPosition;
-    cVec3* pDst = pOut;
-    _ReadWriteBarrier();
     pDst->mX = pSrc->mX;
     pDst->mY = pSrc->mY;
     pDst->mZ = pSrc->mZ;
@@ -852,10 +851,15 @@ void __cdecl FUN_00e83430(cEditorWorld* pWorld)
 
 // @ 0x00e83470
 namespace SP {
+struct cEntryItem {
+    uint8_t pad000[0x21c];
+    int32_t mMode;                                      // +0x21c
+    uint8_t pad220[0x468 - 0x220];
+};
 struct cEntryVector {
     uint8_t pad000[0x384];
-    char*   mpBegin;                                    // +0x384
-    char*   mpEnd;                                      // +0x388
+    cEntryItem* mpBegin;                                // +0x384
+    cEntryItem* mpEnd;                                  // +0x388
 };
 struct cEntryVectorOwner {
     cEntryVector* mpVector;                             // +0x00
@@ -863,10 +867,10 @@ struct cEntryVectorOwner {
 int __cdecl FUN_00e83470(cEditorWorld* pWorld, int mode)
 {
     cEntryVector* pVector = *(cEntryVector**)*(void**)((u8*)pWorld + 0x17c);
-    int count = (int)(pVector->mpEnd - pVector->mpBegin) / 0x468;
+    int count = (int)(pVector->mpEnd - pVector->mpBegin);
+    _ReadWriteBarrier();
     for (int idx = 0; idx < count; idx++) {
-        i32* pEntry = (i32*)(pVector->mpBegin + 0x21c + idx * 0x468);
-        if (*pEntry == mode)
+        if (pVector->mpBegin[idx].mMode == mode)
             return idx;
     }
     return 0;

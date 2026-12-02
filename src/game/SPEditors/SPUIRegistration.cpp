@@ -993,14 +993,17 @@ DomElement* cXHTMLRegistrationHandler::FindFirstTaggedElement(DomElement* e)
   if (e->mTag != 0x15) {
     DomNode* n = static_cast<DomNode*>(e->mChildren.mAnchor.mpNext);
     DomNode* end = (DomNode*)&e->mChildren;
-    do {
-      if (n == end) break;
+    bool done = false;
+    while (!done && n != end) {
       if (n->Type() == 1) {
         DomElement* r = FindFirstTaggedElement(n->AsElement());
-        if (r) return r;
+        if (r) {
+          done = true;
+          return r;
+        }
       }
       n = static_cast<DomNode*>(n->mpNext);
-    } while (true);
+    }
     return 0;
   }
   return e;

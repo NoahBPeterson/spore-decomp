@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-008300e0  35  SetThing: refcount swap + virtual layout call schedule differs; equiv: WEAK (97.8% coverage) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'ret'] vs ['call', 'call', 'call', 'call',]
 00830810  205 cSPUIStdDrawableImageInfo ctor: SetMode2 is defined in this TU so cl inlines/IPO's it and clobbers edx; calling the external ShadowDescExt view of 0x00830150 keeps this in esi and the -1/1 constants in eax. Remaining diff is the vptr/descriptor store schedule. [equiv: PASS]
 00830910  34  SmallSet::Do: /Od frame layout (force /Od flags) differs; equiv: PASS
 00830950  206 cSPUIStdDrawable ctor: mDrawParams was uint32_t[8], shifting mDrawArea/mOODrawAreaSize by 0x10 (original has 4 dwords at +0x138); fixed to [4], compute src before the base ctor and keep an mImageInfos cursor for the zero-fill/refcount loop. Field contents now match; remaining diff is loop/register layout. [equiv: PASS]

@@ -1802,6 +1802,18 @@ bool cSPMissionManager_s00fe_c590::FUN_00fec900(void* pArg)
     return HasTimerForKey(&mListD4, pArg);
 }
 
+static inline void AssignTrackedRef_fec960(cSPMission*& slot, cSPMission* p)
+{
+    if (p != slot) {
+        cSPMission* o = slot;
+        if (p != 0)
+            p->AddRef();
+        slot = p;
+        if (o != 0)
+            o->Release();
+    }
+}
+
 // @ 0x00fec960
 bool cSPMissionManager_s00fe_c590::FUN_00fec960(cSPMission* pMission)
 {
@@ -1828,12 +1840,10 @@ bool cSPMissionManager_s00fe_c590::FUN_00fec960(cSPMission* pMission)
         cSPMission* pCur = mpC0;
         if (pMission == pCur) {
             if (pCur != 0) {
-                if (pCur != 0) {
-                    mpC0 = 0;
-                    pCur->Release();
-                }
-                if (pCur != 0)
-                    pCur->TriggerUIUpdate();
+                cSPMission* pOld2 = mpC0;
+                AssignTrackedRef_fec960(mpC0, 0);
+                if (pOld2 != 0)
+                    pOld2->TriggerUIUpdate();
                 if (mpC0 != 0)
                     mpC0->TriggerUIUpdate();
                 mnBC = 0;
@@ -2844,24 +2854,24 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee3d0(void* empire, void* planet)
     void* home = player->GetHomePlanet();
     unsigned count = GetNumNonEventMissions(0);
     if (empire == player) {
-        if (planet == home) {
-            return 1;
+        if (planet != home) {
+            if (count >= mMaxMissions || !FUN_00fec900(planet)) {
+                return 0;
+            }
         }
-        if (count < mMaxMissions && FUN_00fec900(planet)) {
-            return 1;
+    } else {
+        if (count >= mMaxMissions || !FUN_00fec8a0(planet)) {
+            return 0;
         }
-    } else if (count < mMaxMissions && FUN_00fec8a0(planet)) {
         unsigned playerID = ((cEmpire*)FUN_01021300())->mEmpireID;
         unsigned empireID = ((cEmpire*)empire)->mEmpireID;
-        RelMgr* rel = (RelMgr*)RelationshipManager();
-        float damage = rel->calc(empireID, playerID, 0);
+        float damage = ((RelMgr*)RelationshipManager())->calc(empireID, playerID, 0);
         float tuning = ((RelTuning*)GetSpaceRelationshipTuning())->get();
         if (tuning > damage) {
             return 0;
         }
-        return 1;
     }
-    return 0;
+    return 1;
 }
 
 // @ 0x00fee480

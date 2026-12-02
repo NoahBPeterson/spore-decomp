@@ -10,6 +10,11 @@ extern "C" char g_148c0ec[];
 extern "C" char g_148c0fc[];
 extern "C" char g_148c10c[];
 extern "C" char g_148c114[];
+extern "C" char g_148be68[];
+extern "C" char g_148be50[];
+extern "C" char g_148be34[];
+extern "C" char g_148be24[];
+extern "C" char g_148be14[];
 
 #include "game/types.h"
 #include "SP/cSPPaletteItem.h"
@@ -3506,16 +3511,16 @@ int   FUN_00f3b2f0(int, void*, void*);          // 0x00f3b2f0
 // @ 0x00f11c30
 void cCreatureModeInputStrategy::FUN_00f11c30()
 {
-    mpVt = (void*)0x148be68;
-    mpVt3c = (void*)0x148be50;
-    mpVt44 = (void*)0x148be34;
-    mpVt48 = (void*)0x148be24;
-    mpVt4c = (void*)0x148be14;
+    mpVt = g_148be68;
+    mpVt3c = g_148be50;
+    mpVt44 = g_148be34;
+    mpVt48 = g_148be24;
+    mpVt4c = g_148be14;
 
     void* server = m108;
     if (server) {
-        FUN_00571db0(server, (void*)m10c, m110, m114, m118);
-        m108 = 0;
+        const_cast<void*&>(m108) = 0;
+        FUN_00571db0(server, (void*)const_cast<u32&>(m10c), const_cast<void*&>(m110), const_cast<u32&>(m114), const_cast<u32&>(m118));
     }
     FUN_00d37b60(this);
 }

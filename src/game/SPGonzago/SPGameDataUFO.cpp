@@ -2895,30 +2895,46 @@ void cSPGameDataUFO_s00c3_ae70::SetNPCTool(void* pTool)
     }
 }
 
+extern U32 gUFOKinestheticsMessageIds[]; // 0x0146bb64
+
 // @ 0x00c3b7f0
 void cUFOKinestheticsTuning_s00c3_ae70::Init()
 {
-    void* pManager = PropertyManager();
-    if (mpPropList != 0) {
-        void* pOld = mpPropList;
-        mpPropList = 0;
-        ((IReleased*)pOld)->Release();
-    }
-    typedef void (__thiscall* Vf)(void*, U32, int, void*);
-    ((Vf)(*(void**)(*(char**)pManager + 0x2c)))(pManager, 0x99fb6f5b, 0x2ae0c7e, &mpPropList);
-    ReadProps();
-    void* pServer = MessageServer();
-    md1a8 = (U32)pServer;
-    md1ac = (U32)this;
-    md1b0 = 0x146bb64;
-    md1b4 = 1;
-    md1b8 = 0;
-    if (pServer != 0) {
-        if (this != 0) {
-            typedef int (__thiscall* Vf2)(void*, void*, U32);
-            ((Vf2)(*(void**)(*(char**)pServer + 0x24)))(pServer, this, 0xf62def);
+    struct LocalRefPtr {
+        void* mpObject;
+        void Reset() {
+            if (mpObject != 0) {
+                void* pOld = mpObject;
+                mpObject = 0;
+                ((IReleased*)pOld)->Release();
+            }
         }
-    }
+    };
+    void* pManager = PropertyManager();
+    LocalRefPtr* pProp = (LocalRefPtr*)&mpPropList;
+    pProp->Reset();
+    typedef void (__thiscall* Vf)(void*, U32, int, void*);
+    ((Vf)(*(void**)(*(char**)pManager + 0x2c)))(pManager, 0x99fb6f5b, 0x2ae0c7e, pProp);
+    ReadProps();
+    struct LocalAutoHandler {
+        void* mpServer;
+        void* mpHandler;
+        U32*  mpIdArray;
+        int   mnIdCount;
+        int   mnPriority;
+        void AddHandler(void* server, void* handler, U32* ids) {
+            mpServer = server;
+            mpHandler = handler;
+            mpIdArray = ids;
+            mnIdCount = 1;
+            mnPriority = 0;
+            if (mpServer != 0 && mpHandler != 0) {
+                typedef int (__thiscall* Vf2)(void*, void*, U32);
+                ((Vf2)(*(void**)(*(char**)mpServer + 0x24)))(mpServer, mpHandler, 0xf62def);
+            }
+        }
+    };
+    ((LocalAutoHandler*)&md1a8)->AddHandler(MessageServer(), this, gUFOKinestheticsMessageIds);
 }
 
 // @ 0x00c3b880

@@ -367,9 +367,10 @@ byte stripnote_setup()
     t_symbol local;
     t_symbol* s = gensym(&local, "stripnote");
     g_stripnoteClass_16756b0 = class_new(s->s_name, s->s_thing, (void*)stripnote_new, 0, 0x34, 0, 0);
-    byte ok = g_stripnoteClass_16756b0 != 0;
-    byte added = class_doaddfloat(g_stripnoteClass_16756b0, (void*)stripnote_float);
-    return (byte)(added & ok);
+    bool ok = true;
+    ok &= (g_stripnoteClass_16756b0 != 0);
+    ok &= EA::Audio::Eapd::class_doaddfloat((EA::Audio::Eapd::t_class*)g_stripnoteClass_16756b0, (void*)stripnote_float);
+    return ok;
 }
 
 // @ 0x00a5e010
@@ -541,16 +542,12 @@ void poly_list(char* x, int argc, t_symbol_s00a5_e0f0 s, t_atom* argv)
 namespace EA { namespace Audio { namespace Eapd {
 void poly_clear(char* x)
 {
-    if (*(int*)(x + 0x28) == 0)
-        return;
-    int     n  = *(int*)(x + 0x28);
     t_poly* pe = *(t_poly**)(x + 0x2c);
-    do {
-        n--;
+    int     n  = *(int*)(x + 0x28);
+    for (; n--; pe++) {
         pe->g_voice = 0;
         pe->g_pitch = 0;
-        pe++;
-    } while (n != 0);
+    }
 }
 }}}  // namespace EA::Audio::Eapd
 

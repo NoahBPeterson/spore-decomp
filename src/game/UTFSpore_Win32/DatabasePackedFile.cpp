@@ -507,7 +507,12 @@ struct HTNode {                 // 0x20-byte hashtable node for mItemsMap
     char      d1b;              // +0x1b
     HTNode*   mpNext;           // +0x1c
 };
-struct HTIterator { void* mpNode; const void* mpKey; };   // 8-byte hashtable iterator
+struct HTIterator {
+    HTNode* mpNode;
+    HTNode** mpBucket;
+    HTIterator() {}
+    HTIterator(const HTIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+};   // 8-byte hashtable iterator
 struct HT {                     // the hashtable object (embedded at PFIndexModifiable+0x28)
     char       d00[4];
     HTNode**   mpBucketArray;   // +0x04
@@ -522,7 +527,7 @@ struct HT {                     // the hashtable object (embedded at PFIndexModi
     void find(void* out, const void* key);                    // 0x8db3d0
     void* InsertUnique(void* out, const void* val, unsigned flags); // 0x8db450
     void* GetFileInfoRef(const void* key);                    // 0x8dbb10
-    HTIterator* erase(HTIterator* out, HTNode* node, HTNode** bucket); // 0x88aa50
+    HTIterator* erase(HTIterator* out, HTIterator it); // 0x88aa50
 };
 struct HoleNode {
     HoleNode* mpLeft;           // +0x00
@@ -2623,18 +2628,15 @@ void* PFIndexModifiable_s008d_aff0::GetFileInfo(const void* key)
 // @ 0x008db850
 bool PFIndexModifiable_s008d_aff0::RemoveFile(const void* key, void* out)
 {
-    HTNode* node[2];
+    HTIterator it;
     HT* ht = &mItemsMap;
-    ht->find(&node[0], key);
-    if (node[0] != ht->mpBucketArray[ht->mnBucketCount]) {
-        *(unsigned*)((char*)out + 0x00) = *(unsigned*)((char*)node[0] + 0x0c);
-        *(unsigned*)((char*)out + 0x04) = *(unsigned*)((char*)node[0] + 0x10);
-        *(unsigned*)((char*)out + 0x08) = *(unsigned*)((char*)node[0] + 0x14);
-        *(unsigned*)((char*)out + 0x0c) = *(unsigned*)((char*)node[0] + 0x18);
-        HTIterator it;
-        it.mpNode = node[0];
-        it.mpKey = node[1];
-        ht->erase(&it, (HTNode*)it.mpNode, (HTNode**)it.mpKey);
+    ht->find(&it, key);
+    if (it.mpNode != ht->mpBucketArray[ht->mnBucketCount]) {
+        *(unsigned*)((char*)out + 0x00) = *(unsigned*)((char*)it.mpNode + 0x0c);
+        *(unsigned*)((char*)out + 0x04) = *(unsigned*)((char*)it.mpNode + 0x10);
+        *(unsigned*)((char*)out + 0x08) = *(unsigned*)((char*)it.mpNode + 0x14);
+        *(unsigned*)((char*)out + 0x0c) = *(unsigned*)((char*)it.mpNode + 0x18);
+        ht->erase(&it, it);
         return true;
     }
     return false;

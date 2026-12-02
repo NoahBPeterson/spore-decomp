@@ -6738,14 +6738,24 @@ void cVarListEditor::Reset()
     list->mpPrev = (ListNode*)list;
 }
 
+struct SelItemV_00bcb430 {
+    virtual void v0();
+    virtual void v1();
+    virtual void Release();
+};
+static inline void ReleaseSelected_00bcb430(SelItem*& ptr)
+{
+    SelItem* q = ptr;
+    if (q) {
+        ptr = 0;
+        ((SelItemV_00bcb430*)q)->Release();
+    }
+}
 // @ 0x00bcb430
 void cVarListEditor::ClearSelection()
 {
     SelItem* p = mpSelected;
-    if (p) {
-        mpSelected = 0;
-        ((FnThis0)(*(void***)p)[2])(p);
-    }
+    ReleaseSelected_00bcb430(mpSelected);
     g_pVarListEditor->RemoveItem(p, mIndex);
     mIndex = -1;
 }
@@ -6889,8 +6899,10 @@ cAnimalTrap* cAnimalTrap::Construct()
     mState = 0;
     m10c = 0;
     m110 = 0;
-    mp114 = 0;
-    mSpatial.m54 = 2;
+    void* volatile& ref114 = mp114;
+    ref114 = 0;
+    volatile uint32_t& ref54 = mSpatial.m54;
+    ref54 = 2;
     mSpatial.m90 = FNV1_String8("trg_sacrifice_altar1", 0x811c9dc5, 1);
     mSpatial.m98 = FNV1_String8("TribalTools", 0x811c9dc5, 1);
     return this;

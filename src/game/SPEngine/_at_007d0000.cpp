@@ -1297,8 +1297,8 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
 void* __stdcall AllocAndCopy78(unsigned n, char* first, char* last)
 {
     char* buf = n ? (char*)operator new(n * 0x78, "App", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
-    char* out = buf;
-    UninitCopyElem78(Elem78Iter(first), Elem78Iter(last), Elem78Iter(buf), Elem78False());
+    Elem78False f;
+    UninitCopyElem78(Elem78Iter(first), Elem78Iter(last), Elem78Iter(buf), f);
     return buf;
 }
 

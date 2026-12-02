@@ -274,8 +274,8 @@ bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out)
     {
         RBTree* tree = (RBTree*)((char*)(HashNode*)h.a + 4);
         tree->FindBounds(&h, &key);
-        Node* n = (Node*)h.a;
-        for (Node* last = (Node*)h.b; n != last; n = RBTreeInc(n))
+        Node* n = *(Node* volatile*)&h.a;
+        for (Node* last = *(Node* volatile*)&h.b; n != last; n = RBTreeInc(n))
         {
             if (t >= n->t0 && t <= n->t1)
             {

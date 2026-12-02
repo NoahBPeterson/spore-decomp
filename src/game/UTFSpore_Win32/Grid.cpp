@@ -6210,9 +6210,12 @@ bool IWinGrid::SetSelection(int col, int row)
             ((VSelf*)this)->s0xb4();
             ((VSelf*)this)->s0xac(col, row, 1);
             ((VWin*)((char*)this - 0x208))->s0x90();
-            FLD(int, this, 0x190) = 0;
-            FLD(int, this, 0x194) = -1;
-            FLD(int, this, 0x198) = -1;
+            struct HitReset { int type, col, row; };
+            HitReset h;
+            h.type = 0;
+            h.col = -1;
+            h.row = -1;
+            FLD(HitReset, this, 0x190) = h;
             return true;
         }
     }

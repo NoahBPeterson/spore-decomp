@@ -124,6 +124,13 @@ struct Node {
     Node* next;              // +0x0c
 };
 
+struct InsertRet {
+    void* node;
+    void* slot;
+    bool  inserted;
+    InsertRet(void* n, void* s, bool i) : node(n), slot(s), inserted(i) {}
+};
+
 struct HashTbl {
     void*      f00;          // +0x00
     IWin**     buckets;      // +0x04
@@ -132,7 +139,7 @@ struct HashTbl {
     NodeAlloc  na;           // +0x10
 
     void  find(void* out, const void* key);               // 0xf0645ed0 / 0xf0685f30
-    void  insert(void* retval, const void* value, uint unused);   // 0x00f092b0
+    InsertRet insert(const void* value, uint unused);     // 0x00f092b0
     void  insertOther(void* out, void* value, int flag);  // 0x00f091f0
     Node* insertNode(int* key, uint prehash);              // 0x00f092b0 (placeholder)
     void  rehash(uint n);                                 // 0x00ad8020
@@ -323,7 +330,7 @@ void SiftDownTaskHeap(int* base, void* ctx, int end, int idx, void* a5, void* a6
 // Lay out the five task panels of a state block and hook up the list window.
 // ---------------------------------------------------------------------------
 // @ 0x00f08db0
-void SetupTaskPanels(UIState* st, int owner)
+void SetupTaskPanels(UIState* st, volatile int owner)
 {
     IWin* win = st->layout->FindWindowByID(0xceff0000, 1);
     for (int i = 0; i < 5; i++) {
@@ -344,7 +351,9 @@ void SetupTaskPanels(UIState* st, int owner)
     st->field60 = list;
     st->field64 = -1;
     list->SetFlags(1, 0);
-    IWin* lw = st->layout->FindWindowByID(0x7de6958, 1);
+    Layout* lay = st->layout;
+    _ReadWriteBarrier();
+    IWin* lw = lay->FindWindowByID(0x7de6958, 1);
     lw->w104(&g_15ad578);
     if (list)
         list->AddRef();
@@ -465,7 +474,7 @@ void* HashTbl::erase(void* out, void* node, void* bucketPtr)
 // Insert a node into the 0x15ad538-style container (EASTL hashtable insert).
 // ---------------------------------------------------------------------------
 // @ 0x00f092b0
-void HashTbl::insert(void* retval, const void* value, uint unused)
+InsertRet HashTbl::insert(const void* value, uint unused)
 {
     uint k = *(uint*)value;
     uint idx = k % bucketCount;
@@ -477,9 +486,8 @@ void HashTbl::insert(void* retval, const void* value, uint unused)
         node = *(void**)((char*)node + 0xc);
     }
     if (node == 0) {
-        char local8[4];
-        uint local4;
-        na.alloc(&local8, bucketCount, size, 1);
+        struct { bool needRehash; uint newBucketCount; } res;
+        na.alloc(&res, bucketCount, size, 1);
         void* n = EAAllocate(0x10, "Simulator", 0, 0, (uint)&g_eastlAllocator, 0xd1);
         if (n) {
             *(uint*)n = *(uint*)value;
@@ -487,21 +495,16 @@ void HashTbl::insert(void* retval, const void* value, uint unused)
             *((uint*)n + 2) = *((uint*)value + 2);
         }
         *(void**)((char*)n + 0xc) = 0;
-        if (local8[0]) {
-            idx = k % local4;
-            rehash(local4);
+        if (res.needRehash) {
+            idx = k % res.newBucketCount;
+            rehash(res.newBucketCount);
         }
         *(void**)((char*)n + 0xc) = *(void**)((char*)buckets + idx * 4);
         *(void**)((char*)buckets + idx * 4) = n;
         size++;
-        *(void**)retval = n;
-        *((char*)retval + 8) = 1;
-        *((void**)retval + 1) = (char*)buckets + idx * 4;
-        return;
+        return InsertRet(n, (char*)buckets + idx * 4, true);
     }
-    *(void**)retval = node;
-    *((char*)retval + 8) = 0;
-    *((void**)retval + 1) = slot;
+    return InsertRet(node, slot, false);
 }
 
 // ---------------------------------------------------------------------------
@@ -546,21 +549,27 @@ void ReorderTasks(int* base, int* first, int* last, void* ctx)
 // ---------------------------------------------------------------------------
 // Tear the whole scenario panel system down (progress panel variant, animator).
 // ---------------------------------------------------------------------------
+struct ObjBubbleState_f094d0 {
+    IWin* layout;
+    ~ObjBubbleState_f094d0() {
+        if (layout)
+            layout->IRelease();
+    }
+    static void operator delete(void* p) { OperatorDelete(p); }
+};
+
 // @ 0x00f094d0
 void ShutdownTaskPanels()
 {
-    UIState* st = g_16c7d88;
-    if (st) {
-        IWin* w = (IWin*)st->layout;
-        if (w)
-            w->IRelease();
-        OperatorDelete(st);
+    if (g_16c7d88) {
+        delete (ObjBubbleState_f094d0*)g_16c7d88;
         g_16c7d88 = 0;
     }
     g_hash538.clearBuckets(g_hash538.buckets, g_hash538.bucketCount);
     g_hash538.size = 0;
     ((Animator*)&g_animator)->ClearAll();
-    for (PBEntry* e = &g_pbEntries[0]; e < (PBEntry*)&g_animator; e++) {
+    for (int i = 0; i < 10; i++) {
+        PBEntry* e = &g_pbEntries[i];
         if (e->layout) {
             e->layout->Shutdown(1);
             if (e->layout) {
@@ -872,7 +881,7 @@ int HashTbl::TaskGroupLookup(int* key)
         local[0] = *(int*)key;
         local[1] = 0;
         local[2] = 0;
-        insert(local + 3, local, (uint)k0 & 0xffffff00);
+        *(InsertRet*)(local + 3) = insert(local, (uint)k0 & 0xffffff00);
         local[0] = local[3];
     }
     return local[0] + 4;

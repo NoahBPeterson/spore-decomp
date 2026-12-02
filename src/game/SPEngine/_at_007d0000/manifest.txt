@@ -29,3 +29,4 @@
 ../src/game/SPEngine/_at_007d0000.cpp  ?SerResp@@YAPAXPAXPAH@Z  007d0450  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?UninitCopyElem78@@YA?AUElem78Iter@@U1@00UElem78False@@@Z  007d5aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?CopyElems78@@YAPAUElem78@@PAU1@00@Z  007d6250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?AllocAndCopy78@@YGPAXIPAD0@Z  007d61f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

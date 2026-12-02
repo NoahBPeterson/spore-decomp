@@ -292,21 +292,20 @@ cSPCreatureVerbIconData::cSPCreatureVerbIconData()
 : mData(0), mFieldC8(-1) {}
 }  // namespace SP
 
-// @ 0x005e5ba0
+// @ 0x005e5ba0 ??_GcSPCreatureVerbIconData@SP@@UAEPAXI@Z
 namespace SP {
 cSPCreatureVerbIconData::~cSPCreatureVerbIconData()
 {
   _ReadWriteBarrier();
   cRefObj* object = mData;
   if (object) {
-    int count = object->mRefCount - 1;
-    object->mRefCount = count;
+    int count = --const_cast<volatile int&>(object->mRefCount);
     if (count == 0) {
       object->mRefCount = 1;
+      _ReadWriteBarrier();
       object->Release(1);
     }
   }
-  delete this;
 }
 }  // namespace SP
 

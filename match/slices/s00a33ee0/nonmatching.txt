@@ -1,5 +1,4 @@
 00a340b0 89 MaskPluginBindings: first loop keeps the 0xfffffffd mask in a register; push order differs
-00a34260 20 FindPluginIndexById: found-path tail ordering (jge/xor return vs fallthrough)
 00a34440 2 ConnectToMasteringVoice: lea edx vs ecx for &master (register choice only)
 00a34530 2 DisconnectFromMasteringVoice: lea edx vs ecx (register choice only)
 00a34660 181 regalloc: Submix::DisconnectSendFromSubmix spills the plugin pointer into a stack slot instead of keeping it in ebx (frame 0x10 vs 0xc)

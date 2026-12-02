@@ -58,24 +58,29 @@ void FUN_00830080(int *param_1)
     }
 }
 
-// @ 0x008300e0
-bool W20::SetThing(void *p)
+static inline void AssignRef_008300e0(void *&slot, void *p)
 {
-    void *old = f20;
+    void *old = slot;
     if (p != old) {
         if (p)
             ((void (__thiscall *)(void *))(*(void ***)p)[0])(p);
-        f20 = p;
+        slot = p;
         if (old)
             ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
     }
-    void *q = (void *)((int (__thiscall *)(void *))(*(void ***)p)[0x14 / 4])(p);
-    int a;
-    if (this == 0)
-        a = 0;
-    else
-        a = ((int (__thiscall *)(void *, int))(*(void ***)this)[0xc / 4])(this, 0xee3f516e);
+}
 
+static inline int ObjectCast_008300e0(void *p)
+{
+    return p ? ((int (__thiscall *)(void *, int))(*(void ***)p)[0xc / 4])(p, 0xee3f516e) : 0;
+}
+
+// @ 0x008300e0
+bool W20::SetThing(void *p)
+{
+    AssignRef_008300e0(f20, p);
+    void *q = (void *)((int (__thiscall *)(void *))(*(void ***)p)[0x14 / 4])(p);
+    int a = ObjectCast_008300e0(this);
     ((uint32_t (__thiscall *)(void *, void *, int))(*(void ***)q)[0x1c / 4])(q, (void *)&FUN_00830080, a);
     return false;
 }

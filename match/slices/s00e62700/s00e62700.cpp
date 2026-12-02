@@ -15,25 +15,21 @@ void __cdecl FUN_00e53660(int a, int b);           // 0x00e53660
 
 bool __stdcall FUN_00e62700(unsigned int id, unsigned int arg2)
 {
-    if (id < 0x5120262)
+    switch (id)
     {
-        if (id == 0x4519b5a)
+    case 0x47c1d19:
+        FUN_00e62440();
+        return true;
+
+    case 0x4519b5a:
+        if (FUN_00b5b800() == (void*)0x1654c00)
         {
-            if (FUN_00b5b800() != (void*)0x1654c00)
-                return false;
             FUN_00e53a80();
             return true;
         }
-        if (id == 0x47c1d19)
-        {
-            FUN_00e62440();
-            return true;
-        }
-        return false;
-    }
+        break;
 
-    if (id == 0x5120262)
-    {
+    case 0x5120262:
         if (FUN_00b5b800() == (void*)0x1654c00)
         {
             unsigned int mode = *(unsigned int*)(g_CellGame + 0x515c);
@@ -41,10 +37,8 @@ bool __stdcall FUN_00e62700(unsigned int id, unsigned int arg2)
                 FUN_00e539c0();
         }
         return true;
-    }
 
-    if (id == 0x539a4cf)
-    {
+    case 0x539a4cf:
         if (FUN_00b5b800() == (void*)0x1654c00)
         {
             if (FUN_00e00ac0() == 0)

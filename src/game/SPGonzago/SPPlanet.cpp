@@ -7098,9 +7098,9 @@ void* RefVec::F05d80(void* pos)
         if (cnt > 1) {
             At<int>(v, 0x40) = cnt - 1;
         } else {
-            bool flag = (At<uint32_t>(v, 4) >> 31) & 1;
             void* inner = *(void**)v;
-            ((F2)VS(inner, 0x170))(inner, v, (int)flag);
+            typedef void (__thiscall *F2b)(void*, void*, bool);
+            ((F2b)VS(inner, 0x170))(inner, v, ((At<uint32_t>(v, 4) >> 31) & 1) != 0);
         }
     }
     return pos;

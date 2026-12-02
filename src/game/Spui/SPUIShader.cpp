@@ -599,22 +599,30 @@ void RenderLayer(void* p)
     }
 }
 
+static inline void AssignRef_0082e7a0(RefObj*& slot, RefObj* p)
+{
+    RefObj* old = slot;
+    if (p != old) {
+        if (p) p->AddRef();
+        slot = p;
+        if (old) old->Release();
+    }
+}
+
+static inline void* ObjectCast_0082e7a0(void* p)
+{
+    return p ? ((IfaceObj*)p)->Query(0xee3f516e) : 0;
+}
+
 // @ 0x0082e7a0
 bool __fastcall LayerWinProcSetChild(LayerIdWinProc* self, int dummy, CallbackObj* child)
 {
     (void)dummy;
-    RefObj* old = self->mpWindow;
-    if ((void*)child != (void*)old) {
-        if (child) ((RefObj*)child)->AddRef();
-        self->mpWindow = (RefObj*)child;
-        if (old) old->Release();
-    }
+    AssignRef_0082e7a0(self->mpWindow, (RefObj*)child);
     CallbackObj* x = (CallbackObj*)child->GetX();
-    void* y;
-    if (self) y = ((IfaceObj*)self)->Query(0xee3f516e);
-    else y = 0;
-    bool r = x->SetCb((void*)&RenderLayer, y);
-    return r & 0xffffff00;
+    void* y = ObjectCast_0082e7a0(self);
+    x->SetCb((void*)&RenderLayer, y);
+    return false;
 }
 
 // @ 0x0082e840

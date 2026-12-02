@@ -427,9 +427,8 @@ struct WString {
 
     static wchar_t* CharStringUninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest)
     {
-        unsigned int n = (unsigned int)(last - first);
-        memcpy(dest, first, n << 1);
-        return (wchar_t*)((char*)dest + (n << 1));
+        memcpy(dest, first, (unsigned int)(last - first) * sizeof(wchar_t));
+        return dest + (last - first);
     }
 
     void DeallocateSelf()

@@ -3675,8 +3675,14 @@ bool SP::cPlayer_s00c7_7380::HasFlagOrInsert(uint32_t nKey)
     }
     bool bPresent = nFound != 0;
     if (!bPresent) {
+        struct cBoolTag { uint8_t b; };
+        typedef void (cHashtableHeader::*InsertU32Fn)(void*, const uint32_t*, cBoolTag);
+        InsertU32Fn fn = reinterpret_cast<InsertU32Fn>(&cHashtableHeader::InsertU32);
         cInsertResult res;
-        pSet->InsertU32(&res, &nKey, bPresent);
+        uint32_t nKeyCopy = nKey;
+        cBoolTag bFlag;
+        bFlag.b = bPresent;
+        (pSet->*fn)(&res, &nKeyCopy, bFlag);
     }
     return bPresent;
 }

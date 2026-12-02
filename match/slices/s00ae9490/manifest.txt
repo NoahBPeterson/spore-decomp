@@ -18,3 +18,4 @@ slices/s00ae9490/s00ae9490.cpp  ?dtor@Entry@@QAEXXZ  00aea310  /O2 /MD /Gy /EHsc
 slices/s00ae9490/s00ae9490.cpp  ?write_vec@@YAXPAXPAUVec12@@@Z  00ae9e60  /O2 /MD /Gy /EHsc /TP
 slices/s00ae9490/s00ae9490.cpp  ?move_assign@@YAPAUE12@@PAU1@00@Z  00ae9870  /O2 /MD /Gy /EHsc /TP
 slices/s00ae9490/s00ae9490.cpp  ?FindBest@SpaceTool@@QAEPAXHHH@Z  00ae9490  /O2 /MD /Gy /EHsc /TP
+slices/s00ae9490/s00ae9490.cpp  ?FUN_00ae9c90@@YAEH@Z  00ae9c90  /O2 /MD /Gy /EHsc /TP

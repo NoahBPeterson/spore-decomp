@@ -771,7 +771,7 @@ public:
     float m_fBC;
     float m_fC0;
     float m_fC4;
-    struct Meteors { int* mpBegin; int* mpEnd; int* mpCap; } m_meteors[2];
+    struct Meteors { void** mpBegin; void** mpEnd; void** mpCap; u8 pad[0x218 - 12]; } m_meteors[2];
     void Clear();  // 0x00d4e950 (SP::cMeteorStrikeEvent::Clear)
 };
 }
@@ -2893,7 +2893,7 @@ int __thiscall SP::cDramaSlotHolder::FUN_00d4e8e0(SP::cDramaRefObj*** ppOutSlot)
 }
 
 // @ 0x00d4e950
-extern "C" float* __cdecl FUN_00d4e830(float* out, float* end, float* begin);  // 0x0042f530
+extern "C" float* __cdecl FUN_0042f530(float* out, float* end, float* begin);  // 0x0042f530
 namespace SP {
 typedef void (__thiscall *MeteorSlot0Fn)(void* self);
 typedef bool (__thiscall *MeteorSlot4Fn)(void* self);
@@ -2904,18 +2904,17 @@ void __thiscall SP::cMeteorStrikeEvent_s00d4_e4a0::Clear()
 {
     u32* z = (u32*)&m_meteorCount[0][0];
     for (int i = 0; i < 16; ++i) z[i] = 0;
-    m_fB8 = 0;
-    m_fBC = 0;
-    m_fC0 = 0;
-    m_fC4 = 0;
+    m_fB8 = 0.0f;
+    m_fBC = 0.0f;
+    m_fC0 = 0.0f;
+    m_fC4 = 0.0f;
     m_b74 = 0;
 
-    int n = 2;
-    Meteors* v = m_meteors;
-    do {
-        int count = v->mpEnd - v->mpBegin;
+    for (int n = 0; n < 2; ++n) {
+        Meteors* v = &m_meteors[n];
+        int count = (int)(v->mpEnd - v->mpBegin);
         for (int i = 0; i < count; ++i) {
-            void* elem = (void*)v->mpBegin[i];
+            void* elem = v->mpBegin[i];
             if (elem != 0) {
                 ((MeteorSlot0Fn)(*(void***)elem)[0])(elem);
             }
@@ -2924,17 +2923,18 @@ void __thiscall SP::cMeteorStrikeEvent_s00d4_e4a0::Clear()
             }
             ((MeteorSlot1Fn)(*(void***)elem)[1])(elem);
         }
-        int* newEnd = (int*)FUN_00d4e830((float*)&v->mpEnd, (float*)&v->mpEnd, (float*)&v->mpBegin);
-        int* oldEnd = v->mpEnd;
-        for (int* it = newEnd; it != oldEnd; ++it) {
-            void* elem = (void*)*it;
+        void** first = v->mpBegin;
+        void** last = v->mpEnd;
+        void** newEnd = (void**)FUN_0042f530((float*)last, (float*)last, (float*)first);
+        void** oldEnd = v->mpEnd;
+        for (void** it = newEnd; it < oldEnd; ++it) {
+            void* elem = *it;
             if (elem != 0) {
                 ((MeteorSlot1Fn)(*(void***)elem)[1])(elem);
             }
         }
-        v->mpEnd = v->mpEnd - (v->mpEnd - v->mpBegin);
-        ++v;
-    } while (--n != 0);
+        v->mpEnd -= (last - first);
+    }
 }
 // @ 0x00d4ea90
 extern "C" void __fastcall FUN_00b5b6c0(void* self);   // 0x00b5b6c0 base constructor

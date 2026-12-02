@@ -3277,7 +3277,7 @@ public:
     void*        mpFixed;    // +0x0c
 
     void  PushBackDefault();                                          // 0x00c1f650
-    void  InsertValue(cCurvePoint* pos, const cCurvePoint& value);    // 0x00c1b990
+    __declspec(noalias) void  InsertValue(cCurvePoint* pos, const cCurvePoint& value);    // 0x00c1b990
     cCurvePoint* erase(cCurvePoint* first, cCurvePoint* last);        // 0x00ac4570
     void* FUN_00c144b0(void* a, void* b);                             // 0x00c144b0
     void  fn(void* a, void* b, void* c, int count);                   // 0x00b96360
@@ -4874,7 +4874,7 @@ virtual void m3c();
     virtual void* GetAnimation(uint32_t id);                 // +0x40
 };
 cAnimationManager* AnimationManager();                       // 0x0067cb20
-void ResolveAnimation(void* self, uint32_t id, uint32_t* out); // 0x00c0c5b0 (cdecl)
+__declspec(noalias) void ResolveAnimation(void* self, uint32_t id, uint32_t* out); // 0x00c0c5b0 (cdecl)
 void FUN_00c10250(void* self, uint32_t bits, int arg2, void* handle); // 0x00c10250 (cdecl)
 struct TargetSlot
 {
@@ -10029,28 +10029,25 @@ void CreatureBase::PlayAnimationRange(uint32_t id, float a, float b)
 uint32_t cSPCreatureBase_s00c1_2310::InterruptAnimation(uint32_t animID, int arg2, char arg3)
 {
     uint32_t length = 0;
-    if (!mpAnimCreature)
-        goto done;
+    if (mpAnimCreature) {
+        uint32_t layerID = animID;
+        ResolveAnimation(this, animID, &layerID);
+        void* handle = AnimationManager()->GetAnimation(layerID);
+        if (!handle)
+            return 0;
 
-    uint32_t layerID = animID;
-    ResolveAnimation(this, animID, &layerID);
-    uint32_t resolvedID = layerID;
-    void* handle = AnimationManager()->GetAnimation(resolvedID);
-    if (!handle)
-        return 0;
+        length = mpAnimCreature->GetLength(layerID, 0);
+        mpAnimCreature->SetLength(length, 1);
+        if (arg3)
+            mpAnimCreature->SetPause(length, 0.0f);
+        mpAnimCreature->a18(length);
+        mpAnimCreature->a40(length, animID);
+        mpAnimCreature->a3c(length, 0);
 
-    length = mpAnimCreature->GetLength(resolvedID, 0);
-    mpAnimCreature->SetLength(length, 1);
-    if (arg3)
-        mpAnimCreature->SetPause(length, 0.0f);
-    mpAnimCreature->a18(length);
-    mpAnimCreature->a40(length, animID);
-    mpAnimCreature->a3c(length, 0);
-
-    FUN_00c10250(this, length, arg2, handle);
-    if (*(char*)((char*)handle + 0x1c) != 1)
-        mAnimLength = length;
-done:
+        FUN_00c10250(this, length, arg2, handle);
+        if (*(char*)((char*)handle + 0x1c) != 1)
+            mAnimLength = length;
+    }
     return length;
 }
 
@@ -14461,19 +14458,9 @@ void cCurvePointVector::PushBackDefault()
             p->mField1c = 0;
             p->mpRef20 = 0;
         }
-        return;
+    } else {
+        InsertValue(p, cCurvePoint());
     }
-    cCurvePoint value;
-    value.mIndex = -1;
-    value.mField04 = 0;
-    value.mField08 = 0;
-    value.mField0c = 0;
-    value.mField10 = 0;
-    value.mField14 = 0.0f;
-    value.mByte18 = 0;
-    value.mField1c = 0;
-    value.mpRef20 = 0;
-    InsertValue(p, value);
 }
 
 class cUIntVector_s00c1_f580 {

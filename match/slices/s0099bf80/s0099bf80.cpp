@@ -23,12 +23,17 @@ extern const float g_zero;   // 0x01485378  0.0f
 extern const float g_two;    // 0x01470f1c  2.0f
 extern const float g_negone; // 0x013eb1bc
 
-// ===========================================================================
-// @ 0x0099bf80  recursive refcounted-list destructor
-// ===========================================================================
 struct RefObj {
-  virtual void destroy(int);
-  int mRefCount;     // +0x04
+  virtual ~RefObj();
+  volatile long mRefCount;     // +0x04
+  long Release() {
+    long n = _InterlockedDecrement(&mRefCount);
+    if (n == 0) {
+      _InterlockedExchange(&mRefCount, 1);
+      delete this;
+    }
+    return n;
+  }
 };
 struct RefNode {
   RefNode* mpLeft;   // +0x00
@@ -37,18 +42,15 @@ struct RefNode {
   RefObj*  mpRef;    // +0x14
 };
 struct ListHead { void f(RefNode* node); };
+// ===========================================================================
+// @ 0x0099bf80  recursive refcounted-list destructor
+// ===========================================================================
 void ListHead::f(RefNode* node) {
   while (node != 0) {
     f(node->mpLeft);
-    RefObj* obj = node->mpRef;
     RefNode* next = node->mpRight;
-    if (obj != 0) {
-      long n = _InterlockedDecrement((volatile long*)&obj->mRefCount);
-      if (n == 0) {
-        _InterlockedExchange((volatile long*)&obj->mRefCount, 1);
-        if (obj != 0) obj->destroy(1);
-      }
-    }
+    if (node->mpRef != 0)
+      node->mpRef->Release();
     operator_delete(node);
     node = next;
   }
