@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?GetScore@EventMap@@QAEMI@Z  00fe6690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe42a0@cSPBadgeManager@@QBEHXZ  00fe42a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe3d30@@YAPB_WI@Z  00fe3d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe45f0@cSPBadgeManager@@QBEPB_WI_N@Z  00fe45f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

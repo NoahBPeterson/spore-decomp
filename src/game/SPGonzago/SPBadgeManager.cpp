@@ -64,6 +64,10 @@ struct tPairNode {                      // rbtree node holding pair<const unsign
     uint32_t mValue;                    // +0x14
 };
 struct tPairIterator { tPairNode* mpNode; };
+struct tBadgeLookupIterator {
+    tPairNode* mpNode;
+    tBadgeLookupIterator(const tBadgeLookupIterator& other) : mpNode(other.mpNode) {}
+};
 class tU32Tree {
 public:
     uint32_t    mBase00;                // +0x00
@@ -72,6 +76,10 @@ public:
     uint32_t    mAllocator18;           // +0x18
     tPairNode** find(tPairNode** ppOut, const uint32_t* pKey) const; // 0x00e5c780
     tPairIterator find(const uint32_t* pKey) const; // 0x00e5c780
+    tBadgeLookupIterator Find_00e5c780(const uint32_t& key) const;
+    __forceinline tPairNode* FindValue(uint32_t key) const {
+        return Find_00e5c780(key).mpNode;
+    }
     void        DoNukeSubtree(tRBNode* pNode);                       // 0x009a9600
     tPairNode*  begin() const { return (tPairNode*)mAnchor.mpNodeLeft; }
     tPairNode*  end() const { return (tPairNode*)&mAnchor; }
@@ -129,6 +137,11 @@ struct tHashNode {
     eastlWString mValue;                // +0x04
 };
 struct tHashIterator { tHashNode* mpNode; tHashNode** mpBucket; };
+struct tHintLookupIterator {
+    tHashNode* mpNode;
+    tHashNode** mpBucket;
+    tHintLookupIterator(const tHintLookupIterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+};
 class tHintTable {
 public:
     uint32_t    mBase00;                // +0x00
@@ -137,7 +150,13 @@ public:
     uint32_t    mnElementCount;         // +0x0c
     tHashNode** find(tHashNode** ppOut, const uint32_t* pKey) const; // 0x00a3b2c0
     tHashIterator* find(tHashIterator* pOut, const uint32_t* pKey) const; // 0x00a3b2c0
+    tHintLookupIterator Find_00a3b2c0(const uint32_t& key) const;
     tHashNode*  end() const { return mpBucketArray[mnBucketCount]; }
+    __forceinline const wchar_t* FindText(const uint32_t& key) const {
+        tHintLookupIterator hit = Find_00a3b2c0(key);
+        if (hit.mpNode != end()) return hit.mpNode->mValue.c_str();
+        return 0;
+    }
     ~tHintTable()                                                    // inline in the original
     {
         FUN_01068400((void**)mpBucketArray, mnBucketCount);
@@ -949,20 +968,12 @@ bool cSPBadgeManager::FUN_00fe43c0(uint32_t nBadge, uint32_t nIndex) const
 // @ 0x00fe45f0
 const wchar_t* cSPBadgeManager::FUN_00fe45f0(uint32_t nBadge, bool bIgnoreStatus) const
 {
-    uint32_t nKey = nBadge;
-    tPairNode* pFound;
-    tHashNode* pHit;
     if (!bIgnoreStatus) {
-        tPairNode** ppFound = mEventCounts.find(&pFound, &nKey);
-        if (*ppFound == mEventCounts.end())
-            return 0;
-        if ((*ppFound)->mValue > 1)
+        tPairNode* found = mEventCounts.FindValue(nBadge);
+        if (found == mEventCounts.end() || found->mValue > 1)
             return 0;
     }
-    tHashNode** ppHit = mHintStrings.find(&pHit, &nKey);
-    if (*ppHit != mHintStrings.end())
-        return (*ppHit)->mValue.c_str();
-    return 0;
+    return mHintStrings.FindText(nBadge);
 }
 
 // @ 0x00fe46a0
