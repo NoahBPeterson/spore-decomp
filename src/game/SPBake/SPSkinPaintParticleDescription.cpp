@@ -407,6 +407,12 @@ virtual void v11();
     virtual void v13();
     virtual bool WriteBytes(const void* p, unsigned n);            // +0x38
 };
+// Frame space left by the inlined resize helpers in the unoptimized build.
+static inline void ResizeStackSlots() { uint32_t unused[6]; }
+struct BlobVecEntry16 {
+    uint32_t mWords[4];
+    BlobVecEntry16() {}
+};
 struct BlobVec {
     char* mpBegin; char* mpEnd; char* mpCapacity; char* mpAlloc;
     // thiscall members: the originals take the vector in ECX (ret 4).
@@ -414,6 +420,14 @@ struct BlobVec {
     void Vector16Resize(unsigned n);
     BlobVec* Vector20Assign(const BlobVec* o);
     void Vector20Resize(unsigned n);
+    unsigned Vector16Size() const {
+        return (unsigned)((BlobVecEntry16*)mpEnd - (BlobVecEntry16*)mpBegin);
+    }
+    void FUN_005375d0(BlobVecEntry16* position, unsigned count, const BlobVecEntry16& value);
+    void FUN_00548690(BlobVecEntry16* first, BlobVecEntry16* last);
+    void Insert16(BlobVecEntry16* position, unsigned count, const BlobVecEntry16& value) {
+        FUN_005375d0(position, count, value);
+    }
 };
 template <int Stride>
 __forceinline void BlobResize(BlobVec* v, unsigned n)
@@ -1125,7 +1139,12 @@ BlobVec* BlobVec::Vector16Assign(const BlobVec* o)
 // @ 0x0053b520
 void BlobVec::Vector16Resize(unsigned n)
 {
-    BlobResize<0x10>(this, n);
+    if (n > Vector16Size()) {
+        Insert16((BlobVecEntry16*)mpEnd, n - Vector16Size(), BlobVecEntry16());
+        ResizeStackSlots();
+    } else {
+        FUN_00548690((BlobVecEntry16*)mpBegin + n, (BlobVecEntry16*)mpEnd);
+    }
 }
 
 // 0x0053b5a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053b5a0/s0053b5a0.cpp

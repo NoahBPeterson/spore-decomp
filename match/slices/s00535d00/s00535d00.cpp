@@ -156,6 +156,8 @@ struct cArguments {
 };
 
 struct sp_vec_alloc { uint32_t mData[2]; };
+// Frame space left by the inlined resize helpers in the unoptimized build.
+static inline void ResizeStackSlots() { uint32_t unused[6]; }
 template<class T> struct sp_vector {
     T* mpBegin;
     T* mpEnd;
@@ -165,6 +167,11 @@ template<class T> struct sp_vector {
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
     void push_back(const T& v);
     void resize(size_t n, const T& v);                          // 0x5370b0
+    void FUN_005375d0(T* position, size_t count, const T& value);
+    void FUN_00548690(T* first, T* last);
+    void insert(T* position, size_t count, const T& value) {
+        FUN_005375d0(position, count, value);
+    }
 };
 
 struct cPaintVarEvalList {
@@ -193,7 +200,12 @@ template<> void sp_vector<float>::push_back(const float& v) { (void)v; }
 // @ 0x005370b0
 template<> void sp_vector<cPaintVarEvalList::Modifier>::resize(size_t n, const cPaintVarEvalList::Modifier& v)
 {
-    (void)n; (void)v;
+    if (n > size()) {
+        insert(mpEnd, n - size(), v);
+        ResizeStackSlots();
+    } else {
+        FUN_00548690(mpBegin + n, mpEnd);
+    }
 }
 
 struct cSPSkinPaintFloodEffectBlockCommand {
