@@ -1,3 +1,0 @@
-# 0x00d91280: c2's choices that make cl 15.00 build retail's bytes from SPCitizenBehaviorTree.cpp (tools/c2force/c2force.py)
-reg ?ReactToRubble_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00d9_0640@@PAX111PAURubbleState@@@Z pState edi
-order ?ReactToRubble_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00d9_0640@@PAX111PAURubbleState@@@Z 4 6 < 4

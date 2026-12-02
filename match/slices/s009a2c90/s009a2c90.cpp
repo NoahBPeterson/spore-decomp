@@ -60,7 +60,7 @@ struct S9c26a0 {
   void f();                                                      // 0x9c26a0
 };
 struct S9a3890 { void* f(int*); };                               // 0x9a3890
-struct S9a3980 { void f(int*, char*, unsigned*, char); };
+struct S9a3980 { int* f(int*, char*, unsigned*, char); };
 struct S9a3a10 { void f(int*, int, unsigned*, char); };
 struct S9a34a0 { S9a34a0* f(); };
 struct S9a3b10 { int* f(int*, unsigned*, int); };
@@ -132,7 +132,7 @@ extern "C" __declspec(noinline) bool __cdecl FUN_009a38f0(int a, int b, int* out
 // ---------------------------------------------------------------------------
 // @ 0x009a3980
 // ---------------------------------------------------------------------------
-__declspec(noinline) void S9a3980::f(int* out, char* node, unsigned* key, char param5) {
+__declspec(noinline) int* S9a3980::f(int* out, char* node, unsigned* key, char param5) {
   int b;
   if (param5 == 0 && node != (char*)this + 4 && *key >= *(unsigned*)(node + 0x10)) b = 1;
   else b = 0;
@@ -150,6 +150,7 @@ __declspec(noinline) void S9a3980::f(int* out, char* node, unsigned* key, char p
   FUN_9216a0(n, node, (char*)this + 4, b);
   *(int*)((char*)this + 0x14) += 1;
   *out = (int)(size_t)n;
+  return out;
 }
 
 // @ 0x009a3a10

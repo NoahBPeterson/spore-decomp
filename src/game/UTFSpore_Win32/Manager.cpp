@@ -330,7 +330,7 @@ struct RbTree {
     char pad20[4];
     RbTree* mpAnchor;       // +0x24-ish (not modeled precisely)
 
-    void DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag); // @ 0x008dee90
+    void* DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag); // @ 0x008dee90
 };
 struct AutoRefVecAllocator {                 // eastl allocator: core allocator + name
     EA::ResourceMan::IAllocatorV* mpCoreAllocator;
@@ -1449,7 +1449,7 @@ AutoRefObj& AutoRefObj::operator=(const AutoRefObj& src)
 }
 
 // @ 0x008dee90
-void RbTree::DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag)
+void* RbTree::DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag)
 {
     const EA::ResourceMan::ChangeNotificationInfoCompare_s008d_e020* pCompare =
         (const EA::ResourceMan::ChangeNotificationInfoCompare_s008d_e020*)this;
@@ -1468,6 +1468,7 @@ void RbTree::DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag)
     RBTreeInsert_impl(node, pPos, (char*)this + 4, doInsert);
     ++mnSize;
     *(void**)p2 = node;
+    return p2;
 }
 
 // @ 0x008def20

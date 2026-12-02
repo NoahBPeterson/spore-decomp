@@ -1,2 +1,0 @@
-# 0x0096e000: c2's choices that make cl 15.00 build retail's bytes from Dialog.cpp (tools/c2force/c2force.py)
-reg ?Init@DialogDrawable_s0096_d2f0@UTFWinControls@EA@@QAEXXZ this eax
