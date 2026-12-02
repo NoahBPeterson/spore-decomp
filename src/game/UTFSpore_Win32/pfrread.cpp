@@ -537,7 +537,7 @@ uint8 NibSrcTC::ReadHi()
 }
 
 // @ 0x008b1070
-static int8 ReadNibbleLo(int dummy, NibSrcTC* s)
+int8 __fastcall ReadNibbleLo(int dummy, NibSrcTC* s)
 {
     (void)dummy;
     if (s->half == 0) {
@@ -546,15 +546,11 @@ static int8 ReadNibbleLo(int dummy, NibSrcTC* s)
         s->cur = p + 1;
         return (int8)v;
     }
-    // Retail keeps the low byte in CL: it loads it without extending (`mov cl,[eax]`), shifts it
-    // there and only then widens CL; the high nibble stays in EAX (`shr eax,4`).
     uint8* p = s->cur;
-    uint8 b0 = *p;
-    uint8 b1;
+    int low = static_cast<uint8>(*p << 4);
     s->cur = ++p;
-    b1 = *p;
-    b0 <<= 4;
-    return (int8)((b1 >> 4) + b0);
+    int high = *p;
+    return static_cast<int8>((high >> 4) + low);
 }
 
 // @ 0x008b10a0
