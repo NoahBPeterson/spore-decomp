@@ -1,0 +1,12 @@
+{
+  "EA::ResourceMan::Key": {
+    "decl_overrides": [
+      {
+        "decl": "Key()",
+        "replace": "Key() : mInstance(0), mType(0), mGroup(0) {}",
+        "evidence": "the Resource key is zero-filled by three stores in the byte-exact inlined Resource constructor of cPropertyList (0x6a1b90, s006a11b0: [this+8], [this+0xc], [this+0x10] in member order); EA's ResourceKey default constructor zeroes instance, type and group; the retail image has no Key::Key function"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

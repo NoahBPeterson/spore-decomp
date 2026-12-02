@@ -1,0 +1,12 @@
+{
+  "EA::IO::FileStream": {
+    "append": [
+      {
+        "name": "mnSize",
+        "type": "int",
+        "size": 4
+      }
+    ],
+    "evidence": "retail FileStream is 0x22c: a cached size word at +0x228 (-1 unknown, -2 lazy); DatabasePackedFile::mpStream at 0x260 and mMutex at 0x270 follow from it (tools/migrate/leafsizes.py validation, byte-exact s008d81d0)"
+  }
+}

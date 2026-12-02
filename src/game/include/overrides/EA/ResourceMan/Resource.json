@@ -1,0 +1,12 @@
+{
+  "EA::ResourceMan::Resource": {
+    "decl_overrides": [
+      {
+        "decl": "Resource()",
+        "replace": "Resource() : mRefCount(0) {}",
+        "evidence": "the SP::cPropertyList / cDirectPropertyList constructors (0x6a1b90, 0x6a1c40, 0x6a1ca0, byte-exact in s006a11b0) contain the whole base chain inline: vptr, `xchg [this+4]` (AtomicInt::SetValue), three zero words at +8/+0xc/+0x10 (the Resource key) and a zero word at +0x14 (cResourceBase::mReleaseCallback); no retail function exists for these constructors (the dev PDB lists them as functions)"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "EA::Thread::Mutex": {
+    "decl_overrides": [
+      {
+        "decl": "Mutex(EA::Thread::MutexParameters const *, bool)",
+        "replace": "Mutex(EA::Thread::MutexParameters const * = 0, bool = true)",
+        "evidence": "fix pass 3: EAThread declares Mutex(const MutexParameters* = NULL, bool bDefaultParameters = true); retail SharedLibraryRegistry ctor 0x9368f0 constructs its mutex member at +0x20 with `push 1 / push 0 / call 0x9222a0` (no arguments in the slice body: s00936090 Mutex::Construct(0, 1)), as does InternalDatabaseList's ctor 0x8de8e0 (s008de020). Without the defaults a member Mutex has no default constructor (C2512)."
+      }
+    ]
+  }
+}

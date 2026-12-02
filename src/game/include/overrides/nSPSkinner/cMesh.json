@@ -1,0 +1,12 @@
+{
+  "nSPSkinner::cMesh": {
+    "retype": [
+      {
+        "name": "mNeighborEdgeHash",
+        "type": "blob:40:",
+        "size": 40
+      }
+    ],
+    "evidence": "retail mNeighborEdgeHash is 0x28 (bucket vector +0xbc, node vector +0xd0): byte-exact instantiate.cpp SkinnerMesh rows 0x00507c70 and 0x0050a0a0 put mTextureCharts at +0xe4 and mScratchUser at +0x1cc (sizeof 0x1d0)"
+  }
+}

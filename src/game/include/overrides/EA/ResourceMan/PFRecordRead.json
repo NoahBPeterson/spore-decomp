@@ -1,0 +1,11 @@
+{
+  "EA::ResourceMan::PFRecordRead": {
+    "append": [
+      {
+        "name": "mUnknown68",
+        "size": 8
+      }
+    ],
+    "evidence": "retail PFRecordRead is 0x70 (dev 0x68); the +8 is unexplained (leafsizes.py); placed at the end pending a byte-exact user"
+  }
+}

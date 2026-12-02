@@ -1,0 +1,93 @@
+{
+  "SP::cWeatherManager": {
+    "remove": [
+      "mStormThreshold",
+      "mPreviousCloudLevel",
+      "mAccelFactor",
+      "mStormEmitDecay",
+      "mEffectsManager"
+    ],
+    "retype": [
+      {
+        "name": "mWeatherLevel",
+        "type": "arr:4:4:prim:uint",
+        "size": 16
+      },
+      {
+        "name": "mWeatherOn",
+        "type": "arr:4:4:prim:uint",
+        "size": 16
+      }
+    ],
+    "insert": [
+      {
+        "after": "mHotLocalStormID",
+        "name": "mStormTimer",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "after": "mStormTimer",
+        "name": "mRainRampMS",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "after": "mRainRampMS",
+        "name": "mRainDarkness",
+        "desc": "prim:float",
+        "size": 4
+      },
+      {
+        "after": "mDetailLevel",
+        "name": "mEffectsRenderer2",
+        "desc": "struct:EA::AutoRefCount<SP::cIEffectsRenderer>",
+        "size": 4
+      },
+      {
+        "after": "mEffectsRenderer2",
+        "name": "mEffectsManager",
+        "desc": "struct:EA::AutoRefCount<EA::Swarm::cIEffectsManager>",
+        "size": 4
+      },
+      {
+        "after": "mPreviousAtmo",
+        "name": "mIceCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      },
+      {
+        "after": "mIceCloudColor",
+        "name": "mColdCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      },
+      {
+        "after": "mColdCloudColor",
+        "name": "mWarmCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      },
+      {
+        "after": "mWarmCloudColor",
+        "name": "mHotCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      },
+      {
+        "after": "mHotCloudColor",
+        "name": "mLavaCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "void UpdateStormPhase(int)",
+        "va": "00fc6950",
+        "evidence": "retail overload of the dev UpdateStormPhase() (upstream #861)"
+      }
+    ],
+    "evidence": "retail size 0x1a0 from byte-exact SPWeatherManager.cpp 0x00fc31f0 (UpdateProperties), 0x00fc6640 (ctor), 0x00fc7b30 (Update) (upstream #861)"
+  }
+}

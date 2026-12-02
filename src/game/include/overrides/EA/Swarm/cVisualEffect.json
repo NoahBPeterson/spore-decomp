@@ -1,0 +1,15 @@
+{
+  "EA::Swarm::cVisualEffect": {
+    "remove": [
+      "mName"
+    ],
+    "retype": [
+      {
+        "name": "mFlags",
+        "type": "prim:uint",
+        "size": 4
+      }
+    ],
+    "evidence": "retail cVisualEffect is 0x188 with no mName: byte-exact EffectsWorld.cpp rows 0x00a71360, 0x00a719c0, 0x00a71f90 and VisualEffect.cpp (19 rows) use mSimTime +0x14 .. mSeed +0x180; retail reads and ors mFlags as a dword at +0x2c (0x00a70ec0, 0x00a71410)"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "EA::Internet::INetFileCache": {
+    "insert": [
+      {
+        "after": "msIniFileName",
+        "name": "mOpenStreamList",
+        "type": "eastl::list<EA::IO::IStream*>",
+        "size": 12
+      }
+    ],
+    "evidence": "retail INetFileCache is 0x70 (dev 0x64): the byte-exact constructor 0x949b80 (s00948de0) links a list anchor to itself at +0x28 (`lea ecx,[eax+0x28]; mov [ecx],ecx; mov [ecx+4],ecx`), then initialises the hash table at +0x34 (mpBucketArray +0x38 = the empty bucket 0x154df28, mnBucketCount +0x3c = 1, mnElementCount +0x40, rehash policy floats +0x44/+0x48, mnNextResize +0x4c), mbKeepExpired +0x54 (byte 0), mnEnabledLocations +0x58 = 3, mnMaxRAMCacheSize +0x5c = 1000000, mnMaxFileCacheSize +0x60 = 3000000, mnDefaultExpirationTimeSeconds +0x64 = 18000, the two access counters +0x68/+0x6c; the dev PDB has mDataMap at +0x28: a 0xc-byte list (anchor + allocator word) of open cache streams sits in front of it (slice views s00948de0 `ListAnchor mStreamList +0x28`, `mPad30`; s00947d50 links its FileStreamObj nodes there) (fix pass 2, 2026-10-13)"
+  }
+}

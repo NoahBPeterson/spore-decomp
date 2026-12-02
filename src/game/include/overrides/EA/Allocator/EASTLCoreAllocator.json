@@ -1,0 +1,8 @@
+{
+  "EA::Allocator::EASTLCoreAllocator": {
+    "remove": [
+      "mpName"
+    ],
+    "evidence": "retail EASTLCoreAllocator is 8 bytes (dev 0xc): the name pointer only exists with EASTL_NAME_ENABLED (work/migrate/retail_leaf_sizes.json: s008884b0 byte-exact VectorBase<Node*,EASTLCoreAllocator>(n, alloc) copies two words; s008d81d0 RecMap {cmp, anchor, mnSize, mpAlloc, mnFlags} = 0x20). The generator ignores leaf-table sizes for types the PDB has, so the hand-written eastl/allocator.h (8 bytes, what VC9 compiles) and the re-layout disagreed by 4 for every container on this allocator: the generated offset comments of DatabasePackedFile after mOpenRecordMultiMap were a word high (mHeader 0x30c vs VC9's 0x308)"
+  }
+}

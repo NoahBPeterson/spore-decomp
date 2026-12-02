@@ -1,0 +1,43 @@
+{
+  "EA::ResourceMan::PFIndexModifiable": {
+    "insert": [
+      {
+        "after": "mpAllocator",
+        "name": "mPoolAllocator",
+        "size": 32
+      }
+    ],
+    "evidence": "retail embeds a 0x20-byte pool allocator at +0x8 before the hash_map (mItemsMap at +0x28; FUN_008db730 calls FUN_00925f30(this+8, 0x80, 0x20) and sets mAllocator.mpCoreAllocator = &this->mPoolAllocator); byte-exact CreateIndex allocates 0x4c (leafsizes.py)",
+    "retail_vtable": {
+      "va": "0140a200",
+      "extend": [
+        "0140a210"
+      ],
+      "evidence": "the constructor 0x6bf370 stores 0x140a200 at [this]; tables.json cut the vtable at 0x140a210 (4 + 14 contiguous words, 18 slots up to 0x140a244, then string data): slot 0 0x6bf4c0 scalar deleting destructor, 5 0x6beb00, 6 0x6bea90, 7 GetKeyList 0x6bfa00, 14 WriteToMemory 0x6beb60 pair with dev slots 0, 5, 6, 7, 14"
+    },
+    "vtable_insert": [
+      {
+        "before_dev_slot": 15,
+        "count": 1,
+        "evidence": "retail slot 15 (0x6bed90, 80 bytes) is a virtual the dev PDB has no slot for; Validate (0x6bede0) and ValidateFreeSpace (0x6beeb0) follow at 16 and 17 where the dev vtable has them at 15 and 16 (retail vtable 0x140a200 read from .rdata)"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual unsigned int GetAllocatedBytes() const",
+        "replace": "virtual unsigned __int64 GetAllocatedBytes() const",
+        "evidence": "retail 0x6beb00 (vtable slot 5) walks the record nodes summing [node+0x18] into edx:eax (add eax,ebx / adc edx,0) and returns the 64-bit sum; the dev PDB declares unsigned int"
+      },
+      {
+        "decl": "virtual unsigned int GetFarthestFileExtent() const",
+        "replace": "virtual unsigned __int64 GetFarthestFileExtent() const",
+        "evidence": "retail 0x6bea90 (vtable slot 6) keeps the 64-bit maximum of ([node+0x10]:[node+0x14]) + [node+0x18] in edx:eax (add/adc/cmp/ja/jb) and returns it; the dev PDB declares unsigned int"
+      },
+      {
+        "decl": "virtual void slot_15()",
+        "replace": "virtual void SetIsSaved()",
+        "evidence": "retail-only virtual 0x6bed90: walks every record node of the hash map and stores 1 at [node+0x22]; the name is the slice's (s006bde30), semantics unverified"
+      }
+    ]
+  }
+}

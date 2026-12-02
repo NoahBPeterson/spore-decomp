@@ -1,0 +1,34 @@
+{
+  "SP::cSPPlayModeSubModeMovie": {
+    "insert": [
+      {
+        "after": "mCurrPathname",
+        "name": "mStringTableA",
+        "desc": "arr:260:16:struct:eastl::basic_string<wchar_t,eastl::allocator>",
+        "size": 4160
+      },
+      {
+        "after": "mStringTableA",
+        "name": "mStringTableB",
+        "desc": "arr:260:16:struct:eastl::basic_string<wchar_t,eastl::allocator>",
+        "size": 4160
+      }
+    ],
+    "append": [
+      {
+        "name": "mbRetail235d",
+        "desc": "prim:bool",
+        "size": 1
+      },
+      {
+        "name": "mbRetail235e",
+        "desc": "prim:bool",
+        "size": 1
+      }
+    ],
+    "evidence": "retail has two 260-element eastl::string16 arrays (0x1040 each) between mCurrPathname and mRecording, so every later member is +0x2080 (dev mRecording 0x240 -> retail 0x22c0): ~cSPPlayModeSubModeMovie 0x63c3f0 destroys 0x103+1 wchar strings backwards from [esi+0x22c0] and again from [esi+0x1280] (`and ecx,0xfffffffe; cmp ecx,2`), then mYTPassword at 0x234c ... mYTAuthToken 0x22ec; OnKeyDown 0x63b730 (byte-exact, s0063aa90) `cmp [ecx+0x22e4],3` = mDialogInProgress; HandleButton 0x63e100 (byte-exact, s0063d9e0) mRecording 0x22c0 / mIndicatorTimer 0x22c4. The constructor 0x63c200 writes two more bytes after mbYTPrompt (0x235c): `mov [eax+0x235d],bl; mov [eax+0x235e],bl` (names invented; retail size 0x2360). Names of the two tables invented (the slice calls them mTableA/mTableB). Retail has no word between mYTErrorMessage (0x233c) and mYTPassword (0x234c: the dtor's first string, [esi+0x234c]/[esi+0x2354]): the dev-only bool mForceEnableVideoUpload (dev 0x2cc) is removed; mbYTPrompt is at 0x235c (`mov byte [eax+0x235c],1` in the constructor).",
+    "remove": [
+      "mForceEnableVideoUpload"
+    ]
+  }
+}

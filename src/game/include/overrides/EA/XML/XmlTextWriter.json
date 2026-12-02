@@ -1,0 +1,17 @@
+{
+  "EA::XML::XmlTextWriter": {
+    "evidence": "retail signatures of three XmlTextWriter virtuals differ from the dev PDB (landing report work/migrate/report_s009013e0.md, slice s009013e0)",
+    "decl_overrides": [
+      {
+        "decl": "virtual bool AppendAttributeF(wchar_t const *, wchar_t const *, ...)",
+        "replace": "virtual bool __cdecl AppendAttributeF(wchar_t const *, wchar_t const *, ...)",
+        "evidence": "dev symbol ?AppendAttributeF@XmlTextWriter@XML@EA@@UAA_NPB_W0ZZ is 'virtual bool __cdecl' (UAA); retail 0x9017d0 reads this from the first stack argument (sub esp,0x200 / push esi / mov esi,[esp+0x208]) and returns with a plain ret (slice s009013e0 FUN_009017d0, byte-exact). VC9 makes a variadic member __cdecl anyway; the explicit keyword records the dev signature"
+      },
+      {
+        "decl": "virtual bool WriteCharData(wchar_t const *)",
+        "replace": "virtual int WriteCharData(wchar_t const *)",
+        "evidence": "retail 0x9018a0 returns a full int: 0x9018bc mov eax,1 / 0x9018c5 xor eax,eax where a bool return gives mov al,1 / xor al,al; the slice s009013e0 int declaration is byte-exact, the bool body DIFFs 13 bytes"
+      }
+    ]
+  }
+}

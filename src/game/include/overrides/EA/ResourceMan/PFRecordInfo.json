@@ -1,0 +1,12 @@
+{
+  "EA::ResourceMan::PFRecordInfo": {
+    "evidence": "declaration overrides only; layout is the PDB layout",
+    "decl_overrides": [
+      {
+        "decl": "PFRecordInfo(unsigned int, unsigned int, unsigned int, unsigned short, bool)",
+        "replace": "PFRecordInfo(unsigned int a, unsigned int b, unsigned int c, unsigned short d, bool e) : mnPosition(a), mnSize(b), mnSizeDecompressed(c), mnCompressionType(d), mbCommitted(e) {}",
+        "evidence": "no retail function for this constructor; the byte-exact DeleteRecord (0x8d8b70, s008d81d0) builds a local record by storing five zeros in member order (pos, size, usize, flags, compressed), i.e. the constructor is inline"
+      }
+    ]
+  }
+}
