@@ -233,6 +233,7 @@ class vector : public VectorBase<T, Allocator> { public:
             first->~T();
     }
     void DoInsertValue(T* position, const T& value);
+    void push_back(const T& value);
 };
 
 template <typename T, typename Allocator>
@@ -290,6 +291,16 @@ struct Vec3f {
     float x, y, z;
     Vec3f(const Vec3f& v) : x(v.x), y(v.y), z(v.z) {}
 };
+
+// @ 0x004739d0
+template <>
+void eastl::vector<Vec3f, eastl::sp_vector_allocator>::push_back(const Vec3f& value)
+{
+    if (mpEnd < mpCapacity)
+        ::new(mpEnd++) Vec3f(value);
+    else
+        DoInsertValue(mpEnd, value);
+}
 
 struct Element28 {
     uint32_t d[7];
