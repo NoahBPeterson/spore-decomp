@@ -74,7 +74,7 @@ extern float g_defaultMaxRollAngle;         // 0x01550b68 10.0f
 typedef unsigned int uint32;
 typedef unsigned char uint8;
 
-// Retail ArgScript::cIParser has +1 vtable slot from StartBlock onward (slot 35 = +0x8c, ParseFloat = slot 38 = +0x98).
+// Retail ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (StartBlock slot 35 = +0x8c, ParseFloat slot 38 = +0x98).
 struct GaitArgParser {
   virtual int AddRef();                                         // 00
   virtual int Release();                                        // 01

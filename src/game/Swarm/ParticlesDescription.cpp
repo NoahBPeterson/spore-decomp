@@ -32,8 +32,8 @@ static inline uint8_t ClampUnitFloatToByte(float value)
     return static_cast<uint8_t>(static_cast<int>(clamped + 0.5f));
 }
 
-// Retail EA::ArgScript::cIParser has a +1 slot shift from StartBlock (+0x8c) onward relative
-// to the dev header EA/ArgScript/cIParser.h; this interface matches the retail vtable layout.
+// Retail EA::ArgScript::cIParser slots: one more than the dev PDB from slot 19 (+0x4c) on, as in
+// EA/ArgScript/cIParser.h; this interface matches the retail vtable layout.
 namespace EA {
 namespace ArgScript {
 
