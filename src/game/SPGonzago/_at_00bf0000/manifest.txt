@@ -55,3 +55,4 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0810@CStub@@QAEXXZ  00bf0810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff140@CommodityNode@@QAEXPAURefObj@@@Z  00bff140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0710@CStub@@QAEXHPAURefObj@@0@Z  00bf0710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?GetDistance@CityThing@@QAEMPAX@Z  00bf5b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

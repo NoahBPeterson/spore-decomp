@@ -952,11 +952,15 @@ void __cdecl SortRec(void** a, void** b, int depth, Vec3_s00c7_d120 v)
 // @ 0x00c7da70
 bool cTargetList::HasKey(void* obj)
 {
+    u32 flag = m4c;
+    u32* last = m3c;
+    u32* first = m38;
     u32 key = *(u32*)((char*)obj + 0x24);
-    u32* it = (u32*)LowerBoundU32(m38, m3c, &key, m4c);
-    if (it == m3c || key < *it || it == it + 1)
-        it = m3c;
-    return it != m3c;
+    u32 probe = key;
+    u32* it = (u32*)LowerBoundU32(first, last, &probe, (u8)flag);
+    if (it == last || key < *it || it == it + 1)
+        it = last;
+    return it != last;
 }
 
 // @ 0x00c7dba0

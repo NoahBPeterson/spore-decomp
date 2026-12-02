@@ -1,0 +1,4 @@
+# 0x006df470: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsChartPacker.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?PartialSortKeyGT@@YAXPAPAUSortKeyObj@@00ABUSortKeyGreater@@@Z first edi
+spill ?PartialSortKeyGT@@YAXPAPAUSortKeyObj@@00ABUSortKeyGreater@@@Z compare
