@@ -602,19 +602,21 @@ void SerializeHelperProcessTokens2()
 {
 }
 
+extern char g_013f6b3c[];
+extern char g_013ebb38[];
+
 // @ 0x0082bfa0
-U16Vec* U16Vec::Setup(unsigned n, const void* alloc)
+U16Vec* U16Vec::Setup(unsigned n, const void*)
 {
+  unsigned short* p;
   if (n != 0) {
-    unsigned short* p = (unsigned short*)::operator new((size_t)(n * 2), (const char*)0x13f6b3c, 0, 0, 0x13ebb38, 0xd1);
-    mpBegin = p;
-    mpEnd = p;
-    mpEndCap = p + n;
+    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), g_013f6b3c, 0, 0, (int)g_013ebb38, 0xd1));
   } else {
-    mpBegin = 0;
-    mpEnd = 0;
-    mpEndCap = 0;
+    p = 0;
   }
+  mpBegin = p;
+  mpEnd = p;
+  mpEndCap = p + n;
   return this;
 }
 

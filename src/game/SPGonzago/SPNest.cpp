@@ -1610,11 +1610,13 @@ void __fastcall FUN_00c6ad60(void* ecx_this, void* edx)
 namespace SP {
 void __cdecl FUN_00c6adc0(void* obj, void** vec)
 {
-    int count = (int)((char*)vec[1] - (char*)vec[0]) / 0xc;
+    int elementCount = (int)((char*)vec[1] - (char*)vec[0]) / 0xc;
     IOStream* stream = (IOStream*)obj;
-    IWriter* writer = (IWriter*)stream->GetWriter();
-    EA::IO::WriteUint32(writer->GetSink(), &count, 1, 0);
-    for (void* p = vec[0]; p != vec[1]; p = (char*)p + 0xc)
+    IWriter* __restrict writer = (IWriter*)stream->GetWriter();
+    int count = elementCount;
+    void* sink = writer->GetSink();
+    EA::IO::WriteUint32(sink, &count, 1, 0);
+    for (char* p = (char*)vec[0], *end = (char*)vec[1]; p != end; p += 0xc)
         FUN_00ae2e40(obj, p);
     (*(void(__thiscall**)(void*))(*(char**)obj + 0x1c))(obj);
 }

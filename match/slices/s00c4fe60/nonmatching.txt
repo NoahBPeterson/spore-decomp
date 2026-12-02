@@ -4,4 +4,3 @@
 00c50ba0 115 complete: serialize one 0x14 record; not byte-exact (movss + reg tie) flags /O2 /MD /Gy /EHsc /TP
 00c50c30 168 complete: cSPMissionExplore::MarkCityVisitedInMiniMap; not byte-exact (frame/inline schedule) flags /O2 /MD /Gy /EHsc /TP
 00c50d20 190 complete: find visited-city record within 100 units; not byte-exact (reg/schedule) flags /O2 /MD /Gy /EHsc /TP
-00c50e00 4 schedule: complete serialize-a-vector-of-0x14-records; only the spill of n differs: retail keeps n in esi and stores it just before the GetStream call, c2 stores it before the GetWriter call. c2force refuses 'order 21<13' (mem-true DAG edge on the n slot); tried a stream local (fixed arg order) and &n via int* pn declared before/after the writer call. flags /O2 /MD /Gy /EHsc /TP

@@ -6,3 +6,4 @@
 ../src/game/Spui/SPUISerialization.cpp  ??0RLEHitMask@@QAE@XZ  0082c190  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?ParseObject@SerializeHelper_s0082_cd30@@QAEPAUSerObject@@PAUToken@@@Z  0082d910  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?Allocate@SerAlloc@@QAEPAXII@Z  0082b7f0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?Setup@U16Vec@@QAEPAU1@IPBX@Z  0082bfa0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include

@@ -1,0 +1,2 @@
+# 0x011e2050: c2's choices that make cl 15.00 build retail's bytes from s011e0560.cpp (tools/c2force/c2force.py)
+order ?rw_addref_if_first@@YIPAXPAX@Z 0 9 < 8

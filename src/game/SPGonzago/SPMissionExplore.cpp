@@ -335,12 +335,14 @@ void __fastcall FUN_00c50dd0(void* ecx_this, void* edx, void* out)
 // @ 0x00c50e00
 void __cdecl FUN_00c50e00(IOutStream* self, void* vec)
 {
-    int n = (ld32(vec, 4) - ld32(vec, 0)) / 0x14;
-    IWriter* w = (IWriter*)self->GetWriter_20();
+    char** bounds = (char**)vec;
+    int elementCount = (bounds[1] - bounds[0]) / 0x14;
+    IWriter* __restrict w = (IWriter*)self->GetWriter_20();
+    int n = elementCount;
     void* stream = w->GetStream_18();
     FUN_0093aa70v(stream, &n, 1, 0);
-    char* p = (char*)ld32(vec, 0);
-    char* e = (char*)ld32(vec, 4);
+    char* p = bounds[0];
+    char* e = bounds[1];
     while (p != e) {
         FUN_00c50ba0(self, p);
         p += 0x14;
