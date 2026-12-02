@@ -162,7 +162,7 @@ void __cdecl InitCommandBase(void* p);                                       // 
 void __cdecl InitBlockCommandBase(void* p);                                  // 0x0083cdd0
 void* __cdecl FreeIndexMapNode(void* node, void* map);                       // 0x009a9600
 
-// Retail ArgScript::cIParser has +1 vtable slot from StartBlock onward
+// Retail ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (one more than the dev PDB from slot 19 on)
 // (StartBlock slot 35 = +0x8c, ParseBool slot 37 = +0x94, ParseFloat slot 38 = +0x98, ParseInt slot 39 = +0x9c).
 struct CreatureArgParser {
   virtual int AddRef();                                           // 00 (+0x00)

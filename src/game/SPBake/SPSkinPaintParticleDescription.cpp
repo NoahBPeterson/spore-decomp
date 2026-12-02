@@ -61,10 +61,10 @@ void Vector3Divide(cSPVector3* out, const cSPVector3* in, const float* scalar); 
 cSPVector3* normalized(cSPVector3* out, const cSPVector3& in);              // 0x00539440
 
 // ---- Retail ArgScript parser interface ----
-// Note: EA/ArgScript/cIParser.h has dev-PDB vtable slots (StartBlock slot 34, StartMetaBlock slot 35,
-// ParseFloat slot 37, ParseVector3 slot 41). Retail has 1 additional slot before slot 34, placing
-// StartBlock at slot 35 (+0x8c), StartMetaBlock at slot 36 (+0x90), ParseFloat at slot 38 (+0x98),
-// and ParseVector3 at slot 42 (+0xa8).
+// Note: retail cIParser has one slot more than the dev PDB, at slot 19 (+0x4c, ParseStreamNoThrow), so
+// every later slot is one higher than in the dev vtable: StartBlock slot 35 (+0x8c), StartMetaBlock slot 36
+// (+0x90), ParseFloat slot 38 (+0x98), ParseVector3 slot 42 (+0xa8). EA/ArgScript/cIParser.h has the same
+// slots; this local copy predates that and could be replaced with the header.
 struct ArgScriptParserRetail {
     virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03();
     virtual void Slot04(); virtual void AddBlock(const char* name, void* cmd); // slot 5 (+0x14)

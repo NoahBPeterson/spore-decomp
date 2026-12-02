@@ -176,8 +176,8 @@ struct cSPSkinPaintDistributeDescription : cDescription {   // 0x54
     cSPSkinPaintDistributeDescription& operator=(const cSPSkinPaintDistributeDescription& other);
 };
 
-// Retail EA::ArgScript::cIParser vtable is shifted +1 slot vs dev src/game/include/EA/ArgScript/cIParser.h
-// from StartBlock onward (StartBlock +0x8c, StartMetaBlock +0x90, ParseFloat +0x98, ParseInt +0x9c).
+// Retail EA::ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (one more than the dev PDB from slot 19 on):
+// StartBlock +0x8c, StartMetaBlock +0x90, ParseFloat +0x98, ParseInt +0x9c.
 struct RetailArgScriptParser {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
