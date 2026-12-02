@@ -94,7 +94,8 @@ struct MapStrInt {                      // eastl::map<eastl::string,int>
     u8       mPad_11[3];                // +0x11
     int      mnSize_14;                 // +0x14
     uint     mPad_18;                   // +0x18
-    int*  at(const EaString* key);          // 0x00b1c220  operator[]
+    int*  Index(const EaString* key);       // 0x00b1c220  map<string,int>::operator[]
+    int*  at(const EaString* key);          // 0x00e4bda0
     void* find(void** out, const void* key); // 0x00b20930  ?Find@MapStrFind
     void  NukeSubtree(void* root);          // 0x00e84940  DoNukeSubtree
 };
@@ -372,7 +373,7 @@ void* FUN_00e4be50(const char* s)
     key.mpBegin_00 = dst;
     key.mpEnd_04 = endp;
     key.mpCap_08 = 0;
-    int* slot = gspAppDataGlobals->mFieldMap_28.at(&key);
+    int* slot = gspAppDataGlobals->mFieldMap_28.Index(&key);
     (void)hash;
     if (slot != (int*)((char*)&g_emptyStr)) {
         // assign the key into the map node's string
@@ -413,7 +414,7 @@ void FUN_00e4bff0(const char* key, int value)
     EaString& s = frame.s;
     s.SetEmpty();
     s.sprintf_(g_fmtPctS, key);
-    int* slot = gspAppDataGlobals->mFieldMap_28.at(&s);
+    int* slot = gspAppDataGlobals->mFieldMap_28.Index(&s);
     *slot = value;
     s.FreeIfOwned();
 }

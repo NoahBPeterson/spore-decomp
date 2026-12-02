@@ -204,8 +204,8 @@ virtual void s90();
 virtual void s94();
     virtual int* GetTag();                                              // +0x98
     virtual void s9c();
-    void SetLocalExtents(int a, float b);                               // 0x00c7d020
-    void FUN_00c89160(int a, float b);                                  // 0x00c89160
+    void SetLocalExtentsAndUpdateModel(int a, float b);                 // 0x00c7d020
+    void SetLocalExtents(int a, float b);                               // 0x00c89160
 };
 struct cSpatialRef { void* mpVtbl; };
 struct cSpatialObjectF {
@@ -704,9 +704,9 @@ bool cRock::FUN_00c7cfc0(void* arg)
 }
 
 // @ 0x00c7d020
-void cSpatialObject::SetLocalExtents(int a, float b)
+void cSpatialObject::SetLocalExtentsAndUpdateModel(int a, float b)
 {
-    FUN_00c89160(a, b);
+    SetLocalExtents(a, b);
     ((cRock*)((char*)this - 0x34))->UpdateModel();
 }
 

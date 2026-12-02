@@ -161,7 +161,7 @@ struct ThiscallStub {
 
 // eastl vector destructor (this in ECX, no stack arguments).
 struct VecDtor {
-    void dtor();                                    // 0xae6970
+    void Destroy();                                    // 0xae6970
 };
 
 // Separate declaration of the cInteractionTarget ctor so call sites emit a
@@ -389,7 +389,7 @@ void cInteractionTarget::FUN_00ac0520()
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor*)((char*)this + 4))->dtor();
+    ((VecDtor*)((char*)this + 4))->Destroy();
 }
 
 // ===========================================================================
@@ -400,7 +400,7 @@ cInteractionTarget* cInteractionTarget::FUN_00ac0540(char free)
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor*)((char*)this + 4))->dtor();
+    ((VecDtor*)((char*)this + 4))->Destroy();
     if (free & 1)
         operator_delete_array(this);
     return this;

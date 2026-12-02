@@ -184,7 +184,7 @@ __forceinline void ReserveInlineStack3() { volatile uint32_t pad[3]; (void)pad; 
 
 struct WString {
     wchar_t* mBegin; wchar_t* mEnd; wchar_t* mCap; uint32_t mAlloc; wchar_t* mLocal;
-    void DeallocateSelf();  // 0x004292a0
+    void ReleaseHeap();  // 0x004292a0
     void Insert(wchar_t* p, const wchar_t* pBegin, const wchar_t* pEnd);
 };
 
@@ -229,7 +229,7 @@ void WString::Insert(wchar_t* p, const wchar_t* pBegin, const wchar_t* pEnd)
             pNewEnd = UCopy(p, mEnd, pNewEnd);
             *pNewEnd = 0;
             ReserveInlineStack3();
-            DeallocateSelf();
+            ReleaseHeap();
             mBegin = pNewBegin; mEnd = pNewEnd; mCap = pNewBegin + nNewLen;
         }
     }

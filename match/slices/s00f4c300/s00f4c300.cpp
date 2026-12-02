@@ -73,7 +73,7 @@ float Clamp(float v, float lo, float hi);           // 0x0059ab50
 float Abs(float v);                                 // 0x00571ce0
 int   FloatToInt(float v);                          // 0x00684be0 (truncate)
 int   RoundToInt(float v);                          // 0x005e4d30 (cvtss2si)
-float RandomRange(float a, float b);                // 0x007d45d0
+float RandomInRange(float a, float b);                  // 0x007d45d0 (RandomRange in _at_007d0000.cpp)
 
 struct RandomLinearCongruential {
     double RandomDoubleUniform();                   // 0x009360d0
@@ -316,7 +316,7 @@ void cTerrainBrushEffect::ApplyEffect(float dt, float, cComponentStats*)
     mapKernel.mFallOffN2 = mDesc->mFallOffN2 + heightOffset7;
 
     if (mDesc->mFilterGlobal || mDesc->mDoCubeMap) {
-        float intensityRand = RandomRange(1.0f, mDesc->mIntensityVary);
+        float intensityRand = RandomInRange(1.0f, mDesc->mIntensityVary);
         float intensity = intensityRand * mDesc->mIntensityCurve.front() * mIntensityScale;
         GetRandom()->RandomDoubleUniform();
         ApplyGlobal(intensity, mapKernel);
@@ -359,7 +359,7 @@ void cTerrainBrushEffect::ApplyEffect(float dt, float, cComponentStats*)
         mPreviousTransform = mTransform;
         if (mDoSpacingVary) {
             mDoSpacingVary = false;
-            mSpacingVaryVal = RandomRange(1.0f, mDesc->mSpacingVary);
+            mSpacingVaryVal = RandomInRange(1.0f, mDesc->mSpacingVary);
         }
         ScratchSlots<19>();
         float size = CurveValue(mDesc->mSizeCurve, 0.0f);
@@ -401,9 +401,9 @@ void cTerrainBrushEffect::ApplyEffect(float dt, float, cComponentStats*)
         }
         blend = Clamp(blend, 0.0f, 1.0f);
 
-        float intensityVary = RandomRange(1.0f, mDesc->mIntensityVary);
+        float intensityVary = RandomInRange(1.0f, mDesc->mIntensityVary);
         float intensity = intensityVary * CurveValue(mDesc->mIntensityCurve, age) * mIntensityScale;
-        float sizeVary = RandomRange(1.0f, mDesc->mSizeVary);
+        float sizeVary = RandomInRange(1.0f, mDesc->mSizeVary);
         float size = sizeVary * CurveValue(mDesc->mSizeCurve, age) * mSize * mLODSizeScale;
         ScratchSlots<8>();
         if (mUserSizeParm != 9999.0f)
@@ -416,9 +416,9 @@ void cTerrainBrushEffect::ApplyEffect(float dt, float, cComponentStats*)
         Quaternion qIdentity(0.0f, 0.0f, 0.0f, 1.0f);
         if (mDesc->mRot[0] != 0.0f || mDesc->mRot[1] != 0.0f || mDesc->mRot[2] != 0.0f) {
             Vector3 randomRot;
-            randomRot[0] = RandomRange(mDesc->mRot[0], mDesc->mRotVary[0]);
-            randomRot[1] = RandomRange(mDesc->mRot[0], mDesc->mRotVary[1]);
-            randomRot[2] = RandomRange(mDesc->mRot[0], mDesc->mRotVary[2]);
+            randomRot[0] = RandomInRange(mDesc->mRot[0], mDesc->mRotVary[0]);
+            randomRot[1] = RandomInRange(mDesc->mRot[0], mDesc->mRotVary[1]);
+            randomRot[2] = RandomInRange(mDesc->mRot[0], mDesc->mRotVary[2]);
         }
 
         if (blend < 0.0001f) {

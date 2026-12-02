@@ -5,7 +5,7 @@
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FUN_00c74880@SpatialDerived@@QAEXHPAM@Z  00c74880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?InitFromDefinition@cRock@@QAE_NHHH@Z  00c7cce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FUN_00c7cfc0@cRock@@QAE_NPAX@Z  00c7cfc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c70000.cpp  ?SetLocalExtents@cSpatialObject@@QAEXHM@Z  00c7d020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c70000.cpp  ?SetLocalExtentsAndUpdateModel@cSpatialObject@@QAEXHM@Z  00c7d020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FUN_00c7d090@@YA_NPAXPAH@Z  00c7d090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?IsTargetable@@YA_NPAX@Z  00c7d200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ??1cTargetList@@QAE@XZ  00c7d650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
