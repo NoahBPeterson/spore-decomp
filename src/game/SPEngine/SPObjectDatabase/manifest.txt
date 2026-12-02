@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?f@C2a@@QAE_NHH@Z  0069d1d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?g@C2b@@QAE_NHH@Z  0069d280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPObjectDatabase.cpp  _FUN_0069d2c0@4  0069d2c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  _CloseIStream@4  0069d2c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?setProgress@C5@@QAEXM@Z  0069d2f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?asInterface@C6@@QAEPAXH@Z  0069d360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?Release@C7@@QAEHXZ  0069d3c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -12,8 +12,8 @@
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?reset@Holder8@@QAE_NXZ  0069d8e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?valid@Holder8@@QAE_NXZ  0069d930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?emit@C950@@QAEXPAX@Z  0069d950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPObjectDatabase.cpp  ?WriteSerializableObject@ObjectDatabaseOStreamInterface@SP@@QAEHPBVcISerializableObject_s0069_d980@2@@Z  0069d980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPObjectDatabase.cpp  ?Check@Cond_0069dc60@@QAEHPAX0@Z  0069dc60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?WriteSerializableObject@ObjectDatabaseOStreamInterface@SP@@QAEHPBVcISerializableObject@2@@Z  0069d980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?Check@SerializeCond@@QAEHPAX0@Z  0069dc60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ??1cObjectDatabaseObj@@QAE@XZ  0069dca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?get@Cddc0@@QAEHXZ  0069ddc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?get@Cdea0@@QAEDXZ  0069dea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -33,5 +33,5 @@
 ../src/game/SPEngine/SPObjectDatabase.cpp  ??1CComSerObj@@QAE@XZ  0069f0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?reset@CComSer@@QAEXXZ  0069f160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?f@F940@@QAE_NXZ  0069f940  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPObjectDatabase.cpp  ?WriteSerializableObject@cICOMSerializer@@QAEHPAUSerStream@@PAUISerializable@@@Z  006a05f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPObjectDatabase.cpp  ?ReadSerializableObject@cICOMSerializer@@QAEHPAUSerStream@@PAPAUISerializable@@D@Z  006a06a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?WriteSerializableObject@SerICOMSerializer@@QAEHPAUSerStream@@PAUISerObject@@@Z  006a05f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?ReadSerializableObject@SerICOMSerializer@@QAEHPAUSerStream@@PAPAUISerObject@@D@Z  006a06a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

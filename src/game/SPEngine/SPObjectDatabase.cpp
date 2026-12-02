@@ -20,8 +20,8 @@ extern char g_vtbl_1408698[];
 extern char g_vtbl_1408688[];
 extern char g_vtbl_1408678[];
 extern char g_vtbl_13ec458[];
-extern "C" void __stdcall FUN_0069d2c0(void* p);
-extern "C" void FUN_005766e0(void*);
+extern "C" void __stdcall CloseIStream(void* p);                 // 0x0069d2c0
+extern "C" void SmartSlotAttach(void*);                            // 0x005766e0
 #include <intrin.h>
 #include "SP/cCOMSerializer.h"
 #include <new>
@@ -36,45 +36,55 @@ extern "C" void FUN_005766e0(void*);
 #include "cSPVector4.h"
 using SP::cObjectDatabase;
 
-// ---- items of slice s0069d090 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s0069d090 begin
 extern char kName_PointerPtr[];                              // 0x1403974
 typedef void* VP;
-struct Variant {
+struct SerializedVariant {
     void* mPtr;             // +0
     unsigned mElem;         // +4
     unsigned mCount;        // +8
     unsigned mFieldC;       // +0xc
     unsigned short mFlags;  // +0x10
     unsigned short mTypeId; // +0x12
-    Variant() : mFlags(0), mTypeId(0) {}
-    ~Variant() { if (mFlags & 4) Destruct(false); }
-    Variant& operator=(const Variant&);   // 0x542b80
-    void Destruct(bool);                  // 0x93db80
+    SerializedVariant() : mFlags(0), mTypeId(0) {}
+    ~SerializedVariant() { if (mFlags & 4) Destruct(false); }
+    SerializedVariant& operator=(const SerializedVariant&); // 0x542b80
+    void Destruct(bool);                                    // 0x93db80
 };
-struct C2a { char pad[4]; unsigned char flag; bool f(int, int); };
-struct C2b { char pad[0xc]; unsigned char flag; bool g(int, int); };
+struct C2a { void* mVtbl; unsigned char flag; bool f(int, int); };
+struct C2b { void* mVtbl[3]; unsigned char flag; bool g(int, int); };
 struct C3 {
-    char pad[8];
+    void* mVtbl[2];
     void* stream;       // +8
     unsigned char flag; // +0xc
     char read(int size);
 };
-struct C5 { char pad[0x20]; float mfProgress; void setProgress(float v); };
+struct C5 { void* mVtbl[8]; float mfProgress; void setProgress(float v); };
 struct C6 { VP asInterface(int iid); };
-struct C7 { int Release(); };
+struct C7 {
+    void* mVtbl;
+    long mRefCount;     // +4
+    int Release();
+};
 struct Holder {
-    char pad[4];
+    void* mVtbl;
     unsigned char flag;     // +4
-    char pad2[7];
+    void* mReserved8;
     void* p0c;              // +0xc
     void* p10;              // +0x10
     bool reset();
     bool valid();
     void conditional(int, int);
 };
-struct C830 { char pad[4]; unsigned char flag; char pad2[7]; void* p0c; void f(int a, int b); };
+struct C830 {
+    void* mVtbl;
+    unsigned char flag;     // +4
+    void* mReserved8;
+    void* p0c;              // +0xc
+    void f(int a, int b);
+};
 struct Holder8 {
-    char pad[4];
+    void* mVtbl;
     void* p4;               // +4
     void* p8;               // +8
     unsigned char flag;     // +0xc
@@ -82,7 +92,7 @@ struct Holder8 {
     bool valid();
 };
 struct C950 { void emit(void*); };
-struct C980 { char pad[8]; void* p8; unsigned char flag; int f(int p); };
+struct C980 { void* mVtbl[2]; void* p8; unsigned char flag; int f(int p); };
 int C980::f(int p)
 {
     if (flag) {
@@ -96,7 +106,7 @@ int C980::f(int p)
     flag = r;
     return r;
 }
-struct Cdc60 { char pad[4]; void* p4; char pad2[4]; unsigned char flag; int f(int a, int b); };
+struct Cdc60 { void* mVtbl; void* p4; void* mReserved8; unsigned char flag; int f(int a, int b); };
 int Cdc60::f(int a, int b)
 {
     if (flag) {
@@ -109,37 +119,40 @@ int Cdc60::f(int a, int b)
     flag = r;
     return r;
 }
-struct Cddc0 { char pad[0x14]; void* p14; int get(); };
-struct Cdea0 { char pad[0x1c]; void* p1c; char get(); };
-struct Cded0 { char pad[0x14]; void* p14; void* p18; char flush(); };
+struct Cddc0 { void* mVtbl[5]; void* p14; int get(); };
+struct Cdea0 { void* mVtbl[7]; void* p1c; char get(); };
+struct Cded0 {
+    void* mVtbl[5];
+    void* p14;              // +0x14
+    void* p18;              // +0x18
+    char flush();
+};
 struct Cdf90 { char pad[0x14]; void* p14; void* p18; bool ok(); };
-struct Cdfc0 { char pad[0x48]; void* p48; bool bind(void* p, int unused); };
+struct Cdfc0 { void* mVtbl[0x12]; void* p48; bool bind(void* p, int unused); };
 struct C_e040 {
     VP p0; VP p4; VP p8;
-    unsigned char flag; char pad0[3];
+    unsigned char flag; char mAlign0[3];
     VP p10; VP p14; VP p18;
     C_e040* ctor();
 };
 struct C_e210 {
     VP p0; VP p4; VP p8; VP p0c; VP p10;
-    unsigned char flag; char pad0[3];
+    unsigned char flag; char mAlign0[3];
     C_e210* ctor();
 };
 struct Cdf20 {
-    char pad[4];
+    void* mVtbl;
     void* p4;               // +4
-    char pad2[0x10];
+    void* mReserved[4];
     void* p18;              // +0x18
     void* p1c;              // +0x1c
     float f20;              // +0x20
     bool begin(char flag);
 };
-// the destructor's view of cObjectDatabase: four bases (vtables restored on exit, last base first), the owner
-// reference at +0x18 (released through the interface at its +4) and the reference at +0x1c (vtable slot 1)
 struct cObjectDatabaseBase0 { virtual void Slot0(); ~cObjectDatabaseBase0() {} };
 struct cObjectDatabaseBase1 { virtual void Slot0(); ~cObjectDatabaseBase1() {} };
-struct cObjectDatabaseBase2 { virtual void Slot0(); VP pad_c; ~cObjectDatabaseBase2() {} };
-struct cObjectDatabaseBase3 { virtual void Slot0(); VP pad14; };
+struct cObjectDatabaseBase2 { virtual void Slot0(); VP mReservedC; ~cObjectDatabaseBase2() {} };
+struct cObjectDatabaseBase3 { virtual void Slot0(); VP mReserved14; };
 struct IObjectDatabaseRel { virtual void Slot0(); virtual void Release(); };
 struct cObjectDatabaseOwnerRef {
     char* mp;
@@ -156,152 +169,104 @@ struct cObjectDatabaseObj : cObjectDatabaseBase0, cObjectDatabaseBase1, cObjectD
     float f20;
     ~cObjectDatabaseObj();
 };
-struct IOS;                                              // EA::IO stream (opaque)
-bool __cdecl StreamWrite(IOS*, void*, int);              // 0x93a9a0
-bool __cdecl WriteVariantTyped(IOS*, Variant*, int);     // 0x693390
-bool __cdecl WriteUint16(IOS*, const void*, int, int);   // 0x93a9d0
-bool __cdecl WriteUint32(IOS*, const void*, int, int);   // 0x93aa70
+struct IOS;
+bool __cdecl StreamWrite(IOS*, void*, int);                          // 0x93a9a0
+bool __cdecl WriteVariantTyped(IOS*, SerializedVariant*, int);       // 0x693390
+bool __cdecl WriteUint16(IOS*, const void*, int, int);               // 0x93a9d0
+bool __cdecl WriteUint32(IOS*, const void*, int, int);               // 0x93aa70
 struct StreamHolder {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
+    virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
     virtual IOS* GetStream();   // 0x18
 };
 struct Iface {
-virtual void i0();
-virtual void i1();
-virtual void i2();
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
     virtual void* Query(unsigned iid);   // 0xc
 };
 struct W9d0 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
+    virtual void slot_8(); virtual void slot_9();
     virtual bool WriteObj(void* o);      // 0x28
     StreamHolder* stream;                // +4
-    char pad8[4];
+    void* mReserved8;
     unsigned char flag;                  // +0xc
-    bool writeVariant(Variant* v);
+    bool writeVariant(SerializedVariant* v);
 };
-bool __cdecl ReadBool(IOS*, bool*);                          // 0x93ac80
-bool __cdecl ReadVariantTyped(IOS*, Variant*, int);          // 0x694440
-bool __cdecl ReadUint16(IOS*, void*, int, int);              // 0x93a700
-bool __cdecl ReadInt32(IOS*, void*, int, int);               // 0x93a780
-void* __cdecl OpNew(unsigned, const char*, int, int, int, int);  // 0xf473a0
+bool __cdecl ReadBool(IOS*, bool*);                                  // 0x93ac80
+bool __cdecl ReadVariantTyped(IOS*, SerializedVariant*, int);        // 0x694440
+bool __cdecl ReadUint16(IOS*, void*, int, int);                      // 0x93a700
+bool __cdecl ReadInt32(IOS*, void*, int, int);                       // 0x93a780
+void* __cdecl OpNew(unsigned, const char*, int, int, int, int);      // 0xf473a0
 struct R540 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
+    virtual void slot_8(); virtual void slot_9();
     virtual bool ReadObj(unsigned iid, void* dst, int);      // 0x28
     unsigned char flag;                                      // +4
-    char pad5[7];
+    char mAlign5[3];
+    void* mReserved8;
     StreamHolder* stream;                                    // +0xc
-    bool readVariant(Variant* v);
+    bool readVariant(SerializedVariant* v);
 };
-struct Tmp8 {   // object released through vtable slot 2 (+8)
-virtual void t0();
-virtual void t1();
-virtual void Release();
+struct Tmp8 {
+    virtual void slot_0(); virtual void slot_1(); virtual void Release();
 };
-struct Tmp8Ref {   // AutoRefCount-style temp: zero-initialised, released in the dtor
+struct Tmp8Ref {
     Tmp8* p;
     Tmp8Ref() : p(0) {}
     ~Tmp8Ref() { if (p) p->Release(); }
 };
-struct PiBind {   // factory interface; slot 0x34 binds a value into the temp
-virtual void p00();
-virtual void p01();
-virtual void p02();
-virtual void p03();
-virtual void p04();
-virtual void p05();
-virtual void p06();
-virtual void p07();
-virtual void p08();
-virtual void p09();
-virtual void p0a();
-virtual void p0b();
-    virtual void p0c();
-    virtual bool Bind(int a, Tmp8Ref* out, int, int, int, int);   // 0x34
+struct PiBind {
+    virtual void slot_00(); virtual void slot_01(); virtual void slot_02(); virtual void slot_03();
+    virtual void slot_04(); virtual void slot_05(); virtual void slot_06(); virtual void slot_07();
+    virtual void slot_08(); virtual void slot_09(); virtual void slot_0a(); virtual void slot_0b();
+    virtual void slot_0c();
+    virtual bool Bind(int a, Tmp8Ref* out, int, int, int, int); // 0x34
 };
-struct Held {     // reference-counted holder target
-virtual void AddRef();
-virtual void Release();
-virtual void h2();
-virtual void h3();
+struct Held {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void slot_2(); virtual void slot_3();
     virtual PiBind* GetBinder();   // 0x10
 };
-struct SmartSlot { void* p; void Attach(Tmp8Ref* src); };    // 0x5766e0 (thiscall, 1 arg)
+struct SmartSlot { void* p; void Attach(Tmp8Ref* src); };            // 0x5766e0
 struct S_e090 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4();
     virtual bool Ready();          // 0x14
     unsigned char flag;            // +4
-    char pad5[7];
+    char mAlign5[3];
+    void* mReserved8;
     SmartSlot slot;                // +0xc
     Held* p10;                     // +0x10
     bool bind(Held* p, int x);
 };
-struct IfaceA {   // p4 target: slot 0x18 returns an object whose slot 0x1c yields a value and slot 0x28 consumes it
-virtual void a00();
-virtual void a01();
-virtual void a02();
-virtual void a03();
-virtual void a04();
-virtual void a05();
-    virtual struct IfaceB* Get();      // 0x18
+struct IfaceA {
+    virtual void slot_00(); virtual void slot_01(); virtual void slot_02(); virtual void slot_03();
+    virtual void slot_04(); virtual void slot_05();
+    virtual struct IfaceB* Get();  // 0x18
 };
 struct IfaceB {
-virtual void b00();
-virtual void b01();
-virtual void b02();
-virtual void b03();
-virtual void b04();
-virtual void b05();
-virtual void b06();
-    virtual int  Value();              // 0x1c
-virtual void b08();
-virtual void b09();
-    virtual void Put(int v, int);      // 0x28
+    virtual void slot_00(); virtual void slot_01(); virtual void slot_02(); virtual void slot_03();
+    virtual void slot_04(); virtual void slot_05(); virtual void slot_06();
+    virtual int  Value();          // 0x1c
+    virtual void slot_08(); virtual void slot_09();
+    virtual void Put(int v, int);  // 0x28
 };
-struct SmartSlotA { IfaceA* p; void Attach(Tmp8Ref* src); };  // 0x5766e0 (thiscall, 1 arg)
+struct SmartSlotA { IfaceA* p; void Attach(Tmp8Ref* src); };         // 0x5766e0
 struct S_e260 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4();
     virtual bool Ready();          // 0x14
     SmartSlotA slot;               // +4
     Held* p8;                      // +8
     unsigned char flag;            // +0xc
     bool bind(Held* p, int a, char b);
 };
-struct Own4 {   // owner released through slot 1 (+4), add-ref'd through slot 0
-virtual void AddRef();
-virtual void Release();
-virtual void o2();
-    virtual void* Make(void* p);     // 0xc
+struct Own4 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void slot_2();
+    virtual void* Make(void* p);   // 0xc
 };
 struct Own4Ref {
     Own4* p;
@@ -309,33 +274,25 @@ struct Own4Ref {
     ~Own4Ref() { if (p) p->Release(); }
 };
 struct S_e170 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-    virtual void va();
-    virtual char Fetch(Own4Ref* out, int x);   // 0x2c
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
+    virtual void slot_8(); virtual void slot_9(); virtual void slot_a();
+    virtual char Fetch(Own4Ref* out, int x); // 0x2c
     char create(void* p, void** pp, int x);
 };
 // ---- items of slice s0069d090 end
 
-// ---- items of slice s0069e3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s0069e3a0 begin
 extern "C" void* EASTL_allocator_allocate(unsigned size, const char* name, int, int, const char* file, int line); // 0x00f473a0
 extern "C" void  EASTL_allocator_deallocate(void* p); // 0x00f47380
-extern "C" unsigned FUN_00932da0(const void* data, unsigned len, unsigned seed, int flag);
-extern "C" void  FUN_004c0410(int);
-extern "C" void  FUN_0069e880(void*);
+extern "C" unsigned HashCRC32(const void* data, unsigned len, unsigned seed, int flag); // 0x00932da0
+extern "C" void  ResizePointerBuffer(int);                         // 0x004c0410
+extern "C" void  RBTreeConstruct(void*);                           // 0x0069e880
 extern char g_vtbl_1408750[];
 extern char g_vtbl_1408728[];
 extern char g_vtbl_14095cc[];
-extern "C" void FUN_d0c930(void* value, void* arg);
-extern "C" void FUN_00e5c780(void*, int*, int*);
+extern "C" void RBTreeNodeDtor(void* value, void* arg);            // 0x00d0c930
+extern "C" void RBTreeFind(void*, int*, int*);                     // 0x00e5c780
 static const char kEastlAllocH[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct RBNode {
@@ -343,20 +300,18 @@ struct RBNode {
     RBNode* mpNodeRight;    // +4
     RBNode* mpNodeParent;   // +8
     unsigned char mColor;   // +0xc
-    char pad0[3];
-    // value area starts at +0x10
+    char mAlign0[3];
 };
 struct P550; struct P_ecc0;
 struct Tree {
-    void* pad0;             // +0
+    void* mCompare;         // +0
     RBNode* mpNodeLeft;     // +4   (anchor)
     RBNode* mpNodeRight;    // +8
     RBNode* mpNodeParent;   // +0xc
     unsigned char mColor;   // +0x10
-    char pad1[3];
+    char mAlign1[3];
     unsigned int mnSize;    // +0x14
-    int pad2;               // +0x18
-    // rbtree member functions (receive the tree in ECX)
+    int mAllocator;         // +0x18
     RBNode* AllocA(P550* src);
     RBNode* CopyA(RBNode* pNode, RBNode* pParent);
     RBNode* AllocB(P_ecc0* src);
@@ -371,31 +326,29 @@ struct CComSer {
     int mRefCount;          // +4
     VP vt8;                 // +8
     unsigned char flag_c;   // +0xc
-    char pad0[3];
-    Tree mTree1;            // +0x10  (mClassIDMapForWriting)
-    Tree mTree2;            // +0x2c  (mClassIDMap)
+    char mAlign0[3];
+    Tree mTree1;            // +0x10
+    Tree mTree2;            // +0x2c
     void* p48;              // +0x48
     unsigned char b4c;      // +0x4c
     unsigned char b4d;      // +0x4d
-    char pad2[2];
+    char mAlign2[2];
     void* p50;              // +0x50
     void* p54;              // +0x54
     void* p58;              // +0x58
     void* p5c;              // +0x5c
     void reset();
 };
-// the destructor's view of CComSer: two bases (vtables 0x13ec458 at +0 and 0x13eb938 at +8 restored on exit) and the
-// two class-ID trees, nuked from their roots when destroyed; the body frees the scratch buffer and drops the stream
 struct CComSerBase0 { virtual void Slot0(); int mRefCount; ~CComSerBase0() {} };
-struct CComSerBase8 { virtual void Slot0(); unsigned char flag_c; char pad0[3]; ~CComSerBase8() {} };
+struct CComSerBase8 { virtual void Slot0(); unsigned char flag_c; char mAlign0[3]; ~CComSerBase8() {} };
 struct CComSerTree {
-    void* pad0;             // +0
+    void* mCompare;         // +0
     RBNode* mpNodeLeft;     // +4
     RBNode* mpNodeRight;    // +8
     RBNode* mpNodeParent;   // +0xc
     unsigned int mColor;    // +0x10
     unsigned int mnSize;    // +0x14
-    int pad2;               // +0x18
+    int mAllocator;         // +0x18
     void Nuke(RBNode* node);   // 0x0069ee60
     ~CComSerTree() { Nuke(mpNodeParent); }
 };
@@ -405,7 +358,7 @@ struct CComSerObj : CComSerBase0, CComSerBase8 {
     void* p48;              // +0x48
     unsigned char b4c;      // +0x4c
     unsigned char b4d;      // +0x4d
-    char pad2[2];
+    char mAlign2[2];
     void* p50;              // +0x50
     void* p54;              // +0x54
     void* p58;              // +0x58
@@ -415,99 +368,101 @@ struct CComSerObj : CComSerBase0, CComSerBase8 {
 struct F940 { bool f(); };
 bool F940::f()
 {
-    ((CComSer*)((char*)this - 8))->reset();
+    reinterpret_cast<CComSer*>(reinterpret_cast<char*>(this) - 8)->reset();
     return true;
 }
 struct F_e9e0 { int f(char* a, int b, int c); };
 int F_e9e0::f(char* a, int b, int c)
 {
-    *(int*)a = 0;
-    FUN_00e5c780(this, 0, 0);
+    (void)b; (void)c;
+    *reinterpret_cast<int*>(a) = 0;
+    RBTreeFind(this, 0, 0);
     return 0;
 }
 struct F_eb60 { int f(int* key); };
-struct F_ec20 { bool f(int* io, unsigned index, unsigned* outCRC); };
-CComSer* FUN_0069f840(CComSer* self, void* param);
+struct F_ec20 {
+    void* mFields[0x15];
+    char* mpCRCBuffer;      // +0x54
+    bool f(struct StreamIO* io, unsigned index, unsigned* outCRC);
+};
+CComSer* cCOMSerializer_Ctor(CComSer* self, void* param);          // 0x0069f840
 // ---- items of slice s0069e3a0 end
 
-// ---- items of slice s0069f950 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s0069f950 begin
 extern uint32_t kMaxCRCDataLength;   // 0x014084ec (1000000)
 extern char g_vtbl_14085f0[]; extern char g_vtbl_13f1ab0[]; extern char g_vtbl_1408500[]; extern char g_vtbl_14084f0[];
-extern char g_vtbl_13ec458[]; extern char g_vtbl_14086e8[]; extern char g_vtbl_1408698[]; extern char g_vtbl_1408688_s0069_f950[];
+extern char g_vtbl_13ec458[]; extern char g_vtbl_14086e8[]; extern char g_vtbl_1408698[]; extern char g_vtbl_1408688[];
 void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* pFile = 0, int line = 0); // 0xf473a0
-void __cdecl operator_delete_array(void* p);   // 0x00f47380 (operator delete[])
-struct ISerializable {                       // the objects being written/read
-    virtual void AddRef();                   // +0
-    virtual void Release();                  // +4
-    virtual void v2(); virtual void v3();
-    virtual bool Write(struct SerStream* s); // +0x10
-    virtual bool Read(struct SerStream* s);  // +0x14
-    virtual void v6();
-    virtual void v7();
-    virtual uint32_t GetClassID();           // +0x20
+void __cdecl operator_delete_array(void* p);   // 0x00f47380
+struct ISerObject {
+    virtual void AddRef();                     // +0
+    virtual void Release();                    // +4
+    virtual void slot_2(); virtual void slot_3();
+    virtual bool Write(struct SerStream* s);   // +0x10
+    virtual bool Read(struct SerStream* s);    // +0x14
+    virtual void slot_6(); virtual void slot_7();
+    virtual uint32_t GetClassID();             // +0x20
 };
-struct RawStream {                           // low-level stream (position/size)
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6();
-    virtual int  GetSize();                  // +0x1c
-    virtual void v8();
-    virtual int  GetPosition(int type);      // +0x24
+struct RawStream {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4();
+    virtual void slot_5(); virtual void slot_6();
+    virtual int  GetSize();                    // +0x1c
+    virtual void slot_8();
+    virtual int  GetPosition(int type);        // +0x24
     virtual void SetPosition(int pos, int mode); // +0x28
+    virtual void slot_11();
+    virtual int  ReadBytes(void* dst, unsigned len); // +0x30
 };
 struct StreamIO {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5();
-    virtual RawStream* GetRaw();             // +0x18
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4();
+    virtual void slot_5();
+    virtual RawStream* GetRaw();               // +0x18
 };
-struct SerStream {                           // record stream handed out by the database
-    virtual void v0();
-    virtual void Release();                  // +4
-    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
-    virtual bool Flush();                    // +0x1c
-    virtual StreamIO* GetIO();               // +0x20
+struct SerStream {
+    virtual void slot_0();
+    virtual void Release();                    // +4
+    virtual void slot_2(); virtual void slot_3(); virtual void slot_4(); virtual void slot_5(); virtual void slot_6();
+    virtual bool Flush();                      // +0x1c
+    virtual StreamIO* GetIO();                 // +0x20
 };
-struct StreamKey {                           // {type tag, id, flags}
+struct StreamKey {
     const void* mpType;
     uint32_t mId;
     uint32_t mFlags;
 };
-#define g_179d304 ((char*)0x0179d304)
-#define g_179d310 ((char*)0x0179d310)
+#define kStreamTypeTag ((char*)0x0179d304)
+#define kClassMapRecordId ((uint32_t)0x0179d310)
 struct ClassMgr {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void RegisterClass(struct StreamKey* key);   // +0x40
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
+    virtual void slot_6(); virtual void slot_7(); virtual void slot_8(); virtual void slot_9(); virtual void slot_10(); virtual void slot_11();
+    virtual void slot_12(); virtual void slot_13(); virtual void slot_14(); virtual void slot_15();
+    virtual void RegisterClass(struct StreamKey* key); // +0x40
 };
 struct SerDatabase {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual struct ClassMgr* GetMgr();       // +0x10
-    virtual void v5();
-    virtual bool OpenRead(StreamKey* key, SerStream** out);   // +0x18
-    virtual bool CloseRead(SerStream* s);    // +0x1c
-    virtual void v8();
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual struct ClassMgr* GetMgr();         // +0x10
+    virtual void slot_5();
+    virtual bool OpenRead(StreamKey* key, SerStream** out); // +0x18
+    virtual bool CloseRead(SerStream* s);      // +0x1c
+    virtual void slot_8();
     virtual bool OpenWrite(StreamKey* key, SerStream** out, int mode); // +0x24
-    virtual bool CloseWrite(SerStream* s);   // +0x28
-    virtual void v11();
-    virtual bool HasKey(StreamKey* key);     // +0x30
-    virtual void v13();
-    virtual void SetProgress(float pct);     // +0x38
+    virtual bool CloseWrite(SerStream* s);     // +0x28
+    virtual void slot_11();
+    virtual bool HasKey(StreamKey* key);       // +0x30
+    virtual void slot_13();
+    virtual void SetProgress(float pct);       // +0x38
 };
 namespace EA {
 namespace IO {
 void __cdecl ReadInt32(RawStream* s, int* pData, uint32_t count, int endian);        // 0x0093a780
-}
-}
-namespace EA {
-namespace IO {
 void __cdecl WriteUint32(RawStream* s, const uint32_t* pData, uint32_t count, int endian); // 0x0093aa70
 }
 }
 void __cdecl WriteVarUint(SerStream* s, const uint32_t* pData);   // 0x00571f40
-template <class T> struct AutoRefCount {
+template <class T> struct SerRef {
     T* mp;
-    AutoRefCount() : mp(0) {}
-    ~AutoRefCount() { if (mp) mp->Release(); }
+    SerRef() : mp(0) {}
+    ~SerRef() { if (mp) mp->Release(); }
     T** AsPPVoidParam() { if (mp) { T* t = mp; mp = 0; t->Release(); } return &mp; }
     void Assign(T* p) {
         T* old = mp;
@@ -526,33 +481,33 @@ struct RBNodeBase {
 };
 RBNodeBase* __cdecl RBTreeIncrement(RBNodeBase* n);             // 0x00921580
 void __cdecl RBTreeErase(RBNodeBase* n, RBNodeBase* anchor);    // 0x00921880
-struct RBIter {                // eastl::rbtree_iterator (user ctor: returned via hidden pointer)
+struct RBIter {
     RBNodeBase* mpNode;
     RBIter() : mpNode(0) {}
     explicit RBIter(RBNodeBase* p) : mpNode(p) {}
     RBIter(const RBIter& x) : mpNode(x.mpNode) {}
 };
-struct RBInsertResult {        // pair<iterator, bool>
+struct RBInsertResult {
     RBNodeBase* mpNode;
     bool mbInserted;
     RBInsertResult() : mpNode(0), mbInserted(false) {}
 };
 struct true_type { };
-struct RBMapBase {             // map header: key_compare slot, anchor, size, allocator
+struct RBMapBase {
     uint32_t mCompare;         // +0
-    RBNodeBase mAnchor;        // +4 (right = rightmost, left = leftmost, parent = root)
+    RBNodeBase mAnchor;        // +4
     uint32_t mnSize;           // +0x14
     uint32_t mAllocator;       // +0x18
     RBMapBase() : mAnchor() { mAnchor.mpRight = &mAnchor; mAnchor.mpLeft = &mAnchor; mAnchor.mpParent = 0; mAnchor.mColor = 0; mnSize = 0; }
-    RBMapBase(const RBMapBase& x);                    // 0x0069e880 (map copy ctor)
+    RBMapBase(const RBMapBase& x);                    // 0x0069e880
     ~RBMapBase() { DoNukeSubtree(mAnchor.mpParent); }
     void DoNukeSubtree(RBNodeBase* n);                // 0x00d0c930
     RBIter find(const uint32_t& key);                 // 0x00e5c780
     RBNodeBase* begin() { return mAnchor.mpLeft; }
     RBNodeBase* end() { return &mAnchor; }
 };
-struct IDInfo {                // SP::cCOMSerializer::cIDInfo (4 bytes)
-    AutoRefCount<ISerializable> mpSerializable;
+struct IDInfo {
+    SerRef<ISerObject> mpSerializable;
 };
 struct IDPair { uint32_t first; IDInfo second; IDPair(uint32_t k) : first(k) {} };
 struct IDMap : RBMapBase {
@@ -561,7 +516,7 @@ struct IDMap : RBMapBase {
     RBInsertResult DoInsertValue(const IDPair& v, true_type);     // 0x0069e770
     IDInfo& operator[](const uint32_t& key);                       // 0x0069eb60
 };
-struct ClassInfo {             // SP::cCOMSerializer::cClassInfo (0x24 bytes)
+struct ClassInfo {
     uint32_t mReadInstanceCount;   // +0
     uint32_t mInstanceCount;       // +4
     IDMap mInstanceIDMap;          // +8
@@ -575,59 +530,57 @@ struct ClassMap : RBMapBase {
     ClassMap& operator=(const ClassMap& x);                        // 0x0069f7b0
     RBInsertResult DoInsertValue(const ClassPair& v, true_type);   // 0x0069eea0
     RBIter DoInsertValue(RBIter hint, const ClassPair& v, true_type); // 0x0069efb0
-    // eastl::map::operator[] (0x0069f950). The out-of-line body is named Subscript so the
-    // equivalence checker can find it by name; operator[] just forwards to it.
     ClassInfo& Subscript(const uint32_t& key);                     // 0x0069f950
     ClassInfo& operator[](const uint32_t& key) { return Subscript(key); }
 };
-struct ClassNode : RBNodeBase { ClassPair mValue; };    // value at +0x10 (key), +0x14 (ClassInfo)
+struct ClassNode : RBNodeBase { ClassPair mValue; };
 struct IDNode : RBNodeBase { IDPair mValue; };
-struct cCOMSerializer;
-struct cICOMSerializer {
+struct SerCOMSerializer;
+struct SerICOMSerializer {
     void* vt;                           // +0 (full +8)
     bool mbBusyWritingClassObjects;     // +4 (full +0xc)
-    char pad0[3];
+    char mAlign0[3];
     ClassMap mClassIDMapForWriting;     // +8 (full +0x10)
     ClassMap mClassIDMap;               // +0x24 (full +0x2c)
     int mTotalSerializableCount;        // +0x40 (full +0x48)
     uint8_t mbFlag44;                   // +0x44
     uint8_t mbClassObjectsSaved;        // +0x45
-    char pad1[2];
+    char mAlign1[2];
     SerDatabase* mpDatabase;            // +0x48 (full +0x50)
-    char pad2[0x14];
+    char mTail[0x14];
 
     bool SaveClassObjects();                                           // 0x0069fb90
-    int WriteSerializableObject(SerStream* s, ISerializable* obj);    // 0x006a05f0
-    int ReadSerializableObject(SerStream* s, ISerializable** out, char deep); // 0x006a06a0
+    int WriteSerializableObject(SerStream* s, ISerObject* obj);        // 0x006a05f0
+    int ReadSerializableObject(SerStream* s, ISerObject** out, char deep); // 0x006a06a0
 };
-struct cCOMSerializer {
+struct SerCOMSerializer {
     void* vt0;                          // +0
     int mRefCount;                      // +4
-    cICOMSerializer mI;                 // +8
+    SerICOMSerializer mI;               // +8
 
-    cCOMSerializer(struct cObjectDatabase_s0069_f950* owner);                     // 0x0069f840
+    SerCOMSerializer(struct ObjectDatabaseImpl* owner);                // 0x0069f840
     bool ComputeCRC(RawStream* io, uint32_t len, uint32_t* crcOut);    // 0x0069ec20
-    bool onGetSPSerializable(ISerializable** out, uint32_t id, uint32_t classID); // 0x0069e9e0
-    bool onSetSPSerializable(ISerializable* obj, uint32_t id, uint32_t classID);  // 0x006a0110
-    bool loadSingleObject(ISerializable* obj, uint32_t id, uint32_t classID);     // 0x006a0360
+    bool onGetSPSerializable(ISerObject** out, uint32_t id, uint32_t classID); // 0x0069e9e0
+    bool onSetSPSerializable(ISerObject* obj, uint32_t id, uint32_t classID);  // 0x006a0110
+    bool loadSingleObject(ISerObject* obj, uint32_t id, uint32_t classID);     // 0x006a0360
 };
-#define FULL(p) ((cCOMSerializer*)((char*)(p) - 8))
+#define FULL(p) (reinterpret_cast<SerCOMSerializer*>(reinterpret_cast<char*>(p) - 8))
 struct Database;
 struct IUnk { virtual void AddRef(); virtual void Release(); };
-struct DatabaseRef {            // EA::AutoRefCount<Database>: AddRef/Release go through the +4 sub-object
+struct DatabaseRef {
     char* mp;
     DatabaseRef() : mp(0) {}
-    ~DatabaseRef() { if (mp) ((IUnk*)(mp + 4))->Release(); }
+    ~DatabaseRef() { if (mp) reinterpret_cast<IUnk*>(mp + 4)->Release(); }
     void Assign(char* p) {
         char* old = mp;
         if (p != old) {
-            if (p) ((IUnk*)(p + 4))->AddRef();
+            if (p) reinterpret_cast<IUnk*>(p + 4)->AddRef();
             mp = p;
-            if (old) ((IUnk*)(old + 4))->Release();
+            if (old) reinterpret_cast<IUnk*>(old + 4)->Release();
         }
     }
 };
-struct SerializerRef {          // AutoRefCount<cICOMSerializer>
+struct SerializerRef {
     IUnk* mp;
     SerializerRef() : mp(0) {}
     ~SerializerRef() { if (mp) mp->Release(); }
@@ -640,68 +593,51 @@ struct SerializerRef {          // AutoRefCount<cICOMSerializer>
         }
     }
 };
-struct cObjectDatabase_s0069_f950 {
+struct ObjectDatabaseImpl {
     void* vt0; void* vt4; void* vt8;
-    long mDbRefCount;               // +0xc  (Database::mRefCount, atomically cleared)
+    long mDbRefCount;               // +0xc
     void* vt10;
     int mRefCount;                  // +0x14
     DatabaseRef mpDatabase;         // +0x18
     SerializerRef mpCOMSerializer;  // +0x1c
     float mfPercentageCompletion0To100; // +0x20
-    cObjectDatabase_s0069_f950(Database* database);   // 0x0069fa60
+    ObjectDatabaseImpl(Database* database); // 0x0069fa60
 };
 // ---- items of slice s0069f950 end
 
-// ---- items of slice s0069d980 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s0069d980 begin
 namespace SP {
-class cISerializableObject_s0069_d980;
-}
-namespace SP {
+class cISerializableObject;
 struct ObjectDatabaseOStreamInterface {
     void* vtable;
     void* mpRecord;
     void* mpDatabase;
     bool mbOK;
 
-    int WriteSerializableObject(const cISerializableObject_s0069_d980* object);
+    int WriteSerializableObject(const cISerializableObject* object);
 };
 }
 // ---- items of slice s0069d980 end
 
-// ---- items of slice s0069dc60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Inner_0069dc60 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
+// ---- items of slice s0069dc60 begin
+struct SerializeInner {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
+    virtual void slot_8(); virtual void slot_9(); virtual void slot_10(); virtual void slot_11();
+    virtual void slot_12(); virtual void slot_13();
     virtual bool Eval(void* a, void* b); // +0x38
 };
-struct Sub4_0069dc60 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-    virtual Inner_0069dc60* Get(); // +0x18
+struct SerializeSub {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
+    virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
+    virtual SerializeInner* Get(); // +0x18
 };
-struct Cond_0069dc60 {
-    uint32_t mUnk00;      // +0x00
-    Sub4_0069dc60* mpSub; // +0x04
-    uint32_t mUnk08;      // +0x08
+struct SerializeCond {
+    uint32_t mField00;    // +0x00
+    SerializeSub* mpSub;  // +0x04
+    uint32_t mField08;    // +0x08
     uint8_t mFlag0c;      // +0x0c
 
-    // @ 0x0069dc60
     int Check(void* a, void* b);
 };
 // ---- items of slice s0069dc60 end
@@ -733,7 +669,7 @@ bool C2b::g(int, int)
 { flag = 0; return false; }
 
 // @ 0x0069d2c0
-void __stdcall FUN_0069d2c0(void* p)
+void __stdcall CloseIStream(void* p)
 {
     ((void(__thiscall*)(void*))(*(void***)p)[0x14 / 4])(p);
 }
@@ -754,27 +690,27 @@ VP C6::asInterface(int iid)
 {
     if (iid != (int)0xee3f516e)
         return 0;
-    return ((char*)this - 4) ? this : 0;
+    return (reinterpret_cast<char*>(this) - 4) ? this : 0;
 }
 
 // @ 0x0069d3c0
 int C7::Release()
 {
-    long* p = (long*)((char*)this + 4);
+    long* p = &mRefCount;
     long n = _InterlockedDecrement(p);
     if (n == 0) {
         _InterlockedExchange(p, 1);
-        void* owner = (void*)((char*)this - 4);
+        void* owner = reinterpret_cast<char*>(this) - 4;
         if (owner)
             ((void(__thiscall*)(void*, int))(*(void***)owner)[0])(owner, 1);
     }
-    return (int)n;
+    return static_cast<int>(n);
 }
 
 // @ 0x0069d3f0
 int EA::ResourceMan::Database::GetRefCount()
 {
-    return (int)_InterlockedExchangeAdd((long*)((char*)this + 8), 0);
+    return static_cast<int>(_InterlockedExchangeAdd(reinterpret_cast<long*>(&mRefCount), 0));
 }
 
 // @ 0x0069d480
@@ -818,7 +754,7 @@ void Holder::conditional(int a, int b)
 }
 
 // @ 0x0069d540
-bool R540::readVariant(Variant* v)
+bool R540::readVariant(SerializedVariant* v)
 {
     bool present;
     IOS* io;
@@ -835,7 +771,7 @@ bool R540::readVariant(Variant* v)
     }
     unsigned i = 0;
     if (v->mTypeId != 0) {
-        Variant tmp;
+        SerializedVariant tmp;
         *v = tmp;
     }
     v->mTypeId = 0x11;
@@ -915,20 +851,15 @@ void C950::emit(void* p)
 
 // @ 0x0069d980
 namespace SP {
-int ObjectDatabaseOStreamInterface::WriteSerializableObject( const cISerializableObject_s0069_d980* object)
+int ObjectDatabaseOStreamInterface::WriteSerializableObject(const cISerializableObject* object)
 {
     if (mbOK) {
-        // Conversion through the complete object preserves null adjustment
-        // when this interface is reached from a null complete-object pointer.
         void* stream = reinterpret_cast<char*>(this) - 8
             ? this : 0;
-        // A live object is never null: this assumption emits no code, but it
-        // keeps the base pointer materialised before the virtual call below
-        // (otherwise cl sinks the conversion past the call).
         __assume(stream != 0);
         void* writer = ((void* (__thiscall*)(void*))
             (*(void***)mpDatabase)[0x14 / 4])(mpDatabase);
-        if (((bool (__thiscall*)(void*, void*, const cISerializableObject_s0069_d980*))
+        if (((bool (__thiscall*)(void*, void*, const cISerializableObject*))
             (*(void***)writer)[0x20 / 4])(writer, stream, object)) {
             mbOK = 1;
             return 1;
@@ -942,7 +873,7 @@ int ObjectDatabaseOStreamInterface::WriteSerializableObject( const cISerializabl
 }  // namespace SP
 
 // @ 0x0069d9d0
-bool W9d0::writeVariant(Variant* v)
+bool W9d0::writeVariant(SerializedVariant* v)
 {
     IOS* io;
     unsigned tmp;
@@ -997,7 +928,7 @@ bool W9d0::writeVariant(Variant* v)
 }
 
 // @ 0x0069dc60
-int Cond_0069dc60::Check(void* a, void* b)
+int SerializeCond::Check(void* a, void* b)
 {
     int r = mFlag0c && mpSub->Get()->Eval(a, b);
     mFlag0c = r;
@@ -1230,24 +1161,24 @@ RBNode* Tree::CopyA(RBNode* pNode, RBNode* pParent)
 }
 
 // @ 0x0069ec20
-bool F_ec20::f(int* io, unsigned index, unsigned* outCRC)
+bool F_ec20::f(StreamIO* io, unsigned index, unsigned* outCRC)
 {
     if (index > 0xf4240)
         return false;
-    void* p = ((void*(__thiscall*)(void*))(*(void***)io)[0x18 / 4])(io);
-    ((void(__thiscall*)(void*, int))(*(void***)p)[0x24 / 4])(p, 0);
+    RawStream* raw = io->GetRaw();
+    raw->SetPosition(0, 0);
     typedef void (__thiscall *ResizeFn)(void*, int);
-    ((ResizeFn)0x004c0410)((char*)this + 0x54, index + 1);
-    p = ((void*(__thiscall*)(void*))(*(void***)io)[0x18 / 4])(io);
-    int r = ((int(__thiscall*)(void*, void*, unsigned))(*(void***)p)[0x30 / 4])(p, *(void**)((char*)this + 0x54), index);
+    ((ResizeFn)0x004c0410)(&mpCRCBuffer, index + 1);
+    raw = io->GetRaw();
+    int r = raw->ReadBytes(mpCRCBuffer, index);
     bool ok = r != 0;
     if (ok) {
-        char* buf = *(char**)((char*)this + 0x54);
+        char* buf = mpCRCBuffer;
         buf[index] = 0;
-        *outCRC = FUN_00932da0(buf, index, 0xffffffffu, 1);
+        *outCRC = HashCRC32(buf, index, 0xffffffffu, 1);
     }
-    p = ((void*(__thiscall*)(void*))(*(void***)io)[0x18 / 4])(io);
-    ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x28 / 4])(p, 0, 0);
+    raw = io->GetRaw();
+    raw->SetPosition(0, 0);
     return ok;
 }
 
@@ -1358,8 +1289,9 @@ void CComSer::reset()
 }
 
 // @ 0x0069f840
-CComSer* FUN_0069f840(CComSer* self, void* param)
+CComSer* cCOMSerializer_Ctor(CComSer* self, void* param)
 {
+    (void)param;
     self->mRefCount = 0;
     self->vt8 = g_vtbl_14095cc;
     self->vt0 = g_vtbl_1408750;
@@ -1399,7 +1331,7 @@ ClassInfo& ClassMap::Subscript(const uint32_t& key)
 }
 
 // @ 0x0069fa60
-cObjectDatabase_s0069_f950::cObjectDatabase_s0069_f950(Database* database)
+ObjectDatabaseImpl::ObjectDatabaseImpl(Database* database)
 {
     vt0 = g_vtbl_14085f0;
     vt8 = g_vtbl_13f1ab0;
@@ -1410,21 +1342,21 @@ cObjectDatabase_s0069_f950::cObjectDatabase_s0069_f950(Database* database)
     mRefCount = 0;
     vt0 = g_vtbl_14086e8;
     vt4 = g_vtbl_1408698;
-    vt8 = g_vtbl_1408688_s0069_f950;
+    vt8 = g_vtbl_1408688;
     vt10 = g_vtbl_1408678;
     mfPercentageCompletion0To100 = 0.0f;
-    cCOMSerializer* ser = new("App", 0, 0, 0, 0) cCOMSerializer(this);
+    SerCOMSerializer* ser = new("App", 0, 0, 0, 0) SerCOMSerializer(this);
     mpCOMSerializer.Assign(ser ? (IUnk*)&ser->mI : 0);
     mpDatabase.Assign((char*)database);
 }
 
 // @ 0x0069fb90
-bool cICOMSerializer::SaveClassObjects()
+bool SerICOMSerializer::SaveClassObjects()
 {
     if (mbClassObjectsSaved) return true;
     if (!mbFlag44 && mClassIDMap.mnSize == 0) return true;
 
-    AutoRefCount<SerStream> stream;
+    SerRef<SerStream> stream;
     mbBusyWritingClassObjects = true;
     mClassIDMapForWriting = mClassIDMap;
     int done = 0;
@@ -1437,7 +1369,7 @@ bool cICOMSerializer::SaveClassObjects()
                 ClassNode* node = (ClassNode*)cn;
                 if (node->mValue.second.mInstanceIDMap.mnSize != 0) {
                     StreamKey key;
-                    key.mpType = g_179d304;
+                    key.mpType = kStreamTypeTag;
                     key.mId = node->mValue.first;
                     key.mFlags = 0;
                     SerDatabase* db = mpDatabase;
@@ -1496,8 +1428,8 @@ bool cICOMSerializer::SaveClassObjects()
 
     mbBusyWritingClassObjects = false;
     StreamKey key2;
-    key2.mpType = g_179d304;
-    key2.mId = (uint32_t)g_179d310;
+    key2.mpType = kStreamTypeTag;
+    key2.mId = kClassMapRecordId;
     key2.mFlags = 0;
     SerDatabase* db2 = mpDatabase;
     if (db2->OpenWrite(&key2, stream.AsPPVoidParam(), 1)) {
@@ -1520,17 +1452,17 @@ bool cICOMSerializer::SaveClassObjects()
 }
 
 // @ 0x006a0110
-bool cCOMSerializer::onSetSPSerializable(ISerializable* obj, uint32_t id, uint32_t classID)
+bool SerCOMSerializer::onSetSPSerializable(ISerObject* obj, uint32_t id, uint32_t classID)
 {
     RBIter it = mI.mClassIDMap.find(classID);
     ClassNode* classNode = (ClassNode*)it.mpNode;
     if (it.mpNode == mI.mClassIDMap.end()) {
         StreamKey key;
-        key.mpType = g_179d304;
+        key.mpType = kStreamTypeTag;
         key.mId = classID;
         key.mFlags = 0;
         if (mI.mpDatabase->HasKey(&key)) {
-            mI.mpDatabase->GetMgr()->RegisterClass(&key);   // register the class with the database
+            mI.mpDatabase->GetMgr()->RegisterClass(&key);
         }
         ClassInfo tmp;
         ClassPair value(classID, tmp);
@@ -1557,14 +1489,14 @@ bool cCOMSerializer::onSetSPSerializable(ISerializable* obj, uint32_t id, uint32
 }
 
 // @ 0x006a0360
-bool cCOMSerializer::loadSingleObject(ISerializable* obj, uint32_t id, uint32_t classID)
+bool SerCOMSerializer::loadSingleObject(ISerObject* obj, uint32_t id, uint32_t classID)
 {
     bool ok = false;
-    AutoRefCount<SerStream> stream;
+    SerRef<SerStream> stream;
     ClassInfo& info = mI.mClassIDMap[classID];
     SerDatabase* db = mI.mpDatabase;
     StreamKey key;
-    key.mpType = g_179d304;
+    key.mpType = kStreamTypeTag;
     key.mId = classID;
     key.mFlags = 0;
     if (db->OpenRead(&key, stream.AsPPVoidParam())) {
@@ -1609,7 +1541,7 @@ bool cCOMSerializer::loadSingleObject(ISerializable* obj, uint32_t id, uint32_t 
 }
 
 // @ 0x006a05f0
-int cICOMSerializer::WriteSerializableObject(SerStream* s, ISerializable* obj)
+int SerICOMSerializer::WriteSerializableObject(SerStream* s, ISerObject* obj)
 {
     if (mpDatabase != 0) {
         RawStream* io = s->GetIO()->GetRaw();
@@ -1627,7 +1559,7 @@ int cICOMSerializer::WriteSerializableObject(SerStream* s, ISerializable* obj)
 }
 
 // @ 0x006a06a0
-int cICOMSerializer::ReadSerializableObject(SerStream* s, ISerializable** out, char deep)
+int SerICOMSerializer::ReadSerializableObject(SerStream* s, ISerObject** out, char deep)
 {
     if (mpDatabase != 0) {
         RawStream* io = s->GetIO()->GetRaw();

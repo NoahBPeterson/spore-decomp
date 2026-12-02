@@ -1,3 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CreateRasterFromState@@YG_NPAUcRasterFromGimexLoadState_s0076_2d70@SP@@HPAUOutRaster@@@Z  00763770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CreateRasterFromState@@YG_NPAVcRasterFromGimexLoadState@cGraphicsResourceFactory@SP@@HPAUOutRaster@@@Z  00763770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?BuildArena@cGraphicsResourceFactory_s0076_3cb0@SP@@QAE_NPAUStm7@@PAURegistry@@PBUV3u@@@Z  00764ce0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -5,23 +5,24 @@
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 using EA::Random::RandomLinearCongruential;
-#ifndef SPORE_S007CA950_H
-#endif  // SPORE_S007CA950_H
 
-// ---- items of slice s007ce500 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" double __cdecl sqrt(double);
-extern const float g_153d63c;   // 0x0153d63c
-extern const float g_153d638;   // 0x0153d638
-extern uint32_t    g_153d634;   // 0x0153d634
-extern "C" float* FUN_007cdbe0(float* out, char* p);       // 0x007cdbe0
-extern "C" float* FUN_00a816d0();                          // 0x00a816d0
-extern "C" float* FUN_00a817c0(float* a, char* p, float f); // 0x00a817c0
-extern "C" void   FUN_007cdee0(float* v);                  // 0x007cdee0
-extern "C" void   FUN_007cda70(float* v);                  // 0x007cda70
-extern "C" double FUN_007cdb90(float* v);                  // 0x007cdb90
 #pragma intrinsic(_InterlockedExchangeAdd)
+
+extern const float kGroundCoverRadius;    // 0x0153d63c
+extern const float kGroundCoverSpawnProb; // 0x0153d638
+extern uint32_t    kGroundCoverFilterMask; // 0x0153d634
+
+extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
+extern "C" float* SampleUnitSphere();                                            // 0x00a816d0
+extern "C" float* SampleSphereWithRadius(float* out, float* params, float rad);  // 0x00a817c0
+extern "C" void   ApplyAnimXform(float* v);                                      // 0x007cdee0
+extern "C" void   ApplyInverseAnimXform(float* v);                               // 0x007cda70
+extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
+
 extern RandomLinearCongruential sRandom;   // 0x016778dc
+
 struct IFilter {
     virtual void a0();
     virtual void a1();
@@ -29,6 +30,7 @@ struct IFilter {
     virtual void a3();
     virtual bool Test(float* pos, float* a, float* b, int c, int d, int e); // slot 4
 };
+
 struct IVec3Provider {
     virtual void a0();
     virtual void a1();
@@ -36,12 +38,13 @@ struct IVec3Provider {
     virtual void a3();
     virtual void a4();
     virtual void a5();
-    virtual bool Contains(float* v);       // slot 6 (0x18)
-    virtual float Get(float* v);           // slot 7 (0x1c)
+    virtual bool Contains(float* v);           // slot 6 (0x18)
+    virtual float Get(float* v);               // slot 7 (0x1c)
     virtual void Lambda(float* out, float* v); // slot 8 (0x20)
     virtual void Get2(float* out, float* v);   // slot 9 (0x24)
     virtual void Sub(float* out, float* v);    // slot 10 (0x28)
 };
+
 struct IPropertyManager {
     virtual void slot0();
     virtual void slot1();
@@ -56,6 +59,7 @@ struct IPropertyManager {
     virtual void slot10();
     virtual bool GetProperty(uint32_t key, uint32_t hash, void* out);  // 0x2c
 };
+
 struct GroundCoverConfig;
 template <typename T> struct AutoRefT {
     T* mpObject;
@@ -70,26 +74,86 @@ template <typename T> struct AutoRefT {
         return *this;
     }
 };
+
 struct GroundCoverConfig {
     virtual int AddRef();           // slot 0
     virtual int Release();          // slot 1 (0x4)
 };
+
+struct GroundCoverParticle {
+    uint32_t mHeader[2];            // 0x00
+    float    mAge;                  // 0x08
+    float    mLifetime;             // 0x0c
+    float    mPos[3];               // 0x10
+    uint32_t mState[6];             // 0x1c
+    float    mAlpha;                // 0x34
+    float    mGroundNormal[2];      // 0x38
+    float    mGroundZ;              // 0x40
+};
+
+struct GroundCoverSystem {
+    uint32_t mHeader[2];            // 0x00
+    uint32_t mFlags;                // 0x08
+    uint32_t mReserved[22];         // 0x0c
+    float    mSpawnRadius;          // 0x64
+};
+
+struct EffectFilterDesc {
+    uint32_t mMask;                 // 0x00
+    uint32_t mReserved[7];          // 0x04
+    float    mWeight;               // 0x20
+};
+
+struct EffectFilterEntry {
+    IFilter*          mFilter;      // 0x00
+    EffectFilterDesc* mDesc;        // 0x04
+    uint32_t          mHasParam;    // 0x08
+    int               mParamOffset; // 0x0c
+    uint32_t          mReserved[2]; // 0x10
+};
+
+struct GroundCoverEmitter {
+    uint32_t           mHeader[51];            // 0x000
+    float              mVelocity[3];           // 0x0cc
+    uint32_t           mReserved0[10];         // 0x0d8
+    uint8_t            mFlags;                 // 0x100
+    uint8_t            mFlagsAlign[3];         // 0x101
+    float              mOrigin[3];             // 0x104
+    float              mScale;                 // 0x110
+    float              mBasis[3][3];           // 0x114
+    uint32_t           mReserved1[31];         // 0x138
+    IVec3Provider*     mHeightProvider;        // 0x1b4
+    IVec3Provider*     mColorProvider;         // 0x1b8
+    uint8_t            mReservedByte;          // 0x1bc
+    uint8_t            mHeightInWorldSpace;    // 0x1bd
+    uint8_t            mColorInWorldSpace;     // 0x1be
+    uint8_t            mAlignByte;             // 0x1bf
+    float              mSpawnParams[2];        // 0x1c0
+    float              mHeightParam;           // 0x1c8
+    float              mSpawnExtra[6];         // 0x1cc
+    EffectFilterEntry* mFiltersBegin;          // 0x1e4
+    EffectFilterEntry* mFiltersEnd;            // 0x1e8
+    uint32_t           mReserved2[4];          // 0x1ec
+    int                mFilterParamBase;       // 0x1fc
+    uint32_t           mReserved3[4];          // 0x200
+    uint8_t            mHasFilters;            // 0x210
+};
+
 extern "C" IPropertyManager* PropertyManager();   // 0x0067de30
 extern AutoRefT<GroundCoverConfig> sGroundCoverConfig;   // 0x01636e18
-extern "C" void FUN_007d4460();
-extern "C" void FUN_007d5ff0();
-extern "C" void FUN_007e09a0();
-extern "C" void FUN_007e12a0();
-extern "C" void FUN_007ef270();
-extern "C" void FUN_007efa10();
-extern "C" void FUN_007edc10();
-extern "C" void FUN_007ee450();
-extern "C" void FUN_00a99150();
-extern "C" void FUN_007d7f40();
-extern "C" void FUN_007cdff0();
-extern "C" void FUN_00aa7fa0(int, void (*)());
+extern "C" void InitEffectsModule0();           // 0x007d4460
+extern "C" void InitEffectsModule1();           // 0x007d5ff0
+extern "C" void InitEffectsModule2();           // 0x007e09a0
+extern "C" void InitEffectsModule3();           // 0x007e12a0
+extern "C" void InitEffectsModule4();           // 0x007ef270
+extern "C" void InitEffectsModule5();           // 0x007efa10
+extern "C" void InitEffectsModule6();           // 0x007edc10
+extern "C" void InitEffectsModule7();           // 0x007ee450
+extern "C" void InitEffectsModule8();           // 0x00a99150
+extern "C" void AbilityRegister();              // 0x007d7f40
+extern "C" void UpdateFloatAnimCallback();      // 0x007cdff0
+extern "C" void RegisterEffectPhysics(int, void (*)()); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
-// ---- items of slice s007ce500 end
 
 // @ 0x007cdb90
 void cConfigManagerUnnamedB90(void*)
@@ -120,125 +184,118 @@ void UpdateFloatAnim(void*, void*, float)
 {}
 
 // @ 0x007ce500
-int GroundCoverCirclePhysics(char* self, float dt, char* p3, char* p4)
+int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSystem* sys, GroundCoverEmitter* emitter)
 {
-    float acc = dt + *(float*)(self + 8);
-    *(float*)(self + 8) = acc;
-    if (*(float*)(self + 0xc) <= acc)
+    float acc = dt + self->mAge;
+    self->mAge = acc;
+    if (self->mLifetime <= acc)
         return 0;
 
-    float m0 = *(float*)(p4 + 0xcc);
-    float m1 = *(float*)(p4 + 0xd0);
-    float m2 = *(float*)(p4 + 0xd4);
+    float m0 = emitter->mVelocity[0];
+    float m1 = emitter->mVelocity[1];
+    float m2 = emitter->mVelocity[2];
     float vx = m0, vy = m1, vz = m2;
-    if (*(uint8_t*)(p4 + 0x100) & 2) {
-        vx = *(float*)(p4 + 0x12c) * m2 + *(float*)(p4 + 0x120) * m1 + *(float*)(p4 + 0x114) * m0;
-        vy = *(float*)(p4 + 0x118) * m0 + *(float*)(p4 + 0x130) * m2 + *(float*)(p4 + 0x124) * m1;
-        vz = *(float*)(p4 + 0x11c) * m0 + *(float*)(p4 + 0x134) * m2 + *(float*)(p4 + 0x128) * m1;
+    if (emitter->mFlags & 2) {
+        vx = emitter->mBasis[2][0] * m2 + emitter->mBasis[1][0] * m1 + emitter->mBasis[0][0] * m0;
+        vy = emitter->mBasis[0][1] * m0 + emitter->mBasis[2][1] * m2 + emitter->mBasis[1][1] * m1;
+        vz = emitter->mBasis[0][2] * m0 + emitter->mBasis[2][2] * m2 + emitter->mBasis[1][2] * m1;
     }
-    float k = *(float*)(p4 + 0x110);
-    float* pos = (float*)(self + 0x10);
-    float cx = *(float*)(p4 + 0x104) + k * vx;
-    float sx0 = *pos;
-    float cy = *(float*)(p4 + 0x108) + k * vy;
-    float sy0 = *(float*)(self + 0x14);
-    float cz = *(float*)(p4 + 0x10c) + k * vz;
-    float sz0 = *(float*)(self + 0x18);
+    float k = emitter->mScale;
+    float* pos = self->mPos;
+    float cx = emitter->mOrigin[0] + k * vx;
+    float sx0 = pos[0];
+    float cy = emitter->mOrigin[1] + k * vy;
+    float sy0 = pos[1];
+    float cz = emitter->mOrigin[2] + k * vz;
+    float sz0 = pos[2];
     float rx = sx0, ry = sy0, rz = sz0;
-    if (*(uint8_t*)(p4 + 0x100) & 2) {
-        rx = *(float*)(p4 + 0x12c) * sz0 + *(float*)(p4 + 0x120) * sy0 + sx0 * *(float*)(p4 + 0x114);
-        ry = *(float*)(p4 + 0x118) * sx0 + *(float*)(p4 + 0x130) * sz0 + *(float*)(p4 + 0x124) * sy0;
-        rz = *(float*)(p4 + 0x11c) * sx0 + *(float*)(p4 + 0x134) * sz0 + *(float*)(p4 + 0x128) * sy0;
+    if (emitter->mFlags & 2) {
+        rx = emitter->mBasis[2][0] * sz0 + emitter->mBasis[1][0] * sy0 + sx0 * emitter->mBasis[0][0];
+        ry = emitter->mBasis[0][1] * sx0 + emitter->mBasis[2][1] * sz0 + emitter->mBasis[1][1] * sy0;
+        rz = emitter->mBasis[0][2] * sx0 + emitter->mBasis[2][2] * sz0 + emitter->mBasis[1][2] * sy0;
     }
-    float k2 = *(float*)(p4 + 0x110);
-    float px = *(float*)(p4 + 0x104) + rx * k2;
-    float py = *(float*)(p4 + 0x108) + ry * k2;
-    float pz = *(float*)(p4 + 0x10c) + rz * k2;
+    float k2 = emitter->mScale;
+    float px = emitter->mOrigin[0] + rx * k2;
+    float py = emitter->mOrigin[1] + ry * k2;
+    float pz = emitter->mOrigin[2] + rz * k2;
 
     float A = (cx * cx + cz * cz) + cy * cy;
     float B = (px * cx + pz * cz) + py * cy;
     float C = (px * px + pz * pz) + py * py;
 
-    if (B * B < ((A / (g_153d63c * g_153d63c + A)) * C) * A) {
+    if (B * B < ((A / (kGroundCoverRadius * kGroundCoverRadius + A)) * C) * A) {
         double r = sRandom.RandomDoubleUniform();
-        if ((float)r >= g_153d638) {
+        if ((float)r >= kGroundCoverSpawnProb) {
             float t = B / A;
             double r2 = sRandom.RandomDoubleUniform();
-            double s = (1.0 - r2) * ((double)t / sqrt((double)C - (double)t * (double)B)) * (double)g_153d63c + r2;
+            double s = (1.0 - r2) * ((double)t / sqrt((double)C - (double)t * (double)B)) * (double)kGroundCoverRadius + r2;
             float f = (float)(s + s);
             px = (cx * t - px) * f + px;
             py = (cy * t - py) * f + py;
             pz = (cz * t - pz) * f + pz;
-            *pos = px;
-            *(float*)(self + 0x14) = py;
-            *(float*)(self + 0x18) = pz;
-        } else if (*(float*)(p3 + 100) < 0.0f) {
+            pos[0] = px;
+            pos[1] = py;
+            pos[2] = pz;
+        } else if (sys->mSpawnRadius < 0.0f) {
             float* v;
-            if ((*(uint32_t*)(p3 + 8) >> 4 & 1) == 0)
-                v = FUN_007cdbe0(&cx, p4 + 0x1c0);
+            if ((sys->mFlags >> 4 & 1) == 0)
+                v = SampleEffectBox(&cx, emitter->mSpawnParams);
             else
-                v = FUN_00a816d0();
-            *pos = v[0]; *(float*)(self + 0x14) = v[1]; *(float*)(self + 0x18) = v[2];
-            FUN_007cdee0(pos);
+                v = SampleUnitSphere();
+            pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
+            ApplyAnimXform(pos);
         } else {
-            float* v = FUN_00a817c0(&cx, p4 + 0x1c0, *(float*)(p3 + 100));
-            *pos = v[0]; *(float*)(self + 0x14) = v[1]; *(float*)(self + 0x18) = v[2];
-            FUN_007cdee0(pos);
+            float* v = SampleSphereWithRadius(&cx, emitter->mSpawnParams, sys->mSpawnRadius);
+            pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
+            ApplyAnimXform(pos);
         }
-        *(uint32_t*)(self + 0x34) = 0x3f800000;
-        if (*(char*)(p4 + 0x210) != 0) {
-            uint32_t* it = *(uint32_t**)(p4 + 0x1e4);
-            int base = *(int*)(p4 + 0x1fc);
-            if (it != *(uint32_t**)(p4 + 0x1e8)) {
-                do {
-                    if ((float)(*(uint32_t*)it[1] & g_153d634) != 0.0f) {
-                        int iv = (it[2] == 0) ? 0 : (int)it[3] + base;
-                        IFilter* f = (IFilter*)it[0];
-                        if (f->Test(pos, pos, &cx, 0, iv, 0)) {
-                            float w = *(float*)((char*)it[1] + 0x20);
-                            if (w != 0.0f) {
-                                *pos = cx * w + *pos;
-                                *(float*)(self + 0x14) += cy * w;
-                                *(float*)(self + 0x18) += cz * w;
-                            }
-                            break;
+        self->mAlpha = 1.0f;
+        if (emitter->mHasFilters != 0) {
+            EffectFilterEntry* it = emitter->mFiltersBegin;
+            int base = emitter->mFilterParamBase;
+            while (it != emitter->mFiltersEnd) {
+                if ((float)(it->mDesc->mMask & kGroundCoverFilterMask) != 0.0f) {
+                    int iv = (it->mHasParam == 0) ? 0 : it->mParamOffset + base;
+                    if (it->mFilter->Test(pos, pos, &cx, 0, iv, 0)) {
+                        float w = it->mDesc->mWeight;
+                        if (w != 0.0f) {
+                            pos[0] = cx * w + pos[0];
+                            pos[1] += cy * w;
+                            pos[2] += cz * w;
                         }
+                        break;
                     }
-                    it += 6;
-                } while (it != *(uint32_t**)(p4 + 0x1e8));
+                }
+                ++it;
             }
         }
-        if (((*(uint32_t*)(p3 + 8) >> 5 & 1) != 0) && *(int*)(p4 + 0x1b4) != 0) {
-            float a = *pos, b = *(float*)(self + 0x14), c = *(float*)(self + 0x18);
-            if (*(char*)(p4 + 0x1bd) == 0) FUN_007cda70(&a); else FUN_007cdee0(&a);
-            IVec3Provider* p = *(IVec3Provider**)(p4 + 0x1b4);
-            if (p->Contains(&a)) {
-                float d = p->Get(&a);
-                c = d;
-                float e = *(float*)(p4 + 0x1c8);
-                float g = *(float*)(p4 + 0x1d4);
-                c = (float)(FUN_007cdb90(&e) + (double)c);
-                if (*(char*)(p4 + 0x1bd) == 0) FUN_007cdee0(&a); else FUN_007cda70(&a);
-                *pos = a; *(float*)(self + 0x14) = b; *(float*)(self + 0x18) = c;
+        if (((sys->mFlags >> 5 & 1) != 0) && emitter->mHeightProvider != 0) {
+            float a = pos[0], b = pos[1], c = pos[2];
+            if (emitter->mHeightInWorldSpace == 0) ApplyInverseAnimXform(&a); else ApplyAnimXform(&a);
+            if (emitter->mHeightProvider->Contains(&a)) {
+                c = emitter->mHeightProvider->Get(&a);
+                float e = emitter->mHeightParam;
+                c = (float)(EvalGroundCoverHeight(&e) + (double)c);
+                if (emitter->mHeightInWorldSpace == 0) ApplyAnimXform(&a); else ApplyInverseAnimXform(&a);
+                pos[0] = a; pos[1] = b; pos[2] = c;
             }
         }
-        if (*(int*)(p4 + 0x1b8) != 0) {
-            float a = *pos, b = *(float*)(self + 0x14), c = *(float*)(self + 0x18);
-            if (*(char*)(p4 + 0x1be) == 0) FUN_007cda70(&a); else FUN_007cdee0(&a);
-            IVec3Provider* p = *(IVec3Provider**)(p4 + 0x1b8);
-            if (p->Contains(&a)) {
-                p->Sub(&a, &a);
-                *(float*)(self + 0x38) = a;
-                *(float*)(self + 0x3c) = b;
-                *(float*)(self + 0x34) = c * *(float*)(self + 0x34);
-                *(float*)(self + 0x40) = *(float*)(self + 0x18);
+        if (emitter->mColorProvider != 0) {
+            float a = pos[0], b = pos[1], c = pos[2];
+            if (emitter->mColorInWorldSpace == 0) ApplyInverseAnimXform(&a); else ApplyAnimXform(&a);
+            if (emitter->mColorProvider->Contains(&a)) {
+                emitter->mColorProvider->Sub(&a, &a);
+                self->mGroundNormal[0] = a;
+                self->mGroundNormal[1] = b;
+                self->mAlpha = c * self->mAlpha;
+                self->mGroundZ = pos[2];
             }
         }
-        if (*(int*)(p4 + 0x1b4) != 0) {
-            float a = *pos, b = *(float*)(self + 0x14), c = *(float*)(self + 0x18);
-            if (*(char*)(p4 + 0x1bd) == 0) FUN_007cda70(&a); else FUN_007cdee0(&a);
-            float d = (*(IVec3Provider**)(p4 + 0x1b4))->Get(&a);
-            if (d < 0.5f) *(uint32_t*)(self + 0x34) = 0;
+        if (emitter->mHeightProvider != 0) {
+            float a = pos[0], b = pos[1], c = pos[2];
+            if (emitter->mHeightInWorldSpace == 0) ApplyInverseAnimXform(&a); else ApplyAnimXform(&a);
+            float d = emitter->mHeightProvider->Get(&a);
+            if (d < 0.5f) self->mAlpha = 0.0f;
         }
     }
     return 1;
@@ -248,20 +305,20 @@ int GroundCoverCirclePhysics(char* self, float dt, char* p3, char* p4)
 namespace SP {
 void InitAppEffects()
 {
-    FUN_007d4460();
-    FUN_007d5ff0();
-    FUN_007e09a0();
-    FUN_007e12a0();
-    FUN_007ef270();
-    FUN_007efa10();
-    FUN_007edc10();
-    FUN_007ee450();
-    FUN_00a99150();
-    FUN_007d7f40();
-    FUN_00aa7fa0(3, FUN_007cdff0);
-    FUN_00aa7fa0(4, (void (*)())GroundCoverCirclePhysics);
+    InitEffectsModule0();
+    InitEffectsModule1();
+    InitEffectsModule2();
+    InitEffectsModule3();
+    InitEffectsModule4();
+    InitEffectsModule5();
+    InitEffectsModule6();
+    InitEffectsModule7();
+    InitEffectsModule8();
+    AbilityRegister();
+    RegisterEffectPhysics(3, UpdateFloatAnimCallback);
+    RegisterEffectPhysics(4, reinterpret_cast<void (*)()>(GroundCoverCirclePhysics));
     IPropertyManager* pm = PropertyManager();
-    sGroundCoverConfig = (GroundCoverConfig*)0;
+    sGroundCoverConfig = 0;
     if (pm->GetProperty(0xc6db66f9, 0xea5118b1, &sGroundCoverConfig))
         UpdateFromGroundCoverConfig();
 }
