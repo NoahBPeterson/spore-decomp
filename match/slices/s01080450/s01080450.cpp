@@ -111,7 +111,8 @@ int hkBufferedStreamReader::read(void* buf, int nbytes)
 		do
 		{
 			hkString::memCpy(buf, m_buf + cur, avail);
-			m_current += avail;
+			int& current = m_current;
+			current += avail;
 			buf = (char*)buf + avail;
 			left -= avail;
 			if (refillBuffer() != HK_SUCCESS)

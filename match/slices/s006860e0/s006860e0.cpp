@@ -3,6 +3,9 @@
 // Module compiled /O2 /MD /Gy /EHsc /TP (no SSE).
 #include "types.h"
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 static inline void** VT(void* p) { return *(void***)p; }
 
 extern "C" void* MemcpyT(void*, const void*, uint32_t);           // 0x011e0744
@@ -71,6 +74,9 @@ struct Elem {
     }
 };
 
+extern int g_0152b348;
+extern Elem* g_015fea00;
+
 // =====================================================================
 // @ 0x006860e0  copy(first,last,dst) of 0x28-byte elements
 // =====================================================================
@@ -122,10 +128,12 @@ extern "C" void EraseEntry(void* key) {
 // @ 0x00686250  fetch wstring of global array element -> out; returns 1
 // =====================================================================
 bool GetElemWStr(int index, WStr* out) {
-    if (index <= *(int*)0x0152b348) {
-        WStr* p = (WStr*)(*(char**)0x015fea00 + 8 + index * 0x28);
-        if (p->mpBegin != p->mpEnd && p != out) {
-            out->assign(p->mpBegin, p->mpEnd);
+    if (index <= g_0152b348) {
+        WStr* source = &g_015fea00[index].a;
+        if (source->mpBegin != source->mpEnd && source != out) {
+            // Reload the source range after the guards.
+            _ReadWriteBarrier();
+            out->assign(source->mpBegin, source->mpEnd);
         }
     }
     return true;

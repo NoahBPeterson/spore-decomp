@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 010804c0 61 havok-equivalent
 01080540 129 havok-equivalent
-01080650 77 havok-equivalent
 01080830 68 havok-equivalent
 010809a0 152 havok-equivalent
 01080c30 66 havok-equivalent

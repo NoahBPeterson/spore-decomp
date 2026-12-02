@@ -875,12 +875,15 @@ template<class K, class V> struct RbNode : RbNodeBase {
 template<class K, class V> struct RbPair {
     K first; V second;
     RbPair(const K& k, const V& v) : first(k), second() { (void)v; }
+    struct InitializeKey {};
+    RbPair(const K& k, InitializeKey) : first(k) {}
 };
 struct RbIterBase {
     RbNodeBase* mpNode;
     RbIterBase() : mpNode(0) {}
     RbIterBase(RbNodeBase* n) : mpNode(n) {}
     RbIterBase(const RbIterBase& o) : mpNode(o.mpNode) {}
+    RbIterBase(const RbIterBase& o, int& mappedValue) : mpNode(o.mpNode) { mappedValue = 0; }
 };
 struct ForceTag {
     bool mValue;
@@ -1289,7 +1292,15 @@ Slot16& XmlIdMap::Index(const uint32_t& key)
 
 // @ 0x0082db80
 int& ObjectBindingMap::Index(SerObject* const& key)
-{ return (*this)[key]; }
+{
+    RbIterBase itLower(lower_bound(key));
+    if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
+        value_type v(key, value_type::InitializeKey());
+        RbIterBase inserted = DoInsertValue(RbIterBase(itLower, v.second), v, ForceTag(false));
+        itLower.mpNode = inserted.mpNode;
+    }
+    return static_cast<node_type*>(itLower.mpNode)->second;
+}
 
 // @ 0x0082dc00
 void LayerWinProcInit()
