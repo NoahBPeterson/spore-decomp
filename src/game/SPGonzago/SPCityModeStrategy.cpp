@@ -164,17 +164,18 @@ struct cCivModeStrategy_s00cf_8d70 {
 };
 }
 namespace SP {
+class __multiple_inheritance cCivNode;
 struct cRangeOut {
-    void*    mpFunc;                                         // +0x00
-    uint32_t mArg;                                           // +0x04
+    void (cCivNode::*mpMethod)();
+    cRangeOut(const cRangeOut& other) : mpMethod(other.mpMethod) {}
+    void operator()(cCivNode* node) const { (node->*mpMethod)(); }
 };
 }
 namespace SP {
 bool __fastcall FUN_00d09660(void* track);                    // 0x00d09660
 }
 namespace SP {
-void __cdecl ForEachNode(cRangeOut* out, uint32_t* first, uint32_t* last,
-                         void (__fastcall* fn)(void*), uint32_t extra);
+cRangeOut __cdecl ForEachNode(cCivNode** first, cCivNode** last, cRangeOut action);
 }
 // ---- items of slice s00cf8d70 end
 
@@ -2023,12 +2024,11 @@ int cCivModeStrategy_s00cf_8d70::HasActiveTrack()
 
 // @ 0x00cf94e0
 namespace SP {
-void __cdecl ForEachNode(cRangeOut* out, uint32_t* first, uint32_t* last, void (__fastcall* fn)(void*), uint32_t extra)
+cRangeOut __cdecl ForEachNode(cCivNode** first, cCivNode** last, cRangeOut action)
 {
     for (; first != last; ++first)
-        fn((void*)(*first + extra));
-    out->mpFunc = (void*)fn;
-    out->mArg = extra;
+        action(*first);
+    return action;
 }
 }  // namespace SP
 
