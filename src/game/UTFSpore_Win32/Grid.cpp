@@ -2733,6 +2733,8 @@ struct WinGrid_s0097_3dd0 {
     void kFb0();                                         // 0x970fb0
 };
 struct IWinGrid {
+    char mPrefix[0xa8];
+    eastl::list<CellCoordinates> mCurrentSelection;
     int  GetSelectionCount();
     bool GetSelection(CellCoordinates* out, int* count);
     bool SetSelection(int col, int row);
@@ -6175,18 +6177,17 @@ int IWinGrid::GetSelectionCount()
 // @ 0x00974400
 bool IWinGrid::GetSelection(CellCoordinates* out, int* count)
 {
-    RBNode* head = (RBNode*)((char*)this + 0xa8);
+    const eastl::ListNodeBase* head = &mCurrentSelection.mNode;
     int n = 0;
-    for (RBNode* p = head->right; p != head; p = p->right)
+    for (const eastl::ListNodeBase* p = head->mpNext; p != head; p = p->mpNext)
         n++;
     if (*count > n) *count = n;
-    if (!out) return true;
-    RBNode* p = head->right;
-    for (int i = 0; i < *count; i++) {
-        out->nColumn = FLD(int, p, 8);
-        out->nRow = FLD(int, p, 0xc);
-        out++;
-        p = p->right;
+    if (out) {
+        const eastl::ListNodeBase* p = head->mpNext;
+        for (int i = 0; i < *count; i++) {
+            *out++ = static_cast<const eastl::ListNode<CellCoordinates>*>(p)->mValue;
+            p = p->mpNext;
+        }
     }
     return true;
 }

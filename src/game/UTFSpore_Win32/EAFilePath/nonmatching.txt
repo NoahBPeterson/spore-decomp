@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 0092fcd0 251 complete; EA::IO::FilePath::SafeReplace string splice; EASTL insert helper approximated
-0092fe60 schedule: ConcatenatePathComponents complete; the separator char must be compared as a 32-bit int and the saved start pointer register differs. Best 124B vs retail 124B - same instructions, retail emits the two length adjustments in the reverse order (`sub eax,2` before `sub eax,edi`) and picks a different register for the start pointer; c2force refused (rdiff stays >0).
 00930180 212 complete: lengths/copies correct, register allocation differs
 009302b0 439 complete: directory-component splitter reproduced, schedule differs
 00930a30 101 complete: separator normalizer now returns dst (arg1) in eax like the original (was void); redundant ':' test not reproduced; equiv PASS (400 valid, 100% cov); flags /O2 /MD /Gy /EHsc /TP

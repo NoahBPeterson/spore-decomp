@@ -26,3 +26,4 @@
 ../src/game/SPBake/_at_004a0000.cpp  ?CopyM36Range@@YAPAUM36@@PAU1@00@Z  004ab280  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?CopyItems@@YAPAUItem@@PAU1@00@Z  004ab5b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?CopyBig34Range@@YAPAUBig34@@PAU1@00@Z  004ab530  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?CopyItemsWrapper@@YAXPAUItem@@00@Z  004ab4a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

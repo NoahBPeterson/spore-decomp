@@ -7,7 +7,6 @@
 00ec4750  300  complete source; equiv UNSUPPORTED (original reads ecx at entry: __thiscall) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec4900  109  complete source; equiv PASS 348 valid 88% coverage (adjust_heap, regalloc) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec4ac0   40  complete source; equiv PASS 399 valid 100% coverage (lower_bound, regalloc) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00ec4b10   49  complete source; equiv PASS 392 valid 100% coverage (make_heap, regalloc) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec4bb0   88  complete source; equiv UNSUPPORTED (original reads ecx at entry: __thiscall ctor) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec4d30   19  complete source; equiv PASS 386 valid 100% coverage (upper_bound, regalloc) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec4d70   71  complete source; equiv PASS 364 valid 100% coverage (partition, regalloc) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

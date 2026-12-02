@@ -703,6 +703,7 @@ uint32_t** FillU32(uint32_t** out, uint32_t* param_dst, uint32_t param_count, ui
 void CopyItemsWrapper(Item* a, Item* b, Item* c)
 {
     bool local = false;
+    uint32_t unused[3];  // Reserve the original /Od frame slots.
     FUN_004ab5b0(a, b, c);
 }
 

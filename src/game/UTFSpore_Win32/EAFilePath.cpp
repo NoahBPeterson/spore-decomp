@@ -172,25 +172,30 @@ bool EnsureTrailingPathSeparator(unsigned short* path, int length)
     path[length + 1] = 0;
     return true;}
 
+static inline bool IsTrailingPathSeparator(const unsigned short* componentEnd)
+{
+    const unsigned int c = componentEnd[-1];
+    return c == '\\' || c == '/' || c == ':';
+}
+
 // @ 0x0092fe60
 int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2)
 {
     unsigned short* p = dst;
+    const unsigned short* start = c1;
     if (c1) {
-        const unsigned short* start = c1;
         while ((*p++ = *c1++) != 0) {}
         --p;
-        if (*start != 0) {
-            unsigned int c = p[-1];
-            if (p == dst || (c != '\\' && c != '/' && c != ':')) *p++ = '\\';
-        }
+        if (*start != 0 && (p == dst || !IsTrailingPathSeparator(p)))
+            *p++ = '\\';
     }
     if (c2) {
         while ((*p++ = *c2++) != 0) {}
-        return (int)(--p - dst);
+        --p;
+    } else {
+        *p = 0;
     }
-    *p = 0;
-    return (int)(p - dst);
+    return static_cast<int>(p - dst);
 }
 
 // @ 0x0092fee0

@@ -514,20 +514,23 @@ void* FUN_00ec4ac0(void* first, void* last, const void* val)
     int len = (int)((char*)last - (char*)first) >> 3;
     if (len > 0)
     {
-        const uint32_t vv = ((const Rec*)val)->value;
-        const uint32_t vk = ((const Rec*)val)->key;
+        const volatile Rec* needle = static_cast<const Rec*>(val);
+        const uint32_t needleValue = needle->value;
+        const uint32_t needleKey = needle->key;
         do
         {
             int half = len >> 1;
             Rec* mid = (Rec*)first + half;
-            if (mid->value < vv || (mid->value == vv && mid->key < vk))
+            const uint32_t midValue = mid->value;
+            if (needleValue < midValue ||
+                (!(midValue < needleValue) && static_cast<const volatile uint32_t&>(mid->key) >= needleKey))
             {
-                first = mid + 1;
-                len -= half + 1;
+                len = half;
             }
             else
             {
-                len = half;
+                first = mid + 1;
+                len -= half + 1;
             }
         } while (len > 0);
     }
@@ -537,13 +540,17 @@ void* FUN_00ec4ac0(void* first, void* last, const void* val)
 // @ 0x00ec4b10  -- make_heap
 void FUN_00ec4b10(void* first, void* last)
 {
-    int n = (int)((char*)last - (char*)first) >> 3;
-    if (n < 2) return;
-    for (int parent = (n - 2) / 2; parent >= 0; --parent)
-    {
-        Rec v = ((Rec*)first)[parent];
-        FUN_00ec4900((Rec*)first, parent, n, parent, v.key, v.value);
-    }
+    const int count = (int)((char*)last - (char*)first) >> 3;
+    if (count < 2)
+        return;
+    int remaining = ((count - 2) >> 1) + 1;
+    do {
+        --remaining;
+        const Rec& item = ((Rec*)first)[remaining];
+        const uint32_t value = item.value;
+        const uint32_t key = item.key;
+        FUN_00ec4900((Rec*)first, remaining, count, remaining, key, value);
+    } while (remaining != 0);
 }
 
 // @ 0x00ec4b50  -- sort_heap
