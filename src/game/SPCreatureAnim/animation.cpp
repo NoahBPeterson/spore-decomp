@@ -1460,21 +1460,25 @@ char* FUN_0099efa0(char* first, char* last, char* dst)
   return (char*)d;
 }
 
+extern void* g_vt_01446dd8; // 0x01446dd8
+
 // @ 0x0099efd0
 int FUN_0099efd0(char* name, int arg)
 {
-  if (name == 0) {
-    if (arg != 0) return FUN_00a088e0(arg);
-    return 0;
+  int result = 0;
+  if (name != 0) {
+    void* file = fopen(name, "rb");
+    if (file != 0) {
+      struct { void* vt; void* fp; } local;
+      local.vt = &g_vt_01446dd8;
+      local.fp = file;
+      result = (int)(size_t)ReadAnimationStaticDataFromStreamWrapper((stream_wrapper*)&local, name, arg);
+      fclose(file);
+    }
+  } else if (arg != 0) {
+    result = FUN_00a088e0(arg);
   }
-  void* file = fopen(name, "rb");
-  if (file == 0) return 0;
-  struct { void* vt; void* fp; } local;
-  local.vt = (void*)0x1446dd8;
-  local.fp = file;
-  int r = (int)(size_t)ReadAnimationStaticDataFromStreamWrapper((stream_wrapper*)&local, name, arg);
-  fclose(file);
-  return r;
+  return result;
 }
 
 // @ 0x0099f050
@@ -1745,34 +1749,41 @@ AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
 }
 
 // @ 0x0099f8b0
-void __cdecl FUN_0099f8b0(AnimPaintDest* dest, const PaintSource* source)
+static __declspec(noinline) nSPCreatureAnim::variant_helper* __cdecl FUN_0099f8b0(
+    nSPCreatureAnim::variant_helper* dest, nSPCreatureAnim::bind_record_helper* helper)
 {
-    dest->m208 = source->mRecs[0].mOffset;
-    dest->mpSource = source;
+    dest->records = helper->records;
+    dest->BindHelper = helper;
 
-    for (int i = 0; i < 0x40; i++) {
-        dest->mSlots[i].mA = 0;
-        dest->mSlots[i].mB = 0;
-        dest->mSlots[i].mC = 0;
-    }
+    int i = 0x3f;
+    uint** p = &dest->variant_sets[0].bidxs.mpCapacity;
+    do {
+        p[-2] = 0;
+        p[-1] = 0;
+        p[0] = 0;
+        p += sizeof(nSPCreatureAnim::variant_helper::variant_set) / sizeof(uint*);
+    } while (--i >= 0);
 
-    dest->mTail.mC1c = source->mRecs[0].mFlags;
-    dest->mTail.mC20 = source->mRecs[0].mPad04;
+    dest->animation = helper->animation;
+    dest->creature = helper->creature;
+    return dest;
+}
+inline nSPCreatureAnim::variant_helper::variant_helper(nSPCreatureAnim::bind_record_helper* helper)
+{
+    FUN_0099f8b0(this, helper);
 }
 
 // @ 0x0099f900
 void __cdecl FUN_0099f900(int arg1, int arg2, PaintSource* source, uint32_t count, int baseOffset)
 {
-    PaintSource::PaintRec* rec = source->mRecs;
-    while (count != 0) {
-        uint32_t index = rec->mIndex;
-        if (index < 9) {
-            void* dst = (char*)kAnimChunkTable[index].mpData + baseOffset;
-            void* src = (char*)(rec->mStride * arg1 + arg2 + rec->mOffset);
+    char* base = (char*)arg2;
+    for (uint32_t i = 0; i < count; i++) {
+        const PaintSource::PaintRec* rec = &source->mRecs[i];
+        if (rec->mIndex < 9) {
+            void* dst = (char*)kAnimChunkTable[rec->mIndex].mpData + baseOffset;
+            void* src = base + rec->mStride * arg1 + rec->mOffset;
             memcpy(dst, src, kAnimElemSize[rec->mFlags & 0xf]);
         }
-        rec = (PaintSource::PaintRec*)((char*)rec + 0x20);
-        count--;
     }
 }
 

@@ -616,16 +616,20 @@ float FUN_00f3b440(cSim* self, float x)
 }
 
 // @ 0x00f3b520
-float FUN_00f3b520(cSim* self)
+static __declspec(noinline) float FUN_00f3b520(cSim* self)
 {
-    float v[5];
+    float e, b, a, d, c;
     if (self->f253f0()) {
-        FUN_00f21850(self, &v[0], &v[1], &v[2], &v[3], &v[4]);
-        return v[0];
+        FUN_00f21850(self, &a, &b, &c, &d, &e);
+    } else {
+        FUN_00eed0b0(self, &a, &b);
+        e = FUN_00eed280(self, 0);
     }
-    FUN_00eed0b0(self, &v[1], &v[2]);
-    return FUN_00eed280(self, 0);
+    return e;
 }
+
+// keeps the static helper emitted with its TU-local register/xmm0 ABI (real caller is at 0x00f4445d)
+void KeepFUN_00f3b520(cSim* self, float* out) { *out = FUN_00f3b520(self); }
 
 // @ 0x00f3b5e0
 int cSim::FUN_00f3b5e0(float x)

@@ -581,22 +581,44 @@ void FUN_00e575f0(char* p, int v) {
 }
 
 // @ 0x00e576f0  (this in ESI by the original)
-void FUN_00e576f0(char* p, int v) {
+static void FUN_00e576f0_impl(char* p, int v) {
   Ref t; t.Init();
   char* def = (char*)thunk_FUN_00e823a0(*(int*)(p + 0x108), &t);
   int which = *(int*)(*(char**)(G + 0x5190) + 0x7c);
-  char* q;
-  if (which == 0) {
-    q = def + 0x248;
-    if (*(int*)q == -1) q = def + 0xe0;
-  } else if (which == 2) {
-    q = def + 0x194;
-    if (*(int*)q == -1) q = def + 0xe0;
-  } else {
-    q = def + 0xe0;
+  int* q;
+  switch (which) {
+  case 0:
+    q = (int*)(def + 0x248);
+    if (*q == -1) q = (int*)(def + 0xe0);
+    break;
+  case 1:
+    q = (int*)(def + 0xe0);
+    break;
+  case 2:
+    q = (int*)(def + 0x194);
+    if (*q == -1) q = (int*)(def + 0xe0);
+    break;
+  default:
+    q = (int*)(def + 0xe0);
+    break;
   }
-  if (*(int*)q == 0x1006) {
+  int val = *q;
+  switch (val) {
+  case 0x0: case 0x100: case 0x200: case 0x1001:
+    t.Release();
+    return;
+  case 0x1003: case 0x1004: case 0x1005:
+  case 0x1007: case 0x1008: case 0x1009:
+  case 0x100b: case 0x100c: case 0x100d: case 0x100e:
+    t.Release();
+    return;
+  case 0x1006:
     FUN_00e575f0(p, v);
+    /* fall through */
+  case 0x100a:
+    _ReadWriteBarrier();
+    break;
   }
   t.Release();
 }
+void FUN_00e576f0_caller(char* p, int v) { FUN_00e576f0_impl(p, v); }

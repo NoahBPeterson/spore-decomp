@@ -1,0 +1,6 @@
+# 0x00b43710: c2's choices that make cl 15.00 build retail's bytes from _at_00b40000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00b43710@@YAXI@Z w ebx
+reg ?FUN_00b43710@@YAXI@Z local6 edi
+scratch ?FUN_00b43710@@YAXI@Z t206 edx
+order ?FUN_00b43710@@YAXI@Z 0 14 < 15 < 13

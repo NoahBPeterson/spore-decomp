@@ -16,3 +16,4 @@ slices/s007c4be0/s007c4be0.cpp  ?ResolveManyToObject@@YAXPAXHPAUResMgr1@@@Z  007
 slices/s007c4be0/s007c4be0.cpp  ?ResolveManyToObject2@@YAHPAXPAUResMgr1@@@Z  007c5630  /O2 /MD /Gy /EHsc /TP
 slices/s007c4be0/s007c4be0.cpp  ?RegFF0001@@YAXXZ  007c5740  /O2 /MD /Gy /EHsc /TP
 slices/s007c4be0/s007c4be0.cpp  ?InitDesc@@YAXPAUSomeDesc@@IGGE@Z  007c5a40  /O2 /MD /Gy /EHsc /TP
+slices/s007c4be0/s007c4be0.cpp  ?SetViewAngleY@cViewer@@QAEXM@Z  007c53d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

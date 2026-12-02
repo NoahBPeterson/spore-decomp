@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <math.h>
+#include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_zero;      // 0x13eb1bc = 0.0f
@@ -306,13 +307,18 @@ void Spring3f::Set(float* v, bool force)
 void SP::Spring1f::Reset(float v)
 {
   m8 = v;
-  m48 = m48 * 0.0f;
-  m4c = m4c * 0.0f;
-  m50 = m50 * 0.0f;
-  m24 = m30;
-  m28 = m34;
+  float* d = &m48;
+  float x = d[0];
+  float y = d[1];
+  float z = d[2];
+  _ReadWriteBarrier();
+  d[0] = x * 0.0f;
+  d[1] = y * 0.0f;
+  d[2] = z * 0.0f;
+  *(int*)&m24 = *(int*)&m30;
+  *(int*)&m28 = *(int*)&m34;
   m4 = 0;
-  m2c = m38;
+  *(int*)&m2c = *(int*)&m38;
   mb0 = 0;
 }
 

@@ -50,8 +50,6 @@
 009d9970 177 complete unguarded insertion sort (LessIdx); same dtor-inlining/functor-slot differences flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009d9a90 151 complete insertion sort (guarded) via LessWord; same differences flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009d9bc0 177 complete unguarded insertion sort (LessWord); same differences flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-009d9d60 41 complete push_heap (LessIdx), value by value; dtor inline and functor slot differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-009d9e70 41 complete push_heap (LessWord); same flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009da000 320 regalloc: complete group-by-key fill of items (memcpy(0,0,0) for the empty vector copy kept); ours 365 vs 363. difftest WEAK (21% coverage) - the original calls ItemVec::erase(begin,end) 0x9d8e20 (which also resets end); memcpy annotated as the 0x11e0744 import thunk. Retail keeps `this` in ebx (push ebx; mov ebx,ecx) and loads [ebx+0x50]/[ebx+0x4c] before the esi/ebp pushes, while cl keeps `this` in edi and emits push edi before the clear call; retail's clear call takes its two arguments from eax/ecx loaded before the n-loop guard, ours rebuilds them after; our pointer walk jumps into the test where retail falls through, and the grow path inlines the old-block release differently. equiv UNKNOWN (22 vs 21 basic blocks). Levers tried: ybase declared after ia, n as static_cast, guarded Erase. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009da170 93 complete adjust_heap (LessIdx); inlined dtor/functor slot differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009da2d0 93 complete adjust_heap (LessWord); same flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

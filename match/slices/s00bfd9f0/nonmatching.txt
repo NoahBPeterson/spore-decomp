@@ -17,7 +17,6 @@
 00bfe4d0 3 Deactivate: complete, 3 differing bytes (one conditional jump layout). difftest verdict not re-run for this row.
 00bfe5d0 120 Read: complete; same field order and stream calls as Write, 148 vs 183 B. difftest verdict not re-run for this row.
 00bfe6c0 233 ReleaseTable: complete; frees every scenery slot in the original order and clears the table, 240 vs 216 B from the loop tail scheduling. difftest verdict not re-run for this row.
-00bfe7c0 109 FUN_00bfe7c0: complete; sequence-iterator noun collection, difference is the pointer-pair bookkeeping, 78 vs 123 B. difftest verdict not re-run for this row.
 00bfe840 180 FUN_00bfe840: complete; the second sequence-iterator walk, 167 vs 186 B. difftest verdict not re-run for this row.
 00bfe900 189 SpawnAt: complete; the spawn position blend and the scenery lookup match the original, difference is the float staging order. difftest verdict not re-run for this row.
 00bfea10 96 Teardown: complete; releases the models and clears the table in the original order, 199 vs 209 B. difftest verdict not re-run for this row.

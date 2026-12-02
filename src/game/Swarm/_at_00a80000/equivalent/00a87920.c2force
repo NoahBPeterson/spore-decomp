@@ -1,0 +1,4 @@
+# 0x00a87920: c2's choices that make cl 15.00 build retail's bytes from _at_00a80000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?Assign@VecAssigner@@QAEPAU1@PAUElemVec@@@Z t132 edi
+scratch ?Assign@VecAssigner@@QAEPAU1@PAUElemVec@@@Z t133 eax

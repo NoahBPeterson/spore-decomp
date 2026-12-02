@@ -998,6 +998,14 @@ struct ItemVec_s009d_9620 {
     u32 alloc;
     ItemVec_s009d_9620& operator=(const ItemVec_s009d_9620& o);   // 0x9d8fd0
     void DestroyRange(Item_s009d_9620* first, Item_s009d_9620* last);    // 0x9c15f0 range destroy
+    __forceinline void DestroyRangeInline(Item_s009d_9620* first, Item_s009d_9620* last)
+    {
+        if (first < last) {
+            u32** p = &first->v.b;
+            for (; first < last; ++first, p += sizeof(Item_s009d_9620) / sizeof(u32*))
+                FreeArr(*p);
+        }
+    }
     Item_s009d_9620* Erase(Item_s009d_9620* first, Item_s009d_9620* last);          // 0x9d8e20 erase(first,last), returns first
     void DoInsertValue(Item_s009d_9620* pos, const Item_s009d_9620& v);  // 0x9d8e80
 };
@@ -1034,6 +1042,31 @@ struct S_s009d_9620 {
 };
 struct LessIdx_s009d_9620 { bool operator()(S_s009d_9620 a, S_s009d_9620 b); };    // 0x9d7840
 struct LessWord_s009d_9620 { bool operator()(S_s009d_9620 a, S_s009d_9620 b); };   // 0x9d7920
+struct S_pushheap {
+    u32 w0[4];
+    float wf[14];
+    Owner* owner;
+    ItemVec_s009d_9620 items;
+    u32 itemsPad;
+    float w1[22];
+    u32 hw;
+    FloatVec_s009d_9620 idx;
+    float w2[13];
+    S_pushheap(const S_pushheap& o);           // 0x009d8720
+    S_pushheap& operator=(const S_pushheap& o); // 0x009d9620
+    __forceinline ~S_pushheap()
+    {
+        FreeArr(idx.b);
+        items.DestroyRangeInline(items.b, items.e);
+        FreeArr(items.b);
+    }
+};
+struct LessIdx_pushheap {
+    bool operator()(S_pushheap a, S_pushheap b); // 0x009d7840
+};
+struct LessWord_pushheap {
+    bool operator()(S_pushheap a, S_pushheap b); // 0x009d7920
+};
 struct PredTag { char c; };
 u32 __cdecl MakePred(PredTag tag);        // 0x921240
 void __cdecl SortGroupsSmall(Item_s009d_9620* first, Item_s009d_9620* last, u32 pred);   // 0x9d9420
@@ -3702,11 +3735,10 @@ void __cdecl UnguardedInsertionSortWord(S_s009d_9620* first, S_s009d_9620* last)
 }
 
 // @ 0x009d9d60
-void __cdecl PushHeapIdx(S_s009d_9620* first, int top, int hole, S_s009d_9620 value)
+void __cdecl PushHeapIdx(S_pushheap* first, int top, int hole, S_pushheap value, LessIdx_pushheap predI)
 {
-    LessIdx_s009d_9620 predI;
     int parent = (hole - 1) >> 1;
-    while (top < hole && predI(first[parent], value)) {
+    while (hole > top && predI(first[parent], value)) {
         first[hole] = first[parent];
         hole = parent;
         parent = (hole - 1) >> 1;
@@ -3715,11 +3747,10 @@ void __cdecl PushHeapIdx(S_s009d_9620* first, int top, int hole, S_s009d_9620 va
 }
 
 // @ 0x009d9e70
-void __cdecl PushHeapWord(S_s009d_9620* first, int top, int hole, S_s009d_9620 value)
+void __cdecl PushHeapWord(S_pushheap* first, int top, int hole, S_pushheap value, LessWord_pushheap predW)
 {
-    LessWord_s009d_9620 predW;
     int parent = (hole - 1) >> 1;
-    while (top < hole && predW(first[parent], value)) {
+    while (hole > top && predW(first[parent], value)) {
         first[hole] = first[parent];
         hole = parent;
         parent = (hole - 1) >> 1;
@@ -3800,7 +3831,7 @@ void __cdecl AdjustHeapIdx(S_s009d_9620* first, int top, int len, int hole, S_s0
         first[hole] = first[child - 1];
         hole = child - 1;
     }
-    PushHeapIdx(first, top, hole, value);
+    PushHeapIdx((S_pushheap*)first, top, hole, *(S_pushheap*)&value, LessIdx_pushheap());
 }
 
 // @ 0x009da2d0
@@ -3819,7 +3850,7 @@ void __cdecl AdjustHeapWord(S_s009d_9620* first, int top, int len, int hole, S_s
         first[hole] = first[child - 1];
         hole = child - 1;
     }
-    PushHeapWord(first, top, hole, value);
+    PushHeapWord((S_pushheap*)first, top, hole, *(S_pushheap*)&value, LessWord_pushheap());
 }
 
 // @ 0x009da430

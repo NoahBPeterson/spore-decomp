@@ -1,0 +1,6 @@
+# 0x0099f900: c2's choices that make cl 15.00 build retail's bytes from animation.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_0099f900@@YAXHHPAUPaintSource@@IH@Z t260 ecx
+scratch ?FUN_0099f900@@YAXHHPAUPaintSource@@IH@Z t315 edx
+scratch ?FUN_0099f900@@YAXHHPAUPaintSource@@IH@Z t351 edx
+scratch ?FUN_0099f900@@YAXHHPAUPaintSource@@IH@Z t67 eax

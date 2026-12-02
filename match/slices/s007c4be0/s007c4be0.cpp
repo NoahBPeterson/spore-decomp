@@ -106,6 +106,8 @@ struct cShaderDataRenderType { u8 mType; u8 pad[3]; int mVariation; };
 
 extern "C" void* EANew(int size, const char* name, int, int, int, int);  // 0xf473a0
 extern "C" float tanf(float);                                            // CRT
+extern "C" double __cdecl tan(double);
+#pragma intrinsic(tan)
 extern "C" void  DrawShader(int cmd, void* data, int changed);           // 0x777ae0
 extern "C" void  FUN_00777ae0(int cmd, void* data, int changed);
 extern "C" void  FUN_011f38f0(int a, void* b);                           // 0x11f38f0
@@ -337,15 +339,16 @@ __declspec(noinline) void cViewer::SetViewAngle(float a) {
 // ===========================================================================
 // @ 0x007c53d0
 __declspec(noinline) void cViewer::SetViewAngleY(float a) {
+    double arg = (double)g_tanScaleB * (double)g_tanScaleA * (double)a;
+    mCamera->m_projectionType = 1;
     rwCamera* cam = mCamera;
-    cam->m_projectionType = 1;
     float ratio = cam->m_viewWindow[0] / cam->m_viewWindow[1];
-    float t = tanf(g_tanScaleA * g_tanScaleB * a);
+    float t = (float)tan(arg);
     float w = ratio * t;
     cam->m_viewWindow[0] = w;
+    cam->m_viewWindow[1] = t;
     cam->m_recipViewWindow[0] = 1.0f / w;
     cam->m_recipViewWindow[1] = 1.0f / t;
-    cam->m_viewWindow[1] = t;
     UpdateTransforms();
 }
 
