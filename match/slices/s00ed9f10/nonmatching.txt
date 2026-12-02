@@ -3,6 +3,6 @@
 00eda6f0    602  complete; +0x44 sub-object handler (flags /O2 /MD /Gy /TP); equiv UNSUPPORTED (0/400 valid inputs, fault(read))
 00eda9a0    173  complete; shutdown/remove-handler (flags /O2 /MD /Gy /TP); equiv FAIL execution (stub fault inside FUN_00e4b990 due to local eastl-list frame layout)
 00edaa80    110  complete; constructor (flags /O2 /MD /Gy /TP); equiv PASS 400/400 100% coverage; residual is literal-0 register-choice (ecx vs ebx) ordering
-00edab50     26  complete; destructor body (flags /O2 /MD /Gy /TP); residual is a hoisted load + register choice only
+00edab50     26  complete; destructor body (flags /O2 /MD /Gy /TP); residual is a hoisted load + register choice only  [c2force row withdrawn 2026-12-01 (davurphy's audit): one callee symbol where retail calls two different functions]
 00edaca0     61  complete; void menu-item dispatch (flags /O2 /MD /Gy /TP); equiv WEAK 267/400 valid, 20% coverage
 00edad00    170  complete; tutorial-entry rebuild (flags /O2 /MD /Gy /TP); equiv PASS 391/400 100% coverage

@@ -663,11 +663,11 @@ struct MapTree {
     cMapNode mAnchor;         // +0x04
     int32_t mnSize;           // +0x14
     uint32_t mAllocator;      // +0x18
-    void Insert(MapNode** ppOut, MapNode* pParent, const void* pKey, bool bRoot);  // 0x00e4b280
+    MapNode** Insert(MapNode** ppOut, MapNode* pParent, const void* pKey, bool bRoot);  // 0x00e4b280
 };
 
 // @ 0x00e4b280
-void MapTree::Insert(MapNode** ppOut, MapNode* pParent, const void* pKey, bool bRoot)
+MapNode** MapTree::Insert(MapNode** ppOut, MapNode* pParent, const void* pKey, bool bRoot)
 {
     int32_t side;
     if (!bRoot && pParent != (MapNode*)&mAnchor && *(const int32_t*)pKey >= *(int32_t*)((char*)pParent + 0x10))
@@ -679,6 +679,7 @@ void MapTree::Insert(MapNode** ppOut, MapNode* pParent, const void* pKey, bool b
     RBTreeInsert(pNew, pParent, (MapNode*)&mAnchor, side);
     ++mnSize;
     *ppOut = pNew;
+    return ppOut;
 }
 
 // ---------------------------------------------------------------------------

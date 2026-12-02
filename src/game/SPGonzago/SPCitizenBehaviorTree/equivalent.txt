@@ -1,5 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?AlienGreeting_Activate@SP@@YA_NPAVcSPCreatureCitizen_s00d9_0640@@@Z  00d91480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ReactToRubble_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00d9_0640@@PAX111PAURubbleState@@@Z  00d91280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?AttackNearbyTribe_Decide@CitizenTree@SP@@YAMPAVCitizen@2@HHHPAXPAE@Z  00d943b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?DetectNearbyCreature_Decide@CitizenTree@SP@@YAMPAVCitizen@2@HHHPAXPAE@Z  00d94440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

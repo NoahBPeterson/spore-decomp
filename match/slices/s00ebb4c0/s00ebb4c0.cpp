@@ -66,7 +66,7 @@ struct WaypointXform {
 
 // The registry / tree / list objects the claimed functions are members of.
 struct WpRegistry { void dtor(); };                                            // 0xebbf00
-struct WpTree     { void insert(int* out, int pos, unsigned* key, char flag); };// 0xebbd70
+struct WpTree     { int* insert(int* out, int pos, unsigned* key, char flag); };// 0xebbd70
 struct WpCuller   { void cull(int* a2); };                                     // 0xebbfb0
 struct WpList     { void grow(unsigned a2, unsigned a3); };                    // 0xebc1a0
 
@@ -249,7 +249,7 @@ int* __fastcall FUN_00ebc120(int* p)
 }
 
 // @ 0x00ebbd70
-void WpTree::insert(int* out, int pos, unsigned* key, char flag)
+int* WpTree::insert(int* out, int pos, unsigned* key, char flag)
 {
     int self = (int)this;
     int cond = (flag == 0 && pos != self + 4 &&
@@ -261,6 +261,7 @@ void WpTree::insert(int* out, int pos, unsigned* key, char flag)
     int* o = out;
     *(int*)(self + 0x14) += 1;
     *o = n;
+    return o;
 }
 
 extern "C" char g_148889c[];   // 0x0148889c, WpRegistry vtable

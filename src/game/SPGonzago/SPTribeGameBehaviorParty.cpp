@@ -164,7 +164,7 @@ struct RBTree16 {
     RBNodeBase  mAnchor;     // +0x04
     U32         mSize;       // +0x14
 
-    void InsertNode(RBNode16** ppOut, RBNodeBase* pParent,
+    RBNode16** InsertNode(RBNode16** ppOut, RBNodeBase* pParent,
                     const RBValue16* pValue, char leftmost);
 };
 struct SegEntry {
@@ -819,7 +819,7 @@ void cTribeGameBehaviorParty::PostAction()
 }
 
 // @ 0x00d79080
-void RBTree16::InsertNode(RBNode16** ppOut, RBNodeBase* pParent, const RBValue16* pValue, char leftmost)
+RBNode16** RBTree16::InsertNode(RBNode16** ppOut, RBNodeBase* pParent, const RBValue16* pValue, char leftmost)
 {
     U32 side;
     if (leftmost == 0 && pParent != &mAnchor &&
@@ -836,6 +836,7 @@ void RBTree16::InsertNode(RBNode16** ppOut, RBNodeBase* pParent, const RBValue16
     FUN_009216A0(pNode, pParent, &mAnchor, side);
     mSize++;
     *ppOut = pNode;
+    return ppOut;
 }
 
 // @ 0x00d791a0
