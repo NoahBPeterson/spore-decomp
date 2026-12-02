@@ -365,7 +365,7 @@ hkOstream& hkOstream::operator<<(const char* s)
 	return *this;
 }
 
-// @ 0x0107ee80
+// @ 0x0107ee80 ??6hkOstream@@QAEAAV0@H@Z
 hkOstream& hkOstream::operator<<(int i)
 {
 	char buf[1024];
@@ -374,7 +374,7 @@ hkOstream& hkOstream::operator<<(int i)
 	return *this;
 }
 
-// @ 0x0107eed0
+// @ 0x0107eed0 ??6hkOstream@@QAEAAV0@I@Z
 hkOstream& hkOstream::operator<<(unsigned int u)
 {
 	char buf[1024];
