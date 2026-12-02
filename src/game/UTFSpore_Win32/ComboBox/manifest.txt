@@ -1,26 +1,26 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/ComboBox.cpp  _FUN_00967890  00967890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  _FUN_009678f0  009678f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?m@S_967980@@QAEXXZ  00967980  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?m@S_9679c0@@QAE_NXZ  009679c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?m@S_967a60@@QAEXI@Z  00967a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?m@S_967ac0@@QAEXPAX@Z  00967ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?m@S_967c90@@QAEEMMI@Z  00967c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?m@S_967cd0@@QAEEHPAX@Z  00967cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?m@S_967d10@@QAEEXZ  00967d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?m@S_967d20@@QAEXXZ  00967d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnPropValue@WC@@QAEXI@Z  00967d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetColor@WCB@@QAEXII@Z  00967e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetColor@WCB@@QAEII@Z  00967e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetComponentImage@CBD@@QAEPAXI@Z  00967f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetComponentImage@CBD2@@QAEXIPAUAutoRefCountIface@@@Z  00967f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetDrawable@WCB@@QAEPAXXZ  00968210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?PickComponent@WC@@QAEHMM@Z  00968350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  _WinComboBox_SetValuesProp  00967890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  _WinComboBox_GetValuesProp  009678f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?InvalidateAll@WinComboBox@@QAEXXZ  00967980  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?ShutdownCombo@WinComboBox@@QAE_NXZ  009679c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetFlags@WinComboBoxIface@@QAEXI@Z  00967a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetDrawable@WinComboBoxIface@@QAEXPAX@Z  00967ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnMouseMove@WinComboBox@@QAEEMMI@Z  00967c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnFocusChange@WinComboBox@@QAEEHPAX@Z  00967cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnStateUpdate@WinComboBox@@QAEEXZ  00967d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?InvalidateAllLayout@WinComboBoxSerializable@@QAEXXZ  00967d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnPropValue@WinComboBox@@QAEXI@Z  00967d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetColor@WinComboBoxIface@@QAEXII@Z  00967e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetColor@WinComboBoxIface@@QAEII@Z  00967e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetComponentImage@ComboBoxDrawable@@QAEPAXI@Z  00967f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetComponentImage@ComboBoxDrawableComponentIface@@QAEXIPAUAutoRefCountIface@@@Z  00967f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetDrawable@WinComboBoxIface@@QAEPAXXZ  00968210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?PickComponent@WinComboBox@@QAEHMM@Z  00968350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ??0ComboBoxDrawable@@QAE@XZ  00969000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?RemoveValue@WinComboBox@@QAE_NI@Z  00969920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?AddValue@WinComboBox@@QAEXPB_W@Z  00969950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?RemoveAllValues@WinComboBox@@QAEXXZ  00969a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetNaturalSize@CBD@@QAE_NPAMII@Z  00967f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetNaturalSize@ComboBoxDrawable@@QAE_NPAMII@Z  00967f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetValue@WinComboBox@@QAE_NIPB_W@Z  00969870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?RenderComponent@WC@@QAEXPAXI@Z  00968230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?RenderComponent@WinComboBox@@QAEXPAXI@Z  00968230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ??1WinComboBox@@QAE@XZ  009695d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

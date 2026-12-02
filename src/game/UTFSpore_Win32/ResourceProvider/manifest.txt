@@ -5,13 +5,13 @@
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?erase@IHTable@@QAEIABQB_W@Z  008fe510  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?Find@ListHdr@@QAEPAPAXPAPAXPAX@Z  008fe6a0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?DoFindNode@SMap@@QAEPAUSNode@@PAU2@PBQBGI@Z  008fe7e0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?Remove@ResourceCache@@QAEXPAUCacheEntry@@@Z  008fe8b0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?Remove@ResourceCache@@QAEXPAUResourceCacheEntry@@@Z  008fe8b0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?AllocHNode@@YGPAUHNode@@PAUSrcNode@@@Z  008fea30  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?erase@RCVec@@QAEPAPAURCObjN@@PAPAU2@@Z  008ff370  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?InsertValue@RCVec@@QAEXPAPAURCObjN@@0@Z  008ff4c0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/ResourceProvider.cpp  ??1ResourceProvider_s008f_f610@@UAE@XZ  008fff80  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/ResourceProvider.cpp  ??1ResourceProvider@@UAE@XZ  008fff80  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?FreeNodes@WMap@@QAEXPAPAUWNode@@I@Z  008ff110  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?Resolve@HolderMap@@QAEPAXPBG@Z  008feef0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?ResolveProtocol@ResourceProvider@@QAEPAXPBG@Z  008feef0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?DoInsertValue@WMap@@QAEPAUWIns@@PAU2@PAUWKV@@UTagT@@@Z  008ffa20  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?Splice@@YGXULIter@@PAX0@Z  008fe6d0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?find@SMap@@QAEPAUSIter@@PAU2@PBQBG@Z  008fe9a0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

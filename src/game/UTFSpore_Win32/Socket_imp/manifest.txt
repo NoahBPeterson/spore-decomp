@@ -1,59 +1,59 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Destroy2@Socket@@QAEXXZ  0094d300  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Destroy2@SocketISocketView@@QAEXXZ  0094d300  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?IsReadableAndOrWritable@Socket@Sockets@EA@@UAEHW4IOType@23@I@Z  0094d7d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Bind@Socket@@QAE_NPBX@Z  0094d410  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Fn0094d470@Socket@@QAE_NH@Z  0094d470  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Fn0094d4b0@Socket@@QAE_NXZ  0094d4b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Bind@SocketISocketView@@QAE_NPBX@Z  0094d410  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?ShutdownRaw@SocketISocketView@@QAE_NH@Z  0094d470  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?CloseRaw@SocketISocketView@@QAE_NXZ  0094d4b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetStyle@Socket@Sockets@EA@@UAE_NHHH@Z  0094d500  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetAddressRaw@Socket@@QAE_NPBX@Z  0094d520  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetPeerAddressRaw@Socket@@QAE_NPBX@Z  0094d5a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetNonBlocking@Socket@@QAE_NPAE@Z  0094db50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetRouteOption@ISocket@@QAE_NPA_N@Z  0094dbc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetRouteOption@ISocket@@QAE_N_N@Z  0094dc30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetKeepAliveOption@ISocket@@QAE_N_N@Z  0094dcf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetReceiveBufferOption@ISocket@@QAE_NPAH@Z  0094dd40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetReceiveBufferOption@ISocket@@QAE_NH@Z  0094dda0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetSendBufferOption@ISocket@@QAE_NPAH@Z  0094ddf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetSendBufferOption@ISocket@@QAE_NH@Z  0094de50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetReuseAddressOption@ISocket@@QAE_N_N@Z  0094df10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetSendDelayOption@ISocket@@QAE_N_N@Z  0094dfd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetSendTimeoutOption@ISocket@@QAE_NPAH@Z  0094e020  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetSendTimeoutOption@ISocket@@QAE_NH@Z  0094e080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetReceiveTimeoutOption@ISocket@@QAE_NPAH@Z  0094e0d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetReceiveTimeoutOption@ISocket@@QAE_NH@Z  0094e130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetOOBOption@ISocket@@QAE_N_N@Z  0094e1f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?AsInterfaceDatagram@ISocket@@QAEPAXI@Z  0094e240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?DatagramRead@ISocket@@QAEHPAXHPAUAddress@@H@Z  0094e290  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?DatagramWrite@ISocket@@QAEHPBXHPBUAddress@@H@Z  0094e2f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?AsInterfaceStream@ISocket@@QAEPAXI@Z  0094e340  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?StreamRead@ISocket@@QAEHPAXHH@Z  0094e3a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?StreamWrite@ISocket@@QAEHPBXHH@Z  0094e3f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?StartListen@ISocket@@QAE_NH@Z  0094e440  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Connect@ISocket@@QAE_NPA_NPAX@Z  0094e4b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?AcceptPeer@ISocket@@QAE_NPAXAA_N@Z  0094e5f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Accept@ISocket@@QAE_NPAIPAUAddress@@PA_N@Z  0094e650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?DoAccepted@ISocket@@QAE_NABIABUAddress@@HHHH@Z  0094e6b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetSocketId@ISocket@@QAEXABI@Z  0094e700  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?IsCreated@ISocket@@QAE_NXZ  0094e710  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetAddress@ISocket@@QAE_NAAUAddress@@@Z  0094e720  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetPeerAddress@ISocket@@QAE_NAAUAddress@@@Z  0094e740  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Destroy@Socket_s0094_dbc0@@QAEXXZ  0094e770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetAddress2@ISocket@@QAE_NPAUAddress@@PAI@Z  0094e7b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetAddressRaw@SocketISocketView@@QAE_NPBX@Z  0094d520  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetPeerAddressRaw@SocketISocketView@@QAE_NPBX@Z  0094d5a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetNonBlocking@SocketISocketView@@QAE_NPAE@Z  0094db50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetRouteOption@SocketISocketView@@QAE_NPA_N@Z  0094dbc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetRouteOption@SocketISocketView@@QAE_N_N@Z  0094dc30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetKeepAliveOption@SocketISocketView@@QAE_N_N@Z  0094dcf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetReceiveBufferOption@SocketISocketView@@QAE_NPAH@Z  0094dd40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetReceiveBufferOption@SocketISocketView@@QAE_NH@Z  0094dda0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetSendBufferOption@SocketISocketView@@QAE_NPAH@Z  0094ddf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetSendBufferOption@SocketISocketView@@QAE_NH@Z  0094de50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetReuseAddressOption@SocketISocketView@@QAE_N_N@Z  0094df10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetSendDelayOption@SocketISocketView@@QAE_N_N@Z  0094dfd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetSendTimeoutOption@SocketISocketView@@QAE_NPAH@Z  0094e020  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetSendTimeoutOption@SocketISocketView@@QAE_NH@Z  0094e080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetReceiveTimeoutOption@SocketISocketView@@QAE_NPAH@Z  0094e0d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetReceiveTimeoutOption@SocketISocketView@@QAE_NH@Z  0094e130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetOOBOption@SocketISocketView@@QAE_N_N@Z  0094e1f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?AsInterfaceDatagram@SocketISocketView@@QAEPAXI@Z  0094e240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?DatagramRead@SocketSecondaryView@@QAEHPAXHPAUSocketAddressPOD@@H@Z  0094e290  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?DatagramWrite@SocketSecondaryView@@QAEHPBXHPBUSocketAddressPOD@@H@Z  0094e2f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?AsInterfaceStream@SocketISocketView@@QAEPAXI@Z  0094e340  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?StreamRead@SocketSecondaryView@@QAEHPAXHH@Z  0094e3a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?StreamWrite@SocketSecondaryView@@QAEHPBXHH@Z  0094e3f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?StartListen@SocketSecondaryView@@QAE_NH@Z  0094e440  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Connect@SocketSecondaryView@@QAE_NPA_NPAX@Z  0094e4b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?AcceptPeer@SocketSecondaryView@@QAE_NPAXAA_N@Z  0094e5f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Accept@SocketSecondaryView@@QAE_NPAIPAUSocketAddressPOD@@PA_N@Z  0094e650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?DoAccepted@SocketSecondaryView@@QAE_NABIABUSocketAddressPOD@@HHHH@Z  0094e6b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetSocketId@SocketISocketView@@QAEXABI@Z  0094e700  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?IsCreated@SocketISocketView@@QAE_NXZ  0094e710  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetAddress@SocketISocketView@@QAE_NAAUSocketAddressPOD@@@Z  0094e720  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetPeerAddress@SocketISocketView@@QAE_NAAUSocketAddressPOD@@@Z  0094e740  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Destroy@SocketDtorView@@QAEXXZ  0094e770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetAddress2@SocketISocketView@@QAE_NPAUSocketAddressPOD@@PAI@Z  0094e7b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetWaitingDataSize@Socket@Sockets@EA@@UAEHI@Z  0094d5c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?DestroyScalar@Socket_s0094_dbc0@@QAEPAXI@Z  0094e8d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?DestroyScalar@SocketDtorView@@QAEPAXI@Z  0094e8d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ??0DatagramSocketBase@@QAE@XZ  0094e920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?WriteToPeer@ISocket@@QAEHPBXHH@Z  0094e960  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?WriteToPeer@SocketSecondaryView@@QAEHPBXHH@Z  0094e960  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ??0StreamSocketBase@@QAE@XZ  0094e9a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?RefCount_AddRef_M4@@YIHPAH@Z  0094ea80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?IsWaitingDataAvailable@Socket@Sockets@EA@@UAE_NI@Z  0094d690  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?IsWritable@Socket@Sockets@EA@@UAE_NI@Z  0094d730  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?IsConnectionAvailable@StreamSocketReadiness_s0094dbc0@@UAE_NI@Z  0094e5e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetBroadcastOption@ISocket@@QAE_N_N@Z  0094d960  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetDebugOption@ISocket@@QAE_N_N@Z  0094da20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetLingerOpt@Socket@@QAE_NEG@Z  0094daf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?IsConnectionAvailable@StreamSocketReadiness@@UAE_NI@Z  0094e5e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetBroadcastOption@SocketISocketView@@QAE_N_N@Z  0094d960  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetDebugOption@SocketISocketView@@QAE_N_N@Z  0094da20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetLingerOpt@SocketISocketView@@QAE_NEG@Z  0094daf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?SetNonBlockingOption@Socket@Sockets@EA@@UAE_N_N@Z  0094db60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetLingerOption@Socket@Sockets@EA@@UAE_NAA_NAAI@Z  0094da70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Create@Socket@@QAE_NXZ  0094d3c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Close@ISocket@@QAE_NXZ  0094e4a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Shutdown@ISocket@@QAE_NH@Z  0094ea10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetPeerNameRaw@Socket@@QAE_NPAXPAI@Z  0094d550  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Create@SocketISocketView@@QAE_NXZ  0094d3c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Close@SocketSecondaryView@@QAE_NXZ  0094e4a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Shutdown@SocketISocketView@@QAE_NH@Z  0094ea10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetPeerNameRaw@SocketISocketView@@QAE_NPAXPAI@Z  0094d550  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -1,27 +1,27 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?tmp_dh_callback@@YAPAXHHH@Z  0094eb70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Fn0094ee30@@YAPAXPAX0@Z  0094ee30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Fn0094eec0@@YAHPAUBIO94@@HH@Z  0094eec0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Fn0094ef10@@YAIPAUBIO94@@PADI@Z  0094ef10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?CreateStreamSSLSocket@SSLManager@@QAEPAXXZ  0094f030  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?BIO_new_file_stream@@YAPAUbio_st@@PAX0@Z  0094ee30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?file_read@@YAHPAUbio_st@@PAXI@Z  0094eec0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?file_write@@YAIPAUbio_st@@PBDI@Z  0094ef10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?CreateStreamSSLSocket@SSLManager@SSL@EA@@QAEPAVIStreamSSLSocket@23@XZ  0094f030  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?RegisterFileSystem@SSLManager@SSL@EA@@QAEXPAVFileSystem@23@_N@Z  0094f080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?LoadVerifyLocations@SSLContext@@QAE_NPBD@Z  0094f0b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?AddCAFile@SSLManager@SSL@EA@@QAE_NPBD@Z  0094f0b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?SetSSLManagerGlobal@@YAPAXPAX@Z  0094f0e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Fn0094f120@@YAPAUMutexNew94@@XZ  0094f120  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?DynLockCreate@@YAPAVMutex@Thread@EA@@XZ  0094f120  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSL_Malloc@SSL@EA@@YAPAXI@Z  0094f160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?EA_SSL_SSL_Free@@YAXPAX@Z  0094f1a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSL_Realloc@SSL@EA@@YAPAXPAXI@Z  0094f1c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Fn0094f260@@YIHPAUStreamRef94@@@Z  0094f260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Fn0094f850@@YAXPAUMutexNew94@@@Z  0094f850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSLManager_Shutdown@@YIDPAX@Z  0094fcc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?BIO_ctrl@@YAJPAUbio_st_s0117_6210@@HJPAX@Z  01177260  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?FUN_0117b210@@YAXHHHH@Z  0117b210  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?FUN_0117b780@@YAHPAHH@Z  0117b780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?FUN_0117c300@@YAHHH@Z  0117c300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSL_new@@YAPAUssl_st_s0117_c560@@PAUssl_ctx_st_s0117_c560@@@Z  0117c560  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Fn0094efe0@@YAHPAUBIO94@@PAD@Z  0094efe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?Release@SSLFileStream@SSL@EA@@UAEHXZ  0094f260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?DynLockDestroy@@YAXPAVMutex@Thread@EA@@@Z  0094f850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSLManager_Shutdown@@YI_NPAVSSLManager@SSL@EA@@@Z  0094fcc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  _BIO_ctrl  01177260  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?PEM_read_bio_DHparams@@YAXPAX000@Z  0117b210  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSL_CTX_set_cipher_list@@YAHPAUssl_ctx_st@@PBD@Z  0117b780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?ssl_init_wbio_buffer@@YAHPAUssl_st@@H@Z  0117c300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSL_new@@YAPAUssl_st@@PAUssl_ctx_st@@@Z  0117c560  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?file_puts@@YAHPAUbio_st@@PAD@Z  0094efe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?THREAD_setup@@YAHXZ  0094fdc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?DeletingDtor@SSLManager_s0094_fb80@@QAEPAXD@Z  0094fe70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Ctor@SSLManager_s0094_fb80@@QAEPAU1@PAUICoreAllocator@@@Z  0094fc40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Fn0094ee70@@YAHPAUBIO94@@@Z  0094ee70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?RestoreClientSession@SSLManager_s0094_fb80@@QAEDPAXPAE@Z  0094fd20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSLManager_DeletingDtor@@YIPAXPAVSSLManager@SSL@EA@@HD@Z  0094fe70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?SSLManager_Ctor@@YIPAVSSLManager@SSL@EA@@PAV123@HPAVICoreAllocator@Allocator@3@@Z  0094fc40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?file_free@@YAHPAUbio_st@@@Z  0094ee70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?SetSession@SSLManager@SSL@EA@@QAE_NPAXPBD@Z  0094fd20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -17,12 +17,7 @@
 #define HAVE_MEMMOVE
 #include "expat/expat_external.h"
 #include "expat/internal.h"
-// the module defines XmlInitUnknownEncoding(NS) itself with its own ENCODING stand-in; keep the header's prototypes out of the way
-#define XmlInitUnknownEncoding expat_XmlInitUnknownEncoding
-#define XmlInitUnknownEncodingNS expat_XmlInitUnknownEncodingNS
 #include "expat/xmltok.h"
-#undef XmlInitUnknownEncoding
-#undef XmlInitUnknownEncodingNS
 #include "expat/xmltok_impl.h"
 #include "expat/ascii.h"
 
@@ -211,22 +206,11 @@ static int PTRFASTCALL checkCharRefNumber(int result)
 }
 // ---- items of slice s009159b0 end
 
-// ---- items of slice s0090d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;
-typedef int (__cdecl *CharHandler)(void* parser, const byte* p);
-int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** out);
-int FUN_0090d320(void* parser, const byte* cur, const byte* end, const byte** out);
-int FUN_0090d580(void* parser, const byte* cur, const byte* end, const byte** out);
-int FUN_0090d5d0(void* parser, const byte* cur, const byte* end, const byte** out);
-int FUN_0090d630(void* parser, const byte* cur, const byte* end, const byte** out);
-int FUN_0090d830(void* parser, const byte* cur, const byte* end, const byte** out);
-// ---- items of slice s0090d100 end
-
-// ---- items of slice s0090dd30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct NormalScanner;
 typedef int (__cdecl* ScanCallback)(NormalScanner*, const byte*);
 struct NormalScanner {
-    byte          m_00[0x4c];
+    ENCODING      enc;
     byte          m_class[256];                 // +0x04c
     ScanCallback  m_14c;                        // +0x14c
     ScanCallback  m_150;                        // +0x150
@@ -242,14 +226,18 @@ extern "C" int normal_scanComment(NormalScanner*, const byte* cur,
                                   const byte* end, const byte** out); // 0x0090cb20
 extern "C" int normal_scanAtts(NormalScanner*, const byte* cur,
                                const byte* end, const byte** out);    // 0x0090cdd0
+int normalScanCdataBody(NormalScanner* s, const byte* begin, const byte* end, const byte** out);
+int normalScanEndTagBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
+int normalScanHexCharRef(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
+int normalScanCharRefBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
+int normalScanRefBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
+int normalScanAttsBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
 static const byte kCDataPrefix[6] = { 'C', 'D', 'A', 'T', 'A', '[' };
-// ---- items of slice s0090dd30 end
 
-// ---- items of slice s00916960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const unsigned char latin1_type[];                        // 0x0143bcac  (latin1_encoding.type)
 extern const void *const encodingListDefault[];                  // 0x0154dc54  (6 entries)
 extern const void *const encodingListNS[];                       // 0x0154dc70  (6 entries)
-extern const void *const encodingNames[];                        // 0x0154dc3c  (6 char* names)
+extern const char *const encodingNames[];                        // 0x0154dc3c  (6 char* names)
 extern const char kUTF16Name[];                                  // 0x0143c9a8  "UTF-16"
 __declspec(noinline)
 static int streqci(const char *s1, const char *s2)
@@ -267,116 +255,31 @@ static int streqci(const char *s1, const char *s2)
       return 1;
   }
 }
-typedef int (PTRCALL *SCANNER_s0091_6960)(const void *, const char *, const char *, const char **);
-typedef unsigned short XML_Char;
-struct position_s0091_6960 { XML_Size lineNumber; XML_Size columnNumber; };
-typedef struct position_s0091_6960 POSITION_s0091_6960;
-typedef struct encoding_s0091_6960 ENCODING_s0091_6960;
-struct encoding_s0091_6960 {
-  SCANNER_s0091_6960 scanners[4];
-  SCANNER_s0091_6960 literalScanners[2];
-  int (PTRCALL *sameName)(const ENCODING_s0091_6960 *, const char *, const char *);
-  int (PTRCALL *nameMatchesAscii)(const ENCODING_s0091_6960 *, const char *, const char *, const char *);
-  int (PTRFASTCALL *nameLength)(const ENCODING_s0091_6960 *, const char *);
-  const char *(PTRFASTCALL *skipS)(const ENCODING_s0091_6960 *, const char *);
-  int (PTRCALL *getAtts)(const ENCODING_s0091_6960 *enc, const char *ptr, int attsMax, ATTRIBUTE *atts);
-  int (PTRFASTCALL *charRefNumber)(const ENCODING_s0091_6960 *enc, const char *ptr);
-  int (PTRCALL *predefinedEntityName)(const ENCODING_s0091_6960 *, const char *, const char *);
-  void (PTRCALL *updatePosition)(const ENCODING_s0091_6960 *, const char *ptr, const char *end, POSITION_s0091_6960 *);
-  int (PTRCALL *isPublicId)(const ENCODING_s0091_6960 *enc, const char *ptr, const char *end, const char **badPtr);
-  void (PTRCALL *utf8Convert)(const ENCODING_s0091_6960 *enc, const char **fromP, const char *fromLim, char **toP, const char *toLim);
-  void (PTRCALL *utf16Convert)(const ENCODING_s0091_6960 *enc, const char **fromP, const char *fromLim, XML_Char **toP, const XML_Char *toLim);
-  int minBytesPerChar;
-  char isUtf16;
-  char isUtf8;
-};
-struct init_encoding_s0091_6960 {
-  ENCODING_s0091_6960 enc;
-  ENCODING_s0091_6960 **out;
-};
-struct normal_encoding_6960 {
-  ENCODING_s0091_6960 enc;
-  unsigned char type[256];
-  int (PTRCALL *isName2)(const ENCODING_s0091_6960 *, const char *);
-  int (PTRCALL *isName3)(const ENCODING_s0091_6960 *, const char *);
-  int (PTRCALL *isName4)(const ENCODING_s0091_6960 *, const char *);
-  int (PTRCALL *isNmstrt2)(const ENCODING_s0091_6960 *, const char *);
-  int (PTRCALL *isNmstrt3)(const ENCODING_s0091_6960 *, const char *);
-  int (PTRCALL *isNmstrt4)(const ENCODING_s0091_6960 *, const char *);
-  int (PTRCALL *isInvalid2)(const ENCODING_s0091_6960 *, const char *);
-  int (PTRCALL *isInvalid3)(const ENCODING_s0091_6960 *, const char *);
-  int (PTRCALL *isInvalid4)(const ENCODING_s0091_6960 *, const char *);
-};
-struct unknown_encoding_6960 {
-  struct normal_encoding_6960 normal;
-  CONVERTER convert;
-  void *userData;
-  XML_Char utf16[256];
-  char utf8[256][4];
-};
-extern const struct normal_encoding_6960 latin1_encoding_6960;   // 0x0143bc60
-extern int doParseXmlDecl(const ENCODING_s0091_6960 *(*encodingFinder)(const ENCODING_s0091_6960 *, const char *, const char *),
-                          int isGeneralTextEntity, const ENCODING_s0091_6960 *enc, const char *ptr,
+extern int doParseXmlDecl(const ENCODING *(*encodingFinder)(const ENCODING *, const char *, const char *),
+                          int isGeneralTextEntity, const ENCODING *enc, const char *ptr,
                           const char *end, const char **badPtr, const char **versionPtr,
                           const char **versionEndPtr, const char **encodingName,
-                          const ENCODING_s0091_6960 **encoding, int *standalone);   // 0x00916460
-#define UCS2_GET_NAMING_6960(pages, hi, lo) \
-   (namingBitmap[((pages)[lo] << 3) + ((hi) >> 5)] & (1u << ((hi) & 0x1F)))
+                          const ENCODING **encoding, int *standalone);   // 0x00916460
+#define UCS2_GET_NAMING(pages, hi, lo) \
+   (namingBitmap[((pages)[hi] << 3) + ((lo) >> 5)] & (1u << ((lo) & 0x1F)))
 #define XML_UTF8_ENCODE_MAX 4
-extern void PTRCALL pushPosition(const ENCODING_s0091_6960 *enc, const char *ptr, const char *end, POSITION_s0091_6960 *pos); // 0x009160a0
+extern void PTRCALL pushPosition(const ENCODING *enc, const char *ptr, const char *end, POSITION *pos); // 0x009160a0
 int FASTCALL XmlUtf8Encode(int c, char *buf);                    // 0x00916700
-static int PTRFASTCALL unknown_isName_s0091_6960(const ENCODING_s0091_6960 *enc, const char *p);      // 0x00916830
-static int PTRFASTCALL unknown_isNmstrt_s0091_6960(const ENCODING_s0091_6960 *enc, const char *p);    // 0x00916890
-static int PTRFASTCALL unknown_isInvalid_s0091_6960(const ENCODING_s0091_6960 *enc, const char *p);   // 0x009168f0
+static int PTRFASTCALL unknown_isName(const ENCODING *enc, const char *p);      // 0x00916830
+static int PTRFASTCALL unknown_isNmstrt(const ENCODING *enc, const char *p);    // 0x00916890
+static int PTRFASTCALL unknown_isInvalid(const ENCODING *enc, const char *p);   // 0x009168f0
 static int unknown_encodingIndex(const char *name);                             // 0x00916cb0
-static int PTRCALL checkCharRefNumber_s0091_6960(int result)
+static int unknown_scanDispatch(const void *const *table, int index, const ENCODING **out,
+                                  const char *ptr, const char *end, const char **nextTokPtr, int isGeneralTextEntity)
 {
-  int r = result;
-  switch (result >> 8) {
-  case 0xD8: case 0xD9: case 0xDA: case 0xDB:
-  case 0xDC: case 0xDD: case 0xDE: case 0xDF:
-    r = -1;
-    break;
-  case 0:
-    if (latin1_type[result] == BT_NONXML)
-      r = -1;
-    break;
-  case 0xFF:
-    if (result == 0xFFFE || result == 0xFFFF)
-      r = -1;
-    break;
-  }
-  return r;
+  const ENCODING *e2 = (const ENCODING *)table[index];
+  *out = e2;
+  return e2->scanners[isGeneralTextEntity](e2, ptr, end, nextTokPtr);
 }
-static int PTRFASTCALL unknown_isName_s0091_6960(const ENCODING_s0091_6960 *enc, const char *p)
-{
-  const struct unknown_encoding_6960 *uenc = (const struct unknown_encoding_6960 *)enc;
-  int c = uenc->convert(uenc->userData, p);
-  if (c & ~0xFFFF)
-    return 0;
-  return UCS2_GET_NAMING_6960(namePages, c >> 8, c & 0xFF);
-}
-static int PTRFASTCALL unknown_isNmstrt_s0091_6960(const ENCODING_s0091_6960 *enc, const char *p)
-{
-  const struct unknown_encoding_6960 *uenc = (const struct unknown_encoding_6960 *)enc;
-  int c = uenc->convert(uenc->userData, p);
-  if (c & ~0xFFFF)
-    return 0;
-  return UCS2_GET_NAMING_6960(nmstrtPages, c >> 8, c & 0xFF);
-}
-static int PTRFASTCALL unknown_isInvalid_s0091_6960(const ENCODING_s0091_6960 *enc, const char *p)
-{
-  const struct unknown_encoding_6960 *uenc = (const struct unknown_encoding_6960 *)enc;
-  int c = uenc->convert(uenc->userData, p);
-  return (c & ~0xFFFF) || checkCharRefNumber_s0091_6960(c) < 0;
-}
-// ---- items of slice s00916960 end
-
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-void PTRCALL unknown_toUtf16(const ENCODING_s0091_6960 *enc, const char **fromP, const char *fromLim, XML_Char **toP, const XML_Char *toLim);  // 0x00916a00 (stays in the slice: not this object's)
+void PTRCALL unknown_toUtf16(const ENCODING *enc, const char **fromP, const char *fromLim, unsigned short **toP, const unsigned short *toLim);  // 0x00916a00 (stays in the slice: not this object's)
 
 // @ 0x0090d100
-int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** out)
+int normalScanCdataBody(NormalScanner* s, const byte* begin, const byte* end, const byte** out)
 {
     const byte* p = begin;
     const byte* pb;
@@ -384,7 +287,7 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
     if (p == end)
         return -4;
 
-    switch (((const byte*)parser)[0x4c + *p]) {
+    switch (s->m_class[*p]) {
     case 4:
         p++;
         if (p == end)
@@ -404,7 +307,7 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
         p++;
         if (p == end)
             return -1;
-        if (((const byte*)parser)[0x4c + *p] == 10)
+        if (s->m_class[*p] == 10)
             ++p;
         *out = p;
         return 7;
@@ -414,7 +317,7 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
     case 5:
         if (end - p < 2)
             return -2;
-        if ((*(CharHandler*)((char*)parser + 0x164))(parser, p) != 0) {
+        if (s->m_164(s, p) != 0) {
             *out = p;
             return 0;
         }
@@ -423,7 +326,7 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
     case 6:
         if (end - p < 3)
             return -2;
-        if ((*(CharHandler*)((char*)parser + 0x168))(parser, p) != 0) {
+        if (s->m_168(s, p) != 0) {
             *out = p;
             return 0;
         }
@@ -432,7 +335,7 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
     case 7:
         if (end - p < 4)
             return -2;
-        if ((*(CharHandler*)((char*)parser + 0x16c))(parser, p) != 0) {
+        if (s->m_16c(s, p) != 0) {
             *out = p;
             return 0;
         }
@@ -450,13 +353,13 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
 
     if (p != end) {
         do {
-            switch (((const byte*)parser)[0x4c + *p]) {
+            switch (s->m_class[*p]) {
             case 5:
                 if (end - p < 2) {
                     *out = p;
                     return 6;
                 }
-                if ((*(CharHandler*)((char*)parser + 0x164))(parser, p) != 0) {
+                if (s->m_164(s, p) != 0) {
                     *out = p;
                     return 6;
                 }
@@ -467,7 +370,7 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
                     *out = p;
                     return 6;
                 }
-                if ((*(CharHandler*)((char*)parser + 0x168))(parser, p) != 0) {
+                if (s->m_168(s, p) != 0) {
                     *out = p;
                     return 6;
                 }
@@ -478,7 +381,7 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
                     *out = p;
                     return 6;
                 }
-                if ((*(CharHandler*)((char*)parser + 0x16c))(parser, p) != 0) {
+                if (s->m_16c(s, p) != 0) {
                     *out = p;
                     return 6;
                 }
@@ -503,18 +406,18 @@ int FUN_0090d100(void* parser, const byte* begin, const byte* end, const byte** 
 }
 
 // @ 0x0090d320
-int FUN_0090d320(void* parser, const byte* cur, const byte* end, const byte** out)
+int normalScanEndTagBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out)
 {
     const byte* pb;
 
     if (cur == end)
         return -1;
 
-    switch (((const byte*)parser)[0x4c + *cur]) {
+    switch (s->m_class[*cur]) {
     case 5:
         if (end - cur < 2)
             return -2;
-        if ((*(CharHandler*)((char*)parser + 0x158))(parser, cur) == 0) {
+        if (s->m_158(s, cur) == 0) {
             *out = cur;
             return 0;
         }
@@ -523,7 +426,7 @@ int FUN_0090d320(void* parser, const byte* cur, const byte* end, const byte** ou
     case 6:
         if (end - cur < 3)
             return -2;
-        if ((*(CharHandler*)((char*)parser + 0x15c))(parser, cur) == 0) {
+        if (s->m_15c(s, cur) == 0) {
             *out = cur;
             return 0;
         }
@@ -532,7 +435,7 @@ int FUN_0090d320(void* parser, const byte* cur, const byte* end, const byte** ou
     case 7:
         if (end - cur < 4)
             return -2;
-        if ((*(CharHandler*)((char*)parser + 0x160))(parser, cur) == 0) {
+        if (s->m_160(s, cur) == 0) {
             *out = cur;
             return 0;
         }
@@ -552,11 +455,11 @@ int FUN_0090d320(void* parser, const byte* cur, const byte* end, const byte** ou
 
     for (;;) {
         int rem = (int)(end - pb);
-        switch (((const byte*)parser)[0x4c + *pb]) {
+        switch (s->m_class[*pb]) {
         case 5:
             if (rem < 2)
                 return -2;
-            if ((*(CharHandler*)((char*)parser + 0x14c))(parser, pb) != 0) {
+            if (s->m_14c(s, pb) != 0) {
                 pb += 2;
                 rem -= 2;
                 break;
@@ -566,7 +469,7 @@ int FUN_0090d320(void* parser, const byte* cur, const byte* end, const byte** ou
         case 6:
             if (rem < 3)
                 return -2;
-            if ((*(CharHandler*)((char*)parser + 0x150))(parser, pb) != 0) {
+            if (s->m_150(s, pb) != 0) {
                 pb += 3;
                 rem -= 3;
                 break;
@@ -576,7 +479,7 @@ int FUN_0090d320(void* parser, const byte* cur, const byte* end, const byte** ou
         case 7:
             if (rem < 4)
                 return -2;
-            if ((*(CharHandler*)((char*)parser + 0x154))(parser, pb) != 0) {
+            if (s->m_154(s, pb) != 0) {
                 pb += 4;
                 rem -= 4;
                 break;
@@ -590,7 +493,7 @@ int FUN_0090d320(void* parser, const byte* cur, const byte* end, const byte** ou
             if (pb == end)
                 return -1;
             for (;;) {
-                int c = ((const byte*)parser)[0x4c + *pb];
+                int c = s->m_class[*pb];
                 if (c == 9 || c == 10 || c == 0x15) {
                     pb++;
                     if (pb == end)
@@ -626,7 +529,7 @@ int FUN_0090d320(void* parser, const byte* cur, const byte* end, const byte** ou
 }
 
 // @ 0x0090d580
-int FUN_0090d580(void* parser, const byte* cur, const byte* end, const byte** out)
+int normalScanHexCharRef(NormalScanner* s, const byte* cur, const byte* end, const byte** out)
 {
     int c;
 
@@ -634,7 +537,7 @@ int FUN_0090d580(void* parser, const byte* cur, const byte* end, const byte** ou
         return -1;
 
     for (;;) {
-        c = ((const byte*)parser)[0x4c + *cur];
+        c = s->m_class[*cur];
         if ((byte)(c - 0x18) > 1) {
             *out = cur;
             return 0;
@@ -642,7 +545,7 @@ int FUN_0090d580(void* parser, const byte* cur, const byte* end, const byte** ou
         cur++;
         if (cur == end)
             return -1;
-        c = ((const byte*)parser)[0x4c + *cur];
+        c = s->m_class[*cur];
         if (c == 0x12) {
             *out = cur + 1;
             return 10;
@@ -658,7 +561,7 @@ int FUN_0090d580(void* parser, const byte* cur, const byte* end, const byte** ou
 }
 
 // @ 0x0090d5d0
-int FUN_0090d5d0(void* parser, const byte* cur, const byte* end, const byte** out)
+int normalScanCharRefBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out)
 {
     int c;
 
@@ -666,10 +569,10 @@ int FUN_0090d5d0(void* parser, const byte* cur, const byte* end, const byte** ou
         return -1;
 
     if (*cur == 'x')
-        return FUN_0090d580(parser, cur + 1, end, out);
+        return normalScanHexCharRef(s, cur + 1, end, out);
 
     for (;;) {
-        c = ((const byte*)parser)[0x4c + *cur];
+        c = s->m_class[*cur];
         if (c != 0x19) {
             *out = cur;
             return 0;
@@ -677,7 +580,7 @@ int FUN_0090d5d0(void* parser, const byte* cur, const byte* end, const byte** ou
         cur++;
         if (cur == end)
             return -1;
-        c = ((const byte*)parser)[0x4c + *cur];
+        c = s->m_class[*cur];
         if (c == 0x12) {
             *out = cur + 1;
             return 10;
@@ -686,7 +589,7 @@ int FUN_0090d5d0(void* parser, const byte* cur, const byte* end, const byte** ou
 }
 
 // @ 0x0090d630
-int FUN_0090d630(void* parser, const byte* cur, const byte* end, const byte** out)
+int normalScanRefBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out)
 {
     const byte* pb;
     int c;
@@ -694,11 +597,11 @@ int FUN_0090d630(void* parser, const byte* cur, const byte* end, const byte** ou
     if (cur == end)
         return -1;
 
-    switch (((const byte*)parser)[0x4c + *cur]) {
+    switch (s->m_class[*cur]) {
     case 5:
         if (end - cur < 2)
             return -2;
-        if ((*(CharHandler*)((char*)parser + 0x158))(parser, cur) == 0) {
+        if (s->m_158(s, cur) == 0) {
             *out = cur;
             return 0;
         }
@@ -707,7 +610,7 @@ int FUN_0090d630(void* parser, const byte* cur, const byte* end, const byte** ou
     case 6:
         if (end - cur < 3)
             return -2;
-        if ((*(CharHandler*)((char*)parser + 0x15c))(parser, cur) == 0) {
+        if (s->m_15c(s, cur) == 0) {
             *out = cur;
             return 0;
         }
@@ -716,14 +619,14 @@ int FUN_0090d630(void* parser, const byte* cur, const byte* end, const byte** ou
     case 7:
         if (end - cur < 4)
             return -2;
-        if ((*(CharHandler*)((char*)parser + 0x160))(parser, cur) == 0) {
+        if (s->m_160(s, cur) == 0) {
             *out = cur;
             return 0;
         }
         pb = cur + 4;
         break;
     case 0x13:
-        return FUN_0090d5d0(parser, cur, end, out);
+        return normalScanCharRefBody(s, cur, end, out);
     case 0x16:
     case 0x18:
         pb = cur + 1;
@@ -738,11 +641,11 @@ int FUN_0090d630(void* parser, const byte* cur, const byte* end, const byte** ou
 
     for (;;) {
         int rem = (int)(end - pb);
-        switch (((const byte*)parser)[0x4c + *pb]) {
+        switch (s->m_class[*pb]) {
         case 5:
             if (rem < 2)
                 return -2;
-            if ((*(CharHandler*)((char*)parser + 0x14c))(parser, pb) != 0) {
+            if (s->m_14c(s, pb) != 0) {
                 pb += 2;
                 rem -= 2;
                 break;
@@ -752,7 +655,7 @@ int FUN_0090d630(void* parser, const byte* cur, const byte* end, const byte** ou
         case 6:
             if (rem < 3)
                 return -2;
-            if ((*(CharHandler*)((char*)parser + 0x150))(parser, pb) != 0) {
+            if (s->m_150(s, pb) != 0) {
                 pb += 3;
                 rem -= 3;
                 break;
@@ -762,7 +665,7 @@ int FUN_0090d630(void* parser, const byte* cur, const byte* end, const byte** ou
         case 7:
             if (rem < 4)
                 return -2;
-            if ((*(CharHandler*)((char*)parser + 0x154))(parser, pb) != 0) {
+            if (s->m_154(s, pb) != 0) {
                 pb += 4;
                 rem -= 4;
                 break;
@@ -790,7 +693,7 @@ int FUN_0090d630(void* parser, const byte* cur, const byte* end, const byte** ou
 }
 
 // @ 0x0090d830
-int FUN_0090d830(void* parser, const byte* cur, const byte* end, const byte** out)
+int normalScanAttsBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out)
 {
     const byte* pb;
     const byte* pb2;
@@ -802,11 +705,11 @@ int FUN_0090d830(void* parser, const byte* cur, const byte* end, const byte** ou
 
     seen = 0;
     for (;;) {
-        switch (((const byte*)parser)[0x4c + *cur]) {
+        switch (s->m_class[*cur]) {
         case 5:
             if (end - cur < 2)
                 return -2;
-            if ((*(CharHandler*)((char*)parser + 0x14c))(parser, cur) == 0) {
+            if (s->m_14c(s, cur) == 0) {
                 *out = cur;
                 return 0;
             }
@@ -815,7 +718,7 @@ int FUN_0090d830(void* parser, const byte* cur, const byte* end, const byte** ou
         case 6:
             if (end - cur < 3)
                 return -2;
-            if ((*(CharHandler*)((char*)parser + 0x150))(parser, cur) == 0) {
+            if (s->m_150(s, cur) == 0) {
                 *out = cur;
                 return 0;
             }
@@ -824,7 +727,7 @@ int FUN_0090d830(void* parser, const byte* cur, const byte* end, const byte** ou
         case 7:
             if (end - cur < 4)
                 return -2;
-            if ((*(CharHandler*)((char*)parser + 0x154))(parser, cur) != 0) {
+            if (s->m_154(s, cur) != 0) {
                 cur += 4;
                 break;
             }
@@ -837,23 +740,23 @@ int FUN_0090d830(void* parser, const byte* cur, const byte* end, const byte** ou
                 cur++;
                 if (cur == end)
                     return -1;
-                c = ((const byte*)parser)[0x4c + *cur];
+                c = s->m_class[*cur];
                 if (c == 0xe)
-                    goto scan_name;
+                    break;
                 if (c < 9 || c > 10)
                     if (c != 0x15) {
                         *out = cur;
                         return 0;
                     }
             }
+            /* fall through */
         case 0xe:
-scan_name:
             seen = 0;
             for (;;) {
                 cur++;
                 if (cur == end)
                     return -1;
-                c = ((const byte*)parser)[0x4c + *cur];
+                c = s->m_class[*cur];
                 if (c == 0xc || c == 0xd)
                     break;
                 if (c < 9 || c > 10)
@@ -866,12 +769,12 @@ scan_name:
                 cur++;
                 if (cur == end)
                     return -1;
-                c = ((const byte*)parser)[0x4c + *cur];
+                c = s->m_class[*cur];
                 if (c == 0xc || c == 0xd) {
                     pb2 = cur + 1;
                     if (pb2 == end)
                         return -1;
-                    c = ((const byte*)parser)[0x4c + *pb2];
+                    c = s->m_class[*pb2];
                     if (c == 9 || c == 10 || c == 0x15) {
                         cur = pb2;
                         break;
@@ -911,7 +814,7 @@ scan_name:
                     return 0;
                 }
                 if (c == 3) {
-                    int r = FUN_0090d630(parser, cur + 1, end, &cur);
+                    int r = normalScanRefBody(s, cur + 1, end, &cur);
                     if (r == 0) {
                         *out = cur;
                         return 0;
@@ -923,7 +826,7 @@ scan_name:
                 if (c == 5) {
                     if (end - cur < 2)
                         return -2;
-                    if ((*(CharHandler*)((char*)parser + 0x164))(parser, cur) != 0) {
+                    if (s->m_164(s, cur) != 0) {
                         *out = cur;
                         return 0;
                     }
@@ -933,7 +836,7 @@ scan_name:
                 if (c == 6) {
                     if (end - cur < 3)
                         return -2;
-                    if ((*(CharHandler*)((char*)parser + 0x168))(parser, cur) != 0) {
+                    if (s->m_168(s, cur) != 0) {
                         *out = cur;
                         return 0;
                     }
@@ -943,7 +846,7 @@ scan_name:
                 if (c == 7) {
                     if (end - cur < 4)
                         return -2;
-                    if ((*(CharHandler*)((char*)parser + 0x16c))(parser, cur) == 0) {
+                    if (s->m_16c(s, cur) == 0) {
                         *out = cur;
                         return 0;
                     }
@@ -968,11 +871,11 @@ scan_name:
             cur++;
             if (cur == end)
                 return -1;
-            switch (((const byte*)parser)[0x4c + *cur]) {
+            switch (s->m_class[*cur]) {
             case 5:
                 if (end - cur < 2)
                     return -2;
-                if ((*(CharHandler*)((char*)parser + 0x158))(parser, cur) == 0) {
+                if (s->m_158(s, cur) == 0) {
                     *out = cur;
                     return 0;
                 }
@@ -981,7 +884,7 @@ scan_name:
             case 6:
                 if (end - cur < 3)
                     return -2;
-                if ((*(CharHandler*)((char*)parser + 0x15c))(parser, cur) == 0) {
+                if (s->m_15c(s, cur) == 0) {
                     *out = cur;
                     return 0;
                 }
@@ -990,7 +893,7 @@ scan_name:
             case 7:
                 if (end - cur < 4)
                     return -2;
-                if ((*(CharHandler*)((char*)parser + 0x160))(parser, cur) == 0) {
+                if (s->m_160(s, cur) == 0) {
                     *out = cur;
                     return 0;
                 }
@@ -1086,7 +989,7 @@ int normalScanText(NormalScanner* s, const byte* cur, const byte* end, const byt
         return 0;
     }
     case 0x11:
-        return FUN_0090d320(s, cur, end, out);
+        return normalScanEndTagBody(s, cur, end, out);
     case 0x16:
     case 0x18:
         ++cur;
@@ -1143,7 +1046,68 @@ int normalScanText(NormalScanner* s, const byte* cur, const byte* end, const byt
             p5 = cur + 1;
             if (p5 == end)
                 return -1;
-            goto tail_dispatch;
+            for (;;) {
+                switch (s->m_class[*p5]) {
+                case 5:
+                    if (end - p5 < 2)
+                        return -2;
+                    if (!s->m_158(s, p5)) {
+                        *out = p5;
+                        return 0;
+                    }
+                    p5 += 2;
+                    break;
+                case 6:
+                    if (end - p5 < 3)
+                        return -2;
+                    if (!s->m_15c(s, p5)) {
+                        *out = p5;
+                        return 0;
+                    }
+                    p5 += 3;
+                    break;
+                case 7:
+                    if (end - p5 < 4)
+                        return -2;
+                    if (!s->m_160(s, p5)) {
+                        *out = p5;
+                        return 0;
+                    }
+                    p5 += 4;
+                    break;
+                case 9:
+                case 10:
+                case 0x15:
+                    p5 += 1;
+                    if (p5 == end)
+                        return -1;
+                    continue;
+                case 0x0b:
+                    *out = p5 + 1;
+                    return 2;
+                case 0x11:
+                    p6 = p5 + 1;
+                    if (p6 == end)
+                        return -1;
+                    if (*p6 == '>') {
+                        *out = p5 + 2;
+                        return 4;
+                    }
+                    *out = p6;
+                    return 0;
+                case 0x16:
+                case 0x18:
+                    p5 += 1;
+                    break;
+                case 0x1d:
+                    *out = p5;
+                    return 0;
+                default:
+                    *out = p5;
+                    return 0;
+                }
+                return normalScanAttsBody(s, p5, end, out);
+            }
         case 0x0b:
             *out = cur + 1;
             return 2;
@@ -1228,70 +1192,6 @@ int normalScanText(NormalScanner* s, const byte* cur, const byte* end, const byt
         if (cur == end)
             return -1;
     }
-
-tail_dispatch:
-    for (;;) {
-        switch (s->m_class[*p5]) {
-        case 5:
-            if (end - p5 < 2)
-                return -2;
-            if (!s->m_158(s, p5)) {
-                *out = p5;
-                return 0;
-            }
-            p5 += 2;
-            break;
-        case 6:
-            if (end - p5 < 3)
-                return -2;
-            if (!s->m_15c(s, p5)) {
-                *out = p5;
-                return 0;
-            }
-            p5 += 3;
-            break;
-        case 7:
-            if (end - p5 < 4)
-                return -2;
-            if (!s->m_160(s, p5)) {
-                *out = p5;
-                return 0;
-            }
-            p5 += 4;
-            break;
-        case 9:
-        case 10:
-        case 0x15:
-            p5 += 1;
-            if (p5 == end)
-                return -1;
-            continue;
-        case 0x0b:
-            *out = p5 + 1;
-            return 2;
-        case 0x11:
-            p6 = p5 + 1;
-            if (p6 == end)
-                return -1;
-            if (*p6 == '>') {
-                *out = p5 + 2;
-                return 4;
-            }
-            *out = p6;
-            return 0;
-        case 0x16:
-        case 0x18:
-            p5 += 1;
-            break;
-        case 0x1d:
-            *out = p5;
-            return 0;
-        default:
-            *out = p5;
-            return 0;
-        }
-        return FUN_0090d830(s, p5, end, out);
-    }
 }
 
 // @ 0x0090e1f0
@@ -1315,7 +1215,7 @@ int normalScanElement(NormalScanner* s, const byte* cur, const byte* end, const 
     case 2:
         return normalScanText(s, cur + 1, end, out);
     case 3:
-        return FUN_0090d630(s, cur + 1, end, out);
+        return normalScanRefBody(s, cur + 1, end, out);
     case 4:
         p5 = cur + 1;
         if (p5 == end)
@@ -1759,7 +1659,7 @@ static void PTRCALL initUpdatePosition(const ENCODING *enc, const char *ptr, con
 }
 
 // @ 0x00916460
-static int doParseXmlDecl(const ENCODING *(*encodingFinder)(const ENCODING *, const char *, const char *), int isGeneralTextEntity, const ENCODING *enc, const char *ptr, const char *end, const char **badPtr, const char **versionPtr, const char **versionEndPtr, const char **encodingName, const ENCODING **encoding_s0091_59b0, int *standalone)
+static int doParseXmlDecl(const ENCODING *(*encodingFinder)(const ENCODING *, const char *, const char *), int isGeneralTextEntity, const ENCODING *enc, const char *ptr, const char *end, const char **badPtr, const char **versionPtr, const char **versionEndPtr, const char **encodingName, const ENCODING **encodingOut, int *standalone)
 {
   const char *val = NULL;
   const char *name = NULL;
@@ -1801,8 +1701,8 @@ static int doParseXmlDecl(const ENCODING *(*encodingFinder)(const ENCODING *, co
     }
     if (encodingName)
       *encodingName = val;
-    if (encoding_s0091_59b0)
-      *encoding_s0091_59b0 = encodingFinder(enc, val, ptr - enc->minBytesPerChar);
+    if (encodingOut)
+      *encodingOut = encodingFinder(enc, val, ptr - enc->minBytesPerChar);
     if (!parsePseudoAttribute(enc, ptr, end, &name, &nameEnd, &val, &ptr)) {
       *badPtr = ptr;
       return 0;
@@ -1890,7 +1790,7 @@ static int PTRFASTCALL unknown_isName(const ENCODING *enc, const char *p)
   int c = uenc->convert(uenc->userData, p);
   if (c & ~0xFFFF)
     return 0;
-  return UCS2_GET_NAMING_s0091_59b0(namePages, c >> 8, c & 0xFF);
+  return UCS2_GET_NAMING(namePages, c >> 8, c & 0xFF);
 }
 
 // @ 0x00916890
@@ -1900,7 +1800,7 @@ static int PTRFASTCALL unknown_isNmstrt(const ENCODING *enc, const char *p)
   int c = uenc->convert(uenc->userData, p);
   if (c & ~0xFFFF)
     return 0;
-  return UCS2_GET_NAMING_s0091_59b0(nmstrtPages, c >> 8, c & 0xFF);
+  return UCS2_GET_NAMING(nmstrtPages, c >> 8, c & 0xFF);
 }
 
 // @ 0x009168f0
@@ -1912,9 +1812,9 @@ static int PTRFASTCALL unknown_isInvalid(const ENCODING *enc, const char *p)
 }
 
 // @ 0x00916960
-static void PTRCALL unknown_toUtf8(const ENCODING_s0091_6960 *enc, const char **fromP, const char *fromLim, char **toP, const char *toLim)
+static void PTRCALL unknown_toUtf8(const ENCODING *enc, const char **fromP, const char *fromLim, char **toP, const char *toLim)
 {
-  const struct unknown_encoding_6960 *uenc = (const struct unknown_encoding_6960 *)enc;
+  const struct unknown_encoding *uenc = (const struct unknown_encoding *)enc;
   char buf[XML_UTF8_ENCODE_MAX];
   for (;;) {
     const char *utf8;
@@ -1943,11 +1843,11 @@ static void PTRCALL unknown_toUtf8(const ENCODING_s0091_6960 *enc, const char **
 }
 
 // @ 0x00916a70
-ENCODING_s0091_6960 *XmlInitUnknownEncoding(void *mem, int *table, CONVERTER convert, void *userData)
+ENCODING *XmlInitUnknownEncoding(void *mem, int *table, CONVERTER convert, void *userData)
 {
   int i;
-  struct unknown_encoding_6960 *e = (struct unknown_encoding_6960 *)mem;
-  memcpy(mem, &latin1_encoding_6960, sizeof(struct normal_encoding_6960));
+  struct unknown_encoding *e = (struct unknown_encoding *)mem;
+  memcpy(mem, &latin1_encoding, sizeof(struct normal_encoding));
   for (i = 0; i < 128; ++i)
     if (latin1_type[i] != BT_OTHER && latin1_type[i] != 0 && table[i] != i)
       return 0;
@@ -1972,27 +1872,35 @@ ENCODING_s0091_6960 *XmlInitUnknownEncoding(void *mem, int *table, CONVERTER con
       e->normal.type[i] = latin1_type[c];
       e->utf8[i][0] = 1;
       e->utf8[i][1] = (char)c;
-      e->utf16[i] = (XML_Char)(c == 0 ? 0xFFFF : c);
+      e->utf16[i] = (unsigned short)(c == 0 ? 0xFFFF : c);
     }
     else {
       int hi = c >> 8;
+      bool isNonXml = false;
       if (c <= 0xFFFF) {
         if (hi == 0) {
           if (latin1_type[c] == BT_NONXML)
-            goto Lnonxml;
+            isNonXml = true;
         }
         else if (hi == 0xFF) {
           if (c == 0xFFFE || c == 0xFFFF)
-            goto Lnonxml;
+            isNonXml = true;
         }
       }
       else if (hi < 0xE0) {
         if (hi >= 0xD8)
-          goto Lnonxml;
+          isNonXml = true;
       }
       else if (hi == 0xFF) {
         if (c == 0xFFFE || c == 0xFFFF)
-          goto Lnonxml;
+          isNonXml = true;
+      }
+      if (isNonXml) {
+        e->normal.type[i] = BT_NONXML;
+        e->utf16[i] = 0xFFFF;
+        e->utf8[i][0] = 1;
+        e->utf8[i][1] = 0;
+        continue;
       }
       if (c > 0xFFFF)
         return 0;
@@ -2006,34 +1914,25 @@ ENCODING_s0091_6960 *XmlInitUnknownEncoding(void *mem, int *table, CONVERTER con
           e->normal.type[i] = (namingBitmap[(unsigned char)namePages[hi] * 8 + idx] & bit) == 0 ? BT_OTHER : BT_NAME;
       }
       e->utf8[i][0] = (char)XmlUtf8Encode(c, &e->utf8[i][1]);
-      e->utf16[i] = (XML_Char)c;
-      goto Lnext;
+      e->utf16[i] = (unsigned short)c;
     }
-    goto Lnext;
-  Lnonxml:
-    e->normal.type[i] = BT_NONXML;
-    e->utf16[i] = 0xFFFF;
-    e->utf8[i][0] = 1;
-    e->utf8[i][1] = 0;
-  Lnext:
-    ;
   }
   e->convert = convert;
   e->userData = userData;
   if (convert) {
-    e->normal.isName2 = unknown_isName_s0091_6960;
-    e->normal.isName3 = unknown_isName_s0091_6960;
-    e->normal.isName4 = unknown_isName_s0091_6960;
-    e->normal.isNmstrt2 = unknown_isNmstrt_s0091_6960;
-    e->normal.isNmstrt3 = unknown_isNmstrt_s0091_6960;
-    e->normal.isNmstrt4 = unknown_isNmstrt_s0091_6960;
-    e->normal.isInvalid2 = unknown_isInvalid_s0091_6960;
-    e->normal.isInvalid3 = unknown_isInvalid_s0091_6960;
-    e->normal.isInvalid4 = unknown_isInvalid_s0091_6960;
+    e->normal.isName2 = unknown_isName;
+    e->normal.isName3 = unknown_isName;
+    e->normal.isName4 = unknown_isName;
+    e->normal.isNmstrt2 = unknown_isNmstrt;
+    e->normal.isNmstrt3 = unknown_isNmstrt;
+    e->normal.isNmstrt4 = unknown_isNmstrt;
+    e->normal.isInvalid2 = unknown_isInvalid;
+    e->normal.isInvalid3 = unknown_isInvalid;
+    e->normal.isInvalid4 = unknown_isInvalid;
   }
   e->normal.enc.utf8Convert = unknown_toUtf8;
   e->normal.enc.utf16Convert = unknown_toUtf16;
-  return (ENCODING_s0091_6960 *)e;
+  return &e->normal.enc;
 }
 
 // @ 0x00916cb0
@@ -2043,155 +1942,111 @@ static int unknown_encodingIndex(const char *name)
   if (name == 0)
     return 6;
   for (i = 0; i < 6; ++i)
-    if (streqci(name, (const char *)encodingNames[i]))
+    if (streqci(name, encodingNames[i]))
       return i;
   return -1;
 }
 
 // @ 0x00916cf0
-static int unknown_scanProlog_body(const void *const *table, init_encoding_s0091_6960 *p, const char *ptr, const char *end, const char **nextTokPtr, int isGeneralTextEntity)
+static int unknown_scanProlog_body(const void *const *table, INIT_ENCODING *p, const char *ptr, const char *end, const char **nextTokPtr, int isGeneralTextEntity)
 {
-  const ENCODING_s0091_6960 *enc = &p->enc;
-  ENCODING_s0091_6960 **out;
-  const ENCODING_s0091_6960 *e2;
-  SCANNER_s0091_6960 scan;
+  const ENCODING *enc = &p->initEnc;
+  const ENCODING **out;
   unsigned int c;
   if (ptr == end)
     return -4;
-  out = p->out;
+  out = p->encPtr;
   if (ptr + 1 == end) {
-    unsigned char isUtf8 = (unsigned char)enc->isUtf8;
-    if ((unsigned char)(isUtf8 - 3) <= 2)
+    unsigned char isUtf16 = (unsigned char)enc->isUtf16;
+    if ((unsigned char)(isUtf16 - 3) <= 2)
       return -1;
     c = (unsigned char)ptr[0];
-    if (c <= 0xEF) {
-      if (c == 0xEF)
-        goto oneLead;
-      if (c == 0)
+    if (c == 0xEF || (c > 0xEF && (unsigned int)(c - 0xFE) <= 1)) {
+      if (enc->isUtf16 != 0)
         return -1;
-      if (c == 0x3C)
-        return -1;
-      goto dispatch;
-    }
-    if ((unsigned int)(c - 0xFE) > 1)
-      goto dispatch;
-  oneLead:
-    if (enc->isUtf8 != 0)
+      if (isGeneralTextEntity == 1)
+        return unknown_scanDispatch(table, (signed char)enc->isUtf16, out, ptr, end, nextTokPtr, isGeneralTextEntity);
       return -1;
-    if (isGeneralTextEntity == 1)
-      goto dispatch;
-    return -1;
+    }
+    if (c <= 0xEF && (c == 0 || c == 0x3C))
+      return -1;
+    return unknown_scanDispatch(table, (signed char)enc->isUtf16, out, ptr, end, nextTokPtr, isGeneralTextEntity);
   }
   c = ((unsigned int)(unsigned char)ptr[0] << 8) | (unsigned char)ptr[1];
-  if (c > 0xFEFF)
-    goto gtFEFF;
-  if (c == 0xFEFF)
-    goto feff;
-  if (c == 0x3C00)
-    goto c3c00;
-  if (c != 0xEFBB)
-    goto def2;
-  if (isGeneralTextEntity == 1) {
-    int u = (signed char)enc->isUtf8;
-    if (u == 0 || u == 3 || u == 4 || u == 5)
-      goto dispatch;
+  if (c == 0xFEFF) {
+    if (enc->isUtf16 == 0 && isGeneralTextEntity == 1)
+      return unknown_scanDispatch(table, (signed char)enc->isUtf16, out, ptr, end, nextTokPtr, isGeneralTextEntity);
+    *nextTokPtr = ptr + 2;
+    *out = (const ENCODING *)table[4];
+    return 0x0e;
   }
-  if (ptr + 2 == end)
-    return -1;
-  if ((unsigned char)ptr[2] != 0xBF)
-    goto dispatch;
-  *nextTokPtr = ptr + 3;
-  *out = (ENCODING_s0091_6960 *)table[2];
-  return 0x0e;
-
-c3c00:
-  if (enc->isUtf8 == 3 || enc->isUtf8 == 4) {
-    if (isGeneralTextEntity == 1)
-      goto dispatch;
+  if (c == 0xFFFE) {
+    if (enc->isUtf16 == 0 && isGeneralTextEntity == 1)
+      return unknown_scanDispatch(table, (signed char)enc->isUtf16, out, ptr, end, nextTokPtr, isGeneralTextEntity);
+    *nextTokPtr = ptr + 2;
+    *out = (const ENCODING *)table[5];
+    return 0x0e;
   }
-  goto scan5;
-
-feff:
-  if (enc->isUtf8 == 0) {
-    if (isGeneralTextEntity == 1)
-      goto dispatch;
+  if (c == 0x3C00) {
+    if ((enc->isUtf16 == 3 || enc->isUtf16 == 4) && isGeneralTextEntity == 1)
+      return unknown_scanDispatch(table, (signed char)enc->isUtf16, out, ptr, end, nextTokPtr, isGeneralTextEntity);
+    return unknown_scanDispatch(table, 5, out, ptr, end, nextTokPtr, isGeneralTextEntity);
   }
-  *nextTokPtr = ptr + 2;
-  *out = (ENCODING_s0091_6960 *)table[4];
-  return 0x0e;
-
-gtFEFF:
-  if (c == 0xFFFE)
-    goto fffe;
-def2:
+  if (c == 0xEFBB) {
+    if (isGeneralTextEntity == 1) {
+      int u = (signed char)enc->isUtf16;
+      if (u == 0 || u == 3 || u == 4 || u == 5)
+        return unknown_scanDispatch(table, (signed char)enc->isUtf16, out, ptr, end, nextTokPtr, isGeneralTextEntity);
+    }
+    if (ptr + 2 == end)
+      return -1;
+    if ((unsigned char)ptr[2] != 0xBF)
+      return unknown_scanDispatch(table, (signed char)enc->isUtf16, out, ptr, end, nextTokPtr, isGeneralTextEntity);
+    *nextTokPtr = ptr + 3;
+    *out = (const ENCODING *)table[2];
+    return 0x0e;
+  }
   if ((unsigned char)ptr[0] == 0) {
-    if (!(isGeneralTextEntity == 1 && enc->isUtf8 == 5))
-      goto scan4;
-    goto dispatch;
+    if (!(isGeneralTextEntity == 1 && enc->isUtf16 == 5))
+      return unknown_scanDispatch(table, 4, out, ptr, end, nextTokPtr, isGeneralTextEntity);
+    return unknown_scanDispatch(table, (signed char)enc->isUtf16, out, ptr, end, nextTokPtr, isGeneralTextEntity);
   }
-  if ((unsigned char)ptr[1] == 0) {
-    if (isGeneralTextEntity != 1)
-      goto scan5;
-  }
-  goto dispatch;
-
-fffe:
-  if (enc->isUtf8 == 0 && isGeneralTextEntity == 1)
-    goto dispatch;
-  *nextTokPtr = ptr + 2;
-  *out = (ENCODING_s0091_6960 *)table[5];
-  return 0x0e;
-
-scan4:
-  e2 = (const ENCODING_s0091_6960 *)table[4];
-  *out = (ENCODING_s0091_6960 *)e2;
-  scan = e2->scanners[isGeneralTextEntity];
-  return ((int (PTRCALL *)(const ENCODING_s0091_6960 *, const char *, const char *, const char **))scan)(e2, ptr, end, nextTokPtr);
-
-scan5:
-  e2 = (const ENCODING_s0091_6960 *)table[5];
-  *out = (ENCODING_s0091_6960 *)e2;
-  scan = e2->scanners[isGeneralTextEntity];
-  return ((int (PTRCALL *)(const ENCODING_s0091_6960 *, const char *, const char *, const char **))scan)(e2, ptr, end, nextTokPtr);
-
-dispatch:
-  e2 = (const ENCODING_s0091_6960 *)table[(signed char)enc->isUtf8];
-  *out = (ENCODING_s0091_6960 *)e2;
-  scan = e2->scanners[isGeneralTextEntity];
-  return ((int (PTRCALL *)(const ENCODING_s0091_6960 *, const char *, const char *, const char **))scan)(e2, ptr, end, nextTokPtr);
+  if ((unsigned char)ptr[1] == 0 && isGeneralTextEntity != 1)
+    return unknown_scanDispatch(table, 5, out, ptr, end, nextTokPtr, isGeneralTextEntity);
+  return unknown_scanDispatch(table, (signed char)enc->isUtf16, out, ptr, end, nextTokPtr, isGeneralTextEntity);
 }
 
 // @ 0x00916f10
-static int PTRCALL unknown_scanS_default(const ENCODING_s0091_6960 *enc, const char *ptr, const char *end, const char **nextTokPtr)
+static int PTRCALL unknown_scanS_default(const ENCODING *enc, const char *ptr, const char *end, const char **nextTokPtr)
 {
   return unknown_scanProlog_body((const void *const *)encodingListDefault,
-                                 (init_encoding_s0091_6960 *)enc, ptr, end, nextTokPtr, 0);
+                                 (INIT_ENCODING *)enc, ptr, end, nextTokPtr, 0);
 }
 
 // @ 0x00916f40
-static int PTRCALL unknown_scanS_ns(const ENCODING_s0091_6960 *enc, const char *ptr, const char *end, const char **nextTokPtr)
+static int PTRCALL unknown_scanS_ns(const ENCODING *enc, const char *ptr, const char *end, const char **nextTokPtr)
 {
   return unknown_scanProlog_body((const void *const *)encodingListDefault,
-                                 (init_encoding_s0091_6960 *)enc, ptr, end, nextTokPtr, 1);
+                                 (INIT_ENCODING *)enc, ptr, end, nextTokPtr, 1);
 }
 
 // @ 0x00916f70
-int XmlInitEncoding(init_encoding_s0091_6960 *p, ENCODING_s0091_6960 **encoding, const char *name)
+int XmlInitEncoding(INIT_ENCODING *p, const ENCODING **encoding, const char *name)
 {
   int i = unknown_encodingIndex(name);
   if (name != 0 && i == -1)
     return 0;
-  p->enc.isUtf8 = (char)i;
-  p->enc.scanners[0] = (SCANNER_s0091_6960)unknown_scanS_default;
-  p->enc.scanners[1] = (SCANNER_s0091_6960)unknown_scanS_ns;
-  p->enc.updatePosition = pushPosition;
-  p->out = encoding;
-  *encoding = &p->enc;
+  p->initEnc.isUtf16 = (char)i;
+  p->initEnc.scanners[0] = unknown_scanS_default;
+  p->initEnc.scanners[1] = unknown_scanS_ns;
+  p->initEnc.updatePosition = pushPosition;
+  p->encPtr = encoding;
+  *encoding = &p->initEnc;
   return 1;
 }
 
 // @ 0x00916fe0
-const ENCODING_s0091_6960 *findEncodingDefault(const ENCODING_s0091_6960 *enc, const char *ptr, const char *end)
+const ENCODING *findEncodingDefault(const ENCODING *enc, const char *ptr, const char *end)
 {
   char name[128];
   char *nameEnd = name;
@@ -2206,48 +2061,48 @@ const ENCODING_s0091_6960 *findEncodingDefault(const ENCODING_s0091_6960 *enc, c
     i = unknown_encodingIndex(name);
     if (i == -1)
       return 0;
-    return (const ENCODING_s0091_6960 *)encodingListDefault[i];
+    return (const ENCODING *)encodingListDefault[i];
   }
 }
 
 // @ 0x00917080
-int XmlInitEncodingNS_x(int isGeneralTextEntity, const ENCODING_s0091_6960 *enc, const char *ptr, const char *end, const char **badPtr, const char **versionPtr, const char **versionEndPtr, const char **encodingName, const ENCODING_s0091_6960 **encoding, int *standalone)
+int XmlInitEncodingNS_x(int isGeneralTextEntity, const ENCODING *enc, const char *ptr, const char *end, const char **badPtr, const char **versionPtr, const char **versionEndPtr, const char **encodingName, const ENCODING **encoding, int *standalone)
 {
   return doParseXmlDecl(findEncodingDefault, isGeneralTextEntity, enc, ptr, end, badPtr,
                         versionPtr, versionEndPtr, encodingName, encoding, standalone);
 }
 
 // @ 0x009170d0
-static int PTRCALL unknown_scanPD_default(const ENCODING_s0091_6960 *enc, const char *ptr, const char *end, const char **nextTokPtr)
+static int PTRCALL unknown_scanPD_default(const ENCODING *enc, const char *ptr, const char *end, const char **nextTokPtr)
 {
   return unknown_scanProlog_body((const void *const *)encodingListNS,
-                                 (init_encoding_s0091_6960 *)enc, ptr, end, nextTokPtr, 0);
+                                 (INIT_ENCODING *)enc, ptr, end, nextTokPtr, 0);
 }
 
 // @ 0x00917100
-static int PTRCALL unknown_scanPD_ns(const ENCODING_s0091_6960 *enc, const char *ptr, const char *end, const char **nextTokPtr)
+static int PTRCALL unknown_scanPD_ns(const ENCODING *enc, const char *ptr, const char *end, const char **nextTokPtr)
 {
   return unknown_scanProlog_body((const void *const *)encodingListNS,
-                                 (init_encoding_s0091_6960 *)enc, ptr, end, nextTokPtr, 1);
+                                 (INIT_ENCODING *)enc, ptr, end, nextTokPtr, 1);
 }
 
 // @ 0x00917130
-int XmlInitEncodingNS(init_encoding_s0091_6960 *p, ENCODING_s0091_6960 **encoding, const char *name)
+int XmlInitEncodingNS(INIT_ENCODING *p, const ENCODING **encoding, const char *name)
 {
   int i = unknown_encodingIndex(name);
   if (name != 0 && i == -1)
     return 0;
-  p->enc.isUtf8 = (char)i;
-  p->enc.scanners[0] = (SCANNER_s0091_6960)unknown_scanPD_default;
-  p->enc.scanners[1] = (SCANNER_s0091_6960)unknown_scanPD_ns;
-  p->enc.updatePosition = pushPosition;
-  p->out = encoding;
-  *encoding = &p->enc;
+  p->initEnc.isUtf16 = (char)i;
+  p->initEnc.scanners[0] = unknown_scanPD_default;
+  p->initEnc.scanners[1] = unknown_scanPD_ns;
+  p->initEnc.updatePosition = pushPosition;
+  p->encPtr = encoding;
+  *encoding = &p->initEnc;
   return 1;
 }
 
 // @ 0x009171a0
-const ENCODING_s0091_6960 *findEncodingNS(const ENCODING_s0091_6960 *enc, const char *ptr, const char *end)
+const ENCODING *findEncodingNS(const ENCODING *enc, const char *ptr, const char *end)
 {
   char name[128];
   char *nameEnd = name;
@@ -2262,28 +2117,28 @@ const ENCODING_s0091_6960 *findEncodingNS(const ENCODING_s0091_6960 *enc, const 
     i = unknown_encodingIndex(name);
     if (i == -1)
       return 0;
-    return (const ENCODING_s0091_6960 *)encodingListNS[i];
+    return (const ENCODING *)encodingListNS[i];
   }
 }
 
 // @ 0x00917240
-int XmlInitEncodingNS_x2(int isGeneralTextEntity, const ENCODING_s0091_6960 *enc, const char *ptr, const char *end, const char **badPtr, const char **versionPtr, const char **versionEndPtr, const char **encodingName, const ENCODING_s0091_6960 **encoding, int *standalone)
+int XmlInitEncodingNS_x2(int isGeneralTextEntity, const ENCODING *enc, const char *ptr, const char *end, const char **badPtr, const char **versionPtr, const char **versionEndPtr, const char **encodingName, const ENCODING **encoding, int *standalone)
 {
   return doParseXmlDecl(findEncodingNS, isGeneralTextEntity, enc, ptr, end, badPtr,
                         versionPtr, versionEndPtr, encodingName, encoding, standalone);
 }
 
 // @ 0x00917280
-ENCODING_s0091_6960 *XmlInitUnknownEncodingNS(void *mem, int *table, CONVERTER convert, void *userData)
+ENCODING *XmlInitUnknownEncodingNS(void *mem, int *table, CONVERTER convert, void *userData)
 {
-  ENCODING_s0091_6960 *e = XmlInitUnknownEncoding(mem, table, convert, userData);
+  ENCODING *e = XmlInitUnknownEncoding(mem, table, convert, userData);
   if (e)
-    ((char *)e)[0x86] = 0x17;   // retail writes BT_COLON here, not BT_NMSTRT
+    ((struct normal_encoding *)e)->type[':'] = BT_COLON;
   return e;
 }
 
 // @ 0x009172b0
-int PTRFASTCALL unknown_charRefNumber_little(const ENCODING_s0091_6960 *enc, const char *ptr)
+int PTRFASTCALL unknown_charRefNumber_little(const ENCODING *enc, const char *ptr)
 {
   int result = 0;
   (void)enc;
@@ -2322,11 +2177,11 @@ int PTRFASTCALL unknown_charRefNumber_little(const ENCODING_s0091_6960 *enc, con
       ptr += 1;
     }
   }
-  return checkCharRefNumber_s0091_6960(result);
+  return checkCharRefNumber(result);
 }
 
 // @ 0x009173c0
-int PTRFASTCALL unknown_charRefNumber_big(const ENCODING_s0091_6960 *enc, const char *ptr)
+int PTRFASTCALL unknown_charRefNumber_big(const ENCODING *enc, const char *ptr)
 {
   int result = 0;
   (void)enc;
@@ -2378,11 +2233,11 @@ int PTRFASTCALL unknown_charRefNumber_big(const ENCODING_s0091_6960 *enc, const 
         return -1;
     }
   }
-  return checkCharRefNumber_s0091_6960(result);
+  return checkCharRefNumber(result);
 }
 
 // @ 0x009174e0
-int PTRFASTCALL unknown_charRefNumber_utf16(const ENCODING_s0091_6960 *enc, const char *ptr)
+int PTRFASTCALL unknown_charRefNumber_utf16(const ENCODING *enc, const char *ptr)
 {
   int result = 0;
   (void)enc;
@@ -2431,7 +2286,7 @@ int PTRFASTCALL unknown_charRefNumber_utf16(const ENCODING_s0091_6960 *enc, cons
       ptr += 2;
     }
   }
-  return checkCharRefNumber_s0091_6960(result);
+  return checkCharRefNumber(result);
 }
 
 // ---- expat 2.0.1 xmltok.c: xmltok_impl.c instantiated for the normal, little2 and big2 encodings ----

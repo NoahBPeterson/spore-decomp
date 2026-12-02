@@ -1,8 +1,8 @@
-// src/game/UTFSpore_Win32/DatabasePackedFileRecord.cpp -- migrated from slice(s) s008dc1a0 by tools/migrate/rewrite.py
-// Object file: UTFSpore_Win32/DatabasePackedFileRecord.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/UTFSpore_Win32/DatabasePackedFileRecord.cpp
+// Object file: UTFSpore_Win32/DatabasePackedFileRecord.obj.
 
 #include "game/types.h"
+#include <string.h>
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/IO/FileStream.h"
@@ -17,170 +17,141 @@
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
-extern "C" void* __cdecl ZoneObject_delete(void* p);                          // 0x926060
-extern char vtbl_ZoneObject_PFRecordRead[];   // 0x13effa8
-extern char vtbl_ZoneObject_PFRecordWrite[];  // 0x13effb8
-extern char vtbl_PFRecordRead_base[];         // 0x140a2e0
-extern char vtbl_IStream_default[];           // 0x13f3a68
-extern char vtbl_PFRecordRead[];              // 0x1436900
-extern char vtbl_PFRecordRead_IStream[];      // 0x14368c4
-#include <string.h>
+extern "C" void* __cdecl ZoneObject_delete(void* p);                          // 0x00926060
+extern char vtbl_ZoneObject_PFRecordRead[];   // 0x013effa8
+extern char vtbl_ZoneObject_PFRecordWrite[];  // 0x013effb8
+extern char vtbl_PFRecordRead_base[];         // 0x0140a2e0
+extern char vtbl_IStream_default[];           // 0x013f3a68
+extern char vtbl_PFRecordRead[];              // 0x01436900
+extern char vtbl_PFRecordRead_IStream[];      // 0x014368c4
+
 using EA::ResourceMan::Key;
 using EA::ResourceMan::DatabasePackedFile;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
 
-// ---- items of slice s008dc1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int   uint32;
-typedef unsigned short uint16;
-struct IAllocator {
-    virtual void a0();                          // +0x00
-    virtual void a1();                          // +0x04
-    virtual void* Alloc(unsigned size, const char* name, unsigned flags); // +0x08
-    virtual void  Free(void* p, unsigned size);                           // +0x0c
-    virtual void a4();                          // +0x10
+struct MemoryStreamOps : public EA::IO::MemoryStream {
+    void Construct(const char* name);           // 0x0093bd50
+    void Destroy();                             // 0x0093bde0
+    int  Attach(void* a, unsigned b);           // 0x0093bf70
 };
-struct PFRecordInfo { uint32 mf[4]; };          // 0x10
-struct PFRecordOwner {
-virtual void o00();
-virtual void o01();
-virtual void o02();
-virtual void o03();
-virtual void o04();
-virtual void o05();
-virtual void o06();
-virtual void o07();
-virtual void o08();
-virtual void o09();
-virtual void o10();
-virtual void o11();
-virtual void o12();
-virtual void o13();
-virtual void o14();
-    virtual bool OnStreamRelease(void* stream);  // +0x3c
+
+// Retail PFRecordRead layout (0x70 bytes):
+// EA/ResourceMan/PFRecordRead.h places mUnknown68[8] at +0x68, but retail places
+// mpBuffer (+0x24) and mnBufferSize (+0x28) before mStreamMemory (+0x2c),
+// shifting mStreamMemory..mnStreamRefCount by +8 relative to PFRecordRead.h.
+struct PFRecordReadImpl {
+    void*    mVtblRecord;                          // +0x00
+    long     mRefCount;                            // +0x04
+    uint32_t mPFRecordType;                        // +0x08
+    Key      mKey;                                 // +0x0c..0x17
+    DatabasePackedFile* mpParent;                  // +0x18
+    int      mnAccessFlags;                        // +0x1c
+    void*    mVtblIStream;                         // +0x20
+    void*    mpBuffer;                             // +0x24
+    uint32_t mnBufferSize;                         // +0x28
+    MemoryStreamOps mStreamMemory;                 // +0x2c..0x4f
+    EA::ResourceMan::PFRecordInfo mRecordInfo;     // +0x50..0x5f
+    uint32_t mnPosition;                           // +0x60
+    uint32_t mnSize;                               // +0x64
+    uint8_t  mStreamFlags;                         // +0x68
+    long     mnStreamRefCount;                     // +0x6c
+
+    void  EnsureLoaded();                          // 0x008dc510
+    char  ReadSpan(void* dst, unsigned pos, unsigned len); // 0x008dc3f0
+    void* GetBuffer();                             // 0x008dc5e0
+    void  IStreamDestroy();                        // 0x008dca00
+    bool  IStreamAddRef();                         // 0x008dca50
+    bool  IStreamRelease();                        // 0x008dca70
+    PFRecordReadImpl* InitFromCopy(const PFRecordReadImpl& src, const Key& key, DatabasePackedFile* parent); // 0x008dcc80
+    PFRecordReadImpl* InitFromInfo(const EA::ResourceMan::PFRecordInfo& info, const Key& key, DatabasePackedFile* parent); // 0x008dcdc0
+    void* Destroy(unsigned flags);                 // 0x008dcd70
 };
-struct MemoryStream {
-virtual void r00();
-virtual void r01();
-virtual void r02();
-virtual void r03();
-virtual void r04();
-virtual void r05();
-virtual void r06();
-virtual int r07();
-    virtual void r08();                              // +0x20
-    virtual int  GetSize(int mode);                  // +0x24
-    virtual bool SetPosition(int delta, int mode);   // +0x28
-    virtual int  GetSize0();                         // +0x2c
-    virtual int  Read(void* buf, int len);           // +0x30
-    bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc); // 0x93be30
-    void* GetData();                            // 0x93ba70
-    void  SetOption(int option, float value);   // 0x93bb40
-    void  Construct(const char* name);          // 0x93bd50
-    void  Destroy();                            // 0x93bde0
-    int   Attach(void* a, unsigned b);          // 0x93bf70
+
+struct PFRecordWriteOps : public EA::ResourceMan::PFRecordWrite {
+    bool IStreamAddRef();                          // 0x008dcc50
 };
-struct PFRecordRead {
-    char raw[0x70];
-    void  EnsureLoaded();                        // 0x8dc510
-    char  ReadSpan(void* dst, unsigned pos, unsigned len); // 0x8dc3f0
-    void* GetBuffer();                           // 0x8dc5e0
-    void  IStreamDestroy();                      // 0x8dca00
-    PFRecordRead(const PFRecordRead& src, const Key& key, DatabasePackedFile* parent); // 0x8dcc80
-    PFRecordRead(const PFRecordInfo& info, const Key& key, DatabasePackedFile* parent); // 0x8dcdc0
-    void* operator new(unsigned n, void* p) { return p; }
-    void* Destroy(unsigned flags);               // 0x8dcd70
-};
-struct PFRecordWrite {
-    char raw[0x27c];
-    char  OpenTempFile();                        // 0x8dc600
-    void  DeleteTempFile();                      // 0x8dc740
-    char  WriteRecordToParent(void* data, unsigned size);  // 0x8dc890
-    void  IStreamDestroy();                      // 0x8dcbf0
-    bool  IStreamAddRef();                       // 0x8dcc50
-    PFRecordWrite(unsigned access, unsigned size, const Key& key, DatabasePackedFile* parent); // 0x8dcea0
-};
+
 struct PFRecordReadIstream {
-    unsigned   GetAccessFlags();                 // 0x8dc370
-    void       ForwardGetSize();                 // 0x8dc350
-    int        GetSize(int mode);                // 0x8dc380
-    int        GetSize0();                       // 0x8dc3c0
-    bool       SetPosition(int delta, int mode); // 0x8dcab0
-    int        Read(void* buf, int len);         // 0x8dcb70
-    bool       IStreamAddRef();                   // 0x8dca50
-    bool       IStreamRelease();                  // 0x8dca70
+    int  GetSize(int mode);                        // 0x008dc380
+    int  GetSize0();                               // 0x008dc3c0
+    bool SetPosition(int delta, int mode);         // 0x008dcab0
+    int  Read(void* buf, int len);                 // 0x008dcb70
 };
-void* PFRecordRead::GetBuffer()
+
+static inline PFRecordReadImpl* OuterFromIStream(void* pStream)
+{
+    return reinterpret_cast<PFRecordReadImpl*>(reinterpret_cast<char*>(pStream) - 0x20);
+}
+
+void* PFRecordReadImpl::GetBuffer()
 {
     EnsureLoaded();
-    unsigned char flags = *(unsigned char*)(raw + 0x68);
-    if (flags == 3)
-        return *(void**)(raw + 0x30);
+    if (mStreamFlags == 3)
+        return mStreamMemory.mpSharedPointer;
     return 0;
 }
-static void InitReadStream(PFRecordRead* self)
+
+static void InitReadStream(PFRecordReadImpl* self)
 {
-    *(void**)(self->raw + 0x20) = vtbl_IStream_default;
-    *(void**)(self->raw + 0x20) = vtbl_PFRecordRead_IStream;
-    *(void**)(self->raw + 0x24) = 0;
-    *(unsigned*)(self->raw + 0x28) = 0xffffffff;
-    *(void**)self->raw = vtbl_PFRecordRead;
-    MemoryStream* ms = (MemoryStream*)(self->raw + 0x2c);
-    ms->Construct("ResourceMan/PFRecordRead");
-    *(void**)(self->raw + 0x6c) = (void*)1;
-    ms->r01();   // AddRef the embedded stream
+    self->mVtblIStream = vtbl_IStream_default;
+    self->mVtblIStream = vtbl_PFRecordRead_IStream;
+    self->mpBuffer = 0;
+    self->mnBufferSize = 0xffffffff;
+    self->mVtblRecord = vtbl_PFRecordRead;
+    self->mStreamMemory.Construct("ResourceMan/PFRecordRead");
+    self->mnStreamRefCount = 1;
+    self->mStreamMemory.AddRef();
 }
-// ---- items of slice s008dc1a0 end
 
 // @ 0x008dc380
 int PFRecordReadIstream::GetSize(int mode)
-{    char* self = (char*)this;
-    unsigned char flags = *(volatile unsigned char*)(self + 0x48);
+{
+    PFRecordReadImpl* outer = OuterFromIStream(this);
+    uint8_t flags = *reinterpret_cast<volatile uint8_t*>(&outer->mStreamFlags);
     if (flags == 0) {
         switch (mode) {
         case 0:
-            return *(int*)(self + 0x40);
+            return static_cast<int>(outer->mnPosition);
         case 1:
             return 0;
         case 2:
-            return *(int*)(self + 0x40) - *(int*)(self + 0x44);
+            return static_cast<int>(outer->mnPosition) - static_cast<int>(outer->mnSize);
         }
     }
-    MemoryStream* ms = (MemoryStream*)(self + 0xc);
-    return ms->GetSize(mode);
+    return outer->mStreamMemory.GetPosition(static_cast<EA::IO::PositionType>(mode));
 }
 
 // @ 0x008dc3c0
 int PFRecordReadIstream::GetSize0()
 {
-    char* self = (char*)this;
-    if (*(int*)(self - 4) != 0) {
+    PFRecordReadImpl* outer = OuterFromIStream(this);
+    if (outer->mnAccessFlags != 0) {
         // a volatile read keeps the flag byte in al (mov al,[ecx+0x48]; test al,2)
-        if ((*(volatile unsigned char*)(self + 0x48) & 2) == 0)
-            return *(int*)(self + 0x44) - *(int*)(self + 0x40);
-        return ((MemoryStream*)(self + 0xc))->GetSize0();
+        if ((*reinterpret_cast<volatile uint8_t*>(&outer->mStreamFlags) & 2) == 0)
+            return static_cast<int>(outer->mnSize) - static_cast<int>(outer->mnPosition);
+        return static_cast<int>(outer->mStreamMemory.GetAvailable());
     }
     return 0;
 }
 
 // @ 0x008dca00
-void PFRecordRead::IStreamDestroy()
+void PFRecordReadImpl::IStreamDestroy()
 {
-    if (*(void**)(raw + 0x24) != 0) {
-        DatabasePackedFile* parent = (DatabasePackedFile*)*(void**)(raw + 0x18);
-        if (parent != 0)
-            parent->GetAllocator()->Free(*(void**)(raw + 0x24), 0);
-        *(void**)(raw + 0x24) = 0;
-        *(unsigned*)(raw + 0x28) = 0xffffffff;
+    if (this->mpBuffer != 0) {
+        if (this->mpParent != 0)
+            this->mpParent->GetAllocator()->Free(this->mpBuffer, 0);
+        this->mpBuffer = 0;
+        this->mnBufferSize = 0xffffffff;
     }
-    *(void**)(raw + 0x1c) = 0;
-    *(void**)(raw + 0x18) = 0;
-    _InterlockedExchange((volatile long*)(raw + 0x6c), 0);
+    this->mnAccessFlags = 0;
+    this->mpParent = 0;
+    _InterlockedExchange(&this->mnStreamRefCount, 0);
 }
 
 // @ 0x008dca50
-bool PFRecordReadIstream::IStreamAddRef()
+bool PFRecordReadImpl::IStreamAddRef()
 {
-    volatile long* p = (volatile long*)((char*)this + 0x6c);
+    volatile long* p = &this->mnStreamRefCount;
     if (_InterlockedExchangeAdd(p, 0) == 0)
         return false;
     _InterlockedExchangeAdd(p, 1);
@@ -188,58 +159,51 @@ bool PFRecordReadIstream::IStreamAddRef()
 }
 
 // @ 0x008dca70
-bool PFRecordReadIstream::IStreamRelease()
+bool PFRecordReadImpl::IStreamRelease()
 {
-    char* self = (char*)this;
-    volatile long* p = (volatile long*)(self + 0x6c);
+    volatile long* p = &this->mnStreamRefCount;
     if (_InterlockedExchangeAdd(p, 0) == 0)
         return false;
     if (_InterlockedDecrement(p) != 0)
         return true;
-    if (*(int*)(self + 0x1c) != 0)
-        return ((PFRecordOwner*)(*(void**)(self + 0x18)))->OnStreamRelease(self);
+    if (this->mnAccessFlags != 0)
+        return this->mpParent->CloseRecord(reinterpret_cast<EA::ResourceMan::Record*>(this));
     return true;
 }
 
 // @ 0x008dcab0
 bool PFRecordReadIstream::SetPosition(int delta, int mode)
 {
-    char* self = (char*)this;
-    char* outer = self - 0x20;
-    if (*(int*)(self - 4) == 0)
+    PFRecordReadImpl* outer = OuterFromIStream(this);
+    if (outer->mnAccessFlags == 0)
         return false;
-    ((PFRecordRead*)outer)->EnsureLoaded();
-    if (*(unsigned char*)(self + 0x48) != 0) {
-        MemoryStream* ms = (MemoryStream*)(self + 0xc);
-        return ms->SetPosition(delta, mode);
-    }
+    outer->EnsureLoaded();
+    if (outer->mStreamFlags != 0)
+        return outer->mStreamMemory.SetPosition(delta, static_cast<EA::IO::PositionType>(mode));
     switch (mode) {
-    case 0:                                   // seek from start
-        if (delta < 0) {
-            *(int*)(self + 0x40) = 0;
-        } else if (delta > *(int*)(self + 0x44)) {
-            *(int*)(self + 0x40) = *(int*)(self + 0x44);
-        } else {
-            *(int*)(self + 0x40) = delta;
-        }
+    case 0:
+        if (delta < 0)
+            outer->mnPosition = 0;
+        else if (delta > static_cast<int>(outer->mnSize))
+            outer->mnPosition = outer->mnSize;
+        else
+            outer->mnPosition = static_cast<uint32_t>(delta);
         return true;
-    case 1:                                   // seek from current
-        if (delta < 0 && -delta > *(int*)(self + 0x40)) {
-            *(int*)(self + 0x40) = 0;
-        } else if (delta > 0 && *(int*)(self + 0x40) + delta > *(int*)(self + 0x44)) {
-            *(int*)(self + 0x40) = *(int*)(self + 0x44);
-        } else {
-            *(int*)(self + 0x40) += delta;
-        }
+    case 1:
+        if (delta < 0 && -delta > static_cast<int>(outer->mnPosition))
+            outer->mnPosition = 0;
+        else if (delta > 0 && static_cast<int>(outer->mnPosition) + delta > static_cast<int>(outer->mnSize))
+            outer->mnPosition = outer->mnSize;
+        else
+            outer->mnPosition += delta;
         return true;
-    case 2:                                   // seek from end
-        if (delta >= 0) {
-            *(int*)(self + 0x40) = *(int*)(self + 0x44);
-        } else if (-delta > *(int*)(self + 0x44)) {
-            *(int*)(self + 0x40) = 0;
-        } else {
-            *(int*)(self + 0x40) = *(int*)(self + 0x44) + delta;
-        }
+    case 2:
+        if (delta >= 0)
+            outer->mnPosition = outer->mnSize;
+        else if (-delta > static_cast<int>(outer->mnSize))
+            outer->mnPosition = 0;
+        else
+            outer->mnPosition = outer->mnSize + delta;
         return true;
     default:
         return true;
@@ -249,36 +213,33 @@ bool PFRecordReadIstream::SetPosition(int delta, int mode)
 // @ 0x008dcb70
 int PFRecordReadIstream::Read(void* buf, int len)
 {
-    char* self = (char*)this;
-    char* outer = self - 0x20;
-    if (*(int*)(self - 4) == 0)
+    PFRecordReadImpl* outer = OuterFromIStream(this);
+    if (outer->mnAccessFlags == 0)
         return -1;
-    ((PFRecordRead*)outer)->EnsureLoaded();
-    if (*(unsigned char*)(self + 0x48) != 0) {
-        MemoryStream* ms = (MemoryStream*)(self + 0xc);
-        return ms->Read(buf, len);
-    }
+    outer->EnsureLoaded();
+    if (outer->mStreamFlags != 0)
+        return static_cast<int>(outer->mStreamMemory.Read(buf, static_cast<unsigned int>(len)));
     int n = -1;
-    if (*(int*)(self - 4) != 0) {
-        unsigned pos = *(unsigned*)(self + 0x40);
-        unsigned size = *(unsigned*)(self + 0x44);
-        if (size < pos + (unsigned)len || pos + (unsigned)len < pos)
-            n = (int)(size - pos);
+    if (outer->mnAccessFlags != 0) {
+        unsigned pos = outer->mnPosition;
+        unsigned size = outer->mnSize;
+        if (size < pos + static_cast<unsigned>(len) || pos + static_cast<unsigned>(len) < pos)
+            n = static_cast<int>(size - pos);
         else
             n = len;
         if (n != 0) {
-            if (!((PFRecordRead*)outer)->ReadSpan(buf, pos, (unsigned)n))
+            if (!outer->ReadSpan(buf, pos, static_cast<unsigned>(n)))
                 n = 0;
         }
-        *(int*)(self + 0x40) += n;
+        outer->mnPosition += n;
     }
     return n;
 }
 
 // @ 0x008dcc50
-bool PFRecordWrite::IStreamAddRef()
+bool PFRecordWriteOps::IStreamAddRef()
 {
-    volatile long* p = (volatile long*)(raw + 0x278);
+    volatile long* p = reinterpret_cast<volatile long*>(&this->mnOpenCount.mValue);
     if (_InterlockedExchangeAdd(p, 0) == 0)
         return false;
     _InterlockedExchangeAdd(p, 1);
@@ -286,81 +247,69 @@ bool PFRecordWrite::IStreamAddRef()
 }
 
 // @ 0x008dcc80
-PFRecordRead::PFRecordRead(const PFRecordRead& src, const Key& key, DatabasePackedFile* parent)
+PFRecordReadImpl* PFRecordReadImpl::InitFromCopy(const PFRecordReadImpl& src, const Key& key, DatabasePackedFile* parent)
 {
-    *(void**)raw = vtbl_ZoneObject_PFRecordRead;
-    _InterlockedExchange((volatile long*)(raw + 4), 0);
-    *(void**)raw = vtbl_PFRecordRead_base;
-    *(unsigned*)(raw + 8) = 0x12e4a891;                 // kPFRecordTypeRead
-    *(uint32*)(raw + 0xc) = key.mInstance;
-    *(uint32*)(raw + 0x10) = key.mType;
-    *(uint32*)(raw + 0x14) = key.mGroup;
-    *(void**)(raw + 0x18) = parent;
-    *(unsigned*)(raw + 0x1c) = 1;
-    *(void**)(raw + 0x20) = vtbl_IStream_default;
+    this->mVtblRecord = vtbl_ZoneObject_PFRecordRead;
+    _InterlockedExchange(&this->mRefCount, 0);
+    this->mVtblRecord = vtbl_PFRecordRead_base;
+    this->mPFRecordType = 0x12e4a891;
+    this->mKey = key;
+    this->mpParent = parent;
+    this->mnAccessFlags = 1;
+    this->mVtblIStream = vtbl_IStream_default;
     InitReadStream(this);
-    (void)src;
-    *(unsigned*)(raw + 0x50) = *(unsigned*)(src.raw + 0x50);
-    *(unsigned*)(raw + 0x54) = *(unsigned*)(src.raw + 0x54);
-    *(unsigned*)(raw + 0x58) = *(unsigned*)(src.raw + 0x58);
-    *(unsigned*)(raw + 0x5c) = *(unsigned*)(src.raw + 0x5c);
-    *(unsigned*)(raw + 0x60) = 0;
-    *(unsigned*)(raw + 0x64) = *(unsigned*)(src.raw + 0x64);
-    *(unsigned char*)(raw + 0x68) = *(unsigned char*)(src.raw + 0x68);
-    _InterlockedExchange((volatile long*)(raw + 0x6c), 1);
-    MemoryStream* ms = (MemoryStream*)(raw + 0x2c);
-    if ((*(unsigned char*)(raw + 0x68) & 2) != 0) {
-        int shared = ((MemoryStream*)(src.raw + 0x2c))->r07();
-        ms->Attach(*(void**)(src.raw + 0x30), (unsigned)shared);
-        ms->SetPosition(0, 0);
+    this->mRecordInfo = src.mRecordInfo;
+    this->mnPosition = src.mnPosition;
+    this->mnSize = src.mnSize;
+    this->mStreamFlags = src.mStreamFlags;
+    _InterlockedExchange(&this->mnStreamRefCount, 1);
+    if ((this->mStreamFlags & 2) != 0) {
+        int shared = src.mStreamMemory.GetSize();
+        this->mStreamMemory.Attach(src.mStreamMemory.mpSharedPointer, static_cast<unsigned>(shared));
+        this->mStreamMemory.SetPosition(0, static_cast<EA::IO::PositionType>(0));
     }
+    return this;
 }
 
 // @ 0x008dcd70
-void* PFRecordRead::Destroy(unsigned flags)
+void* PFRecordReadImpl::Destroy(unsigned flags)
 {
-    *(void**)raw = vtbl_PFRecordRead;
-    *(void**)(raw + 0x20) = vtbl_PFRecordRead_IStream;
-    if (*(int*)(raw + 0x1c) != 0) {
-        PFRecordOwner* owner = (PFRecordOwner*)*(void**)(raw + 0x18);
-        owner->OnStreamRelease(this);
-    }
-    ((MemoryStream*)(raw + 0x2c))->Destroy();
-    *(void**)(raw + 0x20) = vtbl_IStream_default;
-    *(void**)raw = vtbl_ZoneObject_PFRecordWrite;
+    this->mVtblRecord = vtbl_PFRecordRead;
+    this->mVtblIStream = vtbl_PFRecordRead_IStream;
+    if (this->mnAccessFlags != 0)
+        this->mpParent->CloseRecord(reinterpret_cast<EA::ResourceMan::Record*>(this));
+    this->mStreamMemory.Destroy();
+    this->mVtblIStream = vtbl_IStream_default;
+    this->mVtblRecord = vtbl_ZoneObject_PFRecordWrite;
     if (flags & 1)
         ZoneObject_delete(this);
     return this;
 }
 
 // @ 0x008dcdc0
-PFRecordRead::PFRecordRead(const PFRecordInfo& info, const Key& key, DatabasePackedFile* parent)
+PFRecordReadImpl* PFRecordReadImpl::InitFromInfo(const EA::ResourceMan::PFRecordInfo& info, const Key& key, DatabasePackedFile* parent)
 {
-    *(void**)raw = vtbl_ZoneObject_PFRecordRead;
-    _InterlockedExchange((volatile long*)(raw + 4), 0);
-    *(void**)raw = vtbl_PFRecordRead_base;
-    *(unsigned*)(raw + 8) = 0x12e4a891;                 // kPFRecordTypeRead
-    *(uint32*)(raw + 0xc) = key.mInstance;
-    *(uint32*)(raw + 0x10) = key.mType;
-    *(uint32*)(raw + 0x14) = key.mGroup;
-    *(void**)(raw + 0x18) = parent;
-    *(unsigned*)(raw + 0x1c) = 1;
-    *(void**)(raw + 0x20) = vtbl_IStream_default;
+    this->mVtblRecord = vtbl_ZoneObject_PFRecordRead;
+    _InterlockedExchange(&this->mRefCount, 0);
+    this->mVtblRecord = vtbl_PFRecordRead_base;
+    this->mPFRecordType = 0x12e4a891;
+    this->mKey = key;
+    this->mpParent = parent;
+    this->mnAccessFlags = 1;
+    this->mVtblIStream = vtbl_IStream_default;
     InitReadStream(this);
-    *(unsigned*)(raw + 0x50) = info.mf[0];
-    *(unsigned*)(raw + 0x54) = info.mf[1];
-    *(unsigned*)(raw + 0x58) = info.mf[2];
-    *(unsigned*)(raw + 0x5c) = info.mf[3];
-    *(unsigned*)(raw + 0x60) = 0;
-    *(unsigned*)(raw + 0x64) = 0;
-    *(unsigned char*)(raw + 0x68) = 0;
-    _InterlockedExchange((volatile long*)(raw + 0x6c), 1);
-    if (*(uint16*)(raw + 0x5c) != 0) {
-        *(unsigned*)(raw + 0x64) = *(unsigned*)(raw + 0x58);
-        *(unsigned char*)(raw + 0x68) = 1;
-        return;
+    this->mRecordInfo = info;
+    this->mnPosition = 0;
+    this->mnSize = 0;
+    this->mStreamFlags = 0;
+    _InterlockedExchange(&this->mnStreamRefCount, 1);
+    if (this->mRecordInfo.mnCompressionType != 0) {
+        this->mnSize = this->mRecordInfo.mnSizeDecompressed;
+        this->mStreamFlags = 1;
+        return this;
     }
-    *(unsigned*)(raw + 0x64) = *(unsigned*)(raw + 0x54);
-    if (*(unsigned*)(raw + 0x64) <= 0x200)
-        *(unsigned char*)(raw + 0x68) = 1;
+    this->mnSize = this->mRecordInfo.mnSize;
+    if (this->mnSize <= 0x200)
+        this->mStreamFlags = 1;
+    return this;
 }
