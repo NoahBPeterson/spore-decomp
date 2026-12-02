@@ -2,6 +2,7 @@
 // evaluator (hash maps, entry tables, modifier flush).
 // Module flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
+#include <new>
 #include <xmmintrin.h>
 
 typedef unsigned int size_t;
@@ -55,8 +56,16 @@ struct RefCounted { void* vptr; int mRef; };
 // `this` is the paint-variable evaluator when the offset pattern is used; for
 // the container helpers below `this` is the container itself (begin/end/cap at
 // +0/+4/+8).
+struct AppendPair {
+    int first;
+    int second;
+};
+
 struct Obj {
-    char mPad[0x200];
+    AppendPair* mpBegin;
+    AppendPair* mpEnd;
+    AppendPair* mpCapacity;
+    char mPad[0x1f4];
 
     bool         FUN_0053f960(int* out, int a, int b, int c, int d);
     unsigned int FUN_0053fe30(int entry, unsigned char mask);
@@ -135,17 +144,10 @@ void Obj::FUN_00540210()
 // @ 0x005402c0  (vector of 8-byte pairs: push_back)
 void Obj::FUN_005402c0(int* value)
 {
-    int* v = (int*)this;
-    if ((unsigned int)v[1] < (unsigned int)v[2]) {
-        int* dst = (int*)v[1];
-        v[1] = v[1] + 8;
-        if (dst != 0) {
-            dst[0] = value[0];
-            dst[1] = value[1];
-        }
-    } else {
-        FUN_00540560((int*)v[1], value);
-    }
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) AppendPair(*reinterpret_cast<const AppendPair*>(value));
+    else
+        FUN_00540560(reinterpret_cast<int*>(mpEnd), value);
 }
 
 // @ 0x00540340
