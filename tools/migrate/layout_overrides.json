@@ -452,5 +452,147 @@
     "remove": [
       "mForceEnableVideoUpload"
     ]
+  },
+  "SP::cWeatherManager": {
+    "remove": [
+      "mStormThreshold",
+      "mPreviousCloudLevel",
+      "mAccelFactor",
+      "mStormEmitDecay",
+      "mEffectsManager"
+    ],
+    "retype": [
+      {
+        "name": "mWeatherLevel",
+        "type": "arr:4:4:prim:uint",
+        "size": 16
+      },
+      {
+        "name": "mWeatherOn",
+        "type": "arr:4:4:prim:uint",
+        "size": 16
+      }
+    ],
+    "insert": [
+      {
+        "after": "mHotLocalStormID",
+        "name": "mStormTimer",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "after": "mStormTimer",
+        "name": "mRainRampMS",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "after": "mRainRampMS",
+        "name": "mRainDarkness",
+        "desc": "prim:float",
+        "size": 4
+      },
+      {
+        "after": "mDetailLevel",
+        "name": "mEffectsRenderer2",
+        "desc": "struct:EA::AutoRefCount<SP::cIEffectsRenderer>",
+        "size": 4
+      },
+      {
+        "after": "mEffectsRenderer2",
+        "name": "mEffectsManager",
+        "desc": "struct:EA::AutoRefCount<EA::Swarm::cIEffectsManager>",
+        "size": 4
+      },
+      {
+        "after": "mPreviousAtmo",
+        "name": "mIceCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      },
+      {
+        "after": "mIceCloudColor",
+        "name": "mColdCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      },
+      {
+        "after": "mColdCloudColor",
+        "name": "mWarmCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      },
+      {
+        "after": "mWarmCloudColor",
+        "name": "mHotCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      },
+      {
+        "after": "mHotCloudColor",
+        "name": "mLavaCloudColor",
+        "desc": "struct:cSPVector3",
+        "size": 12
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "void UpdateStormPhase(int)",
+        "va": "00fc6950",
+        "evidence": "retail overload of the dev UpdateStormPhase() (upstream #861)"
+      }
+    ],
+    "evidence": "retail size 0x1a0 from byte-exact SPWeatherManager.cpp 0x00fc31f0 (UpdateProperties), 0x00fc6640 (ctor), 0x00fc7b30 (Update) (upstream #861)"
+  },
+  "EA::Swarm::cEffectParams": {
+    "retype": [
+      {
+        "name": "mIntParams",
+        "type": "arr:10:4:struct:EA::Swarm::cEffectParams::cParamRec",
+        "size": 40
+      }
+    ],
+    "evidence": "retail mIntParams[10], size 0xd8 (upstream #867)"
+  },
+  "EA::Swarm::cVisualEffect": {
+    "remove": [
+      "mName"
+    ],
+    "retype": [
+      {
+        "name": "mFlags",
+        "type": "prim:uint",
+        "size": 4
+      }
+    ],
+    "evidence": "retail cVisualEffect is 0x188 with no mName: byte-exact EffectsWorld.cpp rows 0x00a71360, 0x00a719c0, 0x00a71f90 and VisualEffect.cpp (19 rows) use mSimTime +0x14 .. mSeed +0x180; retail reads and ors mFlags as a dword at +0x2c (0x00a70ec0, 0x00a71410)"
+  },
+  "nSPSkinner::cMesh": {
+    "retype": [
+      {
+        "name": "mNeighborEdgeHash",
+        "type": "blob:40:",
+        "size": 40
+      }
+    ],
+    "evidence": "retail mNeighborEdgeHash is 0x28 (bucket vector +0xbc, node vector +0xd0): byte-exact instantiate.cpp SkinnerMesh rows 0x00507c70 and 0x0050a0a0 put mTextureCharts at +0xe4 and mScratchUser at +0x1cc (sizeof 0x1d0)"
+  },
+  "EA::ArgScript::cIParser": {
+    "evidence": "vtable and declaration overrides only; cIParser has no data members",
+    "vtable_insert": [
+      {
+        "before_dev_slot": 19,
+        "count": 1,
+        "evidence": "the implementer cParser's retail vtable 0x141c930 has an extra slot 19 (+0x4c, 0x841290, byte-exact): it calls ParseStream (+0x3c) in a try block and returns bool, as slot 18 ParseFileNoThrow (0x841220, byte-exact) does for ParseFile (+0x38); slots 20/21 (0x841300, 0x841370) wrap ParseCommand/InstantiateMacro, and the later slots are dev order shifted by one (51 cIParser slots, then cParser's scalar deleting dtor 0x847690)"
+      }
+    ],
+    "vtable_insert_unlocated": true,
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_19()",
+        "replace": "virtual bool ParseStreamNoThrow(EA::IO::IStream *)",
+        "evidence": "ret 4, returns al; Spore ModAPI ArgScript::FormatParser names 0x48..0x54 ProcessFileSafe/ProcessStreamSafe/ProcessLineSafe/CreateDefinitionSafe, and the dev names of the siblings are ParseFileNoThrow/ParseCommandNoThrow/InstantiateMacroNoThrow"
+      }
+    ]
   }
 }

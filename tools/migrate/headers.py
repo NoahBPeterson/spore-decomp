@@ -519,8 +519,16 @@ class Data:
             if d in seen:
                 continue
             seen.add(d)
+            # A root interface's own vtable has no qualifier, and neither does a derived class's primary vtable, but
+            # when cls is a secondary base of d its slots are in d's `{for `cls'}` vtable (issue #881: cIComponent's
+            # slots were named from cVisualEffect's primary, cIVisualEffect, vtable).
+            want = qual
+            if not qual:
+                own = "{for `" + cls + "'}"
+                if any(dm and dm == "const " + d + "::`vftable'" + own for dm in self._dev_vt_names.values()):
+                    want = own
             for dva, dm in self._dev_vt_names.items():
-                if dm and dm.startswith("const " + d + "::`vftable'") and dm.split("`vftable'")[1] == qual:
+                if dm and dm.startswith("const " + d + "::`vftable'") and dm.split("`vftable'")[1] == want:
                     slots = self.dev_vt[dva]["slots"]
                     if k < len(slots):
                         mn = self.pub.get(self.dev_target(slots[k]))
