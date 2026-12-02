@@ -13,3 +13,4 @@ slices/s004b5690/s004b5690.cpp  ?DoInsertValue@?$rbtree@IU?$pair@$$CBIUMapped0@@
 slices/s004b5690/s004b5690.cpp  ?DoInsertValue@?$rbtree@IU?$pair@$$CBIUMapped1@@@eastl@@U?$less@I@2@U?$use_first@U?$pair@$$CBIUMapped1@@@eastl@@@2@@eastl@@QAE?AU?$rbtree_iterator@U?$pair@$$CBIUMapped1@@@eastl@@@2@U32@ABU?$pair@$$CBIUMapped1@@@2@U?$integral_constant@_N$00@2@@Z  004b6710  /Od /Ob1 /MD /Gy /TP
 slices/s004b5690/s004b5690.cpp  ?DestroyRange@DeletablePtrRange@@QAEXPAUDeletablePtr@@0@Z  004b5fb0  /Od /Ob1 /MD /Gy /TP
 slices/s004b5690/s004b5690.cpp  ??4Variant@EA@@QAEAAU01@ABUstring8@1@@Z  004b5dd0  /Od /Ob1 /MD /Gy /TP
+slices/s004b5690/s004b5690.cpp  ?push_back@?$vector@UVec3f@@Usp_vector_allocator@eastl@@@eastl@@QAEXABUVec3f@@@Z  004739d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE

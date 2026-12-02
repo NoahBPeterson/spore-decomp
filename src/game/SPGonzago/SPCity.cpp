@@ -7369,15 +7369,20 @@ CElement *CElement::CopyAssignFrom(const CElement &src)
     return this;
 }
 
+struct CElementRange {
+    CElement* first;
+    CElement* last;
+};
+
 // @ 0x00bdd580
-CElement **__cdecl FUN_00bdd580(CElement **cursor, CElement *first, CElement *last, CElement *dest)
+CElement **__cdecl FUN_00bdd580(CElement **cursor, CElementRange range, CElement *dest)
 {
     *cursor = dest;
-    while (first != last) {
+    while (range.first != range.last) {
         if (*cursor != 0)
-            (*cursor)->CopyConstructFrom(*first);
+            (*cursor)->CopyConstructFrom(*range.first);
         *cursor += 1;
-        ++first;
+        ++range.first;
     }
     return cursor;
 }
