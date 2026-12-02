@@ -8,20 +8,26 @@ bytes. With the directives forced it does, and every directive is checked for le
 allows), so the forced code is code c2 itself emits for that source with those choices. The evidence is the source
 plus a short text file, and CI checks it in full: no game, no maintainer re-run (AGENTS.md, "c2force-equivalent").
 
-usage: c2force.py setup                       build work/toolchain/vc9sp1-force (patched c2.dll + c2trace.dll)
+usage: c2force.py setup                       build work/toolchain/vc9sp1-force-<version> (patched c2.dll, c2trace.dll)
+                                              and publish it once the observer-effect check passes (OBSERVE)
+       c2force.py observe [-j N]              that check again: OBSERVE's sources build the same objects with stock cl
+                                              and with the force compiler forcing nothing
        c2force.py check VA [VA..] [-v]        rebuild recorded rows (equivalent.txt, proof kind c2force) and compare
        c2force.py try SRC SYM VA FLAGS.. --directives FILE [-v]   one forced build against the fingerprint
        c2force.py record SRC SYM VA FLAGS.. --directives FILE      try, then write the equivalent.txt row, the proof
                                               file and the directive file next to SRC (SRC relative to match/)
 
 The directive file is c2force's C2FORCE format (vs2005-cpp / c2scope docs/c2/c2force.md):
-    reg     FUNC VAR[#k] REG          a Color web (regs row name: `i`, `t1009`, `self`) gets REG
-    slot    FUNC VAR OFF              frame element VAR (`_x$802`, `$T815`, `tv12`) at offset OFF
+    reg     FUNC VAR[#k] REG          a Color web (regs row name: `i`, `t1009`, `self`; a constant's: `k0`, `k-1`
+                                      for one integer constant, `imm0` for every one) gets REG; `VAR#k` the k-th
+                                      colouring of VAR, whatever the order of the file's lines
+    slot    FUNC VAR OFF              frame element VAR (`_x$802`, `$T815`, `tv12`) at offset OFF (try and record
+                                      warn on it: see SLOT_HOLE)
     corder  FUNC A < B [< ..]         frame elements A, B .. take colours in that order; cwidth FUNC VAR N gives VAR
                                       N bytes; csplit FUNC VAR / cjoin FUNC A B change which elements share a colour
     scratch FUNC tN[#k] REG [keep]    RegAssign's pick for temp tN
     spill   FUNC VAR[#k]              SpillObvious keeps the web in memory; unspill keeps one c2 spilled in a register
-    swap    FUNC K                    the K-th operand sort puts its first two operands the other way round (sswap)
+    swap    FUNC K                    the K-th operand sort puts its first two operands the other way round
     order   FUNC R L1 < L2 [< ..]     scheduling region R issues DAG nodes L1, L2 .. in that order (hold: an order
                                       chain that holds a later node back while an earlier one is not ready)
     tailmerge FUNC L<a>,L<b>[#k] on|off, codemotion FUNC L<a>[#k] on|off, blockmove / headmerge / ftail / crossjump
@@ -40,9 +46,10 @@ import fingerprint as F         # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 TC = os.path.join(ROOT, "work", "toolchain")
 STOCK_BIN = os.path.join(TC, "vc9sp1", "VC", "bin")
-FORCE_BIN = os.path.join(TC, "vc9sp1-force", "bin")
 DLL_SRC = os.path.join(HERE, "c2trace.c")
-VERSION = "2"            # bump when the patch or the config below changes: setup then rebuilds
+VERSION = "3"            # bump when the patch or the config below changes: setup then rebuilds (3: c2scope
+                         # 844324e's DLL: #k counted whatever the line order, a line's own #k over a plain
+                         # line; FUNC up to 1023 characters, VAR up to 255; k<value> constants)
 
 # cl 15.00.30729.01's c2.dll (tools/ci/toolchain.sha256) and where the loader cave goes (c2scope
 # tools/c2builds/15.00.30729.1.json, key "patch"): .text has 0x40 zero bytes at RVA 0x2164c0, file offset - 0xc00.
@@ -128,8 +135,12 @@ fsched2 51237940 0 51253d10 0 esi 5125585c ebx ebp-c
 # @SchSchedGraph@4+0x2c
 hook 18 1aa06c 6 0
 """
-KINDS = ("reg", "slot", "corder", "cwidth", "csplit", "cjoin", "scratch", "spill", "unspill", "swap", "sswap", "order",
+KINDS = ("reg", "slot", "corder", "cwidth", "csplit", "cjoin", "scratch", "spill", "unspill", "swap", "order",
          "hold", "tailmerge", "codemotion", "blockmove", "headmerge", "ftail", "crossjump")
+# `slot` has no check of its own yet: its overlap test skips a second frame element that shares the moved element's
+# storage record, so a move could relocate a live sharer. try and record warn on every slot line.
+SLOT_HOLE = ("its overlap test skips a second frame element that shares the moved element's storage record; check that "
+             "no other element shares it (tools/difftest/equiv.py on the stock object is one way)")
 
 
 def sha256(path):
@@ -173,9 +184,14 @@ def stamp():
     return "%s %s %s" % (VERSION, sha256(DLL_SRC), hashlib.sha256(CFG.encode()).hexdigest())
 
 
+# one directory per patch, DLL source and config: a setup publishes a new directory with one rename and never replaces
+# one that another compile may be using, so setups running at once only build it twice (checkouts share work/toolchain)
+FORCE_BIN = os.path.join(TC, "vc9sp1-force-" + hashlib.sha256(stamp().encode()).hexdigest()[:12], "bin")
+
+
 def setup(quiet=False):
-    """work/toolchain/vc9sp1-force/bin: a copy of VC/bin with c2.dll patched to load c2trace.dll, built here from
-    tools/c2force/c2trace.c with the stock compiler. Without C2TRACE_CFG the DLL does nothing."""
+    """work/toolchain/vc9sp1-force-<version>/bin: a copy of VC/bin with c2.dll patched to load c2trace.dll, built here
+    from tools/c2force/c2trace.c with the stock compiler. Without C2TRACE_CFG the DLL does nothing."""
     st = os.path.join(FORCE_BIN, ".stamp")
     if os.path.isfile(st) and open(st).read() == stamp():
         return
@@ -184,8 +200,10 @@ def setup(quiet=False):
         sys.exit("c2force: %s missing: sh tools/ci/setup_toolchain.sh" % orig)
     if sha256(orig) != C2_SHA256:
         sys.exit("c2force: %s is not cl 15.00.30729.01's c2.dll" % orig)
-    tmp = FORCE_BIN + ".new%d" % os.getpid()
-    shutil.rmtree(tmp, ignore_errors=True)
+    top = os.path.dirname(FORCE_BIN)
+    new = top + ".new%d" % os.getpid()
+    tmp = os.path.join(new, "bin")
+    shutil.rmtree(new, ignore_errors=True)
     shutil.copytree(STOCK_BIN, tmp, ignore=shutil.ignore_patterns("amd64", "x86_amd64", "x86_ia64", "ia64"))
     open(os.path.join(tmp, "c2.dll"), "wb").write(patch_c2(open(orig, "rb").read()))
     d = tempfile.mkdtemp(prefix="c2force_dll_", dir=os.path.join(ROOT, "work"))
@@ -199,15 +217,161 @@ def setup(quiet=False):
         shutil.copy(os.path.join(d, "c2trace.dll"), os.path.join(tmp, "c2trace.dll"))
     finally:
         shutil.rmtree(d, ignore_errors=True)
+    # the observer-effect check before anyone can use it: forcing nothing, it must build stock cl's objects
+    print("c2force: checking that the new force compiler builds stock cl's objects when it forces nothing (%d sources)"
+          % len(OBSERVE), file=sys.stderr)
+    res = observe(tmp)
+    bad = observe_problems(res)
+    if bad:
+        sys.exit("c2force: not published, the new force compiler (left in %s for a look) fails the observer-effect "
+                 "check:\n  %s" % (os.path.relpath(new, ROOT), "\n  ".join(bad)))
     open(os.path.join(tmp, ".stamp"), "w").write(stamp())
-    old = FORCE_BIN + ".old%d" % os.getpid()
-    if os.path.isdir(FORCE_BIN):
-        os.rename(FORCE_BIN, old)
-    os.makedirs(os.path.dirname(FORCE_BIN), exist_ok=True)
-    os.rename(tmp, FORCE_BIN)
-    shutil.rmtree(old, ignore_errors=True)
+    try:
+        os.rename(new, top)
+    except OSError:                                # another setup published it first: use theirs
+        shutil.rmtree(new, ignore_errors=True)
+        if not os.path.isfile(st) or open(st).read() != stamp():
+            raise
+        return
     if not quiet:
-        print("c2force: built %s (c2.dll patched to load c2trace.dll)" % os.path.relpath(FORCE_BIN, ROOT))
+        print("c2force: built %s (c2.dll patched to load c2trace.dll); observer-effect check: %s" % (
+            os.path.relpath(FORCE_BIN, ROOT), observe_summary(res)))
+
+
+# The observer-effect check (audit A7): the force compiler forcing nothing must build exactly stock cl's objects, or a
+# forced row's other bytes could come from the hooks rather than from c2. Ten fixed translation units, compiled with
+# both compilers, cover the flag sets c2 treats differently (/O2, /O1, /Od; x87 floats, /arch:SSE, /arch:SSE2,
+# /fp:fast; /EHsc; /GS-; /Ob1, /Ob2; C++ and C) and the largest c2force sources (the most functions per compile).
+OBSERVE = (
+    ("../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp", "/O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include"),
+    ("../src/game/SPGonzago/SPUISpace.cpp", "/O2 /MD /Gy /TP /Isrc/game/include"),
+    ("../src/game/SPAudio/AudioSystem.cpp", "/O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include"),
+    ("../src/game/SPCreatureAnim/creature.cpp", "/O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include"),
+    ("../src/game/SPGonzago/SPCreatureModeStrategy.cpp", "/O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include"),
+    ("../src/game/SPEditors/SPUIFeedEdit.cpp", "/O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include"),
+    ("../src/game/SPGonzago/SPTribePlanner.cpp", "/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include"),
+    ("slices/s008bb550/s008bb550.cpp", "/O2 /MD /Gy /TC"),
+    ("slices/s00566970/s00566970.cpp", "/Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast"),
+    ("synth/scalar_deldtor_pool_free_o1.cpp", "/O1 /MD /Gy /EHsc /TP"),
+)
+# One directive of each kind for a function no source defines: the DLL reads them and every decision point runs its
+# hook to the name test (with no directive at all the hooks return at once), and nothing is forced.
+OBSERVE_FUNC = "?c2force_observer_absent@@YAXXZ"
+OBSERVE_DIRECTIVES = ("reg %s x eax", "scratch %s t1 eax", "order %s 1 1 < 2", "hold %s 1 1 < 2", "slot %s x 0",
+                      "corder %s a < b", "cwidth %s x 4", "csplit %s x", "cjoin %s a b", "spill %s x",
+                      "unspill %s x", "swap %s 1", "tailmerge %s L1,L2 off", "codemotion %s L1 off",
+                      "blockmove %s L1 off", "headmerge %s L1 off", "ftail %s L1 off", "crossjump %s L1 off")
+
+
+def coff_key(data):
+    """an object's bytes with the COFF header's TimeDateStamp zeroed, the one field two compiles of a source differ
+    in (the object's path is in .debug$S, so both compiles write the same path)"""
+    b = bytearray(data)
+    at = 8 if b[:4] == b"\0\0\xff\xff" else 4          # a /bigobj header has it after Sig1, Sig2, Version, Machine
+    b[at:at + 4] = bytes(4)
+    return bytes(b)
+
+
+def coff_diff(a, b):
+    """which part of two objects differs: the sections whose raw data or relocations differ, else the header or the
+    symbol and string tables"""
+    def sections(d):
+        n, opt = struct.unpack_from("<H", d, 2)[0], struct.unpack_from("<H", d, 16)[0]
+        out = []
+        for i in range(n):
+            h = 20 + opt + 40 * i
+            size, raw, rel = struct.unpack_from("<III", d, h + 16)
+            nrel = struct.unpack_from("<H", d, h + 32)[0]
+            out.append(("%s (section %d)" % (d[h:h + 8].rstrip(b"\0").decode("latin-1"), i + 1),
+                        d[raw:raw + size] if raw else b"", d[rel:rel + 10 * nrel] if rel else b""))
+        return out
+    if a[:4] == b"\0\0\xff\xff" or b[:4] == b"\0\0\xff\xff":
+        return "a /bigobj object (no section detail)"
+    sa, sb = sections(a), sections(b)
+    if len(sa) != len(sb):
+        return "%d sections against %d" % (len(sa), len(sb))
+    diff = [x[0] for x, y in zip(sa, sb) if x != y]
+    return ", ".join(diff[:8]) + (" and %d more" % (len(diff) - 8) if len(diff) > 8 else "") if diff else \
+        "the header or the symbol and string tables"
+
+
+def observer_log(text):
+    """why a force compile's trace log shows the check did not run as meant (None: it did): every decision point
+    installed, OBSERVE_DIRECTIVES all read, and no directive forced, confirmed, refused or rejected"""
+    if not text:
+        return "no trace log: c2trace.dll did not load (or C2TRACE_* did not reach the compiler)"
+    for point in ("point", "scratchpoint", "schedpoint", "slotpoint", "spillpoint", "swappoint", "colourpoint",
+                  "elempoint"):
+        m = re.search(r"^# c2force %s (-?\d+)(?: (-?\d+))?$" % point, text, re.M)
+        if not m or min(int(g) for g in m.groups() if g is not None) < 0:
+            return "decision point not installed (# c2force %s)" % point
+    n = len(re.findall(r"^# c2force \d+ directive ", text, re.M))
+    if n != len(OBSERVE_DIRECTIVES):
+        return "the DLL read %d of the %d directives" % (n, len(OBSERVE_DIRECTIVES))
+    m = re.search(r"^# c2force (?:\d+ (?:applied|same|refused|bad|unsupported)|pick)\b.*", text, re.M)
+    return "the DLL logged `%s`" % m.group(0)[:200] if m else None
+
+
+def observe(bindir, jobs=4):
+    """The observer-effect check on the force compiler in bindir: each OBSERVE source compiled with stock cl, then
+    with bindir's cl to the same path, the decision points installed (CFG) and OBSERVE_DIRECTIVES read; the objects
+    must be equal but for the TimeDateStamp. -> [(src, flags, "ok" | "fail" | "skip", detail)]. A source missing, or
+    one stock cl fails on, is skipped. The files stay in work/c2force_observe_* when a source fails."""
+    from concurrent.futures import ThreadPoolExecutor
+    top = tempfile.mkdtemp(prefix="c2force_observe_", dir=os.path.join(ROOT, "work"))
+
+    def one(i):
+        src, flags = OBSERVE[i]
+        path = os.path.join(ROOT, "match", src)
+        if not os.path.isfile(path):
+            return src, flags, "skip", "missing"
+        d = os.path.join(top, str(i))
+        os.makedirs(d)
+        cfg, log, dfile, obj = (os.path.join(d, n) for n in ("c2force.cfg", "c2force.log", "observe.c2force", "o.obj"))
+        open(cfg, "w").write(CFG)
+        open(dfile, "w").write("".join(l % OBSERVE_FUNC + "\n" for l in OBSERVE_DIRECTIVES))
+        args = ["/nologo", "/c", *R.resolve_flags(flags.split()), R.INCLUDE, "/Fo" + R.winpath(obj), R.winpath(path)]
+        r = cl(args, STOCK_BIN)
+        if r.returncode or not os.path.isfile(obj):
+            return src, flags, "skip", "stock cl failed: " + (r.stdout + r.stderr).strip()[-300:]
+        stock = open(obj, "rb").read()
+        os.rename(obj, os.path.join(d, "stock.obj"))
+        r = cl(args, bindir, env={"C2TRACE_CFG": R.winpath(cfg), "C2TRACE_LOG": R.winpath(log),
+                                  "C2FORCE": R.winpath(dfile)})
+        text = open(log, errors="replace").read() if os.path.exists(log) else ""
+        if r.returncode or not os.path.isfile(obj):
+            return src, flags, "fail", "the force compiler failed where stock cl did not: " + (
+                r.stdout + r.stderr).strip()[-300:]
+        why = observer_log(text)
+        if why:
+            return src, flags, "fail", why
+        forced = open(obj, "rb").read()
+        if coff_key(forced) != coff_key(stock):
+            return src, flags, "fail", "the object differs from stock cl's: " + coff_diff(coff_key(stock),
+                                                                                          coff_key(forced))
+        return src, flags, "ok", "%d bytes the same" % len(stock)
+
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        res = list(ex.map(one, range(len(OBSERVE))))
+    if any(r[2] == "fail" for r in res):
+        res.append(("", "", "note", "the compiles are kept in %s" % os.path.relpath(top, ROOT)))
+    else:
+        shutil.rmtree(top, ignore_errors=True)
+    return res
+
+
+def observe_problems(res):
+    """observe()'s failures as lines, and a line if no source could be checked at all"""
+    bad = ["%s [%s]: %s" % (r[0], r[1], r[3]) for r in res if r[2] == "fail"]
+    if not any(r[2] == "ok" for r in res):
+        bad.append("no OBSERVE source could be checked (%s)" % "; ".join("%s: %s" % (r[0], r[3]) for r in res))
+    return bad + (["(%s)" % r[3] for r in res if r[2] == "note"] if bad else [])
+
+
+def observe_summary(res):
+    n = sum(r[2] == "ok" for r in res)
+    skip = ["%s (%s)" % (r[0], r[3][:80]) for r in res if r[2] == "skip"]
+    return "%d of %d sources the same" % (n, len(OBSERVE)) + ("; skipped: " + ", ".join(skip) if skip else "")
 
 
 def cl(args, bindir, env=None, cwd=None):
@@ -223,17 +387,54 @@ def cl(args, bindir, env=None, cwd=None):
                           env=e, cwd=cwd)
 
 
-def read_directives(path):
-    """[(kind, func, rest)] of a directive file; SystemExit on a line of another kind (KINDS)."""
+MAX_DIRECTIVES, MAX_LINE, MAX_FUNC, MAX_VAR = 512, 32766, 1023, 255  # c2trace.c: its 512-entry tables (MAXFD),
+                                                    # fgets(line[32768]), FUNC %1023s, VAR %255s
+FORMAT = 1     # the directive file's format: record writes `# c2force-format 1`; a file naming another one is refused
+
+
+def strip_comment(line):
+    """a directive line without its comment, as c2trace.c reads it: a line whose first word starts with '#' is a
+    comment, and otherwise '#' starts one only after a blank, so `reg F x#1 ecx` keeps its `#1`."""
+    s = line.rstrip("\r\n")
+    w = s.split(None, 1)
+    if not w or w[0].startswith("#"):
+        return ""
+    m = re.search(r"[ \t]#", s)
+    return (s[:m.start()] if m else s).strip()
+
+
+def read_directives(path, nums=None):
+    """[(kind, func, rest)] of a directive file, read as c2trace.dll reads it. SystemExit on a line that is not one of
+    the kinds, on another format, or on what the DLL would read differently from this file (a longer line, a longer
+    FUNC, more lines). nums, a list, gets each directive's line number in the file."""
     out = []
-    for n, line in enumerate(open(path), 1):
-        s = line.split("#", 1)[0].strip()
+    with open(path) as f:
+        text = f.readlines()
+    for n, line in enumerate(text, 1):
+        if len(line.rstrip("\r\n").encode()) > MAX_LINE:
+            sys.exit("%s:%d: longer than the %d bytes c2trace.dll reads of a line" % (path, n, MAX_LINE))
+        m = re.match(r"#\s*c2force-format\s+(\S+)", line.strip())
+        if m and m.group(1) != str(FORMAT):
+            sys.exit("%s:%d: directive format %s; this c2force.py reads format %d" % (path, n, m.group(1), FORMAT))
+        s = strip_comment(line)
         if not s:
             continue
         p = s.split(None, 2)
         if p[0] not in KINDS or len(p) < 3:
             sys.exit("%s:%d: not a c2force directive (%s FUNC ...): %s" % (path, n, " / ".join(KINDS), line.strip()))
+        if len(p[1]) > MAX_FUNC:
+            sys.exit("%s:%d: FUNC is %d characters; c2trace.dll reads %d, so the line would never apply" % (
+                path, n, len(p[1]), MAX_FUNC))
+        var = p[2].split()[0].split("#")[0]
+        if p[0] not in ("order", "hold", "swap", "tailmerge", "codemotion", "blockmove", "headmerge", "ftail",
+                        "crossjump") and len(var) > MAX_VAR:
+            sys.exit("%s:%d: VAR is %d characters; c2trace.dll reads %d, so the line would never apply" % (
+                path, n, len(var), MAX_VAR))
         out.append((p[0], p[1], p[2]))
+        if nums is not None:
+            nums.append(n)
+    if len(out) > MAX_DIRECTIVES:
+        sys.exit("%s: %d directives; c2trace.dll reads %d" % (path, len(out), MAX_DIRECTIVES))
     return out
 
 
@@ -267,13 +468,90 @@ def compile_forced(src, flags, directives, keep=None):
     return obj, out, text
 
 
-def compile_stock(src, flags):
+def compile_stock(src, flags, listing=False):
+    """Compile match/<src> with stock cl. -> (obj or None, cl output). listing: also report the uninitialised-read
+    warnings and write a /FAs listing, stock.asm, and cl's whole output, cl.out, next to the object (neither changes
+    the code)."""
     d = tempfile.mkdtemp(prefix="c2stock_", dir=os.path.join(ROOT, "work"))
     obj = os.path.join(d, "stock.obj")
-    args = ["/nologo", "/c", *R.resolve_flags(list(flags)), R.INCLUDE, "/Fo" + R.winpath(obj),
+    extra = ["/W1", "/w14701", "/w14703", "/FAs", "/Fa" + R.winpath(os.path.join(d, "stock.asm"))] if listing else []
+    args = ["/nologo", "/c", *R.resolve_flags(list(flags)), R.INCLUDE, *extra, "/Fo" + R.winpath(obj),
             R.winpath(os.path.join(ROOT, "match", src))]
     r = cl(args, STOCK_BIN)
+    if listing:
+        open(os.path.join(d, "cl.out"), "w").write(r.stdout + r.stderr)
     return (obj if r.returncode == 0 and os.path.isfile(obj) else None), (r.stdout + r.stderr)[-2000:]
+
+
+def listing_lines(text, name):
+    """{(file, line)} of the source lines a /FAs listing shows inside function `name`, inlined code included. Paths
+    are lower-case with backslashes, as cl prints them in warnings."""
+    norm = lambda p: p.strip().lower().replace("/", "\\")
+    m = re.search(r"^\s*TITLE\s+(.+)$", text, re.M)
+    out, inside, cur = set(), False, norm(m.group(1)) if m else None
+    for line in text.splitlines():
+        m = re.match(r"^; File (.+)$", line)          # cl writes it before PROC and wherever inlined code starts
+        if m:
+            cur = norm(m.group(1))
+            continue
+        m = re.match(r"^(\S+)\s+(PROC|ENDP)\b", line)
+        if m:
+            if m.group(1) == name:
+                inside = m.group(2) == "PROC"
+            continue
+        m = re.match(r"^; (\d+)\s*:", line)            # `; 9167 :`, but `; 13620:` (no space from line 10000)
+        if inside and m and cur:
+            out.add((cur, int(m.group(1))))
+    return out
+
+
+def uninit_warnings(text):
+    """[(file, line, code, message)] of the uninitialised-read warnings C4700, C4701 and C4703 in cl's output."""
+    out = []
+    for line in text.splitlines():
+        m = re.match(r"^(.*)\((\d+)\) : warning (C470[013]): (.*)$", line.strip())
+        if m:
+            out.append((m.group(1).strip().lower().replace("/", "\\"), int(m.group(2)), m.group(3), m.group(4)))
+    return out
+
+
+def uninit_reads(d, name):
+    """The uninitialised-read warnings of compile_stock(listing=True)'s directory d that fall in function `name` or in
+    code inlined into it: [(file, line, code, message)]. All of the TU's, if the listing does not show the function."""
+    ws = uninit_warnings(open(os.path.join(d, "cl.out"), errors="replace").read())
+    lst = os.path.join(d, "stock.asm")
+    ours = listing_lines(open(lst, errors="replace").read(), name) if ws and os.path.isfile(lst) else set()
+    return [w for w in ws if (w[0], w[1]) in ours] if ours else ws
+
+
+def possible_missing_return(sym, dirs, code):
+    """A directive line giving eax a value in a function whose source returns void, while the forced code (retail's
+    bytes) sets eax before every ret: the source may be missing a return value, which no directive should stand in
+    for. -> the first such line, or None. Needs capstone (as tools/ci/targets.py does)."""
+    tg = [" ".join(d) for d in dirs if d[0] in ("reg", "scratch") and d[2].split()[1:2] in (["eax"], ["ax"], ["al"])]
+    if not tg:
+        return None
+    sys.path.insert(0, os.path.join(ROOT, "tools", "difftest"))
+    try:
+        import sig
+        if sig.parse(sym).ret != "void":
+            return None
+    except Exception:                              # a C name (no type in it) or one sig.py does not understand
+        return None
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    ins = list(md.disasm(bytes(code), 0))
+    rets = [k for k, x in enumerate(ins) if x.mnemonic == "ret"]
+
+    def sets_eax(k):                               # the last 8 instructions before a ret, back to a call or jump
+        for x in reversed(ins[max(0, k - 8):k]):
+            if x.mnemonic == "call" or x.mnemonic.startswith("j"):
+                return False
+            if any(x.reg_name(r) in ("eax", "ax", "al") for r in x.regs_access()[1]):
+                return True
+        return False
+    return tg[0] if rets and all(sets_eax(k) for k in rets) else None
 
 
 def score(obj, sym, fp):
@@ -327,11 +605,12 @@ def is_c2force(row_file, va):
 def verify(src, sym, va, flags, directives, fp, fps=None, verbose=False, keep=None, log=print):
     """'EQUIV' when the forced build matches the fingerprint and the stock build does not, else why not.
     Also returns the details: (verdict, info dict)."""
-    info = {}
+    info, nums = {}, []
     try:
-        dirs = read_directives(directives)
+        dirs = read_directives(directives, nums)
     except SystemExit as e:
         return str(e), info
+    which = lambda ns: ", ".join("%d (line %d)" % (n + 1, nums[n]) if n < len(nums) else str(n + 1) for n in ns)
     if not dirs:
         return "the directive file %s has no directives" % os.path.relpath(directives, ROOT), info
     info["directives"] = len(dirs)
@@ -342,30 +621,62 @@ def verify(src, sym, va, flags, directives, fp, fps=None, verbose=False, keep=No
     st, name = score(obj, sym, fp)
     read, seen = directive_report(text)
     info["refused"] = sorted(n for n, v in seen.items() if all(x.startswith("refused") for x in v))
+    unread = {int(n): k for n, k in re.findall(r"^# c2force (\d+) (bad|unsupported)\b", text, re.M)}
     if verbose:
-        for n in sorted(read):
-            log("  %d %-60s %s" % (n, read[n][:60], "; ".join(sorted(set(x.split()[0] for x in seen.get(n, [])))) or
-                                   ("issue order (see the log)" if read[n].startswith(("order", "hold")) else "not reached")))
+        for n, d in enumerate(dirs):
+            v = unread.get(n) or "; ".join(sorted(set(x.split()[0] for x in seen.get(n, [])))) or (
+                "no pick overridden (c2 issued this order itself, or the region was not reached)" if d[0] in ("order", "hold")
+                else "not reached")
+            log("  %s: %s\n      %s" % (which([n]), " ".join(d), v))
+            for x in seen.get(n, []):
+                if x.startswith("refused"):
+                    log("      %s" % x)
     if st != "PASS":
         return "the forced build does not match retail: %s" % st, info
     if info["refused"]:
         return ("directive(s) %s refused by c2's legality check (the log says why: -v); the match does not need "
                 "them, so leave them out" % ", ".join(str(n + 1) for n in info["refused"])), info
+    # the file must be what was forced: every line read as written, and every line doing something
+    if unread:
+        return ("c2trace.dll could not read directive(s) %s (-v shows how): the file says more than was "
+                "forced" % which(sorted(unread))), info
+    if len(read) != len(dirs):
+        return "c2trace.dll read %d directive(s), the file has %d" % (len(read), len(dirs)), info
+    done = lambda n: [x.split()[0] for x in seen.get(n, [])]
+    # this c2trace.dll never logs PARTLY; one that does (an order chain forced in part) forced less than the file says
+    partly = [n for n in range(len(dirs)) if "PARTLY" in done(n)]
+    if partly:
+        return "directive(s) %s applied only in part: the file says more than was forced" % which(partly), info
+    dead = [n for n in range(len(dirs)) if not {"applied", "same"} & set(done(n))]
+    if dead:
+        return ("directive(s) %s never applied (no colouring, pick or region of that name was reached, or c2 issued "
+                "that order itself): leave them out" % which(dead)), info
+    info["same"] = [n for n in range(len(dirs)) if "applied" not in done(n)]
+    info["lines"] = [which([n]) for n in range(len(dirs))]
     if fps is not None and name:
         import targets as T
         tb = T.describe(T.check(fp, obj, name, fps, src) or [])
         if tb:
             return "names point elsewhere than retail: " + "; ".join(tb), info
-    sobj, sout = compile_stock(src, flags)
+    secs, syms = F.parse_coff(obj)
+    info["code"] = bytes(F.extract(secs, syms, name)[0])
+    sobj, sout = compile_stock(src, flags, listing=True)
     if sobj is None:
         return "stock compile failed: " + sout.strip()[-600:], info
     sst, _ = score(sobj, sym, fp)
+    ws = uninit_reads(os.path.dirname(sobj), name)
     shutil.rmtree(os.path.dirname(sobj), ignore_errors=True)
     if keep is None:
         shutil.rmtree(os.path.dirname(obj), ignore_errors=True)
     if sst == "PASS":
         return "BYTE-EXACT without the directives: record it as a manifest row instead", info
     info["stock"] = sst
+    if ws:
+        # a value read before it is written is whatever the register or slot holds, and a forced choice decides
+        # which: retail's bytes could then come from a source missing an initialiser
+        return ("cl warns of an uninitialised read in the function (%s): a forced choice can decide what it reads, "
+                "so this is no proof; initialise the variable" % "; ".join(
+                    "%s %s(%d): %s" % (c, os.path.basename(f.replace("\\", "/")), n, m) for f, n, c, m in ws[:3])), info
     return "EQUIV", info
 
 
@@ -454,9 +765,10 @@ def record(src, sym, va, flags, directives, fp):
     dst = directives_path(rows_file, va)
     dirs = read_directives(directives)
     open(dst, "w").write("# 0x%08x: c2's choices that make cl 15.00 build retail's bytes from %s (tools/c2force/c2force.py)\n"
-                         % (va, os.path.basename(src)) + "".join(" ".join(d) + "\n" for d in dirs))
+                         "# c2force-format %d\n" % (va, os.path.basename(src), FORMAT) +
+                         "".join(" ".join(d) + "\n" for d in dirs))
     b = {"va": "%08x" % va, "kind": "c2force", "level": "c2force", "layer": "c2force", "retail_fp": fp["sha256"],
-         "c2": "15.00.30729.01", "count": len(dirs), "kinds": sorted({k for k, _f, _r in dirs}),
+         "c2": "15.00.30729.01", "count": len(dirs), "format": FORMAT, "kinds": sorted({k for k, _f, _r in dirs}),
          "tools": {"c2force": VERSION, "c2trace": sha256(DLL_SRC)[:16]}}
     open(bundle_path(rows_file, va), "w").write(json.dumps(b, separators=(",", ":"), sort_keys=True) + "\n")
     line = "%s  %s  %08x  %s" % (src, sym, va, " ".join(flags))
@@ -474,6 +786,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup")
+    o = sub.add_parser("observe")
+    o.add_argument("-j", type=int, default=4, help="compiles at once (default 4)")
     c = sub.add_parser("check")
     c.add_argument("va", nargs="*", help="addresses (default: every c2force-equivalent row)")
     c.add_argument("-v", action="store_true")
@@ -492,19 +806,30 @@ def main():
     if a.cmd == "setup":
         setup()
         return 0
+    if a.cmd == "observe":
+        setup()
+        res = observe(FORCE_BIN, a.j)
+        for src, flags, st, detail in res:
+            print("%-4s  %s [%s]  %s" % (st, src, flags, detail) if src else "%-4s  %s" % (st, detail))
+        bad = observe_problems(res)
+        print("observer-effect check: %s%s" % (observe_summary(res), "; FAILED" if bad else ""))
+        return 1 if bad else 0
     fps = load_fps()
     if a.cmd == "check":
-        want = {int(v, 16) for v in a.va}
+        want, found = {int(v, 16) for v in a.va}, set()
         bad = n = 0
         for path, src, sym, va, flags in all_rows():
             if want and va not in want:
                 continue
             n += 1
+            found.add(va)
             st = check_row(path, src, sym, va, flags, fps, a.v)
             bad += st != "EQUIV"
             print("%-5s %08x  %s%s" % ("EQUIV" if st == "EQUIV" else "FAIL", va, src, "" if st == "EQUIV" else "  " + st))
+        if want - found:
+            print("not c2force-equivalent rows: %s" % ", ".join("%08x" % v for v in sorted(want - found)))
         print("%d c2force-equivalent rows, %d failed" % (n, bad))
-        return 1 if bad or not n else 0
+        return 1 if bad or not n or want - found else 0
     va = int(a.va, 16)
     if va not in fps:
         sys.exit("no fingerprint for %08x" % va)
@@ -524,6 +849,21 @@ def main():
         print("  forced build matches retail; stock build: %s; %d directive(s) (%s)%s" % (
             info.get("stock"), info["directives"], ", ".join(info["kinds"]),
             "; refused: %s" % info["refused"] if info.get("refused") else ""))
+        if info.get("same"):
+            print("  warning: directive(s) %s only confirm c2's own choice (`same`): they can be left out" %
+                  ", ".join(info["lines"][n] for n in info["same"]))
+        slots = [info["lines"][n] for n, d in enumerate(read_directives(a.directives)) if d[0] == "slot"]
+        if slots:
+            print("  warning: directive(s) %s move a frame slot (`slot`): %s" % (", ".join(slots), SLOT_HOLE))
+        try:
+            eax = possible_missing_return(a.sym, read_directives(a.directives), info["code"])
+        except ImportError:
+            eax = None
+            print("  warning: capstone is not installed, so the void/eax check did not run")
+        if eax:
+            print("  warning: the source returns void, but retail's code sets eax before every ret and `%s` gives "
+                  "eax a value: the source may be missing a return value. Check how retail's callers use eax (or "
+                  "tools/difftest/equiv.py) before recording" % eax)
         if a.cmd == "record":
             record(a.src, a.sym, va, a.flags, a.directives, fps[va])
     return 0 if st == "EQUIV" else 1

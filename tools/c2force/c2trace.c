@@ -1,5 +1,5 @@
 /* VENDORED, do not edit here. c2trace.dll's source, as tools/c2trace.py of c2scope (https://github.com/NoahBPeterson/c2scope,
- * commit 11354c5, MIT License, Copyright (c) 2026 the vs2005-cpp contributors) embeds it (DLL_SRC). tools/c2force/c2force.py
+ * commit 844324e, MIT License, Copyright (c) 2026 the vs2005-cpp contributors) embeds it (DLL_SRC). tools/c2force/c2force.py
  * builds it with the toolchain's own cl and patches a copy of c2.dll to load it; spore-decomp uses only its c2force
  * part (the `fpoint` / `fslot` / `fcolour` / `fcelem` / `fscratch` / `fsp` / `fswap` / `fflow` / `fsched` decision points,
  * directives from %C2FORCE%). To update: copy
@@ -98,6 +98,19 @@ static Frame frames[MAXDEPTH];      /* tid 0 = free */
 #define MAXTHR 64
 static DWORD tids[MAXTHR]; static int tdep[MAXTHR], ntids, lastthr = -1;
 static CRITICAL_SECTION lk; static int lkinit;
+/* Name limits, the same in tools/c2force.py (FUNC_MAX, VAR_MAX): FNMAX - 1 characters for a function's decorated name
+ * (a directive's FUNC, a `func` filter, c2's name of the function being compiled: fcurname; EASTL hashtable / rbtree
+ * instantiations run to 797, audit B4) and for a string an event logs (`$` fields: names the readers take directives'
+ * FUNC from); VNMAX - 1 for a VAR (a web's, a frame element's or a temp's name) in a directive and as read from c2.
+ * A longer FUNC or VAR is one `bad` line, not a name cut short that never matches. */
+#define FNMAX 1024
+#define VNMAX 256
+/* #k (reg, ncol, scratch, fpreg, spill): VAR#k is the k-th sighting of VAR in the function (a colouring, a region, a
+ * pick, an insert, a SpillObvious look), counted by every line of that VAR whatever the line order (audit B3). For a
+ * sighting the line whose #k it is decides, else the first plain line (no #k) of the name: `x edi` with `x#2 esi`
+ * gives the second sighting esi and every other edi, in either order. FPICKS(d, pass): pass 0 a line's own #k, pass 1
+ * a plain line. */
+#define FPICKS(d, pass) ((pass) ? !(d)->nth : (d)->nth == (d)->seen)
 static void out(const char *fmt, ...);
 static int thr(void) {             /* this thread's ordinal; logs the change of thread */
     DWORD t = GetCurrentThreadId(); int i;
@@ -131,7 +144,11 @@ static void out(const char *fmt, ...) {
     if (n > 0) blen += n;
 }
 
+/* The first 64 KB are never mapped (Windows reserves them): a NULL-based read fails here without the fault, which
+ * under wine is a signal and an exception dispatch (0.18 ms each, measured): a chain through a NULL pointer (symkeys'
+ * sortx hook: ~60 per event) made Mount & Blade agent_logic.cpp's trace minutes slower. Same result as the fault. */
 static int readd(DWORD a, DWORD *v) {
+    if (a < 0x10000) return 0;
     __try { *v = *(DWORD *)a; return 1; } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
 }
 
@@ -167,8 +184,8 @@ static void emit(Spec *s, int ns, Regs *r, DWORD *stk, Frame *f) {
             out("]"); continue;
         }
         if (s[i].n < 0) {           /* '$': C string at v */
-            char c[80]; int m = 0; DWORD w = 0;
-            while (m < 79 && readd(v + m, &w) && (c[m] = (char)w) != 0) { if (c[m] <= ' ' || c[m] > '~' || strchr("[]|\"", c[m])) c[m] = '.'; m++; }
+            char c[FNMAX]; int m = 0; DWORD w = 0;
+            while (m < FNMAX - 1 && readd(v + m, &w) && (c[m] = (char)w) != 0) { if (c[m] <= ' ' || c[m] > '~' || strchr("[]|\"", c[m])) c[m] = '.'; m++; }
             c[m] = 0; out(" \"%s\"", c);
         } else if (s[i].n) {
             out(" [");
@@ -191,7 +208,7 @@ static DWORD rd(DWORD a) { DWORD w = 0; readd(a, &w); return w; }
  * every <text>. Without `func` lines everything is logged as before. Hooks keep running either way (exit frames are
  * still tracked), so the filter changes the log only. c2trace.py writes it from C2TRACE_FUNC or run_trace(func=). */
 #define MAXFF 4
-static char ffilt[MAXFF][256]; static int nffilt; static DWORD CURFUNC = 0x10d123ac;
+static char ffilt[MAXFF][FNMAX]; static int nffilt; static DWORD CURFUNC = 0x10d123ac;
 static DWORD CURFUNCTLS;       /* `set curfunctls <off>`: _CurFunc is at this offset of the TLS block (cl 17.00) */
 static int CFNAME = 4;         /* `set cfname <off>`: the name pointer's offset in [FUNC+0] (13.00.9044: 0x18) */
 static int idch(char c) { return isalnum((BYTE)c) || c == '_' || c == '$'; }
@@ -658,7 +675,7 @@ static void dumpg(DWORD t) {
  * and in the web's avail set (+0x20: what is left after calls, fixed registers and the coloured neighbours).
  * Every sighting is logged as a comment line "# c2force <n> applied|same|refused ...", which the event parsers skip. */
 #define MAXFD 512
-typedef struct { int n; char func[256]; char var[80]; int nth; int reg; int seen; char rgs[16]; } FDir;   /* rgs: REG as written (x64) */
+typedef struct { int n; char func[FNMAX]; char var[VNMAX]; int nth; int reg; int seen; char rgs[16]; } FDir;   /* rgs: REG as written (x64) */
 /* nfdir counts the file's directive lines (every kind: a line's number n in the log); nfreg the reg lines in fdir.
  * Each kind has its own table and count, and every loop runs over its own count: a loop over fdir to nfdir read past
  * the table when the file had more lines than MAXFD (M&B 0x448eb0, 231 lines: c2 crashed, C1001 in another function) */
@@ -706,7 +723,7 @@ static void feload(char *line, int n);        /* c2force colour membership (cspl
 static void flload(char *line, int n);        /* c2force cross-block placement, below */
 static void fload(void) {
     static char line[32768];                    /* a corder line of 256 names (M&B 0x49fa10: 111) */
-    char path[MAX_PATH], fn[256], var[80], rg[16], kw[16];
+    char path[MAX_PATH], fn[FNMAX], var[VNMAX], rg[16], kw[16];
     FILE *fp;
     if (!GetEnvironmentVariableA("C2FORCE", path, sizeof path)) { out("# c2force none\n"); return; }
     fp = fopen(path, "r");
@@ -720,6 +737,23 @@ static void fload(void) {
             out("# c2force %d bad (a line longer than %d characters)\n", nfdir, (int)sizeof line - 1); nfdir++; continue;
         }
         if (sscanf(line, "%15s", kw) != 1 || kw[0] == '#') continue;
+        {   /* FUNC (the second word) longer than FNMAX - 1: one bad line, not a FUNC cut short whose rest is read as
+             * VAR (audit B4: a 300-character FUNC was cut at 255 and never applied, silently) */
+            const char *w = line + strspn(line, " \t");
+            w += strcspn(w, " \t\r\n");
+            w += strspn(w, " \t");
+            if (strcspn(w, " \t\r\n") > FNMAX - 1) {
+                out("# c2force %d bad (FUNC longer than %d characters)\n", nfdir, FNMAX - 1); nfdir++; continue;
+            }
+            w += strcspn(w, " \t\r\n");               /* and every later word (a VAR, corder's chain) up to VNMAX - 1 */
+            while (*(w += strspn(w, " \t\r\n")) && *w != '#') {
+                if (strcspn(w, " \t\r\n") > VNMAX - 1) break;
+                w += strcspn(w, " \t\r\n");
+            }
+            if (*w && *w != '#') {
+                out("# c2force %d bad (a VAR longer than %d characters)\n", nfdir, VNMAX - 1); nfdir++; continue;
+            }
+        }
         if (!strcmp(kw, "slot")) { fsload(line, nfdir); nfdir++; continue; }   /* T32 M2 */
         if (!strcmp(kw, "corder") || !strcmp(kw, "cwidth") || !strcmp(kw, "pad")) { fkload(line, nfdir); nfdir++; continue; }   /* colours; pad: test only */
         if (!strcmp(kw, "csplit") || !strcmp(kw, "cjoin")) { feload(line, nfdir); nfdir++; continue; }   /* colour membership */
@@ -737,7 +771,7 @@ static void fload(void) {
         while (h && !(h > line && (h[-1] == ' ' || h[-1] == '\t'))) h = strchr(h + 1, '#');
         if (h) *h = 0;
         if (nfreg >= MAXFD) { out("# c2force %d bad (too many reg lines: at most %d)\n", nfdir, MAXFD); nfdir++; continue; }
-        if (sscanf(line, "reg %255s %79s %15s", fn, var, rg) != 3) { out("# c2force %d bad\n", nfdir); nfdir++; continue; }
+        if (sscanf(line, "reg %1023s %255s %15s", fn, var, rg) != 3) { out("# c2force %d bad\n", nfdir); nfdir++; continue; }
         d = &fdir[nfreg++];
         memset(d, 0, sizeof *d);
         d->n = nfdir;
@@ -758,13 +792,14 @@ static int fcurname(char *nm, int max) {
     if (!readd(CURFUNCTLS ? tlsblock() + CURFUNCTLS : CURFUNC + delta, &f) || !f || !readd(f, &s) || !s || !readd(s + CFNAME, &n) || !n) return 0;
     while (m < max - 1 && readd(n + m, &f) && (nm[m] = (char)f) != 0) m++;
     nm[m] = 0;
+    if (m == max - 1 && readd(n + m, &f) && (char)f) { nm[0] = 0; return 0; }   /* longer than nm: no directive's */
     return m;
 }
 static void fgrname(DWORD gr, char *nm, int max) {   /* the `regs` row name (c2regs.parse): symbol name without one
                                                        * leading '_', else t<key> (temp) / local / param / imm<key> */
     DWORD sym = rd(gr), rec = rd(sym), sp = rec ? rd(rec + 4) : 0, key = rd(sym + 0x1c);
     BYTE k = rb(sym + 4);
-    char s[80];
+    char s[VNMAX];
     s[0] = 0;
     if (sp) rstr(sp, s, sizeof s);
     if (s[0]) { strncpy(nm, s[0] == '_' ? s + 1 : s, max - 1); nm[max - 1] = 0; return; }
@@ -791,7 +826,7 @@ static int fgrfield(DWORD gr, char *nm, int max) {   /* an aggregate field's web
                                                        * local<key>; this gives `VAR+OFF` (the base's name, the member's
                                                        * offset in it), as c2regs.field_name does. 0 if not one */
     DWORD sym = rd(gr), base = sym ? rd(sym + 8) : 0, rec = base ? rd(base) : 0, sp = rec ? rd(rec + 4) : 0;
-    char s[80];
+    char s[VNMAX];
     if (!sym || rd(sym) || !base || base == sym || !sp) return 0;
     s[0] = 0;
     rstr(sp, s, sizeof s);
@@ -824,8 +859,8 @@ static void favailtxt(DWORD gr, char *t, int max) {
 }
 static int fclass(int r) { return r >= 1 && r <= 8 ? 0 : r >= 0x54 && r <= 0x5b ? 6 : -1; }
 static void force_reg(Regs *r, DWORD *stk) {
-    char fn[1024], var[80], kvar[40], av[160];
-    DWORD gr, *bp, id; int best, i, k, isk;
+    char fn[1024], var[VNMAX], kvar[40], av[160];
+    DWORD gr, *bp, id; int best, i, k, isk, done = 0, pass;
     if (!nfreg) return;
     if (!fcurname(fn, sizeof fn)) return;
     if (!readd((DWORD)flocp(&fgr, r, stk), &gr) || !gr) return;
@@ -834,14 +869,16 @@ static void force_reg(Regs *r, DWORD *stk) {
     fgrname(gr, var, sizeof var);
     isk = fgrkname(gr, kvar, sizeof kvar);   /* a constant's web answers to imm<key> (every constant) and k<value> */
     id = rd(gr + 0x1c);
+    for (pass = 0; pass < 2 && !done; pass++)   /* FPICKS: a line's own #k first, then a plain line */
     for (i = 0; i < nfreg; i++) {
         FDir *d = &fdir[i];
         const char *why = NULL, *lv; BYTE fl5;
         if (!d->var[0] || (strcmp(d->var, var) && !(isk && !strcmp(d->var, kvar)))) continue;
         lv = isk && !strcmp(d->var, kvar) ? kvar : var;   /* logged under the name the directive gave */
         if (strcmp(d->func, fn) && !(fn[0] == '_' && !strcmp(d->func, fn + 1))) continue;
-        d->seen++;
-        if (d->nth && d->nth != d->seen) continue;
+        if (!pass) d->seen++;   /* every line of the name counts each sighting (FPICKS) */
+        if (done || !FPICKS(d, pass)) continue;
+        done = 1;
         favailtxt(gr, av, sizeof av);
         fl5 = rb(gr + 5);
         if (d->reg < 0) why = "unknown-register";
@@ -864,7 +901,6 @@ static void force_reg(Regs *r, DWORD *stk) {
         for (k = 0; k < nfbest; k++) *flocp(&fbest[k], r, stk) = (DWORD)d->reg;
         out("# c2force %d applied %s %s web %lx gr %lx #%d %s -> %s avail %s\n", d->n, fn, lv, id, gr, d->seen, fregname(best),
             fregname(d->reg), av);
-        break;
     }
 }
 
@@ -922,9 +958,9 @@ static void fxavail(DWORD use, int fam, char *t, int max) {   /* the useable reg
     if (!m) strcpy(t, "-");
 }
 static void force_ncol(Regs *r, DWORD *stk) {
-    char fn[1024], var[96], base[96], av[300], had[16], want[16], why[240];
+    char fn[1024], var[VNMAX], base[VNMAX], av[300], had[16], want[16], why[240];
     DWORD L, R, P, use, sym, x, np, tls, first, last, pf = 0, rr, web;
-    int i, pick, fam, idx, fnum, n;
+    int i, pick, fam, idx, fnum, n, done = 0, pass;
     if (!nfreg || !fcurname(fn, sizeof fn)) return;
     P = *flocp(&fxl[0], r, stk); L = *flocp(&fxl[2], r, stk); R = *flocp(&fxl[3], r, stk);
     use = *flocp(&fxl[4], r, stk); first = *flocp(&fxl[5], r, stk); last = *flocp(&fxl[6], r, stk);
@@ -941,13 +977,15 @@ static void force_ncol(Regs *r, DWORD *stk) {
     web = tls && rd(tls + 0xf640) ? (L - rd(tls + 0xf640)) / 0x5c : 0;
     pick = P ? (int)rd(P + 0x20) : 0;
     fam = pick >= 1 && pick <= 64 ? ((pick - 1) & ~15) + 1 : pick >= 112 && pick <= 351 ? 112 + ((pick - 112) & ~15) : 0;
+    for (pass = 0; pass < 2 && !done; pass++)   /* FPICKS: a line's own #k first, then a plain line */
     for (i = 0; i < nfreg; i++) {
         FDir *d = &fdir[i];
         const char *w = NULL;
         if (!d->var[0] || (strcmp(d->var, var) && (strchr(d->var, '$') || strcmp(d->var, base)))) continue;
         if (strcmp(d->func, fn) && !(fn[0] == '_' && !strcmp(d->func, fn + 1))) continue;
-        d->seen++;
-        if (d->nth && d->nth != d->seen) continue;
+        if (!pass) d->seen++;   /* every line of the name counts each sighting (FPICKS) */
+        if (done || !FPICKS(d, pass)) continue;
+        done = 1;
         idx = fxidx(d->rgs);
         fxrn(pick, had, sizeof had);
         fxavail(use, fam, av, sizeof av);
@@ -998,7 +1036,6 @@ static void force_ncol(Regs *r, DWORD *stk) {
         *flocp(&fxl[7], r, stk) = 1;
         out("# c2force %d applied %s %s web %lx gr %lx #%d %s -> %s avail %s tup %lx %lx\n", d->n, fn, var, web, L, d->seen, had,
             want, av, first, last);
-        break;
     }
 }
 
@@ -1016,7 +1053,7 @@ static void force_ncol(Regs *r, DWORD *stk) {
  * element has VAR's SSR). Applied moves keep the overlay lists right (the scheduler's and alias analysis' "which
  * symbols share a slot", StkGetOverlayedSyms): VAR leaves its old overlay's list and is appended to the new one's. */
 #define MAXFS 2048          /* M&B 0x49fa10: 733 slot lines */
-typedef struct { int n; char func[256]; char var[96]; int idx; long off; int seen; int home; } FSDir;
+typedef struct { int n; char func[FNMAX]; char var[VNMAX]; int idx; long off; int seen; int home; } FSDir;
 static FSDir fsdir[MAXFS]; static int nfsdir;
 /* SYM fields force_slot / force_slot64 read (x86 defaults; `fslot64` sets the x64 ones): the storage record, the kind
  * byte, a temporary's number and frame offset, the size, the alignment code, fl6 */
@@ -1039,7 +1076,7 @@ static int fsbit(DWORD sbv, int n) {            /* bit n of an SBV (14.00/15.00 
     return 0;
 }
 static void fsname(DWORD sym, char *nm, int max) {   /* the listing's name of a frame element */
-    BYTE k = rb(sym + FS_KIND); DWORD rec = rd(sym + FS_SSR), sp, scope; char s[80];
+    BYTE k = rb(sym + FS_KIND); DWORD rec = rd(sym + FS_SSR), sp, scope; char s[VNMAX];
     s[0] = 0;
     if (k == 3) { _snprintf(nm, max, "tv%lu", rd(sym + FS_TNUM)); nm[max - 1] = 0; return; }
     sp = rec ? rd(rec + 4) : 0; scope = rec ? rd(rec + 0x28) : 0;
@@ -1062,10 +1099,10 @@ static int fsmatch(const char *want, const char *nm) {   /* exact listing name, 
 }
 static long fsoff(DWORD sym) { return (long)(rb(sym + FS_KIND) == 3 ? rd(sym + FS_TOFF) : rd(rd(sym + FS_SSR) + 0x18)); }
 static void fsload(char *line, int n) {           /* slot FUNC VAR OFF */
-    char fn[256], var[96], o[32], *e, *h; FSDir *d;
+    char fn[FNMAX], var[VNMAX], o[32], *e, *h; FSDir *d;
     for (h = strchr(line, '#'); h; h = strchr(h + 1, '#'))       /* a comment starts with '#' after a blank */
         if (h > line && (h[-1] == ' ' || h[-1] == '\t')) { *h = 0; break; }
-    if (nfsdir >= MAXFS || sscanf(line, "slot %255s %95s %31s", fn, var, o) != 3) { out("# c2force %d bad\n", n); return; }
+    if (nfsdir >= MAXFS || sscanf(line, "slot %1023s %255s %31s", fn, var, o) != 3) { out("# c2force %d bad\n", n); return; }
     d = &fsdir[nfsdir++];
     memset(d, 0, sizeof *d);
     d->n = n; strcpy(d->func, fn); strcpy(d->var, var);
@@ -1128,7 +1165,7 @@ static void fsempty(void) {    /* an overlay none of whose listed members sits i
  * land on), the failures dropped and the rest checked again until none fails. Then every survivor is applied. */
 #define MAXFE 2048
 static void force_slot(Regs *r, DWORD *stk) {
-    char fn[1024], nm[96], xn[96];
+    char fn[1024], nm[VNMAX], xn[VNMAX];
     static char why[MAXFE][300];
     int i, j, e, nel, ncol, gs = 0, hits, nc = 0, c, q, drop;
     static int ce[MAXFE], cd[MAXFE], cok[MAXFE]; static long coff[MAXFE]; static DWORD cov[MAXFE];   /* static: 10 KB */
@@ -1281,7 +1318,7 @@ static void force_slot(Regs *r, DWORD *stk) {
  *           ("two bytes nothing names") in one compile. Refused: param, gs, bad (N outside 1..256), x64. */
 #define MAXFK 32
 #define MAXFKV 256
-typedef struct { int n, kind, nv, seen; char func[256]; char var[MAXFKV][96]; long w; } FKDir;     /* kind 0 corder, 1 cwidth, 2 pad */
+typedef struct { int n, kind, nv, seen; char func[FNMAX]; char var[MAXFKV][VNMAX]; long w; } FKDir;     /* kind 0 corder, 1 cwidth, 2 pad */
 static FKDir fkdir[MAXFK]; static int nfkdir;
 static int FKHOOKID = -1, FKHOOK = -1; static DWORD FK_NPAR; static FLoc fkstep;   /* the offset loop's step */
 /* x64 (cl 17.00 StackPack, `fcolour64 <id> <this loc>`): ColorStackElements 100e1da4, the offset loop's first
@@ -1294,18 +1331,18 @@ static DWORD FS_TFUNC, FS_TOVL, FS_TNOHOME, FS_TMOD;      /* fslot64's: TLS offs
 static int FS_MODGS, FS_SHADOW, FS_ONEL, FS_OLOD, FS_OCOL, FS_ONCOL, FS_ONPAR, FS_ON2S, FS_NNEXT;
 static void fkload(char *line, int n) {
     static char rest[32768];
-    char kw[16], fn[256], *p, *h; FKDir *d;
+    char kw[16], fn[FNMAX], *p, *h; FKDir *d;
     for (h = strchr(line, '#'); h; h = strchr(h + 1, '#'))
         if (h > line && (h[-1] == ' ' || h[-1] == '\t')) { *h = 0; break; }
     strtok(line, "\r\n");
-    if (nfkdir >= MAXFK || sscanf(line, "%15s %255s %32767[^\n]", kw, fn, rest) != 3) { out("# c2force %d bad\n", n); return; }
+    if (nfkdir >= MAXFK || sscanf(line, "%15s %1023s %32767[^\n]", kw, fn, rest) != 3) { out("# c2force %d bad\n", n); return; }
     d = &fkdir[nfkdir];
     memset(d, 0, sizeof *d);
     d->n = n; strcpy(d->func, fn); d->kind = !strcmp(kw, "cwidth") ? 1 : !strcmp(kw, "pad") ? 2 : 0;
     for (p = strtok(rest, " \t<"); p; p = strtok(NULL, " \t<")) {
         if (d->nv >= MAXFKV) { out("# c2force %d bad (a corder chain of more than %d elements)\n", n, MAXFKV); return; }
         if (d->kind && d->nv == 1) { char *e; d->w = strtol(p, &e, 0); if (*e) { out("# c2force %d bad\n", n); return; } d->nv++; continue; }
-        strncpy(d->var[d->nv++], p, 95);
+        strncpy(d->var[d->nv++], p, VNMAX - 1);
     }
     if (d->kind ? d->nv != 2 : d->nv < 2) { out("# c2force %d bad\n", n); return; }
     nfkdir++;
@@ -1313,7 +1350,7 @@ static void fkload(char *line, int n) {
     else out("# c2force %d directive corder %s %s ..%s\n", n, d->func, d->var[0], d->var[d->nv - 1]);
 }
 static int fkcolour(const char *var, int nel, DWORD n2s, DWORD col, int ncol, char *why, int max) {
-    int j, e = -1, hits = 0, c; char nm[96];
+    int j, e = -1, hits = 0, c; char nm[VNMAX];
     for (j = 0; j < nel; j++) {
         fsname(rd(n2s + 4 * j), nm, sizeof nm);
         if (var[0] == '@' ? j == atoi(var + 1) : fsmatch(var, nm)) { if (e < 0) e = j; hits++; }
@@ -1423,16 +1460,16 @@ static void force_colours(Regs *r, DWORD *stk) {
  * param (the partner is a parameter's home: those are offered before colorElemental), gs (/GS cookie), conflict / size
  * (c2's own test of the target colour). */
 #define MAXFEL 512          /* csplit / cjoin lines (MAXFE is the slot moves of one function) */
-typedef struct { int n; int kind; char func[256]; char a[96]; char b[96]; int seen; } FEDir;   /* kind 0 csplit, 1 cjoin */
+typedef struct { int n; int kind; char func[FNMAX]; char a[VNMAX]; char b[VNMAX]; int seen; } FEDir;   /* kind 0 csplit, 1 cjoin */
 static FEDir fedir[MAXFEL]; static int nfedir;
 static int FEHOOKID = -1, FEHOOK = -1; static FLoc fesym, feret, fenpar; static DWORD fenparg;
 static int fepend = -1, fe_e, fe_c, fe_c0, fe_ncol, fe_npar; static DWORD fe_col, fe_sz[512];
 static void feload(char *line, int n) {           /* csplit FUNC VAR / cjoin FUNC A B */
-    char kw[16], fn[256], a[96], b[96], *h; int k; FEDir *d;
+    char kw[16], fn[FNMAX], a[VNMAX], b[VNMAX], *h; int k; FEDir *d;
     for (h = strchr(line, '#'); h; h = strchr(h + 1, '#'))
         if (h > line && (h[-1] == ' ' || h[-1] == '\t')) { *h = 0; break; }
     b[0] = 0;
-    k = sscanf(line, "%15s %255s %95s %95s", kw, fn, a, b);
+    k = sscanf(line, "%15s %1023s %255s %255s", kw, fn, a, b);
     if (nfedir >= MAXFEL || k < 3 || k != (strcmp(kw, "cjoin") ? 3 : 4)) { out("# c2force %d bad\n", n); return; }
     d = &fedir[nfedir++];
     memset(d, 0, sizeof *d);
@@ -1440,7 +1477,7 @@ static void feload(char *line, int n) {           /* csplit FUNC VAR / cjoin FUN
     out("# c2force %d directive %s %s %s%s%s\n", n, kw, fn, a, d->kind ? " " : "", b);
 }
 static int feelem(const char *var, int nel, DWORD n2s) {   /* the element of that name; -1 missing, -2 ambiguous */
-    int j, e = -1, hits = 0; char nm[96];
+    int j, e = -1, hits = 0; char nm[VNMAX];
     for (j = 0; j < nel; j++) {
         fsname(rd(n2s + 4 * j), nm, sizeof nm);
         if (var[0] == '@' ? j == atoi(var + 1) : fsmatch(var, nm)) { if (e < 0) e = j; hits++; }
@@ -1456,7 +1493,7 @@ static int fejoins(int e, DWORD sym, int c, int nel) {     /* colorElemental's o
     return 0;
 }
 static int force_elem(Regs *r, DWORD *stk) {      /* 1: a forced call (the exit must put the sizes back) */
-    char fn[1024], nm[96], pn[96], why[200];
+    char fn[1024], nm[VNMAX], pn[VNMAX], why[200];
     DWORD sym, n2s, func; int i, e, nel, ncol, npar, c, x, xc, k, cpick;
     fepend = -1;
     if (!nfedir || !fcurname(fn, sizeof fn)) return 0;
@@ -1515,7 +1552,7 @@ static int force_elem(Regs *r, DWORD *stk) {      /* 1: a forced call (the exit 
     return 0;
 }
 static void force_elem_exit(void) {               /* colorElemental returned: the sizes back, and what it did */
-    char fn[1024], nm[96]; FEDir *d; int c, now = -1, ncol;
+    char fn[1024], nm[VNMAX]; FEDir *d; int c, now = -1, ncol;
     DWORD col = rd(FS_COL + delta);
     if (fepend < 0) return;
     d = &fedir[fepend];
@@ -1560,7 +1597,7 @@ static void fs64pos(char *t, int max, int home, long off) {
     t[max - 1] = 0;
 }
 static void force_slot64(Regs *r, DWORD *stk) {
-    char fn[1024], nm[96], xn[96], ob[24], nb[24], bb[24];
+    char fn[1024], nm[VNMAX], xn[VNMAX], ob[24], nb[24], bb[24];
     static char why[MAXFE][300];
     static DWORD node[MAXFC64];
     int i, j, e, nel, ncol, npar, nP, gs = 0, hits, nc = 0, c, q, drop, k, tc, nn;
@@ -1763,7 +1800,7 @@ static void force_slot64(Regs *r, DWORD *stk) {
  * node: a real edge; X waiting on B through unissued predecessors is checked first, so such a hold issues
  * nothing else) B issues and the pair is refused not-ready as for `order`. */
 #define MAXFO 512
-typedef struct { int n; char func[256]; int region; int nlex; int lex[96]; int hold; } FODir;
+typedef struct { int n; char func[FNMAX]; int region; int nlex; int lex[96]; int hold; } FODir;
 static FODir fodir[MAXFO]; static int nfodir;
 static int FQPICKID = -1, FQREGID = -1, FQPICK = -1, FQREG = -1, FQREGION = -1;
 static DWORD FQ_READY, FQ_ENTRY, FQ_EXIT; static int FQ_LEX, FQ_UNIT, FQ_FL;
@@ -1771,12 +1808,12 @@ static DWORD FQ_BAD, FQ_SPEED, FQ_LAST, FQ_BUSY; static int FQ_BADKIND = -1, fqn
 static FLoc fqunit, fqbusy[2];
 static char fqfunc[1024];
 static void foload(char *line, int n) {           /* order|hold FUNC R L1 < L2 [< ..] */
-    char fn[256], kw[16], *p, *h, *e; FODir *d; int r;
+    char fn[FNMAX], kw[16], *p, *h, *e; FODir *d; int r;
     for (h = strchr(line, '#'); h; h = strchr(h + 1, '#'))
         if (h > line && (h[-1] == ' ' || h[-1] == '\t')) { *h = 0; break; }
     for (p = line; *p; p++) if (*p == '<') *p = ' ';
     if (nfodir >= MAXFO) { out("# c2force %d bad (too many order / hold lines: at most %d)\n", n, MAXFO); return; }
-    if (sscanf(line, "%15s %255s %d", kw, fn, &r) != 3) { out("# c2force %d bad\n", n); return; }
+    if (sscanf(line, "%15s %1023s %d", kw, fn, &r) != 3) { out("# c2force %d bad\n", n); return; }
     d = &fodir[nfodir];
     memset(d, 0, sizeof *d);
     d->n = n; strcpy(d->func, fn); d->region = r; d->hold = !strcmp(kw, "hold");
@@ -2002,16 +2039,16 @@ static void force_pick(Regs *r, DWORD *stk) {
  * floating-point chain is another rounding), single (one operand). The cfg:
  *     fswap <hook id> <tuple loc> <pre hook id or -1> <x87 type class> */
 #define MAXFW 512
-typedef struct { int n; char func[256]; int k; int seen; } FWDir;
+typedef struct { int n; char func[FNMAX]; int k; int seen; } FWDir;
 static FWDir fwdir[MAXFW]; static int nfwdir;
 static int FWHOOKID = -1, FWHOOK = -1, fwcount = -1, FWPREID = -1, FWPRE = -1, fwmark; static DWORD FWFPCLS = 0x4000;
 static FLoc fwtup;
 static char fwfunc[1024];
 static void fwload(char *line, int n) {           /* swap FUNC K */
-    char fn[256], *h; int k; FWDir *d;
+    char fn[FNMAX], *h; int k; FWDir *d;
     for (h = strchr(line, '#'); h; h = strchr(h + 1, '#'))
         if (h > line && (h[-1] == ' ' || h[-1] == '\t')) { *h = 0; break; }
-    if (nfwdir >= MAXFW || sscanf(line, "swap %255s %d", fn, &k) != 2 || k < 0) { out("# c2force %d bad\n", n); return; }
+    if (nfwdir >= MAXFW || sscanf(line, "swap %1023s %d", fn, &k) != 2 || k < 0) { out("# c2force %d bad\n", n); return; }
     d = &fwdir[nfwdir++];
     memset(d, 0, sizeof *d);
     d->n = n; strcpy(d->func, fn); d->k = k;
@@ -2063,15 +2100,15 @@ static void force_swap(Regs *r, DWORD *stk) {
  * prio is compared. The cfg:
  *     ffp <hook id> <web loc> */
 #define MAXFF2 512
-typedef struct { int n; char func[256]; char var[80]; int st; int nth; int seen; } FFDir;   /* nth: VAR#k (k-th insert) */
+typedef struct { int n; char func[FNMAX]; char var[VNMAX]; int st; int nth; int seen; } FFDir;   /* nth: VAR#k (k-th insert) */
 static FFDir ffdir[MAXFF2]; static int nffdir;
 static int FFHOOKID = -1, FFHOOK = -1;
 static FLoc ffweb;
 static void ffload(char *line, int n) {           /* fpreg FUNC VAR st|mem */
-    char fn[256], var[80], w[16], *h; FFDir *d;
+    char fn[FNMAX], var[VNMAX], w[16], *h; FFDir *d;
     for (h = strchr(line, '#'); h; h = strchr(h + 1, '#'))
         if (h > line && (h[-1] == ' ' || h[-1] == '\t')) { *h = 0; break; }
-    if (nffdir >= MAXFF2 || sscanf(line, "fpreg %255s %79s %15s", fn, var, w) != 3 || (strcmp(w, "st") && strcmp(w, "mem"))) {
+    if (nffdir >= MAXFF2 || sscanf(line, "fpreg %1023s %255s %15s", fn, var, w) != 3 || (strcmp(w, "st") && strcmp(w, "mem"))) {
         out("# c2force %d bad\n", n); return;
     }
     d = &ffdir[nffdir++];
@@ -2083,18 +2120,19 @@ static void ffload(char *line, int n) {           /* fpreg FUNC VAR st|mem */
     out("# c2force %d directive fpreg %s %s %d %s\n", n, d->func, d->var, d->nth, w);
 }
 static void force_fpreg(Regs *r, DWORD *stk) {
-    char fn[1024], nm[80], fd[80]; int i, hf, done = 0; DWORD gr; int pr, be;
+    char fn[1024], nm[VNMAX], fd[VNMAX]; int i, hf, done = 0, pass; DWORD gr; int pr, be;
     if (!nffdir || !fcurname(fn, sizeof fn)) return;
     gr = *flocp(&ffweb, r, stk);
     if (!gr) return;
     fgrname(gr, nm, sizeof nm);
     hf = fgrfield(gr, fd, sizeof fd);          /* `fpreg FUNC t+4 st`: t's field at 4 (its web is local<key>) */
+    for (pass = 0; pass < 2 && !done; pass++)   /* FPICKS: a line's own #k first, then a plain line */
     for (i = 0; i < nffdir; i++) {
         FFDir *d = &ffdir[i];
         if ((strcmp(d->var, nm) && !(hf && !strcmp(d->var, fd))) ||
             !(!strcmp(d->func, fn) || (fn[0] == '_' && !strcmp(d->func, fn + 1)))) continue;
-        d->seen++;                              /* every directive of this name counts the insert, applied or not */
-        if (done || (d->nth && d->nth != d->seen)) continue;
+        if (!pass) d->seen++;   /* every line of the name counts each sighting (FPICKS) */
+        if (done || !FPICKS(d, pass)) continue;
         done = 1;
         pr = (int)rd(gr + 0xc); be = (int)rd(gr + 0x40);
         if (d->st) {
@@ -2128,16 +2166,16 @@ static void force_fpreg(Regs *r, DWORD *stk) {
 #define MAXFB 512
 #define FBBEN (-0x1000000)
 #define FBKEEP 1
-typedef struct { int n; char func[256]; char var[80]; int nth; int seen; int keep; } FBDir;   /* nth: VAR#k, the k-th
+typedef struct { int n; char func[FNMAX]; char var[VNMAX]; int nth; int seen; int keep; } FBDir;   /* nth: VAR#k, the k-th
                                                                                   * sighting; keep: an unspill line */
 static FBDir fbdir[MAXFB]; static int nfbdir;
 static int FBHOOKID = -1, FBHOOK = -1;
 static FLoc fbweb;
 static void fbload(char *line, int n) {           /* spill FUNC VAR, unspill FUNC VAR */
-    char kw[16], fn[256], var[80], *h; FBDir *d;
+    char kw[16], fn[FNMAX], var[VNMAX], *h; FBDir *d;
     for (h = strchr(line, '#'); h; h = strchr(h + 1, '#'))
         if (h > line && (h[-1] == ' ' || h[-1] == '\t')) { *h = 0; break; }
-    if (nfbdir >= MAXFB || sscanf(line, "%15s %255s %79s", kw, fn, var) != 3) { out("# c2force %d bad\n", n); return; }
+    if (nfbdir >= MAXFB || sscanf(line, "%15s %1023s %255s", kw, fn, var) != 3) { out("# c2force %d bad\n", n); return; }
     d = &fbdir[nfbdir++];
     memset(d, 0, sizeof *d);
     d->n = n; strcpy(d->func, fn);
@@ -2148,20 +2186,21 @@ static void fbload(char *line, int n) {           /* spill FUNC VAR, unspill FUN
     out("# c2force %d directive %s %s %s %d\n", n, d->keep ? "unspill" : "spill", d->func, d->var, d->nth);
 }
 static void force_spill(Regs *r, DWORD *stk) {
-    char fn[1024], nm[80], knm[40]; int i, done = 0, isk; DWORD gr; int be;
+    char fn[1024], nm[VNMAX], knm[40]; int i, done = 0, isk, pass; DWORD gr; int be;
     if (!nfbdir || !fcurname(fn, sizeof fn)) return;
     gr = *flocp(&fbweb, r, stk);
     if (!gr) return;
     fgrname(gr, nm, sizeof nm);
     isk = fgrkname(gr, knm, sizeof knm);        /* a constant's web answers to imm<key> and k<value>, as for reg */
+    for (pass = 0; pass < 2 && !done; pass++)   /* FPICKS: a line's own #k first, then a plain line */
     for (i = 0; i < nfbdir; i++) {
         FBDir *d = &fbdir[i];
         const char *lv;
         if ((strcmp(d->var, nm) && !(isk && !strcmp(d->var, knm))) ||
             !(!strcmp(d->func, fn) || (fn[0] == '_' && !strcmp(d->func, fn + 1)))) continue;
         lv = isk && !strcmp(d->var, knm) ? knm : nm;   /* logged under the name the directive gave */
-        d->seen++;                              /* every directive of the name counts the sighting, applied or not */
-        if (done || (d->nth && d->nth != d->seen)) continue;
+        if (!pass) d->seen++;   /* every line of the name counts each sighting (FPICKS) */
+        if (done || !FPICKS(d, pass)) continue;
         done = 1;
         be = (int)rd(gr + 0x40);
         if (d->keep && be > 0) {
@@ -2198,7 +2237,7 @@ static void force_spill(Regs *r, DWORD *stk) {
  * pointed at a `ret N` stub with eax 0 (the function's "nothing done") instead of the displaced instructions. */
 #define MAXFL 512
 #define MAXSITE 4096
-typedef struct { int n; char func[256]; int kind; int a, b, nth, on, hits; } FLDir;   /* kind -1 flowlog */
+typedef struct { int n; char func[FNMAX]; int kind; int a, b, nth, on, hits; } FLDir;   /* kind -1 flowlog */
 static FLDir fldir[MAXFL]; static int nfldir;
 static const char *flkn[] = { "tailmerge", "codemotion", "blockmove", "headmerge", "ftail", "crossjump" };
 static int flpoint[MAXHOOK], flret[MAXHOOK];
@@ -2209,11 +2248,11 @@ static struct { int kind; DWORD t1, t2; int a, b, k; } flsite[MAXSITE];
 static int nflsite, flfull;
 static char flfunc[1024];
 static void flload(char *line, int n) {           /* KIND FUNC SITE on|off | flowlog FUNC */
-    char kw[16], fn[256], site[64], oo[8], *h, *p; FLDir *d; int k, na;
+    char kw[16], fn[FNMAX], site[64], oo[8], *h, *p; FLDir *d; int k, na;
     for (h = strchr(line, '#'); h; h = strchr(h + 1, '#'))
         if (h > line && (h[-1] == ' ' || h[-1] == '\t')) { *h = 0; break; }
     oo[0] = 0;
-    na = sscanf(line, "%15s %255s %63s %7s", kw, fn, site, oo);
+    na = sscanf(line, "%15s %1023s %63s %7s", kw, fn, site, oo);
     if (nfldir >= MAXFL) { out("# c2force %d bad (too many flow lines: at most %d)\n", n, MAXFL); return; }
     if (na < 2) { out("# c2force %d bad\n", n); return; }
     d = &fldir[nfldir];
@@ -2353,18 +2392,18 @@ static void force_flow(int h, Regs *r, DWORD *stk) {
  * byte, conflict. The cfg:
  *     fscratch <hook id> <tmp loc> <leaf loc> <_RegMap> <regAvail> <_BvConflicts> <_RegSym> <_NextIntPos> <_IntPhysRegs> */
 #define MAXFC 512
-typedef struct { int n; char func[256]; unsigned long tmp; int nth; int reg; int keep; int seen; } FCDir;
+typedef struct { int n; char func[FNMAX]; unsigned long tmp; int nth; int reg; int keep; int seen; } FCDir;
 static FCDir fcdir[MAXFC]; static int nfcdir;
 static int FCHOOKID = -1, FCHOOK = -1;
 static FLoc fctmp, fcleaf;
 static DWORD FC_REGMAP, FC_AVAIL, FC_CONF, FC_REGSYM, FC_NEXT, FC_LIST, fcstride;
 static char fcfunc[1024];
 static void fcload(char *line, int n) {           /* scratch FUNC tN[#k] REG [keep] */
-    char fn[256], t[64], rg[16], kw[16], *h; FCDir *d; int na;
+    char fn[FNMAX], t[64], rg[16], kw[16], *h; FCDir *d; int na;
     for (h = strchr(line, '#'); h; h = strchr(h + 1, '#'))
         if (h > line && (h[-1] == ' ' || h[-1] == '\t')) { *h = 0; break; }
     kw[0] = 0;
-    na = sscanf(line, "scratch %255s %63s %15s %15s", fn, t, rg, kw);
+    na = sscanf(line, "scratch %1023s %63s %15s %15s", fn, t, rg, kw);
     if (nfcdir >= MAXFC || na < 3 || t[0] != 't' || !isdigit((unsigned char)t[1]) || (na == 4 && strcmp(kw, "keep"))) {
         out("# c2force %d bad\n", n); return;
     }
@@ -2387,18 +2426,20 @@ static DWORD fcsym(int reg) {                     /* &_RegSym[reg]: the entry wh
     return fcstride ? b + fcstride * (DWORD)reg : 0;
 }
 static void force_scratch(Regs *r, DWORD *stk) {
-    char fn[1024], who[96]; DWORD tmp, leaf, id, rs, cur, hold; int i, ty, k, cr = 0;
+    char fn[1024], who[96]; DWORD tmp, leaf, id, rs, cur, hold; int i, ty, k, cr = 0, done = 0, pass;
     if (!nfcdir || !fcurname(fn, sizeof fn)) return;
     if (strcmp(fn, fcfunc)) { strcpy(fcfunc, fn); for (i = 0; i < nfcdir; i++) fcdir[i].seen = 0; }
     tmp = *flocp(&fctmp, r, stk); leaf = *flocp(&fcleaf, r, stk);
     if (!tmp) return;
     id = rd(tmp + 0x1c);
+    for (pass = 0; pass < 2 && !done; pass++)   /* FPICKS: a line's own #k first, then a plain line */
     for (i = 0; i < nfcdir; i++) {
         FCDir *d = &fcdir[i];
         const char *w = NULL; char wb[200];
         if (d->tmp != id || (strcmp(d->func, fn) && !(fn[0] == '_' && !strcmp(d->func, fn + 1)))) continue;
-        d->seen++;
-        if (d->nth && d->nth != d->seen) continue;
+        if (!pass) d->seen++;   /* every line of the name counts each sighting (FPICKS) */
+        if (done || !FPICKS(d, pass)) continue;
+        done = 1;
         ty = leaf ? (int)(rd(leaf + 0xa) & 0xffff) : 0;
         cur = rd(FC_NEXT + delta);
         cr = cur ? (int)rd(cur) : 0;
@@ -2431,7 +2472,6 @@ static void force_scratch(Regs *r, DWORD *stk) {
             for (k = 0; k < 3 && (int)rd(l + 4 * k) != d->reg; k++) ;
             if (k < 3) *(DWORD *)(FC_NEXT + delta) = l + 4 * ((k + 1) % 3);
         }
-        break;
     }
 }
 
@@ -2623,7 +2663,7 @@ static void setvar(const char *nm, DWORD v) {
 }
 
 static void install(BYTE *base) {
-    char path[MAX_PATH], line[512];
+    char path[MAX_PATH], line[4096];
     FILE *fp;
     BYTE *code, *p, *common;
     int i, k;
@@ -2745,7 +2785,7 @@ static void install(BYTE *base) {
                 FS_ACODE = (int)v[21]; FS_FL6 = (int)v[22]; FS_NNEXT = (int)v[23]; FS64 = 1;
             } else FSHOOKID = -1;
         } else if (!strcmp(a, "func") && nffilt < MAXFF) {
-            if (sscanf(line, "func %255s", ffilt[nffilt]) == 1) nffilt++;
+            if (sscanf(line, "func %1023s", ffilt[nffilt]) == 1) nffilt++;
         } else if (!strcmp(a, "flush")) eachflush = 1;
     }
     fclose(fp);
