@@ -383,13 +383,16 @@ hkOstream& hkOstream::operator<<(unsigned int u)
 	return *this;
 }
 
+// Retail calls the local _vsnprintf import thunk directly.
+extern "C" int __cdecl FUN_0107f380(char* buffer, size_t count, const char* format, va_list arguments);
+
 // @ 0x0107ef20
 void hkOstream::printf(const char* fmt, ...)
 {
 	char buf[1024];
 	va_list args;
 	va_start(args, fmt);
-	_vsnprintf(buf, 0x400, fmt, args);
+	FUN_0107f380(buf, sizeof(buf), fmt, args);
 	va_end(args);
 	m_writer->write(buf, hkString::strLen(buf));
 }
