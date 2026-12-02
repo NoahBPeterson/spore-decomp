@@ -2,3 +2,4 @@
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10200@cTerrainCameraController_s00b1_0200@@QAEPAMXZ  00b10200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10260@cTerrainCameraController_s00b1_0200@@QAEPAMXZ  00b10260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b104c0@cTerrainCameraController_s00b1_0200@@QAEXM@Z  00b104c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainCameraController.cpp  ?Reset@Spring1f@SP@@QAEXM@Z  00b0fbe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -513,16 +513,16 @@ void EA::XHTML::DOM::Document::DestroyFormControls()
 // @ 0x008e28b0
 void DocumentExt::SetAt(unsigned idx, EA::COM::IUnknown32* o)
 {
-    EA::AutoRefCount<EA::COM::IUnknown32>* begin = mResourceTable.mpBegin;
-    EA::AutoRefCount<EA::COM::IUnknown32>* end   = mResourceTable.mpEnd;
-    if (idx >= (unsigned)(end - begin))
+    if (idx >= (unsigned)(mResourceTable.mpEnd - mResourceTable.mpBegin))
         return;
-    EA::COM::IUnknown32* old = begin[idx].mpObject;
+    EA::AutoRefCount<EA::COM::IUnknown32>* slot =
+        *(EA::AutoRefCount<EA::COM::IUnknown32>* volatile*)&mResourceTable.mpBegin + idx;
+    EA::COM::IUnknown32* old = slot->mpObject;
     if (o == old)
         return;
     if (o)
         o->AddRef();
-    begin[idx].mpObject = o;
+    slot->mpObject = o;
     if (old)
         old->Release();
 }

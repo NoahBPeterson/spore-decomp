@@ -1863,12 +1863,16 @@ void __fastcall Sim_Dtor(Sim_s00a8_6b30* self)
 }
 
 // @ 0x00a87920
+struct VecEmptyTag_a87920 {};
+extern void* __cdecl VecDoAssign(void** out, Elem* begin, Elem* end, void* a, VecEmptyTag_a87920 b);
 VecAssigner* __thiscall VecAssigner::Assign(ElemVec* src)
 {
     int count = (int)((char*)src->end - (char*)src->begin) / 0x58;
     ((VecInitStub*)this)->Init(count, (Elem**)((char*)src + 0xc));
-    VecDoAssign((void**)&src, src->begin, src->end, p0, src);
-    p4 = src;
+    VecEmptyTag_a87920 tag;
+    void* out;
+    VecDoAssign(&out, src->begin, src->end, p0, tag);
+    p4 = out;
     return this;
 }
 

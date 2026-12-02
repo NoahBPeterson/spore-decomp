@@ -406,17 +406,13 @@ void __cdecl FUN_01041c30(void* icon, MinimapWin* win)
 uint32_t __cdecl FUN_01041c50(int a, void* obj, int flag)
 {
     uint32_t result = 0;
-    if (flag != 1) {
-        TriggerMgr* tm = (TriggerMgr*)GetTriggerMgr();
-        if (tm->mField2c == 1 || tm->mField2c == 2)
-            return result;
-    }
-    TerrainSphere* sphere = (TerrainSphere*)((TerrainEditor*)NounManager())->GetCurrentTerrainSphere();
-    if (sphere == 0)
-        return result;
-    if (!sphere->IsInTerrainSphere(obj)) {
-        sphere->HasFlagOrInsert(obj);
-        return ((TriggerMgr*)GetTriggerMgr())->PostTrigger(a, 1, 1, 0, 0, 0);
+    TriggerMgr* tm;
+    if (flag == 1 || ((tm = (TriggerMgr*)GetTriggerMgr())->mField2c != 1 && tm->mField2c != 2)) {
+        TerrainSphere* sphere = (TerrainSphere*)((TerrainEditor*)NounManager())->GetCurrentTerrainSphere();
+        if (sphere != 0 && !sphere->IsInTerrainSphere(obj)) {
+            sphere->HasFlagOrInsert(obj);
+            result = ((TriggerMgr*)GetTriggerMgr())->PostTrigger(a, 1, 1, 0, 0, 0);
+        }
     }
     return result;
 }

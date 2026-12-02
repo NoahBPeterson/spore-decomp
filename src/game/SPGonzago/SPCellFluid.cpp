@@ -64,27 +64,27 @@ int __cdecl FUN_00e4dbc0(void* selfv, int* pa, int* pb, int a4, int a5)
 }
 
 // @ 0x00e4dc90
-int __fastcall SP_sPositionToCellIndex(float* p)
+static __declspec(noinline) int __cdecl SP_sPositionToCellIndex(float* p)
 {
-    float a = p[0];
-    float b = p[1];
-    int x = SseFloorToInt((a - g_cellX) * g_15a7b9c);
-    int y = SseFloorToInt((b - g_cellY) * g_15a7ba0);
+    int x = SseFloorToInt((p[0] - g_cellX) * g_15a7b9c);
+    int y = SseFloorToInt((p[1] - g_cellY) * g_15a7ba0);
     if ((unsigned)x <= 0x13 && (unsigned)y <= 0xe)
         return y * 0x14 + x;
     return -1;
 }
+// keeps the TU-local static helper emitted with its register ABI (real caller is at 0x00e4e34b)
+int KeepSP_sPositionToCellIndex(float* p) { return SP_sPositionToCellIndex(p); }
 
 // @ 0x00e4dd20
-void __fastcall FUN_00e4dd20(float* in, float* out)
+static __declspec(noinline) void __cdecl FUN_00e4dd20(float* out, float* in)
 {
     out[0] = (in[0] - g_cellX) * g_15a7b9c;
     out[1] = (in[1] - g_cellY) * g_15a7ba0;
-    if (out[0] <= 0.0f) out[0] = 0.0f;
-    if (g_1483bbc <= out[0]) out[0] = g_1483bbc;
-    if (out[1] <= 0.0f) out[1] = 0.0f;
-    if (g_1483bb8 <= out[1]) out[1] = g_1483bb8;
+    out[0] = SseClamp(out[0], 0.0f, 19.999985f);
+    out[1] = SseClamp(out[1], 0.0f, 14.999985f);
 }
+// keeps the TU-local static helper emitted with its register ABI (real callers are at 0x00e4e3ce, 0x00e4e59d)
+void KeepFUN_00e4dd20(float* out, float* in) { FUN_00e4dd20(out, in); }
 
 // @ 0x00e4e170
 void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4, float* param_5, float* param_6, int* param_7)

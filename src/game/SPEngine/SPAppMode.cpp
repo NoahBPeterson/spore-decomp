@@ -608,20 +608,34 @@ bool SP::cApp::SetAppModeByIndex(int index)
     return false;
 }
 
+struct cAppIAppBase { virtual ~cAppIAppBase() {} };
+struct cAppHandlerBase { virtual ~cAppHandlerBase() {} };
+struct cAppRefCountBase { virtual ~cAppRefCountBase() {} int mRefCount; };
+struct cAppModeVector {
+    SP::cAppModeInfo* mpBegin;
+    SP::cAppModeInfo* mpEnd;
+    SP::cAppModeInfo* mpCapacity;
+    int mAlloc;
+    ~cAppModeVector(); // 0x007d8cc0
+};
+struct cAutoAppViewer {
+    IAppViewer* mpViewer;
+    ~cAutoAppViewer() { if (mpViewer != 0) mpViewer->Release(); }
+};
+struct cAppDtor : cAppIAppBase, cAppHandlerBase, cAppRefCountBase {
+    bool           mInitialized;        // +0x10
+    char           mAlign11[3];
+    cAppModeVector mAppModes;           // +0x14
+    int            mField24;            // +0x24
+    int            mModeIndex;          // +0x28
+    cAutoAppViewer mViewer;             // +0x2c
+    void*          mMainViewer;         // +0x30
+    virtual ~cAppDtor();
+};
+
 // @ 0x007d8d40
-void AppDestructor(SP::cApp* self)
+cAppDtor::~cAppDtor()
 {
-    self->mIAppVtbl = reinterpret_cast<void**>(0x01412598);
-    self->mHandlerVtbl = reinterpret_cast<void**>(0x01412584);
-    self->mRefCountVtbl = reinterpret_cast<void*>(0x01412580);
-    if (self->mViewer != 0)
-        self->mViewer->Release();
-    cAppModeInfoDestroyRange(self->mAppModesBegin, self->mAppModesEnd);
-    if (self->mAppModesBegin != 0 && reinterpret_cast<int*>(self->mAppModesBegin)[-1] != 0)
-        ea_free(self->mAppModesBegin);
-    self->mRefCountVtbl = reinterpret_cast<void*>(0x013ef094);
-    self->mHandlerVtbl = reinterpret_cast<void**>(0x013eb394);
-    self->mIAppVtbl = reinterpret_cast<void**>(0x013eb938);
 }
 
 // @ 0x007d8dc0

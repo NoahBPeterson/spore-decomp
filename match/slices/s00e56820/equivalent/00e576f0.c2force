@@ -1,0 +1,4 @@
+# 0x00e576f0: c2's choices that make cl 15.00 build retail's bytes from s00e56820.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00e576f0_impl@@YAXPADH@Z q eax
+reg ?FUN_00e576f0_impl@@YAXPADH@Z t197 ecx

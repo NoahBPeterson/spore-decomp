@@ -1550,17 +1550,35 @@ bool FUN_00ac9110(void* a, int* arr)
     return 1;
 }
 
+struct VQ_ac9150 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void* GetStream(); // +0x18
+};
+struct VS_ac9150 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void Finish();     // +0x1c
+    virtual VQ_ac9150* GetIO();// +0x20
+};
+struct VE_ac9150 {
+    virtual void v00();
+    virtual void Write(void* self); // +0x04
+};
 // @ 0x00ac9150
 void FUN_00ac9150(int* self, int* arr)
 {
-    int count = (arr[1] - arr[0]) / 0xc;
-    int* q = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
-    WriteUint32((void*)(*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q), &count, 1, 0);
+    int n = (arr[1] - arr[0]) / 0xc;
+    VQ_ac9150* __restrict q = ((VS_ac9150*)self)->GetIO();
+    int count = n;
+    void* strm = q->GetStream();
+    WriteUint32(strm, &count, 1, 0);
+    int* it = (int*)arr[0];
     int* end = (int*)arr[1];
-    for (int* it = (int*)arr[0]; it != end; it += 3) {
-        (*(void (__thiscall**)(int*, int*))((char*)VT(it) + 4))(it, self);
+    for (; it != end; it += 3) {
+        ((VE_ac9150*)it)->Write(self);
     }
-    (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
+    ((VS_ac9150*)self)->Finish();
 }
 
 // @ 0x00ac9200

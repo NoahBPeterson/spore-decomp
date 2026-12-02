@@ -326,8 +326,9 @@ bool ForEachStructure(void* visitor, HashTable* t)
 // @ 0x00cd3760
 void TM::F_cd3760(int a)
 {
-    M_b6f4e0((void*)a);
-    if (a != 0) {
+    int k = a;
+    M_b6f4e0((void*)k);
+    if (k != 0) {
         HashTable* t = (HashTable*)((char*)this + 0x78);
         HashIter it;
         t->find(&it, (const uint32_t*)&a);

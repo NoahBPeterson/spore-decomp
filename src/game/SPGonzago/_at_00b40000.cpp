@@ -3518,19 +3518,42 @@ void X::FUN_00b43290()
 }
 
 // @ 0x00b43710
+struct HashIter_b43710 {
+    HashNode* mpNode;
+    HashNode** mpBucket;
+    HashIter_b43710() {}
+    HashIter_b43710(const HashIter_b43710& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    bool operator==(const HashIter_b43710& x) const { return mpNode == x.mpNode; }
+};
+struct Map_b43710 {
+    void* mpPad0;
+    HashNode** mpBucketArray;
+    uint32_t mnBucketCount;
+    HashIter_b43710 end() const
+    {
+        HashIter_b43710 i;
+        i.mpNode = mpBucketArray[mnBucketCount];
+        i.mpBucket = mpBucketArray + mnBucketCount;
+        return i;
+    }
+    HashIter_b43710 find(cObj* const& key) const;   // 0x00645ed0
+    HashIter_b43710* erase(HashIter_b43710* out, HashIter_b43710 it); // 0x01068380
+};
 void __cdecl FUN_00b43710(u32 key)
 {
-    Iter it;
-    ((cHash16*)(g_167eb70 + 0x58))->Find(&it, &key);      // find(&it, &key)
-
-    cHash16* ht = (cHash16*)(g_167eb70 + 0x58);
-
-    if (it.node != ht->mBuckets[ht->mBucketCount]) {
-        int* pair = *(int**)((char*)it.node + 4);
-        FUN_00bbc330(*(int*)(g_167eb70 + 4), pair[2]);
-        FUN_00b72260(pair[0]);
-        it = ((cHash16*)(g_167eb70 + 0x58))->Erase(it);
-    }
+    Mgr* w = g_mgr;
+    Map_b43710* m = (Map_b43710*)&w->map;
+    HashIter_b43710 it = m->find(reinterpret_cast<cObj* const&>(key));
+    HashNode* node = it.mpNode;
+    if (node == m->end().mpNode)
+        return;
+    Obj_s00b4_7600* o = node->mpObj;
+    F_bbc330(w->m4, o->m8);
+    g_mgr->pool.F_b72260(o->m0);
+    HashIter_b43710 arg;
+    arg.mpNode = node;
+    arg.mpBucket = it.mpBucket;
+    ((Map_b43710*)&g_mgr->map)->erase(&it, arg);
 }
 
 // @ 0x00b43790
@@ -5024,24 +5047,23 @@ void SteerVec::push_back()
 void __cdecl FUN_00b48ea0(float dt)
 {
     cIceEntry* it = g_167eb70_s00b4_8110->mpIceBegin;
-    cIceEntry* p  = it + 1;
-    if (it != g_167eb70_s00b4_8110->mpIceEnd) {
-        do {
-            _ReadWriteBarrier();
-            it->mValue -= dt;
-            if (it->mValue <= 0.0f) {
-                cIceEntry* pEnd = g_167eb70_s00b4_8110->mpIceEnd;
-                cIceEntry* s = p;
+    while (it != g_167eb70_s00b4_8110->mpIceEnd) {
+        _ReadWriteBarrier();
+        it->mValue -= dt;
+        if (it->mValue <= 0.0f) {
+            cIceEntry** pEndRef = &g_167eb70_s00b4_8110->mpIceEnd;
+            cIceEntry* pEnd = *pEndRef;
+            if (it + 1 < pEnd) {
+                cIceEntry* s = it + 1;
+                cIceEntry* d = it;
                 while (s != pEnd) {
-                    s[-1] = *s;
-                    ++s;
+                    *d++ = *s++;
                 }
-                --g_167eb70_s00b4_8110->mpIceEnd;
-            } else {
-                ++it;
-                ++p;
             }
-        } while (it != g_167eb70_s00b4_8110->mpIceEnd);
+            --*pEndRef;
+        } else {
+            ++it;
+        }
     }
 }
 

@@ -1,0 +1,5 @@
+# 0x00b0fbe0: c2's choices that make cl 15.00 build retail's bytes from SPTerrainCameraController.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Reset@Spring1f@SP@@QAEXM@Z local8 xmm1
+reg ?Reset@Spring1f@SP@@QAEXM@Z local9 xmm2
+reg ?Reset@Spring1f@SP@@QAEXM@Z local10 xmm3

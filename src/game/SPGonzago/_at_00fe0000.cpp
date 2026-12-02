@@ -878,23 +878,33 @@ cCachedEventData::cCachedEventData()
     ((MC*)&mHomeworldStarsList)->f_00d01790(0x352);
 }
 
+struct MsgSrv_7210 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void RemoveListener(uint32_t h, uint32_t msg, uint32_t prio); // +0x2c
+};
 // @ 0x00fe7210
 bool cHelper7210::HandleEvent(uint32_t msg, int* arg)
 {
     if (msg == 0xcc0bf723u && mbFieldB8 != 0) {
-        if (*arg == 2) {
+        switch (*arg) {
+        case 2: {
             void* a = FUN_00fd9c60();
             ((MC*)a)->f_00fdf5f0();
+            break;
+        }
         }
         ((MC*)FUN_00b3d380())->f_00b32250(0x7e9e4b7u);
 
-        uint32_t self = (uint32_t)(uintptr_t)this;
-        uint32_t handler = (self != 4) ? self : 0;
         mbFieldB8 = 0;
-
-        void* server = FUN_0067dcc0();
-        typedef void (__thiscall* Fn)(void*, uint32_t, uint32_t, uint32_t);
-        ((Fn)VF(server, 0x2c))(server, handler, 0xcc0bf723u, 0xffffd8f1u);
+        uint32_t owner = (uint32_t)(uintptr_t)this - 4;
+        uint32_t handler;
+        if (owner != 0)
+            handler = (uint32_t)(uintptr_t)this;
+        else
+            handler = 0;
+        ((MsgSrv_7210*)FUN_0067dcc0())->RemoveListener(handler, 0xcc0bf723u, 0xffffd8f1u);
     }
     return false;
 }

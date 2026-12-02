@@ -105,24 +105,27 @@ int util_FixMulDiv(int param_1, int param_2)
     if (param_1 < 0) {
         param_1 = -param_1;
         sign = -1;
-        if (param_2 >= 0)
-            goto calc;
-        sign = 1;
+        if (param_2 < 0) {
+            sign = 1;
+            param_2 = -param_2;
+        }
     } else {
         sign = 1;
-        if (param_2 >= 0)
-            goto calc;
-        sign = -1;
+        if (param_2 < 0) {
+            sign = -1;
+            param_2 = -param_2;
+        }
     }
-    param_2 = -param_2;
-calc:
     {
-        unsigned hi1 = (param_1 >> 0x10) & 0xffff;
-        unsigned hi2 = (param_2 >> 0x10) & 0xffff;
-        unsigned lo1 = (unsigned)param_1 & 0xffff;
-        unsigned lo2 = (unsigned)param_2 & 0xffff;
-        return (int)(((hi1 * 0x10000 + lo1) * hi2 + lo2 * hi1) * 0x400
-                     + ((lo2 * lo1) >> 6)) * sign;
+        unsigned short hi1 = (unsigned short)(param_1 >> 0x10);
+        unsigned short hi2 = (unsigned short)(param_2 >> 0x10);
+        unsigned short lo1 = (unsigned short)param_1;
+        unsigned short lo2 = (unsigned short)param_2;
+        unsigned p1 = (unsigned)hi1 * hi2;
+        unsigned p3 = (unsigned)lo2 * hi1;
+        unsigned p2 = (unsigned)lo1 * hi2;
+        unsigned p4 = (unsigned)lo1 * lo2;
+        return (int)((((p1 << 16) + p2 + p3) << 10) + (p4 >> 6)) * sign;
     }
 }
 

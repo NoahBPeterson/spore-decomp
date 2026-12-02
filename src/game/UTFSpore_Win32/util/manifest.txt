@@ -7,3 +7,4 @@
 ../src/game/UTFSpore_Win32/util.cpp  ?Delete_hashClass@@YAXPAUTsiHashClass@@@Z  008d1cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/util.cpp  ?get_using_uint16_hashClass@@YAHHGPAG@Z  008d1ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/util.cpp  ?util_ShortFracMul@@YAHHF@Z  008d1670  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/util.cpp  ?util_FixMulDiv@@YAHHH@Z  008d1600  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

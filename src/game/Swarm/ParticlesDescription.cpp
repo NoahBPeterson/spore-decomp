@@ -715,36 +715,77 @@ struct cElemVector {
 
 #define FLT_MAX 3.402823466e+38f
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct Elem1CIter {
+    Elem1C* p;
+    Elem1CIter(Elem1C* q) : p(q) {}
+};
+struct Sub4_50 { float a, b, c, d; void Copy(const Sub4_50& r) { a = r.a; b = r.b; c = r.c; d = r.d; } };
+struct Sub2_50 { float a, b; void Copy(const Sub2_50& r) { a = r.a; b = r.b; } };
+struct Rec_50 {
+    float w0;
+    Sub4_50 s1;
+    Sub2_50 s2;
+    void Copy(const Rec_50& r) { w0 = r.w0; s1.Copy(r.s1); s2.Copy(r.s2); }
+};
+
 // @ 0x00a99350
-Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst)
+Elem1CIter Elem1C_ctor_range(Elem1CIter first, Elem1CIter last, Elem1C* dst)
 {
-    *out = dst;
-    if (first != last) {
-        Elem1C* s = first;
+    Elem1CIter out(dst);
+    Elem1C* s = first.p;
+    if (s != last.p) {
         Elem1C* d = dst;
         do {
-            if (d) *d = *s;
-            ++s; ++d;
-        } while (s != last);
-        *out = d;
+            if (d) {
+                ((Rec_50*)d)->Copy(*(const Rec_50*)s);
+                _ReadWriteBarrier();
+                s = *(Elem1C* volatile*)&first.p;
+            }
+            ++s;
+            ++d;
+            *(Elem1C* volatile*)&first.p = s;
+        } while (s != last.p);
+        out.p = d;
     }
-    return dst;
+    return out;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct Elem1CIter_b0 {
+    Elem1C* p;
+    Elem1CIter_b0(Elem1C* q) : p(q) {}
+};
+
 // @ 0x00a993b0
-Elem1C* Elem1C_ctor_range_off14(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst)
+Elem1CIter_b0 Elem1C_ctor_range_off14(Elem1CIter_b0 first, Elem1CIter_b0 last, Elem1C* dst)
 {
-    *out = dst;
-    if (first != last) {
-        Elem1C* s = first;
+    Elem1CIter_b0 out(dst);
+    Elem1C* s = first.p;
+    if (s != last.p) {
         Elem1C* d = dst;
         do {
-            if (d) *d = *s;
-            ++s; ++d;
-        } while (s != last);
-        *out = d;
+            if (d) {
+                float* b = &d->w[3];
+                d->w[0] = s->w[0];
+                d->w[1] = s->w[1];
+                d->w[2] = s->w[2];
+                b[0] = s->w[3];
+                b[1] = s->w[4];
+                b[2] = s->w[5];
+                b[3] = s->w[6];
+                _ReadWriteBarrier();
+                s = *(Elem1C* volatile*)&first.p;
+            }
+            ++s;
+            ++d;
+            *(Elem1C* volatile*)&first.p = s;
+        } while (s != last.p);
+        out.p = d;
     }
-    return dst;
+    return out;
 }
 
 // @ 0x00a9a1c0

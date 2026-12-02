@@ -9,3 +9,4 @@
 ../src/game/SPEngine/SPAppMode.cpp  ?AppMode@cApp@SP@@QAEPAUIAppMode@@I@Z  007d8270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?SetAppMode@cApp@SP@@QAE_NI@Z  007d8c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?PreInitAppModes@cApp@SP@@QAE_NXZ  007d81f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ??1cAppDtor@@UAE@XZ  007d8d40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

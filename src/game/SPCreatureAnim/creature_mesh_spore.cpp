@@ -376,14 +376,24 @@ static float rsqrt_fast(float x)   // 0x009c5e90 is UpdateBodyShapes2, which sta
 // @ 0x009c6440
 void creature_mesh_instance_data::SetStateInWorld(int, int, void* worldArg)
 {
-    int n = static_cast<int>(BodyMeshes.mpEnd - BodyMeshes.mpBegin);
-    for (int i = 0; i < n; ++i) {
-        cMWModel* model = BodyMeshes.mpBegin[i].model;
-        if (model != 0)
-            model->mpWorld->SetModelInWorld(model, worldArg);
+    cMWModel** pLo = &mesh_lo.mObj;
+    body_mesh_data** pB = &BodyMeshes.mpBegin;
+    int n = (int)((char*)BodyMeshes.mpEnd - (char*)*pB) / 0x14;
+    if (n != 0) {
+        int off = 0;
+        int count = n;
+        do {
+            body_mesh_data* base = BodyMeshes.mpBegin;
+            if (*(cMWModel**)((char*)base + off + 0x0c) != 0) {
+                cMWModel* model = *(cMWModel**)((char*)&BodyMeshes.mpBegin->model + off);
+                model->mpWorld->SetModelInWorld(*(cMWModel**)((char*)&BodyMeshes.mpBegin->model + off), worldArg);
+            }
+            off += 0x14;
+            --count;
+        } while (count != 0);
     }
 
-    if (mesh_lo.mObj != 0)
+    if (*pLo != 0)
         mesh_lo.mObj->mpWorld->SetModelInWorld(mesh_lo.mObj, worldArg);
 }
 

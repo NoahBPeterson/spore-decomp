@@ -4,7 +4,6 @@
 008e26e0 170 parameter register assignment (s->edi, len->ebx) swapped vs original; difftest PASS (214 valid, 85.7% cov) after annotating SA::AllocateNewBlock 0x928ba0 and the DNodeA ctor 0x8e55d0 flags: /O2 /MD /Gy /EHsc /TP
 008e2770 167 parameter register assignment (s->edi, len->ebx) swapped vs original flags: /O2 /MD /Gy /EHsc /TP
 008e2810 57 inline wcscmp expansion differs (no CRT call in original) flags: /O2 /MD /Gy /EHsc /TP
-008e28b0 68 vector element refcount assignment register schedule differs flags: /O2 /MD /Gy /EHsc /TP
 008e2930 44 intrusive-list loop: original reloads [this+0x104] each iteration, cl hoists it flags: /O2 /MD /Gy /EHsc /TP
 008e2c10 429 Holder::CreateElement: complete; register assignment (this in edi/ebp, element var) differs, failure epilogue not shared; difftest PASS at --inputs 1000 (441 valid, 66.7% cov; WEAK 161 valid at the default 400) after annotating SA::AllocateNewBlock 0x928ba0 flags: /O2 /MD /Gy /EHsc /TP
 008e2dd0 166 CSSParser ctor: two vtable stores (0x1436d94/0x1436ddc), StackAllocator ctor@0x928cd0 + Init@0x928b00 at this+0x08, resource provider@0x8fe480, string free-list heads, optional Fn8e25d0 load; size 201 vs 212; equiv FAIL (5/5 valid inputs, execution) flags: /O2 /MD /Gy /EHsc /TP

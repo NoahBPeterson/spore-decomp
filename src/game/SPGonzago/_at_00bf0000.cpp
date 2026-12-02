@@ -5825,29 +5825,18 @@ void cCommunity_s00bf_d9f0::ReleaseTable()
 }
 
 // @ 0x00bfe7c0
-void FUN_00bfe7c0(SeqIter* out, RefObj*** bucketLo, RefObj** cur, RefObj** end, void** key)
+Iter __cdecl FUN_00bfe7c0(Iter first, Iter last, int* key)
 {
-  int* sp10 = (int*)out;        // out
-  RefObj** sp14 = cur;          // cur
-  RefObj*** sp18 = bucketLo;    // bucket
-  RefObj** sp1c = end;          // end
-  void* k = *key;
-  if (sp14 == sp1c) goto result;
-  for (;;) {
-    if (*sp14 == (RefObj*)k) break;
-    ++sp14;
-    if (sp14 == sp1c) {
-      ++sp18;
-      sp14 = *sp18;
-      sp1c = sp14 + 0x40;
+    while (first.cur != last.cur && *first.cur != *key) {
+        ++first.cur;
+        if (first.cur == first.end) {
+            ++first.arr;
+            first.begin = *first.arr;
+            first.end = first.begin + 0x40;
+            first.cur = first.begin;
+        }
     }
-  }
-result:
-  sp10[0] = (int)sp14;
-  sp10[1] = (int)sp18;
-  sp10[2] = (int)sp1c;
-  sp10[3] = (int)sp18;
-  if (out != 0) (void)sp10;
+    return first;
 }
 // @ 0x00bfe840
 void FUN_00bfe840(SeqIter* out, SeqIter* a, SeqIter* b)

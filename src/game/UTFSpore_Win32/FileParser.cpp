@@ -189,6 +189,7 @@ struct FileNotifyHashNode {
     FileNotifyKeyBuf mKey;       // +0x00
     int              mReserved;  // +0x0c
     FileNotifyRefPtr mValue;     // +0x10
+    FileNotifyHashNode(const void* key, FileNotifyRefPtr* val);   // 0x0083fa80 thiscall, ret 8
     __declspec(noinline) ~FileNotifyHashNode();
 };
 
@@ -608,17 +609,44 @@ void __stdcall DoFreeNodesFileNotify(char** bucketArray, unsigned bucketCount)
     }
 }
 
+struct FileNotifyIter_83ff30 {
+    int node;
+    int bucket;
+    FileNotifyIter_83ff30() {}
+    FileNotifyIter_83ff30(int n, int b) : node(n), bucket(b) {}
+};
+struct FileNotifyPair_83ff30 {
+    FileNotifyIter_83ff30 first;
+    bool second;
+};
+struct HashTag_83ff30 {};
+struct HashmapFileNotifyThis_83ff30 {
+    int  mPad0;       // +0x00
+    int* mpBuckets;   // +0x04
+    int  mnBuckets;   // +0x08
+    FileNotifyIter_83ff30 FUN_007e2ea0(const void* key);                                   // 0x007e2ea0 thiscall, ret 8
+    __declspec(noalias) FileNotifyPair_83ff30 FUN_0083fde0(const FileNotifyHashNode& value, HashTag_83ff30 tag);  // 0x0083fde0 thiscall, ret 0xc
+    FileNotifyIter_83ff30 end() {
+        int* b = mpBuckets + mnBuckets;
+        return FileNotifyIter_83ff30(*b, (int)b);
+    }
+    FileNotifyPair_83ff30 insert(const FileNotifyHashNode& value) {
+        return FUN_0083fde0(value, HashTag_83ff30());
+    }
+};
+
 // @ 0x0083ff30
 int __fastcall HashmapFileNotifyLookup(int* self, int, int key)
 {
-    int out[8];
-    HashFindFileNotify(self, out, (void*)key);
-    if ((int)out[0] != *(int*)(*(int*)((char*)self + 4) + *(int*)((char*)self + 8) * 4))
-        return out[0] + 0x10;
-    int zero = 0;
-    int val = (int)PairCtorRefPtr((void**)out, 0, (void**)key, &zero);
-    HashInsertFileNotify(self, 0, out, (int*)key);
-    return out[0] + 0x10 + (val - val);
+    struct ZeroRef { FileChangeNotificationRef* p; ZeroRef() : p(0) {} ~ZeroRef() { _ReadWriteBarrier(); } };
+    HashmapFileNotifyThis_83ff30* m = (HashmapFileNotifyThis_83ff30*)self;
+    {
+        FileNotifyIter_83ff30 it = m->FUN_007e2ea0((const void*)key);
+        if (it.node != m->end().node)
+            return it.node + 0x10;
+    }
+    ZeroRef zero;
+    return m->insert(FileNotifyHashNode((const void*)key, (FileNotifyRefPtr*)&zero)).first.node + 0x10;
 }
 
 // @ 0x0083fff0
