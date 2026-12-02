@@ -57,6 +57,14 @@ struct PropertyUser {
     virtual bool GetProperty_0041ea70(uint32_t id, PropertyT*& out);   // +0x24
 };
 
+struct ArtifactEntry {
+    uint32_t mKey;
+    uint32_t mData04[3];
+    short mId;
+    uint16_t mData12;
+    uint32_t mData14[6];
+};
+
 struct PlanetData {
     virtual int AddRef();          // +0x0
     virtual int Release();         // +0x4
@@ -80,7 +88,10 @@ struct PlanetData {
     uint32_t* mpD4;                // +0xd4
     char pad_d8[0x124 - 0xd8];
     int mField124;                 // +0x124
-    char pad_128[0x15c - 0x128];
+    char pad_128[0x134 - 0x128];
+    ArtifactEntry* mpArtifactsBegin;  // +0x134
+    ArtifactEntry* mpArtifactsEnd;    // +0x138
+    char pad_13c[0x15c - 0x13c];
     uint32_t mp15C;               // +0x15c
     uint32_t mp160;               // +0x160
     char pad_164[0x170 - 0x164];
@@ -490,18 +501,23 @@ int VPlanet::FUN_00c71120()
 }
 
 // @ 0x00c71160  SP::RemoveArtifact
-void __cdecl RemoveArtifact_00c71160(char* p, int* key, short id)
+void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id)
 {
-    int n = (int)(*(int*)(p + 0x138) - *(int*)(p + 0x134)) / 0x2c;
-    int* e = *(int**)(p + 0x134);
-    for (int i = 0; i < n; ++i, e += 0xb) {
-        if (e[0] == key[0] && (short)e[4] == id) {
-            int* dst = *(int**)(p + 0x134) + i * 0xb;
-            int* src = (int*)(*(int*)(p + 0x138) - 0x2c);
-            for (int k = 11; k != 0; --k) *dst++ = *src++;
-            *(int*)(p + 0x138) -= 0x2c;
-            return;
-        }
+    int count = planet->mpArtifactsEnd - planet->mpArtifactsBegin;
+    _ReadWriteBarrier();
+    int i = 0;
+    if (count > 0) {
+        const uint32_t keyValue = *key;
+        ArtifactEntry* entry = planet->mpArtifactsBegin;
+        do {
+            if (entry->mKey == keyValue && entry->mId == (short)id) {
+                planet->mpArtifactsBegin[i] = planet->mpArtifactsEnd[-1];
+                --planet->mpArtifactsEnd;
+                return;
+            }
+            ++i;
+            ++entry;
+        } while (i < count);
     }
 }
 
