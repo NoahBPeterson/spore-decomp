@@ -6,7 +6,7 @@
 #include "rw/audio/core/System.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" char g_mixvoices;      // 0x016e8174
+extern "C" void* g_mixvoices;     // 0x016e8174
 extern "C" char g_strUserFilter[];// 0x014ce834
 
 // ---- items of slice s01156960 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -17,7 +17,7 @@ struct System {
     void  Free(void* p, int flags);                                 // 0x112c850
 };
 extern "C" System* g_system;      // 0x016e61a8
-extern "C" char g_mixvoices;      // 0x016e8174
+extern "C" void* g_mixvoices;     // 0x016e8174
 extern "C" char g_strUserFilter[];// 0x014ce834
 void  FUN_011596d0(void* dst, void* src);                       // 0x11596d0
 // ---- items of slice s01156960 end
@@ -46,7 +46,7 @@ struct MpegListNode {
 // @ 0x01156b40
 extern "C" void MIX_filteradd(int voice, int unused, int* desc)
 {
-    char* v = (char*)&g_mixvoices + voice * 0x5c;
+    char* v = (char*)g_mixvoices + voice * 0x5c;
     char* st = (char*)g_system->Alloc(desc[1], g_strUserFilter, 0x10, 0);
     ((void (__cdecl*)(void*, int, int))desc[3])(st, desc[0], unused);
     *(u16*)(st + 0x18) = *(u16*)((char*)desc + 8);

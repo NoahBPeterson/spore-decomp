@@ -4057,11 +4057,13 @@ void CityThing::UpdateDistances()
 // @ 0x00bf5b90
 float CityThing::GetDistance(void* key)
 {
-    if (key != 0)
-        ((void (__thiscall*)(void*))_vt(key, 0))(key);
-
-    void* local = key;
-    float* slot = ((float* (__thiscall*)(void*, void*))FUN_00bf5050)(&m_map, &local);
+    float* slot;
+    {
+        void* local = key;
+        if (key != 0)
+            ((void (__thiscall*)(void*))_vt(key, 0))(key);
+        slot = ((float* (__thiscall*)(void*, void*))FUN_00bf5050)(&m_map, &local);
+    }
     float value = *slot;
 
     if (key != 0)

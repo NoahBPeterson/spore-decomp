@@ -1,3 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?Init@ClusterMap@@QAEPAU1@XZ  006dffc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplCR@@YAXPAUcClusterRect_s006d_eee0@SP@@0HABUcRectAreaSort@@@Z  006dfb00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?MakeHeapCR@@YAXPAUcClusterRect_s006d_eee0@SP@@0ABUcRectAreaSort@@@Z  006df170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?PartialSortKeyGT@@YAXPAPAUSortKeyObj@@00ABUSortKeyGreater@@@Z  006df470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
