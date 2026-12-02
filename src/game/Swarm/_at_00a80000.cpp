@@ -858,7 +858,7 @@ void* WriteDescRec(IOStream* s, void* v)
 // @ 0x00a84850
 void* ReadLODScales(IOStream* s, void* v)
 {
-    uint32_t n = 0;
+    uint32_t n;
     ReadInt32(s, &n, 1, 0);
     ((ResizableVec*)v)->resize((int)n);                        // 0x00a6f010
     for (uint32_t i = 0; i < n; ++i) {
