@@ -277,18 +277,6 @@ int ExceptionHandlerWin32::GetExceptionString(char* buf, unsigned n) {
     case 0xc0000006:
         strncpy(buf, "IN_PAGE_ERROR", n);
         return (int)strlen(buf);
-    case 0xc0000008:
-        strncpy(buf, "INVALID_HANDLE", n);
-        return (int)strlen(buf);
-    case 0xc000001d:
-        strncpy(buf, "ILLEGAL_INSTRUCTION", n);
-        return (int)strlen(buf);
-    case 0xc0000025:
-        strncpy(buf, "NONCONTINUABLE_EXCEPTION", n);
-        return (int)strlen(buf);
-    case 0xc0000026:
-        strncpy(buf, "INVALID_DISPOSITION", n);
-        return (int)strlen(buf);
     case 0xc000008c:
         strncpy(buf, "ARRAY_BOUNDS_EXCEEDED", n);
         return (int)strlen(buf);
@@ -322,8 +310,20 @@ int ExceptionHandlerWin32::GetExceptionString(char* buf, unsigned n) {
     case 0xc0000096:
         strncpy(buf, "PRIV_INSTRUCTION", n);
         return (int)strlen(buf);
+    case 0xc000001d:
+        strncpy(buf, "ILLEGAL_INSTRUCTION", n);
+        return (int)strlen(buf);
+    case 0xc0000025:
+        strncpy(buf, "NONCONTINUABLE_EXCEPTION", n);
+        return (int)strlen(buf);
     case 0xc00000fd:
         strncpy(buf, "STACK_OVERFLOW", n);
+        return (int)strlen(buf);
+    case 0xc0000026:
+        strncpy(buf, "INVALID_DISPOSITION", n);
+        return (int)strlen(buf);
+    case 0xc0000008:
+        strncpy(buf, "INVALID_HANDLE", n);
         return (int)strlen(buf);
     default: {
         DWORD len = FormatMessageA(0xa00, GetModuleHandleA("NTDLL.DLL"), code, 0, buf, n, 0);

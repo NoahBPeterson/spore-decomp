@@ -6658,10 +6658,10 @@ void __stdcall FUN_00d414e0(uint32_t tuningId)
 {
     switch (tuningId - 0x01654c01) {
     case 0: LoadCreatureGameplayTuning(0xad56080c, 0x7c340397); return;
-    case 1: LoadCreatureGameplayTuning(0x00000000, 0x7c340397); return;
-    case 2: LoadCreatureGameplayTuning(0x02ae0c7e, 0x7c340397); return;
-    case 3: LoadCreatureGameplayTuning(0xf71fa311, 0x7c340397); return;
-    case 4: return;
+    case 3: LoadCreatureGameplayTuning(0x00000000, 0x7c340397); return;
+    case 4: LoadCreatureGameplayTuning(0x02ae0c7e, 0x7c340397); return;
+    case 1: LoadCreatureGameplayTuning(0xf71fa311, 0x7c340397); return;
+    case 2: return;
     }
 }
 

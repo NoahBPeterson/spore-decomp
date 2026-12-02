@@ -860,10 +860,10 @@ const char* cTribeTool_s00c9_c1b0::GetToolTypeAsCharStar()
     case 4:  return "Recruiting Horn";
     case 5:  return "Recruiting Shakable Percussion Instrument";
     case 6:  return "Recruiting Didgeridoo";
-    case 7:  return "Heal Tool";
-    case 8:  return "Gather Tool";
-    case 9:  return "Firepit - Throw Party $5";
-    case 10: return "Fish Tool";
+    case 9:  return "Heal Tool";
+    case 7:  return "Gather Tool";
+    case 10: return "Firepit - Throw Party $5";
+    case 8:  return "Fish Tool";
     default: return "";
     }
 }

@@ -155,9 +155,9 @@ bool __cdecl f_ee0eb0(Container* c, Elem* e, void* p3, int arg4, unsigned id)
     bool r = false;
     if (FUN_00eddf30(e, p3, (void*)arg4, (void*)id)) {
         switch (id) {
-        case 0x742bdb0: r = f_ee0d70(c, e, arg4); break;
+        case 0x742bdb0: r = f_ee0af0(c, e, arg4); break;
         case 0x742bdc0: r = f_ee0c30(c, e, arg4); break;
-        case 0x742bdd0: r = f_ee0af0(c, e, arg4); break;
+        case 0x742bdd0: r = f_ee0d70(c, e, arg4); break;
         }
     }
     return r;

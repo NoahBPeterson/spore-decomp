@@ -450,8 +450,8 @@ void VVec::reserve(uint n)
     if (n > (uint)(((char*)this->mpCap_08 - (char*)this->mpBegin_00) / 0x38)) {
         void* mem;
         if (n != 0)
-            mem = EAAllocate(n * 0x38, g_allocName_13ebb38, 0, 0,
-                             g_allocFile_13f09b4, 0xd1);
+            mem = EAAllocate(n * 0x38, g_allocFile_13f09b4, 0, 0,
+                             g_allocName_13ebb38, 0xd1);
         else
             mem = 0;
         vect_copy(this->mpBegin_00, this->mpEnd_04, mem);

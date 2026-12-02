@@ -12,5 +12,5 @@ extern float g_16b39d0;         // 0x016b39d0
 
 void FUN_0137ea90()
 {
-    g_16b39d0 = g_140f32c / (g_16b39cc * g_15a7b88 * g_140f334);
+    g_16b39d0 = g_140f32c / (g_140f334 * g_15a7b88 * g_16b39cc);
 }

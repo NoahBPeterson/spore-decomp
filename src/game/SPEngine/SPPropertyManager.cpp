@@ -1958,17 +1958,16 @@ void GetVariantTypeDescription(const Variant_s006a_5690& v, String_s006a_5690& o
     case 0x22: out.assign("text"); break;
     case 0x30: out.assign("vector2"); break;
     case 0x31: out.assign("vector3"); break;
-    case 0x32: out.assign("colorRGB"); break;
     case 0x33: out.assign("vector4"); break;
+    case 0x32: out.assign("colorRGB"); break;
     case 0x34: out.assign("colorRGBA"); break;
     case 0x35: out.assign("matrix2"); break;
     case 0x36: out.assign("matrix3"); break;
     case 0x37: out.assign("matrix4"); break;
     case 0x38: out.assign("transform"); break;
     case 0x39: out.assign("bbox"); break;
-    default: goto append_array;
+    default: break;
     }
-append_array:
     if (v.mFlags & 0x80)
         out.append(" array", "");
 }

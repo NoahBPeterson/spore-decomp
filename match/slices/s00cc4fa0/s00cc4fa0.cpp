@@ -400,7 +400,7 @@ bool __declspec(noinline) ForEach(cTimerFactory* pFactory, cTimerMap* pMap)
             pEvent->Activate(pFactory);
         cGonzagoTimer* pTimer = &pNode->mValue.mTimer;
         if (pTimer)
-            pFactory->InitTimer(pTimer, (void*)g_145b9a0, (const wchar_t*)g_156ad88);
+            pFactory->InitTimer(pTimer, (void*)g_156ad88, (const wchar_t*)g_145b9a0);
         pNode = (cTimerNode*)RBTreeIncrement(pNode);
     }
     return true;
