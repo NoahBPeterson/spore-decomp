@@ -13,6 +13,8 @@ extern char gEmptyString[];
 extern char gSprintfBuf[];      // 0x0164f780
 extern char gSprintfAppendBuf[];  // 0x0164fb80
 #include "eastl/allocator.h"
+#include "EA/ArgScript/cError.h"
+using EA::ArgScript::cError;
 
 // ---- items of slice s00840250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  uint8;
@@ -20,11 +22,6 @@ extern "C" __declspec(dllimport) int   __cdecl _stricmp(const char* a, const cha
 extern "C" __declspec(dllimport) int   __cdecl tolower(int);
 extern "C" int   __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, void* args);   // 0x00938400
 extern char gEmptyString[];
-struct cError {
-    char mData[0x10];
-    cError(const char* fmt, ...);
-    cError(const cError&);
-};
 namespace eastl {
 struct allocator_s0084_0250 { unsigned char pad[4]; };
 }

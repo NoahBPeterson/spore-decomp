@@ -17,6 +17,14 @@ extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcslen, wcscpy)
 #include "EA/UTFWinTools/IDataBinder.h"
 #include "EA/UTFWinTools/SerCollection.h"
+#include "EA/UTFWin/SerTypeInfo.h"
+using EA::UTFWin::SerTypeInfo;
+#include "EA/COM/IUnknown32.h"
+using EA::COM::IUnknown32;
+#include "EA/UTFWin/ISerializable.h"
+using EA::UTFWin::ISerializable;
+using EA::Allocator::StackAllocator;
+using EA::UTFWinTools::SerCollection;
 #pragma intrinsic(wcscmp)
 
 // ---- items of slice s0082cd30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -29,25 +37,12 @@ struct IStream {
     virtual int s2C();
     virtual int Read(void* dst, int size);               // +0x30
 };
-struct SerTypeInfo {                                     // per-type serialization record
-    char mPad[0x1c];
-    void (*mpFinish)(void* instance);                    // +0x1c
-};
 struct SerDesc {                                         // filled by ISerializable::GetDescriptor
     const SerTypeInfo* mpType;
     void* mpInstance;
     int mReserved[4];
 };
 struct ISerializable;
-struct IUnknown32 {
-    virtual void AddRef();
-    virtual void Release();
-    virtual void* s08();
-    virtual ISerializable* QueryInterface(uint32_t iid);    // +0x0c
-};
-struct ISerializable : IUnknown32 {
-    virtual void GetDescriptor(SerDesc* out);               // +0x10
-};
 template<class T> struct AutoRefCount {
     T* mp;
     AutoRefCount(T* p);                                     // @ 0x572660
@@ -66,45 +61,12 @@ struct Bookmark {
     char* mpAddress;        // +0x04
     char* mpObjectEnd;      // +0x08
 };
-struct StackAllocator {
-    char mPad0[4];
-    char* mpCurrentBlock;       // +0x04
-    char* mpCurrentBlockEnd;    // +0x08
-    char* mpObjectBegin;        // +0x0c
-    char* mpObjectCursor;       // +0x10
-    char mPad14[0x0c];
-    Bookmark* mpTopBookmark;    // +0x20
-    void AllocateNewBlock(int flags);                       // @ 0x82B0D0
-    void FreeToBlock(char* address);                        // @ 0x928C40
-    // Pop the top bookmark (the inlined tail used when parsing ends without a fatal error).
-    bool PopBookmark()
-    {
-        Bookmark* bm = mpTopBookmark;
-        if (bm == 0)
-            return false;
-        char* address = bm->mpAddress;
-        char* objectEnd = bm->mpObjectEnd;
-        mpTopBookmark = bm->mpPrev;
-        if (mpCurrentBlock < address && address < mpCurrentBlockEnd) {
-            mpObjectBegin = address;
-            mpObjectCursor = address;
-            mpObjectCursor = objectEnd;
-            return true;
-        }
-        FreeToBlock(address);
-        mpObjectCursor = objectEnd;
-        return true;
-    }
-};
 struct AllocVBase { virtual void a0(); };
 struct TempAllocator : AllocVBase, StackAllocator {};
 struct ImageBinder {                                        // cSPUIImageToTextureBinder (embedded at +0x264)
     virtual void b00(); virtual void b04(); virtual void b08(); virtual void b0C();
     virtual void Bind(void* desc, int kind, void* key);    // +0x10
     virtual void End();                                    // +0x14
-};
-struct SerCollection {
-    void NotifyBound(IUnknown32* obj);                      // @ 0x998FC0
 };
 struct DeserializeHelper {
     IStream* mpStream;                      // +0x000

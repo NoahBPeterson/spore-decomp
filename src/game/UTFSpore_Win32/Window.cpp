@@ -16,6 +16,7 @@ extern "C" char g_143e104[];
 #include "EA/UTFWin/Transform.h"
 #include "EA/UTFWin/cGetChildWindowCache.h"
 #include "EA/ArgScript/cIParser.h"
+using EA::UTFWin::Transform;
 
 // ---- items of slice s00925770 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -146,10 +147,6 @@ struct Mat44 {
     float m[16];
     float* TransformPoint3(float* out, const float* v);          // 0x95eeb0
     float* TransformPoint3NoTrans(float* out, const float* v);   // 0x95efb0
-};
-struct Transform {
-    float m[17];                                                 // 0x44 bytes
-    void Invert();                                               // 0x95f620
 };
 struct Node {
     Node*    next;      // +0x00

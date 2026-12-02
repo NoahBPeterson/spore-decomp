@@ -4,6 +4,7 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void FUN_011e0744_(void* a, void* b, int c);
@@ -69,7 +70,6 @@ extern void __fastcall FUN_00999000_(char*) throw();       // SerCollection::Rem
 typedef unsigned int uint;
 struct PluginVecRaw { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
-struct Key { uint mInstance; uint mType; uint mGroup; };
 struct SSPluginVec {        // eastl::vector<IUnknown32*> (refcounted plugins)
   void** mpBegin;
   void** mpEnd;

@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Messaging/IHandler.h"
+using EA::Messaging::IHandler;
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -143,10 +145,6 @@ virtual void c34();
 virtual void c35();
     virtual void c36();
     virtual void* c37();
-};
-struct IHandler {
-    virtual void h00() = 0;      // slot 1 -> _purecall, matching the image vtable at 0x13eb394
-    virtual ~IHandler();         // slot 0 -> ??_GIHandler; the empty body inlines to the vptr reset
 };
 IHandler::~IHandler() {}
 class IMEServer {

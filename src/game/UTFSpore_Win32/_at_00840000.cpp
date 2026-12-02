@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include <setjmp.h>
+#include "EA/Messaging/IHandler.h"
+using EA::Messaging::IHandler;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int   __cdecl _stricmp(const char* a, const char* b);
@@ -345,10 +347,6 @@ virtual void c34();
 virtual void c35();
     virtual void c36();
     virtual void* c37();
-};
-struct IHandler {
-    virtual void h00() = 0;      // slot 1 -> _purecall, matching the image vtable at 0x13eb394
-    virtual ~IHandler();         // slot 0 -> ??_GIHandler; the empty body inlines to the vptr reset
 };
 IHandler::~IHandler() {}
 class IMEServer {

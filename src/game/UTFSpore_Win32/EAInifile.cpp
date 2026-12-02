@@ -9,6 +9,8 @@ extern "C" char g_143e7d8[];
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <string.h>
+#include "hkMonitorStreamAnalyzer.h"
+typedef hkMonitorStreamAnalyzer::Node Node;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
@@ -250,7 +252,6 @@ struct PairStr {                                  // pair<const WString, WString
     PairStr(const PairStr& o);                    // 0x00614990
     ~PairStr();                                   // 0x00614c00
 };
-struct Node { char pad[0x20]; long value; };
 struct Iter {
     Node* p;
     Iter() {}

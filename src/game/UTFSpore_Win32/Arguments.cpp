@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cError.h"
+using EA::ArgScript::cError;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_14f9174[];
@@ -29,11 +30,6 @@ inline void CopyElems(const char** first, const char** last, const char** dest) 
 inline void CopyElems(cOptionArgInfo* first, cOptionArgInfo* last, cOptionArgInfo* dest) {
     CopyOptionArgInfo(first, last, dest);
 }
-struct cError {
-    uint32_t m0, m1, m2, m3;
-    cError(const char* fmt, ...);   // 0x0052df30 (cdecl, this pushed)
-    cError(const cError&);
-};
 __declspec(noreturn) void __cdecl CxxThrow(void*, void*);                  // 0x011e0912 _CxxThrowException
 struct cOptionArgInfo {
     char* mName;                 // +0

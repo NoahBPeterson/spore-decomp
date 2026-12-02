@@ -25,6 +25,8 @@ extern "C" char g_1439a3c[];
 #include "EA/Internet/HTTPRequest.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include <string.h>
+using EA::Text::LineLayout;
+using EA::Text::Typesetter;
 
 // ---- items of slice s008efad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -42,36 +44,12 @@ struct InlineBox {
     float mfY;                          // +0x14
     u32   pad18[2];
 };
-struct LineLayout {                     // +0x418 inside the Typesetter, 0x118 bytes
-    u32        pad00[0x40 / 4];
-    RunRecord* mpRunsBegin;             // +0x40
-    RunRecord* mpRunsEnd;               // +0x44
-    u32        pad48[(0x54 - 0x48) / 4];
-    InlineBox* mpBoxes;                 // +0x54
-    u32        pad58[(0xa0 - 0x58) / 4];
-    float      mfHeight;                // +0xa0
-    float      mfDescent;               // +0xa4
-    u32        padA8;
-    int        miFlagAC;                // +0xac
-    u32        padB0[(0x118 - 0xb0) / 4];
-};
 struct TripleFloat {
     u32   pad00[0x3c0 / 4];
     float mfA;                          // +0x3c0
     float mfB;                          // +0x3c4
     float mfC;                          // +0x3c8
     void Set(float a, float b, float c);   // 0x00897640
-};
-struct Typesetter : TripleFloat {
-    u32         pad3cc[(0x414 - 0x3cc) / 4];
-    unsigned    mType;                  // +0x414
-    LineLayout  mLineLayout;            // +0x418
-    unsigned    GetType();              // 0x00897680
-    LineLayout* GetLineLayout();        // 0x008976a0
-    unsigned    ProcessLine();          // 0x0089cf10
-    void        FinalizeLine();         // 0x0089d9a0
-    void        NextLine(int a);        // 0x0089c5d0
-    void        Reset(int a);           // 0x0089cdf0
 };
 struct FloatEntry {                     // 0x74 stride
     u32   pad00[0x54 / 4];

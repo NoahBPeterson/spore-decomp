@@ -16,6 +16,8 @@
 #include "EA/ResourceMan/Record.h"
 #include "EA/ResourceMan/PFRecordInfo.h"
 #include <string.h>
+using EA::Allocator::ICoreAllocator;
+using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_mutexParam;   // 0x0140a088
@@ -103,15 +105,7 @@ struct CompressionRefpack_s006b_c1b0 {
     int    Decompress(const void* p, uint32 n, void* d, uint32 dn, int f);// 0x92ca60
     int    FUN_0092c9f0(const void* p, uint32 n, void* d, uint32 dn, int f); // 0x92c9f0
 };
-struct ICoreAllocator {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-};
 struct PFIndexModifiable;
-struct Key { uint32 type; uint32 group; uint32 instance; };
 struct DatabasePackedFile {
     void*   vtbl;             // 0x000
     char    pad004[8];        // 0x004

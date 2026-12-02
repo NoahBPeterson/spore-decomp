@@ -22,6 +22,9 @@ extern "C" char g_1440688[];
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/UTFWin/IStandardShader.h"
 #include "EA/UTFWin/IRenderable.h"
+using EA::Text::Typesetter;
+using EA::UTFWin::IRenderer;
+using EA::UTFWin::IRenderable;
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchange)
 
 // ---- items of slice s009579f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -279,11 +282,6 @@ struct Mutex {
     ~Mutex();
     u32 pad[12];
 };
-struct Typesetter {
-    Typesetter(int a);     // 0x89d820
-    ~Typesetter();
-    u32 pad[0x14c];
-};
 struct WM {
     virtual ~WM();
     virtual void s01();
@@ -429,13 +427,6 @@ typedef uint16_t u16;
 struct RectF { float x0, y0, x1, y1; };
 struct Xform { float m[17]; };
 struct IRenderMode;
-struct IRenderer {
-    virtual void AddRef();                                         // +0
-virtual void Release();
-virtual void r2();
-virtual void r3();
-    virtual void* CreateData(IWin* w);                             // +0x10
-};
 struct Base2D { Base2D(void*); virtual ~Base2D(); u32 d[8]; };      // ctor 0x9520a0 dtor 0x951ba0
 struct Builder { Builder(); ~Builder(); u32 d[40]; };               // ctor 0x952aa0 dtor 0x952f80
 struct Batch2D : Base2D { Builder b; Batch2D(void* a) : Base2D(a) {} };
@@ -555,12 +546,6 @@ struct Xform_s0095_b310 {
     void __thiscall Multiply(const Xform_s0095_b310* o);                       // 0x95f860
 };
 struct RenderCtx_s0095_b310;
-struct IRenderable {
-    virtual void AddRef();                                          // +0
-    virtual void Release();                                         // +4
-    virtual void r2();
-    virtual void Render(RenderCtx_s0095_b310* c);                              // +0xc
-};
 struct IRenderMode_s0095_b310 {
 virtual void m0();
 virtual void m1();

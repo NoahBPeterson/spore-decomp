@@ -20,6 +20,10 @@ extern "C" char g_1446838[];
 #include <intrin.h>
 #include <string.h>
 #include <new>
+#include "EA/COM/IUnknown32.h"
+using EA::COM::IUnknown32;
+#include "EA/ResourceMan/KeyFilter.h"
+using EA::ResourceMan::KeyFilter;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
@@ -155,21 +159,6 @@ extern "C" void  operator_delete(void*) throw();   // 0x00f47380
 extern void* FUN_00925cb0();     // ICoreAllocator::GetDefaultAllocator
 #pragma intrinsic(_InterlockedExchange)
 typedef unsigned int uint;
-struct IUnknown32 {
-  virtual void AddRef();
-  virtual void Release();
-  virtual void v08();
-  virtual void* Cast(uint type);
-  virtual void v10();
-  virtual void v14();
-  virtual void v18();
-  virtual void v1c();
-  virtual void v20();
-  virtual void v24();
-  virtual void v28();
-  virtual void v2c();
-};
-struct KeyFilter { virtual ~KeyFilter() {} };
 struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
   char alloc[4];
   void** mpBucketArray;             // +0x04 (in filter)

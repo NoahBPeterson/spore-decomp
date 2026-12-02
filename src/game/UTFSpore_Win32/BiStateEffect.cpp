@@ -1,9 +1,10 @@
 #include "game/types.h"
 #include "rw/graphics/BuildState.h"
+#include "EA/Stopwatch.h"
+using EA::Stopwatch;
 
 // Local stand-ins for the retail classes; the generated headers carry no
 // class at these addresses (0x9634c0 / 0x9634f0).
-struct Stopwatch { void Restart(); };
 struct Btn {
     int   GetEventMask();                       // 0x9634c0
     void  OnlyWhenVisible(int* wnd, bool on);   // 0x963630

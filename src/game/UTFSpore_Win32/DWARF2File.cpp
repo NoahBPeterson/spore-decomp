@@ -6,6 +6,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+using EA::IO::FileStream;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_006abeb0(unsigned int size);   // 0x006abeb0  allocator
@@ -33,11 +34,6 @@ virtual void s6();
     virtual void s17();                           // 0x44
     virtual void s18();                           // 0x48
     virtual bool v4c(int, int, int, int);         // 0x4c
-};
-struct FileStream : IStream {
-    FileStream(const char* name);                 // 0x00931da0
-    virtual ~FileStream();                        // 0x00931e70
-    char pad[0x22c - 4];
 };
 struct MemStream : IStream {
     MemStream(void* data, unsigned int size, const char* name);   // 0x0093c270
