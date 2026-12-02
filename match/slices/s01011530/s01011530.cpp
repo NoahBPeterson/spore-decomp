@@ -821,8 +821,9 @@ int cGrobTeaseRaid::Start(int arg1, int arg2)
     ((cRaidEvent*)raid)->FUN_c5b390(count);
     ((cRaidEvent*)raid)->Accept();
 
-    void* tmp = mission;
-    ((cMission*)mission)->v0();
+    cMission* __restrict m = (cMission*)mission;
+    void* tmp = m;
+    m->v0();
     ((cSimCtx*)arg2)->FUN_e1c7f0(&tmp);
     if (tmp)
         ((cMission*)tmp)->v1();

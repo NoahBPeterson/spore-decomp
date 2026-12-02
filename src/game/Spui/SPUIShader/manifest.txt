@@ -22,3 +22,4 @@
 ../src/game/Spui/SPUIShader.cpp  ?emplace@Vec4vector@@QAEPAUVec4@@PAU2@ABU2@@Z  0082f3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?GetShaderProxy@@YAPAVcSPUIShaderProxy@@XZ  0082f6e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?AcquireShaderProxy@@YAPAVcSPUIShaderProxy@@XZ  0082f630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?LayerWinProcSetChild@@YI_NPAULayerIdWinProc@@HPAUCallbackObj@@@Z  0082e7a0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include

@@ -6,3 +6,4 @@
 ../src/game/UTFSpore_Win32/Element.cpp  ?AppendAttr@Element@@QAEPAXPAUAttr@@@Z  008e4380  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Element.cpp  ?HandleEvent@Element@@QAEXPAXH@Z  008e4310  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Element.cpp  ?SetAttrChecked@Element@@QAEXPBG0@Z  008e46e0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Element.cpp  ?FindChildNodeByName@Element@@QAEPAU1@PBGPAUNode@@@Z  008e4480  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include

@@ -418,10 +418,24 @@ virtual void v24();
 cPropertyList* PropertyManager();                                         // 0x0067de30
 bool GetPropertyAsKey(cPropertyList* list, uint32_t id, ResourceKey& value);  // 0x006a1250
 struct StreamSub {
-    void* GetIO() { return (**(void* (__thiscall**)(void*))(*(void***)this + 6))(this); }
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void* GetIO();                                // +0x18 (slot 6)
 };
 struct StreamObj {
-    StreamSub* GetSub() { return (**(StreamSub* (__thiscall**)(void*))(*(void***)this + 8))(this); }
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual StreamSub* GetSub();                          // +0x20 (slot 8)
 };
 struct cVarListSerializer {
     uint32_t mData[0xa14 / 4];
@@ -1434,13 +1448,16 @@ void * SP::cSolarSystem::AsInterface(EA::COM::InterfaceId id)
     return 0;
 }
 
+static inline bool WriteUint32_00c83b90(void* io, uint32_t tag)
+{
+    return EA_IO_WriteUint32(io, &tag, 1, 0);
+}
+
 // @ 0x00c83b90
 bool cISerializableObject::Write(void* stream)
 {
     StreamSub* sub = ((StreamObj*)stream)->GetSub();
-    uint32_t tag = 0x38cf949;
-    void* io = sub->GetIO();
-    EA_IO_WriteUint32(io, &tag, 1, 0);
+    WriteUint32_00c83b90(sub->GetIO(), 0x38cf949);
     cVarListSerializer ser;
     ser.Ctor((char*)this - 8, &g_1579d78, 0x1a80d26);
     return ser.Serialize(stream);

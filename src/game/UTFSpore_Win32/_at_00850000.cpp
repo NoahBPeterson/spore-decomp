@@ -2325,8 +2325,10 @@ void FUN_0085cea0(void *param_1)
 }
 
 // @ 0x0085cf30
-void FUN_0085cf30(void *param_1)
+static __declspec(noinline) void FUN_0085cf30(void *param_1)
 {
+    void * volatile p_in = param_1;
+    param_1 = p_in;
     CInfo *c = C(param_1);
     ScanInfo *s = (ScanInfo *)c->f5a4;
     FUN_0085cc70(param_1);
@@ -2341,35 +2343,34 @@ void FUN_0085cf30(void *param_1)
         c->f6c = 0;
     }
     i32 one = 1;
-    if (c->f54 == 0) goto Lcfdd;
-    if (c->f44 != 0) {
-        c->err->msg_code = 0x2e;
-        c->err->fn(param_1);
-    }
-    if (c->f78 == 3) {
-        if (c->f88 != 0) {
-            c->f68 = one;
-            goto Lcfaa;
+    if (c->f54 != 0) {
+        if (c->f44 != 0) {
+            c->err->msg_code = 0x2e;
+            c->err->fn(param_1);
         }
-        if (c->f5c == 0) goto Lcfa7;
-        c->f6c = one;
-        goto Lcfaa;
+        if (c->f78 == 3) {
+            if (c->f88 != 0) {
+                c->f68 = one;
+            } else if (c->f5c != 0) {
+                c->f6c = one;
+            } else {
+                c->f64 = one;
+            }
+        } else {
+            c->f68 = 0;
+            c->f6c = 0;
+            c->f88 = 0;
+            c->f64 = one;
+        }
+        if (c->f64 != 0) {
+            f_00865450(param_1);
+            s->f14 = (i32)c->f5cc;
+        }
+        if (c->f6c != 0 || c->f68 != 0) {
+            f_00866700(param_1);
+            s->f18 = (i32)c->f5cc;
+        }
     }
-    c->f68 = 0;
-    c->f6c = 0;
-    c->f88 = 0;
-Lcfa7:
-    c->f64 = one;
-Lcfaa:
-    if (c->f64 != 0) {
-        f_00865450(param_1);
-        s->f14 = (i32)c->f5cc;
-    }
-    if (c->f6c != 0 || c->f68 != 0) {
-        f_00866700(param_1);
-        s->f18 = (i32)c->f5cc;
-    }
-Lcfdd:
     if (c->f44 == 0) {
         if (s->f10 == 0) {
             f_008594d0();

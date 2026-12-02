@@ -1,0 +1,1 @@
+slices/s00e6f5b0/s00e6f5b0.cpp  ?CritterSync@@YAXPAUCritterWindow@@M@Z  00e6f5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

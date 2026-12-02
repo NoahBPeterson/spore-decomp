@@ -2370,7 +2370,7 @@ RangeOut* TblA::equal_range(RangeOut* out, const u32* key)
 // @ 0x00b51840
 void* TblA::DoInsertValue(void* outp, const void* vp, int tag)
 {
-    IterA* out = (IterA*)outp;
+    IterA* __restrict out = (IterA*)outp;
     const u32* v = (const u32*)vp;
     RehashResult rr;
     policy.GetRehashRequired(&rr, bucketCount, count, 1);

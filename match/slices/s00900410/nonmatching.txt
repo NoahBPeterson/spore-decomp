@@ -3,4 +3,3 @@
 00900b70  252  XmlTextReader dtor: complete; cl inline-expands the base dtor + EH frame vs the original's plain tail call; difftest PASS
 00900db0  112  expat start-element callback (flags&8): complete; cdecl free fn with explicit reader; register/frame schedule differs; difftest PASS
 00900e60  227  other: expat start-element callback: retail computes the entry-array size with the checked-multiply idiom cl emits for new T[n] (mov edx,4; mul edx; seto cl; neg; or; +7; &~7) and feeds it to Allocate, while ours passes (n*4+7)&~7 (lea); every plain multiply spelling (unsigned/size_t/64-bit/casts) compiles to lea - only a real array-new produces mul+seto. The routine also swaps ebx/ebp (this vs the entry counter). Tried allocation-size spellings and loop shapes. difftest PASS
-00901340  26   XmlTextReader::Read: complete; only cold-block ordering (read-error block vs parse-error block) differs; difftest PASS

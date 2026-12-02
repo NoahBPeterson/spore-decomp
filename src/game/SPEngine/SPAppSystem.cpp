@@ -16,7 +16,13 @@
 #include "SP/cPropertyManager.h"
 #include "SP/cTelemetry.h"
 #include "EA/Allocator/ICoreAllocator.h"
-#include <intrin.h>
+extern "C" {
+long __cdecl _InterlockedIncrement(long volatile*);
+long __cdecl _InterlockedDecrement(long volatile*);
+long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+unsigned long __readfsdword(unsigned long);
+}
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd, __readfsdword)
 #include "SP/cAsyncResourceManager.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Messaging/Server.h"
@@ -748,14 +754,14 @@ struct UI {
     void* strings;      // +0x04
 };
 struct UI_STRING {
-    int type;           // +0x00
-    UI* ui;             // +0x04
-    const char* prompt; // +0x08
-    int min;            // +0x0c
-    int max;            // +0x10
-    int result_buf;     // +0x14
-    int extra;          // +0x18
-    int freeable;       // +0x1c
+    int type;               // +0x00
+    const char* out_string; // +0x04
+    int input_flags;        // +0x08
+    char* result_buf;       // +0x0c
+    int result_minsize;     // +0x10
+    int result_maxsize;     // +0x14
+    const char* test_buf;   // +0x18
+    int flags;              // +0x1c
 };
 struct BUF_MEM { int length; char* data; int max; };
 struct ASN1_ITEM;
@@ -1868,68 +1874,69 @@ int BN_div_recp(BIGNUM* dv, BIGNUM* rem, const BIGNUM* m, BN_RECP_CTX* recp, BN_
 }
 
 // @ 0x011c88e0
-static UI_STRING* general_allocate_prompt(UI* ui, const char* prompt, int prompt_freeable, int type, int result_buf, int min, int max)
+static __declspec(noinline) UI_STRING* general_allocate_prompt(const char* prompt, int prompt_freeable, int type, int input_flags, char* result_buf)
 {
-    if (ui == 0)
+    UI_STRING* ret = 0;
+    if (prompt == 0)
     {
         ERR_put_error(0x28, 0x6d, 0x43, 0, 0);
-        return 0;
     }
-    if ((type == 1 || type == 2 || type == 3) && min == 0)
+    else if ((type == 1 || type == 2 || type == 3) && result_buf == 0)
     {
         ERR_put_error(0x28, 0x6d, 0x69, 0, 0);
-        return 0;
     }
-
-    UI_STRING* str = (UI_STRING*)CRYPTO_malloc(0x20, ".\\crypto\\ui\\ui_lib.c", 0x99);
-    if (str != 0)
+    else if ((ret = (UI_STRING*)CRYPTO_malloc(0x20, ".\\crypto\\ui\\ui_lib.c", 0x99)) != 0)
     {
-        str->ui = ui;
-        str->prompt = prompt;
-        str->type = type;
-        str->min = min;
-        str->freeable = (prompt_freeable != 0);
+        ret->out_string = prompt;
+        ret->flags = (prompt_freeable != 0) ? 1 : 0;
+        ret->input_flags = input_flags;
+        ret->type = type;
+        ret->result_buf = result_buf;
     }
-    return str;
+    return ret;
 }
 
 // @ 0x011c8960
-int general_allocate_string(UI* ui, const char* prompt, int prompt_freeable, int type, int result_buf, int min, int max)
+static __declspec(noinline) int general_allocate_string(UI* ui, const char* prompt, int prompt_freeable, int type, int input_flags, char* result_buf, int minsize, int maxsize, const char* test_buf)
 {
-    UI_STRING* str = general_allocate_prompt(ui, prompt, prompt_freeable, type, result_buf, min, max);
-    if (str == 0)
-        return -1;
-
-    if (ui->strings == 0)
+    int ret = -1;
+    UI_STRING* s = general_allocate_prompt(prompt, prompt_freeable, type, input_flags, result_buf);
+    if (s != 0)
     {
-        ui->strings = sk_new_null();
         if (ui->strings == 0)
+            ui->strings = sk_new_null();
+        if (ui->strings != 0)
         {
-            free_string(str);
-            return -1;
+            s->result_minsize = minsize;
+            s->result_maxsize = maxsize;
+            s->test_buf = test_buf;
+            ret = sk_push(ui->strings, s);
+            if (ret <= 0)
+                ret--;
+        }
+        else
+        {
+            free_string(s);
         }
     }
-
-    str->max = result_buf;
-    str->result_buf = min;
-    str->extra = max;
-
-    int r = sk_push(ui->strings, str);
-    if (r < 1)
-        return r - 1;
-    return r;
+    return ret;
 }
 
 // @ 0x011c89e0
-int UI_add_input_string(UI* ui, const char* prompt, int flags, int min, int max)
+int UI_add_input_string(UI* ui, const char* prompt, int flags, char* result_buf, int minsize, int maxsize)
 {
-    return general_allocate_string(ui, prompt, flags, 1, min, max, 0);
+    return general_allocate_string(ui, prompt, 0, 1, flags, result_buf, minsize, maxsize, 0);
 }
 
 // @ 0x011c8a10
-int UI_add_verify_string(UI* ui, const char* prompt, int flags, int min, int max, int check)
+int UI_add_verify_string(UI* ui, const char* prompt, int flags, char* result_buf, int minsize, int maxsize, const char* test_buf)
 {
-    return general_allocate_string(ui, prompt, flags, 2, min, max, check);
+    return general_allocate_string(ui, prompt, 0, 2, flags, result_buf, minsize, maxsize, test_buf);
+}
+
+int Keep_general_allocate_string(UI* ui, const char* prompt, int prompt_freeable, int type, int input_flags, char* result_buf, int minsize, int maxsize, const char* test_buf)
+{
+    return general_allocate_string(ui, prompt, prompt_freeable, type, input_flags, result_buf, minsize, maxsize, test_buf);
 }
 
 // @ 0x011cd0f0

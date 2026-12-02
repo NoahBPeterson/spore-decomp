@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a495b0 18 pd_list — forwards x, the 0x16758ac/b0 "list" t_symbol, arg4 and argv through the class +0x34 list method. Retail emits a real `call` + `add esp,0x14; ret`; MSVC sibling-calls ours (jmp eax) because the enclosing and callee signatures are identical. Forcing a non-tail call needs a differing return type, which then adds an `fstp st(0)`. difftest: UNSUPPORTED (fake-arity: the 5-word t_symbol-split signature has no call site the harness can fabricate; --no-fake-calls is also 0/400). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

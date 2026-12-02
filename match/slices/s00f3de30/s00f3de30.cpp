@@ -292,8 +292,9 @@ struct SummaryVec {
     SummaryEntry* mpBegin; SummaryEntry* mpEnd; SummaryEntry* mpCap;
     SummaryVec(const SummaryVec& x);
 };
+struct CopyTag { int unused; CopyTag() {} };
 extern "C" void __cdecl uninitialized_copy_Summary(SummaryEntry** out, SummaryEntry* first, SummaryEntry* last,
-                                                   SummaryEntry* dest, const SummaryVec* tag);   // 0xdfb8e0
+                                                   SummaryEntry* dest, CopyTag tag);   // 0xdfb8e0
 
 // @ 0x00f3de30
 SummaryVec::SummaryVec(const SummaryVec& x) {
@@ -305,10 +306,16 @@ SummaryVec::SummaryVec(const SummaryVec& x) {
     else
         p = 0;
     mpCap = p + n;
+    _ReadWriteBarrier();
+    CopyTag tag_slot;
+    CopyTag tag;
+    tag.unused = *(volatile int*)&tag_slot.unused;
     mpBegin = p;
     mpEnd = p;
-    SummaryEntry* out = p;
-    uninitialized_copy_Summary(&out, x.mpBegin, x.mpEnd, p, &x);
+    SummaryEntry* last = *(SummaryEntry* const volatile*)&x.mpEnd;
+    SummaryEntry* first = *(SummaryEntry* const volatile*)&x.mpBegin;
+    SummaryEntry* out;
+    uninitialized_copy_Summary(&out, first, last, p, tag);
     mpEnd = out;
 }
 

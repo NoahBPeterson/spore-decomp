@@ -47,3 +47,4 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireGetWeaponryLevel@@YIHPAUcEmpire@@@Z  00c317a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?RefreshName_33580@cEmpire_s00c3_2980@SP@@QAEXXZ  00c33580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?SetSpecies@cEmpire_s00c3_2980@SP@@QAEXPAX@Z  00c33690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c322c0@@YIEPAX0I@Z  00c322c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

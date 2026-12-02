@@ -585,7 +585,7 @@ unsigned int EA::Internet::HTTPMultipartFormDataPostBodyStream::GetAvailable() c
 namespace EA { namespace Internet {
 void HTTPMultipartRelatedPostBodyStream_s0060_b730::WriteToStream(const char* pText, IO::IStream_s0060_b730* pStream)
 {
-  const uint32_t nLength = InlineStrlen(pText);
+  const uint32_t nLength = strlen(pText);
   pStream->Write(pText, nLength);
 }
 }}  // namespace EA::Internet

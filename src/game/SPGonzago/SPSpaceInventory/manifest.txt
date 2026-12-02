@@ -32,3 +32,4 @@
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ?FUN_01353800@@YAXXZ  01353800  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ??_GcSpaceInventory_s00c8_7be0@@UAEPAXI@Z  00c87c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceInventory.cpp  ?func40h@cSpaceInventory_s00c8_7be0@@QAE_NXZ  00c87cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceInventory.cpp  ?AddCargoSlots@cSpaceInventory_s00c8_7be0@@UAEXH@Z  00c88310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

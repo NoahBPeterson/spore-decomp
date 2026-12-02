@@ -12,9 +12,10 @@ typedef void (__stdcall* CsFn)(void*);
 extern CsFn g_EnterCS_013cc2d8;   // 0x013cc2d8, ret 4
 extern CsFn g_LeaveCS_013cc2dc;   // 0x013cc2dc, ret 4
 
-// 0x008d11f0 context lookup: looks its key up in the store and returns the found record.
-extern "C" void* g_store_00892120;
-extern "C" void* __cdecl FUN_008d11f0(void* store, const void* key);
+// 0x008d11f0 tsi_NewMemhandler: allocates a FontFusion memhandler with error code pointer.
+extern "C" void* __cdecl FUN_008d11f0(void* key);
+// 0x008cc760 FontFusion stream/sfnt creation: (mem, data, size, errCodePtr).
+extern "C" void* __cdecl FUN_008cc760(void* mem, void* a, void* b, void* key);
 
 // The failure path calls the object's slot-7 virtual (`mov eax,[this]; mov edx,[eax+0x1c];
 // call edx`); the base only names that virtual, the concrete layout follows in the subclass.
@@ -39,31 +40,23 @@ struct Obj_00892120 : ObjBase_00892120 {
     bool Hook(void* c);                             // 0x00891b10
 };
 
-// 0x008cc760 list splice into a fresh list: the engine hands the two source ranges and
-// an extra situation word (see s0088c760).
-typedef void* (__thiscall* SpliceFn)(void* self, void* b, int x, void* key);
-
 // @ 0x00892120
 bool Obj_00892120::Load(void* a, void* b, void* c)
 {
-    char ok = 0;
     g_EnterCS_013cc2d8(cs28);
-    if (m10 || !a) {
-        Destroy();
-        goto done;
+    bool ok = false;
+    if (!m10 && a) {
+        m150 = FUN_008d11f0(m160);
+        if (m150) {
+            m154 = FUN_008cc760(m150, a, b, m160);
+            if (m154 && Hook(c)) {
+                ok = true;
+            }
+        }
     }
-    m150 = FUN_008d11f0(g_store_00892120, m160);
-    if (!m150) {
+    if (!ok) {
         Destroy();
-        goto done;
     }
-    m154 = ((SpliceFn)((void*)0x8cc760))(a, b, 0, m160);
-    if (!m154 || !Hook(c)) {
-        Destroy();
-        goto done;
-    }
-    ok = 1;
-done:
     g_LeaveCS_013cc2dc(cs28);
-    return ok != 0;
+    return ok;
 }

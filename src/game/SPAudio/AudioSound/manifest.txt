@@ -28,3 +28,4 @@
 ../src/game/SPAudio/AudioSound.cpp  ?Update@Envelope@Audio@EA@@QAEXM@Z  00a1b100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?RequestStopImpl@RetailAudioSound@@QAEXIE@Z  00a1aef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?PopFrontCell@RetailAudioSound@@QAEXXZ  00a1b390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?CompareProperties@RetailAudioSound@@QAE_NPAU1@@Z  00a1d710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

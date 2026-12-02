@@ -221,9 +221,11 @@ bool FactoryStringTableXml2::CreateResource(void* src, void** out, const wchar_t
   VF(t, 0, void(__thiscall*)(void*))(t);
   char ok = VF(this, 0x24, char(__thiscall*)(void*, void*, void*, const wchar_t*, uint))(this, src, t, name, a4);
   if (ok) {
-    t->mLastKey = t->mFirstKey;
-    _ReadWriteBarrier();
-    t->mLastKey.mInstance += (uint)(t->mStrings.mpStringEnd - t->mStrings.mpStringBegin);
+    Key k = t->mFirstKey;
+    t->mLastKey.mInstance = k.mInstance;
+    t->mLastKey.mType = k.mType;
+    *(volatile uint*)&t->mLastKey.mGroup = k.mGroup;
+    t->mLastKey.mInstance += (uint)(*(IUnknown32** volatile*)&t->mStrings.mpStringEnd - t->mStrings.mpStringBegin);
     *out = t;
     return true;
   }

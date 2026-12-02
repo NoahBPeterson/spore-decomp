@@ -1029,8 +1029,9 @@ bool g_editor_free()
 namespace EA { namespace Audio { namespace Eapd {
 void glist_deselect(t_glist* x, t_gobj* y)
 {
-    if (glist_deselecting) return;
-    glist_deselecting = 1;
+    static int reenter = 0;
+    if (reenter) return;
+    reenter = 1;
     if (x->gl_editor) {
         t_rtext* z = 0;
         if (x->gl_editor->e_textedfor) {
@@ -1044,27 +1045,24 @@ void glist_deselect(t_glist* x, t_gobj* y)
                 if (wb && wb->w_activatefn) wb->w_activatefn(y, x, 0);
             }
         }
-        t_selection* sel2 = x->gl_editor->e_selection;
-        if (sel2->sel_what == y) {
-            x->gl_editor->e_selection = x->gl_editor->e_selection->sel_next;
-        } else {
-            t_selection* prev;
-            for (;;) {
-                prev = sel2;
-                sel2 = sel2->sel_next;
-                if (!sel2) goto done;
-                if (sel2->sel_what == y) {
-                    prev->sel_next = sel2->sel_next;
-                    break;
+        do {
+            t_selection* sel2 = x->gl_editor->e_selection;
+            if (sel2->sel_what == y) {
+                x->gl_editor->e_selection = x->gl_editor->e_selection->sel_next;
+            } else {
+                t_selection* sel;
+                for (sel = x->gl_editor->e_selection; (sel2 = sel->sel_next) != 0; sel = sel2) {
+                    if (sel2->sel_what == y) {
+                        sel->sel_next = sel2->sel_next;
+                        break;
+                    }
                 }
+                if (!sel2) break;
             }
-        }
-        {
             t_widgetbehavior* wb = sel2->sel_what->g_pd->c_wb;
             if (wb && wb->w_selectfn) wb->w_selectfn(sel2->sel_what, x, 0);
             freebytes(sel2, 8);
-        }
-    done:
+        } while (0);
         if (z) {
             char* buf;
             int bufsize;
@@ -1074,7 +1072,7 @@ void glist_deselect(t_glist* x, t_gobj* y)
             x->gl_editor->e_textedfor = 0;
         }
     }
-    glist_deselecting = 0;
+    reenter = 0;
 }
 }}}  // namespace EA::Audio::Eapd
 

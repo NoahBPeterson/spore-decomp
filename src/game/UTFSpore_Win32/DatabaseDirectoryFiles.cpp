@@ -30,7 +30,8 @@ extern "C" wchar_t* __cdecl wcsncpy(wchar_t* pDst, const wchar_t* pSrc, size_t n
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long* pAddend, long nValue);
 extern "C" long __cdecl _InterlockedExchange(volatile long* pTarget, long nValue);
 extern "C" long __cdecl _InterlockedDecrement(volatile long* pAddend);
-#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement, _ReadWriteBarrier)
 
 // External retail helper functions (retail VA in comments)
 void  FixPoolInit(void* pPool, EA::Allocator::ICoreAllocator* pAllocator, unsigned int nNodeSize, unsigned int nNodeCount);
@@ -387,20 +388,30 @@ void DatabaseDirectoryFiles::SetMutexLocked(bool bLock)
 
 // @ 0x008d5e10
 namespace EA { namespace ResourceMan {
+struct Vtbl_008d5e10 {
+    virtual void v00() = 0; virtual void v01() = 0; virtual void v02() = 0; virtual void v03() = 0;
+    virtual void v04() = 0; virtual void v05() = 0; virtual void v06() = 0; virtual void v07() = 0;
+    virtual void v08() = 0; virtual void v09() = 0; virtual void v0a() = 0; virtual void v0b() = 0;
+    virtual void v0c() = 0; virtual void v0d() = 0; virtual void v0e() = 0; virtual void v0f() = 0;
+    virtual void v10() = 0; virtual void v11() = 0; virtual void v12() = 0; virtual void v13() = 0;
+    virtual void v14() = 0; virtual void v15() = 0; virtual void v16() = 0;
+    virtual int GetTypeByExtension(void*) = 0;
+};
 bool DatabaseDirectoryFiles::OpenRecord(void* pKey, void* pName, void* pContext, RecordOpenResult* pResult)
 {
     if (mpFileNameToKeyConverter) {
         pResult->mGroupId = mDefaultGroupId;
         return mpFileNameToKeyConverter(pKey, pName, pContext, pResult);
     }
-    if (!gpDefaultFileNameToKeyConverter(pResult, pContext, 0, mDefaultGroupId, 0, 0))
-        return false;
-    typedef int (__thiscall* GetTypeFn)(DatabaseDirectoryFiles*, void*);
-    GetTypeFn* vtbl = static_cast<GetTypeFn*>(mpVtbl0);
-    int nHandle = vtbl[0x5c / 4](this, pName);
-    if (nHandle != -1)
-        pResult->mHandle = nHandle;
-    return true;
+    unsigned int nGroupId = mDefaultGroupId;
+    _ReadWriteBarrier();
+    if (gpDefaultFileNameToKeyConverter(pResult, pContext, 0, nGroupId, 0, 0)) {
+        int nHandle = reinterpret_cast<Vtbl_008d5e10*>(this)->GetTypeByExtension(pName);
+        if (nHandle != -1)
+            pResult->mHandle = nHandle;
+        return true;
+    }
+    return false;
 }
 }}  // namespace EA::ResourceMan
 

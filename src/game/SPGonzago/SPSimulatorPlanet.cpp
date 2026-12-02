@@ -2116,13 +2116,24 @@ int __cdecl FUN_00ff5930(void* param_1)
     return 0;
 }
 
+struct WriterObj_00ff5a90 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void* GetValue();
+};
+struct StreamObj_00ff5a90 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual WriterObj_00ff5a90* GetWriter();
+};
+static inline bool WriteU32_00ff5a90(void* value, uint32_t id) {
+    return EA_IO_WriteUint32(value, &id, 1, 0);
+}
+
 // @ 0x00ff5a90
 bool __thiscall cSPSimPlanetHighLOD::Write(IStream* s)
 {
-    void* stream = StreamWriter(s);
-    uint32_t id = 0xf04d0722;
-    void* value = WriterValue(stream);
-    EA_IO_WriteUint32(value, &id, 1, 0);
+    WriteU32_00ff5a90(((StreamObj_00ff5a90*)s)->GetWriter()->GetValue(), 0xf04d0722);
 
     char ok = WriteBase(s);
     cVarListSerializer ser((char*)this - 8, &g_15b6160, 0x1a80d26);
@@ -3247,10 +3258,18 @@ void FUN_00ffa690()
         }
     }
     cGameNounManager_s00ff_a2c0* nm = NounManager();
-    GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00ad4930, gFn_00b1e500, (void*)0x2dd8c42);
-    int cnt = (int)(((char*)gv->m08 - (char*)gv->m04) >> 2);
+    struct Vec_00ffa690 {
+        Entity** mpBegin;
+        Entity** mpEnd;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        Entity* operator[](int idx) const { return mpBegin[idx]; }
+    };
+    struct GdVec_00ffa690 { uint32_t m00; Vec_00ffa690 mVec; };
+    GdVec_00ffa690* gv = (GdVec_00ffa690*)nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00ad4930, gFn_00b1e500, (void*)0x2dd8c42);
+    Vec_00ffa690& vec = gv->mVec;
+    int cnt = vec.size();
     for (int i = 0; i < cnt; i++) {
-        Entity* e = ((Entity**)gv->m04)[i];
+        Entity* e = vec[i];
         if (e->m658 == 7 && (uint32_t)e->m640 < u && (u - (uint32_t)e->m640) > 0x12c) {
             NounManager()->RemoveNoun(e);
             return;

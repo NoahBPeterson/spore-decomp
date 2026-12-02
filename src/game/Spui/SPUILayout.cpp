@@ -1313,17 +1313,18 @@ LayoutManagerStorage *__thiscall LayoutManagerStorage::Construct()
 // @ 0x00811f80
 LayoutManagerStorage *__thiscall LayoutManagerStorage::ScalarDtor(u8 flag)
 {
-    vtbl0 = &vtbl_cSPUILayoutManager_IHandlerRC;
-    vtbl1 = &vtbl_cSPUILayoutManager_RefCount;
+    LayoutManagerStorage * __restrict self = this;
+    self->vtbl0 = &vtbl_cSPUILayoutManager_IHandlerRC;
+    self->vtbl1 = &vtbl_cSPUILayoutManager_RefCount;
     g_spLayoutManager = 0;
     // mObjectCollections (+0x28) is torn down first, then mWorlds (+0x0c)
-    mObjectCollections.~CollMapStorage();
-    mWorlds.~WorldMapStorage();
-    vtbl1 = &vtbl_SimCreatureAbility;
-    vtbl0 = &vtbl_SkinnerPaintSystem;
+    self->mObjectCollections.~CollMapStorage();
+    self->mWorlds.~WorldMapStorage();
+    self->vtbl1 = &vtbl_SimCreatureAbility;
+    self->vtbl0 = &vtbl_SkinnerPaintSystem;
     if (flag & 1)
-        operator_delete__(this);
-    return this;
+        operator_delete__(self);
+    return self;
 }
 
 // @ 0x00811fe0

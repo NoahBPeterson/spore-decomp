@@ -240,52 +240,64 @@ void __stdcall f_ee1060(int* p)
 }
 
 // ===========================================================================
-// @ 0x00ee1080   popup-menu handler (menu-title selection)
-// ===========================================================================
 // Child-window list node: mpNext at +0; the owning window sits at mpLink +
 // gChildLinkOffset (the game stores the link as a separate member).
 struct ChildLink { ChildLink* mpNext; };                       // +0x00
-struct ChildIter { ChildLink* mpLink; };                       // iterator: one link pointer
+struct ChildIter {
+    ChildLink* mpLink;
+    ChildIter() {}
+    ChildIter(const ChildIter& o) : mpLink(o.mpLink) {}
+    bool operator!=(const ChildIter& o) const { return mpLink != o.mpLink; }
+    ChildIter& operator++() { mpLink = mpLink->mpNext; return *this; }
+};                       // iterator: one link pointer
 extern int gChildLinkOffset;                                   // 0x01440aec
 class cSPUIPopupMenuWin_Selected {
  public:
     void OnMenuItemSelected(int a, void* item);                // 0x0081bef0
 };
 
-// The original dispatches these vtable slots as plain thiscall calls (no dummy edx); the shared
-// vc*/vcp* helpers use __fastcall with edx=0, so this function uses its own thiscall flavour.
-typedef void* (__thiscall *VFQ_T)(void*, int);
-typedef void  (__thiscall *VFp_T)(void*, void*);
-static __forceinline void* vcq_t(void* o, int slot, int a)
-{ return ((VFQ_T)(((void**)(*(void***)o))[slot]))(o, a); }
-static __forceinline void  vcp_t(void* o, int slot, void* a)
-{ ((VFp_T)(((void**)(*(void***)o))[slot]))(o, a); }
+struct IWinQuery_00ee1080 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void* Query(int id);                               // +0x0c (slot 3)
+};
+struct IWinChildList_00ee1080 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8();
+    virtual ChildIter GetChildBegin();                         // +0xcc (slot 51)
+    virtual ChildIter GetChildEnd();                           // +0xd0 (slot 52)
+};
 
+// @ 0x00ee1080   popup-menu handler (menu-title selection)
 void __cdecl f_ee1080(void* owner, void* value)
 {
     if (owner == 0)
         return;
-    void* menu = vcq_t(owner, 3, 0x4c058d5);
+    void* menu = ((IWinQuery_00ee1080*)owner)->Query(0x4c058d5);
     if (menu == 0)
         return;
-    // The original walks an intrusive child list anchored at (menu+4) via vtable slots
-    // 0xcc/0xd0, resolves each link to its window through gChildLinkOffset, finds the
-    // first node whose query(0x4c058cf) has +0x888 == value, and invokes
-    // OnMenuItemSelected(menu, 0, node).
-    ChildIter it, end;
-    vcp_t((char*)menu + 4, 51, &it);                               // GetChildBegin(&it)
-    if (it.mpLink != ((ChildIter*)vcq_t((char*)menu + 4, 52, (int)&end))->mpLink) {
-        do {
-            void* r = 0;
-            char* node = (char*)it.mpLink + gChildLinkOffset;      // link -> owning window
-            if (node != 0)
-                r = vcq_t(node, 3, 0x4c058cf);
-            if (r != 0 && value == *(void**)((char*)r + 0x888)) {
-                ((cSPUIPopupMenuWin_Selected*)menu)->OnMenuItemSelected(0, r);
-                return;
-            }
-            it.mpLink = it.mpLink->mpNext;
-        } while (it.mpLink != ((ChildIter*)vcq_t((char*)menu + 4, 52, (int)&end))->mpLink);
+    IWinChildList_00ee1080* list = (IWinChildList_00ee1080*)((char*)menu + 4);
+    for (ChildIter it = list->GetChildBegin(); it != list->GetChildEnd(); ++it) {
+        void* r = 0;
+        char* node = (char*)it.mpLink + gChildLinkOffset;      // link -> owning window
+        if (node != 0)
+            r = ((IWinQuery_00ee1080*)node)->Query(0x4c058cf);
+        if (r != 0 && value == *(void**)((char*)r + 0x888)) {
+            ((cSPUIPopupMenuWin_Selected*)menu)->OnMenuItemSelected(0, r);
+            return;
+        }
     }
 }
 

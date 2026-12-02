@@ -31,3 +31,5 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83590@SP@@YAXPAUcRefTriple@1@@Z  00e83590  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83640@SP@@YAXPAXIM@Z  00e83640  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e833f0@SP@@YAXIII@Z  00e833f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83470@SP@@YAHPAUcEditorWorld@1@H@Z  00e83470  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83350@SP@@YAPAUcVec3@1@PAU21@PAUcLayoutOwner@1@@Z  00e83350  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

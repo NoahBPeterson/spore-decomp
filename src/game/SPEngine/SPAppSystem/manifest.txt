@@ -22,3 +22,5 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?Read@PropWatcher@@QAEXPAX@Z  007e6720  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?Check@PropWatcher@@QAE_NXZ  007e66a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ??0PropWatcher32Obj@@QAE@PAX0I@Z  007e7260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?UI_add_input_string@@YAHPAUUI@@PBDHPADHH@Z  011c89e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?UI_add_verify_string@@YAHPAUUI@@PBDHPADHH1@Z  011c8a10  /O2 /MD /Gy /TP /Isrc/game/include

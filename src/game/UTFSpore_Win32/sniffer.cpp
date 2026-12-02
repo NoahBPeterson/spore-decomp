@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl strcmp(const char*, const char*);
@@ -189,8 +190,10 @@ int ff_FontTypeFromStream(InputStream* s)
         return 3;
     if (IsCFF(s))
         return 0x16;
-    if (IsT1(s))
+    if (IsT1(s)) {
+        _ReadWriteBarrier();
         return 1;
+    }
     return -1;
 }
 

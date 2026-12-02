@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/eapdinputobject.cpp  ?input_bang@Eapd@Audio@EA@@YAXPAUXInput@123@@Z  00a62f30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinputobject.cpp  ?pause_float@Eapd@Audio@EA@@YAXPAUXInput@123@M@Z  00a63090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinputobject.cpp  ?input_new_symbol@Eapd@Audio@EA@@YAPAXPAX0@Z  00a62f80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinputobject.cpp  ?input_new_bang_local@Eapd@Audio@EA@@YAPAXPAX0@Z  00a62fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

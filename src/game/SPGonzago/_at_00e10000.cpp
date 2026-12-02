@@ -1854,31 +1854,36 @@ tail:
 // @ 0x00e1e6d0
 void __cdecl pairInsertionSort(Pair* first, Pair* last) // 0x00e1e6d0
 {
+    struct PairVal {
+        uint32_t mKey;
+        uint8_t  mFlag;
+        RefObj*  mpObj;
+        PairVal(const Pair& p) : mKey(p.mKey), mFlag(p.mFlag), mpObj(p.mpObj) {
+            if (mpObj)
+                mpObj->AddRef();
+        }
+        ~PairVal() {
+            if (mpObj)
+                mpObj->Release();
+        }
+    };
     if (first == last)
         return;
-    Pair* i = first + 1;
-    if (i == last)
-        return;
-    do {
-        uint32_t key = i->mKey;
-        uint8_t flag = i->mFlag;
-        RefObj* obj = i->mpObj;
-        if (obj)
-            obj->AddRef();
+    for (Pair* i = first + 1; i != last; ++i) {
+        PairVal val(*i);
         Pair* hole = i;
-        while (hole != first && key < hole[-1].mKey) {
+        while (hole != first && val.mKey < hole[-1].mKey) {
             hole->mKey = hole[-1].mKey;
+            _ReadWriteBarrier();
             hole->mFlag = hole[-1].mFlag;
+            _ReadWriteBarrier();
             assignObj(hole->mpObj, hole[-1].mpObj);
             --hole;
         }
-        hole->mKey = key;
-        hole->mFlag = flag;
-        assignObj(hole->mpObj, obj);
-        if (obj)
-            obj->Release();
-        ++i;
-    } while (i != last);
+        hole->mKey = val.mKey;
+        hole->mFlag = val.mFlag;
+        assignObj(hole->mpObj, val.mpObj);
+    }
 }
 
 // @ 0x00e1e7d0

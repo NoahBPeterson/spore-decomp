@@ -966,17 +966,18 @@ uint32_t __stdcall FUN_00e4ac90(uint32_t* pOut, uint32_t max)
     uint32_t n = 0;
     cTypeDef* pType = gspTypes;
     if (!pOut) {
-        if (pType) {
-            do {
-                pType = pType->mpNext;
-                ++n;
-            } while (pType);
+        while (pType) {
+            pType = pType->mpNext;
+            ++n;
         }
         return n;
     }
-    for (; pType && n < max; ++n) {
+    while (pType) {
+        if (n >= max)
+            return n;
         pOut[n] = (uint32_t)pType->mId;
         pType = pType->mpNext;
+        ++n;
     }
     return n;
 }
@@ -1500,22 +1501,23 @@ void FUN_00e4bff0(const char* key, int value)
 }
 
 // @ 0x00e4c060
-char SP_sAppDataCompile(void* layout, void* arg)
+static __declspec(noinline) char SP_sAppDataCompile(void* arg, void* layout)
 {
-    cSPAppDataGlobals_s00e4_ba40* g = gspAppDataGlobals_s00e4_ba40;
-    void* parser = g->mpParser_20;
+    void* parser = gspAppDataGlobals_s00e4_ba40->mpParser_20;
     (*(void(__thiscall**)(void*, int))(*(int*)parser + 0x10))(parser, 0);
     EaString s;
     s.SetEmpty();
     s.sprintf_("%S%S", (char*)layout + 0x200, (void*)0);
-    g->mpArg_24 = arg;
+    gspAppDataGlobals_s00e4_ba40->mpArg_24 = arg;
+    parser = gspAppDataGlobals_s00e4_ba40->mpParser_20;
     char ok = (*(char(__thiscall**)(void*, const char*))(*(int*)parser + 0x48))(parser, g_emptyStr);
-    g->mpArg_24 = 0;
+    gspAppDataGlobals_s00e4_ba40->mpArg_24 = 0;
     if (!ok) {
         s.FreeIfOwned();
         return 0;
     }
-    FUN_00e4bff0((char*)layout + 0x200, *(int*)((char*)layout + 0x600));
+    volatile int off200 = 0x200;
+    FUN_00e4bff0((char*)layout + off200, *(int*)((char*)layout + 0x600));
     s.FreeIfOwned();
     return 1;
 }
@@ -1565,12 +1567,14 @@ void SP_sReadAppDataResource(const char* dir, int threshold)
 }
 
 // @ 0x00e4c330
-char FUN_00e4c330(void* obj)
+char FUN_00e4c330(int, void* obj)
 {
     FUN_00e82280();
-    void* node = gspAppDataGlobals_s00e4_ba40->mMap_04.find(*(uint*)((char*)obj + 0x60c));
+    uint id = *(uint*)((char*)obj + 0x60c);
+    MapBase* m = &gspAppDataGlobals_s00e4_ba40->mMap_04;
+    void* node = m->find(id);
     if (node) {
-        SP_sAppDataCompile((char*)obj + 8, *(void**)((char*)node + 0xc));
+        SP_sAppDataCompile(*(void**)((char*)node + 0xc), (char*)obj + 8);
     }
     return 1;
 }
@@ -1610,7 +1614,7 @@ void SP_sCellResourceCompileAll(const char* dir, void* arg)
             FUN_00e4b390(h);
             if (wcscmp_((const u16*)((char*)h + 0x20a), (const u16*)L".cel") == 0) {
                 if (!SP_sIsUpToDate(h)) {
-                    SP_sAppDataCompile((char*)h + 8, arg);
+                    SP_sAppDataCompile(arg, (char*)h + 8);
                 }
             }
         }

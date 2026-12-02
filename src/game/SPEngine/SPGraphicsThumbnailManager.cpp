@@ -7052,24 +7052,34 @@ void cThumbnailManager_s007b_edb0::DispatchCaptureDone(CaptureDoneMsg* msg)
     out->Release();
 }
 
+static __forceinline void AssignRef_007bf9c0(RefLike*& dst, RefLike* src)
+{
+    RefLike* old = dst;
+    if (src != old) {
+        if (src) src->AddRef();
+        dst = src;
+        if (old) old->Release();
+    }
+}
+
+static __forceinline void ZeroRect_007bf9c0(float* r)
+{
+    r[0] = 0.0f; r[1] = 0.0f; r[2] = 0.0f; r[3] = 0.0f;
+}
+
 // @ 0x007bf9c0
 void SetterBlock::Set(void* a1, int a2, int a3, int a4, Pair* a5, Pair* a6, int a7, char a8)
 {
     if (m_c4 == 0) {
         m_c0 = 0;
-        RefLike* old = m_a8;
-        if (a1 != old) {
-            if (a1) ((RefLike*)a1)->AddRef();
-            m_a8 = (RefLike*)a1;
-            if (old) old->Release();
-        }
+        AssignRef_007bf9c0(m_a8, (RefLike*)a1);
         m0c = (void*)a3;
         m10 = (void*)a4;
-        m94.x = a5->x; m94.y = a5->y;
-        m9c.x = a6->x; m9c.y = a6->y;
+        m94 = *a5;
+        m9c = *a6;
         m_c0 = a7;
         m_c4 = 1;
-        m_c8 = 0.0f; m_cc = 0.0f; m_d0 = 0.0f; m_d4 = 0.0f;
+        ZeroRect_007bf9c0(&m_c8);
         m_ac = (void*)a2;
         m_d8 = (unsigned char)a8;
     }

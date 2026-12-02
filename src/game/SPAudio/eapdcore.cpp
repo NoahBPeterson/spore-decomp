@@ -301,10 +301,10 @@ void pd_symbol(t_gobj* x, t_symbol s)
 
 // @ 0x00a495b0
 namespace EA { namespace Audio { namespace Eapd {
-void pd_list(t_gobj* x, int a1, int a2, int n, void* argv)
+void pd_list(t_gobj* x, t_symbol s, int n, void* argv)
 {
     void* c = *(void**)x;
-    typedef void (*Fn)(void*, void*, void*, int, void*);
-    ((Fn)(*(void**)((char*)c + 0x34)))(x, gListSym2.s_name, gListSym2.s_thing, n, argv);
+    typedef void (*Fn)(void*, t_symbol, int, void*);
+    ((Fn)(*(void**)((char*)c + 0x34)))(x, gListSym2, n, argv);
 }
 }}}  // namespace EA::Audio::Eapd

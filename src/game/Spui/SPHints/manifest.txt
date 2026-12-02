@@ -11,3 +11,4 @@
 ../src/game/Spui/SPHints.cpp  ?RefreshHintsThunk@@YIXPAUcUIHintsThunkTarget@@@Z  0067ca40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?AddCondition@cUIHints@@QAEXPAX@Z  0067ca50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPHints.cpp  ?ActivateHint@cUIHints@@QAEXI@Z  0067c830  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Spui/SPHints.cpp  ?SetHintState@cUIHints@@QAEXI_N@Z  0067c8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

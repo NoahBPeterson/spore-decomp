@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-008d5e10 51 OpenRecord: complete; original keeps the failure path out of line (cl15 inverts it) and hoists the context load differently flags: /O2 /MD /Gy /TP
 008d61e0 99 GetTypeByExtension: complete; register allocation only (original spills/reloads the mutex pointer, extension and loop anchor in other registers) flags: /O2 /MD /Gy /TP
 008d6580 73 reconstruction (ExtPair::Construct); flags as above; difftest FAIL (5/5 valid inputs mismatched; ours faults at 009289f4 = retail WStr::AllocateSelf where the original returns) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
 008d65e0 78 reconstruction (DDFRecordListDataConstruct); flags as above; difftest FAIL (5/5 valid inputs mismatched; first: esp) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE

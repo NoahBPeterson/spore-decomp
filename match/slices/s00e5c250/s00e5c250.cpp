@@ -49,7 +49,6 @@ struct CellLookup_s00e5c250 {
 extern "C" void* __cdecl FUN_00b72160_thunk(void* self);
 extern "C" int   __cdecl FUN_00e5c4f0_naked_guard();
 extern "C" int   __cdecl FUN_00e57340(void* p);
-extern "C" void  __cdecl FUN_00e4fac0(void* p);
 extern int gCfg_16b3c04b;
 extern "C" void* __cdecl FUN_00b721d0(void* self, int id);    // thunk, this=ecx
 extern "C" void __cdecl EA_IO_ReadInt32(void* stream, void* out, int n, int b);  // 0x93a780
@@ -146,12 +145,22 @@ void FUN_00e5c4d0(void* obj) {
   ((void(__thiscall*)(void*, void*))Vt(obj)[0x2c / 4])(obj, *(void**)((char*)gCellGame_16b3c04 + 0x5190));
 }
 
+// 0x00e4fac0: same-TU static helper taking self (+0x5164) in edi and state (+0x5190+0x34) on stack.
+static __declspec(noinline) void __cdecl FUN_00e4fac0(void* self, void* state) {
+  FUN_00e57340(state);
+  int* p = (int*)self;
+  for (int i = 0; i < 16; ++i) {
+    FUN_00e57340((void*)p[i]);
+  }
+  FUN_00e57340(state);
+}
+
 // @ 0x00e5c4f0
 int __stdcall FUN_00e5c4f0() {
-  FUN_00e4fac0(*(char**)((char*)gCellGame_16b3c04 + 0x5190) + 0x34);
+  void* g = gCellGame_16b3c04;
+  FUN_00e4fac0(*(void**)((char*)g + 0x5164), *(char**)((char*)g + 0x5190) + 0x34);
   return *(int*)((char*)gCellGame_16b3c04 + 0x5164);
 }
-// (retail also keeps a dead copy of +0x5164 in edi across the call)
 
 // @ 0x00e5c520
 int FUN_00e5c520() { return *(int*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x74); }

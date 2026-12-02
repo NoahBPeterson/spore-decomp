@@ -386,7 +386,9 @@ bool WaterClearance(cBounds* o, float* out) {
   float dx = p[0] - p[0x18];
   float dy = p[1] - p[0x19];
   float dz = p[2] - p[0x1a];
-  o->mRadius = sqrtf_(dy * dy + (dz * dz + dx * dx)) * 0.5f;
+  const double xSquared = static_cast<double>(dx) * dx;
+  const double xzSquared = xSquared + static_cast<double>(dz) * dz;
+  o->mRadius = sqrtf_(static_cast<float>(dy * dy + xzSquared)) * 0.5f;
   if (o->m_d4 == 0 && o->m_d0 == 0)
     BoundsFinish(o, o);
   float best = 0.0f;

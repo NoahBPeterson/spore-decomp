@@ -31,7 +31,22 @@ extern void __cdecl RemoveHandler(int, int, int, int, int);
 
 struct Method { void M(); };
 struct MethodI { void M(int); };
-struct VR { virtual void Rel(int); int count; };
+struct VR {
+    virtual ~VR();
+    int count;
+    int Release() {
+        int n = count - 1;
+        count = count - 1;
+        if (n) return n;
+        count = 1;
+        delete this;
+        return 0;
+    }
+};
+struct AutoVR {
+    VR* mp;
+    ~AutoVR() { if (mp) mp->Release(); }
+};
 struct V2 { virtual void a(); virtual void b(); };
 struct V3 { virtual void a(); virtual void b(); virtual void c(); };
 struct VA { void Destruct(int); };
@@ -103,8 +118,8 @@ extern unsigned char g_16c8b48;
 extern int g_16c9f54, g_16c9f58, g_16c9f5c;
 extern char g_16d6d70[];
 extern char g_16d6db0[];
-extern void* g_16d714c;
-extern void* g_16d7150;
+extern AutoVR g_16d714c;
+extern AutoVR g_16d7150;
 extern void* g_15b7478;
 extern char g_15b7458[];
 extern char g_15b749c[];
@@ -365,29 +380,12 @@ void f_013c9e00() {
 
 // @ 0x013C9F40
 void f_013c9f40() {
-    VR* p = (VR*)g_16d714c;
-    if (p) {
-        volatile int* c = &p->count;
-        int n = *c;
-        n--;
-        *c = n;
-        if (n == 0) {
-            *c = 1;
-            p->Rel(1);
-        }
-    }
+    g_16d714c.~AutoVR();
 }
 
 // @ 0x013C9F70
 void f_013c9f70() {
-    VR* p = (VR*)g_16d7150;
-    if (p) {
-        int n = (p->count += -1);
-        if (n == 0) {
-            p->count = 1;
-            p->Rel(1);
-        }
-    }
+    g_16d7150.~AutoVR();
 }
 
 // @ 0x013CA670

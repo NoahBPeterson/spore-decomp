@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/Spui/_at_00830000.cpp  ?SetThing@W20@@QAE_NPAX@Z  008300e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

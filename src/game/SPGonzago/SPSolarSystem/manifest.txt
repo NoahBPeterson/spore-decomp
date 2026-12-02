@@ -9,3 +9,4 @@
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?StarSpanRadius@@YAMH@Z  00c84420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?UpdatePlanets@cSolarSystem_s00c8_4d60@SP@@QAEXM@Z  00c85380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?FUN_013526b0@@YAXXZ  013526b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystem.cpp  ?Write@cISerializableObject@@UAE_NPAX@Z  00c83b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

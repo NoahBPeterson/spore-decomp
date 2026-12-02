@@ -2889,6 +2889,10 @@ void FUN_0103b290(AutoRef* a, AutoRef* b, int (*fn)(int,int))
     FUN_0103b1b0(a, 0, (int)(b - a) - 1, 0, value, fn);
 }
 
+struct A630_0103b320 {
+    bool f_0103a630(void* item, Vec3i k);
+};
+
 // @ 0x0103b320
 bool TSx::f_b320(int* prop)
 {
@@ -2903,7 +2907,8 @@ bool TSx::f_b320(int* prop)
     if (((V74*)inv)->v74(&k2)) return false;
     void* list = ((InvItems*)((SpaceGame*)SpaceGameGet_s0103_a480())->get_00a1ad60())->list_00ff5b80();
     for (void** it = *(void***)list; it != *(void***)((char*)list + 4); ++it) {
-        if (((A630*)self)->f_0103a630(*it, k2.x, k2.y, k2.z)) return false;
+        void* item = *it;
+        if (((A630_0103b320*)self)->f_0103a630(item, k2)) return false;
     }
     return true;
 }

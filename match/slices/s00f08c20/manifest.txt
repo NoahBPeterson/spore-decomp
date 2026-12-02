@@ -8,3 +8,6 @@ slices/s00f08c20/s00f08c20.cpp  ?clearBuckets@HashTbl@@QAEXPAPAUIWin@@I@Z  00f09
 slices/s00f08c20/s00f08c20.cpp  ?AttachTaskRecord@@YAXHHI@Z  00f09910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f08c20/s00f08c20.cpp  ?ShutdownBubblePanels@@YAXXZ  00f096c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f08c20/s00f08c20.cpp  ?CopyTaskRange@@YAXPAD00@Z  00f09800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f08c20/s00f08c20.cpp  ?ShutdownTaskPanels@@YAXXZ  00f094d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f08c20/s00f08c20.cpp  ?SetupTaskPanels@@YAXPAUUIState@@H@Z  00f08db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f08c20/s00f08c20.cpp  ?insert@HashTbl@@QAE?AUInsertRet@@PBXI@Z  00f092b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

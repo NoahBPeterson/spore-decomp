@@ -41,10 +41,11 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // E8 call (
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
 extern const char kJobResultMessageType[];  // 0x0164d214
 #pragma intrinsic(strlen)
 #pragma intrinsic(_InterlockedExchange)
-#pragma intrinsic(_InterlockedExchangeAdd)
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement)
 
 // ---- items of slice s0060c780 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
@@ -286,7 +287,7 @@ class AtomicRefCounted {
   volatile long mRefCount;  // +0x4
   int AddRef() { return _InterlockedExchangeAdd(&mRefCount, 1) + 1; }
   int Release() {
-    const int n = _InterlockedExchangeAdd(&mRefCount, -1) - 1;
+    const int n = _InterlockedDecrement(&mRefCount);
     if (n == 0) {
       _InterlockedExchange(&mRefCount, 1);
       delete this;
@@ -1849,8 +1850,8 @@ AtomicRef::~AtomicRef()
 namespace SP {
 AtomicRef& AtomicRef::reset()
 {
-  AtomicRefCounted* const p = mpObject;
-  if (p) {
+  if (mpObject) {
+    AtomicRefCounted* const p = mpObject;
     mpObject = 0;
     p->Release();
   }

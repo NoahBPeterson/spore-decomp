@@ -1352,10 +1352,10 @@ uint32* MapIdxC::insert(const uint32& key)
 void AnimGoal::Init()
 {
     field_a8 = 0.0;
-    field_70 = 0.0f;
-    field_74 = -0.2f;
     field_d4 = 0;
     field_8c = 1.0f;
+    field_70 = 0.0f;
+    field_74 = -0.2f;
     field_a0 = 1.0f;
     field_78 = 0.2f;
     field_cc = -1.0f;

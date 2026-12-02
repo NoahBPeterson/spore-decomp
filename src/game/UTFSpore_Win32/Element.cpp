@@ -247,16 +247,36 @@ void* Element::ScalarDeletingDtor(u8 flags)
     return self;
 }
 
+struct IntLink_008e4480 {
+    IntLink_008e4480* mpNext;
+    IntLink_008e4480* mpPrev;
+};
+struct NodeVBase_008e4480 {
+    void* vftable;
+};
+struct Node_008e4480 : public NodeVBase_008e4480, public IntLink_008e4480 {
+    u32 mnType;
+    void* mpDocument;
+    void* mpParent;
+};
+struct Iter_008e4480 {
+    Node_008e4480* mpNode;
+    Iter_008e4480(Node_008e4480* p) : mpNode(p) {}
+};
+static inline Iter_008e4480 Begin_008e4480(void* pFirst)
+{
+    return Iter_008e4480(static_cast<Node_008e4480*>((IntLink_008e4480*)pFirst));
+}
+
 // @ 0x008e4480
 Element* Element::FindChildNodeByName(const u16* name, Node* start)
 {
-    Element* self = this;
-    void* end = (char*)self + 0x18;
-    IntList* list = (IntList*)end;
-    Node* n = ListHead(list);
+    IntLink_008e4480* pAnchor = (IntLink_008e4480*)&this->mChildNodes;
+    Iter_008e4480 it = Begin_008e4480(this->mChildNodes.link0);
     if (start != 0)
-        n = ListNext(start);
-    for (; n != ListEndP(end); n = ListNext(n)) {
+        it.mpNode = static_cast<Node_008e4480*>(((Node_008e4480*)start)->mpNext);
+    for (; it.mpNode != static_cast<Node_008e4480*>(pAnchor); it.mpNode = static_cast<Node_008e4480*>(it.mpNode->mpNext)) {
+        Node_008e4480* n = it.mpNode;
         if (((u32 (__thiscall*)(void*))Fnfc7e50)(n) == 1) {
             Element* e = (Element*)n;
             if (wcscmp((const wchar_t*)name, (const wchar_t*)e->mpName) == 0)

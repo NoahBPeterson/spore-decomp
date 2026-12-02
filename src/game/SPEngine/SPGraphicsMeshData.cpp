@@ -874,30 +874,26 @@ void MergeKeys(VecKeyPair* vec, int n, const int* keys)
     int nExisting = (int)(vec->mpEnd - vec->mpBegin);
     int j = 0;
     int i = 0;
-    if (nExisting > 0) {
-        do {
-            if (j >= n)
-                return;
-            int cur = vec->mpBegin[i].mKey;
-            KeyPair* pos = &vec->mpBegin[i];
-            int want = keys[j];
-            if (want <= cur) {
-                if (cur != want) {
-                    KeyPair v;
-                    v.mKey = (short)want;
-                    v.mVal = (short)-1;
-                    if (pos == vec->mpEnd && vec->mpEnd != vec->mpCapacity) {
-                        KeyPair* p = vec->mpEnd++;
-                        if (p)
-                            *p = v;
-                    } else {
-                        vec->DoInsertValue(pos, v);
-                    }
+    while (i < nExisting && j < n) {
+        int cur = vec->mpBegin[i].mKey;
+        KeyPair* pos = &vec->mpBegin[i];
+        int want = keys[j];
+        if (want <= cur) {
+            if (cur != want) {
+                KeyPair v;
+                v.mKey = (short)want;
+                v.mVal = (short)-1;
+                if (pos == vec->mpEnd && vec->mpEnd != vec->mpCapacity) {
+                    KeyPair* p = vec->mpEnd++;
+                    if (p)
+                        *p = v;
+                } else {
+                    vec->DoInsertValue(pos, v);
                 }
-                ++j;
             }
-            ++i;
-        } while (i < nExisting);
+            ++j;
+        }
+        ++i;
     }
     for (; j < n; ++j) {
         KeyPair v2;

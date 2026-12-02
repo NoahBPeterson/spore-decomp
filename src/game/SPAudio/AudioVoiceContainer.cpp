@@ -572,23 +572,22 @@ rw::audio::core::PlugIn_s00a3_3ee0* VoiceContainer_s00a3_3ee0::FindPlugin(uint32
 
 // @ 0x00a34260
 namespace EA { namespace Audio {
+static inline int FindPluginIdIndex_00a34260(VoiceContainer_s00a3_3ee0* self, uint32_t id)
+{
+    int n = self->mChain.size();
+    for (int i = 0; i < n; ++i) {
+        if (self->mpIdBegin[i] == id)
+            return i;
+    }
+    return -1;
+}
+
 rw::audio::core::PlugIn_s00a3_3ee0* VoiceContainer_s00a3_3ee0::FindPluginIndexById(uint32_t id)
 {
-    int n = mChain.size();
-    int i = 0;
-    if (0 < n) {
-        uint32_t* p = mpIdBegin;
-        do {
-            if (*p == id) {
-                if (i < 0)
-                    return 0;
-                return mppPlugins[i];
-            }
-            ++i;
-            ++p;
-        } while (i < n);
-    }
-    return 0;
+    int i = FindPluginIdIndex_00a34260(this, id);
+    if (i < 0)
+        return 0;
+    return mppPlugins[i];
 }
 }}  // namespace EA::Audio
 

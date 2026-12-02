@@ -1216,11 +1216,14 @@ bool __stdcall PickSegment(Thing* obj, Vec3* a, Vec3* b, Vec3* out)
             f.w0 = 0; f.w1 = 0; f.w2 = 0; f.w3 = 0; f.e = 0; f.z = 0;
             f.type = 4;
             if (w->Cast2(a, b, h, &t, &f)) {
-                Vec3 A(*a);
                 Vec3 B(*b);
-                out->x = A.x + (B.x - A.x) * t;
-                out->y = A.y + (B.y - A.y) * t;
-                out->z = A.z + (B.z - A.z) * t;
+                Vec3 A(*a);
+                B.x = (B.x - A.x) * t;
+                B.y = (B.y - A.y) * t;
+                B.z = (B.z - A.z) * t;
+                out->x = A.x + B.x;
+                out->y = A.y + B.y;
+                out->z = A.z + B.z;
                 w->Release();
                 return true;
             }

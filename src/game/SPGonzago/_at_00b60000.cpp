@@ -3176,7 +3176,7 @@ bool __cdecl FUN_00b673c0(void* obj)
 
 // @ 0x00b67440
 extern "C" unsigned int __cdecl FUN_00458a40(const void* rgb);   // 0x00458a40 SP::ColorRGBToU32
-void __cdecl FUN_00b67440(float alpha, const void* color, void* self)
+static __declspec(noinline) void __cdecl FUN_00b67440(float alpha, const void* color, void* self)
 {
     void*** vt = (void***)self;
     if (alpha == 0.0f) {
@@ -3184,15 +3184,16 @@ void __cdecl FUN_00b67440(float alpha, const void* color, void* self)
         return;
     }
     u32 rgba;
-    if (color == 0) {
-        rgba = ((u32)SseRoundToInt(alpha * 255.0f) << 24) | 0xffffff;
+    if (color != 0) {
+        u32 rgb = FUN_00458a40(color) & 0xffffff;
+        rgba = ((u32)SseRoundToInt(alpha * 255.0f) << 24) | rgb;
     } else {
-        rgba = ((u32)SseRoundToInt(alpha * 255.0f) << 24) |
-               (FUN_00458a40(color) & 0xffffff);
+        rgba = ((u32)SseRoundToInt(alpha * 255.0f) << 24) | 0xffffff;
     }
     ((void(__thiscall*)(void*, u32))(*vt)[0x5c / 4])(self, rgba);
     ((void(__thiscall*)(void*, int, int))(*vt)[0x7c / 4])(self, 1, 1);
 }
+void Keep_FUN_00b67440(float a, const void* c, void* s) { FUN_00b67440(a, c, s); }
 
 // @ 0x00b674d0
 int __cdecl FUN_00b674d0(u32 mode)
@@ -5784,7 +5785,7 @@ int FUN_00b6e2b0(int value)
 // @ 0x00b6e2d0
 void cSimulatorUIStore::Save(IStreamHost* owner)
 {
-    IStreamObj* streamObj = owner->V8();
+    IStreamObj* __restrict streamObj = owner->V8();
     uint32_t id = 0x5593a1a;
     void* stream = streamObj->V6();
     EA::IO::WriteUint32(stream, &id, 1, 0);

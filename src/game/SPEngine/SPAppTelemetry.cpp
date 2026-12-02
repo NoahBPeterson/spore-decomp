@@ -117,6 +117,7 @@ struct TelemetryItemListNode {
 struct TelemetryListAllocator {
   char mUnused;
   TelemetryListAllocator() : mUnused(0) {}
+  TelemetryListAllocator(int) {}
 };
 
 struct TelemetryItemList {
@@ -135,7 +136,7 @@ struct TelemetryItemList {
 struct TelemetryItemListHead {
   TelemetryItemListNode* mpNext;
   TelemetryItemListNode* mpPrev;
-  TelemetryItemListHead(TelemetryListAllocator) : mpNext((TelemetryItemListNode*)this), mpPrev((TelemetryItemListNode*)this) {}
+  TelemetryItemListHead() {}
   ~TelemetryItemListHead();
 };
 
@@ -914,9 +915,12 @@ void SP::IntVector::resize(uint32_t n)
 
 // @ 0x007eb870
 SP::TelemetryItemListCopyView::TelemetryItemListCopyView(const TelemetryItemListCopyView& x)
-  : TelemetryItemListHead(TelemetryListAllocator())
+  : TelemetryItemListHead()
 {
-  TelemetryListAllocator allocator;
+  *(TelemetryItemListNode* volatile*)&mpNext = (TelemetryItemListNode*)this;
+  *(TelemetryItemListNode* volatile*)&mpPrev = (TelemetryItemListNode*)this;
+  TelemetryListAllocator allocator(0);
+  *(volatile char*)&allocator.mUnused = 0;
   TelemetryItemList::iterator first = { x.mpNext };
   TelemetryItemList::iterator last = { (TelemetryItemListNode*)&x };
   ((TelemetryItemList*)this)->CopyRange((TelemetryItemListNode*)this, first, last, allocator);

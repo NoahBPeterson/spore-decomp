@@ -5,11 +5,16 @@ extern "C" char g_13eb844[];
 extern "C" char g_13eb90c[];
 extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
+extern "C" char g_140b5a0[];
 extern "C" char g_14426a0[];
 extern "C" char g_148aba8[];
 extern "C" char g_148abb8[];
 extern "C" char g_148abc8[];
 extern "C" char g_148abd0[];
+extern "C" char g_148abf0[];
+extern "C" char g_148abf4[];
+extern "C" char g_148abfc[];
+extern "C" char g_148ac18[];
 extern "C" char g_148ac34[];
 extern "C" char g_148ac3c[];
 extern "C" char g_148ac5c[];
@@ -5430,14 +5435,14 @@ int __cdecl FindPlanetSlot(u32 id, int* outA, int* outB)
 SpuEd* __thiscall SpuEd::Ctor()
 {
     o004 = 0;
-    o008 = 0x14426a0;
-    o00c = 0x13eb394;
-    o010 = 0x140b5a0;
+    o008 = (u32)g_14426a0;
+    o00c = (u32)g_13eb394;
+    o010 = (u32)g_140b5a0;
     _ReadWriteBarrier();
-    o000 = 0x148ac18;
-    o008 = 0x148abfc;
-    o00c = 0x148abf4;
-    o010 = 0x148abf0;
+    o000 = (u32)g_148ac18;
+    o008 = (u32)g_148abfc;
+    o00c = (u32)g_148abf4;
+    o010 = (u32)g_148abf0;
     char* p = (char*)this + 0x18;
     int n = 2;
     do { ((XSub*)p)->Ctor(); p += 0x70; } while (--n >= 0);

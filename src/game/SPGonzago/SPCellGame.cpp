@@ -7438,19 +7438,16 @@ int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB)
 // @ 0x00e6d180
 void FUN_00e6d180(cCell* c, int a2, int a3, int* out4, float* out5, int* out6, int* out7)
 {
-    float f;
     int r = FUN_00e6cbd0(c->mHandle, a2, (unsigned)a3, (char*)out6, (char*)out7);
     *out4 = r;
+    float f;
     if (c->mPoolHandle == 0) {
-        *out5 = 1.0f;
-        return;
-    }
-    EffectObj* obj;
-    {
+        f = 1.0f;
+    } else {
         ObjectPool& pool = gspCellGfx_s00e6_cbd0->mEffects;
-        obj = (EffectObj*)pool.Get(c->mPoolHandle);
+        EffectObj* obj = (EffectObj*)pool.Get(c->mPoolHandle);
+        f = obj->FUN_00e4f040(r);
     }
-    f = obj->FUN_00e4f040(r);
     *out5 = f;
 }
 

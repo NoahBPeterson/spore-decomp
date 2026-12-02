@@ -1912,13 +1912,28 @@ void __cdecl FUN_00c32160(void** base, s32 holeIndex, s32 length, void* cmp, flo
   if (cmp != 0) (*(void(__thiscall**)(void*))VT(cmp, 4))((void*)cmp);
 }
 
+struct Bitset32_00c322c0 {
+  u32 mWord[1];
+  struct reference {
+    u32* mpBitWord;
+    u32 mnBitIndex;
+    reference(const Bitset32_00c322c0& x, u32 i) {
+      mpBitWord = &const_cast<Bitset32_00c322c0&>(x).mWord[0];
+      mnBitIndex = i & 0x1f;
+    }
+    operator bool() const {
+      return (*mpBitWord & (1u << (mnBitIndex & 0x1f))) != 0;
+    }
+  };
+  reference operator[](u32 i) { return reference(*this, i); }
+};
+
 // @ 0x00c322c0
 u8 __fastcall FUN_00c322c0(void* self, void* dummy, u32 bit)
 {
   (void)dummy;
-  u32 mask = 1u << (bit & 0x1f);
-  u32 v = *(u32*)((char*)self + 0xc4) & mask;
-  return (u8)(v != 0);
+  Bitset32_00c322c0* bs = (Bitset32_00c322c0*)((char*)self + 0xc4);
+  return (bool)(*bs)[bit] ? 1 : 0;
 }
 
 // @ 0x00c322f0

@@ -210,13 +210,15 @@ bool __cdecl FUN_00ac1610(const float* a, const float* b, int unused, float dist
 // @ 0x00ac1970   water-aware distance from a to b (FLT_MAX when b is below the water surface)
 float __cdecl FUN_00ac1970(const float* a, const float* b) {
   SP::cPlanetModel* pm = SP::PlanetModel();
-  float rb2 = (b[0] * b[0] + b[1] * b[1]) + b[2] * b[2];
+  float bz = b[2], by = b[1], bx = b[0];
+  float rb2 = (bx * bx + by * by) + bz * bz;
   float wh = pm->GetWaterHeight();
   if (wh * wh > rb2) return g_FltMax;
-  float dx = b[0] - a[0];
-  float dy = b[1] - a[1];
-  float dz = b[2] - a[2];
-  float dist = (float)sqrt((double)((dz * dz + dx * dx) + dy * dy));
+  float d[3];
+  d[0] = b[0] - a[0];
+  d[1] = b[1] - a[1];
+  d[2] = b[2] - a[2];
+  float dist = (float)sqrt((double)((d[2] * d[2] + d[0] * d[0]) + d[1] * d[1]));
   float ra2 = (a[0] * a[0] + (a[1] * a[1] + a[2] * a[2]));
   float h = (float)sqrt((double)rb2) - (float)sqrt((double)ra2);
   if (h > 0.0f) dist = h * 8.0f + dist;
