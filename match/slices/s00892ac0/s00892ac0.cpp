@@ -8,99 +8,106 @@
 // Flags: /O2 /MD /Gy /EHsc /TP
 #include "types.h"
 
-struct Elem;
-
-struct Bucket2AC0 {
-    char        pad00[0x4];
-    int*        m04;    // +0x4 begin (and owner) of the 0xc-strided span
-    char        pad08[0x4];
-    int*        m0c;    // +0xc the span's own begin
-    int*        m10;    // +0x10 end of that span
-    char        pad14[0x4];
-    Elem*       m18;    // +0x18 begin of the element vector
-    char        pad1c[0x4];
-    Elem*       m20;    // +0x20 end of the element vector
-    void**      m24;    // +0x24 pointer to that vector's capacity word
+struct IAlloc2AC0 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void Free(void* p, int size); // slot 3 (+0xc)
 };
 
-// The array's element header: the first entry names its bucket at +0x4 and links the next
-// entry of that bucket at +0x8.
+struct Elem24 {
+    char data[24];
+};
+
+template <typename T>
+struct SimpleVec {
+    T*          mpBegin;
+    T*          mpEnd;
+    T*          mpCapacity;
+    IAlloc2AC0* mpAllocator;
+
+    inline void DoFree(T* p, size_t n) {
+        if (p)
+            mpAllocator->Free(p, (int)(n * sizeof(T)));
+    }
+    inline void Destroy() {
+        T* p = mpBegin;
+        if (p)
+            mpAllocator->Free(p, (int)(mpCapacity - p) * (int)sizeof(T));
+    }
+};
+
+struct Bucket2AC0 {
+    char              pad00[0x4];
+    SimpleVec<Elem24> mVec1;  // +0x4 .. +0x13
+    char              pad14[0x4];
+    SimpleVec<short>  mVec2;  // +0x18 .. +0x27
+
+    inline void Destroy() {
+        mVec2.Destroy();
+        mVec1.Destroy();
+    }
+};
+
 struct Elem {
     char         pad00[0x4];
     Bucket2AC0*  owner;     // +0x4
     Elem*        next;      // +0x8
 };
 
-// The array's vector header, used only for its element type and slot-3 releaser.
-struct ElemVec {
-    Elem*  begin;           // +0x0
-    Elem*  end;             // +0x4
-    Elem** cap;             // +0x8
-    virtual void Release(Elem* begin, int count);   // slot 3 (+0xc), (begin, count)
+struct HashIter {
+    Elem*  mpNode;
+    Elem** mpBucket;
+
+    inline HashIter(Elem** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {
+        if (!mpNode) {
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
+        }
+    }
+    inline HashIter(Elem* pNode, Elem** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    inline void Increment() {
+        mpNode = mpNode->next;
+        if (!mpNode) {
+            do {
+                ++mpBucket;
+                mpNode = *mpBucket;
+            } while (!mpNode);
+        }
+    }
 };
 
-typedef void (__thiscall* RelFn)(void* self, void* begin, int count);
+struct HashTable2AC0 {
+    Elem** mpBucketArray;   // +0x00 (+0x154)
+    int    mnBucketCount;   // +0x04 (+0x158)
+
+    inline HashIter Begin() { return HashIter(mpBucketArray); }
+    inline Elem* EndNode() { return mpBucketArray[mnBucketCount]; }
+};
 
 struct Obj2AC0 {
-    char         pad00[0x48];
-    char         m48;    // +0x48 early-out flag
-    char         pad49[0x158 - 0x49];
-    int          m158;   // +0x158 end index
-    Elem*        m154;   // +0x154 array of (Elem, 4-byte bucket pointer) pairs
-    char         pad15c[0x16c - 0x15c];
-    ElemVec*     m16c;   // +0x16c the array itself
+    char          pad00[0x48];
+    char          m48;      // +0x48 early-out flag
+    char          pad49[0x154 - 0x49];
+    HashTable2AC0 mTable;   // +0x154
+    char          pad15c[0x16c - 0x15c];
+    IAlloc2AC0*   m16c;     // +0x16c allocator
 
-    bool Flush();        // @ 0x00892ac0
+    bool Flush();           // @ 0x00892ac0
 };
 
 // @ 0x00892ac0
 bool Obj2AC0::Flush()
 {
-    if (m48)
-        return true;
-    ElemVec* owner = m16c;
-    int endIdx = m158;
-    Elem* ap = m154;
-    Elem* e = *(Elem**)ap;
-    if (!e) {
-        for (;;) {
-            ap = (Elem*)((char*)ap + 4);
-            if (*(Elem**)ap != 0)
-                break;
-            ap = (Elem*)((char*)ap + 4);
-            if (*(Elem**)ap == 0)
-                continue;
-            break;
+    if (!m48) {
+        IAlloc2AC0* alloc = m16c;
+        for (HashIter it = mTable.Begin(); it.mpNode != mTable.EndNode(); it.Increment()) {
+            Bucket2AC0* b = it.mpNode->owner;
+            b->Destroy();
+            alloc->Free(it.mpNode->owner, 4);
         }
-        e = *(Elem**)ap;
     }
-    if (e == *(Elem**)((char*)m154 + endIdx * 4))
-        return true;
-
-    for (;;) {
-        Bucket2AC0* b = e->owner;
-        if (b->m18) {
-            int odd = (int)(b->m20 - b->m18) & 0x7fffffff;
-            odd += odd;
-            owner->Release(b->m18, odd);
-        }
-        if (b->m04) {
-            int n = (int)(b->m10 - b->m04);
-            n = n / 3;
-            n += n;
-            n += n;
-            n += n;
-            ((ElemVec*)b->m04)->Release((Elem*)b->m0c, n);
-        }
-        owner->Release((Elem*)e->owner, 4);
-        e = e->next;
-        if (!e) {
-            do {
-                ap = (Elem*)((char*)ap + 4);
-                e = *(Elem**)ap;
-            } while (e == 0);
-        }
-        if (e == *(Elem**)((char*)m154 + endIdx * 4))
-            return true;
-    }
+    return true;
 }

@@ -14,3 +14,5 @@ slices/s00c50f00/s00c50f00.cpp  ?RemoveMessageHandlers@cSPMissionExplore@SP@@QAE
 slices/s00c50f00/s00c50f00.cpp  ?HandleMessage@IMissionHandler@SP@@UAE_NIPAX@Z  00c51b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c50f00/s00c50f00.cpp  ?Init@cSPMissionExplore@SP@@QAE_NXZ  00c51010  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c50f00/s00c50f00.cpp  ?FUN_00c51630@SP@@YAXPAUIArchiver2@1@PAUtCityVisitInfoVector@1@@Z  00c51630  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c50f00/s00c50f00.cpp  ?DestroyCityEffects@cSPMissionExplore@SP@@QAEXXZ  00c519a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c50f00/s00c50f00.cpp  ?OnAccept@cSPMissionExplore@SP@@QAEXXZ  00c51a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast

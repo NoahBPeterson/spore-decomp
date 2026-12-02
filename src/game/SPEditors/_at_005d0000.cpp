@@ -271,9 +271,11 @@ template <typename T> void sp_vector<T>::DoInsertValue(T* position, const T& val
     const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
     const unsigned int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
     T* const pNewData = DoAllocate(nNewSize);
-    T* pNewEnd = uninitialized_copy_ptr(mpBegin, position, pNewData);
+    T* pBegin = mpBegin;
+    T* pNewEnd = uninitialized_copy_ptr(pBegin, position, pNewData);
     ::new (pNewEnd) T(value);
-    pNewEnd = uninitialized_copy_ptr(position, mpEnd, ++pNewEnd);
+    T* pEnd = mpEnd;
+    pNewEnd = uninitialized_copy_ptr(position, pEnd, ++pNewEnd);
     DoFree(mpBegin);
     mpBegin = pNewData;
     mpEnd = pNewEnd;

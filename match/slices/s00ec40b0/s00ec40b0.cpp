@@ -512,27 +512,19 @@ void FUN_00ec4980(void* self)
 void* FUN_00ec4ac0(void* first, void* last, const void* val)
 {
     int len = (int)((char*)last - (char*)first) >> 3;
-    if (len > 0)
+    while (len > 0)
     {
-        const volatile Rec* needle = static_cast<const Rec*>(val);
-        const uint32_t needleValue = needle->value;
-        const uint32_t needleKey = needle->key;
-        do
+        int half = len >> 1;
+        unsigned __int64* mid = (unsigned __int64*)first + half;
+        if (*mid < *(const unsigned __int64*)val)
         {
-            int half = len >> 1;
-            Rec* mid = (Rec*)first + half;
-            const uint32_t midValue = mid->value;
-            if (needleValue < midValue ||
-                (!(midValue < needleValue) && static_cast<const volatile uint32_t&>(mid->key) >= needleKey))
-            {
-                len = half;
-            }
-            else
-            {
-                first = mid + 1;
-                len -= half + 1;
-            }
-        } while (len > 0);
+            first = mid + 1;
+            len -= half + 1;
+        }
+        else
+        {
+            len = half;
+        }
     }
     return first;
 }

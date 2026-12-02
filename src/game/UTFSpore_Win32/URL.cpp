@@ -841,6 +841,7 @@ bool URL::Fn94b760(Str& param)
     return result;
 }
 
+static const char kURLSlashes_0094b8e0[] = "//";
 // @ 0x0094b8e0
 bool URL::Fn94b8e0()
 {
@@ -857,7 +858,7 @@ bool URL::Fn94b8e0()
         pURL->assign(pScheme->mpBegin, pScheme->mpEnd);
     pURL->push_back(':');
     if (mURLType != kURLTypeMailTo)
-        pURL->append((const char*)0x0142ef10, (const char*)0x0142ef12);
+        pURL->append(kURLSlashes_0094b8e0, kURLSlashes_0094b8e0 + 2);
 
     if (msComponent[kUser].size() != 0 ||
         msComponent[kPassword].size() != 0) {

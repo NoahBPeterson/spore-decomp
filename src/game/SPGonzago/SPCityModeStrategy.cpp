@@ -1488,19 +1488,11 @@ bool IsCityVehicleSpecialtyMismatch()
     void *city = *(void **)((u8 *)civ + 0x44c);
     i32 spec = ((i32 (__thiscall *)(void *))FUN_00bd81d0)(city);
     i32 cur = *(i32 *)((u8 *)city + 0x29c);
-    bool hasSpecialty;
-    if (cur == 0) {
-        hasSpecialty = spec != 0;
-    } else if (cur == 1 || cur == 2) {
-        hasSpecialty = spec != cur;
-    } else {
-        hasSpecialty = false;
+    if ((cur == 0 && spec != 0) || (cur == 1 && spec != 1) || (cur == 2 && spec != 2)) {
+        ((void (__thiscall *)(void *))FUN_00bd91e0)(city);
+        return true;
     }
-    if (!hasSpecialty) {
-        return false;
-    }
-    FUN_00bd91e0(city);
-    return true;
+    return false;
 }
 
 

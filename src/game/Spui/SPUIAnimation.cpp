@@ -1174,23 +1174,28 @@ AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShade(
     return out;
 }
 
+extern "C" AnimationTimerStorage* __cdecl FUN_007f6170(
+    AnimationTimerStorage* out, float duration, float freq, float amp,
+    int damping, int phase, float preDelay, float postDelay);
+
 // @ 0x007f7670
 AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetOscillatingFill(
     AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win,
     uint32_t target, float freq, float duration, float from)
 {
-    float elapsed = SPUIHelpers_GetElapsedSeconds();
-    float remain = duration - elapsed;
-    float ratio = 0.0f;
+    float remain = duration - SPUIHelpers_GetElapsedSeconds();
     float total = from;
-    if (0.001f < duration && 0.001f < remain && 0.001f < from) {
-        total = remain + from;
+    float ratio = 0.0f;
+    if (0.001f < duration && 0.001f < remain && 0.001f < total) {
+        total = remain + total;
         ratio = remain / total;
     }
-    AnimationTimerStorage interp;
-    SPUICreateAnimationTimerDampedPeriodic(&interp, total, freq, -1.0f, 1.0f, 1.0f, ratio, 0.0f);
-    SPUICreateWindowAnimationTargetShade(out, win, target, &interp);
-    ReleaseRef(interp.mpTimeFunction);
+    {
+        AnimationTimerStorage interp;
+        FUN_007f6170(&interp, total, freq, -1.0f, 1, 1, ratio, 0.0f);
+        SPUICreateWindowAnimationTargetShade(out, win, target, &interp);
+        ReleaseRef(interp.mpTimeFunction);
+    }
     return out;
 }
 

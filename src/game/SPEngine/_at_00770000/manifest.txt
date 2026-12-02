@@ -53,3 +53,4 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077cad0@GfxConst@@QAEHF@Z  0077cad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d170@@YIPAMPAM@Z  0077d170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?fill30@@YAXPAUBig30@@0ABU1@@Z  00770080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ??0Vec14Fixed@@QAE@PBUElt14@@0@Z  00774f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

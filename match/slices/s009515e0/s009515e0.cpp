@@ -116,12 +116,31 @@ struct Vector3 {
 }
 struct CurvePoint { float t, v; };
 namespace eastl {
-// @ 0x00951800  eastl::copy<Math::Vector3> (NONMATCHING: original uses a different induction-variable layout)
-template <>
-__declspec(noinline) Math::Vector3* copy(const Math::Vector3* first, const Math::Vector3* last, Math::Vector3* result) {
-  for (; first != last; ++first, ++result)
+struct Point2D_00951800 {
+  float x, y;
+  Point2D_00951800() {}
+  Point2D_00951800(const Point2D_00951800& o) : x(o.x), y(o.y) {}
+  Point2D_00951800& operator=(const Point2D_00951800& o) { x = o.x; y = o.y; return *this; }
+};
+struct PathPoint_00951800 {
+  float t;
+  Point2D_00951800 p;
+  PathPoint_00951800(const PathPoint_00951800& o) : t(o.t), p(o.p) {}
+  PathPoint_00951800& operator=(const PathPoint_00951800& o) { t = o.t; p = o.p; return *this; }
+};
+__forceinline PathPoint_00951800* copy_path_00951800(const PathPoint_00951800* first, const PathPoint_00951800* last, PathPoint_00951800* result) {
+  for (; first != last; ++result, ++first)
     *result = *first;
   return result;
+}
+
+// @ 0x00951800  eastl::copy<Math::Vector3>
+template <>
+__declspec(noinline) Math::Vector3* copy(const Math::Vector3* first, const Math::Vector3* last, Math::Vector3* result) {
+  return reinterpret_cast<Math::Vector3*>(copy_path_00951800(
+      reinterpret_cast<const PathPoint_00951800*>(first),
+      reinterpret_cast<const PathPoint_00951800*>(last),
+      reinterpret_cast<PathPoint_00951800*>(result)));
 }
 }
 

@@ -17,3 +17,4 @@ slices/s00f46560/s00f46560.cpp  ?FUN_00f46e30@cScreen@@QAEXXZ  00f46e30  /O2 /MD
 slices/s00f46560/s00f46560.cpp  ?FUN_00f46b50@cOnlineTab@@QAEPAXXZ  00f46b50  /O2 /MD /Gy /EHsc /TP
 slices/s00f46560/s00f46560.cpp  ?FUN_00f46cf0@cOnlineTab@@QAEXHHHH@Z  00f46cf0  /O2 /MD /Gy /EHsc /TP
 slices/s00f46560/s00f46560.cpp  ?FUN_00f46920@cOnlineTab@@QAE_NPAX@Z  00f46920  /O2 /MD /Gy /EHsc /TP
+slices/s00f46560/s00f46560.cpp  ?FUN_00f46ab0@cOnlineTab@@QAEXH@Z  00f46ab0  /O2 /MD /Gy /EHsc /TP

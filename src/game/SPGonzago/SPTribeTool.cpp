@@ -838,14 +838,15 @@ uint32_t cTribeTool_s00c9_c1b0::SpawnToolIcon()
     return (int)(v * g_01581354);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00c9d030
 void cTribeTool_s00c9_c1b0::ReleaseToolIcon()
 {
-    IRefCounted* p = 0;
-    if (PlanetModel_s00c9_c1b0() != 0)
-        p = (IRefCounted*)PlanetModel_s00c9_c1b0()->mp24;
-    if (p != 0 && mpField248 != 0) {
-        ((Worm*)p)->vf58(mpField248, 1);
+    Worm* p = PlanetModel_s00c9_c1b0() ? PlanetModel_s00c9_c1b0()->mp24 : 0;
+    _ReadWriteBarrier();
+    if (p && mpField248) {
+        p->vf58(mpField248, 1);
         mpField248 = 0;
     }
 }

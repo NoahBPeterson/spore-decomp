@@ -2378,6 +2378,9 @@ float __cdecl FUN_00bcdea0(u32 param_1)
     return FUN_00bcd480_(param_1, DAT_0169c0a8, DAT_0169c0ac);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x00bcded0
 cTurret::cTurret()
 {
@@ -2387,8 +2390,7 @@ cTurret::cTurret()
     ((void (__thiscall*)(void*))FUN_00ac03d0)(self + 0x504);
     ((void (__thiscall*)(void*))FUN_00abfe50)(self + 0x51c);
     ((void (__thiscall*)(void*))FUN_00bfd4e0)(self + 0x588);
-    *(void**)(self + 0x650) = &PTR_FUN_01466c14;
-    ((void (__thiscall*)(void*))FUN_00b63890)(self + 0x660);
+    *(void* volatile*)(self + 0x650) = &PTR_FUN_01466c14;
     *(void**)(self)         = &vtbl_Simulator_cTurret;
     *(void**)(self + 4)     = &PTR_FUN_01466e7c;
     *(void**)(self + 0x34)  = &PTR_FUN_01466d80;
@@ -2397,6 +2399,7 @@ cTurret::cTurret()
     *(void**)(self + 0x51c) = &PTR_FUN_01466cf0;
     *(void**)(self + 0x588) = &PTR_FUN_01466c88;
     *(void**)(self + 0x650) = &PTR_FUN_01466c60;
+    ((void (__thiscall*)(void*))FUN_00b63890)(self + 0x660);
     *(u32*)(self + 0x680) = 0;
     *(u32*)(self + 0x684) = 0;
     *(u32*)(self + 0x688) = 0;
@@ -2407,6 +2410,7 @@ cTurret::cTurret()
     *(u32*)(self + 0x69c) = 0;
     *(u32*)(self + 0x6a0) = 0;
     *(u32*)(self + 0x6a4) = 0;
+    _ReadWriteBarrier();
     *(u32*)(self + 0x6a8) = 0xffffffff;
     ((void (__thiscall*)(void*))FUN_00b63890)(self + 0x6b0);
 }

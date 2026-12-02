@@ -1,6 +1,4 @@
 006a22a0  457  eastl::vector<pair<unsigned int,EA::Variant> >::DoInsertValue - complete reimplementation, size differs
-006a2470  40   SP::cPropertyList::HasProperty - complete; cl folds it=end/if(it!=end) that the original keeps
-006a24d0  40   SP::cPropertyList::GetPropertyValue - complete; same fold difference
 006a2530  57   SP::cPropertyList::GetProperty (const, bool) - complete; same fold difference; equiv: PASS (lower_bound annotated 0x612db0 after the hybrid crashed on a wrong instantiation, 2026-10-11)
 006a2940  150  eastl::vector<pair>::insert(iterator,value) - complete; append fast path inlined, DoInsertValue only when growing [equiv: PASS]
 006a2b80  136  regalloc: size() evaluated before the branch so that the in-place growth path re-derives it from registers (retail: esi=n, ebx=mpBegin, edi=mpEnd, two imul spans, push edx at [esp+0x2c] before n-old); retyping the growth argument or naming size() in a local shrinks the function (167/179) or spills the first imul above the frame; EH prolog on, exact bytes still differ

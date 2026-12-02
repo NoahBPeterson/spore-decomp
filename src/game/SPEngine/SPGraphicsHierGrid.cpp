@@ -441,21 +441,29 @@ void __stdcall ListInsertRange(ObjListNode* pos, ListIterator first, ListIterato
     }
 }
 
+struct BucketIterBase_00701110 {
+    CellNode* mpNode;
+    CellNode** mpBucket;
+    BucketIterBase_00701110(CellNode* n, CellNode** b) { mpBucket = b; mpNode = n; }
+};
+struct BucketIter_00701110 : public BucketIterBase_00701110 {
+    BucketIter_00701110(CellNode* n, CellNode** b) : BucketIterBase_00701110(n, b) {}
+    explicit BucketIter_00701110(CellNode** b) : BucketIterBase_00701110(*b, b) {}
+};
+static inline BucketIter_00701110 FindBucket_00701110(CellNode** buckets, unsigned bucketCount, unsigned bucket) {
+    CellNode* head = buckets[bucket];
+    return head ? BucketIter_00701110(head, buckets + bucket) : BucketIter_00701110(buckets + bucketCount);
+}
+
 // @ 0x00701110
 bool __cdecl HashTableBucketNonEmpty(const CellHashMap* table, const unsigned* key)
 {
-    unsigned bucket = *key % table->mnBucketCount;
-    CellNode* head = table->mpBucketArray[bucket];
-    CellNode* end = table->mpBucketArray[table->mnBucketCount];
-    HashIterator it;
-    if (head != 0) {
-        it.mpNode = head;
-        it.mpBucket = &table->mpBucketArray[bucket];
-    } else {
-        it.mpNode = end;
-        it.mpBucket = &table->mpBucketArray[table->mnBucketCount];
-    }
-    return it.mpNode != end;
+    unsigned bucketCount = table->mnBucketCount;
+    CellNode** buckets = table->mpBucketArray;
+    unsigned bucket = *key % bucketCount;
+    CellNode* endNode = buckets[bucketCount];
+    BucketIter_00701110 it = FindBucket_00701110(buckets, bucketCount, bucket);
+    return it.mpNode != endNode;
 }
 
 // @ 0x00701170

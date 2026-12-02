@@ -688,17 +688,29 @@ void cSPMissionExplore::RevertMiniMapIcons()
 // ---------------------------------------------------------------------------------------------
 // 0x00c519a0 -- DestroyCityEffects
 // ---------------------------------------------------------------------------------------------
+struct tCityVecInner_c519a0 {
+    cCity** mpBegin;
+    cCity** mpEnd;
+    cCity** mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cCity* operator[](int i) const { return mpBegin[i]; }
+};
+struct tCityVecHolder_c519a0 {
+    void* mpVtbl;
+    tCityVecInner_c519a0 mData;
+};
 // @ 0x00c519a0
 void cSPMissionExplore::DestroyCityEffects()
 {
     if (!mbVisitCities)
         return;
     cGameNounManager* nounMgr = NounManager();
-    tCityVector* cities = nounMgr->GetGameDataVector(g_nounTypeKey0, g_nounTypeKey1, g_nounTypeKey2,
-                                                     g_nounTypeKey3, g_nounAllocator);
-    int count = (int)(cities->mpEnd - cities->mpBegin);
+    tCityVecHolder_c519a0* holder = (tCityVecHolder_c519a0*)nounMgr->GetGameDataVector(
+        g_nounTypeKey0, g_nounTypeKey1, g_nounTypeKey2, g_nounTypeKey3, (void*)0x018c43e8);
+    tCityVecInner_c519a0& cities = holder->mData;
+    int count = cities.size();
     for (int i = 0; i < count; i++) {
-        cCity* city = cities->mpBegin[i];
+        cCity* city = cities[i];
         city->SetVisitEffectActive(false, city->mEffectHeight);
     }
 }
@@ -706,6 +718,16 @@ void cSPMissionExplore::DestroyCityEffects()
 // ---------------------------------------------------------------------------------------------
 // 0x00c51a10 -- OnAccept
 // ---------------------------------------------------------------------------------------------
+struct tCityVecInner_c51a10 {
+    cCity** mpBegin;
+    cCity** mpEnd;
+    cCity** mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct tCityVecHolder_c51a10 {
+    void* mpVtbl;
+    tCityVecInner_c51a10 mData;
+};
 // @ 0x00c51a10
 void cSPMissionExplore::OnAccept()
 {
@@ -717,8 +739,11 @@ void cSPMissionExplore::OnAccept()
     if (GetUniverseContext())
         return;
 
-    tCityVector* cities = Cities();
-    int count = (int)(cities->mpEnd - cities->mpBegin);
+    cGameNounManager* nounMgr = NounManager();
+    tCityVecHolder_c51a10* holder = (tCityVecHolder_c51a10*)nounMgr->GetGameDataVector(
+        g_nounTypeKey0, g_nounTypeKey1, g_nounTypeKey2, g_nounTypeKey3, (void*)0x018c43e8);
+    tCityVecInner_c51a10& cities = holder->mData;
+    int count = cities.size();
     mNumCitiesToVisit = sp_min(mNumCitiesToVisit, count);
     InitCityEffects();
 }

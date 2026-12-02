@@ -912,21 +912,52 @@ void FUN_006ad850(void* p)
     } while ((int)q < (int)g_cachesEnd);
 }
 
+struct Sub140_6ad890 {
+    char pad[4];
+    Sub140_6ad890(void* a);
+    ~Sub140_6ad890();
+};
+struct RehashPolicy_6ad890 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    int mnNextResize;
+    RehashPolicy_6ad890(float fMaxLoadFactor = 1.0f)
+        : mfMaxLoadFactor(fMaxLoadFactor)
+        , mfGrowthFactor(2.0f)
+        , mnNextResize(0)
+    {}
+};
+void* DoAllocateBuckets_6ad890(int n);
+struct HashTable_6ad890 {
+    int mPad0;
+    void* mpBucketArray;
+    int mnBucketCount;
+    int mnElementCount;
+    RehashPolicy_6ad890 mRehashPolicy;
+    Sub140_6ad890 mAllocator;
+
+    void InitBuckets(int nBucketCount)
+    {
+        if (nBucketCount < 2) {
+            mnElementCount = 0;
+            mRehashPolicy.mnNextResize = 0;
+            mnBucketCount = 1;
+            mpBucketArray = &vtbl_154df28;
+        } else {
+            mpBucketArray = DoAllocateBuckets_6ad890(nBucketCount);
+        }
+    }
+    HashTable_6ad890(void* a);
+};
+
 // @ 0x006ad890
-void* __fastcall FUN_006ad890(void* self, int unused, void* a)
+HashTable_6ad890::HashTable_6ad890(void* a)
+    : mnBucketCount(0)
+    , mnElementCount(0)
+    , mRehashPolicy()
+    , mAllocator(a)
 {
-    (void)unused;
-    *(int*)((char*)self + 8) = 0;
-    *(int*)((char*)self + 0xc) = 0;
-    *(float*)((char*)self + 0x10) = 1.0f;
-    *(float*)((char*)self + 0x14) = 2.0f;
-    *(int*)((char*)self + 0x18) = 0;
-    ((Sub140*)((char*)self + 0x1c))->Init(a);
-    *(int*)((char*)self + 0xc) = 0;
-    *(int*)((char*)self + 0x18) = 0;
-    *(int*)((char*)self + 8) = 1;
-    *(void**)((char*)self + 4) = &vtbl_154df28;
-    return self;
+    InitBuckets(0);
 }
 
 // @ 0x006ad910

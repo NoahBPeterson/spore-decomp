@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPTerrain/SPTerrainSystem.cpp  ?FUN_00fc1ba0@cTerrainSystem_s00fc1d0@@QAEXH@Z  00fc1ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSystem.cpp  ?FUN_00fc19a0@@YG_NH@Z  00fc19a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

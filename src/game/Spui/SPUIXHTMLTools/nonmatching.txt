@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00836740 34 ResFinder::FindByExt (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; exact 263 B size): complete extension-map walk (wcsrchr, suffix length check, ConvertToString8, hashtable Begin/iterate/strstr, cleanup); residual: `this` allocated to esi vs retail edi, suffix loop zero-extends into dx instead of retail's `mov dx`, dot+1 not hoisted into esi (`sub ecx,eax; sub ecx,2` vs `lea esi,[ecx+2]; sub ecx,esi`), node/bucket load order; equiv UNSUPPORTED (0/400 valid, all fault).
 00836a30 69 RawFixed::SubstrInto - complete substr into a 256-wide SSO buffer (calls WideFixedBuf::append 0x42f9d0); equiv: PASS 100% cov flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00836a90 86 RawFixed::Swap - complete; uses copy-then-assign tail; register allocation and temp shape differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00836d50 725 cDataURI::init - complete; scheme/charset parsing implemented, codec resets and buffer setup schedule differently; equiv: WEAK 197 valid, 23.5% cov flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

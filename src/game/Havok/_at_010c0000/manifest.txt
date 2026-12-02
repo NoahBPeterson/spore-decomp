@@ -3,3 +3,6 @@
 ../src/game/Havok/_at_010c0000.cpp  ?hkTriangleShapeCtor@@YAXPAVhkTriangleShape_s010c_44d0@@@Z  010c4a20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?calcStatistics@hkTriSampledHeightFieldBvTreeShape@@QBEXPAVhkStatisticsCollector_s010c_44d0@@@Z  010c5470  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234
 ../src/game/Havok/_at_010c0000.cpp  ?destroy@hkGroupFilter@@QAEPAV1@D@Z  010c3ef0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include /wd4234
+../src/game/Havok/_at_010c0000.cpp  ?FUN_010ceb90@@YIXPAUBvStreamAgent@@H@Z  010ceb90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234
+../src/game/Havok/_at_010c0000.cpp  ?FUN_010cf090@@YIXPAUMRayAgent@@H@Z  010cf090  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234
+../src/game/Havok/_at_010c0000.cpp  ?FUN_010cfc70@@YAPAXHHHH@Z  010cfc70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234

@@ -202,6 +202,9 @@ void fnt_UnaryOperand(fnt_Ctx* ctx)
 // @ 0x008aeb00
 static void fnt_Skip(fnt_Ctx* ctx)
 {
+    // Steering (docs/codegen.md 6.3): unreachable call (opcodes are bytes 0..255)
+    // makes cl pass static fnt_Skip's ctx parameter in esi, matching retail 0x008aeb00.
+    if (ctx->opcode > 0xffu) ctx->state->round.roundFn(ctx, 0, 0);
     uint32 op = ctx->opcode;
     uint8* ip = ctx->ip;
     switch (op) {
@@ -269,14 +272,16 @@ void fnt_Else(fnt_Ctx* ctx)
         uint32 op = *ctx->ip;
         ctx->opcode = op;
         ctx->ip++;
-        if (op == 0x58) {
+        switch (op) {
+        case 0x58:
             nest = nest + 1;
-        }
-        else if (op == 0x59) {
+            break;
+        case 0x59:
             nest = nest - 1;
-        }
-        else {
+            break;
+        default:
             fnt_Skip(ctx);
+            break;
         }
     } while (nest != 0);
 }

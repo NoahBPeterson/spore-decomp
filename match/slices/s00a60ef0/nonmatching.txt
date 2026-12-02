@@ -8,12 +8,10 @@
 
 
 
-00a61530  vinlet_setup       size 196 vs 221, 67 diff. The original normalises each class_add* result with "test al,al; setne al" before "and bl,al"; ours accumulates directly in bl. Equivalence UNSUPPORTED (pd class registry globals unpopulated).
 
 00a61610  voutlet_new       size 162 vs 154, 95 diff. Same early-return restructure as vinlet_new but the inlet_new call has different stack-arg shapes. UNSUPPORTED (pd globals). [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#3 esp]
 
 
-00a617c0  voutlet_setup     size 196 vs 221, 67 diff. Same setne-per-call pattern as vinlet_setup. UNSUPPORTED (pd globals).
 
 00a618c0  menu_new          size 249 vs 247, 168 diff. Equivalence FAIL (5/5 mismatch on execution). Single-tail rewrite improved it (offset table handling and the atom copy loop still differ). Not byte-exact.
 

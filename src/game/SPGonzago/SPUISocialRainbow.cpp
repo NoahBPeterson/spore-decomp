@@ -872,27 +872,36 @@ void __cdecl FUN_00e32b20(void* a1, f32 a2, f32 a3, f32 a4, u32 a5, u32 a6, f32 
     ((void (__thiscall*)(void*, f32*, s32, void*))VT(a1)[0x54 / 4])(a1, m, 1, a8);
 }
 
+extern void* g_vtbl_014819b0[];
+extern void* g_vtbl_01481994[];
+extern void* g_vtbl_013eb938[];
+struct cSideDtor_00e32c80 {
+    cSide m;
+    __forceinline ~cSideDtor_00e32c80() {
+        void* obj = m.mObj;
+        if (obj) ((void (__thiscall*)(void*))VT(obj)[1])(obj);
+        if (m.mBegin && m.mBegin != m.mBase)
+            FUN_00f47380(m.mBegin);
+    }
+};
+struct cSidePair_00e32c80 {
+    cSideDtor_00e32c80 a[2];
+    __forceinline ~cSidePair_00e32c80() {}
+};
+
 // @ 0x00e32c80
 void cSPUISocialRainbow_s00e3_2580::FUN_00e32c80()
 {
-    *(volatile void**)&mVtbl = (void*)0x14819b0;
-    *(volatile void**)&mVtbl2 = (void*)0x1481994;
+    *(volatile void**)&mVtbl = g_vtbl_014819b0;
+    *(volatile void**)&mVtbl2 = g_vtbl_01481994;
     _ReadWriteBarrier();
     if (m1fc) ((void (__thiscall*)(void*))VT(m1fc)[1])(m1fc);
     if (m1f8) ((void (__thiscall*)(void*))VT(m1f8)[1])(m1f8);
     if (m1f4) ((void (__thiscall*)(void*))VT(m1f4)[1])(m1f4);
     if (m1f0) ((void (__thiscall*)(void*))VT(m1f0)[1])(m1f0);
     if (m1ec) ((void (__thiscall*)(void*))VT(m1ec)[1])(m1ec);
-    _ReadWriteBarrier();
 
-    cSide* p = &mSide1 + 1;
-    for (s32 i = 1; i >= 0; i--) {
-        void* obj = p[-1].mObj;
-        p--;
-        if (obj) ((void (__thiscall*)(void*))VT(obj)[1])(obj);
-        if (p->mBegin && p->mBegin != p->mBase)
-            FUN_00f47380(p->mBegin);
-    }
+    reinterpret_cast<cSidePair_00e32c80*>(&mSide0)->cSidePair_00e32c80::~cSidePair_00e32c80();
 
     if (m88 && ((u32*)m88)[-1] != 0)
         FUN_00f47380(m88);
@@ -906,8 +915,8 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32c80()
 
     MOPS(&mAnimator)->FUN_007f8c20();
     MOPS(&mLayout)->FUN_00811fe0();
-    mVtbl2 = (void*)0x13eb938;
-    mVtbl = (void*)0x13eb938;
+    mVtbl2 = g_vtbl_013eb938;
+    mVtbl = g_vtbl_013eb938;
 }
 
 // @ 0x00e32de0

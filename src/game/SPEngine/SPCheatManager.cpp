@@ -428,9 +428,13 @@ class ClearConsoleCommand : public CmdBase {
   virtual const char* Description(int idx);
   HistoryCommand::ArcMgr mOwner;  // +0x10
 };
+struct StrNameMapIter {
+  SetNode_s0067_d550* mpNode;
+  StrNameMapIter(SetNode_s0067_d550* p) : mpNode(p) {}
+};
 class StrNameMap {
  public:
-  void LowerBound(SetNode_s0067_d550** ppOut, const EA::Key& key);  // @ 0x0067e5c0
+  StrNameMapIter LowerBound(const EA::Key& key);  // @ 0x0067e5c0
 
   uint8_t pad[4];      // +0
   SetNode_s0067_d550 mAnchor;     // +4 (mpNodeParent = root)
@@ -601,19 +605,19 @@ void cCheatManager::AddBuiltInCheats()
 }
 
 // @ 0x0067e5c0
-void StrNameMap::LowerBound(SetNode_s0067_d550** ppOut, const EA::Key& key)
+StrNameMapIter StrNameMap::LowerBound(const EA::Key& key)
 {
   SetNode_s0067_d550* pCandidate = (SetNode_s0067_d550*)&mAnchor;
   SetNode_s0067_d550* pNode = mAnchor.mpNodeParent;
   while (pNode) {
-    if (_stricmp(*(const char**)((char*)pNode + 0x10), key.mpBegin) < 0) {
-      pNode = pNode->mpNodeRight;
-    } else {
+    if (!(_stricmp(*(const char**)((char*)pNode + 0x10), key.mpBegin) < 0)) {
       pCandidate = pNode;
       pNode = pNode->mpNodeLeft;
+    } else {
+      pNode = pNode->mpNodeRight;
     }
   }
-  *ppOut = pCandidate;
+  return StrNameMapIter(pCandidate);
 }
 
 // @ 0x0067e610

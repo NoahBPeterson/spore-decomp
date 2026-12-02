@@ -68,7 +68,7 @@ struct cMapInfo {
     void   SetColor(int idx, const Vec4* c);                 // 0x00a752d0
     void   SetPoint(int idx, uint32_t a, uint32_t b);        // 0x00a75340
 
-    void   UnpackColor(float* out, int packed, uint32_t a);  // 0x00a754f0
+    Vec4   UnpackColor(int packed, uint32_t a);  // 0x00a754f0
     int    ClassifyOrientation(const float* n, int* out);    // 0x00a75560
 
     void   SetVec3(float* out, uint32_t a);                  // 0x00a756a0 (stdcall)
@@ -868,13 +868,15 @@ void cMapInfo_SortRect3R(float* out, const float* b, const float* a)
 
 // @ 0x00a754f0
 namespace EA { namespace Swarm {
-void cMapInfo::UnpackColor(float* out, int packed, uint32_t a)
+Vec4 cMapInfo::UnpackColor(int packed, uint32_t a)
 {
     uint32_t v = mpPixels40[m20 * a + packed];
-    out[0] = (float)((v >> 16) & 0xff);
-    out[1] = (float)((v >> 8) & 0xff);
-    out[2] = (float)(v & 0xff);
-    out[3] = (float)(uint32_t)(v >> 24);
+    Vec4 out;
+    out.x = (float)((v >> 16) & 0xff);
+    out.y = (float)((v >> 8) & 0xff);
+    out.z = (float)(v & 0xff);
+    out.w = (float)(uint32_t)(v >> 24);
+    return out;
 }
 }}  // namespace EA::Swarm
 
@@ -1617,23 +1619,17 @@ float* MapInfo::EvalVec4b(float* out, int id)
     return out;
 }
 
+struct Vec3_a77bd0 { float x, y, z; };
+struct Box_a77bd0 { Vec3_a77bd0 a, b; };
 // @ 0x00a77bd0
 void __stdcall MapInfo_DefaultRect44(float* out)
 {
-    float v[6];
-    v[0] = -4.0f;
-    v[2] = -4.0f;
-    v[1] = 4.0f;
-    v[3] = 4.0f;
-    v[4] = 0.0f;
-    v[5] = 0.0f;
-
-    out[0] = v[0];
-    out[1] = v[1];
-    out[2] = v[2];
-    out[3] = v[3];
-    out[4] = v[4];
-    out[5] = v[5];
+    Box_a77bd0 r;
+    r.a.x = -4.0f; r.a.y = 4.0f; r.a.z = -4.0f;
+    r.b.x = 4.0f;  r.b.y = 0.0f; r.b.z = 0.0f;
+    Box_a77bd0* o = (Box_a77bd0*)out;
+    o->b = r.b;
+    o->a = r.a;
 }
 
 // @ 0x00a77c40

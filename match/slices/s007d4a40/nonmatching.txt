@@ -1,5 +1,4 @@
 # <va>  <diff-bytes>  <reason>
-007d4a40  58  transform init: equiv PASS; field/matrix/float copies correct, the cLabelOps::Propagate call and Matrix3::Assign shapes are right, but the EH/this-adjust frame leaves 58 diff bytes
 007d4b60  245  cEffectParams::Handle: kind 6 key change, visible toggles and refcounted release present; equiv FAIL 5/39 (first: fake call #0 this) - the cdecl [[vtbl]+0x170] destroy call leaves an incidental ecx (caller-saved scratch) that the original carries
 007d4c60  417  cEffectParams::Handle2: kind 1/3/6 handling, AutoRefCount handle assign and refcount release present; equiv FAIL 5/167 (first: fake call #1 this) - same incidental ecx at the cdecl [[vtbl]+0x170] destroy call, plus register allocation
 007d5240  176  TransformBig::Init: equiv PASS; matrix passed by value + AutoRefCount default-zero then assign; the /O2 member-init schedule and EH frame differ (122 vs 186 bytes)

@@ -703,11 +703,14 @@ SList_s00fc_c260::SList_s00fc_c260()
 
 // @ 0x00fcce30
 namespace rw {
+class IInvokeCompare_00fcce30 { public:
+    virtual int Compare(void* a, void* b);  // +0x00
+};
 void SList_s00fc_c260::InvokeKey(void** a, void** b)
 {
-    void* r0 = ((IInvokeValue*)*b)->Get();
-    void* r1 = ((IInvokeMap*)*a)->Get(r0);
-    ((IInvokeStore*)mHead)->Set(r1);
+    IInvokeValue* va = (IInvokeValue*)*a;
+    IInvokeValue* vb = (IInvokeValue*)*b;
+    ((IInvokeCompare_00fcce30*)mHead)->Compare(va->Get(), vb->Get());
 }
 }  // namespace rw
 

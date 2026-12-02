@@ -2646,14 +2646,16 @@ hkBool_s0111_5400 hkGeomConvexHullBuilder::vectorLessAndMergeCoordinates(hkVecto
 }
 
 // @ 0x011159c0
-hkVector4_s0111_5400 hkVector4_s0111_5400::Sub(const hkVector4_s0111_5400& other) const
+static __declspec(noinline) void Sub_011159c0(const hkVector4_s0111_5400* b, const hkVector4_s0111_5400* a, hkVector4_s0111_5400* out)
 {
-    hkVector4_s0111_5400 r;
-    r.x = other.x - x;
-    r.y = other.y - y;
-    r.z = other.z - z;
-    r.w = other.w - w;
-    return r;
+    out->x = b->x - a->x;
+    out->y = b->y - a->y;
+    out->z = b->z - a->z;
+    out->w = b->w - a->w;
+}
+void KeepSub_011159c0(const hkVector4_s0111_5400* b, const hkVector4_s0111_5400* a, hkVector4_s0111_5400* out)
+{
+    Sub_011159c0(b, a, out);
 }
 
 // @ 0x011159f0

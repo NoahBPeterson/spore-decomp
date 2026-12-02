@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?DoAssign@Vec56@@QAEXPBUXform56@@0H@Z  00723af0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?CopyChart68@Chart68Copy@@QAEPAU1@ABU1@@Z  00721d80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

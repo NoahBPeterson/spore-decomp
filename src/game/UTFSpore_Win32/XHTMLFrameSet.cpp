@@ -601,34 +601,41 @@ JobDequeIter* JobDeque::erase(JobDequeIter* out, JobDequeIter pos)
     return out;
 }
 
+static inline void EraseFrameMapRange(FrameMapVector& vec, FrameMapEntry* first, FrameMapEntry* last, FrameMapEntry* end)
+{
+    FrameMapEntry* d = first;
+    FrameMapEntry* s = last;
+    if (last != end) {
+        do { *d = *s; ++s; ++d; } while (s != end);
+    }
+    for (; d != end; ++d) {}
+    vec.mpEnd -= (last - first);
+}
 // @ 0x00997140
 bool XHTMLFrameSet::Reset()
 {
     IResourceProvider* provider = GetResourceProvider();
     if (provider != 0) {
-        JobEntry* end = mJobQueue.mItEnd.mpCurrent;
-        JobEntry* cur = mJobQueue.mItBegin.mpCurrent;
-        JobEntry* segEnd = mJobQueue.mItBegin.mpEnd;
-        JobEntry** arr = mJobQueue.mItBegin.mpCurrentArrayPtr;
-        while (cur != end) {
-            provider->CancelRequest(cur->mnJobID);
-            cur++;
-            if (cur == segEnd) {
-                cur = arr[1];
-                arr++;
-                segEnd = cur + 16;
+        JobDequeIter end = mJobQueue.mItEnd;
+        JobDequeIter it = mJobQueue.mItBegin;
+        while (it.mpCurrent != end.mpCurrent) {
+            provider->CancelRequest(it.mpCurrent->mnJobID);
+            if (++it.mpCurrent == it.mpEnd) {
+                it.mpCurrentArrayPtr++;
+                it.mpBegin = *it.mpCurrentArrayPtr;
+                it.mpEnd = it.mpBegin + 16;
+                it.mpCurrent = it.mpBegin;
             }
         }
     }
     mJobQueue.Clear();
+    FrameMapEntry* entry = mFrameMap.mpBegin;
     FrameMapEntry* mapEnd = mFrameMap.mpEnd;
-    for (FrameMapEntry* entry = mFrameMap.mpBegin; entry != mapEnd; entry++) {
+    for (; entry != mapEnd; entry++) {
         ((WinXHTMLControl*)entry->window)->CancelLoad();
         WinToIWindow(entry->window)->RemoveProc((EA::UTFWin::IWinProc*)this);
     }
-    FrameMapEntry* end = mFrameMap.mpEnd;
-    int n = (int)(end - mFrameMap.mpBegin);
-    mFrameMap.mpEnd = end - n;
+    EraseFrameMapRange(mFrameMap, mFrameMap.mpBegin, mFrameMap.mpEnd, mFrameMap.mpEnd);
     return true;
 }
 

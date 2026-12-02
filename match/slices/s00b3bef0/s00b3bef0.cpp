@@ -453,38 +453,6 @@ Entry* __cdecl Partition(Entry* first, Entry* last, Entry pivot, void* ctx); // 
 void __cdecl InsertRun(Entry* pivot, int, int, int, Entry e, void* ctx);    // 0x00b39970
 void __cdecl SmallSort(Entry* pivot, Entry* first, Entry* last, void* ctx);
 
-// @ 0x00b3bef0
-void __cdecl SmallSort(Entry* pivot, Entry* first, Entry* last, void* ctx)
-{
-    SeqBegin(pivot, first, ctx);
-    for (Entry* p = first; p < last; ++p) {
-        if (((EntryLess*)&ctx)->Less(p, pivot)) {
-            Model* obj = p->ref;
-            if (obj)
-                obj->refCount++;
-            Model* cur = pivot->ref;
-            Model* old = p->ref;
-            float value = p->f;
-            if (cur != old) {
-                if (cur)
-                    cur->refCount++;
-                p->ref = cur;
-                ReleaseModelSpill(old);
-            }
-            p->f = pivot->f;
-            if (obj)
-                obj->refCount++;
-            Entry saved;
-            saved.ref = obj;
-            saved.f = value;
-            InsertRun(pivot, 0, ((int)first - (int)pivot) >> 3, 0, saved, ctx);
-            if (obj)
-                ReleaseModel(obj);
-        }
-    }
-    SeqEnd(pivot, first, ctx);
-}
-
 // @ 0x00b3c020
 void __cdecl QuickSort(Entry* first, Entry* last, int depth, void* ctx)
 {
@@ -802,4 +770,46 @@ void FrameVis::Update(uint32_t param2, uint32_t param3)
         }
     }
     ((VisMgr*)this)->UpdateVisible();
+}
+
+struct ModelPtr_b3bef0 {
+    Model* mp;
+    ModelPtr_b3bef0(const ModelPtr_b3bef0& o) : mp(o.mp)
+    {
+        if (mp)
+            mp->refCount++;
+    }
+    ~ModelPtr_b3bef0()
+    {
+        ReleaseModel(mp);
+    }
+};
+
+struct EntryRef_b3bef0 {
+    ModelPtr_b3bef0 ref;
+    float f;
+};
+
+void __cdecl InsertRun_b3bef0(Entry* pivot, int, int, int, EntryRef_b3bef0 e, void* ctx); // 0x00b39970
+
+// @ 0x00b3bef0
+void __cdecl SmallSort(Entry* pivot, Entry* first, Entry* last, void* ctx)
+{
+    SeqBegin(pivot, first, ctx);
+    for (Entry* p = first; p < last; ++p) {
+        if (((EntryLess*)&ctx)->Less(p, pivot)) {
+            EntryRef_b3bef0 saved(*(const EntryRef_b3bef0*)p);
+            Model* cur = pivot->ref;
+            Model* old = p->ref;
+            if (cur != old) {
+                if (cur)
+                    cur->refCount++;
+                p->ref = cur;
+                ReleaseModelSpill(old);
+            }
+            p->f = pivot->f;
+            InsertRun_b3bef0(pivot, 0, ((int)first - (int)pivot) >> 3, 0, saved, ctx);
+        }
+    }
+    SeqEnd(pivot, first, ctx);
 }

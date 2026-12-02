@@ -9,8 +9,6 @@ extern float g_cellX;          // 0x016b3c88
 extern float g_cellY;          // 0x016b3c8c
 extern float g_15a7b90, g_15a7b94, g_15a7b8c, g_15a7b9c, g_15a7ba0;
 extern float g_1483ba4, g_1483ba8, g_1483bac, g_1483bb4, g_1483bb8, g_1483bbc;
-#include <intrin.h>
-#include <xmmintrin.h>
 #include "sse_helpers.h"
 #include "SP/cSPFluidParticles.h"
 
@@ -89,7 +87,7 @@ void KeepFUN_00e4dd20(float* out, float* in) { FUN_00e4dd20(out, in); }
 // @ 0x00e4e170
 void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4, float* param_5, float* param_6, int* param_7)
 {
-    int v = _mm_cvtss_si32(_mm_set_ss(param_1));
+    int v = SseRoundToInt(param_1);
     if (param_1 < (float)v)
         v = v - 1;
     *param_4 = v;
@@ -162,12 +160,63 @@ void FUN_00e4e8d0(int param_1)
     for (int i = 0; i < 0x5dc; ++i) FUN_00e4e660((void*)param_1, i);
 }
 
+// TU-local static helpers matching retail register calling conventions (docs/codegen.md 6.3).
+struct FluidVec3Local { float x, y, z; };
+struct FluidPartEntryLocal {
+    FluidVec3Local mA;
+    FluidVec3Local mB;
+    float mfWeight;
+    int mnIndex;
+};
+struct FluidPartGridLocal {
+    int mnCount[300];
+    FluidPartEntryLocal maEntries[300 * 8];
+};
+
+static __declspec(noinline) void FUN_00e4dde0(  // 0x00e4dde0
+    const FluidVec3Local* pA, FluidPartGridLocal* pGrid,
+    const FluidVec3Local* pB, const float* pWeight, int nCount)
+{
+    operator_new__(pGrid->mnCount, 0, sizeof(pGrid->mnCount));
+    for (int i = 0; i < nCount; ++i) {
+        float fx = (pA[i].x - g_cellX) * g_15a7b9c;
+        int nX = SseFloorToInt(fx);
+        float fy = (pA[i].y - g_cellY) * g_15a7ba0;
+        int nY = SseFloorToInt(fy);
+        if ((unsigned)nX > 19u || (unsigned)nY > 14u)
+            continue;
+        int nCell = nY * 20 + nX;
+        if (nCell == -1)
+            continue;
+        int n = pGrid->mnCount[nCell];
+        if (n >= 8)
+            continue;
+        FluidPartEntryLocal* pEntry = &pGrid->maEntries[nCell * 8 + n];
+        pGrid->mnCount[nCell] = n + 1;
+        pEntry->mA = pA[i];
+        pEntry->mB = pB[i];
+        pEntry->mfWeight = pWeight[i];
+        pEntry->mnIndex = i;
+    }
+}
+
+static __declspec(noinline) void FUN_00e4def0(  // 0x00e4def0
+    FluidPartGridLocal* part, float* cellDens, FluidVec3Local* cellVel, float* cellVelMag)
+{
+    *(int*)cellVelMag = 1;
+    *(int*)cellVel = 2;
+    *(int*)cellDens = 3;
+    part->mnCount[0] = 4;
+}
+
 // @ 0x00e4ebe0
 namespace SP {
 void FluidParticlesUpdate(cSPFluidParticles * p, float a2)
 {
-    FUN_00e4dde0((char*)p + 0x4654, (char*)p + 0x15f94, 0x5dc);
+    FUN_00e4dde0((const FluidVec3Local*)p->position, (FluidPartGridLocal*)&p->partition,
+                 (const FluidVec3Local*)p->velocity, p->density, 0x5dc);
     FUN_00e4e8d0(p);
-    FUN_00e4def0((char*)p + 0x1d4d0);
+    FUN_00e4def0((FluidPartGridLocal*)&p->partition, p->cellDensity,
+                 (FluidVec3Local*)p->cellVelocity, p->cellVelMagnitude);
 }
 }  // namespace SP

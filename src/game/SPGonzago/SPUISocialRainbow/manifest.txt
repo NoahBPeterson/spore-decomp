@@ -9,3 +9,4 @@
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?HasAnim@cSPUISocialRainbow@@QAE_NHD@Z  00e31aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?SetCurrent@cSPUISocialRainbow@@QAEXHM@Z  00e319d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Ratio@cSPUISocialRainbow@@QAENH@Z  00e31a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?FUN_00e32c80@cSPUISocialRainbow_s00e3_2580@@QAEXXZ  00e32c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

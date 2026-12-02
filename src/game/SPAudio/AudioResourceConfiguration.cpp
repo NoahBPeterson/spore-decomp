@@ -32,7 +32,7 @@ void* __cdecl EAAllocate(uint32_t size, const char* tag, int a, int b, const cha
 void FreeAudioMem(void* p) throw();                                                                      // 0x00f47380
 void* __cdecl RBTreeIncrement(void* node);                                                               // 0x00921580
 void __cdecl RBTreeInsert(void* node, void* parent, void* head, int side);                               // 0x009216a0
-PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* first, const PropertyEntry* last,
+__declspec(noalias) PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* first, const PropertyEntry* last,
                                      const uint32_t* key, bool compare);                                 // 0x00612db0
 bool VariantConstruct(EA::Variant* self, unsigned short type, unsigned short flags,
                       const void* data, uint32_t size, uint32_t count);                                  // 0x0093dd80
@@ -840,18 +840,18 @@ bool ConfigurationInterface::HasProperty(uint32_t key)
 {
     EA::Audio::ResourceConfiguration& owner = OwnerOf(this);
     PropertyEntry* end = owner.mPropertyMap.mpEnd;
-    PropertyEntry* it = LowerBoundPropertyMap(owner.mPropertyMap.mpBegin, end, &key, false);
-    PropertyEntry* found;
+    PropertyEntry* it = LowerBoundPropertyMap(
+        owner.mPropertyMap.mpBegin, end, &key,
+        *reinterpret_cast<const bool*>(&owner.mPropertyMap.mCompare));
     if (it == end || key < it->first || it == it + 1)
-        found = end;
-    else
-        found = it;
-    if (found != end)
+        it = end;
+    _ReadWriteBarrier();
+    if (it != end)
         return true;
     EA::Audio::ResourceConfiguration* parent = owner.mParent.mpObject;
-    if (!parent)
-        return false;
-    return AsConfigInterface(parent)->HasProperty(key);
+    if (parent != 0)
+        return AsConfigInterface(parent)->HasProperty(key);
+    return false;
 }
 
 // @ 0x00a18850

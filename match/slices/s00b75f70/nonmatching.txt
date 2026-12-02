@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00b75f70  129  introsort Hoare-partition helper (Vec3* first/last, Vec3 pivot by value, comparator fn-ptr); complete, 155B vs 163B -- MSVC mixed movss/int register allocation around the swap loop differs; equiv: UNSUPPORTED (0/400 valid inputs; our code faults on fetch of the generated comparator)
-00b76020  43  heap-select/insertion finish pass over a pointer range with a Vec3 probe (calls 0xb75750/0xb74d60/0xb757b0); complete, same size (319B); only the xmm register assignment and the dz/dx summation order in the distance test differ; equiv: WEAK (169 valid, 41.5% coverage, no mismatch)
 00b76160  552  SP::cSPSimPlanetHighLOD::InitForPlanet; complete, 658B vs 665B; ~15 calls + vcalls over two EASTL containers; block layout differs; equiv: WEAK (233 valid, 11.8% coverage, no mismatch)
 00b76460  84  eastl fixed hashtable find-or-insert (find, else insert via 0xb752f0, Release the temporary RefVal); complete, 108B vs 121B -- original keeps the existing-entry return inline and the insert block out-of-line, ours the opposite; equiv: PASS (228 valid, 93.2% coverage)
 00b764e0  54  hashtable iterator advance helper (sret It8, ret 0x14); complete, 69B vs 77B -- original builds the by-value It8 arg with `sub esp,8` + mov, ours with two pushes; equiv: WEAK (222 valid, 48.1% coverage, no mismatch)

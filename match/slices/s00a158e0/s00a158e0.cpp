@@ -294,33 +294,39 @@ void SinkImpl::Command(int op, int* args)
         float lv = -fld<float>(this, 0x18);
         o->mLevel = lv + o->mLevel;
         fld<float>(this, 0x18) = 0.0f;
-        void** last = mQueue.mpEnd;
-        uint32_t n = (uint32_t)(mQueue.mpEnd - mQueue.mpBegin);
-        if (GetSystemAT()) {
+        if (!GetSystemAT()) {
+            void** last = mQueue.mpEnd;
+            void** first = mQueue.mpBegin;
+            memcpy(first, last, (char*)mQueue.mpEnd - (char*)last);
+            mQueue.mpEnd = (void**)((char*)mQueue.mpEnd + (-(last - first)) * 4);
+        } else {
+            uint32_t n = (uint32_t)(mQueue.mpEnd - mQueue.mpBegin);
             for (uint32_t i = 0; i < n; i++) {
                 if (mCb) mCb(mQueue.mpBegin[i], mCbArg);
             }
-            last = mQueue.mpEnd;
+            void** last = mQueue.mpEnd;
+            void** first = mQueue.mpBegin;
+            memcpy(first, last, (char*)mQueue.mpEnd - (char*)last);
+            mQueue.mpEnd = (void**)((char*)mQueue.mpEnd + (-(last - first)) * 4);
         }
-        void** first = mQueue.mpBegin;
-        memcpy(first, last, (char*)mQueue.mpEnd - (char*)last);
-        mQueue.mpEnd = (void**)((char*)mQueue.mpEnd + (-(last - first)) * 4);
         return;
     }
     case 2: {
         int n = args[1];
         void** p = (void**)args[0];
-        PtrVec* queue = &mQueue;
-        while (n != 0) {
-            void** e = queue->mpEnd;
-            n--;
-            if (e < queue->mpCap) {
-                queue->mpEnd = e + 1;
-                if (e) *e = *p;
-            } else {
-                queue->DoInsertValue(e, p);
-            }
-            p++;
+        if (n != 0) {
+            PtrVec* queue = &mQueue;
+            do {
+                void** e = queue->mpEnd;
+                n--;
+                if (e < queue->mpCap) {
+                    queue->mpEnd = e + 1;
+                    if (e) *e = *p;
+                } else {
+                    queue->DoInsertValue(e, p);
+                }
+                p++;
+            } while (n != 0);
         }
         return;
     }

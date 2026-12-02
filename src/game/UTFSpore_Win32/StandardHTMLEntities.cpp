@@ -72,21 +72,29 @@ __declspec(noinline) void Fn8e5480(void* result, const void* first, const void* 
     *((void**)result + 1) = *(void**)last;
 }
 
+
+struct EntityDef_8e5580 { const wchar_t* mpName; wchar_t mValue; };
+struct EntityRange_8e5580 {
+    EntityDef_8e5580* first;
+    EntityDef_8e5580* second;
+    EntityRange_8e5580() {}
+    EntityRange_8e5580(const EntityRange_8e5580& o) : first(o.first), second(o.second) {}
+};
+extern EntityRange_8e5580 __cdecl EqualRange_8e5480(const void* first, const void* last, const wchar_t* const& value);
+
 // @ 0x008e5580
 namespace EA {
 namespace XHTML {
 namespace DOM {
 wchar_t LookupStandardHTMLEntity(wchar_t const * entity)
 {
-    void* result[2];
-    wchar_t value = 0;
-    result[0] = 0;
-    Fn8e5480(result, gEntityTable, gEntityNumbers, &entity);
-    if ((char*)result[0] + 8 == (char*)result[1]) {
-        return *(unsigned short*)((char*)result[0] + 4);
-    }
-    return value;
+    union { int i; wchar_t w; } zero;
+    zero.i = 0;
+    const wchar_t* key = entity;
+    EntityRange_8e5580 result = EqualRange_8e5480(gEntityTable, gEntityNumbers, key);
+    const wchar_t* p = (result.first + 1 == result.second) ? &result.first->mValue : &zero.w;
+    return *p;
 }
 }
 }
-}  // namespace EA::XHTML::DOM
+}

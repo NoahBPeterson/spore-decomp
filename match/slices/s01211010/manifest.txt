@@ -1,1 +1,3 @@
-# no byte-exact functions in this slice (all compiler-generated EH funclets)
+slices/s01211010/s01211010.cpp  __unwindfunclet$?s012114d0_cleanup@@YAPAXPAX@Z$0  012114d0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01211010/s01211010.cpp  __unwindfunclet$?s01211540_cleanup@@YAPAXPAX@Z$0  01211540  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01211010/s01211010.cpp  __unwindfunclet$?run@Owner_01211d60@@QAEPAUElem_01211d60@@PAU2@@Z$0  01211d60  /O2 /MD /Gy /EHsc /TP /GS-
