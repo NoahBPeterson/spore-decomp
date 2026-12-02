@@ -4,923 +4,942 @@
 
 #include "game/types.h"
 #include "sse_helpers.h"
-#include "EA/UTFWinControls/IWinButton.h"
-#include "EA/UTFWinControls/IWinText.h"
-#include "EA/UTFWin/IWindow.h"
-#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/AutoRefCount.h"
+#include "EA/COM/IUnknown32.h"
+#include "EA/RectT.h"
 #include "EA/Text/LineLayout.h"
-#include "EA/UTFWin/Message.h"
-#include "EA/UTFWin/RenderContext.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
+#include "EA/UTFWin/Draw2D.h"
+#include "EA/UTFWin/IDrawable.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Message.h"
+#include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/Transform.h"
 #include "EA/UTFWin/Window.h"
+#include "EA/UTFWin/WindowNode.h"
+#include "EA/UTFWinControls/IWinButton.h"
+#include "EA/UTFWinControls/IWinScrollbar.h"
+#include "EA/UTFWinControls/IWinText.h"
+#include "eastl/hash_map.h"
+#include "eastl/list.h"
+#include "eastl/string.h"
 
-// unnamed retail callees and globals (address in the comment)
-extern "C" uint32_t __cdecl FNV1_String8(const char*, uint32_t, uint32_t);  // 0x932e80
+#include <stddef.h>
 
-extern "C" char g_1441c18[];
-extern "C" char g_1441af8[];
-// ---- items of slice s00969e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_011e0744(void*, const void*, int);            // 0x11e0744  vector<bool> DoInsertValue
-extern "C" void  __cdecl FUN_0093c950(const char*, int, int, void*, int*, int); // 0x93c950 ConvertEncoding
-extern int (*IsWideSpace)(unsigned short, int);       // 0xa63a70 (called through its import slot)
-static __forceinline int wcslen_(const unsigned short* s)
-{
-    const unsigned short* e = s;
-    while (*e) e++;
-    return (int)(e - s);
-}
-extern "C" int   __cdecl IsByteSpace(unsigned char);                       // 0xa66e30
-struct Sub {                                   // sub-objects inside ConsoleWindow
-    void m_967690();                           // 0x967690
-    void m_9676f0(void*, int);                 // 0x9676f0
-};
-struct Alloc {                                 // allocator sub-object at CW+0x20c
-    uint32_t Avail(int);                       // 0x967770
-    void*    AllocBlock(uint32_t, int);        // 0x9676a0
-    void     Free(void*);                      // 0xfd9450
-};
-struct CW {
-    void InvalidateLayout();                   // 0x9609b0  Window::InvalidateLayout
-    void m_969d40();                           // 0x969d40
-    bool BaseDoMessage(int);                   // 0x950bb0  Window::DoMessage
-    __declspec(noinline) void Refresh(char);   // 0x969e30
-    void ResetLayout();                        // 0x969ed0
-    bool DoMessageProc(int);                   // 0x969f00 (retail returns via al, upper eax preserved)
-    int  Scroll(int, int, char, int);          // 0x969f80
-    bool Init();                               // 0x96a670 (retail returns via al)
-    void LayoutLines();                        // 0x96a790
-    void Clear();                              // 0x96ab30
-    void Find(int*, void**);                   // 0x96ab90
-    void Destroy();                            // 0x96ac10
-    void SetRegion(void*);                     // 0x96acd0
-    void LineNode(void*);                      // 0x969bf0
-    void AppendW(unsigned short*, int);        // 0x96a860
-    void Append(char*, int);                   // 0x96a9b0
-};
-extern "C" void* __cdecl FUN_009512c0_s0096_9e30();                                   // 0x9512c0
-struct CWBaseWindow {                          // the Window base at CW+0
-    bool Initialize();                         // 0xb1fbf0  Window::Initialize
-    void SetDrawable(void*);                   // vtable +0xd8
-};
-struct CWScrollbar {
-    CWScrollbar* Ctor();                       // 0x983790
-};
-struct CWRef {                                 // owning reference to the console scrollbar
-    void*   mPtr;                              // +0x00
-    CWRef* operator=(void*);                   // 0xb5f950  AutoRefCount::operator=
-};
-struct CWDrawable {
-    void* Ctor();                              // 0x969ac0
-};
-// ---- items of slice s00969e30 end
-
-// ---- items of slice s0096ad00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define PV(n) virtual void pv##n()
 inline void* operator new(unsigned int, void* p) { return p; }
-namespace EA {
-namespace Text {
-class StyleManager;
-}
-}
-namespace EA {
-namespace Text {
-struct TextStyle_s0096_ad00 {
-    char pad00[0x1c];
-    int  mfSize;                   // +0x1c
-    char pad20[0x178];
-    int  mHAlignment;
-    char pad1fc[0x78];
-    int  mTextWrap;
 
-    TextStyle_s0096_ad00();                   // 0x008941d0
-};
-}
-}
-namespace EA {
-namespace Text {
-class StyleManager { public:
-    TextStyle_s0096_ad00* GetStyle(uint32_t styleId, int alloc);   // 0x00894670
-    void       AddStyle(uint32_t styleId, TextStyle_s0096_ad00* style); // 0x00894970
-};
-}
-}
-namespace EA {
-namespace Text {
-StyleManager* GetStyleManager(bool);
-}
-}
-namespace EA {
-namespace UTFWin {
-struct IWindow_s0096_ad00;
-}
-}
-namespace EA {
-namespace UTFWin {
-struct RenderContext_s0096_ad00 {
-    void* Begin2D(int mode);       // 0x0095bc10
-    void  End2D();                 // 0x0095bb20
+// External retail callees and globals (retail addresses in comments)
+extern "C" uint32_t __cdecl FNV1_String8(const char*, uint32_t, uint32_t); // 0x00932e80
+extern "C" void __cdecl CopyMemoryBlock(void*, const void*, int);          // 0x011e0744
+extern "C" int __cdecl IsByteSpace(unsigned char);                         // 0x00a66e30
+extern "C" void* __cdecl GetDefaultAllocator();                            // 0x009512c0
+extern "C" void* __cdecl AllocAligned(int size, int align, const char* tag, void* allocator); // 0x009512d0
+extern int (*IsWideSpace)(unsigned short, int);                            // 0x00a63a70 (import slot)
+extern void operatorDeleteArray(void* p);                                  // 0x00f47380 operator delete[]
 
-    // vtable slots touched through the returned interface pointer.
-    PV(0); PV(1);
-    virtual void v08(int);         // +0x04
-    PV(3); PV(4);
-    virtual void v14(void*);       // +0x14
-    PV(6); PV(7); PV(8);
-    virtual void v1c(int, int, float, float, int); // +0x1c
-    PV(10); PV(11);
-    virtual void v30(void*, void*, void*);         // +0x30
-    PV(13);
-    virtual void v38(int, int, int, int);          // +0x38
-};
-}
-}
-namespace EA {
-namespace UTFWin {
-struct IWindow_s0096_ad00 {
-    PV(0); PV(1); PV(2); PV(3); PV(4); PV(5); PV(6); PV(7);
-    PV(8); PV(9); PV(10); PV(11); PV(12); PV(13); PV(14);
-    PV(15); PV(16); PV(17); PV(18); PV(19); PV(20);
-    PV(21); PV(22); PV(23); PV(24); PV(25); PV(26); PV(27); PV(28); PV(29); PV(30);
-    virtual void SetFlag(uint32_t flag, int value);    // +0x7c
-    PV(32); PV(33); PV(34); PV(35);
-    virtual int  Invalidate();                         // +0x90
-};
-}
-}
-namespace EA {
-namespace UTFWin {
-struct WindowVt {
-    PV(0); PV(1); PV(2); PV(3); PV(4); PV(5); PV(6); PV(7); PV(8); PV(9);
-    PV(10); PV(11); PV(12); PV(13); PV(14); PV(15); PV(16); PV(17); PV(18); PV(19);
-    PV(20); PV(21); PV(22); PV(23); PV(24); PV(25); PV(26); PV(27); PV(28); PV(29);
-    PV(30); PV(31); PV(32); PV(33); PV(34);
-    PV(35);
-    virtual int  GetComponentAt(float x, float y);     // +0x90
-    PV(37); PV(38); PV(39);
-    virtual void UpdateLayout(int mode);               // +0xa0
+extern "C" char g_vtbl_ConsoleWindow_ISerializable[];                      // 0x01441c18
+extern "C" char g_vtbl_ConsoleWindow_IWindow[];                            // 0x01441af8
+extern uint8_t g_vtbl_ConsoleScrollbarDrawable_ISerializable[];            // 0x01441a44
+extern uint8_t g_vtbl_ConsoleScrollbarDrawable_IScrollbarDrawable[];       // 0x0144485c
+extern uint8_t g_vtbl_ConsoleScrollbarDrawable_IDrawable[];                // 0x01441a2c
+extern float g_MaxLayoutHeight;                                            // 0x013f6d90
+extern float g_MouseWheelScrollScale;                                      // 0x013eb960
+extern float g_ScrollbarAlphaScale;                                        // 0x0166b1bc
+extern void* g_EmptyHashBucket;                                            // 0x0154df28
 
-    bool Window_Initialize();       // 0x00b1fbf0
-    void Window_SerUpdate();        // 0x009614a0
-    void Window_InvalidateLayout(); // 0x009609b0
-    void Window_Shutdown();         // 0x00961e80
-};
-}
-}
-using EA::UTFWin::IWindow_s0096_ad00;
-namespace Console {
-void InitChannelColors(void* sub, int arg);   // 0x009677d0
-}
-namespace Console {
-void ResizeBuffers(void* sub, int count, int arg); // 0x009676f0
-}
-void __fastcall Window_ctor(void*);   // 0x00962a10
-struct ConsoleWindow {
-    ConsoleWindow(bool param2);                          // 0x0096b0b0
-    int  OnRebuild(EA::UTFWin::RenderContext_s0096_ad00* ctx);      // 0x0096ad00
-    char mDummy;
-};
 namespace EA {
 namespace Text {
-struct Typesetter_s0096_ad00 {
-    Typesetter_s0096_ad00(bool unicode);      // 0x0089d820
-};
-}
-}
-namespace EA {
-namespace Text {
-struct LineLayout_s0096_ad00 {
-    LineLayout_s0096_ad00(bool unicode);      // 0x00898bd0
-    void Clear(bool arg);          // 0x0089cbc0
-};
-}
-}
-int __cdecl FUN_009512c0();
-void* __cdecl FUN_009512d0(int size, int align, const char* type, void* factory);
-// ---- items of slice s0096ad00 end
 
-// ---- items of slice s00968da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* f_GetStyleManager(int b);                              // 0x885bd0
-extern "C" void* f_GetStyle(void* mgr, unsigned id, void* base);        // 0x894670
-extern "C" void  f_LineLayout_Clear(void* self, int a);                 // 0x89cbc0
-extern uint8_t g_vtbl_ScrollbarDrawable0[];    // 0x1441a44
-extern uint8_t g_vtbl_ScrollbarDrawable1[];    // 0x144485c
-extern uint8_t g_vtbl_ScrollbarDrawable2[];    // 0x1441a2c
-extern "C" int   f_00961e80(void* self);                 // 0x961e80 Window::Shutdown
-extern "C" void* f_LayoutParagraph_3(void* text, int len, float x, float y,
-                                     float w, float h, void* style, void* ll, int flags); // 0x89dc00
-struct IRefCounted {                              // minimal COM shape (vtable slots)
-    virtual void slot0();
-    virtual void Release();                       // slot 1 (vtbl+4)
+void __cdecl ConvertEncoding(const char*, int, int, void*, int*, int);     // 0x0093c950
+
+class StyleManager {
+ public:
+  TextStyle* GetStyle(uint32_t styleId, int base);                         // 0x00894670
+  void RemoveStyle(uint32_t styleId);                                      // 0x00894700
+  void AddStyle(uint32_t styleId, TextStyle* style);                       // 0x00894970
 };
-struct ScrollbarBase {
-    void BaseCtor();                // 0x9838a0 UI::ScrollbarDrawable::ScrollbarDrawable
+
+StyleManager* GetStyleManager(bool create);                                // 0x00885bd0
+
+}  // namespace Text
+}  // namespace EA
+
+// EA/UTFWin/IWindow.h omits virtual slots beyond IUnknown32; mirror the retail IWindow vtable here.
+struct IWindowInterface : public EA::UTFWin::IWindow {
+  virtual void QuerySlot10(void*);                                         // slot 4 (+0x10)
+  virtual EA::UTFWin::IWindowMgr* GetManager();                            // slot 5 (+0x14)
+  virtual void v06();
+  virtual void v07();
+  virtual void v08();
+  virtual void v09();
+  virtual void v10();
+  virtual void v11();
+  virtual void v12();
+  virtual const EA::RectT<float>& GetArea();                               // slot 13 (+0x34)
+  virtual void v14();
+  virtual void v15();
+  virtual void v16();
+  virtual void v17();
+  virtual void v18();
+  virtual void v19();
+  virtual void v20();
+  virtual void v21();
+  virtual void v22();
+  virtual void v23();
+  virtual void SetArea(const EA::RectT<float>&);                           // slot 24 (+0x60)
+  virtual void v25();
+  virtual void v26();
+  virtual void v27();
+  virtual void v28();
+  virtual void v29();
+  virtual void v30();
+  virtual void SetFlag(uint32_t flag, bool value);                         // slot 31 (+0x7c)
+  virtual void v32();
+  virtual void v33();
+  virtual void v34();
+  virtual void v35();
+  virtual void Invalidate();                                               // slot 36 (+0x90)
+  virtual void v37();
+  virtual void v38();
+  virtual void v39();
+  virtual void v40();
+  virtual void v41();
+  virtual void v42();
+  virtual void v43();
+  virtual void SetFill(EA::UTFWin::IDrawable*);                            // slot 44 (+0xb0)
+  virtual void v45();
+  virtual void v46();
+  virtual void v47();
+  virtual void v48();
+  virtual void v49();
+  virtual void v50();
+  virtual void v51();
+  virtual void v52();
+  virtual void v53();
+  virtual bool ChildAdd(EA::UTFWin::IWindow*);                             // slot 54 (+0xd8)
+  virtual void ChildRemove(EA::UTFWin::IWindow*);                          // slot 55 (+0xdc)
+  virtual void ChildDelete(EA::UTFWin::IWindow*);                          // slot 56 (+0xe0)
 };
-struct ScrollbarDrawable : ScrollbarBase {
-    ScrollbarDrawable();            // 0x969ac0
+
+// EA/UTFWin/Draw2D.h leaves slot 15 as slot_15_FillQuad() because EA::Point2DT has no header.
+struct Draw2DQuadHelper {
+  virtual void v00();
+  virtual void SetColor(uint32_t argb);                                    // slot 1 (+0x04)
+  virtual void v02();
+  virtual void v03();
+  virtual void v04();
+  virtual void v05();
+  virtual void v06();
+  virtual void DrawRectInt(int, int, int, int);                            // slot 7 (+0x1c)
+  virtual void v08();
+  virtual void v09();
+  virtual void v10();
+  virtual void v11();
+  virtual void v12();
+  virtual void v13();
+  virtual void Fill(float, float, float, float);                           // slot 14 (+0x38)
+  virtual void FillQuad(float*, float*, float*, float*);                   // slot 15 (+0x3c)
 };
-struct ConsoleLine {            // the object handed to LayoutLine/Draw
-    char* mpText;               // +0x00
-    char pad04[0x0c - 0x04];
-    int   mnField0c;            // +0x0c
-    int   mnLen;                // +0x10
-    float mPosX;                // +0x14
+
+struct ScrollbarDrawableBase {
+  void* mpVtblSerializable;                                                // +0x00
+  void* mpVtblScrollbarDrawable;                                           // +0x04
+  uint32_t mRefCount;                                                      // +0x08
+  void* mpVtblDrawable;                                                    // +0x0c
+
+  void BaseCtor();                                                         // 0x009838a0 ScrollbarDrawable::ScrollbarDrawable
 };
-struct ConsoleWindow_s0096_8da0 {
-    bool Shutdown();                        // 0x969b90
-    __declspec(noinline) void LayoutLine(ConsoleLine* line);     // 0x969bf0
-    void Draw();                            // 0x969d40
+
+struct ConsoleScrollbarDrawable : public ScrollbarDrawableBase {
+  ConsoleScrollbarDrawable();                                              // 0x00969ac0
 };
-// ---- items of slice s00968da0 end
+
+struct WinScrollbarObj {
+  uint32_t mWindowStorage[0x20c / 4];                                      // +0x000..+0x20b (retail Window base)
+  EA::UTFWinControls::IWinScrollbar mScrollbarIface;                       // +0x20c
+
+  WinScrollbarObj* Ctor();                                                 // 0x00983790 WinScrollbar::WinScrollbar
+};
+
+struct ScrollbarRef {
+  EA::UTFWinControls::IWinScrollbar* mpObject;                             // +0x00
+
+  ScrollbarRef* operator=(EA::UTFWinControls::IWinScrollbar* p);           // 0x00b5f950 AutoRefCount::operator=
+};
+
+struct ConsoleLine {
+  ConsoleLine* mpNext;                                                     // +0x00
+  ConsoleLine* mpPrev;                                                     // +0x04
+  uint32_t mColor;                                                         // +0x08
+  int mnHeight;                                                            // +0x0c
+  int mnLength;                                                            // +0x10
+  wchar_t mText[1];                                                        // +0x14 (variable length)
+};
+
+struct ConsoleLineAllocator {
+  void* mpBuffer;                                                          // +0x00
+  void* mpHead;                                                            // +0x04
+  void* mpTail;                                                            // +0x08
+  uint32_t mCapacity;                                                      // +0x0c
+
+  void Init(int arg);                                                      // 0x009677d0
+  void Reset();                                                            // 0x00967690
+  void* AllocBlock(uint32_t size, int align);                              // 0x009676a0
+  void Resize(int count, int arg);                                         // 0x009676f0
+  uint32_t Avail(int align);                                               // 0x00967770
+  void Free(void* p);                                                      // 0x00fd9450
+  void Destroy();                                                          // 0x007e6690
+};
+
+struct ConsoleLineList {
+  ConsoleLine* mpNext;                                                     // +0x00
+  ConsoleLine* mpPrev;                                                     // +0x04
+
+  void Destroy();                                                          // 0x00620230 intrusive_list_base::~intrusive_list_base
+};
+
+struct ChannelColorNode {
+  const char* mKey;                                                        // +0x00
+  uint32_t mColor;                                                         // +0x04
+  ChannelColorNode* mpNext;                                                // +0x08
+};
+
+struct ChannelColorIter {
+  ChannelColorNode* mpNode;                                                // +0x00
+  ChannelColorNode** mpBucket;                                             // +0x04
+};
+
+struct ChannelColorMap {
+  uint32_t mFunctors;                                                      // +0x00
+  ChannelColorNode** mpBuckets;                                            // +0x04
+  uint32_t mnBucketCount;                                                  // +0x08
+  uint32_t mnElementCount;                                                 // +0x0c
+  eastl::prime_rehash_policy mRehashPolicy;                                // +0x10
+  eastl::allocator mAllocator;                                             // +0x1c
+
+  void DoFreeNodes(ChannelColorNode** buckets, uint32_t n);                // 0x00693230
+  void Find(ChannelColorIter* out, const char** pkey);                     // 0x0096ab90
+
+  void Destroy()
+  {
+    DoFreeNodes(mpBuckets, mnBucketCount);
+    mnElementCount = 0;
+    if (mnBucketCount > 1)
+      operatorDeleteArray(mpBuckets);
+  }
+};
+
+struct ConsoleWindow;
+
+struct SerializableSlot {
+  void* mpVtblSerializable;                                                // +0x00
+};
+
+struct ConsoleWindowIWindow {
+  void* mpVtblIWindow;                                                     // +0x00 (ConsoleWindow+0x04)
+
+  // Retail EA::UTFWin::Window data (+0x008..+0x20b of ConsoleWindow)
+  EA::UTFWin::WindowNode mWindowNode;                                      // +0x008
+  int mRefCount;                                                           // +0x028
+  uint32_t mFlags;                                                         // +0x02c
+  uint32_t mStateBits;                                                     // +0x030
+  EA::UTFWin::IWindowMgr* mpWinMgr;                                        // +0x034
+  EA::UTFWin::Window* mpWinParent;                                         // +0x038
+  eastl::intrusive_list<eastl::intrusive_list_node> mChildList;            // +0x03c
+  uint32_t mWinProcPool[8];                                                // +0x044
+  eastl::list<void*, void*> mWinProcList;                                  // +0x064
+  uint32_t mWinProcExtra;                                                  // +0x070
+  uint32_t mInstanceId;                                                    // +0x074
+  uint32_t mId;                                                            // +0x078
+  uint32_t mCommandId;                                                     // +0x07c
+  uint32_t mCursor;                                                        // +0x080
+  int mState;                                                              // +0x084
+  EA::RectT<float> mArea;                                                  // +0x088
+  EA::RectT<float> mPhysicalArea;                                          // +0x098
+  uint32_t mShadeColor;                                                    // +0x0a8
+  uint32_t mGlobalShadeColor;                                              // +0x0ac
+  eastl::basic_string<wchar_t, eastl::allocator> mText;                    // +0x0b0
+  uint32_t mTextStyle;                                                     // +0x0c0
+  EA::UTFWin::Transform mLocalXform;                                       // +0x0c4
+  EA::UTFWin::Transform mInvLocalXform;                                    // +0x108
+  EA::UTFWin::Transform mRenderXform;                                      // +0x14c
+  EA::UTFWin::Transform mInvGlobalXform;                                   // +0x190
+  EA::UTFWin::DisplayListEntry* mpDLEnt;                                   // +0x1d4
+  uint32_t mFillColor;                                                     // +0x1d8
+  int mInvalidationSpinCount;                                              // +0x1dc
+  EA::AutoRefCount<EA::UTFWin::IDrawable> mpFillDrawable;                  // +0x1e0
+  EA::AutoRefCount<EA::UTFWin::IRenderer> mpRenderer;                      // +0x1e4
+  EA::AutoRefCount<EA::UTFWin::IShader> mpShader;                          // +0x1e8
+  eastl::hash_map<unsigned int, EA::AutoRefCount<EA::COM::IUnknown32> > mUserData; // +0x1ec
+
+  // ConsoleWindow own data (+0x20c..+0x86f of ConsoleWindow)
+  ConsoleLineAllocator mAllocator;                                         // +0x20c
+  uint32_t mMaxLines;                                                      // +0x21c
+  int mBufferSize;                                                         // +0x220
+  int mScrollPos;                                                          // +0x224
+  int mTotalHeight;                                                        // +0x228
+  ConsoleLineList mLineList;                                               // +0x22c
+  int mLineCount;                                                          // +0x234
+  ChannelColorMap mChannelColors;                                          // +0x238
+  EA::Text::Typesetter mTypesetter;                                        // +0x258
+  EA::Text::LineLayout mLineLayout;                                        // +0x788
+  EA::RectT<float> mInnerRect;                                             // +0x838
+  int mBackColor;                                                          // +0x848
+  EA::RectT<float> mMargins;                                               // +0x84c
+  int mDefaultTextColor;                                                   // +0x85c
+  bool mbInitialized;                                                      // +0x860
+  bool mbLayoutDirty;                                                      // +0x861
+  ScrollbarRef mScrollbar;                                                 // +0x864
+  bool mbHasScrollbar;                                                     // +0x868
+  float mFontSize;                                                         // +0x86c
+
+  ConsoleWindowIWindow() : mTypesetter(0), mLineLayout(0) {}
+  void WindowInvalidateLayout();                                           // 0x009609b0 Window::InvalidateLayout
+  void InvalidateLayout();                                                 // 0x00969ed0
+};
+
+// Retail EA::UTFWin::Window is 0x20c bytes (mArea at +0x88) vs 0x1f8 in EA/UTFWin/Window.h.
+struct ConsoleWindow : public SerializableSlot, public ConsoleWindowIWindow {
+  // External Window / CustomWindow base helpers
+  void WindowCtor();                                                       // 0x00962a10 Window::Window
+  void WindowTeardown();                                                   // 0x00962740 Window::~Window
+  bool WindowInit();                                                       // 0x00b1fbf0 Window::Init
+  bool WindowShutdown();                                                   // 0x00961e80 Window::Shutdown
+  bool CustomWindowDoMessage(const EA::UTFWin::Message& msg);              // 0x00950bb0 CustomWindow::DoMessage
+
+  IWindowInterface* AsIWindow()
+  {
+    return static_cast<IWindowInterface*>(static_cast<void*>(static_cast<ConsoleWindowIWindow*>(this)));
+  }
+
+  // ConsoleWindow methods
+  ConsoleWindow(bool hasScrollbar);                                        // 0x0096b0b0
+  bool Shutdown();                                                         // 0x00969b90
+  __declspec(noinline) void LayoutLine(ConsoleLine* line);                 // 0x00969bf0
+  void UpdateScrollbarPos();                                               // 0x00969d40
+  __declspec(noinline) void UpdateScrollbarValue(char invalidate);         // 0x00969e30
+  bool DoMessage(const EA::UTFWin::Message& msg);                          // 0x00969f00
+  int OnMouseWheel(int, int, char flags, int amount);                      // 0x00969f80
+  bool Init();                                                             // 0x0096a670
+  void LayoutLines();                                                      // 0x0096a790
+  void AppendW(unsigned short* str, uint32_t color);                       // 0x0096a860
+  void Append(char* str, uint32_t color);                                  // 0x0096a9b0
+  void Clear();                                                            // 0x0096ab30
+  void Destroy();                                                          // 0x0096ac10
+  void SetRegion(int size);                                                // 0x0096acd0
+  int OnRebuild(EA::UTFWin::RenderContext* ctx);                           // 0x0096ad00
+};
+
+typedef char sizeof_check_ConsoleWindow[sizeof(ConsoleWindow) == 0x870 ? 1 : -1];
+typedef char offset_check_ConsoleWindow_mArea[offsetof(ConsoleWindow, mArea) == 0x88 ? 1 : -1];
+typedef char offset_check_ConsoleWindow_mAllocator[offsetof(ConsoleWindow, mAllocator) == 0x20c ? 1 : -1];
+typedef char offset_check_ConsoleWindow_mTypesetter[offsetof(ConsoleWindow, mTypesetter) == 0x258 ? 1 : -1];
+typedef char offset_check_ConsoleWindow_mLineLayout[offsetof(ConsoleWindow, mLineLayout) == 0x788 ? 1 : -1];
+typedef char offset_check_ConsoleWindow_mScrollbar[offsetof(ConsoleWindow, mScrollbar) == 0x864 ? 1 : -1];
 
 // @ 0x00969ac0
-ScrollbarDrawable::ScrollbarDrawable()
+ConsoleScrollbarDrawable::ConsoleScrollbarDrawable()
 {
-    ((ScrollbarBase*)this)->BaseCtor();
-    *(void**)((char*)this + 0x0) = g_vtbl_ScrollbarDrawable0;
-    *(void**)((char*)this + 0x4) = g_vtbl_ScrollbarDrawable1;
-    *(void**)((char*)this + 0xc) = g_vtbl_ScrollbarDrawable2;
+  BaseCtor();
+  mpVtblSerializable = g_vtbl_ConsoleScrollbarDrawable_ISerializable;
+  mpVtblScrollbarDrawable = g_vtbl_ConsoleScrollbarDrawable_IScrollbarDrawable;
+  mpVtblDrawable = g_vtbl_ConsoleScrollbarDrawable_IDrawable;
 }
 
 // @ 0x00969b10
 bool __stdcall GetComboSize(float* out, unsigned a, unsigned b)
 {
-    if (b == 3) {
-        out[0] = 20.0f;
-        out[1] = 12.0f;
-        return true;
-    }
-    return false;
+  if (b == 3) {
+    out[0] = 20.0f;
+    out[1] = 12.0f;
+    return true;
+  }
+  return false;
 }
 
 // @ 0x00969b90
-bool ConsoleWindow_s0096_8da0::Shutdown()
+bool ConsoleWindow::Shutdown()
 {
-    char* s = (char*)this;
-    void* p = *(void**)(s + 0x864);
-    if (p) {
-        void** vt = *(void***)p;
-        void* r = ((void* (*)(void*))vt[0x10 / 4])(p);
-        void** wt = *(void***)(s + 4);
-        ((void (*)(void*, void*))wt[0xe0 / 4])(s + 4, r);
-        p = *(void**)(s + 0x864);
-        if (p) {
-            *(void**)(s + 0x864) = 0;
-            ((IRefCounted*)p)->Release();
-        }
+  EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
+  if (sb != 0) {
+    EA::UTFWin::IWindow* sbWin = sb->AsIWindow();
+    AsIWindow()->ChildDelete(sbWin);
+    sb = mScrollbar.mpObject;
+    if (sb != 0) {
+      mScrollbar.mpObject = 0;
+      sb->Release();
     }
-    *(char*)(s + 0x860) = 0;
-    return f_00961e80(s) != 0;
+  }
+  mbInitialized = false;
+  return WindowShutdown();
 }
 
 // @ 0x00969bf0
-extern float g_13f6d90;
-struct StyleMgrT {
-    void* __thiscall GetStyle(unsigned id, void* base);
-};
-struct LineLayoutT {
-    void __thiscall Clear(int b);
-    void __thiscall Layout(void* text, int len, float x, float y, float w,
-                           float h, void* style, void* ll, int flags);
-};
-void ConsoleWindow_s0096_8da0::LayoutLine(ConsoleLine* line)
+void ConsoleWindow::LayoutLine(ConsoleLine* line)
 {
-    char* s = (char*)this;
-    if (*(char*)(s + 0x860) == 0) {
-        *(char*)(s + 0x861) = 1;
-        return;
-    }
-    float w0 = *(float*)(s + 0x90) - *(float*)(s + 0x88);
-    float w1 = *(float*)(s + 0x854) - 3.0f;
-    float x = *(float*)(s + 0x84c);
-    float y = *(float*)(s + 0x850);
-    float w = w0 - w1;
+  if (!mbInitialized) {
+    mbLayoutDirty = true;
+    return;
+  }
+  float width = (mArea.mRight - mArea.mLeft) - (mMargins.mRight - 3.0f);
+  float x = mMargins.mLeft;
+  float y = mMargins.mTop;
 
-    if (*(char*)(s + 0x868) != 0) {
-        void* sb = *(void**)(s + 0x864);
-        void* iw = (*(void* (__thiscall**)(void*))((char*)*(void**)sb + 0x10))(sb);
-        float* r = (*(float* (__thiscall**)(void*))((char*)*(void**)iw + 0x34))(iw);
-        w = (r[2] - r[0]) + w;
-    }
+  if (mbHasScrollbar) {
+    IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
+    const EA::RectT<float>& sbArea = sbWin->GetArea();
+    width = (sbArea.mRight - sbArea.mLeft) + width;
+  }
 
-    void* mgr = f_GetStyleManager(1);
-    void* style = ((StyleMgrT*)mgr)->GetStyle(0xefe945b2u, 0);
-    if (!style)
-        return;
+  EA::Text::StyleManager* mgr = EA::Text::GetStyleManager(true);
+  EA::Text::TextStyle* style = mgr->GetStyle(0xefe945b2u, 0);
+  if (!style)
+    return;
 
-    char* ll = s + 0x788;
-    ((LineLayoutT*)ll)->Clear(1);
-    ((LineLayoutT*)(s + 0x258))->Layout((char*)line + 0x14, line->mnLen,
-                                       x, y, w, g_13f6d90, style,
-                                       s + 0x788, 0);
-    float f = (*(float*)(s + 0x828) - *(float*)(s + 0x82c)) *
-              (float)*(unsigned int*)(s + 0x830);
-    line->mnField0c = (int)X87RoundToInt64(f);
+  mLineLayout.Clear(true);
+  mTypesetter.LayoutParagraph(line->mText, line->mnLength,
+                              x, y, width, g_MaxLayoutHeight, style,
+                              mLineLayout, 0);
+  float totalHeight = (mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent) *
+                      static_cast<float>(mLineLayout.mLineCount);
+  line->mnHeight = static_cast<int>(X87RoundToInt64(totalHeight));
 }
+
 // @ 0x00969d40
-void ConsoleWindow_s0096_8da0::Draw()
+void ConsoleWindow::UpdateScrollbarPos()
 {
-    char* s = (char*)this;
-    if (*(void**)(s + 0x864) == 0)
-        return;
+  if (mScrollbar.mpObject == 0)
+    return;
 
-    float quad[3];
-    quad[0] = 20.0f;
-    quad[1] = 20.0f;
+  float quad[3];
+  quad[0] = 20.0f;
+  quad[1] = 20.0f;
 
-    void** vt = *(void***)(s + 4);
-    void* r = ((void* (*)(void*))vt[0x14 / 4])(s + 4);
+  EA::UTFWin::IWindowMgr* mgr = AsIWindow()->GetManager();
 
-    struct { int a; int b; float c; int d; int e; } item;
-    item.a = 0x16;
-    item.b = 0;
-    (void)item;
+  struct { int type; int flags; float outWidth; int reserved0; int reserved1; } query;
+  query.type = 0x16;
+  query.flags = 0;
 
-    if (r) {
-        void* p = *(void**)(s + 0x864);
-        void** objvt = *(void***)p;
-        void* inner = ((void* (*)(void*))objvt[0x10 / 4])(p);
-        void** ivt = *(void***)inner;
-        ((void (*)(void*, void*))ivt[0x10 / 4])(inner, (void*)&item.c);
-    }
+  if (mgr != 0) {
+    IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
+    sbWin->QuerySlot10(&query.outWidth);
+  }
 
-    float w = *(float*)(s + 0x90) - *(float*)(s + 0x88);
-    float h = *(float*)(s + 0x94) - *(float*)(s + 0x8c);
+  float w = mArea.mRight - mArea.mLeft;
+  float h = mArea.mBottom - mArea.mTop;
 
-    float rect[5];
-    rect[0] = w;
-    rect[1] = 0.0f;
-    rect[2] = h;
-    rect[3] = 0.0f;
-    rect[4] = w;
+  EA::RectT<float> sbRect;
+  sbRect.mLeft = h;
+  sbRect.mTop = 0.0f;
+  sbRect.mRight = w;
+  sbRect.mBottom = 0.0f;
+  (void)quad;
 
-    void* p = *(void**)(s + 0x864);
-    void** pvt = *(void***)p;
-    void* inner = ((void* (*)(void*))pvt[0x10 / 4])(p);
-    void** ivt = *(void***)inner;
-    ((void (*)(void*, float*))ivt[0x60 / 4])(inner, &rect[2]);
-    (void)quad;
+  IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
+  sbWin->SetArea(sbRect);
 }
 
 // @ 0x00969ed0
-void CW::ResetLayout()
+void ConsoleWindowIWindow::InvalidateLayout()
 {
-    ((CW*)this)->InvalidateLayout();
-    CW* base = (CW*)((char*)this - 4);
-    base->m_969d40();
-    base->Refresh(0);
-    *(char*)((char*)this + 0x85d) = 1;
+  __assume(this != 0);
+  WindowInvalidateLayout();
+  ConsoleWindow& base = static_cast<ConsoleWindow&>(*this);
+  base.UpdateScrollbarPos();
+  base.UpdateScrollbarValue(0);
+  mbLayoutDirty = true;
 }
 
 // @ 0x00969f00
-bool CW::DoMessageProc(int msg)
+bool ConsoleWindow::DoMessage(const EA::UTFWin::Message& msg)
 {
-    if (*(int*)(msg + 8) != (int)0x8ef0c8dd)
-        return this->BaseDoMessage(msg);
-    if (*(char*)((char*)this + 0x868) != 0) {
-        int* p = *(int**)((char*)this + 0x864);
-        int iVar3 = (*(int(__thiscall**)(int*))((char*)*p + 0x28))(p);
-        int iVar4 = (*(int(__thiscall**)(int*))((char*)*p + 0x38))(p);
-        int& iVar4Ref = iVar4;
-        iVar4Ref -= iVar3;
-        iVar4Ref -= (*(int(__thiscall**)(int*))((char*)*p + 0x40))(p);
-        *(int*)((char*)this + 0x224) = iVar4Ref;
-        if (iVar4Ref < 0)
-            *(int*)((char*)this + 0x224) = 0;
-        void* p2 = (char*)this + 4;
-        (*(void(__thiscall**)(void*))((char*)*(void**)p2 + 0x90))(p2);
-    }
-    return 1;
+  if (msg.mType != static_cast<uint32_t>(EA::UTFWinControls::IWinScrollbar::kScrollbarMessageValueChanged))
+    return CustomWindowDoMessage(msg);
+  if (mbHasScrollbar) {
+    EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
+    int value = sb->GetValue();
+    int remaining = sb->GetMaximumValue();
+    int& remainingRef = remaining;
+    remainingRef -= value;
+    remainingRef -= sb->GetVisibleRange();
+    mScrollPos = remainingRef;
+    if (remainingRef < 0)
+      mScrollPos = 0;
+    AsIWindow()->Invalidate();
+  }
+  return true;
 }
 
 // @ 0x00969f80
-int CW::Scroll(int, int, char flags, int amount)
+int ConsoleWindow::OnMouseWheel(int, int, char flags, int amount)
 {
-    int* p = *(int**)((char*)this + 0x864);
-    int iVar2 = (*(int(__thiscall**)(int*))((char*)*p + 0x40))(p);
-    int iVar3 = (*(int(__thiscall**)(int*))((char*)*p + 0x38))(p);
-    if (iVar2 < iVar3) {
-        int v = amount;
-        if (flags & 1) v += v;
-        if (flags & 2) v += v;
-        if (flags & 4) v += v;
-        int q = *(int*)((char*)this + 0x228) / *(int*)((char*)this + 0x234);
-        float prod = (float)(unsigned)q * (float)v * *(float*)0x13eb960;
-        int add = (int)prod;
-        *(int*)((char*)this + 0x224) += add;
+  EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
+  int visibleRange = sb->GetVisibleRange();
+  int maxValue = sb->GetMaximumValue();
+  if (visibleRange < maxValue) {
+    int delta = amount;
+    if (flags & 1) delta += delta;
+    if (flags & 2) delta += delta;
+    if (flags & 4) delta += delta;
+    int avgHeight = mTotalHeight / mLineCount;
+    float scaled = static_cast<float>(static_cast<unsigned int>(avgHeight)) *
+                   static_cast<float>(delta) * g_MouseWheelScrollScale;
+    mScrollPos += static_cast<int>(scaled);
 
-        float dx = ((*(float*)((char*)this + 0x94) - *(float*)((char*)this + 0x8c))
-                  - *(float*)((char*)this + 0x850)) - *(float*)((char*)this + 0x858);
-        int iVar4 = (int)dx;
-        if (*(int*)((char*)this + 0x224) < 0) {
-            *(int*)((char*)this + 0x224) = 0;
-            ((CW*)this)->Refresh(1);
-            return 1;
-        }
-        int lim = (*(int(__thiscall**)(int*))((char*)*p + 0x38))(p) - iVar4;
-        if (*(int*)((char*)this + 0x224) > lim) {
-            int lim2 = (*(int(__thiscall**)(int*))((char*)*p + 0x38))(p) - iVar4;
-            *(int*)((char*)this + 0x224) = lim2;
-        }
-        ((CW*)this)->Refresh(1);
+    float viewHeight = ((mArea.mBottom - mArea.mTop) - mMargins.mTop) - mMargins.mBottom;
+    int visibleHeight = static_cast<int>(viewHeight);
+    if (mScrollPos < 0) {
+      mScrollPos = 0;
+      UpdateScrollbarValue(1);
+      return 1;
     }
-    return 1;
+    int limit = sb->GetMaximumValue() - visibleHeight;
+    if (mScrollPos > limit) {
+      mScrollPos = sb->GetMaximumValue() - visibleHeight;
+    }
+    UpdateScrollbarValue(1);
+  }
+  return 1;
 }
 
 // @ 0x0096a0a0
-int __cdecl FUN_0096a0a0(void* ctx, int* rect, uint32_t* style)
+int __cdecl ConsoleScrollbarDrawable_CreateRenderables(EA::UTFWin::RenderContext* ctx,
+                                                       const EA::RectT<float>* rect,
+                                                       const uint32_t* style)
 {
-    int* rc = (int*)(*(int(__cdecl*)(void*, int))0x95bc10)(ctx, 0);   // RenderContext::Begin2D
-    uint32_t u6 = (uint32_t)(int)(*(float*)0x166b1bc * 145.0f + 110.0f) << 24;
-    uint32_t u2 = (uint32_t)(int)(*(float*)0x166b1bc * 169.0f + 86.0f) << 24;
-    uint32_t sel = *style & 7;
-    uint32_t colA = u2 | 0x3d517f;
-    uint32_t colB = (uint32_t)(int)(*(float*)0x166b1bc * 139.0f + 116.0f) << 24 | 0x8e98b5;
-    uint32_t locA = u6 | 0x8a9dc4;
-    if (sel == 1) {
-        colA = u2 | 0x52607f;
-        colB = u6 | 0x8f98aa;
-        locA = colB;
-    } else if (sel == 2) {
-        colA = u2 | 0x5a78bc;
-        colB = u6 | 0xdce3ef;
-        locA = u6 | 0xacc4f4;
-    } else if (sel == 3) {
-        uint32_t u2b = (uint32_t)(int)(*(float*)0x166b1bc * 101.0f + 154.0f) << 24;
-        colA = u2b | 0x5a78bc;
-        colB = (uint32_t)(int)(*(float*)0x166b1bc * 48.0f + 207.0f) << 24 | 0xdce3ef;
-        locA = u2b | 0xacc4f4;
-    }
+  Draw2DQuadHelper* draw = static_cast<Draw2DQuadHelper*>(static_cast<void*>(&ctx->Begin2D(0)));
+  uint32_t alphaHi = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 145.0f + 110.0f)) << 24;
+  uint32_t alphaLo = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 169.0f + 86.0f)) << 24;
+  uint32_t state = *style & 7;
+  uint32_t colFill = alphaLo | 0x3d517f;
+  uint32_t colGlyph = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 139.0f + 116.0f)) << 24 | 0x8e98b5;
+  uint32_t colThumb = alphaHi | 0x8a9dc4;
+  if (state == 1) {
+    colFill = alphaLo | 0x52607f;
+    colGlyph = alphaHi | 0x8f98aa;
+    colThumb = colGlyph;
+  } else if (state == 2) {
+    colFill = alphaLo | 0x5a78bc;
+    colGlyph = alphaHi | 0xdce3ef;
+    colThumb = alphaHi | 0xacc4f4;
+  } else if (state == 3) {
+    uint32_t alphaDisabled = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 101.0f + 154.0f)) << 24;
+    colFill = alphaDisabled | 0x5a78bc;
+    colGlyph = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 48.0f + 207.0f)) << 24 | 0xdce3ef;
+    colThumb = alphaDisabled | 0xacc4f4;
+  }
 
-    float* f = (float*)rect;
-    void (__thiscall* col)(int*, uint32_t) = (void(__thiscall*)(int*, uint32_t))((char*)*rc + 4);
-    void (__thiscall* rectf)(int*, float, float, float, float) = (void(__thiscall*)(int*, float, float, float, float))((char*)*rc + 0x38);
-    void (__thiscall* recti)(int*, int, int, int, int) = (void(__thiscall*)(int*, int, int, int, int))((char*)*rc + 0x1c);
-    void (__thiscall* poly)(int*, float*, float*, float*, float*) = (void(__thiscall*)(int*, float*, float*, float*, float*))((char*)*rc + 0x3c);
+  uint32_t part = style[1];
+  if (part == 3) {
+    draw->SetColor(colThumb);
+    draw->Fill(rect->mLeft + 4.0f, rect->mTop + 2.0f, rect->mRight - 4.0f, rect->mBottom - 2.0f);
+  } else if (part == 4) {
+    draw->SetColor(colFill);
+    draw->Fill(rect->mLeft, rect->mTop, rect->mRight, rect->mBottom);
+    draw->SetColor(colFill);
+    draw->Fill(rect->mLeft, rect->mTop, rect->mLeft + 2.0f, rect->mBottom);
+    draw->Fill(rect->mRight - 2.0f, rect->mTop, rect->mRight, rect->mBottom);
+  } else if (part == 1 || part == 6) {
+    draw->SetColor(colFill);
+    draw->Fill(rect->mLeft, rect->mTop, rect->mRight, rect->mBottom);
+    draw->SetColor(colFill);
+    draw->DrawRectInt(static_cast<int>(rect->mLeft), static_cast<int>(rect->mTop),
+                      static_cast<int>(rect->mRight), static_cast<int>(rect->mBottom));
+    // the following block refines the highlight (0x40000000) case
+    draw->SetColor(colFill);
+    draw->DrawRectInt(static_cast<int>(rect->mLeft), static_cast<int>(rect->mTop),
+                      static_cast<int>(rect->mRight), static_cast<int>(rect->mBottom));
+  }
 
-    uint32_t kind = style[1];
-    if (kind == 3) {
-        col(rc, locA);
-        rectf(rc, f[0] + 4.0f, f[1] + 2.0f, f[2] - 4.0f, f[3] - 2.0f);
-    } else if (kind == 4) {
-        col(rc, colA);
-        rectf(rc, f[0], f[1], f[2], f[3]);
-        col(rc, colA);
-        rectf(rc, f[0], f[1], f[0] + 2.0f, f[3]);
-        rectf(rc, f[2] - 2.0f, f[1], f[2], f[3]);
-    } else if (kind == 1 || kind == 6) {
-        col(rc, colA);
-        rectf(rc, f[0], f[1], f[2], f[3]);
-        col(rc, colA);
-        recti(rc, (int)f[0], (int)f[1], (int)f[2], (int)f[3]);
-        // the following block refines the highlight (0x40000000) case
-        col(rc, colA);
-        recti(rc, (int)f[0], (int)f[1], (int)f[2], (int)f[3]);
+  if (part == 1) {
+    draw->SetColor(colGlyph);
+    float x0 = rect->mLeft;
+    float insetX = (rect->mRight - x0) * 0.2857143f;
+    float insetY = (rect->mBottom - rect->mTop) * 0.2857143f;
+    if ((*style & 0x80) != 0) {
+      float p1 = rect->mBottom - insetY;
+      float p2 = x0 + insetX;
+      float p3 = (rect->mRight - x0) * 0.5f + x0;
+      float p4 = rect->mTop + insetY;
+      draw->FillQuad(&p1, &p3, &p2, &p4);
+      return 0;
     }
-
-    if (kind == 1) {
-        col(rc, colB);
-        float x0 = f[0];
-        float wy = (f[2] - x0) * 0.2857143f;
-        float hx = (f[3] - f[1]) * 0.2857143f;
-        if ((*style & 0x80) != 0) {
-            float a = f[3] - hx;
-            float b = x0 + wy;
-            float c = f[2] - wy;
-            float d = (f[2] - x0) * 0.5f + x0;
-            float e = f[1] + hx;
-            float t1 = a, t2 = b, t3 = d, t4 = e;
-            poly(rc, &t1, &t3, &t2, &t4);
-            return 0;
-        }
-        float a = f[1];
-        float e = (f[3] - a) * 0.5f + a;
-        float b = x0 + wy;
-        float c = f[2] - wy;
-        float d = f[3] - hx;
-        float aa = a + hx;
-        float t1 = b, t2 = c, t3 = aa, t4 = d;
-        poly(rc, &t1, &t2, &t3, &t4);
-        return 0;
-    } else if (kind == 6) {
-        col(rc, colB);
-        float x0 = f[0];
-        float wy = (f[2] - x0) * 0.2857143f;
-        float hx = (f[3] - f[1]) * 0.2857143f;
-        if ((*style & 0x80) != 0) {
-            float a = f[1] + hx;
-            float b = x0 + wy;
-            float c = f[2] - wy;
-            float d = (f[2] - x0) * 0.5f + x0;
-            float e = f[3] - hx;
-            float t1 = b, t2 = c, t3 = d, t4 = e;
-            poly(rc, &t1, &t2, &t3, &t4);
-            return 0;
-        }
-        float a = f[1];
-        float b = x0 + wy;
-        float e = hx + a;
-        float d = f[3] - hx;
-        float c = f[2] - wy;
-        float aa = (f[3] - a) * 0.5f + a;
-        float t1 = b, t2 = c, t3 = aa, t4 = d;
-        poly(rc, &t1, &t2, &t3, &t4);
-        return 0;
-    }
+    float y0 = rect->mTop;
+    float p1 = x0 + insetX;
+    float p2 = rect->mRight - insetX;
+    float p3 = y0 + insetY;
+    float p4 = rect->mBottom - insetY;
+    draw->FillQuad(&p1, &p2, &p3, &p4);
     return 0;
+  } else if (part == 6) {
+    draw->SetColor(colGlyph);
+    float x0 = rect->mLeft;
+    float insetX = (rect->mRight - x0) * 0.2857143f;
+    float insetY = (rect->mBottom - rect->mTop) * 0.2857143f;
+    if ((*style & 0x80) != 0) {
+      float p1 = x0 + insetX;
+      float p2 = rect->mRight - insetX;
+      float p3 = (rect->mRight - x0) * 0.5f + x0;
+      float p4 = rect->mBottom - insetY;
+      draw->FillQuad(&p1, &p2, &p3, &p4);
+      return 0;
+    }
+    float y0 = rect->mTop;
+    float p1 = x0 + insetX;
+    float p2 = rect->mRight - insetX;
+    float p3 = (rect->mBottom - y0) * 0.5f + y0;
+    float p4 = rect->mBottom - insetY;
+    draw->FillQuad(&p1, &p2, &p3, &p4);
+    return 0;
+  }
+  return 0;
 }
 
 // @ 0x0096a620
-void* __cdecl DoFindNode(void* node, void** pkey, uint32_t)
+ChannelColorNode* __cdecl DoFindNode(ChannelColorNode* node, const char** pkey, uint32_t)
 {
-    if (node == 0)
-        return 0;
-    const char* key = (const char*)*pkey;
+  if (node == 0)
+    return 0;
+  const char* key = *pkey;
+  for (;;) {
+    const char* s = node->mKey;
+    int cmp;
     for (;;) {
-        const char* s = *(const char**)node;
-        int r;
-        for (;;) {
-            unsigned char x = (unsigned char)s[0];
-            unsigned char y = (unsigned char)key[0];
-            if (x != y) { r = (x < y) ? -1 : 1; break; }
-            if (x == 0) { r = 0; break; }
-            x = (unsigned char)s[1];
-            y = (unsigned char)key[1];
-            if (x != y) { r = (x < y) ? -1 : 1; break; }
-            s += 2;
-            key += 2;
-            if (x == 0) { r = 0; break; }
-        }
-        if (r == 0)
-            return node;
-        node = *(void**)((char*)node + 8);
-        if (node == 0)
-            return 0;
+      unsigned char x = static_cast<unsigned char>(s[0]);
+      unsigned char y = static_cast<unsigned char>(key[0]);
+      if (x != y) { cmp = (x < y) ? -1 : 1; break; }
+      if (x == 0) { cmp = 0; break; }
+      x = static_cast<unsigned char>(s[1]);
+      y = static_cast<unsigned char>(key[1]);
+      if (x != y) { cmp = (x < y) ? -1 : 1; break; }
+      s += 2;
+      key += 2;
+      if (x == 0) { cmp = 0; break; }
     }
+    if (cmp == 0)
+      return node;
+    node = node->mpNext;
+    if (node == 0)
+      return 0;
+  }
 }
 
 // @ 0x0096a670
-bool CW::Init()
+bool ConsoleWindow::Init()
 {
-    if (((CWBaseWindow*)this)->Initialize() != 0) {
-        if (*(char*)((char*)this + 0x868) != 0) {
-            void** slot = (void**)((char*)this + 0x864);
-            if (*slot == 0) {
-                void* p = FUN_009512d0(0x2d0, 8, "UTFWin/ConsoleWindow/Scrollbar", FUN_009512c0_s0096_9e30());
-                if (p != 0)
-                    p = (char*)(((CWScrollbar*)p)->Ctor());
-                if (p != 0)
-                    p = (char*)p + 0x20c;
-                else
-                    p = 0;
-                ((CWRef*)slot)->operator=(p);
+  if (WindowInit()) {
+    if (mbHasScrollbar) {
+      if (mScrollbar.mpObject == 0) {
+        WinScrollbarObj* raw = static_cast<WinScrollbarObj*>(
+            AllocAligned(0x2d0, 8, "UTFWin/ConsoleWindow/Scrollbar", GetDefaultAllocator()));
+        if (raw != 0)
+          raw = raw->Ctor();
+        EA::UTFWinControls::IWinScrollbar* sb = raw != 0 ? &raw->mScrollbarIface : 0;
+        mScrollbar = sb;
 
-                (*(void(__thiscall**)(void*, int))((char*)*(void**)*slot + 0x14))(*slot, 2);
-                void* it = (*(void* (__thiscall**)(void*))((char*)*(void**)*slot + 0x10))(*slot);
-                (*(void(__thiscall**)(void*, int, int))((char*)*(void**)it + 0x7c))(it, 1, 1);
+        mScrollbar.mpObject->SetOrientation(EA::UTFWinControls::IWinScrollbar::kScrollbarOrientationVertical);
+        IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
+        sbWin->SetFlag(1, true);
 
-                void* d = FUN_009512d0(0x2c, 4, "UTFWin/ConsoleWindow/ScrollbarDrawable", FUN_009512c0_s0096_9e30());
-                if (d != 0)
-                    d = (char*)(((CWDrawable*)d)->Ctor());
-                else
-                    d = 0;
-                it = (*(void* (__thiscall**)(void*))((char*)*(void**)*slot + 0x10))(*slot);
-                (*(void(__thiscall**)(void*, void*))((char*)*(void**)it + 0xb0))(it, d);
-                (*(void(__thiscall**)(void*, int, int))((char*)*(void**)*slot + 0x1c))(*slot, 1, 1);
-                (*(void(__thiscall**)(void*, int))((char*)*(void**)*slot + 0x4c))(*slot, 0x96);
+        ConsoleScrollbarDrawable* drawable = static_cast<ConsoleScrollbarDrawable*>(
+            AllocAligned(0x2c, 4, "UTFWin/ConsoleWindow/ScrollbarDrawable", GetDefaultAllocator()));
+        if (drawable != 0)
+          ::new (drawable) ConsoleScrollbarDrawable();
+        sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
+        sbWin->SetFill(static_cast<EA::UTFWin::IDrawable*>(static_cast<void*>(drawable)));
+        mScrollbar.mpObject->SetScrollbarFlag(1, true);
+        mScrollbar.mpObject->SetIncrementDelta(0x96);
 
-                it = (*(void* (__thiscall**)(void*))((char*)*(void**)*slot + 0x10))(*slot);
-                void* base = (char*)this + 4;
-                (*(void(__thiscall**)(void*, void*))((char*)*(void**)base + 0xd8))(base, it);
-            }
-        }
-        ((CW*)this)->m_969d40();
-        *(char*)((char*)this + 0x860) = 1;
-        return true;
+        sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
+        AsIWindow()->ChildAdd(sbWin);
+      }
     }
-    return false;
+    UpdateScrollbarPos();
+    mbInitialized = true;
+    return true;
+  }
+  return false;
 }
 
 // @ 0x0096a790
-void CW::LayoutLines()
+void ConsoleWindow::LayoutLines()
 {
-    void** base = (void**)((char*)this + 0x22c);
-    char* p = (char*)*(void**)((char*)this + 0x22c);
-    *(int*)((char*)this + 0x228) = 0;
-    while (p != (char*)base) {
-        ((CW*)this)->LineNode(p);              // 0x969bf0
-        *(int*)((char*)this + 0x228) += *(int*)(p + 0xc);
-        p = *(char**)p;
-    }
-    if (*(int*)((char*)this + 0x864) != 0) {
-        float dx = ((*(float*)((char*)this + 0x94) - *(float*)((char*)this + 0x8c))
-                  - *(float*)((char*)this + 0x850)) - *(float*)((char*)this + 0x858);
-        int iVar5 = (int)dx;
-        int* sb = *(int**)((char*)this + 0x864);
-        int total = *(int*)((char*)this + 0x228);
-        (*(void(__thiscall**)(int*, int, int))((char*)*sb + 0x34))(sb, total, 1);
-        (*(void(__thiscall**)(int*, int, int))((char*)*sb + 0x3c))(sb, iVar5, 1);
-        (*(void(__thiscall**)(int*, int, int))((char*)*sb + 0x24))(sb, (total - iVar5) - *(int*)((char*)this + 0x224), 0);
-    }
-    void* p2 = (char*)this + 4;
-    (*(void(__thiscall**)(void*))((char*)*(void**)p2 + 0x90))(p2);
+  ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(&mLineList));
+  ConsoleLine* node = mLineList.mpNext;
+  mTotalHeight = 0;
+  while (node != sentinel) {
+    LayoutLine(node);
+    mTotalHeight += node->mnHeight;
+    node = node->mpNext;
+  }
+  if (mScrollbar.mpObject != 0) {
+    float viewHeight = ((mArea.mBottom - mArea.mTop) - mMargins.mTop) - mMargins.mBottom;
+    int visibleHeight = static_cast<int>(viewHeight);
+    EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
+    int total = mTotalHeight;
+    sb->SetMaximumValue(total, true);
+    sb->SetVisibleRange(visibleHeight, true);
+    sb->SetValue((total - visibleHeight) - mScrollPos, false);
+  }
+  AsIWindow()->Invalidate();
 }
 
-#pragma intrinsic(wcslen)
 // @ 0x0096a860
-void CW::AppendW(unsigned short* str, int param3)
+void ConsoleWindow::AppendW(unsigned short* str, uint32_t color)
 {
-    const unsigned short* p = str;
-    const unsigned short* q = str + 1;
-    unsigned short c;
-    while ((c = *p++) != 0)
-        ;
-    int len = (int)(p - q);
-    while (len != 0 && IsWideSpace(str[len - 1], 8))
-        len--;
-    uint32_t need = len * 2 + 0x14;
-    uint32_t need2 = len * 2 + 0x14;
-    char* self = (char*)this;
-    for (;;) {
-        int cur = *(int*)(self + 0x234);
-        if (*(uint32_t*)(self + 0x21c) > (uint32_t)cur) {
-            if (cur <= 0)
-                break;                                   // insert
-            if (((Alloc*)(self + 0x20c))->Avail(8) >= need2)
-                break;                                   // insert
-        }
-        // drop the oldest line so the buffer has room again
-        char* f = (char*)*(void**)(self + 0x22c);
-        *(int*)(self + 0x228) -= *(int*)(f + 0xc);
-        *(void**)((char*)*(void**)f + 4) = self + 0x22c;
-        void* nx = *(void**)*(void**)(self + 0x22c);
-        *(void**)(self + 0x22c) = *(void**)nx;
-        if (f != self + 0x22c) {
-            *(int*)(f + 4) = 0;
-            *(int*)f = 0;
-        }
-        ((Alloc*)(self + 0x20c))->Free(f);
-        *(int*)(self + 0x234) -= 1;
+  const unsigned short* p = str;
+  const unsigned short* q = str + 1;
+  while (*p++ != 0)
+    ;
+  int len = static_cast<int>(p - q);
+  while (len != 0 && IsWideSpace(str[len - 1], 8))
+    len--;
+  uint32_t need = static_cast<uint32_t>(len * 2 + 0x14);
+  ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(&mLineList));
+  for (;;) {
+    int cur = mLineCount;
+    if (mMaxLines > static_cast<uint32_t>(cur)) {
+      if (cur <= 0)
+        break;
+      if (mAllocator.Avail(8) >= need)
+        break;
     }
-    Alloc* al = (Alloc*)(self + 0x20c);
-    if (al->Avail(8) < need2) return;
-    char* node = (char*)al->AllocBlock(need2, 8);
-    *(int*)(node + 8) = param3;
-    *(int*)(node + 0x10) = len;
-    FUN_011e0744(node + 0x14, str, len * 2);
-    *(int*)(node + 4) = *(int*)(self + 0x230);
-    *(void**)node = self + 0x22c;
-    *(void**)(self + 0x230) = node;
-    *(void**)(*(void**)(node + 4)) = node;
-    *(int*)(self + 0x234) += 1;
-    if (*(char*)(self + 0x860) != 0) {
-        ((CW*)this)->LineNode(node);
-        *(int*)(self + 0x228) += *(int*)(node + 0xc);
+    // drop the oldest line so the buffer has room again
+    ConsoleLine* oldest = mLineList.mpNext;
+    mTotalHeight -= oldest->mnHeight;
+    oldest->mpNext->mpPrev = sentinel;
+    mLineList.mpNext = oldest->mpNext;
+    if (oldest != sentinel) {
+      oldest->mpPrev = 0;
+      oldest->mpNext = 0;
     }
-    *(int*)(self + 0x224) = 0;
-    ((CW*)this)->Refresh(1);
+    mAllocator.Free(oldest);
+    mLineCount -= 1;
+  }
+  if (mAllocator.Avail(8) < need)
+    return;
+  ConsoleLine* node = static_cast<ConsoleLine*>(mAllocator.AllocBlock(need, 8));
+  node->mColor = color;
+  node->mnLength = len;
+  CopyMemoryBlock(node->mText, str, len * 2);
+  node->mpPrev = mLineList.mpPrev;
+  node->mpNext = sentinel;
+  mLineList.mpPrev = node;
+  node->mpPrev->mpNext = node;
+  mLineCount += 1;
+  if (mbInitialized) {
+    LayoutLine(node);
+    mTotalHeight += node->mnHeight;
+  }
+  mScrollPos = 0;
+  UpdateScrollbarValue(1);
 }
 
 // @ 0x0096a9b0
-void CW::Append(char* str, int param3)
+void ConsoleWindow::Append(char* str, uint32_t color)
 {
-    char* s = str;
-    while (*s) s++;
-    int len = (int)(s - (str + 1));
-    int conv = -1;
-    if (len != 0) {
-        while (len != 0) {
-            if (IsByteSpace((unsigned char)str[len - 1]) == 0) break;
-            len--;
-        }
+  char* s = str;
+  while (*s) s++;
+  int len = static_cast<int>(s - (str + 1));
+  int conv = -1;
+  if (len != 0) {
+    while (len != 0) {
+      if (IsByteSpace(static_cast<unsigned char>(str[len - 1])) == 0)
+        break;
+      len--;
     }
-    FUN_0093c950(str, len, 8, 0, &conv, 0x10);
-    uint32_t need = conv * 2 + 0x14;
-    Alloc* al = (Alloc*)((char*)this + 0x20c);
-    void** base = (void**)((char*)this + 0x22c);
-    for (;;) {
-        int cur = *(int*)((char*)this + 0x234);
-        if (*(uint32_t*)((char*)this + 0x21c) > (uint32_t)cur) {
-            if (cur <= 0) break;
-            if (al->Avail(8) >= need) break;
-        }
-        char* f = (char*)*(void**)((char*)this + 0x22c);
-        *(int*)((char*)this + 0x228) -= *(int*)(f + 0xc);
-        *(void**)((char*)*(void**)f + 4) = base;
-        void* nx = *(void**)(*(void**)base);
-        *(void**)((char*)this + 0x22c) = *(void**)nx;
-        if (f != (char*)base) {
-            *(int*)(f + 4) = 0;
-            *(int*)f = 0;
-        }
-        al->Free(f);
-        *(int*)((char*)this + 0x234) -= 1;
+  }
+  EA::Text::ConvertEncoding(str, len, 8, 0, &conv, 0x10);
+  uint32_t need = static_cast<uint32_t>(conv * 2 + 0x14);
+  ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(&mLineList));
+  for (;;) {
+    int cur = mLineCount;
+    if (mMaxLines > static_cast<uint32_t>(cur)) {
+      if (cur <= 0)
+        break;
+      if (mAllocator.Avail(8) >= need)
+        break;
     }
-    if (al->Avail(8) < need) return;
-    char* node = (char*)al->AllocBlock(need, 8);
-    if (node != 0) {
-        *(int*)(node + 4) = 0;
-        *(int*)node = 0;
-    } else {
-        node = 0;
+    ConsoleLine* oldest = mLineList.mpNext;
+    mTotalHeight -= oldest->mnHeight;
+    oldest->mpNext->mpPrev = sentinel;
+    mLineList.mpNext = oldest->mpNext;
+    if (oldest != sentinel) {
+      oldest->mpPrev = 0;
+      oldest->mpNext = 0;
     }
-    *(int*)(node + 8) = param3;
-    *(int*)(node + 0x10) = len;
-    FUN_0093c950(str, len, 8, node + 0x14, &conv, 0x10);
-    *(int*)(node + 4) = *(int*)((char*)this + 0x230);
-    *(void**)node = base;
-    *(void**)((char*)base + 4) = node;
-    *(void**)(*(void**)(node + 4)) = node;
-    *(int*)((char*)this + 0x234) += 1;
-    if (*(char*)((char*)this + 0x860) != 0) {
-        ((CW*)this)->LineNode(node);
-        *(int*)((char*)this + 0x228) += *(int*)(node + 0xc);
-    }
-    *(int*)((char*)this + 0x224) = 0;
-    this->Refresh(1);
+    mAllocator.Free(oldest);
+    mLineCount -= 1;
+  }
+  if (mAllocator.Avail(8) < need)
+    return;
+  ConsoleLine* node = static_cast<ConsoleLine*>(mAllocator.AllocBlock(need, 8));
+  if (node != 0) {
+    node->mpPrev = 0;
+    node->mpNext = 0;
+  } else {
+    node = 0;
+  }
+  node->mColor = color;
+  node->mnLength = len;
+  EA::Text::ConvertEncoding(str, len, 8, node->mText, &conv, 0x10);
+  node->mpPrev = mLineList.mpPrev;
+  node->mpNext = sentinel;
+  mLineList.mpPrev = node;
+  node->mpPrev->mpNext = node;
+  mLineCount += 1;
+  if (mbInitialized) {
+    LayoutLine(node);
+    mTotalHeight += node->mnHeight;
+  }
+  mScrollPos = 0;
+  UpdateScrollbarValue(1);
 }
 
 // @ 0x0096ab30
-void CW::Clear()
+void ConsoleWindow::Clear()
 {
-    void** base = (void**)((char*)this + 0x22c);
-    void** p = (void**)*(void**)((char*)this + 0x22c);
-    while (p != base) {
-        void** n = (void**)*p;
-        p[1] = 0;
-        *p = 0;
-        p = n;
-    }
-    base[1] = base;
-    base[0] = base;
-    ((Sub*)((char*)this + 0x20c))->m_967690();
-    *(int*)((char*)this + 0x228) = 0;
-    *(int*)((char*)this + 0x224) = 0;
-    *(int*)((char*)this + 0x234) = 0;
-    ((CW*)this)->Refresh(1);
+  ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(&mLineList));
+  ConsoleLine* node = mLineList.mpNext;
+  while (node != sentinel) {
+    ConsoleLine* next = node->mpNext;
+    node->mpPrev = 0;
+    node->mpNext = 0;
+    node = next;
+  }
+  sentinel->mpPrev = sentinel;
+  sentinel->mpNext = sentinel;
+  mAllocator.Reset();
+  mTotalHeight = 0;
+  mScrollPos = 0;
+  mLineCount = 0;
+  UpdateScrollbarValue(1);
 }
 
 // @ 0x0096ab90
-void CW::Find(int* out, void** pkey)
+void ChannelColorMap::Find(ChannelColorIter* out, const char** pkey)
 {
-    uint32_t h = FNV1_String8((const char*)*pkey, 0x811c9dc5, 0);
-    uint32_t nbuckets = *(uint32_t*)((char*)this + 8);
-    int* buckets = *(int**)((char*)this + 4);
-    int* slot = buckets + (h % nbuckets);
-    int found = (int)DoFindNode((void*)*slot, pkey, h);
-    int v0, v1;
-    if (found != 0) {
-        v0 = found;
-        v1 = (int)slot;
-    } else {
-        int* endslot = buckets + nbuckets;
-        v0 = *endslot;
-        v1 = (int)endslot;
-    }
-    out[0] = v0;
-    out[1] = v1;
+  uint32_t hash = FNV1_String8(*pkey, 0x811c9dc5u, 0);
+  uint32_t nbuckets = mnBucketCount;
+  ChannelColorNode** buckets = mpBuckets;
+  ChannelColorNode** slot = buckets + (hash % nbuckets);
+  ChannelColorNode* found = DoFindNode(*slot, pkey, hash);
+  if (found != 0) {
+    out->mpNode = found;
+    out->mpBucket = slot;
+  } else {
+    ChannelColorNode** endSlot = buckets + nbuckets;
+    out->mpNode = *endSlot;
+    out->mpBucket = endSlot;
+  }
 }
 
-struct StyleMgr_96ac10 {
-    void RemoveStyle(uint32_t id);             // 0x894700
-};
-extern "C" StyleMgr_96ac10* f_GetStyleManager_96ac10(int b);  // 0x885bd0
-struct RefObj_96ac10 {
-    virtual void AddRef();
-    virtual void Release();                    // +0x04
-};
-struct LineLayoutDtor_96ac10 { void Dtor(); };   // 0x8323d0 LineLayout::~LineLayout
-struct TypesetterDtor_96ac10 { void Dtor(); };   // 0x89c540 Typesetter::~Typesetter
-void operator_delete_arr_96ac10(void* p);        // 0xf47380 operator delete[]
-struct HashTable_96ac10 {
-    uint32_t mn00;
-    void**   mpBuckets;                        // +0x04
-    uint32_t mnBucketCount;                    // +0x08
-    uint32_t mnElementCount;                   // +0x0c
-    void DoFreeNodes(void** buckets, uint32_t n);  // 0x693230
-    void Destroy()
-    {
-        DoFreeNodes(mpBuckets, mnBucketCount);
-        mnElementCount = 0;
-        if (mnBucketCount > 1)
-            operator_delete_arr_96ac10(mpBuckets);
-    }
-};
-struct IntrusiveListDtor_96ac10 { void Dtor(); };  // 0x620230
-struct PtrDel_96ac10 { void del(); };              // 0x7e6690
-struct WindowBase_96ac10 { void Teardown(); };     // 0x962740
 // @ 0x0096ac10
-void CW::Destroy()
+void ConsoleWindow::Destroy()
 {
-    *(void**)this = (void*)g_1441c18;
-    *(void**)((char*)this + 4) = (void*)g_1441af8;
-    ((CW*)this)->Clear();
-    StyleMgr_96ac10* sm = f_GetStyleManager_96ac10(1);
-    if (sm != 0)
-        sm->RemoveStyle(0xefe945b2);
-    RefObj_96ac10* p = *(RefObj_96ac10**)((char*)this + 0x864);
-    if (p != 0)
-        p->Release();
-    ((LineLayoutDtor_96ac10*)((char*)this + 0x788))->Dtor();
-    ((TypesetterDtor_96ac10*)((char*)this + 0x258))->Dtor();
-    ((HashTable_96ac10*)((char*)this + 0x238))->Destroy();
-    ((IntrusiveListDtor_96ac10*)((char*)this + 0x22c))->Dtor();
-    ((PtrDel_96ac10*)((char*)this + 0x20c))->del();
-    ((WindowBase_96ac10*)this)->Teardown();
+  mpVtblSerializable = g_vtbl_ConsoleWindow_ISerializable;
+  mpVtblIWindow = g_vtbl_ConsoleWindow_IWindow;
+  Clear();
+  EA::Text::StyleManager* sm = EA::Text::GetStyleManager(true);
+  if (sm != 0)
+    sm->RemoveStyle(0xefe945b2u);
+  if (mScrollbar.mpObject != 0)
+    mScrollbar.mpObject->Release();
+  mLineLayout.~LineLayout();
+  mTypesetter.~Typesetter();
+  mChannelColors.Destroy();
+  mLineList.Destroy();
+  mAllocator.Destroy();
+  WindowTeardown();
 }
 
 // @ 0x0096acd0
-void CW::SetRegion(void* p)
+void ConsoleWindow::SetRegion(int size)
 {
-    ((CW*)this)->Clear();
-    *(void**)((char*)this + 0x220) = p;
-    ((Sub*)((char*)this + 0x20c))->m_9676f0(p, 0);
+  Clear();
+  mBufferSize = size;
+  mAllocator.Resize(size, 0);
 }
 
 // @ 0x0096ad00
-int ConsoleWindow::OnRebuild(EA::UTFWin::RenderContext_s0096_ad00* ctx)
+int ConsoleWindow::OnRebuild(EA::UTFWin::RenderContext* ctx)
 {
-    EA::UTFWin::RenderContext_s0096_ad00* pRC = (EA::UTFWin::RenderContext_s0096_ad00*)ctx;
-    pRC->Begin2D(0);
-    return 1;
+  ctx->Begin2D(0);
+  return 1;
 }
 
 // @ 0x0096b0b0
-ConsoleWindow::ConsoleWindow(bool param2)
+ConsoleWindow::ConsoleWindow(bool hasScrollbar)
 {
-    char* this_ = (char*)this;
-    char* esi = this_;
-    EA::UTFWin::WindowVt* self = (EA::UTFWin::WindowVt*)this_;
+  WindowCtor();
 
-    // UTFWin::Window::Window(this) -- base construction.
-    Window_ctor(this_);
+  mpVtblSerializable = g_vtbl_ConsoleWindow_ISerializable;
+  mpVtblIWindow = g_vtbl_ConsoleWindow_IWindow;
 
-    *(void**)esi = (void*)0x1441c18;            // primary vtable
-    *(void**)(esi + 4) = (void*)0x1441af8;      // IWindow vtable
+  mAllocator.Init(0);
 
-    Console::InitChannelColors(esi + 0x20c, 0);
+  mMaxLines = 0x3e8;
+  mBufferSize = 0x1000;
+  mScrollPos = 0;
+  mTotalHeight = 0;
+  ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(&mLineList));
+  mLineList.mpNext = sentinel;
+  mLineList.mpPrev = sentinel;
+  mLineCount = 0;
+  mChannelColors.mRehashPolicy.mfMaxLoadFactor = 0.0f;
+  mChannelColors.mRehashPolicy.mfGrowthFactor = 0.0f;
+  mChannelColors.mnBucketCount = 1;
+  mChannelColors.mpBuckets = static_cast<ChannelColorNode**>(static_cast<void*>(&g_EmptyHashBucket));
+  mChannelColors.mnElementCount = 0;
+  mChannelColors.mRehashPolicy.mnNextResize = 0;
+  mInnerRect.mLeft = 0.0f;
+  mInnerRect.mTop = 0.0f;
+  mInnerRect.mRight = 0.0f;
+  mInnerRect.mBottom = 0.0f;
 
-    *(int*)(esi + 0x21c) = 0x3e8;
-    *(int*)(esi + 0x220) = 0x1000;
-    *(int*)(esi + 0x224) = 0;
-    *(int*)(esi + 0x228) = 0;
-    *(int*)(esi + 0x22c) = (int)(esi + 0x22c);
-    *(int*)(esi + 0x230) = (int)(esi + 0x22c);
-    *(int*)(esi + 0x234) = 0;
-    *(float*)(esi + 0x248) = 0.0f;
-    *(float*)(esi + 0x24c) = 0.0f;
-    *(int*)(esi + 0x240) = 1;
-    *(int*)(esi + 0x23c) = 0x154df28;
-    *(int*)(esi + 0x244) = 0;
-    *(int*)(esi + 0x250) = 0;
-    *(float*)(esi + 0x838) = 0.0f;
-    *(float*)(esi + 0x83c) = 0.0f;
-    *(float*)(esi + 0x840) = 0.0f;
-    *(float*)(esi + 0x844) = 0.0f;
+  mBackColor = -1;
+  mMargins.mLeft = 0.0f;
+  mMargins.mTop = 0.0f;
+  mMargins.mRight = 0.0f;
+  mMargins.mBottom = 0.0f;
+  mDefaultTextColor = -1;
+  mbInitialized = false;
+  mbLayoutDirty = false;
+  mScrollbar.mpObject = 0;
+  mbHasScrollbar = hasScrollbar;
+  mFontSize = 0.0f;
 
-    // Typesetter / LineLayout sub-objects.
-    new (esi + 0x258) EA::Text::Typesetter_s0096_ad00(false);
-    new (esi + 0x788) EA::Text::LineLayout_s0096_ad00(false);
+  mAllocator.Resize(0x1000, 0);
+  AsIWindow()->SetFlag(0x10, true);
 
-    *(int*)(esi + 0x848)   = -1;
-    *(float*)(esi + 0x84c) = 0.0f;
-    *(float*)(esi + 0x850) = 0.0f;
-    *(float*)(esi + 0x854) = 0.0f;
-    *(float*)(esi + 0x858) = 0.0f;
-    *(int*)(esi + 0x85c)   = -1;
-    *(unsigned char*)(esi + 0x860) = 0;
-    *(unsigned char*)(esi + 0x861) = 0;
-    *(int*)(esi + 0x864)   = 0;
-    *(unsigned char*)(esi + 0x868) = param2 ? 1 : 0;
-    *(float*)(esi + 0x86c) = 0.0f;
-
-    Console::ResizeBuffers(esi + 0x20c, 0x1000, 0);
-    ((IWindow_s0096_ad00*)(esi + 4))->SetFlag(0x10, true);
-
-    EA::Text::StyleManager* sm = EA::Text::GetStyleManager(true);
-    if (sm) {
-        if (sm->GetStyle(0xefe945b2, 0) == 0) {
-            EA::Text::TextStyle_s0096_ad00 style;
-            // name copied from L"Trebuchet MS"
-            style.mfSize = 9.0f;
-            style.mHAlignment = 0;
-            style.mTextWrap = 0;
-            sm->AddStyle(0xefe945b2, &style);
-        }
+  EA::Text::StyleManager* sm = EA::Text::GetStyleManager(true);
+  if (sm) {
+    if (sm->GetStyle(0xefe945b2u, 0) == 0) {
+      EA::Text::TextStyle style;
+      // name copied from L"Trebuchet MS"
+      style.mfSize = 9.0f;
+      style.mHAlignment = EA::Text::kHALeft;
+      style.mTextWrap = EA::Text::kTWNone;
+      sm->AddStyle(0xefe945b2u, &style);
     }
+  }
 }
 
 // @ 0x0096b2d0
-void* __stdcall Factory_ConsoleWindow_CreateInstance(int param1, void* param2)
+void* __stdcall Factory_ConsoleWindow_CreateInstance(int param1, void* allocator)
 {
-    if (param2 == 0)
-        param2 = (void*)FUN_009512c0();
-    char* obj = (char*)FUN_009512d0(0x870, 4,
-                                    "UTFWin/EA::UTFWinControls::ConsoleWindow", param2);
-    if (obj != 0) {
-        void* r = ::new (obj) ConsoleWindow(true);
-        if (r != 0)
-            return (char*)r + 4;
-    }
-    return 0;
+  (void)param1;
+  if (allocator == 0)
+    allocator = GetDefaultAllocator();
+  void* obj = AllocAligned(sizeof(ConsoleWindow), 4,
+                           "UTFWin/EA::UTFWinControls::ConsoleWindow", allocator);
+  if (obj != 0) {
+    ConsoleWindow* win = ::new (obj) ConsoleWindow(true);
+    if (win != 0)
+      return win->AsIWindow();
+  }
+  return 0;
 }

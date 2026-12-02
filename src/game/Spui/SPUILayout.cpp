@@ -1,488 +1,469 @@
 // src/game/Spui/SPUILayout.cpp -- migrated from slice(s) s008124a0, s009a9600, s008117f0, s008107d0, s0080f7c0 by tools/migrate/rewrite.py
-// Object file: Spui/SPUILayout.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// Object file: Spui/SPUILayout.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
 #include "cSPUILayoutObjectCollection.h"
 #include "cSPUIResourcesKeyFilter.h"
 #include "cSPUILayoutResourceFactory.h"
+#include "cSPUILayoutResource.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
 #include "cSPUILayeredObject.h"
-#include "EA/UTFWinTools/SerCollection.h"
-#include "EA/UTFWin/IWindow.h"
-#include "EA/Stopwatch.h"
 #include "cSPUILayoutCheat.h"
 #include "EA/ArgScript/cArguments.h"
-extern "C" void _ReadWriteBarrier();
-#pragma intrinsic(_ReadWriteBarrier)
+#include "EA/ArgScript/cCommandBase.h"
+#include "EA/IO/IStream.h"
+#include "EA/IO/MemoryStream.h"
+#include "EA/IO/PositionType.h"
+#include "EA/Messaging/IMessageRC.h"
+#include "EA/Messaging/Server.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/ResourceMan/Resource.h"
+#include "EA/Stopwatch.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWinTools/ISerAutoUpdate.h"
+#include "EA/UTFWinTools/SerCollection.h"
+#include "EA/UTFWinTools/SerializationService.h"
+#include "EA/XML/TokenIOContext.h"
+#include <intrin.h>
+#include <new>
 
-// unnamed retail callees and globals (address in the comment)
-extern void  __cdecl FlushCache(int);
-// EA::XML::TokenIOContext: its destructor is a plain __thiscall with no stack arguments.
-struct TokenIOContext {
-    void Destroy();   // 0x00903120
+using EA::COM::InterfaceId;
+
+using EA::ArgScript::cArguments;
+using EA::IO::IStream;
+using EA::IO::MemoryStream;
+using EA::Messaging::IMessageRC;
+using EA::ResourceMan::Key;
+using EA::ResourceMan::Record;
+using EA::ResourceMan::Resource;
+using EA::UTFWin::IWindow;
+using EA::UTFWinTools::ISerAutoUpdate;
+using EA::UTFWinTools::SerCollection;
+using EA::UTFWinTools::SerializationService;
+using EA::XML::Token;
+using EA::XML::TokenIOContext;
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+typedef int           i32;
+
+// External retail globals and callees (addresses in comments).
+extern u8 g_bUsePackedLayouts;                                         // 0x0164cf58
+extern cSPUILayoutManager *g_spLayoutManager;                          // 0x0164cf5c
+extern char g_eastlAllocatorName;                                      // 0x013f6b3c
+extern char vtbl_cConnectionDialog;
+extern char vtbl_cSPUILayoutObjectCollection;                          // 0x014181d8
+extern char vtbl_cSPUILayoutObjectCollection_SerCollection;            // 0x014181c0
+extern char vtbl_SimSummarizer;
+extern char vtbl_cSPUILayoutResource;                                  // 0x014181e8
+extern char vtbl_EditorResource;
+extern char vtbl_UI_BehaviorMessage;
+extern char vtbl_tSPMessage;                                           // 0x013eb844
+extern char vtbl_Editor_cPropertyList;
+extern char vtbl_cSPUILayoutManager_IHandlerRC;                        // 0x014182a4
+extern char vtbl_cSPUILayoutManager_RefCount;                          // 0x014182a0
+extern char vtbl_SimCreatureAbility;
+extern char vtbl_SkinnerPaintSystem;
+extern char vtbl_UI_cConnectionDialog;
+extern char vtbl_SimContentValidationSummarizer;
+
+extern void __cdecl FlushCache(int);
+extern void __cdecl operator_delete__(void *);                         // 0x00f47380
+extern void *__cdecl operator_new(u32, const void *, int, int, const char *, int); // 0x00f473a0
+extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);      // 0x00926020
+extern EA::ResourceMan::Manager *__cdecl GetResourceManager();         // 0x008de1a0
+extern EA::Messaging::Server *__cdecl EA_Messaging_GetServer();        // 0x00883860
+extern eastl::rbtree_node_base *__cdecl eastl_RBTreeIncrement(eastl::rbtree_node_base *); // 0x00921580
+extern eastl::rbtree_node_base *__cdecl eastl_RBTreeDecrement(eastl::rbtree_node_base *); // 0x009215c0
+extern void __cdecl eastl_RBTreeInsert(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int); // 0x009216a0
+extern void __cdecl eastl_RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); // 0x00921880
+extern int  __cdecl eastl_CompareBytes(const void *, const void *, int); // 0x005f7870
+extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);
+extern void __cdecl ResetChildWindowCache();                           // 0x00962be0
+extern int  __cdecl SP_SetLRUCacheSize(int, int);                      // 0x006adc60
+extern void __cdecl CopyBackwardPtrs(void *, void *, void *);          // 0x005c1dc0
+extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x00572620
+extern void __cdecl InsertObjectCollectionNode(void *, void *, const void *); // 0x00810c20
+extern void __cdecl InsertWorldNode(void *, void *, void *);           // 0x00810b90
+extern void *__cdecl AllocAndCopyPtrRange(u32, void *, void *);        // 0x00810f80
+extern bool __cdecl BuildLayoutBinaryStream(cSPUILayoutResource *);    // 0x0082e1d0
+extern u8   __cdecl ReadTokenList(IStream *);                          // 0x00902d40
+extern bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *); // 0x00902fc0
+extern int  __cdecl StreamCopy(IStream *dst, IStream *src, u32 size);  // 0x0093a610
+extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
+extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
+extern void __cdecl InsertStringMapNode(void *, void *, void *, int);  // 0x00812280
+extern "C" void *SP_CheatManager();
+extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
+
+static const char kEastlAllocFile[] =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+
+// EA::UTFWin::IWindow virtual slots (EA/UTFWin/IWindow.h inherits IUnknown32 slots 0..3 but omits slots 4..60;
+// slots match EA/UTFWin/Window.h).
+struct IWindowVtbl : public IWindow {
+    virtual IWindowVtbl *GetParent();                                  // slot 4 (+0x10)
+    virtual void *GetManager();                                        // slot 5 (+0x14)
+    virtual u32 GetInstanceId();                                       // slot 6 (+0x18)
+    virtual u32 GetId();                                               // slot 7 (+0x1c)
+    virtual u32 GetCommandId();                                        // slot 8 (+0x20)
+    virtual u32 GetCursor();                                           // slot 9 (+0x24)
+    virtual u32 GetFlags();                                            // slot 10 (+0x28)
+    virtual int GetState();                                            // slot 11 (+0x2c)
+    virtual u32 GetShadeColor();                                       // slot 12 (+0x30)
+    virtual void GetAreaSlot();                                        // slot 13 (+0x34)
+    virtual void GetPhysicalAreaSlot();                                // slot 14 (+0x38)
+    virtual void GetTextSlot();                                        // slot 15 (+0x3c)
+    virtual void GetTextStyleSlot();                                   // slot 16 (+0x40)
+    virtual void GetCommentSlot();                                     // slot 17 (+0x44)
+    virtual void GetRendererSlot();                                    // slot 18 (+0x48)
+    virtual void GetShaderSlot();                                      // slot 19 (+0x4c)
+    virtual void SetIdSlot();                                          // slot 20 (+0x50)
+    virtual void SetCommandIdSlot();                                   // slot 21 (+0x54)
+    virtual void SetStateSlot();                                       // slot 22 (+0x58)
+    virtual void SetShadeColorSlot();                                  // slot 23 (+0x5c)
+    virtual void SetAreaSlot();                                        // slot 24 (+0x60)
+    virtual void SetPositionSlot();                                    // slot 25 (+0x64)
+    virtual void SetSizeSlot();                                        // slot 26 (+0x68)
+    virtual void SetPhysicalAreaSlot();                                // slot 27 (+0x6c)
+    virtual void SetPhysicalPositionSlot();                            // slot 28 (+0x70)
+    virtual void SetPhysicalSizeSlot();                                // slot 29 (+0x74)
+    virtual void SetCursorSlot();                                      // slot 30 (+0x78)
+    virtual void SetFlag(int flag, bool value);                        // slot 31 (+0x7c)
+    virtual void SetTextSlot();                                        // slot 32 (+0x80)
+    virtual void SetTextStyleSlot();                                   // slot 33 (+0x84)
+    virtual void SetRendererSlot();                                    // slot 34 (+0x88)
+    virtual void SetShaderSlot();                                      // slot 35 (+0x8c)
+    virtual void InvalidateSlot();                                     // slot 36 (+0x90)
+    virtual void InvalidateLayoutSlot();                               // slot 37 (+0x94)
+    virtual void InvalidateTransformSlot();                            // slot 38 (+0x98)
+    virtual void BeginFadingSlot();                                    // slot 39 (+0x9c)
+    virtual void EndFadingSlot();                                      // slot 40 (+0xa0)
+    virtual void GetFillColorSlot();                                   // slot 41 (+0xa4)
+    virtual void GetFillSlot();                                        // slot 42 (+0xa8)
+    virtual void SetFillColorSlot();                                   // slot 43 (+0xac)
+    virtual void SetFillSlot();                                        // slot 44 (+0xb0)
+    virtual void GetUserDataSlot();                                    // slot 45 (+0xb4)
+    virtual void SetUserDataSlot();                                    // slot 46 (+0xb8)
+    virtual void IsPointInWindowSlot();                                // slot 47 (+0xbc)
+    virtual void WindowToScreenSlot();                                 // slot 48 (+0xc0)
+    virtual void ScreenToWindowSlot1();                                // slot 49 (+0xc4)
+    virtual void ScreenToWindowSlot2();                                // slot 50 (+0xc8)
+    virtual void ChildBeginSlot();                                     // slot 51 (+0xcc)
+    virtual void ChildEndSlot();                                       // slot 52 (+0xd0)
+    virtual void ChildLocateSlot();                                    // slot 53 (+0xd4)
+    virtual bool ChildAdd(IWindowVtbl *child);                         // slot 54 (+0xd8)
+    virtual void ChildRemove(IWindowVtbl *child);                      // slot 55 (+0xdc)
+    virtual void ChildDeleteSlot();                                    // slot 56 (+0xe0)
+    virtual void ChildDeleteAllSlot();                                 // slot 57 (+0xe4)
+    virtual void ChildToFrontSlot();                                   // slot 58 (+0xe8)
+    virtual void ChildToBackSlot();                                    // slot 59 (+0xec)
+    virtual IWindow *GetChild(u32 id, bool recursive);                 // slot 60 (+0xf0)
 };
-extern void  __cdecl operator_delete__(void*);    // 0xf47380
-extern char FUN_0080e6b0_sym, FUN_0080ee90_sym, FUN_0080f380_sym, FUN_0080d6d0_sym,
-            FUN_0080d770_sym, SerShutdown_sym, SerDtor_sym, ResetWinCache_sym,
-            vtbl_cConnectionDialog, vtbl_014181d8, vtbl_014181c0, vtbl_SimSummarizer,
-            vtbl_AddRef_014181e8, vtbl_EditorResource, DAT_013f6b3c,
-            CountedPtr_sym, FUN_00998f60_sym, FUN_00998f80_sym, FUN_0080f7c0_sym,
-            SerCtor_sym;
 
-// ---- items of slice s0080f7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __cdecl SP_WindowManager();          // 0x67caa0
-extern void* __cdecl FUN_00812da0(void*);         // 0x812da0
-typedef unsigned char  u8;
-typedef unsigned int   u32;
-typedef int            i32;
-typedef void* (__thiscall *VF0)(void*);
-typedef void  (__thiscall *VF0v)(void*);
-typedef void  (__thiscall *VF1v)(void*, void*);
-typedef void* (__thiscall *VF2)(void*, void*, void*);
-typedef void  (__thiscall *VF2v)(void*, void*, void*);
-static inline void** VT(void* o) { return *(void***)o; }
-// The first five slots of the EA::UTFWin::IWindow vtable, declared so the compiler emits a real virtual call
-// (target in edx) rather than a hand-rolled indirect call (target in eax).
-struct IWindowHead {
+// EA::UTFWinTools::ISerAutoUpdate virtuals (EA/UTFWinTools/ISerAutoUpdate.h leaves slots 4-5 unnamed).
+struct SerAutoUpdateVtbl {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Register(Key *key, ISerAutoUpdate::IListener *listener);   // slot 4 (+0x10)
+    virtual void Unregister(Key *key, ISerAutoUpdate::IListener *listener); // slot 5 (+0x14)
+};
+
+// WindowManager accessor chain used by cSPUILayoutObjectCollection::Init (0x0080fd60).
+struct WinMgrSerializerPad { virtual void BaseSlot0(); };
+struct WinMgrSerializerHost { virtual void HostSlot0(); };
+struct WinMgrSerializerImpl : WinMgrSerializerPad, WinMgrSerializerHost {
+    SerializationService *GetSerializationService();                   // 0x00812da0
+};
+struct WinMgrAccessor {
+    virtual void Slot0();
+    virtual WinMgrSerializerHost *GetSerializerHost();                 // slot 1 (+0x04)
+};
+extern WinMgrAccessor *__cdecl SP_WindowManager();                     // 0x0067caa0
+
+// Layout-local COM refcounted base (slots 0=dtor, 1=AddRef, 2=Release).
+struct RefCountedObj {
+    virtual ~RefCountedObj();
     virtual int AddRef();
     virtual int Release();
-    virtual void Destroy();
-    virtual void* AsInterface(int id);
-    virtual IWindowHead* GetParent();
-    virtual void* GetManager();
-    virtual unsigned int GetInstanceId();
-    virtual unsigned int GetId();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12();
-    virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
-    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
-    virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32();
-    virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37();
-    virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42();
-    virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
-    virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52();
-    virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57();
-    virtual void s58(); virtual void s59();
-    virtual IWindowHead* GetChild(unsigned int, bool);
 };
-extern void* __cdecl operator_new(u32, void*, int, int, const char*, int); // 0xf473a0
-extern u32   __cdecl eastl_RBTreeIncrement(void*);// 0x921580
-extern u8  g_b164cf58;
-struct WorldTree {
-    void __thiscall find(void* sret, const u32* key); // 0x00e5c780
-};
-struct WorldIter { void* node; };
-struct cSPUILayoutObjectCollection_s0080_f7c0 {
-    void** vtbl;            // +0
-    u8     pad4[4];
-    void*  p8;              // +8  (SerCollection secondary)
-    u8     padc[4];
-    void*  mAutoUpdate;     // +0x10
-    u8     pad14[0x20 - 0x14];
-    u8     mSerFlags;       // +0x20
-    u8     pad21[0x64 - 0x21];
-    void*  mBoxBegin;       // +0x64
-    void*  mBoxEnd;         // +0x68
-    u8     pad6c[0x88 - 0x6c];
-    void*  m88;             // +0x88
-    u8     b8c;             // +0x8c
-    u8     b8d;             // +0x8d
 
-    void __thiscall ResourceChanged();                 // 0x80feb0
-    void* __thiscall ctor();                           // 0x8100d0
-    void __thiscall Init(void* key);                   // 0x80fd60
-    void __thiscall Subscribe(int b);                  // 0x80fe10
-    void __thiscall detach_parent();                   // 0x810140
-    void* __thiscall FindWindowByID(i32 id, char recurse); // 0x810200
-    bool __thiscall SetVisibility(bool vis);           // 0x810310
-    void* __thiscall VectorDtor(u8 flag);              // 0x8105d0
-};
-struct cSPUILayoutObjectCollectionV8 {
-    u8     pad0[4];
-    void*  mService;        // +0x04 (collection+0xc)
-    void*  mAutoUpdate;     // +0x08 (collection+0x10)
-    void*  mKeyA;           // +0x0c (collection+0x14) key instance
-    u8     pad10[4];        // +0x10 (collection+0x18) key type
-    void*  mKeyB;           // +0x14 (collection+0x1c) key group
-    u8     bSerFlags;       // +0x18 (collection+0x20)
-    u8     pad19[0x80 - 0x19];
-    void*  m80;             // +0x80 (collection+0x88)
-    u8     pad84[0x85 - 0x84];
-    u8     b85;             // +0x85 (collection+0x8d)
-    u8     pad86[0x88 - 0x86];
-    void*  p88;             // +0x88 (collection+0x90) reload layout owner
-    void*  p8c;             // +0x8c (collection+0x94) reload callback
-    void*  p90;             // +0x90 (collection+0x98) ctx
-
-    void __thiscall Shutdown();  // 0x8101a0
-    void __thiscall OnUnload();  // 0x810270
-};
-struct cSPUILayout_s0080_f7c0 {
-    void** vtbl;            // +0
-    i32    mRefCount;       // +4
-    u8     pad8[0x14 - 8];
-    cSPUILayoutObjectCollection_s0080_f7c0* mpCollection; // +0x14
-
-    cSPUILayout_s0080_f7c0* __thiscall assign(cSPUILayout_s0080_f7c0* rhs);      // 0x810050
-    bool __thiscall IsVisible();                           // 0x810070
-    void __thiscall SetReloadCallback(void* cb, void* ctx); // 0x810090
-    bool __thiscall SetVisibility(bool vis);               // 0x810590
-    void* __thiscall FindWindowByID(i32 id, char r);       // 0x8105b0
-};
-struct cSPUILayoutManager_s0080_f7c0 {
-    void** vtbl;            // +0
-    u8     pad4[0xc - 4];
-    WorldTree mTree;        // +0xc
-    void*  mRoot;           // +0x14
-
-    void* __thiscall GetWorldMainWindow(u32 id);       // 0x810620
-    void  __thiscall Method10660(u32 id, bool vis);    // 0x810660
-    void  __thiscall SetAllWorldsVisibility(bool vis); // 0x8106a0
-    bool  __thiscall AnyWorldHidden();                 // 0x810730
-    bool  __thiscall IsWorldVisible(u32 id);           // 0x810760
-    void  __thiscall SetNodeVisibility(void* node, char delta); // 0x8103a0
-};
 struct cConnectionDialog {
-    u32 f0, f4, f8, fc, f10, f14;
-    void* __thiscall ctor();
-    void* __thiscall ctor2(void* arg);
+    void *vtbl;
+    u32 f4, f8, fc, f10, f14;
+    void *__thiscall ctor();                                           // 0x00810000
+    void *__thiscall ctor2(void *arg);                                 // 0x00810020
 };
+
+struct CollEntry {
+    cSPUILayoutObjectCollection *mpCollection;
+    u32 mMeta4;
+    u32 mMeta8;
+};
+
+struct CollTreeNode : eastl::rbtree_node_base {
+    CollEntry mEntry;
+};
+
 struct EastlNodeBuilder {
-    void* __thiscall alloc(void* param);
+    CollTreeNode *__thiscall alloc(CollEntry *entry);                  // 0x00810520
 };
-struct SerStub {
-    void __thiscall ctor();
-    void __thiscall Shutdown();
-    void __thiscall dtor();
-    void __thiscall Set(void* a, int b);   // 0x998f60
-    int  __thiscall Get(void* key);        // 0x998f80
-};
-extern void* __cdecl EapdDebug_8de1a0();          // 0x8de1a0
-extern int   __cdecl FUN_0082e1d0(void*);         // 0x82e1d0
-extern u32   __cdecl FUN_00902fc0(void*);         // 0x902fc0
-extern void  __cdecl FUN_0093a610(void*, void*);  // 0x93a610
-extern void* __cdecl operator_new(u32, void*, int, int, const char*, int); // 0xf473a0
-extern u32   __cdecl eastl_RBTreeIncrement(void*);// 0x921580
-extern void __cdecl SPUIHelpers_UpdateMouseFocus_(int);
-// ---- items of slice s0080f7c0 end
 
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern void* __cdecl EapdDebug_8de1a0();          // 0x8de1a0
-extern void* __cdecl operator_new(u32, void*, int, int, const char*, int); // 0xf473a0
-extern u32   __cdecl eastl_RBTreeIncrement(void*);// 0x921580
-extern void __cdecl SPUIHelpers_UpdateMouseFocus_(int);
-
-// ---- items of slice s008107d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __cdecl EA_Messaging_GetServer();                       // 0x883860
-extern int   __cdecl FUN_006adc60(int, int);                         // 0x6adc60
-extern void  __cdecl FUN_005c1dc0(void*, void*, void*);              // 0x5c1dc0
-extern void  __cdecl FUN_00572620(int);                              // 0x572620
-extern void  __cdecl RBTreeInsert(void*, void*, void*, int);         // 0x9216a0
-extern void  __cdecl TokenIOContext_ClearStrings(void*);             // 0x902460
-extern void  __cdecl FUN_00810c20(void*, void*, void*);              // 0x810c20
-extern void  __cdecl FUN_00810b90(void*, void*, void*);              // 0x810b90
-extern char vtbl_UI_BehaviorMessage, vtbl_013eb844, vtbl_Editor_cPropertyList,
-            vtbl_AddRef_014181e8, vtbl_UI_cSPUILayoutResource, DAT_013f6b3c,
-            FUN_009030b0_sym, BgLoading_sym, MemoryStream_sym,
-            FUN_008100d0_sym, FUN_0080fd60_sym, FUN_00811110_sym;
-typedef float          f32;
-typedef u8    (__thiscall *VF3u)(void*, void*, void*, u32);
-extern void* __cdecl ZoneNew(u32, void*, int, int, void*, int);      // 0x926020
-extern int   __cdecl FUN_00903120_s0081_07d0(void*);                            // 0x903120
-extern void* __cdecl FUN_00810f80(u32, void*, void*);                // 0x810f80
-extern u8    __cdecl FUN_00902d40(void*);                            // 0x902d40
-extern u8 g_164cf58;
 struct PtrVec {
-    void** mBegin;   // +0
-    void** mEnd;     // +4
-    void** mCap;     // +8
-    void*  mAlloc;   // +0xc
-    void*  mInline;  // +0x10
-    void __thiscall dtor();                                   // 0x810a50
-    PtrVec* __thiscall operator=(const PtrVec& rhs);          // 0x811260
-    void __thiscall insert(void** pos, void** val);           // 0x810e30
+    RefCountedObj **mBegin;  // +0x00
+    RefCountedObj **mEnd;    // +0x04
+    RefCountedObj **mCap;    // +0x08
+    void *mAlloc;            // +0x0c
+    void *mInline;           // +0x10
+
+    void __thiscall dtor();                                            // 0x00810a50
+    void __thiscall insert(RefCountedObj **pos, RefCountedObj **val);  // 0x00810e30
+    PtrVec *__thiscall operator=(const PtrVec &rhs);                   // 0x00811260
+    void __thiscall swap(PtrVec &rhs);                                 // 0x00811a20
 };
-struct RBNode { RBNode* left; RBNode* right; RBNode* parent; void* key; };
+
+struct WorldRBNode : eastl::rbtree_node_base {
+    u32 mPayload[5];                                                   // +0x10 (key + cWorld)
+};
+
+struct WorldMapNode : eastl::rbtree_node_base {
+    u32 mKey;                                                          // +0x10
+    cSPUILayoutManager::cWorld mWorld;                                 // +0x14
+};
+
 struct RBTree {
-    RBNode  anchor;          // +0x00
-    void*   mpHead;          // +0x10 (not touched by insertNode)
-    i32     count;           // +0x14
-    void __thiscall insertNode(void** out, RBNode* hint, u32* key, bool right); // 0x810af0
-};
-struct cSPUILayoutResourceFactory_s0081_07d0 {
-    void* __thiscall CreateResource(void* a, void* b, u32 type, void* d);      // 0x8107d0
-    void* __thiscall Function8a0(void* a, void* b, u32 type, void* d);         // 0x8108a0
-};
-struct cSPUILayerManagerLike {
-    void* __thiscall CreateObjects(u32 key);              // 0x810fd0
-    void* __thiscall Method11110(u32 a, u32 b);           // 0x811110
-    void* __thiscall Method11330(u32 a);                  // 0x811330
-    bool  __thiscall InitMessaging();                     // 0x8115a0
-    void  __thiscall ShutdownMessaging();                 // 0x8116e0
-};
-extern bool __stdcall FUN_00810d30(u32 msg, u8* p);
-extern void  __cdecl FUN_011e0744(void*, void*, u32);                // 0x11e0744 (memmove)
-// ---- items of slice s008107d0 end
+    u8 mCompare;                      // +0x00
+    eastl::rbtree_node_base mAnchor;  // +0x04
+    i32 count;                        // +0x14
 
-// ---- items of slice s008117f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void  __cdecl ResetChildWindowCache_();                     // 0x962be0
-extern int   __cdecl eastl_Compare_(void*, void*, int);            // 0x5f7870
-extern void* __cdecl eastl_RBTreeIncrement_(void*);                // 0x921580
-extern void* __cdecl eastl_RBTreeDecrement_(void*);                // 0x9215c0
-extern void  __cdecl eastl_RBTreeErase(void*, void*);              // 0x921880
-extern void  __cdecl FUN_00812280_(void*, void*, void*, int);      // 0x812280
-extern void  __cdecl FUN_005c1dc0_(void*, void*, void*);           // 0x5c1dc0
-extern char vtbl_014182a4, vtbl_014182a0, vtbl_SimCreatureAbility, vtbl_SkinnerPaintSystem,
-            vtbl_UI_cConnectionDialog, vtbl_SimContentValidationSummarizer,
-            FUN_008117f0_sym, FUN_00810fd0_sym, FUN_00811330_sym, FUN_00811c20_sym,
-            FUN_00810620_sym, FUN_810a90_sym;
-extern void* g_spLayoutManager;                                    // 0x164cf5c
-extern void  __cdecl SPKeyFromName(void*, u32, u32, u32);          // 0x68d840
-struct PtrVec_s0081_17f0 {
-    void** mBegin;   // +0
-    void** mEnd;     // +4
-    void** mCap;     // +8
-    void*  mAlloc;   // +0xc
-    void*  mInline;  // +0x10
-    void __thiscall swap(PtrVec_s0081_17f0& rhs);                 // 0x811a20
+    void __thiscall insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *key, bool right); // 0x00810af0
 };
-struct cSPUILayoutObjectCollection_s0081_17f0;
-struct CollStub { u8 pad[0x100]; void __thiscall m11330(); };
-struct cSPUILayout_s0081_17f0 {
-    void** vtbl;            // +0
-    i32    mRefCount;       // +4
-    u32    f8;              // +8
-    u32    fc;              // +0xc
-    u32    f10;             // +0x10
-    void*  mpCollection;    // +0x14
 
-    __declspec(noinline) void __thiscall Shutdown(u32 param_2);    // 0x811ad0
-    void  __thiscall dtor();                                       // 0x811fe0
-    void* __thiscall scalarDtor(u8 flag);                          // 0x812090
-    u8    __thiscall InitA(void* key, u32 b, u32 c, u32 d);        // 0x812160
-    u8    __thiscall InitB(u32* key, u32 b, u32 c);                // 0x8120d0
-    u8    __thiscall SetParentWin(void* p, char b, u32 c);         // 0x8121b0
+// Retail-accurate map storage for cSPUILayoutManager::ctor / scalarDtor (0x00811f20, 0x00811f80).
+// Note: generated cSPUILayoutManager.h places mObjectCollections at +0x2c (due to 4-byte eastl::allocator),
+// while retail places mObjectCollections at +0x28.
+struct RetailRBNodeBase {
+    RetailRBNodeBase *mpNodeRight;
+    RetailRBNodeBase *mpNodeLeft;
+    RetailRBNodeBase *mpNodeParent;
+    union {
+        u8 mColor;
+        u32 mColorWord;
+    };
 };
-struct cSPUILayoutObjectCollection_s0081_17f0 {
-    void** vtbl;            // +0
-    u8     pad4[4];
-    void*  p8;              // +8
-    u8     padc[4];
-    void*  mAutoUpdate;     // +0x10
-    u8     pad14[0x20 - 0x14];
-    u8     mSerFlags;       // +0x20
-    u8     pad21[0x64 - 0x21];
-    void*  mBoxBegin;       // +0x64
-    void*  mBoxEnd;         // +0x68
-    u8     pad6c[0x88 - 0x6c];
-    void*  mParent;         // +0x88
-    u8     b8c;             // +0x8c
-    u8     b8d;             // +0x8d
 
-    void __thiscall attach_parent();                               // 0x811b30
-    u8   __thiscall SetParentWin(void* p, u32 b, u32 c);           // 0x812010
-    void __thiscall detach_parent();                               // 0x810140 (external)
+struct RetailRBTree {
+    u8 mCompare;                      // +0x00
+    RetailRBNodeBase mAnchor;         // +0x04
+    u32 mnSize;                       // +0x14
 };
-// Real classes (retail layout): the two eastl::map members of cSPUILayoutManager.
-// Each map is a westl/eastl rbtree whose node anchor occupies the first four
-// dwords; retail's destructor nukes the root held in the anchor's fourth dword.
-// eastl::map<unsigned int, cWorld>: 0x1c bytes, the root in anchor dword 3.
-struct WorldTree_s0081_17f0 {
-    void* mpLeft;           // +0x0
-    void* mpRight;          // +0x4
-    void* mpParent;         // +0x8
-    void* mpRoot;           // +0xc (passed to DoNukeSubtree)
-    i32   count;            // +0x10
-    void* mAlloc;           // +0x14
-    void* mPad18;           // +0x18
-    void __thiscall DoNukeSubtree(void* node);   // 0x9a9600
-    ~WorldTree_s0081_17f0() { DoNukeSubtree(mpRoot); }
-};
-// eastl::map<EA::AutoRefCount<cSPUILayoutObjectCollection>, cObjectCollectionInfo>:
-// 0x20 bytes; its out-of-line subtree walk (0x810df0) releases each object.
-struct CollTree_s0081_17f0 {
-    void* mpLeft;           // +0x0
-    void* mpRight;          // +0x4
-    void* mpParent;         // +0x8
-    void* mpRoot;           // +0xc (passed to DoNukeSubtree)
-    i32   count;            // +0x10
-    void* mAlloc;           // +0x14
-    void* mPad18;           // +0x18
-    i32   mPad1c;           // +0x1c
-    void __thiscall DoNukeSubtree(void* node);   // 0x810df0
-    ~CollTree_s0081_17f0() { DoNukeSubtree(mpRoot); }
-};
-struct cSPUILayoutManager_s0081_17f0 {
-    // primary vtable (IHandlerRC): destructor slot 0, then the handler slots
-    virtual void* scalarDtor(u8 flag);                             // slot 0, 0x811f80
-    virtual bool  HandleMessage(unsigned int, void*);              // slot 1
-    // EA::RefCountTemplate<int> is the second base: its slot 0 holds +4 at run time
-    virtual ~cSPUILayoutManager_s0081_17f0();                      // secondary base slot
-    void** vtbl2;           // +4
-    u32    mRefCount;       // +8
-    WorldTree_s0081_17f0 mWorlds;    // +0xc  eastl::map<unsigned int, cWorld>
-    CollTree_s0081_17f0 mObjectCollections;  // +0x28 eastl::map<AutoRefCount<coll>, cObjectCollectionInfo>
 
-    void* __thiscall ctor();                                       // 0x811f20
-    __declspec(noinline) void* __thiscall CloseLayout(void* coll, u32 param); // 0x8117f0
-    void* __thiscall Method11c20();                                // 0x811c20
-    void  __thiscall Method11330();                                // 0x811330 (external)
-    void* __thiscall CreateLayoutObjects(u32 key);                 // 0x810fd0 (external)
-    void* __thiscall GetWorldMainWindow(u32 id);                   // 0x810620 (external)
+struct WorldMapStorage : RetailRBTree {
+    void __thiscall DoNukeSubtree(eastl::rbtree_node_base *node);      // 0x009a9600
+    ~WorldMapStorage() { DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base *>(mAnchor.mpNodeParent)); }
 };
-struct VecView { void* begin; void* end; };
-struct RBNode1 { RBNode1* left; RBNode1* right; RBNode1* parent; };
+
+struct CollMapStorage : RetailRBTree {
+    void __thiscall DoNukeSubtree(eastl::rbtree_node_base *node);      // 0x00810df0
+    ~CollMapStorage() { DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base *>(mAnchor.mpNodeParent)); }
+};
+
+struct LayoutManagerStorage {
+    void *vtbl0;                       // +0x00
+    void *vtbl1;                       // +0x04
+    u32 mRefCount;                     // +0x08
+    WorldMapStorage mWorlds;           // +0x0c
+    u32 mWorldsHiddenCount;            // +0x24
+    CollMapStorage mObjectCollections; // +0x28
+
+    LayoutManagerStorage *__thiscall Construct();                      // 0x00811f20
+    LayoutManagerStorage *__thiscall ScalarDtor(u8 flag);              // 0x00811f80
+};
+typedef char sizeof_check_LayoutManagerStorage[(sizeof(LayoutManagerStorage) == 0x40) ? 1 : -1];
+
+struct StringSlice {
+    char *begin;
+    char *end;
+};
+
+struct StringMapNode : eastl::rbtree_node_base {
+    StringSlice mKey;                  // +0x10
+    char *mCap;                        // +0x18
+};
+
 struct RBTreeIter1 {
-    void* mpNode;
+    StringMapNode *mpNode;
     RBTreeIter1() {}
-    RBTreeIter1(void* node) : mpNode(node) {}
+    RBTreeIter1(StringMapNode *node) : mpNode(node) {}
 };
-// The node base sits at +4, not +0: eraseSys passes (this + 4) as the tree to
-// eastl::RBTreeErase and retail decrements the size at [this + 0x14], i.e.
-// +4 + 0x10 (the base is four dwords: parent, left, right, colour).
+
 struct RBTree1 {
-    void*   mpHead;         // +0
-    RBNode1 anchor;         // +4
-    void*   mColor;         // +0x10
-    i32     count;          // +0x14
-    RBTreeIter1 __thiscall eraseSys(RBTreeIter1 position);  // 0x812310
-    void __thiscall Method12370(void** out, VecView* key);  // 0x812370
+    u8 mCompare;                       // +0x00
+    eastl::rbtree_node_base mAnchor;   // +0x04
+    i32 count;                         // +0x14
+
+    RBTreeIter1 __thiscall eraseSys(RBTreeIter1 position);             // 0x00812310
+    void __thiscall Method12370(void **out, StringSlice *key);         // 0x00812370
 };
 
-// ---- items of slice s008117f0 end
-
-// ---- items of slice s009a9600 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void FUN_f47380(void*);              // operator delete(void*) cdecl
-struct S9a9600 { void f(void*); };
-// ---- items of slice s009a9600 end
-
-// ---- items of slice s008124a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*   SP_CheatManager();
-extern "C" void EA_ArgScript_Output(char* parser, const char* fmt, ...);
-namespace EA {
-namespace ArgScript {
-struct cArguments_s0081_24a0 {
-    void  MainArguments(int);  // 0x00838320 (EA::ArgScript::cArguments::MainArguments)
-    int   NumArguments();  // 0x00837f30 (EA::ArgScript::cArguments::NumArguments)
-    char* OptionArguments(const char* name, int a, int b, int c);  // 0x00838130 (EA::ArgScript::cArguments::OptionArguments)
-    char* OptionArguments(const char* name, int a);  // 0x00838330 (EA::ArgScript::cArguments::OptionArguments)
-    bool  HasFlag(const char* name);  // 0x008380b0 (EA::ArgScript::cArguments::HasFlag)
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-struct cCommandBase_s0081_24a0 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-    virtual ~cCommandBase_s0081_24a0();
-    char* mParser;      // +4
-    int   mRefCount;    // +8
-    void* mState;       // +0xc
-};
-}
-}
-using EA::ArgScript::cArguments_s0081_24a0;
-using EA::ArgScript::cCommandBase_s0081_24a0;
-struct LayoutMap {
-    char pad0[0x0c];
-    void* mRoot;         // +0xc
-    char pad1[0x1c - 0x10];
-    void DoNukeSubtree(void* root);
-    ~LayoutMap();
-};
-inline LayoutMap::~LayoutMap() { DoNukeSubtree(mRoot); }
-struct cSPUILayoutCheat_s0081_24a0 : cCommandBase_s0081_24a0 {
-    LayoutMap mLayouts;                 // +0x10
-    cSPUILayoutCheat_s0081_24a0();
-    void Execute(cArguments_s0081_24a0* args);  // 0x008124a0 (cSPUILayoutCheat::Execute)
-};
-cSPUILayoutCheat_s0081_24a0::cSPUILayoutCheat_s0081_24a0() {
-    mParser = 0;
-    mRefCount = 0;
-    mState = 0;
-    *(void**)((char*)this + 0x14) = (char*)this + 0x14;
-    *(void**)((char*)this + 0x18) = (char*)this + 0x14;
-    *(int*)((char*)this + 0x1c) = 0;
-    *(uint8_t*)((char*)this + 0x20) = 0;
-    *(int*)((char*)this + 0x24) = 0;
-}
-// ---- items of slice s008124a0 end
-
-struct ResKey_s0080_fd60 { u32 instance, type, group; };
-struct WinMgrIface_s0080_fd60 {
-    virtual void v00();
-    virtual struct WinMgrIfaceB_s0080_fd60* GetIface();        // +0x04
-};
-struct WinMgrPad_s0080_fd60 { virtual void a00(); };
-struct WinMgrIfaceB_s0080_fd60 { virtual void b00(); };
-struct WinMgrObj_s0080_fd60 : WinMgrPad_s0080_fd60, WinMgrIfaceB_s0080_fd60 {
-    void* FUN_00812da0();                                     // 0x00812da0
-};
-struct Ser_s0080_fd60 {
-    void __thiscall Set(void* a, int b);   // 0x998f60
-    bool __thiscall Get(ResKey_s0080_fd60* key); // 0x998f80
+struct ResourceSharedBuf {
+    void *vptr;
+    u32 mFlags;
+    volatile u32 mRefCount;
+    u32 mSize;
+    void *mpData;
+    void __thiscall Init(u32 size);
 };
 
-// @ 0x0080fd60
-void __thiscall cSPUILayoutObjectCollection_s0080_f7c0::Init(void* pkey)
+struct LayoutMsgPayload {
+    void *vtbl;
+    u32 mSender;
+    u32 mData[12];
+    u32 mFlags38;
+    u32 mExtra3c;
+};
+
+struct LayoutResourceRaw {
+    void *vtbl;
+    u32 mRefCount;
+    Key mKey;
+    void *mReleaseCb;
+    MemoryStream *mpBinaryStream;
+    Token *mpTokenList;
+    TokenIOContext *mpTokenIOContext;
+};
+
+struct LayoutCollectionVptrs {
+    void *vtblPrimary;
+    u32 mRefCount;
+    void *vtblSerCollection;
+};
+
+struct WorldInitEntry {
+    u32 mId;
+    u32 mZOrder;
+    u32 mFlags;
+};
+
+struct SerCollectionOps : public SerCollection {
+    void __thiscall ConstructSer();                                    // 0x00999080
+    void __thiscall DestroySer();                                      // 0x00999110
+};
+
+// SerCollection (+0x08) view of cSPUILayoutObjectCollection for the secondary-base OnUnload entry.
+struct SerCollectionTail : public SerCollection {
+    EA::AutoRefCount<IWindow> mpParent;     // +0x80 (collection +0x88)
+    bool mbVisible;                         // +0x84 (collection +0x8c)
+    bool mbShuttingDown;                    // +0x85 (collection +0x8d)
+    cSPUILayout *mpReloadLayoutContext;     // +0x88 (collection +0x90)
+    void (*mpReloadCallback)();             // +0x8c (collection +0x94)
+    void *mpReloadCallbackContext;          // +0x90 (collection +0x98)
+
+    void __thiscall OnUnloadCollection();   // 0x00810270
+};
+
+struct LayoutCollectionHelper : public cSPUILayoutObjectCollection {
+    void *__thiscall ConstructCollection();                            // 0x008100d0
+    void *__thiscall ScalarDestroyCollection(u8 flag);                 // 0x008105d0
+};
+
+struct LayoutVptr {
+    void *vtbl;
+};
+
+struct LayoutHelper : public cSPUILayout {
+    void __thiscall DestroyLayout();                                   // 0x00811fe0
+    void *__thiscall ScalarDestroyLayout(u8 flag);                     // 0x00812090
+};
+
+struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
+    bool __thiscall ReadLayoutStream(Record *rec, cSPUILayoutResource *res, u32 type, u32 *outFlag); // 0x008108a0
+};
+
+struct LayoutManagerOps : public cSPUILayoutManager {
+    void *__thiscall CreateObjects(const Key &key);                    // 0x00810fd0
+    IWindow *__thiscall EnsureWorld(u32 id, u32 zOrder);               // 0x00811110
+    void *__thiscall UpdateLayoutOrder(u32 a);                         // 0x00811330
+    bool __thiscall InitMessaging();                                   // 0x008115a0
+    void __thiscall ShutdownMessaging();                               // 0x008116e0
+};
+
+extern bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p); // 0x00810d30
+extern bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b);      // 0x00812210
+
+static inline const int &MaxIntRef(const int &a, const int &b) { return (a < b) ? b : a; }
+
+static inline void UpdateWorldHideCount(cSPUILayoutManager::cWorld &world, int delta)
 {
-    ResKey_s0080_fd60 k;
-    k.instance = ((ResKey_s0080_fd60*)pkey)->instance;
-    k.type = ((ResKey_s0080_fd60*)pkey)->type;
-    k.group = ((ResKey_s0080_fd60*)pkey)->group;
-    if (g_b164cf58) k.group = (k.group & 0xffff42ff) | 0x4200;
-    WinMgrIfaceB_s0080_fd60* iface = ((WinMgrIface_s0080_fd60*)SP_WindowManager())->GetIface();
-    void* a = static_cast<WinMgrObj_s0080_fd60*>(iface)->FUN_00812da0();
-    Ser_s0080_fd60* ser = (Ser_s0080_fd60*)((u8*)this + 8);
-    ser->Set(a, 1);
-    b8d = 0;
-    if (!ser->Get(&k) && !g_b164cf58) {
-        k.group = (k.group & 0xffff42ff) | 0x4200;
-        ser->Get(&k);
+    int zero = 0;
+    int count = world.mHiddenCount + delta;
+    int n = MaxIntRef(zero, count);
+    if (n >= 0) {
+        if (n < 2)
+            static_cast<IWindowVtbl *>(world.mpMainWindow)->SetFlag(1, n == 0);
+        world.mHiddenCount = n;
     }
 }
 
-// @ 0x0080fe10
-void __thiscall cSPUILayoutObjectCollection_s0080_f7c0::Subscribe(int b)
+// @ 0x0080fd60
+bool cSPUILayoutObjectCollection::Init(const Key &pkey)
 {
-    if (!(mSerFlags & 1)) return;
-    void* svc = *(void**)((u8*)this + 0xc);
-    void* au = ((void*(__thiscall*)(void*, unsigned int))VT(svc)[0x10 / 4])(svc, 0x2fbf2058);
-    mAutoUpdate = au;
-    if (!au) return;
-    u32 a = *(u32*)((u8*)this + 0x14);
-    (void)a;
-    struct { u32 x, y, z; } k = { 0xefbda3ff, 0x050f4731, 0x250fe9a2 };
-    if (b)
-        ((VF2v)VT(au)[0x10 / 4])(au, &k, (void*)((u8*)this + 8));
+    Key k;
+    k.mInstance = pkey.mInstance;
+    k.mType = pkey.mType;
+    k.mGroup = pkey.mGroup;
+    if (g_bUsePackedLayouts)
+        k.mGroup = (k.mGroup & 0xffff42ff) | 0x4200;
+    WinMgrSerializerHost *iface = SP_WindowManager()->GetSerializerHost();
+    SerializationService *svc = static_cast<WinMgrSerializerImpl *>(iface)->GetSerializationService();
+    SerCollection::Init(svc, 1);
+    mbShuttingDown = false;
+    bool ok = SerCollection::Load(k);
+    if (!ok && !g_bUsePackedLayouts) {
+        k.mGroup = (k.mGroup & 0xffff42ff) | 0x4200;
+        ok = SerCollection::Load(k);
+    }
+    return ok;
+}
+
+// @ 0x0080fe10
+void cSPUILayoutObjectCollection::subscribe_to_resource_changed_notifications(bool enable)
+{
+    if (!(mSerFlags & 1))
+        return;
+    SerAutoUpdateVtbl *au = static_cast<SerAutoUpdateVtbl *>(
+        mService->FindPluginImplementing(static_cast<InterfaceId>(0x2fbf2058)));
+    mAutoUpdate = reinterpret_cast<ISerAutoUpdate *>(au);
+    if (!au)
+        return;
+    u32 instance = mKey.mInstance;
+    (void)instance;
+    Key k;
+    k.mInstance = 0xefbda3ff;
+    k.mType = 0x050f4731;
+    k.mGroup = 0x250fe9a2;
+    if (enable)
+        au->Register(&k, this);
     else
-        ((VF2v)VT(au)[0x14 / 4])(au, &k, (void*)((u8*)this + 8));
+        au->Unregister(&k, this);
 }
 
 // @ 0x0080feb0
-void __thiscall cSPUILayoutObjectCollection_s0080_f7c0::ResourceChanged()
+void cSPUILayoutObjectCollection::ResourceChanged()
 {
-    if (*(u32*)((u8*)this + 0x8c) != 0) {
+    if (mpReloadCallback != 0) {
         FlushCache(6);
-        ((void(__thiscall*)(void*))VT(this)[0x14 / 4])(this);
+        Reload();
     }
 }
 
 // @ 0x0080fef0
-bool cSPUIResourcesKeyFilter::IsKeyIncluded(EA::ResourceMan::Key const & key)
+bool cSPUIResourcesKeyFilter::IsKeyIncluded(const Key &key)
 {
     return key.mType == 0xef7d16e1 || key.mType == 0x0510a95b;
 }
@@ -491,16 +472,16 @@ bool cSPUIResourcesKeyFilter::IsKeyIncluded(EA::ResourceMan::Key const & key)
 bool cSPUILayoutResourceFactory::Init()
 {
     u32 types[3] = { 0x250fe9a2, 0x050f4731, 0xefbda3ff };
-    void* o = EapdDebug_8de1a0();
-    ((void(__thiscall*)(void*, unsigned int, u32*, int))VT(o)[0x24 / 4])(o, 0x0510a95b, types, 3);
+    GetResourceManager()->RegisterTypeMapping(0x0510a95b, types, 3);
     return true;
 }
 
 // @ 0x0080ffa0
-unsigned int cSPUILayoutResourceFactory::GetSupportedTypes(unsigned int * out, unsigned int count)
+unsigned int cSPUILayoutResourceFactory::GetSupportedTypes(unsigned int *out, unsigned int count)
 {
     if (out) {
-        if (count < 3) return 0;
+        if (count < 3)
+            return 0;
         out[0] = 0xefbda3ff;
         out[1] = 0x050f4731;
         out[2] = 0x250fe9a2;
@@ -517,810 +498,775 @@ bool cSPUILayoutResourceFactory::CanConvert(unsigned int from, unsigned int to) 
 }
 
 // @ 0x00810000
-void* __thiscall cConnectionDialog::ctor()
+void *__thiscall cConnectionDialog::ctor()
 {
-    u32* s = (u32*)this;
-    s[1] = 0;
-    *(void**)s = &vtbl_cConnectionDialog;
-    s[2] = 0; s[3] = 0; s[4] = 0; s[5] = 0;
+    f4 = 0;
+    vtbl = &vtbl_cConnectionDialog;
+    f8 = 0;
+    fc = 0;
+    f10 = 0;
+    f14 = 0;
     return this;
 }
 
 // @ 0x00810020
-void* __thiscall cConnectionDialog::ctor2(void* arg)
+void *__thiscall cConnectionDialog::ctor2(void *arg)
 {
-    u32* s = (u32*)this;
-    s[1] = 0;
-    *(void**)s = &vtbl_cConnectionDialog;
-    s[2] = 0; s[3] = 0; s[4] = 0; s[5] = 0;
-    void* c = 0;
-    if (c) { s[5] = 0; ((VF0v)VT(c)[2])(c); }
+    f4 = 0;
+    vtbl = &vtbl_cConnectionDialog;
+    f8 = 0;
+    fc = 0;
+    f10 = 0;
+    f14 = 0;
     (void)arg;
     return this;
 }
 
 // @ 0x00810050
-cSPUILayout_s0080_f7c0* __thiscall cSPUILayout_s0080_f7c0::assign(cSPUILayout_s0080_f7c0* rhs)
+cSPUILayout &cSPUILayout::operator=(const cSPUILayout &rhs)
 {
-    if (mpCollection) {
-        cSPUILayoutObjectCollection_s0080_f7c0* c = mpCollection;
-        mpCollection = 0;
-        ((VF0v)VT(c)[2])(c);
+    if (mpObjectCollection.mpObject) {
+        cSPUILayoutObjectCollection *c = mpObjectCollection.mpObject;
+        mpObjectCollection.mpObject = 0;
+        c->Release();
     }
     (void)rhs;
-    return this;
+    return *this;
 }
 
 // @ 0x00810070
 bool cSPUILayout::IsVisible() const
 {
-    cSPUILayoutObjectCollection* c = mpObjectCollection.mpObject;
-    if (c) return *(bool*)((u8*)c + 0x8c);
+    cSPUILayoutObjectCollection *c = mpObjectCollection.mpObject;
+    if (c)
+        return c->mbVisible;
     return false;
 }
 
 // @ 0x00810090
-void cSPUILayout::SetReloadCallback(void (__cdecl *cb)(void *, cSPUILayout *, bool), void * ctx)
+void cSPUILayout::SetReloadCallback(void (__cdecl *cb)(void *, cSPUILayout *, bool), void *ctx)
 {
     // the collection is read into a local first: that is what makes cl keep it in eax all the way to
     // the ret, as retail does (the value is not part of the void signature)
-    cSPUILayoutObjectCollection* c = mpObjectCollection.mpObject;
+    cSPUILayoutObjectCollection *c = mpObjectCollection.mpObject;
     if (c) {
-        *(void**)((u8*)c + 0x90) = this;
-        *(void**)((u8*)c + 0x94) = cb;
-        *(void**)((u8*)c + 0x98) = ctx;
+        c->mpReloadLayoutContext = this;
+        c->mpReloadCallback = reinterpret_cast<void (*)()>(cb);
+        c->mpReloadCallbackContext = ctx;
     }
 }
 
 // @ 0x008100d0
-void* __thiscall cSPUILayoutObjectCollection_s0080_f7c0::ctor()
+void *__thiscall LayoutCollectionHelper::ConstructCollection()
 {
-    u8* s = (u8*)this;
-    *(void* volatile*)s = &vtbl_SimSummarizer;
-    *(u32*)(s + 4) = 0;
-    ((SerStub*)(s + 8))->ctor();
-    *(void* volatile*)s = &vtbl_014181d8;
-    *(void* volatile*)(s + 8) = &vtbl_014181c0;
-    *(u32*)(s + 0x88) = 0;
-    s[0x8d] = 0;
-    *(u32*)(s + 0x90) = 0;
-    *(u32*)(s + 0x94) = 0;
-    *(u32*)(s + 0x98) = 0;
-    s[0x8c] = 1;
-    return s;
+    __assume(this != 0);
+    volatile LayoutCollectionVptrs *vptrs = reinterpret_cast<volatile LayoutCollectionVptrs *>(this);
+    SerCollectionOps *ser = static_cast<SerCollectionOps *>(static_cast<SerCollection *>(this));
+    vptrs->vtblPrimary = &vtbl_SimSummarizer;
+    mRefCount = 0;
+    ser->ConstructSer();
+    vptrs->vtblPrimary = &vtbl_cSPUILayoutObjectCollection;
+    vptrs->vtblSerCollection = &vtbl_cSPUILayoutObjectCollection_SerCollection;
+    mpParent.mpObject = 0;
+    mbShuttingDown = false;
+    mpReloadLayoutContext = 0;
+    mpReloadCallback = 0;
+    mpReloadCallbackContext = 0;
+    mbVisible = true;
+    return this;
 }
 
 // @ 0x00810140
 void cSPUILayoutObjectCollection::detach_parent()
 {
-    u8* s = (u8*)this;
-    void** p = *(void***)(s + 0x64);
-    while (p != *(void***)(s + 0x68)) {
-        void* o = *p++;
-        IWindowHead* io = (IWindowHead*)o;
-        IWindowHead* q = (IWindowHead*)io->AsInterface(0xeeee8218);
-        if (!q) continue;
+    EA::COM::IUnknown32 **p = mObjects.mpBegin;
+    while (p != mObjects.mpEnd) {
+        EA::COM::IUnknown32 *io = *p++;
+        IWindowVtbl *q = static_cast<IWindowVtbl *>(io->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+        if (!q)
+            continue;
         if (q->GetParent()) {
-            void* r = q->GetParent();
-            ((VF1v)VT(r)[0xdc / 4])(r, q);
+            IWindowVtbl *r = q->GetParent();
+            r->ChildRemove(q);
         }
     }
 }
 
 // @ 0x008101a0
-void __thiscall cSPUILayoutObjectCollectionV8::Shutdown()
+void cSPUILayoutObjectCollection::Shutdown()
 {
-    if (b85) return;
-    b85 = 1;
-    cSPUILayoutObjectCollection_s0080_f7c0* coll = (cSPUILayoutObjectCollection_s0080_f7c0*)((u8*)this - 8);
-    coll->detach_parent();
-    if (m80) {
-        void* c = m80;
-        m80 = 0;
-        ((VF0v)VT(c)[1])(c);
+    if (mbShuttingDown)
+        return;
+    mbShuttingDown = true;
+    detach_parent();
+    if (mpParent.mpObject) {
+        IWindow *parent = mpParent.mpObject;
+        mpParent.mpObject = 0;
+        parent->Release();
     }
-    coll->Subscribe(0);
-    ((SerStub*)this)->Shutdown();
-    b85 = 0;
+    subscribe_to_resource_changed_notifications(false);
+    SerCollection::Shutdown();
+    mbShuttingDown = false;
 }
 
 // @ 0x00810200
-void* __thiscall cSPUILayoutObjectCollection_s0080_f7c0::FindWindowByID(i32 id, char recurse)
+IWindow *cSPUILayoutObjectCollection::FindWindowByID(unsigned int id, bool recurse) const
 {
-    u8* s = (u8*)this;
-    void** p = *(void***)(s + 0x64);
-    while (p != *(void***)(s + 0x68)) {
-        void* o = *p++;
-        IWindowHead* io = (IWindowHead*)o;
-        void* q = io->AsInterface(0xeeee8218);
-        if (!q) continue;
-        i32 got = (i32)((IWindowHead*)q)->GetId();
-        if (got == id) return q;
+    EA::COM::IUnknown32 **p = mObjects.mpBegin;
+    while (p != mObjects.mpEnd) {
+        EA::COM::IUnknown32 *io = *p++;
+        IWindowVtbl *q = static_cast<IWindowVtbl *>(io->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+        if (!q)
+            continue;
+        if (q->GetId() == id)
+            return q;
         if (recurse) {
-            void* r = (void*)((IWindowHead*)q)->GetChild((unsigned int)id, true);
-            if (r) return r;
+            IWindow *r = q->GetChild(id, true);
+            if (r)
+                return r;
         }
     }
     return 0;
 }
 
 // @ 0x00810270
-struct ResKey_s0081_0270 { u32 instance, type, group; };
-struct AutoUpdate_s0081_0270 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10();
-    virtual void Unregister(ResKey_s0081_0270* key, void* listener);
-};
-struct Service_s0081_0270 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual AutoUpdate_s0081_0270* Get(unsigned int iid);
-};
-struct CollView_s0081_0270 {
-    u8     pad0[0xc];
-    Service_s0081_0270*    mService;    // +0x0c
-    AutoUpdate_s0081_0270* mAutoUpdate; // +0x10
-    u32    mKeyA;                       // +0x14
-    u8     pad18[4];
-    u32    mKeyB;                       // +0x1c
-};
-void __thiscall cSPUILayoutObjectCollectionV8::OnUnload()
+void __thiscall SerCollectionTail::OnUnloadCollection()
 {
-    CollView_s0081_0270* coll = (CollView_s0081_0270*)((u8*)this - 8);
-    if (bSerFlags & 1) {
-        coll->mAutoUpdate = coll->mService->Get(0x2fbf2058);
+    __assume(this != 0);
+    cSPUILayoutObjectCollection *coll = static_cast<cSPUILayoutObjectCollection *>(static_cast<SerCollection *>(this));
+    if (mSerFlags & 1) {
+        coll->mAutoUpdate = static_cast<ISerAutoUpdate *>(
+            coll->mService->FindPluginImplementing(static_cast<InterfaceId>(0x2fbf2058)));
         if (coll->mAutoUpdate) {
-            ResKey_s0081_0270 k0 = { coll->mKeyA, 0xefbda3ff, coll->mKeyB };
-            ResKey_s0081_0270 k1 = { coll->mKeyA, 0x050f4731, coll->mKeyB };
-            void* listener = (u8*)coll + 8;
-            coll->mAutoUpdate->Unregister(&k0, listener);
-            coll->mAutoUpdate->Unregister(&k1, listener);
+            Key k0;
+            k0.mInstance = coll->mKey.mInstance;
+            k0.mType = 0xefbda3ff;
+            k0.mGroup = coll->mKey.mGroup;
+            Key k1;
+            k1.mInstance = coll->mKey.mInstance;
+            k1.mType = 0x050f4731;
+            k1.mGroup = coll->mKey.mGroup;
+            ISerAutoUpdate::IListener *listener = static_cast<SerCollection *>(coll);
+            reinterpret_cast<SerAutoUpdateVtbl *>(coll->mAutoUpdate)->Unregister(&k0, listener);
+            reinterpret_cast<SerAutoUpdateVtbl *>(coll->mAutoUpdate)->Unregister(&k1, listener);
         }
     }
-    ResetChildWindowCache_();
-    if (p8c)
-        ((void(__cdecl*)(void*, void*, int))p8c)(p90, p88, 0);
-    ((cSPUILayoutObjectCollection_s0080_f7c0*)coll)->detach_parent();
+    ResetChildWindowCache();
+    if (mpReloadCallback) {
+        typedef void (__cdecl *ReloadFn)(void *, cSPUILayout *, int);
+        reinterpret_cast<ReloadFn>(mpReloadCallback)(mpReloadCallbackContext, mpReloadLayoutContext, 0);
+    }
+    coll->detach_parent();
 }
 
 // 0x00810310: not byte-exact; the byte-exact version is the lifted one in match/slices/s00810310/s00810310.cpp
 bool cSPUILayoutObjectCollection::SetVisibility(bool vis)
 {
-    u8* s = (u8*)this;
-    if (*(u32*)(s + 0x88) == 0) {
-        s[0x8c] = (u8)vis;
+    if (!mpParent.mpObject) {
+        mbVisible = vis;
         return true;
     }
-    void** p = *(void***)(s + 0x64);
-    void** e = *(void***)(s + 0x68);
+    EA::COM::IUnknown32 **p = mObjects.mpBegin;
+    EA::COM::IUnknown32 **e = mObjects.mpEnd;
     while (p != e) {
-        void* o = *p++;
-        void* q = ((void*(__thiscall*)(void*, void*))VT(o)[0xc / 4])(o, (void*)0xeeee8218);
-        if (!q) continue;
-        void* g = ((VF0)VT(q)[0x10 / 4])(q);
-        if (g == *(void**)(s + 0x88) || g == 0)
-            ((void(__thiscall*)(void*, int, bool))VT(q)[0x7c / 4])(q, 1, vis);
+        EA::COM::IUnknown32 *io = *p++;
+        IWindowVtbl *q = static_cast<IWindowVtbl *>(io->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+        if (!q)
+            continue;
+        IWindow *parent = q->GetParent();
+        if (parent == mpParent.mpObject || parent == 0)
+            q->SetFlag(1, vis);
     }
-    SPUIHelpers_UpdateMouseFocus_(1);
-    s[0x8c] = (u8)vis;
+    SPUIHelpers_UpdateMouseFocus(1);
+    mbVisible = vis;
     return true;
 }
 
 // @ 0x008103a0
-void __thiscall cSPUILayoutManager_s0080_f7c0::SetNodeVisibility(void* node, char delta)
+void cSPUILayoutManager::set_world_visibility(cWorld *world, bool vis)
 {
-    u8* n = (u8*)node;
-    int nv = *(int*)(n + 0xc) + (delta ? -1 : 1);
-    if (nv <= 0) nv = 0;
-    if (nv >= 0 && nv < 2) {
-        void* o = *(void**)(n + 8);
-        ((void(__thiscall*)(void*, int, int))VT(o)[0x7c / 4])(o, 1, nv == 0);
-    }
-    *(int*)(n + 0xc) = nv;
+    int nv = world->mHiddenCount + (vis ? -1 : 1);
+    if (nv <= 0)
+        nv = 0;
+    if (nv >= 0 && nv < 2)
+        static_cast<IWindowVtbl *>(world->mpMainWindow)->SetFlag(1, nv == 0);
+    world->mHiddenCount = nv;
 }
 
 // @ 0x00810400
-void __fastcall cEditorResource_dtor(void* thisp)
+void __fastcall cEditorResource_dtor(LayoutResourceRaw *res)
 {
-    u32* s = (u32*)thisp;
-    *(void* volatile*)s = &vtbl_AddRef_014181e8;  // volatile on both: the original stores the vptr
-    void* p = *(void* volatile*)((u8*)s + 0x18);  // before reloading +0x18, and the two do not swap
-    if (p) { s[6] = 0; ((VF0v)VT(p)[2])(p); }
-    void* q = (void*)s[8];
-    s[7] = 0;
-    if (q) { ((TokenIOContext*)q)->Destroy(); operator_delete__(q); s[8] = 0; }
-    p = (void*)s[6];
-    if (p) ((VF0v)VT(p)[2])(p);
-    s[0] = (u32)&vtbl_EditorResource;
+    volatile LayoutResourceRaw *vres = res;
+    vres->vtbl = &vtbl_cSPUILayoutResource;
+    MemoryStream *stream = vres->mpBinaryStream;
+    if (stream) {
+        res->mpBinaryStream = 0;
+        stream->Release();
+    }
+    TokenIOContext *ctx = res->mpTokenIOContext;
+    res->mpTokenList = 0;
+    if (ctx) {
+        ctx->~TokenIOContext();
+        operator_delete__(ctx);
+        res->mpTokenIOContext = 0;
+    }
+    stream = res->mpBinaryStream;
+    if (stream)
+        stream->Release();
+    res->vtbl = &vtbl_EditorResource;
 }
 
-struct IOStream_s0081_0460 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); 
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); 
-    virtual void v20(); virtual void v24(); 
-    virtual bool SetPosition(int pos, int whence);      // +0x28
-};
-struct LayoutRes_s0081_0460 {                           // the layout payload behind 0x05adf5fb
-    u8 pad0[0x18];
-    IOStream_s0081_0460* mpStream;                      // +0x18
-    int  m1c;                                           // +0x1c
-};
-struct Resource_s0081_0460 {
-    virtual void v00(); virtual void v04(); virtual void v08(); 
-    virtual LayoutRes_s0081_0460* Cast(u32 iid);        // +0x0c
-    u8 pad4[0x1c - 4];
-    void* mpTokens;                                     // +0x1c
-    u32   mTokenFlags;                                  // +0x20
-};
-struct Record_s0081_0460 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); 
-    virtual void v10(); virtual void v14(); 
-    virtual IOStream_s0081_0460* GetStream();           // +0x18
-};
-bool __cdecl FUN_0082e1d0(LayoutRes_s0081_0460* p);                           // 0x82e1d0 LayerProc1
-int  __cdecl FUN_0093a610(IOStream_s0081_0460* dst, IOStream_s0081_0460* src, u32 size); // 0x93a610 StreamCopy
-bool __cdecl FUN_00902fc0(IOStream_s0081_0460* s, void* tokens, u32 a, u32 b);  // 0x902fc0 WriteTokenList
-
 // @ 0x00810460
-bool cSPUILayoutResourceFactory::WriteResource(EA::ResourceMan::Resource * pa, EA::ResourceMan::Record * pb, void * type, unsigned int d)
+bool cSPUILayoutResourceFactory::WriteResource(Resource *pa, Record *pb, void *type, unsigned int d)
 {
     (void)type;
-    Resource_s0081_0460* a = (Resource_s0081_0460*)pa;
-    Record_s0081_0460* b = (Record_s0081_0460*)pb;
     bool ok = false;
     if (d == 0x250fe9a2) {
-        if (a) {
-            if (LayoutRes_s0081_0460* x = a->Cast(0x05adf5fb)) {
-                if (x->m1c)
-                    ok = FUN_0082e1d0(x);
-                if (IOStream_s0081_0460* st = x->mpStream) {
-                    st->SetPosition(0, 0);
-                    IOStream_s0081_0460* dst = x->mpStream;
-                    FUN_0093a610(dst, b->GetStream(), (u32)-1);
+        if (pa) {
+            if (cSPUILayoutResource *x = static_cast<cSPUILayoutResource *>(
+                    pa->AsInterface(static_cast<InterfaceId>(0x05adf5fb)))) {
+                if (x->mpTokenList)
+                    ok = BuildLayoutBinaryStream(x);
+                if (IStream *st = x->mpBinaryStream.mpObject) {
+                    st->SetPosition(0, EA::IO::kPositionTypeBegin);
+                    IStream *dst = x->mpBinaryStream.mpObject;
+                    StreamCopy(dst, pb->GetStream(), ~0u);
                     ok = true;
                 }
             }
         }
     } else if (d == 0x050f4731) {
-        if (a && a->mpTokens)
-            ok = FUN_00902fc0(b->GetStream(), a->mpTokens, 1, a->mTokenFlags);
+        cSPUILayoutResource *res = static_cast<cSPUILayoutResource *>(pa);
+        if (res && res->mpTokenList)
+            ok = WriteTokenList(pb->GetStream(), res->mpTokenList, 1, res->mpTokenIOContext);
     }
     return ok;
 }
 
 // @ 0x00810520
-void* __thiscall EastlNodeBuilder::alloc(void* param)
+CollTreeNode *__thiscall EastlNodeBuilder::alloc(CollEntry *entry)
 {
-    u8* self = (u8*)param;
-    void* base = operator_new(0x1c, &DAT_013f6b3c, 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    u8* s = (u8*)base + 0x10;
-    if (s) {
-        void* p = *(void**)self;
-        *(void**)s = p;
-        if (p) ((VF0v)VT(p)[1])(p);
-        *(void**)(s + 4) = *(void**)(self + 4);
-        *(void**)(s + 8) = *(void**)(self + 8);
+    CollTreeNode *node = static_cast<CollTreeNode *>(
+        operator_new(sizeof(CollTreeNode), &g_eastlAllocatorName, 0, 0, kEastlAllocFile, 0xd1));
+    CollEntry *dst = &node->mEntry;
+    if (dst) {
+        cSPUILayoutObjectCollection *coll = entry->mpCollection;
+        dst->mpCollection = coll;
+        if (coll)
+            coll->AddRef();
+        dst->mMeta4 = entry->mMeta4;
+        dst->mMeta8 = entry->mMeta8;
     }
-    return base;
+    return node;
 }
 
 // @ 0x00810590
 bool cSPUILayout::SetVisibility(bool vis)
 {
-    if (mpObjectCollection.mpObject) return mpObjectCollection.mpObject->SetVisibility(vis);
+    if (mpObjectCollection.mpObject)
+        return mpObjectCollection.mpObject->SetVisibility(vis);
     return false;
 }
 
 // @ 0x008105b0
-EA::UTFWin::IWindow * cSPUILayout::FindWindowByID(unsigned int id, bool r) const
+IWindow *cSPUILayout::FindWindowByID(unsigned int id, bool r) const
 {
-    if (mpObjectCollection.mpObject) return mpObjectCollection.mpObject->FindWindowByID(id, r);
+    if (mpObjectCollection.mpObject)
+        return mpObjectCollection.mpObject->FindWindowByID(id, r);
     return 0;
 }
 
 // @ 0x008105d0
-void* __thiscall cSPUILayoutObjectCollection_s0080_f7c0::VectorDtor(u8 flag)
+void *__thiscall LayoutCollectionHelper::ScalarDestroyCollection(u8 flag)
 {
-    u8* s = (u8*)this;
-    u8* ser = s + 8;
-    *(void**)s = &vtbl_014181d8;
-    *(void**)ser = &vtbl_014181c0;
-    void* c = m88;
-    if (c) ((VF0v)VT(c)[1])(c);
-    ((SerStub*)(s + 8))->dtor();
-    *(void**)s = &vtbl_SimSummarizer;
-    if (flag & 1) operator_delete__(s);
-    return s;
+    __assume(this != 0);
+    SerCollectionOps *ser = static_cast<SerCollectionOps *>(static_cast<SerCollection *>(this));
+    LayoutCollectionVptrs *vp = reinterpret_cast<LayoutCollectionVptrs *>(this);
+    vp->vtblPrimary = &vtbl_cSPUILayoutObjectCollection;
+    vp->vtblSerCollection = &vtbl_cSPUILayoutObjectCollection_SerCollection;
+    _ReadWriteBarrier();
+    IWindow *c = mpParent.mpObject;
+    if (c)
+        c->Release();
+    ser->DestroySer();
+    vp->vtblPrimary = &vtbl_SimSummarizer;
+    if (flag & 1)
+        operator_delete__(this);
+    return this;
 }
 
 // @ 0x00810620
-void* __thiscall cSPUILayoutManager_s0080_f7c0::GetWorldMainWindow(u32 id)
+IWindow *cSPUILayoutManager::GetWorldMainWindow(unsigned int id)
 {
-    u32 key = id;
-    WorldIter it;
-    mTree.find(&it, &key);
-    if (it.node != (void*)((u8*)this + 0x10)) {
-        u8* world = (u8*)it.node + 0x14;
+    unsigned int key = id;
+    eastl::map<unsigned int, cWorld, eastl::less<unsigned int>, eastl::allocator>::iterator it = mWorlds.find(key);
+    if (it.mpNode != mWorlds.anchor()) {
+        cWorld *world = &it->second;
         if (world)
-            return *(void**)(world + 8);
+            return world->mpMainWindow;
     }
     return 0;
 }
 
 // @ 0x00810660
-void __thiscall cSPUILayoutManager_s0080_f7c0::Method10660(u32 id, bool vis)
+void cSPUILayoutManager::SetWorldVisibility(unsigned int id, bool vis)
 {
-    u32 key = id;
-    WorldIter it;
-    mTree.find(&it, &key);
-    if (it.node != (void*)((u8*)this + 0x10)) {
-        u8* world = (u8*)it.node + 0x14;
+    unsigned int key = id;
+    eastl::map<unsigned int, cWorld, eastl::less<unsigned int>, eastl::allocator>::iterator it = mWorlds.find(key);
+    if (it.mpNode != mWorlds.anchor()) {
+        cWorld *world = &it->second;
         if (world)
-            SetNodeVisibility(world, (char)vis);
+            set_world_visibility(world, vis);
     }
 }
 
-struct WorldWin_s0081_06a0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); 
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); 
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); 
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); 
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); 
-    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); 
-    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); 
-    virtual void v70(); virtual void v74(); virtual void v78(); 
-    virtual void SetVisible(int a, bool visible);    // +0x7c
-};
-static inline const int& MaxRef_s0081_06a0(const int& a, const int& b) { return (a < b) ? b : a; }
-struct World_s0081_06a0 {
-    u8 pad0[8];
-    WorldWin_s0081_06a0* mpWindow;   // +0x08
-    int mHideCount;                  // +0x0c
-    void AddHide(int delta)
-    {
-        int zero = 0;
-        int count = mHideCount + delta;
-        int n = MaxRef_s0081_06a0(zero, count);
-        if (n >= 0) {
-            if (n < 2)
-                mpWindow->SetVisible(1, n == 0);
-            mHideCount = n;
-        }
-    }
-};
-struct WorldNode_s0081_06a0 {
-    u8 pad0[0x14];
-    World_s0081_06a0 mWorld;         // +0x14
-};
-
 // @ 0x008106a0
-void __thiscall cSPUILayoutManager_s0080_f7c0::SetAllWorldsVisibility(bool vis)
+void cSPUILayoutManager::SetAllWorldsVisibility(bool vis)
 {
-    void* node = *(void**)((u8*)this + 0x14);
-    void* anchor = (void*)((u8*)this + 0x10);
+    eastl::rbtree_node_base *node = mWorlds.mAnchor.mpNodeLeft;
+    eastl::rbtree_node_base *anchor = mWorlds.anchor();
     if (node != anchor) {
         int delta = vis ? -1 : 1;
         do {
-            WorldNode_s0081_06a0* cur = (WorldNode_s0081_06a0*)node;
-            node = (void*)(size_t)eastl_RBTreeIncrement(node);
-            cur->mWorld.AddHide(delta);
+            WorldMapNode *cur = static_cast<WorldMapNode *>(node);
+            node = eastl_RBTreeIncrement(node);
+            UpdateWorldHideCount(cur->mWorld, delta);
         } while (node != anchor);
     }
 }
 
 // @ 0x00810730
-bool __thiscall cSPUILayoutManager_s0080_f7c0::AnyWorldHidden()
+bool cSPUILayoutManager::GetAllWorldsVisibility()
 {
-    u8* s = (u8*)this;
-    void* anchor = (void*)(s + 0x10);
-    void* node = *(void**)(s + 0x14);
+    eastl::rbtree_node_base *anchor = mWorlds.anchor();
+    eastl::rbtree_node_base *node = mWorlds.mAnchor.mpNodeLeft;
     while (node != anchor) {
-        u8* cur = (u8*)node;
-        node = (void*)(size_t)eastl_RBTreeIncrement(node);
-        if (*(int*)(cur + 0x20) == 0) return true;
+        WorldMapNode *cur = static_cast<WorldMapNode *>(node);
+        node = eastl_RBTreeIncrement(node);
+        if (cur->mWorld.mHiddenCount == 0)
+            return true;
     }
     return false;
 }
 
 // @ 0x00810760
-bool __thiscall cSPUILayoutManager_s0080_f7c0::IsWorldVisible(u32 id)
+bool cSPUILayoutManager::GetWorldVisibility(unsigned int id)
 {
-    u32 key = id;
-    WorldIter it;
-    mTree.find(&it, &key);
-    if (it.node != (void*)((u8*)this + 0x10)) {
-        u8* world = (u8*)it.node + 0x14;
+    unsigned int key = id;
+    eastl::map<unsigned int, cWorld, eastl::less<unsigned int>, eastl::allocator>::iterator it = mWorlds.find(key);
+    if (it.mpNode != mWorlds.anchor()) {
+        cWorld *world = &it->second;
         if (world)
-            return *(int*)(world + 0xc) == 0;
+            return world->mHiddenCount == 0;
     }
     return false;
 }
 
 // @ 0x008107d0
-void* __thiscall cSPUILayoutResourceFactory_s0081_07d0::CreateResource(void* a, void* b, u32 type, void* d)
+bool cSPUILayoutResourceFactory::CreateResource(Record *rec, Resource **outRes, void *ctx, unsigned int type)
 {
-    if (type != 0x0510a95b) return 0;
-    u8* obj = (u8*)operator_new(0x24, "App/SPUILayoutResource", 0, 0, 0, 0);
-    u8* out = 0;
+    if (type != 0x0510a95b)
+        return false;
+    LayoutResourceRaw *obj = static_cast<LayoutResourceRaw *>(
+        operator_new(sizeof(LayoutResourceRaw), "App/SPUILayoutResource", 0, 0, 0, 0));
+    cSPUILayoutResource *res = 0;
     if (obj) {
-        *(void**)obj = &vtbl_Editor_cPropertyList;
-        *(u32*)(obj + 4) = 0;
-        *(u32*)(obj + 8) = 0;
-        *(u32*)(obj + 0xc) = 0;
-        *(u32*)(obj + 0x10) = 0;
-        *(u32*)(obj + 0x14) = 0;
-        *(void**)obj = &vtbl_AddRef_014181e8;
-        *(u32*)(obj + 0x18) = 0;
-        *(u32*)(obj + 0x1c) = 0;
-        *(u32*)(obj + 0x20) = 0;
-        ((void(__thiscall*)(void*))VT(obj)[0])(obj);
-        out = obj;
+        obj->vtbl = &vtbl_Editor_cPropertyList;
+        obj->mRefCount = 0;
+        obj->mKey.mInstance = 0;
+        obj->mKey.mType = 0;
+        obj->mKey.mGroup = 0;
+        obj->mReleaseCb = 0;
+        obj->vtbl = &vtbl_cSPUILayoutResource;
+        obj->mpBinaryStream = 0;
+        obj->mpTokenList = 0;
+        obj->mpTokenIOContext = 0;
+        res = reinterpret_cast<cSPUILayoutResource *>(obj);
+        res->AddRef();
     }
-    u8* src = (u8*)((VF0)VT(b)[4])(b);
-    void* dstRef = *(void**)src;
-    void* s1 = *(void**)(src + 4);
-    void* s2 = *(void**)(src + 8);
-    *(void**)(out + 8) = dstRef;
-    *(u32*)(out + 0xc) = 0x0510a95b;
-    *(void**)(out + 0x10) = s2;
-    u8 ok = ((VF3u)VT(a)[9])(a, b, out, 0x0510a95b);
-    (void)s1; (void)d;
+    const Key &srcKey = rec->GetKey();
+    res->mKey.mInstance = srcKey.mInstance;
+    res->mKey.mType = 0x0510a95b;
+    res->mKey.mGroup = srcKey.mGroup;
+    bool ok = ReadResource(rec, res, ctx, 0x0510a95b);
     if (ok) {
-        *(void**)dstRef = out;
-        ((void(__thiscall*)(void*))VT(out)[0])(out);
-        ((VF0v)VT(out)[1])(out);
-        return (void*)1;
+        *outRes = res;
+        res->AddRef();
+        res->Release();
+        return true;
     }
-    ((VF0v)VT(out)[1])(out);
-    return 0;
+    res->Release();
+    return false;
 }
 
 // @ 0x008108a0
-void* __thiscall cSPUILayoutResourceFactory_s0081_07d0::Function8a0(void* a, void* b, u32 type, void* d)
+bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *ctx, unsigned int type)
 {
-    if (type != 0x0510a95b) return 0;
-    u8* bb = (u8*)b;
-    u8* old = *(u8**)(bb + 0x20);
-    *(u32*)(bb + 0x1c) = 0;
-    if (old) {
-        FUN_00903120_s0081_07d0(old);
-        operator_delete__(old);
-        *(u32*)(bb + 0x20) = 0;
+    if (type != 0x0510a95b)
+        return false;
+    cSPUILayoutResource *res = static_cast<cSPUILayoutResource *>(pa);
+    TokenIOContext *oldCtx = res->mpTokenIOContext;
+    res->mpTokenList = 0;
+    if (oldCtx) {
+        oldCtx->~TokenIOContext();
+        operator_delete__(oldCtx);
+        res->mpTokenIOContext = 0;
     }
-    u8* k = (u8*)((VF0)VT(a)[4])(a);
-    if (*(u32*)(k + 4) != 0x250fe9a2) {
-        u8* tok = (u8*)operator_new(0x38, "UI/cSPUILayoutResource/TokenIOContext", 0, 0, 0, 0);
-        if (tok) {
-            ((void(__thiscall*)(void*, int))&FUN_009030b0_sym)(tok, 0);
-        } else tok = 0;
-        *(u8**)(bb + 0x20) = tok;
-        void* r = ((void*(__thiscall*)(void*, unsigned int))VT(a)[0x18 / 4])(a, 8);
-        u8 ok = FUN_00902d40(r);
-        if (ok) FUN_0082e1d0(bb);
-        TokenIOContext_ClearStrings(*(void**)(bb + 0x20));
-        return (void*)(size_t)ok;
+    const Key &recKey = rec->GetKey();
+    if (recKey.mType != 0x250fe9a2) {
+        void *mem = operator_new(sizeof(TokenIOContext), "UI/cSPUILayoutResource/TokenIOContext", 0, 0, 0, 0);
+        TokenIOContext *tok = mem ? new (mem) TokenIOContext(0) : 0;
+        res->mpTokenIOContext = tok;
+        IStream *st = rec->GetStream();
+        u8 ok = ReadTokenList(st);
+        if (ok)
+            BuildLayoutBinaryStream(res);
+        res->mpTokenIOContext->ClearStrings();
+        return ok != 0;
     }
-    u8* pi = (u8*)((VF0)VT(a)[0x18 / 4])(a);
-    if (pi) ((VF0v)VT(pi)[1])(pi);
-    u32 v = ((u32(__thiscall*)(void*))VT(pi)[0x1c / 4])(pi);
-    u8* sp = (u8*)ZoneNew(0x18, &DAT_013f6b3c, 0, 0, 0, 0);
-    void* ref = 0;
-    if (sp) {
-        ((void(__thiscall*)(void*, u32))&BgLoading_sym)(sp, v);
-        ref = sp;
-        if (ref) ((volatile u32*)((u8*)ref + 8))[0] += 1;
+    IStream *stream = rec->GetStream();
+    if (stream)
+        stream->AddRef();
+    u32 size = stream->GetSize();
+    ResourceSharedBuf *buf = static_cast<ResourceSharedBuf *>(
+        ZoneNew(sizeof(ResourceSharedBuf), &g_eastlAllocatorName, 0, 0, 0, 0));
+    ResourceSharedBuf *ref = 0;
+    if (buf) {
+        buf->Init(size);
+        ref = buf;
+        if (ref)
+            ref->mRefCount += 1;
     }
-    void* got = ((void*(__thiscall*)(void*, void*, void*))VT(pi)[0x30 / 4])(pi, *(void**)((u8*)ref + 0x10), (void*)(size_t)v);
-    if (got == (void*)(size_t)v) {
-        u8* ms = (u8*)operator_new(0x24, "UI/UILayoutBinary/MemoryStream", 0, 0, 0, 0);
-        if (ms) ((void(__thiscall*)(void*, u32, void*))&MemoryStream_sym)(ms, v, ref);
-        FUN_00572620((int)ms);
-        *(u32*)d = 1;
+    u32 got = stream->Read(ref->mpData, size);
+    if (got == size) {
+        void *msMem = operator_new(sizeof(MemoryStream), "UI/UILayoutBinary/MemoryStream", 0, 0, 0, 0);
+        MemoryStream *ms = msMem ? new (msMem) MemoryStream(reinterpret_cast<EA::IO::SharedPointer *>(ref), size) : 0;
+        SetLayoutBinaryStream(ms);
+        *static_cast<u32 *>(ctx) = 1;
     } else {
-        FUN_00572620(0);
+        SetLayoutBinaryStream(0);
     }
-    ((void(__thiscall*)(void*))VT(pi)[2])(pi);
-    return (void*)1;
+    stream->Release();
+    return true;
 }
 
 // @ 0x00810a50
 void __thiscall PtrVec::dtor()
 {
-    void** e = mEnd;
-    void** b = mBegin;
+    RefCountedObj **e = mEnd;
+    RefCountedObj **b = mBegin;
     while (b < e) {
-        void* p = *b;
-        if (p) ((VF0v)VT(p)[2])(p);
+        RefCountedObj *p = *b;
+        if (p)
+            p->Release();
         ++b;
     }
-    void* a = (void*)mBegin;
-    if (a && a != mInline) operator_delete__(a);
+    void *a = mBegin;
+    if (a && a != mInline)
+        operator_delete__(a);
 }
 
 // @ 0x00810af0
-void __thiscall RBTree::insertNode(void** out, RBNode* hint, u32* key, bool right)
+void __thiscall RBTree::insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *key, bool right)
 {
     int created;
-    if (!right && hint != (RBNode*)((u8*)this + 4) && *(u32*)((u8*)hint + 0x10) <= *key)
+    if (!right && hint != &mAnchor && hint->mPayload[0] <= *key)
         created = 1;
     else
         created = 0;
-    u8* n = (u8*)operator_new(0x24, &DAT_013f6b3c, 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    if (n + 0x10) {
-        *(u32*)(n + 0x10) = key[0];
-        *(u32*)(n + 0x14) = key[1];
-        *(u32*)(n + 0x18) = key[2];
-        *(u32*)(n + 0x1c) = key[3];
-        *(u32*)(n + 0x20) = key[4];
+    WorldRBNode *n = static_cast<WorldRBNode *>(
+        operator_new(sizeof(WorldRBNode), &g_eastlAllocatorName, 0, 0, kEastlAllocFile, 0xd1));
+    if (n->mPayload) {
+        n->mPayload[0] = key[0];
+        n->mPayload[1] = key[1];
+        n->mPayload[2] = key[2];
+        n->mPayload[3] = key[3];
+        n->mPayload[4] = key[4];
     }
-    RBTreeInsert(n, hint, (u8*)this + 4, created);
+    eastl_RBTreeInsert(n, hint, &mAnchor, created);
     count++;
-    if (out) *out = n;
+    if (out)
+        *out = n;
 }
 
 // @ 0x00810d30
-bool __stdcall FUN_00810d30(u32 msg, u8* p)
+bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p)
 {
-    if (msg != 0xf62ade) return true;
-    u32 t = *(u32*)(p + 8);
+    if (msg != 0xf62ade)
+        return true;
+    u32 t = p->mData[0];
     if (t == 0x050f4731 || t == 0x250fe9a2 || t == 0xefbda3ff) {
         FlushCache(6);
-        u8* m = (u8*)operator_new(0x40, "UI/tSPMessage", 0, 0, 0, 0);
-        u8* node = 0;
+        LayoutMsgPayload *m = static_cast<LayoutMsgPayload *>(
+            operator_new(sizeof(LayoutMsgPayload), "UI/tSPMessage", 0, 0, 0, 0));
+        LayoutMsgPayload *node = 0;
         if (m) {
-            *(u32*)(m + 0x30) = 0;
-            *(void**)m = &vtbl_UI_BehaviorMessage;
-            *(u32*)(m + 4) = 0;
-            *(u32*)(m + 0x38) = 0;
-            *(void**)m = &vtbl_013eb844;
-            ((void(__thiscall*)(void*))VT(m)[1])(m);
+            m->mData[10] = 0;
+            m->vtbl = &vtbl_UI_BehaviorMessage;
+            m->mSender = 0;
+            m->mFlags38 = 0;
+            m->vtbl = &vtbl_tSPMessage;
+            reinterpret_cast<RefCountedObj *>(m)->AddRef();
             node = m;
         }
-        for (int i = 0; i < 0xc; ++i) *(u32*)(node + 8 + i * 4) = *(u32*)(p + 8 + i * 4);
-        *(u32*)(node + 4) = *(u32*)(p + 4);
-        *(u32*)(node + 0x38) = *(u32*)(p + 0x38);
-        u8* sv = (u8*)EA_Messaging_GetServer();
-        ((void(__thiscall*)(void*, u32, void*, int, int))VT(sv)[0x18 / 4])(sv, 0x065ff54a, node, 0, 0);
-        ((void(__thiscall*)(void*))VT(node)[2])(node);
+        for (int i = 0; i < 12; ++i)
+            node->mData[i] = p->mData[i];
+        node->mSender = p->mSender;
+        node->mFlags38 = p->mFlags38;
+        EA::Messaging::Server *sv = EA_Messaging_GetServer();
+        sv->MessagePost(0x065ff54a, reinterpret_cast<IMessageRC *>(node), 0, 0);
+        reinterpret_cast<RefCountedObj *>(node)->Release();
     }
     return true;
 }
 
 // @ 0x00810e30
-void __thiscall PtrVec::insert(void** pos, void** val)
+void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
 {
     if (mEnd != mCap) {
-        if ((u8*)pos <= (u8*)val && (u8*)val < (u8*)mEnd) val++;
+        if (pos <= val && val < mEnd)
+            val++;
         if (mEnd) {
-            void* last = mEnd[-1];
+            RefCountedObj *last = mEnd[-1];
             *mEnd = last;
-            if (last) ((VF0v)VT(last)[1])(last);
+            if (last)
+                last->AddRef();
         }
-        FUN_005c1dc0(pos, (u8*)mEnd - 4, mEnd);
-        void* v = *val;
-        void* old = *pos;
+        CopyBackwardPtrs(pos, mEnd - 1, mEnd);
+        RefCountedObj *v = *val;
+        RefCountedObj *old = *pos;
         if (v != old) {
-            if (v) ((VF0v)VT(v)[1])(v);
+            if (v)
+                v->AddRef();
             *pos = v;
-            if (old) ((VF0v)VT(old)[2])(old);
+            if (old)
+                old->Release();
         }
         mEnd++;
         return;
     }
-    void**  ob = mBegin;
-    u32 n = (u32)(mEnd - mBegin);
-    if (n == 0) n = 1; else n *= 2;
-    void** nb = n ? (void**)operator_new(n * 4, &DAT_013f6b3c, 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1) : 0;
-    u32 off = (u32)((u8*)pos - (u8*)mBegin);
-    void** np = (void**)((u8*)nb + off);
+    RefCountedObj **ob = mBegin;
+    u32 n = static_cast<u32>(mEnd - mBegin);
+    if (n == 0)
+        n = 1;
+    else
+        n *= 2;
+    RefCountedObj **nb = n ? static_cast<RefCountedObj **>(
+        operator_new(n * sizeof(RefCountedObj *), &g_eastlAllocatorName, 0, 0, kEastlAllocFile, 0xd1)) : 0;
+    u32 idx = static_cast<u32>(pos - mBegin);
+    RefCountedObj **np = nb + idx;
     if (np) {
-        void* v = *val;
+        RefCountedObj *v = *val;
         *np = v;
-        if (v) ((VF0v)VT(v)[1])(v);
+        if (v)
+            v->AddRef();
     }
-    FUN_005c1dc0(np + 1, pos, mEnd);
-    if (ob && ob != mInline) operator_delete__(ob);
-    mEnd = (void**)((u8*)np + ((u8*)mEnd - (u8*)pos) + 4);
+    CopyBackwardPtrs(np + 1, pos, mEnd);
+    if (ob && ob != mInline)
+        operator_delete__(ob);
+    mEnd = np + (mEnd - pos) + 1;
     mBegin = nb;
     mCap = nb + n;
 }
 
 // @ 0x00810fd0
-void* __thiscall cSPUILayerManagerLike::CreateObjects(u32 key)
+void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
 {
-    u8* obj = (u8*)operator_new(0x9c, "UI/LayoutObjects", 0, 0, 0, 0);
-    u8* coll = 0;
+    LayoutCollectionHelper *obj = static_cast<LayoutCollectionHelper *>(
+        operator_new(sizeof(cSPUILayoutObjectCollection), "UI/LayoutObjects", 0, 0, 0, 0));
+    cSPUILayoutObjectCollection *coll = 0;
     if (obj) {
-        coll = (u8*)((void*(__thiscall*)(void*))&FUN_008100d0_sym)(obj);
-        if (coll) ((VF0v)VT(coll)[1])(coll);
+        coll = static_cast<cSPUILayoutObjectCollection *>(obj->ConstructCollection());
+        if (coll)
+            coll->AddRef();
     }
-    bool ok = (bool)(size_t)((bool(__thiscall*)(void*, int))&FUN_0080fd60_sym)(coll, (int)key);
+    bool ok = coll->Init(key);
     if (!ok) {
-        if (coll) ((VF0v)VT(coll)[2])(coll);
+        if (coll)
+            coll->Release();
         return 0;
     }
-    u8 tmp[0x14];
-    *(u8*)(tmp) = 0;
-    *(f32*)(tmp + 4) = 0.0f;
-    *(void**)(tmp + 8) = coll;
-    if (coll) ((VF0v)VT(coll)[1])(coll);
-    *(u8*)(tmp + 0x10) = 0;
-    FUN_00810c20(tmp, tmp, (void*)(size_t)key);
-    if (coll) ((VF0v)VT(coll)[2])(coll);
+    struct {
+        bool mbClosed;
+        float mClosedTime;
+        cSPUILayoutObjectCollection *mpColl;
+        bool mbActive;
+    } tmp;
+    tmp.mbClosed = false;
+    tmp.mClosedTime = 0.0f;
+    tmp.mpColl = coll;
+    if (coll)
+        coll->AddRef();
+    tmp.mbActive = false;
+    InsertObjectCollectionNode(&tmp, &tmp, &key);
+    if (coll)
+        coll->Release();
     return coll;
 }
 
 // @ 0x00811110
-void* __thiscall cSPUILayerManagerLike::Method11110(u32 a, u32 b)
+IWindow *__thiscall LayoutManagerOps::EnsureWorld(u32 a, u32 b)
 {
-    u8* self = (u8*)this;
-    u8* it = 0;
+    WorldMapNode *it = 0;
     // rbtree find(key) approximated by linear scan of the tree is not possible here;
     // this reproduces the post-find path with the found node unset.
-    if (it == (u8*)this + 0x10) {
-        u32 local = 0;
-        u8 tmp[0x10];
-        *(u8*)(tmp) = 0;
-        *(u32*)(tmp + 4) = 0;
-        *(u32*)(tmp + 8) = a;
-        *(u32*)(tmp + 0xc) = b;
-        FUN_00810b90(tmp, tmp, self);
+    if (it == mWorlds.anchor()) {
+        cWorld tmp(a, b);
+        tmp.mpMainWindow = 0;
+        tmp.mHiddenCount = 0;
+        InsertWorldNode(&tmp, &tmp, this);
         return 0;
     }
-    return *(void**)((u8*)it + 0x14 + 8);
+    return it->mWorld.mpMainWindow;
 }
 
 // @ 0x00811260
-PtrVec* __thiscall PtrVec::operator=(const PtrVec& rhs)
+PtrVec *__thiscall PtrVec::operator=(const PtrVec &rhs)
 {
-    if (&rhs == this) return this;
-    void** rb = rhs.mBegin, ** re = rhs.mEnd;
-    u32 n = (u32)(re - rb);
-    if ((u32)(mCap - mBegin) < n) {
-        void** nb = (void**)FUN_00810f80(n, rb, re);
-        if (mBegin && *(int*)((u8*)mBegin - 4) != 0) operator_delete__(mBegin);
+    if (&rhs == this)
+        return this;
+    RefCountedObj **rb = rhs.mBegin, **re = rhs.mEnd;
+    u32 n = static_cast<u32>(re - rb);
+    if (static_cast<u32>(mCap - mBegin) < n) {
+        RefCountedObj **nb = static_cast<RefCountedObj **>(AllocAndCopyPtrRange(n, rb, re));
+        if (mBegin && reinterpret_cast<int *>(mBegin)[-1] != 0)
+            operator_delete__(mBegin);
         mBegin = nb;
         mCap = nb + n;
         mEnd = nb + n;
         return this;
     }
-    u32 cur = (u32)(mEnd - mBegin);
+    u32 cur = static_cast<u32>(mEnd - mBegin);
     if (cur < n) {
-        FUN_011e0744(mBegin, rb, cur * 4);
-        FUN_011e0744(mEnd, (void**)((u8*)rb + cur * 4), (u32)((u8*)re - ((u8*)rb + cur * 4)));
+        MemMoveBytes(mBegin, rb, cur * sizeof(RefCountedObj *));
+        MemMoveBytes(mEnd, rb + cur, (n - cur) * sizeof(RefCountedObj *));
         mEnd = mBegin + n;
         return this;
     }
-    FUN_011e0744(mBegin, rb, (u32)((u8*)re - (u8*)rb));
+    MemMoveBytes(mBegin, rb, n * sizeof(RefCountedObj *));
     mEnd = mBegin + n;
     return this;
 }
 
 // @ 0x00811330
-void* __thiscall cSPUILayerManagerLike::Method11330(u32 a)
+void *__thiscall LayoutManagerOps::UpdateLayoutOrder(u32 a)
 {
     (void)a;
     return 0;
 }
 
 // @ 0x008115a0
-bool __thiscall cSPUILayerManagerLike::InitMessaging()
+bool __thiscall LayoutManagerOps::InitMessaging()
 {
-    u8* self = (u8*)this;
-    g_164cf58 = 1;
-    u8* sv = (u8*)EA_Messaging_GetServer();
-    ((void(__thiscall*)(void*, u32, void*, u32, void*))VT(sv)[0x20 / 4])(sv, 0x22568e7, self, 0, 0);
-    sv = (u8*)EA_Messaging_GetServer();
-    ((void(__thiscall*)(void*, u32, void*, u32, void*))VT(sv)[0x20 / 4])(sv, 0xf62ade, self, 0, 0);
-    FUN_006adc60(6, 0x40);
-    FUN_006adc60(8, 0x20);
-    for (int esi = 0xe4; esi > -0xc; esi -= 0xc)
-        ((void(__thiscall*)(void*, void*, void*))&FUN_00811110_sym)(self,
-            *(void**)(esi + 0x1544cc0), *(void**)(esi + 0x1544cc4));
+    g_bUsePackedLayouts = 1;
+    EA::Messaging::Server *sv = EA_Messaging_GetServer();
+    sv->AddHandler(static_cast<EA::Messaging::IHandlerRC *>(this), 0x22568e7);
+    sv = EA_Messaging_GetServer();
+    sv->AddHandler(static_cast<EA::Messaging::IHandlerRC *>(this), 0xf62ade);
+    SP_SetLRUCacheSize(6, 0x40);
+    SP_SetLRUCacheSize(8, 0x20);
+    extern WorldInitEntry g_defaultWorlds[20]; // 0x01544cc0
+    for (int i = 19; i >= 0; --i)
+        EnsureWorld(g_defaultWorlds[i].mId, g_defaultWorlds[i].mZOrder);
     return true;
 }
 
 // @ 0x008116e0
-void __thiscall cSPUILayerManagerLike::ShutdownMessaging()
+void __thiscall LayoutManagerOps::ShutdownMessaging()
 {
-    u8* self = (u8*)this;
-    u8* sv = (u8*)EA_Messaging_GetServer();
-    ((void(__thiscall*)(void*, void*, u32, u32))VT(sv)[0x2c / 4])(sv, self, 0xf62ade, 0xffffd8f1);
-    sv = (u8*)EA_Messaging_GetServer();
-    ((void(__thiscall*)(void*, void*, u32, u32))VT(sv)[0x2c / 4])(sv, self, 0x22568e7, 0xffffd8f1);
+    EA::Messaging::Server *sv = EA_Messaging_GetServer();
+    sv->RemoveHandler(this, 0xf62ade, -10000 + 1);
+    sv = EA_Messaging_GetServer();
+    sv->RemoveHandler(this, 0x22568e7, -10000 + 1);
 }
 
 // @ 0x008117f0
-bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection * coll, bool param)
+__declspec(noinline) bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection *coll, bool param)
 {
     // 554-byte body not reconstructed
-    (void)coll; (void)param;
-    return 0;
+    _ReadWriteBarrier();
+    (void)coll;
+    (void)param;
+    return false;
 }
 
 // @ 0x00811a20
-void __thiscall PtrVec_s0081_17f0::swap(PtrVec_s0081_17f0& rhs)
+void __thiscall PtrVec::swap(PtrVec &rhs)
 {
-    bool aOwner = (mBegin == 0) || (*(int*)((u8*)mBegin - 4) != 0);
-    bool bOwner = (rhs.mBegin == 0) || (*(int*)((u8*)rhs.mBegin - 4) != 0);
+    bool aOwner = (mBegin == 0) || (reinterpret_cast<int *>(mBegin)[-1] != 0);
+    bool bOwner = (rhs.mBegin == 0) || (reinterpret_cast<int *>(rhs.mBegin)[-1] != 0);
     if (aOwner && bOwner) {
-        void** t;
-        t = mBegin;  mBegin = rhs.mBegin;  rhs.mBegin = t;
-        t = mEnd;    mEnd   = rhs.mEnd;    rhs.mEnd   = t;
-        t = mCap;    mCap   = rhs.mCap;    rhs.mCap   = t;
+        RefCountedObj **t;
+        t = mBegin; mBegin = rhs.mBegin; rhs.mBegin = t;
+        t = mEnd;   mEnd   = rhs.mEnd;   rhs.mEnd   = t;
+        t = mCap;   mCap   = rhs.mCap;   rhs.mCap   = t;
         return;
     }
     // mismatch path uses a temporary copy + operator=; approximated
-    PtrVec_s0081_17f0 tmp;
+    PtrVec tmp;
     tmp.mBegin = 0; tmp.mEnd = 0; tmp.mCap = 0; tmp.mAlloc = 0; tmp.mInline = 0;
-    u32 n = (u32)((u8*)mEnd - (u8*)mBegin);
-    tmp.mBegin = (void**)operator_new(n, &g_spLayoutManager, 0, 0, 0, 0);
-    FUN_005c1dc0_(tmp.mBegin, mBegin, (void*)n);
-    tmp.mEnd = (void**)((u8*)tmp.mBegin + n);
+    u32 count = static_cast<u32>(mEnd - mBegin);
+    u32 bytes = count * sizeof(RefCountedObj *);
+    tmp.mBegin = static_cast<RefCountedObj **>(operator_new(bytes, &g_spLayoutManager, 0, 0, 0, 0));
+    CopyBackwardPtrs(tmp.mBegin, mBegin, mEnd);
+    tmp.mEnd = tmp.mBegin + count;
     tmp.mCap = tmp.mEnd;
-    *this = rhs;   // not a real operator= here; behavioural approximation
+    *this = rhs;
     mBegin = tmp.mBegin; mEnd = tmp.mEnd; mCap = tmp.mCap;
 }
 
 // @ 0x00811ad0
-void __thiscall cSPUILayout_s0081_17f0::Shutdown(u32 param_2)
+__declspec(noinline) void cSPUILayout::Shutdown(bool immediate)
 {
-    ResetChildWindowCache_();
-    void* c = mpCollection;
-    if (!c) return;
-    ((VF0v)VT(c)[1])(c);
-    void* c2 = mpCollection;
+    ResetChildWindowCache();
+    cSPUILayoutObjectCollection *c = mpObjectCollection.mpObject;
+    if (!c)
+        return;
+    c->AddRef();
+    cSPUILayoutObjectCollection *c2 = mpObjectCollection.mpObject;
     if (c2) {
-        mpCollection = 0;
-        ((VF0v)VT(c2)[2])(c2);
+        mpObjectCollection.mpObject = 0;
+        c2->Release();
     }
     if (g_spLayoutManager)
-        ((cSPUILayoutManager_s0081_17f0*)g_spLayoutManager)->CloseLayout(c, param_2);
-    ((VF0v)VT(c)[2])(c);
+        g_spLayoutManager->CloseLayout(c, immediate);
+    c->Release();
 }
 
 // @ 0x00811b30
 void cSPUILayoutObjectCollection::attach_parent()
 {
-    u8* s = (u8*)this;
-    if (*(u32*)(s + 0x88) == 0) return;
-    void** p = *(void***)(s + 0x64);
-    while (p != *(void***)(s + 0x68)) {
-        void* o = *p++;
-        IWindowHead* io = (IWindowHead*)o;
-        void* q = io->AsInterface(0xeeee8218);
-        if (q) {
-            void* parent = *(void**)(s + 0x88);
-            ((void(__thiscall*)(void*, void*))VT(parent)[0xd8 / 4])(parent, q);
-        }
+    if (!mpParent.mpObject)
+        return;
+    EA::COM::IUnknown32 **p = mObjects.mpBegin;
+    while (p != mObjects.mpEnd) {
+        EA::COM::IUnknown32 *io = *p++;
+        IWindowVtbl *q = static_cast<IWindowVtbl *>(io->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+        if (q)
+            static_cast<IWindowVtbl *>(mpParent.mpObject)->ChildAdd(q);
     }
-    ((CollStub*)this)->m11330();
+    place_it();
 }
 
 // 0x00811b80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00811b80/s00811b80.cpp
 void cSPUILayoutObjectCollection::OnLoad()
 {
-    u8* self = (u8*)static_cast<EA::UTFWinTools::SerCollection *>(this);
-    cSPUILayoutObjectCollection* coll = (cSPUILayoutObjectCollection*)(self - 8);
-    coll->attach_parent();
-    if (*(void**)(self + 0x8c)) {
-        void* fn = *(void**)(self + 0x8c);
-        void* a1 = *(void**)(self + 0x90);
-        ((void(__cdecl*)(void*, void*, int))fn)(a1, *(void**)(self + 0x88), 1);
+    attach_parent();
+    if (mpReloadCallback) {
+        typedef void (__cdecl *ReloadFn)(void *, cSPUILayout *, int);
+        reinterpret_cast<ReloadFn>(mpReloadCallback)(mpReloadCallbackContext, mpReloadLayoutContext, 1);
     }
-    ResetChildWindowCache_();
-    if ((*(u8*)(self - 8 + 0x20) & 1) != 0) {
-        void* svc = *(void**)(self - 8 + 0xc);
-        void* au = ((void*(__thiscall*)(void*, unsigned int))VT(svc)[0x10 / 4])(svc, 0x2fbf2058);
-        *(void**)(self - 8 + 0x10) = au;
+    ResetChildWindowCache();
+    if ((mSerFlags & 1) != 0) {
+        SerAutoUpdateVtbl *au = static_cast<SerAutoUpdateVtbl *>(
+        mService->FindPluginImplementing(static_cast<InterfaceId>(0x2fbf2058)));
+        mAutoUpdate = reinterpret_cast<ISerAutoUpdate *>(au);
         if (au) {
-            struct { u32 x, y, z; } k = { 0xefbda3ff, 0x050f4731, 0x250fe9a2 };
-            ((VF2v)VT(au)[0x10 / 4])(au, &k, (void*)(self - 8 + 8));
+            Key k;
+            k.mInstance = 0xefbda3ff;
+            k.mType = 0x050f4731;
+            k.mGroup = 0x250fe9a2;
+            au->Register(&k, this);
         }
     }
 }
@@ -1328,158 +1274,161 @@ void cSPUILayoutObjectCollection::OnLoad()
 // @ 0x00811c20
 bool cSPUILayoutObjectCollection::Reload()
 {
-    return 0;   // 768-byte body not reconstructed
+    return false;   // 768-byte body not reconstructed
 }
 
 // @ 0x00811f20
-void* __thiscall cSPUILayoutManager_s0081_17f0::ctor()
+LayoutManagerStorage *__thiscall LayoutManagerStorage::Construct()
 {
-    struct MgrBytes {
-        u8 mPad00[0x1c];
-        u8 mColor1;
-        u8 mPad1d[0x1b];
-        u8 mColor2;
-    };
-    u32* s = (u32*)this;
-    volatile u32* vs = (volatile u32*)s;
-    s[1] = (u32)&vtbl_SimCreatureAbility;
+    volatile LayoutManagerStorage *vs = this;
+    vtbl1 = &vtbl_SimCreatureAbility;
     _ReadWriteBarrier();
-    s[2] = 0;
-    s[0] = (u32)&vtbl_014182a4;
-    s[1] = (u32)&vtbl_014182a0;
-    vs[5] = 0;
-    vs[6] = 0;
-    vs[7] = 0;
-    u32* c = s + 4;
-    *c = (u32)c;
-    s[5] = (u32)c;
-    s[6] = 0;
-    ((MgrBytes*)s)->mColor1 = 0;
-    s[8] = 0;
+    mRefCount = 0;
+    vtbl0 = &vtbl_cSPUILayoutManager_IHandlerRC;
+    vtbl1 = &vtbl_cSPUILayoutManager_RefCount;
+    vs->mWorlds.mAnchor.mpNodeLeft = 0;
+    vs->mWorlds.mAnchor.mpNodeParent = 0;
+    vs->mWorlds.mAnchor.mColorWord = 0;
+    RetailRBNodeBase *c = &mWorlds.mAnchor;
+    c->mpNodeRight = c;
+    mWorlds.mAnchor.mpNodeLeft = c;
+    mWorlds.mAnchor.mpNodeParent = 0;
+    mWorlds.mAnchor.mColor = 0;
+    mWorlds.mnSize = 0;
     _ReadWriteBarrier();
-    u32* c2 = s + 0xb;
-    volatile u32* vc2 = (volatile u32*)c2;
-    vc2[1] = 0;
-    vc2[2] = 0;
-    vc2[3] = 0;
-    *c2 = (u32)c2;
-    s[0xc] = (u32)c2;
-    s[0xd] = 0;
-    ((MgrBytes*)s)->mColor2 = 0;
-    s[0xf] = 0;
-    g_spLayoutManager = s;
-    return s;
+    RetailRBNodeBase *c2 = &mObjectCollections.mAnchor;
+    volatile RetailRBNodeBase *vc2 = c2;
+    vc2->mpNodeLeft = 0;
+    vc2->mpNodeParent = 0;
+    vc2->mColorWord = 0;
+    c2->mpNodeRight = c2;
+    mObjectCollections.mAnchor.mpNodeLeft = c2;
+    mObjectCollections.mAnchor.mpNodeParent = 0;
+    mObjectCollections.mAnchor.mColor = 0;
+    mObjectCollections.mnSize = 0;
+    g_spLayoutManager = reinterpret_cast<cSPUILayoutManager *>(this);
+    return this;
 }
 
 // @ 0x00811f80
-void* __thiscall cSPUILayoutManager_s0081_17f0::scalarDtor(u8 flag)
+LayoutManagerStorage *__thiscall LayoutManagerStorage::ScalarDtor(u8 flag)
 {
-    u8* s = (u8*)this;
-    *(u32*)s = (u32)&vtbl_014182a4;
-    *(u32*)(s + 4) = (u32)&vtbl_014182a0;
+    vtbl0 = &vtbl_cSPUILayoutManager_IHandlerRC;
+    vtbl1 = &vtbl_cSPUILayoutManager_RefCount;
     g_spLayoutManager = 0;
-    // mObjectCollections (0x28) is torn down first, then mWorlds (0xc)
-    ((CollTree_s0081_17f0*)(s + 0x28))->~CollTree_s0081_17f0();
-    ((WorldTree_s0081_17f0*)(s + 0xc))->~WorldTree_s0081_17f0();
-    *(u32*)(s + 4) = (u32)&vtbl_SimCreatureAbility;
-    *(u32*)s = (u32)&vtbl_SkinnerPaintSystem;
-    if (flag & 1) operator_delete__(s);
-    return s;
+    // mObjectCollections (+0x28) is torn down first, then mWorlds (+0x0c)
+    mObjectCollections.~CollMapStorage();
+    mWorlds.~WorldMapStorage();
+    vtbl1 = &vtbl_SimCreatureAbility;
+    vtbl0 = &vtbl_SkinnerPaintSystem;
+    if (flag & 1)
+        operator_delete__(this);
+    return this;
 }
 
 // @ 0x00811fe0
-void __thiscall cSPUILayout_s0081_17f0::dtor()
+void __thiscall LayoutHelper::DestroyLayout()
 {
-    cSPUILayout_s0081_17f0* p = this;
-    void* c = p->mpCollection;
-    *(void**)p = &vtbl_UI_cConnectionDialog;
-    if (c) p->Shutdown(1);
-    c = p->mpCollection;
-    if (c) ((VF0v)VT(c)[2])(c);
-    *(void**)p = &vtbl_SimContentValidationSummarizer;
+    LayoutVptr *vp = reinterpret_cast<LayoutVptr *>(this);
+    cSPUILayoutObjectCollection *c = mpObjectCollection.mpObject;
+    vp->vtbl = &vtbl_UI_cConnectionDialog;
+    if (c)
+        Shutdown(true);
+    c = mpObjectCollection.mpObject;
+    if (c)
+        c->Release();
+    vp->vtbl = &vtbl_SimContentValidationSummarizer;
 }
 
 // @ 0x00812010
-bool cSPUILayoutObjectCollection::SetParentWin(EA::UTFWin::IWindow * p, bool b, unsigned int c)
+bool cSPUILayoutObjectCollection::SetParentWin(IWindow *p, bool b, unsigned int c)
 {
-    u8* s = (u8*)this;
-    if (!p && b) {
-        p = (EA::UTFWin::IWindow *)((cSPUILayoutManager*)g_spLayoutManager)->GetWorldMainWindow(c);
-    }
-    void* cur = *(void**)(s + 0x88);
-    if (p == cur) return 1;
-    if (cur) detach_parent();
-    void* old = *(void**)(s + 0x88);
+    if (!p && b)
+        p = g_spLayoutManager->GetWorldMainWindow(c);
+    IWindow *cur = mpParent.mpObject;
+    if (p == cur)
+        return true;
+    if (cur)
+        detach_parent();
+    IWindow *old = mpParent.mpObject;
     if (p != old) {
-        if (p) ((VF0v)VT(p)[0])(p);
-        *(void**)(s + 0x88) = p;
-        if (old) ((VF0v)VT(old)[1])(old);
+        if (p)
+            p->AddRef();
+        mpParent.mpObject = p;
+        if (old)
+            old->Release();
     }
-    if (*(u32*)(s + 0x88)) attach_parent();
-    return 1;
+    if (mpParent.mpObject)
+        attach_parent();
+    return true;
 }
 
 // @ 0x00812090
-void* __thiscall cSPUILayout_s0081_17f0::scalarDtor(u8 flag)
+void *__thiscall LayoutHelper::ScalarDestroyLayout(u8 flag)
 {
-    cSPUILayout_s0081_17f0* p = this;
-    void* c = p->mpCollection;
-    *(void**)p = &vtbl_UI_cConnectionDialog;
-    if (c) p->Shutdown(1);
-    c = p->mpCollection;
-    if (c) ((VF0v)VT(c)[2])(c);
-    *(void**)p = &vtbl_SimContentValidationSummarizer;
-    if (flag & 1) operator_delete__(p);
-    return p;
+    LayoutVptr *vp = reinterpret_cast<LayoutVptr *>(this);
+    cSPUILayoutObjectCollection *c = mpObjectCollection.mpObject;
+    vp->vtbl = &vtbl_UI_cConnectionDialog;
+    if (c)
+        Shutdown(true);
+    c = mpObjectCollection.mpObject;
+    if (c)
+        c->Release();
+    vp->vtbl = &vtbl_SimContentValidationSummarizer;
+    if (flag & 1)
+        operator_delete__(this);
+    return this;
 }
 
 // @ 0x008120d0
-u8 __thiscall cSPUILayout_s0081_17f0::InitB(u32* key, u32 b, u32 c)
+bool cSPUILayout::Init(const Key &key, bool b, unsigned int c)
 {
-    ResetChildWindowCache_();
-    void* coll = ((cSPUILayoutManager_s0081_17f0*)g_spLayoutManager)->CreateLayoutObjects((u32)key);
-    void* old = mpCollection;
+    ResetChildWindowCache();
+    cSPUILayoutObjectCollection *coll = g_spLayoutManager->OpenLayout(key);
+    cSPUILayoutObjectCollection *old = mpObjectCollection.mpObject;
     if (coll != old) {
-        if (coll) ((VF0v)VT(coll)[1])(coll);
-        mpCollection = coll;
-        if (old) ((VF0v)VT(old)[2])(old);
+        if (coll)
+            coll->AddRef();
+        mpObjectCollection.mpObject = coll;
+        if (old)
+            old->Release();
     }
-    void* cur = mpCollection;
+    cSPUILayoutObjectCollection *cur = mpObjectCollection.mpObject;
     if (cur) {
-        f8 = key[0]; fc = key[1]; f10 = key[2];
-        if (*(u32*)((u8*)cur + 0x88) == 0)
-            return ((cSPUILayoutObjectCollection_s0081_17f0*)cur)->SetParentWin(0, b, c);
-        return 1;
+        Key *dstKey = reinterpret_cast<Key *>(mResourceKey);
+        dstKey->mInstance = key.mInstance;
+        dstKey->mType = key.mType;
+        dstKey->mGroup = key.mGroup;
+        if (!cur->mpParent.mpObject)
+            return cur->SetParentWin(0, b, c);
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00812160
-u8 __thiscall cSPUILayout_s0081_17f0::InitA(void* name, u32 b, u32 c, u32 d)
+bool cSPUILayout::Init(const wchar_t *name, int group, bool b, unsigned int c)
 {
-    u32 k[3] = { 0, 0, 0 };
-    SPKeyFromName(k, (u32)name, 0x0510a95b, b);
-    return InitB(k, c, d);
+    Key k;
+    SPKeyFromName(&k, name, 0x0510a95b, group);
+    return Init(k, b, c);
 }
 
 // @ 0x008121b0
-bool cSPUILayout::SetParentWin(EA::UTFWin::IWindow * p, bool b, unsigned int c)
+bool cSPUILayout::SetParentWin(IWindow *p, bool b, unsigned int c)
 {
     if (mpObjectCollection.mpObject)
-        return ((cSPUILayoutObjectCollection*)mpObjectCollection.mpObject)->SetParentWin(p, b, c);
-
-    return 0;
+        return mpObjectCollection.mpObject->SetParentWin(p, b, c);
+    return false;
 }
 
 // @ 0x00812210
-bool __cdecl FUN_00812210(VecView* a, VecView* b)
+bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b)
 {
-    void* ab = a->begin;
-    void* bb = b->begin;
-    int la = (int)((u8*)a->end - (u8*)a->begin);
-    int lb = (int)((u8*)b->end - (u8*)b->begin);
+    int la = static_cast<int>(a->end - a->begin);
+    int lb = static_cast<int>(b->end - b->begin);
     int len = lb < la ? lb : la;
-    int r = eastl_Compare_(ab, bb, len);
+    int r = eastl_CompareBytes(a->begin, b->begin, len);
     if (r == 0)
         return la < lb;
     return r < 0;
@@ -1490,54 +1439,58 @@ bool __cdecl FUN_00812210(VecView* a, VecView* b)
 // returning it.
 // @ 0x00812310
 RBTreeIter1 __thiscall RBTree1::eraseSys(RBTreeIter1 position)
-{    void* node = position.mpNode;
+{
+    StringMapNode *node = position.mpNode;
     count--;
-    position.mpNode = eastl_RBTreeIncrement_(node);
-    eastl_RBTreeErase(node, (u8*)this + 4);
-    void* data = *(void**)((u8*)node + 0x10);
-    if (*(int*)((u8*)node + 0x18) - (int)data > 1 && data) operator_delete__(data);
+    position.mpNode = static_cast<StringMapNode *>(eastl_RBTreeIncrement(node));
+    eastl_RBTreeErase(node, &mAnchor);
+    char *data = node->mKey.begin;
+    if (node->mCap - data > 1 && data)
+        operator_delete__(data);
     operator_delete__(node);
-    return position;}
+    return position;
+}
 
 // @ 0x00812370
-void __thiscall RBTree1::Method12370(void** out, VecView* key)
+void __thiscall RBTree1::Method12370(void **out, StringSlice *key)
 {
-    u8* self = (u8*)this;
     bool bLess = true;
-    RBNode1* node = *(RBNode1**)(self + 0xc);
-    RBNode1* last = 0;
+    StringMapNode *node = static_cast<StringMapNode *>(mAnchor.mpNodeParent);
+    StringMapNode *last = 0;
     while (node) {
         last = node;
-        u8* n = (u8*)node;
-        int kl = (int)((u8*)key->end - (u8*)key->begin);
-        int nl = *(int*)(n + 0x14) - *(int*)(n + 0x10);
+        int kl = static_cast<int>(key->end - key->begin);
+        int nl = static_cast<int>(node->mKey.end - node->mKey.begin);
         int len = kl <= nl ? kl : nl;
-        int r = eastl_Compare_((void*)key->begin, *(void**)(n + 0x10), len);
-        if (r == 0) r = (kl < nl) ? -1 : (nl < kl);
+        int r = eastl_CompareBytes(key->begin, node->mKey.begin, len);
+        if (r == 0)
+            r = (kl < nl) ? -1 : (nl < kl);
         bLess = r < 0;
-        node = bLess ? *(RBNode1**)(n + 4) : *(RBNode1**)n;
+        node = static_cast<StringMapNode *>(bLess ? node->mpNodeLeft : node->mpNodeRight);
     }
-    RBNode1* cand = last;
+    StringMapNode *cand = last;
     int useUpper = 0;
     if (bLess) {
-        if (last == *(RBNode1**)(self + 8)) { useUpper = 1; }
-        else cand = (RBNode1*)eastl_RBTreeDecrement_(last);
+        if (last == mAnchor.mpNodeLeft)
+            useUpper = 1;
+        else
+            cand = static_cast<StringMapNode *>(eastl_RBTreeDecrement(last));
     }
     if (!useUpper) {
-        bool lt = FUN_00812210((VecView*)((u8*)cand + 0x10), key);
+        bool lt = CompareStringSlices(&cand->mKey, key);
         if (!lt) {
             *out = cand;
-            *((u8*)out + 4) = 0;
+            reinterpret_cast<u8 *>(out)[4] = 0;
             return;
         }
     }
-    FUN_00812280_(out, cand, key, 0);
-    *out = *(void**)out;
-    *((u8*)out + 4) = 1;
+    InsertStringMapNode(out, cand, key, 0);
+    *out = *out;
+    reinterpret_cast<u8 *>(out)[4] = 1;
 }
 
 // @ 0x008124a0
-void cSPUILayoutCheat_s0081_24a0::Execute(cArguments_s0081_24a0* args)
+void cSPUILayoutCheat::Execute(cArguments *args)
 {
     args->MainArguments(0);
     int n = args->NumArguments();
@@ -1545,27 +1498,23 @@ void cSPUILayoutCheat_s0081_24a0::Execute(cArguments_s0081_24a0* args)
         EA_ArgScript_Output(mParser, "List of loaded UI layouts:\n");
         return;
     }
-    char* load = args->OptionArguments("load", 1, 3, 0);
-    if (load) {
+    const char *const *load = args->OptionArguments("load", 0, 1, 3);
+    if (load)
         return;
-    }
-    char* unload = args->OptionArguments("unload", 1);
-    if (unload) {
+    const char *const *unload = args->OptionArguments("unload", 1);
+    if (unload)
         return;
-    }
-    if (args->HasFlag("textures")) {
+    if (args->HasFlag("textures"))
         SP_CheatManager();
-    }
 }
 
 // @ 0x009a9600
-void S9a9600::f(void* node_)
+void __thiscall WorldMapStorage::DoNukeSubtree(eastl::rbtree_node_base *node)
 {
-  char* node = (char*)node_;
-  while (node) {
-    ((S9a9600*)this)->f(*(void**)node);
-    char* next = *(char**)(node + 4);
-    FUN_f47380(node);
-    node = next;
-  }
+    while (node) {
+        DoNukeSubtree(node->mpNodeRight);
+        eastl::rbtree_node_base *next = node->mpNodeLeft;
+        operator_delete__(node);
+        node = next;
+    }
 }

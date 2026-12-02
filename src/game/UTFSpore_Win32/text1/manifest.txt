@@ -1,16 +1,16 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/text1.cpp  ??0cSPUITextWin@@QAE@XZ  00834020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_9886d0@WinText@@QAEXPAH@Z  009886d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_988760@WinText@@QAEXPAX@Z  00988760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_988780@WinText@@QAEXH@Z  00988780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_988860@WinText@@QAEXI@Z  00988860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_988890@WinText@@QAEXXZ  00988890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_9888c0@WinText@@QAEXI@Z  009888c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_988c40@WinText@@QAEXI@Z  00988c40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_988c90@WinText@@QAEXI@Z  00988c90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_988f60@WinText@@QAEDIPAM@Z  00988f60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_988f90@WinText@@QAEXXZ  00988f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_9890d0@WinText@@QAEPAU1@E@Z  009890d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?Factory@WinText@@SAPAU1@HI@Z  00989130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_9887b0@WinText@@QAEXM@Z  009887b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/text1.cpp  ?m_988710@WinText@@QAEXIE@Z  00988710  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?DoMessage@WinText@@UAEXPBVMessage@UTFWin@EA@@@Z  009886d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?SetText@WinText@@UAEXPB_W@Z  00988760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?SetTextColor@WinText@@UAEXI@Z  00988780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?OnRebuild@WinText@@UAEXPAVRenderContext@UTFWin@EA@@@Z  00988860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?SerUpdate@WinText@@QAEXXZ  00988890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?UpdateTextStyleProp@WinText@@UAEXI@Z  009888c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?AutoSize@WinText@@UAEXI@Z  00988c40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?EmbeddedCalcSize@WinText@@UAEXI@Z  00988c90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?OnAutoSize@WinText@@UAEDIPAM@Z  00988f60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?Destroy@WinText@@QAEXXZ  00988f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?ScalarDeletingDtor@WinText@@QAEPAV1@E@Z  009890d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?CreateDefault@WinText@@SAPAVIWinTextBase@@HI@Z  00989130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?SetTextSize@WinText@@UAEXM@Z  009887b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?SetFlag@WinText@@UAEXIE@Z  00988710  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
