@@ -127,7 +127,7 @@ struct PtrElem {
 };
 
 // fixed_vector<PtrElem, 8>: 0x14-byte vector header, 0x20-byte buffer at +0x18
-struct FixedVec8 {
+struct FixedVector8 {
     PtrElem* mpBegin;
     PtrElem* mpEnd;
     PtrElem* mpCapacity;
@@ -135,7 +135,7 @@ struct FixedVec8 {
     uint32_t mPad;
     PtrElem mBuffer[8];
 
-    FixedVec8();                     // 0x00533360
+    FixedVector8();                     // 0x00533360
     void DoFreeBase();               // 0x004c0b80 (~VectorBase)
     __forceinline void Destroy()
     {
@@ -144,13 +144,13 @@ struct FixedVec8 {
             ;
         DoFreeBase();
     }
-    __forceinline ~FixedVec8() { Destroy(); }
+    __forceinline ~FixedVector8() { Destroy(); }
 };
 
 // 0x48-byte element: 12 bytes of data + fixed_vector
 struct E48 {
     uint32_t a, b, c;
-    FixedVec8 mList;
+    FixedVector8 mList;
     uint32_t d;
     E48& operator=(const E48& x);    // 0x00503930
     __forceinline ~E48() {}
@@ -176,7 +176,7 @@ struct Transform {
 // 0xd8-byte element: 0x10 bytes of data + fixed_vector + more
 struct Ed8 {
     uint32_t a, b, c, d;
-    FixedVec8 mList;
+    FixedVector8 mList;
     uint32_t rest[(0xd8 - 0x10 - 0x38) / 4];
     Ed8();                           // 0x00501760
     Ed8(const Ed8& x);               // 0x00502f60

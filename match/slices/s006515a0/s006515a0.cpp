@@ -274,12 +274,12 @@ struct AutoHandler {                 // EA::Messaging::AutoHandler
 };
 
 struct GB0 { virtual ~GB0() {} virtual void b0f1(); };
-struct GB1 { virtual ~GB1() {} virtual void b1f1(); };
+struct AssetGridBase1 { virtual ~AssetGridBase1() {} virtual void b1f1(); };
 struct GB2 { virtual void b2f0(); virtual void b2f1(); };
 struct GB3 { GB3() : mRefCount(0) {} virtual ~GB3() {} int mRefCount; };
 
-struct cSPUIAssetGrid : GB0, GB1, GB2, GB3 {
-    // GB0 @0, GB1 @4, GB2 @8, GB3 @0xc (mRefCount @0x10)
+struct cSPUIAssetGrid : GB0, AssetGridBase1, GB2, GB3 {
+    // GB0 @0, AssetGridBase1 @4, GB2 @8, GB3 @0xc (mRefCount @0x10)
     bool mIsVisible;                              // +0x14
     AutoRefCount<ILayout> mLayout;                // +0x18
     AutoRefCount<IWin> w1c;

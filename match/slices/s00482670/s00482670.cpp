@@ -258,16 +258,16 @@ float VectorLength(const Vec3* v);                          // 0x0040ae50
 void Vec3_Normalize(Vec3* dst, const Vec3* src);            // 0x00436ce0
 
 
-struct PartTransform {                                      // 0x38 bytes
+struct ModelPartTransform {                                      // 0x38 bytes
     char data[0x38];
-    PartTransform(const PartTransform& src);                // 0x0040ce80
+    ModelPartTransform(const ModelPartTransform& src);                // 0x0040ce80
     void Invert();                                          // 0x0040efa0
     void Apply(Vec3& v);                                    // 0x0044d4f0
 };
 
 struct EditorPart {
     char pad00[8];
-    PartTransform mTransform;                               // +0x08
+    ModelPartTransform mTransform;                               // +0x08
 };
 struct EditorBlock {
     char pad00[0x10];
@@ -325,7 +325,7 @@ void SP::cSPEditorHandleDeform::Update()
         Vec3 dirVec;
         Mat33 pivotMat;
         this->mTriangleInfo.GetPose(&pivotOrigin, &pivotMat);
-        PartTransform partXf(this->mBlock->GetPart()->mTransform);
+        ModelPartTransform partXf(this->mBlock->GetPart()->mTransform);
         partXf.Invert();
         ScratchSlots<17>();
         Mat33 toBlock = Mat33_Mul(pivotMat, ConvertRotation((char*)this->mBlock->GetPart() + 0x1c));

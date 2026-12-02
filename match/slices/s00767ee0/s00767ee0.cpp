@@ -200,21 +200,21 @@ UnionState::~UnionState()
 }
 
 // fixed-capacity vectors
-struct VecA {
+struct VecAOwner {
     IRefB** mpBegin;                    // +0x00
     IRefB** mpEnd;                      // +0x04
     IRefB** mpCapacity;                 // +0x08
     uint32_t mAllocator[2];             // +0x0c
     uint32_t mFlag;                     // +0x14
     void*   mStorage[0x80 / 4];         // +0x18
-    VecA()
+    VecAOwner()
     {
         mpBegin = (IRefB**)mStorage;
         mpEnd   = mpBegin;
         mFlag = 0;
         mpCapacity = (IRefB**)((char*)mpBegin + 0x80);
     }
-    ~VecA();                            // 0x4b5440
+    ~VecAOwner();                            // 0x4b5440
 };
 struct VecB {
     void** mpBegin;                     // +0x00
@@ -265,7 +265,7 @@ public:
     AutoRef<IObj> m_p28;                // +0x28
     UnionState m_state;                 // +0x2c
     AutoRef<IRefB> m_100;               // +0x100
-    VecA  m_vecA;                       // +0x104
+    VecAOwner  m_vecA;                       // +0x104
     VecB  m_vecB;                       // +0x19c
     char  m334;                         // +0x334
 };

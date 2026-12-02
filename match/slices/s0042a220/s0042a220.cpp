@@ -119,7 +119,7 @@ struct DequeIter {
     DequeIter(const DequeIter& o);               // 0x00420050
     DequeIter(const DequeIter& o, int);
     DequeIter& operator++();                      // 0x004253C0
-    DequeIter& operator+=(int n);                 // 0x0042D5C0
+    DequeIter& Advance(int n);                     // 0x0042d5c0
     DequeIter operator+(int n) const;
     void* Func3(DequeIter* out, const DequeIter& p1, const DequeIter& p2, int);
     void Func2(const DequeIter& p1, const DequeIter& p2, int);
@@ -137,7 +137,7 @@ DequeIter::DequeIter(const DequeIter& o, int)
 // @ 0x0042A870
 DequeIter DequeIter::operator+(int n) const
 {
-    return DequeIter(DequeIter(*this) += n);
+    return DequeIter(DequeIter(*this).Advance(n));
 }
 
 // @ 0x0042A8B0

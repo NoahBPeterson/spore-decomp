@@ -235,7 +235,7 @@ struct Stopwatch {
   int mMode;                  // +0x10 (1 == rdtsc)
   float mUnitsPerSecond;      // +0x14
   Stopwatch(int units, bool b);    // 0x0093a560 (callee pops)
-  __int64 GetElapsedTime();        // 0x0093a3a0
+  __int64 GetElapsedTimeFloat();   // 0x0093a3a0
   void Reset();
 };
 inline void Stopwatch::Reset() {
@@ -472,7 +472,7 @@ bool CPL::DoMessage(int a, void* b)
       ((void(__thiscall*)(void*))(*(void***)this)[0x20 / 4])(this);
     }
     Stopwatch& sw = mStopwatch;
-    mTime = (float)sw.GetElapsedTime() * sw.mUnitsPerSecond;
+    mTime = (float)sw.GetElapsedTimeFloat() * sw.mUnitsPerSecond;
   }
   return false;
 }
@@ -698,7 +698,7 @@ void CPL::func20h()
   }
   Stopwatch& sw = mStopwatch;
   sw.Reset();
-  mTime = (float)sw.GetElapsedTime() * sw.mUnitsPerSecond;
+  mTime = (float)sw.GetElapsedTimeFloat() * sw.mUnitsPerSecond;
 }
 
 // @ 0x00828a50

@@ -172,12 +172,12 @@ struct TmpB { uint32_t d[0x138]; void FUN_00f2d680(); void FUN_00dfbba0(); };
 struct TmpA { uint32_t d[0x9f8]; void* FUN_00f2d260(); void FUN_00dfce90(); };
 
 // ---- objects owned by the scenario (smart-ref'd)
-struct RefObj : IRef {             // 0x2cb0 bytes
+struct SimRefObject : IRef {             // 0x2cb0 bytes
     char pad[0x2cb0 - 4];
-    RefObj();                      // 0x00f2e7d0
+    SimRefObject();                      // 0x00f2e7d0
     void FUN_00dffa30(State* s);
 };
-struct Holder { char pad[0x14]; RefObj* mpRef; };
+struct Holder { char pad[0x14]; SimRefObject* mpRef; };
 struct IFace : IRef {
     virtual void v2();
     virtual Holder* Query(uint32_t id);    // +0xc
@@ -191,7 +191,7 @@ void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
 struct Scenario9;
 struct ScnObj : IFace {            // 0x18 bytes
     char pad[0x14];
-    ScnObj(Scenario9* s, RefObj* r, int z);   // 0x00f3cc40
+    ScnObj(Scenario9* s, SimRefObject* r, int z);   // 0x00f3cc40
 };
 
 struct Scenario9 {
@@ -347,15 +347,11 @@ void Scenario9::f455e0(uint32_t id)
     // release the objects held by the slot
     int k = found->mKind1;
     char* o = (char*)found + 8;
-    if (k >= 0) {
-        if (k > 1) {
-            if (k != 2)
-                goto skip1;
+    if (k == 0 || k == 1 || k == 2) {
+        if (k == 2)
             o = (char*)found + 0x30;
-        }
         FUN_00b3d310(o)->FUN_00b52020();
     }
-skip1:
     if (found->mKind2 == 2) {
         char* o2 = (char*)found + 0x58;
         FUN_00b3d310(o2)->FUN_00b52020();
@@ -387,15 +383,15 @@ void Scenario9::f45970()
         IFace* r = g16065d8.FUN_00f31ee0();
         h = r ? r->Query(0x743bb11) : 0;
     }
-    RefObj* ref = 0;
+    SimRefObject* ref = 0;
     if (h) {
-        RefObj* r = h->mpRef;
+        SimRefObject* r = h->mpRef;
         if (r) {
             r->AddRef();
             ref = r;
         }
     } else {
-        RefObj* r = new ("Simulator", 0, 0, 0, 0) RefObj();
+        SimRefObject* r = new ("Simulator", 0, 0, 0, 0) SimRefObject();
         if (r) {
             r->AddRef();
             ref = r;
@@ -422,8 +418,8 @@ void Scenario9::f45a80()
     if (g16065f8 == 0 && g16065fc) {
         Holder* h = g16065fc->Query(0x743bb11);
         if (h) {
-            RefObj* r = new ("Simulator", 0, 0, 0, 0) RefObj();
-            RefObj* old = h->mpRef;
+            SimRefObject* r = new ("Simulator", 0, 0, 0, 0) SimRefObject();
+            SimRefObject* old = h->mpRef;
             if (r != old) {
                 if (r)
                     r->AddRef();

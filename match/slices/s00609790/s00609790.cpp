@@ -46,8 +46,8 @@ inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
 template <typename T>
 inline const T& max_alt(const T& a, const T& b) { return a < b ? b : a; }
 
-int Compare(const char* p1, const char* p2, unsigned int n);   // 0x00606ea0
-int CompareI(const char* p1, const char* p2, unsigned int n);  // 0x005f7870
+int CompareI(const char* p1, const char* p2, unsigned int n);   // 0x00606ea0
+int Compare(const char* p1, const char* p2, unsigned int n);  // 0x005f7870
 
 // @ 0x00609d50
 template <typename I1, typename I2>
@@ -135,14 +135,14 @@ struct basic_string {
     const int n1 = (int)(pEnd1 - pBegin1);
     const int n2 = (int)(pEnd2 - pBegin2);
     const int nMin = min_alt(n1, n2);
-    const int cmp = Compare(pBegin1, pBegin2, (size_type)nMin);
+    const int cmp = CompareI(pBegin1, pBegin2, (size_type)nMin);
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
   }
   static int comparei(const T* pBegin1, const T* pEnd1, const T* pBegin2, const T* pEnd2) {
     const int n1 = (int)(pEnd1 - pBegin1);
     const int n2 = (int)(pEnd2 - pBegin2);
     const int nMin = min_alt(n1, n2);
-    const int cmp = CompareI(pBegin1, pBegin2, (size_type)nMin);
+    const int cmp = Compare(pBegin1, pBegin2, (size_type)nMin);
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
   }
   int compare(const basic_string& x) const;
