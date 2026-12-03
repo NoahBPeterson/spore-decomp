@@ -280,7 +280,11 @@ struct Rec {                 // accumulator record (12 bytes)
     int      threshold;      // +8
     Rec() : f0(0), f1(0), fpad(0), f8(0), value(0), threshold(0) {}
 };
-struct Entry { uint32_t key; Rec rec; };    // 16 bytes
+struct Entry {
+    uint32_t key; Rec rec;
+    Entry() {}
+    Entry(uint32_t k, const Rec& r) : key(k), rec(r) {}
+};    // 16 bytes
 struct VMap {
     Entry* mBegin; Entry* mEnd; Entry* mCap;
     int a1, a2;
@@ -430,8 +434,7 @@ extern Controller* g_pController;          // 0x015FC250
 // @ 0x00676660
 Rec* Controller::FUN_00676660(uint32_t id)
 {
-    Entry key;
-    key.key = id;
+    Entry key(id, Rec());
     Controller* t = this;
     if (!FUN_00675700(id))
         t = (Controller*)mpSer;
@@ -756,9 +759,8 @@ void Controller::DecrementAccumulatorValue()
 // @ 0x00676F60
 void Controller::FUN_00676F60(int* pmsg)
 {
-    int msg[3];
-    msg[0] = pmsg[0]; msg[1] = pmsg[1]; msg[2] = pmsg[2];
-    if (msg[1] == 0x366a930d && !mFlag24) {
+    ResKey msg = *(ResKey*)pmsg;
+    if (msg.type == 0x366a930d && !mFlag24) {
         Rec* r = FUN_00676660(0xcccf91a1);
         r->value++;
         if (r->f0 && FUN_006751C0(r))

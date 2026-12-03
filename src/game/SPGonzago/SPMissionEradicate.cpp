@@ -105,6 +105,12 @@ struct WString {
   wchar_t* mpBegin;         // +0x00
   wchar_t* mpEnd;           // +0x04
   void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+  bool empty() const { return mpBegin == mpEnd; }
+  WString& operator=(const WString& x) {
+    if (&x != this)
+      assign(x.mpBegin, x.mpEnd);
+    return *this;
+  }
 };
 struct UintVec {
   uint* mpBegin;            // +0x00
@@ -778,19 +784,16 @@ void* cSPMissionEradicate_s00c4_ef00::Init()
 // @ 0x00c4f890
 void cSPMissionEradicate_s00c4_ef00::GetUIShortDescription(void* out)
 {
-  WString* self = &mDesc14c;
-  if (mDesc14c.mpBegin == mDesc14c.mpEnd) {
+  if (mDesc14c.empty()) {
     switch (mState) {
       case 0: GetText(0xaad9c0b3, out); break;
       case 1: GetText(0x4e1f8fa8, out); break;
-      case 2: GetText(0xb4dfecf, out); break;
-      case 3: GetText(0xa5ed0254, out); break;
+      case 3: GetText(0xb4dfecf, out); break;
+      case 2: GetText(0xa5ed0254, out); break;
     }
-    if (out != self)
-      self->assign(((WString*)out)->mpBegin, ((WString*)out)->mpEnd);
+    mDesc14c = *(WString*)out;
   } else {
-    if (out != self)
-      ((WString*)out)->assign(mDesc14c.mpBegin, mDesc14c.mpEnd);
+    *(WString*)out = mDesc14c;
   }
 }
 

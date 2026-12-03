@@ -338,9 +338,13 @@ public:
 };
 class cVehicleView_s00e9_4b60 : public cSpatialObjectView_s00e9_4b60 {
 public:
-    uint8_t  m038[0x20];                        // +0x038 cGonzagoTimer (effects)
-    uint8_t  m058[0x20];                        // +0x058 cGonzagoTimer (path)
-    uint8_t  m078[0x20];                        // +0x078 cGonzagoTimer (trail)
+    struct TimerCtor {
+        uint8_t pad[0x20];
+        TimerCtor() { ((tHost*)this)->FUN_00b63890(); }
+    };
+    TimerCtor m038;                             // +0x038 cGonzagoTimer (effects)
+    TimerCtor m058;                             // +0x058 cGonzagoTimer (path)
+    TimerCtor m078;                             // +0x078 cGonzagoTimer (trail)
     uint32_t m98;                               // +0x098 elapsed-timer running handle
     uint32_t m9c;                               // +0x09c elapsed-timer callback
     uint32_t ma0;                              // +0x0a0 movement sound id
@@ -1069,27 +1073,22 @@ void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i)
 
 // @ 0x00e94b60
 cVehicleView_s00e9_4b60::cVehicleView_s00e9_4b60()
+    : m98(0)
+    , m9c(0)
+    , ma0(0)
+    , ma4(1.0f)
+    , ma8(1.0f)
+    , mac(2.5f)
+    , mb0(0)
+    , mb4(DAT_016c5ca0)
+    , mb8(DAT_016c5ca4)
+    , mbc(DAT_016c5ca8)
+    , mc0(0.0f)
+    , mc4(5.0f)
+    , mc8(0)
+    , mcc(0)
 {
-    ((tHost*)((char*)this + 0x38))->FUN_00b63890();
-    ((tHost*)((char*)this + 0x58))->FUN_00b63890();
-    ((tHost*)((char*)this + 0x78))->FUN_00b63890();
-
-    mac = 2.5f;
-    mb0 = 0;
-    m98 = 0;
-    m9c = 0;
-    ma0 = 0;
-    ma4 = 1.0f;
-    ma8 = 1.0f;
-    mb4 = DAT_016c5ca0;
-    mb8 = DAT_016c5ca4;
-    mbc = DAT_016c5ca8;
-    mc0 = 0.0f;
-    mc4 = 5.0f;
-    mc8 = 0;
-    mcc = 0;
-    Vec3_s00e9_4b60 one(1.0f, 1.0f, 1.0f);
-    mColor = one;
+    mColor = Vec3_s00e9_4b60(1.0f, 1.0f, 1.0f);
 }
 
 // @ 0x00e94c50

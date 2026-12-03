@@ -488,21 +488,24 @@ void __stdcall DoFreeNodesExpr(void* bucketArray, int bucketCount)
 }
 
 // @ 0x0083dd70
+#pragma inline_depth(0)
 float cExpression::EvalSignedRealNumber(const char*& p)
 {
-    char c;
     for (;;) {
         DiscardWhiteSpace(&p);
-        c = *p;
-        if (c != '+')
+        switch (*p) {
+        case '+':
+            ++p;
             break;
-        ++p;
+        case '-':
+            ++p;
+            return -EvalSignedRealNumber(p);
+        default:
+            return EvalRealNumber(p);
+        }
     }
-    if (c != '-')
-        return EvalRealNumber(p);
-    ++p;
-    return -EvalSignedRealNumber(p);
 }
+#pragma inline_depth()
 
 // @ 0x0083dea0
 int ExprHashtable::erase(const eastl::string8& key)

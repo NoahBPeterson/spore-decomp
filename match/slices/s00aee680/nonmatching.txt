@@ -6,4 +6,3 @@
 00aeee50  172  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) behavior flag query; the resource lookup is unresolved so the four byte stores fold away; equiv UNSUPPORTED (unresolved resource services)
 00aef0e0  446  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) debug behavior tick; the resource lookup and the random draws are unresolved so both vector picks collapse and the action switch is empty; equiv UNSUPPORTED (unresolved random and resource services)
 00aef410  170  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) blend update; the blend ramp and the owner transform blend are modelled but the first predicate and the float stores are ordered differently; equiv FAIL (5/5 valid inputs mismatched; first esp)
-00aef570  119  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) velocity accumulate; retail loads all four accumulators into registers before the adds which needs an aligned vector temporary; equiv WEAK (40 valid inputs, 100.0% coverage)

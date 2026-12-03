@@ -1,10 +1,8 @@
 006bc1b0  233  schedule: R49 (2026-11-17): vtable-call schedule and temp release placement differ (95 lines, 298 vs 279 bytes) | Earlier note: complete; /GS- EH frame + vtable call schedule differ (MakeIndexModifiable)
 006bc4d0  196  complete; Open() stream/access-flag logic: the 3rd param is a 1-byte flag (cmp byte), now bool (was int, so 0x80000000 wrongly took the auto-open path); equivalence replay identical (WEAK 48.5% cov); register/frame differences
 006bc7a0  175  complete; header-record read + field conversion; buffer/store schedule differs
-006bc8e0  111  complete; WriteEmptyHeaderRecord buffer zeroing schedule differs
 006bc970  248  complete; WriteHeaderRecord field packing schedule differs
 006bca90  98   complete; ReadFileSpan lock frame + register choice differs
-006bcc10  130  complete; CompressionRefpack local + DecompressData: IsValidHeader(b,c), Decompress(b,c,0,0,1), compare n==d, Decompress(b,c,e,d,1) (was using a,b as the span and comparing n==c); equivalence replay identical (WEAK 46.7% cov); frame differences
 006bcd70  249  complete; rbtree find + RecordInfo build; inlining/EH schedule differs
 006bcea0  404  complete; index compaction state machine; heavy scheduling/inlining differences
 006bd070  167  complete; hole-table flush/compact; hole-table inline call schedule differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#6 esp, ret#7 esp, ret#7 esi]

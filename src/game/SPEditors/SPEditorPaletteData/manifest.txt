@@ -4,3 +4,4 @@
 ../src/game/SPEditors/SPEditorPaletteData.cpp  ?FindCategory@cSPPalette_s005c_53c0@SP@@QAEPAVcSPPaletteCategory_s005c_53c0@2@H@Z  005c5df0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteData.cpp  ?AllItemsListed@cSPPalette_s005c_53c0@SP@@QAE_NPAVcSPPalettePage_s005c_53c0@2@PAVcSPPaletteCategory_s005c_53c0@2@@Z  005c5cc0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteData.cpp  ?CountItems@cSPPalette_s005c_53c0@SP@@QAEHPAVcSPPalettePage_s005c_53c0@2@PAH@Z  005c5c50  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteData.cpp  ?AddCategory@cSPPalette_s005c_53c0@SP@@QAEXPAVcSPPaletteCategory_s005c_53c0@2@@Z  005c5f00  /O2 /MD /Gy /TP /Isrc/game/include

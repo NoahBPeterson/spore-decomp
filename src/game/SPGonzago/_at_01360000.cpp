@@ -264,6 +264,8 @@ void init_15a38b8()
 // @ 0x0136dcb0
 void init_15a3a60()
 {
+    // Twin of 0x00d011e0 folded by retail /OPT:ICF (distinct AlwaysValid<T> instantiation for row 3).
+    void Validate_00d011e0_r3();                               // 0x00d011e0, row 3 only
     Attribute a;
 
     a.mpName   = "mScenarioToTerrain";
@@ -317,7 +319,7 @@ void init_15a3a60()
     a.mpFn28   = (void*)&FUN_00de4c80;
     a.mpFn2c   = (void*)&FUN_00c2e4e0;
     a.mpFn30   = (void*)&FUN_00692fb0;
-    a.mpFn34   = (void*)&FUN_00d011e0;
+    a.mpFn34   = (void*)&Validate_00d011e0_r3;
     a.mpFn38   = (void*)&FUN_00de70a0;
     a.mLocation = 0;
     g_scenarioTerrainAttributes[3] = a;

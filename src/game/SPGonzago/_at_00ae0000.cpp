@@ -108,10 +108,15 @@ public:
     void addReference();                                          // 0x01082590
     void removeReference();                                       // 0x0109AE60
 };
+struct hkBool_s00ae_f610 {
+    char m_bool;
+    hkBool_s00ae_f610() {}
+};
 class hkWorld_s00ae_f610 {
 public:
     hkRigidBody_s00ae_f610* addEntity(hkRigidBody_s00ae_f610* entity, int activation);  // 0x01082EE0
     void removeEntity(bool* pb, hkRigidBody_s00ae_f610* entity);             // 0x01083110
+    hkBool_s00ae_f610 removeEntity(hkRigidBody_s00ae_f610* entity);          // 0x01083110
 };
 struct hkCollidableNode {
     uint32_t pad00[3];
@@ -388,11 +393,17 @@ void cDebugBehavior::SetTransform(const Vec4* pTransform, bool bSnap)
 // @ 0x00aef570
 void cDebugBehavior::AddVelocity(const Vec4* pVelocity)
 {
+    hkVector4_s00ae_f610 v;
+    v = *(const hkVector4_s00ae_f610*)&mVelocity;
     float fInverse = 1.0f / mfScale;
-    mVelocity.mX = pVelocity->mX * fInverse + mVelocity.mX;
-    mVelocity.mY = pVelocity->mY * fInverse + mVelocity.mY;
-    mVelocity.mZ = pVelocity->mZ * fInverse + mVelocity.mZ;
-    mVelocity.mW = pVelocity->mW * fInverse + mVelocity.mW;
+    v.x += pVelocity->mX * fInverse;
+    v.y += pVelocity->mY * fInverse;
+    v.z += pVelocity->mZ * fInverse;
+    v.w += pVelocity->mW * fInverse;
+    mVelocity.mX = v.x;
+    mVelocity.mY = v.y;
+    mVelocity.mZ = v.z;
+    mVelocity.mW = v.w;
 }
 
 // @ 0x00aef610
@@ -468,33 +479,28 @@ void SP::cHavokLocomotiveController::AddToWorld()
     SP::FUN_00b4d8e0(r, m_body);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x00aef750
 void SP::cHavokLocomotiveController::SetEnabled(bool enabled)
 {
-    char old = m_entityListener.m0;
-    if (!m_world) {
+    if (m_world) {
+        if (m_entityListener.m0 && !enabled) {
+            m_body->removeCollisionListener(&m_listener);
+            m_world->removeEntity(m_body);
+        } else if (!m_entityListener.m0 && enabled) {
+            AddToWorld();
+            if (m_entityListener.m4c > 0 && *(char*)&m_field20) {
+                FUN_00aef6b0(0, g_kLocoSoftFactor);
+                m_entityListener.m0 = enabled;
+                _ReadWriteBarrier();
+                return;
+            }
+        }
         m_entityListener.m0 = enabled;
         return;
     }
-    if (old) {
-        if (!enabled) {
-            m_body->removeCollisionListener(&m_listener);
-            m_world->removeEntity(&enabled, m_body);
-            m_entityListener.m0 = enabled;
-            return;
-        }
-        if (old)
-            goto store;
-    }
-    if (enabled) {
-        AddToWorld();
-        if (m_entityListener.m4c > 0 && *(char*)&m_field20) {
-            FUN_00aef6b0(0, g_kLocoSoftFactor);
-            m_entityListener.m0 = enabled;
-            return;
-        }
-    }
-store:
     m_entityListener.m0 = enabled;
 }
 

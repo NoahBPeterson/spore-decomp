@@ -373,9 +373,14 @@ class TreeNode : public TreeNodeBase, public eastl::intrusive_list_node {
     int CollectVisible(TreeNode** out, unsigned int count);  // 0x009912e0
     ~TreeNode();                                             // 0x00991410
     bool IsExpanded();                                       // 0x00991470
+    bool IsExpandedInline() const { return ((mFlags >> 1) & 1) != 0; }
     __declspec(noinline) void SetFlag(unsigned int flag, bool on);  // 0x00991490
     void SetFlagRecursive(unsigned int flag, bool on);       // 0x00991520
-    void ChildInsert(eastl::intrusive_list_node* pos, TreeNode* child);  // 0x00991580
+    struct ChildIter {
+        TreeNode* mpNode;
+        TreeNode& operator*() const { return *mpNode; }
+    };
+    void ChildInsert(ChildIter pos, TreeNode* child);        // 0x00991580
     void ChildRemoveAll();                                   // 0x00991600
 };
 typedef char TreeNodeSizeCheck[(sizeof(TreeNode) == 0x50) ? 1 : -1];
@@ -1237,30 +1242,51 @@ char TreeNodeListMarshaller::Write(EA::UTFWin::SerItem* out, const EA::UTFWin::S
 }
 }}  // namespace EA::UTFWinControls
 
+struct PickListIter {
+    EA::UTFWinControls::TreeNode* mpNode;
+    explicit PickListIter(EA::UTFWinControls::TreeNode* p) : mpNode(p) {}
+    PickListIter& operator++() {
+        mpNode = static_cast<EA::UTFWinControls::TreeNode*>(mpNode->mpNext);
+        return *this;
+    }
+    EA::UTFWinControls::TreeNode* operator->() const { return mpNode; }
+    bool operator!=(const PickListIter& o) const { return mpNode != o.mpNode; }
+};
+static inline PickListIter PickListBegin(eastl::intrusive_list<EA::UTFWinControls::TreeNode>& list)
+{
+    return PickListIter(static_cast<EA::UTFWinControls::TreeNode*>(list.mAnchor.mpNext));
+}
+static inline PickListIter PickListEnd(eastl::intrusive_list<EA::UTFWinControls::TreeNode>& list)
+{
+    return PickListIter(static_cast<EA::UTFWinControls::TreeNode*>(&list.mAnchor));
+}
+static inline bool PickListEmpty(eastl::intrusive_list<EA::UTFWinControls::TreeNode>& list)
+{
+    return list.mAnchor.mpPrev == &list.mAnchor;
+}
+
 // @ 0x00990450
 EA::UTFWinControls::TreeNode* EA::UTFWinControls::WinTreeView::PickRow(float* pY)
 {
     if (mRowHeight == 0.0f)
         return 0;
     TreeNode* pParent = &mRootNode;
-    TreeNode* it = static_cast<TreeNode*>(pParent->mChildren.mAnchor.mpNext);
-    while (it != static_cast<TreeNode*>(&pParent->mChildren.mAnchor)) {
+    PickListIter it = PickListBegin(pParent->mChildren);
+    while (it != PickListEnd(pParent->mChildren)) {
         unsigned int n = it->mVisibleLineCount;
         float h = n * mRowHeight;
         if (*pY >= h) {
             *pY -= h;
-            it = static_cast<TreeNode*>(it->mpNext);
-            continue;
+            ++it;
+        } else {
+            if (*pY >= mRowHeight && !PickListEmpty(it->mChildren) && it->IsExpandedInline()) {
+                pParent = it.mpNode;
+                *pY -= mRowHeight;
+                it = PickListBegin(pParent->mChildren);
+            } else {
+                return it.mpNode;
+            }
         }
-        if (*pY < mRowHeight)
-            return it;
-        if (it->mChildren.mAnchor.mpPrev == &it->mChildren.mAnchor)
-            return it;
-        if (((it->mFlags >> 1) & 1) == 0)
-            return it;
-        *pY -= mRowHeight;
-        pParent = it;
-        it = static_cast<TreeNode*>(pParent->mChildren.mAnchor.mpNext);
     }
     return 0;
 }
@@ -1673,20 +1699,19 @@ void EA::UTFWinControls::TreeNode::SetFlagRecursive(unsigned int flag, bool on)
 }
 
 // @ 0x00991580
-void EA::UTFWinControls::TreeNode::ChildInsert(eastl::intrusive_list_node* pos, TreeNode* child)
+void EA::UTFWinControls::TreeNode::ChildInsert(ChildIter pos, TreeNode* child)
 {
-    child->AddRef();
     child->mpParent = this;
-    eastl::intrusive_list_node* cur = pos->mpNext;
-    eastl::intrusive_list_node* cn = static_cast<eastl::intrusive_list_node*>(child);
-    pos->mpNext = cn;
-    cur->mpPrev = cn;
-    cn->mpNext = pos;
-    cn->mpPrev = cur;
+    child->AddRef();
+    TreeNode& next = *pos;
+    TreeNode& prev = *static_cast<TreeNode*>(next.mpPrev);
+    prev.mpNext = next.mpPrev = child;
+    child->mpNext = &next;
+    child->mpPrev = &prev;
     child->Attach(mpTreeView);
     child->CalcVisibleLines();
-    if (mpTreeView != 0) {
-        mpTreeView->mWindow.SetFlag(8, 1);
+    if (WinTreeView* tv = mpTreeView) {
+        tv->mWindow.SetFlag(8, 1);
         mpTreeView->mWindow.Invalidate();
     }
 }

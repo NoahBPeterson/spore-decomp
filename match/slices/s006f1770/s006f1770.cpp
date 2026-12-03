@@ -749,13 +749,20 @@ struct Owner23d0 {
 // @ 0x006f23d0
 void Owner23d0::Remove(int index)
 {
-    if (index < 0)
+    int i = index;
+    if (i < 0)
         return;
-    if (index >= (int)(mpAt64 - mpAt60))
+    if (i >= (int)(mpAt64 - mpAt60))
         return;
-    mVec74.push_back(index);
-    mpAt60[index]->v3();
-    mpAt60[index] = 0;
+    evec2<int>* v = &mVec74;
+    if (v->mpEnd < v->mpCapacity) {
+        ::new(v->mpEnd++) int(i);
+    } else {
+        v->DoInsertValue(v->mpEnd, index);
+        i = index;
+    }
+    mpAt60[i]->v3();
+    mpAt60[i] = 0;
 }
 
 // ---- 0x006f2310 -------------------------------------------------------------

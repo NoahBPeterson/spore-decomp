@@ -86,8 +86,16 @@ extern "C" void Interpolator_Reset();                                           
 static inline void CallInterpolatorReset(Interpolator* p) {
     ((InterpResetFn)Interpolator_Reset)(p);
 }
-extern void __fastcall Interpolator_SetKeyframeType(Interpolator* self, int, void* info); // 0x011fdff0
-extern int __fastcall Interpolator_SetAnimation(Interpolator* self, int, KeyframeAnimation* anim); // 0x011fe100
+typedef void (__thiscall* InterpSetKeyframeTypeFn)(Interpolator*, void*);
+typedef int  (__thiscall* InterpSetAnimationFn)(Interpolator*, KeyframeAnimation*);
+extern "C" void Interpolator_SetKeyframeType();                                    // 0x011fdff0
+extern "C" void Interpolator_SetAnimation();                                       // 0x011fe100
+static inline void CallInterpolatorSetKeyframeType(Interpolator* self, void* info) {
+    ((InterpSetKeyframeTypeFn)Interpolator_SetKeyframeType)(self, info);
+}
+static inline int CallInterpolatorSetAnimation(Interpolator* self, KeyframeAnimation* anim) {
+    return ((InterpSetAnimationFn)Interpolator_SetAnimation)(self, anim);
+}
 extern "C" void Interpolator_SetTime();                                            // 0x011fe600
 extern void __cdecl BlendNodes(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w); // 0x011ff680
 extern void __cdecl InitInterpolator(InterpInit* ii, unsigned numNodes, unsigned fmt, int z); // 0x011fe0d0
@@ -606,14 +614,15 @@ int cMultiBlender::GetBlendState() {
 
 // @ 0x0075b540
 void cMultiBlender::StartAnim(Interpolator* interp, KeyframeAnimation* anim) {
-    Interpolator_SetKeyframeType(interp, 0, *(void**)anim->m_interpInfoPtr);
-    Interpolator_SetAnimation(interp, 0, anim);
+    CallInterpolatorSetKeyframeType(interp, *(void**)anim->m_interpInfoPtr);
+    CallInterpolatorSetAnimation(interp, anim);
     if (*(int*)anim->m_interpInfoPtr == 1 && 3 < m_outputFormat.m_numReals) {
         ((ControllerVoidFn)interp->m_vTable->m_Update)(interp);
         struct ScaleVec { float x, y, z; ScaleVec(float a, float b, float c) { x = a; y = b; z = c; } };
         ScaleVec one(1.0f, 1.0f, 1.0f);
+        char* out = (char*)interp->m_outputPtr;
         for (unsigned int i = 0; i < m_numNodes; i++) {
-            *(ScaleVec*)((char*)interp->m_outputPtr + 0x1c + i * 0x30) = one;
+            *(ScaleVec*)(out + 0x1c + i * 0x30) = one;
         }
     }
 }

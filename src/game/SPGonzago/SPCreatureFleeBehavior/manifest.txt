@@ -5,3 +5,4 @@
 ../src/game/SPGonzago/SPCreatureFleeBehavior.cpp  ?PlayScaredAnimation@SP@@YAXPAVcSPCreatureBase_s00d6_aa30@1@PAUThreatOwner@1@PAH@Z  00d6ab00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFleeBehavior.cpp  ?FUN_00d6ab50@SP@@YA_NPAVcSPCreatureBase_s00d6_aa30@1@HHHHPAUScaredState@1@PAURefObj@1@@Z  00d6ab50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFleeBehavior.cpp  ?FUN_00d6ad60@SP@@YA_NPAVcSPCreatureBase_s00d6_aa30@1@HHIEPAUScaredState@1@PAURefObj@1@@Z  00d6ad60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFleeBehavior.cpp  ?FUN_00d6abe0@SP@@YA_NPAVcSPCreatureBase_s00d6_aa30@1@HHHHPAUScaredState@1@HM@Z  00d6abe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

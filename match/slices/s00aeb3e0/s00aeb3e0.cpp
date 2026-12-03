@@ -16,6 +16,8 @@ extern "C" char g_13eb394[];
 extern "C" char g_145bf14[];
 extern "C" char g_145bf1c[];
 extern "C" char g_145bf20[];
+extern "C" char g_154df28[];
+extern "C" char g_1667bac[];
 
 #include "types.h"
 
@@ -314,23 +316,32 @@ void SpaceTool::FUN_00aeb680(int newId)
     if (newId == cur)
         return;
 
-    if (cur == (int)0xdbdba1) goto L6c5;
-    if (newId == (int)0xdbdba1) goto L6c5;
-    if (newId < (int)0x1654c04) goto L6c5;
-    if (newId > (int)0x1654c05) goto L6c5;
-    {
-        int d = cur + (int)0xfe9ab3fc;
-        if ((u32)d <= 1)
-            FUN_00ae9000((void*)(size_t)newId);
-        else
-            FUN_00ae9330((void*)(size_t)newId);
+    if (cur != 0xdbdba1 && newId != 0xdbdba1) {
+        switch (newId) {
+        case 0x1654c04:
+        case 0x1654c05:
+            if ((u32)(cur - 0x1654c04) > 1)
+                FUN_00ae9330((void*)(size_t)newId);
+            else
+                FUN_00ae9000((void*)(size_t)newId);
+            break;
+        }
     }
-L6c5:
 
-    if (m38 != 0xdbdba1 && newId != 0xdbdba1 &&
-        (u32)(m38 + (int)0xfe9ab3fc) <= 1 &&
-        (newId < (int)0x1654c04 || newId > (int)0x1654c05)) {
-        FUN_00aeb090();
+    if (m38 != 0xdbdba1 && newId != 0xdbdba1) {
+        switch (m38) {
+        case 0x1654c04:
+        case 0x1654c05:
+            switch (newId) {
+            case 0x1654c04:
+            case 0x1654c05:
+                break;
+            default:
+                FUN_00aeb090();
+                break;
+            }
+            break;
+        }
     }
 
     m38 = newId;
@@ -655,29 +666,29 @@ void SpaceTool::FUN_00aebcd0(int index)
 // @ 0x00aebde0
 void* SpaceTool::FUN_00aebde0()
 {
-    char* p = (char*)this;
+    volatile char* p = (volatile char*)this;
     ((void (__thiscall*)(void*))FUN_00b5b960)(this);   // SP::cGonzagoSubsystem::ctor
 
-    *(u32*)(p + 0x1c) = 0x13eb394;
-    *(u32*)(p + 0x00) = 0x145bf20;
-    *(u32*)(p + 0x04) = 0x145bf1c;
-    *(u32*)(p + 0x1c) = 0x145bf14;
-    *(u32*)(p + 0x20) = 0;
-    *(u32*)(p + 0x24) = 0;
-    *(u32*)(p + 0x28) = 0;
-    *(u32*)(p + 0x2c) = 0;
-    *(int*)(p + 0x38) = -1;
-    *(u32*)(p + 0x3c) = 0;
-    *(float*)(p + 0x50) = 1.0f;                // _DAT_01485720
-    *(float*)(p + 0x54) = 2.0f;                // 0x01470f1c
-    *(u32*)(p + 0x4c) = 0;
-    *(u32*)(p + 0x58) = 0;
-    *(u32*)(p + 0x48) = 1;
-    *(u32*)(p + 0x44) = 0x154df28;
-    *(u8*)(p + 0x60) = 0;
-    *(u32*)(p + 0x64) = 0x1667bac;             // gEmptyString16
-    *(u32*)(p + 0x68) = 0x1667bac;
-    *(u32*)(p + 0x6c) = 0x1667bad;
-    *(int*)(p + 0x74) = -1;
-    return p;
+    *(volatile u32*)(p + 0x1c) = (u32)g_13eb394;
+    *(volatile u32*)(p + 0x00) = (u32)g_145bf20;
+    *(volatile u32*)(p + 0x04) = (u32)g_145bf1c;
+    *(volatile u32*)(p + 0x1c) = (u32)g_145bf14;
+    *(volatile u32*)(p + 0x20) = 0;
+    *(volatile u32*)(p + 0x24) = 0;
+    *(volatile u32*)(p + 0x28) = 0;
+    *(volatile u32*)(p + 0x2c) = 0;
+    *(volatile int*)(p + 0x38) = -1;
+    *(volatile u32*)(p + 0x3c) = 0;
+    *(volatile float*)(p + 0x50) = 1.0f;       // _DAT_01485720
+    *(volatile float*)(p + 0x54) = 2.0f;       // 0x01470f1c
+    *(volatile u32*)(p + 0x4c) = 0;
+    *(volatile u32*)(p + 0x58) = 0;
+    *(volatile u32*)(p + 0x48) = 1;
+    *(volatile u32*)(p + 0x44) = (u32)g_154df28;
+    *(volatile u8*)(p + 0x60) = 0;
+    *(volatile u32*)(p + 0x64) = (u32)g_1667bac; // gEmptyString16
+    *(volatile u32*)(p + 0x68) = (u32)g_1667bac;
+    *(volatile u32*)(p + 0x6c) = (u32)(g_1667bac + 1);
+    *(volatile int*)(p + 0x74) = -1;
+    return this;
 }

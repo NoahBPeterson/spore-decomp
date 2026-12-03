@@ -367,32 +367,34 @@ RWMutex::~RWMutex()
 namespace EA { namespace Thread {
 int RWMutex::Lock(LockType lockType, unsigned const& timeout)
 {
-    Mutex_s0092_15c0* m = &mRWMutexData.mMutex;
-    int r = 0;
-    m->Lock(g_rwTimeout);
+    int nResult = 0;
+    mRWMutexData.mMutex.Lock(g_rwTimeout);
     if (lockType == kLockTypeRead) {
         while (mRWMutexData.mThreadIdWriter != 0) {
-            ++mRWMutexData.mnReadWaiters;
-            r = mRWMutexData.mReadCondition.Wait(m, timeout);
-            --mRWMutexData.mnReadWaiters;
-            if (r == -2) { m->Unlock(); return -2; }
+            mRWMutexData.mnReadWaiters++;
+            nResult = mRWMutexData.mReadCondition.Wait(&mRWMutexData.mMutex, timeout);
+            mRWMutexData.mnReadWaiters--;
+            if (nResult == -2) {
+                mRWMutexData.mMutex.Unlock();
+                return -2;
+            }
         }
-        r = ++mRWMutexData.mnReaders;
-        m->Unlock();
-        return r;
-    }
-    if (lockType == kLockTypeWrite) {
+        nResult = ++mRWMutexData.mnReaders;
+    } else if (lockType == kLockTypeWrite) {
         while (mRWMutexData.mnReaders > 0 || mRWMutexData.mThreadIdWriter != 0) {
-            ++mRWMutexData.mnWriteWaiters;
-            r = mRWMutexData.mWriteCondition.Wait(m, timeout);
-            --mRWMutexData.mnWriteWaiters;
-            if (r == -2) { m->Unlock(); return -2; }
+            mRWMutexData.mnWriteWaiters++;
+            nResult = mRWMutexData.mWriteCondition.Wait(&mRWMutexData.mMutex, timeout);
+            mRWMutexData.mnWriteWaiters--;
+            if (nResult == -2) {
+                mRWMutexData.mMutex.Unlock();
+                return -2;
+            }
         }
-        r = 1;
+        nResult = 1;
         mRWMutexData.mThreadIdWriter = GetThreadId();
     }
-    m->Unlock();
-    return r;
+    mRWMutexData.mMutex.Unlock();
+    return nResult;
 }
 }}  // namespace EA::Thread
 

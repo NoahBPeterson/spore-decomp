@@ -1,3 +1,2 @@
 00b35300 741 complete; register allocation differs (this in edi vs ebx, t/gp swapped); flags /O2 /MD /Gy /TP /arch:SSE
-00b35af0 40 regalloc: complete; retail copies this to eax and reloads sel into ecx for the Release receiver (cmp esi,[eax+0x88]; mov ecx,[eax+0x88]) while cl keeps this in ecx and CSEs sel into eax (94 vs 98 B). An _ReadWriteBarrier between the compare and the reload stopped the CSE but still produced a different shape; unlink also assigns pv/nx to eax/edx the other way round. c2force reg/order directives still build 94 B, so not c2force-equivalent.
 00b35d30 409 complete; frame 0x20 vs 0x24, register allocation

@@ -8,3 +8,4 @@ slices/s007f8540/s007f8540_od.cpp  ?Has@AnimMgr@@QAE_NH@Z  007f9500  /Od /Ob1 /M
 slices/s007f8540/s007f8540_od.cpp  ?Clear@AnimMgr@@QAEXXZ  007f9530  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s007f8540/s007f8540.cpp  ??1cSPUIAnimator@@UAE@XZ  007f8c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s007f8540/s007f8540.cpp  ?erase@Vec8c@@QAEPAUAInfo8c@@PAU2@0@Z  007f8540  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s007f8540/s007f8540.cpp  ?AnimatorAdvance@@YA_NHHHH@Z  007f9230  /O2 /MD /Gy /TP /arch:SSE /fp:fast

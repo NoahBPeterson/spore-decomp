@@ -53,29 +53,30 @@ template <class T> struct cTerrainMap_s00fc_3e30 : cTerrainMapBase_s00fc_3e30 {
 
 // Texel coordinates of `v`'s cube face, scaled to `map`'s face size and clamped at the face edge.
 template <class T>
-static __forceinline MapUV_s00fc_3e30 DirToMapUV(const Vec3& v, const cTerrainMap_s00fc_3e30<T>* map)
+static __forceinline MapUV_s00fc_3e30 DirToMapUV(const Vec3& dir, const cTerrainMap_s00fc_3e30<T>* map)
 {
-    float x = v.x;
-    float y = v.y;
-    float z = v.z;
-    float ax = fabsf(x);
-    float ay = fabsf(y);
-    float az = fabsf(z);
+    Vec3 v;
+    v.x = dir.x;
+    v.y = dir.y;
+    v.z = dir.z;
+    float ax = fabsf(v.x);
+    float ay = fabsf(v.y);
+    float az = fabsf(v.z);
     int size = map->mFaceSize;
     float half = (float)size * 0.5f;
     MapUV_s00fc_3e30 r;
     if (az >= ax && az >= ay) {
-        r.x = TruncToInt_s00fc_3e30((x / z + 1.0f) * half);
-        r.y = TruncToInt_s00fc_3e30((y / az + 1.0f) * half);
-        r.face = (z >= 0.0f) ? 0 : 1;
+        r.x = TruncToInt_s00fc_3e30((v.x / v.z + 1.0f) * half);
+        r.y = TruncToInt_s00fc_3e30((v.y / az + 1.0f) * half);
+        r.face = (v.z >= 0.0f) ? 0 : 1;
     } else if (ay >= ax) {
-        r.x = TruncToInt_s00fc_3e30((z / y + 1.0f) * half);
-        r.y = TruncToInt_s00fc_3e30((x / ay + 1.0f) * half);
-        r.face = (y >= 0.0f) ? 4 : 5;
+        r.x = TruncToInt_s00fc_3e30((v.z / v.y + 1.0f) * half);
+        r.y = TruncToInt_s00fc_3e30((v.x / ay + 1.0f) * half);
+        r.face = (v.y >= 0.0f) ? 4 : 5;
     } else {
-        r.x = TruncToInt_s00fc_3e30((y / x + 1.0f) * half);
-        r.y = TruncToInt_s00fc_3e30((z / ax + 1.0f) * half);
-        r.face = (x >= 0.0f) ? 2 : 3;
+        r.x = TruncToInt_s00fc_3e30((v.y / v.x + 1.0f) * half);
+        r.y = TruncToInt_s00fc_3e30((v.z / ax + 1.0f) * half);
+        r.face = (v.x >= 0.0f) ? 2 : 3;
     }
     if (r.x == size) r.x--;
     if (r.y == size) r.y--;

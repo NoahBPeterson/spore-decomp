@@ -738,13 +738,20 @@ struct GroupMap {
         Node** mpBucket;
     };
 
+    struct const_iterator {
+        Node*  mpNode;
+        Node** mpBucket;
+        __forceinline const_iterator(const iterator& o)
+            : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    };
+
     unsigned int mFunctors;
     Node**       mpBucketArray;
     unsigned int mnBucketCount;
     unsigned int mnElementCount;
 
-    iterator find(const unsigned int* pName) const;            // 0x00685f30
-    iterator erase(iterator position);                         // 0x00b51cc0
+    __declspec(noalias) iterator find(const unsigned int* pName) const;            // 0x00685f30
+    __declspec(noalias) iterator erase(const_iterator position);                   // 0x00b51cc0
     iterator insert(const Playing& value);                     // 0x00a44390
     iterator insertPlaying(const Playing& value, bool bForce); // 0x00a43b10
     bool isEnd(const iterator& it) const {
@@ -1601,20 +1608,16 @@ void EapdSystemData::PlayOrStop(const EapdGroupParam* pGroup, bool bStart)
 void EapdSystemData::Remove(unsigned int name)
 {
     unsigned int key = name;
-    GroupMap::iterator found = mGroups.find(&key);
-    (void)found.mpBucket;
-    GroupMap::Node* pNode = found.mpNode;
-    if (mGroups.mpBucketArray[mGroups.mnBucketCount] != pNode) {
-        if (pNode->mpGroup) {
-            ReleaseGroupRef(pNode->mpGroup, 0);
+    GroupMap::iterator it = mGroups.find(&key);
+    if (!mGroups.isEnd(it)) {
+        if (it.mpNode->mpGroup) {
+            ReleaseGroupRef(it.mpNode->mpGroup, 0);
+            void* pGroup = it.mpNode->mpGroup;
             EA::Audio::AudioAT* pAudioAT = EA::Audio::GetAudioAT();
             if (pAudioAT)
-                pAudioAT->SetGroupActive(pNode->mpGroup);
+                pAudioAT->SetGroupActive(pGroup);
         }
-        GroupMap::iterator pos;
-        pos.mpNode = pNode;
-        pos.mpBucket = found.mpBucket;
-        mGroups.erase(pos);
+        mGroups.erase(it);
     }
 }
 

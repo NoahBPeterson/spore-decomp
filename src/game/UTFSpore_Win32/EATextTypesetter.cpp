@@ -452,38 +452,69 @@ __forceinline void AssignCvec(
     *(EA::Text::cvec<T>*)&dst = *(const EA::Text::cvec<T>*)&src;
 }
 
+template <typename T>
+static __forceinline void InitVec(eastl::vector<T, EA::Allocator::EASTLCoreAllocator>* v, EA::Allocator::ICoreAllocator* d)
+{
+    v->mpBegin = 0;
+    v->mpEnd = 0;
+    v->mpCapacity = 0;
+    v->mAllocatorSlot.mAllocator.mpCoreAllocator = d;
+    v->mAllocatorSlot.mAllocator.mnFlags = 0;
+}
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+static __forceinline void InitStr(eastl::basic_string<wchar_t, EA::Allocator::EASTLCoreAllocator>* s, EA::Allocator::ICoreAllocator* d)
+{
+    s->mAllocator.mpCoreAllocator = d;
+    _ReadWriteBarrier();
+    s->mAllocator.mnFlags = 0;
+    s->mpBegin    = gEmptyWStr;
+    s->mpEnd      = gEmptyWStr;
+    s->mpCapacity = gEmptyWStr + 1;
+}
+
+static __forceinline void AssignStr(
+    eastl::basic_string<wchar_t, EA::Allocator::EASTLCoreAllocator>* dst,
+    const eastl::basic_string<wchar_t, EA::Allocator::EASTLCoreAllocator>* src)
+{
+    if (src != dst)
+        dst->assign(src->mpBegin, src->mpEnd);
+}
+
 // @ 0x0089bf70
 EA::Text::LineLayout::LineLayout(const EA::Text::LineLayout& x)
 {
-    mCharArray.mAllocator.mpCoreAllocator = ICoreAllocator::GetDefaultAllocator();
-    mCharArray.mAllocator.mnFlags = 0;
-    mCharArray.mpBegin    = gEmptyWStr;
-    mCharArray.mpEnd      = gEmptyWStr;
-    mCharArray.mpCapacity = gEmptyWStr + 1;
-
-    mAnalysisInfoArray.mpBegin = 0; mAnalysisInfoArray.mpEnd = 0; mAnalysisInfoArray.mpCapacity = 0;
-    mAnalysisInfoArray.mAllocatorSlot.mAllocator.mpCoreAllocator = ICoreAllocator::GetDefaultAllocator();
-    mAnalysisInfoArray.mAllocatorSlot.mAllocator.mnFlags = 0;
-
-    mGlyphArray.mpBegin = 0; mGlyphArray.mpEnd = 0; mGlyphArray.mpCapacity = 0;
-    mGlyphArray.mAllocatorSlot.mAllocator.mpCoreAllocator = ICoreAllocator::GetDefaultAllocator();
-    mGlyphArray.mAllocatorSlot.mAllocator.mnFlags = 0;
-
-    mGlyphInfoArray.mpBegin = 0; mGlyphInfoArray.mpEnd = 0; mGlyphInfoArray.mpCapacity = 0;
-    mGlyphInfoArray.mAllocatorSlot.mAllocator.mpCoreAllocator = ICoreAllocator::GetDefaultAllocator();
-    mGlyphInfoArray.mAllocatorSlot.mAllocator.mnFlags = 0;
-
-    mGlyphLayoutInfoArray.mpBegin = 0; mGlyphLayoutInfoArray.mpEnd = 0; mGlyphLayoutInfoArray.mpCapacity = 0;
-    mGlyphLayoutInfoArray.mAllocatorSlot.mAllocator.mpCoreAllocator = ICoreAllocator::GetDefaultAllocator();
-    mGlyphLayoutInfoArray.mAllocatorSlot.mAllocator.mnFlags = 0;
-
-    mGlyphIndexArray.mpBegin = 0; mGlyphIndexArray.mpEnd = 0; mGlyphIndexArray.mpCapacity = 0;
-    mGlyphIndexArray.mAllocatorSlot.mAllocator.mpCoreAllocator = ICoreAllocator::GetDefaultAllocator();
-    mGlyphIndexArray.mAllocatorSlot.mAllocator.mnFlags = 0;
-
-    mCharIndexArray.mpBegin = 0; mCharIndexArray.mpEnd = 0; mCharIndexArray.mpCapacity = 0;
-    mCharIndexArray.mAllocatorSlot.mAllocator.mpCoreAllocator = ICoreAllocator::GetDefaultAllocator();
-    mCharIndexArray.mAllocatorSlot.mAllocator.mnFlags = 0;
+    {
+        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        _ReadWriteBarrier();
+        InitStr(&mCharArray, d);
+    }
+    {
+        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        InitVec(&mAnalysisInfoArray, d);
+    }
+    {
+        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        InitVec(&mGlyphArray, d);
+    }
+    {
+        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        InitVec(&mGlyphInfoArray, d);
+    }
+    {
+        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        InitVec(&mGlyphLayoutInfoArray, d);
+    }
+    {
+        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        InitVec(&mGlyphIndexArray, d);
+    }
+    {
+        ICoreAllocator* d = ICoreAllocator::GetDefaultAllocator();
+        InitVec(&mCharIndexArray, d);
+    }
 
     ICoreAllocator* a = EA::Text::GetAllocator();
     mpCoreAllocator = a;
@@ -495,8 +526,7 @@ EA::Text::LineLayout::LineLayout(const EA::Text::LineLayout& x)
     mGlyphIndexArray.mAllocatorSlot.mAllocator.mpCoreAllocator = a;
     mCharIndexArray.mAllocatorSlot.mAllocator.mpCoreAllocator = a;
 
-    if (&x.mCharArray != &mCharArray)
-        mCharArray.assign(x.mCharArray.mpBegin, x.mCharArray.mpEnd);
+    AssignStr(&mCharArray, &x.mCharArray);
     AssignCvec(mAnalysisInfoArray, x.mAnalysisInfoArray);
     AssignCvec(mGlyphArray, x.mGlyphArray);
     AssignCvec(mGlyphInfoArray, x.mGlyphInfoArray);

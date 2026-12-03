@@ -1,2 +1,1 @@
 005c53c0 914  cSPPaletteCategoryUI::Init: complete; vcall register choice (eax/edx swap), 4-byte frame difference
-005c5f00 100  cSPPalette::AddCategory: complete; sorted insert, shared temp slot and reg choice

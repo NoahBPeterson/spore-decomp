@@ -82,7 +82,7 @@ extern "C" unsigned __int64 __rdtsc();
 extern char gMsgA[];   // 0x01524C60
 extern char gDialogText[];   // 0x013EC468
 extern char gMsgB[], gMsgC[], gMsgD[];   // 0x01524C24, 0x01524C30, 0x01524C3C
-extern uint32_t gPhotoGlobal;          // 0x01524A10
+static uint32_t gPhotoGlobal;          // 0x01524A10
 extern const wchar_t gFmtW[];          // 0x013F5C04
 extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(__rdtsc)
@@ -330,7 +330,7 @@ struct cSPPlayModeUI {   // retail layout (partial)
     void SetEnableTakePictureButton(bool b);        // 0x00635600
     void SetEnableRecordMovieButton(bool b);        // 0x00635680
     void SetEnableNewCreatureButton(bool b);        // 0x00635580
-    const wchar_t* GetPhotoName(wchar_t* buf, int n);   // 0x00634E50 (original: caller cleans the 2 args)
+    const wchar_t* GetPhotoName();   // 0x00634E50
 };
 struct IMovieSystemObj { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
 virtual void s5();
@@ -512,7 +512,7 @@ virtual void s8();
 };
 cMsgDispatcher* GetMsgDispatcher();   // 0x0067DDB0
 int WStr_Format(eastl::string16_s0063_e880* dst, const wchar_t* fmt, ...);   // 0x0041E050 (cdecl)
-void MakeFileNameValid(const wchar_t* p);                          // 0x00931250 (cdecl)
+void MakeFileNameValid(const wchar_t* src, wchar_t* dst, int flags);   // 0x00931250 (cdecl)
 struct cPhotoOwner { char pad[0x8c]; uint32_t f8c; char pad2[0x360 - 0x90]; struct { char pad[0x38]; uint32_t f38; }* p360; };
 struct cPhotoCheck { bool FUN_00628940(); };   // 0x00628940
 struct cSimpleMsg : cMsgBaseA {
@@ -1094,7 +1094,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhoto(uint16_t a)
     msg->mKey1 = key[1];
     msg->mGlobal = gPhotoGlobal;
     msg->mPhotoID2 = mCurrentPhotoID;
-    MakeFileNameValid(mUI->GetPhotoName(name, 4));
+    MakeFileNameValid(mUI->GetPhotoName(), name, 4);
     WStr_Format(&msg->mName, gFmtW, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');
@@ -1105,20 +1105,20 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhoto(uint16_t a)
 }
 
 // @ 0x0063f5c0
-#pragma intrinsic(_InterlockedExchangeAdd)
+#pragma intrinsic(_InterlockedIncrement)
 void cSPPlayModeSubModePhoto_s0063_e880::SavePhotoSimple()
 {
     wchar_t name[0x100];
     cSimpleMsg* msg = new ("Editor", 0, 0, 0, 0) cSimpleMsg();
     cRefCountedAsset* asset = ((cPhotoAssetManager*)GetPhotoAssets())->Lookup(mCurrentPhotoID, gPhotoGlobal, 0);
-    _InterlockedExchangeAdd(&asset->mRefCount, 1);
+    _InterlockedIncrement(&asset->mRefCount);
     ((cPhotoAssetManager*)GetPhotoAssets())->Register(asset);
     msg->mPhotoID = mCurrentPhotoID;
     msg->mGlobal = gPhotoGlobal;
     msg->mb39 = true;
     msg->mb38 = false;
     msg->mPhotoID2 = mCurrentPhotoID;
-    MakeFileNameValid(mUI->GetPhotoName(name, 4));
+    MakeFileNameValid(mUI->GetPhotoName(), name, 4);
     WStr_Format(&msg->mName, gFmtW, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');

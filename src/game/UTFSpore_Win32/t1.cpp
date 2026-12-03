@@ -1014,40 +1014,31 @@ void Type1BuildChar(T1Class* t, uint8* data, int len, int depth, T1Outline* out,
 }
 
 // @ 0x008b81a0
-extern "C" int tsi_T1CodeToGlyphIndex(T1Class* t, int16 code)
+extern "C" uint16 tsi_T1CodeToGlyphIndex(T1Class* t, int16 code)
 {
     int16* codes = t->glyphMap;
     int n = t->numGlyphs;
-    int i = 0;
-    if (n > 0) {
-        do {
-            if (codes[i] == code)
-                break;
-            ++i;
-        } while (i < n);
+    int i;
+    for (i = 0; i < n; ++i) {
+        if (codes[i] == code)
+            break;
     }
     t->found = (i < n);
     if (t->found)
-        return i;
+        return (uint16)i;
 
-    T1Hash* h = t->hashClass;
-    int cnt = h->count;
-    i = 0;
-    if (cnt != 0) {
-        if (cnt > 0) {
-            T1HashEntry* e = h->table;
-            do {
-                if (e->code == code)
-                    break;
-                ++i;
-                ++e;
-            } while (i < h->count);
+    uint16 ret = 0;
+    if (t->hashClass->count != 0) {
+        for (i = 0; i < t->hashClass->count; ++i) {
+            if (t->hashClass->table[i].code == code)
+                break;
         }
-        t->found = (i < cnt);
+        t->found = (i < t->hashClass->count);
         if (t->found)
-            return h->table[i].value;
+            return (uint16)t->hashClass->table[i].value;
+        return 0;
     }
-    return 0;
+    return ret;
 }
 
 // @ 0x008b83d0

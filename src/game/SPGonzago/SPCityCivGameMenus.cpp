@@ -69,30 +69,37 @@ struct WStr {
     WStr* copy(const WStr* src);                                // 0x00b7cfa0
 };
 void  operator_delete__(void* p);                               // 0x00f47380
-void __fastcall FUN_00b7d180(int* vec, int /*edx unused*/, int* pos, int* value);
+extern short gEmptyString16[];                                  // 0x01667bac
+struct WStrVec {
+    WStr* mpBegin;
+    WStr* mpEnd;
+    WStr* mpCap;
+    void FUN_00b7d180(WStr* pos, const WStr* value);            // 0x00b7d180
+};
 // ---- items of slice s00b7cc60 end
 
 // @ 0x00b7d2e0
 void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3, int a4)
 {
     WStr local;
-    local.mpBegin = (void*)0x1667bac;
-    local.mpEnd   = (void*)0x1667bac;
-    local.mpCap   = (void*)0x1667bae;
+    local.mpBegin = gEmptyString16;
+    local.mpEnd   = gEmptyString16;
+    local.mpCap   = gEmptyString16 + 1;
     short* p = name;
     while (*p != 0)
         p++;
-    local.assign(name, p);
+    int len = (int)(p - name);
+    local.assign(name, name + len);
     local.f10 = a3;
     local.f14 = a4;
-    int* endp = (int*)*(void**)((char*)self + 4);
-    int* cap  = (int*)*(void**)((char*)self + 8);
-    if (endp < cap) {
-        *(void**)((char*)self + 4) = (char*)endp + 0x18;
+    WStrVec* vec = (WStrVec*)self;
+    WStr* endp = vec->mpEnd;
+    if (endp < vec->mpCap) {
+        vec->mpEnd = endp + 1;
         if (endp)
-            ((WStr*)endp)->copy(&local);
+            endp->copy(&local);
     } else {
-        FUN_00b7d180((int*)self, 0, endp, (int*)&local);
+        vec->FUN_00b7d180(endp, &local);
     }
     int d = ((int)local.mpCap - (int)local.mpBegin) & 0xfffffffe;
     if (d > 2 && local.mpBegin)

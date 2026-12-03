@@ -422,18 +422,16 @@ void __stdcall RandomSpawnSeed(void* arg, float* outv, void* target)
 bool __stdcall BuildOrthonormalFrame(const Vector3* n, Vector3* out, Vector3* basis,
                                      float, float, const float* z)
 {
-  if (z == 0)
-    return false;
-  float zz = *z;
-  out->x = n->x;
-  out->y = n->y;
-  out->z = zz;
-  if (basis != 0) {
-    basis->x = 0.0f;
-    basis->y = 0.0f;
-    basis->z = 1.0f;
+  if (z != 0) {
+    float zz = *z;
+    *out = *n;
+    out->z = zz;
+    if (basis != 0) {
+      *basis = Vector3(0.0f, 0.0f, 1.0f);
+    }
+    return true;
   }
-  return true;
+  return false;
 }
 
 // @ 0x00a7d280

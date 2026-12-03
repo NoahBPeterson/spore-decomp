@@ -41,6 +41,10 @@ class RectT { public:
     {
         mLeft -= l; mTop -= t; mRight += r; mBottom += b;
     }
+    bool Contains(const T& x, const T& y) const
+    {
+        return x >= mLeft && y >= mTop && x < mRight && y < mBottom;
+    }
 };
 
 template <typename T>
@@ -491,15 +495,15 @@ bool AnonymousBox::Pick(PickingContext& ctx, PickEntry* pEntry)
 {
     ctx.mYPos = mRect20.mTop;
 
-    if (ctx.mX538 >= mRect30.mLeft && ctx.mY53c >= mRect30.mTop &&
-        ctx.mX538 < mRect30.mRight && ctx.mY53c < mRect30.mBottom)
+    if (mRect30.Contains(ctx.mX538, ctx.mY53c))
     {
         for (ItemList::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
         {
             if (it.mpNode->Pick(ctx, pEntry))
                 return true;
         }
-        return ctx.FlushAll(pEntry);
+        if (ctx.FlushAll(pEntry))
+            return true;
     }
     return false;
 }

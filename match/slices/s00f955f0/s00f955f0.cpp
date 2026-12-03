@@ -102,6 +102,8 @@ extern char  g_15fd918;      // 0x015fd918
 extern int   g_16c9f50;      // 0x016c9f50
 extern int   g_16f6e40;      // 0x016f6e40
 extern int*  g_15b117c;      // 0x015b117c
+extern const uint32_t g_15b1070[]; // 0x015b1070
+extern const uint32_t g_15b10c0[]; // 0x015b10c0
 
 // ===================== float constants =====================
 extern const float K_0f;     // 0x013eecd4   0.0f
@@ -605,16 +607,17 @@ void* cTerrainOverlay::dtor(unsigned flags)
 // @ 0x00f96310
 char cTerrainOverlay::Start()
 {
+    cTerrainOverlay* __restrict self = this;
     *(char*)&g_16c9dd4 = 0;
-    if (mFlag04)
+    if (self->mFlag04)
         return 1;
     RegisterTerrainOverlays();
-    mFlag05 = false;
-    mVal08 = 0;
+    self->mFlag05 = false;
+    self->mVal08 = 0;
     int* mgr = Sub_67dd70();
-    ((void(__thiscall*)(int*, int, const char*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x14, (const char*)0x15b1070, (char*)this + 0x0c);
-    ((void(__thiscall*)(int*, int, const char*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x0b, (const char*)0x15b10c0, (char*)this + 0x5c);
-    mFlag04 = 1;
+    ((void(__thiscall*)(int*, int, const uint32_t*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x14, g_15b1070, (char*)self + 0x0c);
+    ((void(__thiscall*)(int*, int, const uint32_t*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x0b, g_15b10c0, (char*)self + 0x5c);
+    self->mFlag04 = 1;
     return 1;
 }
 

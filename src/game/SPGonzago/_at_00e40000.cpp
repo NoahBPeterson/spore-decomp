@@ -598,7 +598,28 @@ void* __cdecl SP_PropertyManager();                                          // 
 char  __cdecl SP_VectorReserve(void* pm, u32 key, void* out, void* out2);    // 0x6a0ae0
 void* __cdecl SP_GlobalGet();                                                // 0xb3d410 (returns *(void**)0x167eb28)
 void* __cdecl cSPUILayout_FindWindowByID(void* layout, u32 id, int b);       // 0x8105b0
-struct Vec2 { float x, y; };
+struct Vec2 {
+    float x, y;
+    Vec2() {}
+    Vec2(float x_, float y_) : x(x_), y(y_) {}
+    Vec2(const Vec2& o) : x(o.x), y(o.y) {}
+    Vec2& operator=(const Vec2& o) { x = o.x; y = o.y; return *this; }
+};
+struct TimelineWin {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual Vec2 Transform(Vec2 v); // +0xc0
+};
 extern "C" u32    DAT_01667bae;         // 0x1667bae
 struct Timeline;
 struct Timeline {
@@ -652,7 +673,7 @@ struct Timeline {
     void FUN_00e46600(void* p2, int p3, u32 p4, u32 p5);
     void FUN_00e46880(int p2);
     void FUN_00e46d80(float a, float b, bool c, float d, float e, bool f);
-    void* FUN_00e470a0(void* out);
+    Vec2 FUN_00e470a0();
     bool  FUN_00e47100(void* out);
     void  FUN_00e47460();
     float FUN_00e460d0();   // 0xe460d0
@@ -2896,19 +2917,15 @@ void Timeline::FUN_00e46d80(float a, float b, bool c, float d, float e, bool f)
 }
 
 // @ 0x00e470a0
-void* Timeline::FUN_00e470a0(void* out)
+Vec2 Timeline::FUN_00e470a0()
 {
-    Vec2* o = (Vec2*)out;
-    o->x = this->f100;
-    o->y = this->f104;
-    void* c = this->p1c;
+    Vec2 res(this->f100, this->f104);
+    TimelineWin* c = (TimelineWin*)this->p1c;
     if (c != 0) {
-        Vec2 v = *o;
-        Vec2 tmp;
-        ((void (__thiscall*)(void*, Vec2*, Vec2))(*(void***)c)[0xc0 / 4])(c, &tmp, v);
-        *o = v;
+        Vec2 tmp = c->Transform(res);
+        res = tmp;
     }
-    return out;
+    return res;
 }
 
 // @ 0x00e47100

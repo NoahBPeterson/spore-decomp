@@ -5,3 +5,6 @@ slices/s008f6620/s008f6620.cpp  ?ParseBackgroundColor@CSSParser@Style@XHTML@EA@@
 slices/s008f6620/s008f6620.cpp  ?ParseVerticalAlign@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f7130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
 slices/s008f6620/s008f6620.cpp  ?ParseMarginEdge@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@H@Z  008f7430  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
 slices/s008f6620/s008f6620.cpp  ?ParsePaddingEdge@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@H@Z  008f7610  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+slices/s008f6620/s008f6620.cpp  ?ParseWordSpacing@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f6eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s008f6620/s008f6620.cpp  ?ParseLetterSpacing@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f6f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s008f6620/s008f6620.cpp  ?ParseLineHeight@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f7380  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

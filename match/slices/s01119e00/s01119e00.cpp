@@ -378,24 +378,10 @@ hkBool hkGeomConvexHullBuilder::buildPlaneEquations(const hkGeomConvexHullTolera
 {
 	hkBool planarHullFound;
 	hkVector4 planarNormal;
-	struct RawPlanes
-	{
-		void*  m_data;
-		int    m_size;
-		int    m_capacityAndFlags;
-	};
-	RawPlanes planesAndPoints;
-	planesAndPoints.m_data = 0;
-	planesAndPoints.m_size = 0;
-	planesAndPoints.m_capacityAndFlags = (int)0x80000000;
-
-	hkBool result = buildPlaneEquationsFull(tolerances, hull, usedVertices, planarNormal, planarHullFound,
-	                                        planeEquations, *(hkArray<PlaneAndPoints>*)&planesAndPoints);
-
-	if (planesAndPoints.m_capacityAndFlags >= 0)
-		hkThreadMemory::getInstance().deallocateChunk(planesAndPoints.m_data,
-			planesAndPoints.m_capacityAndFlags << 5, HK_MEMORY_CLASS_ARRAY);
-	return result;
+	hkArray<PlaneAndPoints> planesAndPoints;
+	buildPlaneEquationsFull(tolerances, hull, usedVertices, planarNormal, planarHullFound,
+	                        planeEquations, planesAndPoints);
+	return planarHullFound;
 }
 
 // ---------------------------------------------------------------------------

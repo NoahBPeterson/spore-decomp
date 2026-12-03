@@ -46,7 +46,16 @@ struct HkObj {
     // Havok factory callees
     void  hkRigidBodyCtor(const void* cinfo);                // 0x010878b0
     void  hkAddEntityListener(const void* l);                // 0x01088c20
-    void  hkAddProperty(u32 a, u32 b, u32 c);                // 0x010825a0
+    struct PropertyValue {
+        unsigned __int64 m_data;
+        PropertyValue(float f) {
+            union { float f; u32 u; } v;
+            v.f = f;
+            m_data = v.u;
+        }
+        PropertyValue(int i) : m_data((__int64)i) {}
+    };
+    void  hkAddProperty(u32 a, PropertyValue v);             // 0x010825a0
     void  hkPhantomCtor(const void* shape, const void* xform, u32 a); // 0x0108c750
     void  hkAddOverlapping(char* c);                         // 0x0108c620
     i32   hk104fa0(int a, int b, int c);                     // 0x01084fa0
@@ -334,12 +343,11 @@ void __fastcall FUN_00b4d770(char* self)
 // 0x00b4d7a0  add three Havok world properties from (radius, ?, solid flag)
 // ==================================================================================================
 // @ 0x00b4d7a0
-void __fastcall FUN_00b4d7a0(char* self, int, float radius, float tag, u8 solid)
+void __cdecl FUN_00b4d7a0(char* self, float volume, u8 solid)
 {
-    ((HkObj*)self)->hkAddProperty(2, *(u32*)&radius, 0);
-    float r = radius * g_capsuleF * g_40f / g_densBase;
-    ((HkObj*)self)->hkAddProperty(3, *(u32*)&r, 0);
-    ((HkObj*)self)->hkAddProperty(8, solid ? 1u : 0u, solid ? 0u : 0u);
+    ((HkObj*)self)->hkAddProperty(2, HkObj::PropertyValue(volume));
+    ((HkObj*)self)->hkAddProperty(3, powf((volume * 3.0f) / (g_40f * 4.0f), 1.0f / 3.0f));
+    ((HkObj*)self)->hkAddProperty(8, HkObj::PropertyValue(solid ? 1 : 0));
 }
 
 // ==================================================================================================

@@ -409,18 +409,22 @@ bool IMECompositionS::OnChar(int, unsigned short ch)
 {
     if (mp68c) {
         struct KeyMsg {
-            int a;
-            int b;
+            int pad0;
+            int pad4;
+            int type;
+            int flags;
             int ch;
-            int c;
+            int mod;
+            int pad18;
         } msg;
-        msg.a = 5;
-        msg.b = 0;
+        msg.type = 5;
         msg.ch = ch;
-        msg.c = 0;
+        msg.mod = 0;
+        msg.flags = 0;
+        void* win = (char*)mp68c + 4;
         void* mgr = UTFWinGetMgr();
         ((void(__thiscall*)(void*, int, void*, void*, int))VSLOT(mgr, 0x10))(
-            mgr, 0, (char*)mp68c + 4, &msg, 0);
+            mgr, 0, win, &msg, 0);
         ((void(__thiscall*)(void*))VSLOT(this, 0x8c))(this);
     }
     return true;
@@ -881,22 +885,19 @@ void Obj::M5300(void* p)
         int out[2];
         IMEComp_CalculateTextSize(out, arg->mpText, arg->mLength, comp->mp6b8, t);
         void* sub = &comp->mpVtbl4;
-        ((Callee*)sub)->f(arg->mpText);
+        ((FVP)VTOBJ(sub)[0x80 / 4])(sub, arg->mpText);
     }
     if (arg->mpAttrs != 0) {
         void* vec = &comp->mp694;
         ((VecCallee*)vec)->resize(arg->mLength);
-        uint32_t n = (uint32_t)arg->mLength;
-        for (uint32_t i = 0; i < n; ++i) {
-            uint8_t* src = arg->mpAttrs;
-            uint8_t* dst = (uint8_t*)comp->mp694;
-            dst[i] = src[i];
-            if (dst[i] >= 4)
-                dst[i] = 0;
+        for (uint32_t i = 0; i < (uint32_t)arg->mLength; ++i) {
+            ((uint8_t*)comp->mp694)[i] = arg->mpAttrs[i];
+            if (((uint8_t*)comp->mp694)[i] >= 4)
+                ((uint8_t*)comp->mp694)[i] = 0;
         }
     }
-    ((Callee*)this)->f();
-    ((Callee*)this)->f(p);
+    ((FV0)VTOBJ(this)[0x8c / 4])(this);
+    ((FVP)VTOBJ(this)[0x98 / 4])(this, p);
     void* sub = &comp->mpVtbl4;
-    ((Callee*)sub)->f();
+    ((FV0)VTOBJ(sub)[0x90 / 4])(sub);
 }

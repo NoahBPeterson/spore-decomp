@@ -333,6 +333,11 @@ IWindow* CreateChildImageWindow(IWindow* parent);                         // 0x0
 IWindow* CreateTextWindow(IWindow* parent);                               // 0x008064c0
 IWindow* CreateImageWindow(Key* key, Vector2 offset, IWindow* parent);    // 0x00807880
 
+template <>
+inline void eastl::sp_vec<ARC<cSPPaletteCategoryUI> >::clear() {
+  erase(mpBegin, mpEnd);
+}
+
 class cSPPaletteSubCategoryUI : public IWinProc {
  public:
   char pad04[0xc];                                       // IHandler + RefCountVTemplate bases
@@ -468,7 +473,7 @@ void cSPPaletteSubCategoryUI::Shutdown() {
   mSubWindows.clear();
   for (unsigned int i = 0; i < mCategoryUIs.size(); i++)
     mCategoryUIs[i]->Shutdown();
-  mCategoryUIs.erase(mCategoryUIs.mpBegin, mCategoryUIs.mpEnd);
+  mCategoryUIs.clear();
   return;
 }
 

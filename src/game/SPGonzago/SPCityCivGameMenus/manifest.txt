@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCityCivGameMenus.cpp  ?FUN_00b7d2e0@@YIXPAXHPAFHH@Z  00b7d2e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

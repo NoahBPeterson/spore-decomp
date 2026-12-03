@@ -606,29 +606,40 @@ void cCommunity::SpawnAt(float* pos) {
 }
 
 // @ 0x00bfea10
+struct ModelInst1dc {
+  void* mParent;                   // +0x00
+  unsigned mFlagsLow : 31;         // +0x04
+  unsigned mBit31 : 1;
+  char pad08[0x40 - 0x08];
+  int mRefCount;                   // +0x40
+};
+
 void cCommunity::Teardown() {
   char* s = (char*)this;
   RefObj* a = *(RefObj**)(s + 0x2c);
-  if (a) { *(void**)(s + 0x2c) = 0; ((void(__thiscall*)(void*))(((void**)*(void**)a)[1]))(a); }
+  if (a) { *(void**)(s + 0x2c) = 0; a->Release(); }
   void* d = *(void**)(s + 0x1d8);
   if (d) {
     ((C_THISCALL*)d)->FUN_00c3f2d0(0);
-    void* nm = FUN_00b3d300();
-    ((C_THISCALL*)nm)->FUN_00b225d0(*(void**)(s + 0x1d8));
+    void* p1d8 = *(void**)(s + 0x1d8); ((C_THISCALL*)FUN_00b3d300())->FUN_00b225d0(p1d8);
     RefObj* x = *(RefObj**)(s + 0x1d8);
     *(void**)(s + 0x1d8) = 0;
-    if (x) ((void(__thiscall*)(void*))(((void**)*(void**)x)[1]))(x);
+    if (x) x->Release();
   }
-  RefObj* y = *(RefObj**)(s + 0x1dc);
+  ModelInst1dc* y = *(ModelInst1dc**)(s + 0x1dc);
   *(void**)(s + 0x1dc) = 0;
   if (y) {
-    int rc = *(int*)((char*)y + 0x40);
-    if (rc > 1) { *(int*)((char*)y + 0x40) = rc - 1; }
-    else ((void(__thiscall*)(void*, int, int))(((void**)*(void**)y)[0x170 / 4]))(y, (*(unsigned*)((char*)y + 4) >> 31) & 1, (int)y);
+    int rc = y->mRefCount;
+    if (rc > 1) {
+      y->mRefCount = rc - 1;
+    } else {
+      void* parent = y->mParent;
+      ((void(__thiscall*)(void*, ModelInst1dc*, bool))(((void**)*(void**)parent)[0x170 / 4]))(parent, y, (bool)y->mBit31);
+    }
   }
   ((cCommunity*)(s + 0x230))->ReleaseTable();
   RefObj* z = *(RefObj**)(s + 0x1e0);
-  if (z) { *(void**)(s + 0x1e0) = 0; ((void(__thiscall*)(void*))(((void**)*(void**)z)[1]))(z); }
+  if (z) { *(void**)(s + 0x1e0) = 0; z->Release(); }
   ((void(__thiscall*)(void*))(((void**)*(void**)(s + 0x34))[0xa4 / 4]))(s + 0x34);
   ((C_THISCALL*)(s + 0x108))->FUN_00bfc720();
   ((C_THISCALL*)(s + 0x34))->FUN_00c8b2e0();

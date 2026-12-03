@@ -1,3 +1,4 @@
+#include <new>
 // Slice s01038410 — SP::cSpaceTradeRouteManager per-tick update of every trade route:
 // validates the route owners, posts relationship warnings, spawns merchant UFOs (galaxy and
 // solar views), runs the periodic trade/spice exchange and advances the trade-capture progress.
@@ -217,6 +218,9 @@ struct cTradeRouteData {
     virtual bool Write(void* stream);
     virtual bool Read(void* stream);
 
+    struct LateFieldsTag {};
+    cTradeRouteData(LateFieldsTag)
+        : mTradeRouteProgress(0.0f), mRouteLength(0.0f), mLastMerchantVoyage(9) {}
     cTradeRouteData()
         : mPoliticalID1(0xffffffffu), mPoliticalID2(0xffffffffu),
           mStarID1(0xffffffffu), mStarID2(0xffffffffu),
@@ -255,6 +259,20 @@ struct TradeRoutePair {
     explicit TradeRoutePair(const TradeKey& k) : mKey(k) {}
     TradeRoutePair(const TradeKey& k, const cTradeRouteData& v) : mKey(k), mValue(v) {}
 };
+struct TradeRoutePairStage {
+    TradeKey mKey;                   // +0x00
+    void* mVtbl;                     // +0x08
+    uint32_t mPoliticalID1;          // +0x0c
+    uint32_t mPoliticalID2;          // +0x10
+    uint32_t mStarID1;               // +0x14
+    uint32_t mStarID2;               // +0x18
+    float mTradeRouteProgress;       // +0x1c
+    bool mInDetectableRange;         // +0x20
+    uint32_t mTimeSinceLastUFOMS;    // +0x24
+    uint32_t mTimeSinceLastSimMS;    // +0x28
+    float mRouteLength;              // +0x2c
+    int mLastMerchantVoyage;         // +0x30
+};
 
 struct InsertResult {
     struct TradeRouteNode* node;     // +0x00
@@ -263,6 +281,20 @@ struct InsertResult {
 struct TradeRouteNode : eastl::rbtree_node_base {
     TradeKey mKey;                   // +0x10
     cTradeRouteData mValue;          // +0x18
+};
+
+struct TrueType {
+    bool v;
+    TrueType(bool b = false) : v(b) {}
+};
+struct TradeRouteIter {
+    TradeRouteNode* mpNode;
+    TradeRouteIter() {}
+    TradeRouteIter(TradeRouteNode* p) : mpNode(p) {}
+    TradeRouteIter(const TradeRouteIter& x) : mpNode(x.mpNode) {}
+    TradeRouteIter(TradeRouteNode* p, TradeRoutePairStage& st) : mpNode(p) {
+        new (&st.mVtbl) cTradeRouteData(cTradeRouteData::LateFieldsTag());
+    }
 };
 
 struct TradeRouteMap {
@@ -289,9 +321,9 @@ struct TradeRouteMap {
                     const TradeRoutePair* pValue, uint8_t bSide);            // 0x10380f0
     InsertResult* DoInsertValue(InsertResult* pOut, const TradeRoutePair* pValue,
                                 int nUnused);                                // 0x1038180
-    TradeRouteNode** ReadSTLMapT(TradeRouteNode** ppOut, TradeRouteNode* position,
-                                 const TradeRoutePair* pValue, int nUnused); // 0x1038f50
-    bool Find(TradeRouteNode** ppOut, const TradeKey* pKey);                 // 0x9a3760
+    TradeRouteIter ReadSTLMapT(TradeRouteIter position,
+                               const TradeRoutePair& value, TrueType);       // 0x1038f50
+    TradeRouteIter Find(const TradeKey& key);                                // 0x9a3760
     cTradeRouteData* GetOrInsertDefault(const TradeKey& key);                // 0x10392f0
 
     TradeRouteNode* begin() { return (TradeRouteNode*)mAnchor.mpNodeLeft; }
@@ -572,30 +604,30 @@ void cSpaceTradeRouteManager::Update(uint32_t deltaMS)
 }
 
 // @ 0x01038f50
-TradeRouteNode** TradeRouteMap::ReadSTLMapT(TradeRouteNode** ppOut, TradeRouteNode* position,
-                                            const TradeRoutePair* pValue, int nUnused)
+TradeRouteIter TradeRouteMap::ReadSTLMapT(TradeRouteIter position,
+                                          const TradeRoutePair& value, TrueType)
 {
     TradeRouteNode* rightmost = (TradeRouteNode*)mAnchor.mpNodeRight;
-    if (position == rightmost || position == (TradeRouteNode*)&mAnchor) {
-        if (mnSize != 0 && KeyLess(rightmost->mKey, pValue->mKey)) {
-            InsertNode(ppOut, rightmost, pValue, 0);
-            return ppOut;
+    TradeRouteNode* outNode;
+    if (position.mpNode == rightmost || position.mpNode == (TradeRouteNode*)&mAnchor) {
+        if (mnSize != 0 && KeyLess(rightmost->mKey, value.mKey)) {
+            InsertNode(&outNode, rightmost, &value, 0);
+            return TradeRouteIter(outNode);
         }
     } else {
-        TradeRouteNode* next = (TradeRouteNode*)eastl::RBTreeIncrement(position);
-        if (KeyLess(position->mKey, pValue->mKey) && KeyLess(pValue->mKey, next->mKey)) {
-            if (position->mpNodeRight != 0)
-                InsertNode(ppOut, next, pValue, 1);
+        TradeRouteNode* next = (TradeRouteNode*)eastl::RBTreeIncrement(position.mpNode);
+        if (KeyLess(position.mpNode->mKey, value.mKey) && KeyLess(value.mKey, next->mKey)) {
+            if (position.mpNode->mpNodeRight != 0)
+                InsertNode(&outNode, next, &value, 1);
             else
-                InsertNode(ppOut, position, pValue, 0);
-            return ppOut;
+                InsertNode(&outNode, position.mpNode, &value, 0);
+            return TradeRouteIter(outNode);
         }
     }
 
     InsertResult result;
-    DoInsertValue(&result, pValue, 0);
-    *ppOut = result.node;
-    return ppOut;
+    DoInsertValue(&result, &value, 0);
+    return TradeRouteIter(result.node);
 }
 
 // @ 0x01039070
@@ -637,21 +669,24 @@ void __cdecl ReadTradeRouteMap(cStreamHandle* pStream, TradeRouteMap* pMap)
 // @ 0x010392f0
 cTradeRouteData* TradeRouteMap::GetOrInsertDefault(const TradeKey& key)
 {
-    TradeRouteNode* found;
-    Find(&found, &key);
-    if (found == (TradeRouteNode*)&mAnchor)
-        goto doInsert;
-    if (found->mKey.first > key.first)
-        goto doInsert;
-    if (found->mKey.first < key.first)
-        goto skipInsert;
-    if (key.second >= found->mKey.second)
-        goto skipInsert;
-doInsert:
+    TradeRouteNode* p;
     {
-        TradeRoutePair value(key);
-        ReadSTLMapT(&found, found, &value, 0);
+        TradeRouteIter found(Find(key));
+        p = found.mpNode;
     }
-skipInsert:
-    return &found->mValue;
+    if (p == (TradeRouteNode*)&mAnchor || KeyLess(key, p->mKey)) {
+        TradeRoutePairStage st;
+        st.mKey.second = key.second;
+        st.mKey.first = key.first;
+        st.mPoliticalID1 = 0xffffffffu;
+        st.mPoliticalID2 = 0xffffffffu;
+        st.mStarID1 = 0xffffffffu;
+        st.mStarID2 = 0xffffffffu;
+        st.mInDetectableRange = false;
+        st.mTimeSinceLastUFOMS = 0;
+        st.mTimeSinceLastSimMS = 0;
+        TradeRouteIter inserted(ReadSTLMapT(TradeRouteIter(p, st), *reinterpret_cast<const TradeRoutePair*>(&st), TrueType(false)));
+        p = inserted.mpNode;
+    }
+    return &p->mValue;
 }

@@ -11,6 +11,9 @@ extern "C" void FUN_008f27f0();
 extern "C" void FUN_008f2910();
 extern "C" void FUN_008f29b0();
 extern "C" void FUN_008f2a20();
+extern "C" void FUN_008f2880();
+extern "C" void FUN_008f28a0();
+extern "C" void FUN_008f2990();
 
 #include "game/types.h"
 #include <wchar.h>
@@ -227,7 +230,7 @@ private:
     bool MatchKeyword(const wchar_t* pKeyword);            // 0x008f43a0
     void Error(unsigned int code);                         // 0x008f2f10
     bool MatchColor(unsigned* pColor);                     // 0x008f55f0
-    bool MatchLength(Length* pLength);                     // 0x008f5560
+    __declspec(noalias) bool MatchLength(Length* pLength);                     // 0x008f5560
     void ParseFontFamily(PropertyList* pList);             // 0x008f4600
     bool MatchSymbolWeight(const void* pTable, unsigned* pValue);   // 0x008f52c0
     bool MatchSymbolBgRepeat(const void* pTable, float* pValue);    // 0x008f53e0
@@ -415,35 +418,36 @@ bool CSSParser::ParseBackground(PropertyList* pList)
 // @ 0x008f6eb0
 bool CSSParser::ParseWordSpacing(PropertyList* pList)
 {
-    Length len;
-    len.mValue = 0.0f;
-    len.mUnits = 0;
+    Length len(0.0f, 0);
+    Property* p;
     if (MatchLength(&len)) {
-        pList->Add(CreatePropertyFunc_L(mAllocator, Setter(0x8f2880), len));
-        return true;
-    }
-    if (!MatchKeyword(L"normal"))
+        p = CreatePropertyFunc_L(mAllocator, Setter((int)FUN_008f2880), len);
+    } else if (MatchKeyword(L"normal")) {
+        len.mValue = 0.0f;
+        len.mUnits = Unit_Auto;
+        p = CreatePropertyFunc_L(mAllocator, Setter((int)FUN_008f2880), len);
+    } else {
         return false;
-    len.mUnits = Unit_Auto;
-    pList->Add(CreatePropertyFunc_L(mAllocator, Setter(0x8f2880), len));
+    }
+    pList->Add(p);
     return true;
 }
 
 // @ 0x008f6f50
 bool CSSParser::ParseLetterSpacing(PropertyList* pList)
 {
-    Length len;
-    len.mValue = 0.0f;
-    len.mUnits = 0;
+    Length len(0.0f, 0);
+    Property* p;
     if (MatchLength(&len)) {
-        pList->Add(CreatePropertyFunc_L(mAllocator, Setter(0x8f28a0), len));
-        return true;
-    }
-    if (!MatchKeyword(L"normal"))
+        p = CreatePropertyFunc_L(mAllocator, Setter((int)FUN_008f28a0), len);
+    } else if (MatchKeyword(L"normal")) {
+        len.mValue = 0.0f;
+        len.mUnits = Unit_Auto;
+        p = CreatePropertyFunc_L(mAllocator, Setter((int)FUN_008f28a0), len);
+    } else {
         return false;
-    len.mValue = 0.0f;
-    len.mUnits = Unit_Auto;
-    pList->Add(CreatePropertyFunc_L(mAllocator, Setter(0x8f28a0), len));
+    }
+    pList->Add(p);
     return true;
 }
 
@@ -514,18 +518,20 @@ bool CSSParser::ParseTextIndent(PropertyList* pList)
 // @ 0x008f7380
 bool CSSParser::ParseLineHeight(PropertyList* pList)
 {
-    Length len;
-    len.mValue = 1.0f;
-    len.mUnits = Unit_Auto;
-    if (!MatchLength(&len)) {
-        if (MatchKeyword(L"inherit")) {
-            len.mValue = 0.0f;
-            len.mUnits = Unit_Inherit;
-        } else if (!MatchKeyword(L"normal")) {
-            return false;
-        }
+    Length len(1.0f, Unit_Auto);
+    Property* p;
+    if (MatchLength(&len)) {
+        p = CreatePropertyFunc_L(mAllocator, Setter((int)FUN_008f2990), len);
+    } else if (MatchKeyword(L"inherit")) {
+        len.mValue = 0.0f;
+        len.mUnits = Unit_Inherit;
+        p = CreatePropertyFunc_L(mAllocator, Setter((int)FUN_008f2990), len);
+    } else if (MatchKeyword(L"normal")) {
+        p = CreatePropertyFunc_L(mAllocator, Setter((int)FUN_008f2990), len);
+    } else {
+        return false;
     }
-    pList->Add(CreatePropertyFunc_L(mAllocator, Setter(0x8f2990), len));
+    pList->Add(p);
     return true;
 }
 

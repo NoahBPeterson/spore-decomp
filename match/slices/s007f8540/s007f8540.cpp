@@ -133,6 +133,9 @@ struct Vec8c {
 
     int size() const { return (int)((char*)mpEnd - (char*)mpBegin) / 0x8c; }
     int capacity() const { return (int)((char*)mpCapacity - (char*)mpBegin) / 0x8c; }
+    bool empty() const { return mpBegin == mpEnd; }
+    AInfo8c* begin() { return mpBegin; }
+    AInfo8c& front() { return *mpBegin; }
 
     AInfo8c* erase(AInfo8c* first, AInfo8c* last);
     AInfo8c* erase(AInfo8c* pos);
@@ -474,26 +477,24 @@ bool AnimatorAdvance(int param_1, int param_2, int param_3, int param_4) {
     AnimHolder* h = *(AnimHolder**)(param_1 + 0x10);
     (void)param_2; (void)param_3;
     if (param_4 == 0) {
-        if (h->mSeq.mpBegin != h->mSeq.mpEnd) {
+        if (!h->mSeq.empty()) {
             cSPUIAnimator* a = new ("UI/cSPUIAnimator", 0, 0, 0, 0) cSPUIAnimator();
-            AInfo8c* cur = h->mSeq.mpBegin;
+            AInfo8c& cur = h->mSeq.front();
             h->mpAnimator = a;
-            a->AddAnimation((char*)cur + 4, (IRef*)cur->mpObject, (int)cur->mType);
+            a->AddAnimation((char*)&cur + 4, (IRef*)cur.mpObject, (int)cur.mType);
             return !h->mpAnimator->Empty();
         }
     } else if (param_4 == 2) {
         h->mpAnimator->Update();
         if (h->mpAnimator->Empty()) {
-            Vec8c* sq = &h->mSeq;
-            sq->erase(sq->mpBegin);
-            if (sq->mpBegin == sq->mpEnd) return false;
-            AInfo8c* cur = sq->mpBegin;
-            h->mpAnimator->AddAnimation((char*)cur + 4, (IRef*)cur->mpObject, (int)cur->mType);
+            h->mSeq.erase(h->mSeq.begin());
+            if (h->mSeq.empty()) return false;
+            AInfo8c& cur = h->mSeq.front();
+            h->mpAnimator->AddAnimation((char*)&cur + 4, (IRef*)cur.mpObject, (int)cur.mType);
         }
         return true;
     } else if (param_4 == 1) {
-        cSPUIAnimator* a = h->mpAnimator;
-        if (a != 0) ((void(__thiscall*)(cSPUIAnimator*, int))(*(void***)a)[0])(a, param_4);
+        delete h->mpAnimator;
         h->mpAnimator = 0;
         h->mSeq.reserve(0);
         return true;

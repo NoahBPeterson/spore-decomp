@@ -14,3 +14,6 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?SetLocation@DatabasePackedFile@@QAE_NPB_W@Z  006bd650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?GetKeyList@DatabasePackedFile@@QAEPAXII@Z  006bc6f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?ValidateHeader@DatabasePackedFile@@QAE_NPBUPFHeader@@@Z  006bc870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?FUN_006bd580@DatabasePackedFile_s006b_d150@@QAE_NIHPAPAXPAII@Z  006bd580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?DecompressData@DatabasePackedFile@@QAE_NIPBXIIPAX@Z  006bcc10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?WriteEmptyHeader@DatabasePackedFile@@QAE_NXZ  006bc8e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

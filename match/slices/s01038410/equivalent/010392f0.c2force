@@ -1,0 +1,6 @@
+# 0x010392f0: c2's choices that make cl 15.00 build retail's bytes from s01038410.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?GetOrInsertDefault@TradeRouteMap@@QAEPAUcTradeRouteData@@ABUTradeKey@@@Z t92 ecx
+scratch ?GetOrInsertDefault@TradeRouteMap@@QAEPAUcTradeRouteData@@ABUTradeKey@@@Z t253 ecx
+scratch ?GetOrInsertDefault@TradeRouteMap@@QAEPAUcTradeRouteData@@ABUTradeKey@@@Z t251 edx
+order ?GetOrInsertDefault@TradeRouteMap@@QAEPAUcTradeRouteData@@ABUTradeKey@@@Z 3 27 < 21

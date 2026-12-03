@@ -899,10 +899,10 @@ int EmitSamples(void* out, int count, int fmt, int table, int flag, int alpha, u
 }
 
 // @ 0x0084feb0
-int CheckUniformRun(int count, uint8_t* dst, uint8_t* src)
+static __declspec(noinline) int CheckUniformRun(int count, uint8_t* dst, uint8_t* src)
 {
-    int i = 0;
     int ok = 1;
+    int i = 0;
     if (count > 0) {
         uint8_t* p = src + 2;
         do {

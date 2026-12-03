@@ -464,7 +464,13 @@ void Serializer::WriteArr9(int id, const uint32_t* p)
     W32((uint32_t)id);
     W32(0x24);
     W32(7);
-    for (int i = 0; i < 9; ++i) W32p(p + i);
+    int i = 0;
+    int next;
+    do {
+        W32p(p + i);
+        next = i + 1;
+        i = next;
+    } while (next < 9);
     ++mCount;
     *mpCountSlot = mCount;
 }

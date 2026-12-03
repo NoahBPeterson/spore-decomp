@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Record.h"
+#include <intrin.h>
 
 void operator delete(void*) throw();
 void operator delete[](void*);
@@ -204,7 +205,7 @@ struct VecTItem {
     int    mA1;         // +0x0c
     int    mA2;         // +0x10
     tItem* back() { return mpEnd - 1; }
-    void DestroyItems(tItem* first, tItem* last);          // 0x00bdc770 (destroy range<tItem>)
+    void DestroyItems(tItem* first, tItem* last) throw();  // 0x00bdc770 (destroy range<tItem>)
     void Assign(const VecTItem& s);                        // 0x00a3e130 (vector<tItem>::operator=)
     void DoInsertAtom(tItem* pos, const tItem* value);     // 0x00a3f880
     void PushBackDefault();                                // 0x00a3fb00
@@ -626,6 +627,32 @@ VecTE& VecTE::operator=(const VecTE& src)
     return *this;
 }
 
+struct VecTItemTemp {
+    tItem* mpBegin;
+    tItem* mpEnd;
+    tItem* mpCapacity;
+    int    mA1;
+    int    mA2;
+    ~VecTItemTemp() throw() {
+        tItem* p = mpBegin;
+        reinterpret_cast<VecTItem*>(this)->DestroyItems(p, mpEnd);
+        if (p != 0 && ((int*)p)[-1] != 0) operator delete(p);
+    }
+};
+struct TrackEntryTemp {
+    TeString mName;
+    VecTItemTemp mItems;
+    TrackEntryTemp() {
+        mName.mpBegin = gEmptyString16;
+        mName.mpEnd = gEmptyString16;
+        mName.mpCapacity = gEmptyString16 + 1;
+        mItems.mpBegin = 0;
+        mItems.mpEnd = 0;
+        mItems.mpCapacity = 0;
+    }
+    ~TrackEntryTemp() throw() {}
+};
+
 // @ 0x00a400f0
 void VecTE::PushBackDefault()
 {
@@ -636,20 +663,15 @@ void VecTE::PushBackDefault()
             e->mName.mpBegin = gEmptyString16;
             e->mName.mpEnd = gEmptyString16;
             e->mName.mpCapacity = gEmptyString16 + 1;
+            _ReadWriteBarrier();
             e->mItems.mpBegin = 0;
             e->mItems.mpEnd = 0;
             e->mItems.mpCapacity = 0;
         }
         return;
     }
-    TrackEntry local;
-    local.mName.mpBegin = gEmptyString16;
-    local.mName.mpEnd = gEmptyString16;
-    local.mName.mpCapacity = gEmptyString16 + 1;
-    local.mItems.mpBegin = 0;
-    local.mItems.mpEnd = 0;
-    local.mItems.mpCapacity = 0;
-    DoInsertValue(e, local);
+    TrackEntryTemp local;
+    DoInsertValue(e, *reinterpret_cast<const TrackEntry*>(&local));
 }
 
 // @ 0x00a401d0

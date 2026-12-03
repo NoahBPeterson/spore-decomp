@@ -2,3 +2,6 @@
 slices/s0083f140/s0083f140.cpp  ?FileParser_Release@@YIHPAH@Z         0083f5e0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0083f140/s0083f140.cpp  ?FileParser_HandleMessage@@YIEPAHHHH@Z  0083f600  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0083f140/s0083f140.cpp  ?FileParser_SetParser@@YIXPAHHPAUcIParser@@@Z  0083f6f0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0083f140/s0083f140.cpp  ?InputFileSpecCopy@@YIPAPAXPAPAXH0@Z  0083fae0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0083f140/s0083f140.cpp  ?PairCtorRefPtr@@YIPAPAXPAPAXH0PAH@Z  0083fa80  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0083f140/s0083f140.cpp  ?PairCtorRef@@YIPAPAXPAPAXH0@Z  0083f990  /O2 /MD /Gy /EHsc /TP /GS-

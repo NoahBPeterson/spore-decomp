@@ -368,23 +368,20 @@ int __stdcall GIF_wopen(GIFWriteInfo** ppInfo, void* f, int p3, int p4)
 {
     (void)p3;
     (void)p4;
-    GIFWriteInfo* info = (GIFWriteInfo*)galloc(sizeof(GIFWriteInfo));
     int ok = 0;
+    GIFWriteInfo* info = (GIFWriteInfo*)galloc(sizeof(GIFWriteInfo));
     if (info) {
-        info->f00 = 0;
-        info->f04 = 0;
-        info->f08 = 0;
-        info->file = 0;
+        memset(info, 0, sizeof(GIFWriteInfo));
         info->fd = f;
         info->frameIndex = -1;
         *ppInfo = info;
+        ok = 1;
         info->file = (GIFWriteFile*)galloc(sizeof(GIFWriteFile));
         info->file->egif = (GifFileType*)EGifOpenFileHandle(info->fd);
         info->file->egif->Reserved38 = gtell(info->fd);
         info->file->width = gtell(info->fd);
         info->file->maxWidth = 0;
         info->file->maxHeight = 0;
-        ok = 1;
     }
     return ok;
 }

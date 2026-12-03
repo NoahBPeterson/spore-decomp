@@ -199,7 +199,8 @@ extern "C" NounMgrX* NounManagerX();     // 0xb3d300
 extern "C" void* GetCurrentGameModeX();  // 0xb5b800
 extern "C" int GetPlayerEmpireIDX();     // 0x1021090
 extern "C" void ReadInt32X(void* io, int* out, int count, int flags); // 0x93a780
-extern "C" void* FUN_00d5aae0(void* vec, void** item, int unused);    // 0xd5aae0
+struct BoolArgX { uint8_t b; };
+extern "C" void* FUN_00d5aae0(void* vec, void** item, BoolArgX unused);    // 0xd5aae0
 extern "C" void* FUN_00bda980X(void* first, void* last, void* dest);  // 0xbda980
 extern "C" void FUN_00be0c80X(void* vec, void** item);                // 0xbe0c80
 extern "C" void* FUN_00f473a0(unsigned size, const char* name, int a, int b,
@@ -390,7 +391,7 @@ struct C2X
 
     bool F_00c004c0X(int v);              // 0xc004c0
     void FUN_00be2110();
-    void FUN_00be2070(void* obj, int param3);
+    void FUN_00be2070(void* obj, BoolArgX param3);
     PtrVecD0X* FUN_00be2340();
     void FUN_00be2390(Ref60X* obj);
     void FUN_00be2420(void* arg);
@@ -401,27 +402,29 @@ struct C2X
 };
 
 // @ 0x00be2070
-void C2X::FUN_00be2070(void* obj, int param3)
+void C2X::FUN_00be2070(void* obj, BoolArgX param3)
 {
-    void** first = m_vec354.begin;
-    if (first == m_vec354.end)
+    Vec354X* vec = &m_vec354;
+    if (m_vec354.begin == vec->end)
         return;
-    if (!obj)
+    void* o = obj;
+    if (!o)
     {
-        void* raw = *first;
+        void* raw = *vec->begin;
         if (!raw)
             return;
         Vt23X* sub = &((Has588X*)raw)->sub;
         if (!sub)
             return;
-        obj = sub->Query(0x436f315);
-        if (!obj)
+        o = sub->Query(0x436f315);
+        obj = o;
+        if (!o)
             return;
     }
-    m_circle.RemoveAgent(obj);
-    NounManagerX()->RemoveNoun(obj);
-    FUN_00d5aae0(&m_vec354, &obj, param3);
-    if ((uint8_t)param3 == 0 && GetCurrentGameModeX() == (void*)0x1654c05)
+    m_circle.RemoveAgent(o);
+    NounManagerX()->RemoveNoun(o);
+    FUN_00d5aae0(vec, &obj, param3);
+    if (param3.b == 0 && GetCurrentGameModeX() == (void*)0x1654c05)
         F_00bd9e50X();
 }
 
@@ -540,9 +543,10 @@ void C2X::FUN_00be2390(Ref60X* obj)
     else
     {
         vec->F_ae6ed0(end, &o);
+        obj = o;
     }
-    if (o)
-        o->Release();
+    if (obj)
+        obj->Release();
 }
 // @ 0x00be2420
 void C2X::FUN_00be2420(void* arg)

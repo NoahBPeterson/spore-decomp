@@ -836,11 +836,12 @@ bool __cdecl IsStarRecordDequeEmpty(void* /*unused*/, Deque64* pDeque)
     cStarRecordPtr* pCur = pDeque->mBeginCurrent;
     cStarRecordPtr* pNodeEnd = pDeque->mBeginNodeEnd;
     cStarRecordPtr** pNode = pDeque->mBeginNode;
-
-    while (pCur != pDeque->mEndCurrent) {
+    cStarRecordPtr* pEnd = pDeque->mEndCurrent;
+    while (pCur != pEnd) {
         if (++pCur == pNodeEnd) {
-            pCur = (cStarRecordPtr*)pNode[1];
-            ++pNode;
+            cStarRecordPtr** pNewNode = pNode + 1;
+            pNode = pNewNode;
+            pCur = *pNewNode;
             pNodeEnd = pCur + 64;
         }
     }
