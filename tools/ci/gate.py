@@ -16,7 +16,7 @@ usage: gate.py MANIFEST... [--fingerprints tools/ci/fingerprints.jsonl] [--known
                [--json out.json] [--summary out.md]
 exit 0 iff every row passes (or is known) and nothing in --keep went missing
 """
-import argparse, glob, gzip, json, os, re, sys
+import argparse, glob, gzip, json, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -98,11 +98,19 @@ def main():
     misnamed = T.row_names(written, fps)
     keys = sorted(k for k, why in refused.items() if not why)
     objs = {}
+    # progress on stderr, flushed, so a long compile shows in the Actions log while it runs (stdout is the result)
+    t0, step = time.time(), max(1, min(50, len(keys) // 20))
+    print("compiling %d objects with %d jobs" % (len(keys), a.jobs), file=sys.stderr, flush=True)
     with ThreadPoolExecutor(a.jobs) as ex:
-        for key, obj, log in ex.map(R.compile_one, keys):
+        for i, (key, obj, log) in enumerate(ex.map(R.compile_one, keys), 1):
             objs[key] = obj
             if obj is None:
                 print("COMPILE FAILED %s\n%s" % (key[0], log.strip()[-1500:]))
+            if i % step == 0 or i == len(keys):
+                el = time.time() - t0
+                print("compiled %d / %d  (%.0fs, about %.0fs left)" % (i, len(keys), el, el / i * (len(keys) - i)),
+                      file=sys.stderr, flush=True)
+    t1 = time.time()
     coffs, out, ok = {}, [], 0
     for src, sym, va, flags in rows:
         tb = []                     # names that claim another address than retail uses here (targets.py, #458)
@@ -190,6 +198,7 @@ def main():
             print("%-5s %08x  %s%s" % (tag, va, src, "" if st == "EQUIV" else "  " + st))
     fails = [r for r in out if r["tag"] == "FAIL"]
     nknown = sum(r["tag"] == "KNOWN" for r in out)
+    print("compile %.0fs, compare %.0fs" % (t1 - t0, time.time() - t1), file=sys.stderr, flush=True)
     print("\n%d / %d functions match the retail fingerprints (%d known failures, %d new failures)" % (
         ok, len(rows), nknown, len(fails)))
     if eqfiles:
