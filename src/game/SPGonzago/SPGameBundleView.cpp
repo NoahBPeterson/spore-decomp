@@ -19,6 +19,8 @@ using EA::UTFWin::Transform;
 typedef unsigned short     u16;
 typedef unsigned int       u32;
 void* operator new(u32 size, u32 tag, int a, int b, int c, int d);
+void* operator new(u32 size, const char* tag, int a, int b, int c, int d);
+extern const char g_1460d64[];
 struct Vec3 {
     float x, y, z;
     Vec3() {}
@@ -37,6 +39,7 @@ struct XformMsg {
 extern float kEffectNearDist;      // 0x01581338
 extern u32   kFadeTableA;          // 0x01486408
 extern u32   kFadeTableB;          // 0x01486498
+u32   FUN_00b3d520(); // native no-argument getter
 u32   FUN_00b3d520(void* p);       // 0x00b3d520
 void* FUN_00b3d2b0();              // 0x00b3d2b0
 void* FUN_00b3d300();              // 0x00b3d300
@@ -210,6 +213,10 @@ virtual void v3();
     virtual void v5();
     virtual void SetActive(bool b);               // slot 6 (+0x18)
     virtual bool IsActive();                      // slot 7 (+0x1c)
+    virtual void v8();
+    virtual void v9();
+    virtual void SetParameters(cAnimatingCreature_s00e8_c120* creature,
+                               u32 context, const void* fade, const Vec3* scale); // +0x28
 
     char pad0[8];
     cAnimatingCreature_s00e8_c120* mpCreature;               // +0x0c
@@ -227,6 +234,7 @@ virtual void v3();
 
     void SetTrackedEffect(cAnimatingCreature_s00e8_c120* c); // 0x00e8c9a0
     cEffectView* Initialize();                    // 0x00e8cc90
+    Vec3* ComputeFade(Vec3* out, void* c);          // native 0x00e8cd30, ret 8
     Vec3* ComputeFade(Vec3* out, int& ok, void* c);   // 0x00e8cd30
     cEffectView* CreateFor(cAnimatingCreature_s00e8_c120* c);                  // 0x00e8cec0
     void HandleMessage(int a, int b);             // 0x00e8cf50
@@ -319,25 +327,24 @@ Vec3* SP::cEffectView::ComputeFade(Vec3* out, int& ok, void* c)
 // @ 0x00e8cec0
 SP::cEffectView* SP::cEffectView::CreateFor(cAnimatingCreature_s00e8_c120* c)
 {
-    cEffectView* v = (cEffectView*)operator new(0x40, 0x1460d64, 0, 0, 0, 0);
-    if (v)
-        v = v->Initialize();
+    void* memory = operator new(sizeof(cEffectView), g_1460d64, 0, 0, 0, 0);
+    cEffectView* view;
+    if (memory)
+        view = ((cEffectView*)memory)->Initialize();
+    else
+        view = 0;
 
-    Vec3 tmp;
-    Int3 ok;
-    mpCreature = c;
-    mVec.x = kOneF;
-    mVec.y = kOneF;
-    mVec.z = kOneF;
-    ok.v = 0;
-    ComputeFade(&tmp, ok.i, c);
-    m24 = *(u32*)&tmp.x;
-    m28 = *(u32*)&tmp.y;
-    m2c = *(u32*)&tmp.z;
-
-    int h = FUN_00b3d520(this);
-    ((void (__stdcall*)(cEffectView*, void*, int))((*((void***)v))[10]))(v, &m24, h);
-    return v;
+    Vec3& scale = mVec;
+    const float one = kOneF;
+    scale.x = one;
+    scale.y = one;
+    scale.z = one;
+    Vec3 temporary;
+    const Vec3* fade = ComputeFade(&temporary, c);
+    Vec3& cachedFade = *(Vec3*)&m24;
+    cachedFade = *fade;
+    view->SetParameters(c, FUN_00b3d520(), &cachedFade, &scale);
+    return view;
 }
 
 // @ 0x00e8cf50

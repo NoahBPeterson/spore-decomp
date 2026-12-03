@@ -24,7 +24,6 @@
 00c0ce80 153 PASS         animation weight selector; complete; PASS (339 valid, 88.9% cov); vtable-call idiom fixed flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d0c0 217 PASS         set/clear fa4 bits + adjust +0xfa0; complete; PASS (368 valid, 100%); param_3 raw-char compare flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d240 145 PASS         IsAnimationQueuedOrCurrent; complete; PASS (381 valid, 100%); Release on contained ptr flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00c0d340 84 UNSUPPORTED  transform + list replace; complete; only 0 valid inputs (fake-arity) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d3a0 138 WEAK         time-based terrain callback; complete flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d440 211 UNSUPPORTED  UpdateHunger; complete; 0 valid inputs (fake-arity) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d560 194 WEAK         proximity check (distance vs threshold); complete; WEAK (394 valid, 41.5% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
@@ -32,7 +31,6 @@
 00c0d860 160 WEAK         forward-offset position; complete; WEAK (191 valid, 100% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d9b0 190 UNSUPPORTED  legs/stride vector apply; complete; replay matches but harness discards all inputs (fake-arity) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp] flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0db80 266 UNSUPPORTED  size/scale from terrain properties; complete; unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00c0dcb0 110 UNSUPPORTED  size from terrain property; complete; unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0ddb0 60 PASS         Community::func58h wrapper + set bubble extents; complete [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp] flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0e0c0 74 PASS         current animation guid compare; complete; QueryA(param_2) + vtable cast fixed flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0e170 232 UNSUPPORTED  motion-state gate; complete; 5 unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
@@ -53,7 +51,6 @@
 00c0f810 67 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) find next valid; the start-index clamp and byte walk differ from retail; equiv FAIL (first mismatch ecx (untouched by the original))
 00c0f8a0 55 regalloc: get slot combatant; complete: count = (mpSlotsEnd-mpSlotsBegin)/0x24 with sign correction, return 0 when nIndex >= count, else mpSlotsBegin[nIndex].mpCombatant. Retail: count in edi, result preset in esi, nIndex loaded before the pushes, mpSlotsBegin re-loaded from ecx after the branch; cl15 caches mpSlotsBegin in esi and presets the result in edi (62 vs 66). Tried the early-return form, result-first, local nAt and _ReadWriteBarrier positions; c2force reg + scratch + order partly applied, forced build still 62 vs 66. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00c0f8f0 65 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) logic: the argument test (nCombatant == 0 -> 0xffffffff) was hoisted out of the can-be-zero loop into every iteration, matching retail's per-pass test; the pointer compare is widened to an integer compare; fix1: quick check UNSUPPORTED (time limit)
-00c0fba0 87 UNSUPPORTED  serialize vector via IO stream; complete; 0 valid inputs (read fault/fake-arity) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c10050 440 PASS         play animation by id/name predicate; complete; equiv PASS; not byte-exact flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c10250 121 PASS         resolve + apply animation remap ids; complete flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c10330 174 PASS         pack byte array -> remap id and apply; complete flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

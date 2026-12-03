@@ -2,7 +2,6 @@
 00c0ce80  169  PASS         animation weight selector; complete; PASS (339 valid, 88.9% cov); vtable-call idiom fixed
 00c0d0c0  229  PASS         set/clear fa4 bits + adjust +0xfa0; complete; PASS (368 valid, 100%); param_3 raw-char compare
 00c0d240  172  PASS         IsAnimationQueuedOrCurrent; complete; PASS (381 valid, 100%); Release on contained ptr
-00c0d340   74  UNSUPPORTED  transform + list replace; complete; only 0 valid inputs (fake-arity)
 00c0d3a0  120  WEAK         time-based terrain callback; complete
 00c0d440  214  UNSUPPORTED  UpdateHunger; complete; 0 valid inputs (fake-arity)
 00c0d560  225  WEAK         proximity check (distance vs threshold); complete; WEAK (394 valid, 41.5% cov)
@@ -10,4 +9,3 @@
 00c0d860  189  WEAK         forward-offset position; complete; WEAK (191 valid, 100% cov)
 00c0d9b0  225  UNSUPPORTED  legs/stride vector apply; complete; replay matches but harness discards all inputs (fake-arity) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp]
 00c0db80  289  UNSUPPORTED  size/scale from terrain properties; complete; unresolved stub callees
-00c0dcb0  123  UNSUPPORTED  size from terrain property; complete; unresolved stub callees

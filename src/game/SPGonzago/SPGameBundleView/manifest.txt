@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPGameBundleView.cpp  ?Initialize@cEffectView@SP@@QAEPAV12@XZ  00e8cc90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameBundleView.cpp  ?CreateFor@cEffectView@SP@@QAEPAV12@PAVcAnimatingCreature_s00e8_c120@@@Z  00e8cec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

@@ -19,3 +19,4 @@
 ../src/game/SPGonzago/SPStarmap.cpp  ?MultiMapErase@RBTree@@QAE?AUiterator@1@PAURBNode@@@Z  01045590  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?DoPushBack_01045370@?$Deque64@PAVcStarRecord@@@@QAEXABQAVcStarRecord@@@Z  01045370  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?RemoveVisualGroup@cStarMap@@QAEXH_N@Z  01045b90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FUN_01044bf0@cStarMap_s0104_4360@SP@@QAEHPAUcCivData_s0104_4360@2@@Z  01044bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
