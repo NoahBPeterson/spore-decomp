@@ -79,3 +79,5 @@
 ../src/game/Spui/SPUIBehavior.cpp  ?SetEvent@ActionBaseObj@@QAE_NPAX@Z  007f9ae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?SerUpdate@ActionBaseObj@@QAEXXZ  007f9a40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?AddPredicate@ActionBaseObj@@QAE_NPAUBehaviorPredicateCalls@@@Z  007f9c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?Activate@EventActivateSubobject@@QAE_NE@Z  007fb480  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?ValidateDamped@DampedTimeFunction@@QAE_NXZ  007fd890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,0 +1,3 @@
+# 0x00a19d60: c2's choices that make cl 15.00 build retail's bytes from AudioResourceConfiguration.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ??0FactoryConfiguration@Audio@EA@@QAE@XZ 0 13 < 15

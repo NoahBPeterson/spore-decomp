@@ -1,8 +1,3 @@
-007f67f0  203  complete; vtable[0x38] pointer/lerp shape differs
 007f6a60  37  complete; Color::Lerp/vcall register schedule differs
-007f6b50  138  complete; vtable slot call shape differs
 007f6ee0  127  complete; range copy loop layout differs
 007f7290  142  complete; reference-slot setup register/frame differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, ret#2 esi, ret#2 ebp]
-007f7340  124  complete; reference-slot setup register/frame differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, ret#2 edi]
-007f73e0  126  complete; reference-slot setup register/frame differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, ret#2 ebp]
-007f7480  141  complete; reference-slot setup register/frame differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp]

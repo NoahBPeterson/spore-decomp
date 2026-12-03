@@ -27,3 +27,5 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?RemoveAllFor@InstanceManager@Eapd@Audio@EA@@QAEXUCursorValue@234@@Z  00a663e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?SendSymbol@InputDispatcher@Eapd@Audio@EA@@QAE_NIPBD@Z  00a68670  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?Erase@EditorHashTable@@QAEPAUEditorHashIter@@PAU2@PAUEditorHashNode@@PAPAU3@@Z  006859b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Insert@InputHashTableBase@Eapd@Audio@EA@@QAEPAUInputInsertResult@234@PAU5234@PBUInputHashNode@234@PBI@Z  00a64d70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Dispatch@SymbolDispatchSlot@Eapd@Audio@EA@@QAE_NIM@Z  00a64e60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

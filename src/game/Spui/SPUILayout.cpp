@@ -268,8 +268,24 @@ struct WorldMapStorage : RetailRBTree {
     ~WorldMapStorage() { DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base *>(mAnchor.mpNodeParent)); }
 };
 
+struct CollInsertTag { u8 pad; };
+struct CollInfo {
+    bool mbClosed;
+    float mClosedTime;
+};
+struct CollPair {
+    cSPUILayoutObjectCollection *first;
+    CollInfo second;
+};
+struct CollInsertResult {
+    void *first;
+    bool second;
+    CollInsertResult(void *a, bool b) : first(a), second(b) {}
+};
+
 struct CollMapStorage : RetailRBTree {
     void __thiscall DoNukeSubtree(eastl::rbtree_node_base *node);      // 0x00810df0
+    CollInsertResult __thiscall InsertCollection(const CollPair &kv, CollInsertTag tag); // 0x00810c20
     ~CollMapStorage() { DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base *>(mAnchor.mpNodeParent)); }
 };
 
@@ -322,10 +338,14 @@ struct ResourceSharedBuf {
 
 struct LayoutMsgPayload {
     void *vtbl;
-    u32 mSender;
+    union {
+        u32 mSender;
+        volatile long mRef;
+    };
     u32 mData[12];
     u32 mFlags38;
     u32 mExtra3c;
+    void __thiscall Destruct(); // 0x00421cf0
 };
 
 struct LayoutResourceRaw {
@@ -441,16 +461,15 @@ void cSPUILayoutObjectCollection::subscribe_to_resource_changed_notifications(bo
     mAutoUpdate = reinterpret_cast<ISerAutoUpdate *>(au);
     if (!au)
         return;
-    u32 instance = mKey.mInstance;
-    (void)instance;
-    Key k;
-    k.mInstance = 0xefbda3ff;
-    k.mType = 0x050f4731;
-    k.mGroup = 0x250fe9a2;
-    if (enable)
-        au->Register(&k, this);
-    else
-        au->Unregister(&k, this);
+    Key k1(mKey.mInstance, 0xefbda3ff, mKey.mGroup);
+    Key k2(mKey.mInstance, 0x050f4731, mKey.mGroup);
+    if (enable) {
+        reinterpret_cast<SerAutoUpdateVtbl *>(mAutoUpdate)->Register(&k1, this);
+        reinterpret_cast<SerAutoUpdateVtbl *>(mAutoUpdate)->Register(&k2, this);
+    } else {
+        reinterpret_cast<SerAutoUpdateVtbl *>(mAutoUpdate)->Unregister(&k1, this);
+        reinterpret_cast<SerAutoUpdateVtbl *>(mAutoUpdate)->Unregister(&k2, this);
+    }
 }
 
 // @ 0x0080feb0
@@ -1020,12 +1039,22 @@ bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p
     return true;
 }
 
+extern void *__cdecl MemMoveRet(void *, const void *, u32); // 0x011e0744
+
+static inline RefCountedObj **CopyPtrRange(RefCountedObj **first, RefCountedObj **last, RefCountedObj **dst)
+{
+    i32 bytes = reinterpret_cast<u8 *>(last) - reinterpret_cast<u8 *>(first);
+    return static_cast<RefCountedObj **>(
+        MemMoveRet(dst, first, static_cast<u32>(bytes))) + (bytes >> 2);
+}
+
 // @ 0x00810e30
 void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
 {
     if (mEnd != mCap) {
-        if (pos <= val && val < mEnd)
-            val++;
+        RefCountedObj **src = val;
+        if (val >= pos && val < mEnd)
+            src = val + 1;
         if (mEnd) {
             RefCountedObj *last = mEnd[-1];
             *mEnd = last;
@@ -1033,7 +1062,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
                 last->AddRef();
         }
         CopyBackwardPtrs(pos, mEnd - 1, mEnd);
-        RefCountedObj *v = *val;
+        RefCountedObj *v = *src;
         RefCountedObj *old = *pos;
         if (v != old) {
             if (v)
@@ -1045,28 +1074,26 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
         mEnd++;
         return;
     }
-    RefCountedObj **ob = mBegin;
     u32 n = static_cast<u32>(mEnd - mBegin);
-    if (n == 0)
-        n = 1;
-    else
-        n *= 2;
-    RefCountedObj **nb = n ? static_cast<RefCountedObj **>(
-        operator_new(n * sizeof(RefCountedObj *), &g_eastlAllocatorName, 0, 0, kEastlAllocFile, 0xd1)) : 0;
-    u32 idx = static_cast<u32>(pos - mBegin);
-    RefCountedObj **np = nb + idx;
+    u32 newCap = (n > 0) ? (n * 2) : 1;
+    RefCountedObj **nb = newCap ? static_cast<RefCountedObj **>(
+        operator_new(newCap * sizeof(RefCountedObj *), &g_eastlAllocatorName, 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1)) : 0;
+    RefCountedObj **np = CopyPtrRange(mBegin, pos, nb);
     if (np) {
         RefCountedObj *v = *val;
         *np = v;
         if (v)
             v->AddRef();
     }
-    CopyBackwardPtrs(np + 1, pos, mEnd);
-    if (ob && ob != mInline)
-        operator_delete__(ob);
-    mEnd = np + (mEnd - pos) + 1;
+    np += 1;
+    RefCountedObj **newEnd = CopyPtrRange(pos, mEnd, np);
+    if (mBegin && mBegin != mInline)
+        operator_delete__(mBegin);
+    mEnd = newEnd;
     mBegin = nb;
-    mCap = nb + n;
+    mCap = nb + newCap;
 }
 
 // @ 0x00810fd0
@@ -1074,34 +1101,47 @@ void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
 {
     LayoutCollectionHelper *obj = static_cast<LayoutCollectionHelper *>(
         operator_new(sizeof(cSPUILayoutObjectCollection), "UI/LayoutObjects", 0, 0, 0, 0));
-    cSPUILayoutObjectCollection *coll = 0;
-    if (obj) {
-        coll = static_cast<cSPUILayoutObjectCollection *>(obj->ConstructCollection());
-        if (coll)
-            coll->AddRef();
-    }
-    bool ok = coll->Init(key);
-    if (!ok) {
-        if (coll)
-            coll->Release();
-        return 0;
-    }
-    struct {
-        bool mbClosed;
-        float mClosedTime;
-        cSPUILayoutObjectCollection *mpColl;
-        bool mbActive;
-    } tmp;
-    tmp.mbClosed = false;
-    tmp.mClosedTime = 0.0f;
-    tmp.mpColl = coll;
+    cSPUILayoutObjectCollection *coll = obj
+        ? static_cast<cSPUILayoutObjectCollection *>(obj->ConstructCollection())
+        : 0;
     if (coll)
         coll->AddRef();
-    tmp.mbActive = false;
-    InsertObjectCollectionNode(&tmp, &tmp, &key);
+    if (coll->Init(key)) {
+        CollPair kv;
+        {
+            CollInfo info;
+            info.mbClosed = false;
+            info.mClosedTime = 0.0f;
+            kv.first = coll;
+            if (coll)
+                coll->AddRef();
+            kv.second = info;
+        }
+
+        CollInsertTag tag;
+        tag.pad = 0;
+        reinterpret_cast<CollMapStorage *>(reinterpret_cast<char *>(this) + 0x28)->InsertCollection(kv, tag);
+        if (coll)
+            coll->Release();
+
+        LayoutMsgPayload msg;
+        msg.mData[10] = 0x22568e7;
+        msg.vtbl = &vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&msg.mRef, 0);
+        msg.vtbl = &vtbl_tSPMessage;
+        msg.mFlags38 = 0;
+        msg.mData[0] = 1;
+        msg.mData[2] = reinterpret_cast<u32>(coll);
+        EA::Messaging::Server *sv = EA_Messaging_GetServer();
+        sv->MessageSend(0x22568e7, &msg, 0);
+        msg.Destruct();
+        if (coll)
+            coll->Release();
+        return coll;
+    }
     if (coll)
         coll->Release();
-    return coll;
+    return 0;
 }
 
 // @ 0x00811110
@@ -1190,29 +1230,35 @@ __declspec(noinline) bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectColle
     return false;
 }
 
+struct PtrVecCtor : PtrVec {
+    void __thiscall ctorCount(u32 count, void *alloc); // 0x00810a90
+};
+extern "C" void *__cdecl memmove(void *, const void *, u32); // 0x011e0744
+
 // @ 0x00811a20
 void __thiscall PtrVec::swap(PtrVec &rhs)
 {
-    bool aOwner = (mBegin == 0) || (reinterpret_cast<int *>(mBegin)[-1] != 0);
-    bool bOwner = (rhs.mBegin == 0) || (reinterpret_cast<int *>(rhs.mBegin)[-1] != 0);
-    if (aOwner && bOwner) {
+    if ((mBegin == 0 || reinterpret_cast<int *>(mBegin)[-1] != 0) &&
+        (rhs.mBegin == 0 || reinterpret_cast<int *>(rhs.mBegin)[-1] != 0)) {
         RefCountedObj **t;
         t = mBegin; mBegin = rhs.mBegin; rhs.mBegin = t;
-        t = mEnd;   mEnd   = rhs.mEnd;   rhs.mEnd   = t;
+        _ReadWriteBarrier();
+        t = mEnd; _ReadWriteBarrier(); mEnd = rhs.mEnd; rhs.mEnd = t;
+        _ReadWriteBarrier();
         t = mCap;   mCap   = rhs.mCap;   rhs.mCap   = t;
         return;
     }
-    // mismatch path uses a temporary copy + operator=; approximated
     PtrVec tmp;
-    tmp.mBegin = 0; tmp.mEnd = 0; tmp.mCap = 0; tmp.mAlloc = 0; tmp.mInline = 0;
-    u32 count = static_cast<u32>(mEnd - mBegin);
-    u32 bytes = count * sizeof(RefCountedObj *);
-    tmp.mBegin = static_cast<RefCountedObj **>(operator_new(bytes, &g_spLayoutManager, 0, 0, 0, 0));
-    CopyBackwardPtrs(tmp.mBegin, mBegin, mEnd);
-    tmp.mEnd = tmp.mBegin + count;
-    tmp.mCap = tmp.mEnd;
+    int count = static_cast<int>(mEnd - mBegin);
+    static_cast<PtrVecCtor *>(&tmp)->ctorCount(static_cast<u32>(count), &mAlloc);
+    RefCountedObj **p = tmp.mBegin;
+    int bytes = reinterpret_cast<int>(mEnd) - reinterpret_cast<int>(mBegin);
+    void *dst = memmove(p, mBegin, static_cast<u32>(bytes));
+    tmp.mEnd = static_cast<RefCountedObj **>(dst) + (bytes >> 2);
     *this = rhs;
-    mBegin = tmp.mBegin; mEnd = tmp.mEnd; mCap = tmp.mCap;
+    rhs = tmp;
+    if (p != 0 && reinterpret_cast<int *>(p)[-1] != 0)
+        operator_delete__(p);
 }
 
 // @ 0x00811ad0
@@ -1423,16 +1469,27 @@ bool cSPUILayout::SetParentWin(IWindow *p, bool b, unsigned int c)
     return false;
 }
 
+static inline const int &MinIntRef(const int &a, const int &b) { return (b < a) ? b : a; }
+
+static __forceinline int CompareStringSlicesInt(const StringSlice *a, const StringSlice *b)
+{
+    const char *bb = b->begin;
+    const char *ab = a->begin;
+    int la = static_cast<int>(a->end - ab);
+    int lb = static_cast<int>(b->end - bb);
+    int r = eastl_CompareBytes(ab, bb, MinIntRef(la, lb));
+    if (r == 0) {
+        if (la < lb)
+            return -1;
+        return la > lb;
+    }
+    return r;
+}
+
 // @ 0x00812210
 bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b)
 {
-    int la = static_cast<int>(a->end - a->begin);
-    int lb = static_cast<int>(b->end - b->begin);
-    int len = lb < la ? lb : la;
-    int r = eastl_CompareBytes(a->begin, b->begin, len);
-    if (r == 0)
-        return la < lb;
-    return r < 0;
+    return CompareStringSlicesInt(a, b) < 0;
 }
 
 // Retail is declared void, but eax is live at the ret: it holds the `out` argument (the

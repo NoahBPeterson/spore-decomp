@@ -12,3 +12,9 @@
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Resize16@ModifierVector@@QAEXI@Z  0053b520  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticlediffuseColorCommand@?A0xd43a74cb@@QAEXAAVcArguments@ArgScript@EA@@@Z  00539bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticlespecularColorCommand@?A0xd43a74cb@@QAEXAAVcArguments@ArgScript@EA@@@Z  00539c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticleattractCommand@?A0x71b53d01@@QAEXAAVcArguments@ArgScript@EA@@@Z  00539720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticlerestrictCommand@?A0x71b53d01@@QAEXAAVcArguments@ArgScript@EA@@@Z  00539980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Parse@cSPSkinPaintParticleEffectBlockCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  0053a030  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ??1cSPSkinPaintParticleEffectBlockCommand@@QAE@XZ  0053a220  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Resize20@ModifierVector@@QAEXI@Z  0053b8a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ??0PaintVarModifier@ArgScript@EA@@QAE@XZ  0053cca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

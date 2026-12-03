@@ -1,0 +1,4 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/Spui/SPUIMainWin.cpp  ?SaveReadme@SPUIMainWin@@QAE_NH@Z  008148b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?LoadTextStyles@@YA_NHH@Z  00815bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?Init@SPUIMainWin@@QAE_NXZ  00815dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

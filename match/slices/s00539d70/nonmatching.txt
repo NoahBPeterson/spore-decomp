@@ -1,4 +1,2 @@
 00539d70  237  cSPSkinPaintParticleinheritCommand::Execute complete; per-arg _stricmp loop + inherit-bit table; /Od slot order differs; equiv: UNSUPPORTED (0/1200 valid: original throws via _CxxThrowException on soup args)
-0053a030  -1  cSPSkinPaintParticleEffectBlockCommand::Parse complete; name assign + Skinner description alloc + inherited copy
-0053a220  108  cSPSkinPaintParticleEffectBlockCommand::dtor complete; releases the brush block through slot 1 (Release) of its own vptr at description+0x08, then mName dealloc (0xf47380) and cBlockCommandBase::~cBlockCommandBase (0x83cd90); /Od local/stack slot order differs (122 vs 130 bytes); equiv PASS 981 valid, 100.0% coverage
 0053a4a0  110  FUN_0053a4a0 runtime-description lookup complete; equiv: WEAK (1200 valid, 29.5% cov)

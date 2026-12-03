@@ -4,6 +4,11 @@
 
 #include "game/types.h"
 #include <stdarg.h>
+extern "C" size_t __cdecl strlen(const char*);
+#pragma intrinsic(strlen)
+extern "C" double __cdecl cos(double);
+#pragma intrinsic(cos)
+#include <math.h>
 #include "eastl/allocator.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
@@ -36,6 +41,7 @@ extern const char* kDistributeParticlesKeyword;     // "particleSelect"
 extern const char* kDistributeSpacingKeyword;       // "spacing"
 extern const char* kDistributeLimitKeyword;         // "limit"
 extern const char* kDistributeRegionKeyword;        // "region"
+extern float kDistributePi;                         // 0x015e0e54
 extern const char* kDistributeBackOption;           // 0x013f251c ("back")
 
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char* buffer, const char* format, ...);
@@ -65,8 +71,13 @@ bool WriteBool8(IStream* s, const bool* p, uint32_t count);                     
 inline bool WriteValue32(IStream* s, uint32_t value) { return WriteUint32(s, &value, 1, 0); }
 inline bool Write(IStream* s, uint32_t value) { return WriteValue32(s, value); }
 inline bool Write(IStream* s, int value) { return WriteValue32(s, value); }
-inline bool Write(IStream* s, float value) { return WriteFloat32Array(s, &value, 1, 0); }
-inline bool Write(IStream* s, bool value) { return WriteBool8(s, &value, 1); }
+inline bool WriteFloat32(IStream* s, float value) { return WriteFloat32Array(s, &value, 1, 0); }
+inline bool Write(IStream* s, float value) { return WriteFloat32(s, value); }
+inline bool WriteBool(IStream* s, uint8_t value)
+{
+    return WriteBool8(s, static_cast<const bool*>(static_cast<const void*>(&value)), 1);
+}
+inline bool Write(IStream* s, bool value) { return WriteBool(s, value ? 1 : 0); }
 
 namespace eastl {
 extern char gEmptyString;           // 0x01667bac
@@ -108,6 +119,12 @@ struct EffectString : eastl::basic_string<char, eastl::allocator> {
     }
     void push_back(char c);          // 0x005306c0
     void reserve(uint32_t n);        // 0x0047c600
+    EffectString& operator=(const EffectString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
 };
 
 struct ParticleSelectEntry {
@@ -154,6 +171,11 @@ struct ParticleSelectVector : ParticleSelectVectorBase {
                                         const ParticleSelectEntry* last);                              // 0x00530d20
     void DoInsertValues(ParticleSelectEntry* position, uint32_t n, const ParticleSelectEntry& value);  // 0x00530db0
     int count() const { return mpEnd - mpBegin; }
+};
+
+struct SpineRangePair {
+    float v[2];
+    float& operator[](int i) { return v[i]; }
 };
 
 struct cSPSkinPaintDistributeDescription : cDescription {   // 0x54
@@ -440,32 +462,31 @@ void cSPSkinPaintDistributeLimitCommand::Execute(cArguments* args)
 void cSPSkinPaintDistributeRegionCommand::Execute(cArguments* args)
 {
     args->MainArguments(0);
-    cSPSkinPaintDistributeDescription& desc = mState->mDesc;
-    desc.mRegionFlags = 0;
-    if (args->HasFlag("torso")) desc.mRegionFlags |= 1;
-    if (args->HasFlag("limbs")) desc.mRegionFlags |= 2;
-    if (args->HasFlag("parts")) desc.mRegionFlags |= 4;
-    if (args->HasFlag("joints")) desc.mRegionFlags |= 0x20;
-    const char* const* opt = args->OptionArguments(kDistributeBackOption, 1);
+    mState->mDesc.mRegionFlags = 0;
+    if (args->HasFlag("torso")) mState->mDesc.mRegionFlags |= 1;
+    if (args->HasFlag("limbs")) mState->mDesc.mRegionFlags |= 2;
+    if (args->HasFlag("parts")) mState->mDesc.mRegionFlags |= 4;
+    if (args->HasFlag("joints")) mState->mDesc.mRegionFlags |= 0x20;
+    const char* const* opt = args->OptionArguments("back", 1);
     if (opt) {
-        desc.mRegionFlags |= 8;
-        desc.mBackCutoff = CosineDegrees(ParseRangedFloat(mParser, *opt, 0.0f, 2.0f));
+        mState->mDesc.mRegionFlags |= 8;
+        mState->mDesc.mBackCutoff = cosf(ParseRangedFloat(mParser, *opt, 0.0f, 2.0f) * kDistributePi);
     }
     opt = args->OptionArguments("belly", 1);
     if (opt) {
-        desc.mRegionFlags |= 0x10;
-        desc.mBellyCutoff = -CosineDegrees(ParseRangedFloat(mParser, *opt, 0.0f, 2.0f));
+        mState->mDesc.mRegionFlags |= 0x10;
+        mState->mDesc.mBellyCutoff = -cosf(ParseRangedFloat(mParser, *opt, 0.0f, 2.0f) * kDistributePi);
     }
     opt = args->OptionArguments("bodyRange", 2);
-    if (!opt) {
-        desc.mSpineRange[0] = 0.0f;
-        desc.mSpineRange[1] = 1.0f;
+    if (opt) {
+        reinterpret_cast<SpineRangePair&>(mState->mDesc.mSpineRange)[0] = ParseRangedFloat(mParser, opt[0], 0.0f, 1.0f);
+        reinterpret_cast<SpineRangePair&>(mState->mDesc.mSpineRange)[1] = ParseRangedFloat(mParser, opt[1], 0.0f, 1.0f);
     } else {
-        desc.mSpineRange[0] = ParseRangedFloat(mParser, opt[0], 0.0f, 1.0f);
-        desc.mSpineRange[1] = ParseRangedFloat(mParser, opt[1], 0.0f, 1.0f);
+        reinterpret_cast<SpineRangePair&>(mState->mDesc.mSpineRange)[0] = 0.0f;
+        reinterpret_cast<SpineRangePair&>(mState->mDesc.mSpineRange)[1] = 1.0f;
     }
-    desc.mCenterOnly = args->HasFlag("centerOnly");
-    desc.mInvertRegions = args->HasFlag("inverse");
+    mState->mDesc.mCenterOnly = args->HasFlag("centerOnly");
+    mState->mDesc.mInvertRegions = args->HasFlag("inverse");
 }
 
 // @ 0x0052f6b0
@@ -487,12 +508,10 @@ cSPSkinPaintDistributeEffectCommand::cSPSkinPaintDistributeEffectCommand()
 // @ 0x0052f890
 void cSPSkinPaintDistributeEffectCommand::Execute(cArguments* args)
 {
-    int count = 0;
+    int count;
     const char* const* mainArgs = args->MainArguments(&count, 1, 3);
     const char* name = mainArgs[0];
-    const char* end = name;
-    while (*end) ++end;
-    mDescName.assign(name, end);
+    mDescName.assign(name, name + strlen(name));
     mDesc.mEffect.clear();
     mDesc.mParticleDescId = -1;
     mDesc.mSpacing = 0.2f;
@@ -504,12 +523,13 @@ void cSPSkinPaintDistributeEffectCommand::Execute(cArguments* args)
     mDesc.mNonRandom = false;
     mDesc.mParticleSelect.clear();
     mDesc.mParticleSelectIndependent = false;
+    ScratchSlots<2>();
     if (count > 1) {
         cDescription* inherited = mState->GetInheritedDescription(mainArgs, count, 0x23);
         if (inherited)
             mDesc = *static_cast<cSPSkinPaintDistributeDescription*>(inherited);
     }
-    AsRetailParser(mParser)->StartBlock(this);
+    mParser->StartBlock(this);
 }
 
 // @ 0x0052f9f0
@@ -533,16 +553,16 @@ void __fastcall BlockCmdBaseDerivedDtor(EA::ArgScript::cBlockCommandBase* cmd)
 cSPSkinPaintDistributeDescription& cSPSkinPaintDistributeDescription::operator=(
     const cSPSkinPaintDistributeDescription& other)
 {
-    if (&mEffect != &other.mEffect)
-        mEffect.assign(other.mEffect.mpBegin, other.mEffect.mpEnd);
+    mEffect = other.mEffect;
     mParticleDescId = other.mParticleDescId;
     mSpacing = other.mSpacing;
     mLimit = other.mLimit;
     mRegionFlags = other.mRegionFlags;
     mBackCutoff = other.mBackCutoff;
     mBellyCutoff = other.mBellyCutoff;
-    mSpineRange[0] = other.mSpineRange[0];
-    mSpineRange[1] = other.mSpineRange[1];
+    struct SpineRangeCopy { float a, b; };
+    *static_cast<SpineRangeCopy*>(static_cast<void*>(mSpineRange)) =
+        *static_cast<const SpineRangeCopy*>(static_cast<const void*>(other.mSpineRange));
     mInvertRegions = other.mInvertRegions;
     mCenterOnly = other.mCenterOnly;
     mExtraCover = other.mExtraCover;
@@ -660,6 +680,7 @@ IStream* ReadString(IStream* stream, EffectString* str)
 void WriteDistributeDescription(IStream* stream, cSPSkinPaintDistributeDescription* d)
 {
     WriteString(stream, &d->mEffect);
+    ScratchSlots<3>();
     Write(stream, d->mParticleDescId);
     Write(stream, d->mSpacing);
     Write(stream, d->mLimit);
@@ -671,12 +692,10 @@ void WriteDistributeDescription(IStream* stream, cSPSkinPaintDistributeDescripti
     Write(stream, d->mCenterOnly);
     Write(stream, d->mExtraCover);
     Write(stream, d->mNonRandom);
-    int32_t count = d->mParticleSelect.count();
-    Write(stream, count);
-    for (int i = 0; i < count; ++i) {
-        ParticleSelectEntry* p = d->mParticleSelect.mpBegin + i;
-        Write(stream, p->first);
-        Write(stream, p->second);
+    Write(stream, static_cast<uint32_t>(d->mParticleSelect.count()));
+    for (uint32_t i = 0; i < static_cast<uint32_t>(d->mParticleSelect.count()); ++i) {
+        Write(stream, d->mParticleSelect.mpBegin[i].first);
+        Write(stream, d->mParticleSelect.mpBegin[i].second);
     }
     Write(stream, d->mParticleSelectIndependent);
 }

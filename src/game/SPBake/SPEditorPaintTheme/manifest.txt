@@ -17,3 +17,11 @@
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?IsRegionPaintType@cSPEditorPaintTheme@SP@@SA_NI@Z  004bbed0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?FindByColor@PaintRbTreeOps@@QAEPAUPaintRbIter@@PAU2@PBUColorKey@@@Z  004b5210  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?PushBack@PaintMapVector@@QAEXPAUPaintRegionMap@@@Z  004b4fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ??0cSPEditorPaintThemeRetail@SP@@QAE@XZ  004b24c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?ReadSkinThemeFromProp@cSPEditorPaintThemeRetail@SP@@QAE_NI_N@Z  004b29b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?ReadFromProp@cSPEditorPaintThemeRetail@SP@@QAE_NI@Z  004b2bb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?Apply@cSPEditorPaintThemeRetail@SP@@QAEXPAVcSPEditorModel@2@I@Z  004b2f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?InitClosestRegions@cSPEditorPaintThemeRetail@SP@@QAEXII@Z  004b3730  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?SetRegionColor@cSPEditorPaintThemeRetail@SP@@QAEXUcSPColorRGB@@I@Z  004b3c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?GenerateSkinPaintFromRegionPaint@cSPEditorPaintThemeRetail@SP@@QAEXPAVcSPEditorModel@2@@Z  004b3e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?FindOrInsertColor@PaintRbTreeOps@@QAEPAMPBUColorKey@@@Z  004b5370  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

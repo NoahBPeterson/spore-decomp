@@ -5,4 +5,3 @@
 00810af0 106 complete; rbtree insert node allocation/key copy schedule differs
 00810d30 137 complete; message construction path reconstructed; register schedule differs
 00811260 158 complete; vector operator= grow/copy branch schedule differs; equiv: FAIL (ours faults on read where original returns) after symbol fix
-00812210 60 complete; comparison operand load order / register allocation differs

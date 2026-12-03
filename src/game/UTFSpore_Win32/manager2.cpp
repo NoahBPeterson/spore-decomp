@@ -306,6 +306,7 @@ struct MsgList {
     EA::Allocator::ICoreAllocator* mAlloc;          // +0x08
     uint32_t mAllocFlags;                           // +0x0c
 
+    MsgList() {}
     MsgList(const AllocWrapper& a)
         : mAlloc(a.p), mAllocFlags(0) {
         mAnchor.mpNext = &mAnchor;
@@ -349,6 +350,7 @@ struct ModalWindowList {
     EA::Allocator::ICoreAllocator* mAlloc;          // +0x08
     uint32_t mAllocFlags;                           // +0x0c
 
+    ModalWindowList() {}
     ModalWindowList(const AllocWrapper& a)
         : mAlloc(a.p), mAllocFlags(0) {
         mAnchor.mpNext = &mAnchor;
@@ -522,6 +524,42 @@ public:
 // because retail eastl::list with core allocator is 0x10 bytes rather than 0x0c, shifting offsets >= 0x0e0).
 class RetailWindowMgr : public IWindowMgrBase {
 public:
+    __forceinline uint32_t InitMsgQueues() {
+        EA::Allocator::ICoreAllocator* a0 = GetUTFWinAllocator();
+        _ReadWriteBarrier();
+        MsgList* q0 = &mMessageQueue;
+        q0->mAlloc = a0; q0->mAllocFlags = 0; q0->mAnchor.mpNext = &q0->mAnchor; q0->mAnchor.mpPrev = &q0->mAnchor;
+        _ReadWriteBarrier();
+        EA::Allocator::ICoreAllocator* a1 = GetUTFWinAllocator();
+        _ReadWriteBarrier();
+        MsgList* q1 = &mMessageQueueActive;
+        q1->mAlloc = a1; q1->mAllocFlags = 0; q1->mAnchor.mpNext = &q1->mAnchor; q1->mAnchor.mpPrev = &q1->mAnchor;
+        _ReadWriteBarrier();
+        EA::Allocator::ICoreAllocator* a2 = GetUTFWinAllocator();
+        _ReadWriteBarrier();
+        MsgList* q2 = &mMessageQueueProcessing;
+        q2->mAlloc = a2; q2->mAllocFlags = 0; q2->mAnchor.mpNext = &q2->mAnchor; q2->mAnchor.mpPrev = &q2->mAnchor;
+        _ReadWriteBarrier();
+        EA::Allocator::ICoreAllocator* a3 = GetUTFWinAllocator();
+        _ReadWriteBarrier();
+        MsgList* q3 = &mMessageQueueFinished;
+        q3->mAlloc = a3; q3->mAllocFlags = 0; q3->mAnchor.mpNext = &q3->mAnchor; q3->mAnchor.mpPrev = &q3->mAnchor;
+        _ReadWriteBarrier();
+        EA::Allocator::ICoreAllocator* a4 = GetUTFWinAllocator();
+        _ReadWriteBarrier();
+        MsgList* q4 = &mMessageQueueFree;
+        q4->mAlloc = a4; q4->mAllocFlags = 0; q4->mAnchor.mpNext = &q4->mAnchor; q4->mAnchor.mpPrev = &q4->mAnchor;
+        return 0;
+    }
+    __forceinline uint8_t InitModalQueue() {
+        EA::Allocator::ICoreAllocator* a5 = GetUTFWinAllocator();
+        mModalWindowQueue.mAlloc = a5;
+        mModalWindowQueue.mAllocFlags = 0;
+        ListNode* anc = &mModalWindowQueue.mAnchor;
+        anc->mpNext = anc;
+        anc->mpPrev = anc;
+        return 0;
+    }
     virtual ~RetailWindowMgr();                                                 // 0x0095b8c0
     RetailWindowMgr();                                                          // 0x00958cf0
 
@@ -585,6 +623,8 @@ public:
     bool __thiscall SendMsgFull(IWindowIface* src, IWindowIface* win,
                                 WindowMsg* m, bool a4, bool a5);                // 0x00959640
     bool __thiscall DispatchMsgToWindowExt(RetailWindow* w, WindowMsg* m, int f); // 0x009589f0
+    char __thiscall CallTargetWithMessage(RetailWindow* win, WindowMsg* msg,
+                                          SendEventNode* event, char outbound, uint32_t mask); // 0x00958920
     void __thiscall RemoveTickableWindowExt(RetailWindow* w);                   // 0x009587d0
 
     RefPtr<RetailWindow> mpMainWindow;                   // +0x004
@@ -630,8 +670,6 @@ typedef char sizeof_check_RetailWindowMgr[(sizeof(RetailWindowMgr) == 0x838) ? 1
 
 extern uint32_t __cdecl GetMessageMask(uint32_t msgType);                                      // 0x0095ba70
 extern void __cdecl PatchDisplayList(ListNode* displayList, ListNode* pending, ListNode* condemned); // 0x00958570
-extern char __cdecl CallTargetWithMessage(RetailWindow* win, WindowMsg* msg,
-                                          SendEventNode* event, char outbound, uint32_t mask); // 0x00958920
 
 static void FillDisplayListEntry(RetailWindowMgr* self, EA::UTFWin::DisplayListEntry* entry,
                                  RetailWindow* w, RebuildInfoPair* info, bool replace)
@@ -1082,8 +1120,8 @@ void RetailWindowMgr::InvalidateWindowCachedTransforms(RetailWindow* win)
 }
 
 // @ 0x00958920
-char __cdecl CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, SendEventNode* event,
-                                   char outbound, uint32_t mask)
+char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, SendEventNode* event,
+                                            char outbound, uint32_t mask)
 {
     char handled = 0;
     win->ISerializableIface::AddRef();
@@ -1241,13 +1279,8 @@ RetailWindowMgr::RetailWindowMgr()
       mbDisplayListPendingUpdate(0), mDisplayLock(0, true), mHalfViewportW(0.0f), mHalfViewportH(0.0f),
       mInvHalfViewportW(0.0f), mInvHalfViewportH(0.0f), mpCanvasCallback(0), mLastCursorX(0.0f),
       mLastCursorY(0.0f), mCurrentCursor(0), mpMessageHook(0), mNextInstanceId(1), mDebugFlags(0),
-      mMessageQueue(AllocWrapper(GetUTFWinAllocator())),
-      mMessageQueueActive(AllocWrapper(GetUTFWinAllocator())),
-      mMessageQueueProcessing(AllocWrapper(GetUTFWinAllocator())),
-      mMessageQueueFinished(AllocWrapper(GetUTFWinAllocator())),
-      mMessageQueueFree(AllocWrapper(GetUTFWinAllocator())),
-      mMessageFreeCount(0), mTypesetter(0), mMessageQueueLock(0, true), mpSendChain(0),
-      mModalWindowQueue(AllocWrapper(GetUTFWinAllocator())), mColorLocalized(0)
+      mMessageFreeCount(InitMsgQueues()), mTypesetter(0), mMessageQueueLock(0, true), mpSendChain(0),
+      mColorLocalized(InitModalQueue())
 {
     mModalWindow.mpWindow = 0;
     mModalWindow.mpCallback = 0;
@@ -1450,8 +1483,7 @@ void MsgList::InsertRange(ListNode* where, ListIter first, ListIter last, int ta
 bool RetailWindowMgr::ProcessSystemMsg(WindowMsg* ev, char allowCoalesce)
 {
     bool ret = false;
-    uint32_t id = ev->mType;
-    if (id == 0x4ecd5687) {
+    if (ev->mType == 0x4ecd5687) {
         float w = ev->mArgs[0].f;
         float h = ev->mArgs[1].f;
         mHalfViewportW = w * 0.5f;
@@ -1465,125 +1497,111 @@ bool RetailWindowMgr::ProcessSystemMsg(WindowMsg* ev, char allowCoalesce)
             area.mTop = 0.0f;
             area.mRight = w;
             area.mBottom = h;
-            static_cast<IWindowIface*>(mainWin)->SetArea(area);
+            IWindowIface* mainIface = &static_cast<IWindowIface&>(*mainWin);
+            _ReadWriteBarrier();
+            mainIface->SetArea(area);
         }
-        return true;
-    }
-    if (id == 0x74d2e9) {
+        ret = true;
+    } else if (ev->mType == 0x74d2e9) {
         typedef void (__cdecl* ApcCallback)(EA::COM::IRefCount*, RetailWindowMgr*);
         ApcCallback fn = reinterpret_cast<ApcCallback>(ev->mArgs[0].p);
-        EA::COM::IRefCount* arg = static_cast<EA::COM::IRefCount*>(ev->mArgs[1].p);
-        fn(arg, this);
-        if (arg != 0) {
-            arg->Release();
-            return false;
+        fn(static_cast<EA::COM::IRefCount*>(ev->mArgs[1].p), this);
+        if (ev->mArgs[1].p != 0) {
+            static_cast<EA::COM::IRefCount*>(ev->mArgs[1].p)->Release();
         }
-        return ret;
-    }
-    if (mpMainWindow.p == 0)
-        return ret;
-
-    switch (id) {
-    case 1:
-    case 2:
-    case 5: {
-        int idx = ev->mArgs[0].i;
-        InputContextEntry* ctx = &mContexts[idx];
-        if (ctx->mpFocus != 0) {
-            if (ctx->mPendingMsg.mType != 0) {
-                WindowMsg pending = ctx->mPendingMsg;
-                ctx->mPendingMsg.mType = 0;
-                ProcessSystemMsg(&pending, 0);
-            }
-            IWindowIface* focusWin = ctx->mpFocus;
-            WindowMsg preMsg = *ev;
-            if (id == 1) {
-                preMsg.mType = 3;
-                ret = SendMsgFull(0, focusWin, &preMsg, true, true);
-            } else if (id == 2) {
-                preMsg.mType = 4;
-                ret = SendMsgFull(0, focusWin, &preMsg, true, true);
-            }
-            if (!ret) {
-                ret = SendMsgSlot(0, ctx->mpFocus, ev, true);
-            }
-        }
-        return ret;
-    }
-    case 0x19:
-    case 0x1a: {
-        int idx = ev->mArgs[0].i;
-        InputContextEntry* ctx = &mContexts[idx];
-        if (ctx->mpFocus != 0) {
-            if (ctx->mPendingMsg.mType != 0) {
-                WindowMsg pending = ctx->mPendingMsg;
-                ctx->mPendingMsg.mType = 0;
-                ProcessSystemMsg(&pending, 0);
-            }
-            ret = SendMsgSlot(0, ctx->mpFocus, ev, true);
-        }
-        return ret;
-    }
-    case 3:
-    case 4:
-    case 0xb:
-    case 0xc:
-    case 0xd:
-    case 0xe:
-    case 0xf:
-    case 0x10:
-    case 0x11:
-    case 0x12:
-    case 0x13:
-    case 0x14:
-    case 0x15:
-    case 0x16:
-    case 0x17:
-    case 0x18:
-        return ret;
-    case 6:
-    case 7:
-    case 8:
-    case 9: {
-        mLastCursorX = ev->mArgs[0].f;
-        mLastCursorY = ev->mArgs[1].f;
-        Point2F localPos(-1000.0f, -1000.0f);
-        IWindowIface* target = UpdateCursorWindow(&localPos, id == 6);
-        if (target != 0) {
-            if (allowCoalesce != 0) {
-                uint32_t flags = target->GetFlags();
-                uint32_t pendingType = mContexts[1].mPendingMsg.mType;
-                if (((pendingType == 0) || (pendingType == id)) && ((flags >> 7 & 1) != 0)) {
-                    if (id == 8) {
-                        mContexts[1].mPendingMsg = *ev;
-                        return true;
+    } else if (mpMainWindow.p != 0) {
+        switch (ev->mType) {
+        case 6:
+        case 7:
+        case 8:
+        case 9: {
+            Point2F cursor(ev->mArgs[0].f, ev->mArgs[1].f);
+            mLastCursorX = cursor.x;
+            mLastCursorY = cursor.y;
+            Point2F localPos(-1000.0f, -1000.0f);
+            IWindowIface* target = UpdateCursorWindow(&localPos, ev->mType == 6);
+            if (target != 0) {
+                bool send = true;
+                if (allowCoalesce != 0) {
+                    bool canCoalesce = ((target->GetFlags() >> 7) & 1) != 0;
+                    uint32_t pendingType = mContexts[1].mPendingMsg.mType;
+                    if (((pendingType == 0) || (pendingType == ev->mType)) && canCoalesce) {
+                        switch (ev->mType) {
+                        case 8:
+                            mContexts[1].mPendingMsg = *ev;
+                            ret = true;
+                            send = false;
+                            break;
+                        case 9:
+                            mContexts[1].mPendingMsg.mArgs[3].i += ev->mArgs[3].i;
+                            ret = true;
+                            send = false;
+                            break;
+                        }
+                    } else if (pendingType != 0) {
+                        WindowMsg pending = mContexts[1].mPendingMsg;
+                        mContexts[1].mPendingMsg.mType = 0;
+                        ProcessSystemMsg(&pending, 0);
                     }
-                    if (id == 9) {
-                        mContexts[1].mPendingMsg.mArgs[3].i += ev->mArgs[3].i;
-                        return true;
-                    }
-                } else if (pendingType != 0) {
-                    WindowMsg pending = mContexts[1].mPendingMsg;
-                    mContexts[1].mPendingMsg.mType = 0;
-                    ProcessSystemMsg(&pending, 0);
+                }
+                if (send) {
+                    WindowMsg localMsg;
+                    localMsg.mType = ev->mType;
+                    localMsg.mArgs[0].f = localPos.x;
+                    localMsg.mArgs[1].f = localPos.y;
+                    localMsg.mArgs[3] = ev->mArgs[3];
+                    localMsg.mArgs[2] = ev->mArgs[2];
+                    ret = SendMsgSlot(0, target, &localMsg, false);
                 }
             }
-            WindowMsg localMsg;
-            localMsg.mType = ev->mType;
-            localMsg.mArgs[0].f = localPos.x;
-            localMsg.mArgs[1].f = localPos.y;
-            localMsg.mArgs[2] = ev->mArgs[2];
-            localMsg.mArgs[3] = ev->mArgs[3];
-            return SendMsgSlot(0, target, &localMsg, false);
+            break;
         }
-        return ret;
+        case 10:
+            SetFocusSlot(ev->mArgs[0].i, 0);
+            break;
+        case 1:
+        case 2:
+        case 5: {
+            int idx = ev->mArgs[0].i;
+            InputContextEntry* ctx = &mContexts[idx];
+            if (ctx->mpFocus != 0) {
+                if (ctx->mPendingMsg.mType != 0) {
+                    WindowMsg pending = ctx->mPendingMsg;
+                    ctx->mPendingMsg.mType = 0;
+                    ProcessSystemMsg(&pending, 0);
+                }
+                if (ev->mType == 1) {
+                    WindowMsg preMsg = *ev;
+                    preMsg.mType = 3;
+                    ret = SendMsgFull(0, ctx->mpFocus, &preMsg, true, true);
+                } else if (ev->mType == 2) {
+                    WindowMsg preMsg = *ev;
+                    preMsg.mType = 4;
+                    ret = SendMsgFull(0, ctx->mpFocus, &preMsg, true, true);
+                }
+                if (!ret) {
+                    ret = SendMsgSlot(0, ctx->mpFocus, ev, true);
+                }
+            }
+            break;
+        }
+        case 0x19:
+        case 0x1a: {
+            int idx = ev->mArgs[0].i;
+            InputContextEntry* ctx = &mContexts[idx];
+            if (ctx->mpFocus != 0) {
+                if (ctx->mPendingMsg.mType != 0) {
+                    WindowMsg pending = ctx->mPendingMsg;
+                    ctx->mPendingMsg.mType = 0;
+                    ProcessSystemMsg(&pending, 0);
+                }
+                ret = SendMsgSlot(0, ctx->mpFocus, ev, true);
+            }
+            break;
+        }
+        }
     }
-    case 10:
-        SetFocusSlot(ev->mArgs[0].i, 0);
-        return ret;
-    default:
-        return ret;
-    }
+    return ret;
 }
 
 // @ 0x00959b70
@@ -1680,22 +1698,21 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
 {
     WindowMsg ev;
     ev.mType = 0x12;
-    IWindowIface* iw = win;
-    SendMsgFull(iw, iw, &ev, false, false);
+    SendMsgFull(win, win, &ev, false, false);
 
     ListNode* childHead = &win->mChildList;
     for (ListNode* it = childHead->mpNext; it != childHead; it = it->mpNext) {
         DetachWindow(RetailWindow::FromChild(it));
     }
+    __assume(win != 0);
 
     for (int i = 0; i < 10; i++) {
         if (mContexts[i].mpCaptureTarget == win) {
-            ReleaseCaptureSlot(i, win);
+            ReleaseCaptureSlot(i, &static_cast<IWindowIface&>(*win));
         }
         if (mContexts[i].mpHiddenFocus == win) {
-            RetailWindow* parent = win->mpWinParent;
-            if (!SetFocusSlot(i, parent)) {
-                RetailWindow* focusable = parent->GetFocusableAncestor(0);
+            if (!SetFocusSlot(i, win->mpWinParent)) {
+                RetailWindow* focusable = win->mpWinParent->GetFocusableAncestor(0);
                 SetFocusSlot(i, focusable);
             }
         }
@@ -1706,6 +1723,7 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
     ListNode* anchor = &mMessageQueue.mAnchor;
     while (head != anchor) {
         MsgListNode* msgNode = static_cast<MsgListNode*>(head);
+        IWindowIface* iw = &static_cast<IWindowIface&>(*win);
         if (msgNode->mMsg.mSrc == iw || msgNode->mMsg.mDst == iw) {
             ListNode* next = head->mpNext;
             ListNode* target = next->mpPrev;
@@ -1721,14 +1739,15 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
 
     if (win->TickListNode::mpPrev != 0) {
         ListNode* node = static_cast<TickListNode*>(win);
-        if (mTickIter == node) {
+        ListNode* it = mTickIter;
+        if (it == node) {
             mTickWindowRemoved = 1;
-            ListNode* next = node->mpNext;
-            ListNode* prev = node->mpPrev;
+            ListNode* prev = it->mpPrev;
+            ListNode* next = it->mpNext;
             prev->mpNext = next;
             next->mpPrev = prev;
-            node->mpNext = 0;
-            node->mpPrev = 0;
+            it->mpNext = 0;
+            it->mpPrev = 0;
             mTickIter = next;
         } else {
             ListNode* prev = node->mpPrev;
@@ -1742,15 +1761,19 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
     }
     if (win->RenderStateListNode::mpPrev != 0) {
         ListNode* node = static_cast<RenderStateListNode*>(win);
-        node->mpPrev->mpNext = node->mpNext;
-        node->mpNext->mpPrev = node->mpPrev;
+        ListNode* prev = node->mpPrev;
+        ListNode* next = node->mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
         node->mpNext = 0;
         node->mpPrev = 0;
     }
     if (win->InvalidationListNode::mpPrev != 0) {
         ListNode* node = static_cast<InvalidationListNode*>(win);
-        node->mpPrev->mpNext = node->mpNext;
-        node->mpNext->mpPrev = node->mpPrev;
+        ListNode* prev = node->mpPrev;
+        ListNode* next = node->mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
         node->mpNext = 0;
         node->mpPrev = 0;
     }
@@ -1758,11 +1781,20 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
         ListNode* rsAnchor = &mRenderStateUpdateWindows.mAnchor;
         mbDisplayListOrderInvalidated = 1;
         while (rsAnchor->mpPrev != rsAnchor) {
-            PopBack(rsAnchor);
+            ListNode* last = rsAnchor->mpPrev;
+            ListNode* prev = last->mpPrev;
+            ListNode* savedLast = mRenderStateUpdateWindows.mAnchor.mpPrev;
+            prev->mpNext = rsAnchor;
+            rsAnchor->mpPrev = rsAnchor->mpPrev->mpPrev;
+            if (last != rsAnchor) {
+                last->mpPrev = 0;
+                last->mpNext = 0;
+            }
+            savedLast->mpPrev = 0;
         }
     }
-    win->mpDLEnt = 0;
     win->mpWinMgr = 0;
+    win->mpDLEnt = 0;
 }
 
 // @ 0x00959fe0
@@ -2455,7 +2487,7 @@ RetailWindowMgr::~RetailWindowMgr()
 }
 
 // @ 0x0095ba70
-uint32_t __cdecl GetMessageMask(uint32_t msgType)
+__declspec(noinline) uint32_t __cdecl GetMessageMask(uint32_t msgType)
 {
     if (msgType < 0x1d)
         return g_messageMaskTable[msgType];

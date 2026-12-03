@@ -20,3 +20,5 @@
 ../src/game/Swarm/VisualEffect.cpp  ?SetVectorParams@VisualEffectRetail@@UAE_NIPBMH@Z  00a821e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Swarm/VisualEffect.cpp  ?SmoothStepClamp@Swarm@EA@@YAMMMM@Z  00a81de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/VisualEffect.cpp  ?SetDescription@VisualEffectRetail@@QAEXPBUcVisualEffectDescription@Swarm@EA@@@Z  00a82370  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Swarm/VisualEffect.cpp  ?CheckIfStopped@VisualEffectRetail@@QAE_NXZ  00a82430  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Swarm/VisualEffect.cpp  ?SetUnknownParam@VisualEffectRetail@@UAE_NIPAVIUnknown32@COM@EA@@@Z  00a82cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

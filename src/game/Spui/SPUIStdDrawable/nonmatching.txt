@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
-00830810 182 cSPUIStdDrawableImageInfo ctor: vptr + descriptor store schedule differs; equiv: PASS
 00830910 29 SmallSet::Do: /Od frame layout (force /Od flags) differs; equiv: PASS
 00830950 211 cSPUIStdDrawable ctor: base ctor + 8 AutoRefCount stores schedule differs; equiv: FAIL (field stores differ)
-00831410 129 PickImageInfo: switch lowering + default-info copy schedule differs; equiv WEAK: 1113 valid inputs (need 200), 94.2% coverage (need 100%% (all insns))

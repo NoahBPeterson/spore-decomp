@@ -1,2 +1,1 @@
 00816cb0  88  CalloutMessageBox ctor MI vtable/secondary stores not byte-exact
-00815dd0  1177  cSPUIMainWin::Init complete (all calls/vcalls/constants in order); diff is register allocation (esi/edi/ebx roles) and frame size

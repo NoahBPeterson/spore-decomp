@@ -61,7 +61,7 @@ bool __cdecl LoadTextStyles(int resId, int mode);                           // 0
 namespace EA {
 namespace Text {
 void __cdecl SetFontServer(FontServer* fs);                                 // 0x00885b00
-FontServer* __cdecl GetFontServer(int create);                              // 0x00885ae0
+FontServer* __cdecl GetFontServer(int create);                              // 0x00885a60
 }  // namespace Text
 namespace ResourceMan {
 Manager* __cdecl GetManager();                                              // 0x0067dcd0
@@ -367,6 +367,7 @@ struct SPUIMainWin : MainWinSerializableBase, MainWinWindowSub {
     bool FocusKey4(float x, float y, int flags, int delta);                 // 0x008136b0
     bool InitHitMaskFactory();                                              // 0x00813760
     bool InitStringFactories();                                             // 0x008137f0
+    bool InitFonts();                                                       // 0x00815ce0
     bool ShutdownStringFactories();                                         // 0x008138e0
     bool InitTitleScreen();                                                 // 0x00813980
     void Dtor();                                                            // 0x00813ca0
@@ -453,14 +454,14 @@ extern TextSystemGlobals* sTextSystem;                                      // 0
 namespace EA {
 namespace Text {
 void __cdecl SetStyleManager(TextStyleManager* sm);                         // 0x00885af0
-TextStyleManager* __cdecl GetStyleManager(int create);                      // 0x00885ad0
+TextStyleManager* __cdecl GetStyleManager(int create);                      // 0x00885bd0
 }  // namespace Text
 }  // namespace EA
 
 // Helpers used only by non-manifest/partial functions below
 void* __cdecl SP_EffectsRenderer();                                         // 0x0067de00
 void* __cdecl SP_CursorManager();                                           // 0x0067dd50
-void* __cdecl SP_GetDir4a214a();                                            // 0x00688cd0
+const wchar_t* __cdecl SP_GetPluginsDir();                                  // 0x00688cd0
 void __cdecl GetMainWindowArea(RectT<float>* outArea);                      // 0x00805ea0
 void __cdecl SP_Pollinator(EA::UTFWin::Window* win, RectT<float>* area);    // 0x00806d10
 void* __cdecl AddBoundingBox(EA::UTFWin::Window* win, int a, int b);        // 0x0067cad0
@@ -1088,13 +1089,55 @@ void SPUIMainWin::MovieToggle()
     // movie-area property flow summarised
 }
 
+bool __cdecl Process_OpenFileW(const wchar_t* path);                        // 0x00935e60
+
+struct ReadmeWString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+
+    ReadmeWString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+        RangeInitialize(s);
+    }
+    void FreeBuf(wchar_t* p) {
+        if ((((int)((char*)mpCapacity - (char*)p) & -2) > 2) && p) {
+            EastlDealloc(p);
+        }
+    }
+    void RangeInitialize(const wchar_t* s);                                 // 0x00579a90
+    void assign(const wchar_t* first, const wchar_t* last);                 // 0x00423650
+    void append(const wchar_t* first, const wchar_t* last);                 // 0x00429580
+
+    void assign(const wchar_t* s) {
+        const wchar_t* e = s;
+        while (*e) ++e;
+        assign(s, s + (e - s));
+    }
+    void append(const wchar_t* s) {
+        const wchar_t* e = s;
+        while (*e) ++e;
+        append(s, s + (e - s));
+    }
+};
+
 // @ 0x008148b0
 bool SPUIMainWin::SaveReadme(int mode)
 {
-    if (mode != 0) return false;
-    void* dir = SP_GetDir4a214a();
-    (void)dir;
-    return true;
+    if (mode == 0) {
+        ReadmeWString path(SP_GetPluginsDir());
+        path.append(L"README.txt");
+        wchar_t* p = path.mpBegin;
+        if (!Process_OpenFileW(p)) {
+            path.assign(SP_GetPluginsDir());
+            path.append(L"../../../Spore/SporeApp/README.txt");
+            p = path.mpBegin;
+            Process_OpenFileW(p);
+        }
+        path.FreeBuf(p);
+        return true;
+    }
+    return false;
 }
 
 // @ 0x008149c0
@@ -1255,12 +1298,78 @@ void UITextStyleReader::Dtor()
         EastlDealloc(mpMapBegin);
 }
 
+struct StyleResKey {
+    int instanceID;
+    int typeID;
+    int groupID;
+};
+
+struct IStyleRecord {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06();
+    virtual unsigned int GetSize();                                         // slot 7 (+0x1c)
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void Read(void* buf, unsigned int size);                        // slot 12 (+0x30)
+};
+
+struct StyleByteVec {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    uint32_t mAlloc;
+    uint32_t mAlloc2;
+    StyleByteVec(unsigned int n, const uint8_t& alloc);                     // 0x005e9f50
+    void FreeBuf(char* b) {
+        if (b && ((int*)b)[-1]) EastlDealloc(b);
+    }
+};
+
+struct TextStyleReaderFull : UITextStyleReader {
+    uint64_t mPad78[(0x380 - sizeof(UITextStyleReader)) / 8];
+    void (*mpCallback)(int, void*, void*);                                  // +0x380
+    void* mpUserData;                                                       // +0x384
+    uint32_t mPad388[2];                                                    // +0x388..+0x38f
+    int mErrorCount;                                                        // +0x390
+    uint32_t mPad394;                                                       // +0x394
+
+    TextStyleReaderFull(TextStyleManager* sm, const char* b, const char* e); // 0x00897530
+    bool ReadStyles();                                                      // 0x00897350
+    ~TextStyleReaderFull() { Dtor(); }
+};
+
+int __cdecl OpenStyleRecordAsStream(int mode, const StyleResKey* key, IStyleRecord** out); // 0x00808660
+void __cdecl CloseStyleRecord(int handle);                                  // 0x006861d0
+
 // @ 0x00815bd0
 __declspec(noinline) bool LoadTextStyles(int resId, int mode)
 {
     EA::Text::GetFontServer(1);
     TextStyleManager* sm = EA::Text::GetStyleManager(1);
-    (void)sm; (void)resId; (void)mode;
+    StyleResKey key;
+    key.instanceID = resId;
+    key.typeID = 0x248f226;
+    key.groupID = 0x248e873;
+    IStyleRecord* rec;
+    int handle = OpenStyleRecordAsStream(mode, &key, &rec);
+    if (handle != -1) {
+        uint8_t alloc;
+        StyleByteVec buf(rec->GetSize(), alloc);
+        char* end = buf.mpEnd;
+        char* begin = buf.mpBegin;
+        _ReadWriteBarrier();
+        rec->Read(begin, (unsigned int)(end - begin));
+        CloseStyleRecord(handle);
+        bool ok;
+        {
+            TextStyleReaderFull reader(sm, begin, end);
+            reader.mpCallback = sTextStyleCallback;
+            reader.mpUserData = &mode;
+            reader.ReadStyles();
+            ok = (reader.mErrorCount == 0);
+        }
+        buf.FreeBuf(begin);
+        return ok;
+    }
     return true;
 }
 
@@ -1281,10 +1390,78 @@ bool cSPUIMainWin_InitFonts()
     return true;
 }
 
+#define INIT_NEWOBJ(outPtr, sz, tag, ctorCall) \
+    do { \
+        void* _m = operator new((sz), (tag), 0, 0, 0, 0); \
+        if (_m) _m = static_cast<RawInitObj*>(_m)->ctorCall; \
+        else _m = 0; \
+        (outPtr) = _m; \
+    } while (0)
+
+static __forceinline void InitAssignRef(void** slot, void* nv, int addIdx, int relIdx) {
+    void* old = *slot;
+    if (nv != old) {
+        if (nv) ((void(__thiscall*)(void*))(*(void***)nv)[addIdx])(nv);
+        *slot = nv;
+        if (old) ((void(__thiscall*)(void*))(*(void***)old)[relIdx])(old);
+    }
+}
+
+struct IMsgServerRetail {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void AddHandler(void* handler, uint32_t msgId);                 // slot 8 (+0x20)
+};
+
+extern char sVtblRefCountBase[];                                          // 0x013ef094
+extern char sVtblSerialSub0[];                                              // 0x014188c4
+extern char sVtblSerialSub1[];                                              // 0x014188c0
+extern char sVtblFactoryBase[];                                           // 0x013effa8
+extern char sVtblLayoutResFactory[];                                      // 0x014186c4
+extern char sVtblUIPauseCmd[];                                              // 0x01418abc
+extern char sVtblCaptureUICmd[];                                            // 0x014189e4
+extern char sVtblColorLocCmd[];                                             // 0x01418a80
+
+struct LayoutResourceFactoryRaw {
+    volatile uint32_t mVtbl;
+    volatile long mAtomicRef;
+};
+
+struct RawInitObj {
+    RawInitObj* CtorWindowMgr();                                            // 0x00958cf0
+    RawInitObj* CtorLayerMgr();                                             // 0x0080edb0
+    void InitLayers();                                                      // 0x0080f530
+    RawInitObj* CtorTooltipMgr();                                           // 0x008352d0
+    void LoadTooltipProps();                                                // 0x00835610
+    RawInitObj* CtorSerialService();                                        // 0x00999520
+    RawInitObj* CtorSerialA();                                              // 0x00833790
+    RawInitObj* CtorSerialDebug();                                          // 0x008320d0
+    RawInitObj* CtorSerialB();                                              // 0x00997b60
+    RawInitObj* CtorWindowSerial(void* wm);                                 // 0x00998df0
+    RawInitObj* CtorLayoutMgr();                                            // 0x00811f20
+    void InitLayoutMessaging();                                             // 0x008115a0
+    RawInitObj* CtorCursorMgr();                                            // 0x008025e0
+    void AddStandardCursors();                                              // 0x00802160
+    RawInitObj* CtorPropEditor();                                           // 0x0081e2b0
+    void InitPropEditor();                                                  // 0x00823a00
+    RawInitObj* CtorStringBinder();                                         // 0x00803020
+    void InitConsole();                                                     // 0x00802cd0
+    void SetConsoleCap(int c);                                              // 0x00802a20
+    void ShowConsole(int s);                                                // 0x00802a30
+    RawInitObj* CtorCmdBase();                                              // 0x0083c800
+    RawInitObj* CtorArgSpec(int n);                                         // 0x0083a9f0
+    RawInitObj* CtorConnDialog();                                           // 0x00810000
+    void InitConnDialog(const wchar_t* name, uint32_t a, int b, uint32_t c); // 0x00812160
+    void SetConnVis(int v);                                                 // 0x00810590
+    void* FindWinByID(uint32_t id, int rec);                                // 0x008105b0
+    RawInitObj* CtorStringMgr();                                            // 0x00817a40
+    void SetupStrings(int a);                                               // 0x008178b0
+};
+
 // @ 0x00815dd0
 bool SPUIMainWin::Init()
 {
-    if (mInitialized) return true;
+    if (!mInitialized) {
     mInitialized = true;
 
     SPUITooltipManager_Init();
@@ -1292,16 +1469,20 @@ bool SPUIMainWin::Init()
     UTFWin_InitCore();
     UTFWin_InitControls();
     SPUIRegisterCOMClasses();
-    cSPUIMainWin_InitFonts();
+    InitFonts();
     InitHitMaskFactory();
     InitStringFactories();
     SPUIShader_Init();
 
-    mpWindowMgr = AllocWindowMgr();
+    {
+        void* wm;
+        INIT_NEWOBJ(wm, 0x838, "UI/WindowManager", CtorWindowMgr());
+        mpWindowMgr = static_cast<EA::UTFWin::WindowMgr*>(wm);
+    }
     {
         IDisplayDevice* disp = SP_DisplayDevice();
         DisplayInfo info = *disp->GetDisplayInfo();
-        mpWindowMgr->SetViewportSize(info.mData[2], info.mData[1]);
+        mpWindowMgr->SetViewportSize(static_cast<float>(info.mData[0]), static_cast<float>(info.mData[1]));
     }
     mpWindowMgr->ProcessMessages();
     vtbl->SetFlagValue(static_cast<MainWinWindowSub*>(this), -0x10);
@@ -1312,41 +1493,63 @@ bool SPUIMainWin::Init()
     EA::UTFWin::SetManager(mpWindowMgr);
     SP_SetWindowManager(mpWindowMgr);
 
-    ILayerManager* layerMgr = AllocLayerManager();
-    mpLayer = layerMgr;
-    layerMgr->InitLayers();
-    SP_SetLayerManager(layerMgr);
-
     {
-        ITooltipManager* tm = AllocTooltipManager();
-        if (tm != mpTooltip) {
-            if (tm) tm->AddRef();
-            IRefSlot2* old = mpTooltip;
-            mpTooltip = tm;
-            if (old) old->Release();
-        }
-        static_cast<ITooltipManager*>(mpTooltip)->LoadProps();
+        void* lm;
+        INIT_NEWOBJ(lm, 0x98, "UI/LayerManager", CtorLayerMgr());
+        mpLayer = lm;
+        static_cast<IRefSlot1*>(lm)->AddRef();
+        static_cast<RawInitObj*>(mpLayer)->InitLayers();
+        SP_SetLayerManager(static_cast<ILayerManager*>(mpLayer));
     }
 
-    ISerialService* serial = AllocSerialService();
-    mpSerial = serial;
-    serial->RegisterService(AllocSerialAdapterA());
-    serial->RegisterService(AllocDebugConsoleAdapter());
-    serial->RegisterService(AllocSerialAdapterB());
     {
-        SerialSubService* svc = new ("", 0, 0, 0, 0) SerialSubService;
-        if (svc) {
-            svc->mVtbl1 = 0x13ef094;
-            svc->mRefCount = 0;
-            svc->mVtbl0 = 0x14188c4;
-            svc->mVtbl1 = 0x14188c0;
-        }
-        serial->RegisterService(svc);
+        void* tm;
+        INIT_NEWOBJ(tm, 0x30, "UI/TooltipManager", CtorTooltipMgr());
+        InitAssignRef(reinterpret_cast<void**>(&mpTooltip), tm, 1, 2);
+        static_cast<RawInitObj*>(static_cast<void*>(mpTooltip))->LoadTooltipProps();
     }
-    serial->RegisterService(AllocWindowSerialAdapter(mpWindowMgr));
 
-    EA::Messaging::Server* ms = SP_MessageServer();
-    EA::Messaging::IHandler* handler = static_cast<EA::Messaging::IHandler*>(const_cast<void*>(static_cast<const volatile void*>(&mHandlerVtbl)));
+    {
+        void* ser;
+        INIT_NEWOBJ(ser, 0x34, "UI/SerializationService", CtorSerialService());
+        mpSerial = ser;
+        {
+            void* o;
+            INIT_NEWOBJ(o, 0x0c, "", CtorSerialA());
+            static_cast<ISerialService*>(mpSerial)->RegisterService(o);
+        }
+        {
+            void* o;
+            INIT_NEWOBJ(o, 0x214, "", CtorSerialDebug());
+            static_cast<ISerialService*>(mpSerial)->RegisterService(o);
+        }
+        {
+            void* o;
+            INIT_NEWOBJ(o, 0x20, "", CtorSerialB());
+            static_cast<ISerialService*>(mpSerial)->RegisterService(o);
+        }
+        {
+            SerialSubService* svc = static_cast<SerialSubService*>(operator new(0x0c, "", 0, 0, 0, 0));
+            if (svc) {
+                svc->mVtbl1 = reinterpret_cast<uint32_t>(sVtblRefCountBase);
+                svc->mRefCount = 0;
+                svc->mVtbl0 = reinterpret_cast<uint32_t>(sVtblSerialSub0);
+                svc->mVtbl1 = reinterpret_cast<uint32_t>(sVtblSerialSub1);
+            } else {
+                svc = 0;
+            }
+            static_cast<ISerialService*>(mpSerial)->RegisterService(svc);
+        }
+        {
+            void* o = operator new(0x98, "", 0, 0, 0, 0);
+            if (o) o = static_cast<RawInitObj*>(o)->CtorWindowSerial(mpWindowMgr);
+            else o = 0;
+            static_cast<ISerialService*>(mpSerial)->RegisterService(o);
+        }
+    }
+
+    IMsgServerRetail* ms = reinterpret_cast<IMsgServerRetail*>(SP_MessageServer());
+    void* handler = const_cast<void*>(static_cast<const volatile void*>(&mHandlerVtbl));
     ms->AddHandler(handler, 0xf62def);
     ms->AddHandler(handler, 0x1ee1001);
     ms->AddHandler(handler, 0x1ee1003);
@@ -1362,85 +1565,93 @@ bool SPUIMainWin::Init()
     SP_EventRegistry()->RegisterEvent(&sMessageIdPause, 1);
     ms->AddHandler(handler, sMessageIdPause);
 
-    ConstructLayoutManager();
+    {
+        void* lm = operator new(0x44, "", 0, 0, 0, 0);
+        if (lm) static_cast<RawInitObj*>(lm)->CtorLayoutMgr();
+    }
     GetLayoutManager()->InitLayoutMgr();
-    GetLayoutManager()->InitMessaging();
+    static_cast<RawInitObj*>(static_cast<void*>(GetLayoutManager()))->InitLayoutMessaging();
     RegisterLayoutCheat();
 
     {
-        LayoutResourceFactoryStub* res = new ("UI/SPUILayoutResourceFactory", 0, 0, 0, 0) LayoutResourceFactoryStub;
+        void* fac;
+        LayoutResourceFactoryRaw* res = static_cast<LayoutResourceFactoryRaw*>(
+            EA::Allocator::ZoneObject::operator new(8, "UI/SPUILayoutResourceFactory", 0, 0, 0, 0));
         if (res) {
-            res->mVtbl = 0x13effa8;
+            res->mVtbl = reinterpret_cast<uint32_t>(sVtblFactoryBase);
             _InterlockedExchange(&res->mAtomicRef, 0);
-            res->mVtbl = 0x14186c4;
+            res->mVtbl = reinterpret_cast<uint32_t>(sVtblLayoutResFactory);
+            fac = res;
+        } else {
+            fac = 0;
         }
-        EA::ResourceMan::GetManager()->RegisterFactory(true, res, 0);
+        EA::ResourceMan::GetManager()->RegisterFactory(true, static_cast<EA::ResourceMan::Factory*>(fac), 0);
     }
     if (IsImageAtlasEnabled()) cSPUIImageAtlasMap_Init();
 
     {
-        ICursorManager* cur = AllocCursorManager();
-        if (cur != mpCursor) {
-            if (cur) cur->AddRef();
-            IRefSlot2* old = mpCursor;
-            mpCursor = cur;
-            if (old) old->Release();
-        }
-        ICursorManager* activeCur = static_cast<ICursorManager*>(mpCursor);
-        SP_SetCursorManager(activeCur);
+        void* cur;
+        void* m = EA::Allocator::ZoneObject::operator new(0x5c, "UI/WindowManager", 0, 0, 0, 0);
+        if (m) cur = static_cast<RawInitObj*>(m)->CtorCursorMgr();
+        else cur = 0;
+        InitAssignRef(reinterpret_cast<void**>(&mpCursor), cur, 1, 2);
+        SP_SetCursorManager(static_cast<ICursorManager*>(mpCursor));
         bool ok = EA::ResourceMan::GetManager()->RegisterFactory(true, GetCursorFactory(), 0);
-        activeCur->AddStandardCursors();
+        static_cast<RawInitObj*>(static_cast<void*>(mpCursor))->AddStandardCursors();
         if (ok) {
-            mpWindowMgr->SetCanvasCallback(static_cast<EA::UTFWin::ICanvasCallback*>(static_cast<void*>(activeCur)));
+            void* c = mpCursor;
+            mpWindowMgr->SetCanvasCallback(static_cast<EA::UTFWin::ICanvasCallback*>(c ? static_cast<void*>(static_cast<char*>(c) + 8) : 0));
         }
     }
     vtbl->SetWindowId(static_cast<MainWinWindowSub*>(this), 0x1002);
 
     if (!mPropEditorInit) {
         mPropEditorInit = true;
-        IPropertyEditor* pe = AllocPropertyEditor();
-        if (pe != mpPropEditor) {
-            if (pe) pe->AddRef();
-            IRefSlot3* old = mpPropEditor;
-            mpPropEditor = pe;
-            if (old) old->Release();
-        }
-        static_cast<IPropertyEditor*>(mpPropEditor)->InitEditor();
+        void* pe;
+        INIT_NEWOBJ(pe, 0x14, "UI/PropertyEditor", CtorPropEditor());
+        InitAssignRef(reinterpret_cast<void**>(&mpPropEditor), pe, 2, 3);
+        static_cast<RawInitObj*>(static_cast<void*>(mpPropEditor))->InitPropEditor();
     }
 
     {
-        IDebugConsole* console = AllocStringBinder();
-        if (console != mpDebugConsole) {
-            if (console) console->AddRef();
-            IRefSlot1* old = mpDebugConsole;
-            mpDebugConsole = console;
-            if (old) old->Release();
-        }
-        IDebugConsole* activeConsole = static_cast<IDebugConsole*>(mpDebugConsole);
-        activeConsole->InitConsole();
-        activeConsole->SetCapacity(0xc350);
-        activeConsole->ShowConsole(0);
-        SP_CheatManager()->SetDebugConsole(activeConsole);
+        void* sb;
+        INIT_NEWOBJ(sb, 0x50, "", CtorStringBinder());
+        InitAssignRef(reinterpret_cast<void**>(&mpDebugConsole), sb, 0, 1);
+        static_cast<RawInitObj*>(static_cast<void*>(mpDebugConsole))->InitConsole();
+        static_cast<RawInitObj*>(static_cast<void*>(mpDebugConsole))->SetConsoleCap(0xc350);
+        static_cast<RawInitObj*>(static_cast<void*>(mpDebugConsole))->ShowConsole(0);
+        SP_CheatManager()->SetDebugConsole(static_cast<IDebugConsole*>(mpDebugConsole));
     }
 
     {
-        UIPauseCommand* cmd = new ("App", 0, 0, 0, 0) UIPauseCommand;
-        if (cmd) {
-            ConstructArgSpec(&cmd->mSpec, "Show pause screen", "<bool>", &sShowPauseScreenFlag, "show or hide", 0);
+        char* c = static_cast<char*>(operator new(0xd8, "App", 0, 0, 0, 0));
+        if (c) {
+            static_cast<RawInitObj*>(static_cast<void*>(c))->CtorCmdBase();
+            *reinterpret_cast<uint32_t*>(c) = reinterpret_cast<uint32_t>(sVtblUIPauseCmd);
+            static_cast<RawInitObj*>(static_cast<void*>(c + 0x10))->CtorArgSpec(1);
+            ConstructArgSpec(reinterpret_cast<EA::ArgScript::cArgumentSpec*>(c + 0x10), "Show pause screen", "<bool>", &sShowPauseScreenFlag, "show or hide", 0);
         }
     }
     SP_CheatManager();
     {
-        UIPauseCommand* cmd = new ("App", 0, 0, 0, 0) UIPauseCommand;
-        if (cmd) {
-            ConstructArgSpec(&cmd->mSpec, "toggles UI for image capture", 0);
+        char* c = static_cast<char*>(operator new(0xd8, "App", 0, 0, 0, 0));
+        if (c) {
+            static_cast<RawInitObj*>(static_cast<void*>(c))->CtorCmdBase();
+            *reinterpret_cast<uint32_t*>(c) = reinterpret_cast<uint32_t>(sVtblCaptureUICmd);
+            static_cast<RawInitObj*>(static_cast<void*>(c + 0x10))->CtorArgSpec(1);
+            ConstructArgSpec(reinterpret_cast<EA::ArgScript::cArgumentSpec*>(c + 0x10), "toggles UI for image capture", 0);
+        } else {
+            c = 0;
         }
-        SP_CheatManager()->RegisterCheat(sCaptureUICheatId, cmd, 0);
+        SP_CheatManager()->RegisterCheat(sCaptureUICheatId, reinterpret_cast<EA::ArgScript::cCommandBase*>(c), 0);
     }
     {
-        UIColorCommand* cmd = new ("App", 0, 0, 0, 0) UIColorCommand;
-        if (cmd) {
-            ConstructArgSpec(&cmd->mSpec, "Enable localized text colorize", "<bool>", &cmd->mEnabled, "enable or disable", 0);
+        char* c = static_cast<char*>(operator new(0xdc, "App", 0, 0, 0, 0));
+        if (c) {
+            static_cast<RawInitObj*>(static_cast<void*>(c))->CtorCmdBase();
+            *reinterpret_cast<uint32_t*>(c) = reinterpret_cast<uint32_t>(sVtblColorLocCmd);
+            static_cast<RawInitObj*>(static_cast<void*>(c + 0x10))->CtorArgSpec(1);
+            ConstructArgSpec(reinterpret_cast<EA::ArgScript::cArgumentSpec*>(c + 0x10), "Enable localized text colorize", "<bool>", c + 0xd8, "enable or disable", 0);
         }
     }
     SP_CheatManager();
@@ -1459,17 +1670,14 @@ bool SPUIMainWin::Init()
     }
 
     {
-        cSPUILayout* cd = AllocConnectionDialog();
-        if (cd != mpMsgBox) {
-            if (cd) cd->AddRef();
-            cSPUILayout* old = mpMsgBox;
-            mpMsgBox = cd;
-            if (old) old->Release();
-        }
-        mpMsgBox->Init(L"GlobalUIPause", 0x40464100, true, 0xa01a43c8);
-        mpMsgBox->SetVisibility(false);
-        EA::UTFWin::IWindow* w = mpMsgBox->FindWindowByID(0x3868d60, true);
-        BindWindowCallback(w, sPauseWindowCallback, 1, 0, this);
+        void* cd;
+        INIT_NEWOBJ(cd, 0x18, "", CtorConnDialog());
+        InitAssignRef(reinterpret_cast<void**>(&mpMsgBox), cd, 1, 2);
+        static_cast<RawInitObj*>(static_cast<void*>(mpMsgBox))->InitConnDialog(L"GlobalUIPause", 0x40464100, 1, 0xa01a43c8);
+        static_cast<RawInitObj*>(static_cast<void*>(mpMsgBox))->SetConnVis(0);
+        BindWindowCallback(static_cast<EA::UTFWin::IWindow*>(
+            static_cast<RawInitObj*>(static_cast<void*>(mpMsgBox))->FindWinByID(0x3868d60, 1)),
+            sPauseWindowCallback, 1, 0, this);
     }
     InitUISubsystemExtra();
     sIsZhCnLocale = CompareLocaleString(SP_LocaleManager()->GetLocaleName(), L"zh-cn");
@@ -1477,14 +1685,12 @@ bool SPUIMainWin::Init()
     SP_InputManager()->RegisterHook(7, sInputHookCallback, 0);
 
     if (mInitFlags & 2) {
-        IStringMgr* st = AllocStringMgr();
-        if (st != mpStringMgr) {
-            if (st) st->AddRef();
-            IRefSlot1* old = mpStringMgr;
-            mpStringMgr = st;
-            if (old) old->Release();
-        }
-        static_cast<IStringMgr*>(mpStringMgr)->SetupStrings(0);
+        void* st;
+        INIT_NEWOBJ(st, 0x88, "", CtorStringMgr());
+        InitAssignRef(reinterpret_cast<void**>(&mpStringMgr), st, 0, 1);
+        static_cast<RawInitObj*>(static_cast<void*>(mpStringMgr))->SetupStrings(0);
+    }
+    return true;
     }
     return true;
 }

@@ -22,3 +22,4 @@
 ../src/game/Spui/SPUIStdDrawable.cpp  ?SetImage@StdDrawableBody@@QAEXIPAVImage@UTFWin@EA@@@Z  008316b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStdDrawable.cpp  ?Destroy@SPUIStdDrawable@@QAEXXZ  00830b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStdDrawable.cpp  ?ScaleAndOffsetRect@@YAPAMPIAMPAM11@Z  008306e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  ?PickImageInfo@SPUIStdDrawable@@QAEPAUStdDrawableImageInfo@@IPAU2@@Z  00831410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -21,3 +21,11 @@
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Construct@PaintRendererCtorView@@QAEPAXXZ  0051a8a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Swap@cRTTBuffer@nSPSkinner@@QAEXPAV12@@Z  00518b00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Start@cSkinpaintTextureExtractor@@UAEXXZ  0051c640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?DoInsertValue@RefPtrVec@@QAEXPAUTextureRefPtr@@ABU2@@Z  00425a80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Render@cPaintCopyIdentityJob@nSPSkinner@@UAE_NXZ  00518bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Render@cPaintSplatJob@nSPSkinner@@UAE_NXZ  00519640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Render@cPaintSplatAlphaJob@nSPSkinner@@UAE_NXZ  0051a350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?ExtractGreenChannelTexture@@YAXPAPAVcTextureInstance@SP@@@Z  0051a6a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Init@PaintRendererCtorView@@QAEXPAVcPaintList@nSPSkinner@@_N1IIIH111@Z  0051a9a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Shutdown@PaintRendererCtorView@@QAEXXZ  0051aaa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?PreloadTextures@PaintRendererCtorView@@QAEX_N@Z  0051ab50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ??0EmitterSndPlayer@Audio@EA@@QAE@XZ  00a12d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

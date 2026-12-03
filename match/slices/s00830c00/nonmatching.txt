@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00831410  251 PickImageInfo: switch lowering + default-info copy schedule differs; equiv WEAK: 1113 valid inputs (need 200), 94.2% coverage (need 100%% (all insns))

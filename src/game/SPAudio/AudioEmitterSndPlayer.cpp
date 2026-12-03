@@ -12,6 +12,7 @@ template<class HsT> __forceinline HsT hs_cp(HsT x) { HsT r = x; return r; }
 #include "EA/Audio/VoiceContainer.h"
 #include "EA/Audio/ITickable.h"
 #include "EA/RefCountTemplate.h"
+#include "EA/Thread/AtomicInt.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Resource.h"
 #include "eastl/fixed_vector.h"
@@ -22,6 +23,9 @@ template<class HsT> __forceinline HsT hs_cp(HsT x) { HsT r = x; return r; }
 #include "rw/audio/core/Voice.h"
 #include <math.h>
 #include <stddef.h>
+
+struct PlacementTagLocal {};
+inline void* __cdecl operator new(unsigned int, void* p, PlacementTagLocal) { return p; }
 
 #pragma intrinsic(sqrt, atan2)
 
@@ -35,9 +39,11 @@ extern float kUnitFloat;                           // 0x01485720 (1.0f)
 extern float kTwoPi;                               // 0x0166d884 (2*pi)
 extern float kRadToDeg;                            // 0x01449310 (180/pi)
 extern rw::audio::core::System* gRwAudioSystem;    // 0x016e61a8
+extern wchar_t gEmptyString16[];                   // 0x01667bac
 
 // Retail helpers used by VoiceContainer / ResourceVoiceTemplate / EmitterSndPlayer.
-void operator delete[](void* p);                   // 0x00f47380
+void operator delete(void* p) throw();             // 0x00f47380
+void operator delete[](void* p) throw();           // 0x00f47380
 void* __cdecl ResetBindingsVector(void* begin, void* end);                          // 0x00b85500
 void* __cdecl ErasePlugInConfigRange(void* vec, void* first, void* last);           // 0x009e0480
 void* __cdecl ClearUint32Vector(void* begin, void* end, void* zero);                // 0x011e0744
@@ -72,6 +78,29 @@ static __forceinline bool IsDenormal(float f)
 }
 
 template<typename T>
+struct RefPtrLocal {
+    T* mpObject;
+    __forceinline RefPtrLocal() : mpObject(0) {}
+    __forceinline ~RefPtrLocal() { if (mpObject) mpObject->Release(); }
+    __forceinline operator T*&() { return mpObject; }
+    __forceinline T* operator->() const { return mpObject; }
+    __forceinline RefPtrLocal& operator=(T* p) { mpObject = p; return *this; }
+};
+
+struct String16Local {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    eastl::allocator mAllocator;
+    __forceinline String16Local()
+        : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    __forceinline ~String16Local() {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+
+template<typename T>
 static inline void AssignRef(T*& slot, T* p)
 {
     if (p != slot) {
@@ -83,6 +112,12 @@ static inline void AssignRef(T*& slot, T* p)
 }
 
 template<typename T>
+static inline void AssignRef(RefPtrLocal<T>& slot, T* p)
+{
+    AssignRef(slot.mpObject, p);
+}
+
+template<typename T>
 static inline void ReleaseRef(T*& slot)
 {
     if (slot) {
@@ -90,6 +125,12 @@ static inline void ReleaseRef(T*& slot)
         slot = 0;
         old->Release();
     }
+}
+
+template<typename T>
+static inline void ReleaseRef(RefPtrLocal<T>& slot)
+{
+    ReleaseRef(slot.mpObject);
 }
 
 // Inline RW audio core lock guard matching inlined AutoLockRWAC sites.
@@ -255,7 +296,7 @@ struct FixedVectorNoOverflow {
     T* mpCapacity;
     void* mpPoolBegin;
     uint32_t mReserved10;
-    T mBuffer[N];
+    uint32_t mBuffer[(N * sizeof(T) + 3) / 4];
 };
 
 // Retail 0x960-byte VoiceContainer storage (EA/Audio/VoiceContainer.h is 0x968 due to unspecialized fixed_vector<...,0>).
@@ -268,6 +309,15 @@ struct VoiceContainerRetail {
     eastl::fixed_vector<uint32_t, 30, true> mPluginIds;                       // 0x8cc
     bool mbCreated;                                                           // 0x95c
     bool mbConnected;                                                         // 0x95d
+
+    __forceinline VoiceContainerRetail() {
+        void* p = this;
+        __assume(p != 0);
+        new (p, PlacementTagLocal()) EA::Audio::VoiceContainer();
+    }
+    __forceinline ~VoiceContainerRetail() {
+        AsCanonical()->~VoiceContainer();
+    }
 
     __forceinline EA::Audio::VoiceContainer* AsCanonical() {
         return static_cast<EA::Audio::VoiceContainer*>(static_cast<void*>(this));
@@ -308,6 +358,8 @@ struct PlugInConfigVector {
 
 namespace EA {
 namespace Audio {
+
+inline ITickable::ITickable() {}
 
 struct IEmitterPrimary {
     virtual void OnStart();                                                                        // +0x00
@@ -412,8 +464,64 @@ struct EmitterTickable : public EA::Audio::ITickable,
 };
 
 class EmitterSndPlayer : public IEmitterPrimary,
-                         public EmitterTickable {
+                         public EA::Audio::ITickable,
+                         public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
  public:
+    EA::Audio::ResponseCurve mAttenuationCurve;               // +0x010
+    RefPtrLocal<AudioConfiguration> mpConfiguration;          // +0x374
+    RefPtrLocal<EA::Audio::ResourceBinarySampleData> mpSampleData; // +0x378
+    RefPtrLocal<EA::Audio::ResourceBinarySeekTable> mpSeekTable;   // +0x37c
+    RefPtrLocal<AsyncResourceRequest> mpSampleRequest;        // +0x380
+    RefPtrLocal<AsyncResourceRequest> mpSeekTableRequest;     // +0x384
+    bool mbStreamed;                                          // +0x388
+    VoiceContainerRetail mVoiceContainer;                     // +0x38c
+    uint32_t mStopTimeStamp;                                  // +0xcec
+    EA::ResourceMan::Key mSampleKey;                          // +0xcf0
+    String16Local mStreamName;                                // +0xcfc
+    uint32_t mSoundId;                                        // +0xd0c
+    int mNumChannels;                                         // +0xd10
+    uint32_t mChannelMode;                                    // +0xd14
+    double mStartTime;                                        // +0xd18
+    uint32_t mListenerIndex;                                  // +0xd20
+    int mPerformanceLevel;                                    // +0xd24
+    char mbPaused;                                            // +0xd28
+    char mbPauseDirty;                                        // +0xd29
+    char mbPrimed;                                            // +0xd2a
+    float mPitch;                                             // +0xd2c
+    float mGain;                                              // +0xd30
+    float mSendGain;                                          // +0xd34
+    float mPos[3];                                            // +0xd38
+    float mRolloff;                                           // +0xd44
+    float mMinDistance;                                       // +0xd48
+    float mMaxDistance;                                       // +0xd4c
+    float mDistanceAttenuation;                               // +0xd50
+    float mEffectiveGain;                                     // +0xd54
+    float mTimeStretch;                                       // +0xd58
+    float mStartOffset;                                       // +0xd5c
+    float mDuration;                                          // +0xd60
+    float mCodec;                                             // +0xd64
+    float mCompression;                                       // +0xd68
+    rw::audio::core::PlugIn* mpSndPlayerPlugin;               // +0xd6c
+    rw::audio::core::PlugIn* mpResamplerPlugin;               // +0xd70
+    rw::audio::core::PlugIn* mpGainPlugin;                    // +0xd74
+    rw::audio::core::PlugIn* mpTimeStretchPlugin;             // +0xd78
+    rw::audio::core::PlugIn* mpPluginReserved;                // +0xd7c
+    rw::audio::core::PlugIn* mpPausePlugin;                   // +0xd80
+    uint32_t mFlags;                                          // +0xd84
+    uint32_t mDirtyFlags;                                     // +0xd88
+    BitGetter mBitGetter;                                     // +0xd8c
+    uint32_t mAlignPlayParams;                                // +0xd94
+    double mPlayStartTime;                                    // +0xd98
+    double mPlayFadeTime;                                     // +0xda0
+    double mPlayStartOffset;                                  // +0xda8
+    void* mpPlayStreamName;                                   // +0xdb0
+    void* mpPlaySampleData;                                   // +0xdb4
+    void* mpPlaySeekTable;                                    // +0xdb8
+    uint32_t mPlayChannelMode;                                // +0xdbc
+    float mPlayParam28;                                       // +0xdc0
+    float mPlayCurrentTime;                                   // +0xdc4
+    uint8_t* mpSampleBuffer;                                  // +0xdc8
+    char mStreamPath[0x34];                                   // +0xdcc
 
     EmitterSndPlayer();                                       // 0x00a12d80
     ~EmitterSndPlayer();                                      // 0x00a12ad0
@@ -864,7 +972,7 @@ void EmitterTickable::Tick(int, float v)
 {
     __assume(this != 0);
     if (mFlags & 0x80) {
-        static_cast<EmitterSndPlayer*>(this)->FinishStop();
+        reinterpret_cast<EmitterSndPlayer*>(reinterpret_cast<char*>(this) - 4)->FinishStop();
         return;
     }
     bool isExpelled = (mVoiceContainer.mpVoice->mState == rw::audio::core::Voice::STATE_EXPELLED);
@@ -878,11 +986,11 @@ void EmitterTickable::Tick(int, float v)
     }
     if (finished) {
         GetAudioSystemAT()->PostNotification(0x3a0fd6e, mSoundId, 0, 0, 0);
-        static_cast<EmitterSndPlayer*>(this)->Stop();
+        reinterpret_cast<EmitterSndPlayer*>(reinterpret_cast<char*>(this) - 4)->Stop();
         return;
     }
     if (mbPaused == 0 || mbPauseDirty != 0)
-        static_cast<EmitterSndPlayer*>(this)->UpdateParameters(v, false);
+        reinterpret_cast<EmitterSndPlayer*>(reinterpret_cast<char*>(this) - 4)->UpdateParameters(v, false);
 }
 
 // @ 0x00a11f50
@@ -1110,7 +1218,7 @@ bool EmitterSndPlayer::Load()
     ReleaseRef(mpSampleData);
     ReleaseRef(mpSampleRequest);
 
-    if (!sys->RequestBinaryResource(&mSampleKey, &mpSampleRequest, &mpSampleData))
+    if (!sys->RequestBinaryResource(&mSampleKey, &mpSampleRequest.mpObject, &mpSampleData))
         return false;
 
     EA::ResourceMan::Key key = mSampleKey;
@@ -1126,7 +1234,7 @@ bool EmitterSndPlayer::Load()
         AudioSystemAT* sys4 = GetAudioSystemAT();
         ReleaseRef(mpSeekTable);
         ReleaseRef(mpSeekTableRequest);
-        sys4->RequestBinaryResource(&key, &mpSeekTableRequest, &mpSeekTable);
+        sys4->RequestBinaryResource(&key, &mpSeekTableRequest.mpObject, &mpSeekTable);
     }
     return true;
 }
@@ -1206,25 +1314,7 @@ bool EmitterSndPlayer::CommitPosition(float* pos)
 // @ 0x00a12ad0
 EmitterSndPlayer::~EmitterSndPlayer()
 {
-    if (mFlags & 1u) {
-        Stop();
-        mFlags &= ~1u;
-    }
-
-    ReleaseRef(mpSampleData);
-    mpSampleBuffer = 0;
-
-    if (mStreamName.mpCapacity - mStreamName.mpBegin > 1 && mStreamName.mpBegin)
-        operator delete[](mStreamName.mpBegin);
-
-    mVoiceContainer.AsCanonical()->~VoiceContainer();
-
-    if (mpSeekTableRequest) mpSeekTableRequest->Release();
-    if (mpSampleRequest)    mpSampleRequest->Release();
-    if (mpSeekTable)        mpSeekTable->Release();
-    if (mpSampleData)       mpSampleData->Release();
-    if (mpConfiguration)    mpConfiguration->Release();
-    // mAttenuationCurve's data is freed by EA::Audio::ResponseCurve's inline destructor, which runs after this body.
+    Shutdown();
 }
 
 // @ 0x00a12c20
@@ -1279,18 +1369,9 @@ void PlugInConfigVector::DoInsertValue(rw::audio::core::PlugInConfig* pos, rw::a
 
 // @ 0x00a12d80
 EmitterSndPlayer::EmitterSndPlayer()
+    : mbStreamed(false),
+      mStopTimeStamp(0)
 {
-    mRefCount = 0;
-    mpConfiguration = 0;
-    mpSampleData = 0;
-    mpSeekTable = 0;
-    mpSampleRequest = 0;
-    mpSeekTableRequest = 0;
-    mbStreamed = false;
-    mStopTimeStamp = 0;
-    mSampleKey.mInstance = 0;
-    mSampleKey.mType = 0;
-    mSampleKey.mGroup = 0;
     mStartTime = 0.0;
     mPitch = 1.0f;
     mGain = 1.0f;
@@ -1307,10 +1388,10 @@ EmitterSndPlayer::EmitterSndPlayer()
     mPos[2] = 0.0f;
     mRolloff = 1.0f;
     mMinDistance = 1.0f;
+    mMaxDistance = 10.0f;
     mDistanceAttenuation = 1.0f;
     mEffectiveGain = 1.0f;
     mTimeStretch = 1.0f;
-    mMaxDistance = 10.0f;
     mStartOffset = 0.0f;
     mDuration = -1.0f;
     mCodec = -1.0f;
