@@ -1,0 +1,7 @@
+# 0x007a9f30: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsTextureManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch @TextureManagerInit@8 t383 ecx
+scratch @TextureManagerInit@8 t376 edx
+scratch @TextureManagerInit@8 t370 eax
+scratch @TextureManagerInit@8 t366 edx
+scratch @TextureManagerInit@8 t380 eax

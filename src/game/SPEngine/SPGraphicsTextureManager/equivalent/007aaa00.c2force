@@ -1,0 +1,13 @@
+# 0x007aaa00: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsTextureManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z slots esi
+scratch ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z t487 edx
+scratch ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z t485 esi
+scratch ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z t212 eax
+scratch ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z t492 edx
+scratch ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z t474 eax
+scratch ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z t486 eax
+scratch ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z t483 edx
+order ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z 5 3 < 2
+order ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z 11 7 < 8 < 9 < 10 < 11 < 12 < 13 < 14 < 15 < 16 < 6
+order ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z 3 4 < 3

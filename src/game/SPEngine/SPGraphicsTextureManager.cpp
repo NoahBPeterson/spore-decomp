@@ -53,6 +53,10 @@ extern "C" void*    g_ArenaHtBBuckets;              // 0x01547f7c
 extern "C" uint32_t g_ArenaHtBCount;                // 0x01547f80
 extern "C" uint32_t g_ArenaHtBFlag;                 // 0x01547f84
 
+extern "C" char vtbl_ExtJobA[];                     // 0x013eb90c
+extern "C" char vtbl_ExtJobB[];                     // 0x013eb844
+extern "C" char vtbl_ExtRefA[];                     // 0x0140faa8
+extern "C" char vtbl_ExtRefB[];                     // 0x0140fab8
 extern "C" char vtbl_PropertyListA[];               // 0x013ebcdc
 extern "C" char vtbl_PropertyListB[];               // 0x01453eac
 extern "C" char vtbl_PropertyListB2[];              // 0x013ebcb8
@@ -140,6 +144,8 @@ static inline void ReleaseAt10(void* p)
 }
 
 // ---- Local Types ----
+
+struct RehashResult { bool doRehash; unsigned newBucketCount; };
 
 struct TextureKey {
     int mInstance;
@@ -234,6 +240,7 @@ struct JobObject {
 };
 
 struct TextureJob {
+    bool Extract(struct JobSlotGroup* slots, void* refArg, int flag, int kind);
     void** mpVT;     // +0x00
     int    mField04; // +0x04
     void*  mField08; // +0x08
@@ -241,14 +248,19 @@ struct TextureJob {
     void*  mField10; // +0x10
 };
 
-struct RehashResult { bool doRehash; unsigned newBucketCount; };
 
+struct IntHashTable;
+struct RehashPolicyObj {
+    void Needed(struct RehashResult* out, unsigned buckets, unsigned count, unsigned add); // 0x00921440
+};
 struct IntHashTable {
+    void Rehash(unsigned n); // 0x007a99d0
     int      mField00;      // +0x00
     void**   mTable;        // +0x04
     unsigned mBucketCount;  // +0x08
     unsigned mCount;        // +0x0c
-    int      mPolicy[4];    // +0x10
+    RehashPolicyObj mPolicy;    // +0x10
+    int      mPolicyPad[3];
 };
 
 struct JobDesc {
@@ -415,7 +427,7 @@ class cLoadQueue {
 public:
     void ClearEntries();               // 0x007ab090
     void Update();                     // 0x007aba40
-    void Schedule(void* pEntry);       // 0x007abae0
+    __declspec(noinline) void Schedule(void* pEntry);       // 0x007abae0
 
     void*            mpManager;   // +0x00
     cTextureAsyncInfo mEntry[4];  // +0x04..+0x43
@@ -424,6 +436,8 @@ public:
     int              mField6c;    // +0x6c
     int              mField70;    // +0x70
 };
+
+struct cLoadQueueStub { void Schedule(void* pEntry); };
 
 class cLoadQueue_s007a_bc90 {
 public:
@@ -973,6 +987,7 @@ void FreeArenaHashtableNodes(int* self)
     *(void**)self = vtbl_ArenaResource;
 }
 
+struct LockedSurface { int* mpData; char mRest[0x18]; };
 // @ 0x007a9f30
 extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dummy)
 {
@@ -991,42 +1006,44 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
 
         {
             unsigned h1 = FNV1aHash("PlaceholderNormalMap", 0x811c9dc5, 1);
+            void** pSlot = (void**)&self->mPlaceholderNormalMap;
             void* created = ((FnP8)VT(self)[15])(self, h1, 0x40002700, 1, 1, 1, 8, 0x15, 0);
-            AssignAtomicRefPtr(&self->mPlaceholderNormalMap, created);
-            void* o = (void*)self->mPlaceholderNormalMap.v;
+            ((void(__thiscall*)(void*, void*))AssignAtomicRefPtr)(pSlot, created);
+            void* o = *pSlot;
             if (!(*(unsigned char*)((char*)o + 4) & 1)) {
                 void* im = GetItemManager();
                 ((FnVP)VT(im)[13])(im, o);
             }
-            int out;
+            LockedSurface out;
             if (((int(__thiscall*)(void*, int, int, void*))OpenTextureSurface)(*(void**)o, 2, 0, &out)) {
-                *(int*)out = 0x7f7fff;
-                void* o2 = (void*)self->mPlaceholderNormalMap.v;
+                *out.mpData = 0x7f7fff;
+                void* o2 = *pSlot;
                 if (!(*(unsigned char*)((char*)o2 + 4) & 1)) {
                     void* im = GetItemManager();
                     ((FnVP)VT(im)[13])(im, o2);
                 }
-                CloseTextureSurface(*(void**)o2, &out);
+                ((void(__thiscall*)(void*, void*))CloseTextureSurface)(*(void**)o2, &out);
             }
         }
         {
             unsigned h2 = FNV1aHash("PlaceholderSpecGlossMap", 0x811c9dc5, 1);
+            void** pSlot = (void**)&self->mPlaceholderSpecGlossMap;
             void* created = ((FnP8)VT(self)[15])(self, h2, 0x40002700, 1, 1, 1, 8, 0x15, 0);
-            AssignAtomicRefPtr(&self->mPlaceholderSpecGlossMap, created);
-            void* o = (void*)self->mPlaceholderSpecGlossMap.v;
+            ((void(__thiscall*)(void*, void*))AssignAtomicRefPtr)(pSlot, created);
+            void* o = *pSlot;
             if (!(*(unsigned char*)((char*)o + 4) & 1)) {
                 void* im = GetItemManager();
                 ((FnVP)VT(im)[13])(im, o);
             }
-            int out;
+            LockedSurface out;
             if (((int(__thiscall*)(void*, int, int, void*))OpenTextureSurface)(*(void**)o, 2, 0, &out)) {
-                *(int*)out = 0x806464;
-                void* o2 = (void*)self->mPlaceholderSpecGlossMap.v;
+                *out.mpData = 0x806464;
+                void* o2 = *pSlot;
                 if (!(*(unsigned char*)((char*)o2 + 4) & 1)) {
                     void* im = GetItemManager();
                     ((FnVP)VT(im)[13])(im, o2);
                 }
-                CloseTextureSurface(*(void**)o2, &out);
+                ((void(__thiscall*)(void*, void*))CloseTextureSurface)(*(void**)o2, &out);
             }
         }
         return true;
@@ -1034,34 +1051,45 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
     return false;
 }
 
+// retail thiscall members, declared here with their addresses
+struct JobReleaser { int Release(); };                              // 0x00690120
+struct JobDependencyOwner { void AddWeakDependency(void* dep); };   // 0x006913c0
+struct JobRefSlot { void Assign(void** pJob); };                    // 0x00630540
+
+struct LocalJobRef {
+    JobReleaser* mp;
+    LocalJobRef() : mp(0) {}
+    ~LocalJobRef() { if (mp) mp->Release(); }
+    LocalJobRef& operator=(JobReleaser* q) { if (mp) { JobReleaser* old = mp; mp = q; old->Release(); } return *this; }
+};
+
 // @ 0x007aa0d0
-extern "C" bool __fastcall AddTextureLoadDependencyImpl(TextureManagerImpl* self, int dummy, JobSlotGroup* slots, void* mgr)
+bool __fastcall AddTextureLoadDependencyImpl(TextureManagerImpl* self, int dummy, JobSlotGroup* slots, void* mgr)
 {
     (void)dummy;
     cTextureInstanceInternal* inst = slots ? (cTextureInstanceInternal*)((char*)slots - 8) : 0;
     if (inst->mFlags & 1) return true;
     cJob* dep = inst->mLoadCompleteJob.get();
     if (dep) {
-        AddJobWeakDependency(mgr, dep);
+        ((JobDependencyOwner*)mgr)->AddWeakDependency(dep);
         return true;
     }
-    void* job = 0;
+    LocalJobRef job;
     void* jm = GetJobManager();
-    if (!((FnB1)VT(jm)[4])(jm, &job)) {
-        Release(job);
-        return false;
+    job = 0;
+    if (((FnB1)VT(jm)[4])(jm, &job)) {
+        self->mMutex.Lock(g_MutexAttribute);
+        if (!inst->mLoadCompleteJob.get() && !(inst->mFlags & 1))
+            ((JobRefSlot*)&inst->mLoadCompleteJob)->Assign((void**)&job);
+        self->mMutex.Unlock();
+        if (!(inst->mFlags & 1)) {
+            cJob* d = inst->mLoadCompleteJob.get();
+            if (!d) return false;
+            ((JobDependencyOwner*)mgr)->AddWeakDependency(d);
+        }
+        return true;
     }
-    self->mMutex.Lock(g_MutexAttribute);
-    if (!inst->mLoadCompleteJob.get() && !(inst->mFlags & 1))
-        AssignJobRef(&inst->mLoadCompleteJob, job);
-    self->mMutex.Unlock();
-    if (!(inst->mFlags & 1)) {
-        cJob* d = inst->mLoadCompleteJob.get();
-        if (!d) { Release(job); return false; }
-        AddJobWeakDependency(mgr, d);
-    }
-    Release(job);
-    return true;
+    return false;
 }
 
 // @ 0x007aa200
@@ -1161,7 +1189,7 @@ extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, in
         void* ed = slots->mSlot1;
         void* p = 0;
         if (ed) {
-            CancelJob(ed);
+            ((FnV0)CancelJob)(ed);
             p = *((void**)slots->mSlot1 + 8);
         }
         if (p) {
@@ -1169,10 +1197,11 @@ extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, in
                 int sub = *((int*)p + 1);
                 if ((sub & 0x1f) == 8) {
                     void* r = *((void**)p + 2);
-                    ((FnV2)VT(r)[11])(r, self->mCurrentMipLodSetting, sub);
+                    ((void(__stdcall*)(void*, int))VT(r)[11])(r, self->mCurrentMipLodSetting);
                 }
             }
             job->mField08 = p;
+            _ReadWriteBarrier();
             void* nv = slots->mSlot2;
             void* ov = job->mField24;
             if (nv != ov) {
@@ -1182,22 +1211,20 @@ extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, in
             }
             if (!(job->mFlags28 & 8)) {
                 void* t = slots->mSlot2;
-                int arg = 0;
-                if (t)
-                    arg = ((FnI1)VT(t)[3])(t, 0x355d6f5);
-                SP_SetCachingType(5, (void*)arg);
+                SP_SetCachingType(5, t ? (void*)((FnI1)VT(t)[3])(t, 0x355d6f5) : (void*)0);
             }
         } else {
-            job->mField08 = self->mInvalidRaster;
+            void* inv = self->mInvalidRaster;
             job->mState0C |= 4;
+            job->mField08 = inv;
         }
         job->mState0C |= 1;
     }
     void* r = job->mField2C;
     if (r) {
-        RefreshJob(r);
+        ((FnV0)RefreshJob)(r);
         r = job->mField2C;
-        if (r) { job->mField2C = 0; ReleaseJobRef(r); }
+        if (r) { job->mField2C = 0; ((FnV0)ReleaseJobRef)(r); }
     }
     ((JobSlots*)slots)->Clear();
 }
@@ -1252,38 +1279,40 @@ extern "C" void __fastcall ReleaseJobSlotGroup(JobSlotGroup* self, int dummy)
     ReleaseAt10(self->mSlot0);
 }
 
+struct IntHashIter { void* node; void** bucket;
+    IntHashIter(void* n, void** b) : node(n), bucket(b) {} };
+struct IntHashInsertResult { IntHashIter first; unsigned char second; };
+
 // @ 0x007aa710
-extern "C" void* __fastcall IntHashTableInsert(IntHashTable* self, int dummy, int* out, int* key, int unused)
+extern "C" IntHashInsertResult* __fastcall IntHashTableInsert(IntHashTable* self, int dummy, IntHashInsertResult* out, int* key, int unused)
 {
     (void)dummy; (void)unused;
     unsigned k = (unsigned)*key;
     unsigned idx = k % self->mBucketCount;
-    void* node = self->mTable[idx];
+    void** bucket = &self->mTable[idx];
+    void* node = *bucket;
     while (node) {
-        if (*(unsigned*)node == k) {
-            out[0] = (int)node;
-            out[1] = (int)&self->mTable[idx];
-            ((unsigned char*)out)[8] = 0;
+        if (k == *(unsigned*)node) {
+            out->first = IntHashIter(node, bucket);
+            out->second = 0;
             return out;
         }
         node = *(void**)((char*)node + 4);
     }
     RehashResult rr;
-    rr.doRehash = false; rr.newBucketCount = 0;
-    RehashPolicyNeeded(&self->mPolicy, &rr, (int)self->mBucketCount, (int)self->mCount, 1);
+    self->mPolicy.Needed(&rr, self->mBucketCount, self->mCount, 1);
     void* n = EASTL_allocator_allocate(8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-    if (n) *(unsigned*)n = k;
+    if (n) *(unsigned*)n = *key;
     *(void**)((char*)n + 4) = 0;
     if (rr.doRehash) {
         idx = k % rr.newBucketCount;
-        RehashTextureTable(self, (int)rr.newBucketCount);
+        self->Rehash(rr.newBucketCount);
     }
     *(void**)((char*)n + 4) = self->mTable[idx];
     self->mTable[idx] = n;
     self->mCount++;
-    out[0] = (int)n;
-    out[1] = (int)&self->mTable[idx];
-    ((unsigned char*)out)[8] = 1;
+    out->first = IntHashIter(n, &self->mTable[idx]);
+    out->second = 1;
     return out;
 }
 
@@ -1329,65 +1358,105 @@ void DequeMap::PushBack(int* value)
 }
 
 // @ 0x007aaa00
-extern "C" void __fastcall ExtractTextureImpl(TextureJob* self, int dummy, JobSlotGroup* slots, void* refArg, int flag, int kind)
+struct AtomicRefPtrSlot { void Assign(void* p); }; // 0x00576650
+struct IRefCounted { virtual void AddRef(); virtual void Release(); virtual void Release2(); };
+struct ExtractJobHolder {
+    RefWrapper* p;
+    ExtractJobHolder(RefWrapper* q) : p(q) { if (p) ((IRefCounted*)p)->AddRef(); }
+    ~ExtractJobHolder() { if (p) ((IRefCounted*)p)->Release(); }
+};
+static __forceinline AsyncTextureInstance* InitExtractInstance(void* m, int kind)
 {
-    (void)dummy;
+    AsyncTextureInstance* j = (AsyncTextureInstance*)m;
+    j->mId = kind;
+    j->mpVtable = (void*)vtbl_ExtJobA;
+    _InterlockedExchange((volatile long*)&j->mRefCount, 0);
+    j->mpVtable = (void*)vtbl_ExtJobB;
+    j->mField38 = 0;
+    return j;
+}
+static __forceinline RefWrapper* InitExtractRef(void* m)
+{
+    RefWrapper* kp = (RefWrapper*)m;
+    kp->mpVtable = (void*)vtbl_ExtRefA;
+    _InterlockedExchange((volatile long*)&kp->mRefCount, 0);
+    kp->mpVtable = (void*)vtbl_ExtRefB;
+    kp->mpRef8 = 0;
+    kp->mpRaster = 0;
+    kp->mpInstance = 0;
+    return kp;
+}
+struct IExtractOwner {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13(void* pSlot);
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void Slot20();
+    virtual void Slot21();
+    virtual bool Slot22(void* a, void* b, int c, int d);
+};
+
+// @ 0x007aaa00 ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z
+bool TextureJob::Extract(JobSlotGroup* slots, void* refArg, int flag, int kind)
+{
+    IExtractOwner* owner = (IExtractOwner*)this;
     JobObject* obj = slots ? (JobObject*)((char*)slots - 8) : 0;
-    if (!(unsigned char)flag) {
-        if (!(obj->mState0C & 1))
-            ((FnVP)VT(self)[13])(self, (char*)obj + 8);
-        ((void(__thiscall*)(void*, void*, void*, int, int))VT(self)[22])(
-            self, *(void**)((char*)obj + 8), refArg, 0, 0);
-        return;
-    }
-    if (!kind) kind = 0x522264d;
-    void* j = EASTL_allocator_allocate(0x40, "Graphics", 0, 0, 0, 0);
-    if (j) {
-        *(int*)((char*)j + 0x30) = kind;
-        *(void**)j = (void*)0x13eb90c;
-        _InterlockedExchange((volatile long*)((char*)j + 4), 0);
-        *(void**)j = (void*)0x13eb844;
-        *(int*)((char*)j + 0x38) = 0;
-    }
-    *(void**)((char*)j + 0x10) = *(void**)((char*)obj + 0x20);
-    *(void**)((char*)j + 0x18) = *(void**)((char*)obj + 0x18);
-    void* k = EASTL_allocator_allocate(0x14, "Graphics", 0, 0, 0, 0);
-    if (k) {
-        *(void**)k = (void*)0x140faa8;
-        _InterlockedExchange((volatile long*)((char*)k + 4), 0);
-        *(void**)k = (void*)0x140fab8;
-        *(int*)((char*)k + 8) = 0;
-        *(int*)((char*)k + 0xc) = 0;
-        *(int*)((char*)k + 0x10) = 0;
-    }
-    AddRef(k);
-    {
-        void* ov = *(void**)((char*)k + 0x10);
-        if (j != ov) {
-            Release(j);
-            *(void**)((char*)k + 0x10) = j;
-            if (ov) ((FnV0)VT(ov)[2])(ov);
+    if ((unsigned char)flag) {
+        if (!kind) kind = 0x522264d;
+        void* jm0 = EASTL_allocator_allocate(0x40, "Graphics", 0, 0, 0, 0);
+        AsyncTextureInstance* j = jm0 ? InitExtractInstance(jm0, kind) : 0;
+        j->mField10 = (uint32_t)obj->mField20;
+        j->mField18 = (uint32_t)obj->mField18;
+        void* km = EASTL_allocator_allocate(0x14, "Graphics", 0, 0, 0, 0);
+        ExtractJobHolder k(km ? InitExtractRef(km) : 0);
+        RefWrapper* kp = k.p;
+        {
+            void* ov = kp->mpInstance;
+            if (j != ov) {
+                ((IRefCounted*)j)->Release();
+                kp->mpInstance = j;
+                if (ov) ((IRefCounted*)ov)->Release2();
+            }
         }
+        ((AtomicRefPtrSlot*)&kp->mpRef8)->Assign(slots);
+        kp->mpRaster = 0;
+        {
+            JobDesc desc;
+            desc.mField00 = 4;
+            desc.mField04 = 0;
+            desc.mFlag08  = 1;
+            desc.mField0C = 0;
+            desc.mField10 = 0;
+            desc.mField14 = 0;
+            desc.mField18 = 0;
+            desc.mField1C = 0;
+            desc.mField20 = 0;
+            desc.mField24 = 0;
+            desc.mField28 = 0;
+            void* jm = GetAsyncRequestManager();
+            ((void(__thiscall*)(void*, void*, int, void*))VT(jm)[0x78 / 4])(jm, kp, 0, &desc);
+        }
+        return true;
     }
-    AssignAtomicRefPtr((char*)k + 8, slots);
-    *(int*)((char*)k + 0xc) = 0;
-    {
-        JobDesc desc;
-        desc.mField00 = 4;
-        desc.mField04 = 0;
-        desc.mFlag08  = 1;
-        desc.mField0C = 0;
-        desc.mField10 = 0;
-        desc.mField14 = 0;
-        desc.mField18 = 0;
-        desc.mField1C = 0;
-        desc.mField20 = 0;
-        desc.mField24 = 0;
-        desc.mField28 = 0;
-        void* jm = GetAsyncRequestManager();
-        ((void(__thiscall*)(void*, void*, int, void*))VT(jm)[0x78 / 4])(jm, k, 0, &desc);
-    }
-    Release(k);
+    if (!(obj->mState0C & 1))
+        owner->Slot13((char*)obj + 8);
+    return owner->Slot22(obj->mField08, refArg, 0, 0);
 }
 
 // @ 0x007aabb0
@@ -1660,7 +1729,7 @@ void cLoadQueue::Update()
 }
 
 // @ 0x007abae0
-void cLoadQueue::Schedule(void* pKey)
+void cLoadQueueStub::Schedule(void* pKey)
 {
     (void)pKey;
     // PARTIAL: enqueue load request.
@@ -1963,10 +2032,8 @@ void* TextureManagerImpl::GetTextureAsync(TextureKey key, int flags)
     if (!mgr->GetResource(&key, 0, 0, 0, 0, 0))
         return 0;
     void* inst = CreateInstance(&key, 0, mLoadingRaster, flags, 0);
-    void* local = inst;
-    if (local != 0)
-        local = (char*)local - 8;
-    mLoadQueue.Schedule(&local);
+    char* t = inst ? (char*)inst - 8 : 0; flags = (int)t;
+    mLoadQueue.Schedule(&flags);
     return inst;
 }
 
