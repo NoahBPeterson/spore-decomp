@@ -971,6 +971,7 @@ void SetNodeFlag(int key, char on);
     bool UpdateMiniCaptureBar(float value);  // 0x01044b00 (SP::cStarMap::UpdateMiniCaptureBar)
     void Init();  // 0x01044c60 (SP::cStarMap::Init)
     void SerializeSlots(cIOStream* stream);
+    int FUN_01044bf0(cCivData_s0104_4360* civData); // native unused this, ret 4
     uint32_t FindValue(uint32_t bucket, int key);
     uint32_t FindEntryByLongId(uint32_t key, uint32_t lo, uint32_t hi);
 };
@@ -1196,16 +1197,17 @@ bool __stdcall UpdateMiniCaptureBar(cMiniCaptureHost* self, float value)
 
 // @ 0x01044bf0
 namespace SP {
-bool __cdecl FUN_01044bf0(cCivData_s0104_4360* civData)
+int cStarMap_s0104_4360::FUN_01044bf0(cCivData_s0104_4360* civData)
 {
     cSPSimulatorSpaceGame* simulator = (cSPSimulatorSpaceGame*)GetUFOSimulator();
     float maxZ = simulator->GetMaxZ();
     cPlayerCityData* inventory = (cPlayerCityData*)simulator->GetPlayerInventory();
+    const Vector3& inventoryPosition = inventory->mCityPosition;
     float* city = civData->GetCities();
-    float dx = city[0] - inventory->mCityPosition.x;
-    float dy = city[1] - inventory->mCityPosition.y;
-    float dz = city[2] - inventory->mCityPosition.z;
-    float dist = SqrtF(dy * dy + (dz * dz + dx * dx));
+    double dx = (double)city[0] - inventoryPosition.x;
+    double dy = (double)city[1] - inventoryPosition.y;
+    double dz = (double)city[2] - inventoryPosition.z;
+    double dist = sqrt(dy * dy + (dz * dz + dx * dx));
     return dist < maxZ;
 }
 }  // namespace SP

@@ -268,6 +268,18 @@ void PObj::resetParent(CPL* p)
 }
 
 // ---------------------------------------------------------------- terrain manager / vectors
+struct FloatCopyIterator {
+    float* mpCurrent;
+    FloatCopyIterator(float* current) : mpCurrent(current) {}
+    FloatCopyIterator(const FloatCopyIterator& other) : mpCurrent(other.mpCurrent) {}
+    float* base() const { return mpCurrent; }
+};
+
+static inline FloatCopyIterator CopyFloatValues(float* first, float* last, float* output)
+{
+    return FloatCopyIterator((float*)memcpy(output, first, (char*)last - (char*)first) + (last - first));
+}
+
 struct FloatVector {
     float* mpBegin;                // +0x00
     float* mpEnd;                  // +0x04
@@ -275,6 +287,11 @@ struct FloatVector {
     uint32_t mAllocator[2];        // +0x0c
     void operator=(const FloatVector& src);            // 0x0050d4e0
     void Resize(int count, uint32_t* alloc);           // 0x004aa350
+    FloatVector() {}
+    FloatVector(const FloatVector& source) {
+        Resize((int)(source.mpEnd - source.mpBegin), (uint32_t*)source.mAllocator);
+        mpEnd = CopyFloatValues(source.mpBegin, source.mpEnd, mpBegin).base();
+    }
 };
 struct Vector3Vector {
     Vector3* mpBegin;              // +0x00
@@ -704,16 +721,7 @@ void cTerrainSphere::SetTerrainVectors(FloatVector* values, Vector3Vector* point
 {
     mV11c = *values;
     mV108 = *points;
-
-    Vector3Vector pointsCopy(mV108);
-
-    FloatVector valuesCopy;
-    int count = (int)(mV11c.mpEnd - mV11c.mpBegin);
-    valuesCopy.Resize(count, mV11c.mAllocator);
-    memcpy(valuesCopy.mpBegin, mV11c.mpBegin, (char*)mV11c.mpEnd - (char*)mV11c.mpBegin);
-    valuesCopy.mpEnd = valuesCopy.mpBegin + count;
-
-    mp194->ApplyVectors(valuesCopy, pointsCopy);
+    mp194->ApplyVectors(mV11c, mV108);
 }
 
 // 0x00f34560: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f34560/s00f34560.cpp
