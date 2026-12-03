@@ -1,0 +1,58 @@
+{
+  "SP::cCombatant": {
+    "remove": [
+      "mObjectSelectionEffect",
+      "mMaxHealthPoints"
+    ],
+    "insert": [
+      {
+        "after": "mLineTestIgnoresFriendlies",
+        "name": "mRetailMap0c",
+        "size": 28,
+        "type": "eastl::map (key and value types unknown)"
+      },
+      {
+        "after": "mRetailMap0c",
+        "name": "mpLastAttacker",
+        "desc": "struct:EA::AutoRefCount<SP::cCombatant>",
+        "size": 4
+      },
+      {
+        "after": "mpLastAttacker",
+        "name": "mMaxHealthPoints",
+        "desc": "prim:float",
+        "size": 4
+      },
+      {
+        "after": "mMaxHealthPoints",
+        "name": "mObjectSelectionEffect",
+        "desc": "struct:EA::AutoRefCount<EA::Swarm::cIVisualEffect>",
+        "size": 4
+      },
+      {
+        "after": "mStrikePoints",
+        "name": "mRetailBool6c",
+        "desc": "prim:bool",
+        "size": 1
+      }
+    ],
+    "append": [
+      {
+        "name": "mRetailUintBc",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "name": "mRetailRefC0",
+        "size": 4,
+        "type": "reference-counted pointer (type unknown)"
+      },
+      {
+        "name": "mRetailRefC4",
+        "size": 4,
+        "type": "reference-counted pointer (type unknown)"
+      }
+    ],
+    "evidence": "retail cCombatant is 0xc8 (dev 0x98). The constructor 0x00bfd4e0 stores vtable 0x14698f0 and initialises +0x8/+0x9 (bools), an EASTL tree anchor at +0x10..+0x1c (a map at +0xc, size +0x20), +0x28, the same float constant at +0x2c and +0x38 (max health and health), +0x30, +0x34 (damage state), -1 at +0x3c (last attacker), a float at +0x40 (armor probability), +0x44, +0x48, a zero vector at +0x4c, a vector at +0x58, the byte 1 at +0x6c, +0x70, a zero vector at +0x74, bytes +0x80/+0x81, a vector at +0x84, the cGonzagoTimer at +0x98 (ctor 0xb63890), and +0xbc/+0xc0/+0xc4. GetDamageState 0x008e7f80 reads +0x34. PartialRepair 0x00bfd1a0 compares health +0x38 with virtual slot +0x58 (GetMaxHealthPoints). Write 0x00bfc4a0 saves +0x34 and the stun timer +0x98 with its duration +0xb8; the reset releases reference-counted pointers at +0x28, +0x30, +0x44. Ribosome (the script extender) reads and sets health at +0x38 and damage state at +0x34 in the running Galactic Adventures game. ModAPI's Simulator/cCombatant.h agrees on every offset and the size (0xC8). The member at +0x30 is taken as mObjectSelectionEffect and +0x44/+0x48 as mActiveTarget/mNextTarget by dev order; the names of the members retail has and the dev PDB lacks are placeholders. Not changed here: the vtable has 26 slots in retail (ModAPI; slot +0x58 is GetMaxHealthPoints), 23 in the dev PDB."
+  }
+}
