@@ -7,7 +7,6 @@
 #include "tm.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" char g_143f54c[];
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl atoi(const char*);
@@ -17,7 +16,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 #include <intrin.h>
 
 // ---- items of slice s00946dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_143f54c[];
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl atoi(const char*);
@@ -76,10 +74,9 @@ __int64 TimeToSeconds(int weekday, int day, int month, int year, int yday,
 bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* month,
                          int* year, int* yday, int* hour, int* min, int* sec);  // 0x00947700
 int  TimeStringToSeconds(const eastl::StrStub* s);              // 0x00947cd0
-#define S_(a) ((const char*)(a))
-static const char* const kLongWeekdays = S_(0x143f4e8);   // "Monday"...
-static const char* const kShortWeekdays = S_(0x143f530);  // "Mon"...
-static const char* const kShortMonths = S_((int)g_143f54c);    // "Jan"...
+static const char kLongWeekdays[7][10] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};  // 0x0143f4e8
+static const char kShortWeekdays[7][4] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};  // 0x0143f530
+static const char kShortMonths[12][4] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};  // 0x0143f54c
 // ---- items of slice s00946dc0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -128,7 +125,7 @@ unsigned int WeekdayStringToInteger(char const * str, bool longNames)
 int MonthStringToInteger(const char* str)
 {
     unsigned i = 0;
-    const char* p = kShortMonths;
+    const char* p = kShortMonths[0];
     do {
         if (_stricmp(str, p) == 0)
             return i + 1;
@@ -160,11 +157,11 @@ int GetDateTypeFromString(const eastl::StrStub* s)
             if (comma == 3) {
                 if (len != 0x1d)
                     return 0;
-                if (sscanf(src, S_(0x143f5b8), b[0], b[1], b[2], b[3], b[4], b[5]) != 6) {
+                if (sscanf(src, "%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5]) != 6) {
                     eastl::StrStub tmp(*s);
                     tmp.mpBegin[0xb] = ' ';
                     tmp.mpBegin[7] = ' ';
-                    if (sscanf(tmp.mpBegin, S_(0x143f5b8), b[0], b[1], b[2], b[3], b[4], b[5]) != 6) {
+                    if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5]) != 6) {
                         ((eastl::StrDtor*)&tmp)->Destroy();
                         return 0;
                     }
@@ -173,7 +170,7 @@ int GetDateTypeFromString(const eastl::StrStub* s)
                 return 1;
             }
             if (len - 0x1e <= 5) {
-                if (sscanf(src, S_(0x143f5ac), b[0], b[1], b[2], b[3]) == 4) {
+                if (sscanf(src, "%s%s%s%s", b[0], b[1], b[2], b[3]) == 4) {
                     if (b[1][1] == 0)
                         return 2;
                     if (b[1][3] == 0)
@@ -183,7 +180,7 @@ int GetDateTypeFromString(const eastl::StrStub* s)
             return 0;
         }
         if (len == 0x18) {
-            if (sscanf(src, S_(0x143f5c8), b[0], b[1], b[2], b[3], b[4]) == 5)
+            if (sscanf(src, "%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4]) == 5)
                 return 4;
         }
     }
@@ -198,19 +195,25 @@ bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* m
     char b[8][44];
     int type = GetDateTypeFromString(s);
     if ((unsigned)(s->mpEnd - s->mpBegin) >= 0x30)
-        goto fail;
+        {
+            eastl::StrStubRelease(&tmp);
+            return false;
+        }
     if (type == 1) {
         tmp.mpBegin[3] = ' ';
         tmp.mpBegin[7] = ' ';
         tmp.mpBegin[0xb] = ' ';
         tmp.mpBegin[0x13] = ' ';
         tmp.mpBegin[0x16] = ' ';
-        if (sscanf(tmp.mpBegin, S_(0x143f5e4), b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) != 8)
-            goto fail;
+        if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) != 8)
+            {
+                eastl::StrStubRelease(&tmp);
+                return false;
+            }
         {
             int wd = 0;
             unsigned i = 0;
-            const char* p = kShortWeekdays;
+            const char* p = kShortWeekdays[0];
             do {
                 if (_stricmp(b[0], p) == 0) {
                     wd = i + 1;
@@ -252,9 +255,15 @@ bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* m
         unsigned pos = tmp.find(',', 0);
         unsigned len = (unsigned)(tmp.mpEnd - tmp.mpBegin);
         if (pos >= len)
-            goto fail;
+            {
+                eastl::StrStubRelease(&tmp);
+                return false;
+            }
         if (pos + 0x11 >= len)
-            goto fail;
+            {
+                eastl::StrStubRelease(&tmp);
+                return false;
+            }
         tmp.mpBegin[pos] = ' ';
         tmp.mpBegin[pos + 4] = ' ';
         tmp.mpBegin[pos + 8] = ' ';
@@ -265,8 +274,11 @@ bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* m
             tmp.mpBegin[pos + 0x10] = ' ';
             tmp.mpBegin[pos + 0x13] = ' ';
         }
-        if (sscanf(tmp.mpBegin, S_(0x143f5e4), b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) != 8)
-            goto fail;
+        if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) != 8)
+            {
+                eastl::StrStubRelease(&tmp);
+                return false;
+            }
         *weekday = WeekdayStringToInteger(b[0], true);
         *day = atoi(b[1]);
         *month = MonthStringToInteger(b[2]);
@@ -301,15 +313,24 @@ bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* m
         tmp.mpBegin[pos] = ' ';
         tmp.mpBegin[pos + 2] = ' ';
         if (pos >= len)
-            goto fail;
+            {
+                eastl::StrStubRelease(&tmp);
+                return false;
+            }
         if (pos + 2 >= len)
-            goto fail;
-        if (sscanf(tmp.mpBegin, S_(0x143f5d4), b[0], b[1], b[2], b[3], b[4], b[5], b[6]) != 7)
-            goto fail;
+            {
+                eastl::StrStubRelease(&tmp);
+                return false;
+            }
+        if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5], b[6]) != 7)
+            {
+                eastl::StrStubRelease(&tmp);
+                return false;
+            }
         {
             int wd = 0;
             unsigned i = 0;
-            const char* p = kShortWeekdays;
+            const char* p = kShortWeekdays[0];
             do {
                 if (_stricmp(b[0], p) == 0) {
                     wd = i + 1;
@@ -347,7 +368,6 @@ bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* m
         ((eastl::StrDtor*)&tmp)->Destroy();
         return true;
     }
-fail:
     eastl::StrStubRelease(&tmp);
     return false;
 }
