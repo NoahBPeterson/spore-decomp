@@ -34,9 +34,85 @@ extern const char  kDrawModeTable[];                                  // 0x0148d
 extern const char  kCondOpTable[];                                    // 0x0148de50
 extern "C" char    kOptVary[];                                        // 0x013f2d14  "vary"
 extern "C" char    kOptGlobal[];                                      // 0x01458ba8  "global"
-extern "C" float   kInv255;                                           // 0x013eecd4  (1/255)
 extern "C" char    kVtblTerrainBrushDesc[];                           // 0x0148dec8  cTerrainBrushDescription vtable
+extern "C" char    gEmptyString[];                                    // 0x01667bac
 extern "C" void* __cdecl eastl_vector_insert(void* dst, const void* src, uint32 bytes);  // 0x011e0744
+void* EAAllocate(uint32 size, const char* name, int a, int b, const char* file, int d); // 0x00f473a0
+extern "C" void __cdecl EAFree(void* p);                              // 0x00f47380
+
+struct BrushString {
+    typedef uint32 size_type;
+    enum { npos = -1 };
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    uint32 mAllocator;
+
+    static inline const size_type& min_alt(const size_type& a, const size_type& b) {
+        return (b < a) ? b : a;
+    }
+
+    BrushString() {
+        AllocateSelf();
+    }
+    BrushString(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+        RangeInitialize(p);
+    }
+    BrushString(const char* pBegin, const char* pEnd) {
+        RangeInitialize(pBegin, pEnd);
+    }
+    ~BrushString() {
+        DeallocateSelf();
+    }
+    void DeallocateSelf() {
+        if (static_cast<int>(mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, static_cast<size_type>(mpCapacity - mpBegin));
+    }
+    void DoFree(char* p, size_type) {
+        if (p)
+            EAFree(p);
+    }
+    char* DoAllocate(size_type n) {
+        return static_cast<char*>(EAAllocate(n, kEASTLName, 0, 0, kAllocatorFile, 0xd1));
+    }
+    void AllocateSelf() {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    void AllocateSelf(size_type n) {
+        if (n > 1) {
+            mpBegin = DoAllocate(n);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
+        eastl_vector_insert(pDestination, pSource, static_cast<uint32>(pSourceEnd - pSource));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    void RangeInitialize(const char* pBegin, const char* pEnd) {
+        const size_type n = static_cast<size_type>(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    void RangeInitialize(const char* pBegin) {
+        RangeInitialize(pBegin, pBegin + strlen(pBegin));
+    }
+    size_type length() const { return static_cast<size_type>(mpEnd - mpBegin); }
+    BrushString substr(size_type position, size_type n = npos) const {
+        return BrushString(mpBegin + position, mpBegin + position + min_alt(n, static_cast<size_type>(mpEnd - mpBegin) - position));
+    }
+};
+// Retail 0x00555020 (eastl::operator==(const basic_string<char>&, const char*)):
+// Defined __declspec(noinline) in TU (as in EASTL/string.h) so VC9's intra-TU MOD/REF proves `a` is read-only.
+__declspec(noinline) bool __cdecl operator==(const BrushString& a, const char* p) {
+    const uint32 n = static_cast<uint32>(strlen(p));
+    return (a.length() == n) && (memcmp(a.mpBegin, p, n) == 0);
+}
 
 struct FloatVector {
     float* mpBegin;      // +0x00
@@ -68,7 +144,9 @@ struct FloatVector {
         }
     }
     void erase(float* first, float* last) {
-        eastl_vector_insert(first, last, static_cast<uint32>(mpEnd - last) * sizeof(float));
+        eastl_vector_insert(first, last, static_cast<uint32>(
+            static_cast<const char*>(static_cast<const void*>(mpEnd)) -
+            static_cast<const char*>(static_cast<const void*>(last))));
         mpEnd -= (last - first);
     }
 };
@@ -592,13 +670,11 @@ void cBrushFloatsCommand::Execute(cArguments* args)
     if (o)
         mDesc->mDesc.mIntensityVary = ParseRangedFloat(mParser, o[0], 0.0f, 1.0f);
 
-    const char* s = (*args)[0];
-    bool is255 = (s[0] == '2' && s[1] == '5' && s[2] == '5' && s[3] == '\0');
-    if (is255) {
+    BrushString s((*args)[0]);
+    if (s.substr(s.length() - 3) == "255") {
         FloatVector* w = &mDesc->mDesc.mIntensityCurve;
-        int cnt = static_cast<int>(w->mpEnd - w->mpBegin);
-        for (int i = 0; i < cnt; i++)
-            w->mpBegin[i] = w->mpBegin[i] * kInv255;
+        for (uint32 i = 0; i < static_cast<uint32>(w->mpEnd - w->mpBegin); ++i)
+            w->mpBegin[i] = w->mpBegin[i] * (1.0f / 255.0f);
     }
 }
 

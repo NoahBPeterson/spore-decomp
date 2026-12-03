@@ -51,25 +51,6 @@ void __fastcall AssignTransform(EA::Swarm::cTransform* dst, int /*edx*/, const c
 void __fastcall GetTextureImageResource(EA::AutoRefCount<cTextureInstance>* dst, int /*edx*/, unsigned int id); // 0x00576650
 }  // namespace SP
 
-static Vec3f CrossVec(Vec3f a, Vec3f b)
-{
-    Vec3f r;
-    r.x = a.y * b.z - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    r.z = a.x * b.y - a.y * b.x;
-    return r;
-}
-
-static Vec3f NormVec(Vec3f v)
-{
-    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-    Vec3f r;
-    r.x = v.x * inv;
-    r.y = v.y * inv;
-    r.z = v.z * inv;
-    return r;
-}
-
 // @ 0x00fad140
 namespace SP {
 bool cTerrainSphereDecal::GetBBoxForFace(int face, EA::RectT<float>& out)
@@ -88,49 +69,61 @@ bool cTerrainSphereDecal::GetBBoxForFace(int face, EA::RectT<float>& out)
 }
 }  // namespace SP
 
-// @ 0x00fad1d0
 namespace SP {
+struct V3 : Vec3f {
+    V3 Cross(V3 b) const {
+        const float* p = &x;
+        V3 r;
+        r.x = p[1] * b.z - p[2] * b.y;
+        r.y = p[2] * b.x - p[0] * b.z;
+        r.z = p[0] * b.y - p[1] * b.x;
+        return r;
+    }
+    float Dot(const V3& b) const { const float* p = &x; return p[0]*b.x + p[1]*b.y + p[2]*b.z; }
+    V3 Normalized() const {
+        float xx = x * x;
+        float inv = 1.0f / sqrtf((xx + z * z) + y * y);
+        V3 r; r.x = x * inv; r.y = y * inv; r.z = z * inv; return r;
+    }
+    V3 NormalizedE() const {
+        float zz = z * z; float xx = x * x;
+        float inv = 1.0f / sqrtf((xx + zz) + y * y);
+        V3 r; float* rp = &r.x; rp[0] = x * inv; rp[1] = y * inv; rp[2] = z * inv; return r;
+    }
+};
+struct Mat33Init {
+    V3 xAxis, yAxis, zAxis;
+    Mat33Init(const Mat33f& src); // 0x0041cb40
+};
+static inline V3 MulS(const Vec3f& v, float s) {
+    V3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r;
+}
+
+// @ 0x00fad1d0
 void FixupDecalTransform(EA::Swarm::cTransform* pNode)
 {
-    Mat33f m;
-    AssignMatrix33(&m, 0, &pNode->mRotation);
-
-    Vec3f zAxis;
-    zAxis.x = pNode->mTranslation.x;
-    float invZ = 1.0f / sqrtf(zAxis.x * zAxis.x +
-                              pNode->mTranslation.z * pNode->mTranslation.z +
-                              pNode->mTranslation.y * pNode->mTranslation.y + 1e-8f);
-    zAxis.x = zAxis.x * invZ;
-    zAxis.y = pNode->mTranslation.y * invZ;
-    zAxis.z = pNode->mTranslation.z * invZ;
-    m.zAxis = zAxis;
-
-    Vec3f xAxis = m.xAxis;
-    Vec3f yAxis = m.yAxis;
-
-    float dotA = fabsf(xAxis.x * zAxis.x + xAxis.y * zAxis.y + xAxis.z * zAxis.z);
-    float dotB = fabsf(yAxis.x * zAxis.x + yAxis.y * zAxis.y + yAxis.z * zAxis.z);
-
-    if (dotB <= dotA) {
-        // Rebuild the x row from y x z, then y from z x x.
-        xAxis = NormVec(CrossVec(yAxis, zAxis));
-        m.xAxis = xAxis;
-        yAxis = CrossVec(zAxis, xAxis);
-        m.yAxis = yAxis;
+    Mat33Init m(pNode->mRotation);
+    const Vec3f& t = pNode->mTranslation;
+    float invZ = 1.0f / sqrtf(t.x * t.x + t.y * t.y + t.z * t.z + 1e-8f);
+    V3 zAxis;
+    zAxis.z = t.z * invZ;
+    zAxis.y = t.y * invZ;
+    zAxis.x = t.x * invZ;
+    m.zAxis = MulS(t, invZ);
+    float dotA = fabsf(m.xAxis.Dot(zAxis));
+    float dotB = fabsf(m.yAxis.Dot(zAxis));
+    if (dotA < dotB) {
+        m.yAxis = m.zAxis.Cross(m.xAxis).Normalized();
+        m.xAxis = m.yAxis.Cross(m.zAxis);
     } else {
-        // Rebuild the y row from z x x, then x from y x z.
-        yAxis = NormVec(CrossVec(zAxis, xAxis));
-        m.yAxis = yAxis;
-        xAxis = CrossVec(yAxis, zAxis);
-        m.xAxis = xAxis;
+        m.xAxis = m.yAxis.Cross(m.zAxis).NormalizedE();
+        m.yAxis = m.zAxis.Cross(m.xAxis);
     }
-
+    *reinterpret_cast<Mat33Init*>(&pNode->mRotation) = m;
     pNode->mFlags |= EA::Swarm::cTransform::kHasRotation;
     ++pNode->mModificationCount;
-    pNode->mRotation = m;
 }
 }  // namespace SP
-
 // @ 0x00fad4f0
 void __fastcall DestroyTerrainSphereDecal(SP::cTerrainSphereDecal* self)
 {
@@ -189,8 +182,46 @@ bool __fastcall DispatchTerrainSphereStaticDecal(SP::cTerrainSphereDecal* self, 
     return true;
 }
 
-// @ 0x00fae800
 namespace SP {
+struct Mat33Ctor : Mat33f {
+    Mat33Ctor() {}
+    void CopyFrom(const Mat33f* src);                                 // 0x0041cb40
+};
+static inline Vec3f VecAdd(const Vec3f& a, const Vec3f& b) {
+    Vec3f r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
+}
+static inline Vec3f VecScale(const Vec3f& v, float s) {
+    Vec3f r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r;
+}
+static inline float VecDot(const Vec3f& a, const Vec3f& b) {
+    return (a.x * b.x + a.z * b.z) + a.y * b.y;
+}
+struct DecalTransform {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    Vec3f mTranslation;
+    float mScale;
+    Mat33Ctor mRotation;
+    __forceinline void CopyFrom(const EA::Swarm::cTransform& o) {
+        mFlags = o.mFlags;
+        mModificationCount = o.mModificationCount;
+        const float* sp = &o.mTranslation.x;
+        float* dp = &mTranslation.x;
+        dp[0] = sp[0]; dp[1] = sp[1]; dp[2] = sp[2];
+        mScale = o.mScale;
+        mRotation.CopyFrom(&o.mRotation);
+    }
+    __forceinline const Vec3f& Translation() const { return mTranslation; }
+    __forceinline const Mat33f& Rotation() const { return mRotation; }
+    __forceinline float Scale() const { return mScale; }
+};
+struct CubeCoordLocal {
+    float mU;
+    float mV;
+    int mFace;
+};
+
+// @ 0x00fae800
 void cTerrainSphereDecal::UpdateDecal()
 {
     float angle = mTurns * gDecalAngleScale;
@@ -198,80 +229,57 @@ void cTerrainSphereDecal::UpdateDecal()
     float fCos = cosf(angle);
     float fRepeat = (mType == 9) ? 1.0f : mAspect;
 
-    EA::Swarm::cTransform xf = mTransform;
-    Mat33f rot;
-    AssignMatrix33(&rot, 0, &mTransform.mRotation);
-    FixupDecalTransform(&xf);
+    DecalTransform xf;
+    xf.CopyFrom(mTransform);
+    FixupDecalTransform(reinterpret_cast<EA::Swarm::cTransform*>(&xf));
 
-    float fNegSin = -fSin;
-    float fHalfScale = 0.5f / xf.mScale;
-    float f12 = (rot.xAxis.x * fCos + rot.yAxis.x * fSin) * fHalfScale;
-    float f13 = (rot.xAxis.y * fCos + rot.yAxis.y * fSin) * fHalfScale;
-    float f7 = (rot.xAxis.z * fCos + rot.yAxis.z * fSin) * fHalfScale;
-    float fNegHalf = -0.5f / (xf.mScale * fRepeat);
-    float f10 = (rot.xAxis.x * fNegSin + rot.yAxis.x * fCos) * fNegHalf;
-    float f14 = (rot.xAxis.y * fNegSin + rot.yAxis.y * fCos) * fNegHalf;
-    float f8 = (rot.xAxis.z * fNegSin + rot.yAxis.z * fCos) * fNegHalf;
+    float sU;
+    Vec3f uRow = VecAdd(VecScale(xf.Rotation().xAxis, fCos), VecScale(xf.Rotation().yAxis, fSin));
+    Vec3f vRow = VecAdd(VecScale(xf.Rotation().xAxis, -fSin), VecScale(xf.Rotation().yAxis, fCos));
+    sU = 0.5f / xf.Scale();
+    Vec3f dirU = VecScale(uRow, sU);
+    Vec3f dirV = VecScale(vRow, -0.5f / (xf.Scale() * fRepeat));
 
-    float fAbsX = fabsf(xf.mTranslation.x);
-    float fAbsY = fabsf(xf.mTranslation.y);
-    float fAbsZ = fabsf(xf.mTranslation.z);
+    mShaderDataDecalState.mDirScaleU.w = 0.5f - VecDot(xf.Translation(), dirU);
+    reinterpret_cast<Vec3f&>(mShaderDataDecalState.mDirScaleU) = dirU;
+    reinterpret_cast<Vec3f&>(mShaderDataDecalState.mDirScaleV) = dirV;
+    mShaderDataDecalState.mDirScaleV.w = 0.5f - VecDot(xf.Translation(), dirV);
 
-    mShaderDataDecalState.mDirScaleU.w = 0.5f - ((xf.mTranslation.x * f12 + xf.mTranslation.z * f7) +
-                                                 xf.mTranslation.y * f13);
-    mShaderDataDecalState.mDirScaleU.x = f12;
-    mShaderDataDecalState.mDirScaleU.y = f13;
-    mShaderDataDecalState.mDirScaleU.z = f7;
-    mShaderDataDecalState.mDirScaleV.x = f10;
-    mShaderDataDecalState.mDirScaleV.y = f14;
-    mShaderDataDecalState.mDirScaleV.w = 0.5f - ((xf.mTranslation.x * f10 + xf.mTranslation.z * f8) +
-                                                 xf.mTranslation.y * f14);
-    mShaderDataDecalState.mDirScaleV.z = f8;
-
-    float fU;
-    float fV;
-    int face;
-    if (fAbsZ < fAbsX || fAbsZ < fAbsY) {
-        if (fAbsY < fAbsX) {
-            fU = (xf.mTranslation.y / xf.mTranslation.x + 1.0f) * 0.5f;
-            fV = (xf.mTranslation.z / fAbsX + 1.0f) * 0.5f;
-            face = (xf.mTranslation.x < 0.0f) ? 3 : 2;
-        } else {
-            fU = (xf.mTranslation.z / xf.mTranslation.y + 1.0f) * 0.5f;
-            fV = (xf.mTranslation.x / fAbsY + 1.0f) * 0.5f;
-            face = (xf.mTranslation.y < 0.0f) ? 5 : 4;
-        }
+    const Vec3f& t = xf.Translation();
+    float fAbsX = fabsf(t.x);
+    float fAbsY = fabsf(t.y);
+    float fAbsZ = fabsf(t.z);
+    CubeCoordLocal pos;
+    if (fAbsZ >= fAbsX && fAbsZ >= fAbsY) {
+        pos.mU = (t.x / t.z + 1.0f) * 0.5f;
+        pos.mV = (t.y / fAbsZ + 1.0f) * 0.5f;
+        pos.mFace = (t.z >= 0.0f) ? 0 : 1;
+    } else if (fAbsY >= fAbsX) {
+        pos.mU = (t.z / t.y + 1.0f) * 0.5f;
+        pos.mV = (t.x / fAbsY + 1.0f) * 0.5f;
+        pos.mFace = (t.y >= 0.0f) ? 4 : 5;
     } else {
-        fU = (xf.mTranslation.x / xf.mTranslation.z + 1.0f) * 0.5f;
-        fV = (xf.mTranslation.y / fAbsZ + 1.0f) * 0.5f;
-        face = (xf.mTranslation.z < 0.0f) ? 1 : 0;
+        pos.mU = (t.y / t.x + 1.0f) * 0.5f;
+        pos.mV = (t.z / fAbsX + 1.0f) * 0.5f;
+        pos.mFace = (t.x >= 0.0f) ? 2 : 3;
     }
 
-    float fUSize = xf.mScale /
-                   ((mpParentSphere->GetMapSet()->mRadius * gDecalAngleScale) * 0.25f);
+    float fMapRad = mpParentSphere->GetMapSet()->mRadius;
+    float fUSize = xf.Scale() / ((fMapRad * gDecalAngleScale) * 0.25f);
     float fVSize = fUSize * fRepeat;
 
-    if (mPosition.mU != fU || mPosition.mV != fV || mPosition.mFace != face ||
+    if (mPosition.mU != pos.mU || mPosition.mV != pos.mV || mPosition.mFace != pos.mFace ||
         mUSizeInput != fUSize || mVSizeInput != fVSize) {
-        mPosition.mU = fU;
-        mPosition.mV = fV;
         mUSizeInput = fUSize;
         mVSizeInput = fVSize;
         mUSize = fUSize;
         mVSize = fVSize;
-        mPosition.mFace = face;
-        mDecalRadius = (fVSize > fUSize) ? (fVSize * 0.55f) : (fUSize * 0.55f);
-        cSPTransform spXf;
-        spXf.mFlags = xf.mFlags;
-        spXf.mModificationCount = xf.mModificationCount;
-        spXf.mTranslation.x = xf.mTranslation.x;
-        spXf.mTranslation.y = xf.mTranslation.y;
-        spXf.mTranslation.z = xf.mTranslation.z;
-        spXf.mScale = xf.mScale;
-        spXf.mRotation.xAxis = xf.mRotation.xAxis;
-        spXf.mRotation.yAxis = xf.mRotation.yAxis;
-        spXf.mRotation.zAxis = xf.mRotation.zAxis;
-        SetFaceInfoArray(spXf, fRepeat);
+        reinterpret_cast<CubeCoordLocal&>(mPosition) = pos;
+        if (fUSize > fVSize)
+            mDecalRadius = fUSize * 0.55f;
+        else
+            mDecalRadius = fVSize * 0.55f;
+        SetFaceInfoArray(*reinterpret_cast<const cSPTransform*>(&xf), fRepeat);
     }
 }
 }  // namespace SP
