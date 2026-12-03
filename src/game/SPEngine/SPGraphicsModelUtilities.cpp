@@ -111,14 +111,11 @@ void PrepareModelFallback(void*, void*, int, int);                              
 char FindEltArrayIndices(int, int, void*, void*, void*, void*, int);                 // 0x0071ded0
 void UpdateModelElement(int, int, void*);                                            // 0x00738610
 void VariantSet(void* self, int, int, const void*, int, int);                        // 0x0093dd80
-void VariantSetKey(Variant* v, const Key* k);                                        // 0x00422f40
 bool GetPropertyAsKey(void* list, uint32_t id, Key* out);                            // 0x006a1250
 bool UnregisterResourceKey(const Key* k);                                            // 0x006ad030
 bool RegisterResourceKey(const Key* k, void* res);                                   // 0x006acfe0
 bool GetRwModelAsGameMeshesNoCache(void* obj);                                       // 0x00757d20
 void* CreateCPUBlendModel(void* obj);                                                // 0x00759280
-void SetPropertyListParent(cPropertyList* list, cPropertyList* parent);              // 0x006a1710
-cPropertyList* CreatePropertyList();                                                 // 0x006a1c40
 bool TryGetUIntProperty(cPropertyList* list, uint32_t propId, int* out);             // 0x00410370
 float* VariantGetFloat(Variant* v);                                                  // 0x0041ea70
 void** GetPropertyListOutPtr(cPropertyList** p);                                     // 0x0041d870
@@ -127,6 +124,9 @@ bool CreateModelInstanceFromKey(const Key* k, cModelInstance** out, uint32_t fla
 bool RegisterModelResource(void* self, uint32_t id, uint32_t instance);              // 0x00754310
 bool BuildPartModelJob(void* out, void* res);                                        // 0x007542b0
 void ApplyModelFlags(int modelPtr, unsigned char flags);                             // 0x00753dc0
+cPropertyList* CreatePropertyList();                                                 // 0x006a1c40
+void SetPropertyListParent(cPropertyList* list, cPropertyList* parent);              // 0x006a1710
+void VariantSetKey(Variant* v, const Key* k);                                        // 0x00422f40
 void BuildKDTreeResource(void** dst, void* src);                                     // 0x00753fe0
 void ReleaseCountedObject(struct CountedRecord* rec);                                // 0x00753fc0
 void AssignGlyphVec(void* dst, const void* src);                                     // 0x007552e0
@@ -1594,6 +1594,16 @@ bool BuildPartModelJob(void* out, void* res)
     return true;
 }
 
+struct PropertyListInitView {
+    char mPad[0x38];
+    PropertyListInitView();                        // 0x006a1c40
+    void SetParent(PropertyListInitView* parent);  // 0x006a1710
+};
+struct KeyVariant : Variant {
+    void SetKey(const Key* k) throw();               // 0x00422f40
+    __forceinline KeyVariant(const Key* k) { SetKey(k); }
+};
+
 // @ 0x00754310
 bool RegisterModelResource(void* self, uint32_t id, uint32_t instance)
 {
@@ -1603,15 +1613,18 @@ bool RegisterModelResource(void* self, uint32_t id, uint32_t instance)
     key.mGroup = instance;
     AutoRef list;
     void* pm = GetPropertyManager();
-    list.reset();
+    if (list.p) {
+        void* o = list.p;
+        list.p = 0;
+        Release0(o);
+    }
     if (!(char)vc3(pm, 0x2c, 0xf5895eae, 0x44a7f6af, (int)&list.p)) return false;
     if (!RegisterResourceKey(&key, self)) return false;
-    AutoRef plr(CreatePropertyList());
+    AutoRef plr(new ("Graphics", 0, 0, 0, 0) PropertyListInitView);
     cPropertyList* pl = (cPropertyList*)plr.p;
-    SetPropertyListParent(pl, (cPropertyList*)list.p);
+    ((PropertyListInitView*)plr.p)->SetParent((PropertyListInitView*)list.p);
     {
-        Variant v;
-        VariantSetKey(&v, &key);
+        KeyVariant v(&key);
         pl->SetProperty(0xf9efbb, v);
     }
     vc3(GetPropertyManager(), 0x34, (int)pl, id, instance);

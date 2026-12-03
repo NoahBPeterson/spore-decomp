@@ -20,3 +20,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?f55c80@CS553@@QAEXPAX@Z  00755c80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UpdateModelSlotEntry@@YAXHHH@Z  007541b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?InitBoundingBox@Variant3D@@QAEPAU1@H@Z  00754250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?RegisterModelResource@@YA_NPAXII@Z  00754310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
