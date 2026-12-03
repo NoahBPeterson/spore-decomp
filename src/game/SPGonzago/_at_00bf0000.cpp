@@ -4500,22 +4500,30 @@ float AI::FUN_00bf6cb0(int param_2)
   return (float)*piVar3 * 12000.0f;
 }
 
-// @ 0x00bf6e80
-void FUN_00bf6e80(u32* param_1, u32* param_2, u32* param_3)
-{
-  if (param_1 != param_2) {
-    u32* dst = param_1;
-    do {
-      dst[0] = param_3[0];
-      dst[1] = param_3[1];
-      dst[2] = param_3[2];
-      dst[3] = param_3[3];
-      dst[2] = param_3[2];
-      dst[3] = param_3[3];
-      ((ThVec*)((char*)dst + 0x10))->FUN_004e4410((char*)param_3 + 0x10);  // eastl::vector<TreeItem>::operator=
-      dst = (u32*)((char*)dst + 0x24);
-    } while (dst != param_2);
+struct TreeItemRecord {
+  u32 mHeaderWord0;
+  u32 mHeaderWord1;
+  struct Pair { u32 first, second; } mPair;
+  struct Children {
+    u32 mStorage[5];
+    void* Assign(const Children& other); // 0x004e4410
+  } mChildren;
+
+  void Assign(const TreeItemRecord& other) {
+    mHeaderWord0 = other.mHeaderWord0;
+    mHeaderWord1 = other.mHeaderWord1;
+    mPair = other.mPair;
+    _ReadWriteBarrier();
+    mPair = other.mPair;
+    mChildren.Assign(other.mChildren);
   }
+};
+
+// @ 0x00bf6e80
+void FillTreeItems(TreeItemRecord* first, TreeItemRecord* last, const TreeItemRecord* value)
+{
+  for (; first != last; ++first)
+    first->Assign(*value);
 }
 
 // @ 0x00bf6ee0
