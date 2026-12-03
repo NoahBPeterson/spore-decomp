@@ -292,40 +292,30 @@ void cSPPaletteCursor::SetPalette(cSPPalette* palette) {
 }
 
 // @ 0x005C7C10
-bool cSPPaletteCursor::Advance() {
-  if (mCategoryIndex < mPalette->mCategories.size()) {
-    do {
-      cSPPaletteCategory* category = mPalette->GetCategory(mCategoryIndex);
-      if (mSubCategoryIndex < category->mSubCategories.size()) {
-        do {
-          cSPPaletteCategory* sub = category->GetSubCategory(mSubCategoryIndex);
-          if (mPageIndex < sub->mPages.size()) {
-            do {
-              if (mItemIndex < sub->GetPage(mPageIndex)->mItems.size())
-                return true;
-              mPageIndex++;
-              mItemIndex = 0;
-            } while (mPageIndex < sub->mPages.size());
-          }
-          mSubCategoryIndex++;
-          mPageIndex = 0;
-        } while (mSubCategoryIndex < category->mSubCategories.size());
+bool cSPPaletteCursor::Advance() {  while (mCategoryIndex < mPalette->mCategories.size()) {
+    cSPPaletteCategory* category = mPalette->GetCategory(mCategoryIndex);
+    while (mSubCategoryIndex < category->mSubCategories.size()) {
+      cSPPaletteCategory* sub = category->GetSubCategory(mSubCategoryIndex);
+      while (mPageIndex < sub->mPages.size()) {
+        if (mItemIndex < sub->GetPage(mPageIndex)->mItems.size())
+          return true;
+        mPageIndex++;
+        mItemIndex = 0;
       }
-      mSubCategoryIndex = 0;
-      if (mPageIndex < category->mPages.size()) {
-        do {
-          if (mItemIndex < category->GetPage(mPageIndex)->mItems.size())
-            return true;
-          mPageIndex++;
-          mItemIndex = 0;
-        } while (mPageIndex < category->mPages.size());
-      }
-      mCategoryIndex++;
+      mSubCategoryIndex++;
       mPageIndex = 0;
-    } while (mCategoryIndex < mPalette->mCategories.size());
+    }
+    mSubCategoryIndex = 0;
+    while (mPageIndex < category->mPages.size()) {
+      if (mItemIndex < category->GetPage(mPageIndex)->mItems.size())
+        return true;
+      mPageIndex++;
+      mItemIndex = 0;
+    }
+    mCategoryIndex++;
+    mPageIndex = 0;
   }
-  return false;
-}
+  return false;}
 
 // @ 0x005C7D30
 int cSPPaletteCursor::Current(void* out1, int* out2, int* out3, int* out4) {

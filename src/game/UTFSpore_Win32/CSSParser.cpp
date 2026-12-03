@@ -960,43 +960,35 @@ void PropFunc_2Uint::Apply(char* pTarget)
 
 // @ 0x008f2e10
 bool WStrLess_KeyElem(const wchar_t* key, const SymbolEntry* elem)
-{
+{    struct Local {
+        static inline wchar_t ToLower(wchar_t c) {
+            if (c <= 0xff)
+                return static_cast<wchar_t>(tolower(static_cast<unsigned char>(c)));
+            return c;
+        }
+    };
     const wchar_t* e = elem->mpName;
-    wchar_t c = *key;
-    while (c != 0) {
-        wchar_t ck = c;
-        if (ck <= 0xff)
-            ck = static_cast<wchar_t>(tolower(static_cast<unsigned char>(ck)));
-        wchar_t ce = *e;
-        if (ce <= 0xff)
-            ce = static_cast<wchar_t>(tolower(static_cast<unsigned char>(ce)));
-        if (ck != ce)
-            break;
-        c = *++key;
+    while (*key && (Local::ToLower(*key) == Local::ToLower(*e))) {
+        ++key;
         ++e;
     }
-    return *key < *e;
-}
+    return (*key < *e) ? true : false;}
 
 // @ 0x008f2e90
 bool WStrLess_ElemKey(const SymbolEntry* elem, const wchar_t* key)
-{
+{    struct Local {
+        static inline wchar_t ToLower(wchar_t c) {
+            if (c <= 0xff)
+                return static_cast<wchar_t>(tolower(static_cast<unsigned char>(c)));
+            return c;
+        }
+    };
     const wchar_t* e = elem->mpName;
-    wchar_t c = *e;
-    while (c != 0) {
-        wchar_t ce = c;
-        if (ce <= 0xff)
-            ce = static_cast<wchar_t>(tolower(static_cast<unsigned char>(ce)));
-        wchar_t ck = *key;
-        if (ck <= 0xff)
-            ck = static_cast<wchar_t>(tolower(static_cast<unsigned char>(ck)));
-        if (ce != ck)
-            break;
-        c = *++e;
+    while (*e && (Local::ToLower(*e) == Local::ToLower(*key))) {
+        ++e;
         ++key;
     }
-    return *e < *key;
-}
+    return (*e < *key) ? true : false;}
 
 // @ 0x008f2f10
 void CSSParser::Error(void* code)

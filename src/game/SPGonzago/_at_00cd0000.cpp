@@ -116,37 +116,66 @@ struct Object_s00cd_18a0 : BaseA_s00cd_18a0, BaseB_s00cd_18a0 {
 
 // @ 0x00cd0950
 void CInput::F_cd0950()
-{
-    const wchar_t* str[3];
+{    struct LocalVtbl {
+        virtual void v00() {}
+        virtual void v04() {}
+        virtual void v08() {}
+        virtual void v0c() {}
+        virtual void v10() {}
+        virtual void v14() {}
+        virtual void v18() {}
+        virtual void v1c() {}
+        virtual void v20() {}
+        virtual void v24() {}
+        virtual void v28() {}
+        virtual void v2c() {}
+        virtual void v30() {}
+        virtual void v34() {}
+        virtual void v38() {}
+        virtual void v3c() {}
+        virtual void v40() {}
+        virtual void v44() {}
+        virtual void v48() {}
+        virtual void v4c() {}
+        virtual void v50() {}
+        virtual void v54() {}
+        virtual void v58() {}
+        virtual void v5c() {}
+        virtual void v60() {}
+        virtual void v64() {}
+        virtual void v68() {}
+        virtual void* GetDisplayStrategy() { return 0; }
+    };
+
+    const wchar_t* str[4];
     if (*(int*)((char*)this + 0xc8) == 1) {
         *(int*)((char*)this + 0xc8) = 0;
         ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(FUN_00b3d300());
         void* cam = FUN_00b3d280();
         if (cam != 0)
             ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(cam, 0xcf0a771b);
-        void* inst = FUN_00cd40b0();
+        LocalVtbl* inst = (LocalVtbl*)FUN_00cd40b0();
         str[0] = 0;
         str[1] = 0;
         str[2] = 0;
         ((void(__thiscall*)(void*, const wchar_t*)) FUN_00579a90)((void*)str, L"Free Camera OFF");
-        ((void(__thiscall*)(void*)) FUN_00af1450)(((void*(__thiscall*)(void*, void*)) (*(void***)inst)[0x6c / 4])(inst, (void*)str));
-        if ((((char*)str[1] - (char*)str[0]) & ~1) > 2 && str[0] != 0)
+        ((void(__thiscall*)(void*, void*)) FUN_00af1450)(inst->GetDisplayStrategy(), (void*)str);
+        if ((((char*)str[2] - (char*)str[0]) & ~1) > 2 && str[0] != 0)
             rt_del_array((void*)str[0]);
         return;
     }
 
     *(int*)((char*)this + 0xc8) = 1;
-    void* inst = FUN_00cd40b0();
+    LocalVtbl* inst = (LocalVtbl*)FUN_00cd40b0();
     str[0] = 0;
     str[1] = 0;
     str[2] = 0;
     ((void(__thiscall*)(void*, const wchar_t*)) FUN_00579a90)((void*)str, L"Free Camera ON");
-    ((void(__thiscall*)(void*)) FUN_00af1450)(((void*(__thiscall*)(void*, void*)) (*(void***)inst)[0x6c / 4])(inst, (void*)str));
-    if ((((char*)str[1] - (char*)str[0]) & ~1) > 2 && str[0] != 0)
+    ((void(__thiscall*)(void*, void*)) FUN_00af1450)(inst->GetDisplayStrategy(), (void*)str);
+    if ((((char*)str[2] - (char*)str[0]) & ~1) > 2 && str[0] != 0)
         rt_del_array((void*)str[0]);
     if (FUN_00b3d280() != 0)
-        ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(FUN_00b3d280(), 0xcf14603b);
-}
+        ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(FUN_00b3d280(), 0xcf14603b);}
 
 // @ 0x00cd18a0
 Object_s00cd_18a0::~Object_s00cd_18a0()

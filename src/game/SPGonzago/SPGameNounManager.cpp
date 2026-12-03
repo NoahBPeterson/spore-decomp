@@ -2391,18 +2391,39 @@ void __thiscall GameDataBig::RemoveVecItem(cGameData* p)
 
 // @ 0x00b20470
 int __thiscall GameDataBig::CountList(cGameData* p)
-{
-    RBNode* head = mList.mpNodeLeft;
-    cGameData* it = head->mpNodeRight ? (cGameData*)((char*)head->mpNodeRight - 0xc) : 0;
-    cGameData* last = (cGameData*)((char*)head - 0xc);
+{    struct IntrusiveNode {
+        IntrusiveNode* mpNext;
+        IntrusiveNode* mpPrev;
+    };
+    struct GameDataPad {
+        virtual void v00() {}
+        virtual void v04() {}
+        virtual void v08() {}
+        virtual void v0c() {}
+        virtual void v10() {}
+        virtual void v14() {}
+        virtual void v18() {}
+        virtual void v1c() {}
+        virtual cGameData* gv20() { return 0; }
+        int pad04[2];
+    };
+    struct IntrusiveGameData : GameDataPad, IntrusiveNode {
+    };
+
     int n = 0;
-    for (; it != last; ) {
-        if (it->gv20() == p) n++;
-        cGameData* nx = (cGameData*)*(void**)((char*)it + 0xc);
-        it = nx ? (cGameData*)((char*)nx - 0xc) : 0;
+    IntrusiveNode* first = (IntrusiveNode*)mList.mpNodeLeft;
+    IntrusiveGameData* it = static_cast<IntrusiveGameData*>(first);
+    IntrusiveNode* head = (IntrusiveNode*)((char*)this + 0x78);
+    IntrusiveGameData* last;
+    if ((uintptr_t)it & 0x100)
+        last = static_cast<IntrusiveGameData*>(head);
+    else
+        last = static_cast<IntrusiveGameData*>(head);
+    for (; it != last; it = static_cast<IntrusiveGameData*>(it->mpNext)) {
+        if (it->gv20() == p)
+            n++;
     }
-    return n;
-}
+    return n;}
 // @ 0x00b204d0
 cGameData* __thiscall GameDataBig::FindList(unsigned key)
 {

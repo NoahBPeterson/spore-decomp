@@ -10,3 +10,4 @@ slices/s00cd45c0/s00cd45c0.cpp  ?FUN_00cd5010@@YIXPADH0@Z  00cd5010  /O2 /MD /Gy
 slices/s00cd45c0/s00cd45c0.cpp  ?FUN_00cd5070@@YIXPADH0@Z  00cd5070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00cd45c0/s00cd45c0.cpp  ?FUN_00cd53e0@CTribeMode@@QAEXXZ  00cd53e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00cd45c0/s00cd45c0.cpp  ?FUN_00cd54c0@@YIXPADH@Z  00cd54c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cd45c0/s00cd45c0.cpp  ?FUN_00cd45c0@@YAXPADH@Z  00cd45c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

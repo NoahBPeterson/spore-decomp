@@ -10,3 +10,4 @@ slices/s00bbb9d0/s00bbb9d0.cpp  ?PlanetTerraformDist@@YGHPAX@Z  00bbc670  /O2 /M
 slices/s00bbb9d0/s00bbb9d0.cpp  ?PlanetTerraformAtLeast@@YG_NHPAX@Z  00bbc6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00bbb9d0/s00bbb9d0.cpp  ?TerraVectorCount@@YIHPAX@Z  00bbc840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00bbb9d0/s00bbb9d0.cpp  ?StarGridRowThunk@@YAXPAHHPBM1@Z  00bbc320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00bbb9d0/s00bbb9d0.cpp  ?StarGridCreatePass@@YAXPBHHHD@Z  00bbbcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

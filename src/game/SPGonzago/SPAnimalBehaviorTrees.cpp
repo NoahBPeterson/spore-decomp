@@ -11109,8 +11109,7 @@ bool FindStuffTick(Creature_s00d8_3230* self, int arg2, int arg3, unsigned int f
 
 // @ 0x00d83a60
 bool __cdecl OFFER_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* a5, S1* st)
-{
-    IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
+{    IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
     if (r != 0 && st->target != 0 && r->kind == 1) {
         switch (st->state) {
         case 0:
@@ -11119,7 +11118,8 @@ bool __cdecl OFFER_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* a5
                 return false;
             } else {
                 unsigned f = (unsigned)-1;
-                int idx = c->FUN_00c0f8f0(st->target);
+                int target = st->target;
+                int idx = c->FUN_00c0f8f0(target);
                 if (idx != -1)
                     f = AT(unsigned, AT(void*, c, 0xe40), idx * 0x24);
                 c->PlayAnimation(0x3a8a036, 1, f);
@@ -11138,8 +11138,7 @@ bool __cdecl OFFER_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* a5
             return false;
         }
     }
-    return false;
-}
+    return false;}
 
 // @ 0x00d84c50
 bool __cdecl FRIENDLY_Tick(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tFriendlyCtx* pCtx, uint32_t, float fDelta)

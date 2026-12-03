@@ -151,3 +151,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7d840@SP@@YAMPAUcCreatureBase_s00d7_d370@1@@Z  00d7d840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d86e50@@YAEPAUcCreature@@IIIIPAUcNodeState@@@Z  00d86e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8ab30@@YA_NPAUCitizen_s00d8_a2a0@@PAX111PAUStateSneak@@1M@Z  00d8ab30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?OFFER_ITEM_Tick@@YA_NPAUCreature@@PAX111PAUS1@@@Z  00d83a60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

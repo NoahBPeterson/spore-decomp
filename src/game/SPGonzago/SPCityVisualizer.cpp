@@ -2518,27 +2518,52 @@ void COwner::FUN_00acd4a0()
 
 // @ 0x00acd6c0
 byte CSys::FUN_00acd6c0(int msg, int* p)
-{
-    if (msg == 0x1a0219e) {
-        if (p[2] == 3) {
-            int v = (*(int (__thiscall*)(void*))*(void**)((char*)*(void**)p[4] + 0x20))((void*)p[4]);
-            if (v == (int)0x18c43e8 || v == (int)0x18c6d19) DAT_01565cfc = 1;
-        } else if (p[2] == 4 && p[4]) {
-            int v = (*(int (__thiscall*)(void*, uint32))*(void**)((char*)*(void**)p[4] + 0xc))((void*)p[4], 0x4f396a66);
+{    struct IObj {
+        virtual void v0() {}
+        virtual void v1() {}
+        virtual void v2() {}
+        virtual int Cast(uint32 id) { return 0; }
+        virtual void v4() {}
+        virtual void v5() {}
+        virtual void v6() {}
+        virtual void v7() {}
+        virtual int GetId() { return 0; }
+    };
+    struct Elem {
+        int m00;
+        char m04[0x14];
+    };
+    switch (msg) {
+    case 0x1a0219e:
+        switch (p[2]) {
+        case 3: {
+            int v = ((IObj*)p[4])->GetId();
+            if (v == (int)0x18c43e8 || v == (int)0x18c6d19)
+                *(byte*)&DAT_01565cfc = 1;
+            break;
+        }
+        case 4: {
+            IObj* obj = (IObj*)p[4];
+            void* v = obj ? (void*)obj->Cast(0x4f396a66) : 0;
             if (v) {
-                byte* b = (byte*)((char*)this + 0x8c);
-                if (*(void**)((char*)this + 0x8c) != *(void**)((char*)this + 0x90)) {
-                    FUN_00ac9480((int*)(*(int*)((char*)this + 0x90) - 0x18));
-                    FUN_01008600((int*)(*(int*)((char*)this + 0x90) - 0x14));
-                    FUN_00acb190((void*)b, 0);
+                Elem* dst = *(Elem**)((char*)this + 0x8c);
+                void* vec = (char*)this + 0x8c;
+                if (dst != *(Elem**)((char*)this + 0x90)) {
+                    _ReadWriteBarrier();
+                    ((void (__thiscall*)(void*, void*))FUN_00ac9480)(&dst->m00, &((*(Elem**)((char*)this + 0x90)) - 1)->m00);
+                    ((void (__thiscall*)(void*, void*))FUN_01008600)(dst->m04, ((*(Elem**)((char*)this + 0x90)) - 1)->m04);
+                    ((void (__thiscall*)(void*))FUN_00acb190)(vec);
                 }
             }
+            break;
         }
-    } else if (msg == 0x6130eb9) {
-        FUN_00d58460(mpA0);
+        }
+        break;
+    case 0x6130eb9:
+        ((void (__thiscall*)(void*))FUN_00d58460)(mpA0);
+        break;
     }
-    return 0;
-}
+    return 0;}
 
 // @ 0x00acd790
 void CCreature::FUN_00acd790()

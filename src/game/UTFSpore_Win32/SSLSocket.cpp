@@ -208,27 +208,28 @@ char __fastcall Fn00950280(void* self)
         if (I8(self, 0x84) != 0) {
             I8(self, 0x85) = 1;
             void* ctx = Fn00ff0420(PTR(self, 0x94));
-            if (ctx == 0)
-                return 1;
-            void* ssl = PTR(self, 0x88);
-            if (ssl == 0) {
-                ssl = Fn0117c560(ctx);
-                PTR(self, 0x88) = ssl;
-                if (ssl == 0)
-                    return 1;
+            if (ctx != 0) {
+                void* ssl = PTR(self, 0x88);
+                if (ssl == 0) {
+                    ssl = Fn0117c560(ctx);
+                    PTR(self, 0x88) = ssl;
+                }
+                if (ssl != 0) {
+                    void* bio = PTR(self, 0x8c);
+                    if (bio == 0) {
+                        extern char sSSLSocketBioMethod_0154ec2c[];
+                        bio = BIO_new(sSSLSocketBioMethod_0154ec2c);
+                        PTR(self, 0x8c) = bio;
+                    }
+                    if (bio != 0) {
+                        SSL_set_bio(ssl, bio, bio);
+                        PTR(bio, 0x20) = B(self) - 8;
+                        Fn0117c940(ssl, 0x21, 4, 0);
+                    }
+                }
             }
-            void* bio = PTR(self, 0x8c);
-            if (bio == 0) {
-                bio = BIO_new((void*)0x0154EC2C);
-                PTR(self, 0x8c) = bio;
-                if (bio == 0)
-                    return 1;
-            }
-            SSL_set_bio(ssl, bio, bio);
-            PTR(bio, 0x20) = B(self) - 8;
-            Fn0117c940(ssl, 0x21, 4, 0);
         }
-        return 1;
+        ok = 1;
     }
     return ok;
 }
