@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-0107d740 50 hkThreadMemory::releaseCachedMemory ; equiv PASS (317 valid, 100% cov, no mismatch); /Os size fold emits the original memory-indirect call [edx+0x1c] (55B vs 69B) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
-0107e5f0 46 hkSingleton<hkStreambufFactory>::replaceInstance ; equiv WEAK: 400 valid, 27.3% cov (coverage-limited, no mismatch); global 0x016e42b4 resolves; chk ~size binds hkThreadMemory::replaceInstance flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

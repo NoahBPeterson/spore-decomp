@@ -116,7 +116,7 @@ class cSPUIFeedEdit {
   void FUN_0065cae0();
   void UpdateStrings();
   void FUN_0065cc50();
-  int GetAssetIndex(int a, int b);
+  unsigned int GetAssetIndex(unsigned __int64 id);
   bool FUN_0065bf20(void* msg, int* data);
   bool FUN_0065c3c0(int a, int b);
 };
@@ -2417,21 +2417,25 @@ void cSPUIFeedEdit::FUN_0065cc50()
     (*(FnP2)Vslot(w2, 0x7c))(w2, 1, idx != 0);
 }
 
+struct AssetInfo_0065ccd0 {
+  unsigned __int64 mnAssetID;
+  unsigned int mnType;
+  void* mpImage;
+};
+
 // @ 0x0065ccd0
-int cSPUIFeedEdit::GetAssetIndex(int a, int b)
+unsigned int cSPUIFeedEdit::GetAssetIndex(unsigned __int64 id)
 {
-  int count = (int)((mpAssetsEnd - mpAssetsBegin) >> 4);
-  int* q = (int*)mpAssetsBegin;
-  int i = 0;
+  unsigned int count = (unsigned int)((AssetInfo_0065ccd0*)mpAssetsEnd - (AssetInfo_0065ccd0*)mpAssetsBegin);
+  unsigned int i = 0;
   if (count != 0) {
-    do {
-      if (q[0] == a && q[1] == b)
-        return i;
-      ++i;
-      q += 4;
-    } while (i != count);
+    _ReadWriteBarrier();
+    for (; i != count; ++i) {
+      if (((AssetInfo_0065ccd0*)mpAssetsBegin)[i].mnAssetID == id)
+        break;
+    }
   }
-  return -1;
+  return (i == count) ? (unsigned int)-1 : i;
 }
 
 // intrusive_ptr<IRef>::operator= on the image member

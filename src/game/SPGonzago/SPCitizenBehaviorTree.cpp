@@ -204,6 +204,7 @@ public:
     void InterruptAnimation(int anim, int a, int b);    // 0x00c12310
     int  PlayAnimation(int anim, int a, int b);         // 0x00c12190
     char AnimationFinished(int anim);                   // 0x00c123f0
+    char FUN_00c12400(int anim);                        // 0x00c12400
     void Show();                                        // 0x00c0f2b0
     cCity_s00d9_0640* GetCity();                                   // 0x00c23e40
     uint32_t FUN_00c227b0();                            // 0x00c227b0
@@ -1566,12 +1567,12 @@ bool ReactToRubble_Tick(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, vo
             p->InterruptAnimation((int)sMathRandom.RandomUint32Uniform(3) + 0x51de063, -1, 0);
             int i = 2;
             do {
-                int b = (int)sMathRandom.RandomUint32Uniform(3) + 0x51de063;
-                pState->mAnim = p->PlayAnimation(b, 0, -1);
+                int r = (int)sMathRandom.RandomUint32Uniform(3);
+                pState->mAnim = p->PlayAnimation(r + 0x51de063, 0, -1);
             } while (--i != 0);
             return true;
         }
-        if (p->AnimationFinished(pState->mAnim))
+        if (p->FUN_00c12400(pState->mAnim))
             return false;
     }
     return true;

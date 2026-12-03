@@ -1424,15 +1424,24 @@ float FUN_00d90950(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_
 }
 }  // namespace SP
 
+namespace SP {
+static inline bool IsBelowCap_d90a60(cSPCreatureCitizen_s00d9_0640* q, float& slot)
+{
+    slot = q->mf5E0;
+    return slot < q->mCommunity.GetCap58();
+}
+}  // namespace SP
+
 // @ 0x00d90a60
 namespace SP {
 float FUN_00d90a60(cSPCreatureCitizen_s00d9_0640* p)
 {
-    if (GetCurrentGameMode() == (void*)0x01654c05 && p->mf5E0 <= 0.0f)
+    void* mode = GetCurrentGameMode();
+    _ReadWriteBarrier();
+    cSPCreatureCitizen_s00d9_0640* q = p;
+    if ((mode == (void*)0x01654c05 && q->mf5E0 <= 0.0f) ||
+        (GetCurrentGameMode() == (void*)0x01654c04 && IsBelowCap_d90a60(q, (float&)p)))
         return 1.0f;
-    if (GetCurrentGameMode() == (void*)0x01654c04)
-        if (p->mf5E0 < p->mCommunity.GetCap58())
-            return 1.0f;
     return 0.0f;
 }
 }  // namespace SP

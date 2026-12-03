@@ -240,6 +240,10 @@ struct SymKeyPair {           // the two dwords a tree lookup hashes
     uint32_t    mKey;          // +0x00
     uint32_t    mKey2;         // +0x04
 };
+struct EventSampleKey_00a63900 {
+    SymKeyPair  mSym;          // +0x00
+    SymKeyPair  mEvent;        // +0x08
+};
 struct EapdMapBase {
     void*       mpvtable;      // +0x00
     void*       mpAllocVtbl;   // +0x04
@@ -266,8 +270,8 @@ struct EapdMapBase {
     void* Insert28(void** out, void* hint, uint32_t* key, char isEnd);   // 0x00a636e0
     void* FindOrInsert18(void** out, uint32_t* key);             // 0x00a63a50
     void* FindOrInsert28(void** out, uint32_t* key);             // 0x00a63bf0
-    bool  FindEventSample(SymKeyPair key, int sym2, uint32_t a4, uint32_t a5,
-                          uint32_t evKey, uint32_t* out1, uint32_t* out2); // 0x00a63900
+    bool  FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev,
+                          uint32_t* out1, uint32_t* out2); // 0x00a63900
 };
 }
 }
@@ -1534,32 +1538,32 @@ bool EapdMapBase::EraseEvent(uint32_t key, PgSymbol* out)
 
 // @ 0x00a63900
 namespace EA { namespace Audio { namespace Eapd {
-bool EapdMapBase::FindEventSample(SymKeyPair key, int sym2, uint32_t a4, uint32_t a5, uint32_t evKey, uint32_t* out1, uint32_t* out2)
+bool EapdMapBase::FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev, uint32_t* out1, uint32_t* out2)
 {
     bool ret = false;
-    if (a5 != gEventSymbol.mHash || key.mKey != gEmptySymbol.mHash) {
-    } else {
-        key.mKey = (uint32_t)sym2;
-        key.mKey2 = a4;
+    if (ev.mEvent.mKey == gEventSymbol.mHash && key.mKey == gEmptySymbol.mHash) {
+        key = ev.mSym;
     }
     void* range[2];
     ((RbTreeView*)((char*)this + 0x10))->find(&range[0], &key);
     uint32_t* hit = (uint32_t*)range[0];
     uint32_t* end = (uint32_t*)((char*)this + 0x14);
-    if (hit == end)
-        return ret;
-    uint32_t* node = (uint32_t*)*(uint32_t**)((char*)hit + 0x18);
-    ((RbMapView*)((char*)node + 0x10))->equal_range(range, &sym2);
-    uint32_t* it = (uint32_t*)range[0];
-    end = (uint32_t*)range[1];
-    while (it != end) {
-        if (it[6] == a5) {
-            *out1 = it[9];
-            *out2 = it[8];
-            ++*node;
-            return true;
+    if (end != hit) {
+        uint32_t* node = (uint32_t*)*(uint32_t**)((char*)hit + 0x18);
+        ((RbMapView*)((char*)node + 0x10))->equal_range(range, &ev.mSym);
+        uint32_t* it = (uint32_t*)range[0];
+        uint32_t* last = (uint32_t*)range[1];
+        _ReadWriteBarrier();
+        while (it != last) {
+            if (ev.mEvent.mKey == it[6]) {
+                *out1 = it[9];
+                *out2 = it[8];
+                ++*node;
+                ret = true;
+                break;
+            }
+            it = (uint32_t*)RBTreeIncrement(it);
         }
-        it = (uint32_t*)RBTreeIncrement(it);
     }
     return ret;
 }

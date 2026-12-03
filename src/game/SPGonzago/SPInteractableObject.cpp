@@ -422,7 +422,48 @@ void RetailInteractableObject::cInteractableObject::SetModelState(int nState, bo
         Spatial()->GetModel()->SetModelVariant(Spatial()->GetModelVariant(nState, 1, 0));
 }
 
-// @ 0x00c3f9b0
+struct Base0_00c3f9b0 {
+    virtual void v0();
+};
+struct Base1_00c3f9b0 {
+    virtual void v1();
+};
+struct cGameData_00c3f9b0 : public Base0_00c3f9b0, public Base1_00c3f9b0 {
+    uint8_t mPad[0x34 - 8];
+    cGameData_00c3f9b0(); // 0x00b18660
+};
+struct cSpatialObject_00c3f9b0 {
+    virtual void vs();
+    uint8_t mPad[0x108 - 0x34 - 4];
+    cSpatialObject_00c3f9b0(); // 0x00c89630
+};
+struct Ptr10c_00c3f9b0 {
+    void* p;
+    Ptr10c_00c3f9b0() : p(0) { _ReadWriteBarrier(); }
+};
+struct Sub118_00c3f9b0 {
+    uint8_t mData[0x14];
+    Sub118_00c3f9b0(); // 0x006b5060
+};
+class cInteractableObject_00c3f9b0 : public cGameData_00c3f9b0, public cSpatialObject_00c3f9b0 {
+public:
+    void* m108;
+    Ptr10c_00c3f9b0 m10c;
+    uint32_t m110;
+    uint32_t m114;
+    Sub118_00c3f9b0 m118;
+    uint8_t m12c;
+    uint8_t m12d;
+
+    cInteractableObject_00c3f9b0();
+};
+
+// @ 0x00c3f9b0 ??0cInteractableObject_00c3f9b0@@QAE@XZ
+cInteractableObject_00c3f9b0::cInteractableObject_00c3f9b0()
+    : m108(0), m110(0), m114(0), m12c(0), m12d(1)
+{
+}
+
 cInteractableObject::cInteractableObject()
 {
     mModelId = 0;

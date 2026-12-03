@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPCombatant.cpp  ?GameDataCenter@VtObj@@QAEXPAUVec3@@@Z  00bfc8a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCombatant.cpp  ?SimValue@Sim@@QAENXZ  00bfcb10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

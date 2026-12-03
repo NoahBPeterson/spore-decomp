@@ -16,7 +16,14 @@ extern const char* const g_monitorStreamEndMarker;      // 0x0143CD94
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+#if _MSC_VER >= 1400
 #include <windows.h>
+#else
+struct _RTL_CRITICAL_SECTION;
+typedef struct _RTL_CRITICAL_SECTION* LPCRITICAL_SECTION;
+extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(LPCRITICAL_SECTION);
+extern "C" void _ReadWriteBarrier(void);
+#endif
 
 // ---- items of slice s010a22b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -2863,11 +2870,13 @@ void hkConstraintSolverSetup_calcBufferSize(const hkSolverInfo_s010a_3ed0* info)
 // @ 0x010a4b50
 void hkConstraintSolverSetup::buildAccumulatorBatch(const hkStepInfo_s010a_3ed0& stepInfo, hkEntityStub* const* entities, int from, int to, hkVelocityAccumulator* base)
 {
-	hkVelocityAccumulator* acc = base + (from + 1) * 0x80;
-	for (hkEntityStub* const* p = entities + from; p < entities + to; ++p)
+	hkEntityStub* const* p = entities + from;
+	hkEntityStub* const* end = entities + to;
+	hkVelocityAccumulator* acc = base + (from + 1);
+	for (; p < end; ++p)
 	{
 		hkMotion_s010a_3ed0* motion = (*p)->m_motion;
-		int offset = (int)(acc - base);
+		int offset = (int)((char*)acc - (char*)base);
 		if (motion->m_accumulatorOffset != offset)
 			motion->m_accumulatorOffset = offset;
 		acc = motion->buildAccumulator(stepInfo, acc);

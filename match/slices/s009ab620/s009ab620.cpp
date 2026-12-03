@@ -1,6 +1,8 @@
 // nSPCreatureAnim baked-animation helpers and the baked_anim_manager event maps.
 // Flags: /O2 /MD /Gy /EHsc /TP
 #include "types.h"
+#include "sse_helpers.h"
+#include <intrin.h>
 
 extern "C" double __cdecl sqrt(double);
 
@@ -203,6 +205,10 @@ struct MgrHelper {
   void RemoveNode(void** pNode);        // 0x009ab4a0
   void NukeSpeciesTree(void* node);     // 0x009aaed0
   void NukeBakedTree(void* node);       // 0x009aae10
+  void* RemoveSpecies(void** ppNode, uint32_t id);  // 0x009ab710
+};
+struct BakedAnimOpaque_009abbb0 {
+  void* GetFrame(int index) const;      // 0x009ac2e0 (opaque decl so cl treats x87 as caller-clobbered)
 };
 struct AnimInstanceHelper { void Detach(); };  // 0x0099c970
 
@@ -537,45 +543,39 @@ void* __fastcall FUN_009abbb0(void* self, void* edxUnused, void** ppNode) {
     using namespace nSPCreatureAnim;
     baked_cache_node* node = (baked_cache_node*)*ppNode;
     baked_animation* anim = (baked_animation*)node->val.mpBaked;
-    uint32_t end = anim->mpData ? *(uint32_t*)((char*)anim->mpData + 0x10) : 0;
+    uint32_t end = anim->mpData ? anim->mpData->mEnd : 0;
     if (anim->field_04 == end)
-        return *ppNode;
-    if (g_bakedAnimEvictSampling == 0) {
-        uint32_t cur = node->val.mField8;
-        node->val.mField8 = cur + 1;
-        uint32_t e = anim->mpData ? *(uint32_t*)((char*)anim->mpData + 0x10) : 0;
-        if (node->val.mField8 >= e)
-            node->val.mField8 = 0;
-        return RemoveSpeciesEntry(self, 0, ppNode, cur);
+        return node;
+    uint32_t idx;
+    if (g_bakedAnimEvictSampling != 0) {
+        void* frame;
+        do {
+            baked_cache_node* curNode = (baked_cache_node*)*ppNode;
+            uint32_t cur = curNode->val.mField8;
+            int bits = 0;
+            uint32_t x = cur;
+            while (x != 0) {
+                x >>= 1;
+                bits++;
+            }
+            uint32_t rem = cur % (1u << (bits - 1));
+            float f2 = (float)(uint32_t)(2 * rem + 1) / (int)(1 << bits);
+            baked_animation* curAnim = (baked_animation*)curNode->val.mpBaked;
+            uint32_t cnt = curAnim->mpData ? curAnim->mpData->mEnd : 0;
+            float f = f2 * (float)(uint32_t)(cnt - 1) + 0.5f;
+            idx = (uint32_t)SseFloorToInt(f);
+            ((baked_cache_node*)*ppNode)->val.mField8++;
+            frame = ((BakedAnimOpaque_009abbb0*)anim)->GetFrame((int)idx);
+        } while ((*(unsigned char*)frame & 1) != 0);
+    } else {
+        idx = node->val.mField8;
+        _ReadWriteBarrier();
+        node->val.mField8++;
+        uint32_t e = anim->mpData ? anim->mpData->mEnd : 0;
+        if (((baked_cache_node*)*ppNode)->val.mField8 >= e)
+            ((baked_cache_node*)*ppNode)->val.mField8 = 0;
     }
-    for (;;) {
-        node = (baked_cache_node*)*ppNode;
-        uint32_t cur = node->val.mField8;
-        int bits = 0;
-        for (uint32_t x = cur; x != 0; x >>= 1)
-            bits++;
-        uint32_t rem = cur % (1u << ((bits - 1) & 31));
-        anim = (baked_animation*)node->val.mpBaked;
-        uint32_t cnt = anim->mpData ? *(uint32_t*)((char*)anim->mpData + 0x10) : 0;
-        long double v = (long double)(uint32_t)(2 * rem + 1) / (long double)(int)(1u << (bits & 31));
-        v = v * (long double)(uint32_t)(cnt - 1) + 0.5L;
-        float f = (float)v;
-        // Retail takes (int)floor(f), compiled inline as cvtss2si + "if (f < (float)r) r--";
-        // values >= 2^31 keep cvtss2si's 0x80000000 result (MSVC's x87 __ftol2 helper would
-        // instead return the low dword of a 64-bit result).
-        int idx;
-        if (f >= 2147483648.0f) {
-            idx = (int)0x80000000u;
-        } else {
-            idx = (int)f;
-            if ((float)idx > f)
-                idx--;
-        }
-        node->val.mField8 = node->val.mField8 + 1;
-        void* frame = anim->GetFrame(idx);
-        if ((*(unsigned char*)frame & 1) == 0)
-            return RemoveSpeciesEntry(self, 0, ppNode, (uint32_t)idx);
-    }
+    return ((MgrHelper*)self)->RemoveSpecies(ppNode, idx);
 }
 
 // @ 0x009ABD10

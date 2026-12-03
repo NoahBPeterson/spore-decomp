@@ -1038,16 +1038,41 @@ int* FixedC::InitFixed(void* p)
 // @ 0x00476000
 template void AlignedPairVector<E8, 4>::DoInsertValue(E8*, const E8&);
 
+struct FloatPair_004763a0 {
+    float x, y;
+    FloatPair_004763a0(const FloatPair_004763a0& o) : x(o.x), y(o.y) {}
+};
+
+inline E8* UninitCopy8Impl_004763a0(E8* first, E8* last, E8* dest)
+{
+    for (; first != last; ++first, ++dest)
+        ::new((void*)dest) FloatPair_004763a0(*(const FloatPair_004763a0*)first);
+    return dest;
+}
+
+inline E8* UninitCopy8Wrap_004763a0(E8* first, E8* last, E8* dest)
+{
+    bool bTrivial = false;
+    return UninitCopy8Impl_004763a0(first, last, dest);
+}
+
+inline void Destruct8Impl_004763a0(E8* first, E8* last, E8* dest)
+{
+    for (; first != last; ++first, ++dest) {}
+}
+
+inline void Destruct8Wrap_004763a0(E8* first, E8* last, E8* dest)
+{
+    bool bTrivial = false;
+    Destruct8Impl_004763a0(first, last, dest);
+}
+
 // @ 0x004763a0
 E8* UninitCopy8Destruct(E8* first, E8* last, E8* dest)
 {
-    E8* result = dest;
-    for (E8* p = first; p != last; ++p, ++result) {
-        if (result)
-            *result = *p;
-    }
-    for (E8* q = first; q != last; ++q) {}
-    return result;
+    E8* const pResult = UninitCopy8Wrap_004763a0(first, last, dest);
+    Destruct8Wrap_004763a0(first, last, dest);
+    return pResult;
 }
 
 // @ 0x00477930

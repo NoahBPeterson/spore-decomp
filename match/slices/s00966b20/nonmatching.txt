@@ -26,7 +26,6 @@
           merged `return 0` block out inline instead of at 0x96727c.
 009673b0  CascadeEffect::DoMessage; same algorithm, VC8 keeps the elapsed-time
           float in x87 instead of spilling it to a stack slot for SSE compares.
-009675c0  CascadeEffect ctor; dead base-vtable stores removed by /O2.
 009676a0  alignment helper: VC8 folds ((n-1)|7)+1-1 into a plain mask, while the
           original keeps the inc/dec pair and tail-merges the two zero exits.
 00967b10  WinComboBox::OnMouseDown; bool return and 4-arg ABI match, but the

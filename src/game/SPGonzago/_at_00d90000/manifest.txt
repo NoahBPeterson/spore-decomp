@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9dc80@@YAXPAXHHHH0@Z  00d9dc80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9a9c0@@YA_NPAX0@Z  00d9a9c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?StartFindTargetBehavior@@YADPAVcSimCreature@@PAX111PAUcFoundTarget@@@Z  00d9ea30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d90a60@SP@@YAMPAVcSPCreatureCitizen_s00d9_0640@@@Z  00d90a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

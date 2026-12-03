@@ -1007,25 +1007,36 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
     F_40cf10(bag, 0x587927b, &self->mF214);
 }
 
+struct StageDirtyBits_0077f980 {
+    unsigned b0 : 1;
+    unsigned b1 : 1;
+    unsigned b2 : 1;
+    unsigned b3 : 1;
+    unsigned b4 : 1;
+    unsigned b5 : 1;
+    unsigned b6 : 1;
+};
+
 // @ 0x0077f980
 void __fastcall FUN_0077f980(ShadowWorld* self)
 {
     self->mUnk44 = (self->mUnk14 != 0);
 
-    int k3 = 3;
-    int k2 = k3 - 1;
-
     if (self->mShadowMapRectIDs[0].a != -1) {
         int src = self->mShadowMaps[0]->m_format;
         g_stageFlags |= 0x80u;
         g_stageTex0 = src;
-        unsigned int f = g_stageBits0 | 1u | (unsigned int)k2 | 0x20u | 0x10u | 0x40u;
-        g_stage0a = k3;
-        g_stage0b = k3;
-        g_stage0c = k2;
-        g_stage0d = k2;
-        g_stageBits0 = f;
-        g_stage0e = k2;
+        StageDirtyBits_0077f980& bits = *(StageDirtyBits_0077f980*)&g_stageBits0;
+        bits.b0 = 1;
+        g_stage0a = 3;
+        bits.b1 = 1;
+        g_stage0b = 3;
+        bits.b5 = 1;
+        g_stage0c = 2;
+        bits.b4 = 1;
+        g_stage0d = 2;
+        bits.b6 = 1;
+        g_stage0e = 2;
     } else {
         g_stageFlags |= 0x80u;
         g_stageTex0 = 0;
@@ -1035,13 +1046,17 @@ void __fastcall FUN_0077f980(ShadowWorld* self)
         int src = self->mShadowMaps[1]->m_format;
         g_stageFlags |= 0x100u;
         g_stageTex1 = src;
-        unsigned int f = g_stageBits1 | 1u | (unsigned int)k2 | 0x20u | 0x10u | 0x40u;
-        g_stage1a = k3;
-        g_stage1b = k3;
-        g_stage1c = k2;
-        g_stage1d = k2;
-        g_stageBits1 = f;
-        g_stage1e = k2;
+        StageDirtyBits_0077f980& bits = *(StageDirtyBits_0077f980*)&g_stageBits1;
+        bits.b0 = 1;
+        g_stage1a = 3;
+        bits.b1 = 1;
+        g_stage1b = 3;
+        bits.b5 = 1;
+        g_stage1c = 2;
+        bits.b4 = 1;
+        g_stage1d = 2;
+        bits.b6 = 1;
+        g_stage1e = 2;
     } else {
         g_stageFlags |= 0x100u;
         g_stageTex1 = 0;

@@ -216,15 +216,18 @@ void hkThreadMemory::deallocateChunk(void* p, int size, int cls)
 // @ 0x0107db90
 void hkThreadMemory::onStackUnderflow(void* p)
 {
+    struct StackFrame_0107db90 {
+        int base;
+        int alloc;
+        int cur;
+        int end;
+    };
     int cur = mStackCurrent;
     int end = mStackEnd;
-    int base = cur - 0x10;
+    StackFrame_0107db90* prev = (StackFrame_0107db90*)(cur - 0x10);
     int n = (end - cur) + 0x10;
-    mStackBase = *(int*)(base);
-    mStackAlloc = *(int*)(base + 4);
-    mStackCurrent = *(int*)(base + 8);
-    mStackEnd = *(int*)(base + 0xc);
-    deallocateChunk((void*)base, n, 0x14);
+    *(StackFrame_0107db90*)&mStackBase = *prev;
+    deallocateChunk((void*)prev, n, 0x14);
 }
 
 // @ 0x0107dbd0

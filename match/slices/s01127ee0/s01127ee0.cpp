@@ -14,7 +14,7 @@ typedef double hkX87Real;
 
 // ---------------------------------------------------------------- base types
 class hkBaseObject { public:
-    virtual ~hkBaseObject();
+    virtual ~hkBaseObject() {}
 };
 
 class hkReferencedObject : public hkBaseObject { public:
@@ -501,7 +501,11 @@ hkpSerializedDisplayMarkerList::~hkpSerializedDisplayMarkerList()
         hkpSerializedDisplayMarker* m = m_data[i];
         if (m->m_memSizeAndFlags != 0) {
             if (--m->m_referenceCount == 0) {
+#if _MSC_VER >= 1400
                 (*(void(__thiscall**)(hkpSerializedDisplayMarker*, int))*(void**)m)(m, 1);
+#else
+                delete m;
+#endif
             }
         }
     }
@@ -557,15 +561,11 @@ struct hkObjectList3006d0 : hkReferencedObject {
 hkObjectList3006d0::~hkObjectList3006d0()
 {
     int n = m_size;
-    if (n > 0) {
-        int off = 0;
-        do {
-            ((hkReferencedObject*)*(void**)((char*)m_data + off))->removeReference();
-            off += 0x50;
-        } while (--n);
+    for (int i = 0; i < n; ++i) {
+        ((hkReferencedObject*)m_data[i].mpObject)->removeReference();
     }
-    if (m_capacity >= 0) {
+    if ((m_capacity & 0x80000000) == 0) {
         hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkTlsIndex);
-        mem->deallocateChunk(m_data, m_capacity * 0x50, 0x14);
+        mem->deallocateChunk(m_data, (m_capacity & 0x3fffffff) * sizeof(hkWorldObjectWrapper), 0x14);
     }
 }

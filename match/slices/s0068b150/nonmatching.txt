@@ -6,7 +6,6 @@
 0068bda0 397 complete; difftest FAIL (5/12 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)
 0068bec0 83 complete; difftest WEAK (382 valid inputs, 53.7% coverage; /O2 /MD /Gy /EHsc /TP /GS-)
 0068bf20 219 complete; difftest FAIL (5/6 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)
-0068c040 99 complete; difftest FAIL (5/5 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)
 0068c140 85 complete; difftest PASS (400 valid inputs, 97.1% coverage; /O2 /MD /Gy /EHsc /TP /GS-)
 0068c1b0 93 complete; difftest PASS (400 valid inputs, 97.3% coverage; /O2 /MD /Gy /EHsc /TP /GS-)
 0068c280 145 complete; difftest FAIL (5/5 valid inputs; /O2 /MD /Gy /EHsc /TP /GS-)

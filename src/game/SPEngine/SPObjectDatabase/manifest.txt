@@ -35,3 +35,5 @@
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?f@F940@@QAE_NXZ  0069f940  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?WriteSerializableObject@SerICOMSerializer@@QAEHPAUSerStream@@PAUISerObject@@@Z  006a05f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?ReadSerializableObject@SerICOMSerializer@@QAEHPAUSerStream@@PAPAUISerObject@@D@Z  006a06a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?ReadSerializableObject@ObjectDatabaseIStream_69d4f0@@UAEHPAPAX_N@Z  0069d4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ??0CComSerCtor_69f840@@QAE@PAUIUnk@@@Z  0069f840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

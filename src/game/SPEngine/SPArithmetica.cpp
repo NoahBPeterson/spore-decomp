@@ -207,19 +207,24 @@ void __stdcall ArithmeticaFactoryWrite(void* prog, void* mgr, int, int)
   ArithmeticaWriteResource(prog, writer);
 }
 
+struct E16Iter_007f1890 {
+  E16* mp;
+  E16Iter_007f1890(E16* p) : mp(p) {}
+  E16Iter_007f1890(const E16Iter_007f1890& o) : mp(o.mp) {}
+  E16& operator*() const { return *mp; }
+  E16Iter_007f1890& operator++() { ++mp; return *this; }
+};
+static inline bool operator!=(const E16Iter_007f1890& a, const E16Iter_007f1890& b) {
+  return a.mp != b.mp;
+}
 // @ 0x007f1890
-E16** UninitCopy16(E16** result, E16* first, E16* last, E16* dst)
+E16Iter_007f1890 UninitCopy16(E16Iter_007f1890 first, E16Iter_007f1890 last, E16Iter_007f1890 result)
 {
-  *result = dst;
-  if (first != last) {
-    do {
-      if (dst) *dst = *first;
-      ++first;
-      ++dst;
-    } while (first != last);
-    *result = dst;
+  E16Iter_007f1890 cur(result);
+  for (; first != last; ++first, ++cur) {
+    ::new ((void*)&*cur) E16(*first);
   }
-  return result;
+  return cur;
 }
 
 // @ 0x007f18e0

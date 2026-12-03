@@ -10,3 +10,4 @@
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_realizedollar@Eapd@Audio@EA@@YAPAXPAPAXPAX1PBD@Z  00a4a550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_findtext@Eapd@Audio@EA@@YAPAXPIAHPAX@Z  00a4a5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_restore@Eapd@Audio@EA@@YAXPAUt_glist@123@HHHPAUcAtom@123@@Z  00a4b3a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_updatewindowlist@Eapd@Audio@EA@@YAXXZ  00a4a320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -5498,10 +5498,16 @@ char __fastcall FUN_00bd8810(cCity* ecx_this, void* edx, void* param)
     return 1;
 }
 
+struct Vec55c_00bd88c0 {
+    cElem55c* mpBegin;
+    cElem55c* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
 // @ 0x00bd88c0
 void __fastcall FUN_00bd88c0(cCity* ecx_this, void* edx)
 {
-    int n = (int)(ecx_this->mEnd560 - ecx_this->mBeg55c);
+    int n = ((Vec55c_00bd88c0*)&ecx_this->mBeg55c)->size();
     if (n <= 0) {
         return;
     }
@@ -5509,8 +5515,7 @@ void __fastcall FUN_00bd88c0(cCity* ecx_this, void* edx)
         if (ecx_this->mBeg55c[i].p4 != 0) {
             if (FUN_00b3d350() != 0) {
                 ((cPlanetModel*)FUN_00b3d350())->Attach(ecx_this->mBeg55c[i].p4);
-                cElem55c* pe = &ecx_this->mBeg55c[i];
-                pe->p4->AddEntry(ecx_this, pe->p0, 1);
+                ecx_this->mBeg55c[i].p4->AddEntry(ecx_this, ecx_this->mBeg55c[i].p0, 1);
                 ((cPlanetModel*)FUN_00b3d350())->Despawn(ecx_this->mBeg55c[i].p4);
             }
         }
@@ -8231,33 +8236,39 @@ void RefVec2::insert(RefVecElem* pos, const RefVecElem& value)
     mpEnd = (RefVecElem*)((char*)mpEnd + 0xc);
 }
 
+struct false_type_00bdf600 { false_type_00bdf600() {} };
+struct RefIter_00bdf600 {
+    void** mp;
+    RefIter_00bdf600(void** p) : mp(p) {}
+    RefIter_00bdf600(const RefIter_00bdf600& o) : mp(o.mp) {}
+};
+RefIter_00bdf600 __cdecl FUN_00829110(void** first, void** last, void** dest, false_type_00bdf600); // 0x00829110
+
 // @ 0x00bdf600
 void LogReporterVec::do_assign(void** first, void** last, false_type)
 {
-    void** begin = mpBegin;
-    int n = (int)(last - first);
-    if ((unsigned)n > (unsigned)(int)(mpCapacity - begin)) {
-        void** buf = DoAllocateAndCopy(n, first, last);
+    unsigned n = (unsigned)(last - first);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        void** buf = DoAllocateAndCopy((int)n, first, last);
         DoDestroyElements(mpBegin, mpEnd);
         if (mpBegin != 0 && mpBegin != mpInline)
             operator_delete2(mpBegin);
-        void** e = buf + n;
         mpBegin = buf;
-        mpEnd = e;
-        mpCapacity = e;
+        mpEnd = buf + n;
+        mpCapacity = buf + n;
         return;
     }
-    int have = (int)(mpEnd - begin);
-    if ((unsigned)n <= (unsigned)have) {
-        void** newEnd = FUN_006782c0(first, last, begin);
+    unsigned have = (unsigned)(mpEnd - mpBegin);
+    if (n <= have) {
+        void** newEnd = FUN_006782c0(first, last, mpBegin);
         DoDestroyElements(newEnd, mpEnd);
         mpEnd = newEnd;
         return;
     }
-    void** mid = (void**)((char*)first + have * 4);
-    FUN_006782c0(first, mid, begin);
-    FUN_00829110(mid, &last, last, mpEnd, last);
-    mpEnd = last;
+    void** mid = first + have;
+    FUN_006782c0(first, mid, mpBegin);
+    RefIter_00bdf600 res = FUN_00829110(mid, last, mpEnd, false_type_00bdf600());
+    mpEnd = res.mp;
 }
 
 // @ 0x00bdf6d0
@@ -9096,26 +9107,32 @@ void cSPPlanetNoun::OnNoun(int id)
     Activate((cSPPlanetNoun*)d, 0);
 }
 
+struct IRefCount_00be1e80 {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+
 // @ 0x00be1e80
 void cSPPlanetNoun::PushVec308(void* r)
 {
     if (r == 0)
         return;
-    addref(r);
+    void* tmp = r;
+    ((IRefCount_00be1e80*)r)->AddRef();
     PtrVec& v = mVec308;
     void** end = v.mpEnd;
     if (end < v.mpCapacity) {
         v.mpEnd = end + 1;
         if (end != 0) {
             *end = r;
-            addref(r);
+            ((IRefCount_00be1e80*)r)->AddRef();
         }
     } else {
-        void* tmp = r;
         v.DoInsertPtr(end, tmp);
         r = tmp;
     }
-    relref(r);
+    if (r != 0)
+        ((IRefCount_00be1e80*)r)->Release();
 }
 
 // @ 0x00be1ef0

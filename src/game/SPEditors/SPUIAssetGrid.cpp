@@ -1682,6 +1682,13 @@ void GridVec_s0064_7f40::DoInsertValuesEnd(Entry14_s0064_7f40* pos, unsigned int
     }
 }
 
+static inline Entry14_s0064_7f40* UninitMove_006485e0(Entry14_s0064_7f40* first, Entry14_s0064_7f40* last, Entry14_s0064_7f40* dest)
+{
+    Entry14_s0064_7f40* r = f645450(first, last, dest);
+    f6454c0(first, last, dest);
+    return r;
+}
+
 // @ 0x006485e0
 void GridVec_s0064_7f40::InsertAt(Entry14_s0064_7f40* pos, const Entry14_s0064_7f40& v)
 {
@@ -1697,28 +1704,26 @@ void GridVec_s0064_7f40::InsertAt(Entry14_s0064_7f40* pos, const Entry14_s0064_7
         pos->f08 = value->f08;
         reinterpret_cast<EntryOps*>(&pos->h0c)->AssignHandles(&value->h0c);
         mpEnd += 1;
-        return;
+    } else {
+        const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
+        unsigned int newCapacity = oldSize ? oldSize * 2 : 1;
+        Entry14_s0064_7f40* pNew;
+        if (newCapacity)
+            pNew = (Entry14_s0064_7f40*)operator_new(newCapacity * 0x14, "Editor", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        else
+            pNew = 0;
+        Entry14_s0064_7f40* pNewEnd = UninitMove_006485e0(mpBegin, pos, pNew);
+        if (pNewEnd)
+            reinterpret_cast<EntryOps*>(pNewEnd)->Copy(&v);
+        ++pNewEnd;
+        pNewEnd = UninitMove_006485e0(pos, mpEnd, pNewEnd);
+        if (mpBegin)
+            operator_delete(mpBegin);
+        mpEnd = pNewEnd;
+        mpBegin = pNew;
+        mpCapacity = pNew + newCapacity;
     }
-    const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
-    unsigned int newCapacity = oldSize ? oldSize * 2 : 1;
-    Entry14_s0064_7f40* pNew;
-    if (newCapacity)
-        pNew = (Entry14_s0064_7f40*)operator_new(newCapacity * 0x14, "Editor", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    else
-        pNew = 0;
-    Entry14_s0064_7f40* pNewEnd = f645450(mpBegin, pos, pNew);
-    f6454c0(mpBegin, pos, pNew);
-    if (pNewEnd)
-        reinterpret_cast<EntryOps*>(pNewEnd)->Copy(&v);
-    Entry14_s0064_7f40* const oldEnd = mpEnd;
-    Entry14_s0064_7f40* pNewEnd2 = f645450(pos, oldEnd, pNewEnd + 1);
-    f6454c0(pos, oldEnd, pNewEnd + 1);
-    if (mpBegin)
-        operator_delete(mpBegin);
-    mpEnd = pNewEnd2;
-    mpBegin = pNew;
-    mpCapacity = pNew + newCapacity;
 }
 
 // @ 0x00648aa0
@@ -2248,20 +2253,33 @@ void InsertionSortSimpleEntries(SP::cSPAssetGridEntry_s0064_eb60* first, SP::cSP
     }
 }
 
+struct GridEntryIter_0064f730 {
+    SP::cSPAssetGridEntry_s0064_eb60* mp;
+    GridEntryIter_0064f730(const GridEntryIter_0064f730& o) : mp(o.mp) {}
+};
+
 // @ 0x0064f730
-SP::cSPAssetGridEntry_s0064_eb60** UninitCopyOut(SP::cSPAssetGridEntry_s0064_eb60** pOut, SP::cSPAssetGridEntry_s0064_eb60* first, SP::cSPAssetGridEntry_s0064_eb60* last, SP::cSPAssetGridEntry_s0064_eb60* initial)
+GridEntryIter_0064f730 UninitCopyOut(GridEntryIter_0064f730 first, GridEntryIter_0064f730 last, GridEntryIter_0064f730 initial)
 {
-    *pOut = initial;
-    if (first != last) {
-        do {
-            SP::cSPAssetGridEntry_s0064_eb60* d = *pOut;
-            if (d)
-                ::new (d) SP::cSPAssetGridEntry_s0064_eb60(*first);
-            *pOut = d + 1;
-            ++first;
-        } while (first != last);
+    GridEntryIter_0064f730 result(initial);
+    for (; first.mp != last.mp; ++first.mp, ++result.mp) {
+        SP::cSPAssetGridEntry_s0064_eb60* d = result.mp;
+        if (d) {
+            const SP::cSPAssetGridEntry_s0064_eb60* s = first.mp;
+            d->mAssetKey = s->mAssetKey;
+            d->mAssetData.mpObject = s->mAssetData.mpObject;
+            if (d->mAssetData.mpObject)
+                d->mAssetData.mpObject->AddRef();
+            d->mAssetView.mpObject = s->mAssetView.mpObject;
+            if (d->mAssetView.mpObject)
+                d->mAssetView.mpObject->AddRef();
+            d->mPosX = s->mPosX;
+            d->mPosY = s->mPosY;
+            d->mFlag1C = s->mFlag1C;
+            d->mFlag1D = s->mFlag1D;
+        }
     }
-    return pOut;
+    return result;
 }
 
 // @ 0x0064f7c0

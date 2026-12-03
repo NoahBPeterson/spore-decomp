@@ -1384,23 +1384,73 @@ void __cdecl FUN_00f20de0(float* out, MarkerCtx* ctx)
     }
 }
 
+extern int g_016c8404; // 0x016c8404
+extern int g_016c8408; // 0x016c8408
+
+struct EffectObj_00f20ef0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual float* GetPosition(); // +0x2c
+    bool HasEffect(int id);            // 0x00c88910
+    void AddEffect(int id);            // 0x00c8b080
+    void StartEffect(int id, int a);   // 0x00c88980
+    void StopEffect(int id, int a);    // 0x00c889c0
+};
+
+struct Self_00f20ef0 {
+    virtual void v00();
+    virtual Ctx* GetCtx();              // +0x04
+    virtual EffectObj_00f20ef0* GetObj(); // +0x08
+    char pad[0x14];
+    void* mProp;                        // +0x18
+};
+
+struct Node24_00f20ef0 {
+    char pad[0x24];
+    int mState;                         // +0x24
+};
+
 // @ 0x00f20ef0
 void __cdecl FUN_00f20ef0(V4* self)
 {
-    Ctx*    c  = (Ctx*)self->q();
-    Node48* n  = (Node48*)c->getNode();
-    if (n->v48 != 0) return;
-    int  prop = *(int*)((char*)self + 0x18);
-    float f   = sub_getprop_f((void*)prop, 0x016c8404, 0.0f);
-    int   e   = (int)sub_ac8fa0((void*)prop, 0x016c8408, 0);
-    V8*   sv  = (V8*)self->q();
-    void* mgr = sub_b3d300_0();
-    void* av  = ((Mgr*)mgr)->GetAvatar();
-    (void)sv;
-    (void)av;
-    (void)e;
-    (void)f;
-    sub_c889c0(e, 0);
+    Self_00f20ef0* s = (Self_00f20ef0*)self;
+    Ctx* c = s->GetCtx();
+    Node24_00f20ef0* n = (Node24_00f20ef0*)c->getNode();
+    if (n->mState != 0)
+        return;
+
+    void* prop = s->mProp;
+    float dist = sub_getprop_f(prop, g_016c8404, 0.0f);
+    int fxId = (int)sub_ac8fa0(s->mProp, g_016c8408, 0);
+    EffectObj_00f20ef0* obj = s->GetObj();
+    Mgr* mgr = (Mgr*)sub_b3d300_0();
+    char* av = (char*)mgr->GetAvatar();
+    if (!obj->HasEffect(fxId)) {
+        obj->AddEffect(fxId);
+    }
+    if (av != 0) {
+        float* pAv = ((EffectObj_00f20ef0*)(av + 0xc0))->GetPosition();
+        float* pObj = obj->GetPosition();
+        double dx = (double)pObj[0] - (double)pAv[0];
+        double dy = (double)pObj[1] - (double)pAv[1];
+        double dz = (double)pObj[2] - (double)pAv[2];
+        double z2 = dz * dz;
+        double d2 = z2 + dx * dx;
+        if (sqrt(d2 + dy * dy) < dist) {
+            obj->StartEffect(fxId, 1);
+            return;
+        }
+    }
+    obj->StopEffect(fxId, 0);
 }
 
 // @ 0x00f20fe0

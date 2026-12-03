@@ -956,12 +956,9 @@ void __fastcall FUN_00c42350(cRoad* this_)
     if (this_->mF26c == g_HkRealZero)
         return;
     AvatarHolder2* holder = GetAvatarHolder2b();
-    void* id = 0;
-    (void)id;
-    void* effectId = ((IdLookupSource*)this_)->Find(0x17f243b);
-    void* effect = ((EntityRef*)this_)->BuildEffect(this_->mF26c, &this_->mV278,
-                                                    0, (void*)EffectCallback0, effectId);
-    holder->AddEffect(effect);
+    holder->AddEffect(((EntityRef*)this_)->BuildEffect(this_->mF26c, &this_->mV278,
+                                                       0, (void*)EffectCallback0,
+                                                       ((IdLookupSource*)this_)->Find(0x17f243b)));
 }
 
 // @ 0x00c423c0

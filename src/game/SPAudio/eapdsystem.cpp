@@ -312,6 +312,8 @@ public:
 
 class NamedAllocator {                            // 0x0c bytes
 public:
+    NamedAllocator() {}
+    NamedAllocator(const char* name) : mpVtbl(g_vtbl_1454fac), mA(0), mpName(name) {}
     void*       mpVtbl;                           // +0x00
     int         mA;                               // +0x04
     const char* mpName;                           // +0x08
@@ -437,19 +439,28 @@ typedef char InputHashtableSize[(sizeof(InputHashtable) == 0x54) ? 1 : -1];
 
 // ---- SymbolManager, AssetManager, InstanceManager, InputManager, TaskList ----
 
-class SymMgrBase {
+class SymbolBuffer {                              // 0x10 bytes
 public:
-    virtual ~SymMgrBase();                        // 0x00a66830
+    void*           mpBuffer;                     // +0x00
+    void*           mpBufferEnd;                  // +0x04
+    void*           mpBufferCur;                  // +0x08
+    uint32_t        mnBufferSize;                 // +0x0c
+
+    SymbolBuffer()
+    : mpBuffer(0),
+      mpBufferEnd(0),
+      mpBufferCur(0),
+      mnBufferSize(0)
+    {}
+    ~SymbolBuffer();
 };
 
-class SymbolManager : public SymMgrBase {         // 0xd8 bytes
+class SymbolManager {                             // 0xd8 bytes
 public:
+    virtual ~SymbolManager();                     // 0x00a66830
     NamedAllocator  mAllocA;                      // +0x04
     NamedAllocator  mAllocB;                      // +0x10
-    void*           mpBuffer;                     // +0x1c
-    void*           mpBufferEnd;                  // +0x20
-    void*           mpBufferCur;                  // +0x24
-    uint32_t        mnBufferSize;                 // +0x28
+    SymbolBuffer    mSymbolBuffer;                // +0x1c
     SymbolHashtable mSymbols;                     // +0x2c
     SymbolHashtable mBindings;                    // +0x80
     uint32_t (*mHashFunction)(const char*);       // +0xd4
@@ -968,19 +979,13 @@ NOINLINE Play::~Play()
 
 // @ 0x00a67810
 SymbolManager::SymbolManager()
-: mSymbols("EAPd/Symbols"), mBindings("EAPd/Bindings")
+: mAllocA("EAPd/SymbolBuffer"),
+  mAllocB("EAPd/SymbolBuffer"),
+  mSymbolBuffer(),
+  mSymbols("EAPd/Symbols"),
+  mBindings("EAPd/Bindings"),
+  mHashFunction(EapdSymbolHash)
 {
-    mAllocA.mpVtbl = g_vtbl_1454fac;
-    mAllocA.mA = 0;
-    mAllocA.mpName = "EAPd/SymbolBuffer";
-    mAllocB.mpVtbl = g_vtbl_1454fac;
-    mAllocB.mA = 0;
-    mAllocB.mpName = "EAPd/SymbolBuffer";
-    mpBuffer = 0;
-    mpBufferEnd = 0;
-    mpBufferCur = 0;
-    mnBufferSize = 0;
-    mHashFunction = EapdSymbolHash;
 }
 
 // @ 0x00a678d0

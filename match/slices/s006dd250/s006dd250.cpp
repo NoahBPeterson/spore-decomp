@@ -547,22 +547,34 @@ void FUN_006ddef0(int param_1)   // @ 0x006ddef0
     *(uint8_t*)((char*)DAT_01607728 + 0x1b0) = 0;
 }
 
+struct cBufferDrawImpl_006ddf80 {
+    char pad[0x1b4];
+    cBufferDrawImpl_006ddf80();
+    void Init();
+    static void* operator new(size_t sz, const char* name, int a, int b, const char* file, int line);
+};
+
+struct Vec2_006ddf80 {
+    float x, y;
+    Vec2_006ddf80() {}
+    Vec2_006ddf80(float a, float b) : x(a), y(b) {}
+};
+extern Vec2_006ddf80 g_defaultOffset_006ddf80;
+extern Vec2_006ddf80 g_activeOffset_006ddf80;
+
 // 0x006ddf80: install the singleton and vertex declarations
 // @ 0x006ddf80
 void FUN_006ddf80(void)
 {
-    int iVar1 = (int)operator_new(0x1b4, "Graphics/BufferDraw", 0, 0, 0, 0);
-    if (iVar1 == 0)
-        DAT_01607728 = 0;
-    else
-        DAT_01607728 = (int*)FUN_006dd310((void*)iVar1);
-    FUN_006dd390(DAT_01607728);
+    cBufferDrawImpl_006ddf80* inst = new ("Graphics/BufferDraw", 0, 0, 0, 0) cBufferDrawImpl_006ddf80();
+    DAT_01607728 = (int*)inst;
+    inst->Init();
     if (*(int*)(*(int*)((char*)_sAppProperties + 0x3c) + 0x110) != 0)
     {
-        DAT_016077c4 = 0x3f000000;
-        DAT_016077c8 = 0xbf000000;
-        return;
+        g_activeOffset_006ddf80 = Vec2_006ddf80(0.5f, -0.5f);
     }
-    DAT_016077c4 = DAT_0160772c;
-    DAT_016077c8 = DAT_01607730;
+    else
+    {
+        g_activeOffset_006ddf80 = g_defaultOffset_006ddf80;
+    }
 }

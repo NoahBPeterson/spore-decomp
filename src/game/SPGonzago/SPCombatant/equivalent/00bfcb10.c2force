@@ -1,0 +1,3 @@
+# 0x00bfcb10: c2's choices that make cl 15.00 build retail's bytes from SPCombatant.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?SimValue@Sim@@QAENXZ t192 eax

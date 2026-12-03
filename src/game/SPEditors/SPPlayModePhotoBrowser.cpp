@@ -907,27 +907,16 @@ void __fastcall FUN_006307a0(void* self, int* out, int* pos, unsigned* val, char
   *out = (int)node;
 }
 
-// @ 0x006308d0
-void* __fastcall FUN_006308d0(void* self, char flag)
+// @ 0x006308d0 ??_GcPlayModePhoto@SP@@UAEPAXI@Z
+SP::cPlayModePhoto::~cPlayModePhoto()
 {
-  char* s = (char*)self;
-  *(void**)s = (void*)&gVt13fe518;
-  {
-    void* p = *(void**)(s + 0x34);
-    if (p != 0) ((Job*)p)->GetStatus();
-  }
-  {
-    void* p = *(void**)(s + 0x30);
-    if (p != 0) ((Job*)p)->GetStatus();
-  }
-  {
-    void* p = *(void**)(s + 0x20);
-    unsigned n = (*(unsigned*)(s + 0x28) - (unsigned)p) & 0xfffffffe;
-    if (n > 2 && p != 0) EA_Free(p);
-  }
-  *(void**)s = (void*)&gVt13ec458;
-  if (flag & 1) EA_Free(s);
-  return self;
+  _ReadWriteBarrier();
+  if (loadJob.mpObject)
+    loadJob.mpObject->Release();
+  if (writeJob.mpObject)
+    writeJob.mpObject->Release();
+  if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin)
+    operator delete(mName.mpBegin);
 }
 
 // @ 0x00630930
@@ -1379,43 +1368,35 @@ void __fastcall FUN_00632320(void* self, int)
 { (void)self; }
 
 // @ 0x00632660
-void __fastcall FUN_00632660(void* self)
+void SP::cSPPlayModePhotoBrowser::DeleteSelected()
 {
-  int* s = (int*)self;
-  int n = (s[2] - s[1]) >> 2;
-  for (int i = n - 1; i >= 0; --i) {
-    void* p;
-    if (i < ((s[2] - s[1]) >> 2)) p = *(void**)(s[1] + i * 4);
-    else p = 0;
-    if (*(unsigned char*)((char*)p + 0x38)) FUN_006320d0(self, i, 1);
+  for (int i = (int)mPhotos.size() - 1; i >= 0; --i) {
+    SP::cPlayModePhoto* p;
+    if ((unsigned)i < mPhotos.size())
+      p = mPhotos.mpBegin[i].mpObject;
+    else
+      p = 0;
+    if (p->bIsSelected)
+      RemovePhoto((unsigned)i, true);
   }
-  for (unsigned i = 0; i < (unsigned)((s[2] - s[1]) >> 2); ++i) {
-    void* p;
-    if (i < (unsigned)((s[2] - s[1]) >> 2)) p = *(void**)(s[1] + i * 4);
-    else p = 0;
-    *(unsigned char*)((char*)p + 0x38) = 0;
-  }
-  ExitDeleteMode(self);
+  SelectAll(false);
+  ExitDeleteMode();
 }
 
 // @ 0x006326f0
-void __fastcall FUN_006326f0(void* self)
+void SP::cSPPlayModePhotoBrowser::MoveSelected()
 {
-  int* s = (int*)self;
-  int n = (s[2] - s[1]) >> 2;
-  for (int i = n - 1; i >= 0; --i) {
-    void* p;
-    if (i < ((s[2] - s[1]) >> 2)) p = *(void**)(s[1] + i * 4);
-    else p = 0;
-    if (*(unsigned char*)((char*)p + 0x38)) FUN_00632320(self, i);
+  for (int i = (int)mPhotos.size() - 1; i >= 0; --i) {
+    SP::cPlayModePhoto* p;
+    if ((unsigned)i < mPhotos.size())
+      p = mPhotos.mpBegin[i].mpObject;
+    else
+      p = 0;
+    if (p->bIsSelected)
+      MovePhoto((unsigned)i);
   }
-  for (unsigned i = 0; i < (unsigned)((s[2] - s[1]) >> 2); ++i) {
-    void* p;
-    if (i < (unsigned)((s[2] - s[1]) >> 2)) p = *(void**)(s[1] + i * 4);
-    else p = 0;
-    *(unsigned char*)((char*)p + 0x38) = 0;
-  }
-  ExitMoveMode(self);
+  SelectAll(false);
+  ExitMoveMode();
 }
 
 // @ 0x00632780

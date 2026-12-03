@@ -35,7 +35,7 @@ typedef int (*TTSingleWidthFn)(TTExecCtx*);
 extern "C" int fnt_SuperRound(TTExecCtx* st, int d, int a);                // 0x008ac0b0
 extern "C" int fnt_Super45Round(TTExecCtx* st, int d, int a);              // 0x008ac100
 void fnt_SH_Common(TTExecCtx* ctx, int* a, int* b);                        // 0x008ad850
-void __fastcall fnt_SHP_Common(void* unused, TTExecCtx* ctx, int distance); // 0x008ad950 (ctx in edx)
+static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy);                  // 0x008ad950
 static int fnt_GetCVTScale(TTExecCtx* s);                                  // 0x008ac370
 unsigned char* fnt_MovePoint(TTExecCtx* env, TTZone* zone, int idx, int delta); // 0x008ac1a0
 unsigned int fnt_RoundDownToGrid(int unused, int d, int a);                // 0x008abfe0
@@ -91,7 +91,13 @@ struct TTGraphicsState {
   int mFixedPpem;                                                          // +0x10
   int mFuncDefs[17];                                                       // +0x14..+0x57
   TTParBlock mParBlock;                                                    // +0x58..+0x67
-  unsigned int mInstrCtrl;                                                 // +0x68
+  union {
+    unsigned int mInstrCtrl;                                                 // +0x68
+    struct {
+      unsigned int mInstrBit0 : 1;
+      unsigned int mInstrBit1 : 1;
+    };
+  };
   int mReserved6c;                                                         // +0x6c
   void* mRoundFunc;                                                        // +0x70
   int mPeriodMask;                                                         // +0x74
@@ -396,19 +402,16 @@ int fnt_GetSingleWidthSlow(TTExecCtx* s)
 }
 
 // @ 0x008ac460
-int fnt_ChangeCvt(TTExecCtx* s, int unused, int idx, int delta)
+void fnt_ChangeCvt(TTExecCtx* s, int unused, int idx, int delta)
 {
   (void)unused;
   if (s->mGS->mGray == 0) {
     int sc = fnt_GetCVTScale(s);
     if (sc != 0x10000 && sc != 0) {
-      int v = (util_FixDiv(delta * 2, sc) + 1) >> 1;
-      s->mGS->mCvt[idx] += v;
-      return v;
+      delta = (util_FixDiv(delta * 2, sc) + 1) >> 1;
     }
   }
   s->mGS->mCvt[idx] += delta;
-  return delta;
 }
 
 // @ 0x008ac4c0
@@ -736,18 +739,43 @@ void fnt_SHE(TTExecCtx* c)
   (void)refY;
 }
 
+static __declspec(noinline) void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
+{
+  TTZone* z = c->mZp2;
+  short reps = c->mRepeat;
+  if (reps < 0) {
+    c->mRepeat = 0;
+    return;
+  }
+  do {
+    c->mStack -= 1;
+    int p = *c->mStack;
+    if (c->mSingleX != 0) {
+      z->mOrgX[p] += dx;
+      z->mTouchFlags[p] |= 1;
+    }
+    if (c->mSingleY != 0) {
+      z->mOrgY[p] += dy;
+      z->mTouchFlags[p] |= 2;
+    }
+    reps--;
+  } while (reps >= 0);
+  c->mRepeat = 0;
+}
+
 // @ 0x008adbe0
 void fnt_SHPIX(TTExecCtx* c)
 {
   int pix = popInt(c);
-  int dx = 0;
   int dy = 0;
-  if (c->mSingleX != 0)
-    dx = util_ShortFracMul(pix, static_cast<unsigned short>(c->mSingleX));
-  if (c->mSingleY != 0)
-    dy = util_ShortFracMul(pix, static_cast<unsigned short>(c->mSingleY));
-  (void)dy;
-  fnt_SHP_Common(0, c, dx);
+  int dx = 0;
+  int sx = static_cast<unsigned short>(c->mSingleX);
+  if (static_cast<short>(sx) != 0)
+    dx = util_ShortFracMul(pix, sx);
+  int sy = static_cast<unsigned short>(c->mSingleY);
+  if (static_cast<short>(sy) != 0)
+    dy = util_ShortFracMul(pix, sy);
+  fnt_SHP_Common(c, dx, dy);
 }
 
 // @ 0x008adc30
@@ -924,18 +952,18 @@ void fnt_INSTCTRL(TTExecCtx* c)
 // @ 0x008ae0b0
 void fnt_SCFS(TTExecCtx* c)
 {
+  TTGraphicsState* gs = GS(c);
   c->mStack -= 1;
   unsigned int sel = static_cast<unsigned int>(*c->mStack);
   c->mStack -= 1;
   unsigned int val = static_cast<unsigned int>(*c->mStack);
-  if (GS(c)->mBackend == 0)
-    return;
-  if (sel == 1) {
-    GS(c)->mInstrCtrl ^= (GS(c)->mInstrCtrl ^ val) & 1;
-    return;
+  if (gs->mBackend != 0) {
+    if (sel == 1) {
+      gs->mInstrBit0 = val;
+    } else if (sel == 2) {
+      gs->mInstrBit1 = val >> 1;
+    }
   }
-  if (sel == 2)
-    GS(c)->mInstrCtrl ^= (GS(c)->mInstrCtrl ^ val) & 2;
 }
 
 // @ 0x008ae100

@@ -36,3 +36,6 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_FLIPRGON@@YAXPAUTTExecCtx@@@Z  008adfa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SuperRound_Err@@YAPAXPAUTTExecCtx@@@Z  008abf90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GETINFO@@YAXPAUTTExecCtx@@@Z  008ae810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SHPIX@@YAXPAUTTExecCtx@@@Z  008adbe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SCFS@@YAXPAUTTExecCtx@@@Z  008ae0b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_ChangeCvt@@YAXPAUTTExecCtx@@HHH@Z  008ac460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -59,6 +59,14 @@ struct KeyRange { MapIter first; MapIter second; };
 struct StringMap : MapHeader
 {
     void equal_range(KeyRange* out, const void* key); // 0x00bab8a0
+    MapIter end() const { MapIter it; it.p = endNode; return it; }
+    MapIter find(const void* key) {
+        KeyRange r;
+        equal_range(&r, key);
+        if (r.first != r.second)
+            return r.first;
+        return end();
+    }
 };
 
 // ---------------------------------------------------------------------------
@@ -197,18 +205,8 @@ struct StringTool
 // @ 0x00baf5d0
 bool __thiscall StringTool::Contains(const void* key)
 {
-    KeyRange r;
-    StringMap* __restrict m = &mMap;
-    m->equal_range(&r, key);
-    MapIter it = r.first;
-    MapIter last = r.second;
-    if (it != last) {
-        if (it.p != *(void**)((char*)this + 0x170)) return true;
-        return false;
-    }
-    void* e = *(void**)((char*)m + 4);
-    if (e != *(void**)((char*)this + 0x170)) return true;
-    return false;
+    MapIter it = mMap.find(key);
+    return it != mMap.end();
 }
 
 // ---------------------------------------------------------------------------

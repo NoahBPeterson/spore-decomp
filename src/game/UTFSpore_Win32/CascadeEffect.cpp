@@ -159,25 +159,55 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
     return 0;
 }
 
-// @ 0x009675c0
+struct PlacementTag_009675c0 {};
+inline void* operator new(unsigned int, void* p, PlacementTag_009675c0) { return p; }
+
+struct __declspec(novtable) CascadeBase0_009675c0 {
+    virtual void v0() = 0;
+};
+struct CascadeBase1_009675c0 {
+    uint32_t mRefCount;
+    CascadeBase1_009675c0() : mRefCount(0) {}
+    virtual void v1() {}
+};
+struct CascadeBase2_009675c0 {
+    CascadeBase2_009675c0() {}
+    virtual void v2() {}
+};
+struct __declspec(novtable) CascadeMid_009675c0 : CascadeBase0_009675c0, CascadeBase1_009675c0, CascadeBase2_009675c0 {
+    float m10;
+    CascadeMid_009675c0() : m10(0.0f) {}
+};
+struct StopwatchMem_009675c0 {
+    uint32_t mPad[6];
+    StopwatchMem_009675c0() { ((Stopwatch*)this)->Ctor(0, 0); }
+};
+struct CascadeImpl_009675c0 : CascadeMid_009675c0 {
+    float m14;
+    StopwatchMem_009675c0 mSw;
+    uint32_t m30;
+    uint32_t m34;
+    uint8_t m38;
+    uint8_t m39;
+    CascadeImpl_009675c0();
+    virtual void v0() {}
+    virtual void v1() {}
+    virtual void v2() {}
+};
+
+// @ 0x009675c0 ??0CascadeImpl_009675c0@@QAE@XZ
+CascadeImpl_009675c0::CascadeImpl_009675c0()
+    : m14(0.1f)
+    , m30(0)
+    , m38(0)
+    , m39(0)
+{
+    ((Stopwatch*)&mSw)->SetUnits(4);
+}
+
 void* S_9675c0::m()
 {
-    void* this_ = this;
-    F(this_, 0x04) = 0x13fa72c;
-    F(this_, 0x08) = 0;
-    F(this_, 0x0c) = 0x1444434;
-    FF(this_, 0x10) = 0.0f;
-    F(this_, 0x00) = 0x14414b8;
-    F(this_, 0x04) = 0x144149c;
-    F(this_, 0x0c) = 0x1441478;
-    FF(this_, 0x14) = g_1488874;
-    Stopwatch* sw = (Stopwatch*)((uint8_t*)this_ + 0x18);
-    sw->Ctor(0, 0);
-    F(this_, 0x30) = 0;
-    FB(this_, 0x38) = 0;
-    FB(this_, 0x39) = 0;
-    sw->SetUnits(4);
-    return this_;
+    return new (this, PlacementTag_009675c0()) CascadeImpl_009675c0();
 }
 
 // @ 0x00980490

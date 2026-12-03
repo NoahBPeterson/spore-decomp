@@ -97,7 +97,8 @@ bool x_thisinstance_setup()
     bool ok;
 
     gpInstanceClass = class_new_m1(*gensym(&s, "thisinstance"), (void*)instance_new, 0, 0x2c, 0, 0);
-    ok = gpInstanceClass != 0;
+    ok = true;
+    ok &= (gpInstanceClass != 0);
     ok &= class_addmethod1(gpInstanceClass, (void*)busy_float, *gensym(&s, "busy"), 1, 0);
     return ok;
 }

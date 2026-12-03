@@ -30,6 +30,10 @@ struct cVec4 {
     float y;
     float z;
     float w;
+
+    inline void Set(float ax, float ay, float az, float aw) {
+        w = aw; x = ax; y = ay; z = az;
+    }
 };
 
 extern "C" void  FUN_00f47380(void* p);   // 0x00f47380  null-checked operator delete (cdecl)
@@ -139,15 +143,7 @@ void cMat4::SetRow(const float* src, char flag)
         mRows[1] = *(const cVec4*)src;
         mRows[0] = *(const cVec4*)src;
 
-        const float qx = src[0] * zero;
-        const float qy = src[1] * zero;
-        const float qz = src[2] * zero;
-        const float qw = src[3] * zero;
-
-        mQ.x = qx;
-        mQ.y = qy;
-        mQ.z = qz;
-        mQ.w = qw;
+        mQ.Set(src[0] * zero, src[1] * zero, src[2] * zero, src[3] * zero);
 
         mS = mQ;
 

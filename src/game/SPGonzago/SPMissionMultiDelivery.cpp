@@ -1283,14 +1283,33 @@ bool cSPMissionMultiDelivery_s00c5_62b0::IsItemTargetPlanet(void* pStarRecord)
 }
 }  // namespace SP
 
-// @ 0x00c570e0
 namespace SP {
+// Plain read-only body kept on cSPMissionMultiDelivery_s00c5_62b0 so intra-TU callers
+// (0x00c57d00, 0x00c57e50) retain MSVC's read-only alias summary; 0x00c570e0 is matched below.
 bool cSPMissionMultiDelivery_s00c5_62b0::IsInBuyerPlanetList(void* pPlanet)
 {
     int32_t count = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
     for (int32_t i = 0; i < count; ++i) {
         if (mpRunnerItems[i].mpPlanet.mpObject == pPlanet)
             return true;
+    }
+    return false;
+}
+struct cSPMissionMultiDelivery_00c570e0 : cSPMissionMultiDelivery_s00c5_62b0 {
+    bool IsInBuyerPlanetList(void* pPlanet);
+};
+// @ 0x00c570e0 ?IsInBuyerPlanetList@cSPMissionMultiDelivery_00c570e0@SP@@QAE_NPAX@Z
+bool cSPMissionMultiDelivery_00c570e0::IsInBuyerPlanetList(void* pPlanet)
+{
+    int32_t count = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
+    int32_t i = 0;
+    if (count > 0) {
+        _ReadWriteBarrier();
+        do {
+            if (mpRunnerItems[i].mpPlanet.mpObject == pPlanet)
+                return true;
+            ++i;
+        } while (i < count);
     }
     return false;
 }
@@ -1313,6 +1332,7 @@ namespace SP {
 bool cSPMissionMultiDelivery_s00c5_62b0::IsItemPickedUpInPlanet()
 {
     int32_t count = (int32_t)((char*)mpBuyerItemsEnd - (char*)mpBuyerItems) / 20;
+    _ReadWriteBarrier();
     for (int32_t i = 0; i < count; ++i) {
         if (!mpBuyerItems[i].mbPickedUp)
             return false;
@@ -1360,9 +1380,14 @@ namespace SP {
 int32_t cSPMissionMultiDelivery_s00c5_62b0::GetNumItemsNotDeliveredToBuyer(void* pPlanet)
 {
     int32_t count = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
-    for (int32_t i = 0; i < count; ++i) {
-        if (mpRunnerItems[i].mpPlanet.mpObject == pPlanet)
-            return mpRunnerItems[i].mRequested - mpRunnerItems[i].mDelivered;
+    int32_t i = 0;
+    if (count > 0) {
+        _ReadWriteBarrier();
+        do {
+            if (pPlanet == mpRunnerItems[i].mpPlanet.mpObject)
+                return mpRunnerItems[i].mRequested - mpRunnerItems[i].mDelivered;
+            ++i;
+        } while (i < count);
     }
     return 0;
 }

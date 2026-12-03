@@ -1001,9 +1001,11 @@ void play_start(t_play* x, float time)
 namespace EA { namespace Audio { namespace Eapd {
 void play_startselect(t_play* x, float group, float time)
 {
-    x->play.StartSelect((unsigned)(__int64)group, time);
-    if (!x->pUpdateCallback)
-        x->pUpdateCallback = ((PlayUpdateManager*)Play_GetUpdateManager())->AddCallback(x, (void*)play_update);
+    x->play.StartSelect((unsigned)group, time);
+    if (!x->pUpdateCallback) {
+        PlayUpdateManager* mgr = (PlayUpdateManager*)Play_GetUpdateManager();
+        x->pUpdateCallback = mgr->AddCallback(x, (void*)play_update);
+    }
 }
 }}}  // namespace EA::Audio::Eapd
 

@@ -5635,27 +5635,50 @@ int B4B1D0::init(void* a, void* b)
     return (int)this;
 }
 
+struct Pair_00b4b2b0 { int first; int second; };
+struct PairRange_00b4b2b0 {
+    Pair_00b4b2b0* first;
+    Pair_00b4b2b0* second;
+    PairRange_00b4b2b0(Pair_00b4b2b0* a, Pair_00b4b2b0* b) : first(a), second(b) {}
+};
+
+static inline PairRange_00b4b2b0 equal_range_00b4b2b0(Pair_00b4b2b0* b, Pair_00b4b2b0* e, int* key, int flags)
+{
+    Pair_00b4b2b0* const it = (Pair_00b4b2b0*)FUN_00b41ea0(b, e, key, flags);
+    if ((it != e) && !(*key < it->first))
+        return PairRange_00b4b2b0(it, it + 1);
+    return PairRange_00b4b2b0(it, it);
+}
+
+static inline Pair_00b4b2b0* find_00b4b2b0(Pair_00b4b2b0* b, Pair_00b4b2b0* e, int* key, int flags)
+{
+    const PairRange_00b4b2b0 r(equal_range_00b4b2b0(b, e, key, flags));
+    if (r.first != r.second)
+        return r.first;
+    return e;
+}
+
 // @ 0x00b4b2b0
 int PairVec::remove(int* key)
 {
-    int* last = this->end;
-    int* it = (int*)FUN_00b41ea0(this->begin, last, key, this->flags14);
-    if (it == last || *key < *it || it == it + 2)
-        it = last;
-    if (it == last)
-        return 0;
-
-    int* src = it + 2;
-    if (src < last) {
-        do {
-            it[0] = src[0];
-            it[1] = src[1];
-            src += 2;
-            it += 2;
-        } while (src != last);
+    PairVec* __restrict self = this;
+    Pair_00b4b2b0* const it = find_00b4b2b0((Pair_00b4b2b0*)self->begin, (Pair_00b4b2b0*)self->end, key, self->flags14);
+    if (it != (Pair_00b4b2b0*)self->end) {
+        Pair_00b4b2b0* src = it + 1;
+        Pair_00b4b2b0* dst = it;
+        Pair_00b4b2b0* last = (Pair_00b4b2b0*)self->end;
+        if (src < last) {
+            do {
+                *dst = *src;
+                ++src;
+                ++dst;
+            } while (src != last);
+        }
+        _ReadWriteBarrier();
+        this->end -= 2;
+        return 1;
     }
-    this->end = this->end - 2;
-    return 1;
+    return 0;
 }
 
 // @ 0x00b4b320

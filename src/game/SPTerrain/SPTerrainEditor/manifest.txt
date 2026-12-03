@@ -18,3 +18,4 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?FUN_00f67770@@YGHPAUTerrainPassState@@PAUTerrainPassInfo@@@Z  00f67770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Destroy@QuadMgr@@QAEXXZ  00f6b840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ResetEditor@cTerrainEditor@TE@@QAEXXZ  00f6bc10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ??0TexVector@@QAE@ABU0@@Z  00f6b4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

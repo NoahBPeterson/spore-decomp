@@ -42,3 +42,4 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065c790@CtorObj@@QAEPAU1@PAX00@Z  0065c790  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4c70@@QAEXD@Z  00ed4c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetThumbnailBackdrop@cSPUIFeedEditAssetView@@QBE?AVKey@ResourceMan@EA@@I@Z  0065c490  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetAssetIndex@cSPUIFeedEdit@@QAEI_K@Z  0065ccd0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include

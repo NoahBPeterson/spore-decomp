@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
@@ -487,16 +488,13 @@ SurfaceDecalQuadSet* SurfaceDecalQuadSet::BaseCtor()
   mLink.mNext = 0;
   mVtbl = &gVtblSurfaceDecals;
   mRenderIndex = -1;
+  _ReadWriteBarrier();
   mCells.mBegin = 0;
   mCells.mEnd = 0;
   mCells.mCap = 0;
-  mBounds.mMin.x = v;
-  mBounds.mMin.y = v;
-  mBounds.mMin.z = v;
+  mBounds.mMin = MakeVec3(v, v, v);
   float nv = -v;
-  mBounds.mMax.x = nv;
-  mBounds.mMax.y = nv;
-  mBounds.mMax.z = nv;
+  mBounds.mMax = MakeVec3(nv, nv, nv);
   return this;
 }
 

@@ -51,10 +51,13 @@ class IData { public:
 }
 namespace EA {
 namespace Clipboard {
-class DataText16 : public IData { public:
+class DataBasic : public IData { public:
     unsigned mnType;       // +4
     unsigned mnRefCount;   // +8
     unsigned mnDataSize;   // +0xc
+    DataBasic() : mnRefCount(0), mnDataSize(0) {}
+};
+class DataText16 : public DataBasic { public:
     unsigned char mData[2];// +0x10
     DataText16(const wchar_t* s, int len);                      // 0x92aae0
     virtual void slot0();
@@ -368,16 +371,15 @@ bool Win32Clipboard::WriteText(const wchar_t* text, int len)
 namespace EA { namespace Clipboard {
 DataText16::DataText16(const wchar_t* s, int len)
 {
-    mnRefCount = 0;
-    mnDataSize = 0;
     mnType = 3;
     if (s) {
         if (len == -1) {
             const wchar_t* p = s;
-            len = -1;
+            int n = -1;
             do {
-                ++len;
+                ++n;
             } while (*p++ != 0);
+            len = n;
         }
         memcpy(mData, s, len * 2);
     } else {

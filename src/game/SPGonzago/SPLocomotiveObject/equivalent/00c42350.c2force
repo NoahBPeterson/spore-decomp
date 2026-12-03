@@ -1,0 +1,3 @@
+# 0x00c42350: c2's choices that make cl 15.00 build retail's bytes from SPLocomotiveObject.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?FUN_00c42350@@YIXPAUcRoad@@@Z t138 eax

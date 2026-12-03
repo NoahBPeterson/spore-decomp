@@ -627,25 +627,27 @@ void Sim::DetachOther()
     }
 }
 
+struct ModeMgr_00bfcb10 {
+    char pad0[0x74];
+    Opaque* p74;
+    char pad78[0xcc - 0x78];
+    int mMode;
+};
+extern ModeMgr_00bfcb10* g_16c7aa4; // 0x016c7aa4
+
 // @ 0x00bfcb10
 double Sim::SimValue()
 {
     float saved = this->m_02c;
     if (GetCurrentGameMode() == 0x1654c10) {
-        int mode = *(int*)(*(char**)0x016c7aa4 + 0xcc);
-        if (mode == 2) {
-            void* o = ((void* (__thiscall*)(void*))this->vt[3])(this);
+        if (g_16c7aa4->mMode == 2) {
+            void* o = ((SimVt*)this)->GetObj();
             int g = ((Opaque*)o)->F_b18530();
-            if (!g)
-                return saved;
-            if (!((Opaque*)g)->F_f25330())
-                return saved;
-            if (!((Opaque*)*(void**)(*(char**)0x016c7aa4 + 0x74))->F_f3f950(o))
-                return saved;
-            return F_eec5c0(o);
-        }
-        if (mode == 1)
+            if (g && ((Opaque*)g)->F_f25330() && g_16c7aa4->p74->F_f3f950(o))
+                return F_eec5c0(o);
+        } else if (g_16c7aa4->mMode == 1) {
             return this->m_038;
+        }
     }
     return saved;
 }

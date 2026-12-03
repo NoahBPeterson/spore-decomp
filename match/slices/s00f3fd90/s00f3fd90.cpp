@@ -5,6 +5,7 @@
 // system: each entry is an 8-byte allocation header followed by a Noun payload.  Only the
 // fields touched by these functions are named; everything else is an explicit pad.
 #include "types.h"
+#include <intrin.h>
 
 struct Noun;
 struct Entry;
@@ -661,26 +662,43 @@ int C::FUN_00f40ae0(void* e)
     return idx;
 }
 
+struct Node4e0_00f40bb0 {
+    uint8_t flag;
+    char pad[0x4df];
+};
+struct Obj_00f40bb0 {
+    char pad[0x70];
+    Node4e0_00f40bb0* mpBegin;
+    Node4e0_00f40bb0* mpEnd;
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline Node4e0_00f40bb0& at(uint32_t i) { return mpBegin[i]; }
+};
+struct Castable_00f40bb0 {
+    virtual void m0();
+    virtual void m1();
+    virtual void m2();
+    virtual void* Cast(uint32_t typeId);
+};
+
 // @ 0x00f40bb0
 void __stdcall FUN_00f40bb0(int* a, void* b)
 {
     if (!a)
         return;
-    void* obj = FUN_00f3e8a0(*a);
+    Obj_00f40bb0* obj = (Obj_00f40bb0*)FUN_00f3e8a0(*a);
     if (!obj)
         return;
     uint32_t u = ScenarioTutorials_GetActive();
-    int count = (*(int*)((char*)obj + 0x74) - *(int*)((char*)obj + 0x70)) / 0x4e0;
-    if (u >= (uint32_t)count)
+    if (u >= obj->size())
         return;
-    char* node = (char*)(*(int*)((char*)obj + 0x70) + u * 0x4e0);
+    _ReadWriteBarrier();
+    Node4e0_00f40bb0* node = &obj->at(u);
     if (!b)
         return;
-    void* vt = *(void**)b;
-    void* r = ((void*(__thiscall*)(void*, int))((void**)vt)[3])(b, (int)&DAT_01186577);
+    void* r = ((Castable_00f40bb0*)b)->Cast(0x01186577);
     if (!r)
         return;
-    *(uint8_t*)((char*)r + 0x78) = (node[0] == 0);
+    *(uint8_t*)((char*)r + 0x78) = (node->flag == 0);
 }
 
 // ---------------------------------------------------------------------------

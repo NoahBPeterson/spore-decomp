@@ -126,7 +126,7 @@ struct GINFO {
 };
 
 int DGifSetupDecompress(GifFileType* f);                     // 0x0084bd20
-int DGifCloseFile(GifFileType* f);                           // 0x0084bce0
+static int DGifCloseFile(GifFileType* f); // 0x0084bce0
 int SkipImage(GifFileType* f);                               // 0x0084bdb0
 int ReadExtBlock(GifFileType* f, char** out);                // 0x0084bc80
 GifFileType* DGifOpenFileHandle(void* fh);                   // 0x0084c2b0
@@ -179,7 +179,7 @@ int ReadExtBlock(GifFileType* f, char** out)
 }
 
 // @ 0x0084bce0
-int DGifCloseFile(GifFileType* f)
+static int DGifCloseFile(GifFileType* f)
 {
     if (f == 0)
         return 0;

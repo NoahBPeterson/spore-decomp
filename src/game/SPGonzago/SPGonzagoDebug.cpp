@@ -19,15 +19,12 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
-extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(strlen)
-#pragma intrinsic(memmove)
 
 // ---- items of slice s0061d240 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
-extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 namespace SP {
 namespace Pollen {
 struct String8 {
@@ -146,14 +143,19 @@ struct EffParserOps {
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s007ec220 end
 
+template <typename T>
+static inline const T& min_alt_0061e200(const T& a, const T& b)
+{
+  return b < a ? b : a;
+}
+
 // @ 0x0061e200
 namespace SP { namespace Pollen {
 String8* String8::erase(unsigned int position, unsigned int n)
 {
   unsigned int nRemaining = (unsigned int)(mpEnd - mpBegin) - position;
-  if (n > nRemaining) n = nRemaining;
+  char* pSrc = mpBegin + position + min_alt_0061e200(n, nRemaining);
   char* pDst = mpBegin + position;
-  char* pSrc = pDst + n;
   if (pDst != pSrc) {
     memmove(pDst, pSrc, (mpEnd - pSrc) + 1);
     mpEnd = (char*)mpEnd + (pDst - pSrc);
