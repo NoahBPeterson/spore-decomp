@@ -2,5 +2,3 @@
 0095ff20  35  Window::MoveBy: complete; +0x60 call and SSE add schedule differ
 0095ff70  54  Window::GrowBy: complete; +0x6c call and SSE add schedule differ
 0095ffd0  35  Window::MoveBy2: complete; +0x6c call and SSE add schedule differ
-00960180  83  Window::ScreenToLocal: complete (calls vtable +0xc8 and copies or zeroes the out pair); equiv UNSUPPORTED 0/400 (fake-arity=396: the float args reach the call as fld/fstp [esp]); original is (float* out, float x, float y)
-009601e0  59  Window::GetChild: complete; equiv WEAK (192 valid, 68.0% cov); returns out in eax, vtable +0xd0 result deref and branch layout differ

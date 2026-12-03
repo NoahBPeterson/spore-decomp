@@ -171,6 +171,7 @@ struct Point2F {
   float y;
   Point2F() {}
   Point2F(float x_, float y_) : x(x_), y(y_) {}
+  Point2F(const Point2F& other) : x(other.x), y(other.y) {}
 };
 
 // Retail 4x4 transform helper matching EA::UTFWin::Transform (0x44 bytes).
@@ -232,11 +233,11 @@ struct IRetailWindow : public EA::UTFWin::IWindow {
   virtual void SetUserData(unsigned int key, EA::COM::IUnknown32* val); // slot 46 (+0xb8)
   virtual bool IsPointInWindow(float x, float y);                     // slot 47 (+0xbc)
   virtual Point2F WindowToScreen(Point2F pt);                         // slot 48 (+0xc0)
-  virtual void ScreenToWindowPt(float x, float y, float* out);        // slot 49 (+0xc4)
-  virtual bool ScreenToWindow(float x, float y, float* out);          // slot 50 (+0xc8)
+  virtual Point2F ScreenToWindowPt(Point2F pt);                       // slot 49 (+0xc4)
+  virtual bool ScreenToWindow(Point2F pt, Point2F& out);              // slot 50 (+0xc8)
   virtual EA::UTFWin::WindowIterator ChildBegin();                    // slot 51 (+0xcc)
-  virtual void ChildEnd(eastl::intrusive_list_node** out);            // slot 52 (+0xd0)
-  virtual void ChildLocate(void* out, void* node);                    // slot 53 (+0xd4)
+  virtual EA::UTFWin::WindowIterator ChildEnd();                     // slot 52 (+0xd0)
+  virtual EA::UTFWin::WindowIterator ChildLocate(IRetailWindow* child); // slot 53 (+0xd4)
   virtual bool ChildAdd(IRetailWindow* child);                        // slot 54 (+0xd8)
   virtual void ChildRemove(IRetailWindow* child);                     // slot 55 (+0xdc)
   virtual void ChildDelete(IRetailWindow* child);                     // slot 56 (+0xe0)
@@ -316,17 +317,17 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   virtual void Invalidate();                              // 0x009600a0
   virtual void InvalidateTransform();                     // 0x009600d0
   virtual Point2F WindowToScreen(Point2F pt);                  // 0x00960100
-  virtual void ScreenToWindowPt(float x, float y, float* out); // 0x00960180
-  virtual void ChildLocate(void* out, void* node);        // 0x009601e0
+  virtual Point2F ScreenToWindowPt(Point2F pt);            // 0x00960180
+  virtual EA::UTFWin::WindowIterator ChildLocate(IRetailWindow* child); // 0x009601e0
   virtual void ChildDelete(IRetailWindow* child);         // 0x00960230
   virtual void ChildDeleteAll();                          // 0x00960280
   virtual bool Resend(EA::UTFWin::Message const& msg);    // 0x009602c0
   virtual bool Notify(EA::UTFWin::Message const& msg);    // 0x009602f0
   virtual void SetFill(EA::UTFWin::IDrawable* drawable);  // 0x00960f20
   virtual bool IsPointInWindow(float x, float y);         // 0x00960fe0
-  virtual bool ScreenToWindow(float x, float y, float* out); // 0x00961150
+  virtual bool ScreenToWindow(Point2F pt, Point2F& out); // 0x00961150
   virtual EA::UTFWin::WindowIterator ChildBegin();        // 0x00961260
-  virtual void ChildEnd(eastl::intrusive_list_node** out);// 0x00961270
+  virtual EA::UTFWin::WindowIterator ChildEnd();          // 0x00961270
   virtual void ChildToFront(IRetailWindow* child);        // 0x00961280
   virtual void ChildToBack(IRetailWindow* child);         // 0x00961300
   virtual EA::UTFWin::IWinProc* NextProc(EA::UTFWin::IWinProc* proc); // 0x009613a0
@@ -410,6 +411,19 @@ IRetailWindow* WindowLayout::GetParent()
   return 0;
 }
 
+// Message's generated payload is an opaque byte array; state-change arguments
+// are four-byte words in the retail layout.
+struct WindowStateChangeMessage {
+  EA::UTFWin::IWindow* mSrc;
+  EA::UTFWin::IWindow* mDst;
+  unsigned int mType;
+  unsigned int mArgs[4];
+  explicit WindowStateChangeMessage(unsigned int changed) {
+    mType = EA::UTFWin::Message::kTypeStateChange;
+    mArgs[0] = changed;
+  }
+};
+
 // @ 0x0095fa60
 void WindowLayout::SetFillColor(unsigned int color)
 {
@@ -417,10 +431,10 @@ void WindowLayout::SetFillColor(unsigned int color)
     mFillColor = color;
     Invalidate();
     if (mpWinMgr != 0) {
-      EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeStateChange);
-      msg.mArgs[0] = 4;
-      IRetailWindow* self = static_cast<IRetailWindow*>(this);
-      mpWinMgr->SendMsg(self, self, msg, false);
+      WindowStateChangeMessage msg(4); // Fill-color change.
+      mpWinMgr->SendMsg(static_cast<IRetailWindow*>(this),
+                        static_cast<IRetailWindow*>(this),
+                        reinterpret_cast<EA::UTFWin::Message&>(msg), false);
     }
   }
 }
@@ -721,18 +735,21 @@ Point2F WindowLayout::WindowToScreen(Point2F pt)
 }
 
 // @ 0x00960180
-void WindowLayout::ScreenToWindowPt(float x, float y, float* out)
+Point2F WindowLayout::ScreenToWindowPt(Point2F pt)
 {
-  (void)x;
-  (void)y;
-  out[0] = 0.0f;
-  out[1] = 0.0f;
+  Point2F result;
+  if (!ScreenToWindow(pt, result))
+    return Point2F(0.0f, 0.0f);
+  return result;
 }
 
 // @ 0x009601e0
-void WindowLayout::ChildLocate(void* out, void* node)
+EA::UTFWin::WindowIterator WindowLayout::ChildLocate(IRetailWindow* child)
 {
-  *static_cast<void**>(out) = node;
+  WindowLayout* childWindow = static_cast<WindowLayout*>(child);
+  return childWindow->mpWinParent == this
+      ? EA::UTFWin::WindowIterator(&childWindow->mChildNode)
+      : ChildEnd();
 }
 
 // 0x00960230: not byte-exact; the byte-exact version is the lifted one in match/slices/s00960230/s00960230.cpp
@@ -965,7 +982,7 @@ bool WindowLayout::IsPointInWindow(float x, float y)
 }
 
 // @ 0x00961150
-bool WindowLayout::ScreenToWindow(float x, float y, float* out)
+bool WindowLayout::ScreenToWindow(Point2F pt, Point2F& out)
 {
   if (mpWinMgr != 0) {
     WindowLayout* cur = this;
@@ -978,19 +995,19 @@ bool WindowLayout::ScreenToWindow(float x, float y, float* out)
     if (dirty != 0)
       mpWinMgr->UpdateWindowCachedTransforms(dirty->AsCanonicalWindow());
   }
-  float inPoint[3] = { x, y, 0.0f };
+  float inPoint[3] = { pt.x, pt.y, 0.0f };
   float nearPt[3];
   mInvGlobalXform.TransformPoint3(nearPt, inPoint);
   float rayDir[3] = { 0.0f, 0.0f, -1.0f };
   float rayVec[3];
   mInvGlobalXform.TransformPoint3NoTrans(rayVec, rayDir);
   if (rayVec[2] <= 1.1920929e-07f && -1.1920929e-07f <= rayVec[2]) {
-    out[0] = 0.0f;
-    out[1] = 0.0f;
+    out.x = 0.0f;
+    out.y = 0.0f;
     return false;
   }
-  out[0] = nearPt[0] - rayVec[0] * (nearPt[2] / rayVec[2]);
-  out[1] = nearPt[1] - rayVec[1] * (nearPt[2] / rayVec[2]);
+  out.x = nearPt[0] - rayVec[0] * (nearPt[2] / rayVec[2]);
+  out.y = nearPt[1] - rayVec[1] * (nearPt[2] / rayVec[2]);
   return true;
 }
 
@@ -1001,9 +1018,9 @@ EA::UTFWin::WindowIterator WindowLayout::ChildBegin()
 }
 
 // @ 0x00961270
-void WindowLayout::ChildEnd(eastl::intrusive_list_node** out)
+EA::UTFWin::WindowIterator WindowLayout::ChildEnd()
 {
-  *out = &mChildList.mAnchor;
+  return EA::UTFWin::WindowIterator(&mChildList.mAnchor);
 }
 
 // @ 0x00961280
