@@ -178,7 +178,7 @@ template<class T> struct AutoRef {
 
 inline uint32_t& MWModelFlags(cMWModel* m) { return *(uint32_t*)m->mFlags; }
 
-inline void ReleaseMWModel(cMWModel* m) {
+__forceinline void ReleaseMWModel(cMWModel* m) {
     int n = m->mRefCount;
     if (n > 1) {
         m->mRefCount = n - 1;
@@ -618,10 +618,10 @@ cRetailEffectParams::~cRetailEffectParams()
 bool cGameModelEffect::HandleIntParam(int kind, void* pa, int n)
 {
     int* a = (int*)pa;
-    char changed = 0;
+    bool changed = false;
     if (kind == 6) {
         if ((int)mGameModelInstanceID != a[0] || (n == 2 && (int)mGameModelGroupID != a[1])) {
-            bool oldVisible = mIsVisible;
+            bool oldVisible = mActive;
             if (oldVisible)
                 ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[0xc / 4])(this, 1);
             cMWModel* p = mGameModel.mpObject;
@@ -634,15 +634,15 @@ bool cGameModelEffect::HandleIntParam(int kind, void* pa, int n)
             if (oldVisible)
                 ((void (__thiscall*)(cGameModelEffect*, int))(*(void***)this)[8 / 4])(this, 1);
         }
-        changed = 1;
+        changed = true;
     }
     unsigned cnt = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
     for (unsigned i = 0; i < cnt; ++i) {
         GmeIComponent* c = mSplitControllers.mpBegin[i].mComponent;
         char r = ((char (__thiscall*)(GmeIComponent*, int, void*, int))(*(void***)c)[0x20 / 4])(c, kind, pa, n);
-        if (r || changed) changed = 1;
+        if (r || changed) changed = true;
     }
-    return changed != 0;
+    return changed;
 }
 
 // @ 0x007d4c60
@@ -908,7 +908,7 @@ cSplitControllerElem* CopyBackwardsTransforms(const cSplitControllerElem* first,
         --dst;
         dst->xform = last->xform;
         dst->mUnk38 = last->mUnk38;
-        dst->mRef = last->mRef;
+        dst->mRef = last->mRef.mpObject;
     }
     return dst;
 }
