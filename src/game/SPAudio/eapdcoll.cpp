@@ -155,6 +155,7 @@ public:
     }
 
     bool       Init(int count, void* a, void* b);                 // 0xa58950
+    void       InitName(const char* name);                        // 0xa59250
     void       Destroy();                                         // 0xa589e0
     ~CollTable();                                                 // 0xa589e0
     void       FreeChains(unsigned count);                        // 0xa57900
@@ -261,7 +262,6 @@ void      CollSymbol(void* x, uint32_t a, uint32_t b);                          
 bool      CollLessList(CollList* a, CollList* b);                               // 0xa58570
 void      CollWriteDelete(void* x, unsigned a, unsigned b, int argc, void* argv); // 0xa588d0
 void      CollWriteClear(void* x, unsigned a, unsigned b);                      // 0xa58920
-void      CollTableInitName(CollTable* self, const char* name);                 // 0xa59250
 void      CollParseOldData(t_coll* x, int arg2, int arg3, int count, Atom* atoms); // 0xa58cf0
 void      CollWriteList(void* x, uint32_t, const char*, int argc, Atom* argv);  // 0xa58e70
 bool      CollWriteClassNew();                                                  // 0xa58ec0
@@ -280,8 +280,8 @@ extern void*       gCollWriteClass;    // 0x167561c
 extern uint32_t    gListSymbol2;       // 0x16758a0
 extern const char* gVguiA;             // 0x15543b0
 
-static const char* kAtomPoolName = "EAPd/CollectionAtomPool";
-static const char* kMapName = "EAPd/CollectionMap";
+static const char kAtomPoolName[] = "EAPd/CollectionAtomPool";
+static const char kMapName[] = "EAPd/CollectionMap";
 
 }  // namespace Eapd
 }  // namespace Audio
@@ -574,13 +574,14 @@ NOINLINE void CollList::MergeSort(CollList* other, Atom key)
             if (CollLessList(j, i)) {
                 CollList* jn = j->next;
                 if (j != jn) {
-                    jn->prev = j->prev;
-                    j->prev->next = jn;
+                    CollList* last = jn->prev;
+                    last->next->prev = j->prev;
+                    j->prev->next = last->next;
                     CollList* ip = i->prev;
                     ip->next = j;
                     j->prev = ip;
-                    jn->prev = i;
-                    i->prev = jn;
+                    last->next = i;
+                    i->prev = last;
                 }
                 j = jn;
             } else {
@@ -840,7 +841,7 @@ NOINLINE CollRecv* CollRecv::Construct(void* arg)
     mPool.mCount = 0;
     mPool.mHigh = 0;
 
-    CollTableInitName(&mTable, kMapName);
+    mTable.InitName(kMapName);
 
     mList.next = &mList;
     mList.prev = &mList;
