@@ -12,3 +12,4 @@
 ../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?cTerrainDistributeCommand_ctor@@YIPAUcTerrainDistributeCommand@@PAU1@@Z  00f63190  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?cTDDebugCommand_Execute@@YIXPAUcTerrainSubCommand@@HPAVcArguments@ArgScript@EA@@@Z  00f631f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?SWARM_TerrainDistributeAddCommands@@YAXPAUcTerrainRegistrar@@0@Z  00f63650  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeDescription.cpp  ?cTDDistanceCommand_Execute@@YIXPAUcTerrainSubCommand@@HPAVcArguments@ArgScript@EA@@@Z  00f632f0  /O2 /MD /Gy /TP /Isrc/game/include

@@ -147,16 +147,30 @@ struct W6890 {
     int* m0;
     int get(unsigned idx);
 };
+struct LocalLightSlot {
+    unsigned mFlags;
+    SP::cLocalLightInfo mValue;
+};
 struct W6920 {
-    int** m0;
+    LocalLightSlot** m0;
     unsigned next(unsigned idx);
 };
+// Retail cache slots include the payload and its aligned padding. Only the
+// leading slot-state word is accessed by the next-index scans.
+struct EnvLightingSlot {
+    unsigned mFlags;
+    unsigned mPayload[(0x1f0 - 4) / 4];
+};
+struct LocalLightingSlot {
+    unsigned mFlags;
+    unsigned mPayload[(0x1e0 - 4) / 4];
+};
 struct W6980 {
-    int** m0;
+    EnvLightingSlot** m0;
     unsigned next(unsigned idx);
 };
 struct W69e0 {
-    int** m0;
+    LocalLightingSlot** m0;
     unsigned next(unsigned idx);
 };
 struct W67f0 {
@@ -2236,40 +2250,34 @@ W68c0* W68c0::copyFrom(const W68c0* s)
 // @ 0x00706920
 unsigned W6920::next(unsigned idx)
 {
-    unsigned v = *(unsigned*)((idx & 0x7f) * 0xc4 + (char*)m0[idx >> 7]);
-    do {
-        if ((v >> 30) & 1)
-            return 0x3fffffff;
+    while (!((unsigned char)(m0[idx >> 7][idx & 0x7f].mFlags >> 30) & 1)) {
         ++idx;
-        v = *(unsigned*)((idx & 0x7f) * 0xc4 + (char*)m0[idx >> 7]);
-    } while ((int)v < 0);
-    return idx;
+        if (!((unsigned char)(m0[idx >> 7][idx & 0x7f].mFlags >> 31) & 1))
+            return idx;
+    }
+    return 0x3fffffff;
 }
 
 // @ 0x00706980
 unsigned W6980::next(unsigned idx)
 {
-    unsigned v = *(unsigned*)((idx & 0x7f) * 0x1f0 + (char*)m0[idx >> 7]);
-    do {
-        if ((v >> 30) & 1)
-            return 0x3fffffff;
+    while (!((unsigned char)(m0[idx >> 7][idx & 0x7f].mFlags >> 30) & 1)) {
         ++idx;
-        v = *(unsigned*)((idx & 0x7f) * 0x1f0 + (char*)m0[idx >> 7]);
-    } while ((int)v < 0);
-    return idx;
+        if (!((unsigned char)(m0[idx >> 7][idx & 0x7f].mFlags >> 31) & 1))
+            return idx;
+    }
+    return 0x3fffffff;
 }
 
 // @ 0x007069e0
 unsigned W69e0::next(unsigned idx)
 {
-    unsigned v = *(unsigned*)((idx & 0x7f) * 0x1e0 + (char*)m0[idx >> 7]);
-    do {
-        if ((v >> 30) & 1)
-            return 0x3fffffff;
+    while (!((unsigned char)(m0[idx >> 7][idx & 0x7f].mFlags >> 30) & 1)) {
         ++idx;
-        v = *(unsigned*)((idx & 0x7f) * 0x1e0 + (char*)m0[idx >> 7]);
-    } while ((int)v < 0);
-    return idx;
+        if (!((unsigned char)(m0[idx >> 7][idx & 0x7f].mFlags >> 31) & 1))
+            return idx;
+    }
+    return 0x3fffffff;
 }
 
 // @ 0x00706ab0

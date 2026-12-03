@@ -8,9 +8,6 @@
 # 46-60 B but the disassembler region runs into the following perform body, 185-233 B), so their
 # byte counts are not comparable - the gate and the source are still the meaningful checks.
 
-00a52080 199 non-byte-exact; EAPD mtof_new ctor (46 bytes) vs card region 233 (the following perform body 0xa520b0 is unlisted, so the oracle over-measures the region; our ctor emits correctly then the perform body follows); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read) on unresolved pd globals)
-00a52170 151 non-byte-exact; EAPD ftom_new ctor, same over-measured-region artifact as 00a52080; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
-00a52230 151 non-byte-exact; EAPD rmstodb_new ctor, same over-measured-region artifact; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
 00a522f0 151 non-byte-exact; EAPD powtodb_new ctor, same over-measured-region artifact; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
 00a523b0 183 non-byte-exact; EAPD dbtopow_new ctor, same over-measured-region artifact; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
 00a52490 183 non-byte-exact; EAPD dbtorms_new ctor, same over-measured-region artifact; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))

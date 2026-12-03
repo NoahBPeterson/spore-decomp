@@ -211,9 +211,14 @@ inline void PushBackInline(Vec3Vec* v, Vector3* value) {
     }
 }
 
+namespace EA { namespace Swarm { class cEffectsParser; } }
 struct ScreenEffect {
     uint32_t m00[12];
     float    mFactor;   // +0x30
+    uint32_t m34;
+    unsigned __int64 mTextureID; // +0x38
+    uint32_t m40[18];
+    EA::Swarm::cEffectsParser* mEffectsParser; // +0x88
 };
 struct SphereSurface {
     uint32_t m00[12];
@@ -658,17 +663,21 @@ void* VectorPushBack3(int* self, Vector3* value)
     return 0;
 }
 
+namespace {
+struct cScreenFilterTextureCommand : EA::ArgScript::cCommandBase {
+    ScreenEffect* mEffect;
+    virtual void Execute(EA::ArgScript::cArguments* args);
+};
+}
+
 // @ 0x007ecb50
-extern "C" void ScreenFilterTextureExecute(int* self, EA::ArgScript::cArguments* args)
+void cScreenFilterTextureCommand::Execute(EA::ArgScript::cArguments* args)
 {
-    void** p = (void**)args->MainArguments(1);
-    uint32_t count = *(uint32_t*)p;
-    ScreenEffect* fx = *(ScreenEffect**)((char*)self + 0xc);
-    extern void Vec3Resize(ScreenEffect*, uint32_t);
-    Vec3Resize(fx, count);
-    void** o = (void**)args->OptionArguments("factor", 1);
-    if (o)
-        fx->mFactor = ArgToFloat(*(void**)((char*)self + 4), *o);
+    const char* const* arguments = args->MainArguments(1);
+    mEffect->mTextureID = mEffect->mEffectsParser->LookupRes(0x101, *arguments);
+    const char* const* factor = args->OptionArguments("factor", 1);
+    if (factor)
+        mEffect->mFactor = reinterpret_cast<cArgParser*>(mParser)->ToFloat(*factor);
 }
 
 // @ 0x007ecc30

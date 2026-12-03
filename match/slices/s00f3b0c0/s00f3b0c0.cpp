@@ -406,12 +406,14 @@ int cSim::FUN_00f3bec0(int idx) {
 // @ 0x00f3bf00
 // ---------------------------------------------------------------------------
 int cSim::FUN_00f3bf00(int a, int b) {
-    int iVar1 = FUN_00f3be60(a);
-    if (iVar1 != 0 && b >= 0 &&
-        b < (*(int*)(iVar1 + 0x88) - *(int*)(iVar1 + 0x84)) / 0x188) {
-        return b * 0x188 + *(int*)(iVar1 + 0x84);
+    int result = 0;
+    int item = FUN_00f3be60(a);
+    if (item != 0 && b >= 0 &&
+        b < (*(int*)(item + 0x88) - *(int*)(item + 0x84)) / 0x188) {
+        _ReadWriteBarrier();
+        result = b * 0x188 + *(int*)(item + 0x84);
     }
-    return 0;
+    return result;
 }
 
 // ---------------------------------------------------------------------------
