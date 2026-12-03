@@ -84,7 +84,7 @@
 00c72c60 69 regalloc: c2force-equivalent (one register directive + one scratch pick give retail's bytes). (/O2 /MD /Gy /EHsc /TP) cPlanet::AddDebugInfo: COMPLETE; body identical apart from the indirect call's register (`mov edx,[eax+0x4c]; call edx` needs the vtable slot in edx) and one scratch pick. flags: /O2 /MD /Gy /EHsc /TP
 00c72d70 74 regalloc: map find + node compare. Whole body present and correct (lower-bound on the rbtree, then key/end node compare, then the +0xaa byte). This build computes `rest` once and the register web comes out shifted: this stays in ecx (retail moves it to esi), end lands in esi (retail edi), and the leading shape is the `movzx eax,[ecx+0x11d4]` reload form instead of the `lea eax,[ea]` form. c2force derives reg this/end (esi/edi) and two scratch picks but the forced build is still 86 vs 90 bytes: retail keeps end in edi *and* has the dead `mov eax,edi; cmp eax,edi` before the pops. flags: /O2 /MD /Gy /EHsc /TP
 00c72e10 415 rebuild vehicle/city data: size 534 vs 910, eastl inlines collapsed differently flags: /O2 /MD /Gy /EHsc /TP
-00c731a0 183 build 0x2c vector entry: size 211 vs 174, aggregate copy schedule differs flags: /O2 /MD /Gy /EHsc /TP
+00c731a0 183 build 0x2c vector entry: size 211 vs 174, aggregate copy schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00c733b0 279 cSpatialObject::Reset: sequence present, size 369 vs 354, inline dtor scheduling differs flags: /O2 /MD /Gy /EHsc /TP
 00c73520 89 collect civ cities: correct now, stack slots and out-in-edi vs esi differ flags: /O2 /MD /Gy /EHsc /TP
 00c735e0 124 lower_bound lookup: structure present, size 137 vs 131, doubles as an insert probe flags: /O2 /MD /Gy /EHsc /TP

@@ -13,4 +13,4 @@
 # (fsqrt/fdivrp/fcompi) with SSE and the exact expression nesting that produced
 # that schedule -- and the byte layout of the two transform outputs that feed the
 # second normalisation -- could not be recovered.  Code size 333 vs 538.
-00b146a0 417 complete WEAK /O2 /MD /Gy /EHsc /TP: unnamed transform/drive update; structural reconstruction reaches only the shallow paths (difftest 400/400 inputs valid but 28.1% coverage, 43/153 insns) because the x87/SSE expression schedule and the transform-output locals cannot be reconstructed from the disassembly.
+00b146a0 417 complete WEAK /O2 /MD /Gy /EHsc /TP: unnamed transform/drive update; structural reconstruction reaches only the shallow paths (difftest 400/400 inputs valid but 28.1% coverage, 43/153 insns) because the x87/SSE expression schedule and the transform-output locals cannot be reconstructed from the disassembly. flags: /O2 /MD /Gy /EHsc /arch:SSE /fp:fast

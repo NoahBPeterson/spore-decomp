@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
 004234b0 4 AppendSprintfVa: only the two inline temps (remaining at -0x20, end at -0x1c) have swapped stack slots. Writing remaining() as (unsigned)(mpCapacity - mpEnd) hoists it into the comparison temp (right slot) but drops the else-branch copy of end(), so a named end() local is needed to restore it; no form yet produces both slots at once. flags: /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-0045dca0 11 Matrix44 copy ctor; compiler-unrolled 4-row staging not reproduced flags: /Od /Ob1 /MD /Gy /TP
+0045dca0 11 Matrix44 copy ctor; compiler-unrolled 4-row staging not reproduced flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

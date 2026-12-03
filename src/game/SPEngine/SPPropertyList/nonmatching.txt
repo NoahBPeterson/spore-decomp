@@ -12,7 +12,7 @@
 006a22a0 242 eastl::vector<pair<unsigned int,EA::Variant> >::DoInsertValue - complete reimplementation, size differs flags: /O2 /MD /Gy /EHsc /TP /GS-
 006a25a0 129 SP::cDirectPropertyList::GetDescription - complete; inlined lower_bound + string-Variant accessor (hashtable find 0x6a19b0, Destruct 0x93db80); register allocation and block layout differ [equiv: PASS] flags: /O2 /MD /Gy /EHsc /TP /GS-
 006a2660 121 SP::cDirectPropertyList::GetIntProperty - complete; inlined lower_bound + VariantT<int> conversion (0x60d990); register allocation differs [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-
-006a2710 124 SP::cDirectPropertyList::GetFloatProperty - complete; inlined lower_bound + VariantT<float> conversion (0x6a1a10); register allocation differs [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-
+006a2710 124 SP::cDirectPropertyList::GetFloatProperty - complete; inlined lower_bound + VariantT<float> conversion (0x6a1a10); register allocation differs [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 006a2940 100 eastl::vector<pair>::insert(iterator,value) - complete; append fast path inlined, DoInsertValue only when growing [equiv: PASS] flags: /O2 /MD /Gy /EHsc /TP /GS-
 006a2cb0 62 eastl::vector_map::erase(key) - complete flags: /O2 /MD /Gy /EHsc /TP /GS-
 006a2f60 194 SP::cPropertyList::Read - complete; IO/PropertyManager/vtable+0x2c/resize path reproduced [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-

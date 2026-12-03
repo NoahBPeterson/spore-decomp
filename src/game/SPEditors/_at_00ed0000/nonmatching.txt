@@ -18,7 +18,7 @@
 00ed9e60 111 UI/banning predicate reconstructed (gate, ban keys 1000/1002/1001, app/viewer/key path) but codegen differs; equiv: WEAK (200 valid, 6.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00eda130 300 complete; editor-mode cursor/handler install, heavy EA input vtable dispatch (flags /O2 /MD /Gy /TP); equiv UNSUPPORTED (0/400 valid inputs, fault(read))
 00eda2f0 738 complete; primary IWindow message switch (flags /O2 /MD /Gy /TP); equiv FAIL on leftover eax (47bf0000 vs 0, only 8 valid inputs / 16% coverage) - ABI-undefined dead return-register artifact
-00eda6f0 588 complete; +0x44 sub-object handler (flags /O2 /MD /Gy /TP); equiv UNSUPPORTED (0/400 valid inputs, fault(read))
+00eda6f0 588 complete; +0x44 sub-object handler (flags /O2 /MD /Gy /TP /arch:SSE); equiv UNSUPPORTED (0/400 valid inputs, fault(read))
 00edaa80 85 complete; constructor (flags /O2 /MD /Gy /TP); equiv PASS 400/400 100% coverage; residual is literal-0 register-choice (ecx vs ebx) ordering
 00edaca0 59 regalloc: menu-item dispatch rewritten with Menu2Opener->OnMenuItemSelected (thiscall, ret 8) and pointer members mpNamingItems/mpNamingItemsEnd + Menu2* mpMenu; structure now matches retail exactly except one missing re-materialised count: retail computes (end-begin)>>2 twice (once for the <=0 guard into the temp, once for the loop bound into esi) while cl 15 CSEs the two and reuses one register (limit in ecx, i in edx, off in esi vs retail esi/ecx/edx); c2f.py forces the scratch/order picks but cannot create the second computation
 00edad00 156 complete; tutorial-entry rebuild (flags /O2 /MD /Gy /TP); equiv PASS 391/400 100% coverage
@@ -26,5 +26,5 @@
 00edb120 364 acts-bar entry refresh; abridged UI reconstruction. flags /O2 /MD /Gy /TP; difftest UNSUPPORTED (0 valid inputs)
 00edb4c0 363 acts-bar init/popup menu build; abridged cString/menu loop. flags /O2 /MD /Gy /TP; difftest UNSUPPORTED (0 valid inputs)
 00edb750 452 message handler switch; complete. flags /O2 /MD /Gy /TP; difftest WEAK (400 valid, 10.4% coverage, no mismatch)
-00edbac0 366 UI init; complete (thiscall cSPUILayout/cConnectionDialog). flags /O2 /MD /Gy /TP; equiv: WEAK (85 valid, 29.0% coverage, no mismatch)
+00edbac0 366 UI init; complete (thiscall cSPUILayout/cConnectionDialog). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv: WEAK (85 valid, 29.0% coverage, no mismatch)
 00edbef0 79 message handler; complete (fastcall/ecx=this, bool). flags /O2 /MD /Gy /TP; equiv: WEAK (400 valid, 55.6% coverage, no mismatch)

@@ -2,7 +2,7 @@
 00f2a490  119  eastl copy_backward of 0x34-byte elements; equiv WEAK (124 valid, 15.2% coverage, no mismatch). flags /O2 /MD /Gy /TP
 00f2a510  305  FIXED return type is bool (?FUN_00f2a510@@YA_N...); equiv PASS (228 valid, 78.1% coverage). flags /O2 /MD /Gy /TP
 00f2a6a0  951  FIXED vector lives at +0x4cc (was +0x4d0); added the initial erase(begin,end); restored the mode 1/2/4/5 switch and the insert(end)/push_back thiscall calls; equiv WEAK (221 valid, 55.0% coverage, no mismatch). flags /O2 /MD /Gy /TP
-00f2aac0  306  FIXED real fn initialises the 0x234-byte object (floats, embedded 0x1a0 buffer) and returns this in eax - it is not a command-list builder; equiv PASS (400 valid, 100% coverage). flags /O2 /MD /Gy /TP
+00f2aac0  306  FIXED real fn initialises the 0x234-byte object (floats, embedded 0x1a0 buffer) and returns this in eax - it is not a command-list builder; equiv PASS (400 valid, 100% coverage). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f2ada0  136  FIXED insert/erase are thiscall members called with (pos,count,&tmp)/(first,last); BuildData modelled with scalar fields; equiv PASS (341 valid, 100% coverage). flags /O2 /MD /Gy /TP
 00f2ae60  235  loading building-data list; original faults on its virtual-call chain for every generated input; equiv UNSUPPORTED (0/400 valid). flags /O2 /MD /Gy /TP
 00f2afc0  153  FIXED lower_bound's upper bound is the insert hint (param_2), not mpEnd; Vec18::insert is a thiscall (ecx=this); equiv PASS (255 valid, 100% coverage). flags /O2 /MD /Gy /TP

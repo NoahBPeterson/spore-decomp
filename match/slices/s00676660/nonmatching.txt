@@ -1,3 +1,3 @@
 00676710  186  Controller::AwardAchievement: complete; register allocation (id kept in ebx, return value spilled) and extra it==it+1 check differ
 00676810  150  Controller::FUN_00676810 (load records): complete; compiler rotates the read loop and drops the sete/test after the first read
-00677530  107  UIHost::FUN_00677530 (SetWindowImage-ish): complete; needs /arch:SSE /fp:fast, ecx/eax shuffle around the image release differs
+00677530  107  UIHost::FUN_00677530 (SetWindowImage-ish): complete; needs /arch:SSE /fp:fast, ecx/eax shuffle around the image release differs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
