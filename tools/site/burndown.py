@@ -353,7 +353,7 @@ def body(fps, cache=None, prs_path=None):
                              ("rd_locals", "Machine variable names", "<code>t1001</code>, <code>param_1</code>, "
                               "<code>iVar1</code>."),
                              ("rd_caselits", "Numbered cases", "<code>case 0x5d68776:</code> where the original names "
-                              "an enum value or constant (0x100 and up).")):
+                              "an enum value or constant.")):
         h.append(tile(pts, key, title, what, "var(--equiv)"))
     h.append('</div><h2>Placement</h2><p class="note">Files under <code>src/game</code> are named after the development '
              'build\'s object files. Functions whose object file is not known yet live in placeholder files named by '
