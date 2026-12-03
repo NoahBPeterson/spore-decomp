@@ -33,3 +33,4 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103b640@@YAXPAH0H@Z  0103b640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?CreatePlanetaryArtifact@cGameNounManager_s0103_93a0@@QAEPAXXZ  0103a080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?f_b320@TSx@@QAE_NPAH@Z  0103b320  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?WriteSTLSequenceT@@YAXPAUIStreamWrite@@PAUNPCVector@@@Z  0103b460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

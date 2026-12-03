@@ -2931,12 +2931,17 @@ void random_shuffle(ResourceKey* first, ResourceKey* last, RandomLinearCongruent
     } while (i < last);
 }
 
+static __forceinline void WriteNPCStoreCount(void* stream, unsigned count)
+{
+    WriteUint32(stream, &count, 1, 0);
+}
+
 // @ 0x0103b460
 void WriteSTLSequenceT(IStreamWrite* stream, NPCVector* list)
 {
     int count = (int)(list->mpEnd - list->mpBegin);
-    void* base = ((ObjV18*)stream->v8())->v6();
-    WriteUint32(base, &count, 1, 0);
+    ObjV18* resource = (ObjV18*)stream->v8();
+    WriteNPCStoreCount(resource->v6(), count);
     intrusive_ptr<cNPCStore_s0103_b3e0>* it = list->mpBegin;
     intrusive_ptr<cNPCStore_s0103_b3e0>* end = list->mpEnd;
     for (; it != end; ++it) {

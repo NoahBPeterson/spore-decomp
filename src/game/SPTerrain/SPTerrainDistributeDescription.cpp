@@ -475,13 +475,14 @@ void __fastcall cTDDistanceCommand_Execute(cTerrainSubCommand* command, int, cAr
 {
     const char* const* arguments = args->MainArguments(1);
     cTerrainDistributeUserData* data = command->mpData;
-    float dist = command->mpParser->ParseFloat(arguments[0]);
-    data->mDesc.mLevelInfo[data->mLevelIndex].mActiveDist = dist;
+    data->mDesc.mLevelInfo[data->mLevelIndex].mActiveDist =
+        command->mpParser->ParseFloat(arguments[0]);
     const char* const* opt = args->OptionArguments("verticalWeight", 1);
     if (opt != 0) {
-        data = command->mpData;
-        float weight = command->mpParser->ParseFloat(opt[0]);
-        data->mDesc.mLevelInfo[data->mLevelIndex].mActiveFacing = weight;
+        cTerrainArgumentParser* parser = command->mpParser;
+        cTerrainDistributeUserData* verticalData = command->mpData;
+        verticalData->mDesc.mLevelInfo[verticalData->mLevelIndex].mActiveFacing =
+            parser->ParseFloat(opt[0]);
     }
 }
 
