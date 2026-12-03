@@ -610,19 +610,16 @@ void __stdcall FUN_00cee920(void *obj, void *arg2, float c, void *arg4, float *o
     f = (float)(((double(__thiscall *)(void *))FUN_00bd7d00)(obj) * g_13eb960 - g_1471064);
     v = (c - f * 0.5f) - g_169cc1c;
     *out = v;
-    v = v * g_169cc1c;
+    v = *out * g_169cc1c;
     *out = v;
     if (v > 1.0f)
         *out = 1.0f;
-    else if (v >= 0.0f) {
-        if (v < 0.05f)
-            *out = 0.05f;
-    } else {
-        if (v > -0.05f)
-            *out = -0.05f;
-        else if (v < -1.0f)
-            *out = -1.0f;
-    }
+    else if (v >= 0.0f && v < 0.05f)
+        *out = 0.05f;
+    else if (v <= 0.0f && v > -0.05f)
+        *out = -0.05f;
+    else if (v < -1.0f)
+        *out = -1.0f;
 }
 
 // @ 0x00cee9c0

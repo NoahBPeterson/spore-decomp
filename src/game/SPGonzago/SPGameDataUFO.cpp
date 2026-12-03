@@ -11,6 +11,7 @@ extern "C" char g_1570858[];
 extern "C" char g_1573290[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cCombatant.h"
 #include "SP/cGameData.h"
@@ -275,11 +276,11 @@ struct TerrainSphere {
 struct cTerrainEditor {
     TerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
-struct MsgObj     { void FUN_0106dcd0(); };                 // 0x0106dcd0
+struct MsgObj     { void FUN_0106dcd0(uint32_t eventID); };                 // 0x0106dcd0
 UFOObj*         GetUFOSimulator_s00c3_89f0();          // 0x00ffbe50
 MissionMgr*     GetMissionManager();        // 0x00feb9f0
 cTerrainEditor* NounManager_s00c3_89f0();              // 0x00b3d300
-MsgObj*         FUN_010666a0(uint32_t);     // 0x010666a0
+MsgObj*         FUN_010666a0();     // 0x010666a0
 struct MsgHandler5 { uint32_t a, b, c, d, e; };
 void EA_RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);  // 0x00571db0
 namespace Skinner {
@@ -2515,17 +2516,14 @@ float UFOThing::FUN_00c389f0(float d)
     }
 
     float hi = m7f8;
-    float v  = m7f4 + d;
-    float lo = 0.0f;
-    v = (v < lo) ? lo : v;
-    v = (hi < v) ? hi : v;
+    float v = SseClamp(m7f4 + d, 0.0f, hi);
     m7f4 = v;
 
     if (m714 == 0 && v <= m7f8 * 0.2f) {
         TerrainSphere* t = NounManager_s00c3_89f0()->GetCurrentTerrainSphere();
         if (t != 0 && !t->FUN_00c772c0(0x66269e7)) {
             t->FUN_00c77bf0(0x66269e7);
-            FUN_010666a0(0x73213921)->FUN_0106dcd0();
+            FUN_010666a0()->FUN_0106dcd0(0x73213921);
         }
     }
     return m7f4;

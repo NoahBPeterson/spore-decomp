@@ -8,6 +8,7 @@ extern "C" char g_147a948[];
 extern "C" char g_147a96c[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoTimer.h"
@@ -385,17 +386,15 @@ float FUN_00d386a0()
     float a = ((cTerrainSphere*)((cTerrainEditor*)X_NounManager())->GetCurrentTerrainSphere())->FUN_c75680(0);
     float b = ((cTerrainSphere*)((cTerrainEditor*)X_NounManager())->GetCurrentTerrainSphere())->FUN_c75680(1);
 
-    float total = ((g_len1582e38[3] + g_len1582e38[2]) + g_len1582e38[1]) + g_len1582e38[0];
     float t = 0.0f;
+    float total = ((g_len1582e38[2] + g_len1582e38[3]) + g_len1582e38[1]) + g_len1582e38[0];
     if (0.0f < total)
         t = (a - b) / total;
 
     if (X_GlobalGet() != 0)
         t = t + ((Cls_e3f7a0*)X_GlobalGet())->F(0xa426730b);
 
-    if (t < -1.0f) t = -1.0f;
-    if (t > 1.0f)  t = 1.0f;
-    return t;
+    return SseClamp(t, -1.0f, 1.0f);
 }
 
 // @ 0x00d38780
