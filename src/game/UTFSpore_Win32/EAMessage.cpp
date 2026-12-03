@@ -2,6 +2,8 @@
 // Object file: UTFSpore_Win32/EAMessage.obj.
 
 #include "game/types.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 #include <new>
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/MessageQueue.h"
@@ -67,6 +69,8 @@ static inline void CopyHandlerInfo(HandlerInfo& dst, const HandlerInfo& src)
 
 struct HashTableOps : public HandlerInfoMap {
     void allocateBuckets(HandlerMapNode** buckets, unsigned int count); // 0x00693230
+    void find(void* outIter, const unsigned int* key);                  // 0x00645ed0
+    void eraseKey(const unsigned int* key);                             // 0x00a460d0
 };
 
 struct ServerDtorHelper : public EA::Messaging::Server {
@@ -458,18 +462,23 @@ void MessageDeque::pushFrontAux(const Message* value)
 // @ 0x00884390
 void MessageDeque::pushBackAux(const Message* value)
 {
-    Message v = *value;
-    if ((unsigned int)((int)(this->mItEnd.mpCurrentArrayPtr - this->mpPtrArray) + 1) >= this->mnPtrArraySize)
+    Message v;
+    CopyMessage(v, *value);
+    if ((int)(this->mItEnd.mpCurrentArrayPtr - this->mpPtrArray) + 1 >= (int)this->mnPtrArraySize)
         this->grow(1, 1);
     Message* node = static_cast<Message*>(EASTLAlloc(0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
     this->mItEnd.mpCurrentArrayPtr[1] = node;
     Message* cur = this->mItEnd.mpCurrent;
     if (cur != 0)
-        *cur = v;
-    ++this->mItEnd.mpCurrentArrayPtr;
-    Message* base = this->mItEnd.mpCurrentArrayPtr[0];
-    this->mItEnd.mpBegin = base;
-    this->mItEnd.mpEnd = base + 8;
+    {
+        *(volatile unsigned int*)&cur->mId = v.mId;
+        *(EA::Messaging::IMessageRC* volatile*)&cur->mpMessageRC = v.mpMessageRC;
+        *(EA::Messaging::IHandlerRC* volatile*)&cur->mpHandlerRC = v.mpHandlerRC;
+        *(volatile int*)&cur->mnPriority = v.mnPriority;
+        cur->mpHandlerFunction = v.mpHandlerFunction;
+        cur->mpHandlerFunctionContext = v.mpHandlerFunctionContext;
+    }
+    static_cast<MessageDequeIter&>(this->mItEnd).SetSubarray(this->mItEnd.mpCurrentArrayPtr + 1);
     this->mItEnd.mpCurrent = this->mItEnd.mpBegin;
 }
 
@@ -506,8 +515,9 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
         this->mHandlerInfoMapMutex.Lock(g_MutexLockTimeout);
 
     HandlerMapNode* it[2];
-    HashtableFind(&this->mHandlerInfoMap, it, &id);
-    if (it[0] != this->mHandlerInfoMap.mpBucketArray[this->mHandlerInfoMap.mnBucketCount]) {
+    HashTableOps* tbl = static_cast<HashTableOps*>(&this->mHandlerInfoMap);
+    tbl->find(it, &id);
+    if (it[0] != tbl->mpBucketArray[tbl->mnBucketCount]) {
         HandlerInfoList* list = it[0]->mValue.second;
         HandlerListNode* head = static_cast<HandlerListNode*>(&list->mNode);
         for (HandlerListNode* p = static_cast<HandlerListNode*>(head->mpNext); p != head; p = static_cast<HandlerListNode*>(p->mpNext)) {
@@ -523,18 +533,21 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
                 }
                 found = true;
                 if (p != head) {
-                    p->mpNext->mpPrev = p->mpPrev;
-                    p->mpPrev->mpNext = p->mpNext;
-                    FreeMemory(p);
+                    p = static_cast<HandlerListNode*>(p->mpNext);
+                    eastl::ListNodeBase* dead = p->mpPrev;
+                    dead->mpPrev->mpNext = dead->mpNext;
+                    dead->mpNext->mpPrev = dead->mpPrev;
+                    FreeMemory(dead);
                     if (head->mpNext == head) {
+                        _ReadWriteBarrier();
                         eastl::ListNodeBase* q = head->mpNext;
                         while (q != head) {
-                            eastl::ListNodeBase* nx = q->mpNext;
-                            FreeMemory(q);
-                            q = nx;
+                            eastl::ListNodeBase* cur = q;
+                            q = q->mpNext;
+                            FreeMemory(cur);
                         }
                         FreeMemory(list);
-                        HashtableEraseKey(&this->mHandlerInfoMap, &id);
+                        tbl->eraseKey(&id);
                     }
                 }
                 break;
