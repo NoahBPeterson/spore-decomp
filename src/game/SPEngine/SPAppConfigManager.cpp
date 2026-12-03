@@ -494,6 +494,7 @@ struct EastlVector : EastlVectorBase<T, A> {
     }
 
     void DoInsertValue(T* position, const T& value);
+    void push_back();
     T* insert(T* position, const T& value) {
         const int n = (int)(position - this->mpBegin);
         if ((position == this->mpEnd) && (this->mpEnd != this->mpCapacity)) {
@@ -2110,7 +2111,7 @@ template PropPair* PropVec::insert(PropPair*, const PropPair&);
 // @ 0x007ca9f0
 template PropMap::iterator PropMap::insert(PropMap::iterator, const PropMap::value_type&);
 
-// @ 0x007cab40
+// @ 0x007cab40 ?resize@?$EastlVector@U?$RefPtr@UPropList@@@@V?$EastlFixedVectorAllocator@$03$03$03$0A@$00@@@@QAEXI@Z
 template void PropFixVec::base_type::resize(PropFixVec::size_type);
 
 // @ 0x007cabc0
@@ -2207,6 +2208,7 @@ struct cOptionRetail {
     unsigned int mCurrentSetting;
     PropFixVec mPropertySettings;
     MapFixVec mExternalSettings;
+    cOptionRetail() : mDefaultSetting(0), mCurrentSetting(0) {}  // retail leaves mID unset
     cOptionRetail(const cOptionRetail& x);
     cOptionRetail& operator=(const cOptionRetail& x);
     ~cOptionRetail();
@@ -2316,10 +2318,10 @@ void SP::cConfigScriptState::GatherInformation()
 // @ 0x007cbd60
 template PropMap* MapFixVec::base_type::erase(PropMap*, PropMap*);
 
-// @ 0x007cbdc0
+// @ 0x007cbdc0 ?insert@?$EastlVector@U?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@V?$EastlFixedVectorAllocator@$0BI@$03$03$0A@$00@@@@QAEXPAU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@IABU2@@Z
 template void MapFixVec::base_type::insert(PropMap*, MapFixVec::size_type, const PropMap&);
 
-// @ 0x007cc000
+// @ 0x007cc000 ??$DoAssignFromIterator@PBU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@@?$EastlVector@U?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@V?$EastlFixedVectorAllocator@$0BI@$03$03$0A@$00@@@@QAEXPBU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@0Urandom_access_iterator_tag@std@@@Z
 template void MapFixVec::base_type::DoAssignFromIterator<const PropMap*>(const PropMap*, const PropMap*, std::random_access_iterator_tag);
 
 // @ 0x007cc110
@@ -2446,7 +2448,7 @@ cConfigManagerInit::cConfigManagerInit()
       mShaderPathLimit(-1), mSafeMode(false), mUnknownAD(false), mpAppProperties(0)
 {}
 
-// @ 0x007cc3c0
+// @ 0x007cc3c0 ?resize@?$EastlVector@U?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@V?$EastlFixedVectorAllocator@$0BI@$03$03$0A@$00@@@@QAEXI@Z
 template void MapFixVec::base_type::resize(MapFixVec::size_type);
 
 // @ 0x007cc480
@@ -2473,8 +2475,8 @@ void SettingCommand::Execute(cArguments* pArgs)
 }
 }  // namespace SP
 
-// @ 0x007cc580
-// AssignRaw defined above
+// @ 0x007cc580 ??0?$EastlFixedVector@U?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@$03$00@@QAE@ABU0@@Z
+// MapFixVec's copy constructor (the template above), instantiated by cOptionRetail's copy constructor
 
 // @ 0x007cc5f0
 SP::cOption& SP::cOption::operator=(const SP::cOption& x)
@@ -2510,13 +2512,55 @@ static inline void ClearString8(eastl::string8& s)
     }
 }
 
-// @ 0x007cc7f0
-void cOptionVec_DoInsertValue(cOptionVec*, cOptionRetail*, const cOptionRetail&)
-{}
+// eastl's cOption range helpers, which retail calls out of line
+struct cOptionMoveImpl {
+    static cOptionRetail* do_move_start(cOptionRetail* first, cOptionRetail* last, cOptionRetail* dest);   // 0x007cc760
+    static cOptionRetail* do_move_commit(cOptionRetail* first, cOptionRetail* last, cOptionRetail* dest);  // 0x007cb480
+};
+struct cOptionCopyBackwardImpl {
+    static cOptionRetail* do_copy(cOptionRetail* first, cOptionRetail* last, cOptionRetail* result);  // 0x007cc6b0
+};
 
-// @ 0x007cc9a0
-void cOptionVec_PushBack(cOptionVec*)
-{}
+// @ 0x007cc7f0 ?DoInsertValue@?$EastlVector@UcOptionRetail@@UEastlAllocator@@@@QAEXPAUcOptionRetail@@ABU2@@Z
+template <>
+void cOptionVec::DoInsertValue(cOptionRetail* position, const cOptionRetail& value)
+{
+    if (this->mpEnd != this->mpCapacity) {
+        const cOptionRetail* pValue = &value;
+        if (pValue >= position && pValue < this->mpEnd)
+            ++pValue;
+        ::new (this->mpEnd) cOptionRetail(*(this->mpEnd - 1));
+        cOptionCopyBackwardImpl::do_copy(position, this->mpEnd - 1, this->mpEnd);
+        *position = *pValue;
+        ++this->mpEnd;
+    } else {
+        const size_type nPrevSize = size();
+        const size_type nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        cOptionRetail* const pNewData = DoAllocate(nNewSize);
+        cOptionRetail* pNewEnd = cOptionMoveImpl::do_move_start(this->mpBegin, position, pNewData);
+        cOptionMoveImpl::do_move_commit(this->mpBegin, position, pNewData);
+        ::new (pNewEnd) cOptionRetail(value);
+        ++pNewEnd;
+        cOptionRetail* const pNewEnd2 = cOptionMoveImpl::do_move_start(position, this->mpEnd, pNewEnd);
+        cOptionMoveImpl::do_move_commit(position, this->mpEnd, pNewEnd);
+        DoFree(this->mpBegin, capacity());
+        this->mpBegin = pNewData;
+        this->mpEnd = pNewEnd2;
+        this->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x007cc9a0 ?push_back@?$EastlVector@UcOptionRetail@@UEastlAllocator@@@@QAEXXZ
+template <>
+void cOptionVec::push_back()
+{
+    if (this->mpEnd < this->mpCapacity) {
+        ::new (this->mpEnd++) cOptionRetail();
+    } else {
+        cOptionRetail value;
+        DoInsertValue(this->mpEnd, value);
+    }
+}
 
 // @ 0x007ccb10
 void cOptionBlockCommandExecute(void*, cArguments*)
