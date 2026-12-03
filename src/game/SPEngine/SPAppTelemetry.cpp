@@ -48,7 +48,6 @@ void ReadTriple(IStream* stream, void* dst, int count, int flags);        // 0x0
 namespace SP {
 void WstrFormat(eastl::string16* s, const wchar_t* fmt, ...);  // 0x004e0850
 const wchar_t* GetBasePath();                                 // 0x00688cf0
-void VectorReserveAndInit(void* vec, int n, const void* tag); // 0x007eb000
 }
 
 // Helper for 0x0093bd50 (MemoryStream(const char* pName) ctor/init)
@@ -99,6 +98,7 @@ struct TelemetryDataVecCopyView {
   float* mpCapacity;
   const char* mpName;
   uint32_t mFlags;
+  void ReserveAndInit(int n, const void* tag);  // 0x007eb000
   TelemetryDataVecCopyView(const TelemetryDataVecCopyView& x);  // 0x007eb360
 };
 
@@ -783,7 +783,7 @@ bool SP::cTelemetry::Write(SP::cIObjectDatabaseOStream& writer) const
 SP::TelemetryDataVecCopyView::TelemetryDataVecCopyView(const TelemetryDataVecCopyView& x)
 {
   int n = x.mpEnd - x.mpBegin;
-  SP::VectorReserveAndInit(this, n, &x.mpName);
+  ReserveAndInit(n, &x.mpName);
   float* s = x.mpBegin;
   float* d = mpBegin;
   while (s != x.mpEnd) {
@@ -1103,7 +1103,7 @@ bool SP::cTelemetry::Shutdown()
   return true;
 }
 
-// @ 0x007ebfd0
+// @ 0x007ebfd0 ??ATelemetryItemMap@SP@@QAEPAUTelemetryItemList@1@ABI@Z
 SP::TelemetryItemList* SP::TelemetryItemMap::operator[](const uint32_t& key)
 {
   TelemetryItemMapFindResult found;
