@@ -516,13 +516,14 @@ void FUN_00e50450(int* param, void* value) {
 void FUN_00e504b0(int* p, float a) {
   if (a == 0.0f) {
     if (!p) return;
-    (*(void(__thiscall**)(int*, int))((char*)Vt(p) + 0x5c))(p, -1);
+    int v = SseRoundToInt(255.0f);
+    (*(void(__thiscall**)(int*, int))((char*)Vt(p) + 0x5c))(p, (v << 24) | 0xffffff);
     (*(void(__thiscall**)(int*, int, int))((char*)Vt(p) + 0x7c))(p, 1, 0);
   } else {
     if (!p) return;
     (*(void(__thiscall**)(int*, int, int))((char*)Vt(p) + 0x7c))(p, 1, 1);
     float x = a * 255.0f;
-    int v = _mm_cvt_ss2si(*(__m128*)&x);
+    int v = SseRoundToInt(x);
     (*(void(__thiscall**)(int*, int))((char*)Vt(p) + 0x5c))(p, (v << 24) | 0xffffff);
   }
 }
