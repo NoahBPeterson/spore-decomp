@@ -10040,9 +10040,9 @@
 "name": "SP::GraphicsSystem"
 },
 "0067dd50": {
-"dev": "00de8b20",
-"how": "object-scoped",
-"name": "SP::CursorManager"
+"dev": "00de89f0",
+"how": "manual",
+"name": "SP::Renderer"
 },
 "0067dd70": {
 "dev": "00de8aa0",
@@ -19128,11 +19128,6 @@
 "dev": "01007590",
 "how": "anchor",
 "name": "cSPUILaunchScreenWinProc::DoMessage"
-},
-"0080d710": {
-"dev": "00de89f0",
-"how": "callee-single",
-"name": "SP::Renderer"
 },
 "0080d7c0": {
 "dev": "00fbc160",
