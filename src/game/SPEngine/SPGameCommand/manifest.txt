@@ -33,3 +33,4 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ??0StringCmdGenCtor_0068af10@@QAE@XZ  0068af10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ??0CommandServerCtor_0068c040@@QAE@XZ  0068c040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  _ConvertStringToArgumentString@8  0068a320  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?ConvertCommandToString@StringCmdGeneratorData@@QAE_NHPAUIParamSet@@PAUWStr@@@Z  0068b150  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

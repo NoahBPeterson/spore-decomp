@@ -180,7 +180,7 @@ struct WStr {
         RangeInit(x.mpBegin, x.mpEnd);
     }
     WStr& operator=(const WStr& x) {
-        if (this != &x)
+        if (&x != this)
             Assign(x.mpBegin, x.mpEnd);
         return *this;
     }
@@ -1312,41 +1312,40 @@ bool StringCmdGeneratorData::ConvertCommandToString(int pCmd, IParamSet* pSet, W
         *(uint16*)out->mpBegin = 0;
         out->mpEnd = out->mpBegin;
     }
-    if (gpCommandServer == 0)
-        return false;
-
-    WStr local;
-    if (!gpCommandServer->ProcessCommand(pCmd, &local, 0))
-        return false;
-
-    ProcessToken(&local, &local);
-    out->Append(local.mpBegin, local.mpEnd);
-
-    if (pSet) {
-        for (int idx = pSet->First(); idx != -1; idx = pSet->Next(idx)) {
-            unsigned v = (unsigned)pSet->GetValue(idx);
-            VariantView temp;
-            temp.CtorFromValue(v);
-
-            wchar_t* s;
-            if (temp.mTypeId == 0x13 || temp.mTypeId == 0x10) {
-                if (temp.mFlags & 0x30)
-                    s = (wchar_t*)(size_t)temp.raw0;
-                else
-                    s = temp.mTypeId ? (wchar_t*)&temp : 0;
-            } else {
-                s = (wchar_t*)FUN_0068A2E0();
-            }
-
-            local = WStr(s);
+    if (gpCommandServer != 0) {
+        WStr local;
+        if (gpCommandServer->ProcessCommand(pCmd, &local, 0)) {
             ProcessToken(&local, &local);
-            out->push_back(' ');
             out->Append(local.mpBegin, local.mpEnd);
-            if (temp.mFlags & 4)
-                temp.Destruct(0);
+
+            if (pSet) {
+                for (int idx = pSet->First(); idx != -1; idx = pSet->Next(idx)) {
+                    unsigned v = (unsigned)pSet->GetValue(idx);
+                    struct VarTmp : VariantView {
+                        VarTmp(unsigned x) { CtorFromValue(x); }
+                        ~VarTmp() { if (mFlags & 4) Destruct(0); }
+                    } temp(v);
+
+                    wchar_t* s;
+                    if (temp.mTypeId == 0x13 || temp.mTypeId == 0x10) {
+                        if (temp.mFlags & 0x30)
+                            s = (wchar_t*)(size_t)temp.raw0;
+                        else
+                            s = temp.mTypeId ? (wchar_t*)&temp : 0;
+                    } else {
+                        s = (wchar_t*)FUN_0068A2E0();
+                    }
+
+                    local = WStr(s);
+                    ProcessToken(&local, &local);
+                    out->push_back(' ');
+                    out->Append(local.mpBegin, local.mpEnd);
+                }
+            }
+            return true;
         }
     }
-    return true;
+    return false;
 }
 
 // @ 0x0068b370
