@@ -293,7 +293,21 @@ bool __fastcall FUN_0066f090(void* self, void* a, int msgId)
 }
 
 // -----------------------------------------------------------------------------
-// @ 0x0066f200  ctor + DoAnimation  (953 B)
+extern void* g_140085c[];
+struct AssetWindowAnimator {
+    void** mpVtable;
+    uint32_t mSelectedID;
+    float mSelectedRect[4];
+    AssetWindowAnimator();
+};
+
+// @ 0x0066f200
+AssetWindowAnimator::AssetWindowAnimator()
+    : mpVtable(g_140085c), mSelectedID(0)
+{
+}
+
+// The earlier combined reconstruction is an unmatched animation routine.
 // -----------------------------------------------------------------------------
 void* FUN_0066f200_getSetting3();                          // 0x00401030 GetSetting3
 void  FUN_007f6210(void* anim, void* win, int idx);        // Animator::RemoveAnimation
@@ -308,7 +322,7 @@ extern float gF13eb8c8;                                    // 0x013eb8c8
 
 // AnimHolder append helper (0x007f8fd0) and the anim builder chain are external;
 // this reproduces the original control flow (window rect -> element loop -> anim).
-void __fastcall FUN_0066f200(void* self, int idA, int idB)
+void __fastcall AnimateAssetWindow(void* self, int idA, int idB)
 {
     void* win = cSPUILayout_FindWindowByID(self, idA, 1);
     void* iface = win ? ((FnPtrV)VT(win)[0x10 / 4])(win) : (void*)0;

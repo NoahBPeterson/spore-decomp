@@ -493,7 +493,7 @@ public:
     void* FUN_00900970(const void* v);   // 0x00900970
 
     XmlReader(void* pAllocator);
-    ~XmlReader();
+    __declspec(noinline) ~XmlReader();
     void* DeletingDtor(char flags);
     char  InitAllocator(EA::IO::IStream_s0090_0410* pStream, const uint16* pPath);
 };

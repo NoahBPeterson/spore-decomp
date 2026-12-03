@@ -29,3 +29,4 @@
 ../src/game/SPGonzago/MemoryMan.cpp  ?f_47410@@YAXH@Z  00f47410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?OnCharacterData@@YAXPAVXmlTextReader@@PAXH@Z  00900ff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?Read@XmlTextReader@@QAEDXZ  00901340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/MemoryMan.cpp  ??1XmlTextReader@@QAE@XZ  00900b70  /O2 /MD /Gy /TP /Isrc/game/include
