@@ -155,15 +155,15 @@ struct WStr {
     void MakeLower();
     void AssignCStr(const wch* s);
     void Format(const wch* fmt, ...);
-    void Resize(unsigned n);
-    void push_back(unsigned c);
+    void Resize(unsigned n);                    // 0x00429520
+    void push_back(unsigned c);                 // 0x004f6510
 
     WStr() {
         mpBegin = gEmptyWStr;
         mpEnd = gEmptyWStr;
         mpEndCap = (wch*)((char*)gEmptyWStr + 2);
     }
-    WStr(const wchar_t* s);
+    WStr(const wchar_t* s);                     // 0x0056e2d0
     WStr(const WStr& x) {
         mpBegin = 0; mpEnd = 0; mpEndCap = 0;
         RangeInit(x.mpBegin, x.mpEnd);
@@ -192,10 +192,10 @@ struct VariantView {
     u16 mTypeId;
 
     void Assign(const void* src);
-    void Destruct(int b);
+    void Destruct(int b);                       // 0x0093db80
     void Init(int a, int b, int c, int d, int e);
     VariantView& operator=(unsigned v);
-    void CtorFromValue(unsigned v);
+    void CtorFromValue(unsigned v);             // 0x00689e80
 };
 struct VariantL : VariantView {
     VariantL() { mFlags = 0; mTypeId = 0; }
@@ -537,9 +537,9 @@ struct IParamSet {
 class StringCmdGeneratorData : public IRefCounted {
 public:
     uint32_t mBase[8];
-    StringCmdGeneratorData();
+    StringCmdGeneratorData();                   // 0x0068af10
     void* operator new(unsigned s) { return EAAllocate(s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
-    void ProcessToken(WStr* a, WStr* b);
+    void ProcessToken(WStr* a, WStr* b);        // 0x0068a320 (stdcall in retail; the two pushed arguments match)
     bool ConvertCommandToString(int pCmd, IParamSet* pSet, WStr* out);
 };
 struct ICommandServerVt {
@@ -604,7 +604,7 @@ public:
     bool UnregisterCommand(uint32 id);
     void EnumerateCommands(UintVec& out);
 };
-CommandServerImpl* gpCommandServer;
+CommandServerImpl* gpCommandServer;   // 0x015ff660
 
 struct GenOwner {
     uint8 mHead[0x38];
@@ -938,7 +938,7 @@ extern "C" void __stdcall ConvertStringToArgumentString(WStr* src, WStr* dst)
             const wch* q = begin;
             while (q != end && *q != 9)
                 ++q;
-            if (q != end)
+            if (q == end)
                 needQuote = false;
         }
     }
