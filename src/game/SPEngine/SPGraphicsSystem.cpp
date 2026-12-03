@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include <intrin.h>
 #include <math.h>
 #include <stdlib.h>
@@ -249,15 +250,9 @@ struct AppViewerAccess {
     virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15();
     virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19();
     virtual void a20(); virtual void a21();
-    virtual char* GetCameraViewer(unsigned int* outPos, unsigned int a, unsigned int b, unsigned int c);
+    virtual cViewer* GetCameraViewer(); // +0x58
 };
 extern "C" AppViewerAccess* APP_GetApp(); // 0x0067dd10
-
-struct ViewerRefiner {
-    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03();
-    virtual void r04(); virtual void r05(); virtual void r06(); virtual void r07();
-    void Refine(unsigned int* pos, unsigned int a, unsigned int b, unsigned int c);
-};
 
 // Retail cGraphicsSystem layout (extends past dev/relaid SP/cGraphicsSystem.h 0x168 to 0x194,
 // with retail Anim/Edit GIF export textures shifting trailing rect IDs and mBakeTextureSize to +0x170).
@@ -849,16 +844,13 @@ void cGraphicsSystemView::UpdateManagers(unsigned int param1, float param2)
 void __fastcall UpdateDebugDraw(DebugDrawState* self)
 {
     float pos[3];
+    APP_GetApp()->GetCameraViewer()->GetCameraLocationInfo((cSPVector3*)pos, 0, 0, 0);
     const float lo = 0.0f;
     const float hi = 1.0f;
-    AppViewerAccess* const app = APP_GetApp();
-    ViewerRefiner* const viewer = (ViewerRefiner*)app->GetCameraViewer((unsigned int*)pos, 0, 0, 0);
-    viewer->Refine((unsigned int*)pos, 0, 0, 0);
 
     const float dist = (float)sqrt(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]);
     float t = (dist - self->mDebugDistance) / (self->mDebugRange - self->mDebugDistance);
-    t = __max(t, lo);
-    t = __min(t, hi);
+    t = SseClamp(t, lo, hi);
     self->mDebugRadius = (self->mDebugNear - self->mDebugFar) * t + self->mDebugFar;
 }
 
