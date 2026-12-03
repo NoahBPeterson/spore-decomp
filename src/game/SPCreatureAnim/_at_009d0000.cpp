@@ -1099,7 +1099,7 @@ struct Elem {
     u32 FUN_009d0ee0();            // 0x009d0ee0  thiscall, reads this
 
     Elem() { ((Ops*)this)->Ctor(); }
-    Elem(const Elem& o) { ((Ops*)this)->Copy((void*)&o); }
+    Elem(const Elem& o);  // 0x009d8720
     Elem& operator=(const Elem& o) { ((Ops*)this)->Assign((void*)&o); return *this; }
     ~Elem()
     {
@@ -1122,7 +1122,6 @@ struct Elem {
     }
 };
 struct Compare {
-    void* mp;
     bool CmpA(Elem a, Elem b);   // 0x009d7840
     bool CmpB(Elem a, Elem b);   // 0x009d7920
 };
@@ -1149,8 +1148,8 @@ struct Solver {
 int  FUN_009da170(Elem* first, int hole, int len, int top, Elem value, Compare cmp);  // 0x009da170
 int  FUN_009da2d0(Elem* first, int hole, int len, int top, Elem value, Compare cmp);  // 0x009da2d0
 void FUN_009d9f80(Elem* a, Elem* b);                                                  // 0x009d9f80
-Elem* FUN_009d8be0(Elem* a, Elem* b, Elem* c, Compare c1, Compare c2);               // 0x009d8be0
-Elem* FUN_009d8ce0(Elem* a, Elem* b, Elem* c, Compare c1, Compare c2);               // 0x009d8ce0
+Elem* FUN_009d8be0(Elem* a, Elem* b, Elem* c, Compare cmp);                            // 0x009d8be0
+Elem* FUN_009d8ce0(Elem* a, Elem* b, Elem* c, Compare cmp);                            // 0x009d8ce0
 void FUN_009d9840(Elem* first, Elem* last, Compare cmp);                              // 0x009d9840
 void FUN_009d9970(Elem* first, Elem* last, Compare cmp);                              // 0x009d9970
 void FUN_009d9a90(Elem* first, Elem* last, Compare cmp);                              // 0x009d9a90
@@ -1234,14 +1233,15 @@ struct BlendQ {
     void All(const BlendQ* a, float t, const BlendQ* b);
 };
 struct Track {
+    struct Chan {
+        float val;
+        char pad[0xb0];
+    };
     void* vtbl;             // +0x00
     int count;              // +0x04
     char pad0[0x74];        // +0x08 .. +0x7b
-    float w[1];             // +0x7c
-    float Channel(int i) const
-    {
-        return *(const float*)((const char*)this + 0x140 + i * 0xb4);
-    }
+    float w[0x31];          // +0x7c .. +0x13f
+    Chan ch[1];             // +0x140
     float Total();
 };
 struct Grid {
@@ -3991,10 +3991,8 @@ void FUN_009dac20(Elem* first, Elem* middle, Elem* last, Compare cmp)
 // @ 0x009daef0
 void FUN_009daef0(Elem* first, Elem* last, int depth, Compare cmp)
 {
-    while (((char*)last - (char*)first) / 0x104 > 0x1c && depth > 0) {
-        Elem* mid = first + (size_t)(last - first) / 2;
-        Elem* med = FUN_009d8be0(first, mid, (Elem*)((char*)last - sizeof(Elem)), cmp, cmp);
-        Elem* cut = FUN_009da860(first, last, *med, cmp);
+    while (last - first > 0x1c && depth > 0) {
+        Elem* cut = FUN_009da860(first, last, *FUN_009d8be0(first, first + (last - first) / 2, last - 1, cmp), cmp);
         --depth;
         FUN_009daef0(cut, last, depth, cmp);
         last = cut;
@@ -4006,10 +4004,8 @@ void FUN_009daef0(Elem* first, Elem* last, int depth, Compare cmp)
 // @ 0x009dafd0
 void FUN_009dafd0(Elem* first, Elem* last, int depth, Compare cmp)
 {
-    while (((char*)last - (char*)first) / 0x104 > 0x1c && depth > 0) {
-        Elem* mid = (Elem*)((char*)first + ((char*)last - (char*)first) / 0x208 * 0x104);
-        Elem* med = FUN_009d8ce0(first, mid, (Elem*)((char*)last - 0x104), cmp, cmp);
-        Elem* cut = FUN_009dab00(first, last, *med, cmp);
+    while (last - first > 0x1c && depth > 0) {
+        Elem* cut = FUN_009dab00(first, last, *FUN_009d8ce0(first, first + (last - first) / 2, last - 1, cmp), cmp);
         --depth;
         FUN_009dafd0(cut, last, depth, cmp);
         last = cut;
@@ -4270,24 +4266,10 @@ void Blend9::Pos(const Blend9* a, float t, const Blend9* b)
 // @ 0x009dbd50
 float Track::Total()
 {
-    float acc[3] = { 0.0f, 0.0f, 0.0f };
-    int n = count;
-    int j = 0;
-    if (n >= 2) {
-        int pairs = ((unsigned)(n - 2) >> 1) + 1;
-        const float* c = (const float*)((const char*)this + 0x140 + 0xb4);
-        const float* wv = (const float*)((const char*)this + 0x7c) + 1;
-        j = pairs * 2;
-        do {
-            acc[1] = c[-0x2d] * wv[-1] + acc[1];
-            acc[2] = c[0] * wv[0] + acc[2];
-            wv += 2;
-            c += 0x5a;
-        } while (--pairs);
-    }
-    if (j < n)
-        acc[2] = w[j] * Channel(j);
-    return acc[0] + acc[1] + acc[2];
+    float sum = 0.0f;
+    for (int i = 0; i < count; ++i)
+        sum += ch[i].val * w[i];
+    return sum;
 }
 
 // @ 0x009dbe10

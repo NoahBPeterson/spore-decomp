@@ -433,19 +433,53 @@ bool cOnlineTab::FUN_00f46a40() {
     return true;
 }
 
+struct OnlineTabWin_00f46ab0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag7c(int, bool);       // +0x7c
+    virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void* GetTarget8c();             // +0x8c
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc();
+    virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual OnlineTabWin_00f46ab0* FindWindowF0(int, int); // +0xf0
+};
+
+struct OnlineTabWinI_00f46ab0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag7c(int, int);        // +0x7c
+};
+
 // @ 0x00F46AB0
 void cOnlineTab::FUN_00f46ab0(int a2) {
     cXHTMLFrameSet* fs = FrameAt(this, 0x10);
-    void* fr = fs->FUN_00996d40((unsigned int)g_15b0544);
+    OnlineTabWin_00f46ab0* fr = (OnlineTabWin_00f46ab0*)fs->FUN_00996d40((unsigned int)g_15b0544);
     if (fr) {
-        (*(FnP2i)Vslot((char*)fr + 4, 0x7c))((char*)fr + 4, 1, a2);
+        ((OnlineTabWinI_00f46ab0*)((char*)fr + 4))->SetFlag7c(1, a2);
         fs->FUN_00997730(mpFrame78, (void*)g_15b0548, 0, 0);
-        fs->FUN_00997730((*(FnRetP)Vslot(fr, 0x8c))(fr), mUrl.mpBegin, 0, 0);
+        void* url = mUrl.mpBegin;
+        fs->FUN_00997730(fr->GetTarget8c(), url, 0, 0);
     }
-    void* p = mpFrame74;
-    void* r = (*(FnRetP2)Vslot(p, 0xf0))(p, (int)0x7737810, 1);
+    OnlineTabWin_00f46ab0* p = (OnlineTabWin_00f46ab0*)mpFrame74;
+    OnlineTabWin_00f46ab0* r = p->FindWindowF0((int)0x7737810, 1);
     if (r)
-        (*(FnP2i)Vslot(r, 0x7c))(r, 1, ((unsigned char)a2 == 0) ? 1 : 0);
+        r->SetFlag7c(1, ((unsigned char)a2 == 0));
 }
 
 // @ 0x00F46B50

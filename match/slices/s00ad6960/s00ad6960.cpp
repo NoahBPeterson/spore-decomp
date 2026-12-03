@@ -751,24 +751,29 @@ void CUID::FUN_00ad7900(char on)
 }
 
 // ===========================================================================
-// @ 0x00ad7940
-// ===========================================================================
+struct Vec3_00ad7940 {
+    float x, y, z;
+    Vec3_00ad7940() : x(DAT_0167a548), y(DAT_0167a54c), z(DAT_0167a550) {}
+};
+struct Vec4_00ad7940 {
+    float x, y, z, w;
+    Vec4_00ad7940() {}
+    Vec4_00ad7940(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+struct Ptr_00ad7940 {
+    void* p;
+    Ptr_00ad7940() : p(0) {}
+};
 struct CActionTarget {
-    char data[0x30];
+    Vec3_00ad7940 mPos;
+    Vec4_00ad7940 mRot;
+    Vec4_00ad7940 mColor;
+    Ptr_00ad7940 mFlags;
     CActionTarget();
 };
+// @ 0x00ad7940
 CActionTarget::CActionTarget()
+    : mColor(1.0f, 1.0f, 1.0f, 1.0f)
 {
-    *(float*)(data + 0x00) = DAT_0167a548;
-    *(float*)(data + 0x04) = DAT_0167a54c;
-    *(float*)(data + 0x08) = DAT_0167a550;
-    *(float*)(data + 0x1c) = 1.0f;
-    *(float*)(data + 0x20) = 1.0f;
-    *(float*)(data + 0x24) = 1.0f;
-    *(float*)(data + 0x28) = 1.0f;
-    *(int*)(data + 0x2c) = 0;
-    *(float*)(data + 0x0c) = 0.0f;
-    *(float*)(data + 0x10) = 0.0f;
-    *(float*)(data + 0x14) = 0.0f;
-    *(float*)(data + 0x18) = 0.0f;
+    mRot = Vec4_00ad7940(0.0f, 0.0f, 0.0f, 0.0f);
 }

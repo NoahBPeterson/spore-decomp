@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPNestView.cpp  ??0cEggView@@QAE@XZ  00e8e050  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNestView.cpp  ?CreateEggView@@YGPAUcEggView_s00e8_e0d0@@PAUcSpatialObject_s00e8_e0d0@@@Z  00e8e0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

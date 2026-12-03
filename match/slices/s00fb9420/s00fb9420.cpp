@@ -101,20 +101,23 @@ done:
 
 // @ 0x00fb9f40 -- FUN_00fb9f40
 // Releases the seven 0x14-byte-strided allocations (each preceded by a refcount dword).
-void __fastcall FUN_00fb9f40(int param_1) {
+struct SubObj_00fb9f40 {
     char* p;
-    p = *(char**)(param_1 + 0x8c);
-    if (p != 0 && *(int*)(p - 4) != 0) FUN_00f47380(p);
-    p = *(char**)(param_1 + 0x78);
-    if (p != 0 && *(int*)(p - 4) != 0) FUN_00f47380(p);
-    p = *(char**)(param_1 + 0x64);
-    if (p != 0 && *(int*)(p - 4) != 0) FUN_00f47380(p);
-    char* off = (char*)(param_1 + 0x64);
-    for (int i = 3; i >= 0; i--) {
-        char* q = *(char**)(off - 0x14);
-        off -= 0x14;
-        if (q != 0 && *(int*)(q - 4) != 0) FUN_00f47380(q);
+    int pad[4];
+    __forceinline ~SubObj_00fb9f40() {
+        if (p != 0 && *(int*)(p - 4) != 0) FUN_00f47380(p);
     }
+};
+struct Obj_00fb9f40 {
+    char pad[0x14];
+    SubObj_00fb9f40 arr[4];
+    SubObj_00fb9f40 m4;
+    SubObj_00fb9f40 m5;
+    SubObj_00fb9f40 m6;
+    __forceinline ~Obj_00fb9f40() {}
+};
+void __fastcall FUN_00fb9f40(int param_1) {
+    ((Obj_00fb9f40*)param_1)->Obj_00fb9f40::~Obj_00fb9f40();
 }
 
 // @ 0x00fb9e70 -- FUN_00fb9e70

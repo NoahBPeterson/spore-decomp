@@ -388,19 +388,16 @@ void BoolVec::ReserveBuffer(uint32_t n)
 uint32_t ResFinder::FindByExt(wchar_t* name)
 {
     wchar_t* dot = wcsrchr_s0083_56e0(name, L'.');
-    if (dot) {
-        wchar_t* p = dot;
-        wchar_t c;
-        do { c = *p; ++p; } while (c);
-        if ((uint32_t)(p - (dot + 1)) > 1) {
-            MapIterator it;
-            String8 ext;
-            ConvertToString8(&ext, dot + 1, -1);
-            ExtMap* map = &mMap;
-            map->Begin(&it);
-            MapNode* node = it.mpNode;
+    if (dot && wcslen(dot) > 1) {
+        MapIterator it;
+        String8 ext;
+        ConvertToString8(&ext, dot + 1, -1);
+        ExtMap* map = &mMap;
+        map->Begin(&it);
+        MapNode* node = it.mpNode;
+        if (node != map->mpBuckets[map->mBucketCount]) {
             MapNode** bucket = it.mpBucket;
-            while (node != map->mpBuckets[map->mBucketCount]) {
+            do {
                 if (strstr_s0083_56e0(node->mKey, ext.mpBegin)) {
                     uint32_t v = node->mValue;
                     if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
@@ -412,10 +409,10 @@ uint32_t ResFinder::FindByExt(wchar_t* name)
                     ++bucket;
                     node = *bucket;
                 }
-            }
-            if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
-                operator_delete__(ext.mpBegin);
+            } while (node != map->mpBuckets[map->mBucketCount]);
         }
+        if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
+            operator_delete__(ext.mpBegin);
     }
     return 0;
 }

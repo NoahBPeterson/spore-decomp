@@ -277,11 +277,18 @@ struct PaintSystemBase {
     virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7();
     virtual ~PaintSystemBase() {}
 };
+struct PaintBuf_7ced20 {
+    void* mpData;
+    ~PaintBuf_7ced20() {
+        if (mpData && *(int*)((char*)mpData - 4) != 0)
+            EFree(mpData);
+    }
+};
 struct DerivedPaint : PaintSystemBase {
     virtual ~DerivedPaint();
     bool mb4;           // +4
     char pad5[3];
-    void* m8;           // +8
+    PaintBuf_7ced20 m8; // +8
     char padC[0x1c - 0xc];
     int m1c;            // +0x1c
 };
@@ -293,9 +300,6 @@ DerivedPaint::~DerivedPaint()
         m1c = 0;
         mb4 = false;
     }
-    void* p = m8;
-    if (p && *(int*)((char*)p - 4) != 0)
-        EFree(p);
 }
 void ForceEmit_DP(DerivedPaint* p) { p->~DerivedPaint(); }
 
@@ -332,11 +336,21 @@ inline void AddRefProp(PropList* p)
 }
 
 // @ 0x007cede0  DestructRange(begin,end,out)
+extern "C" long __cdecl _InterlockedIncrement(volatile long*);
+extern "C" long __cdecl _InterlockedDecrement(volatile long*);
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
 void* DestructRange_7cede0(PropPair* begin, PropPair* end, char* out)
 {
     for (; begin != end; begin = (PropPair*)((char*)begin + 0x10)) {
-        if (begin->pObj)
-            ReleaseProp(begin->pObj);
+        PropList* p = begin->pObj;
+        if (p) {
+            _InterlockedDecrement(&p->mRefCount);
+            if (_InterlockedExchangeAdd(&p->mRefCount, 0) < 1) {
+                _InterlockedIncrement(&p->mRefCount);
+            } else {
+                _InterlockedExchangeAdd(&p->mRefCount, 0);
+            }
+        }
         out += 0x10;
     }
     return out;

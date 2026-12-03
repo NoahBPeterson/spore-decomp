@@ -2775,9 +2775,11 @@ void __stdcall HashClearBuckets(void** buckets, uint32 n)
 }
 
 // @ 0x0068da70
-extern "C" void FUN_0068da70(void* p1, void* p2, void* p3, void* p4)
+extern "C" bool FUN_0068da70(void* p1, void* p2, void* p3, void* p4, void* p5, int p6)
 {
-    SPKeyFromName((u32*)p1, (wch*)p2, (u32)p3, (u32)p4);
+    (void)p5;
+    (void)p6;
+    return SPKeyFromName((u32*)p1, (wch*)p2, (u32)p3, (u32)p4);
 }
 
 // @ 0x0068da90

@@ -263,7 +263,7 @@ struct cGameDataView {
     virtual void v1c();                    // +0x1c
     virtual void v20();                    // +0x20
     virtual void AttachObject(cSpatialObject* pObject);      // +0x24
-    virtual void SetModel(void* pObject, void* pModelWorld);            // +0x28
+    virtual void SetModel(void* pObject, void* pModelWorld, void* pKey); // +0x28
     virtual cModelInstance* GetModel();                      // +0x2c
     virtual void v30();                    // +0x30
     virtual float GetLevel();              // +0x34
@@ -679,15 +679,16 @@ cOrnamentView::~cOrnamentView()
 }
 
 // @ 0x00e8eaf0
-cTotemPoleView* __cdecl CreateTotemPoleView(cSimulatorObject* pOwner)
+cTotemPoleView* __stdcall CreateTotemPoleView(cSimulatorObject* pOwner)
 {
     cTotemPoleView* pView = 0;
     if (pOwner && pOwner->GetId() == 0x55cf865) {
-        pView = (cTotemPoleView*)operator_new(sizeof(cTotemPoleView), "Simulator/cTotemPoleView", 0, 0, 0, 0);
-        if (pView)
-            new (pView) cTotemPoleView();
-        void* const pModelWorld = GonzagoModelWorld(pOwner->mModel.GetModelWorld((const char*)&gNestModelName));
-        pView->SetModel(pOwner, pModelWorld);
+        cTotemPoleView* pMem = (cTotemPoleView*)operator_new(sizeof(cTotemPoleView), "Simulator/cTotemPoleView", 0, 0, 0, 0);
+        if (pMem)
+            pView = new (pMem) cTotemPoleView();
+        else
+            pView = 0;
+        pView->SetModel(pOwner, GonzagoModelWorld(), pOwner->mModel.GetModelWorld((const char*)&gNestModelName));
     }
     return pView;
 }

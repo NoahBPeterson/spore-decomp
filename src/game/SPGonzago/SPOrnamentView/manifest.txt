@@ -13,3 +13,4 @@
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?SetIsInWorld@cTotemPoleView_s00e8_f0b0@@UAEX_N@Z  00e8f1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?Update@cOrnamentView_s00e8_f0b0@@QAEXPAX0@Z  00e8fae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?BuildKey@cTribeFoodMatView@@QAE_NPAV1@PAUModelKey@@@Z  00e8f550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnamentView.cpp  ?CreateTotemPoleView@@YGPAUcTotemPoleView@@PAUcSimulatorObject@@@Z  00e8eaf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

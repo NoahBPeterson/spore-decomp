@@ -123,13 +123,18 @@ void* __cdecl s01211470_cleanup(Frame fp)
 
 // ============================================================================================================
 // @ 0x012114d0  ~VectorBase at [ebp-0x20], then the -0x30 sub-object (three funclets)
+struct D_004e1bf0 { unsigned int d[5]; D_004e1bf0(); ~D_004e1bf0(); }; // 0x004e1bf0
+struct D_00a21bf0 { unsigned int d[4]; D_00a21bf0(); ~D_00a21bf0(); }; // 0x00a21bf0
+void useA_012114d0(D_004e1bf0*);
+void useB_012114d0(const D_00a21bf0&);
 void* __cdecl s012114d0_cleanup(Frame fp)
 {
-    ((T_4e1bf0*)((char*)fp - 0x20))->d();
-    ((T_4e1bf0*)((char*)fp - 0x30))->d();
-    ((T_4e1bf0*)((char*)fp - 0x30))->d();
-    ((T_4e1bf0*)((char*)fp - 0x30))->d();
-    return 0;
+    D_004e1bf0 a;
+    useA_012114d0(&a);
+    useB_012114d0(D_00a21bf0());
+    useB_012114d0(D_00a21bf0());
+    useB_012114d0(D_00a21bf0());
+    return fp;
 }
 
 // ============================================================================================================
@@ -142,11 +147,16 @@ void* __cdecl s01211500_cleanup(Frame fp)
 
 // ============================================================================================================
 // @ 0x01211540  operator_delete__ on [ebp-0x20] (tag "Graphics"), then the -0x1c sub-object
+void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
+void operator delete(void*, const char*, int, unsigned int, const char*, int); // 0x00f47410
+struct NewObj_01211540 { NewObj_01211540(); int d; };
+struct Hold_00a21bf0 { NewObj_01211540* p; unsigned int pad[3]; Hold_00a21bf0(NewObj_01211540* q) : p(q) {} ~Hold_00a21bf0(); }; // 0x00a21bf0
+void use_01211540(const Hold_00a21bf0&);
 void* __cdecl s01211540_cleanup(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp - 0x20))[0], g_tagUI13eb8a4);
-    ((T_4e1bf0*)((char*)fp - 0x1c))->d();
-    return 0;
+    Hold_00a21bf0 h(new(g_tagUI13eb8a4, 0, 0u, (const char*)0, 0) NewObj_01211540);
+    use_01211540(h);
+    return fp;
 }
 
 // ============================================================================================================
@@ -264,17 +274,25 @@ void* __cdecl s01211d00_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01211d60  ~T_7455d0 at -0x28, then the AutoRefCountV at [ebp-0x2c], the release of
-// [(ebp-0x2c object)+0x18] through operator_delete__, then the handler record.
-// The delete is the inlined `push ecx; mov edx,[ebp+4]; push edx; call operator_delete__(p,[ebp+4]);
-// add esp,8` tail, so it is spelled as the two-argument operator_delete__ entry at 0x00f4740d.
-void* __cdecl s01211d60_cleanup(Frame fp)
+// @ 0x01211d60  ~T_7455d0 at -0x28, then placement delete(ptr=[ebp+4], [[ebp-0x2c]+0x18]), then handler record.
+struct Alloc_01211d60;
+void* operator new(unsigned int, Alloc_01211d60*);
+void operator delete(void*, Alloc_01211d60*); // 0x00c2e4e0
+struct D_007455d0 { unsigned int d[7]; D_007455d0(); ~D_007455d0(); }; // 0x007455d0
+struct Elem_01211d60 { Elem_01211d60(); int x; };
+void use_01211d60(D_007455d0*, Elem_01211d60*);
+struct Owner_01211d60 {
+    unsigned int pad[6];
+    Alloc_01211d60* alloc;
+    Elem_01211d60* run(Elem_01211d60* p);
+};
+Elem_01211d60* Owner_01211d60::run(Elem_01211d60* p)
 {
-    ((T_7455d0*)((char*)fp - 0x28))->d();
-    ((T_4a9b10*)((char*)((void**)((char*)fp - 0x2c))[0]))->d();
-    operator_delete_inline(((void**)((char*)((void**)((char*)fp - 0x2c))[0] + 0x18))[0], (const char*)fp);
-    eh_handler_tail((void*)0x015003b0);
-    return RET_NOT_REACHED_V(0);
+    D_007455d0 a;
+    use_01211d60(&a, p);
+    p = new (this->alloc) Elem_01211d60();
+    use_01211d60(&a, p);
+    return p;
 }
 
 // ============================================================================================================

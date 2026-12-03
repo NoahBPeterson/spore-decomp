@@ -25,3 +25,4 @@
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?Find@ArgStr@@QAEHPBDI@Z  00838a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?AddDocString@@YAXPAV?$basic_string@DVallocator@eastl@@@eastl@@PBDULocalStr@@@Z  008392b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?UninitCopyVec2@@YAPAUVec2@@PAU1@00@Z  00838b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?Parse@cArgumentSpec@ArgScript@EA@@QAEXPAVcArguments@23@PAVcIParser@23@@Z  0083b9d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

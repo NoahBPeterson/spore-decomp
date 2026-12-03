@@ -340,19 +340,30 @@ void App::TranslatorVector::DoInsertValue(App::intrusive_ptr* pos, const App::in
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x006b5b80
 void App::cStringDetokenizer::RemoveTranslator(ITokenTranslator* p)
 {
     intrusive_ptr* end = mTranslators.mpEnd;
     intrusive_ptr* it = mTranslators.mpBegin;
     if (it != end) {
-        while (it->ptr != p) {
-            ++it;
-            if (it == end)
+        do {
+            if (it->ptr == p)
                 break;
-        }
+            ++it;
+        } while (it != end);
+        _ReadWriteBarrier();
         if (it != end) {
-            mTranslators.erase(it);
+            if (it + 1 < mTranslators.mpEnd) {
+                void __cdecl eastl_copy(intrusive_ptr*, intrusive_ptr*, intrusive_ptr*);  // 0x0062ffd0
+                eastl_copy(it + 1, mTranslators.mpEnd, it);
+            }
+            --mTranslators.mpEnd;
+            ITokenTranslator* q = mTranslators.mpEnd->ptr;
+            if (q != 0)
+                q->Release();
         }
     }
 }

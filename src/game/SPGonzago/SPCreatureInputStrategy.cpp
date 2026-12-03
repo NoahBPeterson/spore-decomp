@@ -3325,17 +3325,40 @@ void __cdecl PartialSort(SortRef* first, SortRef* middle, SortRef* last, SortCom
 }
 }  // namespace SP
 
+namespace SP {
+struct Command_00d33c30 {
+  Command_00d33c30();  // 0x00b63890
+  void* operator new(size_t n, const char* tag, int a, int b, int c, int d);  // 0x00f473a0
+  char mData[0x20];
+};
+struct CommandPair_00d33c30 {
+  uint32_t first;
+  Command_00d33c30* second;
+  CommandPair_00d33c30(uint32_t k, Command_00d33c30* v) : first(k), second(v) {}
+};
+struct CommandInsertResult_00d33c30 {
+  void* first;
+  bool second;
+  CommandInsertResult_00d33c30(void* f, bool s) : first(f), second(s) {}
+};
+struct TrueType_00d33c30 {};
+struct CommandMap_00d33c30 {
+  CommandInsertResult_00d33c30 DoInsertValue(const CommandPair_00d33c30& value, TrueType_00d33c30);  // 0x00ba8420
+  void insert(const CommandPair_00d33c30& value) {
+    DoInsertValue(value, TrueType_00d33c30());
+  }
+  char mStorage[0x34];
+};
+}  // namespace SP
+
 // @ 0x00d33c30
 namespace SP {
 void cCreatureModeInputStrategy_s00d3_2fd0::RegisterCommandHandlers()
 {
-  Command* cmd16 = (Command*)::operator new(sizeof(Command));
-  cmd16->Init();
-  mCommandMap.AddCommand(0x16, cmd16, false);
-
-  Command* cmd18 = (Command*)::operator new(sizeof(Command));
-  cmd18->Init();
-  mCommandMap.AddCommand(0x18, cmd18, false);
+  reinterpret_cast<CommandMap_00d33c30*>(&mCommandMap)->insert(
+      CommandPair_00d33c30(0x16, new ("Simulator", 0, 0, 0, 0) Command_00d33c30()));
+  reinterpret_cast<CommandMap_00d33c30*>(&mCommandMap)->insert(
+      CommandPair_00d33c30(0x18, new ("Simulator", 0, 0, 0, 0) Command_00d33c30()));
 }
 }  // namespace SP
 

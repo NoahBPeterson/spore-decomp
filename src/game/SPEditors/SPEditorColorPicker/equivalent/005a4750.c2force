@@ -1,0 +1,4 @@
+# 0x005a4750: c2's choices that make cl 15.00 build retail's bytes from SPEditorColorPicker.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?GetSwatchArea@cSPEditorColorPicker_s005a_4250@@QAEXPAUcSPColorRGB_s005a_4250@SP@@HH@Z local17 xmm1
+reg ?GetSwatchArea@cSPEditorColorPicker_s005a_4250@@QAEXPAUcSPColorRGB_s005a_4250@SP@@HH@Z local20 xmm0

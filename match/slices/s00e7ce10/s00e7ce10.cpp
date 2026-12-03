@@ -100,7 +100,7 @@ extern "C" void  FUN_00e79320(void* self, int b, float f);          // 0x00e7932
 extern "C" void  FUN_00e671c0(void* cell);                          // 0x00e671c0 sBomb_Start
 
 // forward decls
-void FUN_00e7d070(int handle, int param_1, float param_2);          // 0x00e7d070 (EAX ABI)
+static void FUN_00e7d070(int handle, int param_1, float param_2);          // 0x00e7d070 (EAX ABI)
 void FUN_00e7d760(void* self, int a, int b, float f);               // 0x00e7d760 (ESI/EDI ABI)
 
 // ------------------------------------------------------------------ 0x00e7ce10
@@ -168,16 +168,17 @@ void FUN_00e7ce10(int add, char flag)
 // Execute the current cell "mode" action for the resource handle in EAX.  The subject arrives
 // in EAX and the two arguments on the stack (int action, float dt).
 // @ 0x00e7d070
-void FUN_00e7d070(int handle, int param_1, float param_2)
+static void FUN_00e7d070(int handle, int param_1, float param_2)
 {
+    volatile int saved_handle = handle;
     if (I(gspCellGame, 0x411c) == 0)
         return;
     char* cell = (char*)((Pool*)(gspCellGame + 0x1c))->Get(I(gspCellGame, 0x411c));
     char ref[4];
     FUN_00743b50(ref);
     char* ent = 0;
-    if (handle != g_keyDefaultFood)
-        ent = (char*)FUN_00e4cc40(handle, ref);
+    if (saved_handle != g_keyDefaultFood)
+        ent = (char*)FUN_00e4cc40(saved_handle, ref);
     if (ent != 0) {
         if (B(ent, 0x314) != 0)
             FUN_00e671c0(cell);
@@ -371,7 +372,7 @@ char cCellMode::OnMouseWheel(int param_1, float param_2, float param_3, u32 para
         return 1;
     }
     if ((param_4 & 2) != 0 && FUN_00b1fbf0() == 0) {
-        void* cell = ((Pool*)(gspCellGame + 0x1c))->GetSafe(I(gspCellGame, 0x411c));
+        void* cell = cells()->GetSafe(I(gspCellGame, 0x411c));
         if (cell == 0)
             return 0;
         if (param_1 >= 0)

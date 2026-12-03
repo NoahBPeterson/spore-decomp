@@ -92,12 +92,12 @@ byte vinlet_setup(void)
     gpInletClass = class_new(*p, (void*)vinlet_new, (void*)vinlet_free, 0x30, 8, 9, 0);
     byte ok = gpInletClass != 0;
     ok &= 1;
-    ok &= class_addbang(gpInletClass, (void*)inlet_bang_all);
-    ok &= class_doaddfloat(gpInletClass, (void*)inlet_float_all);
-    ok &= class_addsymbol(gpInletClass, (void*)inlet_symbol);
-    ok &= class_addlist(gpInletClass, (void*)vinlet_list);
-    ok &= class_addanything(gpInletClass, (void*)vinlet_anything);
-    p = gensym(&s, "helpsym");
+    ok &= (class_addbang(gpInletClass, (void*)inlet_bang_all) != 0);
+    ok &= (class_doaddfloat(gpInletClass, (void*)inlet_float_all) != 0);
+    ok &= (class_addsymbol(gpInletClass, (void*)inlet_symbol) != 0);
+    ok &= (class_addlist(gpInletClass, (void*)vinlet_list) != 0);
+    ok &= (class_addanything(gpInletClass, (void*)vinlet_anything) != 0);
+    p = gensym(&s, "pd");
     class_sethelpsymbol(gpInletClass, *p);
     return ok;
 }
@@ -154,6 +154,10 @@ int FUN_00a617b0(Obj_s00a6_17b0* p)
     return p->mField2c;
 }
 
+namespace Eapd {
+void voutlet_float(TX* x, float f);                                   // 0x00a616c0
+}  // namespace Eapd
+
 // @ 0x00a617c0
 namespace Eapd {
 byte voutlet_setup(void)
@@ -163,12 +167,12 @@ byte voutlet_setup(void)
     gpOutletClass = class_new(*p, (void*)voutlet_new, (void*)voutlet_free, 0x30, 8, 9, 0);
     byte ok = gpOutletClass != 0;
     ok &= 1;
-    ok &= class_addbang(gpOutletClass, (void*)voutlet_bang);
-    ok &= class_doaddfloat(gpOutletClass, (void*)inlet_float_all);
-    ok &= class_addsymbol(gpOutletClass, (void*)voutlet_symbol);
-    ok &= class_addlist(gpOutletClass, (void*)voutlet_list);
-    ok &= class_addanything(gpOutletClass, (void*)voutlet_anything);
-    p = gensym(&s, "helpsym");
+    ok &= (class_addbang(gpOutletClass, (void*)voutlet_bang) != 0);
+    ok &= (class_doaddfloat(gpOutletClass, (void*)voutlet_float) != 0);
+    ok &= (class_addsymbol(gpOutletClass, (void*)voutlet_symbol) != 0);
+    ok &= (class_addlist(gpOutletClass, (void*)voutlet_list) != 0);
+    ok &= (class_addanything(gpOutletClass, (void*)voutlet_anything) != 0);
+    p = gensym(&s, "pd");
     class_sethelpsymbol(gpOutletClass, *p);
     return ok;
 }

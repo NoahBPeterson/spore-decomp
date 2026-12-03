@@ -1456,13 +1456,12 @@ tArgError cArgumentSpec::Parse(int argc, const char** argv, cIParser* parser)
 // @ 0x0083b9d0
 void cArgumentSpec::Parse(cArguments* arguments, cIParser* parser)
 {
-    int argc = 0;
-    const char** argv = 0;
+    int argc;
+    const char** argv;
     arguments->AsArgV(&argc, &argv);
     arguments->MarkAllOptionsHandled();
     if (Parse(argc, argv, parser) != EA::ArgScript::kArgNoError) {
-        cError err(mErrorString.mpBegin);
-        _CxxThrowException(&err, (_ThrowInfo*)&__TI1_cError);
+        throw cError(mErrorString.mpBegin);
     }
 }
 

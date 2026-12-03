@@ -24,19 +24,37 @@ struct cRbtreeSentinel {
 };
 // ---- items of slice s0132ea70 end
 
+struct cNodeBase_0132ff90 {
+    cNodeBase_0132ff90* mpRight;   // +0x00
+    cNodeBase_0132ff90* mpLeft;    // +0x04
+    cNodeBase_0132ff90* mpParent;  // +0x08
+    union {
+        u32 mColorWord;            // +0x0c
+        u8  mColor;                // +0x0c
+    };
+};
+struct cRbtree_0132ff90 {
+    u32 mCompare;                  // +0x00
+    cNodeBase_0132ff90 mAnchor;    // +0x04
+    u32 mnSize;                    // +0x14
+    u32 mAlloc;                    // +0x18
+};
+extern cRbtree_0132ff90 g_0168caf0[3];
+extern void __cdecl FUN_013c33a0();
+
 // @ 0x0132ff90
 void __cdecl InitRbtreeSentinels()
 {
-    cRbtreeSentinel* node = (cRbtreeSentinel*)0x0168caf4;
+    cRbtree_0132ff90* tree = g_0168caf0;
     i32 i = 2;
     do {
-        node->mField0c = 0;
-        node->mpSelf = node;
-        node->mpNext = node;
-        node->mField08 = 0;
-        node->mField0cB = 0;
-        node->mpField10 = 0;
-        node += 1;
+        tree->mAnchor.mColorWord = 0;
+        tree->mAnchor.mpRight = &tree->mAnchor;
+        tree->mAnchor.mpLeft = &tree->mAnchor;
+        tree->mAnchor.mpParent = 0;
+        tree->mAnchor.mColor = 0;
+        tree->mnSize = 0;
+        tree += 1;
     } while (--i >= 0);
-    atexit_external((void*)0x013c33a0);
+    atexit_external((void*)&FUN_013c33a0);
 }

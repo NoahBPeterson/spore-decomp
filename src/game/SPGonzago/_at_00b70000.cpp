@@ -731,8 +731,12 @@ struct E18 {
     }
 };
 typedef bool (*Cmp0c)(const void*, const void*);
-struct T0c { float a, b, c; };
-void __cdecl FUN_00ba6800b(T0c* first, int top, int pos, float a, float b, float c, Cmp0c cmp);
+struct T0c {
+    float a, b, c;
+    T0c() {}
+    T0c(const T0c& o) : a(o.a), b(o.b), c(o.c) {}
+};
+void __cdecl FUN_00ba6800b(T0c* first, int top, int pos, T0c value, Cmp0c cmp);
 struct E10 {
     float x, y, z;                   // +0x00
     bool  f;                         // +0x0c
@@ -3833,7 +3837,7 @@ void FUN_00b737d0(T0c* first, int top, int len, int pos, T0c value, Cmp0c cmp)
         first[pos] = first[child - 1];
         pos = child - 1;
     }
-    FUN_00ba6800b(first, top, pos, value.a, value.b, value.c, cmp);
+    FUN_00ba6800b(first, top, pos, value, cmp);
 }
 
 // @ 0x00b73890
@@ -3855,9 +3859,10 @@ E10** FUN_00b73890(E10** out, E10* first, E10* last, E10* dst)
 // @ 0x00b738e0
 void FUN_00b738e0(E10* dst, uint n, const E10* src)
 {
-    for (; n; --n, ++dst)
-        if (dst)
-            *dst = *src;
+    E10* cur = dst;
+    for (; n > 0; --n, ++cur)
+        if (cur)
+            *cur = *src;
 }
 
 // @ 0x00b73920
@@ -5082,13 +5087,13 @@ void __cdecl FUN_00b76020(void** base, void** cur, void** end, Vec3_s00b7_5f70 p
     for (void** i = cur; i < end; ++i) {
         Blob* o = (Blob*)*i;
         Blob* b = (Blob*)*base;
-        float dz = p.z - o->z;
-        float az = p.z - b->z;
         float dx = p.x - o->x;
         float dy = p.y - o->y;
-        float ay = p.y - b->y;
+        float dz = p.z - o->z;
         float ax = p.x - b->x;
-        if ((dz * dz + dx * dx) + dy * dy < (az * az + ay * ay) + ax * ax) {
+        float ay = p.y - b->y;
+        float az = p.z - b->z;
+        if ((dz * dz + dx * dx) + dy * dy < ax * ax + ay * ay + az * az) {
             *i = b;
             FUN_00b74d60(base, 0, (int)(cur - base), 0, o, p);
         }

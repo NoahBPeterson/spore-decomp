@@ -1,0 +1,5 @@
+# 0x00721d80: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsMeshJoin.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?CopyChart68@Chart68Copy@@QAEPAU1@ABU1@@Z t332 edx
+scratch ?CopyChart68@Chart68Copy@@QAEPAU1@ABU1@@Z t338 esi
+scratch ?CopyChart68@Chart68Copy@@QAEPAU1@ABU1@@Z t339 eax

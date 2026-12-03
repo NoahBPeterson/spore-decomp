@@ -221,14 +221,18 @@ int PlaneMoments2(const WuBox* box, char axis, int coord, const int* array)
 // @ 0x006e1780
 double BoxVariance(const WuData* ctx, const WuBox* box)
 {
-    int mr = BoxMoments(box, ctx->mr);
-    int mg = BoxMoments(box, ctx->mg);
-    int mb = BoxMoments(box, ctx->mb);
-    int wt = BoxMoments(box, ctx->wt);
-    if (wt == 0)
-        return 0.0;
-    (void)mb;
-    return (double)mr - (double)mg / (double)wt;
+    double dr = (double)BoxMoments(box, ctx->mr);
+    double dg = (double)BoxMoments(box, ctx->mg);
+    double db = (double)BoxMoments(box, ctx->mb);
+    double xx = (double)((const float*)ctx->weights)[WuIndex(box->r1, box->g1, box->b1)]
+              - ((const float*)ctx->weights)[WuIndex(box->r1, box->g1, box->b0)]
+              - ((const float*)ctx->weights)[WuIndex(box->r1, box->g0, box->b1)]
+              + ((const float*)ctx->weights)[WuIndex(box->r1, box->g0, box->b0)]
+              - ((const float*)ctx->weights)[WuIndex(box->r0, box->g1, box->b1)]
+              + ((const float*)ctx->weights)[WuIndex(box->r0, box->g1, box->b0)]
+              + ((const float*)ctx->weights)[WuIndex(box->r0, box->g0, box->b1)]
+              - ((const float*)ctx->weights)[WuIndex(box->r0, box->g0, box->b0)];
+    return xx - (dr * dr + dg * dg + db * db) / (double)BoxMoments(box, ctx->wt);
 }
 
 // @ 0x006e1880

@@ -13,6 +13,8 @@ extern "C" void  EASTL_deallocate(void* p);                                  // 
 extern "C" void* EASTL_allocate(size_t n, const char*, int, int, int, int);  // 0x00f473a0
 #include <intrin.h>
 #include <new>
+extern "C" size_t __cdecl wcslen(const wchar_t*);
+#pragma intrinsic(wcslen)
 
 // ---- items of slice s0093b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
@@ -169,15 +171,16 @@ namespace EA {
 namespace Text {
 unsigned int GetCharacterSize(int encoding)
 {
-    if (encoding < 0x21) {
-        if (encoding == 0x20)
-            return 4;
-        if (encoding == 0x10)
+    switch (encoding) {
+        case 0x10:
+        case 0x4b0:
+        case 0x4b1:
             return 2;
-    } else if (encoding > 0x4af && encoding < 0x4b2) {
-        return 2;
+        case 0x20:
+            return 4;
+        default:
+            return 1;
     }
-    return 1;
 }
 }
 }  // namespace EA::Text
@@ -476,7 +479,7 @@ int StrncpyUTF8ToUTF16(char* pDest, unsigned int nDestLength, const wchar_t* pSo
 {
     int nSrc = nSourceLength;
     if (nSourceLength == -1)
-        nSrc = (int)Strlen(pSource) + 1;       // includes the terminator
+        nSrc = (int)wcslen(pSource) + 1;       // includes the terminator
     ConvertEncoding(pSource, (unsigned int)nSrc, 0x10, pDest, &nDestLength, 8);
     if (nDestLength > 0)
         return (int)nDestLength - 1;

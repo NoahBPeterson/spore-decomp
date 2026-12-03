@@ -412,7 +412,7 @@ struct cSpatialObjectView_s00e8_e0d0 : cGameDataView {
     IRefCounted* mpObjectCombatant;        // +0x10 (AutoRef)
     bool mbSelected;                       // +0x14
     uint8_t pad15[3];
-    Vector3 mColor;                        // +0x18
+    Vec3 mColor;                           // +0x18
     cModelKey mKey;                        // +0x24
     bool mbFlag30;                         // +0x30
     bool mbFlag31;                         // +0x31
@@ -427,12 +427,12 @@ struct cEggView_s00e8_e0d0 : cSpatialObjectView_s00e8_e0d0 {
     uint32_t mEffectA;                     // +0x34
     uint32_t mEffectB;                     // +0x38
 
-    cEggView_s00e8_e0d0() : mEffectA(0), mEffectB(0) { mColor = Vector3(1.0f, 1.0f, 1.0f); }
+    __forceinline cEggView_s00e8_e0d0() : mEffectA(0), mEffectB(0) { mColor = Vec3(1.0f, 1.0f, 1.0f); }
     void CreateAndStartScaledEffect(uint32_t effectID, uint32_t a, int b);  // 0xe8e420
     virtual void HandleSimulationUpdate(void* a, void* b);                  // 0xe8e5d0
 };
 struct cNestView_s00e8_e0d0 : cSpatialObjectView_s00e8_e0d0 {
-    cNestView_s00e8_e0d0() { mColor = Vector3(1.0f, 1.0f, 1.0f); }
+    cNestView_s00e8_e0d0() { mColor = Vec3(1.0f, 1.0f, 1.0f); }
     virtual void HandleSimulationUpdate(void* a, void* b);                  // 0xe8e220
 };
 void* __cdecl GonzagoModelWorld(void* pModel);                                    // 0xb3d520
@@ -507,11 +507,14 @@ cEggView::cEggView()
 }
 
 // @ 0x00e8e0d0
-cEggView_s00e8_e0d0* __cdecl CreateEggView(cSpatialObject_s00e8_e0d0* pOwner)
+cEggView_s00e8_e0d0* __stdcall CreateEggView(cSpatialObject_s00e8_e0d0* pOwner)
 {
-    cEggView_s00e8_e0d0* pView = (cEggView_s00e8_e0d0*)operator_new(sizeof(cEggView_s00e8_e0d0), "Simulator/cEggView", 0, 0, 0, 0);
-    if (pView)
-        new (pView) cEggView_s00e8_e0d0();
+    cEggView_s00e8_e0d0* pMem = (cEggView_s00e8_e0d0*)operator_new(sizeof(cEggView_s00e8_e0d0), "Simulator/cEggView", 0, 0, 0, 0);
+    cEggView_s00e8_e0d0* pView;
+    if (pMem)
+        pView = new (pMem) cEggView_s00e8_e0d0();
+    else
+        pView = 0;
     pView->AttachObject(pOwner);
     return pView;
 }

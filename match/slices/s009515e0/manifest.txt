@@ -20,3 +20,4 @@ slices/s009515e0/s009515e0.cpp  ??1Unknown_14403C0@  00951ba0
 slices/s009515e0/s009515e0.cpp  ?uninitialized_copy_Rec20@  00951bb0
 slices/s009515e0/s009515e0.cpp  ?copy_Rec20@  00951bf0
 slices/s009515e0/s009515e0.cpp  ?uninitialized_copy_Rec40@  00951c30
+slices/s009515e0/s009515e0.cpp  ??$copy@UVector3@Math@@@eastl@@YAPAUVector3@Math@@PBU12@0PAU12@@Z  00951800  /O2 /MD /Gy /EHsc /TP

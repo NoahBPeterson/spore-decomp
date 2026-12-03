@@ -1646,19 +1646,19 @@ BvStreamAgent* __fastcall FUN_010ceaf0(BvStreamAgent* self, int, int a, int b, i
 
 // The 0x010ceb50 factory is compiled with VC7.1 in _at_010c0000_bvtree_factory.cpp.
 
+extern char hkBvTreeStreamAgent_vtbl[];  // 0x014a43f8
+extern char hkReferencedObject_vtbl[];   // 0x013ef094
+
 // @ 0x010ceb90
 void __fastcall FUN_010ceb90(BvStreamAgent* self, int)
 {
-    self->vtbl = (void*)0x14a43f8;
-    {
-        int cap = *(int*)((char*)self + 0x38);
-        if ((cap & 0x80000000) == 0) {
-            void* tm = TlsGetValue(*(unsigned*)0x016e4174);
-            THREADMEM(tm)->deallocateChunk(*(void**)((char*)self + 0x30),
-                (*(int*)((char*)self + 0x38) & 0x3fffffff) << 2, 0x14);
-        }
+    *(void* volatile*)&self->vtbl = hkBvTreeStreamAgent_vtbl;
+    if ((*(volatile int*)&self->arrCap & 0x80000000) == 0) {
+        void* tm = TlsGetValue(g_hkThreadMemoryTls);
+        THREADMEM(tm)->deallocateChunk(self->arr,
+            (self->arrCap & 0x3fffffff) * (int)sizeof(void*), 0x14);
     }
-    self->vtbl = (void*)0x13ef094;
+    self->vtbl = hkReferencedObject_vtbl;
 }
 
 // @ 0x010cec10
@@ -1735,17 +1735,28 @@ void* FUN_010ceea0(int a, int b, int* c, int d)
     return p;
 }
 
+struct RayContactMgr {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void release(unsigned short id);
+};
+struct RayAgentVirtual {
+    virtual ~RayAgentVirtual();
+};
+
 // @ 0x010cf090
 void __fastcall FUN_010cf090(MRayAgent* self, int)
 {
     int n = self->mapArray.count;
     int i;
     for (i = 0; i < n; i++) {
-        int id = MRAY_MAP(self)[i];
+        unsigned short id = MRAY_MAP(self)[i];
         if (id != 0xffff)
-            ((ContactMgr*)self->mgr)->release(id);
+            ((RayContactMgr*)self->mgr)->release(id);
     }
-    (*(void (__thiscall**)(MRayAgent*, int))self->vtbl)(self, 1);
+    delete (RayAgentVirtual*)self;
 }
 
 // @ 0x010cf0d0
@@ -1854,12 +1865,16 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
     monMark(0x149cc34);
 }
 
+struct MRayAgentInit {
+    MRayAgent* construct(int* a, int b, int c, int d); // 0x010cf850
+};
+
 // @ 0x010cfc70
 void* FUN_010cfc70(int a, int b, int c, int d)
 {
     // the original tests EAX (the allocation result) here, not this; it allocates through
     // [HKMEM]->v10(0x20, 0x1c) and hands the block straight to FUN_010cf850
-    MRayAgent* p = (MRayAgent*)HKMEM->alloc(0x20, 0x1c);
-    *(unsigned short*)((char*)p + 4) = 0x20;
-    return FUN_010cf850(p, 0, (int*)a, b, c, d);
+    MRayAgent* p = (MRayAgent*)((HkMemory*)hkMemory_s_instance)->alloc(0x20, 0x1c);
+    p->tag4 = 0x20;
+    return ((MRayAgentInit*)p)->construct((int*)a, b, c, d);
 }

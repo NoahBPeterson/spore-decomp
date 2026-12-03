@@ -7,3 +7,4 @@
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ?TranslateToken@cStringDetokenizer@App@@UAE_NPBGAAUstring16_s006b_5770@eastl@@@Z  006b6160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ??0cStringDetokenizer@App@@QAE@XZ  006b6490  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPStringDetokenizer.cpp  ?AddTranslator@cStringDetokenizer@App@@UAEXPAUITokenTranslator@2@@Z  006b6080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPStringDetokenizer.cpp  ?RemoveTranslator@cStringDetokenizer@App@@UAEXPAUITokenTranslator@2@@Z  006b5b80  /O2 /MD /Gy /TP /Isrc/game/include

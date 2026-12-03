@@ -1058,20 +1058,62 @@ SP::cDirectPropertyList::cDirectPropertyList(int count)
   }
 }
 
+struct PropPairRange_006a1de0 {
+  PropPair* first;
+  PropPair* second;
+  PropPairRange_006a1de0(PropPair* a, PropPair* b) : first(a), second(b) {}
+};
+
+__declspec(noinline) PropPair* lower_bound_006a1de0(
+    PropPair* first, PropPair* last, const unsigned int& value, eastl::less<unsigned int>) // 0x00612db0
+{
+  int length = (int)(last - first);
+  while (length > 0) {
+    const int half = length >> 1;
+    PropPair* const middle = first + half;
+    if (middle->first < value) {
+      first = middle + 1;
+      length = length - half - 1;
+    } else {
+      length = half;
+    }
+  }
+  return first;
+}
+
+static inline PropPairRange_006a1de0 equal_range_006a1de0(
+    const eastl::vector_map<unsigned int, EA::Variant, eastl::less<unsigned int>, eastl::allocator,
+                            eastl::vector<eastl::pair<unsigned int, EA::Variant>, eastl::allocator> >& m,
+    const unsigned int& key)
+{
+  PropPair* const end = m.mpEnd;
+  PropPair* const it = lower_bound_006a1de0(m.mpBegin, end, key, m.mCompare);
+  if (it != end && !(key < it->first))
+    return PropPairRange_006a1de0(it, it + 1);
+  return PropPairRange_006a1de0(it, it);
+}
+
+static inline PropPair* find_006a1de0(
+    const eastl::vector_map<unsigned int, EA::Variant, eastl::less<unsigned int>, eastl::allocator,
+                            eastl::vector<eastl::pair<unsigned int, EA::Variant>, eastl::allocator> >& m,
+    const unsigned int& key)
+{
+  const PropPairRange_006a1de0 p = equal_range_006a1de0(m, key);
+  if (p.first != p.second)
+    return p.first;
+  return m.mpEnd;
+}
+
 // @ 0x006a1de0
 bool SP::cPropertyList::GetProperty(unsigned int key, EA::Variant** out)
 {
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, *(unsigned char*)&mPropertyMap.mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it != end) {
+  PropPair* it = find_006a1de0(mPropertyMap, key);
+  if (it != mPropertyMap.mpEnd) {
     *out = &it->second;
     return true;
   }
-  if (mParent.mpObject) return mParent.mpObject->GetProperty(key, out);
+  SP::cPropertyList* parent = mParent.mpObject;
+  if (parent) return parent->GetProperty(key, out);
   return false;
 }
 
@@ -1162,31 +1204,115 @@ void eastl::pvector::DoInsertValue(PropPair* position, const PropPair& value)
   mpCapacity = p + newCap;
 }
 
+struct PropPairRange_006a2470 {
+  PropPair* first;
+  PropPair* second;
+  PropPairRange_006a2470(PropPair* a, PropPair* b) : first(a), second(b) {}
+};
+
+__declspec(noinline) PropPair* lower_bound_006a2470(
+    PropPair* first, PropPair* last, const unsigned int& value, eastl::less<unsigned int>) // 0x00612db0
+{
+  int length = (int)(last - first);
+  while (length > 0) {
+    const int half = length >> 1;
+    PropPair* const middle = first + half;
+    if (middle->first < value) {
+      first = middle + 1;
+      length = length - half - 1;
+    } else {
+      length = half;
+    }
+  }
+  return first;
+}
+
+static inline PropPairRange_006a2470 equal_range_006a2470(
+    const eastl::vector_map<unsigned int, EA::Variant, eastl::less<unsigned int>, eastl::allocator,
+                            eastl::vector<eastl::pair<unsigned int, EA::Variant>, eastl::allocator> >& m,
+    const unsigned int& key)
+{
+  PropPair* const end = m.mpEnd;
+  PropPair* const it = lower_bound_006a2470(m.mpBegin, end, key, m.mCompare);
+  if (it != end && !(key < it->first))
+    return PropPairRange_006a2470(it, it + 1);
+  return PropPairRange_006a2470(it, it);
+}
+
+static inline PropPair* find_006a2470(
+    const eastl::vector_map<unsigned int, EA::Variant, eastl::less<unsigned int>, eastl::allocator,
+                            eastl::vector<eastl::pair<unsigned int, EA::Variant>, eastl::allocator> >& m,
+    const unsigned int& key)
+{
+  const PropPairRange_006a2470 p = equal_range_006a2470(m, key);
+  if (p.first != p.second)
+    return p.first;
+  return m.mpEnd;
+}
+
 // @ 0x006a2470
 bool SP::cPropertyList::HasProperty(unsigned int key) const
 {
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, *(unsigned char*)&mPropertyMap.mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it != end) return true;
-  if (mParent.mpObject) return mParent.mpObject->HasProperty(key);
+  PropPair* it = find_006a2470(mPropertyMap, key);
+  if (it != mPropertyMap.mpEnd) return true;
+  SP::cPropertyList* parent = mParent.mpObject;
+  if (parent) return parent->HasProperty(key);
   return false;
+}
+
+struct PropPairRange_006a24d0 {
+  PropPair* first;
+  PropPair* second;
+  PropPairRange_006a24d0(PropPair* a, PropPair* b) : first(a), second(b) {}
+};
+
+__declspec(noinline) PropPair* lower_bound_006a24d0(
+    PropPair* first, PropPair* last, const unsigned int& value, eastl::less<unsigned int>) // 0x00612db0
+{
+  int length = (int)(last - first);
+  while (length > 0) {
+    const int half = length >> 1;
+    PropPair* const middle = first + half;
+    if (middle->first < value) {
+      first = middle + 1;
+      length = length - half - 1;
+    } else {
+      length = half;
+    }
+  }
+  return first;
+}
+
+static inline PropPairRange_006a24d0 equal_range_006a24d0(
+    const eastl::vector_map<unsigned int, EA::Variant, eastl::less<unsigned int>, eastl::allocator,
+                            eastl::vector<eastl::pair<unsigned int, EA::Variant>, eastl::allocator> >& m,
+    const unsigned int& key)
+{
+  PropPair* const end = m.mpEnd;
+  PropPair* const it = lower_bound_006a24d0(m.mpBegin, end, key, m.mCompare);
+  if (it != end && !(key < it->first))
+    return PropPairRange_006a24d0(it, it + 1);
+  return PropPairRange_006a24d0(it, it);
+}
+
+static inline PropPair* find_006a24d0(
+    const eastl::vector_map<unsigned int, EA::Variant, eastl::less<unsigned int>, eastl::allocator,
+                            eastl::vector<eastl::pair<unsigned int, EA::Variant>, eastl::allocator> >& m,
+    const unsigned int& key)
+{
+  const PropPairRange_006a24d0 p = equal_range_006a24d0(m, key);
+  if (p.first != p.second)
+    return p.first;
+  return m.mpEnd;
 }
 
 // @ 0x006a24d0
 EA::Variant const& SP::cPropertyList::GetProperty(unsigned int key) const
 {
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, *(unsigned char*)&mPropertyMap.mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it != end) return it->second;
-  if (mParent.mpObject) return mParent.mpObject->GetProperty(key);
+  PropPair* it = find_006a24d0(mPropertyMap, key);
+  if (it != mPropertyMap.mpEnd) return it->second;
+  SP::cPropertyList* parent = mParent.mpObject;
+  if (parent) return parent->GetProperty(key);
   return g_sNullVariant;
 }
 

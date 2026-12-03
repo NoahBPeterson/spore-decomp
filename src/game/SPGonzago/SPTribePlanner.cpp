@@ -2758,14 +2758,58 @@ void cGonzagoSimulator::Update(float fDeltaTime, uint nFlags)
     }
 }
 
-// @ 0x00ce4c40
-int* CopyPlannerVector(int* pOut, int* pSrc)
+namespace eastl_00ce4c40 {
+struct false_type {};
+template <typename T> struct has_trivial_copy : public false_type {};
+
+template <typename T>
+struct generic_iterator {
+    T* mIterator;
+    explicit generic_iterator(T* x) : mIterator(x) {}
+    T* base() const { return mIterator; }
+};
+
+generic_iterator<PlannerStepData> uninitialized_copy_impl_00ce29c0(
+    generic_iterator<const PlannerStepData> first,
+    generic_iterator<const PlannerStepData> last,
+    generic_iterator<PlannerStepData> dest,
+    has_trivial_copy<PlannerStepData>); // 0x00ce29c0
+inline PlannerStepData* uninitialized_copy_ptr_00ce4c40(
+    const PlannerStepData* first,
+    const PlannerStepData* last,
+    PlannerStepData* result)
 {
-    CopyPlannerStepRange((PlannerStep*)pSrc[0], (PlannerStep*)pSrc[1], (PlannerStep*)pOut[0]);
-    CopyPlannerGroupsInternal((PlannerGroup_s00ce_3eb0*)pSrc, (PlannerGroup_s00ce_3eb0*)pSrc[0],
-                              (PlannerGroup_s00ce_3eb0*)pSrc[1], (PlannerGroup_s00ce_3eb0*)pOut[0]);
-    pOut[1] = pSrc[1];
-    return pOut;
+    const generic_iterator<PlannerStepData> i(uninitialized_copy_impl_00ce29c0(
+        generic_iterator<const PlannerStepData>(first),
+        generic_iterator<const PlannerStepData>(last),
+        generic_iterator<PlannerStepData>(result),
+        has_trivial_copy<PlannerStepData>()));
+    return i.base();
+}
+} // namespace eastl_00ce4c40
+
+struct PlannerStepAllocator_00ce4c40 {
+    int mData[2];
+};
+
+struct PlannerStepVectorBase_00ce4c40 {
+    PlannerStepData* mpBegin;
+    PlannerStepData* mpEnd;
+    PlannerStepData* mpCapacity;
+    PlannerStepAllocator_00ce4c40 mAllocator;
+
+    PlannerStepVectorBase_00ce4c40(size_t n, const PlannerStepAllocator_00ce4c40& allocator); // 0x00ce00f0
+};
+
+struct PlannerStepVector_00ce4c40 : PlannerStepVectorBase_00ce4c40 {
+    PlannerStepVector_00ce4c40(const PlannerStepVector_00ce4c40& x);
+};
+
+// @ 0x00ce4c40
+PlannerStepVector_00ce4c40::PlannerStepVector_00ce4c40(const PlannerStepVector_00ce4c40& x)
+    : PlannerStepVectorBase_00ce4c40((size_t)(x.mpEnd - x.mpBegin), x.mAllocator)
+{
+    mpEnd = eastl_00ce4c40::uninitialized_copy_ptr_00ce4c40(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // @ 0x00ce4ca0

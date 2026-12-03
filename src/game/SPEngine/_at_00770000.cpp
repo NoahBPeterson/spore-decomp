@@ -358,15 +358,21 @@ struct Elt14 {
 Elt14* Copy14(const Elt14* first, const Elt14* last, Elt14* dst);         // 0x00951BF0
 Elt14* Alloc14Range(unsigned n, const Elt14* first, const Elt14* last, const void* owner);  // 0x00774980
 void Free14(Elt14* p);                                                    // 0x00F47380
-struct Vec14Fixed {
+struct IterTag_774f10 {};
+struct Vec14FixedBase {
     Elt14* mpBegin;             // +0x00
     Elt14* mpEnd;               // +0x04
     Elt14* mpCapacity;          // +0x08
     void* mUnkC;                // +0x0c
     Elt14* mpFixed;             // +0x10
     int mUnk14;                 // +0x14
+    Vec14FixedBase(Elt14* fixedBuf) : mpFixed(fixedBuf) {}
+    ~Vec14FixedBase();
+};
+struct Vec14Fixed : Vec14FixedBase {
     Elt14 mBuffer[16];          // +0x18
     Vec14Fixed* assign(const Elt14* first, const Elt14* last, const Elt14* endHint);
+    void DoAssignFromIterator(const Elt14* first, const Elt14* last, IterTag_774f10);
     Vec14Fixed(const Elt14* first, const Elt14* last);
 };
 // ---- items of slice s00773f60 end
@@ -1804,14 +1810,12 @@ void VecM34::resize(unsigned n)
 
 // @ 0x00774f10
 Vec14Fixed::Vec14Fixed(const Elt14* first, const Elt14* last)
+    : Vec14FixedBase(mBuffer)
 {
-    // mpFixed = mBuffer; begin = end = mBuffer; capacity = mBuffer + 16;
-
-    mpFixed = mBuffer;
-    mpBegin = mBuffer;
-    mpEnd = mBuffer;
-    mpCapacity = mBuffer + 16;
-    assign(first, last, last);
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mpBegin + 16;
+    IterTag_774f10 tag;
+    DoAssignFromIterator(first, last, tag);
 }
 
 // @ 0x007760a0

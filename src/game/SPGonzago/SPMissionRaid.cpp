@@ -1448,20 +1448,71 @@ void WriteMissionElementList(ISerializer* pSerializer, MissionElement** ppElemen
     pSerializer->v1c();
 }
 
+struct MissionElemMid_00c5b450 {
+    uint32_t m08;
+    uint32_t m0c;
+    uint32_t m10;
+    float    m14;
+    float    m18;
+    uint32_t m1c;
+    uint32_t mNextVptr;
+    uint32_t mNext04;
+};
+
 // @ 0x00c5b450
 MissionElement* CopyMissionElementsForward(MissionElement* pFirst, MissionElement* pLast, MissionElement* pDest)
 {
-    for (; pFirst != pLast; ++pFirst, ++pDest)
-        *pDest = *pFirst;
+    if (pFirst != pLast) {
+        MissionElemMid_00c5b450* d = (MissionElemMid_00c5b450*)&pDest->mField08;
+        MissionElemMid_00c5b450* s = (MissionElemMid_00c5b450*)&pFirst->mField08;
+        do {
+            d[-1].mNext04 = s[-1].mNext04;
+            d->m08 = s->m08;
+            d->m0c = s->m0c;
+            d->m10 = s->m10;
+            d->m14 = s->m14;
+            ++pFirst;
+            d->m18 = s->m18;
+            ++pDest;
+            d->m1c = s->m1c;
+            ++d;
+            ++s;
+        } while (pFirst != pLast);
+    }
     return pDest;
 }
+
+struct MissionElemMid_00c5b4b0 {
+    uint32_t m08;
+    uint32_t m0c;
+    uint32_t m10;
+    float    m14;
+    float    m18;
+    uint32_t m1c;
+    uint32_t mNextVptr;
+    uint32_t mNext04;
+};
 
 // @ 0x00c5b4b0
 MissionElement* CopyMissionElementsBackward(MissionElement* pFirst, MissionElement* pLast, MissionElement* pDest)
 {
-    MissionElement* pSrc = pLast;
-    for (; pSrc != pFirst; --pSrc, --pDest)
-        *(pDest - 1) = *(pSrc - 1);
+    if (pLast != pFirst) {
+        MissionElemMid_00c5b4b0* d = (MissionElemMid_00c5b4b0*)&pDest->mField08;
+        MissionElemMid_00c5b4b0* s = (MissionElemMid_00c5b4b0*)&pLast->mField08;
+        do {
+            --s;
+            --d;
+            d[-1].mNext04 = s[-1].mNext04;
+            d->m08 = s->m08;
+            d->m0c = s->m0c;
+            d->m10 = s->m10;
+            d->m14 = s->m14;
+            --pLast;
+            d->m18 = s->m18;
+            --pDest;
+            d->m1c = s->m1c;
+        } while (pLast != pFirst);
+    }
     return pDest;
 }
 

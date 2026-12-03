@@ -1057,15 +1057,30 @@ Vec20* Vec20::CopySplitControllerVector(const Vec20* src)
     return this;
 }
 
+struct GameModelEffect_7d2670 {
+    char mPad[0xd8];
+    GameModelEffect_7d2670(); // 0x007d18c0
+};
+struct GroupGameModelCommand_7d2670 : cCommandBase {
+    void* mExtra;
+    virtual void Execute(EA::ArgScript::cArguments*);
+    GroupGameModelCommand_7d2670() : cCommandBase() {}
+};
+struct IParser_7d2670 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void AddBlock(void* keyword, void* command);   // +0x14
+    virtual void AddCommand(void* keyword, void* command); // +0x18
+};
+
 // @ 0x007d2670
 void SWARM_GameModelAddCommands(void* unused, void* server, int* parserVtbl)
 {
-    cGameModelEffectCommand* effect = 0;
-    cGroupGameModelCommand*  group  = 0;
-    if (parserVtbl) {
-        ((void(__thiscall*)(void*, void*, void*))((*(void***)server)[0x14 / 4]))(server, g_cmdGameModel, effect);
-    }
-    ((void(__thiscall*)(void*, void*, void*))((*(void***)server)[0x18 / 4]))(server, g_cmdGameModel, group);
+    ((IParser_7d2670*)server)->AddBlock(
+        g_cmdGameModel,
+        new ("ArgScript/GameModelEffect", 0, 0, 0, 0) GameModelEffect_7d2670());
+    ((IParser_7d2670*)unused)->AddCommand(
+        g_cmdGameModel,
+        new ("ArgScript/GroupGameModel", 0, 0, 0, 0) GroupGameModelCommand_7d2670());
 }
 
 // @ 0x007d2740

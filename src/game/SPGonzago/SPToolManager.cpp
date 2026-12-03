@@ -630,7 +630,7 @@ struct cEffectLists {
 class cSPToolManager : public IRefCounted {
 public:
     bool CreateToolFromToolID(uint32_t nToolId);
-    int GetChargesForDiscoverableTool(uint32_t nToolId);
+    int GetChargesForDiscoverableTool(const Key& toolKey);
     void SelectTool(void* pTool, int nFlags, int bInstant);
     void ActivateToolEffect(void* pTool);
     void ShutdownGonzagoSubsystem();
@@ -2136,30 +2136,64 @@ bool cSPToolManager::CreateToolFromToolID(uint32_t nToolId)
     return true;
 }
 
+struct PropertyManager_0104e470 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual bool GetPropertyList(uint32_t instanceId, uint32_t groupId, PropertyList** ppOut); // +0x2c
+};
+
+struct PropertyListPtr_0104e470 {
+    PropertyList* mpObject;
+    PropertyListPtr_0104e470() : mpObject(0) {}
+    ~PropertyListPtr_0104e470() {
+        if (mpObject)
+            mpObject->v1();
+    }
+    PropertyList** put() {
+        if (mpObject) {
+            PropertyList* pOld = mpObject;
+            mpObject = 0;
+            pOld->v1();
+        }
+        return &mpObject;
+    }
+};
+
+static inline bool GetInt32Prop_0104e470(PropertyList* pl, uint32_t id, int& out)
+{
+    Property_s0104_cf20* p;
+    if (pl && pl->Get(id, &p) && p->type == 9) {
+        out = *p->GetInt();
+        return true;
+    }
+    return false;
+}
+
 // @ 0x0104e470
-int cSPToolManager::GetChargesForDiscoverableTool(uint32_t nToolId)
+int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
 {
     int nMin = 0;
     int nMax = 0;
 
-    cPropertyList* pPropertyManager = (cPropertyList*)PropertyManager();
-    cSPSpaceToolData_s0104_e060* pTool = nullptr;
-    pPropertyManager->v2c();
+    PropertyListPtr_0104e470 pPropList;
+    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)FUN_0067de30();
+    pPropertyManager->GetPropertyList(toolKey.instance, 0x30608f0bu, pPropList.put());
 
-    uint32_t nValue = 0;
-    if (HasToolProperty(nToolId, 0x2e06e31u, &nValue))
-        nMin = (int)nValue;
-    if (pTool != nullptr && HasToolProperty(nToolId, 0x2e06e36u, &nValue))
-        nMax = (int)nValue;
-
-    if (nMin != 0 && nMax != 0) {
-        int nRandom = (int)RandomUint32Uniform(nMax - nMin);
-        if (pTool != nullptr)
-            pTool->Release();
-        return nRandom + nMin;
+    if (pPropList.mpObject != nullptr) {
+        GetInt32Prop_0104e470(pPropList.mpObject, 0x2e06e31u, nMin);
+        GetInt32Prop_0104e470(pPropList.mpObject, 0x2e06e36u, nMax);
+        if (nMin != 0 && nMax != 0)
+            return (int)((tHost*)&g_RandomLCG)->FUN_00a68fb0((uint32_t)(nMax - nMin)) + nMin;
     }
-    if (pTool != nullptr)
-        pTool->Release();
     return 1;
 }
 

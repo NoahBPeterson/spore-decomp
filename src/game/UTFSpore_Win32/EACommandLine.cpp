@@ -23,14 +23,15 @@ void  WStr_Append(void* s, const wchar_t* first, const wchar_t* last); // 0x4295
 void  WStr_PushBack(void* s, wchar_t c);     // 0x4f6510
 void  WStr_RangeInitialize(void* s, const wchar_t* p); // 0x579a90
 void* WStr_Find(const void* s, const wchar_t* sub, int start); // 0x608340
-struct CommandLineBVtbl;
+extern wchar_t gEmptyString[];          // 0x01667BAC empty string buffer
+extern wchar_t gEmptyStringCapacity[];  // 0x01667BAE empty string + 2
 struct WString {
     wchar_t* mpBegin;    // +0
     wchar_t* mpEnd;      // +4
     wchar_t* mpCapacity; // +8
     void* mAlloc;        // +0xc
     void Reset() { mpBegin = mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
-    WString() { mpBegin = mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
+    WString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyStringCapacity) {}
     void assign(const wchar_t* first, const wchar_t* last) { WString_Assign(this, first, last); }
     void append(const wchar_t* first, const wchar_t* last) { WStr_Append(this, first, last); }
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
@@ -52,28 +53,17 @@ struct CommandLine {
     void* pad14;
     WString msCommandLine; // +0x18
     WString msOther;       // +0x28
-    CommandLine();         // @ 0092b1d0
+    CommandLine() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     WString* at(unsigned i);                 // @ 0092b1b0
     unsigned FindArgument(const wchar_t* arg, bool exact, bool sub, WString* out, int start); // @ 0092b200
     unsigned FindSwitch(const wchar_t* sw, bool exact, WString* out, unsigned start); // @ 0092b300
     void InsertArgument(const wchar_t* arg, unsigned index); // @ 0092b7b0
 };
 
-// CommandLineB installs its own vtable at +0 after the base's part is built.
-// The un-named `this` store on purpose: a `mpVtbl` spelled as a member keeps
-// the object's vfptr identity, and cl rejects such a store (C4589 / a /vmg
-// vtordisp lands at +0x38 instead). Everything else the base's construction
-// wipes is left as retail leaves it.
-struct CommandLineBVtbl;
 struct CommandLineB : CommandLine {
+    virtual ~CommandLineB();
     CommandLineB();        // @ 0092b690
 };
-struct CommandLineBVtbl {
-    void (*mDtor)(CommandLineB*); // slot 0
-};
-
-// The vtable the construction stores at +0.
-static CommandLineBVtbl g_CommandLineBVtbl = { 0 };
 
 // ---- items of slice s0092b840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString[];          // 0x01667BAC empty string buffer
@@ -176,10 +166,6 @@ int GetCurrentAppPath(WString* out)
 // @ 0x0092b690
 CommandLineB::CommandLineB()
 {
-    const CommandLineBVtbl* const* pv = (const CommandLineBVtbl* const*)&g_CommandLineBVtbl;
-    *(const CommandLineBVtbl* const**)this = pv;
-    msCommandLine.Reset();
-    msOther.Reset();
 }
 // ---- items of slice s0092abb0 end
 

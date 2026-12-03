@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPCubeMapUtilities.cpp  ?IndexToCoord_684c50@@YAHPAMHPAH@Z  00684c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

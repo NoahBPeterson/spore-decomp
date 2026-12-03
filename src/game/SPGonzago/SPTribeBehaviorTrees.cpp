@@ -5938,45 +5938,104 @@ struct IdleBlock_s00db7d60 {
 
 // ---- items of slice s00db7fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned FUN_00921340(unsigned n);    // 0x00921340
+struct EmptyA_00db7fc0 {};
+struct EmptyB_00db7fc0 {};
+struct EmptyC_00db7fc0 {};
+struct EmptyD_00db7fc0 {};
+struct EmptyE_00db7fc0 {};
 struct FixedPoolBase_00db7fc0 {
     void* mpHead;                               // +0x00
+    void* mpReserved;                           // +0x04
+    void* mpNext;                               // +0x08
+    void* mpCapacity;                           // +0x0c
+    unsigned mnNodeSize;                        // +0x10
     void  init(void* pMemory, unsigned int memorySize, unsigned int nodeSize,
                unsigned int alignment, unsigned int alignmentOffset);   // 0x00921260
 };
 struct TempAlloc_00db7fc0 {                     // temporary allocator on the stack
     FixedPoolBase_00db7fc0 mPool;               // +0x00
-    void*   mUnk04;                             // +0x04
-    void*   mBegin;                             // +0x08
-    void*   mEnd;                               // +0x0c
-    unsigned mCount;                            // +0x10
-    void*   mExtra;                             // +0x14
+    void* mpBucketBuffer;                       // +0x14
+    TempAlloc_00db7fc0(char* p, void* bb, unsigned sz, unsigned node, unsigned al)
+    {
+        mPool.mpHead = 0;
+        mPool.init(p, sz, node, al, 0);
+        mPool.mpNext = p;
+        mPool.mpCapacity = p + sz;
+        mPool.mnNodeSize = node;
+        mpBucketBuffer = bb;
+    }
+    TempAlloc_00db7fc0(const TempAlloc_00db7fc0& x)
+    {
+        char* p = (char*)x.mPool.mpHead;
+        mPool.mpHead = 0;
+        mPool.init(p, 0xa0, 0x14, 4, 0);
+        mPool.mpNext = p;
+        mPool.mpCapacity = p + 0xa0;
+        mPool.mnNodeSize = 0x14;
+        mpBucketBuffer = x.mpBucketBuffer;
+    }
 };
 struct RehashPolicy_00db7fc0 {
     float    mLoadFactor;                       // +0x00
     float    mGrowthFactor;                     // +0x04
     unsigned mnNextResize;                      // +0x08
-    unsigned get_next_bucket_count(unsigned n); // 0x009213c0 (inlined)
+    RehashPolicy_00db7fc0(float f = 1.0f, float g = 2.0f)
+        : mLoadFactor(f), mGrowthFactor(g), mnNextResize(0) {}
+    unsigned get_next_bucket_count(unsigned n) const; // 0x009213c0
 };
-struct Table_00db7fc0 {
-    void*  mpUnk00;                             // +0x00
-    void*  mpBucketArray;                       // +0x04
+extern void* gpEmptyBucketArray_00db7fc0[2];
+struct HashNode_00db7fc0;
+struct HT_00db7fc0 {
+    EmptyA_00db7fc0 mFunctors;                  // +0x00 (padded to 4)
+    HashNode_00db7fc0** mpBucketArray;          // +0x04
     unsigned mnBucketCount;                     // +0x08
     unsigned mnElementCount;                    // +0x0c
     RehashPolicy_00db7fc0 mRehashPolicy;        // +0x10
-    int    mF14;                                // +0x14
-    int    mF18;                                // +0x18
-    char   mPoolPad[0x1c];                      // +0x1c .. +0x33
-    void*  mPoolControl;                        // +0x34
-    char   mPad38[0x24];                        // +0x38 .. +0x5b
-    char   mTempArena[0xa0];                    // +0x5c .. +0xfb
+    TempAlloc_00db7fc0 mAllocator;              // +0x1c .. +0x33
 
-    void   Parse(unsigned int n);               // 0x00921340
-    void*  SetBuckets(unsigned int n, void* p2, void* r3, void* r4, void* v5,
-                      void* r6, void* temp);    // 0x00db3cf0
-    void   Sub_00db5d70(void* a, void* b, void* c, void* d);   // 0x00db5d70
+    HashNode_00db7fc0** DoAllocateBuckets(unsigned n);
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (HashNode_00db7fc0**)&gpEmptyBucketArray_00db7fc0[0];
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+    __declspec(noinline) HT_00db7fc0(
+        unsigned nBucketCount, const EmptyA_00db7fc0&, const EmptyB_00db7fc0&,
+        const EmptyC_00db7fc0&, const EmptyD_00db7fc0&,
+        const EmptyE_00db7fc0&, const TempAlloc_00db7fc0& a)
+        : mnBucketCount(0), mnElementCount(0), mRehashPolicy(), mAllocator(a) // 0x00db3cf0
+    {
+        if (nBucketCount < 2)
+            reset();
+        else {
+            mnBucketCount = mRehashPolicy.get_next_bucket_count(nBucketCount);
+            mpBucketArray = DoAllocateBuckets(mnBucketCount);
+        }
+    }
+    void   Sub_00db5d70(HashNode_00db7fc0* node, HashNode_00db7fc0** bucket,
+                        HashNode_00db7fc0* endNode, HashNode_00db7fc0** endBucket); // 0x00db5d70
     void   Sub_00daee00(unsigned int n);                       // 0x00daee00
 
-    Table_00db7fc0* Init(void* p2, void* p3);
+    void set_rehash_policy(const RehashPolicy_00db7fc0& policy)
+    {
+        mRehashPolicy = policy;
+        unsigned n = policy.get_next_bucket_count(mnElementCount);
+        if (n > mnBucketCount)
+            Sub_00daee00(n);
+    }
+};
+struct HM_00db7fc0 : HT_00db7fc0 {
+    HM_00db7fc0(unsigned n, const EmptyA_00db7fc0& a, const EmptyE_00db7fc0& e,
+                const TempAlloc_00db7fc0& alloc)
+        : HT_00db7fc0(n, a, EmptyB_00db7fc0(), EmptyC_00db7fc0(), EmptyD_00db7fc0(), e, alloc) {}
+};
+struct Table_00db7fc0 : HM_00db7fc0 {
+    void*  mBucketBuffer[10];                   // +0x34 .. +0x5b
+    char   mTempArena[0xa0];                    // +0x5c .. +0xfb
+
+    Table_00db7fc0(const Table_00db7fc0& other);
 };
 // ---- items of slice s00db7fc0 end
 
@@ -7197,9 +7256,9 @@ F10 __cdecl FUN_00da9800(void* p)
 F10 __cdecl FUN_00da9900(void* p)
 {
   float fStack_4 = 0.0f;
-  void* mgr = FUN_00af13b0(p, 2, &fStack_4);
-  if ((char)((TClookup)FUN_00af0bd0)(mgr, 2, &fStack_4) == 0) return 0.0f;
-  void* tribe = FUN_00c22f50(p);
+  LayoutMgr* mgr = (LayoutMgr*)FUN_00af13b0(p, 2, &fStack_4);
+  if (mgr->LookupB() == 0) return 0.0f;
+  void* tribe = ((cSPCreatureCitizen*)p)->GetTribe();
   F10 fVar2 = (F10)FUN_00da82f0(tribe, 0x4611758);
   if (fVar2 < (F10)fStack_4) return 1.0f;
   return 0.0f;
@@ -7396,36 +7455,30 @@ F10 __cdecl FUN_00da9db0(int* p, double param_2, u32 param_3, u32, u32, int in20
 F10 __cdecl FUN_00da9f40(int* p, u32, u32, u32 param_4)
 {
     void* pLoco = (char*)p + 0xc0;
-    if (!(*(char(__thiscall**)(void*))(*(void***)pLoco + 0x48 / 4))(pLoco) && (param_4 & 0x300) == 0)
+    if (!(*(char(__thiscall**)(void*))(*(void***)pLoco + 0x48 / 4))(pLoco) && (param_4 & 0x300) != 0)
         return 0.0f;
 
     SP::cRelationshipMgr* rm = SP::FUN_00b3d2c0_s00da_dce0();
     int iVar2 = ((TFI)(*(void***)p)[0x4c / 4])((void*)p);
     int** ppList = (int**)((PosObj*)pLoco)->FUN_00c420d0();
-    int** ppEnd = ppList + 1;
-    int* piVar8 = *ppList;
-    int* piVar9 = *ppEnd;
+    int* piVar8 = ppList[0];
+    int* piVar9 = ppList[1];
     if (piVar8 == piVar9)
         return 0.0f;
     do {
-        int* piVar4;
-        int iVar5;
-        void* uVar6;
-        int* piVar7;
         if (*piVar8 != 0) {
-            piVar4 = (int*)((TFVU)(*(void***)(void*)*piVar8)[0xb8 / 4])((void*)*piVar8, 0x4f176642);
+            int* piVar4 = (int*)((TFVU)(*(void***)(void*)*piVar8)[0xb8 / 4])((void*)*piVar8, 0x4f176642);
             if (piVar4 != 0) {
                 int iRel = ((TFI)(*(void***)piVar4)[0x4c / 4])((void*)piVar4);
                 if (iRel == iVar2 || rm->FUN_00d00a70((u32)iVar2, (u32)iRel, 1) >= 3) {
-                    AnimCtl* pCtl = (AnimCtl*)(piVar4[0x2d3] + 8);
-                    iVar5 = (int)pCtl->PlayIdleAnimation(0, 0x80);
+                    int iVar5 = (int)((AnimCtl*)(piVar4[0x2d3] + 8))->PlayIdleAnimation(0, 0x80);
                     if (iVar5 != 0) {
-                        uVar6 = FUN_00d999d0((void*)iVar5);
-                        piVar7 = (int*)FUN_00d994c0(uVar6);
+                        void* uVar6 = FUN_00d999d0((void*)iVar5);
+                        int* piVar7 = (int*)FUN_00d994c0(uVar6);
                         if (!(piVar7 != 0 && ((TFI)(*(void***)piVar7)[0x4c / 4])((void*)piVar7) == iVar2)) {
-                            iVar5 = (int)pCtl->PlayIdleAnimation(0, 0x80);
+                            iVar5 = (int)((AnimCtl*)(piVar4[0x2d3] + 8))->PlayIdleAnimation(0, 0x80);
                             if (iVar5 != 0) {
-                                pCtl->FUN_00bc97f0(0, 0x80, *(float*)(iVar5 + 8), *(int*)(iVar5 + 0x2c));
+                                ((AnimCtl*)(p[0x2d3] + 8))->FUN_00bc97f0(0, 0x80, *(float*)(iVar5 + 8), *(int*)(iVar5 + 0x2c));
                                 return 0.0f;
                             }
                         }
@@ -12660,27 +12713,23 @@ Vec3_s00db7d60* IdleBlock_s00db7d60::FUN_00db7d60(Vec3_s00db7d60* out, const Vec
 }
 
 // @ 0x00db7fc0
-Table_00db7fc0* Table_00db7fc0::Init(void* p2, void* p3)
+Table_00db7fc0::Table_00db7fc0(const Table_00db7fc0& other)
+    : HM_00db7fc0(FUN_00921340(9),
+                  EmptyA_00db7fc0(), EmptyE_00db7fc0(),
+                  TempAlloc_00db7fc0(mTempArena, mBucketBuffer, 0xa0, 0x14, 4))
 {
-    TempAlloc_00db7fc0 temp;
-    temp.mPool.mpHead = 0;
-    temp.mPool.init(mTempArena, 0xa0, 0x14, 4, 0);
-    temp.mBegin = mTempArena;
-    temp.mEnd = (char*)temp.mBegin + 0xa0;
-    temp.mCount = 0x14;
-    temp.mExtra = &mPoolControl;
-    unsigned buckets = FUN_00921340(9);
-    SetBuckets(buckets, p2, (void*)&p3, (void*)&p3, p3, (void*)&p3, &temp);
-    RehashPolicy_00db7fc0* policy = (RehashPolicy_00db7fc0*)&temp;
-    policy->mLoadFactor = 10000.0f;
-    policy->mGrowthFactor = 2.0f;
-    policy->mnNextResize = 0;
-    mRehashPolicy = *policy;
-    unsigned n = policy->get_next_bucket_count(mnElementCount);
-    if (n > mnBucketCount)
-        Sub_00daee00(n);
-    Sub_00db5d70(p2, (void*)p3, p2, (void*)p3);
-    return this;
+    set_rehash_policy(RehashPolicy_00db7fc0(10000.0f, 2.0f));
+    HashNode_00db7fc0** bucket = other.mpBucketArray;
+    HashNode_00db7fc0** endBucket = bucket + other.mnBucketCount;
+    HashNode_00db7fc0* node = *bucket;
+    HashNode_00db7fc0* endNode = *endBucket;
+    if (node == 0) {
+        ++bucket;
+        while (*bucket == 0)
+            ++bucket;
+        node = *bucket;
+    }
+    Sub_00db5d70(node, bucket, endNode, endBucket);
 }
 
 // @ 0x00db86a0

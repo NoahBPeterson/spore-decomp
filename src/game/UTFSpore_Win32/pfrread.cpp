@@ -406,7 +406,7 @@ void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, void* target);        
 extern "C" void ProcessExtraStrokes(PFROutline* outline, uint8* runs);                   // 0x008b2da0
 extern "C" void ProcessExtraEdgesHints(PFROutline* outline, uint8* data);                // 0x008b3040
 extern "C" void ProcessExtraHints(void* self, PFROutline* outline, uint8** cursor);      // 0x008b3390
-extern "C" uint tsi_PFRGetGlyphIndex(PFRClass* obj, int16 key);                          // 0x008b3400
+extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, uint key);                         // 0x008b3400
 
 static inline void TransformPfrCoord(PFRClass* c, int x, int y, int* ox, int* oy)
 {
@@ -1037,12 +1037,35 @@ extern "C" void ProcessExtraHints(void* self, PFROutline* outline, uint8** curso
     *cursor = p;
 }
 
-// @ 0x008b3400
-extern "C" uint tsi_PFRGetGlyphIndex(PFRClass* obj, int16 key)
+struct CMapEntry_008b3400 { uint16 w0; uint16 w1; int rest; };
+
+static __declspec(noinline) uint8 FUN_008b1c70(PFRClass* p, uint key, int* out) // 0x008b1c70
 {
-    int16 glyphIdx = 0;
-    uint r = BSearchCTbl(obj, key, &glyphIdx);
-    obj->glyphExists = r & 0xff;
+    int lo = 0;
+    int hi = (int)(int16)p->NumCharStrings - 1;
+    if (hi < 0)
+        return 0;
+    while (lo <= hi) {
+        int mid = (lo + hi) >> 1;
+        uint v = ((CMapEntry_008b3400*)p->charMap)[mid].w0;
+        if (key == v) {
+            *out = mid;
+            return 1;
+        }
+        if (key < v)
+            hi = mid - 1;
+        else
+            lo = mid + 1;
+    }
+    return 0;
+}
+
+// @ 0x008b3400
+extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, uint key)
+{
+    int glyphIdx = 0;
+    uint8 r = FUN_008b1c70(obj, key, &glyphIdx);
+    obj->glyphExists = r;
     return (uint16)glyphIdx;
 }
 

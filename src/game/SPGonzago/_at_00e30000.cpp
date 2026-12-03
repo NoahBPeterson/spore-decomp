@@ -1960,19 +1960,37 @@ cSPUISwatchView::cSPUISwatchView()
 {
 }
 
+struct cMWObject_00e34290;
+struct cModelWorld_00e34290 {
+#define MW_S4(n) virtual void f##n##a(); virtual void f##n##b(); virtual void f##n##c(); virtual void f##n##d();
+    MW_S4(0) MW_S4(1) MW_S4(2) MW_S4(3) MW_S4(4) MW_S4(5) MW_S4(6) MW_S4(7)
+    MW_S4(8) MW_S4(9) MW_S4(10) MW_S4(11) MW_S4(12) MW_S4(13) MW_S4(14) MW_S4(15)
+    MW_S4(16) MW_S4(17) MW_S4(18) MW_S4(19) MW_S4(20) MW_S4(21) MW_S4(22)
+#undef MW_S4
+    virtual void ReleaseModel(cMWObject_00e34290* obj, bool bGroup); // slot 92 (+0x170)
+};
+struct cMWObject_00e34290 {
+    cModelWorld_00e34290* mpWorld;  // +0x00
+    uint32_t mFlags;                // +0x04
+    char mPad08[0x38];              // +0x08..+0x3f
+    int32_t mRefCount;              // +0x40
+};
+
 // @ 0x00e34290
 cSPSwatchView::~cSPSwatchView()
 {
+    _ReadWriteBarrier();
     if (mpExtra)
         mpExtra->Release();
     if (mpTarget)
         mpTarget->Release();
     if (mpSwatchRef) {
-        int32_t count = mpSwatchRef->mRefCount;
+        cMWObject_00e34290* pObj = reinterpret_cast<cMWObject_00e34290*>(mpSwatchRef);
+        int32_t count = pObj->mRefCount;
         if (count > 1) {
-            mpSwatchRef->mRefCount = count - 1;
+            pObj->mRefCount = count - 1;
         } else {
-            mpSwatchRef->mpVtbl->pDestroy(mpSwatchRef, mpSwatchRef->mFlags >> 31);
+            pObj->mpWorld->ReleaseModel(pObj, ((pObj->mFlags >> 31) & 1) != 0);
         }
     }
 }

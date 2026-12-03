@@ -253,8 +253,8 @@ struct CtrlVec : CtrlVecBase {
 
 struct cSplitInstance {  // size 0x74
     unsigned char mFlags;                // +0x00
-    cSPTransform mInstanceTransform;     // +0x04
-    cSPTransform mFinalTransform;        // +0x3c
+    cSwarmTransform mInstanceTransform;  // +0x04
+    cSwarmTransform mFinalTransform;     // +0x3c
     cSplitInstance(int a, const cSwarmTransform& x, int b);  // 0x007d4a40
 };
 struct cElement {  // size 0x78
@@ -584,17 +584,29 @@ void cSplitManager::SetComponentTransform(const cSwarmTransform& t)
     }
 }
 
+extern const float g_splitZeroVec[3];       // 0x01637118
+extern const Matrix33 g_splitIdentityMat;   // 0x0163725c
+
 // @ 0x007d4a40
 cSplitInstance::cSplitInstance(int a, const cSwarmTransform& x, int b)
 {
     mFlags = (unsigned char)b;
-    *(cSwarmTransform*)&mInstanceTransform = x;
+    const cSwarmTransform* src = (const cSwarmTransform*)a;
+    mInstanceTransform.mFlags = src->mFlags;
+    mInstanceTransform.mModificationCount = src->mModificationCount;
+    mInstanceTransform.mTranslation[0] = src->mTranslation[0];
+    mInstanceTransform.mTranslation[1] = src->mTranslation[1];
+    mInstanceTransform.mTranslation[2] = src->mTranslation[2];
+    mInstanceTransform.mScale = src->mScale;
+    mInstanceTransform.mRotation.Assign(&src->mRotation);
     mFinalTransform.mFlags = 0;
     mFinalTransform.mModificationCount = 0;
-    mFinalTransform.mTranslation = *(const cSPVector3*)0x1637118;
+    mFinalTransform.mTranslation[0] = g_splitZeroVec[0];
+    mFinalTransform.mTranslation[1] = g_splitZeroVec[1];
+    mFinalTransform.mTranslation[2] = g_splitZeroVec[2];
     mFinalTransform.mScale = 1.0f;
-    mFinalTransform.mRotation = *(const cSPMatrix3*)0x163725c;
-    ((cLabelOps*)this)->Propagate((const void*)a);
+    mFinalTransform.mRotation.Assign(&g_splitIdentityMat);
+    ((cLabelOps*)this)->Propagate(&x);
 }
 
 // @ 0x007d4ae0

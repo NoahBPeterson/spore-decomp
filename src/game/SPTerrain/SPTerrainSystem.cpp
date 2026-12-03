@@ -111,16 +111,84 @@ struct cTerrainEditor_s00fc1d0 {
 };
 // ---- items of slice s00fc10d0 end
 
+// Local declarations for 0x00fc19a0 (SWARM_TerrainAddCommands)
+struct CSwarmCommandSet_00fc19a0 {
+    const char* mpName;     // +0x00
+    void* mpHandler0;       // +0x04
+    void* mpHandler1;       // +0x08
+    void* mpHandler2;       // +0x0c
+    void* mpHandler3;       // +0x10
+    int mField14;           // +0x14
+    int mField18;           // +0x18
+    int mField1c;           // +0x1c
+};
+void __cdecl SWARM_TerrainBrushAddCommands();     // 0x00f4ac10
+void __cdecl FUN_00f4b0c0();                      // 0x00f4b0c0
+void __cdecl FUN_00f49020();                      // 0x00f49020
+void __cdecl SWARM_TerrainScriptAddCommands();    // 0x00f94d00
+void __cdecl FUN_00f95400();                      // 0x00f95400
+void __cdecl FUN_00f94cb0();                      // 0x00f94cb0
+void __cdecl FUN_00f94dd0();                      // 0x00f94dd0
+void __cdecl FUN_00f63650();                      // 0x00f63650
+void __cdecl SWARM_TerrainDistributeCreate();     // 0x00f65320
+void __cdecl FUN_00f63d50();                      // 0x00f63d50
+void __cdecl FUN_00f63170();                      // 0x00f63170
+void __cdecl FUN_00fc4eb0();                      // 0x00fc4eb0
+
+extern int g_TerrainBrushField18_00fc19a0;        // 0x015b0994
+extern int g_TerrainBrushField1c_00fc19a0;        // 0x015b0998
+extern int g_TerrainScriptField18_00fc19a0;       // 0x015b0fe4
+extern int g_TerrainScriptField1c_00fc19a0;       // 0x015b0fe8
+extern int g_TerrainDistributeField18_00fc19a0;   // 0x015b0c6c
+extern int g_TerrainDistributeField1c_00fc19a0;   // 0x015b0c70
+
+extern CSwarmCommandSet_00fc19a0 g_TerrainBrushCommands_00fc19a0;      // 0x016762b0
+extern CSwarmCommandSet_00fc19a0 g_TerrainScriptCommands_00fc19a0;     // 0x016762d0
+extern CSwarmCommandSet_00fc19a0 g_TerrainDistributeCommands_00fc19a0; // 0x016763f0
+
 // @ 0x00fc19a0
-int __cdecl FUN_00fc19a0(void)
+bool __stdcall FUN_00fc19a0(int unused)
 {
+    (void)unused;
+    CSwarmCommandSet_00fc19a0 desc;
+
+    desc.mpName = 0;
+    desc.mpHandler0 = (void*)SWARM_TerrainBrushAddCommands;
+    desc.mpHandler1 = (void*)FUN_00f4b690;
+    desc.mpHandler2 = (void*)FUN_00f4b0c0;
+    desc.mpHandler3 = (void*)FUN_00f49020;
+    desc.mField14 = 0;
+    desc.mField18 = g_TerrainBrushField18_00fc19a0;
+    desc.mField1c = g_TerrainBrushField1c_00fc19a0;
+    g_TerrainBrushCommands_00fc19a0 = desc;
+
+    desc.mpName = 0;
+    desc.mpHandler0 = (void*)SWARM_TerrainScriptAddCommands;
+    desc.mpHandler1 = (void*)FUN_00f95400;
+    desc.mpHandler2 = (void*)FUN_00f94cb0;
+    desc.mpHandler3 = (void*)FUN_00f94dd0;
+    desc.mField14 = 0;
+    desc.mField18 = g_TerrainScriptField18_00fc19a0;
+    desc.mField1c = g_TerrainScriptField1c_00fc19a0;
+    g_TerrainScriptCommands_00fc19a0 = desc;
+
+    desc.mpName = 0;
+    desc.mpHandler0 = (void*)FUN_00f63650;
+    desc.mpHandler1 = (void*)SWARM_TerrainDistributeCreate;
+    desc.mpHandler2 = (void*)FUN_00f63d50;
+    desc.mpHandler3 = (void*)FUN_00f63170;
+    desc.mField14 = 0;
+    desc.mField18 = g_TerrainDistributeField18_00fc19a0;
+    desc.mField1c = g_TerrainDistributeField1c_00fc19a0;
+    g_TerrainDistributeCommands_00fc19a0 = desc;
+
     FUN_00f7be60();
     FUN_00f580f0();
     FUN_00f61a70();
     FUN_00f52b70(3, "coriolis");
     FUN_00f58230(3, (void*)FUN_00fc5480);
-    FUN_00aa7fa0(6, (void*)FUN_00f4b690);
-    return 1;
+    FUN_00aa7fa0(6, (void*)FUN_00fc4eb0);
+    return true;
 }
 
 // @ 0x00fc1ba0

@@ -404,7 +404,7 @@ void* __cdecl AllocBlock(unsigned size, StackAllocator* a)
 }
 
 // @ 0x008e2580
-bool EqAttr(void* elem, int id, const wchar_t* s)
+static __declspec(noinline) bool EqAttr(void* elem, int id, const wchar_t* s)
 {
     const wchar_t* v = ((Element*)elem)->GetAttrValueById(id);
     if (v == s)
@@ -412,6 +412,11 @@ bool EqAttr(void* elem, int id, const wchar_t* s)
     if (v != 0 && s != 0)
         return _wcsicmp(v, s) == 0;
     return false;
+}
+
+bool Keep_EqAttr_008e2580(void* elem, int id, const wchar_t* s)
+{
+    return EqAttr(elem, id, s);
 }
 
 // @ 0x008e25d0

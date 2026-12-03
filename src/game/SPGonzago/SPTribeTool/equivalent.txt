@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPTribeTool.cpp  ??0cTribeTool@@QAE@XZ  00c9d230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?FUN_00c9d4d0@cTribeTool@@QAEXXZ  00c9d4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ?ReleaseToolIcon@cTribeTool_s00c9_c1b0@@QAEXXZ  00c9d030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
