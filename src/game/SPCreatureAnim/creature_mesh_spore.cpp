@@ -179,8 +179,10 @@ struct InstBody {                       // 0x2bc
     Mat9           rot;                 // +0x1c
     uint32_t       mReserved40[0x18];   // +0x40
     uint32_t       shapeCount;          // +0xa0
-    BodyShapeEntry shapes[1];           // +0xa4
+    BodyShapeEntry shapes[1];           // +0xa4 (shapeCount entries)
+    uint32_t       mReservedB8[(0x2bc - 0xb8) / 4]; // +0xb8
 };
+typedef char sizeof_check_InstBody[(sizeof(InstBody) == 0x2bc) ? 1 : -1];
 
 struct creature_instance_data {
     creature_static_data* sd;           // +0x00
@@ -203,7 +205,7 @@ struct CreatureMeshHeader {
 
 struct CreatureMeshDesc {
     CreatureMeshHeader* header;         // +0x00
-    uint32_t            mReserved4;     // +0x04
+    void*               modelId;        // +0x04
     void**              partGroups;     // +0x08
     void**              partModelIds;   // +0x0c
     uint32_t            mReserved10[4]; // +0x10
@@ -286,9 +288,9 @@ struct creature_mesh_instance_data {
     __declspec(noinline) void Clear();                 // 0x009c7ff0
     bool Bind(creature_instance_data* c, cIModelWorld* w, void* unused,
               ResKey* key, bool eye_lookat);           // 0x009c8050
-    bool Init(creature_instance_data* c, cIModelWorld* w, CreatureMeshDesc* data); // 0x009c8230
+    bool Init(creature_instance_data* c, cIModelWorld* w, CreatureMeshDesc* data, bool eye_lookat); // 0x009c8230
     void SetStateInWorld(int a, int b, void* world);   // 0x009c6440
-    void UpdateBodyShapes(InstBody* body, int arg2, int arg3); // 0x009c5cb0
+    void UpdateBodyShapes(InstBody* body, cMWModel* model, int sub); // 0x009c5cb0
     void AttachBodyModel(InstBody* bi, cMWModel* m, int s);    // 0x009c5cb0?
     void Update(bone* out, float r, float g, float b, float a, bool p7, bool p8, bool p9); // 0x009c6fc0
 };
@@ -331,7 +333,7 @@ static inline void ApplyDeform(cIModelWorld* w, cMWModel* m, uint32_t id, const 
 }
 
 // @ 0x009c5cb0
-void creature_mesh_instance_data::UpdateBodyShapes(InstBody* body, int arg2, int arg3)
+void creature_mesh_instance_data::UpdateBodyShapes(InstBody* body, cMWModel* model, int sub)
 {
     float total = 0.0f;
     unsigned count = body->shapeCount;
@@ -359,9 +361,9 @@ void creature_mesh_instance_data::UpdateBodyShapes(InstBody* body, int arg2, int
 
         float weight = (total > 0.0f) ? (s->c / total) : 0.0f;
         float lo, hi;
-        world->GetDeformRange(0, s->id, &lo, &hi, arg3);
-        world->SetDeformB(0, s->id, lo + (hi - lo) * angle, arg3);
-        world->SetDeformC(0, s->id, weight, arg3);
+        world->GetDeformRange(model, s->id, &lo, &hi, sub);
+        world->SetDeformB(model, s->id, lo + (hi - lo) * angle, sub);
+        world->SetDeformC(model, s->id, weight, sub);
     }
 }
 
@@ -1057,7 +1059,7 @@ bool creature_mesh_instance_data::Bind(creature_instance_data* c, cIModelWorld* 
     mesh_lo.Assign(m);
     if (mesh_lo.mObj) {
         mesh_lo.mCount = mesh_lo.mObj->mModificationCount - 1;
-        mesh_lo.mObj->mpWorld->ReleaseModel(mesh_lo.mObj, false);
+        mesh_lo.mObj->mpWorld->SetModelInWorld(mesh_lo.mObj, 0);
         if ((key->c & 0xff0000) == 0x610000)
             mesh_lo.mObj->flags |= 0x1000;
     }
@@ -1097,7 +1099,7 @@ creature_mesh_instance_data* creature_mesh_instance_data::ctor()
 }
 
 // @ 0x009c8230
-bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* w, CreatureMeshDesc* data)
+bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* w, CreatureMeshDesc* data, bool eye_lookat)
 {
     Clear();
     creature = c;
@@ -1109,7 +1111,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
         if (old)
             old->Release();
     }
-    cMWModel* mdl = ModelIdToGroup(data, world, mesh_lo.mVec.mpBegin);
+    cMWModel* mdl = ModelIdToGroup(data->modelId, world, &mesh_lo.mCount);
     mesh_lo.Assign(mdl);
     if (data->eyeLookat)
         mesh_lo.mObj->flags |= 0x1000;
@@ -1129,7 +1131,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
                 bmd->local_origin[0] = sb->loc[0] + sb->rest_center[0];
                 bmd->local_origin[1] = sb->loc[1] + sb->rest_center[1];
                 bmd->local_origin[2] = sb->loc[2] + sb->rest_center[2];
-                cMWModel* mi = ModelIdToGroup(data->partModelIds[bi], world, &bmd->model);
+                cMWModel* mi = ModelIdToGroup(data->partModelIds[bi], world, &bmd->modcount);
                 cMWModel* old = bmd->model;
                 if (old != mi) {
                     if (mi)
@@ -1147,6 +1149,6 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
             }
         }
     }
-    enable_auto_eye_lookat = data->eyeLookat != 0;
+    enable_auto_eye_lookat = eye_lookat;
     return true;
 }
