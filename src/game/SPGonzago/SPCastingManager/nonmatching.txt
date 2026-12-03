@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 004494b0 560 complete; /Od temp slot layout (extra sret temps, ~0x88 bytes of frame) not reproduced; difftest PASS after giving the cSPMatrix3 ctors and IsSymmetryEnabled one annotation per declaration line flags: /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy
-00472b80 539 complete source; flags /Od /Ob1 /MD /Gy /TP /Oi. The extra /Oi is required: retail lowers float sqrt to the x87 _CIsqrt import, while /Od without /Oi inlines sqrt and produces a different import trace. Equiv PASS 600 valid, 100% coverage; residual diff is the /Od temp/slot and branch store order. flags /Od /Ob1 /MD /Gy /TP /Oi
+00472b80 539 complete source; flags /Od /Ob1 /MD /Gy /TP /Oi /arch:SSE /fp:fast. The extra /Oi is required: retail lowers float sqrt to the x87 _CIsqrt import, while /Od without /Oi inlines sqrt and produces a different import trace. Equiv PASS 600 valid, 100% coverage; residual diff is the /Od temp/slot and branch store order.
 004c1ff0 149 complete eastl::basic_string<wchar_t,fixed_vector_allocator<2,256,2,0,1>>::append(n,c) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

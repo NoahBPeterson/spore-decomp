@@ -1,2 +1,2 @@
 004afbf0 105  complete vector grow (4-byte elems); erase (0x454280) and insert-values (0x4b0590) are thiscall VecBase members (ecx=this, callee pops the args); remaining diff is /Od stack-slot layout [equiv: PASS 210 valid, 90.4% cov]
-004afc80  94  complete vector grow (float default); erase (0x4769b0) and insert-values (0x4b0a10) are thiscall VecBase members with ecx=this; remaining diff is /Od stack-slot layout [equiv: PASS 208 valid, 100% cov]
+004afc80  94  complete vector grow (float default); erase (0x4769b0) and insert-values (0x4b0a10) are thiscall VecBase members with ecx=this; remaining diff is /Od stack-slot layout [equiv: PASS 208 valid, 100% cov] flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

@@ -32,7 +32,7 @@
 004961d0 424 complete transform-save routine (copy 0x48->0x54 and three 9-float matrices for the object and each vector element); not byte-exact
 00496300  -  complete draft carried over from s00496300 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 519, retail 1111
 00496760  -  complete draft carried over from s00496300 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 655, retail 1009
-00496bb0 187 complete bone/handle lookup; logic present, intermediate locals and vtable-call shape differ flags: /O2 /MD /Gy /EHsc /TP
+00496bb0 187 complete bone/handle lookup; logic present, intermediate locals and vtable-call shape differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00496d30 1431 complete: two opposed ray casts + hit-point/length evals; /Od slot order and out-of-line W-copy arg temps differ
 004973f0 201 complete transform/flag routine; logic present, but the by-value Matrix3 argument and /Od frame differ
 004974e0 2218 complete (all paths and calls); /Od slot order, inline-vs-out-of-line Vector3 copy flavours and the inlined parent accessor differ
