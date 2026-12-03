@@ -564,12 +564,23 @@ float* Normalize3(float* out, const float* in)
     return out;
 }
 
+static inline const float& MaxComponent(const float& a, const float& b)
+{
+    return a < b ? b : a;
+}
+
+static inline void SetVector3(float* out, const float& x, const float& y, const float& z)
+{
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+}
+
 // @ 0x006e6e30
 void MaxVector3(float* out, const float* a, const float* b)
 {
-    out[0] = (b[0] > a[0]) ? b[0] : a[0];
-    out[1] = (b[1] > a[1]) ? b[1] : a[1];
-    out[2] = (b[2] > a[2]) ? b[2] : a[2];
+    SetVector3(out, MaxComponent(a[0], b[0]), MaxComponent(a[1], b[1]),
+        MaxComponent(a[2], b[2]));
 }
 
 // @ 0x006e6e90
