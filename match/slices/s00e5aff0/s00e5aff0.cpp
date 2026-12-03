@@ -17,23 +17,25 @@ extern float g_15a7c24;                        // 0x015a7c24 (half pi)
 // @ 0x00e5aff0
 void __cdecl FUN_00e5aff0(float* out, float angle)
 {
-    out[0] = g_16b3c28;
-    out[1] = g_16b3c2c;
-    out[2] = g_16b3c30;
+    float* __restrict p = out;
+    p[0] = g_16b3c28;
+    p[1] = g_16b3c2c;
+    p[2] = g_16b3c30;
 
     if (angle > g_15a7c20) {
         double s = sin((double)g_15a7c24 - angle);
-        out[0] = (float)s;
-        out[1] = (float)-sqrt(1.0 - s * s);
-    } else if (angle < -g_15a7c20) {
-        double s = -sin((double)angle - g_15a7c24);
-        out[0] = (float)s;
-        out[2] = 0.0f;
-        out[1] = (float)-sqrt(1.0 - s * s);
+        p[0] = (float)s;
+        p[1] = (float)-sqrt(1.0 - s * s);
     } else {
-        out[2] = 0.0f;
-        double s = sin((double)angle);
-        out[0] = (float)s;
-        out[1] = (float)-sqrt(1.0 - s * s);
+        if (angle < -g_15a7c20) {
+            double s = -sin((double)angle - g_15a7c24);
+            p[0] = (float)s;
+            p[1] = (float)-sqrt(1.0 - s * s);
+        } else {
+            double s = sin((double)angle);
+            p[0] = (float)s;
+            p[1] = (float)sqrt(1.0 - s * s);
+        }
+        p[2] = 0.0f;
     }
 }

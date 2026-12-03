@@ -1020,24 +1020,43 @@ bool cMixMode::Start()
 
 // @ 0x00ea9260
 namespace SP { namespace Audio {
+struct cMixModeVtbl {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual float GetValue(); // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual void SetValue(float); // +0x34
+};
+struct SystemATVtbl {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual void v38(u32); // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58(); // +0x58
+};
 bool cMixMode::Stop(bool flag)
 {
-    if (((Fnf0)VT(this, 0x1c))(this) == 0.0f)
+    cMixModeVtbl* self = (cMixModeVtbl*)this;
+    if (self->GetValue() == 0.0f)
         return false;
 
     mbRunning = false;
-    ((Fn1f)VT(this, 0x34))(this, 0.0f);
+    self->SetValue(0.0f);
 
     for (u32 *p = mB.mBegin, *endB = mB.mEnd; p != endB; ++p)
         RecordEvent4(*p, 0xb85523e5u, 0.0f, 0);
     for (u32 *p = mA.mBegin, *endA = mA.mEnd; p != endA; ++p)
         mManager->RemoveSound(*p, flag);
 
-    void* sys = GetSystemAT();
+    SystemATVtbl* sys = (SystemATVtbl*)GetSystemAT();
     if (sys != 0 && mb70) {
         mb70 = false;
-        ((Fn1u)VT(sys, 0x38))(sys, 0x5c2b8a3u);
-        ((Fn0)VT(sys, 0x58))(sys);
+        sys->v38(0x5c2b8a3u);
+        sys->v58();
     }
     return true;
 }

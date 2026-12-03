@@ -25,7 +25,7 @@ void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc)
 namespace EA {
 class Stopwatch { public:
     uint32_t pad[6];
-    void Init(int a, int b);                // 0093A560 (ctor)
+    Stopwatch(int a, int b);                // 0093A560 (ctor)
     void SetUnits(int units);               // 0093A1A0
 };
 }
@@ -68,7 +68,7 @@ struct ScrollWinPrim {
     virtual void p80();
     virtual void p84();
     virtual void p88();
-    virtual char GetFlags();                                    // 0x8c
+    virtual bool GetFlags();                                    // 0x8c
 };
 struct ScrollWinIWin {
     virtual void w00();
@@ -136,6 +136,10 @@ class IWinScrollbar { public:
     virtual void i54();
     virtual void i58();
     virtual void SetDrawable(void* d);                          // 0x5c
+    IWinScrollbar() {}
+};
+
+class WinScrollbar : public Window, public IWinScrollbar { public:
     int f210, f214, minThumbSize;
     int orientation;
     int hl, sel;
@@ -146,10 +150,6 @@ class IWinScrollbar { public:
     uint8_t refresh;                    // 0x23c
     uint8_t pad23d[3];
     int f240, f244;
-    IWinScrollbar() { hlComp = 0xff; selComp = 0xff; }
-};
-
-class WinScrollbar : public Window, public IWinScrollbar { public:
     EA::Stopwatch timer;                // 0x248
     WinScrollbar();                     // 00983790
     static IWinScrollbar* CreateDefault(int a1, int a2, int a3, int a4);   // 009839B0
@@ -171,22 +171,20 @@ class ScrollbarDrawable : public ObjHead, public AsyncBase { public:
 };
 
 // @ 0x983790
-WinScrollbar::WinScrollbar() : Window(), IWinScrollbar() {
-    f210 = 0; f214 = 0;
-    minThumbSize = 0x100; orientation = 0x10;
-    hl = 1; sel = 1;
-    f228 = 0xf; f22c = 8; f230 = 2;
-    thumbOffset = 0.0f;
-    refresh = 0;
-    f240 = 0;
-    timer.Init(0, 0);
+WinScrollbar::WinScrollbar()
+    : Window(), IWinScrollbar()
+    , f210(0), f214(0), minThumbSize(0x100), orientation(0x10)
+    , hl(1), sel(1), f228(0xf), f22c(8), f230(2)
+    , hlComp(0xff), selComp(0xff)
+    , thumbOffset(0.0f), refresh(0), f240(0)
+    , timer(0, 0)
+{
     timer.SetUnits(4);
     if (refresh != 1) {
-        char (__thiscall* getFlags)(void*) = VSLOT(char(__thiscall*)(void*), (ScrollWinPrim*)this, 0x8c);
         refresh = 1;
-        void** ivt = *(void***)(ScrollWinIWin*)this;
-        char c = getFlags((ScrollWinPrim*)this);
-        ((void(__thiscall*)(void*, int, int))ivt[0x7c / 4])((ScrollWinIWin*)this, 8, (uint8_t)c);
+        ScrollWinPrim* p = this;
+        ScrollWinIWin* iw = this;
+        iw->Notify(8, p->GetFlags());
     }
 }
 

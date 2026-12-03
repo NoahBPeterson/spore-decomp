@@ -43,6 +43,7 @@ extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" int     __cdecl FUN_00c0b760(void*);         // 0x00c0b760
 extern "C" void*   __cdecl GetUniverseContext();        // 0x1021080
 extern "C" void*   __stdcall GetTriggerMgr(void*, void*); // 0x00b3d4d0
+extern "C" void*   __cdecl   GetTriggerMgr0();            // 0x00b3d4d0
 extern "C" void    __cdecl FUN_00951bf0(void*, void*, void*); // 0x00951bf0
 extern "C" void    __cdecl FUN_00acb680(void*, void*);  // 0x00acb680 (vector insert)
 extern "C" void    __fastcall cSpatialObject_ctor(void*); // 0x00c89630 (ecx=this)
@@ -108,8 +109,14 @@ struct ActionTarget {         // 0x30-byte stack temporary
     void ctor();              // 0x00ad7940
     void dtor();              // 0x00ad7ad0
 };
+struct ActionTarget2 {        // 0x30-byte stack temporary with real ctor/dtor
+    int p00, p04, p08, p0c, p10, p14, p18, p1c, p20, p24, p28, p2c;
+    ActionTarget2();          // 0x00ad7940
+    ~ActionTarget2();         // 0x00ad7ad0
+};
 struct TriggerObj {
     bool check();             // 0x00adb2a0
+    bool check2(void*, ActionTarget2*); // 0x00adb2a0
 };
 struct B453a0 { void call(void*); };   // 0x00b453a0
 struct B45410 { void call(void*); };   // 0x00b45410
@@ -446,29 +453,29 @@ int __cdecl FUN_00ad2880(void* param)
 // @ 0x00ad2910
 int __cdecl FUN_00ad2910(void* param)
 {
-    if (param == 0)
-        return 1;
-    void* iv = VTC(param, 0xc, TC_p1)(param, (void*)0x60b4546);
-    if (iv == 0)
-        return 1;
-    ActionTarget at;
-    at.ctor();
-    TriggerObj* tm = (TriggerObj*)GetTriggerMgr(*(void**)((char*)iv + 0xc), &at);
-    if (tm->check()) {
-        void* f = (void*)(long)at.p2c;
-        if (f != 0) {
-            void* r = VTC(f, 0xb8, TC_p1)(f, (void*)0x2dd8c33);
-            if (r != 0) {
-                *(uchar*)((char*)r + 0x65d) = *(uchar*)((char*)iv + 0x10);
-                at.dtor();
-                return 1;
+    if (param != 0) {
+        void* iv = VTC(param, 0xc, TC_p1)(param, (void*)0x60b4546);
+        if (iv != 0) {
+            {
+                ActionTarget2 at;
+                void* owner = *(void**)((char*)iv + 0xc);
+                if (((TriggerObj*)GetTriggerMgr0())->check2(owner, &at)) {
+                    void* f = (void*)(long)at.p2c;
+                    if (f != 0) {
+                void* r = VTC(f, 0xb8, TC_p1)(f, (void*)0x2dd8c33);
+                if (r != 0) {
+                    *(uchar*)((char*)r + 0x65d) = *(uchar*)((char*)iv + 0x10);
+                } else {
+                    void* r2 = VTC(f, 0xb8, TC_p1)(f, (void*)0xb033b403);
+                    if (r2 != 0)
+                        ((C389c0*)r2)->call(9, *(uchar*)((char*)iv + 0x10));
+                }
+                    }
+                }
             }
-            void* r2 = VTC(f, 0xb8, TC_p1)(f, (void*)0xb033b403);
-            if (r2 != 0)
-                ((C389c0*)r2)->call(9, *(uchar*)((char*)iv + 0x10));
+            return 1;
         }
     }
-    at.dtor();
     return 1;
 }
 

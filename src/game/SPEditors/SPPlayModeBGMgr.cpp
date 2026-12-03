@@ -157,6 +157,7 @@ template <class T> struct SPVec {
     ~SPVec();
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     T* erase(T* first, T* last);
+    void clear() { erase(mpBegin, mpEnd); }
     T* insert(T* pos, const T& v);
     void DoInsertValueEnd(T* pos, const T& v);
 };
@@ -651,14 +652,12 @@ SharedLibList::~SharedLibList()
 void cSPPlayModeBGMgr_s0062_f6e0::Shutdown()
 {
     if (mBG.size() != 0) {
-        uint32_t last = mLastBkgEffectID;
         cSPPlayModeBGInfo* info = mBG.mpBegin[0].mpObject;
-        if (GetEffect(last)->f0045b210())
+        if (GetEffect(mLastBkgEffectID)->f0045b210())
             GetEffect(mLastBkgEffectID)->f0045b150();
-        if (!GetEffect(info->mEntryEffectID)->f0045b210()) {
-            if (GetEffect(info->mEntryEffectID)->f0045b210())
-                GetEffect(info->mEntryEffectID)->f0045ae10(1);
-        }
+        if (!GetEffect(info->mEntryEffectID)->f0045b210() &&
+            GetEffect(info->mEntryEffectID)->f0045b210())
+            GetEffect(info->mEntryEffectID)->f0045ae10(1);
         mLastBkgEffectID = info->mEntryEffectID;
         for (uint32_t i = 0; i < mBG.size(); ++i) {
             AutoRef<cSPPlayModeBGInfo>* slot = &mBG.mpBegin[i];
@@ -668,7 +667,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::Shutdown()
                 p->Release();
             }
         }
-        mBG.erase(mBG.mpBegin, mBG.mpEnd);
+        mBG.clear();
     }
 }
 

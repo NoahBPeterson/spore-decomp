@@ -348,14 +348,38 @@ inline bool InvHasWormhole(Inventory* inv)
 }
 typedef int (__thiscall *VfnIUI)(void* self, uint32_t arg);
 
+extern const uint32_t g_ShaderMsgIds[]; // 0x01499ca8
+
+struct AutoHandler {
+    void*       mHandler;          // +0x00
+    void*       mSelf;             // +0x04
+    const void* mCallback;         // +0x08
+    uint32_t    mMsg;              // +0x0c
+    uint32_t    mUserData;         // +0x10
+
+    void Remove() {
+        if (mHandler != 0) {
+            void* handler = mHandler;
+            mHandler = 0;
+            RemoveHandler(handler, mSelf, (void*)mCallback, mMsg, mUserData);
+        }
+    }
+
+    void Set(void* server, void* self, const void* cb, uint32_t msg, uint32_t ud) {
+        mHandler = server;
+        mSelf = self;
+        mCallback = cb;
+        mMsg = msg;
+        mUserData = ud;
+        if (mHandler != 0 && mSelf != 0)
+            ((VfnVUI)(*(void***)mHandler)[0x24 / 4])(mHandler, mSelf, 0xf62def);
+    }
+};
+
 // message handler wrapper for the shader-data registration callbacks
 struct ShaderMsgHandler {
     uint32_t mPad00;               // +0x00
-    void*    mHandler;             // +0x04
-    void*    mSelf;                // +0x08
-    void*    mCallback;            // +0x0c
-    uint32_t mMsg;                 // +0x10
-    uint32_t mUserData;            // +0x14
+    AutoHandler mAuto;             // +0x04
     uint8_t  mPad18[0x18];         // +0x18 mInfos (owned by RegisterShaderDataInfo)
 
     bool OnMessage(int msg, void* obj);   // 0x01041b90
@@ -378,20 +402,8 @@ bool ShaderMsgHandler::OnMessage(int msg, void* obj)
 // @ 0x01041bc0
 void __fastcall ShaderMsgHandler_Init(ShaderMsgHandler* self)
 {
-    void* handler = self->mHandler;
-    if (handler != 0) {
-        self->mHandler = 0;
-        RemoveHandler(handler, self->mSelf, self->mCallback, self->mMsg, self->mUserData);
-    }
-    void* server = MessageServer();
-    self->mHandler = server;
-    self->mSelf = self;
-    self->mCallback = (void*)0x1499ca8;
-    self->mMsg = 1;
-    self->mUserData = 0;
-    ShaderMsgHandler* pSelf = self;
-    if (server != 0 && pSelf != 0)
-        ((VfnVUI)(*(void***)server)[0x24 / 4])(server, pSelf, 0xf62def);
+    self->mAuto.Remove();
+    self->mAuto.Set(MessageServer(), self, g_ShaderMsgIds, 1, 0);
     RegisterShaderDataInfo((cShaderManager*)self);
 }
 

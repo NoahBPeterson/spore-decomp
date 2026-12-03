@@ -5,3 +5,5 @@
 ../src/game/SPAudio/eapdcoll.cpp  ?x_coll_all_setup@Eapd@Audio@EA@@YA_NXZ  00a598d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ??1CollTable@Eapd@Audio@EA@@QAE@XZ  00a589e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdcoll.cpp  ?CollReadClassNew@Eapd@Audio@EA@@YA_NXZ  00a582f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdcoll.cpp  ?CollSortCmd@Eapd@Audio@EA@@YAXPAVt_coll@123@Ut_symbol@123@M@Z  00a591c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdcoll.cpp  ?SpliceNodes@Eapd@Audio@EA@@YGXUCollIter@123@PAUCollList@123@00@Z  00a57840  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -540,7 +540,11 @@ TraceHelper_s0092_45b0::TraceHelper_s0092_45b0(unsigned type, const char* name, 
     mLoc[0] = loc[0]; mLoc[1] = loc[1]; mLoc[2] = loc[2];
     mTracer = 0;
     switch (type) {
-    case 0: case 1:
+    case 0:
+        mField8 = 3;
+        if (level == 0) mField0c = 0x96;
+        break;
+    case 1:
         mField8 = 3;
         if (level == 0) mField0c = 0x96;
         break;

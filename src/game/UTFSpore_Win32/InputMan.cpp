@@ -1047,16 +1047,7 @@ EA::Input::InputMan::InputMan()
 // @ 0x008d3450
 bool EA::Input::Keyboard::IsKeyDown(unsigned vk, unsigned modifiers)
 {
-    if (vk - 1000 <= 4)
-        return IsMouseButtonDown(vk);
-    switch (vk - 1) {
-    case 0: case 1: case 3: case 4: case 5:
-        return false;
-    default:
-        break;
-    }
-    bool r = ((unsigned)GetAsyncKeyState(vk) >> 15) & 1;
-    return r;
+    return ::IsKeyDown(vk, 0x3ff);
 }
 
 // @ 0x00959050

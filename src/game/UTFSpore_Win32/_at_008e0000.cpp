@@ -1991,23 +1991,21 @@ void StackingContext::SetContextRect(const RectF& r)
     mf558 = mf53c;
 }
 
+static inline const float& MaxFloat(const float& a, const float& b) { return (b > a) ? b : a; }
+static inline const float& MinFloat(const float& a, const float& b) { return (a > b) ? b : a; }
+
 // @ 0x008efd50
 void StackingContext::RecomputeFloatLimits()
 {
-    float x = mf534;
-    float* pf554 = &mf554;
-    float* pf558 = &mf558;
-    *pf558 = mf53c;
-    *pf554 = x;
+    mf554 = mf534;
+    mf558 = mf53c;
     for (FloatEntry* p = mpFloatsHead; p != 0; p = p->mpNext) {
         if (p->mKind == 1) {
-            float v = p->mSide2 + x;
-            float* s = (v > *pf554) ? &v : pf554;
-            *pf554 = *s;
+            float v = p->mSide2 + mf534;
+            mf554 = MaxFloat(mf554, v);
         } else {
-            float v = p->mOuter + x;
-            float* s = (*pf558 > v) ? pf558 : &v;
-            *pf558 = *s;
+            float v = p->mOuter + mf534;
+            mf558 = MinFloat(mf558, v);
         }
     }
 }

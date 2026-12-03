@@ -6047,34 +6047,39 @@ void CommodityNode::FUN_00bff140(RefObj* obj)
         p->Release();
 }
 
+struct IterC {
+    int*  cur;
+    int*  begin;
+    int*  end;
+    int** arr;
+    IterC() {}
+    IterC(const IterC& o) : cur(o.cur), begin(o.begin), end(o.end), arr(o.arr) {}
+};
+struct ContainerC {
+    void* m00;
+    void* m04;
+    IterC begin;
+    IterC end;
+    IterC FUN_00c95660(IterC iter);
+};
+
 // @ 0x00bff220
 bool __cdecl FUN_00bff220(Container* c, int* key)
 {
-    int* cur   = c->begin.cur;
-    int* last  = c->end.cur;
-    int* begin = c->begin.begin;
-    int* end   = c->begin.end;
-    int** arr  = c->begin.arr;
-    if (cur != last) {
-        int k = *key;
-        do {
-            if (*cur == k) {
-                Iter it;
-                it.cur = cur;
-                it.begin = begin;
-                it.end = end;
-                it.arr = arr;
-                (void)c->FUN_00c95660(it);
-                return true;
-            }
-            ++cur;
-            if (cur == end) {
-                begin = arr[1];
-                ++arr;
-                end = begin + 0x40;
-                cur = begin;
-            }
-        } while (cur != last);
+    ContainerC* cc = (ContainerC*)c;
+    IterC it = cc->begin;
+    while (it.cur != cc->end.cur) {
+        if (*it.cur == *key) {
+            (void)cc->FUN_00c95660(it);
+            return true;
+        }
+        if (++it.cur == it.end) {
+            ++it.arr;
+            int* p = *it.arr;
+            it.begin = p;
+            it.end = p + 0x40;
+            it.cur = p;
+        }
     }
     return false;
 }

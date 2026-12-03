@@ -145,19 +145,13 @@ int atom_getint_at(int i, int n, Atom* arr)
 }
 
 // @ 0x00a46950
-Sym2* atom_getsymbol_at(Sym2* out, int i, int n, Atom* arr)
+Sym2 atom_getsymbol_at(int i, int n, Atom* arr)
 {
-    if (n <= i) {
-        Sym2 t(gEmptySymbol);
-        *out = t;
-    } else if (arr[i].type == 2) {
-        Sym2 t(*(Sym2*)arr[i].v);
-        *out = t;
-    } else {
-        Sym2 t(gEmptySymbol);
-        *out = t;
-    }
-    return out;
+    if (n <= i)
+        return gEmptySymbol;
+    if (arr[i].type == 2)
+        return *(Sym2*)arr[i].v;
+    return gEmptySymbol;
 }
 
 // @ 0x00a469b0

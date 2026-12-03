@@ -111,9 +111,9 @@ virtual void pv00();
 virtual void pv01();
 virtual void pv02();
 virtual void pv03();
-    virtual void* v10(void* a);          // +0x10
-    virtual void* v14(void* a);          // +0x14
-    void* FUN_0113ae10(void* r);         // 0x113ae10
+    virtual void* v10();                 // +0x10
+    virtual void* v14();                 // +0x14
+    void* FUN_0113ae10();                // 0x113ae10
 };
 }
 }
@@ -582,12 +582,12 @@ void XmlReaderState::ReportResult(void* param_2)
 {
     *(void**)((char*)this + 0x58) = param_2;
     if (*(void**)((char*)this + 0x4c) != 0) {
-        XmlObj094* p = *(XmlObj094**)((char*)this + 0x94);
-        void* r = p->v14(*(void**)((char*)this + 0x50));
-        r = p->v10(r);
-        r = (*(XmlObj094**)((char*)this + 0x94))->FUN_0113ae10(r);
-        void* f = *(void**)((char*)this + 0x4c);
-        ((void(__cdecl*)(void*, void*))f)(*(void**)((char*)this + 0x58), r);
+        ((void(__cdecl*)(void*, void*, void*, void*, void*))(*(void**)((char*)this + 0x4c)))(
+            *(void**)((char*)this + 0x58),
+            (*(XmlObj094**)((char*)this + 0x94))->FUN_0113ae10(),
+            (*(XmlObj094**)((char*)this + 0x94))->v10(),
+            (*(XmlObj094**)((char*)this + 0x94))->v14(),
+            *(void**)((char*)this + 0x50));
     }
 }
 }}}  // namespace EA::UTFWinTools::UTFWinToolsInternal

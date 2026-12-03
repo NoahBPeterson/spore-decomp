@@ -83,3 +83,4 @@
 ../src/game/SPAudio/eapdconnective.cpp  ?spigot_new@Eapd@Audio@EA@@YAPAUt_spigot@123@M@Z  00a5b620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?pdfloat_float@Eapd@Audio@EA@@YAXPAUt_pdfloat@123@M@Z  00a59b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?sel2_float@Eapd@Audio@EA@@YAXPAUt_sel2@123@M@Z  00a5a330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdconnective.cpp  ?moses_setup@Eapd@Audio@EA@@YAEXZ  00a5be50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

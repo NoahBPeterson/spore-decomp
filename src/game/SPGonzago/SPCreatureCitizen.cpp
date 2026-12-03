@@ -724,7 +724,7 @@ struct cCreatureBase_s00c2_3f80
     void FUN_00c242b0(u32 a);
     i32  FUN_00c24480();
     void* FUN_00c24400(u32 a);
-    u8   FUN_00c24430();
+    bool FUN_00c24430();
     bool FUN_00c24560();
     u32  FUN_00c245e0(u32 a1, u32 a2, f32 a3, u32 a4, u32 a5, u32 a6);
     u32  FUN_00c24680(u32 a1, u32 a2, f32 a3, u32 a4, void* a5, u32 a6);
@@ -2671,22 +2671,27 @@ void* cCreatureBase_s00c2_3f80::FUN_00c24400(u32 id)
     return (void*)MOPS(this)->FUN_00c0b670(id);
 }
 
+struct ISub_4430
+{
+    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+    virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
+    virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
+    virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0;
+    virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0; virtual void v4c() = 0;
+    virtual void v50() = 0; virtual void v54() = 0;
+    virtual bool v58() = 0;
+};
+
 // @ 0x00c24430
-u8 cCreatureBase_s00c2_3f80::FUN_00c24430()
+bool cCreatureBase_s00c2_3f80::FUN_00c24430()
 {
     if (mpFieldf50)
     {
-        void* p = (u8*)mpFieldf50 + 0x120;
-        bool v = ((u8 (__thiscall*)(void*))VT(p)[0x58 / 4])(p) != 0;
-        return v ? 1 : 0;
+        ISub_4430* p = (ISub_4430*)((u8*)mpFieldf50 + 0x120);
+        return (p->v58() ? 1 : 0) != 0;
     }
-    if (mpFieldf54)
-    {
-        void* p = (u8*)mpFieldf54 + 0x120;
-        if (((u8 (__thiscall*)(void*))VT(p)[0x58 / 4])(p))
-            return 1;
-    }
-    return 0;
+    void* q = mpFieldf54;
+    return q != 0 && ((ISub_4430*)((u8*)q + 0x120))->v58();
 }
 
 // @ 0x00c24480

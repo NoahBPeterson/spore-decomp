@@ -1266,21 +1266,29 @@ CargoItem* __fastcall FUN_00ac0b00(CargoItem* self)
     return self;
 }
 
+struct CargoClone_ac0bb0 {
+    CargoItem data;
+    CargoClone_ac0bb0() {
+        FUN_00ac0b00(&data);
+    }
+    void* operator new(unsigned int sz, const char* name, int a, int b, const char* c, int d) {
+        return operator_new(sz, name, a, b, c, d);
+    }
+    void operator delete(void*, const char*, int, int, const char*, int) {}
+};
 // @ 0x00ac0bb0
 void ThiscallStub::FUN_00ac0bb0(void** out)
 {
     CargoItem* src = (CargoItem*)this;
-    CargoItem* p = (CargoItem*)operator_new(0x80, STR_1459d0c, 0, 0, 0, 0);
+    CargoItem* p = (CargoItem*)(new ("Simulator/cAnimalCargoInfo", 0, 0, 0, 0) CargoClone_ac0bb0());
     if (p != 0) {
-        FUN_00ac0b00(p);
         ((ThiscallStub*)p)->FUN_00c870b0(src);
         if (p != src)
             p->mpSpeciesProfile = src->mpSpeciesProfile;
-        ((void(__fastcall*)(void*))(*(void***)p)[1])(p);
-        *out = p;
-    } else {
-        *out = 0;
     }
+    if (p != 0)
+        ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+    *out = p;
 }
 
 // @ 0x00ac0c30
@@ -1462,35 +1470,30 @@ void CT::FUN_00ac8e90()
     ((CGVis*)mpA4)->SetCity(saved);
 }
 
+struct Vec2_8f00 {
+    float x, y;
+    Vec2_8f00(float a, float b) : x(a), y(b) {}
+    Vec2_8f00(const Vec2_8f00& o) : x(o.x), y(o.y) {}
+};
+
 // @ 0x00ac8f00
-float* FUN_00ac8f00(float* out, int* p, int a, float p4, float p5)
+Vec2_8f00 FUN_00ac8f00(int* p, int a, float p4, float p5)
 {
     if (p) {
         char ok = (*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, a, (void**)&p);
         if (ok) {
             unsigned short t = *(unsigned short*)((char*)p + 0x12);
-            if (t != 0x30 && t != 0x10) {
-                float* q = (float*)FUN_006bb5d0();
-                out[0] = q[0];
-                out[1] = q[1];
-                return out;
-            }
-            if (*(byte*)((char*)p + 0x10) & 0x30) {
-                float* q = (float*)*(int*)p;
-                out[0] = q[0];
-                out[1] = q[1];
-                return out;
-            } else {
-                float* q = (float*)((t != 0 ? -1 : 0) & (int)p);
-                out[0] = q[0];
-                out[1] = q[1];
-            }
-            return out;
+            const Vec2_8f00* r;
+            if (t != 0x30 && t != 0x10)
+                r = (const Vec2_8f00*)FUN_006bb5d0();
+            else if (*(byte*)((char*)p + 0x10) & 0x30)
+                r = *(const Vec2_8f00**)p;
+            else
+                r = t ? (const Vec2_8f00*)p : 0;
+            return *r;
         }
     }
-    out[0] = p4;
-    out[1] = p5;
-    return out;
+    return Vec2_8f00(p4, p5);
 }
 
 // @ 0x00ac8fa0
@@ -1860,10 +1863,9 @@ void FUN_00ac98e0(int* p)
     DAT_01565ce8 = FUN_00ac98e0_readfloat(p, 0x4ffccf5, 0x41f00000);
     {
         float a = 0.5f;
-        int out[2];
-        FUN_00ac8f00((float*)out, p, 0x5008313, 0.0f, a);
-        DAT_01565d54 = out[0];
-        DAT_01565d58 = out[1];
+        Vec2_8f00 out = FUN_00ac8f00(p, 0x5008313, 0.0f, a);
+        DAT_01565d54 = *(int*)&out.x;
+        DAT_01565d58 = *(int*)&out.y;
     }
     DAT_01565cec = FUN_00ac98e0_readfloat(p, 0x5008412, 0x42c80000);
     {
@@ -1881,10 +1883,9 @@ void FUN_00ac98e0(int* p)
     DAT_01565cf8 = FUN_00ac98e0_readfloat(p, 0x508af89, 0x41f00000);
     {
         float a = 100.0f, b = 150.0f;
-        int out[2];
-        FUN_00ac8f00((float*)out, p, 0x509beb7, a, b);
-        DAT_01565d5c = out[0];
-        DAT_01565d60 = out[1];
+        Vec2_8f00 out = FUN_00ac8f00(p, 0x509beb7, a, b);
+        DAT_01565d5c = *(int*)&out.x;
+        DAT_01565d60 = *(int*)&out.y;
     }
     {
         int v;
@@ -2333,6 +2334,14 @@ void __stdcall FUN_00aca820(int* p, int* end)
     }
 }
 
+struct EmptyTag_aca970 { int x; EmptyTag_aca970() {} };
+struct RetPtr_aca970 {
+    int* p;
+    RetPtr_aca970(int* q) : p(q) {}
+    RetPtr_aca970(const RetPtr_aca970& o) : p(o.p) {}
+};
+RetPtr_aca970 __cdecl FUN_00829110(void* first, void* last, void* dest, int tag);
+
 // @ 0x00aca970
 int* VecCopyStub::FUN_00aca970(int* src)
 {
@@ -2341,9 +2350,13 @@ int* VecCopyStub::FUN_00aca970(int* src)
     if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
     VecObj* v = &mVec;
     v->FUN_00b93c60((src[2] - src[1]) >> 2, src + 4);
-    int* ret;
-    FUN_00829110(&ret, (void*)src[1], (void*)src[2], (void*)v->mpBegin, (void*)src);
-    v->mpEnd = ret;
+    EmptyTag_aca970 tag;
+    int t = *(volatile int*)&tag.x;
+    void* dest = *(void* volatile*)&v->mpBegin;
+    void* last = *(void* volatile*)(src + 2);
+    void* first = *(void* volatile*)(src + 1);
+    RetPtr_aca970 r = FUN_00829110(first, last, dest, t);
+    v->mpEnd = r.p;
     return (int*)this;
 }
 

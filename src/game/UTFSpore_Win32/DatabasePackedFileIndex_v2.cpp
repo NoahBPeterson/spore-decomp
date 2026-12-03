@@ -146,21 +146,22 @@ void FUN_006be690(HashNode** first, HashNode** last)
     }
 }
 
+struct NodePosLess {
+    bool operator()(uint32 a, uint32 b) const {
+        return *(uint64*)(a + 0x10) < *(uint64*)(b + 0x10);
+    }
+};
+
 // @ 0x006be6e0
 void FUN_006be6e0(uint32* first, uint32* last)
 {
-    for (; first != last; ++first) {
-        uint32 v = *first;
-        uint32* q = first;
-        while (q != first) {
-            uint32 prev = q[-1];
-            if (*(uint32*)(prev + 0x14) < *(uint32*)(v + 0x14) ||
-                (*(uint32*)(prev + 0x14) <= *(uint32*)(v + 0x14) &&
-                 *(uint32*)(prev + 0x10) <= *(uint32*)(v + 0x10)))
-                break;
-            --q;
-        }
-        *q = v;
+    NodePosLess compare;
+    for (uint32* i = first; i != last; ++i) {
+        const uint32 value(*i);
+        uint32 *end(i), *prev(i);
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+        *end = value;
     }
 }
 

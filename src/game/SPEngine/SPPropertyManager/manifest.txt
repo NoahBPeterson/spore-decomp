@@ -32,3 +32,4 @@
 ../src/game/SPEngine/SPPropertyManager.cpp  ?ExecuteGroupName@cPropertyCommandExec@@QAEXPAX@Z  006aa780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?RegisterPropertyGroupName@cPropertyManagerRetail@@QAEXPBDI@Z  006aa450  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec8@@QAEPAU1@IPBM@Z  006a4600  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Get@FeedbackCmd@@QAEPAXH@Z  006a3d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

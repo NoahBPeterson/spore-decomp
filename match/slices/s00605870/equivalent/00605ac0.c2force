@@ -1,0 +1,5 @@
+# 0x00605ac0: c2's choices that make cl 15.00 build retail's bytes from s00605870.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ??0?$pair@$$CBV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@V?$vector@V?$AutoRefCount@VcSPEditorVerbIconTray@SP@@@EA@@@eastl@@@eastl@@QAE@ABV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@ABV?$vector@V?$AutoRefCount@VcSPEditorVerbIconTray@SP@@@EA@@@1@@Z t221 edx
+scratch ??0?$pair@$$CBV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@V?$vector@V?$AutoRefCount@VcSPEditorVerbIconTray@SP@@@EA@@@eastl@@@eastl@@QAE@ABV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@ABV?$vector@V?$AutoRefCount@VcSPEditorVerbIconTray@SP@@@EA@@@1@@Z t228 esi
+scratch ??0?$pair@$$CBV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@V?$vector@V?$AutoRefCount@VcSPEditorVerbIconTray@SP@@@EA@@@eastl@@@eastl@@QAE@ABV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@ABV?$vector@V?$AutoRefCount@VcSPEditorVerbIconTray@SP@@@EA@@@1@@Z t156 eax

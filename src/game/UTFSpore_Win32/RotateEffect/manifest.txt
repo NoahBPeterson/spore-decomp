@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/RotateEffect.cpp  ?SetRotation@RotateEffect@UTFWinControls@EA@@QAEXPAXPAUXCM@@M@Z  00980cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/RotateEffect.cpp  ??0RotateEffect@UTFWinControls@EA@@QAE@XZ  00980e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/RotateEffect.cpp  ?CreateInstance@BasicFactory_RotateEffect@UTFWinControls@EA@@QAEPAVRotateEffect@23@HPAX@Z  00980ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -11,3 +11,4 @@
 ../src/game/SPGonzago/SPPosseSimulator.cpp  ?removeSlot@PosseSim@@QAEXPAURefObj@@@Z  00d53330  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPosseSimulator.cpp  ?PosseSim_Instance@@YAPAXXZ  00d539d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPosseSimulator.cpp  ?Shutdown@PosseSim@@QAEXXZ  00d53730  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPosseSimulator.cpp  ?ReloadTuning@PosseSim@@QAEXXZ  00d533c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

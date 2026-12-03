@@ -1385,7 +1385,13 @@ template <> void Vec_s009d_e8b0<GaitItem>::reserve(int n)
     if ((unsigned int)n > capacity()) {
         GaitItem* p = n ? (GaitItem*)operator new(n * sizeof(GaitItem), "Anim/gait/untagged",
                                                   0, 0, kAllocatorFile, 0xd1) : 0;
-        CopyGaitItem(mpBegin, mpEnd, p);
+        GaitItem* b = mpBegin;
+        GaitItem* e = mpEnd;
+        if (n == 0) {
+            e = mpEnd;
+            b = mpBegin;
+        }
+        CopyGaitItem(b, e, p);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             FreeMemory(mpBegin);
         int count = size();

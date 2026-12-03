@@ -112,7 +112,7 @@ struct CCubeQuery {
     V4*   GetCubeUV();                 // 0x00f713c0
     V4*   DirToTerrainColor(V4* out, const V4* dir);  // 0x00f713e0
     V4*   GetColorA(V4* out, const V4* unused);  // 0x00f715d0
-    V4*   GetColorB(V4* out);          // 0x00f71610
+    V4    GetColorB(const V4* unused);           // 0x00f71610
     V4*   GetScaledColor(V4* out, const V4* unused);  // 0x00f716b0
 };
 struct Ctx {
@@ -128,9 +128,16 @@ struct Ctx {
     float f44;                // +0x44
     float f48;                // +0x48
 };
+struct TerrainBody {
+    char pad0[0x2a8];
+    float colorB_r;           // +0x2a8 (+0x59c)
+    float colorB_g;           // +0x2ac (+0x5a0)
+    float colorB_b;           // +0x2b0 (+0x5a4)
+    char pad1[0x2f4 - 0x2b4];
+};
 struct Terrain {
     char pad0[0x2f4];
-    char body[0x2f4];         // +0x2f4 base
+    TerrainBody body;         // +0x2f4 base
 };
 struct Viewer {
     char pad0[0x14];
@@ -2880,13 +2887,14 @@ V4* CCubeQuery::GetColorA(V4* out, const V4* unused)
     return dst;}
 
 // @ 0x00f71610
-V4* CCubeQuery::GetColorB(V4* out)
+V4 CCubeQuery::GetColorB(const V4* unused)
 {
-    const float* p = (const float*)((char*)mpTerrain + 0x59c);
-    out->x = p[0];
-    out->y = p[1];
-    out->w = DAT_01485720;
-    out->z = p[2];
+    const TerrainBody& b = mpTerrain->body;
+    V4 out;
+    out.x = b.colorB_r;
+    out.y = b.colorB_g;
+    out.z = b.colorB_b;
+    out.w = 1.0f;
     return out;
 }
 

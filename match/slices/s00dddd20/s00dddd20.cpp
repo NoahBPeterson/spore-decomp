@@ -555,18 +555,22 @@ double Ease(float x, float p) {
 // ===========================================================================
 //  0x00dde860  camera-controller per-frame update
 // ===========================================================================
+extern CamCtl g_camctl;
+extern float g_147da80;
 // @ 0x00dde860
 void __stdcall CamCtl_Tick(int ms, int unused) {
     (void)unused;
-    float f = (float)(unsigned int)ms * *(float*)0x13f9428;
-    ((CamCtl*)0x15a3048)->Integrate(f);
-    float k = *(float*)0x147da80;
-    float d0 = g_cct0 - g_cc0;
-    float d1 = g_cct4 - g_cc4;
-    float d2 = g_cct8 - g_cc8;
-    g_cc0 += d0 * k;
-    g_cc4 += d1 * k;
-    g_cc8 += d2 * k;
+    float f = (float)(unsigned int)ms * 0.001f;
+    g_camctl.Integrate(f);
+    Vec3* cur = (Vec3*)&g_camctl;
+    Vec3* tgt = (Vec3*)&g_camctl.f0c;
+    Vec3 d;
+    d.x = (tgt->x - cur->x) * g_147da80;
+    d.y = (tgt->y - cur->y) * g_147da80;
+    d.z = (tgt->z - cur->z) * g_147da80;
+    cur->x += d.x;
+    cur->y += d.y;
+    cur->z += d.z;
 }
 
 // ===========================================================================

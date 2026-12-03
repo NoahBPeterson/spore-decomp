@@ -911,6 +911,18 @@ struct AlphabeticalFeedSort {
         }
         return false;
     }
+    bool gt(const AutoRefCountT& b, const AutoRefCountT& a) const {
+        FeedItem* x = a.mpObject;
+        FeedItem* y = b.mpObject;
+        if (x && y) {
+            int gy = y->mGroup;
+            int gx = x->mGroup;
+            if (gx == gy)
+                return x->mName && y->mName && _wcsicmp(x->mName, y->mName) < 0;
+            return gx < gy;
+        }
+        return false;
+    }
 };
 __declspec(noinline) void swapT(AutoRefCountT& a, AutoRefCountT& b) {
     AutoRefCountT t(a);
@@ -924,7 +936,7 @@ AutoRefCountT* PartitionByFeed(AutoRefCountT* first, AutoRefCountT* last,
     for (;; ++first) {
         while (compare(*first, pivotValue)) ++first;
         --last;
-        while (compare(pivotValue, *last)) --last;
+        while (compare.gt(*last, pivotValue)) --last;
         if (first >= last) return first;
         swapT(*first, *last);
     }

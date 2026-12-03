@@ -1,0 +1,6 @@
+# 0x009b53f0: c2's choices that make cl 15.00 build retail's bytes from creature.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Bone_AddScaledVectors@@YAPAMPAMPAUBone@nSPCreatureAnim@@M@Z local14 xmm2
+reg ?Bone_AddScaledVectors@@YAPAMPAMPAUBone@nSPCreatureAnim@@M@Z local12 xmm4
+reg ?Bone_AddScaledVectors@@YAPAMPAMPAUBone@nSPCreatureAnim@@M@Z local13 xmm5
+order ?Bone_AddScaledVectors@@YAPAMPAMPAUBone@nSPCreatureAnim@@M@Z 0 3 < 2

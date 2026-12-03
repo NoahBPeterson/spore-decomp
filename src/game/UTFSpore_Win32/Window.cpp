@@ -165,6 +165,14 @@ struct ChildCacheTable {
 };
 extern ChildCacheTable sGetChildWindowCache;                                             // 0x0166b190
 
+// Retail 2D float point matching EA::Point2DT<float> (non-POD with constructors so MSVC returns via hidden pointer).
+struct Point2F {
+  float x;
+  float y;
+  Point2F() {}
+  Point2F(float x_, float y_) : x(x_), y(y_) {}
+};
+
 // Retail 4x4 transform helper matching EA::UTFWin::Transform (0x44 bytes).
 struct RetailTransform {
   float mMatrix[16];                                                  // +0x00
@@ -174,6 +182,7 @@ struct RetailTransform {
   void Invert();                                                      // 0x0095f620
   float* TransformPoint3(float* out, const float* in);                // 0x0095eeb0
   float* TransformPoint3NoTrans(float* out, const float* in);         // 0x0095efb0
+  float* TransformPoint4(float* out, const float* in);                // 0x0095f1c0
 };
 
 // Complete 71-slot retail IWindow vtable (dev EA/UTFWin/IWindow.h omits slots 4..70).
@@ -222,7 +231,7 @@ struct IRetailWindow : public EA::UTFWin::IWindow {
   virtual EA::COM::IUnknown32* GetUserData(unsigned int key);         // slot 45 (+0xb4)
   virtual void SetUserData(unsigned int key, EA::COM::IUnknown32* val); // slot 46 (+0xb8)
   virtual bool IsPointInWindow(float x, float y);                     // slot 47 (+0xbc)
-  virtual void WindowToScreen(float x, float y, float* out);          // slot 48 (+0xc0)
+  virtual Point2F WindowToScreen(Point2F pt);                         // slot 48 (+0xc0)
   virtual void ScreenToWindowPt(float x, float y, float* out);        // slot 49 (+0xc4)
   virtual bool ScreenToWindow(float x, float y, float* out);          // slot 50 (+0xc8)
   virtual EA::UTFWin::WindowIterator ChildBegin();                    // slot 51 (+0xcc)
@@ -306,7 +315,7 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   virtual void SetRenderer(EA::UTFWin::IRenderer* p);     // 0x00960050
   virtual void Invalidate();                              // 0x009600a0
   virtual void InvalidateTransform();                     // 0x009600d0
-  virtual void WindowToScreen(float x, float y, float* out);   // 0x00960100
+  virtual Point2F WindowToScreen(Point2F pt);                  // 0x00960100
   virtual void ScreenToWindowPt(float x, float y, float* out); // 0x00960180
   virtual void ChildLocate(void* out, void* node);        // 0x009601e0
   virtual void ChildDelete(IRetailWindow* child);         // 0x00960230
@@ -692,10 +701,10 @@ void WindowLayout::InvalidateTransform()
 }
 
 // @ 0x00960100
-void WindowLayout::WindowToScreen(float x, float y, float* out)
+Point2F WindowLayout::WindowToScreen(Point2F pt)
 {
+  WindowLayout* cur = this;
   if (mpWinMgr != 0) {
-    WindowLayout* cur = this;
     WindowLayout* dirty = 0;
     do {
       if ((cur->mStateBits0 & 0x20) != 0)
@@ -705,8 +714,10 @@ void WindowLayout::WindowToScreen(float x, float y, float* out)
     if (dirty != 0)
       mpWinMgr->UpdateWindowCachedTransforms(dirty->AsCanonicalWindow());
   }
-  out[0] = x;
-  out[1] = y;
+  float inPoint[3] = { pt.x, pt.y, 0.0f };
+  float outPoint[3];
+  mRenderXform.TransformPoint4(outPoint, inPoint);
+  return Point2F(outPoint[0], outPoint[1]);
 }
 
 // @ 0x00960180

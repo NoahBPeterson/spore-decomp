@@ -233,38 +233,83 @@ void __fastcall FUN_00679400(char* p) {
 }
 
 // ---- 0x00679520 : constructor ---------------------------------------
+struct Key12_679520 {
+    int a, b, c;
+    Key12_679520() : a(0), b(0), c(0) {}
+};
+struct Base0_679520 {
+    int mnRefCount;
+    Base0_679520() : mnRefCount(0) {}
+    virtual void V0() {}
+};
+struct Base1_679520 {
+    Base1_679520() {}
+    virtual void V1() {}
+};
+struct Base2_679520 {
+    Base2_679520() {}
+    virtual void V2() {}
+};
+struct DequeIter_679520 {
+    void* mpCurrent;
+    void* mpBegin;
+    void* mpEnd;
+    void** mpCurrentArrayPtr;
+    DequeIter_679520() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+struct Deque_679520 {
+    void** mpPtrArray;
+    unsigned mnPtrArraySize;
+    DequeIter_679520 mItBegin;
+    DequeIter_679520 mItEnd;
+    int mAllocator;
+    void DoInit(int n); // 0x006781d0
+    Deque_679520() : mpPtrArray(0), mnPtrArraySize(0), mItBegin(), mItEnd() {
+        DoInit(0);
+    }
+};
+struct Sub3c_679520 {
+    char pad[0x134];
+    Sub3c_679520(Key12_679520 k, int d); // 0x00679080
+};
+struct Sub170_679520 {
+    char pad[0x20];
+    Sub170_679520() {}
+    virtual void V170() {}
+};
+struct IntrusivePtr_679520 {
+    void* mpObject;
+    IntrusivePtr_679520() : mpObject(0) {}
+};
+struct Timer_679520 {
+    char pad[0x24];
+    Timer_679520(int a, int b, int c, int d, int e, int f, int g); // 0x00929e70
+};
+struct Obj_679520 : public Base0_679520, public Base1_679520, public Base2_679520 {
+    Deque_679520 m10;
+    Sub3c_679520 m3c;
+    Sub170_679520 m170;
+    IntrusivePtr_679520 m194;
+    char pad198[9];
+    bool m1a1;
+    char pad1a2[2];
+    IntrusivePtr_679520 m1a4;
+    IntrusivePtr_679520 m1a8;
+    IntrusivePtr_679520 m1ac;
+    IntrusivePtr_679520 m1b0;
+    Timer_679520 m1b4;
+    Timer_679520 m1d8;
+    Timer_679520 m1fc;
+    Obj_679520();
+};
 // @ 0x00679520
-void* __fastcall FUN_00679520(char* p) {
-    *(int*)(p + 4) = 0;
-    *(void**)(p + 8) = (void*)0x14426a0;
-    *(void**)(p + 0xc) = (void*)0x13eb384;
-    char* v = p + 0x10;
-    *(void**)p = (void*)0x14013f0;
-    *(void**)(p + 8) = (void*)0x14013d4;
-    *(void**)(p + 0xc) = (void*)0x14013c4;
-    *(int*)(v + 0x00) = 0;
-    *(int*)(v + 0x04) = 0;
-    *(int*)(v + 0x08) = 0;
-    *(int*)(v + 0x0c) = 0;
-    *(int*)(v + 0x10) = 0;
-    *(int*)(v + 0x14) = 0;
-    *(int*)(v + 0x18) = 0;
-    *(int*)(v + 0x1c) = 0;
-    *(int*)(v + 0x20) = 0;
-    *(int*)(v + 0x24) = 0;
-    ((Thunk1*)(p + 0x10))->One(0);
-    ((Thunk4*)(p + 0x3c))->Init(0, 0, 0, 0);
-    *(void**)(p + 0x170) = (void*)0x14013b4;
-    *(int*)(p + 0x194) = 0;
-    *(char*)(p + 0x1a1) = 0;
-    *(int*)(p + 0x1a4) = 0;
-    *(int*)(p + 0x1a8) = 0;
-    *(int*)(p + 0x1ac) = 0;
-    *(int*)(p + 0x1b0) = 0;
-    ((Thunk7*)(p + 0x1b4))->Seven(0, 0, 500, 0, 2, 0, 0);
-    ((Thunk7*)(p + 0x1d8))->Seven(0, 0, 0x19, 0, 2, 0, 0);
-    ((Thunk7*)(p + 0x1fc))->Seven(0, 0, 1, 0, 2, 1, 0);
-    return p;
+Obj_679520::Obj_679520()
+    : m3c(Key12_679520(), 0)
+    , m1a1(false)
+    , m1b4(0, 0, 500, 0, 2, 0, 0)
+    , m1d8(0, 0, 0x19, 0, 2, 0, 0)
+    , m1fc(0, 0, 1, 0, 2, 1, 0)
+{
 }
 
 // ---- 0x006783c0 : anchor window + animation --------------------------

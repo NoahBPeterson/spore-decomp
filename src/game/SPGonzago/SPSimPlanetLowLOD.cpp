@@ -1097,13 +1097,20 @@ void CS::FUN_00c7ecb0()
     }
 }
 
+struct CS_BaseA_00c7ed00 { int a; };
+struct CS_BaseB_00c7ed00 { int b; };
+struct CS_PMF_00c7ed00 : CS_BaseA_00c7ed00, CS_BaseB_00c7ed00 {
+    void ReplaceSpeciesFn();                                                    // 0x00c7e530
+    void Filter(void* planet, void (CS_PMF_00c7ed00::*fn)(), void* userData);   // 0x00c7e780
+};
+
 // @ 0x00c7ed00
 void CS::FUN_00c7ed00(int* a, int* b)
 {
     int local[6];
     local[0] = a[0]; local[1] = a[1]; local[2] = a[2];
     local[3] = b[0]; local[4] = b[1]; local[5] = b[2];
-    FUN_00c7e780(0, (void*)FUN_00c7e530, 0, (int)local);
+    ((CS_PMF_00c7ed00*)this)->Filter(0, &CS_PMF_00c7ed00::ReplaceSpeciesFn, local);
 }
 
 // @ 0x00c7ed50

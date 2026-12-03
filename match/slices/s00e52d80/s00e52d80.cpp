@@ -238,13 +238,14 @@ int cSlotOwner17::F_00e53210() { int* self = (int*)this;
 }
 
 // @ 0x00e53250
-void FUN_00e53250(int idx) {
-  char* o = (char*)(*(int*)((char*)CellGame17() + 0x5190)) + (idx + 8) * 0x10;
-  *(int*)o = 1;
-  *(int*)(o + 4) = 0;
-  *(int*)(o + 8) = 0;
-  *(float*)(o + 0xc) = 0.0f;
+static __declspec(noinline) void FUN_00e53250(int idx) {
+  SlotRec17& slot = CellGame17()->mpSlotData_5190->mRecords_80[idx];
+  slot.mType = 1;
+  slot.mValue = 0;
+  slot.mPad0 = 0;
+  slot.mField_c = 0.0f;
 }
+void Keep_00e53250(int idx) { FUN_00e53250(idx); }
 
 // @ 0x00e53280
 bool FUN_00e53280() {

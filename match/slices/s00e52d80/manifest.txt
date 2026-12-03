@@ -15,3 +15,4 @@ slices/s00e52d80/s00e52d80.cpp  ?FUN_00e53a80@@YAXXZ  00e53a80  /O2 /MD /Gy /TP 
 slices/s00e52d80/s00e52d80.cpp  ?FUN_00e53280@@YA_NXZ  00e53280  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e52d80/s00e52d80.cpp  ?FUN_00e53580@@YAXXZ  00e53580  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e52d80/s00e52d80.cpp  _FUN_00e530e0  00e530e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e52d80/s00e52d80.cpp  ?FUN_00e53250@@YAXH@Z  00e53250  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -173,6 +173,13 @@ struct NamingBase {
 
 // 0x00b1b830 is a thiscall member; give it a receiver shape.
 struct VecNode { void FreeChild(void* p); };
+// 0x00e4b990 is a distinct thiscall member for the second tree/map at +0x20.
+struct VecNodeE4 {
+    char pad[0x0c];
+    void* mRoot;
+    void FreeChild(void* p);
+    void Destroy() { FreeChild(mRoot); }
+};
 
 // the free-standing entry 0x00ed9f10 (thiscall in ECX = the input-strategy object)
 extern "C" int FUN_00ed9f10(void* self, void* a, void* b);
@@ -546,8 +553,7 @@ void InputStrategy::FUN_00edab50()
     FUN_008014b0(edi);
     *(void**)(self + 0x00) = (void*)g_14771e0;
     char* esi = self + 4;
-    void* child = *(void**)(esi + 0x28);
-    ((VecNode*)(esi + 0x1c))->FreeChild(child);
+    ((VecNodeE4*)(esi + 0x1c))->Destroy();
     ((VecNode*)esi)->FreeChild(*(void**)(esi + 0x0c));
 }
 

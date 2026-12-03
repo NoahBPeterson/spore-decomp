@@ -1,0 +1,1 @@
+slices/s00891360/s00891360.cpp  ?Convert@Obj_00891360@@QAEHPBGHPAG_NH@Z  00891360  /O2 /MD /Gy /EHsc /TP

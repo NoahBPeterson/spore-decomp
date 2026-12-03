@@ -169,11 +169,12 @@ template <typename T>
 struct copy_result {
     T* mpResult;
     copy_result() {}
+    explicit copy_result(T* p) : mpResult(p) {}
 };
 }
 namespace eastl {
 template <typename T, typename Tag>
-copy_result<T> uninitialized_copy_impl(const T* first, const T* last, T* dest, Tag);   // 0x004E8EE0 (AutoRefCount instance)
+copy_result<T> uninitialized_copy_impl(copy_result<const T> first, copy_result<const T> last, copy_result<T> dest, Tag);
 }
 namespace eastl {
 struct false_type { false_type() {} };
@@ -182,7 +183,7 @@ namespace eastl {
 template <typename T>
 inline T* uninitialized_copy_ptr(const T* first, const T* last, T* result)
 {
-    const copy_result<T> r = uninitialized_copy_impl(first, last, result, false_type());
+    const copy_result<T> r = uninitialized_copy_impl(copy_result<const T>(first), copy_result<const T>(last), copy_result<T>(result), false_type());
     return r.mpResult;
 }
 }
@@ -705,7 +706,7 @@ bool SP::Editor::Launch(uint32_t config, const ResourceKey& modelKey, uint32_t c
     return SP::Editor::Launch(data);
 }
 
-// @ 0x005a9610
+// @ 0x005a9610 ??0?$pair_s005a_8d20@$$CBIV?$vector_s005a_8d20@V?$AutoRefCount_s005a_8d20@VcPropertyList_s005a_8d20@SP@@@EA@@@eastl@@@eastl@@QAE@ABU01@@Z
 void CopyConstructEditorPropListEntry(void* p, const EditorPropListMap::value_type& x)
 {
     new (p) EditorPropListMap::value_type(x);

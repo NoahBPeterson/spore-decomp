@@ -243,7 +243,7 @@ class map_s0060_5870 {
   iterator end() { return iterator((node_type*)&mAnchor); }
   iterator DoInsertValue(iterator position, const value_type& value, true_type);  // 0x00605D90
   iterator insert(iterator position, const value_type& value) {
-    return DoInsertValue(position, value, true_type());
+    iterator it = DoInsertValue(position, value, true_type()); return iterator(it.mpNode);
   }
   iterator lower_bound(const Key& key) {
     node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
@@ -559,7 +559,7 @@ void SP::cSPVerbTrayCollection_s0060_5870::ShutdownTrays()
 SP::cSPVerbTrayCollection_s0060_5870::cSPVerbTrayCollection_s0060_5870()
 : mJustification(0), mAnimateValues(true), mImageGroup(0xb5ac9c22), mIgnoreKeyPress(false) {}
 
-// @ 0x00605ee0
+// @ 0x00605ee0 ??A?$map_s0060_5870@V?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@V?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@eastl@@@eastl@@QAEAAV?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@1@ABV?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@@Z
 template <typename Key, typename T> T& eastl::map_s0060_5870<Key, T>::operator[](const Key& key)
 {
   iterator itLower(lower_bound(key));

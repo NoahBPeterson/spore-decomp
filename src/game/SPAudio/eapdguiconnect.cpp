@@ -349,8 +349,10 @@ void guiconnect_unlink(void* x)
 namespace EA { namespace Audio { namespace Eapd {
 void guiconnect_notarget(t_guiconnect* gc)
 {
-    gc->gc_target = 0;
-    if (gc->gc_symA.s_hash == gEmptySymbol.s_hash)
+    uint32_t hash = gc->gc_symA.s_hash;
+    t_glist* volatile& target = gc->gc_target;
+    target = 0;
+    if (hash == gEmptySymbol.s_hash)
         pd_free(gc);
 }
 }}}  // namespace EA::Audio::Eapd

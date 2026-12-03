@@ -227,33 +227,38 @@ cHashNode::cHashNode(const void* const& pKey, const cAddressRepEntry& value)
 bool cAddressRepLookupSet::AddDatabaseFile(const void* pDatabase, void* pA, void* pB, int bFlag)
 {
     int nType = GetSymbolInfoTypeFromDatabase(pDatabase);
-    IAddressRepLookup* pRepo = 0;
     if (nType != 0) {
+        IAddressRepLookup* p0 = 0;
         switch (nType - 1) {
         case 0: {
             void* pMem = FUN_006abeb0(0x90);
-            pRepo = pMem ? (IAddressRepLookup*)FUN_0091d480(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_0091d480(pMem) : 0;
+            p0 = pTmp;
             break;
         }
         case 1: {
             void* pMem = FUN_006abeb0(0x58);
-            pRepo = pMem ? (IAddressRepLookup*)FUN_0091c210(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_0091c210(pMem) : 0;
+            p0 = pTmp;
             break;
         }
         case 2:
         case 3: {
             void* pMem = FUN_006abeb0(0x10);
-            pRepo = pMem ? (IAddressRepLookup*)FUN_0091d7a0(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_0091d7a0(pMem) : 0;
+            p0 = pTmp;
             break;
         }
         case 4: {
             void* pMem = FUN_006abeb0(0x2e8);
-            pRepo = pMem ? (IAddressRepLookup*)FUN_00919510(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_00919510(pMem) : 0;
+            p0 = pTmp;
             break;
         }
         default:
             return false;
         }
+        IAddressRepLookup* pRepo = p0;
         if (pRepo) {
             pRepo->v0C(pA, pB);
             if (pRepo->v04(pDatabase, bFlag)) {

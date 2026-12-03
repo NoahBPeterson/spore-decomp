@@ -35,3 +35,4 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?OnToggle@BanContent@@QAEXD@Z  00e03f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00c40_impl@@YADXZ  00e00c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00d20_impl@@YADXZ  00e00d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e01620_impl@@YAX_NPAH@Z  00e01620  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

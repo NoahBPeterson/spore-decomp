@@ -550,11 +550,36 @@ void cTerrainDistributeCommand::OnRegister(void* parser, char* state)
     self->RegisterCommand(g_keyTDFacing, (EA::ArgScript::cICommand*)o);
 }
 
+extern int g_vtblTerrainDistributeGroup;          // 0x0148f270
+
+struct cTerrainRegistrar {
+    virtual void slot00();
+    virtual void slot01();
+    virtual void slot02();
+    virtual void slot03();
+    virtual void slot04();
+    virtual void AddCommand(const char* name, void* obj); // +0x14
+    virtual void AddGroup(const char* name, void* obj);   // +0x18
+};
+
 // @ 0x00f63650
-void __cdecl SWARM_TerrainDistributeAddCommands(cTerrainArgumentParser** cmds, int*)
+void __cdecl SWARM_TerrainDistributeAddCommands(cTerrainRegistrar* groupReg, cTerrainRegistrar* cmdReg)
 {
     void* obj = operator_new(0x124, "ArgScript/TerrainDistributeEffect", 0, 0, 0, 0);
-    (*(void(__cdecl**)(const char*, void*))(*(char**)(*cmds) + 0x14))(PTR_s_terrainDistribute, obj);
+    if (obj != 0)
+        obj = cTerrainDistributeCommand_ctor((cTerrainDistributeCommand*)obj);
+    else
+        obj = 0;
+    cmdReg->AddCommand(PTR_s_terrainDistribute, obj);
+
+    void* grp = operator_new(0x10, "ArgScript/GroupTerrainDistribute", 0, 0, 0, 0);
+    if (grp != 0) {
+        ((cCommandBaseCtor*)grp)->ctor();
+        *(void**)grp = &g_vtblTerrainDistributeGroup;
+    } else {
+        grp = 0;
+    }
+    groupReg->AddGroup(PTR_s_terrainDistribute, grp);
 }
 
 // @ 0x00f636f0

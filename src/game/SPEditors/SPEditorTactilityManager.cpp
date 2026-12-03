@@ -434,13 +434,34 @@ namespace eastl {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00669f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { int* begin; int* end; int* cap; void m0066aec0(int count, void* src); };
-
-void FUN_01022c60(void*, void*, void*, void*, int);
+struct Vec3Base {
+  int* begin;
+  int* end;
+  int* cap;
+  Vec3Base(int count, void* src); // 0x0066aec0
+};
+struct Vec3 : Vec3Base {
+  Vec3(const Vec3& o);
+};
+struct FalseTag_0066af20 { int dummy; };
+struct RetPtr_0066af20 { int* p; RetPtr_0066af20() {} };
+RetPtr_0066af20 FUN_01022c60(void*, void*, void*, int); // 0x01022c60
+inline Vec3::Vec3(const Vec3& o) : Vec3Base((int)(o.end - o.begin), (void*)((char*)&o + 0xc)) {
+  int* d = begin;
+  int* e = o.end;
+  volatile FalseTag_0066af20 tag;
+  int t = tag.dummy;
+  int* b = *(int* const volatile*)&o.begin;
+  RetPtr_0066af20 out = FUN_01022c60(b, e, d, t);
+  end = out.p;
+}
 extern int gVt1400620;         // 0x01400620
-struct CtorAf {
+struct CtorAfBase {
   void* vt;              // +0
   int m4;                // +4
+  CtorAfBase() { m4 = 0; vt = &gVt1400620; }
+};
+struct CtorAf : CtorAfBase {
   int m8;                // +8
   Vec3 mC;               // +0xc
   char pad18[8];
@@ -1320,21 +1341,12 @@ void TactileOwner::Add(TactileSource* source, int type, float arg2, float arg3, 
 
 // @ 0x0066af20
 CtorAf::CtorAf(int p2, Vec3* p3)
+  : m8(p2), mC(*p3)
 {
-  m4 = 0;
-  vt = &gVt1400620;
-  m8 = p2;
-  Vec3& c = mC;
-  c.m0066aec0((int)(p3->end - p3->begin), (void*)((char*)p3 + 0xc));
-  // uninitialized_copy_impl returns the new end through its hidden first argument; the trailing tag
-  // argument is a by-value empty false_type, so retail pushes whatever was left in the register
-  // (p2, which is dead by then) and never reads it.
-  void* out;
-  FUN_01022c60(&out, p3->begin, p3->end, c.begin, p2);
-  c.end = (int*)out;
   m20 = false;
   m24 = 0;
   m21 = true;
+  _ReadWriteBarrier();
   m28 = 0;
   m2c = 0;
   m30 = 0;

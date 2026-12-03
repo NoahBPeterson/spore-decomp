@@ -243,7 +243,11 @@ bool      pd_bind(void* x, uint32_t a, const char* b);                          
 void      sys_vgui(void* x, uint32_t a, const char* b);                         // 0xa671b0
 void      atom_string(Atom* a, Atom* b, int c);                                 // 0xa469b0
 unsigned  NextBucketCount(unsigned n);                                          // 0x921340
-void __stdcall SpliceNodes(CollList* a, CollList* b, CollList* c, CollList* d); // 0xa57840
+struct CollIter {
+    CollList* mpNode;
+    CollIter(CollList* p) : mpNode(p) {}
+};
+void __stdcall SpliceNodes(CollIter a, CollList* b, CollIter c, CollIter d); // 0xa57840
 void      CopyAtoms(void* dst, void* src, unsigned bytes, int unused);          // 0xa57840
 void      CollWriteNew(void* a, void* b);                                       // 0xa57700
 void      CollSet(void* a, void* b, void* c);                                   // 0xa57730
@@ -310,20 +314,20 @@ bool CollPool::Init(int count, void* a, void* b)
 
 // @ 0x00a57840
 namespace EA { namespace Audio { namespace Eapd {
-void __stdcall SpliceNodes(CollList* a, CollList* b, CollList* c, CollList* d)
+void __stdcall SpliceNodes(CollIter a, CollList* b, CollIter c, CollIter d)
 {
     (void)b;
-    if (c != d) {
-        CollList* A = d->prev;
-        CollList* B = A->next;
-        CollList* C = c->prev;
-        B->prev = C;
-        C->next = B;
-        CollList* E = a->prev;
-        E->next = c;
-        c->prev = E;
-        A->next = a;
-        a->prev = A;
+    if (c.mpNode != d.mpNode) {
+        CollList* pFirst = c.mpNode;
+        CollList* pLast = d.mpNode->prev;
+        pLast->next->prev = pFirst->prev;
+        pFirst->prev->next = pLast->next;
+        CollList* pPos = a.mpNode;
+        CollList* pPrev = pPos->prev;
+        pPrev->next = pFirst;
+        pFirst->prev = pPrev;
+        pLast->next = pPos;
+        pPos->prev = pLast;
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -792,14 +796,23 @@ CollRecv::~CollRecv()
 
 // @ 0x00a591c0
 namespace EA { namespace Audio { namespace Eapd {
-NOINLINE void CollSortCmd(t_coll* x, uint32_t sym, uint32_t, float f)
+NOINLINE void CollSortCmd(t_coll* x, t_symbol sym, float f)
 {
-    CollRecv* r = &x->mRecv;
-    Atom key;
-    key.mType = reinterpret_cast<uint32_t>(r);
-    key.mValue = static_cast<uint32_t>(static_cast<int>(f));
-    key.mSym = (sym == gFloatSymbol) ? 1u : 0u;
-    r->mList.Sort(key);
+    if (sym.mHash == gFloatSymbol) {
+        CollRecv* r = &x->mRecv;
+        Atom key;
+        key.mType = reinterpret_cast<uint32_t>(r);
+        key.mValue = static_cast<uint32_t>(static_cast<int>(f));
+        key.mSym = 1u;
+        r->mList.Sort(key);
+    } else {
+        CollRecv* r = &x->mRecv;
+        Atom key;
+        key.mType = reinterpret_cast<uint32_t>(r);
+        key.mValue = static_cast<uint32_t>(static_cast<int>(f));
+        key.mSym = 0u;
+        r->mList.Sort(key);
+    }
 }
 }}}  // namespace EA::Audio::Eapd
 

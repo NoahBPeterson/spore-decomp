@@ -1,8 +1,7 @@
 // Slice s00891360: id conversion loop of the manager object of s00891220/s00891310 (it owns
 // the critical section at +0x28).  Each source id is looked up in the dictionary at
 // +0x15c (key +0x160); unknown or clashing ids are rewritten (0xfffe), otherwise the
-// object's default id (+0x14) is used when asked for.  Returns the first output slot
-// past the last one written.
+// object's default id (+0x14) is used when asked for.  Returns the output span in u16 units.
 // Flags: /O2 /MD /Gy /EHsc /TP
 #include "types.h"
 
@@ -27,28 +26,26 @@ struct Obj_00891360 {
     void* m15c;                                     // +0x15c dictionary
     char  m160[4];                                  // +0x160 dictionary key
 
-    u16* Convert(u16* out, const u16* src, int count, int stride, int useDefault); // @ 0x00891360
+    int Convert(const u16* src, int count, u16* out, bool useDefault, int stride); // @ 0x00891360
 };
 
 // @ 0x00891360
-u16* Obj_00891360::Convert(u16* out, const u16* src, int count, int stride, int useDefault)
+int Obj_00891360::Convert(const u16* src, int count, u16* out, bool useDefault, int stride)
 {
     g_EnterCS_013cc2d8(cs28);
     u16* cur = out;
     const u16* end = src + count;
     for (; src < end; ++src) {
-        u16 lookup = FUN_008c2070(m15c, src[0], m160);
-        if (!lookup) {
-            if (!FUN_008c20d0(m15c, src[0], 0, m160)) {
-                if (FUN_00885c20(src[0]))
-                    lookup = 0xfffe;
-                else if (useDefault)
-                    lookup = m14;
-            }
+        u16 mapped = FUN_008c2070(m15c, *src, m160);
+        if (mapped || FUN_008c20d0(m15c, *src, 0, m160)) {
+            *cur = mapped;
+        } else if (FUN_00885c20(*src)) {
+            *cur = 0xfffe;
+        } else if (useDefault) {
+            *cur = m14;
         }
-        cur[0] = lookup;
         cur = (u16*)((char*)cur + stride);
     }
     g_LeaveCS_013cc2dc(cs28);
-    return cur;
+    return (int)(cur - out);
 }

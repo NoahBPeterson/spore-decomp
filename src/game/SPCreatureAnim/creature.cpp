@@ -313,6 +313,20 @@ namespace checkerlib {
 class vector_3_s009b_a4c0 { public:
     float x, y, z;
     vector_3_s009b_a4c0& operator=(const vector_3_s009b_a4c0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    vector_3_s009b_a4c0 operator+(const vector_3_s009b_a4c0& o) const {
+        vector_3_s009b_a4c0 r;
+        r.x = x + o.x;
+        r.y = y + o.y;
+        r.z = z + o.z;
+        return r;
+    }
+    vector_3_s009b_a4c0 operator*(float s) const {
+        vector_3_s009b_a4c0 r;
+        r.x = x * s;
+        r.y = y * s;
+        r.z = z * s;
+        return r;
+    }
 };
 }
 namespace checkerlib {
@@ -320,6 +334,7 @@ class vector_4_s009b_a4c0 { public: float x, y, z, w; };
 }
 namespace checkerlib {
 vector_3_s009b_a4c0* QuaternionVectorTransform(vector_3_s009b_a4c0* out, const vector_4_s009b_a4c0* q, const vector_3_s009b_a4c0* v);  // 0x0099c1a0
+vector_3_s009b_a4c0 QuaternionVectorTransform(const vector_4_s009b_a4c0& q, const vector_3_s009b_a4c0& v);  // 0x0099c1a0
 }
 namespace checkerlib {
 __forceinline vector_4_s009b_a4c0 QuaternionProduct_s009b_a4c0(const vector_4_s009b_a4c0& a, const vector_4_s009b_a4c0& b)
@@ -3618,23 +3633,24 @@ float nSPCreatureAnim::Solver::AverageSegment()
 }
 
 // @ 0x009b53f0
-void Bone_AddScaledVectors(float* out, Bone* b, float k)
+float* Bone_AddScaledVectors(float* out, Bone* b, float k)
 {
     float f4 = b->mPosX * k;
     if ((b->mFlags150 & 8) != 0) {
-        float f1 = b->mParentOffX;
-        float f2 = b->mParentOffY;
-        float f3 = b->mParentOffZ;
+        float f1 = b->mParentOffX * k;
+        float f2 = b->mParentOffY * k;
+        float f3 = b->mParentOffZ * k;
         float f5 = b->mPosY;
-        out[0] = f4 - f1 * k;
+        out[0] = f4 - f1;
         float f6 = b->mPosZ;
-        out[1] = f5 * k - f2 * k;
-        out[2] = f6 * k - f3 * k;
-        return;
+        out[1] = f5 * k - f2;
+        out[2] = f6 * k - f3;
+        return out;
     }
     out[0] = f4;
     out[1] = b->mPosY * k;
     out[2] = b->mPosZ * k;
+    return out;
 }
 
 // @ 0x009b54a0
@@ -5298,33 +5314,16 @@ void GoalStateInit(creature_instance_data_s009b_a4c0* c, goal_state* st, char fl
 {
     creature_body_instance_data_s009b_a4c0* body = &c->Bodies.mpBegin[st->def->bidx];
 
-    checkerlib::vector_3_s009b_a4c0 local;
-    const checkerlib::vector_3_s009b_a4c0* src;
-    if (flag != 0) {
-        float s = c->requested_scale;
-        const checkerlib::vector_3_s009b_a4c0& rc = body->static_data->rest_center__SCALABLE;
-        local.x = rc.x * s;
-        local.y = rc.y * s;
-        local.z = rc.z * s;
-        src = &local;
-    } else {
-        src = &body->pos;
-    }
-
     checkerlib::vector_3_s009b_a4c0 v;
-    v.x = src->x;
-    v.y = src->y;
-    v.z = src->z;
+    v = (flag != 0)
+        ? (body->static_data->rest_center__SCALABLE * c->requested_scale)
+        : body->pos;
 
     st->vel.x = 0.0f;
     st->vel.y = 0.0f;
     st->vel.z = 0.0f;
 
-    checkerlib::vector_3_s009b_a4c0* r = checkerlib::QuaternionVectorTransform(&local, &c->orientation, &v);
-
-    st->pos.x = r->x + c->position.x;
-    st->pos.y = r->y + c->position.y;
-    st->pos.z = r->z + c->position.z;
+    st->pos = checkerlib::QuaternionVectorTransform(c->orientation, v) + c->position;
     st->prev = st->pos;
 }
 }  // namespace nSPCreatureAnim

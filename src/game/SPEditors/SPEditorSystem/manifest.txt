@@ -22,3 +22,5 @@
 ../src/game/SPEditors/SPEditorSystem.cpp  ?GetProtocolName@cSPUIXHTMLUTFResourceHandler@@UAEPB_WH@Z  005d73d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ??1cXHTMLLocalizedStrings@@UAE@XZ  005d7450  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSystem.cpp  ?Shutdown@cEditorSystem_s005d_61b0@SP@@QAE_NXZ  005d61b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ??0cSPUIXHTMLFileResourceHandler@@QAE@ABU?$basic_string_s005d_61b0@_W@eastl@@@Z  005d72b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSystem.cpp  ??0?$fixed_string@_W$0GB@@eastl@@QAE@ABU?$basic_string_s005d_61b0@_W@1@@Z  005d7270  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

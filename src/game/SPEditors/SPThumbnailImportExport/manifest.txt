@@ -7,3 +7,4 @@
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?Shutdown@cImportExport_s005f_a8d0@Thumbnail@SP@@QAE_NXZ  005fae40  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ??4cImportInfo@@QAEAAU0@ABU0@@Z  005fb350  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ??1cImportExportRetail@@UAE@XZ  005fb900  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPThumbnailImportExport.cpp  ?RemoveExportThumb@cImportExport_s005f_a8d0@Thumbnail@SP@@QAE_NABUKey_s005f_a8d0@ResourceMan@EA@@@Z  005faec0  /O2 /MD /Gy /TP /Isrc/game/include
