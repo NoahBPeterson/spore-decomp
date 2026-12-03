@@ -168,11 +168,11 @@ public:
 };
 
 struct FixedVectorBuffer {
-    uint32_t  mHeader[2];
-    void*     mEnd;
-    uint32_t  mReserved0c;
-    CollList  mHead;
-    uint32_t  mInlineStorage[30];
+    uint8_t*  mpBegin;                                            // +0x00
+    uint8_t*  mpEnd;                                              // +0x04
+    uint8_t*  mpCapacity;                                         // +0x08
+    uint32_t  mReserved0c;                                        // +0x0c
+    uint8_t   mBuffer[0x80];                                      // +0x10
 };
 
 struct CollRecv {
@@ -267,7 +267,6 @@ void      CollWriteList(void* x, uint32_t, const char*, int argc, Atom* argv);  
 bool      CollWriteClassNew();                                                  // 0xa58ec0
 
 extern t_symbol    gListSymbol;        // 0x16758ac
-extern t_symbol    gListSender;        // 0x16758b0
 extern t_symbol    gEmptySymbol;       // 0x167589c
 extern int         gOutletCount;       // 0x167545c
 extern void*       gCollClass;         // 0x16755f4
@@ -368,7 +367,7 @@ void Float_(t_coll* x, float f, uint32_t b)
                 outlet_float(n->target, f);
         }
         --gOutletCount;
-        outlet_list(r->mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSender.mpName),
+        outlet_list(r->mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSymbol.mpName),
                     outA, reinterpret_cast<void*>(outB));
     }
 }
@@ -382,7 +381,7 @@ void Symbol_(void* x, uint32_t a, uint32_t b)
     int outA, outB;
     if (r->LookupKey(2, a, b, &outA, &outB)) {
         outlet_symbol(r->mOutlets, a, b);
-        outlet_list(r->mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSender.mpName),
+        outlet_list(r->mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSymbol.mpName),
                     outA, reinterpret_cast<void*>(outB));
     }
 }
@@ -820,15 +819,13 @@ NOINLINE void CollSortCmd(t_coll* x, t_symbol sym, float f)
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE CollRecv* CollRecv::Construct(void* arg)
 {
-    mListA.mHead.next = &mListA.mHead;
-    mListA.mHead.prev = &mListA.mHead;
-    mListA.mEnd = &mListB;
-    mListA.mInlineStorage[0] = 0;
+    mListA.mpBegin = mListA.mpEnd = mListA.mBuffer;
+    mListA.mpCapacity = mListA.mpBegin + sizeof(mListA.mBuffer);
+    *mListA.mpBegin = 0;
 
-    mListB.mHead.next = &mListB.mHead;
-    mListB.mHead.prev = &mListB.mHead;
-    mListB.mEnd = &mPool;
-    mListB.mInlineStorage[0] = 0;
+    mListB.mpBegin = mListB.mpEnd = mListB.mBuffer;
+    mListB.mpCapacity = mListB.mpBegin + sizeof(mListB.mBuffer);
+    *mListB.mpBegin = 0;
 
     mPool.mVt0 = reinterpret_cast<void*>(0x1454fac);
     mPool.mFlags0 = 0;
@@ -903,7 +900,7 @@ NOINLINE void* CollNew(void* arg1, int arg2, int count, Atom* atoms)
     CollRecv* r = o->mRecv.Construct(o);
     o->mName = sym;
 
-    r->mOutlets2 = outlet_new(o, gListSymbol.mHash, gListSender.mpName);
+    r->mOutlets2 = outlet_new(o, gListSymbol.mHash, gListSymbol.mpName);
     t_symbol fs;
     t_symbol* fp = gensym(&fs, "float or symbol");
     r->mOutlets = static_cast<OutletList*>(outlet_new(o, fp->mHash, fp->mpName));
