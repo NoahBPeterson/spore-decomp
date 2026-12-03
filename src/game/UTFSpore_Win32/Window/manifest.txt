@@ -3,7 +3,7 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?GetParent@WindowLayout@@UAEPAUIRetailWindow@@XZ  0095f9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?AllAncestorsFocusable@WindowLayout@@QAE_ND@Z  0095fbb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?AllocUserDataNode@@YGPAUUserDataNode@@PAUUserDataEntry@@@Z  00960550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Window.cpp  ?ChildEnd@WindowLayout@@UAEXPAPAUintrusive_list_node@eastl@@@Z  00961270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?ChildEnd@WindowLayout@@UAE?AVWindowIterator@UTFWin@EA@@XZ  00961270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?InvalidateRecursive@WindowLayout@@QAEXXZ  00961450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?RemoveProc@WindowLayout@@UAEXPAVIWinProc@UTFWin@EA@@@Z  00961a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?SerRead@WindowLayout@@QAE_NH@Z  00961b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -29,3 +29,8 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?Resend@WindowLayout@@UAE_NABVMessage@UTFWin@EA@@@Z  009602c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?SetRenderer@WindowLayout@@UAEXPAVIRenderer@UTFWin@EA@@@Z  00960050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?WindowToScreen@WindowLayout@@UAE?AUPoint2F@@U2@@Z  00960100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?CloneNode@ChildCacheTable@@QAEPAUChildCacheNode@@PBU2@@Z  00961680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?ScreenToWindowPt@WindowLayout@@UAE?AUPoint2F@@U2@@Z  00960180  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?ChildLocate@WindowLayout@@UAE?AVWindowIterator@UTFWin@EA@@PAUIRetailWindow@@@Z  009601e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?SetFillColor@WindowLayout@@UAEXI@Z  0095fa60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?SetText@WindowLayout@@UAEXPB_W@Z  00961f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

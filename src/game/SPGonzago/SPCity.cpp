@@ -7153,22 +7153,37 @@ void __fastcall FUN_00bdc350(SelfB* self)
     self->m770.Restart();
 }
 
+struct ObjectInputIterator {
+    Object7b0** mpCurrent;
+    ObjectInputIterator(const ObjectInputIterator& other) : mpCurrent(other.mpCurrent) {}
+    Object7b0* operator*() const { return *mpCurrent; }
+    ObjectInputIterator& operator++() { ++mpCurrent; return *this; }
+    bool operator!=(const ObjectInputIterator& other) const { return mpCurrent != other.mpCurrent; }
+};
+
+struct ObjectOutputIterator {
+    int** mpCurrent;
+    ObjectOutputIterator(const ObjectOutputIterator& other) : mpCurrent(other.mpCurrent) {}
+    ObjectOutputIterator& operator++() { ++mpCurrent; return *this; }
+};
+
+// Native callers also forward one unused word after the output iterator.
 // @ 0x00bdc7b0
-int** __cdecl FUN_00bdc7b0(int** out, Object7b0** first, Object7b0** last, int value)
+ObjectOutputIterator __cdecl FUN_00bdc7b0(ObjectInputIterator first,
+                                         ObjectInputIterator last,
+                                         ObjectOutputIterator output, uint32_t)
 {
-    *out = (int*)value;
-    while (first != last) {
-        if (*out != 0) {
-            Object7b0* obj = *first;
-            int* sub = obj ? (int*)((char*)obj + 0x34) : 0;
-            *(*out) = (int)sub;
-            if (sub != 0)
-                ((Void0)(*(void***)sub)[0xbc / 4])(sub);
+    ObjectOutputIterator result(output);
+    for (; first != last; ++first, ++result) {
+        if (result.mpCurrent) {
+            Object7b0* object = *first;
+            int* subobject = object ? &object->mSub : 0;
+            *result.mpCurrent = subobject;
+            if (subobject)
+                ((Void0)(*(void***)subobject)[0xbc / 4])(subobject);
         }
-        *out = *out + 1;
-        ++first;
     }
-    return out;
+    return result;
 }
 
 // @ 0x00bdc8a0

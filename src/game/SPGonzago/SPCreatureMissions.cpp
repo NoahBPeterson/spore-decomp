@@ -23,6 +23,8 @@ extern "C" char g_1572960[];
 extern "C" char g_1572a18[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
+#include "SP/cPropertyList.h"
 #include "SP/cString.h"
 #include "EA/Variant.h"
 
@@ -308,7 +310,6 @@ public:
     void  FUN_00c2ed20(int* out1, int* out2);
     void  FUN_00c2f090();
     int   FUN_00c2f190();
-    int   FUN_00c2f240();
     void  FUN_00c2f520();
     void  FUN_00c2f590();
     void  FUN_00c2f5f0();
@@ -896,45 +897,73 @@ unsigned int MissionSelectionAccessor::FUN_00c2f1f0()
     return result;
 }
 
+namespace SP {
+// Retail reward fields of cSPCreatureSpeciesMission. The class has no generated
+// header yet; its 0xc0 getter is identified by the retail mission vtable.
+class cSPCreatureSpeciesMission {
+public:
+    struct VTable {
+        void* mPrecedingMethods[0xc0 / 4];
+        cPropertyList* (__thiscall* GetPropListToUse)(cSPCreatureSpeciesMission*);
+    };
+
+    VTable* mpVTable;
+    uint32_t mBaseFields[0x78 / 4];
+    int mState;                         // 0x7c
+    uint32_t mSpeciesProgress[0x14 / 4];
+    int mSocialReward;                  // 0x94
+    int mCombatReward;                  // 0x98
+    int mRewardValue;                   // 0x9c
+    int mSpeciesState;                  // 0xa0
+    cPropertyList* mpSocialMissionProps; // 0xa4
+    cPropertyList* mpCombatMissionProps; // 0xa8
+    uint32_t mGoalFields[0x14 / 4];
+    int mRewardLevel;                   // 0xc0
+
+    int GetRewardValue();
+};
+}
+
+#pragma float_control(precise, off, push)
 // @ 0x00c2f240
-int MissionStub::FUN_00c2f240()
+int SP::cSPCreatureSpeciesMission::GetRewardValue()
 {
-    char* self = (char*)this;
-    if (*(int*)(self + 0x7c) == 5)
-        return *(int*)(self + 0x9c);
+    if (mState == 5)
+        return mRewardValue;
 
-    int* pi = (int*)((void*(__thiscall*)(void*))(*(void***)self)[0xc0 / 4])(self);
-    if (pi != 0)
-        ((void(__thiscall*)(void*))(*(void***)pi)[0 / 4])(pi);
+    cPropertyList* properties = mpVTable->GetPropListToUse(this);
+    if (properties)
+        properties->AddRef();
 
-    int r;
-    if (pi == *(int**)(self + 0xa4))
+    int reward;
+    if (properties == mpSocialMissionProps)
     {
-        if (*(int*)(self + 0xa0) == 5 || *(int*)(self + 0xa0) == 6)
+        if (mSpeciesState == 5 || mSpeciesState == 6)
         {
-            if (pi != 0)
-                ((void(__thiscall*)(void*))(*(void***)pi)[4 / 4])(pi);
+            if (properties)
+                properties->Release();
             return 0;
         }
-        float f = FUN_00c03440(*(int*)(self + 0xc0));
-        r = (int)(f * *(int*)(self + 0x94));
+        float scale = FUN_00c03440(mRewardLevel);
+        reward = SseRoundToInt(scale * mSocialReward);
     }
-    else if (pi == *(int**)(self + 0xa8))
+    else if (properties == mpCombatMissionProps)
     {
-        float f = FUN_00c03440(*(int*)(self + 0xc0));
-        r = (int)(f * *(int*)(self + 0x98));
+        float scale = FUN_00c03440(mRewardLevel);
+        reward = SseRoundToInt(scale * mCombatReward);
     }
     else
     {
-        if (pi != 0)
-            ((void(__thiscall*)(void*))(*(void***)pi)[4 / 4])(pi);
+        if (properties)
+            properties->Release();
         return 0;
     }
 
-    if (pi != 0)
-        ((void(__thiscall*)(void*))(*(void***)pi)[4 / 4])(pi);
-    return r;
+    if (properties)
+        properties->Release();
+    return reward;
 }
+#pragma float_control(pop)
 
 // @ 0x00c2f300
 int MissionStub::FUN_00c2f300()

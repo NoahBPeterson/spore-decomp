@@ -36,3 +36,4 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00c40_impl@@YADXZ  00e00c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00d20_impl@@YADXZ  00e00d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e01620_impl@@YAX_NPAH@Z  00e01620  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?IsGameModeAllowed@@YA_NXZ  00e00a40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

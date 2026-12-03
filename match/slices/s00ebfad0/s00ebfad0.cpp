@@ -11,6 +11,7 @@ extern "C" char g_1488fa4[];
 extern "C" char g_1601760[];
 
 #include <stddef.h>
+#include <math.h>
 
 // Slice s00ebfad0 — 0x00ebfad0 .. 0x00ec0970.
 //
@@ -495,24 +496,14 @@ char FUN_00ec0220(int obj, int a, int b, int c, int d, int* st)
 // @ 0x00ec0270 — |b.pos - a.pos| minus the two objects' radii.
 float FUN_00ec0270(int* a, int* b)
 {
-    float* pa = (float*)(*(int (__thiscall**)(int*))((*a) + 0x2c))(a);
-    float* pb = (float*)(*(int (__thiscall**)(int*))((*b) + 0x2c))(b);
-    float ra  = (*(float (__thiscall**)(int*))((*a) + 0x74))(a);
-    float rb  = (*(float (__thiscall**)(int*))((*b) + 0x74))(b);
-    float dx = pb[0] - pa[0];
-    float dy = pb[1] - pa[1];
-    float dz = pb[2] - pa[2];
-    float d  = dx * dx + dy * dy + dz * dz;
-    float r;
-
-    __asm {
-        fld     d
-        fsqrt
-        fsub    ra
-        fsub    rb
-        fstp    r
-    }
-    return r;
+    const float* positionB = (const float*)(*(int (__thiscall**)(int*))((*b) + 0x2c))(b);
+    const float* positionA = (const float*)(*(int (__thiscall**)(int*))((*a) + 0x2c))(a);
+    float dx = positionA[0] - positionB[0];
+    float dy = positionA[1] - positionB[1];
+    float dz = positionA[2] - positionB[2];
+    float distance = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
+    distance -= (*(float (__thiscall**)(int*))((*a) + 0x74))(a);
+    return distance - (*(float (__thiscall**)(int*))((*b) + 0x74))(b);
 }
 
 // @ 0x00ec02e0
