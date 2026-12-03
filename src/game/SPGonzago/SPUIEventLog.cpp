@@ -1,4 +1,5 @@
 #include <intrin.h>
+#include "sse_helpers.h"
 // src/game/SPGonzago/SPUIEventLog.cpp -- migrated from slice(s) s00dd4b20, s00dd7970, s00dd6a70, s00dd5a30 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPUIEventLog.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -1174,11 +1175,14 @@ void cSPUIEventLog_s00dd_6a70::add_to_history(cFeedbackEvent_s00dd_6a70* ev)
         this->remove_event(h->m48);
     this->mHistorySize++;
     ev->mInHistory = true;
+    _ReadWriteBarrier();
     ev->mB6 = false;
     ev->mPaused = false;
+    _ReadWriteBarrier();
     ev->mB10 = true;
+    _ReadWriteBarrier();
     ev->mDuration = -1.0f;
-    ev->m1c = (int)(DAT_016a0a0c * 255.0f);
+    ev->m1c = (int)X87RoundToInt64(DAT_016a0a0c * 255.0f);
     this->update_event_ui_state(ev);
     this->FUN_00dd6570(ev, 0);
 }

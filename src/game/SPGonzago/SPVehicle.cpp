@@ -463,6 +463,7 @@ virtual void v54();
     bool  IsLocalPlayer();                  // 0x00c9e690
 };
 struct cCombatant : Vt21 {
+    virtual void Slot54();
     virtual float GetFraction();            // +0x58
     uint32_t pad04[(0x38 - 4) / 4];         // +0x04
     float    mValue;                        // +0x38
@@ -3082,11 +3083,9 @@ float cVehicle::GetHealthFraction()
 {
     float value = mCombatant.mValue;
     float ratio = value / mCombatant.GetFraction();
-    float lo = 0.0f;
-    float hi = kRealOne;
-    ratio = ratio > lo ? ratio : lo;
-    ratio = ratio < hi ? ratio : hi;
-    return NounManager()->Func00b25f40(Slot4c())->Func00bf2170(mFieldB20, mFieldB1c) * (ratio * kHalf);
+    ratio = SseClamp(ratio, 0.0f, 1.0f);
+    cCivilization* civilization = NounManager()->Func00b25f40(Slot4c());
+    return civilization->Func00bf2170(mFieldB20, mFieldB1c) * (ratio * 0.5f);
 }
 
 // @ 0x00c9e8a0

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include <intrin.h>
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cPropertyManager.h"
@@ -426,15 +427,15 @@ bool cEditorPanel::HandleMessage(int msgId, void** payload)
 // @ 0x005a7410
 void SP::cSPEditorComplexityMeter_s005a_6e60::SetComplexityPercent(float value)
 {
-    float v = (0.0f > value) ? 0.0f : value;
-    v = (v < 1.0f) ? v : 1.0f;
+    float v = SseClamp01(value);
     f34 = v;
     if (f14 != 0) {
         float rect[4];
-        rect[0] = f24;
+        float left = f24;
         rect[1] = f28;
-        rect[2] = (f2c - f24) * v + f24;
         rect[3] = f30;
+        rect[0] = left;
+        rect[2] = (f2c - left) * v + left;
         f14->SetArea(rect);
     }
 }

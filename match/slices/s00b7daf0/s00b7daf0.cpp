@@ -1,6 +1,7 @@
 // Slice s00b7daf0 — SP::cPlanetModel / terrain / continent union-find helpers.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
@@ -319,16 +320,8 @@ float FUN_00b7e490() {
 }
 
 // @ 0x00b7e680
-static __forceinline int RoundNearestInt(float f) {
-  int n;
-  __asm {
-    fld f
-    fistp n
-  }
-  return n;
-}
 uint16_t FUN_00b7e680(float v) {
-  int n = RoundNearestInt(v * 32767.0f) + 0x8000;
+  int n = SseRoundToInt(v * 32767.0f) + 0x8000;
   int z = 0;
   uint16_t* p = n > 0 ? (uint16_t*)&n : (uint16_t*)&z;
   return *p;

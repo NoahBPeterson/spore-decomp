@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPTerrain/SPTerrainTerraform.cpp  ?TerraDistClass@@YAIMM@Z  00fc2080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainTerraform.cpp  ?GetTerraformPlanetType@SP@@YAIM@Z  00fc1fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainTerraform.cpp  ?TerraStrengthPick@@YAMMMM@Z  00fc2300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
