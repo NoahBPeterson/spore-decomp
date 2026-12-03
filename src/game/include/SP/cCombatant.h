@@ -16,7 +16,7 @@ namespace SP { class cCombatant; class cGameData; class cIObjectDatabaseIStream;
 
 namespace SP {
 
-// dev size 0x98 -> retail size 0xa0 (re-laid from the PDB, unverified in retail)
+// dev size 0x98 -> retail size 0xc8 (re-laid from the PDB with overrides/SP/cCombatant.json)
 #pragma pack(push, 8)
 class cCombatant {
  public:
@@ -113,26 +113,32 @@ class cCombatant {
  public:  // data (retail offsets)
   bool mIgnoreCombatLineTest;                                  // 0x008 relaid
   bool mLineTestIgnoresFriendlies;                             // 0x009 relaid
-  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mObjectSelectionEffect; // 0x00c relaid
-  SP::cCombatant::eDamageState mDamageState;                   // 0x010 relaid
-  float mHealthPoints;                                         // 0x014 relaid
-  float mMaxHealthPoints;                                      // 0x018 relaid
-  unsigned int mLastAttacker;                                  // 0x01c relaid
-  float mArmorProbability;                                     // 0x020 relaid
-  EA::AutoRefCount<SP::cCombatant> mActiveTarget;              // 0x024 relaid
-  EA::AutoRefCount<SP::cCombatant> mNextTarget;                // 0x028 relaid
-  cSPVector3 mStrikeOffset;                                    // 0x02c relaid
-  eastl::vector<cSPVector3,eastl::sp_vector_allocator> mStrikePoints; // 0x038 relaid
-  unsigned int mHitEffectId;                                   // 0x04c (dev 0x048) relaid
-  cSPVector3 mLastHitDirection;                                // 0x050 (dev 0x04c) relaid
-  bool mIsInvulnerable;                                        // 0x05c (dev 0x058) relaid
-  bool mIsHighlighting;                                        // 0x05d (dev 0x059) relaid
-  eastl::vector<SP::cCombatant::tHostileEntry,eastl::sp_vector_allocator> mHostileEntries; // 0x060 (dev 0x05c) relaid
-  SP::cGonzagoTimer mStunTimer;                                // 0x078 (dev 0x070) relaid
-  unsigned int mStunDuration;                                  // 0x098 (dev 0x090) relaid
+  char mRetailMap0c[28];                                       // 0x00c retail only (override)
+  EA::AutoRefCount<SP::cCombatant> mpLastAttacker;             // 0x028 retail only (override)
+  float mMaxHealthPoints;                                      // 0x02c (dev 0x018) moved (override)
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mObjectSelectionEffect; // 0x030 (dev 0x00c) moved (override)
+  SP::cCombatant::eDamageState mDamageState;                   // 0x034 (dev 0x010) relaid
+  float mHealthPoints;                                         // 0x038 (dev 0x014) relaid
+  unsigned int mLastAttacker;                                  // 0x03c (dev 0x01c) relaid
+  float mArmorProbability;                                     // 0x040 (dev 0x020) relaid
+  EA::AutoRefCount<SP::cCombatant> mActiveTarget;              // 0x044 (dev 0x024) relaid
+  EA::AutoRefCount<SP::cCombatant> mNextTarget;                // 0x048 (dev 0x028) relaid
+  cSPVector3 mStrikeOffset;                                    // 0x04c (dev 0x02c) relaid
+  eastl::vector<cSPVector3,eastl::sp_vector_allocator> mStrikePoints; // 0x058 (dev 0x038) relaid
+  bool mRetailBool6c;                                          // 0x06c retail only (override)
+  unsigned int mHitEffectId;                                   // 0x070 (dev 0x048) relaid
+  cSPVector3 mLastHitDirection;                                // 0x074 (dev 0x04c) relaid
+  bool mIsInvulnerable;                                        // 0x080 (dev 0x058) relaid
+  bool mIsHighlighting;                                        // 0x081 (dev 0x059) relaid
+  eastl::vector<SP::cCombatant::tHostileEntry,eastl::sp_vector_allocator> mHostileEntries; // 0x084 (dev 0x05c) relaid
+  SP::cGonzagoTimer mStunTimer;                                // 0x098 (dev 0x070) relaid
+  unsigned int mStunDuration;                                  // 0x0b8 (dev 0x090) relaid
+  unsigned int mRetailUintBc;                                  // 0x0bc retail only (override)
+  void* mRetailRefC0;                                          // 0x0c0 retail only (override)
+  void* mRetailRefC4;                                          // 0x0c4 retail only (override)
 };
 #pragma pack(pop)
-// sizeof(cCombatant) expected 0xa0 (unverified)
+typedef char sizeof_check_SP_cCombatant[(sizeof(cCombatant) == 0xc8) ? 1 : -1];
 
 }  // namespace SP
 
