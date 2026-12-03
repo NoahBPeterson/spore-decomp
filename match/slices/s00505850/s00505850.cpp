@@ -322,15 +322,14 @@ void __fastcall cCreatureAbility_Setup(cCreatureAbility* self, int param)
     self->mF30 = 1.0f;
 }
 
-struct Disposable { void Destroy(); };   // 0x00528e20
+struct Disposable { ~Disposable(); };   // 0x00528e20
 
 // @ 0x005066d0  (Cleanup)
 void __fastcall cCreatureAbility_Cleanup(cCreatureAbility* self)
 {
     for (int i = 0; i < 3; ++i) {
         if (self->mSlots[i] != 0) {
-            ((Disposable*)self->mSlots[i])->Destroy();
-            ea_free(self->mSlots[i]);
+            delete static_cast<Disposable*>(self->mSlots[i]);
             self->mSlots[i] = 0;
         }
     }
