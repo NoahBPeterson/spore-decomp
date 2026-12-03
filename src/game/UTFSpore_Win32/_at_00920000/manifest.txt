@@ -13,3 +13,4 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?UpperBound@@YAPAIPAI0PBI@Z  009212c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?LowerBound@@YAPAIPAI0PBI@Z  00921300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00921340@@YAHI@Z  00921340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Find@HTStr@@QAE?AUHTStrIter@@PAPAX@Z  00920560  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

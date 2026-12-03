@@ -370,16 +370,28 @@ void FUN_00e64e10() {
 // ------------------------------------------------------------------
 // 0x00e64fc0  KeyMap::erase
 // @ 0x00e64fc0
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 int KeyMap::erase(KPair* key) {
   KPair* end = mpEnd;
   KPair* e = (KPair*)FUN_00b41ea0(mpBegin, end, key, mbFlag);
-  // the `e + 1 == e` term is always false; kept because the original object
-  // contains the compiler's redundant self-compare at this site.
-  if (e == end || key->key < e->key || e + 1 == e) e = end;
-  if (e == end) return 0;
-  for (KPair* p = e + 1; p != end; ++p) p[-1] = p[0];
-  --mpEnd;
-  return 1;
+  if (e == end || key->key < e->key || e == e + 1)
+    e = end;
+  _ReadWriteBarrier();
+  if (e != end) {
+    KPair* src = e + 1;
+    if (src < end) {
+      KPair* dst = e;
+      do {
+        *dst = *src;
+        ++src;
+        ++dst;
+      } while (src != end);
+    }
+    --mpEnd;
+    return 1;
+  }
+  return 0;
 }
 
 // ------------------------------------------------------------------
@@ -456,13 +468,12 @@ void ObjVec::insertGrow(void* pos, void* val) {
     return;
   }
   int n = (int)((e - (char*)mpBegin) / 0x74);
-  char* buf;
-  int cap;
-  if (n == 0) { cap = 1; }
-  else { cap = n * 2; if (cap == 0) { buf = 0; goto alloc_done; } }
-  buf = (char*)operator_new(cap * 0x74, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-alloc_done:
+  int cap = (n == 0) ? 1 : (n * 2);
+  char* buf = 0;
+  if (cap != 0) {
+    buf = (char*)operator_new(cap * 0x74, "Simulator", 0, 0,
+          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+  }
   char* src = (char*)mpBegin;
   char* p1 = (char*)FUN_00e61880(src, pos, buf);
   FUN_00e5c820(src, pos, buf);

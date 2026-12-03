@@ -566,6 +566,13 @@ void* __stdcall PlanetModel(Float3* a, Float3* b, Float3* c);      // 0x00b3d350
 Matrix3* __cdecl Matrix3FromQuaternion(Matrix3* dst, void* q);      // 0x0059c190
 void __cdecl RecordEvent4(u32 a, u32 b, float c, u32 d);            // 0x00435f40
 struct MapIter { void* mpNode; void* mpBucket; };
+struct MapIter_00e89eb0 {
+    void* mpNode;
+    void* mpBucket;
+    MapIter_00e89eb0() {}
+    MapIter_00e89eb0(void* n, void* b) : mpNode(n), mpBucket(b) {}
+    MapIter_00e89eb0(const MapIter_00e89eb0& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+};
 struct SoundMap {
     u32     m00;              // +0x00
     void**  mpBucketArray;    // +0x04
@@ -573,8 +580,10 @@ struct SoundMap {
     u32     mnElementCount;   // +0x0c
 
     MapIter find(const u32& key);       // 0x00645ed0
+    MapIter_00e89eb0 find_00e89eb0(const u32& key); // 0x00645ed0
     u32*    lookup(const u32& key);     // 0x00ad3da0
     MapIter erase(MapIter it);          // 0x01068380
+    MapIter_00e89eb0* erase_00e89eb0(MapIter_00e89eb0* out, MapIter_00e89eb0 it); // 0x01068380
     void    DoFreeNodes(void* p, u32 n);
 };
 struct XformMsg {
@@ -2536,11 +2545,13 @@ u32 SP::cCulturalTargetView::FUN_00e89e50(u32 id, u32 key, Float3* p)
 void SP::cCulturalTargetView::FUN_00e89eb0(u32 key, u8 val)
 {
     SoundMap* map = &mSoundMap;
-    MapIter it = map->find(key);
-    if (it.mpNode != map->mpBucketArray[map->mnBucketCount]) {
+    MapIter_00e89eb0 it = map->find_00e89eb0(key);
+    void* endNode = map->mpBucketArray[map->mnBucketCount];
+    void* node = it.mpNode;
+    if (node != endNode) {
         u32* slot = map->lookup(key);
-        FUN_00572020(*slot, val);
-        it = map->erase(it);
+        FUN_00572020(*slot, (u32)val);
+        map->erase_00e89eb0(&it, MapIter_00e89eb0(node, it.mpBucket));
     }
 }
 

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-005973a0  82  rbtree find call/result handling differs
 00597410  other: cCollectableItems::UnlockItems. The source is the whole function (count from mpEnd-mpBegin, per item IsItemUnlocked, mUnlockPoints - cost with the "cost == 0 || points >= 0" guard, mItemStatusInfos.index(item) |= 3, mNewItems.push_back, the per-iteration result flag, and the two UnlockItemsFromSet call sites). Retail is 273 bytes and keeps every loop value in the frame (the item index and both halves of the id live in [esp+0x1c..] and are reloaded per iteration), where this build keeps them in ebx/ebp and is 269 bytes. c2force derives nothing ("regmap: every value agrees; no slot, scratch pick or issue order differs"), i.e. c2 already picks retail's registers, so the residue is the loop bookkeeping and the pushed bp/bx pair and cannot be recorded as c2force. Writing the flag as "if (i == 0) result = true" instead of "result || i == 0" shrinks it to 244, so the current shape is closest.
 005976d0  509  register allocation and erase/push_back inlining differ
 00597910  224  fixed_vector<uint64,64> local modelled by hand; frame layout differs

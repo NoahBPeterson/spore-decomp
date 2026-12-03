@@ -326,23 +326,37 @@ void cSPMissionFlight101::Shutdown()
     mpEradicateMission = nullptr;
 }
 
+void __cdecl FUN_00feff80(void* pProfile, int32_t nA, int32_t nB, int32_t nC,
+                          int32_t nMissionId, uint32_t nEffect, void* pHerds); // 0x00feff80
+
+struct cSubMissionV_00c55810 {
+#define V4_00c55810(n) virtual void V_##n##_0(); virtual void V_##n##_1(); virtual void V_##n##_2(); virtual void V_##n##_3();
+#define V16_00c55810(n) V4_00c55810(n##_0) V4_00c55810(n##_1) V4_00c55810(n##_2) V4_00c55810(n##_3)
+    V16_00c55810(a) V16_00c55810(b) V16_00c55810(c) V16_00c55810(d) V16_00c55810(e) V16_00c55810(f)
+    V4_00c55810(g0) V4_00c55810(g1) V4_00c55810(g2)
+    virtual int32_t GetV1b0(); // 0x1b0 (slot 108)
+    virtual int32_t GetV1b4(); // 0x1b4 (slot 109)
+    virtual int32_t GetV1b8(); // 0x1b8 (slot 110)
+#undef V16_00c55810
+#undef V4_00c55810
+};
+
 // @ 0x00c55810
 void cSPMissionFlight101::SetupEradicateObjects()
 {
-    cSubMission* pSub = mpEradicateMission;
-    if (pSub == nullptr)
+    if (mpEradicateMission == nullptr)
         return;
 
-    uint32_t nEffect = pSub->GetDiseaseEffectID();
-    mnDiseaseEffectID = (int32_t)nEffect;
+    mnDiseaseEffectID = (int32_t)mpEradicateMission->GetDiseaseEffectID();
 
-    cDispatchObject* pObject = (cDispatchObject*)pSub;
-    void* pA = pObject->Call3(0x1b8, (uint32_t)mMissionId, nEffect, &mHerds);
-    void* pB = pObject->Call1(0x1b4, (uint32_t)(intptr_t)pA);
-    void* pC = pObject->Call1(0x1b0, (uint32_t)(intptr_t)pB);
-    void* pText = GetMissionText(mTextBuilder, (uint32_t)(intptr_t)pC);
-    void* pKey = GetStringKey(pText);
-    ShowDialogue(pKey);
+    FUN_00feff80(
+        GetHerdEntryTable()->Lookup(mTextBuilder),
+        ((cSubMissionV_00c55810*)mpEradicateMission)->GetV1b0(),
+        ((cSubMissionV_00c55810*)mpEradicateMission)->GetV1b4(),
+        ((cSubMissionV_00c55810*)mpEradicateMission)->GetV1b8(),
+        mMissionId,
+        mnDiseaseEffectID,
+        &mHerds);
 }
 
 // @ 0x00c558f0

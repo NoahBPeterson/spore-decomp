@@ -3111,12 +3111,12 @@ bool __fastcall ValidateB(char* self)
     (*(cMeshProvider**)(self + 0xc))->GetMeshes(meshes);
     cDeformQuery q;
     if (BuildQuery(&q, &meshes, *(int*)(self + 0x10)) && q.m0c == 3) {
+        int i = 0;
         ok = true;
-        self += 0x30;
-        for (int i = 0; i < 3; ++i) {
-            if (ok && q.Find(self - 0x1c, 3, i, 1, -1) && CheckEntry(&q, i, self - 0x10, self)) ok = true;
-            else ok = false;
-            self += 0x2c;
+        char* p = self + 0x30;
+        for (; i < 3; ++i) {
+            ok = ok && q.Find(p - 0x1c, 3, i, 1, -1) && CheckEntry(&q, i, p - 0x10, p);
+            p += 0x2c;
         }
     }
     return ok;
@@ -3444,17 +3444,27 @@ SP::cModelInstanceRetail::~cModelInstanceRetail()
     }
 }
 
+__declspec(noalias) cKeyPair* __cdecl RegionLowerBound_00741150(cKeyPair* first, cKeyPair* last, const int* key, unsigned flag); // 0x0042dd00
+
+struct cKeyPairRange_00741150 {
+    cKeyPair* first;
+    cKeyPair* second;
+    cKeyPairRange_00741150(cKeyPair* a, cKeyPair* b) : first(a), second(b) {}
+};
+
 // @ 0x00741150
 void* SP::cModelInstanceRetail::GetRegionMaterialInfo(int region)
 {
-    if (mResourceInfo.refs.mpBegin == mResourceInfo.refs.mpEnd || mResourceInfo.c.mpBegin == mResourceInfo.c.mpEnd)
+    cModelInstanceRetail* __restrict self = this;
+    if (self->mResourceInfo.refs.mpBegin == self->mResourceInfo.refs.mpEnd || self->mResourceInfo.c.mpBegin == self->mResourceInfo.c.mpEnd)
         return 0;
-    cKeyPair* end = mResourceInfo.ids.mpEnd;
-    cKeyPair* it = RegionLowerBound(mResourceInfo.ids.mpBegin, end, &region, mMapFlag);
-    if (it == end || region < it->key || it == it + 1)
-        it = end;
-    if (it != end)
-        return it->value;
+    cKeyPair* it = RegionLowerBound_00741150(self->mResourceInfo.ids.mpBegin, self->mResourceInfo.ids.mpEnd, &region, self->mMapFlag);
+    cKeyPairRange_00741150 r(it, it);
+    if (it != self->mResourceInfo.ids.mpEnd && !(region < it->key))
+        r.second = it + 1;
+    cKeyPair* found = (r.first != r.second) ? r.first : self->mResourceInfo.ids.mpEnd;
+    if (found != self->mResourceInfo.ids.mpEnd)
+        return found->value;
     return 0;
 }
 
@@ -3771,18 +3781,19 @@ int SP::cModelAnimData::GetBoneParents(int* out)
 // @ 0x00743150
 void SP::cModelInstanceRetail::SetRegionMaterialInfo(int tag, cRefCountedInterlocked* mat)
 {
-    if (mResourceInfo.c.mpBegin == mResourceInfo.c.mpEnd)
+    cPodVector5& c = mResourceInfo.c;
+    if (c.mpBegin == c.mpEnd)
         return;
-    if (mResourceInfo.refs.mpBegin == mResourceInfo.refs.mpEnd)
-        ((cRefVecResize*)&mResourceInfo.refs)->resize((int)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin));
+    cRefVector5& refs = mResourceInfo.refs;
+    if (refs.mpBegin == refs.mpEnd)
+        ((cRefVecResize*)&refs)->resize((int)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin));
     int n = (int)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin);
-    cRefPtr* infoArr = (cRefPtr*)mResourceInfo.refs.mpBegin;
     for (int i = 0; i < n; i++) {
-        EmbeddedState* es = ((cMatHolder*)mResourceInfo.c.mpBegin[i])->mpState;
+        cEmbeddedStateView* es = ((cLoadedModel*)mResourceInfo.c.mpBegin[i])->mpState;
         if (es && (es->m_softStateDirty & 8)) {
-            int* d = ((int* (__thiscall*)(EmbeddedState*, int))0x011edcf0)(es, 0x20f);
-            if (d && *d == tag)
-                AssignRefPtr(infoArr[i], mat);
+            const uint32_t* d = es->D3D9GetShaderData(0x20f);
+            if (d && (int)*d == *(const volatile int*)&tag)
+                AssignRefPtr(((cRefPtr*)mResourceInfo.refs.mpBegin)[i], mat);
         }
     }
     AssignRefPtr(*((cRefPairMap*)&mResourceInfo.ids)->GetOrAdd(&tag), mat);

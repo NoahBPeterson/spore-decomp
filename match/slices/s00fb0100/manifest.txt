@@ -1,1 +1,3 @@
 # source  symbol  original VA  [flags override]
+slices/s00fb0100/s00fb0100.cpp  ?FillElems28@@YAXPAUVertex28@@IPBU1@@Z  00fb0650  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s00fb0100/s00fb0100.cpp  ?CopyElems28Guard@@YA?AU?$GenIter_00fb05e0@UVertex28@@@@U?$GenIter_00fb05e0@$$CBUVertex28@@@@0U1@@Z  00fb05e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

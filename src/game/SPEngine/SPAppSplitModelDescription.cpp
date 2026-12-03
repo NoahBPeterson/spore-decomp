@@ -530,14 +530,21 @@ void cSplitModelKernelRadiusCommand::Execute(EA::ArgScript::cArguments& args)
     mState->mDesc.mData.SetRadius(value, variation);
 }
 
+inline cSPVector3::cSPVector3(rw::math::fpu::Vector3Template<float, 0> const& v)
+{
+    x = v.x;
+    y = v.y;
+    z = v.z;
+}
+
 // @ 0x007e0bc0
 void cSplitModelKernelNormalCommand::Execute(EA::ArgScript::cArguments& args)
 {
     const char* const* argv = args.MainArguments(1);
-    cSPVector3 value = RetailParser(mParser)->ParseVector3(argv[0]);
+    cSPVector3 value = mParser->ParseVector3(argv[0]);
     const char* const* optionArgs = args.OptionArguments("vary", 1);
     if (optionArgs) {
-        cSPVector3 variation = RetailParser(mParser)->ParseVector3(optionArgs[0]);
+        cSPVector3 variation = mParser->ParseVector3(optionArgs[0]);
         mState->mDesc.mData.SetNormal(value, variation);
     } else {
         mState->mDesc.mData.SetNormal(value, gDefaultVector);
@@ -548,10 +555,10 @@ void cSplitModelKernelNormalCommand::Execute(EA::ArgScript::cArguments& args)
 void cSplitModelKernelOriginCommand::Execute(EA::ArgScript::cArguments& args)
 {
     const char* const* argv = args.MainArguments(1);
-    cSPVector3 value = RetailParser(mParser)->ParseVector3(argv[0]);
+    cSPVector3 value = mParser->ParseVector3(argv[0]);
     const char* const* optionArgs = args.OptionArguments("vary", 1);
     if (optionArgs) {
-        cSPVector3 variation = RetailParser(mParser)->ParseVector3(optionArgs[0]);
+        cSPVector3 variation = mParser->ParseVector3(optionArgs[0]);
         mState->mDesc.mData.SetOrigin(value, variation);
     } else {
         mState->mDesc.mData.SetOrigin(value, gDefaultVector);
@@ -562,10 +569,10 @@ void cSplitModelKernelOriginCommand::Execute(EA::ArgScript::cArguments& args)
 void cSplitModelKernelDirectionCommand::Execute(EA::ArgScript::cArguments& args)
 {
     const char* const* argv = args.MainArguments(1);
-    cSPVector3 value = RetailParser(mParser)->ParseVector3(argv[0]);
+    cSPVector3 value = mParser->ParseVector3(argv[0]);
     const char* const* optionArgs = args.OptionArguments("vary", 1);
     if (optionArgs) {
-        cSPVector3 variation = RetailParser(mParser)->ParseVector3(optionArgs[0]);
+        cSPVector3 variation = mParser->ParseVector3(optionArgs[0]);
         mState->mDesc.mData.SetDirection(value, variation);
     } else {
         mState->mDesc.mData.SetDirection(value, gDefaultVector);

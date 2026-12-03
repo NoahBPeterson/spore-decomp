@@ -464,6 +464,20 @@ FeatureLookup* CopyFeatureLookups(const FeatureLookup* pFirst, const FeatureLook
   return pDest;
 }
 
+inline OTFLookup** MoveLookups_008a2420(OTFLookup* const* ppFirst, OTFLookup* const* ppLast,
+                                        OTFLookup** ppDest)
+{
+  return (OTFLookup**)memcpy(ppDest, ppFirst, (uint32_t)((const char*)ppLast - (const char*)ppFirst));
+}
+
+inline void ClearLookups_008a2420(LookupPtrVector& arr)
+{
+  OTFLookup** const pLast = arr.mpEnd;
+  OTFLookup** const pFirst = arr.mpBegin;
+  MoveLookups_008a2420(pLast, arr.mpEnd, pFirst);
+  arr.mpEnd -= (pLast - pFirst);
+}
+
 // @ 0x008a2420
 // The same forward copy run backwards over [pFirst, pLast) onto pDest.
 FeatureLookup* CopyFeatureLookupsBackward(const FeatureLookup* pFirst, const FeatureLookup* pLast,
@@ -475,7 +489,7 @@ FeatureLookup* CopyFeatureLookupsBackward(const FeatureLookup* pFirst, const Fea
     pDest->mFeatureTag = pLast->mFeatureTag;
     pDest->mGlyphFlags = pLast->mGlyphFlags;
     if (&pDest->mLookupPtrArray != &pLast->mLookupPtrArray) {
-      ClearLookups(pDest->mLookupPtrArray);
+      ClearLookups_008a2420(pDest->mLookupPtrArray);
       pDest->mLookupPtrArray.AssignRange(pLast->mLookupPtrArray.mpBegin,
                                          pLast->mLookupPtrArray.mpEnd, (uint32_t)pDest);
     }
@@ -533,16 +547,36 @@ void FillFeatureLookups(FeatureLookup* pFirst, FeatureLookup* pLast,
   }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+struct GenericIter_008a2600 {
+  FeatureLookup* mpIterator;
+  explicit GenericIter_008a2600(FeatureLookup* p) : mpIterator(p) {}
+  FeatureLookup& operator*() const { return *mpIterator; }
+  GenericIter_008a2600& operator++() { ++mpIterator; return *this; }
+};
+
 // @ 0x008a2600
 // uninitialized_fill_n: nCount FeatureLookups constructed from pValue at pDest.
 void UninitializedFillLookups(FeatureLookup* pDest, uint32_t nCount,
                               const FeatureLookup* pValue)
 {
-  while (nCount != 0) {
-    if (pDest != 0)
-      ConstructLookup(pDest, *pValue);
-    --nCount;
-    ++pDest;
+  uint32_t nTag;
+  GenericIter_008a2600 currentDest(pDest);
+  for (; nCount > 0; --nCount, ++currentDest) {
+    FeatureLookup* p = &*currentDest;
+    if (p != 0) {
+      p->mFeatureTag = pValue->mFeatureTag;
+      p->mGlyphFlags = pValue->mGlyphFlags;
+      LookupPtrVector& lookupArray = p->mLookupPtrArray;
+      lookupArray.mpPoolBegin = lookupArray.mpBuffer;
+      _ReadWriteBarrier();
+      lookupArray.mpEnd = lookupArray.mpBuffer;
+      lookupArray.mpBegin = lookupArray.mpBuffer;
+      lookupArray.mpCapacity = lookupArray.mpBegin + 16;
+      lookupArray.AssignRange(pValue->mLookupPtrArray.mpBegin, pValue->mLookupPtrArray.mpEnd, nTag);
+    }
   }
 }
 

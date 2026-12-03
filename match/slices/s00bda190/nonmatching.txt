@@ -1,4 +1,3 @@
-00bda190   76  cCity::CountBuildings; complete, but MSVC spills nCount to the stack and picks ebp for nPoliticalID where the original keeps the count in ebp and political id in edi
 00bda200  199  GetCulturalTargetPosition; complete, but the region kind test, planet lookup and the two GetPosition calls are scheduled differently (frame/SSE-vs-x87 and branch layout)
 00bda2f0  139  IsOnCulturalTarget; complete, but branch layout and planet-lookup scheduling differ
 00bda3b0  161  GetPropertyInt; complete, but the variant kind switch and Release cleanup are laid out differently

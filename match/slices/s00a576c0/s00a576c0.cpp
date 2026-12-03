@@ -355,13 +355,7 @@ CollNode* CollTable::AllocNode(CollNode* src)
         ++mCount;
         if (mCount > mHigh)
             mHigh = mCount;
-        p->k0 = src->k0;
-        p->k1 = src->k1;
-        p->type = src->type;
-        p->value = src->value;
-        p->sym = src->sym;
-        p->count = src->count;
-        p->items = src->items;
+        memcpy(p, src, 0x1c);
     }
     p->next = 0;
     return p;
@@ -392,18 +386,22 @@ void CollTable::FreeList(CollNode** v, unsigned n)
 // @ 0x00a57b60
 bool CollRecv::LookupKey(CollKey k, int* outA, int* outB)
 {
-    Pair p;
+    bool ret = false;
     CollLookupKey key;
-    key.k0 = 0;
+    key.key.type = k.type;
+    key.key.value = k.value;
     key.k1 = 0;
-    key.key = k;
-    mTable.Lookup(&p, (CollNode*)&key);
-    if (p.node != mTable.mBuckets[mTable.mBucketCount]) {
+    key.k0 = 0;
+    key.key.sym = k.sym;
+    Pair p;
+    CollTable* t = &mTable;
+    t->Lookup(&p, (CollNode*)&key);
+    if (t->mBuckets[t->mBucketCount] != p.node) {
         *outA = p.node->count;
         *outB = (int)p.node->items;
-        return true;
+        ret = true;
     }
-    return false;
+    return ret;
 }
 
 // @ 0x00a57be0

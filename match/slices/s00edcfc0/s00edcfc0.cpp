@@ -86,7 +86,7 @@ struct ScriptSelection {
     int  index;                      // +0x80
 };
 struct Element { char pad[4]; void SetChecked(int a, int b); };
-struct Checker { char pad[4]; bool F254d0(); int F25330(); int F25490(); };
+struct Checker { char pad[4]; bool F254d0(); bool F25330(); bool F25490(); };
 struct Sink    { char pad[4]; int F00830d10(int); };
 struct Notify  { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void va(); virtual void vb(); virtual void vc(); virtual void vd(); virtual void ve(); virtual void vf(); virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3(); virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7(); virtual void w8(); virtual void w9(); virtual void wa(); virtual void wb(); virtual void wc(); virtual void wd(); virtual void we(); virtual void wf(); virtual void x0(); virtual void x1(); virtual void x2(); virtual void x3(); virtual void x4(); virtual void x5(); virtual void x6(); virtual void x7(); virtual void x8(); virtual void x9(); virtual void xa(); virtual void xb(); virtual void xc(); virtual void xd(); virtual void xe(); virtual void xf(); virtual void y0(); virtual void y1(); virtual void y2(); virtual void y3(); virtual void y4(); virtual void y5(); virtual void y6(); virtual void y7(); virtual void y8(); virtual void y9(); virtual void ya(); virtual void yb(); virtual void yc(); virtual void yd(); virtual void ye(); virtual void yf(); virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3(); virtual void z4(); virtual void z5(); virtual void z6(); virtual void z7(); virtual void z8(); virtual void z9(); virtual void za(); virtual void zb(); virtual void zc(); virtual void zd(); virtual void ze(); virtual void zf(); };
 
@@ -761,17 +761,21 @@ int __cdecl f00eddee0(void* p, int param_2)
 bool __cdecl f00eddf30(int param_1, int param_2, int param_3, int param_4)
 {
     bool result = false;
-    if (param_2 == param_3)
-        return result;
-    if (param_3 == -2)
-        return param_4 != 0x742bdb0;
-    Mgr* m = MGR();
-    Checker* o = (Checker*)m->F3e8a0(param_3);
-    if (o == 0)
-        return result;
-    if (param_4 == 0x742bdb0) return o->F254d0();
-    if (param_4 == 0x742bdc0) return o->F25330();
-    if (param_4 == 0x742bdd0) return o->F25490();
+    if (param_2 != param_3) {
+        if (param_3 == -2) {
+            result = (param_4 != 0x742bdb0);
+        } else {
+            Mgr* m = MGR();
+            Checker* o = (Checker*)m->F3e8a0(param_3);
+            if (o != 0) {
+                switch (param_4) {
+                case 0x742bdb0: result = o->F254d0(); break;
+                case 0x742bdc0: result = o->F25330(); break;
+                case 0x742bdd0: result = o->F25490(); break;
+                }
+            }
+        }
+    }
     return result;
 }
 // --- equivalence checker address annotations

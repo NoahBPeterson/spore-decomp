@@ -21,3 +21,5 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbf1a0@@YAXPAPAURefObj2@@0P6A_NPAX1@Z@Z  00bbf1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbe850@SimSelf@@QAE_NHHPAUPlanetRecord@@@Z  00bbe850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbff40@@YAXPAX@Z  00bbff40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbf630@SimHash@@QAEPAHPBH@Z  00bbf630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbec60@SimHashOwner@@QAE_NH@Z  00bbec60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

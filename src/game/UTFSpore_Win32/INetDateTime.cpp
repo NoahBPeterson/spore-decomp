@@ -102,29 +102,22 @@ namespace EA {
 namespace Internet {
 unsigned int WeekdayStringToInteger(char const * str, bool longNames)
 {
+    static const char kLongWeekdayNames[7][10] = {
+        "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
+    };
+    static const char kShortWeekdayNames[7][4] = {
+        "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"
+    };
     if (longNames) {
-        unsigned off = 0;
-        const char* p = kLongWeekdays;
-        int n = 0;
-        do {
-            if (_stricmp(str, p) == 0)
-                return n + 1;
-            off += 10;
-            n++;
-            p += 10;
-        } while (off < 0x46);
-        return 0;
+        for (unsigned i = 0; i < 7; ++i) {
+            if (_stricmp(str, kLongWeekdayNames[i]) == 0)
+                return i + 1;
+        }
     } else {
-        unsigned off = 0;
-        const char* p = kShortWeekdays;
-        int n = 0;
-        do {
-            if (_stricmp(str, p) == 0)
-                return n + 1;
-            off += 4;
-            n++;
-            p += 4;
-        } while (off < 0x1c);
+        for (unsigned i = 0; i < 7; ++i) {
+            if (_stricmp(str, kShortWeekdayNames[i]) == 0)
+                return i + 1;
+        }
     }
     return 0;
 }

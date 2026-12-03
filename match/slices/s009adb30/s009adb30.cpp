@@ -14,43 +14,45 @@ extern "C" void __stdcall FUN_009ac640(void* a, void* b);    // 0x009ac640 nSPCr
 extern "C" void  operator_delete__(void* p);        // 0x00f47380
 extern int DAT_0166c0c8;                            // 0x0166c0c8
 
-void FUN_009adb30(int param_1, float* param_2, float* out, int* st);
+static __declspec(noinline) void __stdcall FUN_009adb30(float* out, int* st, int param_1, float* param_2);
 void FUN_009adfd0(float* a, int b, float* q, int st);
-int  __fastcall FUN_009ae450(int* this_, int* eaxv, float* param_2, float* param_3);
+static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, float* param_2, float* param_3);
 void __fastcall FUN_009ae4b0(int* this_, int edx_dummy, int param_2, int param_3);
 
 // ===========================================================================
 // 0x009adb30  (esi = 3-vector output, edi = state)
 // ===========================================================================
 // @ 0x009adb30
-void FUN_009adb30(int param_1, float* param_2, float* out, int* st)
+static __declspec(noinline) void __stdcall FUN_009adb30(float* out, int* st, int param_1, float* param_2)
 {
-    int iVar2 = st[3];
-    int iVar3 = st[2];
-    param_1 = param_1 * 8;
-    if (iVar3 == iVar2) {
-        FUN_009ac300(*(int*)(param_1 + 0x54 + iVar3));
+    int* volatile force_stack = &param_1;
+    int off = (*force_stack) * 8;
+    if (st[2] == st[3]) {
+        FUN_009ac300(*(int*)(off + 0x54 + st[2]), out);
         float fVar6 = *(float*)(*st + 0x70);
         out[0] = out[0] * fVar6;
         out[1] = out[1] * fVar6;
         out[2] = fVar6 * out[2];
-        FUN_009ac460(param_1 + 0x58 + iVar3, param_2);
+        FUN_009ac460(off + 0x58 + st[2], param_2);
         return;
     }
     float local_30, local_2c, local_28, local_24, local_20, local_1c;
     float local_18, local_14, local_10, local_c, local_8, local_4;
-    FUN_009ac300(*(int*)(param_1 + 0x54 + iVar3), &local_20);
-    FUN_009ac300(*(int*)(iVar2 + 0x54 + param_1), &local_30);
-    float fVar6 = (float)st[4];
-    float fVar5 = 1.0f - (float)st[4];
+    FUN_009ac300(*(int*)(off + 0x54 + st[2]), &local_20);
+    FUN_009ac300(*(int*)(st[3] + 0x54 + off), &local_30);
+    float fVar6 = *(float*)&st[4];
+    float fVar5 = 1.0f - fVar6;
     float fVar1 = *(float*)(*st + 0x70);
-    out[0] = fVar1 * (local_20 * fVar5 + fVar6 * local_30);
-    out[1] = fVar1 * (local_1c * fVar5 + fVar6 * local_2c);
-    out[2] = fVar1 * (local_18 * fVar5 + fVar6 * local_28);
-    FUN_009ac460(param_1 + 0x58 + iVar3, &local_10);
-    FUN_009ac460(iVar2 + 0x58 + param_1, &local_20);
-    local_28 = (float)st[4];
-    float g = 1.0f - (float)st[4];
+    out[0] = local_20 * fVar5 + fVar6 * local_30;
+    out[1] = local_1c * fVar5 + fVar6 * local_2c;
+    out[2] = local_18 * fVar5 + fVar6 * local_28;
+    out[0] *= fVar1;
+    out[1] *= fVar1;
+    out[2] *= fVar1;
+    FUN_009ac460(off + 0x58 + st[2], &local_10);
+    FUN_009ac460(st[3] + 0x58 + off, &local_20);
+    local_28 = *(float*)&st[4];
+    float g = 1.0f - local_28;
     local_2c = local_28 * local_1c;
     local_20 = local_28 * local_20;
     local_24 = local_28 * local_14;
@@ -372,17 +374,28 @@ void __fastcall FUN_009ae350(int* param_1, int edx_dummy, int param_2, uint32_t 
 // ===========================================================================
 // 0x009ae450  (ecx = this, eax = piVar, 2 stack args)
 // ===========================================================================
+struct BoneMask_009ae450 {
+    uint32_t pad[6];
+    uint32_t bits[8];
+    bool Test(uint32_t idx) const {
+        if (idx >= 0xff) return false;
+        return (bits[idx >> 5] & (1u << (idx & 0x1f))) != 0;
+    }
+};
+
 // @ 0x009ae450
-int __fastcall FUN_009ae450(int* this_, int* eaxv, float* param_2, float* param_3)
+static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, float* param_2, float* param_3)
 {
     uint32_t uVar1 = *(uint32_t*)(*eaxv + 0x1f8);
-    if ((uVar1 < 0xff) &&
-        ((*(uint32_t*)(**(int**)((int)this_ + 4) + 0x18 + (uVar1 >> 5) * 4) & (1u << ((uint8_t)uVar1 & 0x1f))) != 0)) {
-        FUN_009adb30(*(int*)((int)this_ + 0x30), param_3, param_2, this_);
-        *(int*)((int)this_ + 0x30) = *(int*)((int)this_ + 0x30) + 1;
-        return 1;
+    if (uVar1 < 0xff) {
+        const BoneMask_009ae450* mask = *(const BoneMask_009ae450**)(*(int*)((int)this_ + 4));
+        if (mask->Test(uVar1)) {
+            FUN_009adb30(param_2, this_, *(int*)((int)this_ + 0x30), param_3);
+            *(int*)((int)this_ + 0x30) = *(int*)((int)this_ + 0x30) + 1;
+            return true;
+        }
     }
-    return 0;
+    return false;
 }
 
 // ===========================================================================
@@ -453,7 +466,7 @@ void __fastcall FUN_009ae590(int* param_1, int edx_dummy, uint32_t param_2, uint
     float local_28[3], local_1c[3], local_10[3];
     int* piVar11 = (int*)(param_2 * 700 + *(int*)(*param_1 + 0x2e4));
     if (*(int*)(*piVar11 + 0x440) == -3) {
-        char cVar8 = (char)FUN_009ae450(param_1, piVar11, local_40, local_38);
+        bool cVar8 = FUN_009ae450(param_1, piVar11, local_40, local_38);
         if (cVar8 != '\0') {
             int iVar7 = *piVar11;
             float local_50 = *(float*)(*param_1 + 0x70);
@@ -499,4 +512,9 @@ void __fastcall FUN_009ae590(int* param_1, int edx_dummy, uint32_t param_2, uint
             FUN_009ae590(param_1, 0, uVar10, param_3, local_1c, (int)local_10);
         }
     }
+}
+
+extern "C" bool Keep_009ae450(int* this_, int* eaxv, float* p2, float* p3)
+{
+    return FUN_009ae450(this_, eaxv, p2, p3);
 }

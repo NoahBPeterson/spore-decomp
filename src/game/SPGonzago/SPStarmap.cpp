@@ -41,7 +41,7 @@ public:
 // ---- items of slice s00995b20 end
 
 // ---- items of slice s01045200 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kAllocatorFile[];                       // 0x013f09b4 "…/EASTL/allocator.h"
+extern const char kAllocatorFile[];                       // 0x013ebb38 "…/EASTL/allocator.h"
 extern float gMatrixDefault;        // 0x016e0690
 extern float gVisualPosX;           // 0x016e06b4
 extern float gVisualPosY;           // 0x016e06b8
@@ -159,6 +159,8 @@ struct Deque64 {
 
   void clear();                // eastl::deque<T>::clear (thiscall)
   void FUN_01045370(T** value);  // 0x01045370 (eastl::deque<T>::DoPushBack, thiscall)
+  void DoReallocatePtrArray_01045370(int nSubarrayCount, int bAddAtBack); // 0x01044f80
+  void DoPushBack_01045370(const T& value);  // 0x01045370
 };
 class cStarRecord {
  public:
@@ -1521,24 +1523,22 @@ void cStarMap::BuildVisual(VisualCtx* ctx, void* object)
 }
 
 // @ 0x01045370
-void FUN_01045370(Deque64<cStarRecord*>* d, cStarRecord** value)
+template <>
+void Deque64<cStarRecord*>::DoPushBack_01045370(cStarRecord* const& value)
 {
-  cStarRecord* v = *value;
-  if ((int)(((char*)d->mItEnd.mpCurrentArrayPtr - (char*)d->mpPtrArray) >> 2) + 1
-      >= (int)d->mnPtrArraySize)
-    FUN_01044f80(d, 1, 1);
+  cStarRecord* v = value;
+  if ((int)(mItEnd.mpCurrentArrayPtr - mpPtrArray) + 1 >= (int)mnPtrArraySize)
+    DoReallocatePtrArray_01045370(1, 1);
 
-  cStarRecord** block = DequeAllocBlock();
-  d->mItEnd.mpCurrentArrayPtr[1] = block;
-  if (d->mItEnd.mpCurrent != 0)
-    *d->mItEnd.mpCurrent = v;
+  mItEnd.mpCurrentArrayPtr[1] = DequeAllocBlock();
+  if (mItEnd.mpCurrent != 0)
+    *mItEnd.mpCurrent = v;
 
-  cStarRecord*** cur = d->mItEnd.mpCurrentArrayPtr;
-  d->mItEnd.mpCurrentArrayPtr = cur + 1;
-  block = cur[1];
-  d->mItEnd.mpBegin = block;
-  d->mItEnd.mpEnd = block + 0x40;
-  d->mItEnd.mpCurrent = d->mItEnd.mpBegin;
+  cStarRecord*** nextArr = mItEnd.mpCurrentArrayPtr + 1;
+  mItEnd.mpCurrentArrayPtr = nextArr;
+  mItEnd.mpBegin = *nextArr;
+  mItEnd.mpEnd = mItEnd.mpBegin + 0x40;
+  mItEnd.mpCurrent = mItEnd.mpBegin;
 }
 
 // @ 0x010453f0
@@ -1807,6 +1807,13 @@ void cStarMap::RemoveVisual(uint32_t mapKey, uint32_t keyLo, uint32_t keyHi, boo
   }
 }
 
+struct VEffect_01045b90 {
+  virtual void v00();
+  virtual void Release();                     // +0x04
+  virtual void SetVisible(bool);              // +0x08
+  virtual void Destroy(int);                  // +0x0c
+};
+
 // @ 0x01045b90
 void cStarMap::RemoveVisualGroup(int group, bool destroy)
 {
@@ -1815,14 +1822,8 @@ void cStarMap::RemoveVisualGroup(int group, bool destroy)
     if ((uint32_t)group == node->mValue.mGroup) {
       VEffect* obj = node->mValue.mpObject;
       if (obj != 0)
-        obj->Destroy(destroy);
-      this->mObjectVisuals.mnSize = this->mObjectVisuals.mnSize - 1;
-      RBNode* next = RBTreeIncrement(node);
-      RBTreeErase(node, (RBNode**)&this->mObjectVisuals.mpAnchorLeft);
-      if (node->mValue.mpObject != 0)
-        node->mValue.mpObject->Release();
-      operator_delete__(node);
-      node = next;
+        ((VEffect_01045b90*)obj)->Destroy(destroy ? 1 : 0);
+      node = this->mObjectVisuals.MultiMapErase(node).mpNode;
     } else {
       node = RBTreeIncrement(node);
     }

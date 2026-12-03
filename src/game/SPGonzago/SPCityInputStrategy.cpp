@@ -1741,29 +1741,40 @@ void __fastcall FUN_00cf20b0(void* ecx_this, void* edx, int* last, int* value, f
 }
 }  // namespace SP
 
-// @ 0x00cf2330
 namespace SP {
+struct WStr_00cf2330 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    u32 mAllocator;
+    void RangeInit(const wchar_t* s); // 0x00579a90
+    WStr_00cf2330(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInit(s); }
+    ~WStr_00cf2330() {
+        if ((int)(((u32)mpCapacity - (u32)mpBegin) & 0xfffffffeu) > 2 && mpBegin != 0)
+            FUN_00f47380(mpBegin);
+    }
+};
+struct CamMgr_00cf2330 {
+    void SetCamera(u32 id); // 0x00b11870
+};
+struct MsgOwner_00cf2330 {
+    void ShowText(const WStr_00cf2330& s); // 0x00af1450
+};
+// @ 0x00cf2330
 void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
 {
     char* self = (char*)ecx_this;
-    WStr msg;                                   // local eastl::wstring (12 bytes: begin/end/cap)
     if (*(int*)(self + 0xe0) == 1) {
         *(int*)(self + 0xe0) = 0;
         if (FUN_00b3d280() != 0) {
-            void* cam = FUN_00b3d280();
-            FUN_00b11870(cam, 0xf31f49a1);
+            ((CamMgr_00cf2330*)FUN_00b3d280())->SetCamera(0xf31f49a1);
         }
-        msg.Init(L"Free Camera OFF");
-        FUN_00af1450(FUN_00cf7500(FUN_00cf74c0()));
-        msg.Release();
+        ((MsgOwner_00cf2330*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->ShowText(WStr_00cf2330(L"Free Camera OFF"));
     } else {
         *(int*)(self + 0xe0) = 1;
-        msg.Init(L"Free Camera ON");
-        FUN_00af1450(FUN_00cf7500(FUN_00cf74c0()));
-        msg.Release();
+        ((MsgOwner_00cf2330*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->ShowText(WStr_00cf2330(L"Free Camera ON"));
         if (FUN_00b3d280() != 0) {
-            void* cam = FUN_00b3d280();
-            FUN_00b11870(cam, 0xcf14603b);
+            ((CamMgr_00cf2330*)FUN_00b3d280())->SetCamera(0xcf14603b);
         }
     }
 }

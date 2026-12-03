@@ -437,7 +437,9 @@ class RenderingContext_s008e_dc30 { public:
     RenderingContext_s008e_dc30(const RenderingContext_s008e_dc30& src);
     void Place(void* item, int style);
     void RefreshMargins();  // 0x008eea30 (EA::XHTML::Layout::RenderingContext::RefreshMargins)
-    int TestRect(float x0, float y0, float x1, float y1);
+struct F1_008eeac0 { float v; };
+struct F2_008eeac0 { float c, d; };
+    int TestRect(F1_008eeac0 a, float b, F2_008eeac0 cd);
     void ScrollViewport(float x0, float y0, float x1, float y1);  // 0x008ee7b0 (EA::XHTML::Layout::RenderingContext::ScrollViewport)
     void ScrollRect(float x0, float y0, float x1, float y1);
     void SubStyleSet(void* a, void* b);          // 0x008ee720 (uses this+4)
@@ -535,17 +537,33 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::RefreshMargins()
     }
 }
 
-// @ 0x008eeac0
-int EA::XHTML::Layout::RenderingContext_s008e_dc30::TestRect(float a, float b, float c, float d)
+static inline void Offset3_008eeac0(EA::XHTML::Layout::RenderingContext_s008e_dc30::F1_008eeac0& a,
+                                    EA::XHTML::Layout::RenderingContext_s008e_dc30::F2_008eeac0& cd,
+                                    float dx, float dy)
 {
-    float v[4];
-    v[0] = c + mY534;
-    v[1] = a + mY534;
-    v[2] = b + mX538;
-    v[3] = d + mX538;
-    if (v[0] > mX544 && mW54c > v[1] && v[3] > mY548 && mH550 > v[2])
+    a.v += dx;
+    cd.c += dx;
+    cd.d += dy;
+}
+static inline int Intersects3_008eeac0(const EA::XHTML::Layout::RenderingContext_s008e_dc30::F1_008eeac0& a,
+                                       const float* v,
+                                       const EA::XHTML::Layout::RenderingContext_s008e_dc30::F2_008eeac0& cd,
+                                       const EA::XHTML::Layout::ContextRectF& clip)
+{
+    if (cd.c > clip.mfOffsetX && clip.mfWidth > a.v && v[1] > clip.mfOffsetY && clip.mfHeight > v[0])
         return 1;
     return 0;
+}
+// @ 0x008eeac0
+int EA::XHTML::Layout::RenderingContext_s008e_dc30::TestRect(F1_008eeac0 a, float b, F2_008eeac0 cd)
+{
+    float dx = mY534;
+    float dy = mX538;
+    float v[2];
+    v[0] = b + dy;
+    Offset3_008eeac0(a, cd, dx, dy);
+    v[1] = cd.d;
+    return Intersects3_008eeac0(a, v, cd, *(const EA::XHTML::Layout::ContextRectF*)&mX544);
 }
 
 // @ 0x008eeb30
@@ -591,23 +609,26 @@ void EA::XHTML::Layout::RenderingContext::DrawImage2(float x, float y, float w, 
     mpDC->DrawImage(rc, tex, uv);
 }
 
+struct RectTreeInit_008eed10 {
+    int pad0;
+    EA::Text::RectNode mAnchor;
+    unsigned mnSize;
+    EA::Text::RectAlloc mAlloc;
+    __forceinline RectTreeInit_008eed10(const EA::Text::RectAlloc& pool)
+        : mAnchor(), mnSize(0), mAlloc(pool.mpHead)
+    {
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
 // @ 0x008eed10
 EA::Text::RectSetExt* EA::Text::RectSetExt::Init(const EA::Text::RectAlloc& pool)
 {
-    mAnchor = EA::Text::RectNode();
-    mnSize = 0;
-    void* pMemory = pool.mpHead;
-    EA::Text::RectAlloc& alloc = mAlloc;
-    alloc.mpHead = 0;
-    alloc.init(pMemory, 0x80, 0x20, 4, 0);
-    alloc.mpPoolBegin = pMemory;
-    alloc.mnNodeSize = 0x20;
-    alloc.mpPoolEnd = (char*)pMemory + 0x80;
-    mAnchor.mpLeft = &mAnchor;
-    mAnchor.mpRight = &mAnchor;
-    mAnchor.mpParent = 0;
-    mAnchor.mColor = 0;
-    mnSize = 0;
+    __assume(this != 0);
+    new (this) RectTreeInit_008eed10(pool);
     return this;
 }
 

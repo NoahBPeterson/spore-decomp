@@ -548,17 +548,31 @@ static __forceinline void SetSizeConst(cFilterChain* self, float w, float h) {
 
 } // namespace
 
+static long AddRefObj_006f43e0(void* p) {
+    return _InterlockedIncrement((volatile long*)((char*)p + 8));
+}
+
+static long ReleaseObj_006f43e0(void* p) {
+    volatile long* rc = (volatile long*)((char*)p + 8);
+    _InterlockedDecrement(rc);
+    if (_InterlockedExchangeAdd(rc, 0) < 1) {
+        return _InterlockedIncrement(rc);
+    }
+    return _InterlockedExchangeAdd(rc, 0);
+}
+
 // @ 0x006f43e0
-void CopyRefPtrRange(void** first, void** last, void** dest) {
+void** CopyRefPtrRange(void** first, void** last, void** dest) {
     for (; first != last; ++first, ++dest) {
         void* s = *first;
         void* d = *dest;
         if (s != d) {
-            if (s) AddRefObj(s);
+            if (s) AddRefObj_006f43e0(s);
             *dest = s;
-            if (d) ReleaseObj(d);
+            if (d) ReleaseObj_006f43e0(d);
         }
     }
+    return dest;
 }
 
 // @ 0x006f4580

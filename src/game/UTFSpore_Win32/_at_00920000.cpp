@@ -71,15 +71,21 @@ struct HTStrNode {
     uint32_t       a, b, c;
     HTStrNode*     next;   // +0x10
 };
-struct HTStrIter;
+struct HTStrIter {
+    HTStrNode*  node;
+    HTStrNode** slot;
+    HTStrIter() {}
+    HTStrIter(HTStrNode* n, HTStrNode** s) : node(n), slot(s) {}
+    HTStrIter(HTStrNode** s) : node(*s), slot(s) {}
+    HTStrIter(const HTStrIter& o) : node(o.node), slot(o.slot) {}
+};
 struct HTStr {
     uint32_t    pad0;
     HTStrNode** buckets;   // +4
     uint32_t    bucketCount; // +8
 
-    HTStrIter* Find(HTStrIter* out, void** pkey); // @ 0x00920560
+    HTStrIter Find(void** pkey); // @ 0x00920560
 };
-struct HTStrIter { HTStrNode* node; HTStrNode** slot; };
 extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 struct NTbl {
     virtual void  n00();                        // 0x00
@@ -366,29 +372,19 @@ done:
 }
 
 // @ 0x00920560
-HTStrIter* HTStr::Find(HTStrIter* out, void** pkey)
+HTStrIter HTStr::Find(void** pkey)
 {
-    const uint8_t* s = (const uint8_t*)*pkey;
-    uint32_t h = 0x811c9dc5;
-    uint8_t c = *s;
-    while (c != 0) {
-        s++;
-        h = h * 0x1000193 ^ c;
-        c = *s;
+    const uint8_t* p = (const uint8_t*)*pkey;
+    uint32_t c, h = 2166136261U;
+    while ((c = *p++) != 0)
+        h = (h * 16777619) ^ c;
+    const uint32_t n = h % bucketCount;
+    HTStrNode* pNode = buckets[n];
+    for (; pNode != 0; pNode = pNode->next) {
+        if (*pkey == pNode->key)
+            break;
     }
-    uint32_t slot = h % bucketCount;
-    HTStrNode** slotPtr = &buckets[slot];
-    HTStrNode* cur = buckets[slot];
-    while (cur) {
-        if (*pkey == cur->key) goto found;
-        cur = cur->next;
-    }
-    slotPtr = &buckets[bucketCount];
-    cur = *slotPtr;
-found:
-    out->node = cur;
-    out->slot = slotPtr;
-    return out;
+    return pNode ? HTStrIter(pNode, buckets + n) : HTStrIter(buckets + bucketCount);
 }
 
 // @ 0x009205e0

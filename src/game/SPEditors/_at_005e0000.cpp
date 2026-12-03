@@ -1929,15 +1929,12 @@ eastl::wstring cSPEditorVerbIconData_s005e_4db0::GetIconName(bool withLevel)
 {
   eastl::wstring result;
   cString_s005e_4db0 label(0xd1726890, 0x4ace6b0, L"Level");
-  if (!withLevel) {
-    const wchar_t* text = ((cString_s005e_4db0*)&mName)->GetText();
-    const wchar_t* end = text;
-    while (*end)
-      ++end;
-    result.assign(text, end);
+  if (withLevel) {
+    WStr_Format(&result, L"%ls - %ls %d", ((cString_s005e_4db0*)&mName)->GetText(), label.GetText(),
+                SseRoundToInt(mMaxLevel));
   } else {
-    WStr_Format(&result, L"%ls - %ls %d", label.GetText(), ((cString_s005e_4db0*)&mName)->GetText(),
-                (int)mMaxLevel);
+    const wchar_t* text = ((cString_s005e_4db0*)&mName)->GetText();
+    result.assign(text, text + eastl::CharStrlen(text));
   }
   return result;
 }

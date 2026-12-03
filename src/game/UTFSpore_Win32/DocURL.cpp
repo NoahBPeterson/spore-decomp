@@ -49,24 +49,31 @@ wchar16* Fn8e3960(wchar16* p)
     return p;
 }
 
+struct WString_008e3a10 {
+    wchar16* mpBegin;
+    wchar16* mpEnd;
+    __forceinline void erase(wchar16* pBegin, wchar16* pEnd) {
+        if (pBegin != pEnd) {
+            memmove(pBegin, pEnd, (size_t)((mpEnd - pEnd) + 1) * sizeof(wchar16));
+            mpEnd -= (pEnd - pBegin);
+        }
+    }
+};
+
 // @ 0x008e3a10
-char Fn8e3a10(int* strObj, int idx)
+static __declspec(noinline) char Fn8e3a10(int* strObj, int idx)
 {
-    wchar16* begin = (wchar16*)strObj[0];
-    wchar16* end   = (wchar16*)strObj[1];
-    wchar16* limit = begin + idx;
-    if (end == limit) return 0;
-    wchar16* p = end;
-    while (p > limit) {
-        p -= 1;
-        if (*p == 0x2f) break;
-    }
-    if (p != end) {
-        memmove(p, end, 2);
-        strObj[1] = (int)(strObj[1] + ((char*)end - (char*)p) );
-    }
+    WString_008e3a10* s = (WString_008e3a10*)strObj;
+    wchar16* limit = s->mpBegin + idx;
+    wchar16* p = s->mpEnd;
+    if (p == limit) return 0;
+    do {
+        --p;
+    } while (p > limit && p[-1] != 0x2f);
+    s->erase(p, s->mpEnd);
     return 1;
 }
+char KeepFn8e3a10(int* strObj, int idx) { return Fn8e3a10(strObj, idx); }
 
 // @ 0x008e3a70
 int* WStrErase::Fn8e3a70(uint32 pos, uint32 count)

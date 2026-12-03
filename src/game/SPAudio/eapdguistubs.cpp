@@ -83,6 +83,7 @@ void      outlet_bang(t_outlet* o);                                            /
 void      outlet_float(t_outlet* o, float f);                                  // 0x00a49570
 void      pd_send_bang(uint32_t hash, uint32_t name);                          // 0x00a67210
 void      pd_send_float(uint32_t hash, uint32_t name, float f);                // 0x00a67230
+void      pd_send_float(t_symbol sym, float f);                                // 0x00a67230
 int       atom_getint_at(int idx, int argc, t_atom* argv);                     // 0x00a46920
 float     atom_getfloat_at(int idx, int argc, t_atom* argv);                   // 0x00a468f0
 t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv);   // 0x00a46950
@@ -315,7 +316,7 @@ void slider_float(TX* x)
     gOutletCount--;
     uint32_t sym = x->mSym.mHash;
     if (sym != sGuiEmptySymbol.mHash && sym != x->mSymTo.mHash)
-        pd_send_float(sym, reinterpret_cast<uint32_t>(x->mSym.mpName), x->mValue);
+        pd_send_float(x->mSym, x->mValue);
 }
 
 // @ 0x00a61200

@@ -1027,7 +1027,7 @@ template <> uint32_t tSlotVector<cInteractionAgent_s00ab_f0b0>::Insert(cInteract
 // @ 0x00abf640
 bool cInteraction_s00ab_f0b0::AddAgent(cInteractionAgent_s00ab_f0b0* pAgent)
 {
-    cInteractionAgent_s00ab_f0b0* p = pAgent;
+    cInteractionAgent_s00ab_f0b0* __restrict p = pAgent;
     if (p != 0)
     {
         if (!FUN_00abece0(&mAgents, &pAgent))

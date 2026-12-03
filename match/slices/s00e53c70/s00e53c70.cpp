@@ -562,37 +562,21 @@ void FUN_00e54880(void* win) {
 }
 
 // @ 0x00e548d0  cell HUD teardown: grid slots, options, layout, ref object, grid dtor
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 void FUN_00e548d0() {
   for (int i = 0; i < 0x40; ++i) {
-    void* w = g_winSlots[i];
-    if (w) {
-      g_winSlots[i] = 0;
-      (*(void(__thiscall**)(void*))((char*)Vt(w) + 8))(w);
-    }
+    AssignAddRef(((cSPUILayout18**)g_winSlots)[i], (cSPUILayout18*)0);
   }
   g_pCell->mOptions->Destroy();
-  UIOptions* opts = g_pCell->mOptions;
-  if (opts) {
-    g_pCell->mOptions = 0;
-    (*(void(__thiscall**)(void*))((char*)Vt(opts) + 4))(opts);
-  }
+  AssignAddRef(g_pCell->mOptions, (UIOptions*)0);
+  _ReadWriteBarrier();
   g_pCell->mLayout->Shutdown(1);
-  UILayout* layout = g_pCell->mLayout;
-  if (layout) {
-    g_pCell->mLayout = 0;
-    (*(void(__thiscall**)(void*))((char*)Vt(layout) + 8))(layout);
-  }
+  AssignAddRef(g_pCell->mLayout, (UILayout*)0);
+  _ReadWriteBarrier();
   g_pCell->mObj94->Teardown();
-  UIRefObj* obj = g_pCell->mObj94;
-  if (obj) {
-    g_pCell->mObj94 = 0;
-    int n = obj->mRefCount - 1;
-    obj->mRefCount = n;
-    if (n == 0) {
-      obj->mRefCount = 1;
-      (*(void(__thiscall**)(void*, int))Vt(obj))(obj, 1);
-    }
-  }
+  AssignRefCounted(g_pCell->mObj94, (UIRefObj*)0);
   g_pCell->mGrid.Destroy();
 }
 

@@ -279,25 +279,15 @@ Pair8* MapX::findOrInsert(char* out, Pair8* kv)
 {
     void* end = mpBegin;
     Pair8* r = (Pair8*)FUN_00ec4ac0(mpTree, end, kv, mb14);
-    if ((void*)r != end) {
-        Pair8* k = kv;
-        if (r->sub < k->sub)
-            goto doInsert;
-        if (r->sub == k->sub) {
-            if (r->key < k->key)
-                goto doInsert;
-        }
-        *(Pair8**)out = r;
-        out[4] = 0;
-        return (Pair8*)out;
-    }
-doInsert:
-    {
+    if ((void*)r == end || *(uint64_t*)kv < *(uint64_t*)r) {
         Pair8* ins = this->insertAt(r, kv);
         *(Pair8**)out = ins;
         out[4] = 1;
         return (Pair8*)out;
     }
+    *(Pair8**)out = r;
+    out[4] = 0;
+    return (Pair8*)out;
 }
 
 // ===========================================================================

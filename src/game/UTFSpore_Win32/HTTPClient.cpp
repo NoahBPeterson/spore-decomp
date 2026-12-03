@@ -603,6 +603,16 @@ struct CellPtrVec {
     CellData** mpEnd;
     CellData** mpCapacity;
     void DoInsertValue(CellData**, CellData* const&); // 0x00a80dd0
+    CellData** begin() { return mpBegin; }
+    CellData** end() { return mpEnd; }
+    bool push_back(CellData* const& refVal, CellData* val) {
+        if (mpEnd < mpCapacity) {
+            ::new((void*)mpEnd++) CellData*(val);
+            return false;
+        }
+        DoInsertValue(mpEnd, refVal);
+        return true;
+    }
 };
 
 struct CellHolder {
@@ -1631,30 +1641,24 @@ int HTTPClientImpl::ParseResponseStatus(RetailWorkerThreadInfo* wti)
     return 1;
 }
 
+static inline CellData** FindCell_00943d70(CellData** first, CellData** last, CellData* val)
+{
+    while ((first != last) && !(*first == val))
+        ++first;
+    return first;
+}
+
 // @ 0x00943d70
 bool CellHolder::AddCell(CellData* p)
 {
-    if (p != 0) {
-        CellData** it = mVec.mpBegin;
-        if (it != mVec.mpEnd) {
-            do {
-                if (*it == p)
-                    break;
-                ++it;
-            } while (it != mVec.mpEnd);
-            if (it != mVec.mpEnd)
-                return false;
+    CellData* q = p;
+    if (q != 0) {
+        if (mVec.end() == FindCell_00943d70(mVec.begin(), mVec.end(), q)) {
+            if (mVec.push_back(p, q))
+                q = p;
+            reinterpret_cast<RefCountedObj*>(q)->AddRef();
+            return true;
         }
-        if (mVec.mpEnd < mVec.mpCapacity) {
-            CellData** pEnd = mVec.mpEnd;
-            mVec.mpEnd = pEnd + 1;
-            if (pEnd != 0)
-                *pEnd = p;
-        } else {
-            mVec.DoInsertValue(mVec.mpEnd, p);
-        }
-        reinterpret_cast<RefCountedObj*>(p)->AddRef();
-        return true;
     }
     return false;
 }

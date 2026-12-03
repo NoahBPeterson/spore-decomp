@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??4cSkinBinding@@QAEAAU0@ABU0@@Z  0073f320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0PartTransform@@QAE@HPAURCObj@@PBUcSPTransform_s0073_e410@@1@Z  0073f000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetRegionMaterialInfo@cModelInstanceRetail@SP@@QAEPAXH@Z  00741150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

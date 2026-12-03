@@ -498,20 +498,14 @@ int SymbolEngine::Load(const char* path, unsigned)
     char buf[0x104];
     EA_Text_StrncpyUTF8ToUTF16(buf, 0x104, path, -1);
     buf[0x103] = 0;
-    if ((mLo | mHi) == 0) {
-        unsigned __int64 h = GetModuleBase(0);
-        mLo = (unsigned)h;
-        mHi = (unsigned)(h >> 32);
+    if (*(unsigned __int64*)&mLo == 0) {
+        *(unsigned __int64*)&mLo = GetModuleBase(0);
     }
     void* mod = FUN_00932060(path);
     SymSetOptions(0x52);
     SymInitialize(mHandle, 0, 0);
-    unsigned __int64 r = SymLoadModule64(mHandle, 0, buf, 0, *(unsigned __int64*)((char*)this + 8), (DWORD)mod);
-    mLo = (unsigned)r;
-    mHi = (unsigned)(r >> 32);
-    if (r != 0)
-        return 1;
-    return 0;
+    *(unsigned __int64*)&mLo = SymLoadModule64(mHandle, 0, buf, 0, *(unsigned __int64*)&mLo, (DWORD)mod);
+    return (*(unsigned __int64*)&mLo != 0);
 }
 
 // @ 0x0091d760
@@ -581,19 +575,14 @@ unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned lon
 // @ 0x0091ff50
 void GetUptime(unsigned* out)
 {
-    tm_s0091_f520 t;
-    t.tm_sec = 0;
-    t.tm_min = 0;
-    t.tm_hour = 0;
-    t.tm_yday = 0;
-    t.tm_isdst = 0;
+    tm_s0091_f520 t = {};
     t.tm_mon = 0;
     t.tm_year = 0x69;
     t.tm_mday = 1;
     t.tm_wday = 6;
     __int64 a = _mktime64(&t);
     __int64 b = _time64(0);
-    *out = (unsigned)((int)b - (int)a) & 0x7fffffff;
+    *out = (unsigned)((b - a) & 0x7fffffff);
 }
 
 // @ 0x0091ffd0

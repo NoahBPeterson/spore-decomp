@@ -18,3 +18,4 @@
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?Show@cSPUICommScreen@SP@@QAEXXZ  00dd2e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2820@cSPUICommScreen@SP@@QAEXXZ  00dd2820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2240@SP@@YGXPAX0@Z  00dd2240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2c60@cSPUICommScreen@SP@@QAEXHPAX0@Z  00dd2c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

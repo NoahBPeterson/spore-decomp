@@ -1,1 +1,2 @@
 slices/s00f5e910/s00f5e910.cpp  ?InitParticleQuadTables@Swarm@EA@@YAX_N@Z  00f5eb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00f5e910/s00f5e910.cpp  ?FUN_00f5eb80@cParticlesEffect@Swarm@EA@@QAEXPAUcParticle@23@M@Z  00f5eb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast

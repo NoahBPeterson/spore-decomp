@@ -1459,20 +1459,26 @@ extern "C" void FormatVector4(void* dst, float* p)
 extern "C" void FormatColorRGB(void* dst, unsigned int* p)
 { EA_sprintf(dst, "0x%08x,0x%08x,0x%08x", p[0], p[2], p[1]); }
 
-// @ 0x006950b0
-void SortElemRange(Elem* first, Elem* last, int cmp)
+static inline int Log2_006950b0(int n)
 {
-  if (first == last) return;
-  int n = (int)((char*)last - (char*)first) / 60;
-  int depth = 0;
-  for (int t = n; t != 0; t >>= 1) ++depth;
-  SortIntro(first, last, depth * 2 - 2, cmp);
-  if (n > 0x1c) {
-    SortInsertionSmall(first, first + 0x1c, cmp);
-    SortInsertionRest(first + 0x1c, last, cmp);
-    return;
+  int i;
+  for (i = 0; n; ++i)
+    n >>= 1;
+  return i - 1;
+}
+
+// @ 0x006950b0
+void SortElemRange(Elem* first, Elem* last, volatile int cmp)
+{
+  if (first != last) {
+    SortIntro(first, last, 2 * Log2_006950b0(last - first), cmp);
+    if ((last - first) > 0x1c) {
+      SortInsertionSmall(first, first + 0x1c, cmp);
+      SortInsertionRest(first + 0x1c, last, cmp);
+    } else {
+      SortInsertionSmall(first, last, cmp);
+    }
   }
-  SortInsertionSmall(first, last, cmp);
 }
 
 // @ 0x00695140

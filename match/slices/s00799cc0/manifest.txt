@@ -7,3 +7,4 @@ slices/s00799cc0/s00799cc0.cpp  ?reserve@SplitElem8Vector@@QAEPAXI@Z  0079af80  
 slices/s00799cc0/s00799cc0.cpp  ??1SplitRecord@@QAE@XZ  0079aeb0  /O2 /MD /Gy /EHsc /TP /fp:fast /GS-
 slices/s00799cc0/s00799cc0.cpp  ?FUN_0079ac10@@YAPAHHH@Z  0079ac10  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s00799cc0/s00799cc0.cpp  ?FUN_00799e00@@YAPAUSharedPair@@PAU1@00@Z  00799e00  /O2 /MD /Gy /EHsc /TP /fp:fast
+slices/s00799cc0/s00799cc0.cpp  ?FUN_0079aaa0@@YAPAUElem_0079aaa0@@PAU1@00@Z  0079aaa0  /O2 /MD /Gy /EHsc /TP /fp:fast

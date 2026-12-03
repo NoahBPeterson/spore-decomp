@@ -2,3 +2,6 @@
 slices/s00f29560/s00f29560.cpp  ?DeserializeAnalysisInfos@@YAXPAUISerialStream@@PAUAnalysisInfoVec@@@Z  00f29560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00f29560/s00f29560.cpp  ?insert@Vec18@@QAEPAUElem18@@PAU2@ABU2@@Z  00f2a3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00f29560/s00f29560.cpp  ?CopyElem34Range@@YAXPAUElem34@@0PBU1@@Z  00f2a430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00f29560/s00f29560.cpp  ?PopulateAnalysisList@@YA_NPAUListUI@@PBDPAU?$Vec2@UInfo20@@@@@Z  00f29650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00f29560/s00f29560.cpp  ?PopulateRec34List@@YA_NPAUListUI@@PBDPAU?$Vec2@URec34@@@@@Z  00f298f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00f29560/s00f29560.cpp  ?PopulateRec38List@@YA_NPAUListUI@@PBDPAU?$Vec2@URec38@@@@@Z  00f29b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

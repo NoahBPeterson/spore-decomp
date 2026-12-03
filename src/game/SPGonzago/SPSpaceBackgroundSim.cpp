@@ -390,13 +390,15 @@ void FUN_01021d40()
 // @ 0x01021e50
 void** PartitionPlanets(void** ppFirst, void** ppLast, PlanetRef pivot, cPointerCompare pCompare)
 {
-    void* pPivot = pivot.p;
     for (;;) {
-        while (pCompare(*ppFirst, pPivot) != 0)
+        if (pCompare(*ppFirst, pivot.p) != 0) {
             ++ppFirst;
-        while (pCompare(pPivot, *--ppLast) != 0)
-            ;
-        if (ppFirst >= ppLast)
+            continue;
+        }
+        --ppLast;
+        while (pCompare(pivot.p, *ppLast) != 0)
+            --ppLast;
+        if (!(ppFirst < ppLast))
             break;
         SwapPlanetSlots(ppFirst, ppLast);
         ++ppFirst;

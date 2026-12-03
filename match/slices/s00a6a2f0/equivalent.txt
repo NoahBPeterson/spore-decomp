@@ -1,0 +1,3 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00a6a2f0/s00a6a2f0.cpp  ?InsertAt@ListOwner0c@@QAEHHPAURefObject@@@Z  00a6ad00  /O2 /MD /Gy /EHsc /TP
+slices/s00a6a2f0/s00a6a2f0.cpp  ?assign@VecRec84@@QAEAAU1@ABU1@@Z  00a6af10  /O2 /MD /Gy /EHsc /TP

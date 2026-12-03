@@ -780,12 +780,7 @@ Iter HashTable::FindAs(const char* const& key, Tag1, Tag2)
         if (StrEqualC((const str8*)e, k))
             break;
     }
-    Iter it;
-    if (e)
-        it = Iter(e, bucket);
-    else
-        it = Iter(buckets[nb], &buckets[nb]);
-    return Iter(it);
+    return e ? Iter(e, bucket) : Iter(buckets[nb], &buckets[nb]);
 }
 }}  // namespace EA::Internet
 

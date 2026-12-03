@@ -107,6 +107,8 @@ cTuningEntry* cTuningEntryVector::EraseRange(cTuningEntry* pFirst, cTuningEntry*
   cTuningEntry* p = pFirst;
   for (cTuningEntry* q = pLast; q != pEnd; ++q, ++p)
     *p = *q;
+  for (; p != mpEnd; ++p)
+    p->~cTuningEntry();
   mpEnd -= pLast - pFirst;
   return pFirst;
 }

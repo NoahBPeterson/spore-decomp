@@ -1161,11 +1161,14 @@ template <>
 __declspec(noinline) int eastl::basic_string_s0060_87b0<char>::compare(const char* p) const {
   return compare(mpBegin, mpEnd, p, p + strlen(p));
 }
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 template <>
 __declspec(noinline) string8_s0060_87b0 eastl::basic_string_s0060_87b0<char>::substr(size_type position, size_type n) const {
-  return basic_string_s0060_87b0(mpBegin + position,
-                      mpBegin + position + min_alt(n, (size_type)(mpEnd - mpBegin) - position),
-                      mAllocator);
+  const char* pBegin = mpBegin;
+  const char* pEnd = pBegin + min_alt(n, (size_type)(mpEnd - pBegin) - position);
+  _ReadWriteBarrier();
+  return basic_string_s0060_87b0(pBegin + position, pEnd + position, mAllocator);
 }
 template <>
 __declspec(noinline) string8_s0060_87b0 eastl::basic_string_s0060_87b0<char>::left(size_type n) const {

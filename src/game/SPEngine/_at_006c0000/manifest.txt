@@ -16,3 +16,4 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ?insert@RBTree@@QAEPAPAURBNode@@PAPAU2@PAU2@PBH_N@Z  006c3330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?KeyLess@@YA_NPBI0@Z  006c26f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?MakeDescriptor@Container@@QAE?AUDescriptor@@XZ  006c32f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?CopyRange@@YAPAURec16@@PAU1@00@Z  006c2b10  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include

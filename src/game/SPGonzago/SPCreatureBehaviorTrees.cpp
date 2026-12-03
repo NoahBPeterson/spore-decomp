@@ -50,6 +50,7 @@ struct BehaviorStimuli {
     AnimHandle* Play(uint flags, uint a);                 // 0x00bc96a0 (ret 8)
     void        ClearAll(uint flags, uint a);             // 0x00bc98f0 (ret 8)
     void        SetStimulus(uint flags, uint a, float f);// 0x00bc97f0 (ret 0x10)
+    void        SetStimulus(uint flags, uint a, float f, int b); // 0x00bc97f0 (ret 0x10)
     void*       GetAny();                                 // 0x00d997e0 (ret)
 };
 struct GoalTableEntry {               // at behaviour-tree-data + 0x1d0
@@ -2232,18 +2233,34 @@ int cCreatureDisplayStrategy::Drain(Creature* c)
 }
 
 // @ 0x00d9b230
+struct SocialBandMember_00d9b230 {
+    char      mActive;
+    char      mPad[3];
+    Creature* mpCreature;
+    uint      mPad8;
+};
+struct SocialBandList_00d9b230 {
+    char                     mPad00[0x18];
+    uint                     mCount;
+    uint                     mPad1c;
+    SocialBandMember_00d9b230 mMembers[1];
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 void __stdcall FUN_00d9b230(Creature* self, char* list, uint param)
 {
-    char* elem = list + 0x24;
-    for (uint i = 0; i < *(uint*)(list + 0x18); ++i) {
-        Creature* pc = *(Creature**)elem;
-        if (pc != 0 && pc != self && *(char*)(elem - 4) != 0) {
-            pc->mpBehaviorTreeData->mStimuli.SetStimulus(0x10000000, 0, g_f5);
-            AnimHandle* h = pc->mpBehaviorTreeData->mStimuli.Play(0x10000000, 0);
-            h->mState = 3;
-            h->mId = param;
+    SocialBandList_00d9b230* band = (SocialBandList_00d9b230*)list;
+    for (uint i = 0; i < band->mCount; ++i) {
+        if (band->mMembers[i].mpCreature != 0 && self != band->mMembers[i].mpCreature && band->mMembers[i].mActive != 0) {
+            Creature* pc = band->mMembers[i].mpCreature;
+            _ReadWriteBarrier();
+            if (pc != 0) {
+                pc->mpBehaviorTreeData->mStimuli.SetStimulus(0x10000000, 0, g_f5, 0);
+                AnimHandle* h = pc->mpBehaviorTreeData->mStimuli.Play(0x10000000, 0);
+                h->mState = 3;
+                h->mId = param;
+            }
         }
-        elem += 0xc;
     }
 }
 

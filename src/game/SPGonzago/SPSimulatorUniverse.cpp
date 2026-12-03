@@ -725,6 +725,7 @@ struct tUniversePair {
     void*                 mpEvent;                       // +0x00
     tUniverseActionVector mActions;                      // +0x08
 
+    tUniversePair(const tUniversePair& value);           // 0x1012f30
     void Construct(const tUniversePair& value);          // 0x1012f30
 };
 }
@@ -2175,16 +2176,13 @@ SP::tUniversePair* __thiscall SP::cUniversePairVector::DoInsertValue(SP::tUniver
 // @ 0x010153a0
 SP::tUniversePair* __thiscall SP::cUniversePairVector::Insert(SP::tUniversePair* pPosition, const SP::tUniversePair& value)
 {
-    uint32_t index = (uint32_t)(pPosition - mpBegin);
+    const ptrdiff_t n = pPosition - mpBegin;
     if (pPosition == mpEnd && mpEnd != mpCapacity) {
-        SP::tUniversePair* pSlot = mpEnd;
-        mpEnd = pSlot + 1;
-        if (pSlot)
-            pSlot->Construct(value);
-        return mpBegin + index;
+        ::new((void*)mpEnd++) SP::tUniversePair(value);
+    } else {
+        DoInsertValue(pPosition, value);
     }
-    DoInsertValue(pPosition, value);
-    return mpBegin + index;
+    return mpBegin + n;
 }
 
 // @ 0x01015410

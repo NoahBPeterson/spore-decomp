@@ -568,9 +568,8 @@ bool UpdateParticleMotion(cParticle* particle, float dt, cParticlesDescription* 
 // @ 0x00f5eb80
 void cParticlesEffect::FUN_00f5eb80(cParticle* particle, float dt)
 {
-    void* advance = g_particleAdvanceTable[mDesc->mField128];
-    if (advance != 0) {
-        ((void (*)(cParticle*))advance)(particle);
+    if (g_particleAdvanceTable[mDesc->mField128] != 0) {
+        ((void (*)(cParticle*, float, cParticlesDescription*, cParticlesEffect*))g_particleAdvanceTable[mDesc->mField128])(particle, dt, mDesc, this);
         return;
     }
     if (mDesc->mField158 * dt > 0.05f) {

@@ -472,7 +472,7 @@ struct CDS_s00ce_a090 {
 
     void Init();  // 0x00cea090 (CDS::Init)
     void Update();
-    void Update2(void* a, int b);
+    void Update2(void* a);
     void Refresh();
     void Assign(void* other);
     void* RemoveVehicle(void* out, void* node);  // 0x00ceaac0 (CDS::RemoveVehicle)
@@ -2290,23 +2290,79 @@ void CDS_s00ce_a090::Update()
     (void)v;
 }
 
-// @ 0x00cea6f0
-void CDS_s00ce_a090::Update2(void* a, int b)
-{
-    int idx;
-    char* st = (char*)FUN_00cf74f0(FUN_00cf74c0());
-    idx = *(int*)(st + 0x140);
-    if (idx == -1) return;
-    void* ref = *(void**)(idx * 4 + 0x1477f70);
-    if (ref == 0) return;
+extern "C" uint32_t g_1477f70[];
+struct Vec3_00cea6f0 { float x, y, z; };
+struct Quat_00cea6f0 { float x, y, z, w; };
+struct Mat3_00cea6f0 { float m[9]; };
+struct Xform_00cea6f0 {
+    uint16_t m_flags;
+    uint16_t m_count;
+    Vec3_00cea6f0 m_offset;
+    float m_scale;
+    Mat3_00cea6f0 m_rot;
+    Xform_00cea6f0();       // 0x00434040
+    void SetIdentity();     // 0x00832dc0
+    void SetOffset(const Vec3_00cea6f0& p) {
+        m_offset = p;
+        m_flags |= 4;
+        ++m_count;
+    }
+    void SetRotation(const Mat3_00cea6f0& r) {
+        m_rot = r;
+        m_flags |= 2;
+        ++m_count;
+    }
+};
+struct State_00cea6f0 {
+    char pad[0x140];
+    int mModeIdx;
+};
+struct CivMode_00cea6f0 {
+    State_00cea6f0* GetState(); // 0x00cf74f0
+};
+struct PlanetModel_00cea6f0 {
+    Quat_00cea6f0 BuildSurfaceOrientation(const Vec3_00cea6f0& pos); // 0x00b7f190
+};
+struct EffectsMgr_00cea6f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool CreateVisualEffect(uint32_t id, int a, void* out); // +0x2c
+};
+struct Effect_00cea6f0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Start(int a);                // +0x08
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void SetTransform(Xform_00cea6f0*); // +0x18
+};
+void __cdecl FUN_00bda200_00cea6f0(Vec3_00cea6f0* out, int idx, void* a); // 0x00bda200
+void __cdecl Matrix3FromQuaternion_00cea6f0(Mat3_00cea6f0* out, const Quat_00cea6f0& q); // 0x0059c190
 
-    char buf[0x10];
-    FUN_00bda200(buf, idx, (int*)a);
-    void* fx = FUN_0067ddd0();
-    typedef char(__thiscall* Mk)(void*, void*, int, void*);
-    char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, *(void**)(idx * 4 + 0x1477f70), 0, buf);
-    if (!ok) return;
-    (void)b;
+// @ 0x00cea6f0
+void CDS_s00ce_a090::Update2(void* a)
+{
+    State_00cea6f0* st = ((CivMode_00cea6f0*)FUN_00cf74c0())->GetState();
+    int idx = st->mModeIdx;
+    if (idx == -1) return;
+    if (g_1477f70[idx] == 0) return;
+
+    Vec3_00cea6f0 pos;
+    FUN_00bda200_00cea6f0(&pos, idx, a);
+    Effect_00cea6f0* pEffect;
+    if (!((EffectsMgr_00cea6f0*)FUN_0067ddd0())->CreateVisualEffect(g_1477f70[st->mModeIdx], 0, &pEffect))
+        return;
+
+    Xform_00cea6f0 xform;
+    xform.SetIdentity();
+    xform.SetOffset(pos);
+    Mat3_00cea6f0 rot;
+    Matrix3FromQuaternion_00cea6f0(&rot, ((PlanetModel_00cea6f0*)FUN_00b3d350())->BuildSurfaceOrientation(pos));
+    xform.SetRotation(rot);
+    pEffect->SetTransform(&xform);
+    pEffect->Start(0);
 }
 
 // @ 0x00cea970
@@ -2550,32 +2606,70 @@ void CDS_s00ce_a090::Assign(void* other)
     (void)idx;
 }
 
+inline void* operator new(unsigned int, void* p) { return p; }
+struct Elem_00ceaf70 {
+    char data[0x38];
+    Elem_00ceaf70(const Elem_00ceaf70& other);
+    Elem_00ceaf70& operator=(const Elem_00ceaf70& other);
+};
+Elem_00ceaf70* __cdecl copy_backward_00ceaf70(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result);
+Elem_00ceaf70* __cdecl uninitialized_copy_00ceaf70(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result);
+struct FixedAlloc_00ceaf70 {
+    int mPad;
+    Elem_00ceaf70* mpPoolBegin;
+    void* allocate(uint n) {
+        return FUN_00f473a0(n, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    void deallocate(void* p, uint) {
+        if (p != mpPoolBegin)
+            FUN_00f47380(p);
+    }
+};
+struct FixedVecBase_00ceaf70 {
+    Elem_00ceaf70* mpBegin;
+    Elem_00ceaf70* mpEnd;
+    Elem_00ceaf70* mpCapacity;
+    FixedAlloc_00ceaf70 mAllocator;
+    uint GetNewCapacity(uint cur) { return (cur > 0) ? (2 * cur) : 1; }
+    Elem_00ceaf70* DoAllocate(uint n) {
+        return n ? (Elem_00ceaf70*)mAllocator.allocate(n * sizeof(Elem_00ceaf70)) : 0;
+    }
+    void DoFree(Elem_00ceaf70* p, uint n) {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(Elem_00ceaf70));
+    }
+};
+struct FixedVec_00ceaf70 : public FixedVecBase_00ceaf70 {
+    void DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf70& value);
+};
+
 // @ 0x00ceaf70
-void* __cdecl FUN_00ceaf70(void* self, void* a, void* b)
+void FixedVec_00ceaf70::DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf70& value)
 {
-    char* s = (char*)self;
-    void* end = *(void**)(s + 4);
-    void* from = a;
-    if (end == *(void**)(s + 8)) {
-        // need to grow
-        int cur = (int)end - *(int*)(s);
-        (void)cur;
+    Elem_00ceaf70* e = mpEnd;
+    if (e != mpCapacity) {
+        const Elem_00ceaf70* pValue = &value;
+        if ((pValue >= position) && (pValue < e))
+            ++pValue;
+        new ((void*)e) Elem_00ceaf70(*(e - 1));
+        copy_backward_00ceaf70(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+        return;
     }
-    {
-        char* dest = (char*)end + 0x38;
-        (void)dest;
-    }
-    if (end != *(void**)(s + 8)) {
-        void* src = b;
-        if ((char*)b >= (char*)a && (char*)b < (char*)end) src = (char*)b + 0x38;
-        if (end != 0) FUN_0040ce80((char*)end - 0x38);
-        void* e2 = *(void**)(s + 4);
-        FUN_00f33a80(e2, (char*)e2 - 0x38, from);
-        FUN_00537dc0(a, src);
-        *(void**)(s + 4) = (char*)(*(void**)(s + 4)) + 0x38;
-        return a;
-    }
-    return 0;
+    int n = static_cast<int>(e - mpBegin);
+    int cap = n ? n * 2 : 1;
+    Elem_00ceaf70* nb = DoAllocate(cap);
+    Elem_00ceaf70* ob = mpBegin;
+    Elem_00ceaf70* np = uninitialized_copy_00ceaf70(ob, position, nb);
+    new ((void*)np) Elem_00ceaf70(value);
+    Elem_00ceaf70* oe = mpEnd;
+    Elem_00ceaf70* ne = uninitialized_copy_00ceaf70(position, oe, np + 1);
+    DoFree(mpBegin, (uint)(mpCapacity - mpBegin));
+    mpBegin = nb;
+    mpEnd = ne;
+    mpCapacity = nb + cap;
 }
 
 // @ 0x00ceb090

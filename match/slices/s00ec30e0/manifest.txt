@@ -13,3 +13,4 @@ slices/s00ec30e0/s00ec30e0.cpp  ?FUN_00ec3dd0@@YGIPAUHolder@@0@Z  00ec3dd0  /O2 
 slices/s00ec30e0/s00ec30e0.cpp  ?GetKind@CObj8@@QAEHXZ  00ec3e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ec30e0/s00ec30e0.cpp  ?Send@CNode@@QAEXHH@Z  00ec3e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ec30e0/s00ec30e0.cpp  ?SendForce@CNode@@QAEXHH@Z  00ec3eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00ec30e0/s00ec30e0.cpp  ?Init@State@@QAEPAU1@XZ  00ec3520  /O2 /MD /Gy /TP /arch:SSE /fp:fast

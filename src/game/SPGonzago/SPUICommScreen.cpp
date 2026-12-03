@@ -1820,27 +1820,35 @@ void cSPUICommScreen::SetSpeakerText(void* text)
 }
 }  // namespace SP
 
+namespace SP {
+struct IWin_00dd2c60 {
+    PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07)
+    PV(08) PV(09) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23)
+    PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
+    virtual void pv31(int a, void* b);
+    virtual void pv32(void* a);
+};
+}  // namespace SP
+
 // @ 0x00dd2c60
 namespace SP {
 void cSPUICommScreen::FUN_00dd2c60(int index, void* a, void* b)
 {
-    int i = 0;
     SList* begin;
     SList* local;
     mpObj24->pv52(&begin);
+    int i = 0;
     SList* cur = *(SList**)mpObj24->pv51(&local);
-    if (cur != begin)
+    for (; cur != begin; cur = cur->mpNext, i++)
     {
-        for (;;)
+        if (i == index)
         {
-            if (i == index) break;
-            cur = cur->mpNext;
-            i++;
-            if (cur == begin) return;
+            IWin_00dd2c60* node = (IWin_00dd2c60*)(gAnimBase + (uint32_t)cur);
+            node->pv32(a);
+            node->pv31(2, b);
+            return;
         }
-        IWin* node = (IWin*)(gAnimBase + (uint32_t)cur);
-        node->pv32(a);
-        node->pv31(2, (int)b);
     }
 }
 }  // namespace SP

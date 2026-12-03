@@ -8,3 +8,4 @@ slices/s00bda190/s00bda190.cpp  ?DestroyRefPairsReturn@@YAPAUcAutoRef12@@PAU1@00
 slices/s00bda190/s00bda190.cpp  ?AssignRefPairRange@@YAPAUcAutoRef12@@PAU1@00@Z  00bda980  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bda190/s00bda190.cpp  ??0cCulturalTarget@Simulator@@QAE@XZ  00bdab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bda190/s00bda190.cpp  ?SerializeTradePartners@@YAXPAUcObjectStream@@PBUcPtrVec@@@Z  00bda470  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00bda190/s00bda190.cpp  ?CountBuildings@cCity@@QAEHHH@Z  00bda190  /O2 /MD /Gy /TP /arch:SSE /fp:fast

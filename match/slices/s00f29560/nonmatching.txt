@@ -30,11 +30,8 @@
 # only scratch/register directives here (forced build 57 bytes off retail, stock 38) and cannot
 # bridge a 4-byte size gap.  The repo's own named sibling `?PopulateScriptList@@YA_NPAUListUI@@
 # PBDPAUCharVec@@@Z` (s0057e480.cpp) is bookkept nonmatching for exactly this reason.
-00f29650  85 regalloc: PopulateAnalysisList. Complete; the only residue is the two label-ternary call sites and the string destructor (retail holds s.mpBegin in ebp across the loop and loads the vtable/fp before the compare; ours reloads s.mpBegin for the destructor and compares first) — see the header for the levers tried; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (197 valid, 12.6% cov)
 00f297a0  85 regalloc: PopulateRec4E0List. Same shape and same residue as 0x00f29650 (only the element type and the FUN_00f28780 callback differ); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (180 valid, 12.6% cov)
-00f298f0  85 regalloc: PopulateRec34List. Same shape and same residue as 0x00f29650; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (212 valid, 12.6% cov)
 00f29a40  85 regalloc: PopulateRec188List. Same shape and same residue as 0x00f29650 (callback 0x00f28680); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (221 valid, 70.6% cov)
-00f29b90  85 regalloc: PopulateRec38List. Same shape and same residue as 0x00f29650; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (184 valid, 12.6% cov)
 00f29ce0  85 regalloc: PopulateRec27E8Map. Same shape and same residue as 0x00f29650, with L"map" as the label and the element's mData + 8 handed to the callback; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (201 valid, 71.7% cov)
 00f29e30  85 regalloc: PopulateRec534List. Same shape and same residue as 0x00f29650 (callback 0x00f28580); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (195 valid, 12.6% cov)
 00f29f80  277 schedule: PopulateFragmentedList. Guarded 0x3fffffff-count walk over 0x238-byte fragments; the inline label ternary plus the fragment-run inner loop schedule differently (original 383B vs ours 373B, two duplicated returns); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid: fake-arity=197, fault(write)=99, fault(read)=91)

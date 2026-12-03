@@ -82,7 +82,7 @@ class cEffectsParser { public:
 
     long long EffectsMapID(const char* s);                          // 00a6e600
     int MapFindA(const char* s);                                    // 00a6eaf0
-    long long MapFindB(const char* s, int idx);                     // 00a6eb60
+    int MapFindB(const char* s, int idx);                           // 00a6eb60
     long long MapFindC(const char* s, int idx);                     // 00a6ebd0
     long long LookupRes(int idx, const char* s);                    // 00a6ec40
     void      ParseDrawInfoOptions(void* args, void* obj, DrawInfoTarget* t); // 00a6ed80
@@ -335,24 +335,36 @@ int cEffectsParser::MapFindA(const char* s)
 }
 }}  // namespace EA::Swarm
 
+struct EffectNameNode_00a6eb60 {
+    uint8_t mKey[0x10];
+    int     mValue;     // +0x10
+};
+struct EffectNameMap_00a6eb60 {
+    uint32_t                  mHash;             // +0x00
+    EffectNameNode_00a6eb60** mpBucketArray;     // +0x04
+    uint32_t                  mnBucketCount;     // +0x08
+    uint32_t                  mPad0c[5];         // +0x0c .. +0x1f
+    struct iterator {
+        EffectNameNode_00a6eb60*  mpNode;
+        EffectNameNode_00a6eb60** mpBucket;
+        iterator() {}
+    };
+    iterator find(const EA::Swarm::EString& key); // 0x007e2ea0
+};
+
 // @ 0x00a6eb60
 namespace EA { namespace Swarm {
-long long cEffectsParser::MapFindB(const char* s, int idx)
+int cEffectsParser::MapFindB(const char* s, int idx)
 {
-    void* self = this;
-    char* edi = (char*)self;
-    char* esi = edi + 0x3c4;
-    const char* p = s;
-    do { } while (*p++ != 0);
-    ((EString*)esi)->assign(s, p - 1);
-    MakeCaseInsensitive(esi);
-    char* tbl = *(char**)(edi + 0x44) + idx * 0x20;
-    void* local_8[2];
-    v007e2ea0(local_8, tbl);
-    int ecx = *(int*)(tbl + 8);
-    int edx = *(int*)(tbl + 4);
-    if ((int)local_8[0] == *(int*)(edx + ecx * 4))
-        return -1;
-    return *(int*)((char*)local_8[0] + 0x10);
+    const char* end = s + strlen(s);
+    EString& name = *(EString*)((char*)this + 0x3c4);
+    name.assign(s, end);
+    MakeCaseInsensitive(&name);
+    int off = idx << 5;
+    char* arr = (char*)m44;
+    EffectNameMap_00a6eb60::iterator it = ((EffectNameMap_00a6eb60*)(arr + off))->find(name);
+    if (it.mpNode != ((EffectNameMap_00a6eb60*)(arr + off))->mpBucketArray[((EffectNameMap_00a6eb60*)(arr + off))->mnBucketCount])
+        return it.mpNode->mValue;
+    return -1;
 }
 }}  // namespace EA::Swarm

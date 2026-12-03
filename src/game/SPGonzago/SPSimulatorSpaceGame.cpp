@@ -1943,24 +1943,28 @@ void cStarRecord::OnBan()
         ((void(__thiscall*)(void*, void*))0xc33690)(empire, node);
 }
 
+template <typename T>
+inline const T& max_00bf2100(const T& a, const T& b)
+{
+    return a < b ? b : a;
+}
+
 // @ 0x00bf2100
 int cSPSimulatorSpaceGame_s00bf_1ba0::SpaceTelemetry_Add(uint species)
 {
-    if ((int)((uint)((char*)mNPCUFOEnd - (char*)mNPCUFOBegin) & 0xfffffffc) >= 0x90)
+    if ((int)((Noun** const volatile&)mNPCUFOEnd - mNPCUFOBegin) >= 36)
         return 0;
 
     int already = 0;
-    for (Noun** p = mNPCUFOBegin; p != mNPCUFOEnd; ++p)
+    for (Noun** p = (Noun** const volatile&)mNPCUFOBegin; p != mNPCUFOEnd; ++p)
     {
         cSimulatorPlayerUFO* ufo = (cSimulatorPlayerUFO*)*p;
         if (ufo->mFieldB20 == (int)species)
             ++already;
     }
 
-    int want = ((cCivilization*)this)->FUN_00bf1fd0((int)species) - already;
-    if (want < 1)
-        return 0;
-    return want;
+    species = (uint)(((cCivilization*)this)->FUN_00bf1fd0((int)species) - already);
+    return max_00bf2100<int>(0, *(int*)&species);
 }
 
 // @ 0x01002bf0
@@ -3250,25 +3254,40 @@ bool __cdecl FUN_01006600(void* dst, void** src)
   return true;
 }
 
+struct EString_01006630 {
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int   mAllocator;
+  void AllocateSelf(u32 n) {
+    ((void(__thiscall*)(void*, u32))FUN_00475ab0)(this, n);
+  }
+  __forceinline EString_01006630(const EString_01006630& src)
+    : mpBegin(0), mpEnd(0), mpCapacity(0)
+  {
+    const char* pBegin = src.mpBegin;
+    const char* pEnd   = src.mpEnd;
+    u32 n = (u32)(pEnd - pBegin);
+    AllocateSelf(n + 1);
+    char* dst = mpBegin;
+    memcpy(dst, pBegin, (u32)(pEnd - pBegin));
+    mpEnd = dst + (pEnd - pBegin);
+    *mpEnd = 0;
+  }
+};
+
+struct Drawable_01006630 {
+  EString_01006630 mName;
+  u32   m10;
+  float m14;
+  u32   m18;
+  Drawable_01006630(const Drawable_01006630& src);
+};
+
 // @ 0x01006630
-void* __fastcall FUN_01006630(void* self, void* /*edx*/, void* src)
+Drawable_01006630::Drawable_01006630(const Drawable_01006630& src)
+  : mName(src.mName), m10(src.m10), m14(src.m14), m18(src.m18)
 {
-  u32* d = (u32*)self;
-  u32* s = (u32*)src;
-  d[0] = 0; d[1] = 0; d[2] = 0;
-  char* sBegin = (char*)s[0];
-  char* sEnd   = (char*)s[1];
-  u32  n       = (u32)(sEnd - sBegin);
-  FUN_00475ab0(d, n + 1);
-  char* dBegin = (char*)d[0];
-  memcpy(dBegin, sBegin, n);
-  char* dEnd = dBegin + n;
-  d[1] = (u32)dEnd;
-  *dEnd = 0;
-  *(u32*)((char*)d + 0x10) = *(u32*)((char*)s + 0x10);
-  *(float*)((char*)d + 0x14) = *(float*)((char*)s + 0x14);
-  *(u32*)((char*)d + 0x18) = *(u32*)((char*)s + 0x18);
-  return d;
 }
 
 // @ 0x010066e0

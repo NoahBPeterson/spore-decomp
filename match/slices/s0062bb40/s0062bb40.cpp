@@ -781,6 +781,13 @@ void PM::FUN_0062c910() {
 }
 
 // @ 0x0062c990
+struct AnimVtbl_0062c990 {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual float v3(unsigned, int, int, int, int);
+};
+
 void PM::FUN_0062c990(int id) {
   char* s = (char*)this;
   if (id >= 0) {
@@ -803,12 +810,9 @@ void PM::FUN_0062c990(int id) {
     *(unsigned char*)(s + 0x1f) = 1;
     return;
   }
-  ((CreatureMgr*)mgr)->DestroyAnimatedCreature(1, 0);
+  ((PMSlot3614*)mgr)->FUN_00582d70(1, 0, 0);
   ((PMUI*)*(void**)(s + 0xc))->SetUIGroupVisible(0x4066678u, 0);
   ((PMUI*)*(void**)(s + 0xc))->SetUIGroupVisible(0x40666b8u, 0);
-  void* edx = *(void**)(s + 0x3614);
-  int off = *(int*)((char*)edx + 0x364);
-  char* vt = *(char**)(s + 0x3588);
   *(unsigned char*)(s + 0x36d0) = 0;
-  ((TF5)(*(void**)(vt + 0xc)))(s + 0x3588, off, 0x4373694, 0, 1, 0);
+  ((AnimVtbl_0062c990*)(s + 0x3588))->v3(((PMSlot3614*)*(void**)(s + 0x3614))->mCreatureID, 0x4373694, 0, 1, 0);
 }

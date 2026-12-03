@@ -1109,7 +1109,7 @@ struct cMinimapOverlay {                 // cSPUIMinimapWin (retail layout)
     bool ProjectCenter(const Vec3* pPos, Vec2* pOut, int flag);               // 0xe0bcb0
     void RefreshEffects(const void* pData, uint32_t a, uint32_t b, int c);    // 0xe0b990
 };
-extern "C" Vec3* ExpandCoord(Vec3* pOut, const Vec2* pUV);               // 0x00e0cea0 (returns pOut)
+extern "C" Vec3* ExpandCoord(Vec3* pOut, void* pMapSet, const Vec2* pUV, const Vec3* pAxisA, const Vec3* pAxisB, float scale);  // 0x00e0cea0 (returns pOut)
 extern "C" MinimapEventNode* RBTreeIncrement_s00e0_d100(MinimapEventNode* pNode);   // 0x00921580
 extern "C" IWindowManager* WindowManager();                              // 0x0067caa0
 extern "C" void* EventAction(IMinimapTargetC* pTarget, const void* pEventId);   // 0x00ac80d0
@@ -2743,9 +2743,8 @@ uint32_t cMinimapOverlay::OnTick()
 bool cMinimapOverlay::ProjectEvent(const Vec2* pMapPos, Vec3* pOut)
 {
     PlanetModel_s00e0_d100* pm = GetPlanetModel();
-    ITerrain* ter;
-    if (pm) ter = pm->mpTerrain;
-    else    ter = 0;
+    ITerrain* __restrict ter = pm ? pm->mpTerrain : 0;
+    _ReadWriteBarrier();
     if (!ter || !ter->GetTerrainMapSet()) return false;
 
     float angle = AngleFromPoint(pMapPos->x, pMapPos->y);
@@ -2753,9 +2752,8 @@ bool cMinimapOverlay::ProjectEvent(const Vec2* pMapPos, Vec3* pOut)
     uv.x = angle / mW;
     uv.y = pMapPos->y / (float)mH;
 
-    Vec2* pUV = ((IMapSetProjection*)ter)->Project(&uv, &mAxisA, &mAxisB, mScale);
     Vec3 local;
-    Vec3* pLocal = ExpandCoord(&local, pUV);
+    Vec3* pLocal = ExpandCoord(&local, ter->GetTerrainMapSet(), &uv, &mAxisA, &mAxisB, mScale);
     *pOut = *pLocal;
 
     Vec3* pSurface = pm->DirectionToSurfacePosition(&local, pOut);

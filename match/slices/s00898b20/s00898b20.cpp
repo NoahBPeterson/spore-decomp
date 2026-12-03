@@ -2,8 +2,8 @@
 // 0x010e0de0 -> retail 0x00898b20).  This is EA::Text::RectSet::erase from the
 // sibling slices s0089b520 / s008eebb0 (EATextTypesetter): a node header of
 // right/left/parent/colour, a sentinel anchor at tree+4, and a fixed node pool
-// whose free-list head sits at +0x18.  The `erase(const_iterator)` overload
-// returns the next iterator (in eax).
+// whose free-list head sits at +0x18.  The `erase(iterator)` overload
+// returns the next iterator by value (hidden sret in eax).
 // Flags: /O2 /MD /Gy /EHsc /TP
 #include "types.h"
 
@@ -16,6 +16,21 @@ struct RectNode {
     int       mColor;                   // +0x0c
 };
 
+RectNode* __cdecl RBTreeIncrement(RectNode* p);                       // 0x00921580
+void __cdecl RBTree_RemoveNode(RectNode* p, void* anchor);            // 0x00921880
+void __cdecl operator delete(void* p);                                // 0x00f47380
+
+struct RectIter {
+    RectNode* mpNode;
+    RectIter() {}
+    RectIter(RectNode* p) : mpNode(p) {}
+    RectIter(const RectIter& o) : mpNode(o.mpNode) {}
+    RectIter& operator++() {
+        mpNode = RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+
 // eastl::rbtree<Rectangle,...>: allocator, sentinel anchor, size, node pool.
 struct RectSet {
     void*     mpAllocator;              // +0x00
@@ -26,30 +41,24 @@ struct RectSet {
     char*     mpNodeBegin;              // +0x20  fixed pool range
     char*     mpNodeEnd;                // +0x24
 
-    void erase(RectNode* pos, u32* result);
+    RectIter erase(RectIter position);
 };
 
-RectNode* __cdecl RBTreeIncrement(RectNode* p);                       // 0x00921580
-void __cdecl RBTree_RemoveNode(void* anchor, RectNode* p, void* allocator);   // 0x00921880
-void __cdecl operator delete(void* p);                                // 0x00f47380
-
 // @ 0x00898b20
-// Unlinks one node, reports the next iterator, then hands the node's link word
-// back to the fixed pool (or frees the node when it came from the heap).
-// The original keeps `pos` in edi and the next node in the dead first stack
-// slot, so it is spelled as a reused slot rather than an iterator local.
-void RectSet::erase(RectNode* pos, u32* result)
+// Unlinks one node, advances position to the next iterator, hands the node
+// back to the fixed pool (or frees it on the heap), and returns the next iterator.
+RectIter RectSet::erase(RectIter position)
 {
-    RectNode* p = pos;
-    RectNode*& next = *(RectNode**)&pos;
+    const RectIter iErase(position);
     --mnSize;
-    next = RBTreeIncrement(p);
-    RBTree_RemoveNode(&mAnchor, p, &mpAllocator);
+    ++position;
+    RBTree_RemoveNode(iErase.mpNode, &mAnchor);
+    RectNode* p = iErase.mpNode;
     if ((char*)p >= mpNodeBegin && (char*)p < mpNodeEnd) {
         p->mpRight = mpFreeList;
         mpFreeList = p;
     } else {
         operator delete(p);
     }
-    *(RectNode**)result = next;
+    return position;
 }
