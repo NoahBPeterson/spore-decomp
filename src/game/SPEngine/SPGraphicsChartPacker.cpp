@@ -28,7 +28,6 @@ extern "C" int   FindVertexElement(int mesh, int usage, int index, int type, int
 extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);
 extern "C" void  VecIntInsertN(void* dst, uint n, void* value);                                              // 0x4cea40
 extern "C" void  ThreadSleep(void* p);
-extern "C" void  EastlAssignIntVector(void* dst, int* list);                                                 // 0x41ebe0
 
 extern int   gGridResolution;   // 0x01532b94
 extern float gChartPackScale;   // 0x01532da4
@@ -153,7 +152,7 @@ extern "C" void  SortHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const Sort
 extern "C" void  Elem16Fill(Elem16* first, Elem16* last, const Elem16* value);                                                        // 0x6de8f0
 extern "C" void  Elem16MoveBack(Elem16* first, Elem16* last, void* dest, void* destEnd, Elem16* p);                                   // 0x6de850
 void QuickSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, cRectAreaSort compare);                                              // 0x6dfd00
-extern "C" void  QuickSortKeyGT(SortKeyObj** first, SortKeyObj** last);                                                               // 0x6dfa00
+extern "C" void  QuickSortKeyGT(void* first, void* last, int cmp);                                                                    // 0x6dfa00
 extern "C" void  QuickSortKeyLT(void* first, void* last, int cmp);                                                                    // 0x6dfa80
 
 struct Elem16Vector {
@@ -164,7 +163,7 @@ struct Elem16Vector {
     void*   mpInline;   // +0x10
     int  Elem16VecEraseRange(int dest, int from);
     void Elem16VecInsert(int position, uint n, Elem16* value);
-    void Resize(uint n);
+    void Resize(uint n);   // 0x006e0e00
 };
 
 struct Elem58 {
@@ -180,12 +179,18 @@ struct ClusterMapAdder {
     void AddCluster(int* rect);
 };
 
+// The meshes the chart set was filled from (an eastl::vector of mesh pointers, 0x14 bytes).
+struct MeshPtrVector {
+    int*     mpBegin;       // +0x00
+    int*     mpEnd;         // +0x04
+    int*     mpCapacity;    // +0x08
+    char     mAlloc[0x8];   // +0x0c
+    void Assign(const int* src);   // 0x0041ebe0 (the vector's operator=; src is the source vector)
+};
+
 struct ClusterMap {
     bool     mFlag;         // +0x000
-    void*    mpPad1;        // +0x004
-    void*    mpPad2;        // +0x008
-    void*    mpPad3;        // +0x00c
-    char     mPad10[0x8];   // +0x010
+    MeshPtrVector mMeshes;  // +0x004
     void*    mpVecBegin;    // +0x018
     void*    mpVecEnd;      // +0x01c
     void*    mpInlineAlloc; // +0x020
@@ -248,12 +253,11 @@ struct Cluster {
     int       mMaxSpanHeight;  // +0x5c
     int       mOffsetX;        // +0x60
     int       mOffsetY;        // +0x64
-
-    void BuildSpans();         // 0x006e0030
-    void Scale(float factor);  // 0x006dec60
 };
 
 struct ChartSet : ClusterMap {
+    void ScaleCluster(Cluster* cluster, float factor);  // 0x006dec60
+    bool BuildSpans(Cluster* cluster);                   // 0x006e0030
     int  RectPackCharts(int flag);
     void FillVertices(int* list);
 };
@@ -540,23 +544,29 @@ void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, int size, in
 }
 
 // @ 0x006dec60
-void Cluster::Scale(float factor)
+void ChartSet::ScaleCluster(Cluster* cluster, float factor)
 {
-    if (mExcluded == '\0')
+    if (cluster->mExcluded == '\0')
     {
         float linearScale = BakeSqrtSS(factor);
-        // Scale vertex UVs in vertex buffer
-        VertexStreamDesc* stream = (VertexStreamDesc*)(mMeshIndex * sizeof(VertexStreamDesc));
-        (void)stream;
-        int vertCount = (int)(mVertEnd - mVertBegin);
+        // the cluster's UVs in its mesh's vertex stream
+        VertexStreamDesc& stream = ((VertexStreamDesc*)mpVecBegin)[cluster->mMeshIndex];
+        for (int v = cluster->mStartIndex; v < cluster->mEndIndex; ++v)
+        {
+            float* uv = (float*)(stream.mpVertices + stream.mStride * v);
+            uv[0] = uv[0] * linearScale;
+            uv[1] = uv[1] * linearScale;
+        }
+        // and its outline
+        int vertCount = (int)(cluster->mVertEnd - cluster->mVertBegin);
         for (int i = 0; i < vertCount; ++i)
         {
-            mVertBegin[i].x *= linearScale;
-            mVertBegin[i].y *= linearScale;
+            cluster->mVertBegin[i].x *= linearScale;
+            cluster->mVertBegin[i].y *= linearScale;
         }
-        mWidth *= linearScale;
-        mHeight *= linearScale;
-        mAreaWeight *= factor;
+        cluster->mWidth *= linearScale;
+        cluster->mHeight *= linearScale;
+        cluster->mAreaWeight *= factor;
     }
 }
 
@@ -947,9 +957,9 @@ ClusterMap* ClusterMap::Init()
 {
     void* inlineBuf = (char*)this + 0x30;
     mFlag = false;
-    mpPad1 = 0;
-    mpPad2 = 0;
-    mpPad3 = 0;
+    mMeshes.mpBegin = 0;
+    mMeshes.mpEnd = 0;
+    mMeshes.mpCapacity = 0;
     mpVecEnd = inlineBuf;
     mpVecBegin = inlineBuf;
     mpInlineAlloc = (char*)this + 0x230;
@@ -967,30 +977,31 @@ ClusterMap* ClusterMap::Init()
     return this;
 }
 
+// Retail takes the cluster on the stack with the chart set in ECX (which it does not use) and returns true.
 // @ 0x006e0030
-void Cluster::BuildSpans()
+bool ChartSet::BuildSpans(Cluster* cluster)
 {
-    float scaledWidth = (float)gGridResolution * mWidth;
+    float scaledWidth = (float)gGridResolution * cluster->mWidth;
     int maxCol = (int)(scaledWidth + 0.5f);
     if (scaledWidth < (float)maxCol)
         maxCol -= 1;
 
-    VecBoolDoInsertValue(mMinSpansBegin, mMinSpansEnd, 0);
-    mMinSpansEnd = mMinSpansBegin;
-    VecBoolDoInsertValue(mMaxSpansBegin, mMaxSpansEnd, 0);
-    mMaxSpansEnd = mMaxSpansBegin;
+    VecBoolDoInsertValue(cluster->mMinSpansBegin, cluster->mMinSpansEnd, 0);
+    cluster->mMinSpansEnd = cluster->mMinSpansBegin;
+    VecBoolDoInsertValue(cluster->mMaxSpansBegin, cluster->mMaxSpansEnd, 0);
+    cluster->mMaxSpansEnd = cluster->mMaxSpansBegin;
 
     int spanCount = maxCol + 1;
     VecIntResize(spanCount, &gGridResolution);
     int zero = 0;
     VecIntResize(spanCount, &zero);
 
-    mMaxSpanHeight = 0;
-    int count = (int)(mVertEnd - mVertBegin);
+    cluster->mMaxSpanHeight = 0;
+    int count = (int)(cluster->mVertEnd - cluster->mVertBegin);
     for (int i = 0; i < count; ++i)
     {
-        Vector2 p0 = mVertBegin[i];
-        Vector2 p1 = mVertBegin[(i + 1) % count];
+        Vector2 p0 = cluster->mVertBegin[i];
+        Vector2 p1 = cluster->mVertBegin[(i + 1) % count];
         float mn = p0.x, mx = p1.x;
         float mnY = p0.y, mxY = p1.y;
         if (p1.x <= p0.x)
@@ -1034,10 +1045,10 @@ void Cluster::BuildSpans()
                     lo2 = (int)(y1 + 0.5f);
                     if ((float)lo2 < y1) lo2 += 1;
                 }
-                if (mMaxSpansBegin[k] < hi2)
-                    mMaxSpansBegin[k] = hi2;
-                if (lo2 < mMinSpansBegin[k])
-                    mMinSpansBegin[k] = lo2;
+                if (cluster->mMaxSpansBegin[k] < hi2)
+                    cluster->mMaxSpansBegin[k] = hi2;
+                if (lo2 < cluster->mMinSpansBegin[k])
+                    cluster->mMinSpansBegin[k] = lo2;
             }
         }
         else
@@ -1053,22 +1064,23 @@ void Cluster::BuildSpans()
                 int lo2 = (int)(u + 0.5f);
                 if ((float)lo2 < u) lo2 += 1;
 
-                if (mMaxSpansBegin[i0] < hi2)
-                    mMaxSpansBegin[i0] = hi2;
-                if (lo2 < mMinSpansBegin[i0])
-                    mMinSpansBegin[i0] = lo2;
+                if (cluster->mMaxSpansBegin[i0] < hi2)
+                    cluster->mMaxSpansBegin[i0] = hi2;
+                if (lo2 < cluster->mMinSpansBegin[i0])
+                    cluster->mMinSpansBegin[i0] = lo2;
             }
         }
     }
 
-    int spanLen = (int)(mMaxSpansEnd - mMaxSpansBegin);
+    int spanLen = (int)(cluster->mMaxSpansEnd - cluster->mMaxSpansBegin);
     for (int i = 0; i < spanLen; ++i)
     {
-        if (mMaxSpanHeight < mMaxSpansBegin[i])
-            mMaxSpanHeight = mMaxSpansBegin[i];
-        if (mMinSpansBegin[i] == gGridResolution)
-            mMinSpansBegin[i] = 0;
+        if (cluster->mMaxSpanHeight < cluster->mMaxSpansBegin[i])
+            cluster->mMaxSpanHeight = cluster->mMaxSpansBegin[i];
+        if (cluster->mMinSpansBegin[i] == gGridResolution)
+            cluster->mMinSpansBegin[i] = 0;
     }
+    return true;
 }
 
 // @ 0x006e04d0
@@ -1080,18 +1092,18 @@ int ChartSet::RectPackCharts(int flag)
     for (int i = 0; i < count; ++i)
     {
         Cluster* cl = mpListBegin[i];
-        weightedSum += (cl->mArea * invTotalArea) * (float)cl->mOffsetY * cl->mWidth;
+        weightedSum += (cl->mArea * invTotalArea) * cl->mHeight * cl->mWidth;
     }
 
     float scaleFactor = gChartPackScale / weightedSum;
     for (int i = 0; i < count; ++i)
     {
         Cluster* cl = mpListBegin[i];
-        cl->Scale((cl->mArea * invTotalArea) * scaleFactor);
+        ScaleCluster(cl, (cl->mArea * invTotalArea) * scaleFactor);
     }
 
     if (flag == 0)
-        QuickSortKeyGT((SortKeyObj**)mpListBegin, (SortKeyObj**)mpListEnd);
+        QuickSortKeyGT(mpListBegin, mpListEnd, 0);
     else
         QuickSortKeyLT(mpListBegin, mpListEnd, 0);
 
@@ -1120,7 +1132,7 @@ int ChartSet::RectPackCharts(int flag)
             Cluster* cl = mpListBegin[i];
             if (cl->mExcluded == '\0' && i < gGridResolution * gGridResolution)
             {
-                cl->BuildSpans();
+                BuildSpans(cl);
                 bool ok = (flag == 0) ? packer->BestFit2(cl) : packer->BestFit(cl);
                 if (!ok)
                 {
@@ -1136,7 +1148,7 @@ int ChartSet::RectPackCharts(int flag)
 
         int cnt2 = (int)(mpListEnd - mpListBegin);
         for (int j = 0; j < cnt2; ++j)
-            mpListBegin[j]->Scale(gChartPackStep);
+            ScaleCluster(mpListBegin[j], gChartPackStep);
     }
 
     int total = (int)(mpListEnd - mpListBegin);
@@ -1290,7 +1302,6 @@ struct Elem16Vector_006e0e00 {
     void Resize(uint n);
 };
 
-void Elem16VecMem_Resize(Elem16Vector* vec, uint n);
 
 // @ 0x006e0e00
 void Elem16Vector_006e0e00::Resize(uint n)
@@ -1309,9 +1320,9 @@ void ChartSet::FillVertices(int* list)
 {
     mFlag = true;
     mArea = 0.0f;
-    EastlAssignIntVector(&mpPad1, list);
+    mMeshes.Assign(list);
     int n = (list[1] - *list) >> 2;
-    Elem16VecMem_Resize((Elem16Vector*)&mpVecBegin, (uint)n);
+    ((Elem16Vector*)&mpVecBegin)->Resize((uint)n);
     for (int i = 0; i < n; ++i)
     {
         int meshPtr = *(int*)(*list + i * 4);
