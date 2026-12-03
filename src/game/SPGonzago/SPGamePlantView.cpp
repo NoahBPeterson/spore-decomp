@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
 
@@ -62,13 +63,15 @@ public:
     };
 
     void* GetComponent(uint32_t nKey) {
-        return ((void* (*)(void*, uint32_t))((cMethodTable*)mpMethods)->mSlots[0xb8 >> 2])(this, nKey);
+        return ((void* (__thiscall*)(void*, uint32_t))((cMethodTable*)mpMethods)->mSlots[0xb8 >> 2])(this, nKey);
     }
 };
 class cAnimatingCreature {
 public:
     uint8_t mPad000[0x80];                      // 0x000
     float mfEffectValue;                        // 0x080
+    void FUN_00a04af0(void* model);
+    int FUN_00a05270();
 };
 struct Frame {
     cMethodTable* mpMethods;                    // 0x00
@@ -79,14 +82,17 @@ struct Frame {
 class cSpatialObjectView {
 public:
     cSpatialObjectView();
+    ~cSpatialObjectView();
 
     void* mpVftable;                            // 0x00
-    uint32_t mPad04[5];                         // 0x04
+    uint32_t mPad04[2];                         // 0x04
+    cSpatialObject* mpObject;                   // 0x0c
+    uint32_t mPad10[2];                         // 0x10
     Vec3 mColor;                                // 0x18
     ModelKey mKey;                              // 0x24
     void* mpPad30;                              // 0x30
     cAnimatingCreature* mpAnimated;             // 0x34
-    cSpatialObject* mpObject;                   // 0x38
+    cSpatialObject* mpObjectLegacy;             // 0x38
     Frame* mpFrame;                             // 0x3c
 };
 struct cPlant_e8d1e0 { float GetPlantEffectScale(); };   // 0x00c3e260 (thiscall)
@@ -114,6 +120,9 @@ void LoadModelFile(void* pModel);
 void SetCreatureAttachments(cAnimatingCreature* pCreature, void* pModel);
 void* CreateObject(size_t nSize, const char* pName);
 extern void* gVtableGamePlant;
+extern void* g_vtable_0148657c;
+struct PlantComponent { void FUN_00c3e800(void* model); };
+void* GetEffectManager_00b33f40();
 // ---- items of slice s00e8d0e0 end
 
 // @ 0x00e8d0e0
@@ -140,26 +149,25 @@ cGamePlantView::cGamePlantView()
 // @ 0x00e8d160
 cGamePlantView::~cGamePlantView()
 {
-    mpVftable = &gVtableGamePlant;
-
+    mpVftable = &g_vtable_0148657c;
+    _ReadWriteBarrier();
     if (mpObject != nullptr) {
-        void* pModel = mpObject->GetComponent(0xaeb336b4);
-        if (pModel != nullptr)
-            SetCreatureAttachments((cAnimatingCreature*)0, nullptr);
+        PlantComponent* component = (PlantComponent*)mpObject->GetComponent(0xaeb336b4);
+        if (component != nullptr)
+            component->FUN_00c3e800(nullptr);
     }
-
     if (mpAnimated != nullptr) {
-        SetCreatureAttachments(mpAnimated, nullptr);
-        void* pManager = GetEffectManager();
-        ((cDispatchObject*)pManager)->Call(0x3c, (void*)mpAnimated);
-        if (mpAnimated != nullptr) {
+        mpAnimated->FUN_00a04af0(nullptr);
+        void* manager = GetEffectManager_00b33f40();
+        ((void (__thiscall*)(void*, cAnimatingCreature*))(*(void***)manager)[0x3c / 4])(manager, mpAnimated);
+        cAnimatingCreature* old = mpAnimated;
+        if (old != nullptr) {
             mpAnimated = nullptr;
-            ReleaseEffect(mpAnimated);
+            old->FUN_00a05270();
         }
     }
     if (mpAnimated != nullptr)
-        ReleaseEffect(mpAnimated);
-    mpVftable = &gVtableGamePlant;
+        mpAnimated->FUN_00a05270();
 }
 
 // @ 0x00e8d1e0
