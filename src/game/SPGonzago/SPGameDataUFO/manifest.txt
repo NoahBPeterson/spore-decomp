@@ -39,3 +39,4 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c36e80@@YIPAXPAUUfo@@PAXI@Z  00c36e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37740@@YIPAXPAUUfo@@PAXPAUParamObj@@@Z  00c37740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?Init@cUFOKinestheticsTuning_s00c3_ae70@@QAEXXZ  00c3b7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c389f0@UFOThing@@QAEMM@Z  00c389f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
