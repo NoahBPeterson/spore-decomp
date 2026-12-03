@@ -16,3 +16,4 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ResetSplitNodeBounds@@YIPAUSplitNode@@PAU1@@Z  0072a080  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Find@RegionRangeList@@QAEHH@Z  00729ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?MakeIter@SpanOwner@@QAE?AUSpanIter@@XZ  0072a130  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Build@BspNode@@QAEHPBQAUBox@@PAIIH@Z  0072a8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

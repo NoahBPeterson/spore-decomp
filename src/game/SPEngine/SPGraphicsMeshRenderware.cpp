@@ -527,7 +527,7 @@ static inline void ExpandPoint(Box6& box, const float* pt)
     }
 }
 
-struct Box { float mn[3]; float mx[3]; };
+struct Box { float mn[3]; float mx[3]; Box() {} Box(const Box& o) { mn[0]=o.mn[0]; mn[1]=o.mn[1]; mn[2]=o.mn[2]; mx[0]=o.mx[0]; mx[1]=o.mx[1]; mx[2]=o.mx[2]; } };
 struct SplitNode {
     int axis;
     float pos;
@@ -1486,6 +1486,7 @@ bool EvaluateSplitAxis(SplitNode* out, const Box* box, Box* const* items, unsign
     return true;
 }
 
+
 // @ 0x0072a8c0
 int BspNode::Build(Box* const* items, unsigned* idx, unsigned n, int depth)
 {
@@ -1511,10 +1512,11 @@ int BspNode::Build(Box* const* items, unsigned* idx, unsigned n, int depth)
             node = node ? node->Init(this, (float*)&right, (int)(mFirst + split.nLeft), (int)split.nRight) : 0;
             mpRight = node;
 
+            --depth;
             mpLeft->mLevel = mLevel + 1;
-            int c1 = mpLeft->Build(items, idx, n, depth - 1);
+            int c1 = mpLeft->Build(items, idx, n, depth);
             mpRight->mLevel = mpLeft->mLevel + c1 + 1;
-            int c2 = mpRight->Build(items, idx, n, depth - 1);
+            int c2 = mpRight->Build(items, idx, n, depth);
             return c2 + c1 + 2;
         }
     }
