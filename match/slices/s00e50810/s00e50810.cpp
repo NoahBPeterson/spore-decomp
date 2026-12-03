@@ -13,6 +13,7 @@ extern SP::cDataSerializerGeneric gObjectSerializerList[]; // 0x015a7e38
 #include <math.h>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
+#include <intrin.h>
 
 static inline void** Vt(void* p) { return *(void***)p; }
 
@@ -31,7 +32,13 @@ inline int RoundToInt(float f)
 extern float gBox_16b3c88, gBox_16b3c8c, gBox_16b3c90, gBox_16b3c94,
              gBox_16b3c98, gBox_16b3c9c, gBox_16b3ca0, gBox_16b3ca4,
              gBox_16b3ca8, gBox_16b3cac, gBox_16b3cb0, gBox_16b3cb4;
-extern void*  gState_16b3c0c;   // cell-mode state object
+struct CellZoomState {
+  uint8_t mPad00[0x80];
+  float mZoom;
+  uint32_t mField84;
+  uint32_t mZoomState;
+};
+extern CellZoomState* gState_16b3c0c;   // cell-mode state object
 extern void*  gCellGame_16b3c04;
 extern float  gHalf_15a7c24;    // 180.0f (half period)
 extern float  gPeriod_16b3dd0;  // 360.0f
@@ -311,13 +318,15 @@ char FUN_00e50f30() {
 
 // @ 0x00e50f60
 void FUN_00e50f60(int n) {
-  char* s = (char*)gState_16b3c0c;
-  *(float*)(s + 0x80) = *(float*)(s + 0x80) - (float)n * 100.0f;
-  float t = *(float*)(s + 0x80);
-  if (t <= 20.0f) t = 20.0f;
-  if (t >= 1000.0f) t = 1000.0f;
-  *(float*)(s + 0x80) = t;
-  *(uint32_t*)(s + 0x88) = 0;
+  CellZoomState* state = gState_16b3c0c;
+  _ReadWriteBarrier();
+  float step = (float)n * gK_13ec4d0;
+  _ReadWriteBarrier();
+  state->mZoom = state->mZoom - step;
+  _ReadWriteBarrier();
+  float zoom = SseClamp(gState_16b3c0c->mZoom, 20.0f, 1000.0f);
+  gState_16b3c0c->mZoom = zoom;
+  gState_16b3c0c->mZoomState = 0;
 }
 
 // @ 0x00e51010
