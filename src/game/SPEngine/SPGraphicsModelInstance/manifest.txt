@@ -36,3 +36,4 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Test@cBBoxTest@@QAEHPBUcBBoxAligned@@@Z  0073f110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ValidateB@@YI_NPAD@Z  0073ffb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetRegionMaterialInfo@cModelInstanceRetail@SP@@QAEXHPAUcRefCountedInterlocked@@@Z  00743150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DispatchMesh@cModelInstanceRetail@SP@@QAEXPAUcMeshDrawObj@@IHPAUcMeshCtx@@@Z  0073ede0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -302,7 +302,7 @@ extern float kWeightFallbackX, kWeightFallbackY, kWeightFallbackZ; // 0x0162e898
 extern struct { char mPad0[0x3c]; struct { char mPad0[0x58]; int mFlag58; }* mSub3c; }* g_AppProps; // 0x015fd918
 extern char  g_ShaderBuf62b870[];     // 0x0162b870
 extern char* g_ShaderBuf62e880;       // 0x0162e880
-extern int   g_ShaderVal62e874;       // 0x0162e874
+extern int   g_ShaderBoneCount;       // 0x0162e874
 extern char  g_ShaderBuf62e870[];     // 0x0162e870
 extern char  g_ShaderBuf5377cc[];     // 0x015377cc
 extern char  g_ShaderBuf5379d8;       // 0x015379d8
@@ -2763,46 +2763,37 @@ void SP::cModelInstanceRetail::DispatchMesh(cMeshDrawObj* obj, unsigned idx, int
 {
     ctx->mRefCount50++;
     PushShaderDataNull();
-    CompiledState* cs = 0;
-    if (idx < (unsigned)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin) && mResourceInfo.c.mpBegin[idx])
-        cs = *(CompiledState**)((char*)mResourceInfo.c.mpBegin[idx] + 4);
-    cShaderDataObj* sd = 0;
-    if (idx < (unsigned)(mResourceInfo.refs.mpEnd - mResourceInfo.refs.mpBegin))
-        sd = (cShaderDataObj*)mResourceInfo.refs.mpBegin[idx];
+    int v;
+    CompiledState* cs = (idx < (unsigned)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin) && (_ReadWriteBarrier(), v = mResourceInfo.c.mpBegin[idx])) ? *(CompiledState**)((char*)v + 4) : 0;
+    cShaderDataObj* sd = (cShaderDataObj*)(idx < (unsigned)(mResourceInfo.refs.mpEnd - mResourceInfo.refs.mpBegin) ? ((const cRefPtr*)mResourceInfo.refs.mpBegin)[(_ReadWriteBarrier(), idx)] : (const cRefPtr&)cRefPtr()).p;
     if (cs) {
         SetShaderDataC(cs);
         cs->Dispatch();
     }
     cVertDesc* vd = *obj->mVertDesc;
-    if (mDynamicDraw.p) {
-        cDynDraw* dd = (cDynDraw*)mDynamicDraw.p;
-        if (((vd->mFlags >> 14) & 1) && !ctx->mFlag48 && g_AppProps->mSub3c->mFlag58 == 0) {
-            if (ctx->mCount4c) {
-                if (dd->mBoneCount == ctx->mCount4c)
-                    g_ShaderBuf62e880 = dd->mBoneMatrices;
-                else
-                    g_ShaderBuf62e880 = g_ShaderBuf62b870;
-                if (mResourceInfo.b.mpBegin == mResourceInfo.b.mpEnd) {
-                    g_ShaderVal62e874 = ctx->mCount4c;
-                } else {
-                    cIntPair* br = (cIntPair*)mResourceInfo.b.mpBegin;
-                    g_ShaderBuf62e880 = g_ShaderBuf62e880 + br[idx].a * 0x30;
-                    g_ShaderVal62e874 = br[idx].b;
-                }
-                ShaderSet(4, g_ShaderBuf62e870, 1);
-                ShaderSet(3, g_ShaderBuf5377cc, 0);
+    unsigned char fl14 = (unsigned char)(vd->mFlags >> 14);
+    if ((fl14 & 1) && !ctx->mFlag48 && g_AppProps->mSub3c->mFlag58 == 0) {
+        if (ctx->mCount4c) {
+            cDynDraw* dd = (cDynDraw*)mAnimData.p;
+            g_ShaderBuf62e880 = dd->mBoneCount == ctx->mCount4c ? dd->mBoneMatrices : g_ShaderBuf62b870;
+            if (mResourceInfo.b.mpBegin != mResourceInfo.b.mpEnd) {
+                g_ShaderBuf62e880 = g_ShaderBuf62e880 + ((cIntPair*)mResourceInfo.b.mpBegin)[idx].a * 0x30;
+                g_ShaderBoneCount = ((cIntPair*)mResourceInfo.b.mpBegin)[idx].b;
+            } else {
+                g_ShaderBoneCount = ctx->mCount4c;
             }
+            ShaderSet(4, g_ShaderBuf62e870, 1);
+            ShaderSet(3, g_ShaderBuf5377cc, 0);
         }
     } else {
         ShaderSet(3, 0, 0);
         ShaderSet(4, 0, 0);
     }
     if (vd->mFlags & 4) {
-        unsigned n = vd->mCount;
-        VertexDescriptor::Element* elems = ((VertexDescriptor*)vd)->m_elements;
-        for (unsigned i = 0; i < n; ++i) {
-            if (elems[i].type == 2) {
-                if (elems[i].format == 5 && g_ShaderBuf5379d8)
+        for (unsigned i = 0; i < vd->mCount; ++i) {
+            VertexDescriptor::Element* e = &((VertexDescriptor*)vd)->m_elements[i];
+            if (e->type == 2) {
+                if (e->format == 5 && g_ShaderBuf5379d8)
                     ShaderSet(0x22c, &g_ShaderBuf5379d8, 0);
                 break;
             }
