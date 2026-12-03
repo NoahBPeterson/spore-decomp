@@ -33,3 +33,4 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?ScreenToWindowPt@WindowLayout@@UAE?AUPoint2F@@U2@@Z  00960180  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?ChildLocate@WindowLayout@@UAE?AVWindowIterator@UTFWin@EA@@PAUIRetailWindow@@@Z  009601e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?SetFillColor@WindowLayout@@UAEXI@Z  0095fa60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?SetText@WindowLayout@@UAEXPB_W@Z  00961f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

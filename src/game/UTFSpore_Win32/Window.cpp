@@ -52,7 +52,7 @@ extern "C" void* __cdecl operator_new_size(unsigned int, const char*, int, int, 
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
 extern EA::Allocator::ICoreAllocator* GetDefaultUTFWinAllocator();                      // 0x009512c0
 extern void* GetWinProcPoolHeap(int blockSize, int blockCount);                         // 0x009512c0
-extern int CompareWideStringEqual(eastl::string16* str, const wchar_t* text);           // 0x006ab760
+extern bool CompareWideStringEqual(eastl::string16* str, const wchar_t* text);           // 0x006ab760
 extern int IntersectRects(EA::RectT<float>* dst, const EA::RectT<float>* a, const EA::RectT<float>* b); // 0x00634b60
 
 static const EA::COM::InterfaceId kIID_IWindow       = static_cast<EA::COM::InterfaceId>(0xee3f516e);
@@ -1497,21 +1497,26 @@ bool WindowLayout::Shutdown()
   return true;
 }
 
+inline unsigned int WideStringLength(const wchar_t* text) {
+  const wchar_t* end = text;
+  while (*end != 0)
+    ++end;
+  return static_cast<unsigned int>(end - text);
+}
+
 // @ 0x00961f20
 void WindowLayout::SetText(const wchar_t* text)
 {
   if (CompareWideStringEqual(&mText, text))
     return;
-  const wchar_t* end = text;
-  while (*end != 0)
-    end++;
-  mText.assign(text, end);
+  mText.assign(text, text + WideStringLength(text));
   Invalidate();
-  if (mpWinMgr != 0) {
-    EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeStateChange);
-    msg.mArgs[0] = 2;
-    EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
-    mpWinMgr->SendMsg(self, self, msg, false);
+  EA::UTFWin::WindowMgr* manager = mpWinMgr;
+  if (manager != 0) {
+    WindowStateChangeMessage msg(2); // Text change.
+    manager->SendMsg(static_cast<IRetailWindow*>(this),
+                      static_cast<IRetailWindow*>(this),
+                      reinterpret_cast<EA::UTFWin::Message&>(msg), false);
   }
 }
 

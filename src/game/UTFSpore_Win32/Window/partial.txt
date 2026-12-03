@@ -8,7 +8,6 @@
 009609b0  -  Window::InvalidateLayout: body not reconstructed
 00960ae0  -  FUN_00960ae0: stub only (returns 0); vtable dispatch body not reconstructed
 00960b40  -  FUN_00960b40: body not reconstructed
-00961f20 approximate Window::SetName-like hash lookup; tail notification block stubbed
 00961fc0 approximate sorted-child insertion; allocator/tree-link paths not reproduced exactly
 00962100 approximate hash_map::operator[]; EASTL find/insert path simplified
 00962360 skeleton hash-table insert; only the lookup probe is reproduced
