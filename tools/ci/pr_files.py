@@ -6,9 +6,11 @@ pull request cannot change what checks it.  Only contribution paths are taken fr
   src/game/**          sources, manifests, nonmatching/partial lists, headers
   match/slices/**      slices still being decompiled
   match/include/**     shared slice headers
-Anything else (tools/, .github/, fingerprints, docs, ...) fails the check with a message for a maintainer.
+Anything else (tools/, .github/, fingerprints, docs, symbols/, ...) fails the check with a message for a maintainer.
+With --maintainer (the `maintainer-change` label, which only a maintainer can set) those files are listed and left
+out instead, and the contribution files are checked as usual: the rest of the check still runs on the game code.
 
-usage: pr_files.py BASE_REF HEAD_REF [--changed-out FILE]
+usage: pr_files.py BASE_REF HEAD_REF [--changed-out FILE] [--maintainer]
        writes the allowed changed files, as the three-way merge of BASE_REF and HEAD_REF has them, into the work tree,
        deletes the ones the merge deletes, writes the changed paths to FILE; exit 1 if the pull request touches anything
        else or does not merge cleanly
@@ -31,11 +33,19 @@ def main():
     ap.add_argument("base")
     ap.add_argument("head")
     ap.add_argument("--changed-out")
+    ap.add_argument("--maintainer", action="store_true",
+                    help="list files outside the contribution paths instead of failing (maintainer-change label)")
     a = ap.parse_args()
     mb = git("merge-base", a.base, a.head).strip()
     rows = [l.split("\t") for l in git("diff", "--name-status", "--no-renames", mb, a.head).splitlines() if l]
     bad = [p for _st, p in rows if not p.startswith(ALLOWED)]
-    if bad:
+    if bad and a.maintainer:
+        print("Maintainer change (`maintainer-change`): files outside the contribution paths, not taken (the check runs"
+              " main's tools):")
+        for p in bad:
+            print("  " + p)
+        rows = [r for r in rows if r[1].startswith(ALLOWED)]
+    elif bad:
         print("This pull request changes files outside the contribution paths (%s):" % ", ".join(ALLOWED))
         for p in bad:
             print("  " + p)
