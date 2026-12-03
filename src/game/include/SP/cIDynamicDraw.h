@@ -9,19 +9,22 @@
 #include "eastl/vector.h"
 
 struct cSPBoundingBox;
-namespace SP { class cIDynamicTriangle; struct cMaterial; struct cMeshData; }
+namespace SP { class cIDynamicTriangle; class cModelInstance; struct cDispatchState; struct cMaterial; struct cMeshData; struct cRenderStats; }
 
 namespace SP {
 
 // dev size 0x4 -> retail size 0x4 (re-laid from the PDB, unverified in retail)
+// evidence: declaration virtual void slot_0() -> virtual int AddRef(): the implementers' slot 0 (cSPEditorSkinPart, cDynamicDrawBaseRC, nSPSkinner::cMeshAORender in the dev PDB); retail cSPEditorSkinPart's vtable 0x13f05b0 at +0xbc has AddRef 0x004cc330 in slot 0 (`sub eax,0xb8; lock xadd`), and 0x004c38e0 adds a reference through [[p+0xbc]+0]
+// evidence: declaration virtual void slot_1() -> virtual int Release(): slot 1 of the same vtable is Release 0x004cc350 (`sub ecx,0xbc; call 0x404f90`); 0x004c38e0 releases through [[p+0xbc]+4] and 0x0051ec70 releases its cMeshAORender (+0x14) through [vtbl+4] at 0x0051ee76
+// evidence: declaration virtual void slot_3() -> virtual void Dispatch(SP::cModelInstance *, SP::cDispatchState *, SP::cRenderStats *): the implementers' slot 3 (cSPEditorSkinPart and nSPSkinner::cMeshAORender in the dev PDB; cDynamicDrawBaseRC leaves it pure; SP/cDynamicDrawBase.h names it the same since #910); retail cSPEditorSkinPart's vtable 0x13f05b0 has 0x004cbf00 (`ret 0xc`, three arguments) in slot 3; retail's cIDynamicDraw vtable 0x013f05fc and cDynamicDrawBase vtable 0x013f05d8 have _purecall (0x011e06d0) in slot 3; without this name the derived classes' Dispatch is a new virtual after slot 11
 #pragma pack(push, 4)
 class cIDynamicDraw {
  public:
   // vtable retail address unknown ((retail vtable not located)): 12 retail slots, 12 dev slots
-  virtual void slot_0();                                                 // slot 0, (no retail slot), UNNAMED
-  virtual void slot_1();                                                 // slot 1, (no retail slot), UNNAMED
+  virtual int AddRef();                                                  // slot 0, (no retail slot), UNNAMED
+  virtual int Release();                                                 // slot 1, (no retail slot), UNNAMED
   virtual SP::cIDynamicDraw * CreateInstance();                          // slot 2, (no retail slot), pure (name from SP::cDynamicDrawBase)
-  virtual void slot_3();                                                 // slot 3, (no retail slot), UNNAMED
+  virtual void Dispatch(SP::cModelInstance *, SP::cDispatchState *, SP::cRenderStats *); // slot 3, (no retail slot), UNNAMED
   virtual bool GetMaterialList(eastl::vector<SP::cMaterial *, eastl::sp_vector_allocator> *); // slot 4, (no retail slot), pure (name from SP::cDynamicDrawBase)
   virtual bool UpdateBounds(cSPBoundingBox *, float *);                  // slot 5, (no retail slot), pure (name from SP::cDynamicDrawBase)
   virtual bool GetMeshes(eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *); // slot 6, (no retail slot), pure (name from SP::cDynamicDrawBase)

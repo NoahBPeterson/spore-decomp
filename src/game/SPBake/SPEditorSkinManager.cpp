@@ -7,6 +7,8 @@
 #include "cSPVector3.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cEditorUIState.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWModel.h"
 #include "SP/cMeshData.h"
 #include "SP/cRuntimeCreatureResource.h"
 #include "SP/cSPEditorBlock.h"
@@ -207,6 +209,11 @@ struct SkinPartRef {
     RetailSkinPart* mpObject;
 
     SkinPartRef() {}
+    SkinPartRef(RetailSkinPart* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->mDrawRef.AddRef();
+    }
     SkinPartRef(const SkinPartRef& other) : mpObject(other.mpObject)
     {
         if (mpObject)
@@ -237,6 +244,8 @@ struct SkinPartRef {
 struct LimbSkinEntry {
     cSPEditorBlock* mBlock;
     SkinPartRef mSkinPart;
+
+    LimbSkinEntry(cSPEditorBlock* block, const SkinPartRef& skinPart) : mBlock(block), mSkinPart(skinPart) {}
 };
 
 __forceinline void DestructLimbEntries(LimbSkinEntry* first, LimbSkinEntry* last)
@@ -317,33 +326,44 @@ public:
     void ClearPtr100();            // 0x005227a0
 };
 
-class ThreadedObject {
-public:
-    void Release();                // 0x00404f90
-};
-
 struct DeformRecord {
     uint8_t mPad0[8];
     uint16_t mFlags;
     uint8_t mPadA[0x82];
 };
 
-struct RetailCreatureResource {
-    uint8_t mPad0[0x98];
-    DeformRecord* mDeformBegin;  // +0x98
-    DeformRecord* mDeformEnd;    // +0x9c
+struct DeformRecords {
+    DeformRecord* mpBegin;
+    DeformRecord* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
 
-struct RefVector {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
+// Retail cRuntimeCreatureResource keeps its 0x8c-byte deform records in a vector at +0x98.
+struct RetailCreatureResource {
+    uint8_t mPad0[0x98];
+    DeformRecords mDeforms;      // +0x98
+};
 
-    void ctorRef(void* p);                 // 0x00429360
-    void eraseRange(void* first, void* last);  // 0x00426280
-    void resize(int n);                    // 0x0041ee90
-    void dtorRef();                        // 0x0041eb80
-    bool emptyRef() const;                 // 0x00526430
+struct MeshVectorAllocator {
+    uint32_t mWords[2];
+    MeshVectorAllocator(const AllocTag& tag);  // 0x00429360
+};
+
+// eastl::vector<EA::AutoRefCount<cMeshData>, eastl::sp_vector_allocator> (cSkinObject::mBakedParts) with the
+// out-of-line members retail calls.
+struct MeshVector {
+    EA::AutoRefCount<cMeshData>* mpBegin;
+    EA::AutoRefCount<cMeshData>* mpEnd;
+    EA::AutoRefCount<cMeshData>* mpCapacity;
+    MeshVectorAllocator mAllocator;
+
+    MeshVector() : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(AllocTag()) {}
+    ~MeshVector();                                                                     // 0x0041eb80
+    void erase(EA::AutoRefCount<cMeshData>* first, EA::AutoRefCount<cMeshData>* last);  // 0x00426280
+    void resize(int n);                                                                // 0x0041ee90
+    bool empty() const;                                                                // 0x00526430
+    void clear() { erase(mpBegin, mpEnd); }
+    EA::AutoRefCount<cMeshData>& operator[](int n) { return mpBegin[n]; }
 };
 
 struct FixedVec16 {
@@ -452,6 +472,37 @@ static inline RetailPaintRequest* AsRetailPaintRequest(nSPSkinner::cPaintRequest
 static inline RetailSkinPart* AsRetailSkinPart(cSPEditorSkinPart* part)
 {
     return reinterpret_cast<RetailSkinPart*>(part);
+}
+
+static inline SkinPartRef& AsSkinPartRef(EA::AutoRefCount<cSPEditorSkinPart>& ref)
+{
+    return reinterpret_cast<SkinPartRef&>(ref);
+}
+
+static inline MeshVector& AsMeshVector(eastl::vector<EA::AutoRefCount<cMeshData>, eastl::sp_vector_allocator>& meshes)
+{
+    return reinterpret_cast<MeshVector&>(meshes);
+}
+
+// The header's vector type for cIModelWorld slot 61 (+0xf4, retail 0x0074a690). The slot's name comes from the dev
+// PDB's cModelWorld; SPEngine/SPGraphicsModelManager.cpp gives that name to 0x0074a700 (slot 63) instead, so it is
+// unconfirmed in retail.
+static inline eastl::vector<EA::AutoRefCount<cMeshData>, eastl::sp_vector_allocator>* AsMeshes(MeshVector* meshes)
+{
+    return reinterpret_cast<eastl::vector<EA::AutoRefCount<cMeshData>, eastl::sp_vector_allocator>*>(meshes);
+}
+
+// EA::AutoRefCount<cMeshData>::operator=, as retail inlines it.
+static inline void AssignMesh(EA::AutoRefCount<cMeshData>& ref, cMeshData* mesh)
+{
+    if (mesh != ref.mpObject) {
+        cMeshData* old = ref.mpObject;
+        if (mesh)
+            _InterlockedIncrement(reinterpret_cast<volatile long*>(&mesh->mRefCount.mValue));
+        ref.mpObject = mesh;
+        if (old)
+            old->Release();
+    }
 }
 
 static inline void SetPaintValues(PaintShaderData* data, uint8_t tag, const RetailPaintRequest* req)
@@ -633,15 +684,14 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
                 LimbSkinVector* limbVec = reinterpret_cast<LimbSkinVector*>(&mLimbSkins);
                 if (freeSlot == -1) {
                     freeSlot = skinCount;
-                    limbVec->PushBack5fc0(LimbSkinEntry());
-                    cSPEditorSkinPart* newPart = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorSkinPart;
-                    if (newPart)
-                        newPart->AddRef();
-                    mLimbSkins[freeSlot].second.mpObject = newPart;
-                    mLimbSkins[freeSlot].second->SetDefaultMaterial(mDefaultMaterial);
-                    mLimbSkins[freeSlot].second->Init(static_cast<uint32_t>(freeSlot) - 0x70020768, 0xefeb80ec, true);
-                    mLimbSkins[freeSlot].second->UpdateSceneObject(mSceneObjectModelWorld);
-                    mLimbSkins[freeSlot].second->SetVisibility(false);
+                    limbVec->PushBack5fc0(LimbSkinEntry(0, SkinPartRef(0)));
+                    EA::AutoRefCount<cSPEditorSkinPart>& newSkin = mLimbSkins.mpEnd[-1].second;
+                    AsSkinPartRef(newSkin).Assign5d80(
+                        AsRetailSkinPart(new (kEditorAllocName, 0, 0, 0, 0) cSPEditorSkinPart));
+                    newSkin->SetDefaultMaterial(mDefaultMaterial);
+                    newSkin->Init(static_cast<uint32_t>(freeSlot) - 0x70020768, 0xefeb80ec, true);
+                    newSkin->UpdateSceneObject(mSceneObjectModelWorld);
+                    newSkin->SetVisibility(false);
                 }
                 mLimbSkins[freeSlot].first = blockList[i];
                 mLimbSkins[freeSlot].second->SetVisibility(true);
@@ -735,70 +785,42 @@ void cSPEditorSkinManager::UpdatePaintedSkin()
 namespace SP {
 void cSPEditorSkinManager::SetPaintingEnabled(bool enable)
 {
-    if (!enable || mPaintEnabled) {
-        if (!enable && mPaintEnabled) {
-            if (IsSkinPaintRunning())
-                TickState::Get()->ClearPtr(mPaintRequest.mpObject);
-            TickState::Get()->ClearPtr100();
-            if (mPaintRequest.mpObject) {
-                nSPSkinner::cPaintRequest* oldReq = mPaintRequest.mpObject;
-                mPaintRequest.mpObject = 0;
-                oldReq->Release();
-            }
-            mPaintEnabled = false;
-        }
-        return;
-    }
+    if (enable && !mPaintEnabled) {
+        Update(0, true, cEditorUIState());
+        mCompleteSkin->BuildSkeleton();
+        mCompleteSkin->BuildWeights();
+        mCompleteSkin->BuildCharts();
 
-    Update(0, true, cEditorUIState());
+        RetailCreatureResource* res = reinterpret_cast<RetailCreatureResource*>(mCompleteSkin->mResource.mpObject);
+        DeformRecord* deforms = res->mDeforms.mpBegin;
+        cSPEditorBlock** blocks = mCompleteSkin->mOrderedBlocks.mpBegin;
+        int numDeforms = res->mDeforms.size();
 
-    cSPEditorSkinPart* part = mCompleteSkin.mpObject;
-    part->BuildSkeleton();
-    part->BuildCharts();
-    part->BuildWeights();
-
-    RetailCreatureResource* res = reinterpret_cast<RetailCreatureResource*>(part->mResource.mpObject);
-    DeformRecord* deformBegin = res->mDeformBegin;
-    int deformCount = static_cast<int>(res->mDeformEnd - res->mDeformBegin);
-
-    RefVector vec;
-    vec.mpBegin = 0;
-    vec.mpEnd = 0;
-    vec.mpCapacity = 0;
-    unsigned char allocPad = 0;
-    vec.ctorRef(&allocPad);
-
-    RefVector* orderedBlocks = reinterpret_cast<RefVector*>(&part->mOrderedBlocks);
-    orderedBlocks->eraseRange(orderedBlocks->mpBegin, orderedBlocks->mpEnd);
-    orderedBlocks->resize(deformCount);
-
-    for (int i = 0; i < deformCount; ++i) {
-        if ((deformBegin[i].mFlags & 1) == 0) {
-            cMaterialInfo* matInfo = part->mBlockMatInfos[i].mpObject;
-            void* subMat = matInfo->mData[0]->mShaderDataPtr;
-            vec.eraseRange(vec.mpBegin, vec.mpEnd);
-            void** vtable = *reinterpret_cast<void***>(subMat);
-            typedef void(__thiscall* CollectBlocksFn)(void*, void*);
-            reinterpret_cast<CollectBlocksFn>(vtable[0xf4 / 4])(subMat, &vec);
-            if (!vec.emptyRef()) {
-                void* newVal = *static_cast<void**>(vec.mpBegin);
-                void** slot = static_cast<void**>(orderedBlocks->mpBegin) + i;
-                if (newVal != *slot) {
-                    void* oldVal = *slot;
-                    if (newVal != 0) {
-                        long* refCount = reinterpret_cast<long*>(static_cast<char*>(newVal) + 4);
-                        _InterlockedIncrement(refCount);
-                    }
-                    *slot = newVal;
-                    if (oldVal != 0)
-                        static_cast<ThreadedObject*>(oldVal)->Release();
-                }
+        MeshVector meshes;
+        AsMeshVector(mCompleteSkin->mBakedParts).clear();
+        AsMeshVector(mCompleteSkin->mBakedParts).resize(numDeforms);
+        for (int i = 0; i < numDeforms; i++) {
+            if ((deforms[i].mFlags & 1) == 0) {
+                cMWModel* model = blocks[i]->mModel;
+                meshes.clear();
+                model->mWorld->GetBakedMeshesUnscaled(model, AsMeshes(&meshes));
+                if (!meshes.empty())
+                    AssignMesh(mCompleteSkin->mBakedParts.mpBegin[i], meshes[0]);
             }
         }
+        TickState::Get()->ClearPtr100();
+        mPaintEnabled = true;
+    } else if (!enable && mPaintEnabled) {
+        if (IsSkinPaintRunning())
+            TickState::Get()->ClearPtr(mPaintRequest.mpObject);
+        TickState::Get()->ClearPtr100();
+        if (mPaintRequest.mpObject) {
+            nSPSkinner::cPaintRequest* oldReq = mPaintRequest.mpObject;
+            mPaintRequest.mpObject = 0;
+            oldReq->Release();
+        }
+        mPaintEnabled = false;
     }
-    TickState::Get()->ClearPtr100();
-    mPaintEnabled = true;
-    vec.dtorRef();
 }
 }  // namespace SP
 

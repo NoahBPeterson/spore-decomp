@@ -1,0 +1,5 @@
+{
+  "SP::cSPEditorSkinPart": {
+    "evidence": "no member change here: retail cSkinObject is 0xbc (its override), which puts cDynamicDrawBase at +0xbc and mOrderedBlocks through mLastPassHighQuality 4 bytes after the dev re-layout (mQualityTimer, 8-byte aligned, stays at +0x108, as do the members after it); the byte-exact constructor 0x004cc190 (slice s004cc190) stores vtable 0x13f05b0 at +0xbc and initialises mDrawMaterial +0xd4, mInstance +0xd8, mModel +0xe0, mSpecParams +0xf8, mAllowHighQualityPass +0x104, mLastPassHighQuality +0x105, mQualityTimer +0x108, mSkinResolutionRealtime +0x120, mSkinResolutionHighQuality +0x124, mSkinResolution +0x128, mExpand +0x12c; operator new 0xf473a0 is passed 0x130 (0x004c38e0)"
+  }
+}
