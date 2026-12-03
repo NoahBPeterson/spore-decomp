@@ -27,3 +27,7 @@
 ../src/game/Spui/SPUIAnimation.cpp  ?AddAnimation@SPUIAnimationSequenceImpl@@QAEXPBUAnimationStorage@@PAVIRefCount@COM@EA@@I@Z  007f8fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationTargetOscillatingFill@@YAPAU?$AnimationInstance@UWindowShadeAnimData@@@@PAU1@PAVIWindowMethods@@IMMM@Z  007f7670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?DestroyAnimationInfoAndAdvance@@YAPAUAnimationInfoStorage@@PAU1@00@Z  007f6f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationTargetPosition@@YAPAU?$AnimationInstance@UWindowPositionAnimData@@@@PAU1@PAVIWindowMethods@@MMMMH@Z  007f80d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationRotation@@YAPAU?$AnimationInstance@UWindowRotationAnimData@@@@PAU1@PAVIWindowMethods@@MMMMMMH@Z  007f8140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationTargetPosition@@YAPAU?$AnimationInstance@UWindowPositionAnimData@@@@PAU1@PAVIWindowMethods@@U?$Point2DT@M@EA@@PAUAnimationTimerStorage@@@Z  007f7050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationTargetOffset@@YAPAU?$AnimationInstance@UWindowPositionAnimData@@@@PAU1@PAVIWindowMethods@@U?$Point2DT@M@EA@@PAUAnimationTimerStorage@@@Z  007f7100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

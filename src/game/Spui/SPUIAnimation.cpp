@@ -29,6 +29,22 @@
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2f;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4f;
 
+// EA's point value constructs its two components in place for by-value arguments.
+namespace EA {
+template <class T> struct Point2DT {
+    T x, y;
+    Point2DT(T px, T py) : x(px), y(py) {}
+    Point2DT(const Point2DT& other) : x(other.x), y(other.y) {}
+};
+}
+
+inline cSPVector4::cSPVector4(float px, float py, float pz, float pw) {
+    x = px; y = py; z = pz; w = pw;
+}
+inline cSPVector4::cSPVector4(const cSPVector4& other) {
+    x = other.x; y = other.y; z = other.z; w = other.w;
+}
+
 // Retail vtables and constants (address in comment).
 extern void* g_cAnimationVtable;       // 0x013f6400 (cSPUIAnimator::cAnimation)
 extern void* g_cAnimationTimerVtable;  // 0x013f63fc (cSPUIAnimator::cAnimationTimer)
@@ -188,6 +204,7 @@ struct WindowPositionAnimData {
     IWindowMethods* mpWin;
     Vector2f mTargetPos;
     Vector2f mFromPos;
+    WindowPositionAnimData() : mpWin(0) {}
 };
 
 // Retail cSPUIWindowAnimationTargetScale stores independent X/Y target & from scales (0x14 bytes),
@@ -390,10 +407,10 @@ bool WindowRotationUpdate(AnimationInstance<WindowRotationAnimData>* anim,
                           float elapsedTime, float deltaTime, int action);
 AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTargetPosition(
     AnimationInstance<WindowPositionAnimData>* out, IWindowMethods* target,
-    Vector2f pos, AnimationTimerStorage* timer);
+    EA::Point2DT<float> pos, AnimationTimerStorage* timer);
 AnimationInstance<WindowRotationAnimData>* __cdecl SPUICreateWindowAnimationRotation(
     AnimationInstance<WindowRotationAnimData>* out, IWindowMethods* target,
-    float vx, float vy, float vz, float vw, AnimationTimerStorage* timer);
+    cSPVector4 rotation, AnimationTimerStorage* timer);
 AnimationInstance<WindowScaleAnimData>* __cdecl SPUICreateWindowAnimationTargetScale(
     AnimationInstance<WindowScaleAnimData>* out, IWindowMethods* target,
     float scale, AnimationTimerStorage* timer);
@@ -1014,18 +1031,16 @@ AnimationStorage* AnimationStorage::Assign(const AnimationStorage* src)
 // @ 0x007f7050
 AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTargetPosition(
     AnimationInstance<WindowPositionAnimData>* out, IWindowMethods* target,
-    Vector2f pos, AnimationTimerStorage* timer)
+    EA::Point2DT<float> pos, AnimationTimerStorage* timer)
 {
-    ITimeFunctionMethods* tf = timer->mpTimeFunction;
     out->vptr = &g_cAnimationVtable;
     out->mTimer.vptr = &g_cAnimationTimerVtable;
     out->mTimer.mpTimeFunction = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mTimer.mpTimeFunction, tf);
-    out->mData.mpWin = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mData.mpWin, target);
-    out->mData.mTargetPos = pos;
+    RefAssign(out->mTimer.mpTimeFunction, timer->mpTimeFunction);
+    WindowPositionAnimData* data = new (&out->mData) WindowPositionAnimData();
+    RefAssign(data->mpWin, target);
+    data->mTargetPos.x = pos.x;
+    data->mTargetPos.y = pos.y;
     out->mActionFunc = &WindowTargetPositionUpdate;
     return out;
 }
@@ -1033,18 +1048,16 @@ AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTarg
 // @ 0x007f7100
 AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTargetOffset(
     AnimationInstance<WindowPositionAnimData>* out, IWindowMethods* target,
-    Vector2f offset, AnimationTimerStorage* timer)
+    EA::Point2DT<float> offset, AnimationTimerStorage* timer)
 {
-    ITimeFunctionMethods* tf = timer->mpTimeFunction;
     out->vptr = &g_cAnimationVtable;
     out->mTimer.vptr = &g_cAnimationTimerVtable;
     out->mTimer.mpTimeFunction = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mTimer.mpTimeFunction, tf);
-    out->mData.mpWin = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mData.mpWin, target);
-    out->mData.mTargetPos = offset;
+    RefAssign(out->mTimer.mpTimeFunction, timer->mpTimeFunction);
+    WindowPositionAnimData* data = new (&out->mData) WindowPositionAnimData();
+    RefAssign(data->mpWin, target);
+    data->mTargetPos.x = offset.x;
+    data->mTargetPos.y = offset.y;
     out->mActionFunc = &WindowTargetOffsetUpdate;
     return out;
 }
@@ -1085,7 +1098,7 @@ bool WindowRotationUpdate(AnimationInstance<WindowRotationAnimData>* anim,
 // @ 0x007f7290
 AnimationInstance<WindowRotationAnimData>* __cdecl SPUICreateWindowAnimationRotation(
     AnimationInstance<WindowRotationAnimData>* out, IWindowMethods* target,
-    float vx, float vy, float vz, float vw, AnimationTimerStorage* timer)
+    cSPVector4 rotation, AnimationTimerStorage* timer)
 {
     ITimeFunctionMethods* tf = timer->mpTimeFunction;
     out->vptr = &g_cAnimationVtable;
@@ -1096,10 +1109,10 @@ AnimationInstance<WindowRotationAnimData>* __cdecl SPUICreateWindowAnimationRota
     out->mData.mpWin = 0;
     _ReadWriteBarrier();
     RefAssign(out->mData.mpWin, target);
-    out->mData.mTargetRotation.x = vx;
-    out->mData.mTargetRotation.y = vy;
-    out->mData.mTargetRotation.z = vz;
-    out->mData.mTargetRotation.w = vw;
+    out->mData.mTargetRotation.x = rotation.x;
+    out->mData.mTargetRotation.y = rotation.y;
+    out->mData.mTargetRotation.z = rotation.z;
+    out->mData.mTargetRotation.w = rotation.w;
     out->mActionFunc = &WindowRotationUpdate;
     return out;
 }
@@ -1416,10 +1429,7 @@ AnimationInstance<WindowPositionAnimData>* SPUICreateWindowAnimationTargetPositi
 {
     AnimationTimerStorage timer;
     SPUICreateAnimationTimerInterpolation(&timer, duration, from, type);
-    Vector2f pos;
-    pos.x = x;
-    pos.y = y;
-    SPUICreateWindowAnimationTargetPosition(out, win, pos, &timer);
+    SPUICreateWindowAnimationTargetPosition(out, win, EA::Point2DT<float>(x, y), &timer);
     ReleaseRef(timer.mpTimeFunction);
     return out;
 }
@@ -1431,7 +1441,7 @@ AnimationInstance<WindowRotationAnimData>* SPUICreateWindowAnimationRotation(
 {
     AnimationTimerStorage timer;
     SPUICreateAnimationTimerInterpolation(&timer, duration, from, type);
-    SPUICreateWindowAnimationRotation(out, win, vx, vy, vz, vw, &timer);
+    SPUICreateWindowAnimationRotation(out, win, cSPVector4(vx, vy, vz, vw), &timer);
     ReleaseRef(timer.mpTimeFunction);
     return out;
 }
