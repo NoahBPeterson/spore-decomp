@@ -23,7 +23,7 @@ bool EA::Audio::PrimitiveBase::Init()
     if (*config) {
         IConfiguration* previous = *config;
         *config = 0;
-        previous->slot_1(); // IConfiguration::Release, retail slot 1.
+        previous->Release();
     }
     // GetConfiguration evaluates Id after forming the configuration output.
     ((bool (__thiscall*)(SystemAT*, unsigned int, IConfiguration**, unsigned int))

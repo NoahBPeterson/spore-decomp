@@ -613,7 +613,7 @@ nSPSkinner::cPaintSystem::~cPaintSystem()
     if (mParticleTickJob.mpObject)
         mParticleTickJob->Release();
     if (mFXWorld.mpObject)
-        mFXWorld->slot_1();
+        mFXWorld->Release();
     if (mpCurrentEffect.mpObject)
         mpCurrentEffect->Release();
     ScriptQueue_Free(&mScriptQueue);
@@ -669,7 +669,7 @@ void nSPSkinner::cPaintSystem::Shutdown()
         mpMaterial.mpObject = 0;
     }
     if (mFXWorld.mpObject) {
-        mFXWorld->slot_1();
+        mFXWorld->Release();
         mFXWorld.mpObject = 0;
     }
     GetEffectsManager()->DestroyEffectsWorld(0x37f23d0);
