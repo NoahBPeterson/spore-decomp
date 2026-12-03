@@ -4,6 +4,7 @@
 
 #include <intrin.h>
 #include "game/types.h"
+#include "sse_helpers.h"
 #include <math.h>
 #include "rw/graphics/EmbeddedState.h"
 
@@ -162,19 +163,21 @@ void TerraBlend(float* out, float a, float b)
     out[0] = fhi;
 }
 
+static inline const float& MaxTerraformStrength(const float& a, const float& b)
+{
+    return (a > b) ? a : b;
+}
+
 // @ 0x00fc2300
 float TerraStrengthPick(float a, float b, float radius)
 {
     float local[2];
     TerraBlend(local, a, b);
-    float r = radius;
-    r = (r > local[0]) ? r : local[0];
-    r = (r < local[1]) ? r : local[1];
+    float r = SseClamp(radius, local[0], local[1]);
 
     float f = ((b - g_kLavaThreshold) * g_kLavaMaxCoverage) / (1.0f - g_kLavaThreshold);
-    float v = (0.0f > f) ? 0.0f : f;
-
-    return (v > r) ? v : r;
+    float v = SseMaxZero(f);
+    return MaxTerraformStrength(v, r);
 }
 
 // @ 0x00fc23b0
