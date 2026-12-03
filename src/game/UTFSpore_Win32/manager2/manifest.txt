@@ -40,3 +40,4 @@
 ../src/game/UTFSpore_Win32/manager2.cpp  ?SetCursorLocation@RetailWindowMgr@@QAEXPBM@Z  00958070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?Swap@RenderableListChunk@UTFWin@EA@@QAEXAAU123@@Z  0095ba90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?DetachWindow@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00959e00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowLayout@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00959fe0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

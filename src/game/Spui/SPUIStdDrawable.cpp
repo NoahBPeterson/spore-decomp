@@ -97,6 +97,7 @@ struct StdDrawableImageInfo : public ImageInfoResourceBase, public ImageInfoSeri
     cDropShadowDescriptor mShadowStroke;     // +0x48
     cDropShadowDescriptor mShadowHalo;       // +0x70
 
+    virtual void GetSerializationInfo(SerInfo &info);
     StdDrawableImageInfo *Construct();                                 // 0x00830810
     void *ScalarDtor(unsigned int flags);                              // 0x00831030
     void CopyFrom(const StdDrawableImageInfo *src);                    // 0x008310a0
@@ -278,11 +279,13 @@ StdDrawableImageInfo *StdDrawableImageInfo::Construct()
 }
 
 // @ 0x00830910
-void ImageInfoSerializableBase::GetSerializationInfo(SerInfo &info)
+#pragma optimize("", off)
+void StdDrawableImageInfo::GetSerializationInfo(SerInfo &info)
 {
-    InitImageInfoSerItem(&info, static_cast<StdDrawableImageInfo *>(this));
+    InitImageInfoSerItem(&info, this);
     info.mClassId = GetClassId();
 }
+#pragma optimize("", on)
 
 // @ 0x00830950
 SPUIStdDrawable *SPUIStdDrawable::Construct()

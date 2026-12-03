@@ -275,7 +275,6 @@ struct cPaintEffectBase0 {
 };
 
 struct cPaintParticleEffect : cPaintEffectBase0, cPaintBrushDescription {
-    int mComponentId;                                                       // +0xb4
 };
 
 struct cPaintEffectsManager {
@@ -559,7 +558,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b, cComponentStats
         for (int j = 0, n = particles.size(); j < n; j++) {
             cPaintParticleEffect* effect =
                 GetEffectsManager()->CreateEffect(0x26, particles.mpBegin[j], mComponentId);
-            effect->mComponentId = mComponentId;
+            effect->mRuntimeComponentId = mComponentId;
             uint32_t seed = sRandom.RandomUint32Uniform();
             GetPaintSystem()->AddParticle(effect, tc, seed);
         }

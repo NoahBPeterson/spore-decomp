@@ -13,6 +13,17 @@ extern "C" double __cdecl cos(double);
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "EA/RefCountTemplate.h"
+namespace EA {
+template <>
+class RefCountTemplate<int> {
+ public:
+  RefCountTemplate() : mRefCount(0) {}
+  virtual ~RefCountTemplate() {}
+  int AddRef();
+  int Release();
+  int mRefCount;
+};
+}  // namespace EA
 #include "EA/IO/IStream.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -92,6 +103,14 @@ struct EffectString : eastl::basic_string<char, eastl::allocator> {
         ScratchSlots<3>();
         AllocateSelf();
     }
+    EffectString(const EffectString& x)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    void RangeInitialize(const char* first, const char* last); // 0x0047d390
     ~EffectString()
     {
         if ((mpCapacity - mpBegin) > 1)
@@ -173,9 +192,12 @@ struct ParticleSelectVector : ParticleSelectVectorBase {
     int count() const { return mpEnd - mpBegin; }
 };
 
-struct SpineRangePair {
-    float v[2];
-    float& operator[](int i) { return v[i]; }
+struct SpineRange {
+    float x, y;
+    SpineRange() {}
+    SpineRange(const SpineRange& o) { x = o.x; y = o.y; }
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
 };
 
 struct cSPSkinPaintDistributeDescription : cDescription {   // 0x54
@@ -186,7 +208,7 @@ struct cSPSkinPaintDistributeDescription : cDescription {   // 0x54
     uint32_t mRegionFlags;                  // +0x24
     float mBackCutoff;                      // +0x28
     float mBellyCutoff;                     // +0x2c
-    float mSpineRange[2];                   // +0x30
+    SpineRange mSpineRange;                 // +0x30
     bool mInvertRegions;                    // +0x38
     bool mCenterOnly;                       // +0x39
     bool mExtraCover;                       // +0x3a
@@ -479,11 +501,11 @@ void cSPSkinPaintDistributeRegionCommand::Execute(cArguments* args)
     }
     opt = args->OptionArguments("bodyRange", 2);
     if (opt) {
-        reinterpret_cast<SpineRangePair&>(mState->mDesc.mSpineRange)[0] = ParseRangedFloat(mParser, opt[0], 0.0f, 1.0f);
-        reinterpret_cast<SpineRangePair&>(mState->mDesc.mSpineRange)[1] = ParseRangedFloat(mParser, opt[1], 0.0f, 1.0f);
+        mState->mDesc.mSpineRange[0] = ParseRangedFloat(mParser, opt[0], 0.0f, 1.0f);
+        mState->mDesc.mSpineRange[1] = ParseRangedFloat(mParser, opt[1], 0.0f, 1.0f);
     } else {
-        reinterpret_cast<SpineRangePair&>(mState->mDesc.mSpineRange)[0] = 0.0f;
-        reinterpret_cast<SpineRangePair&>(mState->mDesc.mSpineRange)[1] = 1.0f;
+        mState->mDesc.mSpineRange[0] = 0.0f;
+        mState->mDesc.mSpineRange[1] = 1.0f;
     }
     mState->mDesc.mCenterOnly = args->HasFlag("centerOnly");
     mState->mDesc.mInvertRegions = args->HasFlag("inverse");
@@ -560,9 +582,7 @@ cSPSkinPaintDistributeDescription& cSPSkinPaintDistributeDescription::operator=(
     mRegionFlags = other.mRegionFlags;
     mBackCutoff = other.mBackCutoff;
     mBellyCutoff = other.mBellyCutoff;
-    struct SpineRangeCopy { float a, b; };
-    *static_cast<SpineRangeCopy*>(static_cast<void*>(mSpineRange)) =
-        *static_cast<const SpineRangeCopy*>(static_cast<const void*>(other.mSpineRange));
+    mSpineRange = other.mSpineRange;
     mInvertRegions = other.mInvertRegions;
     mCenterOnly = other.mCenterOnly;
     mExtraCover = other.mExtraCover;
@@ -572,15 +592,19 @@ cSPSkinPaintDistributeDescription& cSPSkinPaintDistributeDescription::operator=(
     return *this;
 }
 
+inline EA::Swarm::cDescription::cDescription() {}
+
 // @ 0x0052fc10
 cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription(
     const cSPSkinPaintDistributeDescription& src)
-    : mParticleDescId(src.mParticleDescId)
+    : mEffect(src.mEffect)
+    , mParticleDescId(src.mParticleDescId)
     , mSpacing(src.mSpacing)
     , mLimit(src.mLimit)
     , mRegionFlags(src.mRegionFlags)
     , mBackCutoff(src.mBackCutoff)
     , mBellyCutoff(src.mBellyCutoff)
+    , mSpineRange(src.mSpineRange)
     , mInvertRegions(src.mInvertRegions)
     , mCenterOnly(src.mCenterOnly)
     , mExtraCover(src.mExtraCover)
@@ -588,9 +612,7 @@ cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription(
     , mParticleSelect(src.mParticleSelect)
     , mParticleSelectIndependent(src.mParticleSelectIndependent)
 {
-    mEffect.assign(src.mEffect.mpBegin, src.mEffect.mpEnd);
-    mSpineRange[0] = src.mSpineRange[0];
-    mSpineRange[1] = src.mSpineRange[1];
+    ScratchSlots<13>();
 }
 
 // @ 0x0052fd80
@@ -641,7 +663,7 @@ void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistrib
     ReadUint32(stream, &d->mRegionFlags, 1, 0);
     ReadFloat32(stream, &d->mBackCutoff, 1, 0);
     ReadFloat32(stream, &d->mBellyCutoff, 1, 0);
-    stream->Read(&d->mSpineRange, 8);
+    stream->Read(&d->mSpineRange.x, 8);
     ReadBool8(stream, &d->mInvertRegions);
     ReadBool8(stream, &d->mCenterOnly);
     ReadBool8(stream, &d->mExtraCover);
@@ -687,7 +709,7 @@ void WriteDistributeDescription(IStream* stream, cSPSkinPaintDistributeDescripti
     Write(stream, d->mRegionFlags);
     Write(stream, d->mBackCutoff);
     Write(stream, d->mBellyCutoff);
-    stream->Write(&d->mSpineRange, 8);
+    stream->Write(&d->mSpineRange.x, 8);
     Write(stream, d->mInvertRegions);
     Write(stream, d->mCenterOnly);
     Write(stream, d->mExtraCover);

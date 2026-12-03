@@ -790,7 +790,7 @@ void cSPSkinPaintParticleAddDescCommand::AddDesc(EA::ArgScript::cArguments& args
 }
 
 // @ 0x0053a4a0
-nSPSkinner::cPaintBrushDescription* cSPSkinPaintParticleDescription::GetChain()
+nSPSkinner::cPaintBrushDescription* nSPSkinner::cPaintBrushDescription::GetChain()
 {
     EffectsManagerRetail* mgr = SP_EffectsManager();
     if (!mgr || mChainId < 0 || mRuntimeComponentId < 0)

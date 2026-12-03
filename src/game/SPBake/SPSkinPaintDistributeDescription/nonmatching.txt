@@ -2,6 +2,5 @@
 0052f170 320 OnEndParse; complete but /Od layout/EH frame differs
 0052f6b0 76 AddCommands; complete but EH frame/layout differs
 0052f9f0 73 add-effect helper; complete but EH frame/layout differs; equiv: WEAK (ecx fixed; 48.5% coverage)
-0052fc10 116 swarm effect ctor; complete but byte layout differs; equiv: FAIL (ecx fixed; 5/5 mismatched)
 0052fd80 33 command dtor; complete but byte layout differs
 00530770 127 vector copy ctor: EH frame + uninitialized_copy shape (mine 146 vs orig 241)

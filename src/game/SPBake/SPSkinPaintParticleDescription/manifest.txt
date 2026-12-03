@@ -18,3 +18,4 @@
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ??1cSPSkinPaintParticleEffectBlockCommand@@QAE@XZ  0053a220  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Resize20@ModifierVector@@QAEXI@Z  0053b8a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ??0PaintVarModifier@ArgScript@EA@@QAE@XZ  0053cca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?GetChain@cPaintBrushDescription@nSPSkinner@@UAEPAU12@XZ  0053a4a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -28,6 +28,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include <intrin.h>
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
@@ -122,6 +123,7 @@ struct IWindowInterface : public EA::UTFWin::IWindow {
   virtual bool ChildAdd(EA::UTFWin::IWindow*);                             // slot 54 (+0xd8)
   virtual void ChildRemove(EA::UTFWin::IWindow*);                          // slot 55 (+0xdc)
   virtual void ChildDelete(EA::UTFWin::IWindow*);                          // slot 56 (+0xe0)
+  void WindowSetFlag(uint32_t flag, bool value);                           // 0x00961760 Window::SetFlag
 };
 
 // EA/UTFWin/Draw2D.h leaves slot 15 as slot_15_FillQuad() because EA::Point2DT has no header.
@@ -185,6 +187,12 @@ struct ConsoleLineAllocator {
   void* mpTail;                                                            // +0x08
   uint32_t mCapacity;                                                      // +0x0c
 
+  ConsoleLineAllocator(void* pObj, void* vtbl0, void* vtbl1)
+  {
+    *reinterpret_cast<void**>(pObj) = vtbl0;
+    *reinterpret_cast<void**>(reinterpret_cast<char*>(pObj) + 4) = vtbl1;
+    Init(0);
+  }
   void Init(int arg);                                                      // 0x009677d0
   void Reset();                                                            // 0x00967690
   void* AllocBlock(uint32_t size, int align);                              // 0x009676a0
@@ -198,6 +206,12 @@ struct ConsoleLineList {
   ConsoleLine* mpNext;                                                     // +0x00
   ConsoleLine* mpPrev;                                                     // +0x04
 
+  ConsoleLineList()
+  {
+    ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(this));
+    mpPrev = sentinel;
+    mpNext = sentinel;
+  }
   void Destroy();                                                          // 0x00620230 intrusive_list_base::~intrusive_list_base
 };
 
@@ -220,6 +234,16 @@ struct ChannelColorMap {
   eastl::prime_rehash_policy mRehashPolicy;                                // +0x10
   eastl::allocator mAllocator;                                             // +0x1c
 
+  ChannelColorMap()
+  {
+    mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mRehashPolicy.mfGrowthFactor = 2.0f;
+    _ReadWriteBarrier();
+    mnBucketCount = 1;
+    mpBuckets = static_cast<ChannelColorNode**>(static_cast<void*>(&g_EmptyHashBucket));
+    mnElementCount = 0;
+    mRehashPolicy.mnNextResize = 0;
+  }
   void DoFreeNodes(ChannelColorNode** buckets, uint32_t n);                // 0x00693230
   void Find(ChannelColorIter* out, const char** pkey);                     // 0x0096ab90
 
@@ -236,45 +260,24 @@ struct ConsoleWindow;
 
 struct SerializableSlot {
   void* mpVtblSerializable;                                                // +0x00
+  SerializableSlot();                                                      // 0x00962a10 Window::Window
 };
 
 struct ConsoleWindowIWindow {
   void* mpVtblIWindow;                                                     // +0x00 (ConsoleWindow+0x04)
 
-  // Retail EA::UTFWin::Window data (+0x008..+0x20b of ConsoleWindow)
-  EA::UTFWin::WindowNode mWindowNode;                                      // +0x008
-  int mRefCount;                                                           // +0x028
-  uint32_t mFlags;                                                         // +0x02c
-  uint32_t mStateBits;                                                     // +0x030
-  EA::UTFWin::IWindowMgr* mpWinMgr;                                        // +0x034
-  EA::UTFWin::Window* mpWinParent;                                         // +0x038
-  eastl::intrusive_list<eastl::intrusive_list_node> mChildList;            // +0x03c
-  uint32_t mWinProcPool[8];                                                // +0x044
-  eastl::list<void*, void*> mWinProcList;                                  // +0x064
-  uint32_t mWinProcExtra;                                                  // +0x070
-  uint32_t mInstanceId;                                                    // +0x074
-  uint32_t mId;                                                            // +0x078
-  uint32_t mCommandId;                                                     // +0x07c
-  uint32_t mCursor;                                                        // +0x080
-  int mState;                                                              // +0x084
+  // Retail EA::UTFWin::Window data (+0x008..+0x20b of ConsoleWindow), POD storage so no pre-WindowCtor runs
+  uint32_t mWindowPreArea[0x20];                                           // +0x008..+0x087
   EA::RectT<float> mArea;                                                  // +0x088
-  EA::RectT<float> mPhysicalArea;                                          // +0x098
-  uint32_t mShadeColor;                                                    // +0x0a8
-  uint32_t mGlobalShadeColor;                                              // +0x0ac
-  eastl::basic_string<wchar_t, eastl::allocator> mText;                    // +0x0b0
-  uint32_t mTextStyle;                                                     // +0x0c0
-  EA::UTFWin::Transform mLocalXform;                                       // +0x0c4
-  EA::UTFWin::Transform mInvLocalXform;                                    // +0x108
-  EA::UTFWin::Transform mRenderXform;                                      // +0x14c
-  EA::UTFWin::Transform mInvGlobalXform;                                   // +0x190
-  EA::UTFWin::DisplayListEntry* mpDLEnt;                                   // +0x1d4
-  uint32_t mFillColor;                                                     // +0x1d8
-  int mInvalidationSpinCount;                                              // +0x1dc
-  EA::AutoRefCount<EA::UTFWin::IDrawable> mpFillDrawable;                  // +0x1e0
-  EA::AutoRefCount<EA::UTFWin::IRenderer> mpRenderer;                      // +0x1e4
-  EA::AutoRefCount<EA::UTFWin::IShader> mpShader;                          // +0x1e8
-  eastl::hash_map<unsigned int, EA::AutoRefCount<EA::COM::IUnknown32> > mUserData; // +0x1ec
+  uint32_t mWindowPostArea[0x46];                                          // +0x098..+0x1af
+  uint32_t mUserDataStorage[0x17];                                         // +0x1b0..+0x20b
 
+  void WindowInvalidateLayout();                                           // 0x009609b0 Window::InvalidateLayout
+  void InvalidateLayout();                                                 // 0x00969ed0
+};
+
+// Retail EA::UTFWin::Window is 0x20c bytes (mArea at +0x88) vs 0x1f8 in EA/UTFWin/Window.h.
+struct ConsoleWindow : public SerializableSlot, public ConsoleWindowIWindow {
   // ConsoleWindow own data (+0x20c..+0x86f of ConsoleWindow)
   ConsoleLineAllocator mAllocator;                                         // +0x20c
   uint32_t mMaxLines;                                                      // +0x21c
@@ -296,13 +299,6 @@ struct ConsoleWindowIWindow {
   bool mbHasScrollbar;                                                     // +0x868
   float mFontSize;                                                         // +0x86c
 
-  ConsoleWindowIWindow() : mTypesetter(0), mLineLayout(0) {}
-  void WindowInvalidateLayout();                                           // 0x009609b0 Window::InvalidateLayout
-  void InvalidateLayout();                                                 // 0x00969ed0
-};
-
-// Retail EA::UTFWin::Window is 0x20c bytes (mArea at +0x88) vs 0x1f8 in EA/UTFWin/Window.h.
-struct ConsoleWindow : public SerializableSlot, public ConsoleWindowIWindow {
   // External Window / CustomWindow base helpers
   void WindowCtor();                                                       // 0x00962a10 Window::Window
   void WindowTeardown();                                                   // 0x00962740 Window::~Window
@@ -442,15 +438,17 @@ void ConsoleWindow::UpdateScrollbarPos()
   sbWin->SetArea(sbRect);
 }
 
+struct ConsoleWindowIWindowLayoutView { uint8_t pad[0x85d]; bool mbLayoutDirty; };
+
 // @ 0x00969ed0
 void ConsoleWindowIWindow::InvalidateLayout()
 {
   __assume(this != 0);
   WindowInvalidateLayout();
-  ConsoleWindow& base = static_cast<ConsoleWindow&>(*this);
+  ConsoleWindow& base = *reinterpret_cast<ConsoleWindow*>(reinterpret_cast<char*>(this) - 4);
   base.UpdateScrollbarPos();
   base.UpdateScrollbarValue(0);
-  mbLayoutDirty = true;
+  reinterpret_cast<ConsoleWindowIWindowLayoutView*>(this)->mbLayoutDirty = true;
 }
 
 // @ 0x00969f00
@@ -857,56 +855,49 @@ int ConsoleWindow::OnRebuild(EA::UTFWin::RenderContext* ctx)
 
 // @ 0x0096b0b0
 ConsoleWindow::ConsoleWindow(bool hasScrollbar)
+  : mAllocator(this, g_vtbl_ConsoleWindow_ISerializable, g_vtbl_ConsoleWindow_IWindow)
+  , mMaxLines(0x3e8)
+  , mBufferSize(0x1000)
+  , mScrollPos(0)
+  , mTotalHeight(0)
+  , mLineList()
+  , mLineCount(0)
+  , mChannelColors()
+  , mTypesetter(0)
+  , mLineLayout(0)
 {
-  WindowCtor();
-
-  mpVtblSerializable = g_vtbl_ConsoleWindow_ISerializable;
-  mpVtblIWindow = g_vtbl_ConsoleWindow_IWindow;
-
-  mAllocator.Init(0);
-
-  mMaxLines = 0x3e8;
-  mBufferSize = 0x1000;
-  mScrollPos = 0;
-  mTotalHeight = 0;
-  ConsoleLine* sentinel = static_cast<ConsoleLine*>(static_cast<void*>(&mLineList));
-  mLineList.mpNext = sentinel;
-  mLineList.mpPrev = sentinel;
-  mLineCount = 0;
-  mChannelColors.mRehashPolicy.mfMaxLoadFactor = 0.0f;
-  mChannelColors.mRehashPolicy.mfGrowthFactor = 0.0f;
-  mChannelColors.mnBucketCount = 1;
-  mChannelColors.mpBuckets = static_cast<ChannelColorNode**>(static_cast<void*>(&g_EmptyHashBucket));
-  mChannelColors.mnElementCount = 0;
-  mChannelColors.mRehashPolicy.mnNextResize = 0;
-  mInnerRect.mLeft = 0.0f;
-  mInnerRect.mTop = 0.0f;
-  mInnerRect.mRight = 0.0f;
-  mInnerRect.mBottom = 0.0f;
-
   mBackColor = -1;
-  mMargins.mLeft = 0.0f;
-  mMargins.mTop = 0.0f;
-  mMargins.mRight = 0.0f;
-  mMargins.mBottom = 0.0f;
+  mMargins.mLeft = 4.0f;
+  mMargins.mTop = 4.0f;
+  mMargins.mRight = 4.0f;
+  mMargins.mBottom = 4.0f;
+  _ReadWriteBarrier();
   mDefaultTextColor = -1;
   mbInitialized = false;
   mbLayoutDirty = false;
-  mScrollbar.mpObject = 0;
+  EA::UTFWinControls::IWinScrollbar** pSb = &mScrollbar.mpObject;
+  *pSb = 0;
   mbHasScrollbar = hasScrollbar;
-  mFontSize = 0.0f;
+  mFontSize = 1.0f;
+
+  *reinterpret_cast<int*>(&mInnerRect.mTop) = 0;
+  *reinterpret_cast<int*>(&mInnerRect.mBottom) = 0;
+  *reinterpret_cast<int*>(&mInnerRect.mLeft) = 0;
+  *reinterpret_cast<int*>(&mInnerRect.mRight) = 0;
 
   mAllocator.Resize(0x1000, 0);
-  AsIWindow()->SetFlag(0x10, true);
+  AsIWindow()->WindowSetFlag(0x10, true);
 
   EA::Text::StyleManager* sm = EA::Text::GetStyleManager(true);
   if (sm) {
     if (sm->GetStyle(0xefe945b2u, 0) == 0) {
       EA::Text::TextStyle style;
-      // name copied from L"Trebuchet MS"
+      wcscpy(style.mFamilyNameArray[0], L"Trebuchet MS");
       style.mfSize = 9.0f;
       style.mHAlignment = EA::Text::kHALeft;
-      style.mTextWrap = EA::Text::kTWNone;
+      style.mfWeight = 700.0f;
+      style.mSmooth = EA::Text::kSmoothEnabled;
+      style.mTextWrap = EA::Text::kTWEmergency;
       sm->AddStyle(0xefe945b2u, &style);
     }
   }
