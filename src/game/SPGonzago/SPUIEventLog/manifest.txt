@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?Shutdown@EventLogShutdownBase@@QAEXXZ  00dd6da0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?ModifyEventText@cSPUIEventLog_s00dd_6a70@@QAE_NIPB_W@Z  00dd6df0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ??1Manager_s00dd_7160@@UAE@XZ  00dd7160  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPUIEventLog.cpp  ?add_to_history@cSPUIEventLog_s00dd_6a70@@QAEXPAUcFeedbackEvent_s00dd_6a70@@@Z  00dd6ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
