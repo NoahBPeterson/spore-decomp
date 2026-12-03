@@ -919,15 +919,16 @@ def row_flags(S, texts, va):
     return None
 
 
-def analyse_tree(tools, files, sizes, jobs, log, covered_at_head=None):
+def analyse_tree(tools, files, sizes, jobs, log, covered_at_head=None, obj_dir=None):
     """compile and read every file of one revision. -> {file: {'status', 'vas', 'flags': {va: flags},
     'objs': {flags: {'error', 'funcs', 'bind', 'other'}}}}. A function is compiled unless it is an exact or
-    equivalent row at head (covered_at_head: {file: set(va)})."""
+    equivalent row at head (covered_at_head: {file: set(va)}). obj_dir: keep the objects there (run_all reuses one
+    whose command and every file it read hash the same), else in the tree."""
     covered_at_head = covered_at_head or {}
     R, S, C = tools.R, tools.S, tools.C
     root = tools.root
     tools.reset()
-    R.OBJ_DIR = os.path.join(root, "work", "ubc_obj")
+    R.OBJ_DIR = obj_dir or os.path.join(root, "work", "ubc_obj")
     os.makedirs(R.OBJ_DIR, exist_ok=True)
     info = {}
     keys = set()
@@ -1470,6 +1471,8 @@ def main(argv=None):
     ap.add_argument("--only", nargs="*", help="check only these src/game .cpp paths")
     ap.add_argument("--retail-data", help="without the image, compare with retail through this file and the "
                     "fingerprints (CI: tools/ci/operands.jsonl); floats are then not compared")
+    ap.add_argument("--obj-dir", help="keep the compiled objects here (base/ and head/) for the next run, which "
+                    "rebuilds only what changed (CI caches it); the trees are built in DIR/tree")
     ap.add_argument("--fail", action="store_true", help="exit 1 when a function is flagged (CI)")
     ap.add_argument("--make-retail-data", metavar="OUT", help="maintainers: write the --retail-data file from the "
                     "image and exit")
@@ -1497,10 +1500,14 @@ def main(argv=None):
         files = [f for f in files if f in only]
     log("%d changed paths, %d source files to build" % (len(changed), len(files)))
     sizes = load_sizes(a.repo, a.head_sha)
-    tmp = tempfile.mkdtemp(prefix="unmatched-", dir=a.tmp_dir)
+    # --obj-dir: the trees are built at one fixed path beside it, so the compile commands (absolute paths) repeat
+    # and run_all's content-hashed object cache hits for every file a later run reads unchanged
+    tmp = os.path.abspath(a.obj_dir) if a.obj_dir else tempfile.mkdtemp(prefix="unmatched-", dir=a.tmp_dir)
     data, retail = {}, None
     try:
         tree = os.path.join(tmp, "tree")
+        if os.path.exists(tree):
+            shutil.rmtree(tree)
         tools = None
         for label, sha in (("base", a.base_sha), ("head", a.head_sha)):
             t0 = time.time()
@@ -1511,11 +1518,12 @@ def main(argv=None):
                     retail = Retail(tools.R, a.image)
                 elif a.retail_data:
                     retail = RetailData(a.repo, a.retail_data)
-            data[label] = analyse_tree(tools, files, sizes, a.jobs, log, covered)
+            data[label] = analyse_tree(tools, files, sizes, a.jobs, log, covered,
+                                       os.path.join(tmp, label) if a.obj_dir else None)
             log("%s %s built in %.0f s" % (label, sha[:10], time.time() - t0))
             shutil.rmtree(tree)
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.rmtree(os.path.join(tmp, "tree") if a.obj_dir else tmp, ignore_errors=True)
     results = compare(files, data["base"], data["head"], sizes, retail)
     report(results, files, a, retail is not None, sys.stdout)
     if a.json:
