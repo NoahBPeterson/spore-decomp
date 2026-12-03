@@ -281,7 +281,7 @@ void __cdecl GridAssignFill(SP::cGrid* first, SP::cGrid* last, const SP::cGrid* 
 SP::cGrid* __cdecl GridUninitCopy(SP::cGrid** out, SP::cGrid* first, SP::cGrid* last, const SP::cGrid* dst); // 0x007030a0
 void __cdecl GridFillN(SP::cGrid* dst, unsigned n, const SP::cGrid* value);               // 0x00703160
 SP::cGrid* __cdecl GridCopyConstructRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst); // 0x00703210
-void __cdecl GridFillCount(unsigned n, SP::cGrid* dst, const SP::cGrid* value);
+void __cdecl GridFillCount(unsigned n, SP::cGrid* dst, const SP::cGrid* value);          // 0x00703160
 SP::cGrid* __cdecl GridDestroyRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* ended); // 0x007032e0
 
 // @ 0x00700b70
@@ -479,7 +479,7 @@ __declspec(noinline) void __thiscall ObjListWrapper::CopyFrom(const ObjListWrapp
 }
 
 // @ 0x007011d0
-bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int cellID, unsigned int clipFlags, int level)
+bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int clipFlags, unsigned int cellID, int level)
 {
     SP::cGrid* grid = mGrids.mpBegin + level;
     unsigned flags = clipFlags;
@@ -541,7 +541,7 @@ bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int cellID,
                 unsigned bit = 1;
                 for (int i = 0; i < 8; i++, bit <<= 1) {
                     if (bit & childFlags) {
-                        if (!CullCellList(frustum, static_cast<unsigned>(childIDs[i]), flags, level + 1))
+                        if (!CullCellList(frustum, flags, static_cast<unsigned>(childIDs[i]), level + 1))
                             ci->mOctantFlags &= static_cast<unsigned char>(~(1 << i));
                     }
                 }
@@ -566,7 +566,7 @@ bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int cellID,
     for (int i = 0; i < 8; i++, bit <<= 1) {
         if ((static_cast<unsigned>(childMask) & bit) == 0)
             continue;
-        if (CullCellList(frustum, static_cast<unsigned>(childIDs[i]), flags, level + 1))
+        if (CullCellList(frustum, flags, static_cast<unsigned>(childIDs[i]), level + 1))
             bits |= static_cast<unsigned char>(1 << i);
     }
     return bits != 0;

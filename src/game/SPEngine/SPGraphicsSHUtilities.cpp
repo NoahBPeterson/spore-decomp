@@ -22,7 +22,9 @@ extern float kPi; // 0x0153ae10
 static inline float shSqrt(const float* p) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_load_ss(p))); }
 
 struct SHTriple { signed char i, j, k; char pad; float w; };
-extern const SHTriple kBasisTriples3[], kBasisTriples4[], kBasisTriples5[];
+extern const SHTriple kBasisTriples3[];                         // 0x0153a330
+extern const SHTriple kBasisTriples4[];                         // 0x0153a400
+extern const SHTriple kBasisTriples5[];                         // 0x0153a670
 
 static inline float isqrt(const float* p) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_load_ss(p))); }
 void SP_MultiplySH(int count, const void* a, const void* b, void* out, const SHTriple* triples);
@@ -181,13 +183,12 @@ extern const float kAtmosZH5;     // 0x0140ebc8
 extern const float kAtmosZH6;     // 0x0140ebc4
 extern const CubeFaceDesc kCubeFaces[6]; // 0x0140eae8
 extern const CubeAxisMap kCubeAxes[3];   // 0x0140eac4
-extern void __cdecl AddColourSample(const float* colour, int order, const float* dir, float* shOut);
-extern void __cdecl RotateZHToSHAddT(const float* dir, int order, const float* zh, float* shOut);
 const float* CalcHGPhaseZH(float a, const float* src, int order, float* dst);
 const float* CalcHGPhaseZHAdd(float a, const float* src, int order, float* dst);
 struct ZHDesc { signed char i, j, k; char pad; float w; };
-extern const ZHDesc kZHBasisTriples3[], kZHBasisTriples4[], kZHBasisTriples5[];
-extern void __cdecl MultiplyZH(int order, const float* a, const float* b, void* out, const ZHDesc* triples);
+extern const ZHDesc kZHBasisTriples3[];                         // 0x0153a330, the same table as kBasisTriples3
+extern const ZHDesc kZHBasisTriples4[];                         // 0x0153a400
+extern const ZHDesc kZHBasisTriples5[];                         // 0x0153a670
 
 extern float kSH_Y_00;        // 0x01634100
 extern float kSH_Y_1;         // 0x0163414c  (shared by the three l=1 terms)
@@ -2235,7 +2236,7 @@ void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands, float* sh
                     dir[axes.uAxis] = signedInvLen * (float)u;
                     dir[axes.vAxis] = invLen * (float)v;
                     dir[axes.wAxis] = signedInvLen;
-                    AddColourSample(sampleColor, bands, dir, shOut);
+                    SP_AddColourSample(sampleColor, bands, dir, shOut);
                     tex += 3;
                 }
                 row += width * 3;
@@ -2279,7 +2280,7 @@ void AddSphereLighting(float px, float py, float pz, float intensity, int count,
                 zhBands[b * 4 + 2] = zh[b] * color[2];
                 zhBands[b * 4 + 3] = zh[b] * color[3];
             }
-            RotateZHToSHAddT(dir, 4, zhBands, shOut);
+            SP_RotateZHToSHAdd(dir, 4, zhBands, shOut);
         }
     }
 }
@@ -2316,10 +2317,10 @@ void CalcAtmosphereZH(int count, const float* entries, int order, void* out)
     tmp[5] = kAtmosZH5;
     tmp[6] = kAtmosZH6;
     if (order == 3) {
-        MultiplyZH(3, tmp, zh, out, kZHBasisTriples3);
+        SP_MultiplyZH(3, tmp, zh, out, kZHBasisTriples3);
     } else if (order == 4) {
-        MultiplyZH(4, tmp, zh, out, kZHBasisTriples4);
+        SP_MultiplyZH(4, tmp, zh, out, kZHBasisTriples4);
     } else if (order == 5) {
-        MultiplyZH(5, tmp, zh, out, kZHBasisTriples5);
+        SP_MultiplyZH(5, tmp, zh, out, kZHBasisTriples5);
     }
 }
