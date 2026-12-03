@@ -62,6 +62,8 @@ typedef char* va_list;
 #define va_arg(ap, t)   (*(t*)((ap += _INTSIZEOF(t)) - _INTSIZEOF(t)))
 
 inline void* operator new(unsigned, void* p) { return p; }
+inline void operator delete(void*, void*) {}
+void* __cdecl AllocArgScript(uint32_t, const char*, int, int, const char*, int); // 0x00f473a0
 
 static const char g_allocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -176,6 +178,10 @@ struct RetailEnumSpec {
     eastl::string8 mName;       // +0x00
     cEnumParseInfo* mEnumInfo;  // +0x10
     EnumValDesc* mEnumDescInfo; // +0x14
+    ~RetailEnumSpec() {
+        if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin)
+            EASTL_allocator_deallocate(mName.mpBegin);
+    }
 
     RetailEnumSpec(const char* name, cEnumParseInfo* info, EnumValDesc* descInfo)
         : mEnumInfo(info), mEnumDescInfo(descInfo) {
@@ -190,14 +196,27 @@ struct RetailEnumSpec {
         mName.mpEnd = UninitCopyChars(name, name + n, mName.mpBegin);
         *mName.mpEnd = 0;
     }
-    RetailEnumSpec(const RetailEnumSpec& x) {
-        static_cast<ArgStr&>(mName).CopyInit(x.mName);
+    __forceinline RetailEnumSpec(const RetailEnumSpec& x) {
+        mName.mpBegin = 0; mName.mpEnd = 0; mName.mpCapacity = 0;
+        const char* last = x.mName.mpEnd;
+        const char* first = x.mName.mpBegin;
+        uint32_t cap = (uint32_t)(last - first) + 1;
+        if (cap > 1) {
+            char* p = (char*)AllocArgScript(cap, g_allocName, 0, 0, g_allocFile, 0xd1);
+            mName.mpBegin = p;
+            mName.mpEnd = p;
+            mName.mpCapacity = p + cap;
+        } else {
+            mName.mpBegin = gEmptyString;
+            mName.mpEnd = gEmptyString;
+            mName.mpCapacity = gEmptyString + 1;
+        }
+        char* dst = mName.mpBegin;
+        DoInsertValue(dst, first, (uint32_t)(last - first));
+        mName.mpEnd = dst + (last - first);
+        *mName.mpEnd = 0;
         mEnumInfo = x.mEnumInfo;
         mEnumDescInfo = x.mEnumDescInfo;
-    }
-    ~RetailEnumSpec() {
-        if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin)
-            EASTL_allocator_deallocate(mName.mpBegin);
     }
 };
 struct RetailEnumVec {
