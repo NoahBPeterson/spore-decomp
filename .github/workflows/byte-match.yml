@@ -202,11 +202,33 @@ jobs:
         timeout-minutes: 10
         run: sh tools/ci/setup_oss.sh
 
+      # Compiled objects carry <obj>.deps.json (tools/matching/run_all.py: the compile command and a hash of every file
+      # cl read), so a restored object is reused only when all of its inputs are byte-identical; anything else is
+      # rebuilt. A pull request's runs restore its own last objects, then the merge queue's; a label change or a fix
+      # push then rebuilds only what changed. Only the workflow's own tools (from the base branch) write objects: the
+      # pull request's code is compiled, never run. Merge-queue runs (code entering main) save the shared set.
+      - name: Restore compiled objects
+        if: steps.affected.outputs.count != '0'
+        uses: actions/cache/restore@v4
+        with:
+          path: work/ci/obj
+          key: objs-${{ github.event.pull_request.number || inputs.pr || 'main' }}-${{ github.run_id }}
+          restore-keys: |
+            objs-${{ github.event.pull_request.number || inputs.pr || 'main' }}-
+            objs-main-
+
       - name: Compile the affected manifests and check each function's bytes
         if: steps.affected.outputs.count != '0'
         run: |
           python3 tools/ci/gate.py $(cat "$RUNNER_TEMP/manifests.txt") --keep "$RUNNER_TEMP/keep.txt" \
             --may-drop "$RUNNER_TEMP/may_drop.txt" --jobs 4 --json byte-match.json --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Save compiled objects
+        if: always() && steps.affected.outputs.count != '0' && hashFiles('work/ci/obj/*.deps.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: work/ci/obj
+          key: objs-${{ github.event.pull_request.number || inputs.pr || 'main' }}-${{ github.run_id }}
 
       - name: Nothing to compile
         if: steps.affected.outputs.count == '0'
