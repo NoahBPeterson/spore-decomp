@@ -834,11 +834,13 @@ void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
 char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, void** ppOut, char flag)
 {
     typedef char (__thiscall *Slot5)(void*, void*, void*);
+    EA::ResourceMan::CacheRes* found;
     EA::ResourceMan::CacheRes* key = p1;
-    char bl = reinterpret_cast<Slot5>((*reinterpret_cast<void***>(this))[0x14 / 4])(this, key, p2);
+    void* dst = p2;
+    char bl = reinterpret_cast<Slot5>((*reinterpret_cast<void***>(this))[0x14 / 4])(this, key, dst);
     if (!bl) {
         EA::ResourceMan::CacheSrc* src = EA::ResourceMan::Fn8d5d00_src();
-        EA::ResourceMan::CacheRes* found = 0;
+        found = 0;
         if (src) {
             if (src->Lookup(key, &found)) {
                 bl = 1;
@@ -846,16 +848,18 @@ char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, vo
                     *ppOut = found;
                     return bl;
                 }
-                if (p2) {
-                    if (flag) mNameMutex.Unlock();
+                if (dst) {
+                    if (flag) mMutex.Unlock();
                     EA::ResourceMan::CacheRef& ref = *reinterpret_cast<EA::ResourceMan::CacheRef*>(&p1);
                     ref.mp = 0;
-                    bl = found->Convert(ref.AsPPTypeParam());
+                    EA::ResourceMan::CacheRes* f = found;
+                    bl = f->Convert(ref.AsPPTypeParam());
                     if (bl) {
-                        *static_cast<EA::ResourceMan::CacheRes**>(p2) = ref.mp;
+                        EA::ResourceMan::CacheRes* t = ref.mp;
                         ref.mp = 0;
+                        *static_cast<EA::ResourceMan::CacheRes**>(dst) = t;
                     }
-                    if (flag) mNameMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
+                    if (flag) mMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
                     if (ref.mp) ref.mp->Release();
                 }
             }
