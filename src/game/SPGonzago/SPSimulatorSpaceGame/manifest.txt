@@ -33,3 +33,4 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?f52d0@SimGame@@QAEDH@Z  010052d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01003690@cSPSimulatorSpaceGame@@QAEXXZ  01003690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01006880@@YIXPAX0@Z  01006880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01006320@@YAPAUSpaceStringEntry@@PAU1@00@Z  01006320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
