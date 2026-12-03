@@ -78,6 +78,17 @@ __forceinline float SseMax(float x, float lo)
     return x;
 }
 
+// min(x, hi)
+__forceinline float SseMin(float x, float hi)
+{
+    __asm {
+        movss xmm0, x
+        minss xmm0, hi
+        movss x, xmm0
+    }
+    return x;
+}
+
 // max(x, 0)
 __forceinline float SseMaxZero(float x)
 {

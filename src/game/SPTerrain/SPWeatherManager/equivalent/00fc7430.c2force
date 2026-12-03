@@ -1,0 +1,10 @@
+# 0x00fc7430: c2's choices that make cl 15.00 build retail's bytes from SPWeatherManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?UpdateMapsOnTick@cWeatherManager@SP@@QAEXXZ b edi
+reg ?UpdateMapsOnTick@cWeatherManager@SP@@QAEXXZ t667 ebx
+reg ?UpdateMapsOnTick@cWeatherManager@SP@@QAEXXZ dst ebp
+order ?UpdateMapsOnTick@cWeatherManager@SP@@QAEXXZ 4 8 < 10
+order ?UpdateMapsOnTick@cWeatherManager@SP@@QAEXXZ 17 12 < 9 < 16 < 13 < 14 < 11 < 17 < 18 < 15 < 37 < 34 < 41 < 38 < 62 < 59 < 66 < 63
+order ?UpdateMapsOnTick@cWeatherManager@SP@@QAEXXZ 18 6 < 4 < 10 < 8
+order ?UpdateMapsOnTick@cWeatherManager@SP@@QAEXXZ 19 4 < 3
+order ?UpdateMapsOnTick@cWeatherManager@SP@@QAEXXZ 21 12 < 10 < 16 < 14
