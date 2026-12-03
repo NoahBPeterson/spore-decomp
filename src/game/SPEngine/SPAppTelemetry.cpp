@@ -25,7 +25,7 @@ void* operator new[](size_t size, const char* pName, int flags, unsigned debugFl
                      const char* file, int line);    // 0x00f473a0
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
                    const char* file, int line);
-void operator delete(void* p);                       // 0x00f47380
+void operator delete(void* p) throw();                       // 0x00f47380
 void operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
@@ -1125,23 +1125,41 @@ SP::cTelemetryCtorView::cTelemetryCtorView()
   mbFileDump = false;
 }
 
+inline EA::DateTime::DateTime::DateTime(EA::DateTime::TimeFrame tf) { Set(tf); }
+
+inline SP::cTelemetryItem::cTelemetryItem()
+  : mSystemTime((EA::DateTime::TimeFrame)2)
+{
+  mData.mpBegin = 0;
+  mData.mpEnd = 0;
+  mData.mpCapacity = 0;
+}
+
+template <>
+inline eastl::vector<SP::tData, eastl::sp_vector_allocator>::~vector()
+{
+  if (mpBegin && ((uint32_t*)mpBegin)[-1])
+    operator delete(mpBegin);
+}
+
+inline SP::cTelemetryItem::~cTelemetryItem() {}
+
 // @ 0x007ec160
 SP::cTelemetryItem* SP::cTelemetry::AddStat(unsigned int key, unsigned int value)
 {
   if (0x2800 < GetItemCount() * 0x20) Flush(key);
   TelemetryItemList* pList = (*(TelemetryItemMap*)&mStats)[key];
-  cTelemetryItem item;
-  item.mSystemTime.Set((EA::DateTime::TimeFrame)2);
-  item.mData.mpBegin = 0;
-  item.mData.mpEnd = 0;
-  item.mData.mpCapacity = 0;
-  TelemetryItemListNode* pNode = pList->AllocNode(item);
-  pNode->mpNext = (TelemetryItemListNode*)pList;
-  pNode->mpPrev = pList->mpPrev;
-  pList->mpPrev->mpNext = pNode;
-  pList->mpPrev = pNode;
-  pNode->mValue.mType = value;
-  return &pNode->mValue;
+  {
+    cTelemetryItem item;
+    TelemetryItemListNode* pNode = pList->AllocNode(item);
+    pNode->mpNext = (TelemetryItemListNode*)pList;
+    pNode->mpPrev = pList->mpPrev;
+    pList->mpPrev->mpNext = pNode;
+    pList->mpPrev = pNode;
+  }
+  cTelemetryItem* pItem = &pList->mpPrev->mValue;
+  pItem->mType = value;
+  return pItem;
 }
 
 // @ 0x007ec220
@@ -1227,106 +1245,94 @@ int SSL_accept(SSL* s)
 // @ 0x0117ca60
 SSL_CTX* SSL_CTX_new(SSL_METHOD* meth)
 {
+  SSL_CTX* ret = 0;
   if (meth == 0) {
     ERR_put_error(0x14, 0xa9, 0xc4, 0, 0);
     return 0;
   }
-  if (SSL_get_ex_data_X509_STORE_CTX_idx() < 0) {
-    ERR_put_error(0x14, 0xa9, 0x10d, 0, 0);
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);  // the err: label's malloc-failure error follows
-    return 0;
-  }
-  SSL_CTX* ret = (SSL_CTX*)CRYPTO_malloc(sizeof(SSL_CTX), ".\\ssl\\ssl_lib.c", 0x56b);
-  if (ret == 0) {
+  do {
+    switch (0) {
+    default:
+    if (SSL_get_ex_data_X509_STORE_CTX_idx() < 0) {
+      ERR_put_error(0x14, 0xa9, 0x10d, 0, 0);
+      break;
+    }
+    ret = (SSL_CTX*)CRYPTO_malloc(sizeof(SSL_CTX), ".\\ssl\\ssl_lib.c", 0x56b);
+    if (ret == 0)
+      break;
+    memset(ret, 0, sizeof(SSL_CTX));
+    ret->method = meth;
+    ret->cert_store = 0;
+    ret->session_cache_mode = 2;
+    ret->session_cache_size = 0x5000;
+    ret->session_cache_head = 0;
+    ret->session_cache_tail = 0;
+    ret->session_timeout = meth->get_timeout();
+    ret->new_session_cb = 0;
+    ret->remove_session_cb = 0;
+    ret->get_session_cb = 0;
+    ret->verify_mode = 0;
+    memset(&ret->stats, 0, sizeof(ret->stats));
+    ret->references = 1;
+    ret->default_verify_callback = 0;
+    ret->max_cert_list = 0;
+    ret->app_verify_callback = 0;
+    ret->app_verify_arg = 0;
+    ret->quiet_shutdown = 0x19000;
+    ret->options = 0;
+    ret->mode = 0;
+    ret->max_send_fragment = 0;
+    ret->client_CA = 0;
+    ret->references_tail = 0;
+    ret->e8 = 0;
+    ret->cert = ssl_cert_new();
+    if (ret->cert == 0)
+      break;
+    for (int i = 0; i < 5; ++i)
+      ret->default_passwd_cb_fields[i] = 0;
+    ret->sessions = lh_new(SSL_SESSION_hash, SSL_SESSION_cmp);
+    if (ret->sessions == 0)
+      break;
+    ret->cert_store = X509_STORE_new();
+    if (ret->cert_store == 0)
+      break;
+    ssl_create_cipher_list(ret->method, &ret->cipher_list, &ret->cipher_list_by_id,
+                           "AES:ALL:!aNULL:!eNULL:+RC4:@STRENGTH");
+    if (ret->cipher_list == 0 || sk_num(ret->cipher_list) <= 0) {
+      ERR_put_error(0x14, 0xa9, 0xa1, 0, 0);
+      continue;
+    }
+    ret->verify_param = X509_VERIFY_PARAM_new();
+    if (ret->verify_param == 0)
+      break;
+    ret->rsa_md5 = EVP_get_digestbyname("ssl2-md5");
+    if (ret->rsa_md5 == 0) {
+      ERR_put_error(0x14, 0xa9, 0xf1, 0, 0);
+      continue;
+    }
+    ret->md5 = EVP_get_digestbyname("ssl3-md5");
+    if (ret->md5 == 0) {
+      ERR_put_error(0x14, 0xa9, 0xf2, 0, 0);
+      continue;
+    }
+    ret->sha1 = EVP_get_digestbyname("ssl3-sha1");
+    if (ret->sha1 == 0) {
+      ERR_put_error(0x14, 0xa9, 0xf3, 0, 0);
+      continue;
+    }
+    ret->sid_ctx_length = (int)sk_new_null();
+    if (ret->sid_ctx_length == 0)
+      break;
+    CRYPTO_new_ex_data(2, ret, &ret->ex_data);
+    ret->extra_certs_0 = 0;
+    ret->comp_methods = SSL_COMP_get_compression_methods();
+    return ret;
+    }
     ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    return 0;
-  }
-  memset(ret, 0, sizeof(SSL_CTX));
-  ret->method = meth;
-  ret->cert_store = 0;
-  ret->session_cache_mode = 2;
-  ret->session_cache_size = 0x5000;
-  ret->session_cache_head = 0;
-  ret->session_cache_tail = 0;
-  ret->session_timeout = meth->get_timeout();
-  ret->new_session_cb = 0;
-  ret->remove_session_cb = 0;
-  ret->get_session_cb = 0;
-  ret->verify_mode = 0;
-  memset(&ret->stats, 0, sizeof(ret->stats));
-  ret->references = 1;
-  ret->default_verify_callback = 0;
-  ret->max_cert_list = 0;
-  ret->app_verify_callback = 0;
-  ret->app_verify_arg = 0;
-  ret->quiet_shutdown = 0x19000;
-  ret->options = 0;
-  ret->mode = 0;
-  ret->max_send_fragment = 0;
-  ret->client_CA = 0;
-  ret->references_tail = 0;
-  ret->e8 = 0;
-  ret->cert = ssl_cert_new();
-  if (ret->cert == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
+  } while (0);
+  if (ret != 0)
     SSL_CTX_free(ret);
-    return 0;
-  }
-  for (int i = 0; i < 5; ++i)
-    ret->default_passwd_cb_fields[i] = 0;
-  ret->sessions = lh_new(SSL_SESSION_hash, SSL_SESSION_cmp);
-  if (ret->sessions == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->cert_store = X509_STORE_new();
-  if (ret->cert_store == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ssl_create_cipher_list(ret->method, &ret->cipher_list, &ret->cipher_list_by_id,
-                         "AES:ALL:!aNULL:!eNULL:+RC4:@STRENGTH");
-  if (ret->cipher_list == 0 || sk_num(ret->cipher_list) <= 0) {
-    ERR_put_error(0x14, 0xa9, 0xa1, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->verify_param = X509_VERIFY_PARAM_new();
-  if (ret->verify_param == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->rsa_md5 = EVP_get_digestbyname("ssl2-md5");
-  if (ret->rsa_md5 == 0) {
-    ERR_put_error(0x14, 0xa9, 0xf1, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->md5 = EVP_get_digestbyname("ssl3-md5");
-  if (ret->md5 == 0) {
-    ERR_put_error(0x14, 0xa9, 0xf2, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->sha1 = EVP_get_digestbyname("ssl3-sha1");
-  if (ret->sha1 == 0) {
-    ERR_put_error(0x14, 0xa9, 0xf3, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  ret->sid_ctx_length = (int)sk_new(0);
-  if (ret->sid_ctx_length == 0) {
-    ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
-    SSL_CTX_free(ret);
-    return 0;
-  }
-  CRYPTO_new_ex_data(2, ret, &ret->ex_data);
-  ret->extra_certs_0 = 0;
-  ret->comp_methods = SSL_COMP_get_compression_methods();
-  return ret;
+  return 0;
 }
 
 // @ 0x0117df20
