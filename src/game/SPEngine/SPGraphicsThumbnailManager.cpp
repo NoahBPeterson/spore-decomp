@@ -7648,7 +7648,6 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
 {
     const bool haveRect2 = a11->mAllocID != -1;
     const bool haveRect1 = a10->mAllocID != -1;
-    SP::cRenderTargetRectID tmp;
 
     RenderTargetManager()->SetFlag(0);
     RenderTargetManager()->SetFlag(1);
@@ -7672,13 +7671,14 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
         SplatFilterPtr f2(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
         SplatFilterPtr f3(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
         SplatFilterPtr f4(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
-        tmp.mPageID = -1;
-        tmp.mAllocID = -1;
-        RenderTargetManager()->FreeRect(&tmp, false);
-        f1.mpObject->Init(0xd2, a10, &tmp, 0);
-        f2.mpObject->Init(0xd2, &tmp, a10, 0);
-        f3.mpObject->Init(0xd2, a10, &tmp, 0);
-        f4.mpObject->Init(0xd2, &tmp, a10, 0);
+        {
+            SP::cRenderTargetRectID tmp;
+            RenderTargetManager()->FreeRect(&tmp, false);
+            f1.mpObject->Init(0xd2, a10, &tmp, 0);
+            f2.mpObject->Init(0xd2, &tmp, a10, 0);
+            f3.mpObject->Init(0xd2, a10, &tmp, 0);
+            f4.mpObject->Init(0xd2, &tmp, a10, 0);
+        }
         chain.mpObject->AddFilter(f1.mpObject);
         chain.mpObject->AddFilter(f2.mpObject);
         chain.mpObject->AddFilter(f3.mpObject);
@@ -7696,13 +7696,14 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
         SplatFilterPtr f2(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
         SplatFilterPtr f3(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
         SplatFilterPtr f4(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
-        tmp.mPageID = -1;
-        tmp.mAllocID = -1;
-        RenderTargetManager()->FreeRect(&tmp, false);
-        f1.mpObject->Init(0xd2, a11, &tmp, 0);
-        f2.mpObject->Init(0xd2, &tmp, a11, 0);
-        f3.mpObject->Init(0xd2, a11, &tmp, 0);
-        f4.mpObject->Init(0xd3, &tmp, a11, 0);
+        {
+            SP::cRenderTargetRectID tmp;
+            RenderTargetManager()->FreeRect(&tmp, false);
+            f1.mpObject->Init(0xd2, a11, &tmp, 0);
+            f2.mpObject->Init(0xd2, &tmp, a11, 0);
+            f3.mpObject->Init(0xd2, a11, &tmp, 0);
+            f4.mpObject->Init(0xd3, &tmp, a11, 0);
+        }
         chain.mpObject->AddFilter(f1.mpObject);
         chain.mpObject->AddFilter(f2.mpObject);
         chain.mpObject->AddFilter(f3.mpObject);
