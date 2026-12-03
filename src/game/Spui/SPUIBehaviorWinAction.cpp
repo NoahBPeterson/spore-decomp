@@ -142,6 +142,8 @@ struct Interp {
     void SetValueInterp(IObj* p);             // @ 0x007fdb90
 };
 
+// The sub-object starts at primary+0x0c, so its 8-aligned Stopwatch sits at +0x3c: pack 4 keeps it there.
+#pragma pack(push, 4)
 struct InterpSub {
     void*     mVtbl;          // +0x00 (primary +0x0c)
     unsigned  mWords[2];      // +0x04..+0x08
@@ -152,6 +154,7 @@ struct InterpSub {
     float     mLastTime;      // +0x38 (primary +0x44)
     Stopwatch mStopwatch;     // +0x3c (primary +0x48)
 };
+#pragma pack(pop)
 
 struct State {
     void*    mVtbl0;        // +0x00
@@ -207,7 +210,7 @@ bool Interp::HandleMessage(int msg, void* arg)
     if (msg == 0xc) {
         bool invalidate = (sub->mpTimeFunction == 0 || sub->mpValueInterp == 0);
         if (!invalidate) {
-            long long el = (long long)sub->mStopwatch.GetElapsedTime();
+            long long el = sub->mStopwatch.GetElapsedTimeCycles();
             float t = (float)el * sub->mStopwatch.mfStopwatchCyclesToUnitsCoefficient;
             VCallF1(sub->mpTimeFunction, 0x2c, t - sub->mLastTime);
             float v = VCallF(sub->mpTimeFunction, 0x18);
@@ -250,7 +253,7 @@ char Interp::SetEnabled(int v)
         if (VCallB(this, 0x18) != 0) {
             if (mpTimeFunction != 0)
                 VCallV(mpTimeFunction, 0x24);
-            long long el = (long long)mStopwatch.GetElapsedTime();
+            long long el = mStopwatch.GetElapsedTimeCycles();
             mLastTime = (float)el * mStopwatch.mfStopwatchCyclesToUnitsCoefficient;
         }
     }
