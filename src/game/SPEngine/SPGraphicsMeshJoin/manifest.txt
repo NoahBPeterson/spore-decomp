@@ -16,3 +16,5 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?SetEntryKey@@YAXPAUMeshEntries@@HHH@Z  0071f040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FillFace28@@YAXPAUcFaceCluster@SP@@IPBU12@@Z  00720d10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?HeapifyUp@cHeap@SP@@QAEXH@Z  007206b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0IntVector@@QAE@HH@Z  00722ca0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AllocateAndCopy@Vec56@@QAEPAUXform56@@IPBU2@0@Z  00722990  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
