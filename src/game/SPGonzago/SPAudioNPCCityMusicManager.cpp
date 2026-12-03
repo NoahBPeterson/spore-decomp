@@ -264,15 +264,17 @@ uint32_t cNPCCityMusicManager::AcquireChannel(uint32_t id)
         }
     }
     uint32_t pick = mRandom.Range((uint32_t)ties);
+    uint32_t found = 0;
     for (ChannelIterator it = map.begin(), e = map.end(); it != e; ++it) {
         if (it.mpNode->mRefCount == best) {
             if (pick-- == 0) {
+                found = it.mpNode->mKey;
                 ++it.mpNode->mRefCount;
-                return it.mpNode->mKey;
+                break;
             }
         }
     }
-    return 0;
+    return found;
 }
 }}  // namespace SP::Audio
 

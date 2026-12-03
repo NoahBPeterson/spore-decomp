@@ -3,3 +3,4 @@ slices/s0076fdc0/s0076fdc0.cpp  ?adjust_heap@@YA  0076fef0  /O2 /MD /Gy /EHsc /T
 slices/s0076fdc0/s0076fdc0.cpp  ?make_heap@@YA    00770240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0076fdc0/s0076fdc0.cpp  ?pop_heap@@YA     00770180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0076fdc0/s0076fdc0.cpp  ?sort_heap@@YA    007702c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s0076fdc0/s0076fdc0.cpp  ?copy8@@YA?AUPair8Iter@@U1@00@Z  0076ffd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

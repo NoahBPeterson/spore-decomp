@@ -14,3 +14,5 @@
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?OnMessage@cPopupTimer@@QAE_NPAXPAUSMessage@@@Z  00623f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?DestroyFormControl@cXHTMLWin@Pollen@SP@@QAEXPAUDomElement@@@Z  00623370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ??0cSPHoverTitle@Pollen@SP@@QAE@PAVIWindow_s0062_2f20@UTFWin@EA@@@Z  00623730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLWin.cpp  ?FindFormChild@Pollen@SP@@YAPAUDomElement@@PAU3@@Z  00623610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLWin.cpp  ??0cXHTMLWin@Pollen@SP@@QAE@XZ  00623be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

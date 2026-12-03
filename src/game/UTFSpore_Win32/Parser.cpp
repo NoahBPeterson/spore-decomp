@@ -2515,13 +2515,35 @@ bool cParser::UnregisterCommand(cICommand* cmd)
     return false;
 }
 
-// @ 0x008460f0
+struct CmdIter_008460f0 {
+    CommandNode* mpNode;
+    CommandNode** mpBucketPtr;
+    CmdIter_008460f0() {}
+    CmdIter_008460f0(CommandNode** pBucket) : mpNode(*pBucket), mpBucketPtr(pBucket) {}
+    bool operator!=(const CmdIter_008460f0& o) const { return mpNode != o.mpNode; }
+};
+struct CmdConstIter_008460f0 {
+    CommandNode* mpNode;
+    CommandNode** mpBucketPtr;
+    CmdConstIter_008460f0(const CmdIter_008460f0& o) : mpNode(o.mpNode), mpBucketPtr(o.mpBucketPtr) {}
+};
+struct CommandMap_008460f0 {
+    uint32_t mFunctors;
+    CommandNode** mpBucketArray;
+    uint32_t mnBucketCount;
+    __declspec(noalias) CmdIter_008460f0 find(const cString8& key) const;       // 0x007e2ea0
+    __declspec(noalias) CmdIter_008460f0 erase(CmdConstIter_008460f0 pos);       // 0x00845460
+    CmdIter_008460f0 end() { return CmdIter_008460f0(mpBucketArray + mnBucketCount); }
+};
+
+// @ 0x008460f0 ?UnregisterCommand@cParser@ArgScript@EA@@UAE_NPBD@Z
 bool cParser::UnregisterCommand(const char* name)
 {
     MakeCaseInsensitive(name, &mLCName);
-    CmdIter it = mCommands.find(mLCName);
-    if (it != mCommands.end()) {
-        it = mCommands.erase(it);
+    CommandMap_008460f0* cmds = reinterpret_cast<CommandMap_008460f0*>(&mCommands);
+    CmdIter_008460f0 it = cmds->find(mLCName);
+    if (it != cmds->end()) {
+        cmds->erase(it);
         return true;
     }
     return false;

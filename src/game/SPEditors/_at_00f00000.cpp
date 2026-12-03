@@ -405,10 +405,11 @@ public:
   uint8_t pad64[0x28];                                    // +0x64
   SpVectorPtr m8c;                                        // +0x8c
 };
-#define g_TutorialsEnabled (*(char*)0x016065f8)            // 0x016065f8
-#define g_pActiveTutorial (*(void**)0x015ad298)            // 0x015ad298
+extern char g_TutorialsEnabled;                            // 0x016065f8
+extern void* g_pActiveTutorial;                            // 0x015ad298
 struct cScenarioTutorials {
   bool CheckObject(uint32_t handle);                       // 0x00efeae0
+  void SetSelectedWindow(uint32_t handle);                 // 0x00efe930
 };
 extern cScenarioTutorials g_ScenarioTutorials;             // 0x015ad328
 struct cTutorialQuery {                                   // result of the 0x11966ed query
@@ -1428,6 +1429,13 @@ cScenarioTutorialsList::~cScenarioTutorialsList()
 {
 }
 
+extern "C" void __cdecl SetPlacement_cdecl_00f01e60(void* thing);
+static __declspec(noinline) void SetPlacement_00f01e60(void* thing) // 0x00efccd0 (TU-local static eax-arg stand-in)
+{
+  if (thing)
+    SetPlacement_cdecl_00f01e60(thing);
+}
+
 // @ 0x00f01e60
 void FUN_00f01e60(uint32_t handle)
 {
@@ -1446,20 +1454,18 @@ void FUN_00f01e60(uint32_t handle)
   Thing* pThing = GetThing(handle);
   if (pEnt != 0) {
     if (g_pActiveTutorial == (void*)&g_ScenarioTutorials)
-      FUN_00efe930(handle);
-    SetPlacement(pThing);
-    if (pQuery != 0)
-      ((cTutorialQuery*)0)->Finish();
+      g_ScenarioTutorials.SetSelectedWindow(handle);
+    SetPlacement_00f01e60(pThing);
+    pQuery->Finish();
     return;
   }
   if (pThing != 0) {
-    cTutorialService* pService = (cTutorialService*)*((void**)((uint8_t*)g_Svc + 0x18));
+    cTutorialService* pService = (cTutorialService*)*((void**)((uint8_t*)g_Simulator + 0x18));
     int32_t placed = pService->Place(handle);
     if (g_pActiveTutorial == (void*)&g_ChecklistTutorialUI && placed != 0)
-      FUN_00f00bd0(handle);
-    SetPlacement(pThing);
-    if (pQuery != 0)
-      pQuery->Finish();
+      ((UI*)&g_ChecklistTutorialUI)->CommitPlacement((void*)handle);
+    SetPlacement_00f01e60(pThing);
+    pQuery->Finish();
   }
 }
 

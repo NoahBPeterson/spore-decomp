@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0069d4f0 44 two-refcount holder conditional vcall; complete behaviour, secondary-base this adjustment and register scheduling differ; equiv UNSUPPORTED: 0/1200 valid inputs (fake-arity/fault(read))
 0069d540 565 complete: Variant reader (all paths: bool/typed/flags 0x50 array/0x20 object, temp Variant EH); code order / eax-vs-al schedule and arg push order differ [equiv: WEAK, 0 mismatches over 1515 valid inputs, 8% coverage]
 0069d9d0 548 complete: WriteVariant (all paths); temp bool arg-slot reuse and flag/ok register schedule differ [equiv: WEAK, 0 mismatches over 1540 valid inputs, 8% coverage]
 0069df90 26 two virtual predicates; complete behaviour, but cl makes the final bool branchless where the original uses branches; equiv UNSUPPORTED: 0/1200 valid inputs (fake-arity)

@@ -2,5 +2,4 @@
 007c5a90  -  WriteScan; takes data base in a register (EBX), not reproduced
 007c5b90  757  WriteImage; large write path, helper/register layout differs
 007c5f50  305  IsVistaKB940105Required; Windows version-check path differs
-007c6200  -  UpdateFromControllerProperties; vtable property fetch differs (now member, ECX this; equiv UNSUPPORTED: 0/1200 valid inputs)
 007c6610  -  cCameraManager::HandleMessage; hashtable find not reproduced

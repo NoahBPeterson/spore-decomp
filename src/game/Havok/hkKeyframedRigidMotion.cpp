@@ -295,8 +295,9 @@ void* __stdcall AccumulatorClear(void* p)
     unsigned int* q = (unsigned int*)p;
     __declspec(align(16)) hkVector4_s0109_5320 zero;
     zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
-    for (int i = 0; i < 12; ++i)
-        q[i] = 0;
+    q[0] = 0; q[1] = 0; q[2] = 0; q[3] = 0;
+    q[4] = 0; q[5] = 0; q[6] = 0; q[7] = 0;
+    q[8] = 0; q[9] = 0; q[10] = 0; q[11] = 0;
     return q;
 }
 

@@ -3292,65 +3292,63 @@ void* __stdcall GetMissionManager474b0(void*);           // 0x00feb9f0
 void* __thiscall cSPMission_s00c4_6ab0::FUN_00c474b0(uint32_t nType)
 {
     cSPMission_s00c4_6ab0* self = this;
-    void* volatile result = 0;
+    void* result = 0;
     if (nType == 0x8e718b32) {
-        void* r = GetPlayerHomePlanet474b0();
-        return r;
-    }
-    if (nType == 0xa8169426) {
+        result = GetPlayerHomePlanet474b0();
+    } else if (nType == 0xa8169426) {
         GetActivePlanet474b0();
         void* star = FUN_01021230_474b0();
         if (star == 0)
             return 0;
         void* solar = ((cStarSysH474b0*)star)->GetSolarSystem();
-        if (solar == 0)
-            return 0;
-        int i = 0;
-        int count = (int)(*(u32*)((char*)solar + 0x14) - *(u32*)((char*)solar + 0x10)) >> 2;
-        if (count < 1)
-            return 0;
-        while (i < count) {
-            void* planet = (*(void***)((char*)solar + 0x10))[i];
-            if (planet != 0) {
-                void* rec = *(void**)((char*)planet + 0x13c);
-                if (rec != GetPlayerHomePlanet474b0()) {
-                    if (((cPlanetH474b0*)planet)->Count() > 0)
-                        return rec;
+        if (solar != 0) {
+            int i = 0;
+            int count = (int)(*(u32*)((char*)solar + 0x14) - *(u32*)((char*)solar + 0x10)) >> 2;
+            if (count > 0) {
+                while (i < count) {
+                    void* planet = (*(void***)((char*)solar + 0x10))[i];
+                    if (planet != 0) {
+                        void* rec = *(void**)((char*)planet + 0x13c);
+                        if (rec != GetPlayerHomePlanet474b0()) {
+                            if (((cPlanetH474b0*)planet)->Count() > 0) {
+                                result = *(void**)((char*)planet + 0x13c);
+                                break;
+                            }
+                        }
+                    }
+                    i++;
                 }
             }
-            i++;
         }
-        return 0;
-    }
-    if (nType == 0x779436ff) {
-        result = ((cMgrH474b0*)GetMissionManager474b0(0))->FUN_00febdc0();
-        goto tail;
-    }
-    if (nType == 0x779436fe) {
-        result = ((cMgrH474b0*)GetMissionManager474b0((void*)1))->FUN_00febdc0();
-        goto tail;
-    }
-    if (nType == 0xac595460) {
+    } else if (nType == 0x779436ff) {
+        void* id = ((cMgrH474b0*)GetMissionManager474b0(0))->FUN_00febdc0();
+        if (id != 0) {
+            void* sm = FUN_00b3d2a0_474b0(id);
+            result = ((cObjH474b0*)sm)->FUN_00ba6dc0();
+        }
+    } else if (nType == 0x779436fe) {
+        void* id = ((cMgrH474b0*)GetMissionManager474b0((void*)1))->FUN_00febdc0();
+        if (id != 0) {
+            void* sm = FUN_00b3d2a0_474b0(id);
+            result = ((cObjH474b0*)sm)->FUN_00ba6dc0();
+        }
+    } else if (nType == 0xac595460) {
         cSPMission_s00c4_6ab0* mgr = self->mpMissionManager;
-        if (mgr == 0)
-            return 0;
-        return *(void**)((char*)mgr->mpPlanet1E8 + 0x13c);
-    }
-    if (nType == 0x93e59364) {
+        if (mgr != 0) {
+            result = *(void**)((char*)mgr->mpPlanet1E8 + 0x13c);
+        }
+    } else if (nType == 0x93e59364) {
         cSPMission_s00c4_6ab0* mgr = self->mpMissionManager;
-        if (mgr == 0)
-            return 0;
-        void* x = FUN_00aed3f0_474b0(mgr);
-        if (x == 0)
-            return 0;
-        result = ((cExpH474b0*)x)->FUN_00c59fb0(0);
-        goto tail;
-    }
-    return result;
-tail:
-    if (result != 0) {
-        void* sm = FUN_00b3d2a0_474b0(result);
-        result = ((cObjH474b0*)sm)->FUN_00ba6dc0();
+        if (mgr != 0) {
+            void* x = FUN_00aed3f0_474b0(mgr);
+            if (x != 0) {
+                void* id = ((cExpH474b0*)x)->FUN_00c59fb0(0);
+                if (id != 0) {
+                    void* sm = FUN_00b3d2a0_474b0(id);
+                    result = ((cObjH474b0*)sm)->FUN_00ba6dc0();
+                }
+            }
+        }
     }
     return result;
 }

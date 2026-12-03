@@ -8,3 +8,4 @@
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?SetFlag@BoolFlagHolder@@QAEX_N@Z  00780250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_007824e0@cSWsub@@QAEXXZ  007824e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?TryApply@ShadowSub@@QAEXH@Z  007819d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077f980@@YIXPAUShadowWorld@@@Z  0077f980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

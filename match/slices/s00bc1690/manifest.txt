@@ -5,3 +5,4 @@ slices/s00bc1690/s00bc1690.cpp  ?FUN_00bc2240@@YIHPAUSoundSlots@@HPAXMMM@Z  00bc
 slices/s00bc1690/s00bc1690.cpp  ?FUN_00bc23d0@@YIXPAUSoundSlots@@HHMMM@Z  00bc23d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bc1690/s00bc1690.cpp  ?FUN_00bc24c0@@YGIM@Z  00bc24c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bc1690/s00bc1690.cpp  ?FUN_00bc2520@@YAEPAX@Z  00bc2520  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00bc1690/s00bc1690.cpp  ?AdvanceCommunities@@YIXPAUCommunityUpdater@@HHH@Z  00bc1690  /O2 /MD /Gy /TP /arch:IA32 /fp:fast

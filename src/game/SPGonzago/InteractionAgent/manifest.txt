@@ -20,3 +20,5 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ?set_capacity@string@@QAEXI@Z  0047d240  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?RangeInitialize@string@@QAEXPBD0@Z  0047d390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?UninitializedCopyRecordRange@@YAPAUBig@@PAU1@00@Z  00475c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?Shift8Out@@YAPAPAUP8@@PAPAU1@PAU1@11@Z  00479c00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?CopyM44Range@@YAPAUMatrix44@@PAU1@00@Z  0047a9a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

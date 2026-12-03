@@ -3,3 +3,5 @@
 ../src/game/Havok/_at_01070000.cpp  ?FUN_0107e5d0@?$hkPointerMapBase@_K@@QAEXH@Z  0107e5d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01070000.cpp  ?strLen@hkString@@SAHPBD@Z  0107f420  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01070000.cpp  ?FUN_0107e640@@YAXXZ  0107e640  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01070000.cpp  ?replaceInstance@?$hkSingleton@VhkStreambufFactory@@@@SAXPAVhkStreambufFactory@@@Z  0107e5f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01070000.cpp  ?releaseCachedMemory@hkThreadMemory@@QAEXXZ  0107d740  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -1,1 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPUIHealthBar.cpp  ?UpdateFromSource@cSPUIMeter@@QAEXXZ  00e06990  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIHealthBar.cpp  ??0cSPUILoyaltyMeter@@QAE@IHIPB_WI@Z  00e06a10  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

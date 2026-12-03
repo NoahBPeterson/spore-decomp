@@ -871,13 +871,17 @@ void AttackPlanet(int param1, int param2)
 // @ 0x0102d150
 int GetAttackRequestResponse(int param)
 {
-    int fail = 0xec3ae04;
-    Obj_s0102_cd90* planet = g_attackRequestPlanets[g_targetPlanetIndex];
-    Obj_s0102_cd90* banners = StarManager_s0102_cd90()->m_ba6dc0(planet);
+    int ret = 0xec3ae04;
+    int idx = g_targetPlanetIndex;
+    Obj_s0102_cd90* banners = StarManager_s0102_cd90()->m_ba6dc0(g_attackRequestPlanets[idx]);
     int local;
-    if (GetMissionManager_s0102_cd90()->m_fee590(banners, &local))
-        return (local - param) != 0 ? 0xa6cc89f3 : 0x6f3064cc;
-    return fail;
+    if (GetMissionManager_s0102_cd90()->m_fee590(banners, &local)) {
+        if (local == param)
+            ret = 0x6f3064cc;
+        else
+            ret = 0xa6cc89f3;
+    }
+    return ret;
 }
 
 // @ 0x0102d1b0

@@ -405,14 +405,20 @@ void PreloadAdvectMap(int key)
 }  // namespace SP
 
 // @ 0x00e4cf80
+struct Stream_00e4cf80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void* v10(void* p);                                      // +0x10
+    virtual void v14();
+    virtual void* v18(void* a, void* b);                             // +0x18
+};
 bool cCellFactoryBinary::ReadResource(void* stream, void* p3, void* p4, void* p5)
 {
+    (void)p3;
     void* vt = *(void**)this;
-    void* a = (*(void*(__thiscall**)(void*, void*))((char*)Vt(stream) + 0x10))(stream, p5);
-    void* b = (*(void*(__thiscall**)(void*, void*, void*))((char*)Vt(stream) + 0x18))(stream, p3, a);
-    char r = (*(char(__thiscall**)(void*, void*))((char*)vt + 0x34))(this, b);
-    (void)p4;
-    return r != 0;
+    Stream_00e4cf80* s = (Stream_00e4cf80*)stream;
+    void* a = s->v10(p5);
+    void* b = s->v18(p4, a);
+    return (*(unsigned char(__thiscall**)(void*, void*))((char*)vt + 0x34))(this, b);
 }
 
 // @ 0x00e4cfc0

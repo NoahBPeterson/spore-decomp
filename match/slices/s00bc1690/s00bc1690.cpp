@@ -58,12 +58,9 @@ struct CityDisplayOwner {
 // @ 0x00bc1690
 void __fastcall AdvanceCommunities(CommunityUpdater* self, int, int param_2, int param_3)
 {
-    float dt = (float)param_3;                                  // fild int->float
-    if (param_3 < 0)
-        dt += FLT_2P32;
-    dt *= 0.001f;
-    void** end   = self->mpEnd;
+    float dt = (float)(unsigned int)param_3 * 0.001f;
     void** begin = self->mpBegin;
+    void** end   = self->mpEnd;
     while (begin != end) {
         ((RcCommunity*)*begin)->AdvancePhase(dt);
         ++begin;

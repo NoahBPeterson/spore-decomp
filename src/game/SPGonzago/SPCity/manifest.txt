@@ -100,3 +100,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?AddAnalysis@cAnalysisOwner@@QAEXABUAnalysisInfo@@_J@Z  00be06c0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?EmitBubbleAt@cCommunity_s00bd_fd30@@QAEXPBUVec3_s00bd_fd30@@MH@Z  00bdff50  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdd580@@YAPAPAUCElement@@PAPAU1@UCElementRange@@PAU1@@Z  00bdd580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?PushVec308@cSPPlanetNoun@@QAEXPAX@Z  00be1e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

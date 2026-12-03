@@ -345,12 +345,16 @@ void insertion_sort_simple(RandomAccessIterator first, RandomAccessIterator last
 
 static const int kQuickSortLimit = 28;
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x005B8410  eastl::quick_sort_impl<float*, int>
 template <typename RandomAccessIterator, typename Size>
 void quick_sort_impl(RandomAccessIterator first, RandomAccessIterator last, Size kRecursionCount) {
   while (((last - first) > kQuickSortLimit) && (kRecursionCount > 0)) {
-    const RandomAccessIterator position(
-        eastl::get_partition(first, last, eastl::median(*first, *(first + (last - first) / 2), *(last - 1))));
+    const float pivot(eastl::median(*first, *(first + (last - first) / 2), *(last - 1)));
+    _ReadWriteBarrier();
+    const RandomAccessIterator position(eastl::get_partition(first, last, pivot));
     eastl::quick_sort_impl<RandomAccessIterator, Size>(position, last, --kRecursionCount);
     last = position;
   }

@@ -43,3 +43,6 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?relocateRange@MeshVecD0@@QAEPAEPAE0@Z  00719330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?Set@PairTable@@QAEXII@Z  00714560  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?resize@Vec140@@QAEXI@Z  00719c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?CopyBackward8C@@YAPAUObj8C@@PAU1@00@Z  00719890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?Assign@FixedIdVector6@@QAEPAU1@ABU1@@Z  00719170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?resize@Vec30@@QAEXIPBX@Z  00717820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -60,3 +60,4 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ?ParseEnd@cParser@ArgScript@EA@@UAEH_N@Z  00844ec0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?Execute@cEndCommand@ArgScript@EA@@UAEXPAVcArguments@23@@Z  00842910  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?PushNamespace@cParser@ArgScript@EA@@UAEXPBD@Z  00845260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?UnregisterCommand@cParser@ArgScript@EA@@UAE_NPBD@Z  008460f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -6,3 +6,4 @@
 ../src/game/SPEngine/SPArithmetica.cpp  ?Create@VFactory@@QAE_NPAX000@Z  007f1ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?SetVar@VarMap@@QAEXPBDM@Z  007f25c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?ArithReadWrapper@@YGXPAX0HH@Z  007f29e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?UninitCopy16@@YA?AUE16Iter_007f1890@@U1@00@Z  007f1890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -202,8 +202,9 @@ struct cGroundEditorRes {
 cGroundLayer* __fastcall cGroundLayer_ctor(cGroundLayer* p)
 {
     cGonzagoSubsystem_ctor(p);
+    float v1 = kf_14763b8;
     p->vt1c = VT_13f1ab0;
-    p->f28 = kf_14763b8;
+    p->f28 = v1;
     p->f2c = kf_13ec4d0;
     p->vt0 = VT_1459f50;
     p->vt4 = VT_1459f4c;

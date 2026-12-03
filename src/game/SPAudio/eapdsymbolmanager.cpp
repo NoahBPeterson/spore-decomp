@@ -307,7 +307,7 @@ public:
     void  VguiBind(uint32_t a, uint32_t b, uint32_t c);                                  // 0xa66e30 (3-arg wrapper)
     __declspec(noinline) void* BindX(EA::Audio::Eapd::t_symbol s);                       // 0xa66ec0
     __declspec(noinline) EA::Audio::Eapd::t_pd* FindByClass(uint32_t key, void* a2, void* a3); // 0xa66f10
-    __declspec(noinline) void  SendBang(uint32_t key, uint32_t a2);                      // 0xa66f70
+    __declspec(noinline) void  SendBang(EA::Audio::Eapd::t_symbol s);                    // 0xa66f70
     __declspec(noinline) void  SendFloat(EA::Audio::Eapd::t_symbol s, float f);          // 0xa66fd0
     __declspec(noinline) void  SendSymbol(uint32_t key, uint32_t b, uint32_t c, uint32_t d); // 0xa67040
     __declspec(noinline) void  BindingsListDispatch(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f);      // 0xa670b0
@@ -1240,14 +1240,13 @@ EA::Audio::Eapd::t_pd* SymbolManager::FindByClass(uint32_t key, void*, void* cls
 }
 
 // @ 0x00a66f70
-void SymbolManager::SendBang(uint32_t key, uint32_t)
+void SymbolManager::SendBang(EA::Audio::Eapd::t_symbol s)
 {
-    Hashtable& h = mBindings;
-    HashRange t;
-    t = h.EqualRange(key);
-    HashNode*  node   = t.first.mpNode;
+    uint32_t key = s.mHash;
+    HashRange t = mBindings.EqualRange(key);
+    HashNode*  node   = *(HashNode* volatile*)&t.first.mpNode;
+    HashNode*  end    = *(HashNode* volatile*)&t.second.mpNode;
     HashNode** bucket = t.first.mpBucket;
-    HashNode*  end    = t.second.mpNode;
     while (node != end) {
         OutletBang(node->mValue);
         node = node->mpNext;
@@ -1357,7 +1356,10 @@ EA::Audio::Eapd::t_pd* pd_findbyclass(uint32_t a, void* b, void* c)
 // @ 0x00a67210
 void pd_send_bang(uint32_t a, uint32_t b)
 {
-    GetSymbolManager()->SendBang(a, b);
+    EA::Audio::Eapd::t_symbol s;
+    s.mpName = reinterpret_cast<const char*>(b);
+    s.mHash = a;
+    GetSymbolManager()->SendBang(s);
 }
 
 // @ 0x00a67230

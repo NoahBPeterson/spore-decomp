@@ -124,7 +124,6 @@ template<class T> T* hkSingleton<T>::ms_instance = 0;
 extern hkMemory* g_hkMemory;      // 0x016e4178
 
 // @ 0x0107d740
-#pragma optimize("s", on)
 void hkThreadMemory::releaseCachedMemory()
 {
     for (int cls = 0x10; cls >= 0; --cls) {
@@ -138,7 +137,6 @@ void hkThreadMemory::releaseCachedMemory()
         mRowCounts[cls] = 0;
     }
 }
-#pragma optimize("", on)
 
 // @ 0x0107e5b0
 template<> void hkPointerMapBase<unsigned long>::FUN_0107e5b0(int numElements)
@@ -162,26 +160,26 @@ template<> void hkPointerMapBase<unsigned __int64>::FUN_0107e5d0(int numElements
     resizeTable(s);
 }
 
-#if _MSC_VER >= 1400
+struct hkRefObj_0107e5f0 {
+    virtual ~hkRefObj_0107e5f0();
+    unsigned short m_memSizeAndFlags;
+    mutable short m_referenceCount;
+    inline void removeReference() const {
+        if (m_memSizeAndFlags != 0) {
+            if (--m_referenceCount == 0) {
+                delete this;
+            }
+        }
+    }
+};
 // @ 0x0107e5f0
 template<> void hkSingleton<hkStreambufFactory>::replaceInstance(hkStreambufFactory* p)
 {
-    void* old = g_hkStreambufFactorySingleton;
-    if (old == 0) {
-        g_hkStreambufFactorySingleton = p;
-        return;
-    }
-    if (*(short*)((char*)old + 4) != 0) {
-        short* rc = (short*)((char*)old + 6);
-        --*rc;
-        if (*rc == 0)
-            ((void(__thiscall*)(void*, int))VFN(old, 0))(old, 1);
-        g_hkStreambufFactorySingleton = p;
-        return;
+    if (g_hkStreambufFactorySingleton) {
+        ((hkRefObj_0107e5f0*)g_hkStreambufFactorySingleton)->removeReference();
     }
     g_hkStreambufFactorySingleton = p;
 }
-#endif
 
 // @ 0x0107e640
 void FUN_0107e640()

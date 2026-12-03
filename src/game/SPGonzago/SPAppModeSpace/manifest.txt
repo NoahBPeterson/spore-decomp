@@ -30,3 +30,5 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdfb10@cAppModeSpace_s00fd_f9f0@SP@@QAEPAXXZ  00fdfb10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?TransitionFromPlanetToSolar@cAppModeSpace_s00fd_cd40@SP@@QAEXPAXH@Z  00fdd390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdd320@cAppModeSpace_s00fd_cd40@SP@@QAEXHPAX@Z  00fdd320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?TransitionFromLoadToPlanet@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdc710  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?EnterSpaceGame@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdbee0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

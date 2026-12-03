@@ -2,3 +2,4 @@
 ../src/game/SPGonzago/SPAudioNPCCityMusicManager.cpp  ?ClearChannelMaps@cNPCCityMusicManager@Audio@SP@@QAEXXZ  00eab520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioNPCCityMusicManager.cpp  ?AddChannelRef@cNPCCityMusicManager@Audio@SP@@QAEXIPAX@Z  00eab650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioNPCCityMusicManager.cpp  ?ReleaseChannel@cNPCCityMusicManager@Audio@SP@@QAEXIPAX@Z  00eab690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioNPCCityMusicManager.cpp  ?AcquireChannel@cNPCCityMusicManager@Audio@SP@@QAEII@Z  00eab560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

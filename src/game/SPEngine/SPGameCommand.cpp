@@ -1198,24 +1198,81 @@ bool CommandParamSet::ExecuteCommand(int cmd, void* a, void* b)
     return r != 0;
 }
 
-// @ 0x0068af10
-StringCmdGenerator::StringCmdGenerator()
-{
-    vtbl1 = &vtbl_Base1;
-    mRefCount = 0;
-    vtbl0 = &vtbl_cStringCommandGenerator;
-    vtbl1 = &vtbl_cStringCommandGenerator2;
-    mArrBegin = 0;
-    mArrEnd = 0;
-    mArrCap = 0;
-    CommandParamSet* p = (CommandParamSet*)EASTL_alloc6(
-        0x3c, "App/cCommandParameterSet", 0, 0, 0, 0);
-    if (p) {
-        new (p) CommandParamSet();
+struct RefCountBase_0068af10 {
+    virtual ~RefCountBase_0068af10();
+    u32 mRefCount;
+    RefCountBase_0068af10() : mRefCount(0) {}
+};
+struct ICmdGenBase_0068af10 {
+    virtual void v0();
+    virtual ~ICmdGenBase_0068af10();
+    ICmdGenBase_0068af10() {}
+};
+struct ICmdParamBase_0068af10 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual ~ICmdParamBase_0068af10();
+    ICmdParamBase_0068af10() {}
+};
+struct RbNode_0068af10 {
+    RbNode_0068af10* mpRight;
+    RbNode_0068af10* mpLeft;
+    RbNode_0068af10* mpParent;
+    u8 mColor;
+};
+struct ParamMap_0068af10 {
+    u32 mCompare;
+    RbNode_0068af10 mAnchor;
+    u32 mnSize;
+    u32 mAlloc;
+    ParamMap_0068af10() : mAnchor() {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
     }
-    mpEmptySet = p;
-    if (p)
-        ((void(__thiscall*)(CommandParamSet*))VFN(p, 0))(p);
+};
+struct Variant_0068af10 {
+    u32 raw0, raw1, raw2, raw3;
+    u16 mFlags;
+    u16 mTypeId;
+    Variant_0068af10() : mFlags(0), mTypeId(0) {}
+};
+struct CmdParamSet_0068af10 : ICmdParamBase_0068af10, RefCountBase_0068af10 {
+    ParamMap_0068af10 mParameterMap;
+    Variant_0068af10 mDefaultVariant;
+    CmdParamSet_0068af10() {}
+};
+struct StringVec_0068af10 {
+    WStr* mpBegin;
+    WStr* mpEnd;
+    WStr* mpCap;
+    u32 mAlloc0;
+    u32 mAlloc1;
+    StringVec_0068af10() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~StringVec_0068af10();
+};
+struct ParamRef_0068af10 {
+    CmdParamSet_0068af10* mpObject;
+    ParamRef_0068af10(CmdParamSet_0068af10* p) : mpObject(p) {
+        if (mpObject) mpObject->AddRef();
+    }
+    ~ParamRef_0068af10() {
+        if (mpObject) mpObject->Release();
+    }
+};
+struct StringCmdGenCtor_0068af10 : ICmdGenBase_0068af10, RefCountBase_0068af10 {
+    StringVec_0068af10 mArr;
+    ParamRef_0068af10 mpEmptySet;
+    StringCmdGenCtor_0068af10();
+};
+
+// @ 0x0068af10
+StringCmdGenCtor_0068af10::StringCmdGenCtor_0068af10()
+: mArr(),
+  mpEmptySet(new ("App/cCommandParameterSet", 0, 0, 0, 0) CmdParamSet_0068af10())
+{
 }
 
 // @ 0x0068b000
@@ -1534,22 +1591,73 @@ void CommandParamSetData::SetParameter(uint32 id, uint32 value)
     *slot = value;
 }
 
-// @ 0x0068c040
-CommandServerImpl::CommandServerImpl()
-{
-    *(void**)this = &gVtCmdSrv;
-    mCommandInfoMap.reset();
-    m1cRef.mpObject = 0;
-    mpCommandDispatcher.mpObject = 0;
-    mpMessageCommandDispatcher.mpObject = 0;
-    mpStringCommandGenerator.mpObject = 0;
-    {
-        RbNode* a = &mCommandGeneratorSet.mAnchor;
-        a->mpRight = a;
-        a->mpLeft = a;
-        a->mpParent = 0;
-        a->mColor = 0;
-        mCommandGeneratorSet.mnSize = 0;
+struct ICmdSrvBase_0068c040 {
+    virtual void v0();
+    virtual void Release();
+    virtual ~ICmdSrvBase_0068c040();
+    ICmdSrvBase_0068c040() {}
+};
+struct RbNode_0068c040 {
+    RbNode_0068c040* mpRight;
+    RbNode_0068c040* mpLeft;
+    RbNode_0068c040* mpParent;
+    u8 mColor;
+};
+struct RbMap_0068c040 {
+    u32 mCompare;
+    RbNode_0068c040 mAnchor;
+    u32 mnSize;
+    u32 mAllocator;
+    RbMap_0068c040() : mAnchor() {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
     }
-    mb48 = false;
+    ~RbMap_0068c040();
+};
+struct RbSet_0068c040 {
+    u32 mCompare;
+    RbNode_0068c040 mAnchor;
+    u32 mnSize;
+    u32 mAllocator;
+    RbSet_0068c040() : mAnchor() {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    ~RbSet_0068c040();
+};
+template <class T>
+struct AutoRef_0068c040 {
+    T* mpObject;
+    AutoRef_0068c040(T* p = 0) : mpObject(p) {
+        if (mpObject) ((IRefCounted*)mpObject)->AddRef();
+    }
+    ~AutoRef_0068c040() {
+        if (mpObject) ((IRefCounted*)mpObject)->Release();
+    }
+};
+struct CommandServerCtor_0068c040 : ICmdSrvBase_0068c040 {
+    RbMap_0068c040 mCommandInfoMap;
+    AutoRef_0068c040<IRefCounted> mpCommandDispatcher;
+    AutoRef_0068c040<cMessageCommandDispatcher> mpMessageCommandDispatcher;
+    AutoRef_0068c040<StringCmdGeneratorData> mpStringCommandGenerator;
+    RbSet_0068c040 mCommandGeneratorSet;
+    bool mbAutoBasic;
+    CommandServerCtor_0068c040();
+};
+
+// @ 0x0068c040
+CommandServerCtor_0068c040::CommandServerCtor_0068c040()
+: mCommandInfoMap(),
+  mpCommandDispatcher(),
+  mpMessageCommandDispatcher(),
+  mpStringCommandGenerator(),
+  mCommandGeneratorSet(),
+  mbAutoBasic(false)
+{
 }

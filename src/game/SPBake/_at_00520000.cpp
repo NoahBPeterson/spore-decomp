@@ -928,22 +928,72 @@ void VectorElem38::DoInsertValues(Elem38_s0052_66f0* position, size_type n, cons
     }
 }
 
+namespace uninit_copy_od {
+
+struct true_type_od { true_type_od() {} };
+
+template <typename T>
+struct gi_od {
+    T* mIterator;
+    explicit gi_od(T* const& x) : mIterator(x) {}
+    explicit gi_od(void* const& x) : mIterator((T*)x) {}
+    T* const& base() const { return mIterator; }
+};
+
+template <typename T>
+inline T* copy_impl_od(T* first, T* last, T* result)
+{
+    const bool bHasTrivialCopy = true;
+    return (T*)memcpy(result, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+
+template <typename T>
+struct copy_generic_iterator_od {
+    static inline gi_od<T> do_copy(gi_od<T> first, gi_od<T> last, gi_od<T> result)
+    {
+        T* const p = copy_impl_od(first.base(), last.base(), result.base());
+        return gi_od<T>(p);
+    }
+};
+
+template <typename T>
+inline gi_od<T> copy_od(gi_od<T> first, gi_od<T> last, gi_od<T> result)
+{
+    const bool bInputIsGenericIterator = true;
+    const bool bOutputIsGenericIterator = true;
+    return copy_generic_iterator_od<T>::do_copy(first, last, result);
+}
+
+template <typename T>
+inline gi_od<T> uninitialized_copy_impl_od(gi_od<T> first, gi_od<T> last, gi_od<T> dest, const true_type_od&)
+{
+    return copy_od(first, last, dest);
+}
+
+}  // namespace uninit_copy_od
+
 // @ 0x00527a70
 void* UninitCopy1c(void* first, void* last, void* dest)
 {
-    const gi<Elem1c_s0052_7a70> i((Elem1c_s0052_7a70*)((char*)dest + (((char*)last - (char*)first) / 0x1c) * 0x1c));
-    memcpy(dest, first, (uint32_t)((char*)last - (char*)first));
-    (void)i;
-    return (void*)((char*)dest + (((char*)last - (char*)first) / 0x1c) * 0x1c);
+    const uninit_copy_od::gi_od<Elem1c_s0052_7a70> i(
+        uninit_copy_od::uninitialized_copy_impl_od(
+            uninit_copy_od::gi_od<Elem1c_s0052_7a70>(first),
+            uninit_copy_od::gi_od<Elem1c_s0052_7a70>(last),
+            uninit_copy_od::gi_od<Elem1c_s0052_7a70>(dest),
+            uninit_copy_od::true_type_od()));
+    return i.base();
 }
 
 // @ 0x00527b70
 void* UninitCopy18(void* first, void* last, void* dest)
 {
-    const gi<Elem18_s0052_7a70> i((Elem18_s0052_7a70*)((char*)dest + (((char*)last - (char*)first) / 0x18) * 0x18));
-    memcpy(dest, first, (uint32_t)((char*)last - (char*)first));
-    (void)i;
-    return (void*)((char*)dest + (((char*)last - (char*)first) / 0x18) * 0x18);
+    const uninit_copy_od::gi_od<Elem18_s0052_7a70> i(
+        uninit_copy_od::uninitialized_copy_impl_od(
+            uninit_copy_od::gi_od<Elem18_s0052_7a70>(first),
+            uninit_copy_od::gi_od<Elem18_s0052_7a70>(last),
+            uninit_copy_od::gi_od<Elem18_s0052_7a70>(dest),
+            uninit_copy_od::true_type_od()));
+    return i.base();
 }
 
 // 0x00527c70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00527c70/s00527c70.cpp

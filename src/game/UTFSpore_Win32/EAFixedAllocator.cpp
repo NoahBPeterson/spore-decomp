@@ -97,19 +97,17 @@ namespace EA { namespace Allocator {
 bool FixedAllocatorBase_s0092_6410::AddCore(CoreBlock_s0092_6410* pCoreBlock, uint32 nSize)
 {
     if (pCoreBlock == 0) {
-        while (nSize == 0)
-            nSize = (mnCountPerCoreBlock + 2) * mnObjectSize + 0xc;
-        if (nSize == 0xffffffff)
-            goto fail;
-        pCoreBlock = (CoreBlock_s0092_6410*)(*mpCoreAllocationFunction)(nSize, mpCoreFunctionContext);
-        if (pCoreBlock == 0)
-            goto fail;
+        if (nSize == 0)
+            return AddCore(0, (mnCountPerCoreBlock + 2) * mnObjectSize + 0xc);
+        if (nSize != 0xffffffff)
+            pCoreBlock = (CoreBlock_s0092_6410*)(*mpCoreAllocationFunction)(nSize, mpCoreFunctionContext);
     }
-    pCoreBlock->mpNext = mpHeadCoreBlock;
-    pCoreBlock->mnSize = nSize;
-    mpHeadCoreBlock = pCoreBlock;
-    return SplitCore(pCoreBlock);
-fail:
+    if (pCoreBlock != 0) {
+        pCoreBlock->mpNext = mpHeadCoreBlock;
+        pCoreBlock->mnSize = nSize;
+        mpHeadCoreBlock = pCoreBlock;
+        return SplitCore(pCoreBlock);
+    }
     return false;
 }
 }}  // namespace EA::Allocator

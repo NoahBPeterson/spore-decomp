@@ -628,7 +628,8 @@ void __cdecl FUN_00c03350(float** first, float** last)
         float* value = *iSorted;
         float** end = iSorted;
         float** prev = iSorted;
-        for (--prev; *value < **prev; --end, --prev)
+        int cont = 1;
+        for (--prev; cont && (*value < **prev); --end, --prev)
             *end = *prev;
         *end = value;
     }

@@ -28,7 +28,7 @@ int class_doaddfloat(void* c, void* fn);
 int class_addbang(void* c, void* fn);
 void* pd_new(void* c);
 void* canvas_getcurrent();
-int pd_bind(void* canvas, void* owner, const char* name);
+int pd_bind(void* canvas, t_symbol s);
 void* outlet_new(void* x, const char* type, void* sel);
 void* inlet_new(void* x, void* owner, const char* type, void* sel,
                 const char* type2, void* sel2);
@@ -53,7 +53,7 @@ void serial_new(float f);
 void cputime_bang(void* x);
 void cputime_bang2(void* x, float f);
 void* cputime_new();
-void* namcanvas_new(t_symbol* s, char* name);
+void* namcanvas_new(t_symbol s);
 void* loadbang_new(t_symbol* s)
 {
     void* x = pd_new(g_loadbangClass_16756a8);
@@ -94,17 +94,16 @@ byte loadbang_setup()
 }
 
 // @ 0x00a5d690
-void* namcanvas_new(t_symbol* s, char* name)
+void* namcanvas_new(t_symbol s)
 {
     void* x = pd_new(g_namecanvasClass_16756a4);
     if (x != 0)
     {
         void* canvas = canvas_getcurrent();
         *(void**)((char*)x + 0x30) = canvas;
-        *(t_symbol**)((char*)x + 0x28) = s;
-        *(char**)((char*)x + 0x2c) = name;
-        if (*name != 0)
-            pd_bind(canvas, s, name);
+        *(t_symbol*)((char*)x + 0x28) = s;
+        if (*(const char*)s.s_thing != 0)
+            pd_bind(canvas, s);
     }
     return x;
 }

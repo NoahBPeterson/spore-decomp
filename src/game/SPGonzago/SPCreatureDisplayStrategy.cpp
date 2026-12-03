@@ -1173,19 +1173,88 @@ void cCreatureDisplayStrategy::ReloadTuning()
     EventLog()->SetPosition(values.x, values.y);
 }
 
+// local helpers for AddPosseItem (0x00d2c2e0)
+struct cResourceKey_00d2c2e0 {
+    uint32_t instanceID;
+    uint32_t typeID;
+    uint32_t groupID;
+};
+struct cSpecies_00d2c2e0 {
+    uint8_t mPad000[0x504];
+    cResourceKey_00d2c2e0 mKey;
+};
+struct cCreature_00d2c2e0 {
+    uint8_t mPad000[0xb20];
+    cSpecies_00d2c2e0* mpSpecies;
+};
+struct cPosseItem_00d2c2e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90();
+    virtual void SetImage(cRefCounted* pImage, int32_t nIndex); // +0x94
+    uint8_t mPad004[0x148];
+    cPosseItem_00d2c2e0* Construct(void* pItem, void* pArg); // 0x00e25a60
+};
+struct cStrategyHelper_00d2c2e0 {
+    void FUN_00d2b8f0_this(int32_t nArg); // 0x00d2b8f0
+};
+struct cPosseList_00d2c2e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0();
+    virtual void AddItem(cPosseItem_00d2c2e0* pItem); // +0xa4
+    virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void SetActive(int32_t nActive);          // +0xc0
+    void* FindPosseItem(void* pItem);                 // 0x00e24c90
+};
+void* __cdecl FUN_009512c0_00d2c2e0();                                                    // 0x009512c0
+void* __cdecl FUN_009512d0_00d2c2e0(uint32_t nSize, uint32_t nAlign, const char* pName, void* pAlloc); // 0x009512d0
+extern const char gPosseItemTag_00d2c2e0[];                                               // 0x01476a7c
+extern uint8_t gPosseItemParam_00d2c2e0[];                                                // 0x015a552c
+
 // @ 0x00d2c2e0
 void cCreatureDisplayStrategy::AddPosseItem(void* pItem)
 {
-    void* pPosse = FindPosseItem(mpGlobalUI, (int32_t)pItem);
-    if (pPosse != nullptr) {
-        FUN_00d2b8f0(this, pPosse);
-        FUN_009512c0();
-        void* pItemUI = FUN_009512d0((void*)"UI/PosseItem", 0x14c);
-        FUN_00e25710(pItemUI, pItem);
-        FUN_00d2b5f0(pItemUI);
-        SetWindowImage(pItemUI, 1);
-        FUN_00c0b7a0(pItemUI, 1);
-    }
+    cPosseList_00d2c2e0* pList = (cPosseList_00d2c2e0*)mpEventList;
+    if (pList == nullptr)
+        return;
+
+    if (pList->FindPosseItem(pItem) != nullptr)
+        return;
+
+    ((cStrategyHelper_00d2c2e0*)this)->FUN_00d2b8f0_this(0);
+
+    void* pMem = FUN_009512d0_00d2c2e0(sizeof(cPosseItem_00d2c2e0), 4, gPosseItemTag_00d2c2e0, FUN_009512c0_00d2c2e0());
+    cPosseItem_00d2c2e0* pItemUI = pMem ? ((cPosseItem_00d2c2e0*)pMem)->Construct(pItem, gPosseItemParam_00d2c2e0) : nullptr;
+
+    ((cPosseList_00d2c2e0*)mpEventList)->AddItem(pItemUI);
+    ((cPosseList_00d2c2e0*)mpEventList)->SetActive(1);
+
+    cResourceKey_00d2c2e0 key = ((cCreature_00d2c2e0*)pItem)->mpSpecies->mKey;
+    key.typeID = 0x2f7d0004;
+
+    cRefCounted* pImage = nullptr;
+    CreateImageFromResource2(&key, (void**)&pImage, 0, -1, -1);
+    if (pImage != nullptr)
+        pItemUI->SetImage(pImage, 0);
+    if (pImage != nullptr)
+        pImage->Release();
 }
 
 // @ 0x00d2c570
@@ -1505,7 +1574,8 @@ void cCreatureDisplayStrategy_s00d2_cea0::Destroy()
 namespace SP {
 void cRoundedQueue::Append(float value)
 {
-    long long rounded = SseRoundToInt(value);
+    int v = SseRoundToInt(value);
+    long long rounded = v;
     if (rounded > 0) {
         cRoundedQueuePool* pool = &mPool;
         long long* slot = pool->mpEnd;
@@ -1513,7 +1583,7 @@ void cRoundedQueue::Append(float value)
         if (next != pool->mpCapacity) {
             pool->mpEnd = next;
             if (slot)
-                *slot = rounded;
+                *slot = (long long)v;
         } else {
             pool->Allocate((void**)&rounded);
         }

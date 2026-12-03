@@ -687,9 +687,11 @@ void cSPUIMeter::UpdateFromSource()
         return;
 
     float* pArea = pWindow->GetArea();
+    float fVal = afRange[0];
     float fBase = pArea[1];
     float fSpan = pArea[3];
-    pWindow->SetProgress(afRange[0], (fSpan - fBase) * 2.0f + afRange[1]);
+    _ReadWriteBarrier();
+    pWindow->SetProgress(fVal, (fSpan - fBase) * 2.0f + afRange[1]);
 }
 
 // @ 0x00e06a10
@@ -704,6 +706,7 @@ cSPUILoyaltyMeter::cSPUILoyaltyMeter(uint32_t nDelay, int32_t nRootID, uint32_t 
     m_bRangeSet = true;
     m_fLow = 0.0f;
     m_fHigh = 0.0f;
+    _ReadWriteBarrier();
     m_nModelExtra2 = -1;
     m_bRangeType = true;
     m_nDelay = nDelay;

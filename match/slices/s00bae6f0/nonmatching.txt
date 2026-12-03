@@ -3,4 +3,3 @@
 00baecc0 87 append/dedupe loop matches except the post-loop check (2-byte tail ordering); equiv PASS (353 valid)
 00baf130 674 space-inventory item creation; string/name setup abbreviated; equiv UNSUPPORTED (0/137 valid inputs)
 00baf460 330 terrain-sphere copy/append; helper sequence recreated, extra register spills; equiv FAIL (stand-in faults where original returns)
-00baf5d0 46 map range membership; register coloring and bool materialization differ (edx clobber); equiv FAIL

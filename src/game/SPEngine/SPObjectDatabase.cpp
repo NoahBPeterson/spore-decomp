@@ -737,20 +737,39 @@ bool Holder::valid()
     return p0c != 0 && p10 != 0;
 }
 
+struct RefCountBase_69d4f0 {
+    virtual ~RefCountBase_69d4f0() {}
+    int mRefCount;
+};
+struct IObjectDatabaseIStream_69d4f0 {
+    virtual int ReadSerializableObject(void** out, bool deep) = 0;
+};
+struct COMSerializer_69d4f0 {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
+    virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
+    virtual void slot_6(); virtual void slot_7(); virtual void slot_8();
+    virtual bool ReadSerializableObject(IObjectDatabaseIStream_69d4f0& stream, void** out, bool deep); // +0x24
+};
+struct ObjectDatabase_69d4f0 {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
+    virtual void slot_3(); virtual void slot_4();
+    virtual COMSerializer_69d4f0* GetCOMSerializer(); // +0x14
+};
+struct ObjectDatabaseIStream_69d4f0 : RefCountBase_69d4f0, IObjectDatabaseIStream_69d4f0 {
+    unsigned char mbOK;                 // +0xc (IStream + 4)
+    void* mReserved8;                   // +0x10 (IStream + 8)
+    void* mpRecord;                     // +0x14 (IStream + 0xc)
+    ObjectDatabase_69d4f0* mpDatabase;  // +0x18 (IStream + 0x10)
+    virtual int ReadSerializableObject(void** out, bool deep);
+};
+
 // @ 0x0069d4f0
-void Holder::conditional(int a, int b)
+int ObjectDatabaseIStream_69d4f0::ReadSerializableObject(void** out, bool deep)
 {
-    void* o = p10;
-    void* pi = ((void*(__thiscall*)(void*))(*(void***)o)[0x14 / 4])(o);
-    if (flag) {
-        void* self = (this == (Holder*)8) ? 0 : this;
-        char c = ((char(__thiscall*)(void*, void*, int, int))(*(void***)pi)[0x24 / 4])(pi, self, a, b);
-        if (c) {
-            flag = 1;
-            return;
-        }
-    }
-    flag = 0;
+    COMSerializer_69d4f0* serializer = mpDatabase->GetCOMSerializer();
+    int r = mbOK && serializer->ReadSerializableObject(*this, out, deep);
+    mbOK = static_cast<unsigned char>(r);
+    return r;
 }
 
 // @ 0x0069d540
@@ -1288,18 +1307,47 @@ void CComSer::reset()
     }
 }
 
+struct CComSerBase0_69f840 {
+    virtual ~CComSerBase0_69f840() {}
+    int mRefCount;
+    CComSerBase0_69f840() : mRefCount(0) {}
+};
+struct CComSerBase1_69f840 {
+    virtual ~CComSerBase1_69f840() {}
+    CComSerBase1_69f840() {}
+};
+struct CComSerVec_69f840 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    CComSerVec_69f840() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~CComSerVec_69f840() {
+        if (mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+};
+struct CComSerCtor_69f840 : CComSerBase0_69f840, CComSerBase1_69f840 {
+    bool mbBusyWritingClassObjects;       // +0x0c
+    RBMapBase mClassIDMapForWriting;      // +0x10
+    RBMapBase mClassIDMap;                // +0x2c
+    int mTotalSerializableCount;          // +0x48
+    bool mbClassObjectsLoaded;            // +0x4c
+    bool mbClassObjectsSaved;             // +0x4d
+    SerRef<IUnk> mpDatabase;              // +0x50
+    CComSerVec_69f840 mCRCDataBuffer;     // +0x54
+
+    CComSerCtor_69f840(IUnk* param);
+};
+
 // @ 0x0069f840
-CComSer* cCOMSerializer_Ctor(CComSer* self, void* param)
+CComSerCtor_69f840::CComSerCtor_69f840(IUnk* param)
+    : mbBusyWritingClassObjects(false),
+      mTotalSerializableCount(0),
+      mbClassObjectsLoaded(false),
+      mbClassObjectsSaved(false)
 {
-    (void)param;
-    self->mRefCount = 0;
-    self->vt8 = g_vtbl_14095cc;
-    self->vt0 = g_vtbl_1408750;
-    self->vt8 = g_vtbl_1408728;
-    self->flag_c = 0;
-    // trees initialised by reset()
-    self->reset();
-    return self;
+    reinterpret_cast<CComSer*>(this)->reset();
+    mpDatabase.Assign(param);
 }
 
 // @ 0x0069f940

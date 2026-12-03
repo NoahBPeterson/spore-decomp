@@ -20,11 +20,10 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
-extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(strlen)
-#pragma intrinsic(memmove)
 
 // ---- items of slice s0061d240 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -122,6 +121,7 @@ struct String8 {
   void* mAllocator;
   String8* TrimLeft();
   void TrimRight();
+  void erase_0061ec30(unsigned int position, unsigned int n = 0xffffffffu);
   unsigned int find_last_not_of(const char* p, unsigned int position, unsigned int n) const;
   unsigned int find_last_not_of(const char* p, unsigned int position) const;
 };
@@ -928,31 +928,76 @@ void ConvertToString8(void* out, const wchar_t* wide)
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061e4a0
 namespace SP { namespace Pollen {
+struct PlacementTag_0061e4a0 {};
+} }
+inline void* operator new(unsigned int, void* p, SP::Pollen::PlacementTag_0061e4a0) { return p; }
+namespace SP { namespace Pollen {
+struct CallbackBase_0061e4a0 {
+  uint32_t pad[0x20 / 4];
+  CallbackBase_0061e4a0(int, int, int, int, int, int, int);
+  void Set(void*, void*, int);
+  virtual ~CallbackBase_0061e4a0();
+};
+extern "C" void __cdecl CallbackFn_00ed1cf0(char*, int, int);
+template <typename T>
+struct MemberCallback_0061e4a0 : CallbackBase_0061e4a0 {
+  T* mpObject;
+  void (T::*mpFn)();
+  MemberCallback_0061e4a0(T* pObj, void (T::*pFn)(), int period, int jitter, int proc, int tt, int o)
+      : CallbackBase_0061e4a0(0, 0, period, jitter, proc, tt, o)
+  {
+    mpFn = pFn;
+    mpObject = pObj;
+    Set((void*)&CallbackFn_00ed1cf0, this, 0);
+  }
+  virtual ~MemberCallback_0061e4a0() {}
+};
+struct HandlerBase_0061e4a0 {
+  virtual void h0() {}
+};
+struct PtrWrap3c_0061e4a0 {
+  IPollenObject* p;
+  PtrWrap3c_0061e4a0() { _ReadWriteBarrier(); p = 0; }
+};
+struct CSWrap_0061e4a0 {
+  uint32_t mCS[6];
+  CSWrap_0061e4a0() { InitializeCriticalSection(mCS); }
+};
+struct WStrWrap_0061e4a0 {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  void* mAllocator;
+  WStrWrap_0061e4a0() : mpBegin(gEmptyStringW), mpEnd(gEmptyStringW), mpCapacity(gEmptyStringW + 1) {}
+};
+struct PaintSystemImpl_0061e4a0
+    : MemberCallback_0061e4a0<PaintSystemImpl_0061e4a0>, HandlerBase_0061e4a0 {
+  PtrWrap3c_0061e4a0 m3c;
+  IPollenObject* m40;
+  char pad44[4];
+  CSWrap_0061e4a0 mCS;
+  char pad60[8];
+  bool m68;
+  bool m69;
+  int m6c;
+  WStrWrap_0061e4a0 m70;
+  PaintSystemImpl_0061e4a0();
+  virtual ~PaintSystemImpl_0061e4a0() {}
+};
+
+// @ 0x0061e4a0 ??0PaintSystemImpl_0061e4a0@Pollen@SP@@QAE@XZ
+PaintSystemImpl_0061e4a0::PaintSystemImpl_0061e4a0()
+    : MemberCallback_0061e4a0<PaintSystemImpl_0061e4a0>(0, 0, 0x12c, 0x3e8, 2, 0, 0)
+    , m40(0)
+    , m68(false)
+    , m69(false)
+    , m6c(0x8000)
+{}
+
 PaintSystem* PaintSystem::Ctor()
 {
-  ((PBase0*)this)->Ctor7(0, 0, 0x12c, 0x3e8, 2, 0, 0);
-  m28 = 0;
-  m2c = 0;
-  m30 = 0;
-  mVt = V_13fcab8;
-  m34 = -1;
-  m24 = 0;
-  ((PBase38*)this)->Ctor3((void*)0xed1cf0, this, 0);
-  mVt2 = V_13eb394;
-  mVt = V_13fcac4;
-  mVt2 = V_13fcabc;
-  m3c = 0;
-  m40 = 0;
-  InitializeCriticalSection(&mCS);
-  m68 = 0;
-  m69 = 0;
-  m6c = 0x8000;
-  m70a = gEmptyStringW;
-  m70b = m70a;
-  m70c = m70a + 1;
-  return this;
+  return (PaintSystem*)new (this, PlacementTag_0061e4a0()) PaintSystemImpl_0061e4a0();
 }
 }}  // namespace SP::Pollen
 
@@ -1138,24 +1183,26 @@ String8* String8::TrimLeft()
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061ec30
 namespace SP { namespace Pollen {
+inline void String8::erase_0061ec30(unsigned int position, unsigned int n)
+{
+  const unsigned int nLength = eastl::min_alt(n, (unsigned int)(mpEnd - mpBegin) - position);
+  char* const pSrc = mpBegin + nLength + position;
+  char* const pDst = mpBegin + position;
+  if (pDst != pSrc) {
+    memmove(pDst, pSrc, (unsigned int)(mpEnd - pSrc) + 1);
+    mpEnd = (char*)mpEnd + (pDst - pSrc);
+  }
+}
+
+// @ 0x0061ec30
 void String8::TrimRight()
 {
   char ws[4];
   ws[0] = ' ';
   ws[1] = '\t';
   ws[2] = 0;
-  const unsigned int npos = 0xffffffffu;
-  const unsigned int pos = find_last_not_of(ws, npos) + 1;
-  unsigned int count = npos;
-  count = eastl::min_alt(count, (unsigned int)(mpEnd - mpBegin) - pos);
-  char* const pSrc = mpBegin + count + pos;
-  char* const pDst = mpBegin + pos;
-  if (pDst != pSrc) {
-    memmove(pDst, pSrc, (unsigned int)(mpEnd - pSrc) + 1);
-    mpEnd = (char*)mpEnd + (pDst - pSrc);
-  }
+  erase_0061ec30(find_last_not_of(ws, 0xffffffffu) + 1);
 }
 }}  // namespace SP::Pollen
 

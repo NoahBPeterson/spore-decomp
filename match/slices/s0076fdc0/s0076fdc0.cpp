@@ -81,21 +81,23 @@ struct Pair8 {
     int a, b;
 };
 
+inline void* operator new(unsigned int, void* p) { return p; }
+
+struct Pair8Iter {
+    Pair8* mp;
+    Pair8Iter(Pair8* p) : mp(p) {}
+    Pair8Iter(const Pair8Iter& o) : mp(o.mp) {}
+    Pair8Iter& operator++() { ++mp; return *this; }
+    bool operator!=(const Pair8Iter& o) const { return mp != o.mp; }
+};
+
 // @ 0x0076ffd0  copy of 8-byte elements; dest is null-checked.
-// The original leaves its first argument (the out-iterator address) in eax
-// (loaded once at entry, never rewritten), so it is the return value.
-Pair8** copy8(Pair8** result, Pair8* first, Pair8* last, Pair8* dest) {
-    *result = dest;
-    if (first != last) {
-        for (; first != last; ++first, ++dest) {
-            if (dest) {
-                dest->a = first->a;
-                dest->b = first->b;
-            }
-        }
-        *result = dest;
+Pair8Iter copy8(Pair8Iter first, Pair8Iter last, Pair8Iter dest) {
+    Pair8Iter cur(dest);
+    for (; first != last; ++first, ++cur) {
+        new (cur.mp) Pair8(*first.mp);
     }
-    return result;
+    return cur;
 }
 
 // 0x30-byte element; the copy constructor copies a 16-byte aligned block plus

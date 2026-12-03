@@ -467,6 +467,12 @@ struct XList {
   XListNode* mpPrev;
   bool empty() const { return mpNext == (const XListNode*)this; }
 };
+struct XListInit_00623be0 : XList {
+  XListInit_00623be0() : XList() {
+    mpNext = (XListNode*)this;
+    mpPrev = (XListNode*)this;
+  }
+};
 }
 }
 namespace SP {
@@ -532,7 +538,7 @@ class cXHTMLWin : public WinXHTML {
   uint32_t pad4[(0xa888 - 0xa6e4) / 4];
   uint32_t mSubmitButtonID;  // +0xa888
   uint32_t pad5[(0xa8e8 - 0xa88c) / 4];
-  XList mFormList;        // +0xa8e8
+  XListInit_00623be0 mFormList;        // +0xa8e8
   uint32_t pad6;
   bool mbSubmitting;      // +0xa8f4
 };
@@ -1303,9 +1309,7 @@ namespace SP { namespace Pollen {
 DomElement* FindFormChild(DomElement* e)
 {
   DomNode* n = static_cast<DomNode*>(e->mChildren.mAnchor.mpNext);
-  for (;;) {
-    DomNode* end = (DomNode*)&e->mChildren;
-    if (n == end) return 0;
+  while (n != (e ? (DomNode*)&e->mChildren : (DomNode*)&e->mChildren)) {
     DomElement* c = n->AsElement();
     if (c) {
       if (c->mTag == 0x15) return c;
@@ -1314,6 +1318,7 @@ DomElement* FindFormChild(DomElement* e)
     }
     n = static_cast<DomNode*>(n->mpNext);
   }
+  return 0;
 }
 }}  // namespace SP::Pollen
 
@@ -1440,10 +1445,8 @@ cSPHoverTitle::~cSPHoverTitle()
 // @ 0x00623be0
 namespace SP { namespace Pollen {
 cXHTMLWin::cXHTMLWin()
+  : mFormList(), mbSubmitting(false)
 {
-  XListNode* self = (XListNode*)&mFormList;
-  self->mpNext = self;
-  self->mpPrev = self;
   ((WXBase1*)this)->SetHoverHandler(&gXHTMLWinHandlerObj);
   cSPHoverTitle* t = new ("UI/cSPHoverTitle", 0, 0, 0, 0) cSPHoverTitle((IWindow_s0062_2f20*)(WXBase1*)this);
   ((WXBase1*)this)->SetHoverHandler(t);

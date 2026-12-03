@@ -2838,6 +2838,7 @@ namespace SP {
 class cSPOLDPaletteItemUIDragAndBuy_s005f_4310 : public cSPPaletteSwatch_s005f_4310 {
  public:
   void Init(Key_s005f_4310* key, void* a, void* b, uint32_t c, void* d, void* e, bool f);  // 005f4310 0x005f4310
+  virtual bool HandleMessage(uint32_t id, void* msg);  // 005f46f0
   void OnLeftMouseDown();   // 005f4750
   void OnMouseDown();       // 005f49f0
   void OnMouseUp();         // 005f4b80
@@ -2847,12 +2848,6 @@ class cSPOLDPaletteItemUIDragAndBuy_s005f_4310 : public cSPPaletteSwatch_s005f_4
   AutoRefCount_s005f_4310<IWindow_s005f_4310> mLeftText;  // +0x1b8
   AutoRefCount_s005f_4310<IWindow_s005f_4310> mRightText; // +0x1bc
   Point2D_s005f_4310 mOriginalMousePosition;   // +0x1c0
-};
-}
-namespace SP {
-class cHandlerView {
- public:
-  bool HandleMessage(uint32_t id, void* msg);  // 0x005f46f0
 };
 }
 namespace SP {
@@ -4667,20 +4662,21 @@ void cSPPaletteSwatch_s005f_4310::EndDrag()
 
 // @ 0x005f46f0
 namespace SP {
-bool cHandlerView::HandleMessage(uint32_t id, void* msg)
+bool cSPOLDPaletteItemUIDragAndBuy_s005f_4310::HandleMessage(uint32_t id, void* msg)
 {
   if (id == 0x3150c27) {
-    cSPPaletteSwatch_s005f_4310* self = (cSPPaletteSwatch_s005f_4310*)((char*)this - 0xc);
-    self->UpdateCostDisplay();
-    self->UpdateCursor();
+    UpdateCostDisplay();
+    UpdateCursor();
     return false;
   }
   if (id == 0x695e243) {
-    cModelChangedMessage* m = (cModelChangedMessage*)msg;
-    cSPPaletteSwatch_s005f_4310* self = (cSPPaletteSwatch_s005f_4310*)((char*)this - 0xc);
-    if (m->mInstanceID == self->mModelKey.mInstance && m->mTypeID == self->mModelKey.mType &&
-        m->mGroupID == self->mModelKey.mGroup)
-      self->ReloadModel();
+    const cModelChangedMessage* m = (const cModelChangedMessage*)msg;
+    Key_s005f_4310 key;
+    key.mInstance = m->mInstanceID;
+    key.mGroup = m->mGroupID;
+    key.mType = m->mTypeID;
+    if (key == mModelKey)
+      ReloadModel();
   }
   return false;
 }

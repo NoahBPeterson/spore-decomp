@@ -344,10 +344,11 @@ struct VecSlotN { VecN v; char pad[8]; };   // 0x14 bytes
 struct Elem28 { VecN v0; char p0[8]; VecN v14; char p1[8]; };
 struct Elem50 { VecN v0; char p0[8]; VecN v14; char p1[8];
                 VecN v28; char p2[8]; VecN v3c; char p3[8]; };
+struct Elem30_717820 { char data[0x30]; };
 struct Vec30 {
-    char* mpBegin; char* mpEnd; char* mpCapacity;
-    void  insert(char* pos, unsigned n, const void* value);   // masked (0x715470)
-    void  erase(char* first, char* last);                     // masked (0x9c69f0)
+    Elem30_717820* mpBegin; Elem30_717820* mpEnd; Elem30_717820* mpCapacity;
+    void  insert(Elem30_717820* pos, unsigned n, const void* value);   // masked (0x715470)
+    void  erase(Elem30_717820* first, Elem30_717820* last);              // masked (0x9c69f0)
     void  resize(unsigned n, const void* value);
 };
 struct Vec18 {
@@ -529,14 +530,30 @@ struct MeshBuilder8 {
     void FUN_007173e0();
     void FUN_00718050();
 };
+struct FwdTag_719170 { FwdTag_719170() {} };
+static inline u32* copy_impl_719170(u32* first, u32* last, u32* result) {
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+static inline void destruct_719170(u32* first, u32* last) {
+    for (; first < last; ++first) {}
+}
 struct FixedIdVector6
 {
     u32* mpBegin;      // +0x00
     u32* mpEnd;        // +0x04
     u32* mpCapacity;   // +0x08
 
+    u32* erase(u32* first, u32* last) {
+        u32* p = copy_impl_719170(last, mpEnd, first);
+        destruct_719170(p, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
     FixedIdVector6* Assign(const FixedIdVector6& x);               // @ 0x00719170
-    void DoAssign(u32* first, u32* last, const FixedIdVector6& x); // 0x0042cd50
+    void DoAssign(const u32* first, const u32* last, FwdTag_719170); // 0x0042cd50
 };
 typedef void (__thiscall* FixedIdDoAssignFn)(void*, const u32*, const u32*, const void*);
 struct MeshVecD0
@@ -705,22 +722,88 @@ struct T140 {
     ~T140();
     T140& operator=(const T140&);
 };
-struct Ref;
-struct FixedIdVector6_s0071_9620 {
-    uint32_t mData[6];
-    void DoAssign(const FixedIdVector6_s0071_9620&);
+struct Ref {
+    virtual void AddRef();
+    virtual void Release();
 };
-struct FixedEntryVector3 { uint32_t mData[3]; void DoAssign(const FixedEntryVector3&); };
+struct AutoRef_719890 {
+    Ref* mp;
+    AutoRef_719890& operator=(const AutoRef_719890& o) {
+        Ref* p = o.mp;
+        Ref* old = mp;
+        if (p != old) {
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct FwdTag_719890 { FwdTag_719890() {} };
+static inline uint32_t* copy_impl_719890(uint32_t* first, uint32_t* last, uint32_t* result) {
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+static inline void destruct_719890(uint32_t* first, uint32_t* last) {
+    for (; first < last; ++first) {}
+}
+struct FixedIdVector6_s0071_9620 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mPad[9];
+    uint32_t* erase(uint32_t* first, uint32_t* last) {
+        uint32_t* p = copy_impl_719890(last, mpEnd, first);
+        destruct_719890(p, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void DoAssign(const uint32_t* first, const uint32_t* last, FwdTag_719890); // 0x0042cd50
+    FixedIdVector6_s0071_9620& operator=(const FixedIdVector6_s0071_9620& x) {
+        if (this != &x) {
+            clear();
+            DoAssign(x.mpBegin, x.mpEnd, FwdTag_719890());
+        }
+        return *this;
+    }
+};
+struct FixedEntryVector3 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mPad[15];
+    void erase(void* first, void* last);                                 // 0x004772a0
+    void DoAssign(const void* first, const void* last, FwdTag_719890);   // 0x0042d020
+    FixedEntryVector3& operator=(const FixedEntryVector3& x) {
+        if (this != &x) {
+            erase(mpBegin, mpEnd);
+            DoAssign(x.mpBegin, x.mpEnd, FwdTag_719890());
+        }
+        return *this;
+    }
+};
 struct Obj8C {
     uint32_t mId;             // +0x00
     uint32_t mFlags;          // +0x04
     uint16_t mA;              // +0x08
     uint16_t mB;              // +0x0a
-    Ref* mRef;                // +0x0c
+    AutoRef_719890 mRef;      // +0x0c
     uint32_t mX;              // +0x10
-    FixedIdVector6_s0071_9620 mV6;       // +0x14
-    FixedEntryVector3 mV3;    // +0x2c
-    uint32_t mPad[0x14];      // rest up to 0x8c
+    FixedIdVector6_s0071_9620 mV6; // +0x14 (0x30 bytes)
+    FixedEntryVector3 mV3;    // +0x44 (0x48 bytes)
+    __forceinline Obj8C& operator=(const Obj8C& x) {
+        mId = x.mId;
+        mFlags = x.mFlags;
+        mA = x.mA;
+        mB = x.mB;
+        mRef = x.mRef;
+        mX = x.mX;
+        mV6 = x.mV6;
+        mV3 = x.mV3;
+        return *this;
+    }
 };
 void SpFree(void* p);                                       // 0x00f47380
 void* SpAlloc(uint32_t size, const char* area, int a, int b, const char* file, int line); // 0x00f473a0
@@ -1940,11 +2023,10 @@ void __fastcall FUN_007173e0(SelEditor* self)
 // @ 0x00717820
 void Vec30::resize(unsigned n, const void* value)
 {
-    unsigned cur = (unsigned)((mpEnd - mpBegin) / 0x30);
-    if (cur < n)
-        insert(mpEnd, n - cur, value);
+    if (n > (unsigned)(mpEnd - mpBegin))
+        insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
     else
-        erase(mpBegin + n * 0x30, mpEnd);
+        erase(mpBegin + n, mpEnd);
 }
 
 // @ 0x00717890
@@ -2370,13 +2452,8 @@ void MeshBuilderUV::CompactAttributeVertices()
 FixedIdVector6* FixedIdVector6::Assign(const FixedIdVector6& x)
 {
     if (this != &x) {
-        u32* first = mpBegin;
-        u32* last  = mpEnd;
-        u32* dst   = first;
-        for (const u32* src = last; src != last; ++src)   // empty tail copy
-            *dst++ = *src;
-        mpEnd = mpEnd - (last - first);
-        ((FixedIdDoAssignFn)(void*)FUN_0042cd50)(this, x.mpBegin, x.mpEnd, &x);
+        clear();
+        DoAssign(x.mpBegin, x.mpEnd, FwdTag_719170());
     }
     return this;
 }
@@ -2526,10 +2603,11 @@ void Vec50::insert(T50* position, uint32_t n, const T50& value)
 }
 
 // @ 0x00719890
-void CopyBackward8C(Obj8C* first, Obj8C* last, Obj8C* dest)
+Obj8C* CopyBackward8C(Obj8C* first, Obj8C* last, Obj8C* dest)
 {
     while (last != first)
-        Obj8C_Assign(--dest, --last);
+        *--dest = *--last;
+    return dest;
 }
 
 // @ 0x00719a00

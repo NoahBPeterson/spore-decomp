@@ -212,15 +212,21 @@ struct ScenarioObj {
     bool f_420d0(int idx, Action* a, int n, int* out, void* p); // 0x00f420d0
 };
 
-// @ 0x00f42580
+// 0x00f41bb0 is a TU-local static taking avatar in EAX and (self, v) on the stack.
+void __cdecl FUN_00f41bb0_impl(void** pSelf, void* avatar, void** pV);
+static __declspec(noinline) void __cdecl FUN_00f41bb0(void* self, void* avatar, void* v)
+{
+    if (avatar)
+        FUN_00f41bb0_impl(&self, *(void**)avatar, &v);
+}
 struct V3 { int a, b, c; };
+
+// @ 0x00f42580
 void ScenarioObj::f_42580(void* v)
 {
     *(V3*)((char*)mpManager + 0x130) = *(V3*)v;
     if (mpField8c != 0) {
-        cGameNounManager* nm = (cGameNounManager*)SP_NounManager();
-        nm->GetAvatar();
-        FUN_00f41bb0(this, v);
+        FUN_00f41bb0(this, ((cGameNounManager*)SP_NounManager())->GetAvatar(), v);
     }
 }
 

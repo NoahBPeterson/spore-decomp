@@ -19,3 +19,4 @@ slices/s005b7460/s005b7460.cpp  partial_sort  005b82a0  /O2 /MD /Gy /TP /arch:SS
 slices/s005b7460/s005b7460.cpp  ?clear@BlockLimbMap  005b8310  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005b7460/s005b7460.cpp  ??1cSPEditorManipulationSpineResize@  005b84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005b7460/s005b7460.cpp  ??$quick_sort@  005b8560  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s005b7460/s005b7460.cpp  ??$quick_sort_impl@PAMH@eastl@@YAXPAM0H@Z  005b8410  /O2 /MD /Gy /TP /arch:SSE /fp:fast

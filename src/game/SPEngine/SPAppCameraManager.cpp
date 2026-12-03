@@ -189,28 +189,47 @@ SP::cICameraController * SP::cCameraManager::ActiveController()
     return 0;
 }
 
+struct ColorRGBA_007c6200 {
+    float r, g, b, a;
+    ColorRGBA_007c6200(float v0, float v1, float v2, float v3) : r(v0), g(v1), b(v2), a(v3) {}
+    ColorRGBA_007c6200(const ColorRGBA_007c6200& o) : r(o.r), g(o.g), b(o.b), a(o.a) {}
+};
+struct Viewer_007c6200 {
+    void SetColor0(const ColorRGBA_007c6200& c); // 0x007c3c20
+    void SetColor1(const ColorRGBA_007c6200& c); // 0x007c3d00
+};
+const ColorRGBA_007c6200* __cdecl GetDefaultColorRGBA_007c6200(); // 0x006bb610
+bool __cdecl GetPropertyAsColorRGBA_007c6200(const SP::cPropertyList* p, unsigned int id, ColorRGBA_007c6200* out); // 0x006a1160
+
+static inline const ColorRGBA_007c6200* VariantGetColorRGBA_007c6200(const EA::Variant* v)
+{
+    unsigned short t = v->mTypeId;
+    if (t == 0x34 || t == 0x10) {
+        const void* p;
+        if (v->mFlags & 0x30)
+            p = v->mPointer.mpData;
+        else
+            p = (t != 0) ? (const void*)v : 0;
+        return (const ColorRGBA_007c6200*)p;
+    }
+    return GetDefaultColorRGBA_007c6200();
+}
+
 // @ 0x007c6200
 void SP::cCameraManager::UpdateFromControllerProperties()
 {
-    cCameraManager* m = this;
-    float local[4] = {12300.0f, 12300.0f, 12300.0f, 12300.0f};
-    void* ctrl = m->mControllers.mpBegin[m->mActiveControllerIndex];
-    void* vt = *(void**)ctrl;
-    int* p = (int*)((int(__thiscall*)(void*))((void**)vt)[0x4c / 4])(ctrl);
-    if (p != 0) {
-        if (((char(__thiscall*)(void*, int))((void**)*p)[0x1c / 4])(p, 0xed392a) != 0) {
-            void* v = (void*)((void*(__thiscall*)(void*, int))((void**)*p)[0x28 / 4])(p, 0xed392a);
-            short t = *(short*)((char*)v + 0x12);
-            if (t == 0x34 || t == 0x10) {
-                if ((*(u8*)((char*)v + 0x10) & 0x30) == 0) v = (void*)(-(int)(t != 0) & (int)v);
-                else v = *(void**)v;
-            } else {
-                v = 0;
-            }
-            (void)local;
-            (void)v;
+    ColorRGBA_007c6200 clip(10000.0f, 10000.0f, 10000.0f, 10000.0f);
+    SP::cPropertyList* propList = mControllers.mpBegin[mActiveControllerIndex]->GetConfig();
+    if (propList != 0) {
+        if (propList->HasProperty(0xed392a)) {
+            ColorRGBA_007c6200 c(*VariantGetColorRGBA_007c6200(&propList->GetProperty(0xed392a)));
+            ((Viewer_007c6200*)mViewer)->SetColor0(c);
         }
+        GetPropertyAsColorRGBA_007c6200(propList, 0x30bc65a, &clip);
+        unsigned int parentMods = propList->mParent.mpObject ? propList->mParent.mpObject->GetModificationCount() : 0;
+        mPropModCount = propList->mModificationCount + parentMods;
     }
+    ((Viewer_007c6200*)mViewer)->SetColor1(clip);
 }
 
 // @ 0x007c6370
@@ -453,42 +472,95 @@ void RegisterController(cCameraManager_s007c_6750* m, int id, void* controller, 
     (void)m; (void)id; (void)controller; (void)name;
 }
 
+extern char gEmptyStr8_007c75e0[];
+extern void* gEmptyBucket_007c75e0[];
+
+struct Base0_007c75e0 {
+    virtual ~Base0_007c75e0();
+};
+struct Base1_007c75e0 {
+    virtual ~Base1_007c75e0();
+    int mRefCount;
+    Base1_007c75e0() : mRefCount(0) {}
+};
+struct Str8_007c75e0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mAlloc;
+    Str8_007c75e0() {
+        mpBegin = gEmptyStr8_007c75e0;
+        mpEnd = gEmptyStr8_007c75e0;
+        mpCapacity = gEmptyStr8_007c75e0 + 1;
+    }
+    ~Str8_007c75e0();
+};
+struct Rehash_007c75e0 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    u32 mnNextResize;
+    Rehash_007c75e0(float maxLoad = 1.0f, float growth = 2.0f)
+        : mfMaxLoadFactor(maxLoad), mfGrowthFactor(growth), mnNextResize(0) {}
+};
+struct HT_007c75e0 {
+    u32 mFunctors;
+    void** mpBucketArray;
+    u32 mnBucketCount;
+    u32 mnElementCount;
+    Rehash_007c75e0 mRehashPolicy;
+    u32 mAlloc;
+    void** DoAllocateBuckets(u32 n);
+    HT_007c75e0(u32 nBucketCount = 0) : mRehashPolicy() {
+        if (nBucketCount < 2) {
+            mnBucketCount = 1;
+            mpBucketArray = gEmptyBucket_007c75e0;
+            mnElementCount = 0;
+            mRehashPolicy.mnNextResize = 0;
+        } else {
+            mpBucketArray = DoAllocateBuckets(nBucketCount);
+            mnBucketCount = nBucketCount;
+            mnElementCount = 0;
+            mRehashPolicy.mnNextResize = nBucketCount;
+        }
+    }
+    ~HT_007c75e0();
+};
+struct Vec_007c75e0 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    u32 mAlloc[2];
+    Vec_007c75e0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vec_007c75e0();
+};
+
+struct cCameraManager_007c75e0 : public Base0_007c75e0, public Base1_007c75e0 {
+    bool mInitialized;              // +0x0c
+    Str8_007c75e0 mCheatName;       // +0x10
+    HT_007c75e0 mapNameID;          // +0x20
+    HT_007c75e0 mapTypeID;          // +0x40
+    HT_007c75e0 mapID;              // +0x60
+    Vec_007c75e0 mControllers;      // +0x80
+    Vec_007c75e0 mControllerNames;  // +0x94
+    int mActiveControllerIndex;     // +0xa8
+    u32 mPropModCount;              // +0xac
+    void* mViewer;                  // +0xb0
+
+    virtual ~cCameraManager_007c75e0();
+    cCameraManager_007c75e0();
+};
+
 // @ 0x007c75e0
-cCameraManager_s007c_6750::cCameraManager_s007c_6750()
+cCameraManager_007c75e0::cCameraManager_007c75e0()
+    : mInitialized(false),
+      mCheatName(),
+      mapNameID(),
+      mapTypeID(),
+      mapID(),
+      mControllers(),
+      mControllerNames(),
+      mPropModCount(0),
+      mViewer(0)
 {
-    *(void**)((char*)this + 4) = (void*)0x13ef094;      // refcount base vftable during construction
-    mRefCount = 0;
-    *(void**)this = (void*)0x14106a8;                   // final vftables
-    *(void**)((char*)this + 4) = (void*)0x14106a4;
-    mInitialized = false;
-    mCheatBegin = (char*)0x1667bac;                     // empty string sentinel
-    mCheatEnd = (char*)0x1667bac;
-    mCheatCap = (char*)0x1667bad;
-
-    mapNameID.mfLoadFactor = 1.0f;
-    mapNameID.mfGrowthFactor = 2.0f;
-    mapNameID.mpBucketArray = (int)0x154df28;           // empty bucket array
-    mapNameID.mnBucketCount = 1;
-    mapNameID.mnElementCount = 0;
-    mapNameID.mnUnk18 = 0;
-
-    mapTypeID.mfLoadFactor = 1.0f;
-    mapTypeID.mfGrowthFactor = 2.0f;
-    mapTypeID.mpBucketArray = (int)0x154df28;
-    mapTypeID.mnBucketCount = 1;
-    mapTypeID.mnElementCount = 0;
-    mapTypeID.mnUnk18 = 0;
-
-    mapID.mfLoadFactor = 1.0f;
-    mapID.mfGrowthFactor = 2.0f;
-    mapID.mpBucketArray = (int)0x154df28;
-    mapID.mnBucketCount = 1;
-    mapID.mnElementCount = 0;
-    mapID.mnUnk18 = 0;
-
-    mControllersBegin = 0; mControllersEnd = 0; mControllersCap = 0;
-    mNamesBegin = 0; mNamesEnd = 0; mNamesCap = 0;
-    mUnkAC = 0;
-    mPropModCount = 0;
-    mIndexA8 = -1;
+    mActiveControllerIndex = -1;
 }

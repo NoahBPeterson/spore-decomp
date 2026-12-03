@@ -4588,29 +4588,23 @@ void cAppModeSpace_s00fd_bd60::InitSpaceGame()
 void cAppModeSpace_s00fd_bd60::EnterSpaceGame()
 {
     InitSpaceGame();
-    LoadMissionTuning(0x1103192);
-    UnloadMissionTuning();
+    GetEffectsMgr()->Play(0x1103192);
+    ((cSPSpaceGameState*)mpGameMode)->FUN_01003490();
 
-    cSPSimulatorSpaceGame* pSpaceGame = (cSPSimulatorSpaceGame*)SpaceGameGet();
-    void* pInventory = pSpaceGame->GetPlayerInventory();
-    float fScore = GetMissionScore();
-    (void)pInventory;
-    (void)fScore;
+    void* inventory = ((cSelf*)FUN_00ffbe50())->FUN_00a1ad60();
+    Vector3 position;
+    FUN_0105c5d0(&position, FUN_01021240(), ((cSelf*)inventory)->FUN_00c3ae70());
+    ((cSelf*)inventory)->FUN_00c381e0(&position);
 
-    void* pMission = MissionActive();
-    RefreshSpaceUI();
-    (void)pMission;
-
-    cSPUISpace* pSpaceUI = mpGameMode->mpUISpace;
-    if (pSpaceUI != nullptr) {
-        SetUniverseView(0);
-        pSpaceUI->ToggleStarmapFilters(true);
+    void* effect = ((cSPSpaceGameState*)mpGameMode)->mpEffect;
+    if (effect != 0) {
+        ((cEffect*)effect)->Stop(0);
+        ((cSelf*)effect)->FUN_01066200(1);
     }
-    ResetUIState();
-    ClearSelection(-1);
-    ClearSelection(2);
-    NounManager();
-    ApplyNounChanges();
+
+    FUN_010213b0(-1);
+    FUN_010213b0(2);
+    NounManager_s00fe_0570__g7()->ProcessPending();
 }
 
 // @ 0x00fdbf90
@@ -4852,37 +4846,48 @@ bool cAppModeSpace_s00fd_bd60::OnMouseDown(int nButton, int nX, int nY, int nFla
     return true;
 }
 
+struct SlotMessage_00fdc710 {
+    void* vptr;           // +0x00
+    long mRef;            // +0x04
+    uint32_t pad08[2];
+    uint32_t mTarget;     // +0x10
+    uint32_t pad14[7];
+    uint32_t mData30;     // +0x30
+    uint32_t pad34;
+    uint32_t mData38;     // +0x38
+    uint32_t pad3c;
+
+    SlotMessage_00fdc710()
+    {
+        mData30 = 0;
+        vptr = &g_slotMsgVtbl0;
+        _InterlockedExchange(&mRef, 0);
+        vptr = &g_slotMsgVtbl1;
+        mData38 = 0;
+    }
+};
+
 // @ 0x00fdc710
 void cAppModeSpace_s00fd_bd60::TransitionFromLoadToPlanet()
 {
     InitSpaceGame();
-    void* pPlanet = GetActivePlanet();
-    InitializePlanetContext();
+    cPlanet_s00fe_0570__g7* planet = GetActivePlanet_s00fe_0570__g7();
+    FUN_01021230();
+    cPlanetModel_s00fe_0570__g7* model = PlanetModel_s00fe_0570__g7();
+    if (model->mField24 != 0)
+        planet->FUN_00c713c0(model->GetPlanetKey());
+    FUN_00b3d310_s00fe_0570__g7()->FUN_00b515e0();
+    model->Refresh();
+    GetUFOSimulator_s00fe_0570__g7()->InitForPlanet();
+    MessageServer_s00fe_0570__g7()->Post(0x279a5da, 0, 0);
+    ((cSPSimulatorSpaceGame_s00fe_0570__g7*)mpGameMode)->StepC();
 
-    cPlanetModel* pModel = (cPlanetModel*)PlanetModel();
-    if (pModel != nullptr) {
-        uint32_t nKey = pModel->GetPlanetKey();
-        (void)nKey;
-        SetLoadedPlanet();
-    }
-    (void)pPlanet;
-
-    SetPlanetModelView(0);
-    RefreshPlanetUI();
-    InitPlanetView();
-
-    cSPSimulatorPlayerUFO* pUFO = (cSPSimulatorPlayerUFO*)SpaceGameGet();
-    pUFO->InitForPlanet();
-
-    void* pMessage = CreateTransitionMessage();
-    PostMessage(pMessage);
-    RefreshModeUI();
-    ResetTransitionTuning();
-
-    ResetUIState();
-    ClearSelection(-1);
-    NounManager();
-    ApplyNounChanges();
+    SlotMessage_00fdc710 msg;
+    msg.mTarget = (uint32_t)GetActivePlanet_s00fe_0570__g7();
+    MessageServer_s00fe_0570__g7()->Post(0x248975f, (SlotMessage*)&msg, 0);
+    FUN_010213b0(-1);
+    NounManager_s00fe_0570__g7()->ProcessPending();
+    ((SlotMessage*)&msg)->Destruct();
 }
 
 // @ 0x00fdc800

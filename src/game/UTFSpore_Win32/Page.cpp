@@ -1,7 +1,9 @@
 // src/game/UTFSpore_Win32/Page.cpp -- EA::XHTML::Layout::Page, layout item constructors, and text-style cache
 // Object file: UTFSpore_Win32/Page.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include <intrin.h>
 #include <new>
+#pragma intrinsic(_ReadWriteBarrier)
 #include <stddef.h>
 #include <string.h>
 #include "game/types.h"
@@ -782,6 +784,11 @@ EA::XHTML::Layout::TableGroup::TableGroup(EA::XHTML::Layout::Page* pPage,
     mGroupType = type;
 }
 
+static inline EA::XHTML::Layout::Item* ItemList_End_008ebd50(eastl::intrusive_list_node* pAnchor)
+{
+    return static_cast<EA::XHTML::Layout::Item*>(pAnchor);
+}
+
 // @ 0x008ebd50
 void EA::XHTML::Layout::Page::DestroyLayoutItems(EA::XHTML::Layout::Item* pItem)
 {
@@ -790,13 +797,18 @@ void EA::XHTML::Layout::Page::DestroyLayoutItems(EA::XHTML::Layout::Item* pItem)
     if (pItem->mItemType <= 1)
         return;
     ContainerItem* pContainer = static_cast<ContainerItem*>(pItem);
-    eastl::intrusive_list_node* pNode = pContainer->mChildItems.mpNext;
-    eastl::intrusive_list_node* pAnchor = &pContainer->mChildItems;
-    while (pNode != pAnchor) {
-        eastl::intrusive_list_node* pNext = pNode->mpNext;
-        Item* pChild = static_cast<Item*>(pNode);
+    Item* it = static_cast<Item*>(pContainer->mChildItems.mpNext);
+    while (it != ItemList_End_008ebd50(&pContainer->mChildItems)) {
+        Item* pChild = it;
+        Item* pPrev = static_cast<Item*>(it->mpPrev);
+        Item* pNext = static_cast<Item*>(it->mpNext);
+        pPrev->mpNext = pNext;
+        pNext->mpPrev = pPrev;
+        pChild->mpNext = 0;
+        _ReadWriteBarrier();
+        pChild->mpPrev = 0;
         DestroyLayoutItems(pChild);
-        pNode = pNext;
+        it = pNext;
     }
     pContainer->Dispose();
 }

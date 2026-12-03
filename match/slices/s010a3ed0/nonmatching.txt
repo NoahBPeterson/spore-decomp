@@ -9,7 +9,6 @@
 010a48f0 0 havok-equivalent
 010a49e0 0 havok-equivalent
 010a4a70 0 havok-equivalent flags /O2 /MD /Gy /EHsc /TP; equiv PASS (213 valid, 100% cov): void_hides_eax — the original leaves out->m_end in EAX and 0 in EDX; layoutBuffer now returns uint64_t so cl leaves m_end in EAX and zero-extends into EDX
-010a4b50 0 havok-equivalent; equiv PASS (305 valid, 100% cov): hkMotion::m_accumulatorOffset is at +8 (4-byte pad at +4 after the vptr); before the pad it compiled at +4 and every accumulator offset was read from the wrong field
 010a4bb0 0 havok-equivalent
 010a4c60 0 havok-equivalent flags /O1 /MD /Gy /EHsc /TP; equiv PASS (310 valid, 100% cov): cl 15 folds a virtual-call target into a register (call edx), but the depth-1 call hook only evaluates memory-indirect call sites (the original is call dword ptr [edx+0x18]), so register-form calls are recorded where the original's unmapped slot reads are not; /O1 keeps the memory-indirect form (call dword ptr [eax+0x18])
 010a4ca0 0 havok-equivalent; equiv PASS (245 valid, 100% cov): hkMotion::m_accumulatorOffset at +8 (pad dword at +4) so the stored-velocity accumulator address is right

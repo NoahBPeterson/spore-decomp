@@ -614,21 +614,23 @@ void D::Accumulate(float* pos, uint* flags)
 
 // =============================================================================================
 // 0x00abce20 -- forward copy/fill range from [r], write count to *out.
+struct Iter_abce20 {
+    Elem0C* p;
+    Iter_abce20(Elem0C* q) : p(q) {}
+};
 // @ 0x00abce20
-void Func_abce20(uint* out, Elem0C* first, Elem0C* last, Elem0C* dst)
+Iter_abce20 Func_abce20(Iter_abce20 first, Iter_abce20 last, Iter_abce20 dst)
 {
-    Elem0C* d = dst;
-    *out = (uint)d;
-    if (first == last)
-        return;
-    for (; first != last; ++first, ++d) {
-        if (d != 0) {
-            d->x = first->x;
-            d->y = first->y;
-            d->z = first->z;
+    Iter_abce20 cur(dst.p);
+    for (; first.p != last.p; ++first.p, ++cur.p) {
+        if (cur.p != 0) {
+            const Elem0C& src = *first.p;
+            cur.p->x = src.x;
+            cur.p->y = src.y;
+            cur.p->z = src.z;
         }
     }
-    *out = (uint)d;
+    return cur;
 }
 
 

@@ -9,3 +9,4 @@
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??0AppPropsFields@@QAE@XZ  0083cdd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?SortDefault@@YAXPAH0@Z  0050f0d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?resize@PairVector@@QAEXI@Z  0050da10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?UninitCopy8Destruct@@YAPAUE8@@PAU1@00@Z  004763a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

@@ -314,18 +314,42 @@ void partial_sort_elem(Elem14* first, Elem14* middle, Elem14* last, ElemCmp comp
     sort_heap_elem(first, middle, compare);
 }
 
-// ================================================================== @ 0x009fd7f0 / @ 0x009fdab0
+// ================================================================== @ 0x009fd7f0
 
 // Source of a 4-vector copy: {begin@0, end@4, cap@8, allocator@0xc}.
-struct Raw4 { void* b; void* e; void* c; char alloc[0x10]; };
+struct AllocState_009fdab0 { uint32 mWords[4]; };
+struct Raw4 { uint32* b; uint32* e; uint32* c; AllocState_009fdab0 alloc; };
+
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
+
+template <class T> inline T* CopyRange_009fdab0(const T* first, const T* last, T* destination)
+{
+    return (T*)memcpy(destination, first, (uint32)((const char*)last - (const char*)first)) + (last - first);
+}
+
+struct VecStorage_009fdab0 {
+    uint32* begin;
+    uint32* end;
+    uint32* cap;
+    AllocState_009fdab0 alloc;
+    VecStorage_009fdab0() {}
+    VecStorage_009fdab0(uint32 count, const AllocState_009fdab0& allocSrc); // 0x004aa350
+};
+
+struct VecCopy_009fdab0 : VecStorage_009fdab0 {
+    VecCopy_009fdab0() {}
+    VecCopy_009fdab0(const Raw4& s)
+        : VecStorage_009fdab0((uint32)(s.e - s.b), s.alloc)
+    {
+        uint32* pEnd = CopyRange_009fdab0(s.b, s.e, begin);
+        end = pEnd;
+    }
+};
 
 // { uint32 tag@0; eastl::vector<4-byte> @4 (begin@4/end@8/cap@0xc); allocator@0x10 }.
 struct Vec4 {
-    uint32   tag;      // +0x00
-    void*    begin;    // +0x04
-    void*    end;      // +0x08
-    void*    cap;      // +0x0c
-    char     alloc[0x10];  // +0x10
+    uint32          tag;      // +0x00
+    VecCopy_009fdab0 vec;     // +0x04
     Vec4(const Vec4& s);
     Vec4(const uint32* tagSrc, const Raw4* v);
 };
@@ -334,18 +358,15 @@ struct Vec4 {
 Vec4::Vec4(const Vec4& s)
 {
     tag = s.tag;
-    int nBytes = (int)((char*)s.end - (char*)s.begin);
-    ((VecImpl*)(void*)&begin)->DoAllocate((uint32)(nBytes >> 2), s.alloc);
-    end = (char*)DoInsertValue(begin, s.begin, (uint32)nBytes) + (nBytes >> 2) * 4;
+    int nBytes = (int)((char*)s.vec.end - (char*)s.vec.begin);
+    ((VecImpl*)(void*)&vec.begin)->DoAllocate((uint32)(nBytes >> 2), &s.vec.alloc);
+    vec.end = (uint32*)((char*)DoInsertValue(vec.begin, s.vec.begin, (uint32)nBytes) + (nBytes >> 2) * 4);
 }
 
-// @ 0x009fdab0
+// @ 0x009fdab0 ??0Vec4@@QAE@PBIPBURaw4@@@Z
 Vec4::Vec4(const uint32* tagSrc, const Raw4* v)
+    : tag(*tagSrc), vec(*v)
 {
-    tag = *tagSrc;
-    int nBytes = (int)((char*)v->e - (char*)v->b);
-    ((VecImpl*)(void*)&begin)->DoAllocate((uint32)(nBytes >> 2), v->alloc);
-    end = (char*)DoInsertValue(begin, v->b, (uint32)nBytes) + (nBytes >> 2) * 4;
 }
 
 // ================================================================== command + map bodies

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/Audio/Sound.h"
 #include "EA/Variant.h"
@@ -100,7 +101,9 @@ bool __stdcall cAudioPreferences_s00a4_0cd0::GetVolume(unsigned key, float* out)
         Property* prop;
         if (p->GetProperty(key, &prop)) {
             if (prop->mType == 0xD) {
-                *out = *prop->GetFloat();
+                float v = *prop->GetFloat();
+                _ReadWriteBarrier();
+                *out = v;
                 return true;
             }
         }

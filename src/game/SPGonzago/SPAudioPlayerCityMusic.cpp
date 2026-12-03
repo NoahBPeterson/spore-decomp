@@ -168,10 +168,17 @@ struct cListNode {
     cListNode* mpPrev_04;   // +0x04
     int        mKey_08;     // +0x08
 };
+struct cListIter_00eadee0 {
+    cListNode* mpNode;
+    cListIter_00eadee0() {}
+    cListIter_00eadee0(cListNode* p) : mpNode(p) {}
+    cListIter_00eadee0(const cListIter_00eadee0& o) : mpNode(o.mpNode) {}
+};
 struct cList {
     cListNode mHead_00;
     void FUN_00eada10(const int* keyPtr);
     void FUN_00eadee0(int* begin, int* end, int dummy);
+    cListIter_00eadee0 ListErase_00eadee0(cListIter_00eadee0 a, cListIter_00eadee0 b); // 0x00973d10
 };
 struct cMusicVec {
     void* mpBegin_00;   // +0x00
@@ -1741,21 +1748,28 @@ void cIntVec::FUN_00eade60(unsigned newCap)
     mpCap_08 = p + newCap;
 }
 
+struct cFalseType_00eadee0 {
+    unsigned char v;
+};
+void __stdcall FUN_00eada50(cListNode* sentinel, int* begin, int* end, cFalseType_00eadee0 tag); // 0x00eada50
+
 // @ 0x00eadee0
 void cList::FUN_00eadee0(int* begin, int* end, int dummy)
 {
+    (void)dummy;
     cListNode* n = mHead_00.mpNext_00;
-    while (n != &mHead_00) {
-        if (begin == end) break;
+    while (n != &mHead_00 && begin != end) {
         n->mKey_08 = *begin;
         n = n->mpNext_00;
         ++begin;
     }
     if (begin == end) {
-        ListErase(&begin, n, &mHead_00);
+        ListErase_00eadee0(cListIter_00eadee0(n), cListIter_00eadee0(&mHead_00));
         return;
     }
-    FUN_00eada50(&mHead_00, begin, end, dummy);
+    cFalseType_00eadee0 tag;
+    tag.v = 0;
+    FUN_00eada50(&mHead_00, begin, end, tag);
 }
 
 // @ 0x00eadf40

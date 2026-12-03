@@ -75,7 +75,15 @@ static const float kSixteen = 16.0f;                                // 0x014763b
 static const float kNegEight = -8.0f;                               // 0x01437c88
 static const float kEight = 8.0f;                                   // 0x013eeda0
 
+extern wchar_t gEmptyString_008eb250[];                             // 0x01667bac
 typedef eastl::basic_string<wchar_t, eastl::allocator> MarkerWString;
+struct MarkerWString_008eb250 : MarkerWString {
+    MarkerWString_008eb250() {
+        mpBegin = gEmptyString_008eb250;
+        mpEnd = gEmptyString_008eb250;
+        mpCapacity = gEmptyString_008eb250 + 1;
+    }
+};
 MarkerWString* WStr_Assign(MarkerWString* pStr, const wchar_t* pSrc);                   // 0x005c3d90
 void WStr_PushBack(MarkerWString* pStr, wchar_t c);                                     // 0x004f6510
 void WStr_Append(MarkerWString* pStr, const wchar_t* pFirst, const wchar_t* pLast);     // 0x00429580
@@ -270,6 +278,7 @@ public:
 
 class ImageRequester {
 public:
+    ImageRequester() : mpVf1(0), mnJobId(0) {}
     virtual ~ImageRequester() {}
     virtual void vf04();
     virtual void OnImageRequest(void* pArg);
@@ -289,7 +298,7 @@ public:
 
     int mListStyleType;                                             // +0xd0
     const wchar_t* mMarkerImageURI;                                 // +0xd4
-    MarkerWString mMarkerText;                                      // +0xd8
+    MarkerWString_008eb250 mMarkerText;                             // +0xd8
     unsigned int mReservedE8;                                       // +0xe8
     float mMarkerWidth;                                             // +0xec
     float mLineY;                                                   // +0xf0
@@ -391,16 +400,12 @@ void EA::XHTML::Layout::ListItem::DrawContent(EA::XHTML::Layout::RenderingContex
 // @ 0x008eb250
 EA::XHTML::Layout::ListItem::ListItem(EA::XHTML::Layout::Page* pPage, EA::XHTML::DOM::Element* pElement)
 : EA::XHTML::Layout::Block(pPage, pElement, 5)
+, EA::XHTML::Layout::ImageRequester()
+, mMarkerImageURI(0)
+, mMarkerText()
+, mpTextStyle(0)
+, mImageTableIndex(-1)
 {
-    EA::XHTML::Layout::ImageRequester::mpVf1 = 0;
-    EA::XHTML::Layout::ImageRequester::mnJobId = 0;
-    mListStyleType = 0;
-    mMarkerImageURI = 0;
-    mMarkerText.mpBegin = const_cast<wchar_t*>(kStr_None);
-    mMarkerText.mpEnd = const_cast<wchar_t*>(kStr_None);
-    mMarkerText.mpCapacity = const_cast<wchar_t*>(kStr_None) + 1;
-    mpTextStyle = 0;
-    mImageTableIndex = -1;
 }
 
 // @ 0x008eb2e0

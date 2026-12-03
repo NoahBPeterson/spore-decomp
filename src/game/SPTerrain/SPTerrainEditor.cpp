@@ -2978,21 +2978,42 @@ ImgDesc& ImgDesc::Assign(const char* rec)
     return *this;
 }
 
+struct TexFalseType_00f6b4b0 { TexFalseType_00f6b4b0() {} };
+template <typename T>
+struct TexGenIter_00f6b4b0 {
+    T* mIterator;
+    explicit TexGenIter_00f6b4b0(T* x) : mIterator(x) {}
+    T* base() const { return mIterator; }
+};
+TexGenIter_00f6b4b0<TexDesc> CopyTexRange_00f6b4b0(
+    TexGenIter_00f6b4b0<const TexDesc> first,
+    TexGenIter_00f6b4b0<const TexDesc> last,
+    TexGenIter_00f6b4b0<TexDesc> dst,
+    TexFalseType_00f6b4b0 tag); // 0x00f6b0e0
+
+static inline TexDesc* uninitialized_copy_ptr_00f6b4b0(const TexDesc* first, const TexDesc* last, TexDesc* result)
+{
+    const TexGenIter_00f6b4b0<TexDesc> i(CopyTexRange_00f6b4b0(
+        TexGenIter_00f6b4b0<const TexDesc>(first),
+        TexGenIter_00f6b4b0<const TexDesc>(last),
+        TexGenIter_00f6b4b0<TexDesc>(result),
+        TexFalseType_00f6b4b0()));
+    return i.base();
+}
+
+static inline TexDesc* DoAllocate_00f6b4b0(int n)
+{
+    return n ? (TexDesc*)operator_new(n * sizeof(TexDesc), kAllocFile, 0, 0, kAllocFile2, 0xd1) : 0;
+}
+
 // @ 0x00f6b4b0
 TexVector::TexVector(const TexVector& o)
 {
-    int count = (int)((char*)o.mpCur - (char*)o.mpBegin) / 0x1c4;
-    TexDesc* mem;
-    if (count != 0)
-        mem = (TexDesc*)operator_new(count * 0x1c4, kAllocFile, 0, 0, kAllocFile2, 0xd1);
-    else
-        mem = 0;
-    mpBegin = mem;
-    mpCur = mem;
-    mpEnd = (TexDesc*)((char*)mem + count * 0x1c4);
-    TexDesc* newCur;
-    CopyTexRange(&newCur, o.mpBegin, o.mpCur, mem, &o);
-    mpCur = newCur;
+    int count = (int)(o.mpCur - o.mpBegin);
+    mpBegin = DoAllocate_00f6b4b0(count);
+    mpCur = mpBegin;
+    mpEnd = mpBegin + count;
+    mpCur = uninitialized_copy_ptr_00f6b4b0(o.mpBegin, o.mpCur, mpBegin);
 }
 
 // 0x00f6b670: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f6b670/s00f6b670.cpp

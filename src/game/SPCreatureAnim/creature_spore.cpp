@@ -930,13 +930,23 @@ Elem28* Elem28CopyFwd(Elem28* first, Elem28* last, Elem28* dst)
 }
 
 // @ 0x009c85c0
-void Elem28CopyBack(Elem28* first, Elem28* last, Elem28* dstEnd)
+Elem28* Elem28CopyBack(Elem28* first, Elem28* last, Elem28* dstEnd)
 {
-    while (last != first) {
-        --last;
-        --dstEnd;
-        *dstEnd = *last;
+    if (last != first) {
+        float* d = &dstEnd->f[3];
+        float* s = &last->f[3];
+        do {
+            --last;
+            --dstEnd;
+            dstEnd->key = last->key;
+            ((uint*)d)[-14] = ((uint*)s)[-14];
+            s -= 10;
+            d -= 10;
+            d[-3] = s[-3]; d[-2] = s[-2]; d[-1] = s[-1];
+            d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4];
+        } while (last != first);
     }
+    return dstEnd;
 }
 
 // @ 0x009c8630

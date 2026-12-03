@@ -1060,18 +1060,20 @@ void V8::Insert8(P8* position, uint n, const P8& value)
     }
 }
 
+struct FloatPair_00479c00 {
+    float x, y;
+    FloatPair_00479c00(const FloatPair_00479c00& o) : x(o.x), y(o.y) {}
+};
+inline bool NotEqual_00479c00(P8* const& a, P8* const& b) { return a != b; }
+inline FloatPair_00479c00& Deref_00479c00(P8* const& p) { return *(FloatPair_00479c00*)p; }
+
 // @ 0x00479c00
 P8** Shift8Out(P8** out, P8* first, P8* last, P8* dest)
 {
-    P8* d = dest;
-    for (; first != last; ++first) {
-        if (d) {
-            ((float*)d)[0] = ((float*)first)[0];
-            ((float*)d)[1] = ((float*)first)[1];
-        }
-        ++d;
-    }
-    *out = d;
+    P8* curDest = dest;
+    for (; NotEqual_00479c00(first, last); ++first, ++curDest)
+        ::new((void*)&Deref_00479c00(curDest)) FloatPair_00479c00(Deref_00479c00(first));
+    *out = curDest;
     return out;
 }
 
@@ -1199,16 +1201,57 @@ void VM44::Insert(Matrix44* position, uint n, const Matrix44& value)
     }
 }
 
+struct Vector4_0047a9a0 {
+    float x, y, z, w;
+    Vector4_0047a9a0() {}
+    Vector4_0047a9a0(const Vector4_0047a9a0& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+};
+struct Matrix44Base_0047a9a0 {
+    Vector4_0047a9a0 mRow0, mRow1, mRow2, mRow3;
+    Matrix44Base_0047a9a0() {}
+    // rw::math::fpu::Matrix44Template<float,0> copy ctor @ 0x0045dca0 (inline, but cl emits it out of line)
+    Matrix44Base_0047a9a0(const Matrix44Base_0047a9a0& m) {
+        mRow0 = Vector4_0047a9a0(m.mRow0);
+        mRow1 = Vector4_0047a9a0(m.Row1());
+        mRow2 = Vector4_0047a9a0(m.Row2());
+        mRow3 = Vector4_0047a9a0(m.Row3());
+    }
+    const Vector4_0047a9a0& Row1() const { return mRow1; }
+    const Vector4_0047a9a0& Row2() const { return mRow2; }
+    const Vector4_0047a9a0& Row3() const { return mRow3; }
+};
+struct Matrix44_0047a9a0 : Matrix44Base_0047a9a0 { Matrix44_0047a9a0() {} };
+
+inline Matrix44* CopyM44Impl_0047a9a0(Matrix44* first, Matrix44* last, Matrix44* dest)
+{
+    for (; first != last; ++first, ++dest)
+        ::new((void*)dest) Matrix44_0047a9a0(*(const Matrix44_0047a9a0*)first);
+    return dest;
+}
+
+inline Matrix44* CopyM44Wrap_0047a9a0(Matrix44* first, Matrix44* last, Matrix44* dest)
+{
+    bool bTrivial = false;
+    return CopyM44Impl_0047a9a0(first, last, dest);
+}
+
+inline void DestructM44Impl_0047a9a0(Matrix44* first, Matrix44* last, Matrix44* dest)
+{
+    for (; first != last; ++first, ++dest) {}
+}
+
+inline void DestructM44Wrap_0047a9a0(Matrix44* first, Matrix44* last, Matrix44* dest)
+{
+    bool bTrivial = false;
+    DestructM44Impl_0047a9a0(first, last, dest);
+}
+
 // @ 0x0047a9a0
 Matrix44* CopyM44Range(Matrix44* first, Matrix44* last, Matrix44* dest)
 {
-    Matrix44* d = dest;
-    for (Matrix44* s = first; s != last; s += 1) {
-        if (d) *d = *s;
-        d += 1;
-    }
-    for (Matrix44* q = first; q != last; q += 1) {}
-    return d;
+    Matrix44* const pResult = CopyM44Wrap_0047a9a0(first, last, dest);
+    DestructM44Wrap_0047a9a0(first, last, dest);
+    return pResult;
 }
 
 // @ 0x0047aa40
