@@ -47,3 +47,5 @@
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?CreatePropertyFunc_uint@Style@XHTML@EA@@YAPAVProperty@123@PAVcStackAllocator@Allocator@3@PAXHHHI@Z  008f33a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?CreatePropertyFunc_0@Style@XHTML@EA@@YAPAVProperty@123@PAVcStackAllocator@Allocator@3@PAXHHH@Z  008f2550  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?SkipSpace@CSSParser@Style@XHTML@EA@@QAEDXZ  008f4290  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?WStrLess_KeyElem@Style@XHTML@EA@@YA_NPB_WPBUSymbolEntry@123@@Z  008f2e10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?WStrLess_ElemKey@Style@XHTML@EA@@YA_NPBUSymbolEntry@123@PB_W@Z  008f2e90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

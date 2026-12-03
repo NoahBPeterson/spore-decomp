@@ -578,16 +578,28 @@ bool FUN_00f0a7e0(int a, int b)
 // @ 0x00f0a8b0
 bool FUN_00f0a8b0(void* p)
 {
-    if (SMgr()->mFlag != 0) {
-        for (int i = 0; i < ScenarioCount(); ++i) {
+    struct Elem4e0 { char pad[0x4e0]; };
+    struct Vec70 {
+        Elem4e0* mpBegin;
+        Elem4e0* mpEnd;
+        int size() const { return (int)(mpEnd - mpBegin); }
+    };
+    struct Mgr70 {
+        char pad0[0x20];
+        uint8_t mFlag;
+        char pad1[0x4f];
+        Vec70 mVec;
+    };
+    if (((Mgr70*)SMgr())->mFlag != 0) {
+        for (int i = 0; i < ((Mgr70*)SMgr())->mVec.size(); ++i) {
             if (FUN_00f0a7e0(i, (int)p))
                 return true;
         }
-        return false;
+    } else {
+        int active = ScenarioTutorials_GetActive();
+        if (FUN_00f0a7e0(active, (int)p))
+            return true;
     }
-    int active = ScenarioTutorials_GetActive();
-    if (FUN_00f0a7e0(active, (int)p))
-        return true;
     return false;
 }
 

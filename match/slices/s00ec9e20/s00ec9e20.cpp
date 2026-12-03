@@ -192,17 +192,29 @@ char __cdecl FUN_00eca0f0(int param_1)
 // @ 0x00eca1d0
 // Validate then rebuild every analysis record, around a tutorial-manager step.
 void __cdecl FUN_00eca1d0(void)
-{
-    char* obj = *(char**)g_16c757c;
-    if (*(char*)(obj + 0x20) != 0) {
-        int n = (*(int*)(obj + 0x74) - *(int*)(obj + 0x70)) / 0x4e0;
+{    struct Elem4e0 { char pad[0x4e0]; };
+    struct Vec70 {
+        Elem4e0* mpBegin;
+        Elem4e0* mpEnd;
+        int size() const { return (int)(mpEnd - mpBegin); }
+    };
+    struct Mgr70 {
+        char pad0[0x20];
+        unsigned char mFlag;
+        char pad1[0x4f];
+        Vec70 mVec;
+    };
+
+    Mgr70* obj = *(Mgr70**)g_16c757c;
+    if (obj->mFlag != 0) {
+        int n = obj->mVec.size();
         int i = 0;
         if (n > 0) {
             do {
                 if (FUN_00eca0f0(i) == 0) return;
                 ++i;
-                obj = *(char**)g_16c757c;
-                n = (*(int*)(obj + 0x74) - *(int*)(obj + 0x70)) / 0x4e0;
+                obj = *(Mgr70**)g_16c757c;
+                n = obj->mVec.size();
             } while (i < n);
         }
     } else {
@@ -211,24 +223,23 @@ void __cdecl FUN_00eca1d0(void)
 
     ((TutorCtx*)*(void**)(g_16c7aa4 + 0x74))->FUN_00f45970();
 
-    obj = *(char**)g_16c757c;
-    if (*(char*)(obj + 0x20) != 0) {
-        int n = (*(int*)(obj + 0x74) - *(int*)(obj + 0x70)) / 0x4e0;
+    obj = *(Mgr70**)g_16c757c;
+    if (obj->mFlag != 0) {
+        int n = obj->mVec.size();
         int i = 0;
         if (n > 0) {
             do {
                 FUN_00eca010(i);
                 ++i;
-                obj = *(char**)g_16c757c;
-                n = (*(int*)(obj + 0x74) - *(int*)(obj + 0x70)) / 0x4e0;
+                obj = *(Mgr70**)g_16c757c;
+                n = obj->mVec.size();
             } while (i < n);
         }
     } else {
         FUN_00eca010(ScenarioTutorials_GetActive());
     }
 
-    ((TutorCtx*)*(void**)(g_16c7aa4 + 0x74))->FUN_00f45a80();
-}
+    ((TutorCtx*)*(void**)(g_16c7aa4 + 0x74))->FUN_00f45a80();}
 
 // ---------------------------------------------------------------- 0x00eca2f0
 // Relevant EA::UTFWin::Window slots: GetFlags +0x28, SetFlag +0x7c.

@@ -375,17 +375,40 @@ struct AnalysisInfoVector {
 // @ 0x00da1250
 void AnalysisInfoVector::assign(AnalysisInfo* first, AnalysisInfo* last, int tag)
 {
-    unsigned n = (unsigned)(last - first);
+    struct Local {
+        struct FalseType {};
+        struct HasTrivialCopy : public FalseType {};
+        struct Iter {
+            AnalysisInfo* mIterator;
+            Iter() {}
+            explicit Iter(AnalysisInfo* x) : mIterator(x) {}
+            AnalysisInfo* base() const { return mIterator; }
+        };
+        static inline AnalysisInfo* uninitialized_copy_ptr(
+            AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* result)
+        {
+            typedef void (__cdecl* Fn)(Iter*, Iter, Iter, Iter, HasTrivialCopy);
+            Iter i;
+            ((Fn)&uninitialized_copy_impl)(
+                &i, Iter(first), Iter(last), Iter(result), HasTrivialCopy());
+            return i.base();
+        }
+        static inline AnalysisInfo* DoRealloc(
+            unsigned n, AnalysisInfo* first, AnalysisInfo* last)
+        {
+            AnalysisInfo* const p = 0;
+            uninitialized_copy_ptr(first, last, p);
+            return p;
+        }
+    };
+
+    const unsigned n = (unsigned)(last - first);
 
     if (n > (unsigned)(mpCapacity - mpBegin)) {
-        // This instantiation's storage is not growable through the allocator: the original's
-        // reallocation path hands uninitialized_copy_impl a null destination and then only fixes
-        // up the (empty) range.
-        AnalysisInfo* pNewData = 0;
-        uninitialized_copy_impl(&last, first, last, pNewData, (AnalysisInfo*)tag);
+        AnalysisInfo* const pNewData = Local::DoRealloc(n, first, last);
         mpBegin = pNewData;
-        mpCapacity = pNewData + n;
-        mpEnd = pNewData + n;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
         return;
     }
 
@@ -397,6 +420,5 @@ void AnalysisInfoVector::assign(AnalysisInfo* first, AnalysisInfo* last, int tag
 
     AnalysisInfo* position = first + size;
     do_copy(first, position, mpBegin);
-    uninitialized_copy_impl(&last, position, last, mpEnd, last);
-    mpEnd = last;
+    mpEnd = Local::uninitialized_copy_ptr(position, last, mpEnd);
 }

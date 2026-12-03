@@ -1703,10 +1703,8 @@ CheckPrevention:
 }
 
 // @ 0x0102c720
-char GetCreatureColorProperty(void* pObject, void* pUnused, void* pOut)
-{
-    (void)pUnused;
-    if (GetCurrentGameMode_s0102_be20() != (void*)0x01654c05)
+char GetCreatureColorProperty(void* pObject, void* pOut)
+{    if (GetCurrentGameMode_s0102_be20() != (void*)0x01654c05)
         return 0;
     if (pObject == nullptr)
         return 0;
@@ -1714,19 +1712,19 @@ char GetCreatureColorProperty(void* pObject, void* pUnused, void* pOut)
     cSpaceObject* pSpace = (cSpaceObject*)pObject;
     void* pType = pSpace->GetType();
     uint32_t nProperty = 0;
-    if (pType != (void*)0x018ebadc) {
-        void* pPlanet = GetActivePlanet();
-        unsigned char bHostile = (unsigned char)IsHostileToAll(pPlanet);
-        nProperty = (bHostile != 0) ? 0xC0EF73D4 : 0x62872966;
-    } else {
+    do {
+        if (pType != (void*)0x018ebadc) {
+            void* pPlanet = GetActivePlanet();
+            unsigned char bHostile = (unsigned char)IsHostileToAll(pPlanet);
+            nProperty = (bHostile != 0) ? 0xC0EF73D4 : 0x62872966;
+            break;
+        }
         cCreatureData* pCreature = (cCreatureData*)pSpace->GetCreatureData(0xb033b403);
         if (pCreature == nullptr)
             return 0;
         if (pCreature->mnState == 0)
             return 0;
-        if (pCreature->mnState == 3) {
-            nProperty = 0x2587f996;
-        } else {
+        if (pCreature->mnState != 3) {
             unsigned char bHostile = 0;
             if (GetUniverseContext() == nullptr) {
                 void* pPlanet = GetActivePlanet();
@@ -1734,11 +1732,12 @@ char GetCreatureColorProperty(void* pObject, void* pUnused, void* pOut)
             }
             bHostile = GetEmbassyData((void*)pCreature, bHostile);
             nProperty = (bHostile != 0) ? 0xC0EF73D4 : 0x62872966;
+            break;
         }
-    }
+        nProperty = 0x2587f996;
+    } while (0);
 
     if (gColorProperties != nullptr &&
         GetPropertyAsColorRGB(gColorProperties, nProperty, pOut) != 0)
         return 1;
-    return 0;
-}
+    return 0;}

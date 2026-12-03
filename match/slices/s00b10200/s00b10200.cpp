@@ -338,17 +338,18 @@ void cTerrainCameraController::FUN_00b10c40(bool enabled)
 
 // @ 0x00b10de0
 void HermiteFloatScratch::FUN_00b10de0(float v)
-{
-    m08 = v;
+{    m08 = v;
+    float t[4];
     for (int i = 0; i < 4; ++i)
-        m5c[i] *= 0.0f;
+        t[i] = m5c[i];
+    for (int i = 0; i < 4; ++i)
+        m5c[i] = t[i] * 0.0f;
     m2c = m3c;
     m30 = m40;
     m34 = m44;
-    m38 = m48;
     m04 = 0.0f;
-    m00 = false;
-}
+    m38 = m48;
+    m00 = false;}
 
 // @ 0x00b10e50
 // One Hermite/Catmull-Rom spline segment (free __cdecl).

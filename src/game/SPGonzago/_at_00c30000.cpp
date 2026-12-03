@@ -1205,13 +1205,12 @@ void cGameBundleGroundContainer::Dtor2c()
 
 // @ 0x00c366c0
 bool cGameBundleGroundContainer::Write(void* stream)
-{
-    StreamWrite* w = ((CastTarget*)stream)->GetStream();
+{    StreamWrite* __restrict w = ((CastTarget*)stream)->GetStream();
     uint32_t key = 0xeef202b7;
     uint32_t sink = w->Slot18();
     FUN_0093aa70((void*)sink, &key, 1, 0);
     bool r = ((GroundBase*)mSpatial)->WriteObj((uint32_t)stream);
-    StreamWrite* w2 = ((CastTarget*)stream)->GetStream();
+    StreamWrite* __restrict w2 = ((CastTarget*)stream)->GetStream();
     key = 0;
     uint32_t sink2 = w2->Slot18();
     FUN_0093aa70((void*)sink2, &key, 1, 0);

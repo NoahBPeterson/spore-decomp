@@ -281,7 +281,8 @@ NOINLINE void FUN_00cd45c0(char* self, int flags)
     char* child = (char*)VTHIS1(self, 0xb8, 0x17f243b);
     char* node = (char*)VTHIS1(g_crew, 0x70, child);
     char al = ((CActor*)node)->FUN_00cd0260();
-    char bl = al & (char)flags;
+    char bl = *static_cast<const volatile char*>(static_cast<const void*>(&flags));
+    bl &= al;
     CSub* sel = (CSub*)VTHIS(self, 0xac);
     if (!sel)
         return;
@@ -306,7 +307,7 @@ NOINLINE void FUN_00cd45c0(char* self, int flags)
         CTrackNode* n = (CTrackNode*)*it;
         CSub* s = &n->mSub;
         CSub* t = s;
-        if (VTHIS0(s, 0xac)) {
+        if (((void*(__thiscall*)(void*))((void**)n->mSub.mpVtbl)[0xac / 4])(s)) {
             t = (CSub*)VTHIS0(s, 0xac);
             t->m5c = sel->m5c;
             CSub* q = (CSub*)VTHIS0(s, 0xac);

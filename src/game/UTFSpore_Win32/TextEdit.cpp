@@ -944,8 +944,7 @@ int EA::UTFWinControls::TextEditIface::CopyTextRange(void* dst, unsigned idx, un
 
 // @ 0x00989a90
 bool EA::UTFWinControls::WinTextEdit::ValidateChange()
-{
-    TextValidationMsg rec;
+{    TextValidationMsg rec;
     rec.text = mText.mpBegin;
     rec.len = static_cast<int>(mText.mpEnd - mText.mpBegin);
     WindowIface* win = AsWindowIface();
@@ -956,7 +955,7 @@ bool EA::UTFWinControls::WinTextEdit::ValidateChange()
         WindowMgrIface* mgr = win->GetManager();
         mgr->SendMsg(win, win, &rec.mMsgSrc, 0);
     }
-    return rec.validated != 0;
+    return *static_cast<const bool*>(static_cast<const void*>(&rec.validated));
 }
 
 // @ 0x00989b00

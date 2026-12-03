@@ -260,13 +260,13 @@ void StarGridCreatePass(const int* self, int slot, int index, char doCmp)
     const short* prev = e - 4;
 
     while (prev >= list) {
-        if (*(const float*)(prev + 2) <= *(const float*)(e + 2))
+        if (!(*(const float*)(prev + 2) > *(const float*)(e + 2)))
             return;
 
-        if (*e != (short)-2) {
-            const short* other = (const short*)s[5] + e[1] * 10;
+        if (*prev != (short)-2) {
+            const short* other = (const short*)s[5] + prev[1] * 10;
 
-            if (*e == 0) {
+            if (*prev == 0) {
                 if (doCmp != 0 && StarGridSlotCmp1((void*)self, slot, (int*)a, (int*)other))
                     StarIndex_Remove((void*)self, (int*)a, (int*)other);
                 *(short*)((const char*)other + 0x08 + slot * 2) += 1;

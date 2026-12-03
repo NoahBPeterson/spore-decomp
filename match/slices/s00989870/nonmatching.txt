@@ -1,5 +1,4 @@
 009899b0   87  complete; WinTextEdit::F9899B0 (invalidate/recalc helper). Same call sequence; scheduling of the intermediate stores differs. equiv UNSUPPORTED (0/400 valid inputs; the body needs a live window vtable so random pointer soup is all discarded). flags /O2 /MD /Gy /TP /EHsc
-00989a90   86  complete; WinTextEdit::ValidateChange. Char filtering via iswctype plus the change hook; call/argument order matches. equiv UNSUPPORTED (0/400 valid inputs, faults on the window reads before any comparison). flags /O2 /MD /Gy /TP /EHsc
 00989b00   97  complete; IWinTextEdit::F989B00 (set selection cursor/anchor from direction). Behaviours identical. equiv PASS (399 valid inputs, 100% coverage). flags /O2 /MD /Gy /TP /EHsc
 00989bb0   60  complete; IWinTextEdit::F989BB0 (set/clear a flag bit and refresh). Same stores and refresh call. equiv PASS (400 valid inputs, 94.6% coverage). flags /O2 /MD /Gy /TP /EHsc
 00989c60  150  complete; IWinTextEdit::SetScrollPosition(float*). Same compare/assign, both scrollbar SetPosition calls and the refresh. equiv PASS (238 valid inputs, 66.0% coverage). flags /O2 /MD /Gy /TP /EHsc

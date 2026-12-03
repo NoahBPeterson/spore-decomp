@@ -562,17 +562,28 @@ void CollectSubsystemA(void* db, IQuery0C* noun)
 
 // @ 0x00ae7100
 void cCitySimulator::AddSubsystem(IQuery04* noun)
-{
-    if (*((char*)this + 0x3c) != 0) {
+{    if (*((char*)this + 0x3c) != 0) {
+        IRefA* tmp = (IRefA*)noun;
         if (noun != 0)
             ((IRefA*)noun)->AddRef();
-        mV1.push_back((IRefA*)noun);
+        VecT* const v = &mV1;
+        IRefA** p = v->mpEnd;
+        if (p < v->mpCapacity) {
+            v->mpEnd = p + 1;
+            if (p != 0) {
+                *p = (IRefA*)noun;
+                if (noun != 0)
+                    ((IRefA*)noun)->AddRef();
+            }
+        } else {
+            v->Insert(p, &tmp);
+            noun = (IQuery04*)tmp;
+        }
         if (noun != 0)
             ((IRefA*)noun)->Release();
         return;
     }
-    ((cGameNounManager*)NounManager())->RemoveNoun(noun ? noun->AsInterface(iid_noun) : 0);
-}
+    ((cGameNounManager*)NounManager())->RemoveNoun(noun ? noun->AsInterface(iid_noun) : 0);}
 
 // Prefix view of the noun interface used by the city noun-event payload.
 // Interface identifiers are integers, including 0x0142db2a.
