@@ -136,9 +136,16 @@ struct SplineCtx {                      // one chain spline, 0x10c bytes
 
 // Retail nSPCreatureAnim::creature_instance_data (relevant IK fields)
 struct Creature {
-    uint8_t    pad000[0x70];
+    uint8_t    pad000[0x18];
+    Vec3       offset;                  // +0x018
+    uint8_t    pad024[0x3c - 0x24];
+    Quat       orientation;             // +0x03c
+    uint8_t    pad04c[0x70 - 0x4c];
     float      scale;                   // +0x070
-    uint8_t    pad074[0x24c - 0x74];
+    uint8_t    pad074[0xe8 - 0x74];
+    Vec3       position;                // +0x0e8
+    Vec3       up;                      // +0x0f4
+    uint8_t    pad100[0x24c - 0x100];
     SplineCtx* splineCtxBegin;          // +0x24c
     SplineCtx* splineCtxEnd;            // +0x250
     uint8_t    pad254[0x2e4 - 0x254];
@@ -148,16 +155,6 @@ struct Creature {
     char       enabled;                 // +0x168c
     uint8_t    pad168d[0x1794 - 0x168d];
     char       hold;                    // +0x1794
-};
-
-struct IKWorldInfo {
-    uint8_t pad000[0x18];
-    Vec3    offset;                     // +0x18
-    uint8_t pad024[0x3c - 0x24];
-    Quat    orientation;                // +0x3c
-    uint8_t pad04c[0xe8 - 0x4c];
-    Vec3    position;                   // +0xe8
-    Vec3    up;                         // +0xf4
 };
 
 struct IKContext {
@@ -690,9 +687,9 @@ void AccumulateReference(Body* other, Body* self, float* ratio, Vec3* sumGoal, V
         c.y = other->pos.y - self->pos.y;
         c.z = other->pos.z - self->pos.z;
     }
-    float invC = 1.0f / (sqrtf(c.x * c.x + (c.y * c.y + c.z * c.z)) + 1e-08f);
+    float invC = 1.0f / (sqrt(c.x * c.x + (c.y * c.y + c.z * c.z)) + 1e-08);
     float lenG = sqrtf(g.x * g.x + (g.z * g.z + g.y * g.y));
-    float invG = 1.0f / (lenG + 1e-08f);
+    float invG = 1.0f / (lenG + 1e-08);
     float w = (other->static_data->flags & 4) ? g_ikHeavyWeight : 1.0f;
     float k = w * invG;
     sumGoal->x += g.x * k;
@@ -707,10 +704,17 @@ void AccumulateReference(Body* other, Body* self, float* ratio, Vec3* sumGoal, V
 }
 
 // @ 0x009ed560
-IKContext* BuildIKContext(IKContext* ctx, IKWorldInfo* world, Quat* rootQuat)
+IKContext* BuildIKContext(IKContext* ctx, Creature* world, Quat* rootQuat)
 {
-    ctx->creature = 0; // world pointer stored in creature slot
+    ctx->creature = world;
     ctx->rootQuat = rootQuat;
+
+    ctx->planeNormal.x = 0.0f;
+    ctx->planeNormal.y = 0.0f;
+    ctx->planeNormal.z = 0.0f;
+    ctx->planePoint.x = 0.0f;
+    ctx->planePoint.y = 0.0f;
+    ctx->planePoint.z = 0.0f;
 
     // Plane normal: the world up direction in the creature's frame.
     ctx->planeNormal = RotateByInverse(world->orientation, world->up);

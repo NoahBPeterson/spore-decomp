@@ -56,7 +56,7 @@ extern void Mark3();
 extern float SnapPopupWidth(float);             // 0x0083ce70
 extern void* GetPropertyManager();
 extern void UpdateMouseFocus(int);
-extern void EndModalWindow(void*, int, int);
+extern void EndModalWindow(void*, int, int); // 0x00809c50
 
 namespace EA {
 namespace Text {
@@ -444,7 +444,7 @@ class cSPUIPopupMenuWin {
   void HideMenuItems(bool a, bool b); // 0x0081b8b0
   bool MeasureItemHeight(int skip, float* out); // 0x0081b240
   void AddMenuItem2(cSPUIPopupMenuItemWin* item, bool attach); // 0x0081b650
-  void* AddMenuItem3(int id, int styleId, int parent, bool attach); // 0x0081b6a0
+  void* AddMenuItem3(const EA::ResourceMan::Key& key, int styleId, int parent, bool attach); // 0x0081b6a0
   void OnMenuItemSelected(cSPUIPopupMenuWin* sub, cSPUIPopupMenuItemWin* item); // 0x0081bef0
   void OnMenuItemSelected2(int, void*);
   void SelectItem(int);          // 0x0081c370
@@ -738,14 +738,16 @@ bool cSPUIPopupMenuWin::MeasureItemHeight(int skip, float* out) {
 // @ 0x0081b510
 void cSPUIPopupMenuWin::OnDetach() {
   IWindowOps* self = AsIWindow();
-  IWindowMgrOps* mgr = reinterpret_cast<IWindowMgrOps*>(self->GetManager());
-  if (mgr != 0) {
+  if (self->GetManager() != 0) {
+    IWindowMgrOps* mgr = reinterpret_cast<IWindowMgrOps*>(self->GetManager());
     if (mgr->IsModal(self)) {
       EndModalWindow(self, 0, 0);
     }
   }
   if (mpRefs[3]) {
     self->ChildRemove(mpRefs[3]);
+  }
+  if (mpRefs[3]) {
     IRefCounted* q = mpRefs[3];
     mpRefs[3] = 0;
     q->Release();
@@ -754,6 +756,8 @@ void cSPUIPopupMenuWin::OnDetach() {
     IWindowOps* btnWin = reinterpret_cast<IWindowOps*>(&mpUpButton->drawableHolder);
     IWindowOps* childWin = reinterpret_cast<IButtonSubOps*>(btnWin)->GetIWindow();
     self->ChildRemove(childWin);
+  }
+  if (mpUpButton) {
     IRefCounted* q = reinterpret_cast<IRefCounted*>(mpUpButton);
     mpUpButton = 0;
     q->Release();
@@ -762,6 +766,8 @@ void cSPUIPopupMenuWin::OnDetach() {
     IWindowOps* btnWin = reinterpret_cast<IWindowOps*>(&mpDownButton->drawableHolder);
     IWindowOps* childWin = reinterpret_cast<IButtonSubOps*>(btnWin)->GetIWindow();
     self->ChildRemove(childWin);
+  }
+  if (mpDownButton) {
     IRefCounted* q = reinterpret_cast<IRefCounted*>(mpDownButton);
     mpDownButton = 0;
     q->Release();
@@ -793,13 +799,9 @@ void cSPUIPopupMenuWin::AddMenuItem2(cSPUIPopupMenuItemWin* item, bool attach) {
 }
 
 // @ 0x0081b6a0
-void* cSPUIPopupMenuWin::AddMenuItem3(int id, int styleId, int parent, bool attach) {
+void* cSPUIPopupMenuWin::AddMenuItem3(const EA::ResourceMan::Key& key, int styleId, int parent, bool attach) {
   cSPUILayout layout;
   void* result = 0;
-  EA::ResourceMan::Key key;
-  *reinterpret_cast<int*>(&key) = id;
-  *(reinterpret_cast<int*>(&key) + 1) = 0;
-  *(reinterpret_cast<int*>(&key) + 2) = 0;
   if (layout.Init(key, false, 0x5b598fa)) {
     EA::UTFWin::IWindow* w = layout.FindWindowByID(styleId, true);
     if (w) w->AddRef();

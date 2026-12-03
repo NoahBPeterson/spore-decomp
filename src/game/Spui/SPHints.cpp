@@ -466,7 +466,7 @@ class cUIHints : public cUIHintsBase0, public IWinProcBase {
   void InitHints();                                   // 0x0067ba10
   void Destroy2();                                    // 0x0067bb80
   IWindowOps* GetFlashParent();                       // 0x0067acc0
-  void SetVisibility(int show, cHint* h);             // 0x0067bc30
+  void SetVisibility(bool show, cHint* h);            // 0x0067bc30
   __declspec(noinline) void UpdateHints(char b, char c); // 0x0067c350
   void Next(int a, char b);                           // 0x0067c3b0
   int SetFlag(char a, int b);                         // 0x0067c420
@@ -594,7 +594,6 @@ cHint* cHint::init() {
   mbB76 = 0;
   new (&mText) cString();
   mTextColor = static_cast<unsigned int>(-1);
-  mState = 0;
   mTimer = 0.0f;
   return this;
 }
@@ -817,10 +816,10 @@ int WStr::Insert(int a, int b) {
 }
 
 // @ 0x0067bc30
-void cUIHints::SetVisibility(int show, cHint* h) {
-  mpLayout->SetVisibility(show != 0);
+void cUIHints::SetVisibility(bool show, cHint* h) {
+  mpLayout->SetVisibility(show);
   mF50 = 0.0f;
-  if (static_cast<char>(show) == 0) {
+  if (!show) {
     if (mCur) {
       IWindowOps* fp = GetFlashParent();
       if (fp) fp->SetShadeColor(mV54);
@@ -1013,7 +1012,7 @@ void cUIHints::UpdateHintTimers(float dt) {
         continue;
       case 2:
         pHint->mTimer += dt;
-        if (pHint->mTimer > pHint->mWait && pHint->mTimer != pHint->mWait) {
+        if (pHint->mTimer > pHint->mFlash && pHint->mTimer != pHint->mFlash) {
           pHint->mState = CheckConditions(pHint) ? 3 : 1;
           pHint->mTimer = 0;
         }
@@ -1053,7 +1052,7 @@ void cUIHints::UpdateHintTimers(float dt) {
       case 5:
         pHint->mTimer += dt;
         {
-          float threshold = pHint->mLife;
+          float threshold = pHint->mWait;
           if (pHint->mTimer > threshold && threshold != 0.0f) {
             pHint->mState = 7;
             pHint->mTimer = 0;
@@ -1066,7 +1065,7 @@ void cUIHints::UpdateHintTimers(float dt) {
       default:
         break;
     }
-    if (mState == 0 || pHint->mbHasText != 0) {
+    if (mState == 0 || pHint->mbB75 != 0) {
       unsigned int uType = pHint->mTypeInstance;
       if (uType == 2) {
         if (uBest == 2) {

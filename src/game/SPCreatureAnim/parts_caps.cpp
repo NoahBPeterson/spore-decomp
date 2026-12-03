@@ -806,7 +806,7 @@ void cSetThresholdCommand::Execute(ArgArgs* args)
 // @ 0x009fe390
 void cAddCapabilityCommand::Execute(ArgArgs* args)
 {
-    if (g_ThresholdLimit < pc->thr) {
+    if (!(g_ThresholdLimit >= pc->thr)) {
         CapVec* v = (CapVec*)g_CapabilitiesVec;
         const char** a = (const char**)args->MainArguments(2);
         v->resize((uint32)(v->end - v->begin) + 1);

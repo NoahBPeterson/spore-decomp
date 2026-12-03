@@ -14,6 +14,7 @@
 #include "SP/Audio/cSystem.h"
 #include "cSPVector3.h"
 #include <math.h>
+#include <stddef.h>
 
 using EA::Audio::Command;
 using EA::Messaging::Server;
@@ -51,8 +52,8 @@ void    SP_Trixie_Register();                                                   
 void    SP_SendGame_Register();                                                 // 0x00a3f000
 void*   SPAudioVoiceManagerEAPD_ctor(void* self);                               // 0x00a465b0
 void*   __fastcall SP_ConstructcEmitterSndPlayer(void* self);                   // 0x00a398d0
-void*   __fastcall cXHTMLLocalizedStrings_ctor(void* self);                     // 0x0092b1d0
-void    __fastcall cXHTMLLocalizedStrings_dtor(void* self);                     // 0x005d7450
+void*   __fastcall EA_CommandLine_ctor(void* self);                             // 0x0092b1d0 (EA::CommandLine::CommandLine)
+void    __fastcall EA_CommandLine_dtor(void* self);                             // 0x005d7450 (EA::CommandLine::~CommandLine)
 bool    __fastcall cSystem_InitAT(void* self);                                  // 0x00a31170
 long    atol(const char*);
 char*   strchr(const char*, int);
@@ -61,8 +62,7 @@ void*   __fastcall UTF_Sockets_DatagramSocket_ctor(void* self);                 
 void    __fastcall cEAPDVoiceManager_Init(void* self);                          // 0x00a466d0
 void    __fastcall cEventModifier_Init(void* self);                             // 0x00a3a180
 Server* EA_Messaging_GetServer();                                               // 0x00883860
-uint32_t EA_Sockets_IPAddress_LookupName(void* self, int flags);                // 0x0094c1b0
-void    AudiotMessage_ctor(void* self, uint32_t id);                            // 0x00a227a0
+uint32_t EA_Sockets_IPAddress_LookupName(const char* pName, int flags);        // 0x0094c1b0
 int     Eapd_InitSystem(void* dest, struct EapdConfig cfg);                     // 0x00a68e90
 void    __fastcall Base_System_ctor(void*);                                     // 0x00a33600
 void    __fastcall Sub_44fc0(void*, void*, void*);                              // 0x00a44fc0
@@ -88,16 +88,19 @@ extern void* gFn1675f58;                            // 0x01675f58
 extern char* gpCheatInvulnerable;                   // 0x01553fac
 extern char* gpCheatAllPowerups;                    // 0x01553fb0
 extern char* gpCheatUsermusic;                      // 0x01553fb8
-extern void* g_vtblSystemBase0;                     // 0x01453e60
-extern void* g_vtblSystemBase1;                     // 0x01453eac
-extern void* g_vtblSystemPrimary;                   // 0x01454028
-extern void* g_vtblSystemHandler;                   // 0x01454014
-extern void* g_vtblcSystemISystem;                  // 0x01453fc8
-extern void* g_vtblcSystemMWHandler;                // 0x01453fb4
-extern void* g_vtblEAPDAllocator;                   // 0x01452a18
-extern void* g_vtblEAPDAllocatorDtor;               // 0x01403934
+// vtables: the code stores their addresses, so they are declared as arrays
+extern char  g_vtblSystemBase0[];                   // 0x01453e60
+extern char  g_vtblSystemBase1[];                   // 0x01453eac
+extern char  g_vtblSystemPrimary[];                 // 0x01454028
+extern char  g_vtblSystemHandler[];                 // 0x01454014
+extern char  g_vtblcSystemISystem[];                // 0x01453fc8
+extern char  g_vtblcSystemMWHandler[];              // 0x01453fb4
+extern char  g_vtblEAPDAllocator[];                 // 0x01452a18
+extern char  g_vtblEAPDAllocatorDtor[];             // 0x01403934
 extern char  gEmptyString16End[];                   // 0x01667bae
-extern float g_vecZeroX, g_vecZeroY, g_vecZeroZ;    // 0x0166f130..0x0166f138
+extern float g_vecZeroX;                            // 0x0166f130
+extern float g_vecZeroY;                            // 0x0166f134
+extern float g_vecZeroZ;                            // 0x0166f138
 extern float g_fDefaultTuneB;                       // 0x013eb960
 extern float g_fOne;                                // 0x01485720
 extern float g_fTwo;                                // 0x01470f1c
@@ -193,7 +196,7 @@ struct DbgObject {
     virtual void d04();
     virtual void d08();
     virtual bool CreateObject(int* a, void** out, int c, int d, int e, int f); // +0x0c
-    VP16
+    VP8 VP4 VP                               // +0x10..+0x40
     virtual void d44(int a, void* b, int c); // +0x44
 };
 
@@ -244,13 +247,21 @@ struct AudioHashIterator {
     AudioHashIterator(const AudioHashIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 
+struct PrimeRehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    uint32_t GetBucketCount(uint32_t n); // 0x009213c0
+};
+
+// eastl::hash_map with a 4-byte allocator: 0x20 bytes (cAudioSystem ends with one at +0x15bf38, size 0x15bf58)
 struct AudioHashTable {
     uint32_t mFunctors;
     void**   mpBucketArray;
     uint32_t mnBucketCount;
     uint32_t mnElementCount;
-    uint8_t  mRehashPolicy[0x0c];
-    uint8_t  mAllocator[0x08];
+    PrimeRehashPolicy mRehashPolicy;
+    uint32_t mAllocator;
 
     void hashFind(AudioHashIterator* out, const void* pKey);             // 0x00b41b30
     void find(AudioHashIterator* out, const void* pKey);                 // 0x00645ed0
@@ -261,6 +272,8 @@ struct AudioHashTable {
     void clear();
     void DoFreeNodes(void** pBucketArray, uint32_t nBucketCount);        // 0x00a43c90
 };
+
+typedef char sizeof_check_AudioHashTable[(sizeof(AudioHashTable) == 0x20) ? 1 : -1];
 
 inline void AudioHashTable::clear() {
     DoFreeNodes(mpBucketArray, mnBucketCount);
@@ -296,13 +309,6 @@ struct FixedPoolBase {
     uint32_t mNodeSize;
     void*    mpOwner;
     void init(void* p, unsigned count, unsigned blockSize, unsigned align, unsigned extra); // 0x00921260
-};
-
-struct PrimeRehashPolicy {
-    float    mfMaxLoadFactor;
-    float    mfGrowthFactor;
-    uint32_t mnNextResize;
-    uint32_t GetBucketCount(uint32_t n); // 0x009213c0
 };
 
 struct FixedHashtable {
@@ -374,7 +380,7 @@ struct VoiceManager {
 struct SockSub {
     virtual void AddRef();
     virtual void Release();
-    VP4 VP4
+    VP4 VP VP VP         // +0x08..+0x20
     virtual void Bind(); // +0x24
 };
 
@@ -383,12 +389,14 @@ struct SockSub80 {
     virtual void SendTo(char* data, int len, void* addr, int flags); // +0x1c
 };
 
+// 0x84 bytes (InitAT allocates 0x84); both interfaces are embedded, not pointed to
 struct DatagramSocketObj {
     uint8_t   mHeader[8];
-    SockSub   mSub;
-    uint8_t   mReserved10[0x70];
-    SockSub80* mpSub80; // +0x80
+    SockSub   mSub;         // +0x08
+    uint8_t   mReserved0c[0x74];
+    SockSub80 mSub80;       // +0x80
 };
+typedef char sizeof_check_DatagramSocketObj[(sizeof(DatagramSocketObj) == 0x84) ? 1 : -1];
 
 struct EAPDSystem {
     VP4 VP
@@ -478,7 +486,7 @@ public:
     virtual int  GetVoiceHandle();                  // +0x24
     virtual void v28();
     virtual void SetGroupActive(void* pGroup);      // +0x2c
-    VP16 VP4
+    VP16 VP VP VP                                   // +0x30..+0x78
     virtual cSPVector3* GetListener(int index);     // +0x7c
 };
 
@@ -644,7 +652,7 @@ struct SoundObj {
     VP8
     virtual bool V20(int a, int b); // +0x20
     VP8
-    virtual int V44(int arg);       // +0x44
+    virtual unsigned int SoundId(); // +0x44, 0x00a1ad10 (returns the id at +0x38; no arguments)
 
     int FUN_00a1b3f0(); // 0x00a1b3f0
     int FUN_00a1ad70(); // 0x00a1ad70
@@ -821,13 +829,36 @@ struct EapdSystemData {
     SoundMap mCurves;
 };
 
+namespace SP { namespace Audio { class cAudioSystem; } }
+
+// the message handler part of cAudioSystem at +0x04 (vtable 0x01454014)
 struct HandlerRC {
     virtual void v00();
-    virtual void v04();
+    virtual bool HandleMessage(uint32_t msgId, int* pData); // +0x04, 0x00a44bb0 (this = the handler part)
     virtual void AddRef();  // +0x08
     virtual void Release(); // +0x0c
     virtual void v10();
+
+    bool SystemHandleMessage(uint32_t msgId, int* pData);   // 0x00a21710 (EA::Audio::System::HandleMessage)
+    SP::Audio::cAudioSystem* Owner();
 };
+
+// EA::Audio::tMessage as HandleMessage builds it on the stack
+struct AudioMessage {
+    void*    mpVtbl;            // +0x00
+    uint32_t mReserved04;
+    int      mnValue08;         // +0x08
+    uint32_t mReserved0c;
+    int      mnValue10;         // +0x10
+    uint32_t mReserved14;
+    int      mnValue18;         // +0x18
+    uint32_t mReserved1c[0x1b];
+    uint32_t mnHasFlags;        // +0x88
+    uint32_t mReserved8c;
+
+    AudioMessage(uint32_t id);  // 0x00a227a0
+};
+typedef char sizeof_check_AudioMessage[(sizeof(AudioMessage) == 0x90) ? 1 : -1];
 
 struct Holder {
     uint8_t mReserved[0x5c];
@@ -883,7 +914,7 @@ struct cSystemSubobject {
     uint8_t   mModelSoundIds[0x234];// +0x15bcf0..+0x15bf24
     int       mn30c;                // +0x15bf24
     WStringBuf mAppDir;             // +0x15bf28
-    AudioHashTable mPlaying;        // +0x15bf38..+0x15bf58
+    AudioHashTable mPlaying;        // +0x15bf38..+0x15bf58 (end of cAudioSystem)
 
     cAudioSystem* Engine() { return (cAudioSystem*)((char*)this - 0x15bc18); }
     void SetupContext();                                        // 0x00a422c0
@@ -898,8 +929,10 @@ public:
     virtual void V40(unsigned int id, int value);               // +0x40
     VP VP VP VP VP                                              // +0x44..+0x54
     virtual void V58();                                         // +0x58
-    VP16 VP16 VP16 VP16                                         // +0x5c..+0x158
-    virtual int  GetSoundFromHandle(int handle, int unused);    // +0x15c
+    VP16 VP16 VP8                                               // +0x5c..+0xf8
+    virtual void SetProperty(unsigned int id, float value);     // +0xfc, 0x00a43830
+    VP16 VP4 VP VP VP                                           // +0x100..+0x158
+    virtual int  AddPolyphonyCount(unsigned int id, int delta); // +0x15c, 0x00a28e90 (ret 8)
     VP VP VP VP VP VP                                           // +0x160..+0x174
     virtual bool GetSoundDefinition(int def, unsigned int* out);// +0x178
     VP VP VP                                                    // +0x17c..+0x184
@@ -931,9 +964,9 @@ public:
     unsigned int mnSampleRate;                                  // +0x200
     uint8_t   mReserved204[0x11c];
     AudioHashTable mCurves;                                     // +0x320
-    uint8_t   mReserved344[0x118734];
+    uint8_t   mReserved340[0x118738];
     AudioHashTable mSymbolTable;                                // +0x118a78
-    uint8_t   mReserved118a9c[0x42cd8];
+    uint8_t   mReserved118a98[0x42cdc];
     bool      mbNoSampleCache;                                  // +0x15b774
     uint8_t   mReserved15b775[0x46f];
     cSPVector3 mCameraPos;                                      // +0x15bbe4
@@ -972,8 +1005,6 @@ public:
     void ReadPolyphonyCounters();                               // 0x00a42cb0
     bool InitBase();                                            // 0x00a252b0
     bool ShutdownBase();                                        // 0x00a207d0
-    void ConfigureSpeakerMode(unsigned int id, float value);    // vtable +0xfc
-    void HandleMessageBase(uint32_t msgId, int* pData);         // 0x00a21710
     bool SysDoCommandMainThread(void* cmd);                     // 0x00a31f20
     bool Map_266e0(unsigned int id, float value);               // 0x00a266e0
     void Map_26530();                                           // 0x00a26530
@@ -985,6 +1016,12 @@ public:
 
 using SP::Audio::cAudioSystem;
 using SP::Audio::cSystemSubobject;
+
+// retail layout: AudioSystem_Create (0x00a45f30) allocates 0x15bf58 bytes
+typedef char sizeof_check_cAudioSystem[(sizeof(cAudioSystem) == 0x15bf58) ? 1 : -1];
+typedef char offset_check_cAudioSystem_mSymbolTable[(offsetof(cAudioSystem, mSymbolTable) == 0x118a78) ? 1 : -1];
+typedef char offset_check_cAudioSystem_mbNoSampleCache[(offsetof(cAudioSystem, mbNoSampleCache) == 0x15b774) ? 1 : -1];
+typedef char offset_check_cAudioSystem_mSystem[(offsetof(cAudioSystem, mSystem) == 0x15bc18) ? 1 : -1];
 
 cAudioSystem* gpAudioSystem; // 0x0166f118
 
@@ -1001,76 +1038,8 @@ static inline void PublishAudioSystem(cAudioSystem* pSystem) {
         pSystem->mHandler.AddRef();
 }
 
-static inline void HandleMessageFromHandler(HandlerRC* pHandler, uint32_t msgId, int* pData) {
-    cAudioSystem* pSys = (cAudioSystem*)((char*)pHandler - 4);
-    switch (msgId) {
-    case 0x1ee1006:
-    case 0x1ee100e:
-        if (pSys->mSystem.mbShowMic)
-            pSys->mb98 = 0;
-        break;
-    case 0x1ee1007:
-    case 0x1ee1008:
-    case 0x1ee100f:
-        if (pSys->mSystem.mbShowMic)
-            pSys->mb98 = 1;
-        break;
-    case 0xf62ade: {
-        uint8_t msgBuf[sizeof(EA::Audio::tMessage)];
-        AudiotMessage_ctor(msgBuf, 0x2b0c259);
-        int* msgWords = (int*)msgBuf;
-        msgWords[2] = pData[2];
-        msgWords[4] = pData[4];
-        msgWords[6] = pData[6];
-        msgWords[0x22] |= 7;
-        Server* srv = EA_Messaging_GetServer();
-        srv->MessageSend(0x2b0c259, msgBuf, 0);
-        if (pSys->mSystem.mpMixModeManager.mpObject)
-            ((IHandler6*)pSys->mSystem.mpMixModeManager.mpObject)->OnLocaleChanged();
-        pSys->V38(0x436201e);
-        pSys->V40(0x4362059, msgWords[2]);
-        pSys->V40(0x4362049, msgWords[4]);
-        pSys->V40(0x3475385, msgWords[6]);
-        pSys->V58();
-        *(void**)msgBuf = (void*)0x013eb918;
-        break;
-    }
-    case 0x279a5da:
-        pSys->mSystem.mpCurrentContext = (void*)1;
-        pSys->V38(0x43390fd);
-        pSys->V40(0x433911b, 1);
-        pSys->V58();
-        break;
-    case 0x279a67c:
-        pSys->SetCurrentContext((void*)2);
-        break;
-    case 0x279a680:
-        pSys->SetCurrentContext((void*)3);
-        break;
-    case 0x44edd9a:
-        if (pSys->mSystem.mbShowMic)
-            pSys->mb97 = 1;
-        break;
-    case 0x44edd9c:
-        if (pSys->mSystem.mbShowMic)
-            pSys->mb97 = 0;
-        break;
-    case 0x6e0aae1: {
-        typedef void (__thiscall *V04Fn)(void*);
-        (*(V04Fn*)(*(char**)pSys + 4))(pSys);
-        char tmp[0x34];
-        void* p = cXHTMLLocalizedStrings_ctor(tmp);
-        typedef void (__thiscall *InitFn)(void*, int);
-        (*(InitFn*)(*(char**)&pSys->mSystem + 4))(&pSys->mSystem, (int)p);
-        cXHTMLLocalizedStrings_dtor(tmp);
-        Server* srv = (Server*)SP_MessageServer();
-        srv->MessageSend(0x578f803, 0, 0);
-        break;
-    }
-    default:
-        break;
-    }
-    pSys->HandleMessageBase(msgId, pData);
+inline cAudioSystem* HandlerRC::Owner() {
+    return (cAudioSystem*)((char*)this - offsetof(cAudioSystem, mHandler));
 }
 
 // @ 0x00a41ed0
@@ -1207,10 +1176,10 @@ bool SP::Audio::cAudioSystem::UpdateAndTestRunTimePolyphonyForSound(void* pSound
     SoundObj* snd = (SoundObj*)pSound;
     if (snd->FUN_00a1b3f0())
         return true;
-    unsigned int diff = (unsigned int)(GetSoundFromHandle(snd->V44(count), 0) - count);
+    unsigned int diff = (unsigned int)(AddPolyphonyCount(snd->SoundId(), count) - count);
     unsigned int q = snd->FUN_00a1ad70();
     unsigned int* p2 = 0;
-    unsigned int limit2 = 0;
+    unsigned int limit2;
     if (snd->FUN_00a1ad90() == 0x20681cd4) {
         p2 = (unsigned int*)&mSystem.mnPolyphonyVox;
         limit2 = (unsigned int)mSystem.mnMaxVox;
@@ -1432,7 +1401,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
     cAudioSystem* pAudioSystem = Engine();
     wchar_t appPath[0x104];
     EA::IO::FilePath filePath;
-    filePath.Set(pCommandLine->mStringArray[0].c_str());
+    filePath.Set((*pCommandLine)[0].c_str());
     filePath.GetDriveAndDirectory(appPath, 0x104);
     EA::IO::EnsureTrailingPathSeparator(appPath, -1);
 
@@ -1458,7 +1427,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
             fMode = 3.0f;
         else
             fMode = 1.0f;
-        pAudioSystem->ConfigureSpeakerMode(0x435b383, fMode);
+        pAudioSystem->SetProperty(0x435b383, fMode);
         bHaveChannelMode = true;
     }
     if (!bHaveChannelMode) {
@@ -1472,7 +1441,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
         else if (pCommandLine->FindSwitch(L"surround", false, 0, 0) != -1)
             fMode = 3.0f;
         if (fMode >= 0.0f)
-            pAudioSystem->ConfigureSpeakerMode(0x435b383, fMode);
+            pAudioSystem->SetProperty(0x435b383, fMode);
     }
 
     if (pCommandLine->FindSwitch(L"silent", false, 0, 0) != -1)
@@ -1801,7 +1770,7 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
     pConfig->GetInt(0xd9ec19d6, &pCurve->mn1c);
     pCurve->mn24 = 0xee8347b0;
     pConfig->GetUInt(0x7f28acc, &pCurve->mn24);
-    pCurve->mn28 = GetSoundFromHandle(nDefault, 0);
+    pCurve->mn28 = AddPolyphonyCount(nDefault, 0);
     pCurve->mn2c = 2;
     pConfig->GetInt(0xbaf7f4f9, &pCurve->mn2c);
     pConfig->GetInt(0x51997db2, &pCurve->mn3c);
@@ -1832,9 +1801,75 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
 }
 
 // @ 0x00a44bb0
-void HandleMessageThunk(HandlerRC* pHandler, uint32_t msgId, int* pData)
+bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
 {
-    HandleMessageFromHandler(pHandler, msgId, pData);
+    cAudioSystem* pSys = Owner();
+    switch (msgId) {
+    case 0x1ee1006:
+    case 0x1ee100e:
+        if (pSys->mSystem.mbShowMic)
+            pSys->mb98 = 0;
+        break;
+    case 0x1ee1007:
+    case 0x1ee1008:
+    case 0x1ee100f:
+        if (pSys->mSystem.mbShowMic)
+            pSys->mb98 = 1;
+        break;
+    case 0xf62ade: {
+        AudioMessage msg(0x2b0c259);
+        msg.mnValue08 = pData[2];
+        msg.mnValue10 = pData[4];
+        msg.mnValue18 = pData[6];
+        msg.mnHasFlags |= 7;
+        Server* srv = EA_Messaging_GetServer();
+        srv->MessageSend(0x2b0c259, &msg, 0);
+        if (pSys->mSystem.mpMixModeManager.mpObject)
+            ((IHandler6*)pSys->mSystem.mpMixModeManager.mpObject)->OnLocaleChanged();
+        pSys->V38(0x436201e);
+        pSys->V40(0x4362059, msg.mnValue08);
+        pSys->V40(0x4362049, msg.mnValue10);
+        pSys->V40(0x3475385, msg.mnValue18);
+        pSys->V58();
+        msg.mpVtbl = (void*)0x013eb918;
+        break;
+    }
+    case 0x279a5da:
+        pSys->mSystem.mpCurrentContext = (void*)1;
+        pSys->V38(0x43390fd);
+        pSys->V40(0x433911b, 1);
+        pSys->V58();
+        break;
+    case 0x279a67c:
+        pSys->SetCurrentContext((void*)2);
+        break;
+    case 0x279a680:
+        pSys->SetCurrentContext((void*)3);
+        break;
+    case 0x44edd9a:
+        if (pSys->mSystem.mbShowMic)
+            pSys->mb97 = 1;
+        break;
+    case 0x44edd9c:
+        if (pSys->mSystem.mbShowMic)
+            pSys->mb97 = 0;
+        break;
+    case 0x6e0aae1: {
+        typedef void (__thiscall *V04Fn)(void*);
+        (*(V04Fn*)(*(char**)pSys + 4))(pSys);
+        uint32_t commandLine[0x38 / 4];     // an EA::CommandLine (0x38 bytes)
+        void* p = EA_CommandLine_ctor(commandLine);
+        typedef void (__thiscall *InitFn)(void*, int);
+        (*(InitFn*)(*(char**)&pSys->mSystem + 4))(&pSys->mSystem, (int)p);
+        EA_CommandLine_dtor(commandLine);
+        Server* srv = (Server*)SP_MessageServer();
+        srv->MessageSend(0x578f803, 0, 0);
+        break;
+    }
+    default:
+        break;
+    }
+    return SystemHandleMessage(msgId, pData);
 }
 
 // @ 0x00a44e80
@@ -2131,7 +2166,7 @@ void cAudioSystem::SendUDPMessage(char* hostPort, char* msg)
     char* colon = strchr(hostPort, ':');
     if (!colon || colon == hostPort || colon[1] == 0) return;
     FixedString str(hostPort, (int)(colon - hostPort));
-    uint32_t addr = EA_Sockets_IPAddress_LookupName(&str, -1);
+    uint32_t addr = EA_Sockets_IPAddress_LookupName(str.mpBegin, -1);
     long port = atol(colon + 1);
     struct { uint16_t family; uint16_t port; uint32_t addr; } sa;
     sa.family = 2;
@@ -2139,7 +2174,7 @@ void cAudioSystem::SendUDPMessage(char* hostPort, char* msg)
     sa.addr = addr;
     int n = 0;
     while (msg[n]) n++;
-    mSystem.mpSocket->mpSub80->SendTo(msg, n + 1, &sa, 0);
+    mSystem.mpSocket->mSub80.SendTo(msg, n + 1, &sa, 0);
     if (str.mpBegin != 0 && (int)(str.mpCapEnd - str.mpBegin) > 1 && str.mpBegin != str.mBuf) {
         operator_delete(str.mpBegin);
     }
@@ -2197,10 +2232,10 @@ cAudioSystem::cAudioSystem()
     mSystem.mAppDir.mpBegin = (wchar_t*)gEmptyString16;
     mSystem.mAppDir.mpEnd = (wchar_t*)gEmptyString16;
     mSystem.mAppDir.mpCapacity = (wchar_t*)gEmptyString16End;
-    *(float*)&mSystem.mPlaying.mRehashPolicy[0] = g_fOne;
-    *(float*)&mSystem.mPlaying.mRehashPolicy[4] = g_fTwo;
+    mSystem.mPlaying.mRehashPolicy.mfMaxLoadFactor = g_fOne;
+    mSystem.mPlaying.mRehashPolicy.mfGrowthFactor = g_fTwo;
     mSystem.mPlaying.mnElementCount = 0;
-    *(uint32_t*)&mSystem.mPlaying.mRehashPolicy[8] = 0;
+    mSystem.mPlaying.mRehashPolicy.mnNextResize = 0;
     mSystem.mPlaying.mnBucketCount = 1;
     mSystem.mPlaying.mpBucketArray = (void**)gEmptyBucketArray;
 }

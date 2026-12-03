@@ -38,8 +38,7 @@ struct tEapdSyms {
     tSymbol mRead;      // +0x14
     tSymbol mList;      // +0x1c
     tSymbol mBangDummy; // +0x24
-    tSymbol mListDummy; // +0x2c
-    tSymbol mUse;       // +0x34
+    tSymbol mUse;       // +0x2c
 };
 extern tEapdSyms spEapdSyms;          // 0x0166eeb8
 

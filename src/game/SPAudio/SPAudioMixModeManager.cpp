@@ -8,6 +8,7 @@
 #include "EA/Messaging/Server.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Thread/Mutex.h"
+#include <new>
 #include <string.h>
 #pragma warning(disable: 4100)
 
@@ -147,7 +148,13 @@ struct cAudioSystem {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
     virtual void SetPause(float value);      // +0x18
-    virtual void AddMixMode(cMixMode* mode); // +0x18 (SystemAT)
+};
+
+// EA::Audio::GetSystemAT()'s object: a different interface, whose slot +0x18 adds a mix mode.
+struct SystemAT {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void AddMixMode(cMixMode* mode); // +0x18
 };
 
 struct cGameState {
@@ -262,7 +269,7 @@ struct IResourceManager {
 };
 
 IResourceManager* GetManager();     // 0x0067dcd0
-cAudioSystem*     GetSystemAT();    // 0x00a206f0
+SystemAT*         GetSystemAT();    // 0x00a206f0
 Server*           GetServer();      // 0x00883860
 
 struct cFactoryBase : EA::Allocator::ZoneObject {
@@ -342,9 +349,11 @@ inline bool MixMode_Stop(cMixMode* mode, bool flag) {
 inline bool MixMode_IsRunning(cMixMode* mode) {
     return ((cMixModeDispatch*)mode)->IsRunning();
 }
-inline cMixMode* MixMode_Ctor(void* mem, Key key, void* mgr) {
-    return ((cMixMode* (__thiscall*)(void*, Key, void*))0x00ea9320)(mem, key, mgr);
-}
+
+// Retail allocates 0x74 bytes for a cMixMode (Init pushes 0x74 at 0x00eab12e; the constructor 0x00ea9320 writes up
+// to +0x71). SP/Audio/cMixMode.h is the dev layout re-laid to 0x68 (unverified): retail's PrimitiveBase has two more
+// words (+0x1c, +0x20) and the three sound-id vectors start at +0x34.
+static const size_t kMixModeRetailSize = 0x74;
 
 } // namespace Audio
 } // namespace SP
@@ -861,12 +870,12 @@ bool cMixModeManagerImpl::Init()
     KeyVector keys;
     cMixModeFilter filter;
     GetManager()->GetRecordKeyList(&keys.mpBegin, &filter, 0);
-    cAudioSystem* audio = GetSystemAT();
+    SystemAT* audio = GetSystemAT();
     ModeMap& modes = mModes;
     Key* last = keys.mpEnd;
     for (Key* it = keys.mpBegin; it != last; ++it) {
-        void* mem = operator new(sizeof(cMixMode), "Audio", 0, 0, 0, 0);
-        cMixMode* mode = mem ? MixMode_Ctor(mem, *it, this) : 0;
+        void* mem = operator new(kMixModeRetailSize, "Audio", 0, 0, 0, 0);
+        cMixMode* mode = mem ? new (mem) cMixMode(*reinterpret_cast<cMixModeManager*>(this), *it) : 0;
         if (mode)
             mode->AddRef();
         if (modes.findInline(it->mInstance) == modes.end()) {

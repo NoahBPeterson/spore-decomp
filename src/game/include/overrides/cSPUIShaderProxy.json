@@ -1,0 +1,20 @@
+{
+  "cSPUIShaderProxy": {
+    "evidence": "vtable and declaration overrides only; layout is the PDB layout",
+    "vtable_insert": [
+      {
+        "before_dev_slot": 7,
+        "count": 1,
+        "evidence": "retail vtable 0x141a668 (stored by the constructor 0x82f410) has an extra slot 7 (+0x1c, 0x82e400) before Init (slot 8, 0xb1fbf0, called at +0x20 by Init2DSystem 0x82f760) and Shutdown (slot 9, 0xc2e4e0, called at +0x24 by Shutdown2DSystem 0x82f8a0, equivalent row); the slot comes from its base EA::UTFWin::IStandardShader (overrides/EA/UTFWin/IStandardShader.json)"
+      }
+    ],
+    "vtable_insert_unlocated": true,
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_7()",
+        "replace": "virtual bool IsEnabled()",
+        "evidence": "the override of EA::UTFWin::IStandardShader::IsEnabled (0x82e400); the name is ours (see that entry)"
+      }
+    ]
+  }
+}

@@ -16,7 +16,13 @@ namespace UTFWin {
 #pragma pack(push, 4)
 class IStandardShader : public EA::UTFWin::IShader /* +0x0 */ {
  public:
-  // vtable retail address unknown ((retail vtable not located)): 9 retail slots, 9 dev slots
+  // vtable retail address unknown ((retail vtable not located)): 10 retail slots, 9 dev slots
+  // no IStandardShader vtable in retail; the implementer cSPUIShaderProxy's vtable 0x0141a668 (stored by its
+  // constructor 0x0082f410) has one slot the dev PDB lacks, at slot 7 (+0x1c, 0x0082e400, byte-exact as the free
+  // function AppFlagSet in Spui/SPUIShader.cpp): it takes no argument and returns whether an app property flag is
+  // set (`sAppProperties` 0x015fd918, `[[+0x3c]+0x110] != 0`). The name is ours. Init and Shutdown follow at slots 8
+  // and 9 (0x00b1fbf0 `mov al,1; ret`, 0x00c2e4e0 `ret`), where Init2DSystem 0x0082f760 and Shutdown2DSystem
+  // 0x0082f8a0 (equivalent row) call them (+0x20, +0x24).
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from cSPUIShaderProxy)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from cSPUIShaderProxy)
   virtual ~IStandardShader();                                            // slot 2, (no retail slot), dtor body dev only
@@ -24,8 +30,9 @@ class IStandardShader : public EA::UTFWin::IShader /* +0x0 */ {
   virtual void Begin();                                                  // slot 4, (no retail slot), pure (name from cSPUIShaderProxy)
   virtual void Render(EA::UTFWin::RenderContext &, EA::UTFWin::IRenderable *); // slot 5, (no retail slot), pure (name from cSPUIShaderProxy)
   virtual void End();                                                    // slot 6, (no retail slot), pure (name from cSPUIShaderProxy)
-  virtual bool Init();                                                   // slot 7, (no retail slot), pure (name from cSPUIShaderProxy)
-  virtual void Shutdown();                                               // slot 8, (no retail slot), pure (name from cSPUIShaderProxy)
+  virtual bool IsEnabled();                                              // slot 7, (no retail slot), retail-only slot (name: see the vtable comment above)
+  virtual bool Init();                                                   // slot 8, (no retail slot), pure (name from cSPUIShaderProxy)
+  virtual void Shutdown();                                               // slot 9, (no retail slot), pure (name from cSPUIShaderProxy)
 
   IStandardShader();                                                     // dev only
 

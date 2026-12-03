@@ -3322,7 +3322,29 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
                 dst.mUV = src.mUV;
                 dst.mIntensity = src.mIntensity;
             }
-            faces[face].push_back(out);
+            // faces[face].push_back(out), with the poly copied inline, vertex by vertex, as retail does here
+            // (cRibbonBrushPoly's copy constructor copies the vertices through VectorCopyCtorIterator, as
+            // DoInsertValue 0x00f4c180 does)
+            RibbonPolyVector& polysOnFace = faces[face];
+            if (polysOnFace.mpEnd < polysOnFace.mpCapacity) {
+                SP::cRibbonBrushPoly* p = polysOnFace.mpEnd++;
+                if (p != 0) {   // the null test of placement new
+                    p->mNumVertices = out.mNumVertices;
+                    for (int i = 0; i < 16; i++) {
+                        SP::cBrushVertex& d = p->mVertices[i];
+                        const SP::cBrushVertex& v = out.mVertices[i];
+                        d.mPosition.x = v.mPosition.x;
+                        d.mPosition.y = v.mPosition.y;
+                        d.mPosition.z = v.mPosition.z;
+                        d.mUV.x = v.mUV.x;
+                        d.mUV.y = v.mUV.y;
+                        d.mIntensity = v.mIntensity;
+                        d.mSize = v.mSize;
+                    }
+                }
+            } else {
+                polysOnFace.DoInsertValue(polysOnFace.mpEnd, out);
+            }
         }
     }
 

@@ -43,7 +43,10 @@ class cSPUIShaderProxy : public EA::UTFWin::IStandardShader /* +0x0 */ {
   };
   // sizeof(cMaterialParamInfo) expected 0xc (unverified)
 
-  // vtable retail address unknown ((retail vtable not located)): 9 retail slots, 9 dev slots
+  // vtable retail address unknown ((retail vtable not located)): 10 retail slots, 9 dev slots
+  // the retail vtable is 0x0141a668 (stored by the constructor 0x0082f410); it has one slot the dev PDB lacks, at
+  // slot 7 (+0x1c, 0x0082e400), declared in EA::UTFWin::IStandardShader (see the comment there); Init and Shutdown
+  // follow at slots 8 and 9 (+0x20, +0x24), where Init2DSystem 0x0082f760 and Shutdown2DSystem 0x0082f8a0 call them.
   virtual int AddRef();                                                  // slot 0, (no retail slot)
   virtual int Release();                                                 // slot 1, (no retail slot)
   virtual ~cSPUIShaderProxy();                                           // slot 2, (no retail slot), dtor body 0x0082f500
@@ -51,8 +54,9 @@ class cSPUIShaderProxy : public EA::UTFWin::IStandardShader /* +0x0 */ {
   virtual void Begin();                                                  // slot 4, (no retail slot)
   virtual void Render(EA::UTFWin::RenderContext &, EA::UTFWin::IRenderable *); // slot 5, (no retail slot)
   virtual void End();                                                    // slot 6, (no retail slot)
-  virtual bool Init();                                                   // slot 7, (no retail slot)
-  virtual void Shutdown();                                               // slot 8, (no retail slot)
+  virtual bool IsEnabled();                                              // slot 7, (no retail slot), retail-only slot (name: see EA::UTFWin::IStandardShader)
+  virtual bool Init();                                                   // slot 8, (no retail slot)
+  virtual void Shutdown();                                               // slot 9, (no retail slot)
 
   cSPUIShaderProxy();                                                    // 0x0082f410, private
   int GetLayerId() const;                                                // dev only

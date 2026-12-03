@@ -19,7 +19,7 @@ namespace SP {
 namespace Audio {
 
 extern float gOneFloat;        // 0x1485720  1.0f
-extern float gEpsilonFloat;    // 0x13f11c0  1e-6f
+extern double gEpsilon;        // 0x13f11c0  1e-6 (a double: retail Tick loads it with fld qword)
 extern float gNegOneFloat;     // 0x13eb1bc -1.0f
 extern float gDefaultGain;     // 0x13ef548
 
@@ -144,8 +144,8 @@ struct EmTuning {
 };
 
 struct LerpChannel {
-    float current;
     float desired;
+    float current;
     float rate;
 };
 
@@ -192,7 +192,6 @@ struct EmBase4 {
     bool SetData(uint32_t a, uint32_t b, uint32_t c);             // 0xa383b0
     void ReadTuningValues();                                      // 0xa383f0
     int  ShouldTick();                                            // 0xa38490
-    void Tick(uint32_t a, float dt);                              // 0xa384d0
     bool CreateEmitter(uint32_t key, void* p, IAudioEmitter** out); // 0xa38900
     bool Create(uint32_t a, uint32_t b);                          // 0xa38a50
 };
@@ -222,6 +221,7 @@ public:
 
     EmitterModelSoundView();               // 0xa38c70
     virtual ~EmitterModelSoundView();      // 0xa38b30
+    void Tick(uint32_t a, float dt);       // 0xa384d0 (this is the view itself, not EmBase4)
     virtual void e0();
     virtual void f0();
 };
@@ -232,24 +232,28 @@ __forceinline EmitterModelSoundView* EmBase4::Owner()
     return static_cast<EmitterModelSoundView*>(this);
 }
 
-static __forceinline void UpdateLerpChannel(
-    const ResponseCurveInline& curve, float input, float time, float dt, LerpChannel& ch)
+static __forceinline void SetLerpTarget(LerpChannel& ch, float desired, float time)
 {
-    float desired = curve.GetOutputValue(input);
     ch.desired = desired;
     float d = fabsf(desired - ch.current);
-    if (time == 0.0f || d < gEpsilonFloat) {
+    if (time == 0.0f || d < gEpsilon) {
         ch.current = desired;
     } else {
         ch.rate = d / time;
     }
-    if (ch.current != ch.desired) {
-        float delta = ch.desired - ch.current;
+}
+
+static __forceinline void StepLerp(LerpChannel& ch, float dt)
+{
+    float cur = ch.current;
+    float des = ch.desired;
+    if (cur != des) {
+        float delta = des - cur;
         float sign = (delta < 0.0f) ? gNegOneFloat : gOneFloat;
         float step = ch.rate * dt;
         float ad = fabsf(delta);
         if (ad < step) step = ad;
-        ch.current = step * sign + ch.current;
+        ch.current = step * sign + cur;
     }
 }
 
@@ -507,29 +511,31 @@ int EmBase4::ShouldTick()
 
 // @ 0x00a384d0
 namespace SP { namespace Audio {
-void EmBase4::Tick(uint32_t a, float dt)
+void EmitterModelSoundView::Tick(uint32_t a, float dt)
 {
     (void)a;
-    EmitterModelSoundView* self = Owner();
-    if (self->mDisabled != 0) return;
+    if (mPaused != 0) return;
 
-    if (self->mEmitter2.p != 0) {
-        UpdateLerpChannel(self->mCurve58, self->mTuning.f40, self->mTuning.f4c, dt, self->mLerp1A);
-        UpdateLerpChannel(self->mCurve3bc, self->mTuning.f40, self->mTuning.f50, dt, self->mLerp1B);
-        float arg1 = self->mLerp1B.current * self->mTuning.f48;
-        float arg0 = self->mLerp1A.current * self->mTuning.f44;
-        self->mEmitter2.p->SetProperty(0x25df0108, arg0, 1);
-        self->mEmitter2.p->SetProperty(0x71bc3009, arg1, 1);
+    if (mEmitter1.p != 0) {
+        SetLerpTarget(mLerp1A, mCurve58.GetOutputValue(mTuning.f3c), mTuning.f48);
+        SetLerpTarget(mLerp1B, mCurve3bc.GetOutputValue(mTuning.f3c), mTuning.f4c);
+        StepLerp(mLerp1A, dt);
+        StepLerp(mLerp1B, dt);
+        float arg1 = mLerp1B.current * mTuning.f44;
+        float arg0 = mLerp1A.current * mTuning.f40;
+        mEmitter1.p->SetProperty(0x25df0108, arg0, 1);
+        mEmitter1.p->SetProperty(0x71bc3009, arg1, 1);
     }
 
-    if (self->mModel1 != 0) {
-        UpdateLerpChannel(self->mCurve720, self->mTuning.f40, self->mTuning.f54, dt, self->mLerp2A);
-        UpdateLerpChannel(self->mCurveA84, self->mTuning.f40, self->mTuning.f54, dt, self->mLerp2B);
-        float arg1 = self->mLerp2B.current * self->mTuning.f48;
-        float arg0 = self->mLerp2A.current * self->mTuning.f44;
-        IAudioEmitter* e = static_cast<IAudioEmitter*>(self->mModel1);
-        e->SetProperty(0x25df0108, arg0, 1);
-        e->SetProperty(0x71bc3009, arg1, 1);
+    if (mEmitter2.p != 0) {
+        SetLerpTarget(mLerp2A, mCurve720.GetOutputValue(mTuning.f3c), mTuning.f50);
+        SetLerpTarget(mLerp2B, mCurveA84.GetOutputValue(mTuning.f3c), mTuning.f54);
+        StepLerp(mLerp2A, dt);
+        StepLerp(mLerp2B, dt);
+        float arg1 = mLerp2B.current * mTuning.f44;
+        float arg0 = mLerp2A.current * mTuning.f40;
+        mEmitter2.p->SetProperty(0x25df0108, arg0, 1);
+        mEmitter2.p->SetProperty(0x71bc3009, arg1, 1);
     }
 }
 }}  // namespace SP::Audio
