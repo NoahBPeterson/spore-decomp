@@ -64,9 +64,13 @@ struct HashIterator {
     unsigned char mFlag;
 };
 
+// EASTL's insert passes a true_type tag (unique keys) by value: an empty object, which retail spills into the dead
+// `key` argument slot of 0x00703360 before pushing it.
+struct UniqueKeys {};
+
 struct CellMap : public CellHashMap {
     HashIterator* Find(HashIterator* out, const unsigned* key) const;                     // 0x00a3b2c0
-    CellNode* Insert(HashIterator* out, CellNode* node, bool growFlag);                   // 0x00702ea0
+    CellNode* Insert(HashIterator* out, const value_type& value, UniqueKeys unique);       // 0x00702ea0
     HashIterator* Erase(HashIterator* out, CellNode* node, CellNode** bucket);            // 0x007028e0
     void* CloneEntry(CellNode* src);                                                      // 0x00702980
     void CopyConstruct(const CellMap& src);                                               // 0x00702a10
@@ -273,6 +277,15 @@ inline SlotDeque* AsSlotDeque(unsigned char* bytes)
 }
 
 }  // namespace
+
+// SP/cCellInfo.h declares this copy constructor with no body. Retail inlines it (0x00703360): the object list is
+// copied by the list's copy constructor 0x00701170 (ObjListWrapper::CopyFrom, a helper of this file, since
+// eastl/list.h has no constructors), then the octant flags. The body needs that helper, so it is defined here.
+inline SP::cCellInfo::cCellInfo(const SP::cCellInfo& other)
+{
+    static_cast<ObjListWrapper*>(&mObjects)->CopyFrom(static_cast<const ObjListWrapper&>(other.mObjects));
+    mOctantFlags = other.mOctantFlags;
+}
 
 void __stdcall GridDestroyCount(SP::cGrid* first, SP::cGrid* last);                         // 0x007035a0
 SP::cGrid* __cdecl GridCopyForward(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst);    // 0x00703620
@@ -1232,16 +1245,8 @@ SP::cCellInfo* __thiscall CellMap::Index(unsigned* key)
         return &it.mpNode->mValue.second;
 
     SP::cCellInfo info;
-    struct {
-        unsigned mKey;
-        SP::cCellInfo mInfo;
-        CellNode* mpNext;
-    } node;
-    node.mKey = *key;
-    reinterpret_cast<ObjListWrapper*>(&node.mInfo.mObjects)->CopyFrom(
-        *reinterpret_cast<ObjListWrapper*>(&info.mObjects));
-    node.mInfo.mOctantFlags = info.mOctantFlags;
-    Insert(&it, reinterpret_cast<CellNode*>(&node), false);
+    value_type value = { *key, info };
+    Insert(&it, value, UniqueKeys());
     return &it.mpNode->mValue.second;
 }
 
