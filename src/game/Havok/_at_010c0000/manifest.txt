@@ -6,3 +6,5 @@
 ../src/game/Havok/_at_010c0000.cpp  ?FUN_010ceb90@@YIXPAUBvStreamAgent@@H@Z  010ceb90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234
 ../src/game/Havok/_at_010c0000.cpp  ?FUN_010cf090@@YIXPAUMRayAgent@@H@Z  010cf090  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234
 ../src/game/Havok/_at_010c0000.cpp  ?FUN_010cfc70@@YAPAXHHHH@Z  010cfc70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234
+../src/game/Havok/_at_010c0000.cpp  ?FUN_010ceea0@@YAPAXHHPAHH@Z  010ceea0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234
+../src/game/Havok/_at_010c0000.cpp  ??0hkBvTreeStreamAgent_s010c_eaf0@@QAE@HHPAHH@Z  010ceaf0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234

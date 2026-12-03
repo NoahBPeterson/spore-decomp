@@ -26,3 +26,4 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?GetProperty@cPropertyList@SP@@UBEABUVariant@EA@@I@Z  006a24d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?HasProperty@cPropertyList@SP@@UBE_NI@Z  006a2470  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?GetProperty@cPropertyList@SP@@UAE_NIPAPAUVariant@EA@@@Z  006a1de0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?GetProperty@cPropertyList@SP@@UBE_NIPAPBUVariant@EA@@@Z  006a2530  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -297,7 +297,7 @@ NOINLINE bool ParamIter::Next(Symbol* out, AtomValue* value)
     return r;
 }
 
-// @ 0xa53730
+// Legacy stand-in kept for existing callers in this slice (matched below via ParamTable_a53730::Bucket)
 NOINLINE void ParamTable::Bucket(void** out, const Symbol* key, BucketTag t)
 {
     (void)t;
@@ -316,6 +316,38 @@ NOINLINE void ParamTable::Bucket(void** out, const Symbol* key, BucketTag t)
     slot = base + mnBucketCount;
     out[0] = *slot;
     out[1] = slot;
+}
+
+struct BucketIter_a53730 {
+    ParamNode*  mpNode;
+    ParamNode** mpBucket;
+    BucketIter_a53730(ParamNode* n, ParamNode** b) : mpNode(n), mpBucket(b) {}
+    BucketIter_a53730(ParamNode** b) : mpNode(*b), mpBucket(b) {}
+};
+
+struct ParamTable_a53730 : ParamTable {
+    NOINLINE BucketIter_a53730 Bucket_a53730(const Symbol* key, BucketTag h, BucketTag eq);
+};
+
+static ParamNode* DoFindNode_a53730(ParamNode* pNode, unsigned hash)
+{
+    for (; pNode; pNode = pNode->mpNext) {
+        if (pNode->mValue.first.mHash == hash)
+            return pNode;
+    }
+    return 0;
+}
+
+// @ 0xa53730
+NOINLINE BucketIter_a53730 ParamTable_a53730::Bucket_a53730(const Symbol* key, BucketTag h, BucketTag eq)
+{
+    (void)h;
+    (void)eq;
+    unsigned hash = key->mHash;
+    unsigned n = mnBucketCount;
+    unsigned idx = hash % n;
+    ParamNode* const pNode = DoFindNode_a53730(mpBucketArray[idx], hash);
+    return pNode ? BucketIter_a53730(pNode, mpBucketArray + idx) : BucketIter_a53730(mpBucketArray + n);
 }
 
 // @ 0xa53790

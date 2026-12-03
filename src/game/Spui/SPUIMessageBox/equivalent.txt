@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/Spui/SPUIMessageBox.cpp  ?ctor816cb0@CalloutMessageBox@@QAEPAU1@H@Z  00816cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

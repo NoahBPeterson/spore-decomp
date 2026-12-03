@@ -659,19 +659,18 @@ int C26190::Hash(const char* s) {    unsigned h = 0x811c9dc5u;
 
 // Key equality: the length must match, then bytes (or case-folded bytes) must be equal.
 // @ 0x009261f0
+static __forceinline int ToLower_9261f0(int c) {
+    unsigned d = (unsigned)(c - 'A');
+    if (d < 26u) return d + 'a';
+    return c;
+}
 bool C26190::Equal(const char* a, const char* b, unsigned len) {
     unsigned n = 0;
     while (b[n] != 0) ++n;
     if (len != n) return false;
     if (mCaseSensitive) return memcmp(a, b, len) == 0;
     for (unsigned i = 0; i < len; ++i) {
-        int ca = a[i];
-        unsigned da = (unsigned)(ca - 'A');
-        if (da < 26u) ca = da + 'a';
-        int cb = b[i];
-        unsigned db = (unsigned)(cb - 'A');
-        if (db < 26u) cb = db + 'a';
-        if (ca != cb) return false;
+        if (ToLower_9261f0(a[i]) != ToLower_9261f0(b[i])) return false;
     }
     return true;
 }

@@ -4,6 +4,10 @@
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" long __cdecl _InterlockedDecrement(volatile long*);
+extern "C" long __cdecl _InterlockedIncrement(volatile long*);
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedIncrement)
 
 extern "C" __declspec(dllimport) int __cdecl tolower(int);
 
@@ -71,7 +75,7 @@ void*  FUN_0067dd60();                                          // 0x0067dd60
 void   KillSetiEffects_435ed0(uint32_t id, void* at);           // 0x00435ed0
 void   RemoveHandler_571db0(void*, void*, void*, void*, void*); // 0x00571db0
 void     __fastcall GetImageResource_576650(void* refOut, void* dummy, void* res); // 0x00576650
-void*  GetImageFromTexture_8060d0(int a, int b, int c, int d, int e); // 0x008060d0
+void*  GetImageFromTexture_8060d0(int a, int b, int c, int d); // 0x008060d0
 void   FUN_008068d0(void* dst, void* img, int x);                // 0x008068d0
 bool   GetPropertyAsKey_6a1250(void* list, uint32_t id, void* out);   // 0x006a1250 (cdecl)
 void   GetPropertyAsText_6a1360(void* list, uint32_t id, void* out);  // 0x006a1360 (cdecl)
@@ -251,13 +255,15 @@ bool AchievementNotifier::TextureReady()
   if (img != 0) {
     if ((*(uint8_t*)((char*)img + 4) & 1) != 0) {
       void* w = *(void**)(t + 0x58);
-      void* tex = GetImageFromTexture_8060d0(*(int*)(t + 0x4c), *(int*)(t + 0x54),
-                                             -1, -1, -1);
-      FUN_008068d0(w, tex, -1);
-      void* q = *(void**)(t + 0x48);
+      FUN_008068d0(w, GetImageFromTexture_8060d0(*(int*)(t + 0x4c), *(int*)(t + 0x54),
+                                                 -1, -1), -1);
+      char* q = *(char**)(t + 0x48);
       if (q != 0) {
         *(void**)(t + 0x48) = 0;
-        ReleaseRef((volatile long*)((char*)q + 8));
+        volatile long* c = (volatile long*)(q + 8);
+        _InterlockedDecrement(c);
+        if (_InterlockedExchangeAdd(c, 0) < 1) _InterlockedIncrement(c);
+        else _InterlockedExchangeAdd(c, 0);
       }
     } else {
       return false;

@@ -1,0 +1,6 @@
+# 0x007f8350: c2's choices that make cl 15.00 build retail's bytes from SPUIAnimation.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?CopyConstruct@AnimInfoVector@@QAEPAU1@PBU1@@Z t137 edx
+scratch ?CopyConstruct@AnimInfoVector@@QAEPAU1@PBU1@@Z t142 ecx
+scratch ?CopyConstruct@AnimInfoVector@@QAEPAU1@PBU1@@Z t143 ebx
+scratch ?CopyConstruct@AnimInfoVector@@QAEPAU1@PBU1@@Z t144 eax

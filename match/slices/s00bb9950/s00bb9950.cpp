@@ -861,21 +861,17 @@ void cStarRecord::SetName(const String16* s)
 void* cStarRecord::GetCitizenSpecies()
 {
     if (mCitizenSpeciesKey.instanceID == 0) {
-        if (mTechLevel > 1)
+        bool hasTech = (mTechLevel > 1);
+        _ReadWriteBarrier();
+        if (hasTech)
             OnBan();
-        return mpSpeciesProfile_80;
-    }
-    void* prof = mpSpeciesProfile_80;
-    if (prof == 0 || *(uint32_t*)((char*)prof + 0x504) != mCitizenSpeciesKey.instanceID) {
-        ISpeciesManager* sm = (ISpeciesManager*)SP_GetSetting9();
-        prof = sm->GetProfile(&mCitizenSpeciesKey);
-        mpSpeciesProfile_80 = (cStarRecord*)prof;
-        if (prof == 0) {
+        _ReadWriteBarrier();
+    } else if (mpSpeciesProfile_80 == 0 || *(uint32_t*)((char*)mpSpeciesProfile_80 + 0x504) != mCitizenSpeciesKey.instanceID) {
+        mpSpeciesProfile_80 = (cStarRecord*)((ISpeciesManager*)SP_GetSetting9())->GetProfile(&mCitizenSpeciesKey);
+        if (mpSpeciesProfile_80 == 0)
             OnBan();
-            return mpSpeciesProfile_80;
-        }
     }
-    return prof;
+    return mpSpeciesProfile_80;
 }
 
 // ===========================================================================

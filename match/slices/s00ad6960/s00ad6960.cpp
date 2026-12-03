@@ -418,12 +418,18 @@ bool FUN_00ad7150(void)
 // ===========================================================================
 // @ 0x00ad7170
 // ===========================================================================
+static inline bool IsNaN_ad7170(float f)
+{
+    return (*(uint32*)&f & 0x7fffffff) > 0x7f800000;
+}
+
 int FUN_00ad7170(uint32* p)
 {
-    if (((p[3] & 0x7fffffff) < 0x7f800001) &&
-        ((p[0] & 0x7fffffff) < 0x7f800001) &&
-        ((p[1] & 0x7fffffff) < 0x7f800001) &&
-        ((p[2] & 0x7fffffff) < 0x7f800001)) {
+    float* f = (float*)p;
+    if (!IsNaN_ad7170(f[3]) &&
+        !IsNaN_ad7170(f[0]) &&
+        !IsNaN_ad7170(f[1]) &&
+        !IsNaN_ad7170(f[2])) {
         return 0;
     }
     return 1;

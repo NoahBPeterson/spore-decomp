@@ -258,14 +258,6 @@ struct OTFWordVector
 // 0x00f47380
 void FreeRawBlock(void* pBlock);
 
-// The eastl `insert(position, n, value)` empty path that Reset's n==0 arm runs:
-// a zero-length move whose destination is offset by the (zero) count.
-inline void MoveEmpty(uint16_t* pPosition, uint32_t n)
-{
-  uint16_t* const pEnd = pPosition + n;
-  memcpy(pEnd, pPosition, (size_t)((uintptr_t)pPosition - (uintptr_t)pEnd));
-}
-
 // @ 0x008a0fc0
 // eastl vector<wchar_t>-style insert-value: inserts nCount copies of `value` at
 // pPosition, growing (doubling, or exact when larger) through EA::Allocator's
@@ -335,27 +327,47 @@ void OTFWordVector::Insert(uint16_t* pPosition, uint32_t nCount, const uint16_t&
     *p = value;
 }
 
+static inline uint16_t* CopyTrivial_8a12f0(const uint16_t* first, const uint16_t* last, uint16_t* result)
+{
+  return (uint16_t*)memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first))
+         + (last - first);
+}
+
+static inline uint16_t* EraseRange_8a12f0(OTFWordVector* self, uint16_t* first, uint16_t* last)
+{
+  const uint16_t* const pEnd = self->mpEnd;
+  CopyTrivial_8a12f0(last, pEnd, first);
+  self->mpEnd -= (last - first);
+  return first;
+}
+
+static inline void Resize_8a12f0(OTFWordVector* self, uint32_t n, const uint16_t& value)
+{
+  if (n > (uint32_t)(self->mpEnd - self->mpBegin))
+    self->Insert(self->mpEnd, n - (uint32_t)(self->mpEnd - self->mpBegin), value);
+  else
+    EraseRange_8a12f0(self, self->mpBegin + n, self->mpEnd);
+}
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x008a12f0
 // Constructs the fixed-buffer word vector whose inline storage is at +0x18.
 // When n == 0 the vector is left empty at its inline buffer.
 OTFWordVector* OTFWordVector::Reset(uint32_t n, const uint16_t* pValue)
 {
-  OTFWordVector* const pThis = this;
-  uint16_t* const      pInline = (uint16_t*)((uint8_t*)this + 0x18);
+  mpInlineBegin = mInlineBuffer;
+  _ReadWriteBarrier();
+  mpBegin       = 0;
+  mpEnd         = 0;
+  mpCapacity    = 0;
 
-  pThis->mpInlineBegin = pInline;
-  pThis->mpCapacity    = pInline + 0x400;   // 0x800 bytes / sizeof(uint16_t)
-  pThis->mpEnd         = pInline;
-  pThis->mpBegin       = pInline;
+  mpBegin = mpEnd = mInlineBuffer;
+  mpCapacity      = mpBegin + 0x400;
 
-  if (n != 0) {
-    Insert(pInline, n, *pValue);
-    return pThis;
-  }
-
-  MoveEmpty(pInline, n);
-  pThis->mpEnd += n;
-  return pThis;
+  Resize_8a12f0(this, n, *pValue);
+  return this;
 }
 
 // ---------------------------------------------------------------------------

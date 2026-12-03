@@ -1,6 +1,7 @@
 // Slice s00834a00 -- UI::TextZoomName animators + UI::TooltipManager / cSPUITooltipWinProc.
 // Region flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
 #include "types.h"
+#include <intrin.h>
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -160,7 +161,7 @@ struct TextZoomProc {
     void*  targetId;       // +0x48  forwarded to Activate
     char   pad4c[0x18];    // +0x4c..+0x63
     void*  winA;           // +0x64  tested by FUN_00805150
-    u32 OnMessage(u32 sender, u32 msg);   // 0x00834f30  ret 8
+    bool OnMessage(u32 sender, u32 msg);  // 0x00834f30  ret 8
 };
 
 struct TextZoomWindow {
@@ -364,20 +365,25 @@ void TextZoomName::Shutdown() {
 // and 0x1c: if the sender is contained in the current target, activate; else
 // deactivate.  `ret 8` with `ecx` read at entry (2 stack arguments).
 // ---------------------------------------------------------------------------
-u32 TextZoomProc::OnMessage(u32 sender, u32 msg) {
+bool TextZoomProc::OnMessage(u32 sender, u32 msg) {
     MsgSender*  const snd = (MsgSender*)sender;
     int*        const msgAsInt = (int*)msg;
-    const u32 kind = (u32)(msgAsInt[2] - 0x1b);
-    if (kind <= 1 && msgAsInt[3] == 1) {
-        MsgSender2* const obj = (MsgSender2*)snd->GetObj();
-        const u32 id = obj->GetId(1);
-        if (FUN_00805150((int)this->winA, (int)id)) {
-            ((TextZoomName*)((char*)this - 0xc))->Activate((u32)this->targetId);
-            return 0;
+    switch (msgAsInt[2]) {
+    case 0x1b:
+    case 0x1c:
+        if (msgAsInt[3] == 1) {
+            MsgSender2* const obj = (MsgSender2*)snd->GetObj();
+            const u32 id = obj->GetId(1);
+            if (FUN_00805150((int)this->winA, (int)id)) {
+                ((TextZoomName*)((char*)this - 0xc))->Activate((u32)this->targetId);
+            } else {
+                _ReadWriteBarrier();
+                ((TextZoomName*)((char*)this - 0xc))->Deactivate(0);
+            }
         }
-        ((TextZoomName*)((char*)this - 0xc))->Deactivate(0);
+        break;
     }
-    return 0;
+    return false;
 }
 
 // ---------------------------------------------------------------------------

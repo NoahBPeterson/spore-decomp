@@ -19,7 +19,6 @@
 
 00a78ce0 84 FastSinCos: complete; table reduction `scaled = g_SinFreq*angle + 12582912.0f`, `idx = bits & 0xf`, `ip = bits + 0xB4C00000` (rounded integer), `frac = angle - ip*g_SinPeriod`, then the two cubic corrections against the picked {sin, cos} pair. Differences: our run reorders the two output stores and the entry reloads (lea + [e],[e+4] form kept; ours 172 B vs original 157 B). difftest verdict PASS (400/400 valid inputs, 100.0% coverage).
 
-00a78d90 57 EA::Swarm::FastAtan2: complete; `t = ((|y|+1e-10) - |x|) / (|x| + (|y|+1e-10))`, `r = (0.9817 - t*t*0.1963)*t`, `x < 0` ? `halfpi*3 - r` : `halfpi + r`, `y < 0` ? `-r`, returned through st0. Differences: the original re-loads x / y from the argument slots inside each sign test and hoists `halfpi` into xmm0 before the branch, our run keeps them in registers (ours 163 B vs original 157 B). difftest verdict PASS (400/400 valid inputs, 100.0% coverage); the name is resolved through symbols/slices/s00a78ce0.txt.
 
 
 

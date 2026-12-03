@@ -5,3 +5,6 @@
 ../src/game/UTFSpore_Win32/EACRT.cpp  ?UInt64ToStrNoSign@@YAPAD_KPADH@Z  0092d040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACRT.cpp  ?EcvtW@@YAPAGNHPAH0PAG@Z  0092ce80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACRT.cpp  ?FcvtW@@YAPAGNHPAH0PAG@Z  0092cef0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACRT.cpp  ?AppendNarrow@@YAIPAXPBDI@Z  0092cb30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACRT.cpp  ?UInt64ToStrW2@@YAPAG_KPAGH@Z  0092d0d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACRT.cpp  ?UInt64ToStrAuto@@YAPAD_JPADH@Z  0092cff0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

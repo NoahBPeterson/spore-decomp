@@ -345,20 +345,20 @@ void* GonzagoSub::scalarDtor(byte flags)
 // ===========================================================================
 // @ 0x00ac8050
 // ===========================================================================
+struct String16_ac8050 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void*    mAllocator;
+};
+
 bool FUN_00ac8050(IObj* p, int value)
 {
-    void* buf[2];
-    EA_ConvertToString16(buf, value, -1);
-    bool ok = false;
-    if (p->b00(*(void**)buf)) {
-        if (p->b0c(L"**unsupported type**")) {
-            if (p->b04(*(void**)(buf))) {
-                ok = true;
-            }
-        }
-    }
-    int len = *(int*)((char*)buf + 4) - *(int*)((char*)buf);
-    if (len > 2 && *(int*)((char*)buf)) operator_delete(*(void**)((char*)buf));
+    String16_ac8050 buf;
+    EA_ConvertToString16(&buf, value, -1);
+    bool ok = p->b00(buf.mpBegin) && p->b0c(L"**unsupported type**") && p->b04(buf.mpBegin);
+    if ((buf.mpCapacity - buf.mpBegin) > 1 && buf.mpBegin)
+        operator_delete(buf.mpBegin);
     return ok;
 }
 

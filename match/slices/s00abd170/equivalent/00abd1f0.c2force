@@ -1,0 +1,5 @@
+# 0x00abd1f0: c2's choices that make cl 15.00 build retail's bytes from s00abd170.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00abd1f0@Eff@@QAEXHHH@Z local6 edx
+scratch ?FUN_00abd1f0@Eff@@QAEXHHH@Z t165 edx
+scratch ?FUN_00abd1f0@Eff@@QAEXHHH@Z t130 edx

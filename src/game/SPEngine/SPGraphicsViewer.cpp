@@ -513,21 +513,33 @@ void FUN_007c4900(void* a, void* b, void* c)
 __declspec(noinline) void cViewerOps::UpdateTransformsStub()
 { g_UpdateTransforms_body(); }
 
+static inline void Camera_SetViewport_7c4a60(Camera* c, unsigned short x, unsigned short y,
+                                             unsigned short w, unsigned short h)
+{
+    c->m_viewport.X = x;
+    c->m_viewport.Y = y;
+    c->m_viewport.Width = w;
+    c->m_viewport.Height = h;
+    c->m_viewport.MinZ = 0.0f;
+    c->m_viewport.MaxZ = 1.0f;
+}
+
+static inline void Viewer_SetViewport_7c4a60(cViewerOps* self, unsigned short x, unsigned short y,
+                                             unsigned short w, unsigned short h)
+{
+    Camera_SetViewport_7c4a60(self->mCamera, x, y, w, h);
+    self->UpdateTransformsStub();
+}
+
 // @ 0x007c4a60
 void cViewerOps::SetViewportPtr(uint16_t* p)
 {
-    unsigned short y  = p[2];
-    unsigned short h  = p[6];
-    unsigned short x  = p[0];
-    unsigned short wv = p[4];
-    Camera* c = mCamera;
-    c->m_viewport.Y = (unsigned)y;
-    c->m_viewport.Width = (unsigned)(unsigned short)(wv - x);
-    c->m_viewport.MinZ = 0.0f;
-    c->m_viewport.X = (unsigned)x;
-    c->m_viewport.Height = (unsigned)(unsigned short)(h - y);
-    c->m_viewport.MaxZ = 1.0f;
-    UpdateTransformsStub();
+    const EA::RectT<int>& r = *(const EA::RectT<int>*)p;
+    Viewer_SetViewport_7c4a60(this,
+                              (unsigned short)r.mLeft,
+                              (unsigned short)r.mTop,
+                              (unsigned short)(r.mRight - r.mLeft),
+                              (unsigned short)(r.mBottom - r.mTop));
 }
 
 // @ 0x007c4ad0

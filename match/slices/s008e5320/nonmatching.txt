@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-008e5410  91  eastl::upper_bound; complete; register allocation differs; now returns the iterator in eax (declared char*); difftest PASS (/O2 /MD /Gy /EHsc /TP /arch:SSE, --require-all, 383 valid, 100% coverage); callerdeps: eax DEPENDS, read at 008e5551 after the call at 008e554b in 008e5480
-008e5600  82  XmlParser::Fn8e5600 buffer walk; codegen differs (equiv PASS)
 008e5670  131  XmlParser::Fn8e5670 text-buffer shift; complete (second memmove destination was 0x22c too high - fixed); three memcpy call sites are not tail-merged and register allocation differs; difftest PASS (345 valid, 100% coverage)
 008e59a0  89  XmlParser::FlushText; codegen differs (equiv WEAK: 22% coverage)
 008e5a70  214  ExternalEntityRefHandler; complete; codegen differs; difftest WEAK (211 valid, 22.2% coverage)

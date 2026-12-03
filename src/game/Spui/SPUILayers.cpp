@@ -4,6 +4,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>
+#include <string.h>
 #include <xmmintrin.h>
 #include "EA/Messaging/Server.h"
 #include "EA/RectT.h"
@@ -1055,11 +1056,12 @@ void LayeredObject::dtor()
 // @ 0x0080ebc0
 CustomRenderer* CustomRenderer::ctor()
 {
-    mVtbl0 = sVtblCustomRendererBase0;
-    mVtbl1Ptr = sVtblRefCountBase;
-    mRefCount = 0;
+    *(void* volatile*)&mVtbl0 = sVtblCustomRendererBase0;
+    *(void* volatile*)&mVtbl1Ptr = sVtblRefCountBase;
+    _InterlockedExchange(&mRefCount, 0);
     mVtbl0 = sVtblCustomRenderer0;
     mVtbl1Ptr = sVtblCustomRenderer1;
+    _ReadWriteBarrier();
     LayerEntry* inl = mInlineBuf;
     mpInline = inl;
     mpEnd = inl;
@@ -1067,7 +1069,8 @@ CustomRenderer* CustomRenderer::ctor()
     mpCap = inl + 5;
     ViewerCtor(&mViewer);
     mbAutoViewport = 0;
-    ViewerInit(&mViewer, 0, 0);
+    mViewer.Init(false);
+    memset(mViewports, 0, sizeof(mViewports));
     return this;
 }
 

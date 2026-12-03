@@ -28,3 +28,4 @@
 ../src/game/Spui/SPUILayers.cpp  ?GetWindowValue@LayerManager@@QAEPAXXZ  0080dc90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?ReleaseAll@CustomRenderer@@QAEXXZ  0080dbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?Shutdown@LayerManager@@QAE_NXZ  0080fa20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayers.cpp  ?ctor@CustomRenderer@@QAEPAU1@XZ  0080ebc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

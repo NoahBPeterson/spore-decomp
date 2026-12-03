@@ -918,7 +918,7 @@ typedef wchar_t        wch;
 extern "C" u32   Sub932da0(void* data, int len, u32 seed, int flag);  // 0x0932da0
 extern "C" void* Sub932df0(void* a, u32 b, u32 c, u32 d, u32 e);     // 0x0932df0
 extern "C" int   WriteUint32_s0068_d840(void* io, void* p, int n, int f);       // 0x093aa70
-extern "C" void  GetUptime(u32* out);                                           // 0x091ff50
+void  GetUptime(u32* out);                                                      // 0x091ff50
 extern "C" u8    gSerTag[];                                                    // 0x140369c
 typedef bool (__thiscall *StreamFn2)(void* self, const void* p, int n);
 extern "C" u32  gMaskTable[];        // 0x1403618
@@ -1011,33 +1011,33 @@ struct Coder {
     int  Read(void* dst, u32 n);         // 0x68e3b0
     char Verify(char p);                 // 0x68e490
 };
+struct NameMapAnchor {               // 0x10 bytes
+    NameMapAnchor* mpNodeRight;      // +0x00
+    NameMapAnchor* mpNodeLeft;       // +0x04
+    NameMapAnchor* mpNodeParent;     // +0x08
+    char mColor;                     // +0x0c
+};
 struct NameMapTree {                 // 0x1c bytes
     u32 f00;                         // +0x00  (left untouched)
-    u32 mpNode;                      // +0x04  -> &mpNode
-    u32 mpRoot;                      // +0x08  -> &mpNode
-    u32 f0c;                         // +0x0c  = 0
-    u32 f10;                         // +0x10  (dword then byte 0)
-    u32 f14;                         // +0x14  = 0
+    NameMapAnchor mAnchor;           // +0x04..+0x13
+    u32 mnSize;                      // +0x14
     u32 f18;                         // +0x18  (left untouched)
     NameMapTree();
     ~NameMapTree();
 };
 struct NameMapCtor {
-    void* mVt;                       // +0x00
+    virtual void v0();               // +0x00 vtable 0x1403594
     u32   mUptime;                   // +0x04
     NameMapTree m1;                  // +0x08
     NameMapTree m2;                  // +0x24
     NameMapCtor();
 };
-NameMapTree::NameMapTree() {
-    mpRoot = 0;
-    f0c = 0;
-    f10 = 0;
-    mpNode = (u32)(size_t)this + 4;
-    mpRoot = (u32)(size_t)this + 4;
-    f0c = 0;
-    f10 = 0;
-    f14 = 0;
+NameMapTree::NameMapTree() : mAnchor() {
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+    mAnchor.mColor = 0;
+    mnSize = 0;
 }
 struct Citizen {
     u32 f00, f04, f08, f0c, f10;
@@ -2819,7 +2819,7 @@ SetNode** RBSet::Insert(SetNode** pOut, SetNode* pos, const int* val, char bAllo
 
 // @ 0x0068db70
 NameMapCtor::NameMapCtor()
-: mVt((void*)0x1403594), mUptime(0) {
+: mUptime(0) {
     GetUptime(&mUptime);
 }
 
@@ -2986,55 +2986,48 @@ bool Coder::DecodeBit(u8* out)
     bool res = true;
     int n = 8;
     u8 bval = 0;
-    u32 c2;
     do {
-        if (!n) {
-            *out = bval;
-            return res;
-        }
-        u32 cur = f3c;
-        if (f40 <= cur) {
-            do {
-                if ((cur & 1) != 0)
-                    cur = (cur >> 1) ^ f50;
-                else
-                    cur = cur >> 1;
-                if (cur == f50) {
-                    f44 = f44 << 1;
-                    f48 = f48 << 1;
-                }
-            } while (f40 <= cur);
-            f3c = cur;
+        if (n == 0) break;
+        while (f3c >= f40) {
+            if ((f3c & 1) != 0)
+                f3c = (f3c >> 1) ^ f50;
+            else
+                f3c = f3c >> 1;
+            if (f3c == f50) {
+                f44 <<= 1;
+                f48 <<= 1;
+            }
         }
         u32 cur2 = f3c;
+        u8 byte = mBuf[cur2];
         u32 mask = f48;
-        u32 byte = mBuf[cur2];
-        u32 v = (~mask & cur2) | (byte & mask);
-        u32 h = (v & 0xff) ^ f30 * 0x1000193;
+        u32 v = (~mask & cur2) | ((u32)byte & mask);
+        u32 h = (v & 0xff) ^ (f30 * 0x1000193);
         u32 bitv = f44;
+        bval >>= 1;
         f30 = h;
-        int tb;
-        if ((h & 0x8000) == 0)
-            tb = -(int)((byte & bitv) != 0) & 0x80;
+        u8 tb;
+        if (h & 0x8000)
+            tb = ((u32)byte & bitv) ? 0 : 0x80;
         else
-            tb = (-(int)((byte & bitv) != 0) & 0x80) - 0x80;
-        bval = (u8)((bval >> 1) | tb);
-        c2 = cur2;
-        if ((c2 & 1) == 0)
-            c2 = c2 >> 1;
-        else
+            tb = ((u32)byte & bitv) ? 0x80 : 0;
+        bval |= tb;
+        u32 c2 = cur2;
+        if ((c2 & 1) != 0)
             c2 = (c2 >> 1) ^ f50;
+        else
+            c2 = c2 >> 1;
         f3c = c2;
         res = true;
         if (c2 == f50) {
-            res = (bitv * 2 != f4c);
             f44 = bitv * 2;
             f48 = mask * 2;
+            res = (f44 != f4c);
         }
         n -= 1;
     } while (res);
     *out = bval;
-    return false;
+    return res;
 }
 
 // @ 0x0068e0c0

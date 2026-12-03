@@ -1,2 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPPropertyList.cpp  ?erase@VariantMap@SP@@QAEIABI@Z  006a2cb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?PairsFillN@@YAXUPropPairIt@@IABU?$pair@IUVariant@EA@@@eastl@@@Z  006a1b00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?PairsUninitMoveStart@@YA?AUPropPairIt@@U1@00@Z  006a1a70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

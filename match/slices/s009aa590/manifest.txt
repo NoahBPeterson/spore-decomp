@@ -21,3 +21,4 @@ slices/s009aa590/s009aa590.cpp  ?RemoveEntry@Mgr@@QAEXPAUIter@@@Z  009ab4a0  /O2
 slices/s009aa590/s009aa590.cpp  ?AdjustHeap@@YAXPAUHP@@HHHU1@UCmp@@@Z  009aa640  /O2 /MD /Gy /EHsc /TP
 slices/s009aa590/s009aa590.cpp  ??0Mgr@@QAE@XZ  009ab430  /O2 /MD /Gy /EHsc /TP
 slices/s009aa590/s009aa590.cpp  ?CollectBits@@YAXPAUObj@@PAHPAI@Z  009aa950  /O2 /MD /Gy /EHsc /TP
+slices/s009aa590/s009aa590.cpp  ?PushHeap@@YAXPAUHP@@HHU1@UCmp@@@Z  009aa5e0  /O2 /MD /Gy /EHsc /TP

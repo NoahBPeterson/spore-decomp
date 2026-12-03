@@ -28,3 +28,5 @@
 ../src/game/SPEngine/SPCheatManager.cpp  ??0PairB_s0067_d550@@QAE@ABV0@@Z  0067e900  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ??0PairB@@QAE@ABUEStr@@ABQAUICmdRef@@@Z  0067ee60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ?FindMatches@CheatMgr@@QAEHPBDPAUPtrVec@@@Z  0067f710  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  ?RemoveConsole@CheatMgr@@QAEXPAUIRef@@@Z  0067f5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  ?InsertConsole@CheatMgr@@QAEXPAUIRef@@@Z  0067f540  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

@@ -39,29 +39,33 @@ char* Fn8e53a0(char* begin, char* end, const void* key)
     } while (count > 0);
     return begin;}
 
+struct Ent8e5410 { const wchar16* name; wchar16 val; };
+
 // @ 0x008e5410
 char* Fn8e5410(char* begin, char* end, const void* key)
 {
-    int count = (int)(end - begin) >> 3;
-    if (count <= 0) return begin;
-    const wchar16* k = *(const wchar16**)key;
-    do {
-        int mid = count >> 1;
-        const wchar16* s = *(const wchar16**)(begin + mid * 8);
-        wchar16 a = *k;
-        const wchar16* kk = k;
+    Ent8e5410* first = (Ent8e5410*)begin;
+    Ent8e5410* last = (Ent8e5410*)end;
+    int d = (int)(last - first);
+    while (d > 0) {
+        int d2 = d >> 1;
+        Ent8e5410* i = first + d2;
+        const wchar16* kk = *(const wchar16**)key;
+        const wchar16* s = i->name;
+        wchar16 a = *kk;
         while (a != 0 && a == *s) {
             kk++;
             s++;
             a = *kk;
         }
-        if (*s <= *kk) {
-            begin = begin + 8 + mid * 8;
-            mid = count + (-1 - mid);
+        if (!(*kk < *s)) {
+            first = ++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
         }
-        count = mid;
-    } while (count > 0);
-    return begin;
+    }
+    return (char*)first;
 }
 
 // @ 0x008e5480

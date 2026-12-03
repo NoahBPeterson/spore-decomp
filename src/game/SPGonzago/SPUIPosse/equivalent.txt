@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e24630@@YIXPAX0@Z  00e24630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?insertRange@EaVec8@@QAEXPAUEaPair@@0PAX@Z  00e27170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

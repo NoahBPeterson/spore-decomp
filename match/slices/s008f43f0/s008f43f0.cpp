@@ -27,6 +27,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_008f2720();
 extern "C" void FUN_008f2810();
+extern "C" void FUN_008f2830();
 extern "C" void FUN_008f28f0();
 extern "C" void FUN_008f2900();
 extern "C" void FUN_008f2cb0();
@@ -418,19 +419,18 @@ bool CSSParser::ParseBackgroundImage(Property** pList)
 // @ 0x008f4930
 bool CSSParser::ParseBackgroundAttachment(Property** pList)
 {
-    unsigned int v;
     if (mToken == TokenIdent && wcscmp(L"scroll", mReader.mMatchText.mpBegin) == 0) {
         Advance();
-        v = 0;
+        Property* p = CreatePropertyFunc_uint(mAllocator, PropCtx((void*)FUN_008f2830, 0, 0, 0), 0);
+        p->mpNext = *pList;
+        *pList = p;
+    } else if (MatchIdent(L"fixed")) {
+        Property* p = CreatePropertyFunc_uint(mAllocator, PropCtx((void*)FUN_008f2830, 0, 0, 0), 1);
+        p->mpNext = *pList;
+        *pList = p;
     } else {
-        if (!MatchIdent(L"fixed"))
-            return false;
-        v = 1;
+        return false;
     }
-
-    Property* p = CreatePropertyFunc_uint(mAllocator, PropCtx((void*)0x8f2830, 0, 0, 0), v);
-    p->mpNext = *pList;
-    *pList = p;
     return true;
 }
 

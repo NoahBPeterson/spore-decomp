@@ -74,7 +74,26 @@ extern "C" int   TryGetUIntProperty(void* props, int key, int* out);
 extern "C" void  CopyAutoRefRange(void*, void*, void*);            // 0x00ac97a0
 extern "C" void  SetDebugFlushFlag(unsigned int);                  // 0x006ad7c0
 extern "C" void* CreateDefaultRenderer();                          // 0x0075fb90
-extern "C" void** GetD3DCaps9(...);                                // 0x011f8af0
+struct D3DCaps9_007a49e0 {
+    unsigned int DeviceType;     // +0x00
+    unsigned int AdapterOrdinal; // +0x04
+};
+
+struct IDirect3D9_007a49e0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09();
+    virtual int __stdcall CheckDeviceFormat(unsigned int Adapter, unsigned int DeviceType,
+        unsigned int AdapterFormat, unsigned int Usage, unsigned int RType, unsigned int CheckFormat); // +0x28
+    virtual void v11();
+    virtual int __stdcall CheckDepthStencilMatch(unsigned int Adapter, unsigned int DeviceType,
+        unsigned int AdapterFormat, unsigned int RenderTargetFormat, unsigned int DepthStencilFormat); // +0x30
+};
+
+extern "C" D3DCaps9_007a49e0* __cdecl GetD3DCaps9();               // 0x011f8af0
+extern IDirect3D9_007a49e0* g_D3D9;                                // 0x016f89c8
+extern unsigned int g_D3D9AdapterFormat;                           // 0x01712458
+extern unsigned int g_D3D9DepthStencilFormat;                      // 0x016f8bc4
 extern "C" void* sAppProperties;
 extern int       sBufferTexturePropertyKeys[4];
 extern char      g_VtblGraphicsSystemIGraphics[];
@@ -309,6 +328,14 @@ public:
 };
 } // namespace SP
 
+struct RectID_007a4b10 {
+    int mPageID;
+    int mAllocID;
+    RectID_007a4b10() : mPageID(0), mAllocID(-1) {}
+    RectID_007a4b10(int p, int a) : mPageID(p), mAllocID(a) {}
+    RectID_007a4b10(const RectID& r) : mPageID(r.mPageID), mAllocID(r.mAllocID) {}
+};
+
 // Clean retail cGraphicsSystem layout for the 0x007a4a60..0x007a5a20 / 0x007a62c0..0x007a6b40 methods
 class cGraphicsSystemView {
 public:
@@ -387,7 +414,7 @@ public:
     void SetDebugParam(unsigned short v);
     unsigned int ShouldShowDebug();
     void SetDebugRange(float range, float distance, float nearPlane, float farPlane);
-    void GetRectID(RectID* out, unsigned int id);
+    RectID_007a4b10 GetRectID(unsigned int id);
     void GetCurrentCubemapFaceRectID(unsigned int* out);
     void SetCurrentCubemapFaceRectID(const unsigned int* in);
     unsigned char GetByteFlag(unsigned int i);
@@ -658,25 +685,29 @@ struct BakeRectGraphics {
 };
 
 // @ 0x007a49e0
-int __cdecl CheckD3D9FormatSupport(unsigned int format, unsigned int unused2, unsigned int unused3, unsigned int unused4, unsigned int unused5)
+bool __cdecl CheckD3D9FormatSupport(unsigned int format)
 {
-    (void)unused2; (void)unused3; (void)unused4; (void)unused5;
-    unsigned int* const capsRoot = (unsigned int*)GetD3DCaps9();
-    unsigned int* const caps = (unsigned int*)capsRoot[0];
-    unsigned int* const d3d9 = *(unsigned int**)0x16f89c8;
-
-    unsigned int* const query = (unsigned int*)GetD3DCaps9(caps, *(unsigned int*)0x1712458, 1, 3, format);
-    int rc = (*(int(**)(unsigned int*, unsigned int))(d3d9[0] + 0x28))(d3d9, query[1]);
-    if (rc < 0)
-        return 0;
-
-    unsigned int* const capsRoot2 = (unsigned int*)GetD3DCaps9();
-    unsigned int* const caps2 = (unsigned int*)capsRoot2[0];
-    unsigned int* const query2 = (unsigned int*)GetD3DCaps9(caps2, *(unsigned int*)0x1712458, *(unsigned int*)0x16f8bc4, format);
-    rc = (*(int(**)(unsigned int*, unsigned int))(d3d9[0] + 0x30))(d3d9, query2[1]);
-    if (rc < 0)
-        return 0;
-    return 1;
+    D3DCaps9_007a49e0* caps1 = GetD3DCaps9();
+    if (g_D3D9->CheckDeviceFormat(
+            GetD3DCaps9()->AdapterOrdinal,
+            caps1->DeviceType,
+            g_D3D9AdapterFormat,
+            1,
+            3,
+            format) >= 0)
+    {
+        D3DCaps9_007a49e0* caps2 = GetD3DCaps9();
+        if (g_D3D9->CheckDepthStencilMatch(
+                GetD3DCaps9()->AdapterOrdinal,
+                caps2->DeviceType,
+                g_D3D9AdapterFormat,
+                format,
+                g_D3D9DepthStencilFormat) >= 0)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x007a4a60
@@ -705,26 +736,26 @@ void cGraphicsSystemView::SetDebugRange(float range, float distance, float nearP
 }
 
 // @ 0x007a4b10
-void cGraphicsSystemView::GetRectID(RectID* out, unsigned int id)
+RectID_007a4b10 cGraphicsSystemView::GetRectID(unsigned int id)
 {
+    int page, alloc;
     if (id == 1) {
-        *out = mGIFExportRectID;
-        return;
+        page = mGIFExportRectID.mPageID;
+        alloc = mGIFExportRectID.mAllocID;
+    } else if (id == 0) {
+        page = mSplatterTextureRectID.mPageID;
+        alloc = mSplatterTextureRectID.mAllocID;
+    } else if (id == 3) {
+        page = mSmallFinalBakedTextureRectID.mPageID;
+        alloc = mSmallFinalBakedTextureRectID.mAllocID;
+    } else if (id == 4) {
+        page = mFinalBakedTextureRectID.mPageID;
+        alloc = mFinalBakedTextureRectID.mAllocID;
+    } else {
+        alloc = -1;
+        page = 0;
     }
-    if (id == 0) {
-        *out = mSplatterTextureRectID;
-        return;
-    }
-    if (id == 3) {
-        *out = mSmallFinalBakedTextureRectID;
-        return;
-    }
-    if (id == 4) {
-        *out = mFinalBakedTextureRectID;
-        return;
-    }
-    out->mPageID = 0;
-    out->mAllocID = 0xffffffffu;
+    return RectID_007a4b10(page, alloc);
 }
 
 // @ 0x007a4bb0
@@ -1203,10 +1234,20 @@ bool cGraphicsSystemBakeView::InitThumbnailBoundsTexture()
 void cGraphicsSystemBakeView::RecycleBakeBuffers()
 {
     for (int i = 0; i < 2; ++i) {
+        RectID& rect = mBakeBufferRectIDs[i];
         if (mBakeBufferRasters[i] != 0) {
-            mRTTManager->ReleaseRenderTarget(mBakeBufferRectIDs[i].mPageID, mBakeBufferRectIDs[i].mAllocID);
-            if (mBakeBuffers[i].mpObject != 0)
-                mBakeBuffers[i].Release();
+            mRTTManager->ReleaseRenderTarget(rect.mPageID, rect.mAllocID);
+            cTextureInstance* inst = mBakeBuffers[i].mpObject;
+            if (inst != 0) {
+                volatile long* rc = (volatile long*)&inst->mRefCount;
+                mBakeBuffers[i].mpObject = 0;
+                _InterlockedExchangeAdd(rc, -1);
+                long cur = _InterlockedExchangeAdd(rc, 0);
+                if (cur < 1)
+                    _InterlockedExchangeAdd(rc, 1);
+                else
+                    _InterlockedExchangeAdd(rc, 0);
+            }
         }
     }
 }

@@ -1,0 +1,4 @@
+# 0x00a8c540: c2's choices that make cl 15.00 build retail's bytes from DistributeEffect.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?insert@cSurfaceRecVector@Swarm@EA@@QAEXPAUcSurfaceRec@23@ABU423@@Z t415 eax
+scratch ?insert@cSurfaceRecVector@Swarm@EA@@QAEXPAUcSurfaceRec@23@ABU423@@Z t438 ecx

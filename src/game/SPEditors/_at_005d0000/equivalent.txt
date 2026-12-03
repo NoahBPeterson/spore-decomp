@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPEditors/_at_005d0000.cpp  ?Lerp@Curve2D@@QAEXPAMM@Z  005d5200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -5,8 +5,12 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb938[];
 extern "C" char g_13ef094[];
+extern "C" char g_13fa72c[];
 extern "C" char g_1446834[];
 extern "C" char g_1446838[];
+extern "C" char g_1446a8c[];
+extern "C" char g_1446a90[];
+extern "C" char g_154df28[];
 
 #include "game/types.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
@@ -399,21 +403,21 @@ void __cdecl OnResourceChanged(int a, Key3* key, SerAutoUpdate* self)
 // @ 0x00998df0
 SerAutoUpdate* SerAutoUpdate::ctor(void* owner)
 {
-    *(void**)((char*)this + 0) = (void*)0x13fa72c;
-    *(void**)((char*)this + 4) = (void*)0x13ef094;
+    *(void**)((char*)this + 0) = (void*)g_13fa72c;
+    *(void**)((char*)this + 4) = (void*)g_13ef094;
     _InterlockedExchange((volatile long*)&mRefCount, 0);
-    *(void**)((char*)this + 0) = (void*)0x1446a90;
-    *(void**)((char*)this + 4) = (void*)0x1446a8c;
+    *(void**)((char*)this + 0) = (void*)g_1446a90;
+    *(void**)((char*)this + 4) = (void*)g_1446a8c;
     mFiles.policy.maxLoad = 1.0f;
     mFiles.policy.growth = 2.0f;
     mFiles.bcount = 1;
     mFiles.count = 0;
     mFiles.policy.nextResize = 0;
-    mFiles.buckets = (HNode**)0x154df28;
+    mFiles.buckets = (HNode**)g_154df28;
     mChanged.policy.maxLoad = 1.0f;
     mChanged.policy.growth = 2.0f;
     mChanged.bcount = 1;
-    mChanged.buckets = (HNode**)0x154df28;
+    mChanged.buckets = (HNode**)g_154df28;
     mChanged.count = 0;
     mChanged.policy.nextResize = 0;
     mListeners.b = 0;

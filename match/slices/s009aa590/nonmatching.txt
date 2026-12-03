@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-009aa5e0 35 schedule: retail's prologue pushes ebx/ebp/esi/edi in the entry block before the position<=topPosition test (its early-out epilogue reloads value from [esp+0x20] and pops all four); cl15 sinks the pushes into the loop preheader (push edi then ebx/ebp/esi after jle), so the early-out path returns without popping. Body, loop shape, register roles and both epilogues are otherwise identical (79 vs 83 bytes). Tried: HP v = value copy, for/while/do-while/break/if source shapes, and c2force order directives (all apply, bdiff 28->24), but the push placement is a block-placement decision no directive reaches
 009aa8a0 46 Mgr::Add: node.second.q address folded (add eax,0x24) instead of re-read; difftest PASS
 009aaab0 103 BuildBaked (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): frame size 0x24 vs 0x20, float temp placement
 009aacc0 194 TreeP::InsertUnique: compare-chain branch threading and extra local frame

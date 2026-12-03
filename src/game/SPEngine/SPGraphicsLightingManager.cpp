@@ -95,10 +95,18 @@ struct W5a20 {
     V4    phases[1];        // 0x58
     void setAtm(float* v, int n, float* ph);
 };
+struct Prop_705af0 {
+    uint32_t pad[2];
+    int      id;
+};
+struct Elem_705af0 {
+    Prop_705af0* props;
+    char         pad[0x140];
+};
 struct W5af0 {
-    uint32_t pad[6];        // 0x00
-    int*     begin;         // 0x18
-    int*     end;           // 0x1c
+    uint32_t     pad[6];    // 0x00
+    Elem_705af0* begin;     // 0x18
+    Elem_705af0* end;       // 0x1c
     void* find(int key);
 };
 void fn705030() {}
@@ -542,8 +550,56 @@ extern float g_lm_f1;   // 0x1535984
 extern float g_lm_f2;   // 0x1535988
 extern float g_defAmbient[3];                                   // 0x015359f8
 extern uint32_t g_cfgAmbient[3];                                // 0x01629884
-struct LightingManager {
-    void Init();
+struct __declspec(novtable) LmBase0_709c40 {
+    virtual void lm_v0() = 0;
+};
+struct LmBase1_709c40 {
+    virtual void lm_v1() {}
+};
+struct LmBase2_709c40 {
+    int mRefCount;
+    LmBase2_709c40() : mRefCount(0) {}
+    virtual void lm_v2() {}
+};
+struct LmVec_709c40 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCap;
+    int mPad0;
+    int mPad1;
+    LmVec_709c40() : mpBegin(0), mpEnd(0), mpCap(0) {}
+};
+struct LmRbAnchor_709c40 {
+    void* mpRight;
+    void* mpLeft;
+    void* mpParent;
+    unsigned char mColor;
+};
+struct LmMap_709c40 {
+    unsigned char mCompare;
+    char pad0[3];
+    LmRbAnchor_709c40 mAnchor;
+    int mnSize;
+    int mAllocator;
+    LmMap_709c40() : mAnchor() {
+        mAnchor.mpRight = (void*)&mAnchor;
+        mAnchor.mpLeft = (void*)&mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct LightingManager : public LmBase0_709c40, public LmBase1_709c40, public LmBase2_709c40 {
+    int mNumSHBands;     // +0x10
+    int mNumSHCoeffs;    // +0x14
+    LmVec_709c40 mVec;   // +0x18..+0x2b
+    LmMap_709c40 mMap;   // +0x2c..+0x47
+    float mSunX;         // +0x48
+    float mSunY;         // +0x4c
+    float mSunZ;         // +0x50
+    int mAtmNumPhases;   // +0x54
+    LightingManager();
+    virtual void lm_v0() {}
 };
 struct IEffect {                                                // ref-counted effect object
     virtual void AddRef();
@@ -1927,11 +1983,14 @@ void W5a20::setAtm(float* v, int n, float* ph)
 // @ 0x00705af0
 void* W5af0::find(int key)
 {
-    int n = (int)((char*)end - (char*)begin) / 0x144;
-    for (int i = 0; i < n; i++) {
-        int* p = (int*)((char*)begin + i * 0x144);
-        if (*p != 0 && *(int*)(*p + 8) == key)
-            return p;
+    int i = 0;
+    int n = (int)(end - begin);
+    if (n > 0) {
+        _ReadWriteBarrier();
+        for (; i < n; i++) {
+            if (begin[i].props && begin[i].props->id == key)
+                return &begin[i];
+        }
     }
     return 0;
 }
@@ -2267,10 +2326,11 @@ void CfgPool::push(const CfgRec* src)
 
     CfgRec* dst = last;
     if (dst != 0) {
-        dst->i00 = tmp.i00;
-        dst->i04 = tmp.i04;
-        dst->i08 = tmp.i08;
-        dst->f0c = tmp.f0c;
+        volatile CfgRec* vdst = dst;
+        vdst->i00 = tmp.i00;
+        vdst->i04 = tmp.i04;
+        vdst->i08 = tmp.i08;
+        vdst->f0c = tmp.f0c;
         dst->f10 = tmp.f10;
         dst->f14 = tmp.f14;
         dst->f18 = tmp.f18;
@@ -2284,6 +2344,7 @@ void CfgPool::push(const CfgRec* src)
     end = p;
     cur = *p;
     curEnd = (CfgRec*)((char*)cur + 0xb0);
+    _ReadWriteBarrier();
     last = cur;
 }
 
@@ -3256,34 +3317,16 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
 }
 
 // @ 0x00709c40
-void LightingManager::Init()
+LightingManager::LightingManager()
+    : mNumSHBands(4),
+      mNumSHCoeffs(0x10),
+      mVec(),
+      mMap(),
+      mSunX(g_lm_f0),
+      mSunY(g_lm_f1),
+      mSunZ(g_lm_f2),
+      mAtmNumPhases(0)
 {
-    char* p = (char*)this;
-    int z = 0;
-    *(void**)(p + 4) = &g_lm_vtbl0;
-    *(void**)(p + 8) = &g_lm_vtbl1;
-    *(int*)(p + 0xc) = z;
-    *(void**)(p) = &g_lm_vtbl2;
-    *(void**)(p + 4) = &g_lm_vtbl3;
-    *(void**)(p + 8) = &g_lm_vtbl4;
-    *(int*)(p + 0x10) = 4;
-    *(int*)(p + 0x14) = 0x10;
-    *(int*)(p + 0x18) = z;
-    *(int*)(p + 0x1c) = z;
-    *(int*)(p + 0x20) = z;
-    *(int*)(p + 0x34) = z;
-    *(int*)(p + 0x38) = z;
-    *(int*)(p + 0x3c) = z;
-    void** q = (void**)(p + 0x30);
-    *q = q;
-    *(void**)(p + 0x34) = q;
-    *(int*)(p + 0x38) = z;
-    *(char*)(p + 0x3c) = (char)z;
-    *(int*)(p + 0x40) = z;
-    *(float*)(p + 0x48) = g_lm_f0;
-    *(float*)(p + 0x4c) = g_lm_f1;
-    *(float*)(p + 0x50) = g_lm_f2;
-    *(int*)(p + 0x54) = z;
 }
 
 // @ 0x00709cf0

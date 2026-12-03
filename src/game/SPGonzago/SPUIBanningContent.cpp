@@ -446,9 +446,8 @@ namespace SP {
 bool __cdecl FUN_00b5ca70();                            // 0x00b5ca70
 }
 namespace SP {
-class cObjectTemplateDB {
-public:
-    void AddKey(tUiKey* pKey, int mode);                // +0x78
+struct cObjectTemplateDB : VPad<30, IEmpty> {
+    virtual void AddKey(tUiKey* pKey, int mode);        // +0x78
 };
 }
 namespace SP {
@@ -490,8 +489,17 @@ namespace SP {
 cTextSetter* __cdecl FUN_0067de40();                    // 0x0067de40
 }
 namespace SP {
-struct cUIBanningContent {
-    bool HandleMessage(uint32_t unknown, uint32_t message);
+struct IBanBase0 {
+    virtual void v0();
+};
+struct IBanBase1 {
+    virtual void v1();
+};
+struct IBanMessageHandler {
+    virtual bool HandleMessage(uint32_t message, uint32_t unknown) = 0;
+};
+struct cUIBanningContent : IBanBase0, IBanBase1, IBanMessageHandler {
+    virtual bool HandleMessage(uint32_t message, uint32_t unknown);
     void Init();
     void Shutdown();
     static void SetModeWindows(bool show);
@@ -712,14 +720,15 @@ bool __stdcall SomeObj_DoMessage(void* pUnused, SomeMessage* pMsg)
 namespace SP {
 bool cUIBanningContent::HandleMessage(uint32_t message, uint32_t unknown)
 {
-    if (message != 0x44dae7f)
-        return false;
-    if (gBanModeState == 0x1510d07) {
-        MessageServer()->Broadcast(0x44dae7f, 0, 0, 0);
+    if (message == 0x44dae7f) {
+        if (gBanModeState == 0x1510d07) {
+            MessageServer()->Broadcast(0x44dae7f, 0, 0, 0);
+        } else {
+            MessageServer()->Dispatch(static_cast<IBanMessageHandler*>(this), 0x44dae7f, -9999);
+        }
         return true;
     }
-    MessageServer()->Dispatch((void*)(-(uint32_t)(unknown != 8) & unknown), 0x44dae7f, -10000);
-    return true;
+    return false;
 }
 }  // namespace SP
 
@@ -1066,15 +1075,28 @@ bool __stdcall FUN_00e09560(void* unused, cSpyglassMsgFilter* msg)
     return true;
 }
 
+struct ISpyglassBase0 {
+    virtual void v0();
+};
+struct ISpyglassBase1 {
+    virtual void v1();
+};
+struct ISpyglassMessageHandler {
+    virtual bool HandleMessage(uint32_t msgType, int32_t code) = 0;
+};
+struct cUISpyglass : ISpyglassBase0, ISpyglassBase1, ISpyglassMessageHandler {
+    virtual bool HandleMessage(uint32_t msgType, int32_t code);
+};
+
 // @ 0x00e09590
-bool __fastcall FUN_00e09590(void* modeValue, void* unused, uint32_t msgType, int32_t code)
+bool cUISpyglass::HandleMessage(uint32_t msgType, int32_t code)
 {
     if (msgType == 0x044dae7f) {
         if (g_SpyglassMode == 0x01510d07) {
             GetMessageServer()->v6(0x044dae7f, 0, 0, 0);
-            return true;
+        } else {
+            GetMessageServer()->v11(static_cast<ISpyglassMessageHandler*>(this), 0x044dae7f, -9999);
         }
-        GetMessageServer()->v11(modeValue == (void*)8 ? modeValue : 0, 0x044dae7f, 0xffffd8f1);
         return true;
     }
     return false;

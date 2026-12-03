@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/eapdfunction.cpp  ?function_save@Eapd@Audio@EA@@YAXPADPAX@Z  00a60520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdfunction.cpp  ?function_float@Eapd@Audio@EA@@YAXPADM@Z  00a60650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

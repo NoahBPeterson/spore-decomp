@@ -2013,33 +2013,42 @@ cIComponent** cComponentVector::erase(cIComponent** first, cIComponent** last)
 
 // @ 0x00a8c540
 namespace EA { namespace Swarm {
+struct FloatCopy6_00a8c540 {
+    float f[6];
+    FloatCopy6_00a8c540(const FloatCopy6_00a8c540& o)
+    {
+        f[0] = o.f[0];
+        f[1] = o.f[1];
+        f[2] = o.f[2];
+        f[3] = o.f[3];
+        f[4] = o.f[4];
+        f[5] = o.f[5];
+    }
+};
+
 void cSurfaceRecVector::insert(cSurfaceRec* position, const cSurfaceRec& value)
 {
     if (mpEnd != mpCapacity) {
         const cSurfaceRec* src = &value;
         if (src >= position && src < mpEnd)
             ++src;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
+        ::new (mpEnd) FloatCopy6_00a8c540(*reinterpret_cast<const FloatCopy6_00a8c540*>(mpEnd - 1));
         CopyBackSurfaceRecs(position, mpEnd - 1, mpEnd);
         *position = *src;
-        mpEnd += 1;
-        return;
+        ++mpEnd;
+    } else {
+        unsigned nPrev = size();
+        unsigned nNew = (nPrev > 0) ? (2 * nPrev) : 1;
+        cSurfaceRec* pNew = nNew ? static_cast<cSurfaceRec*>(EAAllocate(nNew * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
+        cSurfaceRec* pNewEnd = UninitCopySurfaceRecs(mpBegin, position, pNew);
+        ::new (pNewEnd) FloatCopy6_00a8c540(*reinterpret_cast<const FloatCopy6_00a8c540*>(&value));
+        ++pNewEnd;
+        pNewEnd = UninitCopySurfaceRecs(position, mpEnd, pNewEnd);
+        FreeBlock(mpBegin);
+        mpBegin = pNew;
+        mpEnd = pNewEnd;
+        mpCapacity = pNew + nNew;
     }
-
-    unsigned nPrev = size();
-    unsigned nNew = (nPrev > 0) ? nPrev * 2 : 1;
-    cSurfaceRec* pNew = nNew ? static_cast<cSurfaceRec*>(EAAllocate(nNew * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
-    cSurfaceRec* p = UninitCopyVertex(mpBegin, position, pNew);
-    if (p) {
-        *p = value;
-        ++p;
-    }
-    cSurfaceRec* pEnd = UninitCopyVertex(position, mpEnd, p);
-    FreeBlock(mpBegin);
-    mpBegin = pNew;
-    mpEnd = pEnd;
-    mpCapacity = pNew + nNew;
 }
 }}  // namespace EA::Swarm
 

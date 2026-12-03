@@ -193,13 +193,14 @@ uint32_t __thiscall cPlanetModel::GetAverageRadius(float* p) {
 
 // @ 0x00b7e1d0
 void __thiscall cPlanetModel::FUN_00b7e1d0(uint32_t mask) {
+  uint8_t* p = mBits;
   mask &= 0x3c000000;
-  uint8_t m = (uint8_t)~((mask >> 0x1a) | (mask >> 0x16));
+  uint8_t m = (uint8_t)((mask >> 0x1a) | (mask >> 0x16));
   for (int i = 0; i < 0xc000; ++i)
-    mBits[i] &= m;
-  uint32_t nm = ~mask;
+    p[i] &= ~m;
+  uint32_t* q = mContinentMap;
   for (int i = 0; i < 0x18000; ++i)
-    mContinentMap[i] &= nm;
+    q[i] &= ~mask;
 }
 
 // =======================================================================
@@ -215,13 +216,10 @@ struct UF {
 
 // @ 0x00b7e150
 void __thiscall UF::FUN_00b7e150(uint32_t a, uint16_t b) {
-  uint16_t* p = mParent;
-  uint32_t ia = a & 0xffff;
-  while (p[ia] != b) {
-    uint16_t n = p[ia];
-    p[ia] = b;
-    ia = n;
-    p = mParent;
+  while (mParent[(uint16_t)a] != b) {
+    uint16_t old = (uint16_t)a;
+    a = mParent[old];
+    mParent[old] = b;
   }
 }
 

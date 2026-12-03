@@ -1,0 +1,3 @@
+# 0x006a1b00: c2's choices that make cl 15.00 build retail's bytes from SPPropertyList.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?PairsFillN@@YAXUPropPairIt@@IABU?$pair@IUVariant@EA@@@eastl@@@Z imm0 ebp

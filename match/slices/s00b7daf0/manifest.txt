@@ -16,3 +16,5 @@ slices/s00b7daf0/s00b7daf0.cpp  ?FUN_00b7ea30@cVecObj@@QAEXID@Z  00b7ea30  /O2 /
 slices/s00b7daf0/s00b7daf0.cpp  ?ctor@Gm@@QAEPAU1@XZ  00b7df80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b7daf0/s00b7daf0.cpp  ?FUN_00b7dec0@Gm@@QAEXXZ  00b7dec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b7daf0/s00b7daf0.cpp  ?FUN_00b7e680@@YAGM@Z  00b7e680  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b7daf0/s00b7daf0.cpp  ?FUN_00b7e1d0@cPlanetModel@@QAEXI@Z  00b7e1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b7daf0/s00b7daf0.cpp  ?FUN_00b7e150@UF@@QAEXIG@Z  00b7e150  /O2 /MD /Gy /TP /arch:SSE /fp:fast

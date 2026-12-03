@@ -234,8 +234,15 @@ void __fastcall PairsDestroy(void* self, int reserved, PropPair* first,
                              PropPair* last);                                 // 0x00685a30
 void __stdcall PairsDestroyRange(PropPair* first, PropPair* last);            // 0x00685a30
 PropPair* PairsCopyRange(PropPair* first, PropPair* last, PropPair* dst);     // 0x00612b20
-PropPair* PairsUninitMoveStart(PropPair** dest, PropPair* first, PropPair* last, PropPair* out);
-PropPair* PairsFillN(PropPair* dest, unsigned int n, const PropPair& value);
+struct PropPairIt {
+  PropPair* p;
+  PropPairIt(PropPair* q) : p(q) {}
+  PropPair& operator*() const { return *p; }
+  PropPairIt& operator++() { ++p; return *this; }
+  bool operator!=(const PropPairIt& o) const { return p != o.p; }
+};
+PropPairIt PairsUninitMoveStart(PropPairIt first, PropPairIt last, PropPairIt dest);
+void PairsFillN(PropPairIt first, unsigned int n, const PropPair& value);
 
 static PropPair* PairsAllocate(unsigned int n) {
   if (n == 0) return 0;
@@ -1001,36 +1008,20 @@ void SP::cDirectPropertyList::Add(SP::cPropertyList* src)
 }
 
 // @ 0x006a1a70
-PropPair* PairsUninitMoveStart(PropPair** dest, PropPair* first, PropPair* last, PropPair* out)
+PropPairIt PairsUninitMoveStart(PropPairIt first, PropPairIt last, PropPairIt dest)
 {
-  *dest = out;
-  for (; first != last; ++first) {
-    PropPair* d = *dest;
-    if (d) {
-      d->first = first->first;
-      d->second.mFlags = 0;
-      d->second.mTypeId = 0;
-      d->second = first->second;
-    }
-    *dest = *dest + 1;
-  }
-  return *dest;
+  PropPairIt result(dest);
+  for (; first != last; ++first, ++result)
+    ::new (&*result) PropPair(*first);
+  return result;
 }
 
 // @ 0x006a1b00
-PropPair* PairsFillN(PropPair* dest, unsigned int n, const PropPair& value)
+void PairsFillN(PropPairIt first, unsigned int n, const PropPair& value)
 {
-  uint32_t result = 0xffffffffu;
-  for (; n != 0; --n, ++dest) {
-    if (dest) {
-      dest->first = value.first;
-      dest->second.mFlags = 0;
-      dest->second.mTypeId = 0;
-      VariantAssignCopy(&dest->second, 0, value.second);
-      result = (uint32_t)&dest->second;
-    }
-  }
-  return (PropPair*)result;
+  PropPairIt cur(first);
+  for (; 0 < n; --n, ++cur)
+    ::new (&*cur) PropPair(value);
 }
 
 // @ 0x006a1b90
@@ -1147,8 +1138,7 @@ eastl::pvector& eastl::pvector::operator=(const eastl::pvector& x)
   const unsigned int cur = size();
   if (n > cur) {
     UninitializedCopy(x.mpBegin, x.mpBegin + cur, mpBegin);
-    PropPair* dest = mpEnd;
-    PairsUninitMoveStart(&dest, x.mpBegin + cur, x.mpEnd, mpEnd);
+    PairsUninitMoveStart(x.mpBegin + cur, x.mpEnd, mpEnd);
     mpEnd = mpBegin + n;
     return *this;
   }
@@ -1169,11 +1159,9 @@ void eastl::pvector::DoInsertValues(PropPair* position, unsigned int n, const Pr
 
   const unsigned int newCap = cur + n;
   PropPair* p = PairsRealloc(this, 0, newCap, mpBegin, mpEnd);
-  PropPair* dest = p;
-  PairsUninitMoveStart(&dest, mpBegin, mpBegin + idx, p);
+  PairsUninitMoveStart(mpBegin, mpBegin + idx, p);
   PairsFillN(p + idx, n, value);
-  PropPair* dest2 = p + idx + n;
-  PairsUninitMoveStart(&dest2, mpBegin + idx, mpEnd, p + idx + n);
+  PairsUninitMoveStart(mpBegin + idx, mpEnd, p + idx + n);
   PairsDestroy(this, 0, mpBegin, mpEnd);
   if (mpBegin) EA::Allocator::ZoneObject::operator delete(mpBegin);
   mpBegin = p;
@@ -1266,7 +1254,7 @@ struct PropPairRange_006a24d0 {
   PropPairRange_006a24d0(PropPair* a, PropPair* b) : first(a), second(b) {}
 };
 
-__declspec(noinline) PropPair* lower_bound_006a24d0(
+__declspec(noinline) PropPair* lower_bound_00612db0(
     PropPair* first, PropPair* last, const unsigned int& value, eastl::less<unsigned int>) // 0x00612db0
 {
   int length = (int)(last - first);
@@ -1289,7 +1277,7 @@ static inline PropPairRange_006a24d0 equal_range_006a24d0(
     const unsigned int& key)
 {
   PropPair* const end = m.mpEnd;
-  PropPair* const it = lower_bound_006a24d0(m.mpBegin, end, key, m.mCompare);
+  PropPair* const it = lower_bound_00612db0(m.mpBegin, end, key, m.mCompare);
   if (it != end && !(key < it->first))
     return PropPairRange_006a24d0(it, it + 1);
   return PropPairRange_006a24d0(it, it);
@@ -1319,17 +1307,13 @@ EA::Variant const& SP::cPropertyList::GetProperty(unsigned int key) const
 // @ 0x006a2530
 bool SP::cPropertyList::GetProperty(unsigned int key, EA::Variant const** out) const
 {
-  PropPair* end = mPropertyMap.mpEnd;
-  PropPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, *(unsigned char*)&mPropertyMap.mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it != end) {
+  PropPair* it = find_006a24d0(mPropertyMap, key);
+  if (it != mPropertyMap.mpEnd) {
     *out = &it->second;
     return true;
   }
-  if (mParent.mpObject) return mParent.mpObject->GetProperty(key, out);
+  SP::cPropertyList* parent = mParent.mpObject;
+  if (parent) return parent->GetProperty(key, out);
   return false;
 }
 

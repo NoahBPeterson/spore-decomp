@@ -26,3 +26,4 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?PaintSystemInit@@YAXXZ  0075d990  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?LayerInfoAtIndex@RendererImpl@@QAEPAXH@Z  0075e3b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?AllocElemArray@@YGPAXIPAX0@Z  0075f770  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?cRenderer_InitShaders@@YA_NXZ  0075dca0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

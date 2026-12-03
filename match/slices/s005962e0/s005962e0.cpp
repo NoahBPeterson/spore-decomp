@@ -1053,15 +1053,22 @@ void cCollectableItems::GetItemsInCategory(sp_vector<uint64_t>& out, uint32_t ca
 // @ 0x00597060
 bool cCollectableItems::AreAllSetsLocked(int maxLevel)
 {
-    cItemSetEntry* const end = mItemSets.end();
-    for (cItemSetEntry* node = mItemSets.begin(); node != end; node = RBTreeIncrement(node)) {
-        int available = 0;
-        int unlocked = 0;
-        CountSetItems(node->mKey, &unlocked, &available, maxLevel, 0);
-        if (available > 0)
-            return false;
+    bool allLocked = true;
+    cItemSetEntry* node = mItemSets.begin();
+    cItemSetEntry* end = mItemSets.end();
+    if (node != end) {
+        do {
+            int unlocked = 0;
+            int available = 0;
+            CountSetItems(node->mKey, &unlocked, &available, maxLevel, 0);
+            if (available > 0) {
+                allLocked = false;
+                break;
+            }
+            node = RBTreeIncrement(node);
+        } while (node != end);
     }
-    return true;
+    return allLocked;
 }
 
 // NM 0x005970d0: aligned frame (and esp,-8) and inlined operator[] differ

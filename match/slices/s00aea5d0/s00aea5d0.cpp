@@ -330,17 +330,21 @@ void SpaceTool::RemoveByPtr(void* p) {
 void SpaceTool::ReleaseSelected(void* p) {
   if (!p)
     return;
-  if (mp20 == p && mp20) {
-    void* old = mp20;
-    mp20 = 0;
-    relref(old);
+  if (mp20 == p) {
+    void* old = *(void* volatile*)&mp20;
+    if (old) {
+      mp20 = 0;
+      relref(old);
+    }
   }
-  void** it = mVec.mpBegin;
   void** end = mVec.mpEnd;
+  void** it = mVec.mpBegin;
   while (it != end && *it != p)
     it++;
-  if (it + 1 < end)
-    eastl_copy_impl(it + 1, end, it);
+  void** next = it + 1;
+  void** end2 = *(void** volatile*)&mVec.mpEnd;
+  if (next < end2)
+    eastl_copy_impl(next, end2, it);
   mVec.mpEnd--;
   relref(*mVec.mpEnd);
 }

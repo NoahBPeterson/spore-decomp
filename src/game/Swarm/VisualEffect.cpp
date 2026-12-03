@@ -364,14 +364,10 @@ struct EffectStartNotifyMsg {
 
 static inline void SetCursorActiveFlag(uint32_t& flags, VisualEffectRetail* self, bool on)
 {
-    if (on) {
+    if (on)
         flags |= 0x2000;
-        _ReadWriteBarrier();
-        self->mSeed = self->mDesc->mSeed;
-        return;
-    }
-    flags &= ~0x2000;
-    _ReadWriteBarrier();
+    else
+        flags &= ~0x2000;
     self->mSeed = self->mDesc->mSeed;
 }
 

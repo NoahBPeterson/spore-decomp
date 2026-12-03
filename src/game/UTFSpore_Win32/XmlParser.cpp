@@ -142,27 +142,23 @@ public:
 // @ 0x008e5600
 void XmlParser::RecordContextChars(short* p, int n)
 {
-    if (n <= 0)
-        return;
-    do {
-        short s = *p;
+    while (static_cast<unsigned int>(n) > 0) {
+        wchar_t s = static_cast<wchar_t>(*p);
         if (s == 10 || s == 0xd) {
             mbLineWrapped = 0;
             mLineIndex = 0;
         } else {
-            int idx = mLineIndex;
-            mLineBuffer[idx] = static_cast<wchar_t>(s);
-            idx = idx + 1;
-            mLineIndex = idx;
+            mLineBuffer[mLineIndex] = s;
+            mLineIndex++;
             p++;
-            if (static_cast<unsigned int>(idx) > 0xff) {
+            if (static_cast<unsigned int>(mLineIndex) >= 0x100) {
                 mbLineWrapped = 1;
                 mLineIndex = 0;
             }
         }
-        mLineCharCount = mLineCharCount + 1;
-        n = n - 1;
-    } while (n > 0);
+        n--;
+        mLineCharCount++;
+    }
 }
 
 // @ 0x008e5670

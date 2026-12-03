@@ -262,25 +262,25 @@ void function_float(char* x, float f)
 {
     if (x == 0)
         return;
-    float* vals = *(float**)(x + 0x40);
-    if (*(void**)(x + 0x28) == 0)
+    t_outlet* o = *(t_outlet**)(x + 0x28);
+    if (o == 0)
         return;
 
     float t = (f - *(float*)(x + 0x2c)) / *(float*)(x + 0x30);
     float v = 0.0f;
 
-    FuncNode* head = (FuncNode*)(x + 0x3c);
-    FuncNode* p    = head->mpNext;
-    if (p != head) {
-        FuncNode* first = p;
-        v = *(float*)((char*)vals + 0xc);
+    FuncNode* head  = (FuncNode*)(x + 0x3c);
+    FuncNode* first = head->mpNext;
+    if (first != head) {
+        v = (*(FuncNode**)(x + 0x40))->mC;
+        FuncNode* p = first;
         do {
             if (t <= p->m8) {
                 if (p == first || t == p->m8) {
                     v = p->mC;
                 } else {
-                    float a = *(float*)((char*)p->mpPrev + 8);
-                    float b = *(float*)((char*)p->mpPrev + 0xc);
+                    float a = p->mpPrev->m8;
+                    float b = p->mpPrev->mC;
                     v = ((p->mC - b) * (t - a)) / (p->m8 - a) + b;
                 }
                 break;
@@ -291,7 +291,6 @@ void function_float(char* x, float f)
 
     float out = *(float*)(x + 0x38) * v + *(float*)(x + 0x34);
     if (++gOutletCount < 1000) {
-        t_outlet* o = *(t_outlet**)(x + 0x28);
         for (t_outconnect* oc = o->o_connections; oc != 0; oc = oc->oc_next)
             outlet_float(oc->oc_to, out);
     }

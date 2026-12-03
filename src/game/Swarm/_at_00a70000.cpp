@@ -700,7 +700,7 @@ struct Halton2 {
     int   mIndex;   // +8
     volatile int mDigits3; // +0xc
     int   Next();            // 0x00a7c350
-    Halton2(int index);      // 0x00a7c3d0
+    void  Seed(int index);   // 0x00a7c3d0
 };
 struct Halton3 {
     float mX;       // +0  base 2
@@ -945,21 +945,20 @@ void cMapInfo::Fill(float* out, uint32_t a)
 
 // @ 0x00a75750
 namespace EA { namespace Swarm {
+struct BoundsHalf_00a75750 { float a, b, c; };
+struct Bounds_00a75750 { BoundsHalf_00a75750 lo, hi; };
 void cMapInfo::GetBounds(float* out)
 {
-    float t[6];
-    t[0] = mMinX;
-    t[1] = mMaxX;
-    t[2] = mMinY;
-    t[3] = mMaxY;
-    t[4] = 0.0f;
-    t[5] = 0.0f;
-    out[0] = t[0];
-    out[1] = t[1];
-    out[2] = t[2];
-    out[3] = t[3];
-    out[4] = t[4];
-    out[5] = t[5];
+    Bounds_00a75750 t;
+    t.lo.a = mMinX;
+    t.lo.b = mMaxX;
+    t.lo.c = mMinY;
+    t.hi.a = mMaxY;
+    t.hi.b = 0.0f;
+    t.hi.c = 0.0f;
+    Bounds_00a75750* dst = (Bounds_00a75750*)out;
+    dst->hi = t.hi;
+    dst->lo = t.lo;
 }
 }}  // namespace EA::Swarm
 
@@ -1877,13 +1876,11 @@ __declspec(noinline) long double FastAtan2(float y, float x)
     float ax = (float)fabs(x);
     float t = (ay - ax) / (ax + ay);
     float r = (0.9817f - (t * t) * 0.1963f) * t;
-    if (x < 0.0f)
-        r = g_HalfPi * g_Three - r;
-    else
+    if (x >= 0.0f)
         r = g_HalfPi + r;
-    if (y < 0.0f)
-        r = -r;
-    return r;
+    else
+        r = g_HalfPi * 3.0f - r;
+    return (y >= 0.0f) ? r : -r;
 }
 
 // @ 0x00a78e30
@@ -2449,17 +2446,18 @@ int Halton2::Next()
 }
 
 // @ 0x00a7c3d0
-Halton2::Halton2(int index)
+void Halton2::Seed(int index)
 {
     mX = RadicalInverse2(index);
     mY = 0.0f;
     mIndex = index;
-    mDigits3 = 0;
+    const_cast<int&>(mDigits3) = 0;
     float f = 1.0f / 3.0f;
-    uint8_t shift = 0;
+    int shift = 0;
     for (; index != 0; index /= 3) {
         int digit = index % 3;
-        mDigits3 |= digit << shift;
+        int& digits3 = const_cast<int&>(mDigits3);
+        digits3 |= digit << shift;
         shift += 2;
         mY = (float)digit * f + mY;
         f = f * (1.0f / 3.0f);

@@ -3,3 +3,6 @@ slices/s007ce500/s007ce500.cpp  ?SP_InitAppEffects@@YAXXZ  007cec80  /O2 /MD /Gy
 slices/s007ce500/s007ce500.cpp  ??0VecHolder@@QAE@XZ  007cef40  /O2 /MD /Gy /EHsc /TP /arch:SSE2
 slices/s007ce500/s007ce500.cpp  ??1DerivedPaint@@UAE@XZ  007ced20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS-
 slices/s007ce500/s007ce500.cpp  ?DestructRange_7cede0@@YAPAXPAUPropPair@@0PAD@Z  007cede0  /O2 /MD /Gy /EHsc /TP /arch:SSE2
+slices/s007ce500/s007ce500.cpp  ?CopyBackward_7ceec0@@YAPAUPropPair@@PAU1@00@Z  007ceec0  /O2 /MD /Gy /EHsc /TP /arch:SSE2
+slices/s007ce500/s007ce500.cpp  ?DestructRange2_7cefd0@@YGXPAUPropPair@@0@Z  007cefd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2
+slices/s007ce500/s007ce500.cpp  ?CopyRange_7cee40@@YAPAUPropPair@@PAU1@00@Z  007cee40  /O2 /MD /Gy /EHsc /TP /arch:SSE2

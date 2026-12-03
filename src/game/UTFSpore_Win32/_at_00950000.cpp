@@ -1173,14 +1173,19 @@ void Mat4::SetIdentity()
     m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 1.0f;
 }
 
+static inline void SetRow_0095e810(float* r, float x, float y, float z, float w)
+{
+    r[0] = x; r[1] = y; r[2] = z; r[3] = w;
+}
+
 // @ 0x0095e810
 void Mat4::SetScaleTranslate(const float* t, const float* s)
 {
     flags = 1;
-    m[0] = s[0]; m[1] = 0; m[2] = 0; m[3] = 0;
-    m[4] = 0; m[6] = 0; m[7] = 0; m[5] = s[1];
-    m[8] = 0; m[9] = 0; m[11] = 0; m[10] = s[2];
-    m[12] = t[0]; m[13] = t[1]; m[14] = t[2]; m[15] = 1.0f;
+    SetRow_0095e810(m + 0,  s[0], 0.0f, 0.0f, 0.0f);
+    SetRow_0095e810(m + 4,  0.0f, s[1], 0.0f, 0.0f);
+    SetRow_0095e810(m + 8,  0.0f, 0.0f, s[2], 0.0f);
+    SetRow_0095e810(m + 12, t[0], t[1], t[2], 1.0f);
 }
 
 // @ 0x0095e890

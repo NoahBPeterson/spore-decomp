@@ -39,23 +39,19 @@ extern "C" {
     void  SP_cViewer_GetWorldRayFromScreenCoords(void*, unsigned int, unsigned int, void*, void*);
     void  SP_cLocalInputState_OnMouseDown(void*, int, unsigned int, unsigned int, unsigned int);
     void  FUN_00e643e0(unsigned int);
-    char  FUN_00e85190();
-    unsigned int FUN_00e510f0(char);
+    bool  FUN_00e85190();
+    unsigned int FUN_00e510f0(bool);
     void  FUN_00e82a10(unsigned int);
-    void  FUN_00e50d50(unsigned int);
-    void  SP_sUpdateZoomButtons(unsigned int);
-    void  FUN_00e67be0(unsigned int);
-    void  FUN_00e52d80(unsigned int);
-    void  FUN_00e62500(unsigned int);
-    void  FUN_00e58730(unsigned int);
-    int   FUN_00e51430();
+    void  FUN_00e50d50(float);
+    void  SP_sUpdateZoomButtons(float);
+    void  FUN_00e67be0(float);
+    void  FUN_00e52d80(float);
+    void  FUN_00e62500(float);
+    void  FUN_00e58730(float);
     float FUN_00e5bfa0();
-    void  FUN_00e29da0(float, int);
     void  FUN_00e5c1a0();
-    int   FUN_00b3d400();
-    void  FUN_00e15e70(unsigned int);
-    void  FUN_0067cae0();
-    void  FUN_005fdf40();
+    void* FUN_00b3d400();
+    void* FUN_0067cae0();
     float FUN_00e696a0(unsigned int, unsigned int, unsigned int, unsigned int);
     float FUN_00e69740(unsigned int, unsigned int, unsigned int, unsigned int);
     int   FUN_00932e80(const char*, unsigned int, int);   // 0x00932e80 FNV1_String8 (hash of a name)
@@ -389,10 +385,15 @@ unsigned int FUN_00e6c860(int param_1, unsigned int param_2, unsigned int param_
     return 0;
 }
 
+struct Obj_00e51430 { int  FUN_00e51430(); };
+struct Obj_00e29da0 { void FUN_00e29da0(float, int); };
+struct Obj_00e15e70 { void FUN_00e15e70(float); };
+struct Obj_005fdf40 { void FUN_005fdf40(); };
+
 // @ 0x00e6c9f0  (SP::sUpdateUI)
-void FUN_00e6c9f0(unsigned int param_1)
+void FUN_00e6c9f0(float param_1)
 {
-    char uVar1 = FUN_00e85190();
+    bool uVar1 = FUN_00e85190();
     unsigned int uVar2 = FUN_00e510f0(uVar1);
     FUN_00e82a10(uVar2);
     FUN_00e50d50(param_1);
@@ -401,15 +402,15 @@ void FUN_00e6c9f0(unsigned int param_1)
     FUN_00e52d80(param_1);
     FUN_00e62500(param_1);
     FUN_00e58730(param_1);
-    int iVar3 = FUN_00e51430();
+    int iVar3 = ((Obj_00e51430*)(*(unsigned int*)(*(unsigned int*)(g_CellGame + 0x5190) + 0x1c)))->FUN_00e51430();
     float fVar4 = FUN_00e5bfa0();
-    FUN_00e29da0(fVar4, iVar3 - *(int*)(*(int*)(g_CellGame + 0x5190) + 0x2c));
+    ((Obj_00e29da0*)(*(unsigned int*)(DAT_016b3c0c + 0x94)))->FUN_00e29da0(
+        fVar4, iVar3 - *(int*)(*(unsigned int*)(g_CellGame + 0x5190) + 0x2c));
     FUN_00e5c1a0();
-    int iVar3b = FUN_00b3d400();
-    if (iVar3b != 0)
-        FUN_00e15e70(param_1);
-    FUN_0067cae0();
-    FUN_005fdf40();
+    Obj_00e15e70* pObj = (Obj_00e15e70*)FUN_00b3d400();
+    if (pObj != 0)
+        pObj->FUN_00e15e70(param_1);
+    ((Obj_005fdf40*)FUN_0067cae0())->FUN_005fdf40();
 }
 
 // @ 0x00e6cad0
