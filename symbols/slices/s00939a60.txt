@@ -3,7 +3,7 @@
 0093a1a0 ?SetUnits@Stopwatch@EA@@QAEXH@Z  # EA::Stopwatch::SetUnits migrated from s00939a60
 0093a2e0 ?SetBoolProperty@cDirectPropertyList@@QAEXXZ  # cDirectPropertyList::SetBoolProperty migrated from s00939a60 (verbatim, slice spelling)
 0093a380 ?SetElapsedCycles@Stopwatch@@QAEX_J@Z  # Stopwatch::SetElapsedCycles migrated from s00939a60 (verbatim, slice spelling)
-0093a3a0 EA::Stopwatch::GetElapsedTimeFloat  # PDB name; returns accumulated cycles
+0093a3a0 ?GetElapsedTimeCycles@Stopwatch@EA@@QBE_JXZ  # EA::Stopwatch::GetElapsedTimeCycles (no dev PDB method): elapsed cycles as __int64 in edx:eax; GetElapsedTimeFloat (0x005ff1a0) and GetElapsedTime (0x0093a5e0) call it
 0093a420 ?GetCyclesToUnitsCoefficient@@YAMH@Z  # GetCyclesToUnitsCoefficient migrated from s00939a60 (verbatim, slice spelling)
 0093a470 ?GetStopwatchFrequency@@YA_KXZ  # GetStopwatchFrequency migrated from s00939a60 (verbatim, slice spelling)
 0093a480 ?SetTimeLimit@LimitStopwatch@EA@@QAEXI_N@Z  # EA::LimitStopwatch::SetTimeLimit migrated from s00939a60

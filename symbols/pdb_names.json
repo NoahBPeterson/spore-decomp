@@ -5894,6 +5894,11 @@
 "how": "callee-scored",
 "name": "EA::COM::interface_cast<EA::UTFWinControls::IWinTextEdit *,EA::UTFWin::IWindow>"
 },
+"005ff1a0": {
+"dev": "0101d590",
+"how": "manual",
+"name": "EA::Stopwatch::GetElapsedTimeFloat"
+},
 "005ff210": {
 "dev": "00d21fc0",
 "how": "anchor",
@@ -30528,11 +30533,6 @@
 "dev": "00e16180",
 "how": "callee-single",
 "name": "SP::cDirectPropertyList::SetBoolProperty"
-},
-"0093a3a0": {
-"dev": "0101d590",
-"how": "callee-single",
-"name": "EA::Stopwatch::GetElapsedTimeFloat"
 },
 "0093a480": {
 "dev": "0101d760",
