@@ -56,6 +56,8 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cString.h"
 #include "SP/cTribeTool.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
 #include <new>
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
@@ -3123,14 +3125,24 @@ bool cVehicle::CanOccupyTerrain(int data)
     return continent == pModel->GetContinent(data);
 }
 
+extern SP::cDataSerializerGeneric gVehicleSerializationFields[]; // 0x0157cac8
+bool __cdecl WriteVehicleType(EA::IO::IStream*, const uint32_t*, int, int); // 0x0093aa70
+static inline void WriteVehicleType(EA::IO::IStream* stream, uint32_t type)
+{
+    WriteVehicleType(stream, &type, 1, 0);
+}
+
 // @ 0x00c9e9e0
 bool cVehicle::Write(cArchive* ar)
 {
-    uint32_t value = (uint32_t)&gNullObjectKey;
-    WriteUint32(ar->Slot20()->GetHandle(), &value, 1, 0);
+    SP::cIObjectDatabaseOStream* output = reinterpret_cast<SP::cIObjectDatabaseOStream*>(ar);
+    WriteVehicleType(output->GetRecord()->GetStream(), 0x0137e8e0);
     bool ok = BaseWrite(ar) && mCombatant.Write(ar) && mLoco.Write(ar);
-    cVarListSerializer serializer(this, kSerializerKey, kSerializerName);
-    return serializer.Serialize(ar) && ok;
+    SP::cVarListSerializer serializer(this, gVehicleSerializationFields,
+                                      SP::cVarListSerializer::kSignature);
+    if (serializer.Serialize(*output) && ok)
+        return true;
+    return false;
 }
 
 // @ 0x00c9eaf0
