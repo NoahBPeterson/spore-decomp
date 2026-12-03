@@ -1,0 +1,12 @@
+{
+  "rw::math::vpu::Vector3": {
+    "decl_overrides": [
+      {
+        "decl": "Vector3()",
+        "replace": "Vector3() {}",
+        "evidence": "retail calls no Vector3 constructor: in 0x0072c270 the stack cAABBox4's two vectors are written only by the box's own zeroing (eight dword stores) and the movaps stores of their values; the class holds one __m128 and the constructor leaves it unset"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

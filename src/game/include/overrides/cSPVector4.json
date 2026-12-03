@@ -1,0 +1,17 @@
+{
+  "cSPVector4": {
+    "decl_overrides": [
+      {
+        "decl": "cSPVector4(float, float, float, float)",
+        "replace": "cSPVector4(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }",
+        "evidence": "retail inlines it as four float stores: 0x007b7ac0 (SPGraphicsThumbnailManager) builds a stack vector from three property floats and 1.0f (0x1485720) with movss stores to +0/+4/+8/+0xc and no constructor call (src/game/Spui/SPUIAnimation.cpp defined the same body inline out of class before this entry)"
+      },
+      {
+        "decl": "cSPVector4()",
+        "replace": "cSPVector4() {}",
+        "evidence": "retail inlines it as nothing: 0x007bfee0 (SPGraphicsThumbnailManager, CaptureAmbientOcclusionB) writes 1, 0, 0, 0 into a stack clear colour and passes its address to the viewer (0x007c3c20) with no constructor call and no other stores to it"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

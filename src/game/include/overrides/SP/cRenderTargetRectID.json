@@ -1,0 +1,12 @@
+{
+  "SP::cRenderTargetRectID": {
+    "decl_overrides": [
+      {
+        "decl": "cRenderTargetRectID()",
+        "replace": "cRenderTargetRectID() : mPageID(-1), mAllocID(-1) {}",
+        "evidence": "retail inlines it as two stores of -1: 0x007bbf80 (SPGraphicsThumbnailManager, DilateStart) stores -1 at +0 and +4 of a stack rect (`or ecx, 0xffffffff` and two `mov`) where the rect is declared and passes its address to the render-target manager, with no constructor call; the slices s005288f0 and s007ba350 write the same constructor"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

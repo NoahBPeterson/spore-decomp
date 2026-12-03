@@ -7,14 +7,17 @@
 #include "rw/math/fpu/VectorTemplates.h"
 
 
-// dev size 0xc -> retail size 0xc (re-laid from the PDB, unverified in retail)
+// dev size 0xc -> retail size 0xc (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration cSPColorRGB(cSPColorRGB const &) -> cSPColorRGB(cSPColorRGB const & c) { x = c.x; y = c.y; z = c.z; }: retail inlines it as three float copies: 0x0070aed0 (SPGraphicsLightingManager) copies the white colour constant (0x01629884, +4, +8) into a stack colour with movss loads and stores and no constructor call
+// evidence: declaration cSPColorRGB() -> cSPColorRGB() {}: retail inlines it as nothing: 0x0070aed0 passes the address of an unset stack colour to the property getter 0x006a11b0 with no constructor call and no stores
 #pragma pack(push, 4)
 struct cSPColorRGB : public rw::math::fpu::Vector3Template<float,0> /* +0x0 */ {
  public:
   cSPColorRGB(float, float, float);                                      // dev only
-  cSPColorRGB(cSPColorRGB const &);                                      // dev only
+  cSPColorRGB(cSPColorRGB const & c) { x = c.x; y = c.y; z = c.z; }      // dev only
   cSPColorRGB(rw::math::fpu::Vector3Template<float, 0> const &);         // dev only
-  cSPColorRGB();                                                         // dev only
+  cSPColorRGB() {}                                                       // dev only
   cSPColorRGB & operator=(rw::math::fpu::Vector3Template<float, 0> const &); // dev only
 
  public:  // data (retail offsets)

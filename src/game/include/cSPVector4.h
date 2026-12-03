@@ -7,13 +7,16 @@
 #include "rw/math/fpu/VectorTemplates.h"
 
 
-// dev size 0x10 -> retail size 0x10 (re-laid from the PDB, unverified in retail)
+// dev size 0x10 -> retail size 0x10 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration cSPVector4(float, float, float, float) -> cSPVector4(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }: retail inlines it as four float stores: 0x007b7ac0 (SPGraphicsThumbnailManager) builds a stack vector from three property floats and 1.0f (0x1485720) with movss stores to +0/+4/+8/+0xc and no constructor call (src/game/Spui/SPUIAnimation.cpp defined the same body inline out of class before this entry)
+// evidence: declaration cSPVector4() -> cSPVector4() {}: retail inlines it as nothing: 0x007bfee0 (SPGraphicsThumbnailManager, CaptureAmbientOcclusionB) writes 1, 0, 0, 0 into a stack clear colour and passes its address to the viewer (0x007c3c20) with no constructor call and no other stores to it
 #pragma pack(push, 8)
 struct cSPVector4 : public rw::math::fpu::Vector4Template<float,0> /* +0x0 */ {
  public:
   cSPVector4(cSPVector4 const &);                                        // dev only
-  cSPVector4(float, float, float, float);                                // dev only
-  cSPVector4();                                                          // dev only
+  cSPVector4(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; } // dev only
+  cSPVector4() {}                                                        // dev only
   cSPVector4(rw::math::fpu::Vector4Template<float, 0> const &);          // dev only
   cSPVector4 & operator=(rw::math::fpu::Vector4Template<float, 0> const &); // dev only
 

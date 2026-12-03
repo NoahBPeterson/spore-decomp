@@ -22,7 +22,7 @@ namespace SP {
 #pragma pack(push, 4)
 struct cGrid {
  public:
-  ~cGrid();                                                              // dev only
+  ~cGrid();                                                              // 0x00702ff0
   cGrid(SP::cGrid const &);                                              // dev only
   cGrid();                                                               // dev only
   SP::cGrid & operator=(SP::cGrid const &);                              // dev only

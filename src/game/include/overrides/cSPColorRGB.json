@@ -1,0 +1,17 @@
+{
+  "cSPColorRGB": {
+    "decl_overrides": [
+      {
+        "decl": "cSPColorRGB(cSPColorRGB const &)",
+        "replace": "cSPColorRGB(cSPColorRGB const & c) { x = c.x; y = c.y; z = c.z; }",
+        "evidence": "retail inlines it as three float copies: 0x0070aed0 (SPGraphicsLightingManager) copies the white colour constant (0x01629884, +4, +8) into a stack colour with movss loads and stores and no constructor call"
+      },
+      {
+        "decl": "cSPColorRGB()",
+        "replace": "cSPColorRGB() {}",
+        "evidence": "retail inlines it as nothing: 0x0070aed0 passes the address of an unset stack colour to the property getter 0x006a11b0 with no constructor call and no stores"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

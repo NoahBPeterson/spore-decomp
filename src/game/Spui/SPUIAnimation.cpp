@@ -38,9 +38,6 @@ template <class T> struct Point2DT {
 };
 }
 
-inline cSPVector4::cSPVector4(float px, float py, float pz, float pw) {
-    x = px; y = py; z = pz; w = pw;
-}
 inline cSPVector4::cSPVector4(const cSPVector4& other) {
     x = other.x; y = other.y; z = other.z; w = other.w;
 }

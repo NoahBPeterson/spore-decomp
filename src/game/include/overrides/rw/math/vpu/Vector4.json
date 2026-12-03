@@ -1,0 +1,12 @@
+{
+  "rw::math::vpu::Vector4": {
+    "decl_overrides": [
+      {
+        "decl": "rw::math::vpu::Vector4 & operator=(__m128 const &)",
+        "replace": "rw::math::vpu::Vector4 & operator=(__m128 const & v) { mV = v; return *this; }",
+        "evidence": "retail inlines it as one movaps store: 0x0070d2c0 (SPGraphicsLightingManager) writes its zero vector into the member at +0x280 with no call"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

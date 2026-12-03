@@ -1,0 +1,12 @@
+{
+  "rw::ResourceDescriptor": {
+    "decl_overrides": [
+      {
+        "decl": "~ResourceDescriptor()",
+        "replace": "~ResourceDescriptor() {}",
+        "evidence": "retail inlines it: 0x0075b190 and 0x0075b2c0 (SPGraphicsMultiBlender) destroy a stack ResourceDescriptor by calling the eh vector destructor iterator on its four base descriptors with 0x00c2e4e0, with no ResourceDescriptor destructor call"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

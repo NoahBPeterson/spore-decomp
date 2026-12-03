@@ -32,7 +32,9 @@ namespace rw { namespace graphics { class Raster; } }
 
 namespace SP {
 
-// dev size 0x2128 -> retail size 0x2128 (re-laid from the PDB, unverified in retail)
+// dev size 0x2128 -> retail size 0x2128 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration void InitPostProcessEffect(unsigned int, SP::cThumbnailManager::cFilterChainJob *, bool, bool) -> void InitPostProcessEffect(unsigned int, SP::cThumbnailManager::cFilterChainJob *, bool, bool, cSPVector2, float): retail 0x007ba350 is a thiscall member that returns with `ret 0x1c`: seven dwords of arguments, the dev four (type, filter chain, enable, alt) and then a two-float vector and a float; its caller 0x007bf300 passes 6, the chain, 1, 1 and, in the 12 bytes after them, the vector's two floats from 0x1635640 and 0x1635644, and 0.0f. The slice s007ba350, which reproduces the body, names the two `Vector2 blurOffset, float blurStrength`
 #pragma pack(push, 8)
 class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::Messaging::IHandlerRC /* +0x4 */, public EA::RefCountTemplate<int> /* +0x8 */ {
  public:
@@ -537,7 +539,7 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
   // virtual ~cThumbnailManager();                                        // slot 0, (no retail slot) (declared above)
 
   void SetupThumbnailRTTs(unsigned int);                                 // 0x007b26a0
-  void InitPostProcessEffect(unsigned int, SP::cThumbnailManager::cFilterChainJob *, bool, bool); // 0x007ba350, protected
+  void InitPostProcessEffect(unsigned int, SP::cThumbnailManager::cFilterChainJob *, bool, bool, cSPVector2, float); // 0x007ba350, protected
   void DilateStart(EA::Messaging::MessageBasicRC<4> *);                  // 0x007bbf80, protected
   void DilateWithoutAODone(EA::Messaging::MessageBasicRC<2> *);          // 0x007bd4c0, protected
   void ThumbnailDone(EA::Messaging::MessageBasicRC<3> *);                // 0x007bf610, protected

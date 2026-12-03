@@ -7,11 +7,13 @@
 
 namespace SP {
 
-// dev size 0x8 -> retail size 0x8 (re-laid from the PDB, unverified in retail)
+// dev size 0x8 -> retail size 0x8 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration cRenderTargetRectID() -> cRenderTargetRectID() : mPageID(-1), mAllocID(-1) {}: retail inlines it as two stores of -1: 0x007bbf80 (SPGraphicsThumbnailManager, DilateStart) stores -1 at +0 and +4 of a stack rect (`or ecx, 0xffffffff` and two `mov`) where the rect is declared and passes its address to the render-target manager, with no constructor call; the slices s005288f0 and s007ba350 write the same constructor
 #pragma pack(push, 8)
 struct cRenderTargetRectID {
  public:
-  cRenderTargetRectID();                                                 // dev only
+  cRenderTargetRectID() : mPageID(-1), mAllocID(-1) {}                   // dev only
 
  public:  // data (retail offsets)
   int mPageID;                                                 // 0x000 relaid
