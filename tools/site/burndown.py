@@ -289,11 +289,15 @@ def credits(bd, prs_path):
         return {}
     prs = [p for p in json.load(open(prs_path)) if (p.get("mergeCommit") or {}).get("oid")
            and (p.get("mergedAt") or "")[:10] >= CREDIT_FROM]
+    # A pull request merged into another branch (#901 into ci-object-cache, deleted since) has a merge commit the
+    # site's clone lacks; one unknown commit failed the whole `git log` batch, and the leaderboard went empty. Ask only
+    # about the commits the clone has (that merge's changes reached main through a later merge, credited there).
+    want = [p["mergeCommit"]["oid"] for p in prs]
+    have = [l.split()[0] for l in git("cat-file", "--batch-check", inp=("\n".join(want) + "\n").encode()).splitlines()
+            if l.split()[1:2] == ["commit"]]
     parents = {}
-    for k in range(0, len(prs), 200):
-        oids = [p["mergeCommit"]["oid"] for p in prs[k:k + 200]]
-        r = subprocess.run(["git", "log", "--no-walk=unsorted", "--format=%H %P"] + oids, cwd=ROOT, capture_output=True, text=True)
-        for line in r.stdout.splitlines():
+    for k in range(0, len(have), 200):
+        for line in git("log", "--no-walk=unsorted", "--format=%H %P", *have[k:k + 200]).splitlines():
             h = line.split()
             if len(h) >= 2:
                 parents[h[0]] = h[1]
