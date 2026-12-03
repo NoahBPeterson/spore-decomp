@@ -1444,6 +1444,13 @@ void cActionsEraseRange(void* vec, void* first, void* last)
     (void)vec; (void)first; (void)last;
 }
 
+struct cActionsVecPush {
+    void push_back(const cActionsLocal& v);   // 0x007e5a30
+};
+struct cTransMapView {
+    unsigned int* lookup(const unsigned int* key);   // 0x007e30f0
+};
+
 // @ 0x007e5ab0
 void cStateCommand::OnEndBlock(char arg)
 {
@@ -1464,14 +1471,13 @@ void cTransitionCommand::OnEndBlock(char arg)
 {
     if (arg == 0) {
         int count = (int)mMgr->mActionsList.size();
-        cActionsDtor_007e5a30(&mMgr->mCurrentActions);
-        uint32_t toState = mTo;
-        uint32_t fromState = mFrom;
-        int* entry = (int*)TransitionMapLookup_007e30f0(&fromState);
-        (void)toState;
-        *entry = count;
+        ((cActionsVecPush*)&mMgr->mActionsList)->push_back(*(cActionsLocal*)&mMgr->mCurrentActions);
+        unsigned int key[2];
+        key[0] = mFrom;
+        key[1] = mTo;
+        *((cTransMapView*)&mMgr->mTransitionActionsMap)->lookup(key) = count;
     }
-    mMgr->mCurrentName.assign(gEmptyStringObj, gEmptyStringObj);
+    ((String8Assign*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
 }
 
 // @ 0x007e5c40
