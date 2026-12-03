@@ -10,6 +10,7 @@ extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cSPCreatureBase.h"
 #include "cSPUILayout.h"
@@ -1491,16 +1492,15 @@ void __stdcall FUN_00dd2240(void* param_1, void* param_2)
 {
     IWin* obj = (IWin*)param_1;
     int civ = ((cGameNounManager_s00dd_2240*)NounManager())->GetPlayerCivilization();
-    obj->pv31(1, civ != (int)param_2);
-    if (civ != (int)param_2)
+    bool other = civ != (int)param_2;
+    obj->pv31(1, other);
+    if (other)
     {
         float v = FUN_00bd80d0(param_2);
         IEffectNode* node = (IEffectNode*)obj->pv03(0x10edf11);
         if (node != 0)
         {
-            float t = v;
-            if (t <= 0.0f) t = 0.0f;
-            if (t >= kClampMax) t = kClampMax;
+            float t = SseClamp(v, 0.0f, 100.0f);
             node->Apply(t);
         }
     }
