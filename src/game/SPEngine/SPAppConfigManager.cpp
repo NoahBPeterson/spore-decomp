@@ -2383,25 +2383,46 @@ cConfigManagerDtor::~cConfigManagerDtor()
 {}
 }  // namespace SP
 
-// @ 0x007cc310
-struct cConfigManagerInit {
-    void* mpVtable0;
-    void* mpVtable1;
-    unsigned int mRefCount;
+extern void* g_01411a60; // cConfigManager's cIConfigManager vtable
+extern void* g_01411a5c; // cConfigManager's RefCountTemplate vtable
+
+// Construction view of the RefCountTemplate<int> secondary subobject.
+struct ConfigReferenceCount {
+    virtual ~ConfigReferenceCount() {}
+    unsigned mRefCount;
+    ConfigReferenceCount() : mRefCount(0) {}
+};
+struct ConfigManagerBases {
+    void* mpInterfaceVtable;
+    ConfigReferenceCount mReferences;
+    ConfigManagerBases() {
+        mpInterfaceVtable = &g_01411a60;
+        *reinterpret_cast<void**>(&mReferences) = &g_01411a5c;
+    }
+};
+struct ConfigScriptStateStorage {
+    unsigned mStorage[0x88 / 4];
+    ConfigScriptStateStorage(); // 0x007cc110
+    ~ConfigScriptStateStorage(); // 0x007cc190
+};
+struct cConfigManagerInit : ConfigManagerBases {
     RefPtr<RC> mpFileParser;
     RefPtr<RC> mpScriptParser;
-    unsigned int mPad14, mPad18;
-    int mPad1c;
-    cConfigScriptState mState;
+    unsigned int mKey0, mKey1, mKey2;
+    ConfigScriptStateStorage mState;
     int mShaderPathLimit;
     bool mSafeMode;
     bool mUnknownAD;
     RefPtr<RC> mpAppProperties;
-    cConfigManagerInit()
-    : mpVtable0(0), mpVtable1(0), mRefCount(0), mpFileParser(0), mpScriptParser(0),
-      mPad14(0x9a06678c), mPad18(0x24a0e52), mPad1c(0),
-      mShaderPathLimit(-1), mSafeMode(false), mUnknownAD(false), mpAppProperties(0) {}
+    cConfigManagerInit();
 };
+
+// @ 0x007cc310
+cConfigManagerInit::cConfigManagerInit()
+    : mpFileParser(0), mpScriptParser(0),
+      mKey0(0x9a06678c), mKey1(0x24a0e52), mKey2(0),
+      mShaderPathLimit(-1), mSafeMode(false), mUnknownAD(false), mpAppProperties(0)
+{}
 
 // @ 0x007cc3c0
 template void MapFixVec::base_type::resize(MapFixVec::size_type);
