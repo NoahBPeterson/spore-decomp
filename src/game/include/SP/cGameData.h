@@ -18,7 +18,7 @@ namespace SP { class cGameData; class cGameDataView; class cIObjectDatabaseIStre
 
 namespace SP {
 
-// dev size 0x2c -> retail size 0x2c (4 members exact-backed, 8 conflicts, 0 retail-only, 2 unverified)
+// dev size 0x2c -> retail size 0x34: members from the constructor 0x00b18660 and the attribute table 0x013194a0 (overrides/SP/cGameData.json)
 // evidence: view s00b181d0 is the evidence: 4 of 5 shared members agree with the re-laid offsets, 9 byte-exact users, shifts [0, 12], declared size 0x34
 // evidence: conflict: mPoliticalID re-laid 0x24, view has 0x30
 // evidence: conflict: view member vtbl0 at 0x0 overlaps a re-laid member
@@ -66,15 +66,18 @@ class cGameData : public SP::cISerializableObject /* +0x0 */, public EA::RefCoun
   void SetID(unsigned int);                                              // dev only
 
  public:  // data (retail offsets)
-  bool mIsDestroyed;                                           // 0x014 exact:s00b181d0
-  unsigned int mID;                                            // 0x018 exact:s00b181d0
-  unsigned int mDefinitionID;                                  // 0x01c exact:s00b181d0
-  EA::AutoRefCount<SP::cGameData> mpGameDataOwner;             // 0x020 relaid!view:s00b181d0 has mpOwner at 0x2c
-  unsigned int mPoliticalID;                                   // 0x024 relaid!view:s00b181d0 has 0x30
-  SP::cGameDataView* mView;                                    // 0x028 exact:s00b181d0
+  unsigned int mRetailUint14;                                  // 0x014 retail only: ctor 0x00b18660 stores 0
+  unsigned int mRetailUint18;                                  // 0x018 retail only: ctor stores 0
+  unsigned int mRetailId1c;                                    // 0x01c retail only: ctor stores -1; 0x00b18530 looks it up unless -1
+  bool mRetailBool20;                                          // 0x020 retail only: ctor stores 0
+  bool mIsDestroyed;                                           // 0x021 attribute table 0x013194a0; getter 0x00b183d0
+  unsigned int mID;                                            // 0x024 attribute table
+  unsigned int mDefinitionID;                                  // 0x028 attribute table; Init 0x00b18400
+  EA::AutoRefCount<SP::cGameData> mpGameDataOwner;             // 0x02c attribute table; SetOwner 0x00b18550
+  unsigned int mPoliticalID;                                   // 0x030 attribute table; SetOwner copies the owner's
 };
 #pragma pack(pop)
-// sizeof(cGameData) expected 0x2c (unverified)
+typedef char sizeof_check_SP_cGameData[(sizeof(cGameData) == 0x34) ? 1 : -1];
 
 }  // namespace SP
 
