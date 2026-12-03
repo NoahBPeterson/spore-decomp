@@ -12,8 +12,8 @@
 #include "rw/graphics/ActiveState.h"
 
 extern "C" __declspec(dllimport) int __cdecl sprintf(char* dst, const char* fmt, ...);
-extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
-extern "C" void* __cdecl memset(void*, int, unsigned);
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e0744
+extern "C" void* __cdecl memset(void*, int, unsigned);  // 0x011e073e
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
@@ -810,9 +810,8 @@ cPixelFragmentInfo::~cPixelFragmentInfo()
       _InterlockedExchangeAdd(pRef, 0);
   }
 
-  mDecls.DoDestroy(mDecls.mpBegin, mDecls.mpEnd);
-  FreeEastlBlock(mDecls.mpBegin);
-
+  // mDecls is destroyed once, by its own destructor after this body (retail destroys it before the strings: its
+  // eastl strings have destructors, this file's eastl::string8 has none, so the body frees them).
   if ((int)(mStr2.mpCapacity - mStr2.mpBegin) > 1 && mStr2.mpBegin != 0)
     operator delete[](mStr2.mpBegin);
   if ((int)(mStr1.mpCapacity - mStr1.mpBegin) > 1 && mStr1.mpBegin != 0)
