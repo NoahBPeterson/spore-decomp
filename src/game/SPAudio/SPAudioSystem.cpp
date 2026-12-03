@@ -52,8 +52,8 @@ void    SP_Trixie_Register();                                                   
 void    SP_SendGame_Register();                                                 // 0x00a3f000
 void*   SPAudioVoiceManagerEAPD_ctor(void* self);                               // 0x00a465b0
 void*   __fastcall SP_ConstructcEmitterSndPlayer(void* self);                   // 0x00a398d0
-void*   __fastcall cXHTMLLocalizedStrings_ctor(void* self);                     // 0x0092b1d0
-void    __fastcall cXHTMLLocalizedStrings_dtor(void* self);                     // 0x005d7450
+void*   __fastcall EA_CommandLine_ctor(void* self);                             // 0x0092b1d0 (EA::CommandLine::CommandLine)
+void    __fastcall EA_CommandLine_dtor(void* self);                             // 0x005d7450 (EA::CommandLine::~CommandLine)
 bool    __fastcall cSystem_InitAT(void* self);                                  // 0x00a31170
 long    atol(const char*);
 char*   strchr(const char*, int);
@@ -62,7 +62,7 @@ void*   __fastcall UTF_Sockets_DatagramSocket_ctor(void* self);                 
 void    __fastcall cEAPDVoiceManager_Init(void* self);                          // 0x00a466d0
 void    __fastcall cEventModifier_Init(void* self);                             // 0x00a3a180
 Server* EA_Messaging_GetServer();                                               // 0x00883860
-uint32_t EA_Sockets_IPAddress_LookupName(void* self, int flags);                // 0x0094c1b0
+uint32_t EA_Sockets_IPAddress_LookupName(const char* pName, int flags);        // 0x0094c1b0
 int     Eapd_InitSystem(void* dest, struct EapdConfig cfg);                     // 0x00a68e90
 void    __fastcall Base_System_ctor(void*);                                     // 0x00a33600
 void    __fastcall Sub_44fc0(void*, void*, void*);                              // 0x00a44fc0
@@ -98,7 +98,9 @@ extern char  g_vtblcSystemMWHandler[];              // 0x01453fb4
 extern char  g_vtblEAPDAllocator[];                 // 0x01452a18
 extern char  g_vtblEAPDAllocatorDtor[];             // 0x01403934
 extern char  gEmptyString16End[];                   // 0x01667bae
-extern float g_vecZeroX, g_vecZeroY, g_vecZeroZ;    // 0x0166f130..0x0166f138
+extern float g_vecZeroX;                            // 0x0166f130
+extern float g_vecZeroY;                            // 0x0166f134
+extern float g_vecZeroZ;                            // 0x0166f138
 extern float g_fDefaultTuneB;                       // 0x013eb960
 extern float g_fOne;                                // 0x01485720
 extern float g_fTwo;                                // 0x01470f1c
@@ -850,7 +852,7 @@ struct AudioMessage {
     int      mnValue10;         // +0x10
     uint32_t mReserved14;
     int      mnValue18;         // +0x18
-    uint8_t  mReserved1c[0x6c];
+    uint32_t mReserved1c[0x1b];
     uint32_t mnHasFlags;        // +0x88
     uint32_t mReserved8c;
 
@@ -1855,11 +1857,11 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
     case 0x6e0aae1: {
         typedef void (__thiscall *V04Fn)(void*);
         (*(V04Fn*)(*(char**)pSys + 4))(pSys);
-        char tmp[0x34];
-        void* p = cXHTMLLocalizedStrings_ctor(tmp);
+        uint32_t commandLine[0x38 / 4];     // an EA::CommandLine (0x38 bytes)
+        void* p = EA_CommandLine_ctor(commandLine);
         typedef void (__thiscall *InitFn)(void*, int);
         (*(InitFn*)(*(char**)&pSys->mSystem + 4))(&pSys->mSystem, (int)p);
-        cXHTMLLocalizedStrings_dtor(tmp);
+        EA_CommandLine_dtor(commandLine);
         Server* srv = (Server*)SP_MessageServer();
         srv->MessageSend(0x578f803, 0, 0);
         break;
@@ -2164,7 +2166,7 @@ void cAudioSystem::SendUDPMessage(char* hostPort, char* msg)
     char* colon = strchr(hostPort, ':');
     if (!colon || colon == hostPort || colon[1] == 0) return;
     FixedString str(hostPort, (int)(colon - hostPort));
-    uint32_t addr = EA_Sockets_IPAddress_LookupName(&str, -1);
+    uint32_t addr = EA_Sockets_IPAddress_LookupName(str.mpBegin, -1);
     long port = atol(colon + 1);
     struct { uint16_t family; uint16_t port; uint32_t addr; } sa;
     sa.family = 2;
