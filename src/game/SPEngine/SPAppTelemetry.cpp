@@ -1252,7 +1252,7 @@ SSL_CTX* SSL_CTX_new(SSL_METHOD* meth)
   ret->new_session_cb = 0;
   ret->remove_session_cb = 0;
   ret->get_session_cb = 0;
-  ret->e8 = 0;
+  ret->verify_mode = 0;
   memset(&ret->stats, 0, sizeof(ret->stats));
   ret->references = 1;
   ret->default_verify_callback = 0;
@@ -1265,6 +1265,7 @@ SSL_CTX* SSL_CTX_new(SSL_METHOD* meth)
   ret->max_send_fragment = 0;
   ret->client_CA = 0;
   ret->references_tail = 0;
+  ret->e8 = 0;
   ret->cert = ssl_cert_new();
   if (ret->cert == 0) {
     ERR_put_error(0x14, 0xa9, 0x41, 0, 0);
