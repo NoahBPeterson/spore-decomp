@@ -17,6 +17,7 @@
 #include "SP/cPCATextureResource.h"
 #include <math.h>
 #include <string.h>
+#include "sse_helpers.h"
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
@@ -966,10 +967,9 @@ float10 TerrainStateMgrLayout::RatioToHeight(float ratio)
 {
     if (!mHistogramValid)
         BuildHeightHistogram();
-    float t = ratio > 0.0f ? ratio : 0.0f;
-    t = t > 1.0f ? 1.0f : t;
+    float t = SseClamp01(ratio);
     float index = t * 99.9f;
-    int i = (int)index;
+    int i = SseTruncToInt(index);
     float f = index - (float)i;
     float h = mHeights[i];
     if (i < 100)
