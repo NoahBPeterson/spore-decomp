@@ -33,13 +33,19 @@ extern const uint8_t kDecalAxisSwizzle[][4];                          // 0x01491
 extern const U32Pair kDecalFacePairs[];                               // 0x016ca3d4
 
 namespace SP {
-class cTerrainEditor;
-cTerrainEditor* TerrainEditor();
+struct RectVal {
+    float mLeft, mTop, mRight, mBottom;
+    RectVal() {}
+    RectVal(const RectVal& o) : mLeft(o.mLeft), mTop(o.mTop), mRight(o.mRight), mBottom(o.mBottom) {}
+};
+class cTerrainEditor {
+public:
+    uint8_t SynthesizeAboveTextureDecal(cTerrainSphere* sphere, cTerrainSphereDecal* decal,
+                                        const float* pair, int index, RectVal box, int param3); // 0x00f691d0
+};
+cTerrainEditor* TerrainEditor();                                      // 0x00f48a70
 extern float gDecalAngleScale;                                        // 0x016ca638
 void FixupDecalTransform(EA::Swarm::cTransform* xf);                  // 0x00fad1d0
-bool __fastcall SynthesizeAboveTextureDecal(cTerrainEditor* editor, int /*edx*/,
-                                            cTerrainSphere* sphere, cTerrainSphereDecal* decal,
-                                            const float* pair, int index, EA::RectT<float> box, int param3);
 void __fastcall AssignMatrix33(Mat33f* dst, int /*edx*/, const Mat33f* src);                      // 0x0041cb40
 void __fastcall AssignTransform(EA::Swarm::cTransform* dst, int /*edx*/, const cSPTransform* src); // 0x00537dc0
 void __fastcall GetTextureImageResource(EA::AutoRefCount<cTextureInstance>* dst, int /*edx*/, unsigned int id); // 0x00576650
@@ -68,20 +74,16 @@ static Vec3f NormVec(Vec3f v)
 namespace SP {
 bool cTerrainSphereDecal::GetBBoxForFace(int face, EA::RectT<float>& out)
 {
-    uint32_t n = mFaceArray.size();
-    if (!n)
-        return false;
-    _ReadWriteBarrier();
-    tFaceInfo* p = mFaceArray.mpBegin;
-    uint32_t i = 0;
-    do {
-        if (p->mFace == static_cast<unsigned int>(face)) {
-            out = p->mBoundingBoxFace;
+    for (uint32_t i = 0; i < mFaceArray.size(); ++i) {
+        if (static_cast<unsigned int>(face) == mFaceArray[i].mFace) {
+            const EA::RectT<float>& r = mFaceArray[i].mBoundingBoxFace;
+            out.mLeft = r.mLeft;
+            out.mTop = r.mTop;
+            out.mRight = r.mRight;
+            out.mBottom = r.mBottom;
             return true;
         }
-        ++i;
-        ++p;
-    } while (i < mFaceArray.size());
+    }
     return false;
 }
 }  // namespace SP
@@ -157,34 +159,31 @@ bool __fastcall DispatchTerrainSphereStaticDecal(SP::cTerrainSphereDecal* self, 
 
     float t1 = self->mPosition.mU * 2.0f - 1.0f;
     float h = ((mapSet->mWaterDelta + mapSet->mWaterHeight) * mapSet->mMaxHeight) + mapSet->mRadius;
+    const uint8_t* __restrict swz = kDecalAxisSwizzle[self->mPosition.mFace >> 1];
     float t2 = self->mPosition.mV * 2.0f - 1.0f;
     float inv = 1.0f / sqrtf(t2 * t2 + t1 * t1 + 1.0f);
-    float s = inv;
-    if (self->mPosition.mFace & 1)
-        s = -s;
+    float s = (self->mPosition.mFace & 1) ? -inv : inv;
 
-    const uint8_t* swz = kDecalAxisSwizzle[self->mPosition.mFace >> 1];
-    float axis[3];
+    cSPVector3 pos;
+    float* __restrict axis = &pos.x;
     axis[swz[0]] = s * t1;
     axis[swz[1]] = inv * t2;
     axis[swz[2]] = s;
 
-    cSPVector3 pos;
-    pos.x = axis[0];
-    pos.y = axis[1];
-    pos.z = axis[2];
     if (h > self->mpTerrainMapSet->GetHeightAt(pos))
         self->mFlags |= SP::cTerrainSphereDecal::kEnabled;
     else
         self->mFlags &= ~SP::cTerrainSphereDecal::kEnabled;
 
     for (uint32_t i = 0; i < self->mFaceArray.size(); i++) {
-        if (self->mFaceArray[i].mFace == static_cast<unsigned int>(index)) {
+        if (static_cast<unsigned int>(index) == self->mFaceArray[i].mFace) {
             U32Pair pair = kDecalFacePairs[self->mFaceArray[i].mFace];
-            return SP::SynthesizeAboveTextureDecal(SP::TerrainEditor(), 0, self->mpParentSphere, self,
-                                                   reinterpret_cast<const float*>(&pair),
-                                                   self->mFaceArray[i].mFace,
-                                                   self->mFaceArray[i].mBoundingBoxFace, param3) != 0;
+            return SP::TerrainEditor()->SynthesizeAboveTextureDecal(
+                self->mpParentSphere, self,
+                reinterpret_cast<const float*>(&pair),
+                self->mFaceArray[i].mFace,
+                *reinterpret_cast<const SP::RectVal*>(&self->mFaceArray[i].mBoundingBoxFace),
+                param3);
         }
     }
     return true;
@@ -277,29 +276,47 @@ void cTerrainSphereDecal::UpdateDecal()
 }
 }  // namespace SP
 
+namespace {
+struct cTextureRefOps : EA::AutoRefCount<SP::cTextureInstance> {
+    void GetImageResource(unsigned int id);                           // 0x00576650
+};
+struct cDecalFlagsOps {
+    unsigned int mBits;
+    bool test(int i) const { return ((mBits >> i) & 1) != 0; }
+    void set(int i, bool v) {
+        if (v)
+            mBits |= (1u << i);
+        else
+            mBits &= ~(1u << i);
+    }
+};
+struct cTerrainSphereLocal : SP::cTerrainSphere {
+    void GrowDecalFaceUpdateBBox(int face, SP::RectVal box);          // 0x00f98620
+};
+}  // namespace
+
 // @ 0x00faec70
 void __fastcall InitTerrainSphereDecal(SP::cTerrainSphereDecal* self, int /*edx*/, int id, unsigned int textureId,
                                        SP::cTerrainSphere* sphere, const cSPTransform* xf, float turns, bool flag)
 {
     self->mRefCount = static_cast<unsigned int>(id);
-    SP::GetTextureImageResource(&self->mpTexture, 0, textureId);
+    reinterpret_cast<cTextureRefOps*>(&self->mpTexture)->GetImageResource(textureId);
     self->mpParentSphere = sphere;
     self->mpTerrainMapSet = sphere->GetMapSet();
-    SP::AssignTransform(&self->mTransform, 0, xf);
+    reinterpret_cast<cSPTransform&>(self->mTransform) = *xf;
     self->mTurns = turns;
 
-    if (flag)
-        self->mFlags |= SP::cTerrainSphereDecal::kUseFog;
-    else
-        self->mFlags &= ~SP::cTerrainSphereDecal::kUseFog;
-    self->mFlags &= ~SP::cTerrainSphereDecal::kBelowWater;
+    cDecalFlagsOps* flags = reinterpret_cast<cDecalFlagsOps*>(&self->mFlags);
+    flags->set(3, flag);
+    flags->set(1, false);
 
-    if (self->mFlags & SP::cTerrainSphereDecal::kUseFog) {
+    if (flags->test(3)) {
         self->UpdateDecal();
-        for (int i = 0; i < static_cast<int>(self->mFaceArray.size()); ++i) {
+        for (uint32_t i = 0; i < static_cast<uint32_t>(self->mFaceArray.mpEnd - self->mFaceArray.mpBegin); ++i) {
             if (self->mpParentSphere->GetMapSet())
-                self->mpParentSphere->GrowDecalFaceUpdateBBox(self->mFaceArray[i].mFace,
-                                                              self->mFaceArray[i].mBoundingBoxFace);
+                static_cast<cTerrainSphereLocal*>(self->mpParentSphere)->GrowDecalFaceUpdateBBox(
+                    self->mFaceArray[i].mFace,
+                    *reinterpret_cast<const SP::RectVal*>(&self->mFaceArray[i].mBoundingBoxFace));
         }
     }
 }

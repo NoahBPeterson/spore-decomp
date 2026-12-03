@@ -43,7 +43,10 @@ struct cTerrainMapU16 : SP::cTerrainMapBase {
     void  GetVector4(float*, const SP::cCubeMapCoord*);                // 0x00f89e50
 };
 
+inline cSPVector2::cSPVector2() {}
+
 namespace SP {
+inline cCubeMapCoord::cCubeMapCoord() {}
 class cHeightRanges {
  public:
     int     mCounts[6];                                                // +0x00
@@ -137,45 +140,47 @@ int cHeightRanges::Merge(int level, int index, int x0, int y0, int x1, int y1)
 // @ 0x00f927c0
 float cTerrainMapSet::GetHeightAt(const cSPVector3& p) const
 {
-    if (mMaps[0].mpObject == 0)
-        return mRadius;
-
     cTerrainMapU16* map = static_cast<cTerrainMapU16*>(mMaps[0].mpObject);
-    cCubeMapCoord uv;
+    if (map != 0) {
+        cCubeMapCoord uv;
 
-    float x = p.x;
-    float y = p.y;
-    float z = p.z;
-    float ax = fabsf(x);
-    float ay = fabsf(y);
-    float az = fabsf(z);
+        float x = p.x;
+        float y = p.y;
+        float z = p.z;
+        float ax = fabsf(x);
+        float ay = fabsf(y);
+        float az = fabsf(z);
 
-    if (ax <= az && ay <= az) {
-        uv.mU = (x / z + 1.0f) * 0.5f;
-        uv.mV = (y / az + 1.0f) * 0.5f;
-        if (z < 0.0f) {
+        if (ax <= az && ay <= az) {
+            uv.mU = (x / z + 1.0f) * 0.5f;
+            uv.mV = (y / az + 1.0f) * 0.5f;
+            if (z >= 0.0f) {
+                uv.mFace = 0;
+                return map->GetFloat(&uv) * mMaxHeight + mRadius;
+            }
             uv.mFace = 1;
             return map->GetFloat(&uv) * mMaxHeight + mRadius;
         }
-        uv.mFace = 0;
-        return map->GetFloat(&uv) * mMaxHeight + mRadius;
-    }
-    if (ay < ax) {
+        if (ax <= ay) {
+            uv.mU = (z / y + 1.0f) * 0.5f;
+            uv.mV = (x / ay + 1.0f) * 0.5f;
+            if (y >= 0.0f) {
+                uv.mFace = 4;
+                return map->GetFloat(&uv) * mMaxHeight + mRadius;
+            }
+            uv.mFace = 5;
+            return map->GetFloat(&uv) * mMaxHeight + mRadius;
+        }
         uv.mU = (y / x + 1.0f) * 0.5f;
         uv.mV = (z / ax + 1.0f) * 0.5f;
-        uv.mFace = 2;
-        if (x < 0.0f)
+        if (x >= 0.0f) {
+            uv.mFace = 2;
+        } else {
             uv.mFace = 3;
+        }
         return map->GetFloat(&uv) * mMaxHeight + mRadius;
     }
-    uv.mU = (z / y + 1.0f) * 0.5f;
-    uv.mV = (x / ay + 1.0f) * 0.5f;
-    if (y < 0.0f) {
-        uv.mFace = 5;
-        return map->GetFloat(&uv) * mMaxHeight + mRadius;
-    }
-    uv.mFace = 4;
-    return map->GetFloat(&uv) * mMaxHeight + mRadius;
+    return mRadius;
 }
 
 // @ 0x00f929c0
@@ -200,15 +205,16 @@ void cTerrainMapSet::GetHeightRange(int level, int face, int x, int y, float* ou
 // @ 0x00f92a50
 cTerrainMapSet::cTerrainMapSet()
 {
+    mRefCount = 0;
     for (int i = 0; i < 11; ++i)
         mMaps[i].mpObject = 0;
     mRadius = 500.0f;
     mMaxHeight = 100.0f;
     mWaterHeight = 0.0f;
     mWaterDelta = 0.0f;
+    mBeachHeight = 0.025f;
     mMinCliffGradient = 0.0f;
     mMaxCliffGradient = 0.0f;
-    mBeachHeight = 0.025f;
     mHeightRange.x = -1.0f;
     mHeightRange.y = 1.0f;
     void* p = EAAllocate(0x1c, "Terrain/TerrainMapSet/cHeightRanges", 0, 0, 0, 0);
@@ -263,53 +269,48 @@ void cTerrainMapSet::RegisterMap(tMapType idx, cTerrainMapBase* p)
 // @ 0x00f92c20
 cSPVector3 cTerrainMapSet::GetNormalAt(const cSPVector3& in) const
 {
-    cSPVector3 out;
     cTerrainMapU16* map = static_cast<cTerrainMapU16*>(mMaps[1].mpObject);
-    if (map == 0) {
-        out.x = gDefaultNormal.x;
-        out.y = gDefaultNormal.y;
-        out.z = gDefaultNormal.z;
-        return out;
-    }
+    if (map != 0) {
+        float x = in.x;
+        float y = in.y;
+        float z = in.z;
 
-    float x = in.x;
-    float y = in.y;
-    float z = in.z;
-
-    cCubeMapCoord uv;
-    float ax = fabsf(x);
-    float ay = fabsf(y);
-    float az = fabsf(z);
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            uv.mU = (y / x + 1.0f) * 0.5f;
-            uv.mV = (z / ax + 1.0f) * 0.5f;
-            uv.mFace = 2;
-            if (x < 0.0f)
-                uv.mFace = 3;
-        } else {
+        cCubeMapCoord uv;
+        float ax = fabsf(x);
+        float ay = fabsf(y);
+        float az = fabsf(z);
+        if (ax <= az && ay <= az) {
+            uv.mU = (x / z + 1.0f) * 0.5f;
+            uv.mV = (y / az + 1.0f) * 0.5f;
+            if (z >= 0.0f) {
+                uv.mFace = 0;
+            } else {
+                uv.mFace = 1;
+            }
+        } else if (ax <= ay) {
             uv.mU = (z / y + 1.0f) * 0.5f;
             uv.mV = (x / ay + 1.0f) * 0.5f;
-            if (y < 0.0f)
-                uv.mFace = 5;
-            else
+            if (y >= 0.0f) {
                 uv.mFace = 4;
+            } else {
+                uv.mFace = 5;
+            }
+        } else {
+            uv.mU = (y / x + 1.0f) * 0.5f;
+            uv.mV = (z / ax + 1.0f) * 0.5f;
+            if (x >= 0.0f) {
+                uv.mFace = 2;
+            } else {
+                uv.mFace = 3;
+            }
         }
-    } else {
-        uv.mU = (x / z + 1.0f) * 0.5f;
-        uv.mV = (y / az + 1.0f) * 0.5f;
-        if (z < 0.0f)
-            uv.mFace = 1;
-        else
-            uv.mFace = 0;
-    }
 
-    float r[4];
-    map->GetVector4(r, &uv);
-    out.x = r[0] * 2.0f - gNormalBias.x;
-    out.y = r[1] * 2.0f - gNormalBias.y;
-    out.z = r[2] * 2.0f - gNormalBias.z;
-    return out;
+        float r[4];
+        map->GetVector4(r, &uv);
+        cSPVector3 v(r[0] * 2.0f, r[1] * 2.0f, r[2] * 2.0f);
+        return cSPVector3(v.x - gNormalBias.x, v.y - gNormalBias.y, v.z - gNormalBias.z);
+    }
+    return cSPVector3(gDefaultNormal.x, gDefaultNormal.y, gDefaultNormal.z);
 }
 
 // @ 0x00f92e30

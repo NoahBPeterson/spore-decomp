@@ -11,3 +11,4 @@
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?Update@cWeatherManager@SP@@QAEXI@Z  00fc7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?ImageModifierContainsPoint@@YIHPAUImageModifier@@PAXPBM@Z  00ff37c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?SetValues@cJetStreamMap@@QAE_NPAVcTerrainMapSet@SP@@II@Z  00fc3000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?Shutdown@cWeatherManager@SP@@QAE_NXZ  00fc7950  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

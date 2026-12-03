@@ -4,3 +4,4 @@
 ../src/game/SPTerrain/SPTerrainMapSet.cpp  ?Shutdown@cTerrainMapSet@SP@@QAEXXZ  00f92b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMapSet.cpp  ?RegisterMap@cTerrainMapSet@SP@@QAEXW4tMapType@2@PAVcTerrainMapBase@2@@Z  00f92be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMapSet.cpp  ??1cTerrainMapSet@SP@@UAE@XZ  00f92b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMapSet.cpp  ?GetNormalAt@cTerrainMapSet@SP@@QBE?AUcSPVector3@@ABU3@@Z  00f92c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

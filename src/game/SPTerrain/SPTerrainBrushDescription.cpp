@@ -17,8 +17,8 @@ using EA::IO::IStream;
 typedef unsigned char      uint8;
 typedef unsigned int       uint32;
 typedef unsigned __int64   uint64;
-typedef rw::math::fpu::Vector2Template<float, 0> Vec2f;
-typedef rw::math::fpu::Vector3Template<float, 0> Vec3f;
+struct Vec2f { float x, y; Vec2f() {} Vec2f(const Vec2f& o) : x(o.x), y(o.y) {} };
+struct Vec3f { float x, y, z; Vec3f() {} Vec3f(const Vec3f& o) : x(o.x), y(o.y), z(o.z) {} };
 
 // unnamed retail callees and globals (address in the comment)
 extern float kDefaultBrushLocX;                                       // 0x016c8f18
@@ -46,11 +46,13 @@ struct FloatVector {
 
     FloatVector() {}
     FloatVector(const FloatVector& o) {
-        int n = static_cast<int>(o.mpEnd - o.mpBegin);
-        Init(n, &o.mAlloc[0]);
-        float* r = static_cast<float*>(eastl_vector_insert(
-            mpBegin, o.mpBegin, static_cast<uint32>(o.mpEnd - o.mpBegin) * sizeof(float)));
-        mpEnd = r + n;
+        Init(static_cast<int>(o.mpEnd - o.mpBegin), &o.mAlloc[0]);
+        float* src = o.mpBegin;
+        float* end = o.mpEnd;
+        float* dst = mpBegin;
+        int bytes = static_cast<int>(reinterpret_cast<const char*>(end) - reinterpret_cast<const char*>(src));
+        float* r = static_cast<float*>(eastl_vector_insert(dst, src, static_cast<uint32>(bytes)));
+        mpEnd = r + (bytes >> 2);
     }
     FloatVector& operator=(const FloatVector& o);                     // 0x0050d4e0
     void Init(int n, const void* a);                                  // 0x004aa350
@@ -71,9 +73,14 @@ struct FloatVector {
     }
 };
 
-struct cTerrainBrushDescription {
+struct cTerrainBrushDescriptionBase {
     void*       mpVtbl;                  // +0x00
     uint32      mRefCount;               // +0x04
+    cTerrainBrushDescriptionBase() {}
+    cTerrainBrushDescriptionBase(void* vt) : mRefCount(0) { mpVtbl = vt; }
+};
+
+struct cTerrainBrushDescription : cTerrainBrushDescriptionBase {
     Vec3f       mLocation;               // +0x08
     uint64      mTexture;                // +0x18 (naturally 8-byte aligned past +0x14)
     uint8       mDrawMode;               // +0x20
@@ -689,7 +696,7 @@ cTerrainBrushDescription& cTerrainBrushDescription::operator=(const cTerrainBrus
 
 // @ 0x00f4a810
 cTerrainBrushDescription::cTerrainBrushDescription(const cTerrainBrushDescription& o)
-    : mpVtbl(kVtblTerrainBrushDesc), mRefCount(0),
+    : cTerrainBrushDescriptionBase(kVtblTerrainBrushDesc),
       mLocation(o.mLocation),
       mTexture(o.mTexture),
       mDrawMode(o.mDrawMode), mDoGaussian(o.mDoGaussian),

@@ -1,2 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPTerrain/SPTerrainSphereDecal.cpp  ?DestroyTerrainSphereDecal@@YIXPAVcTerrainSphereDecal@SP@@@Z  00fad4f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphereDecal.cpp  ?GetBBoxForFace@cTerrainSphereDecal@SP@@QAE_NHAAV?$RectT@M@EA@@@Z  00fad140  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphereDecal.cpp  ?DispatchTerrainSphereStaticDecal@@YI_NPAVcTerrainSphereDecal@SP@@HHH@Z  00fad550  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphereDecal.cpp  ?InitTerrainSphereDecal@@YIXPAVcTerrainSphereDecal@SP@@HHIPAVcTerrainSphere@2@PBUcSPTransform@@M_N@Z  00faec70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

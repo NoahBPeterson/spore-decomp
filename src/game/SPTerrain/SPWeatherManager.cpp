@@ -732,33 +732,27 @@ bool cWeatherManager::Shutdown()
     mTerrainMapSet = 0;
     mIsInitialized = false;
     mControlMapsInited = false;
+    _ReadWriteBarrier();
     if (mJetStreamMidRes.mpObject != 0) {
         cWeatherMapData* p = reinterpret_cast<cWeatherMapData*>(mJetStreamMidRes.mpObject);
         mJetStreamMidRes.mpObject = 0;
-        if (--p->mRefCount == 0) {
-            p->mRefCount = 1;
-            delete p;
-        }
+        ReleaseRefCounted(p);
     }
     if (gGlobalCloudMap != 0) {
         cWeatherMapData* p = gGlobalCloudMap;
         gGlobalCloudMap = 0;
-        if (--p->mRefCount == 0) {
-            p->mRefCount = 1;
-            delete p;
-        }
+        ReleaseRefCounted(p);
     }
     if (gGlobalWindMap != 0) {
         cWeatherMapData* p = gGlobalWindMap;
         gGlobalWindMap = 0;
-        if (--p->mRefCount == 0) {
-            p->mRefCount = 1;
-            delete p;
-        }
+        ReleaseRefCounted(p);
     }
+    EA::Messaging::IHandlerRC* handler = this;
+    _ReadWriteBarrier();
     void* server = MessageServer();
     reinterpret_cast<WFnPA>(WVT(server)[0x2c / 4])(
-        server, static_cast<EA::Messaging::IHandlerRC*>(this), 0xf62def, static_cast<int>(0xffffd8f1));
+        server, handler, 0xf62def, static_cast<int>(0xffffd8f1));
     return true;
 }
 
