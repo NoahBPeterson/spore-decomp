@@ -164,7 +164,7 @@ struct WStr {
             while (p != mpEnd && *p != c)
                 ++p;
             if (p != mpEnd)
-                return (u32)(p - mpBegin);
+                return p - mpBegin;
         }
         return 0xffffffffu;
     }
@@ -932,13 +932,13 @@ extern "C" WStr* FUN_0068a2e0()
 }
 
 // eastl CharStrlen on the quote literal, whose first character is not 0
-static __forceinline u32 QuoteLength(const wch* s)
+static __forceinline int QuoteLength(const wch* s)
 {
     const wch* p = s;
     do {
         ++p;
     } while (*p != 0);
-    return (u32)(p - s);
+    return p - s;
 }
 
 // @ 0x0068a320
