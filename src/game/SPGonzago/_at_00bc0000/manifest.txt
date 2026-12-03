@@ -90,3 +90,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bcacb0@@YA_NPADPAUIRefCount_s00bc_a040@@@Z  00bcacb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Construct@cAnimalTrap@@QAIPAU1@XZ  00bcb980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?ClearSelection@cVarListEditor@@QAEXXZ  00bcb430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bca990@@YAXPAXPAD@Z  00bca990  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

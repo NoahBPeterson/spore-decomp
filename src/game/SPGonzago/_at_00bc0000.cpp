@@ -1884,7 +1884,26 @@ typedef unsigned short u16;
 typedef unsigned char u8;
 struct cGonzagoTimer;                 // sizeof 0x20
 struct IRefCount_s00bc_a040;
-struct cOutStream;
+struct OrderOutputResource {
+    virtual void slot00();
+    virtual void slot04();
+    virtual void slot08();
+    virtual void slot0c();
+    virtual void slot10();
+    virtual void slot14();
+    virtual void* GetStream(); // +0x18
+};
+struct cOutStream {
+    virtual void slot00();
+    virtual void slot04();
+    virtual void slot08();
+    virtual void slot0c();
+    virtual void slot10();
+    virtual void slot14();
+    virtual void slot18();
+    virtual void Flush(); // +0x1c
+    virtual OrderOutputResource* GetOutputResource(); // +0x20
+};
 struct cSerializer;
 struct cGonzagoTimer {
     void* mVtbl;   // +0x00
@@ -6300,21 +6319,25 @@ bool FUN_00bca960(void* a1, void** slot)
     return true;
 }
 
+static __forceinline void WriteOrderCount(void* stream, unsigned count)
+{
+    FUN_0093aa70(stream, &count, 1, 0);
+}
+
 // @ 0x00bca990
 void FUN_00bca990(void* a1, char* list)
 {
-    int n = 0;
+    unsigned count = 0;
     for (char* n2 = *(char**)list; n2 != list; n2 = *(char**)n2) {
-        ++n;
+        ++count;
     }
-    void* s = (void*)(*(void*(**)(void*))(*(char**)a1 + 0x20))(a1);
-    void* ws = (void*)(*(void*(**)(void*))(*(char**)s + 0x18))(s);
-    FUN_0093aa70(ws, (unsigned*)&n, 1, 0);
+    cOutStream* output = (cOutStream*)a1;
+    OrderOutputResource* resource = output->GetOutputResource();
+    WriteOrderCount(resource->GetStream(), count);
     for (char* n2 = *(char**)list; n2 != list; n2 = *(char**)n2) {
         ((cAgentOrder*)(n2 + 8))->Serialize((cOutStream*)a1);
     }
-    void (*fn)(void*) = *(void(**)(void*))(*(char**)a1 + 0x1c);
-    fn(a1);
+    output->Flush();
 }
 
 // 0x00bcaa00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bcaa00/s00bcaa00.cpp
