@@ -18,16 +18,17 @@ namespace SP { class cIDynamicDraw; class cIDynamicTriangle; class cIModelWorld;
 
 namespace SP {
 
-// dev size 0x108 -> retail size 0x130 (re-laid from the PDB, unverified in retail)
+// dev size 0x108 -> retail size 0x130 (override)
+// evidence: override applied: no member change here: retail cSkinObject is 0xbc (its override), which puts cDynamicDrawBase at +0xbc and mOrderedBlocks through mLastPassHighQuality 4 bytes after the dev re-layout (mQualityTimer, 8-byte aligned, stays at +0x108, as do the members after it); the byte-exact constructor 0x004cc190 (slice s004cc190) stores vtable 0x13f05b0 at +0xbc and initialises mDrawMaterial +0xd4, mInstance +0xd8, mModel +0xe0, mSpecParams +0xf8, mAllowHighQualityPass +0x104, mLastPassHighQuality +0x105, mQualityTimer +0x108, mSkinResolutionRealtime +0x120, mSkinResolutionHighQuality +0x124, mSkinResolution +0x128, mExpand +0x12c; operator new 0xf473a0 is passed 0x130 (0x004c38e0)
 #pragma pack(push, 8)
-class cSPEditorSkinPart : public SP::cSkinObject /* +0x0 */, public SP::cDynamicDrawBase /* +0xb8 */ {
+class cSPEditorSkinPart : public SP::cSkinObject /* +0x0 */, public SP::cDynamicDrawBase /* +0xbc */ {
  public:
   // vtable retail address unknown ({for `SP::cSkinObject'} (retail vtable not located)): 1 retail slots, 1 dev slots
   virtual ~cSPEditorSkinPart();                                          // slot 0, (no retail slot), dtor body dev only
 
   // vtable retail address unknown ({for `SP::cDynamicDrawBase'} (retail vtable not located)): 12 retail slots, 12 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot)
-  virtual int Release();                                                 // slot 1, (no retail slot)
+  virtual int AddRef();                                                  // slot 0, 0x004cc330 (retail vtable 0x13f05b0)
+  virtual int Release();                                                 // slot 1, 0x004cc350 (retail vtable 0x13f05b0)
   virtual SP::cIDynamicDraw * CreateInstance();                          // slot 2, (no retail slot), inherited from SP::cDynamicDrawBase
   virtual void Dispatch(SP::cModelInstance *, SP::cDispatchState *, SP::cRenderStats *); // slot 3, (no retail slot)
   virtual bool GetMaterialList(eastl::vector<SP::cMaterial *, eastl::sp_vector_allocator> *); // slot 4, (no retail slot), inherited from SP::cDynamicDrawBase
@@ -55,17 +56,17 @@ class cSPEditorSkinPart : public SP::cSkinObject /* +0x0 */, public SP::cDynamic
   void Update(eastl::vector<SP::cSPEditorBlock *, eastl::sp_vector_allocator> &, bool); // dev only
 
  public:  // data (retail offsets)
-  eastl::vector<SP::cSPEditorBlock *,eastl::sp_vector_allocator> mOrderedBlocks; // 0x0bc (dev 0x09c) relaid
-  SP::cMaterial* mDrawMaterial;                                // 0x0d0 (dev 0x0ac) relaid
-  unsigned int mInstance;                                      // 0x0d4 (dev 0x0b0) relaid
-  unsigned int mGroup;                                         // 0x0d8 (dev 0x0b4) relaid
-  EA::AutoRefCount<SP::cMWModel> mModel;                       // 0x0dc (dev 0x0b8) relaid
-  eastl::vector<EA::AutoRefCount<SP::cMaterialInfo>,eastl::sp_vector_allocator> mBlockMatInfos; // 0x0e0 (dev 0x0bc) relaid
-  SP::cShaderDataMaterialParams* mSpecParams;                  // 0x0f4 (dev 0x0cc) relaid
-  EA::AutoRefCount<SP::cTextureInstance> mDiffuseTex;          // 0x0f8 (dev 0x0d0) relaid
-  EA::AutoRefCount<SP::cTextureInstance> mNormalTex;           // 0x0fc (dev 0x0d4) relaid
-  bool mAllowHighQualityPass;                                  // 0x100 (dev 0x0d8) relaid
-  bool mLastPassHighQuality;                                   // 0x101 (dev 0x0d9) relaid
+  eastl::vector<SP::cSPEditorBlock *,eastl::sp_vector_allocator> mOrderedBlocks; // 0x0c0 (dev 0x09c) relaid
+  SP::cMaterial* mDrawMaterial;                                // 0x0d4 (dev 0x0ac) relaid
+  unsigned int mInstance;                                      // 0x0d8 (dev 0x0b0) relaid
+  unsigned int mGroup;                                         // 0x0dc (dev 0x0b4) relaid
+  EA::AutoRefCount<SP::cMWModel> mModel;                       // 0x0e0 (dev 0x0b8) relaid
+  eastl::vector<EA::AutoRefCount<SP::cMaterialInfo>,eastl::sp_vector_allocator> mBlockMatInfos; // 0x0e4 (dev 0x0bc) relaid
+  SP::cShaderDataMaterialParams* mSpecParams;                  // 0x0f8 (dev 0x0cc) relaid
+  EA::AutoRefCount<SP::cTextureInstance> mDiffuseTex;          // 0x0fc (dev 0x0d0) relaid
+  EA::AutoRefCount<SP::cTextureInstance> mNormalTex;           // 0x100 (dev 0x0d4) relaid
+  bool mAllowHighQualityPass;                                  // 0x104 (dev 0x0d8) relaid
+  bool mLastPassHighQuality;                                   // 0x105 (dev 0x0d9) relaid
   EA::Stopwatch mQualityTimer;                                 // 0x108 (dev 0x0e0) relaid
   float mSkinResolutionRealtime;                               // 0x120 (dev 0x0f8) relaid
   float mSkinResolutionHighQuality;                            // 0x124 (dev 0x0fc) relaid
@@ -73,7 +74,7 @@ class cSPEditorSkinPart : public SP::cSkinObject /* +0x0 */, public SP::cDynamic
   bool mExpand;                                                // 0x12c (dev 0x104) relaid
 };
 #pragma pack(pop)
-// sizeof(cSPEditorSkinPart) expected 0x130 (unverified)
+typedef char sizeof_check_SP_cSPEditorSkinPart[(sizeof(cSPEditorSkinPart) == 0x130) ? 1 : -1];
 
 }  // namespace SP
 

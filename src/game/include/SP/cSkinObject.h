@@ -24,7 +24,8 @@ namespace nSPSkinner { class cImplicitSurface; class cMesh; struct cVertexWeight
 
 namespace SP {
 
-// dev size 0x98 -> retail size 0xb8 (re-laid from the PDB, unverified in retail)
+// dev size 0x98 -> retail size 0xbc (override)
+// evidence: override applied: retail cSkinObject is 0xbc: both constructors store a float the dev PDB lacks at +0x3c (0x004c6ba0 `movss [eax+0x3c]` of 0.0f from 0x1485378; 0x004c6df0 the same at 0x004c6ec0), between mSurface (+0x38) and mNodes (+0x40); the byte-exact destructor 0x004c72f0 (_at_004c0000 and slice s004c6df0 rows) releases mSpecMatInfo +0xb8 and destroys mBakedParts +0xa4, mTextureSubRects +0x90, mVertexWeights +0x7c, mBoneTransforms +0x68, mBones +0x54, mNodes +0x40, mSurface +0x38, mMesh +0x34, mNodeBlockMap +0x20, mBlockProps +0xc; the float's name is invented (no reader found)
 #pragma pack(push, 8)
 class cSkinObject : public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > /* +0x0 */ {
  public:
@@ -45,16 +46,17 @@ class cSkinObject : public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > /* 
   eastl::vector<unsigned char,eastl::sp_vector_allocator> mNodeBlockMap; // 0x020 (dev 0x01c) relaid
   EA::AutoRefCount<nSPSkinner::cMesh> mMesh;                   // 0x034 (dev 0x02c) relaid
   EA::AutoRefCount<nSPSkinner::cImplicitSurface> mSurface;     // 0x038 (dev 0x030) relaid
-  eastl::vector<eastl::pair<cSPVector3,eastl::fixed_vector<unsigned int,4,1> >,eastl::sp_vector_allocator> mNodes; // 0x03c (dev 0x034) relaid
-  eastl::vector<eastl::pair<unsigned int,unsigned int>,eastl::sp_vector_allocator> mBones; // 0x050 (dev 0x044) relaid
-  eastl::vector<cSPTransform,eastl::sp_vector_allocator> mBoneTransforms; // 0x064 (dev 0x054) relaid
-  eastl::vector<nSPSkinner::cVertexWeights,eastl::sp_vector_allocator> mVertexWeights; // 0x078 (dev 0x064) relaid
-  eastl::vector<EA::RectT<float>,eastl::sp_vector_allocator> mTextureSubRects; // 0x08c (dev 0x074) relaid
-  eastl::vector<EA::AutoRefCount<SP::cMeshData>,eastl::sp_vector_allocator> mBakedParts; // 0x0a0 (dev 0x084) relaid
-  EA::AutoRefCount<SP::cMaterialInfo> mSpecMatInfo;            // 0x0b4 (dev 0x094) relaid
+  float mRetailFloat3c;                                        // 0x03c retail-only
+  eastl::vector<eastl::pair<cSPVector3,eastl::fixed_vector<unsigned int,4,1> >,eastl::sp_vector_allocator> mNodes; // 0x040 (dev 0x034) relaid
+  eastl::vector<eastl::pair<unsigned int,unsigned int>,eastl::sp_vector_allocator> mBones; // 0x054 (dev 0x044) relaid
+  eastl::vector<cSPTransform,eastl::sp_vector_allocator> mBoneTransforms; // 0x068 (dev 0x054) relaid
+  eastl::vector<nSPSkinner::cVertexWeights,eastl::sp_vector_allocator> mVertexWeights; // 0x07c (dev 0x064) relaid
+  eastl::vector<EA::RectT<float>,eastl::sp_vector_allocator> mTextureSubRects; // 0x090 (dev 0x074) relaid
+  eastl::vector<EA::AutoRefCount<SP::cMeshData>,eastl::sp_vector_allocator> mBakedParts; // 0x0a4 (dev 0x084) relaid
+  EA::AutoRefCount<SP::cMaterialInfo> mSpecMatInfo;            // 0x0b8 (dev 0x094) relaid
 };
 #pragma pack(pop)
-// sizeof(cSkinObject) expected 0xb8 (unverified)
+typedef char sizeof_check_SP_cSkinObject[(sizeof(cSkinObject) == 0xbc) ? 1 : -1];
 
 }  // namespace SP
 

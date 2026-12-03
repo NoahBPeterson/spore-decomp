@@ -1,0 +1,13 @@
+{
+  "SP::cSkinObject": {
+    "insert": [
+      {
+        "after": "mSurface",
+        "name": "mRetailFloat3c",
+        "desc": "prim:float",
+        "size": 4
+      }
+    ],
+    "evidence": "retail cSkinObject is 0xbc: both constructors store a float the dev PDB lacks at +0x3c (0x004c6ba0 `movss [eax+0x3c]` of 0.0f from 0x1485378; 0x004c6df0 the same at 0x004c6ec0), between mSurface (+0x38) and mNodes (+0x40); the byte-exact destructor 0x004c72f0 (_at_004c0000 and slice s004c6df0 rows) releases mSpecMatInfo +0xb8 and destroys mBakedParts +0xa4, mTextureSubRects +0x90, mVertexWeights +0x7c, mBoneTransforms +0x68, mBones +0x54, mNodes +0x40, mSurface +0x38, mMesh +0x34, mNodeBlockMap +0x20, mBlockProps +0xc; the float's name is invented (no reader found)"
+  }
+}
