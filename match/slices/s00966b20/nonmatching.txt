@@ -11,7 +11,6 @@
 00966b20  switch/table and register allocation match; the unsigned->float
           conversion uses fild where the original uses cvtsi2ss, because the
           byte-cast case expression loses VC8's 0..3 range proof.
-00966bb0  param/idx register roles swap (param lands in edx, original keeps it
           in ecx so each case can `and cl,8`); byte-mask codegen differs.
           VC8 assigns the tree/iterator registers differently (loop body
           complete: begin/end iterators, RTTI cast, vcall 0x28 on the match).

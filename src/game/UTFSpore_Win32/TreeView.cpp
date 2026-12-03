@@ -137,6 +137,8 @@ struct Point2F {
     float y;
 };
 
+struct WindowOps;
+
 struct WindowMgrOps {
     virtual void Slot0();
     virtual void Slot1();
@@ -159,7 +161,7 @@ struct WindowMgrOps {
     virtual void Slot18();
     virtual void Slot19();
     virtual void Slot20();
-    virtual void GetCaptureTarget(void* child);  // +0x54
+    virtual WindowOps* GetCaptureTarget(int a);  // +0x54
 };
 
 struct DrawableOps : public EA::COM::IUnknown32 {
@@ -230,6 +232,8 @@ struct WindowOps : public EA::COM::IUnknown32 {
     virtual void Slot62();                                          // +0xf8 (slot 62)
     virtual bool HasFocus(int);                                     // +0xfc (slot 63)
     virtual char HasCapture(int);                                   // +0x100 (slot 64)
+    void SetCursorDirect(unsigned int);                             // 0x00960020
+    void SetFlagDirect(unsigned int, bool);                         // 0x00961760
 };
 
 }  // namespace UTFWin
@@ -301,8 +305,8 @@ struct RetailCustomWindow {
     virtual void Slot31();
     virtual void Slot32();
     virtual void Slot33();
-    virtual void DrawTreeLinesVirtual(EA::UTFWin::RenderContext* ctx, TreeNode* node, EA::UTFWin::Point2F* pt);  // +0x88
-    virtual void DrawTreeNodeVirtual(EA::UTFWin::RenderContext* ctx, TreeNode* node, EA::UTFWin::Point2F* pt);   // +0x8c
+    virtual void DrawTreeLinesVirtual(EA::UTFWin::RenderContext* ctx, TreeNode* node, const EA::RectT<float>* rect);  // +0x88
+    virtual void DrawTreeNodeVirtual(EA::UTFWin::RenderContext* ctx, TreeNode* node, const EA::RectT<float>* rect);   // +0x8c
 
     bool WindowInitialize();                                      // 0x00b1fbf0
     void WindowShutdown();                                        // 0x00961e80
@@ -368,7 +372,11 @@ struct TreeScrollbarSlot {
     float mPreferredY;                                     // +0x10
 };
 
-struct TreeNodeBase : public EA::COM::IUnknown32 {
+struct __declspec(novtable) TreeNodeBase {
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~TreeNodeBase() {}
+    virtual void* AsInterface(EA::COM::InterfaceId);
     virtual void Slot4();
     virtual void Slot5();
     virtual void OnFlagsChanged(unsigned int oldFlags, unsigned int newFlags);  // +0x18
@@ -377,7 +385,7 @@ struct TreeNodeBase : public EA::COM::IUnknown32 {
 };
 typedef char TreeNodeBaseSizeCheck[(sizeof(TreeNodeBase) == 0x0c) ? 1 : -1];
 
-class TreeNode : public TreeNodeBase, public eastl::intrusive_list_node {
+class __declspec(novtable) TreeNode : public TreeNodeBase, public eastl::intrusive_list_node {
  public:
     WinTreeView* mpTreeView;                                 // +0x14
     TreeNode* mpParent;                                      // +0x18
@@ -398,6 +406,7 @@ class TreeNode : public TreeNodeBase, public eastl::intrusive_list_node {
     void CalcVisibleLines();                                 // 0x00991280
     void ClearAll();
     int CollectVisible(TreeNode** out, unsigned int count);  // 0x009912e0
+    TreeNode();
     ~TreeNode();                                             // 0x00991410
     bool IsExpanded();                                       // 0x00991470
     bool IsExpandedInline() const { return ((mFlags >> 1) & 1) != 0; }
@@ -449,6 +458,8 @@ struct VisibleNodesVec {
     TreeNode** mpCap;
     uint32_t mAlloc;
     uint32_t mFirstVisibleRow;
+
+    VisibleNodesVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
 
     TreeNode** erase(TreeNode** first, TreeNode** last)
     {
@@ -504,9 +515,7 @@ struct __declspec(novtable) IWinTreeView : public IWinTreeViewBase {
     virtual void SetScrollbarEnabled(int which, int v);                        // +0x7c (slot 31)
     virtual int IsScrollbarVisible(int idx);                                   // +0x80 (slot 32)
 
-    IWinTreeView()
-        : mAutoScrollTimer1(EA::Stopwatch::kUnitsSeconds, false),
-          mAutoScrollTimer2(EA::Stopwatch::kUnitsSeconds, false) {}
+    inline IWinTreeView(WinTreeView* owner);
 
     uint32_t GetColor(unsigned idx);                                           // 0x0098f400
     void SetColor(unsigned idx, uint32_t c);                                   // 0x0098f420
@@ -1085,27 +1094,32 @@ int IWinTreeView::IsScrollbarVisible(int idx)
 
 // @ 0x0098fbe0
 namespace EA { namespace UTFWinControls {
+static inline void SetRect(EA::RectT<float>& dst, float l, float t, float r, float b)
+{
+    dst.mLeft = l;
+    dst.mTop = t;
+    dst.mRight = r;
+    dst.mBottom = b;
+}
 void WinTreeView::CalculateVisibleArea()
 {
-    float zero = 0.0f;
-    mVisibleArea.mRight = mArea.mRight - mArea.mLeft;
-    mVisibleArea.mLeft = zero;
-    mVisibleArea.mTop = zero;
-    mVisibleArea.mBottom = mArea.mBottom - mArea.mTop;
-    mVisibleArea.mLeft = zero + mBorders.mLeft;
-    mVisibleArea.mTop = mVisibleArea.mTop + mBorders.mTop;
-    mVisibleArea.mRight = mVisibleArea.mRight - mBorders.mRight;
-    mVisibleArea.mBottom = mVisibleArea.mBottom - mBorders.mBottom;
-    if (static_cast<IWinTreeView*>(this)->IsScrollbarVisible(1)) {
-        mVisibleArea.mRight = mVisibleArea.mRight - mScrollbars[1].mPreferredX;
+    SetRect(mVisibleArea, 0.0f, 0.0f, mArea.mRight - mArea.mLeft, mArea.mBottom - mArea.mTop);
+    mVisibleArea.mLeft += mBorders.mLeft;
+    mVisibleArea.mTop += mBorders.mTop;
+    mVisibleArea.mRight -= mBorders.mRight;
+    mVisibleArea.mBottom -= mBorders.mBottom;
+    if (static_cast<char>(IsScrollbarVisible(1))) {
+        mVisibleArea.mRight -= mScrollbars[1].mPreferredX;
     }
-    if (static_cast<IWinTreeView*>(this)->IsScrollbarVisible(0)) {
-        mVisibleArea.mBottom = mVisibleArea.mBottom - mScrollbars[0].mPreferredY;
+    if (static_cast<char>(IsScrollbarVisible(0))) {
+        mVisibleArea.mBottom -= mScrollbars[0].mPreferredY;
     }
-    if (mVisibleArea.mRight < mVisibleArea.mLeft || mVisibleArea.mBottom < mVisibleArea.mTop) {
-        mVisibleArea.mRight = mVisibleArea.mLeft;
-        mVisibleArea.mBottom = mVisibleArea.mTop;
+    if (mVisibleArea.mRight >= mVisibleArea.mLeft && mVisibleArea.mBottom >= mVisibleArea.mTop) {
+        return;
     }
+    _ReadWriteBarrier();
+    mVisibleArea.mRight = mVisibleArea.mLeft;
+    mVisibleArea.mBottom = mVisibleArea.mTop;
 }
 }}  // namespace EA::UTFWinControls
 
@@ -1312,6 +1326,7 @@ struct PickListIter {
         return *this;
     }
     EA::UTFWinControls::TreeNode* operator->() const { return mpNode; }
+    bool operator==(const PickListIter& o) const { return mpNode == o.mpNode; }
     bool operator!=(const PickListIter& o) const { return mpNode != o.mpNode; }
 };
 static inline PickListIter PickListBegin(eastl::intrusive_list<EA::UTFWinControls::TreeNode>& list)
@@ -1476,31 +1491,37 @@ void EA::UTFWinControls::WinTreeView::DrawTreeLines(EA::UTFWin::RenderContext* p
     }
 }
 
+static inline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static inline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+
 // @ 0x00990a90
 bool EA::UTFWinControls::WinTreeView::OnRebuild(EA::UTFWin::RenderContext* pCtx)
 {
     EA::UTFWin::Draw2D& b = pCtx->Begin2D(0);
-    float rw = mArea.mRight - mArea.mLeft;
-    float rh = mArea.mBottom - mArea.mTop;
-    EA::UTFWin::WindowMgrOps* mgr = mWindow.GetManager();
-    if (mgr)
-        mgr->GetCaptureTarget(0);
+    EA::RectT<float> rect;
+    rect.mLeft = 0.0f;
+    rect.mTop = 0.0f;
+    rect.mRight = RectWidth(mArea);
+    rect.mBottom = RectHeight(mArea);
+    EA::UTFWin::WindowOps* selfWin = this ? &mWindow : 0;
+    bool isFocused = (mWindow.GetManager()->GetCaptureTarget(1) == selfWin);
     unsigned int flags = mWindow.GetFlags();
-    if (mpBackground != 0) {
+    bool enabled = ((flags >> 1) & 1) != 0;
+    EA::UTFWin::DrawableOps* bg = mpBackground;
+    if (bg != 0) {
         DrawableRenderParams state;
         state.mFlags = 0;
         state.mUnused = 0;
         state.mFillColor = mFillColor;
         state.mShadeColor = mShadeColor;
-        EA::RectT<float> rect = {0.0f, 0.0f, rw, rh};
-        if (((flags >> 1) & 1) == 0)
+        if (!enabled)
             state.mFlags = 1;
-        else
+        else if (isFocused)
             state.mFlags = 3;
-        mpBackground->CreateRenderables(pCtx, &rect, &state);
+        bg->CreateRenderables(pCtx, &rect, &state);
     } else if (mColors[1] != 0) {
         b.SetColor(mColors[1]);
-        b.Fill(0.0f, 0.0f, rw, rh);
+        b.Fill(rect.mLeft, rect.mTop, rect.mRight, rect.mBottom);
     }
     CalculateRowHeight();
     if (mRowHeight == 0.0f)
@@ -1508,44 +1529,82 @@ bool EA::UTFWinControls::WinTreeView::OnRebuild(EA::UTFWin::RenderContext* pCtx)
 
     b.IntersectClip(mVisibleArea);
 
+    int level = 0;
     float x0 = mVisibleArea.mLeft - mScrollX;
-    float y0 = mVisibleArea.mTop - mScrollY;
-    float xind = x0;
+    float y = mVisibleArea.mTop - mScrollY;
+    float right = mVisibleArea.mRight - mScrollX;
+    EA::RectT<float> rootRect;
+    rootRect.mLeft = x0;
+    rootRect.mTop = y - mRowHeight;
+    rootRect.mRight = right;
+    rootRect.mBottom = y;
     if ((mTreeViewFlags & 2) != 0) {
-        if (mRootNode.mChildren.mAnchor.mpPrev != &mRootNode.mChildren.mAnchor)
-            DrawTreeLinesVirtual(pCtx, &mRootNode, 0);
-        xind = static_cast<float>(mIndentWidth) + x0;
+        if (!PickListEmpty(mRootNode.mChildren))
+            DrawTreeLinesVirtual(pCtx, &mRootNode, &rootRect);
+        x0 += static_cast<float>(mIndentWidth);
     }
 
     TreeNode* parent = &mRootNode;
-    TreeNode* it = static_cast<TreeNode*>(parent->mChildren.mAnchor.mpNext);
-    float y = y0;
-    int level = 0;
-    while (it != static_cast<TreeNode*>(&parent->mChildren.mAnchor)) {
-        if (mVisibleArea.mBottom <= y)
-            break;
-        if (y + mRowHeight > mVisibleArea.mTop) {
-            unsigned int indentU = mIndentWidth * level;
-            EA::UTFWin::Point2F pt;
-            pt.x = static_cast<float>(indentU) + xind;
-            pt.y = y;
-            if (it->mChildren.mAnchor.mpPrev != &it->mChildren.mAnchor && ((it->mFlags >> 1) & 1) != 0)
-                DrawTreeLinesVirtual(pCtx, it, &pt);
-            DrawTreeNodeVirtual(pCtx, it, &pt);
-        }
-        y += mRowHeight;
-        if (it->mChildren.mAnchor.mpPrev != &it->mChildren.mAnchor && ((it->mFlags >> 1) & 1) != 0) {
-            parent = it;
-            it = static_cast<TreeNode*>(parent->mChildren.mAnchor.mpNext);
-            ++level;
+    PickListIter it = PickListBegin(parent->mChildren);
+    while (it != PickListEnd(parent->mChildren)) {
+        float rowH = mRowHeight;
+        float subtreeY = static_cast<float>(static_cast<unsigned int>(it->mVisibleLineCount)) * rowH + y;
+        if (subtreeY <= 0.0f) {
+            y = subtreeY;
+            ++it;
             continue;
         }
-        it = static_cast<TreeNode*>(it->mpNext);
-        while (it == static_cast<TreeNode*>(&parent->mChildren.mAnchor) && parent->mpParent != 0) {
+        if (!(rowH + y <= 0.0f))
+            break;
+        if (PickListEmpty(it->mChildren) || !it->IsExpandedInline())
+            break;
+        EA::RectT<float> nodeRect;
+        nodeRect.mLeft = x0 + static_cast<float>(mIndentWidth * level);
+        nodeRect.mTop = y;
+        nodeRect.mRight = right;
+        nodeRect.mBottom = y + rowH;
+        if (nodeRect.mLeft != nodeRect.mRight && nodeRect.mTop != nodeRect.mBottom)
+            DrawTreeLinesVirtual(pCtx, it.mpNode, &nodeRect);
+        y += mRowHeight;
+        parent = it.mpNode;
+        it = PickListBegin(parent->mChildren);
+        ++level;
+    }
+
+    while (it != PickListEnd(mRootNode.mChildren)) {
+        if (!(mVisibleArea.mBottom > y))
+            break;
+        if (it == PickListEnd(parent->mChildren)) {
             TreeNode* up = parent;
             parent = parent->mpParent;
-            it = static_cast<TreeNode*>(up->mpNext);
-            --level;
+            it = PickListIter(static_cast<TreeNode*>(up->mpNext));
+            if ((uintptr_t)it.mpNode & 0x100)
+                --level;
+            else if ((uintptr_t)it.mpNode & 0x200)
+                --level;
+            else if ((uintptr_t)it.mpNode & 0x400)
+                --level;
+            else
+                --level;
+            continue;
+        }
+        EA::RectT<float> nodeRect;
+        nodeRect.mLeft = x0 + static_cast<float>(mIndentWidth * level);
+        nodeRect.mTop = y;
+        nodeRect.mRight = right;
+        nodeRect.mBottom = y + mRowHeight;
+        if (nodeRect.mLeft != nodeRect.mRight && nodeRect.mTop != nodeRect.mBottom) {
+            if (!PickListEmpty(it->mChildren) && it->IsExpandedInline())
+                DrawTreeLinesVirtual(pCtx, it.mpNode, &nodeRect);
+            DrawTreeNodeVirtual(pCtx, it.mpNode, &nodeRect);
+        }
+        y += mRowHeight;
+        if (!PickListEmpty(it->mChildren) && it->IsExpandedInline()) {
+            parent = it.mpNode;
+            it = PickListBegin(parent->mChildren);
+            ++level;
+        } else {
+            ++it;
         }
     }
     pCtx->End2D();
@@ -1985,73 +2044,80 @@ void* EA::UTFWinControls::BasicFactory_TreeNode::CreateInstance(void* unused, EA
     return 0;
 }
 
-// @ 0x00991a70
-EA::UTFWinControls::WinTreeView::WinTreeView()
+__forceinline EA::UTFWinControls::TreeNode::TreeNode()
 {
-    __assume(this != 0);
-    void** vptrs = static_cast<void**>(static_cast<void*>(this));
-    void** ifaceVptr = static_cast<void**>(static_cast<void*>(static_cast<IWinTreeView*>(this)));
-    *ifaceVptr = &kWindowNodeSubobjectVtbl;
-    vptrs[0] = &kWinTreeViewSerVtbl;
-    vptrs[1] = &kWinTreeViewWindowVtbl;
-    *ifaceVptr = &kWinTreeViewIfaceVtbl;
-    mInited = false;
-    TreeNodeRaw* root = static_cast<TreeNodeRaw*>(static_cast<void*>(&mRootNode));
-    root->mpRefCountVtbl = &kGmeRefCountVtbl;
-    root->mRefCount = 0;
-    root->mSiblingNode.mpPrev = 0;
-    root->mSiblingNode.mpNext = 0;
+    TreeNodeRaw* root = static_cast<TreeNodeRaw*>(static_cast<void*>(this));
+    *(void* volatile*)&root->mpRefCountVtbl = &kGmeRefCountVtbl;
+    mRefCount = 0;
+    mpPrev = 0;
+    mpNext = 0;
     root->mpVtbl = &kTreeNodeVtbl;
     root->mpRefCountVtbl = &kTreeNodeRefCountVtbl;
-    root->mpTreeView = 0;
-    root->mpParent = 0;
-    float z = kZeroFloat;
-    root->mChildren.mpPrev = &root->mChildren;
-    root->mChildren.mpNext = &root->mChildren;
-    root->mVisibleLineCount = 0;
-    root->mTextStyle = 0;
-    root->mNodeID = 0;
-    root->mFlags = 2;
+    mpTreeView = 0;
+    mpParent = 0;
+    eastl::intrusive_list_node* list = &mChildren.mAnchor;
+    list->mpPrev = list;
+    list->mpNext = list;
+    mVisibleLineCount = 0;
+    mTextStyle = 0;
+    mNodeID = 0;
+    mFlags = 2;
     root->mpCaptionCap = &kEmptyString16End;
     root->mpCaptionBegin = kEmptyString16;
     root->mpCaptionEnd = kEmptyString16;
-    root->mReserved44 = 0;
-    root->mpIcon = 0;
-    root->mpUserData = 0;
-    mBorders.mLeft = z;
-    mBorders.mTop = z;
-    mBorders.mRight = z;
-    mBorders.mBottom = z;
-    mVisibleArea.mLeft = 0.0f;
-    mVisibleArea.mTop = 0.0f;
-    mVisibleArea.mRight = 0.0f;
-    mVisibleArea.mBottom = 0.0f;
-    mTreeViewFlags = 0xb;
-    mItemHeight = 0;
-    mpDefaultIconDrawable.mpObject = 0;
-    mpExpanderDrawable.mpObject = 0;
-    mLineWidth = 2;
-    mIndentWidth = 0x18;
-    mLineIndent = 8;
-    mIconSpacing = 4;
-    mExpanderW = 0.0f;
-    mExpanderH = 0.0f;
-    mRowHeight = 0.0f;
-    mVisibleNodes.mpBegin = 0;
-    mVisibleNodes.mpEnd = 0;
-    mVisibleNodes.mpCap = 0;
-    mpLastClickedNode = 0;
-    mpPickNode = 0;
-    mPickType = 0;
-    mScrollbars[0].mScrollbar.mpObject = 0;
-    mScrollbars[0].mDrawable.mpObject = 0;
-    mScrollX = 0.0f;
-    mScrollY = 0.0f;
-    mScrollbars[1].mScrollbar.mpObject = 0;
-    mScrollbars[1].mDrawable.mpObject = 0;
-    mVirtualWidth = 0.0f;
-    mVirtualHeight = 0.0f;
-    mDoubleClickInterval = kHalfFloat;
+    mReserved44 = 0;
+    mpIcon = 0;
+    mpUserData = 0;
+}
+
+static __forceinline void SetWinTreeViewVptrs(EA::UTFWinControls::WinTreeView* self)
+{
+    void** vptrs = static_cast<void**>(static_cast<void*>(self));
+    vptrs[0] = &kWinTreeViewSerVtbl;
+    vptrs[1] = &kWinTreeViewWindowVtbl;
+    void** ifaceVptr = static_cast<void**>(static_cast<void*>(static_cast<EA::UTFWinControls::IWinTreeView*>(self)));
+    *ifaceVptr = &kWinTreeViewIfaceVtbl;
+}
+
+static __forceinline void FillRectF(EA::RectT<float>& r, float v)
+{
+    r.mLeft = v;
+    r.mTop = v;
+    r.mRight = v;
+    r.mBottom = v;
+}
+
+__forceinline EA::UTFWinControls::IWinTreeView::IWinTreeView(WinTreeView* owner)
+    : mInited((SetWinTreeViewVptrs(owner), false)),
+      mRootNode(),
+      mTreeViewFlags((FillRectF(mBorders, 4.0f), FillRectF(mVisibleArea, 0.0f), 0xb)),
+      mItemHeight(0),
+      mIndentWidth((mpDefaultIconDrawable.mpObject = 0, mpExpanderDrawable.mpObject = 0, 0x18)),
+      mLineWidth(2),
+      mLineIndent(8),
+      mIconSpacing(4),
+      mExpanderW(0.0f),
+      mExpanderH(0.0f),
+      mRowHeight(0.0f),
+      mVisibleNodes(),
+      mpLastClickedNode(0),
+      mpPickNode(0),
+      mPickType(0),
+      mScrollX((mScrollbars[0].mScrollbar.mpObject = 0, mScrollbars[0].mDrawable.mpObject = 0, mScrollbars[1].mScrollbar.mpObject = 0, mScrollbars[1].mDrawable.mpObject = 0, 0.0f)),
+      mScrollY(0.0f),
+      mVirtualWidth(0.0f),
+      mVirtualHeight(0.0f),
+      mAutoScrollTimer1(EA::Stopwatch::kUnitsSeconds, false),
+      mAutoScrollTimer2(EA::Stopwatch::kUnitsSeconds, false),
+      mDoubleClickInterval(kHalfFloat)
+{
+}
+
+// @ 0x00991a70
+EA::UTFWinControls::WinTreeView::WinTreeView()
+    : RetailCustomWindow(),
+      IWinTreeView(this)
+{
     mRootNode.mpParent = 0;
     mRootNode.mpTreeView = this;
     mColors[0] = 0xff000000;
@@ -2063,36 +2129,16 @@ EA::UTFWinControls::WinTreeView::WinTreeView()
     mColors[6] = 0xff0000ff;
     mColors[7] = 0xffffffff;
     mColors[8] = 0x30000000;
-    if (mScrollbars[1].mDrawable.mpObject != 0) {
-        IScrollbarDrawable* q = mScrollbars[1].mDrawable.mpObject;
-        mScrollbars[1].mDrawable.mpObject = 0;
-        q->Release();
-    }
-    if (mScrollbars[1].mScrollbar.mpObject != 0) {
-        IWinScrollbar* q = mScrollbars[1].mScrollbar.mpObject;
-        mScrollbars[1].mScrollbar.mpObject = 0;
-        q->Release();
-    }
+    mScrollbars[1].mDrawable = 0;
+    mScrollbars[1].mScrollbar = 0;
     mScrollbars[1].mEnabled = 0;
-    if (mScrollbars[0].mDrawable.mpObject != 0) {
-        IScrollbarDrawable* q = mScrollbars[0].mDrawable.mpObject;
-        mScrollbars[0].mDrawable.mpObject = 0;
-        q->Release();
-    }
-    if (mScrollbars[0].mScrollbar.mpObject != 0) {
-        IWinScrollbar* q = mScrollbars[0].mScrollbar.mpObject;
-        mScrollbars[0].mScrollbar.mpObject = 0;
-        q->Release();
-    }
-    SetWindowCursor(0x1002);
+    mScrollbars[0].mDrawable = 0;
+    mScrollbars[0].mScrollbar = 0;
     mScrollbars[0].mEnabled = 0;
-    unsigned int t = GetDoubleClickTime();
-    float f = static_cast<float>(static_cast<int>(t));
-    if (static_cast<int>(t) < 0)
-        f = f + kUint32ToFloatBias;
-    mDoubleClickInterval = f * kMillisToSeconds;
+    mWindow.SetCursorDirect(0x1002);
+    mWindow.SetFlagDirect(8, true);
+    mDoubleClickInterval = static_cast<float>(GetDoubleClickTime()) * kMillisToSeconds;
 }
-
 inline void EA::UTFWinControls::TreeNode::ClearAll()
 {
     InnerChildRemoveAllRecursive();

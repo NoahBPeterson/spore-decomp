@@ -543,7 +543,8 @@ int    __cdecl DominantAxis(const Vec3f* v);                                  //
 cSPVector2& operator+=(cSPVector2& a, const cSPVector2& b);                   // 0x0050e570
 cSPVector2& operator*=(cSPVector2& a, const float& s);                        // 0x0050d020
 
-struct AppendTag {};
+struct AppendTag { AppendTag() {} };
+struct AppendTagOuter { AppendTagOuter() {} };
 struct Tangent20 { unsigned w[5]; };
 struct Pair2 {
     unsigned int first, second;
@@ -573,21 +574,32 @@ struct VSetImpl {
     SpAlloc mAlloc;
 
     VSetImpl(const Alloc& a);                                                 // 0x00540470
+    T* begin() { return mpBegin; }
+    T* end() { return mpEnd; }
+    const T* begin() const { return mpBegin; }
+    const T* end() const { return mpEnd; }
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     T& operator[](unsigned int i) { return mpBegin[i]; }
-    const T& operator[](unsigned int i) const { return mpBegin[i]; }
+    const T& operator[](unsigned int i) const { const T* p = mpBegin + i; return *p; }
 };
 
 template <class T, int K>
 struct SkinVecK : VSetImpl<T> {
     SkinVecK(const Alloc& a) : VSetImpl<T>(a) {}
     SkinVecK& operator=(const SkinVecK& o);                                   // K=0: 0x00473500, K=1: 0x00473b00, K=2: 0x0050d070
-    void insert(T* where, T* first, T* last) { insert(where, first, last, AppendTag()); }
-    void insert(T* where, T* first, T* last, AppendTag t);
-    void resize(unsigned n);
+    void doInsert(T* where, const T* first, const T* last, const AppendTagOuter&) { insert(where, first, last, AppendTag()); }
+    void insert(T* where, const T* first, const T* last) { doInsert(where, first, last, AppendTagOuter()); }
+    void insert(T* where, const T* first, const T* last, AppendTag t);
+    void resize(unsigned n);                                                  // 0x004cd3c0
     void resize(unsigned n, const int& fill);
     void push_back(const T& v);
 };
+
+template <> void SkinVecK<Vec3f, 0>::insert(Vec3f*, const Vec3f*, const Vec3f*, AppendTag);           // 0x0050f180
+template <> void SkinVecK<cSPVector2, 1>::insert(cSPVector2*, const cSPVector2*, const cSPVector2*, AppendTag); // 0x0050f1b0
+template <> void SkinVecK<Tangent20, 2>::insert(Tangent20*, const Tangent20*, const Tangent20*, AppendTag);     // 0x0050f1e0
+template <> void SkinVecK<unsigned int, 0>::insert(unsigned int*, const unsigned int*, const unsigned int*, AppendTag); // 0x004778c0
+template <> void SkinVecK<unsigned int, 0>::resize(unsigned n);                                       // 0x004cd3c0
 
 typedef SkinVecK<Vec3f, 0>        SkinVec3;
 typedef SkinVecK<cSPVector2, 1>   SkinVec2;
@@ -606,12 +618,16 @@ struct SkinVecU32 {
 
     SkinVecU32(const Alloc& a) : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(a) {}
     SkinVecU32& operator=(const SkinVecU32& o);                               // 0x0050d4e0
+    unsigned int* begin() { return mpBegin; }
+    unsigned int* end() { return mpEnd; }
+    const unsigned int* begin() const { return mpBegin; }
+    const unsigned int* end() const { return mpEnd; }
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     unsigned int& operator[](unsigned int i) { return mpBegin[i]; }
-    const unsigned int& operator[](unsigned int i) const { return mpBegin[i]; }
+    const unsigned int& operator[](unsigned int i) const { const unsigned int* p = mpBegin + i; return *p; }
     unsigned int* erase(unsigned int* first, unsigned int* last);             // 0x004769b0
     void insert(unsigned int* pos, unsigned int n, const unsigned int& value); // 0x004cea40
-    void insert(unsigned int* where, unsigned int* first, unsigned int* last); // 0x0050e5c0
+    void insert(unsigned int* where, const unsigned int* first, const unsigned int* last); // 0x0050e5c0
     void push_back(const unsigned int& v);                                    // 0x00454860
     void resize(unsigned int n)                                               // 0x004cd3c0
     {
@@ -641,7 +657,7 @@ struct SkinChartPtrVec {
     bool empty() const;                                                       // 0x00526430
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     SkinChart*& operator[](unsigned int i) { return mpBegin[i]; }
-    SkinChart* const& operator[](unsigned int i) const { return mpBegin[i]; }
+    SkinChart* const& operator[](unsigned int i) const { SkinChart* const* p = mpBegin + i; return *p; }
     void push_back(SkinChart* const& v);                                      // 0x00454860
     void resize(unsigned int n);                                              // 0x004cd3c0
     void Destroy();                                                           // 0x00425990
@@ -658,8 +674,10 @@ struct SkinScratchVec {
     ScratchInfo* begin() { return mpBegin; }
     ScratchInfo* end() { return mpEnd; }
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
+    const ScratchInfo& operator[](unsigned int i) const { const ScratchInfo* p = mpBegin + i; return *p; }
     ScratchInfo* erase(ScratchInfo* first, ScratchInfo* last);                // 0x00530c80
     void insert(ScratchInfo* pos, unsigned int n, const ScratchInfo& value);  // 0x004cef00
+    void resizeTC(unsigned int n);                                            // 0x004cd440
     void resize(unsigned int n)                                               // 0x0050da10
     {
         if (n > size()) {
@@ -1709,64 +1727,71 @@ void SkinnerMesh::PackAndRescaleCharts(float padding)
     }
 }
 
+struct VecU32OutSize : eastl::vector<unsigned int, eastl::sp_vector_allocator> {
+    unsigned int size_out() const;                                            // 0x004746a0
+};
+
 // @ 0x0050c6c0
 void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
 {
-    int nVerts = static_cast<int>(mVertices.mpEnd - mVertices.mpBegin);
-    int nNorms = static_cast<int>(mNormals.mpEnd - mNormals.mpBegin);
-    int nUvs = static_cast<int>(mTextureCoordinates.mpEnd - mTextureCoordinates.mpBegin);
-    int nPieces = static_cast<int>(mTextureCharts.mpEnd - mTextureCharts.mpBegin);
-    unsigned nIdx = static_cast<unsigned>(mVertexIndices.mpEnd - mVertexIndices.mpBegin);
-    unsigned nTris = nIdx / 3;
-    int oVerts = static_cast<int>(other.mVertices.mpEnd - other.mVertices.mpBegin);
-    int oIdx = static_cast<int>(other.mVertexIndices.mpEnd - other.mVertexIndices.mpBegin);
-    int totalIdx = static_cast<int>(mVertexIndices.mpEnd - mVertexIndices.mpBegin) + oIdx;
+    int oldVerts = static_cast<int>(mVertices.size());
+    int oldNorms = static_cast<int>(mNormals.size());
+    int texCoordCount = static_cast<int>(mTextureCoordinates.size());
+    int cCount = static_cast<int>(mTextureCharts.size());
+    unsigned startIdx = mVertexIndices.size();
+    unsigned numTris = startIdx / 3;
+    int otherV = static_cast<int>(other.mVertices.size());
+    int otherIdxCount = static_cast<int>(other.mVertexIndices.size());
+    int newTotalIdx = static_cast<int>(mVertexIndices.size()) + otherIdxCount;
 
-    mVertices.insert(mVertices.mpEnd, other.mVertices.mpBegin, other.mVertices.mpEnd);
-    mUserDataV.insert(mUserDataV.mpEnd, other.mUserDataV.mpBegin, other.mUserDataV.mpEnd);
-    mNormals.insert(mNormals.mpEnd, other.mNormals.mpBegin, other.mNormals.mpEnd);
-    mTextureCoordinates.insert(mTextureCoordinates.mpEnd, other.mTextureCoordinates.mpBegin, other.mTextureCoordinates.mpEnd);
-    mTangents.insert(mTangents.mpEnd, other.mTangents.mpBegin, other.mTangents.mpEnd);
-    mNonManifoldEdgeIndices.insert(mNonManifoldEdgeIndices.mpEnd, other.mNonManifoldEdgeIndices.mpBegin, other.mNonManifoldEdgeIndices.mpEnd);
+    mVertices.insert(mVertices.end(), other.mVertices.begin(), other.mVertices.end());
+    mUserDataV.insert(mUserDataV.end(), other.mUserDataV.begin(), other.mUserDataV.end());
+    mNormals.insert(mNormals.end(), other.mNormals.begin(), other.mNormals.end());
+    mTextureCoordinates.insert(mTextureCoordinates.end(), other.mTextureCoordinates.begin(), other.mTextureCoordinates.end());
+    mTangents.insert(mTangents.end(), other.mTangents.begin(), other.mTangents.end());
+    mNonManifoldEdgeIndices.insert(mNonManifoldEdgeIndices.end(), other.mNonManifoldEdgeIndices.begin(), other.mNonManifoldEdgeIndices.end());
 
-    mTCInfos.resize(static_cast<unsigned>(mTextureCoordinates.mpEnd - mTextureCoordinates.mpBegin));
-    for (unsigned i = 0, n = static_cast<unsigned>(other.mTCInfos.mpEnd - other.mTCInfos.mpBegin); i < n; i++) {
-        mTCInfos.mpBegin[nUvs + i].unpacked_idx = other.mTCInfos.mpBegin[i].unpacked_idx + nPieces;
-        mTCInfos.mpBegin[nUvs + i].count = other.mTCInfos.mpBegin[i].count + nVerts;
+    mTCInfos.resizeTC(mTextureCoordinates.size());
+    ScratchSlots<4>();
+    for (unsigned i = 0, tcCount = other.mTCInfos.size(); i < tcCount; i++) {
+        mTCInfos.mpBegin[texCoordCount + i].unpacked_idx = other.mTCInfos[i].unpacked_idx + cCount;
+        mTCInfos.mpBegin[texCoordCount + i].count = other.mTCInfos[i].count + oldVerts;
     }
 
-    mVertexIndices.resize(totalIdx);
-    mNormalIndices.resize(totalIdx);
-    mTextureIndices.resize(totalIdx);
-    mNeighborIndices.resize(totalIdx);
-    for (unsigned i = 0; i < static_cast<unsigned>(oIdx); i++) {
-        mVertexIndices.mpBegin[nIdx + i] = other.mVertexIndices.mpBegin[i] + nVerts;
-        mNormalIndices.mpBegin[nIdx + i] = other.mNormalIndices.mpBegin[i] + nNorms;
-        mTextureIndices.mpBegin[nIdx + i] = other.mTextureIndices.mpBegin[i] + nUvs;
-        mNeighborIndices.mpBegin[nIdx + i] = nIdx + other.mNeighborIndices.mpBegin[i];
+    mVertexIndices.resize(newTotalIdx);
+    ScratchSlots<3>();
+    mNormalIndices.resize(newTotalIdx);
+    ScratchSlots<3>();
+    mTextureIndices.resize(newTotalIdx);
+    mNeighborIndices.resize(newTotalIdx);
+    for (unsigned i = 0; i < static_cast<unsigned>(otherIdxCount); i++) {
+        mVertexIndices.mpBegin[startIdx + i] = other.mVertexIndices[i] + oldVerts;
+        mNormalIndices.mpBegin[startIdx + i] = other.mNormalIndices[i] + oldNorms;
+        mTextureIndices.mpBegin[startIdx + i] = other.mTextureIndices[i] + texCoordCount;
+        mNeighborIndices.mpBegin[startIdx + i] = startIdx + other.mNeighborIndices[i];
     }
 
-    mNonManifoldEdgeIndices.resize(static_cast<unsigned>(mVertices.mpEnd - mVertices.mpBegin) + oVerts);
-    for (unsigned i = 0; i < static_cast<unsigned>(oVerts); i++)
-        mNonManifoldEdgeIndices.mpBegin[nVerts + i] = other.mNonManifoldEdgeIndices.mpBegin[i] + nIdx;
+    mNonManifoldEdgeIndices.resize(mVertices.size() + otherV);
+    ScratchSlots<3>();
+    for (unsigned i = 0; i < static_cast<unsigned>(otherV); i++)
+        mNonManifoldEdgeIndices.mpBegin[oldVerts + i] = other.mNonManifoldEdgeIndices[i] + startIdx;
 
     if (!other.mTextureCharts.empty()) {
-        int minusOne = -1;
-        mChartBoundaryIndices.resizeFill(totalIdx, minusOne);
-        mTextureCharts.resize(other.mTextureCharts.size() + nPieces);
+        mChartBoundaryIndices.resizeFill(newTotalIdx, -1);
+        ScratchSlots<2>();
+        mTextureCharts.resize(other.mTextureCharts.size() + cCount);
         for (unsigned j = 0, n = other.mTextureCharts.size(); j < n; j++) {
-            SkinChart* c = new("Skinner", 0, 0, 0, 0) SkinChart(*other.mTextureCharts.mpBegin[j]);
-            for (unsigned k = 0; k < c->tri_idxs.size(); k++)
-                c->tri_idxs.mpBegin[k] = c->tri_idxs.mpBegin[k] + nTris;
-            c->iter = c->iter + nPieces;
-            mTextureCharts.mpBegin[nPieces + j] = c;
+            SkinChart* c = new("Skinner", 0, 0, 0, 0) SkinChart(*other.mTextureCharts[j]);
+            for (unsigned k = 0; k < static_cast<const VecU32OutSize*>(&c->tri_idxs)->size_out(); k++)
+                c->tri_idxs[k] += numTris;
+            c->iter = c->iter + cCount;
+            mTextureCharts.mpBegin[cCount + j] = c;
         }
-        for (unsigned m = 0, n = static_cast<unsigned>(oIdx) / 3; m < n; m++) {
-            unsigned v = other.mChartIterIDs.mpBegin[m] - nPieces;
-            mChartIterIDs.push_back(v);
+        for (unsigned m = 0, n = static_cast<unsigned>(otherIdxCount) / 3; m < n; m++) {
+            mChartIterIDs.push_back(other.mChartIterIDs.mpBegin[m] - cCount);
         }
     }
-    mUserDataT.insert(mUserDataT.mpEnd, other.mUserDataT.mpBegin, other.mUserDataT.mpEnd);
+    mUserDataT.insert(mUserDataT.end(), other.mUserDataT.begin(), other.mUserDataT.end());
 }
 
 // @ 0x0050d4e0

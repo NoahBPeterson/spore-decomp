@@ -564,6 +564,7 @@ void cSPUIPieMenuItem::SetEnabled(int enabled)
     }
 }
 
+#pragma float_control(precise, off, push)
 // @ 0x00818000
 void cSPUIPieMenuItem::SetIcon(PieWindow* icon)
 {
@@ -571,28 +572,50 @@ void cSPUIPieMenuItem::SetIcon(PieWindow* icon)
     PieWindow* iconSlot = mpCurrentWindow->GetChild(0x122a5c7, true);
     if (mbUseImageIcon) {
         SetWindowImage(iconSlot, GetWindowImage(icon, -1), 0);
-        AssignRef(mpIconWindow, icon);
-    } else {
-        if (mpIconWindow) {
-            PieWindow* par = mpIconWindow->GetParent();
-            if (par) par->ChildRemove(mpIconWindow);
-            ReleaseRef(mpIconWindow);
+        PieWindow* old = mpIconWindow;
+        if (icon != old) {
+            if (icon) icon->AddRef();
+            mpIconWindow = icon;
+            if (old) old->Release();
         }
-        AssignRef(mpIconWindow, icon);
+    } else {
+        PieWindow* cur = mpIconWindow;
+        if (cur) {
+            PieWindow* par = cur->GetParent();
+            if (par) par->ChildRemove(mpIconWindow);
+            PieWindow* t = mpIconWindow;
+            if (t) { mpIconWindow = 0; t->Release(); }
+        }
+        PieWindow* old = mpIconWindow;
+        if (icon != old) {
+            if (icon) icon->AddRef();
+            mpIconWindow = icon;
+            if (old) old->Release();
+        }
         if (mpIconWindow) {
             PieWindow* par = mpIconWindow->GetParent();
             if (mpIconWindow->GetParent()) par->ChildRemove(mpIconWindow);
             iconSlot->ChildAdd(mpIconWindow);
             const EA::RectT<float>& slotArea = iconSlot->GetPhysicalArea();
-            EA::RectT<float> r = slotArea;
+            EA::RectT<float> r;
+            r.mLeft = slotArea.mLeft;
+            r.mTop = slotArea.mTop;
+            r.mRight = slotArea.mRight;
+            r.mBottom = slotArea.mBottom;
             const EA::RectT<float>& iconArea = mpIconWindow->GetPhysicalArea();
-            float x = ((r.mRight - r.mLeft) - (iconArea.mRight - iconArea.mLeft)) * 0.5f;
-            float y = ((r.mBottom - r.mTop) - (iconArea.mBottom - iconArea.mTop)) * 0.5f;
+            EA::RectT<float> ia;
+            ia.mLeft = iconArea.mLeft;
+            ia.mTop = iconArea.mTop;
+            ia.mRight = iconArea.mRight;
+            ia.mBottom = iconArea.mBottom;
+            float x = ((r.mRight - r.mLeft) - (ia.mRight - ia.mLeft)) * 0.5f;
+            float y = ((r.mBottom - r.mTop) - (ia.mBottom - ia.mTop)) * 0.5f;
             mpIconWindow->SetPosition(x, y);
             mpIconWindow->SetFlag(0x10, 1);
         }
     }
 }
+#pragma float_control(pop)
 
 // @ 0x008181e0
 void cSPUIPieMenu::SetItemEnabled(u32 id, int enabled)
@@ -813,6 +836,7 @@ void cSPUIPieMenuItem::MarkUnused()
     }
 }
 
+#pragma float_control(precise, off, push)
 // @ 0x008189a0
 void cSPUIPieMenuItem::Update()
 {
@@ -828,7 +852,7 @@ void cSPUIPieMenuItem::Update()
         if (hasText) {
             PieWindow* tw = mpCurrentWindow->GetChild(0x122d76c, true);
             if (tw) {
-                PieTextComponent* cmp = static_cast<PieTextComponent*>(tw->AsInterface(static_cast<EA::COM::InterfaceId>(0xf15f4bd)));
+                PieTextComponent* __restrict cmp = static_cast<PieTextComponent*>(tw->AsInterface(static_cast<EA::COM::InterfaceId>(0xf15f4bd)));
                 if (cmp) {
                     cmp->GetWindow()->SetFlag(1, 0);
                     EA::RectT<float> ra;
@@ -836,41 +860,52 @@ void cSPUIPieMenuItem::Update()
                     cmp->FitToText(0);
                     int fl = (mpCurrentWindow != mpLHSWindow ? 0x40 : 0x20) | 0x200;
                     AnchorWindowToWindow(target, cmp->GetWindow(), fl, 0);
-                    { const EA::RectT<float>& q = mpCurrentWindow->GetPhysicalArea(); rc = q; }
+                    { const EA::RectT<float>& q = mpCurrentWindow->GetPhysicalArea(); rc.mLeft = q.mLeft; rc.mTop = q.mTop; rc.mRight = q.mRight; rc.mBottom = q.mBottom; }
                     const EA::RectT<float>& b = cmp->GetWindow()->GetPhysicalArea();
                     rc.mRight = (b.mRight - b.mLeft) - (ra.mRight - ra.mLeft) + rc.mRight;
                     mpCurrentWindow->SetPhysicalArea(rc);
                 }
             }
         } else {
-            { const EA::RectT<float>& q = mpCurrentWindow->GetPhysicalArea(); rc = q; }
-            const EA::RectT<float>& tb = target->GetPhysicalArea();
+            PieWindow* __restrict targetElse = target;
+            { const EA::RectT<float>& q = mpCurrentWindow->GetPhysicalArea(); rc.mLeft = q.mLeft; rc.mTop = q.mTop; rc.mRight = q.mRight; rc.mBottom = q.mBottom; }
+            const EA::RectT<float>& tb = targetElse->GetPhysicalArea();
             rc.mRight = (tb.mRight - tb.mLeft) + rc.mLeft;
             mpCurrentWindow->SetPhysicalArea(rc);
         }
-        const EA::RectT<float>& ta = target->GetPhysicalArea();
-        float ax = (ta.mRight + ta.mLeft) * 0.5f;
-        float ay = (ta.mBottom + ta.mTop) * 0.5f;
-        mAnchorX = ax;
-        mAnchorY = ay;
-        float offx = 0.0f, offy = 0.0f;
+        const EA::RectT<float>& taRef = target->GetPhysicalArea();
+        EA::RectT<float> ta;
+        ta.mLeft = taRef.mLeft;
+        ta.mTop = taRef.mTop;
+        ta.mRight = taRef.mRight;
+        ta.mBottom = taRef.mBottom;
+        Point2D center;
+        center.x = (ta.mRight + ta.mLeft) * 0.5f;
+        center.y = (ta.mBottom + ta.mTop) * 0.5f;
+        mAnchorX = center.x;
+        mAnchorY = center.y;
+        Point2D off;
+        off.x = 0.0f;
+        off.y = 0.0f;
         PieWindow* extra = target->GetFill();
-        PieDrawableAnchor* anchor = 0;
-        if (extra) {
-            anchor = static_cast<PieDrawableAnchor*>(extra->AsInterface(static_cast<EA::COM::InterfaceId>(0x53eb526)));
-            if (anchor) {
-                anchor->AddRef();
-                const float* pr = anchor->GetAnchorOffset(&rc.mLeft, 0);
-                offx = pr[0];
-                offy = pr[1];
-            }
+        PieDrawableAnchor* anchor = extra
+            ? static_cast<PieDrawableAnchor*>(extra->AsInterface(static_cast<EA::COM::InterfaceId>(0x53eb526)))
+            : 0;
+        if (anchor) {
+            anchor->AddRef();
+            const float* pr = anchor->GetAnchorOffset(&rc.mLeft, 0);
+            off.x = pr[0];
+            off.y = pr[1];
         }
-        mAnchorX += offx;
-        mAnchorY += offy;
+        float ax2 = mAnchorX;
+        _ReadWriteBarrier();
+        mAnchorX = ax2 + off.x;
+        mAnchorY += off.y;
         if (anchor) anchor->Release();
     }
     mFlags &= ~3u;
 }
+#pragma float_control(pop)
 
 // @ 0x00818c80
 void cSPUIPieMenu::RemoveAllItems()

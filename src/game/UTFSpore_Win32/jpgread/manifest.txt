@@ -3,3 +3,4 @@
 ../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_is@@YGHPAX@Z  00863f90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jpgread.cpp  _JPG_close@4  00864910  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jpgread.cpp  _JPG_open@16  00864000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_read@@YGHPAUGINSTANCE@@PBUGINFO@@PAEH@Z  00864330  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

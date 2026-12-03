@@ -333,7 +333,11 @@ struct RehashHint {
 };
 
 struct FixedPool {
-    void* mpHead;  // +0x00
+    void* mpHead;         // +0x00
+    void* mpReserved;     // +0x04
+    void* mpNext;         // +0x08
+    void* mpCapacity;     // +0x0c
+    uint32_t mnNodeSize;  // +0x10
     void init(void* pBegin, uint32_t nSize, uint32_t nNodeSize, uint32_t nAlign, uint32_t nFlags);  // 0x00921260
 };
 
@@ -342,14 +346,19 @@ class TextStyleHashtable {
 public:
     struct HashTag { HashTag() {} };
     typedef HashTag EqTag;
+    struct EmptyFunctor { EmptyFunctor() {} };
 
     struct PoolDesc {
-        void* mpPoolBegin;      // +0x00
-        void* mpCursor;         // +0x04
-        void* mpPoolEnd;        // +0x08
-        void* mpOverflow;       // +0x0c
-        uint32_t mnNodeSize;    // +0x10
+        FixedPool mPool;        // +0x00 .. +0x13
         void* mpInlineBuckets;  // +0x14
+        PoolDesc(void* pNodes, void* pBuckets) {
+            mPool.mpHead = 0;
+            mPool.init(pNodes, 0x9f00, 0x27c, 4, 0);
+            mPool.mpNext = pNodes;
+            mPool.mpCapacity = static_cast<char*>(pNodes) + 0x9f00;
+            mPool.mnNodeSize = 0x27c;
+            mpInlineBuckets = pBuckets;
+        }
     };
 
     struct Policy {
@@ -357,7 +366,9 @@ public:
         float mfGrowth;   // +0x04
         uint32_t mNextResize;  // +0x08
 
-        uint32_t NextBucketCount(uint32_t nElementCount);  // 0x009213c0
+        Policy() {}
+        Policy(float fMaxLoad) : mfMaxLoad(fMaxLoad), mfGrowth(2.0f), mNextResize(0) {}
+        uint32_t NextBucketCount(uint32_t nElementCount) const;  // 0x009213c0
     };
 
     TextStyleHashtable(const HashTag& h, const EqTag& e = HashTag());            // 0x008ec6b0
@@ -373,16 +384,16 @@ public:
                            const EA::Text::TextStyle* pKey,
                            const void* pFlag);                                   // 0x008ec280
     void DoFreeNodes(void* pBuckets, uint32_t count);                            // 0x008ebbe0
-    void CommitInit(void* pBuckets, const void* a2, void* a3, void* a4,
-                    const void* a5, void* a6, PoolDesc* pDesc);                  // 0x008ec020
+    TextStyleHashNode** DoAllocateBuckets(uint32_t n);                           // external
+    void CommitInit(void* pBuckets, const HashTag& a2, const EmptyFunctor& a3,
+                    const EmptyFunctor& a4, const EqTag& a5,
+                    const EmptyFunctor& a6, const PoolDesc& pDesc);              // 0x008ec020
 
     uint32_t mHashBase;                     // +0x000
     TextStyleHashNode** mpBuckets;          // +0x004
     unsigned int mnBucketCount;             // +0x008
     unsigned int mnSize;                    // +0x00c
-    float mfMaxLoad;                        // +0x010
-    float mfGrowth;                         // +0x014
-    uint32_t mnNextResize;                  // +0x018
+    Policy mPolicy;                         // +0x010 .. +0x01b
     void* mpFreeList;                       // +0x01c
     uint32_t mPoolHeader;                   // +0x020
     void* mpPoolBegin;                      // +0x024
@@ -390,7 +401,7 @@ public:
     unsigned int mnNodeSize;                // +0x02c
     void* mpInlineBuckets;                  // +0x030
     void* mInlineBucketStorage[0x41];       // +0x034 .. +0x137
-    TextStyleHashNode mNodePool[64];        // +0x138 .. +0xa037
+    uint8_t mNodePool[64 * sizeof(TextStyleHashNode)];  // +0x138 .. +0xa037
 };
 
 class StackingContext {
@@ -442,6 +453,11 @@ struct FixedRuleVector : public RuleVec {
         mpBegin = mBuffer;
         mpCapacity = mpBegin + 16;
     }
+    ~FixedRuleVector()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete(mpBegin);
+    }
 };
 
 struct ResourceTableOps : public eastl::fixed_vector<EA::AutoRefCount<EA::COM::IUnknown32>, 127, true> {
@@ -461,16 +477,16 @@ struct ResourceTableOps : public eastl::fixed_vector<EA::AutoRefCount<EA::COM::I
 // Helper subclass for Page::Pick (commented UNDECLARABLE in EA/XHTML/Layout/Page.h).
 class PagePicker : public Page {
 public:
-    char Pick(const void* screenRect, uint32_t* out);  // 0x008ec4f0
+    char Pick(const void* screenRect, uint32_t* out);                                    // 0x008ec4f0
+    void CollectElementRules(const DOM::Element* pElement, RuleVec* pOut);               // 0x008ec970
+    void FilterRuleList(const DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut);      // 0x008ecc10
 };
 
 // External helpers called by Page methods.
 Resource::IResourceProvider* GetResourceProvider();                                      // 0x008fe480
 void ImageRequestCallbackThunk();                                                        // 0x008ec010
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
-void CollectElementRules(Page* pPage, const DOM::Element* pElement, RuleVec* pOut);      // 0x008ec970
-void FilterRuleList(Page* pPage, const DOM::Element* pElement,
-                    RuleVec* pIn, RuleVec* pOut);                                        // 0x008ecc10
+bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
 
 }  // namespace Layout
 
@@ -1107,34 +1123,53 @@ void EA::XHTML::Layout::Page::LoadImage(EA::XHTML::Layout::ImageRequester* pRequ
     }
 }
 
+extern void* gpEmptyBucketArray[2];
+
+// 0x008ec020
+void EA::XHTML::Layout::TextStyleHashtable::CommitInit(
+    void* pBuckets, const HashTag&, const EmptyFunctor&,
+    const EmptyFunctor&, const EqTag&, const EmptyFunctor&, const PoolDesc& pDesc)
+{
+    uint32_t nBucketCount = reinterpret_cast<uint32_t>(pBuckets);
+    mnBucketCount = 0;
+    mnSize = 0;
+    mPolicy = Policy(1.0f);
+    char* p = static_cast<char*>(pDesc.mPool.mpHead);
+    mpFreeList = 0;
+    reinterpret_cast<FixedPool*>(&mpFreeList)->init(p, 0x9f00, 0x27c, 4, 0);
+    mpPoolBegin = p;
+    mpPoolEnd = p + 0x9f00;
+    mnNodeSize = 0x27c;
+    mpInlineBuckets = pDesc.mpInlineBuckets;
+    if (nBucketCount < 2) {
+        mnBucketCount = 1;
+        mpBuckets = reinterpret_cast<TextStyleHashNode**>(&gpEmptyBucketArray[0]);
+        mnSize = 0;
+        mPolicy.mNextResize = 0;
+    } else {
+        mnBucketCount = mPolicy.NextBucketCount(nBucketCount);
+        mpBuckets = DoAllocateBuckets(mnBucketCount);
+    }
+}
+
 // @ 0x008ec6b0
 EA::XHTML::Layout::TextStyleHashtable::TextStyleHashtable(const HashTag& h, const EqTag& e)
 {
-    FixedPool pool;
-    pool.mpHead = 0;
-    pool.init(mNodePool, sizeof(mNodePool), sizeof(TextStyleHashNode), 4, 0);
-
-    PoolDesc desc;
-    desc.mpPoolBegin = mNodePool;
-    desc.mpCursor = mNodePool;
-    desc.mpPoolEnd = mNodePool + 64;
-    desc.mpOverflow = 0;
-    desc.mnNodeSize = sizeof(TextStyleHashNode);
-    desc.mpInlineBuckets = mInlineBucketStorage;
-
-    void* pBuckets = Hashtable_PrimeRehash(0x40);
-    CommitInit(pBuckets, &h, &desc, &desc, &e, &desc, &desc);
-
-    Policy pol;
-    pol.mfMaxLoad = 10000.0f;
-    pol.mfGrowth = 2.0f;
-    pol.mNextResize = 0;
-    mfMaxLoad = 10000.0f;
-    mfGrowth = 2.0f;
-    mnNextResize = 0;
-    uint32_t n = pol.NextBucketCount(mnSize);
-    if (n > mnBucketCount)
-        DoRehash(n);
+    struct InitHelper {
+        static __forceinline void InitTable(TextStyleHashtable* self, const HashTag& h, const EqTag& e,
+                                            const PoolDesc& desc) {
+            void* pBuckets = Hashtable_PrimeRehash(0x40);
+            self->CommitInit(pBuckets, h, EmptyFunctor(), EmptyFunctor(), e, EmptyFunctor(), desc);
+        }
+        static __forceinline void SetPolicy(TextStyleHashtable* self, const Policy& pol) {
+            self->mPolicy = pol;
+            uint32_t n = pol.NextBucketCount(self->mnSize);
+            if (n > self->mnBucketCount)
+                self->DoRehash(n);
+        }
+    };
+    InitHelper::InitTable(this, h, e, PoolDesc(mNodePool, mInlineBucketStorage));
+    InitHelper::SetPolicy(this, Policy(10000.0f));
 }
 
 // @ 0x008ec790
@@ -1153,7 +1188,7 @@ EA::XHTML::Layout::Page::Page()
     mAnchorPos = 0;
     mSelectionStart = 0;
     mSelectionEnd = 0;
-    new (PageStyleCache(this)) TextStyleHashtable(TextStyleHashtable::HashTag());
+    PageStyleCache(this)->TextStyleHashtable::TextStyleHashtable(TextStyleHashtable::HashTag());
 }
 
 // @ 0x008ec810
@@ -1224,72 +1259,64 @@ unsigned int EA::XHTML::Layout::Page::AllocateResourceSlot()
 bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
 {
     DOM::Node* pNewNode = const_cast<DOM::Node*>(pNew);
-    if (pNewNode == mpHoverNode)
-        return false;
+    if (pNewNode != mpHoverNode) {
+        bool bChanged = false;
+        PagePicker* pSelf = static_cast<PagePicker*>(this);
 
-    bool bChanged = false;
+        if (mpHoverNode) {
+            DOM::Node* n = mpHoverNode;
+            do {
+                DOM::Element* e = n->AsElement();
+                if (e) {
+                    FixedRuleVector rules, b, a;
 
-    for (DOM::Node* n = mpHoverNode; n; n = n->Parent()) {
-        DOM::Element* e = n->AsElement();
-        if (!e)
-            continue;
-
-        FixedRuleVector rules, a, b;
-
-        CollectElementRules(this, e, &rules);
-        FilterRuleList(this, e, &rules, &a);
-        e->mHoverState = 0;
-        FilterRuleList(this, e, &rules, &b);
-        if (IntRange_Equals(reinterpret_cast<IntRange*>(&a), reinterpret_cast<IntRange*>(&b)))
-            bChanged = true;
-
-        if (a.mpBegin && a.mpBegin != a.mpPoolBegin)
-            operator delete(a.mpBegin);
-        if (b.mpBegin && b.mpBegin != b.mpPoolBegin)
-            operator delete(b.mpBegin);
-        if (rules.mpBegin && rules.mpBegin != rules.mpPoolBegin)
-            operator delete(rules.mpBegin);
-    }
-
-    mpHoverNode = pNewNode;
-    if (!pNewNode)
-        return bChanged;
-
-    for (DOM::Node* n = pNewNode; n; n = n->Parent()) {
-        DOM::Element* e = n->AsElement();
-        if (!e)
-            continue;
-
-        FixedRuleVector rules, a, b;
-
-        CollectElementRules(this, e, &rules);
-        FilterRuleList(this, e, &rules, &a);
-        e->mHoverState = 1;
-        FilterRuleList(this, e, &rules, &b);
-
-        if (a.size() != b.size()) {
-            bChanged = true;
-        } else {
-            Style::Rule** p = b.mpBegin;
-            Style::Rule** pEnd = b.mpEnd;
-            Style::Rule** q = a.mpBegin;
-            while (p != pEnd) {
-                if (*p != *q) {
-                    bChanged = true;
-                    break;
+                    pSelf->CollectElementRules(e, &rules);
+                    pSelf->FilterRuleList(e, &rules, &a);
+                    e->mHoverState = 0;
+                    pSelf->FilterRuleList(e, &rules, &b);
+                    if (RuleVec_NotEqual(&a, &b))
+                        bChanged = true;
                 }
-                ++p;
-                ++q;
-            }
+                n = n->Parent();
+            } while (n);
         }
 
-        if (b.mpBegin && b.mpBegin != b.mpPoolBegin)
-            operator delete(b.mpBegin);
-        if (a.mpBegin && a.mpBegin != a.mpPoolBegin)
-            operator delete(a.mpBegin);
-        if (rules.mpBegin && rules.mpBegin != rules.mpPoolBegin)
-            operator delete(rules.mpBegin);
+        mpHoverNode = pNewNode;
+
+        if (pNewNode) {
+            DOM::Node* n = pNewNode;
+            do {
+                DOM::Element* e = n->AsElement();
+                if (e) {
+                    FixedRuleVector rules, a, b;
+
+                    pSelf->CollectElementRules(e, &rules);
+                    pSelf->FilterRuleList(e, &rules, &a);
+                    e->mHoverState = 1;
+                    pSelf->FilterRuleList(e, &rules, &b);
+
+                    if ((a.mpEnd - a.mpBegin) == (b.mpEnd - b.mpBegin)) {
+                        Style::Rule** p = b.mpBegin;
+                        Style::Rule** pEnd = b.mpEnd;
+                        Style::Rule** q = a.mpBegin;
+                        while (p != pEnd) {
+                            if (*p != *q) {
+                                bChanged = true;
+                                break;
+                            }
+                            ++p;
+                            ++q;
+                        }
+                    } else {
+                        bChanged = true;
+                    }
+                }
+                n = n->Parent();
+            } while (n);
+        }
+
+        return bChanged;
     }
 
-    return bChanged;
+    return false;
 }

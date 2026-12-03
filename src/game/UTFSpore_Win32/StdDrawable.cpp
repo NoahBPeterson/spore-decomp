@@ -278,87 +278,86 @@ void StdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::Re
 bool StdDrawable::HitTest(const EA::RectT<float>& rect, const int* pt, int unused)
 {
     (void)unused;
-    int hitPt[2];
-    hitPt[0] = pt[0];
-    hitPt[1] = pt[1];
-    float rectW = rect.mRight - rect.mLeft;
-    float rectH = rect.mBottom - rect.mTop;
-    if (!(hitPt[0] > -1 && hitPt[0] < rectW))
+    int px0 = pt[0];
+    if (px0 < 0 || px0 >= (rect.mRight - rect.mLeft))
         return false;
-    if (!(hitPt[1] > -1 && hitPt[1] < rectH))
+    int py0 = pt[1];
+    if (py0 < 0 || py0 >= (rect.mBottom - rect.mTop))
         return false;
-    if (mHitMask == 0)
-        return true;
+    HitMask* hitMask = mHitMask;
+    if (hitMask != 0) {
+        int hitPt[2];
+        OrderedStore(hitPt[0], px0);
+        OrderedStore(hitPt[1], py0);
 
-    const int* maskSize = mHitMask->GetSize();
-    int scalingType = mScalingType;
-    int maskW = maskSize[0];
-    int maskH = maskSize[1];
-    switch (scalingType) {
-    case 1:
-        hitPt[0] = static_cast<int>((pt[0] * maskW) / rectW);
-        hitPt[1] = static_cast<int>((pt[1] * maskH) / rectH);
-        break;
-    case 2:
-    case 4: {
-        float maskWf = maskW;
-        float maskHf = maskH;
-        float srcBottom = (1.0f - mAreaB) * maskHf;
-        float srcLeft = mAreaL * maskWf;
-        float srcRight = (1.0f - mAreaR) * maskWf;
-        float srcTop = mAreaT * maskHf;
-        float dstRight = rectW - (maskWf - srcRight);
-        float dstBottom = rectH - (maskHf - srcBottom);
-        float dstLeft = srcLeft;
-        if (dstRight - srcLeft < 0.0f) {
-            dstRight = (dstRight + srcLeft) * 0.5f;
-            dstLeft = dstRight;
-        }
-        float dstSpanY = dstBottom - srcTop;
-        if (dstSpanY < 0.0f) {
-            dstRight = (dstRight + dstLeft) * 0.5f;
-            dstLeft = dstRight;
-        }
-        hitPt[0] = pt[0];
-        float px = hitPt[0];
-        if (dstLeft <= px) {
-            if (px <= dstRight) {
-                float srcSpanX = srcRight - srcLeft;
-                if (dstRight - dstLeft <= 0.0f || srcSpanX <= 0.0f) {
-                    hitPt[0] = static_cast<int>(srcRight + srcLeft) / 2;
-                } else if (scalingType == 2) {
-                    hitPt[0] = static_cast<int>(((px - dstLeft) * srcSpanX) / (dstRight - dstLeft) + srcLeft);
-                } else {
-                    hitPt[0] = static_cast<int>(px - dstLeft) % static_cast<int>(srcSpanX) + static_cast<int>(srcLeft);
-                }
-            } else {
-                hitPt[0] = static_cast<int>((px - dstRight) + srcRight);
+        const int* maskSize = hitMask->GetSize();
+        int scalingType = mScalingType;
+        int maskW = maskSize[0];
+        int maskH = maskSize[1];
+        switch (scalingType) {
+        case 1:
+            hitPt[0] = static_cast<int>((pt[0] * maskW) / (rect.mRight - rect.mLeft));
+            hitPt[1] = static_cast<int>((pt[1] * maskH) / (rect.mBottom - rect.mTop));
+            break;
+        case 3:
+            hitPt[0] = pt[0] % maskW;
+            hitPt[1] = pt[1] % maskH;
+            break;
+        case 2:
+        case 4: {
+            EA::RectT<float> srcRect;
+            float maskWf = (float)maskW;
+            float maskHf = (float)maskH;
+            srcRect.mLeft = mAreaL * maskWf;
+            srcRect.mTop = mAreaT * maskHf;
+            srcRect.mRight = (1.0f - mAreaR) * maskWf;
+            srcRect.mBottom = (1.0f - mAreaB) * maskHf;
+            float dstLeft = srcRect.mLeft;
+            float dstRight = (rect.mRight - rect.mLeft) - (maskWf - srcRect.mRight);
+            float dstBottom = (rect.mBottom - rect.mTop) - (maskHf - srcRect.mBottom);
+            if (dstRight - srcRect.mLeft < 0.0f) {
+                dstRight = (dstRight + srcRect.mLeft) * 0.5f;
+                dstLeft = dstRight;
             }
-        }
-        hitPt[1] = pt[1];
-        float py = hitPt[1];
-        if (srcTop <= py) {
-            if (dstBottom < py) {
-                hitPt[1] = static_cast<int>((py - dstBottom) + srcBottom);
+            float dstSpanY = dstBottom - srcRect.mTop;
+            if (dstSpanY < 0.0f) {
+                dstRight = (dstRight + dstLeft) * 0.5f;
+                dstLeft = dstRight;
+            }
+            float px = (float)pt[0];
+            if (px < dstLeft) {
+                hitPt[0] = pt[0];
+            } else if (px > dstRight) {
+                hitPt[0] = static_cast<int>((px - dstRight) + srcRect.mRight);
             } else {
-                float srcSpanY = srcBottom - srcTop;
-                if (dstSpanY <= 0.0f || srcSpanY <= 0.0f) {
-                    hitPt[1] = static_cast<int>(srcBottom + srcTop) / 2;
+                if (dstRight - dstLeft <= 0.0f || (srcRect.mRight - srcRect.mLeft) <= 0.0f) {
+                    hitPt[0] = static_cast<int>(srcRect.mRight + srcRect.mLeft) / 2;
                 } else if (scalingType == 2) {
-                    hitPt[1] = static_cast<int>(((py - srcTop) * srcSpanY) / dstSpanY + srcTop);
+                    hitPt[0] = static_cast<int>(((px - dstLeft) * (srcRect.mRight - srcRect.mLeft)) / (dstRight - dstLeft) + srcRect.mLeft);
                 } else {
-                    hitPt[1] = static_cast<int>(py - srcTop) % static_cast<int>(srcSpanY) + static_cast<int>(srcTop);
+                    hitPt[0] = static_cast<int>(px - dstLeft) % static_cast<int>(srcRect.mRight - srcRect.mLeft) + static_cast<int>(srcRect.mLeft);
                 }
             }
+            float py = (float)pt[1];
+            if (py < srcRect.mTop) {
+                hitPt[1] = pt[1];
+            } else if (py > dstBottom) {
+                hitPt[1] = static_cast<int>((py - dstBottom) + srcRect.mBottom);
+            } else {
+                if (dstSpanY <= 0.0f || (srcRect.mBottom - srcRect.mTop) <= 0.0f) {
+                    hitPt[1] = static_cast<int>(srcRect.mBottom + srcRect.mTop) / 2;
+                } else if (scalingType == 2) {
+                    hitPt[1] = static_cast<int>(((py - srcRect.mTop) * (srcRect.mBottom - srcRect.mTop)) / dstSpanY + srcRect.mTop);
+                } else {
+                    hitPt[1] = static_cast<int>(py - srcRect.mTop) % static_cast<int>(srcRect.mBottom - srcRect.mTop) + static_cast<int>(srcRect.mTop);
+                }
+            }
+            break;
         }
-        break;
+        }
+        return mHitMask->HitTest(hitPt);
     }
-    case 3:
-        hitPt[0] = pt[0] % maskW;
-        hitPt[1] = pt[1] % maskH;
-        break;
-    }
-    return mHitMask->HitTest(hitPt);
+    return true;
 }
 
 // @ 0x009883c0

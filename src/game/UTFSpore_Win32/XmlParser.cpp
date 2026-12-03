@@ -161,6 +161,7 @@ void XmlParser::RecordContextChars(short* p, int n)
     }
 }
 
+#pragma function(memcpy)
 // @ 0x008e5670
 __declspec(noinline) wchar_t* XmlParser::GetErrorContext()
 {
@@ -168,11 +169,12 @@ __declspec(noinline) wchar_t* XmlParser::GetErrorContext()
         int idx = mLineIndex - 0x40;
         if (idx >= 0) {
             memcpy(mLineBuffer, mLineBuffer + idx, 0x80);
+            mLineIndex = 0x40;
         } else {
             memcpy(mLineBuffer - idx, mLineBuffer, idx * 2 + 0x80);
             memcpy(mLineBuffer, mLineBuffer + idx + 0x100, idx * -2);
+            mLineIndex = 0x40;
         }
-        mLineIndex = 0x40;
     } else if (static_cast<unsigned int>(mLineIndex) > 0x40) {
         memcpy(mLineBuffer, mLineBuffer + mLineIndex - 0x40, 0x80);
         mLineIndex = 0x40;
@@ -180,6 +182,7 @@ __declspec(noinline) wchar_t* XmlParser::GetErrorContext()
     mLineBuffer[mLineIndex] = 0;
     return mLineBuffer;
 }
+#pragma intrinsic(memcpy)
 
 // @ 0x008e5730
 int XmlParser::ReportError(void* parser, const wchar_t* uri)

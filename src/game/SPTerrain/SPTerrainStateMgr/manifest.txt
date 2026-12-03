@@ -13,3 +13,4 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?Reset@TerrainStateMgrLayout@@QAEX_N@Z  00fc04b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?RatioToHeight@TerrainStateMgrLayout@@QAEOM@Z  00fbd9d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetColorRampPoints@TerrainStateMgrLayout@@QAEXUOwnedFloatVector@@UOwnedVector3Vector@@@Z  00fbf1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?RebuildColorRamp@TerrainStateMgrLayout@@QAEXXZ  00fbee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
