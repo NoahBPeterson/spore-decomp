@@ -14,3 +14,4 @@
 ../src/game/UTFSpore_Win32/text1.cpp  ?CreateDefault@WinText@@SAPAVIWinTextBase@@HI@Z  00989130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?SetTextSize@WinText@@UAEXM@Z  009887b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?SetFlag@WinText@@UAEXIE@Z  00988710  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?SetWindow@Subtitles@@QAE_NPAVIWinTextBase@@@Z  008329b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

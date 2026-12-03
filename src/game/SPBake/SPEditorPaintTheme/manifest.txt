@@ -25,3 +25,4 @@
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?SetRegionColor@cSPEditorPaintThemeRetail@SP@@QAEXUcSPColorRGB@@I@Z  004b3c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?GenerateSkinPaintFromRegionPaint@cSPEditorPaintThemeRetail@SP@@QAEXPAVcSPEditorModel@2@@Z  004b3e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?FindOrInsertColor@PaintRbTreeOps@@QAEPAMPBUColorKey@@@Z  004b5370  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?DoInsertValue@?$VectorImpl@UPaintRecord11c@@USpVectorAlloc@PaintEastl@@@PaintEastl@@QAEXPAUPaintRecord11c@@ABU3@@Z  004b5690  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

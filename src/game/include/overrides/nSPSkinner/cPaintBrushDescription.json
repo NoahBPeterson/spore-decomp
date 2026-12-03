@@ -1,0 +1,20 @@
+{
+  "nSPSkinner::cPaintBrushDescription": {
+    "append": [
+      {
+        "name": "mRuntimeComponentId",
+        "type": "int",
+        "desc": "prim:int",
+        "size": 4
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_3()",
+        "replace": "virtual nSPSkinner::cPaintBrushDescription * GetChain()",
+        "evidence": "0x0053a4a0 (nSPSkinner::cPaintBrushDescription::GetChain) accesses mChainId at +0x18 and mRuntimeComponentId at +0xac on cPaintBrushDescription* (with res->mRuntimeComponentId at +0xb4 and return res + 8)"
+      }
+    ],
+    "evidence": "0x0053a4a0 reads mRuntimeComponentId at cPaintBrushDescription+0xac (cSPSkinPaintParticleDescription+0xb4) and implements GetChain() directly on cPaintBrushDescription (slot 3) without a cSPSkinPaintParticleDescription adjustor thunk; retail sizeof(cPaintBrushDescription) == 0xb0"
+  }
+}

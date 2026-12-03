@@ -1101,22 +1101,28 @@ void FactoryConfiguration::AddLegacyPropertyTypes()
 }  // namespace Audio
 }  // namespace EA
 
+struct PropertyPair_00a19600 {
+    uint32_t first;
+    EA::Variant second;
+    PropertyPair_00a19600(uint32_t k, const EA::Variant& v) : first(k), second(v) {}
+};
+struct InsertResult_00a19600 {
+    PropertyEntry* first;
+    bool second;
+};
+
 // @ 0x00a19600
 void ConfigurationInterface::SetProperty(uint32_t key, const EA::Variant* value)
 {
     EA::Audio::ResourceConfiguration& owner = OwnerOf(this);
-    PropertyEntry* end = owner.mPropertyMap.mpEnd;
-    PropertyEntry* it = LowerBoundPropertyMap(owner.mPropertyMap.mpBegin, end, &key, false);
-    if (it == end || key < it->first || it == it + 1)
-        it = end;
-    if (it != end) {
+    PropertyVectorMap& map = *static_cast<PropertyVectorMap*>(static_cast<void*>(&owner.mPropertyMap));
+    PropertyEntry* it = find_local(owner.mPropertyMap, key);
+    if (it != owner.mPropertyMap.mpEnd) {
         it->second = *value;
     } else {
-        PropertyEntry entry;
-        entry.first = key;
-        entry.second = *value;
-        PropertyVectorMap* map = static_cast<PropertyVectorMap*>(static_cast<void*>(&owner.mPropertyMap));
-        map->Insert(&entry, entry);
+        PropertyPair_00a19600 entry(key, *value);
+        InsertResult_00a19600 res;
+        map.Insert(reinterpret_cast<PropertyEntry*>(&res), *reinterpret_cast<const PropertyEntry*>(&entry));
     }
 }
 

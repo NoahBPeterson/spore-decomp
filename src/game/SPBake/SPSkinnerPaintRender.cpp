@@ -1581,87 +1581,133 @@ bool cPaintRenderJob::Render()
 }
 }  // namespace nSPSkinner
 
-// @ 0x005183c0
 namespace nSPSkinner {
+struct Vec2f_3c0 {
+    float x, y;
+    inline Vec2f_3c0() {}
+    inline Vec2f_3c0(const float& x_, const float& y_) { x = x_; y = y_; }
+};
+struct Vec3f_3c0 {
+    float x, y, z;
+};
+struct Vec4f_3c0 {
+    float x, y, z, w;
+    inline Vec4f_3c0() {}
+    inline Vec4f_3c0(float x_, float y_, const float& z_, const float& w_) { x = x_; y = y_; z = z_; w = w_; }
+};
+template <uint8_t R, uint8_t G, uint8_t B, uint8_t A>
+inline uint32_t PackRGBA_3c0()
+{
+    uint8_t c[4] = { R, G, B, A };
+    return *(uint32_t*)c;
+}
+struct CreatureBlockRetail_3c0 {
+    uint8_t pad00[0x8c];
+};
+struct CreatureResourceRetail_3c0 {
+    uint8_t pad00[0x98];
+    eastl::vector<CreatureBlockRetail_3c0, eastl::sp_vector_allocator> mBlocks;
+};
+struct RTTBufferOps_3c0 : public cRTTBuffer {
+    void BeginDraw_00528e90();                                       // 0x00528e90
+    void WriteMask_00529280(bool r, bool g, bool b, bool a);         // 0x00529280
+    unsigned int BeginTriangles_00529520(unsigned int count);        // 0x00529520
+    void Vertex_005295b0(const Vec2f_3c0& pos, const Vec2f_3c0& uv, const Vec3f_3c0& norm, uint32_t color); // 0x005295b0
+    void EndTriangles_00529690();                                    // 0x00529690
+    void DrawQuad_005296b0(const Vec2f_3c0& a, const Vec2f_3c0& b, uint32_t color); // 0x005296b0
+    void EndDraw_00529bf0();                                         // 0x00529bf0
+    void Swap_00518b00(RTTBufferOps_3c0* o);                         // 0x00518b00
+};
+static inline void SetParam_3c0(RTTBufferOps_3c0* buf, int idx, const Vec4f_3c0& v)
+{
+    if (buf->maxparam <= idx)
+        buf->maxparam = idx + 1;
+    *reinterpret_cast<Vec4f_3c0*>(&buf->params[idx]) = v;
+}
+static inline void SetTex_3c0(RTTBufferOps_3c0* buf, int idx, Raster* raster)
+{
+    if (raster != 0 && buf->maxtexture <= idx)
+        buf->maxtexture = idx + 1;
+    buf->textures[idx] = raster;
+}
+// @ 0x005183c0
 bool cPaintDilateJob::Render()
 {
-    cSPVector2 zeroUV;
+    Vec2f_3c0 zeroUV;
     zeroUV.x = kZero;
     zeroUV.y = kZero;
-    cSPVector3 zeroNormal;
+    Vec3f_3c0 zeroNormal;
     zeroNormal.x = kZero;
     zeroNormal.y = kZero;
     zeroNormal.z = kZero;
-    uint32_t col0 = 0xff000000u;
-    uint32_t col1 = 0x00000000u;
+    uint32_t c0 = PackRGBA_3c0<0, 0, 0, 0xff>();
+    uint32_t col1 = PackRGBA_3c0<0, 0, 0, 0>();
 
-    cPaintSystem* ps = GetPaintSystem();
-    cRTTBuffer* buf = ps->mpMaterial->mComponents[mComponent];
+    RTTBufferOps_3c0* buf = static_cast<RTTBufferOps_3c0*>(PaintMaterialOf(PaintSystem())->mComponents[mComponent]);
 
     if (mStage == 0) {
-        buf->BeginDraw();
-        buf->WriteMask(false, false, false, true);
+        buf->BeginDraw_00528e90();
+        buf->WriteMask_00529280(false, false, false, true);
         buf->material = 0xf8b396;
-        buf->BeginTriangles(2);
-        cSPVector2 p0; p0.x = kZero; p0.y = kZero;
-        cSPVector2 p1; p1.x = kOne;  p1.y = kZero;
-        cSPVector2 p2; p2.x = kOne;  p2.y = kOne;
-        cSPVector2 p3; p3.x = kZero; p3.y = kOne;
-        buf->Vertex(p0, zeroUV, zeroNormal, col1);
-        buf->Vertex(p1, zeroUV, zeroNormal, col1);
-        buf->Vertex(p2, zeroUV, zeroNormal, col1);
-        buf->Vertex(p2, zeroUV, zeroNormal, col1);
-        buf->Vertex(p3, zeroUV, zeroNormal, col1);
-        buf->Vertex(p0, zeroUV, zeroNormal, col1);
-        buf->EndTriangles();
+        buf->BeginTriangles_00529520(2);
+        buf->Vertex_005295b0(Vec2f_3c0(kZero, kZero), zeroUV, zeroNormal, col1);
+        buf->Vertex_005295b0(Vec2f_3c0(kOne,  kZero), zeroUV, zeroNormal, col1);
+        buf->Vertex_005295b0(Vec2f_3c0(kOne,  kOne),  zeroUV, zeroNormal, col1);
+        buf->Vertex_005295b0(Vec2f_3c0(kOne,  kOne),  zeroUV, zeroNormal, col1);
+        buf->Vertex_005295b0(Vec2f_3c0(kZero, kOne),  zeroUV, zeroNormal, col1);
+        buf->Vertex_005295b0(Vec2f_3c0(kZero, kZero), zeroUV, zeroNormal, col1);
+        buf->EndTriangles_00529690();
 
-        cMesh* mesh = ps->mpBakedMesh.get();
-        uint32_t i = 0;
+        cMesh* mesh = PaintMeshOf(PaintSystem());
+        SP::cSkinObject* pSkin = GetCreatureSkin(PaintSystem());
+        CreatureBlockRetail_3c0* blocks = reinterpret_cast<CreatureResourceRetail_3c0*>(pSkin->mResource.get())->mBlocks.mpBegin;
+        int numBlocks = reinterpret_cast<CreatureResourceRetail_3c0*>(pSkin->mResource.get())->mBlocks.size();
+        (void)blocks; (void)numBlocks;
+        uint32_t triIdx = 0;
         uint32_t remaining = mesh->mVertexIndices_TV.size() / 3;
         while (remaining != 0) {
-            unsigned int got = buf->BeginTriangles(remaining);
-            uint32_t end = got * 3 + i;
-            for (; i < end; ++i) {
-                const cSPVector2& uv = mesh->mTextureCoordinates[mesh->mTextureIndices_TV[i]];
-                buf->Vertex(uv, uv, zeroNormal, col0);
+            unsigned int triGot = buf->BeginTriangles_00529520(remaining);
+            uint32_t triEnd = triGot * 3 + triIdx;
+            for (; triIdx < triEnd; ++triIdx) {
+                buf->Vertex_005295b0(
+                    *reinterpret_cast<const Vec2f_3c0*>(&mesh->mTextureCoordinates[mesh->mTextureIndices_TV[triIdx]]),
+                    *reinterpret_cast<const Vec2f_3c0*>(&mesh->mTextureCoordinates[mesh->mTextureIndices_TV[triIdx]]),
+                    zeroNormal, c0);
             }
-            remaining -= got;
-            buf->EndTriangles();
+            remaining -= triGot;
+            buf->EndTriangles_00529690();
         }
-        buf->WriteMask(true, true, true, true);
-        buf->EndDraw();
+        buf->WriteMask_00529280(true, true, true, true);
+        buf->EndDraw_00529bf0();
         mStage = 1;
         return false;
     }
 
-    int cap = AppSystem()->IsMultiCore() ? 8 : 2;
-    int rem = mPasses - mStage + 1;
-    int n = MinRef(rem, cap);
-    cRTTBuffer* cur = buf;
-    cRTTBuffer* dst = ps->mpMaterial->mComponents[2];
-    cSPVector2 uvMin; uvMin.x = kZero; uvMin.y = kZero;
-    cSPVector2 uvMax; uvMax.x = kOne;  uvMax.y = kOne;
+    int maxSteps = AppSystem()->IsMultiCore() ? 8 : 2;
+    int capN = MinRef(mPasses - mStage + 1, maxSteps);
+    RTTBufferOps_3c0* srcBuf = buf;
+    RTTBufferOps_3c0* target = static_cast<RTTBufferOps_3c0*>(PaintMaterialOf(PaintSystem())->mComponents[2]);
 
-    for (int i = 0; i < n; ++i) {
-        dst->BeginDraw();
-        dst->material = 0xfa2f3df4;
-        float invW = 1.0f / buf->mWidth;
-        float invH = 1.0f / buf->mHeight;
-        RTTSetParam(dst, 0, invW, invH, kZero, kZero);
-        RTTSetTexture(dst, 0, buf->mTexture);
-        dst->DrawQuad(uvMin, uvMax, 0xffffffffu);
-        dst->EndDraw();
-        dst->Swap(buf);
+    for (int i = 0; i < capN; ++i) {
+        target->BeginDraw_00528e90();
+        target->material = 0xfa2f3df4;
+        SetParam_3c0(target, 0, Vec4f_3c0(1.0f / buf->mWidth, 1.0f / buf->mHeight, kZero, kZero));
+        SetTex_3c0(target, 0, buf->mTexture);
+        target->DrawQuad_005296b0(Vec2f_3c0(kZero, kZero), Vec2f_3c0(kOne, kOne), 0xffffffffu);
+        target->EndDraw_00529bf0();
+        target->Swap_00518b00(buf);
+        ScratchSlots<14>();
     }
-    if (buf != cur) {
-        dst->BeginDraw();
-        dst->material = 0xa0468560;
-        RTTSetTexture(dst, 0, buf->mTexture);
-        dst->DrawQuad(uvMin, uvMax, 0xffffffffu);
-        dst->EndDraw();
-        dst->Swap(buf);
+    if (buf != srcBuf) {
+        target->BeginDraw_00528e90();
+        target->material = 0xa0468560;
+        SetTex_3c0(target, 0, buf->mTexture);
+        target->DrawQuad_005296b0(Vec2f_3c0(kZero, kZero), Vec2f_3c0(kOne, kOne), 0xffffffffu);
+        target->EndDraw_00529bf0();
+        target->Swap_00518b00(buf);
+        ScratchSlots<14>();
     }
-    mStage = mStage + n;
+    mStage = mStage + capN;
     return mStage > mPasses;
 }
 }  // namespace nSPSkinner
@@ -1709,31 +1755,89 @@ bool cPaintCopyIdentityJob::Render()
 }
 }  // namespace nSPSkinner
 
-// @ 0x00518cf0
 namespace nSPSkinner {
+struct Vec2f_cf0 {
+    float x, y;
+    inline Vec2f_cf0(const float& x_, const float& y_) { x = x_; y = y_; }
+};
+struct Vec3f_cf0 {
+    float x, y, z;
+    inline Vec3f_cf0(const float& x_, const float& y_, const float& z_) { x = x_; y = y_; z = z_; }
+};
+struct Vec4f_cf0 {
+    float x, y, z, w;
+    inline Vec4f_cf0() {}
+    inline Vec4f_cf0(float x_, float y_) { x = x_; y = y_; }
+};
+template <uint8_t R, uint8_t G, uint8_t B, uint8_t A>
+inline uint32_t PackRGBA_cf0()
+{
+    uint8_t c[4] = { R, G, B, A };
+    return *(uint32_t*)c;
+}
+struct RTTBufferOps_cf0 {
+    rw::graphics::Camera* mCamera;
+    unsigned int material;
+    unsigned int writemask;
+    Vec4f_cf0 params[3];
+    rw::graphics::Raster* textures[2];
+    int maxparam;
+    int maxtexture;
+    unsigned int vtxcount;
+    SP::cRenderTargetRectID mRTTRect;
+    unsigned int mWidth;
+    unsigned int mHeight;
+    rw::graphics::Raster* mTexture;
+
+    void BeginDraw_00528e90();                                       // 0x00528e90
+    void DrawQuad_005296b0(const Vec2f_cf0& a, const Vec2f_cf0& b, uint32_t color); // 0x005296b0
+    void EndDraw_00529bf0();                                         // 0x00529bf0
+};
+static inline void SetParam_cf0(RTTBufferOps_cf0* buf, int idx, const Vec4f_cf0& v)
+{
+    if (buf->maxparam <= idx)
+        buf->maxparam = idx + 1;
+    buf->params[idx] = v;
+}
+static inline void SetTex_cf0(RTTBufferOps_cf0* buf, int idx, Raster* raster)
+{
+    if (raster != 0 && buf->maxtexture <= idx)
+        buf->maxtexture = idx + 1;
+    buf->textures[idx] = raster;
+}
+}  // namespace nSPSkinner
+namespace SP { extern cDirectPropertyList* sAppProperties; }
+namespace nSPSkinner {
+inline SP::cDirectPropertyList* AppProps_cf0() { return SP::sAppProperties; }
+// @ 0x00518cf0
 bool cPaintDifferentiateJob::Render()
 {
-    uint32_t prop = 0x0c19db33;
-    float val = GetAppFloatProperty(prop);
-    if (val == kZero)
-        val = kDefaultDiffScale;
+    uint32_t mat = 0x0c19db33;
+    float col0 = AppProps_cf0()->GetFloatProperty(0x0c19db33);
+    if (col0 == kZero)
+        col0 = kDefaultDiffScale;
 
-    cPaintMaterial* mat = GetPaintSystem()->mpMaterial.get();
-    cRTTBuffer* dst = mat->mComponents[2];
-    cRTTBuffer* src = mat->mComponents[1];
+    Vec2f_cf0 zeroUV(kZero, kZero);
+    Vec3f_cf0 zeroNormal(kZero, kZero, kZero);
+    uint32_t a1 = PackRGBA_cf0<0, 0, 0, 0xff>();
+    uint32_t val = PackRGBA_cf0<0, 0, 0, 0>();
 
-    dst->BeginDraw();
-    dst->material = 0x9e74d163;
-    RTTSetTexture(dst, 0, src->mTexture);
+    cPaintMaterial* col1 = PaintMaterialOf(PaintSystem());
+    RTTBufferOps_cf0* target = reinterpret_cast<RTTBufferOps_cf0*>(col1->mComponents[2]);
 
-    float invW = 1.0f / src->mWidth;
-    float invH = 1.0f / src->mHeight;
-    RTTSetParam(dst, 0, invW, invH, val / kDiffDivisor, kZero);
+    target->BeginDraw_00528e90();
+    target->material = 0x9e74d163;
+    SetTex_cf0(target, 0, col1->mComponents[1]->mTexture);
 
-    cSPVector2 uvMin; uvMin.x = kZero; uvMin.y = kZero;
-    cSPVector2 uvMax; uvMax.x = kOne;  uvMax.y = kOne;
-    dst->DrawQuad(uvMin, uvMax, 0xffffffffu);
-    dst->EndDraw();
+    {
+        Vec4f_cf0 param(1.0f / target->mWidth, 1.0f / target->mHeight);
+        param.z = col0 / kDiffDivisor;
+        param.w = kZero;
+        SetParam_cf0(target, 0, param);
+    }
+
+    target->DrawQuad_005296b0(Vec2f_cf0(kZero, kZero), Vec2f_cf0(kOne, kOne), 0xffffffffu);
+    target->EndDraw_00529bf0();
     return true;
 }
 }  // namespace nSPSkinner

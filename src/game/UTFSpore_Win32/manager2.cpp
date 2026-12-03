@@ -1797,23 +1797,35 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
     win->mpDLEnt = 0;
 }
 
+static __forceinline void SetAreaRect8(EA::RectT<float>* r, float l, float t, float ri, double b)
+{
+    r->mLeft = l;
+    r->mTop = t;
+    r->mRight = ri;
+    r->mBottom = static_cast<float>(b);
+}
+
 // @ 0x00959fe0
 void RetailWindowMgr::InvalidateWindowLayout(RetailWindow* win)
 {
-    win->mArea = win->mPhysicalArea;
-    WindowMsg ev;
-    ev.mType = 0x10;
-    ev.mArgs[3].p = &win->mArea;
-    IWindowIface* iw = win;
-    SendMsgFull(iw, iw, &ev, false, false);
-    float left = static_cast<float>(floor(static_cast<double>(win->mArea.mLeft)));
-    float top = static_cast<float>(floor(static_cast<double>(win->mArea.mTop)));
-    float right = static_cast<float>(floor(static_cast<double>(win->mArea.mRight)));
-    float bottom = static_cast<float>(floor(static_cast<double>(win->mArea.mBottom)));
-    win->mArea.mLeft = left;
-    win->mArea.mTop = top;
-    win->mArea.mRight = right;
-    win->mArea.mBottom = bottom;
+    EA::RectT<float>* area = &win->mArea;
+    EA::RectT<float>* phys = &win->mPhysicalArea;
+    {
+        area->mLeft = phys->mLeft;
+        WindowMsg ev;
+        ev.mType = 0x10;
+        area->mTop = phys->mTop;
+        ev.mArgs[3].p = area;
+        area->mRight = phys->mRight;
+        area->mBottom = phys->mBottom;
+        SendMsgFull(win, win, &ev, false, false);
+    }
+    EA::RectT<float> tmp;
+    tmp.mLeft = static_cast<float>(floor(static_cast<double>(area->mLeft)));
+    tmp.mTop = static_cast<float>(floor(static_cast<double>(win->mArea.mTop)));
+    tmp.mRight = static_cast<float>(floor(static_cast<double>(win->mArea.mRight)));
+    SetAreaRect8(area, tmp.mLeft, tmp.mTop, tmp.mRight,
+        floor(static_cast<double>(win->mArea.mBottom)));
 }
 
 // @ 0x0095a0b0

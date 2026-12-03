@@ -437,9 +437,9 @@ template <typename T> struct IteratorTraitsRef<const T*> { typedef const T& type
 struct SpVectorAlloc : public eastl::sp_vector_allocator {
     void deallocate(void* p, uint32_t)
     {
-        uint32_t* header = static_cast<uint32_t*>(p);
-        if (header[-1]) {
-            EASTL_allocator_deallocate(p);
+        if (static_cast<uint32_t*>(p)[-1]) {
+            void* pBlock = p;
+            EASTL_allocator_deallocate(pBlock);
         }
     }
 };
@@ -529,9 +529,18 @@ struct CopyBackwardImpl {
 };
 
 template <typename T>
-inline T* copy_backward(T* first, T* last, T* resultEnd)
+inline T* copy_backward_chooser(T* first, T* last, T* resultEnd)
 {
     return CopyBackwardImpl<false>::do_copy(first, last, resultEnd);
+}
+
+template <typename T>
+inline T* copy_backward(T* first, T* last, T* resultEnd)
+{
+    const bool bOutputIsPointer = false;
+    const bool bInputIsPointer = false;
+    const bool bHasTrivialCopy = false;
+    return copy_backward_chooser(first, last, resultEnd);
 }
 
 template <bool hasTrivialRelocate>
@@ -553,11 +562,24 @@ struct UninitializedRelocateImpl {
 };
 
 template <typename T>
+inline T* uninitialized_relocate_start(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialRelocate = has_trivial_relocate<T>::value;
+    return UninitializedRelocateImpl<bHasTrivialRelocate>::do_move_start(first, last, dest);
+}
+
+template <typename T>
+inline T* uninitialized_relocate_commit(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialRelocate = has_trivial_relocate<T>::value;
+    return UninitializedRelocateImpl<bHasTrivialRelocate>::do_move_commit(first, last, dest);
+}
+
+template <typename T>
 inline T* uninitialized_relocate(T* first, T* last, T* dest)
 {
-    const bool bTrivial = has_trivial_relocate<T>::value;
-    T* result = UninitializedRelocateImpl<bTrivial>::do_move_start(first, last, dest);
-    UninitializedRelocateImpl<bTrivial>::do_move_commit(first, last, dest);
+    T* result = uninitialized_relocate_start(first, last, dest);
+    uninitialized_relocate_commit(first, last, dest);
     return result;
 }
 
@@ -634,6 +656,12 @@ void VectorImpl<T, Allocator>::DoAssignFromIterator(const T* first, const T* las
     ScratchSlots<16>();
 }
 
+template <typename T>
+inline void AssignInlineElement(T* dst, const T& src)
+{
+    *dst = src;
+}
+
 template <typename T, typename Allocator>
 void VectorImpl<T, Allocator>::DoInsertValue(T* position, const T& value)
 {
@@ -643,7 +671,7 @@ void VectorImpl<T, Allocator>::DoInsertValue(T* position, const T& value)
             ++pValue;
         ::new(mpEnd) T(*(mpEnd - 1));
         copy_backward(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
+        AssignInlineElement(position, *pValue);
         ++mpEnd;
     } else {
         const uint32_t nPrevSize = static_cast<uint32_t>(mpEnd - mpBegin);
@@ -768,12 +796,20 @@ struct PaintFixedVector : public PaintEastl::VectorImpl<PaintEntry32, PaintEastl
     }
 };
 
-struct PaintRecord11c {
-    PaintFixedVector mEntries;
+struct PaintRecord11c : public PaintFixedVector {
     PaintRegionMapCompare mCompare;
-    PaintRecord11c(const PaintRecord11c& x) : mEntries(x.mEntries), mCompare(x.mCompare) { ScratchSlots<5>(); }
-    PaintRecord11c& operator=(const PaintRecord11c& x);
+    PaintRecord11c& operator=(const PaintRecord11c& x); // 0x004b6340
+    inline PaintRecord11c& AssignInline(const PaintRecord11c& x)
+    {
+        PaintFixedVector::operator=(x);
+        bool b = x.mCompare.mbValue;
+        mCompare.mbValue = b;
+        return *this;
+    }
 };
+namespace PaintEastl {
+inline void AssignInlineElement(PaintRecord11c* dst, const PaintRecord11c& src) { dst->AssignInline(src); }
+}
 
 struct NukeMapped { ~NukeMapped(); uint32_t words[3]; };
 typedef eastl::pair<const uint32_t, NukeMapped> NukePair;

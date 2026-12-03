@@ -66,8 +66,8 @@ void __cdecl TransformInit(cSPTransform* state);                            // 0
 void __fastcall BoundingBox_TransformBy(cSPBoundingBox* box, void* unused, const cSPTransform* xform); // 0x00409dd0
 void __fastcall DestroyFixedLayerVec(void* vec);                            // 0x008e2b20
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10
-void __cdecl SetLayerDrawStateA(void* obj, void* arg);                      // 0x0082e4b0
-void __cdecl SetLayerDrawStateB(void* obj, void* arg);                      // 0x0082e4c0
+void __cdecl SetLayerDrawStateA(void* arg);                                  // 0x0082e4b0
+void __cdecl SetLayerDrawStateB(void* arg);                                  // 0x0082e4c0
 void* __cdecl GetDefaultDrawContext();                                      // 0x0082e4a0
 uint8_t __cdecl IsWindowVisibleInTree(void* win);                           // 0x008050b0
 void __cdecl GetMainWindowArea(RectT<float>* outRect);                      // 0x00805ea0
@@ -233,7 +233,9 @@ struct ILayerRenderHost : IRefObject {
     virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
     virtual void v4a(); virtual void v4b(); virtual void v4c();
     virtual void SetActive(int active);                                     // slot 77 (+0x134)
-    virtual void v4e(); virtual void v4f(); virtual void v50();
+    virtual void v4e();
+    virtual IRenderLayerItem* GetRenderer();                                // slot 79 (+0x13c)
+    virtual void v50();
     virtual ILayerSubWindow* GetWindow(int idx);                            // slot 81 (+0x144)
 };
 
@@ -471,7 +473,6 @@ struct LayeredObject {
     void RenderEnd();                                                       // 0x0080de20
     void* CameraLocZoom(float* outVec3, float* outZoom);                    // 0x0080dfe0
     bool RenderBegin(int id);                                               // 0x0080e270
-    void DrawWithManager(void* a, void* b);                                 // 0x0080e6b0
     LayeredObject* ctor();                                                  // 0x0080e850
     bool RemoveModel(RetailMWModel* model);                                 // 0x0080e980
     void dtor();                                                            // 0x0080ead0
@@ -980,16 +981,52 @@ bool LayeredObject::RenderBegin(int id)
 }
 
 // @ 0x0080e6b0
-void LayeredObject::DrawWithManager(void* a, void* b)
+void LayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, void* c, void* d)
 {
-    SetLayerDrawStateA(this, b);
-    SetLayerDrawStateB(this, b);
-    if (a) {
-        ILayerWindowHolder* holder = static_cast<ILayerWindowHolder*>(a);
-        const RectT<float>* r = holder->GetWindow()->GetArea();
-        RectT<float> copy = *r;
-        (void)copy;
+    mActiveLayer = layer;
+    SetLayerDrawStateA(d);
+    SetLayerDrawStateB(c);
+    if (mgr) {
+        ILayerWindow* win = reinterpret_cast<ILayerWindow*>(mgr->GetMainWindow());
+        const RectT<float>* r = win->GetArea();
+        RectT<float> area;
+        area.mLeft = r->mLeft;
+        area.mTop = r->mTop;
+        area.mRight = r->mRight;
+        area.mBottom = r->mBottom;
+        mgr->Plot(area);
     }
+    LayerManager* lm = SP_LayerManager();
+    struct RenderContextArg { cViewer* viewer; int a, b, c; } local;
+    local.viewer = 0; local.a = 0; local.b = 0; local.c = 0;
+    struct LayerMsg { uint8_t flag; IRefObject** layer; };
+    LayerMsg* msg = reinterpret_cast<LayerMsg*>(&layer);
+    if ((uint32_t)mActiveLayer < 0xf)
+        msg->layer = &mLayerInfos.mpBegin[mActiveLayer];
+    else
+        msg->layer = 0;
+    msg->flag = 1;
+    SP_MessageServer()->MessageSend(0x24e5e7f, msg, 0);
+    int n = lm->mObjects.mpEnd - lm->mObjects.mpBegin;
+    for (int i = 0; i < n; ++i) {
+        LayeredObject* o = lm->mObjects.mpBegin[i];
+        if (!o->mbRenderModel) continue;
+        if (!o->RenderBegin(mActiveLayer)) continue;
+        o->mpViewer->Clear(6);
+        local.viewer = o->mpViewer;
+        IRenderLayerItem* item = static_cast<ILayerRenderHost*>(*msg->layer)->GetRenderer();
+        item->RenderItem(0, 0, &local, d);
+        IRenderLayerItem* extra = static_cast<IRenderLayerItem*>(o->mpExtra28);
+        if (extra) {
+            extra->RenderItem(0, 0, &local, d);
+        }
+        o->RenderEnd();
+    }
+    uint8_t* endFlag = reinterpret_cast<uint8_t*>(&d);
+    *endFlag = 0;
+    SP_MessageServer()->MessageSend(0x24e5e7f, endFlag, 0);
+    mActiveLayer = -1;
+    SetLayerDrawStateA(0);
 }
 
 // @ 0x0080e850

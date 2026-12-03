@@ -1,2 +1,1 @@
 00539d70  237  cSPSkinPaintParticleinheritCommand::Execute complete; per-arg _stricmp loop + inherit-bit table; /Od slot order differs; equiv: UNSUPPORTED (0/1200 valid: original throws via _CxxThrowException on soup args)
-0053a4a0  110  FUN_0053a4a0 runtime-description lookup complete; equiv: WEAK (1200 valid, 29.5% cov)

@@ -292,10 +292,12 @@ struct SubtitleMessage {
 };
 typedef char sizeof_check_SubtitleMessage[(sizeof(SubtitleMessage) == 0x40) ? 1 : -1];
 
-struct Subtitles {
-    void* mVptr0;                                   // +0x00
+struct SubtitlesBase0 {
+    virtual void v0();
     uint32_t mRefCount;                             // +0x04
-    void* mHandlerVptr;                             // +0x08 (EA::Messaging::IHandlerRC subobject)
+};
+
+struct Subtitles : public SubtitlesBase0, public EA::Messaging::IHandlerRC {
     uint32_t mField0c;                              // +0x0c
     EA::Stopwatch mStopwatch;                       // +0x10
     float mLineHeight;                              // +0x28
@@ -319,87 +321,119 @@ struct Subtitles {
     bool SetWindow(IWinTextBase* window);
 };
 
-// @ 0x008329b0
-bool Subtitles::SetWindow(IWinTextBase* window)
+static inline void CopyRectFloats(EA::RectT<float>& dst, const EA::RectT<float>& src)
 {
-    if (window == 0)
-        return false;
-    IWindowBase* curWin = window->AsIWindow();
-    IWindowBase* parentWin = curWin->GetParent();
-    if (parentWin == 0)
-        return false;
-    if (mpWindow.mpObject == window)
-        return true;
-    Clear();
-    mpWindow.Assign(window);
-    RetailWindow* subWin = static_cast<RetailWindow*>(
-        AllocUTFWin(sizeof(RetailWindow), 4, "UI/cSPUISubtitles", GetUTFWinAllocator()));
-    if (subWin) {
-        subWin->ConstructWindow();
-        void** vptrs = reinterpret_cast<void**>(subWin);
+    dst.mLeft = src.mLeft;
+    dst.mTop = src.mTop;
+    dst.mRight = src.mRight;
+    dst.mBottom = src.mBottom;
+}
+
+static inline void InflateRect(EA::RectT<float>& rc, float left, float top, float right, float bottom)
+{
+    rc.mLeft -= left;
+    rc.mTop -= top;
+    rc.mRight += right;
+    rc.mBottom += bottom;
+}
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+struct RawSubWin {
+    char pad[0x20c];
+    __forceinline RawSubWin() {
+        reinterpret_cast<RetailWindow*>(this)->ConstructWindow();
+        void** vptrs = reinterpret_cast<void**>(this);
         vptrs[0] = &g_vtblSubWin0;
         vptrs[1] = &g_vtblSubWin4;
     }
-    mpTextWin.Assign(subWin);
-    IWindowBase* tw = static_cast<IWindowBase*>(mpTextWin.mpObject);
-    tw->SetShadeColor(0xffffffff);
-    tw->SetFlag(0x400, 1);
-    tw->SetFlag(0x10, 1);
+};
 
-    IWinTextBase* textIface = static_cast<IWinTextBase*>(mpWindow.mpObject);
-    IWindowBase* innerWin = textIface->AsIWindow();
-    mWindowArea = innerWin->GetPhysicalArea();
-    textIface->GetTextBorder(&mTextBorder.mLeft, &mTextBorder.mTop,
-                             &mTextBorder.mRight, &mTextBorder.mBottom);
-    innerWin->GetParent()->ChildAdd(tw);
-    innerWin->GetParent()->ChildRemove(innerWin);
-    tw->ChildAdd(innerWin);
-
-    WinText* winText = textIface ? static_cast<WinText*>(textIface) : 0;
-
-    EA::Text::Typesetter typesetter(0);
-    EA::Text::LineLayout lineLayout(0);
-    wchar_t sampleText[2];
-    sampleText[0] = 0x37;
-    sampleText[1] = 0;
-    uint32_t styleId = static_cast<IWindowBase*>(winText)->GetTextStyle();
-    TextStyleManager* styleMgr = GetTextStyleManager(0);
-    const EA::Text::TextStyle* style = styleMgr->GetStyle(styleId, 0);
-    typesetter.LayoutParagraph(sampleText, 2, 0.0f, 0.0f, 100.0f, 100.0f, style, lineLayout, 2);
-    float lineHeight = lineLayout.GetLineHeight();
-    mLineHeight = lineHeight;
-
-    EA::RectT<float> rc;
-    rc.mLeft = mWindowArea.mLeft + mTextBorder.mLeft;
-    rc.mTop = mWindowArea.mTop + mTextBorder.mTop;
-    rc.mRight = mWindowArea.mRight - mTextBorder.mRight;
-    rc.mBottom = mWindowArea.mBottom - mTextBorder.mBottom;
-    rc.mBottom = static_cast<float>(floor(static_cast<double>((rc.mBottom - rc.mTop) / lineHeight))) * lineHeight + rc.mTop;
-    tw->SetPhysicalArea(rc);
-    textIface->SetTextBorder(0.0f, 0.0f, 0.0f, 0.0f);
-
-    EA::RectT<float> rc2;
-    rc2.mLeft = 0.0f;
-    rc2.mTop = 0.0f;
-    rc2.mRight = rc.mRight - rc.mLeft;
-    rc2.mBottom = rc.mBottom - rc.mTop;
-    innerWin->SetPhysicalArea(rc2);
-
-    EA::Messaging::Server* srv = GetMessagingServer();
-    srv->AddHandler(reinterpret_cast<EA::Messaging::IHandlerRC*>(&mHandlerVptr), 0x61dd1b7);
-    SubtitleMessage* msg = static_cast<SubtitleMessage*>(
-        AllocEastl(sizeof(SubtitleMessage), &g_allocTag, 0, 0, 0, 0));
-    if (msg) {
-        msg->mField30 = 0;
-        msg->mVptr = &g_vtblMsg0;
-        _InterlockedExchange(&msg->mRefCount, 0);
-        msg->mVptr = &g_vtblMsg1;
-        msg->mField38 = 0;
+struct SubtitleMsgCtorHelper : public SubtitleMessage {
+    SubtitleMsgCtorHelper() {
+        mField30 = 0;
+        mVptr = &g_vtblMsg0;
+        _InterlockedExchange(&mRefCount, 0);
+        mVptr = &g_vtblMsg1;
+        mField38 = 0;
     }
-    msg->mpOwner = this;
-    srv = GetMessagingServer();
-    srv->MessagePost(0x61dd1b7, reinterpret_cast<EA::Messaging::IMessageRC*>(msg), 0, 0);
-    return true;
+};
+
+struct FloatRectCopy {
+    float l, t, r, b;
+    __forceinline FloatRectCopy(const EA::RectT<float>& o)
+        : l(o.mLeft), t(o.mTop), r(o.mRight), b(o.mBottom) {}
+};
+
+// @ 0x008329b0
+bool Subtitles::SetWindow(IWinTextBase* window)
+{
+    if (window && window->AsIWindow()->GetParent()) {
+        if (mpWindow.mpObject == window)
+            return true;
+        Clear();
+        mpWindow.Assign(window);
+        RetailWindow* subWin = reinterpret_cast<RetailWindow*>(
+            new (AllocUTFWin(sizeof(RetailWindow), 4, "UI/cSPUISubtitles", GetUTFWinAllocator())) RawSubWin());
+        mpTextWin.Assign(subWin ? reinterpret_cast<IWindowBase*>(reinterpret_cast<char*>(subWin) + 4) : 0);
+        static_cast<IWindowBase*>(mpTextWin.mpObject)->SetShadeColor(0xffffffff);
+        static_cast<IWindowBase*>(mpTextWin.mpObject)->SetFlag(0x400, 1);
+        static_cast<IWindowBase*>(mpTextWin.mpObject)->SetFlag(0x10, 1);
+
+        IWindowBase* __restrict innerWin = static_cast<IWinTextBase*>(mpWindow.mpObject)->AsIWindow();
+        FloatRectCopy area(innerWin->GetPhysicalArea());
+        float* pArea = &mWindowArea.mLeft;
+        pArea[0] = area.l;
+        pArea[1] = area.t;
+        pArea[2] = area.r;
+        pArea[3] = area.b;
+        static_cast<IWinTextBase*>(mpWindow.mpObject)->GetTextBorder(
+            &mTextBorder.mLeft, &mTextBorder.mTop, &mTextBorder.mRight, &mTextBorder.mBottom);
+        innerWin->GetParent()->ChildAdd(static_cast<IWindowBase*>(mpTextWin.mpObject));
+        innerWin->GetParent()->ChildRemove(innerWin);
+        static_cast<IWindowBase*>(mpTextWin.mpObject)->ChildAdd(innerWin);
+
+        WinText* winText = mpWindow.mpObject ? static_cast<WinText*>(static_cast<IWinTextBase*>(mpWindow.mpObject)) : 0;
+
+        EA::Text::Typesetter typesetter(0);
+        EA::Text::LineLayout lineLayout(0);
+        wchar_t sampleText[2];
+        sampleText[0] = 0x37;
+        sampleText[1] = 0;
+        IWindowBase* winIface = reinterpret_cast<IWindowBase*>(reinterpret_cast<char*>(winText) + 4);
+        uint32_t styleId = winIface->GetTextStyle();
+        const EA::Text::TextStyle* style = GetTextStyleManager(0)->GetStyle(styleId, 0);
+        typesetter.LayoutParagraph(sampleText, 2, 0.0f, 0.0f, 100.0f, 100.0f, style, lineLayout, 2);
+        float lineHeight = lineLayout.GetLineHeight();
+        mLineHeight = lineHeight;
+
+        EA::RectT<float> rc;
+        rc.mLeft = mWindowArea.mLeft;
+        rc.mTop = mWindowArea.mTop;
+        rc.mRight = mWindowArea.mRight;
+        rc.mBottom = mWindowArea.mBottom;
+        InflateRect(rc, -mTextBorder.mLeft, -mTextBorder.mTop, -mTextBorder.mRight, -mTextBorder.mBottom);
+        rc.mBottom = static_cast<float>(floor(static_cast<double>((rc.mBottom - rc.mTop) / lineHeight))) * lineHeight + rc.mTop;
+        static_cast<IWindowBase*>(mpTextWin.mpObject)->SetPhysicalArea(rc);
+        static_cast<IWinTextBase*>(mpWindow.mpObject)->SetTextBorder(0.0f, 0.0f, 0.0f, 0.0f);
+
+        EA::RectT<float> rc2;
+        rc2.mLeft = 0.0f;
+        rc2.mTop = 0.0f;
+        rc2.mBottom = rc.mBottom - rc.mTop;
+        rc2.mRight = rc.mRight - rc.mLeft;
+        innerWin->SetPhysicalArea(rc2);
+
+        EA::Messaging::IHandlerRC* handler = static_cast<EA::Messaging::IHandlerRC*>(this);
+        GetMessagingServer()->AddHandler(handler, 0x61dd1b7);
+        SubtitleMessage* msg = new (AllocEastl(sizeof(SubtitleMessage), &g_allocTag, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
+        msg->mpOwner = this;
+        EA::Messaging::Server* srv = GetMessagingServer();
+        srv->MessagePost(0x61dd1b7, reinterpret_cast<EA::Messaging::IMessageRC*>(msg), 0, 0);
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00834020
