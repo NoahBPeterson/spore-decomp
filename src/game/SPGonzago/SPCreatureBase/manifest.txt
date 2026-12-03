@@ -141,3 +141,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c160c0@@YA_NPAX@Z  00c160c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?InterruptAnimation@cSPCreatureBase_s00c1_2310@@QAEIIHD@Z  00c12310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?PushBackDefault@cCurvePointVector@@QAEXXZ  00c1f650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?AssignDefinitionName@@YIXPAX0PAUStr@@@Z  00c14a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

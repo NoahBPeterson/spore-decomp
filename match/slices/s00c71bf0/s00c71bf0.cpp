@@ -8,6 +8,7 @@ extern "C" char g_1472480[];
 
 #include <intrin.h>
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 #include <string.h>
 
@@ -62,12 +63,6 @@ extern void* g_dummyVec_015787e4;
 extern uint32_t g_016941dc;
 extern float g_01578c18;                       // 0x01578c18 kScale
 
-inline float MaxF(float a, float b) { __asm { movss xmm0, a
-                                             maxss xmm0, b
-                                             movss a, xmm0 } return a; }
-inline float MinF(float a, float b) { __asm { movss xmm0, a
-                                             minss xmm0, b
-                                             movss a, xmm0 } return a; }
 
 struct PlanetData {
     virtual int AddRef(); virtual int Release();
@@ -302,9 +297,8 @@ void CPlanet::FUN_00c71da0(float f)
     if (pd != 0 && pd->mB8 >= 0.0f) {
         MinMax mm;
         FUN_00fc20e0(&mm, pd->mB0, pd->mB4);
-        f = MaxF(f, mm.mn);
-        f = MinF(f, mm.mx);
-        pd->mB8 = f;
+        float scale = SseClamp(f, mm.mn, mm.mx);
+        mpPlanet->mB8 = scale;
     }
 }
 

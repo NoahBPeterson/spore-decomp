@@ -5319,7 +5319,7 @@ struct Str {
     char* mpBegin;   // +0x00
     char* mpEnd;     // +0x04
     char* mpCap;     // +0x08
-    void assign(const char* first, const char* last);   // 0x00423650 (basic_string<char>)
+    void assign(const char* first, const char* last);   // 0x00454cb0 (basic_string<char>)
 };
 extern "C" cContentValidationSummarizer* __cdecl GetContentValidationSummarizerExternal(void);   // 0x00c14350
 // ---- items of slice s00c14350 end
@@ -10927,19 +10927,27 @@ int CreatureBase_s00c1_4350::InterruptAnimationWithTargetObj(uint32_t id, void* 
     return h;
 }
 
+struct DefinitionNameSource {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void v0c(); virtual void v10();
+    virtual const char* GetName(); // +0x14
+};
+struct DefinitionNameOwner {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c();
+    virtual DefinitionNameSource* GetDefinition(); // +0x20
+};
+
+#pragma intrinsic(strlen)
 // @ 0x00c14a10
 void __fastcall AssignDefinitionName(void* self, void* /*edx*/, Str* out)
 {
-    intptr_t holder = (intptr_t)self - 0x68;
-    void* a = (*(void*(**)(void*))(*(uint32_t*)holder + 0x20))((void*)holder);
-    if (a == 0)
+    DefinitionNameOwner* owner = reinterpret_cast<DefinitionNameOwner*>(static_cast<char*>(self) - 0x68);
+    if (owner->GetDefinition() == 0)
         return;
-    void* b = (*(void*(**)(void*))(*(uint32_t*)holder + 0x20))((void*)holder);
-    const char* s = (const char*)(*(const char*(**)(void*))(*(uint32_t*)b + 0x14))(b);
-    const char* end = s;
-    while (*end)
-        end++;
-    out->assign(s, end);
+    const char* name = owner->GetDefinition()->GetName();
+    out->assign(name, name + strlen(name));
 }
 
 // @ 0x00c14a60
