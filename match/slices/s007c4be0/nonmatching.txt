@@ -2,7 +2,6 @@
 007c4c40  173  SIMD 3x3 transpose with sign flip; scalar C++ does not reproduce unpcklps schedule [equiv: PASS 913 valid, 100% cov]
 007c4d20  135  builds affine 4x4 into locals then calls 4c40; SIMD local layout differs [equiv: PASS 1200 valid, 100% cov]
 007c4dd0  390  cViewer::Init; identity-matrix SIMD + x87 fov block not reproduced [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan, ours calls tanf)]
-007c4fd0  201  cViewer::Update; x87 aspect compare + shader-state compare schedule differs [equiv: WEAK 15.2% cov (D3DXMatrixMultiply import)]
 007c50b0  350  cViewer::Copy; diff is structural (ours: /GS frame + thiscall `ret 0xc`, retail: ebp frame + plain `ret`); chk cannot guess the symbol (marker name is the slice-spelling class), counted with cmpobj --len 390 [equiv: PASS 400 valid, 100% cov]; fixed 2026-10-24: raster setup went through the wrong camera (see 007c4010) [hybrid src/game/SPEngine/SPGraphicsViewer.cpp too]
 007c5240  185  cViewer::CopyFrom; SIMD 4x4 copy + reciprocal schedule differs [equiv: PASS 1200 valid, 100% cov]
 007c5350  91  SetViewAngle; fptan-based fov path differs [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan)] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

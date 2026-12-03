@@ -40,7 +40,7 @@ extern uint8_t g_forceAspect;                // 0x0153c988
 
 extern "C" void* EANew(int size, const char* name, int, int, int, int);  // 0x00f473a0
 extern "C" float tanf(float);
-extern "C" void  DrawShader(int cmd, void* data, int changed);           // 0x00777ae0
+extern "C" void  DrawShader(int cmd, void* data, bool changed);           // 0x00777ae0
 extern "C" void  ReleaseRaster_011f38f0(int a, uint32_t b);              // 0x011f38f0
 extern "C" void* memcpy(void*, const void*, uint32_t);                   // 0x011e0744
 extern "C" void* EASTL_Allocate(void* pAllocator, uint32_t size, uint32_t alignment, int flags); // 0x0042dee0
@@ -72,6 +72,7 @@ struct cViewerOps : public cViewer {
     void GetViewWindowPair(float* a, float* b); // 0x007c40c0
     float GetAspect();           // 0x007c40e0
     void UpdateTransformsStub(); // 0x007c4940
+    void BuildTransforms(); // 0x007c43e0
     void SetViewportPtr(uint16_t* p); // 0x007c4a60
     void SetViewOffsetArgs(float a, float b); // 0x007c4ad0
     void SetViewWindowArgs(float a, float b); // 0x007c4b00
@@ -693,26 +694,26 @@ __declspec(noinline) bool cViewerOps::UpdateViewer()
     Camera* cam = mCamera;
     if (cam->m_raster[0] == 0) return false;
 
-    float aspect = (float)cam->m_viewport.Width / (float)cam->m_viewport.Height;
-    float cur = cam->m_viewWindow.x / cam->m_viewWindow.y;
-    float diff = cur - aspect;
-    if (diff < 0) diff = -diff;
-    if (diff > g_aspectEps && g_forceAspect != 0 && mTileRender)
+    double aspect = (float)(uint16_t)cam->m_viewport.Width / (float)(uint16_t)cam->m_viewport.Height;
+    double cur = cam->m_viewWindow.x / cam->m_viewWindow.y;
+    double diff = cur - aspect;
+    if (fabs(diff) > g_aspectEps && g_forceAspect != 0 && mTileRender)
         SetAspectArgs(aspect);
 
     if (!((CameraOps*)mCamera)->Check()) return false;
-    UpdateTransformsStub();
+    BuildTransforms();
 
-    cShaderDataRenderType* sd = mShaderDataRT;
-    int changed;
-    if ((int)sd->mRenderType == mRenderType) {
-        changed = sd->mVariantType == (uint8_t)mRenderTypeVariation ? 0 : 1;
+    bool changed;
+    if ((int)mShaderDataRT->mRenderType == mRenderType) {
+        changed = false;
+        if (mShaderDataRT->mVariantType != mRenderTypeVariation)
+            changed = true;
     } else {
-        changed = 1;
+        changed = true;
     }
-    sd->mRenderType = (unsigned int)mRenderType;
-    sd->mVariantType = (uint8_t)mRenderTypeVariation;
-    DrawShader(0x201, sd, changed);
+    mShaderDataRT->mRenderType = (unsigned int)mRenderType;
+    mShaderDataRT->mVariantType = (uint8_t)mRenderTypeVariation;
+    DrawShader(0x201, mShaderDataRT, changed);
     return true;
 }
 
