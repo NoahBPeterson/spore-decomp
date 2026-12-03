@@ -1,0 +1,4 @@
+# 0x00a6ad00: c2's choices that make cl 15.00 build retail's bytes from s00a6a2f0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?InsertAt@ListOwner0c@@QAEHHPAURefObject@@@Z value ecx
+order ?InsertAt@ListOwner0c@@QAEHHPAURefObject@@@Z 6 1 < 2

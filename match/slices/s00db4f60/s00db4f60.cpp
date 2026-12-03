@@ -496,9 +496,10 @@ RefVec* RefVec::FUN_00db5b30(RefVec* other)
 // 0x00db5e20  eastl hashtable copy-assignment (ImageCursorProvider table)
 // =====================================================================
 struct ImageCursor {
-    unsigned mField00;             // +0x00
-    unsigned mField04;             // +0x04
-    int      mField08;             // +0x08
+    float mField00;                // +0x00
+    float mField04;                // +0x04
+    int   mField08;                // +0x08
+    ImageCursor() : mField00(0.0f), mField04(0.0f), mField08(-1) {}
 };
 
 struct HashNode {
@@ -507,17 +508,24 @@ struct HashNode {
     HashNode*   mpNext;            // +0x10
 };
 
+struct HashIter_00db5cf0 {
+    HashNode*  mpNode;             // +0x00
+    HashNode** mpBucket;           // +0x04
+    HashIter_00db5cf0() {}
+};
+
 struct HashResult {
-    HashNode* mpNode;              // +0x00
-    void*     mpBucket;            // +0x04
-    unsigned char mbInserted;      // +0x08
-    char      mPad[3];             // +0x09
+    HashIter_00db5cf0 first;       // +0x00
+    bool              second;      // +0x08
 };
 
 struct HashValue {
     unsigned    mKey;              // +0x00
     ImageCursor mCursor;           // +0x04
+    HashValue(const unsigned& k, const ImageCursor& c) : mKey(k), mCursor(c) {}
 };
+
+struct TrueType_00db5cf0 {};
 
 struct FixedPoolBase {
     void* mpHead;                  // +0x00  free-list head
@@ -556,8 +564,8 @@ struct HashTable {
     void FUN_005941f0(HashNode** buckets, unsigned count);                                   // 0x5941f0
     void FUN_00db5d70(HashNode* node, HashNode** bucket, HashNode* endNode, HashNode** endBucket); // 0xdb5d70
     HashTable* FUN_00db5e20(HashTable* other);                                               // 0xdb5e20
-    void FUN_00db4780(HashResult* out, const unsigned* key);                                 // 0xdb4780
-    void FUN_00db47e0(HashResult* out, const HashValue* value, const void* keyArg);          // 0xdb47e0
+    HashIter_00db5cf0 FUN_00db4780(const unsigned* key);                                     // 0xdb4780
+    HashResult FUN_00db47e0(const HashValue* value, TrueType_00db5cf0 tag);                  // 0xdb47e0
     ImageCursor* FUN_00db5cf0(unsigned* key);                                                // 0xdb5cf0
     HashTable* FUN_00db5c20(void* p2, void* p3);                                             // 0xdb5c20
     HashTable* FUN_00db3cf0(unsigned bucketCount, void* p2, void* r3, void* r4, void* v5,
@@ -614,19 +622,19 @@ HashTable* HashTable::FUN_00db5c20(void* p2, void* p3)
 // @ 0x00db5cf0
 ImageCursor* HashTable::FUN_00db5cf0(unsigned* key)
 {
-    HashResult result;
-    FUN_00db4780(&result, key);
-    if (result.mpNode == mpBucketArray[mnBucketCount]) {
-        result.mpNode = 0;
-        result.mpBucket = 0;
-        HashValue value;
-        value.mKey = *key;
-        value.mCursor.mField00 = 0;
-        value.mCursor.mField04 = 0;
-        value.mCursor.mField08 = -1;
-        FUN_00db47e0(&result, &value, key);
+    HashNode* node;
+    HashNode* endNode;
+    {
+        HashIter_00db5cf0 it = FUN_00db4780(key);
+        endNode = *(mpBucketArray + mnBucketCount);
+        node = it.mpNode;
     }
-    return &result.mpNode->mValue;
+    if (node == endNode) {
+        HashValue value(*key, ImageCursor());
+        HashResult r = FUN_00db47e0(&value, TrueType_00db5cf0());
+        return &r.first.mpNode->mValue;
+    }
+    return &node->mValue;
 }
 
 } // namespace SP

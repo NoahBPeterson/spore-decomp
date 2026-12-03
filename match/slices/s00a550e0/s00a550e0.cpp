@@ -244,9 +244,9 @@ void __cdecl setDiv(tOutNode* n, float v)
 void __cdecl getMod(tOutNode* n)
 {
     int d = (int)n->mOperand;
-    if (d == 0)
-        d = 1;
-    nodeBroadcast(n, (float)((int)n->mValue % d));
+    int a = (int)n->mValue;
+    int m = d ? d : 1;
+    nodeBroadcast(n, (float)(a % m));
 }
 
 // @ 0x00a56030

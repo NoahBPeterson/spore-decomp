@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-006082a0 81 substr: pBegin/pEnd register allocation differs (no CSE of mpBegin+position in original); 108 vs 110 bytes
 006087b0 48 Init: same size and shape; esi/edi register assignment swapped (this vs. string end pointer)
 00608cc0 11 SavePrefs: zeroing order of the first Property temporary's flags/type words

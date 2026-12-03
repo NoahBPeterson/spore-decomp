@@ -463,20 +463,29 @@ void FUN_0079a9d0(int *param_1, int param_2, int *param_3)
     return;
 }
 
+struct Transform_0079aaa0 {
+    int pad[14];
+    Transform_0079aaa0& operator=(const Transform_0079aaa0& rhs); // 0x00537dc0
+};
+
+struct Inner_0079aaa0 {
+    unsigned char m04;
+    Transform_0079aaa0 m08;
+    Transform_0079aaa0 m40;
+};
+
+struct Elem_0079aaa0 {
+    int m00;
+    Inner_0079aaa0 mInner;
+};
+
 // @ 0x0079aaa0
-int *FUN_0079aaa0(int param_1, int param_2, int *param_3)
+Elem_0079aaa0 *FUN_0079aaa0(Elem_0079aaa0 *first, Elem_0079aaa0 *last, Elem_0079aaa0 *dest)
 {
-    if (param_2 != param_1) {
-        do {
-            int *puVar1 = (int *)(param_2 - 0x78);
-            param_2 = param_2 - 0x78;
-            param_3 = param_3 - 0x1e;
-            *param_3 = *puVar1;
-            FUN_00537dc0((void *)(param_3 + 2), (void *)(param_2 + 8));
-            FUN_00537dc0(param_3 + 0x10, (void *)(param_2 + 0x40));
-        } while (param_2 != param_1);
+    while (last != first) {
+        *--dest = *--last;
     }
-    return param_3;
+    return dest;
 }
 
 // @ 0x0079ab90

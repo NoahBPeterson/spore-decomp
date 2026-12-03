@@ -1,0 +1,4 @@
+# 0x00a6ebd0: c2's choices that make cl 15.00 build retail's bytes from SPAppCloudDescription.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?MapFindC@cEffectsParser@Swarm@EA@@QAEHPBDH@Z arr ecx
+scratch ?MapFindC@cEffectsParser@Swarm@EA@@QAEHPBDH@Z t139 edx

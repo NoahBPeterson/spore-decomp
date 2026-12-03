@@ -659,13 +659,17 @@ HTTPMultipartRelatedPostBodyStream_s0060_b730::~HTTPMultipartRelatedPostBodyStre
 // @ 0x0060c6d0
 bool EA::Internet::HTTPMultipartRelatedPostBodyStream::SetBoundary(char const * pBoundary)
 {
-  if (pBoundary && InlineStrlen(pBoundary) <= 0x46 && InlineStrlen(pBoundary) >= 1 &&
+  bool bResult;
+  if (pBoundary && strlen(pBoundary) <= 0x46 && strlen(pBoundary) >= 1 &&
       mFormDataList.mNode.mpNext == &mFormDataList.mNode) {
     msBoundary.assign(pBoundary);
-    return true;
+    bResult = true;
+  } else {
+    bResult = false;
   }
-  mnState = -1;
-  return false;
+  if (!bResult)
+    mnState = -1;
+  return bResult;
 }
 
 // @ 0x0060c780

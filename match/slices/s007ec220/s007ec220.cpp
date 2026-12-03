@@ -408,15 +408,40 @@ extern "C" void ScreenFilterTextureExecute(int* self, EA::ArgScript::cArguments*
 }
 
 // @ 0x007ECBB0  cScreenLengthCommand::Execute
-extern "C" void ScreenLengthExecute(int* self, EA::ArgScript::cArguments* args) {
-  void** p = EA::ArgScript::MainArguments(args, 1);
-  float f = ArgToFloat(*(void**)((char*)self + 4), *p);
-  ScreenEffect* fx = *(ScreenEffect**)((char*)self + 0xc);
-  if (f <= 1e-06f)
-    *(uint32_t*)((char*)fx + 0x48) = 0;
+struct ScreenLengthArgs_007ecbb0 {
+  void** MainArguments(int n);       // 0x00838320
+  bool HasFlag(const char* name);    // 0x008380b0
+};
+struct ScreenLengthParser_007ecbb0 {
+  virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
+  virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
+  virtual void _v08(); virtual void _v09(); virtual void _v0a(); virtual void _v0b();
+  virtual void _v0c(); virtual void _v0d(); virtual void _v0e(); virtual void _v0f();
+  virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13();
+  virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17();
+  virtual void _v18(); virtual void _v19(); virtual void _v1a(); virtual void _v1b();
+  virtual void _v1c(); virtual void _v1d(); virtual void _v1e(); virtual void _v1f();
+  virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23();
+  virtual void _v24(); virtual void _v25();
+  virtual float ToFloat(const char* s);  // +0x98 (slot 38)
+};
+struct cScreenLengthCommand {
+  void* vtable;                        // +0x00
+  ScreenLengthParser_007ecbb0* mpParser; // +0x04
+  void* mpField8;                      // +0x08
+  ScreenEffect* mpFx;                  // +0x0c
+  void Execute(EA::ArgScript::cArguments* args);
+};
+void cScreenLengthCommand::Execute(EA::ArgScript::cArguments* args) {
+  ScreenLengthArgs_007ecbb0* a = (ScreenLengthArgs_007ecbb0*)args;
+  void** p = a->MainArguments(1);
+  float f = mpParser->ToFloat((const char*)*p);
+  if (f > 1e-06f)
+    *(float*)((char*)mpFx + 0x48) = 1.0f / f;
   else
-    *(float*)((char*)fx + 0x48) = 1.0f / f;
-  if (EA::ArgScript::HasFlag(args, "sustain")) *(uint32_t*)((char*)fx + 0x10) |= 2;
+    *(float*)((char*)mpFx + 0x48) = 0.0f;
+  if (a->HasFlag("sustain"))
+    *(uint32_t*)((char*)mpFx + 0x10) |= 2;
 }
 
 // @ 0x007ECC30  scale a vector<Vector3> by a factor

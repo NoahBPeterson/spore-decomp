@@ -14,3 +14,4 @@
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlGetByteIndex@@YAHPAD@Z  009035f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlFlushTailA@@YAHPAD@Z  00903610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlFlushTailB@@YAHPAD@Z  00903660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlSetParsingState@@YAHPADD@Z  00903550  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

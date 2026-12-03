@@ -3,3 +3,4 @@
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Wrapper8c@cFilterChain@?A0xcd2e7768@@QAEXPAUFilterTables@2@PAUFilterOp@2@HHHHH@Z  006f7430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Wrapper200@cFilterChain@?A0xcd2e7768@@QAEXPAUFilterTables@2@PAUFilterOp@2@HHHHH@Z  006f7680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ApplyStrengthFilter@cFilterChain@?A0xcd2e7768@@QAEXPAUFilterTables@2@PAUFilterOp@2@HHHHF@Z  006f7f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?CopyRefPtrRange@@YAPAPAXPAPAX00@Z  006f43e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

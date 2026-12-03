@@ -149,21 +149,52 @@ void __cdecl DeserializeAnalysisInfos(ISerialStream* s, AnalysisInfoVec* v)
 
 // -------------------------------------------------------------------------------------
 // The list/map/set dumpers: guarded body, `ok = ok && Elem(...)`.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+struct PlacementTag_w08 {};
+inline void* __cdecl operator new(size_t, void* p, PlacementTag_w08) { return p; }
+
+struct BasicStringKey_w08 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    eastl::allocator mAlloc;
+
+    __forceinline BasicStringKey_w08(const eastl::basic_string<wchar_t>& x)
+    {
+        new (this, PlacementTag_w08()) eastl::basic_string<wchar_t>(x);
+    }
+};
+
 // @ 0x00f29650
 bool __cdecl PopulateAnalysisList(ListUI* ui, const char* name, Vec2<Info20>* v)
 {
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"list");
+
+        Info20* it = v->mpBegin;
         Info20* const end = v->mpEnd;
-        for (Info20* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00ac8050(ui, 0, it);
+        for (; it != end; ++it)
+            ok = ok && FUN_00ac8050(writer, 0, it);
 
-        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"list");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }
@@ -193,15 +224,28 @@ bool __cdecl PopulateRec34List(ListUI* ui, const char* name, Vec2<Rec34>* v)
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"list");
+
+        Rec34* it = v->mpBegin;
         Rec34* const end = v->mpEnd;
-        for (Rec34* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00ac8050(ui, 0, it);
+        for (; it != end; ++it)
+            ok = ok && FUN_00ac8050(writer, 0, it);
 
-        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"list");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }
@@ -231,15 +275,28 @@ bool __cdecl PopulateRec38List(ListUI* ui, const char* name, Vec2<Rec38>* v)
     bool ok = true;
     if (v->mpBegin != v->mpEnd)
     {
-        const eastl::basic_string<wchar_t> s(name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
+        BasicStringKey_w08 s = name ? EA::ConvertToString16(name, -1) : eastl::basic_string<wchar_t>();
+        ListUI* writer = *(ListUI* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
 
+        if (nm != s.mpEnd)
+            writer->BeginList(nm);
+        else
+            writer->BeginList(L"list");
+
+        Rec38* it = v->mpBegin;
         Rec38* const end = v->mpEnd;
-        for (Rec38* it = v->mpBegin; it != end; ++it)
-            ok = ok && FUN_00ac8050(ui, 0, it);
+        for (; it != end; ++it)
+            ok = ok && FUN_00ac8050(writer, 0, it);
 
-        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+        if (nm != s.mpEnd)
+            writer->EndList(nm);
+        else
+            writer->EndList(L"list");
+
+        if ((s.mpCapacity - nm) > 1 && nm)
+            operator_delete_array((void*)nm);
     }
     return ok;
 }

@@ -25,3 +25,4 @@
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?Set@WindowSet4@@QAEXPAUIWindow@@@Z  0065f820  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?Update4@FeedFilterA@@QAEXXZ  0065f970  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00662750@FeedList@@QAEXHHD@Z  00662750  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?FeedRangeConstruct@@YA?AUFeedIter_00660ad0@@U1@00@Z  00660ad0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

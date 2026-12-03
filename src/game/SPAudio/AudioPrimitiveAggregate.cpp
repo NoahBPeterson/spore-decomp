@@ -103,14 +103,26 @@ extern "C" float g_aggDefault;     // 0x01552ba0
 struct PA_Prim { virtual void p0() {} virtual int p1() { return 0; } };
 struct PA_Agg  { virtual void a0() {} };
 struct PA_RC   { virtual void r0() {} int mRefCount; PA_RC() { mRefCount = 0; } };
+struct PA_FixedVec {
+    void** mpBegin;      // +0x00 (+0x10)
+    void** mpEnd;        // +0x04 (+0x14)
+    void** mpCapacity;   // +0x08 (+0x18)
+    void*  m1c;          // +0x0c (+0x1c)
+    void*  m20;          // +0x10 (+0x20)
+    void*  m24;          // +0x14 (+0x24)
+    void*  mBuf[10];     // +0x18 (+0x28..+0x50)
+    PA_FixedVec() {
+        m20 = mBuf;
+        mpBegin = mpEnd = (void**)m20;
+        mpCapacity = mpBegin + 10;
+    }
+    void erase(void** first, void** last) {
+        memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+    }
+};
 struct PAggC : PA_Prim, PA_Agg, PA_RC {
-    char*  mpBegin;      // +0x10
-    char*  mpEnd;        // +0x14
-    char*  mpCapacity;   // +0x18
-    void*  m1c;
-    void*  m20;
-    void*  m24;
-    u8     mBuf[0x28];   // +0x28
+    PA_FixedVec mVec;    // +0x10
     bool   mbDirty;      // +0x50
     u8     pad51[3];
     u32    mMethod;      // +0x54
@@ -278,22 +290,18 @@ void* PAgg::Destroy(u8 flags)
     return this;
 }
 
+static const union { u32 u; float f; } kInf_a16d00 = { 0x7f800000u };
 // @ 0x00a16d00
 PAggC::PAggC(int arg)
 {
-    mpBegin = mpEnd = (char*)(m20 = mBuf);
-    mpCapacity = mpBegin + 0x28;
     mModify = 0;
     m5c = 0;
     mb64 = false;
     mbDirty = true;
     mMethod = 0xd256aaba;
-    mValue = g_aggDefault;
-    char* last = *(char* volatile*)&mpEnd;
-    char* first = *(char* volatile*)&mpBegin;
-    memcpy(first, last, mpEnd - last);
-    mpEnd -= ((last - first) >> 2) * 4;
+    mValue = kInf_a16d00.f;
     m68 = arg;
+    mVec.erase(mVec.mpBegin, mVec.mpEnd);
 }
 
 // @ 0x00a16da0

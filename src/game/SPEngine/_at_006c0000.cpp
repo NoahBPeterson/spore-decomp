@@ -37,6 +37,14 @@ struct Rec16 {
     u32 a, b;
     u16 c, d;
     void* p;
+    static void* operator new(unsigned, void* ptr) { return ptr; }
+    static void operator delete(void*, void*) {}
+    Rec16() {}
+    Rec16(const Rec16& o)
+        : a(o.a), b(o.b), c(o.c), d(o.d), p(o.p) {
+        if (p != 0)
+            ((void(__thiscall*)(void*))(*(void***)p)[0])(p);
+    }
     Rec16* CopyFrom(const Rec16* src);
 };
 typedef void* (__thiscall* BakeFrameAtFn)(void* ctl, u32 frame);
@@ -569,21 +577,8 @@ Rec16* Rec16::CopyFrom(const Rec16* src)
 // @ 0x006c2b10
 Rec16* CopyRange(Rec16* first, Rec16* last, Rec16* out)
 {
-    if (first == last)
-        return out;
-    do {
-        if (out != 0) {
-            out->a = first->a;
-            out->b = first->b;
-            out->c = first->c;
-            out->d = first->d;
-            out->p = first->p;
-            if (out->p != 0)
-                ((void(__thiscall*)(void*))(*(void***)out->p)[0])(out->p);
-        }
-        ++first;
-        ++out;
-    } while (first != last);
+    for (; first != last; ++first, ++out)
+        new ((void*)out) Rec16(*first);
     return out;
 }
 

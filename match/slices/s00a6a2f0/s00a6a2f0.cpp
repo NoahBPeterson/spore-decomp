@@ -503,10 +503,11 @@ int ListOwner0c::InsertAt(int idx, RefObject* value)
 {
     RefVec* v = (RefVec*)(mpList + idx * 0x14);
     int n = (int)(v->e - v->b);
+    RefObject* local = value;
     if (value != 0)
         ++value->mnRefCount;
-    if (v->e < v->cap) {
-        RefObject** e = v->e;
+    RefObject** e = v->e;
+    if (e < v->cap) {
         v->e = e + 1;
         if (e != 0) {
             *e = value;
@@ -514,11 +515,11 @@ int ListOwner0c::InsertAt(int idx, RefObject* value)
                 ++value->mnRefCount;
         }
     } else {
-        v->insert(v->e, &value);
+        v->insert(e, &local);
+        value = local;
     }
     if (value != 0) {
-        int rc = value->mnRefCount + -1;
-        value->mnRefCount = rc;
+        int rc = value->mnRefCount-- - 1;
         if (rc == 0) {
             value->mnRefCount = 1;
             value->Release(1);
@@ -598,20 +599,22 @@ void RefVec::resize(unsigned n)
     }
 }
 
+struct Tag_00a6af10 {};
+void __cdecl UninitCopy84_00a6af10(char** out, char* first, char* last, char* dest, Tag_00a6af10 tag);  // 0x00a6a9c0
+
 // ===========================================================================
 // 0x00a6af10
 // @ 0x00a6af10
 VecRec84& VecRec84::assign(const VecRec84& o)
 {
-    int n = (int)((o.e - o.b) / 0x84);
-    char* buf = 0;
-    if (n != 0)
-        buf = (char*)operator_new(n * 0x84, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
+    int n = (int)((Rec84*)o.e - (Rec84*)o.b);
+    char* buf = n ? (char*)operator_new(n * sizeof(Rec84), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
     b = buf;
     e = buf;
-    cap = buf + n * 0x84;
+    cap = buf + n * sizeof(Rec84);
+    Tag_00a6af10 tag;
     char* tmp;
-    UninitCopy84((void**)&tmp, o.b, o.e, buf, (void*)&o);
+    UninitCopy84_00a6af10(&tmp, o.b, o.e, b, tag);
     e = tmp;
     return *this;
 }

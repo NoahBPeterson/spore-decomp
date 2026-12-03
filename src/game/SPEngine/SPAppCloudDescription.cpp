@@ -264,7 +264,7 @@ public:
     char      mName[0x10];           // +0x3c4
 
     long long EffectsMapID(const char* s);                                              // 0x00a6e600
-    long long MapFindC(const char* s, int idx);                                         // 0x00a6ebd0
+    int       MapFindC(const char* s, int idx);                                         // 0x00a6ebd0
     long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
     long long ParseDrawInfoRes(int n, const char* value);                               // 0x00a6ec40
     void      ParseDrawInfoOptions(EA::ArgScript::cArguments* args, void* obj, void* t);// 0x00a6ed80
@@ -877,22 +877,36 @@ long long cEffectsParser::EffectsMapID(const char* s)
     return r.id;
 }
 
+struct EffectNameNode_00a6ebd0 {
+    uint8_t mKey[0x10];
+    int     mValue;     // +0x10
+};
+struct EffectNameMap_00a6ebd0 {
+    uint32_t                 mHash;              // +0x00
+    EffectNameNode_00a6ebd0** mpBucketArray;     // +0x04
+    uint32_t                 mnBucketCount;      // +0x08
+    uint32_t                 mPad0c[5];          // +0x0c .. +0x1f
+    struct iterator {
+        EffectNameNode_00a6ebd0*  mpNode;
+        EffectNameNode_00a6ebd0** mpBucket;
+        iterator() {}
+    };
+    iterator find(const EString& key);           // 0x007e2ea0
+};
+
 // @ 0x00a6ebd0
-long long cEffectsParser::MapFindC(const char* s, int idx)
+int cEffectsParser::MapFindC(const char* s, int idx)
 {
-    EString* nameStr = (EString*)mName;
-    const char* p = s;
-    do { } while (*p++ != 0);
-    nameStr->assign(s, p - 1);
-    MakeCaseInsensitive(nameStr);
-    char* tbl = (char*)m78 + idx * 0x20;
-    void* it[2];
-    HashtableFind(it, tbl);
-    int buckets = *(int*)(tbl + 8);
-    int table = *(int*)(tbl + 4);
-    if ((int)it[0] == *(int*)(table + buckets * 4))
-        return -1;
-    return *(int*)((char*)it[0] + 0x10);
+    const char* end = s + strlen(s);
+    EString& name = *(EString*)mName;
+    name.assign(s, end);
+    MakeCaseInsensitive(&name);
+    int off = idx << 5;
+    char* arr = (char*)m78;
+    EffectNameMap_00a6ebd0::iterator it = ((EffectNameMap_00a6ebd0*)(arr + off))->find(name);
+    if (it.mpNode != ((EffectNameMap_00a6ebd0*)(arr + off))->mpBucketArray[((EffectNameMap_00a6ebd0*)(arr + off))->mnBucketCount])
+        return it.mpNode->mValue;
+    return -1;
 }
 
 // @ 0x00a6ec40

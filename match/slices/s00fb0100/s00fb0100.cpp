@@ -18,13 +18,33 @@ struct Vector3 { float x, y, z; };
 struct Vector2 { float x, y; };
 
 // ------------------------------------------------- vertex record (0x28 bytes)
-struct Vertex28 {
-    float mPosition[3];      // +0x00
-    float mNormal[3];        // +0x0c
-    float mTangent[3];       // +0x18
-    uint8 mFlag;             // +0x24
-    char  pad25[3];          // +0x25
+struct Vertex28;
+struct Vertex28Head {
+    float f0, f1, f2;
+    __forceinline Vertex28Head& operator=(const Vertex28Head& o) {
+        f0 = o.f0; f1 = o.f1; f2 = o.f2;
+        return *this;
+    }
 };
+struct Vertex28Body {
+    float f3, f4, f5, f6, f7, f8;
+    uint8 mFlag;
+    __forceinline void copyFrom(const Vertex28* o);
+};
+struct Vertex28 {
+    Vertex28Head head;       // +0x00
+    Vertex28Body body;       // +0x0c
+    __forceinline Vertex28& operator=(const Vertex28& o) {
+        head = o.head;
+        body.copyFrom(&o);
+        return *this;
+    }
+};
+__forceinline void Vertex28Body::copyFrom(const Vertex28* o) {
+    f3 = o->body.f3; f4 = o->body.f4; f5 = o->body.f5;
+    f6 = o->body.f6; f7 = o->body.f7; f8 = o->body.f8;
+    mFlag = o->body.mFlag;
+}
 
 // --------------------------------------------------------- forward interfaces
 // The scene object owned by *[this+0], and the two objects the scene hands back
@@ -100,52 +120,36 @@ struct cTerrainSphereQuad {
 // ============================================================ copy routines ==
 
 // @ 0x00fb05e0
-Vertex28** CopyElems28Guard(Vertex28** outEnd, const Vertex28* first, const Vertex28* last, Vertex28* dst)
+template <typename T>
+struct GenIter_00fb05e0 {
+    T* mpIterator;
+    explicit GenIter_00fb05e0(T* p) : mpIterator(p) {}
+    GenIter_00fb05e0(const GenIter_00fb05e0& o) : mpIterator(o.mpIterator) {}
+    GenIter_00fb05e0& operator++() { ++mpIterator; return *this; }
+    T& operator*() const { return *mpIterator; }
+};
+template <typename T>
+inline bool operator!=(const GenIter_00fb05e0<T>& a, const GenIter_00fb05e0<T>& b) {
+    return a.mpIterator != b.mpIterator;
+}
+GenIter_00fb05e0<Vertex28> CopyElems28Guard(
+    GenIter_00fb05e0<const Vertex28> first,
+    GenIter_00fb05e0<const Vertex28> last,
+    GenIter_00fb05e0<Vertex28> dst)
 {
-    *outEnd = dst;
-    if (first != last) {
-        do {
-            if (dst != 0) {
-                dst->mPosition[0] = first->mPosition[0];
-                dst->mPosition[1] = first->mPosition[1];
-                dst->mPosition[2] = first->mPosition[2];
-                dst->mNormal[0] = first->mNormal[0];
-                dst->mNormal[1] = first->mNormal[1];
-                dst->mNormal[2] = first->mNormal[2];
-                dst->mTangent[0] = first->mTangent[0];
-                dst->mTangent[1] = first->mTangent[1];
-                dst->mTangent[2] = first->mTangent[2];
-                dst->mFlag = first->mFlag;
-            }
-            ++first;
-            ++dst;
-        } while (first != last);
-        *outEnd = dst;
+    GenIter_00fb05e0<Vertex28> cur(dst);
+    for (; first != last; ++first, ++cur) {
+        if (&*cur) *cur = *first;
     }
-    return outEnd;
+    return cur;
 }
 
 // @ 0x00fb0650
-Vertex28* FillElems28(Vertex28* dst, uint32 count, const Vertex28* src)
+void FillElems28(Vertex28* dst, uint32 count, const Vertex28* src)
 {
-    for (; count != 0; --count) {
-        if (dst != 0) {
-            dst->mPosition[0] = src->mPosition[0];
-            dst->mPosition[1] = src->mPosition[1];
-            dst->mPosition[2] = src->mPosition[2];
-            dst->mNormal[0] = src->mNormal[0];
-            dst->mNormal[1] = src->mNormal[1];
-            dst->mNormal[2] = src->mNormal[2];
-            dst->mTangent[0] = src->mTangent[0];
-            dst->mTangent[1] = src->mTangent[1];
-            dst->mTangent[2] = src->mTangent[2];
-            dst->mFlag = src->mFlag;
-        }
-        ++dst;
-    }
-    // The original's code base pointer is dst+0x14, and it leaves that value in
-    // eax on every return path, so callers observe end+0x14.
-    return (Vertex28*)((char*)dst + 0x14);
+    Vertex28* p = dst;
+    for (; count > 0; --count, ++p)
+        if (p) *p = *src;
 }
 
 
@@ -155,18 +159,7 @@ Vertex28* CopyElems28(Vertex28* first, Vertex28* last, Vertex28* dst)
     if (first == last)
         return dst;
     do {
-        if (dst != 0) {
-            dst->mPosition[0] = first->mPosition[0];
-            dst->mPosition[1] = first->mPosition[1];
-            dst->mPosition[2] = first->mPosition[2];
-            dst->mNormal[0] = first->mNormal[0];
-            dst->mNormal[1] = first->mNormal[1];
-            dst->mNormal[2] = first->mNormal[2];
-            dst->mTangent[0] = first->mTangent[0];
-            dst->mTangent[1] = first->mTangent[1];
-            dst->mTangent[2] = first->mTangent[2];
-            dst->mFlag = first->mFlag;
-        }
+        if (dst) *dst = *first;
         ++first;
         ++dst;
     } while (first != last);

@@ -1,1 +1,2 @@
 # source  symbol  original VA  [cl flags override]
+slices/s0062bb40/s0062bb40.cpp  ?FUN_0062c990@PM@@QAEXH@Z  0062c990  /O2 /MD /Gy /TP /arch:SSE /fp:fast

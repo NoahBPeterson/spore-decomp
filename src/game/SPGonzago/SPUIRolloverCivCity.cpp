@@ -972,17 +972,16 @@ void cSPUIRolloverRelationship::HideRelationshipRollover()
 int __cdecl CountRolloverRows(cSPUIPropertyLayout_s00e2_9c80* self)
 {
     int i = 0;
-next:
-    {
-        IWindow_s00e2_9c80* root = self->GetRootWindow();
-        IWindow_s00e2_9c80* row = root->FindWindowByID2((uint32_t)(i + 0x4d18700), true);
-        if (!row)
-            return i;
-        if (!row->FindChildByID(0xf15f4bd))
-            return i;
-        i++;
+    bool found = true;
+    while (found) {
+        IWindow_s00e2_9c80* row = self->GetRootWindow()->FindWindowByID2((uint32_t)(i + 0x4d18700), true);
+        if (row && row->FindChildByID(0xf15f4bd)) {
+            ++i;
+        } else {
+            found = false;
+        }
     }
-    goto next;
+    return i;
 }
 
 // @ 0x00e2a7b0
@@ -1553,8 +1552,48 @@ void RelationshipMakeHeap(uint32_t* pFirst, uint32_t* pLast, RelMap less)
     }
 }
 
+struct RelMapNode_00e2d360 {
+    RelMapNode_00e2d360* left;
+    RelMapNode_00e2d360* right;
+};
+
+struct RelMap_00e2d360 {
+    unsigned a, b, c;
+    RelMapNode_00e2d360* root;
+    unsigned d, e, f;
+    RelMap_00e2d360() {}
+    RelMap_00e2d360(const RelMap_00e2d360& o) { CopyFrom(&o); }
+    ~RelMap_00e2d360() {
+        RelMapNode_00e2d360* n = root;
+        while (n) {
+            DoNukeSubtree(n->left);
+            RelMapNode_00e2d360* r = n->right;
+            op_delete(n);
+            n = r;
+        }
+    }
+    void CopyFrom(const RelMap_00e2d360* o);      // 0x00d01a40
+    void DoNukeSubtree(RelMapNode_00e2d360* n);   // 0x009a9600
+};
+
+void RelationshipAdjustHeap_00e2d360(uint32_t* first, int32_t hole, int32_t length, int32_t top, uint32_t value, RelMap_00e2d360 less); // 0x00e2d220
+
+static inline void RelationshipPopHeap_00e2d360(uint32_t* pFirst, uint32_t* pLast, RelMap_00e2d360 less)
+{
+    uint32_t nValue = *(pLast - 1);
+    *(pLast - 1) = *pFirst;
+    RelationshipAdjustHeap_00e2d360(pFirst, 0, (int32_t)(pLast - pFirst) - 1, 0, nValue, less);
+}
+
 // @ 0x00e2d360
-void RelationshipSortHeap(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
+void RelationshipSortHeap(uint32_t* pFirst, uint32_t* pLast, RelMap_00e2d360 less)
+{
+    for (; (pLast - pFirst) > 1; --pLast) {
+        RelationshipPopHeap_00e2d360(pFirst, pLast, less);
+    }
+}
+
+void RelationshipSortHeapLegacy(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
 {
     int32_t nLength = (int32_t)(pLast - pFirst);
     while (nLength > 1) {
@@ -1577,7 +1616,7 @@ void RelationshipPartialSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pM
             RelationshipAdjustHeap(less, pFirst, 0, (int32_t)(pMiddle - pFirst), nValue);
         }
     }
-    RelationshipSortHeap(less, pFirst, pMiddle);
+    RelationshipSortHeapLegacy(less, pFirst, pMiddle);
 }
 
 // @ 0x00e2d520

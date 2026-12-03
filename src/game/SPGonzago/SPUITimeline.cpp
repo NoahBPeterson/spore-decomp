@@ -6,6 +6,7 @@
 extern "C" char g_15a5a54[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cTelemetry.h"
 #include "EA/Stopwatch.h"
 #include "cSPUIAnimator.h"
@@ -3608,19 +3609,15 @@ void cSPUITimeline::FUN_00e37be0()
 // @ 0x00e37d70
 double cSPUITimeline::FUN_00e37d70(float v)
 {
-    float x = v;
-    if (x < -1.0f) x = -1.0f;
-    if (1.0f < x) x = 1.0f;
-
-    if (0.33333334f < x) {
-        double p = pow((double)((x - 0.33333334f) * 1.5f), (double)DAT_016ace20f);
-        return p * (double)DAT_016ace10f * 0.6666666 + 0.33333334;
+    float x = SseClamp(v, -1.0f, 1.0f);
+    volatile float ret = x;
+    if (x > 1.0f / 3.0f) {
+        return powf((x - (1.0f / 3.0f)) * 1.5f, DAT_016ace20f) * DAT_016ace10f * 0.6666666f + (1.0f / 3.0f);
     }
-    if (x < -0.33333334f) {
-        double p = pow((double)((x + 0.33333334f) * -1.5f), (double)DAT_016ace20f);
-        return -0.33333334 - (p * (double)DAT_016ace10f) * 0.6666666;
+    if (x < -1.0f / 3.0f) {
+        return (-1.0f / 3.0f) - powf((x - (-1.0f / 3.0f)) * -1.5f, DAT_016ace20f) * DAT_016ace10f * 0.6666666f;
     }
-    return (double)x;
+    return ret;
 }
 
 // @ 0x00e37e50

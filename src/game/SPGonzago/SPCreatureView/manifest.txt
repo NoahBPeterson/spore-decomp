@@ -11,3 +11,4 @@
 ../src/game/SPGonzago/SPCreatureView.cpp  ?FUN_00e8bd10@SP@@YGPAVcCreatureView@1@PAX@Z  00e8bd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureView.cpp  ??0cCreatureView@SP@@QAE@XZ  00e8bc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureView.cpp  ?HandleSimulationUpdate@cCreatureView_s00e8_c120@SP@@UAEXHH@Z  00e8c120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureView.cpp  ?SetTrackedEffect@cEffectView@SP@@QAEPAUcTrackedEffect@2@PAVcAnimatingCreature_s00e8_c120@@@Z  00e8c9a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

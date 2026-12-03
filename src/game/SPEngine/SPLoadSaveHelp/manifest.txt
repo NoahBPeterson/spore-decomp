@@ -58,3 +58,4 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?run@Sorter@@QAEPAXPAD@Z  00695450  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?SortRecords_B@@YAXPAUSortRec@@0@Z  00692d20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  _CopyBackwardObj60  006943b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?SortElemRange@@YAXPAUElem@@0H@Z  006950b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

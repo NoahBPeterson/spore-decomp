@@ -34,3 +34,4 @@ slices/s00a550e0/s00a550e0.cpp  ?setMod@@YAXPAUtOutNode@@M@Z  00a56030  /O2 /MD 
 slices/s00a550e0/s00a550e0.cpp  ?spSinPerform@@YAXPAUtOutNode@@M@Z  00a562c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a550e0/s00a550e0.cpp  ?spCosPerform@@YAXPAUtOutNode@@M@Z  00a56350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a550e0/s00a550e0.cpp  ?spTanPerform@@YAXPAUtOutNode@@M@Z  00a563e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00a550e0/s00a550e0.cpp  ?getMod@@YAXPAUtOutNode@@@Z  00a55fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

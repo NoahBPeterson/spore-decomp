@@ -1,6 +1,7 @@
 // Slice s00ec30e0 -- SP creature behavior: jump / move-to-target action helpers.
 // Module flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 #include "types.h"
+#include <intrin.h>
 
 // ---------------------------------------------------------------- helpers
 // Virtual call through the object's vtable (vptr at object start).
@@ -205,8 +206,16 @@ State* State::Init() {
     p14 = 0;
     b18 = true;
     f1c = 0.0f;
+    p20 = 0;
+    _ReadWriteBarrier();
+    b24 = false;
     double d = ((RandObj*)&g_1601760)->Next() + 1.0;
-    double r; if (d >= 2.0) r = 2.0; else r = (d > 1.0) ? d : 1.0; p2c = 0; f28 = (float)r; b24 = false;
+    if (d >= 2.0)
+        d = 2.0;
+    else if (d < 1.0)
+        d = 1.0;
+    f28 = (float)d;
+    p2c = 0;
     return this;
 }
 

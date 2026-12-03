@@ -282,6 +282,17 @@ struct SurfaceTable : HtTable {
     float mMaxLoadFactor, mGrowthFactor;
     unsigned mNextResize, mAllocator;
     void FreeChains(void**, unsigned); // 0x006f2270, thiscall
+    SurfaceTable(unsigned nBucketCount = 0) {
+        mMaxLoadFactor = 1.0f;
+        mGrowthFactor = 2.0f;
+        _ReadWriteBarrier();
+        mBucketCount = 1;
+        mBuckets = g_emptyBucketArray;
+        mElementCount = 0;
+        mNextResize = 0;
+        if (nBucketCount > 0)
+            mBuckets = (void**)EAAllocate(nBucketCount * sizeof(void*), "EASTL", 0, 0, 0, 0);
+    }
     ~SurfaceTable() {
         FreeChains(mBuckets, mBucketCount);
         mElementCount = 0;
@@ -293,6 +304,17 @@ struct MapTable : HtTable {
     float mMaxLoadFactor, mGrowthFactor;
     unsigned mNextResize, mAllocator;
     void FreeChains(void**, unsigned); // 0x006f22c0, thiscall
+    MapTable(unsigned nBucketCount = 0) {
+        mMaxLoadFactor = 1.0f;
+        mGrowthFactor = 2.0f;
+        _ReadWriteBarrier();
+        mBucketCount = 1;
+        mBuckets = g_emptyBucketArray;
+        mElementCount = 0;
+        mNextResize = 0;
+        if (nBucketCount > 0)
+            mBuckets = (void**)EAAllocate(nBucketCount * sizeof(void*), "EASTL", 0, 0, 0, 0);
+    }
     ~MapTable() {
         FreeChains(mBuckets, mBucketCount);
         unsigned count = mBucketCount;
@@ -337,6 +359,11 @@ public:
 
 // ---- 0x006f2fb0 -------------------------------------------------------------
 // @ 0x006f2fb0
+EA::Swarm::cResourcesBase::cResourcesBase()
+    : mSurfaces(), mMaps()
+{
+}
+
 cEffectsResources* __fastcall Ctor2fb0(cEffectsResources* this_)
 {
     this_->mpVtbl = g_baseVtable;

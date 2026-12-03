@@ -1917,23 +1917,48 @@ void SimPalette::RemoveCategory(int unused, void* arg)
     mMap.Erase(&next, node);
 }
 
+struct Elem4e0_00ed34a0 {
+    char mData[0x4e0];
+};
+inline void DestroyRange_00ed34a0(Elem4e0_00ed34a0* first, Elem4e0_00ed34a0* last)
+{
+    for (; first < last; ++first)
+        ((Pal*)first)->f_dfbba0();
+}
+struct FixedVec_00ed34a0 {
+    Elem4e0_00ed34a0* mpBegin;
+    Elem4e0_00ed34a0* mpEnd;
+    char  mRest[0x2710];
+    void Destroy() {
+        DestroyRange_00ed34a0(mpBegin, mpEnd);
+        if (mpBegin && *(int*)((char*)mpBegin - 4))
+            operator_delete(mpBegin);
+    }
+};
+struct BigInner_00ed34a0 {
+    char mPad[0x70];
+    FixedVec_00ed34a0 mVec;
+    Pal mTail;
+    char mTailRest[0x57];
+    void Destroy() {
+        mTail.f_280f0();
+        mVec.Destroy();
+    }
+};
+struct BigElem_00ed34a0 {
+    int mKey;
+    int mPad04;
+    BigInner_00ed34a0 mInner;
+    void Destroy() {
+        mInner.Destroy();
+    }
+};
+
 // @ 0x00ed34a0
 int __cdecl FUN_00ed34a0(int a, int b, int c)
 {
-    if (a != b) {
-        char* p = (char*)(a + 0x78);
-        do {
-            ((Pal*)(p + 0x2718))->f_280f0();
-            char* e = *(char**)(p + 4);
-            for (char* i = *(char**)p; i < e; i += 0x4e0)
-                ((Pal*)i)->f_dfbba0();
-            void* base = *(void**)p;
-            if (base && *(int*)((char*)base - 4))
-                operator_delete(base);
-            c += 0x27e8;
-            a += 0x27e8;
-            p += 0x27e8;
-        } while (a != b);
+    for (; a != b; a += 0x27e8, c += 0x27e8) {
+        ((BigElem_00ed34a0*)a)->Destroy();
     }
     return c;
 }
@@ -2404,17 +2429,13 @@ void FUN_00ed8350(cPropStore* store, void* key, unsigned idLo, unsigned idHi, ch
         changed = 0;
     }
 
-    if (flag == changed) {
-        if (obj == 0)
-            return;
+    if (changed || (!flag && obj != 0))
         store->Remove(key, 0);
-        if (!flag)
-            return;
-        if (!changed && obj != 0)
-            return;
-    } else if (obj != 0) {
+
+    if (!flag)
         return;
-    }
+    if (!changed && obj != 0)
+        return;
 
     store->Set3((void*)idLo, (void*)idHi, key);
     store->SetMax(key, g_148a228);
@@ -2428,15 +2449,23 @@ void* FUN_00ed83f0(cEditorNoun* noun)
     void* result = &g_1489fe8;
     cModelObj* model = noun->GetModel();
     float value = model->mValue;
-    bool positive = (g_1488874 < fabsf(value)) && (g_1485378 < value);
+    bool positive = !(fabsf(value) <= g_1488874) && (value > g_1485378);
 
     uint32_t kind = noun->GetGameData()->mKind;
     switch (kind) {
     case 0x2399be55:
-        return positive ? &g_148a0a8 : &g_148a078;
+        if (positive)
+            result = &g_148a0a8;
+        else
+            result = &g_148a078;
+        break;
     case 0x24682294:
     case 0x476a98c7:
-        return positive ? &g_148a048 : &g_148a018;
+        if (positive)
+            result = &g_148a048;
+        else
+            result = &g_148a018;
+        break;
     }
     return result;
 }

@@ -1,0 +1,4 @@
+# 0x00e89eb0: c2's choices that make cl 15.00 build retail's bytes from SPCityViews.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?FUN_00e89eb0@cCulturalTargetView@SP@@QAEXIE@Z t182 edx
+order ?FUN_00e89eb0@cCulturalTargetView@SP@@QAEXIE@Z 0 12 < 13 < 11

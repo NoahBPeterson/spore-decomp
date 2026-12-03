@@ -1027,7 +1027,7 @@ bool cCollectableItems::UnlockFirstItemInSet(uint64_t id, int cost)
     cItemSetEntry* node;
     ((cItemSetTree*)&mItemSets)->find(&node, setId);
     if (node != (cItemSetEntry*)&mItemSets.mAnchor)
-        return UnlockItem(node->mpBegin[0], cost);
+        result = UnlockItem(node->mpBegin[0], cost);
     return result;
 }
 

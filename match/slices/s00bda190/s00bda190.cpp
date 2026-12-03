@@ -137,10 +137,14 @@ struct cSpatialObjectBase {
 };
 
 // A world object as reached through cCity's mBuildings list.
-struct cWorldObject {
-    cObjectVtbl*   mpVtbl;                                  // +0x000
+struct cCombatant_00bda190 {
+    virtual void v00();                                     // +0x00
+    int32_t GetObjectCount();                               // 0x008e7f80
+};
+struct cWorldObjectBase_00bda190 : cGameData {
     char           mPad004[0x11c];                          // +0x004 .. +0x11f
-    cSpatialObject mSpatial120;                             // +0x120
+};
+struct cWorldObject : cWorldObjectBase_00bda190, cCombatant_00bda190 {
 };
 
 // ---------------------------------------------------------------------------
@@ -489,11 +493,13 @@ int32_t cCity::CountBuildings(int32_t nDefinitionID, int32_t nPoliticalID)
     cWorldObject** pIter = (cWorldObject**)mBuildings.mpBegin;
     int32_t nCount = 0;
     for (; pIter != pEnd; ++pIter) {
-        cWorldObject* pObject = *pIter;
-        if (pObject->mpVtbl->pGetDefinitionID(pObject) == nDefinitionID
-            && pObject->mSpatial120.GetObjectCount() == 0
-            && (nPoliticalID == -1 || pObject->mpVtbl->pGetPoliticalID(pObject) == nPoliticalID))
-            ++nCount;
+        if ((*pIter)->GetDefinitionID() == nDefinitionID) {
+            cWorldObject* p = *pIter;
+            __assume(p != 0);
+            if (static_cast<cCombatant_00bda190*>(p)->GetObjectCount() == 0
+                && (nPoliticalID == -1 || (*pIter)->GetPoliticalID() == nPoliticalID))
+                ++nCount;
+        }
     }
     return nCount;
 }

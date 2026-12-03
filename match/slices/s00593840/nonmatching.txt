@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00593ba0  69  register assignment of first/last swapped in adjacent_find/unique
 00594b60  40  scheduling of the bucket/element-count stores at the end differs; equiv UNSUPPORTED (unresolved callees DoAllocateBuckets, operator new[]/delete[])
-00595040  76  regalloc: everything matches except the node load right after find: retail reads it through the returned iterator pointer (mov ecx, [eax]), our build reloads it from its stack slot ([esp+0xc]), 2 bytes longer. flags: /O2 /MD /Gy /TP /GS-. Tried: by-value and const iterator locals, it.mpNode != end().mpNode in both operand orders, end() != it, named node/end locals, reading *it before the compare, and c2force (no directive: a difference besides register/scratch/slot/order).
 00593a40  177  register allocation and iterator scheduling differ

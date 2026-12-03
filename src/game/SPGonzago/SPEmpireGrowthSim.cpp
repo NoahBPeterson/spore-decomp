@@ -613,15 +613,27 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     return result;
 }
 
+template <class In, class Out>
+static __forceinline Out copy_00fea240(In first, In last, Out result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+
+template <class T>
+static __forceinline void destruct_00fea240(T* first, T* last)
+{
+    for (; first < last; ++first)
+        first->~T();
+}
+
 // @ 0x00fea240
 Rule* RuleVector::erase(Rule* first, Rule* last)
 {
-    Rule* dst = first;
-    Rule* src = last;
-    Rule* const end = mpEnd;
-    while (src != end)
-        *dst++ = *src++;
-    mpEnd += last - first;
+    Rule* const pPosition = copy_00fea240(last, mpEnd, first);
+    destruct_00fea240(pPosition, mpEnd);
+    mpEnd -= (last - first);
     return first;
 }
 

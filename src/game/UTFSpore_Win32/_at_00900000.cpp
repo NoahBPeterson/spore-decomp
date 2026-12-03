@@ -231,25 +231,30 @@ int FUN_009033d0(char* p, int v)
 // @ 0x00903550
 int XmlSetParsingState(char* state, char final)
 {
-    if (*(int*)(state + 0x1e0) == 2) {
-        *(int*)(state + 0x11c) = 0x24;
-        return 0;
-    }
-    if (*(int*)(state + 0x1e0) == 3) {
-        if (final != 0) {
+    switch (*(int*)(state + 0x1e0)) {
+    case 3:
+        if (final) {
             *(int*)(state + 0x11c) = 0x21;
             return 0;
         }
-    }
-    else if (final != 0) {
-        if (*(char*)(state + 0x1e8) != 0) {
-            *(int*)(state + 0x11c) = 0x25;
-            return 0;
+        *(int*)(state + 0x1e0) = 2;
+        break;
+    case 2:
+        *(int*)(state + 0x11c) = 0x24;
+        return 0;
+    default:
+        if (final) {
+            if (*(char*)(state + 0x1e8)) {
+                *(int*)(state + 0x11c) = 0x25;
+                return 0;
+            }
+            *(int*)(state + 0x1e0) = 3;
         }
-        *(int*)(state + 0x1e0) = 3;
-        return 1;
+        else {
+            *(int*)(state + 0x1e0) = 2;
+        }
+        break;
     }
-    *(int*)(state + 0x1e0) = 2;
     return 1;
 }
 

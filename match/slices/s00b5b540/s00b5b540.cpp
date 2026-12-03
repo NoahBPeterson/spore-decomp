@@ -826,23 +826,26 @@ bool FUN_00b5cb20(int p)
 }
 
 // @ 0x00b5cc80
+struct PauseBits5cc80 { unsigned v; };
 struct GameTimeMgr5cc80
 {
-    void SetSerializer();                                                  // 0x00c2e4e0
-    void RegisterPauseGate(unsigned id, unsigned bits, const char* name);  // 0x00b32190
-    void RegisterDefaultPauseGates();                                      // 0x00b323f0
+    void SetSerializer();                                                       // 0x00c2e4e0
+    void RegisterPauseGate(unsigned id, PauseBits5cc80 bits, const char* name); // 0x00b32190
+    void RegisterDefaultPauseGates();                                           // 0x00b323f0
 };
 
 void FUN_00b5cc80()
 {
     GameTimeMgr5cc80* gt = (GameTimeMgr5cc80*)SP_GameTimeManager_00b3d380();
+    PauseBits5cc80 b3 = {3};
+    PauseBits5cc80 b1 = {1};
     gt->SetSerializer();
-    gt->RegisterPauseGate(0x600c4ae, 3, "cinematicAll");
-    gt->RegisterPauseGate(0x4bf38a5, 1, "cinematic");
-    gt->RegisterPauseGate(0x64beb65, 1, "tutorial");
-    gt->RegisterPauseGate(0x4bf38a6, 1, "editor");
-    gt->RegisterPauseGate(0x4d02e35, 3, "comm screen");
-    gt->RegisterPauseGate(0x7e9e4b7, 1, "adventure dialog");
+    gt->RegisterPauseGate(0x600c4ae, b3, "cinematicAll");
+    gt->RegisterPauseGate(0x4bf38a5, b1, "cinematic");
+    gt->RegisterPauseGate(0x64beb65, b1, "tutorial");
+    gt->RegisterPauseGate(0x4bf38a6, b1, "editor");
+    gt->RegisterPauseGate(0x4d02e35, b3, "comm screen");
+    gt->RegisterPauseGate(0x7e9e4b7, b1, "adventure dialog");
     gt->RegisterDefaultPauseGates();
 }
 struct S5cd90 { void f(int); };
@@ -858,25 +861,44 @@ void S5cd90::f(int param)
     }
 }
 
-// @ 0x00b5cde0
-bool FUN_00b5cde0(int p)
+struct IMode_5cde0
 {
-    void* app = SP_App_67dd10();
-    void* q = (void*)((int(__thiscall*)(void*))g_vfn(app, 0x50))(app);
-    ((void(__thiscall*)(void*, int))g_vfn(q, 0x34))(q, p);
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(unsigned id); // +0x0c
+};
+struct IModeMgr_5cde0
+{
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual void SetMode(int p);       // +0x34
+    virtual IMode_5cde0* GetMode();    // +0x38
+};
+struct IApp_5cde0
+{
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual IModeMgr_5cde0* GetModeMgr(); // +0x50
+};
+struct S5cde0 { bool f(int p); };
+// @ 0x00b5cde0
+bool S5cde0::f(int p)
+{
+    bool ret = false;
+    ((IApp_5cde0*)SP_App_67dd10())->GetModeMgr()->SetMode(p);
     void* r = FUN_00b3d220();
-    if (!r) return false;
-    app = SP_App_67dd10();
-    q = (void*)((int(__thiscall*)(void*))g_vfn(app, 0x50))(app);
-    void* s = (void*)((int(__thiscall*)(void*))g_vfn(q, 0x38))(q);
-    if (s)
+    if (r)
     {
-        int v = ((int(__thiscall*)(void*, unsigned))g_vfn(s, 0xc))(s, 0x11966ed);
-        *(int*)((char*)r + 0xc) = v;
-        return v != 0;
+        IMode_5cde0* s = ((IApp_5cde0*)SP_App_67dd10())->GetModeMgr()->GetMode();
+        void* v = s ? s->Cast(0x11966ed) : 0;
+        ret = (v != 0);
+        *(void**)((char*)r + 0xc) = v;
     }
-    *(int*)((char*)r + 0xc) = 0;
-    return false;
+    return ret;
 }
 
 // ---------------------------------------------------------------------------

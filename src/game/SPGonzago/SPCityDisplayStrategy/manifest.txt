@@ -9,3 +9,5 @@
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Init@CDS_s00ce_a090@@QAEXXZ  00cea090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?RemoveVehicle@CDS_s00ce_a090@@QAEPAXPAX0@Z  00ceaac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?push_back@ElemVector@@QAEPAUElem@@XZ  00ceb350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?DoInsertValue@FixedVec_00ceaf70@@QAEXPAUElem_00ceaf70@@ABU2@@Z  00ceaf70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Update2@CDS_s00ce_a090@@QAEXPAX@Z  00cea6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -163,12 +163,30 @@ struct CatNode {
 };
 struct CatIter { CatNode* node; CatNode** bucket; };
 struct Empty {};
+struct RehashPolicyPod_00598470 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+    uint32_t GetNextBucketCount(uint32_t nBucketCount);     // 0x00921360
+    uint32_t GetBucketCount(uint32_t nElementCount) const;  // 0x009213c0
+};
+struct RehashPolicyInit_00598470 : RehashPolicyPod_00598470 {
+    RehashPolicyInit_00598470(float fMaxLoadFactor, float fGrowthFactor = 2.0f) {
+        mfMaxLoadFactor = fMaxLoadFactor;
+        mfGrowthFactor = fGrowthFactor;
+        mnNextResize = 0;
+    }
+};
+struct Empty1_00598470 { Empty1_00598470() {} };
+struct Empty2_00598470 { Empty2_00598470() {} };
+struct Empty3_00598470 { Empty3_00598470() {} };
+extern CatNode* gpEmptyBucketArray_00598470;                // 0x0154df28
 struct CatMap {
     void* mAlloc;
     CatNode** mpBuckets;
     uint32_t mBucketCount;
     uint32_t mElemCount;
-    char pad10[0xC];
+    RehashPolicyPod_00598470 mRehashPolicy; // +0x10..+0x1b
     void** mpHead;           // +0x1c free-list head
     uint32_t pad20;
     char* mpPoolBegin;       // +0x24
@@ -178,10 +196,40 @@ struct CatMap {
     char rest[0x888 - 0x34];
 
     CatMap(const Empty& a, const Empty& b);                                     // 0x00598470
-    void FUN_00594760(int u, void* p2, void* p3, void* p4, void* p5, void* p6, FixedPoolBase* pool); // 0x00594760
+    CatNode** DoAllocateBuckets_00598470(uint32_t n);                           // 0x00593fc0
+    __declspec(noinline) void FUN_00594760(uint32_t u, const Empty&, const Empty1_00598470&, const Empty2_00598470&, const Empty&, const Empty3_00598470&, const FixedPoolBase& pool) { // 0x00594760
+        mBucketCount = 0;
+        mElemCount = 0;
+        mRehashPolicy.mfMaxLoadFactor = 1.0f;
+        mRehashPolicy.mfGrowthFactor = 2.0f;
+        mRehashPolicy.mnNextResize = 0;
+        void* pBuf = pool.mpHead;
+        FixedPoolBase* alloc = (FixedPoolBase*)&mpHead;
+        alloc->mpHead = 0;
+        alloc->init(pBuf, 0x720, 0xe4, 4, 0);
+        alloc->mpBegin = pBuf;
+        alloc->mpEnd = (char*)pBuf + 0x720;
+        alloc->mnNodeSize = 0xe4;
+        alloc->mpOwner = pool.mpOwner;
+        if (u < 2) {
+            mElemCount = 0;
+            mRehashPolicy.mnNextResize = 0;
+            mBucketCount = 1;
+            mpBuckets = &gpEmptyBucketArray_00598470;
+        } else {
+            mBucketCount = mRehashPolicy.GetNextBucketCount(u);
+            mpBuckets = DoAllocateBuckets_00598470(mBucketCount);
+        }
+    }
     void FUN_00594030(uint32_t n);                                              // 0x00594030
     void DoFreeNodes(CatNode** buckets, uint32_t count);                        // 0x00597b30
     void find(CatIter* out, const uint32_t* key);                               // 0x00594ee0
+    void rehash_policy_00598470(const RehashPolicyPod_00598470& policy) {
+        mRehashPolicy = policy;
+        uint32_t nBuckets = policy.GetBucketCount(mElemCount);
+        if (nBuckets > mBucketCount)
+            FUN_00594030(nBuckets);
+    }
     ~CatMap() {
         DoFreeNodes(mpBuckets, mBucketCount);
         mElemCount = 0;
@@ -1529,12 +1577,15 @@ template <typename T> void list_s0059_3840<T>::push_back(const T& value)
 namespace SP {
 uint64_t cCollectableItems_s0059_3840::GetItemCategory(uint64_t id)
 {
+    struct const_iter_00595040 {
+        const StaticInfoMap_s0059_3840::node_type* mpNode;
+        StaticInfoMap_s0059_3840::node_type** mpBucket;
+        const_iter_00595040(const StaticInfoMap_s0059_3840::iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    };
     uint64_t category = (uint64_t)-1;
-    const StaticInfoMap_s0059_3840::iterator& it = mStaticItemInfos.find(id);
-    const StaticInfoMap_s0059_3840::node_type* const pNode = it.mpNode;
-    const StaticInfoMap_s0059_3840::node_type* const pEnd = mStaticItemInfos.end().mpNode;
-    if (pNode != pEnd) {
-        const cStaticItemInfo_s0059_3840& info = pNode->mValue;
+    const_iter_00595040 it = mStaticItemInfos.find(id);
+    if (it.mpNode != mStaticItemInfos.end().mpNode) {
+        const cStaticItemInfo_s0059_3840& info = it.mpNode->mValue;
         category = ((((uint64_t)info.mData[2] << 16) | (int64_t)(int32_t)info.mData[5]) << 16) | (int64_t)(int32_t)info.mData[4];
     }
     return category;
@@ -1705,25 +1756,19 @@ void RowMap::DoInsertUnique(void* out, const RowValue* v)
 // @ 0x00598470
 CatMap::CatMap(const Empty& a, const Empty& b)
 {
-    char* const self = (char*)this;
-    FixedPoolBase pool;
-    pool.mpHead = 0;
-    pool.init(self + 0x5c, 0x720, 0xe4, 4, 0);
-    pool.mpBegin = self + 0x5c;
-    pool.mpEnd = self + 0x77c;
-    pool.mnNodeSize = 0xe4;
-    pool.mpOwner = self + 0x34;
-    int u = FUN_00921340(9);
-    FUN_00594760(u, (void*)&a, (void*)&b, (void*)&b, (void*)&b, (void*)&b, &pool);
-    u = *(int*)&gF10000;
-    int f2 = *(int*)&gF2;
-    *(uint32_t*)(self + 0x10) = (uint32_t)u;
-    *(uint32_t*)(self + 0x14) = (uint32_t)f2;
-    pool.mpBegin = 0;
-    *(uint32_t*)(self + 0x18) = 0;
-    uint32_t v = pool.fn13c0(*(int*)(self + 0xc));
-    if (*(uint32_t*)(self + 8) < v)
-        FUN_00594030(v);
+    {
+        char* const pBuf = (char*)this + 0x5c;
+        FixedPoolBase pool;
+        pool.mpHead = 0;
+        pool.init(pBuf, 0x720, 0xe4, 4, 0);
+        pool.mpBegin = pBuf;
+        pool.mpEnd = pBuf + 0x720;
+        pool.mnNodeSize = 0xe4;
+        pool.mpOwner = (char*)this + 0x34;
+        int u = FUN_00921340(9);
+        FUN_00594760(u, a, Empty1_00598470(), Empty2_00598470(), b, Empty3_00598470(), pool);
+    }
+    rehash_policy_00598470(RehashPolicyInit_00598470(10000.0f));
 }
 
 // @ 0x00598540

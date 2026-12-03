@@ -688,18 +688,23 @@ SortKeyObj** GetPartitionKeyLT(SortKeyObj** first, SortKeyObj** last, SortKeyObj
     }
 }
 
+void MakeHeapKeyLT_006df530(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp);                                        // 0x6df0e0
+void AdjustHeapKeyLT_006df530(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, SortKeyLess cmp);          // 0x6de9f0
+void SortHeapKeyLT_006df530(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp);                                        // 0x6df120
+void PartialSortKeyLT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, const SortKeyLess& compare);
+
 // @ 0x006df530
-void PartialSortKeyLT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, const SortKeyLess& compare)
+void PartialSortKeyLT_006df530(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, SortKeyLess compare)
 {
-    MakeHeapKeyLT(first, middle, &compare);
+    MakeHeapKeyLT_006df530(first, middle, compare);
     for (SortKeyObj** i = middle; i < last; ++i) {
         if (compare(*i, *first)) {
             SortKeyObj* temp = *i;
             *i = *first;
-            AdjustHeapKeyLT(first, 0, (int)(middle - first), 0, temp, &compare);
+            AdjustHeapKeyLT_006df530(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    SortHeapKeyLT(first, middle, &compare);
+    SortHeapKeyLT_006df530(first, middle, compare);
 }
 
 // @ 0x006df5a0
@@ -1256,22 +1261,47 @@ void SP_RectPackCharts(int* meshes, SP::cClusterRect_s006d_eee0** rectRange, flo
     }
 }
 
-// @ 0x006e0e00
-void Elem16VecMem_Resize(Elem16Vector* vec, uint n)
-{
-    uint curSize = (uint)(vec->mpEnd - vec->mpBegin);
-    if (curSize < n)
-    {
-        Elem16 proto;
-        proto.f0 = 0;
-        proto.f4 = 0;
-        proto.f8 = 8;
-        proto.fa = 8;
-        proto.ref.mpObject = 0;
-        vec->Elem16VecInsert((int)vec->mpEnd, n - curSize, &proto);
-        return;
+struct IntrusiveRef_006e0e00 {
+    IRefObj* mpObject;
+    IntrusiveRef_006e0e00() : mpObject(0) {}
+    ~IntrusiveRef_006e0e00() { if (mpObject) mpObject->Release(); }
+};
+
+struct Elem16_006e0e00 {
+    uint32_t f0;
+    uint32_t f4;
+    uint16_t f8;
+    uint16_t fa;
+    IntrusiveRef_006e0e00 ref;
+    Elem16_006e0e00() : f0(0), f4(0), f8(8), fa(8), ref() {}
+};
+
+struct Elem16Vector_006e0e00 {
+    Elem16* mpBegin;    // +0x00
+    Elem16* mpEnd;      // +0x04
+    Elem16* mpCapacity; // +0x08
+    void*   mpPad;      // +0x0c
+    void*   mpInline;   // +0x10
+    int  Erase(Elem16* first, Elem16* last);                            // 0x006dfca0
+    void Insert(Elem16* position, uint n, const Elem16_006e0e00& value); // 0x006dfd90
+    __forceinline void InsertWrap(Elem16* position, uint n, const Elem16_006e0e00& value) {
+        Insert(position, n, value);
     }
-    vec->Elem16VecEraseRange((int)(vec->mpBegin + n), (int)vec->mpEnd);
+    void Resize(uint n);
+};
+
+void Elem16VecMem_Resize(Elem16Vector* vec, uint n);
+
+// @ 0x006e0e00
+void Elem16Vector_006e0e00::Resize(uint n)
+{
+    if (n > (uint)(mpEnd - mpBegin)) {
+        Elem16_006e0e00 proto;
+        InsertWrap(mpEnd, n - (uint)(mpEnd - mpBegin), proto);
+        __assume(proto.ref.mpObject == 0);
+    } else {
+        Erase(mpBegin + n, mpEnd);
+    }
 }
 
 // @ 0x006e0ea0

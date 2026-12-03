@@ -1286,22 +1286,37 @@ void SimSelf::FUN_00bbec40(int a, float b)
     FUN_00bbdff0((float*)(long)a, b);
 }
 
+struct HashIter_00bbec60 {
+    void* node;
+    void* bucket;
+};
+struct HashConstIter_00bbec60 {
+    void* node;
+    void* bucket;
+    HashConstIter_00bbec60(const HashIter_00bbec60& o) : node(o.node), bucket(o.bucket) {}
+};
+struct ViewHash1c_00bbec60 {
+    void*    m0;
+    void**   m4;
+    uint32_t cnt8;
+    uint32_t n_c;
+    HashIter_00bbec60 find(const int* key);                                  // 0x00a3b2c0
+    HashIter_00bbec60* erase(HashIter_00bbec60* out, HashConstIter_00bbec60 it); // 0x00bbd0e0
+};
+
 // @ 0x00bbec60
 bool SimHashOwner::FUN_00bbec60(int key)
 {
     char* p = (char*)this;
-    int local_8 = 0;
-    int local_4 = 0;
-    ViewHash1c* ht = (ViewHash1c*)(p + 0x1c);
-    ht->find(&local_8, &key);
-    if (local_8 == *(int*)(*(int*)(p + 0x20) + *(int*)(p + 0x24) * 4))
-        return false;
-    struct Pair8 { int a; int b; } pair;
-    pair.a = local_8;
-    pair.b = local_4;
-    ht->insert(&pair);
-    *(uint8_t*)(p + 0x3c) = 1;
-    return true;
+    ViewHash1c_00bbec60* ht = (ViewHash1c_00bbec60*)(p + 0x1c);
+    HashIter_00bbec60 it = ht->find(&key);
+    if (it.node != ht->m4[ht->cnt8])
+    {
+        ht->erase(&it, it);
+        *(uint8_t*)(p + 0x3c) = 1;
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00bbecc0
@@ -1533,21 +1548,49 @@ void SimSelf::FUN_00bbf2b0(PlanetRecord* record)
     }
 }
 
+struct Val16_00bbf630 {
+    float a, b, c, d;
+    Val16_00bbf630() {}
+    Val16_00bbf630(const Val16_00bbf630& o) : a(o.a), b(o.b), c(o.c), d(o.d) {}
+};
+struct Pair20_00bbf630 {
+    int key;
+    Val16_00bbf630 val;
+    Pair20_00bbf630(int k, const Val16_00bbf630& v) : key(k), val(v) {}
+};
+struct HashIter_00bbf630 {
+    char* node;
+    void* bucket;
+};
+struct InsertRes_00bbf630 {
+    HashIter_00bbf630 first;
+    bool second;
+};
+struct Tag_00bbf630 {};
+struct SimHash_00bbf630 {
+    uint32_t pad00;
+    char**   mpBuckets;    // +0x04
+    uint32_t mnBucket;     // +0x08
+    uint32_t mUnknown0c;   // +0x0c
+
+    HashIter_00bbf630  find(const int* key);                                   // 0x00a3b2c0
+    InsertRes_00bbf630 insert(const Pair20_00bbf630& value, Tag_00bbf630 tag); // 0x00bbf070
+};
+
 // @ 0x00bbf630
 int* SimHash::FUN_00bbf630(const int* key)
 {
-    int found[4];
-    find(found, key);
-    if (found[0] == *(int*)(mpBuckets + mnBucket * 4)) {
-        int value[5];
-        value[0] = key[0];
-        value[1] = found[0];
-        value[2] = found[1];
-        value[3] = found[2];
-        value[4] = found[3];
-        insert(found, value, (void*)((uint)key & 0xffffff00u));
+    SimHash_00bbf630* self = (SimHash_00bbf630*)this;
+    char* node;
+    {
+        HashIter_00bbf630 it = self->find(key);
+        node = it.node;
     }
-    return (int*)(found[0] + 4);
+    if (node == self->mpBuckets[self->mnBucket]) {
+        InsertRes_00bbf630 res = self->insert(Pair20_00bbf630(*key, Val16_00bbf630()), Tag_00bbf630());
+        return (int*)(res.first.node + 4);
+    }
+    return (int*)(node + 4);
 }
 
 // @ 0x00bbf730

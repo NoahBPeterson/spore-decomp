@@ -1484,11 +1484,11 @@ float EventMap::GetScore(uint32 id)
 int EventMap::GetScoreRounded(uint32 id)
 {
     uint32 key = id;
-    void* slot = 0;
-    void** found = MapFind((void*)&mEvents, &slot, &key);
+    void* slot;
+    void** found = mEvents.Find(&slot, &key);
     EventNode* node = (EventNode*)*found;
-    bool counted = node != (EventNode*)&mEvents.anchor && node->mCount14 <= 1;
-    return (int)mOwner->GetProgressScore(id, counted ? 2 : 1, 0, 0);
+    bool counted = node != (EventNode*)&mEvents.anchor && (const volatile uint32&)node->mCount14 <= 1;
+    return (int)(unsigned int)GetProgressScore2(id, counted ? 2 : 1);
 }
 
 // @ 0x00fe6770

@@ -117,25 +117,26 @@ cSPQuaternion HermiteEval(const cSPQuaternion* a, const cSPQuaternion* b,
 // =============================================================================================
 // 0x00b11530 -- forward-copy 0x10-stride records from [from,to) into dest, writing the final
 // destination pointer back to *out.
+struct Vec4f_00b11530 {
+    float x, y, z, w;
+    Vec4f_00b11530(const Vec4f_00b11530& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct Iter_00b11530 {
+    Vec4f_00b11530* p;
+    Iter_00b11530(Vec4f_00b11530* x) : p(x) {}
+    bool operator!=(const Iter_00b11530& o) const { return p != o.p; }
+    Iter_00b11530& operator++() { ++p; return *this; }
+    Vec4f_00b11530& operator*() const { return *p; }
+};
+inline void* operator new(unsigned int, void* p) { return p; }
 // @ 0x00b11530
-void FUN_00b11530(void** out, Vec4f* from, Vec4f* to, Vec4f* dest)
+Iter_00b11530 FUN_00b11530(Iter_00b11530 from, Iter_00b11530 to, Iter_00b11530 dest)
 {
-    Vec4f* f = from;
-    Vec4f* d = dest;
-    *out = dest;
-    if (f != to) {
-        do {
-            if (d != 0) {
-                d->x = f->x;
-                d->y = f->y;
-                d->z = f->z;
-                d->w = f->w;
-            }
-            f += 1;
-            d += 1;
-        } while (f != to);
-        *out = d;
+    Iter_00b11530 cur(dest);
+    for (; from != to; ++from, ++cur) {
+        new ((void*)cur.p) Vec4f_00b11530(*from);
     }
+    return cur;
 }
 
 // =============================================================================================

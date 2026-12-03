@@ -10,3 +10,4 @@ slices/s00943f60/s00943f60.cpp  ?RemoveHeaderEntry@HTTPHeaders@Internet@EA@@QAE_
 slices/s00943f60/s00943f60.cpp  ?RemoveHeaderEntryWorker@HTTPHeaders@Internet@EA@@QAE_NPBDH@Z  00944a30  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00943f60/s00943f60.cpp  ?Clear@HTTPResponse@Internet@EA@@QAEXXZ  00944bd0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00943f60/s00943f60.cpp  ?Construct@UTFHTTPRequest@Internet@EA@@QAEPAU123@XZ  009442e0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00943f60/s00943f60.cpp  ?CreateHTTPGetRequest@Internet@EA@@YA_NPBDPAXPAPAUUTFHTTPRequest@12@@Z  00944450  /O2 /MD /Gy /EHsc /TP /GS-

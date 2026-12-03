@@ -4,7 +4,6 @@
 
 00a60fd0  slider_new        size 408 vs 420, 295 diff. Equivalence UNSUPPORTED (0/400 valid inputs, 100% fault(read)): the function dereferences the pd class registry globals, which are not populated in the harness, so no valid input could be built. Body is the correct pd_new/outlet_new/init shape; register allocation and an extra global reload differ.
 
-00a61180  slider_float       size equal, 75 diff. Equivalence PASS (224 valid, 73.8% coverage). Semantically equivalent; MSVC chose a different xmm/register allocation for the clamp and the outlet walk.
 
 
 

@@ -605,6 +605,20 @@ void UTFHTTPRequest::Destroy() {
 // @ 0x00944450  EA::Internet::HTTPRequest::CreateHTTPGetRequest
 //   static: arg1 = const char* url, arg2 = filter object, arg3 = UTFHTTPRequest** out
 // ---------------------------------------------------------------------------
+struct FilterPtr_944450 {
+    void* mpObject;
+    void Assign(void* pFilter) {
+        void* old = mpObject;
+        if (pFilter != old) {
+            if (pFilter != 0)
+                ((void(__thiscall*)(void*))((*(void***)pFilter)[1]))(pFilter);
+            mpObject = pFilter;
+            if (old != 0)
+                ((void(__thiscall*)(void*))((*(void***)old)[2]))(old);
+        }
+    }
+};
+
 bool __cdecl CreateHTTPGetRequest(const char* pURL, void* pFilter, UTFHTTPRequest** ppOut) {
     if (ppOut == 0)
         return false;
@@ -613,8 +627,7 @@ bool __cdecl CreateHTTPGetRequest(const char* pURL, void* pFilter, UTFHTTPReques
     if (req != 0)
         _InterlockedIncrement((volatile long*)&req->mnRefCount);
     int* pRefCount = &req->mnRefCount;
-    int* pRefCount2 = pRefCount;
-    _InterlockedIncrement((volatile long*)pRefCount2);
+    _InterlockedIncrement((volatile long*)pRefCount);
     req->SetMethod(2);
     req->mURL.SetURL(pURL, true);
     HeapString* pStr = req->mURL.GetString();
@@ -622,17 +635,11 @@ bool __cdecl CreateHTTPGetRequest(const char* pURL, void* pFilter, UTFHTTPReques
     HeapString* pStr2 = req->mURL.GetString();
     const char* first = pStr2->mpBegin;
     req->mStr0e0.assign(first, last);
-    void* old = req->mpD90;
-    if (pFilter != old) {
-        if (pFilter != 0)
-            ((void(__thiscall*)(void*))((*(void***)pFilter)[1]))(pFilter);
-        req->mpD90 = pFilter;
-        if (old != 0)
-            ((void(__thiscall*)(void*))((*(void***)old)[2]))(old);
-    }
+    ((FilterPtr_944450*)&req->mpD90)->Assign(pFilter);
     *ppOut = req;
     if (req != 0) {
-        if (_InterlockedDecrement((volatile long*)pRefCount) == 0) {
+        long r = _InterlockedDecrement((volatile long*)pRefCount);
+        if (r == 0) {
             _InterlockedExchange((volatile long*)pRefCount, 1);
             ((void(__thiscall*)(void*, int))((*(void***)req)[0]))(req, 1);
         }

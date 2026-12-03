@@ -8,6 +8,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern void* g_vtbl_014863cc[];   // 0x014863cc  SP::cCreatureView vftable
 extern void* g_vtbl_01455648[];   // 0x01455648  view base vftable
+extern void* g_vtbl_014605e4[];   // 0x014605e4  SP::cCreatureAnimalView vftable
 #include <math.h>
 #include "SP/cAnimatingCreature.h"
 #include "SP/cPlanetModel.h"
@@ -423,7 +424,7 @@ virtual void v3();
     u32   m38;                                    // +0x38
     u32   m3c;                                    // +0x3c
 
-    void SetTrackedEffect(cAnimatingCreature_s00e8_c120* c); // 0x00e8c9a0
+    cTrackedEffect* SetTrackedEffect(cAnimatingCreature_s00e8_c120* c); // 0x00e8c9a0
     cEffectView* Initialize();                    // 0x00e8cc90
     Vec3* ComputeFade(Vec3* out, int& ok, void* c);   // 0x00e8cd30
     cEffectView* CreateFor(cAnimatingCreature_s00e8_c120* c);                  // 0x00e8cec0
@@ -828,29 +829,32 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
 }
 
 // @ 0x00e8c9a0
-void SP::cEffectView::SetTrackedEffect(cAnimatingCreature_s00e8_c120* c)
+SP::cTrackedEffect* SP::cEffectView::SetTrackedEffect(cAnimatingCreature_s00e8_c120* c)
 {
     // The tracked object is produced by a factory carrying the type key 0xce9f6639; the result
     // (null or not) is handed to the per-view hook together with the freshly built view state.
-    cTrackedEffect* tracked = 0;
-    if (c)
-        tracked = (cTrackedEffect*)((void* (__thiscall*)(void*, u32))((*((void***)c))[3]))(c, 0xce9f6639);
+    cTrackedEffect* tracked = c
+        ? (cTrackedEffect*)((void* (__thiscall*)(void*, u32))((*((void***)c))[3]))(c, 0xce9f6639)
+        : 0;
 
-    cTrackedEffect* v = (cTrackedEffect*)operator new(0x24, 0x1460e9c, 0, 0, 0, 0);
-    if (v) {
-        v->m08 = 0;
-        v->m04 = 0;
-        v->m0c = 0;
-        v->m10 = 0;
-        v->mb14 = 1;
-        v->m18 = 0;
-        v->mpVtbl = (void*)0x14605e4;
+    cTrackedEffect* v;
+    cTrackedEffect* pMem = (cTrackedEffect*)operator new(0x24, "Simulator/cCreatureAnimalView", 0, 0, 0, 0);
+    if (pMem) {
+        pMem->m08 = 0;
+        pMem->m04 = 0;
+        pMem->m0c = 0;
+        pMem->m10 = 0;
+        pMem->mb14 = 1;
+        pMem->m18 = 0;
+        pMem->mpVtbl = g_vtbl_014605e4;
+        v = pMem;
     } else {
         v = 0;
     }
     v->m1c = 0;
     v->m20 = 0.0f;
     ((void (__thiscall*)(void*, cTrackedEffect*))FUN_00e8bca0)(v, tracked);
+    return v;
 }
 
 // @ 0x00e8ca10

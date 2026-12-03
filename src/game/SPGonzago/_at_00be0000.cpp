@@ -1067,18 +1067,13 @@ void Sim::sub_beb090(int id, int count)
         count -= v;
         if (count > 0)
             this->f754 = id;
-        if (this->f754 != id)
-            goto L;
     }
-    {
-        int key = VGETID(this->p590);
-        int v = emin(this->map1[key], count);
+    if (this->f754 == id) {
+        int v = emin(this->map1[VGETID(this->p590)], count);
         this->map2[id] += v;
         this->map1[id] += v;
-        key = VGETID(this->p590);
-        this->map1[key] -= v;
+        this->map1[VGETID(this->p590)] -= v;
     }
-L:
     GetNotifier()->RemoveListener(this, 0);
     this->sub_beaa30();
 }

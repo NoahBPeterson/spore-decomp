@@ -1402,22 +1402,29 @@ KeyVec& KeyVec::operator=(const KeyVec& o)
     return *this;
 }
 
+struct FeedIter_00660ad0 {
+    FeedEntry* mp;
+    FeedIter_00660ad0(FeedEntry* p) : mp(p) {}
+};
+
 // @ 0x00660ad0
-FeedEntry* __cdecl FeedRangeConstruct(FeedEntry** out, FeedEntry* first, FeedEntry* last, FeedEntry* p)
+FeedIter_00660ad0 __cdecl FeedRangeConstruct(FeedIter_00660ad0 first, FeedIter_00660ad0 last, FeedIter_00660ad0 p)
 {
-    *out = p;
-    while (first != last) {
-        if (*out) {
-            (*out)->m0 = first->m0;
-            (*out)->m4 = first->m4;
-            (*out)->v08 = first->v08;
-            (*out)->m1c = first->m1c;
-            (*out)->v20 = first->v20;
+    FeedIter_00660ad0 cur(p.mp);
+    while (first.mp != last.mp) {
+        FeedEntry* dst = cur.mp;
+        if (dst) {
+            const FeedEntry* src = first.mp;
+            dst->m0 = src->m0;
+            dst->m4 = src->m4;
+            dst->v08.CopyConstruct(src->v08);
+            dst->m1c = src->m1c;
+            dst->v20.CopyConstruct(src->v20);
         }
-        ++first;
-        ++*out;
+        ++first.mp;
+        ++cur.mp;
     }
-    return *out;
+    return cur;
 }
 
 // @ 0x00660b30

@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?PartitionPlanets@@YAPAPAXPAPAX0UPlanetRef@@P6AHPAX2@Z@Z  01021e50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

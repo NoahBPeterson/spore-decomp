@@ -402,7 +402,8 @@ static inline void Release2(void* p) { if (p) ((void(__thiscall*)(void*))Vt(p)[2
 struct cSPPlayMode_s0062_9c50 {
   char pad[0x3620];
   bool HasActivePath(int creatureID);  // 0x0062a360 (cSPPlayMode::HasActivePath)
-  uint8_t OnMouseDown(void* a, void* b, void* c, void* d);  // 0x0062a7f0 (cSPPlayMode::OnMouseDown)
+  void WakeupCreature();  // 0x0062a760 (cSPPlayMode::WakeupCreature)
+  bool OnMouseDown(unsigned int a, float b, float c, unsigned int d);  // 0x0062a7f0 (cSPPlayMode::OnMouseDown)
   void SetBabySitState(uint32_t index);  // 0x0062aa90 (cSPPlayMode::SetBabySitState)
   void SetAllBabySitState();  // 0x0062ab80 (cSPPlayMode::SetAllBabySitState)
 };
@@ -1381,22 +1382,34 @@ static __forceinline void WakeupCreatureInl(cSPPlayMode_s0062_9c50* m)
 
 void WakeupCreature(cSPPlayMode_s0062_9c50* m) { WakeupCreatureInl(m); }
 
+struct ISubMode_0062a7f0 {
+  PV4 PV2
+  virtual bool OnMouseDown(unsigned int a, float b, float c, unsigned int d);
+};
+struct PlayModeLayout_0062a7f0 {
+  char pad0[0x1f];
+  bool m1f;
+  bool m20;
+  char pad1[0x34 - 0x21];
+  float m34;
+  float m38;
+  char pad2[0xc8 - 0x3c];
+  ISubMode_0062a7f0* mSubModes[4];
+};
+
 // @ 0x0062a7f0
-uint8_t cSPPlayMode_s0062_9c50::OnMouseDown(void* a, void* b, void* c, void* d)
+bool cSPPlayMode_s0062_9c50::OnMouseDown(unsigned int a, float b, float c, unsigned int d)
 {
-  cSPPlayMode_s0062_9c50* m = this;
-  WakeupCreature(m);
-  *(uint8_t*)((char*)m + 0x1f) = 0;
-  *(uint8_t*)((char*)m + 0x20) = 0;
-  *(uint32_t*)((char*)m + 0x34) = 0;
-  *(uint32_t*)((char*)m + 0x38) = 0;
-  uint8_t r = 0;
-  int* p = (int*)((char*)m + 0xc8);
-  for (int i = 4; i != 0; --i, ++p) {
-    if (*p != 0) {
-      uint8_t x = ((uint8_t(__thiscall*)(void*, void*, void*, void*, void*))Vt((void*)*p)[6])
-                      ((void*)*p, a, b, c, d);
-      r = (uint8_t)(r | x);
+  bool r = false;
+  WakeupCreature();
+  PlayModeLayout_0062a7f0* self = (PlayModeLayout_0062a7f0*)this;
+  self->m1f = false;
+  self->m20 = false;
+  self->m34 = 0.0f;
+  self->m38 = 0.0f;
+  for (int i = 0; i < 4; ++i) {
+    if (self->mSubModes[i]) {
+      r |= self->mSubModes[i]->OnMouseDown(a, b, c, d);
     }
   }
   return r;
@@ -1469,17 +1482,23 @@ void __fastcall cSPPlayMode_MakeCreaturesFaceCamera(void* self)
   (void)pos; (void)tmp;
 }
 
+struct Vec3_0062ace0 { float x, y, z; };
+struct BBox_0062ace0 { Vec3_0062ace0 mMin; Vec3_0062ace0 mMax; };
+
 // @ 0x0062ace0
 float __stdcall FUN_0062ace0(void* p, char b)
 {
   char* q = *(char**)((char*)p + 0x180);
-  float* v = (float*)(q + 0x70);
-  float dx = v[3] - v[0];
-  float dy = v[4] - v[1];
+  BBox_0062ace0* bb = (BBox_0062ace0*)(q + 0x70);
+  BBox_0062ace0 box;
+  box.mMax = bb->mMax;
+  box.mMin = bb->mMin;
+  float dx = box.mMax.x - box.mMin.x;
+  float dy = box.mMax.y - box.mMin.y;
   float d  = dx;
   if (dy > dx) d = dy;
   if (b) d = *(float*)((char*)p + 0x3c) * d;
-  return d * gHalf;
+  return d * 0.5f;
 }
 
 // @ 0x0062ad70

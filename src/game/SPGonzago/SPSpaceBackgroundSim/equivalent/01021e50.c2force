@@ -1,0 +1,8 @@
+# 0x01021e50: c2's choices that make cl 15.00 build retail's bytes from SPSpaceBackgroundSim.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?PartitionPlanets@@YAPAPAXPAPAX0UPlanetRef@@P6AHPAX2@Z@Z ppFirst ebx
+scratch ?PartitionPlanets@@YAPAPAXPAPAX0UPlanetRef@@P6AHPAX2@Z@Z t139 ecx
+scratch ?PartitionPlanets@@YAPAPAXPAPAX0UPlanetRef@@P6AHPAX2@Z@Z t147 eax
+scratch ?PartitionPlanets@@YAPAPAXPAPAX0UPlanetRef@@P6AHPAX2@Z@Z t145 eax
+scratch ?PartitionPlanets@@YAPAPAXPAPAX0UPlanetRef@@P6AHPAX2@Z@Z t138 edx
+scratch ?PartitionPlanets@@YAPAPAXPAPAX0UPlanetRef@@P6AHPAX2@Z@Z t137 eax
