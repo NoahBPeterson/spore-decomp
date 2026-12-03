@@ -1,0 +1,4 @@
+# 0x00fad1d0: c2's choices that make cl 15.00 build retail's bytes from SPTerrainSphereDecal.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FixupDecalTransform@SP@@YAXPAUcTransform@Swarm@EA@@@Z local1248 xmm6
+reg ?FixupDecalTransform@SP@@YAXPAUcTransform@Swarm@EA@@@Z local1261 xmm6
