@@ -247,6 +247,19 @@ jobs:
       # base nor retail uses, stops using one retail uses, calls a name with no known address, or no longer builds.
       # Retail's side comes from the fingerprints and tools/ci/operands.jsonl (no game needed).
       # `unmatched-further-ok`: a maintainer read why a change is flagged and accepts it.
+      # The check builds every file it reaches twice; a widely included header reaches thousands. Its objects are
+      # cached (pull_request_target saves caches on main, so every pull request reads them): the base build is the
+      # same main for every pull request, and run_all reuses an object whose command and inputs hash the same.
+      - name: Restore the unmatched check's objects
+        if: steps.affected.outputs.unmatched != '0'
+        uses: actions/cache/restore@v4
+        with:
+          path: work/ci/umc
+          key: umc-${{ github.event.pull_request.number || inputs.pr || 'main' }}-${{ github.run_id }}
+          restore-keys: |
+            umc-${{ github.event.pull_request.number || inputs.pr || 'main' }}-
+            umc-
+
       - name: Unmatched functions do not move away from retail
         if: steps.affected.outputs.unmatched != '0'
         env:
@@ -259,7 +272,8 @@ jobs:
           unset GIT_INDEX_FILE
           set +e
           python3 tools/contrib/unmatched_check.py --base "${{ steps.refs.outputs.base }}" --head "$head" \
-            --image /nonexistent --retail-data tools/ci/operands.jsonl --jobs 4 --fail > "$RUNNER_TEMP/umc.txt"
+            --image /nonexistent --retail-data tools/ci/operands.jsonl --jobs 4 --fail \
+            --obj-dir work/ci/umc > "$RUNNER_TEMP/umc.txt"
           rc=$?
           set -e
           { echo "### Unmatched functions"; echo '```'; cat "$RUNNER_TEMP/umc.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -273,6 +287,13 @@ jobs:
             echo "adds unmatched-further-ok."
           fi
           exit $rc
+
+      - name: Save the unmatched check's objects
+        if: always() && steps.affected.outputs.unmatched != '0' && hashFiles('work/ci/umc/*/*.deps.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: work/ci/umc
+          key: umc-${{ github.event.pull_request.number || inputs.pr || 'main' }}-${{ github.run_id }}
 
       - name: Nothing to compile
         if: steps.affected.outputs.count == '0'
