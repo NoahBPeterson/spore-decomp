@@ -7,3 +7,6 @@ slices/s00a52080/s00a52080.cpp  ?groupsize_new@@YAPAXXZ  00a52ab0  /O2 /MD /Gy /
 slices/s00a52080/s00a52080.cpp  ?Init@GroupHelp@@QAEPAXH@Z  00a52f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00a52080/s00a52080.cpp  ?FUN_00a528b0@@YAXPADUt_symbol@@HPAH@Z  00a528b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00a52080/s00a52080.cpp  ?FUN_00a527f0@@YAPAXUt_symbol@@@Z  00a527f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a52080@@YAPAXXZ  00a52080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a52170@@YAPAXXZ  00a52170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a52230@@YAPAXXZ  00a52230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

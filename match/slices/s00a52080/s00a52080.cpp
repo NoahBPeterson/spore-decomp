@@ -116,7 +116,7 @@ void* __cdecl FUN_00a52080()
 {
   void* p = EA::Audio::Eapd::pd_new(spMtofClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, &gFloatSymbol, gOutletDstA);
+    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   return p;
 }
 
@@ -139,7 +139,7 @@ void* __cdecl FUN_00a52170()
 {
   void* p = EA::Audio::Eapd::pd_new(spFtomClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, &gFloatSymbol, gOutletDstA);
+    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   return p;
 }
 
@@ -158,7 +158,7 @@ void* __cdecl FUN_00a52230()
 {
   void* p = EA::Audio::Eapd::pd_new(spRmstodbClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, &gFloatSymbol, gOutletDstA);
+    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   return p;
 }
 
