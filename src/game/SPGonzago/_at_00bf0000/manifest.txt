@@ -58,3 +58,4 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?GetDistance@CityThing@@QAEMPAX@Z  00bf5b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bfe7c0@@YA?AUIter@@U1@0PAH@Z  00bfe7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff220@@YA_NPAUContainer@@PAH@Z  00bff220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FillTreeItems@@YAXPAUTreeItemRecord@@0PBU1@@Z  00bf6e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
