@@ -3661,10 +3661,6 @@ namespace SP {
 cTextureManager* TextureManager();                                             // 0x0067dd60
 cRenderer* Renderer();                                                         // 0x0067dd40
 void Renderer_GetCurrentRenderTarget(cRenderer* r, cRenderTargetRectID* out);  // +0xe4
-cRenderTargetRectID RTTManager_AllocateRTT(cIRTTManager* mgr, int w, int h, int fmt, int a, int b, int c); // +0x10
-void RTTManager_GetRTTInfo(cIRTTManager* mgr, cRenderTargetRectID id, int* x, int* y, int* w, int* h);   // +0x24
-void RTTManager_SetRTTName(cIRTTManager* mgr, cRenderTargetRectID id, const char* name);                  // +0x48
-void JobPostFilter_SetBlurParams(cThumbnailManager::cJobPostFilter* f, const cSPVector2& a, const cSPVector2& b, const cSPVector2& c, const cSPVector2& d, float strength); // 0x007b2820
 void* AllocGraphics(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 }
 // ---- items of slice s007ba350 end
@@ -5571,14 +5567,29 @@ void partial_007b9f30(void)
 void partial_007ba0b0(void)
 {}
 
-// @ 0x007ba350
 namespace SP {
-static cThumbnailManager::cJobPostFilter* NewJobPostFilter()
+// A post filter, allocated through 0x00f473a0 and constructed in place (0x007b8550). Retail inlines this at each of
+// 0x007ba350's 15 sites with no EH state around the constructor; a `new ("Graphics", ...)` expression here would get
+// one, because this file declares the matching six-argument operator delete.
+static __forceinline cThumbnailManager::cJobPostFilter* NewJobPostFilter()
 {
     void* mem = AllocGraphics(0xe4, "Graphics", 0, 0, 0, 0);
     return mem ? ::new (mem) cThumbnailManager::cJobPostFilter() : 0;
 }
-void ThumbnailManager_InitPostProcessEffect(cThumbnailManager* mgr, int type, cThumbnailManager::cFilterChainJob* pChain, bool enable, bool alt, cSPVector2 blurOffset, float blurStrength)
+
+// The filters are held as EA::AutoRefCount holds them (AddRef on construction, out of line at 0x00572660 where the
+// compiler does not inline it; Release at scope exit). EA/AutoRefCount.h declares neither, so this file's
+// AutoRefCount-style RefPtrL holds them.
+typedef RefPtrL<cThumbnailManager::cJobPostFilter> JobPostFilterRef;
+
+// cJobPostFilter's blur setter, a thiscall member at 0x007b2820. SP/cThumbnailManager.h declares neither it nor the
+// blur fields it stores (+0xac to +0xcc; the header's size is 0xac, retail allocates 0xe4).
+struct JobPostFilterBlur : public cThumbnailManager::cJobPostFilter {
+    void SetBlurParams(const cSPVector2& a, const cSPVector2& b, const cSPVector2& c, const cSPVector2& d, float strength); // 0x007b2820
+};
+
+// @ 0x007ba350
+void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob* pChain, bool enable, bool alt, cSPVector2 blurOffset, float blurStrength)
 {
     cRenderTargetRectID srcRect;
 
@@ -5587,12 +5598,12 @@ void ThumbnailManager_InitPostProcessEffect(cThumbnailManager* mgr, int type, cT
             return;
         Renderer_GetCurrentRenderTarget(Renderer(), &srcRect);
 
-        cThumbnailManager::cJobPostFilter* filter = NewJobPostFilter();
+        JobPostFilterRef filter(NewJobPostFilter());
         filter->Init(false);
         if (alt) {
             filter->mMaterialId = 0x88549f64;
             filter->mSrcRectID = srcRect;
-            filter->mDestRectID = (type == 7) ? mgr->mThumbRectID : mgr->mBlurThumbRectID1;
+            filter->mDestRectID = (type == 7) ? mThumbRectID : mBlurThumbRectID1;
             filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             filter->mCustomParams[0] = 1.2f;
             filter->mCustomParams[1] = 1.0f;
@@ -5605,7 +5616,7 @@ void ThumbnailManager_InitPostProcessEffect(cThumbnailManager* mgr, int type, cT
         } else {
             filter->mMaterialId = 0x0fa800f3;
             filter->mSrcRectID = srcRect;
-            filter->mDestRectID = (type == 7) ? mgr->mThumbRectID : mgr->mBlurThumbRectID1;
+            filter->mDestRectID = (type == 7) ? mThumbRectID : mBlurThumbRectID1;
             filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             filter->mCustomParams[0] = 1.0f;
             filter->mCustomParams[1] = 1.0f;
@@ -5623,13 +5634,13 @@ void ThumbnailManager_InitPostProcessEffect(cThumbnailManager* mgr, int type, cT
         pChain->AddFilter(filter);
 
         if (type == 6) {
-            cThumbnailManager::cJobPostFilter* blurH = NewJobPostFilter();
-            cThumbnailManager::cJobPostFilter* blurV = NewJobPostFilter();
-            cThumbnailManager::cJobPostFilter* combine = NewJobPostFilter();
+            JobPostFilterRef blurH(NewJobPostFilter());
+            JobPostFilterRef blurV(NewJobPostFilter());
+            JobPostFilterRef combine(NewJobPostFilter());
 
-            blurH->Init(100, mgr->mBlurThumbRectID1, mgr->mThumbRectID, false);
+            blurH->Init(100, mBlurThumbRectID1, mThumbRectID, false);
             blurH->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-            blurV->Init(100, mgr->mThumbRectID, mgr->mBlurThumbRectID2, false);
+            blurV->Init(100, mThumbRectID, mBlurThumbRectID2, false);
             blurV->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             blurH->mCustomParams[0] = 1.0f;
             blurH->mCustomParams[1] = -1.0f;
@@ -5642,108 +5653,108 @@ void ThumbnailManager_InitPostProcessEffect(cThumbnailManager* mgr, int type, cT
 
             combine->Init(false);
             combine->mMaterialId = 0xad3dd399;
-            combine->mSrcRectID = mgr->mBlurThumbRectID1;
-            combine->AddAdditionalRaster(mgr->mBlurThumbRectID2);
-            combine->mCustomParams[0] = 1.0f / static_cast<float>(mgr->mThumbRaster->m_width);
-            combine->mCustomParams[1] = 1.0f / static_cast<float>(mgr->mThumbRaster->m_height);
+            combine->mSrcRectID = mBlurThumbRectID1;
+            combine->AddAdditionalRaster(mBlurThumbRectID2);
+            combine->mCustomParams[0] = 1.0f / static_cast<float>(mThumbRaster->m_width);
+            combine->mCustomParams[1] = 1.0f / static_cast<float>(mThumbRaster->m_height);
             combine->mCustomParams[2] = 0.0f;
             combine->mCustomParams[3] = 0.0f;
-            combine->mDestRectID = mgr->mThumbRectID;
+            combine->mDestRectID = mThumbRectID;
             combine->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
 
             pChain->AddFilter(blurH);
             pChain->AddFilter(blurV);
             pChain->AddFilter(combine);
         } else if (type == 8) {
-            cThumbnailManager::cJobPostFilter* blur = NewJobPostFilter();
-            cThumbnailManager::cJobPostFilter* combine = NewJobPostFilter();
+            JobPostFilterRef blur(NewJobPostFilter());
+            JobPostFilterRef combine(NewJobPostFilter());
 
             blur->Init(false);
             blur->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             blur->mMaterialId = 0x2a4a174c;
-            blur->mSrcRectID = mgr->mBlurThumbRectID1;
-            blur->mCustomParams[0] = 1.0f / static_cast<float>(mgr->mThumbRaster->m_width);
-            blur->mCustomParams[1] = 1.0f / static_cast<float>(mgr->mThumbRaster->m_height);
+            blur->mSrcRectID = mBlurThumbRectID1;
+            blur->mCustomParams[0] = 1.0f / static_cast<float>(mThumbRaster->m_width);
+            blur->mCustomParams[1] = 1.0f / static_cast<float>(mThumbRaster->m_height);
             blur->mCustomParams[2] = 0.0f;
             blur->mCustomParams[3] = 0.0f;
-            blur->mDestRectID = mgr->mBlurThumbRectID2;
+            blur->mDestRectID = mBlurThumbRectID2;
             cSPVector2 offset(blurOffset.x * -0.2f, blurOffset.y * -0.2f);
-            JobPostFilter_SetBlurParams(blur, offset, offset, blurOffset, blurOffset, blurStrength);
+            static_cast<JobPostFilterBlur*>(blur.p)->SetBlurParams(offset, offset, blurOffset, blurOffset, blurStrength);
 
             combine->Init(false);
             combine->mMaterialId = 0xda76c2bf;
-            combine->mSrcRectID = mgr->mBlurThumbRectID1;
-            combine->mDestRectID = mgr->mThumbRectID;
-            combine->AddAdditionalRaster(mgr->mBlurThumbRectID2);
+            combine->mSrcRectID = mBlurThumbRectID1;
+            combine->mDestRectID = mThumbRectID;
+            combine->AddAdditionalRaster(mBlurThumbRectID2);
             combine->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
 
             pChain->AddFilter(blur);
             pChain->AddFilter(combine);
         }
     } else if (type == 1) {
-        cThumbnailManager::cJobPostFilter* filter = NewJobPostFilter();
+        JobPostFilterRef filter(NewJobPostFilter());
         cTextureInstance* pTexture = TextureManager()->GetTexture(0x918c362c, 0x40607300, static_cast<cITextureManager::tUseFlags>(0));
         if (pTexture) {
             rw::graphics::Raster* pRaster = pTexture->GetRaster();
             filter->Init(false);
             filter->mMaterialId = 0xf515ba42;
             filter->mSrcRaster = pRaster;
-            filter->mDestRectID = mgr->mThumbRectID;
+            filter->mDestRectID = mThumbRectID;
             filter->SetCustomParamV(0, cSPVector4(6.0f, 6.0f, 5.0f, 5.0f));
             filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
             pChain->AddFilter(filter);
         }
     } else if (type == 2) {
-        cThumbnailManager::cJobPostFilter* filter = NewJobPostFilter();
+        JobPostFilterRef filter(NewJobPostFilter());
         filter->Init(false);
         filter->mMaterialId = 0x46;
-        filter->mSrcRectID = mgr->mThumbRectID;
-        filter->mDestRectID = mgr->mThumbRectID;
+        filter->mSrcRectID = mThumbRectID;
+        filter->mDestRectID = mThumbRectID;
         filter->SetCustomParamV(0, cSPVector4(0.8f, 0.5f, 0.3f, 1.0f));
         filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
         pChain->AddFilter(filter);
     } else if (type == 5) {
         int x, y, width, height;
-        RTTManager_GetRTTInfo(mgr->mRTTMgr, mgr->mThumbRectID, &x, &y, &width, &height);
+        mRTTMgr->GetRectXYWH(mThumbRectID, x, y, width, height);
         int halfWidth = width / 2;
         int halfHeight = height / 2;
 
-        cRenderTargetRectID id = RTTManager_AllocateRTT(mgr->mRTTMgr, halfWidth, halfHeight, 0x15, 0, -1, 0);
-        mgr->mBlurThumbRectID1 = id;
-        RTTManager_SetRTTName(mgr->mRTTMgr, id, "ThumbnailThresholdRTT1");
-        id = RTTManager_AllocateRTT(mgr->mRTTMgr, halfWidth, halfHeight, 0x15, 0, -1, 0);
-        mgr->mBlurThumbRectID2 = id;
-        RTTManager_SetRTTName(mgr->mRTTMgr, id, "ThumbnailThresholdRTT2");
-        id = RTTManager_AllocateRTT(mgr->mRTTMgr, width, height, 0x15, 0, -1, 0);
-        mgr->mTempThumbnailBuffer = id;
-        RTTManager_SetRTTName(mgr->mRTTMgr, id, "ThumbnailFullsizeTemp");
+        cRenderTargetRectID id = mRTTMgr->AllocateRect(halfWidth, halfHeight, 0x15, 0, -1, 0);
+        mBlurThumbRectID1 = id;
+        mRTTMgr->SetDebugName(id, "ThumbnailThresholdRTT1");
+        id = mRTTMgr->AllocateRect(halfWidth, halfHeight, 0x15, 0, -1, 0);
+        mBlurThumbRectID2 = id;
+        mRTTMgr->SetDebugName(id, "ThumbnailThresholdRTT2");
+        id = mRTTMgr->AllocateRect(width, height, 0x15, 0, -1, 0);
+        mTempThumbnailBuffer = id;
+        mRTTMgr->SetDebugName(id, "ThumbnailFullsizeTemp");
 
-        cThumbnailManager::cJobPostFilter* threshold1 = NewJobPostFilter();
+        JobPostFilterRef threshold1(NewJobPostFilter());
         threshold1->Init(false);
         threshold1->mMaterialId = 0x5b6fc7d2;
-        threshold1->mSrcRectID = mgr->mThumbRectID;
-        threshold1->mDestRectID = mgr->mBlurThumbRectID1;
+        threshold1->mSrcRectID = mThumbRectID;
+        threshold1->mDestRectID = mBlurThumbRectID1;
         threshold1->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
 
-        cThumbnailManager::cJobPostFilter* threshold2 = NewJobPostFilter();
+        JobPostFilterRef threshold2(NewJobPostFilter());
         threshold2->Init(false);
         threshold2->mMaterialId = 0x5b6fc7d1;
-        threshold2->mSrcRectID = mgr->mThumbRectID;
-        threshold2->mDestRectID = mgr->mBlurThumbRectID2;
+        threshold2->mSrcRectID = mThumbRectID;
+        threshold2->mDestRectID = mBlurThumbRectID2;
         threshold2->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
 
-        cThumbnailManager::cJobPostFilter* quad1 = NewJobPostFilter();
-        cThumbnailManager::cJobPostFilter* quad2 = NewJobPostFilter();
-        cThumbnailManager::cJobPostFilter* quad3 = NewJobPostFilter();
-        cThumbnailManager::cJobPostFilter* quad4 = NewJobPostFilter();
-        cThumbnailManager::cJobPostFilter* copyBack = NewJobPostFilter();
+        JobPostFilterRef quad1(NewJobPostFilter());
+        JobPostFilterRef quad2(NewJobPostFilter());
+        JobPostFilterRef quad3(NewJobPostFilter());
+        JobPostFilterRef quad4(NewJobPostFilter());
+        JobPostFilterRef copyBack(NewJobPostFilter());
 
         quad1->Init(false);
         quad1->mMaterialId = 0x050c0e26;
-        quad1->AddAdditionalRaster(mgr->mBlurThumbRectID1);
-        quad1->AddAdditionalRaster(mgr->mBlurThumbRectID2);
-        quad1->mSrcRectID = mgr->mThumbRectID;
-        quad1->mDestRectID = mgr->mTempThumbnailBuffer;
+        quad1->AddAdditionalRaster(mBlurThumbRectID1);
+        quad1->AddAdditionalRaster(mBlurThumbRectID2);
+        quad1->mSrcRectID = mThumbRectID;
+        quad1->mDestRectID = mTempThumbnailBuffer;
         quad1->SetOverrideViewport(0, 0, halfWidth, halfHeight, 1);
         quad1->SetCustomParamV(0, cSPVector4(0.9453125f, 0.76171875f, 0.30078125f, 0.0f));
         quad1->SetCustomParamV(1, cSPVector4(0.5234375f, 0.7109375f, 0.7265625f, 0.0f));
@@ -5752,10 +5763,10 @@ void ThumbnailManager_InitPostProcessEffect(cThumbnailManager* mgr, int type, cT
 
         quad2->Init(false);
         quad2->mMaterialId = 0x050c0e26;
-        quad2->AddAdditionalRaster(mgr->mBlurThumbRectID1);
-        quad2->AddAdditionalRaster(mgr->mBlurThumbRectID2);
-        quad2->mSrcRectID = mgr->mThumbRectID;
-        quad2->mDestRectID = mgr->mTempThumbnailBuffer;
+        quad2->AddAdditionalRaster(mBlurThumbRectID1);
+        quad2->AddAdditionalRaster(mBlurThumbRectID2);
+        quad2->mSrcRectID = mThumbRectID;
+        quad2->mDestRectID = mTempThumbnailBuffer;
         quad2->SetOverrideViewport(halfWidth, 0, width, halfHeight, 2);
         quad2->SetCustomParamV(0, cSPVector4(0.671875f, 0.3984375f, 0.37109375f, 0.0f));
         quad2->SetCustomParamV(1, cSPVector4(0.77734375f, 0.640625f, 0.3828125f, 0.0f));
@@ -5763,10 +5774,10 @@ void ThumbnailManager_InitPostProcessEffect(cThumbnailManager* mgr, int type, cT
 
         quad3->Init(false);
         quad3->mMaterialId = 0x050c0e26;
-        quad3->AddAdditionalRaster(mgr->mBlurThumbRectID1);
-        quad3->AddAdditionalRaster(mgr->mBlurThumbRectID2);
-        quad3->mSrcRectID = mgr->mThumbRectID;
-        quad3->mDestRectID = mgr->mTempThumbnailBuffer;
+        quad3->AddAdditionalRaster(mBlurThumbRectID1);
+        quad3->AddAdditionalRaster(mBlurThumbRectID2);
+        quad3->mSrcRectID = mThumbRectID;
+        quad3->mDestRectID = mTempThumbnailBuffer;
         quad3->SetOverrideViewport(0, halfHeight, halfWidth, height, 3);
         quad3->SetCustomParamV(0, cSPVector4(0.62109375f, 0.265625f, 0.24609375f, 0.0f));
         quad3->SetCustomParamV(1, cSPVector4(0.30078125f, 0.4296875f, 0.34765625f, 0.0f));
@@ -5774,10 +5785,10 @@ void ThumbnailManager_InitPostProcessEffect(cThumbnailManager* mgr, int type, cT
 
         quad4->Init(false);
         quad4->mMaterialId = 0x050c0e26;
-        quad4->AddAdditionalRaster(mgr->mBlurThumbRectID1);
-        quad4->AddAdditionalRaster(mgr->mBlurThumbRectID2);
-        quad4->mSrcRectID = mgr->mThumbRectID;
-        quad4->mDestRectID = mgr->mTempThumbnailBuffer;
+        quad4->AddAdditionalRaster(mBlurThumbRectID1);
+        quad4->AddAdditionalRaster(mBlurThumbRectID2);
+        quad4->mSrcRectID = mThumbRectID;
+        quad4->mDestRectID = mTempThumbnailBuffer;
         quad4->SetOverrideViewport(halfWidth, halfHeight, width, height, 4);
         quad4->SetCustomParamV(0, cSPVector4(0.92578125f, 0.63671875f, 0.41015625f, 0.0f));
         quad4->SetCustomParamV(1, cSPVector4(0.9296875f, 0.8046875f, 0.84765625f, 0.0f));
@@ -5785,8 +5796,8 @@ void ThumbnailManager_InitPostProcessEffect(cThumbnailManager* mgr, int type, cT
 
         copyBack->Init(false);
         copyBack->mMaterialId = 0x28;
-        copyBack->mSrcRectID = mgr->mTempThumbnailBuffer;
-        copyBack->mDestRectID = mgr->mThumbRectID;
+        copyBack->mSrcRectID = mTempThumbnailBuffer;
+        copyBack->mDestRectID = mThumbRectID;
         copyBack->SetCustomParamV(0, cSPVector4(1.0f, 1.0f, 1.0f, 1.0f));
         copyBack->SetCustomParamV(1, cSPVector4(0.0f, 1.0f, 1.0f, 0.0f));
         copyBack->SetCustomParamV(3, cSPVector4(0.0f, 0.0f, 0.0f, 0.0f));
