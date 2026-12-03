@@ -166,16 +166,6 @@
       "details": "Unnamed slot_N virtuals cause derived value interpolator virtuals to append instead of overriding base slots."
     },
     {
-      "header": "EA/Swarm/cVisualEffect.h",
-      "types": [
-        "cVisualEffect",
-        "EA::Swarm::cVisualEffect"
-      ],
-      "kind": "layout-shift",
-      "summary": "dev-only mName (+0x14, 0x10B) absent in retail, shifting all later fields +0x10 (0x198 vs 0x188)",
-      "details": "Dev-only eastl::basic_string<char> mName at +0x14 (0x10 bytes) is absent in retail, shifting every subsequent member by +0x10 (header sizeof 0x198 vs retail 0x188)."
-    },
-    {
       "header": "EA/Swarm/cEffectParams.h",
       "types": [
         "cEffectParams",
@@ -194,16 +184,6 @@
       "kind": "vtable-shift",
       "summary": "15 virtual slots mirror cIVisualEffect instead of cIComponent's actual slots (Init..Release)",
       "details": "Its 15 virtual slots mistakenly mirror EA::Swarm::cIVisualEffect instead of cIComponent's actual 15 slots (Init at slot 0 through Release at slot 14)."
-    },
-    {
-      "header": "EA/ArgScript/cIParser.h",
-      "types": [
-        "cIParser",
-        "EA::ArgScript::cIParser"
-      ],
-      "kind": "vtable-shift",
-      "summary": "retail vtable shifted +1 slot (+4B) from slot 18 (ParseStreamNoThrow +0x48) through StartBlock..ParseInt",
-      "details": "Retail vtable is shifted +1 slot (+4 bytes) relative to the dev header starting at slot 18 (+0x48 ParseStreamNoThrow, +0x4c ParseFileNoThrow, +0x50 ParseCommandNoThrow, +0x54 InstantiateMacroNoThrow, +0x7c PushNamespace, +0x80 PopNamespace, +0x84 PurgeNamespace) and continuing through StartBlock (+0x8c slot 35), StartMetaBlock (+0x90 slot 36), ParseFloat (+0x98 slot 38), and ParseInt (+0x9c slot 39)."
     },
     {
       "header": "EA/ArgScript/cState.h",
@@ -425,16 +405,6 @@
       "details": "Dev header has mStateParms (0x320 at +0x008), mStateOutputParms (0x338 at +0x328), mDoUpdate at +0x660, total 0x6d0. Retail has mStateParms 0x2ec at +0x008, RenderState 0x2b8 at +0x2f4, mDoUpdate at +0x5ac, mpPlanetProps +0x5b0, mpIceLavaEffect +0x5fc, plus float mHeights[101] at +0x628 and three 0x180B tables (total >=0xc40)."
     },
     {
-      "header": "nSPSkinner/cMesh.h",
-      "types": [
-        "cMesh",
-        "nSPSkinner::cMesh"
-      ],
-      "kind": "layout-shift",
-      "summary": "retail mNeighborEdgeHash is 0x28B (vs dev 0x14B), shifting mTextureCharts..mScratchUser by +0x14",
-      "details": "Dev header declares mNeighborEdgeHash[0x14] at +0x0bc (sizeof=0x1bc). Retail has 0x28B mNeighborEdgeHash (+0x0bc..+0x0e3), shifting mTextureCharts (+0x0e4) through mScratchUser (+0x1cc) by +0x14 bytes (sizeof=0x1d0). Nested texture_chart/chart_packing_row/scratch_info match retail."
-    },
-    {
       "header": "EA/UTFWinExtras/cXHTMLFrameSet.h",
       "types": [
         "cXHTMLFrameSet",
@@ -483,15 +453,6 @@
       "kind": "layout-shift",
       "summary": "dev size 0x80 vs retail 0x118 (mLinkMap +0x8c, mThumbLink +0xa8 vs +0x34)",
       "details": "Dev PDB size is 0x80 (mThumbLink +0x34..mTagSet +0x68); retail size is 0x118 with mLinkMap at +0x8c, mThumbLink +0xa8 (+0x74), mAssetLink +0xb8, mnAssetType +0xc8, mTags +0xe0, mUintList +0xf8."
-    },
-    {
-      "header": "cSPUILayout.h",
-      "types": [
-        "cSPUILayout"
-      ],
-      "kind": "size-mismatch",
-      "summary": "layout 0x18B is exact, but unsigned char mResourceKey[12] triggers MSVC /GS stack cookies in /O2",
-      "details": "Layout size 0x18 matches retail, but declaring mResourceKey as unsigned char[12] instead of EA::ResourceMan::Key makes MSVC /GS emit __security_cookie prologues when cSPUILayout is stack-allocated in /O2 functions."
     },
     {
       "header": "EA/RectT.h",
@@ -672,26 +633,6 @@
       "kind": "size-mismatch",
       "summary": "dev 0x80B vs retail 0x8cB (+0x0c tail)",
       "details": "Dev header sizeof is 0x80 bytes vs retail stride 0x8c bytes (+0x0c tail, confirmed by exact 0x00460b50/0x00460bf0/0x0046c900/0x00525360)."
-    },
-    {
-      "header": "SP/cSkinObject.h",
-      "types": [
-        "cSkinObject",
-        "SP::cSkinObject"
-      ],
-      "kind": "layout-shift",
-      "summary": "dev 0xb8B vs retail 0xbcB (+4B shift: mTextureSubRects +0x90, mBakedParts +0xa4)",
-      "details": "Dev header places mTextureSubRects at +0x8c and mBakedParts at +0xa0 (sizeof 0xb8); retail shifts them +4 to +0x90 and +0xa4 (sizeof 0xbc, cascading +4 into SP/cSPEditorSkinPart.h)."
-    },
-    {
-      "header": "SP/cSPEditorSkinPart.h",
-      "types": [
-        "cSPEditorSkinPart",
-        "SP::cSPEditorSkinPart"
-      ],
-      "kind": "layout-shift",
-      "summary": "mOrderedBlocks (+0x0c0) and mDiffuseTex (+0x0fc) shifted +4B relative to dev (+0x0bc/+0x0f8)",
-      "details": "Cascading +4B shift from retail 0xbcB cSkinObject moves mOrderedBlocks to +0x0c0 and mDiffuseTex to +0x0fc (vs dev +0x0bc and +0x0f8, confirmed by exact 0x0046c900/0x0046eae0)."
     },
     {
       "header": "nSPSkinner/cPaintRequest.h",

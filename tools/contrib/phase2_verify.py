@@ -6,10 +6,14 @@ uncommitted working-tree changes, and --files scoped verification (via an epheme
 commit object in a temporary GIT_OBJECT_DIRECTORY that does not mutate git HEAD,
 branches, reflog, or .git/objects).
 
+Step 8 builds the changed files' unmatched functions (nonmatching, partial or no row) at base and head and compares
+them with retail (tools/contrib/unmatched_check.py): CI checks none of them, so a cleanup can change what they do
+without failing anything. It is a warning by default; --strict-unmatched makes it a failure.
+
 Usage:
   phase2_verify.py --repo CHECKOUT [--base upstream/main] [--jobs 4]
                    [--files PATH [PATH ...]] [--warn-targets]
-                   [--check-overlap] [--skip-gate]
+                   [--check-overlap] [--skip-gate] [--skip-unmatched] [--strict-unmatched]
 """
 import argparse
 import collections
@@ -365,7 +369,15 @@ def main():
         help="Warn instead of failing on targets.py diagnostics on changed files",
     )
     ap.add_argument("--check-overlap", action="store_true", help="Check paginated open PR file overlap on GitHub")
-    ap.add_argument("--skip-gate", action="store_true", help="Skip MSVC compilation / gate.py (fast static checks only)")
+    ap.add_argument("--skip-gate", action="store_true",
+                    help="Skip MSVC compilation: gate.py and the unmatched-functions step (fast static checks only)")
+    ap.add_argument("--skip-unmatched", action="store_true", help="Skip step 8 (unmatched functions against retail)")
+    ap.add_argument(
+        "--strict-unmatched", action="store_true",
+        help="Fail when an unmatched function moved away from retail, calls a name with no known address, "
+             "is missing at head or no longer compiles, or when step 8 cannot compare with retail (no image, "
+             "tool failure); default: a warning",
+    )
     args = ap.parse_args()
 
     repo = os.path.abspath(args.repo)
@@ -400,7 +412,7 @@ def main():
         if not changed:
             print("No changed files" + (" in --files scope." if scoped_files else "."))
             sys.exit(0)
-        print(f"\n[1/7] Changed files ({len(changed)}):")
+        print(f"\n[1/8] Changed files ({len(changed)}):")
         bad_paths = [p for p in changed if not p.startswith(ALLOWED_PREFIXES)]
         for p in changed:
             mark = " [OUTSIDE ALLOWED PATHS]" if p in bad_paths else ""
@@ -410,7 +422,7 @@ def main():
 
         # 2. Whitespace check
         ws = run(["git", "diff", "--check", base_sha, head_sha], cwd=repo, env=git_env)
-        print("\n[2/7] Whitespace (git diff --check):", "PASS" if ws.returncode == 0 else "FAIL")
+        print("\n[2/8] Whitespace (git diff --check):", "PASS" if ws.returncode == 0 else "FAIL")
         if ws.returncode != 0:
             print(ws.stdout.strip())
             failures.append("git diff --check failed")
@@ -425,7 +437,7 @@ def main():
             if os.path.exists(rd_json_path):
                 os.unlink(rd_json_path)
         cleanup_ok = bool(rd_data.get("cleanup"))
-        print(f"\n[3/7] Readability (tools/ci/readability.py): {'PASS (cleanup=True)' if cleanup_ok else 'FAIL (cleanup=False)'}")
+        print(f"\n[3/8] Readability (tools/ci/readability.py): {'PASS (cleanup=True)' if cleanup_ok else 'FAIL (cleanup=False)'}")
         for ln in rd.stdout.strip().splitlines()[:35]:
             print("  " + ln)
         if not cleanup_ok:
@@ -433,7 +445,7 @@ def main():
 
         # 4. Goto check
         gt = run([py, "tools/ci/goto_check.py", base_sha, head_sha], cwd=repo, env=git_env)
-        print("\n[4/7] Goto check (tools/ci/goto_check.py):", "PASS" if gt.returncode == 0 else "FAIL")
+        print("\n[4/8] Goto check (tools/ci/goto_check.py):", "PASS" if gt.returncode == 0 else "FAIL")
         if gt.stdout.strip():
             for ln in gt.stdout.strip().splitlines()[:25]:
                 print("  " + ln)
@@ -444,7 +456,7 @@ def main():
         asm = run([py, "tools/ci/asm_check.py", base_sha, head_sha], cwd=repo, env=git_env)
         lic = run([py, "tools/ci/license_check.py", base_sha, head_sha, "--notices"], cwd=repo, env=git_env)
         ok5 = (asm.returncode == 0 and lic.returncode == 0)
-        print("\n[5/7] Asm & license notices:", "PASS" if ok5 else "FAIL")
+        print("\n[5/8] Asm & license notices:", "PASS" if ok5 else "FAIL")
         if asm.returncode != 0:
             print("  asm_check:", asm.stdout.strip())
             failures.append("asm_check.py failed")
@@ -455,7 +467,7 @@ def main():
         # 6. Affected manifests + gate.py + strict targets.py + exact equiv_touched check
         aff = run([py, "tools/ci/affected.py"] + changed, cwd=repo, check=True)
         manifests = [m.strip() for m in aff.stdout.splitlines() if m.strip()]
-        print(f"\n[6/7] Affected manifests ({len(manifests)}):")
+        print(f"\n[6/8] Affected manifests ({len(manifests)}):")
         for m in manifests[:20]:
             print(f"  {m}")
         if len(manifests) > 20:
@@ -558,13 +570,57 @@ def main():
         # 7. Optional open-PR overlap
         if args.check_overlap:
             overlaps = check_open_pr_overlap(changed)
-            print("\n[7/7] Open PR file overlap:", "PASS (0 overlaps)" if not overlaps else f"FAIL ({len(overlaps)} PRs)")
+            print("\n[7/8] Open PR file overlap:", "PASS (0 overlaps)" if not overlaps else f"FAIL ({len(overlaps)} PRs)")
             for num, login, draft, hit in overlaps:
                 print(f"  PR #{num} ({login}, draft={draft}): {', '.join(hit)}")
             if overlaps:
                 failures.append("File overlap with open PR(s)")
         else:
-            print("\n[7/7] Open PR file overlap: SKIPPED (pass --check-overlap to check)")
+            print("\n[7/8] Open PR file overlap: SKIPPED (pass --check-overlap to check)")
+
+        # 8. Unmatched functions against retail (CI checks none of them)
+        unmatched_warning = None
+        if args.skip_gate or args.skip_unmatched:
+            print("\n[8/8] Unmatched functions: SKIPPED (%s)" % ("--skip-gate" if args.skip_gate else "--skip-unmatched"))
+        else:
+            with tempfile.NamedTemporaryFile(prefix="p2unm_", suffix=".json", delete=False) as tf:
+                um_json = tf.name
+            try:
+                um = run(
+                    [py, "tools/contrib/unmatched_check.py", "--repo", repo, "--base", base_sha, "--head", head_sha,
+                     "--jobs", str(args.jobs), "--json", um_json],
+                    cwd=repo, env=git_env,
+                )
+                try:
+                    um_data = json.load(open(um_json)) if os.path.getsize(um_json) else None
+                except ValueError:
+                    um_data = None
+            finally:
+                os.unlink(um_json)
+            lines = um.stdout.strip().splitlines()
+            print("\n[8/8] Unmatched functions (tools/contrib/unmatched_check.py; CI does not check these):")
+            for ln in lines[:-1][:40]:
+                print("  " + ln)
+            if len(lines) > 41:
+                print(f"  ... {len(lines) - 41} more lines (run tools/contrib/unmatched_check.py for all)")
+            if lines:
+                print("  " + lines[-1])
+            if um_data is None:
+                err = um.stderr.strip().splitlines()
+                unmatched_warning = "unmatched_check.py failed: " + (err[-1] if err else f"exit {um.returncode}")
+            else:
+                parts = []
+                if um_data["flagged"]:      # the summary line says when there was no retail image
+                    parts.append(lines[-1].replace("SUMMARY: ", "") + " Read each before opening the PR; fix the real ones.")
+                    if scoped_files and um_data["counts"].get("no longer compiles"):
+                        parts.append("(--files: head is the base plus the scoped files only, so a file that needs an"
+                                     " unscoped header edit shows as no longer compiling)")
+                elif not um_data["retail"]:
+                    parts.append("no retail image (work/SporeApp.analysis.bin, from tools/contrib/make_image.py):"
+                                 " unmatched functions were not compared with retail.")
+                unmatched_warning = " ".join(parts) or None
+            if unmatched_warning and args.strict_unmatched:
+                failures.append("Unmatched functions: " + unmatched_warning)
 
         # Burndown exact group delta summary
         before, after = burndown_delta(repo, base_sha, head_sha, git_env=git_env)
@@ -577,6 +633,9 @@ def main():
               + ", ".join(f"{k} {before[k]}->{after[k]}" for k in t_keys if before[k] or after[k]))
         print(f"  Readability : {rb} -> {ra} ({ra - rb:+d})  "
               + ", ".join(f"{k[3:]} {before[k]}->{after[k]}" for k in r_keys if before[k] or after[k]))
+
+        if unmatched_warning and not args.strict_unmatched:
+            print("\nWARNING (report only): " + unmatched_warning)
 
         if failures:
             print("\nOVERALL: FAIL")
