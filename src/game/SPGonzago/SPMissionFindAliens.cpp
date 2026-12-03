@@ -4,6 +4,10 @@
 
 #include "game/types.h"
 #include "SP/cHerd.h"
+#include "eastl/string.h"
+#include "EA/COM/IRefCount.h"
+#include "EA/Messaging/IHandlerRC.h"
+#include "SP/cEmpire.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl FUN_00c472e0(void* self);
@@ -86,7 +90,28 @@ struct cKey {
     uint8_t mPad00[0x06];                       // 0x00
     uint16_t mnType;                            // 0x06
 };
-class cMissionFindAliens {
+// The mission's primary game-data base occupies 0x34 bytes in retail.
+// Message callbacks enter through the IHandlerRC base immediately after it.
+class MissionGameDataView : public EA::COM::IRefCount {
+public:
+    uint8_t mGameData[0x30];
+
+    bool IsFailed() const
+    {
+        return ((bool (__thiscall*)(const MissionGameDataView*))
+            (*(void* const* const*)this)[0xf8 / 4])(this);
+    }
+};
+class MissionMessageListenerView : public EA::Messaging::IHandlerRC {
+public:
+    bool HandleMissionMessage(unsigned message, void* data); // 0x00c4a6b0
+};
+struct MissionContactMessage {
+    uint8_t mHeader[8];
+    SP::cEmpire* mpEmpire;
+};
+
+class cMissionFindAliens : public MissionGameDataView, public MissionMessageListenerView {
 public:
     cMissionFindAliens();
     char IsActive();
@@ -94,21 +119,20 @@ public:
     void* GetTargetRecord(uint32_t nType);
     void* UpdateBase(void* pParam);
     void BaseCtor();
-    void* GetText(uint32_t nPropertyId, void* pParam);
+    void GetText(uint32_t nPropertyId, void* pParam); // 0x00c487d0
     void GetUIMediumDescription(void* pParam);
     void GetUILongDescription(void* pParam);
-    void* GetUIShortDescription(void* pParam);
+    void GetUIShortDescription(eastl::string16* description);
     char Init();
-    void HandleMessage(int nMessage, void* pParam);
+    virtual bool HandleMessage(unsigned message, void* data);
+    void SetTargetPlanet(void* planet); // 0x00c45cf0
     void Update(void* pParam);
-    void SetContactGrob();
+    void ReturnForRewards();
     char BindTarget();
 
-    void* mpVftable;                            // 0x00
-    void* mpVftable2;                           // 0x04
-    uint8_t mPad08[0x2c];                       // 0x08
-    void* mpVftable3;                           // 0x34
-    uint8_t mPad38[0x14c];                      // 0x38
+    uint8_t mPad38[0x114];                      // 0x38
+    eastl::string16 mUIShortDescription;         // 0x14c
+    uint8_t mPad15c[0x28];                       // 0x15c
     void* mpMissionPropList;                    // 0x184
     uint8_t mPad188[0x04];                      // 0x188
     uint32_t mnGiveOnAcceptMoney;               // 0x18c
@@ -286,7 +310,7 @@ void cMissionFindAliens::Update(void* pParam)
 }
 
 // @ 0x00c55500
-void cMissionFindAliens::SetContactGrob()
+void cMissionFindAliens::ReturnForRewards()
 {    MissionVt_c4e230* m = (MissionVt_c4e230*)this;
     if (m->mState == 2)
         return;
@@ -325,53 +349,51 @@ char cMissionFindAliens::Init()
 }
 
 // @ 0x00c555d0
-void cMissionFindAliens::HandleMessage(int nMessage, void* pParam)
+bool cMissionFindAliens::HandleMessage(unsigned message, void* data)
 {
-    if (nMessage == 0x43f2590 && GetActivePlanet() != nullptr && !CheckMissionProgress()) {
-        if (!mbContactGrob) {
-            ++mnNumAliensToFind;
-            if (mnNumAliensToFind < mnNumAliensFound) {
-                HandleMissionMessage(this, nMessage, pParam);
-                return;
-            }
-        } else {
-            if (!CheckHerdsComplete()) {
-                HandleMissionMessage(this, nMessage, pParam);
-                return;
+    if (message == 0x43f2590) {
+        SP::cEmpire* empire = static_cast<MissionContactMessage*>(data)->mpEmpire;
+        if (GetActivePlanet() != nullptr && !IsFailed()) {
+            if (mbContactGrob) {
+                if (empire->IsGrob()) {
+                    SetTargetPlanet(GetActivePlanet());
+                    ReturnForRewards();
+                }
+            } else {
+                ++mnNumAliensFound;
+                if (mnNumAliensFound >= mnNumAliensToFind) {
+                    SetTargetPlanet(GetActivePlanet());
+                    ReturnForRewards();
+                }
             }
         }
-        RemoveAliensHerd(GetActivePlanet());
-        SetContactGrob();
     }
-    HandleMissionMessage(this, nMessage, pParam);
+    return HandleMissionMessage(message, data);
+}
+
+static inline void AssignMissionDescription(eastl::string16& destination, const eastl::string16& source)
+{
+    if (&source != &destination)
+        destination.assign(source.mpBegin, source.mpEnd);
 }
 
 // @ 0x00c55660
-void* cMissionFindAliens::GetUIShortDescription(void* pParam)
+void cMissionFindAliens::GetUIShortDescription(eastl::string16* description)
 {
-    if (mpMissionPropList != (void*)(intptr_t)mnGiveOnAcceptMoney) {
-        if (&mpMissionPropList == pParam)
-            return pParam;
-        AssignString(mpMissionPropList, (void*)(intptr_t)mnGiveOnAcceptMoney);
-        return pParam;
-    }
-
-    uint32_t nText = 0;
-    if (mnFindAliensState == 0) {
-        nText = 0xb3426f5f;
-    } else if (mnFindAliensState == 1) {
-        nText = 0x5886769f;
-    } else if (mnFindAliensState == 2) {
-        nText = 0x4e1f8fa8;
-    } else {
-        if (pParam != &mpMissionPropList) {
-            AssignString(*(void**)pParam, *((void**)pParam + 1));
+    if (mUIShortDescription.empty()) {
+        switch (mnFindAliensState) {
+        case 0:
+            GetText(0xb3426f5f, description);
+            break;
+        case 1:
+            GetText(0x5886769f, description);
+            break;
+        case 2:
+            GetText(0x4e1f8fa8, description);
+            break;
         }
-        return pParam;
+        AssignMissionDescription(mUIShortDescription, *description);
+    } else {
+        AssignMissionDescription(*description, mUIShortDescription);
     }
-    GetText(nText, pParam);
-    if (pParam != &mpMissionPropList) {
-        AssignString(*(void**)pParam, *((void**)pParam + 1));
-    }
-    return pParam;
 }
