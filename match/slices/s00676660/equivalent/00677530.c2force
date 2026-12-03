@@ -1,0 +1,3 @@
+# 0x00677530: c2's choices that make cl 15.00 build retail's bytes from s00676660.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00677530@UIHost@@QAEXPAULayoutWindow@@PAUResKey@@@Z img#2 ecx
