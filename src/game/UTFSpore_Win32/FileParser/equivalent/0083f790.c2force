@@ -1,0 +1,5 @@
+# 0x0083f790: c2's choices that make cl 15.00 build retail's bytes from FileParser.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?FileParser_ParseFiles@@YI_NPAUcFileParser@@@Z t245 eax
+scratch ?FileParser_ParseFiles@@YI_NPAUcFileParser@@@Z t227 ecx
+order ?FileParser_ParseFiles@@YI_NPAUcFileParser@@@Z 10 15 < 7 < 11

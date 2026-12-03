@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/FileParser.cpp
 // Object file: UTFSpore_Win32/FileParser.obj.
 
+#include "EA/Messaging/Server.h"
 #include "game/types.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -50,6 +51,7 @@ struct ParseFilesMessage {
     void* mpFileParser; // +0x08
     int   mnReserved0c; // +0x0c
     void* mpParser;     // +0x10
+    int   mnReserved14; // +0x14
 };
 
 // Win32 / FileWatcher declarations
@@ -424,40 +426,38 @@ EA::ArgScript::cIParser* __fastcall FileParser_Parser(int* self)
 bool __fastcall FileParser_ParseFiles(cFileParser* self)
 {
     bool failed = false;
-    float total = 0.0f;
-    EA::ArgScript::cIParser* pParser = self->mParser.mp;
-    if (pParser != 0) {
-        pParser->ParseBegin();
+    if (self->mParser.mp != 0) {
+        self->mParser.mp->ParseBegin();
+        float total = 0.0f;
         for (unsigned i = 0; i < (unsigned)(self->mSpecs.mpEnd - self->mSpecs.mpBegin); ++i) {
-            EA::Stopwatch& t = self->mTimer;
-            if (t.mnStartTime == 0) {
-                if (t.mnUnits == 1) {
-                    t.mnStartTime = __rdtsc();
+            if (self->mTimer.mnStartTime == 0) {
+                if (self->mTimer.mnUnits == 1) {
+                    self->mTimer.mnStartTime = __rdtsc();
                 } else {
                     LARGE_INTEGER counter;
                     QueryPerformanceCounter(&counter);
-                    t.mnStartTime = (unsigned __int64)counter.QuadPart;
+                    self->mTimer.mnStartTime = (unsigned __int64)counter.QuadPart;
                 }
             }
             FPInputFileSpec* spec = &self->mSpecs.mpBegin[i];
             try {
-                pParser->ParseFile(spec->mPath.mpBegin);
+                self->mParser.mp->ParseFile(spec->mPath.mpBegin);
             } catch (...) {
                 if (spec->mFlags & 1)
                     failed = true;
             }
-            total += t.GetElapsedTimeFloat() * t.mfStopwatchCyclesToUnitsCoefficient;
-            t.mnStartTime = 0;
-            t.mnTotalElapsedTime = 0;
+            EA::Stopwatch* t = &self->mTimer;
+            total += (float)t->GetElapsedTimeCycles() * t->mfStopwatchCyclesToUnitsCoefficient;
+            t->mnStartTime = 0;
+            t->mnTotalElapsedTime = 0;
         }
-        int* server = (int*)Messaging_GetServer();
+        EA::Messaging::Server* server = (EA::Messaging::Server*)Messaging_GetServer();
         if (server) {
             ParseFilesMessage msg;
-            msg.mpParser = pParser;
+            msg.mpParser = self->mParser.mp;
             msg.mpFileParser = self;
-            msg.mnFailed = failed;
-            ((void(__thiscall*)(int*, int, ParseFilesMessage*, int))(*(void***)server)[5])(
-                server, 0x4b3bc676, &msg, 0);
+            msg.mnFailed = failed != 0;
+            server->MessageSend(0x4b3bc676, &msg, 0);
         }
     }
     self->mFilesModified = 0;

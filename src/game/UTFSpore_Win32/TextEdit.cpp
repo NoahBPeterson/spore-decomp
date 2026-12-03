@@ -2826,16 +2826,17 @@ void EA::UTFWinControls::WinTextEdit::RecalculateCursorPosition()
 bool EA::UTFWinControls::WinTextEdit::OnTick()
 {
     if ((mDirtyFlags & 5) && mUpdateSuspendCount == 0) {
-        IWinTextEdit::ScrollToCursor();
+        ScrollToCursor();
         UpdateScrollbars();
     }
     if (mTextEditFlags & 0x21) {
         mCaretVisible = false;
         return false;
     }
-    if (mCaretPeriod < mCaretTimer.GetElapsedTimeFloat() * mCaretTimer.mfStopwatchCyclesToUnitsCoefficient) {
+    EA::Stopwatch* timer = &mCaretTimer;
+    if ((float)timer->GetElapsedTimeCycles() * timer->mfStopwatchCyclesToUnitsCoefficient > mCaretPeriod) {
         ShowCaret(!mCaretVisible);
-        mCaretTimer.Restart();
+        timer->Restart();
     }
     return false;
 }
