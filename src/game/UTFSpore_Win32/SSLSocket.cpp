@@ -234,10 +234,19 @@ char __fastcall Fn00950280(void* self)
     return ok;
 }
 
+// Socket's virtuals override ISocket's, so retail hands them `this` as the ISocket subobject (Socket + 8).
+static inline void* ISocketBase(EA::Sockets::Socket* socket)
+{
+    __assume(socket != 0);
+    EA::Sockets::ISocket* iface = socket;
+    __assume(iface != 0);
+    return iface;
+}
+
 // @ 0x00950330
 bool EA::Sockets::Socket::Shutdown(EA::Sockets::ShutdownMode v)
 {
-    void* self = this;
+    void* self = ISocketBase(this);
     if (I32(self, 0xcc) == -1) {
         I32(self, 0xcc) = v;
         return 1;

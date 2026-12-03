@@ -452,18 +452,26 @@ static inline WinXHTMLRetail* RetailView(EA::UTFWinExtras::WinXHTML* self) {
     return static_cast<WinXHTMLRetail*>(static_cast<void*>(self));
 }
 static inline WinXHTMLFormMgrView* FormMgrView(EA::UTFWinExtras::WinXHTML* self) {
-    return static_cast<WinXHTMLFormMgrView*>(static_cast<void*>(self));
+    // an IFormControlMgr override's `this` arrives as that subobject (WinXHTML + 0x20c in retail)
+    __assume(self != 0);
+    return static_cast<WinXHTMLFormMgrView*>(static_cast<void*>(static_cast<EA::XHTML::DOM::IFormControlMgr*>(self)));
 }
 static inline WinXHTMLEventView* EventView(EA::UTFWinExtras::WinXHTML* self) {
-    return static_cast<WinXHTMLEventView*>(static_cast<void*>(self));
+    // an EventListener override's `this` arrives as that subobject (WinXHTML + 0x210 in retail)
+    __assume(self != 0);
+    return static_cast<WinXHTMLEventView*>(static_cast<void*>(static_cast<EA::XHTML::DOM::EventListener*>(self)));
+}
+static inline EventListenerSlot* EventListenerOf(EA::UTFWinExtras::WinXHTML* self) {
+    __assume(self != 0);
+    EventListenerSlot* slot = static_cast<EventListenerSlot*>(static_cast<void*>(static_cast<EA::XHTML::DOM::EventListener*>(self)));
+    __assume(slot != 0);
+    return slot;
 }
 static inline WinXHTMLRetail* FromEventListener(EA::UTFWinExtras::WinXHTML* self) {
-    __assume(self != 0);
-    return static_cast<WinXHTMLRetail*>(static_cast<EventListenerSlot*>(static_cast<void*>(self)));
+    return static_cast<WinXHTMLRetail*>(EventListenerOf(self));
 }
 static inline WindowIface* WindowFromEventListener(EA::UTFWinExtras::WinXHTML* self) {
-    __assume(self != 0);
-    WinXHTMLWindowEventMap* map = static_cast<WinXHTMLWindowEventMap*>(static_cast<EventListenerSlot*>(static_cast<void*>(self)));
+    WinXHTMLWindowEventMap* map = static_cast<WinXHTMLWindowEventMap*>(EventListenerOf(self));
     return static_cast<WindowIface*>(static_cast<void*>(map));
 }
 static inline WindowIface* AsWindow(EA::UTFWin::IWindow* w) {

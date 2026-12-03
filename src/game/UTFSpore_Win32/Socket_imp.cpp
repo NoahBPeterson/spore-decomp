@@ -382,10 +382,20 @@ bool SocketISocketView::CloseRaw()
     return true;
 }
 
+// Socket's virtuals override ISocket's, so retail hands them `this` as the ISocket subobject (Socket + 8); the view
+// is laid out from there.
+static inline SocketISocketView* ISocketView(EA::Sockets::Socket* self)
+{
+    __assume(self != 0);
+    EA::Sockets::ISocket* iface = self;
+    __assume(iface != 0);
+    return reinterpret_cast<SocketISocketView*>(iface);
+}
+
 // @ 0x0094d500
 bool EA::Sockets::Socket::SetStyle(int a, int b, int c)
 {
-    SocketISocketView* view = reinterpret_cast<SocketISocketView*>(this);
+    SocketISocketView* view = ISocketView(this);
     view->mnAddressFamily = a;
     view->mnType = b;
     view->mnProtocol = c;
@@ -423,7 +433,7 @@ bool SocketISocketView::SetPeerAddressRaw(const void* a)
 // @ 0x0094d5c0
 int EA::Sockets::Socket::GetWaitingDataSize(unsigned int timeout)
 {
-    SocketISocketView* view = reinterpret_cast<SocketISocketView*>(this);
+    SocketISocketView* view = ISocketView(this);
     unsigned long avail = 0xffffffffu;
 
     if (timeout != 0) {
@@ -457,7 +467,7 @@ int EA::Sockets::Socket::GetWaitingDataSize(unsigned int timeout)
 // @ 0x0094d690
 bool EA::Sockets::Socket::IsWaitingDataAvailable(unsigned int timeout)
 {
-    SocketISocketView* view = reinterpret_cast<SocketISocketView*>(this);
+    SocketISocketView* view = ISocketView(this);
     TimeVal tv;
     TimeVal* ptv = 0;
     if (timeout != 0xffffffffu) {
@@ -470,7 +480,7 @@ bool EA::Sockets::Socket::IsWaitingDataAvailable(unsigned int timeout)
     rd.fd_count = 1;
     int r = select(1, &rd, 0, 0, ptv);
     if (r == -1) {
-        REPORT_ERROR_STDCALL(this);
+        REPORT_ERROR_STDCALL(view);
         return false;
     }
     return (bool)(r != 0);
@@ -479,7 +489,7 @@ bool EA::Sockets::Socket::IsWaitingDataAvailable(unsigned int timeout)
 // @ 0x0094d730
 bool EA::Sockets::Socket::IsWritable(unsigned int timeout)
 {
-    SocketISocketView* view = reinterpret_cast<SocketISocketView*>(this);
+    SocketISocketView* view = ISocketView(this);
     TimeVal tv;
     TimeVal* ptv = 0;
     if (timeout != 0xffffffffu) {
@@ -492,7 +502,7 @@ bool EA::Sockets::Socket::IsWritable(unsigned int timeout)
     wr.fd_count = 1;
     int r = select(1, 0, &wr, 0, ptv);
     if (r == -1) {
-        REPORT_ERROR_STDCALL(this);
+        REPORT_ERROR_STDCALL(view);
         return false;
     }
     return (bool)(r != 0);
@@ -501,7 +511,7 @@ bool EA::Sockets::Socket::IsWritable(unsigned int timeout)
 // @ 0x0094d7d0
 int EA::Sockets::Socket::IsReadableAndOrWritable(EA::Sockets::IOType mode, unsigned int timeout)
 {
-    SocketISocketView* view = reinterpret_cast<SocketISocketView*>(this);
+    SocketISocketView* view = ISocketView(this);
     TimeVal tv;
     TimeVal* ptv = 0;
     if (timeout != 0xffffffffu) {
@@ -586,11 +596,10 @@ bool SocketISocketView::SetDebugOption(bool enabled)
 // @ 0x0094da70
 bool EA::Sockets::Socket::GetLingerOption(bool& out, unsigned int& val)
 {
-    SocketISocketView* view = reinterpret_cast<SocketISocketView*>(this);
     LingerOpt opts;
     int len = 4;
-    if (getsockopt(view->mSocketId, 0xffff, 0x80, reinterpret_cast<char*>(&opts), &len) != 0) {
-        REPORT_WSA_ERROR(this);
+    if (getsockopt(mSocketId, 0xffff, 0x80, reinterpret_cast<char*>(&opts), &len) != 0) {
+        DoError(WSAGetLastError(), 0);
         return false;
     }
     out = (opts.on != 0);
@@ -621,13 +630,12 @@ bool SocketISocketView::GetNonBlocking(unsigned char* out)
 // @ 0x0094db60
 bool EA::Sockets::Socket::SetNonBlockingOption(bool b)
 {
-    SocketISocketView* view = reinterpret_cast<SocketISocketView*>(this);
     unsigned long value = static_cast<unsigned long>(b != 0);
-    if (ioctlsocket(view->mSocketId, 0x8004667e, &value) != 0) {
-        REPORT_WSA_ERROR(this);
+    if (ioctlsocket(mSocketId, 0x8004667e, &value) != 0) {
+        DoError(WSAGetLastError(), 0);
         return false;
     }
-    view->mbNonBlocking = b;
+    mbNonBlocking = b;
     return true;
 }
 

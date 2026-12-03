@@ -9,5 +9,5 @@
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?clear@BlockLimbMap@eastl@@QAEXXZ  005b8310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??1cSPEditorManipulationSpineResize@SP@@UAE@XZ  005b84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?HighlightDeleteBlockers@cSPEditorManipulationSpineResize_s005b_85d0@SP@@QAE_NPAVcSPEditorBlock_s005b_85d0@2@@Z  005b8f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?Update@cSPEditorManipulationSpineResize_s005b_85d0@SP@@QAEXM@Z  005b9430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?Update@cSPEditorManipulationSpineResize_s005b_85d0@SP@@UAEXM@Z  005b9430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?GetPileList@cSPEditorManipulationSpineResize_s005b_ccc0@SP@@QAE?AUcSPEditorPileList@@XZ  005bdc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
