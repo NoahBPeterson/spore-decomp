@@ -404,6 +404,10 @@ struct EmitterTickable : public EA::Audio::ITickable,
     uint8_t* mpSampleBuffer;                                  // +0xdc4 (+0xdc8)
     char mStreamPath[0x34];                                   // +0xdc8 (+0xdcc)
 
+    // inline in retail: ~EmitterSndPlayer (0x00a12ad0) frees the curve's data and resets the RefCountTemplate vptr
+    // itself, with no destructor call
+    __forceinline ~EmitterTickable() {}
+
     void Tick(int unused, float v);                           // 0x00a11e10
 };
 
@@ -1220,10 +1224,7 @@ EmitterSndPlayer::~EmitterSndPlayer()
     if (mpSeekTable)        mpSeekTable->Release();
     if (mpSampleData)       mpSampleData->Release();
     if (mpConfiguration)    mpConfiguration->Release();
-
-    void* curveData = mAttenuationCurve.mResponseCurveDataArray.mpBegin;
-    if (curveData && curveData != mAttenuationCurve.mResponseCurveDataArray.mpPoolBegin)
-        operator delete[](curveData);
+    // mAttenuationCurve's data is freed by EA::Audio::ResponseCurve's inline destructor, which runs after this body.
 }
 
 // @ 0x00a12c20
