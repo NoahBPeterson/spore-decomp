@@ -3,6 +3,7 @@
 // Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -392,7 +393,7 @@ unsigned __int64 VisualEffectRetail::GetEffectID()
 // @ 0x00a81de0
 float EA::Swarm::SmoothStepClamp(float x, float lo, float hi)
 {
-    x = SmoothClamp(x, lo, hi);
+    x = SseClamp(x, lo, hi);
     float r = hi - lo;
     float f = (x - lo) / r;
     return ((3.0f - (f + f)) * r) * f * f + lo;
