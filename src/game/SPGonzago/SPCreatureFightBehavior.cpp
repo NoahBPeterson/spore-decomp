@@ -6,6 +6,7 @@
 extern "C" char g_1601760[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cCombatant.h"
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
@@ -284,7 +285,7 @@ public:
     int   m00;      // +0x00
     int   mSlot;    // +0x04
     int   m08;      // +0x08
-    int   mCount;   // +0x0c
+    float mDistance; // +0x0c
 };
 }
 namespace SP {
@@ -383,7 +384,7 @@ namespace SP {
 extern int   DAT_01582ee8;          // default behaviour flags
 }
 namespace SP {
-extern int   DAT_0147bc04;          // 31 (hard cap of slots)
+extern const uint32_t DAT_0147bc04;          // 31 (hard cap of slots)
 }
 namespace SP {
 extern float DAT_0147bc0c;          // FLT_MAX
@@ -1774,24 +1775,34 @@ cTribeFightSlots* CopyFightSlots(cTribeFightSlots* first, cTribeFightSlots* last
 }
 }  // namespace SP
 
+namespace SP {
+static inline const uint32_t& ClampFightSlotCount(const uint32_t& value)
+{
+    return (value > 31u) ? DAT_0147bc04 : value;
+}
+
+}
+
 // @ 0x00d66250
 namespace SP {
 void ComputeFightSlot(cTribeFightSlotInfo* out, cSPCreatureBase_s00d6_61a0* c, float dist)
 {
-    uint32_t maxSlots = 0x1f;
+    uint32_t maxSlots = 31;
+    uint32_t limit = 31;
     if (c) {
         cSPCreatureBase_s00d6_61a0* sub = c->GetByTypeHash(0x4f176642);
         if (sub && sub->IsTribal()) {
             GetPropertyAsUint32(g_GamePropertyList, 0x816289e0, &maxSlots);
-            if (maxSlots > 0x1f)
-                maxSlots = (uint32_t)DAT_0147bc04;
+            limit = ClampFightSlotCount(maxSlots);
+            maxSlots = limit;
         }
     }
     float radius = c->GetRadius();
     float t = DAT_0169ed08 / (2.0f * asin(dist / (radius + dist)));
-    int n = (int)floorf(t);
-    out->mSlot = MinRef_s00d6_61a0(n, (int)maxSlots);
-    out->mCount = n;
+    uint32_t n = SseFloorToInt(t);
+    const uint32_t& slots = (n < limit) ? n : maxSlots;
+    out->mSlot = slots;
+    out->mDistance = dist;
 }
 }  // namespace SP
 
