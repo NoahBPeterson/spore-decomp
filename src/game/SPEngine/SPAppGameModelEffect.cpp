@@ -217,6 +217,7 @@ struct cSplitController {
     cRetailEffectParams* mParams;       // +0x38
     GmeIComponent* mComponent;          // +0x3c
     cSplitController(const cSplitController& o);  // 0x007d5300
+    void* Init(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj);
     cSplitController& operator=(const cSplitController& o) {
         mLocalXform = o.mLocalXform;
         mParams = o.mParams;
@@ -851,20 +852,28 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
     }
 }
 
+struct ObjRefD : ObjRef { ObjRefD() { mpObject = 0; } using ObjRef::operator=; ~ObjRefD() { if (mpObject) mpObject->Release(); } };
+struct XfInit {
+    cSwarmTransform x;
+    XfInit(unsigned pair, float f1, float f2, float f3, float f4, const Matrix33& m) {
+        x.mFlags = (uint16_t)pair;
+        x.mModificationCount = (uint16_t)(pair >> 16);
+        x.mTranslation[0] = f1;
+        x.mTranslation[1] = f2;
+        x.mTranslation[2] = f3;
+        x.mScale = f4;
+        x.mRotation.Assign(&m);
+    }
+};
+struct SplitInitT {
+    XfInit mx; int mParams; ObjRefD ref;
+    SplitInitT(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj);
+};
 // @ 0x007d5240
-void* InitSplitController(cSplitController* self, int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj)
+SplitInitT::SplitInitT(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj)
+    : mx(pair, f1, f2, f3, f4, m), mParams(a)
 {
-    self->mLocalXform.mFlags = (uint16_t)pair;
-    self->mLocalXform.mModificationCount = (uint16_t)(pair >> 16);
-    self->mLocalXform.mTranslation[0] = f1;
-    self->mLocalXform.mTranslation[1] = f2;
-    self->mLocalXform.mTranslation[2] = f3;
-    self->mLocalXform.mScale = f4;
-    self->mLocalXform.mRotation.Assign(&m);
-    self->mParams = (cRetailEffectParams*)a;
-    self->mComponent = 0;
-    ((ObjRef*)&self->mComponent)->operator=(obj);
-    return self;
+    ref = obj;
 }
 
 // @ 0x007d5300
