@@ -231,11 +231,13 @@ void UIComments::FUN_00f46560(int a1) {
     mpEditor->FUN_00f41300();
     mpEditor->mpInner->FUN_00dffa30(a1);
     unsigned char flag = mpEditor->FUN_00f43f20();
-    int id = g_16c7aa4->mEditorId;
+    cSessionState* ss = g_16c7aa4;
     int t = FUN_00efc520();
-    mpEditor->FUN_00f45c30(id, t, 1, 1);
+    int id = ss->mEditorId;
+    cEditor* ed = mpEditor;
+    ed->FUN_00f45c30(id, t, 1, 1);
     ((cGNM2*)FUN_00b3d300())->FUN_00b22960();
-    mpEditor->FUN_00f45c30(id, t, 0, 0);
+    ed->FUN_00f45c30(id, t, 0, 0);
     if (flag) mpEditor->FUN_00f40370();
     FUN_00efc850();
     void* srv = FUN_00883860();

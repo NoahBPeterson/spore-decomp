@@ -396,23 +396,17 @@ void ReadSmallMetrics(T2K_Stream* s, T2K_Metrics* m)
 }
 
 // @ 0x008c4d50
-int __fastcall FintBestSubstitute(void* selfv, void* /*edx*/, int x, int y)
+static int FintBestSubstitute(blocClass* self, u16 x, u16 y)
 {
-	char* self = (char*)selfv;
-	int   best = 0x7fffffff;
-	int   bestIdx = -1;
-	int   count = *(int*)(self + 0x48);
-	u8*   table = *(u8**)(self + 0x4c);
+	int bestIdx = -1;
+	int best = 0x7fffffff;
+	int count = (int)self->nTables;
 
-	if (count <= 0)
-		return bestIdx;
-
-	u8* p = table + 0x31;
 	for (int i = 0; i < count; ++i) {
-		int dx = (int)p[-1] - x;
+		int dx = (int)self->table[i].ppemX - (int)x;
 		if (dx < 0)
 			dx = -dx * 4;
-		int dy = (int)p[0] - y;
+		int dy = (int)self->table[i].ppemY - (int)y;
 		if (dy < 0)
 			dy = -dy * 4;
 		int d = dx + dy;
@@ -420,7 +414,6 @@ int __fastcall FintBestSubstitute(void* selfv, void* /*edx*/, int x, int y)
 			best = d;
 			bestIdx = i;
 		}
-		p += 0x38;
 	}
 	return bestIdx;
 }
@@ -475,25 +468,24 @@ int FindBitmapSizeTable(void* selfv, int xy, void* subtable, void* out)
 			int i = 0;
 			if (n > 0) {
 				u8* q = *(u8**)(s + 0x10) + 0x19;
-				while (q[-1] != x || q[0] != y) {
+				while (i < n && (q[-1] != x || q[0] != y)) {
 					++i;
 					q += 0x1c;
-					if (n <= i)
-						goto fallback;
 				}
-				u8* qq = *(u8**)(s + 0x10) + i * 0x1c;
-				res[5] = qq[0x1a];
-				res[6] = qq[0x1b];
-				y = (u8)res[6];
-				x = (u8)res[5];
-				sub = 0;
-				continue;
+				if (i < n) {
+					u8* qq = *(u8**)(s + 0x10) + i * 0x1c;
+					res[5] = qq[0x1a];
+					res[6] = qq[0x1b];
+					y = (u8)res[6];
+					x = (u8)res[5];
+					sub = 0;
+					continue;
+				}
 			}
 		}
 
-	fallback:
 		if (*(int*)(self + 8) != 0) {
-			int idx = FintBestSubstitute(self, 0, x, y);
+			int idx = FintBestSubstitute((blocClass*)self, (u16)x, (u16)y);
 			if (idx >= 0) {
 				u8* table = *(u8**)(self + 0x4c);
 				u8* r = table + idx * 0x38;

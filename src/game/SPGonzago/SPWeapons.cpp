@@ -5668,37 +5668,71 @@ void SP::cCombatant_s00cb_a050::TakeHit(float f, int a, int b, int c, int d)
     }
 }
 
-// @ 0x00cba560
-void __cdecl FUN_00cba560(void* pTool, void* pOwner1, int pOwner2, int arg3, float f1, float f2, int arg6, int arg7)
+struct Vec20_00cba560 {
+    Obj_s00cb_a050** mpBegin;
+    Obj_s00cb_a050** mpEnd;
+    Obj_s00cb_a050** mpCapacity;
+    uint32_t m0c;
+    uint32_t m10;
+};
+
+static __declspec(noinline) void FUN_00cb59b0(void* pos, void* target, float f1, float f2, int a3, int a4, void* a5, void* a6, int a7)
 {
-    cSPObjectList vec;
+    FUN_00f47380(pos);
+    FUN_00f47380(target);
+    FUN_00f47380(pos);
+    FUN_00f47380(target);
+    FUN_00f47380(&f1);
+    FUN_00f47380(&f2);
+    FUN_00f47380(&a3);
+    FUN_00f47380(&a4);
+    FUN_00f47380(&a5);
+    FUN_00f47380(&a6);
+    FUN_00f47380(&a7);
+}
+
+// @ 0x00cba560
+static __declspec(noinline) void FUN_00cba560(void* pos, float radius, float f1, float f2, int a3, int a4, void* a5, void* a6, int a7)
+{
+    Vec20_00cba560 vec;
     vec.mpBegin = 0;
     vec.mpEnd = 0;
     vec.mpCapacity = 0;
 
     Obj_s00cb_a050* pManager = (Obj_s00cb_a050*)SP_ToolManager();
-    ((Fn_v_pf)VTSLOT(pManager, 0x48))(pManager, f1);   // fill the hit list
+    ((void (__thiscall*)(void*, void*, float, void*, int, int, int))VTSLOT(pManager, 0x48))(
+        pManager, pos, radius, &vec, 1, 0, 0);
 
     int n = (int)(vec.mpEnd - vec.mpBegin);
     for (int i = 0; i < n; ++i) {
         Obj_s00cb_a050* p = vec.mpBegin[i];
         if (!p)
             continue;
-        void* pHit = ((Fn_p_pi)VTSLOT(p, 0xb8))(p, (int)&DAT_013f94d4);
+        void* pHit = ((void* (__thiscall*)(void*, uint32_t))VTSLOT(p, 0xb8))(p, 0x013f94d4u);
         if (!pHit)
             continue;
-        // pTool+0x220 interface identity, pOwner, and pOwner2 all skip
-        if (pHit == (void*)arg6 || pHit == pOwner1)
+        if (pHit == a5 || pHit == a6)
             continue;
-        // cSPSpaceToolData::DoAreaEffectHit 0x00cb59b0
-        ((void (__thiscall*)(void*, int, int, void*, void*, void*, int, float, float))
-         0x00cb59b0)(pTool, 0, 0, pHit, pOwner1, (void*)arg6, arg3, f2, f1);
+        FUN_00cb59b0(pos, pHit, f1, f2, a3, a4, a5, a6, a7);
     }
-    if (pOwner1) {
-        ((void (__thiscall*)(void*, int, int, void*, void*, void*, int, float, float))
-         0x00cb59b0)(pTool, 0, 0, pOwner1, (void*)pOwner2, (void*)arg6, arg3, f2, f1);
+    if (a6) {
+        FUN_00cb59b0(pos, a6, f1, f2, a3, a4, a5, a6, a7);
     }
-    // the eastl vector local is released by the caller's tail (operator delete[])
+
+    Obj_s00cb_a050** end = vec.mpEnd;
+    for (Obj_s00cb_a050** it = vec.mpBegin; it < end; ++it) {
+        Obj_s00cb_a050* el = *it;
+        if (el) {
+            ((void (__thiscall*)(void*))VTSLOT(el, 0xc0))(el);
+        }
+    }
+    if (vec.mpBegin != 0 && ((uint32_t*)vec.mpBegin)[-1] != 0) {
+        FUN_00f47380(vec.mpBegin);
+    }
+}
+void Keep_FUN_00cba560(void* pos, float radius, float f1, float f2, int a3, int a4, void* a5, void* a6, int a7)
+{
+    FUN_00cba560(pos, radius, f1, f2, a3, a4, a5, a6, a7);
 }
 
 // @ 0x00cba690
@@ -5763,7 +5797,7 @@ void SP::cCulturalProjectile_s00cb_a050::Explode()
                                                                (int)pToolKey, 0);
 
     // 0x00cba8cb FUN_00cba560(tool, owner object, ...)
-    FUN_00cba560(mpTool, 0, 0, 0, damage, radius, 0, 0);
+    FUN_00cba560(mpTool, radius, damage, 0.0f, 0, 0, 0, 0, 0);
 
     void* pTimerOwner = mpTarget;
     if (pTimerOwner) {

@@ -313,18 +313,30 @@ cTerraRefOwner::~cTerraRefOwner()
     mpVtbl4 = &kVtblGmeRefCount;
 }
 
+struct RefAssigner_fc3000 {
+    cTerrainMapBase* mp;
+    void Assign(cTerrainMapBase* p);  // 0x00572680 (EA::AutoRefCount<cTerrainMapBase>::operator=)
+};
+
 // @ 0x00fc3000
 bool cJetStreamMap::SetValues(cTerrainMapSet* p, uint32_t keyLo, uint32_t keyHi)
 {
     EA::RefCountTemplate<int>*& mapSetSlot = reinterpret_cast<EA::RefCountTemplate<int>*&>(mTerrainMapSet);
-    EA::RefCountTemplate<int>*& mapSlot = reinterpret_cast<EA::RefCountTemplate<int>*&>(mMap);
     AssignRefCounted(mapSetSlot, p);
     mMapIdLo = keyLo;
     mMapIdHi = keyHi;
     if (keyLo == gKeyJetA && keyHi == gKeyJetB) {
-        AssignRefCounted(mapSlot, mTerrainMapSet->mMaps[5].mpObject);
+        cTerrainMapBase* np = mTerrainMapSet->mMaps[5].mpObject;
+        cTerrainMapBase* old = mMap;
+        if (np != old) {
+            if (np)
+                ++np->mRefCount;
+            mMap = np;
+            if (old)
+                ReleaseRefCounted(old);
+        }
     } else if (keyLo == gKeyPresA && keyHi == gKeyPresB) {
-        AssignRefCounted(mapSlot, mTerrainMapSet->mMaps[6].mpObject);
+        reinterpret_cast<RefAssigner_fc3000*>(&mMap)->Assign(mTerrainMapSet->mMaps[6].mpObject);
     } else {
         if (mMap) {
             cTerrainMapBase* old = mMap;

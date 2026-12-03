@@ -135,13 +135,18 @@ int* __cdecl FUN_00abd170(int* stream, Vector* vec) {
     return stream;
 }
 
+struct Byte_00abd1f0 { uint8_t v; };
+static inline Byte_00abd1f0 Sh1_00abd1f0(unsigned x) { Byte_00abd1f0 r; r.v = (uint8_t)(x >> 1); return r; }
+static inline Byte_00abd1f0 Sh2_00abd1f0(unsigned x) { Byte_00abd1f0 r; r.v = (uint8_t)(x >> 2); return r; }
+
 // ---------------------------------------------------------------- 0x00abd1f0
 // @ 0x00ABD1F0
 void Eff::FUN_00abd1f0(int a, int b, int c) {
     D(this, 0x18) = c;
     D(this, 0x14) = a;
-    D(this, 0xa0) = (unsigned char)((unsigned)D(D(this, 0xc), 0x1c) >> 1) & 1;
-    D(this, 0xa4) = (unsigned char)((unsigned)D(D(this, 0xc), 0x1c) >> 2) & 1;
+    unsigned* cfg = (unsigned*)D(this, 0xc);
+    D(this, 0xa0) = Sh1_00abd1f0(cfg[7]).v & 1;
+    D(this, 0xa4) = Sh2_00abd1f0(cfg[7]).v & 1;
 }
 
 // ---------------------------------------------------------------- 0x00abd230
@@ -173,10 +178,10 @@ int Eff::FUN_00abd270() {
 void Eff::FUN_00abd290(char on) {
     B(this, 0x2d) = on;
     if (D(this, 0xa8) != 0)
-        VCV(D(this, 0xa8), 0x30, !on);
+        ((void(__thiscall*)(void*, bool))VFN(D(this, 0xa8), 0x30))((void*)D(this, 0xa8), !on);
     for (unsigned i = 0; i < (unsigned)((D(this, 0xb0) - D(this, 0xac)) >> 2); ++i) {
         void* o = ((void**)D(this, 0xac))[i];
-        VCV(o, 0x30, on == 0);
+        ((void(__thiscall*)(void*, bool))VFN(o, 0x30))(o, !on);
     }
 }
 

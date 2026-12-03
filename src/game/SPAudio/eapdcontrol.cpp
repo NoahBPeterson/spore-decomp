@@ -9,22 +9,23 @@ struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* __cdecl class_new(t_symbol* s, t_symbol* help, void* makefn,
-                        void* freefn, int size, int flags, int a1, int a2); // 0xa48e50
+void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
+                        int size, int flags, int a1, int a2);      // 0xa48ea0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-unsigned char __cdecl class_addanything(void* cls, void* fn);      // 0xa47f90
+bool __cdecl class_addanything(void* cls, void* fn);               // 0xa47f90
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-unsigned char __cdecl class_addmethod(void* cls, void* fn, t_symbol* s, int a1); // 0xa48a30/0xa48a80
+bool __cdecl class_addmethod(void* cls, void* fn, t_symbol s, int a1);          // 0xa48a30
+bool __cdecl class_addmethod(void* cls, void* fn, t_symbol s, int a1, int a2);  // 0xa48a80
 }
 }
 }
@@ -35,11 +36,8 @@ t_symbol* __cdecl gensym(t_symbol* out, const char* name);         // 0xa675f0
 }
 }
 }
-static __forceinline t_symbol* gensymS(const char* s) {
-  t_symbol tmp;
-  return EA::Audio::Eapd::gensym(&tmp, s);
-}
 void __cdecl FUN_00a52840(char* obj, int a, int b, int argc, int* argv);
+void __cdecl FUN_00c2e4e0();  // 0x00c2e4e0
 // ---- items of slice s00a52080 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -57,18 +55,19 @@ namespace Audio {
 namespace Eapd {
 bool a_control_setup()
 {
-  t_symbol* cls = gensymS("control");
-  void* c = EA::Audio::Eapd::class_new(cls, (t_symbol*)0xc2e4e0,
-                                       (void*)&FUN_00a527f0, 0, 0x38, 0, 6, 0);
-  spControlClass = c;
-  unsigned char r = (unsigned char)(c != 0);
-  r &= EA::Audio::Eapd::class_addanything(c, (void*)&FUN_00a52840);
-  r &= EA::Audio::Eapd::class_addmethod(c, (void*)&FUN_00a528b0,
-                                        gensymS("set"), 9);
-  r &= EA::Audio::Eapd::class_addmethod(c, (void*)&FUN_00a527b0,
-                                        gensymS("use"), 2);
-  r &= EA::Audio::Eapd::class_addmethod(c, (void*)&FUN_00a52780,
-                                        gensymS("reset"), 0);
+  t_symbol sym;
+  t_symbol* sp = EA::Audio::Eapd::gensym(&sym, "control");
+  spControlClass = EA::Audio::Eapd::class_new(*sp, (void*)&FUN_00a527f0,
+                                              (void*)&FUN_00c2e4e0, 0x38, 0, 6, 0);
+  bool r = true;
+  r &= (spControlClass != 0);
+  r &= EA::Audio::Eapd::class_addanything(spControlClass, (void*)&FUN_00a52840);
+  sp = EA::Audio::Eapd::gensym(&sym, "set");
+  r &= EA::Audio::Eapd::class_addmethod(spControlClass, (void*)&FUN_00a528b0, *sp, 9, 0);
+  sp = EA::Audio::Eapd::gensym(&sym, "use");
+  r &= EA::Audio::Eapd::class_addmethod(spControlClass, (void*)&FUN_00a527b0, *sp, 2, 0);
+  sp = EA::Audio::Eapd::gensym(&sym, "reset");
+  r &= EA::Audio::Eapd::class_addmethod(spControlClass, (void*)&FUN_00a52780, *sp, 0);
   return r;
 }
 }

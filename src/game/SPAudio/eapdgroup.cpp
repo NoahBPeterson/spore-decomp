@@ -45,30 +45,30 @@ void  __cdecl outlet_float(void* out, float f);                    // 0xa49570
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* __cdecl class_new(t_symbol* s, t_symbol* help, void* makefn,
-                        void* freefn, int size, int flags, int a1, int a2); // 0xa48e50
+void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
+                        int size, int flags, int a1, int a2);      // 0xa48ea0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* __cdecl class_new7(t_symbol* s, t_symbol* help, void* makefn,
-                         void* freefn, int size, int flags, int a1);        // 0xa48e50 (7-arg)
+void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
+                        int size, int flags, int a1);              // 0xa48e50
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-unsigned char __cdecl class_addbang(void* cls, void* fn);          // 0xa47f10
+bool __cdecl class_addbang(void* cls, void* fn);                   // 0xa47f10
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-unsigned char __cdecl class_addsymbol(void* cls, void* fn);        // 0xa47f50
+bool __cdecl class_addsymbol(void* cls, void* fn);                 // 0xa47f50
 }
 }
 }
@@ -252,18 +252,19 @@ namespace Audio {
 namespace Eapd {
 bool a_group_setup()
 {
-  t_symbol* cls = gensymS("group");
-  void* c = EA::Audio::Eapd::class_new(cls, (t_symbol*)&FUN_00a529e0,
-                                       (void*)&FUN_00a52a90, 0, 0x3c, 0, 9, 0);
-  spGroupClass = c;
-  unsigned char r = (unsigned char)(c != 0);
-  r &= EA::Audio::Eapd::class_addbang(c, (void*)&FUN_00a52c00);
+  t_symbol sym;
+  t_symbol* sp = EA::Audio::Eapd::gensym(&sym, "group");
+  spGroupClass = EA::Audio::Eapd::class_new(*sp, (void*)&FUN_00a529e0,
+                                            (void*)&FUN_00a52a90, 0x3c, 0, 9, 0);
+  bool r = true;
+  r &= (spGroupClass != 0);
+  r &= EA::Audio::Eapd::class_addbang(spGroupClass, (void*)&FUN_00a52c00);
 
-  void* gs = EA::Audio::Eapd::class_new7(gensymS("groupsize"), cls,
-                                        (void*)&groupsize_new, 0, 0x3c, 0, 0);
-  spGroupsizeClass = gs;
-  r &= (unsigned char)(gs != 0);
-  r &= EA::Audio::Eapd::class_addsymbol(gs, (void*)&groupsize_symbol);
+  sp = EA::Audio::Eapd::gensym(&sym, "groupsize");
+  spGroupsizeClass = EA::Audio::Eapd::class_new(*sp, (void*)&groupsize_new,
+                                                0, 0x3c, 0, 0);
+  r &= (spGroupsizeClass != 0);
+  r &= EA::Audio::Eapd::class_addsymbol(spGroupsizeClass, (void*)&groupsize_symbol);
   return r;
 }
 }

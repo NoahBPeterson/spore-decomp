@@ -24,6 +24,7 @@
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedDecrement)
 
 using EA::Allocator::FixedAllocatorBase;
 using EA::ResourceMan::Key;
@@ -830,37 +831,36 @@ void RefPtrSlot::Clear()
 {
     if (mPtr) {
         volatile long* rc = (volatile long*)((char*)mPtr + 0x10);
-        _InterlockedExchangeAdd(rc, -1);
-        long cur = _InterlockedExchangeAdd(rc, 0);
-        if (cur < 1)
-            _InterlockedExchangeAdd(rc, 1);
+        _InterlockedDecrement(rc);
+        if (_InterlockedExchangeAdd(rc, 0) < 1)
+            _InterlockedIncrement(rc);
         else
             _InterlockedExchangeAdd(rc, 0);
     }
 }
 
+struct DequeIterator_007a98b0 {
+    int*  mpCurrent;         // +0x00
+    int*  mpBegin;           // +0x04
+    int*  mpEnd;             // +0x08
+    int** mpCurrentArrayPtr; // +0x0c
+    DequeIterator_007a98b0(const DequeIterator_007a98b0& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+};
+
 // @ 0x007a98b0
-int** StallUntilLoaded(int** out, int* begin, int* first, int* end, int** map, int* stop, int reserved7, int reserved8, int reserved9, int value)
+DequeIterator_007a98b0 StallUntilLoaded(DequeIterator_007a98b0 first, DequeIterator_007a98b0 last, int value)
 {
-    (void)reserved7; (void)reserved8; (void)reserved9;
-    int* cur = begin;
-    int* chunk = first;
-    int** m = map;
-    int* last = end;
-    while (cur != stop && *cur != value) {
-        ++cur;
-        if (cur == last) {
-            ++m;
-            cur = *m;
-            last = cur + 0x40;
-            chunk = cur;
+    while (first.mpCurrent != last.mpCurrent && *first.mpCurrent != value) {
+        ++first.mpCurrent;
+        if (first.mpCurrent == first.mpEnd) {
+            ++first.mpCurrentArrayPtr;
+            first.mpBegin = *first.mpCurrentArrayPtr;
+            first.mpEnd = first.mpBegin + 0x40;
+            first.mpCurrent = first.mpBegin;
         }
     }
-    out[2] = last;
-    out[3] = (int*)m;
-    out[0] = cur;
-    out[1] = chunk;
-    return out;
+    return first;
 }
 
 // @ 0x007a9a80
@@ -1786,10 +1786,21 @@ cLoadQueue_s007a_bc90::cLoadQueue_s007a_bc90()
     mField70 = 0;
 }
 
+struct D3DTexture_007ac2f0 {
+    virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0;
+    virtual void v4() = 0; virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0;
+    virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0;
+    virtual unsigned long __stdcall SetLOD(unsigned long lod) = 0;
+};
+struct ScopedMutex_007ac2f0 {
+    Mutex* mMutex;
+    ScopedMutex_007ac2f0(Mutex* p) : mMutex(p) { mMutex->Lock(g_MutexAttribute); }
+    ~ScopedMutex_007ac2f0() { mMutex->Unlock(); }
+};
 // @ 0x007ac2f0
 void* TextureManagerImpl::CreateInstance(TextureKey* key, void* pResource, void* pRaster, uint32_t flags, char b)
 {
-    ScopedMutexLock lock(&mMutex);
+    ScopedMutex_007ac2f0 lock(&mMutex);
 
     cTextureInstanceInternal* inst = (cTextureInstanceInternal*)AllocTextureNode(g_TextureInstanceNodeClassId);
 
@@ -1799,9 +1810,8 @@ void* TextureManagerImpl::CreateInstance(TextureKey* key, void* pResource, void*
     head->mpPrev = (cTmListHead*)inst;
     inst->mpPrev->mpNext = inst;
 
-    inst->mKey.mInstance = key->mInstance;
+    *(TextureKey*)&inst->mKey = *key;
     inst->mKey.mType = 0;
-    inst->mKey.mGroup = key->mGroup;
 
     cTIRefCounted* pOld = (cTIRefCounted*)inst->mResource.get();
     if ((cTIRefCounted*)pResource != pOld) {
@@ -1817,17 +1827,12 @@ void* TextureManagerImpl::CreateInstance(TextureKey* key, void* pResource, void*
     *(char*)((char*)inst + 0xc) = b;
 
     if ((flags & 4) == 0 && (((Raster*)pRaster)->m_type & 0x1f) == 8 && mCurrentMipLodSetting != 0) {
-        void* r = ((Raster*)pRaster)->m_d3dTexture;
-        ((RasterNotifyFn)VT(r)[0xb])(r, mCurrentMipLodSetting);
+        ((D3DTexture_007ac2f0*)((Raster*)pRaster)->m_d3dTexture)->SetLOD(mCurrentMipLodSetting);
     }
     _InterlockedExchange((volatile long*)&inst->mRefCount, 1);
     inst->mCacheFrameCount = mNumCacheFrames;
 
-    TextureKey mapKey;
-    mapKey.mInstance = inst->mKey.mInstance;
-    mapKey.mType = inst->mKey.mType;
-    mapKey.mGroup = inst->mKey.mGroup;
-    mTextureInstanceMap[mapKey] = inst;
+    mTextureInstanceMap[*(TextureKey*)&inst->mKey] = inst;
 
     return (char*)inst + 8;
 }

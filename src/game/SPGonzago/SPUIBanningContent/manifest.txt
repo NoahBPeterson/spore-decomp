@@ -19,3 +19,6 @@
 ../src/game/SPGonzago/SPUIBanningContent.cpp  ?FUN_00e09ad0@@YA_NPAUcGameObject@@@Z  00e09ad0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIBanningContent.cpp  ?FUN_00e09bf0@@YAXPAUcGameObject@@@Z  00e09bf0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIBanningContent.cpp  ?GetName@cUIBanningContent@SP@@SAPB_WPAUIQueryable@2@@Z  00dd19c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIBanningContent.cpp  ?FUN_00dd1910@SP@@YGXPAUIQueryable@1@@Z  00dd1910  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIBanningContent.cpp  ?HandleMessage@cUISpyglass@@UAE_NIH@Z  00e09590  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIBanningContent.cpp  ?HandleMessage@cUIBanningContent@SP@@UAE_NII@Z  00dd1280  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

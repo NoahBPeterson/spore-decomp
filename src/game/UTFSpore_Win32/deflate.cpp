@@ -24,14 +24,14 @@ struct Buf {
 // ---- items of slice s00866220 end
 
 // @ 0x00866eb0
-void FUN_00866eb0(Buf* buf)
+static __declspec(noinline) void FUN_00866eb0(Buf* buf)
 {
     Src* src;
     uint32_t size;
 
     src = buf->f1c;
     size = (uint32_t)src->f14;
-    if ((uint32_t)buf->f10 < size) {
+    if (size > (uint32_t)buf->f10) {
         size = (uint32_t)buf->f10;
     }
     if (size != 0) {
@@ -50,3 +50,5 @@ void FUN_00866eb0(Buf* buf)
     }
     return;
 }
+
+void Keep_FUN_00866eb0(Buf* buf) { FUN_00866eb0(buf); }

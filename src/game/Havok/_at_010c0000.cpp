@@ -569,7 +569,7 @@ extern "C" void  FUN_010e4d50(int a, int b, int c, void* collector);
 extern "C" void  FUN_010810f0(void* dst, int dummy, float* a, float* b);  // __thiscall setMulInverseMul
 extern "C" void  FUN_01081360(void* dst, int dummy, void* tr, float* v);  // __thiscall setTransformedPos
 extern "C" void  FUN_010814a0(void* dst, int dummy, void* tr, void* v);   // __thiscall setRotatedDir
-extern "C" void __stdcall FUN_01103bc0(void* p);                          // hkAgent1nMachine::Create
+extern "C" void FUN_01103bc0(void* p);                                    // hkAgent1nMachine::Create
 extern "C" __declspec(dllimport) void* __stdcall TlsSetValue_s010c_ea90(unsigned idx, void* v);
 struct HkMemory {
     virtual void v0();
@@ -1622,26 +1622,60 @@ void* __fastcall FUN_010cea90(BvStreamAgent* self, int, unsigned flags)
     return self;
 }
 
+struct hkVec4_s010c_eaf0 {
+    float x, y, z, w;
+    void setZero4() { x = y = z = w = 0.0f; }
+};
+
+struct hkInplaceArray1_s010c_eaf0 {
+    void** m_data;
+    int m_size;
+    int m_capacityAndFlags;
+    void* m_storage[1];
+    hkInplaceArray1_s010c_eaf0()
+        : m_data(m_storage), m_size(0), m_capacityAndFlags(0x80000001) {}
+};
+
+struct hkRefObj_s010c_eaf0 {
+    virtual ~hkRefObj_s010c_eaf0() {}
+    static void* operator new(size_t nbytes)
+    {
+        void* p = ((HkMemory*)hkMemory_s_instance)->alloc((int)nbytes, 0x1c);
+        ((hkRefObj_s010c_eaf0*)p)->m_memSizeAndFlags = (unsigned short)nbytes;
+        return p;
+    }
+    static void operator delete(void* p)
+    {
+        ((HkMemory*)hkMemory_s_instance)->release(p, ((hkRefObj_s010c_eaf0*)p)->m_memSizeAndFlags, 0x1c);
+    }
+    unsigned short m_memSizeAndFlags;
+    short m_referenceCount;
+    hkRefObj_s010c_eaf0() : m_referenceCount(1) {}
+};
+
+struct hkAgent_s010c_eaf0 : public hkRefObj_s010c_eaf0 {
+    int m_contactMgr;
+    hkAgent_s010c_eaf0(int mgr) : m_contactMgr(mgr) {}
+};
+
+struct hkBvTreeStreamAgent_s010c_eaf0 : public hkAgent_s010c_eaf0 {
+    int m_dispatcher;
+    hkVec4_s010c_eaf0 m_min;
+    hkVec4_s010c_eaf0 m_max;
+    hkInplaceArray1_s010c_eaf0 m_sectors;
+    __declspec(noinline) hkBvTreeStreamAgent_s010c_eaf0(int a, int b, int* c, int d);
+};
+typedef char hkBvTreeStreamAgent_s010c_eaf0_size_check[sizeof(hkBvTreeStreamAgent_s010c_eaf0) == 0x40 ? 1 : -1];
+
 // @ 0x010ceaf0
-BvStreamAgent* __fastcall FUN_010ceaf0(BvStreamAgent* self, int, int a, int b, int* c, int d)
+hkBvTreeStreamAgent_s010c_eaf0::hkBvTreeStreamAgent_s010c_eaf0(int a, int b, int* c, int d)
+    : hkAgent_s010c_eaf0(d)
+    , m_sectors()
 {
-    self->mgr = d;
-    self->flags = 1;
-    self->vtbl = (void*)0x14a43f8;
-    BV_ARR(self).begin = (char*)self + 0x3c;
-    BV_ARR(self).count = 0;
-    BV_ARR(self).cap = 0x80000001;
-    self->field0c = *c;
-    *(int*)((char*)self + 0x10) = 0;
-    *(int*)((char*)self + 0x14) = 0;
-    *(int*)((char*)self + 0x18) = 0;
-    *(int*)((char*)self + 0x1c) = 0;
-    *(int*)((char*)self + 0x20) = 0;
-    *(int*)((char*)self + 0x24) = 0;
-    *(int*)((char*)self + 0x28) = 0;
-    *(int*)((char*)self + 0x2c) = 0;
-    FUN_01103bc0((char*)self + 0x30);
-    return self;
+    m_dispatcher = *c;
+    m_min.setZero4();
+    m_max.setZero4();
+    FUN_01103bc0(&m_sectors);
 }
 
 // The 0x010ceb50 factory is compiled with VC7.1 in _at_010c0000_bvtree_factory.cpp.
@@ -1725,14 +1759,16 @@ void __stdcall FUN_010ced60(int a, int b, float* c, int d, int e)
     FUN_010e49c0(b, a, cp, &col1, 0);
 }
 
+struct hkSymmetricBvTreeStreamAgent_s010c_eaf0 : public hkBvTreeStreamAgent_s010c_eaf0 {
+    hkSymmetricBvTreeStreamAgent_s010c_eaf0(int a, int b, int* c, int d)
+        : hkBvTreeStreamAgent_s010c_eaf0(a, b, c, d) {}
+    virtual ~hkSymmetricBvTreeStreamAgent_s010c_eaf0() {}
+};
+
 // @ 0x010ceea0
 void* FUN_010ceea0(int a, int b, int* c, int d)
 {
-    BvStreamAgent* p = (BvStreamAgent*)HKMEM->alloc(0x40, 0x1c);
-    *(unsigned short*)((char*)p + 4) = 0x40;
-    FUN_010ceaf0(p, 0, b, a, c, d);
-    p->vtbl = (void*)0x14a442c;
-    return p;
+    return new hkSymmetricBvTreeStreamAgent_s010c_eaf0(b, a, c, d);
 }
 
 struct RayContactMgr {

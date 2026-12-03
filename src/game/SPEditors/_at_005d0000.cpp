@@ -7,6 +7,7 @@
 #include "game/types.h"
 #include <new>
 #include <math.h>
+#include <intrin.h>
 
 // ---- 2D geometry helpers ---------------------------------------------------
 // Flat 0x14-byte curve endpoint record iterated by CopyE20Range. PathIntersection in
@@ -223,8 +224,12 @@ float __fastcall SegmentLength(void* p)
 // @ 0x005d5200
 void Curve2D::Lerp(float* out, float t)
 {
-  out[0] = (x1 - x0) * t + x0;
-  out[1] = (y1 - y0) * t + y0;
+  float dx = (x1 - x0) * t;
+  float dy = (y1 - y0) * t;
+  float* __restrict p = *(float* volatile*)&out;
+  _ReadWriteBarrier();
+  p[0] = x0 + dx;
+  p[1] = y0 + dy;
 }
 
 // @ 0x005d5250

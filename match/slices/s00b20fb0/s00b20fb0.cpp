@@ -160,7 +160,7 @@ struct Ht64Owner {
 // or null when the key is absent.
 void* Ht64Owner::FUN_00b21000(int p2, int p3)
 {
-  uint64_t key = (uint64_t)p2 | ((uint64_t)p3 << 32);
+  uint64_t key = ((uint64_t)p2 << 32) | (uint32_t)p3;
   Ht64& table = mTable;
   Ht64Iter it = table.find(key);
   if (it.mpNode != table.mpBuckets[table.mBucketCount])

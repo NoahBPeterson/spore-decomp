@@ -48,7 +48,7 @@ void  __cdecl RBTreeInsert(Node* n, Node* parent, Node* anchor, int side);
 }
 
 struct TagT {};
-struct Cmp {};
+struct Cmp;
 
 static inline bool KeyLess(const S4& x, const S4& y)
 {
@@ -125,13 +125,15 @@ Iter TreeP::LowerBound(const S4* k)
 // ---- heap helpers over an array of pointers to elements whose ->z->pad... (key at elem+0x24 -> +8) ----
 struct HeapElem { char pad[0x24]; RefD* d; };
 struct HP { HeapElem* p; HP() {} HP(const HP& o) : p(o.p) {} };
-static inline uint32_t HKey(const HP& e) { return e.p->d->stamp; }
+struct Cmp {
+    bool operator()(HP a, HP b) const { return a.p->d->stamp > b.p->d->stamp; }
+};
 
 // @ 0x009AA5E0
-void PushHeap(HP* first, int topPosition, int position, HP value, Cmp)
+void PushHeap(HP* first, int topPosition, int position, HP value, Cmp cmp)
 {
     for (int parentPosition = (position - 1) >> 1;
-         (position > topPosition) && HKey(first[parentPosition]) > HKey(value);
+         (position > topPosition) && cmp(first[parentPosition], value);
          parentPosition = (position - 1) >> 1) {
         first[position] = first[parentPosition];
         position = parentPosition;

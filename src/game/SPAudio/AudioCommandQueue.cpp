@@ -84,7 +84,7 @@ struct CmdQueue {
     void FinishCommand();
     void CancelCommand();
     bool ReadNext();
-    void BeginRead();
+    EA::Audio::Command_s00a0_f350* BeginRead();
 };
 
 // @ 0x00a0f880
@@ -166,13 +166,14 @@ bool CmdQueue::ReadNext()
 }
 
 // @ 0x00a0f9f0
-void CmdQueue::BeginRead()
+EA::Audio::Command_s00a0_f350* CmdQueue::BeginRead()
 {
     mCmd.Clear();
     if (mCmdBase != 0) {
         *(u32*)mSizePtr = (mWrite - mCountPtr) - 4;
         mCmd.Load((u32*)mCmdBase);
     }
+    return &mCmd;
 }
 
 // @ 0x00a0fa50

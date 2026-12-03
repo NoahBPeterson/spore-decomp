@@ -370,11 +370,10 @@ void GoalState::MergeThisBIdx(unsigned childIdx)
 // @ 0x009e67c0
 void GoalState::MergeChild(unsigned childState, unsigned childIdx)
 {
-    if ((childState & 7) == 4)
+    unsigned char childFlags = (unsigned char)childState;
+    if ((childFlags & 7) == 4)
         return;
 
-    unsigned char childMode = (unsigned char)(childState & 7);
-    unsigned char childCount = (unsigned char)(childState >> 24);
     switch (mFlags & 7)
     {
     case 3:
@@ -385,19 +384,33 @@ void GoalState::MergeChild(unsigned childState, unsigned childIdx)
         }
         // fall through to the shared tail
     case 1:
-        if (childMode == 1 || childMode == 3)
-            mCount = mCount + childCount;
-        else if (childMode == 0 || childMode == 2)
+        switch (childFlags & 7)
+        {
+        case 1:
+        case 3:
+            mCount += (unsigned char)(childState >> 24);
+            break;
+        case 0:
+        case 2:
             ++mCount;
+            break;
+        }
         return;
     case 0:
         mFlags = (mFlags & 0xf9) | 1;
         mIndex = 0xff;
         mCount = 1;
-        if (childMode == 1 || childMode == 3)
-            mCount = childCount + 1;
-        else if (childMode == 0 || childMode == 2)
+        switch (childFlags & 7)
+        {
+        case 1:
+        case 3:
+            mCount = (unsigned char)(childState >> 24) + 1;
+            break;
+        case 0:
+        case 2:
             mCount = 2;
+            break;
+        }
         return;
     case 2:
         mCount = 1;
@@ -408,14 +421,21 @@ void GoalState::MergeChild(unsigned childState, unsigned childIdx)
             mFlags = (mFlags & 0xf9) | 1;
             mIndex = 0xff;
         }
-        if (childMode == 1 || childMode == 3)
-            mCount = childCount + 1;
-        else if (childMode == 0 || childMode == 2)
+        switch (childFlags & 7)
+        {
+        case 1:
+        case 3:
+            mCount = (unsigned char)(childState >> 24) + 1;
+            break;
+        case 0:
+        case 2:
             mCount = 2;
+            break;
+        }
         return;
     case 4:
-        mCount = childCount;
-        mFlags = (childState & 1) | 2;
+        mFlags = (unsigned char)((childFlags & 1) | 2);
+        mCount = (unsigned char)(childState >> 24);
         mIndex = (unsigned char)childIdx;
         return;
     default:

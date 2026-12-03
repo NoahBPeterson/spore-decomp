@@ -13,8 +13,10 @@ extern "C" __declspec(dllimport) char* __cdecl _fcvt(double, int, int*, int*);
 extern "C" unsigned short __cdecl _byteswap_ushort(unsigned short);
 extern "C" void __cdecl __stosd(unsigned long*, unsigned long, unsigned);
 extern "C" void* __cdecl EastlInsert(void*, const void*, unsigned); // 0x011e0744
+extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(_byteswap_ushort)
 #pragma intrinsic(__stosd)
+#pragma intrinsic(strlen)
 
 // ---- items of slice s0092c510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int  __cdecl tolower(int);
@@ -48,15 +50,14 @@ uint32_t* Memset32(uint32_t* dst, uint32_t value, int count)
 // @ 0x0092cb30
 uint32_t AppendNarrow(void* dst, const char* src, uint32_t cap)
 {
-    const char* p = src;
-    do { } while (*p++);
-    uint32_t len = (uint32_t)(p - src - 1);
-    if (len < cap) {
+    uint32_t len = (uint32_t)strlen(src);
+    if (len >= cap) {
+        if (cap != 0) {
+            EastlInsert(dst, src, cap - 1);
+            ((char*)dst)[cap - 1] = 0;
+        }
+    } else {
         EastlInsert(dst, src, len + 1);
-    } else if (cap != 0) {
-        EastlInsert(dst, src, cap - 1);
-        ((char*)dst)[cap - 1] = 0;
-        return len;
     }
     return len;
 }
@@ -229,12 +230,9 @@ char* UInt64ToStr(int lo, int hi, char* buf, int sign, int base)
 }
 
 // @ 0x0092cff0
-char* UInt64ToStrAuto(int lo, int hi, char* buf, int base)
+char* UInt64ToStrAuto(long long v, char* buf, int base)
 {
-    __int64 v = ((__int64)hi << 32) | (unsigned)lo;
-    if (base == 10 && v < 0)
-        return UInt64ToStrImpl((unsigned long long)v, buf, 1, base);
-    return UInt64ToStrImpl((unsigned long long)v, buf, 0, base);
+    return UInt64ToStrImpl((unsigned long long)v, buf, (base == 10 && v < 0), base);
 }
 
 // @ 0x0092d040
@@ -261,20 +259,16 @@ void UInt64ToStrW(int lo, int hi, uint16_t* out, int base)
 }
 
 // @ 0x0092d0d0
-void UInt64ToStrW2(int lo, int hi, uint16_t* out, int base)
+uint16_t* UInt64ToStrW2(unsigned long long v, uint16_t* out, int base)
 {
     char buf[0x30];
-    unsigned long long v = ((unsigned long long)(unsigned)hi << 32) | (unsigned)lo;
     UInt64ToStrImpl(v, buf, 0, base);
-    char* p = buf;
+    const char* p = buf;
     uint16_t* o = out;
-    while (buf[0] != 0) {
-        uint16_t u = (uint16_t)(unsigned char)buf[0];
-        buf[0] = p[1];
-        ++p;
-        *o++ = u;
-    }
+    while (*p != 0)
+        *o++ = (uint16_t)(unsigned char)*p++;
     *o = 0;
+    return out;
 }
 
 // @ 0x0092d120

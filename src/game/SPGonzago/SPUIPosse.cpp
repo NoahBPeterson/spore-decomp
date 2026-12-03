@@ -769,7 +769,17 @@ struct cSPUIPosse_s00e2_4700 {
 
 // ---- items of slice s00e26680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* FUN_00e24290(void*, void*, void*);         // 0x00e24290  eastl range move
-void FUN_00e24310(void*, void*, void*, void*, void*); // 0x00e24310
+struct Tag_00e27170 {};
+struct EaPairPtr_00e27170 {
+    void* p;
+    EaPairPtr_00e27170(const EaPairPtr_00e27170& o) : p(o.p) {}
+};
+EaPairPtr_00e27170 FUN_00e24310(void*, void*, void*, Tag_00e27170); // 0x00e24310
+static inline EaPairPtr_00e27170 UninitCopy_00e27170(void* first, void* last, void* dst)
+{
+    Tag_00e27170 tag;
+    return FUN_00e24310(first, last, dst, tag);
+}
 struct EaVec {
     void* mpBegin;               // +0x00
     void* mpEnd;                 // +0x04
@@ -3861,33 +3871,26 @@ void FUN_00e27060(EaPair* first, EaPair* last, int depth, char (*cmp)(const EaPa
 // @ 0x00e27170
 void EaVec8::insertRange(EaPair* first, EaPair* last, void* extra)
 {
-    size_t n = (size_t)(last - first);
+    const ptrdiff_t n = last - first;
+    EaPair* const pBegin = (EaPair*)mpBegin;
 
-    if (n > (size_t)((EaPair*)mpCapacity - (EaPair*)mpBegin)) {
-        EaPair* p = (EaPair*)grow(n, first, last);
+    if ((size_t)n > (size_t)((EaPair*)mpCapacity - pBegin)) {
+        EaPair* const p = (EaPair*)grow((size_t)n, first, last);
         commit(mpBegin, mpEnd);
         if (mpBegin != 0 && mpBegin != mpPool)
             FUN_00f47380(mpBegin);
-        EaPair* e = p + n;
         mpBegin = p;
-        mpEnd = e;
-        mpCapacity = e;
-        return;
-    }
-
-    unsigned int size = (unsigned int)((EaPair*)mpEnd - (EaPair*)mpBegin);
-    if (n <= size) {
-        EaPair* moved = (EaPair*)FUN_00e24290(first, last, mpBegin);
+        mpEnd = p + n;
+        mpCapacity = mpEnd;
+    } else if ((size_t)n <= (size_t)((EaPair*)mpEnd - pBegin)) {
+        EaPair* const moved = (EaPair*)FUN_00e24290(first, last, pBegin);
         commit(moved, mpEnd);
         mpEnd = moved;
-        return;
+    } else {
+        EaPair* position = first + ((EaPair*)mpEnd - pBegin);
+        FUN_00e24290(first, position, pBegin);
+        mpEnd = UninitCopy_00e27170(position, last, mpEnd).p;
     }
-
-    EaPair* mid = first + size;
-    FUN_00e24290(first, mid, mpBegin);
-    void* t;
-    FUN_00e24310(&t, mid, last, mpEnd, last);
-    mpEnd = t;
 
     (void)extra;
 }

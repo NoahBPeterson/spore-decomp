@@ -5,7 +5,9 @@
 
 // ---------------------------------------------------------------- intrinsics
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
-#pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" long __cdecl _InterlockedIncrement(volatile long*);
+extern "C" long __cdecl _InterlockedDecrement(volatile long*);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 
 // ---------------------------------------------------------------- EA allocator hooks (addresses only)
 extern "C" void* __cdecl EAlloc(uint32_t size, const char* name, int flags, int debugFlags,
@@ -312,14 +314,14 @@ struct PropList {
     volatile long mRefCount;    // +8
     int Release()
     {
-        _InterlockedExchangeAdd(&mRefCount, -1);
+        _InterlockedDecrement(&mRefCount);
         if (_InterlockedExchangeAdd(&mRefCount, 0) < 1) {
-            _InterlockedExchangeAdd(&mRefCount, 1);
+            _InterlockedIncrement(&mRefCount);
             return 1;
         }
         return _InterlockedExchangeAdd(&mRefCount, 0);
     }
-    void AddRef() { _InterlockedExchangeAdd(&mRefCount, 1); }
+    void AddRef() { _InterlockedIncrement(&mRefCount); }
 };
 struct PropPair {
     uint64_t first;
@@ -336,9 +338,6 @@ inline void AddRefProp(PropList* p)
 }
 
 // @ 0x007cede0  DestructRange(begin,end,out)
-extern "C" long __cdecl _InterlockedIncrement(volatile long*);
-extern "C" long __cdecl _InterlockedDecrement(volatile long*);
-#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
 void* DestructRange_7cede0(PropPair* begin, PropPair* end, char* out)
 {
     for (; begin != end; begin = (PropPair*)((char*)begin + 0x10)) {

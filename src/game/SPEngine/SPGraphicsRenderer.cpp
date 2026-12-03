@@ -641,27 +641,35 @@ void BuildPaletteTable(float gamma)
     ((void(__thiscall*)(void*, int, int, void*))((void**)vt)[0x54 / 4])(vt, 0, 0, table);
 }
 
+struct AppProps_75dca0 {
+    void SetBoolProperty(unsigned int id, bool value); // @ 0x006a17e0
+};
+
+struct ID3D9_75dca0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual int __stdcall CheckDeviceFormat(unsigned int adapter, int devType, int adapterFmt,
+                                            unsigned int usage, int rtype, int checkFmt); // +0x28
+};
+
 // @ 0x0075dca0
 bool cRenderer_InitShaders()
 {
     int caps = (int)DevCapsManager_GetD3DCAPS9();
-    int local = 0;
-    if (*(unsigned int*)(caps + 0xc4) < 0xfffe0300u) {
-        void* vt = *(void**)g_D3D9State;
-        int r = ((int(__thiscall*)(void*, int, int, int, int, int, int))((void**)vt)[0x28 / 4])
-                    (vt, 0, 1, 0x16, 0, 1, 0x54534e49);
-        if (r == 0) {
-            g_DevCaps = (int*)((int)g_DevCaps | 0x80000);
-            g_DevCapsDword = 0x54534e49;
-            local = 1;
-        }
-    } else {
-        local = 1;
+    bool instancing = false;
+    if (*(unsigned int*)(caps + 0xc4) >= 0xfffe0300u) {
+        instancing = true;
+    } else if (((ID3D9_75dca0*)g_D3D9State)->CheckDeviceFormat(0, 1, 0x16, 0, 1, 0x54534e49) == 0) {
+        g_DevCaps = (int*)((int)g_DevCaps | 0x80000);
+        g_DevCapsDword = 0x54534e49;
+        instancing = true;
     }
     if ((*(unsigned char*)(caps + 0xd4) & 1) == 0)
-        local = 0;
-    SetBoolProperty(0x668d4fa1, local);
-    return StateCacheReset() != 0;
+        instancing = false;
+    ((AppProps_75dca0*)g_AppProperties)->SetBoolProperty(0x668d4fa1, instancing);
+    bool ok = StateCacheReset() != 0;
+    return ok;
 }
 
 // @ 0x0075dd30

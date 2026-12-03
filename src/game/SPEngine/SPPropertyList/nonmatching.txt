@@ -10,7 +10,6 @@
 006a1e80 245 eastl::vector<pair<unsigned int,EA::Variant> >::operator= - complete; uses annotated PairsRealloc (0x006a1d80), PairsDestroy (0x00685a30), UninitializedCopyPairs (0x00612b20) and PairsUninitMoveStart; equiv WEAK 221 valid, 45% coverage, no mismatches (slice and src/game/SPEngine/SPPropertyList.cpp) flags: /O2 /MD /Gy /EHsc /TP /GS-
 006a2010 210 eastl::vector<pair<unsigned int,EA::Variant> >::DoInsertValues - complete reimplementation (235 vs 646 bytes) flags: /O2 /MD /Gy /EHsc /TP /GS-
 006a22a0 242 eastl::vector<pair<unsigned int,EA::Variant> >::DoInsertValue - complete reimplementation, size differs flags: /O2 /MD /Gy /EHsc /TP /GS-
-006a2530 51 SP::cPropertyList::GetProperty (const, bool) - complete; same fold difference; equiv: PASS (lower_bound annotated 0x612db0 after the hybrid crashed on a wrong instantiation, 2026-10-11) flags: /O2 /MD /Gy /EHsc /TP /GS-
 006a25a0 129 SP::cDirectPropertyList::GetDescription - complete; inlined lower_bound + string-Variant accessor (hashtable find 0x6a19b0, Destruct 0x93db80); register allocation and block layout differ [equiv: PASS] flags: /O2 /MD /Gy /EHsc /TP /GS-
 006a2660 121 SP::cDirectPropertyList::GetIntProperty - complete; inlined lower_bound + VariantT<int> conversion (0x60d990); register allocation differs [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-
 006a2710 124 SP::cDirectPropertyList::GetFloatProperty - complete; inlined lower_bound + VariantT<float> conversion (0x6a1a10); register allocation differs [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-

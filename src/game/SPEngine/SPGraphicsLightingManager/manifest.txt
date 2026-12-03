@@ -42,3 +42,6 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?MsgRegister@MsgRegOwner@@QAEDXZ  0070e280  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DoInsertValues@Vec4@@QAEPAUVector4@@PAU2@0@Z  00707a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?clear@ClearVec@@QAEXXZ  007087a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??0LightingManager@@QAE@XZ  00709c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?find@W5af0@@QAEPAXH@Z  00705af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?push@CfgPool@@QAEXPBUCfgRec@@@Z  00706b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

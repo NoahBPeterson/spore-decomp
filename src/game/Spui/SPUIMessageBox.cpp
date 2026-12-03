@@ -257,7 +257,6 @@ extern "C" void  cString_dtor(void*);                        // 0x006b5240
 extern "C" void  EA_Stopwatch_ctor(void*, int);              // 0x0093a560
 extern "C" void  EA_LimitStopwatch_SetTimeLimit(void*, int, int); // 0x0093a480
 struct CStr14_816b20 { u32 m0, m1, m2, m3, m4; };
-static inline u32 ZeroBarrier816cb0() { _ReadWriteBarrier(); return 0; }
 struct Helper815310 { void Fn(void* arg); };
 static inline void  Vv1(void* p, int off, int a) {
     ((void(__thiscall*)(void*, int))(*(void***)p)[off / 4])(p, a);
@@ -349,12 +348,10 @@ void* CalloutMessageBox::sub816ca0()
 // @ 0x00816cb0
 CalloutMessageBox* CalloutMessageBox::ctor816cb0(int cb)
 {
-    *(void* volatile*)((char*)this + 0x04) = (void*)0x13ec458;
-    u32 zero = ZeroBarrier816cb0();
-    *(u32 volatile*)((char*)this + 0x08) = zero;
-    _ReadWriteBarrier();
-    *(void**)((char*)this + 0x00) = (void*)0x1418dd4;
-    *(void**)((char*)this + 0x04) = (void*)0x1418dc4;
+    *(void* volatile*)((char*)this + 0x04) = (void*)g_13ec458;
+    *(u32 volatile*)((char*)this + 0x08) = 0;
+    *(void**)((char*)this + 0x00) = (void*)g_1418dd4;
+    *(void**)((char*)this + 0x04) = (void*)g_1418dc4;
     ((void(__thiscall*)(void*))cSPUILayout_ctor)(&layout);
     mEnterBtn = -1;
     mEscBtn = -1;

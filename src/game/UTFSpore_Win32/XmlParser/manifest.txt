@@ -6,3 +6,4 @@
 ../src/game/UTFSpore_Win32/XmlParser.cpp  ??0XmlParser@DOM@XHTML@EA@@QAE@PAVDocument@123@@Z  008e5ea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlParser.cpp  ?ReportError@XmlParser@DOM@XHTML@EA@@QAEHPAXPB_W@Z  008e5730  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlParser.cpp  ?SkippedEntityHandler@XmlParser@DOM@XHTML@EA@@SAXPAV1234@HI@Z  008e5e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlParser.cpp  ?RecordContextChars@XmlParser@DOM@XHTML@EA@@QAEXPAFH@Z  008e5600  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

@@ -7,7 +7,6 @@
                behavioural mismatch.
                original (LTCG sibling call); a single-object /O2 build emits call+ret.
                Equiv UNSUPPORTED (0/400 valid inputs, harness rejects the generated `this`).
-00a82370   72  schedule: cVisualEffect::SetDescription: the old "[equiv REFUTED ... ret#0 eax]" described a logic
                bug: the source kept the description in eax, so the final m180 read went through the stale
                register (ret eax = m180 value, not the description) and the m2c 0x2000 flag update was
                folded.  Now this->m28 is re-read (a _ReadWriteBarrier after the flag stores stops cl

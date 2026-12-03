@@ -2920,30 +2920,57 @@ void __stdcall DestroyRecs(UShortVecRec* first, UShortVecRec* last)
 UShortVecDst* UShortVecDst::Assign(const UShortVecSrc& x)
 {
     DoCreate((int)(x.mpEnd - x.mpBegin), (void*)&x.mAllocState);
-    int bytes = (int)((char*)x.mpEnd - (char*)x.mpBegin);
-    mpEnd = (uint16_t*)memcpy(mpBegin, x.mpBegin, bytes) + (bytes >> 1);
+    uint16_t* result = mpBegin;
+    const uint16_t* last = x.mpEnd;
+    const uint16_t* first = x.mpBegin;
+    mpEnd = (uint16_t*)memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
     return this;
 }
 
-// @ 0x0079b1c0
-UShortVecRec** __cdecl UninitCopyRecs2(UShortVecRec** out, UShortVecRec* first, UShortVecRec* last, UShortVecRec* dest)
-{
-    *out = dest;
-    for (; first != last; ++first) {
-        UShortVecRec* cur = *out;
-        if (cur)
-            new (cur) UShortVecRec(*first);
-        *out = *out + 1;
+struct UShortVecRecView {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    int       mExtra0;
+    int       mExtra1;
+
+    __forceinline UShortVecRecView(const UShortVecRecView& x)
+    {
+        int n = (int)(x.mpEnd - x.mpBegin);
+        uint16_t* p = n ? (uint16_t*)DoAlloc(n * 2) : 0;
+        mpBegin = p;
+        mpEnd = p;
+        mpCapacity = p + n;
+        int bytes = (int)((char*)x.mpEnd - (char*)x.mpBegin);
+        mpEnd = (uint16_t*)memcpy(p, x.mpBegin, bytes) + (bytes >> 1);
     }
-    return out;
+};
+
+struct UShortVecRecIter {
+    UShortVecRecView* p;
+    UShortVecRecIter(UShortVecRecView* q) : p(q) {}
+    UShortVecRecIter(const UShortVecRecIter& o) : p(o.p) {}
+    UShortVecRecView& operator*() const { return *p; }
+    UShortVecRecIter& operator++() { ++p; return *this; }
+    bool operator!=(const UShortVecRecIter& o) const { return p != o.p; }
+};
+
+// @ 0x0079b1c0
+UShortVecRecIter __cdecl UninitCopyRecs2(UShortVecRecIter first, UShortVecRecIter last, UShortVecRecIter dest)
+{
+    UShortVecRecIter cur(dest);
+    for (; first != last; ++first, ++cur) {
+        new ((void*)&*cur) UShortVecRecView(*first);
+    }
+    return cur;
 }
 
 // @ 0x0079b2a0
-void __cdecl UninitFillRecs(UShortVecRec* dest, unsigned n, const UShortVecRec& x)
+void __cdecl UninitFillRecs(UShortVecRecIter dest, unsigned n, const UShortVecRec& x)
 {
-    for (; n > 0; --n, ++dest) {
-        if (dest)
-            new (dest) UShortVecRec(x);
+    UShortVecRecIter cur(dest);
+    for (; n > 0; --n, ++cur) {
+        new ((void*)&*cur) UShortVecRecView(*(const UShortVecRecView*)&x);
     }
 }
 

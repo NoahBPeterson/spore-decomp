@@ -200,11 +200,15 @@ void* __cdecl s012118d0_cleanup(Frame fp)
 
 // ============================================================================================================
 // @ 0x01211980  ~T_6c12c0 at -0x44, then the operator_delete__ on [ebp-0x48] (tag "Graphics")
+struct D_006c12c0 { unsigned int d[14]; D_006c12c0(); ~D_006c12c0(); }; // 0x006c12c0
+struct NewObj_01211980 { NewObj_01211980(); int d; };
+void use_01211980(D_006c12c0*, NewObj_01211980*);
 void* __cdecl s01211980_cleanup(Frame fp)
 {
-    ((T_6c12c0*)((char*)fp - 0x44))->d();
-    cleanup_delete(((void**)((char*)fp - 0x48))[0], g_tagUI13eb8a4);
-    return 0;
+    D_006c12c0 a;
+    NewObj_01211980* p = new(g_tagUI13eb8a4, 0, 0u, (const char*)0, 0) NewObj_01211980;
+    use_01211980(&a, p);
+    return fp;
 }
 
 // ============================================================================================================
@@ -236,13 +240,16 @@ void* __cdecl s01211b60_cleanup(Frame fp)
 
 // ============================================================================================================
 // @ 0x01211ba0  operator_delete__ on [ebp-0x10] (tag "Graphics/ModelManager/Animations"), then
-// the ~T_7a9610 at -0x10 (release the held object) and handler FuncInfo 0x014ff8cc
+// the ~T_73a820 at -0x10 (release the held object) and handler FuncInfo 0x014ff8cc
+struct NewObj_01211ba0 { NewObj_01211ba0(); int d; };
+struct D_0073a820 { void* p; D_0073a820(); ~D_0073a820(); }; // 0x0073a820
+void useP_01211ba0(NewObj_01211ba0*);
+void useH_01211ba0(const D_0073a820&);
 void* __cdecl s01211ba0_cleanup(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp - 0x10))[0], g_tagUI140d6d0);
-    ((T_7a9610*)((char*)fp - 0x10))->d();
-    eh_handler_tail((void*)0x014ff8cc);
-    return RET_NOT_REACHED_V(0);
+    useP_01211ba0(new(g_tagUI140d6d0, 0, 0u, (const char*)0, 0) NewObj_01211ba0);
+    useH_01211ba0(D_0073a820());
+    return fp;
 }
 
 // ============================================================================================================
@@ -350,14 +357,17 @@ void* __cdecl s012122f0_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01212350  operator_delete__ on [ebp-0x1c] (tag "Graphics"), then the ~T_7a9610 at -0x1c
+// @ 0x01212350  operator_delete__ on [ebp-0x1c] (tag "Graphics"), then the ~T_73a820 at -0x1c
 // and handler FuncInfo 0x015000a0
+struct NewObj_01212350 { NewObj_01212350(); int d; };
+void useP_01212350(unsigned int*, NewObj_01212350*);
+void useH_01212350(unsigned int*, const D_0073a820&);
 void* __cdecl s01212350_cleanup(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp - 0x1c))[0], g_tagUI13eb8a4);
-    ((T_7a9610*)((char*)fp - 0x1c))->d();
-    eh_handler_tail((void*)0x015000a0);
-    return RET_NOT_REACHED_V(0);
+    unsigned int pad[3];
+    useP_01212350(pad, new(g_tagUI13eb8a4, 0, 0u, (const char*)0, 0) NewObj_01212350);
+    useH_01212350(pad, D_0073a820());
+    return fp;
 }
 
 // ============================================================================================================

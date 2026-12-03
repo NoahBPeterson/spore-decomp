@@ -584,9 +584,80 @@ public:
         reset();
     }
 
-    iterator find(const Key& key);                                                    // 0x00E5C780 (folded)
+    __declspec(noinline) iterator find(const Key& key)
+    {
+        node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
+        rbtree_node_base_s0059_c4c0* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!mCompare(pCurrent->mValue.first, key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (node_type*)pCurrent->mpNodeLeft;
+            } else
+                pCurrent = (node_type*)pCurrent->mpNodeRight;
+        }
+        if (pRangeEnd != &mAnchor && mCompare(key, ((node_type*)pRangeEnd)->mValue.first))
+            pRangeEnd = &mAnchor;
+        return iterator((node_type*)pRangeEnd);
+    }
     iterator erase(iterator position);                                                // 0x0059C460
-    iterator DoInsertValue(iterator position, const value_type& value, true_type);   // 0x0059C520
+    node_type* DoCreateNode(const value_type& value)
+    {
+        node_type* const pNode = (node_type*)EASTL_allocator_allocate(
+            sizeof(node_type), "Editor", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1);
+        ::new (&pNode->mValue) value_type(value);
+        return pNode;
+    }
+    __declspec(noinline) iterator DoInsertValueImpl(rbtree_node_base_s0059_c4c0* pNodeParent, const value_type& value, bool bForceToLeft)
+    {
+        int side;
+        if (bForceToLeft || (pNodeParent == &mAnchor) || mCompare(value.first, ((node_type*)pNodeParent)->mValue.first))
+            side = 0;
+        else
+            side = 1;
+        node_type* const pNodeNew = DoCreateNode(value);
+        RBTreeInsert((rbtree_node_base_s0059_b4b0*)pNodeNew, (rbtree_node_base_s0059_b4b0*)pNodeParent, (rbtree_node_base_s0059_b4b0*)&mAnchor, side);
+        mnSize++;
+        return iterator(pNodeNew);
+    }
+    struct pair_iterator_bool { iterator first; bool second; };
+    __declspec(noinline) pair_iterator_bool DoInsertValue(const value_type& value, true_type)
+    {
+        node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
+        node_type* pParent = (node_type*)&mAnchor;
+        node_type* pPrev = 0;
+        bool bToLeft = true;
+        while (pCurrent) {
+            pParent = pCurrent;
+            bToLeft = mCompare(value.first, pCurrent->mValue.first);
+            if (!bToLeft)
+                pPrev = pCurrent;
+            pCurrent = (node_type*)(bToLeft ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight);
+        }
+        if (pPrev && !mCompare(pPrev->mValue.first, value.first)) {
+            pair_iterator_bool r = { iterator(pPrev), false };
+            return r;
+        }
+        pair_iterator_bool r = { DoInsertValueImpl(pParent, value, bToLeft), true };
+        return r;
+    }
+    __declspec(noinline) iterator DoInsertValue(iterator position, const value_type& value, true_type)   // 0x0059C520
+    {
+        if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+            iterator itNext(position);
+            ++itNext;
+            if (mCompare(position.mpNode->mValue.first, value.first) && mCompare(value.first, itNext.mpNode->mValue.first)) {
+                if (position.mpNode->mpNodeRight)
+                    return DoInsertValueImpl(itNext.mpNode, value, true);
+                return DoInsertValueImpl(position.mpNode, value, false);
+            }
+            return DoInsertValue(value, true_type()).first;
+        }
+        if (mnSize && mCompare(((node_type*)mAnchor.mpNodeRight)->mValue.first, value.first))
+            return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+        return DoInsertValue(value, true_type()).first;
+    }
     iterator insert(iterator position, const value_type& value)
     {
         return DoInsertValue(position, value, true_type());
@@ -1228,8 +1299,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::Shutdown()
 // @ 0x0059c6e0
 void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::RemoveCreature(uint32_t id)
 {
-    CreatureMap::iterator it;
-    it = mAnimatedCreatures.find(id);
+    CreatureMap::iterator it = mAnimatedCreatures.find(id);
     if (mAnimWorld && it != mAnimatedCreatures.end()) {
         mAnimWorld->RemoveCreature(it->second->mAnimatingCreature);
         it->second->Shutdown();

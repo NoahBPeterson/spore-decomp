@@ -171,6 +171,12 @@ struct ConsoleRef {   // EA::AutoRefCount<cICheatConsole>
 };
 struct UniqueTag {};   // eastl::true_type (unique keys), passed by value
 struct SetNode : NodeHdr { IRef* v; };
+struct RefSetIter {
+    NodeHdr* mpNode;
+    RefSetIter() : mpNode(0) {}
+    RefSetIter(NodeHdr* p) : mpNode(p) {}
+    bool operator!=(const RefSetIter& o) const { return mpNode != o.mpNode; }
+};
 struct RefSet {
     int al;
     NodeHdr a;
@@ -178,8 +184,43 @@ struct RefSet {
     int ext;
     void Nuke(NodeHdr* root);                                          // 0xeb6280
     ~RefSet() { Nuke(a.parent); }
-    InsResult Insert(const ConsoleRef& v, UniqueTag tag);   // 0x68a140
-    NodeHdr** Find(NodeHdr** out, const ConsoleRef* key);              // 0xe5c780
+    NodeHdr* InsertRaw(IRef* p);
+    __declspec(noinline) InsResult Insert(const ConsoleRef& v, UniqueTag tag)   // 0x68a140
+    {
+        InsResult r;
+        r.it = InsertRaw(v.p);
+        r.ok = (r.it != 0);
+        return r;
+    }
+    InsResult insert(const ConsoleRef& v) { return Insert(v, UniqueTag()); }
+    __declspec(noinline) RefSetIter Find(const ConsoleRef& key)
+    {
+        NodeHdr* y = &a;
+        NodeHdr* x = a.parent;
+        while (x) {
+            if (((SetNode*)x)->v < key.p) {
+                x = x->right;
+            } else {
+                y = x;
+                x = x->left;
+            }
+        }
+        if (y != &a && key.p < ((SetNode*)y)->v)
+            y = &a;
+        return RefSetIter(y);
+    }
+    RefSetIter end() { return RefSetIter(&a); }
+    RefSetIter erase(RefSetIter position)
+    {
+        RefSetIter iErase(position);
+        --count;
+        position.mpNode = RBTreeIncrement(position.mpNode);
+        RBTreeErase(iErase.mpNode, &a);
+        IRef* v = ((SetNode*)iErase.mpNode)->v;
+        if (v) v->Release();
+        operator delete(iErase.mpNode);
+        return position;
+    }
 };
 struct ScriptErr { const char* msg; };
 struct AppCheatHandler { char pad[0x20]; AppCheatHandler(struct CheatMgr*); };            // 0x67e9a0
@@ -1004,24 +1045,15 @@ void* CheatMgr::FindCommand(const char* name)
 // @ 0x0067f540
 void CheatMgr::InsertConsole(IRef* c)
 {
-    mConsoles.Insert(ConsoleRef(c), UniqueTag());
+    mConsoles.insert(c);
 }
 
 // @ 0x0067f5c0
 void CheatMgr::RemoveConsole(IRef* c)
 {
-    NodeHdr* it;
-    {
-        ConsoleRef k(c);
-        mConsoles.Find(&it, &k);
-    }
-    if (it != &mConsoles.a) {
-        mConsoles.count -= 1;
-        RBTreeIncrement(it);
-        RBTreeErase(it, &mConsoles.a);
-        IRef* v = ((SetNode*)it)->v;
-        if (v) v->Release();
-        operator delete(it);
+    RefSetIter it = mConsoles.Find(c);
+    if (it != mConsoles.end()) {
+        mConsoles.erase(it);
     }
 }
 

@@ -27,3 +27,6 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Create@cNodeAllocator@@QAEPAUTextureInstanceNode@@XZ  007aa800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??YDequeIter2@@QAEAAU0@H@Z  007a9a80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?WriteTexture@TextureManagerImpl@@QAEDHHD@Z  007a9730  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Clear@RefPtrSlot@@QAEXXZ  007a9880  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?StallUntilLoaded@@YA?AUDequeIterator_007a98b0@@U1@0H@Z  007a98b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateInstance@TextureManagerImpl@@QAEPAXPAUTextureKey@@PAX1ID@Z  007ac2f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

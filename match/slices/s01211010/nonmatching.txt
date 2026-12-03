@@ -26,11 +26,9 @@
 012116a0 26  logic fixed: the funclets are dtor tails at [ebp-0x34] AND [ebp-0x30] plus the `mov eax,FuncInfo; jmp __CxxFrameHandler3` record (FuncInfo 0x014ff308), which the source was missing; still differs: retail is three bare `lea ecx; jmp`/`mov eax; jmp` thunks, ours a prologue+call body (cl always gives a standalone function a frame and keeps a value return's epilogue); difftest UNSUPPORTED; fix1: quick check DIFFERS
 01211750 109  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
 012118d0 106  complete EH cleanup funclet chain (four sub-object dtors at +0,+0x14,+0x28,+0x3c); compiler-generated; difftest UNSUPPORTED
-01211980 44  logic fixed: ~T_6c12c0 at -0x44 followed by operator_delete__ on [ebp-0x48] (tag 0x13eb8a4), not a handler record; still differs: retail is a `lea ecx; jmp` thunk + the inlined delete tail, ours a call body; difftest UNSUPPORTED; fix1: quick check DIFFERS
 012119b0 34  logic fixed: three ~T_7a9610 funclets on [ebp+4] plus the handler record (FuncInfo 0x014ff678), which the source was missing; still differs: retail is three bare `lea ecx; jmp` thunks + the record tail, ours a prologue+call body; difftest UNSUPPORTED; fix1: quick check DIFFERS
 01211a70 152  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
 01211b60 58  complete EH cleanup funclet (RefVector::~RefVector); compiler-generated; difftest UNSUPPORTED
-01211ba0 44  logic fixed: operator_delete__ on [ebp-0x10] (tag 0x140d6d0), then the ~T_7a9610 at -0x10 and the handler record (FuncInfo 0x014ff8cc), which the source was missing; still differs: retail is the inlined delete tail + `lea ecx; jmp` + `mov eax; jmp`, ours a call body; difftest UNSUPPORTED; fix1: quick check DIFFERS
 01211c30 45  complete EH cleanup funclet (sub-object +8 dtor, then ??_M at +0x9c); compiler-generated; difftest UNSUPPORTED
 01211c60 83  complete EH cleanup funclet (sub-object +8 dtor, then ??_M at +0x9c); compiler-generated; difftest UNSUPPORTED
 01211d00 63  complete EH cleanup funclet (??_M vector dtor iterator); compiler-generated; difftest UNSUPPORTED
@@ -40,7 +38,6 @@
 012120a0 77  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
 01212160 282  complete EH cleanup funclet (??_M 8x0x50 + sub-object dtor); compiler-generated; difftest UNSUPPORTED
 012122f0 60  complete EH cleanup funclet (AutoRefCountV dtor); compiler-generated; difftest UNSUPPORTED
-01212350 44  logic fixed: operator_delete__ on [ebp-0x1c] (tag 0x13eb8a4), then the ~T_7a9610 at -0x1c and the handler record (FuncInfo 0x015000a0), which the source was missing; still differs: retail is the inlined delete tail + `lea ecx; jmp` + `mov eax; jmp`, ours a call body; difftest UNSUPPORTED; fix1: quick check DIFFERS
 01212410 93  complete EH cleanup funclet (AutoRefCountV dtors + ??_M 4x4 at +0x44); compiler-generated; difftest UNSUPPORTED
 012124d0 52  complete EH cleanup funclet (operator_delete__ chain); compiler-generated; difftest UNSUPPORTED
 01212530 203  complete EH cleanup funclet chain (AutoRefCountV dtors + ??_M 4x4); compiler-generated; difftest UNSUPPORTED

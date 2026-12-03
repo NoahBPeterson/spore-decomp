@@ -1,7 +1,6 @@
 # complete behaviorally-equivalent source, not byte-exact
 00aea5d0  308  PtrVec::DoInsertValue (AutoRefCount vector grow/inplace insert): complete (grow path now inserts the `value` reference, not *position); EASTL's exact uninitialized_copy/move_backward scheduling differs [equiv: WEAK 96 valid, 56.4% coverage, no mismatch]
 00aea720  142  SpaceTool::RemoveMatching: loop/condition shape correct; register allocation and eastl copy_impl inlining differ
-00aea850  73   SpaceTool::ReleaseSelected: complete; register allocation differs
 00aea8e0  230  SpaceTool::Advance(int, int): complete; condition order + check-entry inlining differ [equiv: WEAK 224 valid, 12.9% coverage, no mismatch]
 00aea9e0  117  SpaceTool::RemoveByPtrAndUpdate: complete; register allocation differs
 00aeab40  320  SpaceTool::RemoveByKey: complete; register allocation differs

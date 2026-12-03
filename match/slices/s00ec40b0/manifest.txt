@@ -14,3 +14,6 @@ slices/s00ec40b0/s00ec40b0.cpp  ?FUN_00ec4de0@@YAXPAURec@@00@Z  00ec4de0  /O2 /M
 slices/s00ec40b0/s00ec40b0.cpp  ?FUN_00ec4430@@YAPAURec@@PAU1@0PBU1@@Z  00ec4430  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ec40b0/s00ec40b0.cpp  ?FUN_00ec4b10@@YAXPAX0@Z  00ec4b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ec40b0/s00ec40b0.cpp  ?FUN_00ec4ac0@@YAPAXPAX0PBX@Z  00ec4ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ec40b0/s00ec40b0.cpp  ?FUN_00ec44a0@@YAXPAURec@@0@Z  00ec44a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ec40b0/s00ec40b0.cpp  ?FUN_00ec45f0@@YAXPA_KHH_K@Z  00ec45f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ec40b0/s00ec40b0.cpp  ?FUN_00ec4d70@@YAPA_KPA_K0_K@Z  00ec4d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast

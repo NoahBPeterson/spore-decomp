@@ -4,6 +4,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_167e7a4[];
 extern "C" char g_167e898[];
+extern "C" char g_145fff0[];
+extern "C" char g_145ffdc[];
+extern "C" char g_145ff18[];
 
 #include <math.h>
 #include "SP/cVarListSerializer.h"
@@ -205,18 +208,33 @@ void __cdecl FUN_00b2fbe0() {
   }
 }
 
+struct RefObj_b2fc60 {
+  virtual void AddRef();
+  virtual void Release();
+};
+struct AutoRef_b2fc60 {
+  RefObj_b2fc60* mpObject;
+  void Assign(RefObj_b2fc60* object) {
+    if (object != mpObject) {
+      RefObj_b2fc60* previous = mpObject;
+      if (object) object->AddRef();
+      mpObject = object;
+      if (previous) previous->Release();
+    }
+  }
+};
+#define CUR_b2fc60 (*(AutoRef_b2fc60*)g_167e7a4)
+
 // ---------------------------------------------------------------------------
 // @ 0x00b2fc60  cGameTerrainCursor destructor
 // ---------------------------------------------------------------------------
 void S::FUN_00b2fc60() {
-  *(void**)this = (void*)0x145fff0;
-  *(void**)((char*)this + 4) = (void*)0x145ffdc;
-  *(void**)((char*)this + 0x34) = (void*)0x145ff18;
+  *(void**)this = (void*)g_145fff0;
+  *(void**)((char*)this + 4) = (void*)g_145ffdc;
+  *(void**)((char*)this + 0x34) = (void*)g_145ff18;
 
-  int* p = DAT_0167e7a4;
-  if (p == (int*)this && p != 0) {
-    DAT_0167e7a4 = 0;
-    ((TCV0)(VTO(p))[0x04 / 4])(p);
+  if (CUR_b2fc60.mpObject == (RefObj_b2fc60*)this) {
+    CUR_b2fc60.Assign(0);
   }
   if (DAT_0167e898 != 0) {
     void* ms = FUN_0067dcc0();

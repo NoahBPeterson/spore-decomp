@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?WriteMissionElementList@@YAXPAVISerializer@@PAPAUMissionElement@@@Z  00c5b3d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?CopyMissionElementsForward@@YAPAUMissionElement@@PAU1@00@Z  00c5b450  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?CopyMissionElementsBackward@@YAPAUMissionElement@@PAU1@00@Z  00c5b4b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5da10@SP@@YA_NPAUMission@1@PAH@Z  00c5da10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

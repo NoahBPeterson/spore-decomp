@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_1402d55[];
@@ -14,15 +15,17 @@ extern char g_1402d55[];
 // @ 0x00684bf0
 int* __cdecl SP_CoordToIndex(int* out, int n, float* c)
 {
-    out[2] = ((int*)c)[2];
-    int x = (int)((float)n * c[0]);
-    out[0] = x;
-    int y = (int)(c[1] * (float)n);
-    out[1] = y;
+    int* __restrict o = out;
+    float* __restrict p = c;
+    o[2] = ((int*)p)[2];
+    int x = SseTruncToInt((float)n * p[0]);
+    o[0] = x;
+    int y = SseTruncToInt(p[1] * (float)n);
+    o[1] = y;
     if (x == n)
-        out[0] = x - 1;
+        o[0] = x - 1;
     if (y == n)
-        out[1] = y - 1;
+        o[1] = y - 1;
     return out;
 }
 

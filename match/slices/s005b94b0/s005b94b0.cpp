@@ -447,23 +447,38 @@ void cSPEditorManipulation56::Other1(cSPEditorBlock* block, int mode, cSPVector3
 }
 
 
-// @ 0x005ba0f0
 namespace {
-// dest vector head: mpBegin/mpEnd/mpCapacity, filled by the vector ctor + uninitialized copy.
+struct FalseType_005ba0f0 { FalseType_005ba0f0() {} };
+template <typename T>
+class GenericIterator_005ba0f0 {
+ public:
+  T mIterator;
+  explicit GenericIterator_005ba0f0(const T& x) : mIterator(x) {}
+  const T& base() const { return mIterator; }
+};
 struct EaVecCtorTarget {
     void** mpBegin;
     void** mpEnd;
     void** mpCap;
     void Ctor(int n, void* alloc);   // 0x66aec0: vector(n, alloc), thiscall, ret 8
 };
-void CopyAutoRefRange(void** result, void** first, void** last, void** dest, void* hint);  // 0x4b2220, cdecl
+GenericIterator_005ba0f0<void**> CopyAutoRefRange(
+    GenericIterator_005ba0f0<void**> first,
+    GenericIterator_005ba0f0<void**> last,
+    GenericIterator_005ba0f0<void**> dest,
+    FalseType_005ba0f0);  // 0x4b2220, cdecl
 }
 
+// @ 0x005ba0f0
 void* cSPEditorManipulation56::CopyOut(void* dst) {
     EaVecCtorTarget* out = (EaVecCtorTarget*)dst;
     out->Ctor(mVec.size(), &mVec.mAllocator[0]);
-    void* copyEnd = 0;
-    CopyAutoRefRange(&copyEnd, (void**)mVec.mpBegin, (void**)mVec.mpEnd, out->mpBegin, (void*)&copyEnd);
+    const GenericIterator_005ba0f0<void**> it(
+        CopyAutoRefRange(GenericIterator_005ba0f0<void**>((void**)mVec.mpBegin),
+                         GenericIterator_005ba0f0<void**>((void**)mVec.mpEnd),
+                         GenericIterator_005ba0f0<void**>(out->mpBegin),
+                         FalseType_005ba0f0()));
+    out->mpEnd = it.base();
     return dst;
 }
 // @ 0x005ba190 -- PARTIAL

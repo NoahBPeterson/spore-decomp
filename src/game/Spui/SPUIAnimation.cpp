@@ -951,22 +951,42 @@ void UninitializedCopyAnimationInfo(const AnimationInfoStorage* first,
     }
 }
 
+template <class T>
+struct IntrusivePtr_007f6f80 {
+    T* mpObject;
+    ~IntrusivePtr_007f6f80() {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+
+struct AnimTimer_007f6f80 {
+    IntrusivePtr_007f6f80<ITimeFunctionMethods> mpTimeFunction;
+    virtual ~AnimTimer_007f6f80() {}
+};
+
+struct Anim_007f6f80 {
+    void* mActionFunc;
+    AnimTimer_007f6f80 mTimer;
+    uint8_t mData[0x70];
+    virtual ~Anim_007f6f80() {}
+};
+
+struct AnimInfo_007f6f80 {
+    IntrusivePtr_007f6f80<EA::COM::IRefCount> mpObject;
+    uint32_t mType;
+    Anim_007f6f80 mAnimation;
+};
+
 // @ 0x007f6f80
 AnimationInfoStorage* DestroyAnimationInfoAndAdvance(AnimationInfoStorage* first,
                                                      AnimationInfoStorage* last,
                                                      AnimationInfoStorage* dst)
 {
-    AnimationInfoStorage* entry = first;
-    AnimationInfoStorage* out = dst;
-    for (; entry != last; ++entry, ++out) {
-        entry->mAnimation.vptr = &g_cAnimationVtable;
-        entry->mAnimation.mTimer.vptr = &g_cAnimationTimerVtable;
-        if (entry->mAnimation.mTimer.mpTimeFunction)
-            entry->mAnimation.mTimer.mpTimeFunction->Release();
-        if (entry->mpObject)
-            entry->mpObject->Release();
+    for (; first != last; ++first, ++dst) {
+        reinterpret_cast<AnimInfo_007f6f80*>(first)->~AnimInfo_007f6f80();
     }
-    return out;
+    return dst;
 }
 
 // @ 0x007f6ff0
@@ -1464,21 +1484,27 @@ AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShade(
     return out;
 }
 
+struct AnimInfoCopyTag_007f8350 {};
+extern "C" AnimInfoStorage** __cdecl UninitializedCopyAnimInfo_007f8350(
+    AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
+    AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag); // 0x007f6e60
+extern char g_eastlVectorName_007f8350[];                // 0x013f6b3c
+
 // @ 0x007f8350
 AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
 {
     int count = static_cast<int>(src->mpEnd - src->mpBegin);
-    AnimInfoStorage* mem = 0;
-    if (count != 0) {
-        mem = static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
-            count * static_cast<int>(sizeof(AnimInfoStorage)), &g_cAnimationVtable, 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
-    }
+    AnimInfoStorage* mem = count != 0
+        ? static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
+            count * static_cast<int>(sizeof(AnimInfoStorage)), g_eastlVectorName_007f8350, 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
+        : 0;
     mpBegin = mem;
     mpEnd = mem;
     mpCapacity = mem + count;
     AnimInfoStorage* end;
-    UninitializedCopyAnimInfoIter(&end, src->mpBegin, src->mpEnd, mem, src->mpBegin);
+    AnimInfoCopyTag_007f8350 tag;
+    UninitializedCopyAnimInfo_007f8350(&end, src->mpBegin, src->mpEnd, mem, tag);
     mpEnd = end;
     return this;
 }

@@ -673,12 +673,13 @@ struct EffectTree {
 };
 struct HashNode { void* mpValue; };
 struct HashIter { void* mpNode; void* mpBucket; };
+struct Tag_ccbc00 { uint8_t v; Tag_ccbc00() : v(0) {} };
 struct Hashtable {
     void*    mp_00;         // +0x00
     void**   mpBuckets;     // +0x04
     uint32_t mBucketCount;  // +0x08
     void     Find(HashIter* out, const uint32_t* keyRef) const;     // 0x00db4780
-    void     InsertNode(HashIter* out, const uint32_t* key, uint32_t flag); // 0x00ccb1a0
+    void     InsertNode(HashIter* out, const void* pair, Tag_ccbc00 tag); // 0x00ccb1a0
     HashNode* FUN_00ccbc00(uint32_t* key);                          // 0x00ccbc00
 };
 struct PosseItem_s00cc_aff0 { uint32_t mWords[2]; };
@@ -864,6 +865,7 @@ struct CitizenTree {                       // strategy +0x94  eastl::rbtree<...>
     u8    mPad11[3];
     u32   mFlags;                          // +0x14  (= strategy +0xa8)  (read as a byte)
 
+    void* FUN_00ccc120(void* node, const void* value); // 0x00ccc120
     void* DoInsertValue(void* value);      // 0x00cccbd0
 };
 struct IconDef_s00cc_c190 {                           // 0x24-byte icon description handed to AddIcon
@@ -1913,24 +1915,35 @@ void FUN_00cca0e0_impl(void* dst, unsigned count, const void* src)
     }
 }
 
+struct FalseType_cca110 {};
+struct Vec3_cca110 {
+    float x, y, z;
+    Vec3_cca110() {}
+    Vec3_cca110(const Vec3_cca110& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Pair_cca110 {
+    uint64_t first;
+    Vec3_cca110 second;
+};
+template <typename T>
+class GenericIter_cca110 {
+public:
+    T* mIterator;
+    explicit GenericIter_cca110(T* x) : mIterator(x) {}
+    GenericIter_cca110& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
+};
 // @ 0x00cca110
-void FUN_00cca110_impl(void** out, u8* first, u8* last, u8* dst)
+GenericIter_cca110<Pair_cca110> FUN_00cca110_impl(
+    GenericIter_cca110<const Pair_cca110> first,
+    GenericIter_cca110<const Pair_cca110> last,
+    GenericIter_cca110<Pair_cca110> dest,
+    FalseType_cca110)
 {
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst != 0) {
-                *(u32*)(dst + 0x00) = *(u32*)(first + 0x00);
-                *(u32*)(dst + 0x04) = *(u32*)(first + 0x04);
-                *(float*)(dst + 0x08) = *(float*)(first + 0x08);
-                *(float*)(dst + 0x0c) = *(float*)(first + 0x0c);
-                *(float*)(dst + 0x10) = *(float*)(first + 0x10);
-            }
-            first += 0x18;
-            dst   += 0x18;
-        } while (first != last);
-        *out = dst;
-    }
+    GenericIter_cca110<Pair_cca110> currentDest(dest);
+    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
+        ::new ((void*)&*currentDest) Pair_cca110(*first);
+    return currentDest;
 }
 
 // @ 0x00cca170
@@ -2773,16 +2786,31 @@ void cTDS::FUN_00ccbb60(void* key)
 }
 
 // @ 0x00ccbc00
+struct AutoRef_ccbc00 {
+    IObj* mp;
+    AutoRef_ccbc00() : mp(0) {}
+    AutoRef_ccbc00(const AutoRef_ccbc00& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    ~AutoRef_ccbc00() { if (mp) mp->Release(); }
+};
+struct EffectEntry_ccbc00 {
+    void* m0;
+    AutoRef_ccbc00 m4;
+    uint8_t m8;
+    EffectEntry_ccbc00() : m0(0) {}
+};
+struct HashPair_ccbc00 {
+    uint32_t first;
+    EffectEntry_ccbc00 second;
+    HashPair_ccbc00(const uint32_t& k, const EffectEntry_ccbc00& v) : first(k), second(v) {}
+};
 HashNode* Hashtable::FUN_00ccbc00(uint32_t* key)
 {
     HashIter out;
-    out.mpNode = 0; out.mpBucket = 0;
     Find(&out, key);
-    if (out.mpNode == mpBuckets[mBucketCount]) {
-        uint32_t keyval = *key;
-        uint32_t flag = (uint32_t)(uintptr_t)key & 0xffffff00u;
-        InsertNode(&out, &keyval, flag);
-    }
+    if (out.mpNode != mpBuckets[mBucketCount])
+        return (HashNode*)((uint8_t*)out.mpNode + 4);
+    HashPair_ccbc00 pair(*key, EffectEntry_ccbc00());
+    InsertNode(&out, &pair, Tag_ccbc00());
     return (HashNode*)((uint8_t*)out.mpNode + 4);
 }
 
@@ -3379,23 +3407,27 @@ void* OrnamentPool::FUN_00cccb00(u32 arg1, u32 arg2)
 }
 
 // @ 0x00cccbd0
+struct Vec3_cccbd0 {
+    float x, y, z;
+    Vec3_cccbd0() {}
+    Vec3_cccbd0(const Vec3_cccbd0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Pair_cccbd0 {
+    uint64_t first;
+    Vec3_cccbd0 second;
+    Pair_cccbd0(const uint64_t& k, const Vec3_cccbd0& v) : first(k), second(v) {}
+};
 void* CitizenTree::DoInsertValue(void* value)
 {
-    u32* v = (u32*)value;
+    const uint64_t* key = (const uint64_t*)value;
     void* end = mAnchor;
-    void* p = FUN_00ccad80(mCount, end, value, (u8)mFlags);
+    Pair_cccbd0* p = (Pair_cccbd0*)FUN_00ccad80(mCount, end, value, (u8)mFlags);
 
-    if (p == end ||
-        (v[1] <= Ld32(p, 4) && (v[1] < Ld32(p, 4) || v[0] < Ld32(p, 0)))) {
-        u32 local[5];
-        local[0] = v[0];
-        local[1] = v[1];
-        local[2] = local[0];
-        local[3] = local[1];
-        local[4] = local[0];
-        p = FUN_00ccc120(this, p, local);
+    if (p == end || *key < p->first) {
+        Pair_cccbd0 local(*key, Vec3_cccbd0());
+        p = (Pair_cccbd0*)FUN_00ccc120(p, &local);
     }
-    return (char*)p + 8;
+    return &p->second;
 }
 
 // @ 0x00cccc50

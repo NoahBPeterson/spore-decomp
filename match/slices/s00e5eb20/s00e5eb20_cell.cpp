@@ -56,6 +56,8 @@ void  __cdecl normalized_safe(Vector3* out, const Vector3* in);              // 
 float __cdecl RaySphereIntersect(const float* ray, const Vector3* center,
                                  const Vector3* up);                         // 0x006994a0
 Vector3 __cdecl operator*(const Vector3& v, const Quaternion& q);            // 0x0059aed0
+Vector3* __cdecl FUN_0059aed0(Vector3* out, const Vector3* v,
+                              const Quaternion* q);                          // 0x0059aed0
 void  __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing,
                                         const Vector3* up);                  // 0x0069b600
 float __cdecl FUN_01041cd0(float lo, float hi, float t);                     // 0x01041cd0
@@ -314,8 +316,12 @@ float __cdecl sCellRayAngle(cCell* cell) {
   axis.x = -gKAxisX;
   axis.y = -gKAxisY;
   axis.z = -gKAxisZ;
-  const Vector3 rot = axis * cell->mQuat;
-  float d = RaySphereIntersect(dir, &rot, &gKUp);
+  Vector3 tmp;
+  Vector3* rot = FUN_0059aed0(&tmp, &axis, &cell->mQuat);
+  axis.x = rot->x;
+  axis.y = rot->y;
+  axis.z = rot->z;
+  float d = RaySphereIntersect(dir, &axis, &gKUp);
   if (d >= gKPi)
     d -= gKTwoPi;
   return d;

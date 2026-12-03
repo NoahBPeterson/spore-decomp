@@ -2617,6 +2617,26 @@ void FUN_00c5d640(void* mission, RecVec* vec, int* outA, int* outB, int* outC)
 }
 }  // namespace SP
 
+namespace SP {
+struct Vec_c5da10 {
+    void** begin;
+    void** end;
+    int size() const { return (int)(end - begin); }
+    void* operator[](int i) const { return begin[i]; }
+};
+struct GameDataVec_c5da10 {
+    int pad0;
+    Vec_c5da10 vec;
+};
+struct NounMgr_c5da10 {
+    GameDataVec_c5da10* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t e); // 0x00b21340
+    Vec_c5da10& GetTypedVec() {
+        return GetGameDataVector(
+            (void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x018ebadc)->vec;
+    }
+};
+}  // namespace SP
+
 // @ 0x00c5da10
 namespace SP {
 bool FUN_00c5da10(Mission* mission, int* pvec)
@@ -2624,11 +2644,10 @@ bool FUN_00c5da10(Mission* mission, int* pvec)
     if (GetUniverseContext() == 0) {
         void* tp = mission->GetTargetPlanet();
         if (GetActivePlanet() == tp) {
-            GameDataVec* gd = SP_NounManager()->GetGameDataVector(
-                (void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, &gGameDataTag);
-            int n = (int)((char*)gd->end - (char*)gd->begin) >> 2;
+            Vec_c5da10& vec = ((NounMgr_c5da10*)SP_NounManager())->GetTypedVec();
+            int n = vec.size();
             for (int i = 0; i < n; ++i) {
-                void* o = gd->begin[i];
+                void* o = vec[i];
                 if (((GameObject*)o)->FUN_00c37710() == mission) {
                     char b0 = ((GameObject*)o)->FUN_00c372b0();
                     char b1 = vcallc(o, 0x2c / 4);

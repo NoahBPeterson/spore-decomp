@@ -1,0 +1,4 @@
+# 0x00e27170: c2's choices that make cl 15.00 build retail's bytes from SPUIPosse.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?insertRange@EaVec8@@QAEXPAUEaPair@@0PAX@Z t213 ecx
+scratch ?insertRange@EaVec8@@QAEXPAUEaPair@@0PAX@Z t217 eax

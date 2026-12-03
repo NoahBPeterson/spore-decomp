@@ -103,6 +103,13 @@ public:
 
 // Free function (cdecl): rotate vector v by quaternion q.
 void FUN_0059aed0(float* out, const float* v, const float* q);   // 0x0059aed0
+struct Vec3_0059b390 {
+    float x, y, z;
+    Vec3_0059b390() {}
+    Vec3_0059b390(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_0059b390 operator+(const Vec3_0059b390& o) const { return Vec3_0059b390(x + o.x, y + o.y, z + o.z); }
+};
+Vec3_0059b390* FUN_0059aed0(Vec3_0059b390* out, const Vec3_0059b390* v, const float* q);   // 0x0059aed0
 
 }  // namespace Simulator
 
@@ -247,15 +254,15 @@ void cAnimatedData::FUN_0059b390()
 {
     cAnimatingCreature* p = mpCreature;
     if (p) {
-        float q[3] = { 0.0f, -1.5f, 0.5f };
-        float tmp[4];
-        FUN_0059aed0(tmp, q, (const float*)((char*)p + 0x10));
-        mField58 = tmp[0] + *(float*)((char*)p + 4);
-        mField5c = tmp[1] + *(float*)((char*)p + 8);
-        mField60 = tmp[2] + *(float*)((char*)p + 0xc);
-        mField64 = mField58;
-        mField68 = mField5c;
-        mField6c = mField60;
+        const Vec3_0059b390* pos = (const Vec3_0059b390*)p->mPosition;
+        Vec3_0059b390 q(0.0f, -1.5f, 0.5f);
+        Vec3_0059b390 tmp;
+        Vec3_0059b390* v = FUN_0059aed0(&tmp, &q, p->mOrientation);
+        Vec3_0059b390 r = *v + *pos;
+        mField58 = r.x;
+        mField5c = r.y;
+        mField60 = r.z;
+        *(Vec3_0059b390*)&mField64 = *(Vec3_0059b390*)&mField58;
     }
 }
 

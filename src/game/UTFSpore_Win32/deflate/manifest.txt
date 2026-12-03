@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/deflate.cpp  ?FUN_00866eb0@@YAXPAUBuf@@@Z  00866eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

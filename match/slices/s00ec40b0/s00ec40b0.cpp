@@ -271,21 +271,26 @@ bool FUN_00ec4460(const Rec* a, const Rec* b, const Rec* c)
 }
 
 // @ 0x00ec44a0  -- insertion sort
-void FUN_00ec44a0(Rec* first, Rec* last)
+void FUN_00ec44a0(Rec* first_rec, Rec* last_rec)
 {
-    if (first == last) return;
-    for (Rec* cur = first + 1; cur != last; ++cur)
+    unsigned __int64* first = (unsigned __int64*)first_rec;
+    unsigned __int64* last = (unsigned __int64*)last_rec;
+    if (first != last)
     {
-        Rec v = *cur;
-        Rec* p = cur;
-        while (p != first)
+        for (unsigned __int64* cur = first + 1; cur != last; ++cur)
         {
-            Rec* prev = p - 1;
-            if (less_rec(*prev, v)) break;
-            *p = *prev;
-            --p;
+            unsigned __int64 v = *cur;
+            unsigned __int64* p = cur;
+            while (p != first)
+            {
+                unsigned __int64 prev = *(p - 1);
+                if (!(v < prev))
+                    break;
+                *p = prev;
+                --p;
+            }
+            *p = v;
         }
-        *p = v;
     }
 }
 
@@ -320,18 +325,16 @@ Rec* FUN_00ec4570(Rec* a, Rec* b, Rec* c)
 }
 
 // @ 0x00ec45f0  -- push_heap on [root, hole)
-void FUN_00ec45f0(Rec* base, int root, int hole, uint32_t key, uint32_t value)
+void FUN_00ec45f0(unsigned __int64* base, int root, int hole, unsigned __int64 val)
 {
-    while (hole > root)
+    int parent = (hole - 1) >> 1;
+    while (hole > root && base[parent] < val)
     {
-        int parent = (hole - 1) >> 1;
-        const Rec& pv = base[parent];
-        if (pv.value > value || (pv.value == value && pv.key >= key)) break;
-        base[hole] = pv;
+        base[hole] = base[parent];
         hole = parent;
+        parent = (hole - 1) >> 1;
     }
-    base[hole].key = key;
-    base[hole].value = value;
+    base[hole] = val;
 }
 
 struct MsgServer_ec4650 {
@@ -474,7 +477,7 @@ void FUN_00ec4900(Rec* base, int root, int len, int hole, uint32_t key, uint32_t
         base[hole] = base[len - 1];
         hole = child - 1;
     }
-    FUN_00ec45f0(base, root, hole, key, value);
+    FUN_00ec45f0((unsigned __int64*)base, root, hole, ((unsigned __int64)value << 32) | key);
 }
 
 // 0x00ec4980 (byte-exact lifted version: match/slices/s00ec4980/s00ec4980.cpp)
@@ -665,28 +668,24 @@ void* FUN_00ec4d30(void* first, void* last, uint32_t* val)
 }
 
 // @ 0x00ec4d70  -- partition; returns the final first-pointer
-Rec* FUN_00ec4d70(Rec* first, Rec* last, uint32_t key, uint32_t value)
+unsigned __int64* FUN_00ec4d70(unsigned __int64* first, unsigned __int64* last, unsigned __int64 pivot)
 {
-    Rec val; val.key = key; val.value = value;
     while (true)
     {
-        while (true)
+        if (*first < pivot)
         {
-            if (!less_rec(*first, val)) break;   // first->value >= value
             ++first;
+            continue;
         }
-        Rec* back = last - 1;
-        while (back >= first)
-        {
-            if (back->value < value || (back->value == value && back->key <= key))
-                break;
-            --back;
-        }
-        if (back <= first)
+        --last;
+        while (pivot < *last)
+            --last;
+        if (!(first < last))
             return first;
-        Rec t = *first; *first = *back; *back = t;
+        unsigned __int64 t = *first;
+        *first = *last;
+        *last = t;
         ++first;
-        last = back;
     }
 }
 
@@ -730,7 +729,7 @@ void FUN_00ec4e80(Rec* first, Rec* last, int depth)
     while ((char*)last - (char*)first > 0xe0 && depth > 0)
     {
         Rec* pivot = FUN_00ec4570(first, first + ((last - first) / 2), last - 1);
-        Rec* mid = FUN_00ec4d70(first, last, pivot->key, pivot->value);
+        Rec* mid = (Rec*)FUN_00ec4d70((unsigned __int64*)first, (unsigned __int64*)last, *(unsigned __int64*)pivot);
         --depth;
         FUN_00ec4e80(mid, last, depth);
         last = mid;
