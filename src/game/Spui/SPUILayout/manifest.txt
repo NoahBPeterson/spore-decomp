@@ -34,3 +34,7 @@
 ../src/game/Spui/SPUILayout.cpp  ?Construct@LayoutManagerStorage@@QAEPAU1@XZ  00811f20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?eraseSys@RBTree1@@QAE?AURBTreeIter1@@U2@@Z  00812310  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?ScalarDtor@LayoutManagerStorage@@QAEPAU1@E@Z  00811f80  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?subscribe_to_resource_changed_notifications@cSPUILayoutObjectCollection@@QAEX_N@Z  0080fe10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?CreateObjects@LayoutManagerOps@@QAEPAXABVKey@ResourceMan@EA@@@Z  00810fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?swap@PtrVec@@QAEXAAU1@@Z  00811a20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?CompareStringSlices@@YA_NPBUStringSlice@@0@Z  00812210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

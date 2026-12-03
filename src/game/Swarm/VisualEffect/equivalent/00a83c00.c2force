@@ -1,0 +1,4 @@
+# 0x00a83c00: c2's choices that make cl 15.00 build retail's bytes from VisualEffect.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?Construct@VisualEffectStorage@@QAEPAU1@XZ 0 3 < 4 < 2 < 17 < 21 < 42 < 43 < 44 < 47 < 54 < 56 < 75 < 76
+order ?Construct@VisualEffectStorage@@QAEPAU1@XZ 1 31 < 32 < 33

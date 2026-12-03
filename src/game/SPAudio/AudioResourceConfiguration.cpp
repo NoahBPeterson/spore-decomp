@@ -216,10 +216,34 @@ struct ResourceConfigCtor : public EA::Audio::ResourceConfiguration {
 
 // Property-type map used by FactoryConfiguration (eastl::map<uint32_t, uint32_t>, size 0x1c).
 struct PropertyTypeMap : public eastl::map<uint32_t, uint32_t> {
+    PropertyTypeMap() {
+        memset(&mAnchor, 0, sizeof(mAnchor));
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    ~PropertyTypeMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
     uint32_t& operator[](const uint32_t& key);                                                           // 0x00643a40
     void DoNukeSubtree(eastl::rbtree_node_base* node);                                                   // 0x009a9600
 };
 typedef char sizeof_check_PropertyTypeMap[(sizeof(PropertyTypeMap) == 0x1c) ? 1 : -1];
+
+struct FactoryConfigNameStr : public eastl::string8 {
+    FactoryConfigNameStr() {
+        mpBegin = gEmptyString8;
+        mpEnd = gEmptyString8;
+        mpCapacity = gEmptyString8 + 1;
+    }
+    ~FactoryConfigNameStr() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0) FreeAudioMem(mpBegin);
+    }
+};
+typedef char sizeof_check_FactoryConfigNameStr[(sizeof(FactoryConfigNameStr) == 0x10) ? 1 : -1];
+
+inline EA::Allocator::ZoneObject::ZoneObject() {}
+inline EA::ResourceMan::Factory::Factory() {}
 
 namespace EA {
 namespace Audio {
@@ -232,7 +256,7 @@ class FactoryConfiguration : public EA::ResourceMan::Factory {
     uint32_t mFactoryType;                                                                               // +0x08
     EA::Thread::Mutex mMutex;                                                                            // +0x10
     PropertyTypeMap mLegacyTypes;                                                                        // +0x40
-    eastl::string8 mName;                                                                                // +0x5c
+    FactoryConfigNameStr mName;                                                                          // +0x5c
 
     FactoryConfiguration();                                                                              // 0x00a19d60
     static int __stdcall GetSupportedTypes(uint32_t* out, int count);                                    // 0x00a17690
@@ -241,8 +265,8 @@ class FactoryConfiguration : public EA::ResourceMan::Factory {
     bool WriteResource(EA::ResourceMan::Record* record, EA::Audio::ResourceConfiguration* cfg,
                        void* arg, uint32_t typeId);                                                      // 0x00a17da0
     void AddLegacyPropertyTypes();                                                                       // 0x00a18d90
-    bool ReadConfigurationRecord(EA::Audio::ResourceConfiguration* self,
-                                 EA::ResourceMan::Record* record, void* arg1, void* arg2, void* arg3);   // 0x00a19fb0
+    virtual bool ReadResource(EA::ResourceMan::Record* record, EA::ResourceMan::Resource* resource,
+                              void* arg, uint32_t typeId);                                               // 0x00a19fb0
 };
 #pragma pack(pop)
 
@@ -749,6 +773,53 @@ void SetUnionKeys(EA::ResourceMan::Key* first1, EA::ResourceMan::Key* last1,
     }
 }
 
+struct PropPairRange_local {
+    PropertyEntry* first;
+    PropertyEntry* second;
+    PropPairRange_local(PropertyEntry* a, PropertyEntry* b) : first(a), second(b) {}
+};
+
+template <typename Dummy>
+__declspec(noinline) PropertyEntry* lower_bound_local(
+    PropertyEntry* first, PropertyEntry* last, const uint32_t& value, eastl::less<uint32_t>) // 0x00612db0
+{
+    int length = (int)(last - first);
+    while (length > 0) {
+        const int half = length >> 1;
+        PropertyEntry* const middle = first + half;
+        if (middle->first < value) {
+            first = middle + 1;
+            length = length - half - 1;
+        } else {
+            length = half;
+        }
+    }
+    return first;
+}
+
+static inline PropPairRange_local equal_range_local(
+    const eastl::vector_map<uint32_t, EA::Variant, eastl::less<uint32_t>, eastl::allocator,
+                            eastl::vector<eastl::pair<uint32_t, EA::Variant>, eastl::allocator> >& m,
+    const uint32_t& key)
+{
+    PropertyEntry* const end = m.mpEnd;
+    PropertyEntry* const it = lower_bound_local<int>(m.mpBegin, end, key, m.mCompare);
+    if (it != end && !(key < it->first))
+        return PropPairRange_local(it, it + 1);
+    return PropPairRange_local(it, it);
+}
+
+static inline PropertyEntry* find_local(
+    const eastl::vector_map<uint32_t, EA::Variant, eastl::less<uint32_t>, eastl::allocator,
+                            eastl::vector<eastl::pair<uint32_t, EA::Variant>, eastl::allocator> >& m,
+    const uint32_t& key)
+{
+    const PropPairRange_local p = equal_range_local(m, key);
+    if (p.first != p.second)
+        return p.first;
+    return m.mpEnd;
+}
+
 // @ 0x00a18620
 bool ConfigurationInterface::GetPropertyMut(uint32_t key, EA::Variant** out)
 {
@@ -757,28 +828,22 @@ bool ConfigurationInterface::GetPropertyMut(uint32_t key, EA::Variant** out)
 
     if (!local) {
         if (key == 0x25df0108u) {
-            if (owner.mAggregatedGainVariant.mTypeId != 0) {
+            if (0 != owner.mAggregatedGainVariant.mTypeId) {
                 *out = &owner.mAggregatedGainVariant;
                 return true;
             }
         } else if (key == 0x7cb81a35u) {
-            if (owner.mAggregatedGroupsVariant.mTypeId != 0) {
+            if (0 != owner.mAggregatedGroupsVariant.mTypeId) {
                 *out = &owner.mAggregatedGroupsVariant;
                 return true;
             }
         }
     }
 
-    PropertyEntry* begin = owner.mPropertyMap.mpBegin;
-    PropertyEntry* end = owner.mPropertyMap.mpEnd;
-    PropertyEntry* found = LowerBoundPropertyMap(begin, end, &key, false);
-    if (found != end && !(key < found->first)) {
-        if (found != found + 1) {
-            if (found != end) {
-                *out = &found->second;
-                return true;
-            }
-        }
+    PropertyEntry* found = find_local(owner.mPropertyMap, key);
+    if (found != owner.mPropertyMap.mpEnd) {
+        *out = &found->second;
+        return true;
     }
 
     if (!local) {
@@ -858,29 +923,26 @@ bool ConfigurationInterface::HasProperty(uint32_t key)
 bool ConfigurationInterface::GetProperty(uint32_t key, const EA::Variant** out)
 {
     EA::Audio::ResourceConfiguration& owner = OwnerOf(this);
-    if (!owner.mbGetLocalPropertiesOnly) {
+    bool local = owner.mbGetLocalPropertiesOnly;
+    if (!local) {
         if (key == 0x25df0108u) {
-            if (owner.mAggregatedGainVariant.mTypeId != 0) {
+            if (0 != owner.mAggregatedGainVariant.mTypeId) {
                 *out = &owner.mAggregatedGainVariant;
                 return true;
             }
         } else if (key == 0x7cb81a35u) {
-            if (owner.mAggregatedGroupsVariant.mTypeId != 0) {
+            if (0 != owner.mAggregatedGroupsVariant.mTypeId) {
                 *out = &owner.mAggregatedGroupsVariant;
                 return true;
             }
         }
     }
-    PropertyEntry* begin = owner.mPropertyMap.mpBegin;
-    PropertyEntry* end = owner.mPropertyMap.mpEnd;
-    PropertyEntry* it = LowerBoundPropertyMap(begin, end, &key, false);
-    if (it == end || key < it->first || it == it + 1)
-        it = end;
-    if (it != end) {
+    PropertyEntry* it = find_local(owner.mPropertyMap, key);
+    if (it != owner.mPropertyMap.mpEnd) {
         *out = &it->second;
         return true;
     }
-    if (!owner.mbGetLocalPropertiesOnly) {
+    if (!local) {
         EA::Audio::ResourceConfiguration* parent = owner.mParent.mpObject;
         if (!parent)
             return false;
@@ -1214,20 +1276,9 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
 
 // @ 0x00a19d60
 EA::Audio::FactoryConfiguration::FactoryConfiguration()
-    : mMutex(0, true)
+    : mFactoryType(0x00ad77c2u)
+    , mMutex(0, true)
 {
-    mFactoryType = 0x00ad77c2u;
-
-    mLegacyTypes.mAnchor.mpNodeRight = &mLegacyTypes.mAnchor;
-    mLegacyTypes.mAnchor.mpNodeLeft = &mLegacyTypes.mAnchor;
-    mLegacyTypes.mAnchor.mpNodeParent = 0;
-    mLegacyTypes.mAnchor.mColor = 0;
-    mLegacyTypes.mnSize = 0;
-
-    mName.mpBegin = gEmptyString8;
-    mName.mpEnd = gEmptyString8;
-    mName.mpCapacity = gEmptyString8 + 1;
-
     AddLegacyPropertyTypes();
 }
 
@@ -1280,27 +1331,65 @@ bool EA::Audio::ResourceConfiguration::Read(EA::IO::IStream* reader)
     return prev;
 }
 
+template <typename T>
+struct AutoRef_00a19fb0 {
+    T* mpObject;
+    AutoRef_00a19fb0() : mpObject(0) {}
+    ~AutoRef_00a19fb0() {
+        if (mpObject)
+            mpObject->Release();
+    }
+    AutoRef_00a19fb0& operator=(T* q) {
+        T* old = mpObject;
+        if (q != old) {
+            if (q) q->AddRef();
+            mpObject = q;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    T** Put() {
+        if (mpObject) {
+            T* old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+
 // @ 0x00a19fb0
-bool EA::Audio::FactoryConfiguration::ReadConfigurationRecord(
-    EA::Audio::ResourceConfiguration* self, EA::ResourceMan::Record* record,
-    void* arg1, void* arg2, void* arg3)
+bool EA::Audio::FactoryConfiguration::ReadResource(
+    EA::ResourceMan::Record* record, EA::ResourceMan::Resource* resource,
+    void* arg, uint32_t typeId)
 {
-    (void)arg1;
-    (void)arg2;
-    (void)arg3;
+    (void)arg;
+    (void)typeId;
+    EA::Audio::ResourceConfiguration* cfg = static_cast<EA::Audio::ResourceConfiguration*>(resource);
+    __assume(cfg != 0);
     bool result = false;
     EA::ResourceMan::Database* db = record->GetDatabase();
-    bool skip = false;
-    if (db != 0 && db->GetDatabaseType() == 0x34728492u)
-        skip = true;
-    if (!skip) {
+    if (db == 0 || db->GetDatabaseType() != 0x34728492u) {
         EA::IO::IStream* stream = record->GetStream();
-        result = self->Read(stream);
+        result = cfg->Read(stream);
     }
 
-    EA::ResourceMan::Manager* mgr = GetResourceManager();
-    (void)mgr;
-    self->SetParent(0);
-    self->UpdateAggregatedProperties();
+    AutoRef_00a19fb0<EA::Audio::ResourceConfiguration> parent;
+    EA::ResourceMan::Key parentKey;
+    if (AsConfigInterface(cfg)->GetPropertyAsKey(0x5f6317d5u, &parentKey)) {
+        if (parentKey.mGroup == 0 || parentKey.mGroup == 0xffffffffu)
+            parentKey.mGroup = 0x21407eeu;
+        if (parentKey.mType == 0 || parentKey.mType == 0xffffffffu)
+            parentKey.mType = 0x2b9f662u;
+
+        AutoRef_00a19fb0<EA::ResourceMan::Resource> res;
+        EA::ResourceMan::Manager* mgr = GetResourceManager();
+        if (mgr->GetResource(parentKey, res.Put(), 0, 0, 0, 0)) {
+            parent = static_cast<EA::Audio::ResourceConfiguration*>(res.mpObject);
+        }
+    }
+
+    cfg->SetParent(parent.mpObject);
+    cfg->UpdateAggregatedProperties();
     return result;
 }

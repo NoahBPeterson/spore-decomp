@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/Swarm/VisualEffect.cpp  ?Construct@VisualEffectStorage@@QAEPAU1@XZ  00a83c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

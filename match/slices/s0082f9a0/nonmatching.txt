@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00830810  205 cSPUIStdDrawableImageInfo ctor: SetMode2 is defined in this TU so cl inlines/IPO's it and clobbers edx; calling the external ShadowDescExt view of 0x00830150 keeps this in esi and the -1/1 constants in eax. Remaining diff is the vptr/descriptor store schedule. [equiv: PASS]
 00830910  34  SmallSet::Do: /Od frame layout (force /Od flags) differs; equiv: PASS
 00830950  206 cSPUIStdDrawable ctor: mDrawParams was uint32_t[8], shifting mDrawArea/mOODrawAreaSize by 0x10 (original has 4 dwords at +0x138); fixed to [4], compute src before the base ctor and keep an mImageInfos cursor for the zero-fill/refcount loop. Field contents now match; remaining diff is loop/register layout. [equiv: PASS]
 0082f9a0  1285  SPUI shader proxy ArgScript parser: complete (46/46-equivalent call set, size 0.94x; 5 StoreParams sites tail-merged to 1); stack-slot/register allocation and loop layout differ. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

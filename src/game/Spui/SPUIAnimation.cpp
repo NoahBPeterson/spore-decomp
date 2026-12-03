@@ -322,6 +322,7 @@ struct AnimInfoVector {
     AnimInfoStorage* mpEnd;
     AnimInfoStorage* mpCapacity;
     void* mAlloc;
+    void* mAllocPad;
 
     AnimInfoVector* CopyConstruct(const AnimInfoVector* src);                         // 0x007f8350
     AnimInfoVector* Assign(const AnimInfoVector* src);                                // 0x007f8400
@@ -331,7 +332,7 @@ struct AnimInfoVector {
     AnimInfoStorage* ReallocCopy(int n, AnimInfoStorage* first, AnimInfoStorage* last); // 0x007f79d0
     AnimInfoStorage* Erase(AnimInfoStorage* first, AnimInfoStorage* last);            // 0x007f8540
     void InsertValues(AnimInfoStorage* pos, uint32_t n, const AnimInfoStorage* value); // 0x007f85b0
-    AnimInfoStorage* InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* value); // 0x007f89f0
+    void InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* value); // 0x007f89f0
     void Resize(uint32_t n);                                                          // 0x007f8b50
     void SetCapacity(uint32_t n);                                                     // 0x007f90f0
 };
@@ -723,8 +724,13 @@ bool WindowTargetSizeUpdate(AnimationInstance<WindowPositionAnimData>* anim,
     if (action == cSPUIAnimator::cAnimation::kInit) {
         WindowAnimRefAdd(win);
         const EA::RectT<float>& rect = anim->mData.mpWin->GetPhysicalArea();
-        anim->mData.mFromPos.x = rect.mRight - rect.mLeft;
-        anim->mData.mFromPos.y = rect.mBottom - rect.mTop;
+        float left = rect.mLeft;
+        float top = rect.mTop;
+        float right = rect.mRight;
+        float bottom = rect.mBottom;
+        _ReadWriteBarrier();
+        anim->mData.mFromPos.x = right - left;
+        anim->mData.mFromPos.y = bottom - top;
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
@@ -733,7 +739,8 @@ bool WindowTargetSizeUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         float t = timer->GetCurrentValue();
         float h = (anim->mData.mTargetPos.y - anim->mData.mFromPos.y) * t + anim->mData.mFromPos.y;
         float w = (anim->mData.mTargetPos.x - anim->mData.mFromPos.x) * t + anim->mData.mFromPos.x;
-        anim->mData.mpWin->SetPhysicalSize(w, h);
+        win = anim->mData.mpWin;
+        win->SetPhysicalSize(w, h);
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
@@ -839,8 +846,9 @@ bool WindowTargetShadeUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
-        uint32_t color = ColorLerp(anim->mData.mFromColor, anim->mData.mTargetColor, t);
-        anim->mData.mpWin->SetShadeColor(color);
+        anim->mData.mpWin->GetShadeColor();
+        win = anim->mData.mpWin;
+        win->SetShadeColor(ColorLerp(anim->mData.mFromColor, anim->mData.mTargetColor, t));
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
@@ -1117,22 +1125,23 @@ AnimationInstance<WindowRotationAnimData>* __cdecl SPUICreateWindowAnimationRota
     return out;
 }
 
+struct WindowScaleAnimDataInit : WindowScaleAnimData {
+    WindowScaleAnimDataInit() { mpWin = 0; }
+};
+
 // @ 0x007f7340
 AnimationInstance<WindowScaleAnimData>* __cdecl SPUICreateWindowAnimationTargetScale(
     AnimationInstance<WindowScaleAnimData>* out, IWindowMethods* target,
     float scale, AnimationTimerStorage* timer)
 {
-    ITimeFunctionMethods* tf = timer->mpTimeFunction;
     out->vptr = &g_cAnimationVtable;
     out->mTimer.vptr = &g_cAnimationTimerVtable;
     out->mTimer.mpTimeFunction = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mTimer.mpTimeFunction, tf);
-    out->mData.mpWin = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mData.mpWin, target);
-    out->mData.mTargetScaleX = scale;
-    out->mData.mTargetScaleY = scale;
+    RefAssign(out->mTimer.mpTimeFunction, timer->mpTimeFunction);
+    WindowScaleAnimDataInit* data = new (&out->mData) WindowScaleAnimDataInit();
+    RefAssign(data->mpWin, target);
+    data->mTargetScaleX = scale;
+    data->mTargetScaleY = scale;
     out->mActionFunc = &WindowTargetScaleUpdate;
     return out;
 }
@@ -1142,35 +1151,37 @@ AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTarg
     AnimationInstance<WindowPositionAnimData>* out, IWindowMethods* target,
     const Vector2f* size, AnimationTimerStorage* timer)
 {
-    ITimeFunctionMethods* tf = timer->mpTimeFunction;
     out->vptr = &g_cAnimationVtable;
     out->mTimer.vptr = &g_cAnimationTimerVtable;
     out->mTimer.mpTimeFunction = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mTimer.mpTimeFunction, tf);
-    out->mData.mpWin = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mData.mpWin, target);
-    out->mData.mTargetPos = *size;
+    RefAssign(out->mTimer.mpTimeFunction, timer->mpTimeFunction);
+    WindowPositionAnimData* data = new (&out->mData) WindowPositionAnimData();
+    RefAssign(data->mpWin, target);
+    data->mTargetPos.x = size->x;
+    data->mTargetPos.y = size->y;
     out->mActionFunc = &WindowTargetSizeUpdate;
     return out;
 }
+
+struct WindowAreaAnimDataInit : WindowAreaAnimData {
+    WindowAreaAnimDataInit() { mpWin = 0; }
+};
 
 // @ 0x007f7480
 AnimationInstance<WindowAreaAnimData>* __cdecl SPUICreateWindowAnimationTargetArea(
     AnimationInstance<WindowAreaAnimData>* out, IWindowMethods* target,
     const EA::RectT<float>* area, AnimationTimerStorage* timer)
 {
-    ITimeFunctionMethods* tf = timer->mpTimeFunction;
     out->vptr = &g_cAnimationVtable;
     out->mTimer.vptr = &g_cAnimationTimerVtable;
     out->mTimer.mpTimeFunction = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mTimer.mpTimeFunction, tf);
-    out->mData.mpWin = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mData.mpWin, target);
-    out->mData.mTargetArea = *area;
+    RefAssign(out->mTimer.mpTimeFunction, timer->mpTimeFunction);
+    WindowAreaAnimDataInit* data = new (&out->mData) WindowAreaAnimDataInit();
+    RefAssign(data->mpWin, target);
+    data->mTargetArea.mLeft = area->mLeft;
+    data->mTargetArea.mTop = area->mTop;
+    data->mTargetArea.mRight = area->mRight;
+    data->mTargetArea.mBottom = area->mBottom;
     out->mActionFunc = &WindowTargetAreaUpdate;
     return out;
 }
@@ -1555,97 +1566,109 @@ AnimInfoVector* AnimInfoVector::Assign(const AnimInfoVector* src)
     return this;
 }
 
+extern char g_eastlAllocTag[]; // 0x013f6b3c
+extern "C" void __cdecl UninitializedMoveCommitAnimInfoDst(
+    AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst); // 0x007f5fa0
+extern "C" void __cdecl UninitializedFillNAnimInfoVoid(
+    AnimInfoStorage* dst, uint32_t n, const AnimInfoStorage* value); // 0x007f7a30
+extern "C" void __cdecl UninitializedCopyAnimInfoTag(
+    AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
+    AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag); // 0x007f6e60
+
 // @ 0x007f85b0
 void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const AnimInfoStorage* value)
 {
-    AnimInfoStorage* begin = mpBegin;
-    AnimInfoStorage* end = mpEnd;
-    if (static_cast<uint32_t>(mpCapacity - end) < count) {
-        int oldSize = static_cast<int>(end - begin);
-        uint32_t newCap = (oldSize == 0) ? 1u : static_cast<uint32_t>(oldSize) * 2u;
-        uint32_t want = static_cast<uint32_t>(oldSize) + count;
-        if (want > newCap)
-            newCap = want;
-        AnimInfoStorage* mem = 0;
-        if (newCap != 0)
-            mem = static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
-                static_cast<int>(newCap * sizeof(AnimInfoStorage)), mAlloc, 0, 0,
-                "EASTL/allocator.h", 0xd1));
+    uint32_t space = static_cast<uint32_t>(mpCapacity - mpEnd);
+    if (count <= space) {
+        if (count > 0) {
+            AnimInfoStorage tmp;
+            tmp.CopyConstruct(value);
+            uint32_t tail = static_cast<uint32_t>(mpEnd - pos);
+            AnimInfoStorage* oldEnd = mpEnd;
+            if (count < tail) {
+                AnimInfoStorage* mid = oldEnd - count;
+                AnimInfoCopyTag_007f8350 tag1;
+                AnimInfoStorage* unusedOut1;
+                UninitializedCopyAnimInfoTag(&unusedOut1, mid, oldEnd, oldEnd, tag1);
+                mpEnd += count;
+                CopyBackwardAnimInfo(pos, mid, oldEnd);
+                FillAnimInfo(pos, pos + count, &tmp);
+            } else {
+                UninitializedFillNAnimInfoVoid(oldEnd, count - tail, &tmp);
+                mpEnd += count - tail;
+                AnimInfoCopyTag_007f8350 tag2;
+                AnimInfoStorage* unusedOut2;
+                UninitializedCopyAnimInfoTag(&unusedOut2, pos, oldEnd, mpEnd, tag2);
+                mpEnd += tail;
+                FillAnimInfo(pos, oldEnd, &tmp);
+            }
+            ReleaseRef(tmp.mpObject);
+            ReleaseRef(tmp.mAnimation.mTimer.mpTimeFunction);
+        }
+    } else {
+        uint32_t oldSize = static_cast<uint32_t>(mpEnd - mpBegin);
+        uint32_t cap = (oldSize != 0) ? (oldSize * 2u) : 1u;
+        uint32_t want = oldSize + count;
+        uint32_t newCap = (cap > want) ? cap : want;
+        AnimInfoStorage* mem = newCap != 0
+            ? static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
+                static_cast<int>(newCap * sizeof(AnimInfoStorage)), g_eastlAllocTag, 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
+            : 0;
         AnimInfoStorage* oldBegin = mpBegin;
         AnimInfoStorage* mid = UninitializedMoveStartAnimInfo(oldBegin, pos, mem);
-        UninitializedMoveCommitAnimInfo(oldBegin, pos, mAlloc);
-        AnimInfoStorage* afterFill = UninitializedFillNAnimInfo(mid, count, value);
+        UninitializedMoveCommitAnimInfoDst(oldBegin, pos, mem);
+        UninitializedFillNAnimInfoVoid(mid, count, value);
+        AnimInfoStorage* afterFill = mid + count;
         AnimInfoStorage* oldEnd = mpEnd;
         AnimInfoStorage* newEnd = UninitializedMoveStartAnimInfo(pos, oldEnd, afterFill);
-        UninitializedMoveCommitAnimInfo(pos, oldEnd, mAlloc);
-        if (oldBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(oldBegin)) - 1) != 0)
-            EASTL_allocator_deallocate(oldBegin);
+        UninitializedMoveCommitAnimInfoDst(pos, oldEnd, afterFill);
+        if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0)
+            EASTL_allocator_deallocate(mpBegin);
         mpBegin = mem;
         mpEnd = newEnd;
         mpCapacity = mem + newCap;
-    } else if (count != 0) {
-        AnimInfoStorage tmp;
-        tmp.CopyConstruct(value);
-        AnimInfoStorage* oldEnd = mpEnd;
-        uint32_t tail = static_cast<uint32_t>(oldEnd - pos);
-        AnimInfoStorage* fillEnd;
-        if (count < tail) {
-            AnimInfoStorage* mid = oldEnd - count;
-            AnimInfoStorage* unusedOut;
-            UninitializedCopyAnimInfoIter(&unusedOut, mid, oldEnd, oldEnd, &tmp);
-            mpEnd = oldEnd + count;
-            CopyBackwardAnimInfo(pos, mid, oldEnd);
-            fillEnd = pos + count;
-        } else {
-            UninitializedFillNAnimInfo(oldEnd, count - tail, &tmp);
-            mpEnd = oldEnd + (count - tail);
-            AnimInfoStorage* unusedOut;
-            UninitializedCopyAnimInfoIter(&unusedOut, pos, oldEnd, mpEnd, &tmp);
-            mpEnd += tail;
-            fillEnd = oldEnd;
-        }
-        FillAnimInfo(pos, fillEnd, &tmp);
-        ReleaseRef(tmp.mAnimation.mTimer.mpTimeFunction);
-        ReleaseRef(tmp.mpObject);
     }
 }
 
+extern char g_eastlAllocTag[]; // 0x013f6b3c
+extern "C" void __cdecl UninitializedMoveCommitAnimInfoDst(
+    AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst); // 0x007f5fa0
+
 // @ 0x007f89f0
-AnimInfoStorage* AnimInfoVector::InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* value)
+void AnimInfoVector::InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* value)
 {
-    AnimInfoStorage* end = mpEnd;
-    if (end != mpCapacity) {
+    if (mpEnd != mpCapacity) {
         const AnimInfoStorage* src = value;
-        if (value >= pos && value < end)
+        if (value >= pos && value < mpEnd)
             ++src;
-        if (end != 0)
-            end->CopyConstruct(end - 1);
-        CopyBackwardAnimInfo(pos, end - 1, end);
+        if (mpEnd != 0)
+            mpEnd->CopyConstruct(mpEnd - 1);
+        CopyBackwardAnimInfo(pos, mpEnd - 1, mpEnd);
         *pos = src;
-        mpEnd = end + 1;
-        return pos;
+        ++mpEnd;
+        return;
     }
-    int oldSize = static_cast<int>(end - mpBegin);
-    uint32_t newCap = (oldSize == 0) ? 1u : static_cast<uint32_t>(oldSize) * 2u;
-    AnimInfoStorage* mem = 0;
-    if (newCap != 0)
-        mem = static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
-            static_cast<int>(newCap * sizeof(AnimInfoStorage)), mAlloc, 0, 0,
-            "EASTL/allocator.h", 0xd1));
+    uint32_t oldSize = static_cast<uint32_t>(mpEnd - mpBegin);
+    uint32_t newCap = oldSize ? oldSize * 2u : 1u;
+    AnimInfoStorage* mem = newCap != 0
+        ? static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
+            static_cast<int>(newCap * sizeof(AnimInfoStorage)), g_eastlAllocTag, 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
+        : 0;
     AnimInfoStorage* oldBegin = mpBegin;
     AnimInfoStorage* mid = UninitializedMoveStartAnimInfo(oldBegin, pos, mem);
-    UninitializedMoveCommitAnimInfo(oldBegin, pos, mAlloc);
+    UninitializedMoveCommitAnimInfoDst(oldBegin, pos, mem);
     if (mid != 0)
         mid->CopyConstruct(value);
     AnimInfoStorage* oldEnd = mpEnd;
     AnimInfoStorage* newEnd = UninitializedMoveStartAnimInfo(pos, oldEnd, mid + 1);
-    UninitializedMoveCommitAnimInfo(pos, oldEnd, mAlloc);
-    if (oldBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(oldBegin)) - 1) != 0)
-        EASTL_allocator_deallocate(oldBegin);
+    UninitializedMoveCommitAnimInfoDst(pos, oldEnd, mid + 1);
+    if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0)
+        EASTL_allocator_deallocate(mpBegin);
     mpBegin = mem;
     mpEnd = newEnd;
     mpCapacity = mem + newCap;
-    return mid;
 }
 
 // @ 0x007f8b50
@@ -1743,35 +1766,31 @@ void SPUIAnimationSequenceImpl::AddAnimation(const AnimationStorage* anim, EA::C
     entry->mType = type;
 }
 
+extern char g_eastlVectorName[]; // 0x013f6b3c
+
 // @ 0x007f90f0
 void AnimInfoVector::SetCapacity(uint32_t count)
 {
-    if (count == 0xffffffffu) {
-        AnimInfoVector tmp;
-        tmp.CopyConstruct(this);
-        Swap(&tmp);
-        tmp.Destroy();
-        return;
-    }
-    int have = static_cast<int>(mpEnd - mpBegin);
-    if (static_cast<uint32_t>(have) < count) {
-        AnimInfoStorage* mem = 0;
-        if (count != 0)
-            mem = static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
-                static_cast<int>(count * sizeof(AnimInfoStorage)), mAlloc, 0, 0,
-                "EASTL/allocator.h", 0xd1));
-        AnimInfoStorage* oldBegin = mpBegin;
+    if (count != 0xffffffffu && count > static_cast<uint32_t>(mpEnd - mpBegin)) {
+        AnimInfoStorage* mem = count != 0
+            ? static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
+                static_cast<int>(count * sizeof(AnimInfoStorage)),
+                g_eastlVectorName, 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
+            : 0;
         AnimInfoStorage* oldEnd = mpEnd;
+        AnimInfoStorage* oldBegin = mpBegin;
         UninitializedMoveStartAnimInfo(oldBegin, oldEnd, mem);
-        UninitializedMoveCommitAnimInfo(oldBegin, oldEnd, mAlloc);
-        if (oldBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(oldBegin)) - 1) != 0)
-            EASTL_allocator_deallocate(oldBegin);
+        UninitializedMoveCommitAnimInfo(oldBegin, oldEnd, mem);
+        if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0)
+            EASTL_allocator_deallocate(mpBegin);
+        int have = static_cast<int>(mpEnd - mpBegin);
         mpBegin = mem;
-        mpCapacity = mem + count;
         mpEnd = mem + have;
+        mpCapacity = mem + count;
         return;
     }
-    if (count < static_cast<uint32_t>(have))
+    if (count < static_cast<uint32_t>(mpEnd - mpBegin))
         Resize(count);
     AnimInfoVector tmp;
     tmp.CopyConstruct(this);

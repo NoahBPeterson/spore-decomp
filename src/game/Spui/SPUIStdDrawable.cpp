@@ -239,11 +239,24 @@ float *ScaleAndOffsetRect(float * __restrict dst, float *a, float *b, float *c)
     return dst;
 }
 
+static __forceinline void InitDropShadow(cDropShadowDescriptor *shadow)
+{
+    shadow->mSize = 0;
+    shadow->mStrength = 2;
+    shadow->mQuality = 3;
+    shadow->mSizeX = 0.0f;
+    shadow->mSizeY = 0.0f;
+    shadow->mOffsetX = 0.0f;
+    shadow->mOffsetY = 0.0f;
+    shadow->mColor = 0;
+    shadow->SetStrength(2);
+}
+
 // @ 0x00830810
 StdDrawableImageInfo *StdDrawableImageInfo::Construct()
 {
     ImageInfoVptrs *vptrs = reinterpret_cast<ImageInfoVptrs *>(this);
-    vptrs->vptr4 = &g_vtblContentValidation;
+    *reinterpret_cast<void * volatile *>(&vptrs->vptr4) = &g_vtblContentValidation;
     mRefCount = 0;
     vptrs->vptr0 = &g_vtblImgInfo;
     vptrs->vptr4 = &g_vtblImgInfoSec;
@@ -259,17 +272,8 @@ StdDrawableImageInfo *StdDrawableImageInfo::Construct()
     mIconScale.x = 1.0f; mIconScale.y = 1.0f;
     mIconOffset.x = 0.0f; mIconOffset.y = 0.0f;
 
-    mShadowStroke.mSize = 0; mShadowStroke.mStrength = 2; mShadowStroke.mQuality = 3;
-    mShadowStroke.mOffsetX = 0; mShadowStroke.mOffsetY = 0;
-    mShadowStroke.mSizeX = 0; mShadowStroke.mSizeY = 0;
-    mShadowStroke.mSmoothness = 0; mShadowStroke.mSaturation = 0; mShadowStroke.mColor = 0;
-    mShadowStroke.SetStrength(2);
-
-    mShadowHalo.mSize = 0; mShadowHalo.mStrength = 2; mShadowHalo.mQuality = 3;
-    mShadowHalo.mOffsetX = 0; mShadowHalo.mOffsetY = 0;
-    mShadowHalo.mSizeX = 0; mShadowHalo.mSizeY = 0;
-    mShadowHalo.mSmoothness = 0; mShadowHalo.mSaturation = 0; mShadowHalo.mColor = 0;
-    mShadowHalo.SetStrength(2);
+    InitDropShadow(&mShadowStroke);
+    InitDropShadow(&mShadowHalo);
     return this;
 }
 
@@ -586,13 +590,31 @@ void SPUIStdDrawable::SetImageIconOffset(unsigned int index, const float *offset
 StdDrawableImageInfo *SPUIStdDrawable::PickImageInfo(unsigned int flags, StdDrawableImageInfo *dst)
 {
     StdDrawableImageInfo *info = &mDefaultImageInfo;
-    unsigned int sel = flags & 7;
-    if (sel <= 3) {
-        static const unsigned int tbl[4] = { 0, 1, 2, 3 };
-        unsigned int idx = tbl[sel];
+    switch (flags & 7) {
+    case 0:
         if (flags & 8)
-            idx += 4;
-        info = GetImageInfo(idx);
+            info = GetImageInfo(4);
+        else
+            info = GetImageInfo(0);
+        break;
+    case 1:
+        if (flags & 8)
+            info = GetImageInfo(5);
+        else
+            info = GetImageInfo(1);
+        break;
+    case 2:
+        if (flags & 8)
+            info = GetImageInfo(6);
+        else
+            info = GetImageInfo(2);
+        break;
+    case 3:
+        if (flags & 8)
+            info = GetImageInfo(7);
+        else
+            info = GetImageInfo(3);
+        break;
     }
     if (dst) {
         dst->CopyFrom(info);

@@ -154,6 +154,41 @@ struct ICursorProc {
   virtual int Release();  // +0x08 (slot 2)
 };
 
+struct CursorVariant : EA::Variant {
+  float* GetFloat() const;  // 0x0041ea70
+};
+
+struct IPropertyListView {
+  virtual int AddRef();
+  virtual int Release();  // +0x04
+  virtual void slot02();
+  virtual void slot03();
+  virtual void slot04();
+  virtual void slot05();
+  virtual void slot06();
+  virtual void slot07();
+  virtual void slot08();
+  virtual bool GetProperty(uint32_t propId, const CursorVariant** outProp);  // +0x24 (slot 9)
+};
+
+struct PropertyListRef {
+  IPropertyListView* mpObject;
+  PropertyListRef() : mpObject(0) {}
+  ~PropertyListRef() {
+    if (mpObject) {
+      mpObject->Release();
+    }
+  }
+  IPropertyListView** AsOutParam() {
+    if (mpObject) {
+      IPropertyListView* prev = mpObject;
+      mpObject = 0;
+      prev->Release();
+    }
+    return &mpObject;
+  }
+};
+
 struct IPropertyManagerView {
   virtual void slot00();
   virtual void slot01();
@@ -167,7 +202,7 @@ struct IPropertyManagerView {
   virtual uint8_t GetPropertyById(int propId, EA::Variant* outProp, int flags);     // +0x24 (slot 9)
   virtual void slot10();
   virtual void slot11();
-  virtual uint8_t GetBasePropertyById(int propId, EA::Variant* outProp, int flags); // +0x30 (slot 12)
+  virtual bool GetPropertyList(uint32_t id, IPropertyListView** outList);           // +0x30 (slot 12)
 };
 
 struct CursorResource : EA::ResourceMan::Resource {
@@ -189,7 +224,7 @@ struct IResourceManagerView {
   virtual void slot00();
   virtual void slot01();
   virtual void slot02();
-  virtual uint8_t GetResource(void* key, int a, int b, int c, int d);  // +0x0c (slot 3)
+  virtual bool GetResource(const EA::ResourceMan::Key* key, CursorResource** outRes, int a, int b, int c, int d);  // +0x0c (slot 3)
   virtual void slot04();
   virtual void slot05();
   virtual void slot06();
@@ -216,7 +251,7 @@ struct IResourceManagerView {
   virtual void slot27();
   virtual void slot28();
   virtual void slot29();
-  virtual void ResolveKey(int typeId, int groupId, void* outKey, void* ctx);  // +0x78 (slot 30)
+  virtual void ResolveKey(EA::ResourceMan::Key* outKey, const wchar_t* name, uint32_t typeId, uint32_t groupId);  // +0x78 (slot 30)
 };
 
 struct CursorLayoutManager {
@@ -344,10 +379,29 @@ struct CursorFactory : EA::ResourceMan::Factory {
 };
 
 struct IconInfo {
-  int f0;
-  int f1;
-  void* hbmColor;
+  int fIcon;
+  int xHotspot;
+  int yHotspot;
   void* hbmMask;
+  void* hbmColor;
+};
+
+struct CursorResourceRef {
+  CursorResource* mpObject;
+  CursorResourceRef() : mpObject(0) {}
+  ~CursorResourceRef() {
+    if (mpObject) {
+      mpObject->Release();
+    }
+  }
+  CursorResource** AsOutParam() {
+    if (mpObject) {
+      CursorResource* prev = mpObject;
+      mpObject = 0;
+      prev->Release();
+    }
+    return &mpObject;
+  }
 };
 
 struct EmptyCursorTag {};
@@ -567,15 +621,15 @@ void CurMgr::SetCustomCursorEnabled(bool enabled)
 // @ 0x008019f0
 void LoadAttachmentOffsets()
 {
+  PropertyListRef propList;
   IPropertyManagerView* pm = SP_PropertyManager();
-  if (pm) {
-    EA::Variant prop;
-    prop.mInt32 = 0;
-    if (pm->GetBasePropertyById(0x1bae779, &prop, 0) && prop.mTypeId == EA::Variant::kTypeFloat) {
-      sCursorAttachmentOffsetX = *SP_GetPropertyAsFloat();
+  if (pm->GetPropertyList(0x5c770db7, propList.AsOutParam())) {
+    const CursorVariant* prop;
+    if (propList.mpObject && propList.mpObject->GetProperty(0x1bae779, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
+      sCursorAttachmentOffsetX = *prop->GetFloat();
     }
-    if (pm->GetPropertyById(0x1bae783, &prop, 0) && prop.mTypeId == EA::Variant::kTypeFloat) {
-      sCursorAttachmentOffsetY = *SP_GetPropertyAsFloat();
+    if (propList.mpObject && propList.mpObject->GetProperty(0x1bae783, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
+      sCursorAttachmentOffsetY = *prop->GetFloat();
     }
   }
 }
@@ -904,34 +958,19 @@ bool __stdcall LoadCursorFromFile(const wchar_t* name, CursorResource* res)
 bool __stdcall LoadCursorFromResource(CursorInfo* info)
 {
   info->mhCursor = 0;
-  IconInfo iconInfo;
-  iconInfo.f0 = 0;
-  iconInfo.f1 = 0;
-  iconInfo.hbmColor = 0;
-  iconInfo.hbmMask = 0;
-  IResourceManagerView* resMgr = SP_ResourceManager();
-  wchar_t* namePtr = info->mName.mpBegin;
-  resMgr->ResolveKey(0x2393756, 0x2393c07, &iconInfo, 0);
-  IResourceManagerView* resMgr2 = SP_ResourceManager();
-  EA::COM::IRefCount* oldRes = info->mpResource;
-  if (oldRes) {
-    info->mpResource = 0;
-    oldRes->Release();
-  }
-  if (resMgr2->GetResource(namePtr, 0, 0, 0, 0)) {
-    CursorResource* cursorRes = reinterpret_cast<CursorResource*>(namePtr);
-    void* hIcon = cursorRes->mhCursor;
+  CursorResourceRef res;
+  EA::ResourceMan::Key key;
+  SP_ResourceManager()->ResolveKey(&key, info->mName.mpBegin, 0x2393756, 0x2393c07);
+  if (SP_ResourceManager()->GetResource(&key, res.AsOutParam(), 0, 0, 0, 0)) {
+    void* hIcon = res.mpObject->mhCursor;
+    IconInfo iconInfo;
     if (GetIconInfo(hIcon, &iconInfo)) {
-      info->mHotspotX = iconInfo.f0;
-      info->mHotspotY = iconInfo.f1;
+      info->mHotspotX = iconInfo.xHotspot;
+      info->mHotspotY = iconInfo.yHotspot;
     }
     info->mhCursor = hIcon;
   }
-  bool loaded = info->mhCursor != 0;
-  EA::COM::IRefCount* res = info->mpResource;
-  if (res)
-    res->Release();
-  return loaded;
+  return info->mhCursor != 0;
 }
 
 // @ 0x008027a0

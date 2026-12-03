@@ -16,7 +16,6 @@
                `mov edx,[ecx+0x28]; mov eax,[edx+0x40]; mov [ecx+0x180],eax; ret 4` tail in both flag
                branches (112 bytes); cl 15 merges the identical tails, leaving the or-path to `jmp` the
                shared tail (99 bytes, 3 conditional branches alike).  fix1: quick check EQUIVALENT
-00a82430  183  cVisualEffect::CheckIfStopped: complete; the original's message-server call is
                inlined into a different shape (smaller stack frame).  Equiv FAIL 1/398 valid
                inputs: our extra call (inline-calls tolerated 2) is the only difference.
 00a82500  157  cVisualEffect::SelectDescriptionState: complete; the jump table/branch layout and
@@ -32,5 +31,4 @@
 00a82a10 1026  cVisualEffect::ApplyCursorControl: complete (688 original bytes vs our 885).
                Equiv FAIL 5/5 valid inputs: ecx clobber only (ours writes a register the
                original leaves untouched); the float matrix results agree.
-00a82cc0  172  cVisualEffect::SetUnknownParam: complete; inlined UnknownStore call and count
                update ordered differently.  Equiv WEAK (347 valid, 55.3% coverage).

@@ -58,6 +58,9 @@ struct EditorHashNode {
 struct EditorHashIter {
     EditorHashNode*  mpNode;    // +0x00
     EditorHashNode** mpBucket;  // +0x04
+    EditorHashIter() {}
+    EditorHashIter(EditorHashNode* n, EditorHashNode** b) : mpNode(n), mpBucket(b) {}
+    EditorHashIter(const EditorHashIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 
 struct EditorHashTable {
@@ -71,9 +74,10 @@ struct EditorHashTable {
     EditorHashIter  find(const void* key);                                                           // 0x00685f30
     EditorHashIter  erase(EditorHashIter it);                                                        // 0x006859b0
     EditorHashIter* Erase(EditorHashIter* pOut, EditorHashNode* pNode, EditorHashNode** pBucket);    // 0x006859b0
+    EditorHashIter* EraseIt(EditorHashIter* pOut, EditorHashIter it);                                // 0x006859b0
 };
 
-static EditorHashTable* const gEditorHashtable = reinterpret_cast<EditorHashTable*>(0x0152b5f8);
+extern "C" EditorHashTable gEditorHashtable; // 0x0152b5f8
 
 // ---- EA::Audio::Eapd core types ----
 namespace EA {
@@ -230,7 +234,7 @@ struct InputChannel {
     bool Push(InputObject* node);                                 // 0x00a64730
     bool Remove(InputObject* node);                               // 0x00a64750
     bool IsEmpty() const;                                         // 0x00a647a0
-    bool MakeFloatHandler(float value);                           // 0x00a648a0
+    __declspec(noinline) bool MakeFloatHandler(float value);      // 0x00a648a0
     __declspec(noinline) bool MakeSymbolHandler(const char* name);// 0x00a648f0
     __declspec(noinline) bool MakeListHandler();                  // 0x00a64950
 };
@@ -331,7 +335,7 @@ struct InputHashTableBase {
     void           ResizeBuckets(uint32_t newCount);                                                   // 0x00a64ad0
     void           DisposeArray(InputHashNode** arr, uint32_t n);                                      // 0x00a64c50
     InputHashIter* EraseNode(InputHashIter* out, InputHashNode* node, InputHashNode** bucket);         // 0x00a64cf0
-    void           Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey);    // 0x00a64d70
+    InputInsertResult* Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey); // 0x00a64d70
     void           FindNode(InputHashIter* out, const uint32_t* key);                                  // 0x00685f30
     InputHashIter  Find(const uint32_t& key);                                                          // 0x00685f30
     InputHashIter  Erase(InputHashIter it);                                                            // 0x00a68430
@@ -484,7 +488,7 @@ public:
     uint32_t            mField08;   // +0x08
     InputFloatListener* mpTarget;   // +0x0c
 
-    uint32_t Dispatch(uint32_t sym, float value);    // 0x00a64e60
+    bool Dispatch(uint32_t sym, float value);        // 0x00a64e60
 };
 
 class InputManager {
@@ -761,15 +765,15 @@ EditorHashIter* EditorHashTable::Erase(EditorHashIter* pOut, EditorHashNode* pNo
 // @ 0x006861d0
 extern "C" void EraseEntry(void* key)
 {
-    EditorHashIter it = gEditorHashtable->find(&key);
-    if (it.mpNode != gEditorHashtable->mpBucketArray[gEditorHashtable->mnBucketCount]) {
-        EditorEntry* entry = it.mpNode->mpValue;
-        entry->OnRemove();
-        int* rc = &it.mpNode->mRefCount;
+    EditorHashIter it = gEditorHashtable.find(&key);
+    EditorHashNode* node = it.mpNode;
+    if (node != gEditorHashtable.mpBucketArray[gEditorHashtable.mnBucketCount]) {
+        node->mpValue->OnRemove();
+        int* rc = &node->mRefCount;
         *rc = *rc - 1;
         if (*rc == 0) {
-            entry->Destroy();
-            it = gEditorHashtable->erase(it);
+            ((EditorEntry**)rc)[-1]->Destroy();
+            gEditorHashtable.EraseIt(&it, EditorHashIter(node, it.mpBucket));
         }
     }
 }
@@ -1120,11 +1124,12 @@ InputHashIter* InputHashTableBase::EraseNode(InputHashIter* out, InputHashNode* 
 
 // @ 0x00a64d70
 namespace EA { namespace Audio { namespace Eapd {
-void InputHashTableBase::Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey)
+InputInsertResult* InputHashTableBase::Insert(InputInsertResult* __restrict out, const InputHashNode* pair, const uint32_t* pKey)
 {
     (void)pKey;
     uint32_t key = pair->mKey;
-    InputHashNode** bucket = &mpBucketArray[key % mnBucketCount];
+    uint32_t idx = key % mnBucketCount;
+    InputHashNode** bucket = &mpBucketArray[idx];
     InputHashNode* node = *bucket;
     while (node)
     {
@@ -1133,7 +1138,7 @@ void InputHashTableBase::Insert(InputInsertResult* out, const InputHashNode* pai
             out->mpNode     = node;
             out->mbInserted = 0;
             out->mpBucket   = bucket;
-            return;
+            return out;
         }
         node = node->mpNext;
     }
@@ -1150,32 +1155,33 @@ void InputHashTableBase::Insert(InputInsertResult* out, const InputHashNode* pai
 
     if (check.mbChanged)
     {
+        idx = key % check.mnNewCount;
         ResizeBuckets(check.mnNewCount);
-        bucket = &mpBucketArray[key % check.mnNewCount];
     }
 
-    fresh->mpNext = *bucket;
-    *bucket = fresh;
+    fresh->mpNext = mpBucketArray[idx];
+    mpBucketArray[idx] = fresh;
     ++mnElementCount;
 
     out->mpNode     = fresh;
+    out->mpBucket   = &mpBucketArray[idx];
     out->mbInserted = 1;
-    out->mpBucket   = bucket;
+    return out;
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a64e60
 namespace EA { namespace Audio { namespace Eapd {
-uint32_t SymbolDispatchSlot::Dispatch(uint32_t sym, float value)
+bool SymbolDispatchSlot::Dispatch(uint32_t sym, float value)
 {
-    uint8_t found = 0;
+    bool r = false;
     if (mpTarget)
-        mpTarget->OnFloat(sym, value);
-    InputHashIter it;
-    mpTable->FindNode(&it, &sym);
-    if (mpTable->mpBucketArray[mpTable->mnBucketCount] == it.mpNode)
-        return found;
-    return it.mpNode->mChannel.MakeFloatHandler(value);
+        (*(InputFloatListener* volatile*)&mpTarget)->OnFloat(sym, value);
+    InputHashTableBase* t = mpTable;
+    InputHashIter it = t->Find(sym);
+    if (t->mpBucketArray[t->mnBucketCount] != it.mpNode)
+        r = it.mpNode->mChannel.MakeFloatHandler(value);
+    return r;
 }
 }}}  // namespace EA::Audio::Eapd
 

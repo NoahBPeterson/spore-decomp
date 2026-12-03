@@ -23,3 +23,5 @@
 ../src/game/Spui/SPUICursorManager.cpp  ?OnMouseMove@CurMgr@@QAEXMM@Z  008016e0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUICursorManager.cpp  ?SetCursorAttachment@CurMgr@@QAE_NPAVcISPUICursorAttachment@@@Z  008017f0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUICursorManager.cpp  ?DestroyEntry@CurMgr@@QAE_NUCursorMapIter@@@Z  008027a0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUICursorManager.cpp  ?LoadAttachmentOffsets@@YAXXZ  008019f0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUICursorManager.cpp  ?LoadCursorFromResource@@YG_NPAUCursorInfo@@@Z  008026e0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include

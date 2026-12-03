@@ -4,6 +4,7 @@
 #include "game/types.h"
 #include <cstddef>
 #include <math.h>
+#pragma intrinsic(log)
 #include <intrin.h>
 
 #include "EA/COM/IRefCount.h"
@@ -275,7 +276,7 @@ struct TimeFunctionObj {
   float GetEndValue();                                        // 0x007fab40
   float GetStartValue();                                      // 0x007fab60
   void SetNegated(unsigned char negated);                     // 0x007fab80
-  bool CanExpire();                                           // 0x007facf0
+  __declspec(noinline) bool CanExpire();                                           // 0x007facf0
   bool IsExpired();                                           // 0x007fad40
   void* GetParameterVar(int paramId);                         // 0x007fad90
   float Ease(float t);                                        // 0x007fae90
@@ -742,12 +743,12 @@ struct EventActivationManager {
   virtual void slot1();
   virtual void slot2();
   virtual void slot3();
-  virtual void SendMessage(int a, EventActivationWindow* win, void* msg, int b);  // +0x10 (slot 4)
+  virtual void SendMessage(int a, EventActivationWindow* win, void* msg);  // +0x10 (slot 4)
 };
 
 struct TempWinMsg {
-  int mWords[3];
-  void* Init(int type, int flags);  // 0x0065c480
+  int mWords[7];
+  TempWinMsg(int type, int flags);  // 0x0065c480
 };
 
 struct EventActivatePrefix {
@@ -756,7 +757,24 @@ struct EventActivatePrefix {
   void* mpVtblRef;
   int mRefCount;
   void* mpVtblHandler;
-  EventActivationWindow* mpWindow;  // +0x14
+  EA::AutoRefCount<EventActivationWindow> mpWindow;  // +0x14
+};
+
+struct EventSourceRef {
+  EA::COM::IRefCount* mpObject;
+  EventSourceRef& operator=(EA::COM::IRefCount* p) {
+    EA::COM::IRefCount* old = mpObject;
+    if (p)
+      p->AddRef();
+    mpObject = p;
+    if (old)
+      old->Release();
+    return *this;
+  }
+  __forceinline void ClearIfSet() {
+    if (mpObject != 0)
+      *this = 0;
+  }
 };
 
 struct EventActivateSubobject {
@@ -775,7 +793,7 @@ struct EventActivateSubobject {
   int mLastEvaluatedPredicateCount;         // +0x48 (EventBase +0x60)
   int mStateInt;                            // +0x4c (EventBase +0x64)
   EventStateString mStateString;            // +0x50 (EventBase +0x68)
-  EA::COM::IRefCount* mpEventSourceWindow;  // +0x60 (EventBase +0x78)
+  EventSourceRef mpEventSourceWindow;       // +0x60 (EventBase +0x78)
 
   bool Activate(unsigned char active);      // 0x007fb480
 };
@@ -1783,34 +1801,25 @@ void cSPUIBehaviorEventBase::GetSerializationInfo(EA::UTFWin::SerInfo& info)
 // @ 0x007fb480
 bool EventActivateSubobject::Activate(unsigned char active)
 {
-  EventActivateFull* full = static_cast<EventActivateFull*>(this);
   bool prev = mbActive;
-  bool nextActive;
-  if (active != 0 && EvaluatePredicates(mPredicates, 4, &mLastEvaluatedPredicateCount))
-    nextActive = true;
-  else
-    nextActive = false;
-  mbActive = nextActive;
+  mbActive = active != 0 && EvaluatePredicates(mPredicates, 4, &mLastEvaluatedPredicateCount);
   for (int i = 0; i < 4; i++) {
-    BehaviorActionCalls* act = *full->SlotD(i);
-    if (act && !act->IsActive() && mbActive)
-      act->Activate(mbActive);
+    BehaviorActionCalls** act = reinterpret_cast<EventActivateFull*>(
+        reinterpret_cast<char*>(this) - 0x18)->SlotD(i);
+    if (*act && !(*act)->IsActive() && mbActive)
+      (*act)->Activate(mbActive);
   }
-  if (!mbActive && mpEventSourceWindow != 0) {
-    EA::COM::IRefCount* oldWin = mpEventSourceWindow;
-    mpEventSourceWindow = 0;
-    if (oldWin)
-      oldWin->Release();
-  }
-  if (full->mpWindow != 0 && prev != mbActive) {
-    EventActivationWindow* win = full->mpWindow;
-    void* proxy = GetBehaviorProcProxy(full);
-    win->NotifyProc(proxy);
-    EventActivationManager* mgr = win->GetManager();
-    if (mgr != 0) {
-      TempWinMsg tmp;
-      void* msg = tmp.Init(0xc, 0);
-      mgr->SendMessage(0, full->mpWindow, msg, 0);
+  if (!mbActive)
+    mpEventSourceWindow.ClearIfSet();
+  if (reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow != 0 &&
+      prev != mbActive) {
+    reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow->NotifyProc(
+        GetBehaviorProcProxy(reinterpret_cast<char*>(this) - 0x18));
+    if (reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow->GetManager() != 0) {
+      reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow->GetManager()->SendMessage(
+          0,
+          reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow,
+          &TempWinMsg(0xc, 0));
     }
   }
   return true;
@@ -2251,19 +2260,19 @@ bool __cdecl SerMarshaller_ActionRead(const EA::UTFWin::SerItem* dstItem,
 // @ 0x007fd890
 bool DampedTimeFunction::ValidateDamped()
 {
-  if (mParamFrequency <= 0.0f && mParamFrequency != 0.0f)
+  if (mParamFrequency < 0.0f)
     mParamFrequency = 0.0f;
   BaseEval();
-  float damping = mParamDamping;
   float delta = mWorkTimeTo - mWorkTimeFrom;
+  float damping = mParamDamping;
   if (damping == 0.0f) {
     if (0.0f < delta && CanExpire()) {
-      mParamDamping = -(logf(0.001f) / delta);
+      mParamDamping = -(static_cast<float>(log(0.001)) / delta);
       BaseEval();
     }
   } else if (0.0f < damping) {
-    mParamDuration = ((-1.0f / damping) * logf(0.001f)) /
-                     ((1.0f - mParamPreDelayFactor) - mParamPostDelayFactor);
+    mParamDuration = ((-1.0f / damping) * static_cast<float>(log(0.001))) /
+                     (1.0f - mParamPreDelayFactor - mParamPostDelayFactor);
     BaseEval();
   }
   return true;

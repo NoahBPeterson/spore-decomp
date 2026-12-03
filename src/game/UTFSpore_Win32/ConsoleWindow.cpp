@@ -629,17 +629,16 @@ bool ConsoleWindow::Init()
         IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
         sbWin->SetFlag(1, true);
 
-        ConsoleScrollbarDrawable* drawable = static_cast<ConsoleScrollbarDrawable*>(
+        ConsoleScrollbarDrawable* rawDrawable = static_cast<ConsoleScrollbarDrawable*>(
             AllocAligned(0x2c, 4, "UTFWin/ConsoleWindow/ScrollbarDrawable", GetDefaultAllocator()));
-        if (drawable != 0)
-          ::new (drawable) ConsoleScrollbarDrawable();
+        ConsoleScrollbarDrawable* drawable = rawDrawable != 0 ? ::new (rawDrawable) ConsoleScrollbarDrawable() : 0;
         sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
         sbWin->SetFill(static_cast<EA::UTFWin::IDrawable*>(static_cast<void*>(drawable)));
         mScrollbar.mpObject->SetScrollbarFlag(1, true);
         mScrollbar.mpObject->SetIncrementDelta(0x96);
 
-        sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
-        AsIWindow()->ChildAdd(sbWin);
+        EA::UTFWinControls::IWinScrollbar* sbLast = mScrollbar.mpObject;
+        AsIWindow()->ChildAdd(sbLast->AsIWindow());
       }
     }
     UpdateScrollbarPos();

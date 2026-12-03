@@ -180,15 +180,25 @@ EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, e
 
 // ---- Ref-counted particle description handle ----
 struct ParticleDescRef : public EA::AutoRefCount<cSPSkinPaintParticleDescription> {
+    ~ParticleDescRef() {
+        if (mpObject)
+            mpObject->slot_1();
+    }
     ParticleDescRef* Assign(cSPSkinPaintParticleDescription* p);            // 0x0053b160
     ParticleDescRef& operator=(cSPSkinPaintParticleDescription* p) { return *Assign(p); }
 };
 
 struct StringStorage : public eastl::basic_string<char, eastl::allocator> {
     StringStorage() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    static __forceinline void Deallocate(char* p, size_t) {
+        if (p) {
+            void* q = p;
+            EASTL_allocator_deallocate(q);
+        }
+    }
     ~StringStorage() {
         if (static_cast<int>(mpCapacity - mpBegin) > 1)
-            EASTL_allocator_deallocate(mpBegin);
+            Deallocate(mpBegin, static_cast<size_t>(mpCapacity - mpBegin));
     }
 };
 
@@ -203,7 +213,6 @@ public:
     nSPSkinner::cPaintVarEvalList* mpEvalList;                              // +0x50
 
     cSPSkinPaintParticleEffectBlockCommand();                               // 0x00539f90
-    ~cSPSkinPaintParticleEffectBlockCommand();                              // 0x0053a220
     void Parse(EA::ArgScript::cArguments& args);                            // 0x0053a030
     void SetChild(int b);                                                   // 0x0053a1a0
 };
@@ -282,7 +291,25 @@ struct PaintCompatB {
 
 void RegisterPaintVar(EA::ArgScript::cIBlockCommand* block, const char* name, void* cmd);
 PaintCommandObject* ConstructPaintCompat(PaintCommandObject* self);         // 0x0053b1f0
-PaintCommandObject* PaintVarModifierCtor(PaintCommandObject* self);         // 0x0053cca0
+
+namespace EA {
+namespace ArgScript {
+class PaintVarModifierBase : public cICommand {
+public:
+    ArgScriptParserRetail* mParser;                                         // +0x04
+    int mRefCount;                                                          // +0x08
+    cState* mChildState;                                                    // +0x0c
+    char mCommands[0x20];                                                   // +0x10
+    PaintVarModifierBase();                                                 // 0x0083cdd0
+};
+
+class PaintVarModifier : public PaintVarModifierBase {
+public:
+    int mVariableIndex;                                                     // +0x30 (0x34 total)
+    PaintVarModifier();                                                     // 0x0053cca0
+};
+}  // namespace ArgScript
+}  // namespace EA
 
 // ---- Eval list vector resize/insert helpers ----
 static inline void ResizeStackSlots() { uint32_t unused[6]; }
@@ -361,6 +388,10 @@ struct PaintEntryVector {
     uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
     PaintEvalEntry& operator[](uint32_t i) { return mpBegin[i]; }
     void insert(PaintEvalEntry* position, uint32_t n, const PaintEvalEntry& value); // 0x0053cd80
+    void erase(PaintEvalEntry* first, PaintEvalEntry* last);                        // 0x00455ae0
+    void Insert20(PaintEvalEntry* position, uint32_t count, const PaintEvalEntry& value) {
+        insert(position, count, value);
+    }
 };
 
 void* CopyRange(const void* first, const void* last, void* dst);            // 0x0047b3d0
@@ -503,6 +534,23 @@ void cSPSkinPaintParticleinitDirCommand::Execute(EA::ArgScript::cArguments& args
         brush->mFlags |= 0x20;
 }
 
+static __forceinline void SetVector3(cSPVector3* out, float x, float y, float z)
+{
+    out->x = x;
+    out->y = y;
+    out->z = z;
+}
+
+static __forceinline void CopyVector3(cSPVector3* out, const cSPVector3* in)
+{
+    out->x = in->x;
+    out->y = in->y;
+    out->z = in->z;
+}
+
+template <int N>
+static __forceinline void ScratchSlots() { uint32_t s[N]; }
+
 // @ 0x00539720
 void cSPSkinPaintParticleattractCommand::Execute(EA::ArgScript::cArguments& args)
 {
@@ -514,18 +562,16 @@ void cSPSkinPaintParticleattractCommand::Execute(EA::ArgScript::cArguments& args
     } else if (_stricmp(argv[0], "aroundbone") == 0) {
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneAround;
     } else if (_stricmp(argv[0], "alongbone") == 0) {
-        brush->mAttractTarget = cSPVector3(0.0f, 1.0f, 0.0f);
+        SetVector3(&brush->mAttractTarget, 0.0f, 1.0f, 0.0f);
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
     } else if (_stricmp(argv[0], "aroundspine") == 0) {
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetSpineAround;
     } else if (_stricmp(argv[0], "alongspine") == 0) {
-        brush->mAttractTarget = cSPVector3(0.0f, 1.0f, 0.0f);
+        SetVector3(&brush->mAttractTarget, 0.0f, 1.0f, 0.0f);
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetSpineRelative;
     } else {
-        cSPVector3 v = mParser->ParseVector3(argv[0]);
-        cSPVector3 n;
-        normalized(&n, v);
-        brush->mAttractTarget = n;
+        ScratchSlots<2>();
+        CopyVector3(&brush->mAttractTarget, normalized(&cSPVector3(), mParser->ParseVector3(argv[0])));
         if (args.HasFlag("bone"))
             brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else
@@ -551,18 +597,16 @@ void cSPSkinPaintParticlerestrictCommand::Execute(EA::ArgScript::cArguments& arg
     } else if (_stricmp(argv[0], "aroundbone") == 0) {
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneAround;
     } else if (_stricmp(argv[0], "alongbone") == 0) {
-        brush->mAttractTarget = cSPVector3(0.0f, 1.0f, 0.0f);
+        SetVector3(&brush->mAttractTarget, 0.0f, 1.0f, 0.0f);
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
     } else if (_stricmp(argv[0], "aroundspine") == 0) {
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetSpineAround;
     } else if (_stricmp(argv[0], "alongspine") == 0) {
-        brush->mAttractTarget = cSPVector3(0.0f, 1.0f, 0.0f);
+        SetVector3(&brush->mAttractTarget, 0.0f, 1.0f, 0.0f);
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetSpineRelative;
     } else {
-        cSPVector3 v = mParser->ParseVector3(argv[0]);
-        cSPVector3 n;
-        normalized(&n, v);
-        brush->mAttractTarget = n;
+        ScratchSlots<2>();
+        CopyVector3(&brush->mAttractTarget, normalized(&cSPVector3(), mParser->ParseVector3(argv[0])));
         if (args.HasFlag("bone"))
             brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else
@@ -654,29 +698,37 @@ cSPSkinPaintParticleEffectBlockCommand::cSPSkinPaintParticleEffectBlockCommand()
     mpDesc = 0;
 }
 
+#pragma intrinsic(strlen)
+
+static inline void AssignString(StringStorage& dst, const char* p)
+{
+    dst.assign(p, p + strlen(p));
+}
+
+static __forceinline void CopyInherited(cSPSkinPaintParticleDescription* dst,
+                                          const cSPSkinPaintParticleDescription* src)
+{
+    dst->nSPSkinner::cPaintBrushDescription::operator=(*src);
+    dst->mRuntimeComponentId = src->mRuntimeComponentId;
+}
+
 // @ 0x0053a030
 void cSPSkinPaintParticleEffectBlockCommand::Parse(EA::ArgScript::cArguments& args)
 {
-    int count = 0;
+    int count;
     const char* const* argv = args.MainArguments(&count, 1, 3);
-    const char* name = argv[0];
-    mName.assign(name, name + strlen(name));
+    AssignString(mName, argv[0]);
+    ScratchSlots<1>();
 
-    cSPSkinPaintParticleDescription* desc = static_cast<cSPSkinPaintParticleDescription*>(
-        EASTL_allocator_allocate(sizeof(cSPSkinPaintParticleDescription), "Skinner", 0, 0, 0, 0));
-    if (desc)
-        new (desc) cSPSkinPaintParticleDescription();
-    mpDesc = desc;
-    desc->Initialize();
+    mpDesc.Assign(new ("Skinner", 0, 0, 0, 0) cSPSkinPaintParticleDescription);
+    mpDesc->Initialize();
     mCurrentModifier = 0xff;
-    mpEvalList = &desc->mEvalList;
+    mpEvalList = &mpDesc->mEvalList;
 
     if (count > 1) {
-        cSPSkinPaintParticleDescription* inherited = mState->GetInheritedDescription(argv, count, 0x26);
-        if (inherited) {
-            static_cast<nSPSkinner::cPaintBrushDescription&>(*desc) = *inherited;
-            desc->mRuntimeComponentId = inherited->mRuntimeComponentId;
-        }
+        cSPSkinPaintParticleDescription* inh = mState->GetInheritedDescription(argv, count, 0x26);
+        if (inh)
+            CopyInherited(mpDesc, inh);
     }
     mParser->StartBlock(this);
 }
@@ -690,10 +742,8 @@ void cSPSkinPaintParticleEffectBlockCommand::SetChild(int b)
 }
 
 // @ 0x0053a220
-cSPSkinPaintParticleEffectBlockCommand::~cSPSkinPaintParticleEffectBlockCommand()
-{
-    if (mpDesc.mpObject)
-        mpDesc.mpObject->Release();
+void KeepDtor(cSPSkinPaintParticleEffectBlockCommand* p) {
+    p->~cSPSkinPaintParticleEffectBlockCommand();
 }
 
 // @ 0x0053a2b0
@@ -959,8 +1009,12 @@ ModifierVector* ModifierVector::Assign20(const ModifierVector* other)
 // @ 0x0053b8a0
 void ModifierVector::Resize20(unsigned n)
 {
-    PaintEntryVector* dst = static_cast<PaintEntryVector*>(static_cast<void*>(this));
-    ResizeRawVector<PaintEvalEntry>(dst->mpBegin, dst->mpEnd, dst->mpCapacity, n);
+    if (n > ((PaintEntryVector*)this)->size()) {
+        ((PaintEntryVector*)this)->Insert20(((PaintEntryVector*)this)->mpEnd, n - ((PaintEntryVector*)this)->size(), PaintEvalEntry());
+        ResizeStackSlots();
+    } else {
+        ((PaintEntryVector*)this)->erase(((PaintEntryVector*)this)->mpBegin + n, ((PaintEntryVector*)this)->mpEnd);
+    }
 }
 
 // 0x0053b930: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053b930/s0053b930_lifted.cpp
@@ -979,7 +1033,7 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
     PaintCommandObject* mod = static_cast<PaintCommandObject*>(
         EASTL_allocator_allocate(0x34, "ArgScript/PaintVarModifier", 0, 0, 0, 0));
     if (mod) {
-        PaintVarModifierCtor(mod);
+        new (mod) EA::ArgScript::PaintVarModifier();
         mod->mpVtbl = &g_vtbl_PaintVarModifierCommand;
     }
     RegisterPaintVar(cmds, "modifier", mod);
@@ -1045,10 +1099,8 @@ EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, e
 }
 
 // @ 0x0053cca0
-PaintCommandObject* PaintVarModifierCtor(PaintCommandObject* p)
+EA::ArgScript::PaintVarModifier::PaintVarModifier()
 {
-    p->mpVtbl = &g_vtbl_PaintVarModifierBase;
-    return p;
 }
 
 // @ 0x0053cd80

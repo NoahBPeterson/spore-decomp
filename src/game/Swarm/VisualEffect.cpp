@@ -160,7 +160,7 @@ struct EffectParamsRetail {
     eastl::VectorBase<int, eastl::sp_vector_allocator> mIntParamStorage;      // +0xa0
     EA::COM::IUnknown32* mUnknownParams[9];                                   // +0xb4
 
-    EffectParamsRetail();                                                     // 0x007d55e0
+    EffectParamsRetail() throw();                                             // 0x007d55e0
     ~EffectParamsRetail();                                                    // 0x007d4ae0
     void UnknownStore(int idx, EA::COM::IUnknown32* val);                     // 0x007d4620
     bool GetIntParam(int idx, int** outPtr, uint32_t* outCount);              // 0x00a826c0
@@ -300,6 +300,21 @@ class VisualEffectRetail : public IVisualEffectMethods, public ComponentBaseReta
 #pragma pack(pop)
 typedef char sizeof_check_VisualEffectRetail[(sizeof(VisualEffectRetail) == 0x188) ? 1 : -1];
 
+struct Matrix3Storage {
+    float m[9];
+    void Assign(const void* src); // 0x0041cb40
+};
+typedef char sizeof_check_Matrix3Storage[(sizeof(Matrix3Storage) == 0x24) ? 1 : -1];
+
+struct TransformStorage {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    Vector3f mTranslation;
+    float mScale;
+    Matrix3Storage mRotation;
+};
+typedef char sizeof_check_TransformStorage[(sizeof(TransformStorage) == 0x38) ? 1 : -1];
+
 // Non-polymorphic mirror of VisualEffectRetail for explicit vptr initialization in Construct (0x00a83c00).
 #pragma pack(push, 8)
 struct VisualEffectStorage {
@@ -314,7 +329,7 @@ struct VisualEffectStorage {
         struct { uint32_t mEffectIDLow; uint32_t mEffectIDHigh; };
     };                                                                        // +0x18
     uint32_t mDescID;                                                         // +0x20
-    float mStartTransitionFloat;                                              // +0x24
+    int mStartTransition;                                                     // +0x24
     const EA::Swarm::cVisualEffectDescription* mDesc;                         // +0x28
     uint32_t mFlags;                                                          // +0x2c
     Vector3f mWorldPosition;                                                  // +0x30
@@ -325,10 +340,10 @@ struct VisualEffectStorage {
     float mLODDistanceScale;                                                  // +0x58
     uint32_t mNotifyMessageID;                                                // +0x5c
     uint32_t mNotifyMessageUserData;                                          // +0x60
-    cSPTransform mRigidTransform;                                             // +0x64
-    cSPTransform mSourceTransform;                                            // +0x9c
-    cSPTransform mCmptRigidTransform;                                         // +0xd4
-    cSPTransform mCmptSourceTransform;                                        // +0x10c
+    TransformStorage mRigidTransform;                                         // +0x64
+    TransformStorage mSourceTransform;                                        // +0x9c
+    TransformStorage mCmptRigidTransform;                                     // +0xd4
+    TransformStorage mCmptSourceTransform;                                    // +0x10c
     ComponentRecVector mComponentRecs;                                        // +0x144
     IBoneMethods* mRigidBone;                                                 // +0x158
     uint32_t mRigidBoneModCount;                                              // +0x15c
@@ -348,8 +363,13 @@ typedef char sizeof_check_VisualEffectStorage[(sizeof(VisualEffectStorage) == 0x
 
 struct EffectStopNotifyMsg {
     uint32_t mUserData;
+    int mField04;
+    int mEventType;
+    int mField0c;
     VisualEffectRetail* mpEffect;
+    int mField14;
     int mReserved;
+    int mField1c;
 };
 
 struct EffectStartNotifyMsg {
@@ -634,29 +654,34 @@ void VisualEffectRetail::UpdateDescription(const EA::Swarm::cVisualEffectDescrip
 bool VisualEffectRetail::CheckIfStopped()
 {
     uint32_t f = mFlags;
-    if (!(f & 0x200))
-        return true;
-    if (mDescID < 0)
-        return true;
-    if (!(f & 0x400) && (ReadBitset32(mDesc->mFlags) & 0x10))
-        return false;
-    ComponentRecLayout* end = mComponentRecs.mpEnd;
-    for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-        if ((rec->mFlags & 1) == 0) {
-            if (rec->mComponent->IsRunning())
+    bool running = (f >> 9) & 1;
+    if (running && mDescID >= 0) {
+        bool delayed = (f >> 10) & 1;
+        if (!delayed) {
+            bool noAutoStop = (ReadBitset32(mDesc->mFlags) >> 4) & 1;
+            if (noAutoStop)
                 return false;
         }
-    }
-    Stop(EA::Swarm::cIVisualEffect::kHardTransition);
-    if (mNotifyMessageID) {
-        EA::Messaging::Server* srv = EA_Messaging_GetServer();
-        if (srv) {
-            EffectStopNotifyMsg msg;
-            msg.mUserData = mNotifyMessageUserData;
-            msg.mpEffect = this;
-            msg.mReserved = 0;
-            srv->MessageSend(mNotifyMessageID, &msg, 0);
+        ComponentRecLayout* end = mComponentRecs.mpEnd;
+        for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
+            if ((rec->mFlags & 1) == 0) {
+                if (rec->mComponent->IsRunning())
+                    return false;
+            }
         }
+        Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+        if (mNotifyMessageID) {
+            EA::Messaging::Server* srv = EA_Messaging_GetServer();
+            if (srv) {
+                EffectStopNotifyMsg msg;
+                msg.mUserData = mNotifyMessageUserData;
+                msg.mReserved = 0;
+                msg.mEventType = 0;
+                msg.mpEffect = this;
+                srv->MessageSend(mNotifyMessageID, &msg, 0);
+            }
+        }
+        return true;
     }
     return true;
 }
@@ -916,30 +941,33 @@ void VisualEffectRetail::ApplyCursorControl(const float* ray)
     }
 }
 
+static inline bool IsDescNoParamPropagation(const EA::Swarm::cVisualEffectDescription* desc)
+{
+    bool noProp = (ReadBitset32(desc->mFlags) >> 7) & 1;
+    return noProp;
+}
+
 // @ 0x00a82cc0
 bool VisualEffectRetail::SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val)
 {
-    if (!mWorld)
-        return false;
-    if (mDesc && (ReadBitset32(mDesc->mFlags) & 0x80))
-        return false;
-    bool any = false;
-    if (idx > 9)
-        return false;
-    if (!mParams) {
-        void* mem = EAAllocate(sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
-        EffectParamsRetail* p = mem ? new (mem) EffectParamsRetail() : 0;
-        mParams = p;
+    if (mWorld && (!mDesc || !IsDescNoParamPropagation(mDesc))) {
+        bool any = false;
+        if (idx > 9)
+            return false;
+        if (!mParams) {
+            void* mem = EAAllocate(sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
+            EffectParamsRetail* p = mem ? new (mem) EffectParamsRetail() : 0;
+            mParams = p;
+        }
+        mParams->UnknownStore(idx, val);
+        for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != mComponentRecs.mpEnd; ++rec) {
+            bool ignoreParams = (rec->mFlags >> 5) & 1;
+            if (!ignoreParams)
+                any = rec->mComponent->SetUnknownParam(idx, val) || any;
+        }
+        return any;
     }
-    mParams->UnknownStore(idx, val);
-    ComponentRecLayout* end = mComponentRecs.mpEnd;
-    for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-        if (rec->mFlags & 0x20)
-            continue;
-        if (rec->mComponent->SetUnknownParam(idx, val))
-            any = true;
-    }
-    return any;
+    return false;
 }
 
 // @ 0x00a83c00
@@ -947,51 +975,66 @@ VisualEffectStorage* VisualEffectStorage::Construct()
 {
     vftRefCount = &g_refCountBaseVtable;
     mnRefCount = 0;
+    _ReadWriteBarrier();
     vftComponent = &g_componentBaseVtable;
     vftRefCount = &g_componentBaseRefCountVtable;
+    _ReadWriteBarrier();
     vftVisualEffect = &g_visualEffectVtable;
     vftComponent = &g_visualEffectComponentVtable;
     vftRefCount = &g_visualEffectRefCountVtable;
     mRefCount = 0;
-    mStartTransitionFloat = 0.0f;
+    mStartTransition = 0;
     mDesc = 0;
     mEffectIDLow = 0xffffffffu;
     mEffectIDHigh = 0xffffffffu;
     mDescID = 0xffffffffu;
     mFlags = 0;
-    mWorldPosition = g_defaultPosition;
-    mWorldUp = g_defaultWorldUp;
+    mWorldPosition.x = g_defaultPosition.x;
+    mWorldPosition.y = g_defaultPosition.y;
+    mWorldPosition.z = g_defaultPosition.z;
+    mWorldUp.x = g_defaultWorldUp.x;
+    mWorldUp.y = g_defaultWorldUp.y;
+    mWorldUp.z = g_defaultWorldUp.z;
     mCurrentLODLerp = 0.0f;
     mCurrentLOD = 0;
     mCurrentRange.x = g_defaultRangeMin;
     mCurrentRange.y = g_defaultRangeMax;
-    mLODDistanceScale = g_one;
+    float one = g_one;
+    mLODDistanceScale = one;
     mNotifyMessageID = 0;
     mNotifyMessageUserData = 0;
 
-    mRigidTransform.mModificationCount = 0;
     mRigidTransform.mFlags = 0;
-    mRigidTransform.mTranslation = g_defaultPosition;
-    mRigidTransform.mScale = g_one;
-    mRigidTransform.mRotation = g_identityMatrix3;
+    mRigidTransform.mModificationCount = 0;
+    mRigidTransform.mTranslation.x = g_defaultPosition.x;
+    mRigidTransform.mTranslation.y = g_defaultPosition.y;
+    mRigidTransform.mTranslation.z = g_defaultPosition.z;
+    mRigidTransform.mScale = one;
+    mRigidTransform.mRotation.Assign(&g_identityMatrix3);
 
     mSourceTransform.mFlags = 0;
     mSourceTransform.mModificationCount = 0;
-    mSourceTransform.mTranslation = g_defaultPosition;
+    mSourceTransform.mTranslation.x = g_defaultPosition.x;
+    mSourceTransform.mTranslation.y = g_defaultPosition.y;
+    mSourceTransform.mTranslation.z = g_defaultPosition.z;
     mSourceTransform.mScale = g_one;
-    mSourceTransform.mRotation = g_identityMatrix3;
+    mSourceTransform.mRotation.Assign(&g_identityMatrix3);
 
     mCmptRigidTransform.mFlags = 0;
     mCmptRigidTransform.mModificationCount = 0;
-    mCmptRigidTransform.mTranslation = g_defaultPosition;
+    mCmptRigidTransform.mTranslation.x = g_defaultPosition.x;
+    mCmptRigidTransform.mTranslation.y = g_defaultPosition.y;
+    mCmptRigidTransform.mTranslation.z = g_defaultPosition.z;
     mCmptRigidTransform.mScale = g_one;
-    mCmptRigidTransform.mRotation = g_identityMatrix3;
+    mCmptRigidTransform.mRotation.Assign(&g_identityMatrix3);
 
     mCmptSourceTransform.mFlags = 0;
     mCmptSourceTransform.mModificationCount = 0;
-    mCmptSourceTransform.mTranslation = g_defaultPosition;
+    mCmptSourceTransform.mTranslation.x = g_defaultPosition.x;
+    mCmptSourceTransform.mTranslation.y = g_defaultPosition.y;
+    mCmptSourceTransform.mTranslation.z = g_defaultPosition.z;
     mCmptSourceTransform.mScale = g_one;
-    mCmptSourceTransform.mRotation = g_identityMatrix3;
+    mCmptSourceTransform.mRotation.Assign(&g_identityMatrix3);
 
     float zero = g_zero;
     mComponentRecs.mpBegin = 0;
