@@ -157,6 +157,17 @@ struct WStr {
     void Format(const wch* fmt, ...);
     void Resize(unsigned n);                    // 0x00429520
     void push_back(unsigned c);                 // 0x004f6510
+    // eastl::basic_string::find(c, 0): the index of the first c, or npos (0xffffffff)
+    __forceinline u32 find(wch c) const {
+        if (0u < (u32)(mpEnd - mpBegin)) {
+            const wch* p = mpBegin;
+            while (p != mpEnd && *p != c)
+                ++p;
+            if (p != mpEnd)
+                return (u32)(p - mpBegin);
+        }
+        return 0xffffffffu;
+    }
 
     WStr() {
         mpBegin = gEmptyWStr;
@@ -920,35 +931,27 @@ extern "C" WStr* FUN_0068a2e0()
     return &s;
 }
 
+// eastl CharStrlen on the quote literal, whose first character is not 0
+static __forceinline u32 QuoteLength(const wch* s)
+{
+    const wch* p = s;
+    do {
+        ++p;
+    } while (*p != 0);
+    return (u32)(p - s);
+}
+
 // @ 0x0068a320
 extern "C" void __stdcall ConvertStringToArgumentString(WStr* src, WStr* dst)
 {
     if (dst != src)
         dst->Assign(src->mpBegin, src->mpEnd);
 
-    const wch* begin = src->mpBegin;
-    const wch* end = src->mpEnd;
-    bool needQuote = true;
-
-    if (begin != end) {
-        const wch* p = begin;
-        while (p != end && *p != 1)
-            ++p;
-        if (p == begin) {
-            const wch* q = begin;
-            while (q != end && *q != 9)
-                ++q;
-            if (q == end)
-                needQuote = false;
-        }
-    }
-
-    if (needQuote) {
+    // Quoted unless the string starts with 0x01 and holds no tab.
+    if (src->find(1) != 0 || src->find(9) != 0xffffffffu) {
         const wch* lit = gLiteral1403308;
-        const wch* le = lit;
-        do { le += 1; } while (*le != 0);
-        dst->Insert(dst->mpBegin, lit, le);
-        dst->Append(lit, le);
+        dst->Insert(dst->mpBegin, lit, lit + QuoteLength(lit));
+        dst->Append(lit, lit + QuoteLength(lit));
     }
 }
 

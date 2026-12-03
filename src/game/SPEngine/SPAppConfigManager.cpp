@@ -104,7 +104,7 @@ bool __cdecl IsVistaKB940105Required();                                         
 bool __cdecl IsWorldLayoutFlagSet(int n);                                       // @ 0x00685520
 void* __cdecl InsertAutoRef(void* out, void* src);                              // @ 0x007c8af0
 void __cdecl ThrowBadPropListName();
-bool __cdecl SPKeyFromName(Key* key, const wchar_t* name, int a, int b);        // @ 0x0067dc20
+bool __cdecl SPKeyFromName(Key* key, const wchar_t* name, int a, int b);        // @ 0x0068d5a0
 void* __cdecl VecDoInsertValue();                                               // @ 0x011e0744
 void* __cdecl VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
 void __cdecl VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
@@ -118,7 +118,7 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 
 __declspec(dllimport) int __cdecl isdigit(int c);                               // IAT 0x13cc4cc
 __declspec(dllimport) unsigned long __cdecl strtoul(const char*, char**, int);  // IAT 0x13cc4f8
-extern "C" int __stdcall IsDebuggerPresent();
+extern "C" __declspec(dllimport) int __stdcall IsDebuggerPresent();
 
 inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
 {
@@ -330,11 +330,13 @@ struct PropList : RC {
 
 template <typename T> struct RefPtr;
 
+// Retail slot order (SP/cIPropertyManager.h's slots 8 and 9 are retail's +0x28 and +0x2c)
 struct IPropertyManager {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14();
-    virtual bool HasPropertyList(uint32_t instanceID, uint32_t groupID); // +0x18
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, RefPtr<PropList>& out); // +0x1c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual bool HasPropertyList(uint32_t instanceID, uint32_t groupID); // +0x28
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropList** out); // +0x2c
 };
 IPropertyManager* __cdecl GetPropertyManager();                 // @ 0x0067de30
 
@@ -381,6 +383,11 @@ struct RefPtr {
             if (pOld) pOld->Release();
         }
         return *this;
+    }
+    // EA::AutoRefCount::AsPointer: drops the object and hands out the slot for an out parameter
+    T** AsPointer() {
+        *this = 0;
+        return &mpObject;
     }
 };
 
@@ -1003,9 +1010,17 @@ extern IDev9* g_pD3D9Device;                                    // @ 0x016f89d0
 struct DispMode { unsigned int width, height, refresh, format; };
 DispMode D3D9GetDesktopDisplayMode();                           // @ 0x011f8270
 
+// The strings EA::ConvertToString16/8 return. eastl/string.h (hand-maintained) gives basic_string no destructor;
+// retail frees each returned temporary after use (eastl DeallocateSelf: when the capacity holds more than the 0).
+struct ConvertedString16 : eastl::basic_string<wchar_t, eastl::allocator> {
+    ~ConvertedString16() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+};
+struct ConvertedString8 : EaString8 {
+    ~ConvertedString8() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+};
 namespace EA {
-eastl::basic_string<wchar_t, eastl::allocator> ConvertToString16(const EaString8& s); // @ 0x0093c4d0
-EaString8 ConvertToString8(const wchar_t* p, int n = -1);       // @ 0x0093c440
+ConvertedString16 ConvertToString16(const EaString8& s);        // @ 0x0093c6d0
+ConvertedString8 ConvertToString8(const wchar_t* p, int n = -1); // @ 0x0093c440
 }
 void string8_sprintf(EaString8* s, const char* fmt, ...);       // @ 0x00472fe0
 
@@ -1017,6 +1032,13 @@ struct SpFloatVecView {
     float* mpBegin; float* mpEnd; float* mpCapacity; unsigned int pad[2];
     void resize(int n);                                         // @ 0x004afc80
 };
+
+// eastl basic_string::operator=
+inline void AssignString(EaString8& dst, const EaString8& src)
+{
+    if (&src != &dst)
+        dst.assign(src.mpBegin, src.mpEnd);
+}
 
 inline void AssignRaw(EaString8& dst, const StrRaw& src)
 {
@@ -2173,9 +2195,9 @@ void SomeOptionPropertiesCommand::Execute(cArguments* pArgs)
     cPropertyList* pList = GetTargetList(this, optArgs);
     Key key;
     SPKeyFromName(&key, (const wchar_t*)mainArgs[0], 0, 0);
-    IPropertyManager* pm = GetPropertyManager();
     RefPtr<PropList> result;
-    if (pm->GetPropertyList(key.mInstance, key.mGroup, result) && pList)
+    IPropertyManager* pm = GetPropertyManager();
+    if (pm->GetPropertyList(key.mInstance, key.mGroup, result.AsPointer()) && pList)
         ((PropList*)pList)->SetParent(result.mpObject);
 }
 
@@ -2228,8 +2250,8 @@ void SP::cConfigScriptState::GatherInformation()
     AssignRaw(str[4], sysInfo.s[7]);
 
     PathObj path(EA::ConvertToString16(*(EaString8*)&sysInfo.s[8]).mpBegin);
-    str[2] = EA::ConvertToString8(path.GetFirst(), -1);
-    str[3] = EA::ConvertToString8(path.GetSecond(), -1);
+    AssignString(str[2], EA::ConvertToString8(path.GetFirst(), -1));
+    AssignString(str[3], EA::ConvertToString8(path.GetSecond(), -1));
 
     num[0] = sysInfo.cpuSpeed;
     num[1] = (float)sysInfo.numCores;
