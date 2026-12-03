@@ -11,7 +11,9 @@ namespace EA { namespace Audio { class IConfiguration; } }
 namespace EA {
 namespace Audio {
 
-// dev size 0x360 -> retail size 0x364 (re-laid from the PDB, unverified in retail)
+// dev size 0x360 -> retail size 0x364 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration ~ResponseCurve() -> ~ResponseCurve() { if (mResponseCurveDataArray.mpBegin && mResponseCurveDataArray.mpBegin != mResponseCurveDataArray.mpPoolBegin) operator delete(mResponseCurveDataArray.mpBegin); }: retail inlines it: 0x00a445a0 (SPAudioSystem InitCurve) frees a stack curve's data at +0 through 0xf47380 only when it is not null and differs from the pool pointer at +0x10, with no destructor call (as the slices s00a41c40 and s00a43d30 write it)
 #pragma pack(push, 8)
 class ResponseCurve {
  public:
@@ -43,7 +45,7 @@ class ResponseCurve {
   bool SetResponseCurveData(float const *, int);                         // 0x00a1a590
   bool InitFromConfiguration(EA::Audio::IConfiguration *, unsigned int); // 0x00a1a9d0
   ResponseCurve();                                                       // 0x00a1aa50
-  ~ResponseCurve();                                                      // dev only
+  ~ResponseCurve() { if (mResponseCurveDataArray.mpBegin && mResponseCurveDataArray.mpBegin != mResponseCurveDataArray.mpPoolBegin) operator delete(mResponseCurveDataArray.mpBegin); } // dev only
   bool GetMaxInputValue(float &) const;                                  // dev only
   bool GetMinInputValue(float &) const;                                  // dev only
   void GetResponseCurveData(eastl::fixed_vector<EA::Audio::ResponseCurve::tPoint, 40, 1> &) const; // dev only

@@ -411,7 +411,6 @@ void FUN_00e25710(void* pA, void* pB);
 void FUN_009512c0();
 void* FUN_009512d0(void* pA, int32_t nLine);
 inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
-inline cSPVector2::cSPVector2(const cSPVector2& v) { x = v.x; y = v.y; }
 float* GetPropertyVector2(float* out, void* properties, uint32_t id, cSPVector2 fallback); // 0x00ac8f00
 void* GetTuningValue(void* pA);                 // 0x00c04590
 struct cCreatureModeTuning {

@@ -1396,7 +1396,7 @@ bool cSPUILayout::Init(const Key &key, bool b, unsigned int c)
     }
     cSPUILayoutObjectCollection *cur = mpObjectCollection.mpObject;
     if (cur) {
-        Key *dstKey = reinterpret_cast<Key *>(mResourceKey);
+        Key *dstKey = &mResourceKey;
         dstKey->mInstance = key.mInstance;
         dstKey->mType = key.mType;
         dstKey->mGroup = key.mGroup;

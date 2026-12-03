@@ -8,11 +8,13 @@
 
 namespace SP {
 
-// dev size 0x8 -> retail size 0x8 (re-laid from the PDB, unverified in retail)
+// dev size 0x8 -> retail size 0x8 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration cEditorUIState() -> cEditorUIState() : mIsRollover(false), mIsSelected(false), mUIState(SP::kSPUIStateDefault) {}: retail inlines it as three stores: 0x004c4650 (SPEditorSkinManager, /Od /Ob1) writes byte 0 at +0, byte 0 at +1 and dword 0 at +4 of a stack state before passing it by value, with no constructor call
 #pragma pack(push, 8)
 struct cEditorUIState {
  public:
-  cEditorUIState();                                                      // dev only
+  cEditorUIState() : mIsRollover(false), mIsSelected(false), mUIState(SP::kSPUIStateDefault) {} // dev only
   int operator==(SP::cEditorUIState const &);                            // dev only
 
  public:  // data (retail offsets)

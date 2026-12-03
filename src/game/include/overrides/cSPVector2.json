@@ -1,0 +1,12 @@
+{
+  "cSPVector2": {
+    "decl_overrides": [
+      {
+        "decl": "cSPVector2(cSPVector2 const &)",
+        "replace": "cSPVector2(cSPVector2 const & v) { x = v.x; y = v.y; }",
+        "evidence": "retail inlines it as two dword copies: 0x00f69f50 (SPTerrainEditor ReadTile) copies cSPVector2 values with no constructor call (SPCreatureDisplayStrategy.cpp defined the same body inline before this entry)"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}
