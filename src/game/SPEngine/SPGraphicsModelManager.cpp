@@ -4059,26 +4059,33 @@ void __fastcall DequeDoPopFront(int* self)
     }
 }
 
+struct CountSlot {
+    uint32_t mFlags;
+    uint32_t mValue[4];
+};
+
+struct SlotCountIterator {
+    CountSlot* mpSlot;
+    void Increment()
+    {
+        CountSlot* previous;
+        do {
+            previous = mpSlot++;
+            if ((unsigned char)(previous->mFlags >> 30) & 1)
+                break;
+        } while ((unsigned char)(mpSlot->mFlags >> 31) & 1);
+    }
+};
+
 // @ 0x00745660
-int SlotCount(uint32_t* first, uint32_t* last)
+int SlotCount(SlotCountIterator first, SlotCountIterator last)
 {
     int n = 0;
-    do {
-        uint32_t* p = first;
-        if (last == first)
-            return n;
-        do {
-            first = p + 5;
-            bool b = (*p >> 0x1e) & 1;
-            if (b)
-                break;
-            p = first;
-            bool b2 = (*first >> 0x1f) & 1;
-            if (!b2)
-                break;
-        } while (true);
+    while (last.mpSlot != first.mpSlot) {
+        first.Increment();
         ++n;
-    } while (true);
+    }
+    return n;
 }
 
 // @ 0x007456a0
