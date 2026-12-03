@@ -52,9 +52,6 @@ struct ParseFilesMessage {
     void* mpParser;     // +0x10
 };
 
-// Stopwatch has no cleanup in retail; keep its canonical layout and constructor.
-inline EA::Stopwatch::~Stopwatch() {}
-
 // Win32 / FileWatcher declarations
 extern "C" bool __cdecl DirectoryExists(const unsigned short*); // 0x009322b0
 extern "C" unsigned GetCurrentThreadIdCallback();               // 0x00922930

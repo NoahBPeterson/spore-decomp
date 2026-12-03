@@ -7,13 +7,16 @@
 
 namespace EA {
 
-// dev size 0x18 -> retail size 0x18 (all 4 members exact-backed)
+// dev size 0x18 -> retail size 0x18 (override)
 // evidence: view s00939a60 is the evidence: 4 of 4 shared members agree with the re-laid offsets, 3 byte-exact users, shifts [0], declared size 0x18
 // evidence: view s004cc190 agrees (4 shared)
 // evidence: view s005718f0 agrees (4 shared)
 // evidence: view s005fe1d0 agrees (4 shared)
 // evidence: view s0063e880 agrees (3 shared)
 // evidence: view s00a23360 agrees (3 shared)
+// evidence: override applied: declaration overrides and one retail-only method; layout is the PDB layout. GetElapsedTimeFloat is retail 0x005ff1a0 (byte-exact in s005fe1d0: `call 0x93a3a0 / fild qword / fmul [esi+0x14]`), not 0x0093a3a0; its address note is set by hand: on 2026-12-03 symbols/pdb_names.json mapped 0x0093a3a0 to it (a callee-single match) and had no entry for 0x005ff1a0, so until a maintainer moves that entry a regenerate writes 0x0093a3a0 on it
+// evidence: extra method __int64 GetElapsedTimeCycles() const: retail 0x0093a3a0 returns the elapsed stopwatch cycles (mnTotalElapsedTime plus the running interval less the cycle-reading overhead at 0x16699a0) as a 64-bit integer in edx:eax and leaves the x87 stack empty; byte-exact 0x005ff1a0 (s005fe1d0, GetElapsedTimeFloat) and byte-exact 0x0093a5e0 (UTFSpore_Win32/EAStopwatch.cpp, GetElapsedTime) call it and load its result with a signed `fild qword` before `fmul [this+0x14]`. The dev PDB has no method for it; the name is the one s005fe1d0 uses
+// evidence: declaration ~Stopwatch() -> ~Stopwatch() {}: the retail image has no Stopwatch destructor: retail ~cEffectsManager (0x00a6db40) leaves its Stopwatch member mTimer (+0x10) with no call and no EH frame. The dev PDB lists the destructor as a function (dev build); declared out of line, it made every class holding a Stopwatch call a function retail does not have
 #pragma pack(push, 8)
 class Stopwatch {
  public:
@@ -28,13 +31,14 @@ class Stopwatch {
     kUnitsUserDefined = 1000,
   };
   void Restart();                                                        // 0x00571e80
+  float GetElapsedTimeFloat() const;                                     // 0x005ff1a0
   void SetUnits(int);                                                    // 0x0093a1a0
-  float GetElapsedTimeFloat() const;                                     // 0x0093a3a0
+  __int64 GetElapsedTimeCycles() const;                                  // 0x0093a3a0
   Stopwatch(int, bool);                                                  // 0x0093a560
   unsigned __int64 GetElapsedTime() const;                               // 0x0093a5e0
   static unsigned __int64 GetCPUCycle();                                 // dev only
   static unsigned __int64 GetStopwatchCycle();                           // dev only
-  ~Stopwatch();                                                          // dev only
+  ~Stopwatch() {}                                                        // dev only
   void Start();                                                          // dev only
   bool IsRunning() const;                                                // dev only
   void Reset();                                                          // dev only
