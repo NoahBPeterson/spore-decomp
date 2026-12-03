@@ -1766,13 +1766,10 @@ void cCreatureCamera::FUN_00d21b10(float x, float y, float z)
 {
     mF180 = x;
     mF18C = x;
-    // retail clamps with maxss/minss: the value is the second operand on NaN, so the
-    // comparison forms below (not "if (v < lo)") are the ones with matching semantics.
-    float yy = y > mPitchLimits.x ? y : mPitchLimits.x;
-    yy = yy < mPitchLimits.y ? yy : mPitchLimits.y;
+    float yy = SseClamp(y, mPitchLimits.x, mPitchLimits.y);
     mF184 = yy;
     mF190 = yy;
-    float zz = z > 0.1f ? z : 0.1f;
+    float zz = Max(0.1f, z);
     mF188 = zz;
     mF194 = zz;
     mTransformNeedsUpdating = true;
