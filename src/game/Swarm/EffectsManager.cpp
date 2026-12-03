@@ -52,7 +52,7 @@ extern const float kZero;            // 0x01485378
 extern const float kPoint1;          // 0x01488874
 extern const float kPoint9;          // 0x013ec4b4
 extern const float kPoint4;          // 0x013ec434
-extern void* gEmptyString16;         // 0x01667bac
+extern char  gEmptyString16[];       // 0x01667bac
 extern char  kVtA2c[];               // 0x01455a2c
 extern char  kVtA64[];               // 0x01455a64
 extern char  kVtA98[];               // 0x01455a98
@@ -907,7 +907,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             mDensity = x / (float)m6c;
     }
 
-    float sim = mTimer.GetElapsedTimeFloat() * mTimer.mfStopwatchCyclesToUnitsCoefficient;
+    float sim = mTimer.GetElapsedTimeCycles() * mTimer.mfStopwatchCyclesToUnitsCoefficient;
     mDampedSimTimeInMS = (sim - mDampedSimTimeInMS) * kPoint1 + mDampedSimTimeInMS;
 }
 }}  // namespace EA::Swarm
@@ -1470,7 +1470,7 @@ void* cEffectsManager_ctor(void* self)
     mgr->m6c = 0;
     mgr->m70 = 0;
     MemSet(&mgr->mResInfo, 0, sizeof(mgr->mResInfo));
-    char* emptyStr = (char*)gEmptyString16;
+    char* emptyStr = gEmptyString16;
     mgr->mStatsStr.mpBegin = emptyStr;
     mgr->mStatsStr.mpEnd = emptyStr;
     mgr->mStatsStr.mpCapacity = emptyStr + 1;
