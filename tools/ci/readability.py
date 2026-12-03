@@ -25,6 +25,9 @@ What counts, outside comments and string literals (each is one point):
   locals   machine variable names: lift2il's `t1001`, `v_l16`, `edx_unused`; Ghidra's `param_1`, `local_10`,
            `iVar1`, `uStack_8`, `in_ECX`, `extraout_EAX`, `unaff_ESI`.
   protos   functions declared without parameter types: `void FUN_00abcdef(...);`.
+  caselits `case` labels written as a bare number (`case 4:`, `case 0x5d68776:`, `case (int)0x80000003:`), which the
+           original almost always spelled as an enum value or a named constant (an event type, a hash ID, a message
+           ID, an error code). Char literals and labels that name something (`case kArray | 0x38:`) do not count.
   types    per file in src/game (outside src/game/include), the site's Burndown type counts (tools/site/burndown.py):
            local copies of a class the development build has, stand-ins named by address, records with filler members,
            and casts to those stand-ins. Replacing a copy with its header or a stand-in with its real class lowers it.
@@ -74,6 +77,9 @@ CATEGORIES = {
                re.compile(r"\b(?:[a-z]{1,3})Var\d+\b"), re.compile(r"\b[a-z]{0,3}Stack_?[0-9a-f]+\b"),
                re.compile(r"\b(?:in|extraout|unaff)_[A-Z]\w*")],
     "protos": [re.compile(r"\b[A-Za-z_]\w*\s*\(\s*\.\.\.\s*\)\s*;")],
+    # a numeric literal, after an optional C cast and minus sign
+    "caselits": [re.compile(r"\bcase\s+(?:\(\s*(?:unsigned\s+|signed\s+)?\w+\s*\)\s*)?-?\s*"
+                            r"(?:0[xX][0-9a-fA-F]+|\d+)[uUlL]{0,3}\s*:(?!:)")],
 }
 _STRIP = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 
