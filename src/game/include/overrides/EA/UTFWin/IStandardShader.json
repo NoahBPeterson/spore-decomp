@@ -5,7 +5,7 @@
       {
         "before_dev_slot": 7,
         "count": 1,
-        "evidence": "the implementer cSPUIShaderProxy's retail vtable 0x141a668 (stored by its constructor 0x82f410) has an extra slot 7 (+0x1c, 0x82e400: no argument, `mov eax,[0x15fd918]; mov ecx,[eax+0x3c]; cmp [ecx+0x110],0; setne al; ret`) between End (slot 6, 0x82f0a0) and Init; Init is slot 8 (0xb1fbf0, `mov al,1; ret`), called at +0x20 by Init2DSystem 0x82f760, and Shutdown slot 9 (0xc2e4e0, `ret`), called at +0x24 by Shutdown2DSystem 0x82f8a0 (equivalent row)"
+        "evidence": "the implementer cSPUIShaderProxy's retail vtable 0x141a668 (stored by its constructor 0x82f410) has an extra slot 7 (+0x1c, 0x82e400, byte-exact as the free function AppFlagSet in Spui/SPUIShader.cpp: no argument, `mov eax,[0x15fd918]; mov ecx,[eax+0x3c]; cmp [ecx+0x110],0; setne al; ret`) between End (slot 6, 0x82f0a0) and Init; Init is slot 8 (0xb1fbf0, `mov al,1; ret`), called at +0x20 by Init2DSystem 0x82f760, and Shutdown slot 9 (0xc2e4e0, `ret`), called at +0x24 by Shutdown2DSystem 0x82f8a0 (equivalent row, which now calls it as GetShaderProxy()->Shutdown())"
       }
     ],
     "vtable_insert_unlocated": true,

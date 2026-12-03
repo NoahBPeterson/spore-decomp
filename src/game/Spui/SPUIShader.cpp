@@ -1108,8 +1108,7 @@ void Shutdown2DSystem()
     SPUIShader2D* o = g_pShader2D;
     if (--*(int*)((char*)o + 0xc60) == 0)
         ((BlobObj*)((char*)o + 0xc28))->Shutdown();
-    cSPUIShaderProxy* p = GetShaderProxy();
-    ((void (__thiscall*)(cSPUIShaderProxy*))(*(void***)p)[0x24 / 4])(p);
+    GetShaderProxy()->Shutdown();
     cSPUIShaderProxy* q = g_pShaderProxy;
     if (q) {
         g_pShaderProxy = 0;

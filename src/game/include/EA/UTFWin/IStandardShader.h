@@ -18,10 +18,11 @@ class IStandardShader : public EA::UTFWin::IShader /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 10 retail slots, 9 dev slots
   // no IStandardShader vtable in retail; the implementer cSPUIShaderProxy's vtable 0x0141a668 (stored by its
-  // constructor 0x0082f410) has one slot the dev PDB lacks, at slot 7 (+0x1c, 0x0082e400): it takes no argument
-  // and returns whether an app property flag is set (`sAppProperties` 0x015fd918, `[[+0x3c]+0x110] != 0`). The name
-  // is ours. Init and Shutdown follow at slots 8 and 9 (0x00b1fbf0 `mov al,1; ret`, 0x00c2e4e0 `ret`), where
-  // Init2DSystem 0x0082f760 and Shutdown2DSystem 0x0082f8a0 call them (+0x20, +0x24).
+  // constructor 0x0082f410) has one slot the dev PDB lacks, at slot 7 (+0x1c, 0x0082e400, byte-exact as the free
+  // function AppFlagSet in Spui/SPUIShader.cpp): it takes no argument and returns whether an app property flag is
+  // set (`sAppProperties` 0x015fd918, `[[+0x3c]+0x110] != 0`). The name is ours. Init and Shutdown follow at slots 8
+  // and 9 (0x00b1fbf0 `mov al,1; ret`, 0x00c2e4e0 `ret`), where Init2DSystem 0x0082f760 and Shutdown2DSystem
+  // 0x0082f8a0 (equivalent row) call them (+0x20, +0x24).
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from cSPUIShaderProxy)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from cSPUIShaderProxy)
   virtual ~IStandardShader();                                            // slot 2, (no retail slot), dtor body dev only
