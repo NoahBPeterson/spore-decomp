@@ -21,3 +21,5 @@
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@CmdBase@@QAEXPAVcArguments@ArgScript@EA@@@Z  007d1970  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?ReadDescription@@YAXPAXHPAUcGameModelDescription@@@Z  007d4300  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?SWARM_GameModelAddCommands@@YAXPAX0PAH@Z  007d2670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?OnEndBlock@cGameModelEffectCommand@@QAEXD@Z  007d2ee0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGameModelAnimateCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d3930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

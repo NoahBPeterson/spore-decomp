@@ -129,6 +129,7 @@ struct ModelVec {
     T* mpCapacity;
     void* mAlloc1;
     void* mAlloc2;
+    void DoInsertAtEnd(const T& v);   // 0x007d3670
 };
 
 struct Vec20 {
@@ -367,7 +368,7 @@ struct cGameModelEffectCommand : cCommandBase {
     char  mCommands[0x20];        // +0x10
     void* mField30;               // +0x30
     GameModelState mGameModelState; // +0x34
-    eastl::string16 mDescName;    // +0xc8
+    eastl::string8 mDescName;     // +0xc8
     void OnEndBlock(char b);      // 0x007d2ee0
     void Execute(cArguments& args); // 0x007d41f0
 };
@@ -440,6 +441,11 @@ struct ModelError {
 
 struct FloatVec {
     float* mpBegin; float* mpEnd; float* mpCapacity; void* mAlloc1; void* mAlloc2;
+    void DoInsertValue(float* pos, const float& v);   // 0x00455660
+    void push_back(const float& v) {
+        if (mpEnd < mpCapacity) { float* p = mpEnd++; if (p) *p = v; }
+        else DoInsertValue(mpEnd, v);
+    }
     void destroy() { if (mpBegin) operator delete[](mpBegin); mpBegin = mpEnd = mpCapacity = 0; }
     void copy_from(const FloatVec& o) {
         unsigned n = (unsigned)(o.mpEnd - o.mpBegin);
@@ -458,7 +464,7 @@ struct AnimCurve {                      // size 0x2c
     FloatVec mCurve;                    // +0x08
     float mA;                           // +0x1c
     float mB;                           // +0x20
-    float mC;                           // +0x24
+    uint32_t mC;                        // +0x24
     uint8_t mMode;                      // +0x28
     AnimCurve() {
         mX = 0; mY = 0;
@@ -1198,14 +1204,14 @@ void SplitDoInsertValue(ModelVec<SplitCtrl>* v, SplitCtrl* pos, unsigned n, Spli
     v->mpBegin = buf; v->mpEnd = end; v->mpCapacity = buf + newCap;
 }
 
+struct GMDescInstaller { void InstallA(const char* name, int index, cGameModelDescription* d); };  // 0x00a6f9c0
+
 // @ 0x007d2ee0
 void cGameModelEffectCommand::OnEndBlock(char b)
 {
     if (b == 0) {
-        void* s = operator new(0x8c, "Swarm", 0, 0, 0, 0);
-        if (s) CopyState(s, &mGameModelState.mDesc);
-        else s = 0;
-        AddDescription(mField30, mDescName.mpBegin, 0x25, s);
+        cGameModelDescription* s = new ("Swarm", 0, 0, 0, 0) cGameModelDescription(&mGameModelState.mDesc);
+        ((GMDescInstaller*)mField30)->InstallA(mDescName.mpBegin, 0x25, s);
     }
     if (mDescName.mpBegin != mDescName.mpEnd) {
         *mDescName.mpBegin = 0;
@@ -1373,39 +1379,40 @@ void cGameModelAnimateCommand::Execute(cArguments& args)
     int count;
     const char* const* av = args.MainArguments(&count, 1, 0x7fffffff);
 
-    AnimCurve curve;
-    sub_7d3670(&mState->mDesc.mAnimationCurves, &curve);
+    {
+        AnimCurve curve;
+        mState->mDesc.mAnimationCurves.DoInsertAtEnd(curve);
+    }
     AnimCurve* e = mState->mDesc.mAnimationCurves.mpEnd - 1;
-    ArgParser* parser = (ArgParser*)mParser;
 
     for (int i = 0; i < count; ++i) {
-        float f = parser->ParseFloat(av[i]);
-        sub_455660(&e->mCurve, &f);
+        float f = ((ArgParser*)mParser)->ParseFloat(av[i]);
+        e->mCurve.push_back(f);
     }
 
-    int n;
-    const char* const* length = args.OptionArguments("length", &n, 1, 2);
+    const char* const* length = args.OptionArguments("length", &count, 1, 2);
     if (length) {
-        float f = parser->ParseFloat(length[0]);
-        e->mX = f;
-        e->mY = f;
-        if (n > 1) {
-            float g = parser->ParseFloat(length[1]);
+        e->mY = e->mX = ((ArgParser*)mParser)->ParseFloat(length[0]);
+        if (count > 1) {
+            float g = ((ArgParser*)mParser)->ParseFloat(length[1]);
             e->mX -= g;
             e->mY += g;
         }
     }
     const char* const* channel = args.OptionArguments("channel", 1);
-    e->mC = channel ? FNVHash(channel[0], 0x811c9dc5, 1) : 0;
+    if (channel) {
+        const char* nm = *channel;
+        e->mC = FNVHash(nm, 0x811c9dc5, 1);
+    } else e->mC = 0;
     if (args.HasFlag("sustain")) e->mMode = 1;
     else if (args.HasFlag("single")) e->mMode = 2;
     else if (args.HasFlag("loop")) e->mMode = 0;
     const char* const* vary = args.OptionArguments("vary", 1);
     if (vary)
-        e->mA = parser->ParseFloat(vary[0]);
+        e->mA = ((ArgParser*)mParser)->ParseFloat(vary[0]);
     const char* const* ss = args.OptionArguments("speedScale", 1);
     if (ss)
-        e->mB = parser->ParseFloat(ss[0]);
+        e->mB = ((ArgParser*)mParser)->ParseFloat(ss[0]);
 }
 
 // @ 0x007d3b60
