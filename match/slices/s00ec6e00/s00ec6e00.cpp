@@ -481,13 +481,18 @@ void FUN_00ec78e0(int param_1, int param_2)
 }
 
 // ---------------------------------------------------------------- 0x00ec7950
+int __cdecl FUN_00ec6a00(uint cardKind); // native enum-to-window-ID lookup
+
 // @ 0x00ec7950
 void FUN_00ec7950(void* owner)
 {
-    ListObj* list = (ListObj*)*g_16c757c;
-    for (int i = 0; i < (int)((char*)list->end - (char*)list->begin) >> 2; ++i) {
-        int id = FUN_00ec6a00(list->begin[i]);
-        UIObject* win = (UIObject*)((ILayout*)*g_16c7584)->FindWindowByID(id, 1);
+    struct CardRange { uint* begin; uint* end; };
+    ListObj* list = (ListObj*)g_16c757c;
+    CardRange& cards = *(CardRange*)&list->begin;
+    for (int i = 0; i < (int)(cards.end - cards.begin); ++i) {
+        int id = FUN_00ec6a00(cards.begin[i]);
+        ILayout* layout = (ILayout*)*g_16c7584;
+        UIObject* win = (UIObject*)layout->FindWindowByID(id, 1);
         UIObject* panel = (UIObject*)win->FindChild(0xcdfb1002u, 0);
         UIObject* sub = (UIObject*)win->FindChild(0xcdfb1003u, 0);
         FUN_00ec7770(owner, panel, 0, 0, (const wchar_t*)sub->GetText());

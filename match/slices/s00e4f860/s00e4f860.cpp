@@ -45,7 +45,7 @@ extern "C" {
   float     __cdecl FUN_01041cd0(float, float, float);
   void      __cdecl FUN_00e663b0(int, int);
   void*     __cdecl FUN_00e11e073e(void*, int, unsigned);
-  void*     __cdecl FUN_00b3d400(void*);
+  void*     __cdecl FUN_00b3d400();
   void      __cdecl FUN_00e18200(void*, int, int, int);
   void*     __cdecl FUN_00b3d4d0();
   void      __cdecl FUN_00ad7e40(void*);
@@ -420,25 +420,21 @@ void FUN_00e4fac0(char* self, int* state) {
 
 struct cUIMissionCardPanel16 {
   bool HasMissionCard(void* mission);       // 0x00e15cd0
-  void RemoveMissionCard(void* mission);    // 0x00e17fb0
-  void SetupMissionCard(int, int, bool);    // 0x00e18200
+  bool RemoveMissionCard(void* mission);    // 0x00e17fb0
+  void* SetupMissionCard(void* mission, int, int, bool);    // 0x00e18200
 };
+
+extern char g_16b3de8[]; // native mission-card records, stride 0x98
 
 // @ 0x00e4fe90  mission-card show/hide
 void FUN_00e4fe90(int idx, int mode) {
-  char* p = (char*)0x16b3de8 + idx * 0x98;
+  char* mission = g_16b3de8 + idx * 0x98;
   if (mode == 1 || (mode == 2 && idx != 3)) {
-    cUIMissionCardPanel16* panel = (cUIMissionCardPanel16*)FUN_00b3d400(p);
-    if (!panel->HasMissionCard(p)) {
-      panel = (cUIMissionCardPanel16*)FUN_00b3d400(p);
-      panel->SetupMissionCard(1, 1, idx == 1);
-    }
+    if (!((cUIMissionCardPanel16*)FUN_00b3d400())->HasMissionCard(mission))
+      ((cUIMissionCardPanel16*)FUN_00b3d400())->SetupMissionCard(mission, 1, 1, idx == 1);
   } else {
-    cUIMissionCardPanel16* panel = (cUIMissionCardPanel16*)FUN_00b3d400(p);
-    if (panel->HasMissionCard(p)) {
-      panel = (cUIMissionCardPanel16*)FUN_00b3d400(p);
-      panel->RemoveMissionCard(p);
-    }
+    if (((cUIMissionCardPanel16*)FUN_00b3d400())->HasMissionCard(mission) == true)
+      ((cUIMissionCardPanel16*)FUN_00b3d400())->RemoveMissionCard(mission);
   }
 }
 

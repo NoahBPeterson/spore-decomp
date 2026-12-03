@@ -2,7 +2,6 @@
 00f0a1e0  590  per-scenario UI refresh; approximate. flags /O2 /MD /Gy /TP; difftest WEAK
 00f0a440  16  schedule: progress UI update; complete and every call, offset and branch agrees; retail saves ebx/esi/edi in the prologue and lays the `trigger==1 || trigger==2` tail-call block inline before the main path, while cl sinks the three pushes to first use and puts the merged tail-call block after the main path (ours 346 vs retail 349). Two separate ifs or a bool local collapse the block to 333; no goto-free source pins the block/push order. flags /O2 /MD /Gy /TP; difftest WEAK
 00f0a5a0  118  tutorial slot advance; control flow reproduced. flags /O2 /MD /Gy /TP; difftest WEAK
-00f0a750  95   tutorial activate; approximate. flags /O2 /MD /Gy /TP; difftest UNSUPPORTED (0 valid inputs)
 00f0a7e0  173  compare tutorial records; approximate. flags /O2 /MD /Gy /TP; difftest UNSUPPORTED (ecx at entry: false positive, original is cdecl and only does nop lea ecx,[ecx]; left as is)
 00f0a950  228  fill tutorial records; approximate. flags /O2 /MD /Gy /TP; difftest UNSUPPORTED (0 valid inputs)
 00f0aa80  151  refresh tutorials; approximate. flags /O2 /MD /Gy /TP; difftest WEAK

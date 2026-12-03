@@ -511,27 +511,29 @@ void FUN_00f0a6c0(int* obj)
 // ---------------------------------------------------------------------------
 // 0x00f0a750
 // ---------------------------------------------------------------------------
-extern int  FUN_00f1a070(void*);         // 0x00f1a070
-extern int  FUN_00c03190(int, int, float, int, int, void*, int);   // 0x00c03190
+extern const float g_148ba04; // native maximum range
+struct cCreatureAnimal {
+    void* PlayAnimation(unsigned __int64 flags, float range, int, int, void*, int); // 0x00c03190
+};
 
 // FUN_00f1b360 / FUN_00f1b2f0: thiscall, this = GD78() object.
 struct GameData78Methods {
-    int  __thiscall FUN_00f1b360(void* p);   // 0x00f1b360
-    void __thiscall FUN_00f1b2f0(void* p);   // 0x00f1b2f0
+    bool __thiscall FUN_00f1a070(void* p);   // 0x00f1a070
+    bool __thiscall FUN_00f1b360(void* p);   // 0x00f1b360
+    bool __thiscall FUN_00f1b2f0(void* p);   // 0x00f1b2f0
 };
 
 // @ 0x00f0a750
 void FUN_00f0a750(void* p)
 {
-    if (!FUN_00f1a070(p)) {
-        int av = NounManager_()->GetAvatar();
-        int r = FUN_00c03190(0, 0x40000, 3.402823466e38f, 10, 0, p, 0);
-        *(int*)(r + 0x10) = 0x100;
+    if (!((GameData78Methods*)GD78())->FUN_00f1a070(p)) {
+        cCreatureAnimal* avatar = (cCreatureAnimal*)NounManager_()->GetAvatar();
+        void* stimulus = avatar->PlayAnimation(0x4000000000000ui64, g_148ba04, 10, 0, p, 0);
+        *(int*)((char*)stimulus + 0x10) = 0x100;
         return;
     }
-    GameData78Methods* g = (GameData78Methods*)GD78();
-    if (g->FUN_00f1b360(p))
-        g->FUN_00f1b2f0(p);
+    if (((GameData78Methods*)GD78())->FUN_00f1b360(p))
+        ((GameData78Methods*)GD78())->FUN_00f1b2f0(p);
     else if (FUN_00f0a640((int)p))
         FUN_00f0a6c0((int*)p);
 }

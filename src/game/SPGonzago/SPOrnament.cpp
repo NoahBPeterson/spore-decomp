@@ -26,6 +26,8 @@ extern "C" char g_146c56c[];
 #include "SP/cSpatialObject.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
 #include "SP/cCombatant.h"
 #include "SP/cInterCityRoad.h"
 #include <new>
@@ -44,7 +46,7 @@ extern "C" char g_146c56c[];
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
-extern const void* sOrnamentFields;
+extern SP::cDataSerializerGeneric sOrnamentFields[]; // 0x01573fe0
 
 // ---- items of slice s00c3ee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -216,7 +218,7 @@ public:
     void AttachEffect(void* pEffect);
 };
 void* CastHitSphereBase(void* pObject);
-extern const void* sOrnamentFields;
+
 // ---- items of slice s00c3ee20 end
 
 // ---- items of slice s00c404c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -838,18 +840,23 @@ bool cInteractiveOrnament::SetNextDestructedState()
     return bAdvanced;
 }
 
+bool __cdecl WriteOrnamentType(EA::IO::IStream*, const uint32_t*, int, int); // 0x0093aa70
+
+static inline void WriteOrnamentType(EA::IO::IStream* stream, uint32_t type)
+{
+    WriteOrnamentType(stream, &type, 1, 0);
+}
+
 // @ 0x00c40270
 bool cInteractiveOrnament::Write(void* pData)
 {
-    IOStream* pStream = ((ISerializer*)pData)->GetStream();
-    uint32_t nType = 0x3a25119;
-    WriteUint32(pStream->GetStream(), &nType, 1, 0);
+    SP::cIObjectDatabaseOStream* output = static_cast<SP::cIObjectDatabaseOStream*>(pData);
+    WriteOrnamentType(output->GetRecord()->GetStream(), 0x3a25119);
 
-    bool bOk = cInteractableObject::Write(pData);
-
-    cVarListSerializer serializer(this, sOrnamentFields, 0x1a80d26);
-    if (bOk)
-        return serializer.Serialize(pData);
+    bool good = cInteractableObject::Write(pData);
+    SP::cVarListSerializer serializer(this, sOrnamentFields, SP::cVarListSerializer::kSignature);
+    if (good && serializer.Serialize(*output))
+        return true;
     return false;
 }
 

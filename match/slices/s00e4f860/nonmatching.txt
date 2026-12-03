@@ -1,6 +1,5 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
 00e4fbb0   93  table normalise loop: all six 2->1 checks present; table pointer arrives in EAX (register-convention), differs
-00e4fe90   78  mission-card show/hide: complete (direct Has/Remove/Setup panel calls, second getter on mutate); equiv WEAK (326 valid, 44.4% cov)
 00e50220  322  piecewise curve: complete (cp0/cp3 sentinels, cp2 first-arg fix, SSE clamps); equiv PASS (400 valid, 81.6% cov)
 00e4ff50  100  regalloc: zero-flag counter (0x390-0x397): whole function now 134/136 bytes, 2 bytes short; residual is only which registers hold the object and the 32-bit counter -- retail keeps p in edi and the int counter c in esi (mov al, bl -- a byte store from the 32-bit reg), we get p in esi and c in ebx (c2f reg directive for c refused: it asks for esi, a byte register). Levers tried: int c vs char c, c=(char)1, `!x` vs `x==0`, `else return 0`, restructure -- no register effect. Source spelling that would fix it: a 32-bit counter whose byte store reads bl, i.e. MSVC c2 choosing esi for the counter (it does not for this shape).
 00e500a0  158  UI notify handler: complete (0x5107b17/0x5107b1a paths, cheat/quit/messageserver); switch shape differs

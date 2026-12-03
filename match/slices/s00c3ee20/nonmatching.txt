@@ -5,4 +5,3 @@
 00c3fe70  150  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) ornament shutdown; the count/step table walk and the member frees are modelled with unresolved helpers; equiv FAIL (first mismatch execution)
 00c3ff10  493  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) ornament attach effect; the effect id switch and the effects-manager instance creation are unresolved so most of the body collapses; equiv UNSUPPORTED (unresolved effect helpers)
 00c40200  97  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) next destructed state; the schedule table stride and callback load differ from retail; equiv FAIL (first mismatch eax)
-00c40270  78  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) ornament write; the type dword and field serializer are unresolved; equiv UNSUPPORTED (unresolved field serializer)

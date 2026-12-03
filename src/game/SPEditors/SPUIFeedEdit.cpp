@@ -33,14 +33,10 @@ extern void* g_vt_13fff3c;
 extern void* g_vt_13fff2c;
 extern void* g_vt_13ec458;
 
-// Same entry point as FUN_0065c9a0, declared with the raw integer result so the
-// caller returns eax unchanged instead of zero-extending a bool.  __fastcall puts
-// self in ecx (the callee's `this`) and the window on the stack, matching __thiscall;
-// edx is an unused dummy.
-int __fastcall FUN_0065c9a0_int(void* self, void* dummy, void* win); // 0x0065c9a0
 #include <intrin.h>
 #include <string.h>
 #include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/Message.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "SP/cStringTokenTranslator.h"
 #include "SP/cString.h"
@@ -98,8 +94,6 @@ class cSPUIFeedEditAssetView {
   uint32_t GetEventMask() const;
   EA::ResourceMan::Key GetThumbnailBackdrop(unsigned int id) const;
   void SetMode(int mode);
-  bool FUN_0065c9a0(void* win);
-  int FUN_0065cec0(void* msg, void* data);
   void FUN_0065cf30(int a, int b, int c, int* asset);
 };
 struct CtorObj {
@@ -196,6 +190,15 @@ virtual void fb24();
 virtual void fb25();
 virtual void fb26();
   virtual FeedWin* FindWin(uint32_t id, int recursive);        // 0xf0
+  virtual void* GetChildAs(unsigned, EA::COM::InterfaceId, bool);
+  virtual bool IsChild(EA::UTFWin::IWindow*);
+  virtual bool HasFocus(int) const;
+  virtual bool HasCapture(int) const;
+  virtual void AddProc(EA::UTFWin::IWinProc*);                  // 0x104
+  virtual void RemoveProc(EA::UTFWin::IWinProc*);
+  virtual EA::UTFWin::IWinProc* NextProc(EA::UTFWin::IWinProc*);
+  virtual bool Resend(const EA::UTFWin::Message&);
+  virtual bool Notify(const EA::UTFWin::Message&);             // 0x114
 };
 // ---- items of slice s0065bf20 end
 
@@ -2312,16 +2315,14 @@ void SP::cSPUIFeedEditAssetView::SetMode(SP::cSPUIFeedEditAssetView::Mode mode)
 }
 
 // @ 0x0065c9a0
-bool cSPUIFeedEditAssetView::FUN_0065c9a0(void* win)
+bool SP::cSPUIFeedEditAssetView::OnTick(EA::UTFWin::IWindow* win)
 {
-  char* p = (char*)this;
-  if (win == *(void**)(p + 0x14) && *(int*)(p + 0x30) == 2 && 0.0f < *(float*)(p + 0x48)) {
-    float now = (float)(int)((void* (__cdecl *)(void))GetElapsedSeconds)();
-    if (0.35f < now - *(float*)(p + 0x48)) {
-      SetMode(1);
-      if (*(void**)(p + 0x14) && *(int*)(p + 0x44)) {
-        *(int*)(p + 0x44) = 0;
-        (*(FnPv)Vslot(*(void**)(p + 0x14), 0x104))((void*)*(void**)(p + 0x14), this);
+  if (win == mpRootWin && mnMode == kModeFlash && 0.0f < mfBlinkStart) {
+    if (0.35f < GetElapsedSeconds_f() - mfBlinkStart) {
+      SetMode(kModeNormal);
+      if (mpRootWin && mTickMask) {
+        mTickMask = 0;
+        reinterpret_cast<FeedWin*>(mpRootWin)->AddProc(this);
       }
     }
   }
@@ -2487,25 +2488,35 @@ __declspec(noinline) AssetInfo* FUN_0065ce10(AssetInfo* first, AssetInfo* last, 
   return out;
 }
 
+// The control-value event occupies the ordinary 28-byte UTFWin message.
+struct FeedControlValueMessage {
+  EA::UTFWin::IWindow* mSrc;
+  EA::UTFWin::IWindow* mDst;
+  unsigned mType;
+  unsigned mControlID;
+  unsigned mIndex;
+  unsigned mReserved;
+  EA::UTFWin::IWindow* mpRootWin;
+};
+
 // @ 0x0065cec0
-int cSPUIFeedEditAssetView::FUN_0065cec0(void* msg, void* data)
+bool SP::cSPUIFeedEditAssetView::DoMessage(EA::UTFWin::IWindow* win,
+                                         const EA::UTFWin::Message& message)
 {
-  struct MsgData { uint32_t pad00[2]; int id; };
-  int id = ((MsgData*)data)->id;
-  if (id == 7) {
-    struct S { uint32_t pad00[2]; int a; int b; int c; uint32_t pad14; void* e; } s;
-    s.c = mnMsgField_40;
-    s.e = mpWindow_14;
-    s.a = 0x17;
-    s.b = 0x590cb98;
-    int r = (*(FnRetI2)Vslot(msg, 0x114))(msg, &s);
-    return (r & 0xffffff00) | 1;
+  if (message.mType == EA::UTFWin::Message::kTypeMouseUp) {
+    FeedControlValueMessage event;
+    event.mIndex = mnIndex;
+    event.mpRootWin = mpRootWin;
+    event.mType = EA::UTFWin::Message::kTypeCtrlValueChanged;
+    event.mControlID = 0x590cb98;
+    reinterpret_cast<FeedWin*>(win)->Notify(reinterpret_cast<const EA::UTFWin::Message&>(event));
+    return true;
   }
-  if (id == 0xc)
-    return FUN_0065c9a0_int(this, 0, msg);
-  if (id == 0x11)
+  if (message.mType == EA::UTFWin::Message::kTypeTick)
+    return OnTick(win);
+  if (message.mType == EA::UTFWin::Message::kTypeDetach)
     ++g_15fa6e4;
-  return id & 0xffffff00;
+  return false;
 }
 
 // @ 0x0065cf30

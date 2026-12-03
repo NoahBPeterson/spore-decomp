@@ -1,9 +1,7 @@
 # va  diff-bytes  reason
 0065c840 282 SetMode: complete; vcall scheduling/register allocation differs
-0065c9a0 76 OnTick: complete; float x87 compare and vcall schedule differ
 0065cae0 117 enabled-state helper: complete; bool folding differs
 0065cc50 86 page-button enable helper: complete; register allocation differs
-0065cec0 80 DoMessage: complete; vcall arg packing differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 edx]
 0065cf30 132 SetAsset: complete; vcall/refcount schedule differs
 0065d260 361 schedule: cSPUIFeedEdit::UpdateGrid is complete. Retail (cl 15) keeps the view-pointer iterator in eax and end in [esp+0x1c] and never pushes ebp; ours uses ebp for the iterator (frame 0x0c + ebp push vs retail's 0x10, 394 vs 417 bytes). Retail also materialises both dwords of the 64-bit key compare (ecx = e[0] via [eax+edx], edx = e[1]) before comparing, and spells each window call in the VC8 shape mov edx,[ecx]; mov eax,[edx+0x7c]; call eax where our single-expression Vslot gives mov eax,[ecx]; mov edx,[eax+0x7c]; call edx. Rewriting the loop with locals for the pointers and the two compare words did not move either choice.
 0065d410 96 cSPUIFeedEdit::AssetRequestCallBack: complete; vcall/refcount register schedule differs

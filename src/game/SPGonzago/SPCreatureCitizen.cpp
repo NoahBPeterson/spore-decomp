@@ -488,7 +488,7 @@ public:
     void SetBundlePlacement(cBundle* pBundle);
     Vec3* GetBundlePosition(Vec3* pOut);
     bool IsLeader();
-    bool IsBefriended();
+    bool IsBefriended() const;
     int GetToolEffect(uint32_t nToolId);
     bool HasSpecializedTool(int nToolId);
 
@@ -2409,28 +2409,62 @@ float cCreatureBase::CalculateScale(int nUnused)
     return fScale;
 }
 
-// @ 0x00c23da0
-bool cSPCreatureCitizen::IsBefriended()
-{
-    bool bBefriended = false;
-    uint8_t bFlag = (**(uint8_t (__stdcall***)(void))((uint8_t*)this + 0xd0))();
-    if (bFlag == 0) {
-        void* pCreature = GetCreatureRoot();
-        if (pCreature != nullptr) {
-            int nRelation = GetCreatureSocialRelation((void*)((uint8_t*)this + 0xd0), nullptr, 0);
-            bBefriended = nRelation == 6;
-        }
-    } else if (*(int*)((uint8_t*)&mpToolTable + 0x18) != 0) {
-        cGameNounManager* pNouns = (cGameNounManager*)NounManager();
-        int* pTribe = (int*)pNouns->GetPlayerTribe();
-        void* pOther = *(void**)((uint8_t*)&mpToolTable + 0x18);
-        int nRelation = GetCreatureSocialRelation(pOther, pTribe, 1);
-        bBefriended = nRelation == 4;
-    }
+// Native cTribe::GetPoliticalID is slot 0x4c (005aacf0, no arguments).
+// The generated cGameData slot labels are shifted at this point.
+struct CitizenTribeView {
+    struct VTable {
+        void* mPrecedingMethods[0x4c / 4];
+        unsigned (__thiscall* GetPoliticalID)(const CitizenTribeView*);
+    };
+    const VTable* mpVTable;
+};
+struct CitizenFriendshipView {
+    void** mpVTable;
+    uint8_t mBeforeSpecies[0xb28 - 4];
+    EA::ResourceMan::Key mSpeciesKey;             // 0xb28
+    uint8_t mBeforeGeneralFlags[0x24];
+    uint32_t mGeneralFlags;                       // 0xb58
+    uint8_t mBeforeOwnerTribe[0x4b8];
+    CitizenTribeView* mpOwnerTribe;                // 0x1014
 
-    if (((*(uint32_t*)((uint8_t*)this + 0xb60) >> 7) & 1) == 0 && !bBefriended)
-        return false;
-    return true;
+    bool IsAvatarSpecies() const
+    {
+        return ((bool (__thiscall*)(const CitizenFriendshipView*))mpVTable[0xd0 / 4])(this);
+    }
+};
+class CitizenSpeciesRelationshipManager {
+public:
+    int GetRelationship(const EA::ResourceMan::Key* species,
+                        const SP::cSPCreatureBase* avatar,
+                        const SP::cSPCreatureBase* creature); // 0x00ba3f90
+};
+class CitizenRelationshipManager {
+public:
+    int GetAttitude(unsigned subject, unsigned other, int flags); // 0x00d00a70
+};
+CitizenSpeciesRelationshipManager* GetCitizenSpeciesRelationshipManager(); // 0x00b3d4c0
+CitizenRelationshipManager* GetCitizenRelationshipManager(); // 0x00b3d2c0
+
+// @ 0x00c23da0
+bool cSPCreatureCitizen::IsBefriended() const
+{
+    const CitizenFriendshipView* citizen = reinterpret_cast<const CitizenFriendshipView*>(this);
+    bool befriended = false;
+    if (citizen->IsAvatarSpecies()) {
+        if (citizen->mpOwnerTribe != nullptr) {
+            CitizenTribeView* playerTribe = reinterpret_cast<CitizenTribeView*>(
+                static_cast<SP::cGameNounManager*>(NounManager())->GetPlayerTribe());
+            CitizenTribeView* tribe = citizen->mpOwnerTribe;
+            befriended = GetCitizenRelationshipManager()->GetAttitude(
+                tribe->mpVTable->GetPoliticalID(tribe),
+                playerTribe->mpVTable->GetPoliticalID(playerTribe), 1) == 4;
+        }
+    } else if (GetCitizenSpeciesRelationshipManager() != nullptr) {
+        befriended = GetCitizenSpeciesRelationshipManager()->GetRelationship(
+            &citizen->mSpeciesKey, nullptr, nullptr) == 6;
+    }
+    bool explicitlyBefriended = ((citizen->mGeneralFlags >> 7) & 1) != 0;
+    return explicitlyBefriended || befriended;
 }
 
 // @ 0x00c23e90
