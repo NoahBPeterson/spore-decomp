@@ -1514,6 +1514,7 @@ struct Updater {
 };
 Updater* GetUpdater();                                       // 0x00b3d490
 struct GameTimeManager {
+    int GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
 	void DecPauseGate(uint32_t gate);                        // 0x00b32250
 };
 GameTimeManager* GameTimeManager();                          // 0x00b3d380
@@ -1994,6 +1995,7 @@ struct X93a2e0 { void  Reset(); };
 }
 namespace UI {
 struct Xefcae0 { void  Tick(); };
+void FUN_00efcae0(); // no-argument UI operation; native ignores incoming ECX
 }
 namespace UI {
 struct Xf3be60 { void* Find(int id); };
@@ -6108,16 +6110,27 @@ bool __cdecl cScenarioPlayProgressBar_HasFlag()
 namespace UI {
 void cScenarioPlayProgressBar_s00f1_8eb0::Tick()
 {
-    int s = *(int*)((char*)this + 0x90);
-    if (s - 5 > 1)
+    struct ProgressState {
+        uint32_t mUnrecovered00[0x90 / 4];
+        int mState;
+        uint32_t mPending;
+        EA::Stopwatch mStopwatch;
+    };
+    ProgressState* state = (ProgressState*)this;
+    switch (state->mState) {
+    case 5:
+    case 6:
+        break;
+    default:
         return;
-    if (*(int*)((char*)this + 0x94))
+    }
+    if (state->mPending != 0)
         return;
-    ((X93a2e0*)((char*)this + 0x98))->Reset();
-    int g = sub_b3d380();
-    if (sub_b320d0(0x04bf38a7u) > 0)
-        ((Xb32250*)(void*)g)->Release(0x04bf38a7u);
-    ((Xefcae0*)this)->Tick();
+    state->mStopwatch.Stop();
+    struct GameTimeManager* timeManager = ::GameTimeManager();
+    if (timeManager->GetPauseGateCount(0x04bf38a7u) > 0)
+        timeManager->DecPauseGate(0x04bf38a7u);
+    FUN_00efcae0();
 }
 }  // namespace UI
 

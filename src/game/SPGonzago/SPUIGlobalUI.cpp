@@ -836,18 +836,18 @@ void on_ban_content_button()
 }
 
 // @ 0x00e00a40
-char IsGameModeAllowed()
+bool IsGameModeAllowed()
 {
-    if (SP_GetCurrentGameMode() == (void*)0x1654c05) {
-        if (FUN_01021080_s00e0_0760() != 1 && FUN_01021080_s00e0_0760() != 2) return 0;
-    }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c02) {
-        if (((TC*)FUN_00cd40b0())->F_00cd44a0()) return 0;
-    }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
-        if (*(int*)((char*)g_16c7aa4 + 0xcc) != 1) return 0;
-    }
-    return 1;
+    bool allowed =
+        ((uint32_t)SP_GetCurrentGameMode() != kModeC05 ||
+         FUN_01021080_s00e0_0760() == 1 || FUN_01021080_s00e0_0760() == 2) &&
+        ((uint32_t)SP_GetCurrentGameMode() != kModeC02 ||
+         !((TC*)FUN_00cd40b0())->F_00cd44a0()) &&
+        ((uint32_t)SP_GetCurrentGameMode() != kModeC10 ||
+         ((GlobalState*)g_16c7aa4)->mFieldCC == 1);
+    if (allowed)
+        return true;
+    return false;
 }
 
 // @ 0x00e00aa0
