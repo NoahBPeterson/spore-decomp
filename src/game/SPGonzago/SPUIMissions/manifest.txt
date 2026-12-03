@@ -56,3 +56,4 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?UpdateCardPositions@cUIMissionCardPanel@@QAEXXZ  00e14b70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?DoExpand@cUIMissionCard@@QAEXXZ  00e17cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ??1cUIMissionCardPanel_s00e1_5910@@UAE@XZ  00e15910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?ReleaseAll@cUIMissionCardList@@QAEXXZ  00e180d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

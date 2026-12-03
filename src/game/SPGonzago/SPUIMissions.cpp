@@ -4649,29 +4649,43 @@ bool cUIMissionCardPanel_s00e1_7c10::RemoveMissionCard(void *mission)
     return false;
 }
 
+struct MissionCardHandler {
+    virtual void v0();
+    virtual void v1();
+    virtual int AddRef();
+    virtual int Release();
+    void Shutdown(); // 0x00e492d0
+};
+struct MissionCardRange {
+    void** begin;
+    void** end;
+    void** Erase(void** first, void** last); // 0x00e25bd0
+};
+
 // @ 0x00e180d0
 void cUIMissionCardList::ReleaseAll()
 {
-    int n = (int)(m_vec2c - m_vec28);
+    MissionCardRange& cards = *(MissionCardRange*)&m_vec28;
+    int n = (int)(cards.end - cards.begin);
     for (int i = 0; i < n; i++) {
-        void *obj = m_vec28[i];
-        ((void (__thiscall *)(void *))(*(void ***)obj)[0x1c / 4])(obj);
+        void* card = cards.begin[i];
+        ((void (__thiscall *)(void*))(*(void***)card)[0x1c / 4])(card);
     }
-    ((void (__thiscall *)(void *, void **, void **))FUN_00e25bd0)(&m_vec28, m_vec28, m_vec2c);
-    if (m_field54 != 0) {
-        void *lay = m_field54;
-        ((void (__thiscall *)(void *, int))FUN_00811ad0)(lay, 1);
-        if (lay != 0) {
+    cards.Erase(cards.begin, cards.end);
+    if (m_field54) {
+        ((cSPUILayout*)m_field54)->Shutdown(true);
+        cSPUILayout* layout = (cSPUILayout*)m_field54;
+        if (layout) {
             m_field54 = 0;
-            ((void (__thiscall *)(void *))(*(void ***)lay)[2])(lay);
+            layout->Release();
         }
     }
-    if (m_field3c != 0) {
-        void *h = m_field3c;
-        ((void (__thiscall *)(void *))FUN_00e492d0)(h);
-        if (h != 0) {
+    if (m_field3c) {
+        ((MissionCardHandler*)m_field3c)->Shutdown();
+        MissionCardHandler* handler = (MissionCardHandler*)m_field3c;
+        if (handler) {
             m_field3c = 0;
-            ((void (__thiscall *)(void *))(*(void ***)h)[3])(h);
+            handler->Release();
         }
     }
 }

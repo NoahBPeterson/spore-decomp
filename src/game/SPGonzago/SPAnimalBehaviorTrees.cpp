@@ -47,6 +47,8 @@ using SP::cILocomotion;
 #include "SP/cPropertyList.h"
 using SP::cPropertyList;
 #include "EA/COM/IRefCount.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 using EA::COM::IRefCount;
 using SP::cString;
 using EA::Random::RandomLinearCongruential;
@@ -144,6 +146,47 @@ void GatherBehaviorValues(void* pOut, void* pKey, int a, int b, int c);
 void GatherBehaviorVectors(void* pOut, void* pKey, void* pExtra, int a, int b);
 void RandomUint32Uniform(void* pRandom, uint32_t nRange);
 extern uint32_t gAvoidanceFilterTable[0x40];
+struct BehaviorTextMask {
+    uint32_t mBits[5];
+};
+struct BehaviorTextRecords {
+    cBehaviorRecordSlot* mpBegin;
+    cBehaviorRecordSlot* mpEnd;
+    cBehaviorRecordSlot* mpCapacity;
+    eastl::allocator mAllocator;
+};
+struct BehaviorTextEntry {
+    eastl::string8 mName;
+    BehaviorTextRecords mRecords;                    // 0x10
+};
+struct BehaviorTextMap {
+    typedef eastl::pair<const int, BehaviorTextEntry> value_type;
+    typedef eastl::rbtree_iterator<value_type> iterator;
+    eastl::less<int> mCompare;
+    eastl::rbtree_node_base mAnchor;                   // 0x04
+    uint32_t mSize;
+    eastl::allocator mAllocator;
+
+    iterator find(const int& key);                    // 0x00e39fb0
+    BehaviorTextEntry& operator[](const int& key);     // 0x00682af0
+    iterator end() { return iterator(&mAnchor); }
+};
+class BehaviorTextResourceView : public EA::ResourceMan::Resource {
+public:
+    uint8_t mOtherRecords[0x20];
+    BehaviorTextMap mTextRecords;                     // 0x34
+};
+namespace EA { namespace ResourceMan {
+Manager* GetManager();                               // 0x0067dcd0
+}}
+class BehaviorTextSelector {
+public:
+    bool SelectRecord(const BehaviorTextRecords* records, const BehaviorTextMask* mask,
+                      SP::cString* text);             // 0x00aee680
+    void SelectResourceText(unsigned instance, int entry, const BehaviorTextMask* mask,
+                            SP::cString* text);
+};
+
 // ---- items of slice s00aee680 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -7209,13 +7252,24 @@ checkFlags:
 }
 
 // @ 0x00aeebe0
-void FilterBehaviorResource(void* pKey)
+void BehaviorTextSelector::SelectResourceText(unsigned instance, int entry,
+                                            const BehaviorTextMask* mask, SP::cString* text)
 {
-    cPropertyList* pRecord = (cPropertyList*)LookupResource(pKey);
-    if (pRecord != nullptr)
-        ApplyBehaviorRecordFlags((uint8_t*)pRecord + 0x10, pKey);
-    if (pRecord != nullptr)
-        pRecord->Release();
+    EA::ResourceMan::Resource* resource = nullptr;
+    EA::ResourceMan::Key key;
+    key.mType = 0x55ada24;
+    key.mGroup = 0x55ada23;
+    key.mInstance = instance;
+    EA::ResourceMan::GetManager()->GetResource(key, &resource, nullptr, nullptr, nullptr, nullptr);
+    BehaviorTextResourceView* table = static_cast<BehaviorTextResourceView*>(resource);
+    BehaviorTextMap* records = &table->mTextRecords;
+    if (records->find(entry).mpNode != &table->mTextRecords.mAnchor) {
+        BehaviorTextEntry& selected = (*records)[entry];
+        SelectRecord(&selected.mRecords, mask, text);
+        table = static_cast<BehaviorTextResourceView*>(resource);
+    }
+    if (table != nullptr)
+        table->Release();
 }
 
 // @ 0x00aeec90

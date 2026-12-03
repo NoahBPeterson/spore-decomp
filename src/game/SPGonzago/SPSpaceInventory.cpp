@@ -175,7 +175,7 @@ bool ReadInt32(void* pStream, uint32_t* pData, uint32_t nCount, int endian);
 }
 namespace EA {
 namespace Messaging {
-void RemoveHandler(void* pServer, void* pHandler, uint32_t* pIds, uint32_t nCount, uint32_t extra);
+bool RemoveHandler(Server* server, IHandler* handler, const uint32_t* ids, uint32_t count, int priority); // 0x00571db0
 }
 }
 struct VObj174;
@@ -355,12 +355,22 @@ bool         SP_GetPropertyAsText(void* pList, uint32_t key, void* pDst);       
 bool         SP_GetPropertyAsUint32Array(void* pList, uint32_t key, uint32_t& dstCount, void** pDst); // 0x006a0840
 VObj174*     GetUniverseContext();                      // 0x01021080
 cMessageServer* MessageServer();                        // 0x0067dcc0
-struct cLocalizedString {
-    char mData[0x14];
-    cLocalizedString();                                  // 0x006b5060
-    ~cLocalizedString();                                 // 0x006b5240
-    cLocalizedString& operator=(const cLocalizedString&); // 0x006b5430
-};
+typedef SP::cString cLocalizedString;
+
+// These native interface destructors only finish their base lifetime.
+inline EA::COM::IRefCount::~IRefCount() {}
+inline EA::Messaging::IHandler::~IHandler() {}
+inline EA::Messaging::AutoHandler::AutoHandler()
+    : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+inline EA::Messaging::AutoHandler::~AutoHandler()
+{
+    Server* server = mpServer;
+    if (server != 0) {
+        mpServer = 0;
+        EA::Messaging::RemoveHandler(server, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+    }
+}
+
 enum SpaceInventoryItemType {
     kItemNone = 0,
     kItemPlant = 1,
@@ -376,11 +386,8 @@ class cPropertyList : public VObj174 {
 public:
     bool GetProperty(uint32_t key, cProperty** out) { return v024(key, out); }
 };
-struct ItemRefCount {
-    virtual ~ItemRefCount();                             // 0x00
-    virtual void AddRef();                               // 0x04
-    virtual void Release();                              // 0x08
-    virtual int  GetReferenceCount();                    // 0x0c
+struct ItemRefCount : public EA::RefCountVTemplate<int> {
+    virtual ~ItemRefCount() {}
     virtual uint32_t GetType();                          // 0x10
     virtual void SetItemID(const ResourceKey& key);      // 0x14
     virtual const ResourceKey& GetItemID();              // 0x18
@@ -398,16 +405,10 @@ struct ItemRefCount {
     virtual void v48();                                  // 0x48
     virtual void ParseProp();                            // 0x4c
 
-    int32_t mRefCount;                                   // 0x04
 };
-struct ItemHandler {
-    virtual void h00();                                  // 0x00
-    virtual bool HandleMessage(uint32_t msgId, void* msg); // 0x04
-};
-struct cItemSerializable {
-    virtual void v00();                                  // 0x00
-    virtual void v04();                                  // 0x04
-    virtual void v08();                                  // 0x08
+typedef EA::Messaging::IHandler ItemHandler;
+struct cItemSerializable : public EA::COM::IRefCount {
+    virtual ~cItemSerializable() {}
     virtual void* Cast(uint32_t typeID);                 // 0x0c
     virtual void v10();                                  // 0x10
     virtual void v14();                                  // 0x14
@@ -417,6 +418,8 @@ struct cItemSerializable {
 };
 class cSpaceInventoryItem : public ItemRefCount, public ItemHandler, public cItemSerializable {
 public:
+    virtual int AddRef();
+    virtual int Release();
     /* 0x10 */ uint32_t  mItemCount;
     /* 0x14 */ SpaceInventoryItemType mItemType;
     /* 0x18 */ uint32_t  mItemCost;
@@ -429,11 +432,7 @@ public:
     /* 0x34 */ cLocalizedString mDescription;
     /* 0x48 */ cLocalizedString mDetailDescription;
     /* 0x5c */ ResourceKey mItemID;
-    /* 0x68 */ cMessageServer* mpMessageManager;
-    /* 0x6c */ ItemHandler* mpMessageListener;
-    /* 0x70 */ uint32_t* mpMessageIDs;
-    /* 0x74 */ uint32_t  mNumMessageIDs;
-    /* 0x78 */ int32_t   field_78;
+    /* 0x68 */ EA::Messaging::AutoHandler mAutoHandler;
 
     cSpaceInventoryItem();
     ~cSpaceInventoryItem();
@@ -638,6 +637,8 @@ struct ItemRefCount_s00c8_7be0 {
 };
 class cSpaceInventoryItem_s00c8_7be0 : public ItemRefCount_s00c8_7be0, public ItemHandler, public cItemSerializable {
 public:
+    using ItemRefCount_s00c8_7be0::AddRef;
+    using ItemRefCount_s00c8_7be0::Release;
     uint32_t mItemCount;                       // 0x10
     uint32_t mItemType;                        // 0x14
     uint32_t mItemCost;                        // 0x18
@@ -1055,30 +1056,20 @@ cSpaceInventoryItem::cSpaceInventoryItem()
       mbIsActive(false),
       mpCargoSlot(0),
       mpPropList(0),
-      mItemID(kDefaultItemID),
-      mpMessageManager(0),
-      mpMessageListener(0),
-      mpMessageIDs(0),
-      mNumMessageIDs(0),
-      field_78(0)
+      mItemID(kDefaultItemID)
 {
-    mpMessageManager = MessageServer();
-    mpMessageListener = static_cast<ItemHandler*>(this);
-    mpMessageIDs = kItemMessageIDs;
-    mNumMessageIDs = 1;
-    field_78 = 0;
-    if (mpMessageManager != 0 && mpMessageListener != 0)
-        mpMessageManager->AddHandler(mpMessageListener, 0xf62def);
+    mAutoHandler.mpServer = reinterpret_cast<EA::Messaging::Server*>(MessageServer());
+    mAutoHandler.mpHandler = static_cast<ItemHandler*>(this);
+    mAutoHandler.mpIdArray = kItemMessageIDs;
+    mAutoHandler.mnIdArrayCount = 1;
+    mAutoHandler.mnPriority = 0;
+    if (mAutoHandler.mpServer != 0 && mAutoHandler.mpHandler != 0)
+        reinterpret_cast<cMessageServer*>(mAutoHandler.mpServer)->AddHandler(mAutoHandler.mpHandler, 0xf62def);
 }
 
 // @ 0x00c87770
 cSpaceInventoryItem::~cSpaceInventoryItem()
 {
-    cMessageServer* pServer = mpMessageManager;
-    if (pServer != 0) {
-        mpMessageManager = 0;
-        EA::Messaging::RemoveHandler(pServer, mpMessageListener, mpMessageIDs, mNumMessageIDs, field_78);
-    }
 }
 
 // @ 0x00c877f0

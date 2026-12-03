@@ -2695,7 +2695,30 @@ void WritePropertyListAndPNG(void* self, void* a, void* b, void* c);
 }
 namespace SP {
 namespace Pollen {
-void* AllocateAndCopy70(unsigned int n, void* a, void* b);
+struct FeedReverseIterator {
+  FeedDescription* mpCurrent;
+  FeedReverseIterator(const FeedReverseIterator& other) : mpCurrent(other.mpCurrent) {}
+};
+struct FeedCopyIterator {
+  FeedDescription* mpCurrent;
+  FeedCopyIterator(const FeedCopyIterator& other) : mpCurrent(other.mpCurrent) {}
+};
+struct NontrivialFeedCopyTag {};
+FeedCopyIterator UninitializedCopyFeeds(FeedReverseIterator first, FeedReverseIterator last,
+                                      FeedDescription* destination, NontrivialFeedCopyTag); // 0x006195d0
+inline FeedCopyIterator UninitializedCopyFeeds(FeedReverseIterator first, FeedReverseIterator last,
+                                             FeedDescription* destination)
+{
+  NontrivialFeedCopyTag tag;
+  return UninitializedCopyFeeds(first, last, destination, tag);
+}
+struct FeedDescriptionVector {
+  FeedDescription* mpBegin;
+  FeedDescription* mpEnd;
+  FeedDescription* mpCapacity;
+  unsigned mAllocator[2];
+  FeedDescription* AllocateAndCopy(unsigned count, FeedReverseIterator first, FeedReverseIterator last);
+};
 }
 }
 // ---- items of slice s0061b3b0 end
@@ -5056,12 +5079,18 @@ cContentValidationTransaction::cContentValidationTransaction(const char* a, cons
 
 // @ 0x0061c1c0
 namespace SP { namespace Pollen {
-void* AllocateAndCopy70(unsigned int n, void* a, void* b)
+FeedDescription* FeedDescriptionVector::AllocateAndCopy(unsigned count,
+    FeedReverseIterator first, FeedReverseIterator last)
 {
-  (void)a;
-  (void)b;
-  if (n == 0) return 0;
-  return EASTL_allocator_allocate(n * 0x70, "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+  FeedDescription* destination;
+  if (count != 0)
+    destination = static_cast<FeedDescription*>(EASTL_allocator_allocate(
+        count * sizeof(FeedDescription), "Editor", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
+  else
+    destination = 0;
+  UninitializedCopyFeeds(first, last, destination);
+  return destination;
 }
 }}  // namespace SP::Pollen
 

@@ -57,3 +57,4 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?copy_rev@@YAPAUFeedDescription@@UFeedRevIter_s0061_9150@@0PAU1@@Z  00619650  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??0cFeedTransactionBase@Pollen@SP@@QAE@IIII@Z  00618d40  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??0cEditFeedTransaction_s0061_a650@Pollen@SP@@QAE@H@Z  0061a970  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?AllocateAndCopy@FeedDescriptionVector@Pollen@SP@@QAEPAUFeedDescription@@IUFeedReverseIterator@23@0@Z  0061c1c0  /O2 /MD /Gy /TP /Isrc/game/include

@@ -304,6 +304,23 @@ struct VecAppend8 {
 struct Vec8 { float x, y; };
 struct VecAny { int* begin; int* end; int* cap; void Assign(int n, int value, int dummy); void Push8(Vec8* val); };
 
+// Retail vector<int> owns its three pointers and the allocator tail as a base.
+// If value initialization throws, the base releases storage through 0x00425990.
+struct IntVectorStorage {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    eastl::sp_vector_allocator mAllocator;
+    unsigned mAllocatorReserved;
+    IntVectorStorage() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~IntVectorStorage(); // 0x00425990
+};
+struct IntegralFillTag {};
+struct IntVector : IntVectorStorage {
+    IntVector(int count, int value);
+    void DoInitialize(int count, int value, IntegralFillTag); // 0x00722520
+};
+
 struct BufView {
     int count;
     char* data;
@@ -338,7 +355,7 @@ struct Vec56 {
     Xform56* mpBegin;
     Xform56* mpEnd;
     Xform56* mpCapacity;
-    Xform56* FUN_00722990(uint32_t n, const Xform56* first, const Xform56* last);
+    Xform56* AllocateAndCopy(uint32_t n, const Xform56* first, const Xform56* last);
     void DoAssign(const Xform56* first, const Xform56* last, int tag);  // 0x00723af0
 };
 
@@ -1806,17 +1823,27 @@ void __cdecl VecInsert28(int* v, void* pos, uint32_t n, void* val)
     (void)v; (void)pos; (void)n; (void)val;
 }
 
+// One-pointer forward iterator returned by EASTL's nontrivial range-copy path.
+struct XformCopyIterator {
+    Xform56* mpCurrent;
+    XformCopyIterator(const XformCopyIterator& other) : mpCurrent(other.mpCurrent) {}
+};
+struct NontrivialXformCopyTag {};
+XformCopyIterator UninitializedCopyXforms(const Xform56* first, const Xform56* last,
+                                        Xform56* destination, NontrivialXformCopyTag); // 0x00f337a0
+
 // @ 0x00722990
-void* __cdecl AllocConstruct38(int n, const void* a, const void* b)
+Xform56* Vec56::AllocateAndCopy(uint32_t count, const Xform56* first, const Xform56* last)
 {
-    void* p;
-    if (n == 0)
-        p = 0;
+    Xform56* destination;
+    if (count != 0)
+        destination = static_cast<Xform56*>(EASTL_allocator_allocate(
+            count * sizeof(Xform56), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1));
     else
-        p = EASTL_allocator_allocate(n * 0x38, "Graphics", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    (void)a; (void)b;
-    return p;
+        destination = 0;
+    NontrivialXformCopyTag tag;
+    UninitializedCopyXforms(first, last, destination, tag);
+    return destination;
 }
 
 // @ 0x007229f0
@@ -1862,11 +1889,10 @@ void __thiscall VecAny::Push8(Vec8* val)
 }
 
 // @ 0x00722ca0
-int* __cdecl ConstructIntVec(int* v, int n, int val)
+IntVector::IntVector(int count, int value)
 {
-    v[0] = 0; v[1] = 0; v[2] = 0;
-    ((VecAny*)v)->Assign(n, val, 0);
-    return v;
+    IntegralFillTag tag;
+    DoInitialize(count, value, tag);
 }
 
 // @ 0x00722d00
@@ -2067,7 +2093,7 @@ void Vec56::DoAssign(const Xform56* first, const Xform56* last, int)
 {
     uint32_t n = (uint32_t)(last - first);
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        Xform56* pNew = FUN_00722990(n, first, last);
+        Xform56* pNew = AllocateAndCopy(n, first, last);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
         mpBegin = pNew;
         Xform56* pNewEnd = pNew + n;
