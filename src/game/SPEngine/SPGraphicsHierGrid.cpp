@@ -101,6 +101,7 @@ struct GridVector : public eastl::vector<SP::cGrid, eastl::sp_vector_allocator> 
     SP::cGrid* Erase(SP::cGrid* first, SP::cGrid* last);                                  // 0x00703da0
     void Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* value);                      // 0x00703df0
     void Destroy(SP::cGrid* first, SP::cGrid* last);                                      // 0x007035a0
+    void Resize(unsigned n);                                                              // 0x00704140
 };
 
 struct SlotRecord {
@@ -1501,10 +1502,9 @@ bool SP::cHierGrid::Shutdown()
 }
 
 // @ 0x00704140
-static void ResizeHierGrid(SP::cHierGrid& hierGrid, unsigned n)
+void __thiscall GridVector::Resize(unsigned n)
 {
-    GridVector* grids = static_cast<GridVector*>(&hierGrid.mGrids);
-    unsigned have = static_cast<unsigned>(grids->mpEnd - grids->mpBegin);
+    unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
     if (n > have) {
         SP::cGrid value;
         value.mCellSize = 0.0f;
@@ -1516,10 +1516,9 @@ static void ResizeHierGrid(SP::cHierGrid& hierGrid, unsigned n)
         value.mCentreOrigin.z = 0.0f;
         value.mMask = 0;
         value.mChildMask = 0;
-        grids->Insert(grids->mpEnd, n - have, &value);
-        AsGridAccess(&value)->Destroy();
+        Insert(mpEnd, n - have, &value);
     } else {
-        grids->Erase(grids->mpBegin + n, grids->mpEnd);
+        Erase(mpBegin + n, mpEnd);
     }
 }
 
@@ -1536,7 +1535,7 @@ bool SP::cHierGrid::Init(const cSPVector3& origin, float size, int maxLevel, int
     mNumObjects = 0;
     mTopLevel = 1000;
     mLeafLevel = 0;
-    ResizeHierGrid(*this, static_cast<unsigned>(mMaxLevel + 1));
+    static_cast<GridVector*>(&mGrids)->Resize(static_cast<unsigned>(mMaxLevel + 1));
     for (int i = 0; i <= mMaxLevel; i++) {
         float cells = static_cast<float>(1 << (i & 0x1f));
         float cs = mSize / cells;
