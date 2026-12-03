@@ -75,13 +75,17 @@ struct ICheatManager {
 
 struct ModeMsgPayload {
     int mReserved[3];
-    int mModeArg;                       // 0x0c
+    const char* mpModeName;             // 0x0c
 };
 
 struct MessageData {
     int mField00;
     int mField04;
-    ModeMsgPayload* mpPayload;          // 0x08
+    union {                            // 0x08
+        unsigned mModeID;
+        int mModeIndex;
+        ModeMsgPayload* mpPayload;
+    };
 };
 
 struct ModeChangeMsg {
@@ -279,28 +283,53 @@ bool SP::cApp::Init()
     return false;
 }
 
+// Retail IApp includes SwitchMode at slot 7, which the generated cIApp omits.
+struct IAppMethods {
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~IAppMethods();
+    virtual bool Init();
+    virtual bool Shutdown();
+    virtual bool PreInitAppModes();
+    virtual bool InitAppModes();
+    virtual bool SwitchMode();
+    virtual void AddAppMode(IAppMode*, unsigned, const char*);
+    virtual bool RemoveAppMode(unsigned);
+    virtual bool SetAppMode(unsigned);
+    virtual IAppMode* AppMode() const;
+    virtual IAppMode* AppMode(unsigned) const;
+    virtual unsigned AppModeID(int) const;
+    virtual unsigned AppModeID() const;
+    virtual int NumAppModes() const;
+    virtual bool SetAppModeByIndex(int);
+    virtual IAppMode* AppModeByIndex(int) const;
+    virtual const char* AppModeName(int) const;
+    virtual bool SetAppModeByName(const char*);
+};
+
+// View of cApp's IHandlerRC subobject, four bytes after its IApp subobject.
+struct AppMessageHandler : IHandlerRC {
+    virtual bool HandleMessage(unsigned int msg, void* message);
+};
+
 // @ 0x007d8180
-bool HandleAppMessage(IHandlerRC* handler, int msg, MessageData* data)
+bool AppMessageHandler::HandleMessage(unsigned int msg, void* message)
 {
-    SP::cApp* app = reinterpret_cast<SP::cApp*>(reinterpret_cast<char*>(handler) - 4);
-    if (msg == 0xd3c602) {
-        void** vt = app->mIAppVtbl;
-        reinterpret_cast<void(__thiscall*)(void*, void*)>(vt[0x40 / 4])(app, data->mpPayload);
+    MessageData* data = static_cast<MessageData*>(message);
+    switch (msg) {
+    case 0xd3c602:
+        reinterpret_cast<IAppMethods*>(reinterpret_cast<char*>(this) - 4)->SetAppModeByIndex(data->mModeIndex);
         return true;
-    }
-    if (msg == 0xe11332) {
-        void** vt = app->mIAppVtbl;
-        reinterpret_cast<void(__thiscall*)(void*, void*)>(vt[0x28 / 4])(app, data->mpPayload);
+    case 0xe11332:
+        reinterpret_cast<IAppMethods*>(reinterpret_cast<char*>(this) - 4)->SetAppMode(data->mModeID);
         return true;
-    }
-    if (msg == 0xe11333) {
-        void** vt = app->mIAppVtbl;
-        int v = data->mpPayload->mModeArg;
-        if (v != 0)
-            reinterpret_cast<void(__thiscall*)(void*, int)>(vt[0x4c / 4])(app, v);
+    case 0xe11333:
+        if (data->mpPayload->mpModeName)
+            reinterpret_cast<IAppMethods*>(reinterpret_cast<char*>(this) - 4)->SetAppModeByName(data->mpPayload->mpModeName);
         return true;
+    default:
+        return false;
     }
-    return false;
 }
 
 // @ 0x007d81f0
