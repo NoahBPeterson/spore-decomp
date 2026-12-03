@@ -324,23 +324,32 @@ void cMixMode_s00ea_8f90::ConfigurePrimitive()
 }
 // ---- items of slice s00ea8f90 end
 
+struct NodePair_00a135c0 {
+    u32 key;
+    void* value;
+    NodePair_00a135c0(const NodePair& o) : key(o.key), value(o.value) {
+        if (value)
+            ((void (__thiscall*)(void*))(*(void***)value)[0])(value);
+    }
+};
+
+static inline PHNode* alloc_00a135c0(PHTable* t)
+{
+    PHNode* n = t->mpFreeList;
+    if (n != 0) {
+        t->mpFreeList = (PHNode*)n->hash;
+        return n;
+    }
+    return (PHNode*)EAAllocate(t->m2c, "EASTL", 0, 0,
+                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                               0xd1);
+}
+
 // @ 0x00a135c0
 PHNode* PHTable::AllocNode(const NodePair* p)
 {
-    PHNode* n = mpFreeList;
-    if (n == 0) {
-        n = (PHNode*)EAAllocate(m2c, "EASTL", 0, 0,
-                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                0xd1);
-    } else {
-        mpFreeList = (PHNode*)n->hash;
-    }
-    if (n) {
-        n->hash = p->key;
-        n->value = p->value;
-        if (n->value)
-            ((void (__thiscall*)(void*))(*(void***)n->value)[0])(n->value);
-    }
+    PHNode* const n = alloc_00a135c0(this);
+    ::new ((void*)n) NodePair_00a135c0(*p);
     n->next = 0;
     return n;
 }

@@ -848,16 +848,17 @@ void* zgetfn(t_class_s00a4_88d0** pp, void* name)
 namespace EA { namespace Audio { namespace Eapd {
 void class_addfloat(void* x, float f)
 {
-    t_class_s00a4_88d0* c = *(t_class_s00a4_88d0**)x;
-    t_atom_s00a4_88d0 atoms[1];
-    atoms[0].a_type = 1;
-    atoms[0].a_w = f;
-    if (c->c_listmethod != (void*)pd_defaultlist) {
-        typedef void (*ListFn)(void*, void*, void*, int, void*);
-        ((ListFn)c->c_listmethod)(x, gListSym2.s_name, gListSym2.s_thing, 1, atoms);
+    t_pd* px = (t_pd*)x;
+    t_class* c = *px;
+    t_atom at;
+    if (c->c_listmethod != pd_defaultlist) {
+        at.a_type = A_FLOAT;
+        at.a_w.w_float = f;
+        (*(t_messgimme volatile*)&c->c_listmethod)(px, s_list, 1, &at);
     } else {
-        typedef void (*SymFn)(void*, void*, void*, int, void*);
-        ((SymFn)c->c_symbolmethod)(x, gFloatSymbol.s_name, gFloatSymbol.s_thing, 1, atoms);
+        at.a_type = A_FLOAT;
+        at.a_w.w_float = f;
+        c->c_anymethod(px, s_float, 1, &at);
     }
 }
 }}}  // namespace EA::Audio::Eapd

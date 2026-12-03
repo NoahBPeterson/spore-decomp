@@ -867,21 +867,31 @@ char SP_PickFruitTarget(cGameObject* a1, FruitState* a2)
     {
         SP_BindFruitNode(a1, a2, 0);
         RefAssign(&a2->m04.mpRef, (IWin*)o);
-        return 1;
     }
-
-    cGameObject* t = (cGameObject*)a2->m08.mpRef;
-    if (t == 0 || t->m7c != 0 || (uint32_t)t->mMask48 == 0
-        || (t->m68.mpRef != 0 && t->m68.mpRef != a1))
+    else
     {
-        SP_BindFruitNode(a1, a2, 0);
-        t = SP_PickNearbyFruitTree(a1, a2);
-        if (t == 0)
-            return 0;
-    }
+        cGameObject* t = (cGameObject*)a2->m08.mpRef;
+        if (t != 0 && t->m7c == 0 && (uint32_t)t->mMask48 != 0
+            && (t->m68.mpRef == 0 || t->m68.mpRef == a1))
+        {
+            SP_BindFruitNode(a1, a2, t);
+        }
+        else
+        {
+            SP_BindFruitNode(a1, a2, 0);
+            t = SP_PickNearbyFruitTree(a1, a2);
+            if (t != 0)
+            {
+                SP_BindFruitNode(a1, a2, t);
+            }
+            else
+            {
+                return 0;
+            }
+        }
 
-    SP_BindFruitNode(a1, a2, t);
-    a2->m0c = SP_NearestFruitIndex(a1, (cGameObject*)a2->m08.mpRef);
+        a2->m0c = SP_NearestFruitIndex(a1, (cGameObject*)a2->m08.mpRef);
+    }
     return 1;
 }
 

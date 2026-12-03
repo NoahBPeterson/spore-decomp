@@ -916,14 +916,17 @@ void pd_defaultbang(t_pd* x)
 namespace EA { namespace Audio { namespace Eapd {
 void pd_defaultsymbol(t_pd* x, t_symbol s)
 {
-    t_atom_s00a4_78b0 a;
-
-    a.a_w.w_symbol = s;
-    a.a_type = A_SYMBOL;
-    if ((*x)->c_listmethod != pd_defaultlist)
+    if ((*x)->c_listmethod != pd_defaultlist) {
+        t_atom_s00a4_78b0 a;
+        a.a_type = A_SYMBOL;
+        a.a_w.w_symbol = s;
         (*x)->c_listmethod(x, s_list, 1, &a);
-    else
+    } else {
+        t_atom_s00a4_78b0 a;
+        a.a_type = A_SYMBOL;
+        a.a_w.w_symbol = s;
         (*x)->c_anymethod(x, s_symbol, 1, &a);
+    }
 }
 }}}  // namespace EA::Audio::Eapd
 

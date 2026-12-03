@@ -34,3 +34,4 @@
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf7b0@@YAMPAUBehaviour@@@Z  00dbf7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf840@@YAMPAUBehaviour@@@Z  00dbf840  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00db0000.cpp  ?f_00dbf760@@YAMPAUBehaviour@@@Z  00dbf760  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00db0000.cpp  ?FUN_00dbedc0@@YAMPAUUfoBehaviour@@HHI@Z  00dbedc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

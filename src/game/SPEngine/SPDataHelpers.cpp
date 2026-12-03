@@ -26,6 +26,17 @@ struct HashIterPair {
     uint8_t  second;    // +0x08
     uint8_t  pad[3];
 };
+struct TrueType_00686380 {};
+struct ValPair_00686380 {
+    void* first;
+    int second;
+    ValPair_00686380() : first(0), second(0) {}
+};
+struct Entry_00686380 {
+    int first;
+    ValPair_00686380 second;
+    Entry_00686380(const int& k, const ValPair_00686380& v) : first(k), second(v) {}
+};
 struct Hashtable {
     char pad00[0x04];   // +0x00
     void** mpBucket;    // +0x04
@@ -35,7 +46,10 @@ struct Hashtable {
     void FreeNodes();                       // 0x0685ed0
     HashIter find(const void* key);         // 0x0685f30
     HashIter erase(HashIter i);             // 0x06859b0
-    HashIterPair insert(const void* value, const void* hint); // 0x0685f90
+    HashIterPair DoInsertValue(const Entry_00686380& value, TrueType_00686380 tag); // 0x0685f90
+    HashIterPair insert(const Entry_00686380& value) {
+        return DoInsertValue(value, TrueType_00686380());
+    }
 };
 
 // ---- items of slice s006860e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -491,15 +505,13 @@ struct ElemRes {
 // @ 0x00686380
 int* HashMap::operator[](const int* key)
 {
-    HashIter it = ((Hashtable*)this)->find(key);
-    if (it.mpNode == (void*)(*(int*)((char*)buckets + bucketCount * 4))) {
-        int value[3];
-        value[0] = *key;
-        value[1] = 0;
-        value[2] = 0;
-        it = ((Hashtable*)this)->insert(value, key).first;
+    {
+        HashIter it = ((Hashtable*)this)->find(key);
+        if (it.mpNode != (void*)(*(int*)((char*)buckets + bucketCount * 4)))
+            return (int*)((char*)it.mpNode + 4);
     }
-    return (int*)((char*)it.mpNode + 4);
+    HashIterPair p = ((Hashtable*)this)->insert(Entry_00686380(*key, ValPair_00686380()));
+    return (int*)((char*)p.first.mpNode + 4);
 }
 
 // @ 0x006863e0

@@ -243,6 +243,7 @@ struct rbtree_node_base_s005f_07e0 {
 extern "C++" void RBTreeInsert(eastl::rbtree_node_base_s005f_07e0* pNode, eastl::rbtree_node_base_s005f_07e0* pNodeParent,
                                eastl::rbtree_node_base_s005f_07e0* pNodeAnchor, int insertionSide);  // 0x009216a0
 eastl::rbtree_node_base_s005f_07e0* RBTreeIncrement(const eastl::rbtree_node_base_s005f_07e0* pNode);       // 0x00921580
+eastl::rbtree_node_base_s005f_07e0* RBTreeDecrement(const eastl::rbtree_node_base_s005f_07e0* pNode);       // 0x009215c0
 void RBTreeErase(eastl::rbtree_node_base_s005f_07e0* pNode, eastl::rbtree_node_base_s005f_07e0* pNodeAnchor);  // 0x00921880
 void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned int debugFlags,
                                const char* file, int line);
@@ -272,6 +273,10 @@ struct rbtree_iterator_s005f_07e0 {
   rbtree_iterator_s005f_07e0(const rbtree_iterator_s005f_07e0& x) : mpNode(x.mpNode) {}
   rbtree_iterator_s005f_07e0& operator++() {
     mpNode = (rbtree_node_s005f_07e0<K, V>*)RBTreeIncrement(mpNode);
+    return *this;
+  }
+  rbtree_iterator_s005f_07e0& operator--() {
+    mpNode = (rbtree_node_s005f_07e0<K, V>*)RBTreeDecrement(mpNode);
     return *this;
   }
   bool operator!=(const rbtree_iterator_s005f_07e0& x) const { return mpNode != x.mpNode; }
@@ -331,7 +336,8 @@ class rbtree_s005f_07e0 {
     }
     return iterator(pRangeEnd);
   }
-  iterator DoInsertValue(iterator position, const value_type& value, true_type);  // out of line
+  pair_s005f_07e0<iterator, bool> DoInsertValue(const value_type& value, true_type);
+  iterator DoInsertValue(iterator position, const value_type& value, true_type);
   iterator insert(iterator position, const value_type& value) {
     return DoInsertValue(position, value, true_type());
   }
@@ -366,6 +372,49 @@ class rbtree_s005f_07e0 {
 };
 }
 namespace eastl {
+template <typename K, typename V>
+pair_s005f_07e0<typename rbtree_s005f_07e0<K, V>::iterator, bool>
+rbtree_s005f_07e0<K, V>::DoInsertValue(const value_type& value, true_type) {
+  node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
+  node_type* pParent = (node_type*)&mAnchor;
+  bool bLeft = true;
+  while (pCurrent) {
+    pParent = pCurrent;
+    bLeft = value.first < pCurrent->mValue.first;
+    pCurrent = (node_type*)(bLeft ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight);
+  }
+  iterator i(pParent);
+  if (bLeft) {
+    if (i == begin())
+      return pair_s005f_07e0<iterator, bool>(DoInsertValueImpl(pParent, value, false), true);
+    else
+      --i;
+  }
+  if (i.mpNode->mValue.first < value.first)
+    return pair_s005f_07e0<iterator, bool>(DoInsertValueImpl(pParent, value, false), true);
+  return pair_s005f_07e0<iterator, bool>(i, false);
+}
+template <typename K, typename V>
+typename rbtree_s005f_07e0<K, V>::iterator
+rbtree_s005f_07e0<K, V>::DoInsertValue(iterator position, const value_type& value, true_type) {
+  if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+    iterator itNext(position);
+    ++itNext;
+    const bool bPositionLessThanValue = position.mpNode->mValue.first < value.first;
+    if (bPositionLessThanValue) {
+      const bool bValueLessThanNext = value.first < itNext.mpNode->mValue.first;
+      if (bValueLessThanNext) {
+        if (position.mpNode->mpNodeRight)
+          return DoInsertValueImpl(itNext.mpNode, value, true);
+        return DoInsertValueImpl(position.mpNode, value, false);
+      }
+    }
+    return DoInsertValue(value, true_type()).first;
+  }
+  if (mnSize && (((node_type*)mAnchor.mpNodeRight)->mValue.first < value.first))
+    return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+  return DoInsertValue(value, true_type()).first;
+}
 template <typename K, typename V>
 typename rbtree_s005f_07e0<K, V>::iterator rbtree_s005f_07e0<K, V>::DoInsertValueImpl(rbtree_node_base_s005f_07e0* pNodeParent,
                                                                  const value_type& value,

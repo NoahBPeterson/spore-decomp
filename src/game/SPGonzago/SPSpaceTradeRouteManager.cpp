@@ -514,6 +514,11 @@ int cSpaceTradeRouteManager::GetNumberOfPlayerTradeRoutes()
     return nCount;
 }
 
+struct cStarManager_01037f60 {
+    cCivData* GetCivData(uint32_t nSystem);                     // 0x00ba6d80
+};
+cStarManager_01037f60* StarManager_01037f60();                  // 0x00b3d2a0
+
 // @ 0x01037f60
 cCivData* cSpaceTradeRouteManager::GetPlayerTradeRouteTarget()
 {
@@ -524,9 +529,9 @@ cCivData* cSpaceTradeRouteManager::GetPlayerTradeRouteTarget()
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mfProgress >= gFullProgress) {
             if (pRoute->mData.mnEmpireA == nPlayer)
-                return StarManager(pRoute->mData.mnSystemB)->GetCivData();
+                return StarManager_01037f60()->GetCivData(pRoute->mData.mnSystemB);
             if (pRoute->mData.mnEmpireB == nPlayer)
-                return StarManager(pRoute->mData.mnSystemA)->GetCivData();
+                return StarManager_01037f60()->GetCivData(pRoute->mData.mnSystemA);
         }
         pNode = eastl_RBTreeIncrement(pNode);
     }

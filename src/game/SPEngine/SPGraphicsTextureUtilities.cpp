@@ -17,13 +17,38 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/ArgScript/cIParser.h"
 #include "SP/cTextureInstance.h"
+#include "eastl/vector.h"
+
+namespace EA {
+template <>
+class RefCountTemplate<int> {
+ public:
+  RefCountTemplate() : mRefCount(0) {}
+  virtual ~RefCountTemplate() {}
+  int AddRef();
+  int Release();
+  int mRefCount;
+};
+}  // namespace EA
+
+namespace eastl {
+template <>
+struct VectorBase<EA::AutoRefCount<SP::cTextureInstance>, sp_vector_allocator> {
+ public:
+  VectorBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  EA::AutoRefCount<SP::cTextureInstance>* mpBegin;
+  EA::AutoRefCount<SP::cTextureInstance>* mpEnd;
+  EA::AutoRefCount<SP::cTextureInstance>* mpCapacity;
+  vector_allocator_slot<sp_vector_allocator, sizeof(sp_vector_allocator)> mAllocatorSlot;
+};
+}  // namespace eastl
+
 #include "SP/cTexturePreload.h"
 #include "SP/cJob.h"
 #include "SP/cDXTCompressJobData.h"
 #include "SP/cImageDataRaw.h"
 #include "SP/cIRTTManager.h"
 #include "SP/cRenderTargetRectID.h"
-#include "eastl/vector.h"
 
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
 #pragma intrinsic(memcpy)

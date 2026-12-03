@@ -252,21 +252,23 @@ void** W::FUN_00f3c120(void** out, int)
     return out;
 }
 
+struct Node_00f3c160 {
+    unsigned flags;
+    char pad[0x238 - 4];
+};
+
 // @ 0x00F3C160
 int W::FUN_00f3c160(int index)
 {
-    char* p = begin + index * 0x238;
-    unsigned flags = *(unsigned*)p;
-    if ((flags >> 30) & 1)
-        return 0x3fffffff;
-    do {
-        p += 0x238;
+    for (;;) {
+        bool stop = (((Node_00f3c160*)begin)[index].flags >> 30) & 1;
+        if (stop)
+            return 0x3fffffff;
         ++index;
-        flags = *(unsigned*)p;
-        if ((int)flags >= 0)
+        bool empty = (((Node_00f3c160*)begin)[index].flags >> 31) & 1;
+        if (!empty)
             return index;
-    } while (!((flags >> 30) & 1));
-    return 0x3fffffff;
+    }
 }
 // @ 0x00F3C1D0
 void __cdecl FUN_00f3c1d0(unsigned* key, float* a, float* b, float* c)

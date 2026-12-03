@@ -346,5 +346,7 @@ float AngleStepToward(float a, float b, float c)
   float down = a - c;
   float du = AngleDistance(up, b);
   float dd = AngleDistance(down, b);
-  return WrapAngle((du < dd) ? up : down);
+  double t = fmod((du < dd) ? (double)up : (double)down, (double)kTwoPi);
+  float x = (float)t;
+  return (t >= kPi) ? (x - kTwoPi) : x;
 }

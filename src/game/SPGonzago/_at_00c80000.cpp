@@ -524,6 +524,21 @@ struct InsertRet {               // pair<Node*, bool> returned in memory
   MapNodeF* mpNode_00;
   u32       mIsNew_04;
 };
+struct KeyFloat_00c8c550 {
+  u32   mKey_00;
+  float mValue_04;
+};
+struct MapIter_00c8c550 {
+  MapNodeF* mpNode;
+  MapIter_00c8c550() : mpNode(0) {}
+  MapIter_00c8c550(MapNodeF* p) : mpNode(p) {}
+  MapIter_00c8c550(MapNodeF* p, float& v) : mpNode(p) { v = 0.0f; }
+  MapIter_00c8c550(const MapIter_00c8c550& o) : mpNode(o.mpNode) {}
+};
+struct FalseTag_00c8c550 {
+  char dummy;
+  FalseTag_00c8c550() : dummy(0) {}
+};
 struct FloatMap {                // eastl::map<u32, float>
   u32       mPad_00;             // 0x00
   MapNodeF  mAnchor_04;          // 0x04
@@ -531,6 +546,7 @@ struct FloatMap {                // eastl::map<u32, float>
   MapNodeF* End()  { return &mAnchor_04; }
   MapNodeF* Root() { return mAnchor_04.mpParent_08; }
   InsertRet DoInsertValue(MapNodeF* pos, const KeyFloat* value, bool flag);  // 0x00baa660
+  MapIter_00c8c550 DoInsertValue_00c8c550(MapIter_00c8c550 pos, const KeyFloat_00c8c550& value, FalseTag_00c8c550 tag);  // 0x00baa660
   float*    Insert(const u32& key);        // 0x00c8c550
   float*    Find(const u32& key);
 };
@@ -1320,16 +1336,20 @@ float* FloatMap::Find(const u32& key)
   MapNodeF* node = mAnchor_04.mpParent_08;
   MapNodeF* lower = &mAnchor_04;
   while (node) {
-    if (node->mKey_10 < key)
-      node = node->mpRight_00;
-    else {
+    if (!(node->mKey_10 < key)) {
       lower = node;
       node = node->mpLeft_04;
+    } else {
+      node = node->mpRight_00;
     }
   }
-  if (lower != &mAnchor_04 && !(key < lower->mKey_10))
-    return &lower->mValue_14;
-  return 0;
+  if (lower == &mAnchor_04 || key < lower->mKey_10) {
+    KeyFloat_00c8c550 value;
+    value.mKey_00 = key;
+    MapIter_00c8c550 it = DoInsertValue_00c8c550(MapIter_00c8c550(lower, value.mValue_04), value, FalseTag_00c8c550());
+    lower = it.mpNode;
+  }
+  return &lower->mValue_14;
 }
 
 // @ 0x00c8c5d0

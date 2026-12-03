@@ -3,6 +3,7 @@
 // cTDDebugCommand, cTerrainDistributeEffectCommand, cTDEffectCommand,
 // SWARM_TerrainDistributeAddCommands.  Module flags /O2 /MD /Gy /TP.
 #include "types.h"
+#include <intrin.h>
 
 extern float kFXMaxFloat;                   // 0x015b0cb0
 extern float g_1488874;                     // 0.1f constant
@@ -354,6 +355,7 @@ void cTerrainDistributeInstance::Bind(cTDArgsA* a, cTDArgsB* b, int unused) {
 // pointer so cl keeps it live in eax instead of leaving the 0 fill value there.
 unsigned __fastcall FUN_00f62b70(int* p) {
     ((float*)p)[1] = 0.1f;
+    _ReadWriteBarrier();
     ((float*)p)[2] = kFXMaxFloat;
     p[0] = 0;
     ((float*)p)[3] = 1.0f;

@@ -38,7 +38,6 @@
 #                equiv FAIL (5/35): the original funnels every path through one `fld [esp]` of the slot it
 #                pre-initialises to 1.0, so degenerate frames yield a clean 1.0; ours returns a denormal
 #                from the inlined division on the same inputs.
-00c37e60  56   PopToDestination(): zeroes mNextVelocity, copies mDestination into mNextPosition, stores
 #                |mNextPosition| in mf768, applies SetPosition(mNextPosition + mOffsetFromPosition) and
 #                SetOrientation(mNextOrientation), sets mbWarping and restarts the movement timer when it
 #                is not running.  Size-exact; differs in store scheduling and in building the SetPosition

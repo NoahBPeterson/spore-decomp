@@ -437,11 +437,13 @@ int* SP::cDistGrid::CellIndex(int level, int face, unsigned char a, unsigned cha
 double SP_AngleToCos(float a)
 {
     float s = (float)sqrt((double)(1.0f - a * a));
-    float f = (s - fabsf(a)) / (fabsf(a) + s + g_angleK2);
-    f = (g_angleK3 - f * f * g_angleK4) * f;
+    float abs_a = fabsf(a);
+    double k1 = g_angleK1;
+    float f = (s - abs_a) / (abs_a + s + 1e-10f);
+    f = (0.9817f - f * f * 0.1963f) * f;
     if (a >= 0.0f)
-        return g_angleK1 + f;
-    return g_angleK1 * g_angleThree - f;
+        return k1 + f;
+    return k1 * g_angleThree - f;
 }
 
 // @ 0x00f63eb0

@@ -357,8 +357,9 @@ char __fastcall Ability_6b60(void* self, void* /*edx*/, u32 id, float* value)
         void* obj = (char*)self - 4;
         COMMIT(obj, 0.0f);
         void* p = AppSimContext();
-        if (p != 0)
-            COMMIT(obj, (float)(((SimCtx*)p)->Count() > 0));
+        if (p == 0)
+            return 1;
+        COMMIT(obj, (float)(((SimCtx*)p)->Count() > 0));
     }
     return 1;
 }

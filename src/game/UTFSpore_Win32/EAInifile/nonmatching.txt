@@ -2,7 +2,6 @@
 00933120 251 IniFile::Open: complete; the 3s time-retry loop register/stack layout and the vtable-slot calls differ
 009333f0 177 complete; WriteEntryFormatted (Vsnprintf16 twice, vtable +0x2c) - stack-array scheduling differs
 00933700 221 complete; ConvertAndWriteStream (GetCharacterSize/ConvertEncoding + vtable +0x38)
-009337f0 60 complete; WString copy-ctor (AllocateSelf + block copy); allocator field handling differs
 00933b00 82 complete; eastl copy_backward_impl do_copy pair<WString,WString>; cl strength-reduces the +0x10 high pointers
 009341b0 144 complete; IniFile::SectionExists (RangeInitialize/make_lower/rbtree::find)
 00934d00 368 complete: IniFile::EnumerateSections iterates the position map, copies each key (or the name-map value) into an eastl list, invokes the callback, clears the list and closes the file; size 454 vs 487 B; stack-frame (0x20 vs 0x24 plus push esi) and register-allocation differences; equiv WEAK 231/400 valid inputs, 17.1% coverage, no mismatches flags: /O2 /MD /Gy /TP /GS-

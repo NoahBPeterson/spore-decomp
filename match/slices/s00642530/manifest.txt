@@ -15,3 +15,4 @@ slices/s00642530/s00642530.cpp  ?erase@KTree@@QAEXPAUIter@@PAUKNode@@@Z  0064308
 slices/s00642530/s00642530.cpp  ?erase@PoolList@@QAEXPAPAULNode@@ULIter@@@Z  006430d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00642530/s00642530.cpp  ?push_back@?$VecT@UEntry@@@@QAEXABUEntry@@@Z  00643790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00642530/s00642530.cpp  ?resize@?$VecT@UEntry@@@@QAEXI@Z  006437d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+slices/s00642530/s00642530.cpp  ?operator_idx@KVMap@@QAEPAURCRef@@PBUKey3@@@Z  00643ac0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

@@ -522,15 +522,34 @@ SubjectA* __fastcall FUN_00675d70(SubjectA* pThis)
 // ---------------------------------------------------------------------------
 // 0x00675E80 : does the subject's sorted id list contain `nKey`?
 // ---------------------------------------------------------------------------
+struct IterPair_00675e80 {
+    uint32_t* first;
+    uint32_t* second;
+    IterPair_00675e80(uint32_t* a, uint32_t* b) : first(a), second(b) {}
+};
+
+static inline IterPair_00675e80 EqualRange_00675e80(SortedU32List* pList, uint32_t* pEnd, const uint32_t& nKey)
+{
+    uint32_t* it = LowerBoundU32(pList->mpBegin, pEnd, &nKey, (unsigned char)pList->mbSorted);
+    if (it != pEnd && !(nKey < *it))
+        return IterPair_00675e80(it, it + 1);
+    return IterPair_00675e80(it, it);
+}
+
+static inline uint32_t* Find_00675e80(SortedU32List* pList, uint32_t* pEnd, const uint32_t& nKey)
+{
+    const IterPair_00675e80 pr(EqualRange_00675e80(pList, pEnd, nKey));
+    if (pr.first != pr.second)
+        return pr.first;
+    return pEnd;
+}
+
 // @ 0x00675E80
 bool __fastcall FUN_00675e80(SortedListOwner* pThis, int, uint32_t nKey)
 {
     SortedU32List* pList = pThis->mpList;
-    uint32_t*      pLast = pList->mpEnd;
-    uint32_t*      pFound = LowerBoundU32(pList->mpBegin, pLast, &nKey, (unsigned char)pList->mbSorted);
-    if (pFound == pLast || nKey < *pFound)
-        pFound = pLast;
-    return pFound != pLast;
+    uint32_t* pEnd = pList->mpEnd;
+    return Find_00675e80(pList, pEnd, nKey) != pEnd;
 }
 
 // ---------------------------------------------------------------------------

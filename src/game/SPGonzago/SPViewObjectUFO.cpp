@@ -2525,26 +2525,90 @@ void FUN_00e99280(cSPUFOGfx* pGfx, cTrailSample* pSample)
         pSample->m_aMatrix[i] = matrix[i];
 }
 
+struct Vec3_00e993c0 {
+    float x, y, z;
+    Vec3_00e993c0() {}
+    Vec3_00e993c0(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct Key_00e993c0 {
+    uint32_t a, b, c;
+    Key_00e993c0() {}
+    Key_00e993c0(uint32_t x, uint32_t y, uint32_t z) : a(x), b(y), c(z) {}
+};
+struct Base0_00e993c0 {
+    virtual void v0();
+    uint32_t pad04[5];
+    Vec3_00e993c0 m_scale;     // +0x18
+    Key_00e993c0  m_key;       // +0x24
+    uint32_t pad30;            // +0x30
+    Base0_00e993c0();          // 0x00e92af0
+};
+struct Base1_00e993c0 {
+    virtual void v1() {}
+    uint32_t m_38;
+    Base1_00e993c0() : m_38(0) {}
+};
+struct Base2_00e993c0 {
+    virtual void v2() {}
+    Base2_00e993c0() {}
+};
+struct MsgHandler_00e993c0 {
+    uint32_t f[5];
+    MsgHandler_00e993c0() { f[0] = 0; f[1] = 0; f[2] = 0; f[3] = 0; f[4] = 0; }
+};
+struct Timer_00e993c0 {
+    uint32_t d[9];             // 0x24 bytes (+0x58..+0x7b)
+    Timer_00e993c0();          // 0x00b63890
+};
+struct Ptr_00e993c0 {
+    void* p;
+    Ptr_00e993c0() : p(0) {}
+};
+struct Vec_00e993c0 {
+    void* b; void* e; void* c; uint32_t alloc[2];
+    Vec_00e993c0() : b(0), e(0), c(0) {}
+};
+struct cSPUFOGfx_00e993c0 : public Base0_00e993c0, public Base1_00e993c0, public Base2_00e993c0 {
+    MsgHandler_00e993c0 m_handler; // +0x40..+0x53
+    uint32_t m_pad54;              // +0x54
+    Timer_00e993c0 m_timer;        // +0x58..+0x7b
+    Ptr_00e993c0 m_r00;            // +0x7c
+    Ptr_00e993c0 m_r01;            // +0x80
+    Ptr_00e993c0 m_r02;            // +0x84
+    Ptr_00e993c0 m_r03;            // +0x88
+    Ptr_00e993c0 m_r04;            // +0x8c
+    Ptr_00e993c0 m_r05;            // +0x90
+    Ptr_00e993c0 m_r06;            // +0x94
+    Ptr_00e993c0 m_r07;            // +0x98
+    Ptr_00e993c0 m_r08;            // +0x9c
+    Ptr_00e993c0 m_r09;            // +0xa0
+    Ptr_00e993c0 m_r10;            // +0xa4
+    Ptr_00e993c0 m_r11;            // +0xa8
+    Ptr_00e993c0 m_r12;            // +0xac
+    Ptr_00e993c0 m_r13;            // +0xb0
+    Ptr_00e993c0 m_r14;            // +0xb4
+    Ptr_00e993c0 m_r15;            // +0xb8
+    Ptr_00e993c0 m_r16;            // +0xbc
+    Vec_00e993c0 m_vec;            // +0xc0..+0xd3
+    int32_t  m_trailId;            // +0xd4
+
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    cSPUFOGfx_00e993c0();
+};
+
 // @ 0x00e993c0
-cSPUFOGfx* cSPUFOGfx::Construct()
+cSPUFOGfx_00e993c0::cSPUFOGfx_00e993c0()
+    : Base0_00e993c0()
+    , Base1_00e993c0()
+    , Base2_00e993c0()
+    , m_handler()
+    , m_timer()
+    , m_trailId(-1)
 {
-    cSpatialObjectView_Construct();
-    m_pObject = nullptr;
-    m_fScaleA = 1.0f;
-    m_fScaleB = 1.0f;
-    m_fScaleC = 1.0f;
-    m_nHash = 0x9d5db21a;
-    m_nMode = 0;
-    m_nModeB = 0;
-    m_bShadowed = 0;
-    m_pRingEffect = nullptr;
-    m_pFilterRangeEffect = nullptr;
-    m_pSelectionEffect = nullptr;
-    m_pRolloverEffect = nullptr;
-    m_pLocomotive = nullptr;
-    m_nTrailId = -1;
-    cGonzagoTimer_Construct();
-    return this;
+    m_key = Key_00e993c0(0x9d5db21a, 0, 0);
+    m_scale = Vec3_00e993c0(1.0f, 1.0f, 1.0f);
 }
 
 // @ 0x00e994f0

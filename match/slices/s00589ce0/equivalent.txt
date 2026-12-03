@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00589ce0/s00589ce0.cpp  ?LoadModelInternal@cAppModeEditorBase@SP@@QAEXPAX@Z  0058a1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

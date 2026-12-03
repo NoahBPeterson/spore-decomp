@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0062cd30 59 FUN_0062cd30: complete; ctor ref/release dead branches (fields zeroed then tested) not reproduced flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0062d8a0 215 SP::cSPPlayMode_Creature grid-table builder (GridTable::Build): complete; stores width/height (+8/+0xc), 1/63 grid steps (+0x10/+0x14, const 0x13fe21c) and -0.5 origins (+0x18/+0x1c, const 0x13ec488), then fills the 64x64 cells at +0x38 (x,y, eight neighbour slots at +8 with left/down/right/up and null diagonals, flag at +0x30); 231 bytes differ (SSE register allocation in the six-field prologue, cell pointer based on +0x38 vs the original's +0x3c, pointer-based neighbour addressing vs the original's running index); equiv PASS 400 valid / 100% cov flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0062dce0 252 BlockCircle: complete; orig mixes SSE subtract with x87 sqrt via stack temps, schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0062de30 18 GetNextPathPoint: complete; load/add order of x,y differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

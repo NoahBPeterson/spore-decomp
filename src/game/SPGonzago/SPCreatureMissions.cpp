@@ -538,18 +538,20 @@ void MissionStub::FUN_00c2e780()
     _ReadWriteBarrier();
 }
 
+struct SpeciesMgr_00c2e7b0 {
+    int GetProfile(void* key);  // 0x004df550
+};
+SpeciesMgr_00c2e7b0* GetSpeciesManager_00c2e7b0(); // 0x00401090
+
 // @ 0x00c2e7b0
 void MissionStub::FUN_00c2e7b0(int param_2)
 {
     char* self = (char*)this;
-    void* g = ((void*(*)())FUN_00401090)();
-    int profile = ((int(__thiscall*)(void*, void*))FUN_004df550_s00c2_e420)(g, self + 0x80);
+    int profile = GetSpeciesManager_00c2e7b0()->GetProfile(self + 0x80);
     if (profile != 0)
     {
-        ImageKey key;
-        key.mA = *(unsigned int*)(profile + 0x504);
+        ImageKey key = *(ImageKey*)(profile + 0x504);
         key.mB = 0x2f7d0004;
-        key.mC = *(unsigned int*)(profile + 0x50c);
         CreateImageFromResource2(&key, (void**)param_2, 0, -1, -1);
     }
 }

@@ -304,14 +304,20 @@ void cTerrainTool::RegisterParams(float a, float b, float c, float d, float e)
     mParam37c = g_paramCtx.Get(S_145ce64);
 }
 
+struct Pad6c_00f4f480 { uint8_t pad[0x6c]; };
+struct Base6c_00f4f480 { float x, y, z; };
+struct Deriv6c_00f4f480 : Pad6c_00f4f480, Base6c_00f4f480 {};
+
 // @ 0x00f4f480
 float cTerrainTool::SampleCurveValue()
 {
-    double dt = (double)mMat5c * (double)mMat74 + (double)mMat58 * (double)mMat70 + (double)mMat54 * (double)mMat6c;
+    __assume(this != 0);
+    const Base6c_00f4f480* v2 = (const Deriv6c_00f4f480*)this;
+    double dt = (double)mMat5c * (double)v2->z + (double)mMat58 * (double)v2->y + (double)mMat54 * (double)v2->x;
     float t = SseClamp((float)dt, -1.0f, 1.0f);
     float x = (float)(acos((double)t) / K_pi);
     x = SseClamp(x, 0.0f, 1.0f);
-    return (mParam374 - mParam378) + mParam378 * x;
+    return mParam374 + (mParam378 - mParam374) * x;
 }
 
 // @ 0x00f4f530
@@ -333,40 +339,47 @@ void cChannel::Advance(float dt)
     }
 }
 
+struct cSmoothVec3_00f4f5a0 {
+    char    mFlag0;    // +0x00
+    char    mFlag1;    // +0x01
+    char    mPad02[2]; // +0x02
+    float   mCur;      // +0x04
+    float   mStart;    // +0x08
+    Vector3 mPrev;     // +0x0c
+    Vector3 mParamA;   // +0x18
+    Vector3 mParamB;   // +0x24
+    Vector3 mTween;    // +0x30
+    Vector3 mArg0;     // +0x3c
+    Vector3 mArg1;     // +0x48
+};
+
+static inline Vector3 MulVec3_00f4f5a0(const Vector3& v, float s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+
+static inline void CopyVec3_00f4f5a0(Vector3& dst, const Vector3& src)
+{
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+}
+
 // @ 0x00f4f5a0
 void cTerrainTool::SetMatrix(float x, float y, float z)
 {
-    // Builds the 0x54-byte matrix at +0x00: a zero vector, then (x,y,z)
-    // repeated at +0x0c, +0x18, +0x24, +0x30, then the (x,y,z) column
-    // scaled by zero at +0x3c and duplicated at +0x48.
-    int ix = *(int*)&x;
-    int iy = *(int*)&y;
-    int iz = *(int*)&z;
-
-    *(int*)((char*)this + 0x0c) = ix;
-    *(int*)((char*)this + 0x18) = ix;
-    *(int*)((char*)this + 0x24) = ix;
-    *(int*)((char*)this + 0x30) = ix;
-    *(int*)((char*)this + 0x10) = iy;
-    *(int*)((char*)this + 0x1c) = iy;
-    *(int*)((char*)this + 0x28) = iy;
-    *(int*)((char*)this + 0x34) = iy;
-    *(int*)((char*)this + 0x14) = iz;
-    *(int*)((char*)this + 0x20) = iz;
-    *(int*)((char*)this + 0x2c) = iz;
-    *(int*)((char*)this + 0x38) = iz;
-
-    *(char*)((char*)this + 0x00) = 0;
-    *(char*)((char*)this + 0x01) = 0;
-    *(float*)((char*)this + 0x04) = 0.0f;
-    *(float*)((char*)this + 0x08) = 0.0f;
-
-    *(float*)((char*)this + 0x3c) = x * 0.0f;
-    *(float*)((char*)this + 0x40) = y * 0.0f;
-    *(float*)((char*)this + 0x44) = z * 0.0f;
-    *(int*)((char*)this + 0x48) = *(int*)((char*)this + 0x3c);
-    *(int*)((char*)this + 0x4c) = *(int*)((char*)this + 0x40);
-    *(int*)((char*)this + 0x50) = *(int*)((char*)this + 0x44);
+    cSmoothVec3_00f4f5a0* self = (cSmoothVec3_00f4f5a0*)this;
+    const Vector3& v = *(const Vector3*)&x;
+    self->mPrev = self->mParamA = self->mParamB = self->mTween = v;
+    self->mFlag0 = 0;
+    self->mFlag1 = 0;
+    self->mCur = self->mStart = 0.0f;
+    CopyVec3_00f4f5a0(self->mArg0, MulVec3_00f4f5a0(v, 0.0f));
+    self->mArg1 = self->mArg0;
 }
 
 // @ 0x00f4f630

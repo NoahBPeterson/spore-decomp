@@ -227,24 +227,29 @@ void FUN_00ebfc20(void)
 }
 
 // @ 0x00ebfd50 — map a creature-info string id to its locale-specific replacement.
+extern "C" int g_1488908[133][3];
 int FUN_00ebfd50(int obj, int def)
 {
     int sel;
     int idx;
-    int* p;
 
+    sel = 0;
     if (EXT(obj).c0() != 0) {
         sel = 2;
     } else {
-        if ((*(uint32*)(*(int*)(obj + 0xb4c) + 0x5fc) >> 9 & 1) == 0)
-            return def;
-        sel = 1;
+        int a = *(int*)(obj + 0xb4c);
+        uint32 flags = *(uint32*)(a + 0x5fc);
+        uint32 s = flags >> 9;
+        bool hasBit = (s & 1) != 0;
+        if (hasBit)
+            sel = 1;
     }
+    if (sel == 0)
+        return def;
 
-    idx = 0;
-    for (p = (int*)0x1488908; (int)p < 0x1488f44; p += 3, idx++) {
-        if (*p == def) {
-            int v = *(int*)(0x1488908 + (idx * 3 + sel) * 4);
+    for (idx = 0; idx < 133; idx++) {
+        if (g_1488908[idx][0] == def) {
+            int v = g_1488908[idx][sel];
             if (v != 0)
                 return v;
             return def;

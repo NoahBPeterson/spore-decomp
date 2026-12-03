@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPGameTerrainCursor.cpp  ?InitGameTerrainCursorAttributes@Simulator@@YAXXZ  0131c960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPGameTerrainCursor.cpp  ?func9Ch_@cGameTerrainCursor@@QAEX_NPAX@Z  00b30e80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

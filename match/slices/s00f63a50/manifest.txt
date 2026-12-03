@@ -5,3 +5,4 @@ slices/s00f63a50/s00f63a50.cpp  ?SetIsVisible@cTerrainDistributeEffect@SP@@QAEXD
 slices/s00f63a50/s00f63a50.cpp  ?SP_ReadDescription@@YAXPAXHPAUcTerrainDistributeDescription@SP@@@Z  00f63d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00f63a50/s00f63a50.cpp  ?ReleaseSlots@cDistGrid@SP@@QAEXXZ  00f64230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00f63a50/s00f63a50.cpp  ?SetTerrainMapSet@cDistGrid@SP@@QAEXPAX@Z  00f64180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00f63a50/s00f63a50.cpp  ?SP_AngleToCos@@YANM@Z  00f63e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

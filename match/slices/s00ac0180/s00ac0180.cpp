@@ -670,26 +670,30 @@ int* __cdecl FUN_00ac0d80(int* first, int* last, int* key)
 // ===========================================================================
 // 0x00ac0e50 -- choose one of three static int3 tables by item state.
 // ===========================================================================
+extern "C" Int3Table g_1565a78; // 0x01565a78
+extern "C" Int3Table g_1565a84; // 0x01565a84
+extern "C" Int3Table g_1565a90; // 0x01565a90
+
 // @ 0x00ac0e50
 void ThiscallStub::FUN_00ac0e50(float* out)
 {
-    CargoItem* self = (CargoItem*)this;
-    int* o = (int*)out;
+    CargoItem* __restrict self = (CargoItem*)this;
+    Int3Table* __restrict o = (Int3Table*)out;
     int z = 0;
-    o[0] = z; o[1] = z; o[2] = z;
+    o->x = z; o->y = z; o->z = z;
     if (self->mnItemType == 6) {
-        o[0] = TBL_1565a90.x; o[1] = TBL_1565a90.y; o[2] = TBL_1565a90.z;
+        *o = g_1565a90;
         return;
     }
     SpeciesProfile* obj = self->mpSpeciesProfile;
-    if (obj != 0) {
-        bool populated = (*(u32*)&obj->mf608) > 0u;
-        if (!populated) {
-            o[0] = TBL_1565a84.x; o[1] = TBL_1565a84.y; o[2] = TBL_1565a84.z;
-            return;
-        }
+    bool b = true;
+    if (obj != 0)
+        b = (*(u32*)&obj->mf608) > 0u;
+    if (b) {
+        *o = g_1565a78;
+        return;
     }
-    o[0] = TBL_1565a78.x; o[1] = TBL_1565a78.y; o[2] = TBL_1565a78.z;
+    *o = g_1565a84;
 }
 
 // ===========================================================================

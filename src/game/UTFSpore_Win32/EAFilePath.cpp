@@ -763,20 +763,13 @@ bool IsSubdirectory(const wchar_t* parent, const wchar_t* child, int mode)
 namespace EA { namespace IO {
 const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast)
 {
-    if (first == last)
-        return last;
-    if (setFirst == setLast)
-        return first;
-    do {
-        wchar_t c = *first;
+    for (; first != last; ++first) {
         const wchar_t* ps = setFirst;
-        while (c != *ps) {
-            ps++;
-            if (ps == setLast)
-                return first;
-        }
-        first++;
-    } while (first != last);
+        while (ps != setLast && *first != *ps)
+            ++ps;
+        if (ps == setLast)
+            return first;
+    }
     return last;
 }
 }}  // namespace EA::IO

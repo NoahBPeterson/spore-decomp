@@ -584,22 +584,21 @@ bool EA::SharedLibrary::Load()
 // @ 0x009366d0
 bool EA::SharedLibrary_s0093_6090::Unregister(void* fn)
 {
-    if (fn == 0)
-        return false;
-    char** begin = (char**)mHandlerBegin;
-    char** end = (char**)mHandlerEnd;
-    char** it = begin;
-    while (it != end) {
-        if (*it == fn)
-            break;
-        it += 2;
+    if (fn != 0) {
+        char** end = (char**)mHandlerEnd;
+        char** it = (char**)mHandlerBegin;
+        for (; it != end; it += 2) {
+            if (*it == fn)
+                break;
+        }
+        if (it != (char**)mHandlerEnd) {
+            it[0] = end[-2];
+            it[1] = end[-1];
+            mHandlerEnd = (char*)mHandlerEnd - 8;
+            return true;
+        }
     }
-    if (it == end)
-        return false;
-    it[0] = end[-2];
-    it[1] = end[-1];
-    mHandlerEnd = (char*)mHandlerEnd - 8;
-    return true;
+    return false;
 }
 
 // @ 0x00936710

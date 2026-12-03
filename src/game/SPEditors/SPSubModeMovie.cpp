@@ -2869,9 +2869,14 @@ bool cConnectingDialog_s0063_ba50::Update(void* p)
         return true;
     }
     if (!mEndConnected) {
-        mRotation.w = (GetElapsedSeconds() - mStartTime) * gRotationSpeed;
-        SetAnimProps(mpWindow.mpObject->FindWindowByID(0x43322c0, true), &mRotation);
-        GetMessageServer()->PostMessage(0x56bbd7f, &mRotation, 0);
+        typedef IWindow_s0063_ba50* (__thiscall *FindWinFn_0063bf80)(IWindow_s0063_ba50*, uint32_t, bool);
+        double w = (GetElapsedSeconds() - mStartTime) * gRotationSpeed;
+        IWindow_s0063_ba50* win = mpWindow.mpObject;
+        cSPVector4_s0063_ba50* rot = &mRotation;
+        *(volatile float*)&rot->w = (float)w;
+        FindWinFn_0063bf80 fn = (*(FindWinFn_0063bf80* const volatile*)win)[0xf0 / 4];
+        SetAnimProps(fn(win, 0x43322c0, true), rot);
+        GetMessageServer()->PostMessage(0x56bbd7f, rot, 0);
     }
     return true;
 }

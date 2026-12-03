@@ -104,6 +104,11 @@ void S80::Set(float a, float b, float c, float d, float e, float f) {
   self->m0 = a; self->m1 = b; self->m2 = c; self->m3 = d; self->m4 = e; self->m5 = f;
   self->m18 = false;
 }
+struct Vec3_005b1130 {
+  float x, y, z;
+  Vec3_005b1130() {}
+  Vec3_005b1130(const Vec3_005b1130& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct Sd0 {
   float mOriginX, mOriginY, mOriginZ;   // +0x00
   float mDirX, mDirY, mDirZ;            // +0x0c
@@ -114,6 +119,7 @@ struct Sd0 {
   union { float mBestZ; uint32_t mBestZBits; };     // +0x24
   union { float mBestDist; uint32_t mBestDistBits; }; // +0x28
   __declspec(noinline) void Consider(float x, float y, float z);
+  void Consider(Vec3_005b1130 p); // 0x005b10d0
   __declspec(noinline) void FUN_005b1130(float a, float b, float c, float t);
   __declspec(noinline) void FUN_005b11e0(float px, float py, float pz, float dx, float dy, float dz, bool b);
   __declspec(noinline) void FUN_005b1310(float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9);
@@ -1069,6 +1075,9 @@ void Sd0::Consider(float x, float y, float z)
   }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x005b1130
 void Sd0::FUN_005b1130(float a, float b, float c, float t)
 {
@@ -1077,10 +1086,17 @@ void Sd0::FUN_005b1130(float a, float b, float c, float t)
   local[1] = b;
   local[2] = c;
   if (IntersectRaySphere(&mOriginX, &mDirX, local, t, &t)) {
-    float px = mOriginX + mDirX * t;
-    float py = mOriginY + mDirY * t;
-    float pz = mOriginZ + mDirZ * t;
-    Consider(px, py, pz);
+    const Vec3_005b1130& origin = *(const Vec3_005b1130*)&mOriginX;
+    Vec3_005b1130 v = *(const Vec3_005b1130*)&mDirX;
+    _ReadWriteBarrier();
+    v.x *= t;
+    v.y *= t;
+    v.z *= t;
+    Vec3_005b1130 p;
+    p.x = origin.x + v.x;
+    p.y = origin.y + v.y;
+    p.z = origin.z + v.z;
+    Consider(p);
   }
 }
 

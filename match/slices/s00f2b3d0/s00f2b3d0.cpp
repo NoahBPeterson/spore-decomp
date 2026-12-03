@@ -44,24 +44,32 @@ Container188::Container188() {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00f2bcb0  Range destructor/relocate over a contiguous array of 0x188-byte
+// 0x00f2bcb0  Range destructor/relocate over a contiguous array of 0x188-byte
 // elements: destroys the member vector at +0x18 and frees its buffer.
 // ---------------------------------------------------------------------------
-struct Big188 {
-    char pad0[0x18];
+struct Vec_00f2bcb0 {
     void* f18;
     void* f1c;
+    void DestroyRange(void* b, void* e);
+    void Destroy() {
+        DestroyRange(f18, f1c);
+        void* q = f18;
+        if (q && ((int*)q)[-1] != 0) {
+            operator_delete__(q);
+        }
+    }
+};
+
+struct Big188 {
+    char pad0[0x18];
+    Vec_00f2bcb0 v;
     char pad1[0x188 - 0x20];
 };
 
 // @ 0x00f2bcb0
 char* FUN_00f2bcb0(Big188* first, Big188* last, char* out) {
     while (first != last) {
-        FUN_00dfaaf0(first->f18, first->f1c);
-        void* q = first->f18;
-        if (q && ((int*)q)[-1] != 0) {
-            operator_delete__(q);
-        }
+        first->v.Destroy();
         first = (Big188*)((char*)first + 0x188);
         out += 0x188;
     }

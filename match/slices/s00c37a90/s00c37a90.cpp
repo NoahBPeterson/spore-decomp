@@ -15,6 +15,20 @@ struct Vector3 {
     Vector3() {}
     Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3 operator+(const Vector3& o) const { return Vector3(x + o.x, y + o.y, z + o.z); }
+    Vector3 Add_00c37e60(const Vector3& o, const void* tag) const {
+        float rx = x + o.x;
+        float ry = y + o.y;
+        float rz = z + o.z;
+        Vector3 r;
+        if (((U32)tag) & 0x100) {
+            r.x = rx; r.y = ry; r.z = rz;
+        } else if (((U32)tag) & 0x200) {
+            r.x = rx; r.y = ry; r.z = rz;
+        } else {
+            r.x = rx; r.y = ry; r.z = rz;
+        }
+        return r;
+    }
     Vector3 operator-(const Vector3& o) const { return Vector3(x - o.x, y - o.y, z - o.z); }
     Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
     float x, y, z;
@@ -457,11 +471,17 @@ float __fastcall ScaleForPlanetDistance(const cMotionFrame* pFrame)
 // @ 0x00c37e60
 void cSPGameDataUFO::PopToDestination()
 {
+    int d0 = 0, d1 = 0;
     mNextVelocity = g_vZero;
-    mNextPosition = mDestination;
+    U32 dx = *(const U32*)&mDestination.x;
+    U32 dy = *(const U32*)&mDestination.y;
+    U32 dz = *(const volatile U32*)&mDestination.z;
+    *(volatile U32*)&mNextPosition.x = dx;
+    *(volatile U32*)&mNextPosition.y = dy;
+    *(volatile U32*)&mNextPosition.z = dz;
     mf768 = (float)sqrt(_LenSqD(mNextPosition.x, mNextPosition.y, mNextPosition.z));
 
-    ((ILocomotive*)&mpVftbl34)->SetPosition(mNextPosition + mOffsetFromPosition);
+    ((ILocomotive*)&mpVftbl34)->SetPosition(mNextPosition.Add_00c37e60(mOffsetFromPosition, this));
     ((ILocomotive*)&mpVftbl34)->SetOrientation(mNextOrientation);
 
     mbWarping = 1;

@@ -540,22 +540,29 @@ void GlyphLayoutVector::DoInsertValue(GlyphLayoutInfo* position, const GlyphLayo
 
         *position = *pValue;
         ++mpEnd;
-    } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nNewSize  = GetNewCapacity(nPrevSize);
-        GlyphLayoutInfo* const pNewData = DoAllocate(nNewSize);
-
-        GlyphLayoutInfo* pNewEnd =
-            (GlyphLayoutInfo*)UninitializedCopyPtr(mpBegin, position, pNewData);
-        ::new((void*)pNewEnd) GlyphLayoutInfo(value);
-        pNewEnd = (GlyphLayoutInfo*)UninitializedCopyPtr(position, mpEnd, ++pNewEnd);
-
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-
-        mpBegin    = pNewData;
-        mpEnd      = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+        return;
     }
+
+    const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t nNewSize  = GetNewCapacity(nPrevSize);
+    GlyphLayoutInfo* const pNewData = DoAllocate(nNewSize);
+
+    GlyphLayoutInfo* pNewEnd =
+        (GlyphLayoutInfo*)UninitializedCopyPtr(mpBegin, position, pNewData);
+    ::new((void*)pNewEnd) GlyphLayoutInfo(value);
+    pNewEnd = (GlyphLayoutInfo*)UninitializedCopyPtr(position, mpEnd, ++pNewEnd);
+
+    GlyphLayoutInfo* pOldBegin = mpBegin;
+    if (pOldBegin != 0) {
+        typedef void (__thiscall* DeallocFn_008a2fe0)(ICoreAllocator*, void*, size_t);
+        DeallocFn_008a2fe0 fn = ((DeallocFn_008a2fe0*)(*(void***)mpAllocator))[3];
+        fn(*(ICoreAllocator* volatile*)&mpAllocator, pOldBegin,
+           (uint32_t)(mpCapacity - pOldBegin) * sizeof(GlyphLayoutInfo));
+    }
+
+    mpEnd      = pNewEnd;
+    mpBegin    = pNewData;
+    mpCapacity = pNewData + nNewSize;
 }
 
 // ---------------------------------------------------------------------------

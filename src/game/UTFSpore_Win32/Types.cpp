@@ -127,15 +127,18 @@ CM* CM::SetAxes(float* a, float* b, float* c)
     return this;
 }
 
+struct __declspec(align(16)) Row_0095f0f0 {
+    float x, y, z;
+    Row_0095f0f0(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+
 // @ 0x0095f0f0
 void* CM::BuildMat33(const float* src)
 {
-    int pad = (int)0xcccccccc;
-    int* mi = (int*)m;
-    const int* si = (const int*)src;
-    mi[0] = si[0]; mi[1] = si[1]; mi[2] = si[2]; mi[3] = pad;
-    mi[4] = si[4]; mi[5] = si[5]; mi[6] = si[6]; mi[7] = pad;
-    mi[8] = si[8]; mi[9] = si[9]; mi[10] = si[10]; mi[11] = pad;
+    Row_0095f0f0* dst = (Row_0095f0f0*)m;
+    dst[0] = Row_0095f0f0(src[0], src[1], src[2]);
+    dst[1] = Row_0095f0f0(src[4], src[5], src[6]);
+    dst[2] = Row_0095f0f0(src[8], src[9], src[10]);
     return this;
 }
 

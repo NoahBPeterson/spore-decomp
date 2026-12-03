@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s006755c0/s006755c0.cpp  ?FUN_00675e80@@YI_NPAUSortedListOwner@@HI@Z  00675e80  /O2 /MD /Gy /TP /arch:SSE

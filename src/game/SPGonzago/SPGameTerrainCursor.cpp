@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
@@ -80,13 +81,14 @@ void* __cdecl FUN_00f473a0(unsigned sz, const char* name, int a, int b, int c, i
 extern void* g_167e898;        // 0x0167e898  cCursorMessageHandler singleton
 extern void* g_167e7a4;        // 0x0167e7a4  cursor object singleton
 struct PtrVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
+struct Vec3_00b30e80 { float x, y, z; };
 struct cGameTerrainCursor {
     void*    vftable;                 // +0x000
     char     pad_004[0x108 - 4];
-    Vector3  mPosition;               // +0x108
-    Vector3  mAnchorPosition;         // +0x114
-    Vector3  mDiagonalPosition1;      // +0x120
-    Vector3  mDiagonalPosition2;      // +0x12c
+    Vec3_00b30e80 mPosition;          // +0x108
+    Vec3_00b30e80 mAnchorPosition;    // +0x114
+    Vec3_00b30e80 mDiagonalPosition1; // +0x120
+    Vec3_00b30e80 mDiagonalPosition2; // +0x12c
     float    mOrientation[4];         // +0x138
     float    mRadius;                 // +0x148
     float    mAlpha;                  // +0x14c
@@ -361,14 +363,16 @@ void cGameTerrainCursor::func9Ch_(bool b, void* obj)
 
         PtrVec* v = mpSelectableObjectVector;
         if (v != 0) {
-            if ((unsigned)((int)((char*)v->mpEnd - (char*)v->mpBegin) >> 2) != 0) {
+            unsigned i = 0;
+            if ((unsigned)((int)((char*)v->mpEnd - (char*)v->mpBegin) >> 2) > i) {
+                _ReadWriteBarrier();
                 void** p = (void**)v->mpBegin;
-                unsigned i = 0;
                 do {
                     if (obj == *p) {
                         ((VT54*)obj)->f54(true);
                         return;
                     }
+                    _ReadWriteBarrier();
                     ++i;
                     ++p;
                 } while (i < (unsigned)((int)((char*)v->mpEnd - (char*)v->mpBegin) >> 2));

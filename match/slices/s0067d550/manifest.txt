@@ -10,3 +10,4 @@ slices/s0067d550/s0067d550.cpp  ?BroadcastUpdate@cCheatManager@@QAEXI@Z  0067e77
 slices/s0067d550/s0067d550.cpp  ?BroadcastWrite@cCheatManager@@QAEXI@Z  0067e7b0  /O2 /MD /Gy /GS- /EHsc /TP
 slices/s0067d550/s0067d550.cpp  ?ActivateConsole@cCheatManager@@QAEXI@Z  0067e7f0  /O2 /MD /Gy /GS- /EHsc /TP
 slices/s0067d550/s0067d550.cpp  ?Handle@ConsoleDispatch@@QAEHPAX@Z  0067eab0  /O2 /MD /Gy /GS- /EHsc /TP
+slices/s0067d550/s0067d550.cpp  ?ReadData@StreamDecompressionZLib@IO@EA@@QAEHPAXI@Z  0067d960  /O2 /MD /Gy /GS- /EHsc /TP

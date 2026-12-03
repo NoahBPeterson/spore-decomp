@@ -358,28 +358,35 @@ bool EA::IO::StreamDecompressionZLib::Open(IStream* pStream) {
   return result;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x0067d960
 int EA::IO::StreamDecompressionZLib::ReadData(void* pData, uint32_t nSize) {
   bool ok = mbOpen;
+  uint32_t n = *(volatile uint32_t*)&nSize;
   if (ok) {
-    mpZLibStream->avail_out = nSize;
+    mpZLibStream->avail_out = n;
     mpZLibStream->next_out = (uint8_t*)pData;
-    int r;
+    bool bContinue;
     do {
       if (mpZLibStream->avail_in == 0) {
         uint32_t nRead = mInputStream.mpObject->Read(mpInputBuffer, mnInputBufferSize);
         mpZLibStream->avail_in = nRead;
-        ok = (nRead != (uint32_t)-1);
         mpZLibStream->next_in = mpInputBuffer;
+        ok = (nRead != (uint32_t)-1);
       }
-      r = inflate(mpZLibStream, 0);
+      int r = inflate(mpZLibStream, 0);
       ok = ok && (r != -2);
       mbEOF = (r == 1);
-      if (!ok) return -1;
-    } while (mpZLibStream->avail_out != 0 && r != 1);
-    if (ok) return nSize - mpZLibStream->avail_out;
+      bContinue = ok && (mpZLibStream->avail_out != 0) && !mbEOF;
+    } while (bContinue);
+    if (ok) {
+      _ReadWriteBarrier();
+      n -= mpZLibStream->avail_out;
+    }
   }
-  return -1;
+  return ok ? (int)n : -1;
 }
 
 // @ 0x0067da10

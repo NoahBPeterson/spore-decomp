@@ -22,10 +22,41 @@ typedef VecT<Entry> VecE;
 struct KVMap { RCRef* operator_idx(const Key3* k); };
 struct HubC { void Clear(); };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct Tag_00643b50 { uint32_t v; Tag_00643b50() {} };
+struct Iter_00643b50 { Entry* p; Iter_00643b50(Entry* x) : p(x) {} };
+Iter_00643b50 UMoveExtra_00643b50(Entry* first, Entry* last, Entry* dest, uint32_t tag); // FUN_007f1890
+static inline Entry* DoUninitCopy_00643b50(Entry* first, Entry* last, Entry* dest, uint32_t tag) {
+    Iter_00643b50 r = UMoveExtra_00643b50(first, last, dest, tag);
+    return r.p;
+}
+struct VecBase_00643b50 {
+    Entry* mpBegin; Entry* mpEnd; Entry* mpCap; uint32_t mAlloc[2];
+    VecBase_00643b50(uint32_t n, void* alloc);
+    ~VecBase_00643b50() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin); }
+};
+struct VecE_00643b50 : VecBase_00643b50 {
+    VecE_00643b50(const VecT<Entry>& x)
+        : VecBase_00643b50((uint32_t)(x.mpEnd - x.mpBegin), (char*)&x + 0xc)
+    {
+        Entry* last = x.mpEnd;
+        Entry* first = x.mpBegin;
+        Tag_00643b50 tag;
+        uint32_t tv = *(volatile uint32_t*)&tag;
+        _ReadWriteBarrier();
+        mpEnd = DoUninitCopy_00643b50(first, last, mpBegin, tv);
+    }
+};
+
 // @ 0x643b50
 template <>
 void VecT<Entry>::set_capacity_impl(uint32_t n) {
-    if (n != 0xffffffff && n > (uint32_t)(mpEnd - mpBegin)) {
+    if ((n == 0xffffffff) || (n <= (uint32_t)(mpEnd - mpBegin))) {
+        if (n < (uint32_t)(mpEnd - mpBegin)) resize(n);
+        VecE_00643b50 temp(*this);
+        swap(*(VecE*)&temp);
+    } else {
         Entry* pNew = n ? (Entry*)NodeAlloc(n * 16) : 0;
         UMoveEntries(mpBegin, mpEnd, pNew);
         if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
@@ -34,16 +65,7 @@ void VecT<Entry>::set_capacity_impl(uint32_t n) {
         mpBegin = pNew;
         mpCap = newCap;
         mpEnd = newEnd;
-        return;
     }
-    if (n < (uint32_t)(mpEnd - mpBegin)) resize(n);
-    VecE temp;
-    temp.Init((uint32_t)(mpEnd - mpBegin), (char*)this + 0xc);
-    Entry* r;
-    UMoveExtra(&r, mpBegin, mpEnd, temp.mpBegin, n);
-    temp.mpEnd = r;
-    swap(temp);
-    if (temp.mpBegin && ((int*)temp.mpBegin)[-1]) EASTL_allocator_deallocate(temp.mpBegin);
 }
 
 struct Hub3 {

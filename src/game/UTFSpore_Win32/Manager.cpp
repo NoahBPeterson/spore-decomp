@@ -529,16 +529,17 @@ bool ManagerImpl::IsDatabaseRegistered(int a, void** pOut)
 // @ 0x008de310
 void* ManagerImpl::FindDatabase(int a)
 {
-    EA::ResourceMan::DbNode* n = reinterpret_cast<EA::ResourceMan::DbList*>(mpDatabaseList)->mpHead;
-    if (!n) return 0;
-    do {
-        void* db = n->mpObject;
-        void** vt = *reinterpret_cast<void***>(db);
-        typedef bool (__thiscall *Fn)(void*, int, int, int, int, int, int);
-        if (reinterpret_cast<Fn>(vt[0x34 / 4])(db, a, 0, 1, 6, 1, 0)) return db;
-        n = n->mpNext;
-    } while (n);
-    return 0;
+    EA::ResourceMan::DbList* list = reinterpret_cast<EA::ResourceMan::DbList*>(mpDatabaseList);
+    _ReadWriteBarrier();
+    void* result = 0;
+    for (EA::ResourceMan::DbNode* n = list->mpHead; n != 0; n = n->mpNext) {
+        EA::ResourceMan::DbObj* db = static_cast<EA::ResourceMan::DbObj*>(n->mpObject);
+        if (db->Vf34(reinterpret_cast<EA::ResourceMan::Key*>(a), 0, 1, 6, 1, 0)) {
+            result = db;
+            break;
+        }
+    }
+    return result;
 }
 
 // @ 0x008de360
@@ -733,26 +734,28 @@ void HashTable::DoFreeNodes(void** pBucketArray, uint32 n)
     }
 }
 
+struct Iter_008de840 {
+    AutoRefObj* mp;
+    Iter_008de840(const Iter_008de840& o) : mp(o.mp) {}
+};
+
 // @ 0x008de840
-void* __cdecl Fn8de840(void** ppOut, AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest, void* pAlloc)
+Iter_008de840 __cdecl Fn8de840(Iter_008de840 first, Iter_008de840 last, Iter_008de840 dest, void* pAlloc)
 {
     (void)pAlloc;
-    *ppOut = dest;
-    for (; first != last; ++first) {
-        AutoRefObj* out = static_cast<AutoRefObj*>(*ppOut);
+    Iter_008de840 cur(dest);
+    for (; first.mp != last.mp; ++first.mp, ++cur.mp) {
+        AutoRefObj* out = cur.mp;
         if (out) {
-            AutoRefObj* src = first;
-            out->mpObject = src->mpObject;
-            if (src->mpObject) {
-                void** vt = *reinterpret_cast<void***>(src->mpObject);
-                typedef void (__thiscall *Fn)(void*);
-                reinterpret_cast<Fn>(vt[1])(src->mpObject);
-            }
-            out->mField = src->mField;
+            const AutoRefObj& src = *first.mp;
+            void* obj = src.mpObject;
+            out->mpObject = obj;
+            if (obj)
+                static_cast<RefCountedObjVtbl*>(obj)->AddRef();
+            out->mField = src.mField;
         }
-        *ppOut = static_cast<char*>(*ppOut) + 8;
     }
-    return ppOut;
+    return cur;
 }
 
 // @ 0x008de890

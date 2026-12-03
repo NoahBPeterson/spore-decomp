@@ -397,7 +397,7 @@ u16 FUN_008cd4b0(u8* ctx, u16 want)
 }
 
 // @ 0x008cd520
-void Delete_cmapClass(u8* p)
+static __declspec(noinline) void Delete_cmapClass(u8* p)
 {
     if (p == 0) return;
     for (i32 i = 0; i < (i32)*(s16*)(p + 6); ++i)
@@ -405,6 +405,11 @@ void Delete_cmapClass(u8* p)
     tsi_DeAllocMem(*(void**)p, *(void**)(p + 0xc));
     tsi_DeAllocMem(*(void**)p, *(void**)(p + 0x10));
     tsi_DeAllocMem(*(void**)p, p);
+}
+
+void Keep_008cd520(u8* p)
+{
+    Delete_cmapClass(p);
 }
 
 // @ 0x008cd580
@@ -434,20 +439,29 @@ struct KernSubTable0 {
     u16    mPad0a;    // +0x0a
     KernRec* mRec;    // +0x0c
 };
-u16 __fastcall GetKernSubTable0Value(KernSubTable0* t, u16 keyhi, u16 keylo)
+static __declspec(noinline) u32 GetKernSubTable0Value(KernSubTable0* t, u16 keyhi, i32 keylo)
 {
-    u32 want = ((u32)keyhi << 0x10) | (u32)keylo;
-    KernRec* rec = t->mRec;
+    u32 res = 0;
     i32 lo = 0;
+    KernRec* rec = t->mRec;
+    u32 want = ((u32)keyhi << 0x10) | (u32)(u16)keylo;
     i32 hi = (i32)t->mCount - 1;
-    for (;;) {
+    do {
         i32 mid = (hi + lo) >> 1;
         u32 v = rec[mid].key;
         if (want > v)      lo = mid + 1;
         else if (want < v) hi = mid - 1;
-        else               return rec[mid].value;
-        if (lo > hi) return 0;
-    }
+        else {
+            res = rec[mid].value;
+            break;
+        }
+    } while (hi >= lo);
+    return res;
+}
+
+u32 Keep_008cd610(KernSubTable0* t, u16 keyhi, i32 keylo)
+{
+    return GetKernSubTable0Value(t, keyhi, keylo);
 }
 
 // @ 0x008cd660

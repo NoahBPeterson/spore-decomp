@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00f3c160   58  complete; next-non-empty-index scan. cl folds the first (flags>>30)&1 test into `test [mem],0x40000000` and emits a longer loop body than the original's 46-byte form; difftest PASS.
 00f3c2c0   89  complete; element visitor loop (mpBase/mpEnd/mCur at m10+0x2c10/0x2c14/0x2c24). inner skip-loop shape and the (g>>31)&1 test differ (cl folds it); difftest WEAK (no mismatch; low coverage from fake callees).
 00f3c420  199  complete; intrusive-refcount teardown of 4 slots + member zeroing. inlined ReleaseRef register assignment differs; difftest PASS.
 00f3c750  120  complete; scenario-entry loop. unsigned loop bound (matches the original's `je`/`jb`); cl register allocation/scheduling differ from the original. unsigned is required for equivalence (the signed form FAILs), difftest PASS.

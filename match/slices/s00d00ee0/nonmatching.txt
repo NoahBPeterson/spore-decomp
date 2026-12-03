@@ -1,5 +1,3 @@
 00d01110 168 Complete map<uint,float> writer; residual is call-argument scheduling and register assignment
 00d015d0 290 Complete scaled feedback strength (power-ratio adjusted); residual is x87/SSE mix and register assignment
-00d018d0  60  Complete erase-range over 8-byte elements (shift then shrink end); residual is register/scheduling; difftest WEAK after fixing end pointer shrink (element count *8, not raw byte count)
-00d01ab0 79 Complete per-key relationship tree lookup; residual is shrink-wrapped ebx and key kept in a register
 00d01bb0 400 Complete cRelationshipManager::GetDebugString; residual is String temp/EH layout and register assignment

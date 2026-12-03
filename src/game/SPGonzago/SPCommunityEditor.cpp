@@ -3714,23 +3714,66 @@ struct V3Map {
   V3* FindOrAdd(Any* const& key);                        // 0x00d0fee0 (ret 4)
   void InsertNode(MapNodeV3** out, MapNodeV3* hint, const unsigned* key, unsigned keyAsInt);  // 0x00d0d010 (ret 0x10)
 };
-struct MapKey2 { unsigned lo, hi; };
+struct MapKey2 { int lo, hi; };
 struct MapNodeK2 {
   MapNodeK2* mLeft;               // +0x00
   MapNodeK2* mRight;              // +0x04
   MapNodeK2* mParent;             // +0x08
   int        mColor;              // +0x0c
   MapKey2    mKey;                // +0x10
-  char       mValue[0x20];        // +0x18
+  char       mValue[0x2c];        // +0x18
 };
+struct RefObj_00d0ff80 {
+  virtual int AddRef();
+  virtual int Release();
+};
+struct AutoRef_00d0ff80 {
+  RefObj_00d0ff80* mp;
+  AutoRef_00d0ff80() : mp(0) {}
+  ~AutoRef_00d0ff80() { if (mp) mp->Release(); }
+};
+struct Vec3_00d0ff80 {
+  float x, y, z;
+  Vec3_00d0ff80(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct LinkVal_00d0ff80 {
+  AutoRef_00d0ff80 mLinkEffect;   // +0x00
+  AutoRef_00d0ff80 mIconEffect;   // +0x04
+  Vec3_00d0ff80    mPos1;         // +0x08
+  Vec3_00d0ff80    mPos2;         // +0x14
+  int              mState;        // +0x20
+  unsigned         mTimer;        // +0x24
+  bool             mTicked;       // +0x28
+  LinkVal_00d0ff80()
+    : mPos1(g_Vector3Zero), mPos2(g_Vector3Zero), mState(0), mTimer(0), mTicked(false) {}
+  LinkVal_00d0ff80(const LinkVal_00d0ff80& o);  // 0x00d0a670
+};
+struct LinkPair_00d0ff80 {
+  MapKey2          first;         // +0x00
+  LinkVal_00d0ff80 second;        // +0x08
+  LinkPair_00d0ff80(const MapKey2& k, const LinkVal_00d0ff80& v) : first(k), second(v) {}
+};
+struct Iter_00d0ff80 {
+  MapNodeK2* mpNode;
+  Iter_00d0ff80() {}
+  Iter_00d0ff80(MapNodeK2* n) : mpNode(n) {}
+  Iter_00d0ff80(const Iter_00d0ff80& o) : mpNode(o.mpNode) {}
+};
+struct Tag_00d0ff80 {
+  bool v;
+};
+static __forceinline Tag_00d0ff80 MakeTag_00d0ff80() {
+  Tag_00d0ff80 t;
+  t.v = false;
+  return t;
+}
 struct Key2Map {
   void*    mAlloc;                // +0x00
   MapBase  mAnchor;               // +0x04
   int      mSize;                 // +0x14
-  MapNodeK2* FindLowerBound(MapNodeK2** out, const MapKey2* key);   // 0x00d0a630
-  void BuildValue(void* dst);                                       // 0x00d0a670
-  void InsertPair(MapNodeK2** out, MapNodeK2* hint, const MapKey2* key);   // 0x00d0d0e0
-  void* GetOrCreate(const MapKey2& key);                                   // 0x00d0ff80 (ret 4)
+  Iter_00d0ff80 FindLowerBound(const MapKey2& key);                                              // 0x00d0a630
+  Iter_00d0ff80 InsertPair(Iter_00d0ff80 hint, const LinkPair_00d0ff80& val, Tag_00d0ff80 tag);  // 0x00d0d0e0
+  void* GetOrCreate(const MapKey2& key);                                                         // 0x00d0ff80 (ret 4)
 };
 struct cPlanetModel_s00d0_fcc0 {
   void DirectionToSurfacePosition(V3* out, const V3* pos);   // 0x00b815a0 (ret 8)
@@ -6461,17 +6504,24 @@ V3* V3Map::FindOrAdd(Any* const& key)
 // @ 0x00d0ff80
 void* Key2Map::GetOrCreate(const MapKey2& key)
 {
-  MapNodeK2* n;
-  FindLowerBound(&n, &key);
-  if (n != (MapNodeK2*)&mAnchor) {
-    if (n->mKey.lo < key.lo)
-      return n->mValue;
-    if (n->mKey.lo == key.lo && key.hi >= n->mKey.hi)
-      return n->mValue;
+  MapNodeK2* node;
+  {
+    Iter_00d0ff80 it = FindLowerBound(key);
+    node = it.mpNode;
   }
-  MapNodeK2* out;
-  InsertPair(&out, n, &key);
-  return out->mValue;
+  if (node == (MapNodeK2*)&mAnchor ||
+      (key.lo < node->mKey.lo ||
+       (!(node->mKey.lo < key.lo) && key.hi < node->mKey.hi))) {
+    LinkVal_00d0ff80 val;
+    LinkPair_00d0ff80 pair(key, val);
+    Tag_00d0ff80 tag;
+    tag.v = false;
+    {
+      Iter_00d0ff80 out = InsertPair(Iter_00d0ff80(node), pair, tag);
+      node = out.mpNode;
+    }
+  }
+  return node->mValue;
 }
 
 // @ 0x00d100b0

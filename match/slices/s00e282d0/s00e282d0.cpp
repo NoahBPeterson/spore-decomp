@@ -244,7 +244,7 @@ extern float g_variantDefaultFloat_15d1168;   // 0x015d1168
 extern "C" void* FUN_006bb640();                       // 0x006bb640
 extern "C" void* FUN_006bb600();                       // 0x006bb600
 extern "C" u32   ColorRGBToU32(Vec3* v);               // 0x00458a40
-extern "C" u32   __stdcall Color_Lerp(u32 a, u32 b, float t);   // 0x007f5eb0
+extern "C" u32   __cdecl Color_Lerp(u32 a, u32 b, float t);   // 0x007f5eb0
 
 // The style setters invoked by the property adapters are thiscall methods of
 // the bound UI object (the adapters' first argument), so `ecx` stays live and
@@ -335,62 +335,48 @@ void FUN_00e28be0(void* param_1, Variant* param_2, Variant* param_3)
     param_3->SetFloat(&f);
 }
 
+struct ColorRGB_00e28c40 {
+    float r, g, b;
+    ColorRGB_00e28c40() {}
+    ColorRGB_00e28c40(float r_, float g_, float b_) : r(r_), g(g_), b(b_) {}
+    ColorRGB_00e28c40& operator=(const ColorRGB_00e28c40& o) { r = o.r; g = o.g; b = o.b; return *this; }
+};
+
+static __forceinline const u32* GetVariantIntPtr_00e28c40(Variant* v)
+{
+    void* p;
+    u16 k = v->mKind;
+    if (k == 0xa || k == 0x10) {
+        if ((v->mFlags & 0x30) != 0)
+            p = *(void**)v;
+        else
+            p = (void*)((k != 0) ? (u32)v : 0);
+    } else {
+        p = (void*)&g_variantDefaultInt_15d1164;
+    }
+    return (const u32*)p;
+}
+
+static __forceinline ColorRGB_00e28c40 UnpackRGB_00e28c40(u32 c)
+{
+    return ColorRGB_00e28c40(
+        (float)((c >> 0x10) & 0xff) / 255.0f,
+        (float)((c >> 8) & 0xff) / 255.0f,
+        (float)(c & 0xff) / 255.0f);
+}
+
 // @ 0x00e28c40
 void FUN_00e28c40(void* param_1, Variant* param_2, Variant* param_3, Variant* param_4, float param_5)
 {
     if (param_1 == 0)
         return;
 
-    u32 value2;
-    {
-        void* p;
-        u16 k = param_2->mKind;
-        if (k == 0xa || k == 0x10) {
-            if ((param_2->mFlags & 0x30) != 0)
-                p = *(void**)param_2;
-            else
-                p = (void*)((k != 0) ? (u32)param_2 : 0);
-        } else {
-            p = (void*)&g_variantDefaultInt_15d1164;
-        }
-        value2 = *(u32*)p;
-    }
-
-    u32 value3;
-    {
-        void* p;
-        u16 k = param_3->mKind;
-        if (k == 0xa || k == 0x10) {
-            if ((param_3->mFlags & 0x30) != 0)
-                p = *(void**)param_3;
-            else
-                p = (void*)((k != 0) ? (u32)param_3 : 0);
-        } else {
-            p = (void*)&g_variantDefaultInt_15d1164;
-        }
-        value3 = *(u32*)p;
-    }
-
-    u32 value4;
-    {
-        void* p;
-        u16 k = param_4->mKind;
-        if (k == 0xa || k == 0x10) {
-            if ((param_4->mFlags & 0x30) != 0)
-                p = *(void**)param_4;
-            else
-                p = (void*)((k != 0) ? (u32)param_4 : 0);
-        } else {
-            p = (void*)&g_variantDefaultInt_15d1164;
-        }
-        value4 = *(u32*)p;
-    }
-
-    u32 c = Color_Lerp(value3, value4, param_5);
-    Vec3 rgb;
-    rgb.x = (float)((c >> 0x10) & 0xff) * 0.003921569f;
-    rgb.y = (float)((c >> 8) & 0xff) * 0.003921569f;
-    rgb.z = (float)(c & 0xff) * 0.003921569f;
+    u32 value2 = *GetVariantIntPtr_00e28c40(param_2);
+    u32 value3 = *GetVariantIntPtr_00e28c40(param_3);
+    const u32* p4 = GetVariantIntPtr_00e28c40(param_4);
+    u32 c = Color_Lerp(value3, *p4, param_5);
+    ColorRGB_00e28c40 rgb;
+    rgb = UnpackRGB_00e28c40(c);
     ((cUIPropTarget*)param_1)->FUN_0082e380(&rgb, value2, 3);
 }
 

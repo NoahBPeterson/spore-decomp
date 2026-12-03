@@ -243,31 +243,59 @@ void GfxObj::Destroy() {
 }
 
 // ================================================================ 00e642a0
+struct DNAEffectTextBase1_00e642a0 {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct DNAEffectTextBase2_00e642a0 {
+    virtual ~DNAEffectTextBase2_00e642a0() {}
+    int mRefCount;
+    DNAEffectTextBase2_00e642a0() : mRefCount(0) {}
+};
+extern wchar_t g_emptyWStr_00e642a0[2];
+struct String16_00e642a0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAlloc;
+    String16_00e642a0()
+        : mpBegin(g_emptyWStr_00e642a0), mpEnd(g_emptyWStr_00e642a0), mpCapacity(g_emptyWStr_00e642a0 + 1) {}
+};
+struct DNAEffectText_00e642a0 : public DNAEffectTextBase1_00e642a0, public DNAEffectTextBase2_00e642a0 {
+    String16_00e642a0 mText;
+    DNAEffectText_00e642a0() {}
+    virtual int AddRef();
+    virtual int Release();
+    void* operator new(unsigned int sz, const char* name, int a, int b, const char* file, int line) {
+        return operator_new(sz, name, a, b, file, line);
+    }
+    void operator delete(void* p, const char*, int, int, const char*, int) { (void)p; }
+};
+
+template <class T>
+struct IntrusivePtr_00e642a0 {
+    T* mpObject;
+    IntrusivePtr_00e642a0(T* p) : mpObject(p) {
+        if (mpObject) mpObject->AddRef();
+    }
+    ~IntrusivePtr_00e642a0() {
+        if (mpObject) mpObject->Release();
+    }
+};
+
 // @ 0x00e642a0
 void __cdecl SP_sUpdateDNAEffect(void* a1, int param2) {
-    uint8_t* obj = (uint8_t*)operator_new(0x1c, "Simulator", 0, 0, 0, 0);
-    if (obj) {
-        *(int*)(obj + 0x4) = 0x013ef094;
-        *(int*)(obj + 0x8) = 0;
-        *(int*)(obj + 0x0) = 0x013f585c;
-        *(int*)(obj + 0x4) = 0x013f5858;
-        *(int*)(obj + 0xc) = 0x01667bac;
-        *(int*)(obj + 0x10) = 0x01667bac;
-        *(int*)(obj + 0x14) = 0x01667bae;
-        (*(void(__fastcall**)(void*))(*(int*)obj))((void*)obj);
-    } else {
-        obj = 0;
-    }
+    IntrusivePtr_00e642a0<DNAEffectText_00e642a0> obj(
+        new ("Simulator", 0, 0, 0, 0) DNAEffectText_00e642a0());
     if (param2 == 0) {
-        WStr_Format((wchar_t*)(obj + 0xc), L"%lc%lc", 0x2b, 0x268b);
+        WStr_Format((wchar_t*)&obj.mpObject->mText, L"%lc%lc", 0x2b, 0x268b);
     } else {
-        wchar_t buf[64];
-        EA_SetNumberString(1, 0, buf, 0x40);
-        ((uint16_t*)buf)[0x3e] = 0;
-        WStr_Format((wchar_t*)(obj + 0xc), L"%lc%lc%ls", 0x268b, 0x2b, buf);
+        uint32_t buf[32];
+        EA_SetNumberString(1, 0, (wchar_t*)buf, 0x40);
+        ((wchar_t*)buf)[63] = 0;
+        WStr_Format((wchar_t*)&obj.mpObject->mText, L"%lc%lc%ls", 0x268b, 0x2b, (wchar_t*)buf);
     }
-    (*(void(__thiscall**)(void*, int, uint8_t*))(*(int*)a1 + 0x4c))((void*)a1, 8, obj);
-    if (obj) (*(void(__fastcall**)(void*))(*(int*)obj + 4))((void*)obj);
+    (*(void(__thiscall**)(void*, int, void*))(*(int*)a1 + 0x4c))(a1, 8, obj.mpObject);
 }
 
 // ================================================================ 00e64390

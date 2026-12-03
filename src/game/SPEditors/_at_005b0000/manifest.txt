@@ -6,3 +6,4 @@
 ../src/game/SPEditors/_at_005b0000.cpp  ?OnMouseUp@cSPEditorManipulationSpine@SP@@QAE_NHMMH@Z  005b74f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005b0000.cpp  ?DoOnMouseDown@cSPEditorManipulationSpine@SP@@QAE_NHMMH@Z  005b75e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005b0000.cpp  ?DoOnMouseMove@cSPEditorManipulationSpine@SP@@QAE_NMMH@Z  005b7720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005b0000.cpp  ?FUN_005b1130@Sd0@@QAEXMMMM@Z  005b1130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

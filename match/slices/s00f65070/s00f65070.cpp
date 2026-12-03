@@ -503,23 +503,13 @@ bool SP::cTerrainDistributeEffect::SetFloatParams(int a, int b, int c)
 // @ 0x00f65920
 void SP::slot_deque::destroy(uint32_t i)
 {
-    uint32_t index = i;
-    slot_vector_entry* e = at(index);
-    AutoRefCount<cIVisualEffect>* p = e->mData.mEffects + 8;
-    int k = 7;
-    do {
-        AutoRefCount<cIVisualEffect>* q = p;
-        p--;
-        cIVisualEffect* obj = q[-1].mpObject;
-        if (obj)
-            obj->Release();
-        k--;
-    } while (k >= 0);
-    uint32_t chain = (mFreeChain & 0x3fffffff) | 0x80000000;
-    e->mSlotInfo = (e->mSlotInfo & 0xc0000000) | chain;
-    mFreeChain = index;
-    if (mBegin == index)
-        mBegin = next(index);
+    slot_vector_entry* e = at(i);
+    e->mData.~cActiveCellInfo();
+    uint32_t chain = *(volatile uint32_t*)&mFreeChain;
+    e->mSlotInfo = ((e->mSlotInfo & 0xc0000000) | (chain & 0x3fffffff)) | 0x80000000;
+    mFreeChain = i;
+    if (mBegin == i)
+        mBegin = next(i);
 }
 
 // @ 0x00f659a0

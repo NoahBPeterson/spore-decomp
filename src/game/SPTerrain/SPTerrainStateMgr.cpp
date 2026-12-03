@@ -1435,13 +1435,16 @@ void TerrainStateMgrLayout::SetColorRampPoints(Vector3Vector* in, int /*unused*/
 }
 
 // @ 0x00fbf3d0
-#pragma function(memcpy)
+static inline float* UninitCopy_00fbf3d0(float* first, float* last, float* dst)
+{
+    return static_cast<float*>(MemCopyThunk(dst, first, static_cast<unsigned>(reinterpret_cast<char*>(last) - reinterpret_cast<char*>(first)))) + (last - first);
+}
 FloatVector* TerrainStateMgrLayout::GetRampScalars(FloatVector* out)
 {
-    size_t count = mStateParms.mOutputParms.mRampScalars.mpEnd - mStateParms.mOutputParms.mRampScalars.mpBegin;
-    out->Resize(count, mStateParms.mOutputParms.mRampScalars.mAllocator);
-    memcpy(out->mpBegin, mStateParms.mOutputParms.mRampScalars.mpBegin, count * sizeof(float));
-    out->mpEnd = out->mpBegin + count;
+    FloatVector& src = mStateParms.mOutputParms.mRampScalars;
+    out->Resize(src.mpEnd - src.mpBegin, src.mAllocator);
+    float* last = *(float* volatile*)&src.mpEnd;
+    out->mpEnd = UninitCopy_00fbf3d0(src.mpBegin, last, out->mpBegin);
     return out;
 }
 

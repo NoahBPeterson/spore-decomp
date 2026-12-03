@@ -515,17 +515,46 @@ bool MorphBuilder::Build(void* arg, void** out)
   return true;
 }
 
+struct Tag_007583e0 {
+  Tag_007583e0() {}
+};
+struct GRef_007583e0 {
+  RCObj** mIterator;
+  GRef_007583e0(RCObj** const& x) : mIterator(x) {}
+};
+extern GRef_007583e0 __cdecl UninitCopyPtrs_007583e0(GRef_007583e0 first, GRef_007583e0 last, GRef_007583e0 dest, Tag_007583e0 tag);
+
+struct __declspec(novtable) Holder841Iface_007583e0 {
+  virtual void Slot0() = 0;
+};
+struct Holder841Base_007583e0 {
+  virtual void Slot0();
+  int mRefCount;
+  Holder841Base_007583e0() : mRefCount(0) {}
+  ~Holder841Base_007583e0();
+};
+struct Holder841Vec_007583e0 {
+  RCObj** mBegin;
+  RCObj** mEnd;
+  RCObj** mCap;
+  void* mAlloc;
+  void Init(int n, void* src);
+  Holder841Vec_007583e0(int* src) {
+    Init((src[1] - src[0]) >> 2, src + 3);
+    GRef_007583e0 r = UninitCopyPtrs_007583e0(GRef_007583e0((RCObj**)src[0]), GRef_007583e0((RCObj**)src[1]), GRef_007583e0(mBegin), Tag_007583e0());
+    mEnd = r.mIterator;
+  }
+};
+struct Holder841Ctor_007583e0 : Holder841Iface_007583e0, Holder841Base_007583e0 {
+  Holder841Vec_007583e0 vec;
+  virtual void Slot0();
+  Holder841Ctor_007583e0(int* src);
+};
+
 // @ 0x007583e0
-Holder841* Holder841::Ctor(int* src)
+Holder841Ctor_007583e0::Holder841Ctor_007583e0(int* src)
+  : vec(src)
 {
-  vt1 = &g_vtbl_cCreatureAbility;
-  p08 = 0;
-  vt0 = &g_vtbl_Holder841_0;
-  vt1 = &g_vtbl_Holder841_1;
-  vec.Init((src[1] - src[0]) >> 2, src + 3);
-  UninitCopyPtrs((void**)&src, (void*)src[0], (void*)src[1], vec.mBegin, src);
-  vec.mEnd = (RCObj**)src;
-  return this;
 }
 
 // @ 0x00758480

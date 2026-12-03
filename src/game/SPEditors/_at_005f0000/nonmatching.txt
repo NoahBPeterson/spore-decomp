@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005f0b40 57 SwatchIDMap::operator[]: retail keeps the result iterator in the dead key slot and folds the null temp dtor; mine reloads the temp flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

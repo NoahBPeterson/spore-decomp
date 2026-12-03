@@ -610,11 +610,13 @@ static char* TrimWhitespace(char* s) {
   return *s ? s : 0;
 }
 
+struct HostRef_00609e50 { const string8* p; };
 // @ 0x00609e50
-static __declspec(noinline) bool DomainMatches(const char* domain, const string8& host) {
-  const unsigned int offset = (unsigned int)(host.mpEnd - host.mpBegin) - (unsigned int)strlen(domain);
-  if (_stricmp(host.mpBegin + offset, domain) == 0) {
-    if (offset == 0 || *domain == '.' || host.mpBegin[offset - 1] == '.') return true;
+static __declspec(noinline) bool DomainMatches(const string8& domain, HostRef_00609e50 hostRef) {
+  const string8& host = *hostRef.p;
+  const unsigned int offset = host.length() - domain.length();
+  if (_stricmp(host.mpBegin + offset, domain.mpBegin) == 0) {
+    if (offset == 0 || *domain.mpBegin == '.' || host.mpBegin[offset - 1] == '.') return true;
   }
   return false;
 }
@@ -634,7 +636,7 @@ class cCookie : public EA::COM::RefCountTemplate<int> {
 
 // Reconstruction-only caller so the static helper above is emitted (real caller not in this batch).
 bool CookieDomainMatches(const cCookie* pCookie, const string8& host) {
-  return DomainMatches(pCookie->mDomain.c_str(), host);
+  HostRef_00609e50 hr = { &host }; return DomainMatches(pCookie->mDomain, hr);
 }
 
 // @ 0x0060a040

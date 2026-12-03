@@ -126,6 +126,12 @@ public:
 __declspec(noinline) int  FUN_00691f60(void* lock, void* a, void* b, void* c);
 __declspec(noinline) void FUN_00692150(void* lock, void* job);
 
+struct MutexScopedLock_00692640 {
+    EA::Thread::Mutex& mMutex;
+    MutexScopedLock_00692640(EA::Thread::Mutex& m) : mMutex(m) { mMutex.Lock((unsigned int)&g_MutexFlags); }
+    ~MutexScopedLock_00692640() { mMutex.Unlock(); }
+};
+
 class cJobManager {
 public:
     char mPad00[8];
@@ -133,6 +139,7 @@ public:
     char mRest[0x1e4 - 0x38];
     bool Run(void* a, void* b, void* c);
     void WaitForJob(void* job);
+    __declspec(noinline) void WaitForJobUnderLock_00692640(MutexScopedLock_00692640* lock, void* job);
 };
 
 // ===========================================================================
@@ -146,9 +153,14 @@ bool cJobManager::Run(void* a, void* b, void* c) {
 // ===========================================================================
 // @ 0x00692640  SP::cJobManager::WaitForJob
 // ===========================================================================
+// Same-TU __declspec(noinline) stand-in for 0x00692150 (in retail both live in the
+// same TU, so cl knows WaitForJobUnderLock does not overwrite lock->mMutex).
+__declspec(noinline) void cJobManager::WaitForJobUnderLock_00692640(MutexScopedLock_00692640* lock, void* job) {
+    if (job) lock->mMutex.Unlock();
+}
 void cJobManager::WaitForJob(void* job) {
-    MutexScopedLock lock(&mMutex);
-    FUN_00692150(&lock, job);
+    MutexScopedLock_00692640 lock(mMutex);
+    WaitForJobUnderLock_00692640(&lock, job);
 }
 
 // ===========================================================================

@@ -22,3 +22,4 @@ slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ec0340@@YA_NPAUCastObj_ec0340@@@Z  00ec03
 slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfec0@@YAHH@Z  00ebfec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ec0010@@YADHHHHHPAUDeciderState@@@Z  00ec0010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ec08d0@@YAMHHHHHPAD@Z  00ec08d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00ebfad0/s00ebfad0.cpp  ?FUN_00ebfd50@@YAHHH@Z  00ebfd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

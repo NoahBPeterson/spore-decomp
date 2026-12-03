@@ -31,7 +31,6 @@ struct WStr {
   WStr() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
   WStr(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
   WStr(const WStr& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    _ReadWriteBarrier();
     RangeInitialize(x.mpBegin, x.mpEnd);
   }
   WStr(const wchar_t* pBegin, const wchar_t* pEnd)
@@ -65,11 +64,14 @@ struct WStr {
   void push_back(wchar_t c);                       // 0x4f6510
   void AllocateSelf(int n);                        // 0x429760
   void RangeInitialize(const wchar_t* p);          // 0x579a90
+  static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+  }
   void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
-    const int n = (int)(pEnd - pBegin);
+    const unsigned n = (unsigned)(pEnd - pBegin);
     AllocateSelf(n + 1);
-    memcpy(mpBegin, pBegin, n * 2);
-    mpEnd = mpBegin + n;
+    mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
     *mpEnd = 0;
   }
 };
@@ -325,7 +327,7 @@ extern int   g_1687980;                    // 0x01687980  cached colour attribut
 
 // @ 0x00688760
 PairUW::PairUW(const unsigned* k, const WStr& src)
-: key(*k), str(src.mpBegin, src.mpEnd) {}
+: key(*k), str(src) {}
 
 // @ 0x00688ad0
 WStr* DirMap::OpBr(const unsigned* key)

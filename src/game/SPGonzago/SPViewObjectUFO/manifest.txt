@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ??1cSPUFOGfx_s00e9_bb40@SP@@UAE@XZ  00e9c530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?FUN_00e98d30@@YA_NPAVcNounHolder@@@Z  00e98d30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?sGetClosestDiseasedCreature@@YADPAX0@Z  00e98ae0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ??0cSPUFOGfx_00e993c0@@QAE@XZ  00e993c0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

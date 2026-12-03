@@ -667,21 +667,38 @@ void cSPUIAssetView::m57640(void* a, void* b, void* c, int d, void* e, void* f, 
     *out = made;
 }
 
+struct Rect_006577a0 { float x1, y1, x2, y2; };
+struct WinVtbl_006577a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual const Rect_006577a0& GetArea(); // +0x34
+};
+struct Vec2_006577a0 {
+    float x, y;
+    Vec2_006577a0(float a, float b) : x(a), y(b) {}
+};
+
+static inline bool CheckPos_006577a0(cSPUIAssetView* self)
+{
+    WinVtbl_006577a0* w = (WinVtbl_006577a0*)self->mWinShine;
+    if (!w) return true;
+    const Rect_006577a0& r = w->GetArea();
+    Vec2_006577a0 pos(r.x1, r.y1);
+    return pos.x == self->mTargetX && pos.y == self->mTargetY;
+}
+
 // @ 0x006577a0
 int cSPUIAssetView::IsAnimTargetDifferent()
 {
-    if (mWinShine) {
-        float* p = vcfp(mWinShine, 0x34);
-        float x = p[0];
-        float y = p[1];
-        if (x != mTargetX) return 1;
-        if (y != mTargetY) return 1;
+    if (CheckPos_006577a0(this)) {
+        void* anim = SP_AssetBrowser() ? *(void**)((char*)SP_AssetBrowser() + 0x14) : 0;
+        _ReadWriteBarrier();
+        if (!anim || !mWinShine || !((cSPUIAnimator_s0065_6310*)anim)->HasAnimation(mWinShine, 4))
+            return 0;
     }
-    void* anim = 0;
-    void* ab = SP_AssetBrowser();
-    if (ab) anim = *(void**)((char*)ab + 0x14);
-    if (anim && mWinShine && ((cSPUIAnimator_s0065_6310*)anim)->HasAnimation(mWinShine, 4)) return 1;
-    return 0;
+    return 1;
 }
 
 // @ 0x00657810

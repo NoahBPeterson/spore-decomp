@@ -236,27 +236,40 @@ bool SP::cAsyncResourceRequest::IsComplete()
     return true;
 }
 
-// @ 0x006ae2a0
-void* __fastcall FUN_006ae2a0(void* self, int unused, void* p)
-{
-    (void)unused;
-    int* old = *(int**)self;
-    if (p != old) {
-        if (p)
-            _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1);
-        *(void**)self = p;
-        if (old) {
-            volatile long* rc = (volatile long*)((char*)old + 8);
-            long n = _InterlockedExchangeAdd(rc, -1);
-            if (n == 1) {
-                _InterlockedExchange(rc, 1);
-                void* recv = (char*)old + 4;
-                if (*(void**)recv)
-                    (*(void(__thiscall**)(void*, int))(*(void***)recv))(recv, 1);
-            }
+struct AsyncReqBase_006ae2a0 {
+    virtual void v0();
+};
+struct AsyncRefCount_006ae2a0 {
+    virtual ~AsyncRefCount_006ae2a0();
+    volatile long mRefCount;
+    int AddRef() { return _InterlockedIncrement(&mRefCount); }
+    int Release() {
+        int n = _InterlockedDecrement(&mRefCount);
+        if (n == 0) {
+            _InterlockedExchange(&mRefCount, 1);
+            delete this;
+            return 0;
         }
+        return n;
     }
-    return self;
+};
+struct AsyncReq_006ae2a0 : AsyncReqBase_006ae2a0, AsyncRefCount_006ae2a0 {};
+struct IntrusivePtr_006ae2a0 {
+    AsyncReq_006ae2a0* mpObj;
+    IntrusivePtr_006ae2a0& Assign(AsyncReq_006ae2a0* p);
+};
+// @ 0x006ae2a0
+IntrusivePtr_006ae2a0& IntrusivePtr_006ae2a0::Assign(AsyncReq_006ae2a0* p)
+{
+    AsyncReq_006ae2a0* old = mpObj;
+    if (p == old)
+        return *this;
+    if (p)
+        p->AddRef();
+    mpObj = p;
+    if (old)
+        old->Release();
+    return *this;
 }
 
 // @ 0x006ae2f0
