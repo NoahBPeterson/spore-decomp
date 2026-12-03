@@ -340,7 +340,7 @@ struct DatabasePackedFile {
     void* GetKeyList(uint32 a, uint32 b);                           // 0x006bc6f0
     bool ReadHeader();                                              // 0x006bc7a0
     bool ValidateHeader(const PFHeader* h);                         // 0x006bc870
-    void WriteEmptyHeader();                                        // 0x006bc8e0
+    bool WriteEmptyHeader();                                        // 0x006bc8e0
     bool WriteHeader();                                             // 0x006bc970
     void ValidateIndex();                                           // 0x006bca70
     bool ReadFileSpan(uint32 a, uint32 b, uint32 c, uint32 d);      // 0x006bca90 (c2force)
@@ -583,17 +583,26 @@ bool DatabasePackedFile::ValidateHeader(const PFHeader* h)
 }
 
 // @ 0x006bc8e0
-void DatabasePackedFile::WriteEmptyHeader()
+bool DatabasePackedFile::WriteEmptyHeader()
 {
     memset(&mHeaderInfo[0], 0, sizeof(mHeaderInfo));
     mHeaderInfo[0] = mnUserMajor;
     mHeaderInfo[1] = mnUserMinor;
-    for (int i = 2; i < 12; ++i)
-        mHeaderInfo[i] = 0;
+    mHeaderInfo[2] = 0;
+    mHeaderInfo[3] = 0;
+    mHeaderInfo[4] = 0;
+    mHeaderInfo[5] = 0;
+    mHeaderInfo[6] = 0;
+    mHeaderInfo[10] = 0;
+    mHeaderInfo[8] = 0;
+    mHeaderInfo[9] = 0;
+    mHeaderInfo[11] = 0;
     mbHeaderDirty = true;
-    if (WriteHeaderV()) {
-        mFile.SetSize(0x78, 0);
+    bool bResult = WriteHeaderV();
+    if (bResult) {
+        bResult = mFile.SetSize(0x78, 0);
     }
+    return bResult;
 }
 
 // @ 0x006bc970
@@ -667,18 +676,19 @@ bool DatabasePackedFile::WriteFileSpan(const void* src, uint32 posLo, uint32 pos
 // @ 0x006bcc10
 bool DatabasePackedFile::DecompressData(uint32 a, const void* src, uint32 srcSize, uint32 dstSize, void* dst)
 {
+    bool r = false;
     EA::CompressionRefpack refpack;
-    if (!refpack.ValidateCompressedData(src, srcSize))
-        return false;
-    uint32 n = refpack.DecompressData(src, srcSize, 0, 0, 1);
-    if (n == dstSize) {
-        if (srcSize != 0 && n != 0) {
-            if (refpack.DecompressData(src, srcSize, dst, dstSize, 1) == 0)
-                return false;
+    if (refpack.ValidateCompressedData(src, srcSize)) {
+        uint32 n = refpack.DecompressData(src, srcSize, 0, 0, 1);
+        if (n == dstSize) {
+            if (srcSize == 0 || n == 0) {
+                r = true;
+            } else if (refpack.DecompressData(src, srcSize, dst, dstSize, 1) != 0) {
+                r = true;
+            }
         }
-        return true;
     }
-    return false;
+    return r;
 }
 
 // @ 0x006bccb0
@@ -929,19 +939,22 @@ int DatabasePackedFile::CountOpenRecords(Key* key)
 // @ 0x006bd580
 bool DatabasePackedFile_s006b_d150::FUN_006bd580(uint32 p2, int p3, void** p4, uint32* p5, uint32 p6)
 {
+    bool bResult = false;
     *p4 = 0;
     *p5 = 0;
-    if (!CompressData((void*)p2, (uint32)p3, p4, p5, (uint16*)p6))
-        return false;
-    float a = (float)*p5;
-    float b = (float)(uint32)p3;
-    if (a / b < mfCompressRatio)
-        return true;
-    if (*p4 != 0)
-        mpAllocator->Free(*p4, 0);
-    *p4 = 0;
-    *p5 = 0;
-    return false;
+    if (CompressData((void*)p2, (uint32)p3, p4, p5, (uint16*)p6)) {
+        float a = (float)*p5;
+        float b = (float)(uint32)p3;
+        if (a / b < mfCompressRatio) {
+            bResult = true;
+        } else {
+            if (*p4 != 0)
+                mpAllocator->Free(*p4, 0);
+            *p4 = 0;
+            *p5 = 0;
+        }
+    }
+    return bResult;
 }
 
 // @ 0x006bd650

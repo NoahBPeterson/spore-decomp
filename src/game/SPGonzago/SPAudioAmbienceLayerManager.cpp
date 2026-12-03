@@ -617,6 +617,9 @@ struct PtrVec100
     void** mpBegin;                                      // +0x00
     void** mpEnd;                                        // +0x04
     void** mpCapacity;                                   // +0x08
+    uint32_t mPad0c;                                     // +0x0c
+    uint32_t mPad10;                                     // +0x10
+    PtrVec100() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
 // ---- items of slice s00e9ed80 end
 
@@ -1305,35 +1308,21 @@ void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
     DestroyCubeMap();
     int nFaces = mnCubeMapSize * mnCubeMapSize * 6;
     mCubeMapFaces.resize(nFaces);
-    int i = 0;
-    uint8_t** slot = mCubeMapFaces.mpBegin;
-    while (i < nFaces)
+    for (int i = 0; i < nFaces; ++i)
     {
-        PtrVec100* pList = (PtrVec100*)operator new(0x14, "Audio", 0, 0, 0, 0);
-        if (pList != 0)
-        {
-            pList->mpBegin = 0;
-            pList->mpEnd = 0;
-            pList->mpCapacity = 0;
-        }
-        else
-        {
-            pList = 0;
-        }
+        PtrVec100* pList = new ("Audio", 0, 0, 0, 0) PtrVec100();
         if ((uint32_t)(pList->mpCapacity - pList->mpBegin) < 100)
         {
             void** pNew = (void**)operator new(400, "Simulator", 0, 0, &g_eastlAllocator, 0xd1);
             memcpy(pNew, pList->mpBegin, (char*)pList->mpEnd - (char*)pList->mpBegin);
             if (pList->mpBegin != 0)
                 operator delete[](pList->mpBegin);
-            void** pOldBegin = pList->mpBegin;
+            int nSize = (int)(pList->mpEnd - pList->mpBegin);
             pList->mpBegin = pNew;
-            pList->mpEnd = pNew + (pList->mpEnd - pOldBegin);
+            pList->mpEnd = pNew + nSize;
             pList->mpCapacity = pNew + 100;
         }
-        *slot = (uint8_t*)pList;
-        ++i;
-        ++slot;
+        mCubeMapFaces.mpBegin[i] = (uint8_t*)pList;
     }
 }
 

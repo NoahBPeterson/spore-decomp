@@ -903,34 +903,35 @@ void FUN_00ece920(void)
 // @ 0x00ece990
 int* __fastcall FUN_00ece990(int* param_1)
 {
+    volatile int* vp = param_1;
     param_1[1] = 0;
-    param_1[2] = (int)vtbl_BakeSprites;
+    vp[2] = (int)vtbl_BakeSprites;
     _ReadWriteBarrier();
     param_1[0] = (int)vtbl_148962c;
     param_1[2] = (int)vtbl_148961c;
     param_1[3] = -1;
     param_1[4] = -1;
     param_1[5] = (int)0x867a9ee9;
+    _ReadWriteBarrier();
     param_1[6] = 0;
     param_1[7] = 0;
     param_1[8] = 0;
     ((void(__thiscall*)(void*))SP_cSPPaletteItemUI_ctor)(param_1 + 9);
-    param_1[0x11] = (int)vtbl_PaintSystem;
-    _ReadWriteBarrier();
-    param_1[0] = (int)vtbl_14896d8;
-    param_1[2] = (int)vtbl_14896c4;
-    param_1[9] = (int)vtbl_1489694;
-    param_1[0xc] = (int)vtbl_1489678;
-    param_1[0xd] = (int)vtbl_1489668;
-    param_1[0x11] = (int)vtbl_1489660;
-    param_1[0x12] = 0;
-    param_1[0x13] = 0;
-    param_1[0x14] = 0;
-    param_1[0x15] = 0;
-    param_1[0x16] = 0;
-    param_1[0x17] = 0;
-    param_1[0x18] = 0;
-    *(char*)(param_1 + 0x1a) = 0;
+    vp[0x11] = (int)vtbl_PaintSystem;
+    vp[0] = (int)vtbl_14896d8;
+    vp[2] = (int)vtbl_14896c4;
+    vp[9] = (int)vtbl_1489694;
+    vp[0xc] = (int)vtbl_1489678;
+    vp[0xd] = (int)vtbl_1489668;
+    vp[0x11] = (int)vtbl_1489660;
+    vp[0x12] = 0;
+    vp[0x13] = 0;
+    vp[0x14] = 0;
+    vp[0x15] = 0;
+    vp[0x16] = 0;
+    vp[0x17] = 0;
+    vp[0x18] = 0;
+    *(volatile char*)(param_1 + 0x1a) = 0;
     *(float*)(param_1 + 0x19) = -1.0f;
     return param_1;
 }

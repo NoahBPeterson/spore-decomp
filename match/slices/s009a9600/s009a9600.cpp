@@ -473,14 +473,7 @@ bool FUN_009aa440(int param_1, int* param_2) {
   int iVar5 = *(int*)(param_1 + 0x2e8) - *(int*)(param_1 + 0x2e4);
   unsigned uVar2 = *(unsigned*)(iVar1 + 0x440);
   bool al = uVar2 < (unsigned)(iVar5 / 700);
-  if (bVar3 && !al) return 1;
-  if (!bVar3 && !al) {
-    if (*(int*)(iVar1 + 0x1f8) == 0) return 1;
-    return 0;
-  }
-  if (*(unsigned*)(iVar1 + 0x1f8) == uVar2) return 1;
-  if (*(int*)(iVar1 + 0x1f8) == 0) return 1;
-  return 0;
+  return ((bVar3 && !al) || (al && *(unsigned*)(iVar1 + 0x1f8) == uVar2) || (*(int*)(iVar1 + 0x1f8) == 0)) ? true : false;
 }
 
 // ---------------------------------------------------------------------------

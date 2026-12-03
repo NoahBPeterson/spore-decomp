@@ -226,22 +226,27 @@ E200* __cdecl CopyB200(E200* first, E200* last, E200* result, E200* dummy)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00fb3240   (__thiscall, callee pops the two pointer arguments)
+struct E200Raw { unsigned d[50]; };
+
+static inline E200* Copy200Raw(E200* first, E200* last, E200* result)
+{
+    for (; first != last; ++result, ++first)
+        *(E200Raw*)result = *(E200Raw*)first;
+    return result;
+}
+
+static inline void Destruct200Raw(E200* first, E200* last)
+{
+    for (; first < last; ++first)
+        ;
+}
+
 // @ 0x00fb3240   (__thiscall, callee pops the two pointer arguments)
 E200* Vec200::erase(E200* first, E200* last)
 {
-    // The tail moves one 4-byte word at a time: retail copies an E200 here with
-    // rep movsd, so it does not go through E200::operator=.
-    E200* p = first;
-    for (E200* q = last; q != end; ++p, ++q) {
-        int* d = (int*)p;
-        const int* s = (const int*)q;
-        int n = kWords200;
-        do {
-            *d++ = *s++;
-        } while (--n);
-    }
-    end -= last - first;
+    E200* const position = Copy200Raw(last, end, first);
+    Destruct200Raw(position, end);
+    end -= (last - first);
     return first;
 }
 

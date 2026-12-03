@@ -582,22 +582,23 @@ int __fastcall FUN_00bd7d60(char* this_)
 }
 
 // ===========================================================================
-// @ 0x00bd7d90 — (complex) civ-mode strategy start; approximate.
+// @ 0x00bd7d90 — civ-mode strategy start.
 // ===========================================================================
-extern "C" void* __cdecl FUN_00cf74c0(int, int, int, int);
-extern "C" void  __cdecl FUN_00cf9040(int, int, int, int, int, int, int);
-extern "C" void  __cdecl SP_cSPTimer_Restart(void*);
+struct cSPTimer { void m00bc3130(); };              // 0x00bc3130: thiscall, restarts the timer at `this`
+struct CivStrat_00bd7d90 {
+    void m00cf9040(void* a, unsigned b, unsigned c, int d); // 0x00cf9040
+};
+extern "C" CivStrat_00bd7d90* __cdecl FUN_00cf74c0();       // 0x00cf74c0
 void __fastcall FUN_00bd7d90(char* this_)
 {
-    void* obj = *(void**)(this_ + 0x120);
-    char cVar1 = ((Fn_c_v)*(void**)(*(int*)(this_ + 0x120) + 0x58))(obj);
-    if (cVar1 != 0 && *(char*)(this_ + 0x698) == 0) {
-        int uVar2 = ((Fn_i_viii)*(void**)(*(int*)(this_ + 0x120) + 0x2c))(obj, 0, 1, 0);
-        FUN_00cf74c0((int)this_, 0x864de15c, 0xaa9a8ed7, uVar2);
-        FUN_00cf9040((int)this_, 0x864de15c, 0xaa9a8ed7, uVar2, 0, 1, 0);
+    void** sub = (void**)(this_ + 0x120);
+    if (((Fn_c_v)(*(void***)sub)[0x58 / 4])(sub) != 0 && *(char*)(this_ + 0x698) == 0) {
+        FUN_00cf74c0()->m00cf9040(
+            this_, 0x864de15c, 0xaa9a8ed7,
+            ((Fn_i_viii)(*(void***)sub)[0x2c / 4])(sub, 0, 1, 0));
     }
     *(char*)(this_ + 0x698) = 1;
-    SP_cSPTimer_Restart(this_ + 0x6a0);
+    ((cSPTimer*)(this_ + 0x6a0))->m00bc3130();
 }
 
 // ===========================================================================
@@ -623,7 +624,6 @@ int __fastcall FUN_00bd7e20(char* this_)
 // ===========================================================================
 extern "C" void* __cdecl FUN_00b3d4d0();
 extern "C" void* __cdecl FUN_00b3d480p(void);      // 0x00b3d480: `mov eax,[0x167eb3c]; ret`, no arguments
-struct cSPTimer { void m00bc3130(); };              // 0x00bc3130: thiscall, restarts the timer at `this`
 void __fastcall FUN_00bd7e40(char* this_)
 {
     *(char*)(this_ + 0x2e1) = 0;

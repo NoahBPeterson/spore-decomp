@@ -11,6 +11,7 @@
 #include <intrin.h>
 
 inline void* operator new(uint32_t, void* p) { return p; }
+void* __cdecl operator new(uint32_t size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 
 // ---------------------------------------------------------------------------
 // Externals (retail addresses in comments; call targets are masked during comparison)
@@ -471,11 +472,7 @@ bool IEditorStream::CreateResource(uint32_t param1, ISimulatorObject** ppOut, ui
 {
     if (!ppOut)
         return false;
-    cEditorResource* pResource = 0;
-    void* pMem = operator_new(0x20, szNameSimulator, 0, 0, 0, 0);
-    if (pMem) {
-        pResource = new (pMem) cEditorResource;
-    }
+    cEditorResource* pResource = new (szNameSimulator, 0, 0, 0, 0) cEditorResource;
     *ppOut = (ISimulatorObject*)pResource;
     if (!pResource)
         return false;

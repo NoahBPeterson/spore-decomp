@@ -608,7 +608,8 @@ void __cdecl EA_ConvertToString16(wchar_t* out, const char* in);
 struct RefObj { void** vtbl; };   // +0x00 vtable
 struct SwModel {
   RefObj* mpRef;          // +0x00
-  u32    mRefFlags;       // +0x04
+  u32    mRefFlags : 31;  // +0x04
+  u32    mBit31 : 1;
   u16    mFlags;          // +0x08
   s16    mRefCount;       // +0x0a
   float  mPosX;           // +0x0c
@@ -620,7 +621,7 @@ struct SwModel {
 };
 void SwModel_Release(SwModel* m, bool unk) {
   RefObj* r = m->mpRef;
-  ((void(__thiscall*)(RefObj*, SwModel*, int))r->vtbl[0x170 / 4])(r, m, unk);
+  ((void(__thiscall*)(RefObj*, SwModel*, bool))r->vtbl[0x170 / 4])(r, m, unk);
 }
 struct SwModelPair {
   SwModel* p0;            // +0x00
@@ -843,7 +844,7 @@ public:
     virtual float    v70();                     // +0x70
     virtual void     v74();                     // +0x74
     virtual void     v78();                     // +0x78
-    virtual void     v7c(int32_t nA, int32_t nB); // +0x7c visible/state pair
+    virtual void     v7c(int32_t nA, bool nB); // +0x7c visible/state pair
     virtual void     v80();                     // +0x80
     virtual void     v84();                     // +0x84
     virtual void     v88();                     // +0x88
@@ -876,10 +877,10 @@ public:
 };
 class cRelationshipManager {
 public:
-    bool  FUN_00d01b50(uint32_t nEmpireA, uint32_t nEmpireB);   // 0x00d01b50
-    float FUN_00d00d00(uint32_t nEmpireA, uint32_t nEmpireB);   // 0x00d00d00
+    uint8_t FUN_00d01b50(uint32_t nEmpireA, uint32_t nEmpireB);   // 0x00d01b50
     int32_t FUN_00d00780(float fValue);                         // 0x00d00780
 };
+float __cdecl FUN_00d00d00(uint32_t nEmpireA, uint32_t nEmpireB); // 0x00d00d00
 cRelationshipManager* __cdecl RelationshipManager();    // 0x00b3d2c0
 void   __cdecl FUN_00807430(void* pWindow, float fAmount);                      // 0x00807430
 // ---- items of slice s00e2e6e0 end
@@ -1372,18 +1373,18 @@ void __fastcall FUN_00e20e00(SwModelPair* self)
   if (self->p0) {
     SwModel* m = self->p0;
     self->p0 = 0;
-    if (m->mRefCountObject <= 1)
-      SwModel_Release(m, (m->mRefFlags >> 31) != 0);
-    else
+    if (m->mRefCountObject > 1)
       m->mRefCountObject--;
+    else
+      SwModel_Release(m, m->mBit31 != 0);
   }
   if (self->p1) {
     SwModel* m = self->p1;
     self->p1 = 0;
-    if (m->mRefCountObject <= 1)
-      SwModel_Release(m, (m->mRefFlags >> 31) != 0);
-    else
+    if (m->mRefCountObject > 1)
       m->mRefCountObject--;
+    else
+      SwModel_Release(m, m->mBit31 != 0);
   }
 }
 
@@ -1393,18 +1394,18 @@ void __fastcall FUN_00e20e80(SwModelPair* self)
   if (self->p0) {
     SwModel* m = self->p0;
     self->p0 = 0;
-    if (m->mRefCountObject <= 1)
-      SwModel_Release(m, (m->mRefFlags >> 31) != 0);
-    else
+    if (m->mRefCountObject > 1)
       m->mRefCountObject--;
+    else
+      SwModel_Release(m, m->mBit31 != 0);
   }
   if (self->p1) {
     SwModel* m = self->p1;
     self->p1 = 0;
-    if (m->mRefCountObject <= 1)
-      SwModel_Release(m, (m->mRefFlags >> 31) != 0);
-    else
+    if (m->mRefCountObject > 1)
       m->mRefCountObject--;
+    else
+      SwModel_Release(m, m->mBit31 != 0);
   }
   if (self->p2) {
     void* m = self->p2;
@@ -1553,16 +1554,16 @@ void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow)
     uint32_t nPlayer = GetPlayerEmpireID();
     bool bFriend = nEmpire == nPlayer;
     if (nEmpire != 0xffffffffu && nPlayer != 0xffffffffu && nPlayer != nEmpire)
-        bFriend = RelationshipManager()->FUN_00d01b50(nEmpire, nPlayer);
+        bFriend = RelationshipManager()->FUN_00d01b50(nEmpire, nPlayer) != 0;
     if (pWindow != 0)
     {
         pWindow->v7c(1, bFriend);
         if (bFriend)
         {
-            float fAmount = g_kHundred;
+            float fAmount = 100.0f;
             if (nEmpire != nPlayer)
-                fAmount = RelationshipManager()->FUN_00d00d00(nEmpire, nPlayer);
-            FUN_00807430(pWindow, fAmount * g_kPercent);
+                fAmount = FUN_00d00d00(nEmpire, nPlayer);
+            FUN_00807430(pWindow, fAmount * 0.01f);
         }
     }
 }

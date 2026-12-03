@@ -11,6 +11,8 @@
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" char g_13ffea8[], g_13ffe9c[], g_13ffe94[], g_13ffe84[];  // final cSPUIAssetWebBrowser vftables (+0/+4/+8/+0xc)
 extern "C" char g_13ec458[], g_13eb394[], g_13eb938[];                // teardown vftables (+0xc/+8/+0), as in Spui/*.cpp
+extern "C" char g_1667bac[];                                          // 0x01667bac eastl empty string storage
+extern "C" void FUN_00623f40();                                       // 0x00623f40 frameset callback
 extern "C" unsigned int __cdecl strlen(const char* p);
 extern uint32_t g_152685c;
 extern void* g_152657c;
@@ -26,6 +28,11 @@ inline const T& min_alt(const T& a, const T& b) {
 }
 namespace eastl {
 extern "C" void* memcpy(void*, const void*, unsigned int);
+extern "C" void* memmove(void*, const void*, unsigned int);
+inline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
+  memmove(pDestination, pSource, (unsigned int)(pSourceEnd - pSource) * sizeof(wchar_t));
+  return pDestination + (pSourceEnd - pSource);
+}
 }
 namespace eastl {
 inline unsigned int CharStrlen(const char* p) { return strlen(p); }
@@ -40,7 +47,7 @@ class cstring {
   char* mpEnd;
   char* mpCapacity;
   allocator_s0065_af90 mAllocator;
-  cstring() { mpBegin = (char*)0x1667bac; mpEnd = (char*)0x1667bac; mpCapacity = (char*)0x1667bad; }
+  cstring() { mpCapacity = g_1667bac + 1; mpBegin = g_1667bac; mpEnd = g_1667bac; }
   __declspec(nothrow) ~cstring() { DeallocateSelf(); }
   void DeallocateSelf() {
     if ((mpCapacity - mpBegin) > 1)
@@ -76,8 +83,7 @@ class wstring {
   void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
     const unsigned int n = (unsigned int)(pEnd - pBegin);
     AllocateSelf(n + 1);
-    memcpy(mpBegin, pBegin, n * sizeof(wchar_t));
-    mpEnd = mpBegin + n;
+    mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
     *mpEnd = 0;
   }
 
@@ -288,6 +294,19 @@ class cSPUIAssetWebBrowserBase {
   bool m18;          // +0x18
   char pad19[3];
   int mMode;         // +0x1c
+  __declspec(nothrow) cSPUIAssetWebBrowserBase() {
+    *(void** volatile*)&vt8 = (void**)g_13eb394;
+    *(void** volatile*)&vtc = (void**)g_13ec458;
+    *(int volatile*)&mRefCount = 0;
+    *(void** volatile*)&vt  = (void**)g_13ffea8;
+    vt4 = (void**)g_13ffe9c;
+    vt8 = (void**)g_13ffe94;
+    vtc = (void**)g_13ffe84;
+    mpLayout = 0;
+    _ReadWriteBarrier();
+    m18 = false;
+    mMode = 0;
+  }
   __declspec(nothrow) ~cSPUIAssetWebBrowserBase() {
     if (mpLayout) ((ILayoutObj*)mpLayout)->a2();   // vtbl[8]
     vtc = (void**)g_13ec458;
@@ -483,6 +502,11 @@ void FUN_0065b410(cSPUIAssetWebBrowser* p, int, bool b)
   p->FUN_0065b380();
 }
 
+struct FeedEntryVec {
+  FeedEntry* mpBegin;
+  FeedEntry* mpEnd;
+  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+};
 // @ 0x0065b440
 void cSPUIAssetWebBrowser::FUN_0065b440(int a, int b)
 {
@@ -491,20 +515,18 @@ void cSPUIAssetWebBrowser::FUN_0065b440(int a, int b)
   mpFeedList->FUN_005ff0d0();
   mpFeedList->FUN_005febb0(a, b);
   void* tbl = FUN_0067cb30();
-  int* const pBounds = (int*)((char*)tbl + 0xb4);
-  int idx = mpFeedList->FUN_005fedb0((void*)mpFeedList->FUN_00ef4470());
-  int count = (pBounds[1] - pBounds[0]) / 0x70;
-  if (count) {
-    int off = 0;
-    do {
-      char* e = (char*)(pBounds[0] + off);
-      if (*(int*)(e + 0x68) != 7)
-        mpFeedList->FUN_005fedb0(*(void**)(e + 0x18));
-      off += 0x70;
-      --count;
-    } while (count);
+  FeedEntryVec* vec = (FeedEntryVec*)((char*)tbl + 0xb4);
+  FeedList* fl = mpFeedList;
+  a = fl->FUN_005fedb0(fl->FUN_00ef4470());
+  unsigned int count = vec->size();
+  if (count != 0) {
+    for (unsigned int i = 0; i < count; ++i) {
+      FeedEntry* e = &vec->mpBegin[i];
+      if (e->mType != 7)
+        mpFeedList->FUN_005fedb0(e->mpKey);
+    }
   }
-  mpFeedList->FUN_005fed90((void*)idx);
+  mpFeedList->FUN_005fed90((void*)a);
   mState = 3;
   mpFeedList->FUN_005fec90();
 }
@@ -663,24 +685,13 @@ unsigned int cstring::rfind(const char* p, unsigned int position, unsigned int n
 
 // @ 0x0065b930
 cSPUIAssetWebBrowser::cSPUIAssetWebBrowser()
-: mFrameSet((void*)0x623f40) {
-  // preliminary vtable fragments installed before the base/member ctors run
-  vt8 = (void**)0x13eb394;
-  vtc = (void**)0x13ec458;
-  mRefCount = 0;
-  // final cSPUIAssetWebBrowser vtables
-  vt  = (void**)0x13ffea8;
-  vt4 = (void**)0x13ffe9c;
-  vt8 = (void**)0x13ffe94;
-  vtc = (void**)0x13ffe84;
-  mpLayout = 0;
-  m18 = false;
-  mMode = 0;
-  mActive = false;
-  mpParentWin = 0;
-  mpContentWin = 0;
-  mpFeedList = 0;
-  mA4 = 0;
+: mFrameSet((void*)&FUN_00623f40)
+, mActive(false)
+, mpParentWin(0)
+, mpContentWin(0)
+, mpFeedList(0) {
+  _ReadWriteBarrier();
+  mState = 0;
   mFrameSet.f0();                                  // vtbl[0] on the frameset
 }
 
@@ -763,11 +774,8 @@ namespace eastl {
 wstring::wstring(const wstring& x, unsigned int position, unsigned int n)
 : mpBegin(0), mpEnd(0), mpCapacity(0)
 {
-  const unsigned int count =
-      eastl::min_alt(n, (unsigned int)(x.mpEnd - x.mpBegin) - position);
-  const wchar_t* const pBegin = x.mpBegin + position;
-  const wchar_t* const pEnd = x.mpBegin + position + count;
-  RangeInitialize(pBegin, pEnd);
+  RangeInitialize(x.mpBegin + position,
+                  x.mpBegin + position + eastl::min_alt(n, (unsigned int)(x.mpEnd - x.mpBegin) - position));
 }
 }  // namespace eastl
 

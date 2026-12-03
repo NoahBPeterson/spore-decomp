@@ -492,8 +492,8 @@ const float* CalcHGPhaseZH(float a, const float* src, int order, float* dst)
         __m128 br = _mm_set1_ps(a);
         int i = 1;
         do {
-            float t = (float)((double)i * kPi * 4.0f);
-            __m128 scale = _mm_set1_ps(isqrt(&t));
+            float t = (float)sqrt((float)i * kPi * 4.0f);
+            __m128 scale = _mm_set1_ps(t);
             _mm_store_ps(p, _mm_mul_ps(scale, x));
             x = _mm_mul_ps(br, x);
             p += 4;
@@ -514,8 +514,8 @@ const float* CalcHGPhaseZHAdd(float a, const float* src, int order, float* dst)
         __m128 br = _mm_set1_ps(a);
         int i = 1;
         do {
-            float t = (float)((double)i * kPi * 4.0f);
-            __m128 scale = _mm_set1_ps(isqrt(&t));
+            float t = (float)sqrt((float)i * kPi * 4.0f);
+            __m128 scale = _mm_set1_ps(t);
             _mm_store_ps(p, _mm_add_ps(_mm_mul_ps(scale, x), _mm_load_ps(p)));
             x = _mm_mul_ps(br, x);
             p += 4;

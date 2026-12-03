@@ -260,14 +260,15 @@ bool __fastcall FUN_00ed1380(void* self)
 bool __fastcall FUN_00ed13e0(void* self, int dummy, int id, float scale)
 {
     char* w = (char*)((ILayout*)*(void**)((char*)self + 0x50))->FindWindowByID(id, 1);
-    if (w == 0)
-        return false;
-    char* q = (char*)((FV_pii)(*(void***)w)[0xf0 / 4])(w, 0x665fe90, 0);
-    if (q == 0)
-        return false;
-    float* f = (float*)((FV_1)(*(void***)q)[0x38 / 4])(q);
-    ((FV_ff)(*(void***)w)[0x74 / 4])(w, (f[2] - f[0]) * scale, f[3] - f[1]);
-    return true;
+    if (w != 0) {
+        char* q = (char*)((FV_pii)(*(void***)w)[0xf0 / 4])(w, 0x665fe90, 0);
+        if (q != 0) {
+            float* f = (float*)((FV_1)(*(void***)q)[0x38 / 4])(q);
+            ((FV_ff)(*(void***)w)[0x74 / 4])(w, (f[2] - f[0]) * scale, f[3] - f[1]);
+            return true;
+        }
+    }
+    return false;
 }
 
 // ---------------------------------------------------------------- 0x00ed0b70

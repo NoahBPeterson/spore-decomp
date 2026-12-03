@@ -12,3 +12,4 @@
 ../src/game/UTFSpore_Win32/_at_00840000.cpp  ?TGA_free@@YGHPAX@Z  0084fa40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00840000.cpp  ?FUN_00847810@@YIXPAX0PAVcArguments_s0084_7200@ArgScript@EA@@@Z  00847810  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00840000.cpp  ?NextToken@@YAPBDPBDPAH0@Z  00840890  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00840000.cpp  ?CheckUniformRun@@YAHHPAE0@Z  0084feb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

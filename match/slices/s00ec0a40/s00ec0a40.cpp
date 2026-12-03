@@ -443,17 +443,20 @@ double __cdecl FUN_00ec1500(void* self_, void* a2, void* a3, void* a5, void* sti
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
     if (!FUN_00ec0d00(s, p)) return 0.0;
     Key2 lk; lk.a = p[1]; lk.b = p[2];
-    if (p[0] != 2) return 0.0;
-    char* o = (char*)FUN_00ec0110(s);
-    if (o == 0) return 0.0;
-    void* g = (*(void*(__thiscall**)(char*, uint*))((char*)*(void**)o + 0xc))(o, (uint*)&lk);
-    if (!FUN_00c7d090((uint*)&lk, g)) return 0.0;
-    if (stimuli) FUN_00d997e0(stimuli);
-    *out = 1;
-    *(void**)((char*)stimuli + 4) = o;
-    double res = 1.0;
-    *(Rec*)(s + 0x688) = *(Rec*)p;
-    return res;
+    if (p[0] == 2) {
+        char* o = (char*)FUN_00ec0110(s);
+        if (o != 0) {
+            if (FUN_00c7d090((*(void*(__thiscall**)(char*))((char*)*(void**)o + 0xc))(o), (uint*)&lk)) {
+                if (stimuli) FUN_00d997e0(stimuli);
+                *out = 1;
+                *(void**)((char*)stimuli + 4) = o;
+                double res = 1.0;
+                *(Rec*)(s + 0x688) = *(Rec*)p;
+                return res;
+            }
+        }
+    }
+    return 0.0;
 }
 
 // ================================================================ 0x00ec15b0

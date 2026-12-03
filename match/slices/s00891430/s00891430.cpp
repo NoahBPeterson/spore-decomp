@@ -9,11 +9,26 @@ struct FontBase {
     virtual bool IsCharSupported(wchar_t c, unsigned script);   // slot 15 (+0x3c)
 };
 
+typedef unsigned int u32;
+
+struct Bitset64 {
+    u32 mWords[2];
+    bool test(u32 i) const {
+        if (i < 64)
+            return (mWords[i >> 5] & (1u << (i & 0x1f))) != 0;
+        return false;
+    }
+};
+
 namespace EA {
 namespace Text {
 
 struct OutlineFont : FontBase {
-    uint8_t mData[0x164];                                  // +0x000
+    uint8_t  mPad04[0x14];                                 // +0x004
+    Bitset64 mSupportedScriptSet;                          // +0x018
+    uint8_t  mPad20[0x13c];                                // +0x020
+    char*    mpFaceData;                                   // +0x15c
+    int      mGlyphOut;                                    // +0x160
     bool IsCharSupported(wchar_t c, unsigned script);      // 0x00891430
 };
 
@@ -22,29 +37,26 @@ struct OutlineFont : FontBase {
 
 extern "C" int FF_GlyphExists(char* p, int ch, unsigned flags, int* out);   // 0x008c20d0
 
-typedef unsigned int u32;
-
-struct Bitset64 {
-    u32 mWords[2];
-    bool test(u32 i) const { return i < 64 ? (mWords[i >> 5] & (1u << (i & 0x1f))) != 0 : false; }
-};
-
 // @ 0x00891430
 bool EA::Text::OutlineFont::IsCharSupported(wchar_t c, unsigned script)
 {
     if (c < 0x0080)
         return true;
-    if (script < 0x1f) {
-        if (script != 0x1e && script != 0 && script != 0x15)
-            goto bits;
-    } else {
-        if (script != (unsigned)-1)
-            goto bits;
-        if (c == 0xffff)
-            return true;
+
+    switch (script) {
+        case (unsigned)-1:
+            if (c == 0xffff)
+                return true;
+            break;
+        case 0:
+        case 0x15:
+        case 0x1e:
+            break;
+        default:
+            if (!mSupportedScriptSet.test(script))
+                return false;
+            break;
     }
-    return FF_GlyphExists(*(char**)(mData + 0x15c), (unsigned short)c, 0,
-                          (int*)(mData + 0x160)) != 0;
-bits:
-    return ((const Bitset64*)(mData + 0x18))->test(script);
+
+    return FF_GlyphExists(mpFaceData, (unsigned short)c, 0, &mGlyphOut) != 0;
 }

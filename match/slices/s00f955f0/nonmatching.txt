@@ -3,5 +3,4 @@
 00f95ac0  142  UnpackColor: complete; x87 fild + unsigned fixup ported, cl orders the int-to-float conversions differently
 00f95b70  196  DrawTerrainOverlay: complete; the overlay draw loop matches but cl lays out the per-cell stores differently (no equivalence verdict)
 00f95dd0  158  cTerrainOverlay::Start: complete; unresolved `?fabs_f@SP@@YAMM@Z` at link time so equivalence is UNSUPPORTED
-00f96310   92  schedule: cTerrainOverlay::Start (equivalence PASS); every instruction and the sizes match except the order of the first two: retail emits `cmp byte [esi+4],0` before `mov byte [0x16c9dd4],0`, cl always emits the store first (the c2 DAG has a may-alias edge store->load, so a schedwant cannot force it; the store must be unconditional because retail executes it on both branches). Two-store/merged shapes put a zero in a register instead of the immediates retail uses.
 00f96390  129  DrawTerrainGrid: complete; the grid-emit loop matches but cl reorders the vertex stores

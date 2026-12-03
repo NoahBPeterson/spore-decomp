@@ -124,20 +124,29 @@ void __stdcall FUN_010231e0(LayoutNode* begin, LayoutNode* end)
 // 0x01023270  comparator-based partition, returns the partition boundary
 // ===========================================================================
 // @ 0x01023270
+struct IRefObj {
+    virtual void AddRef();
+    virtual void Release();
+};
 void* FUN_01023270(void** begin, void** end, int* ctx, int (*cmp)(void*, void*))
 {
+    int* volatile& pivot = *(int* volatile*)&ctx;
     while (true) {
-        while (cmp(*begin, ctx) != 0)
+        if (cmp(*begin, pivot) != 0) {
             ++begin;
-        while (cmp(ctx, end[-1]) != 0)
+            continue;
+        }
+        --end;
+        while (cmp(pivot, *end) != 0)
             --end;
-        if (end <= begin)
+        if (!(begin < end))
             break;
         FUN_00b2af00(begin, end);
         ++begin;
     }
-    if (ctx != 0)
-        (*(void(**)(void*))((char*)*ctx + 4))(ctx);
+    IRefObj* p = (IRefObj*)pivot;
+    if (p != 0)
+        p->Release();
     return begin;
 }
 

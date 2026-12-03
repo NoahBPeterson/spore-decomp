@@ -490,32 +490,80 @@ bool Obj::M5BD0(void* out, int, int)
     return true;
 }
 
+struct AnimatedIconWinBase0 { virtual void v0(); };
+struct AnimatedIconWinBase4 { virtual void v4(); };
+struct AnimatedIconWindowBase : AnimatedIconWinBase0, AnimatedIconWinBase4 {
+    char pad[0x204];
+    AnimatedIconWindowBase();          // 0x00962a10
+};
+struct AnimatedIconSeqBase {
+    virtual void vseq();
+    AnimatedIconSeqBase() {}
+};
+struct AnimatedIconTimeBase {
+    virtual void vtime();
+    AnimatedIconTimeBase() {}
+};
+struct AnimatedIconPtr {
+    void* mpObject;
+    AnimatedIconPtr() : mpObject(0) {}
+};
+struct AnimatedIconStopwatch {
+    char pad[0x18];
+    AnimatedIconStopwatch(int units, bool start);   // 0x0093a560
+};
+struct AnimatedIconSequencer {
+    char pad[0x60];
+    AnimatedIconSequencer();                        // 0x00804e20
+};
+
+class cSPUIAnimatedIconWin : public AnimatedIconWindowBase,
+                             public AnimatedIconSeqBase,
+                             public AnimatedIconTimeBase {
+public:
+    float                 mfScale;          // +0x214
+    int                   m218;             // +0x218
+    int                   m21c;             // +0x21c
+    int                   m220;             // +0x220
+    int                   m224;             // +0x224
+    int                   mnCurrentFrame;   // +0x228
+    bool                  mbSequenceActive; // +0x22c
+    int                   mnFrameCount;     // +0x230
+    int                   mnFrameWidth;     // +0x234
+    int                   mnFrameHeight;    // +0x238
+    int                   mnColumns;        // +0x23c
+    int                   mnRows;           // +0x240
+    int                   m244;             // +0x244
+    AnimatedIconPtr       mpIcon;           // +0x248
+    int                   m24c;             // +0x24c
+    AnimatedIconStopwatch mStopwatch;       // +0x250
+    AnimatedIconSequencer mSequencer;       // +0x268
+
+    virtual void v0();
+    virtual void v4();
+    virtual void vseq();
+    virtual void vtime();
+
+    cSPUIAnimatedIconWin();
+};
+
 // @ 0x007F5C20
-Obj* Obj::M5C20()
-{
-    ((Callee*)this)->f();
-    *(void**)((char*)this + 0x20c) = &g_vt_01415144;
-    *(void**)((char*)this + 0x210) = &g_vt_0141513c;
-    *(int*)((char*)this + 0x220) = 1;
-    *(int*)((char*)this + 0x228) = 1;
-    *(int*)((char*)this + 0x23c) = 1;
-    *(void**)((char*)this + 0) = &g_vt_01415298;
-    *(void**)((char*)this + 4) = &g_vt_01415178;
-    *(void**)((char*)this + 0x20c) = &g_vt_01415144;
-    *(void**)((char*)this + 0x210) = &g_vt_0141513c;
-    *(float*)((char*)this + 0x214) = g_c1f;
-    *(int*)((char*)this + 0x218) = 0;
-    *(int*)((char*)this + 0x21c) = 0;
-    *(char*)((char*)this + 0x22c) = 0;
-    *(int*)((char*)this + 0x230) = 0;
-    *(int*)((char*)this + 0x234) = 0;
-    *(int*)((char*)this + 0x238) = 0;
-    *(int*)((char*)this + 0x240) = 0;
-    *(int*)((char*)this + 0x248) = 0;
-    ((Callee*)((char*)this + 0x250))->ctor2(4, 0);
-    ((Callee*)((char*)this + 0x268))->ctor();
-    return this;
-}
+cSPUIAnimatedIconWin::cSPUIAnimatedIconWin()
+    : mfScale(1.0f)
+    , m218(0)
+    , m21c(0)
+    , m220(1)
+    , mnCurrentFrame(1)
+    , mbSequenceActive(false)
+    , mnFrameCount(0)
+    , mnFrameWidth(0)
+    , mnFrameHeight(0)
+    , mnColumns(1)
+    , mnRows(0)
+    , mpIcon()
+    , mStopwatch(4, false)
+    , mSequencer()
+{}
 
 // @ 0x007F5D00  (best-effort complete)
 void Obj::M5D00()

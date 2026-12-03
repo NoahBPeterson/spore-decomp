@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-00784330  120  complete CalcHGPhaseZH (Henyey-Greenstein phase term loop: seed qword, x87 scale term, SSE broadcast of a, end pointer in eax); cl keeps the __m128 values on the stack and the empty-order path differs; size 111 vs 144; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-; difftest PASS (replay, first difference None)
-007843a0  129  complete additive variant of the same loop; size 118 vs 151; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-; difftest PASS (replay, first difference None)
 00783590  568  complete: full SH normalisation apply for degrees 0..4; original vectorises each 4-float group into SIMD
 00783830  745  complete: full SH normalisation remove for degrees 0..4; same vectorisation difference
 00783b20  281  complete ApplyDiffuseReflection: packed (lit*band+diff) band factors for degrees 1..5 plus the degree-6+ tail, end pointer returned in eax; size 363 vs 315; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-; difftest PASS (replay, first difference None)

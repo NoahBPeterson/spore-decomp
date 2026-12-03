@@ -374,8 +374,7 @@ void* cArgCommandCtor::Init(int a) {
 // @ 0x00b198f0
 bool __cdecl FUN_00b198f0(const char* lit, const string8* s) {
   unsigned n = strlen(lit);
-  if (n != (unsigned)(s->mpEnd - s->mpBegin)) return false;
-  return memcmp(lit, s->mpBegin, n) == 0;
+  return (n == (unsigned)(s->mpEnd - s->mpBegin)) && (memcmp(lit, s->mpBegin, n) == 0);
 }
 
 // ================================================================== @ 0x00b199f0

@@ -5,4 +5,3 @@
 00ec0f70 732 target-acquire stimulus; 16-byte key frame, nested loops and vtable chain reorder heavily
 00ec11c0 337 mount/stimulus match; loop body and vtable-chain ordering diverge
 00ec1320 246 rider/target match; key frames and predicate ladder reordered
-00ec1500 86 pickup stimulus; key frame correct, branch orientation and c7d090 arg order differ

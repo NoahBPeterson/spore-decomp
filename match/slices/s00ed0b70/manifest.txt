@@ -10,3 +10,4 @@ slices/s00ed0b70/s00ed0b70.cpp  ?FUN_00ed1030@@YAXXZ     00ed1030  /O2 /MD /Gy /
 slices/s00ed0b70/s00ed0b70.cpp  ?f@Obj1120@@QAEPAXHHHHHHH@Z 00ed1120  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00ed0b70/s00ed0b70.cpp  ?FUN_00ed0b70@@YIXPAX@Z  00ed0b70  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00ed0b70/s00ed0b70.cpp  ?f@Obj1180@@QAEXH@Z  00ed1180  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00ed0b70/s00ed0b70.cpp  ?FUN_00ed13e0@@YI_NPAXHHM@Z  00ed13e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

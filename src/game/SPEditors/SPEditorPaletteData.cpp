@@ -132,6 +132,19 @@ class IUnknown32 {
 };
 }
 namespace SP {
+struct CatRef {
+  cSPPaletteCategory_s005c_53c0* mpObject;
+  CatRef() : mpObject(0) {}
+  CatRef(cSPPaletteCategory_s005c_53c0* p) : mpObject(p) { if (p) p->AddRef(); }
+  CatRef(const CatRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+  ~CatRef() { if (mpObject) mpObject->Release(); }
+  cSPPaletteCategory_s005c_53c0* operator->() const { return mpObject; }
+  operator cSPPaletteCategory_s005c_53c0*() const { return mpObject; }
+};
+struct CatRefNoDtor {
+  cSPPaletteCategory_s005c_53c0* mpObject;
+  CatRefNoDtor(cSPPaletteCategory_s005c_53c0* p) : mpObject(p) { if (p) p->AddRef(); }
+};
 struct CatVector {
   cSPPaletteCategory_s005c_53c0** mBegin;
   cSPPaletteCategory_s005c_53c0** mEnd;
@@ -139,6 +152,22 @@ struct CatVector {
   CatVector() : mBegin(0), mEnd(0), mCap(0) {}
   ~CatVector();  // 0x005c7f10, out of line
   void InsertAux(cSPPaletteCategory_s005c_53c0** pos, cSPPaletteCategory_s005c_53c0** val);  // 0x005c8480
+  __forceinline void insert(cSPPaletteCategory_s005c_53c0** pos, const CatRef& val, cSPPaletteCategory_s005c_53c0* raw) {
+    if ((pos == mEnd) && (mEnd != mCap))
+      ::new ((CatRef*)(mEnd++)) CatRef(raw);
+    else
+      InsertAux(pos, const_cast<cSPPaletteCategory_s005c_53c0**>(&val.mpObject));
+  }
+  __forceinline void push_back_raw(const CatRefNoDtor& val, cSPPaletteCategory_s005c_53c0* raw) {
+    if (mEnd < mCap) {
+      ::new ((CatRef*)(mEnd++)) CatRef(raw);
+    } else {
+      InsertAux(mEnd, const_cast<cSPPaletteCategory_s005c_53c0**>(&val.mpObject));
+      raw = val.mpObject;
+    }
+    if (raw)
+      raw->Release();
+  }
 };
 }
 namespace SP {
@@ -466,45 +495,13 @@ void cSPPalette_s005c_53c0::AddCategory(cSPPaletteCategory_s005c_53c0* cat)
   cSPPaletteCategory_s005c_53c0** it = mCats.mBegin;
   cSPPaletteCategory_s005c_53c0** end = mCats.mEnd;
   if (it != end) do {
-    cSPPaletteCategory_s005c_53c0* cur = *it;
-    if (cur)
-      cur->AddRef();
-    if (cur->mSortKey <= key) {
-      cur->Release();
-      continue;
+    CatRef cur(*it);
+    if (cur->mSortKey > key) {
+      mCats.insert(it, CatRef(cat), cat);
+      return;
     }
-    cSPPaletteCategory_s005c_53c0* tmp = cat;
-    cat->AddRef();
-    CatVector* v = &mCats;
-    if (it == v->mEnd && v->mEnd != v->mCap) {
-      cSPPaletteCategory_s005c_53c0** slot = v->mEnd++;
-      if (slot) {
-        *slot = cat;
-        cat->AddRef();
-      }
-    } else {
-      v->InsertAux(it, &tmp);
-    }
-    if (tmp)
-      tmp->Release();
-    cur->Release();
-    return;
   } while (++it != end);
-  CatVector* v = &mCats;
-  cSPPaletteCategory_s005c_53c0* tmp = cat;
-  cat->AddRef();
-  if (v->mEnd < v->mCap) {
-    cSPPaletteCategory_s005c_53c0** slot = v->mEnd++;
-    if (slot) {
-      *slot = cat;
-      cat->AddRef();
-    }
-  } else {
-    v->InsertAux(v->mEnd, &tmp);
-    cat = tmp;
-  }
-  if (cat)
-    cat->Release();
+  mCats.push_back_raw(CatRefNoDtor(cat), cat);
 }
 }  // namespace SP
 

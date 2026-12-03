@@ -24,3 +24,4 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ?UnregisterCurve@cAudioSystem@Audio@SP@@QAEXH@Z  00a44f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ??0FixedString@@QAE@PBDH@Z  00a450c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?Set@Holder@@QAEXPAURefCountedBase@@@Z  00a45cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?Remove@EapdSystemData@@QAEXI@Z  00a441b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

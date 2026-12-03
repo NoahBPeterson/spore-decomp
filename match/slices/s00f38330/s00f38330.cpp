@@ -16,11 +16,15 @@ extern "C" char g_148d0e8[];
 extern "C" char g_148d0f8[];
 extern "C" char g_148d114[];
 extern "C" char g_148d140[];
+extern "C" char g_13f6b3c[];
+extern "C" char g_13eb90c[];
+extern "C" char g_13eb844[];
 
 #include <intrin.h>
 #include "types.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
+#pragma intrinsic(_InterlockedExchange)
 
 typedef unsigned int   uint32_t;
 typedef unsigned short uint16_t;
@@ -159,15 +163,33 @@ struct cAutoRefVec {                    // eastl::vector<EA::AutoRefCount<T>>
 
 struct cBehaviorMessage {              // SP::MessageBasicRC<5> (0x40 bytes)
     void*    mpVtbl;      // +0x00
-    volatile int mnRefCount; // +0x04
+    volatile long mnRefCount; // +0x04
     void*    mpData0;     // +0x08
     char     mPad0c[0x24];
     int      mnID;        // +0x30
     int      mPad34;
     int      mnFlags;     // +0x38
     char     mPad3c[4];
+    void SetIRefCount(int nCount, void* pOwner); // 0x005726E0
 };
-void  __cdecl MessageSetIRefCount(cBehaviorMessage* p, int nCount, void* pOwner); // 0x005726E0
+struct cFilterObj {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc();
+    virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual void vf0(); virtual void vf4(); virtual bool Accept(void* d);
+};
 
 // ---------------------------------------------------------------------------
 // Matrix / transform helpers used by 0x00f38330.
@@ -720,34 +742,45 @@ int SpaceObj::f38d70(char del) {
 // 0x00f38d90 -- post a UI behavior message carrying the clock digits
 // ===========================================================================
 // @ 0x00f38d90
+struct Base0 { void* mpVtbl; };
+struct Base4 { void* mpRefBase; };
+struct SpaceClockObj : Base0, Base4 {
+    char        mPad08[8];
+    cFilterObj* mpFilter;
+    char        mPad14[0x18];
+    int**       mpDigitsBegin;
+    int**       mpDigitsEnd;
+};
+
 char SpaceObj::f38d90(int msg, void* d)
 {
-    int self = (int)this;
+    SpaceClockObj* pThis = (SpaceClockObj*)this;
     if (msg != knBehaviorID)
         return 0;
-    if (((*(int*)(self + 0x30) - *(int*)(self + 0x2c)) & 0xfffffffc) != 0x10)
+    if ((((int)pThis->mpDigitsEnd - (int)pThis->mpDigitsBegin) & 0xfffffffc) != 0x10)
         return 0;
-    if (Slot<TV1p_c>(*(void**)(self + 0x10), 0xf8)(*(void**)(self + 0x10), d) == 0)
+    if (!pThis->mpFilter->Accept(d))
         return 0;
 
-    int* pDigits = *(int**)(self + 0x2c);
-    int nMinuteHigh = *(int*)(pDigits[3] + 0x1c);
-    int nMinuteLow  = *(int*)(pDigits[2] + 0x1c);
-    int nSecondHigh = *(int*)(pDigits[1] + 0x1c);
-    int nSecondLow  = *(int*)(pDigits[0] + 0x1c);
+    int** pDigits = pThis->mpDigitsBegin;
+    int nMinuteHigh = *(int*)((char*)pDigits[3] + 0x1c);
+    int nMinuteLow  = *(int*)((char*)pDigits[2] + 0x1c);
+    int nSecondHigh = *(int*)((char*)pDigits[1] + 0x1c);
+    int nSecondLow  = *(int*)((char*)pDigits[0] + 0x1c);
     int nValue = nSecondLow + 10 * (nSecondHigh + 6 * (nMinuteLow + 10 * nMinuteHigh));
 
-    cBehaviorMessage* pMessage = (cBehaviorMessage*)operator_new(0x40, kpUIAllocName, 0, 0, 0, 0);
+    cBehaviorMessage* pMessage = (cBehaviorMessage*)operator_new(0x40, g_13f6b3c, 0, 0, 0, 0);
     if (pMessage != 0) {
         pMessage->mnID       = 0;
-        pMessage->mpVtbl     = (void*)0x013EB90C;     // base message vtable
-        pMessage->mnRefCount = 0;
-        pMessage->mpVtbl     = (void*)0x013EB844;     // behavior-message vtable
+        pMessage->mpVtbl     = (void*)g_13eb90c;     // base message vtable
+        _InterlockedExchange(&pMessage->mnRefCount, 0);
+        pMessage->mpVtbl     = (void*)g_13eb844;     // behavior-message vtable
         pMessage->mnFlags    = 0;
+        _ReadWriteBarrier();
         CallSlot0(pMessage, 0x04);                    // AddRef
-        pMessage->mnID       = knValueMessage;
-        pMessage->mpData0    = (void*)nValue;
-        MessageSetIRefCount(pMessage, 1, (char*)self + 4);
+        *(volatile int*)&pMessage->mnID = knValueMessage;
+        *(void* volatile*)&pMessage->mpData0 = (void*)nValue;
+        pMessage->SetIRefCount(1, static_cast<Base4*>(pThis));
         cMessageServer* pServer = (cMessageServer*)MessageServer();
         Slot<TV3>(pServer, 0x14)(pServer, pMessage->mnID, pMessage, 0);
         CallSlot0(pMessage, 0x08);                    // Release

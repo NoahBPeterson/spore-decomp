@@ -783,24 +783,23 @@ ToolData& ToolData::operator=(const ToolData& src)
 }
 
 // @ 0x00c88d90
-long double FUN_00c88d90(VObj174* pObj)
+float FUN_00c88d90(VObj174* pObj)
 {
+    float res;
     CamInfo* p = (CamInfo*)pObj->v0ac();
-    if (p != 0) {
-        unsigned char b = (unsigned char)((p->mFlags >> 15) & 1);
-        if (b != 0) {
-            float d = p->mDist;
-            return d;
-        }
+    if (p != 0 && (unsigned char)((p->mFlags >> 15) & 1) != 0) {
+        res = p->mDist;
+    } else {
+        VObj174* pViewer = SP_App()->v050()->v01c();
+        SPVec3 pos;
+        pViewer->GetCameraLocationInfo(&pos, 0, 0, 0);
+        float* loc = pObj->v02c();
+        float dx = loc[0] - pos.x;
+        float dy = loc[1] - pos.y;
+        float dz = loc[2] - pos.z;
+        res = sqrtf(dz * dz + dy * dy + dx * dx);
     }
-    VObj174* pViewer = SP_App()->v050()->v01c();
-    SPVec3 pos;
-    pViewer->GetCameraLocationInfo(&pos, 0, 0, 0);
-    float* loc = pObj->v02c();
-    long double dx = (long double)loc[0] - (long double)pos.x;
-    long double dy = (long double)loc[1] - (long double)pos.y;
-    long double dz = (long double)loc[2] - (long double)pos.z;
-    return sqrtl(dz * dz + dy * dy + dx * dx);
+    return res;
 }
 
 // @ 0x00c8aa60

@@ -614,14 +614,16 @@ void MovePanel(Wnd* self, float* p)
 // @ 0x00f08920
 void ResetPanels(void)
 {
-    Wnd* lw = g_16c7d90->listWin;
+    UIState* g = g_16c7d90;
+    Wnd* lw = g->listWin;
     if (lw != 0) {
         QIface* q = (QIface*)lw->QueryInterface(0x8ed27e7a);
         if (q != 0)
             q->SetVisible(4, 0);
-        g_16c7d90->listWin = 0;
+        g = g_16c7d90;
+        g->listWin = 0;
     }
-    Wnd* w1 = ((Layout*)g_16c7d90->layout)->FindWindowByID(0x1742be59, 1);
+    Wnd* w1 = ((Layout*)g->layout)->FindWindowByID(0x1742be59, 1);
     w1->SetVisible(1, 0);
     Wnd* w2 = ((Layout*)g_16c7d90->layout)->FindWindowByID(0x1742be58, 1);
     w2->SetVisible(1, 0);

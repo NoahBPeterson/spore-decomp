@@ -173,17 +173,21 @@ __forceinline char* GetLevelHandle(cCell* c)
     switch (gspCellGame->mpLevelInfo->mStageIndex) {
     case 0:
         p = (char*)c + 0x248;
+        if (*(int*)p == -1)
+            p = (char*)c + 0xe0;
         break;
     case 1:
-        return (char*)c + 0xe0;
+        p = (char*)c + 0xe0;
+        break;
     case 2:
         p = (char*)c + 0x194;
+        if (*(int*)p == -1)
+            p = (char*)c + 0xe0;
         break;
     default:
-        return (char*)c + 0xe0;
+        p = (char*)c + 0xe0;
+        break;
     }
-    if (*(int*)p == -1)
-        return (char*)c + 0xe0;
     return p;
 }
 

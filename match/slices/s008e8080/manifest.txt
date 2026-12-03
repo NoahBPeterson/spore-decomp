@@ -3,3 +3,4 @@ slices/s008e8080/s008e8080.cpp  ?PlaceControls@ContainerItem@Layout@XHTML@EA@@UA
 slices/s008e8080/s008e8080.cpp  ??1PickingContext@Layout@XHTML@EA@@QAE@XZ  008e8620  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s008e8080/s008e8080.cpp  ??1StyleState@Style@XHTML@EA@@QAE@XZ  008e8650  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s008e8080/s008e8080.cpp  ?Measure@Block@Layout@XHTML@EA@@UAEXAAVSizingContext@234@AAVStyleState@Style@34@@Z  008e8700  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s008e8080/s008e8080.cpp  ?Pick@AnonymousBox@Layout@XHTML@EA@@UAE_NAAVPickingContext@234@PAVPickEntry@234@@Z  008e8520  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -249,7 +249,13 @@ struct cNoteVec_s00ea_28f0 {
     u32      mAlloc2_10;
 };
 struct cUILayout_s00ea_28f0 {
-    void** mpVtbl_00;
+    union {
+        void** mpVtbl_00;
+        struct {
+            void* pad[0x7c / 4];
+            void (__thiscall* SetFlag)(cUILayout_s00ea_28f0*, s32, bool);
+        }* mpVtblFn;
+    };
 
     cUILayout_s00ea_28f0* FindChildWindow(u32 id)
         { return ((cUILayout_s00ea_28f0* (__thiscall*)(cUILayout_s00ea_28f0*, u32))mpVtbl_00[3])(this, id); }        // +0x0c
@@ -265,8 +271,6 @@ struct cUILayout_s00ea_28f0 {
         { ((void (__thiscall*)(cUILayout_s00ea_28f0*, float*))mpVtbl_00[0x60 / 4])(this, r); }             // +0x60
     void SetFloat(float v)
         { ((void (__thiscall*)(cUILayout_s00ea_28f0*, float))mpVtbl_00[0x18 / 4])(this, v); }              // +0x18
-    void SetFlag(s32 a, bool b)
-        { ((void (__thiscall*)(cUILayout_s00ea_28f0*, s32, bool))mpVtbl_00[0x7c / 4])(this, a, b); }       // +0x7c
     void SetIndex(s32 a)
         { ((void (__thiscall*)(cUILayout_s00ea_28f0*, s32))mpVtbl_00[0x5c / 4])(this, a); }                // +0x5c
     void SetRect2(float* r)
@@ -494,11 +498,8 @@ void cCityMusicNoteEditor_s00ea_28f0::RedrawMelody(s32 flag)
     cUILayout_s00ea_28f0* a = mpLayout_14->FindWindowByID(0x4ecfe40, 1);
     cUILayout_s00ea_28f0* b = mpLayout_14->FindWindowByID(0x4ecfe08, 1);
     if (a && b) {
-        a->SetFlag(2, mField_55 && count < mConfig_0c->mMaxNotes_14);
-        if (mField_55 && count > mConfig_0c->mMinNotes_10)
-            b->SetFlag(2, true);
-        else
-            b->SetFlag(2, false);
+        a->mpVtblFn->SetFlag(a, 2, mField_55 && count < mConfig_0c->mMaxNotes_14);
+        b->mpVtblFn->SetFlag(b, 2, mField_55 && count > mConfig_0c->mMinNotes_10);
     }
 }
 

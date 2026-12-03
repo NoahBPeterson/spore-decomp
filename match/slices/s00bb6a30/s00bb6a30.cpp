@@ -171,10 +171,12 @@ struct RefCounted {                      // Release is the vtable slot at +0xc0
 
 struct PtrHeader { int32_t mnCapacity; };    // allocation header before a vector's data
 
-struct PtrVec {                          // eastl vector of object pointers
+struct PtrVec {                          // eastl vector of object pointers (0x14 bytes)
     void** mpBegin;                      // +0x00
     void** mpEnd;                        // +0x04
     void** mpCap;                        // +0x08
+    uint32_t m0C;                        // +0x0c
+    uint32_t m10;                        // +0x10
     void erase(void* first, void* last); // 0x00e25bd0 (thiscall, 2 stack args)
 };
 
@@ -266,10 +268,9 @@ struct StarSystem : Base0, IMessageListener {
     int                 mnIds;          // +0xc0
     int                 mArg;           // +0xc4
     VecRows             mVrows;         // +0xc8 (0x14)
-    PtrVec              mPlanetsA;      // +0xdc (0x0c)
-    char                padE8[8];       // +0xe8
-    PtrVec              mPlanetsB;      // +0xf0 (0x0c)
-    char                padFC[0x1a0 - 0xfc];   // +0xfc
+    PtrVec              mPlanetsA;      // +0xdc (0x14)
+    PtrVec              mPlanetsB;      // +0xf0 (0x14)
+    char                pad104[0x1a0 - 0x104]; // +0x104
     PropertyList*       mpListA;        // +0x1a0
     PropertyList*       mpListB;        // +0x1a4
     uint32_t            mA8, mAC, mB0, mB4, mB8;   // +0x1a8..
@@ -283,7 +284,7 @@ struct StarSystem : Base0, IMessageListener {
     void Reset();                                       // 0x00bad810
     void ActivateOne(PlanetObj* p);                     // 0x00ba8830
     void GetOrActivatePlanet(uint32_t id, PlanetObj** out);   // 0x00bb59b0
-    void SetupPlanet(PlanetObj* p, PtrVec* out);        // 0x00bb5b70
+    __declspec(noalias) void SetupPlanet(PlanetObj* p, PtrVec* out);        // 0x00bb5b70
     void Shutdown();                                    // 0x00bb7250
     void ActivatePlanet(PlanetObj* p);                  // 0x00bb7510
     void ActivateAllPlanets();                          // 0x00bb7620
@@ -470,24 +471,21 @@ void StarSystem::ActivatePlanet(PlanetObj* p)
     vec.mpEnd = 0;
     vec.mpCap = 0;
     SetupPlanet(p, &vec);
-    void** begin = vec.mpBegin;
-    void** end = vec.mpEnd;
-    int count = (int)(end - begin);
-    for (int i = 0; i < count; ++i) {
-        RefTriple* t = ((PlanetObj*)begin[i])->GetTriple();
+    for (unsigned i = 0; i < (unsigned)(vec.mpEnd - vec.mpBegin); ++i) {
+        RefTriple* t = ((PlanetObj*)vec.mpBegin[i])->GetTriple();
         RefTriple tmp;
         tmp.a = t->a;
         tmp.b = t->b;
         tmp.c = t->c;
         if (tmp.a != 0 && !ctx->IsRegistered(&tmp))
-            ctx->Register((PlanetObj*)begin[i]);
+            ctx->Register((PlanetObj*)vec.mpBegin[i]);
     }
-    for (void** r = begin; r < end; ++r) {
+    for (void** r = vec.mpBegin; r < vec.mpEnd; ++r) {
         if (*r)
             ((RefCounted*)*r)->ReleaseObj();
     }
-    if (begin && ((PtrHeader*)begin - 1)->mnCapacity != 0)
-        OpDelete(begin);
+    if (vec.mpBegin && ((PtrHeader*)vec.mpBegin - 1)->mnCapacity != 0)
+        OpDelete(vec.mpBegin);
     if (local)
         local->ReleaseObj();
 }

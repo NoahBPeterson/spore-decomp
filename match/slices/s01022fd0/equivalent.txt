@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s01022fd0/s01022fd0.cpp  ?FUN_01023270@nSpaceCheats@SP@@YAPAXPAPAX0PAHP6AHPAX2@Z@Z  01023270  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -583,24 +583,19 @@ void __cdecl FUN_00ba5fd0(int obj)
 // @ 0x00ba6120
 void __cdecl FUN_00ba6120(int obj)
 {
+    int off = *(int*)(obj + 0x28) + 0xae;
     int local[3];
     local[0] = 0; local[1] = 0; local[2] = 0;
-    int off = *(int*)(obj + 0x28) + 0xae;
     void* gen = SP_IDGenerator();
     ((void (__thiscall*)(void*, int*, int, int, int, int, int))((void**)*(void**)gen)[1])(
         gen, local, 0xb1b104, 0x84, 0, off, 0);
-    float tmp1[2];
-    ((void (__thiscall*)(void*, void*, int))FUN_00b8dde0)((void*)obj, tmp1, 0);
+    ((void (__thiscall*)(void*, void*, int))FUN_00b8dde0)((void*)obj, local, 0);
     void* g = FUN_00f48a80();
-    float tmp2[2];
-    int key = ((int (__thiscall*)(void*, void*))FUN_00b8d8e0)((void*)obj, tmp2);
-    ((void (__thiscall*)(void*, int, int))((void**)*(void**)g)[4])(g, key, off);
-    void* g2 = FUN_00f48a80();
-    float tmp3[2];
-    int v2 = ((int (__thiscall*)(void*, void*))FUN_00b8d8e0)((void*)obj, tmp3);
-    ((void (__thiscall*)(void*, int))((void**)*(void**)g2)[2])(g2, v2);
-    *(float*)(obj + 0xb0) = tmp2[1];
-    *(float*)(obj + 0xb4) = tmp2[0];
+    float tmp[5];
+    void** slot = *(void***)g + 2;
+    ((void (__thiscall*)(void*, int, float*))*slot)(g, ((VecSource*)obj)->GetVec(), tmp);
+    *(float*)(obj + 0xb0) = tmp[3];
+    *(float*)(obj + 0xb4) = tmp[2];
 }
 
 // ---------------------------------------------------------------- 0x00ba61b0

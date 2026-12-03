@@ -1,0 +1,8 @@
+# 0x01023270: c2's choices that make cl 15.00 build retail's bytes from s01022fd0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_01023270@nSpaceCheats@SP@@YAPAXPAPAX0PAHP6AHPAX2@Z@Z begin ebx
+scratch ?FUN_01023270@nSpaceCheats@SP@@YAPAXPAPAX0PAHP6AHPAX2@Z@Z t184 ecx
+scratch ?FUN_01023270@nSpaceCheats@SP@@YAPAXPAPAX0PAHP6AHPAX2@Z@Z t185 eax
+scratch ?FUN_01023270@nSpaceCheats@SP@@YAPAXPAPAX0PAHP6AHPAX2@Z@Z t181 eax
+scratch ?FUN_01023270@nSpaceCheats@SP@@YAPAXPAPAX0PAHP6AHPAX2@Z@Z t182 edx
+scratch ?FUN_01023270@nSpaceCheats@SP@@YAPAXPAPAX0PAHP6AHPAX2@Z@Z t179 eax

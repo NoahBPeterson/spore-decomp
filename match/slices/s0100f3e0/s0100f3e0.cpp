@@ -93,6 +93,7 @@ struct cSpaceTradeRouteManager {
 struct cEmpire {
     char mPad00[0x50];                                        // +0x00
     uint mFlags;                                              // +0x50
+    bool IsPlayerControlled() const { return (bool)(mFlags & 0x40); }
 };
 
 struct cStarManager {
@@ -436,10 +437,9 @@ uchar cSimulatorUniverse::HasVisibleAvatar(void* pNoun)
         }
         if (pPlanet)
             PlanetRelease(pPlanet);
-        return true;
-    }
-    if (((cEmpire*)nEmpire)->mFlags & 0x40)
+    } else if (((cEmpire*)nEmpire)->IsPlayerControlled()) {
         return false;
+    }
     return true;
 }
 

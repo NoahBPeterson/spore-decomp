@@ -924,9 +924,10 @@ void* SP::AgentInfoMap::InsertNode(void** out, void* parent, uint32_t* key, char
     if ((char*)node + 0x10 != 0)
         memcpy((char*)node + 0x10, key, 0x38);
     SP::RBTreeInsert(node, parent, (char*)this + 4, insertSide);
+    void** __restrict r = out;
     this->mnSize += 1;
-    *out = node;
-    return (void*)out;
+    *r = node;
+    return (void*)r;
 }
 
 // @ 0x00d72e70

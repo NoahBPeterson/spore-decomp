@@ -24,3 +24,4 @@
 ../src/game/UTFSpore_Win32/Expression.cpp  ?insert@ExprHashtable@@QAE?AUExprInsertResult@@ABV?$basic_string@DVallocator@eastl@@@eastl@@UTrueTag@@@Z  0083d140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Expression.cpp  ?CtorB@PairCtorStub@@QAEPAU1@PBX@Z  0083d020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Expression.cpp  ?EvalRelExpression@cExpression@ArgScript@EA@@QAEHAAPBD@Z  0083ee30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Expression.cpp  ?EvalSignedRealNumber@cExpression@ArgScript@EA@@QAEMAAPBD@Z  0083dd70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

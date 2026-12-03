@@ -312,7 +312,11 @@ void FUN_00b9ff80(StarWorld* p)
 }
 
 // ---- star-record registration -----------------------------------------------------------
-struct Vector4 { float x, y, z, w; };
+struct Vector4
+{
+    float x, y, z, w;
+    Vector4(const Vector4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
 
 // interface implemented by the manager object at SimCtx+0x120 (slots 0x2c / 0x30 used)
 struct VBase
@@ -358,6 +362,9 @@ struct cEmpireRef                           // object reachable through SimCtx+0
     virtual unsigned GetEmpireID();         // slot 0x4c
 };
 
+struct Base120 { virtual void b0(); char mPad[0x11c]; };
+struct Mgr : Base120, VBase {};
+
 struct SimCtx
 {
     int         mPad0[15];   // +0x00
@@ -366,39 +373,43 @@ struct SimCtx
     cEmpireRef  mEmpire;     // +0xd4
     int         mPadD8[25];  // +0xd8
     int         mPlanetId;   // +0x13c
-    void* getMgr();
+    Mgr*  getMgr();
     void* GetCivData(int which);   // 0x00c71030
     int   GetCityEconomy();        // 0x00c70e00
 };
 
+void* __cdecl EAAllocate(unsigned size, const char* file, int a, int b, int c, int d); // 0x00f473a0
+inline void* operator new(unsigned size, const char* file, int a, int b, int c, int d)
+{
+    return EAAllocate(size, file, a, b, c, d);
+}
+inline void operator delete(void*, const char*, int, int, int, int) {}
+
 struct SimSingleton
 {
-    SimSingleton* ctor();
-    void reg(void* fn, void* a, void* b);
+    char mPad[0xc8];
+    SimSingleton();
+    void reg(void* fn, void* a, void* b, Vector4 v);
 };
 
-extern void* g_simSingleton;                   // 0x0167a60c
-void* __cdecl EAAllocate(unsigned size, const char* file, int a, int b, int c, int d,
-                         ...);                             // 0x00f473a0
+extern SimSingleton* g_simSingleton;           // 0x0167a60c
+static inline SimSingleton* GetSimSingletonWith(void*& outCtx, SimCtx* p)
+{
+    outCtx = p->mp3C;
+    if (!g_simSingleton)
+        g_simSingleton = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
+    return g_simSingleton;
+}
 void  __cdecl FUN_00b9c5b0();                  // 0x00b9c5b0 (callback)
 
 // @ 0x00b9f9b0
 void FUN_00b9f9b0(SimCtx* p)
 {
-    char* mgr = (char*)p->getMgr() + 0x120;
-    VBase* vp = (VBase*)mgr;
-    Vector4* pv = vp->v30(p);
-    void* ctx = p->mp3C;
-    SimSingleton* s = (SimSingleton*)g_simSingleton;
-    if (s == 0)
-    {
-        void* mem = EAAllocate(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0, *pv);
-        if (mem != 0)
-            s = ((SimSingleton*)mem)->ctor();
-        g_simSingleton = s;
-    }
-    void* a = vp->v2c();
-    s->reg((void*)&FUN_00b9c5b0, ctx, a);
+    Mgr* m = p->getMgr();
+    __assume(m != 0);
+    VBase& vp = *m;
+    void* ctx;
+    GetSimSingletonWith(ctx, p)->reg((void*)&FUN_00b9c5b0, ctx, vp.v2c(), *vp.v30(p));
 }
 
 // ---- city placement driven by the planet arithmetic scripts ------------------------------

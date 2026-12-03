@@ -11,3 +11,4 @@ slices/s00b19440/s00b19440.cpp  ??4Elem38@@QAEAAU0@ABU0@@Z  00b19d40  /O2 /MD /G
 slices/s00b19440/s00b19440.cpp  ?Elem38_Copy@@YAPAUElem38@@PAU1@00@Z  00b19df0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b19440/s00b19440.cpp  ?Elem38_CopyBackward@@YAPAUElem38@@PAU1@00@Z  00b19e70  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b19440/s00b19440.cpp  ?DoCreateNodeCopy@IntStringMap@@QAEPAUIntStringNode@@PBU2@PAU2@@Z  00b1a5a0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00b19440/s00b19440.cpp  ?FUN_00b198f0@@YA_NPBDPBUstring8@@@Z  00b198f0  /O2 /MD /Gy /EHsc /TP /arch:SSE

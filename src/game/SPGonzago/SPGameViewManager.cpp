@@ -577,14 +577,18 @@ void Owner::Teardown()
     if (w) w->Release();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x00b35af0
 void Owner::OnRemove(Listed* e)
 {
     if (e == sel) {
-        Listed* old = sel;
-        if (old) {
+        _ReadWriteBarrier();
+        if (0 != sel) {
+            Listed* pTemp = sel;
             sel = 0;
-            old->Release();
+            if (pTemp) pTemp->Release();
         }
     }
     e->Detach();

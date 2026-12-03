@@ -19,6 +19,5 @@
 00f085b0  113  complete; reg alloc (ebx vs ebp for the counter) differs; difftest FAIL 1/211 on the incidental EAX (undefined upper byte propagated from a bool return)
 00f086d0  225  complete; nested-loop layout + idiv vs magic multiply; difftest FAIL on the incidental EAX return chain
 00f08750  239  complete; list iteration and reg alloc differ
-00f08920   96  regalloc: (2026-11-30) retail reloads g_16c7d90 before the `listWin = 0` store and before each FindWindowByID; any extra local in ours costs a `push esi`, and forcing the call target into edx (retail) vs eax does not get the reload. QueryInterface result uses a distinct interface whose slot 0x28 is a 2-arg setter
 00f089a0  407  complete; cursor-drag maths and reg alloc differ; difftest UNSUPPORTED (import GetCursorPos)
 00f08b70  128  complete; reg alloc + branch layout differ; difftest UNSUPPORTED (0 valid inputs)

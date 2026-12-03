@@ -2,3 +2,4 @@
 slices/s00bb4f30/s00bb4f30.cpp  ?UpdateStarItem@cStarManager@@QAEXPAUcStarItem@@PAX@Z  00bb5930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00bb4f30/s00bb4f30.cpp  ?UpdateStarItemTarget@cStarManager@@QAEXPAUcStarItem@@PAX@Z  00bb5990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00bb4f30/s00bb4f30.cpp  ?FindStarItem@cStarManager@@QAEXH@Z  00bb5b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00bb4f30/s00bb4f30.cpp  ?GetMatchingItem@cStarManager@@QAEPAUcStarItem@@PAU2@@Z  00bb5ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

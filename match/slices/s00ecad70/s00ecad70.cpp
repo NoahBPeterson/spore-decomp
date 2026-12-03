@@ -107,6 +107,30 @@ struct BanTarget {
     float f0c;          // +0x0c
 };
 
+struct RowData5_ecb010 {
+    int f0c;
+    int f10;
+    int f14;
+    int f18;
+    int f1c;
+};
+
+static inline BanRow* FindRow_ecb010(int param_1)
+{
+    int i = 0;
+    BanRow* p = ((CellStageState*)g_16c7584)->rows;
+    do {
+        if (p->active != 0 && (int)p->obj == param_1)
+            return p;
+        ++i;
+        ++p;
+    } while (i < 10);
+    return 0;
+}
+
+struct Row20_ecb520 { int d[8]; };
+struct VecRow20_ecb520 { Row20_ecb520* mpBegin; Row20_ecb520* mpEnd; };
+
 struct cSPUILayout_s0081_17f0 { void Shutdown(unsigned int); };  // 0x00811ad0
 
 typedef void* (__thiscall *FBanObj)(void*);
@@ -238,24 +262,10 @@ found:
 // @ 0x00ecb010
 void FUN_00ecb010(int param_1, int param_2)
 {
-    int i = 0;
-    char* p = (char*)g_16c7584 + 4;
-    do {
-        if (p[0] != 0 && *(int*)(p + 4) == param_1)
-            goto found;
-        ++i;
-        p += 0x20;
-    } while (i < 10);
-    p = 0;
-found:
-    int local[5];
-    local[0] = *(int*)(p + 0xc);
-    local[1] = *(int*)(p + 0x10);
-    local[2] = *(int*)(p + 0x14);
-    local[3] = *(int*)(p + 0x18);
-    local[4] = *(int*)(p + 0x1c);
-    *(int*)(p + 0x18) = param_2;
-    FUN_00ec9c70(local, p + 0xc);
+    BanRow* __restrict p = FindRow_ecb010(param_1);
+    RowData5_ecb010 local = *(RowData5_ecb010*)&p->f0c;
+    p->f18 = param_2;
+    FUN_00ec9c70(&local, &p->f0c);
     FUN_00eca920(p);
 }
 
@@ -536,7 +546,7 @@ unsigned char __stdcall FUN_00ecb1f0(int param_1, void** param_2)
 
 // ---------------------------------------------------------------- 0x00ecb520
 // @ 0x00ecb520
-void FUN_00ecb520(void*, char flag)
+void FUN_00ecb520(void* param_1, char flag)
 {
     void* w = (*(cSPUILayout**)g_16c7584)->FindWindowByID(0x8de6958, 1);
     if (((FInt0)(*(void***)w)[0x28 / 4])(w) & 1)
@@ -548,7 +558,7 @@ void FUN_00ecb520(void*, char flag)
     ((CellStageState*)g_16c7584)->p148 = 0;
     void* win = (*(cSPUILayout**)g_16c7584)->FindWindowByID(0x8de6958, 1);
     ((FSetInt)(*(void***)win)[0x7c / 4])(win, 1, 1);
-    *g_16c757c = win;
+    *g_16c757c = param_1;
     int idx = (int)FUN_00efc520();
     if ((unsigned char)flag) {
         int base = *(int*)((char*)*g_16c757c + 0x70);
@@ -558,15 +568,13 @@ void FUN_00ecb520(void*, char flag)
     g_15abcd0 = 1;
     idx = (int)FUN_00efc520();
     int base = *(int*)((char*)*g_16c757c + 0x70);
-    int* arr = (int*)(base + idx * 0x4e0 + 0x4cc);
-    int count = (arr[1] - arr[0]) >> 5;
-    int off = 0;
+    VecRow20_ecb520* arr = (VecRow20_ecb520*)(base + idx * 0x4e0 + 0x4cc);
+    int count = (int)(arr->mpEnd - arr->mpBegin);
     for (int i = 0; i < count; ++i) {
         void* item = FUN_00ec6d00();
-        FUN_00ec9e20((void*)(arr[0] + off), (char*)item + 0xc);
+        FUN_00ec9e20(&arr->mpBegin[i], (char*)item + 0xc);
         *(int*)((char*)item + 8) = i;
         FUN_00eca920(item);
-        off += 0x20;
     }
     FUN_00eca9c0();
     if ((unsigned char)flag)

@@ -400,14 +400,15 @@ int** __fastcall RefAssign(int** self, int, int** other) {
 // 0x0083f990  pair<string,AutoRefCount<RefCounted>> copy ctor (from RefCounted*)
 // ===========================================================================
 // @ 0x0083f990
-void** __fastcall PairCtorRef(void** self, void** src, int) {
+void** __fastcall PairCtorRef(void** self, int, void** src) {
     self[0] = 0; self[1] = 0; self[2] = 0;
     eastl::string8* d = (eastl::string8*)self;
     const char* last = ((const eastl::string8*)src)->mpEnd;
     const char* first = ((const eastl::string8*)src)->mpBegin;
     d->RangeInitialize((unsigned)(last - first) + 1);
-    memcpy(d->mpBegin, first, (unsigned)(last - first));
-    d->mpEnd = d->mpBegin + (last - first);
+    char* dst = d->mpBegin;
+    memcpy(dst, first, (unsigned)(last - first));
+    d->mpEnd = dst + (last - first);
     *d->mpEnd = 0;
     int* o = (int*)src[4];
     self[4] = o;
@@ -442,8 +443,9 @@ void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val) {
     const char* last = s->mpEnd;
     const char* first = s->mpBegin;
     d->RangeInitialize((unsigned)(last - first) + 1);
-    memcpy(d->mpBegin, first, (unsigned)(last - first));
-    d->mpEnd = d->mpBegin + (last - first);
+    char* dst = d->mpBegin;
+    memcpy(dst, first, (unsigned)(last - first));
+    d->mpEnd = dst + (last - first);
     *d->mpEnd = 0;
     int* o = *(int**)val;
     self[4] = o;
@@ -456,15 +458,16 @@ void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val) {
 // 0x0083fae0  cInputFileSpec copy ctor
 // ===========================================================================
 // @ 0x0083fae0
-void** __fastcall InputFileSpecCopy(void** self, void** src, int) {
+void** __fastcall InputFileSpecCopy(void** self, int, void** src) {
     eastl::string8* d = (eastl::string8*)self;
     const eastl::string8* s = (const eastl::string8*)src;
     self[0] = 0; self[1] = 0; self[2] = 0;
-    const char* first = s->mpBegin;
     const char* last = s->mpEnd;
+    const char* first = s->mpBegin;
     d->RangeInitialize((unsigned)(last - first) + 1);
-    memcpy(d->mpBegin, first, (unsigned)(last - first));
-    d->mpEnd = d->mpBegin + (last - first);
+    char* dst = d->mpBegin;
+    memcpy(dst, first, (unsigned)(last - first));
+    d->mpEnd = dst + (last - first);
     *d->mpEnd = 0;
     *(uint16*)(self + 4) = *(uint16*)(src + 4);
     return self;
@@ -625,7 +628,7 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val) {
         char* value = (char*)val;
         if ((char*)pos <= value && value < end)
             value += 0x14;
-        InputFileSpecCopy((void**)end, (void**)(end - 0x14), 0);
+        InputFileSpecCopy((void**)end, 0, (void**)(end - 0x14));
         CopyBackwardSpecsRev((int*)pos, (int*)(end - 0x14), (int*)end);
         if (value != (char*)pos)
             ((eastl::string8*)pos)->assign(((eastl::string8*)value)->mpBegin,
@@ -640,7 +643,7 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val) {
         ? (char*)EASTL_allocator_allocate(nNewSize * 0x14, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
     int* pNewEnd = UninitCopySpecs((int*)self[0], (int*)pos, (int*)pNewData);
     DestroySpecsRange((int*)self[0], (int*)pos);
-    InputFileSpecCopy((void**)pNewEnd, (void**)val, 0);
+    InputFileSpecCopy((void**)pNewEnd, 0, (void**)val);
     int* pNewEnd2 = pNewEnd + 5;
     pNewEnd = UninitCopySpecs((int*)pos, (int*)self[1], pNewEnd2);
     DestroySpecsRange((int*)pos, (int*)self[1]);

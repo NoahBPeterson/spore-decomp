@@ -17,6 +17,7 @@ extern float g_140e8f8;
 #include <intrin.h>
 #include <stddef.h>
 #include <math.h>
+#include <stdlib.h>
 #include "SP/cPropertyList.h"
 using SP::cPropertyList;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -971,21 +972,18 @@ float FUN_00783130(float theta, unsigned m, float phi, float extra)
 {
     if ((g_1633e48 & 1) == 0) {
         g_1633e48 |= 1;
-        g_1633e44 = 1.4142135f;
+        g_1633e44 = (float)sqrt(2.0);
     }
-    float c = (float)cos((double)phi);
-    int mm = (int)((m ^ ((int)m >> 31)) - ((int)m >> 31));
-    float a = (float)FUN_00782db0(theta, mm, c);
-    union { float f; int i; } tb;
-    tb.f = theta;
-    float b = FUN_00782d40(tb.i, mm);   // the original passes the float's bit pattern as the int l
-    b = b * a;
-    if (m != 0) {
-        float ge = g_153ae10 + extra;       // SSE addss rounds g+extra to float, as the original does
-        double t = (double)mm * (double)ge; // x87 fild/fmul keeps the extended product
-        if (0 < (int)m)
-            return cos(t) * g_1633e44 * b;
-        return sin(t) * g_1633e44 * b;
+    int l = *(int*)&theta;
+    int mi = (int)m;
+    int mm = abs(mi);
+    float a = ((float(*)(int, int, float))FUN_00782db0)(l, mm, (float)cos((double)phi));
+    float b = FUN_00782d40(l, mm) * a;
+    extra = g_153ae10 + extra;
+    if (mi != 0) {
+        if (mi > 0)
+            return (float)(cos((double)mm * (double)extra) * g_1633e44 * b);
+        return (float)(sin((double)mm * (double)extra) * g_1633e44 * b);
     }
     return b;
 }

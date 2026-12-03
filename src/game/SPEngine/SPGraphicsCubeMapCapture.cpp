@@ -19,11 +19,15 @@ struct Block16 {
 
 // ---- items of slice s006e2b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;
+struct __declspec(align(16)) AxisVec {
+    float x, y, z, w;
+    AxisVec(float a, float b, float c) : x(a), y(b), z(c) {}
+};
 struct Matrix44 {
-    float xAxis[4];
-    float yAxis[4];
-    float zAxis[4];
-    float wAxis[4];
+    AxisVec xAxis;
+    AxisVec yAxis;
+    AxisVec zAxis;
+    AxisVec wAxis;
 };
 struct cViewer {
     Matrix44 mCameraToWorldTransform;   // +0x0
@@ -388,20 +392,10 @@ void PrefilterCube(rw::math::vpu::Vector4 * dst, int size, int face, unsigned ch
 // never written (the copy at 0x006e3040 loads the untouched stack slot). EAX holds `this`.
 cViewer* cViewer::UpdateTransforms(float* p)
 {
-    Matrix44 m;
-    m.xAxis[0] = p[0];
-    m.xAxis[1] = p[1];
-    m.xAxis[2] = p[2];
-    m.yAxis[0] = p[3];
-    m.yAxis[1] = p[4];
-    m.yAxis[2] = p[5];
-    m.zAxis[0] = p[6];
-    m.zAxis[1] = p[7];
-    m.zAxis[2] = p[8];
-    m.wAxis[0] = p[9];
-    m.wAxis[1] = p[10];
-    m.wAxis[2] = p[11];
-    mCameraToWorldTransform = m;
+    mCameraToWorldTransform.xAxis = AxisVec(p[0], p[1], p[2]);
+    mCameraToWorldTransform.yAxis = AxisVec(p[3], p[4], p[5]);
+    mCameraToWorldTransform.zAxis = AxisVec(p[6], p[7], p[8]);
+    mCameraToWorldTransform.wAxis = AxisVec(p[9], p[10], p[11]);
     return this;
 }
 

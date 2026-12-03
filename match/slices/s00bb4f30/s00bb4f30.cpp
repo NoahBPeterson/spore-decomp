@@ -361,8 +361,7 @@ cStarItem* cStarManager::GetMatchingItem(cStarItem* h)
     int n = list->mpEnd - list->mpBegin;
     for (int i = 0; i < n; i++)
     {
-        uint32_t id = list->mpBegin[i]->GetItemId();
-        if (id == h->GetSelectedId())
+        if (h->GetSelectedId() == list->mpBegin[i]->GetItemId())
             return list->mpBegin[i];
     }
     return 0;

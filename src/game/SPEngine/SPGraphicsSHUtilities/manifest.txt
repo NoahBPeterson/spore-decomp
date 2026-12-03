@@ -2,3 +2,5 @@
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?MirrorSHInZ@@YAXHPAM@Z  00783c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?MultiplySH@SP@@YAXHPBX0PAX@Z  00783f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ??$RotateSH@VVector4@vpu@math@rw@@@SP@@YAXABUcSPMatrix3@@HPBVVector4@vpu@math@rw@@PAV2345@@Z  007864c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?CalcHGPhaseZH@@YAPBMMPBMHPAM@Z  00784330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?CalcHGPhaseZHAdd@@YAPBMMPBMHPAM@Z  007843a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

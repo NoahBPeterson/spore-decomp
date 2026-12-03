@@ -16,7 +16,7 @@ extern "C" long _InterlockedIncrement(volatile long*);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement)
 
 extern "C" __declspec(dllimport) int __cdecl towlower(int c);
-extern "C" int __cdecl iswctype(unsigned c, unsigned t);
+extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned short c, unsigned short t);
 
 // name-from-key hooks (address in the name)
 extern void* g_pfn_154c464;
@@ -37,15 +37,14 @@ extern "C" unsigned FUN_008dd7d0(const unsigned short* s, int count)
 }
 
 // @ 0x008dd820
-extern "C" unsigned short* FUN_008dd820(unsigned short* p, unsigned short* end, char a3, char a4)
+extern "C" unsigned short* FUN_008dd820(unsigned short* start, unsigned short* end, bool a3, bool a4)
 {
-    unsigned short* start = p;
-    if (a3 != 0) {
-        for (; p != end; ++p)
+    if (a3) {
+        for (unsigned short* p = start; p != end; ++p)
             if (*p == 0x5f)
                 start = p + 1;
     }
-    if ((int)((end - start) & 0xfffffffe) < 0x10)
+    if ((end - start) < 8)
         return 0;
     if (*start == 0x30 && (start[1] == 0x78 || start[1] == 0x58))
         start += 2;
@@ -53,11 +52,16 @@ extern "C" unsigned short* FUN_008dd820(unsigned short* p, unsigned short* end, 
         return 0;
     int n = 0;
     unsigned short* q = start;
-    {
-        do { if (!iswctype(*q, 0x80)) return 0; ++q; ++n; } while (q != end);
-        if (n == 8 || (n == 0x10 && a4))
-            return start;
+    while (q != end) {
+        if (!iswctype(*q, 0x80))
+            return 0;
+        ++q;
+        ++n;
     }
+    if (n == 8)
+        return start;
+    if (n == 0x10 && a4)
+        return start;
     return 0;
 }
 

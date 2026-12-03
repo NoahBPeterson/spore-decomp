@@ -1,0 +1,1 @@
+slices/s00891430/s00891430.cpp  ?IsCharSupported@OutlineFont@Text@EA@@UAE_N_WI@Z  00891430  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

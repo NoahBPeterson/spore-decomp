@@ -648,32 +648,33 @@ bool FUN_00d6ab50(cSPCreatureBase_s00d6_aa30* p, int a1, int a2, int a3, int a4,
 namespace SP {
 bool FUN_00d6abe0(cSPCreatureBase_s00d6_aa30* p, int a1, int a2, int a3, int a4, ScaredState* st, int a6, float dt)
 {
-    TargetRef* obj = FUN_00d998f0(p->GetTargetObj());
+    cSPCreatureBase_s00d6_aa30* c = p;
+    TargetRef* obj = FUN_00d998f0(c->GetTargetObj());
     if (!obj)
         return false;
-    cSPCreatureBase_s00d6_aa30* tgt = p->GetTargetAsCreature();
+    cSPCreatureBase_s00d6_aa30* tgt = c->GetTargetAsCreature();
     if (tgt != 0 && tgt->FUN_00c0c130()) {
-        ((BehStim*)((char*)p->mBehav + 8))->FUN_00bc97f0(0x1000000, 0, 10.0f, tgt);
+        ((BehStim*)((char*)c->mBehav + 8))->FUN_00bc97f0(0x1000000, 0, 10.0f, tgt);
         return false;
     }
     st->mTimer1 = st->mTimer1 - dt;
     if (!(st->mTimer1 < 0.0f))
         return true;
     st->mTimer1 = 2.0f;
-    Loco* loco = &p->mLoco;
+    Loco* loco = &c->mLoco;
     loco->GetPosition();
     Vec3* ownerPos = obj->GetOwner()->GetPosition();
     float f2 = FUN_00d99ac0(loco, obj->GetOwner(), 1);
-    float f9 = FUN_00d38a30(1, p);
-    float f10 = FUN_00d38a30(2, p);
+    float f9 = FUN_00d38a30(1, c);
+    float f10 = FUN_00d38a30(2, c);
     bool ok;
     if (tgt != 0)
-        ok = p->FUN_00c0d560(tgt, f9, f2) || p->CanReach(tgt, f10, f2);
+        ok = c->FUN_00c0d560(tgt, f9, f2) || c->CanReach(tgt, f10, f2);
     else
-        ok = p->FUN_00c11480(ownerPos, f2, f10);
+        ok = c->FUN_00c11480(ownerPos, f2, f10);
     if (!ok)
         return false;
-    PlayScaredAnimation(p, obj->GetOwner(), (int*)st);
+    PlayScaredAnimation(c, obj->GetOwner(), (int*)st);
     return true;
 }
 }  // namespace SP

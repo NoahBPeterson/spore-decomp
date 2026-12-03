@@ -3,4 +3,3 @@
 01364f50 357 8-row attribute table: records identical, but the original hoists the repeatedly used fields into ebp/ebx and stores them ahead of the next row's name while ours keeps them as immediates in source order - copy/hoist schedule of the 15-dword stack record differs; equiv PASS (400/400 inputs, 100% coverage)
 01365320 299 8-row attribute table: same repeated-constant hoisting and store placement around the rep movsd differ (same class as 01364f50); equiv PASS (400/400 inputs, 100% coverage)
 0136da30 299 6-row attribute table: same repeated-constant hoisting and store placement around the rep movsd differ (same class as 01364f50); equiv UNSUPPORTED (unresolved reference _FUN_00de70a0)
-0136dcb0 28 4-row attribute table: records identical, but cl caches a different pair of repeated constants in ebp/ebx (original fn20+fn2c, ours fn2c+fn30), so those two stores land one slot apart; equiv UNSUPPORTED (unresolved reference _FUN_00de70a0)

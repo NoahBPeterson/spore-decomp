@@ -1795,26 +1795,42 @@ C_s00c296b0* C_s00c296b0::Init()
 	return this;
 }
 
+static inline Vec3_s00c289b0 Vec3Scale(const Vec3_s00c289b0& a, float s)
+{
+	Vec3_s00c289b0 r = { a.x * s, a.y * s, a.z * s };
+	return r;
+}
+
+static inline Vec3_s00c289b0 Vec3Add(const Vec3_s00c289b0& a, const Vec3_s00c289b0& b)
+{
+	Vec3_s00c289b0 r = { a.x + b.x, a.y + b.y, a.z + b.z };
+	return r;
+}
+
+static inline Vec3_s00c289b0 Vec3Sub(const Vec3_s00c289b0& a, const Vec3_s00c289b0& b)
+{
+	Vec3_s00c289b0 r = { a.x - b.x, a.y - b.y, a.z - b.z };
+	return r;
+}
+
 // @ 0x00c297d0
 float __cdecl f_00c297d0(const Vec3_s00c289b0* a, const Vec3_s00c289b0* b, const Vec3_s00c289b0* c, const Vec3_s00c289b0* d)
 {
-	float dz = b->z - d->z;
-	float dx = b->x - d->x;
-	float dy = b->y - d->y;
-	float len2 = (dx * dx + dz * dz) + dy * dy;
+	Vec3_s00c289b0 dv = Vec3Sub(*b, *d);
+	float len2 = (dv.x * dv.x + dv.z * dv.z) + dv.y * dv.y;
 	if (len2 < 1.52587890625e-05f)
 		return 0.0f;
-	// x87, evaluated as ((a.x-c.x)*dx + (a.z-c.z)*dz) + (a.y-c.y)*dy
-	return (-1.0f / len2) * (((a->x - c->x) * dx + (a->z - c->z) * dz) + (a->y - c->y) * dy);
+	Vec3_s00c289b0 dp = Vec3Sub(*a, *c);
+	return ((dp.x * dv.x + dp.z * dv.z) + dp.y * dv.y) * (-1.0f / len2);
 }
 
 // @ 0x00c29880
 float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289b0* p2, const Vec3_s00c289b0* p3, const Vec3_s00c289b0* p4, float s)
 {
-	float fVar1 = (p1->z + p2->z * s) - (p3->z + p4->z * s);
-	float fVar2 = (p1->y + p2->y * s) - (p3->y + p4->y * s);
-	float fVar3 = (p1->x + p2->x * s) - (p3->x + p4->x * s);
-	return sqrtf(fVar3 * fVar3 + (fVar2 * fVar2 + fVar1 * fVar1));
+	Vec3_s00c289b0 q1 = Vec3Add(*p1, Vec3Scale(*p2, s));
+	Vec3_s00c289b0 q2 = Vec3Add(*p3, Vec3Scale(*p4, s));
+	Vec3_s00c289b0 d = Vec3Sub(q1, q2);
+	return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
 }
 
 // @ 0x00c29940

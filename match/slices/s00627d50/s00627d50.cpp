@@ -665,22 +665,19 @@ float cSPPlayMode::GetHeightOffset()
 // @ 0x00628a80
 int cSPPlayMode::GetMouthPartIdx()
 {
-    struct PartQuery {
-        int a;          // +0x0
-        char name[8];   // +0x4  ("mout")
-        int c;          // +0xc
-        int outIndex;   // +0x10, written by QueryPart
-    };
-    char buf[0x3fc];
-    ICreatureT* creature = mpState->mpManager->GetCreature(mpState->mCreatureId);
+    struct PartQuery { int a; int tag; int b; int c; };
     int outIndex = -1;
+    cCreatureManager* mgr = mpState->mpManager;
+    ICreatureT* creature = mgr->GetCreature(mpState->mCreatureId);
+    int* p = creature->mp17c;
     PartQuery q;
     q.a = 0;
-    *(unsigned int*)&q.name[0] = 0x74756f6d;
-    *(unsigned int*)&q.name[4] = 0;
+    q.tag = 0x74756f6d;
+    q.b = 0;
     q.c = 0;
-    if (creature->QueryPart(buf, 0xff, *creature->mp17c, &q, 0))
-        outIndex = q.outIndex;
+    int buf[0xff];
+    if (creature->QueryPart((char*)buf, 0xff, *p, &q, 0))
+        outIndex = buf[0];
     return outIndex;
 }
 

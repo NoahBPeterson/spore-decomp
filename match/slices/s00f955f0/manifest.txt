@@ -6,3 +6,4 @@ slices/s00f955f0/s00f955f0.cpp  ?ToggleFlag@cTerrainOverlay@@QAEXXZ  00f96370  /
 slices/s00f955f0/s00f955f0.cpp  ?ClearSlot@cTerrainOverlay@@QAEDXZ  00f964a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00f955f0/s00f955f0.cpp  ?Cast@cDynCast@@QAEPAXI@Z  00f964f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00f955f0/s00f955f0.cpp  ?RegisterTerrainOverlays@@YAXXZ  00f96110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00f955f0/s00f955f0.cpp  ?Start@cTerrainOverlay@@QAEDXZ  00f96310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -3,6 +3,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_169f574[];
+extern "C" char g_169f838[];
+extern "C" char g_169f444[];
 
 #include "types.h"
 #include <math.h>
@@ -382,9 +384,8 @@ bool __cdecl FUN_00dc13d0(void* p1, int a2, int a3, int a4, int a5, float* p6,
             if (*(int*)(s + 0x714) != 5)
             {
                 void* local = 0;
-                int e = FUN_00b3d390();
-                ((Stub*)e)->FUN_0104e340((void*)0x169f838, &local);
-                ((Stub*)e)->FUN_01050070(local, (void*)(s + 0x34), (void*)0x169f444, -1, 0, 0, 1);
+                ((Stub*)FUN_00b3d390())->FUN_0104e340(g_169f838, &local);
+                ((Stub*)FUN_00b3d390())->FUN_01050070(local, (void*)(s + 0x34), g_169f444, -1, 0, 0, 1);
                 if (local != 0)
                     (*(void(__thiscall*)(void*))(VTOBJ(local)[8 / 4]))(local);
             }

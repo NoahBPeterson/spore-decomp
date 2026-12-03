@@ -3,5 +3,4 @@
 0084a230 206 SetEnabled: repeated mpCanvas/mD0 member reloads and vcall register schedule differ flags: /O2 /MD /Gy /TP
 0084fa60 137 TGA_display_check: original uses a non-C register convention (array in EBX, elem size in EDI, count on stack); complete faithful C rewrite, ABI not reproducible from C; difftest FAIL-KEPT (LTCG reg ABI: array EBX, elem size EDI); fixed compare-against-element-0 and early return flags: /O2 /MD /Gy /EHsc /TP /GS-
 0084faf0 869 EmitSamples: register-ABI pack loop, schedule and operand forms differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-0084feb0 90 CheckUniformRun: retail register ABI (esi/edi/ecx args), cdecl decl differs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0084ff00 739 EncodeMcuHuff: calls register-ABI CheckUniformRun; extra stack arg (ret 0x10) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

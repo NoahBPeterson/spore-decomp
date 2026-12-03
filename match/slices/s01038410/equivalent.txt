@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s01038410/s01038410.cpp  ?GetOrInsertDefault@TradeRouteMap@@QAEPAUcTradeRouteData@@ABUTradeKey@@@Z  010392f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
