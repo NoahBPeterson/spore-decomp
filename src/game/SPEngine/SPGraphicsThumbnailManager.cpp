@@ -579,7 +579,12 @@ extern float kOne;                  // 0x01485720
 extern float g_1485720;
 extern int g_16f8b10[16];
 extern int g_16f8c70[16];
-extern float kAvoidDistanceScale, kVectorEpsilon, kFitPaddingScale, kFitNearPlane, kMaxFitIterations, kHalf; // 0x13ec4b4, 0x13ec4b8, 0x140ffc8, 0x13eb960, 0x140f7ac, 0x1471064
+extern float kAvoidDistanceScale;                              // 0x013ec4b4
+extern float kVectorEpsilon;                                   // 0x013ec4b8
+extern float kFitPaddingScale;                                 // 0x0140ffc8
+extern float kFitNearPlane;                                    // 0x013eb960
+extern float kMaxFitIterations;                                // 0x0140f7ac
+extern float kHalf;                                            // 0x01471064
 struct Tgt3; struct Tgt3Q; struct Tgt3P; struct cViewer_s007b_6570;
 struct GfxA {
     virtual void v00();
@@ -1695,7 +1700,7 @@ struct DilatePostFilter {
     uint32_t mRefCountV[2];
     uint32_t mMaterialId;                                      // +0x0c
     SP::cRenderTargetRectID mSrcRectID;                        // +0x10
-    uint32_t mSrcRaster, mReserved18;
+    uint32_t mSrcRaster;                                       // +0x18
     SP::cRenderTargetRectID mDestRectID;                       // +0x1c
     DilateRectVec mAdditionalRectIDs;                          // +0x24
     uint32_t mAllocRest[3];

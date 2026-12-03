@@ -227,7 +227,7 @@ void* __cdecl ZoneObject_new(int size, const char* name, int a, int b, int c, in
 void* __cdecl TaggedNew(uint32_t size, const char* name, int a, int b, int c, int d);
 void __cdecl FreePtrs4(void* p);
 void __cdecl AllocFromDesc(void* dst, const void* desc, int n);
-void __cdecl EAString_sprintf(void* s, const char* fmt, ...);
+void __cdecl EAString_sprintf(void* s, const char* fmt, ...);                    // 0x00472fe0
 void __cdecl MsvcrSprintf(char* dst, const char* fmt, ...);
 bool __cdecl SetCachingType(int type, void* obj);
 bool __cdecl WriteUint32(void* s, const uint32_t* p, uint32_t n, int endian);
@@ -298,7 +298,7 @@ struct HashTableView {
     void* buckets;
     unsigned int bucketCount;
     void find(HashIter* out, const void* key);
-    int findInsert(unsigned int* key);
+    int findInsert(unsigned int* key);                                          // 0x00762b00
 };
 
 class EditorResBase {
@@ -347,24 +347,27 @@ struct UniqVec {
 
 struct ArenaExportRec { uint32_t type; void* obj; };
 struct ArenaView {
-    int GetNumExportedObjects();
-    void GetExportedObjectByIndex(uint32_t i, ArenaExportRec* out);
+    int GetNumExportedObjects();                                                // 0x011e23a0
+    void GetExportedObjectByIndex(uint32_t i, ArenaExportRec* out);             // 0x011e28e0
     unsigned char WriteToStream(void* addr, unsigned n);
 };
 
 struct EmbeddedStateView {
     uint8_t mHead[0x10];
     uint32_t dirtyBits;
-    unsigned int GetTextureStageState(int stage);
-    void SetRaster(int stage, void* raster);
+    unsigned int GetTextureStageState(int stage);                               // 0x011ee870
+    void SetRaster(int stage, void* raster);                                    // 0x011ee6b0
 };
-struct RasterThing { void AddUniqueState(unsigned state); };
+struct RasterThing {
+    void AddUniqueState(unsigned state);                                        // 0x00763c60
+};
+uint32_t __cdecl EmbeddedStateFixup(EmbeddedStateView* hard, RasterThing* raster); // 0x011ed690
 struct ManagedRaster { void* value; uint8_t flags; };
 
 struct BaseResDesc {
     uint32_t size, align;
-    BaseResDesc();
-    ~BaseResDesc();
+    BaseResDesc();                                                              // 0x006c0fa0
+    ~BaseResDesc();                                                             // 0x00c2e4e0
 };
 struct BaseResDescArray { BaseResDesc d[4]; };
 struct ResDesc : BaseResDescArray { ResDesc() { d[0].size = 0; d[0].align = 1; } };
@@ -579,8 +582,8 @@ __declspec(noinline) AllocDescElem::AllocDescElem() { a = 0; b = 1; }
 __declspec(noinline) AllocDescElem::~AllocDescElem() {}
 struct ExpObj { uint32_t type; void* obj; Res16 res; ResDesc2 rd; ExpObj() : type(0), obj(0) {} };
 struct ArenaExpView {
-    int GetNumExportedObjects();
-    void GetExportedObjectByIndex(int idx, ExpObj* out);
+    int GetNumExportedObjects();                                                // 0x011e23a0
+    void GetExportedObjectByIndex(int idx, ExpObj* out);                        // 0x011e28e0
 };
 
 struct RefObj2 { virtual void s0(); virtual void s1(); virtual void s2(); };
@@ -681,12 +684,12 @@ struct JobView {
     uint8_t mReserved08[0x10];
     uint32_t mFlags;
     void SetCallback(void* f, void* d) { mpCallback = f; mpCallbackData = d; }
-    int AddRef();
-    int Release();
-    void Queue();
-    void SetOwner(void* o);
-    void AddDependency(JobView* other);
-    void AddWeakDependency(JobView* other);
+    int AddRef();                                                               // 0x0068f950
+    int Release();                                                              // 0x00690120
+    void Queue();                                                               // 0x006909b0
+    void SetOwner(void* o);                                                     // 0x0068f9b0
+    void AddDependency(JobView* other);                                         // 0x00691380
+    void AddWeakDependency(JobView* other);                                     // 0x006913c0
 };
 struct JobRef {
     JobView* p;
@@ -972,8 +975,8 @@ struct RefVecView {
     void* mpBegin;
     void* mpEnd;
     void* mpCap;
-    void reserve(uint32_t n);
-    void push_back(const LocalAutoRefCount& v);
+    void reserve(uint32_t n);                                                   // 0x004e0880
+    void push_back(const LocalAutoRefCount& v);                                 // 0x004b54b0
 };
 struct IResMgr {
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
@@ -981,8 +984,8 @@ struct IResMgr {
 };
 struct NodeFC { int Type(); };
 struct JobC {
-    void AddWeakDependency(int t);
-    bool Continuation(void* fn, void* ctx);
+    void AddWeakDependency(int t);                                              // 0x006913c0
+    bool Continuation(void* fn, void* ctx);                                     // 0x0068f9f0
 };
 struct TerrainSphere {
     uint8_t mHead[0x100];
@@ -1155,7 +1158,7 @@ struct VecB {
     }
 };
 struct Child : IObjRef {
-    Child(int, int, IObjRef*);
+    Child(int, int, IObjRef*);                                                  // 0x0093b530
     uint8_t mBody[0x30];
 };
 class AsyncRequestInit : public BakeLayer, public BakeRef {
@@ -1190,7 +1193,9 @@ struct StreamRef {
 struct cCellList { void Clear(); };
 struct M69310 { char Meth(int a, int b, int c); };
 struct M69d80 { char Meth(int a, int b, int c); };
-struct JobLockTable { bool TryLockJobs(JobRef* a, JobRef* b); };
+struct JobLockTable {
+    bool TryLockJobs(JobRef* a, JobRef* b);                                     // 0x0068f350
+};
 struct IConvCtx {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual RecInfo* Info();
@@ -1783,7 +1788,7 @@ uint32_t __cdecl EmbeddedStateTextureFixup(EmbeddedStateView* hard, RasterThing*
         g_texStageRaster1 = m2->value;
     }
 
-    uint32_t result = ((uint32_t(__cdecl*)(void*, void*))0x011ed690)(hard, raster);
+    uint32_t result = EmbeddedStateFixup(hard, raster);
 
     void* props = g_sAppProperties;
     if (*(uint32_t*)((char*)(*(uint32_t*)((char*)props + 0x3c)) + 0x130) != 0) {
@@ -2793,13 +2798,13 @@ bool FactoryView::CreateResource(int* src, void** out, int a, int b)
 bool __stdcall ReadPaintStuff(PaintObj* obj, void* stream, void* p3)
 {
     (void)p3;
-    if (!ReadValue(stream, &obj->mVersion, 1))
+    if (!EA_IO_ReadInt32(stream, &obj->mVersion, 1, 1))
         return false;
     if (obj->mVersion > 1)
         return false;
-    if (!ReadValue(stream, &obj->mA, 1))
+    if (!EA_IO_ReadInt32(stream, &obj->mA, 1, 1))
         return false;
-    if (!ReadValue(stream, &obj->mB, 1))
+    if (!EA_IO_ReadInt32(stream, &obj->mB, 1, 1))
         return false;
     if (!ReadTripletG(stream, &obj->mC, 1))
         return false;
@@ -2822,7 +2827,7 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, void* stream, void* p3)
         uint32_t i = 0;
         do {
             uint32_t n;
-            if (!ReadValue(stream, &n, 1))
+            if (!EA_IO_ReadInt32(stream, &n, 1, 1))
                 return false;
             FUN_005965b0(&n);
             if (obj->mCount != 0) {
