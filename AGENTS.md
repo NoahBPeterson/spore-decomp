@@ -25,6 +25,15 @@ strong hint, not ground truth: when retail's bytes show a different signature (`
 for a signed one), the bytes win. Fix the source, and say in the pull request that the `symbols/` row is stale so a
 maintainer updates it.
 
+Functions that do not match yet are checked too: none may move away from retail. The check builds every unmatched
+function your change can reach (in a file you changed, or one whose `#include`s reach a header you changed) before and
+after your change (`tools/contrib/unmatched_check.py`), and fails one that now uses a member offset, constant or call
+target that neither the old build nor retail uses, stops using one retail uses, calls a name with no known address,
+or no longer builds (retail's numbers come from the fingerprints and `tools/ci/operands.jsonl`, numbers only). Run it
+yourself first: `.venv/bin/python tools/contrib/unmatched_check.py --base origin/main` (with your analysis image it
+also compares float constants). If a change is right and still flagged, say why in the pull request; a maintainer adds
+`unmatched-further-ok`.
+
 The check passes when every affected function matches its fingerprint (apart from the long-standing ones in
 `tools/ci/known_failures.txt`), no function that matched before has been dropped, and **at least one function is
 byte-exact, or newly proven equivalent or c2force-equivalent (step 6), that was not before** (a pull request that changes only `nonmatching.txt` / `partial.txt` notes needs

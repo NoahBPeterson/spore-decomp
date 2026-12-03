@@ -1182,7 +1182,76 @@ def signals(fn):
     return {"offsets": offs, "constants": consts - SMALL, "targets": addrs, "floats": floats, "unplaced": unplaced}
 
 
+class RetailData:
+    """retail's signals without the game, for CI: targets from the fingerprints' masked bytes (tools/ci/
+    fingerprints.jsonl), offsets and constants from tools/ci/operands.jsonl (written by --make-retail-data with the
+    image, from the same mem_offsets / imm_values as Retail). Floats need the bytes at every address a function uses,
+    which is game data, so they are not published: the floats measure is skipped (None)."""
+
+    def __init__(self, repo, path):
+        self.ops, self.text_lo, self.text_hi = {}, None, None
+        for line in open(path):
+            if line.strip():
+                d = json.loads(line)
+                if "text" in d:             # the first line: retail's .text range (calls and jumps land there)
+                    self.text_lo, self.text_hi = (int(x, 16) for x in d["text"])
+                    continue
+                self.ops[int(d["va"], 16)] = d
+        self.fps = {}
+        for line in open(os.path.join(repo, "tools", "ci", "fingerprints.jsonl")):
+            d = json.loads(line)
+            self.fps[int(d["va"], 16)] = d
+
+    def signals(self, va, size):
+        d, fp = self.ops.get(va), self.fps.get(va)
+        if d is None or fp is None:
+            return None
+        offs, mask = [], set()
+        for start, n in fp["mask"]:
+            offs.extend(range(start, start + n))
+        mb = dict(zip(offs, bytes.fromhex(fp.get("masked", ""))))
+        fix, addrs = set(fp.get("fixups", [])), set()
+        for o in fix:
+            if all(o + k in mb for k in range(4)):
+                addrs.add(int.from_bytes(bytes(mb[o + k] for k in range(4)), "little"))
+        # the other masked fields: rel32 displacements of calls and jumps that leave the function
+        rest = sorted(set(mb) - {o + k for o in fix for k in range(4)})
+        i = 0
+        while i < len(rest):
+            o = rest[i]
+            if all(o + k in mb and o + k not in fix for k in range(4)) and rest[i:i + 4] == [o, o + 1, o + 2, o + 3]:
+                disp = int.from_bytes(bytes(mb[o + k] for k in range(4)), "little", signed=True)
+                dest = (va + o + 4 + disp) & 0xFFFFFFFF
+                if not va <= dest < va + fp["size"] and (dest in self.fps or self.text_lo <= dest < self.text_hi):
+                    addrs.add(dest)
+                i += 4
+            else:
+                i += 1
+        return {"offsets": set(d["o"]), "constants": set(d["c"]) - SMALL, "targets": addrs, "floats": None}
+
+
+def make_retail_data(repo, image, out):
+    """tools/ci/operands.jsonl: each fingerprinted function's member offsets and constants (numbers only)"""
+    tools = TreeTools(repo)
+    retail = Retail(tools.R, image)
+    n = 0
+    text = next(x for x in retail.o.pe.sections if x.Name.rstrip(b"\0") == b".text")
+    lo = retail.base + text.VirtualAddress
+    with open(out, "w") as f:
+        f.write(json.dumps({"text": ["%08x" % lo, "%08x" % (lo + max(text.Misc_VirtualSize, text.SizeOfRawData))]}) + "\n")
+        for line in open(os.path.join(repo, "tools", "ci", "fingerprints.jsonl")):
+            fp = json.loads(line)
+            va, size = int(fp["va"], 16), fp["size"]
+            data, mask, _starts = retail.get(va, size)
+            f.write(json.dumps({"va": fp["va"], "o": sorted(mem_offsets(data, mask, size)),
+                                "c": sorted(imm_values(bytes(data[:size]), mask))}, separators=(",", ":")) + "\n")
+            n += 1
+    return n
+
+
 def retail_signals(retail, va, size):
+    if isinstance(retail, RetailData):
+        return retail.signals(va, size)
     data, mask, starts = retail.get(va, size)
     addrs = retail_addresses(data, starts, va, size)
     floats = set()
@@ -1200,6 +1269,8 @@ def away(b, h, r):
     retail uses that the head build no longer uses"""
     out = {}
     for k in MEASURES:
+        if r.get(k) is None:        # not available (RetailData has no floats)
+            continue
         new = sorted((h[k] - b[k]) - r[k])
         lost = sorted((b[k] - h[k]) & r[k])
         if new or lost:
@@ -1223,7 +1294,10 @@ def classify(fb, fh, retail, va, size):
         if new_unplaced:
             return "unplaced name", d
         return ("changed (no retail image)" if d["sets"] else "codegen only"), d
-    a = away(sb, sh, retail_signals(retail, va, size))
+    rs = retail_signals(retail, va, size)
+    if rs is None:
+        return ("changed" if d["sets"] else "codegen only"), d
+    a = away(sb, sh, rs)
     if a:
         d["away"] = a
         return "away from retail", d
@@ -1343,7 +1417,7 @@ def report(results, files, args, have_retail, out):
                 r["status"], ", body " + r["body"] if r.get("body") else "", describe(r)), file=out)
     flagged = sum(c.get(k, 0) for k in FLAGGED)
     if flagged:
-        print("SUMMARY: %d of %d unmatched function(s) need reading: %s. CI checks none of them." % (
+        print("SUMMARY: %d of %d unmatched function(s) need reading: %s. (the byte-match check fails these unless a maintainer adds `unmatched-further-ok`)." % (
             flagged, unm, ", ".join("%d %s" % (c[k], {"away from retail": "moved away from retail",
                                                          "unplaced name": "call or read a name with no known address",
                                                          "missing at head": "missing at head",
@@ -1394,10 +1468,18 @@ def main(argv=None):
     ap.add_argument("--tmp-dir", default=None, help="where the temporary trees go (default: $TMPDIR or /tmp)")
     ap.add_argument("--json", help="write the results as JSON")
     ap.add_argument("--only", nargs="*", help="check only these src/game .cpp paths")
+    ap.add_argument("--retail-data", help="without the image, compare with retail through this file and the "
+                    "fingerprints (CI: tools/ci/operands.jsonl); floats are then not compared")
+    ap.add_argument("--fail", action="store_true", help="exit 1 when a function is flagged (CI)")
+    ap.add_argument("--make-retail-data", metavar="OUT", help="maintainers: write the --retail-data file from the "
+                    "image and exit")
     a = ap.parse_args(argv)
     a.repo = os.path.abspath(a.repo)
     ensure_python(a.repo)
     a.image = os.path.realpath(a.image or os.path.join(a.repo, "work", "SporeApp.analysis.bin"))
+    if a.make_retail_data:
+        print("%d functions -> %s" % (make_retail_data(a.repo, a.image, a.make_retail_data), a.make_retail_data))
+        return 0
     log = lambda s: print("# " + s, file=sys.stderr, flush=True)
     a.base_sha = git(a.repo, "rev-parse", a.base + "^{commit}").strip()
     a.head_sha = git(a.repo, "rev-parse", a.head + "^{commit}").strip()
@@ -1427,6 +1509,8 @@ def main(argv=None):
                 tools = TreeTools(tree)
                 if os.path.isfile(a.image):
                     retail = Retail(tools.R, a.image)
+                elif a.retail_data:
+                    retail = RetailData(a.repo, a.retail_data)
             data[label] = analyse_tree(tools, files, sizes, a.jobs, log, covered)
             log("%s %s built in %.0f s" % (label, sha[:10], time.time() - t0))
             shutil.rmtree(tree)
@@ -1439,6 +1523,8 @@ def main(argv=None):
         json.dump({"base": a.base_sha, "head": a.head_sha, "files": files, "retail": retail is not None,
                    "counts": dict(c), "flagged": sum(c.get(k, 0) for k in FLAGGED),
                    "results": to_json(results)}, open(a.json, "w"), indent=1)
+    if a.fail and sum(counts_of(results).get(k, 0) for k in FLAGGED):
+        return 1
     return 0
 
 

@@ -162,15 +162,20 @@ jobs:
           python3 tools/ci/affected.py --from-file "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/manifests.txt"
           echo "count=$(wc -l < "$RUNNER_TEMP/manifests.txt")" >> "$GITHUB_OUTPUT"
           cat "$RUNNER_TEMP/manifests.txt"
+          # the unmatched-function check (below) builds whenever a contribution source or header changed
+          unm=$(grep -cE '^(src/game|match/slices|match/include)/.*\.(c|cc|cpp|h|hpp|inl)$' "$RUNNER_TEMP/changed.txt" || true)
+          echo "unmatched=$unm" >> "$GITHUB_OUTPUT"
+          # the compilers are needed for either check
+          if [ "$(wc -l < "$RUNNER_TEMP/manifests.txt")" != "0" ] || [ "$unm" != "0" ]; then echo "tools=1" >> "$GITHUB_OUTPUT"; else echo "tools=0" >> "$GITHUB_OUTPUT"; fi
 
       - name: Start a virtual display for wine
-        if: steps.affected.outputs.count != '0'
+        if: steps.affected.outputs.tools == '1'
         run: |
           Xvfb :99 -screen 0 1024x768x16 >/dev/null 2>&1 &
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
       - name: Cache installers
-        if: steps.affected.outputs.count != '0'
+        if: steps.affected.outputs.tools == '1'
         uses: actions/cache@v4
         with:
           path: work/toolchain/downloads
@@ -180,7 +185,7 @@ jobs:
       # checks every file's SHA-256 against tools/ci/toolchain.sha256. A wine prefix belongs to one wine version.
       - name: Restore the extracted toolchains and wine prefix
         id: tccache
-        if: steps.affected.outputs.count != '0'
+        if: steps.affected.outputs.tools == '1'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -190,21 +195,21 @@ jobs:
           key: toolchains-${{ env.WINE_VERSION }}-${{ hashFiles('tools/ci/toolchain.sha256', 'tools/ci/setup_toolchain.sh', 'tools/ci/is_unpack.py') }}
 
       - name: Build and verify the toolchains
-        if: steps.affected.outputs.count != '0'
+        if: steps.affected.outputs.tools == '1'
         timeout-minutes: 20
         run: sh tools/ci/setup_toolchain.sh
 
       # jpeg-6a, libpng, zlib, OpenSSL 0.9.8g and EA's EAWebKit 1.21 support packages (~19 MB, from warm-caches.yml):
       # rows matched against upstream library code compile them from work/ (git-ignored; THIRD_PARTY.md)
       - name: Restore the open-source library downloads
-        if: steps.affected.outputs.count != '0'
+        if: steps.affected.outputs.tools == '1'
         uses: actions/cache/restore@v4
         with:
           path: work/toolchain/downloads/oss
           key: oss-sources-v1
 
       - name: Unpack and configure the open-source library sources
-        if: steps.affected.outputs.count != '0'
+        if: steps.affected.outputs.tools == '1'
         timeout-minutes: 10
         run: sh tools/ci/setup_oss.sh
 
@@ -214,7 +219,7 @@ jobs:
       # push then rebuilds only what changed. Only the workflow's own tools (from the base branch) write objects: the
       # pull request's code is compiled, never run. Merge-queue runs (code entering main) save the shared set.
       - name: Restore compiled objects
-        if: steps.affected.outputs.count != '0'
+        if: steps.affected.outputs.tools == '1'
         uses: actions/cache/restore@v4
         with:
           path: work/ci/obj
@@ -235,6 +240,39 @@ jobs:
         with:
           path: work/ci/obj
           key: objs-${{ github.event.pull_request.number || inputs.pr || 'main' }}-${{ github.run_id }}
+
+      # Functions that do not match yet: none may move away from retail (PR #882 broke 40 such functions and every
+      # check passed). tools/contrib/unmatched_check.py (#929) builds each one the change reaches at the base and
+      # with the pull request's files, and flags one that now uses a member offset, constant or target neither the
+      # base nor retail uses, stops using one retail uses, calls a name with no known address, or no longer builds.
+      # Retail's side comes from the fingerprints and tools/ci/operands.jsonl (no game needed).
+      # `unmatched-further-ok`: a maintainer read why a change is flagged and accepts it.
+      - name: Unmatched functions do not move away from retail
+        if: steps.affected.outputs.unmatched != '0'
+        env:
+          ACCEPTED: ${{ contains(github.event.pull_request.labels.*.name, 'unmatched-further-ok') }}
+        run: |
+          # the pull request's files as a commit (the tool builds commits), without touching HEAD or the index
+          export GIT_INDEX_FILE="$RUNNER_TEMP/umc.index"
+          git read-tree HEAD && git add -A -- src/game match
+          head=$(git -c user.name=ci -c user.email=ci@localhost commit-tree "$(git write-tree)" -p HEAD -m "pull request files")
+          unset GIT_INDEX_FILE
+          set +e
+          python3 tools/contrib/unmatched_check.py --base "${{ steps.refs.outputs.base }}" --head "$head" \
+            --image /nonexistent --retail-data tools/ci/operands.jsonl --jobs 4 --fail > "$RUNNER_TEMP/umc.txt"
+          rc=$?
+          set -e
+          { echo "### Unmatched functions"; echo '```'; cat "$RUNNER_TEMP/umc.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/umc.txt"
+          if [ "$rc" = "1" ] && [ "$ACCEPTED" = "true" ]; then
+            echo "unmatched-further-ok: a maintainer read these; not failing."; exit 0
+          fi
+          if [ "$rc" = "1" ]; then
+            echo "Functions that do not match yet moved away from retail (listed above). Fix the source or header so"
+            echo "each reads what retail reads; if a change is right, say why in the pull request and a maintainer"
+            echo "adds unmatched-further-ok."
+          fi
+          exit $rc
 
       - name: Nothing to compile
         if: steps.affected.outputs.count == '0'
