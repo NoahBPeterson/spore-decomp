@@ -163,6 +163,14 @@ struct cSafeDynamicKernelStorage {
     void SetNormal(const cSPVector3& value, const cSPVector3& variation);   // 0x007e0420
     void SetOrigin(const cSPVector3& value, const cSPVector3& variation);   // 0x007e0480
     void SetRadius(float value, float variation);                           // 0x007e04f0
+    // the plane kernel's offset (retail inlines it in 0x007e0a60): only a plane kernel (type 0) has one
+    void SetOffset(float value, float variation)
+    {
+        if (mKernelType != 0)
+            throw EA::ArgScript::cError("Either type not specified or type does not support this parameter");
+        mKernelData.plane->offset = value;
+        mKernelDataVariation.plane->offset = variation;
+    }
     void SetDirection(const cSPVector3& value, const cSPVector3& variation);// 0x007e0570
     cSafeDynamicKernelStorage& operator=(const cSafeDynamicKernelStorage& other); // 0x007e05e0
     void Read(EA::IO::IStream* stream);                                     // 0x007e06b0
@@ -509,11 +517,11 @@ void cSplitModelKernelOffsetCommand::Execute(EA::ArgScript::cArguments& args)
     const char* const* argv = args.MainArguments(1);
     float value = RetailParser(mParser)->ParseFloat(argv[0]);
     const char* const* optionArgs = args.OptionArguments("vary", 1);
-    if (mState->mDesc.mData.mKernelType != 0)
-        throw cError("Either type not specified or type does not support this parameter");
-    float variation = optionArgs ? RetailParser(mParser)->ParseFloat(optionArgs[0]) : 0.0f;
-    mState->mDesc.mData.mKernelData.plane->offset = value;
-    mState->mDesc.mData.mKernelDataVariation.plane->offset = variation;
+    if (optionArgs) {
+        mState->mDesc.mData.SetOffset(value, RetailParser(mParser)->ParseFloat(optionArgs[0]));
+    } else {
+        mState->mDesc.mData.SetOffset(value, 0.0f);
+    }
 }
 
 // @ 0x007e0b50
