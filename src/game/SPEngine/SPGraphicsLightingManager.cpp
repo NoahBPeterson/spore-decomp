@@ -1254,7 +1254,7 @@ struct LWMapRef {
 struct LWDecalRef {
     EA::Swarm::cIDecalManager* mp;
     // Release is slot +0x0c; the generated interface has not named it yet.
-    ~LWDecalRef() { if (mp) mp->slot_3(); }
+    ~LWDecalRef() { if (mp) mp->Release(); }
 };
 struct LWLocalLights {
     void** mpBegin; void** mpEnd; void** mpCap; void* mAlloc;
