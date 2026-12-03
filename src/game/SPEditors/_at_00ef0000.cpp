@@ -24,6 +24,7 @@ extern "C" char g_148b3f8[];
 extern "C" char g_15acd1c[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/FunctionalMatch/Constraint.h"
 #include "SP/cLocalInputState.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -9374,6 +9375,9 @@ void UI_s00ef_ee60::f_eff3b0()
     }
 }
 
+extern const float kMinimumObjectScale; // 0x0148cfe8, 3.0f
+void SetGlobalProperty(int id, float value); // 0x005ca880
+
 // @ 0x00eff4c0
 void UI_s00ef_ee60::f_eff4c0(void* p, float f)
 {
@@ -9382,15 +9386,14 @@ void UI_s00ef_ee60::f_eff4c0(void* p, float f)
     void* obj = FUN_00b18e00_s00ef_ee60(p);
 
     OrientationState* s = ((Object1b0*)r)->p4;
-    if (s->f64 > s->f60) {
-        // t = clamp(f - 3, 0, 1); the object gets 3 + t, the ring and the sound get t.
-        float t = f - 3.0f;
-        if (t < 0.0f) t = 0.0f;
-        if (t > 1.0f) t = 1.0f;
+    float enabled = s->f64 > s->f60 ? 1 : 0;
+    if (enabled) {
+        float t = SseClamp(f - kMinimumObjectScale, 0.0f, 1.0f);
 
-        ((void (__thiscall*)(void*, float))Vt(obj)[0x40 / 4])(obj, 3.0f + t);
-        ((RotationRing*)*(void**)((char*)g_mgr + 0x5c))->SetTLerp(t);
-        ((void (__cdecl*)(int, float))0x005ca880)(0xfa65b8cd, t);
+        _ReadWriteBarrier();
+        ((void (__thiscall*)(void*, float))Vt(obj)[0x40 / 4])(obj, kMinimumObjectScale + t);
+        ((RotationRing*)((MgrState*)g_mgr)->p5c)->SetTLerp(t);
+        SetGlobalProperty(0xfa65b8cd, t);
     }
 }
 
