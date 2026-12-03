@@ -6,6 +6,7 @@
 extern "C" void FUN_00f24a90();
 
 #include "game/types.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cGameNounManager.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
@@ -388,7 +389,7 @@ struct Property {
     char    pad4[0x10 - 4];
     uint8_t flags;                   // +0x10
     char    pad11[0x12 - 0x11];
-    short   type;                    // +0x12
+    unsigned short type;             // +0x12
 };
 struct IdObj { virtual void v0(); virtual int m4(); };
 struct World {
@@ -1269,31 +1270,27 @@ void __cdecl FUN_00f20b60(int* self)
     }
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> PropertyVector3;
+// Legacy callers in this translation unit spell the same six-word ABI explicitly.
+void* __cdecl FUN_00f20be0(void* out, V24* prop, int key, void*, void*, void*);
+
 // @ 0x00f20be0
-void* __cdecl FUN_00f20be0(void* out, V24* prop, int key, void* d4, void* d5, void* d6)
+PropertyVector3 __cdecl FUN_00f20be0(V24* prop, int key, PropertyVector3 defaults)
 {
-    if (prop) {
+    if (prop && prop->q(key, (void**)&prop)) {
         Property* found = (Property*)prop;
-        if (prop->q(key, (void**)&found)) {
-            void** p;
-            if (found->type == 0x20 || found->type == 0x10) {
-                if ((found->flags & 0x30) == 0)
-                    p = (void**)(-(uint32_t)(found->type != 0) & (uint32_t)found);
-                else
-                    p = *(void***)found->pData;
-            } else {
-                p = (void**)sub_6bb640();
-            }
-            ((void**)out)[0] = p[0];
-            ((void**)out)[1] = p[1];
-            ((void**)out)[2] = p[2];
-            return out;
+        const PropertyVector3* value;
+        if (found->type == 0x20 || found->type == 0x10) {
+            if (found->flags & 0x30)
+                value = (const PropertyVector3*)found->pData;
+            else
+                value = found->type ? (const PropertyVector3*)found : 0;
+        } else {
+            value = (const PropertyVector3*)sub_6bb640();
         }
+        return *value;
     }
-    ((void**)out)[0] = d4;
-    ((void**)out)[1] = d5;
-    ((void**)out)[2] = d6;
-    return out;
+    return defaults;
 }
 
 // @ 0x00f20c60

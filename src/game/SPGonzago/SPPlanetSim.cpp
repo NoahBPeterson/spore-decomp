@@ -105,7 +105,7 @@ int   FUN_00ef1990(void* a, void* b);
 void  FUN_0093aa70(void* io, const void* src, uint n, int byteOrder); // EA::IO::WriteUint32
 int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type);
 int   FUN_00f26810(void* ser, const wchar_t* name, int flag, const wchar_t* type);
-int   FUN_00eeea50(void* self, void* out);
+bool  FUN_00eeea50(void* self, void* out);
 struct String16 { unsigned short* b; unsigned short* e; unsigned short* c; };
 struct WStr {
   wchar_t* b; wchar_t* e; wchar_t* c;
@@ -162,6 +162,9 @@ struct TextObj {
   uint id24;                    // +0x24
   uint id28;                    // +0x28
   int fn28c50(void* stream);
+  bool IsEmpty() {
+    return (id28 && id24) ? 0 == cs.GetText()[0] : ws.b == ws.e;
+  }
 };
 struct ObjD {
   int f00;                      // +0x00
@@ -215,7 +218,7 @@ static void freeWStr(WStr& s) {
 struct BigObj {
   char _pad[0x2788];
   TextObj txt;          // +0x2788
-  int fn28b80(WStr* out);
+  bool fn28b80(WStr* out);
 };
 struct E38 { int w[14]; };
 struct Vec38_s00f2_8680 {
@@ -2042,24 +2045,23 @@ Obj8c* Obj8c::init()
   return this;
 }
 
+static inline unsigned WideTextLength(const wchar_t* text)
+{
+    const wchar_t* end = text;
+    while (*end) ++end;
+    return (unsigned)(end - text);
+}
+
 // @ 0x00f28b80
-int BigObj::fn28b80(WStr* out)
+bool BigObj::fn28b80(WStr* out)
 {
   TextObj* obj = &txt;
-  bool empty;
-  if (obj->id28 == 0 || obj->id24 == 0) {
-    empty = (obj->ws.b == obj->ws.e);
-  } else {
-    const wchar_t* p = obj->cs.GetText();
-    empty = (p[0] == 0);
-  }
+  bool empty = obj->IsEmpty();
   if (!empty) {
     const wchar_t* s =
         (obj->id28 != 0 && obj->id24 != 0) ? obj->cs.GetText() : obj->ws.b;
-    const wchar_t* e = s;
-    while (*e != 0) ++e;
-    out->assign(s, e);
-    return 1;
+    out->assign(s, s + WideTextLength(s));
+    return true;
   }
   return FUN_00eeea50(this, out);
 }

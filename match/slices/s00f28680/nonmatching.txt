@@ -3,7 +3,6 @@
 00f28780  207  complete; serialize wrapper around FUN_00f26810 (L"cScenarioClassAct"); size 188 vs 256; equiv FAIL (eax upper bits, byte return)
 00f28880  278  complete; cString group writer (BeginGroup/SetValue/EndGroup); size 272 vs 327; equiv FAIL (eax upper bits)
 00f289d0  292  complete; cScenarioDialog wrapper around 00f28880; size 292 vs 338; equiv FAIL (eax upper bits)
-00f28b80  95  complete; BigObj::fn28b80 cString get-vs-assign; size 132 vs 137; equiv FAIL (eax upper bits)
 00f28ce0  209  complete; cVarListSerializer over 0x238-stride array; size 249 vs 226; equiv UNSUPPORTED (0 valid inputs)
 00f28dd0  89  regalloc: retail's copy loop keeps two pointers (`mov esi,eax/mov edi,edx`, both `+= 0x38`) and compares the source pointer to e, with `first`/`this` re-read from their home slots after the rep-movsd and last parked in ebx; c2 always strength-reduces ours to one pointer plus a precomputed `first-last` stride (`sub ebp,edx`/`lea edi,[eax+ebp]`), so the loop and the `(last-first)` tail differ. for/while/do-while, d/s copies and `e = stop - (last-first)` vs `e -= last-first` all give the stride form; c2force's reg directives (last=ebx, stop=ebp, this=ecx, order 3<1<2) are applied but the forced build still differs. size 112 vs 110. equiv WEAK (126 valid, no mismatch)
 00f28e40  477  complete; Vec38::insert (0x38-stride); size 522 vs 494; equiv WEAK (no mismatch)
