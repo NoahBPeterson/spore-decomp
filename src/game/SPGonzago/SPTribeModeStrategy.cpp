@@ -4618,22 +4618,16 @@ void PostTerrainAction(int kind, void* tgt)
 // @ 0x00cd4070
 TM* TM::F_cd4070(int id)
 {
-    TM* r = this;
-    if (id <= 0x116dd1b) {
-        if (id == 0x116dd1b)
-            return r;
-        if (id == (int)0xee3f516e)
-            goto tail;
-        if (id != 0x116d389)
-            r = 0;
-        return r;
+    switch (id) {
+    case 0x116dd1b:
+    case 0x116d389:
+        return this;
+    case (int)0xee3f516e:
+    case 0x2f009dd0:
+        return this ? (TM*)((char*)this + 4) : 0;
+    default:
+        return 0;
     }
-    if (id != 0x2f009dd0)
-        return 0;
-tail:
-    if (r == 0)
-        return 0;
-    return (TM*)((char*)r + 4);
 }
 
 // @ 0x00cd40f0

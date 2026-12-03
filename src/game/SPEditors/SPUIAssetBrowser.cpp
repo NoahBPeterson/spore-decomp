@@ -2235,15 +2235,14 @@ void Browser::Fn_160()
 // @ 0x00645260
 void Browser::Fn_260()
 {
-    const Key3* p;
     Obj6p* o = AT(Obj6p*, 0x228);
     if (o && ((Obj6c*)o)->Check()) {
         GetSvcB()->Get()->Do13(AT(Obj6p*, 0x228)->f28, 0);
-        p = &g1525894;
+        ErrDlg(&AT(char, 4), &g1525894);
     } else {
-        p = &g15258a0;
+        ErrDlg(&AT(char, 4), &g15258a0);
     }
-    ErrDlg(&AT(char, 4), p);
+    _ReadWriteBarrier();
     AT(uint32_t, 0x230) = 5;
 }
 

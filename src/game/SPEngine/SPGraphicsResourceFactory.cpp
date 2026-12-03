@@ -1501,26 +1501,24 @@ bool __cdecl ReadRasterTriplet(void* stream, int* p, int io)
 }
 
 // @ 0x007633a0
-void __cdecl ResolveColor(Color3* out, KeyDef* def)
+Color3 __cdecl ResolveColor(KeyDef* def)
 {
     void* p = g_sAppProperties;
     if (*(int*)((char*)(*(int*)((char*)p + 0x3c)) + 0x130) != 0) {
         int key = def->key;
         if ((key & 0xc0000000u) == 0x40000000u
             && (key & 0xff00u) == 0x2900u
-            && (key & 0xffu) != 0
+            && (key & 0xffu) > 0
             && (unsigned)((((unsigned)key >> 16) & 0xff) - 0x61) <= 5u) {
             switch (((unsigned)key >> 16) & 0xff) {
-            case 0x61: case 0x62: case 0x66:
-                *out = g_colors[2];
-                return;
             case 0x63: case 0x64: case 0x65:
-                *out = g_colors[key & 0xff];
-                return;
+                return g_colors[key & 0xff];
+            case 0x61: case 0x62: case 0x66:
+                return g_colors[2];
             }
         }
     }
-    *out = *(Color3*)def;
+    return *(Color3*)def;
 }
 
 // @ 0x00763490

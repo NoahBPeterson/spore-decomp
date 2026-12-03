@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-006be6e0 27 complete; insertion sort over index nodes; register allocation differs
 006be730 10 complete; median-of-three key selection; branch orientation differs
 006bfda0  570  PFHoleTable hole coalescing rbtree; equiv PASS (1158 valid inputs, 0 mismatches, 61.3% coverage). Fixes: pass the two contiguous 8-byte hole halves ({startLo,startHi} and {sizeLo,sizeHi}) to the insert, not the addresses of loose locals; insert tag = sizeLo & 0xffffff00 (byte store into the param slot). Schedule differs. flags: /O2 /MD /Gy /EHsc /TP
 006bff10  32  hole-table clear + merge (eastl set + free list); schedule differs flags: /O2 /MD /Gy /EHsc /TP

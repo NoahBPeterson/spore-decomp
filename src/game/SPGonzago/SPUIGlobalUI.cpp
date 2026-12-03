@@ -799,7 +799,12 @@ struct StopwatchObj {
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
 struct RefObj2 { virtual void v0(); virtual void v1(); virtual void Release(); }; // Release = vtable+8
-struct CStringObj { void FUN_006b5240(); };                                    // cString destructor
+extern "C" wchar_t g_147f134[];
+extern "C" wchar_t g_147f0f8[];
+struct CStringObj {
+    void FUN_006b5770(uint32_t tableId, uint32_t instanceId, const wchar_t* fallback);
+    void FUN_006b5240();
+};                                    // cString ctor/dtor
 struct DirectPropListObj { void FUN_006a17e0(unsigned int key, int value); };   // SetBoolProperty (thiscall)
 struct GameTimeMgrObj { void FUN_00b32280(void* arg); };                        // TogglePauseGate (thiscall)
 struct GUIRootObj {
@@ -986,19 +991,20 @@ char NetObj::FUN_00e00e90(uint32_t msg, void* arg)
 void* OptObj::Ctor()
 {
     void* self = this;
-    *(void**)((char*)self + 4) = (void*)0x13ec458;
+    *(void**)((char*)self + 4) = (void*)g_13ec458;
     *(void**)((char*)self + 8) = 0;
-    *(void**)self = (void*)0x147f17c;
-    *(void**)((char*)self + 4) = (void*)0x147f16c;
+    _ReadWriteBarrier();
+    *(void**)self = (void*)g_147f17c;
+    *(void**)((char*)self + 4) = (void*)g_147f16c;
     *(void**)((char*)self + 0x10) = 0;
     *(void**)((char*)self + 0x14) = 0;
     *(void**)((char*)self + 0x18) = 0;
     *(void**)((char*)self + 0x1c) = 0;
     *(void**)((char*)self + 0x20) = 0;
     *(void**)((char*)self + 0x24) = 0;
-    FUN_006b5770();
+    ((CStringObj*)((char*)self + 0x28))->FUN_006b5770(0x2db6dad3, 0x657c8d4, g_147f134);
     *(void**)((char*)self + 0x3c) = 0;
-    FUN_006b5770();
+    ((CStringObj*)((char*)self + 0x40))->FUN_006b5770(0xb7b7acea, 0x6722c20, g_147f0f8);
     *(void**)((char*)self + 0x54) = 0;
     return self;
 }
@@ -1328,14 +1334,24 @@ void* PodObj::Copy(void* o)
     return s;
 }
 
+void FUN_00e3c6f0(bool a, int b);
+
 // @ 0x00e01620
-void FUN_00e01620_impl(uint8_t pause)
+void FUN_00e01620_impl(bool pause, int* arg)
 {
     if (pause) {
-        FUN_00b32220();
-        FUN_00e3c6f0();
+        GameTimeManager* gtm = (GameTimeManager*)SP_GameTimeManager();
+        gtm->IncPauseGate(0x4bf38a4);
+        bool flag = false;
+        int val = 0;
+        if (arg != 0) {
+            flag = (arg[2] == 1);
+            val = arg[4];
+        }
+        FUN_00e3c6f0(flag, val);
     } else {
-        FUN_00b32250();
+        GameTimeManager* gtm = (GameTimeManager*)SP_GameTimeManager();
+        gtm->DecPauseGate(0x4bf38a4);
     }
 }
 

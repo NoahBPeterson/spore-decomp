@@ -116,16 +116,27 @@ struct FragDecl {
   }
 };  // size 0x1c
 
-struct FragDeclVector {
+struct FragDeclVectorBase {
   FragDecl* mpBegin;
   FragDecl* mpEnd;
   FragDecl* mpCap;
 
+  FragDeclVectorBase() {}
+  FragDeclVectorBase* init(size_t n, const void* alloc);  // 0x006fa770
+  FragDeclVectorBase(const FragDeclVectorBase& other) {
+    size_t n = (size_t)(other.mpEnd - other.mpBegin);
+    init(n, &other.mpCap + 1);
+  }
+  ~FragDeclVectorBase() {
+    FreeEastlBlock(mpBegin);
+  }
+};
+
+struct FragDeclVector : FragDeclVectorBase {
   FragDeclVector() {}
   __declspec(noinline) FragDeclVector(const FragDeclVector&);  // 0x006fad40
   ~FragDeclVector() {
     DoDestroy(mpBegin, mpEnd);
-    FreeEastlBlock(mpBegin);
   }
   unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
   unsigned capacity() const { return (unsigned)(mpCap - mpBegin); }
@@ -696,11 +707,21 @@ FragDecl* do_copy_backward28(FragDecl* first, FragDecl* last, FragDecl* result)
   return result;
 }
 
+struct FragDeclTag {};
+struct FragDeclIter { FragDecl* p; };
+void __cdecl UninitCopyIter(FragDeclIter* out, FragDeclIter first, FragDeclIter last, FragDeclIter dest, FragDeclTag tag);  // 0x006fa8d0
+
 // @ 0x006fad40
 FragDeclVector::FragDeclVector(const FragDeclVector& other)
+  : FragDeclVectorBase(other)
 {
-  DoAllocateImpl(this, 0, &other.mpCap + 1);
-  Vec28CtorImpl(this, 0, 0, mpBegin, &other.mpCap + 1);
+  FragDeclIter dst = { mpBegin };
+  FragDeclIter last = { other.mpEnd };
+  FragDeclIter first = { other.mpBegin };
+  FragDeclTag tag;
+  FragDeclIter out;
+  UninitCopyIter(&out, first, last, dst, tag);
+  mpEnd = out.p;
 }
 
 // @ 0x006fae30

@@ -7,3 +7,4 @@ slices/s010414c0/s010414c0.cpp  ?FUN_010423d0@@YA_NXZ  010423d0  /O2 /MD /Gy /EH
 slices/s010414c0/s010414c0.cpp  ?FUN_01041cd0@@YAMMMM@Z  01041cd0  /O2 /MD /Gy /EHsc /TP
 slices/s010414c0/s010414c0.cpp  ?FUN_01041d30@@YAHPAUMinimapSource@@@Z  01041d30  /O2 /MD /Gy /EHsc /TP
 slices/s010414c0/s010414c0.cpp  ?FUN_01041c50@@YAIHPAXH@Z  01041c50  /O2 /MD /Gy /EHsc /TP
+slices/s010414c0/s010414c0.cpp  ?ShaderMsgHandler_Init@@YIXPAUShaderMsgHandler@@@Z  01041bc0  /O2 /MD /Gy /EHsc /TP

@@ -536,17 +536,21 @@ void SiftUp(HeapPair* table, int limit, int index, uint32_t key, uint32_t value)
     table[index].value = value;
 }
 
-// @ 0x006e6d90
-void FillSix(float* p)
+// @ 0x006e6d90 ?FillSix@FillBBox@@QAEXXZ
+struct FillVec3 {
+    float x, y, z;
+    FillVec3(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct FillBBox {
+    FillVec3 mn, mx;
+    void FillSix();
+};
+void FillBBox::FillSix()
 {
     float v = g_fillValue;
+    mn = FillVec3(v, v, v);
     float nv = -v;
-    p[0] = v;
-    p[1] = v;
-    p[2] = v;
-    p[3] = nv;
-    p[4] = nv;
-    p[5] = nv;
+    mx = FillVec3(nv, nv, nv);
 }
 
 

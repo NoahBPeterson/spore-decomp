@@ -3,7 +3,6 @@
 # below threshold; UNSUPPORTED = harness could not run it (unresolved externals / no valid inputs).
 # FAIL = an observed mismatch (none in this slice).
 # Bounded gate: --budget 200000 --time-limit 60 --min-valid 1 --min-cov 0
-00e17cf0  cUIMissionCard::DoExpand -- expand card then post 0xf46092d0 message via MessageServer; message-frame construction differs
 00e180d0  cUIMissionCardList::ReleaseAll -- release every card, erase vector, shut down layout + field3c
 00e18150  cUIMissionCardPanel::AddMissionCard (PDB: AddBadgeCard) -- complete; size 154 vs 162: retail keeps this in ebx, the card in esi and the AddRef temporary in edi (saving ebx), cl keeps this in edi and spills the temporary; see src/game/SPGonzago/SPUIMissions/nonmatching.txt for the variants tried
 00e18200  cUIMissionCardPanel::SetupMissionCard -- allocate card (0xa0), push, Setup, position, optional handler object

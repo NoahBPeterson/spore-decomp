@@ -2397,11 +2397,21 @@ void cCivData_s00fe_ff80::Write(cOutStream* pStream)
 }
 }  // namespace SP
 
+namespace SP {
+static inline void WriteWriterUint32(cStreamWriter* pWriter, uint32_t nVal)
+{
+    EA::IO::IStream_s00fe_ff80* pPos = pWriter->GetStream();
+    EA::IO::WriteUint32(pPos, &nVal, 1, 0);
+}
+}  // namespace SP
+
 // @ 0x00ff0f30
 namespace SP {
 bool WriteSTLSequenceT(cOutStream* pStream, const cBuildingList* pBuildings)
 {
-    WriteStreamCount(pStream, (uint32_t)(pBuildings->mpEnd - pBuildings->mpBegin));
+    uint32_t nCount = (uint32_t)(pBuildings->mpEnd - pBuildings->mpBegin);
+    cStreamWriter* pWriter = pStream->GetWriter();
+    WriteWriterUint32(pWriter, nCount);
     const cBuildingData_s00fe_ff80* pData = pBuildings->mpBegin;
     const cBuildingData_s00fe_ff80* pEnd = pBuildings->mpEnd;
     for (; pData != pEnd; ++pData) {

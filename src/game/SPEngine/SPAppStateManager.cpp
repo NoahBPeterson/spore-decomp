@@ -889,23 +889,22 @@ void cAppStateManagerOps::PerformActionsView(int idx)
 // @ 0x007e2fb0
 void cTransitionListCommand::Execute(cArguments& args)
 {
-    const char* const* av = args.MainArguments(2);
-    cRetailArgScriptParser* parser = (cRetailArgScriptParser*)mParser;
-    int a = parser->ParseInt(av[0]);
-    char b = parser->ParseBool(av[1]);
-    AutoRef tmp;
-    tmp.field4 = a;
-    ((char*)&tmp.field4)[0] = b;
+    const char* const* __restrict av = args.MainArguments(2);
+    int a = ((cRetailArgScriptParser*)mParser)->ParseInt(av[0]);
+    cAppStateManager::cAppFlagSetting tmp;
+    tmp.mFlag = a;
+    cRetailArgScriptParser* __restrict p2 = (cRetailArgScriptParser*)mParser;
+    tmp.mSetting = p2->ParseBool(av[1]);
     AutoRefVal* vec = (AutoRefVal*)&((cAppStateManager*)mpState)->mCurrentActions.mEffectAppFlags;
     AutoRef* end = vec->mpEnd;
     if (end < vec->mpCapacity) {
         vec->mpEnd = end + 1;
         if (end) {
-            end->field4 = tmp.field4;
+            end->field4 = ((AutoRef*)&tmp)->field4;
             end->p = (RefObj*)a;
         }
     } else {
-        vec->DoInsertValue(end, &tmp);
+        vec->DoInsertValue(end, (const AutoRef*)&tmp);
     }
 }
 
@@ -1418,21 +1417,23 @@ void cAppStateManagerInit(void* self)
     (void)SP_CheatManager();
 }
 
-// @ 0x007e5830
+// @ 0x007e5830 ?erase@cActionsVecErase@@QAEPAUcActionsLocal@@PAU2@0@Z
 struct cActionsVecErase {
     cActionsLocal* mpBegin;
     cActionsLocal* mpEnd;
     cActionsLocal* mpCap;
     cActionsLocal* erase(cActionsLocal* first, cActionsLocal* last);
 };
+static inline void destruct_actions(cActionsLocal* first, cActionsLocal* last)
+{
+    for (; first < last; ++first)
+        first->~cActionsLocal();
+}
 cActionsLocal* cActionsVecErase::erase(cActionsLocal* first, cActionsLocal* last)
 {
-    cActionsLocal* dst = FUN_007e3e20(last, mpEnd, first);
     cActionsLocal* end = mpEnd;
-    while (dst < end) {
-        cActionsDtor_007e5a30(dst);
-        ++dst;
-    }
+    cActionsLocal* const p = FUN_007e3e20(last, end, first);
+    destruct_actions(p, mpEnd);
     mpEnd -= last - first;
     return first;
 }

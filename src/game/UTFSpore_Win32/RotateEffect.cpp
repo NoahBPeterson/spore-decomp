@@ -56,11 +56,12 @@ class RotateEffect { public:
     int   f18;                                                         // +0x18
     int   f1c;                                                         // +0x1c
     char  pad20[0x60 - 0x20];
-    void* vt60;                                                        // +0x60
+    void* volatile vt60;                                                        // +0x60
     float fx;                                                          // +0x64
     float fy;                                                          // +0x68
     float fz;                                                          // +0x6c
     float scale;                                                       // +0x70
+    __forceinline void Init();
     RotateEffect();                                                    // 00980e30
     ~RotateEffect();                                                   // 00980c00
     void SetRotation(void* unused, XCM* cm, float deg);               // 00980cf0
@@ -95,19 +96,25 @@ void EA::UTFWinControls::RotateEffect::SetRotation(void* unused, XCM* cm, float 
     }
 }
 
+__forceinline void EA::UTFWinControls::RotateEffect::Init()
+{
+    FadeEffect_ctor(this);
+    vt60 = EA::UTFWinControls::vt_1444434;
+    vt0 = EA::UTFWinControls::vt_1444368;
+    vt4 = EA::UTFWinControls::vt_1444350;
+    vtc = EA::UTFWinControls::vt_1444314;
+    vt60 = EA::UTFWinControls::vt_1444458;
+    volatile float& fxVol = fx;
+    fxVol = 0.0f;
+    fy = 1.0f;
+    fz = 0.0f;
+    scale = 45.0f;
+}
+
 // @ 0x00980e30
 EA::UTFWinControls::RotateEffect::RotateEffect()
 {
-    FadeEffect_ctor(this);
-    *(void**)((char*)this + 0x60) = EA::UTFWinControls::vt_1444434;
-    *(void**)this = EA::UTFWinControls::vt_1444368;
-    *(void**)((char*)this + 4) = EA::UTFWinControls::vt_1444350;
-    *(void**)((char*)this + 0xc) = EA::UTFWinControls::vt_1444314;
-    *(void**)((char*)this + 0x60) = EA::UTFWinControls::vt_1444458;
-    fx = 0.0f;
-    fz = 0.0f;
-    fy = 1.0f;
-    scale = 45.0f;
+    Init();
 }
 
 // @ 0x00980ea0
@@ -116,7 +123,9 @@ EA::UTFWinControls::RotateEffect* EA::UTFWinControls::BasicFactory_RotateEffect:
     if (alloc == 0) alloc = GetDefaultAllocator();
     void* mem = AllocAligned(0x78, 8, "UTFWin/EA::UTFWinControls::RotateEffect", alloc);
     if (mem != 0) {
-        return new (mem) EA::UTFWinControls::RotateEffect();
+        EA::UTFWinControls::RotateEffect* p = static_cast<EA::UTFWinControls::RotateEffect*>(mem);
+        p->Init();
+        return p;
     }
     return 0;
 }

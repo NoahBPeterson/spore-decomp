@@ -955,17 +955,31 @@ void ResourceCache::Clear()
     mSize = 0;
 }
 
+static __forceinline void FindInl2(LNode* first, LNode* last, LNode** out, LNode* lim)
+{
+    if (first != last) {
+        do {
+            if (first == lim) {
+                *out = first;
+                return;
+            }
+            first = first->mpNext;
+        } while (first != last);
+    }
+    *out = last;
+}
+
 // @ 0x008feba0
 IUnk* ResourceCache::Find(const uint16_t* key)
 {
     IterC it;
     mMap.find(&it, &key);
-    if (it.node == mMap.mBucketArray[64])
+    ResourceCacheEntry* node = *(ResourceCacheEntry* volatile*)&it.node;
+    if (node == mMap.mBucketArray[64])
         return 0;
-    ResourceCacheEntry* node = it.node;
-    void* pos;
-    FindInl(&mLRUList, &pos, node->mpListEntry);
-    SpliceInl(mLRUList.mpNext, pos);
+    LNode* pos;
+    FindInl2((LNode*)mLRUList.mpNext, (LNode*)&mLRUList, &pos, (LNode*)node->mpListEntry);
+    SpliceInl(*(void* volatile*)&mLRUList.mpNext, pos);
     return node->mpData.mp;
 }
 

@@ -111,6 +111,12 @@ struct MessageDequeIter : public MessageDequeIterBase {
     }
 };
 
+struct HandlerListIter {
+    HandlerListNode* mpNode;
+    HandlerListIter() {}
+    HandlerListIter(HandlerListNode* n) : mpNode(n) {}
+};
+
 struct MessageDeque : public MessageDequeBase {
     int count() const
     {
@@ -125,7 +131,7 @@ struct MessageDeque : public MessageDequeBase {
     void pushBackAux(const Message* value);                                 // 0x00884390
     void pushFront(const Message* value);                                   // 0x008848a0
     void pushBack(const Message* value);                                    // 0x008848e0
-    MessageDequeIter* insertNode(MessageDequeIter* out, HandlerListNode* list, const HandlerInfo* info); // 0x00884260
+    HandlerListIter insertNode(HandlerListIter position, const HandlerInfo& info); // 0x00884260
     Message** insert(Message** out, Message* pos, Message* pb, Message* pe, Message** pa, Message* val); // 0x00885610
     Message** DoInsertValue(Message** out, Message* pos, Message* pb, Message* pe, Message** pa, Message* val); // 0x00885010
     void destroy();                                                         // 0x008841f0
@@ -415,17 +421,16 @@ unsigned int EA::Messaging::Server::ProcessQueue(unsigned int threshold, unsigne
 }
 
 // @ 0x00884260
-MessageDequeIter* MessageDeque::insertNode(MessageDequeIter* out, HandlerListNode* list, const HandlerInfo* info)
+HandlerListIter MessageDeque::insertNode(HandlerListIter position, const HandlerInfo& info)
 {
     HandlerListNode* node = static_cast<HandlerListNode*>(EASTLAlloc(sizeof(HandlerListNode), "EASTL", 0, 0, kAllocFile, 0xd1));
     if (&node->mValue != 0)
-        node->mValue = *info;
-    node->mpNext = list;
-    node->mpPrev = list->mpPrev;
-    list->mpPrev->mpNext = node;
-    list->mpPrev = node;
-    out->mpCurrent = reinterpret_cast<Message*>(node);
-    return out;
+        CopyHandlerInfo(node->mValue, info);
+    node->mpNext = position.mpNode;
+    node->mpPrev = position.mpNode->mpPrev;
+    position.mpNode->mpPrev->mpNext = node;
+    position.mpNode->mpPrev = node;
+    return HandlerListIter(node);
 }
 
 // @ 0x008842e0
@@ -765,8 +770,7 @@ void EA::Messaging::Server::AddHandlerInternal(HandlerInfo& info, unsigned int k
                 break;
             p = static_cast<HandlerListNode*>(p->mpNext);
         }
-        MessageDequeIter dummy;
-        static_cast<MessageDeque&>(this->mQueue.mQueue).insertNode(&dummy, p, &info);
+        static_cast<MessageDeque&>(this->mQueue.mQueue).insertNode(HandlerListIter(p), info);
     }
 
     if (this->mbThreadSafetyEnabled)

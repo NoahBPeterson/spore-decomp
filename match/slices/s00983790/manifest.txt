@@ -16,3 +16,4 @@ slices/s00983790/s00983790.cpp  ?PickComponent@WinSlider@UTFWinControls@EA@@UAEH
 slices/s00983790/s00983790.cpp  ?OnFocusChange@WinSlider@UTFWinControls@EA@@QAE_NHPAX@Z  00983f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00983790/s00983790.cpp  ??0ScrollbarDrawableView@ScrollbarConstruction@UTFWinControls@EA@@QAE@XZ  009838a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR-
 slices/s00983790/s00983790.cpp  ?CreateDefault@WinScrollbar@UTFWinControls@EA@@SAPAVIWinScrollbar@23@HHHH@Z  009839b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00983790/s00983790.cpp  ??0WinScrollbar@UTFWinControls@EA@@QAE@XZ  00983790  /O2 /MD /Gy /TP /arch:SSE /fp:fast

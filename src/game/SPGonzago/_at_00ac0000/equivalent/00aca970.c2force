@@ -1,0 +1,4 @@
+# 0x00aca970: c2's choices that make cl 15.00 build retail's bytes from _at_00ac0000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00aca970@VecCopyStub@@QAEPAHPAH@Z t edx
+scratch ?FUN_00aca970@VecCopyStub@@QAEPAHPAH@Z t75 eax

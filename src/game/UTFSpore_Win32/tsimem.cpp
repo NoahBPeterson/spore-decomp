@@ -74,50 +74,52 @@ void* tsi_NewCustomSizeMemhandler(int* out_err, int count)
     int i;
     *out_err = 0;
     m = (tsiMemObject*)ff_malloc(0xb0);
-    if (m == 0)
-        goto err;
-    m->maxPointers = count;
-    m->stamp1 = 0xab1500ff;
-    m->state = 0xaa005501;
-    m->stamp2 = 0xa5a55a5a;
-    m->numPointers = 0;
-    m->ii = 0;
-    m->base = (void**)ff_malloc(count * 4);
-    if (m->base != 0) {
-        i = 0;
-        if (m->maxPointers > 0) {
-            do {
-                m->base[i] = 0;
-                ++i;
-            } while (i < m->maxPointers);
+    if (m != 0) {
+        m->maxPointers = count;
+        m->stamp1 = 0xab1500ff;
+        m->state = 0xaa005501;
+        m->stamp2 = 0xa5a55a5a;
+        m->numPointers = 0;
+        m->ii = 0;
+        m->base = (void**)ff_malloc(count * 4);
+        if (m->base != 0) {
+            i = 0;
+            if (m->maxPointers > 0) {
+                do {
+                    m->base[i] = 0;
+                    ++i;
+                } while (i < m->maxPointers);
+            }
+            m->fast_base[0] = 0;
+            m->fast_size[0] = 0;
+            m->fast_base[1] = 0;
+            m->fast_size[1] = 0;
+            m->fast_base[2] = 0;
+            m->fast_size[2] = 0;
+            m->fast_base[3] = 0;
+            m->fast_size[3] = 0;
+            m->fast_base[4] = 0;
+            m->fast_size[4] = 0;
+            m->fast_base[5] = 0;
+            m->fast_size[5] = 0;
+            m->fast_base[6] = 0;
+            m->fast_size[6] = 0;
+            m->fast_free[0] = 1;
+            m->fast_free[1] = 1;
+            m->fast_free[2] = 1;
+            m->fast_free[3] = 1;
+            m->fast_free[4] = 1;
+            m->fast_free[5] = 1;
+            m->fast_free[6] = 1;
+        } else {
+            ff_free(m);
+            m = 0;
+            *out_err = 0x2718;
         }
-        m->fast_base[0] = 0;
-        m->fast_size[0] = 0;
-        m->fast_base[1] = 0;
-        m->fast_size[1] = 0;
-        m->fast_base[2] = 0;
-        m->fast_size[2] = 0;
-        m->fast_base[3] = 0;
-        m->fast_size[3] = 0;
-        m->fast_base[4] = 0;
-        m->fast_size[4] = 0;
-        m->fast_base[5] = 0;
-        m->fast_size[5] = 0;
-        m->fast_base[6] = 0;
-        m->fast_size[6] = 0;
-        m->fast_free[0] = 1;
-        m->fast_free[1] = 1;
-        m->fast_free[2] = 1;
-        m->fast_free[3] = 1;
-        m->fast_free[4] = 1;
-        m->fast_free[5] = 1;
-        m->fast_free[6] = 1;
-        return m;
+    } else {
+        *out_err = 0x2718;
     }
-    ff_free(m);
-err:
-    *out_err = 0x2718;
-    return 0;
+    return m;
 }
 
 // @ 0x008d1210

@@ -393,6 +393,14 @@ void  __cdecl Modifier_Accumulate(void* t, const void* src); // 0x40ccb0 (__this
 typedef void (__thiscall *Thiscall1)(void*);
 typedef void (__thiscall *Thiscall2)(void*, const void*);
 typedef void (__thiscall *ThiscallBool)(void*, bool);
+struct cVec3Base_00627000 {
+  float x, y, z;
+  cVec3Base_00627000(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+struct cVec3Ret_00627000 : cVec3Base_00627000 {
+  cVec3Ret_00627000(const cVec3Base_00627000& v) : cVec3Base_00627000(v.x, v.y, v.z) {}
+};
+struct cCreatureCameraBase_s0062_6db0;
 struct cCreatureCameraBase_s0062_6db0 {
   char  pad00[0x04];
   char  pad04[0x0c];
@@ -432,7 +440,7 @@ struct cCreatureCameraBase_s0062_6db0 {
   char  pad1f0[0x200-0x1f0];
   void* mpShared;              // +0x200
 
-  void GetAudioAnchorPosition(float* out);     // 0x627000
+  cVec3Ret_00627000 GetAudioAnchorPosition();     // 0x627000
   void GetCurrentCameraPosition(float* out);   // 0x626db0
   void CalculateCameraToWorldMatrix();         // 0x6268a0
   void UpdateCamera_StandardControl(float dt); // 0x626ee0
@@ -1248,13 +1256,19 @@ void cCreatureCameraBase_s0062_6db0::UpdateCamera_StandardControl(float dt)
 }
 
 // @ 0x00627000
-void cCreatureCameraBase_s0062_6db0::GetAudioAnchorPosition(float* out)
+cVec3Ret_00627000 cCreatureCameraBase_s0062_6db0::GetAudioAnchorPosition()
 {
   float f = mAvatarMinZ;
-  float ux = gUpX, uy = gUpY, uz = gUpZ;
-  out[0] = ux * f + avatarX;
-  out[1] = avatarY + uy * f;
-  out[2] = avatarZ + uz * f;
+  float ux = gUpX;
+  float uy = gUpY;
+  float uz = gUpZ;
+  float ty = uy * f;
+  float rx = ux * f + avatarX;
+  float tz = uz * f;
+  cVec3Base_00627000 t(rx, ty, tz);
+  t.y += avatarY;
+  t.z += avatarZ;
+  return cVec3Ret_00627000(t);
 }
 
 // @ 0x00627060

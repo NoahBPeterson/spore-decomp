@@ -3856,11 +3856,93 @@ bool cUICardMissionCard::InitCard(bool bVisible)
     return true;
 }
 
-// @ 0x00e15910
 cUICardMissionCard::~cUICardMissionCard()
 {
     if (mpTextZoom != nullptr)
         mpTextZoom->Release();
+}
+
+struct cGonzagoPrimary_s00e1_5910 {
+    virtual void gp0();
+};
+struct cGonzagoRef_s00e1_5910 {
+    virtual void gr0();
+    uint32_t m08;
+    uint32_t m0c;
+    uint32_t m10;
+    uint32_t m14;
+    uint32_t m18;
+};
+struct cGonzagoSubsystem_s00e1_5910 : cGonzagoPrimary_s00e1_5910, cGonzagoRef_s00e1_5910 {
+    ~cGonzagoSubsystem_s00e1_5910();   // 0x00b5b9a0
+};
+struct cWinProcBase_s00e1_5910 {
+    virtual ~cWinProcBase_s00e1_5910() {}
+    uint32_t m20;
+};
+struct cHandlerBase_s00e1_5910 {
+    virtual ~cHandlerBase_s00e1_5910() {}
+};
+struct cCardVec_s00e1_5910 {
+    uint32_t mData[5];
+    ~cCardVec_s00e1_5910();            // 0x00ae6970
+};
+struct cBackdropRef_s00e1_5910 {
+    struct Obj {
+        virtual void v0();
+        virtual void v1();
+        virtual void v2();
+        virtual void Release();
+    };
+    Obj* mpObj;
+    ~cBackdropRef_s00e1_5910() {
+        if (mpObj)
+            mpObj->Release();
+    }
+};
+struct cHandlerReg_s00e1_5910 {
+    void* mpServer;
+    uint32_t mOwner;
+    uint32_t mId;
+    uint32_t mCount;
+    uint32_t mExtra;
+    ~cHandlerReg_s00e1_5910() {
+        if (mpServer) {
+            void* s = mpServer;
+            mpServer = 0;
+            FUN_00571db0((u32)s, mOwner, mId, mCount, mExtra);
+        }
+    }
+};
+struct cPanelLayoutRef_s00e1_5910 {
+    struct Obj {
+        virtual void v0();
+        virtual void v1();
+        virtual void Release();
+    };
+    Obj* mpObj;
+    ~cPanelLayoutRef_s00e1_5910() {
+        if (mpObj)
+            mpObj->Release();
+    }
+};
+class cUIMissionCardPanel_s00e1_5910
+    : public cGonzagoSubsystem_s00e1_5910
+    , public cWinProcBase_s00e1_5910
+    , public cHandlerBase_s00e1_5910
+{
+public:
+    ~cUIMissionCardPanel_s00e1_5910();
+
+    cCardVec_s00e1_5910        mCards;          // +0x28
+    cBackdropRef_s00e1_5910    mBackdrop;       // +0x3c
+    cHandlerReg_s00e1_5910     mHandlerReg;     // +0x40
+    cPanelLayoutRef_s00e1_5910 mPanelLayout;    // +0x54
+};
+
+// @ 0x00e15910 ??1cUIMissionCardPanel_s00e1_5910@@UAE@XZ
+cUIMissionCardPanel_s00e1_5910::~cUIMissionCardPanel_s00e1_5910()
+{
 }
 
 // @ 0x00e15a10
@@ -4387,14 +4469,53 @@ void cUIMissionCard::UpdateDetails(char flag)
         }
     }}
 
+struct cMessageData_s00e1_7cf0 {
+    void *mData08;      // +0x08
+    u32   mData0c;      // +0x0c
+    u32   mData10;      // +0x10
+    u32   mData14;      // +0x14
+    u32   mData18;      // +0x18
+    u32   mData1c;      // +0x1c
+    u32   mData20;      // +0x20
+    u32   mData24;      // +0x24
+    u32   mData28;      // +0x28
+    u32   mData2c;      // +0x2c
+    u32   mMessageID;   // +0x30
+    cMessageData_s00e1_7cf0(u32 id) : mMessageID(id) {}
+};
+struct cRefBase_s00e1_7cf0 {
+    virtual void v0();
+    virtual int AddRef();
+    virtual int Release();
+    long rc;
+    cRefBase_s00e1_7cf0() { _InterlockedExchange(&rc, 0); }
+};
+struct cStandardMessage_s00e1_7cf0 : cMessageData_s00e1_7cf0, cRefBase_s00e1_7cf0 {
+    u32 mData34;        // +0x34
+    u32 mFlags;         // +0x38
+    u32 mData3c;        // +0x3c
+    cStandardMessage_s00e1_7cf0(u32 id) : cMessageData_s00e1_7cf0(id), mFlags(0) {}
+    ~cStandardMessage_s00e1_7cf0();  // 0x00421cf0
+};
+
+struct cMsgServer_s00e1_7cf0 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void SendMSG(u32 id, void *msg, void *target);
+};
+
 // @ 0x00e17cf0
 void cUIMissionCard::DoExpand()
 {
     m_collapsed = 1;
     m_animated = 1;
     UpdateDetails(0);
-    void *ms = MessageServer();
-    ((void (__thiscall *)(void *, u32, void *))(*(void ***)ms)[0x14 / 4])(ms, 0xf46092d0, m_mission);
+    cStandardMessage_s00e1_7cf0 msg(0xf46092d0);
+    msg.mData08 = m_mission;
+    ((cMsgServer_s00e1_7cf0 *)MessageServer())->SendMSG(msg.mMessageID, &msg, 0);
 }
 
 // @ 0x00e17d60

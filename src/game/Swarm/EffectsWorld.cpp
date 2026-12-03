@@ -722,16 +722,21 @@ cVisualEffect* cEffectsWorld::NewVisualEffect()
     return ve;
 }
 
+inline EA::Swarm::cTransform::cTransform(const EA::Swarm::cTransform& src)
+{
+    mFlags = src.mFlags;
+    mModificationCount = src.mModificationCount;
+    mTranslation.x = src.mTranslation.x;
+    mTranslation.y = src.mTranslation.y;
+    mTranslation.z = src.mTranslation.z;
+    mScale = src.mScale;
+    static_cast<Matrix33Ops&>(mRotation).Assign(&src.mRotation);
+}
+
 // @ 0x00a70cc0
 cVisualEffect::cComponentRec::cComponentRec(const cVisualEffect::cComponentRec& src)
+    : mLocalXform(src.mLocalXform)
 {
-    mLocalXform.mFlags = src.mLocalXform.mFlags;
-    mLocalXform.mModificationCount = src.mLocalXform.mModificationCount;
-    mLocalXform.mTranslation.x = src.mLocalXform.mTranslation.x;
-    mLocalXform.mTranslation.y = src.mLocalXform.mTranslation.y;
-    mLocalXform.mTranslation.z = src.mLocalXform.mTranslation.z;
-    mLocalXform.mScale = src.mLocalXform.mScale;
-    static_cast<Matrix33Ops&>(mLocalXform.mRotation).Assign(&src.mLocalXform.mRotation);
     mComponent.mpObject = src.mComponent.mpObject;
     if (mComponent.mpObject != 0)
         mComponent->AddRef();
@@ -739,11 +744,18 @@ cVisualEffect::cComponentRec::cComponentRec(const cVisualEffect::cComponentRec& 
     mTimeScale = src.mTimeScale;
     memcpy(mFlags, src.mFlags, sizeof(mFlags));
     {
-        int count = src.mStateDescIndices.mpEnd - src.mStateDescIndices.mpBegin;
-        static_cast<UIntVecOps&>(mStateDescIndices).CtorGrow(count, &src.mStateDescIndices.mAllocatorSlot);
-        memmove_nd(mStateDescIndices.mpBegin, src.mStateDescIndices.mpBegin,
-                   (src.mStateDescIndices.mpEnd - src.mStateDescIndices.mpBegin) * sizeof(unsigned int));
-        mStateDescIndices.mpEnd = mStateDescIndices.mpBegin + count;
+        UIntVecOps* v = static_cast<UIntVecOps*>(&mStateDescIndices);
+        v->CtorGrow(src.mStateDescIndices.mpEnd - src.mStateDescIndices.mpBegin,
+                    &src.mStateDescIndices.mAllocatorSlot);
+        const char* last = (const char*)src.mStateDescIndices.mpEnd;
+        _ReadWriteBarrier();
+        const char* first = (const char*)src.mStateDescIndices.mpBegin;
+        unsigned int* dst = v->mpBegin;
+        _ReadWriteBarrier();
+        int nBytes = last - first;
+        unsigned int* p = static_cast<unsigned int*>(memmove_nd(dst, first, nBytes));
+        unsigned int* end = p + (nBytes >> 2);
+        *(unsigned int* volatile*)&v->mpEnd = end;
     }
 }
 

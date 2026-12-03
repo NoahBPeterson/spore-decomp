@@ -350,15 +350,18 @@ static __declspec(noinline) unsigned char T2_FindSID(CFFClass* t, uint16 key, ui
         short c;
         if (key == sid)
             c = 0;
-        else if (key < sid) {
-            hi = mid - 1;
-            continue;
-        } else
+        else if (key < sid)
+            c = -1;
+        else
             c = 1;
-        lo = mid + 1;
-        if (c == 0) {
-            *out = t->T2_CMAPTable[mid].glyphIndex;
-            return 1;
+        if (c < 0) {
+            hi = mid - 1;
+        } else {
+            lo = mid + 1;
+            if (c == 0) {
+                *out = t->T2_CMAPTable[mid].glyphIndex;
+                return 1;
+            }
         }
     }
     return 0;

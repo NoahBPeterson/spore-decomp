@@ -205,3 +205,6 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?F_de90@UI2@@QAEXXZ  00dfde90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dec990@@YAIPAVcEditorEntry@@@Z  00dec990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?StartNewGameZoom@cGalaxyGameEntryUIStateMachine@@QAEXXZ  00dec020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?NotifySequence@cInterfaceState@@QAEXXZ  00de0890  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dddbd0@@YGXMM@Z  00dddbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de3c70@@YAXPAXPAM1@Z  00de3c70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1226,14 +1226,22 @@ void** CopyBackwardB(void** first, void** last, void** dstEnd)
     return dstEnd;
 }
 
-// @ 0x0070e480
-void* MakeFixedArray(void* ret, const void* src)
+// @ 0x0070e480 ?MakeFixedArray@FixedArrayMaker@@QAE?AUResDesc4@@XZ
+struct ResDesc4 {
+    rw::BaseResourceDescriptor m_baseResourceDescriptors[4];
+    ResDesc4(unsigned int size, unsigned int alignment) {
+        struct Pair { unsigned int s, a; };
+        Pair p = { size, alignment };
+        *(Pair*)&m_baseResourceDescriptors[0] = p;
+    }
+};
+struct FixedArrayMaker {
+    unsigned int mSize;
+    ResDesc4 MakeFixedArray();
+};
+ResDesc4 FixedArrayMaker::MakeFixedArray()
 {
-    const void* first = *(const void**)ret;
-    _eh_vector_constructor_iterator_(ret, 8, 4, 0, 0);
-    *(const void**)ret = first;
-    ((unsigned*)ret)[1] = 0x10;
-    return ret;
+    return ResDesc4(mSize, 0x10);
 }
 
 // @ 0x0070e4c0
@@ -1706,8 +1714,11 @@ void VecBase::DestroyRange(void** first, void** last)
         if (p != 0)
         {
             volatile long* rc = (volatile long*)((char*)p + 8);
-            if (*rc > 1)
-                --*rc;
+            _InterlockedDecrement(rc);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedIncrement(rc);
+            else
+                _InterlockedExchangeAdd(rc, 0);
         }
     }
 }

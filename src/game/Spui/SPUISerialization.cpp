@@ -139,7 +139,7 @@ struct U16Vec {
   __declspec(noinline) U16Vec* Setup(unsigned n, const void* alloc);
   U16Vec* Init(unsigned n, const void* alloc);
   void AddZero();
-  void InsertAt(void* pos, const void* value);  // @ 0x82c970 (thiscall)
+  __declspec(noalias) void InsertAt(void* pos, const void* value);  // @ 0x82c970 (thiscall)
 };
 struct RBTree {
   char pad0[0x14];
@@ -653,13 +653,22 @@ U16Vec* U16Vec::Init(unsigned n, const void* alloc)
 // @ 0x0082ccb0
 void U16Vec::AddZero()
 {
+  struct RefObj {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+  };
+  struct RefPtr {
+    RefObj* mp;
+    RefPtr() : mp(0) {}
+    ~RefPtr() { if (mp) mp->Release(); }
+  };
   unsigned short* e = mpEnd;
   if (e < mpEndCap) {
     mpEnd = (unsigned short*)((char*)e + 4);
     if (e != 0)
       *(unsigned int*)e = 0;
   } else {
-    unsigned int v = 0;
+    RefPtr v;
     InsertAt(e, &v);
   }
 }

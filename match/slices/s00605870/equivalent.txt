@@ -1,0 +1,3 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00605870/s00605870.cpp  ??0?$pair@$$CBV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@V?$vector@V?$AutoRefCount@VcSPEditorVerbIconTray@SP@@@EA@@@eastl@@@eastl@@QAE@ABU01@@Z  00605a60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+slices/s00605870/s00605870.cpp  ??0?$pair@$$CBV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@V?$vector@V?$AutoRefCount@VcSPEditorVerbIconTray@SP@@@EA@@@eastl@@@eastl@@QAE@ABV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@ABV?$vector@V?$AutoRefCount@VcSPEditorVerbIconTray@SP@@@EA@@@1@@Z  00605ac0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

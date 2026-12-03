@@ -381,7 +381,6 @@ using SP::cSPUISpace_s0106_6a40;
 
 // ---- items of slice s010678e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const signed char kNibbleSum[];     // 0x0145d1c4 nibble checksum table
-extern float             gChargeCache;     // 0x015b9444 cached tool-charge value
 extern const float       kFloatNegOne;     // 0x013eb1bc -1.0f
 extern void*             gTooltipGate;     // 0x0169d3c8
 extern void*             gTokenTranslator; // 0x016e0d08
@@ -407,7 +406,6 @@ float FUN_00c72030(void* civ);             // 0x00c72030
 void  SetTooltipText(void* win, void* text, int a, int b);  // 0x00806de0
 void  SetImageFromKey(void* win, void* key);                // 0x00e2f5c0
 void  FUN_00572020(u32 handle, u32 on);    // 0x00572020
-void __stdcall FUN_00812d80(u32 on);       // 0x00812d80
 void  FUN_01066180(void* p, float f);      // 0x01066180
 void* FUN_005994b0(void* win);             // 0x005994b0
 struct Key {
@@ -7498,16 +7496,17 @@ void SP::cSPUISpace_s0106_6a40::FUN_010677b0(CGameNounManager* mgr, float f1, fl
 // @ 0x010678e0
 void cSPUISpace_s0106_78e0::FUN_010678e0()
 {
+    static float sChargeCache = -2.0f;
     float v = kFloatNegOne;
     cGameNounManager* nm = (cGameNounManager*)SP_NounManager();
     void* civ = nm->GetPlayerCivilization();
     if (civ != 0)
         v = FUN_00c72030(civ);
-    if (v != gChargeCache) {
-        gChargeCache = v;
+    if (v != sChargeCache) {
+        sChargeCache = v;
         void* win = mpGlobalUI->FindWindowByID(0xabcd1001);
         if (win != 0) {
-            if (0.0f > gChargeCache) {
+            if (0.0f > sChargeCache) {
                 cString str(0xc0152a6d, 0x4cac3d8, 0);
                 SetTooltipText(win, str.GetText(), -1, 1);
             } else {
@@ -7689,18 +7688,24 @@ Blk28* cSPUISpace_s0106_78e0::FUN_01067ef0(u32 id)
     return 0;
 }
 
+struct cModalWin_7f60 : public EA::UTFWin::Window {
+    void FUN_00812d80(u32 on);
+};
+
 // @ 0x01067f60
 void cSPUISpace_s0106_78e0::FUN_01067f60(u32 on)
 {
+    u32 flag = *(volatile u32*)&on;
     cGameInputManager* gim = (cGameInputManager*)SP_GameInputManager();
-    if ((u8)on) gim->m110 = gim->m110 + 1;
-    else        gim->m110 = gim->m110 - 1;
+    if ((u8)flag) gim->m110 = gim->m110 + 1;
+    else          gim->m110 = gim->m110 - 1;
     void* wm = SP_WindowManager();
-    u32 v = ((cUIWin*)wm)->w04();
-    if (v != 0 && v != 4) {
-        FUN_00812d80(on);
+    EA::UTFWin::IWindow* v = (EA::UTFWin::IWindow*)((cUIWin*)wm)->w04();
+    cModalWin_7f60* mw = static_cast<cModalWin_7f60*>(v);
+    if (mw != 0) {
+        mw->FUN_00812d80(flag);
     }
-    FUN_01066230(on);
+    FUN_01066230(flag);
 }
 
 // @ 0x01067fb0

@@ -423,7 +423,6 @@ struct cRTTCheat : cCommandBase {
     cArgumentSpec mSpec;     // +0x10
     cRTTManager* mManager;   // +0xd8
     cRTTCheat(cRTTManager* manager);  // 0x0076ea60
-    virtual ~cRTTCheat() {}
     virtual void Execute(cArguments* args);  // 0x0076eb00
 };
 
@@ -946,9 +945,7 @@ void cRTTCheat::Execute(cArguments* args)
         ((RTTPageHolder*)mManager)->Release();
 }
 
-// @ 0x0076ed30
-void ForceDel(cRTTCheat* p)
-{ delete p; }
+// @ 0x0076ed30 ??_GcRTTCheat@@UAEPAXI@Z
 
 // @ 0x0076ed90
 PageInfo* PageVec::erase(PageInfo* first, PageInfo* last)

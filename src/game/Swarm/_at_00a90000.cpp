@@ -2091,9 +2091,7 @@ void CAbil::FUN_00a94130(int p)
         }
         *(double*)((char*)this + 0x3c) = zero;
         *(double*)((char*)this + 0x2c) = zero;
-        *(i32*)((char*)this + 0x100) = *(i32*)((char*)this + 0x94);
-        *(i32*)((char*)this + 0x104) = *(i32*)((char*)this + 0x98);
-        *(i32*)((char*)this + 0x108) = *(i32*)((char*)this + 0x9c);
+        *(Vector3*)&m100 = *(Vector3*)&m94;
         m44 = 0;
         *(float*)((char*)this + 0x54) = 0.0f;
 

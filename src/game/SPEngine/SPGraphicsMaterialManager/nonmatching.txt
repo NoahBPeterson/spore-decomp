@@ -8,7 +8,6 @@
 0070eac0 39 fill with atomic refcount; deferred-release shape differs
 0070eea0 128 SP::cMaterialManager::WriteMaterials; stream/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
 0070efa0 146 SP::cMaterialManager::ReadShaders; io/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
-0070f520 27 atomic weak-release range; deferred-release sequence differs
 0070f8c0 176 SP::cMaterialManager::HasMaterial; map/mutex register shape differs
 007101f0 123 hash_map<uint32_t,T>::operator[]; equiv FAIL (5/5 inputs mismatched: ours faults at a bad address, guessed helper roles); EH frame/locals and insert-return shape not reproduced
 007102b0 123 hash_map<uint32_t,T>::operator[] second instantiation; equiv FAIL (5/5 inputs mismatched: ours faults, guessed helper roles); same shape mismatch

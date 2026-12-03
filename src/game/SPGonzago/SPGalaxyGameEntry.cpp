@@ -12,6 +12,7 @@ extern "C" char g_15a2df8[];
 extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cString.h"
 #include "EA/DateTime/DateTime.h"
@@ -8942,7 +8943,7 @@ void __stdcall FUN_00dddba0(float a1, float a2, int a3)
 // @ 0x00dddbd0
 void __stdcall FUN_00dddbd0(float a1, float a2)
 {
-    int t = (int)(float)(a2 * 1000.0f);
+    int t = SseRoundToInt(a2 * 1000.0f);
     ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M8760(a1, a2);
     FUN_00b5e9a0(FUN_00b3d230(t));
 }
@@ -9259,12 +9260,36 @@ void cInterfaceState::ResetSequence()
     PostInterfaceMessage(0x7be7df5, 0);
 }
 
+extern uint32_t gInterfaceState_015a3158;           // 0x015a3158
+extern uint32_t gInterfaceState_015a3138;           // 0x015a3138
+
+struct cInterfaceNotifyMessage {
+    void** mpVfptr;             // +0x00
+    uint32_t mnRefCount;        // +0x04
+    uint32_t mnParam;           // +0x08
+    uint32_t pad0c[9];          // +0x0c..0x2c
+    uint32_t mnMessageID;       // +0x30
+    uint32_t mu34;              // +0x34
+    uint32_t mu38;              // +0x38
+    uint32_t mu3c;              // +0x3c
+
+    void Destruct();            // 0x00421cf0
+};
+
 // @ 0x00de0890
 void cInterfaceState::NotifySequence()
 {
-    gInterfaceSpeed = 2.0f;
-    gInterfaceStep = 0.0f;
-    PostInterfaceMessage(0x7be7df5, 3);
+    cInterfaceNotifyMessage msg;
+    msg.mnMessageID = 0;
+    msg.mpVfptr = vtbl_RefBaseA22;
+    _InterlockedExchange((volatile long*)&msg.mnRefCount, 0);
+    msg.mpVfptr = vtbl_UIBehaviorMessage;
+    msg.mu38 = 0;
+    msg.mnParam = 3;
+    gInterfaceState_015a3158 = 2;
+    gInterfaceState_015a3138 = 0;
+    MessageServer_s00de_b840()->Send(0x7be7df5, &msg, 0);
+    msg.Destruct();
 }
 
 // @ 0x00de0900
@@ -10602,9 +10627,8 @@ void __cdecl FUN_00de3c70(void* param1, f32* param2, f32* param3)
     ((CursorCtx*)x)->GetInfo(&local, param1);
     Vec4f area;
     SPUIHelpers_GetMainWindowArea(&area);
-    const f32 one = *(f32*)0x1485720;
-    *param2 = ((area.z - area.x) * (local.x + one)) * *(f32*)0x1471064;
-    *param3 = (one - (local.y + one) * *(f32*)0x1471064) * (area.w - area.y);
+    *param2 = ((area.z - area.x) * (local.x + 1.0f)) * 0.5f;
+    *param3 = (1.0f - (local.y + 1.0f) * 0.5f) * (area.w - area.y);
 }
 
 // @ 0x00de3d00

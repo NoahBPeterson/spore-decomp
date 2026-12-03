@@ -14,6 +14,3 @@
 
 
 008f9db0   43  Stylesheet::Stylesheet -- all instructions present with the correct store order, but cl schedules the mpFirst/mpLast zero-stores in the middle of the Init argument pushes instead of right after the allocator ctor.  Scheduler coin-flip, not expressible in source.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (271 valid inputs, 100% coverage).
-
-008f9ed0    7  Stylesheet::Clear -- only 7 differing bytes (masked): cl allocates the Slot2() result `v` in a different stack slot (esp+0x1c vs the original esp+0x14) and the tag byte at esp+0x14 vs esp+0x1c, plus a 0x20-byte frame-size difference.  Behaviour identical.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (284 valid inputs, 100% coverage).
-

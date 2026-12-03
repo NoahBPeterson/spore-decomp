@@ -594,6 +594,8 @@ template <class Node> struct hashtable_iterator : public hashtable_iterator_base
 namespace eastl {
 struct hashtable_base_empty1 {};
 }
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 namespace eastl {
 template <class K, class T> class hashtable_s005d_61b0 : public hashtable_base_empty1 {
 public:
@@ -602,12 +604,13 @@ public:
     typedef hashtable_iterator<node_type> iterator;
     typedef pair_s005d_61b0<iterator, bool> insert_return_type;
 
-    hashtable_s005d_61b0() : mnBucketCount(0), mnElementCount(0), mRehashPolicy() { reset(); }
+    hashtable_s005d_61b0() : mRehashPolicy() { reset(); }
     void reset() {
-        mnBucketCount = 1;
-        mpBucketArray = (node_type**)&gpEmptyBucketArray[0];
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
+        _ReadWriteBarrier();
+        mnBucketCount = 1;
+        mpBucketArray = (node_type**)&gpEmptyBucketArray[0];
     }
     ~hashtable_s005d_61b0() {
         clear();
@@ -671,6 +674,7 @@ template <class T, int nodeCount> class fixed_string { public:
     void* mpPoolBegin;   // +0x10
     T mBuffer[nodeCount];           // +0x14
     fixed_string(const basic_string_s005d_61b0<T>& x) : mpPoolBegin(mBuffer) {
+        _ReadWriteBarrier();
         mpBegin = mpEnd = mBuffer;
         mpCapacity = mpBegin + nodeCount - 1;
         *mpBegin = 0;
@@ -1280,13 +1284,13 @@ cHashedResourceTable* EmitHashedResourceTable(void* p, int c)
 { return ::new (p) cHashedResourceTable(c); }
 #pragma inline_depth()
 
-// @ 0x005d7270
+// @ 0x005d7270 ??0?$fixed_string@_W$0GB@@eastl@@QAE@ABU?$basic_string_s005d_61b0@_W@1@@Z
 #pragma inline_depth(0)
 PathString* EmitPathString(void* p, const eastl::basic_string_s005d_61b0<wchar_t>& s)
 { return ::new (p) PathString(s); }
 #pragma inline_depth()
 
-// @ 0x005d72b0
+// @ 0x005d72b0 ??0cSPUIXHTMLFileResourceHandler@@QAE@ABU?$basic_string_s005d_61b0@_W@eastl@@@Z
 #pragma inline_depth(0)
 cSPUIXHTMLFileResourceHandler* EmitFileResourceHandler(void* p, const eastl::basic_string_s005d_61b0<wchar_t>& s)
 { return ::new (p) cSPUIXHTMLFileResourceHandler(s); }

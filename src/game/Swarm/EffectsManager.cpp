@@ -14,7 +14,7 @@ using EA::Swarm::cGlobalParams;
 // unnamed retail callees and globals (address in the comment)
 extern "C" char  vtbl_GmeRefCount[];                                                 // 0x013ef094
 extern "C" void  operator_delete__(void* p);
-extern "C" bool  OpenEffectsFile(int x);                                             // 0x00a72f70
+extern "C" bool  OpenEffectsFile(const char* x);                                     // 0x00a72f70
 extern "C" void  MemSet(void* dst, int val, int size);                               // 0x011e073e
 extern "C" void* EAAllocate(unsigned size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 extern "C" void  MakeCaseInsensitive(void* s);                                       // 0x008409b0
@@ -131,8 +131,7 @@ struct LookupObject {
 
 struct RangeDesc {
     uint32_t m00[4];
-    int begin;          // +0x10
-    int end;            // +0x14
+    eastl::string8 path; // +0x10
 };
 
 struct GmeRefCount {
@@ -301,7 +300,7 @@ struct IValue : IRefCounted {
     virtual void v38();
     virtual void v3c();
     virtual void v40();
-    virtual void v44();
+    virtual void v44(VecBase* vec, void* b, void* c); // 0x44
     virtual void v48();
     virtual void v4c();
     virtual void v50();
@@ -749,8 +748,8 @@ long long cEffectsManager::GetS1c(int t)
 // @ 0x00a6cd90
 bool __stdcall RangeNotEmpty(RangeDesc* range)
 {
-    if (range->begin != range->end)
-        return OpenEffectsFile(range->begin);
+    if (!range->path.empty())
+        return OpenEffectsFile(range->path.c_str());
     return false;
 }
 
@@ -1493,23 +1492,38 @@ void* cEffectsManager_ctor(void* self)
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a6e320
+// @ 0x00a6e320 ?GetEffectInfoList@cEffectsManager@Swarm@EA@@QAEXPAUVecBase@23@PAX1@Z
 namespace EA { namespace Swarm {
+struct HashIterObj {
+    HashNode* mpNode;
+    HashNode** mpBucket;
+    HashIterObj(HashNode* n, HashNode** b) : mpNode(n), mpBucket(b) {}
+    HashIterObj(HashNode** b) : mpNode(*b), mpBucket(b) {
+        if (mpNode == 0) {
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
+        }
+    }
+    void increment() {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0) {
+            ++mpBucket;
+            mpNode = *mpBucket;
+        }
+    }
+    bool operator!=(const HashIterObj& rhs) const { return mpNode != rhs.mpNode; }
+};
+
 void cEffectsManager::GetEffectInfoList(VecBase* vec, void* b, void* c)
 {
-    char* oldBegin = vec->mpBegin;
-    char* oldEnd = vec->mpEnd;
-    char* r = vec->Append(oldEnd, oldBegin);
-    vec->FixTail(r);
-    int d = (int)(oldEnd - oldBegin);
-    vec->mpEnd += ((d / 12) * 0x24);
+    vec->clear();
 
-    HashNode** bucket = mHash.mpBucketArray;
-    HashNode* node = HashFirst(bucket);
-    HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
-    while (node != end) {
-        ((IValue*)node->mValue)->v58(vec, b, c);
-        HashNext(bucket, node);
+    HashIterObj it(mHash.mpBucketArray);
+    HashIterObj end(mHash.mpBucketArray[mHash.mnBucketCount], mHash.mpBucketArray + mHash.mnBucketCount);
+    for (; it != end; it.increment()) {
+        ((IValue*)it.mpNode->mValue)->v44(vec, b, c);
     }
 }
 }}  // namespace EA::Swarm

@@ -2237,6 +2237,7 @@ struct TrigVec {
   TrigVec*  Assign(TrigVec* src);                          // 0x00d47020
   TrigInfo* Grow(s32 n, TrigInfo* first, TrigInfo* last);  // 0x00d46bd0
   void      DestroyRange(TrigInfo* first, TrigInfo* last); // 0x00d3b320
+  __declspec(noalias) void DoInsertValue(TrigInfo* pos, const void* val); // 0x00d47160
 };
 struct BigC {
   void*    f0;      // +0x00
@@ -7335,6 +7336,33 @@ TrigVec* __fastcall FUN_00d47020(TrigVec* self, void* dummy, TrigVec* src)
   return self;
 }
 
+struct TrigRef0 {
+  virtual void v0();
+  virtual void Release();
+};
+struct TrigRef28 {
+  virtual void v0();
+  virtual void Release();
+  virtual void v8();
+  virtual void SetZero(s32 v);
+};
+struct TrigInfoScoped {
+  TrigRef0* mRef0;
+  u32 m04, m08, m0c, m10, m14, m18, m1c, m20, m24;
+  TrigRef28* mRef28;
+  TrigInfoScoped() : mRef0(0), mRef28(0) {}
+  ~TrigInfoScoped() {
+    TrigRef28* r28 = mRef28;
+    if (r28 != 0) {
+      r28->SetZero(0);
+      r28->Release();
+    }
+    TrigRef0* r0 = mRef0;
+    if (r0 != 0)
+      r0->Release();
+  }
+};
+
 // @ 0x00d472a0
 void __fastcall FUN_00d472a0(TrigVec* self, void* dummy)
 {
@@ -7348,17 +7376,8 @@ void __fastcall FUN_00d472a0(TrigVec* self, void* dummy)
     }
     return;
   } else {
-    TrigInfo tmp;
-    tmp.mRef0 = 0;
-    tmp.mRef28 = 0;
-    FUN_00d47160(e, &tmp);
-    void* r28 = tmp.mRef28;
-    if (r28 != 0) {
-      ((TFv1)(*(void***)r28)[0xc / 4])(r28, 0);
-      ((TFv)(*(void***)r28)[4 / 4])(r28);
-    }
-    void* r0 = tmp.mRef0;
-    if (r0 != 0) return ((TFv)(*(void***)r0)[4 / 4])(r0);
+    TrigInfoScoped tmp;
+    self->DoInsertValue(e, &tmp);
   }
 }
 

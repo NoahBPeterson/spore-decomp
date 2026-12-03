@@ -768,6 +768,30 @@ namespace Thumbnail {
 typedef eastl::hashtable_s005f_a8d0<KeyGuidPair, Key_s005f_a8d0, EA::ResourceMan::KeyHash_s005f_a8d0> KeyGuidMap;
 }
 }
+
+namespace eastl {
+template <>
+SP::Thumbnail::KeyGuidMap::iterator SP::Thumbnail::KeyGuidMap::erase(SP::Thumbnail::KeyGuidMap::const_iterator i) {
+  iterator iNext(i.mpNode, i.mpBucket);
+  ++iNext;
+  node_type* pNode = i.mpNode;
+  node_type* pNodeCurrent = *i.mpBucket;
+  if (pNodeCurrent == pNode)
+    *i.mpBucket = pNodeCurrent->mpNext;
+  else {
+    node_type* pNodeNext = pNodeCurrent->mpNext;
+    while (pNodeNext != pNode) {
+      pNodeCurrent = pNodeNext;
+      pNodeNext = pNodeCurrent->mpNext;
+    }
+    pNodeCurrent->mpNext = pNodeNext->mpNext;
+  }
+  DoFreeNode(pNode);
+  --mnElementCount;
+  return iNext;
+}
+}
+
 namespace SP {
 namespace Thumbnail {
 struct IMessageServerStub {
@@ -2881,12 +2905,18 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::Shutdown()
 // @ 0x005faec0
 bool SP::Thumbnail::cImportExport_s005f_a8d0::RemoveExportThumb(const Key_s005f_a8d0& key)
 {
-  eastl::KeyNameMap::iterator it = mKeyToNameMap.equal_range(key).first;
-  if (it != mKeyToNameMap.end()) {
-    eastl::string16_s005f_a8d0 name = it.mpNode->mValue.second;
+  eastl::pair_s005f_a8d0<eastl::KeyNameMap::iterator, eastl::KeyNameMap::iterator> range =
+      mKeyToNameMap.equal_range(key);
+  if (range.first != range.second) {
+    eastl::string16_s005f_a8d0 name(range.first.mpNode->mValue.second);
     EA::IO::File::Remove(name.c_str());
-    mNameToKeyMap.erase(name);
-    mKeyToNameMap.erase(it);
+    mNameToKeyMap.erase(range.first.mpNode->mValue.second);
+    mKeyToNameMap.erase(range.first);
+    KeyGuidMap::iterator it2 = mKeyToGuidMap.find(key);
+    if (it2 != mKeyToGuidMap.end()) {
+      mGuidToKeyMap.erase(it2.mpNode->mValue.second);
+      mKeyToGuidMap.erase(it2);
+    }
     Save();
   }
   return true;

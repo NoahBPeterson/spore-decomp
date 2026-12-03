@@ -473,7 +473,7 @@ struct CCreature {
     // 0x006e8360
     void m8360(int a);
     // 0x006e83e0
-    void m83e0(int a, int* out1, int* out2);
+    int m83e0(int a, int* out1, int* out2);
     // 0x006e8420
     void m8420(int a, void* b);
     // 0x006e8480
@@ -3049,12 +3049,14 @@ void CCreature::m8360(int a)
 }
 
 // @ 0x006e83e0
-void CCreature::m83e0(int a, int* out1, int* out2)
+int CCreature::m83e0(int a, int* out1, int* out2)
 {
-    *(int*)((char*)this + 0x15c) = std::min(a, 0x9c4);
+    int ret = std::min(a, 0x9c4);
+    *(int*)((char*)this + 0x15c) = ret;
     int v = (int)g1618d10 + 0x10;
     *out1 = v;
     *out2 = 0x50;
+    return ret;
 }
 
 // @ 0x006e8420

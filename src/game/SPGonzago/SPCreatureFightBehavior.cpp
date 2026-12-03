@@ -2160,7 +2160,13 @@ void SlotPool::reserve(U32 newCapacity)
                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                   0xd1)
             : 0;
-        FUN_00d661a0(mpBegin, mpEnd, newBuffer);
+        Slot* b = mpBegin;
+        Slot* e = mpEnd;
+        if (newCapacity == 0) {
+            e = mpEnd;
+            b = mpBegin;
+        }
+        FUN_00d661a0(b, e, newBuffer);
         if (mpBegin != 0) {
             operator_delete_array(mpBegin);
         }

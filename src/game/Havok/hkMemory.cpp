@@ -35,11 +35,28 @@ extern unsigned long g_tlsThreadMemory;           // 0x016e4174
 class hkMemory;
 class hkMemory {
 public:
-    void* mpVtbl;            // +0x00
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void* allocateChunk(int nbytes, int memClass);        // +0x10
+    virtual void deallocateChunk(void* p, int nbytes, int memClass); // +0x14
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual ~hkMemory();                                          // +0x34
     char pad04[8];
     int mnRefCount;          // +0x0c
-    // virtuals: +0x10 allocate, +0x14 deallocate, +0x18 allocate2,
-    //           +0x1c deallocate2, +0x34 destroy
+
+    void addReference() { ++mnRefCount; }
+    void removeReference() {
+        if (--mnRefCount == 0)
+            delete this;
+    }
     int getAllocatedSize(int size);                       // 0x0107dcf0
     static void replaceInstance(hkMemory* p);             // 0x0107dd30
     void* allocateChunkByRow(int row, int memClass);      // 0x0107dd70
@@ -92,36 +109,27 @@ int hkMemory::getAllocatedSize(int size) // 0x0107dcf0
     return size + 8;
 }
 
-#if _MSC_VER >= 1400
-
 // @ 0x0107dd30
 void hkMemory::replaceInstance(hkMemory* p)
 {
-    if (p != 0)
-        ++p->mnRefCount;
-    hkMemory* old = g_hkMemory;
-    if (old != 0) {
-        if (--old->mnRefCount == 0)
-            ((void(__thiscall*)(void*, int))VFN(old, 0x34))(old, 1);
-    }
+    if (p)
+        p->addReference();
+    if (g_hkMemory)
+        g_hkMemory->removeReference();
     g_hkMemory = p;
 }
 
 // @ 0x0107dd70
 void* hkMemory::allocateChunkByRow(int row, int memClass)
 {
-    void* tls = TlsGetValue(g_tlsThreadMemory);
-    typedef void* (*RowFn)(int);
-    RowFn pRow = 0;
-    return ((void*(__thiscall*)(void*, int, int))VFN(this, 0x10))
-        (this, *(int*)((char*)tls + row * 4 + 0xc0), memClass);
+    hkThreadMemory* tls = (hkThreadMemory*)TlsGetValue(g_tlsThreadMemory);
+    int nbytes = tls->mClassMax[row];
+    return allocateChunk(nbytes, memClass);
 }
 
 // @ 0x0107dda0
 void hkMemory::deallocateChunkByRow(void* p, int row, int memClass)
 {
-    void* tls = TlsGetValue(g_tlsThreadMemory);
-    ((void(__thiscall*)(void*, void*, int, int))VFN(this, 0x14))
-        (this, p, *(int*)((char*)tls + row * 4 + 0xc0), memClass);
+    hkThreadMemory* tls = (hkThreadMemory*)TlsGetValue(g_tlsThreadMemory);
+    deallocateChunk(p, tls->mClassMax[row], memClass);
 }
-#endif

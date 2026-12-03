@@ -62,3 +62,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?ResetModeResources@@YAXXZ  00d3a960  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?dtor@cCreatureModeStrategy_s00d3_b920@@QAEXXZ  00d3bb10  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?LoadCreatureGameplayTuning@SP@@YAXII@Z  00d3d870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d472a0@@YIXPAUTrigVec@@PAX@Z  00d472a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

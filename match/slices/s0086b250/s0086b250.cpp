@@ -181,7 +181,42 @@ struct png_info_def
 // ---- callees (retail addresses in the comments) ----
 extern "C" void __cdecl png_default_error(png_structp, png_const_charp);                    // 0x0086aff0
 extern "C" void __cdecl png_default_warning(png_structp, png_const_charp);                  // 0x0086b110
-extern "C" void __cdecl png_format_buffer(png_structp, char*, png_const_charp);             // 0x0086af60
+extern "C" void* __cdecl memcpy(void*, const void*, png_size_t);
+static __declspec(noinline) void png_format_buffer(png_structp png_ptr, char* buffer,
+                                                   png_const_charp error_message)           // 0x0086af60
+{
+    static const char png_digit[16] = {
+        '0', '1', '2', '3', '4', '5', '6', '7',
+        '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'
+    };
+    int iout = 0, iin = 0;
+
+    while (iin < 4)
+    {
+        int c = png_ptr->chunk_name[iin++];
+        if (c < 65 || c > 122 || (c > 90 && c < 97))
+        {
+            buffer[iout++] = '[';
+            buffer[iout++] = png_digit[(c & 0xf0) >> 4];
+            buffer[iout++] = png_digit[c & 0x0f];
+            buffer[iout++] = ']';
+        }
+        else
+        {
+            buffer[iout++] = (char)c;
+        }
+    }
+
+    if (error_message == NULL)
+        buffer[iout] = '\0';
+    else
+    {
+        buffer[iout++] = ':';
+        buffer[iout++] = ' ';
+        memcpy(buffer + iout, error_message, 64);
+        buffer[iout + 63] = '\0';
+    }
+}
 extern "C" void __cdecl png_read_data(png_structp, png_bytep, png_size_t);                  // 0x0086d8b0
 extern "C" png_uint_32 __cdecl png_get_uint_31(png_structp, png_bytep);                     // 0x00873280
 extern "C" void __cdecl png_reset_crc(png_structp);                                         // 0x0086aa30

@@ -30,3 +30,5 @@
 ../src/game/Swarm/EffectsManager.cpp  ?ForEachRegB@Ctx@@QAEXI@Z  00a69380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?FindEffects@cEffectsManager@Swarm@EA@@QAEXPAUVecBase@23@PAX@Z  00a6e3e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?GetEffectInfo@cEffectsManager@Swarm@EA@@QAE_NHPBD@Z  00a6d730  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?RangeNotEmpty@@YG_NPAURangeDesc@@@Z  00a6cd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?GetEffectInfoList@cEffectsManager@Swarm@EA@@QAEXPAUVecBase@23@PAX1@Z  00a6e320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

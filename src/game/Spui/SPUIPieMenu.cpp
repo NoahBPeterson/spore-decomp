@@ -142,7 +142,7 @@ public:
     virtual void SetPhysicalPosition(float, float);                     // slot 28 (+0x70)
     virtual void SetPhysicalSize(float, float);                         // slot 29 (+0x74)
     virtual void SetCursor(u32);                                        // slot 30 (+0x78)
-    virtual void SetFlag(u32, int);                                     // slot 31 (+0x7c)
+    virtual void SetFlag(u32, bool);                                    // slot 31 (+0x7c)
     virtual void SetText(const wchar_t*);                               // slot 32 (+0x80)
     virtual void SetTextStyle(u32);                                     // slot 33 (+0x84)
     virtual void SetRenderer(void*);                                    // slot 34 (+0x88)
@@ -555,11 +555,12 @@ void cSPUIPieMenuItem::SetTextColor(int color)
 // @ 0x00817fa0
 void cSPUIPieMenuItem::SetEnabled(int enabled)
 {
+    bool flag = *static_cast<const bool*>(static_cast<const void*>(&enabled));
     PieWindow* w = mpLHSWindow->GetChild(0x122a5c7, true);
     if (w) {
-        w->SetFlag(2, enabled);
+        w->SetFlag(2, flag);
         w = mpRHSWindow->GetChild(0x122a5c7, true);
-        if (w) w->SetFlag(2, enabled);
+        if (w) w->SetFlag(2, flag);
     }
 }
 

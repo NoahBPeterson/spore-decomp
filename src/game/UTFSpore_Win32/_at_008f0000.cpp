@@ -712,18 +712,19 @@ void Stylesheet_s008f_9220::AppendNode(void* pNode)
 namespace EA { namespace XHTML { namespace Style {
 void Stylesheet_s008f_9220::Clear()
 {
-    char tree[0x560];
+    char tree[0x540];
     RbtreeMap* map = (RbtreeMap*)tree;
     map->FUN_008f9e70();
+    void* v;
     for (void* rule = mpFirst; rule != 0; rule = *(void**)rule) {
         void** lst = *(void***)((char*)rule + 8);
         for (Selector* s = (Selector*)lst[0]; s != 0; s = s->mpNext) {
-            void* v = s->Slot2();
+            v = s->Slot2();
             if (v)
                 map->FUN_009c1700(&v, RbtreeTrueType());
         }
         for (Selector* s = (Selector*)lst[1]; s != 0; s = s->mpNext) {
-            void* v = s->Slot2();
+            v = s->Slot2();
             if (v)
                 map->FUN_009c1700(&v, RbtreeTrueType());
         }

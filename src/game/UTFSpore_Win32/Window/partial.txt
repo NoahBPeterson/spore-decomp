@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 0095fcc0  -  Window::WalkChildren: recursive child walk not reconstructed
-00960100  -  Window::TransformPoint: flag traversal + mMat transform not reproduced
 00960180  -  Window::ScreenToLocal: vtable +0xc8 call not reconstructed
 009601e0  -  Window::GetChild: child index lookup partially reconstructed
 00960310  -  Window::OnPaint: paint traversal not reconstructed; Earlier, fuller draft: match/slices/s0095ff20/s0095ff20.cpp (left behind by the migration); start from it.

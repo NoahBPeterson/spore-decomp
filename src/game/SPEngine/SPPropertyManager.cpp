@@ -156,7 +156,7 @@ struct cPropertyManagerFactoryView {
 };
 
 struct FbMap {
-    void** FindSlot(void* a, void* b);      // 0x00e5c780
+    __declspec(noalias) void** FindSlot(void* a, const int* b);      // 0x00e5c780
 };
 
 struct FbOwner {                            // embedded at FeedbackCmd+0x3c
@@ -1032,13 +1032,8 @@ void* FeedbackCmd::Get(int key)
         char* found = (char*)*slot;
         if (found != (char*)this + 0x24)
             return found + 0x14;
-        if (!g_fbInit.inited) {
-            g_fbInit.inited = 1;
-            *(uint16_t*)0x16029c0 = 0;
-            *(uint16_t*)0x16029c2 = 0;
-            Atexit_011e07ef((void*)0x13bed20);
-        }
-        return &g_fb_default;
+        static EA::Variant sDefault;
+        return &sDefault;
     } else {
         return mOwner.s10(key);
     }

@@ -26,3 +26,4 @@
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Update2@Prim@@QAEXMI@Z  00ea58c0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Handle@HandlerSub@@QAE_NIPAM@Z  00ea57c0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Update10@Prim@@QAEXMI@Z  00ea6230  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixMode.cpp  ?Stop@cMixMode@Audio@SP@@QAE_N_N@Z  00ea9260  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include

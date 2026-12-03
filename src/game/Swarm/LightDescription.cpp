@@ -186,15 +186,36 @@ inline void* EAAlloc(unsigned int n, const char* name)
 {
     return EAAllocate(n, name, 0, 0, 0, 0);
 }
+template<class P>
+struct CurveIter_ea0 {
+    P mCurrent;
+    explicit CurveIter_ea0(P p) : mCurrent(p) {}
+    P base() const { return mCurrent; }
+};
+template<class T>
+__forceinline CurveIter_ea0<T*> CopyCurve_ea0(CurveIter_ea0<const T*> first,
+                                              CurveIter_ea0<const T*> last,
+                                              CurveIter_ea0<T*> result)
+{
+    const int byteCount = (int)((const char*)last.base() - (const char*)first.base());
+    return CurveIter_ea0<T*>((T*)memcpy(result.base(), first.base(), (unsigned)byteCount)
+                             + (byteCount >> 2));
+}
 struct FVec5 {                       // 5-word eastl::vector<float>
     float* mpBegin;
     float* mpEnd;
     float* mpCapacity;
-    const char* mpName;
-    int   mpExtra;
+    int mAllocator[2];
     void assign(const FVec5& src);                       // 0x50d4e0
-    void reserve(int n, const char* name);               // 0x4aa350
+    void reserve(int n, const int* alloc);               // 0x4aa350
     float* insert_end(float* first, unsigned int n);     // 0x11e0744
+    __forceinline void copy_construct(const FVec5& src)
+    {
+        reserve((int)(src.mpEnd - src.mpBegin), src.mAllocator);
+        mpEnd = CopyCurve_ea0<float>(CurveIter_ea0<const float*>(src.mpBegin),
+                                     CurveIter_ea0<const float*>(src.mpEnd),
+                                     CurveIter_ea0<float*>(mpBegin)).base();
+    }
 };
 struct Vec0C5 {                      // 5-word eastl::vector<3-float element>
     void* mpBegin;
@@ -651,22 +672,8 @@ LightEffectSub& LightEffectSub::copy_construct(const LightEffectSub& src)
     f10 = src.f10;
     s14 = src.s14;
     ((Vec0C5*)&v18a)->copy_construct(*(const Vec0C5*)&src.v18a);
-
-    v2c.reserve((int)(src.v2c.mpEnd - src.v2c.mpBegin), src.v2c.mpName);
-    {
-        float* b = src.v2c.mpBegin;
-        float* e = src.v2c.mpEnd;
-        unsigned n = (unsigned)(e - b);
-        v2c.mpEnd = (float*)memcpy(v2c.mpBegin, b, n) + n;
-    }
-    v40.reserve((int)(src.v40.mpEnd - src.v40.mpBegin), src.v40.mpName);
-    {
-        float* b = src.v40.mpBegin;
-        float* e = src.v40.mpEnd;
-        unsigned n = (unsigned)(e - b);
-        float* r = (float*)memcpy(v40.mpBegin, b, n);
-        v40.mpEnd = r + n;
-    }
+    v2c.copy_construct(src.v2c);
+    v40.copy_construct(src.v40);
     f54 = src.f54;
     return *this;
 }

@@ -189,9 +189,9 @@ struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbt
     char pad18[0x1c - 0x18];
     ~PosMap() { DoNukeSubtree((void*)anchor.parent); }
     void DoNukeSubtree(void* node);   // @ 0x009a9600 (rbtree::DoNukeSubtree)
-    struct Value { uint32_t key; Vec3C v; Value() {} Value(const Value& o) : key(o.key), v(o.v) {} };
-    struct Iter { void* node; };
-    Iter* DoInsertValueImpl(Iter* out, void* hint, const Value* v, bool bForceToLeft);   // 0x005bdb60
+    struct Value { cSPEditorBlock* key; Vec3C v; Value() {} };
+    struct Iter { void* node; Iter(void* n) : node(n) {} Iter(const Iter& o) : node(o.node) {} };
+    Iter DoInsertValueImpl(void* hint, const Value& v, bool bForceToLeft);   // 0x005bdb60
 };
 }
 namespace SP {
@@ -625,20 +625,19 @@ cSPEditorManipulationTranslateCreature::~cSPEditorManipulationTranslateCreature(
 
 // @ 0x005bdb60
 namespace SP {
-PosMap::Iter* PosMap::DoInsertValueImpl(Iter* out, void* hint, const Value* v, bool bForceToLeft)
+PosMap::Iter PosMap::DoInsertValueImpl(void* hint, const Value& v, bool bForceToLeft)
 {
     int side;                          // RBTreeSide: left = 0, right = 1
-    if (bForceToLeft || hint == (void*)&anchor || v->key < *(uint32_t*)((char*)hint + 0x10))
+    if (bForceToLeft || hint == (void*)&anchor || v.key < *(cSPEditorBlock**)((char*)hint + 0x10))
         side = 0;
     else
         side = 1;
     char* node = (char*)operator new(0x20, "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    new (node + 0x10, 0) Value(*v);
+    new (node + 0x10, 0) Value(v);
     RBTreeInsert(node, hint, &anchor, side);
     mnSize++;
-    out->node = node;
-    return out;
+    return Iter(node);
 }
 }  // namespace SP
 

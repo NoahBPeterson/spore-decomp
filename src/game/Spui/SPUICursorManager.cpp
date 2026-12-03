@@ -330,7 +330,7 @@ struct CurMgr : CurMgrPrimaryBase, CurMgrSecondaryBase {
   bool Clear();                                                                   // 0x00802580
   bool Shutdown();                                                                // 0x00802680
   bool LoadCursorInfo(CursorInfo* info);                                          // 0x008026e0
-  __declspec(noinline) bool DestroyEntry(CursorNode* it);                         // 0x008027a0
+  __declspec(noinline) bool DestroyEntry(CursorMapIter it);                      // 0x008027a0
   void Refresh();                                                                 // 0x008027e0
   bool CheckEntry(CursorNode* it);                                                // 0x00802850
 };
@@ -817,7 +817,7 @@ bool CurMgr::Remove(uint32_t k)
     if (info == mpLocalCursor) mpLocalCursor = 0;
     if (info == mpActiveCursor) mpActiveCursor = 0;
     if (info == mpCanvasCursor) mpCanvasCursor = 0;
-    removed = DestroyEntry(it);
+    removed = DestroyEntry(CursorMapIter(it));
     mCursorMap.Erase(CursorMapIter(it));
     if (mbCursorVisible && mpActiveCursor != 0)
       Refresh();
@@ -935,12 +935,12 @@ bool __stdcall LoadCursorFromResource(CursorInfo* info)
 }
 
 // @ 0x008027a0
-bool CurMgr::DestroyEntry(CursorNode* it)
+bool CurMgr::DestroyEntry(CursorMapIter it)
 {
-  if (mCursorMap.EndNode() == it)
+  if (it.mpNode == mCursorMap.EndNode())
     return false;
   bool ok = true;
-  void*& slot = it->mValue.second.mhCursor;
+  void*& slot = it.mpNode->mValue.second.mhCursor;
   if (slot)
     ok = ::DestroyCursor(slot) != 0;
   slot = 0;

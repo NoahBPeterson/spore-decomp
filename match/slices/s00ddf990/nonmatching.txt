@@ -6,4 +6,3 @@
 00de0450  410  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) alpha update; the message posts are unresolved so the state arms reduce to the eased ramp arithmetic; equiv UNSUPPORTED (unresolved message services)
 00de0670  174  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) begin sequence; the timer rounding and the single message post are unresolved so the global stores dominate; equiv UNSUPPORTED (unresolved timer services)
 00de07a0  135  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) reset sequence; the global assignments are modelled but the notifier swap and the message post stay unresolved; equiv UNSUPPORTED (unresolved message services)
-00de0890   88  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) notify sequence; the single message post with its reference counted frame is unresolved so only two global stores remain; equiv UNSUPPORTED (unresolved message services)

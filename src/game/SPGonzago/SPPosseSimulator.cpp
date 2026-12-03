@@ -40,17 +40,72 @@ extern "C" void  __cdecl FUN_00d01790();
 extern "C" void  __cdecl FUN_00b96600();
 extern "C" void* __cdecl FUN_00b90bd0(void*, void*, void*, void*);
 extern "C" void  __cdecl FUN_00bbf130(void*, void*, void*, void*);
-struct Property { int pad_00; uint16_t type12; };
-struct PropertyPtr {
-    Property* mp;
-    Property* get() const { return mp; }
+struct Property {
+    uint8_t pad_00[0x12];
+    uint16_t type12;
+    uint32_t* GetUInt();   // 0x0041ea00
+    float*    GetFloat();  // 0x0041ea70
 };
-struct PropertyEnum {
-    int  pad_00;
-    char set(uint32_t id, uint32_t a);   // slot 0x2c: begin enumeration
-    char get(uint32_t id, uint32_t* p);  // slot 0x24: get property
+struct PropList {
+    virtual void v00();
+    virtual void Release();                                   // +0x04
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual bool GetProperty(uint32_t id, Property** out);    // +0x24
 };
-struct PropMgr { void* pad_00; PropertyEnum* vf() { return *(PropertyEnum**)this; } };
+struct PropListPtr {
+    PropList* mp;
+    PropListPtr() : mp(0) {}
+    PropList** put() {
+        if (mp) {
+            PropList* old = mp;
+            mp = 0;
+            old->Release();
+        }
+        return &mp;
+    }
+    void reset() {
+        PropList* old = mp;
+        if (old) {
+            old->Release();
+        }
+    }
+};
+struct PropMgr {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual bool GetPropertyList(uint32_t id, uint32_t group, PropList** out); // +0x2c
+};
+static __forceinline void PropGetUInt32(PropList* pl, uint32_t id, uint32_t& out) {
+    if (pl) {
+        Property* p;
+        if (pl->GetProperty(id, &p) && p->type12 == 0xa) {
+            out = *p->GetUInt();
+        }
+    }
+}
+static __forceinline void PropGetFloat(PropList* pl, uint32_t id, float& out) {
+    if (pl) {
+        Property* p;
+        if (pl->GetProperty(id, &p) && p->type12 == 0xd) {
+            out = *p->GetFloat();
+        }
+    }
+}
 struct RefObj { virtual void dummy(); virtual void Release(); };
 struct AutoRefCount {
     RefObj* mp;
@@ -65,13 +120,17 @@ struct AutoRefCount {
 struct Slot { AutoRefCount occupant; };
 class PosseSim {
 public:
-    int pad_00[8];                     // +0x00..0x1f
+    int      pad_00[4];                // +0x00..0x0f
+    uint32_t mField10;                 // +0x10
+    float    mField14;                 // +0x14
+    int      pad_18[2];                // +0x18..0x1f
     Slot**   mpBegin;                  // +0x20
     Slot**   mpEnd;                    // +0x24
     Slot**   mpCapacity;               // +0x28
     int pad_2c[3];                     // +0x2c..0x37
     int pad_38[8];                     // +0x38..0x57
     void removeSlot(RefObj* p);
+    void ReloadTuning();
     void* Dtor(unsigned int flags);
     void Shutdown();
     PosseSim* Init();
@@ -323,18 +382,16 @@ void PosseSim::removeSlot(RefObj* p)
     }}
 
 // @ 0x00d533c0
-void ReloadTuning(void* self)
+void PosseSim::ReloadTuning()
 {
-    PropertyPtr slot;
-    slot.mp = 0;
+    PropListPtr propList;
     PropMgr* pm = (PropMgr*)SP_PropertyManager();
-    if (pm->vf()->set(0x48f5d7cd, 0xad56080c)) {
-        if (slot.get() != 0 && slot.get()->pad_00 != 0) {
-            Property* p = slot.get();
-            p->pad_00 = p->pad_00;
-            slot.get()->type12 = 0;
-        }
+    if (pm->GetPropertyList(0x48f5d7cd, 0xad56080c, propList.put())) {
+        PropGetUInt32(propList.mp, 0xab7b367e, mField10);
+        mField10 *= 1000;
+        PropGetFloat(propList.mp, 0xc5c4b2df, mField14);
     }
+    propList.reset();
 }
 
 // @ 0x00d53490
@@ -537,7 +594,7 @@ void* PosseSim_Instance()
 void PosseSim_InitPosse(PosseSim* self)
 {
     struct cPosseSlot { RefObj* occupant; float angle; float diff; };
-    ReloadTuning(self);
+    self->ReloadTuning();
     if (self->mpBegin == self->mpEnd) {
         FUN_00d01790();
         float base = *(float*)0x1583d20;
