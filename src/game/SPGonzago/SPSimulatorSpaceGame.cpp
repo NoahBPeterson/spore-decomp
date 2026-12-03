@@ -3115,23 +3115,35 @@ char* __cdecl FUN_010062d0(char* first, char* last, char* dst)
   return dst;
 }
 
-// @ 0x01006320
-void* __cdecl FUN_01006320(char* first, char* last, char* dst)
-{
-  if (last == first) return dst;
-  char* si = last;
-  char* di = dst;
-  do {
-    si -= 0x1c;
-    di -= 0x1c;
-    if (si != di) {
-      StrAssign(di, *(void**)si, *(void**)(si + 4));
+struct SpaceStringEntry {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    u32 mAllocator;
+    u32 mField10;
+    float mField14;
+    u32 mField18;
+
+    SpaceStringEntry* Assign_00454cb0(const char* begin, const char* end);
+    SpaceStringEntry& operator=(const SpaceStringEntry& other) {
+        if (&other != this)
+            Assign_00454cb0(other.mpBegin, other.mpEnd);
+        mField10 = other.mField10;
+        mField14 = other.mField14;
+        mField18 = other.mField18;
+        return *this;
     }
-    *(u32*)(di + 0x10) = *(u32*)(si + 0x10);
-    *(float*)(di + 0x14) = *(float*)(si + 0x14);
-    *(u32*)(di + 0x18) = *(u32*)(si + 0x18);
-  } while (si != first);
-  return di;
+};
+
+// @ 0x01006320
+SpaceStringEntry* __cdecl FUN_01006320(SpaceStringEntry* first, SpaceStringEntry* last, SpaceStringEntry* dst)
+{
+    while (last != first) {
+        --last;
+        --dst;
+        *dst = *last;
+    }
+    return dst;
 }
 
 // @ 0x01006370
