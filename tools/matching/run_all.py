@@ -108,13 +108,80 @@ def read_rows(paths, filt):
     return rows
 
 
+_INCLUDING = "Note: including file:"
+_file_hash_memo = {}   # path -> (mtime_ns, size, sha1): one read per header per process
+
+
+def _file_hash(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    m = _file_hash_memo.get(path)
+    if m and m[0] == st.st_mtime_ns and m[1] == st.st_size:
+        return m[2]
+    with open(path, "rb") as f:
+        h = hashlib.sha1(f.read()).hexdigest()
+    _file_hash_memo[path] = (st.st_mtime_ns, st.st_size, h)
+    return h
+
+
+def _unixpath(p):
+    """A path cl printed (Z:\\... under wine) as this machine's path."""
+    p = p.strip()
+    if NATIVE:
+        return os.path.normpath(p)
+    if p[:2].upper() == "Z:":
+        p = p[2:]
+    return os.path.normpath(p.replace("\\", "/"))
+
+
+def _deps_key(args, files):
+    """Hash of the compile command and the content of every file it read, or None if one is gone."""
+    h = hashlib.sha1("\0".join(args).encode())
+    for f in files:
+        fh = _file_hash(f)
+        if fh is None:
+            return None
+        h.update(("\0%s\0%s" % (f, fh)).encode())
+    return h.hexdigest()
+
+
 def compile_one(key):
+    """Compile one (source, flags) pair, or reuse its object when nothing it read has changed.
+
+    Each object has a <obj>.deps.json beside it: the compile command, the source and every header cl reported with
+    /showIncludes, and a hash over the command and those files' contents. A later compile with the same command
+    whose files hash the same reuses the object (a header change rebuilds exactly the objects that include it).
+    Set NO_OBJ_CACHE=1 to always compile."""
     src, flags = key
     obj = obj_path(src, list(flags))
-    args = ["/nologo", "/c", *resolve_flags(flags), INCLUDE, "/Fo" + winpath(obj), winpath(os.path.join(ROOT, "match", src))]
-    r = cl_native(args) if NATIVE else subprocess.run([os.path.join(ROOT, "tools", "matching", "cl.sh"), *args],
-                                                      capture_output=True, text=True)
-    return key, (obj if r.returncode == 0 else None), (r.stdout + r.stderr)[-2000:]
+    srcpath = os.path.abspath(os.path.join(ROOT, "match", src))
+    args = ["/nologo", "/c", *resolve_flags(flags), INCLUDE, "/Fo" + winpath(obj), winpath(srcpath)]
+    deps = obj + ".deps.json"
+    if not os.environ.get("NO_OBJ_CACHE") and os.path.exists(obj) and os.path.exists(deps):
+        try:
+            d = json.load(open(deps))
+            if d.get("args") == args and d.get("key") and _deps_key(args, d["files"]) == d["key"]:
+                return key, obj, ""
+        except (ValueError, KeyError, TypeError):
+            pass
+    if os.path.exists(deps):
+        os.remove(deps)
+    cargs = args[:-1] + ["/showIncludes", args[-1]]
+    r = cl_native(cargs) if NATIVE else subprocess.run([os.path.join(ROOT, "tools", "matching", "cl.sh"), *cargs],
+                                                       capture_output=True, text=True)
+    lines = r.stdout.splitlines()
+    incs = [_unixpath(l.split(_INCLUDING, 1)[1]) for l in lines if _INCLUDING in l]
+    out = "\n".join(l for l in lines if _INCLUDING not in l) + ("\n" if lines else "") + r.stderr
+    if r.returncode == 0:
+        files = [srcpath] + sorted(set(incs))
+        k = _deps_key(args, files)
+        if k:
+            with open(deps + ".tmp", "w") as f:
+                json.dump({"args": args, "files": files, "key": k}, f)
+            os.replace(deps + ".tmp", deps)
+    return key, (obj if r.returncode == 0 else None), out[-2000:]
 
 
 class Original:
