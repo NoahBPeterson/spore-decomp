@@ -142,3 +142,6 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?InterruptAnimation@cSPCreatureBase_s00c1_2310@@QAEIIHD@Z  00c12310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?PushBackDefault@cCurvePointVector@@QAEXXZ  00c1f650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?AssignDefinitionName@@YIXPAX0PAUStr@@@Z  00c14a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?WriteCreatureStateRecords@@YAXPAVcIObjectDatabaseOStream@SP@@PBUCreatureStateRecordVector@@@Z  00c0fba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?OnAddItem@CreatureBundleOwnerView@@UAEXPAUCreatureBundleView@@@Z  00c0d340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0dcb0@@YAMM@Z  00c0dcb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

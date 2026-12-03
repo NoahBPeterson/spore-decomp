@@ -15,6 +15,9 @@ extern "C" unsigned g_15716d0;
 // <new> through <memory>/<xmemory> (C2084).  Same hand guard as SPGraphicsModelManager.cpp (rewrite.py placement_new_guard).
 #define __PLACEMENT_NEW_INLINE
 #include "game/types.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "SP/cPropertyList.h"
+#include "EA/ResourceMan/Record.h"
 #include "sse_helpers.h"
 #include "SP/cCreatureLocomotion.h"
 
@@ -8113,20 +8116,57 @@ float* __thiscall CCB_s00c0_ce80::d310(float* param_2, int param_3)
     return param_2;
 }
 
+// Bounded retail views: the bundle container is the creature's +0x34 base,
+// and its spatial interface is at +0xc0. Generated dev layouts differ here.
+struct BundleSpatialView {
+    struct VTable {
+        void* mBeforeGetPosition[0x2c / 4];
+        const cSPVector3& (__thiscall* GetPosition)(const BundleSpatialView*);
+        void* mMethodsBeforeSetPosition[2];
+        void (__thiscall* SetPosition)(BundleSpatialView*, const cSPVector3&);
+    };
+    VTable* mpVTable;
+    const cSPVector3& GetPosition() const { return mpVTable->GetPosition(this); }
+};
+struct CreatureBundleView {
+    uint32_t mGameData[0x34 / 4];
+    BundleSpatialView mSpatial;
+    uint32_t mBundleState[(0x130 - 0x38) / 4];
+    uint32_t mPlacementState;
+};
+struct CreatureGameDataView : EA::COM::IRefCount {
+    uint32_t mGameData[0x30 / 4];
+};
+struct CreatureBundleContainerView {
+    virtual ~CreatureBundleContainerView();
+    virtual void GetBundlePosition();
+    virtual void OnAddItem(CreatureBundleView* bundle);
+    uint32_t mBundleList[5];
+    EA::COM::IRefCount* mpOwner;
+    int mContainerCapacity;
+    float mBundleCapacity;
+};
+struct CreatureBundleOwnerView : CreatureGameDataView, CreatureBundleContainerView {
+    uint32_t mInteractionState[(0xc0 - 0x58) / 4];
+    BundleSpatialView mSpatial;
+    virtual void OnAddItem(CreatureBundleView* bundle);
+};
+
 // @ 0x00c0d340
-void __thiscall CCB_s00c0_ce80::d340(int param_2)
+void CreatureBundleOwnerView::OnAddItem(CreatureBundleView* bundle)
 {
-    void* iVar2 = *(void**)((char*)param_2 + 0x34);
-    *(uint32_t*)((char*)param_2 + 0x130) = 0;
-    float* u = (float*)(*(float*(__thiscall**)(void*))((*(void***)((char*)this + 0x8c))[0x2c / 4]))((char*)this + 0x8c);
-    void* self2 = (char*)param_2 + 0x34;
-    (*(void(__thiscall**)(void*, void*))(*(void**)((char*)iVar2 + 0x38)))(self2, u);
-    void* piVar3 = *(void**)((char*)this + 0x18);
-    void* piVar1 = (char*)this - 0x34;
-    if (piVar1 != piVar3) {
-        if (piVar1) (*(void(__thiscall**)(void*))((*(void***)piVar1)[0]))(piVar1);
-        *(void**)((char*)this + 0x18) = piVar1;
-        if (piVar3) (*(void(__thiscall**)(void*))((*(void***)piVar3)[1]))(piVar3);
+    BundleSpatialView::VTable* methods = bundle->mSpatial.mpVTable;
+    BundleSpatialView* spatial = &mSpatial;
+    bundle->mPlacementState = 0;
+    methods->SetPosition(&bundle->mSpatial, spatial->mpVTable->GetPosition(spatial));
+    EA::COM::IRefCount* previous = mpOwner;
+    EA::COM::IRefCount* owner = this;
+    if (owner != previous) {
+        if (owner)
+            owner->AddRef();
+        mpOwner = owner;
+        if (previous)
+            previous->Release();
     }
 }
 
@@ -8352,20 +8392,32 @@ float __cdecl FUN_00c0db80(float param_1, int param_2)
     return param_1 - fVar7 * param_1;
 }
 
+struct CreatureModePropertyManager {
+    const SP::cPropertyList* GetProperties(void* mode, bool usePlanet); // 0x00b1daf0
+};
+CreatureModePropertyManager* __cdecl GetCreatureModePropertyManager(); // 0x00b3d320
+extern const float kCreatureSizeReduction; // 0x013eb8a0
+
+struct CreatureSizeProperty {
+    float mReduction;
+    const EA::Variant* mpProperty;
+};
+
 // @ 0x00c0dcb0
-float __cdecl FUN_00c0dcb0(float param_1)
+float __cdecl FUN_00c0dcb0(float size)
 {
-    void* a = FUN_00b3d320(SP_GetCurrentGameMode());
-    void* t = ((F_b1daf0*)a)->f();
-    float local_8 = GF(0x13eb8a0);
-    if (t != 0) {
-        void* h = 0;
-        ((F_terrain*)t)->q(0x7422b3b, &h);
-        h = 0;
-        if (((F_terrain*)t)->q(0x760c184, &h) && *(short*)((char*)h + 0x12) == 0xd)
-            local_8 = *((F_41ea70*)h)->f();
+    const SP::cPropertyList* properties =
+        GetCreatureModePropertyManager()->GetProperties(SP_GetCurrentGameMode(), true);
+    CreatureSizeProperty value;
+    value.mReduction = kCreatureSizeReduction;
+    if (properties) {
+        properties->GetProperty(0x7422b3b, &value.mpProperty);
+        if (properties->GetProperty(0x760c184, &value.mpProperty) &&
+            value.mpProperty->mTypeId == EA::Variant::kTypeFloat)
+            value.mReduction = *reinterpret_cast<F_41ea70*>(
+                const_cast<EA::Variant*>(value.mpProperty))->f();
     }
-    return param_1 - local_8 * param_1;
+    return size - value.mReduction * size;
 }
 
 // @ 0x00c0dd40
@@ -9241,20 +9293,39 @@ void __thiscall CAN::fb80(int, int)
     if (c != 0) ((F_a047d0*)c)->f(1);
 }
 
-// @ 0x00c0fba0
-void __cdecl FUN_00c0fba0(int* self, int* vec)
+struct CreatureStateRecord {
+    unsigned char mFlags[2];
+    unsigned short mReserved;
+    float mValue;
+    double mTime;
+};
+struct CreatureStateRecordVector {
+    CreatureStateRecord* mpBegin;
+    CreatureStateRecord* mpEnd;
+    CreatureStateRecord* mpCapacity;
+};
+SP::cIObjectDatabaseOStream* __cdecl WriteCreatureStateRecord(
+    SP::cIObjectDatabaseOStream*, const CreatureStateRecord*); // 0x00c0b030
+
+static __forceinline void WriteCreatureStateCount(EA::IO::IStream* stream, int count)
 {
-    int count = (vec[1] - vec[0]) >> 4;
-    int* o = (int*)(*(void*(__thiscall**)(int*))((*(int**)self)[0x20 / 4]))(self);
-    void* s = (*(void*(__thiscall**)(void*))((*(void***)o)[0x18 / 4]))(o);
-    FUN_0093aa70(s, &count, 1, 0);
-    int* p = (int*)vec[0];
-    int* end = (int*)vec[1];
-    while (p != end) {
-        FUN_00c0b030(self, p);
-        p += 4;
+    FUN_0093aa70(stream, &count, 1, 0);
+}
+
+// @ 0x00c0fba0
+void __cdecl WriteCreatureStateRecords(SP::cIObjectDatabaseOStream* output,
+                                     const CreatureStateRecordVector* records)
+{
+    int count = records->mpEnd - records->mpBegin;
+    EA::ResourceMan::Record* resource = output->GetRecord();
+    WriteCreatureStateCount(resource->GetStream(), count);
+    CreatureStateRecord* current = records->mpBegin;
+    CreatureStateRecord* end = records->mpEnd;
+    while (current != end) {
+        WriteCreatureStateRecord(output, current);
+        ++current;
     }
-    (*(void(__thiscall**)(int*))((*(int**)self)[0x1c / 4]))(self);
+    output->IsGood();
 }
 
 // @ 0x00c0fc10
