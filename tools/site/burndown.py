@@ -39,7 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
 import readability as RD   # noqa: E402
 
-VERSION = 1           # bump when a blob's counts change meaning: the cache is then rebuilt
+VERSION = 2           # bump when a blob's counts change meaning: the cache is then rebuilt
 PATHS = ("src/game", "match/slices")   # types / readability / placement: src/game only; migration: match/slices
 AGG = 3                   # bump when what a commit's totals count changes (the blob counts stay)
 GEN = "src/game/include/"
@@ -276,7 +276,7 @@ CSS = """.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px
 
 CREDIT_FROM = "2026-12-01"    # the leaderboard counts pull requests merged from this day on (UTC), not earlier ones
 GROUPS = (("types", ("copies", "address", "partial", "view_casts")),
-          ("readability", ("rd_offsets", "rd_casts", "rd_names", "rd_locals")),
+          ("readability", ("rd_offsets", "rd_casts", "rd_names", "rd_locals", "rd_caselits")),
           ("placement", ("at_functions",)),
           ("migration", ("slice_functions",)))
 
@@ -351,7 +351,9 @@ def body(fps, cache=None, prs_path=None):
                              ("rd_names", "Placeholder names", "<code>FUN_00abcdef</code>, <code>g_1483f74</code>, "
                               "address-suffixed classes."),
                              ("rd_locals", "Machine variable names", "<code>t1001</code>, <code>param_1</code>, "
-                              "<code>iVar1</code>.")):
+                              "<code>iVar1</code>."),
+                             ("rd_caselits", "Numbered cases", "<code>case 0x5d68776:</code> where the original names "
+                              "an enum value or constant (0x100 and up).")):
         h.append(tile(pts, key, title, what, "var(--equiv)"))
     h.append('</div><h2>Placement</h2><p class="note">Files under <code>src/game</code> are named after the development '
              'build\'s object files. Functions whose object file is not known yet live in placeholder files named by '

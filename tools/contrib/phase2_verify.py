@@ -569,7 +569,7 @@ def main():
         # Burndown exact group delta summary
         before, after = burndown_delta(repo, base_sha, head_sha, git_env=git_env)
         t_keys = ("copies", "address", "partial", "view_casts")
-        r_keys = ("rd_offsets", "rd_casts", "rd_names", "rd_locals")
+        r_keys = ("rd_offsets", "rd_casts", "rd_names", "rd_locals", "rd_caselits")
         tb, ta = sum(before[k] for k in t_keys), sum(after[k] for k in t_keys)
         rb, ra = sum(before[k] for k in r_keys), sum(after[k] for k in r_keys)
         print("\n=== Burndown delta (src/game) ===")
