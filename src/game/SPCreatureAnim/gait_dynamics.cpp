@@ -785,6 +785,11 @@ struct RootAxisHolder {
     float   mAxis;             // +0x18
 };
 
+struct Vec3Copy_009cfa90 {
+    float x, y, z;
+    Vec3Copy_009cfa90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3Copy_009cfa90(const Vec3Copy_009cfa90& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct RetailDynamicsFoot {    // retail size 0x108 (vs dev nSPCreatureAnim::dynamics_foot 0xf0)
     union {
         float               pos[3];             // +0x00
@@ -849,6 +854,7 @@ struct RetailDynamicsFoot {    // retail size 0x108 (vs dev nSPCreatureAnim::dyn
     void   UpdateStance();                                          // 0x009cf3c0
     float  CalcBendBlendFactor(RetailGaitParams* pRoot, float t);   // 0x009cf740
     float  GetDeltaCoordinate(int idx, void* pRoot, Vec4f v);       // 0x009cf7d0
+    float  GetDeltaCoordinate(int idx, void* pRoot, Vec3Copy_009cfa90 v, float w); // 0x009cf7d0
     Vec4f* CalcDeltaRootPosition(Vec4f* out, void* pRoot, Vec4f v); // 0x009cfa90
     void   UpdateFootOffset(RetailGaitParams* p);                   // 0x009d42b0
     void   UpdateOrbit(RetailGaitParams* p);                        // 0x009d46d0
@@ -2257,18 +2263,20 @@ void __cdecl UnguardedInsertionSortFeet(RetailDynamicsFoot* begin, RetailDynamic
 // @ 0x009ceb50
 RetailDynamicsFoot* __cdecl MedianFoot(RetailDynamicsFoot* a, RetailDynamicsFoot* b, RetailDynamicsFoot* c)
 {
-    if (a->f_ac <= b->f_ac) {
-        if (a->f_ac > c->f_ac)
-            return a;
-        if (b->f_ac > c->f_ac)
-            return c;
-        return b;
-    } else {
-        if (b->f_ac > c->f_ac)
+    SAGreater cmp;
+    if (cmp(*a, *b)) {
+        if (cmp(*b, *c))
             return b;
-        if (a->f_ac <= c->f_ac)
+        else if (cmp(*a, *c))
+            return c;
+        else
             return a;
+    } else if (cmp(*a, *c)) {
+        return a;
+    } else if (cmp(*b, *c)) {
         return c;
+    } else {
+        return b;
     }
 }
 
@@ -2552,8 +2560,11 @@ Vec4f* RetailDynamicsFoot::CalcDeltaRootPosition(Vec4f* out, void* pRoot, Vec4f 
     out->x = 0.0f;
     out->y = 0.0f;
     out->z = 0.0f;
-    for (int i = 0; i < 3; ++i)
-        (&out->x)[i] += GetDeltaCoordinate(i, pRoot, v);
+    for (int i = 0; i < 3; ++i) {
+        float vx = v.x;
+        _ReadWriteBarrier();
+        (&out->x)[i] += GetDeltaCoordinate(i, pRoot, Vec3Copy_009cfa90(vx, v.y, v.z), v.w);
+    }
     return out;
 }
 

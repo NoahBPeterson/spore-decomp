@@ -480,9 +480,38 @@ int  FUN_00a17100(int self);
 struct PHTable {
     void FreeBuckets(int* buckets, unsigned n);
 };
-struct TrackCopy {
-    void Reserve(int count, void* p);   // 0x00a3d4c0 (thiscall: this in ECX)
-    int* CopyCtor(int* src);            // 0x00a3db50
+struct TrackCopyElem_00a3db50 {
+    int pad[8];
+};
+struct TrackCopyAlloc_00a3db50 {
+    int mA1;
+    int mA2;
+};
+struct TrackCopyBase_00a3db50 {
+    TrackCopyElem_00a3db50* mpBegin;
+    TrackCopyElem_00a3db50* mpEnd;
+    TrackCopyElem_00a3db50* mpCapacity;
+    TrackCopyAlloc_00a3db50 mAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    TrackCopyBase_00a3db50(unsigned n, const TrackCopyAlloc_00a3db50& alloc);   // 0x00a3d4c0
+    ~TrackCopyBase_00a3db50();
+};
+struct false_type_00a3db50 {
+    false_type_00a3db50() {}
+};
+template <typename T>
+struct generic_iterator_00a3db50 {
+    T* mIterator;
+    explicit generic_iterator_00a3db50(T* x) : mIterator(x) {}
+    T* base() const { return mIterator; }
+};
+generic_iterator_00a3db50<TrackCopyElem_00a3db50> FUN_00a3d810_00a3db50(
+    generic_iterator_00a3db50<const TrackCopyElem_00a3db50> first,
+    generic_iterator_00a3db50<const TrackCopyElem_00a3db50> last,
+    generic_iterator_00a3db50<TrackCopyElem_00a3db50> dest,
+    false_type_00a3db50);   // 0x00a3d810
+struct TrackCopy : TrackCopyBase_00a3db50 {
+    TrackCopy(const TrackCopy& src);            // 0x00a3db50
 };
 void FUN_00a3cb20(void);
 bool eastl_hashtable_find(void* map, void* key);                    // 0x00645ed0
@@ -1277,13 +1306,16 @@ void TrackVec::Dtor()
 }
 
 // @ 0x00a3db50
-int* TrackCopy::CopyCtor(int* src)
+TrackCopy::TrackCopy(const TrackCopy& src)
+    : TrackCopyBase_00a3db50(src.size(), src.mAllocator)
 {
-    int* out = (int*)this;
-    Reserve((src[1] - *src) >> 5, src + 3);
-    FUN_00a3d810(&src, (int*)*src, (int*)src[1], *out, src);
-    out[1] = (int)src;
-    return out;
+    const generic_iterator_00a3db50<TrackCopyElem_00a3db50> i(
+        FUN_00a3d810_00a3db50(
+            generic_iterator_00a3db50<const TrackCopyElem_00a3db50>(src.mpBegin),
+            generic_iterator_00a3db50<const TrackCopyElem_00a3db50>(src.mpEnd),
+            generic_iterator_00a3db50<TrackCopyElem_00a3db50>(mpBegin),
+            false_type_00a3db50()));
+    mpEnd = i.base();
 }
 
 // @ 0x00a3eef0

@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetOrCreate@Key2Map@@QAEPAXABUMapKey2@@@Z  00d0ff80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

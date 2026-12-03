@@ -320,13 +320,39 @@ public:
     FeedbackNode* mpRoot;       // +0x0c
     uint32_t mnSize;            // +0x10
 };
+struct CivNode_00badea0 {
+    CivNode_00badea0* mpRight;   // +0x00
+    CivNode_00badea0* mpLeft;    // +0x04
+    CivNode_00badea0* mpParent;  // +0x08
+    uint8_t mColor;              // +0x0c
+    uint8_t mPad[3];             // +0x0d
+    cCivilization* mFirst;       // +0x10
+    uint32_t mSecond;            // +0x14
+};
+struct CivIter_00badea0 {
+    CivNode_00badea0* mpNode;
+    CivIter_00badea0() {}
+    CivIter_00badea0(CivNode_00badea0* p) : mpNode(p) {}
+    CivIter_00badea0(const CivIter_00badea0& x) : mpNode(x.mpNode) {}
+};
+struct CivPair_00badea0 {
+    cCivilization* first;
+    uint32_t second;
+};
+static __forceinline CivIter_00badea0* SetZero_00badea0(CivPair_00badea0& v, CivIter_00badea0* o) {
+    v.second = 0;
+    return o;
+}
+struct CivTag_00badea0 {};
 class CivCounterMap {
 public:
-    uint32_t& GetCounter(cCivilization* pKey);      // 0x00badea0
-    void DoInsertValue(FeedbackNode* pParent, const uint32_t* pKey,
-                       uint32_t nValue);            // 0x00baa660
+    uint32_t& GetCounter(cCivilization* const& pKey);      // 0x00badea0
+    void DoInsertValue(CivIter_00badea0* out, CivIter_00badea0 pos,
+                       const CivPair_00badea0& val,
+                       CivTag_00badea0 tag);               // 0x00baa660
 
-    RbTree mTree;               // +0x00
+    uint32_t mPad00;             // +0x00
+    CivNode_00badea0 mAnchor;    // +0x04 (root at +0x0c = mAnchor.mpParent)
 };
 class FeedbackMap {
 public:
@@ -2212,24 +2238,27 @@ void cStarManager::UpdateItem(void* pItem, void* pConfig)
 }
 
 // @ 0x00badea0
-uint32_t& CivCounterMap::GetCounter(cCivilization* pKey)
+uint32_t& CivCounterMap::GetCounter(cCivilization* const& pKey)
 {
-    FeedbackNode* pAnchor = mTree.mpAnchor;
-    FeedbackNode* pParent = pAnchor;
-    FeedbackNode* pNode = mTree.mpRoot;
-    while (pNode != nullptr) {
-        if (pNode->mnKey < (uint32_t)(size_t)pKey) {
-            pNode = pNode->mpLeft;
+    CivNode_00badea0* pTemp = &mAnchor;
+    CivNode_00badea0* pCurrent = mAnchor.mpParent;
+    while (pCurrent != nullptr) {
+        if (!(pCurrent->mFirst < pKey)) {
+            pTemp = pCurrent;
+            pCurrent = pCurrent->mpLeft;
         } else {
-            pParent = pNode;
-            pNode = pNode->mpRight;
+            pCurrent = pCurrent->mpRight;
         }
     }
-    if (pParent != pAnchor && (uint32_t)(size_t)pParent->mnKey >= (uint32_t)(size_t)pKey)
-        return *(uint32_t*)&pParent->mpValue;
-
-    DoInsertValue(pParent, (const uint32_t*)&pKey, 0);
-    return *(uint32_t*)&pParent->mpValue;
+    CivIter_00badea0 it(pTemp);
+    if (it.mpNode == &mAnchor || pKey < it.mpNode->mFirst) {
+        CivIter_00badea0 out;
+        CivPair_00badea0 val;
+        val.first = pKey;
+        DoInsertValue(SetZero_00badea0(val, &out), it, val, CivTag_00badea0());
+        it = out;
+    }
+    return it.mpNode->mSecond;
 }
 
 // @ 0x00e04270

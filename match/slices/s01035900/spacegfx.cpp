@@ -87,6 +87,13 @@ struct WorldObj { virtual void w00(); virtual void w04(); virtual void w08(); vi
                   virtual void w20(); virtual void w24(); virtual void w28(); virtual void w2c();
                   virtual void* GetSub(); };                                 // +0x38
 
+template <class T>
+struct AutoRefCount_010363a0 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+
 // the "render manager" returned by FUN_00b3d470()
 struct RenderMgr {
     uint8_t  pad00[0x60];
@@ -104,8 +111,8 @@ struct RenderMgr {
     uint8_t  pad8c[0x94 - 0x8c];
     GfxObj2* mpA94;                                              // +0x94
     GfxObj*  mpA98;                                              // +0x98
-    GfxObj2* mpA9c;                                              // +0x9c
-    GfxObj2* mpAa0;                                              // +0xa0
+    AutoRefCount_010363a0<GfxObj2> mpA9c;                        // +0x9c
+    AutoRefCount_010363a0<GfxObj2> mpAa0;                        // +0xa0
     GfxObj*  mpAa4;                                              // +0xa4
     uint8_t  pada8[0xac - 0xa8];
     GfxObj*  mpAac;                                              // +0xac
@@ -241,10 +248,10 @@ void FUN_010362e0()
 // @ 0x010363a0
 void cSPSpaceGfx::FUN_010363a0()
 {
-    ((WinMgr*)FUN_0067dd50())->Set((void*)0x15b7840, 5, 0);
-    ((WinMgr*)FUN_0067dd50())->Set((void*)0x15b7840, 0xd, 0);
-    ((WinMgr*)FUN_0067dd50())->Set((void*)0x15b7840, 4, 0);
-    ((WinMgr*)FUN_0067dd50())->Set((void*)0x15b7840, 6, 0);
+    ((WinMgr*)FUN_0067dd50())->Set(&s_pTreeRoot, 5, 0);
+    ((WinMgr*)FUN_0067dd50())->Set(&s_pTreeRoot, 0xd, 0);
+    ((WinMgr*)FUN_0067dd50())->Set(&s_pTreeRoot, 4, 0);
+    ((WinMgr*)FUN_0067dd50())->Set(&s_pTreeRoot, 6, 0);
 
     mpA94->Act(0);
     mpA98->Act(0);
@@ -252,9 +259,7 @@ void cSPSpaceGfx::FUN_010363a0()
     mpAa4->Act(0);
     mpAb0->Act(0);
 
-    AppRoot* app = SP_App();
-    GfxObj2* obj = (GfxObj2*)FUN_00b3d470()->mpAa0;
-    obj->SetPair((void*)0x15b7844, app->GetWorld());
+    FUN_00b3d470()->mpAa0->SetPair(&s_pTreeRoot2, SP_App()->GetWorld());
 
     FUN_00b3d470()->mpA9c->Act9(2);
 
@@ -374,7 +379,10 @@ void cSPSpaceGfx::FUN_010367e0(char v)
     while (node != sentinel) {
         void** pp = node->mppObject;
         void* o = *pp;
-        ((void(*)(void*, int))((void**)*(void**)o)[0x16c / 4])(pp, v);
+        if (v)
+            ((void(__thiscall*)(void*, void*, int))((void**)*(void**)o)[0x16c / 4])(o, pp, 1);
+        else
+            ((void(__thiscall*)(void*, void*, int))((void**)*(void**)o)[0x16c / 4])(o, pp, 0);
         node = (GfxNode*)RBTreeIncrement(node);
     }
 }

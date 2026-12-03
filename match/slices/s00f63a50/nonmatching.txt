@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00f63bf0  112  SP_ReadLevel: complete and same 257-byte size; cl assigns `level` to ebx instead of edi, shifting the whole register allocation
-00f63e10  63  SP_AngleToCos: complete, `double` return in st0; only x87/xmm operand order and the constant-load form of the 1/(s+|a|) blend differ
 00f63eb0  630  cDistGrid::Init: complete 6x5x2^n nested-loop port (writes directions and min/max heights from the terrain map set); cl hoists the x87 sqrt/div chain and reassociates the cell-index swizzle into different temporaries, source byte-size 755 vs 717

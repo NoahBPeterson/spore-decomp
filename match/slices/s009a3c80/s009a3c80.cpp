@@ -181,15 +181,18 @@ void nSPCreatureAnim::AnimTree::FUN_009a3c80(void* node)
 // ---------------------------------------------------------------------------
 // 0x009a3ef0  cache shutdown (clears both global anim-cache trees)
 // ---------------------------------------------------------------------------
+namespace nSPCreatureAnim {
+extern AnimTree* g_animTreeA;
+extern AnimTree* g_animTreeB;
+}
+
 // @ 0x009a3ef0
 void nSPCreatureAnim::FUN_009a3ef0()
 {
-    nSPCreatureAnim::AnimTree* treeA = *(nSPCreatureAnim::AnimTree**)0x166c058;
-    if (treeA != 0)
-        treeA->ClearA();
-    nSPCreatureAnim::AnimTree* treeB = *(nSPCreatureAnim::AnimTree**)0x166c05c;
-    if (treeB != 0)
-        treeB->ClearB();
+    if (g_animTreeA != 0)
+        g_animTreeA->ClearA();
+    if (g_animTreeB != 0)
+        g_animTreeB->ClearB();
 }
 
 // ---------------------------------------------------------------------------

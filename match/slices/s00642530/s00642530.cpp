@@ -274,6 +274,7 @@ struct KVMap {
     Iter lower_bound(const Key3* k);
     RCRef* operator_idx(const Key3* k);
     void DoInsertValueHint(Iter* out, Iter hint, const KV* kv, Tag);
+    void DoInsertValueHint_00643ac0(Iter* out, Iter hint, const KV* kv, Tag);
     Iter DoInsertValueHintK(Iter hint, const KV* kv, Tag);
     void DoInsertValueImpl(Iter* out, RBNode* parent, const KV* kv, Tag);
     void DoInsertValue(Iter* out, const KV* kv, Tag);
@@ -476,14 +477,33 @@ uint32_t* MapUU::operator_idx(const uint32_t* k) {
     return &((UUNode*)pEnd)->val;
 }
 
+struct KV_00643ac0 {
+    Key3 key; RCRef val;
+};
+static inline Iter* ZeroVal_00643ac0(RCRef* r, Iter* out) {
+    r->mp = 0;
+    return out;
+}
+static inline RBNode* EndNode_00643ac0(RBNode* a) {
+    Iter e; e.n = a;
+    return e.n;
+}
 // @ 0x643ac0
 RCRef* KVMap::operator_idx(const Key3* k) {
-    Iter it = lower_bound(k);
-    if (it.n == &anchor || *k < ((KNode*)it.n)->key) {
-        KV v(*k);
-        it = DoInsertValueHintK(it, &v, Tag());
+    RBNode* n;
+    {
+        Iter it = lower_bound(k);
+        n = it.n;
     }
-    return &((KNode*)it.n)->val;
+    if (n == EndNode_00643ac0(&anchor) || *k < ((KNode*)n)->key) {
+        KV_00643ac0 v;
+        v.key = *k;
+        Iter hi; hi.n = n;
+        Iter it;
+        DoInsertValueHint_00643ac0(ZeroVal_00643ac0(&v.val, &it), hi, (const KV*)&v, Tag());
+        n = it.n;
+    }
+    return &((KNode*)n)->val;
 }
 // --- equivalence checker address annotations
     void EASTL_allocator_allocate(...); // 0x00f473a0

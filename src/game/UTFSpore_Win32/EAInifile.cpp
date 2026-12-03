@@ -82,10 +82,29 @@ struct WideStr {
 
     WideStr() { mpBegin = gEmptyWString; mpEnd = gEmptyWString; mpCapacity = gEmptyWString + 1; }
     WideStr(const wchar_t* p, const Alloc& a);                  // 0x0041df50
+    WideStr(const WideStr& x)
+        : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const unsigned n = static_cast<unsigned>(pEnd - pBegin);
+        AllocateSelf(static_cast<int>(n + 1));
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
     ~WideStr() { DeallocateSelf(); }
     __declspec(noinline) void DeallocateSelf();                 // 0x00933960
     void assign(const wchar_t* begin, const wchar_t* end);      // 0x00423650
     void AllocateSelf(int n);                                   // 0x00429760
+
+    static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+    {
+        const unsigned n = static_cast<unsigned>(pSourceEnd - pSource);
+        WString_copy(pDestination, pSource, n * sizeof(wchar_t));
+        return pDestination + n;
+    }
 };
 
 inline bool operator<(const WideStr& left, const WideStr& right)
@@ -479,17 +498,9 @@ bool IniFileImpl::ConvertAndWriteStream(void* a, int n)
 }
 
 // @ 0x009337f0
-PairPos* WString_ctor(PairPos* dst, const PairPos* src)
+__declspec(noinline) PairPos::PairPos(const PairPos& other)
+    : first(other.first), second(other.second)
 {
-    dst->first.mpBegin = 0; dst->first.mpEnd = 0; dst->first.mpCapacity = 0;
-    int n = static_cast<int>(reinterpret_cast<const char*>(src->first.mpEnd) -
-                             reinterpret_cast<const char*>(src->first.mpBegin)) >> 1;
-    WStr_AllocateSelf(&dst->first, n + 1);
-    WString_copy(dst->first.mpBegin, src->first.mpBegin, n * 2);
-    dst->first.mpEnd = dst->first.mpBegin + n;
-    *dst->first.mpEnd = 0;
-    dst->second = src->second;
-    return dst;
 }
 
 // @ 0x00933850

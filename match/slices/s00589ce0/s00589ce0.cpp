@@ -219,7 +219,7 @@ struct LocalStateVec {
 
 struct ModelMem { char pad0[0xC]; Key12 key; char pad1[0x40]; uint f58; };
 
-inline uint* FindU(uint* f, uint* l, const uint& v) { for (; f != l && *f != v; ++f) {} return f; }
+inline uint* FindU(uint* f, uint* l, uint v) { for (; f != l && *f != v; ++f) {} return f; }
 
 namespace SP {
 
@@ -366,14 +366,16 @@ void cAppModeEditorBase::LoadModelInternal(void* model) {
         FUN_00572220(model);
         PrepareAppForNewModel(model);
         ((EditorUIEx*)M(void*, 0x78))->FUN_005dd1d0();
-        uint* begin = M(uint*, 0x334);
-        uint* end = M(uint*, 0x338);
         ModelMem* m = M(ModelMem*, 0x98);
-        uint* p = FindU(begin, end, m->f58);
-        if (p == end && (((char*)end - (char*)begin) & ~3) == 4) {
-            m->f58 = *begin;
+        uint val = m->f58;
+        uint* p = FindU(M(uint*, 0x334), M(uint*, 0x338), val);
+        uint* e = M(uint*, 0x338);
+        if (p == e && (size_t)(e - M(uint*, 0x334)) == 1) {
+            if ((uintptr_t)e & 0x100) saveable = 1;
+            else if ((uintptr_t)e & 0x200) saveable = 1;
+            else saveable = 1;
+            m->f58 = *M(uint*, 0x334);
             M(uint8_t, 0x4b0) = 0;
-            saveable = 1;
         }
         if (M(uint8_t, 0x20e)) {
             float sz = CalculateModelSize(M(void*, 0x98));

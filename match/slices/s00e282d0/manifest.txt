@@ -8,3 +8,4 @@ slices/s00e282d0/s00e282d0.cpp  ?RefreshInt@cPropertyBinding@@QAE_NPAUVariant@@@
 slices/s00e282d0/s00e282d0.cpp  ?RemoveItem@cSPUIPosse16@@QAEDPAXD@Z  00e285a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e282d0/s00e282d0.cpp  ?FUN_00e28660@cSizedVec8@@QAEPAXPAX@Z  00e28660  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e282d0/s00e282d0.cpp  ?FUN_00e28b20@@YAXPAXPAUVariant@@11M@Z  00e28b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e282d0/s00e282d0.cpp  ?FUN_00e28c40@@YAXPAXPAUVariant@@11M@Z  00e28c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast

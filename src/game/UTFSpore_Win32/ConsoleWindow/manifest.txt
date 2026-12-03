@@ -8,3 +8,4 @@
 ../src/game/UTFSpore_Win32/ConsoleWindow.cpp  ?Destroy@ConsoleWindow@@QAEXXZ  0096ac10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ConsoleWindow.cpp  ?DoMessage@ConsoleWindow@@QAE_NABVMessage@UTFWin@EA@@@Z  00969f00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ConsoleWindow.cpp  ?DoFindNode@@YGPAUChannelColorNode@@PAU1@PAPBDI@Z  0096a620  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ConsoleWindow.cpp  ?Shutdown@ConsoleWindow@@QAE_NXZ  00969b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

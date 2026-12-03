@@ -26,3 +26,4 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?AddLine@cPathSegmentList@@QAEXABUPoint2@@0@Z  005d5ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?IntersectLine@cPathShape@@QAEXABUVector2@@0PAV1@@Z  005d5cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?RemoveVertebraFromWorld@cSPEditorSpine_s005c_cc90@SP@@QAEXPAH@Z  005cdae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?NormalizeVector2@@YAXPAMPBM@Z  005ce2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

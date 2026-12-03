@@ -480,15 +480,18 @@ extern NodeAllocator gNodeAllocator;
 
 struct SpanIter {
     int count;
-    int base;
+    char* base;
     uint16_t f8, fa;
-    int* owner;
+    RefPtr<IRefObject> owner;
+    SpanIter(int c, char* b, uint16_t sz, IRefObject* o)
+    : count(c), base(b), f8(sz), fa(sz), owner(o) {}
 };
-struct SpanOwner {
-    void* vptr;
-    void* mpBegin;
-    void* mpEnd;
-    SpanIter* MakeIter(SpanIter* out);                          // @ 0x0072a130
+struct SpanOwner : IRefObject {
+    int mPad4;
+    int mPad8;
+    char* mpBegin;
+    char* mpEnd;
+    SpanIter MakeIter();                                        // @ 0x0072a130
 };
 struct SpanAlloc {
     int* mpBegin;                                               // +0x00
@@ -998,11 +1001,27 @@ void __cdecl WriteKdTreeNodes(int root, OutBuf* buf)
 // @ 0x00729ad0
 int RegionRangeList::Find(int x)
 {
-    int* p = (int*)mpBegin;
-    int n = (int)(mpEnd - mpBegin) / 0xc;
-    for (int i = 0; i < n; i++, p += 3) {
-        if (p[1] <= x && x < p[2])
-            return p[0];
+    typedef SP::cTriToRegionMap::cTriToRegionMapEntry Entry;
+    int n = (int)((Entry*)mpEnd - (Entry*)mpBegin);
+    int i = 0;
+    if (n > 0) {
+        Entry* p = (Entry*)mpBegin;
+        do {
+            if (p->mBegin <= x) {
+                if (n < x) {
+                    if (x < p->mEnd)
+                        return p->mRegionId;
+                } else if (i < x) {
+                    if (x < p->mEnd)
+                        return p->mRegionId;
+                } else {
+                    if (x < p->mEnd)
+                        return p->mRegionId;
+                }
+            }
+            ++i;
+            ++p;
+        } while (i < n);
     }
     return -1;
 }
@@ -1188,16 +1207,9 @@ __declspec(noinline) SplitNode* __fastcall ResetSplitNodeBounds(SplitNode* self)
 }
 
 // @ 0x0072a130
-SpanIter* SpanOwner::MakeIter(SpanIter* out)
+SpanIter SpanOwner::MakeIter()
 {
-    int base = (int)mpBegin;
-    out->count = ((int)mpEnd - base) / 0x30;
-    out->fa = 0x30;
-    out->base = base;
-    out->f8 = 0x30;
-    out->owner = (int*)this;
-    (*(void(**)(void))vptr)();
-    return out;
+    return SpanIter((int)(mpEnd - mpBegin) / 0x30, mpBegin, 0x30, this);
 }
 
 // @ 0x0072a180

@@ -1,0 +1,6 @@
+# 0x0058a1e0: c2's choices that make cl 15.00 build retail's bytes from s00589ce0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?LoadModelInternal@cAppModeEditorBase@SP@@QAEXPAX@Z t236 edi
+scratch ?LoadModelInternal@cAppModeEditorBase@SP@@QAEXPAX@Z t317 eax
+scratch ?LoadModelInternal@cAppModeEditorBase@SP@@QAEXPAX@Z t312 eax
+order ?LoadModelInternal@cAppModeEditorBase@SP@@QAEXPAX@Z 5 4 < 1

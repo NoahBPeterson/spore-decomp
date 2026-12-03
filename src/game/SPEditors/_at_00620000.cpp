@@ -780,24 +780,65 @@ bool PlayModeCreature::AtFirstTarget(const Vec3* p)
   return d[2] != 0.0f;
 }
 
+struct Vec_0062cd30 {
+  void* mpBegin;
+  void* mpEnd;
+  void* mpCap;
+  __forceinline void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+  void* erase(void* first, void* last); // 0x005c2170
+  __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+
+struct Arc_0062cd30 {
+  RefCountObj* p;
+  __forceinline void Init() { p = 0; }
+  __forceinline void Reset() {
+    RefCountObj* t = p;
+    if (t) { p = 0; t->Release(); }
+  }
+};
+
+struct Obj_0062cd30 {
+  void* vtbl;           // +0x00
+  int mnRefCount;       // +0x04
+  int f08, f0c, f10;    // +0x08..+0x10
+  int f14;              // +0x14
+  Arc_0062cd30 mp18;    // +0x18
+  int f1c;              // +0x1c
+  float f20;            // +0x20
+  unsigned char f24;    // +0x24
+  unsigned char pad25[3];
+  float f28;            // +0x28
+  int f2c, f30;         // +0x2c..+0x30
+  float f34;            // +0x34
+  Arc_0062cd30 mp38;    // +0x38
+  Vec_0062cd30 mVec;    // +0x3c
+
+  __forceinline void Clear() {
+    f08 = 0;
+    f0c = 0;
+    f10 = 0;
+    mp18.Reset();
+    f1c = -1;
+    f20 = 0.0f;
+    f24 = 0;
+    mp38.Reset();
+    mVec.clear();
+    f28 = 0.0f;
+    f34 = 0.0f;
+  }
+};
+
 // @ 0x0062cd30
 void* __fastcall FUN_0062cd30(void* self)
 {
-  char* s = (char*)self;
-  *(int*)(s + 4) = 0;
-  *(void**)s = (void*)&gVt13fe1bc;
-  *(int*)(s + 0x18) = 0;
-  *(int*)(s + 0x38) = 0;
-  Vec12* vec = (Vec12*)(s + 0x3c);
-  vec->a = 0; vec->b = 0; vec->c = 0;
-  *(int*)(s + 8) = 0;
-  *(int*)(s + 0xc) = 0;
-  *(int*)(s + 0x10) = 0;
-  *(int*)(s + 0x1c) = -1;
-  *(float*)(s + 0x20) = 0.0f;
-  *(unsigned char*)(s + 0x24) = 0;
-  *(float*)(s + 0x28) = 0.0f;
-  *(float*)(s + 0x34) = 0.0f;
+  Obj_0062cd30* o = (Obj_0062cd30*)self;
+  o->mnRefCount = 0;
+  o->vtbl = (void*)&gVt13fe1bc;
+  o->mp18.Init();
+  o->mp38.Init();
+  o->mVec.Init();
+  o->Clear();
   return self;
 }
 

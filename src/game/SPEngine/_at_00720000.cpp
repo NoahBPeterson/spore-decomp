@@ -21,17 +21,23 @@ struct Vertex3D {
 
 // ---- items of slice s0072b630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_0011e0744(void* a, void* b, int c);
-struct FixedBoolVector {
+struct FixedBoolVectorBase_0072c1e0 {
     char* mpBegin;                       // +0x00
     char* mpEnd;                         // +0x04
     char* mpCapacity;                    // +0x08
     int   mOverflow;                     // +0x0c
     char* mpPoolBegin;                   // +0x10
     int   mPad;                          // +0x14
+
+    FixedBoolVectorBase_0072c1e0(char* pool)
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mpPoolBegin(pool) {}
+    ~FixedBoolVectorBase_0072c1e0();
+    void insert(char* position, unsigned count, int value);      // 0x004c6560 vector<bool>::insert(pos,count,value)
+};
+struct FixedBoolVector : FixedBoolVectorBase_0072c1e0 {
     char  mBuffer[16];                   // +0x18
 
-    void insert(char* position, int count, int value);      // 0x004c6560 vector<bool>::insert(pos,count,value)
-    __declspec(noinline) FixedBoolVector* FUN_0072c1e0(unsigned count, int value);
+    __declspec(noinline) FixedBoolVector(unsigned count, int value);
 };
 // ---- items of slice s0072b630 end
 
@@ -510,25 +516,19 @@ Vertex3D* Obj15_20200(Vertex3D* first, Vertex3D* last, Vertex3D* dest)
 }
 
 // @ 0x0072c1e0
-FixedBoolVector* FixedBoolVector::FUN_0072c1e0(unsigned count, int value)
+FixedBoolVector::FixedBoolVector(unsigned count, int value)
+    : FixedBoolVectorBase_0072c1e0(mBuffer)
 {
-    char* buf = mBuffer;
-
-    mpBegin = buf;
-    mpEnd = buf;
-    mpCapacity = buf + 16;
-    mpPoolBegin = buf;
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mpBegin + 16;
+    char* pos = mpEnd;
     if (count > 0) {
-        insert(mpEnd, count, value);
-        return this;
+        insert(pos, count, value);
+        return;
     }
-    // count == 0: the inlined tail of vector<bool>::insert is the empty range copy of the elements
-    // after the insertion point (always empty here, the point is the end) plus the end adjustment.
-    char* src = mpEnd;
-    char* dst = src + count;
-    FUN_0011e0744(dst, src, src - dst + count);
-    mpEnd = mpEnd + count;
-    return this;
+    char* dst = pos + count;
+    FUN_0011e0744(dst, pos, (int)(mpEnd - pos));
+    mpEnd += (dst - pos);
 }
 
 // @ 0x0072d5a0

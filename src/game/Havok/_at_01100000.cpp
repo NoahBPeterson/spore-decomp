@@ -3844,31 +3844,6 @@ void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p)
     }
 }
 
-// @ 0x0110fd70
-void FUN_0110fd70(unsigned char* p, int index)
-{
-    unsigned int n = (unsigned char)(p[2] - 1);
-    p[2] = (unsigned char)n;
-    unsigned char* src = p + n * 8;
-    unsigned char* dst = p + (unsigned int)index * 8;
-    *(uint32_t*)(dst + 4) = *(uint32_t*)(src + 4);
-    *(uint32_t*)(dst + 8) = *(uint32_t*)(src + 8);
-
-    src = p + (unsigned int)p[2] * 8 + 0xc;
-    dst = p + (unsigned int)p[2] * 8 + 4;
-    int nslots = ((int)p[1] - 1 + (int)p[0]) >> 1;
-    if (nslots >= 0) {
-        int n2 = nslots + 1;
-        do {
-            *(uint32_t*)dst = *(uint32_t*)src;
-            dst += 4;
-            src += 4;
-        } while (--n2 != 0);
-    }
-
-    hkGskManifold_removeUnusedVertices(p);
-}
-
 // the hkGskManifoldWork sink 0x0110fdd0 calls into (slot 4 is its removePoint virtual)
 struct hkRemovePointSink { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void addCdPoint(int idx); };
 

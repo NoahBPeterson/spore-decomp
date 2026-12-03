@@ -1370,20 +1370,19 @@ uint32_t RandomMersenneTwister_s0093_6090::Reload()
 namespace EA { namespace Random {
 void RandomMersenneTwister_s0093_6090::InitState(uint32_t seed)
 {
-    int n = 0x270;
     uint32_t* p = mState;
+    int n = 0x270;
     uint32_t s = seed;
     if (s == 0xffffffff)
         s = (uint32_t)__rdtsc();
     s |= 1;
-    do {
-        uint32_t t = s * 0x10dcd;
+    while (n--) {
         *p = s & 0xffff0000;
-        _ReadWriteBarrier();
-        *p |= t >> 16;
-        s = t * 0x10dcd + 0x10dce;
+        s *= 0x10dcd;
+        *p |= s >> 16;
         p++;
-    } while (--n);
+        s = s * 0x10dcd + 0x10dce;
+    }
     Reload();
 }
 }}  // namespace EA::Random

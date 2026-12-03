@@ -114,6 +114,36 @@ Elem16* __cdecl CopyBackwardRefPairs(Elem16*, Elem16*, Elem16*);                
 Elem16* __cdecl CopyElem16(Elem16*, Elem16*, Elem16*);                              // 0x007c7e10
 const Elem16* __cdecl LowerBoundKey64(const Elem16*, const Elem16*, const uint64_t*, eastl::MapCompare);  // 0x007c8160
 const uint32_t* __cdecl LowerBoundSet(const uint32_t*, const uint32_t*, const uint32_t*, eastl::MapCompare);  // 0x00555a20
+const Elem16* __cdecl LowerBoundKey64(const Elem16* first, const Elem16* last, const uint64_t* value, eastl::MapCompare) {  // 0x007c8160
+    int d = (int)(last - first);
+    while (d > 0) {
+        const Elem16* i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if (*(const uint64_t*)i < *value) {
+            first = ++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return first;
+}
+const uint32_t* __cdecl LowerBoundSet(const uint32_t* first, const uint32_t* last, const uint32_t* value, eastl::MapCompare) {  // 0x00555a20
+    int d = (int)(last - first);
+    while (d > 0) {
+        const uint32_t* i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if (*i < *value) {
+            first = ++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return first;
+}
 
 inline PropPair* RelocatePairs(PropPair* first, PropPair* last, PropPair* dest) {
     PropPair* const pEnd = UninitializedCopy(first, last, dest);
@@ -198,6 +228,26 @@ struct Elem16Vector {
     void DoInsertValue(Elem16* position, const Elem16& value);       // 0x006133b0
     Elem16* insert(Elem16* position, const Elem16& value);           // 0x006139a0
     Elem16* insertHint(Elem16* hint, const Elem16& value);           // 0x00613bf0
+    Elem16* end() { return mpEnd; }
+    eastl::pair<Elem16*, Elem16*> equal_range(const uint64_t& key) {
+        Elem16* const it = (Elem16*)LowerBoundKey64(mpBegin, mpEnd, &key, mCompare);
+        if (it == mpEnd || key < *(const uint64_t*)it)
+            return eastl::pair<Elem16*, Elem16*>(it, it);
+        return eastl::pair<Elem16*, Elem16*>(it, it + 1);
+    }
+    Elem16* find(const uint64_t& key) {
+        const eastl::pair<Elem16*, Elem16*> pairIts(equal_range(key));
+        if (pairIts.first != pairIts.second)
+            return pairIts.first;
+        return mpEnd;
+    }
+    Elem16* erase_at_00613b10(Elem16* position) {
+        extern Elem16* CopyElem16_007c7e10(Elem16* first, Elem16* last, Elem16* out); // 0x007c7e10
+        if (position + 1 < mpEnd) CopyElem16_007c7e10(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~Elem16();
+        return position;
+    }
     size_t erase(const uint64_t& key);                                // 0x00613b10
     Elem16* eraseRange(Elem16* first, Elem16* last);                  // 0x006130e0
     IRefObj** FindOrInsert(const uint64_t& key);                     // 0x00613dd0
@@ -247,14 +297,9 @@ Elem16* Elem16Vector::insert(Elem16* position, const Elem16& value) {
 
 // @ 0x00613b10
 size_t Elem16Vector::erase(const uint64_t& key) {
-    Elem16* const pEnd = mpEnd;
-    Elem16* position = (Elem16*)LowerBoundKey64(mpBegin, pEnd, &key, mCompare);
-    if (position == pEnd || key < *(const uint64_t*)position) position = pEnd;
-    else if (position == position + 1) position = pEnd;
-    if (position != pEnd) {
-        if (position + 1 < pEnd) CopyElem16(position + 1, pEnd, position);
-        --mpEnd;
-        mpEnd->~Elem16();
+    Elem16* const it = find(key);
+    if (it != end()) {
+        erase_at_00613b10(it);
         return 1;
     }
     return 0;
@@ -456,12 +501,21 @@ struct FixedUIntSet {
         mpCapacity = mpBegin + 20;
     }
     void DoInsertValue(uint32_t* position, const uint32_t& value);  // 0x0060a600
+    const uint32_t* end() const { return mpEnd; }
+    eastl::pair<const uint32_t*, const uint32_t*> equal_range(const uint32_t& key) const {
+        const uint32_t* const it = LowerBoundSet(mpBegin, mpEnd, &key, mCompare);
+        if (it == mpEnd || key < *it)
+            return eastl::pair<const uint32_t*, const uint32_t*>(it, it);
+        return eastl::pair<const uint32_t*, const uint32_t*>(it, it + 1);
+    }
+    const uint32_t* find(const uint32_t& key) const {
+        const eastl::pair<const uint32_t*, const uint32_t*> pairIts(equal_range(key));
+        if (pairIts.first != pairIts.second)
+            return pairIts.first;
+        return mpEnd;
+    }
     bool contains(uint32_t key) const {
-        const uint32_t* const itEnd = mpEnd;
-        const uint32_t* it = LowerBoundSet(mpBegin, itEnd, &key, mCompare);
-        if (it == itEnd || key < *it) it = itEnd;
-        else if (it == it + 1) it = itEnd;
-        return it != itEnd;
+        return find(key) != end();
     }
     __forceinline void insert(uint32_t key) {
         uint32_t* const pEnd = mpEnd;
@@ -549,11 +603,7 @@ void cListenerSet::DestroyBody() {
 
 // @ 0x00613860
 bool cListenerSet::contains(uint32_t key) {
-    const uint32_t* const itEnd = mSet.mpEnd;
-    const uint32_t* it = LowerBoundSet(mSet.mpBegin, itEnd, &key, mSet.mCompare);
-    if (it == itEnd || key < *it) it = itEnd;
-    else if (it == it + 1) it = itEnd;
-    return it != itEnd;
+    return mSet.find(key) != mSet.end();
 }
 
 // @ 0x00613ab0

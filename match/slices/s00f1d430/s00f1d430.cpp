@@ -92,9 +92,12 @@ struct Elem16 {
     char mData[16];
 };
 
+struct Tag_00f1dcc0 {
+    char mUnused;
+};
 void* __cdecl CopyStrings(void* pFirst, void* pLast, void* pDest);   // 0x007c8b70
-void* __cdecl UninitializedCopy(void* pOut, void* pFirst, void* pLast, void* pDest,
-                                void* pExtra);                       // 0x00555aa0
+void  __cdecl UninitializedCopy(void* pOut, void* pFirst, void* pLast, void* pDest,
+                                Tag_00f1dcc0 tag);                   // 0x00555aa0
 
 struct ElemVector {
     Elem16* mpBegin;      // +0x00
@@ -308,9 +311,8 @@ PBEl* FreeEntries(PBEl* pFirst, PBEl* pLast, PBEl* pOut)
 void ElemVector::Assign(Elem16* pFirst, Elem16* pLast, int nUnused)
 {
     (void)nUnused;
-    uint nCapacity = (uint)(mpCapacity - mpBegin);
     uint nCount = (uint)(pLast - pFirst);
-    if (nCount > nCapacity) {
+    if (nCount > (uint)(mpCapacity - mpBegin)) {
         Elem16* pNew = Grow(nCount, pFirst, pLast);
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin != 0 && ((uint*)mpBegin)[-1] != 0)
@@ -327,10 +329,13 @@ void ElemVector::Assign(Elem16* pFirst, Elem16* pLast, int nUnused)
         mpEnd = pNewEnd;
         return;
     }
-    Elem16* pMid = mpBegin + nCur;
+    Elem16* pMid = pFirst + nCur;
     CopyStrings(pFirst, pMid, mpBegin);
+    Elem16* pEnd = mpEnd;
+    __assume((uint)pEnd != 1);
     void* pNewEnd;
-    UninitializedCopy(&pNewEnd, pMid, pLast, mpEnd, pLast);
+    Tag_00f1dcc0 tag;
+    UninitializedCopy(&pNewEnd, pMid, pLast, pEnd, tag);
     mpEnd = (Elem16*)pNewEnd;
 }
 

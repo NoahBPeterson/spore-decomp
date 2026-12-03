@@ -163,7 +163,12 @@ struct Vec28_s0071_9e10 {
     void erase(T28_s0071_9e10* first, T28_s0071_9e10* last);                          // 0x007199b0
     void resize(uint32_t n);                                    // 0x0071a930
 };
-struct Mat34 { float m[12]; };
+struct Vec4_0071ab60 {
+    float x, y, z, w;
+    Vec4_0071ab60() {}
+    Vec4_0071ab60(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+struct Mat34 { Vec4_0071ab60 r[3]; };
 struct Mat34Vec {
     Mat34*   mpBegin;      // +0x00
     Mat34*   mpEnd;        // +0x04
@@ -863,10 +868,10 @@ void cMeshBuilder_s0071_9e10::TransformStreams(uint32_t param)
 {
     ((Vec28_s0071_9e10*)&mV5.v)->resize(param);                        // 0x0071a930
     Mat34 mtx;
-    mtx.m[0]  = 1.0f;  mtx.m[1]  = 0.0f;  mtx.m[2]  = 0.0f;  mtx.m[3]  = 0.0f;
-    mtx.m[4]  = 0.0f;  mtx.m[5]  = 1.0f;  mtx.m[6]  = 0.0f;  mtx.m[7]  = 0.0f;
-    mtx.m[8]  = 0.0f;  mtx.m[9]  = 0.0f;  mtx.m[10] = 1.0f;  mtx.m[11] = 0.0f;
-    mV4.resize(param, mtx);                                 // 0x00717820
+    mtx.r[0] = Vec4_0071ab60(1.0f, 0.0f, 0.0f, 0.0f);
+    mtx.r[1] = Vec4_0071ab60(0.0f, 1.0f, 0.0f, 0.0f);
+    mtx.r[2] = Vec4_0071ab60(0.0f, 0.0f, 1.0f, 0.0f);
+    mV4.resize(param, mtx);                                            // 0x00717820
 }
 
 // @ 0x0071ac50

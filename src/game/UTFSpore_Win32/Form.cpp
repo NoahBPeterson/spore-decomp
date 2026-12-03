@@ -775,15 +775,7 @@ CounterMap::iterator CounterMap::find(const wchar_t* const& k)
     node** arr = mpBucketArray;
     node** pBucket = arr + n;
     node* pNode = FUN_005d6a90(arr[n], k, h);
-    iterator it;
-    if (pNode != 0) {
-        it.mpNode = pNode;
-        it.mpBucket = pBucket;
-    } else {
-        it.mpNode = arr[cnt];
-        it.mpBucket = arr + cnt;
-    }
-    return it;
+    return pNode ? iterator(pNode, pBucket) : iterator(arr + cnt);
 }
 }  // namespace Style
 

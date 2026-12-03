@@ -442,38 +442,87 @@ struct FixedAllocatorBase {
     FixedAllocatorBase* ctor(uint, int, int, int, int, void*, void*, int); // 0x00926720
 };
 
+struct Base0_00ac4c20 {
+    virtual void v0() {}
+};
+struct Base1_00ac4c20 {
+    virtual void v1() {}
+};
+struct Base2_00ac4c20 {
+    virtual void v2() {}
+};
+struct cGonzagoSub_00ac4c20 : Base1_00ac4c20, Base2_00ac4c20 {
+    uint pad0c[5];
+    cGonzagoSub_00ac4c20(); // 0x00b5b960
+};
+struct Vec_00ac4c20 {
+    void* b; void* e; void* c;
+    Vec_00ac4c20() : b(0), e(0), c(0) {}
+};
+struct ListNode_00ac4c20 {
+    ListNode_00ac4c20* next;
+    ListNode_00ac4c20* prev;
+};
+struct List_00ac4c20 {
+    ListNode_00ac4c20 mNode;
+    List_00ac4c20() {
+        mNode.prev = &mNode;
+        mNode.next = &mNode;
+    }
+};
+struct RehashPolicy_00ac4c20 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint  mnNextResize;
+    RehashPolicy_00ac4c20(float fMaxLoadFactor = 1.0f, float fGrowthFactor = 2.0f)
+        : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(fGrowthFactor), mnNextResize(0) {}
+};
+struct Hash_00ac4c20 {
+    void* mpBuckets;
+    uint  mnBucketCount;
+    uint  mnElementCount;
+    RehashPolicy_00ac4c20 mRehashPolicy;
+    Hash_00ac4c20()
+        : mRehashPolicy(1.0f, 2.0f)
+    {
+        mnBucketCount = 1;
+        mpBuckets = DAT_154df28;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+
+struct cAStar_00ac4c20 : Base0_00ac4c20, cGonzagoSub_00ac4c20 {
+    void* memA;             // 0x20
+    void* memB;             // 0x24
+    Vec_00ac4c20 vec;       // 0x28..0x33
+    uint  pad34[2];         // 0x34..0x3b
+    void* fixedAlloc;       // 0x3c
+    List_00ac4c20 list;     // 0x40..0x47
+    uint  f48;              // 0x48
+    uint  f4c;              // 0x4c
+    uint  pad50;            // 0x50
+    Hash_00ac4c20 hash;     // 0x54..0x6b
+
+    cAStar_00ac4c20();
+};
+
+extern "C" void FixedAlloc_Alloc_00ac12d0(); // 0x00ac12d0
+extern "C" void FixedAlloc_Free_00805400();  // 0x00805400
+
 // @ 0x00ac4c20
-void* __fastcall cAStar_ctor(void* self_)
+cAStar_00ac4c20::cAStar_00ac4c20()
+    : f4c(0), f48(1)
 {
-    uchar* p = (uchar*)self_;
-    *(void**)p = VT_13eb384;
-    cGonzagoSubsystem_ctor_5b5b960(p + 4);
-    *(void**)(p + 4) = VT_1459e70;
-    *(void**)p = VT_1459e60;
-    *(void**)(p + 8) = VT_1459e5c;
-    *(uint*)(p + 0x28) = 0;
-    *(uint*)(p + 0x2c) = 0;
-    *(uint*)(p + 0x30) = 0;
-    *(uint*)(p + 0x44) = (uint)(p + 0x40);
-    *(uint*)(p + 0x40) = (uint)(p + 0x40);
-    *(uint*)(p + 0x4c) = 0;
-    *(uint*)(p + 0x48) = 1;
-    *(float*)(p + 0x60) = kf_1485720;
-    *(float*)(p + 0x64) = kf_1470f1c;
-    *(uint*)(p + 0x58) = 1;
-    *(void**)(p + 0x54) = DAT_154df28;
-    *(uint*)(p + 0x5c) = 0;
-    *(uint*)(p + 0x68) = 0;
-    void* a = g_mempool_16c8b44->LockedAligned(0x60000, 0x10, 0, 0, 0, 0, 0, 0);
-    *(void**)(p + 0x20) = a;
-    void* b = g_mempool_16c8b44->LockedAligned(0x60000, 0x10, 0, 0, 0, 0, 0, 0);
-    *(void**)(p + 0x24) = b;
+    memA = g_mempool_16c8b44->LockedAligned(0x60000, 0x10, 0, 0, 0, 0, 0, 0);
+    memB = g_mempool_16c8b44->LockedAligned(0x60000, 0x10, 0, 0, 0, 0, 0, 0);
     void* fa = EASTL_allocator_allocate(0x20, sz_name_1459e40, 0, 0, 0, 0);
     if (fa)
-        fa = ((FixedAllocatorBase*)fa)->ctor(0x4c, 0, 0x80, 0, 0xffffffff,
-                                             (void*)0xac12d0, (void*)0x805400, 0);
-    *(void**)(p + 0x3c) = fa;
-    return self_;
+        fixedAlloc = ((FixedAllocatorBase*)fa)->ctor(0x4c, 0, 0x80, 0, 0xffffffff,
+                                                     (void*)&FixedAlloc_Alloc_00ac12d0,
+                                                     (void*)&FixedAlloc_Free_00805400, 0);
+    else
+        fixedAlloc = 0;
 }
 
 // ================================================================================================

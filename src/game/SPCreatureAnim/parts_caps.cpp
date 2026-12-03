@@ -408,15 +408,26 @@ void cCmdObj::InitDeform(int a, int b)
 }
 
 // @ 0x009fc440
+static inline char* CharStringUninitializedCopy_009fc440(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    DoInsertValue(pDestination, (void*)pSource, (int)(size_t)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+
+static inline void RangeInitialize_009fc440(Elem14* self, const char* pBegin, const char* pEnd)
+{
+    const size_t n = (size_t)(pEnd - pBegin);
+    self->RangeInitialize((int)(n + 1));
+    self->e = CharStringUninitializedCopy_009fc440(pBegin, pEnd, (char*)self->b);
+    *(char*)self->e = 0;
+}
+
 Elem14* Elem14::ElemCopy(const Elem14* src)
 {
-    this->b = this->e = this->c = 0;
-    int n = (int)((char*)src->e - (char*)src->b);
-    this->RangeInitialize(n + 1);
-    char* dst = (char*)this->b;
-    DoInsertValue(dst, src->b, n);
-    this->e = dst + n;
-    *(dst + n) = 0;
+    this->b = 0;
+    this->e = 0;
+    this->c = 0;
+    RangeInitialize_009fc440(this, (const char*)src->b, (const char*)src->e);
     this->val = src->val;
     return this;
 }

@@ -8,6 +8,7 @@ extern "C" char g_147f604[];
 
 #include "game/types.h"
 #include <intrin.h>
+#include <new>
 #pragma intrinsic(_ReadWriteBarrier)
 #include "SP/cGrid.h"
 #include "SP/cSPCreatureBase.h"
@@ -222,6 +223,14 @@ struct cU32Vector {
     }
     void DoInsertValueI(u32* pos, const u32& val);          // 0x004558a0
     void DoAssign(const int* first, const int* last, u32 n);// 0x004d04f0
+    bool empty_00e0a800() const { return mBegin == mEnd; }
+    void push_back_00e0a800(u32 v, const u32& ref) {
+        if (mEnd < mCap) {
+            ::new ((void*)mEnd++) u32(v);
+        } else {
+            DoInsertValueI(mEnd, ref);
+        }
+    }
 };
 struct cPaletteGrid {
     u8 pad00[4];
@@ -554,22 +563,15 @@ bool __fastcall FUN_00e0a780(cPaletteGrid* ecx_this, void* edx, Float3* key, u32
 // @ 0x00e0a800
 bool __fastcall FUN_00e0a800(cPaletteGrid* ecx_this, void* edx, u32 val)
 {
+    u32 v = *(volatile u32*)&val;
     bool ok = false;
-    if (!ecx_this->AddPages(val))
-        return ok;
-    if (ecx_this->mSel.mBegin != ecx_this->mSel.mEnd) {
-        u32* end = ecx_this->mSel.mEnd;
-        if (end < ecx_this->mSel.mCap) {
-            ecx_this->mSel.mEnd = end + 1;
-            if (end != 0) {
-                *end = val;
-                return ecx_this->LayoutCells();
-            }
-        } else {
-            ecx_this->mSel.DoInsertValueI(end, val);
+    if (ecx_this->AddPages(v)) {
+        if (!ecx_this->mSel.empty_00e0a800()) {
+            ecx_this->mSel.push_back_00e0a800(v, val);
         }
+        ok = ecx_this->LayoutCells();
     }
-    return ecx_this->LayoutCells();
+    return ok;
 }
 
 // @ 0x00e0a870

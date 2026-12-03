@@ -2270,24 +2270,28 @@ void FUN_00b7f780(S24b** out, const S24b* first, const S24b* last, S24b* dst)
     }
 }
 
+struct V3_00b7f800 {
+    float x, y, z;
+    V3_00b7f800(const V3_00b7f800& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct S24b_00b7f800 {
+    float a, b, c;
+    V3_00b7f800 n;
+    int g;
+    float h, i;
+};
+
 // @ 0x00b7f800
-void* FUN_00b7f800(S24b* dst, unsigned count, const S24b* src)
+void FUN_00b7f800(S24b* dst, unsigned count, const S24b* src)
 {
-    // The original only touches eax after the count>0 test, so a count==0 call hands
-    // back the caller's incoming eax unchanged; leave that path without a return.
-    if (count != 0) {
-        S24b* d = dst;
+    const S24b_00b7f800* s = (const S24b_00b7f800*)src;
+    if (count > 0) {
+        unsigned i = 0;
         do {
-            if (d) {
-                d->a = src->a; d->b = src->b; d->c = src->c; d->d = src->d;
-                d->e = src->e; d->f = src->f; d->g = src->g; d->h = src->h;
-                d->i = src->i;
-            }
+            ::new ((void*)(dst + i)) S24b_00b7f800(*s);
             --count;
-            ++d;
-        } while (count != 0);
-        // The retail loop keeps its cursor biased to the `f` member (+0x14) in eax.
-        return (char*)d + 0x14;
+            ++i;
+        } while (count > 0);
     }
 }
 
@@ -3327,20 +3331,13 @@ Vertex3D *Vertex3DVec::CopyUninit(Vertex3D *pDst, Vertex3D *pSrc)
 // @ 0x00b85570
 void Vec3f_ReverseSwap(Vec3f *pBegin, Vec3f *pEnd)
 {
-    Vec3f *pLo = pBegin;
-    Vec3f *pHi = pEnd - 1;
-    while (pLo < pHi) {
-        float a = pLo->x;
-        float b = pLo->y;
-        float c = pLo->z;
-        pLo->x = pHi->x;
-        pLo->y = pHi->y;
-        pLo->z = pHi->z;
-        pHi->x = a;
-        pHi->y = b;
-        pHi->z = c;
-        ++pLo;
-        --pHi;
+    for (; pBegin < --pEnd; ++pBegin) {
+        Vec3f tmp;
+        tmp.x = pBegin->x;
+        tmp.y = pBegin->y;
+        tmp.z = pBegin->z;
+        *pBegin = *pEnd;
+        *pEnd = tmp;
     }
 }
 

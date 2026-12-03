@@ -1671,14 +1671,18 @@ void* SP::cSpineHelper::GetHandle(int id)
   return 0;
 }
 
+struct Vec2_005ce2a0 {
+  float x, y;
+  Vec2_005ce2a0(float ax, float ay) : x(ax), y(ay) {}
+};
+
 // @ 0x005ce2a0
 void NormalizeVector2(float* out, const float* in)
 {
-  float x = in[0];
-  float len = sqrtf(x * x + in[1] * in[1] + 1e-8f);
-  volatile float scale = 1.0f / len;
-  out[1] = in[1] * scale;
-  out[0] = x * scale;
+  float len = sqrtf(in[0] * in[0] + in[1] * in[1] + 1e-8f);
+  Vec2_005ce2a0 v(in[0] / len, in[1] / len);
+  out[0] = v.x;
+  out[1] = v.y;
 }
 
 // @ 0x005ce300

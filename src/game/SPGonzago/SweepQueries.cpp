@@ -1757,6 +1757,11 @@ bool FUN_00af4870(const Vec3* origin, const Vec3* dir, float t0, float step, voi
   return found;
 }
 
+struct Vec3Init_00af4da0 {
+    f32 x, y, z;
+    Vec3Init_00af4da0(f32 a, f32 b, f32 c) : x(a), y(b), z(c) {}
+};
+
 // @ 0x00af4da0
 SPShape* __thiscall SPShape::InitDefault()
 {
@@ -1765,18 +1770,14 @@ SPShape* __thiscall SPShape::InitDefault()
     self->kind   = 0;
     self->type   = 0;
     self->flag40 = 0;
-    f32 vhi = DAT_0145c3e0;
-    f32 tv[3] = { vhi, vhi, vhi };
-    memcpy(&self->lo, tv, sizeof(tv));
-    f32 vlo = DAT_013f51ac;
-    f32 tw[3] = { vlo, vlo, vlo };
-    memcpy(&self->hi, tw, sizeof(tw));
-    self->xf.flags2 = 0;
+    *(Vec3Init_00af4da0*)&self->lo = Vec3Init_00af4da0(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+    *(Vec3Init_00af4da0*)&self->hi = Vec3Init_00af4da0(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
     self->xf.flags0 = 0;
+    self->xf.flags2 = 0;
     self->xf.origin.x = DAT_0167ae24;
     self->xf.origin.y = DAT_0167ae28;
     self->xf.origin.z = DAT_0167ae2c;
-    self->xf.scale = DAT_01485720;
+    self->xf.scale = 1.0f;
     self->xf.basis.Assign(DAT_0167ae54);
     memset(&self->orient, 0, sizeof(self->orient));
     return self;

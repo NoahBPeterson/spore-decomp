@@ -3,3 +3,5 @@ slices/s008cc770/s008cc770.cpp  ?FUN_008ccb40@@YAHPAEH@Z  008ccb40  /O2 /MD /Gy 
 slices/s008cc770/s008cc770.cpp  ?fnt_FixRound@@YAXPAEH@Z  008ccb90  /O2 /MD /Gy /TP /arch:SSE
 slices/s008cc770/s008cc770.cpp  ?FUN_008cd0f0@@YAXPAE@Z  008cd0f0  /O2 /MD /Gy /TP /arch:SSE
 slices/s008cc770/s008cc770.cpp  ?New_kernSubTable0Data@@YAPAEPAXPAUStream@@@Z  008cd580  /O2 /MD /Gy /TP /arch:SSE
+slices/s008cc770/s008cc770.cpp  ?Delete_cmapClass@@YAXPAE@Z  008cd520  /O2 /MD /Gy /TP /arch:SSE
+slices/s008cc770/s008cc770.cpp  ?GetKernSubTable0Value@@YAIPAUKernSubTable0@@GH@Z  008cd610  /O2 /MD /Gy /TP /arch:SSE

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-008de310 68 Manager::FindDatabase database scan + virtual call; codegen differs (equiv WEAK)
 008de450 187 ChangeSet::LowerBound rbtree lower_bound; codegen differs (equiv PASS)
 regalloc: AutoRefCount range-assign helper (Fn8de840, 5 args: ppOut, first, last, dest, allocator). Source shape is exact (size 76 vs 80); retail keeps both pointer parameters `first`/`last` in memory (re-read from their argument slots at [esp+0x14]/[esp+0x18] each use, including after the AddRef call) while cl 15 colours them into esi/ebp. Tried: for/do-while/if+for(;;), local copies, &first / *pFirst, char* cursor, reading back mpObject, all args reloaded vs hoisted, pAlloc used/unused; c2force derives a `spill first` directive this c2force build does not accept, and `reg last ebx` is refused, so it cannot be recorded as c2force-equivalent; prove.py L1 UNKNOWN
 008de8e0 129 InternalDatabaseList constructor; allocator-ctor codegen differs

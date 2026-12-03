@@ -365,8 +365,7 @@ bool ConsoleWindow::Shutdown()
 {
   EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
   if (sb != 0) {
-    EA::UTFWin::IWindow* sbWin = sb->AsIWindow();
-    AsIWindow()->ChildDelete(sbWin);
+    AsIWindow()->ChildDelete(sb->AsIWindow());
     sb = mScrollbar.mpObject;
     if (sb != 0) {
       mScrollbar.mpObject = 0;

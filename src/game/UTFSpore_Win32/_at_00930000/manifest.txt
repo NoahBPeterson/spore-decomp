@@ -23,3 +23,4 @@
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?GenerateDouble@RandomMersenneTwister_s0093_6090@Random@EA@@QAENXZ  009362d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ??0WStrCtor@Text@EA@@QAE@PB_WHH@Z  0093d6f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?SetPtr@Variant_s0093_d740@EA@@QAEPAU12@PBG@Z  0093e1a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00930000.cpp  ?InitState@RandomMersenneTwister_s0093_6090@Random@EA@@QAEXI@Z  009361f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

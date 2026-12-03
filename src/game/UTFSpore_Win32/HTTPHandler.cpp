@@ -351,8 +351,7 @@ JobPair* __cdecl LowerBoundJob(JobPair* first, JobPair* last, const unsigned* ke
 __forceinline JobPair* CopyJobs(JobPair* first, JobPair* last, JobPair* result)
 {
     for (; first != last; ++first, ++result) {
-        result->first = first->first;
-        result->second = first->second;
+        *result = *first;
     }
     return result;
 }
@@ -363,14 +362,16 @@ struct JobMap {
     int pad[2];
     bool mbFlag;                // +0x14
     char pad2[3];
-    bool erase(const unsigned& key);                // 0x8fdca0
+    unsigned erase(const unsigned& key);            // 0x8fdca0
     JobPair* find(const unsigned& key)
     {
         JobPair* e = mpEnd;
         JobPair* it = LowerBoundJob(mpBegin, e, &key, mbFlag);
-        if (it == e || key < it->first || it == it + 1)
-            it = e;
-        return it;
+        if (it != e && !(key < it->first)) {
+            JobPair* it2 = it + 1;
+            return (it != it2) ? it : e;
+        }
+        return e;
     }
     unsigned& operator[](const unsigned& key);      // 0x564a10
     void EraseRange(JobPair* first, JobPair* last); // 0x530c80
@@ -790,17 +791,17 @@ bool HttpHandler2::RemoveJobFor(ResourceRequest* r)
 }
 
 // @ 0x008fdca0
-bool JobMap::erase(const unsigned& key)
+unsigned JobMap::erase(const unsigned& key)
 {
     JobPair* e = mpEnd;
     JobPair* it = find(key);
     if (it != e) {
         if (it + 1 < e)
             CopyJobs(it + 1, e, it);
-        mpEnd = mpEnd - 1;
-        return true;
+        --mpEnd;
+        return 1;
     }
-    return false;
+    return 0;
 }
 
 // @ 0x008fdd10

@@ -395,11 +395,10 @@ float __cdecl FUN_00dbed70(EmpireRef* obj)
 float __cdecl FUN_00dbedc0(UfoBehaviour* self, int a2, int a3, uint32_t flags)
 {
     (void)a2; (void)a3;
-    uint32_t const t = flags >> 0xd;
-    if (!(t & 1)) {
-        int const id = self->mField544;
+    if (((unsigned char)(flags >> 0xd) & 1) == 0) {
         UfoInventory* inv = GetUFOSimulator()->GetPlayerInventory();
         if (!inv->IsInvalid(1)) {
+            int const id = self->mField544;
             if (id == inv->mSelf.u10()) return 1.0f;
         }
         return 0.0f;

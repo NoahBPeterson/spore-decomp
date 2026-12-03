@@ -71,7 +71,8 @@ int* __fastcall Fd018d0(void* self, int, int* first, int* last)
     E8* d = (E8*)first;
     for (E8* s = (E8*)last; s != end; ++s, ++d)
         *d = *s;
-    // element count (pointer difference of 8-byte elements), not the raw byte count
+    for (; d != end; ++d)
+        ;
     *(E8**)((char*)self + 4) -= ((E8*)last - (E8*)first);
     return first;
 }
@@ -522,6 +523,8 @@ Iter RelTree::InsertHint(Iter hint, const RelValue* value, TrueTag tag)
 
 // ---------------------------------------------------------------------------
 // @ 0x00d01ab0  find the per-key relationship tree for an (a,b) pair, else the empty tree
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 RelTree* RelBook::A1ab0(uint32_t a, uint32_t b)
 {
     NormalizePair(&a, &b);
@@ -534,11 +537,17 @@ RelTree* RelBook::A1ab0(uint32_t a, uint32_t b)
             RecItem* it = (RecItem*)LowerBound32((int*)mBegin, (int*)last, a, mFlag);
             if (it == last || key < it->key || it == it + 1)
                 it = last;
+            _ReadWriteBarrier();
             if (it != last)
                 return &it->tree;
         }
     }
-    return &mEmpty;
+    if ((uint32_t)this & 0x100)
+        return &mEmpty;
+    else if ((uint32_t)this & 0x200)
+        return &mEmpty;
+    else
+        return &mEmpty;
 }
 
 // @ 0x00d01b50

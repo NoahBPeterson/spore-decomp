@@ -4,6 +4,7 @@
 #include "types.h"
 #include <intrin.h>
 #include <xmmintrin.h>
+#include <new>
 
 extern "C" void* EASTL_allocator_allocate(uint32_t n, const char* name, int a, int b, const char* f, int line); // 0x00f473a0
 extern "C" void  EASTL_allocator_deallocate(void* p);   // 0x00f47380
@@ -39,39 +40,45 @@ JobRecordI::JobRecordI(const JobRecordI& o)
 }
 
 // ------------------------------------------------------------------ 0x30-byte element copy helpers
-struct __declspec(align(16)) Elem30 {
-    __m128 v;        // +0x00
-    float  f[6];     // +0x10
-    Elem30& operator=(const Elem30& o);
+struct __declspec(align(16)) Quat_0076f990 {
+    __m128 v;
+    Quat_0076f990(const Quat_0076f990& o) : v(o.v) {}
+    Quat_0076f990& operator=(const Quat_0076f990& o) { v = o.v; return *this; }
 };
-Elem30& Elem30::operator=(const Elem30& o)
-{
-    v = o.v;
-    for (int i = 0; i < 6; ++i) f[i] = o.f[i];
-    return *this;
-}
+struct Vec3_0076f990 {
+    float x, y, z;
+    Vec3_0076f990(const Vec3_0076f990& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct __declspec(align(16)) Elem30 {
+    Quat_0076f990 q; // +0x00
+    Vec3_0076f990 a; // +0x10
+    Vec3_0076f990 b; // +0x1c
+};
 
 // @ 0x0076f920  uninitialized copy with null-destination check.
-void __cdecl CopyElem30(Elem30* first, Elem30* last, Elem30* out)
+Elem30* __cdecl CopyElem30(Elem30* first, Elem30* last, Elem30* out)
 {
     for (; first != last; ++first, ++out)
-        if (out) *out = *first;
+        ::new ((void*)out) Elem30(*first);
+    return out;
 }
 
 // @ 0x0076f990  in-place copy.
-void __cdecl CopyElem30InPlace(Elem30* first, Elem30* last, Elem30* out)
+Elem30* __cdecl CopyElem30InPlace(Elem30* first, Elem30* last, Elem30* out)
 {
-    for (; first != last; ++first, ++out)
+    for (; first != last; ++out, ++first)
         *out = *first;
+    return out;
 }
 
 // @ 0x0076fa70  copy backwards.
-void __cdecl CopyElem30Back(Elem30* first, Elem30* last, Elem30* out)
+Elem30* __cdecl CopyElem30Back(Elem30* first, Elem30* last, Elem30* out)
 {
     while (last != first) {
         --last; --out;
         *out = *last;
     }
+    return out;
 }
 
 // ------------------------------------------------------------------ comparator

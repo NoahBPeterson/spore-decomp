@@ -1,6 +1,3 @@
-0076f920  70   CopyElem30: 0x30 element uninitialized copy complete; pointer setup/offset schedule differs
-0076f990  68   CopyElem30InPlace: 0x30 element copy complete; pointer setup/offset schedule differs
-0076fa70  70   CopyElem30Back: backward 0x30 element copy complete; pointer setup/offset schedule differs
 0076edf0  372  BigVec::Insert: 0x3c-record insert complete; growth/relocate shape differs (382B vs 475B). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED]
 0076f050  332  cRTTManager::RTTCheatInit: allocate/append/cheat/message sequence complete; EH-state + regalloc differ (395B vs 447B). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED]
 0076f280  446  cRTTManager::RTTBigJob: find/allocate/append/capture sequence complete; scan-loop flag-test order and EH frame differ (703B original). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL]

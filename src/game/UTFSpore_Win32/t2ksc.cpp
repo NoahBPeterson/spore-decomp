@@ -223,14 +223,13 @@ void ComputeScanBBox(tsiScanConv* t)
 }
 
 // @ 0x008c7be0
-void __fastcall ComputeOutlineBBox(long* rows, int pass)
+static __declspec(noinline) void ComputeOutlineBBox(tsiScanConv* out, long* x, long* y, long lastPoint)
 {
-    tsiScanConv* out = gOutlineOut;
+    long* rows = x;
     for (int which = 0; which < 2; ++which) {
-        long seed = *rows;
-        long lo = seed;
-        long hi = seed;
-        for (int i = 1; i <= pass; ++i) {
+        long hi = *rows;
+        long lo = hi;
+        for (long i = 1; i <= lastPoint; ++i) {
             long v = rows[i];
             if (v > hi) {
                 hi = v;
@@ -241,12 +240,17 @@ void __fastcall ComputeOutlineBBox(long* rows, int pass)
         if (which == 0) {
             out->outlineXMin = lo;
             out->outlineXMax = hi;
-            rows = gOutlineRows;
+            rows = y;
         } else {
             out->outlineYMin = lo;
             out->outlineYMax = hi;
         }
     }
+}
+
+void KeepComputeOutlineBBox_008c7be0(tsiScanConv* out, long* x, long* y, long lastPoint)
+{
+    ComputeOutlineBBox(out, x, y, lastPoint);
 }
 
 // @ 0x008c7c40

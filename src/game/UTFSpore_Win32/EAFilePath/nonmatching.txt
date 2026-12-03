@@ -4,7 +4,6 @@
 009302b0 439 complete: directory-component splitter reproduced, schedule differs
 00930a30 101 complete: separator normalizer now returns dst (arg1) in eax like the original (was void); redundant ':' test not reproduced; equiv PASS (400 valid, 100% cov); flags /O2 /MD /Gy /EHsc /TP
 00930ab0 regalloc: complete IsSubdirectory (do/while over parent/child, exact-match or towlower arm, trailing-separator test). 228 vs 229 bytes: retail hoists `mov al,1` before the guard and emits the tail as `or al,1`/one arm that falls into the shared success epilogue, and it caches towlower in ebx (`mov ebx,dword ptr [__imp__towlower]`) before the loop; cl leaves the exact flag in [esp+0x18], reloads towlower from the IAT per call, and joins via a `mov al,1` before the epilogue. Tried: pre-loop if vs block, inline vs callback form of the last separator test, child[0] twice, `while` vs `do`, bool result vs returns, parent[0] vs wVar4. c2force forced the towlower slot but the fold leaves rdiff>0.
-00930ba0 66 complete: first-not-in-set scan; loop shape differs
 00930cb0 inline: extension copy complete; retail keeps the `b + wcslen(b) - b` round trip and the indexing form (`p[i]`) through the copy loop, cl folds the +b/-b cancellation and strength-reduces to a pointer increment (100B vs retail 104B). Tried storing the length, indexing by 16-bit counter, splitting the loop and copying through a wchar_t* cursor.
 00930fc0 159 complete: ReplacePathComponent; SafeReplace arg register order differs
 00931250 161 complete: filename sanitizer reproduces behavior, string class differs

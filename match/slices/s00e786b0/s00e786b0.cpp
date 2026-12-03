@@ -40,6 +40,22 @@ extern const char g_15a7c4c[];  // 0x15a7c4c  cell-type name passed to CreateCel
 extern Vec3  g_16b3c28;         // 0x016b3c28  default spawn position
 extern RandomGlobal g_1601760;  // 0x01601760  cRandomGlobal
 
+int  __cdecl FUN_00b3d4d0(void);
+void __cdecl FUN_00e53580(void);
+static __declspec(noinline) void FUN_00e514c0(int self) {
+    if (*(char*)(g_cellGame + 0x5168) != 0) return;
+    int r = FUN_00b3d4d0();
+    FUN_00e53580();
+    int* dst = *(int**)(r + 0xc);
+    dst[0] = *(int*)(*(int*)(g_cellGame + 0x5190) + 0x74);
+    dst[1] = *(int*)(*(int*)(g_cellGame + 0x5190) + 0x1c);
+    dst[3] = **(int**)(self + 0x108);
+    if (*(int*)(self + 0xfc) != 0) {
+        FUN_00e53580();
+        *(volatile int*)(self + 0xfc) = r;
+    }
+}
+
 // ---------------------------------------------------------------- cell game types
 struct CellModeStore {                              // *(CellGame + 0x5190)
     char  _pad000[0x01c];
@@ -508,13 +524,14 @@ done:
 void __cdecl FUN_00e514c0(void);      // 0x00e514c0  emit (args in registers)
 
 // @ 0x00e791a0  (both cell pointers arrive in registers: EAX = cell A, ESI = cell B)
-void __cdecl FUN_00e791a0(int param_1, int param_2, float param_3)
+static __declspec(noinline) void __cdecl FUN_00e791a0(int param_1, int param_2, float param_3)
 {
     if (*(int*)param_2 == *(int*)(g_cellGame + 0x411c))
-        FUN_00e514c0();
+        FUN_00e514c0(param_1);
     if (*(int*)(param_1 + 0x248) != 0 && *(int*)(param_2 + 0x248) != 0)
         FUN_00e780a0(*(int*)param_1, 1, param_3, 0);
 }
+void Keep_00e791a0(int a, int b, float c) { FUN_00e791a0(a, b, c); }
 
 // ---------------------------------------------------------------- 0x00e791f0
 void __cdecl FUN_00e5eb20(float*, int);   // 0x00e5eb20  unpack the cell transform

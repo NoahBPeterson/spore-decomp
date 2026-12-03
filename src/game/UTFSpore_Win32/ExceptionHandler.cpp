@@ -515,8 +515,13 @@ ExceptionHandlerWin32_s0091_e650::ExceptionHandlerWin32_s0091_e650(ExceptionHand
     mnTerminateReturnValue = -1;
     mReportFieldMask = -1;
     memset(mTime, 0, 0x24);
+    {
+        const char* name = "Exception Report";
+        memcpy(mBaseReportName, name, 16);
+        char* __restrict tail = mBaseReportName + 16;
+        *tail = *(const volatile char*)(name + 16);
+    }
     g_pExceptionHandler = this;
-    strncpy(mBaseReportName, "Exception Report", 0x11);
     if (mbEnabled == false) {
         mbEnabled = true;
         mPreviousFilter = SetUnhandledExceptionFilter((void*)ExceptionFilterThunk);

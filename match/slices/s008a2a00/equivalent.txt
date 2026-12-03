@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s008a2a00/s008a2a00.cpp  ?DoInsertValue@GlyphLayoutVector@Text@EA@@QAEXPAUGlyphLayoutInfo@23@ABU423@@Z  008a2fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -494,13 +494,21 @@ Swarm* __thiscall Swarm::FUN_00f608c0(void* arg2, void* arg3)
 // ---------------------------------------------------------------------------------------------
 // 00f60d80 - destructor
 // ---------------------------------------------------------------------------------------------
+extern void* const vtbl_Swarm0_00f60d80[];        // @ 0x0148f0e0
+extern void* const vtbl_Swarm1_00f60d80[];        // @ 0x0148f0dc
+extern void* const vtbl_Swarm2_00f60d80[];        // @ 0x0148f0a0
+extern void* const vtbl_Swarm3_00f60d80[];        // @ 0x0148f09c
+extern void* const vtbl_GmeIComponent_00f60d80[]; // @ 0x013f21d4
+extern void* const vtbl_GmeRefCount_00f60d80[];   // @ 0x013ef094
+
 // @ 0x00f60d80
 void __fastcall Swarm::FUN_00f60d80()
 {
-    vtbl0 = (void*)0x148f0e0;
-    vtbl1 = (void*)0x148f0dc;
-    vtbl2 = (void*)0x148f0a0;
-    vtbl3 = (void*)0x148f09c;
+    vtbl0 = (void*)vtbl_Swarm0_00f60d80;
+    vtbl1 = (void*)vtbl_Swarm1_00f60d80;
+    vtbl2 = (void*)vtbl_Swarm2_00f60d80;
+    vtbl3 = (void*)vtbl_Swarm3_00f60d80;
+    _ReadWriteBarrier();
 
     if (p230 != 0) {
         ComponentIface* p = (ComponentIface*)((uint8_t*)p230 + 8);
@@ -529,19 +537,18 @@ void __fastcall Swarm::FUN_00f60d80()
 
     RefCounted* p = p1b4;
     if (p != 0) {
-        int n = p->refs;
-        n = n - 1;
-        p->refs = n;
+        int n = (*(volatile int*)&p->refs += -1);
         if (n == 0) {
             p->refs = 1;
-            ((VFn1)VFN(p, 0))(p);
+            _ReadWriteBarrier();
+            ((VFn2)VFN(p, 0))(p, 1);
         }
     }
 
     ((IntrusiveList*)((uint8_t*)this + 0x18))->Destroy();
 
-    vtbl2 = (void*)0x13f21d4;
-    vtbl3 = (void*)0x13ef094;
+    vtbl2 = (void*)vtbl_GmeIComponent_00f60d80;
+    vtbl3 = (void*)vtbl_GmeRefCount_00f60d80;
 }
 
 // @ 0x00f60e60
