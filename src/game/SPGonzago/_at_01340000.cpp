@@ -45,7 +45,7 @@ Attribute s_ufoAttrs[5];              // 0x01576840
 // ---- items of slice s0133ed00 end
 
 // @ 0x01347610
-void FUN_01347610()
+void InitUFOAttributes()
 {
     ATTR(s_ufoAttrs[0], "mUFOType", 0x648cfb0, 4,
          0x692ca0, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0xb1fbf0, 0x57cde0);
