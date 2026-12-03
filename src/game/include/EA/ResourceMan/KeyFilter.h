@@ -10,15 +10,18 @@ namespace EA { namespace ResourceMan { class Key; } }
 namespace EA {
 namespace ResourceMan {
 
-// dev size 0x4 -> retail size 0x4 (re-laid from the PDB, unverified in retail)
+// dev size 0x4 -> retail size 0x4 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration virtual ~KeyFilter() -> virtual ~KeyFilter() {}: retail inlines it as a vtable store: 0x009feb30 stores 0x13eb394 into its stack filter at scope end with no destructor call; 0x13eb394 holds 0x404430 (a scalar deleting destructor that stores 0x13eb394 and frees, nothing else) and the import jump 0x11e06d0 in the pure IsKeyIncluded slot
+// evidence: declaration KeyFilter() -> KeyFilter() {}: retail inlines it as nothing: 0x009feb30 (parts_caps RegisterSPSkinPaintCommands) stores its derived filter's vtable 0x13eb428 into a stack filter with no base constructor call
 #pragma pack(push, 4)
 class KeyFilter {
  public:
   // vtable retail address unknown ((retail vtable not located)): 2 retail slots, 2 dev slots
-  virtual ~KeyFilter();                                                  // slot 0, (no retail slot), dtor body dev only
+  virtual ~KeyFilter() {}                                                // slot 0, (no retail slot), dtor body dev only
   virtual bool IsKeyIncluded(EA::ResourceMan::Key const &);              // slot 1, (no retail slot), pure (name from EA::ResourceMan::KeyFilterByType)
 
-  KeyFilter();                                                           // dev only
+  KeyFilter() {}                                                         // dev only
 
  public:  // data (retail offsets)
 };

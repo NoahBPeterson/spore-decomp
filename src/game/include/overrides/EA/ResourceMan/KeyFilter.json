@@ -1,0 +1,17 @@
+{
+  "EA::ResourceMan::KeyFilter": {
+    "decl_overrides": [
+      {
+        "decl": "virtual ~KeyFilter()",
+        "replace": "virtual ~KeyFilter() {}",
+        "evidence": "retail inlines it as a vtable store: 0x009feb30 stores 0x13eb394 into its stack filter at scope end with no destructor call; 0x13eb394 holds 0x404430 (a scalar deleting destructor that stores 0x13eb394 and frees, nothing else) and the import jump 0x11e06d0 in the pure IsKeyIncluded slot"
+      },
+      {
+        "decl": "KeyFilter()",
+        "replace": "KeyFilter() {}",
+        "evidence": "retail inlines it as nothing: 0x009feb30 (parts_caps RegisterSPSkinPaintCommands) stores its derived filter's vtable 0x13eb428 into a stack filter with no base constructor call"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

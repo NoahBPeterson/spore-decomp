@@ -7,13 +7,15 @@
 #include "rw/math/fpu/VectorTemplates.h"
 
 
-// dev size 0x8 -> retail size 0x8 (re-laid from the PDB, unverified in retail)
+// dev size 0x8 -> retail size 0x8 (override)
+// evidence: override applied: declaration overrides only; layout is the PDB layout
+// evidence: declaration cSPVector2(cSPVector2 const &) -> cSPVector2(cSPVector2 const & v) { x = v.x; y = v.y; }: retail inlines it as two dword copies: 0x00f69f50 (SPTerrainEditor ReadTile) copies cSPVector2 values with no constructor call (SPCreatureDisplayStrategy.cpp defined the same body inline before this entry)
 #pragma pack(push, 8)
 struct cSPVector2 : public rw::math::fpu::Vector2Template<float,0> /* +0x0 */ {
  public:
   cSPVector2();                                                          // dev only
   cSPVector2(float, float);                                              // dev only
-  cSPVector2(cSPVector2 const &);                                        // dev only
+  cSPVector2(cSPVector2 const & v) { x = v.x; y = v.y; }                 // dev only
   cSPVector2(rw::math::fpu::Vector2Template<float, 0> const &);          // dev only
   cSPVector2 & operator=(rw::math::fpu::Vector2Template<float, 0> const &); // dev only
 

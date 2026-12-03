@@ -5,9 +5,10 @@
         "after": null,
         "name": "mResourceKey",
         "type": "EA::ResourceMan::Key",
-        "size": 12
+        "size": 12,
+        "desc": "struct:EA::ResourceMan::Key"
       }
     ],
-    "evidence": "fix pass 3: retail cSPUILayout is 0x18 (dev 0xc): Init 0x8120d0 (pdb_names cSPUILayout::Init) copies its 12-byte key argument to +0x8/+0xc/+0x10 (`mov eax,[ebp]; mov [esi+8],eax; ... mov [esi+0x10],eax`) and keeps the object collection at +0x14 (`mov ebx,[esi+0x14]` ... `mov [esi+0x14],edi` with AddRef/Release through slots 1/2); IsVisible 0x810070 reads `[ecx+0x14]`, SetReloadCallback 0x810090 and operator= 0x810050 likewise, ~cSPUILayout 0x811fe0 releases `[esi+0x14]`. The dev PDB has mpObjectCollection at +0x8: a Key (0xc) sits in front of it in retail (slice views s0080f7c0 / s008117f0 f8/fc/f10)."
+    "evidence": "fix pass 3: retail cSPUILayout is 0x18 (dev 0xc): Init 0x8120d0 (pdb_names cSPUILayout::Init) copies its 12-byte key argument to +0x8/+0xc/+0x10 (`mov eax,[ebp]; mov [esi+8],eax; ... mov [esi+0x10],eax`) and keeps the object collection at +0x14 (`mov ebx,[esi+0x14]` ... `mov [esi+0x14],edi` with AddRef/Release through slots 1/2); IsVisible 0x810070 reads `[ecx+0x14]`, SetReloadCallback 0x810090 and operator= 0x810050 likewise, ~cSPUILayout 0x811fe0 releases `[esi+0x14]`. The dev PDB has mpObjectCollection at +0x8: a Key (0xc) sits in front of it in retail (slice views s0080f7c0 / s008117f0 f8/fc/f10). The key is typed (desc struct:EA::ResourceMan::Key): as unsigned char[12] it made /GS put a security cookie in every /O2 function with a stack cSPUILayout (retail 0x0081b6a0 has none); tools/contrib/known_header_gotchas.json cSPUILayout.h. The constructor's address note, 0x00810000, is set by hand: retail 0x00810000 stores vtable 0x14181b0 and zeroes +0x4..+0x14 (its row is exact), while on 2026-12-03 symbols/pdb_names.json mapped the dev constructor to 0x00dd1ca0, a `mov eax, 0x16a0810; ret` getter. Until that entry moves to 0x00810000, a regenerate writes 0x00dd1ca0."
   }
 }

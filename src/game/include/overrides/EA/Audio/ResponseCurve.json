@@ -1,0 +1,12 @@
+{
+  "EA::Audio::ResponseCurve": {
+    "decl_overrides": [
+      {
+        "decl": "~ResponseCurve()",
+        "replace": "~ResponseCurve() { if (mResponseCurveDataArray.mpBegin && mResponseCurveDataArray.mpBegin != mResponseCurveDataArray.mpPoolBegin) operator delete(mResponseCurveDataArray.mpBegin); }",
+        "evidence": "retail inlines it: 0x00a445a0 (SPAudioSystem InitCurve) frees a stack curve's data at +0 through 0xf47380 only when it is not null and differs from the pool pointer at +0x10, with no destructor call (as the slices s00a41c40 and s00a43d30 write it)"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

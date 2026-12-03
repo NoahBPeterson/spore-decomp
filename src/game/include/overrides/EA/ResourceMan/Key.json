@@ -5,6 +5,11 @@
         "decl": "Key()",
         "replace": "Key() : mInstance(0), mType(0), mGroup(0) {}",
         "evidence": "the Resource key is zero-filled by three stores in the byte-exact inlined Resource constructor of cPropertyList (0x6a1b90, s006a11b0: [this+8], [this+0xc], [this+0x10] in member order); EA's ResourceKey default constructor zeroes instance, type and group; the retail image has no Key::Key function"
+      },
+      {
+        "decl": "Key(unsigned int, unsigned __int64, unsigned int)",
+        "replace": "Key(unsigned int instance, unsigned __int64 type, unsigned int group) : mInstance(instance), mType(static_cast<unsigned int>(type)), mGroup(group) {}",
+        "evidence": "retail stores the three arguments in order at +0/+4/+8 with no call: 0x00f940a0 (SPTerrainResourceManager EnsureIndex) stores 0x5528db9 / 0x5528d58 / 0x40a00200 into a stack Key, 0x00f94480 stores two runtime values at +0/+8 and 0xb1b104 at +4; the parameter meaning (and the 64-bit second parameter) is the dev signature's, only the low 32 bits reach mType"
       }
     ],
     "evidence": "declaration overrides only; layout is the PDB layout"
