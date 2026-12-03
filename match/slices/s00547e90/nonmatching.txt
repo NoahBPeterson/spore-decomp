@@ -4,4 +4,3 @@
 00548740  200  complete; /Od lower_bound/find comparison schedule differs
 00548860  126  complete; the vector insert was called as a cdecl helper (pos, value) but 0x0054a070 is DoInsertValue(this, pos, value) __thiscall ret 8 with the vector in ecx: the replay showed ecx=the value object instead of the vector, so the callee grew/wrote through the wrong storage. Now an annotated thiscall member (WStringVector::DoInsertValue).  [equiv: PASS (436/1200 valid, 77.6% cov)]
 00548910  200  complete; /Od lower_bound/find comparison schedule differs
-00548b10  500  complete; /Od vector<0x70>::insert grow/shift schedule differs

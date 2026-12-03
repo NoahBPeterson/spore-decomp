@@ -2,4 +2,3 @@
 00543c10 469 SP::Feed::AtomParser::StartImage (shared helper for StartImage1..4) - complete; rel/term walk, gLinkMap find with mpEnd fallback, type==0x2f7d0004 guard, then String8_CtorSprintf/op_index(mode)/assign/EA_Free on entry->mLinkMap; 555 vs 742 bytes because retail's /Od frame is 0xe0 vs our 0x70 and keeps more unnamed slots; instruction stream otherwise identical; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (400 valid, 48.3% coverage)
 00546630 346 complete; /Od multi-string ctor slot layout differs flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 00548910 116 complete; /Od lower_bound/find comparison schedule differs flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-00548b10 383 complete; /Od vector<0x70>::insert grow/shift schedule differs flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

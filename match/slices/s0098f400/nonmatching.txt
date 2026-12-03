@@ -18,7 +18,6 @@
 
 009900b0  ?CreateRenderables@TreeExpanderDrawable@UTFWinControls@EA@@QAGXPAXPAM0@Z   666 vs 640 bytes, 520 diff Full draw sequence reproduced: Begin2D, SetColor 0x20000000, the +1.0-expanded rect via slot 0x38, the state&7 colour ladder (2 -> 0xffbeddff, 3 -> 0xff7f94ff, else 0xffffffff) through ColorLerp, slot 0x48 fill, the state&7==1 -> 0xffa9bdbd ladder through ColorLerp, slot 0x1c line, the two iat_floor mid-points, second SetColor/slot-0x1c line, and the state&8 vertical line.  ColorLerp constants and the float-broadcast shape differ; this is the largest remaining function.
 
-009903a0  ?Write@TreeNodeListMarshaller@UTFWinControls@EA@@SADPAX000@Z   176 vs 166 bytes, 132 diff Correct: count the intrusive node list at (a2+4)+(a3+0x10)+0x1c, store count to out[2], allocate count*4 via serCtx vtable slot 0 (size,4), store buffer to out[1] and g_serTypeTable[(*(u16*)(a3+0xc))&0xfff] to out[0]; return 0 when the buffer is null; otherwise walk the list emitting slot-0xc serialised values into the buffer. Residual: register allocation -- we bind a3/base into ebp and reuse ebx, retail re-reads a3 and keeps the iteration in esi/eax (2 fewer bytes).
 
 # ---------------------------------------------------------------- equivalence
 # One run (default inputs) over the 6 non-byte-exact functions:

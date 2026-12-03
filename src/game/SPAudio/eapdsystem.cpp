@@ -53,13 +53,15 @@ struct PairVec {
     Pair8*         begin;
     Pair8*         cur;
     Pair8*         cap;
-    PairAllocator* alloc;
+    PairAllocator  alloc;
 
     NOINLINE void __thiscall Insert(Pair8* pos, unsigned n, Pair8* value);
     void __thiscall Resize(unsigned n);
 };
 
-void*  __cdecl   eastl_copy(Pair8*, Pair8*, Pair8*, Pair8*, void*);      // 0x0076ffd0
+struct CopyTag {};
+struct PairIter { Pair8* p; PairIter() {} };
+PairIter __cdecl   eastl_copy(Pair8*, Pair8*, Pair8*, CopyTag);          // 0x0076ffd0
 void   __cdecl   copy_backward8(Pair8*, Pair8*, Pair8*);                 // 0x0073fe50
 void   __cdecl   uninitialized_fill_n8(Pair8*, unsigned, const Pair8*);  // 0x006ac440
 Pair8* __cdecl   uninitialized_copy8(Pair8*, Pair8*, Pair8*);            // 0x0099efa0
@@ -732,51 +734,49 @@ NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value)
 NOINLINE void __thiscall PairVec::Insert(Pair8* pos, unsigned n, Pair8* value)
 {
     Pair8* pcur = cur;
-    Pair8* pbegin = begin;
-    unsigned avail = (unsigned)(cap - pcur);
-    if (avail < n) {
-        unsigned used = (unsigned)(pcur - pbegin);
-        unsigned grow = used * 2;
-        if (used == 0)
-            grow = 1;
-        unsigned want = used + n;
-        if (want < grow)
-            want = grow;
-        Pair8* nb = 0;
-        if (want != 0)
-            nb = static_cast<Pair8*>(alloc->Alloc(want * sizeof(Pair8)));
-        Pair8* p = uninitialized_copy8(pbegin, pos, nb);
-        Pair8* q = p;
-        for (unsigned k = n; k != 0; --k) {
-            if (q) {
-                q->first = value->first;
-                q->second = value->second;
+    if (n <= (unsigned)(cap - pcur)) {
+        if (n > 0) {
+            _ReadWriteBarrier();
+            const Pair8 tmp = *value;
+            Pair8* const end = cur;
+            const unsigned after = (unsigned)(pcur - pos);
+            if (n < after) {
+                CopyTag t;
+                eastl_copy(end - n, end, end, t);
+                cur += n;
+                copy_backward8(pos, end - n, end);
+                fill_pair8(pos, pos + n, &tmp);
+            } else {
+                uninitialized_fill_n8(end, n - after, &tmp);
+                cur += n - after;
+                CopyTag t;
+                eastl_copy(pos, end, cur, t);
+                cur += after;
+                fill_pair8(pos, end, &tmp);
             }
-            ++q;
         }
-        Pair8* endp = uninitialized_copy8(pos, pcur, p + n);
+    } else {
+        const unsigned oldSize = (unsigned)(pcur - begin);
+        const unsigned grow = oldSize > 0 ? oldSize * 2 : 1;
+        const unsigned need = oldSize + n;
+        const unsigned newCap = grow > need ? grow : need;
+        Pair8* const nb = newCap ? static_cast<Pair8*>(alloc.Alloc(newCap * sizeof(Pair8))) : 0;
+        Pair8* const mid = uninitialized_copy8(begin, pos, nb);
+        unsigned i = n;
+        Pair8* d = mid;
+        for (; i > 0; --i, ++d) {
+            if (d) {
+                d->first = value->first;
+                d->second = value->second;
+            }
+        }
+        _ReadWriteBarrier();
+        Pair8* const end2 = uninitialized_copy8(pos, cur, mid + n);
         if (begin != 0)
-            alloc->Free(begin);
+            alloc.Free(begin);
         begin = nb;
-        cur = endp;
-        cap = nb + want;
-    } else if (n != 0) {
-        Pair8 tmp = *value;
-        unsigned tail = (unsigned)(pcur - pos);
-        if (n < tail) {
-            Pair8* dst = pcur - n;
-            eastl_copy(pos, dst, pcur, pcur, dst);
-            cur = pcur + n;
-            copy_backward8(pos, dst, pcur);
-            fill_pair8(pos, pos + n, &tmp);
-            return;
-        }
-        unsigned extra = n - tail;
-        uninitialized_fill_n8(pcur, extra, &tmp);
-        cur = pcur + extra;
-        eastl_copy(pos, pcur, cur, cur, reinterpret_cast<void*>(tail));
-        cur = cur + tail;
-        fill_pair8(pos, pcur, &tmp);
+        cur = end2;
+        cap = nb + newCap;
     }
 }
 

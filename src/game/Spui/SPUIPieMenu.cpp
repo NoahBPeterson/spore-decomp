@@ -683,6 +683,7 @@ void __stdcall DrawPieRay(IPieDraw* dr, const float* p2, const float* p3, int c1
     dr->FillTriGrad(p2, c1, &pts[2], c2, &pts[0], c2);
 }
 
+#pragma float_control(precise, off, push)
 // @ 0x00818500
 bool __stdcall DisjoinPieItems(const cPieMenuItemInfo* fixedItem, cPieMenuItemInfo* movingItem, float dx, float dy)
 {
@@ -691,29 +692,35 @@ bool __stdcall DisjoinPieItems(const cPieMenuItemInfo* fixedItem, cPieMenuItemIn
     if (dx > 0.0f) {
         ex = fixedItem->mArea.mRight - movingItem->mArea.mLeft;
         if (dy > 0.0f) ey = fixedItem->mArea.mBottom - movingItem->mArea.mTop;
-        else { offy = -5.0f; ey = fixedItem->mArea.mTop - movingItem->mArea.mBottom; }
+        else { ey = fixedItem->mArea.mTop - movingItem->mArea.mBottom; offy = -5.0f; }
     } else {
-        ex = fixedItem->mArea.mLeft - movingItem->mArea.mRight;
         offx = -5.0f;
+        ex = fixedItem->mArea.mLeft - movingItem->mArea.mRight;
         if (dy > 0.0f) ey = fixedItem->mArea.mBottom - movingItem->mArea.mTop;
-        else { offy = -5.0f; ey = fixedItem->mArea.mTop - movingItem->mArea.mBottom; }
+        else { ey = fixedItem->mArea.mTop - movingItem->mArea.mBottom; offy = -5.0f; }
     }
     if (ex * dx > 0.0f && ey * dy > 0.0f) {
         float tY = ex / dx * dy;
         float tX = ey / dy * dx;
         if (tY * tY + ex * ex > tX * tX + ey * ey) ex = tX;
         else ey = tY;
+        EA::RectT<float>& rc = movingItem->mArea;
+        float l = rc.mLeft;
+        float t = rc.mTop;
+        float r = rc.mRight;
+        float b = rc.mBottom;
         ex += offx;
         ey += offy;
-        movingItem->mArea.mLeft += ex;
-        movingItem->mArea.mTop += ey;
-        movingItem->mArea.mRight += ex;
-        movingItem->mArea.mBottom += ey;
-        movingItem->mItem.mpCurrentWindow->SetArea(movingItem->mArea);
+        rc.mLeft = l + ex;
+        rc.mTop = t + ey;
+        rc.mRight = r + ex;
+        rc.mBottom = b + ey;
+        movingItem->mItem.mpCurrentWindow->SetArea(rc);
     }
     return true;
 }
 
+#pragma float_control(pop)
 // @ 0x00818650
 cSPUIPieMenuItem::cSPUIPieMenuItem(const cSPUIPieMenuItem& o) throw()
 {

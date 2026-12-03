@@ -3,6 +3,4 @@
 009978b0  268  cXHTMLFrameSet::HandleFormSubmit (FrameSetForm::HandleFormSubmit): wide-string and param callback schedule differs; difftest WEAK (1135/3000 valid, 30.5% coverage: 0x8e4b10 needs a real DOM element) after rewriting it as a thiscall member with the stack fixed_string<wchar_t,96>, thiscall callees, RangeInitialize(1 arg) and HandleLocationChange(p, s.begin, 0, 0)
 00997dc0  300  HitMaskFactory::ReadResource: image decode arg/loop schedule differs
 00996f10  397  JobDeque::erase: complete; iterator-by-value copy/arg schedule differs
-009973e0  -    FrameSet::CreateFrame: complete; vcall sequence written as a loop over flag bits (not unrolled)
-00997730  305  FrameSet::HandleLocationChange: complete; reg alloc/schedule differs; difftest WEAK after fixing lower_bound 0xd01260 arity (4 args incl. by-value compare object, not 5)
 009979f0  213  FrameSet::FindFrames: complete; stack-vector end kept in memory not register

@@ -28,3 +28,8 @@
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?Attach@TreeNode@UTFWinControls@EA@@QAEXPAVWinTreeView@23@@Z  009911e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?ChildInsert@TreeNode@UTFWinControls@EA@@QAEXUChildIter@123@PAV123@@Z  00991580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?PickRow@WinTreeView@UTFWinControls@EA@@QAEPAVTreeNode@23@PAM@Z  00990450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?Write@TreeNodeListMarshaller@UTFWinControls@EA@@SADPAUSerItem@UTFWin@3@PBU453@PBUSerPropertyInfo@53@PAVISerializer@53@@Z  009903a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?OnMouseMove@WinTreeView@UTFWinControls@EA@@QAE_NMMM@Z  00990530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?DrawTreeLines@WinTreeView@UTFWinControls@EA@@QAEXPAVRenderContext@UTFWin@3@PAVTreeNode@23@PBV?$RectT@M@3@@Z  009906b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?CreateScrollbar@WinTreeView@UTFWinControls@EA@@QAEXH@Z  00990ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ??1WinTreeView@UTFWinControls@EA@@UAE@XZ  00991df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

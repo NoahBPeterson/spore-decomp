@@ -73,6 +73,14 @@ extern const float kFloatHundredth;     // 0x013eb960 (0.01f)
 extern void* gRenderDevice;             // 0x015b1600
 
 extern "C" void* MemCopyThunk(void* dst, const void* src, unsigned n);  // 0x011e0744
+void __cdecl operator delete[](void* p);  // 0x00f47380
+
+struct Vec3Copy {
+    float x, y, z;
+    Vec3Copy() {}
+    Vec3Copy(const Vec3Copy& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3Copy& operator=(const Vec3Copy& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
 
 struct TerrainTransform {
     int16_t mnFlags;
@@ -278,6 +286,9 @@ struct ITerrainSphereRetail {
 
     void DirtyEx();                           // 0x00fb8a10
     void RelevelEx(int a, int b);             // 0x00fa43e0
+
+    uint8_t mPad04[0x494 - 4];
+    struct FaceRect { float x0, y0, x1, y1; } mFaceRects[6];  // +0x494
 };
 
 // Retail EA::Variant float accessor (not declared in dev EA/Variant.h).
@@ -312,6 +323,7 @@ bool GetPropertyArrayVector3(SP::cPropertyList* list, uint32_t id, int* count, V
 struct TerrainStateMgrLayout;
 Vec3* SampleTerrainRampColor(TerrainStateMgrLayout* self, Vec3* out, float phase);              // 0x00fb8dd0
 Vec3* TransformRampColor(Vec3* out, float x, float y, float z, float a, float b);               // 0x00fb8fc0
+Vec3* TransformRampColor(Vec3* out, Vec3Copy c, float a, float b);                              // 0x00fb8fc0
 Vec3* InverseTransformRampColor(Vec3* out, float x, float y, float z, float a, float b);        // 0x00fb90b0
 void BlendPhaseColorRow50c(Vec3* out);                                                          // 0x00fb9ad0
 void BlendPhaseColorRow54c(Vec3* out);                                                          // 0x00fb9ca0
@@ -466,7 +478,36 @@ struct Vector3Vector {
     void DoInsertValue(Vec3* pos, const Vec3* value);  // 0x004b5ad0
     Vec3* erase(Vec3* first, Vec3* last);              // 0x0050f740
     void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const Vec3& val)
+    {
+        if (mpEnd < mpCapacity) {
+            Vec3* dst = mpEnd++;
+            if (dst) {
+                dst->x = val.x;
+                dst->y = val.y;
+                dst->z = val.z;
+            }
+        } else {
+            DoInsertValue(mpEnd, &val);
+        }
+    }
     Vector3Vector& operator=(const Vector3Vector& src);  // 0x00473500
+};
+
+struct OwnedFloatVector : public FloatVector {
+    ~OwnedFloatVector()
+    {
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            ::operator delete[](mpBegin);
+    }
+};
+
+struct OwnedVector3Vector : public Vector3Vector {
+    ~OwnedVector3Vector()
+    {
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            ::operator delete[](mpBegin);
+    }
 };
 
 struct Quad { uint32_t a, b, c, d; };
@@ -666,7 +707,7 @@ struct TerrainStateMgrLayout {
     void RefreshTerraformValues();                          // 0x00fbdee0
     void Initialize();                                      // 0x00fbe7d0
     void RebuildColorRamp();                                // 0x00fbee30
-    void SetColorRampPoints(Vector3Vector* in, int unused); // 0x00fbf1c0
+    void SetColorRampPoints(OwnedFloatVector values, OwnedVector3Vector points); // 0x00fbf1c0
     FloatVector* GetRampScalars(FloatVector* out);          // 0x00fbf3d0
     Vector3Vector* GetRampColors(Vector3Vector* out, char build); // 0x00fbf430
     void Reset(bool updateNow);                             // 0x00fc04b0
@@ -1404,32 +1445,34 @@ void TerrainStateMgrLayout::RebuildColorRamp()
 }
 
 // @ 0x00fbf1c0
-void TerrainStateMgrLayout::SetColorRampPoints(Vector3Vector* in, int /*unused*/)
+void TerrainStateMgrLayout::SetColorRampPoints(OwnedFloatVector values, OwnedVector3Vector points)
 {
     if (mStateParms.mOutputParms.mRampEnabled) {
-        mStateParms.mOutputParms.mRampColors.erase(
-            mStateParms.mOutputParms.mRampColors.mpEnd,
-            mStateParms.mOutputParms.mRampColors.mpCapacity);
-        int n = in->mpEnd - in->mpBegin;
-        for (int i = 0; i < n; ++i) {
-            Vec3* v = &in->mpBegin[i];
+        mStateParms.mOutputParms.mRampColors.clear();
+        for (int i = 0; i < (int)(points.mpEnd - points.mpBegin); ++i) {
+            Vec3* v = &points.mpBegin[i];
             Vec3 sample;
-            Vec3* p = TransformRampColor(&sample, v->x, v->y, v->z,
+            Vec3* p = TransformRampColor(&sample, *reinterpret_cast<const Vec3Copy*>(v),
                                          mStateParms.mOutputParms.mRampWeights[5],
                                          mStateParms.mOutputParms.mRampWeights[11]);
-            mStateParms.mOutputParms.mRampColors.DoInsertValue(mStateParms.mOutputParms.mRampColors.mpEnd, p);
+            mStateParms.mOutputParms.mRampColors.push_back(*p);
         }
-        // The ramp scalars share the argument vector's storage.
-        mStateParms.mOutputParms.mRampScalars.mpBegin = reinterpret_cast<float*>(in->mpBegin);
-        mStateParms.mOutputParms.mRampScalars.mpEnd = reinterpret_cast<float*>(in->mpEnd);
-        mStateParms.mOutputParms.mRampScalars.mpCapacity = reinterpret_cast<float*>(in->mpCapacity);
+        mStateParms.mOutputParms.mRampScalars = values;
         ExportRampTexture();
-        float* faceRects = reinterpret_cast<float*>(reinterpret_cast<char*>(mpTerrainSphere) + 0x494);
-        for (int f = 0; f < 6; ++f) {
-            faceRects[f * 4 + 0] = 0.0f;
-            faceRects[f * 4 + 1] = 0.0f;
-            faceRects[f * 4 + 2] = kFloatOne;
-            faceRects[f * 4 + 3] = kFloatOne;
+        ITerrainSphereRetail* sphere = mpTerrainSphere;
+        sphere->mFaceRects[0].x0 = 0.0f;
+        sphere->mFaceRects[1].x0 = 0.0f;
+        sphere->mFaceRects[0].y0 = 0.0f;
+        sphere->mFaceRects[0].x1 = 1.0f;
+        sphere->mFaceRects[0].y1 = 1.0f;
+        sphere->mFaceRects[1].y0 = 0.0f;
+        sphere->mFaceRects[1].x1 = 1.0f;
+        sphere->mFaceRects[1].y1 = 1.0f;
+        for (int f = 2; f < 6; ++f) {
+            sphere->mFaceRects[f].x0 = 0.0f;
+            sphere->mFaceRects[f].y0 = 0.0f;
+            sphere->mFaceRects[f].x1 = 1.0f;
+            sphere->mFaceRects[f].y1 = 1.0f;
         }
     }
 }

@@ -3,3 +3,4 @@
 ../src/game/UTFSpore_Win32/t2ktt.cpp  ?fnt_ScaleDiv@@YAHPAUfnt_GlobalGraphicStateType@@H@Z  008ccb40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ktt.cpp  ?fnt_FixRound@@YAXPAUfnt_GlobalGraphicStateType@@H@Z  008ccb90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ktt.cpp  ?Delete_T2KTTClass@@YAXPAUT2KTTClass@@@Z  008cd0f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ktt.cpp  ?New_T2KTTClass@@YAPAUT2KTTClass@@PAXPAUInputStream@@PAUsfntClass@@@Z  008cc770  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
