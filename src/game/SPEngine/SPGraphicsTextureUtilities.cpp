@@ -58,13 +58,16 @@ extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
 // -----------------------------------------------------------------------------
 
 extern const uint32_t g_alphaIndexTable[8];                                     // @ 0x0153bcec
-static const unsigned __int64 kMaskRGB = 0x0000000000ffffffULL;                 // @ 0x0140fbd0
-static const unsigned __int64 kThird = 0x5555555555555555ULL;                   // @ 0x0140fbc8
+static const __m64 kMaskRGB = { 0x0000000000ffffffULL };                          // @ 0x0140fbd0
+static const __m64 kThird = { 0x5555555555555555ULL };                            // @ 0x0140fbc8
 
 void __cdecl EASTLFree(void* p);                                                // @ 0x00f47380
 void* __cdecl EAAlloc(uint32_t size, const char* name, int f, int df, const char* file, int line); // @ 0x00f473a0
 void* __cdecl EASTLAlloc(void* alloc, uint32_t n, uint32_t align, uint32_t offset); // @ 0x0042dee0
-extern "C" uint32_t trymapblock(uint32_t* map, const uint32_t* pixels, uint32_t best); // @ 0x007ad810
+// Retail passes c0 in ecx and c1 in eax (an LTCG register convention no MSVC keyword spells); the body in
+// slice s007acbb0 takes them as its first two cdecl arguments, so this passes the same values on the stack.
+extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
+                                uint32_t best); // @ 0x007ad810
 void* __cdecl MessageServer();                                                  // @ 0x0067dcc0
 struct ITextureFactory;
 ITextureFactory* __cdecl GetTexFactory();                                       // @ 0x0067dd60
@@ -74,12 +77,13 @@ bool __cdecl GetPropArray(void* list, unsigned id, int* count, char** data);    
 void __cdecl DispatchAsync(struct CJob* j);                                     // @ 0x006b47a0
 void __cdecl RemoveIf(void* a, void* b, void* c);                // @ 0x0076de80
 void __cdecl MemMove(void* dst, void* src, int bytes);                          // @ 0x00f46b30
+void __cdecl eadxt(void* dst, const void* src, int stride, int count, int mode, int quality); // @ 0x007af490
 void** __cdecl CopyIntrusive(void** first, void** last, void** dst);
 void __cdecl MoveNodes2(void* first, void* last, void* dst);
 void* __cdecl MoveNodes(void* first, void* last, void* dst);
-void __cdecl UninitCopy(void* it, void* first, void* last, void* dst, void* pos);
-void __cdecl FillRange(void* first, void* last, const void* val);
-void __cdecl FillN(void* dst, unsigned n, const void* val, ...);
+void __cdecl UninitCopy(void* it, void* first, void* last, void* dst, void* pos); // @ 0x0076de20
+void __cdecl FillRange(void* first, void* last, const void* val);              // @ 0x007af620
+void __cdecl FillN(void* dst, unsigned n, const void* val, ...);               // @ 0x007af670
 void __cdecl DoInsertValue(void* dst, void* src, unsigned size);                // @ 0x011e0744
 bool __cdecl FinishRowJobCallback();                                            // @ 0x007ae910
 bool __cdecl UploadTextureCallback();                                           // @ 0x007b0020
@@ -292,7 +296,7 @@ struct CJob {
     void Attach(void* d);                                       // @ 0x0068f9b0
     void GetStatus() const;                                     // @ 0x006909b0
     void Wait();                                                // @ 0x006926b0
-    bool Continuation(void* cb, void* data);                    // @ 0x006920d0
+    bool Continuation(void* cb, void* data);                    // @ 0x0068f9f0
 };
 
 struct AutoJob {
@@ -378,11 +382,13 @@ struct ImgTex {
     unsigned short mHeight;                                     // +0x0e
     int Lock(int mode, int zero, int* out);                     // @ 0x011ef750
     void Unlock(int* buf);                                      // @ 0x011ef880
+    void SetMipLevelData(void* data, int level);                // @ 0x011f0270
 };
 struct ImgObj {
     ImgTex* mTex;                                               // +0x00
     unsigned mFlags;                                            // +0x04
     volatile long mRef;                                         // +0x08
+    void AddRef() { _InterlockedExchangeAdd(&mRef, 1); }
     void Release() {
         _InterlockedExchangeAdd(&mRef, -1);
         if (_InterlockedExchangeAdd(&mRef, 0) < 1)
@@ -393,6 +399,7 @@ struct ImgObj {
 };
 struct ImgRef {
     ImgObj* p;
+    ImgRef(ImgObj* q) : p(q) { if (p) p->AddRef(); }
     ~ImgRef() { if (p) p->Release(); }
 };
 struct ITextureFactory {
@@ -402,6 +409,9 @@ struct ITextureFactory {
     virtual void* v8(int, int);                                 // +0x20
     virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
     virtual void v13(ImgObj* o);                                // +0x34
+    virtual void v14();
+    virtual ImgObj* CreateTexture(int a, int b, int width, int height, int mipCount, int usage, uint32_t format,
+                                  int flags);                   // +0x3c
 };
 
 class DxtJobData : public IRc, public DxtBase2, public DxtRefCount {
@@ -588,7 +598,8 @@ static inline uint32_t Expand565(uint32_t c)
     v |= b;
     return v;
 }
-static inline void BuildPalette(uint32_t* pal, uint32_t c0, uint32_t c1, uint32_t raw0, uint32_t raw1)
+// Retail inlines this into every block mapper (0x007ada40, 0x007ade70, 0x007ae0b0); cl alone keeps it out of line.
+static __forceinline void BuildPalette(uint32_t* pal, uint32_t c0, uint32_t c1, uint32_t raw0, uint32_t raw1)
 {
     pal[0] = c0;
     pal[1] = c1;
@@ -610,6 +621,11 @@ static inline void BuildPalette(uint32_t* pal, uint32_t c0, uint32_t c1, uint32_
         pal[3] = 0;
     }
 }
+struct DxtColorBlock {
+    uint16_t mColor0;
+    uint16_t mColor1;
+    uint32_t mIndices;
+};
 static __forceinline void AccWeighted(uint8_t& dest, int srcByte, int weight)
 {
     int v = srcByte * weight + 0x80;
@@ -634,7 +650,9 @@ uint32_t __fastcall MapPixelOpaque(uint32_t pix, const uint32_t* pal, int* idx);
 uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors); // @ 0x007ad400
 uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors);         // @ 0x007ad610
 uint32_t MapPixelRedBlue(uint32_t pix, const uint32_t* pal);    // @ 0x007ad760
-uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, uint32_t limit); // @ 0x007ad950
+uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, int limit); // @ 0x007ad950
+void MapBlock(const uint32_t* src, uint8_t* dst, uint32_t c0, uint32_t c1, int mode); // @ 0x007ada40
+void MapDXTBlock(const uint32_t* src, DxtColorBlock* dst, uint32_t cB, uint32_t cA); // @ 0x007adcf0
 uint32_t MapRedBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ade70
 uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ae0b0
 void CopyEndpointRange(Endpoint* first, Endpoint* last, const Endpoint* val); // @ 0x007af620
@@ -902,79 +920,132 @@ uint32_t MapPixelRedBlue(uint32_t pixel, const uint32_t* colors)
     return best;
 }
 
-// @ 0x007ad950
-uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, uint32_t limit)
+// Sum of the two 32-bit lanes of a pmaddwd result.
+static inline uint32_t LaneSum(__m64 d)
 {
-    uint32_t pal[4];
-    pal[0] = c0;
-    pal[1] = c1;
-    uint32_t r0 = (c0 >> 16) & 0xff, g0 = (c0 >> 8) & 0xff, b0 = c0 & 0xff;
-    uint32_t r1 = (c1 >> 16) & 0xff, g1 = (c1 >> 8) & 0xff, b1 = c1 & 0xff;
-    pal[2] = (((((r1 + r0 * 2) / 3) & 0xff) << 8 | (((g1 + g0 * 2) / 3) & 0xff)) << 8) | (((b1 + b0 * 2) / 3) & 0xff);
-    pal[3] = (((((r0 + r1 * 2) / 3) & 0xff) << 8 | (((g0 + g1 * 2) / 3) & 0xff)) << 8) | (((b0 + b1 * 2) / 3) & 0xff);
-    uint32_t total = 0;
-    for (int i = 0; i < 16; i++) {
-        total += TryMapPixel(px[i], pal);
-        if (total >= limit) return total;
-    }
+    return _mm_cvtsi64_si32(d) + _mm_cvtsi64_si32(_mm_unpackhi_pi32(d, d));
+}
+
+// @ 0x007ad950
+// Retail is hand-written MMX (cmovb, no emms): the colour error of every other pixel, from the last one back,
+// against the two endpoints and the two one-third points, stopping once the signed total reaches limit.
+uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, int limit)
+{
+    __m64 zero = _mm_setzero_si64();
+    __m64 e1 = _mm_unpacklo_pi8(_mm_cvtsi32_si64(c1), zero);
+    __m64 e0 = _mm_unpacklo_pi8(_mm_cvtsi32_si64(c0), zero);
+    __m64 m1 = _mm_mulhi_pi16(_mm_add_pi16(_mm_add_pi16(_mm_shuffle_pi16(e1, 0xe4), e1), e0), kThird);
+    __m64 m0 = _mm_mulhi_pi16(_mm_add_pi16(_mm_add_pi16(_mm_shuffle_pi16(e0, 0xe4), e1), e0), kThird);
+    int total = 0;
+    int i = 15;
+    do {
+        __m64 p = _mm_unpacklo_pi8(_mm_and_si64(_mm_cvtsi32_si64(px[i]), kMaskRGB), zero);
+        __m64 d1 = _mm_sub_pi16(p, e1);
+        __m64 d0 = _mm_sub_pi16(p, e0);
+        d1 = _mm_madd_pi16(d1, d1);
+        d0 = _mm_madd_pi16(d0, d0);
+        uint32_t best = LaneSum(d1);
+        uint32_t err = LaneSum(d0);
+        if (err < best)
+            best = err;
+        __m64 dm1 = _mm_sub_pi16(p, m1);
+        __m64 dm0 = _mm_sub_pi16(p, m0);
+        dm1 = _mm_madd_pi16(dm1, dm1);
+        dm0 = _mm_madd_pi16(dm0, dm0);
+        err = LaneSum(dm1);
+        if (err < best)
+            best = err;
+        err = LaneSum(dm0);
+        if (err < best)
+            best = err;
+        total += best;
+        if (total >= limit)
+            break;
+        i -= 2;
+    } while (i >= 0);
     return total;
 }
 
 // @ 0x007ada40
-void __cdecl ComputeColorBounds(const uint32_t* src, uint32_t* out0, uint32_t* out1, int mode)
+// DXT1 colour block from two RGB565 endpoints: mode 0 builds the four-colour (or three-colour and transparent)
+// palette and maps each pixel with alpha; any other mode maps the opaque pixels against the endpoints alone.
+void MapBlock(const uint32_t* src, uint8_t* dst, uint32_t c0, uint32_t c1, int mode)
 {
-    uint32_t mnR = 0xff, mnG = 0xff, mnB = 0xff, mnA = 0xff;
-    uint32_t mxR = 0, mxG = 0, mxB = 0, mxA = 0;
-    for (int i = 0; i < 16; i++) {
-        uint32_t c = src[i];
-        if (mode == 2 && (c >> 24) < 0x80)
-            continue;
-        uint32_t b = c & 0xff;
-        uint32_t g = (c >> 8) & 0xff;
-        uint32_t r = (c >> 16) & 0xff;
-        uint32_t a = (c >> 24) & 0xff;
-        if (b < mnB) mnB = b;
-        if (g < mnG) mnG = g;
-        if (r < mnR) mnR = r;
-        if (a < mnA) mnA = a;
-        if (b > mxB) mxB = b;
-        if (g > mxG) mxG = g;
-        if (r > mxR) mxR = r;
-        if (a > mxA) mxA = a;
+    uint32_t pal[4];
+    pal[0] = Expand565(c0);
+    pal[1] = Expand565(c1);
+    dst[0] = c0;
+    dst[2] = c1;
+    dst[1] = c0 >> 8;
+    dst[3] = c1 >> 8;
+    if (mode == 0) {
+        BuildPalette(pal, pal[0], pal[1], c0, c1);
+        for (int row = 0; row < 4; row++) {
+            uint32_t bits = 0;
+            for (int k = 0; k < 8; k += 2) {
+                uint32_t idx = 0;
+                MapPixelTransparent(*src, &idx, pal);
+                bits |= idx << k;
+                src++;
+            }
+            dst[4 + row] = bits;
+        }
+    } else {
+        for (int row = 0; row < 4; row++) {
+            uint32_t bits = 0;
+            for (int k = 0; k < 8; k += 2) {
+                int idx = 0;
+                MapPixelOpaque(*src, pal, &idx);
+                bits |= idx << k;
+                src++;
+            }
+            dst[4 + row] = bits;
+        }
     }
-    if (mnB > mxB) {
-        *out0 = 0;
-        *out1 = 0;
-        return;
-    }
-    *out0 = (mnA << 24) | (mnR << 16) | (mnG << 8) | mnB;
-    *out1 = (mxA << 24) | (mxR << 16) | (mxG << 8) | mxB;
 }
 
 // @ 0x007adcf0
-void MapDXTBlock(const uint32_t* src, uint16_t* dst, uint32_t c0, uint32_t c1, int alphaMode)
+// Retail is hand-written MMX (cmovb): the endpoints go into the block as RGB565 (cA first); a block whose first
+// endpoint is not above the second gets all-zero indices, else each pixel takes the nearest of the four colours.
+void MapDXTBlock(const uint32_t* src, DxtColorBlock* dst, uint32_t cB, uint32_t cA)
 {
-    uint32_t raw0 = c0 & 0xffff;
-    uint32_t raw1 = c1 & 0xffff;
-    if (alphaMode == 2 && raw0 > raw1) {
-        uint32_t t = raw0; raw0 = raw1; raw1 = t;
-    } else if (alphaMode != 2 && raw0 < raw1) {
-        uint32_t t = raw0; raw0 = raw1; raw1 = t;
+    uint32_t a565 = ((cA >> 8) & 0xf800) | ((cA >> 5) & 0x7e0) | ((cA >> 3) & 0x1f);
+    uint32_t b565 = ((cB >> 8) & 0xf800) | ((cB >> 5) & 0x7e0) | ((cB >> 3) & 0x1f);
+    dst->mColor0 = (uint16_t)a565;
+    dst->mColor1 = (uint16_t)b565;
+    if ((uint16_t)a565 <= (uint16_t)b565) {
+        dst->mIndices = 0;
+        return;
     }
-    dst[0] = (uint16_t)raw0;
-    dst[1] = (uint16_t)raw1;
-    uint32_t pal[4];
-    BuildPalette(pal, Expand565(raw0), Expand565(raw1), raw0, raw1);
-    uint32_t bits = 0;
+    __m64 zero = _mm_setzero_si64();
+    __m64 m0 = _mm_unpacklo_pi8(_mm_and_si64(_mm_cvtsi32_si64(cA), kMaskRGB), zero);
+    __m64 m1 = _mm_unpacklo_pi8(_mm_and_si64(_mm_cvtsi32_si64(cB), kMaskRGB), zero);
+    __m64 m2 = _mm_mulhi_pi16(_mm_add_pi16(_mm_add_pi16(_mm_shuffle_pi16(m0, 0xe4), m0), m1), kThird);
+    __m64 m3 = _mm_mulhi_pi16(_mm_add_pi16(_mm_add_pi16(_mm_shuffle_pi16(m1, 0xe4), m0), m1), kThird);
+    uint32_t result = 0;
     for (int i = 15; i >= 0; i--) {
-        int idx = 0;
-        if (alphaMode == 2 && (src[i] >> 24) < 0x80)
-            idx = 3;
-        else
-            MapPixelOpaque(src[i], pal, &idx);
-        bits = (bits << 2) | (uint32_t)idx;
+        __m64 p = _mm_unpacklo_pi8(_mm_and_si64(_mm_cvtsi32_si64(src[i]), kMaskRGB), zero);
+        __m64 d0 = _mm_sub_pi16(p, m0);
+        __m64 d1 = _mm_sub_pi16(p, m1);
+        d0 = _mm_madd_pi16(d0, d0);
+        d1 = _mm_madd_pi16(d1, d1);
+        uint32_t best = LaneSum(d0) * 4;
+        uint32_t err = (LaneSum(d1) * 4) | 1;
+        if (err < best)
+            best = err;
+        __m64 d2 = _mm_sub_pi16(p, m2);
+        __m64 d3 = _mm_sub_pi16(p, m3);
+        d2 = _mm_madd_pi16(d2, d2);
+        d3 = _mm_madd_pi16(d3, d3);
+        err = (LaneSum(d2) * 4) | 2;
+        if (err < best)
+            best = err;
+        err = (LaneSum(d3) * 4) | 3;
+        if (err < best)
+            best = err;
+        result = (result << 2) | (best & 3);
     }
-    *(uint32_t*)(dst + 2) = bits;
+    dst->mIndices = result;
 }
 
 // @ 0x007ade70
@@ -1162,9 +1233,22 @@ void DestroyDxtSurfaceEx(DxtSurfaceEx* p)
 #pragma auto_inline(on)
 
 // @ 0x007aeab0
+// findendpoints' single exit: an opaque block (no alpha, first colour's alpha below 0x80) keeps e0 <= e1.
+static inline uint32_t StoreEndpoints(uint32_t e0, uint32_t e1, int alpha, uint8_t alpha0, uint32_t* out0,
+                                      uint32_t* out1, uint32_t best)
+{
+    if (!alpha && alpha0 < 0x80 && e0 > e1) {
+        uint32_t t = e0;
+        e0 = e1;
+        e1 = t;
+    }
+    *out0 = e0;
+    *out1 = e1;
+    return best;
+}
+
 uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
 {
-    (void)alpha;
     const uint32_t* colors = v;
     DxtColor c0, c1;
     uint32_t map[257];
@@ -1182,10 +1266,10 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
     uint32_t best = 0x7fffffff;
 
     if (quality >= 5) {
-        best = trymapblock(map, pixels, best);
+        best = trymapblock(e0, e1, map, pixels, best);
         if (best > thresh) {
             if (quality < 10) {
-                uint32_t err = trymapblock(map, pixels, best);
+                uint32_t err = trymapblock(e1, e0, map, pixels, best);
                 if (err < best) {
                     uint32_t t = e0;
                     best = err;
@@ -1198,16 +1282,13 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
                     for (int j = 0; j < 16; ++j) {
                         uint32_t b = RGB888TO565(pixels[j]);
                         if (a > b) {
-                            uint32_t err = trymapblock(map, pixels, best);
+                            uint32_t err = trymapblock(a, b, map, pixels, best);
                             if (err < best) {
                                 best = err;
                                 e0 = a;
                                 e1 = b;
-                                if (err <= thresh) {
-                                    *out0 = e0;
-                                    *out1 = e1;
-                                    return best;
-                                }
+                                if (err <= thresh)
+                                    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
                             }
                         }
                     }
@@ -1263,15 +1344,12 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
                     for (uint32_t g = lo0.g; g <= hi0.g; ++g) {
                         uint32_t c = ((r << 6 | g) << 5) | b;
                         if (c > e1) {
-                            uint32_t err = trymapblock(map, pixels, best);
+                            uint32_t err = trymapblock(c, e1, map, pixels, best);
                             if (err < best) {
                                 best = err;
                                 e0 = c;
-                                if (err <= thresh) {
-                                    *out0 = e0;
-                                    *out1 = e1;
-                                    return best;
-                                }
+                                if (err <= thresh)
+                                    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
                             }
                         }
                     }
@@ -1283,15 +1361,12 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
                     for (uint32_t g = lo1.g; g <= hi1.g; ++g) {
                         uint32_t c = ((r << 6 | g) << 5) | b;
                         if (e0 > c) {
-                            uint32_t err = trymapblock(map, pixels, best);
+                            uint32_t err = trymapblock(e0, c, map, pixels, best);
                             if (err < best) {
                                 best = err;
                                 e1 = c;
-                                if (err <= thresh) {
-                                    *out0 = e0;
-                                    *out1 = e1;
-                                    return best;
-                                }
+                                if (err <= thresh)
+                                    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
                             }
                         }
                     }
@@ -1313,38 +1388,45 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
                                     for (uint32_t g1 = lo1.g; g1 <= hi1.g; ++g1) {
                                         uint32_t cb = ((r1 << 6 | g1) << 5) | b1;
                                         if (ca > cb || quality >= 60) {
-                                            uint32_t e = trymapblock(map, pixels, best);
+                                            uint32_t e = trymapblock(ca, cb, map, pixels, best);
                                             if (e < best) {
                                                 best = e;
                                                 e0 = ca;
                                                 e1 = cb;
-                                                if (e <= thresh) {
-                                                    *out0 = e0;
-                                                    *out1 = e1;
-                                                    return best;
-                                                }
+                                                if (e <= thresh)
+                                                    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
                                             } else if (e - best > 16) {
                                                 ++g1;
                                             }
                                         }
                                     }
                                 }
+                            } else if (err - best > 0x1000) {
+                                ++b1;
                             }
                         }
                 }
         }
     }
 
-    *out0 = e0;
-    *out1 = e1;
-    return best;
+    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
 }
 
 // @ 0x007af5d0
 Endpoint* MoveEndpointRange(Endpoint* first, Endpoint* last, Endpoint* dest)
 {
-    for (; first != last; ++first, ++dest)
-        *dest = *first;
+    for (; first != last; ++first, ++dest) {
+        if (dest) {
+            dest->v[0] = first->v[0];
+            dest->v[1] = first->v[1];
+            dest->v[2] = first->v[2];
+            dest->v[3] = first->v[3];
+            dest->v[4] = first->v[4];
+            dest->v[5] = first->v[5];
+            dest->v[6] = first->v[6];
+            dest->c = first->c;
+        }
+    }
     return dest;
 }
 
@@ -1389,7 +1471,14 @@ Endpoint* CopyBackwardEndpointRange(Endpoint* first, Endpoint* last, Endpoint* d
     while (last != first) {
         --last;
         --dest;
-        *dest = *last;
+        dest->v[0] = last->v[0];
+        dest->v[1] = last->v[1];
+        dest->v[2] = last->v[2];
+        dest->v[3] = last->v[3];
+        dest->v[4] = last->v[4];
+        dest->v[5] = last->v[5];
+        dest->v[6] = last->v[6];
+        dest->c = last->c;
     }
     return dest;
 }
@@ -1479,6 +1568,126 @@ bool cRowJobData::StepDown(CJob* job)
     }
     job->mSlot = slot;
     return job->Continuation((void*)&FinishRowJobCallback, this);
+}
+
+// @ 0x007afb70
+// Compresses the four-row strip at row: the whole blocks in one eadxt call, then the last block of a width that is
+// not a multiple of 4 (columns past the end repeat the row's last pixel). The strip at the bottom of an image whose
+// height is not a multiple of 4 is encoded one block at a time. Returns the rows consumed.
+int DxtJobData::DXTCompressRow(int row)
+{
+    SP::cImageDataRaw* src = mSource.p;
+    SP::cImageDataRaw* out = mOutput.p;
+    int blocksW = (src->mWidth + 3) >> 2;
+    __declspec(align(8)) int block[16];
+    if (row + 3 < src->mHeight) {
+        int rem = src->mWidth & 3;
+        int nBlocks = blocksW;
+        if (rem != 0)
+            nBlocks = blocksW - 1;
+        if (nBlocks > 0)
+            eadxt(out->mData + (row >> 2) * mBlockSize * blocksW, (const int*)src->mData + src->mWidth * row, src->mWidth * 4,
+                  nBlocks, mMode, mQuality);
+        if (rem != 0) {
+            int x = nBlocks * 4;
+            const int* rowp = (const int*)src->mData + src->mWidth * row;
+            int* bp = block;
+            for (int y = 4; y != 0; y--) {
+                bp[0] = x < src->mWidth ? rowp[x] : rowp[src->mWidth - 1];
+                bp[1] = x + 1 < src->mWidth ? rowp[x + 1] : rowp[src->mWidth - 1];
+                bp[2] = x + 2 < src->mWidth ? rowp[x + 2] : rowp[src->mWidth - 1];
+                bp[3] = x + 3 < src->mWidth ? rowp[x + 3] : rowp[src->mWidth - 1];
+                bp += 4;
+                rowp += src->mWidth;
+            }
+            eadxt(out->mData + ((row >> 2) * blocksW + nBlocks) * mBlockSize, block, 0x10, 1, mMode, mQuality);
+        }
+        return 4;
+    }
+    if (row >= src->mHeight)
+        return 0;
+    if (blocksW > 0) {
+        int dstBlock = (row >> 2) * blocksW;
+        int x = 0;
+        for (int n = blocksW; n != 0; n--) {
+            const int* rowp = (const int*)src->mData + src->mWidth * row;
+            int* bp = block;
+            int y = 0;
+            do {
+                bp[0] = x < src->mWidth ? rowp[x] : rowp[src->mWidth - 1];
+                bp[1] = x + 1 < src->mWidth ? rowp[x + 1] : rowp[src->mWidth - 1];
+                bp[2] = x + 2 < src->mWidth ? rowp[x + 2] : rowp[src->mWidth - 1];
+                bp[3] = x + 3 < src->mWidth ? rowp[x + 3] : rowp[src->mWidth - 1];
+                if (++y < src->mHeight)
+                    rowp += src->mWidth;
+                bp += 4;
+            } while (y < 4);
+            eadxt(out->mData + mBlockSize * dstBlock, block, 0x10, 1, mMode, mQuality);
+            dstBlock++;
+            x += 4;
+        }
+    }
+    return src->mHeight - row;
+}
+
+// @ 0x007afe10
+// One slice of the compression job: strips until the work budget (fewer columns at high quality) runs out, then
+// the job continues; after the last strip the output becomes the job's return value and the message is sent.
+bool DxtJobData::RunJob(CJob* job)
+{
+    int row = job->mSlot;
+    int limit = mQuality < 10 ? 0x600 : 0x100;
+    int work = 0;
+    while (work < limit) {
+        row += DXTCompressRow(row);
+        if (row >= mSource.p->mHeight) {
+            void* oldCln = job->mpCleanup;
+            void* oldRet = job->mpReturn;
+            job->mpReturn = mOutput.p;
+            job->mpCleanup = 0;
+            if (oldCln)
+                ((void (__cdecl*)(void*))oldCln)(oldRet);
+            if (mMessageID) {
+                IMsg* s = (IMsg*)MessageServer();
+                s->v6((void*)mMessageID, mMessage.p, 0, 0);
+            }
+            return true;
+        }
+        work += mSource.p->mWidth >> 2;
+    }
+    job->mSlot = row;
+    return job->Continuation((void*)&CompressDXTCallback, this);
+}
+
+// @ 0x007aff00
+// Creates a texture for a mip chain of raw images (format 2, or DXT1, DXT3 or DXT5) and gives each level's data to
+// its raster.
+bool WriteImageDataAsTexture(ImgVec* images, int a, int b, ImgObj** out)
+{
+    Img* first = images->b[0];
+    uint32_t format;
+    if (first->mFormat == 2)
+        format = 0x15;
+    else if (first->mFormat == 4)
+        format = 0x31545844;
+    else if (first->mFormat == 5)
+        format = 0x33545844;
+    else if (first->mFormat == 6)
+        format = 0x35545844;
+    else
+        return false;
+    ImgRef tex(GetTexFactory()->CreateTexture(a, b, first->mWidth, first->mHeight, (int)(images->e - images->b), 8,
+                                              format, 0));
+    if (!tex.p)
+        return false;
+    if ((tex.p->mFlags & 1) == 0)
+        GetTexFactory()->v13(tex.p);
+    ImgTex* raster = tex.p->mTex;
+    for (uint32_t i = 0; i < (uint32_t)(images->e - images->b); i++)
+        raster->SetMipLevelData(images->b[i]->mData, (int)i);
+    *out = tex.p;
+    tex.p = 0;
+    return true;
 }
 
 // @ 0x007b0040
