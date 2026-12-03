@@ -57,6 +57,8 @@ extern "C" void  BatchDrawSprite(void* batch, void* xform, void* drawable, void*
 extern "C" void  BatchDrawCmd(void* batch, void* a, void* b, void* c, void* d, void* e);  // vtbl+0x3c
 extern "C" void  BatchDrawCmd1(void* batch, void* a, void* b, void* c, void* d);          // vtbl+0x3c
 
+inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
+
 struct WinGrid;
 WinGrid* WinGrid_Ctor(void* p);                                                           // 0x009770e0
 
@@ -1144,7 +1146,7 @@ WinComboBox::WinComboBox()
     reinterpret_cast<CustomWindowBase*>(this)->Ctor();
 
     // Base subobject vtable, then the derived overrides (separate stores).
-    this->mComboVptr = reinterpret_cast<uint32_t>(g_vtbl_WinComboBox2);
+    *reinterpret_cast<volatile uint32_t*>(&this->mComboVptr) = reinterpret_cast<uint32_t>(g_vtbl_WinComboBox2);
     this->mVptr0 = reinterpret_cast<uint32_t>(g_vtbl_WinComboBox0);
     this->mVptr1 = reinterpret_cast<uint32_t>(g_vtbl_WinComboBox1);
     this->mComboVptr = reinterpret_cast<uint32_t>(g_vtbl_WinComboBox3);
@@ -1163,16 +1165,20 @@ WinComboBox::WinComboBox()
     this->mValueList.mpCapacity = 0;
     this->mpDropdownList = 0;
 
-    this->mDropShadow.mSize = 0;
-    this->mDropShadow.mStrength = 2;
-    this->mDropShadow.mQuality = 3;
-    this->mDropShadow.mOffsetX = 0.0f;
-    this->mDropShadow.mOffsetY = 0.0f;
-    this->mDropShadow.mSizeX = 0.0f;
-    this->mDropShadow.mSizeY = 0.0f;
-    this->mDropShadow.mColor = 0;
+    EA::UTFWin::cDropShadowDescriptor* d = &this->mDropShadow;
+    d->mSize = 0;
+    d->mStrength = 2;
+    d->mQuality = 3;
+    d->mSizeX = 0.0f;
+    d->mSizeY = 0.0f;
+    d->mOffsetX = 0.0f;
+    d->mOffsetY = 0.0f;
+    d->mColor = 0;
 
-    reinterpret_cast<DropShadowDesc*>(&this->mDropShadow)->SetMode(2);
+    reinterpret_cast<DropShadowDesc*>(d)->SetMode(2);
+
+    this->OnPropValue(1);
+    memset(this->mrComponentArea, 0, sizeof(this->mrComponentArea));
 
     this->mnColor[1] = 0xffece9d8;
     this->mnColor[2] = 0xffece9d8;
