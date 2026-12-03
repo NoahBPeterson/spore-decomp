@@ -1,15 +1,10 @@
 // Slice s00c709d0: Simulator::cVisiblePlanet / SP::cPlanet helpers (retail).
 // Module flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast.
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 #include <intrin.h>
 
-inline float MaxF(float a, float b) { __asm { movss xmm0, a
-                                             maxss xmm0, b
-                                             movss a, xmm0 } return a; }
-inline float MinF(float a, float b) { __asm { movss xmm0, a
-                                             minss xmm0, b
-                                             movss a, xmm0 } return a; }
 // x87 fsqrt on an extended-precision sum (sqrt(double) inlines under /fp:fast).
 #define SqrtF(x) ((float)sqrt((double)(x)))
 
@@ -320,8 +315,7 @@ void VPlanet::FUN_00c70aa0(float f)
     if (mpPlanet != 0) {
         MinMax mm;
         FUN_00fc20e0(&mm, mpPlanet->mB0, mpPlanet->mB4);
-        f = MaxF(f, mm.mn);
-        f = MinF(f, mm.mx);
+        f = SseClamp(f, mm.mn, mm.mx);
         mpPlanet->mB8 = f;
     }
 }
