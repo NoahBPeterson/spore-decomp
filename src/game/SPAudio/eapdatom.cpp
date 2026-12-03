@@ -90,14 +90,13 @@ Sym2* atom_gensym(Sym2* out, Atom* in)
 {
     char buf[32];
     if (in->type == 2) {
-        Sym2 t(*(Sym2*)in->v);
-        *out = t;
+        *out = *(Sym2*)in->v;
         return out;
     }
     if (in->type == 1)
-        hk_snprintf(buf, 32, "%g", (double)in->f);
+        sprintf(buf, "%g", (double)in->f);
     else
-        hk_snprintf(buf, 32, "???");
+        strcpy(buf, "???");
     gensym(out, buf);
     return out;
 }

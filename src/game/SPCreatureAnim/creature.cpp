@@ -7334,11 +7334,9 @@ void wiggle_instance_vec::resize(unsigned n)
 namespace nSPCreatureAnim {
 int creature_static_data_s009c_1f60::Release()
 {
-    int n = RefCount - 1;
-    if (n < 1)
-        n = 0;
+    int n = eastl::max(0, RefCount - 1);
     RefCount = n;
-    if (n < 1) {
+    if (n <= 0) {
         RefCount = 1;
         this->~creature_static_data_s009c_1f60();
         operator delete[](this);

@@ -5,3 +5,4 @@
 ../src/game/SPAudio/eapdatom.cpp  ?atom_getfloat_at@@YAMHHPAUAtom@@@Z  00a468f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdatom.cpp  ?atom_getint_at@@YAHHHPAUAtom@@@Z  00a46920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdatom.cpp  ?atom_getsymbol_at@@YA?AUSym2@@HHPAUAtom@@@Z  00a46950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdatom.cpp  ?atom_gensym@@YAPAUSym2@@PAU1@PAUAtom@@@Z  00a467c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
