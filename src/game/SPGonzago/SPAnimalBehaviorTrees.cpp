@@ -146,6 +146,47 @@ void GatherBehaviorValues(void* pOut, void* pKey, int a, int b, int c);
 void GatherBehaviorVectors(void* pOut, void* pKey, void* pExtra, int a, int b);
 void RandomUint32Uniform(void* pRandom, uint32_t nRange);
 extern uint32_t gAvoidanceFilterTable[0x40];
+struct BehaviorTextMask {
+    uint32_t mBits[5];
+};
+struct BehaviorTextRecords {
+    cBehaviorRecordSlot* mpBegin;
+    cBehaviorRecordSlot* mpEnd;
+    cBehaviorRecordSlot* mpCapacity;
+    eastl::allocator mAllocator;
+};
+struct BehaviorTextEntry {
+    eastl::string8 mName;
+    BehaviorTextRecords mRecords;                    // 0x10
+};
+struct BehaviorTextMap {
+    typedef eastl::pair<const int, BehaviorTextEntry> value_type;
+    typedef eastl::rbtree_iterator<value_type> iterator;
+    eastl::less<int> mCompare;
+    eastl::rbtree_node_base mAnchor;                   // 0x04
+    uint32_t mSize;
+    eastl::allocator mAllocator;
+
+    iterator find(const int& key);                    // 0x00e39fb0
+    BehaviorTextEntry& operator[](const int& key);     // 0x00682af0
+    iterator end() { return iterator(&mAnchor); }
+};
+class BehaviorTextResourceView : public EA::ResourceMan::Resource {
+public:
+    uint8_t mOtherRecords[0x20];
+    BehaviorTextMap mTextRecords;                     // 0x34
+};
+namespace EA { namespace ResourceMan {
+Manager* GetManager();                               // 0x0067dcd0
+}}
+class BehaviorTextSelector {
+public:
+    bool SelectRecord(const BehaviorTextRecords* records, const BehaviorTextMask* mask,
+                      SP::cString* text);             // 0x00aee680
+    void SelectResourceText(unsigned instance, int entry, const BehaviorTextMask* mask,
+                            SP::cString* text);
+};
+
 // ---- items of slice s00aee680 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -7209,47 +7250,6 @@ checkFlags:
         pOut[4] |= 0x80000;
     return pOut;
 }
-
-struct BehaviorTextMask {
-    uint32_t mBits[5];
-};
-struct BehaviorTextRecords {
-    cBehaviorRecordSlot* mpBegin;
-    cBehaviorRecordSlot* mpEnd;
-    cBehaviorRecordSlot* mpCapacity;
-    eastl::allocator mAllocator;
-};
-struct BehaviorTextEntry {
-    eastl::string8 mName;
-    BehaviorTextRecords mRecords;                    // 0x10
-};
-struct BehaviorTextMap {
-    typedef eastl::pair<const int, BehaviorTextEntry> value_type;
-    typedef eastl::rbtree_iterator<value_type> iterator;
-    eastl::less<int> mCompare;
-    eastl::rbtree_node_base mAnchor;                   // 0x04
-    uint32_t mSize;
-    eastl::allocator mAllocator;
-
-    iterator find(const int& key);                    // 0x00e39fb0
-    BehaviorTextEntry& operator[](const int& key);     // 0x00682af0
-    iterator end() { return iterator(&mAnchor); }
-};
-class BehaviorTextResourceView : public EA::ResourceMan::Resource {
-public:
-    uint8_t mOtherRecords[0x20];
-    BehaviorTextMap mTextRecords;                     // 0x34
-};
-namespace EA { namespace ResourceMan {
-Manager* GetManager();                               // 0x0067dcd0
-}}
-class BehaviorTextSelector {
-public:
-    bool SelectRecord(const BehaviorTextRecords* records, const BehaviorTextMask* mask,
-                      SP::cString* text);             // 0x00aee680
-    void SelectResourceText(unsigned instance, int entry, const BehaviorTextMask* mask,
-                            SP::cString* text);
-};
 
 // @ 0x00aeebe0
 void BehaviorTextSelector::SelectResourceText(unsigned instance, int entry,
