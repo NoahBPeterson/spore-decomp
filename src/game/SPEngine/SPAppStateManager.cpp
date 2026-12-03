@@ -507,11 +507,11 @@ bool cAppStateManager::Shutdown()
         mCheatName = 0;
     }
     if (mFileParser.mpObject) {
-        mFileParser.mpObject->slot_3();
+        mFileParser.mpObject->Shutdown();
         EA::ArgScript::cIFileParser* p = mFileParser.mpObject;
         if (p) {
             mFileParser.mpObject = 0;
-            p->slot_1();
+            p->Release();
         }
     } else if (mParser.mpObject) {
         mParser.mpObject->Shutdown();

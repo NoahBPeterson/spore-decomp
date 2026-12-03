@@ -353,7 +353,7 @@ EA::SSL::IStreamSSLSocket* EA::SSL::SSLManager::CreateStreamSSLSocket()
     } else {
         sock = 0;
     }
-    sock->slot_3();
+    sock->AddRef();
     // Slot 12 (0x30) on StreamSSLSocket sets the manager
     typedef void (__thiscall* SetMgrFn)(EA::SSL::IStreamSSLSocket*, EA::SSL::SSLManager*);
     SetMgrFn* vtbl = *static_cast<SetMgrFn**>(static_cast<void*>(sock));
