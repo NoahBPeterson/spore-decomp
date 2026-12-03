@@ -168,8 +168,8 @@ struct cSurfaceElement {
     float killHeight;                    // +0x2c
     float heightRange;                   // +0x30
     float lifetime;                      // +0x34
-    float surfaceOffset;                 // +0x38
-    float surfaceStrength;               // +0x3c
+    unsigned surfaceOffset;              // +0x38 (collideEffect)
+    unsigned surfaceStrength;            // +0x3c (deathEffect)
     int* offsetX;                        // +0x40
     unsigned offsetY;                    // +0x44
     unsigned effect;                     // +0x48
@@ -193,10 +193,13 @@ struct SimpleVectorF {
     void Assign(const SimpleVectorF& rhs);                          // 0x0050d4e0
     void clear()
     {
-        float* begin = mpBegin;
-        float* end   = mpEnd;
-        SP::BitDoInsertFloat(begin, end, 0);
-        mpEnd = begin;
+        erase(mpBegin, mpEnd);
+    }
+    float* erase(float* first, float* last)
+    {
+        SP::BitDoInsertFloat(first, last, reinterpret_cast<char*>(mpEnd) - reinterpret_cast<char*>(last));
+        mpEnd -= (last - first);
+        return first;
     }
 };
 
@@ -396,10 +399,20 @@ struct cParticlesDescription : GmeRefCount {
     int64_t          mPinToMapID;           // +0x1e8 (natural 8-byte align)
     uint64_t         mSurface;              // +0x1f0
     int64_t          mMapID;                // +0x1f8
-    float            mWalkDelayMin;         // +0x200
-    float            mWalkDelayMax;         // +0x204
-    float            mWalkStrengthMin;      // +0x208
-    float            mWalkStrengthMax;      // +0x20c
+    union {
+        struct {
+            float            mWalkDelayMin;         // +0x200
+            float            mWalkDelayMax;         // +0x204
+        };
+        Vec2             mWalkDelay;        // +0x200
+    };
+    union {
+        struct {
+            float            mWalkStrengthMin;      // +0x208
+            float            mWalkStrengthMax;      // +0x20c
+        };
+        Vec2             mWalkStrength;     // +0x208
+    };
     float            mWalkTurnMin;          // +0x210
     float            mWalkTurnMax;          // +0x214
     float            mWalkMix;              // +0x218
@@ -502,7 +515,7 @@ extern "C" float __cdecl ParseRangedFloat(void* parser, const char* text, float 
 extern "C" float* __cdecl ParseRangedVector3(float* out, void* parser, const char* text,
                                              float lo, float hi);   // 0x00840e10
 void __stdcall ScaleCurve(void* dst, const void* src);              // 0x007ed1b0
-void __cdecl ScaleVec3Vec(SimpleVectorV3* curves, float scale);     // 0x007ecc30
+void __cdecl ScaleVec3Vec(float scale, SimpleVectorV3* curves);     // 0x007ecc30
 void PushWiggleTransform(float* v);                                 // 0x00a9a7a0
 
 float kPiOver180 = 0.017453292f;                    // 0x01679348
@@ -566,9 +579,6 @@ struct cParticleEmitCommand : cParticleCommandBase {
 struct cParticleRandomWalkCommand : cParticleCommandBase {
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
-struct cParticleLifeCommand : cParticleCommandBase {
-    virtual void Execute(EA::ArgScript::cArguments& args);
-};
 struct cParticleMaterialCommand : cParticleCommandBase {
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
@@ -588,9 +598,6 @@ struct cParticleMapEmitCommand : cParticleCommandBase {
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
 struct cParticleMapCollideCommand : cParticleCommandBase {
-    virtual void Execute(EA::ArgScript::cArguments& args);
-};
-struct cParticleMapRepelCommand : cParticleCommandBase {
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
 struct cParticleMapAdvectCommand : cParticleCommandBase {
@@ -628,6 +635,21 @@ struct cParticlePhysicsCommand : cParticleCommandBase {
 };
 
 }  // namespace
+
+struct cParticleLifeCommand : EA::ArgScript::cCommandT<EA::Swarm::cParticleParseState> {
+    EA::ArgScript::cArgScriptParser* Parser() const
+    {
+        return EA::ArgScript::RetailParser(mParser);
+    }
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
+struct cParticleMapRepelCommand : EA::ArgScript::cCommandT<EA::Swarm::cParticleParseState> {
+    EA::ArgScript::cArgScriptParser* Parser() const
+    {
+        return EA::ArgScript::RetailParser(mParser);
+    }
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
 
 struct Elem1C {
     float w[7];
@@ -1241,12 +1263,19 @@ void cParticleEmitCommand::Execute(EA::ArgScript::cArguments& args)
         desc.mFlags |= 0x2000000u;
 }
 
+static inline Vec2 MakeRange(float v, float w)
+{
+    Vec2 r;
+    r.x = v - w;
+    r.y = v + w;
+    return r;
+}
+
 // @ 0x00aa4180
 void cParticleRandomWalkCommand::Execute(EA::ArgScript::cArguments& args)
 {
     args.MainArguments(0);
-    cParticlesDescription& desc = mState->mDesc;
-    desc.mFlags |= 0x80000u;
+    mState->mDesc.mFlags |= 0x80000u;
 
     int n;
     const char* const* a = args.OptionArguments("delay", &n, 1, 2);
@@ -1255,8 +1284,7 @@ void cParticleRandomWalkCommand::Execute(EA::ArgScript::cArguments& args)
         float w = 0.0f;
         if (n > 1)
             w = Parser()->ParseFloat(a[1]);
-        desc.mWalkDelayMin = v - w;
-        desc.mWalkDelayMax = v + w;
+        mState->mDesc.mWalkDelay = MakeRange(v, w);
     }
 
     a = args.OptionArguments("strength", &n, 1, 2);
@@ -1265,26 +1293,40 @@ void cParticleRandomWalkCommand::Execute(EA::ArgScript::cArguments& args)
         float w = 0.0f;
         if (n > 1)
             w = Parser()->ParseFloat(a[1]);
-        desc.mWalkStrengthMin = v - w;
-        desc.mWalkStrengthMax = v + w;
+        mState->mDesc.mWalkStrength = MakeRange(v, w);
     }
 
     a = args.OptionArguments("turn", &n, 1, 0x7fffffff);
     if (a != 0) {
-        desc.mWalkTurnMin = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
+        mState->mDesc.mWalkTurnMin = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
         if (n > 1)
-            desc.mWalkTurnMax = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+            mState->mDesc.mWalkTurnMax = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
         else
-            desc.mWalkTurnMax = 0.0f;
+            mState->mDesc.mWalkTurnMax = 0.0f;
     }
 
     a = args.OptionArguments("mix", 1);
     if (a != 0)
-        desc.mWalkMix = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
+        mState->mDesc.mWalkMix = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
 
     if (args.HasFlag("wait"))
-        desc.mFlags |= 0x100000u;
+        mState->mDesc.mFlags |= 0x100000u;
 }
+
+static inline const float& MaxFloat(const float& a, const float& b)
+{
+    return (a > b) ? a : b;
+}
+
+static inline void SetBit32(uint32_t* words, int bit, bool value)
+{
+    if (value)
+        words[1] |= (1u << bit);
+    else
+        words[1] &= ~(1u << bit);
+}
+
+}  // namespace
 
 // @ 0x00aa43c0
 void cParticleLifeCommand::Execute(EA::ArgScript::cArguments& args)
@@ -1295,26 +1337,24 @@ void cParticleLifeCommand::Execute(EA::ArgScript::cArguments& args)
     float v = Parser()->ParseFloat(a[0]);
     if (n > 1)
         w = Parser()->ParseFloat(a[1]);
-    cParticlesDescription& desc = mState->mDesc;
-    desc.mLifeMin = v - w;
-    desc.mLifeMax = v + w;
+    {
+        cParticleParseState* state = mState;
+        state->mDesc.mLifeMin = v - w;
+        state->mDesc.mLifeMax = v + w;
+    }
 
     const char* const* p = args.OptionArguments("preroll", 1);
     if (p != 0) {
-        desc.mPreroll = Parser()->ParseFloat(p[0]);
+        mState->mDesc.mPreroll = Parser()->ParseFloat(p[0]);
     } else {
-        desc.mPreroll = (v > 0.5f) ? v : 0.5f;
+        mState->mDesc.mPreroll = MaxFloat(v, 0.5f);
     }
 
-    if (args.HasFlag("propagateAlways"))
-        desc.mFlags2 |= 1u;
-    else
-        desc.mFlags2 &= ~1u;
-    if (args.HasFlag("propagateIfKilled"))
-        desc.mFlags2 |= 2u;
-    else
-        desc.mFlags2 &= ~2u;
+    SetBit32(&mState->mDesc.mFlags, 0, args.HasFlag("propagateAlways"));
+    SetBit32(&mState->mDesc.mFlags, 1, args.HasFlag("propagateIfKilled"));
 }
+
+namespace {
 
 // @ 0x00aa44f0
 void cParticleMaterialCommand::Execute(EA::ArgScript::cArguments& args)
@@ -1466,58 +1506,60 @@ void cParticleMapCollideCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
     const char* const* argv = args.MainArguments(&count, 0, 1);
-    cParticlesDescription& desc = mState->mDesc;
-    if (count < 1)
-        desc.mPinToMapID = 0;
+    if (count > 0)
+        mState->mDesc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
     else
-        desc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
-    desc.mFlags |= 0x2000;
+        mState->mDesc.mPinToMapID = 0;
+    mState->mDesc.mFlags |= 0x2000;
     if (args.HasFlag("pinToMap")) {
-        desc.mFlags |= 0x40000;
-        desc.mBounce = 0.0f;
+        mState->mDesc.mFlags |= 0x40000;
+        mState->mDesc.mBounce = 0.0f;
     } else {
         const char* const* bounce = args.OptionArguments("bounce", 1);
         if (bounce)
-            desc.mBounce = Parser()->ParseFloat(bounce[0]);
+            mState->mDesc.mBounce = Parser()->ParseFloat(bounce[0]);
     }
     if (args.HasFlag("killOutsideMap"))
-        desc.mFlags |= 0x20000;
+        mState->mDesc.mFlags |= 0x20000;
     const char* const* death = args.OptionArguments("death", 1);
     if (death)
-        desc.mDeath = ParseRangedFloat(mParser, death[0], 0.0f, 1.0f);
+        mState->mDesc.mDeath = ParseRangedFloat(mParser, death[0], 0.0f, 1.0f);
 }
+
+}  // namespace
 
 // @ 0x00aa4b60
 void cParticleMapRepelCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
     const char* const* argv = args.MainArguments(&count, 2, 3);
-    cParticlesDescription& desc = mState->mDesc;
     const char* strength;
-    if (count < 3) {
-        desc.mPinToMapID = 0;
-        desc.mInterval = Parser()->ParseFloat(argv[0]);
-        strength = argv[1];
-    } else {
-        desc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
-        desc.mInterval = Parser()->ParseFloat(argv[1]);
+    if (count > 2) {
+        mState->mDesc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
+        mState->mDesc.mInterval = Parser()->ParseFloat(argv[1]);
         strength = argv[2];
+    } else {
+        mState->mDesc.mPinToMapID = 0;
+        mState->mDesc.mInterval = Parser()->ParseFloat(argv[0]);
+        strength = argv[1];
     }
-    desc.mStrength = Parser()->ParseFloat(strength);
-    desc.mFlags |= 0x2000;
-    desc.mFlags |= 0x4000;
+    mState->mDesc.mStrength = Parser()->ParseFloat(strength);
+    mState->mDesc.mFlags |= 0x2000;
+    mState->mDesc.mFlags |= 0x4000;
     const char* const* scout = args.OptionArguments("scout", 1);
     if (scout)
-        desc.mScout = Parser()->ParseFloat(scout[0]);
+        mState->mDesc.mScout = Parser()->ParseFloat(scout[0]);
     const char* const* vertical = args.OptionArguments("vertical", 1);
     if (vertical)
-        desc.mVertical = Parser()->ParseFloat(vertical[0]);
+        mState->mDesc.mVertical = Parser()->ParseFloat(vertical[0]);
     const char* const* killHeight = args.OptionArguments("killHeight", 1);
     if (killHeight)
-        desc.mKillHeight = Parser()->ParseFloat(killHeight[0]);
+        mState->mDesc.mKillHeight = Parser()->ParseFloat(killHeight[0]);
     if (args.HasFlag("killOutsideMap"))
-        desc.mFlags |= 0x20000;
+        mState->mDesc.mFlags |= 0x20000;
 }
+
+namespace {
 
 // @ 0x00aa4cc0
 void cParticleMapAdvectCommand::Execute(EA::ArgScript::cArguments& args)
@@ -1601,119 +1643,144 @@ void cParticleEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::Arg
     EA::Swarm::RegisterPathCommand(this, &mPathFlagA, &mPathFlagB, &mChildState.mDesc.mCurve25c);
 }
 
+static __forceinline void ClearColorCurve(SimpleVectorV3* vec)
+{
+    vec->erase(vec->mpBegin, vec->mpEnd);
+}
+
+static __forceinline void PushColor(SimpleVectorV3* vec, const float* src)
+{
+    Vec3* end = vec->mpEnd;
+    if (end < vec->mpCapacity) {
+        vec->mpEnd = end + 1;
+        if (end) {
+            end->x = src[0];
+            end->y = src[1];
+            end->z = src[2];
+        }
+    } else {
+        ScaleCurve(end, src);
+    }
+}
+
 // @ 0x00aa5810
 void cParticleColorCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
     const char* const* argv = args.MainArguments(&count, 1, 0x7fffffff);
-    cParticlesDescription& desc = mState->mDesc;
-    desc.mColorCurve.erase(desc.mColorCurve.mpBegin, desc.mColorCurve.mpEnd);
+    ClearColorCurve(&mState->mDesc.mColorCurve);
     for (int i = 0; i < count; ++i) {
         float curve[3];
         float* src = Parser()->ParseRGB(curve, argv[i]);
-        Vec3* end = desc.mColorCurve.mpEnd;
-        if (end < desc.mColorCurve.mpCapacity) {
-            desc.mColorCurve.mpEnd = end + 1;
-            if (end) {
-                end->x = src[0];
-                end->y = src[1];
-                end->z = src[2];
-            }
-        } else {
-            ScaleCurve(end, src);
-        }
+        PushColor(&mState->mDesc.mColorCurve, src);
     }
     const char* const* vary = args.OptionArguments("vary", 1);
     if (vary) {
         float range[3];
         float* src = ParseRangedVector3(range, mParser, vary[0], 0.0f, 1.0f);
-        desc.mColorVary.x = src[0];
-        desc.mColorVary.y = src[1];
-        desc.mColorVary.z = src[2];
+        mState->mDesc.mColorVary = *reinterpret_cast<Vec3*>(src);
     }
     const char* name = args[0];
     if (strstr(name, "255"))
-        ScaleVec3Vec(&desc.mColorCurve, 0.0039215689f);
+        ScaleVec3Vec(0.0039215689f, &mState->mDesc.mColorCurve);
+}
+
+static __forceinline void ClearFloatCurve(SimpleVectorF* vec)
+{
+    float* begin = vec->mpBegin;
+    float* end   = vec->mpEnd;
+    SP::BitDoInsertFloat(begin, end, static_cast<int>(reinterpret_cast<const char*>(vec->mpEnd) - reinterpret_cast<const char*>(end)));
+    vec->mpEnd -= (end - begin);
+}
+
+static __forceinline void PushFloatCurve(SimpleVectorF* vec, const float& value)
+{
+    float* p = vec->mpEnd;
+    if (p < vec->mpCapacity) {
+        vec->mpEnd = p + 1;
+        if (p)
+            *p = value;
+    } else {
+        vec->DoInsertValue(p, value);
+    }
+}
+
+static __forceinline void ScaleFloatCurve(SimpleVectorF* vec, float scale)
+{
+    for (size_t i = 0; i < static_cast<size_t>(vec->mpEnd - vec->mpBegin); ++i)
+        vec->mpBegin[i] *= scale;
 }
 
 // @ 0x00aa5940
 void cParticleAlphaCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    int count = 0;
+    int count;
     const char* const* mainArgs = args.MainArguments(&count, 1, 0x7fffffff);
-    cParticlesDescription& desc = mState->mDesc;
 
-    desc.mAlphaCurve.clear();
+    ClearFloatCurve(&mState->mDesc.mAlphaCurve);
 
     for (int i = 0; i < count; ++i)
-        desc.mAlphaCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
+        PushFloatCurve(&mState->mDesc.mAlphaCurve, Parser()->ParseFloat(mainArgs[i]));
 
     const char* const* opt = args.OptionArguments("vary", 1);
     if (opt)
-        desc.mAlphaVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
+        mState->mDesc.mAlphaVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
 
     const char* name = args[0];
-    if (name && strstr(name, "255")) {
-        float* begin = desc.mAlphaCurve.mpBegin;
-        int n = desc.mAlphaCurve.mpEnd - begin;
-        for (int i = 0; i < n; ++i)
-            begin[i] = begin[i] * 0.003921569f;
-    }
+    if (strstr(name, "255"))
+        ScaleFloatCurve(&mState->mDesc.mAlphaCurve, 0.0039215689f);
 }
 
 // @ 0x00aa5ab0
 void cParticleSizeCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    int count = 0;
+    int count;
     const char* const* mainArgs = args.MainArguments(&count, 1, 0x7fffffff);
-    cParticlesDescription& desc = mState->mDesc;
 
-    desc.mSizeCurve.clear();
+    ClearFloatCurve(&mState->mDesc.mSizeCurve);
 
     for (int i = 0; i < count; ++i)
-        desc.mSizeCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
+        PushFloatCurve(&mState->mDesc.mSizeCurve, Parser()->ParseFloat(mainArgs[i]));
 
     const char* const* opt = args.OptionArguments("vary", 1);
     if (opt)
-        desc.mSizeVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
+        mState->mDesc.mSizeVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
 }
 
 // @ 0x00aa5bb0
 void cParticleAspectCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    int count = 0;
+    int count;
     const char* const* mainArgs = args.MainArguments(&count, 1, 0x7fffffff);
-    cParticlesDescription& desc = mState->mDesc;
 
-    desc.mAspectCurve.clear();
+    mState->mDesc.mAspectCurve.clear();
 
     for (int i = 0; i < count; ++i)
-        desc.mAspectCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
+        mState->mDesc.mAspectCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
 
     const char* const* opt = args.OptionArguments("vary", 1);
     if (opt)
-        desc.mAspectVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
+        mState->mDesc.mAspectVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
 }
 
 // @ 0x00aa5cb0
 void cParticleRotateCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    int count = 0;
+    int count;
     const char* const* mainArgs = args.MainArguments(&count, 1, 0x7fffffff);
-    cParticlesDescription& desc = mState->mDesc;
 
-    desc.mRotationCurve.clear();
+    mState->mDesc.mRotationCurve.clear();
 
     for (int i = 0; i < count; ++i)
-        desc.mRotationCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
+        mState->mDesc.mRotationCurve.push_back(Parser()->ParseFloat(mainArgs[i]));
 
     const char* const* opt = args.OptionArguments("vary", 1);
     if (opt)
-        desc.mRotationVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
+        mState->mDesc.mRotationVary = ParseRangedFloat(mParser, *opt, 0.0f, 1.0f);
 
     const char* const* off = args.OptionArguments("offset", 2);
     if (off)
-        desc.mRotationOffset = Parser()->ParseFloat(*off);
+        mState->mDesc.mRotationOffset = Parser()->ParseFloat(*off);
 }
 
 // @ 0x00aa5de0
@@ -1909,68 +1976,68 @@ void cParticleWarpCommand::Execute(EA::ArgScript::cArguments& args)
 // @ 0x00aa6590
 void cParticleDirectedWalkCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    int count = 0;
+    int count;
     const char* const* mainArgs = args.MainArguments(&count, 0, 0x7fffffff);
-    cParticlesDescription& desc = mState->mDesc;
 
-    for (int i = 0; i < count; ++i)
-        desc.mWalkCurve.push_back(ParseRangedFloat(mParser, mainArgs[i], -1.0f, 1.0f));
+    for (uint16_t i = 0; i < count; ++i)
+        mState->mDesc.mWalkCurve.push_back(ParseRangedFloat(mParser, mainArgs[i], -1.0f, 1.0f));
 
-    desc.mFlags |= 0x80000;
+    mState->mDesc.mFlags |= 0x80000;
 
     {
-        int cnt = 0;
-        const char* const* dl = args.OptionArguments("delay", &cnt, 1, 2);
+        const char* const* dl = args.OptionArguments("delay", &count, 1, 2);
         if (dl) {
             float lo = Parser()->ParseFloat(dl[0]);
             float hi = 0.0f;
-            if (cnt > 1)
+            if (count > 1)
                 hi = Parser()->ParseFloat(dl[1]);
-            desc.mWalkDelayMin = lo - hi;
-            desc.mWalkDelayMax = lo + hi;
+            Vec2 v;
+            v.x = lo - hi;
+            v.y = lo + hi;
+            mState->mDesc.mWalkDelay = v;
         }
     }
     {
-        int cnt = 0;
-        const char* const* st = args.OptionArguments("strength", &cnt, 1, 2);
+        const char* const* st = args.OptionArguments("strength", &count, 1, 2);
         if (st) {
             float lo = Parser()->ParseFloat(st[0]);
             float hi = 0.0f;
-            if (cnt > 1)
+            if (count > 1)
                 hi = Parser()->ParseFloat(st[1]);
-            desc.mWalkStrengthMin = lo - hi;
-            desc.mWalkStrengthMax = lo + hi;
+            Vec2 v;
+            v.x = lo - hi;
+            v.y = lo + hi;
+            mState->mDesc.mWalkStrength = v;
         }
     }
     {
-        int cnt = 0;
-        const char* const* rt = args.OptionArguments("randomTurn", &cnt, 1, 0x7fffffff);
-        if (!rt) {
-            desc.mWalkTurnMin = 0.0f;
-            desc.mWalkTurnMax = 0.0f;
-        } else {
-            desc.mWalkTurnMin = ParseRangedFloat(mParser, rt[0], 0.0f, 1.0f);
-            if (cnt < 2)
-                desc.mWalkTurnMax = 0.0f;
+        const char* const* rt = args.OptionArguments("randomTurn", &count, 1, 0x7fffffff);
+        if (rt) {
+            mState->mDesc.mWalkTurnMin = ParseRangedFloat(mParser, rt[0], 0.0f, 1.0f);
+            if (count > 1)
+                mState->mDesc.mWalkTurnMax = ParseRangedFloat(mParser, rt[1], 0.0f, 1.0f);
             else
-                desc.mWalkTurnMax = ParseRangedFloat(mParser, rt[1], 0.0f, 1.0f);
+                mState->mDesc.mWalkTurnMax = 0.0f;
+        } else {
+            mState->mDesc.mWalkTurnMin = 0.0f;
+            mState->mDesc.mWalkTurnMax = 0.0f;
         }
     }
 
-    desc.mWalkMode = 2;
+    mState->mDesc.mWalkMode = 2;
     if (args.HasFlag("sustain"))
-        desc.mWalkMode = 1;
+        mState->mDesc.mWalkMode = 1;
     if (args.HasFlag("loop"))
-        desc.mWalkMode = 0;
+        mState->mDesc.mWalkMode = 0;
 
     {
         const char* const* ir = args.OptionArguments("mix", 1);
         if (ir)
-            desc.mWalkMix = ParseRangedFloat(mParser, *ir, 0.0f, 1.0f);
+            mState->mDesc.mWalkMix = ParseRangedFloat(mParser, *ir, 0.0f, 1.0f);
     }
 
     if (args.HasFlag("wait"))
-        desc.mFlags |= 0x100000;
+        mState->mDesc.mFlags |= 0x100000;
 }
 
 }  // namespace
@@ -2089,25 +2156,25 @@ void cParticlePhysicsCommand::Execute(EA::ArgScript::cArguments& args)
     opts.killHeight = 0.0f;
     opts.heightRange = 0.0f;
     opts.lifetime = -1.0e8f;
-    opts.surfaceOffset = 1.0f;
-    opts.surfaceStrength = 1.0f;
+    opts.surfaceOffset = 0xffffffffu;
+    opts.surfaceStrength = 0xffffffffu;
     opts.offsetX = 0;
     opts.offsetY = 0;
     opts.effect = 0;
 
-    cParticlesDescription& desc = mState->mDesc;
     if (args.HasFlag(kResetFlagLiteral) != 0) {
-        cSurfaceElement* end = desc.mSurfaces.mpEnd;
-        cSurfaceElement* begin = desc.mSurfaces.mpBegin;
-        CopySurfaceRange(end, end, begin);
-        desc.mSurfaces.FreeRange(begin, desc.mSurfaces.mpEnd);
-        desc.mSurfaces.mpEnd += end - begin;
+        cSurfaceVector& surfaces = mState->mDesc.mSurfaces;
+        cSurfaceElement* end = surfaces.mpEnd;
+        cSurfaceElement* begin = surfaces.mpBegin;
+        cSurfaceElement* r = CopySurfaceRange(end, end, begin);
+        surfaces.FreeRange(r, surfaces.mpEnd);
+        surfaces.mpEnd -= end - begin;
     }
 
     ParseSurfaceOptions(mainArgs[0], &args, &opts, mState->mpParser);
 
-    desc.mSurfaces.push_back(opts);
-    desc.mFlags |= 0x1000u;
+    mState->mDesc.mSurfaces.push_back(opts);
+    mState->mDesc.mFlags |= 0x1000u;
 
     if (opts.offsetX != 0 && opts.offsetX[-1] != 0)
         operator_delete__(opts.offsetX);
@@ -2116,20 +2183,13 @@ void cParticlePhysicsCommand::Execute(EA::ArgScript::cArguments& args)
 // @ 0x00aa7a80
 void cParticleEffectCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    int count = 0;
+    int count;
     const char* const* mainArgs = args.MainArguments(&count, 1, 3);
 
     const char* nameStart = mainArgs[0];
-    const char* nameEnd = nameStart;
-    while (*nameEnd != '\0')
-        ++nameEnd;
+    mName.assign(nameStart, nameStart + strlen(nameStart));
 
-    mName.assign(nameStart, nameEnd);
-
-    {
-        cParticlesDescription defaultDesc;
-        mChildState.mDesc = defaultDesc;
-    }
+    mChildState.mDesc = cParticlesDescription();
 
     mPathFlagA = 0;
     mPathFlagB = 0;

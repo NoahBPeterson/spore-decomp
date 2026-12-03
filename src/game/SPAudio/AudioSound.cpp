@@ -28,7 +28,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> AudioVec3;
 
 // External runtime and container helpers used by AudioSound.
 void* EastlAlloc(void* alloc, const char* name, int flags, int align, const char* file, int line);
-void  EastlFree(void* ptr);                                                              // 0x00f47380
+void  EastlFree(void* ptr) throw();                                                      // 0x00f47380
 void* MemCopyBytes(void* dst, const void* src, unsigned bytes);                          // 0x011e0744
 void  FixedPoolInit(void* pool, void* buf, uint32_t size, uint32_t count, uint32_t align, uint32_t offset); // 0x00921260
 uint32_t FixedPoolAllocBuckets(uint32_t count);                                          // 0x00921340
@@ -115,8 +115,11 @@ struct RetailResponsePrimitive : IRetailAudioPrimitive {
 
 struct RetailFxPrimitive : IRetailAudioPrimitive {
     RetailFxPrimitive(RetailAudioSound* owner);           // 0x00a17100
+    void SetKey(uint32_t key);                            // 0x00fccdd0
     void SetLevel(float value);                           // 0x00a16fd0
     static void* operator new(unsigned size);             // 0x00a17090
+    static void operator delete(void* ptr);
+    uint8_t mStorage[0x1c - 4];
 };
 
 template <class T> struct AudioAutoRef {
@@ -191,6 +194,7 @@ struct IRetailAudioMixable {
     virtual bool MixConnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim); // +0x18
     virtual void MixDisconnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim); // +0x1c
 
+    void DispatchSetProperty(uint32_t key, float value, bool arg);         // 0x00a1d830
     bool DispatchGetProperty(uint32_t key, float* out);                  // 0x00a1b1e0
     bool DispatchHasProperty(uint32_t key);                              // 0x00a1d6d0
     bool DispatchConnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim); // 0x00a1df20
@@ -246,12 +250,49 @@ struct IRetailAudioSystem {
 
 IRetailAudioSystem* GetAudioSystemAT();                                              // 0x00a206f0 EA::Audio::GetSystemAT
 
+template <class T> struct DestructRef {
+    T* p;
+    ~DestructRef() { if (p != 0) p->Release(); }
+    operator T*() const { return p; }
+    T* operator->() const { return p; }
+    T** operator&() { return &p; }
+    T* operator=(T* v) { p = v; return v; }
+};
+
+struct PlaylistDestructRef {
+    Playlist* p;
+    ~PlaylistDestructRef() {
+        Playlist* ptr = p;
+        if (ptr != 0) {
+            int rc = ptr->mRefCount - 1;
+            ptr->mRefCount = ptr->mRefCount - 1;
+            if (rc != 0) return;
+            ptr->mRefCount = 1;
+            delete ptr;
+        }
+    }
+    operator Playlist*() const { return p; }
+    Playlist* operator->() const { return p; }
+    Playlist** operator&() { return &p; }
+    Playlist* operator=(Playlist* v) { p = v; return v; }
+};
+
+struct RetailRefCountBase {
+    virtual ~RetailRefCountBase() {}
+    volatile long mRefCount;
+};
+
 struct SoundString {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     void* mpAllocator;
 
+    ~SoundString() throw()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin != 0)
+            EastlFree(mpBegin);
+    }
     void assign(void* str);                                                          // 0x006a4380
     bool Empty() const { return mpBegin == mpEnd; }
     char* Data() const { return mpBegin; }
@@ -286,6 +327,9 @@ struct HashNodePair {
         void* pValue;
         uint32_t uValue;
     };
+    HashNodePair() {}
+    HashNodePair(uint32_t k, void* p) : key(k), pValue(p) {}
+    HashNodePair(uint32_t k, float f) : key(k), fValue(f) {}
 };
 
 struct HashNodeChunk {
@@ -302,11 +346,16 @@ struct HashNodeChunk {
 struct HashTableIter {
     PropHashNode* node;
     PropHashNode** bucket;
+    HashTableIter() {}
+    HashTableIter(PropHashNode** b) : node(*b), bucket(b) {}
 };
 
 struct PrimHashTableIter {
     PrimHashNode* node;
     PrimHashNode** bucket;
+    PrimHashTableIter() {}
+    PrimHashTableIter(PrimHashNode* n, PrimHashNode** b) : node(n), bucket(b) {}
+    PrimHashTableIter(const PrimHashTableIter& o) : node(o.node), bucket(o.bucket) {}
 };
 
 struct FixedPoolDesc {
@@ -337,6 +386,9 @@ struct RehashPolicy {
     uint32_t calc(uint32_t n);                                                       // 0x009213c0
 };
 
+struct HashInsertTag { uint8_t v; };
+struct HashInsertResult { HashTableIter it; bool inserted; };
+
 struct FixedHashHeader {
     uint32_t mHeader;                  // +0x00
     PropHashNode** mpBuckets;          // +0x04
@@ -350,37 +402,62 @@ struct FixedHashHeader {
     void* mpAlloc;                     // +0x2c
     void* mpInlineBuckets;             // +0x30
 
+    HashTableIter begin()
+    {
+        HashTableIter it;
+        it.bucket = mpBuckets;
+        it.node = *mpBuckets;
+        if (!it.node) {
+            ++it.bucket;
+            while (*it.bucket == 0)
+                ++it.bucket;
+            it.node = *it.bucket;
+        }
+        return it;
+    }
+    PropHashNode* end() { return mpBuckets[mnBuckets]; }
+    PropHashNode* endNode() const
+    {
+        PropHashNode** b = mpBuckets + mnBuckets;
+        _ReadWriteBarrier();
+        return *b;
+    }
+    __declspec(noinline) void findOut(HashTableIter* out, const uint32_t& key) const
+    {
+        uint32_t idx = key % mnBuckets;
+        PropHashNode** bucket = mpBuckets + idx;
+        PropHashNode* node = *bucket;
+        while (node && node->key != key)
+            node = node->next;
+        if (node) {
+            out->node = node;
+            out->bucket = bucket;
+        } else {
+            out->node = mpBuckets[mnBuckets];
+            out->bucket = mpBuckets + mnBuckets;
+        }
+    }
     HashTableIter find(const uint32_t& key) const;                                   // 0x00645ed0
+    HashInsertResult insertPair(const HashNodePair& pair, HashInsertTag tag);        // 0x00a26ce0
+    PrimHashTableIter findPrim(const uint32_t& key) const;                           // 0x00645ed0
     void insert(const HashNodePair* pair, void* alloc, int flag);                    // 0x00a26ce0
     HashTableIter erase(HashTableIter it);                                           // 0x00d2c9f0
-    void DoFreeNodes(void* buckets, uint32_t count);                                 // 0x00a1b6c0
+    PrimHashTableIter* erasePrim(PrimHashTableIter* out, PrimHashTableIter it);      // 0x00d2c9f0
+    void DoFreeNodes(void* buckets, uint32_t count) throw();                         // 0x00a1b6c0
     void FreeBuckets(void* buckets, uint32_t count);                                 // 0x00a24480
     void AllocateNode(const HashNodePair* value);                                    // 0x00a1cf10
 };
 
-struct FixedHashSmall : FixedHashHeader {
-    uint8_t mStorage[0x1e0 - sizeof(FixedHashHeader)];
-
-    void* ConstructSmall(void* a1, void* a2);                                        // 0x00a1e320
-    void ConstructPrim(void* a1, void* a2);                                          // 0x00a1fab0
-};
-
-struct FixedHashLarge : FixedHashHeader {
-    uint8_t mStorage[0x370 - sizeof(FixedHashHeader)];
-
-    void* ConstructLarge(void* a1, void* a2);                                        // 0x00a1e420
-};
-
-static void TeardownFixedHash(FixedHashHeader* h, bool freeBuckets)
+static void TeardownFixedHash(FixedHashHeader* h, bool freeBuckets) throw()
 {
     if (freeBuckets)
         h->FreeBuckets(h->mpBuckets, h->mnBuckets);
     else
         h->DoFreeNodes(h->mpBuckets, h->mnBuckets);
 
-    h->mnElements = 0;
-    void* p = h->mpBuckets;
     uint32_t n = h->mnBuckets;
+    void* p = h->mpBuckets;
+    h->mnElements = 0;
     if (n > 1 && p != h->mpInlineBuckets) {
         if ((char*)p < (char*)h->mpInlineLo || (char*)p >= (char*)h->mpInlineHi)
             EastlFree(p);
@@ -392,6 +469,28 @@ static void TeardownFixedHash(FixedHashHeader* h, bool freeBuckets)
     }
 }
 
+struct FixedHashSmall : FixedHashHeader {
+    uint8_t mStorage[0x1e0 - sizeof(FixedHashHeader)];
+
+    ~FixedHashSmall() throw() { TeardownFixedHash(this, false); }
+    void* ConstructSmall(void* a1, void* a2);                                        // 0x00a1e320
+    void ConstructPrim(void* a1, void* a2);                                          // 0x00a1fab0
+};
+
+struct FixedHashPrim : FixedHashHeader {
+    uint8_t mStorage[0x1e0 - sizeof(FixedHashHeader)];
+
+    ~FixedHashPrim() { TeardownFixedHash(this, true); }
+    void ConstructPrim(void* a1, void* a2);                                          // 0x00a1fab0
+};
+
+struct FixedHashLarge : FixedHashHeader {
+    uint8_t mStorage[0x370 - sizeof(FixedHashHeader)];
+
+    ~FixedHashLarge() throw() { TeardownFixedHash(this, false); }
+    void* ConstructLarge(void* a1, void* a2);                                        // 0x00a1e420
+};
+
 struct FixedVecU32 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -401,6 +500,11 @@ struct FixedVecU32 {
     uint32_t mAlignWord;
     uint32_t mInlineData[10];
 
+    ~FixedVecU32() throw()
+    {
+        if (mpBegin != 0 && mpBegin != mpInlineBuffer)
+            EastlFree(mpBegin);
+    }
     void Resize(int count);                                                          // 0x0089cb60
     void push_back(const uint32_t& value)
     {
@@ -421,6 +525,21 @@ struct FixedVecPtr {
     void* mpInlineBuffer;
     uint32_t mAlignWord;
     void* mInlineData[10];
+
+    ~FixedVecPtr() throw()
+    {
+        if (mpBegin != 0 && mpBegin != mpInlineBuffer)
+            EastlFree(mpBegin);
+    }
+    void DoInsertValue(void** pos, IRetailAudioPrimitive* const& value);             // 0x00899480
+    void push_back(IRetailAudioPrimitive* const& value)
+    {
+        if (mpEnd < mpCapacity) {
+            ::new((void*)mpEnd++) IRetailAudioPrimitive*(value);
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
 };
 
 struct SoundCellVec {
@@ -430,6 +549,11 @@ struct SoundCellVec {
     uint32_t mAlloc0;
     uint32_t mAlloc1;
 
+    ~SoundCellVec() throw()
+    {
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+            EastlFree(mpBegin);
+    }
     SoundCellVec* Assign(const SoundCellVec& other);                                 // 0x00a1e520
     void* DoAssign(unsigned count, void* first, void* last);
     void Insert(RetailAudioSound** pos, RetailAudioSound** value);                   // 0x00a80dd0
@@ -491,9 +615,7 @@ struct IRetailSoundTickable {
 // True retail layout of EA::Audio::Sound (0x1e10 bytes; canonical EA/Audio/Sound.h reflects dev
 // layout of 0x1478 bytes with shifted offsets +0x28/+0x634/+0x99c and misaligned vtable slots).
 #pragma pack(push, 8)
-struct RetailAudioSound : IRetailSoundTickable, IRetailAudioMixable {
-    void* mRefCountVptr;                               // +0x0008
-    volatile long mRefCount;                           // +0x000c
+struct RetailAudioSound : IRetailSoundTickable, IRetailAudioMixable, RetailRefCountBase {
     void* mpNodeNext;                                  // +0x0010
     void* mpNodePrev;                                  // +0x0014
     SoundString mName;                                 // +0x0018
@@ -501,7 +623,7 @@ struct RetailAudioSound : IRetailSoundTickable, IRetailAudioMixable {
     uint32_t mSoundId;                                 // +0x0038
     uint32_t mInstanceId;                              // +0x003c
     uint32_t mSampleId;                                // +0x0040
-    IRetailAudioEmitter* mpEmitter;                    // +0x0044
+    DestructRef<IRetailAudioEmitter> mpEmitter;        // +0x0044
     float mDistanceToListener;                         // +0x0048
     float mLastDistance;                               // +0x004c
     float mMinDistance;                                // +0x0050
@@ -540,8 +662,8 @@ struct RetailAudioSound : IRetailSoundTickable, IRetailAudioMixable {
     uint32_t mEmitterType;                             // +0x00e0
     RetailConfigAggregate mConfiguration;              // +0x00e4
     FixedHashSmall mPropertySet;                       // +0x00f8
-    Playlist* mpPlaylist;                              // +0x02d8
-    ResourceInstrumentBank* mpInstrumentBank;          // +0x02dc
+    PlaylistDestructRef mpPlaylist;                    // +0x02d8
+    DestructRef<ResourceInstrumentBank> mpInstrumentBank; // +0x02dc
     FixedVecU32 mGroups;                               // +0x02e0
     uint32_t mSubmixId;                                // +0x0320
     float mElapsedTime;                                // +0x0324
@@ -549,14 +671,14 @@ struct RetailAudioSound : IRetailSoundTickable, IRetailAudioMixable {
     float mSamplePosition;                             // +0x032c
     uint32_t mPolyphonyCap;                            // +0x0330
     uint32_t mPolyphonyMode;                           // +0x0334
-    FixedHashSmall mPrimitivesMap;                     // +0x0338
+    FixedHashPrim mPrimitivesMap;                      // +0x0338
     FixedHashLarge mGroupMap;                          // +0x0518
     FixedHashLarge mSampleMap;                         // +0x0888
     FixedVecPtr mPrimitives;                           // +0x0bf8
-    IRetailAudioPrimitive* mpAtmosphericPrimitive;     // +0x0c38
+    DestructRef<IRetailAudioPrimitive> mpAtmosphericPrimitive; // +0x0c38
     FixedVecU32 mRoutedGroupIds;                       // +0x0c3c
     SoundCellVec mRoutedSounds;                        // +0x0c7c
-    RetailAudioSound* mpParentSound;                   // +0x0c90
+    DestructRef<RetailAudioSound> mpParentSound;       // +0x0c90
     Envelope mEnvelope;                                // +0x0c94
     double mSampleStartTime;                           // +0x0cc8
     float mDuration;                                   // +0x0cd0
@@ -757,22 +879,22 @@ double RetailAudioSound::ComputeGainAttenuationImpl(float dist, float rolloff, f
 float EA::Audio::Envelope::Value()
 {
     float phaseDur = mEnvelope[mPhase];
-    float target;
     float start;
+    float target;
 
     switch (mPhase) {
     case kPhaseNone:
     case kPhaseHold:
         return 1.0f;
     case kPhaseAttack:
-        target = 1.0f;
         start = 0.0f;
+        target = 1.0f;
         break;
     case kPhaseDecay:
         if (mDecayStart == 0.0f)
             mDecayStart = mLevel;
-        target = mSustainLevel;
         start = mDecayStart;
+        target = mSustainLevel;
         break;
     case kPhaseSustain:
         return mSustainLevel;
@@ -782,18 +904,21 @@ float EA::Audio::Envelope::Value()
         start = mReleaseStart;
         target = 0.0f;
         break;
-    default:
+    case kPhaseComplete:
         return 0.0f;
     }
 
-    if (target == 0.0f || start < 0.000000000001f)
+    if (target == 0.0f && start < 0.000000000001f)
         start = target;
 
+    float level;
     if (phaseDur != 0.0f)
-        target = ((target - start) * mElapsedTime) / phaseDur + start;
+        level = ((target - start) * mElapsedTime) / phaseDur + start;
+    else
+        level = target;
 
-    mLevel = target;
-    return target;
+    mLevel = level;
+    return level;
 }
 
 // @ 0x00a1b100
@@ -1235,11 +1360,8 @@ void FixedHashHeader::AllocateNode(const HashNodePair* value)
 // @ 0x00a1cf60
 void RetailAudioSound::UpdatePropertiesFromPrimitivesImpl(bool all)
 {
-    ScratchSlots<1>();
-    PrimHashNode** buckets = (PrimHashNode**)mPrimitivesMap.mpBuckets;
-    PrimHashNode* end = buckets[mPrimitivesMap.mnBuckets];
     if (all) {
-        PrimHashNode** curBucket = buckets;
+        PrimHashNode** curBucket = (PrimHashNode**)mPrimitivesMap.mpBuckets;
         PrimHashNode* curNode = *curBucket;
         if (!curNode) {
             ++curBucket;
@@ -1247,6 +1369,8 @@ void RetailAudioSound::UpdatePropertiesFromPrimitivesImpl(bool all)
                 ++curBucket;
             curNode = *curBucket;
         }
+        _ReadWriteBarrier();
+        PrimHashNode* end = ((PrimHashNode**)mPrimitivesMap.mpBuckets)[mPrimitivesMap.mnBuckets];
         while (curNode != end) {
             curNode->prim->Update(0.0f, 0);
             curNode = curNode->next;
@@ -1254,7 +1378,7 @@ void RetailAudioSound::UpdatePropertiesFromPrimitivesImpl(bool all)
                 curNode = *++curBucket;
         }
     }
-    PrimHashNode** curBucket = buckets;
+    PrimHashNode** curBucket = (PrimHashNode**)mPrimitivesMap.mpBuckets;
     PrimHashNode* curNode = *curBucket;
     if (!curNode) {
         ++curBucket;
@@ -1262,11 +1386,17 @@ void RetailAudioSound::UpdatePropertiesFromPrimitivesImpl(bool all)
             ++curBucket;
         curNode = *curBucket;
     }
+    _ReadWriteBarrier();
+    PrimHashTableIter endStorage;
+    endStorage.node = ((PrimHashNode**)mPrimitivesMap.mpBuckets)[mPrimitivesMap.mnBuckets];
+    PrimHashNode*& end = endStorage.node;
     while (curNode != end) {
         uint32_t key = curNode->key;
         IRetailAudioPrimitive* prim = curNode->prim;
         if (all || prim->IsDirty(0)) {
-            SetPropertyInternal(key, prim->GetValue(1), false);
+            typedef void (__thiscall* SetPropFn)(void* self, void* arg, float v);
+            SetPropFn* pfn = (SetPropFn*)((char*)*(void**)this + 0x98);
+            (*pfn)((void*)key, (void*)endStorage.node, prim->GetValue(1));
         }
         curNode = curNode->next;
         while (!curNode)
@@ -1279,20 +1409,13 @@ void RetailAudioSound::CommitAllPropertiesImpl()
 {
     if (!mpEmitter)
         return;
-    PropHashNode** curBucket = mPropertySet.mpBuckets;
-    PropHashNode* end = curBucket[mPropertySet.mnBuckets];
-    PropHashNode* curNode = *curBucket;
-    if (!curNode) {
-        ++curBucket;
-        while (*curBucket == 0)
-            ++curBucket;
-        curNode = *curBucket;
-    }
-    while (curNode != end) {
-        mpEmitter->SetProperty(curNode->key, curNode->value, 1);
-        curNode = curNode->next;
-        while (!curNode)
-            curNode = *++curBucket;
+    HashTableIter it = mPropertySet.begin();
+    PropHashNode* end = mPropertySet.end();
+    while (it.node != end) {
+        mpEmitter->SetProperty(it.node->key, it.node->value, 1);
+        it.node = it.node->next;
+        while (!it.node)
+            it.node = *++it.bucket;
     }
     if (!(mPositionFlags & 8) && mPerformanceLevel >= 2) {
         if (mFlags & 0x8000) mpEmitter->SetProperty(0x647a7836, mHighPassCutoff, 1);
@@ -1428,13 +1551,13 @@ bool RetailAudioSound::CompareProperties(RetailAudioSound* other)
         if (fabs(other->mAverageSpeed - mAverageSpeed) > 0.2f)
             return false;
     } else {
-        FixedHashSmall* map1 = &mPrimitivesMap;
+        FixedHashPrim* map1 = &mPrimitivesMap;
         HashTableIter it = map1->find(kPitchPropertyKey);
         if (it.node == map1->mpBuckets[map1->mnBuckets])
             return true;
         IRetailAudioPrimitive_00a1d710* prim1 = (IRetailAudioPrimitive_00a1d710*)((PrimHashNode*)it.node)->prim;
 
-        FixedHashSmall* map2 = &other->mPrimitivesMap;
+        FixedHashPrim* map2 = &other->mPrimitivesMap;
         new (&it, PlacementTag_00a1d710()) HashTableIter(map2->find(kPitchPropertyKey));
         if (it.node == map2->mpBuckets[map2->mnBuckets])
             return true;
@@ -1448,58 +1571,72 @@ bool RetailAudioSound::CompareProperties(RetailAudioSound* other)
     return true;
 }
 
-// @ 0x00a1d830
-void RetailAudioSound::SetPropertyMix(uint32_t key, float value, bool arg)
+static __forceinline bool IsZeroOrNormalFloat(float f)
 {
-    FloatBits bits;
-    bits.f = value;
-    if ((bits.u & 0x7fffffff) != 0) {
-        uint32_t expBits = (bits.u + 0xff800000) & 0x7f800000;
-        if (expBits >= 0x7f000000) {
-            uint32_t mant = (bits.u & 0x7fffffff) - 1;
-            if (mant >= 0x7fffff)
-                return;
-        }
-    }
+    FloatBits u;
+    u.f = f;
+    return (u.u & 0x7fffffff) == 0 || ((u.u - 0x800000u) & 0x7f800000u) < 0x7f000000u;
+}
+
+static __forceinline bool IsDenormalFloat(float f)
+{
+    FloatBits u;
+    u.f = f;
+    return ((u.u & 0x7fffffff) - 1u) < 0x7fffffu;
+}
+
+static __forceinline PropHashNode* FindHashNode(FixedHashHeader* ht, const uint32_t& key)
+{
+    HashTableIter it;
+    ht->findOut(&it, key);
+    return it.node;
+}
+
+static __forceinline void InsertHashPtr(FixedHashHeader* ht, uint32_t key, void* ptr)
+{
+    HashNodePair pair;
+    pair.key = key;
+    pair.pValue = ptr;
+    HashInsertTag tag;
+    tag.v = 0;
+    ht->insertPair(pair, tag);
+}
+
+// @ 0x00a1d830
+void IRetailAudioMixable::DispatchSetProperty(uint32_t key, float value, bool arg)
+{
+    __assume(this != 0);
+    if (!IsZeroOrNormalFloat(value) && !IsDenormalFloat(value))
+        return;
 
     IRetailAudioSystem* sys = GetAudioSystemAT();
     IRetailAudioPrimitive* sysPrim = sys->LookupPrimitiveProperty(key);
-    if (sysPrim == 0) {
-        SetPropertyInternal(key, value, arg);
-        return;
-    }
-
-    HashTableIter it = mGroupMap.find(key);
-    if (it.node != mGroupMap.mpBuckets[mGroupMap.mnBuckets]) {
-        IRetailAudioPrimitive* existing = ((PrimHashNode*)it.node)->prim;
-        if (existing != 0) {
-            IRetailPrimitiveAggregate* agg = (IRetailPrimitiveAggregate*)existing->AsInterface(0x4e73a43a);
-            if (agg != 0) {
-                agg->AddPrimitive((void*)key);
-                return;
-            }
+    if (sysPrim != 0) {
+        FixedHashHeader* ht = (FixedHashHeader*)((char*)this + 0x514);
+        PrimHashNode* node = (PrimHashNode*)FindHashNode(ht, key);
+        if (node != (PrimHashNode*)ht->endNode()) {
+            ((RetailFxPrimitive*)node->prim)->SetLevel(value);
+            return;
         }
+        RetailFxPrimitive* prim = new RetailFxPrimitive(&static_cast<RetailAudioSound&>(*this));
+        prim->AddRef();
+        prim->SetKey(key);
+        prim->SetLevel(value);
+        InsertHashPtr(ht, key, prim);
+        MixConnectPrimitive(key, prim);
+    } else {
+        static_cast<RetailAudioSound&>(*this).SetPropertyInternal(key, value, arg);
     }
+}
 
-    void* mem = AllocPrimitiveObject(0x6c);
-    RetailAggregatePrimitive* obj = mem ? (RetailAggregatePrimitive*)ConstructPrimitiveObject(mem, this) : 0;
-    if (obj != 0)
-        obj->AddRef();
-    BindPrimitiveAggregate(sysPrim, obj);
-    IRetailPrimitiveAggregate* aggIface = obj->mpAggregate;
-    aggIface->AddPrimitive(sysPrim);
-    aggIface->AddPrimitive(obj);
-    obj->Init();
-    obj->Register(true);
-    PrimHashNode* node = (PrimHashNode*)it.node;
-    IRetailAudioPrimitive* old = node->prim;
-    if (obj != old) {
-        obj->AddRef();
-        node->prim = obj;
-        if (old != 0)
-            old->Release();
-    }
-    obj->Release();
+static __forceinline void InsertHashFloat(FixedHashHeader* ht, uint32_t key, float value)
+{
+    HashNodePair pair;
+    pair.key = key;
+    pair.fValue = value;
+    HashInsertTag tag;
+    tag.v = 0;
+    ht->insertPair(pair, tag);
 }
 
 // @ 0x00a1d9c0
@@ -1507,10 +1644,10 @@ void RetailAudioSound::SetPropertyInternalImpl(uint32_t key, float value, bool d
 {
     (void)dummy;
     {
-        HashTableIter it = mSampleMap.find(key);
-        if (it.node != mSampleMap.mpBuckets[mSampleMap.mnBuckets]) {
-            IRetailAudioPrimitive* prim = ((PrimHashNode*)it.node)->prim;
-            SetPrimitiveCurveGain(prim, value);
+        FixedHashHeader* ht = &mSampleMap;
+        PrimHashNode* node = (PrimHashNode*)FindHashNode(ht, key);
+        if (node != (PrimHashNode*)ht->mpBuckets[ht->mnBuckets]) {
+            ((RetailFxPrimitive*)node->prim)->SetLevel(value);
         }
     }
 
@@ -1518,8 +1655,8 @@ void RetailAudioSound::SetPropertyInternalImpl(uint32_t key, float value, bool d
     switch (key) {
     case 0x393f7f7d: mWetLevel = value; return;
     case 0x12d2a4d4:
-        if (value == 0.0f) mPositionFlags &= ~8;
-        else               mPositionFlags |= 8;
+        if (value != 0.0f) mPositionFlags |= 8;
+        else               mPositionFlags &= ~8;
         break;
     case 0x50c5d66:  mPosition.y = value; mPositionFlags |= 2; return;
     case 0x3593710:  mGain = value; break;
@@ -1541,31 +1678,32 @@ void RetailAudioSound::SetPropertyInternalImpl(uint32_t key, float value, bool d
     case 0x49eb68db: {
         float prev = mLowPassCutoff;
         mLowPassCutoff = value;
-        mFlags |= 0x20000;
         changed = (prev != value);
+        mFlags |= 0x20000;
         if (mPositionFlags & 8) return;
         break;
     }
     case 0x647a7836: {
         float prev = mHighPassCutoff;
         mHighPassCutoff = value;
-        mFlags |= 0x8000;
         changed = (prev != value);
+        mFlags |= 0x8000;
         if (mPositionFlags & 8) return;
         break;
     }
     case 0x6df5822d: {
+        int prev = mPerformanceLevel;
         int level = (int)value;
-        changed = (mPerformanceLevel != level);
         mPerformanceLevel = level;
+        changed = (prev != level);
         break;
     }
     case 0xba134192: mbDirect = (value != 0.0f); return;
     case 0xa26a765f: {
         float prev = mDopplerPitch;
         mDopplerPitch = value;
-        mFlags |= 0x10000;
         changed = (prev != value);
+        mFlags |= 0x10000;
         if (mPositionFlags & 8) return;
         break;
     }
@@ -1574,23 +1712,22 @@ void RetailAudioSound::SetPropertyInternalImpl(uint32_t key, float value, bool d
         Pause(value != 0.0f, 4, 3.0f, true);
         return;
     }
-    case 0xbaf7f4f9: mPolyphonyCap = (uint32_t)(long long)value; return;
+    case 0xbaf7f4f9: mPolyphonyCap = (uint32_t)value; return;
     case 0xc57f4567: {
-        float prev = mPosition.x;
-        mPosition.x = value;
+        float prev = mRolloffScale;
+        mRolloffScale = value;
         changed = (prev != value);
         break;
     }
     default: {
-        HashTableIter it = mPropertySet.find(key);
-        if (it.node == mPropertySet.mpBuckets[mPropertySet.mnBuckets]) {
-            HashNodePair pair;
-            pair.key = key;
-            pair.fValue = value;
-            mPropertySet.insert(&pair, 0, 0);
+        FixedHashHeader* ht = &mPropertySet;
+        PropHashNode* node = FindHashNode(ht, key);
+        if (node == ht->mpBuckets[ht->mnBuckets]) {
+            InsertHashFloat(ht, key, value);
         } else {
-            changed = (it.node->value != value);
-            it.node->value = value;
+            float prev = node->value;
+            changed = (prev != value);
+            node->value = value;
         }
         break;
     }
@@ -1658,11 +1795,14 @@ bool IRetailAudioMixable::DispatchConnectPrimitive(uint32_t key, IRetailAudioPri
 // @ 0x00a1e140
 void IRetailAudioMixable::DispatchDisconnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim)
 {
+    __assume(this != 0);
     RetailAudioSound* sound = static_cast<RetailAudioSound*>(this);
-    HashTableIter it = sound->mPrimitivesMap.find(key);
-    if (it.node == sound->mPrimitivesMap.mpBuckets[sound->mPrimitivesMap.mnBuckets])
+    FixedHashPrim* map = &sound->mPrimitivesMap;
+    PrimHashTableIter it = map->findPrim(key);
+    if (it.node == (PrimHashNode*)map->mpBuckets[map->mnBuckets])
         return;
-    IRetailAudioPrimitive* existing = ((PrimHashNode*)it.node)->prim;
+    PrimHashNode* node = it.node;
+    IRetailAudioPrimitive* existing = node->prim;
     if (existing != 0) {
         IRetailPrimitiveAggregate* agg = (IRetailPrimitiveAggregate*)existing->AsInterface(0x4e73a43a);
         if (agg != 0) {
@@ -1671,7 +1811,7 @@ void IRetailAudioMixable::DispatchDisconnectPrimitive(uint32_t key, IRetailAudio
         }
     }
     if (existing == prim) {
-        sound->mPrimitivesMap.erase(it);
+        map->erasePrim(&it, PrimHashTableIter(node, it.bucket));
     }
 }
 
@@ -1777,17 +1917,19 @@ SoundCellVec* SoundCellVec::Assign(const SoundCellVec& other)
 // @ 0x00a1e5f0
 void RetailAudioSound::AddCellImpl(RetailAudioSound* cell)
 {
-    if (cell == 0) return;
-    cell->SetOwnerSound(this);
-
-    RetailAudioSound** pos = mRoutedSounds.mpEnd;
-    if (pos < mRoutedSounds.mpCapacity) {
-        mRoutedSounds.mpEnd = pos + 1;
-        if (pos != 0) *pos = cell;
+    RetailAudioSound* p = cell;
+    if (p == 0) return;
+    p->SetOwnerSound(this);
+    SoundCellVec* v = &mRoutedSounds;
+    RetailAudioSound** pos = v->mpEnd;
+    if (pos < v->mpCapacity) {
+        v->mpEnd = pos + 1;
+        if (pos != 0) *pos = p;
     } else {
-        mRoutedSounds.Insert(pos, &cell);
+        v->Insert(pos, &cell);
+        p = cell;
     }
-    cell->AddRef();
+    p->AddRef();
 }
 
 // @ 0x00a1e660
@@ -2077,81 +2219,32 @@ void SwapRoutedSounds(CopyOnWriteVec* self, CopyOnWriteVec* other)
 // @ 0x00a1f4d0
 RetailAudioSound::~RetailAudioSound()
 {
-    if (mSendName.mpCapacity - mSendName.mpBegin > 1 && mSendName.mpBegin != 0)
-        EastlFree(mSendName.mpBegin);
-
-    if (mpParentSound != 0)
-        mpParentSound->Release();
-
-    if (mRoutedSounds.mpBegin != 0 && ((int*)mRoutedSounds.mpBegin)[-1] != 0)
-        EastlFree(mRoutedSounds.mpBegin);
-
-    if (mRoutedGroupIds.mpBegin != 0 && mRoutedGroupIds.mpBegin != mRoutedGroupIds.mpInlineBuffer)
-        EastlFree(mRoutedGroupIds.mpBegin);
-
-    if (mpAtmosphericPrimitive != 0)
-        mpAtmosphericPrimitive->Release();
-
-    if (mPrimitives.mpBegin != 0 && mPrimitives.mpBegin != mPrimitives.mpInlineBuffer)
-        EastlFree(mPrimitives.mpBegin);
-
-    TeardownFixedHash(&mSampleMap, false);
-    TeardownFixedHash(&mGroupMap, false);
-    TeardownFixedHash(&mPrimitivesMap, true);
-
-    if (mGroups.mpBegin != 0 && mGroups.mpBegin != mGroups.mpInlineBuffer)
-        EastlFree(mGroups.mpBegin);
-
-    if (mpInstrumentBank != 0)
-        mpInstrumentBank->Release();
-
-    if (mpPlaylist != 0) {
-        int refCount = mpPlaylist->mRefCount - 1;
-        mpPlaylist->mRefCount = refCount;
-        if (refCount == 0) {
-            mpPlaylist->mRefCount = 1;
-            delete mpPlaylist;
-        }
-    }
-
-    TeardownFixedHash(&mPropertySet, false);
-
-    if (mpEmitter != 0)
-        mpEmitter->Release();
-
-    if (mSampleName.mpCapacity - mSampleName.mpBegin > 1 && mSampleName.mpBegin != 0)
-        EastlFree(mSampleName.mpBegin);
-
-    if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin != 0)
-        EastlFree(mName.mpBegin);
 }
 
 // @ 0x00a1f840
 void RetailAudioSound::CreatePrimitiveImpl(uint32_t id)
 {
-    float gain = 0.0f;
-    if (!mConfiguration.GetPropertyAsFloat(id, &gain))
-        return;
-
-    IRetailAudioSystem* sys = GetAudioSystemAT();
-    if (!sys->LookupPrimitiveProperty(id)) {
-        static_cast<IRetailAudioMixable*>(this)->MixSetProperty(id, gain, 1);
-        return;
+    float gain;
+    if (mConfiguration.GetPropertyAsFloat(id, &gain)) {
+        IRetailAudioSystem* sys = GetAudioSystemAT();
+        if (sys->LookupPrimitiveProperty(id)) {
+            RetailFxPrimitive* p = new RetailFxPrimitive(this);
+            {
+                IRetailAudioPrimitive* prim = p;
+                p->SetLevel(gain);
+                p->AddRef();
+                FixedVecPtr* vec = &mPrimitives;
+                if (vec->mpEnd < mPrimitives.mpCapacity) {
+                    ::new((void*)vec->mpEnd++) RetailFxPrimitive*(p);
+                } else {
+                    vec->DoInsertValue(vec->mpEnd, prim);
+                }
+                static_cast<IRetailAudioMixable*>(this)->MixConnectPrimitive(id, prim);
+            }
+        } else {
+            static_cast<IRetailAudioMixable*>(this)->MixSetProperty(id, gain, 1);
+        }
     }
-
-    void* mem = AllocPrimitiveObject(0x1c);
-    IRetailAudioPrimitive* prim = mem ? (IRetailAudioPrimitive*)ConstructPrimitiveObject(mem, this) : 0;
-    SetPrimitiveCurveGain(prim, gain);
-    prim->AddRef();
-
-    if (mPrimitives.mpEnd < mPrimitives.mpCapacity) {
-        *mPrimitives.mpEnd = prim;
-        ++mPrimitives.mpEnd;
-    } else {
-        GrowUint32Vector(mPrimitives.mpEnd, &prim);
-    }
-
-    static_cast<IRetailAudioMixable*>(this)->MixConnectPrimitive(id, prim);
 }
 
 // @ 0x00a1f960

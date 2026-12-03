@@ -1,0 +1,4 @@
+# 0x00aa4b60: c2's choices that make cl 15.00 build retail's bytes from ParticlesDescription.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Execute@cParticleMapRepelCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z strength eax
+scratch ?Execute@cParticleMapRepelCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z t426 edx

@@ -706,7 +706,7 @@ void gatom_float(t_gatom* x, float f)
 }
 
 // @ 0x00a4ff10
-static void gatom_clipfloat(t_gatom* x, float f)
+static __declspec(noinline) void gatom_clipfloat(t_gatom* x, float f)
 {
     float lo = x->a_draglo;
     if (lo != 0.0f || x->a_draghi != 0.0f)
@@ -738,29 +738,36 @@ void gatom_symbol(t_gatom* x, t_symbol s)
     gatom_bang(x);
 }
 
+double iat_floor(double d); // 0x011e0906
+
 // @ 0x00a4fff0
 void gatom_motion(t_gatom* x, float dx, float dy)
 {
     (void)dx;
-    if (dy == 0.0f)
-        return;
-    if (x->a_atom.a_type != A_FLOAT)
-        return;
-    float v;
-    if (x->a_shift == 0)
+    t_gatom* g = x;
+    if (dy != 0.0f && g->a_atom.a_type == A_FLOAT)
     {
-        v = x->a_atom.a_w.a_float - dy;
-        float snapped = (float)floor((double)(v * 100.0f + 0.5f)) * 0.01f;
-        if (snapped < v + 0.0001f && v - 0.0001f < snapped)
-            v = snapped;
-        floor((double)(v + 0.5f));
+        float v;
+        if (g->a_shift != 0)
+        {
+            v = g->a_atom.a_w.a_float - dy * 0.01f;
+            float snapped = (float)iat_floor((double)(v * 100.0f + 0.5f)) * 0.01f;
+            if (v + 0.0001f > snapped && snapped > v - 0.0001f)
+                v = snapped;
+        }
+        else
+        {
+            v = g->a_atom.a_w.a_float - dy;
+            float snapped = (float)iat_floor((double)(v * 100.0f + 0.5f)) * 0.01f;
+            if (v + 0.0001f > snapped && snapped > v - 0.0001f)
+                v = snapped;
+            double d = iat_floor((double)(v + 0.5f));
+            float snapped2 = (float)d;
+            if (v + 0.001f > d && snapped2 > v - 0.001f)
+                v = snapped2;
+        }
+        gatom_clipfloat(g, v);
     }
-    else
-    {
-        v = x->a_atom.a_w.a_float - dy * 0.01f;
-        floor((double)(v * 100.0f + 0.5f));
-    }
-    gatom_clipfloat(x, v);
 }
 
 // @ 0x00a50150

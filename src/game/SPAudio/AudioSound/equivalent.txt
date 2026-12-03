@@ -1,0 +1,6 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPAudio/AudioSound.cpp  ?DispatchSetProperty@IRetailAudioMixable@@QAEXIM_N@Z  00a1d830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?SetPropertyInternalImpl@RetailAudioSound@@QAEXIM_N@Z  00a1d9c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?DispatchDisconnectPrimitive@IRetailAudioMixable@@QAEXIPAUIRetailAudioPrimitive@@@Z  00a1e140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?AddCellImpl@RetailAudioSound@@QAEXPAU1@@Z  00a1e5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?CreatePrimitiveImpl@RetailAudioSound@@QAEXI@Z  00a1f840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

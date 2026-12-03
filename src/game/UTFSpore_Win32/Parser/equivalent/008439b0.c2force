@@ -1,0 +1,3 @@
+# 0x008439b0: c2's choices that make cl 15.00 build retail's bytes from Parser.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?insert@cHashTable@eastl@@QAE?AUcHashInsertResult@2@PBUcString8@2@PAUcRehashLocal@2@@Z t263 eax

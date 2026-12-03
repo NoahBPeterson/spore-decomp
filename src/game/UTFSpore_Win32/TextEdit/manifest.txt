@@ -43,3 +43,15 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindLineEnd@WinTextEdit@UTFWinControls@EA@@QAEXI@Z  0098a9f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?ValidateChange@WinTextEdit@UTFWinControls@EA@@QAE_NXZ  00989a90  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnTick@WinTextEdit@UTFWinControls@EA@@QAE_NXZ  0098ebd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?SetCursorAndAnchorImpl@TextEditIface@UTFWinControls@EA@@QAEXII@Z  00989b00  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?DoMessage@WinTextEdit@UTFWinControls@EA@@QAE_NPAX@Z  00989fe0  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?CreateScrollbar@WinTextEdit@UTFWinControls@EA@@QAEXH@Z  0098a090  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindWordEnd@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a4b0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindWordStartPrev@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a570  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindNonWordStartPrev@WinTextEdit@UTFWinControls@EA@@QAEII@Z  0098a730  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?insert@ParagraphVector@UTFWinControls@EA@@QAEXPAUParagraph@23@ABU423@@Z  0098bfc0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?SetParagraphCache@WinTextEdit@UTFWinControls@EA@@QAEXPBUParagraph@23@@Z  0098cd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?LayoutLine@WinTextEdit@UTFWinControls@EA@@QAEPAVLineLayout@Text@3@PBUParagraph@23@IPAI1@Z  0098ceb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?HitTest@WinTextEdit@UTFWinControls@EA@@QAEHPAUParagraph@23@PAM_N@Z  0098cfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?Pick@WinTextEdit@UTFWinControls@EA@@QAEHMM_N@Z  0098d320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?SetTextStyle@WinTextEdit@UTFWinControls@EA@@UAEXI@Z  0098e690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

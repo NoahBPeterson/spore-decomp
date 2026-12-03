@@ -3,7 +3,6 @@
 0098bab0  113   ParagraphVector::reserve (eastl::vector<Paragraph>::reserve): original shares one grow path and recomputes the element count; ours keeps an explicit capacity local (same class of difference as s0098a820 0098b700) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, ret#2 eax]
 0098bd80  178   WinTextEdit::TrimUndoList: values agree; the diff is register assignment (ebx/ebp) plus the load-then-compare vs compare-with-memory idiom for the deque iterator
 0098bea0  178   WinTextEdit::TrimRedoList: same as TrimUndoList
-0098bfc0  280   ParagraphVector::insert (eastl::vector<Paragraph>::insert): original inlines both relocation copies; ours calls ParagraphRelocate/ParagraphMoveBack
 0098c110  781   WinTextEdit::WinTextEdit ctor: correct field-for-field; the original keeps ebx/edi live across the whole 840-byte body instead of reloading
 0098c5a0  587   WinTextEdit::Replace: complete; the undo-record construction and the two min() materialisations are far more compact in the original (shared string assign, shared scratch temps, `sub esp,0x20` frame)
 

@@ -18,3 +18,11 @@
 ../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?push_back@ParticleVector@@QAEXXZ  00525f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?push_back@Vec2Vector@@QAEXABV?$Vector2Template@M$0A@@fpu@math@rw@@@Z  00525ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?pop_front@BrushHitDeque@@QAEXXZ  005263f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?Shutdown@cPaintSystem@nSPSkinner@@QAEXXZ  0051ec70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?ProjectToTangentPlane@@YAXABV?$Vector3Template@M$0A@@fpu@math@rw@@0AAV1234@1@Z  00520140  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?BuildOrthonormalBasis@@YAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@1@Z  00520220  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?RunPaintRequest@cPaintSystem@nSPSkinner@@QAE_NPAUcPaintRequest@2@@Z  00522800  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ??RChainWeight@@QAEMH@Z  005235c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?PrepareMesh@cPaintSystem@nSPSkinner@@QAEXXZ  005241e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?GetBoneFromVertex@cPaintSystem@nSPSkinner@@QBEPBUcCreatureBone@2@H@Z  005247d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?BuildMeshJobCallback@cPaintSystem@nSPSkinner@@SA_NAAVcJob@SP@@PAX@Z  00524a50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

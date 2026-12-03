@@ -1,0 +1,6 @@
+# 0x00a1d9c0: c2's choices that make cl 15.00 build retail's bytes from AudioSound.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?SetPropertyInternalImpl@RetailAudioSound@@QAEXIM_N@Z 3 4 < 2 < 3
+order ?SetPropertyInternalImpl@RetailAudioSound@@QAEXIM_N@Z 5 4 < 2 < 3
+order ?SetPropertyInternalImpl@RetailAudioSound@@QAEXIM_N@Z 7 4 < 2 < 3
+order ?SetPropertyInternalImpl@RetailAudioSound@@QAEXIM_N@Z 28 4 < 2 < 3

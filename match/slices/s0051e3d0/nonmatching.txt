@@ -1,3 +1,2 @@
 # <va>  <diff-bytes>  <reason>
 0051e5b0  1723  /Od inline-temp/stack-slot order differs (frame 0xb8 vs 0xcc, size 1697 vs 1723); complete DeviceRestore
-0051ec70  1083  nSPSkinner::cPaintSystem::Shutdown complete (job handle Continue/Cancel/Release x2, SetRC/SetV/SetRCA teardown, SetCreatureSkin, mesh Unload+Rel, EffectsManager Func50, fixed alloc/shutdown callbacks, MessageServer Unsubscribe x2); remaining diff is /Od stack-slot allocation inside the inlined helpers, incl. an unreachable AddRef block and a dropped uninitialized local read in the original (size 935 vs 1083); flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (0/400 valid, random this faults)

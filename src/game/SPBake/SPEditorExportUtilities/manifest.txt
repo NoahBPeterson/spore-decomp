@@ -43,3 +43,7 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ScaleBoneSubtree@@YAXPAUcRetailCreatureBlock@@HHM@Z  00460bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?LookupCapabilityName@@YAPBDH@Z  00461520  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??1cExportBlockVector@@QAE@XZ  00473300  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildCreatureMaterialInfo@@YAXPAUcPtrList@@IHHH_N@Z  004604f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?ExportBakedModelToXMF@EditorUtils@SP@@YAXPAVcSPEditorModel@2@PB_WPAVKey@ResourceMan@EA@@@Z  00466690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?ComputeEditorModelOffset@@YAPAUVec3Copy@@PAU1@PAVcSPEditorModel@SP@@H@Z  0046b8e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?ComputeBoundsHeightSlice@@YAPAUVec2Copy@@PAU1@PAUcSPBoundingBox@@H1HM@Z  00470bd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

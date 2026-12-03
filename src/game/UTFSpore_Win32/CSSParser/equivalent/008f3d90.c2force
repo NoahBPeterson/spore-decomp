@@ -1,0 +1,6 @@
+# 0x008f3d90: c2's choices that make cl 15.00 build retail's bytes from CSSParser.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Advance@CSSParser@Style@XHTML@EA@@QAE_NXZ this edi
+reg ?Advance@CSSParser@Style@XHTML@EA@@QAE_NXZ t463 ebx
+reg ?Advance@CSSParser@Style@XHTML@EA@@QAE_NXZ ch ebp
+order ?Advance@CSSParser@Style@XHTML@EA@@QAE_NXZ 1 3 < 1

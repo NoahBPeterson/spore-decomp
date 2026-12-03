@@ -1,0 +1,4 @@
+# 0x0098d420: c2's choices that make cl 15.00 build retail's bytes from TextEdit.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?OnMouseDown@WinTextEdit@UTFWinControls@EA@@QAE_NMMIE@Z t233 ebp
+reg ?OnMouseDown@WinTextEdit@UTFWinControls@EA@@QAE_NMMIE@Z t265 edx
