@@ -168,6 +168,7 @@ struct RefPtrVec {
     void** mpEnd;
     void** mpCap;
     void ReleaseRange(void* b, void* e); // 0x0070f520
+    __forceinline void ReleaseAll();
 };
 
 struct TexIndexBlock {
@@ -252,6 +253,7 @@ struct SlotHash {
 
     HtNode* EndNode() const { return (HtNode*)mArray[mCount]; }
     int32_t* FindOrInsert(uint16_t* key);           // 0x006f65d0
+    void Clear() { ReleaseBuckets(mArray, mCount); mField18 = 0; }
     void ReleaseBuckets(void* array, int n);        // 0x00693230
     HtIter* FindU16(HtIter* out, const unsigned* key); // 0x00892970
 };
@@ -268,6 +270,7 @@ struct KeyHash {
 
     HtNode* EndNode() const { return mArray[mCount]; }
     HtIter* FindKey64(HtIter* out, const void* key);   // 0x00a7bf40
+    void Clear() { ReleaseBuckets(mArray, mCount); mField18 = 0; }
     void ReleaseBuckets(void* array, int n);           // 0x007611f0
 };
 
@@ -589,6 +592,23 @@ void** CopyRefPtrRange(void** first, void** last, void** dest) {
         }
     }
     return dest;
+}
+
+__forceinline void RefPtrVec::ReleaseAll() {
+    for (unsigned i = 0; i < (unsigned)(mpEnd - mpBegin); ++i) {
+        if (mpBegin[i] != 0) {
+            void* obj = mpBegin[i];
+            if (obj != 0) {
+                mpBegin[i] = 0;
+                ReleaseObj_006f43e0(obj);
+            }
+        }
+    }
+    void** first = mpBegin;
+    void** last = mpEnd;
+    void** r = CopyRefPtrRange(last, last, first);
+    ReleaseRange(r, mpEnd);
+    mpEnd -= (last - first);
 }
 
 // @ 0x006f4580
@@ -1094,23 +1114,9 @@ void cFilterChain::ApplyStrengthFilter(FilterTables* t, FilterOp* op, int a, int
 // @ 0x006f8190
 void cScreenFilter::ClearResources() {
     RemoveCameraTextures();
-    unsigned count = (unsigned)(mTex.mpEnd - mTex.mpBegin);
-    for (unsigned i = 0; i < count; ++i) {
-        void* obj = mTex.mpBegin[i];
-        if (obj != 0) {
-            mTex.mpBegin[i] = 0;
-            ReleaseObj(obj);
-        }
-    }
-    void* begin = mTex.mpBegin;
-    void* end = mTex.mpEnd;
-    CopyRefPtrRange((void**)end, (void**)end, (void**)begin);
-    mTex.ReleaseRange(begin, mTex.mpEnd);
-    mTex.mpEnd = mTex.mpBegin;
-    mHash.ReleaseBuckets(mHash.mArray, mHash.mCount);
-    mHash.mField18 = 0;
-    mByKey.ReleaseBuckets(mByKey.mArray, mByKey.mCount);
-    mByKey.mField18 = 0;
+    mTex.ReleaseAll();
+    mHash.Clear();
+    mByKey.Clear();
 }
 
 // @ 0x006f8380
