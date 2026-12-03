@@ -401,8 +401,8 @@ public:
     Item* mpOwner;                   // +0x000
     EA::Text::Typesetter mTypesetter; // +0x004
     EA::RectT<float> mContextRect;   // +0x534
-    float mf544;                     // +0x544
-    EA::RectT<float> mBoundsRect;    // +0x548
+    EA::RectT<float> mBoundsRect;    // +0x544
+    float mf554;                     // +0x554
     float mf558;                     // +0x558
     float mf55c;                     // +0x55c
     float mf560;                     // +0x560
@@ -992,44 +992,52 @@ void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertRes
     pOut->mbInserted = true;
 }
 
+static __forceinline const float& MaxFloat(const float& a, const float& b)
+{
+    return (a > b) ? a : b;
+}
+
 // @ 0x008ec360
 void EA::XHTML::Layout::Page::Layout()
 {
     if (!mpRootItem)
         return;
-    EA::Point2DT<int>& vp = PageViewportSize(this);
-    if (vp.mX <= 0)
+    if (PageViewportSize(this).mX <= 0)
         return;
-    if (vp.mY <= 0)
+    if (PageViewportSize(this).mY <= 0)
         return;
 
     StackingContext ctx(mpRootItem);
     EA::RectT<float> rect;
+    EA::Point2DT<int> vp1 = PageViewportSize(this);
+    PageSizeRef(this).mY = 0;
+    PageSizeRef(this).mX = 0;
     rect.mLeft = 0.0f;
     rect.mTop = 0.0f;
-    rect.mRight = static_cast<float>(vp.mX);
-    rect.mBottom = static_cast<float>(vp.mY);
-    EA::Point2DT<int>& pageSize = PageSizeRef(this);
-    pageSize.mY = 0;
-    pageSize.mX = 0;
+    rect.mRight = static_cast<float>(vp1.mX);
+    rect.mBottom = static_cast<float>(vp1.mY);
     ctx.SetContextRect(rect);
 
     Style::StyleState state(this);
     mpRootItem->LayoutFlow(&ctx, &state);
 
+    EA::Point2DT<int> vp2 = PageViewportSize(this);
     rect.mLeft = 0.0f;
     rect.mTop = 0.0f;
-    rect.mRight = static_cast<float>(vp.mX);
-    rect.mBottom = static_cast<float>(vp.mY);
+    rect.mRight = static_cast<float>(vp2.mX);
+    rect.mBottom = static_cast<float>(vp2.mY);
     mpRootItem->PlaceControls(&rect);
 
     if (mpRootItem->mItemType == 3) {
-        Block* pRootBlock = static_cast<Block*>(mpRootItem);
-        rect = ctx.mBoundsRect;
-        float w = pRootBlock->mBorderRect.mRight - pRootBlock->mBorderRect.mLeft;
-        float h = pRootBlock->mOuterRect.mBottom - pRootBlock->mOuterRect.mTop;
-        pageSize.mX = static_cast<int>(w > rect.mRight ? w : rect.mRight);
-        pageSize.mY = static_cast<int>(h > rect.mBottom ? h : rect.mBottom);
+        Block* __restrict pRootBlock = static_cast<Block*>(mpRootItem);
+        rect.mLeft = ctx.mBoundsRect.mLeft;
+        rect.mTop = ctx.mBoundsRect.mTop;
+        rect.mRight = ctx.mBoundsRect.mRight;
+        rect.mBottom = ctx.mBoundsRect.mBottom;
+        float maxW = MaxFloat(pRootBlock->mBorderRect.mRight - pRootBlock->mBorderRect.mLeft, rect.mRight);
+        float maxH = MaxFloat(pRootBlock->mOuterRect.mBottom - pRootBlock->mOuterRect.mTop, rect.mBottom);
+        PageSizeRef(this).mX = static_cast<int>(maxW);
+        PageSizeRef(this).mY = static_cast<int>(maxH);
     }
 }
 

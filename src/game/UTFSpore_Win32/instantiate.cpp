@@ -64,8 +64,30 @@ template <class T> inline void destruct(T* first, T* last)
 // ---------------------------------------------------------------------------
 // Aligned 8-byte pair vector & uninitialized copy helper (0x00476000, 0x004763a0)
 // ---------------------------------------------------------------------------
-struct E8 { uint a, b; };
+struct E8 {
+    float a, b;
+    E8(const E8& o) : a(o.a), b(o.b) {}
+};
 E8* __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dest);               // 0x004763a0
+
+template<class In, class Out>
+inline Out PairCopyBackwardImpl(In first, In last, Out result)
+{
+    while (last != first)
+        *--result = *--last;
+    return result;
+}
+
+template<class In, class Out>
+inline Out PairCopyBackward(In first, In last, Out result)
+{
+    const bool bOutputIsPointer = false;
+    const bool bInputIsPointer = false;
+    const bool bHasTrivialCopy = false;
+    return PairCopyBackwardImpl(first, last, result);
+}
+
+template <int N> inline void ScratchSlots_00476000() { unsigned int slots[N]; }
 
 template<class T, int A>
 struct AlignedPairVector {
@@ -74,16 +96,21 @@ struct AlignedPairVector {
     T*    mpCapacity;
     void* mAllocator;
 
+    static uint GetNewCapacity(uint currentCapacity)
+    {
+        return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
+    }
     T* DoAllocate(uint n)
     {
         return n ? static_cast<T*>(EASTL_Allocate(&mAllocator, n * sizeof(T), A, 0)) : 0;
     }
-    void DoFree(T* p)
+    void DoFree(T* p, uint n)
     {
-        if (p && static_cast<const int*>(static_cast<const void*>(p))[-1])
-            EASTL_allocator_deallocate(p);
+        if (p && static_cast<const int*>(static_cast<const void*>(p))[-1]) {
+            void* q = p;
+            EASTL_allocator_deallocate(q);
+        }
     }
-    static T* Copy(T* first, T* last, T* dest) { return UninitCopy8Destruct(first, last, dest); }
     void DoInsertValue(T* position, const T& value);
 };
 
@@ -91,33 +118,26 @@ template<class T, int A>
 void AlignedPairVector<T, A>::DoInsertValue(T* position, const T& value)
 {
     if (mpEnd != mpCapacity) {
-        const T* pv = &value;
-        if (pv >= position && pv < mpEnd)
-            ++pv;
-        const T& v = *pv;
-        T* pEnd = mpEnd;
-        *pEnd = *(pEnd - 1);
-        T* p = pEnd;
-        T* q = pEnd - 1;
-        while (q != position) {
-            p[-1] = q[-1];
-            --p;
-            --q;
-        }
-        *position = v;
+        const T* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new(static_cast<void*>(mpEnd)) T(*(mpEnd - 1));
+        PairCopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
         ++mpEnd;
     } else {
-        const uint oldSize = static_cast<uint>(mpEnd - mpBegin);
-        uint newSize = oldSize ? oldSize * 2 : 1;
-        T* pNewData = DoAllocate(newSize);
-        T* p = Copy(mpBegin, position, pNewData);
-        if (p)
-            *p = value;
-        T* pNewEnd = Copy(position, mpEnd, p + 1);
-        DoFree(mpBegin);
+        const uint nPrevSize = static_cast<uint>(mpEnd - mpBegin);
+        const uint nNewSize = GetNewCapacity(nPrevSize);
+        T* const pNewData = DoAllocate(nNewSize);
+        T* pNewEnd = UninitCopy8Destruct(mpBegin, position, pNewData);
+        ::new(static_cast<void*>(pNewEnd)) T(value);
+        ++pNewEnd;
+        pNewEnd = UninitCopy8Destruct(position, mpEnd, pNewEnd);
+        ScratchSlots_00476000<16>();
+        DoFree(mpBegin, static_cast<uint>(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
-        mpCapacity = pNewData + newSize;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
@@ -282,19 +302,57 @@ struct SpUIntVector {
 };
 
 // ---------------------------------------------------------------------------
-// EditorHandles::Update (0x00477930) and InsertP8 (0x00478390)
+// EditorHandles::Update (0x00477930) and FixedPairVector::DoInsertValue (0x00478390)
 // ---------------------------------------------------------------------------
-struct P8 { uint a, b; };
+struct P8 {
+    float a, b;
+    P8(const P8& o) : a(o.a), b(o.b) {}
+};
+
+template <int N> inline void ScratchSlots_00478390() { unsigned int slots[N]; }
+
+template<class In, class Out>
+inline Out PairCopyBackwardImpl_00478390(In first, In last, Out result)
+{
+    while (last != first)
+        *--result = *--last;
+    return result;
+}
+
+template<class In, class Out>
+inline Out PairCopyBackward_00478390(In first, In last, Out result)
+{
+    const bool bOutputIsPointer = false;
+    const bool bInputIsPointer = false;
+    const bool bHasTrivialCopy = false;
+    return PairCopyBackwardImpl_00478390(first, last, result);
+}
 
 template<class T>
-T* UninitCopyRange(T* first, T* last, T* dest)
-{
-    uint bytes = static_cast<uint>(
-        static_cast<const char*>(static_cast<const void*>(last)) -
-        static_cast<const char*>(static_cast<const void*>(first)));
-    memcpy(dest, first, bytes);
-    return dest + (last - first);
-}
+struct FixedPairVector {
+    T*    mpBegin;            // +0x00
+    T*    mpEnd;              // +0x04
+    T*    mpCapacity;         // +0x08
+    void* mOverflowAllocator; // +0x0c
+    void* mpPoolBegin;        // +0x10
+
+    static uint GetNewCapacity(uint currentCapacity)
+    {
+        return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
+    }
+    T* DoAllocate(uint n)
+    {
+        return n ? static_cast<T*>(EASTL_Allocate(&mOverflowAllocator, n * sizeof(T), 4, 0)) : 0;
+    }
+    void DoFree(T* p, uint n)
+    {
+        if (p && p != mpPoolBegin) {
+            void* q = p;
+            EASTL_allocator_deallocate(q);
+        }
+    }
+    void DoInsertValue(T* position, const T& value);
+};
 
 struct Alloc { Alloc() {} };
 struct SpAlloc {
@@ -742,6 +800,36 @@ int SkinnerMesh::ComputeTriangleTextureFacing(int face)
     return idx * 2 + (c < 0.0f ? 1 : 0);
 }
 
+struct VecAssignU32 : eastl::vector<unsigned int, eastl::sp_vector_allocator> {
+    VecAssignU32& Assign(const eastl::vector<unsigned int, eastl::sp_vector_allocator>& o); // 0x0050d4e0
+};
+struct VecAssignBVert : eastl::vector<nSPSkinner::cMesh::texture_chart::boundary_vertex, eastl::sp_vector_allocator> {
+    VecAssignBVert& Assign(const eastl::vector<nSPSkinner::cMesh::texture_chart::boundary_vertex, eastl::sp_vector_allocator>& o); // 0x0050db60
+};
+struct VecAssignVBVert : eastl::vector<nSPSkinner::cMesh::texture_chart::vbuffer_idxvertex, eastl::sp_vector_allocator> {
+    VecAssignVBVert& Assign(const eastl::vector<nSPSkinner::cMesh::texture_chart::vbuffer_idxvertex, eastl::sp_vector_allocator>& o); // 0x0050dea0
+};
+
+// @ 0x0050a9e0 ??4texture_chart@cMesh@nSPSkinner@@QAEAAU012@ABU012@@Z
+nSPSkinner::cMesh::texture_chart& nSPSkinner::cMesh::texture_chart::operator=(
+    const nSPSkinner::cMesh::texture_chart& o)
+{
+    iter = o.iter;
+    facing = o.facing;
+    static_cast<VecAssignU32*>(&tri_idxs)->Assign(o.tri_idxs);
+    static_cast<VecAssignU32*>(&boundary_te_idxs)->Assign(o.boundary_te_idxs);
+    static_cast<VecAssignU32*>(&boundary_idx_next)->Assign(o.boundary_idx_next);
+    static_cast<VecAssignBVert*>(&boundary_vertices)->Assign(o.boundary_vertices);
+    s_min = o.s_min;
+    s_max = o.s_max;
+    t_min = o.t_min;
+    t_max = o.t_max;
+    packing_flags = o.packing_flags;
+    static_cast<VecAssignU32*>(&vbuffer_tvidxs)->Assign(o.vbuffer_tvidxs);
+    static_cast<VecAssignVBVert*>(&vbuffer_vertices)->Assign(o.vbuffer_vertices);
+    return *this;
+}
+
 // ---------------------------------------------------------------------------
 // UV Atlas packing helpers (0x0050aac0)
 // ---------------------------------------------------------------------------
@@ -833,7 +921,7 @@ struct PairVector {
 };
 
 P2* __cdecl UninitCopy8(P2* first, P2* last, P2* dest);                       // 0x004d0960
-inline void DoFree8(P2* p)
+inline void DoFree8(P2* p, uint32_t n)
 {
     if (p && static_cast<const uint32_t*>(static_cast<const void*>(p))[-1]) {
         void* q = p;
@@ -1035,7 +1123,7 @@ int* FixedC::InitFixed(void* p)
     return static_cast<int*>(static_cast<void*>(this));
 }
 
-// @ 0x00476000
+// @ 0x00476000 ?DoInsertValue@?$AlignedPairVector@UE8@@$03@@QAEXPAUE8@@ABU2@@Z
 template void AlignedPairVector<E8, 4>::DoInsertValue(E8*, const E8&);
 
 struct FloatPair_004763a0 {
@@ -1197,36 +1285,67 @@ void EditorHandles::Update(HandleState* st)
     }
 }
 
-// @ 0x00478390
-P8* InsertP8(P8* mpBegin, P8*& mpEnd, P8*& mpCapacity, int* mpFixed, P8* position, const P8& value)
+// @ 0x00478390 ?DoInsertValue@?$FixedPairVector@UP8@@@@QAEXPAUP8@@ABU2@@Z
+template<class T>
+void FixedPairVector<T>::DoInsertValue(T* position, const T& value)
 {
     if (mpEnd != mpCapacity) {
-        const P8* v = &value;
-        if (position <= v && v < mpEnd)
-            v = v + 1;
-        if (mpEnd)
-            *mpEnd = *(mpEnd - 1);
-        P8* p = mpEnd;
-        P8* q = mpEnd - 1;
-        while (q != position) {
-            *--p = *--q;
-        }
-        *position = *v;
+        const T* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new(static_cast<void*>(mpEnd)) T(*(mpEnd - 1));
+        PairCopyBackward_00478390(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
         ++mpEnd;
     } else {
-        uint oldSize = static_cast<uint>(mpEnd - mpBegin);
-        uint newSize = oldSize ? oldSize * 2 : 1;
-        P8* pNew = newSize ? static_cast<P8*>(EASTL_Allocate(mpCapacity, newSize * 8, 4, 0)) : 0;
-        P8* p = UninitCopyRange(mpBegin, position, pNew);
-        if (p)
-            *p = value;
-        P8* pNewEnd = UninitCopyRange(position, mpEnd, p + 1);
-        (void)mpFixed;
-        mpBegin = pNew;
+        const uint nPrevSize = static_cast<uint>(mpEnd - mpBegin);
+        const uint nNewSize = GetNewCapacity(nPrevSize);
+        T* const pNewData = DoAllocate(nNewSize);
+        T* pNewEnd = reinterpret_cast<T*>(UninitCopy8Destruct(
+            reinterpret_cast<E8*>(mpBegin),
+            reinterpret_cast<E8*>(position),
+            reinterpret_cast<E8*>(pNewData)));
+        ::new(static_cast<void*>(pNewEnd)) T(value);
+        ++pNewEnd;
+        pNewEnd = reinterpret_cast<T*>(UninitCopy8Destruct(
+            reinterpret_cast<E8*>(position),
+            reinterpret_cast<E8*>(mpEnd),
+            reinterpret_cast<E8*>(pNewEnd)));
+        ScratchSlots_00478390<16>();
+        DoFree(mpBegin, static_cast<uint>(mpCapacity - mpBegin));
+        mpBegin = pNewData;
         mpEnd = pNewEnd;
-        mpCapacity = pNew + newSize;
+        mpCapacity = pNewData + nNewSize;
     }
-    return position;
+}
+template void FixedPairVector<P8>::DoInsertValue(P8*, const P8&);
+
+struct AABBDtor {
+    ~AABBDtor() { Ptr164Destroy(this); }
+};
+
+static __forceinline void InlineDestroyVec4(SkinVecU32* self)
+{
+    for (unsigned int* p = self->mpBegin; p < self->mpEnd; ++p) {}
+    VecRelease4(self);
+}
+
+static __forceinline void InlineDestroyVec4(SkinVecU32Set* self)
+{
+    for (unsigned int* p = self->mpBegin; p < self->mpEnd; ++p) {}
+    VecRelease4(self);
+}
+
+static __forceinline void InlineDestroyVec4(SkinChartPtrVec* self)
+{
+    for (SkinChart** p = self->mpBegin; p < self->mpEnd; ++p) {}
+    VecRelease4(self);
+}
+
+static __forceinline void InlineDestroyVec8(SkinScratchVec* self)
+{
+    for (ScratchInfo* p = self->mpBegin; p < self->mpEnd; ++p) {}
+    VecRelease8(self);
 }
 
 // @ 0x00507670
@@ -1234,39 +1353,28 @@ void __fastcall DestroySkinnerMesh(SkinnerMesh* self)
 {
     SkinStoreVtable(self, &sSkinnerMeshVtbl);
     for (unsigned int i = 0; i < self->mTextureCharts.size(); ++i) {
-        SkinChart* el = self->mTextureCharts[i];
-        SkinChart* res = 0;
-        if (el != 0) {
-            ElementDestroyVectors(el);
-            ea_delete(el);
-            res = el;
-        }
-        (void)res;
+        delete self->mTextureCharts[i];
         self->mTextureCharts[i] = 0;
     }
     if (self->mpAABBTree != 0) {
-        void* p = self->mpAABBTree;
-        if (p != 0) {
-            Ptr164Destroy(p);
-            ea_delete(p);
-        }
+        delete static_cast<AABBDtor*>(self->mpAABBTree);
         self->mpAABBTree = 0;
     }
-    TouchedRelease8(self->mScratch.mpBegin, self->mScratch.mpEnd, &self->mScratch);
-    TouchedRelease4(self->mUserDataV.mpBegin, self->mUserDataV.mpEnd, &self->mUserDataV);
-    TouchedRelease4(self->mUserDataT.mpBegin, self->mUserDataT.mpEnd, &self->mUserDataT);
-    TouchedRelease4(self->mCutTriangles.mpBegin, self->mCutTriangles.mpEnd, &self->mCutTriangles);
-    TouchedRelease4(self->mCollarIndices.mpBegin, self->mCollarIndices.mpEnd, &self->mCollarIndices);
-    TouchedRelease4(self->mChartBoundaryIndices.mpBegin, self->mChartBoundaryIndices.mpEnd, &self->mChartBoundaryIndices);
-    TouchedRelease8(self->mTCInfos.mpBegin, self->mTCInfos.mpEnd, &self->mTCInfos);
-    TouchedRelease4(self->mChartIterIDs.mpBegin, self->mChartIterIDs.mpEnd, &self->mChartIterIDs);
-    TouchedRelease4(self->mTextureChartTriIdxs.mpBegin, self->mTextureChartTriIdxs.mpEnd, &self->mTextureChartTriIdxs);
-    TouchedRelease4(self->mTextureCharts.mpBegin, self->mTextureCharts.mpEnd, &self->mTextureCharts);
+    InlineDestroyVec8(&self->mScratch);
+    InlineDestroyVec4(&self->mUserDataV);
+    InlineDestroyVec4(&self->mUserDataT);
+    InlineDestroyVec4(&self->mCutTriangles);
+    InlineDestroyVec4(&self->mCollarIndices);
+    InlineDestroyVec4(&self->mChartBoundaryIndices);
+    InlineDestroyVec8(&self->mTCInfos);
+    InlineDestroyVec4(&self->mChartIterIDs);
+    InlineDestroyVec4(&self->mTextureChartTriIdxs);
+    InlineDestroyVec4(&self->mTextureCharts);
     VSetDestroy(&self->mNeighborEdgeNodes);
-    TouchedRelease4(self->mNeighborEdgeBuckets.mpBegin, self->mNeighborEdgeBuckets.mpEnd, &self->mNeighborEdgeBuckets);
-    TouchedRelease4(self->mNonManifoldEdgeIndices.mpBegin, self->mNonManifoldEdgeIndices.mpEnd, &self->mNonManifoldEdgeIndices);
-    TouchedRelease4(self->mNeighborIndices.mpBegin, self->mNeighborIndices.mpEnd, &self->mNeighborIndices);
-    TouchedRelease4(self->mTextureIndices.mpBegin, self->mTextureIndices.mpEnd, &self->mTextureIndices);
+    InlineDestroyVec4(&self->mNeighborEdgeBuckets);
+    InlineDestroyVec4(&self->mNonManifoldEdgeIndices);
+    InlineDestroyVec4(&self->mNeighborIndices);
+    InlineDestroyVec4(&self->mTextureIndices);
     VecFDestroy(&self->mNormalIndices);
     VecFDestroy(&self->mVertexIndices);
     Vec24Destroy(&self->mTangents);
@@ -1684,23 +1792,25 @@ FloatVec* __fastcall FloatVec_Assign(FloatVec* self, const FloatVec* x)
     return self;
 }
 
-// @ 0x0050d750
+// @ 0x0050d750 ??4PairVector@@QAEAAU0@ABU0@@Z
 PairVector& PairVector::operator=(const PairVector& x)
 {
-    if (this != &x) {
+    if (&x != this) {
         uint32_t n = static_cast<uint32_t>(x.mpEnd - x.mpBegin);
-        if (static_cast<uint32_t>(mpCapacity - mpBegin) < n) {
+        if (n > static_cast<uint32_t>(mpCapacity - mpBegin)) {
             P2* const pNewData = AllocCopy(n, x.mpBegin, x.mpEnd);
-            for (P2* p = mpBegin; p < mpEnd; ++p) {}
-            DoFree8(mpBegin);
+            ScratchPad<9>();
+            eastl::destruct(mpBegin, mpEnd);
+            DoFree8(mpBegin, static_cast<uint32_t>(mpCapacity - mpBegin));
             mpBegin = pNewData;
             mpCapacity = mpBegin + n;
-        } else if (static_cast<uint32_t>(mpEnd - mpBegin) < n) {
+        } else if (n > static_cast<uint32_t>(mpEnd - mpBegin)) {
             Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
             UninitCopy8(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            ScratchPad<11>();
         } else {
-            Copy(x.mpBegin, x.mpEnd, mpBegin);
-            for (P2* p = mpBegin + n; p < mpEnd; ++p) {}
+            P2* const position = Copy(x.mpBegin, x.mpEnd, mpBegin);
+            eastl::destruct(position, mpEnd);
         }
         mpEnd = mpBegin + n;
     }

@@ -40,3 +40,4 @@
 ../src/game/SPAudio/eapdsystem.cpp  ??1Play@Eapd@Audio@EA@@QAE@XZ  00a53b20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?Resize@PairVec@@QAEXI@Z  00a52fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ??0SymbolManager@@QAE@XZ  00a67810  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?Insert@PairVec@@QAEXPAUPair8@@I0@Z  00a52dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

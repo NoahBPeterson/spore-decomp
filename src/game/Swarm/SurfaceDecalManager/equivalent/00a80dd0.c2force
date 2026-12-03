@@ -1,0 +1,4 @@
+# 0x00a80dd0: c2's choices that make cl 15.00 build retail's bytes from SurfaceDecalManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?DoInsertValue@DecalCellVector@@QAEXPAPAUDecalCell@@0@Z d#1 edi
+reg ?DoInsertValue@DecalCellVector@@QAEXPAPAUDecalCell@@0@Z d#2 edi

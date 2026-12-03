@@ -1,0 +1,4 @@
+# 0x008d7960: c2's choices that make cl 15.00 build retail's bytes from DatabaseDirectoryFiles.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?UpdateAllRecordData@DatabaseDirectoryFiles@ResourceMan@EA@@QAEHH@Z t300 eax
+scratch ?UpdateAllRecordData@DatabaseDirectoryFiles@ResourceMan@EA@@QAEHH@Z t291 ecx

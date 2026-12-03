@@ -10,7 +10,9 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Swarm/cBoundingBox.h"
 #include "EA/Swarm/cDecal.h"
+#include "EA/Swarm/cIRenderer.h"
 #include "EA/Swarm/cITextureParticleRenderer.h"
+#include "EA/Swarm/tDecalType.h"
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
@@ -109,7 +111,7 @@ struct ISurfaceRenderer {
   virtual void Slot3();
   virtual void GetVertexLayout(int format, VertexLayout* out);  // slot 4 (+0x10)
   virtual void Slot5();
-  virtual bool CreateSet(SurfaceDecalQuadSet* set, uint32_t key, int32_t* outIndex);  // slot 6 (+0x18)
+  virtual bool CreateSet(SurfaceDecalQuadSet* set, const EA::Swarm::cIRenderer::cDrawInfo& info, int32_t* outIndex);  // slot 6 (+0x18)
   virtual void RemoveSet(int32_t index);  // slot 7 (+0x1c)
   virtual void SetBounds(int32_t index, const EA::Swarm::cBoundingBox* bounds, float radius);  // slot 8 (+0x20)
   virtual void SetVisible(int32_t index, int visible);  // slot 9 (+0x24)
@@ -201,6 +203,11 @@ struct InsertResult {
   uint8_t mFlag;                       // +0x08
 };
 
+struct HashIterator {
+  HashNode* mNode;                     // +0x00
+  HashNode** mBucket;                  // +0x04
+};
+
 struct HashTable {
   uint32_t mUnused;                    // +0x00
   HashNode** mBuckets;                 // +0x04
@@ -212,8 +219,8 @@ struct HashTable {
   void Rehash(uint32_t newCount);                        // 0x00a7bd70
   InsertResult* Insert(InsertResult* out, const uint32_t* key,
                        uint32_t unused);                 // 0x00a80c00
-  SurfaceDecalQuadSet** MapInsert(uint32_t key);         // 0x00a810a0
-  HashNode** MapFind(HashNode** out, uint32_t key);      // 0x00a7bf40
+  SurfaceDecalQuadSet** MapInsert(const EA::Swarm::cIRenderer::cDrawInfo& info); // 0x00a810a0
+  HashIterator* MapFind(HashIterator* out, const EA::Swarm::cIRenderer::cDrawInfo& info); // 0x00a7bf40
 };
 
 static inline void FastSinCos(float a, float& s, float& c) {
@@ -300,8 +307,8 @@ class cSurfaceDecalManager {
   void Destroy();                                             // 0x00a80d10
   cSurfaceDecalManager* DerivedCtor();                        // 0x00a80ee0
   void RemoveCell(cDecal* decal);                             // 0x00a80fe0
-  cDecal* AddDecal(int unused, uint32_t key,
-                   const cTransform* xform, float scale);     // 0x00a81110
+  cDecal* AddDecal(tDecalType type, const cIRenderer::cDrawInfo& info,
+                   const cTransform& xform, float scale);     // 0x00a81110
 };
 
 }  // namespace Swarm
@@ -598,6 +605,17 @@ void cSurfaceDecalManager::Destroy()
 }
 
 // @ 0x00a80dd0
+static inline DecalCell** CopyDecalPtrs(DecalCell** first, DecalCell** last, DecalCell** dst)
+{
+  ptrdiff_t d = (const char*)last - (const char*)first;
+  return static_cast<DecalCell**>(memcpy(dst, first, (size_t)d)) + (d >> 2);
+}
+
+static inline void CopyBackwardDecalPtrs(DecalCell** first, DecalCell** last, DecalCell** dst)
+{
+  memmove(dst - (last - first), first, (const char*)last - (const char*)first);
+}
+
 void DecalCellVector::DoInsertValue(DecalCell** pos, DecalCell** value)
 {
   if (mEnd != mCap) {
@@ -606,37 +624,24 @@ void DecalCellVector::DoInsertValue(DecalCell** pos, DecalCell** value)
       ++v;
     if (mEnd != 0)
       *mEnd = mEnd[-1];
-    size_t count = (mEnd - 1) - pos;
-    memmove(mEnd - count, pos, count * sizeof(DecalCell*));
+    CopyBackwardDecalPtrs(pos, mEnd - 1, mEnd);
     *pos = *v;
     ++mEnd;
     return;
   }
 
-  size_t n = mEnd - mBegin;
-  DecalCell** newBuf;
-  if (n == 0) {
-    n = 1;
-    newBuf = 0;
-  } else {
-    n *= 2;
-    if (n == 0) {
-      newBuf = 0;
-    } else {
-      newBuf = static_cast<DecalCell**>(EAAllocate(
-          n * sizeof(DecalCell*), "EASTL", 0, 0,
-          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-          0xd1));
-    }
-  }
-  size_t headCount = pos - mBegin;
-  memcpy(newBuf, mBegin, headCount * sizeof(DecalCell*));
-  DecalCell** insertPos = newBuf + headCount;
+  size_t oldSize = (size_t)(mEnd - mBegin);
+  size_t n = (oldSize > 0) ? (2 * oldSize) : 1;
+  DecalCell** newBuf = n
+      ? static_cast<DecalCell**>(EAAllocate(
+            n * sizeof(DecalCell*), "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1))
+      : 0;
+  DecalCell** insertPos = CopyDecalPtrs(mBegin, pos, newBuf);
   if (insertPos != 0)
     *insertPos = *value;
-  size_t tailCount = mEnd - pos;
-  memcpy(insertPos + 1, pos, tailCount * sizeof(DecalCell*));
-  DecalCell** newEnd = insertPos + 1 + tailCount;
+  DecalCell** newEnd = CopyDecalPtrs(pos, mEnd, insertPos + 1);
   FreeArray(mBegin);
   mBegin = newBuf;
   mEnd = newEnd;
@@ -690,21 +695,23 @@ cSurfaceDecalManager* cSurfaceDecalManager::DerivedCtor()
 // @ 0x00a80fe0
 void cSurfaceDecalManager::RemoveCell(EA::Swarm::cDecal* decal)
 {
-  if (mDecals.mPrev == &mDecals)
+  IntrusiveList* anchor = &mDecals;
+  if (anchor->mPrev == anchor)
     return;
 
-  DecalCell* node = (DecalCell*)((char*)decal - 8);
+  DecalCell* node = decal ? (DecalCell*)((char*)decal - 8) : 0;
   SurfaceDecalQuadSet* state = node->mState;
-  DecalCell** begin = state->mCells.mBegin;
-  DecalCell** end = state->mCells.mEnd;
-  int count = end - begin;
-  for (int i = 0; i < count; ++i) {
-    if (begin[i] == node) {
-      DecalCell** dst = begin + i;
+  int i = 0;
+  int count = (int)(state->mCells.mEnd - state->mCells.mBegin);
+  _ReadWriteBarrier();
+  for (; i < count; ++i) {
+    if (state->mCells.mBegin[i] == node) {
+      DecalCell** dst = state->mCells.mBegin + i;
       DecalCell** src = dst + 1;
+      DecalCell** end = state->mCells.mEnd;
       if (src < end)
-        memcpy(dst, src, (end - src) * sizeof(DecalCell*));
-      state->mCells.mEnd = end - 1;
+        memcpy(dst, src, (size_t)((const char*)end - (const char*)src));
+      --state->mCells.mEnd;
       break;
     }
   }
@@ -712,11 +719,11 @@ void cSurfaceDecalManager::RemoveCell(EA::Swarm::cDecal* decal)
   state = node->mState;
   if (state->mCells.mBegin == state->mCells.mEnd && state->mRenderIndex >= 0) {
     mRenderer->RemoveSet(state->mRenderIndex);
-    state->mRenderIndex = -1;
+    node->mState->mRenderIndex = -1;
   }
 
-  IntrusiveList* next = node->mLink.mNext;
   IntrusiveList* prev = node->mLink.mPrev;
+  IntrusiveList* next = node->mLink.mNext;
   prev->mNext = next;
   next->mPrev = prev;
   node->mLink.mNext = 0;
@@ -724,15 +731,26 @@ void cSurfaceDecalManager::RemoveCell(EA::Swarm::cDecal* decal)
   FreeMem(node);
 }
 
+inline EA::Swarm::cBoundingBox::cBoundingBox() {}
+inline EA::Swarm::cBoundingBox::cBoundingBox(float minX, float minY, float minZ,
+                                             float maxX, float maxY, float maxZ)
+{
+  mMin.x = minX;
+  mMin.y = minY;
+  mMin.z = minZ;
+  mMax.x = maxX;
+  mMax.y = maxY;
+  mMax.z = maxZ;
+}
+
 // @ 0x00a81110
-EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(int /*unused*/, uint32_t key,
-                                                  const EA::Swarm::cTransform* xform,
+EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/,
+                                                  const EA::Swarm::cIRenderer::cDrawInfo& info,
+                                                  const EA::Swarm::cTransform& xform,
                                                   float scale)
 {
-  DecalCell* cell = 0;
   void* mem = EAAllocate(sizeof(DecalCell), kSurfaceDecalsTag, 0, 0, 0, 0);
-  if (mem)
-    cell = static_cast<DecalCell*>(mem)->Ctor();
+  DecalCell* cell = mem ? static_cast<DecalCell*>(mem)->Ctor() : 0;
 
   // intrusive list insert of `cell` into mDecals
   {
@@ -744,15 +762,14 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(int /*unused*/, uint32_t key,
     cell->mLink.mNext->mPrev = &cell->mLink;
   }
 
-  HashNode* node = 0;
-  mHash.MapFind(&node, key);
+  HashTable* table = &mHash;
+  HashIterator it;
+  table->MapFind(&it, info);
 
-  if (node == mHash.mBuckets[mHash.mBucketCount]) {
+  if (it.mNode == table->mBuckets[table->mBucketCount]) {
     // not found: create the quad set and register it
-    SurfaceDecalQuadSet* quadSet = 0;
     void* quadMem = EAAllocate(sizeof(SurfaceDecalQuadSet), kSurfaceDecalsTag, 0, 0, 0, 0);
-    if (quadMem)
-      quadSet = static_cast<SurfaceDecalQuadSet*>(quadMem)->BaseCtor();
+    SurfaceDecalQuadSet* quadSet = quadMem ? static_cast<SurfaceDecalQuadSet*>(quadMem)->BaseCtor() : 0;
 
     IntrusiveList* anchor = &mQuadSets;
     quadSet->mLink.mNext = anchor->mNext;
@@ -760,49 +777,45 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(int /*unused*/, uint32_t key,
     anchor->mNext = &quadSet->mLink;
     quadSet->mLink.mNext->mPrev = &quadSet->mLink;
 
-    SurfaceDecalQuadSet** slot = mHash.MapInsert(key);
+    SurfaceDecalQuadSet** slot = table->MapInsert(info);
     *slot = quadSet;
     cell->mState = quadSet;
   } else {
-    cell->mState = node->mValue;
+    cell->mState = it.mNode->mValue;
   }
 
   // notify the renderer if the surface quad has not been created yet
   ISurfaceRenderer* rend = mRenderer;
-  SurfaceDecalQuadSet* quadSet = cell->mState;
-  if (rend != 0 && quadSet->mRenderIndex < 0) {
-    if (rend->CreateSet(quadSet, key, &quadSet->mRenderIndex)) {
-      rend->SetVisible(quadSet->mRenderIndex, 1);
-      EA::Swarm::cBoundingBox box;
-      box.mMin.x = kFloatZero;
-      box.mMin.y = kFloatZero;
-      box.mMin.z = kFloatZero;
-      box.mMax.x = kFloatOne;
-      box.mMax.y = kFloatOne;
-      box.mMax.z = kFloatOne;
-      rend->SetBounds(quadSet->mRenderIndex, &box, 0.0f);
-      rend->GetVertexLayout(0, &quadSet->mLayout);
+  if (rend != 0 && cell->mState->mRenderIndex < 0) {
+    if (rend->CreateSet(cell->mState, info, &cell->mState->mRenderIndex)) {
+      mRenderer->SetVisible(cell->mState->mRenderIndex, 1);
+      mRenderer->SetBounds(
+          cell->mState->mRenderIndex,
+          &EA::Swarm::cBoundingBox(kFloatZero, kFloatZero, kFloatZero,
+                                   kFloatOne, kFloatOne, kFloatOne),
+          0.0f);
+      mRenderer->GetVertexLayout(0, &cell->mState->mLayout);
     }
   }
 
   // push the new cell onto the quad set's cell vector
   {
-    DecalCell** end = quadSet->mCells.mEnd;
-    if (end < quadSet->mCells.mCap) {
-      quadSet->mCells.mEnd = end + 1;
+    DecalCellVector* cells = &cell->mState->mCells;
+    DecalCell** end = cells->mEnd;
+    if (end < cells->mCap) {
+      cells->mEnd = end + 1;
       if (end)
         *end = cell;
     } else {
-      DecalCell* tmp = cell;
-      quadSet->mCells.DoInsertValue(end, &tmp);
-      cell = tmp;
+      cells->DoInsertValue(end, &cell);
     }
   }
 
-  cell->AssignTransform(xform);
+  cell->mDecal.mTransform = xform;
   cell->mDecal.mTurns = scale;
   cell->mLastModCount = 0xffff;
-  cell->mSurfaceOffset = quadSet->mOffsetWord;
+  cell->mSurfaceOffset = info.mSortOffset;
+  _ReadWriteBarrier();
 
   typedef void (__thiscall* UpdateDecalFn)(cSurfaceDecalManager*, EA::Swarm::cDecal*);
   reinterpret_cast<UpdateDecalFn>(mVtbl0[5])(this, &cell->mDecal);

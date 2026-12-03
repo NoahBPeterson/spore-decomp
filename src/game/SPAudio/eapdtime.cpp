@@ -363,37 +363,29 @@ void line_float(t_line* x, float f)
     if (clock_ispaused(x->x_clock))
         return;
     double now = clock_getlogicaltime();
-    float  min = x->x_in1val;
-    if (x->x_gotinlet != 0 && min > 0.0f) {
-        float v;
+    if (x->x_gotinlet && x->x_in1val > 0.0f) {
         if (now > x->x_targettime)
-            v = x->x_targetval;
+            x->x_setval = x->x_targetval;
         else
-            v = (x->x_targetval - x->x_setval) *
-                (float)(now - x->x_prevtime) *
-                (float)x->x_1overtimediff + x->x_setval;
-        x->x_setval = v;
+            x->x_setval = x->x_setval +
+                (now - x->x_prevtime) * (x->x_targetval - x->x_setval) * x->x_1overtimediff;
         x->x_prevtime = now;
-        x->x_targettime = clock_getlogicaltimeafter(min);
+        x->x_targettime = clock_getlogicaltimeafter(x->x_in1val);
         x->x_targetval = f;
         line_tick(x);
         x->x_gotinlet = 0;
-        double period = x->x_targettime - now;
-        x->x_1overtimediff = 1.0 / period;
-        float a = x->x_grain;
-        float b = x->x_in1val;
-        if (b < a)
-            a = b;
-        clock_delay(x->x_clock, a);
+        x->x_1overtimediff = 1.0 / (x->x_targettime - now);
+        clock_delay(x->x_clock, (x->x_grain > x->x_in1val) ? x->x_in1val : x->x_grain);
         x->x_gotinlet = 0;
         return;
     }
     clock_unset(x->x_clock);
     x->x_setval = f;
     x->x_targetval = f;
+    t_outlet* lst = x->x_out;
     gOutletCount++;
     if (gOutletCount < 1000) {
-        t_outconnect* oc = x->x_out->o_connections;
+        t_outconnect* oc = lst->o_connections;
         while (oc) {
             outlet_float(oc->oc_to, f);
             oc = oc->oc_next;
@@ -680,86 +672,85 @@ void pipe_free(t_pipe* x)
 // @ 0x00a60130
 void* pipe_new(void* a, void* b, int argc, t_atom* argv)
 {
-    float v1 = 0.0f;
-    int   n  = argc;
+    float v1;
     int   m;
 
-    if (n != 0 && argv[n - 1].a_type == 1) {
-        v1 = argv[n - 1].a_w.w_float;
-        n--;
+    if (argc != 0 && argv[argc - 1].a_type == 1) {
+        v1 = argv[argc - 1].a_w.w_float;
+        argc--;
+    } else {
+        v1 = 0.0f;
     }
-    if (n != 0 && argv[n - 1].a_type == 1) {
-        m = (int)argv[n - 1].a_w.w_float;
-        n--;
+    if (argc != 0 && argv[argc - 1].a_type == 1) {
+        m = (int)argv[argc - 1].a_w.w_float;
+        argc--;
     } else {
         m = (int)(v1 * 0.1f);
     }
-    if (m < 1)
+    if (m <= 0)
         m = 100;
 
     t_atom local;
-    if (n == 0) {
+    if (argc == 0) {
         argv = &local;
-        n    = 1;
+        argc = 1;
         local.a_type      = 1;
         local.a_w.w_float = 0.0f;
     }
 
+    int        recsz = argc * sizeof(t_atom) + 8;
     t_pipe*    pipe  = (t_pipe*)pd_new(spPipeClass);
-    t_pipeout* out   = (t_pipeout*)getbytes(n * sizeof(t_pipeout), "EAPd/t_pipeout");
-    int        recsz = n * sizeof(t_atom) + 8;
+    t_pipeout* out   = (t_pipeout*)getbytes(argc * sizeof(t_pipeout), "EAPd/t_pipeout");
     t_hang*    hang  = (t_hang*)getbytes(recsz * m, "EAPd/t_hang");
     t_clock*   clock = clock_new(pipe, (void*)pipe_tick);
 
-    if (pipe == 0)
-        return pipe;
-    if (out == 0 || hang == 0 || clock == 0) {
-        pd_free(pipe);
-        return pipe;
-    }
+    if (pipe) {
+        if (out == 0 || hang == 0 || clock == 0) {
+            pd_free(pipe);
+        } else {
+            pipe->x_n        = argc;
+            pipe->x_maxhang  = m;
+            pipe->x_deltime  = v1;
+            pipe->x_vec      = out;
+            pipe->x_pool     = hang;
+            pipe->x_hang     = 0;
+            pipe->x_freehang = hang;
+            pipe->x_clock    = clock;
 
-    pipe->x_n        = n;
-    pipe->x_maxhang  = m;
-    pipe->x_deltime  = v1;
-    pipe->x_vec      = out;
-    pipe->x_pool     = hang;
-    pipe->x_hang     = 0;
-    pipe->x_freehang = hang;
-    pipe->x_clock    = clock;
+            for (int i = 0; i < argc; i++) {
+                t_pipeout* rec = &pipe->x_vec[i];
+                t_atom*    at  = &argv[i];
 
-    for (int i = 0; i < n; i++) {
-        t_pipeout* rec = &out[i];
-        t_atom*    at  = &argv[i];
-
-        if (at->a_type == 2) {
-            t_symbol  tmp;
-            t_symbol* fs = gensym(&tmp, "f");
-            if (at->a_w.w_symbol.mHash == fs->mHash) {
-                at->a_type      = 1;
-                at->a_w.w_float = 0.0f;
-            } else {
-                rec->p_outlet = outlet_new(&pipe->x_obj, gSymbolSymbol);
-                if (i != 0)
-                    symbolinlet_new(&pipe->x_obj, &rec->p_atom.a_w.w_symbol);
+                if (at->a_type == 2) {
+                    t_symbol  tmp;
+                    t_symbol* fs = gensym(&tmp, "f");
+                    if (at->a_w.w_symbol.mHash == fs->mHash) {
+                        at->a_type      = 1;
+                        at->a_w.w_float = 0.0f;
+                    } else {
+                        rec->p_outlet = outlet_new(&pipe->x_obj, gSymbolSymbol);
+                        if (i != 0)
+                            symbolinlet_new(&pipe->x_obj, &rec->p_atom.a_w.w_symbol);
+                    }
+                }
+                if (at->a_type == 1) {
+                    rec->p_outlet = outlet_new(&pipe->x_obj, gFloatSymbol);
+                    if (i != 0)
+                        floatinlet_new(&pipe->x_obj, &rec->p_atom.a_w.w_float);
+                }
+                rec->p_atom = *at;
             }
-        }
-        if (at->a_type == 1) {
-            rec->p_outlet = outlet_new(&pipe->x_obj, gFloatSymbol);
-            if (i != 0)
-                floatinlet_new(&pipe->x_obj, &rec->p_atom.a_w.w_float);
-        }
-        rec->p_atom = *at;
-    }
 
-    floatinlet_new(&pipe->x_obj, &pipe->x_deltime);
+            floatinlet_new(&pipe->x_obj, &pipe->x_deltime);
 
-    t_hang* p = pipe->x_freehang;
-    for (int i = 0; i < m - 1; i++) {
-        t_hang* next = (t_hang*)((char*)p + recsz);
-        p->h_next = next;
-        p = next;
+            t_hang* e = (t_hang*)((char*)pipe->x_freehang + (m - 1) * recsz);
+            t_hang* p = pipe->x_freehang;
+            while (p < e) {
+                p = (p->h_next = (t_hang*)((char*)p + recsz));
+            }
+            e->h_next = 0;
+        }
     }
-    p->h_next = 0;
 
     return pipe;
 }

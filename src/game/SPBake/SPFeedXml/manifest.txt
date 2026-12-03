@@ -27,3 +27,4 @@
 ../src/game/SPBake/SPFeedXml.cpp  ?find_last_not_of@WideStringOps@eastl@@QBEIPB_WII@Z  00547970  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  005497e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringRFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  00549840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?DoInsertValue@?$FeedVectorOps@UFeedDescription@Feed@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEXPAUFeedDescription@Feed@SP@@ABU345@@Z  00548b10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

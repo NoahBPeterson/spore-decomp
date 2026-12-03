@@ -9,3 +9,7 @@
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?InitColorRGBA@PropertyVariant@@QAEPAU1@PBUcSPColorRGBA@@@Z  0081de30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?AssignBoolPointer@PropertyVariant@@QAEPAU1@PA_N@Z  0081d7a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?AssignKeyPointer@PropertyVariant@@QAEPAU1@PAVKey@ResourceMan@EA@@@Z  0081da30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?AddInt@cPropertyUI@SP@@QAEIIHPAVIWindow@UTFWin@EA@@@Z  008252b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?AddFloat@cPropertyUI@SP@@QAEIIMPAVIWindow@UTFWin@EA@@@Z  00825930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?AddString@cPropertyUI@SP@@QAEIIPB_WPAVIWindow@UTFWin@EA@@@Z  00825fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?DoMessage@cPropertyUI@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  00827bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

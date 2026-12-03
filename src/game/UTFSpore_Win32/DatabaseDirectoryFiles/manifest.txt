@@ -8,3 +8,4 @@
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?EraseIterator@RBTree@ResourceMan@EA@@QAE?AURBNodeIter@23@U423@@Z  008d7200  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?SetLocation@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NPB_W@Z  008d6650  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?OpenRecord@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NPAX00PAURecordOpenResult@23@@Z  008d5e10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?AddExtensionMapping@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NPB_WI@Z  008d6c40  /O2 /MD /Gy /TP /Isrc/game/include

@@ -2,6 +2,8 @@
 // TrueType "TT" scaler tables (t2k/fnt): object construction, scale selection and outline gridding.
 
 #include "game/types.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -87,12 +89,10 @@ struct GlyphClass {
 struct T2KScaleFactor {
     s16 nScale;                    // +0x00
     s16 dShift;                    // +0x02
-    u8  shift;                     // +0x04
-    i32 dScale2;                   // +0x08
+    i32 dScale;                    // +0x04
+    i32 dScaleDiv2;                // +0x08
     i32 fixedScale;                // +0x0c
-    i32 dScale;                    // +0x10
-    i32 dScaleDiv2;                // +0x14
-    s16 scaleType;                 // +0x18
+    s16 scaleType;                 // +0x10
 };
 
 struct fnt_ElementType {
@@ -108,6 +108,26 @@ struct fnt_ElementType {
     u16* sp;                       // +0x20
     u16* ep;                       // +0x24
     u8*  f;                        // +0x28
+};
+
+struct fnt_ParameterBlock {
+    u32 wTCI_00;                   // +0x00
+    u32 wTCI_04;                   // +0x04
+    u32 wTCI_08;                   // +0x08
+    u32 wTCI_0c;                   // +0x0c
+    u32 wTCI_10;                   // +0x10
+    u32 engine0;                   // +0x14
+    i32 (*roundValue)(void);       // +0x18
+    u32 wTCI_1c;                   // +0x1c
+    u32 wTCI_20;                   // +0x20
+    u32 wTCI;                      // +0x24
+    u16 sWCI;                      // +0x28
+    u16 deltaBase;                 // +0x2a
+    u16 deltaShift;                // +0x2c
+    u16 angleWeight;               // +0x2e
+    u16 scanControl;               // +0x30
+    u8  instructControl;           // +0x32
+    u8  pad33;                     // +0x33
 };
 
 struct fnt_GlobalGraphicStateType {
@@ -132,19 +152,8 @@ struct fnt_GlobalGraphicStateType {
     };
     u32  engine2;                  // +0x1c (+0x34)
     u32  engine3;                  // +0x20 (+0x38)
-    union {
-        u32 defaultParBlock[13];   // +0x24 (+0x3c)
-        struct {
-            u32 wTCI;              // +0x24
-            u16 sWCI;              // +0x28
-            u16 deltaBase;         // +0x2a
-            u16 deltaShift;        // +0x2c
-            u16 angleWeight;       // +0x2e
-            u16 scanControl;       // +0x30
-            u8  instructControl;   // +0x32
-        } defPar;
-    };
-    u32  localParBlock[13];        // +0x58 (+0x70)
+    fnt_ParameterBlock defaultParBlock; // +0x24 (+0x3c)
+    fnt_ParameterBlock localParBlock;   // +0x58 (+0x70)
     u32  maxFunctionDefs;          // +0x8c (+0xa4)
     void* func;                    // +0x90 (+0xa8)
     void* instrDef;                // +0x94 (+0xac)
@@ -153,28 +162,21 @@ struct fnt_GlobalGraphicStateType {
     i32   scaleFix;                // +0xa4 (+0xbc)
     i32   scaleMul;                // +0xa8 (+0xc0)
     i32   scaleDiv;                // +0xac (+0xc4)
-    union {
-        i32 scaleRound;            // +0xb0 (+0xc8)
-        struct {
-            u8  prePgmFlag0;       // +0xb0 (+0xc8)
-            u8  prePgmFlag1;       // +0xb1 (+0xc9)
-            u16 prePgmFlag2;       // +0xb2 (+0xca)
-        };
-    };
+    i32   scaleRound;              // +0xb0 (+0xc8)
     union {
         u16 scaleShiftWord;        // +0xb4 (+0xcc)
         u8  scaleShift;            // +0xb4 (+0xcc)
     };
     u8    identity;                // +0xb6 (+0xce)
-    union {
-        i32        xStretch;       // +0xb8 (+0xd0)
-        maxpClass* maxp;
-    };
+    i32   xStretch;                // +0xb8 (+0xd0)
     i32   yStretch;                // +0xbc (+0xd4)
     u32   instrFlags0;             // +0xc0 (+0xd8)
     u32   instrFlags1;             // +0xc4 (+0xdc)
     u8    init;                    // +0xc8 (+0xe0)
     u8    pgmIndex;                // +0xc9 (+0xe1)
+    u16   unkCa;                   // +0xca (+0xe2)
+    u32   cvtSize;                 // +0xcc (+0xe4)
+    maxpClass* maxp;               // +0xd0 (+0xe8)
 };
 
 struct T2KTTClass {
@@ -184,9 +186,7 @@ struct T2KTTClass {
     s16*                       origCvt;           // +0x00c
     u32                        cvtCount;          // +0x010
     i32*                       glyphWorkBuf;      // +0x014
-    fnt_GlobalGraphicStateType globalGS;          // +0x018 (size 0xcc)
-    u32                        cvtSize;           // +0x0e4
-    u32                        maxCvtSize;        // +0x0e8
+    fnt_GlobalGraphicStateType globalGS;          // +0x018 (size 0xd4)
     u16                        upem;              // +0x0ec
     s16                        maxTwilightPoints; // +0x0ee
     u32                        pgmSize[2];        // +0x0f0
@@ -220,33 +220,32 @@ T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
     maxpClass* maxp = face->maxp;
     fnt_GlobalGraphicStateType* gs = &t->globalGS;
 
-    t->mem = mem;
     gs->maxp = maxp;
+    t->mem = mem;
+    t->upem = GetUPEM(face);
     t->xPixelsPerEm = -1;
     t->yPixelsPerEm = 0x7fffa55a;
-    t->upem = GetUPEM(face);
     fnt_Init(gs);
 
-    u32 maxStack = maxp->maxStackElements;
-    gs->stackBase = (i32*)tsi_AllocMem(mem, maxStack * 4);
-    u32 maxStorage = maxp->maxStorage;
-    gs->store = (i32*)tsi_AllocMem(mem, maxStorage * 4);
-    for (i32 i = 0; i < (i32)maxStorage; ++i)
+    gs->stackBase = (i32*)tsi_AllocMem(mem, maxp->maxStackElements * 4);
+    gs->store = (i32*)tsi_AllocMem(mem, maxp->maxStorage * 4);
+    i32 nStorage = maxp->maxStorage;
+    for (i32 i = 0; i < nStorage; ++i)
         gs->store[i] = 0;
 
-    u32 maxPts = maxp->maxCompositePoints;
-    if (maxp->maxPoints > maxPts)
-        maxPts = maxp->maxPoints;
-    t->glyphWorkBuf = (i32*)tsi_AllocMem(mem, maxPts * 9 + 0x24);
+    i32 maxPts = maxp->maxPoints;
+    if (maxp->maxCompositePoints > maxPts)
+        maxPts = maxp->maxCompositePoints;
+    t->glyphWorkBuf = (i32*)tsi_AllocMem(t->mem, maxPts * 9 + 0x24);
     gs->controlValueTable = 0;
     t->origCvt = 0;
     t->cvtCount = 0;
 
     sfnt_DirectoryEntry* cvtEntry = GetTableDirEntry_sfntClass(face, 0x63767420); // 'cvt '
     if (cvtEntry) {
-        InputStream* s = New_InputStream2(mem, file, cvtEntry->offset, cvtEntry->length, 0, 0);
-        u32 cnt = cvtEntry->length >> 1;
-        t->cvtSize = cnt;
+        InputStream* s = New_InputStream2(t->mem, file, cvtEntry->offset, cvtEntry->length, 0, 0);
+        i32 cnt = (i32)(cvtEntry->length >> 1);
+        gs->cvtSize = cnt;
         gs->controlValueTable = (i32*)tsi_AllocMem(mem, cnt * 4);
         s16* dst = (s16*)tsi_AllocMem(mem, cnt * 2);
         t->origCvt = dst;
@@ -263,16 +262,17 @@ T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
 
     for (i32 i = 0; i < 2; ++i) {
         gs->pgmList[i] = 0;
-        u32 tag = (i != 0) ? 0x70726570u : 0x6d6f7270u; // "prep"/"morx" family tag
+        u32 tag = (i != 0) ? 0x6670676du : 0x70726570u; // 'fpgm' : 'prep'
         sfnt_DirectoryEntry* pgmEntry = GetTableDirEntry_sfntClass(face, tag);
         if (pgmEntry) {
-            if (file->kind == 5 || file->nonRamID != 0) {
+            if ((file->kind == 5) | (file->nonRamID != 0)) {
                 Seek_InputStream(file, pgmEntry->offset);
                 u32 n = pgmEntry->length;
                 t->pgmSize[i] = n;
                 u8* buf = (u8*)tsi_AllocMem(mem, n);
+                _ReadWriteBarrier();
                 gs->pgmList[i] = buf;
-                PeekInt16(file, buf, n);
+                PeekInt16(file, buf, t->pgmSize[i]);
                 t->ownsPgm = 1;
             } else {
                 t->pgmSize[i] = pgmEntry->length;
@@ -282,45 +282,54 @@ T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
         }
     }
 
-    gs->defPar.scanControl = 0;
-    gs->defPar.deltaBase = 9;
-    gs->defPar.deltaShift = 3;
-    gs->store = 0;
-    gs->fpem = 0;
-    gs->defPar.angleWeight = 0x80;
-    gs->roundValue = &fnt_RoundToGrid;
-    gs->engine0 = 0x40;
-    gs->stackBaseRaw = 0x44;
-    gs->defPar.instructControl = 1;
-    gs->ppemRaw = 0x307c0;
+    fnt_ParameterBlock* defPar = &gs->defaultParBlock;
+    defPar->scanControl = 0;
+    defPar->roundValue = &fnt_RoundToGrid;
+    defPar->wTCI_04 = 0;
+    defPar->deltaBase = 9;
+    defPar->deltaShift = 3;
+    defPar->angleWeight = 0x80;
+    defPar->wTCI_10 = 0;
+    defPar->engine0 = 0x40;
+    defPar->wTCI_00 = 0x44;
+    defPar->instructControl = 1;
+    defPar->wTCI_0c = 0x307c0;
 
-    u32 nTwilight = (u32)(s16)face->maxTwilightPoints;
-    t->maxTwilightPoints = (s16)face->maxTwilightPoints;
-    fnt_ElementType* twilight = &t->element[0];
-    twilight->x = (i32*)tsi_AllocMem(mem, nTwilight * 0x16);
-    twilight->y = twilight->x + nTwilight;
-    twilight->ox = twilight->y + nTwilight;
-    twilight->oy = twilight->ox + nTwilight;
-    twilight->oox = (s16*)(twilight->oy + nTwilight);
-    twilight->ooy = twilight->oox + nTwilight;
-    twilight->onCurve = (u8*)(twilight->ooy + nTwilight);
-    twilight->f = twilight->onCurve + nTwilight;
+    i32 nTwilight = (s16)maxp->maxTwilightPoints;
+    t->maxTwilightPoints = (s16)maxp->maxTwilightPoints;
+    u8* cur = (u8*)tsi_AllocMem(mem, nTwilight * 0x16);
+    u32 stride4 = nTwilight * 4;
+    t->element[0].x = (i32*)cur;
+    cur += stride4;
+    t->element[0].y = (i32*)cur;
+    cur += stride4;
+    t->element[0].ox = (i32*)cur;
+    cur += stride4;
+    t->element[0].oy = (i32*)cur;
+    cur += stride4;
+    u32 stride2 = nTwilight * 2;
+    t->element[0].oox = (s16*)cur;
+    cur += stride2;
+    t->element[0].ooy = (s16*)cur;
+    cur += stride2;
+    t->element[0].onCurve = cur;
+    cur += nTwilight;
+    t->element[0].f = cur;
 
     t->twilightStartPoint = 0;
     t->twilightEndPoint = 0;
-    twilight->nc = 1;
-    twilight->sc = 0;
-    twilight->ep = &t->twilightEndPoint;
-    twilight->sp = &t->twilightStartPoint;
+    t->element[0].nc = 1;
+    t->element[0].sc = 0;
+    t->element[0].ep = &t->twilightEndPoint;
+    t->element[0].sp = &t->twilightStartPoint;
 
-    u8* fontPgm = gs->pgmList[1];
-    for (i32 i = 0; i < 13; ++i)
-        gs->localParBlock[i] = gs->defaultParBlock[i];
+    gs->localParBlock = gs->defaultParBlock;
 
-    if (fontPgm != 0) {
+    if (gs->pgmList[1] != 0) {
         gs->pgmIndex = 1;
         gs->init = 1;
-        fnt_Execute(t->element, fontPgm, fontPgm + t->pgmSize[1], gs, 0);
+        _ReadWriteBarrier();
+        fnt_Execute(t->element, gs->pgmList[1], gs->pgmList[1] + t->pgmSize[1], gs, 0);
     }
     return t;
 }
@@ -364,15 +373,14 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
     if (xScale == yScale) {
         gs->identity = 1;
         gs->pixelsPerEm = (u16)xScale;
+    } else if (xScale > yScale) {
+        gs->identity = 0;
+        gs->pixelsPerEm = (u16)xScale;
+        gs->yStretch = util_FixDiv(yScale, xScale);
     } else {
         gs->identity = 0;
-        if (xScale > yScale) {
-            gs->pixelsPerEm = (u16)xScale;
-            gs->yStretch = util_FixDiv(yScale, xScale);
-        } else {
-            gs->pixelsPerEm = (u16)yScale;
-            gs->xStretch = util_FixDiv(xScale, yScale);
-        }
+        gs->pixelsPerEm = (u16)yScale;
+        gs->xStretch = util_FixDiv(xScale, yScale);
     }
     u16 ppem = gs->pixelsPerEm;
     gs->pointSize = ppem;
@@ -386,20 +394,21 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
     setT2KScaleFactors(ppem, t->upem, &scale);
 
     i32 n = (i32)t->cvtCount;
-    i32 mode = scale.scaleType;
-    i32 round = scale.dScaleDiv2;
-    i32 denom = scale.dScale;
     s16 mul = scale.nScale;
-    s16 fix = scale.dShift;
-    u8  sh = scale.shift;
+    i32 denom = scale.dScale;
+    i32 fix = scale.fixedScale;
+    s16 sh = scale.dShift;
+    i32 round = scale.dScaleDiv2;
 
-    if (mode == 0) {
+    switch (scale.scaleType) {
+    case 0:
         gs->scaleFunc = &fnt_ScaleShift;
         for (i32 i = 0; i < n; ++i) {
             i32 v = t->origCvt[i];
             gs->controlValueTable[i] = (v * mul + round) >> sh;
         }
-    } else if (mode == 1) {
+        break;
+    case 1:
         gs->scaleFunc = &fnt_ScaleDiv;
         for (i32 i = 0; i < n; ++i) {
             i32 v = t->origCvt[i];
@@ -408,16 +417,18 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
             else        r = -((round - mul * v) / denom);
             gs->controlValueTable[i] = r;
         }
-    } else if (mode == 2) {
+        break;
+    case 2:
         gs->scaleFunc = &fnt_FixRound;
         for (i32 i = 0; i < n; ++i) {
             i32 v = t->origCvt[i];
             gs->controlValueTable[i] = util_FixMul(v, fix);
         }
+        break;
     }
 
     gs->scaleMul = mul;
-    gs->scaleShiftWord = (u16)scale.dShift;
+    gs->scaleShiftWord = (u16)sh;
     gs->scaleDiv = denom;
     gs->scaleFix = fix;
     gs->scaleRound = round;
@@ -436,14 +447,13 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
     }
 
     if (gs->pgmList[0] != 0) {
-        for (i32 i = 0; i < 13; ++i)
-            gs->localParBlock[i] = gs->defaultParBlock[i];
-        gs->prePgmFlag2 = 0;
-        gs->prePgmFlag1 = 0;
-        gs->prePgmFlag0 = 1;
+        gs->localParBlock = gs->defaultParBlock;
+        _ReadWriteBarrier();
+        gs->pgmIndex = 0;
+        gs->init = 1;
+        gs->unkCa = 0;
         fnt_Execute(t->element, gs->pgmList[0], gs->pgmList[0] + t->pgmSize[0], gs, 0);
-        for (i32 i = 0; i < 13; ++i)
-            gs->defaultParBlock[i] = gs->localParBlock[i];
+        gs->defaultParBlock = gs->localParBlock;
     }
 }
 
@@ -457,13 +467,13 @@ void GridOutline_T2KTTClass(T2KTTClass* t, GlyphClass* src)
     i32 n = src->pointCount + 4;
     fnt_ElementType* glyph = &t->element[1];
 
+    u8* p = (u8*)t->glyphWorkBuf;
     glyph->x = src->x;
     glyph->y = src->y;
-    i32* ox = t->glyphWorkBuf;
-    i32* oy = ox + n;
-    u8*  f = (u8*)(oy + n);
-    glyph->ox = ox;
-    glyph->oy = oy;
+    i32 n4 = n * 4;
+    glyph->ox = (i32*)p;
+    p += n4;
+    glyph->oy = (i32*)p;
     glyph->oox = src->oox;
     glyph->ooy = src->ooy;
     glyph->onCurve = src->onCurve;
@@ -471,52 +481,64 @@ void GridOutline_T2KTTClass(T2KTTClass* t, GlyphClass* src)
     glyph->sc = 0;
     glyph->sp = src->sp;
     glyph->ep = src->ep;
+    u8* f = p + n4;
+    i32* ox = glyph->ox;
     glyph->f = f;
 
-    for (i32 i = 0; i < n; ++i) {
-        ox[i] = src->x[i];
-        f[i] = 0;
+    {
+        i32* sx = src->x;
+        for (i32 i = 0; i < n; ++i) {
+            ox[i] = sx[i];
+            f[i] = 0;
+        }
     }
-    for (i32 i = 0; i < n; ++i)
-        oy[i] = src->y[i];
+    {
+        i32* oy = glyph->oy;
+        i32* sy = src->y;
+        for (i32 i = 0; i < n; ++i) oy[i] = sy[i];
+    }
 
-    i32 stretchY = t->globalGS.yStretch;
-    if (stretchY != 0x10000) {
+    i32 stretch = t->globalGS.yStretch;
+    if (stretch != 0x10000) {
         s16* ooy = glyph->ooy;
         for (i32 i = 0; i < n; ++i)
-            ooy[i] = (s16)util_FixMul(ooy[i], stretchY);
+            ooy[i] = (s16)util_FixMul(ooy[i], stretch);
     }
-    i32 stretchX = t->globalGS.xStretch;
-    if (stretchX != 0x10000) {
+    stretch = t->globalGS.xStretch;
+    if (stretch != 0x10000) {
         s16* oox = glyph->oox;
         for (i32 i = 0; i < n; ++i)
-            oox[i] = (s16)util_FixMul(oox[i], stretchX);
+            oox[i] = (s16)util_FixMul(oox[i], stretch);
     }
 
     {
         i32* xs = src->x;
-        i32 idx = src->pointCount;
-        i32 lo = xs[idx];
-        i32 hi = xs[idx + 1];
-        xs[idx] = (lo + 0x20) & ~0x3f;
-        xs[idx + 1] = xs[idx] + (((hi - lo) + 0x20) & ~0x3f);
+        i32 lo = xs[src->pointCount];
+        i32 dx = xs[src->pointCount + 1] - lo;
+        xs[src->pointCount] = lo + 0x20;
+        xs[src->pointCount] &= ~0x3f;
+        i32* px = &xs[src->pointCount];
+        i32 rdx = (dx + 0x20) & ~0x3f;
+        px[1] = *(volatile i32*)px + rdx;
     }
     {
         i32* ys = src->y;
+        i32 lo = ys[src->pointCount + 2];
+        i32 dy = ys[src->pointCount + 3] - lo;
+        ys[src->pointCount + 2] = lo + 0x20;
+        ys[src->pointCount + 2] &= ~0x3f;
         i32 idx = src->pointCount;
-        i32 lo = ys[idx + 2];
-        i32 hi = ys[idx + 3];
-        ys[idx + 2] = (lo + 0x20) & ~0x3f;
-        ys[idx + 3] = ys[idx + 2] + (((hi - lo) + 0x20) & ~0x3f);
+        i32 rdy = (dy + 0x20) & ~0x3f;
+        ys[idx + 3] = *(volatile i32*)&ys[idx + 2] + rdy;
     }
 
-    t->globalGS.pgmIndex = 0;
-    t->globalGS.init = 0;
-    for (i32 i = 0; i < 13; ++i)
-        t->globalGS.localParBlock[i] = t->globalGS.defaultParBlock[i];
+    fnt_GlobalGraphicStateType* gs = &t->globalGS;
+    gs->pgmIndex = 0;
+    gs->init = 0;
+    gs->localParBlock = gs->defaultParBlock;
 
     fnt_Execute(t->element, src->hintFragment, src->hintFragment + src->hintLength,
-                &t->globalGS, 0);
+                gs, 0);
 }
 
 // @ 0x008cd0f0

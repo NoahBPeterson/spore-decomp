@@ -202,7 +202,7 @@ public:
 class SizingContext : public EA::Text::Typesetter {
 public:
     SizingContext(float enclosingWidth);  // 0x008ef870
-    void Clear();                         // 0x008ef8b0
+    __declspec(noinline) void Clear();    // 0x008ef8b0
     void Finish();                        // 0x008ef900
 
     float mMaxWidth;                      // +0x530
@@ -1703,7 +1703,7 @@ void TableCell::MeasureCell(SizingContext* ctx, EA::XHTML::Style::StyleState* st
         if (local.mBoxWidth.mUnits == 9) {
             mPercentWidth = local.mBoxWidth.mValue * 0.01f;
         } else if (local.mBoxWidth.mUnits != 10) {
-            mMaxWidth = EA::XHTML::Layout::RoundFloat(local.mBoxWidth.ToPixelsNonNeg(base, local.mFontMetrics));
+            mMaxWidth = EA::XHTML::Layout::FloorFloat(local.mBoxWidth.ToPixelsNonNeg(ctx->mEnclosingWidth, local.mFontMetrics));
         }
         mBorderWidth.mLeft = EA::XHTML::Layout::RoundFloat(local.mEdges[3].mBorder.ToPixelsNonNeg(base, local.mFontMetrics));
         mBorderWidth.mRight = EA::XHTML::Layout::RoundFloat(local.mEdges[1].mBorder.ToPixelsNonNeg(base, local.mFontMetrics));
@@ -1744,14 +1744,19 @@ void TableColumnVector::resize(uint32_t n)
 {
     TableColumn* end = mpEnd;
     const uint32_t count = static_cast<uint32_t>(end - mpBegin);
-    if (count < n) {
-        TableColumn tmp = TableColumn();
+    if (n > count) {
+        TableColumn tmp;
+        tmp.mMinWidth = 0.0f;
+        tmp.mMaxWidth = 0.0f;
+        tmp.mPercentWidth = 0.0f;
+        tmp.mXPos = 0.0f;
+        tmp.mWidth = 0.0f;
         DoInsertValues(mpEnd, n - count, &tmp);
         return;
     }
     TableColumn* newEnd = mpBegin + n;
     EA::XHTML::Layout::CopyColumnsOverlap(end, end, newEnd);
-    mpEnd = newEnd;
+    mpEnd -= (end - newEnd);
 }
 
 // @ 0x008f1c40

@@ -1,3 +1,2 @@
 # Non-byte-exact but complete behavioral ports (every path and call reproduced).
 # All differences are /Od stack-slot / frame-hole layout of inlined EASTL helpers.
-0050d750   165  Vec8::operator= (pair<int,int> stride-8): complete; target frame 0xa4 vs 0x4c (inlined copy/uninitialized_copy scratch holes); equiv: WEAK (symbol now resolved via symbols/slices/s0050d750.txt; ~33-44% cov)
