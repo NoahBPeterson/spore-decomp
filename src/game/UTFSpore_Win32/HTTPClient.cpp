@@ -23,7 +23,7 @@ extern "C" __declspec(dllimport) int __cdecl strncmp(const char*, const char*, s
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" __declspec(dllimport) int __cdecl isxdigit(int);
 extern "C" __declspec(dllimport) long __cdecl atol(const char*);
-extern "C" char* __cdecl _ultoa(unsigned long value, char* buf, int radix);
+extern "C" __declspec(dllimport) char* __cdecl _ultoa(unsigned long value, char* buf, int radix);
 
 extern "C" void* SSLSetManager();                                   // 0x0094f0d0
 extern "C" void* SocketsGetManager();                               // 0x0094cd40
@@ -34,8 +34,8 @@ extern "C" unsigned long __stdcall GetThreadTime(void);             // 0x0094d34
 extern "C" const char* HTTPMethodToString(int method);              // 0x00941bc0
 extern "C" bool __cdecl IsRelativeURL(const char* s);               // 0x0094ba30
 extern "C" const char* __cdecl GetURLString(void* url);             // 0x0097e850
-extern "C" void __cdecl StrDtor(void* s);                           // 0x00530670
-extern "C" void __cdecl AtomicRefRelease(void* p);                  // 0x0060d210
+extern "C" void __fastcall StrDtor(void* s);                          // 0x00530670
+extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d210
 extern "C" int __cdecl Sprintf8(char* buf, const char* fmt, ...);   // 0x00938470
 
 int __cdecl GetTime64();                                            // 0x00941bb0
@@ -579,7 +579,6 @@ struct BodyStreamProxy {
     virtual void f5();
     virtual void Close();                           // +0x18
     virtual void f7();
-    virtual void f8();
     virtual bool SetState(int s);                   // +0x20
     virtual void f10();
     virtual bool SetPos(int pos, int type);         // +0x28
@@ -1740,12 +1739,14 @@ bool HTTPClientImpl::Shutdown()
     return true;
 }
 
+static __forceinline const char* StrEnd(const char* p) { return p + strlen(p); }
+
 // @ 0x00944f40
 bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
 {
     RetailJob* job = wti->mpCurrentJob;
     RetailHTTPRequest* req = reinterpret_cast<RetailHTTPRequest*>(job->mpRequest.mpObject);
-    HeaderVector* hdr = &req->mRequestHeaders;
+#define hdr (&req->mRequestHeaders)
 
     const char* userAgentField = HeaderFieldToFieldString(0x18);
     if (!hdr->FindHeader(userAgentField, 0, 0)) {
@@ -1755,36 +1756,41 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
 
     eastl::FixedString<0x200> s;
     s.Init();
-    s.append(req->msMethod.mpBegin, CharStrEnd(req->msMethod.mpBegin));
+    if (s.mpBegin != req->msMethod.mpBegin) {
+        if (s.mpBegin != s.mpEnd) {
+            *s.mpBegin = 0;
+            s.mpEnd = s.mpBegin;
+        }
+        s.append(req->msMethod.mpBegin, StrEnd(req->msMethod.mpBegin));
+    }
     s.append(' ');
 
-    if (!msProxyServerAddress.empty()) {
-        hdr->SetHeaderId(HeaderFieldToFieldString(0xe), 0);
-        s.Append("http://");
+    if ((msProxyServerAddress.mpEnd - msProxyServerAddress.mpBegin) != 0) {
+        const char* proxyId = HeaderFieldToFieldString(0xe);
+        hdr->SetHeaderId(proxyId, 0);
+        s.append("http://", "http://" + 7);
         eastl::RawString8* part = req->mSource.GetPart(3);
-        s.append(part->mpBegin, CharStrEnd(part->mpBegin));
-        int port = req->mSource.GetPort();
-        if (port != 0) {
+        s.append(part->mpBegin, StrEnd(part->mpBegin));
+        if (req->mSource.GetPort() != 0) {
             char buf[20];
-            _ultoa(port, buf, 10);
+            _ultoa(req->mSource.GetPort(), buf, 10);
             s.append(':');
-            s.append(buf, CharStrEnd(buf));
+            s.append(buf, StrEnd(buf));
         }
     } else {
         const char* proxyField = HeaderFieldToFieldString(0xe);
         if (!hdr->FindHeader(proxyField, 0, 0)) {
             eastl::RawString8* part = req->mSource.GetPart(4);
-            if (part->mpBegin != part->mpEnd) {
-                eastl::RawString8 tmp = {0, 0, 0, 0};
-                tmp.assign(part->mpBegin);
-                tmp.assignRange(":", ":");
-                tmp.assignRange(part->mpBegin, CharStrEnd(part->mpBegin));
-                hdr->AddHeaderStr(0xe, tmp.mpBegin);
-                if ((tmp.mpEnd - tmp.mpBegin) > 1 && tmp.mpBegin && tmp.mpBegin != reinterpret_cast<char*>(&tmp))
-                    operator_delete__(tmp.mpBegin);
+            if (part->mpBegin == part->mpEnd) {
+                hdr->AddHeaderPtr(0xe, req->mSource.GetPart(3));
             } else {
-                req->mSource.GetPart(4);
-                hdr->AddHeaderPtr(0xe, 0);
+                eastl::FixedString<0x100> tmp;
+                tmp.Init();
+                tmp.assign(req->mSource.GetPart(3)->mpBegin);
+                tmp.assignRange(":", ":" + 1);
+                tmp.assignRange(part->mpBegin, StrEnd(part->mpBegin));
+                hdr->AddHeaderStr(0xe, tmp.mpBegin);
+                tmp.Destroy();
             }
         }
         if (req->mMethod == 1)
@@ -1792,41 +1798,55 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
     }
 
     if (req->mMethod != 1) {
-        for (int comp = 5; comp <= 8; ++comp) {
-            eastl::RawString8* p = req->mSource.GetPart(comp);
-            s.append(p->mpBegin, CharStrEnd(p->mpBegin));
-        }
+        eastl::RawString8* p;
+        p = req->mSource.GetPart(5);
+        s.append(p->mpBegin, StrEnd(p->mpBegin));
+        p = req->mSource.GetPart(6);
+        s.append(p->mpBegin, StrEnd(p->mpBegin));
+        p = req->mSource.GetPart(7);
+        s.append(p->mpBegin, StrEnd(p->mpBegin));
+        p = req->mSource.GetPart(8);
+        s.append(p->mpBegin, StrEnd(p->mpBegin));
     }
-    s.Append(" HTTP/1.1\r\n");
+    s.append(" HTTP/1.1\r\n", " HTTP/1.1\r\n" + 11);
 
     if (!ReadRawBody(wti, s.mpBegin)) {
         s.Destroy();
         return false;
     }
 
-    for (::Job* node = hdr->mpBegin; node != hdr->mpEnd; ++node) {
+    ::Job* node = hdr->mpBegin;
+    ::Job* end = hdr->mpEnd;
+    for (; node != end; ++node) {
         if (wti->mbCancelCurrent || wti->mbShouldQuit) {
             s.Destroy();
             return true;
         }
-        if (s.mpBegin != node->first.mpBegin) {
-            if (s.mpBegin != s.mpCapacity) {
+        const char* name = node->first.mpBegin;
+        if (s.mpBegin != name) {
+            if (s.mpBegin != s.mpEnd) {
                 *s.mpBegin = 0;
-                s.mpCapacity = s.mpBegin;
+                s.mpEnd = s.mpBegin;
             }
-            s.append(node->first.mpBegin, CharStrEnd(node->first.mpBegin));
+            s.append(name, StrEnd(name));
         }
-        s.Append(": ");
-        s.append(node->second.mpBegin, CharStrEnd(node->second.mpBegin));
-        s.Append("\r\n");
-        if (!ReadRawBody(wti, s.mpBegin))
-            break;
+        s.append(": ", ": " + 2);
+        s.append(node->second.mpBegin, StrEnd(node->second.mpBegin));
+        s.append("\r\n", "\r\n" + 2);
+        if (!ReadRawBody(wti, s.mpBegin)) {
+            s.Destroy();
+            return false;
+        }
     }
 
-    bool ok = ReadRawBody(wti, "\r\n");
+    if (!ReadRawBody(wti, "\r\n")) {
+        s.Destroy();
+        return false;
+    }
     s.Destroy();
-    return ok;
+    return true;
 }
+#undef hdr
 
 // @ 0x009453f0
 bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
@@ -2009,9 +2029,12 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
         operator new(0xd98, "UTFInternet/HTTPRequest", 0, 0, 0, 0));
     if (req)
         req = static_cast<RetailHTTPRequest*>(req->ctor());
+    else
+        req = 0;
+    RetailHTTPRequest* ref = req;
     if (req)
-        ++req->mnRefCount;
-    ++req->mnRefCount;
+        _InterlockedIncrement(reinterpret_cast<volatile long*>(&req->mnRefCount));
+    _InterlockedIncrement(reinterpret_cast<volatile long*>(&req->mnRefCount));
 
     req->SetMethod(4);
     req->SetURL(url);
@@ -2020,7 +2043,7 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
 
     int n = bodyStream->GetRemaining();
     if (n == -1) {
-        AtomicRefRelease(&req);
+        AtomicRefRelease(&ref);
         return false;
     }
 
@@ -2033,17 +2056,16 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
     s.mpEnd = gEmptyString16;
     s.mpCapacity = gEmptyString16End;
 
-    if (!bodyStream->GetContentType(&s)) {
+    if (bodyStream->GetContentType(&s)) {
+        req->mRequestHeaders.AddHeaderPtr(0x2a, &s);
+        *out = req;
         StrDtor(&s);
-        AtomicRefRelease(&req);
-        return false;
+        AtomicRefRelease(&ref);
+        return true;
     }
-
-    req->mRequestHeaders.AddHeaderPtr(0x2a, &s);
-    *out = req;
     StrDtor(&s);
-    AtomicRefRelease(&req);
-    return true;
+    AtomicRefRelease(&ref);
+    return false;
 }
 
 // @ 0x00945c80
