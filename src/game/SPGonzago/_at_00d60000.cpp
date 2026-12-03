@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 #include "SP/cCity.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cCityVisualizer.h"
@@ -510,10 +511,32 @@ uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_
   return 0;
 }
 
+struct BehaviorTypeQuery {
+  struct Tree {
+    uint8_t mPad000[0x600];
+    int* mpBehavior;
+  };
+  struct Creature {
+    uint8_t mPad000[0xb4c];
+    Tree* mpBehaviorTree;
+  };
+  uint8_t mPad000[0x28];
+  Creature* mpCreature;
+  int* GetBehavior() const {
+    // Keep each dependent load at its original evaluation boundary.
+    Creature* creature = mpCreature;
+    _ReadWriteBarrier();
+    Tree* tree = creature->mpBehaviorTree;
+    _ReadWriteBarrier();
+    return tree->mpBehavior;
+  }
+  bool IsType();
+};
+
 // @ 0x00d65850
-bool __fastcall FUN_00d65850(int* self)
+bool BehaviorTypeQuery::IsType()
 {
-  int* p = *(int**)(*(int**)(*(int**)((uint8_t*)self + 0x28) + 0xb4c) + 0x600);
+  int* p = GetBehavior();
   bool result = false;
   if (p != 0)
     result = p[2] == 0x060995fc;

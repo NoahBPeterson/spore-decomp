@@ -356,8 +356,10 @@ struct RelMap {   // 28-byte scored-event map / comparator
     void Build(int emp, int myEmp);     // FUN_00e2cce0
     void CopyFrom(const RelMap* o);     // FUN_00d01a40
     float* Find(unsigned* key);         // FUN_00be0790
-    void DoNukeSubtree(void* n);
+    void DoNukeSubtree(void* n);        // 0x009a9600
 };
+void RelationshipAdjustHeap(uint32_t* first, int32_t hole, int32_t length,
+    int32_t top, uint32_t value, RelMap less); // 0x00e2d220
 void SortEvents(unsigned* b, unsigned* e, RelMap cmp);        // FUN_00e2d5f0
 void* op_new(unsigned n, const char* name, int a, unsigned b, const char* file, int line);   // 0x00f473a0
 void op_delete(void* p);   // 0x00f47380
@@ -1524,8 +1526,8 @@ void RelationshipAdjustHeap(cAbsValueLess& less, uint32_t* pFirst, int32_t nHole
     RelationshipPushHeap(less, pFirst, nHole, nValue);
 }
 
-// @ 0x00e2d300
-void RelationshipMakeHeap(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
+// The remaining unmatched sort routines still use the earlier reference interface.
+void RelationshipMakeHeapReference(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
 {
     int32_t nLength = (int32_t)(pLast - pFirst);
     if (nLength < 2)
@@ -1536,6 +1538,19 @@ void RelationshipMakeHeap(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast
         --nHole;
         RelationshipAdjustHeap(less, pFirst, nHole, nLength, pFirst[nHole]);
     } while (nHole != 0);
+}
+
+// @ 0x00e2d300
+void RelationshipMakeHeap(uint32_t* pFirst, uint32_t* pLast, RelMap less)
+{
+    int32_t nLength = (int32_t)(pLast - pFirst);
+    if (nLength >= 2) {
+        int32_t nHole = ((nLength - 2) >> 1) + 1;
+        do {
+            --nHole;
+            RelationshipAdjustHeap(pFirst, nHole, nLength, nHole, pFirst[nHole], less);
+        } while (nHole != 0);
+    }
 }
 
 // @ 0x00e2d360
@@ -1554,7 +1569,7 @@ void RelationshipSortHeap(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast
 // @ 0x00e2d430
 void RelationshipPartialSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pMiddle, uint32_t* pLast)
 {
-    RelationshipMakeHeap(less, pFirst, pMiddle);
+    RelationshipMakeHeapReference(less, pFirst, pMiddle);
     for (uint32_t* pCur = pMiddle; pCur < pLast; ++pCur) {
         if (less(*pFirst, *pCur)) {
             uint32_t nValue = *pCur;

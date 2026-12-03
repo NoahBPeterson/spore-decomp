@@ -246,6 +246,7 @@ public:
 class cSPUIEventLog {
 public:
     void SetVisibility(int32_t nVisible);       // 0x00dd8da0
+    void SetPosition(float x, float y);          // 0x00dd5a10
 };
 class cAvatar {
 public:
@@ -409,15 +410,22 @@ void* App();                                    // 0x0067dd10
 void FUN_00e25710(void* pA, void* pB);
 void FUN_009512c0();
 void* FUN_009512d0(void* pA, int32_t nLine);
-void FUN_00ac8f00(void* pOut, uint32_t nId, int32_t nTag, float fA, float fB);
-void FUN_00dd5a10(float fA, float fB);
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+inline cSPVector2::cSPVector2(const cSPVector2& v) { x = v.x; y = v.y; }
+float* GetPropertyVector2(float* out, void* properties, uint32_t id, cSPVector2 fallback); // 0x00ac8f00
 void* GetTuningValue(void* pA);                 // 0x00c04590
-class cSPVector2_s00d2_bd00 {
-public:
-    float x;
-    float y;
+struct cCreatureModeTuning {
+    uint8_t mPad000[0xb4];
+    void* mpProperties;
 };
-float g_fTuningDefault = 0.0f;
+extern cCreatureModeTuning* g_CreatureModeStrategy; // 0x0169e294
+static inline void* CreatureTuningProperties()
+{
+    void* properties = g_CreatureModeStrategy->mpProperties;
+    // Finish the singleton lookup before the output-address setup.
+    _ReadWriteBarrier();
+    return properties;
+}
 float g_fOne = 1.0f;
 // ---- items of slice s00d2bd00 end
 
@@ -1159,13 +1167,10 @@ void cCreatureDisplayStrategy::SetUIVisible(int32_t nVisible)
 // @ 0x00d2c280
 void cCreatureDisplayStrategy::ReloadTuning()
 {
-    cSPVector2_s00d2_bd00 values;
-    values.x = 0.0f;
-    values.y = g_fTuningDefault;
-
-    FUN_00ac8f00(&values, 0xff259ba2, 0, 0.0f, -100.0f);
-    FUN_00dd5a10(values.y, values.x);
-    FUN_00dd5a10(values.x, values.y);
+    rw::math::fpu::Vector2Template<float,0> values;
+    GetPropertyVector2(&values.x, CreatureTuningProperties(),
+        0xff259ba2, cSPVector2(0.0f, -100.0f));
+    EventLog()->SetPosition(values.x, values.y);
 }
 
 // @ 0x00d2c2e0
