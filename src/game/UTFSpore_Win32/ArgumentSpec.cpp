@@ -79,6 +79,7 @@ static __forceinline char* UninitCopyChars(const char* pSource, const char* pSou
     return pDest + (pSourceEnd - pSource);
 }
 
+struct CopyTag {};
 // Helper extending eastl::string8 with methods/dtor needed for byte-exact manifest functions.
 struct ArgStr : eastl::string8 {
     enum { npos = 0xffffffff };
@@ -93,6 +94,7 @@ struct ArgStr : eastl::string8 {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         RangeInitialize(p, p + strlen(p));
     }
+    __forceinline ArgStr(const eastl::string8& x, CopyTag) { CopyInit(x); }
     ~ArgStr() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
             EASTL_allocator_deallocate(mpBegin);
@@ -246,6 +248,11 @@ struct SimpleVec {
 };
 typedef SimpleVec<Vec2> Vec2Array;
 typedef SimpleVec<Vec4> Vec4Array;
+
+struct ArgInfoVecCopy : ArgInfoVec {
+    ArgInfoVecCopy(const ArgInfoVecCopy& x);                                        // 0x00839950
+    void DoAllocate(unsigned n, const eastl::sp_vector_allocator& a);               // 0x00838b30
+};
 
 struct ArgInfoVector : ArgInfoVec {
     ArgInfoVector& operator=(const ArgInfoVector& x);
@@ -813,15 +820,12 @@ void cArgumentSpec::NameFromArgType(tArgType type, eastl::string8* out) const
 }
 
 // @ 0x00839950
-static void ConstructArgInfoVectorCopy(ArgInfoVec* dst, const ArgInfoVec& x)
+ArgInfoVecCopy::ArgInfoVecCopy(const ArgInfoVecCopy& x)
 {
-    unsigned cnt = (unsigned)(x.mpEnd - x.mpBegin);
-    dst->mpBegin = AllocArgInfoArray(cnt);
-    dst->mpEnd = dst->mpBegin;
-    dst->mpCapacity = dst->mpBegin + cnt;
-    cArgInfo* pEnd = x.mpBegin;
-    UninitCopyArgEH(&pEnd, x.mpBegin, x.mpEnd, dst->mpBegin, &x);
-    dst->mpEnd = pEnd;
+    DoAllocate((unsigned)(x.mpEnd - x.mpBegin), x.mAllocatorSlot.mAllocator);
+    cArgInfo* pEnd;
+    UninitCopyArgEH(&pEnd, x.mpBegin, x.mpEnd, mpBegin, &x);
+    mpEnd = pEnd;
 }
 
 // @ 0x008399d0
@@ -930,28 +934,18 @@ void Vec4Array::push_back(const Vec4& v)
     }
 }
 
+struct OptionsSpecCopy {
+    ArgStr mName;
+    ArgStr mDescription;
+    ArgInfoVecCopy mArguments;
+    int mFlagToSet;
+    OptionsSpecCopy(const OptionsSpecCopy& x);
+};
+
 // @ 0x00839e00
-cOptionsSpec::cOptionsSpec(const cOptionsSpec& x)
+OptionsSpecCopy::OptionsSpecCopy(const OptionsSpecCopy& x)
+    : mName(x.mName, CopyTag()), mDescription(x.mDescription, CopyTag()), mArguments(x.mArguments)
 {
-    mName.mpBegin = 0;
-    mName.mpEnd = 0;
-    mName.mpCapacity = 0;
-    int len = (int)(x.mName.mpEnd - x.mName.mpBegin);
-    static_cast<ArgStr&>(mName).RangeInitialize((unsigned)(len + 1));
-    memcpy(mName.mpBegin, x.mName.mpBegin, (unsigned)len);
-    mName.mpEnd = mName.mpBegin + len;
-    *mName.mpEnd = 0;
-
-    mDescription.mpBegin = 0;
-    mDescription.mpEnd = 0;
-    mDescription.mpCapacity = 0;
-    int len2 = (int)(x.mDescription.mpEnd - x.mDescription.mpBegin);
-    static_cast<ArgStr&>(mDescription).RangeInitialize((unsigned)(len2 + 1));
-    memcpy(mDescription.mpBegin, x.mDescription.mpBegin, (unsigned)len2);
-    mDescription.mpEnd = mDescription.mpBegin + len2;
-    *mDescription.mpEnd = 0;
-
-    ConstructArgInfoVectorCopy(&mArguments, x.mArguments);
     mFlagToSet = x.mFlagToSet;
 }
 
