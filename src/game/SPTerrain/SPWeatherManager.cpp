@@ -21,6 +21,7 @@
 #include "EA/Swarm/cTransform.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "cSPVector3.h"
+#include "sse_helpers.h"
 
 using EA::Swarm::cBoundingBox;
 using EA::Swarm::cIMap;
@@ -619,6 +620,17 @@ cWeatherManager* __fastcall ConstructWeatherManager(cWeatherManager* self)
     return self;
 }
 
+namespace {
+struct cStormListOps : eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>, eastl::sp_vector_allocator> {
+    void push_back(void** item);                                      // 0x00a7f430
+};
+struct Vec3Op {
+    float x, y, z;
+    Vec3Op() {}
+    Vec3Op(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+}  // namespace
+
 // @ 0x00fc7430
 namespace SP {
 void cWeatherManager::UpdateMapsOnTick()
@@ -628,13 +640,12 @@ void cWeatherManager::UpdateMapsOnTick()
         cWeatherMapData* b = gGlobalCloudMap;
         if (b != 0 && mEffectsStarted) {
             float* src = a->mpData + a->mFaceSize * a->mFaceSize * mCurrentFaceIndex;
+            float* dst = b->mpData + b->mFaceSize * b->mFaceSize * mCurrentFaceIndex;
             int n = static_cast<int>(b->mFaceSize);
-            float* dst = b->mpData + n * n * mCurrentFaceIndex;
             if (mStormList.size() < static_cast<uint32_t>(mCurrentMaxNumStorms)) {
-                float rnd[4];
-                RandomUnitSphere(rnd, gRandomSphereRange);
+                cSPVector3 rnd;
                 cSPVector3 nrm;
-                normalized_safe(&nrm, reinterpret_cast<const cSPVector3*>(rnd));
+                normalized_safe(&nrm, reinterpret_cast<const cSPVector3*>(RandomUnitSphere(&rnd.x, gRandomSphereRange)));
                 void* obj = 0;
                 if (reinterpret_cast<WFnRead>(WVT(mEffectsWorld.mpObject)[0x08 / 4])(
                         mEffectsWorld.mpObject, mCurrentStormID, 0, &obj)) {
@@ -646,7 +657,7 @@ void cWeatherManager::UpdateMapsOnTick()
                     reinterpret_cast<WFn1>(WVT(obj)[0x08 / 4])(obj, 0);
                     int terra = static_cast<int>(WeatherGetTerraClass(this));
                     reinterpret_cast<WFn3A>(WVT(obj)[0x48 / 4])(obj, 3, &terra, 1);
-                    StormListPushBack(&mStormList, 0, &obj);
+                    reinterpret_cast<cStormListOps*>(&mStormList)->push_back(&obj);
                 }
                 if (obj != 0)
                     reinterpret_cast<WFn0>(WVT(obj)[0x04 / 4])(obj);
@@ -654,12 +665,11 @@ void cWeatherManager::UpdateMapsOnTick()
             if (n > 0) {
                 for (int y = 0; y < n; ++y) {
                     for (int x = 0; x < n; ++x) {
-                        float s = src[x];
-                        float v = dst[x] + mCloudTrailDecay;
-                        dst[x] = v < s ? v : s;
+                        int idx = y * n + x;
+                        float s = src[idx];
+                        float v = dst[idx] + mCloudTrailDecay;
+                        dst[idx] = SseMin(v, s);
                     }
-                    src += n;
-                    dst += n;
                 }
             }
         }
@@ -668,20 +678,23 @@ void cWeatherManager::UpdateMapsOnTick()
     cWeatherMapData* c = gGlobalWindMap;
     if (c != 0 && mJetStreamMidRes.mpObject != 0) {
         cWeatherMapData* mid = reinterpret_cast<cWeatherMapData*>(mJetStreamMidRes.mpObject);
+        Vec3Op* pa = reinterpret_cast<Vec3Op*>(mid->mpData) + mid->mFaceSize * mid->mFaceSize * mCurrentFaceIndex;
+        Vec3Op* pb = reinterpret_cast<Vec3Op*>(c->mpData) + c->mFaceSize * c->mFaceSize * mCurrentFaceIndex;
         int n = static_cast<int>(mid->mFaceSize);
-        float* pa = mid->mpData + n * n * mCurrentFaceIndex * 3;
-        float* pb = c->mpData + c->mFaceSize * c->mFaceSize * mCurrentFaceIndex * 3;
         if (n > 0) {
             for (int y = 0; y < n; ++y) {
                 for (int x = 0; x < n; ++x) {
-                    float* ea = pa + x * 3;
-                    float* eb = pb + x * 3;
-                    eb[0] = (ea[0] - eb[0]) * mWriteForceDecay + eb[0];
-                    eb[1] = (ea[1] - eb[1]) * mWriteForceDecay + eb[1];
-                    eb[2] = (ea[2] - eb[2]) * mWriteForceDecay + eb[2];
+                    const Vec3Op& aV = pb[y * n + x];
+                    const Vec3Op& bV = pa[y * n + x];
+                    float ax = aV.x, ay = aV.y, az = aV.z;
+                    Vec3Op r;
+                    r.x = bV.x; r.y = bV.y; r.z = bV.z;
+                    float t = mWriteForceDecay;
+                    r.x = (r.x - ax) * t + ax;
+                    r.y = (r.y - ay) * t + ay;
+                    r.z = (r.z - az) * t + az;
+                    pb[y * n + x] = r;
                 }
-                pa += n * 3;
-                pb += n * 3;
             }
         }
     }
