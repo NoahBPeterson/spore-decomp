@@ -3,6 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
+#include <new>
 #include <intrin.h>
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
@@ -130,17 +134,7 @@ __declspec(noinline) void wstring::RangeInitialize(const wchar_t* p) {
   RangeInitialize(p, p + CharStrlen(p));
 }
 }
-struct ResourceKey {
-  uint32_t a, b, c;
-};
-class cSPUILayout_s0065_af90 { public:
-  void** vt;
-  void Init(ResourceKey* key, int a, uint32_t b);  // 0x008120d0 (cSPUILayout::Init)
-  void SetParentWin(void* parent, int a, uint32_t b);  // 0x008121b0 (cSPUILayout::SetParentWin)
-  void SetReloadCallback(void* fn, void* self);  // 0x00810090 (cSPUILayout::SetReloadCallback)
-  void* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  void Shutdown(int a);  // 0x00811ad0 (cSPUILayout::Shutdown)
-};
+
 struct cXHTMLFrameSet {
   virtual void f0();
   char pad[0x60];
@@ -278,7 +272,6 @@ __declspec(nothrow) void SP_Pollen_GetURL(void* url, void* out);  // 0x6214c0
 void* WinXHTML_GetDocument(void* w);
 void __fastcall cPollinator_SubscribeToFeed_c(void* self, int unused, void* f);
 void __fastcall cPollinator_UnsubscribeToFeed_c(void* self, int unused, void* f);
-void* LayoutCtor18();  // 0x810000
 void* FUN_005feff0();
 void FUN_005feea0(void* a, void* b);
 // +0x00..+0x1f. Retail's dtor (0x0065ba20) releases mpLayout and resets the teardown vtables after the members
@@ -290,7 +283,7 @@ class cSPUIAssetWebBrowserBase {
   void** vt8;        // +0x08
   void** vtc;        // +0x0c
   int mRefCount;     // +0x10
-  cSPUILayout_s0065_af90* mpLayout;  // +0x14
+  cSPUILayout* mpLayout;  // +0x14
   bool m18;          // +0x18
   char pad19[3];
   int mMode;         // +0x1c
@@ -411,7 +404,7 @@ bool cSPUIAssetWebBrowser::Shutdown()
   mFrameSet.FUN_00997140();
   if (mpLayout) {
     mpLayout->Shutdown(1);
-    cSPUILayout_s0065_af90* old = mpLayout;
+    cSPUILayout* old = mpLayout;
     if (old) {
       mpLayout = 0;
       ((ILayoutObj*)old)->a2();
@@ -573,24 +566,24 @@ __declspec(noinline) const char* CharTypeStringRSearch(const char* p1Begin, cons
 void cSPUIAssetWebBrowser::FUN_0065b5f0()
 {
   void* obj = operator_new_ea(0x18, "Sporepedia", 0, 0, 0, 0);
-  cSPUILayout_s0065_af90* pNew = obj ? (cSPUILayout_s0065_af90*)((void*(__thiscall*)(void*))LayoutCtor18)(obj) : 0;
-  cSPUILayout_s0065_af90* pOld = mpLayout;
+  cSPUILayout* pNew = obj ? new (obj) cSPUILayout() : 0;
+  cSPUILayout* pOld = mpLayout;
   if (pNew != pOld) {
     if (pNew)
-      ((ILayoutObj*)pNew)->a1();
+      pNew->AddRef();
     mpLayout = pNew;
     if (pOld)
-      ((ILayoutObj*)pOld)->a2();
+      pOld->Release();
   }
   {
-    ResourceKey key;
-    key.a = 0xfcd77c3b;
-    key.b = 0x510a95b;
-    key.c = g_152685c;
-    mpLayout->Init(&key, 1, 0x5b598fa);
+    EA::ResourceMan::Key key;
+    key.mInstance = 0xfcd77c3b;
+    key.mType = 0x510a95b;
+    key.mGroup = g_152685c;
+    mpLayout->Init(key, true, 0x5b598fa);
   }
-  mpLayout->SetParentWin(mpParentWin, 1, 0x5b598fa);
-  mpLayout->SetReloadCallback((void*)&FUN_0065b410, this);
+  mpLayout->SetParentWin((EA::UTFWin::IWindow*)mpParentWin, true, 0x5b598fa);
+  mpLayout->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&FUN_0065b410, this);
   FUN_0065b380();
 }
 
