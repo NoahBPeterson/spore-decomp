@@ -131,7 +131,7 @@ struct IModalSelVtbl {
     virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35();
     virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39();
     virtual void d40();
-    virtual int GetSel(float* a, float* b);                    // +0xa4
+    virtual bool GetSel(float* a, float* b);                    // +0xa4
 };
 
 struct IModalParentVtbl {
@@ -364,7 +364,7 @@ struct WinComboBoxSerializable {
 struct WinComboBoxIface {
     void SetFlags(uint32_t value);                                  // 0x00967a60
     void SetDrawable(void* pDrawable);                              // 0x00967ac0
-    void OnModalWindowEnd(void* pModal);                            // 0x00967d80
+    void OnModalWindowEnd(void* pModal, void* pUnused);                            // 0x00967d80
     void SetColor(uint32_t index, uint32_t color);                  // 0x00967e20
     uint32_t GetColor(uint32_t index);                              // 0x00967e40
     void SetAlignment(uint32_t value);                              // 0x00967e80
@@ -603,26 +603,27 @@ void WinComboBox::OnPropValue(uint32_t value)
 }
 
 // @ 0x00967d80
-void WinComboBoxIface::OnModalWindowEnd(void* pModal)
+void WinComboBoxIface::OnModalWindowEnd(void* pModal, void* pUnused)
 {
-    WinComboBox* combo = OwnerCombo(this);
+    (void)pUnused;
+    IModalVtbl* modal = static_cast<IModalVtbl*>(pModal);
+    WinComboBox* combo = reinterpret_cast<WinComboBox*>(reinterpret_cast<char*>(this) - 0x210);
     combo->mbDropdownOpen = 0;
-    if (pModal) {
-        IModalVtbl* modal = static_cast<IModalVtbl*>(pModal);
+    if (modal) {
         IModalSelVtbl* p = static_cast<IModalSelVtbl*>(modal->AsInterface(0xaf1ee902));
         if (p) {
-            float f[2];
-            if (p->GetSel(&f[0], &f[1]))
-                reinterpret_cast<IComboPrimaryVtbl*>(combo)->SetSel(*reinterpret_cast<int*>(&f[1]), 1);
+            float a;
+            if (p->GetSel(&a, reinterpret_cast<float*>(&pModal)))
+                reinterpret_cast<IComboPrimaryVtbl*>(&combo->mComboVptr)->SetSel(*reinterpret_cast<int*>(&pModal), 1);
         }
         if (modal->GetParent()) {
             IModalParentVtbl* r = static_cast<IModalParentVtbl*>(modal->GetParent());
-            r->RemoveChild(pModal);
+            r->RemoveChild(modal);
         }
     }
-    combo->mHoverComponent = -1;
     combo->mPressedComponent = -1;
-    VCALL0(combo, 0x90);
+    combo->mHoverComponent = -1;
+    ((void (__thiscall*)(void*))reinterpret_cast<void**>(combo->mVptr1)[0x90 / 4])(&combo->mVptr1);
 }
 
 // @ 0x00967e20
