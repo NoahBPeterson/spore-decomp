@@ -1,22 +1,9 @@
 # 0x007e2ce0: c2's choices that make cl 15.00 build retail's bytes from SPAppStateManager.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z actions esi
 reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z msg#1 edi
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z msg#2 edi
 reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z this ebx
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z k0 edi
 reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z fn#1 edx
 reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z fn#2 edx
 reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z fn#3 edx
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z fn#4 eax
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z i ebp
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z k edi
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z em ebp
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z t483 ebx
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z t532 esi
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z t161 eax
-reg ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z t148 eax
 scratch ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z t504 eax
-scratch ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z t506 edx
 scratch ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z t516 edx
-headmerge ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z L7 off

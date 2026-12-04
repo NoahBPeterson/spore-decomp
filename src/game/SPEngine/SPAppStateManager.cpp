@@ -1043,7 +1043,7 @@ cActionsLocal& cActionsLocal::operator=(const cActionsLocal& o)
 // @ 0x007e34f0
 void cTransitionCommand::Execute(cArguments* args)
 {
-    if (mMgr->mCurrentName.mpBegin != mMgr->mCurrentName.mpEnd)
+    if (!mMgr->mCurrentName.empty())
         throw cError("can't nest states or transitions");
     const char* const* argv = args->MainArguments(2);
     mFrom = mMgr->StateIDFromName(argv[0]);
@@ -1052,8 +1052,7 @@ void cTransitionCommand::Execute(cArguments* args)
         throw cError("unknown from state");
     if (mTo == 0xffffffff)
         throw cError("unknown to state");
-    cActionsLocal tmp;
-    *(cActionsLocal*)&mMgr->mCurrentActions = tmp;
+    *(cActionsLocal*)&mMgr->mCurrentActions = cActionsLocal();
     mParser->Notify(this);
 }
 
