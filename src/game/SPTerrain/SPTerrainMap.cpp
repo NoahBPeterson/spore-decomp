@@ -586,7 +586,6 @@ public:
 
     MapData mMapData;        // +0x10
 };
-inline cCubeMapCoord::cCubeMapCoord() {}
 }  // namespace SP
 
 using SP::cCubeMapCoord;

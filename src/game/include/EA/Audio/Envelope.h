@@ -28,7 +28,20 @@ class Envelope {
   float L2DB(float);                                                     // dev only, protected
   float DB2L(float);                                                     // dev only, protected
   void SetPhase(int);                                                    // dev only, protected
-  Envelope();                                                            // dev only
+  Envelope() {                                                           // dev only
+    mbStarted = false;
+    mDecayStart = 0.0f;
+    mReleaseStart = 0.0f;
+    mEnvelope[0] = 0.0f;
+    mEnvelope[1] = 0.0f;
+    mEnvelope[2] = 0.0f;
+    mEnvelope[3] = 0.0f;
+    mEnvelope[4] = 0.0f;
+    mEnvelope[5] = 0.0f;
+    mSustainLevel = 1.0f;
+    mLevel = 0.0f;
+    mPhase = kPhaseNone;
+  }
   float Value();                                                         // dev only
   void Start();                                                          // dev only
   void Stop();                                                           // dev only
