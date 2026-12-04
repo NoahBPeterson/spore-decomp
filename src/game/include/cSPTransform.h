@@ -46,7 +46,7 @@ struct cSPTransform {
   float Scale() const;                                                   // dev only
   cSPVector3 const & Translation() const;                                // dev only
   cSPTransform();                                                        // 0x00409930
-  cSPTransform(cSPTransform const &);                                    // 0x00538000 (0x0040ce80 in other objects)
+  cSPTransform(cSPTransform const &);                                    // dev only (emitted per object at differing addresses, see the override evidence)
   void SetRotation(cSPMatrix3 const & r) { mRotation = r; mFlags |= kHasRotation; mModificationCount++; } // dev only
   void SetTranslation(cSPVector3 const & p) { mTranslation = p; mFlags |= kHasTranslation; mModificationCount++; } // dev only
   void SetScale(float s) { mScale = s; mModificationCount++; }           // dev only
