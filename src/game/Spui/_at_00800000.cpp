@@ -8,6 +8,8 @@ extern "C" char g_1417cb0[];
 extern "C" char g_1417cb4[];
 
 #include "game/types.h"
+#include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
 #include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -508,14 +510,7 @@ struct LineHead {
     void* f8;
     u8    v1[0x1b8];
 };
-class cSPUILayout_s0080_c5d0 { public:
-    virtual void v00();
-    virtual void AddRef();
-    virtual void Release();
-    void* __thiscall FindWindowByID(u32 id, int flag);   // 0x8105b0
-    u8    __thiscall Init(const u32* key, int a, u32 b); // 0x8120d0
-    void  __thiscall Shutdown(int a);                    // 0x811ad0
-};
+
 struct WinRef {
     virtual void v00();
     virtual void Release();                              // vtable +4
@@ -550,7 +545,7 @@ struct cSPUIInfoLine {
     void*         f8;          // +0x008
     u8            v1[0x1b8];   // +0x00c .. +0x1c4 (0xb * 0x28)
     SubVec        v2;          // +0x1c4 .. +0x418
-    cSPUILayout_s0080_c5d0*  layout;      // +0x418
+    cSPUILayout*  layout;      // +0x418
     u8            flag41c;     // +0x41c
     u8            pad41d[3];   // +0x41d
     u32           f420;        // +0x420
@@ -575,7 +570,7 @@ struct InfoVec {
 struct cSPUIInfoLineTray {
     void**          vtbl;     // +0x00
     cSPUIInfoLine*  mCurrent; // +0x04
-    cSPUILayout_s0080_c5d0*    mLayout;  // +0x08
+    cSPUILayout*    mLayout;  // +0x08
     InfoVec         mVec;     // +0x0c
 
     void  __thiscall Method(void* p, float fA, float fB, void* ctx);      // 0x80c5d0
@@ -1472,21 +1467,18 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::ctor(const void* src)
     layout = 0;
     flag41c = 1;
     void* w = f4 ? f4 : (void*)0x40464100;
-    cSPUILayout_s0080_c5d0* lay = (cSPUILayout_s0080_c5d0*)GameAlloc(0x18, "UI/cSPUIInfoLine", 0, 0, 0, 0);
-    if (lay) lay = (cSPUILayout_s0080_c5d0*)LayoutCtor(lay);
+    cSPUILayout* lay = (cSPUILayout*)GameAlloc(0x18, "UI/cSPUIInfoLine", 0, 0, 0, 0);
+    if (lay) lay = (cSPUILayout*)LayoutCtor(lay);
     if (lay != layout) {
         if (lay) lay->AddRef();
-        cSPUILayout_s0080_c5d0* prev = layout;
+        cSPUILayout* prev = layout;
         layout = lay;
         if (prev) prev->Release();
     }
-    u32 key[3];
-    key[0] = (u32)f8;
-    key[1] = 0x510a95b;
-    key[2] = (u32)w;
-    if (!layout->Init(key, 0, 0x5b598fa)) {
+    EA::ResourceMan::Key key((u32)f8, 0x510a95b, (u32)w);
+    if (!layout->Init(key, false, 0x5b598fa)) {
         layout->Shutdown(1);
-        if (layout) { cSPUILayout_s0080_c5d0* l2 = layout; layout = 0; l2->Release(); }
+        if (layout) { cSPUILayout* l2 = layout; layout = 0; l2->Release(); }
         flag41c = 0;
     }
     if (layout) {
@@ -1521,8 +1513,8 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::assign(const cSPUIInfoLine* o)
         const SubVec& ov = o->v2;
         sv.CopyRange(ov.begin, ov.end, *(const cSPUIInfoLine* const volatile*)&o);
     }
-    cSPUILayout_s0080_c5d0* nl = o->layout;
-    cSPUILayout_s0080_c5d0* prev = layout;
+    cSPUILayout* nl = o->layout;
+    cSPUILayout* prev = layout;
     if (nl != prev) {
         if (nl) nl->AddRef();
         layout = nl;
@@ -1599,7 +1591,7 @@ void __thiscall cSPUIInfoLineTray::dtor()
 {
     if (mLayout) mLayout->Shutdown(1);
     if (mLayout) {
-        cSPUILayout_s0080_c5d0* l = mLayout;
+        cSPUILayout* l = mLayout;
         mLayout = 0;
         ((VF0v)VT(l)[2])(l);
     }
@@ -1624,7 +1616,7 @@ void __thiscall cSPUIInfoLineTray::Add(const void* src)
     } else {
         v->Insert(v->end, e);
     }
-    cSPUILayout_s0080_c5d0* l = tmp.layout;
+    cSPUILayout* l = tmp.layout;
     tmp.vtbl = (void**)g_1417cb0;
     if (l) { tmp.layout = 0; l->Release(); }
     if (tmp.layout) tmp.layout->Release();
