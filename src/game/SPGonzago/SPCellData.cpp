@@ -37,17 +37,17 @@ extern "C" char g_16b0a54[];
 extern "C" char g_16b0b04[];
 extern "C" char g_16b0b30[];
 extern "C" char g_16b0c10[];
-extern "C" char g_16b0c4c[];
+extern "C" char DT_RANDOM_CREATURE_ENTRY_LOCAL[];  // 0x016b0c4c
 extern "C" char g_16b0c78[];
 extern "C" char g_16b0cfc[];
 extern "C" char g_16b0dac[];
 extern "C" char g_16b0e18[];
 extern "C" char g_16b0e44[];
 extern "C" char g_16b0e7c[];
-extern "C" char g_16b0ea8[];
+extern "C" char DT_LOOT_TABLE_ENTRY_NOTHING[];  // 0x016b0ea8
 extern "C" char g_16b0f10[];
-extern "C" char g_16b0f8c[];
-extern "C" char g_16b0fb8[];
+extern "C" char DT_LOOT_TABLE_ENTRY_TABLE[];  // 0x016b0f8c
+extern "C" char DT_RANDOM_CREATURE_ENTRY_POLLINATED[];  // 0x016b0fb8
 extern "C" char g_16b0fe8[];
 extern "C" char g_16b1020[];
 extern "C" char g_16b10d0[];
@@ -927,7 +927,7 @@ void __declspec(noinline) InitPropTable_15a7948()
     p[0].mHash = SP::sHash("table");
     p[0].mOffset = 0;
     p[0].mPad1c = 4;
-    p[0].mValue1 = SP::PropValF((const void*)g_16b0f8c);
+    p[0].mValue1 = SP::PropValF((const void*)DT_LOOT_TABLE_ENTRY_TABLE);
     p[0].mValue2 = SP::PropValF(4);
 
     p[1].mPad00 = 0;
@@ -949,7 +949,7 @@ void __declspec(noinline) InitPropTable_15a7948()
     p[2].mHash = SP::sHash("nothing");
     p[2].mOffset = 0;
     p[2].mPad1c = 4;
-    p[2].mValue1 = SP::PropValF((const void*)g_16b0ea8);
+    p[2].mValue1 = SP::PropValF((const void*)DT_LOOT_TABLE_ENTRY_NOTHING);
     p[2].mValue2 = SP::PropValF(4);
 
     p[3].mPad00 = 0;
@@ -2240,7 +2240,7 @@ void InitPropTable_15a78e4(void)
     g_15a78e4[0].hash = SP_sHash((const char*)g_145ed30);
     g_15a78e4[0].f04 = 4;
     g_15a78e4[0].f08 = 0;
-    g_15a78e4[0].f0c = PropValI((int)g_16b0c4c);
+    g_15a78e4[0].f0c = PropValI((int)DT_RANDOM_CREATURE_ENTRY_LOCAL);
     g_15a78e4[0].f10 = PropValI(4);
     g_15a78e4[0].f14 = 0;
     g_15a78e4[0].f18 = PropValI(0);
@@ -2251,7 +2251,7 @@ void InitPropTable_15a78e4(void)
     g_15a78e4[1].hash = SP_sHash((const char*)g_14834c4);
     g_15a78e4[1].f04 = 4;
     g_15a78e4[1].f08 = 0;
-    g_15a78e4[1].f0c = PropValI((int)g_16b0fb8);
+    g_15a78e4[1].f0c = PropValI((int)DT_RANDOM_CREATURE_ENTRY_POLLINATED);
     g_15a78e4[1].f10 = PropValI(4);
     g_15a78e4[1].f14 = 0;
     g_15a78e4[1].f18 = PropValI(0);
