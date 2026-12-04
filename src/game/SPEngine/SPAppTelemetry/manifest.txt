@@ -32,3 +32,4 @@
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?FileDump@cTelemetry@SP@@QAEXXZ  007eb600  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?SSL_CTX_new@@YAPAUSSL_CTX@@PAUSSL_METHOD@@@Z  0117ca60  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?AddStat@cTelemetry@SP@@QAEPAVcTelemetryItem@2@II@Z  007ec160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?Read@cTelemetry@SP@@UAE_NAAVcIObjectDatabaseIStream@2@@Z  007ec220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

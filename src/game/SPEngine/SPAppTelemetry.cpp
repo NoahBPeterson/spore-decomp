@@ -73,7 +73,7 @@ static inline void DbWriteBytes(void* dbOStream, const void* p, int n) {
 }
 static inline void DbReadBytes(void* dbIStream, void* p, int n) {
   typedef void (__thiscall *ReadFn)(void*, void*, int);
-  ((ReadFn)VSLOT(dbIStream, 0x38))(dbIStream, p, n);
+  ((ReadFn)VSLOT(dbIStream, 0x34))(dbIStream, p, n);
 }
 
 // ---- Telemetry internal container & view helpers ----
@@ -1162,11 +1162,41 @@ SP::cTelemetryItem* SP::cTelemetry::AddStat(unsigned int key, unsigned int value
   return pItem;
 }
 
+typedef eastl::vector<SP::tData, eastl::sp_vector_allocator> TDataVec;
+static __forceinline void CopyTData(SP::tData* first, SP::tData* last, SP::tData*& dst) {
+  while (first != last) *dst++ = *first++;
+}
+// eastl::vector::resize(n), inlined as in retail: insert zeros at the end, or erase the tail.
+static __forceinline void ResizeTData(TDataVec& v, uint32_t n) {
+  SP::tData* begin = v.mpBegin;
+  SP::tData* end = v.mpEnd;
+  uint32_t size = (uint32_t)(end - begin);
+  if (n > size) {
+    int zero = 0;
+    ((SP::IntVecBase*)&v)->DoInsertValues((int*)end, n - size, zero);
+  } else {
+    SP::tData* first = begin + n;
+    SP::tData* dst = first;
+    CopyTData(end, v.mpEnd, dst);
+    for (; dst != v.mpEnd; ++dst) ;
+    v.mpEnd -= (end - first);
+  }
+}
+
+static inline void RdInt32(void* r, void* dst) {
+  EA::IO::IStream* s = DbGetStream(r);
+  EA::IO::ReadInt32(s, dst, 1, 0);
+}
+static inline void RdTriple(void* r, void* dst) {
+  EA::IO::IStream* s = DbGetStream(r);
+  EA::IO::ReadTriple(s, dst, 1, 0);
+}
+
 // @ 0x007ec220
 bool SP::cTelemetry::Read(SP::cIObjectDatabaseIStream& reader)
 {
   uint32_t magic;  // 0x45a9b42, as Write puts it first; not checked
-  EA::IO::ReadInt32(DbGetStream(&reader), &magic, 1, 0);
+  RdInt32(&reader, &magic);
   uint32_t version = 0xc;
   if (DbGetVersion(&reader) < 0x1c0012)
     version = 9;
@@ -1175,58 +1205,42 @@ bool SP::cTelemetry::Read(SP::cIObjectDatabaseIStream& reader)
 
   TelemetryItemMap* stats = (TelemetryItemMap*)&mStats;
   uint32_t key = 7;
-  if (version > 6) {
+  if (key <= version) {
     do {
       TelemetryItemList* pList = (*stats)[key];
-      uint32_t count = 0;
-      EA::IO::ReadInt32(DbGetStream(&reader), &count, 1, 0);
+      uint32_t count;
+      RdInt32(&reader, &count);
       for (uint32_t i = 0; i < count; ++i) {
-        cTelemetryItem item;
-        item.mSystemTime.Set((EA::DateTime::TimeFrame)2);
-        item.mData.mpBegin = 0;
-        item.mData.mpEnd = 0;
-        item.mData.mpCapacity = 0;
-        TelemetryItemListNode* pNew = pList->AllocNode(item);
-        pNew->mpNext = (TelemetryItemListNode*)pList;
-        pNew->mpPrev = pList->mpPrev;
-        pList->mpPrev->mpNext = pNew;
-        pList->mpPrev = pNew;
-        if (item.mData.mpBegin && ((uint32_t*)item.mData.mpBegin)[-1])
-          operator delete(item.mData.mpBegin);
-        TelemetryItemListNode* pItem = pList->mpPrev;
-        EA::IO::ReadInt32(DbGetStream(&reader), &pItem->mValue.mType, 1, 0);
-        int64_t time = 0;
-        EA::IO::ReadTriple(DbGetStream(&reader), &time, 1, 0);
-        uint32_t nData = 0;
-        EA::IO::ReadInt32(DbGetStream(&reader), &nData, 1, 0);
-        pItem->mValue.mSystemTime.mnSeconds = time;
-        SP::tData* begin = pItem->mValue.mData.mpBegin;
-        SP::tData* end = pItem->mValue.mData.mpEnd;
-        uint32_t have = (uint32_t)(end - begin);
-        if (have < nData) {
-          int zero = 0;
-          ((IntVecBase*)&pItem->mValue.mData)->DoInsertValues((int*)end, nData - have, zero);
-        } else {
-          pItem->mValue.mData.mpEnd = begin + nData;
+        {
+          cTelemetryItem item;
+          TelemetryItemListNode* pNew = pList->AllocNode(item);
+          pNew->mpNext = (TelemetryItemListNode*)pList;
+          pNew->mpPrev = pList->mpPrev;
+          pList->mpPrev->mpNext = pNew;
+          pList->mpPrev = pNew;
         }
-        DbReadBytes(&reader, begin, (int)(nData * 4));
-        if (DbGetVersion(&reader) < 0x230002 && key >= 7 && key <= 0xb) {
-          SP::tData* e2 = pItem->mValue.mData.mpEnd;
-          uint32_t want = nData + 1;
-          uint32_t have2 = (uint32_t)(e2 - pItem->mValue.mData.mpBegin);
-          if (have2 < want) {
-            int zero = 0;
-            ((IntVecBase*)&pItem->mValue.mData)->DoInsertValues((int*)e2, want - have2, zero);
+        cTelemetryItem* pItem = &pList->mpPrev->mValue;
+        RdInt32(&reader, &pItem->mType);
+        int64_t time;
+        RdTriple(&reader, &time);
+        uint32_t nData;
+        RdInt32(&reader, &nData);
+        pItem->mSystemTime.mnSeconds = time;
+        ResizeTData(pItem->mData, nData);
+        DbReadBytes(&reader, pItem->mData.mpBegin, (int)(nData * 4));
+        if (DbGetVersion(&reader) <= 0x230001) {
+          uint32_t k = key;
+          _ReadWriteBarrier();
+          if (k == 7 || k == 8 || k == 9 || k == 10 || k == 11) {
+            ResizeTData(pItem->mData, nData + 1);
+            pItem->mData.mpBegin[0xb].mFloat = 10.0f;
           }
-          pItem->mValue.mData.mpBegin[0xb].mFloat = 10.0f;
         }
       }
       ++key;
     } while (key <= version);
   }
-  int64_t tail = 0;
-  EA::IO::ReadTriple(DbGetStream(&reader), &tail, 1, 0);
-  mSession = tail;
+  RdTriple(&reader, &mSession);
   return true;
 }
 
