@@ -16,11 +16,12 @@ typedef float hkReal;
 // evidence: view s010eb310 agrees (4 shared)
 // evidence: view s01102fc0 agrees (4 shared)
 // evidence: view s010df100 agrees (4 shared)
-// retail: 16-byte aligned (the byte-exact Havok copies that contain one at +0x10/+0x30 declare __declspec(align(16))).
+// retail: no class alignment. 16 was tried and moved hkCylinderShape / hkMoppLongRayVirtualMachine member offsets; every byte-exact
+// function that uses it matches without it (the aligned copies' functions all pass on the unaligned header).
 // The members below with a body are the ones the byte-exact copies write inline; the ones with an address in the
 // comment are out-of-line functions retail calls (symbols/havok_names.txt, symbols/slices/s010813d0.txt).
 #pragma pack(push, 8)
-class __declspec(align(16)) hkVector4 {
+class hkVector4 {
  public:
   hkVector4() {}
   hkVector4(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }

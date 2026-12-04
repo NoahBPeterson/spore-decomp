@@ -112,6 +112,6 @@
         "evidence": "out-of-line 0x010814a0 (symbols/slices/s010813d0.txt), declared in 9 copies"
       }
     ],
-    "evidence": "layout unchanged (4 floats at 0x00..0x0c, no vtable, so no slot order). Retail alignment is 16: the Havok copies that sit at +0x10/+0x30 declare __declspec(align(16)) (hkVelocityConstraintMotor.cpp s0108_eb30, hkHingeConstraintData.cpp s0109_60e0, _at_01090000.cpp). The generator has no class-alignment key, so the header carries the align(16) by hand. Inline members: the byte-exact Havok slices cited per entry."
+    "evidence": "layout unchanged (4 floats at 0x00..0x0c, no vtable, so no slot order). No class alignment: __declspec(align(16)) was tried and shifted member offsets in hkCylinderShape.cpp (0x010c90a0, 0x010c9360) and hkMoppLongRayVirtualMachine.cpp (0x01102fc0, 0x01103140) away from retail, while every byte-exact function in the aligned copies (hkContactPoint 0x010d0040, hkContinuousSimulation 0x010f03a0, _at_00b50000, SPEditorSpine) matches without it. Inline members: the byte-exact Havok slices cited per entry."
   }
 }
