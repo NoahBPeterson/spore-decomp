@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCellGame.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
@@ -1980,11 +1981,6 @@ struct Vector3_s00e7_3f60 {
 
 // Saturate: the vetted SseSaturate in sse_helpers.h
 
-struct ResourceKey_s00e7_3f60 {
-    uint32 instanceID;   // +0x0
-    uint32 typeID;       // +0x4
-    uint32 groupID;      // +0x8
-};
 struct cIVisualEffect_s00e7_3f60 {                       // EA::Swarm::cIVisualEffect
     virtual int AddRef();                     // +0x00
     virtual int Release();                    // +0x04
@@ -2108,7 +2104,7 @@ struct cCell_s00e7_3f60 {                                // SP::cSPCell / Simula
     uint32 pad0a4[7];
     cSPTransform_s00e7_3f60 mVisualTransform;            // +0x0c0
     uint32 pad0f8;
-    ResourceKey_s00e7_3f60 mModelKey;                    // +0x0fc
+    EA::ResourceMan::Key mModelKey;                    // +0x0fc
     uint32 pad108[(0x160 - 0x108) / 4];
     float field_160;                          // +0x160
     uint32 pad164[4];
@@ -2221,12 +2217,12 @@ namespace SP {
 void sUpdateElectricRibbonEffect(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, cCell_s00e7_3f60* cell, int a, int b);  // 0x00e6b9b0
 }
 namespace SP {
-void sUpdateChargingEffect(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, const ResourceKey_s00e7_3f60* key,
+void sUpdateChargingEffect(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, const EA::ResourceMan::Key* key,
                            cEffectSet* effects, const cSPTransform_s00e7_3f60* transform, bool b, float f);  // 0x00e6bc10
 }
 namespace SP {
 void sUpdatePoisonReleaseEffect(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, cCell_s00e7_3f60* cell,
-                                const ResourceKey_s00e7_3f60* key, const cSPTransform_s00e7_3f60* visualTransform, int level,
+                                const EA::ResourceMan::Key* key, const cSPTransform_s00e7_3f60* visualTransform, int level,
                                 bool b, bool nearScale, bool isAvatar);  // 0x00e6bf30
 }
 float GetCellLod(cCell_s00e7_3f60* cell);                                         // 0x00e6d6d0
@@ -2236,7 +2232,7 @@ void UpdatePropulsionEffect(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** p
                             const char* name);        // 0x00e639d0
 bool CellWantsPlayerEffect(cCell_s00e7_3f60* cell);                               // 0x00e6b500
 struct cCellResource { uint32 pad[0x1218 / 4]; int field_1218; uint32 pad121c[(0x128c - 0x121c) / 4]; int field_128c; };
-cCellResource* GetCellResource_s00e7_3f60(ResourceKey_s00e7_3f60 key);                       // 0x00e679e0
+cCellResource* GetCellResource_s00e7_3f60(EA::ResourceMan::Key key);                       // 0x00e679e0
 void FUN_00e63bf0(cCell_s00e7_3f60* cell, cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, const cSPTransform_s00e7_3f60* t, bool b);   // 0x00e63bf0
 void CompactEffects(cCell_s00e7_3f60* cell, cCellGfxObject* gfx);                // 0x00e51990
 void FUN_00e61050(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, const cSPTransform_s00e7_3f60* t, cEffectSet* effects,
@@ -2273,7 +2269,7 @@ inline cEffectSet* GetPartEffects(cCell_s00e7_3f60* cell)
 {
     if (!CELL_I(cell, 0x248))
         return 0;
-    if (!cell->mModelKey.instanceID)
+    if (!cell->mModelKey.mInstance)
         return 0;
     return ((cPartEffectTable*)GetGfxEntry(CELL_I(cell, 0x248)))->mpEffects;
 }
@@ -8630,8 +8626,8 @@ void sUpdateGfx()
         }
 
         cIEffectsWorld* world = GetEffectsWorld(cell);
-        const ResourceKey_s00e7_3f60* key = &cell->mModelKey;
-        if (cell->mModelKey.instanceID) {
+        const EA::ResourceMan::Key* key = &cell->mModelKey;
+        if (cell->mModelKey.mInstance) {
             float strength = 1.0f;
             if (SP::GetScaleDifferenceWithPlayer(cell) <= 1)
                 strength = 0.25f;
@@ -8663,7 +8659,7 @@ void sUpdateGfx()
                                   CELL_B(cell, 0x18a), cell->field_160);
 
         int poisonLevel;
-        if (key->instanceID == 0)
+        if (key->mInstance == 0)
             poisonLevel = 0;
         else {
             cCellResource* res = GetCellResource_s00e7_3f60(*key);
@@ -8683,7 +8679,7 @@ void sUpdateGfx()
 
         bool isTarget = cell->mIndex == gspCellGame_s00e7_3f60->field_51b0;
         FUN_00e61050(world, &gfx->mpEffect8c, &cell->mTransform, effects,
-                     key->instanceID == 0 ? -1 : GetCellResource_s00e7_3f60(*key)->field_128c, isTarget);
+                     key->mInstance == 0 ? -1 : GetCellResource_s00e7_3f60(*key)->field_128c, isTarget);
         FUN_00e67510(world, &gfx->mpEffect90, &cell->mVisualTransform, &cell->mTransform, effects, 6,
                      CELL_B(cell, 0x390));
         FUN_00e67510(world, &gfx->mpEffect94, &cell->mVisualTransform, &cell->mTransform, effects, 7,
