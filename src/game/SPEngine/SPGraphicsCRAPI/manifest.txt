@@ -2,3 +2,4 @@
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?Hist3d@@YAXPAUWuData@@PAH111PAM@Z  006e1150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?FillRegion@@YAXPAHEH@Z  006e1be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?BoxVariance@@YANPBUWuData@@PBUWuBox@@@Z  006e1780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?PlaneMoments@@YAHPBUWuBox@@DPBH@Z  006e1520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
