@@ -11,6 +11,8 @@ extern "C" char g_13ffc00[];
 #include "SP/cSPUIAssetVerbs.h"
 #include "SP/cSPUIAssetView.h"
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -45,16 +47,7 @@ inline void AssignLayout(void** slot, void* p) {
         if (old) vc0(old, 8);
     }
 }
-struct cSPUILayout_s0065_6310 {
-    void* vf0;  // +0
-    void* vf1;  // +4
-    void* vf2;  // +8
-    void* FindWindowByID(int id, int flag);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-    void  Shutdown(int flag);  // 0x00811ad0 (cSPUILayout::Shutdown)
-    void  SetParentWin(void* parent, int a, int id);  // 0x008121b0 (cSPUILayout::SetParentWin)
-    void  SetReloadCallback(void* fn, void* self);  // 0x00810090 (cSPUILayout::SetReloadCallback)
-    void  Init(void* key, int a, int id);  // 0x008120d0 (cSPUILayout::Init)
-};
+
 struct cSPUIAssetVerbs {
     void* vf0;         // 0x00
     void* vf1;         // 0x04
@@ -244,8 +237,8 @@ void cSPUIAssetVerbs::UpdatePos(void* p)
     int* ids1 = (int*)0x13ffc00;
     int* ids2 = (int*)0x13ffc18;
     for (int i = 0; i < 6; ++i) {
-        void* w1 = ((cSPUILayout_s0065_6310*)mLayout)->FindWindowByID(ids1[i], 1);
-        void* w2 = ((cSPUILayout_s0065_6310*)mLayout)->FindWindowByID(ids2[i], 1);
+        void* w1 = ((cSPUILayout*)mLayout)->FindWindowByID(ids1[i], 1);
+        void* w2 = ((cSPUILayout*)mLayout)->FindWindowByID(ids2[i], 1);
         if (w1) vc2f(w1, 0x70, x, y);
         if (w2) vc2f(w2, 0x70, x, y);
         bool add;
@@ -276,7 +269,7 @@ void cSPUIAssetVerbs::UpdatePos(void* p)
 void cSPUIAssetVerbs::Shutdown()
 {
     if (mLayout) {
-        ((cSPUILayout_s0065_6310*)mLayout)->Shutdown(1);
+        ((cSPUILayout*)mLayout)->Shutdown(1);
         AssignLayout(&mLayout, 0);
     }
     int h0 = mAutoh[0];
@@ -289,7 +282,7 @@ void cSPUIAssetVerbs::Shutdown()
 // @ 0x00656740
 bool cSPUIAssetVerbs::IsVerb(int idx)
 {
-    void* w = ((cSPUILayout_s0065_6310*)mLayout)->FindWindowByID(((int*)g_13ffc00)[idx], 1);
+    void* w = ((cSPUILayout*)mLayout)->FindWindowByID(((int*)g_13ffc00)[idx], 1);
     if (w) return (vcr0(w, 0x28) & 1);
     return false;
 }
@@ -400,7 +393,7 @@ void __cdecl ReloadCallback(cSPUIAssetVerbs* self, void* layout, bool reload)
         AssignWin(&self->mWin5, 0);
         return;
     }
-    void* w = ((cSPUILayout_s0065_6310*)self->mLayout)->FindWindowByID(0x149371c4, 1);
+    void* w = ((cSPUILayout*)self->mLayout)->FindWindowByID(0x149371c4, 1);
     AssignWin(&self->mWin7, w);
     if (self->mWinParent) {
         void* w1 = ((IWinParent*)self->mWinParent)->FindWindow(0x67a3600, 1);
@@ -418,7 +411,7 @@ void __cdecl ReloadCallback(cSPUIAssetVerbs* self, void* layout, bool reload)
         AssignWin(&self->mWin3, w2);
         void* w3 = ((IWinParent*)self->mWinParent)->FindWindow(0x67a3238, 1);
         AssignWin(&self->mWin4, w3);
-        void* w4 = ((cSPUILayout_s0065_6310*)self->mLayout)->FindWindowByID(0x67a32d0, 1);
+        void* w4 = ((cSPUILayout*)self->mLayout)->FindWindowByID(0x67a32d0, 1);
         AssignWin(&self->mWin6, w4);
         if (self->mWin6) {
             void* inner = vcp0(self->mWin6, 0x10);
@@ -469,13 +462,13 @@ void cSPUIAssetVerbs::Init(void* parent)
     else layout = 0;
     AssignLayout(&mLayout, layout);
     int g = *(int*)0x15261e4;
-    int key[3];
-    key[0] = 0xba5ee251;
-    key[1] = 0x510a95b;
-    key[2] = g;
-    ((cSPUILayout_s0065_6310*)mLayout)->Init(key, 1, 0x5b598fa);
-    ((cSPUILayout_s0065_6310*)mLayout)->SetParentWin(mWinParent, 1, 0x5b598fa);
-    ((cSPUILayout_s0065_6310*)mLayout)->SetReloadCallback((void*)&ReloadCallback, this);
+    EA::ResourceMan::Key key;
+    key.mInstance = 0xba5ee251;
+    key.mType = 0x510a95b;
+    key.mGroup = g;
+    ((cSPUILayout*)mLayout)->Init(key, true, 0x5b598fa);
+    ((cSPUILayout*)mLayout)->SetParentWin((EA::UTFWin::IWindow*)mWinParent, true, 0x5b598fa);
+    ((cSPUILayout*)mLayout)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&ReloadCallback, this);
     ReloadCallback(this, mLayout, true);
 }
 
