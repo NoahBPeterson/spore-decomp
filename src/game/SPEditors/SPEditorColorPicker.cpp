@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cSPColorSwatch.h"
 #include "SP/cSPEditorColorPicker.h"
 #include "EA/UTFWin/IWindow.h"
@@ -31,20 +32,6 @@ struct Property {
     float* GetFloat();         // 0x0041EA70
     bool* GetBool();           // 0x0041E920
 };
-namespace EA {
-template <typename T>
-class AutoRefCount_s005a_5ec0 {
-public:
-    T* mpObject;
-    AutoRefCount_s005a_5ec0() : mpObject(0) {}
-    AutoRefCount_s005a_5ec0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    AutoRefCount_s005a_5ec0(const AutoRefCount_s005a_5ec0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount_s005a_5ec0() { if (mpObject) mpObject->Release(); }
-    AutoRefCount_s005a_5ec0& operator=(T* p) { if (p != mpObject) { T* t = mpObject; if (p) p->AddRef(); mpObject = p; if (t) t->Release(); } return *this; }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-};
-}
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s005a_5ec0 {
@@ -181,7 +168,7 @@ struct IWindow_s005a_5ec0 {
     virtual void v64();   // slot 64 (+0x100)
     virtual void AddWinProc(void* proc);   // slot 65 (+0x104)
 };
-struct OwnerObject {                         // swatch owner (AutoRefCount<IUnknown32>)
+struct OwnerObject {                         // swatch owner (EA::AutoRefCount<IUnknown32>)
     virtual int AddRef();
     virtual int Release();
     virtual void* v2();
@@ -207,7 +194,7 @@ virtual void p10();
 PropertyManager* __cdecl GetPropertyManager();             // 0x0067DE30
 class cSPColorSwatch;
 typedef eastl::sp_vector<cSPColorRGB_s005a_5ec0> ColorVector;
-struct SwatchRefVector {                       // vector<AutoRefCount<cSPColorSwatch>, sp_vector_allocator>
+struct SwatchRefVector {                       // vector<EA::AutoRefCount<cSPColorSwatch>, sp_vector_allocator>
     cSPColorSwatch** mpBegin;
     cSPColorSwatch** mpEnd;
     cSPColorSwatch** mpCapacity;
@@ -237,15 +224,15 @@ public:
     cSPColorRGB_s005a_5ec0 mBaseColor;                    // +0x24
     cSPColorRGB_s005a_5ec0 mDisplayColor;                 // +0x30
     EA::RectT_s005a_5ec0 mOriginalArea;                   // +0x3c
-    EA::AutoRefCount_s005a_5ec0<IWindow_s005a_5ec0> mWinFrame;       // +0x4c
-    EA::AutoRefCount_s005a_5ec0<IWindow_s005a_5ec0> mWinFrameGlow;   // +0x50
-    EA::AutoRefCount_s005a_5ec0<IWindow_s005a_5ec0> mWinShine;       // +0x54
-    EA::AutoRefCount_s005a_5ec0<IWindow_s005a_5ec0> mWinColor;       // +0x58
-    EA::AutoRefCount_s005a_5ec0<IWindow_s005a_5ec0> mWinRoot;        // +0x5c
-    EA::AutoRefCount_s005a_5ec0<IWindow_s005a_5ec0> mWinExpansion;   // +0x60
-    EA::AutoRefCount_s005a_5ec0<OwnerObject> mOwner;      // +0x64
+    EA::AutoRefCount<IWindow_s005a_5ec0> mWinFrame;       // +0x4c
+    EA::AutoRefCount<IWindow_s005a_5ec0> mWinFrameGlow;   // +0x50
+    EA::AutoRefCount<IWindow_s005a_5ec0> mWinShine;       // +0x54
+    EA::AutoRefCount<IWindow_s005a_5ec0> mWinColor;       // +0x58
+    EA::AutoRefCount<IWindow_s005a_5ec0> mWinRoot;        // +0x5c
+    EA::AutoRefCount<IWindow_s005a_5ec0> mWinExpansion;   // +0x60
+    EA::AutoRefCount<OwnerObject> mOwner;      // +0x64
     SwatchRefVector mExpansionSwatches;        // +0x68
-    EA::AutoRefCount_s005a_5ec0<cPropertyList> mColorPickerConfig;  // +0x7c
+    EA::AutoRefCount<cPropertyList> mColorPickerConfig;  // +0x7c
     char mTimerDoubleClick[0x18];              // +0x80
     unsigned int mCurrMouseDownTime;           // +0x98
     unsigned int mLastMouseDownTime;           // +0x9c
@@ -264,7 +251,7 @@ public:
 };
 class cSPEditorColorPicker : public EA::RefCountVTemplate_s005a_5ec0<int>, public EA::COM::IUnknown32_s005a_5ec0 {
 public:
-    EA::AutoRefCount_s005a_5ec0<cSPColorSwatch> mSelectedSwatch;  // +0xc
+    EA::AutoRefCount<cSPColorSwatch> mSelectedSwatch;  // +0xc
     IWindow_s005a_5ec0* mWinRoot;          // +0x10
     float mRootWidth;           // +0x14
     float mRootHeight;          // +0x18
@@ -273,7 +260,7 @@ public:
     int mDefaultSwatchIndex;    // +0x2c
     eastl::sp_vector<cSPColorSwatch*> mSwatches;  // +0x30
     int mNumColors;             // +0x44
-    EA::AutoRefCount_s005a_5ec0<cPropertyList> mColorPickerConfig;  // +0x48
+    EA::AutoRefCount<cPropertyList> mColorPickerConfig;  // +0x48
     int mUserData;              // +0x4c
 
     bool Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, int userData, const ColorVector* colors); // 0x005a5ec0
@@ -282,7 +269,7 @@ public:
     EA::RectT_s005a_5ec0 GetSwatchArea(int index, int flag);   // 0x005a4750
 };
 static inline void PushSwatch(eastl::sp_vector<cSPColorSwatch*>& v, cSPColorSwatch* sw,
-                              EA::AutoRefCount_s005a_5ec0<cSPColorSwatch>& ref)
+                              EA::AutoRefCount<cSPColorSwatch>& ref)
 {
     cSPColorSwatch** pos = v.mpEnd;
     if (pos < v.mpCapacity) {
@@ -308,37 +295,6 @@ struct Property_s005a_4250 {
     float* GetFloat();           // 0x0041ea70
     bool* GetBool();             // 0x0041e920
 };
-namespace EA {
-template <typename T>
-class AutoRefCount_s005a_4250 {
-public:
-    T* mpObject;
-    AutoRefCount_s005a_4250() : mpObject(0) {}
-    AutoRefCount_s005a_4250(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    AutoRefCount_s005a_4250(const AutoRefCount_s005a_4250& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount_s005a_4250() { if (mpObject) mpObject->Release(); }
-    AutoRefCount_s005a_4250& operator=(T* pObject) {
-        if (pObject != mpObject) {
-            T* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    AutoRefCount_s005a_4250& operator=(const AutoRefCount_s005a_4250& x) { return operator=(x.mpObject); }
-    T*& AsOutParam() {
-        if (mpObject) {
-            T* const p = mpObject;
-            mpObject = 0;
-            p->Release();
-        }
-        return mpObject;
-    }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-};
-}
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s005a_4250 {
@@ -487,15 +443,15 @@ public:
     cSPColorRGB_s005a_4250 mBaseColor;     // +0x24
     cSPColorRGB_s005a_4250 mDisplayColor;  // +0x30
     EA::RectT_s005a_4250 mOriginalArea;    // +0x3c
-    EA::AutoRefCount_s005a_4250<IWindow_s005a_4250> mWinFrame;      // +0x4c
-    EA::AutoRefCount_s005a_4250<IWindow_s005a_4250> mWinFrameGlow;  // +0x50
-    EA::AutoRefCount_s005a_4250<IWindow_s005a_4250> mWinShine;      // +0x54
-    EA::AutoRefCount_s005a_4250<IWindow_s005a_4250> mWinColor;      // +0x58
-    EA::AutoRefCount_s005a_4250<IWindow_s005a_4250> mWinRoot;       // +0x5c
-    EA::AutoRefCount_s005a_4250<IWindow_s005a_4250> mWinExpansion;  // +0x60
-    EA::AutoRefCount_s005a_4250<EA::COM::IUnknown32_s005a_4250> mOwner;  // +0x64
-    eastl::sp_vector_s005a_4250<EA::AutoRefCount_s005a_4250<cSPColorSwatch_s005a_4250> > mExpansionSwatches;  // +0x68
-    EA::AutoRefCount_s005a_4250<cPropertyList_s005a_4250> mColorPickerConfig;  // +0x7c
+    EA::AutoRefCount<IWindow_s005a_4250> mWinFrame;      // +0x4c
+    EA::AutoRefCount<IWindow_s005a_4250> mWinFrameGlow;  // +0x50
+    EA::AutoRefCount<IWindow_s005a_4250> mWinShine;      // +0x54
+    EA::AutoRefCount<IWindow_s005a_4250> mWinColor;      // +0x58
+    EA::AutoRefCount<IWindow_s005a_4250> mWinRoot;       // +0x5c
+    EA::AutoRefCount<IWindow_s005a_4250> mWinExpansion;  // +0x60
+    EA::AutoRefCount<EA::COM::IUnknown32_s005a_4250> mOwner;  // +0x64
+    eastl::sp_vector_s005a_4250<EA::AutoRefCount<cSPColorSwatch_s005a_4250> > mExpansionSwatches;  // +0x68
+    EA::AutoRefCount<cPropertyList_s005a_4250> mColorPickerConfig;  // +0x7c
     EA::Stopwatch_s005a_4250 mTimerDoubleClick;  // +0x80
     uint32_t mCurrMouseDownTime;      // +0x98
     uint32_t mLastMouseDownTime;      // +0x9c
@@ -523,7 +479,7 @@ public:
 uint32_t ColorRGBToU32(const cSPColorRGB_s005a_4250* c);  // 0x00458a40
 class cSPEditorColorPicker_s005a_4250 : public EA::RefCountVTemplate_s005a_4250<int>, public EA::COM::IUnknown32_s005a_4250 {
 public:
-    EA::AutoRefCount_s005a_4250<cSPColorSwatch_s005a_4250> mSelectedSwatch;  // +0xc
+    EA::AutoRefCount<cSPColorSwatch_s005a_4250> mSelectedSwatch;  // +0xc
     IWindow_s005a_4250* mWinRoot;          // +0x10
     float mRootWidth;           // +0x14
     float mRootHeight;          // +0x18
@@ -532,7 +488,7 @@ public:
     int mSelectedIndex;         // +0x2c
     eastl::sp_vector_s005a_4250<cSPColorSwatch_s005a_4250*> mSwatches;  // +0x30
     int mNumColors;             // +0x44
-    EA::AutoRefCount_s005a_4250<cPropertyList_s005a_4250> mColorPickerConfig;  // +0x48
+    EA::AutoRefCount<cPropertyList_s005a_4250> mColorPickerConfig;  // +0x48
 
     void GetSwatchArea(cSPColorRGB_s005a_4250* out, int index, int unused);  // 0x005a4750
     void SetArea(EA::RectT_s005a_4250 area);                                 // 0x005a4800
@@ -561,34 +517,7 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INT
 struct IDrawable_s005a_51c0;
 namespace EA {
 template <typename T>
-class AutoRefCount_s005a_51c0 {
-public:
-    T* mpObject;
-    AutoRefCount_s005a_51c0() : mpObject(0) {}
-    AutoRefCount_s005a_51c0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    AutoRefCount_s005a_51c0(const AutoRefCount_s005a_51c0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount_s005a_51c0() { if (mpObject) mpObject->Release(); }
-    AutoRefCount_s005a_51c0& operator=(T* pObject) {
-        if (pObject != mpObject) {
-            T* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    AutoRefCount_s005a_51c0& operator=(const AutoRefCount_s005a_51c0& x) { return operator=(x.mpObject); }
-    T*& AsOutParam() {
-        if (mpObject) { T* const p = mpObject; mpObject = 0; p->Release(); }
-        return mpObject;
-    }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-};
-}
-namespace EA {
-template <typename T>
-class AutoRefCountOOL : public AutoRefCount_s005a_51c0<T> {
+class AutoRefCountOOL : public EA::AutoRefCount<T> {
 public:
     __declspec(noinline) AutoRefCountOOL& operator=(T* pObject);
 };
@@ -816,15 +745,15 @@ public:
     ColorPOD mBaseColor;     // +0x24
     ColorPOD mDisplayColor;  // +0x30
     EA::RectT_s005a_51c0 mOriginalArea;    // +0x3c
-    EA::AutoRefCount_s005a_51c0<IWindow_s005a_51c0> mWinFrame;      // +0x4c
-    EA::AutoRefCount_s005a_51c0<IWindow_s005a_51c0> mWinFrameGlow;  // +0x50
-    EA::AutoRefCount_s005a_51c0<IWindow_s005a_51c0> mWinShine;      // +0x54
-    EA::AutoRefCount_s005a_51c0<IWindow_s005a_51c0> mWinColor;      // +0x58
-    EA::AutoRefCount_s005a_51c0<IWindow_s005a_51c0> mWinRoot;       // +0x5c
+    EA::AutoRefCount<IWindow_s005a_51c0> mWinFrame;      // +0x4c
+    EA::AutoRefCount<IWindow_s005a_51c0> mWinFrameGlow;  // +0x50
+    EA::AutoRefCount<IWindow_s005a_51c0> mWinShine;      // +0x54
+    EA::AutoRefCount<IWindow_s005a_51c0> mWinColor;      // +0x58
+    EA::AutoRefCount<IWindow_s005a_51c0> mWinRoot;       // +0x5c
     EA::AutoRefCountOOL<IWindow_s005a_51c0> mWinExpansion;  // +0x60
-    EA::AutoRefCount_s005a_51c0<EA::COM::IUnknown32_s005a_51c0> mOwner;  // +0x64
-    eastl::sp_vector_s005a_51c0<EA::AutoRefCount_s005a_51c0<cSPColorSwatch_s005a_51c0> > mExpansionSwatches;  // +0x68
-    EA::AutoRefCount_s005a_51c0<cPropertyList_s005a_51c0> mColorPickerConfig;  // +0x7c
+    EA::AutoRefCount<EA::COM::IUnknown32_s005a_51c0> mOwner;  // +0x64
+    eastl::sp_vector_s005a_51c0<EA::AutoRefCount<cSPColorSwatch_s005a_51c0> > mExpansionSwatches;  // +0x68
+    EA::AutoRefCount<cPropertyList_s005a_51c0> mColorPickerConfig;  // +0x7c
     EA::Stopwatch_s005a_51c0 mTimerDoubleClick;  // +0x80
     uint32_t mCurrMouseDownTime;      // +0x98
     uint32_t mLastMouseDownTime;      // +0x9c
@@ -866,7 +795,7 @@ public:
 class cXBase { public: virtual int v0(); };
 class cX : public SP::cEditorResource_s005a_51c0, public cXBase {
 public:
-    EA::AutoRefCount_s005a_51c0<EA::COM::IUnknown32_s005a_51c0> mPtrC;  // +0xc
+    EA::AutoRefCount<EA::COM::IUnknown32_s005a_51c0> mPtrC;  // +0xc
     void* mPtr10;     // +0x10
     float mFloat14;   // +0x14
     float mFloat18;   // +0x18
@@ -875,7 +804,7 @@ public:
     uint32_t mInt2c;  // +0x2c
     eastl::sp_vector_s005a_51c0<void*> mVec30;  // +0x30
     void* mPtr44;     // +0x44
-    EA::AutoRefCount_s005a_51c0<EA::COM::IUnknown32_s005a_51c0> mPtr48;  // +0x48
+    EA::AutoRefCount<EA::COM::IUnknown32_s005a_51c0> mPtr48;  // +0x48
     void* mPtr4c;     // +0x4c
     cX();
     virtual ~cX();
@@ -1413,7 +1342,7 @@ bool cSPEditorColorPicker::Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, 
 
         for (int i = 0; i < n; i++) {
             cSPColorSwatch* sw = new("UI", 0, 0, 0, 0) cSPColorSwatch();
-            EA::AutoRefCount_s005a_5ec0<cSPColorSwatch> ref(sw);
+            EA::AutoRefCount<cSPColorSwatch> ref(sw);
             if (sw) {
                 const cSPColorRGB_s005a_5ec0* c;
                 cSPColorRGB_s005a_5ec0 tmp;
@@ -1434,7 +1363,7 @@ bool cSPEditorColorPicker::Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, 
 
         if (hasCustom) {
             cSPColorSwatch* sw = new("UI", 0, 0, 0, 0) cSPColorSwatch();
-            EA::AutoRefCount_s005a_5ec0<cSPColorSwatch> ref(sw);
+            EA::AutoRefCount<cSPColorSwatch> ref(sw);
             if (sw) {
                 sw->mCustomColor = true;
                 cSPColorRGB_s005a_5ec0 color;
@@ -1451,7 +1380,7 @@ bool cSPEditorColorPicker::Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, 
 
         if (hasDefault) {
             cSPColorSwatch* sw = new("UI", 0, 0, 0, 0) cSPColorSwatch();
-            EA::AutoRefCount_s005a_5ec0<cSPColorSwatch> ref(sw);
+            EA::AutoRefCount<cSPColorSwatch> ref(sw);
             if (sw) {
                 sw->mIsDefaultColor = true;
                 cSPColorRGB_s005a_5ec0 color;
