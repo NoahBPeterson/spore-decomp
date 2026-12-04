@@ -15,15 +15,6 @@ namespace SP { class cHeightRanges; }
 
 namespace SP {
 
-// A map slot as retail's cTerrainMapSet uses it: a bare pointer, zeroed by the constructor and released in a loop by
-// the destructor (0x00f92a50, 0x00f92b10, 0x00f92b90, 0x00f92be0), not an EA::AutoRefCount member.
-struct cTerrainMapRef {
-  SP::cTerrainMapBase* mpObject;
-  SP::cTerrainMapBase* get() const { return mpObject; }
-  SP::cTerrainMapBase* operator->() const { return mpObject; }
-  operator SP::cTerrainMapBase*() const { return mpObject; }
-};
-
 // dev size 0x5c -> retail size 0x5c (3 members exact-backed, 0 conflicts, 0 retail-only, 7 unverified)
 // evidence: view s00b7daf0 is the evidence: 3 of 3 shared members agree with the re-laid offsets, 4 byte-exact users, shifts [0], declared size 0x40
 #pragma pack(push, 4)
@@ -63,7 +54,7 @@ class cTerrainMapSet : public EA::RefCountTemplate<int> /* +0x0 */ {
   float GetAbsoluteDynamicWaterHeight() const;                           // dev only
 
  public:  // data (retail offsets)
-  SP::cTerrainMapRef mMaps[11];                                // 0x008 relaid
+  EA::AutoRefCount<SP::cTerrainMapBase> mMaps[11];             // 0x008 relaid
   float mRadius;                                               // 0x034 exact:s00b7daf0
   float mMaxHeight;                                            // 0x038 exact:s00b7daf0
   float mWaterHeight;                                          // 0x03c exact:s00b7daf0
