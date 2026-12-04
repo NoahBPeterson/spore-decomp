@@ -479,16 +479,6 @@ class IUnknown32_s005e_f440 {
 }
 }
 namespace EA {
-namespace ResourceMan {
-struct Key_s005e_f440 {
-  unsigned int mInstance, mType, mGroup;
-  Key_s005e_f440() : mInstance(0), mType(0), mGroup(0) {}
-  Key_s005e_f440(unsigned int instance, unsigned int type, unsigned int group)
-      : mInstance(instance), mType(type), mGroup(group) {}
-};  // namespace ResourceMan
-}
-}
-namespace EA {
 namespace UTFWin {
 class IWinProc_s005e_f440;
 }
@@ -579,14 +569,13 @@ struct AutoHandler_s005e_f440 {
 }
 }
 using EA::AutoRefCount_s005e_f440;
-using EA::ResourceMan::Key_s005e_f440;
 using EA::UTFWin::IWindow_s005e_f440;
 using EA::UTFWin::IWinProc_s005e_f440;
 using EA::UTFWin::Message_s005e_f440;
 class cSPUILayout_s005e_f440 : public EA::RefCountVTemplate_s005e_f440<int> {
  public:
   cSPUILayout_s005e_f440();                                                                   // 0x00810000
-  void Init(const Key_s005e_f440& key, bool visible, uint32_t parentID);                      // 0x008120d0
+  void Init(const EA::ResourceMan::Key& key, bool visible, uint32_t parentID);                      // 0x008120d0
   void SetParentWin(IWindow_s005e_f440* window, bool visible, uint32_t parentID);             // 0x008121b0
   IWindow_s005e_f440* FindWindowByID(uint32_t id, bool recursive);                            // 0x008105b0
   uint32_t pad[4];
@@ -595,7 +584,7 @@ namespace SPUIHelpers {
 void SetWindowAreaToParent(IWindow_s005e_f440* window);                    // 0x00806bf0
 }
 namespace SPUIHelpers {
-void SetWindowImage(IWindow_s005e_f440* window, const Key_s005e_f440* key, int index);  // 0x00807bb0
+void SetWindowImage(IWindow_s005e_f440* window, const EA::ResourceMan::Key* key, int index);  // 0x00807bb0
 }
 namespace SP {
 namespace Editor {
@@ -638,7 +627,7 @@ namespace SP {
 bool GetPropertyAsText(cPropertyList_s005e_f440* list, uint32_t id, cString_s005e_f440* result);     // 0x006a1360
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005e_f440* list, uint32_t id, Key_s005e_f440* result);          // 0x006a1250
+bool GetPropertyAsKey(cPropertyList_s005e_f440* list, uint32_t id, EA::ResourceMan::Key* result);          // 0x006a1250
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005e_f440* list, uint32_t id, void* result); // 0x006a12a0
@@ -652,8 +641,8 @@ class cSPPaletteItem_s005e_f440 : public EA::RefCountVTemplate_s005e_f440<int>, 
   virtual int AddRef();
   virtual int Release();
   virtual void* Cast(uint32_t typeID) const;
-  Key_s005e_f440 mItemKey;       // +0xc
-  Key_s005e_f440 mThumbnailKey;  // +0x18
+  EA::ResourceMan::Key mItemKey;       // +0xc
+  EA::ResourceMan::Key mThumbnailKey;  // +0x18
 };
 }
 namespace SP {
@@ -677,13 +666,13 @@ struct cSPPaletteInfo_s005e_f440 : public EA::RefCountTemplate_s005e_f440<int> {
 namespace SP {
 class cSPSwatch_s005e_f440 : public IWinProc_s005e_f440 {
  public:
-  void Init(const Key_s005e_f440& key, IWindow_s005e_f440* window, int a, int b, int c, int d, int e);  // 0x005f4f80
+  void Init(const EA::ResourceMan::Key& key, IWindow_s005e_f440* window, int a, int b, int c, int d, int e);  // 0x005f4f80
   void SetBackground(uint32_t id);       // 0x005f2270
   void SetShowName(bool show);           // 0x005f2260
   void SetPlannerMode(bool on);          // 0x005f21c0
   void SetImage(uint32_t id, bool on);   // 0x005f2d00
   PV(4) PV(5) PV(6) PV(7)
-  virtual void SetModelKey(const Key_s005e_f440* key);  // +0x24 0x005f4080
+  virtual void SetModelKey(const EA::ResourceMan::Key* key);  // +0x24 0x005f4080
   PV(10)
   virtual void SetRotatable(bool on);    // +0x2c
   PV(12) PV(13)
@@ -741,7 +730,7 @@ class cPlannerEditMessage : public EA::Messaging::IHandler_s005e_f440, public EA
  public:
   virtual bool HandleMessage(uint32_t, void*);
   Editor::eEditorConfig_s005e_f440 mWhichEditor;  // +0xc
-  Key_s005e_f440 mModelKey;                       // +0x10
+  EA::ResourceMan::Key mModelKey;                       // +0x10
   uint32_t mSlotID;                    // +0x1c
 };
 }
@@ -766,7 +755,7 @@ class cSPPaletteItemUIPlannerEdit_s005e_f440 : public cSPPaletteItemUI_s005e_f44
   AutoRefCount_s005e_f440<cSPUILayout_s005e_f440> mLayout;         // +0x38
   AutoRefCount_s005e_f440<cSPSwatch_s005e_f440> mSwatch;           // +0x3c
   EA::Messaging::AutoHandler_s005e_f440 mAutoMsgHandler;  // +0x40
-  Key_s005e_f440 mModelKey;                             // +0x54
+  EA::ResourceMan::Key mModelKey;                             // +0x54
   Editor::eEditorConfig_s005e_f440 mWhichEditor;        // +0x60
   AutoRefCount_s005e_f440<cSPPaletteInfo_s005e_f440> mInfo;        // +0x64
   bool mLocked;                              // +0x68
@@ -1092,7 +1081,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
     return;
   mInfo = info;
   mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005e_f440();
-  mLayout->Init(Key_s005e_f440(0x4e39eb54, 0x510a95b, 0x40464100), true, 0x5b598fa);
+  mLayout->Init(EA::ResourceMan::Key(0x4e39eb54, 0x510a95b, 0x40464100), true, 0x5b598fa);
   mLayout->SetParentWin(window, true, 0x5b598fa);
   mWinRoot = mLayout->FindWindowByID(0xffffffff, true);
   SPUIHelpers::SetWindowAreaToParent(mWinRoot);
@@ -1101,7 +1090,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
   if (mWinSwatch) {
     mSwatch = SwatchManager()->CreateSwatch(0);
     if (mSwatch) {
-      mSwatch->Init(Key_s005e_f440(0, 0, 0), mWinSwatch, 1, 0, 2, 0, -1);
+      mSwatch->Init(EA::ResourceMan::Key(0, 0, 0), mWinSwatch, 1, 0, 2, 0, -1);
       mSwatch->SetBackground(0xb0d43c20);
       if (gbSwatchPlannerMode) {
         mSwatch->SetShowName(false);
@@ -1122,7 +1111,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
     IWindow_s005e_f440* captionWin = mLayout->FindWindowByID(0x33854f3f, true);
     if (captionWin && GetPropertyAsText(propList, 0x33854b51, &caption))
       captionWin->SetCaption(caption.GetText());
-    Key_s005e_f440 imageKey(0, 0, 0);
+    EA::ResourceMan::Key imageKey(0, 0, 0);
     mWinIcon = mLayout->FindWindowByID(0xd38561ca, true);
     if (mWinIcon && GetPropertyAsKey(propList, 0x4294753, &imageKey))
       SPUIHelpers::SetWindowImage(mWinIcon, &imageKey, -1);
