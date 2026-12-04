@@ -147,11 +147,11 @@ class Raster {
   unsigned int Fill(void const *, unsigned char);                        // 0x011f0000
   unsigned int D3D9GetStreamedMipLevelSize(unsigned char) const;         // 0x011f0270
   static void RegisterArenaReadCallbacks();                              // 0x011f0820
-  unsigned short GetWidth() const;                                       // dev only
+  unsigned short GetWidth() const { return m_width; }                    // dev only
   rw::graphics::Raster::Format GetFormat() const;                        // dev only
   unsigned int GetLinearBufferSize(unsigned char) const;                 // dev only
-  unsigned short GetHeight() const;                                      // dev only
-  unsigned char GetDepth() const;                                        // dev only
+  unsigned short GetHeight() const { return m_height; }                  // dev only
+  unsigned char GetDepth() const { return m_depth; }                     // dev only
   int GetType() const;                                                   // dev only
   rw::graphics::Raster::CubeMapFace GetActiveFace() const;               // dev only
   void SetActiveFace(rw::graphics::Raster::CubeMapFace);                 // dev only

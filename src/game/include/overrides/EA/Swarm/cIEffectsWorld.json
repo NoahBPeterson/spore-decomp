@@ -1,0 +1,8 @@
+{
+  "EA::Swarm::cIEffectsWorld": {
+    "evidence": "dev-only virtual KillOrphanedEffects() is absent in retail: SPSkinnerPaintSystem::HandleUpdateMessage (0x00521d70) dispatches ManualUpdate through slot 15 (+0x3c)",
+    "retail_vtable": [
+      "slot 15 (+0x3c): ManualUpdate(float, float, EA::Swarm::cComponentStats *) (KillOrphanedEffects removed)"
+    ]
+  }
+}

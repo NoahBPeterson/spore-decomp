@@ -15,10 +15,10 @@ struct cSPMatrix3 : public rw::math::fpu::Matrix33Template<float,0> /* +0x0 */ {
  public:
   cSPMatrix3(rw::math::fpu::Matrix33Template<float, 0> const &);         // dev only
   cSPVector3 const & operator[](int) const;                              // dev only
-  cSPMatrix3(cSPMatrix3 const &);                                        // dev only
+  cSPMatrix3(cSPMatrix3 const & o) : rw::math::fpu::Matrix33Template<float, 0>(o) {} // dev only
   cSPMatrix3(float, float, float, float, float, float, float, float, float); // dev only
   cSPMatrix3 & operator=(rw::math::fpu::Matrix33Template<float, 0> const &); // dev only
-  cSPMatrix3();                                                          // dev only
+  cSPMatrix3();                                                          // 0x00402ab0
   cSPVector3 & operator[](int);                                          // dev only
 
  public:  // data (retail offsets)

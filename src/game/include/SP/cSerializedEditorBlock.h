@@ -18,7 +18,7 @@ struct cSerializedEditorBlock {
     kMaxPaintRegions = 8,
     kMaxDeformHandles = 8,
   };
-  cSerializedEditorBlock(SP::cSerializedEditorBlock const &);            // dev only
+  cSerializedEditorBlock(SP::cSerializedEditorBlock const &);            // 0x004721e0
   cSerializedEditorBlock();                                              // dev only
 
  public:  // data (retail offsets)

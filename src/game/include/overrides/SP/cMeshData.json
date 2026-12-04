@@ -1,0 +1,47 @@
+{
+  "SP::cMeshData": {
+    "decl_overrides": [
+      {
+        "decl": "SP::cMDSection & Section(int)",
+        "replace": "SP::cMDSection & Section(int i) { return mSections[i]; }",
+        "evidence": "retail inlines Section(int) in SPEditorExportUtilities (0x0046f8a0, 0x0046ff00)"
+      },
+      {
+        "decl": "bool HasEltIndices(int)",
+        "replace": "bool HasEltIndices(int s) { return mSections[s].HasEltIndices(); }",
+        "evidence": "retail inlines HasEltIndices(int) in SPEditorExportUtilities (0x0046ff00)"
+      },
+      {
+        "decl": "SP::cIndexArrayRef & EltIndices(int, int)",
+        "replace": "SP::cIndexArrayRef & EltIndices(int s, int f) { SP::cMDSection& sec = Section(s); { int idx = sec.mFormat.mpBegin[f].mIndices; return sec.EltIndices(idx); } }",
+        "evidence": "retail inlines EltIndices(int, int) in SPEditorExportUtilities (0x0046ff00)"
+      },
+      {
+        "decl": "SP::cIndexArrayRef & VertIndices(int)",
+        "replace": "SP::cIndexArrayRef & VertIndices(int s) { return mSections[s].mVertIndices; }",
+        "evidence": "retail inlines VertIndices(int) in SPEditorExportUtilities (0x0046ff00)"
+      },
+      {
+        "decl": "SP::cMDPrimitive & Primitive(int)",
+        "replace": "SP::cMDPrimitive & Primitive(int i) { return mPrimitives[i]; }",
+        "evidence": "retail inlines Primitive(int) in SPEditorExportUtilities (0x0046ff00)"
+      },
+      {
+        "decl": "SP::cEltArrayRef & EltArrayElts(int)",
+        "replace": "SP::cEltArrayRef & EltArrayElts(int i) { return mEltArrays[i].mArray; }",
+        "evidence": "retail inlines EltArrayElts(int) in SPEditorExportUtilities (0x0046ff00)"
+      },
+      {
+        "decl": "SP::cMDFormatEntry & FormatEntry(int, int)",
+        "replace": "SP::cMDFormatEntry & FormatEntry(int s, int f) { return Section(s).FormatEntry(f); }",
+        "evidence": "retail inlines FormatEntry(int, int) in SPEditorExportUtilities (0x0046ff00)"
+      },
+      {
+        "decl": "SP::cEltArrayRef & EltArrayElts(int, int)",
+        "replace": "SP::cEltArrayRef & EltArrayElts(int s, int f) { int i = FormatEntry(s, f).mElts; return EltArrayElts(i); }",
+        "evidence": "retail inlines EltArrayElts(int, int) in SPEditorExportUtilities (0x0046ff00)"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

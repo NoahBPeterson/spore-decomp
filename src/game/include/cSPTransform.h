@@ -45,11 +45,11 @@ struct cSPTransform {
   cSPMatrix3 const & Rotation() const;                                   // dev only
   float Scale() const;                                                   // dev only
   cSPVector3 const & Translation() const;                                // dev only
-  cSPTransform();                                                        // dev only
+  cSPTransform();                                                        // 0x00409930
   cSPTransform(cSPTransform const &);                                    // dev only
-  void SetRotation(cSPMatrix3 const &);                                  // dev only
-  void SetTranslation(cSPVector3 const &);                               // dev only
-  void SetScale(float);                                                  // dev only
+  void SetRotation(cSPMatrix3 const & r) { mRotation = r; mFlags |= kHasRotation; mModificationCount++; } // dev only
+  void SetTranslation(cSPVector3 const & p) { mTranslation = p; mFlags |= kHasTranslation; mModificationCount++; } // dev only
+  void SetScale(float s) { mScale = s; mModificationCount++; }           // dev only
   void TransformPoint(cSPVector3 &) const;                               // dev only
   void MakeIdentity();                                                   // dev only
   void PreTransformBy(cSPTransform const &);                             // dev only

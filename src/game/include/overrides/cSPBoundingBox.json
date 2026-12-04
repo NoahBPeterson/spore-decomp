@@ -1,0 +1,23 @@
+{
+  "cSPBoundingBox": {
+    "decl_overrides": [
+      {
+        "decl": "cSPBoundingBox()",
+        "replace": "cSPBoundingBox() {}",
+        "evidence": "retail inlines empty default constructor in SPEditorExportUtilities (0x00471000, 0x00471830, 0x00471b50, 0x00471ec0)"
+      },
+      {
+        "decl": "bool IsEmpty() const",
+        "replace": "bool IsEmpty() const { return Component(mMin, 0) > Component(mMax, 0); }",
+        "evidence": "retail inlines mMin.x > mMax.x empty check in SPEditorExportUtilities (0x00471830, 0x00471b50)"
+      }
+    ],
+    "evidence": "declaration overrides only (plus retail address comments: AddBoundingBox 0x0043f050, Center 0x00409b90, MakeEmpty 0x00409c00, MakeCube 0x00409ce0, operator= 0x00511140); layout is the PDB layout",
+    "extra_methods": [
+      {
+        "decl": "static inline const float& Component(cSPVector3 const & v, int i) { return (&v.x)[i]; }",
+        "evidence": "retail /Od inlines mMin[0] > mMax[0] indexed access in SPEditorExportUtilities (0x00471830, 0x00471b50)"
+      }
+    ]
+  }
+}

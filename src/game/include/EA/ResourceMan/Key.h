@@ -45,7 +45,7 @@ namespace ResourceMan {
 class Key {
  public:
   Key() : mInstance(0), mType(0), mGroup(0) {}                           // dev only
-  Key(unsigned int instance, unsigned __int64 type, unsigned int group) : mInstance(instance), mType(static_cast<unsigned int>(type)), mGroup(group) {} // dev only
+  Key(unsigned __int64 instance, unsigned int type, unsigned int group) : mInstance(static_cast<unsigned int>(instance)), mType(type), mGroup(group) {} // dev only
   void SetLongInstanceId(unsigned __int64);                              // dev only
   unsigned __int64 GetLongInstanceId() const;                            // dev only
 

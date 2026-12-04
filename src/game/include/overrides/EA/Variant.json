@@ -49,6 +49,29 @@
       {
         "decl": "Variant(EA::Variant const & x) : mFlags(0), mTypeId(0) { *this = x; }",
         "evidence": "s00612270 (byte-exact 0x612d50 UninitializedCopy, 0x612a90 DestructRange) and s006a11b0 (cDirectPropertyList constructor 0x6a1ca0, byte-exact: `mov word [this+0x50],0 / mov word [this+0x52],0` for the embedded Variant, EH frame for its destructor) inline the Variant constructors and destructor: no retail function, the copy constructor stores flags and type id zero then calls operator= (0x542b80), the destructor calls Destruct(0) (0x93db80) when flag bit 4 is set"
+      },
+      {
+        "decl": "bool * GetBool() const",
+        "va": "0041e920",
+        "evidence": "typed value accessor for bool used in SPEditorExportUtilities (0x0046c000, 0x00471000)"
+      },
+      {
+        "decl": "int * GetInt() const",
+        "va": "0041e990",
+        "evidence": "typed value accessor for int used in SPEditorExportUtilities (0x00471000)"
+      },
+      {
+        "decl": "unsigned int * GetUint32() const",
+        "va": "0041ea00",
+        "evidence": "typed value accessor for uint32 used in SPEditorExportUtilities (0x0046c000)"
+      },
+      {
+        "decl": "template <typename T> EA::Variant & operator=(T const &)",
+        "evidence": "typed value assignment template (0x00428060 float, 0x00478300 cSPBoundingBox) used in SPEditorExportUtilities (0x00471000)"
+      },
+      {
+        "decl": "template <typename T> Variant(T const & x) : mFlags(0), mTypeId(0) { *this = x; }",
+        "evidence": "inline typed value constructor used in SPEditorExportUtilities (0x00471000)"
       }
     ],
     "evidence": "extra_methods only: the typed value accessors are retail-only (the dev PDB has no function: template instances the dev linker inlined). Each is `cmp word [this+0x12],id / cmp ..,0x10 / test byte [this+0x10],0x30 -> return [this] else this-if-type-nonzero`, falling back to a shared default-value getter; names chosen from the type, constness of the returned pointer unverified (no code difference). Layout is the PDB layout (0x14, flags +0x10, type id +0x12 confirmed by s00542980)",

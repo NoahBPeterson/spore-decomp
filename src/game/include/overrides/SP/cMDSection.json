@@ -1,0 +1,23 @@
+{
+  "SP::cMDSection": {
+    "decl_overrides": [
+      {
+        "decl": "bool HasEltIndices()",
+        "replace": "bool HasEltIndices() { return !mEltIndices.empty(); }",
+        "evidence": "retail inlines HasEltIndices() in SPEditorExportUtilities (0x00466e20, 0x0046ff00)"
+      },
+      {
+        "decl": "SP::cIndexArrayRef & EltIndices(int)",
+        "replace": "SP::cIndexArrayRef & EltIndices(int i) { return mEltIndices.mpBegin[i]; }",
+        "evidence": "retail inlines EltIndices(int) in SPEditorExportUtilities (0x0046ff00)"
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "SP::cMDFormatEntry & FormatEntry(int f) { return mFormat.mpBegin[f]; }",
+        "evidence": "inline format-entry accessor used by SP::cMeshData::FormatEntry in SPEditorExportUtilities (0x0046ff00)"
+      }
+    ],
+    "evidence": "declaration overrides and inline accessor only; layout is the PDB layout"
+  }
+}

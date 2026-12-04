@@ -1,0 +1,22 @@
+{
+  "cSPTransform": {
+    "decl_overrides": [
+      {
+        "decl": "void SetRotation(cSPMatrix3 const &)",
+        "replace": "void SetRotation(cSPMatrix3 const & r) { mRotation = r; mFlags |= kHasRotation; mModificationCount++; }",
+        "evidence": "retail inlines SetRotation in SPEditorExportUtilities (0x00471ec0)"
+      },
+      {
+        "decl": "void SetTranslation(cSPVector3 const &)",
+        "replace": "void SetTranslation(cSPVector3 const & p) { mTranslation = p; mFlags |= kHasTranslation; mModificationCount++; }",
+        "evidence": "retail inlines SetTranslation in SPEditorExportUtilities (0x00471ec0)"
+      },
+      {
+        "decl": "void SetScale(float)",
+        "replace": "void SetScale(float s) { mScale = s; mModificationCount++; }",
+        "evidence": "retail inlines SetScale in SPEditorExportUtilities (0x00471ec0)"
+      }
+    ],
+    "evidence": "declaration overrides only (plus cSPTransform() address 0x00409930); layout is the PDB layout"
+  }
+}

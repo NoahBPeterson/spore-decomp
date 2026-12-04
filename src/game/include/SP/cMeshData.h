@@ -28,21 +28,30 @@ struct cMeshData : public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > /* +
 
   SP::cMDElementArray & EltArray(int);                                   // dev only
   int NumSections();                                                     // dev only
-  SP::cMDSection & Section(int);                                         // dev only
-  bool HasEltIndices(int);                                               // dev only
-  SP::cIndexArrayRef & EltIndices(int, int);                             // dev only
-  SP::cIndexArrayRef & VertIndices(int);                                 // dev only
-  SP::cMDPrimitive & Primitive(int);                                     // dev only
+  SP::cMDSection & Section(int i) { return mSections[i]; }               // dev only
+  bool HasEltIndices(int s) { return mSections[s].HasEltIndices(); }     // dev only
+  SP::cIndexArrayRef & EltIndices(int s, int f) {                        // dev only
+    SP::cMDSection& sec = Section(s);
+    {
+      int idx = sec.mFormat.mpBegin[f].mIndices;
+      return sec.EltIndices(idx);
+    }
+  }
+  SP::cIndexArrayRef & VertIndices(int s) { return mSections[s].mVertIndices; } // dev only
+  SP::cMDPrimitive & Primitive(int i) { return mPrimitives[i]; }         // dev only
   cMeshData();                                                           // dev only
   int NumPrimitives();                                                   // dev only
   cMeshData(SP::cMeshData const &);                                      // dev only
   int NumPrimitiveElements();                                            // dev only
   int NumEltArrays();                                                    // dev only
-  SP::cEltArrayRef & EltArrayElts(int);                                  // dev only
+  SP::cEltArrayRef & EltArrayElts(int i) { return mEltArrays[i].mArray; } // dev only
   int NumFormatEntries(int);                                             // dev only
-  SP::cMDFormatEntry & FormatEntry(int, int);                            // dev only
+  SP::cMDFormatEntry & FormatEntry(int s, int f) { return Section(s).FormatEntry(f); } // dev only
   SP::cMDElementArray & EltArray(int, int);                              // dev only
-  SP::cEltArrayRef & EltArrayElts(int, int);                             // dev only
+  SP::cEltArrayRef & EltArrayElts(int s, int f) {                        // dev only
+    int i = FormatEntry(s, f).mElts;
+    return EltArrayElts(i);
+  }
   SP::cMeshData & operator=(SP::cMeshData const &);                      // dev only
 
  public:  // data (retail offsets)

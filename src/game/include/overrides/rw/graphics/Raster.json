@@ -1,0 +1,22 @@
+{
+  "rw::graphics::Raster": {
+    "decl_overrides": [
+      {
+        "decl": "unsigned short GetWidth() const",
+        "replace": "unsigned short GetWidth() const { return m_width; }",
+        "evidence": "retail inlines GetWidth() in SPEditorExportUtilities (0x0046f2a0)"
+      },
+      {
+        "decl": "unsigned short GetHeight() const",
+        "replace": "unsigned short GetHeight() const { return m_height; }",
+        "evidence": "retail inlines GetHeight() in SPEditorExportUtilities (0x0046f2a0)"
+      },
+      {
+        "decl": "unsigned char GetDepth() const",
+        "replace": "unsigned char GetDepth() const { return m_depth; }",
+        "evidence": "retail inlines GetDepth() in SPEditorExportUtilities (0x0046f2a0)"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}
