@@ -8,6 +8,16 @@
         "decl": "virtual nSPSkinner::cPaintBrushDescription * GetChain()",
         "replace": "// virtual nSPSkinner::cPaintBrushDescription * GetChain();",
         "evidence": "inherited directly from nSPSkinner::cPaintBrushDescription slot 3 (0x0053a4a0 has this=cPaintBrushDescription* at +0x08 without a sub ecx,8 adjustor thunk)"
+      },
+      {
+        "decl": "virtual int AddRef()",
+        "replace": "// virtual int AddRef();",
+        "evidence": "inherited directly from nSPSkinner::cPaintBrushDescription slots 0 and 1 (named there from 0x0053b160, which calls them through the +0x8 subobject); redeclaring them here added two slots to the primary vtable"
+      },
+      {
+        "decl": "virtual int Release()",
+        "replace": "// virtual int Release();",
+        "evidence": "inherited directly from nSPSkinner::cPaintBrushDescription slots 0 and 1 (named there from 0x0053b160, which calls them through the +0x8 subobject); redeclaring them here added two slots to the primary vtable"
       }
     ],
     "evidence": "mRuntimeComponentId (+0xb4) and GetChain() (slot 3) live on base nSPSkinner::cPaintBrushDescription (+0x08/+0xac); sizeof(cSPSkinPaintParticleDescription) remains 0xb8"

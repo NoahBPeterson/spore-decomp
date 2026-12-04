@@ -192,13 +192,12 @@ bool EA::XML::XmlTextWriter::WriteXmlHeader()
 // @ 0x00901a10
 EA::XML::XmlTextWriter::XmlTextWriter(bool bPretty, EA::XML::XmlTextWriter::OutputEncoding nEncoding)
     : mOutputEncoding(nEncoding),
-      mbFormatPretty((*(void**)this = (void*)g_143a1c0, bPretty)),  // XmlTextWriter vtable, stored after the encoding
+      mbFormatPretty(bPretty),
       mbSimpleElement(0),
       mnState(kStateChars),
       mnIndentLevel(0),
       mnIndentSpaces(2),
-      mLineEnd(kLineEndWindows),
-      mpOutputStream()
+      mLineEnd(kLineEndWindows)
 {
 }
 

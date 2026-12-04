@@ -20,8 +20,8 @@ struct cSPSkinPaintParticleDescription : public EA::Swarm::cDescription /* +0x0 
   virtual ~cSPSkinPaintParticleDescription();                            // slot 0, (no retail slot), dtor body dev only
 
   // vtable retail address unknown ({for `nSPSkinner::cPaintBrushDescription'} (retail vtable not located)): 4 retail slots, 4 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot)
-  virtual int Release();                                                 // slot 1, (no retail slot)
+  // virtual int AddRef();                                               // slot 0, inherited from nSPSkinner::cPaintBrushDescription
+  // virtual int Release();                                              // slot 1, inherited from nSPSkinner::cPaintBrushDescription
   // virtual ~cSPSkinPaintParticleDescription();                          // slot 2, (no retail slot) (declared above)
   // virtual nSPSkinner::cPaintBrushDescription * GetChain();            // slot 3, inherited from nSPSkinner::cPaintBrushDescription (0x0053a4a0)
 
