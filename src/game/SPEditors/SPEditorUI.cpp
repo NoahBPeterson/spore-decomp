@@ -62,12 +62,6 @@ union PackedKeyUnion {
 // ---- items of slice s005dbd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* pName, int flags = 0, unsigned int debugFlags = 0, const char* pFile = 0, int line = 0) throw();   // 0x00F473A0
 namespace EA {
-namespace ResourceMan {
-struct Key_s005d_bd20 { uint32_t mInstance, mType, mGroup; };
-}
-}
-using EA::ResourceMan::Key_s005d_bd20;
-namespace EA {
 namespace UTFWin {
 struct Message_s005d_bd20 {
     uint32_t pad0[2];
@@ -249,7 +243,7 @@ struct cRefObject2 {   // Release in slot 2
 namespace SP {
 class cSPEditorLoadDialog {
 public:
-    cSPEditorLoadDialog(Key_s005d_bd20* pKey);                        // 0x005FE600
+    cSPEditorLoadDialog(EA::ResourceMan::Key* pKey);                        // 0x005FE600
     virtual int AddRef();
     virtual int Release();
     void Setup(int source, bool bFlag);                    // 0x005FEA60
@@ -331,21 +325,21 @@ namespace SP {
 uint32_t RegionToPaletteID(int region);           // 0x004F3C40
 }
 namespace SP {
-void AssignKey(Key_s005d_bd20* pDst, const Key_s005d_bd20* pSrc);       // 0x00809DB0
+void AssignKey(EA::ResourceMan::Key* pDst, const EA::ResourceMan::Key* pSrc);       // 0x00809DB0
 }
 namespace SP {
-extern const Key_s005d_bd20 kEditorKeyA;                     // 0x01519940
+extern const EA::ResourceMan::Key kEditorKeyA;                     // 0x01519940
 }
 namespace SP {
-extern const Key_s005d_bd20 kEditorKeyB;                     // 0x0151994C
+extern const EA::ResourceMan::Key kEditorKeyB;                     // 0x0151994C
 }
 namespace SP {
 namespace EditorUtils {
-bool GetCreatorType(const Key_s005d_bd20* pKey);             // 0x00641900
+bool GetCreatorType(const EA::ResourceMan::Key* pKey);             // 0x00641900
 }
 }
 namespace SP {
-int GetUploadState(const Key_s005d_bd20* pKey);              // 0x00552300
+int GetUploadState(const EA::ResourceMan::Key* pKey);              // 0x00552300
 }
 namespace SP {
 class cEditorPlayModeController {
@@ -359,7 +353,7 @@ public:
 namespace SP {
 struct cEditorModel {
     char pad[0xc];
-    Key_s005d_bd20 mKey;                                     // +0xc
+    EA::ResourceMan::Key mKey;                                     // +0xc
 };
 }
 namespace SP {
@@ -405,7 +399,7 @@ public:
     void SetShowLoad(bool bShow);  // 0x005dcc90 (SP::cSPEditorUI::SetShowLoad)
     bool IsLoadDialog(uint32_t dialogID);  // 0x005dc250 (SP::cSPEditorUI::IsLoadDialog)
     void SetLoadDialogOptions(bool bUseDialog, int source, bool bFlag);  // 0x005dc280 (SP::cSPEditorUI::SetLoadDialogOptions)
-    bool OnPaletteDrop(cRect16 a, cRect16 b, Key_s005d_bd20 key);  // 0x005dc190 (SP::cSPEditorUI::OnPaletteDrop)
+    bool OnPaletteDrop(cRect16 a, cRect16 b, EA::ResourceMan::Key key);  // 0x005dc190 (SP::cSPEditorUI::OnPaletteDrop)
     void SelectKeyA();  // 0x005dc560 (SP::cSPEditorUI::SelectKeyA)
     void SelectKeyB();  // 0x005dc580 (SP::cSPEditorUI::SelectKeyB)
     void UpdateSaveButtons();  // 0x005dc800 (SP::cSPEditorUI::UpdateSaveButtons)
@@ -427,7 +421,7 @@ public:
     uint32_t pad94;
     int mGeneralMessageFadeTimer;                  // +0x98
     uint32_t pad9c[6];
-    Key_s005d_bd20 mKeyToLoad;                                // +0xb4
+    EA::ResourceMan::Key mKeyToLoad;                                // +0xb4
     uint32_t padc0[2];
     uint32_t mKeyToLoadType;                       // +0xc8
     uint32_t mCurrentDialogID;                     // +0xcc
@@ -470,16 +464,6 @@ struct Rectangle {
   float GetWidth() const { return x2 - x1; }
   float GetHeight() const { return y2 - y1; }
 };  // namespace Math
-}
-namespace EA {
-namespace ResourceMan {
-struct Key_s005d_cd80 {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-  Key_s005d_cd80(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
-};  // namespace ResourceMan
-}
 }
 namespace EA {
 namespace UTFWin {
@@ -604,7 +588,7 @@ class cSPUILayout_s005d_cd80 {
   virtual int AddRef();   // +0x04
   virtual int Release();  // +0x08
   cSPUILayout_s005d_cd80();
-  bool Init(const EA::ResourceMan::Key_s005d_cd80& key, bool visible, uint32_t parentID);  // 0x008120d0 (cSPUILayout::Init)
+  bool Init(const EA::ResourceMan::Key& key, bool visible, uint32_t parentID);  // 0x008120d0 (cSPUILayout::Init)
   void SetVisibility(bool visible);  // 0x00810590 (cSPUILayout::SetVisibility)
   IWindow_s005d_cd80* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
   void Shutdown(bool unused);  // 0x00811ad0 (cSPUILayout::Shutdown)
@@ -626,7 +610,7 @@ void CenterWindowInRect(IWindow_s005d_cd80* w, const Math::Rectangle& r);
 }
 namespace SP {
 namespace EditorUtils {
-bool GetCreatorType(const EA::ResourceMan::Key_s005d_cd80* key);
+bool GetCreatorType(const EA::ResourceMan::Key* key);
 }
 }
 namespace SP {
@@ -689,7 +673,7 @@ class cEditorModel_s005d_cd80 {
   PV(0)
   virtual uint32_t GetModelType();  // +0x04
   uint32_t pad04[2];
-  EA::ResourceMan::Key_s005d_cd80 mKey;        // +0x0c
+  EA::ResourceMan::Key mKey;        // +0x0c
   char pad18[0x40];
   int mSelectedType;                // +0x58
 };
@@ -767,7 +751,7 @@ namespace SP {
 extern const char kLayoutAllocName[];
 }
 namespace SP {
-extern const EA::ResourceMan::Key_s005d_cd80 kModalLayoutKey;  // 0x151991c
+extern const EA::ResourceMan::Key kModalLayoutKey;  // 0x151991c
 }
 namespace SP {
 extern const DialogDesc kDialogSaveA;               // 0x1519928
@@ -834,7 +818,7 @@ class cSPEditorUI_s005d_cd80 : public cSPUIAssetBrowserCallback_s005d_cd80, publ
   void StartListeningToMessages();  // 0x005dc380 (SP::cSPEditorUI::StartListeningToMessages)
   void UpdateUndoRedo(bool disabled);  // FUN_005dc970
   void UpdateSaveButtons();            // FUN_005dc800
-  bool CheckWarnings(bitset128 flags, bitset128 partFlags, EA::ResourceMan::Key_s005d_cd80 key);  // FUN_005dc190
+  bool CheckWarnings(bitset128 flags, bitset128 partFlags, EA::ResourceMan::Key key);  // FUN_005dc190
 
   void SetUIDisabled(bool disabled);
   void EnableRedoButton(bool enable);  // 0x005dce40 (SP::cSPEditorUI::EnableRedoButton)
@@ -1556,7 +1540,7 @@ uint32_t FUN_004bd850(uint32_t key)
 }
 
 // @ 0x005dc190
-bool SP::cSPEditorUI_s005d_bd20::OnPaletteDrop(SP::cRect16 a, SP::cRect16 b, Key_s005d_bd20 key)
+bool SP::cSPEditorUI_s005d_bd20::OnPaletteDrop(SP::cRect16 a, SP::cRect16 b, EA::ResourceMan::Key key)
 {
     const int region = SP::HitTestRegion(a, b);
     if (region != 0x1c) {
@@ -1676,7 +1660,7 @@ void SP::cSPEditorUI_s005d_bd20::UpdateSaveButtons()
     bool bSave = true;
     bool bSaveAs = false;
     bool bEnabled = true;
-    const Key_s005d_bd20* pKey = &mApp->GetEditorModel()->mKey;
+    const EA::ResourceMan::Key* pKey = &mApp->GetEditorModel()->mKey;
     if (EditorUtils::GetCreatorType(pKey)) {
         bSaveAs = true;
         bSave = false;
@@ -2094,7 +2078,7 @@ uint32_t cSPEditorUI_s005d_cd80::GetWarning(bitset128 flags)
     id = noA ? 0xf207647f : 0x7b355311;
   else
     id = noA ? 0xb129f37e : 0xa1520d7f;
-  if (CheckWarnings(flags, mApp->GetPartFlags(), EA::ResourceMan::Key_s005d_cd80(id, 0xb1b104, 0x490f6945)))
+  if (CheckWarnings(flags, mApp->GetPartFlags(), EA::ResourceMan::Key(id, 0xb1b104, 0x490f6945)))
     return id;
   return 0;
 }
