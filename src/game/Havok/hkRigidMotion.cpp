@@ -8,6 +8,7 @@ extern "C" char g_14a1808[];
 extern "C" char g_14a181c[];
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include <stddef.h>
 #include <math.h>
 #include <new>
@@ -41,7 +42,6 @@ class hkArray_s0108_8960 { public:
         m_capacityAndFlags = (int)(((unsigned)m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
     }
 };
-class hkVector4_s0108_8960 { public: float x, y, z, w; };
 class hkReferencedObject_s0108_8960 { public:
     uint16_t m_memSizeAndFlags;
     uint16_t m_referenceCount;
@@ -159,7 +159,7 @@ class hkEntity_s0108_8960 : public hkWorldObject_s0108_8960 { public:
 struct hkConstraintInfo { int m_maxSizeOfJacobians, m_sizeOfJacobians, m_sizeOfSchemas, m_numSolverResults; };
 class hkGenericConstraintDataScheme { public:
     hkConstraintInfo m_info;                 // +0x00
-    hkArray_s0108_8960<hkVector4_s0108_8960> m_data;               // +0x10
+    hkArray_s0108_8960<hkVector4> m_data;               // +0x10
     hkArray_s0108_8960<int> m_commands;                 // +0x1c
     void* m_modifiers[3];                    // +0x28
     void* m_motors[3];                       // +0x34
@@ -172,7 +172,7 @@ class hkGenericConstraintData : public hkConstraintData_s0108_8960 { public:
     struct RuntimeInfo { int m_sizeOfExternalRuntime; int m_numSolverResults; };
     virtual void getRuntimeInfo(hkBool_s0108_8960 wantRuntime, RuntimeInfo& infoOut) const;
 };
-static inline void copyVec4(hkVector4_s0108_8960* dst, const hkVector4_s0108_8960* src)
+static inline void copyVec4(hkVector4* dst, const hkVector4* src)
 {
     // raw 32-bit copies (no x87 load/store, so signalling NaN payloads survive)
     const uint32_t* s = (const uint32_t*)src; uint32_t* d = (uint32_t*)dst;
@@ -194,13 +194,13 @@ class hkConstraintConstructionKit { public:
     uint8_t m_pivotSpecifiedA;                   // +0x18
     uint8_t m_pivotSpecifiedB;                   // +0x19
     void begin(hkGenericConstraintData* data);
-    int setLinearDofWorld(const hkVector4_s0108_8960& dof, int index);
+    int setLinearDofWorld(const hkVector4& dof, int index);
     void constrainLinearDof(int index);
     void setAngularBasisABodyFrame();
     void setAngularBasisBBodyFrame();
     void constrainToAngularDof(int index);
-    int setPivotA(const hkVector4_s0108_8960& pivot);
-    int setPivotB(const hkVector4_s0108_8960& pivot);
+    int setPivotA(const hkVector4& pivot);
+    int setPivotB(const hkVector4& pivot);
     void end();
 };
 struct hk1dLinearBilateralConstraintInfo {
