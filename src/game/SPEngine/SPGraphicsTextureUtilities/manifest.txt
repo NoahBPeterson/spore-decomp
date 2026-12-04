@@ -32,3 +32,4 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??0cTexturePreload@SP@@QAE@H@Z  007b07e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MoveEndpointRange@@YAPAUEndpoint@@PAU1@00@Z  007af5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CopyBackwardEndpointRange@@YAPAUEndpoint@@PAU1@00@Z  007af6d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?WriteImageDataAsTexture@@YA_NPAUImgVec@@HHPAPAUImgObj@@@Z  007aff00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
