@@ -257,6 +257,7 @@ public:
     void addEntity(hkRigidBodyLocal* entity, int activation);
 };
 
+template<> inline int EA::RefCountTemplate<int>::AddRef() { return (mRefCount++) + 1; }
 struct EditorModelRef {
     cSPEditorModel* mpObject;
     EditorModelRef() : mpObject(0) {}
@@ -329,47 +330,85 @@ void cSPEditorPhysicsWorldOps::CreateFloorWorld(float size)
     body->removeReference();
 }
 
+template <int N> static __forceinline void EmScratchSlots() { uint32_t s[N]; }
+static __forceinline EditorModelRef* EmMoveInner(const EditorModelRef* first, const EditorModelRef* last, EditorModelRef* dest)
+{
+    return (EditorModelRef*)memcpy(dest, first, (uint32_t)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline void EmMoveMid(const EditorModelRef* first, const EditorModelRef* last, EditorModelRef* dest, EditorModelRef*& out)
+{
+    const bool bMove = true;
+    out = EmMoveInner(first, last, dest);
+    const bool bDone = true;
+}
+static __forceinline EditorModelRef* EmMoveOuter(const EditorModelRef* first, const EditorModelRef* last, EditorModelRef* dest)
+{
+    EditorModelRef* r;
+    EmMoveMid(first, last, dest, r);
+    return r;
+}
+
+static __forceinline unsigned EmGetNewCapacity(unsigned n)
+{
+    return n > 0 ? n * 2 : 1;
+}
+static __forceinline EditorModelRef* EmDoAllocate(EditorModelVector* v, unsigned n)
+{
+    EmScratchSlots<2>();
+    return n ? (EditorModelRef*)EASTL_Allocate(v->mAllocator, (uint32_t)(n * 4), 4, 0) : 0;
+}
+static __forceinline void EmDoFree(EditorModelRef* p, unsigned n)
+{
+    if (p && ((EastlBlockHeader*)p)[-1].mOwner) {
+        void* blk = p;
+        FreeRawBlock(blk);
+    }
+}
+static __forceinline EditorModelRef* EmCopyBackwardInner(EditorModelRef* first, EditorModelRef* last, EditorModelRef* dEnd)
+{
+    while (last != first) {
+        --last;
+        --dEnd;
+        dEnd->operator=(last->mpObject);
+    }
+    return dEnd;
+}
+static __forceinline EditorModelRef* EmCopyBackwardMid(EditorModelRef* first, EditorModelRef* last, EditorModelRef* dEnd)
+{
+    EmScratchSlots<2>();
+    return EmCopyBackwardInner(first, last, dEnd);
+}
+static __forceinline EditorModelRef* EmCopyBackward(EditorModelRef* first, EditorModelRef* last, EditorModelRef* dEnd)
+{
+    const bool b2 = false;
+    const bool b0 = false;
+    const bool b1 = false;
+    return EmCopyBackwardMid(first, last, dEnd);
+}
+
 // @ 0x004b9960
 void EditorModelVector::DoInsertValue(EditorModelRef* position, const EditorModelRef* value)
 {
-    if (mpEnd == mpCapacity) {
-        const int count = (int)(mpEnd - mpBegin);
-        const int capacity = (count > 0) ? count * 2 : 1;
-        EditorModelRef* pNew = capacity
-            ? (EditorModelRef*)EASTL_Allocate(mAllocator, (uint32_t)(capacity * 4), 4, 0)
-            : 0;
-        const EditorModelRef* pOld = mpBegin;
-        const int headCount = (int)(position - mpBegin);
-        EditorModelRef* pMid = (EditorModelRef*)memcpy(pNew, pOld, (uint32_t)((const char*)position - (const char*)pOld)) + headCount;
-        if (pMid)
-            new (pMid) EditorModelRef(*value);
-        const int tailCount = (int)(mpEnd - position);
-        EditorModelRef* pNewEnd = (EditorModelRef*)memcpy(pMid + 1, position,
-                            (uint32_t)((const char*)mpEnd - (const char*)position)) + tailCount;
-        if (mpBegin) {
-            EastlBlockHeader* pHeader = ((EastlBlockHeader*)mpBegin) - 1;
-            if (pHeader->mOwner)
-                FreeRawBlock(mpBegin);
-        }
-        mpBegin = pNew;
-        mpEnd = pNewEnd;
-        mpCapacity = pNew + capacity;
-    } else {
+    if (mpEnd != mpCapacity) {
         const EditorModelRef* pValue = value;
         if (!(pValue < position) && pValue < mpEnd)
-            pValue = value + 1;
-        EditorModelRef* pLast = mpEnd;
-        if (pLast)
-            new (pLast) EditorModelRef(mpEnd[-1]);
-        EditorModelRef* pDest = mpEnd;
-        EditorModelRef* pSrc = mpEnd - 1;
-        while (pSrc != position) {
-            --pSrc;
-            --pDest;
-            pDest->operator=(pSrc->mpObject);
-        }
+            ++pValue;
+        new (mpEnd) EditorModelRef(mpEnd[-1]);
+        EmCopyBackward(position, mpEnd - 1, mpEnd);
         position->operator=(pValue->mpObject);
         ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = EmGetNewCapacity(nPrevSize);
+        EditorModelRef* const pNewData = EmDoAllocate(this, nNewSize);
+        EditorModelRef* pNewEnd = EmMoveOuter(mpBegin, position, pNewData);
+        new (pNewEnd) EditorModelRef(*value);
+        ++pNewEnd;
+        pNewEnd = EmMoveOuter(position, mpEnd, pNewEnd);
+        EmDoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
