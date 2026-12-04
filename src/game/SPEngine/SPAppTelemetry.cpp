@@ -18,8 +18,6 @@
 
 extern const wchar_t g_TelemetryDatName[];           // 0x0141428c  L"telemetry.dat"
 extern const wchar_t g_TelemetrySessionFmt[];        // 0x014142a8  session format
-extern void* const g_vtbl_MessageBasicRC5_base[];    // 0x013eb90c
-extern void* const g_vtbl_MessageBasicRC5[];         // 0x013eb844
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
                      const char* file, int line);    // 0x00f473a0
@@ -29,6 +27,8 @@ void operator delete(void* p) throw();                       // 0x00f47380
 void operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
+                     const char* file, int line);
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 inline void* AppAlloc(size_t n) { return operator new[](n, "App", 0, 0, EASTL_ALLOC_FILE, 0xd1); }
@@ -48,12 +48,6 @@ void ReadTriple(IStream* stream, void* dst, int count, int flags);        // 0x0
 namespace SP {
 void WstrFormat(eastl::string16* s, const wchar_t* fmt, ...);  // 0x004e0850
 const wchar_t* GetBasePath();                                 // 0x00688cf0
-}
-
-// Helper for 0x0093bd50 (MemoryStream(const char* pName) ctor/init)
-static inline void InitMemoryStream(EA::IO::MemoryStream* stream, const char* name) {
-  typedef void (__thiscall *InitFn)(EA::IO::MemoryStream*, const char*);
-  ((InitFn)0x0093bd50)(stream, name);
 }
 
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -1037,30 +1031,27 @@ void SP::cTelemetry::PrepareFlush(EA::IO::MemoryStream* stream, unsigned int id)
   }
 }
 
+inline EA::Messaging::IMessageRC::IMessageRC() {}
+inline EA::Messaging::MessageRC::MessageRC() {}
+
 // @ 0x007ebce0
 __declspec(noinline) void SP::cTelemetry::Flush(unsigned int id)
 {
-  if (id == 0xffffffff || id < 7) {
-    EA::IO::MemoryStream* pNew =
-        (EA::IO::MemoryStream*)operator new[](sizeof(EA::IO::MemoryStream), "App", 0, 0, 0, 0);
-    if (pNew) InitMemoryStream(pNew, "App/Telemetry");
+  bool all = id == 0xffffffff;
+  if (all || id <= 6) {
+    EA::IO::MemoryStream* pNew = new ("App", 0, 0, 0, 0) EA::IO::MemoryStream("App/Telemetry");
     EA::IO::MemoryStream* pOld = mpStream.mpObject;
     if (pNew != pOld) {
       if (pNew) pNew->AddRef();
       mpStream.mpObject = pNew;
       if (pOld) pOld->Release();
     }
-    mpStream.mpObject->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
-    mpStream.mpObject->SetOption((EA::IO::MemoryStream::Options)2, 2.0f);
-    mpStream.mpObject->SetPosition(0, EA::IO::kPositionTypeBegin);
-    PrepareFlush(mpStream.mpObject, id);
+    mpStream->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    mpStream->SetOption((EA::IO::MemoryStream::Options)2, 2.0f);
+    mpStream->SetPosition(0, EA::IO::kPositionTypeBegin);
+    PrepareFlush(mpStream, id);
     FileDump();
     SP::MessageBasicRC<5> msg;
-    msg.mId = 0;
-    *(void* const**)&msg = g_vtbl_MessageBasicRC5_base;
-    msg.mRefCount.SetValue(0);
-    *(void* const**)&msg = g_vtbl_MessageBasicRC5;
-    msg.mRCFlags = 0;
     EA::Messaging::GetServer()->MessageSend(0x46d05ee, &msg, 0);
     if (mpStream.mpObject) {
       EA::IO::MemoryStream* p = mpStream.mpObject;
