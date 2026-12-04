@@ -33,6 +33,7 @@ extern "C" char g_16c780c[];
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -2676,21 +2677,16 @@ struct PollinatorHolder {
     char pad00[0x5c];
     cPollinatorLookup* mLookup; // +0x5c
 };
-class __declspec(align(16)) hkVector4_s00ee_d3f0 {
-public:
-    float x, y, z, w;
-    hkVector4_s00ee_d3f0() {}
-};
 struct RadialRay {
-    hkVector4_s00ee_d3f0 mPos;             // +0x00
+    hkVector4 mPos;             // +0x00
     float     mH0;              // +0x10
     float     mH1;              // +0x14
 };
 struct RayHitResult_s00ee_d3f0 {
     int       mStatus;          // +0x00
     unsigned  mPad04[3];
-    hkVector4_s00ee_d3f0 mPos;             // +0x10
-    hkVector4_s00ee_d3f0* mNormalOut;      // +0x20
+    hkVector4 mPos;             // +0x10
+    hkVector4* mNormalOut;      // +0x20
     float*    mDistOut;         // +0x24
     void*     mUserData;        // +0x28
     void*     mEntity;          // +0x2c
@@ -7575,7 +7571,7 @@ bool __cdecl f00eedc10(cSpinPoint* point, void* view)
         (void*)hit != view &&
         (((unsigned)hit[0xa8] >> 1) & 1) &&
         fabs(*(float*)((char*)hit + 0xb4)) <= radius) {
-        hkVector4_s00ee_d3f0 normal;
+        hkVector4 normal;
         RadialRay ray;
         ray.mPos.x = point->mX;
         ray.mPos.y = point->mY;
