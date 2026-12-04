@@ -343,9 +343,7 @@ struct ModeStrategy {                           // SP::cTribeModeStrategy single
     uint8_t mPad2F8[0x390 - 0x2f8];
     int32_t m390;                               // +0x390
 };
-struct cSPUILayout_s00cc_8ed0 {
-    void* FindWindowByID(int id, int flag);     // 0x008105b0
-};
+
 struct WinIface {                               // window handle returned by cSPUILayout
     PV(0) PV(1) PV(2)
     virtual WinIface* pv3(uint32_t tag);        // +0x0c
@@ -1573,7 +1571,7 @@ void FUN_00cc9830(int id, int value)
 {
     ModeStrategy* inst = (ModeStrategy*)SP::cTribeModeStrategy::Instance();
     ModeView* view = inst->pv27();
-    cSPUILayout_s00cc_8ed0* layout = (cSPUILayout_s00cc_8ed0*)view->m4C->GetBuffer();
+    cSPUILayout* layout = (cSPUILayout*)view->m4C->GetBuffer();
     WinIface* window = (WinIface*)layout->FindWindowByID(id, 1);
     WinIface* child;
     if (window != 0) {
@@ -1657,7 +1655,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
         return;
     }
 
-    cSPUILayout_s00cc_8ed0* layout = (cSPUILayout_s00cc_8ed0*)m4C->GetBuffer();
+    cSPUILayout* layout = (cSPUILayout*)m4C->GetBuffer();
     if (layout != 0) {
         WinIface* el = (WinIface*)layout->FindWindowByID(0x4cab570, 1);
         WinIface* window = el != 0 ? el->pv3(0x8ed27e7a) : 0;
