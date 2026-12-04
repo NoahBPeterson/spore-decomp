@@ -44,12 +44,16 @@ struct Civ {
     int FUN_00bf0c60(int a, int b, int c, int d); // 0x00bf0c60
 };
 struct ResKey { uint a, b, c; };
-
+struct cSPUILayout_s00d1_df40 {
+    void* FindWindowByID(uint id, int a);              // 0x008105b0
+    bool  Init(const ResKey* key, int flag, uint id);  // 0x008120d0
+    bool  SetParentWin(void* win, int flag, uint id);  // 0x008121b0
+};
 struct ConnectionDialog {
     void* ctor();                                      // 0x00810000
 };
 struct Wrapper {
-    cSPUILayout* mpLayout;                             // +0x04
+    cSPUILayout_s00d1_df40* mpLayout;                             // +0x04
     cCity*       mpCity;                               // +0x08
 };
 int   __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...);   // 0x009399c0
@@ -70,7 +74,7 @@ void __fastcall FUN_00d1df40(Wrapper* self, void* edx)
     int b1 = civ->FUN_00bf0c60(1, -1, -1, 0);
     int a2 = civ->FUN_00bf1fd0(2);
     int b2 = civ->FUN_00bf0c60(2, -1, -1, 0);
-    cSPUILayout* layout = self->mpLayout;
+    cSPUILayout_s00d1_df40* layout = self->mpLayout;
     wchar_t buf[32];
     IWin* w;
     w = (IWin*)layout->FindWindowByID(0x6256701, 1);
@@ -98,10 +102,10 @@ bool __fastcall FUN_00d1e180(Wrapper* self, void* edx, void* param_2)
     void* old = wself->mpLayout;
     if (d != old) {
         if (d) ((IRefS*)d)->Slot4();
-        wself->mpLayout = (cSPUILayout*)d;
+        wself->mpLayout = (cSPUILayout_s00d1_df40*)d;
         if (old) ((IRefS*)old)->Slot8();
     }
-    cSPUILayout* layout = wself->mpLayout;
+    cSPUILayout_s00d1_df40* layout = wself->mpLayout;
     ResKey key;
     key.a = 0x996e6398;
     key.b = 0x0510a95b;
