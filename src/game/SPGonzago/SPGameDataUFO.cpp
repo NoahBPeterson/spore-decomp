@@ -10,6 +10,7 @@ extern "C" char g_146be9c[];
 extern "C" char g_1570858[];
 extern "C" char g_1573290[];
 
+#include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cBehaviorTreeData.h"
@@ -1724,11 +1725,6 @@ inline float Length(const Vector3_s0105_b960& v)
 {
     return (float)sqrt((double)(v.z * v.z + v.y * v.y + v.x * v.x));
 }
-struct ResourceKey_s0105_b960 {
-    uint32_t mInstanceID;                        // +0x00
-    uint32_t mTypeID;                            // +0x04
-    uint32_t mGroupID;                           // +0x08
-};
 extern Vector3_s0105_b960 g_upAxis;                         // 0x015b8db4 = (0, 0, 1)
 class cGameObject;
 class cSpaceToolData_s0105_b960;
@@ -1856,7 +1852,7 @@ virtual void v02();
 virtual void v03();
 virtual void v04();
 virtual void v05();
-    virtual const ResourceKey_s0105_b960& GetToolID();                      // +0x18
+    virtual const EA::ResourceMan::Key& GetToolID();                      // +0x18
     virtual void* CreateImpact();                                 // +0x1c (no stack args)
     uint32_t pad20[(0x30 - 0x04) / 4];                            // +0x04
     void* mpToolProperties;                                      // +0x30 (property list)
