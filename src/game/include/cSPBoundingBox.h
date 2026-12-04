@@ -14,14 +14,14 @@ struct cSPTransform;
 struct cSPBoundingBox {
  public:
   void Transform(cSPTransform const &);                                  // 0x00409dd0
-  void AddBoundingBox(cSPBoundingBox const &);                           // 0x0067cad0
-  cSPVector3 Center() const;                                             // dev only
+  void AddBoundingBox(cSPBoundingBox const &);                           // 0x0043f050
+  cSPVector3 Center() const;                                             // 0x00409b90
   cSPVector3 Width() const;                                              // dev only
-  cSPBoundingBox & operator=(cSPBoundingBox const &);                    // dev only
+  cSPBoundingBox & operator=(cSPBoundingBox const &);                    // 0x00511140
   void GetCorners(cSPVector3 *const) const;                              // dev only
-  void MakeEmpty();                                                      // dev only
+  void MakeEmpty();                                                      // 0x00409c00
   bool Contains(cSPVector3 const &) const;                               // dev only
-  cSPBoundingBox();                                                      // dev only
+  cSPBoundingBox() {}                                                    // dev only
   cSPBoundingBox(float, float, float, float, float, float);              // dev only
   cSPBoundingBox(cSPBoundingBox const &);                                // dev only
   cSPVector3 Corner(int) const;                                          // dev only
@@ -31,11 +31,12 @@ struct cSPBoundingBox {
   cSPVector3 & Min();                                                    // dev only
   cSPVector3 & Max();                                                    // dev only
   void Inflate(float);                                                   // dev only
-  bool IsEmpty() const;                                                  // dev only
+  static inline const float& Component(cSPVector3 const & v, int i) { return (&v.x)[i]; }
+  bool IsEmpty() const { return Component(mMin, 0) > Component(mMax, 0); } // dev only
   void AddPoint(cSPVector3 const &);                                     // dev only
   cSPBoundingBox(cSPVector3 const &, cSPVector3 const &);                // dev only
   cSPBoundingBox(cSPVector3 const &);                                    // dev only
-  void MakeCube(cSPVector3 const &, float);                              // dev only
+  void MakeCube(cSPVector3 const &, float);                              // 0x00409ce0
   bool Intersects(cSPBoundingBox const &) const;                         // dev only
   void RandomPoint(cSPVector3 &) const;                                  // dev only
   void SetToPoint(cSPVector3 const &);                                   // dev only

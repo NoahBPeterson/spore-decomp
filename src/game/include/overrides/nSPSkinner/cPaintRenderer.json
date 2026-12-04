@@ -1,0 +1,17 @@
+{
+  "nSPSkinner::cPaintRenderer": {
+    "decl_overrides": [
+      {
+        "decl": "bool IsComplete() const",
+        "replace": "bool IsComplete() const { return mStage == -1; }",
+        "evidence": "retail inlines IsComplete() as mStage == -1 in SPSkinnerPaintSystem (0x00521d70)"
+      },
+      {
+        "decl": "void Init(nSPSkinner::cPaintList *, bool, bool, unsigned int, unsigned int, unsigned int, int, bool, bool)",
+        "replace": "void Init(nSPSkinner::cPaintList *, bool, bool, unsigned int, unsigned int, unsigned int, int, bool, bool, bool)",
+        "evidence": "retail cPaintRenderer::Init (0x0051ab50) takes 10 arguments (adding writeProgressive bool) as called by SPSkinnerPaintSystem (0x00521d70)"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

@@ -20,6 +20,7 @@ class fixed_vector {
   uint32_t mUnknown14; // +0x14, never written by the constructor
   T mBuffer[N];        // +0x18
   uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+  bool empty() const;
 };
 
 }  // namespace eastl

@@ -43,8 +43,8 @@ class cIEffectsWorld {
   virtual EA::Swarm::cGlobalParams * GetGlobalParams() const;            // slot 12, (no retail slot), pure (name from EA::Swarm::cEffectsWorld)
   virtual EA::Swarm::cIEffectsManager * GetManager() const;              // slot 13, (no retail slot), pure (name from EA::Swarm::cEffectsWorld)
   virtual void KillAllEffects();                                         // slot 14, (no retail slot), pure (name from EA::Swarm::cEffectsWorld)
-  virtual void KillOrphanedEffects();                                    // slot 15, (no retail slot), pure (name from EA::Swarm::cEffectsWorld)
-  virtual void ManualUpdate(float, float, EA::Swarm::cComponentStats *); // slot 16, (no retail slot), pure (name from EA::Swarm::cEffectsWorld)
+  // dev-only slot removed: KillOrphanedEffects() absent in retail; ManualUpdate is slot 15 (+0x3c)
+  virtual void ManualUpdate(float, float, EA::Swarm::cComponentStats *); // slot 15, (no retail slot), pure (name from EA::Swarm::cEffectsWorld)
   virtual void ResetState();                                             // slot 17, (no retail slot), pure (name from EA::Swarm::cEffectsWorld)
   virtual void slot_18_GetActiveEffectInfo();                            // slot 18, (no retail slot), pure (name from EA::Swarm::cEffectsWorld); UNDECLARABLE (a by-value parameter or return of a type no header declares): virtual void GetActiveEffectInfo(eastl::vector<void /* EA::Swarm::cIEffectsManager::cEffectInfo */, eastl::sp_vector_allocator> *, char const *, int /* EA::Swarm::cIEffectsManager::tInfoLevel */) const;
   virtual void ApplyToActiveEffects(void (__cdecl *)(EA::Swarm::cIVisualEffect *, void *), void *, int /* EA::Swarm::cIEffectsManager::tInfoLevel */) const; // slot 19, (no retail slot), pure (name from EA::Swarm::cEffectsWorld)

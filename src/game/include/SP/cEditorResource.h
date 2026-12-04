@@ -29,7 +29,7 @@ class cEditorResource : public SP::cResourceBase /* +0x0 */ {
   virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, 0x00f25020
   virtual int GetRefCount();                                             // slot 4, 0x00432940, inherited from SP::cResourceBase
 
-  SP::eModelType GetModelType() const;                                   // dev only
+  SP::eModelType GetModelType() const { return static_cast<SP::eModelType>(mModel.mModelType); } // dev only
   bool CanLoadResource();                                                // dev only
   // UNDECLARABLE (names eastl::bitset, which no header defines): eastl::bitset<128> GetValidity(bool); // dev only
   // UNDECLARABLE (names eastl::bitset, which no header defines): eastl::bitset<128> GetValidity(eastl::bitset<128>, bool); // dev only

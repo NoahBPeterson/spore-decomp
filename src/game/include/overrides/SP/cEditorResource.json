@@ -1,0 +1,12 @@
+{
+  "SP::cEditorResource": {
+    "decl_overrides": [
+      {
+        "decl": "SP::eModelType GetModelType() const",
+        "replace": "SP::eModelType GetModelType() const { return static_cast<SP::eModelType>(mModel.mModelType); }",
+        "evidence": "retail inlines GetModelType() in SPEditorExportUtilities (0x0046c000)"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

@@ -16,8 +16,9 @@ namespace SP {
 #pragma pack(push, 4)
 struct cMDSection {
  public:
-  bool HasEltIndices();                                                  // dev only
-  SP::cIndexArrayRef & EltIndices(int);                                  // dev only
+  bool HasEltIndices() { return !mEltIndices.empty(); }                  // dev only
+  SP::cIndexArrayRef & EltIndices(int i) { return mEltIndices.mpBegin[i]; } // dev only
+  SP::cMDFormatEntry & FormatEntry(int f) { return mFormat.mpBegin[f]; } // dev only
   ~cMDSection();                                                         // dev only
   cMDSection();                                                          // dev only
   cMDSection(SP::cMDSection const &);                                    // dev only

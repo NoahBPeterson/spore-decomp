@@ -452,7 +452,12 @@ public:
     T* mpCapacity;
     PollenAllocator mAllocator;
 
-    PollenString() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    PollenString() : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        mpBegin = reinterpret_cast<T*>(gEmptyString16);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
     PollenString(const PollenString& other) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         RangeInitialize(other.mpBegin, other.mpEnd);
@@ -588,6 +593,13 @@ public:
     typedef T* iterator;
     typedef const T* const_iterator;
 
+    PollenVector()
+    {
+        this->mpBegin = 0;
+        this->mpEnd = 0;
+        this->mpCapacity = 0;
+    }
+
     iterator begin() { return this->mpBegin; }
     iterator end() { return this->mpEnd; }
     const_iterator begin() const { return this->mpBegin; }
@@ -642,8 +654,18 @@ struct U32EqualRange {
     uint32_t* second;
 };
 
-class U32VectorSet : public eastl::vector_set<uint32_t> {
+struct U32VectorSetMid : public eastl::vector_set<uint32_t> {
+    U32VectorSetMid()
+    {
+        this->mpBegin = 0;
+        this->mpEnd = 0;
+        this->mpCapacity = 0;
+    }
+};
+
+class U32VectorSet : public U32VectorSetMid {
 public:
+    U32VectorSet() { ScratchSlots<1>(); }
     uint32_t size() const { return mpEnd - mpBegin; }
     uint32_t* begin() { return mpBegin; }
     uint32_t* end() { return mpEnd; }
@@ -877,7 +899,7 @@ public:
     uint64_t mnParentAssetID;                          // +0x38
     uint64_t mnOriginalParentAssetID;                  // +0x40
     int64_t mnTimeStamp;                               // +0x48
-    EA::DateTime::DateTime mLastModified;              // +0x50
+    int64_t mLastModified;                             // +0x50
     PollenString16 mAuthorStr;                         // +0x58
     int64_t mnServerAuthorID;                          // +0x68
     int mnLocalAuthorID;                               // +0x70
@@ -1113,7 +1135,7 @@ bool SP::Pollen::cAssetMetadataResourceFactory::WriteResource(
     bOk = bOk && WriteUint64(stream, pMetadata->mnParentAssetID);
     bOk = bOk && WriteUint64(stream, pMetadata->mnOriginalParentAssetID);
     bOk = bOk && WriteUint64(stream, pMetadata->mnTimeStamp);
-    bOk = bOk && WriteUint64(stream, pMetadata->mLastModified.mnSeconds);
+    bOk = bOk && WriteUint64(stream, pMetadata->mLastModified);
 
     uint32_t strLen;
     const LocalizedMetadataExtra* locExtra = static_cast<const LocalizedMetadataExtra*>(extraData);
@@ -1225,19 +1247,19 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
             if (result && high != 0 && high != 0xffffffff) {
                 uint32_t low;
                 result = result && ReadInt32(pStream, &low, 1, kEndianBig);
-                pMeta->mLastModified.mnSeconds = (uint64_t)high;
-                pMeta->mLastModified.mnSeconds <<= 32;
-                pMeta->mLastModified.mnSeconds |= (uint64_t)low;
+                pMeta->mLastModified = (uint64_t)high;
+                pMeta->mLastModified <<= 32;
+                pMeta->mLastModified |= (uint64_t)low;
             } else {
-                pMeta->mLastModified.mnSeconds = pMeta->mnTimeStamp;
+                pMeta->mLastModified = pMeta->mnTimeStamp;
                 if (result)
                     result = pStream->SetPosition(-4, kPositionTypeCurrent);
             }
         } else {
-            result = result && ReadInt64(pStream, &pMeta->mLastModified.mnSeconds, 1, kEndianBig);
+            result = result && ReadInt64(pStream, &pMeta->mLastModified, 1, kEndianBig);
         }
     } else {
-        pMeta->mLastModified.mnSeconds = pMeta->mnTimeStamp;
+        pMeta->mLastModified = pMeta->mnTimeStamp;
     }
 
     uint32_t isLocalized;
@@ -1923,39 +1945,24 @@ void SP::Pollen::PollinatorAssetDirectory::PurgePendingAssets()
     mPendingAssets.clear();
 }
 
+static __forceinline uint64_t InvalidAssetId()
+{
+    ScratchSlots<2>();
+    return static_cast<uint64_t>(-1);
+}
+
 // @ 0x00550450
 SP::Pollen::PollinatorAssetMetadata::PollinatorAssetMetadata()
-    : mnAssetID(static_cast<uint64_t>(-1)),
+    : mnAssetID(InvalidAssetId()),
+      mParentKey(static_cast<uint64_t>(-1), 0xffffffffu, 0xffffffffu),
       mnParentAssetID(static_cast<uint64_t>(-1)),
       mnOriginalParentAssetID(static_cast<uint64_t>(-1)),
       mnTimeStamp(0),
-      mLastModified(EA::DateTime::kTimeFrameUnknown),
+      mLastModified(0),
       mnServerAuthorID(kLocalAuthorID),
       mnLocalAuthorID(-1),
       mbIsShareable(true)
 {
-    mParentKey.mInstance = 0xffffffff;
-    mParentKey.mType = 0xffffffff;
-    mParentKey.mGroup = 0xffffffff;
-    mLastModified.mnSeconds = 0;
-    mAuthorStr.mpBegin = gEmptyString16;
-    mAuthorStr.mpEnd = gEmptyString16;
-    mAuthorStr.mpCapacity = gEmptyString16 + 1;
-    mNameStr.mpBegin = gEmptyString16;
-    mNameStr.mpEnd = gEmptyString16;
-    mNameStr.mpCapacity = gEmptyString16 + 1;
-    mSummaryStr.mpBegin = gEmptyString16;
-    mSummaryStr.mpEnd = gEmptyString16;
-    mSummaryStr.mpCapacity = gEmptyString16 + 1;
-    mFeedURITable.mpBegin = 0;
-    mFeedURITable.mpEnd = 0;
-    mFeedURITable.mpCapacity = 0;
-    mTagList.mpBegin = 0;
-    mTagList.mpEnd = 0;
-    mTagList.mpCapacity = 0;
-    mConsequenceTraits.mpBegin = 0;
-    mConsequenceTraits.mpEnd = 0;
-    mConsequenceTraits.mpCapacity = 0;
 }
 
 // 0x005506c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005506c0/s005506c0.cpp
@@ -2129,7 +2136,7 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromEntry(
         PollenVector<PollenString16>::const_iterator tagIter;
         SP::cPollinator* pollinator;
         EA::DateTime::DateTime curTime(EA::DateTime::kTimeFrameUTC);
-        mLastModified.mnSeconds = curTime.mnSeconds;
+        mLastModified = curTime.mnSeconds;
         pollinator = GetPollinator();
 
         mAuthorStr = entry->mpAuthor->mName;
@@ -2170,7 +2177,7 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromFields(
     mKey.mGroup = localKey.mGroup;
     EA::DateTime::DateTime now(EA::DateTime::kTimeFrameUTC);
     mnTimeStamp = now.mnSeconds;
-    mLastModified = now;
+    mLastModified = now.mnSeconds;
 
     IAuthManager* authMgr = AuthManager();
     const PollenString8& screenName = authMgr->GetScreenName();
@@ -2236,10 +2243,10 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataExplicit(
     mnAssetID = assetId;
     mnTimeStamp = createdTime;
     if (!useCurrentDownloadTime) {
-        mLastModified.mnSeconds = createdTime;
+        mLastModified = createdTime;
     } else {
         EA::DateTime::DateTime now(EA::DateTime::kTimeFrameUTC);
-        mLastModified = now;
+        mLastModified = now.mnSeconds;
     }
 
     uint32_t authorLen = PollenString16::CharStrlen(authorName);
@@ -2330,7 +2337,7 @@ bool PollinatorAssetMetadata::UpdateFromEntry(const PollenAtomEntry* pEntry, con
             if (FindValue(mFeedURITable.begin(), mFeedURITable.end(), feedURI) == mFeedURITable.end()) {
                 mFeedURITable.push_back(feedURI);
                 EA::DateTime::DateTime now(EA::DateTime::kTimeFrameUTC);
-                mLastModified.mnSeconds = now.mnSeconds;
+                mLastModified = now.mnSeconds;
                 bChanged = true;
             }
             if (pEntry->mbAssembled) {

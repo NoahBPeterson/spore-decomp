@@ -8,8 +8,8 @@
       },
       {
         "decl": "Key(unsigned int, unsigned __int64, unsigned int)",
-        "replace": "Key(unsigned int instance, unsigned __int64 type, unsigned int group) : mInstance(instance), mType(static_cast<unsigned int>(type)), mGroup(group) {}",
-        "evidence": "retail stores the three arguments in order at +0/+4/+8 with no call: 0x00f940a0 (SPTerrainResourceManager EnsureIndex) stores 0x5528db9 / 0x5528d58 / 0x40a00200 into a stack Key, 0x00f94480 stores two runtime values at +0/+8 and 0xb1b104 at +4; the parameter meaning (and the 64-bit second parameter) is the dev signature's, only the low 32 bits reach mType"
+        "replace": "Key(unsigned __int64 instance, unsigned int type, unsigned int group) : mInstance(static_cast<unsigned int>(instance)), mType(type), mGroup(group) {}",
+        "evidence": "retail stores the three arguments in order at +0/+4/+8 with no call: 0x00f940a0 (SPTerrainResourceManager EnsureIndex) stores 0x5528db9 / 0x5528d58 / 0x40a00200 into a stack Key, 0x00f94480 stores two runtime values at +0/+8 and 0xb1b104 at +4; the parameter meaning (and the 64-bit second parameter) is the dev signature's, only the low 32 bits reach mType; retail 0x00550450 (SPPollinatorAssetDirectory) passes 64-bit instance and 32-bit type/group"
       }
     ],
     "evidence": "declaration overrides only; layout is the PDB layout"

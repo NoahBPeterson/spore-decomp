@@ -21,13 +21,13 @@ class cPaintRenderer : public EA::RefCountTemplate<int> /* +0x0 */ {
   // vtable retail address unknown ((retail vtable not located)): 1 retail slots, 1 dev slots
   virtual ~cPaintRenderer();                                             // slot 0, (no retail slot), dtor body dev only
 
-  bool IsComplete() const;                                               // dev only
+  bool IsComplete() const { return mStage == -1; }                       // dev only
   void Tick();                                                           // dev only
   void HACK_ImmediateRender();                                           // dev only
   cPaintRenderer();                                                      // dev only
   void Shutdown();                                                       // dev only
   void PreloadTextures(bool);                                            // dev only, protected
-  void Init(nSPSkinner::cPaintList *, bool, bool, unsigned int, unsigned int, unsigned int, int, bool, bool); // dev only
+  void Init(nSPSkinner::cPaintList *, bool, bool, unsigned int, unsigned int, unsigned int, int, bool, bool, bool); // dev only
 
  public:  // data (retail offsets)
   eastl::fixed_vector<EA::AutoRefCount<SP::cTextureInstance>,192,1> mTextures; // 0x008 relaid
